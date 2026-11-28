@@ -16,5 +16,8 @@ $PY $R/tools/glass.py $s
 n=$(tris models/m_roc_${s}_lo_static.fam)
 for lv in "l1 60" "l2 35"; do set -- $lv
   CULL=0.004 KEEP=12 timeout 900 nice $BL -b -P $LOD -- models/m_roc_${s}_lo_static.fam models/m_roc_${s}_lo_static_$1.fam $((n*$2/100)) > x/$s/lod_$1.log 2>&1; echo "$1 $(tris models/m_roc_${s}_lo_static_$1.fam)"; done
+# 28 Nov: conv.py skips existing outputs, so a rebuild whose texture order changed kept the old .fat files (AH-1W: hull/glass
+# sheets swapped). This model's own .fat files are generated output: remove them so every run converts the current textures.
+rm -f fat/m_roc_${s}_*.fat
 (cd models && ls m_roc_${s}_*tex*.png) > fat/list_$s.txt
 $W/pla-0.9/armory-opt/.venv/bin/python -I $W/pla-0.9/fat-all/conv.py fat/list_$s.txt $PWD/models $PWD/fat 0 1 > fat/conv_$s.log 2>&1; echo "fat $(ls fat/m_roc_${s}_* | wc -l)/$(wc -l < fat/list_$s.txt)"; echo ALLDONE $s

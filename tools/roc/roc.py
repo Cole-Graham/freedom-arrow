@@ -81,7 +81,7 @@ CARDS = {
     'ROC MTV': ('MTV', 390, 'MTV', None),
     # Shawn 27 Nov 20:4x: "Add one more SF called ASSC" (Airborne Special Service Company, "Ghosts of Liangshan": all-black CQB direct-action
     # operators). Template Delta Force (vanilla SOF assault squad). Added last.
-    'ROC ASSC': ('ASSC', 150, 'Delta Force', 65),   # Shawn 28 Nov 12:2x: price 95 -> 65
+    'ROC ASSC': ('ASSC', 150, 'Delta Force', 80),   # Shawn 28 Nov: price 95 -> 65 (12:2x) -> 80 (14:4x)
     # Shawn 28 Nov 02:3x: "add AH1W to ROC, duplicate the AH-1W data and price". Added last.
     'ROC AH-1W': ('AH-1W Supercobra', 87, 'AH-1W Supercobra', None),
     # Shawn 28 Nov 03:0x (list 8 cards): TOW-2A Team "duplicate the vanilla template you think is the best fit" = the 4-man TOW-2A team; SMAW Team
@@ -122,7 +122,7 @@ ICONS = {'ROC CM-11': 'cm11', 'ROC CM-12': 'cm12', 'ROC CM-21': 'cm21', 'ROC CM-
          'ROC F-5F': 'f5f', 'ROC F-CK-1': 'fck1', 'ROC Mirage 2000-5': 'mirage', 'ROC C-130HE': 'c130', 'ROC Chung Hsiang II': 'chx2'}
 SPEC_NAME = 'ROC Joint Arms Coastal'
 # Shawn 28 Nov 12:2x: other languages 'ROCA JAB & ROCMC COC', Chinese the whole string (LangNames.cs WholeInChinese).
-SPEC_UI = 'ROCA JAB & ROCMC COC 聯合兵種營及濱海作戰指揮部'
+SPEC_UI = 'ROCA JAB & ROCN LCC 聯兵營及濱海作戰指揮部'   # Shawn 28 Nov 14:4x: other languages 'ROCA JAB & ROCN LCC', Chinese the whole string
 
 
 def apply(t, g, ok, rec):

@@ -16,13 +16,13 @@ static class LangNames
     static readonly HashSet<string> Bilingual=new();
     static readonly Dictionary<string,(string en,string zh)> Split=new();
     static string lang="\0";static bool chinese;
-    static readonly string[] WholeInChinese={"ROCA JAB & ROCMC COC 聯合兵種營及濱海作戰指揮部"};
+    static readonly string[] WholeInChinese={"ROCA JAB & ROCN LCC 聯兵營及濱海作戰指揮部"};
     public static void Install(HarmonyLib.Harmony h,string root)
     {
         foreach(var f in Directory.GetFiles(Path.Combine(root,"constants"),"*.json"))
             using(var doc=JsonDocument.Parse(File.ReadAllBytes(f)))Collect(doc.RootElement);
         foreach(var s in Bilingual){var p=Halves(s);if(p!=null)Split[s]=p.Value;}
-        // ROC (Shawn 28 Nov 12:2x): the ROC deck name shows "ROCA JAB & ROCMC COC" in other languages and the whole string in Chinese.
+        // ROC (Shawn 28 Nov 12:2x): the ROC deck name shows "ROCA JAB & ROCN LCC" in other languages (Shawn 28 Nov 14:4x) and the whole string in Chinese.
         foreach(var s in WholeInChinese)if(Split.TryGetValue(s,out var p))Split[s]=(p.en,s);
         h.Patch(AccessTools.Method(typeof(LocalizationService),nameof(LocalizationService.GetLocalizedStringPart))??throw new MissingMethodException("LocalizationService.GetLocalizedStringPart"),
             postfix:new HarmonyMethod(typeof(LangNames),nameof(Post)));
