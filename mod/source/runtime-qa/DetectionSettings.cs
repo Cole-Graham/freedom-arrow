@@ -8,6 +8,8 @@ public sealed class DetectionSettings
     public float ForestCover{get;}
     public float BuildingCover{get;}
     // Forest sight walk: each forest step on a sight line costs max(1, Opacity + Multiplier x step number). Vanilla -15 / 0.75.
+    // FA wall (Lateralus 28 Nov 2026 13:4x, "Queue the wall but I want it to be for 140m"): -7,000,000 / 100,000, so steps 1-70 (140 m) cost 1
+    // and step 71 costs 100,000, more than any sight budget: every optics level sees the same 140 m into woods.
     public float ForestOpacity{get;}
     public float ForestMultiplier{get;}
     public DetectionSettings(float flash,float spotted,float spottedBuildings,float forest,float building,float forestOpacity,float forestMultiplier)
@@ -29,6 +31,6 @@ public sealed class DetectionSettings
         }
         if(o.Count!=7)throw new InvalidDataException("Unexpected detection settings");
         return new(Read("MaxFlashValue",1,10),Read("SpottedPenalty",1,10),Read("SpottedPenaltyBuildings",1,10),Read("ForestCover",1,10),Read("BuildingCover",1,10),
-            Read("ForestOpacity",-1000,1),Read("ForestMultiplier",0,20));
+            Read("ForestOpacity",-10000000,1),Read("ForestMultiplier",0,1000000));
     }
 }

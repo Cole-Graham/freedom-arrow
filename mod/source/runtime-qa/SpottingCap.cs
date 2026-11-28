@@ -127,6 +127,52 @@ static class SpottingCap
     static string Name(float ground){var t=groundNames.Last(n=>ground>=n.min);return $"<color={t.color}>{t.name}</color>";}
     // Distance a quiet target of this raw stealth is first seen at in the open: the same formula and cap as real spotting.
     static string Seen(float ground,float cap,float stealth,float scale)=>M(Math.Min(ground*stealth,cap),scale);
+    // Bars layout (Lateralus 28 Nov 2026 13:4x, mockup 4 of work/tooltip-20261128: "I like the bars queue it up to see if its possible"): the tier
+    // name, then one row per card stealth 1 / 2 / 3 (quiet, open ground) and one per native air line (its localized label and value), each
+    // with a bar whose length is the distance over max(2,600 m, the longest row). Bars are TextMeshPro text: U+2588 when the card font has it
+    // (fallbacks searched), else '|' drawn tight. Any line that does not parse returns null, so the caller keeps the plain text.
+    static string barGlyph;
+    static bool barsLogged;
+    static string Bars(string text,float ground,float low,float high,float cap,float scale,Il2CppTMPro.TMP_Text probe)
+    {
+        if(barGlyph==null)
+        {
+            var font=probe?.font;
+            barGlyph=font!=null&&font.HasCharacter('\u2588',true,true)?"\u2588":"|";
+        }
+        var rows=text.Replace("\r","").Split('\n');
+        var air=new List<(string label,float m)>();
+        for(int i=1;i<rows.Length;i++)
+        {
+            if(rows[i].Trim().Length==0)continue;
+            var m=Metres.Match(rows[i]);int colon=rows[i].IndexOf(':');
+            if(!m.Success||colon<=0||!float.TryParse(new string(m.Value.Where(char.IsDigit).ToArray()),out float v))return null;
+            air.Add((rows[i][..colon].Trim(),v));
+        }
+        // HeliRangeCard (installed after this patch, so its postfix runs later) adds "Helicopter Range: N m" above the low-altitude line unless
+        // the text already has that label; add it here as a bar row with the same value (HeliRange.sensorOptics, else low optics) so it skips.
+        if(low>0&&!text.Contains("Helicopter Range"))
+        {
+            float heli=HeliRange.sensorOptics.TryGetValue((ground,low,high),out float h)?h:low;
+            air.Insert(0,("Helicopter Range",MathF.Round(heli*scale)));
+        }
+        var t=groundNames.Last(n=>ground>=n.min);
+        float[] seen={1f,0.5f,1f/3f};
+        var g=seen.Select(st=>MathF.Round(Math.Min(ground*st,cap)*scale)).ToArray();
+        float full=Math.Max(2600f,g.Concat(air.Select(a=>a.m)).DefaultIfEmpty(0).Max());
+        bool solid=barGlyph!="|";int units=solid?10:24;
+        string Bar(float v,string color)=>$"<pos=7.5em><color={color}>{(solid?"":"<cspace=-0.12em>")}{new string(barGlyph[0],Math.Max(1,(int)MathF.Round(units*v/full)))}{(solid?"":"</cspace>")}</color><pos=14.5em>{v:0} m";
+        var sb=new System.Text.StringBuilder();
+        sb.Append($"<color={t.color}>{t.name}</color><size=85%><color=#9E9E9E>  seen in the open, unit quiet</color></size>");
+        for(int i=0;i<3;i++)sb.Append($"\nStealth {i+1}").Append(Bar(g[i],t.color));
+        if(air.Count>0)
+        {
+            sb.Append("\n<size=85%><color=#9E9E9E>Air</color></size>");
+            foreach(var a in air)sb.Append('\n').Append(a.label).Append(Bar(a.m,"#80AAFF"));
+        }
+        if(!barsLogged){barsLogged=true;MelonLogger.Msg($"FREEDOM_ARROW_OPTICS_BARS glyph {(solid?"U+2588":"'|' (font has no U+2588)")}; {air.Count} air rows; scale {full:0} m");}
+        return sb.ToString();
+    }
     public static void CardAfter(UnitInfoCard __instance,Units __0)
     {
         if(cardBroken||__0==null)return;
@@ -175,7 +221,8 @@ static class SpottingCap
                             if(i>=lines.Length)break;
                             parts.Append(text,at,m.Index-at).Append(lines[i++]);at=m.Index+m.Length;
                         }
-                        data.TextLocKey=parts.Append(text,at,text.Length-at).ToString();
+                        string replaced=parts.Append(text,at,text.Length-at).ToString();
+                        data.TextLocKey=plane||name==null?replaced:Bars(replaced,ground,low,high,cap,scale,item.Text)??replaced;
                         tooltip.Data=data;
                     }
                 }
