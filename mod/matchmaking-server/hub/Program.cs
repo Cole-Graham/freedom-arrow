@@ -211,18 +211,33 @@ sealed class GameHub : Hub
     {
         lock (Store.Lock)
         {
+            // Lateralus 28 Nov 2026 ("End keeps crashing in lobbies"): ArrowQueue reconnects on purpose after every 6,000 bytes it receives
+            // (Signal.RotateBytes). Treating each drop as leaving removed players from their lobbies (host_left) every few seconds, and every
+            // player.removed / player.upsert pushed other clients over 6 KB too: after the 15:31 restart players reconnected 100+ times in 6 min.
+            // A dropped player now stays for ReconnectGraceSec; a Hello from the same Steam ID inside it re-attaches him without any change.
             if (Store.ByConn.Remove(Context.ConnectionId, out var p) && Store.BySteam.TryGetValue(p.SteamId, out var cur) && cur == p)
             {
-                Ranked.Dequeue(p.SteamId);
-                if (p.LobbyId != null && Store.Lobbies.TryGetValue(p.LobbyId, out var l) && l.State != "starting") Remove(p, l, "left");
-                Store.BySteam.Remove(p.SteamId);
-                Dir("player.removed", p.SteamId);
-                _log.LogInformation("bye {name} ({id})", p.Name, p.SteamId);
+                string conn = Context.ConnectionId;
+                _ = Task.Run(async () =>
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(ReconnectGraceSec));
+                    lock (Store.Lock)
+                    {
+                        if (!Store.BySteam.TryGetValue(p.SteamId, out var now) || now != p || p.Conn != conn) return;   // came back in time
+                        Ranked.Dequeue(p.SteamId);
+                        if (p.LobbyId != null && Store.Lobbies.TryGetValue(p.LobbyId, out var l) && l.State != "starting") Remove(p, l, "left");
+                        Store.BySteam.Remove(p.SteamId);
+                        Dir("player.removed", p.SteamId);
+                        _log.LogInformation("bye {name} ({id})", p.Name, p.SteamId);
+                    }
+                    await Flush();
+                });
             }
         }
         await Flush();
         await base.OnDisconnectedAsync(e);
     }
+    const double ReconnectGraceSec = 15;
 
     Task<object> Hello(string steamId, string name, string compat, string version, string pack)
     {
