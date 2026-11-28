@@ -1,20 +1,44 @@
 """ROC specialization hook and reserved-ID check (Osama 25 Nov 2026 00:5x PST, thread 1575071006240931931: "create a seperate branch that is the ROC
 specialization. Please reserve unit and weapon ID's so that we don't have conflicts when merging with the live build ... keep it compartmentalized").
-The ROC work lives only on branch codex/batch/shawn/roc, in tools/roc/roc.py. On every other branch that file is absent and the hook adds nothing.
+The ROC work lives in tools/roc/roc.py. Since 28 Nov 2026 it is on codex/development (Lateralus: "there is absolutely no reason ROC can't be
+visible in dev builds. We only need it to be hidden from public release"; "Queue up a merge for the next dev build, I'm okaying it"): it loads in
+dev and test builds (a version with a '-' suffix, e.g. 0.9.8-dev.11) and never in a public release (0.9.8, 0.9.8b). package.py refuses a release
+package that contains ROC rows or ROC models (release_has_roc).
 ROC rows take IDs from the 'roc' block in mod/id-reservations.json (g.scope). The check fails the build if any row sits in a reserved block that its
 owner did not create, so live sections can never use ROC IDs. Called after every live section and the final checks; recheck runs those checks again
 on the ROC rows."""
-import importlib.util
+import importlib.util,json,re,sys,zipfile
 from pathlib import Path
+sys.path[:0]=[str(Path(__file__).resolve().parents[2]),str(Path(__file__).resolve().parents[2]/'mod')]
 from pla_graph import reserved_owner
 ROC=Path(__file__).resolve().parents[1]/'roc'/'roc.py'
 
-def apply(t,g,ok,rec,recheck):
-    if ROC.is_file():
+def dev_version(version):return '-' in version   # 0.9.8-dev.11, 0.9.8-dev.2-roc12: dev/test; 0.9.8, 0.9.4b: public release
+
+def apply(t,g,ok,rec,recheck,version):
+    load=ROC.is_file() and dev_version(version)
+    if load:
         spec=importlib.util.spec_from_file_location('roc',ROC);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
         with g.scope('roc'):m.apply(t,g,ok,rec)
         recheck()
     else:g.sealed=True
     held=sorted((tab,i) for tab,rows in t.items() for i in rows if reserved_owner(tab,i))
     ok(set(held)<=g.owned,('rows in reserved ID blocks that their owner did not create',sorted(set(held)-g.owned)[:20]))
-    rec['reserved_ids']={'roc_loaded':ROC.is_file(),'rows':len(held)}
+    if not load:ok(not any(reserved_owner(tab,i)=='roc' for tab,i in held),'no ROC rows in a build that does not load ROC')
+    rec['reserved_ids']={'roc_loaded':load,'rows':len(held)}
+    print('ROC','loaded' if load else 'not loaded',version)
+
+def release_has_roc(gameplay,assets):
+    """What a public release must not contain (package.py runs this for every version without a '-'): rows in the ROC ID blocks in any constants
+    table, ROC entries in models.json, and ROC model files. Returns the offending names; empty means clean."""
+    from pipeline.tables import FIELD_TO_FILE
+    bad=[]
+    with zipfile.ZipFile(gameplay) as gz:
+        names=set(gz.namelist())
+        for tab,fn in FIELD_TO_FILE.items():
+            n='UserData/FreedomArrow/constants/'+fn
+            if n in names:bad+=[f'{tab} {k}' for k,v in json.loads(gz.read(n)).items() if v is not None and reserved_owner(tab,int(k))=='roc']
+    with zipfile.ZipFile(assets) as az:
+        bad+=[k for k in json.loads(az.read('UserData/FAModels/models.json')) if k.startswith('ROC ')]
+        bad+=[n for n in az.namelist() if re.search(r'UserData/FAModels/(.*/)?(m_roc_|roc_|w_roc_|ROC_)|-roc\.json$',n)]
+    return bad

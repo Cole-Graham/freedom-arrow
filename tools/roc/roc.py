@@ -1,0 +1,602 @@
+"""ROC specialization data (Osama 25 Nov 2026 00:5x PST, thread 1575071006240931931; details from Shawn1989 in that thread).
+Runs only on branch codex/batch/shawn/roc, last in the batch (tools/pla-specs/roc_hook.py), inside g.scope('roc').
+Make every new row with g.add(table, row_to_copy, fields): it takes the next free ID in the ROC block of mod/id-reservations.json.
+g.put(table, max(U)+1, ...) fails here on purpose. Editing an existing live row is allowed, but list it in rec['roc']['live_edits'].
+
+Stage 1 (25 Nov 02:1x, Shawn 02:0x "go on with the others"): spec "Joint Arms Battalion and Coastal Operations Command" (a copy of USMC, spec 3)
+and one card per row of Shawn's sheet "Freedom Arrow_ROC Deck" (1uSs2Ti-ix4nVDT8-uEouP3pe-Xfqt4deouh-mLWoe38). Each card is a full copy of the
+vanilla US unit in the sheet's template column, with its loadout options; it still looks and fights like that unit. Prices are the parent's, except
+the infantry and M1A2T, which take Shawn's card files. Weapons, squad sizes and models come in later stages.
+Left out: CM-26 (role not known). Hsiung Feng IIE was left out on 25 Nov and added last on 26 Nov (evening). DLC templates are replaced by non-DLC ones (review 25 Nov)."""
+
+import json, os, re
+from pathlib import Path
+SPEC_TEMPLATE = 3          # USMC
+# Sheet name: (HUDName, parent unit id, parent HUDName, cost or None = parent's)
+CARDS = {
+    # 27 new-model rows (vanilla stand-in models until the ROC models are converted)
+    'ROC AH-64E': ('AH-64E Apache Guardian', 270, 'AH-64E Guardian', None),
+    'ROC F-CK-1': ('F-CK-1 Ching-kuo', 285, 'F-16C Fighting Falcon', None),
+    'ROC Antelope': ('Antelope', 10, 'AN/TWQ-1 Avenger', None),
+    'ROC C-130HE': ('C-130HE Hercules', 302, 'C-130J-30 Hercules', None),
+    'ROC Chung Hsiang II': ('Chung Hsiang II', 328, 'Forpost', None),
+    'ROC CM-11': ('CM-11 Brave Tiger', 14, 'M60A1', None),
+    'ROC CM-12': ('CM-12', 14, 'M60A1', None),
+    'ROC CM-21': ('CM-21', 185, 'M113A3', None),
+    'ROC CM-22': ('CM-22 Mortar Carrier', 189, 'M1064A3', None),
+    'ROC CM-25': ('CM-25 TOW', 187, 'M901A3', None),
+    'ROC CM-32': ('CM-32 Clouded Leopard', 22, 'Stryker ICV', None),
+    'ROC CM-33': ('CM-33 Clouded Leopard', 22, 'Stryker ICV', None),
+    'ROC CM-34': ('CM-34 Clouded Leopard', 22, 'Stryker ICV', None),                 # Shawn 27 Nov 14:4x: name without 'IFV'             # sheet: CV-9035 (DLC)
+    'ROC F-5F': ('F-5E Tiger II', 285, 'F-16C Fighting Falcon', None),
+    'ROC F-16V': ('F-16V Viper', 284, 'F-16V Viper', None),
+    'ROC F-16A': ('F-16A Fighting Falcon', 285, 'F-16C Fighting Falcon', None),
+    'ROC Kung Feng VI': ('Kung Feng VI', 92, '9K51 Grad', None),
+    'ROC Land Sword II': ('Land Sword II', 389, 'SLAMRAAM', None),                     # sheet: NASAMS (DLC2)
+    'ROC M41D': ('M41D', 182, 'M551A1 Sheridan', 35),   # Shawn 27 Nov 19:0x: price 35                               # Shawn 27 Nov 18:3x: "Change the name to M41D"
+    'ROC M60A3 TTS': ('M60A3 TTS', 14, 'M60A1', None),
+    'ROC M110A2': ('M110A2', 422, '2S7M Malka', None),
+    'ROC Mirage 2000-5': ('Mirage 2000-5', 285, 'F-16C Fighting Falcon', None),
+    'ROC Thunderbolt-2000': ('Thunderbolt-2000', 376, 'M270A1 MLRS', None),
+    'ROC Tien Kung III': ('Tien Kung III', 163, 'Patriot PAC-2', None),   # Shawn 28 Nov 02:3x: PAC-2 data (was the PAC-3)
+    'ROC UH-60M': ('UH-60M Black Hawk', 81, 'UH-60M Blackhawk', None),
+    # 9 reused US units
+    'ROC M1167': ('M1167 HMMWV TOW', 6, 'Humvee TOW-2', None),
+    'ROC JLTV': ('JLTV', 467, 'M-ATV', None),
+    'ROC M1A2T': ('M1A2T Abrams', 191, 'M1A2 SEP v3', 250),
+    'ROC M109A5': ('M109A5', 247, 'M109A6 Paladin', None),                            # sheet: M109A5Ö (DLC2)
+    'ROC M109A7': ('M109A7 Paladin', 162, 'M109A7 Paladin', None),
+    'ROC OH-58D': ('OH-58D Kiowa Warrior', 267, 'OH-58D Kiowa Warrior', None),
+    'ROC CH-47SD': ('CH-47SD Chinook', 17, 'CH-47 Chinook', None),
+    'ROC M142 HIMARS': ('M142 HIMARS', 11, 'M142 HIMARS', None),
+    'ROC MQ-9B': ('MQ-9B SkyGuardian', 103, 'MQ-9 Reaper', None),
+    # 14 infantry (parents from Shawn's card files; SF parents chosen by squad size)
+    'ROC DMS Team': ('DMS Team', 69, 'Stinger team', 60),                             # card file: RBS 70 (DLC2)
+    'ROC Marine AT': ('Marine AT', 62, 'Troopers AT', 90),
+    'ROC Marine Frogmen CQC': ('Marine Frogmen CQC', 336, 'Force Recon CQC', 70),
+    'ROC Marine Frogmen': ('Marine Frogmen', 61, 'Force Recon', 90),
+    'ROC Marine': ('Marine', 62, 'Troopers AT', 80),
+    'ROC Mech. Riflemen T112': ('Mech. Riflemen T112', 57, 'Mech. Riflemen', 60),
+    'ROC Mech. Riflemen': ('Mech. Riflemen', 57, 'Mech. Riflemen', 50),
+    'ROC Reserve Marine': ('Reserve Marine', 407, 'Reserve Marines', 45),
+    'ROC Reserver': ('Reserver', 407, 'Reserve Marines', 45),
+    'ROC Reserver Kestrel': ('Reserver Kestrel', 407, 'Reserve Marines', 50),
+    'ROC SF Scout': ('SF Scout', 65, 'Cavalry Scouts', 90),
+    'ROC SF Section': ('SF Section', 276, 'Pararescue', 100),
+    'ROC SF Snipers': ('SF Snipers', 278, 'Army Snipers', 70),
+    'ROC SF Snipers M107': ('SF Snipers M107', 340, 'Army Snipers', 85),
+    # Shawn 26 Nov 19:56 PST "Please procced with Hsiung Feng IIE" (sheet row 20: template 9K720 Iskander). Added last, so earlier unit IDs stay.
+    'ROC Hsiung Feng IIE': ('Hsiung Feng IIE', 226, '9K720 Iskander', None),
+    # Shawn 27 Nov 00:2x: "add HEMTT, PAC2/3 MSE, RQ-7 to ROC deck? use the vanilla Freedom Arrow data and models for now. Please add EC225 ... pick up
+    # any transport helicopter you think is the best fit as template". EC225 template = Mi-38T: unarmed medium transport like the EC225 (11 t, 19-24
+    # seats; Mi-38T 30 seats, UH-60M 13 seats and door guns). Added last, so earlier unit IDs stay.
+    'ROC HEMTT': ('HEMTT', 242, 'HEMTT', None),
+    'ROC Patriot PAC-2': ('Patriot PAC-2', 163, 'Patriot PAC-2', None),
+    'ROC Patriot PAC-3 MSE': ('Patriot PAC-3 MSE', 448, 'Patriot PAC-3 MSE', None),
+    'ROC RQ-7 Shadow': ('RQ-7 Shadow', 447, 'RQ-7 Shadow', None),
+    'ROC EC225': ('EC225 Super Puma', 268, 'Mi-38T', None),
+    # Shawn 27 Nov 01:4x: "Add AN/TWQ-1 to ROC deck and duplicate data from latest Freedom Arrow". Added last.
+    'ROC AN/TWQ-1 Avenger': ('AN/TWQ-1 Avenger', 10, 'AN/TWQ-1 Avenger', None),
+    # Shawn 27 Nov 19:1x: "Add MTV to ROC deck" (FA MTV data; drivers = Mech. Riflemen model, no weapons, through the ROC model). Added last.
+    'ROC MTV': ('MTV', 390, 'MTV', None),
+    # Shawn 27 Nov 20:4x: "Add one more SF called ASSC" (Airborne Special Service Company, "Ghosts of Liangshan": all-black CQB direct-action
+    # operators). Template Delta Force (vanilla SOF assault squad). Added last.
+    'ROC ASSC': ('ASSC', 150, 'Delta Force', 65),   # Shawn 28 Nov 12:2x: price 95 -> 65
+    # Shawn 28 Nov 02:3x: "add AH1W to ROC, duplicate the AH-1W data and price". Added last.
+    'ROC AH-1W': ('AH-1W Supercobra', 87, 'AH-1W Supercobra', None),
+    # Shawn 28 Nov 03:0x (list 8 cards): TOW-2A Team "duplicate the vanilla template you think is the best fit" = the 4-man TOW-2A team; SMAW Team
+    # "select the best template from Freedom Arrow" = Assaultmen SMAW; FGM-148 Team: the base-game 4-man Javelin teams are DLC units, so the TOW-2A
+    # frame. Prices from his cards. Added last.
+    'ROC TOW-2A Team': ('TOW-2A Team', 414, 'TOW-2A', 65),
+    'ROC SMAW Team': ('SMAW Team', 63, 'Assaultmen SMAW', 40),
+    'ROC FGM-148 Team': ('FGM-148 Team', 414, 'TOW-2A', 90),
+    # Shawn 28 Nov 03:4x: "Add a new unit called MTWV to the ROC faction, using the existing MTV as the data template" (Navistar 7400 model,
+    # ROC Mech. Riflemen driver baked into the cab). Added last.
+    'ROC MTWV': ('MTWV', 390, 'MTV', None),
+}
+# Unit fields set on a card after the copy. Shawn 28 Nov 03:0x: EC225 seats 30 -> 19 (the Mi-38T template has 30).
+UNIT_SET = {'ROC EC225': {'InfantrySlots': 19}}
+REMOVED = set()   # 27 Nov 02:2x the CM-33 card was removed; 27 Nov 18:4x it comes back as a CM-32 variant (VARIANTS)
+# Shawn 27 Nov 18:0x: "make this as a customization of Mech. Riflemen rather than a separated unit" (also Marine AT -> Marine, Reserver Kestrel ->
+# Reserver). Vanilla pattern (Mech. Engineers 146 / CQC 708): the base card gets a "Squad loadout" modification (Type 7) whose options swap the whole
+# unit (ReplaceUnitId); the variant keeps its unit row as IsUnitModification, leaves the spec list and has no availability row of its own.
+# The option costs the price difference, so the swap row = base + option (audit_swap_prices). (base card, variant card, option label)
+MERGES = [('ROC Mech. Riflemen', 'ROC Mech. Riflemen T112', 'T112 / Kestrel'),
+          ('ROC Marine', 'ROC Marine AT', 'Anti-tank'),
+          ('ROC Reserver', 'ROC Reserver Kestrel', 'Kestrel')]   # out of the deck (see apply); keep the CARDS entry so later unit IDs do not move
+# Shawn 27 Nov 18:4x: "Make the CM32 Clouded Leopard as the base version of the vehicle ... with M2 Browning ..., then rename the one with MK19 as
+# CM33 Clouded Leopard, then the CM-34 with Bushmaster II, the price of the 3 different customization can follow the Stryker". Vanilla pattern for
+# vehicles: the "Unit variant" slot (Type 7, Pantsir-S1 / Tor-M2KM, modification 735, options 3111/3112): each option swaps the whole unit.
+# Option picture and label from the Stryker ICV weapon options (9 M2, 10 Mk19, 15 Bushmaster). (base card, [(variant card, label, picture option)])
+VARIANTS = [('ROC CM-32', 'M2 Browning', 9, [('ROC CM-33', 'T91 40mm AGL', 10), ('ROC CM-34', 'Bushmaster II', 15)])]
+# Shawn 27 Nov 19:4x: ROC card art (runtime-qa/icons/FA_ROC_INF_<KEY>-Portrait.png, CardIcons.cs). Loadout variants (T112, Marine AT, Reserver
+# Kestrel) show their base card's art; SF Snipers M107 and Marine Frogmen CQC keep the parent art until Shawn maps them.
+PORTRAITS = {'ROC Reserver': 'RESERVER', 'ROC Reserver Kestrel': 'RESERVER', 'ROC Marine': 'MARINE', 'ROC Marine AT': 'MARINE',
+             'ROC SF Snipers': 'SF_SNIPERS', 'ROC SF Section': 'SF_SECTION', 'ROC SF Scout': 'SF_SCOUT', 'ROC Marine Frogmen': 'MARINE_FROGMEN',
+             'ROC Reserve Marine': 'RESERVE_MARINE', 'ROC Mech. Riflemen': 'MECH_RIFLEMEN', 'ROC Mech. Riflemen T112': 'MECH_RIFLEMEN',
+             'ROC SF Snipers M107': 'SF_SNIPERS', 'ROC Marine Frogmen CQC': 'MARINE_FROGMEN'}   # 20:4x: "Art for SF Snipers M107 and Marine Frogmen CQC: yes"
+ICONS = {'ROC CM-11': 'cm11', 'ROC CM-12': 'cm12', 'ROC CM-21': 'cm21', 'ROC CM-32': 'cm32', 'ROC CM-33': 'cm33', 'ROC CM-34': 'cm34',
+         'ROC Antelope': 'antelope', 'ROC M41D': 'm41d', 'ROC Thunderbolt-2000': 'tb2000', 'ROC Kung Feng VI': 'kf6', 'ROC Tien Kung III': 'tk3',
+         'ROC Land Sword II': 'lsw2', 'ROC M110A2': 'm110a2', 'ROC M60A3 TTS': 'm60a3', 'ROC Hsiung Feng IIE': 'hf2e', 'ROC MTWV': 'mtwv',
+         'ROC UH-60M': 'uh60m', 'ROC AH-64E': 'ah64e', 'ROC AH-1W': 'ah1w', 'ROC EC225': 'ec225', 'ROC F-16A': 'f16a', 'ROC F-16V': 'f16v',
+         'ROC F-5F': 'f5f', 'ROC F-CK-1': 'fck1', 'ROC Mirage 2000-5': 'mirage', 'ROC C-130HE': 'c130', 'ROC Chung Hsiang II': 'chx2'}
+SPEC_NAME = 'ROC Joint Arms Coastal'
+# Shawn 28 Nov 12:2x: other languages 'ROCA JAB & ROCMC COC', Chinese the whole string (LangNames.cs WholeInChinese).
+SPEC_UI = 'ROCA JAB & ROCMC COC 聯合兵種營及濱海作戰指揮部'
+
+
+def apply(t, g, ok, rec):
+    U, S, SA, TA = t['Units'], t['SpecializationsJson'], t['SpecializationAvailabilitiesJson'], t['TransportAvailabilitiesJson']
+
+    def rows(tab, **kw):
+        return sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
+
+    ok(S[SPEC_TEMPLATE]['Name'] == 'USMC' and S[SPEC_TEMPLATE]['CountryId'] == 2, 'USMC spec template')
+    # Shawn 28 Nov 03:3x: deck icon = his 'ROC DECK' emblem (runtime-qa/icons/FA_PLA_ROC_DECK.png, white on transparent, seeded by ChinaUi).
+    spec = g.add('SpecializationsJson', S[SPEC_TEMPLATE], {'Name': SPEC_NAME, 'UIName': SPEC_UI, 'ShowInHangar': True, 'ContentMembership': -1, 'Icon': 'FA_PLA_ROC_DECK',
+        'UIDescription': 'ROC TEST. Every card is a copy of a US unit: models, weapons and stats are placeholders.'})
+    ok(spec == 60, ('ROC spec id', spec))
+    res, dropped, unarmed, zero = {}, [], [], []
+    for name, (hud, parent, phud, cost) in CARDS.items():
+        p = U[parent]
+        ok(p['HUDName'].strip() == phud and p.get('ContentMembership', -1) == -1 and p.get('DisplayInArmory') is not None, (name, 'parent', parent, p['HUDName']))
+        ok(not any(u and name in (u.get('Name'), u.get('HUDName')) for u in U.values()), name + ' name free')
+        d = dict(p)
+        d.update({'Name': name, 'HUDName': hud, 'Cost': p['Cost'] if cost is None else cost, 'OriginalCost': 0, 'Description': None, 'OriginalName': None,
+                  'DisplayInArmory': True, 'CountryId': 2})
+        uid = g.add('Units', d)
+        for tab, field, target in (('UnitArmorsJson', 'ArmorId', 'ArmorsJson'), ('UnitPropulsionsJson', 'MobilityId', 'MobilityJson')):
+            for r in rows(tab, UnitId=parent):
+                g.add(tab, r, {'UnitId': uid, field: g.add(target, t[target][r[field]], {'Name': f'{t[target][r[field]]["Name"]} {name}'})})
+        for tab in ('UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson', 'SquadMembersJson'):
+            for r in rows(tab, UnitId=parent): g.add(tab, r, {'UnitId': uid})
+        armed = {r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=parent)}
+        for r in rows('SquadWeaponsJson', UnitId=parent):   # a vanilla squad-weapon row without an ammo row would make the game refuse all FA data
+            if r['WeaponId'] in armed: g.add('SquadWeaponsJson', r, {'UnitId': uid})
+            else: unarmed.append((name, r['Id'], r['WeaponId']))
+        nopt = 0
+        nmod = 0
+        for m in rows('ModificationsJson', UnitId=parent):
+            keep = []
+            for o in rows('OptionsJson', ModificationId=m['Id']):
+                if o.get('ReplaceUnitId'): dropped.append((name, o['Id'], o.get('UIName'), o['ReplaceUnitId']))   # would spawn the US swap unit
+                else: keep.append(o)
+            if not keep: continue
+            nm = g.add('ModificationsJson', m, {'UnitId': uid}); nmod += 1
+            for o in keep: g.add('OptionsJson', o, {'ModificationId': nm}); nopt += 1
+        # A selectable turret weapon needs an ammo row on the unit (audit_mp_equipment); a vanilla parent may lack one (M1064A3 M121).
+        # 0 rounds, the FA pattern for a mounted weapon that does not fire.
+        tur = {r['TurretId'] for r in rows('TurretUnitsJson', UnitId=uid)} | {v for m in rows('ModificationsJson', UnitId=uid)
+               for o in rows('OptionsJson', ModificationId=m['Id']) for k, v in o.items() if k.startswith('Turret') and k.endswith('Id') and isinstance(v, int) and v > 0}
+        have = {r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=uid)}
+        wa0 = rows('WeaponAmmunitionsJson', UnitId=uid)
+        for r in t['TurretWeaponsJson'].values():
+            if r and r['TurretId'] in tur and r['WeaponId'] not in have and wa0:
+                g.add('WeaponAmmunitionsJson', wa0[0], {'WeaponId': r['WeaponId'], 'Quantity': 0}); have.add(r['WeaponId']); zero.append((name, r['WeaponId']))
+        n = max([r['MaxAvailabilityXp0'] for r in rows('SpecializationAvailabilitiesJson', UnitId=parent)] or [4])
+        sa = next(r for r in rows('SpecializationAvailabilitiesJson', SpecializationId=SPEC_TEMPLATE))
+        g.add('SpecializationAvailabilitiesJson', sa, {'UnitId': uid, 'SpecializationId': spec, 'MaxAvailabilityXp0': n,
+              'MaxAvailabilityXp1': 0, 'MaxAvailabilityXp2': 0, 'MaxAvailabilityXp3': 0})
+        for tab in ('UnitAbilitiesJson', 'SensorUnitsJson', 'UnitArmorsJson', 'UnitPropulsionsJson', 'TurretUnitsJson', 'SquadMembersJson'):
+            ok(len(rows(tab, UnitId=uid)) == len(rows(tab, UnitId=parent)), (name, tab, 'copied'))
+        res[name] = {'unit': uid, 'hud': hud, 'parent': f'{phud} ({parent})', 'cost': U[uid]['Cost'], 'cards': n, 'options': nopt,
+                     'men': len(rows('SquadMembersJson', UnitId=uid))}
+    stage2 = squads(t, g, ok, res, rows)
+    stage3 = vehicles(t, g, ok, res, rows)
+    # Removed cards (Shawn 27 Nov 02:2x: "the CM-33 model quality is too poor, so just delete that unit"): the unit row stays, so every later
+    # ROC unit ID is unchanged, but it leaves the ROC spec and the Armory and carries nobody.
+    for name in REMOVED:
+        uid = res[name]['unit']; res[name]['removed'] = True
+        for r in rows('SpecializationAvailabilitiesJson', UnitId=uid): g.remove('SpecializationAvailabilitiesJson', r['Id'])
+        g.put('Units', uid, {'DisplayInArmory': False})
+    for base, var, label in MERGES:
+        bu, vu = res[base]['unit'], res[var]['unit']; res[var]['merged_into'] = base
+        for r in rows('SpecializationAvailabilitiesJson', UnitId=vu): g.remove('SpecializationAvailabilitiesJson', r['Id'])
+        g.put('Units', vu, {'IsUnitModification': True})
+        tm, (to0, to1) = t['ModificationsJson'][815], (t['OptionsJson'][3347], t['OptionsJson'][3348])   # vanilla Mech. Engineers loadout slot
+        ok(tm['UIName'] == 'Custom_Slot_Squad_loadout' and to0['ReplaceUnitId'] == 146 and to1['ReplaceUnitId'] == 708, 'loadout slot template')
+        ok(not rows('ModificationsJson', UnitId=bu, Type=7), (base, 'already has a loadout slot'))
+        nm = g.add('ModificationsJson', tm, {'UnitId': bu, 'Name': 'Squad ' + base})
+        d = U[vu]['Cost'] - U[bu]['Cost'];ok(d >= 0, (var, 'costs less than', base))
+        g.add('OptionsJson', to0, {'ModificationId': nm, 'Name': base + ' standard', 'ReplaceUnitId': bu, 'Cost': 0, 'Order': 0})
+        g.add('OptionsJson', to1, {'ModificationId': nm, 'Name': var, 'UIName': label, 'ReplaceUnitId': vu, 'ReplaceUnitName': U[vu]['HUDName'],
+                                   'Cost': d, 'Order': 1})
+        res[base]['loadouts'] = [base, f'{var} (+{d})']
+    for name, f in UNIT_SET.items(): g.put('Units', res[name]['unit'], f); res[name].update(f)
+    # Shawn 28 Nov 03:3x: card icons of every ROC vehicle/aircraft that has its own model = white silhouettes rendered from that model
+    # (work/roc-20261125/icons/roc_icons.py, runtime-qa/icons/FA_PLA_VEH_ROC_<SLUG>.png + _OUTLINE, seeded by ChinaUi).
+    for name, slug in ICONS.items():
+        g.put('Units', res[name]['unit'], {'ThumbnailFileName': 'FA_PLA_VEH_ROC_' + slug.upper()}); res[name]['icon'] = slug
+    for name, key in PORTRAITS.items():
+        g.put('Units', res[name]['unit'], {'PortraitFileName': f'FA_ROC_INF_{key}-Portrait'}); res[name]['portrait'] = key
+    for base, blabel, bpic, vars_ in VARIANTS:
+        bu = res[base]['unit'];tm, to0 = t['ModificationsJson'][735], t['OptionsJson'][3111]   # vanilla Pantsir-S1 / Tor-M2KM unit-variant slot
+        ok(tm['UIName'] == 'Custom_Slot_Unit_variant' and to0['ReplaceUnitId'] == 12, 'unit variant slot template')
+        ok(not rows('ModificationsJson', UnitId=bu, Type=7), (base, 'already has a variant slot'))
+        nm = g.add('ModificationsJson', tm, {'UnitId': bu, 'Name': 'UnitVariant ' + base})
+        pic = lambda o: t['OptionsJson'][o]['OptionPicture']
+        g.add('OptionsJson', to0, {'ModificationId': nm, 'Name': base + ' standard', 'UIName': blabel, 'ReplaceUnitId': bu, 'ReplaceUnitName': U[bu]['HUDName'],
+                                   'Cost': 0, 'Order': 0, 'IsDefault': True, 'OptionPicture': pic(bpic), 'ThumbnailOverride': None, 'PortraitOverride': None})
+        res[base]['variants'] = [f"{U[bu]['HUDName']} ({U[bu]['Cost']})"]
+        for i, (var, label, vpic) in enumerate(vars_, 1):
+            vu = res[var]['unit']; res[var]['merged_into'] = base
+            for r in rows('SpecializationAvailabilitiesJson', UnitId=vu): g.remove('SpecializationAvailabilitiesJson', r['Id'])
+            g.put('Units', vu, {'IsUnitModification': True, 'DisplayInArmory': True})
+            d = U[vu]['Cost'] - U[bu]['Cost'];ok(d >= 0, (var, 'costs less than', base))
+            g.add('OptionsJson', to0, {'ModificationId': nm, 'Name': var, 'UIName': label, 'ReplaceUnitId': vu, 'ReplaceUnitName': U[vu]['HUDName'],
+                                       'Cost': d, 'Order': i, 'IsDefault': False, 'OptionPicture': pic(vpic), 'ThumbnailOverride': None, 'PortraitOverride': None})
+            res[base]['variants'].append(f"{U[vu]['HUDName']} (+{d})")
+    # Transports: every ROC infantry card may ride in every ROC ground vehicle or helicopter whose seats fit the squad.
+    carriers = {r['UnitId'] for r in TA.values() if r}                            # units the game already uses as transports
+    cars = [v['unit'] for v in res.values() if not v.get('removed') and U[v['unit']].get('InfantrySlots', 0) > 0 and U[v['unit']]['Type'] != 2
+            and int(v['parent'].rsplit('(', 1)[1][:-1]) in carriers]
+    links = 0
+    for v in res.values():
+        if U[v['unit']]['Type'] != 2 or v.get('merged_into') or v.get('removed'): continue
+        sa = rows('SpecializationAvailabilitiesJson', UnitId=v['unit'], SpecializationId=spec)[0]
+        v['transports'] = [U[c]['HUDName'] for c in cars if U[c]['InfantrySlots'] >= v['men']]
+        for c in cars:
+            if U[c]['InfantrySlots'] >= v['men']:
+                g.add('TransportAvailabilitiesJson', next(iter(TA.values())), {'SpecializationAvailabilityId': sa['Id'], 'UnitId': c}); links += 1
+    ok(sorted(r['UnitId'] for r in SA.values() if r and r['SpecializationId'] == spec) == sorted(v['unit'] for v in res.values() if not v.get('removed') and not v.get('merged_into')), 'ROC spec = the ROC cards')
+    ok(all(v['transports'] for v in res.values() if U[v['unit']]['Type'] == 2 and not v.get('merged_into')), ('every ROC squad has a transport', [k for k, v in res.items() if U[v['unit']]['Type'] == 2 and not v.get('merged_into') and not v.get('transports')]))
+    rec['roc'] = {'spec': spec, 'cards': res, 'transports': [U[c]['HUDName'] for c in cars], 'transport_links': links,
+                  'dropped_swap_options': dropped, 'skipped_squad_weapons_without_ammo': unarmed, 'zero_round_rows': zero, 'stage2': stage2, 'stage3': stage3, 'live_edits': []}
+    if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
+        Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
+    print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),
+          '; transport links', links, '; dropped swap options', len(dropped))
+
+
+# ---------- Stage 2 (25 Nov 03:3x): ROC squads from Shawn's ba-recard card files (work/roc-20261125/cards; SF Scout / SF Section from the card
+# pictures; SF Snipers from the sheet). Every man carries one main gun; launchers, grenade launchers and MANPADS ride on top (vanilla pattern).
+# A ROC gun with no game model of its own is a renamed copy of the closest base-game US gun (no DLC guns), so it looks and shoots like that gun.
+# Shawn 25 Nov 03:3x: "Kestrel-1 is actually Taiwanese version of M72A4, can duplicate the data from M72A4" (the game has no M72A4; vanilla M72A3,
+# FA name M72A7, 66 mm HEAT, base game); "T74 is Taiwan's licensed version of the Belgian FN MAG" (vanilla Ksp 58B = FN MAG, base-game model).
+DONOR = {'M4A1': 50, 'T91': 50, 'T91 CQC': 67, 'T91K1': 70, 'T-112': 70, 'T65K2': 362, 'T75': 60, 'T75 SFAW': 53, 'T74': 643, 'M203': 58,
+         'T85': 58, 'MGL-140': 68, 'Kestrel-1': 1019, 'Kestrel-2': 59, 'M72A3 LAW': 1019, 'M72A4 LAW': 1019, 'M72A10 LAW': 212, 'APILAS': 631, 'Javelin': 62,
+         'Javelin LWCLU': 659, 'TOW-2A': 205, 'SMAW': 61, 'DMS FIM-92K': 65, 'REPR-20': 57, 'AXMC': 640, 'M107': 56, 'M1014': 45, 'Flashbang': 590}
+# Shawn 27 Nov 18:0x: "make the damage, penetration and accuracy of Kestrel-1 a bit better than M72A3": its own copy of the 66mm HEAT round
+# (M72A3 6.5 damage, 300 penetration, 2.0 m dispersion). The M72A3 LAW cards keep the shared vanilla round.
+AMMO_EDIT = {'Kestrel-1': {'HUDName': '66mm HEAT (Kestrel)', 'Damage': 7.0, 'PenetrationAtMinRange': 325.0, 'PenetrationAtGroundRange': 325.0,
+                           'DispersionHorizontalRadius': 1.7, 'DispersionVerticalRadius': 1.7}}
+PARENT_MODELS = {'ROC SMAW Team'}   # squads whose men take the parent's per-role soldier models (squads())
+CREW_WEAPONS = {'TOW-2A'}   # main guns whose gunner uses the parent's own gunner model (squads())
+WEAPON_ORDER = ['DMS FIM-92K', 'T75', 'Kestrel-1', 'T91 CQC', 'T91K1', 'REPR-20', 'APILAS', 'T-112', 'T74', 'MGL-140', 'T91', 'T85', 'M72A4 LAW',
+                'M72A3 LAW', 'T65K2', 'T75 SFAW', 'Kestrel-2']
+# name: (men, armour points, [main guns (name, men)], [extra weapons (name, men)], {weapon: rounds for the whole squad, from the card})
+SQUADS = {
+    'ROC DMS Team': (4, 8, [('M4A1', 4)], [('DMS FIM-92K', 1)], {'M4A1': 1800, 'DMS FIM-92K': 8}),
+    'ROC Marine AT': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 2), ('Kestrel-2', 3), ('Javelin', 1)],   # Shawn 27 Nov 18:0x: Kestrel-2 = AT4-CS RS data
+                      {'M4A1': 3600, 'T75': 3600, 'M203': 96, 'Kestrel-2': 3, 'Javelin': 2}),
+    # the card lists T91 CQC x6 and M1014 x2 on 6 men: as the vanilla parent, 4 rifles + 2 shotguns; the flashbang takes one LAW slot
+    'ROC Marine Frogmen CQC': (6, 10, [('T91 CQC', 4), ('M1014', 2)], [('M72A10 LAW', 5), ('Flashbang', 1)],
+                               {'T91 CQC': 1920, 'M1014': 80, 'M72A10 LAW': 5, 'Flashbang': 1}),
+    'ROC Marine Frogmen': (6, 8, [('T91K1', 3), ('REPR-20', 2), ('M107', 1)], [('APILAS', 3)],
+                           {'T91K1': 1440, 'REPR-20': 200, 'M107': 60, 'APILAS': 3}),
+    'ROC Marine': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 2), ('Kestrel-1', 6)], {'M4A1': 3600, 'T75': 3600, 'M203': 96, 'Kestrel-1': 6}),
+    'ROC Mech. Riflemen T112': (6, 8, [('T-112', 4), ('T75', 1), ('T74', 1)], [('MGL-140', 1), ('Kestrel-1', 4)],
+                                {'T-112': 2400, 'T75': 1200, 'T74': 1200, 'MGL-140': 120, 'Kestrel-1': 4}),
+    'ROC Mech. Riflemen': (6, 8, [('T91', 4), ('T75', 2)], [('T85', 2), ('M72A4 LAW', 4)], {'T91': 2400, 'T75': 2400, 'T85': 96, 'M72A4 LAW': 4}),
+    'ROC Reserve Marine': (10, 6, [('M4A1', 7), ('T74', 3)], [('M72A3 LAW', 3)], {'M4A1': 3600, 'T74': 3600, 'M72A3 LAW': 3}),
+    'ROC Reserver': (9, 6, [('T65K2', 6), ('T75', 3)], [('M72A3 LAW', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'M72A3 LAW': 3, 'T85': 144}),
+    'ROC Reserver Kestrel': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 144}),
+    'ROC SF Scout': (3, 8, [('T91K1', 3)], [('Javelin LWCLU', 1)], {'T91K1': 1440, 'Javelin LWCLU': 3}),
+    'ROC SF Section': (6, 10, [('T91 CQC', 4), ('T75 SFAW', 1), ('AXMC', 1)], [('APILAS', 4), ('M1014', 1)],
+                       {'T91 CQC': 1920, 'T75 SFAW': 1200, 'AXMC': 60, 'APILAS': 4, 'M1014': 80}),
+    'ROC SF Snipers': (3, 8, [('T91K1', 1), ('REPR-20', 1), ('AXMC', 1)], [], {}),
+    'ROC SF Snipers M107': (3, 8, [('T91K1', 1), ('REPR-20', 1), ('M107', 1)], [], {}),
+    # ASSC (Shawn's equipment sheet: M4A1 / T91 carbines, Remington 870 / Mossberg shotguns, AXMC precision rifle, CQB and hostage rescue):
+    # 6 men, SOF armour 10; 4 M4A1, 1 shotgun (M1014, the FA SOF shotgun), 1 AXMC; 2 M72A10 LAW (one per carrier) and a flashbang.
+    # TOW-2A Team: the TOW is a crew weapon, the gunner's main weapon in every vanilla TOW team (414, 147), so 3 M4A1 + the gunner; M4A1 2400 and
+    # TOW-2A 6 from Shawn's card. SMAW Team: 4 M4A1, 1 SMAW carrier with 4 thermobaric + 4 anti-tank (card). FGM-148 Team: 4 M4A1, 1 Javelin carrier, 4 rounds.
+    'ROC TOW-2A Team': (4, 8, [('M4A1', 3), ('TOW-2A', 1)], [], {'M4A1': 2400, 'TOW-2A': 6}),
+    # Lateralus 28 Nov 09:25: "SMAW is not a disposable launcher they should only get 1 launcher" (Shawn: "I will fix it"): one carrier again.
+    'ROC SMAW Team': (4, 8, [('M4A1', 4)], [('SMAW', 1)], {'M4A1': 2400, 'SMAW': 4}),
+    'ROC FGM-148 Team': (4, 8, [('M4A1', 4)], [('Javelin', 1)], {'M4A1': 2400, 'Javelin': 4}),
+    'ROC ASSC': (6, 10, [('M4A1', 4), ('M1014', 1), ('AXMC', 1)], [('M72A10 LAW', 2), ('Flashbang', 1)],
+                 {'M4A1': 1920, 'M1014': 80, 'AXMC': 60, 'M72A10 LAW': 2, 'Flashbang': 1}),
+}
+
+
+def squads(t, g, ok, res, rows):
+    W, WA = t['WeaponsJson'], t['WeaponAmmunitionsJson']
+    made, out, made_ammo = {}, {}, {}
+
+    def weapon(name):
+        donor = DONOR[name]
+        if name not in made:
+            made[name] = donor if W[donor]['HUDName'].strip() == name else g.add('WeaponsJson', W[donor], {'Name': 'ROC ' + name, 'HUDName': name})
+        return made[name], donor
+    # Weapon copies keep the IDs they had when the cards first shipped (the FAModels weapon rules and saved decks point at them); a gun added
+    # later (Kestrel-2, 27 Nov) takes the next free ID.
+    for name in WEAPON_ORDER: weapon(name)
+    for card, (men, armour, mains, extras, rounds) in SQUADS.items():
+        uid = res[card]['unit']
+        ok(sum(n for _, n in mains) == men and all(n <= men for _, n in extras) and sum(n for _, n in extras) <= men, (card, 'men vs weapons'))
+        tmpl = rows('SquadMembersJson', UnitId=uid)[0]
+        for tab in ('SquadMembersJson', 'SquadWeaponsJson', 'WeaponAmmunitionsJson'):
+            for r in rows(tab, UnitId=uid): g.remove(tab, r['Id'])
+        members = [{**tmpl, 'UnitId': uid, 'PrimaryWeaponId': 0, 'SpecialWeaponId': 0} for _ in range(men)]
+        i = 0
+        for name, n in mains:
+            for m in members[i:i + n]:
+                m['PrimaryWeaponId'] = weapon(name)[0]
+                # Shawn 28 Nov 12:2x: "TOW-2A needs to be on ground, refer to the US TOW-2A group": a crew weapon's gunner takes the parent's
+                # gunner model (US_Army_TOW: kneeling, launcher on its tripod); the rifleman model held the TOW in the air.
+                if name in CREW_WEAPONS:
+                    g_ = next(r for r in rows('SquadMembersJson', UnitId=int(res[card]['parent'].rsplit('(', 1)[1][:-1])) if r['PrimaryWeaponId'] == weapon(name)[1])
+                    m.update({'ModelFileName': g_['ModelFileName'], 'DeathPriority': g_['DeathPriority']})
+            i += n
+        i = 0
+        for name, n in extras:
+            for m in members[i:i + n]: m['SpecialWeaponId'] = weapon(name)[0]
+            i += n
+        # Shawn 28 Nov 12:3x: "fix the pose of other soldiers, especially their hands. Following the vanilla SMAW group": every man had the
+        # template row's model (the SMAW carrier's US_Marine_Weapon, a hand raised to the launcher). Squads in PARENT_MODELS take the parent's own
+        # model per role: a launcher carrier the parent carrier's, the others the parent's riflemen (rifle models first), in order.
+        if card in PARENT_MODELS:
+            prow = rows('SquadMembersJson', UnitId=int(res[card]['parent'].rsplit('(', 1)[1][:-1]))
+            plain = sorted([r for r in prow if not r['SpecialWeaponId']], key=lambda r: ('rifle' not in r['ModelFileName'].lower(), r['Id']))
+            k = 0
+            for m in members:
+                if m['SpecialWeaponId']:
+                    c_ = [r for r in prow if r['SpecialWeaponId'] and r['SpecialWeaponId'] == next((d for nm, d in DONOR.items() if weapon(nm)[0] == m['SpecialWeaponId']), None)]
+                    if c_: m.update({'ModelFileName': c_[0]['ModelFileName'], 'DeathPriority': c_[0]['DeathPriority']})
+                elif k < len(plain): m.update({'ModelFileName': plain[k]['ModelFileName'], 'DeathPriority': plain[k]['DeathPriority']}); k += 1
+        for m in members: m.pop('Id', None); g.add('SquadMembersJson', m)
+        sw = next(iter(t['SquadWeaponsJson'].values()))
+        for order, (name, n) in enumerate(mains + extras):
+            wid, donor = weapon(name)
+            g.add('SquadWeaponsJson', sw, {'UnitId': uid, 'WeaponId': wid, 'Order': order})
+            src = min(r['UnitId'] for r in WA.values() if r and r['WeaponId'] == donor)      # the donor gun's own ammo rows, as the PLA designer
+            for r in sorted(rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=donor), key=lambda r: (r['Order'], r['Id'])):
+                q = max(1, round(rounds[name] / n)) if name in rounds else r['Quantity']
+                aid = r['AmmunitionId']
+                if name in AMMO_EDIT:
+                    if name not in made_ammo:
+                        made_ammo[name] = g.add('AmmunitionsJson', t['AmmunitionsJson'][aid], {'Name': 'ROC ' + AMMO_EDIT[name]['HUDName'], **AMMO_EDIT[name]})
+                    aid = made_ammo[name]
+                g.add('WeaponAmmunitionsJson', r, {'UnitId': uid, 'WeaponId': wid, 'Quantity': q, 'AmmunitionId': aid})
+        for ua in rows('UnitArmorsJson', UnitId=uid):
+            g.put('ArmorsJson', ua['ArmorId'], {'MaxHealthPoints': men * 5, 'ArmorValue': armour})
+        res[card]['men'] = men
+        out[card] = {'men': men, 'hp': men * 5, 'armour': armour, 'weapons': [f'{x} x{n}' for x, n in mains + extras], 'models': [m['ModelFileName'] for m in members]}
+    return {'squads': out, 'weapons': {k: v for k, v in made.items()}}
+
+
+# ---------- Stage 3 (26 Nov 01:xx): ROC vehicle and aircraft weapons, from Shawn's sheet and tools/roc/WEAPONS-PROPOSAL.md. Shawn 26 Nov 00:5x
+# answered the proposal: MQ-9B unarmed and a bit cheaper; Wan Chien copies the AGM-154 JSOW; 76 mm, rockets: change only the round counts;
+# missiles keep the copied ranges. A ROC weapon is a renamed copy of a vanilla weapon. The ROC cards share their parents' turret rows, so every
+# turret that changes is copied for the ROC card first (with its child turrets): the live US units keep their rows.
+# rename: {old weapon: new name | (new name, donor weapon)}; ammo: {old ammo HUDName: new}; drop: weapons whose options go; rounds: {new name: n}
+J = {'jsow_weapon': 391, 'jsow_turret': 551, 'jsow_ammo': 296}
+VEH = {
+    # Shawn 28 Nov 12:2x: "No weapons for MTWV" (the MTV's self-defence weapon and armour-kit slots go).
+    'ROC MTWV': {'drop_options': '.', 'unarmed': True},
+    'ROC F-CK-1': {'rename': {113: 'TC-1', 118: 'TC-2'}, 'ammo': {'AIM-9': 'TC-1 Sky Sword I', 'AMRAAM': 'TC-2 Sky Sword II'},
+                   'drop': {230, 387, 393, 394, 373}, 'jsow': 'Wan Chien',
+                   'ui': [('AIM-9 Sidewinder', 'TC-1 Sky Sword I'), ('AIM-120 AMRAAM', 'TC-2 Sky Sword II'), ('AIM-9', 'TC-1'), ('AIM-120', 'TC-2')]},
+    'ROC F-5F': {'rename': {88: 'M39A2 20mm'}, 'drop': {118, 393, 394, 373}},
+    'ROC F-16A': {'rename': {118: ('Sparrow', 371)}, 'drop': {230, 387, 393, 394, 373},
+                  'ui': [('AIM-120 AMRAAM', 'AIM-7 Sparrow'), ('AIM-120', 'AIM-7')]},
+    'ROC Mirage 2000-5': {'rename': {88: ('DEFA 554 30mm', 241), 118: 'MICA EM', 113: 'MICA IR'}, 'turret_rename': {'Wingtip': {113: 'Magic II'}}, 'ui_auto': True,
+                          'ammo': {'AMRAAM': 'MICA EM', 'AIM-9': 'MICA IR'}, 'ammo_by_weapon': {'Magic II': {'AIM-9': 'Magic II'}}, 'drop': {230, 387, 393, 394, 385, 389, 373},
+                          },
+    'ROC Antelope': {'rename': {26: ('TC-1L', 621)}, 'drop': {16}, 'ammo': {'AIM-9': 'TC-1L Sky Sword I'}, 'rounds': {'TC-1L': 4}, 'ui_auto': True},   # 4 missiles: one pod option
+    'ROC Land Sword II': {'rename': {619: 'TC-2 SAM', 620: 'TC-2 SAM'}, 'ammo': {'AMRAAM': 'TC-2 Sky Sword II'}, 'drop': {621, 620},   # 19:1x: only 4x TC-2
+                          'ui': [('AIM-120', 'TC-2')]},
+    # Shawn 27 Nov 19:1x: "No M240 on Tien Kung III", "Duplicate this to Tien Kung III" (PAC-3 MSE: no self-defence weapon, default armour)
+    # Shawn 28 Nov 02:3x: "Duplicate the data of PAC-2 to TK-III but with Final Homing", "TK-III only has 4 x Missiles, no other options",
+    # "The Price of Tien Kung III becomes 240": PAC-2 4-missile launcher, the PAC-2 round with the PAC-3 round's seeker, no option rows, 240 pts.
+    'ROC Tien Kung III': {'rename': {236: 'TK-III'}, 'ammo': {'MIM-104E GEM+': 'TK-III'}, 'ammo_from': {'TK-III': {'Seeker': 263}},
+                          'drop': {238, 27, 18, 21}, 'drop_options': 'Bkit', 'default': 236, 'flatten': True, 'set_cost': 240},
+    'ROC Kung Feng VI': {'rename': {92: 'Kung Feng VI', 712: 'Kung Feng VI'}, 'ammo': {'122mm HE': '117mm HE', '122mm SMOKE': '117mm WP'},
+                         'drop': {571, 573}, 'rounds': {'Kung Feng VI': 45}, 'ui_auto': True},
+    'ROC Thunderbolt-2000': {'rename': {263: 'MK45 230mm', 264: ('MK15 117mm', 92), 265: ('MK30 180mm', 263)},
+                             'ammo': {'227mm HE': '230mm HE', '122mm HE': '117mm HE'}, 'ammo_by_weapon': {'MK30 180mm': {'227mm HE': '180mm HE'}},
+                             'rounds': {'MK45 230mm': 12, 'MK15 117mm': 60, 'MK30 180mm': 27}, 'ui_auto': True},
+    # Shawn 27 Nov 19:0x: "数据参考PT-76主炮的数据" - the gun is a copy of the PT-76 D-56TS 76mm (weapon 321) and fires the PT-76's own rows
+    # (76mm HEAT / 76mm HE, shared, not copied); was a 105mm M68E1 copy with renamed rounds.
+    'ROC M41D': {'rename': {579: ('M32K1 76mm', 321)}, 'drop': {257}, 'ui_auto': True},   # no Shillelagh: one gun option
+    'ROC M110A2': {'rename': {636: 'M201 203mm'}, 'drop': {710}},
+    # Shawn 27 Nov 19:0x: "Armor of CM-11 and CM-12 changed to similar to M10 Booker, and the price can be reduced by 10 for both."
+    'ROC CM-11': {'drop': {649}, 'armor_from': 453, 'cost_delta': -10}, 'ROC CM-12': {'drop': {649}, 'armor_from': 453, 'cost_delta': -10}, 'ROC M60A3 TTS': {'drop': {649}},
+    'ROC CM-32': {'drop': {76, 23, 21}, 'default': 18, 'flatten': True},   # Shawn 27 Nov 18:4x: base CM-32 = Stryker M2 station only (VARIANTS)
+    'ROC CM-33': {'rename': {21: 'T91 40mm AGL'}, 'drop': {76, 23, 18}, 'default': 21, 'flatten': True},
+    'ROC CM-34': {'rename': {27: 'T74'}, 'drop': {76, 21, 18}, 'default': 23, 'flatten': True},   # Shawn 27 Nov 14:4x: no option rows; 30mm fixed, no SRAT/Trophy
+    # Shawn 26 Nov 02:3x: "CM-22 just keeps the data as 120mm but rename the weapon by 107mm and reduce the damage value by around 20%"
+    'ROC CM-22': {'rename_hud': {'M121': 'M30 107mm'}, 'ammo': {'120mm HE': '107mm HE', '120mm smoke': '107mm smoke'},
+                  'ammo_scale': {'107mm HE': {'Damage': 0.8}}, 'ui_auto': True},
+    # Hsiung Feng IIE (sheet: "HF-IIE Land-Attack Cruise Missile", Iskander as the ground-strike proxy): the Iskander-K cruise options only,
+    # renamed; the ballistic Iskander-M HE and cluster options go. Ranges and round counts stay the Iskander-K's (the stage 3 missile rule).
+    'ROC Hsiung Feng IIE': {'rename': {317: 'HF-IIE', 318: 'HF-IIE'}, 'ammo': {'9M728': 'HF-IIE'}, 'drop': {316, 711}, 'ui_auto': True},
+    # Shawn's sheet row 30: "M1A2 SEP v3 (no APS)" - the Trophy / TUSK APS options go; Default, TUSK armor and TUSK2 armor stay.
+    'ROC M1A2T': {'drop_options': r'APS'},
+    'ROC Chung Hsiang II': {'unarmed': True},
+    'ROC MQ-9B': {'unarmed': True, 'cost_factor': 0.8},
+}
+
+
+def vehicles(t, g, ok, res, rows):
+    W, A, T, TW = t['WeaponsJson'], t['AmmunitionsJson'], t['TurretsJson'], t['TurretWeaponsJson']
+    made_w, made_a, out = {}, {}, {}
+    tfields = [f'Turret{i}Id' for i in range(21)]
+
+    def wcopy(src, name):
+        if (src, name) not in made_w: made_w[(src, name)] = g.add('WeaponsJson', W[src], {'Name': 'ROC ' + name, 'HUDName': name})
+        return made_w[(src, name)]
+
+    def acopy(src, name, scale=None):
+        if (src, name) not in made_a:
+            made_a[(src, name)] = g.add('AmmunitionsJson', A[src], {'Name': 'ROC ' + name, 'HUDName': name,
+                                        **{k: round(A[src][k] * f, 3) for k, f in (scale or {}).items()}})
+        return made_a[(src, name)]
+
+    def donor_rows(w):
+        src = min(r['UnitId'] for r in t['WeaponAmmunitionsJson'].values() if r and r['WeaponId'] == w)
+        return sorted(rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=w), key=lambda r: (r['Order'], r['Id']))
+
+    def opts(uid):
+        return [o for m in rows('ModificationsJson', UnitId=uid) for o in rows('OptionsJson', ModificationId=m['Id'])]
+
+    def tw(tid): return [r['WeaponId'] for r in rows('TurretWeaponsJson', TurretId=tid)]
+    for card, spec in VEH.items():
+        uid = res[card]['unit']; before = sorted({W[w]['HUDName'] for r in rows('WeaponAmmunitionsJson', UnitId=uid) for w in [r['WeaponId']]})
+        drop = spec.get('drop', set())
+        if spec.get('unarmed'): drop = {r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=uid)}
+        # 1. options: drop those carrying a dropped weapon; keep a default in every modification
+        for m in rows('ModificationsJson', UnitId=uid):
+            os_ = rows('OptionsJson', ModificationId=m['Id'])
+            gone = [o for o in os_ if any(w in drop for f in tfields if o.get(f) for w in tw(o[f]))]
+            if spec.get('drop_options'): gone += [o for o in os_ if o not in gone and re.search(spec['drop_options'], o['UIName'] or '')]
+            for o in gone: g.remove('OptionsJson', o['Id'])
+            left = [o for o in os_ if o not in gone]
+            if not left: g.remove('ModificationsJson', m['Id']); continue
+            want = spec.get('default')
+            if want: [g.put('OptionsJson', o['Id'], {'IsDefault': any(w == want for f in tfields if o.get(f) for w in tw(o[f]))}) for o in left]
+            elif gone and not any(o['IsDefault'] for o in left): g.put('OptionsJson', left[0]['Id'], {'IsDefault': True})
+        # 2. base turrets: drop those that carry a dropped weapon and no option uses any more (and their child turrets)
+        used = {o[f] for o in opts(uid) for f in tfields if o.get(f)}
+        tu = rows('TurretUnitsJson', UnitId=uid)
+        dead = {r['TurretId'] for r in tu if r['TurretId'] not in used and any(w in drop for w in tw(r['TurretId']))}
+        dead |= {r['TurretId'] for r in tu if T[r['TurretId']].get('ParentTurretId') in dead}
+        for r in tu:
+            if r['TurretId'] in dead: g.remove('TurretUnitsJson', r['Id'])
+        # 3. renames: copy every turret that carries a renamed weapon (children follow their copied parent)
+        ren = dict(spec.get('rename', {}))
+        for hud, new in spec.get('rename_hud', {}).items():   # every weapon row of that name the card carries
+            for r in rows('WeaponAmmunitionsJson', UnitId=uid):
+                if W[r['WeaponId']]['HUDName'].strip() == hud: ren[r['WeaponId']] = new
+        newid = {}                                   # (old weapon, new name) -> new weapon id
+        for w, v in ren.items():
+            name, src = (v if isinstance(v, tuple) else (v, w))
+            newid[(w, name)] = wcopy(src, name)
+        tmap = {}
+        refs = [(r, 'TurretId') for r in rows('TurretUnitsJson', UnitId=uid)] + [(o, f) for o in opts(uid) for f in tfields if o.get(f)]
+        for tid in sorted({row[f] for row, f in refs}):
+            ws = tw(tid)
+            over = next((m for k, m in spec.get('turret_rename', {}).items() if k in T[tid]['Name']), {})
+            if not any(w in ren or w in over for w in ws): continue
+            nt = g.add('TurretsJson', T[tid], {}); tmap[tid] = nt
+            for r in rows('TurretWeaponsJson', TurretId=tid):
+                w = r['WeaponId']
+                if w in over: nw = newid.setdefault((w, over[w]), wcopy(w, over[w]))
+                elif w in ren: nw = newid[(w, ren[w][0] if isinstance(ren[w], tuple) else ren[w])]
+                else: nw = w
+                g.add('TurretWeaponsJson', r, {'TurretId': nt, 'WeaponId': nw})
+        for r in rows('TurretUnitsJson', UnitId=uid):         # children of a copied parent turret
+            p = T[r['TurretId']].get('ParentTurretId')
+            if p in tmap and r['TurretId'] not in tmap: tmap[r['TurretId']] = g.add('TurretsJson', T[r['TurretId']], {})
+        for c, nc in tmap.items():
+            if T[c].get('ParentTurretId') in tmap:
+                g.put('TurretsJson', nc, {'ParentTurretId': tmap[T[c]['ParentTurretId']]})
+                for r in rows('TurretWeaponsJson', TurretId=c):
+                    if not rows('TurretWeaponsJson', TurretId=nc, WeaponId=r['WeaponId']): g.add('TurretWeaponsJson', r, {'TurretId': nc})
+        for row, f in refs:
+            if row[f] in tmap: g.put('TurretUnitsJson' if f == 'TurretId' else 'OptionsJson', row['Id'], {f: tmap[row[f]]})
+        # 4. Wan Chien: the F-16V's JSOW pylon, copied, as a middle-pylon option in place of the dropped Maverick options
+        if spec.get('jsow'):
+            name = spec['jsow']; nw = wcopy(J['jsow_weapon'], name)
+            nt = g.add('TurretsJson', T[J['jsow_turret']], {})
+            for r in rows('TurretWeaponsJson', TurretId=J['jsow_turret']): g.add('TurretWeaponsJson', r, {'TurretId': nt, 'WeaponId': nw if r['WeaponId'] == J['jsow_weapon'] else r['WeaponId']})
+            g.add('TurretUnitsJson', rows('TurretUnitsJson', TurretId=J['jsow_turret'])[0], {'UnitId': uid, 'TurretId': nt})   # option turrets are linked too
+            mid = next(m for m in rows('ModificationsJson', UnitId=uid) if 'Middle' in m['Name'])
+            base = next(o for o in rows('OptionsJson', ModificationId=mid['Id']) if o.get('Turret3Id'))
+            g.add('OptionsJson', base, {'UIName': f'2x {name}', 'Name': f'ROC 2x {name}', 'IsDefault': False, 'Turret3Id': nt, 'Turret4Id': nt,
+                                         'Order': max(o['Order'] for o in rows('OptionsJson', ModificationId=mid['Id'])) + 1})
+            newid[(J['jsow_weapon'], name)] = nw
+        # 5. ammunition rows follow the weapons the card can now fire
+        reach = {w for tid in {r['TurretId'] for r in rows('TurretUnitsJson', UnitId=uid)} | {o[f] for o in opts(uid) for f in tfields if o.get(f)} for w in tw(tid)}
+        wa = rows('WeaponAmmunitionsJson', UnitId=uid)
+        for (w, name), nw in newid.items():
+            if nw not in reach or rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=nw): continue
+            src = ren.get(w, name)
+            srcw = src[1] if isinstance(src, tuple) else w
+            own = [r for r in wa if r['WeaponId'] == srcw]
+            amap = {**spec.get('ammo', {}), **spec.get('ammo_by_weapon', {}).get(name, {})}
+            for r in (own or donor_rows(srcw)):
+                hud = A[r['AmmunitionId']]['HUDName'].strip()
+                aid = acopy(r['AmmunitionId'], amap[hud], spec.get('ammo_scale', {}).get(amap[hud])) if hud in amap else r['AmmunitionId']
+                g.add('WeaponAmmunitionsJson', r, {'UnitId': uid, 'WeaponId': nw, 'AmmunitionId': aid,
+                      'Quantity': spec.get('rounds', {}).get(name, r['Quantity'])})
+        for r in rows('WeaponAmmunitionsJson', UnitId=uid):
+            if r['WeaponId'] not in reach: g.remove('WeaponAmmunitionsJson', r['Id'])
+        missing = sorted(reach - {r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=uid)})
+        ok(not missing, (card, 'weapons without ammo rows', missing))
+        for name, fields in spec.get('ammo_from', {}).items():   # copy single fields from another (FA) round, e.g. the seeker
+            for (src_a, nm), aid in made_a.items():
+                if nm == name: g.put('AmmunitionsJson', aid, {f: A[src][f] for f, src in fields.items()})
+        # 6. option names and price
+        for o in opts(uid):
+            ui = o.get('UIName') or ''
+            for a, b in spec.get('ui', []):
+                if a in ui and b not in ui: ui = ui.replace(a, b)
+            if ui != (o.get('UIName') or ''): g.put('OptionsJson', o['Id'], {'UIName': ui})
+        if spec.get('ui_auto'):   # name a changed option from what it loads: count x round name, new weapons only
+            new = set(newid.values())
+            for o in opts(uid):
+                n = {}
+                for f in tfields:
+                    for w in (tw(o[f]) if o.get(f) else []):
+                        if w not in new: continue
+                        for r in rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=w):
+                            h = A[r['AmmunitionId']]['HUDName'].strip(); n[h] = n.get(h, 0) + r['Quantity']
+                if n: g.put('OptionsJson', o['Id'], {'UIName': ', '.join(f'{q}x {h}' for h, q in n.items())})
+        if spec.get('cost_factor'):
+            c = int(round(t['Units'][uid]['Cost'] * spec['cost_factor'] / 5) * 5); g.put('Units', uid, {'Cost': c}); res[card]['cost'] = c
+        # 6b. armour from another unit (CM-11 / CM-12 = M10 Booker, Shawn 27 Nov 19:0x): the card's own armour copies take the donor's values, and
+        #     options that pointed at the parent's vanilla armour row point at the card's copy of it. Price change in whole points.
+        if spec.get('armor_from'):
+            src = t['ArmorsJson'][rows('UnitArmorsJson', UnitId=spec['armor_from'])[0]['ArmorId']]
+            vals = {k: src[k] for k in src if k == 'ArmorValue' or k == 'MaxHealthPoints' or k.startswith(('HeatArmor', 'KinArmor'))}
+            mine = {t['ArmorsJson'][r['ArmorId']]['Name']: r['ArmorId'] for r in rows('UnitArmorsJson', UnitId=uid)}
+            for o in opts(uid):
+                if o.get('ArmorId') and o['ArmorId'] not in mine.values():
+                    c = mine.get(t['ArmorsJson'][o['ArmorId']]['Name'] + ' ' + card); ok(c, (card, 'armour copy for option', o['Id'])); g.put('OptionsJson', o['Id'], {'ArmorId': c})
+            for a_ in mine.values(): g.put('ArmorsJson', a_, vals)
+            res[card]['armor'] = f"{src['Name']}: KE {src['KinArmorFront']}/{src['KinArmorSides']}/{src['KinArmorRear']}/{src['KinArmorTop']}, HEAT {src['HeatArmorFront']}/{src['HeatArmorSides']}/{src['HeatArmorRear']}/{src['HeatArmorTop']}"
+        if spec.get('cost_delta'):
+            c = t['Units'][uid]['Cost'] + spec['cost_delta']; g.put('Units', uid, {'Cost': c}); res[card]['cost'] = c
+        # 7. flatten (Shawn 27 Nov 14:4x, CM-34: "Remove both of them"): no custom-option rows at all. Each modification's default option
+        #    becomes the unit itself, like vanilla units without modifications (M1A2 SEP v2 TUA): its price joins the card cost, its abilities
+        #    stay, its armour and mobility are the unit's only armour/mobility rows, and the renaming option text (M1296 Dragoon) goes.
+        if spec.get('flatten'):
+            extra, keep, base, guns = 0, set(), {}, set()
+            for m in rows('ModificationsJson', UnitId=uid):
+                os_ = rows('OptionsJson', ModificationId=m['Id']); d = next((o for o in os_ if o['IsDefault']), os_[0])
+                extra += d.get('Cost') or 0; keep |= {d.get(f'Ability{i}Id') for i in (1, 2, 3)} - {None, 0}
+                guns |= {d[f] for f in tfields if d.get(f) and tw(d[f])}   # an empty slot turret (TK-III 'no MG') is not mounted
+                for f, tab in (('ArmorId', 'ArmorsJson'), ('MobilityId', 'MobilityJson')):
+                    if d.get(f): base[f] = t[tab][d[f]]['Name'] + ' ' + card
+                for o in os_: g.remove('OptionsJson', o['Id'])
+                g.remove('ModificationsJson', m['Id'])
+            for tab, f, target in (('UnitArmorsJson', 'ArmorId', 'ArmorsJson'), ('UnitPropulsionsJson', 'MobilityId', 'MobilityJson')):
+                rs = rows(tab, UnitId=uid)
+                if base.get(f) is None:   # no option picks this row (TK-III mobility): the unit keeps its own single row
+                    ok(len(rs) == 1, (card, 'flatten', tab, 'rows without an option choice', len(rs))); continue
+                hit = [r for r in rs if t[target][r[f]]['Name'] == base.get(f)]
+                ok(len(hit) == 1, (card, 'flatten base', tab, base.get(f)))
+                for r in rs:
+                    if r not in hit: g.remove(tab, r['Id'])
+            for r in rows('UnitAbilitiesJson', UnitId=uid):
+                if r['AbilityId'] not in keep: g.remove('UnitAbilitiesJson', r['Id'])
+            # Shawn 27 Nov 18:3x (roc7: "Bring back the previous weapon back to CM-34"): with no options, the unit mounts its default
+            # top-level turrets (IsDefault, like the M1A2 SEP v2 TUA). The default option's turret (the copied 30 mm Dragoon turret) becomes
+            # the default turret; the other top-level turrets and their children go.
+            if guns:
+                for tid in guns:
+                    if not T[tid]['IsDefault']: ok(tid >= 2900000, (card, 'flatten turret is a vanilla row', tid)); g.put('TurretsJson', tid, {'IsDefault': True})
+                    if not rows('TurretUnitsJson', UnitId=uid, TurretId=tid): g.add('TurretUnitsJson', {'UnitId': uid, 'TurretId': tid, 'Order': 0})
+                top = lambda tid: tid if T[tid].get('ParentTurretId') is None else top(T[tid]['ParentTurretId'])
+                for r in rows('TurretUnitsJson', UnitId=uid):
+                    if top(r['TurretId']) not in guns: g.remove('TurretUnitsJson', r['Id'])
+                ok(all(T[r['TurretId']]['IsDefault'] or T[r['TurretId']].get('ParentTurretId') for r in rows('TurretUnitsJson', UnitId=uid)), (card, 'flatten turrets'))
+                res[card]['turrets'] = sorted(W[w]['HUDName'] for r in rows('TurretUnitsJson', UnitId=uid) for w in tw(r['TurretId']))
+            c = t['Units'][uid]['Cost'] + extra; g.put('Units', uid, {'Cost': c}); res[card]['cost'] = c
+        if spec.get('set_cost'): g.put('Units', uid, {'Cost': spec['set_cost']}); res[card]['cost'] = spec['set_cost']
+        after = sorted({W[r['WeaponId']]['HUDName'] for r in rows('WeaponAmmunitionsJson', UnitId=uid)})
+        out[card] = {'before': before, 'after': after, 'options': [o.get('UIName') for o in opts(uid)], 'cost': t['Units'][uid]['Cost'],
+                     'turrets_copied': len(tmap)}
+    return {'cards': out, 'new_weapons': {f'{n} (copy of {s})': i for (s, n), i in made_w.items()},
+            'new_ammo': {f'{n} (copy of {s})': i for (s, n), i in made_a.items()}}

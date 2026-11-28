@@ -18,6 +18,9 @@ public partial class Mod
 {
     static Dictionary<string, string[]> paintSchemes = new();
     static Dictionary<string, string> paintChoices = new();
+    // ROC 28 Nov 2026 (Shawn: "The paint options doesn't work on CM-33"): unit-variant options (CM-33, CM-34 on the CM-32 card) show the base
+    // card's paint buttons, so a choice is saved for the base unit only. paint-groups-<pack>.json (base Name -> variant Names) passes it on.
+    static Dictionary<string, string[]> paintGroups = new();
     // 0.3.42 (Osama 23 Nov 2026 18:1x "Z-19G should have its naval skin as default"): paint-defaults.json (unit Name -> scheme) sets the scheme
     // a unit shows until the player picks one; picking "Default" still shows the pack's base colours.
     static Dictionary<string, string> paintDefaults = new();
@@ -31,6 +34,8 @@ public partial class Mod
         ["Mix"] = "Mixed camo", ["dig"] = "Digital", ["Yellow"] = "Yellow", ["YellowMix"] = "Yellow mix", ["Yellowmix"] = "Yellow mix",
         ["Green"] = "Green", ["Navy"] = "Navy grey", ["Black"] = "Black", ["Army"] = "Army green", ["Grey"] = "Grey", ["GreenMix"] = "Green mix",
         ["Camo1"] = "Camo 1", ["Camo2"] = "Camo 2", ["Mix1"] = "Mix 1", ["Mix2"] = "Mix 2",
+        ["GreyCamo"] = "Grey camo",
+        ["Mosaic"] = "Mosaic camo",   // ROC CM-34 MAISAIKE set (Shawn 27 Nov 2026)   // ROC Mirage 2000-5 second skin (Shawn 26 Nov 2026)
     };
     static string PaintLabel(string s) => s == "" ? "Default" : PaintNames.TryGetValue(s, out var n) ? n : s;
     static string ChoicesFile => Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FAModels-paint-choices.json");
@@ -38,14 +43,24 @@ public partial class Mod
     static void InstallPaintSchemes(HarmonyLib.Harmony h)
     {
         var f = Path.Combine(dir, "paint-schemes.json");
-        if (!File.Exists(f)) { MelonLogger.Msg("FAMODELS_PAINT off: no paint-schemes.json"); return; }
-        paintSchemes = JsonSerializer.Deserialize<Dictionary<string, string[]>>(File.ReadAllText(f)) ?? new();
+        var extras = Directory.Exists(dir) ? Directory.GetFiles(dir, "paint-schemes-*.json").OrderBy(x => x, StringComparer.Ordinal).ToArray() : new string[0];
+        if (!File.Exists(f) && extras.Length == 0) { MelonLogger.Msg("FAMODELS_PAINT off: no paint-schemes.json"); return; }
+        if (File.Exists(f)) paintSchemes = JsonSerializer.Deserialize<Dictionary<string, string[]>>(File.ReadAllText(f)) ?? new();
+        // Add-on packs (ROC, 26 Nov 2026) bring their own paint-schemes-<pack>.json. A bad add-on file is skipped alone.
+        foreach (var extra in extras)
+        {
+            try { var add = JsonSerializer.Deserialize<Dictionary<string, string[]>>(File.ReadAllText(extra)) ?? new(); foreach (var kv in add) paintSchemes[kv.Key] = kv.Value; MelonLogger.Msg($"FAMODELS_PAINT add-on {Path.GetFileName(extra)}: {add.Count} unit(s)"); }
+            catch (Exception ex) { MelonLogger.Warning($"FAMODELS_PAINT add-on {Path.GetFileName(extra)} skipped: " + ex.Message); }
+        }
         var df = Path.Combine(dir, "paint-defaults.json");
         try { if (File.Exists(df)) paintDefaults = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(df)) ?? new(); }
         catch (Exception ex) { MelonLogger.Warning("FAMODELS_PAINT defaults unreadable, base colours: " + ex.Message); }
         try { if (File.Exists(ChoicesFile)) paintChoices = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(ChoicesFile)) ?? new(); }
         catch (Exception ex) { MelonLogger.Warning("FAMODELS_PAINT choices unreadable, all default: " + ex.Message); }
         h.Patch(AccessTools.Method(typeof(UnitInfoCard), "SetUnitSkins"), postfix: new HarmonyMethod(typeof(Mod), nameof(AfterSetUnitSkins)));
+        foreach (var g in Directory.Exists(dir) ? Directory.GetFiles(dir, "paint-groups-*.json") : new string[0])
+            try { foreach (var kv in JsonSerializer.Deserialize<Dictionary<string, string[]>>(File.ReadAllText(g)) ?? new()) paintGroups[kv.Key] = kv.Value; }
+            catch (Exception ex) { MelonLogger.Warning($"FAMODELS_PAINT groups {Path.GetFileName(g)} skipped: " + ex.Message); }
         MelonLogger.Msg($"FAMODELS_PAINT ready: {paintSchemes.Count} unit(s) with pack paint schemes, {paintDefaults.Count} default(s), {paintChoices.Count} saved choice(s)");
     }
 
@@ -130,6 +145,9 @@ public partial class Mod
     static void PickPaint(UnitInfoCard card, string unit, string scheme)
     {
         paintChoices[unit] = scheme;
+        if (paintGroups.TryGetValue(unit, out var members))
+            foreach (var mbr in members)
+                if (paintSchemes.TryGetValue(mbr, out var ml) && (scheme == "" || ml.Contains(scheme))) { paintChoices[mbr] = scheme; foreach (var (r2, u2) in live) if (u2 == mbr && r2 != null) ApplyPaint(r2, u2); }
         try { File.WriteAllText(ChoicesFile, JsonSerializer.Serialize(paintChoices)); } catch (Exception ex) { MelonLogger.Warning("FAMODELS_PAINT save: " + ex.Message); }
         foreach (var (root, u) in live) if (u == unit && root != null) ApplyPaint(root, u);
         if (card != null && card._selectedSkinName != null) card._selectedSkinName.text = PaintLabel(scheme);

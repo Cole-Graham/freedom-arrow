@@ -60,6 +60,8 @@ print('package mode:','gameplay only (no complete package)' if GAMEPLAY_ONLY els
 # 0.9 (Osama 14 Nov 2026 11:05 PST, "launch this as 0.9"): 0.9.0-dev.N builds continue in out/0.8 after 0.8.0-dev.105.
 # Lateralus 19 Nov 2026: playtests are 0.9.1, 0.9.2, ...; dev builds toward them 0.9.1-dev.N. fa_version orders all of them.
 sys.path.insert(0,str(Path(__file__).resolve().parent));from fa_version import PATTERN as _VP,key as _vkey
+import roc_hook
+ROC_STAGE=Path('/home/sam/tars/work/ba-dev/replicas/codex/work/roc-20261125/stage/UserData/FAModels')   # ROC model stage (not in git)
 _receipts=[(m[1],f) for f in RCPT.glob('FreedomArrow-0.*.json') if (m:=re.fullmatch(r'FreedomArrow-('+_VP+r')\.json',f.name))]
 # The record holds every line (main development, hotfixes, the model rework batch), so the base must be the newest build OLDER than
 # the one being made: 0.9.5b-dev.2 builds on 0.9.5b-dev.1 even when a 0.9.6-dev.95 test build exists.
@@ -81,7 +83,7 @@ with zipfile.ZipFile(base) as z:
     # preview.png (Osama 23 Nov 2026: the launcher card showed an F-22 texture): BAModManager stores a root preview.* as the pack's picture
     # (ModService, PreviewNames) and installs nothing into the game for it, so it stays out of the payload lists below.
     override={'mod.json':(REL/'mod.json').read_bytes(),'README.md':(ROOT/'README.md').read_bytes(),'preview.png':(REL/'preview.png').read_bytes(),'Mods/FreedomArrow.Runtime.dll':(SRC/'runtime-qa/bin/Release/net6.0/FreedomArrow.Runtime.dll').read_bytes()}
-    dll=override['Mods/FreedomArrow.Runtime.dll'];assert [dll[m.end():m.end()+m.group(1)[0]].decode() for m in re.finditer(rb'\x0dFreedom Arrow(.)',dll)]==[V]
+    dll=override['Mods/FreedomArrow.Runtime.dll'];assert [dll[m.end():m.end()+m.group(1)[0]].decode() for m in re.finditer(rb'\x0dFreedom Arrow(.)',dll,re.S)]==[V]   # re.S: a 10-character version has length byte 0x0a (newline)
     for f in (SRC/'UserData/FreedomArrow/constants').glob('*.json'):
         k=f.relative_to(SRC).as_posix()
         if f.read_bytes()!=z.read(k):override[k]=f.read_bytes()
@@ -158,6 +160,26 @@ with zipfile.ZipFile(base) as z:
         _given={str(f) for f in override.values() if isinstance(f,Path)}
         _miss=sorted(str(q.relative_to(_sd)) for q in _sd.rglob('*') if q.is_file() and q.name!='infantry-weapons.json' and str(q) not in _given)
         assert not _miss,(f'model stage {_sd}: {len(_miss)} staged files not passed as --asset (stale list?)',_miss[:10])
+    # ROC (Lateralus 28 Nov 2026: "there is absolutely no reason ROC can't be visible in dev builds. We only need it to be hidden from public
+    # release"): a dev or test model build adds the ROC model add-on, i.e. every file of the ROC stage (tools/roc/models/pipeline/stage_roc.py;
+    # not in git), its models.json entries (tools/roc/models/roc-models.json) and its infantry weapon rules (roc-weapon-rules.json). A public
+    # release adds none of it, and the release check at the end refuses a package that has any.
+    _rocm=ROOT/'tools/roc/models'
+    # Gameplay-only builds keep the paired Models & music untouched, so the add-on comes with the next model build.
+    if MODEL_BUILD and roc_hook.dev_version(V) and (_rocm/'roc-models.json').is_file():
+        assert ROC_STAGE.is_dir(),('ROC model stage missing; run tools/roc/models/pipeline/stage_roc.py',ROC_STAGE)
+        _rf=[q for q in sorted(ROC_STAGE.rglob('*')) if q.is_file()]
+        for q in _rf:
+            k='UserData/FAModels/'+q.relative_to(ROC_STAGE).as_posix();assert k not in override,('ROC stage file already given',k);override[k]=q
+        _mk='UserData/FAModels/models.json';_mj=json.loads(Path(override[_mk]).read_bytes() if isinstance(override.get(_mk),Path) else override.get(_mk) or z.read(_mk))
+        _roc=json.loads((_rocm/'roc-models.json').read_text())
+        assert all(k.startswith('ROC ') for k in _roc) and not set(_roc)&set(_mj),('ROC models.json entries must be new and named ROC ...',sorted(set(_roc)&set(_mj))[:5])
+        _mj.update(_roc);override[_mk]=(json.dumps(_mj,indent=1,ensure_ascii=False)+'\n').encode()
+        _wk='UserData/FAModels/infantry-weapons.json';_wl=json.loads(Path(override[_wk]).read_bytes() if isinstance(override.get(_wk),Path) else override.get(_wk) or z.read(_wk))
+        _rw=json.loads((_rocm/'roc-weapon-rules.json').read_text())
+        assert all(5000<=r['unitId']<=5999 for r in _rw) and not {r['unitId'] for r in _wl}&{r['unitId'] for r in _rw},'ROC weapon rules must be ROC units only'
+        override[_wk]=(json.dumps(_wl+_rw,indent=1,ensure_ascii=False)+'\n').encode()
+        print('ROC model add-on:',len(_rf),'stage files,',len(_roc),'models.json entries,',len(_rw),'weapon rules')
     drops=sorted({l.strip() for l in Path(a.drop_assets).read_text().splitlines() if l.strip()}) if a.drop_assets else []
     # Osama 22 Nov 2026 00:4x PST ("wait until next model asset update"): the grunt-only C&C voice clips leave with the next Assets
     # version, i.e. any build that changes models (--famodels / --asset). Gameplay-only hotfixes keep the current Assets untouched.
@@ -323,7 +345,7 @@ else:
       if _vkey(V)>=_vkey('0.9.1-dev.2'):assert not set(RENAMED_DLLS)&set(names) and set(RENAMED_DLLS.values())<=set(gz.namelist()),'old DLL names left or FA names missing'
 # Lateralus 13 Nov 2026: dev.18-20 changed FAModels.dll and ZSL-92 textures in the complete package only, but the receipt
 # kept saying assets 0.2.0, so "gameplay + assets 0.2.0" failed the runtime's hash check. Check the real assets package.
-vt=lambda v:tuple(int(x) for x in v.split('.'))
+vt=lambda v:tuple(int(x) for x in re.match(r'\d+(?:\.\d+)*',v).group(0).split('.'))   # ROC branch: tolerate a -rocN suffix
 paired=Path(a.assets or prev['assets'].get('path') or sys.exit(f'{a.prev} receipt names no assets path; pass --assets'));assets=paired
 def differ(assets):
     with zipfile.ZipFile(complete) as c,zipfile.ZipFile(assets) as az:
@@ -341,6 +363,7 @@ if mismatch:
     # files were all named 0.2.52. The next number counts every build in the one record, out/receipts (repo cleanup step 1).
     known=[json.loads(f.read_text()).get('assets_version','0.0.0') for f in RCPT.glob('FreedomArrow-0.*.json')]
     x=max([AV,*known],key=vt).split('.');NV='.'.join(x[:-1]+[str(int(x[-1])+1)])
+    if re.search(r'-roc\d+$',V):NV=AV.split('-')[0]+'-'+V.rsplit('-',1)[1]   # ROC branch: a ROC test build's models never take a live number (0.2.104-roc4)
     print(f'Model files differ from assets {AV} ({len(mismatch)}: {mismatch[:5]}). Making assets {NV}.',flush=True)
     assets=out/f'FreedomArrow-Assets-{NV}.bamod';made=make_assets.build(complete,paired,NV,V,assets,a.zip)
     AV,left=differ(assets);assert AV==NV and not left,left[:10]
@@ -362,6 +385,11 @@ receipt={'version':V,'build':a.build,'previous':a.prev,'assets_version':AV,
  'changed_paths':sorted(override),'native_verified':False}
 (RCPT/f'FreedomArrow-{V}.json').write_bytes(enc(receipt));(ROOT/f'tools/pla-specs/{V}-package-checks.json').write_bytes(enc(receipt))
 print(json.dumps({k:v for k,v in receipt.items() if k!='changed_paths'},indent=2))
+# Lateralus 28 Nov 2026: ROC never ships in a public release (no '-' in the version). Refuse a release package with any row in the ROC ID
+# blocks (mod/id-reservations.json) or any ROC model file or models.json entry.
+if not roc_hook.dev_version(V):
+    _bad=roc_hook.release_has_roc(gameplay,paired if GAMEPLAY_ONLY else complete);assert not _bad,('public release contains ROC',_bad[:10])
+    print('ROC release check: no ROC rows or models')
 carry=ROOT.parent/'pla-audit-20261112/check_model_carry.py'
 _pp={**os.environ,'PYTHONPATH':str(Path(__file__).parent)+os.pathsep+os.environ.get('PYTHONPATH','')}   # pkgview for GAMEPLAY+ASSETS
 if carry.exists():subprocess.run([sys.executable,str(carry),view],check=True,env=_pp)   # dev.35-38 fixes still present

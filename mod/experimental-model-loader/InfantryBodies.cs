@@ -6,12 +6,14 @@ using Il2CppBrokenArrow.Client.Ecs.Spawn;
 namespace FAModels;
 public partial class Mod
 {
-    class BodyRule { public int unitId {get;set;} public string[] lods {get;set;} = Array.Empty<string>(); public float[] offset {get;set;} = new float[3]; public bool anchorHands {get;set;} }
+    class BodyRule { public int unitId {get;set;} public string[] lods {get;set;} = Array.Empty<string>(); public float[] offset {get;set;} = new float[3]; public bool anchorHands {get;set;} public bool cutout {get;set;} public bool crew {get;set;} public string[] alt {get;set;} = Array.Empty<string>(); public bool altCutout {get;set;} }   // alt (ROC Reserver variant, 27 Nov): every second soldier of the squad wears the alt body; altCutout = its alpha is a cut-out (see-through glasses)   // crew (ROC 27 Nov): the vehicle's own crew figures (skinned lod_0/1/2 under the vehicle prefab) take the body
     class BodyOffset { public Transform source; public Transform visual; public Vector3 offset; }
     static readonly Dictionary<int,BodyOffset> bodyOffsets=new();
     class BodyView { public UnitModelInfo model; public int unitId; public bool battle; public float created=Time.realtimeSinceStartup; public readonly HashSet<int> applied=new(); public readonly HashSet<int> failed=new(); public float lastDiagnostic; public bool done; }
     class BodyMesh { public Mesh mesh; public Material[] materials; public BodyMesh(Mesh m,Material[] a){mesh=m;materials=a;} }
     static List<BodyRule> bodyRules=new();
+    // ROC SF Scout ghillie suit (27 Nov 2026): a rule with "cutout": true draws its body texture's alpha as a 0.5 cut-out (alpha MASK).
+    static readonly HashSet<string> cutoutBodies=new();
     static readonly List<BodyView> bodyViews=new();
     static readonly Dictionary<string,BodyMesh> bodyCache=new();
     static readonly Dictionary<int,Dictionary<int,int>> lodLevels=new();
@@ -30,7 +32,7 @@ public partial class Mod
                 try { var add=ReadBodyRules(extra);rules.AddRange(add);MelonLogger.Msg($"FAMODELS body add-on {Path.GetFileName(extra)}: {add.Count} unit(s)"); }
                 catch(Exception e){MelonLogger.Error($"FAMODELS body add-on {Path.GetFileName(extra)} rejected: "+e.Message);}
             }
-            bodyRules=rules;bodyOffsetsOn=File.Exists(Path.Combine(dir,"body-offset-on.txt"));MelonLogger.Msg($"FAMODELS body offsets {(bodyOffsetsOn?"on":"off")} (body-offset-on.txt)");MelonLogger.Msg($"FAMODELS body prototype ready: {rules.Count} unit(s); native animation and attachments retained");
+            bodyRules=rules;cutoutBodies.Clear();foreach(var r in rules){if(r.cutout)foreach(var l in r.lods)cutoutBodies.Add(l);if(r.altCutout)foreach(var l in r.alt)cutoutBodies.Add(l);}bodyOffsetsOn=File.Exists(Path.Combine(dir,"body-offset-on.txt"));MelonLogger.Msg($"FAMODELS body offsets {(bodyOffsetsOn?"on":"off")} (body-offset-on.txt)");MelonLogger.Msg($"FAMODELS body prototype ready: {rules.Count} unit(s); native animation and attachments retained");
         } catch(Exception e){bodyRules.Clear();MelonLogger.Error("FAMODELS body rules rejected: "+e.Message);}
     }
     static List<BodyRule> ReadBodyRules(string file)
@@ -40,6 +42,8 @@ public partial class Mod
             if(!InfantryBodyIdentity.IsSupported(r.unitId) || r.lods.Length!=3)throw new InvalidDataException("Body rule must use an approved infantry unit and three LODs");
             if(r.offset.Length!=3 || r.offset.Any(x=>!float.IsFinite(x)||Math.Abs(x)>.15f))throw new InvalidDataException("Invalid body-only offset");
             foreach(var f in r.lods)if(Path.GetFileName(f)!=f || !File.Exists(Path.Combine(dir,f)))throw new InvalidDataException("Missing/unsafe body asset");
+            if(r.alt.Length!=0 && r.alt.Length!=3)throw new InvalidDataException("Body rule alt must have three LODs");
+            foreach(var f in r.alt)if(Path.GetFileName(f)!=f || !File.Exists(Path.Combine(dir,f)))throw new InvalidDataException("Missing/unsafe alt body asset");
         }
         return rules;
     }
@@ -101,7 +105,7 @@ public partial class Mod
         var b=Path.GetFileNameWithoutExtension(tex)+"_b"+Path.GetExtension(tex);
         return TexExists(b)?b:tex;
     }
-    static Material BodyMat(string tex,bool battle)=>Mat(BodyTex(tex,battle),new Color(1,1,1,1),new MatP{metallic=0,smoothness=.25f});
+    static Material BodyMat(string tex,bool battle,bool cut=false)=>Mat(BodyTex(tex,battle),new Color(1,1,1,1),cut?new MatP{metallic=0,smoothness=.25f,alpha="MASK",cutoff=.5f}:new MatP{metallic=0,smoothness=.25f});
     static ParsedBody ParseBody(string file)
     {
         if(parsedBodies.TryGetValue(file,out var done))return done;
@@ -131,8 +135,8 @@ public partial class Mod
         parsedBodies[file]=body;return body;
     }
     // Before the match: read the body file and make its materials (GPU textures), so the first squad of a type does no file work.
-    static void PreloadBody(string file){var b=ParseBody(file);foreach(var sub in b.subs)BodyMat(sub.tex,true);}
-    static List<string> BodyFiles(int unitId){var l=new List<string>();foreach(var r in bodyRules)if(r.unitId==unitId)l.AddRange(r.lods);return l;}
+    static void PreloadBody(string file){var b=ParseBody(file);foreach(var sub in b.subs)BodyMat(sub.tex,true,cutoutBodies.Contains(file));}
+    static List<string> BodyFiles(int unitId){var l=new List<string>();foreach(var r in bodyRules)if(r.unitId==unitId){l.AddRange(r.lods);l.AddRange(r.alt);}return l;}
     static BodyMesh ReadBody(string file,SkinnedMeshRenderer native,bool battle)
     {
         var original=native.sharedMesh;
@@ -152,6 +156,16 @@ public partial class Mod
             for(int j=0;j<nativeBones.Length;j++)if(nativeBones[j]!=null && nativeBones[j].name==src.bones[i]){mapping[i]=j;break;}
             // Lower native LODs may omit unused finger bones; only positive weights require a mapping.
         }
+        // ROC 28 Nov 2026: Shawn's roc10 logs had 18 "body failed lod_2 ... weighted donor bone is absent" (the far body kept the US soldier).
+        // A bone the native LOD leaves out (fingers, toes) now takes its weights on to the nearest ancestor this LOD has, found in the
+        // stand-in's own skeleton; the vertex stays in place at bind pose and follows the hand or foot.
+        var top=native.rootBone!=null?native.rootBone.root:native.transform.root;
+        for(int i=0;i<nb;i++) {
+            if(mapping[i]>=0)continue;
+            Transform t=null;foreach(var c in top.GetComponentsInChildren<Transform>(true))if(c.name==src.bones[i]){t=c;break;}
+            for(var q=t!=null?t.parent:null;q!=null && mapping[i]<0;q=q.parent)
+                for(int j=0;j<nativeBones.Length;j++)if(nativeBones[j]==q){mapping[i]=j;break;}
+        }
         int ns=src.subs.Length;
         var pos=new List<Vector3>();var normals=new List<Vector3>();var uv=new List<Vector2>();var weights=new List<BoneWeight>();var indices=new List<int[]>();var materials=new List<Material>();
         foreach(var sub in src.subs) {
@@ -163,7 +177,7 @@ public partial class Mod
             }
             pos.AddRange(sub.pos);normals.AddRange(sub.nrm);uv.AddRange(sub.uv);
             var ix=new int[sub.idx.Length];for(int k=0;k<ix.Length;k++)ix[k]=sub.idx[k]+start;indices.Add(ix);
-            materials.Add(BodyMat(sub.tex,battle));
+            materials.Add(BodyMat(sub.tex,battle,cutoutBodies.Contains(file)));
         }
         var mesh=new Mesh{name="FAM_BODY_"+file,indexFormat=UnityEngine.Rendering.IndexFormat.UInt32,hideFlags=HideFlags.DontUnloadUnusedAsset};
         mesh.vertices=new Il2CppStructArray<Vector3>(pos.ToArray());mesh.normals=new Il2CppStructArray<Vector3>(normals.ToArray());mesh.uv=new Il2CppStructArray<Vector2>(uv.ToArray());mesh.boneWeights=new Il2CppStructArray<BoneWeight>(weights.ToArray());mesh.bindposes=original.bindposes;mesh.subMeshCount=ns;
@@ -190,9 +204,17 @@ public partial class Mod
             if(view.done)continue;
             if(view.model?.PrefabRootScript==null){if(Time.realtimeSinceStartup-view.created>30)bodyViews.RemoveAt(v);continue;}
             var rule=bodyRules.First(r=>r.unitId==view.unitId);
-            var soldiers=view.model.SquadSolders;if(soldiers==null)continue;
             var candidates=new List<(SkinnedMeshRenderer renderer,GameObject root,int soldier)>();
-            for(int si=0;si<soldiers.Length;si++) {
+            // ROC MTV (Shawn 27 Nov 19:1x: "replace the drivers by the model of mech. riflemen without weapons"): a vehicle has no squad;
+            // its crew figures are skinned soldier LODs (lod_0, lod_1, lod_2, material US_Army) inside the vehicle prefab.
+            if(rule.crew) {
+                var vroot=view.model.PrefabRootScript.gameObject;
+                foreach(var renderer in vroot.GetComponentsInChildren<SkinnedMeshRenderer>(true)) {
+                    string n=renderer.name.ToLowerInvariant();if(n=="lod_0"||n=="lod_1"||n=="lod_2")candidates.Add((renderer,vroot,0));
+                }
+            }
+            var soldiers=view.model.SquadSolders;if(soldiers==null&&!rule.crew)continue;
+            for(int si=0;si<(soldiers?.Length??0)&&!rule.crew;si++) {
                 var soldier=soldiers[si];if(soldier==null||soldier.ViewObject==null)continue;
                 var root=soldier.ViewObject;
                 // Soldier ViewObjects are not guaranteed to be descendants of the squad prefab root.
@@ -202,7 +224,7 @@ public partial class Mod
                 }
             }
             if(Time.realtimeSinceStartup-view.lastDiagnostic>10 && view.applied.Count==0) {
-                view.lastDiagnostic=Time.realtimeSinceStartup;MelonLogger.Msg($"FAMODELS body scan unit={view.unitId} soldiers={soldiers.Length} skins={candidates.Count} applied={view.applied.Count} failed={view.failed.Count}");
+                view.lastDiagnostic=Time.realtimeSinceStartup;MelonLogger.Msg($"FAMODELS body scan unit={view.unitId} soldiers={soldiers?.Length??0} skins={candidates.Count} applied={view.applied.Count} failed={view.failed.Count}");
             }
             // 0.3.31: a squad whose every soldier renderer is swapped (or refused) is not scanned again; the scan re-read each soldier's
             // renderers and bone arrays four times a second for every China squad of the match.
@@ -229,7 +251,7 @@ public partial class Mod
                 if(level<0){renderer.forceRenderingOff=false;view.failed.Add(id);MelonLogger.Warning($"FAMODELS body skipped unknown LOD {renderer.name}; native mesh retained");continue;}
                 var oldMesh=renderer.sharedMesh;var oldMats=renderer.sharedMaterials;var oldBounds=renderer.localBounds;var oldBones=renderer.bones;
                 try {
-                    var body=ReadBody(rule.lods[level],renderer,view.battle);
+                    var body=ReadBody((rule.alt.Length==3&&candidate.soldier%2==1?rule.alt:rule.lods)[level],renderer,view.battle);
                     renderer.sharedMaterials=new Il2CppReferenceArray<Material>(body.materials);renderer.sharedMesh=body.mesh;
                     renderer.bones=OffsetBodyBones(renderer,rule);
                     // Conservative local bounds for first deformation test; native LOD and visibility logic stays in place.
