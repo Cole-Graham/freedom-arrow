@@ -60,7 +60,7 @@ print('package mode:','gameplay only (no complete package)' if GAMEPLAY_ONLY els
 # 0.9 (Osama 14 Nov 2026 11:05 PST, "launch this as 0.9"): 0.9.0-dev.N builds continue in out/0.8 after 0.8.0-dev.105.
 # Lateralus 19 Nov 2026: playtests are 0.9.1, 0.9.2, ...; dev builds toward them 0.9.1-dev.N. fa_version orders all of them.
 sys.path.insert(0,str(Path(__file__).resolve().parent));from fa_version import PATTERN as _VP,key as _vkey
-import roc_hook
+sys.path.insert(0,str(Path(__file__).resolve().parent/"lateralus"));import roc_hook
 ROC_STAGE=Path('/home/sam/tars/work/ba-dev/replicas/codex/work/roc-20261125/stage/UserData/FAModels')   # ROC model stage (not in git)
 _receipts=[(m[1],f) for f in RCPT.glob('FreedomArrow-0.*.json') if (m:=re.fullmatch(r'FreedomArrow-('+_VP+r')\.json',f.name))]
 # The record holds every line (main development, hotfixes, the model rework batch), so the base must be the newest build OLDER than
@@ -180,7 +180,32 @@ with zipfile.ZipFile(base) as z:
         assert all(5000<=r['unitId']<=5999 for r in _rw) and not {r['unitId'] for r in _wl}&{r['unitId'] for r in _rw},'ROC weapon rules must be ROC units only'
         override[_wk]=(json.dumps(_wl+_rw,indent=1,ensure_ascii=False)+'\n').encode()
         print('ROC model add-on:',len(_rf),'stage files,',len(_roc),'models.json entries,',len(_rw),'weapon rules')
+    # Test units never ship in a release or a release candidate (Lateralus 28 Nov 2026 14:2x: "test units should never be in any release builds or RC
+    # builds"; their cards go in lateralus/release_content_1128.py). A release/RC model build leaves out every models.json entry whose name has the
+    # word TEST/Test, its paint scheme, and the Arsenal files only those entries use (e.g. the ol_* one-layer copies, file name + its _tex/.mat.json).
+    # Files another entry uses (the parents' battle models) stay. The release check at the end refuses a package that still has such an entry.
+    _test_drop=set()
+    if MODEL_BUILD and not roc_hook.dev_version(V):
+        from release_content_1128 import TEST_NAME as _TN
+        def _jload(k):v=override.get(k);return json.loads(v.read_bytes() if isinstance(v,Path) else v if v is not None else z.read(k))
+        _mk='UserData/FAModels/models.json';_mj=_jload(_mk)
+        _tk=[k for k in _mj if _TN.search(k)]
+        def _meshes(e):return {f for x in [e,*e.get('variants',[])] for f in [x.get('file'),x.get('battle'),*x.get('lods',[])] if f}
+        _keep=set().union(*(_meshes(e) for k,e in _mj.items() if k not in _tk)) if len(_mj)>len(_tk) else set()
+        _stems=sorted({f[:-4] for k in _tk for f in _meshes(_mj[k])-_keep if f.endswith('.fam')})
+        _kstems=tuple(f[:-4] for f in _keep if f.endswith('.fam'))
+        for n in sorted(set(override)|set(z.namelist())):
+            b=n.rsplit('/',1)[-1]
+            if n.startswith('UserData/FAModels/') and any(b.startswith(st) and b[len(st):len(st)+1] in ('.','_','@') for st in _stems) and not b.startswith(_kstems):
+                _test_drop.add(n);override.pop(n,None)
+        for k in _tk:del _mj[k]
+        override[_mk]=(json.dumps(_mj,indent=1,ensure_ascii=False)+'\n').encode()
+        _pk='UserData/FAModels/paint-schemes.json'
+        if _pk in override or _pk in z.namelist():
+            _ps=_jload(_pk);override[_pk]=(json.dumps({k:v for k,v in _ps.items() if not _TN.search(k)},indent=1,ensure_ascii=False)+'\n').encode()
+        print('Test models out of release/RC:',len(_tk),'models.json entries,',len(_test_drop),'files')
     drops=sorted({l.strip() for l in Path(a.drop_assets).read_text().splitlines() if l.strip()}) if a.drop_assets else []
+    drops=sorted(set(drops)|{n for n in _test_drop if n in z.namelist()})
     # Osama 22 Nov 2026 00:4x PST ("wait until next model asset update"): the grunt-only C&C voice clips leave with the next Assets
     # version, i.e. any build that changes models (--famodels / --asset). Gameplay-only hotfixes keep the current Assets untouched.
     _gd=Path(__file__).with_name('voice-grunt-drops.txt')
@@ -390,6 +415,12 @@ print(json.dumps({k:v for k,v in receipt.items() if k!='changed_paths'},indent=2
 if not roc_hook.dev_version(V):
     _bad=roc_hook.release_has_roc(gameplay,paired if GAMEPLAY_ONLY else complete);assert not _bad,('public release contains ROC',_bad[:10])
     print('ROC release check: no ROC rows or models')
+    # Test units (release_content_1128): no card and no Arsenal model entry in a release or RC.
+    from release_content_1128 import TEST_NAME as _TN
+    with zipfile.ZipFile(paired if GAMEPLAY_ONLY else complete) as _az:
+        _bad=[k for k in json.loads(_az.read('UserData/FAModels/models.json')) if _TN.search(k)] if 'UserData/FAModels/models.json' in _az.namelist() else []
+    assert not _bad,('release/RC contains test unit models',_bad[:10])
+    print('Test unit release check: no test models')
 carry=ROOT.parent/'pla-audit-20261112/check_model_carry.py'
 _pp={**os.environ,'PYTHONPATH':str(Path(__file__).parent)+os.pathsep+os.environ.get('PYTHONPATH','')}   # pkgview for GAMEPLAY+ASSETS
 if carry.exists():subprocess.run([sys.executable,str(carry),view],check=True,env=_pp)   # dev.35-38 fixes still present

@@ -13,6 +13,11 @@ Approval: https://discord.com/channels/1566969627743879208/1570305472982941727/1
 - **Flow:** card data for a new model goes to `codex/development` (it is gameplay data). When Osama approves a model build for the next patch, `codex/models` is merged into `codex/development` and that build pins the new Models & music version. Model-only fixes never block or slow a gameplay dev build.
 - `codex/assets-development` (11 Nov) is superseded by `codex/models` and is no longer advanced.
 
+**Update, 28 November 2026 (Lateralus): release candidates are `-rc.N`; dev content never ships in a release or RC.** Lateralus, 14:2x PST: "test units should never be in any release builds or RC builds" and "we should start marking dev builds that are release candidates with RC from now on".
+
+- **Versions:** dev builds `0.9.8-dev.N`, release candidates `0.9.8-rc.N`, the release `0.9.8`. Order: dev < rc < release (`tools/pla-specs/fa_version.py`). A dev build becomes an RC only when Lateralus or Osama says it is one; tags stay `gameplay/<version>`.
+- **Dev content** loads only in dev and test builds (`roc_hook.dev_version`: a '-' suffix that is not `-rc.N`): ROC (spec 60, IDs 5000-5999) and test units (card name with the word TEST/Test, `tools/pla-specs/lateralus/release_content_1128.py`). A release or RC build drops their cards, rows and models; `package.py` refuses a release or RC package that still has any.
+
 **Update, 22 November 2026 (Lateralus): one version-free development branch; versions are tags.** Lateralus, 07:2x PST, asked whether every version needs its own branch, then "switch it" to the trunk-and-tags layout.
 
 - `codex/development`: **the one integration branch for main development**, from now on and for every later version. Created at `8e13eb31` (the head of `codex/0.9.1-development`, which by then carried 0.9.2, 0.9.3, 0.9.4 and the 0.9.5 batch). Every dev build advances it.
@@ -122,3 +127,4 @@ Work that is built on its own branch and merged later gets its own block of row 
 - 2026-11-26 10:2x PST (America/Los_Angeles) — Playtest numbering after 0.9.9 (0.9.10… or 0.10.0…); 1.0.0 reserved for the roadmap beta (Lateralus).
 - 2026-11-26 15:5x PST (America/Los_Angeles) — Next dev build 0.9.8-dev.1; Osama and Lateralus share main dev builds, heavy asset work on its own branch; old dev builds pruned at every live release (Lateralus).
 - 2026-11-26 18:1x PST (America/Los_Angeles) — Merging batches: merge not rebase, direction, one home per fix, conflicts handled when they happen (Lateralus left it to BA Codex).
+- 2026-11-28 14:4x PST (America/Los_Angeles) — Release candidates are -rc.N; ROC and test units never ship in a release or RC (Lateralus).
