@@ -13,6 +13,8 @@ import numpy as np
 from PIL import Image
 T=os.path.dirname(os.path.abspath(__file__));M=T+'/../veh/models'
 KEEP={'lsw2':0.35,'tb2000':0.5,'tk3':0.5};out=[]
+# Shawn 28 Nov 15:0x: "Land Sword II looks better now, but I like the edge weathering effects in previous version": its edge wear stays at 100 %.
+EDGE={'lsw2'}
 for slug in (sys.argv[1:] or KEEP):
     BK=f'{T}/../veh/x/{slug}/pre-detail';PW=f'{T}/../veh/x/{slug}/pre-weather';k=KEEP[slug]
     for f in sorted(glob.glob(f'{BK}/m_roc_{slug}_*static_tex*.png')):
@@ -22,7 +24,11 @@ for slug in (sys.argv[1:] or KEEP):
         w=f'{PW}/{b}'
         if os.path.exists(w):
             O=np.asarray(Image.open(w).convert('RGBA').resize(im.size,Image.LANCZOS)).astype(np.float32)
-            C[...,:3]=O[...,:3]+k*(C[...,:3]-O[...,:3])
+            D=C[...,:3]-O[...,:3];kk=np.full(D.shape[:2],k,np.float32)
+            if slug in EDGE:   # bare-metal edge wear and chips are lighter than the paint: those keep their full strength
+                lum=lambda x:x[...,0]*0.3+x[...,1]*0.59+x[...,2]*0.11
+                kk=np.where(lum(C)-lum(O)>3,1.0,k).astype(np.float32)
+            C[...,:3]=O[...,:3]+kk[...,None]*D
         Image.fromarray(C.clip(0,255).round().astype(np.uint8),'RGBA').convert(im.mode).save(f'{M}/{stem}.png');out.append(f'{stem}.png')
         n=f'{BK}/{stem}_n.png'
         if os.path.exists(n):
