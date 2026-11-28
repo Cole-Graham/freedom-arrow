@@ -604,7 +604,12 @@ static class Ranked
     // The player's open ranked match (for the FA client: the host loads this map), or null.
     public static object? MatchOf(string steamId)
     {
-        var m = Matches.Values.FirstOrDefault(x => x.State is "lobby" or "battle" && x.Teams.Any(t => t.Contains(steamId)));
+        // Lateralus 28 Nov 2026 ("somehow End joined a lobby and the ranked lobby systems were enabled"): a finished match stays "battle" until it
+        // is settled (up to 75 min when only one side reports), and the client turns the ranked lobby on in ANY lobby while this returns a match.
+        // So a match counts only until the player has sent its result, and not while the player is in another hub lobby.
+        Store.BySteam.TryGetValue(steamId, out var pl);
+        var m = Matches.Values.FirstOrDefault(x => x.State is "lobby" or "battle" && x.Teams.Any(t => t.Contains(steamId)) && !x.Votes.ContainsKey(steamId)
+            && !(pl?.LobbyId is string lid && lid != x.LobbyId));
         return m == null ? null : new { id = m.Id, lobbyId = m.LobbyId, mode = m.Mode, format = m.Format, ladder = m.Ladder, map = m.Map, scenarioName = ScenarioFor(m.Format, m.Map), state = m.State, team = m.Teams[0].Contains(steamId) ? 0 : 1,
             phase = m.Phase, phaseLeftMs = Math.Max(0, (int)(m.PhaseUntil - DateTime.UtcNow).TotalMilliseconds), host = Store.Lobbies.TryGetValue(m.LobbyId, out var l) ? l.HostId : "" };
     }

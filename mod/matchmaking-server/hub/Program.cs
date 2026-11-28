@@ -116,6 +116,10 @@ sealed class GameHub : Hub
     }
     void Dir(string kind, string? steamId = null, object? player = null, string? lobbyId = null, Lobby? lobby = null)
     {
+        // Lateralus 28 Nov 2026: "The ranked lobbies are being listed in the regular mod lobby list, they should not be something you can join from
+        // outside the ranked queue!!" Ranked lobbies are made with Open = false, and the full lists (GetLobbyList, SubscribeDirectory) skip them,
+        // but every live update went out here unfiltered, so the host's first lobby report put the ranked lobby into everyone's list.
+        if (kind == "lobby.upsert" && lobby is { Open: false }) return;
         long rev = ++Store.Revision;
         foreach (var p in Store.BySteam.Values.Where(x => x.Dir))
             To(p, "DirectoryUpdated", new { revision = rev, updates = new[] { new { revision = rev, kind, steamId, player, lobbyId, lobby = lobby?.Row(p.Build) } } });
@@ -327,6 +331,8 @@ sealed class GameHub : Hub
             var p = Me();
             if (!Store.Lobbies.TryGetValue(lobbyId ?? "", out var l) || l.State == "closed") throw new HubException("no_lobby");
             if (l.Banned.Contains(p.SteamId)) throw new HubException("not_available");
+            // A closed lobby (a ranked match) takes only its own players; the queue puts them in (Lateralus 28 Nov 2026).
+            if (!l.Open && !l.Members.Any(m => m.SteamId == p.SteamId)) throw new HubException("not_available");
             if (l.Full) throw new HubException("lobby_full");
             Join(p, l, false);
             To(p, "MatchFound", new { lobbyId = l.Id, mode = l.Mode });
