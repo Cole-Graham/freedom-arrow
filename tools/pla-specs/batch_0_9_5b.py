@@ -1217,6 +1217,8 @@ for tab,fn in FIELD_TO_FILE.items():save('UserData/FreedomArrow/constants/'+fn,p
 # squad-reload.json (SquadReload.cs disposable rate per squad): rebuilt from this build's data by unit_standards (Lateralus 26 Nov 2026); before,
 # it came unchanged from the 0.9.3 base. package.py takes it from mod/source when it differs from the base.
 (SRC/'UserData/FreedomArrow/squad-reload.json').write_text(json.dumps(squad_reload,indent=1,sort_keys=True)+'\n')
+# skin-donors.json (SkinDonors.cs): dev-only cards that show a vanilla model get their parent's vanilla paint schemes; empty in releases (roc_hook).
+(SRC/'UserData/FreedomArrow/skin-donors.json').write_text(json.dumps({'units':rec.get('skin_donors',{})},indent=1,sort_keys=True)+'\n')
 # spotting-caps.json (SpottingCap.cs, OpticsGround -> cap): written from optics_w_1128 from 0.9.8 (Proposal W); before, it came from the 0.9.3 base.
 (SRC/'UserData/FreedomArrow/spotting-caps.json').write_text(json.dumps(spotting_caps,indent=2)+'\n')
 # optics-names.json (SpottingCap.CardAfter): ground tier names and colours on the unit card, Lateralus 28 Nov 2026.

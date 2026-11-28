@@ -7,6 +7,8 @@ cd $R; A=$R/atlas_$K; rm -rf $A; $PY -I tools/atlas_pbr.py $RG $A 2>&1 | tail -1
 mkdir -p lod fat/$K
 for j in "0 28000" "1 7000" "2 3000"; do set -- $j; nice $B -b -P $W/pla-0.9/inf-lod/decimate_fas.py -- $A/roc_${K}_$1.fas $R/lod/roc_${K}_$1.fas $2 2>&1 | grep FASCUT; done
 cp $A/roc_${K}_*.png lod/
+# 28 Nov (Shawn: Marine "head and cap look a bit big. Make them 90%"): the Marine bodies' heads at 90 % (the new .fas, so drop old backups).
+case $K in marine|marinesf) rm -f lod/pre-head/roc_${K}_*.fas; $W/pla-0.9/armory-opt/.venv/bin/python -I tools/fas_headscale.py lod 0.9 roc_${K}_0 roc_${K}_1 roc_${K}_2;; esac
 $PY -I -c "
 from PIL import Image
 for s in ('','_n','_mask'):

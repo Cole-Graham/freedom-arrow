@@ -25,7 +25,13 @@ def apply(t,g,ok,rec,recheck,version):
         spec=importlib.util.spec_from_file_location('roc',ROC);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
         with g.scope('roc'):m.apply(t,g,ok,rec)
         recheck()
-    else:g.sealed=True
+        # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
+        # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
+        # such card to its parent; SkinDonors.cs gives it the parent's schemes. Cards with their own ROC model use FAModels paint instead.
+        own=set(getattr(m,'ICONS',{}))
+        rec['skin_donors']={str(c['unit']):int(c['parent'].rsplit('(',1)[1][:-1]) for n,c in rec['roc']['cards'].items()
+                            if n not in own and t['Units'][c['unit']].get('Type')!=2}
+    else:g.sealed=True;rec['skin_donors']={}
     held=sorted((tab,i) for tab,rows in t.items() for i in rows if reserved_owner(tab,i))
     ok(set(held)<=g.owned,('rows in reserved ID blocks that their owner did not create',sorted(set(held)-g.owned)[:20]))
     if not load:ok(not any(reserved_owner(tab,i)=='roc' for tab,i in held),'no ROC rows in a build that does not load ROC')
