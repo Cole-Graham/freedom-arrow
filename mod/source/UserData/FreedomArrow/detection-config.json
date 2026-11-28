@@ -4,6 +4,6 @@
   "SpottedPenaltyBuildings": 2.0,
   "ForestCover": 3.0,
   "BuildingCover": 3.5,
-  "ForestOpacity": -263.0,
-  "ForestMultiplier": 4.4
+  "ForestOpacity": -7000000.0,
+  "ForestMultiplier": 100000.0
 }
