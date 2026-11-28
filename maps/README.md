@@ -55,3 +55,12 @@ Maps that shipped before these checks and break one are listed by name in `commo
 - 2026-11-23 12:5x PST (America/Los_Angeles) — [5v5] Airport, Oil Rush, Cold Harbor renamed [4v4]; maps.json map list added (Lateralus).
 - 2026-11-23 21:3x PST (America/Los_Angeles) — [2v2] Coal Mountain 0.1 added; [2v2] Highway of Death 0.3 and [1v1] Dead Center 0.3 (new zone values); "Adding a map" checklist and the build checks behind it (Lateralus).
 - 2026-11-23 21:2x PST (America/Los_Angeles) — Map overviews on the website: where the layout and background images come from.
+- 2026-11-27 06:5x PST (America/Los_Angeles) — [1v1] Below the Mountain 0.1 added (End's Workshop map 3846746484, all zones +1); `C.add_team_cameras(ground=True)` puts a camera between a team's ground spawns (End).
+- 2026-11-27 07:4x PST (America/Los_Angeles) — [1v1] Mountain 0.1 added (End's Workshop map 3846746372); End's +1 maps share `C.end_occ_spec`; ground-spawn cameras use spawn type 1 only.
+- 2026-11-27 10:4x PST (America/Los_Angeles) — Lateralus: Mountain A-E 2, Below the Mountain A C E 2 / B D 4 (`end_occ_spec` takes per-map values); Mountain air spawns at the map edges.
+- 2026-11-27 12:3x PST (America/Los_Angeles) — [2v2] Jelgavas Pils 0.1 added (Lateralus; A B 2 / C D 4; not in the ranked pool).
+- 2026-11-28 09:5x PST (America/Los_Angeles) — [1v1] Jelgavas Pils 0.1 replaces [1v1] Jelgava (Lateralus; his 2v2 layout with a 5000 m wide playable zone; A B 2 / C D 4; ranked). Runtime.cs retires the installed Jelgava copies by GUID. The PvE Jelgava maps keep the old layout, so `jelgava_1v1` stays as their base and is no longer built on its own.
+- 2026-11-28 10:1x PST (America/Los_Angeles) — The Russia PvE maps (PvE 1P RU and the four PvE AI RU) move from the old Jelgava layout to [1v1] Jelgavas Pils (Lateralus): same waves and AI cards, zones A B 2 / C D 4, names "RU Jelgavas Pils"; Runtime.cs retires the six old RU Jelgava copies by GUID. `jelgava_1v1` is no longer used by any build.
+- 2026-11-28 10:2x PST (America/Los_Angeles) — `scenarios/jelgava_1v1` deleted (Lateralus: "yes delete the old source"); its spawn-facing exception in `common.py` removed with it.
+- 2026-11-28 11:4x PST (America/Los_Angeles) — [1v1] Kadaga Military Base 0.1 replaces [1v1] Kadaga (Lateralus: new design, ranked, A B 3 / C D 4; DLC 2 as before). Runtime.cs retires the installed Kadaga copies by GUID. `kadaga_1v1` is no longer built.
+- 2026-11-28 11:5x PST (America/Los_Angeles) — `scenarios/kadaga_1v1` deleted (Lateralus: "yes delete the old source folder").

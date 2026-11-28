@@ -1070,6 +1070,9 @@ import pla_light_brigade_skywolf_1126   # Test SF -> Sky Wolf Commandos, long-ra
 import pla_light_brigade_zsl92_1126   # ZSL-92 / ZSL-92B transports, HQ-17A + PHL-03 -> Light CAB (Osama 26 Nov 03:5x)
 import pla_light_brigade_late_1126   # PAP Rifle Patrol -> Mountaineers, ZBD-04 card in PLAN (Osama 26 Nov 04:0x)
 import pla_light_brigade_transport_rules_1126   # ZBL-191 / ZSL-191 Medium CAB only, ZBL-08 PLAN + Medium CAB only (Osama 26 Nov 04:2x)
+import pla_light_brigade_hq13_sam_1127   # HQ-13 SHORAD: 12 HQ-13 missiles = HHQ-10 copy (Osama 27 Nov 21:2x; was FK-2000), 170 pts
+import osama_ztz99_split_1127   # ZTZ-99 split: 1083 = ZTZ-99-II; ZTZ-99G (948) front 700/800, APFSDS 475/425, 180 pts (Osama 27 Nov 04:2x)
+import pla_light_brigade_lynx81_heat_1127   # Lynx 81mm Mortar HEAT copy at 30 kg (Osama 27 Nov 04:0x)
 import pla_light_brigade_h6_1126   # H-6K high altitude only (Osama 26 Nov 21:0x)
 import pla_light_brigade_z20ka_1126   # Z-20KA off the 10 PLAAF infantry cards as a transport (Osama 26 Nov 20:5x)
 import pla_light_brigade_carrier_1126   # Airborne Tracked Carrier 45 pts, AGL + QJC-88 12.7 mm, +10 HJ-8H option (Osama 26 Nov 20:4x)
@@ -1090,9 +1093,26 @@ import pla_light_brigade_zsd05zzc_1126   # ZSD-05 ZZC: ZZC-06 copy on the ZSD-05
 import pla_light_brigade_spec_icon_1126   # Light CAB spec icon FA_CHINA_LIGHT: SOF badge sword + lightning (Osama 26 Nov 15:5x)
 import pla_light_brigade_fk3000_out_1126   # FK-3000 out of the game: its last card (Light CAB) removed (Osama 26 Nov 20:1x)
 import pla_light_brigade_cj10_1126   # CJ-10 in the Medium CAB: Iskander cruise launcher copy, 3 missiles, 250 pts (Osama 26 Nov 19:1x)
+import default_turret_fix_1127   # units without loadouts get a default turret (HQ-13 'no weapons', Osama 27 Nov 21:0x)
+import zsl92b_atgm_1127   # ZSL-92B '+ 4x HJ-73D' loadout +10 (Osama 27 Nov 17:4x)
+import osama_vut10_speed_1127   # VU-T10 speed 60/20 on its own mobility row (Osama 27 Nov 17:3x)
 import pla_light_brigade_vut10_para_1126   # VU-T10 (ZRZ-100 copy) in the Light CAB; Airborne Tracked Carrier (ZBD-251 copy, AGL + 4 HJ-8H, airborne transport) (Osama 26 Nov 19:3x)
 import pla_light_brigade_hq13_1126   # HQ-13 SHORAD for PLAN: PGL-625 FB-10 only (8) on the ZSD-05 chassis (Osama 26 Nov 16:2x)
-with g.scope('plb'):pla_light_brigade_units_1126.apply(t,g,ok,rec);pla_light_brigade_jiaolong_1126.apply(t,g,ok,rec);pla_light_brigade_qlu11_1126.apply(t,g,ok,rec);pla_light_brigade_transports_1126.apply(t,g,ok,rec);pla_light_brigade_tiger_1126.apply(t,g,ok,rec);pla_light_brigade_falcons_1126.apply(t,g,ok,rec);pla_light_brigade_transports2_1126.apply(t,g,ok,rec);pla_light_brigade_j50_hq22_1126.apply(t,g,ok,rec);pla_light_brigade_names_1126.apply(t,g,ok,rec);pla_light_brigade_sf_1126.apply(t,g,ok,rec);pla_light_brigade_pap_1126.apply(t,g,ok,rec);pla_light_brigade_skywolf_1126.apply(t,g,ok,rec);pla_light_brigade_zsl92_1126.apply(t,g,ok,rec);pla_light_brigade_late_1126.apply(t,g,ok,rec);pla_light_brigade_transport_rules_1126.apply(t,g,ok,rec);pla_light_brigade_order_1126.apply(t,g,ok,rec);pla_light_brigade_smoke_1126.apply(t,g,ok,rec);pla_light_brigade_pf98a_1126.apply(t,g,ok,rec);pla_light_brigade_zsd05hj10_1126.apply(t,g,ok,rec);pla_light_brigade_zsd05zzc_1126.apply(t,g,ok,rec);pla_light_brigade_spec_icon_1126.apply(t,g,ok,rec);pla_light_brigade_hq13_1126.apply(t,g,ok,rec);pla_light_brigade_fk3000_1126.apply(t,g,ok,rec);pla_light_brigade_df15_1126.apply(t,g,ok,rec);pla_light_brigade_late2_1126.apply(t,g,ok,rec);pla_light_brigade_late3_1126.apply(t,g,ok,rec);pla_light_brigade_late4_1126.apply(t,g,ok,rec);pla_light_brigade_cj10_1126.apply(t,g,ok,rec);pla_light_brigade_fk3000_out_1126.apply(t,g,ok,rec);pla_light_brigade_vut10_para_1126.apply(t,g,ok,rec);pla_light_brigade_z20s_1126.apply(t,g,ok,rec);pla_light_brigade_zbd86_1126.apply(t,g,ok,rec);pla_light_brigade_late5_1126.apply(t,g,ok,rec);pla_light_brigade_carrier_1126.apply(t,g,ok,rec);pla_light_brigade_z20ka_1126.apply(t,g,ok,rec);pla_light_brigade_h6_1126.apply(t,g,ok,rec)
+import pla_light_brigade_ztz98_1127   # ZTZ-98 back (new seller model): current ZTZ-99 stats, PLARF card (Osama 27 Nov 02:5x)
+# ---------- ZTZ-100 APS as a +60 loadout, base 355 -> 275 (Osama 27 Nov 17:3x). Adds rows, so before the plb scope. See ztz100_aps_option_1127.py.
+import ztz100_aps_option_1127;ztz100_aps_option_1127.apply(t,g,ok,rec)
+# ---------- Whistling Arrows 5 -> 4 HP per man (pool 15 -> 12) (Osama 27 Nov 21:2x). May add an armour row, so before the plb scope. See osama_whistling_hp_1127.py.
+import osama_whistling_hp_1127;osama_whistling_hp_1127.apply(t,g,ok,rec)
+import osama_mountaineers_12man_1127   # Mountaineers 12 men: 10 QBZ-191, QJY-88, QLU-11, no PF-98, 60 HP; transport seats checked (Osama 27 Nov 22:5x)
+import onelayer_test_units_1128   # TEMPORARY one-layer TEST units, 10 China ground cards (Osama 28 Nov 01:1x); remove with the stage.py ONE-LAYER TEST block
+import osama_jiaolong_cqc_1127   # Sea Dragons 蛟龙: vanilla flashbang + Sprint30 Smoke x4, the CQC SF kit (Osama 27 Nov 22:4x)
+import osama_pf89b_1128   # PF-89B (AT4CS HP copy, 750 mm) on Marines 陆战队 (was PF-89) and Airborne 空降兵 (was PF-98) (Osama 28 Nov 01:4x)
+import osama_skywolf_loadouts_1128   # Sky Wolf Commandos AA (QW-12 4 -> 6, default) / AT (PF-98A 4 -> 6) loadouts (Osama 28 Nov 01:3x)
+import osama_falcons_9man_1127   # Falcons 9 men: 5 QBZ-192, 2 QLU-11, 2 QLZ-87, no PF-98, 75 pts (Osama 27 Nov 22:3x)
+import osama_zsl92_package_1127   # ZSL-92 base + ZSL-92B weapons package, WZ-551 / ZSL-92B off the transport lists (Osama 27 Nov 21:4x)
+import pla_light_brigade_qlz87_range_1127   # hand-held QLZ-87 700 m, own round (Osama 27 Nov 17:4x)
+with g.scope('plb'):pla_light_brigade_units_1126.apply(t,g,ok,rec);pla_light_brigade_jiaolong_1126.apply(t,g,ok,rec);pla_light_brigade_qlu11_1126.apply(t,g,ok,rec);pla_light_brigade_transports_1126.apply(t,g,ok,rec);pla_light_brigade_tiger_1126.apply(t,g,ok,rec);pla_light_brigade_falcons_1126.apply(t,g,ok,rec);pla_light_brigade_transports2_1126.apply(t,g,ok,rec);pla_light_brigade_j50_hq22_1126.apply(t,g,ok,rec);pla_light_brigade_names_1126.apply(t,g,ok,rec);pla_light_brigade_sf_1126.apply(t,g,ok,rec);pla_light_brigade_pap_1126.apply(t,g,ok,rec);pla_light_brigade_skywolf_1126.apply(t,g,ok,rec);pla_light_brigade_zsl92_1126.apply(t,g,ok,rec);pla_light_brigade_late_1126.apply(t,g,ok,rec);pla_light_brigade_transport_rules_1126.apply(t,g,ok,rec);pla_light_brigade_order_1126.apply(t,g,ok,rec);pla_light_brigade_smoke_1126.apply(t,g,ok,rec);pla_light_brigade_pf98a_1126.apply(t,g,ok,rec);pla_light_brigade_zsd05hj10_1126.apply(t,g,ok,rec);pla_light_brigade_zsd05zzc_1126.apply(t,g,ok,rec);pla_light_brigade_spec_icon_1126.apply(t,g,ok,rec);pla_light_brigade_hq13_1126.apply(t,g,ok,rec);pla_light_brigade_fk3000_1126.apply(t,g,ok,rec);pla_light_brigade_df15_1126.apply(t,g,ok,rec);pla_light_brigade_late2_1126.apply(t,g,ok,rec);pla_light_brigade_late3_1126.apply(t,g,ok,rec);pla_light_brigade_late4_1126.apply(t,g,ok,rec);pla_light_brigade_cj10_1126.apply(t,g,ok,rec);pla_light_brigade_fk3000_out_1126.apply(t,g,ok,rec);pla_light_brigade_vut10_para_1126.apply(t,g,ok,rec);pla_light_brigade_z20s_1126.apply(t,g,ok,rec);pla_light_brigade_zbd86_1126.apply(t,g,ok,rec);pla_light_brigade_late5_1126.apply(t,g,ok,rec);pla_light_brigade_carrier_1126.apply(t,g,ok,rec);pla_light_brigade_z20ka_1126.apply(t,g,ok,rec);pla_light_brigade_h6_1126.apply(t,g,ok,rec);pla_light_brigade_ztz98_1127.apply(t,g,ok,rec);pla_light_brigade_lynx81_heat_1127.apply(t,g,ok,rec);pla_light_brigade_hq13_sam_1127.apply(t,g,ok,rec);osama_ztz99_split_1127.apply(t,g,ok,rec);osama_vut10_speed_1127.apply(t,g,ok,rec);zsl92b_atgm_1127.apply(t,g,ok,rec);pla_light_brigade_qlz87_range_1127.apply(t,g,ok,rec);osama_zsl92_package_1127.apply(t,g,ok,rec);osama_falcons_9man_1127.apply(t,g,ok,rec);osama_jiaolong_cqc_1127.apply(t,g,ok,rec);osama_mountaineers_12man_1127.apply(t,g,ok,rec);onelayer_test_units_1128.apply(t,g,ok,rec);osama_skywolf_loadouts_1128.apply(t,g,ok,rec);osama_pf89b_1128.apply(t,g,ok,rec)
+default_turret_fix_1127.apply(t,g,ok,rec)   # after every unit exists
 # ---------- QLZ-87 icon from Osama's photo (26 Nov 2026 02:2x); stats already = QLZ-04, min range 25 for Lateralus. See qlz87_icon_1126.py.
 import qlz87_icon_1126;qlz87_icon_1126.apply(t,g,ok,rec)
 # PLARF tripod QLZ-87 named 'QLZ-87 (tripod)'; the hand-held squad copy keeps 'QLZ-87' (Osama 26 Nov 10:4x). See pla_light_brigade_qlz87_tripod_1126.py.
@@ -1111,8 +1131,73 @@ import qw2_lynx81_1126;qw2_lynx81_1126.apply(t,g,ok,rec)
 import z21_air_escort_1126;z21_air_escort_1126.apply(t,g,ok,rec)
 # ---------- ZTZ-99A / ZTZ-96 family availability, armour, prices, 96B speed; HJ-10 120 + NLOS +60; M1A2 SEP v2 220 (Osama 27 Nov 00:0x). See osama_tanks_1127.py.
 import osama_tanks_1127;osama_tanks_1127.apply(t,g,ok,rec)
+# ---------- J-7IIH 90 -> 120 (Osama 27 Nov 04:1x "J-7 +30 points"). See osama_j7_1127.py.
+import osama_j7_1127;osama_j7_1127.apply(t,g,ok,rec)
+# ---------- HQ-16 range 1,850 -> 1,950 m low and high, 150 -> 165 pts (Osama 27 Nov 04:3x). See osama_hq16_1127.py.
+import osama_hq16_1127;osama_hq16_1127.apply(t,g,ok,rec)
+# ---------- Sprut-SD 55 -> 80, Sprut-SDM 70 -> 95 (Osama 27 Nov 03:1x "+25 across the board"). See osama_sprut_1127.py.
+import osama_sprut_1127;osama_sprut_1127.apply(t,g,ok,rec)
+# ---------- M8 AGS/Thunderbolt base front 100/100, ZTQ-15 Light front KE 100 / HEAT 150 (15:2x); airborne tanks 12 HP, Thunderbolt 95, ZTQ-15 Light 135 (15:3x). See osama_m8_ztq15_1127.py.
+import osama_m8_ztq15_1127;osama_m8_ztq15_1127.apply(t,g,ok,rec)
+# ---------- FH-97A "Light strike (4x LS-6 500kg)" removed (Osama 27 Nov 15:5x). See osama_fh97_4xls6_1127.py.
+import osama_fh97_4xls6_1127;osama_fh97_4xls6_1127.apply(t,g,ok,rec)
+# ---------- PHL-16 '2x Fire Dragon 480' loadout removed (Osama 28 Nov 12:15 'Phl-16 should have lost that option'). See osama_phl16_fd480_1128.py.
+import osama_phl16_fd480_1128;osama_phl16_fd480_1128.apply(t,g,ok,rec)
+# ---------- Helicopter ATGMs turn at least 160 deg/s (Osama 27 Nov 16:1x). See heli_atgm_turn_1127.py.
+import heli_atgm_turn_1127;heli_atgm_turn_1127.apply(t,g,ok,rec)
+# ---------- CJ-10 held back (card removed, hidden) for model quality (Osama 27 Nov 04:4x). See cj10_held_1127.py.
+import cj10_held_1127;cj10_held_1127.apply(t,g,ok,rec)
+# ---------- J-31 hidden (cards removed, hidden in the Armory) (Osama 27 Nov 21:1x). See j31_held_1127.py.
+import j31_held_1127;j31_held_1127.apply(t,g,ok,rec)
+# ---------- Infantry hidden (cards + their transport rows removed, hidden in the Armory): PAP AA Patrol (Osama 27 Nov 22:4x), Tiger Brigade (23:4x). See hidden_infantry_1127.py.
+import hidden_infantry_1127;hidden_infantry_1127.apply(t,g,ok,rec)
+# ---------- Light CAB points = SOF with recon 1250 -> 1000, vehicles 0 -> 250, helicopters 1000 -> 750, support 250 -> 500 (Osama 27 Nov 23:0x). See osama_light_cab_points_1127.py.
+import osama_light_cab_points_1127;osama_light_cab_points_1127.apply(t,g,ok,rec)
+# ---------- Whistling Arrows 95 pts (Osama 27 Nov 23:0x). See osama_whistling_price_1127.py.
+import osama_whistling_price_1127;osama_whistling_price_1127.apply(t,g,ok,rec)
+# ---------- M10 Booker 85 (XM913 95), ZTL-11 80, M8 AGS 65 (Osama 28 Nov 00:3x). See osama_light_tank_prices_1128.py.
+import osama_light_tank_prices_1128;osama_light_tank_prices_1128.apply(t,g,ok,rec)
+# ---------- Artillery smoke: Lynx Howitzer 10 -> 6; PLZ-10, PLZ-25, PLL-09, PLL-05 -> 8 (Osama 27 Nov 04:4x). See osama_arty_smoke_1127.py.
+import osama_arty_smoke_1127;osama_arty_smoke_1127.apply(t,g,ok,rec)
+# ---------- Mortars back to vanilla (range, smoke rows, prices); China mortars matched to their vanilla twins (Osama 27 Nov 11:3x). Replaces the
+# 11:0x smoke cap (smoke_standard_1127.py, no longer run). See mortars_vanilla_1127.py.
+import mortars_vanilla_1127;mortars_vanilla_1127.apply(t,g,ok,rec)
+# ---------- ZTZ-99 split, part 2 (Osama 27 Nov 04:2x): final ZTZ-99 values into the ZTZ-99G rows made in the plb scope; 99G front 700/800, APFSDS 475/425,
+# 180 pts; 1083 shown as ZTZ-99-II. After ztz99_front_1126. See osama_ztz99_split_1127.py.
+osama_ztz99_split_1127.finish(t,g,ok,rec)
+# ---------- Hidden: ZSD-89 family and J-10S; ZSD-05 ZZC shown as ZZC-05 (Osama 27 Nov 04:2x-04:4x). See osama_hide_1127.py.
+import osama_hide_1127;osama_hide_1127.apply(t,g,ok,rec)
+# ---------- Plane high-altitude optics 16,000 -> 14,500 m (sensor 6, 8000 -> 7250 raw) (Lateralus 27 Nov 2026 10:0x). See lateralus/plane_high_optics_1127.py.
+import plane_high_optics_1127;plane_high_optics_1127.apply(t,g,ok,rec)
+# ---------- Airborne Tracked Carrier -> ZSD-251, 45 -> 35 pts, HJ-8H stays +10; no-missile model by default (Osama 27 Nov 15:5x). See zsd251_1127.py.
+import zsd251_1127;zsd251_1127.apply(t,g,ok,rec)
+# ---------- ZTZ-99G 180 -> 165 pts (Osama 27 Nov 17:2x). See osama_ztz99g_price_1127.py.
+import osama_ztz99g_price_1127;osama_ztz99g_price_1127.apply(t,g,ok,rec)
+# ---------- ZTZ-96B 150, ZTZ-96A 125, both front KE 600, both cards to PLAN (Osama 27 Nov 17:2x). See osama_ztz96_marines_1127.py.
+import osama_ztz96_marines_1127;osama_ztz96_marines_1127.apply(t,g,ok,rec)
+# ---------- PLAN spec renamed 'PLAN & PLAGF Amphibious CAB 海军陆战队·陆军两栖合成旅' (Osama 27 Nov 17:3x). See plan_spec_name_1127.py.
+import plan_spec_name_1127;plan_spec_name_1127.apply(t,g,ok,rec)
+# ---------- HJ-10 4 cards, 130 pts, FNF and NLOS 1,800 m (Osama 27 Nov 17:4x). See osama_hj10_1127.py.
+import osama_hj10_1127;osama_hj10_1127.apply(t,g,ok,rec)
+# ---------- ZTQ-15 Light side HEAT 250 -> 100 (Osama 27 Nov 17:5x). See osama_ztq15_side_1127.py.
+import osama_ztq15_side_1127;osama_ztq15_side_1127.apply(t,g,ok,rec)
+# ---------- SEP v3 280, T-90M 205, ZTZ-99A 280, T-14 380 (Osama 27 Nov 17:5x). See osama_mbt_prices_1127.py.
+import osama_mbt_prices_1127;osama_mbt_prices_1127.apply(t,g,ok,rec)
+# ---------- ZTZ-100 front KE back to 750 (Osama 27 Nov 18:0x). See osama_ztz100_ke_1127.py.
+import osama_ztz100_ke_1127;osama_ztz100_ke_1127.apply(t,g,ok,rec)
+# ---------- ARWEN 37 rounds penetration 0 -> 20 (vanilla 40 mm GL) so attack and Fire Position orders can use them (Osama 27 Nov 21:4x). See osama_arwen_pen_1127.py.
+import osama_arwen_pen_1127;osama_arwen_pen_1127.apply(t,g,ok,rec)
+# ---------- Marines 陆战队 line squad QBZ-191 -> QMK (Osama 27 Nov 22:0x; weapons teams keep the QBZ-191). See osama_marines_qmk_1127.py.
+import osama_marines_qmk_1127;osama_marines_qmk_1127.apply(t,g,ok,rec)
+# ---------- Tiger Brigade (Marines): no PF-98, 3 QBZ-192 + 3 QJY-201 + QBU-203 + QLZ-87 (Osama 27 Nov 22:4x). See osama_tiger_brigade_1127.py.
+import osama_tiger_brigade_1127;osama_tiger_brigade_1127.apply(t,g,ok,rec)
 import unit_standards
 import roc_hook;roc_hook.apply(t,g,ok,rec,recheck=lambda:(disposable_launchers_1123.check(t,ok,a.vanilla),weapon_coverage_check.check(t,patches,ok),unit_standards.check(t,ok,rec)))
+# ---------- Ground optics Proposal W (Lateralus 28 Nov 2026 10:4x, "Ok queue up W proposal"): tiers 900/1300/1450/1650/2300/2800 -> 450/700/925/1375/1950/2500,
+# one spotting cap 1075 (Exceptional 1300). After roc_hook so ROC sensor rows move too. See lateralus/optics_w_1128.py.
+import optics_w_1128;spotting_caps,optics_names=optics_w_1128.apply(t,g,ok,rec)
+# ---------- C-RAM tier 3 SPAAG, 110 points; SeaRAM loadout stays 200 (Lateralus 28 Nov 12:0x). See lateralus/cram_tier3_1128.py.
+import cram_tier3_1128;cram_tier3_1128.apply(t,g,ok,rec)
 # Unit standards on the final data (docs/development/UNIT-STANDARDS.md, Lateralus 26 Nov 2026): fails on a new squad that breaks the launcher or
 # one-name-one-damage rules, and rebuilds the disposable-launcher squad rate table (squad-reload.json) from this build's squads.
 squad_reload=unit_standards.check(t,ok,rec)
@@ -1126,6 +1211,10 @@ for tab,fn in FIELD_TO_FILE.items():save('UserData/FreedomArrow/constants/'+fn,p
 # squad-reload.json (SquadReload.cs disposable rate per squad): rebuilt from this build's data by unit_standards (Lateralus 26 Nov 2026); before,
 # it came unchanged from the 0.9.3 base. package.py takes it from mod/source when it differs from the base.
 (SRC/'UserData/FreedomArrow/squad-reload.json').write_text(json.dumps(squad_reload,indent=1,sort_keys=True)+'\n')
+# spotting-caps.json (SpottingCap.cs, OpticsGround -> cap): written from optics_w_1128 from 0.9.8 (Proposal W); before, it came from the 0.9.3 base.
+(SRC/'UserData/FreedomArrow/spotting-caps.json').write_text(json.dumps(spotting_caps,indent=2)+'\n')
+# optics-names.json (SpottingCap.CardAfter): ground tier names and colours on the unit card, Lateralus 28 Nov 2026.
+(SRC/'UserData/FreedomArrow/optics-names.json').write_text(json.dumps(optics_names,indent=2)+'\n')
 # Type 100 CSV CH-901 round (zbd100.py, Osama 22 Nov 13:5x "Give its CH-901 60mm penetration"): an own copy of 2018448 keeps the NLOS seeker lock
 # only if nlos.json lists it. The previous build's copy id (type100_ch901) is replaced, so a shifted row id never leaves a stale entry.
 _nf=SRC/'UserData/FreedomArrow/nlos.json';_nl=json.loads(_nf.read_text());_old=_nl.get('type100_ch901');_new=rec['zbd100']['ch901_round']

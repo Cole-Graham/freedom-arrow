@@ -55,12 +55,13 @@ public class Runtime : MelonMod
         try { conquest.OnInitializeMelon(); }
         catch (Exception e) { LoggerInstance.Error("FREEDOM_ARROW_CONQUEST_FAILED: "+e); }
     }
-    public override void OnUpdate() { conquest?.OnUpdate(); MirrorSkin.Tick(); ChinaVoice.Tick(); LogUpload.Tick(); MenuArt.Tick(); DeckReorder.Tick(); MultiplayerToModLobbies.Tick(); MemoryCleanup.Tick(); RankedMenu.Tick(); WebsiteButton.Tick(); PartySizeWarning.Tick(); NationLayout.Tick(); LobbyFlags.Tick(); }
+    public override void OnUpdate() { conquest?.OnUpdate(); MissilePerf.Tick(); MirrorSkin.Tick(); ChinaVoice.Tick(); LogUpload.Tick(); MenuArt.Tick(); DeckReorder.Tick(); DeckCodes.Tick(); HomeLinks.Tick(); MultiplayerToModLobbies.Tick(); MemoryCleanup.Tick(); RankedMenu.Tick(); WebsiteButton.Tick(); PartySizeWarning.Tick(); NationLayout.Tick(); LobbyFlags.Tick(); }
     public override void OnLateUpdate()
     {
         DiagnosticLog.Heartbeat();
         HookHealth.LateUpdate();
         InterceptLead.LateUpdate();
+        LosToolCap.Report();
         SeadOverkill.LateUpdate();
         LobbySlotDefaults.LateUpdate();
         AaCooldown.LateUpdate();
@@ -182,6 +183,9 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_COVER_DAMAGE_FAILED: not installed. "+e.Message); }
         try { SpottingCap.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SPOTTING_CAP_FAILED: not installed. "+e.Message); }
+        // After SpottingCap: the LoS tool reads its cap table (Lateralus 28 Nov 2026, Proposal W).
+        try { LosToolCap.Install(); }
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LOS_TOOL_CAP_FAILED: not installed; the LoS tool shows uncapped optics. "+e.Message); }
         try { HeliRange.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_HELI_RANGE_FAILED: not installed. "+e.Message); }
         try { HeliRangeCard.Install(HarmonyInstance); }
@@ -214,6 +218,10 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MUSIC_ON_LAUNCH_FAILED: not installed; the Music slider keeps the player's value. "+e.Message); }
         try { DeckReorder.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_DECK_REORDER_FAILED: not installed; deck units keep their order. "+e.Message); }
+        try { DeckCodes.Install(HarmonyInstance); }   // Osama 26 Nov 2026: Wargame-style deck codes (DeckCodes.cs)
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_DECK_CODES_FAILED: not installed; decks are unchanged. " + e.Message); }
+        try { HomeLinks.Install(); }   // Osama 27 Nov 2026: Home left column Guides/Tools cards (HomeLinks.cs); the FA news panel was dropped ("leave the BA news alone")
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_HOME_LINKS_FAILED: not installed; Campaign and PvE cards stay vanilla. " + e.Message); }
         try { MenuArt.Install(Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MENU_ART_FAILED: not installed; vanilla start screen. "+e.Message); }
         try { MirrorSkin.Install(HarmonyInstance,Root); }
@@ -305,10 +313,14 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_RANKED_FAILED: no ranked menu. "+e.Message); }
         try { PartySizeWarning.Install(HarmonyInstance); }   // Osama 22 Nov 2026: warning over Ready when a team is larger than the [NvN] map (0.9.5)
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_PARTY_SIZE_FAILED: not installed; no oversized-party warning. "+e.Message); }
+        try { BotWarningOff.Install(HarmonyInstance); }   // Osama 27 Nov 2026: no ArrowQueue "AI bot = ban risk" lobby warning
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_BOT_WARNING_OFF_FAILED: the ArrowQueue bot warning stays. "+e.Message); }
         try { LangNames.Install(HarmonyInstance,Root); }   // Osama 23 Nov 2026: bilingual names show English OR Chinese, by game language
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LANG_NAMES_FAILED: not installed; bilingual names show both languages. "+e.Message); }
         try { Type100ShopFix.Install(HarmonyInstance); }   // focolate 26 Nov 2026, Osama "Definitely port it": Type 100 CSV transport loadouts redeploy
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_TYPE100_SHOP_FIX_FAILED: not installed; Type 100 swap loadouts can stop deploying. "+e.Message); }
+        try { HangarIndoors.Install(HarmonyInstance); }   // Osama 27 Nov 2026: "Basic Hangar Indoors" hangar option (default), every unit on the plane spot
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_HANGAR_INDOORS_FAILED: not installed; only the vanilla hangars. "+e.Message); }
     }
     public override void OnApplicationQuit()
     {
@@ -349,6 +361,12 @@ public class Runtime : MelonMod
         // Lateralus 23 Nov 2026 (0.9.6): new zone values; the 0.3 versions replace these.
         ("[FA] [2v2] Highway of Death 0.2","32e238bc-e2df-5aed-93ca-a74b406e292d"),("[FA] [2v2] Highway of Death Skirmish 0.2","f22e8f35-e2bc-5b70-b6f3-893705babf14"),
         ("[FA] [1v1] Dead Center 0.2","a8726371-f049-5a03-8bfa-5ad4867936ad"),("[FA] [1v1] Dead Center Skirmish 0.2","fc9a8f06-f10e-5f7c-a829-c0a962eff198"),
+        // Lateralus 28 Nov 2026: "remove 1v1 Jelgava from the mod"; [1v1] Jelgavas Pils 0.1 replaces it.
+        ("[FA] [1v1] Jelgava 0.1","0ce3d77a-13b8-5d8e-9074-bbc96ab469b9"),("[FA] [1v1] Jelgava Skirmish 0.1","d78167d6-7984-5fe9-87de-0e3a7ce97efc"),
+        // Lateralus 28 Nov 2026: "replace the PvE Jelgava maps with new PvE maps based on the new design"; the RU Jelgavas Pils PvE maps replace these.
+        ("[FA] PvE 1P RU Jelgava 0.2","ec9548a6-bc98-506b-9716-8d219bf61ced"),("[FA] PvE 1P RU Jelgava Skirmish 0.2","498b2cba-4856-5b27-8204-a7517d2b10b8"),("[FA] PvE AI Easy RU Jelgava 0.1","1f4780a8-8245-594a-9445-3ae3bf18ba60"),("[FA] PvE AI Medium RU Jelgava 0.1","650edaa0-688e-5333-af82-eff1652bee7f"),("[FA] PvE AI Hard RU Jelgava 0.1","0a2bdfe3-a277-5943-b694-95126ae50b5d"),("[FA] PvE AI Challenge RU Jelgava 0.1","15fa1691-e7e4-5415-a66d-168178448023"),
+        // Lateralus 28 Nov 2026: "Remove Kadaga 1v1, and add this completely new design"; [1v1] Kadaga Military Base 0.1 replaces it.
+        ("[FA] [1v1] Kadaga 0.1","0c513881-6a4f-5f3d-be1a-b9863528eafb"),("[FA] [1v1] Kadaga Skirmish 0.1","59be0c0c-88f6-552e-be30-023a007c04b2"),
     };
     static void RemoveRetiredScenarios()
     {

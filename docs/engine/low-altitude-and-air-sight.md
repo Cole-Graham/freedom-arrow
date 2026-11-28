@@ -113,6 +113,7 @@ Read from `FogOfWarUnit.CalculateVisionRangeForTarget` (1.2.2.1 RVA `0x69FE20`, 
 - After one 1.0-flash missile (flash 2.0) or while spotted: 8000 raw = 16,000 m, the full optics range.
 - At the 2.2 cap: 8800 raw from the formula, but the 8000 scan bound limits it to 16,000 m. So for a 0.5-stealth plane at high altitude, more flash than 2.0 changes nothing.
 - F-22 low: quiet 1000 raw = 2,000 m; at 2.2, 2200 raw = 4,400 m.
+- **From 0.9.8 (27 Nov, 1c160bc4):** sensor 6 high-altitude optics 8000 → 7250 raw. F-22 high: quiet 7,250 m; flash 2.0 or spotted 14,500 m (the bound).
 
 ## 3. How the sight line is checked
 
@@ -181,6 +182,8 @@ How long a line stays in the layer depends on the geometry. Take an AA eye about
 
 This is the "extra margin above the trees": the forest blocks sight as if it were 15 world units (30 m) tall and grows denser the deeper the line goes into it. The tree models are not used.
 
+**Deepest straight line through forest (calculated, Lateralus 27 Nov 2026).** The step cost grows with depth, so a larger sight budget buys little extra forest. Longest all-forest line under the 15-unit layer for a given budget (the formula range; FA's `SpottingCap.cs` caps it at the tier's vanilla ground optics): 875 raw (Good) → 67 units (134 m on the card); 1000 (Very Good) → 70 (140 m); 1200 (Exceptional, also the FA cap) → 75 (150 m). A quiet infantry target: vanilla 343 → 48 (96 m), FA 467 → 54 (108 m). So BA has a soft ceiling of about 150 card m. Wargame: Red Dragon, per vLern's community workbook "Cover penetration/Line of sight (LOS) length calculator", counts each metre of cover as 10 metres against the observer's spotting cap (3500 m; 4200 m for Exceptional) and lists a "LOS cap in cover" of 320 m (380 m Exceptional); those caps are entered constants in the sheet, not derived, and their source is not stated.
+
 ### 3d-2. A helicopter spotting quiet units deep in a forest (calculated, Lateralus 26 November 2026)
 
 **Short answer.** For a helicopter with Exceptional optics at 40.5 world units (81 m, the height in Lateralus's 19 Nov LoS-tool screenshot), the forest walk decides the range, not the optics formula. Calculated card ranges, not measured: infantry 252 m in vanilla and 286 m in FA; vehicles 314 m in vanilla and 372 m in FA. At 25 units up: 164 / 180 m and 198 / 232 m.
@@ -212,6 +215,18 @@ Lateralus's screenshot (19 November) shows the tool's forest layer top at about 
 
 The eye point (`UnitColliderCenter`) is read only by the vision code (`FogOfWarHelper.TryGetEntityEyePoint`, called from `FogOfWarUnit.AddFilterTasks` and `PreUpdate` and a debug drawer) and by the LoS tool (`FOWToolScript.InitializeUnitOptics` reads its height). No aiming, damage or hitbox code was found using it. This is from a scan of every function that fetches `FogOfWarComponent`; a whole-struct copy elsewhere cannot be ruled out entirely (code).
 
+### 3f. What the LoS tool's red line, red area and green line are (traced 27 November 2026, Lateralus)
+
+**Short answer.** The tool casts rays out from the unit and walks each one with the same terrain and forest costs as real spotting (3c). It keeps two budgets along each ray. The **red line** is where the main budget, the view distance, runs out; the **red area** is drawn outside it. The **green line** is where a second budget runs out: the view distance ÷ the tool's stealth value (the stealth the player picks, saved as `last_los_stealth`; default `FOWToolConfig.LosToolDefaultStealthMax`). So red = a stealth-1 target, green = a stealthier one.
+
+From `FOWToolService.Filter` (1.2.2.1 RVA `0x6BBFB0`, code):
+- Each step outside a terrain layer costs 1. Inside, it costs `Opacity + Multiplier × count`, at least 1, as in 3c.
+- On forest steps (terrain type 2) the two budgets use their own multipliers: `FOWToolConfig.MainLineForestVisibleMultiplier` (`+0xE0`) for red and `GreenLineForestVisibleMultiplier` (`+0xE4`) for green (`0x6BC56A`–`0x6BC592`).
+- Green: when its total passes `MaxVisionDistance / LosToolDefaultStealthMax` (task `+0x1C` / `+0x28`), the point is stored as `VisionEndStealthMax` (`0x6BC5E8`–`0x6BC644`). Red: when the main total passes `MaxVisionDistance`, the walk stops at `VisionEndPosition` (`0x6BC648`).
+- `MaxVisionDistance` comes from `StartVisualTools(center, maxDistance, airMode)`: the selected unit's optics, or `LosToolDefaultOptics` with nothing selected; low/high-altitude optics in air mode. Not traced: whether the caller folds in radar or anything else.
+
+**Not the same as real spotting:** the tool shows only the sight-line cost. Real spotting also divides by the target's cover (forest 3.0, buildings 4.0 in FA) and multiplies by its flash and spotted state (2a, 3d-2). The two forest multipliers' values in the 1.2.2.1 config asset are not read yet; if they are not 1, the tool's forest is thinner or thicker than the real walk.
+
 ## 4. Firing: a stricter rule than seeing
 
 `FogOfWarHelper.IsTargetShootable(FilterTask task, bool unitCheck)` (RVA `0x69EB30`) decides whether a unit may fire at a target (code):
@@ -242,12 +257,27 @@ In this example the Patriot can only fire once the jet is within about 1,050 uni
 
 ## 5. Where the mod changes this
 
-Freedom Arrow today changes only **Cover** for forest (3.0) and buildings (3.5), plus flash and spotted settings, through `DetectionConfig.cs` / `detection-config.json`. It changes no `Height`, `Opacity` or `Multiplier`, and no altitude thresholds (read from the mod source).
+Freedom Arrow changes **Cover** for forest (3.0) and buildings (3.5), flash and spotted settings, and the forest **Opacity** and **Multiplier**, through `DetectionConfig.cs` / `detection-config.json`. It changes no `Height` and no altitude thresholds (read from the mod source).
+
+**Forest Opacity −15 → −263, Multiplier 0.75 → 4.4 (option B, Lateralus 27 Nov 2026, queued after 0.9.8-dev.8).** Step *k* now costs `max(1, −263 + 4.4k)`: steps 1–60 (120 m) cost 1, as open ground, then the cost rises by 4.4 a step. Goal: every unit with at least Medium optics sees about 150 m into woods. Calculated with the walk in 3c and the FA tier caps (not yet measured in a game):
+
+- Unit fully visible: Bad 110 → 146 m, Medium 116 → 148 m, Good 134 → 156 m, Very Good 140 → 158 m, Exceptional 150 → 164 m.
+- Quiet infantry (stealth 0.5, cover 3): 76–108 → 130–144 m. Quiet sniper (0.333): 68–94 → 126–138 m.
+- Extra cost of a forest belt on the line: 120 m belt +0 (was +575), 150 m +528 (was +1,100).
+- AA against a helicopter behind woods (budget 2,000 / 3,000): 184 / 216 → 176 / 190 m.
+- Unchanged: stealth, cover, `MaxShootableForestDistance` 45, planes (they skip the forest walk), buildings and smoke. Options A (wall at 150 m) and C (ramp after 100 m) were compared and not chosen; chart script `work/forest-options-20261127/draw.py` in the BA Codex work folder.
+
+The hook writes the values in the `InitBattleSequentialSystem` prefix and restores vanilla when the tables are not applied, the same path as Cover.
+
+**Ground optics Proposal W (Lateralus 28 Nov 2026, queued after 0.9.8-dev.9, `tools/pla-specs/lateralus/optics_w_1128.py`).** Ground optics tiers 900 / 1300 / 1450 / 1650 / 2300 / 2800 → 450 / 700 / 925 / 1375 / 1950 / 2500 raw, and `SpottingCap.cs` caps every tier at 1075 raw (2150 m), Exceptional 1300 (2600 m), instead of 500 / 600 / 700 / 875 / 1000 / 1200. The old per-tier cap was 43–56% of the optics, so every target with stealth ≥ about 0.45 hit it in the open and vehicles, recon vehicles and infantry were spotted at the same range. Now the cap binds only for vehicles seen by Good or better optics. The card shows the real optics (`CardAfter`). Calculated change for quiet targets, averaged over the 6 tiers × 5 stealth classes: open ground −13% (vehicles +13%, infantry −23%, recon infantry and snipers −29%), tree line and buildings −29% (calculated, not measured in a game). Forest walk (option B), stealth, cover, flash, air optics and drones are unchanged. Calculator: Drive sheet "Optics and Stealth", tab "Proposal W".
+
+**Card names and LoS tool cap (Lateralus 28 Nov 2026 11:5x).** With one ground cap, optics are no longer literal ground distances, so:
+- The unit card shows the ground tier as a coloured name again (`optics-names.json`, written by `optics_w_1128.py`; the 0.4 dev.19/20 scheme): Bad / Medium / Medium+ / Good / Very Good / Exceptional I, and drones Exceptional II–IV. Its tooltip gives the true open-ground distances for a quiet target at card stealth 1 / 2 / 3, e.g. Very Good: 2150 / 1950 / 1300 m. Low and high altitude stay in metres (no cap there).
+- `LosToolCap.cs` makes the LoS tool's lines match real spotting in ground mode: a native detour on `FOWToolService.Filter` (one direct caller, the UpdateTools state machine at `0x6C6B6B`, thread pool) sets the task's `MaxVisionDistance` (`+0x1C`) to min(optics, cap) and `LosToolDefaultStealthMax` (`+0x28`) to that ÷ min(optics ÷ stealth, cap). Red = min(optics, cap), green = min(optics ÷ stealth, cap). The player's stealth pick (`FOWToolConfig.LosToolDefaultStealthMax`, copied to `StealthMinMax.y` by `FOWToolScript.ChangeStealthValue`, 0x697370) is not touched. Air mode and optics without a cap entry are unchanged. Not yet tested in a game.
 
 Ways to make AA placement easier (not implemented, not tested):
 
 - **Lower the forest `Height`** (15 → e.g. 8–10) in the same `DetectionConfig` write, before `GenerateVisionData` copies the settings into `TerrainVisionData`. This moves the layer top closer to the visible treetops. It also changes ground vision through and over woods, for every unit.
-- **Soften forest growth**: a smaller `Multiplier` (0.75) or a higher start (`Opacity` −15 → e.g. −30 gives 41 free steps). This also affects ground units.
 - **Firing through woods**: raise `MaxShootableForestDistance` (45) in the same config write. Only units whose target is already spotted are affected, and this applies to every weapon.
 - **Air-only rule**: a hook on `FogOfWarFilter.FilterCore` that uses a lower forest height when the target is a helicopter or plane. Ground vision stays unchanged. This needs code and a performance check, because the filter runs for every observer–target pair.
 - **Plane altitude band**: `PlanesConfig.LowAltitude` / `HighAltitude` (100 / 400). This changes when planes count as Low, not the forest problem.
@@ -346,3 +376,6 @@ Ways to make AA placement easier (not implemented, not tested):
 - 2026-11-25 22:2x PST (America/Los_Angeles) — Section 1c rewritten: spawn altitude, flight altitude and the Low/High state separated (Lateralus).
 - 2026-11-26 23:2x PST (America/Los_Angeles) — Section 2a: traced the air spotting formula (flash and stealth count, no 1.5 cap) with the F-22 example (Lateralus).
 - 2026-11-26 23:5x PST (America/Los_Angeles) — Section 3d-2: helicopter vs quiet units deep in forest, vanilla and FA; IgnoreTerrainCosts only for plane/projectile targets (Lateralus).
+- 2026-11-27 10:1x PST (America/Los_Angeles) — Section 2a: plane high-altitude optics 7250 raw from 0.9.8 (Lateralus).
+- 2026-11-27 12:5x PST (America/Los_Angeles) — Section 3f: what the LoS tool's red line, red area and green line are (Lateralus).
+- 2026-11-27 13:1x PST (America/Los_Angeles) — Deepest straight forest line per sight budget, and the Wargame LOS-in-cover cap from vLern's workbook (Lateralus).

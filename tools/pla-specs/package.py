@@ -90,7 +90,9 @@ with zipfile.ZipFile(base) as z:
     # compatibility.json: game build pins (BA 1.2.2.1 port, 16 Nov 2026: dev.19 shipped the old GameAssembly pin because this file was carried from the base).
     # squad-reload.json: written by batch_0_9_5b from 0.9.8-dev.1 (Reserve Marines LAW 5 -> 8 carriers, Lateralus 26 Nov 2026); before, taken from the base package.
     # game-config.json: from 0.9.0-dev.36 it carries StressRecoveryMultiplier (Lateralus 17 Nov 2026); before, it was taken from the base package.
-    for k in ('UserData/FreedomArrow/game-config.json','UserData/FreedomArrow/squad-reload.json','UserData/FreedomArrow/nlos.json','UserData/FreedomArrow/projectile-health.json','UserData/FreedomArrow/spaag-weapons.json','UserData/FreedomArrow/dazzler.json','UserData/FreedomArrow/compatibility.json','UserData/FreedomArrow/plane-refund.json','UserData/FreedomArrow/sead-overkill.json','UserData/FreedomArrow/helicopter-range.json','UserData/FreedomArrow/mirror-skins.json','UserData/FreedomArrow/FA_F22_MIRROR_ALBEDO.png','UserData/FreedomArrow/FA_F22_MIRROR_MASK.png','UserData/FreedomArrow/FA_F22_MIRROR_LITMASK.png'):
+    # detection-config.json: forest Opacity/Multiplier from 0.9.8 (option B). It was carried from the base before, so dev.9 shipped the new 7-value
+    # parser with the old 5-value file and the whole detection hook failed (Lateralus 28 Nov 2026). spotting-caps.json: Proposal W, from 0.9.8.
+    for k in ('UserData/FreedomArrow/detection-config.json','UserData/FreedomArrow/spotting-caps.json','UserData/FreedomArrow/optics-names.json','UserData/FreedomArrow/game-config.json','UserData/FreedomArrow/squad-reload.json','UserData/FreedomArrow/nlos.json','UserData/FreedomArrow/projectile-health.json','UserData/FreedomArrow/spaag-weapons.json','UserData/FreedomArrow/dazzler.json','UserData/FreedomArrow/compatibility.json','UserData/FreedomArrow/plane-refund.json','UserData/FreedomArrow/sead-overkill.json','UserData/FreedomArrow/helicopter-range.json','UserData/FreedomArrow/mirror-skins.json','UserData/FreedomArrow/FA_F22_MIRROR_ALBEDO.png','UserData/FreedomArrow/FA_F22_MIRROR_MASK.png','UserData/FreedomArrow/FA_F22_MIRROR_LITMASK.png'):
         if (SRC/k).exists() and (k not in z.namelist() or (SRC/k).read_bytes()!=z.read(k)):override[k]=(SRC/k).read_bytes()
     # China voice lines (Osama 16 Nov 2026 19:56 PST, dev.34): tools/china-voice/stage.py writes ChinaVoice/ and china-voices.json; ChinaVoice.cs plays them.
     # dev.35 warning sounds (AlertSounds.cs): nuclear announcements by faction, C-RAM ballistic alarm, Burke aircraft alarm.
@@ -121,7 +123,14 @@ with zipfile.ZipFile(base) as z:
     retired_scenarios+=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/loading/') and not n.endswith('/') and not (SRC/n).is_file()]
     conquest=ROOT/'maps/source/UserData/FAConquestPrototype'
     settings=(conquest/'settings.json').read_bytes();compat=json.loads((conquest/'compatibility.json').read_text())
-    compat['UserData/FAConquestPrototype/settings.json']=sha(settings);compat=enc(compat)
+    compat['UserData/FAConquestPrototype/settings.json']=sha(settings)
+    # 28 Nov 2026 (overnight test, bugs thread 1573561286803980289): dev.8 and dev.9 shipped the 25 Nov FABALocalSkirmish.dll from the base package, so
+    # the 27 Nov local AI work (always-transport, Easy..Challenge, Skirmish button -> vs-AI lobby) never reached a build. The DLL is now taken
+    # from mod/source/offline-mod/bin/Release (build it before packaging; it must be newer than LocalSkirmish.cs) and pinned in compatibility.json.
+    _ls=SRC/'offline-mod/bin/Release/BALocalSkirmish.dll'
+    assert _ls.is_file() and _ls.stat().st_mtime>=(SRC/'offline-mod/LocalSkirmish.cs').stat().st_mtime,'build mod/source/offline-mod (dotnet build BALocalSkirmish.csproj -c Release) first: the DLL is missing or older than LocalSkirmish.cs'
+    if z.read('Mods/FABALocalSkirmish.dll')!=_ls.read_bytes():override['Mods/FABALocalSkirmish.dll']=_ls.read_bytes()
+    compat['Mods/FABALocalSkirmish.dll']=sha(_ls.read_bytes());compat=enc(compat)
     for k,b in (('UserData/FAConquestPrototype/settings.json',settings),('UserData/FAConquestPrototype/compatibility.json',compat)):
         if z.read(k)!=b:override[k]=b
     # Lateralus 19 Nov 2026 (thread 1572724406642286692, "queue it"; asked 18 Nov: "rename any .dll our mod uses to include FA, e.g.
@@ -141,6 +150,14 @@ with zipfile.ZipFile(base) as z:
     if a.famodels:override['Mods/FAModels.dll']=Path(a.famodels).read_bytes()   # complete package only; gameplay package drops asset paths
     for spec in a.asset:
         k,f=spec.split('=',1);assert k.startswith(('UserData/FAModels/','UserData/FAMusic/','Mods/FAMusic.dll')),k;override[k]=Path(f)
+    # Osama 28 Nov 2026 00:1x ("make sure all the 130 files are pushed in the following build"): dev.9 was packed with dev.8's --asset list,
+    # so 130 files staged since then (e.g. the Lynx Laser ball sheet its .fam asks for) were left out and 481 shipped in their dev.8 versions.
+    # A model build that takes any file from a model stage folder must take every file in that folder (infantry-weapons.json excepted).
+    _stages={Path(str(f)).parent for f in override.values() if isinstance(f,Path) and '/stage/UserData/FAModels' in str(f)}
+    for _sd in {Path(str(d).split('/stage/UserData/FAModels')[0]+'/stage/UserData/FAModels') for d in _stages}:
+        _given={str(f) for f in override.values() if isinstance(f,Path)}
+        _miss=sorted(str(q.relative_to(_sd)) for q in _sd.rglob('*') if q.is_file() and q.name!='infantry-weapons.json' and str(q) not in _given)
+        assert not _miss,(f'model stage {_sd}: {len(_miss)} staged files not passed as --asset (stale list?)',_miss[:10])
     drops=sorted({l.strip() for l in Path(a.drop_assets).read_text().splitlines() if l.strip()}) if a.drop_assets else []
     # Osama 22 Nov 2026 00:4x PST ("wait until next model asset update"): the grunt-only C&C voice clips leave with the next Assets
     # version, i.e. any build that changes models (--famodels / --asset). Gameplay-only hotfixes keep the current Assets untouched.
