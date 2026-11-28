@@ -139,12 +139,25 @@ public sealed partial class Prototype
     static string lastRoomStatus;
     // Set on the "BATTLE STARTS IN" preview screen; the online deployment hold starts only after it (not for a player who rejoins mid-match).
     static bool sawPreview;
+    // Preview screen seen before this battle started running; joinedRunning = this client joined the running battle without it (a reconnect).
+    static bool previewThisMatch,joinedRunning;
+    // The local deployment countdown starts when this client first sees the paused battle, so a client that joined mid-match would show
+    // the full time again: it shows the banner without a countdown.
+    static string SetupText(double left)=>joinedRunning?"DEPLOYMENT":Settings.SetupBanner(left);
     static bool BattleRunning()
     {
         Il2CppBrokenArrow.Shared.Ecs.Services.Session.TryGetService<Il2CppBrokenArrow.Client.Ecs.GameMode.GameModeService>(out var service,false);
         var status=service?._networkRoomService?.State?.Status;
         string state=status?.ToString()??"none";
-        if(state!=lastRoomStatus){lastRoomStatus=state;Log("online_room_status",new{status=state,t=Time.unscaledTime});if(status==RoomStatus.DeploymentPhase){leaving=false;sawPreview=true;}}
+        if(state!=lastRoomStatus)
+        {
+            lastRoomStatus=state;Log("online_room_status",new{status=state,t=Time.unscaledTime});
+            if(status==RoomStatus.DeploymentPhase){leaving=false;sawPreview=true;previewThisMatch=true;}
+            // Lateralus 28 Nov 2026 (ranked game): a player who reconnected saw the deployment banner at 3:00 again and, after a second
+            // reconnect, the match clock at 45:00. A client that reaches the running battle without the preview screen joined mid-match.
+            if(status==RoomStatus.InProcess){joinedRunning=!previewThisMatch;previewThisMatch=false;Log("online_battle_joined",new{midMatch=joinedRunning});
+                if(joinedRunning)MelonLogger.Msg("FREEDOM_ARROW_REJOIN: joined a running battle (no preview screen); deployment banner without a countdown, clock from the server time");}
+        }
         return status==RoomStatus.InProcess;
     }
     // Seconds of the online deployment pause left, or null. From 16 Nov 2026 the conquest mode starts with the pause (scenarios/common.py
@@ -161,13 +174,13 @@ public sealed partial class Prototype
     }
     static void DrawOnlineSetup()
     {
-        if(OnlineSetupLeft() is double left)DrawBanner(Settings.SetupBanner(left),Math.Max(16,Screen.height/38));
+        if(OnlineSetupLeft() is double left)DrawBanner(SetupText(left),Math.Max(16,Screen.height/38));
     }
     static void DrawRoundBanner()
     {
         if(ledger==null||view==null||view.Pointer!=labelView.Pointer)return;
         string setup=setupEnds>=0?Settings.SetupBanner(setupEnds-Time.unscaledTime)
-            :view.Service._isOnline&&OnlineSetupLeft() is double left?Settings.SetupBanner(left):null;
+            :view.Service._isOnline&&OnlineSetupLeft() is double left?SetupText(left):null;
         string text=setup??config.RoundAnnouncement(ShownElapsed());
         if(text==null)return;
         DrawBanner(text,Math.Max(setup!=null?16:12,Screen.height/(setup!=null?38:64)));

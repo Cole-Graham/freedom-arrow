@@ -119,9 +119,14 @@ public sealed partial class Prototype
     }
 
     const double OnlineEarlyEndSeconds=5;
+    static bool lateEndLogged;
     static void QueueScoreLimitEnding()
     {
         if(terminalStarted||pendingEnding!=null||ledger==null||view==null)return;
+        // 28 Nov 2026: a client that joined mid-match (reconnect) missed scoring ticks, so its totals are short. Every client sends the result
+        // and the server keeps one, so this client must not send its own winner; the players who saw the whole match send the right one.
+        if(view.Service._isOnline&&ledger.JoinedLate){if(!lateEndLogged){lateEndLogged=true;Log("online_end_skipped",new{reason="joined mid-match",ledger.Alpha,ledger.Bravo,ledger.Elapsed});
+            MelonLoader.MelonLogger.Msg("FREEDOM_ARROW_REJOIN: this client missed scoring ticks; it will not send the match result");}return;}
         int side;
         // Online the server ends the match at time up without the FA ledger, so the margin winner is sent the same way as a
         // score-limit win. Offline, GetWinner(timeEnd) returns it (Winner in Mod.cs).

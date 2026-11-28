@@ -251,7 +251,10 @@ public sealed partial class Prototype
         int missed = ledger!.MissedTicks;
         foreach (var award in ledger.Advance(ledger.Duration - Math.Max(0, remaining), zones))
             Log("conquest_tick", new { award, zones, map = ledger.Map, synthetic=fixtureUsedThisMatch });
-        if(clockOffset<0){clockOffset=candidate.Service._isOnline?ledger.Elapsed:0;clockStart=Time.unscaledTime;Log("clock_offset",new{clockOffset});}
+        // The offset smooths the first seconds of a match this client saw start. A client that joined mid-match (reconnect) takes the server
+        // time as it is: before 28 Nov the offset was the whole elapsed time, so the clock restarted at 45:00 (Lateralus, ranked game).
+        if(clockOffset<0){clockOffset=candidate.Service._isOnline&&!joinedRunning&&ledger.Elapsed<=config.OnlineDeploySeconds+15?ledger.Elapsed:0;clockStart=Time.unscaledTime;
+            Log("clock_offset",new{clockOffset,joinedRunning,elapsed=ledger.Elapsed,ledger.JoinedLate});}
         if (ledger.MissedTicks != missed) Log("conquest_ticks_missed", new { total = ledger.MissedTicks, elapsed = ledger.Elapsed, next = ledger.NextTick });
         Publish();
         QueueScoreLimitEnding();
@@ -370,7 +373,7 @@ public sealed partial class Prototype
     }
     static bool suddenDeathLogged;
     static void Reset(string reason)
-    { suddenDeathLogged=false;DiscardModeFixture(reason);pendingEnding=null;terminalStarted=false;fixtureUsedThisMatch=false;nativePhaseCalls=0;continuousTimerCalls=0;lastModeSample=-1;uiEnabled=false;RestoreNativeUi();uiFault=false;view = null;ledger = null;zones.Clear();lastTelemetry = -10;match++;status = "Waiting for combat timer";Log("reset",new{reason}); }
+    { suddenDeathLogged=false;lateEndLogged=false;DiscardModeFixture(reason);pendingEnding=null;terminalStarted=false;fixtureUsedThisMatch=false;nativePhaseCalls=0;continuousTimerCalls=0;lastModeSample=-1;uiEnabled=false;RestoreNativeUi();uiFault=false;view = null;ledger = null;zones.Clear();lastTelemetry = -10;match++;status = "Waiting for combat timer";Log("reset",new{reason}); }
     static void Fail(Exception e)
     {
         if (faulted) return;

@@ -196,6 +196,8 @@ public sealed class Ledger
     public int Alpha { get; private set; }
     public int Bravo { get; private set; }
     public bool Finished { get; private set; }
+    // The first sample came after one or more scoring ticks (a client that joined mid-match): this ledger lacks those points.
+    public bool JoinedLate { get; private set; }
     public int ScoreLimit => Config.ScoreLimitFor(Map);
     public bool ReachedScoreLimit => Config.Ending == "score_or_time" && Math.Max(Alpha, Bravo) >= ScoreLimit && Alpha != Bravo;
     public int? ScoreLimitWinner => ReachedScoreLimit ? (Alpha > Bravo ? 0 : 1) : null;
@@ -235,7 +237,7 @@ public sealed class Ledger
         if (observed && elapsed + 0.01 < Elapsed) throw new InvalidOperationException("Clock moved backwards; a new match must start a new ledger");
         // Online, the native clock can already be running when the scenario starts the mode.
         // Ticks keep the same absolute schedule, so every machine scores the same boundaries.
-        if (!observed) while (NextTick + 0.00001 < elapsed) NextTick += Config.TickSeconds;
+        if (!observed) while (NextTick + 0.00001 < elapsed) { NextTick += Config.TickSeconds; JoinedLate = true; }
         if (zones.Select(z => z.Uid).Distinct().Count() != zones.Count) throw new ArgumentException("Duplicate zone UID");
         if (zones.Any(z => z.Owner is not (0 or 1 or 101))) throw new ArgumentException("Unknown zone owner");
         var awards = new List<Award>();
