@@ -161,14 +161,18 @@ static class SpottingCap
         var g=seen.Select(st=>MathF.Round(Math.Min(ground*st,cap)*scale)).ToArray();
         float full=Math.Max(2600f,g.Concat(air.Select(a=>a.m)).DefaultIfEmpty(0).Max());
         bool solid=barGlyph!="|";int units=solid?10:24;
-        string Bar(float v,string color)=>$"<pos=7.5em><color={color}>{(solid?"":"<cspace=-0.12em>")}{new string(barGlyph[0],Math.Max(1,(int)MathF.Round(units*v/full)))}{(solid?"":"</cspace>")}</color><pos=14.5em>{v:0} m";
+        // Layout 1 (Lateralus 28 Nov 2026 15:1x "Ok queue up 1", work/optics-tooltip-1128/proposals.png): the card's text area is about 265 px
+        // (16.7 em), so dev.11's value at <pos=14.5em> wrapped ("21" / "50 m"). Each row is one <nobr> line: a label of at most 4.5 em, the bar from
+        // 4.75 em (10 blocks, about 6.6 em), then the value right-aligned on the same line (TextMeshPro: zero line height, then <align=right>).
+        string Row(string label,float v,string color)=>$"\n<nobr>{label}<pos=4.75em><color={color}>{(solid?"":"<cspace=-0.12em>")}{new string(barGlyph[0],Math.Max(1,(int)MathF.Round(units*v/full)))}{(solid?"":"</cspace>")}</color></nobr><line-height=0>\n<align=right><nobr>{v:0} m</nobr></align><line-height=100%>";
+        string Short(string label)=>label.Contains("Heli")?"Heli":label.Contains("Low")?"Low alt.":label.Contains("High")?"High alt.":label;   // English labels; other languages keep the game's own
         var sb=new System.Text.StringBuilder();
-        sb.Append($"<color={t.color}>{t.name}</color><size=85%><color=#9E9E9E>  seen in the open, unit quiet</color></size>");
-        for(int i=0;i<3;i++)sb.Append($"\nStealth {i+1}").Append(Bar(g[i],t.color));
+        sb.Append($"<color={t.color}>{t.name}</color>\n<size=85%><color=#9E9E9E>Ground, unit quiet, in the open</color></size>");
+        for(int i=0;i<3;i++)sb.Append(Row($"Stealth {i+1}",g[i],t.color));
         if(air.Count>0)
         {
             sb.Append("\n<size=85%><color=#9E9E9E>Air</color></size>");
-            foreach(var a in air)sb.Append('\n').Append(a.label).Append(Bar(a.m,"#80AAFF"));
+            foreach(var a in air)sb.Append(Row(Short(a.label),a.m,"#80AAFF"));
         }
         if(!barsLogged){barsLogged=true;MelonLogger.Msg($"FREEDOM_ARROW_OPTICS_BARS glyph {(solid?"U+2588":"'|' (font has no U+2588)")}; {air.Count} air rows; scale {full:0} m");}
         return sb.ToString();
