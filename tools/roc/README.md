@@ -6,7 +6,8 @@ Requested by Osama, 25 November 2026: <https://discord.com/channels/156696962774
 
 ## 📌 Rules
 
-- **Branch:** `codex/batch/shawn/roc`, based on `codex/development`. Merge `codex/development` into it to stay current. Never rebase it or force-push it.
+- **Branch:** `codex/batch/shawn/roc`, based on `codex/development`. Never rebase it or force-push it.
+- **Before every ROC test build, merge the current `codex/development` head into this branch** (Lateralus 28 Nov 2026, "option 1"). A ROC build is then the current dev build plus ROC: testers play the current game, and switching between a ROC build and a dev build downloads only the ROC files. Build ROC Models & music on the current dev Models & music version (for example 0.2.117-rocN, not 0.2.109-rocN). Version-stamp conflicts (mod.json, channel.json, pla-build.json, csproj, Runtime.cs MelonInfo, batch `V`) are resolved hunk by hunk; never `git checkout --ours` a whole file, which drops development's other changes.
 - **Files:** ROC data lives in `tools/roc/` only. Live files stay untouched, so merges from development do not conflict.
 - **IDs:** the ROC blocks are in `mod/id-reservations.json`: units 5000-5999, options 28000-28999, specializations 60-69, country 9, every other table 2900000-2999999. The build enforces them (`pla_graph.Graph`, `tools/pla-specs/roc_hook.py`).
 - **New rows:** make them in `roc.py` with `g.add(table, row_to_copy, fields)`. It takes the next free ROC ID.
@@ -40,3 +41,4 @@ Requested by Osama, 25 November 2026: <https://discord.com/channels/156696962774
 - 2026-11-25 01:0x PST (America/Los_Angeles) — Branch created: empty `roc.py`, reserved ID blocks, load/unload notes.
 - 2026-11-26 04:31 PST (America/Los_Angeles) — Test build 0.9.7-roc4 (build 366) built on Vengeance and published to the dev launcher.
 - 2026-11-27 11:03 PST (America/Los_Angeles) — Test build 0.9.8-dev.2-roc5 (build 394) built and published to the dev launcher.
+- 2026-11-28 13:4x PST (America/Los_Angeles) — Rule: merge the current development head before every ROC test build (Lateralus, option 1); first merge 39776e94 (development a0d5fb07).
