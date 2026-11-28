@@ -302,7 +302,8 @@ sealed class GameHub : Hub
             }
             p.SearchMode = mode;
             SetStatus(p, "searching");
-            var l = Store.Lobbies.Values.Where(x => x.Open && x.State == "gathering" && !x.Full && x.Mode == mode && x.Build == p.Build && !x.Banned.Contains(p.SteamId))
+            var l = Store.Lobbies.Values.Where(x => x.Open && x.State == "gathering" && !x.Full && x.Mode == mode && x.Build == p.Build && !x.Banned.Contains(p.SteamId)
+                && !x.Scenario.Contains("PvE", StringComparison.OrdinalIgnoreCase))   // never search players into a PvE / vs AI lobby (Osama 28 Nov 15:2x)
                 .OrderByDescending(x => x.Members.Count).FirstOrDefault();
             bool host = l == null;
             l ??= NewLobby(p, mode);
@@ -400,11 +401,25 @@ sealed class GameHub : Hub
             if (l.HostId != p.SteamId) throw new HubException("not_host");
             bool first = l.Invite == null;
             ApplyReport(l, report);
-            if (l.Invite != null)
-                foreach (var m in l.Members.Where(m => !m.Host && (first || !m.Joined)))
-                    if (Store.BySteam.TryGetValue(m.SteamId, out var q)) To(q, "JoinGameServer", new { lobbyId = l.Id, invite = l.Invite });
-            ToLobby(l, "LobbyStateChanged", l.State_());
-            Dir("lobby.upsert", lobbyId: l.Id, lobby: l);
+            // Osama 28 Nov 2026 15:2x ("people are making lobbies and its getting autoqueued into a empty game"): a searching player who is made
+            // host gets a lobby on his last-used map (ArrowQueue Game.DefaultMap). When that is an [FA] PvE / vs AI map (one human slot), the
+            // lobby is full at once and launches as a solo game; 15:22 Blitzreplaycast's 5v5 search started '[FA] PvE 1P CN Dead Center' alone.
+            // Such a lobby is taken out of matchmaking: nobody is sent to it and the host's search stops. (Written by thread 1573561286803980289
+            // into the stale faqueue/Program.cs copy; ported here, the source the live hub is built from.)
+            if (l.Scenario.Contains("PvE", StringComparison.OrdinalIgnoreCase) && !Ranked.Matches.ContainsKey(l.Id))
+            {
+                _log.LogInformation("lobby {id} on PvE map {map}: removed from matchmaking", l.Id, l.Scenario);
+                To(p, "MatchFailed", new { lobbyId = l.Id, reason = "pve_map" });
+                Remove(p, l, "pve_map");
+            }
+            else
+            {
+                if (l.Invite != null)
+                    foreach (var m in l.Members.Where(m => !m.Host && (first || !m.Joined)))
+                        if (Store.BySteam.TryGetValue(m.SteamId, out var q)) To(q, "JoinGameServer", new { lobbyId = l.Id, invite = l.Invite });
+                ToLobby(l, "LobbyStateChanged", l.State_());
+                Dir("lobby.upsert", lobbyId: l.Id, lobby: l);
+            }
         }
         await Flush(); return null;
     }
