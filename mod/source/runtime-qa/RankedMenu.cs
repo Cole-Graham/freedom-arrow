@@ -76,6 +76,7 @@ static partial class RankedMenu
         InstallPage(h);
         InstallLobby(h);
         InstallPlayTab(h);
+        try{InstallProfile(h);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_PROFILE not installed: "+e.Message);}   // End 28 Nov 2026: FA Elo and leaderboard in the Profile screen
         var mode=AccessTools.Method(AccessTools.TypeByName("ArrowQueue.Text"),"Mode");
         if(mode!=null)h.Patch(mode,postfix:new HarmonyMethod(typeof(RankedMenu),nameof(ModeName)));
         try
@@ -302,7 +303,7 @@ static partial class RankedMenu
     static void DeckAfterReconnect(){var l=fLink?.GetValue(null);if(l!=null&&!ReferenceEquals(l,lastLink)){lastLink=l;lastDeckReport="";}}
     public static void Tick()
     {
-        try{var t=Time.unscaledTime;DeckAfterReconnect();HoldRotation();LobbyTick(t);ResultTick(t);PlayLayoutTick(t);ReportDeck(t);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED tick: "+e.Message);}
+        try{var t=Time.unscaledTime;DeckAfterReconnect();HoldRotation();LobbyTick(t);ResultTick(t);PlayLayoutTick(t);ReportDeck(t);ProfileTick(t);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED tick: "+e.Message);}
         PageTick();
         if(open&&(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="Hangar_Scene"))Close("menu scene left");
         if(open)try{if(pInLobby.GetValue(null) is true)Close("joined a lobby");}catch{}

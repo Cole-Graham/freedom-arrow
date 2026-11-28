@@ -34,6 +34,7 @@
     <Reference Include="Unity.TextMeshPro"><HintPath>$(IL2)/Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.UI"><HintPath>$(IL2)/UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.UIModule"><HintPath>$(IL2)/UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppUniTask"><HintPath>$(IL2)/Il2CppUniTask.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppSystem.Core"><HintPath>$(IL2)/Il2CppSystem.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppFMODUnity"><HintPath>$(IL2)/Il2CppFMODUnity.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(IL2)/UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
