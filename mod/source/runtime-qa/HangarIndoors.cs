@@ -41,6 +41,8 @@ static class HangarIndoors
             prefix:new HarmonyMethod(typeof(HangarIndoors),nameof(ClearAll)));
         h.Patch(AccessTools.Method(typeof(ArsenalUnitPreview),nameof(ArsenalUnitPreview.UpdateCurrentPreviewPosition))??throw new MissingMethodException("ArsenalUnitPreview.UpdateCurrentPreviewPosition"),
             prefix:new HarmonyMethod(typeof(HangarIndoors),nameof(KeepShown)));
+        h.Patch(AccessTools.Method(typeof(ArsenalUnitPreview),nameof(ArsenalUnitPreview.SetCameraViewPoint))??throw new MissingMethodException("ArsenalUnitPreview.SetCameraViewPoint"),
+            prefix:new HarmonyMethod(typeof(HangarIndoors),nameof(CameraView)));
         h.Patch(AccessTools.Method(typeof(LocalizationService),nameof(LocalizationService.TryResolveSimpleKey))??throw new MissingMethodException("LocalizationService.TryResolveSimpleKey"),
             postfix:new HarmonyMethod(typeof(HangarIndoors),nameof(Resolve)));
         MelonLogger.Msg("FREEDOM_ARROW_HANGAR_INDOORS installed");
@@ -101,6 +103,20 @@ static class HangarIndoors
     // not towards the entrance": the spot is used turned 180 degrees about its vertical axis (a sibling transform at the same place, made once per
     // spot), so every unit, planes too, faces the entrance.
     static Transform turned,turnedFrom;
+    static bool loggedView;
+    // Osama 28 Nov 15:4x "how come all the units spawn facing into the hanger still? we didn't fix it?": SetCameraViewPoint (0x5426B0) places the
+    // Arsenal camera from the spot's position AND rotation, so turning the spot 180 degrees turned the camera with the unit and the view did not
+    // change. The camera keeps the original spot; only the unit is placed on the turned one (InternalShowModelAsync reads the spot for both).
+    public static void CameraView(ref Transform viewPoint)
+    {
+        try
+        {
+            if(turned==null||turnedFrom==null||viewPoint==null||viewPoint.Pointer!=turned.Pointer)return;
+            viewPoint=turnedFrom;
+            if(!loggedView){loggedView=true;MelonLogger.Msg($"FREEDOM_ARROW_HANGAR_INDOORS camera kept on '{turnedFrom.name}', unit turned to face the entrance");}
+        }
+        catch{}
+    }
     static Transform Turned(Transform t)
     {
         if(turned!=null&&turnedFrom==t)return turned;
