@@ -2,7 +2,8 @@
 specialization. Please reserve unit and weapon ID's so that we don't have conflicts when merging with the live build ... keep it compartmentalized").
 The ROC work lives in tools/roc/roc.py. Since 28 Nov 2026 it is on codex/development (Lateralus: "there is absolutely no reason ROC can't be
 visible in dev builds. We only need it to be hidden from public release"; "Queue up a merge for the next dev build, I'm okaying it"): it loads in
-dev and test builds (a version with a '-' suffix, e.g. 0.9.8-dev.11) and never in a public release (0.9.8, 0.9.8b). package.py refuses a release
+dev and test builds (a version with a '-' suffix, e.g. 0.9.8-dev.11) and never in a public release (0.9.8, 0.9.8b) or a
+release candidate (0.9.8-rc.1). package.py refuses a release
 package that contains ROC rows or ROC models (release_has_roc).
 ROC rows take IDs from the 'roc' block in mod/id-reservations.json (g.scope). The check fails the build if any row sits in a reserved block that its
 owner did not create, so live sections can never use ROC IDs. Called after every live section and the final checks; recheck runs those checks again
@@ -13,7 +14,10 @@ sys.path[:0]=[str(Path(__file__).resolve().parents[2]),str(Path(__file__).resolv
 from pla_graph import reserved_owner
 ROC=Path(__file__).resolve().parents[1]/'roc'/'roc.py'
 
-def dev_version(version):return '-' in version   # 0.9.8-dev.11, 0.9.8-dev.2-roc12: dev/test; 0.9.8, 0.9.4b: public release
+# Dev content (ROC, test units) loads only in dev and test builds: 0.9.8-dev.11, 0.9.8-dev.2-roc12. Never in a public release (0.9.8, 0.9.4b) or a
+# release candidate (0.9.8-rc.1; Lateralus 28 Nov 2026 14:2x: "test units should never be in any release builds or RC builds").
+def is_rc(version):return re.search(r'-rc\.\d+',version) is not None
+def dev_version(version):return '-' in version and not is_rc(version)
 
 def apply(t,g,ok,rec,recheck,version):
     load=ROC.is_file() and dev_version(version)
