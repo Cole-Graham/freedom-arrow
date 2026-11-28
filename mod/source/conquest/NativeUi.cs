@@ -176,6 +176,19 @@ public sealed partial class Prototype
     {
         if(OnlineSetupLeft() is double left)DrawBanner(SetupText(left),Math.Max(16,Screen.height/38));
     }
+    // Option 4 (Lateralus 28 Nov 2026): when this PC's score lacks points after a reconnect, say so under the banner instead of showing a
+    // short total as if it were complete.
+    static GUIStyle noteStyle;
+    static void DrawScoreNote()
+    {
+        if(!ScoreIncomplete)return;
+        string text=resumeGap>0?$"Score is missing {resumeGap} scoring tick{(resumeGap==1?"":"s")} from your reconnect":"Score counted only since you reconnected";
+        int size=Math.Max(11,Screen.height/80);
+        if(noteStyle==null||noteStyle.fontSize!=size)noteStyle=new GUIStyle(GUI.skin.label){fontSize=size,alignment=TextAnchor.MiddleCenter};
+        float y=Screen.height*0.13f+Math.Max(16,Screen.height/38)*1.9f,h=size*1.8f;
+        GUI.contentColor=Color.black;GUI.Label(new Rect(1,y+1,Screen.width,h),text,noteStyle);
+        GUI.contentColor=new Color(0.85f,0.85f,0.85f);GUI.Label(new Rect(0,y,Screen.width,h),text,noteStyle);
+    }
     static void DrawRoundBanner()
     {
         if(ledger==null||view==null||view.Pointer!=labelView.Pointer)return;
@@ -239,6 +252,7 @@ public sealed partial class Prototype
             if(labelStyle==null||labelStyle.fontSize!=size)labelStyle=new GUIStyle(GUI.skin.label){fontSize=size,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleLeft};
             var color=GUI.contentColor;
             DrawRoundBanner();
+            DrawScoreNote();
             int drawn=labelView.DrawWeights(labelMap,config,labelStyle);
             GUI.contentColor=color;
             if(!labelsLogged){labelsLogged=true;Log("zone_labels",new{map=labelMap,drawn,camera=drawn>=0});}

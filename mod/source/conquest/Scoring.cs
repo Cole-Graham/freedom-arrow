@@ -218,6 +218,16 @@ public sealed class Ledger
         Config = config; Map = map; Duration = duration;
         NextTick = config.OpeningDelaySeconds == 0 ? config.TickSeconds : config.OpeningDelaySeconds;
     }
+    // Continue a score saved by this PC earlier in the same match (reconnect, Lateralus 28 Nov 2026 "1 + 4 now"). Only before the first
+    // sample; ticks between the saved time and now count as missed in Advance (no ownership is invented for them).
+    public void Resume(int alpha, int bravo, double nextTick, double elapsed)
+    {
+        if (observed) throw new InvalidOperationException("Resume only before the first sample");
+        if (alpha < 0 || bravo < 0 || !double.IsFinite(nextTick) || !double.IsFinite(elapsed) || elapsed < 0 || elapsed > Duration || nextTick <= elapsed - Config.TickSeconds)
+            throw new ArgumentException("Invalid saved score");
+        Alpha = alpha; Bravo = bravo; NextTick = nextTick; Elapsed = elapsed; observed = true; Resumed = true;
+    }
+    public bool Resumed { get; private set; }
     public TickForecast Forecast(IReadOnlyList<Zone> zones)
     {
         int a=0,b=0;

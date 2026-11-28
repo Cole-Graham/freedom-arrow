@@ -227,6 +227,7 @@ public sealed partial class Prototype
             deployInClock=candidate.Service._isOnline&&config.OnlineDeploySeconds>0&&candidate.Duration>config.OnlineDeploySeconds?config.OnlineDeploySeconds:0;
             ledger = new Ledger(config, activeName, candidate.Duration-deployInClock);
             Log("deployment_in_clock",new{native=candidate.Duration,ledger=ledger.Duration,deployInClock});
+            resumeGap=-1;fightId=0;TryResume(candidate,activeName);
             if(config.PhasePolicy == "continuous")uiEnabled=true;
             StartSetup(candidate);
             clockOffset=-1;
@@ -237,6 +238,40 @@ public sealed partial class Prototype
         return true;
     }
     static double deployInClock;
+    // Reconnect score (Lateralus 28 Nov 2026 13:1x/15:1x, options 1 + 4): every online FA match saves its score to resume-score.json at each
+    // scoring tick, keyed by the server's FightId (the same on every PC), map and length. A PC that comes back to the same match (network
+    // drop or game restart) continues from that score; the ticks it was away count as missed. resumeGap = those ticks (-1: nothing resumed).
+    static readonly string ResumeFile=Path.Combine(Root,"resume-score.json");
+    static long fightId;static int resumeGap=-1;static bool resumePending;
+    static void TryResume(View candidate,string map)
+    {
+        try
+        {
+            if(!candidate.Service._isOnline)return;
+            fightId=candidate.Service._networkRoomService?.State?.FightId??0;
+            if(fightId==0||!File.Exists(ResumeFile))return;
+            var s=JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(ResumeFile));
+            if(s.GetProperty("fight").GetInt64()!=fightId||s.GetProperty("map").GetString()!=map||Math.Abs(s.GetProperty("duration").GetDouble()-ledger!.Duration)>0.01)return;
+            ledger!.Resume(s.GetProperty("alpha").GetInt32(),s.GetProperty("bravo").GetInt32(),s.GetProperty("nextTick").GetDouble(),s.GetProperty("elapsed").GetDouble());
+            resumePending=true;
+            Log("score_resumed",new{fightId,map,ledger.Alpha,ledger.Bravo,ledger.Elapsed,ledger.NextTick});
+            MelonLogger.Msg($"FREEDOM_ARROW_REJOIN: score resumed for fight {fightId}: {ledger.Alpha}:{ledger.Bravo} at {ledger.Elapsed:0} s");
+        }
+        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_REJOIN: saved score not used: "+e.Message);}
+    }
+    static void SaveResume()
+    {
+        if(fightId==0||ledger==null)return;
+        try
+        {
+            string tmp=ResumeFile+".tmp";
+            File.WriteAllText(tmp,JsonSerializer.Serialize(new{fight=fightId,map=ledger.Map,duration=ledger.Duration,alpha=ledger.Alpha,bravo=ledger.Bravo,nextTick=ledger.NextTick,elapsed=ledger.Elapsed,utc=DateTime.UtcNow}));
+            File.Move(tmp,ResumeFile,true);
+        }
+        catch(Exception e){fightId=0;MelonLogger.Warning("FREEDOM_ARROW_REJOIN: score not saved, saving off for this match: "+e.Message);}
+    }
+    // The shown score lacks points: joined mid-match with nothing to resume, or resumed with ticks missed while away.
+    static bool ScoreIncomplete=>ledger!=null&&view!=null&&view.Service._isOnline&&(ledger.JoinedLate||resumeGap>0);
     static bool Observe(View candidate, float remaining)
     {
         if (!Prepare(candidate)) return false;
@@ -249,8 +284,11 @@ public sealed partial class Prototype
         ValidateModeFixture();
         zones = candidate.ReadZones();
         int missed = ledger!.MissedTicks;
+        bool ticked=false;
         foreach (var award in ledger.Advance(ledger.Duration - Math.Max(0, remaining), zones))
-            Log("conquest_tick", new { award, zones, map = ledger.Map, synthetic=fixtureUsedThisMatch });
+        { Log("conquest_tick", new { award, zones, map = ledger.Map, synthetic=fixtureUsedThisMatch }); ticked=true; }
+        if(resumePending){resumePending=false;resumeGap=ledger.MissedTicks;ticked=true;Log("score_resume_gap",new{missedTicks=resumeGap,ledger.Alpha,ledger.Bravo,ledger.Elapsed});}
+        if(ticked)SaveResume();
         // The offset smooths the first seconds of a match this client saw start. A client that joined mid-match (reconnect) takes the server
         // time as it is: before 28 Nov the offset was the whole elapsed time, so the clock restarted at 45:00 (Lateralus, ranked game).
         if(clockOffset<0){clockOffset=candidate.Service._isOnline&&!joinedRunning&&ledger.Elapsed<=config.OnlineDeploySeconds+15?ledger.Elapsed:0;clockStart=Time.unscaledTime;
