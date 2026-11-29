@@ -7,9 +7,11 @@
 Osama 28 Nov 21:2x "Tank hunters 40, Rangers RAAWS 35 pts" (prices(), after apply()):
 - Rangers RAWS 40 -> 35, with its MAAWS loadout row (410, +0) 40 -> 35.
 - Tank Hunters 坦克杀手 (1139, PLAAF Airborne card, the squad that got 8 rounds on 28 Nov) 55 -> 40. The other 'Tank Hunters' rows are the
-  PF-98 Tank Hunters (1155, no card) and its hidden Designer 79 copy (1207); unchanged."""
+  PF-98 Tank Hunters (1155, no card) and its hidden Designer 79 copy (1207); unchanged.
+Osama 28 Nov 21:3x "PF-98 team for rocket force to 50": PF-98 Team (1172, the PLARF card 2012802, no loadouts) 45 -> 50."""
 RAWS, MAAWS, OPT, FA, VAN = 74, 410, 1848, 2000198, 11
 TH = 1139
+PF98T = 1172
 
 
 def apply(t, g, ok, rec):
@@ -35,7 +37,10 @@ def prices(t, g, ok, rec):
     ok(U[RAWS]['Cost'] == U[MAAWS]['Cost'] == 40 and O[OPT]['Cost'] == 0, ('Rangers RAWS / MAAWS 40 before', U[RAWS]['Cost'], U[MAAWS]['Cost']))
     ok(U[TH]['HUDName'] == 'Tank Hunters 坦克杀手' and U[TH]['Cost'] == 55 and not U[TH].get('OriginalCost'), ('Tank Hunters 1139 at 55', U[TH].get('Cost')))
     ok(not [o for o in O.values() if o and o.get('ReplaceUnitId') == TH] and not [m for m in t['ModificationsJson'].values() if m and m.get('UnitId') == TH and any(o and o.get('ModificationId') == m['Id'] and o.get('ReplaceUnitId') for o in O.values())], 'Tank Hunters: no loadout swaps')
+    ok(U[PF98T]['HUDName'] == 'PF-98 Team' and U[PF98T]['Cost'] == 45 and not U[PF98T].get('OriginalCost') and [r['SpecializationId'] for r in t['SpecializationAvailabilitiesJson'].values() if r and r['UnitId'] == PF98T] == [19], ('PF-98 Team 1172, PLARF card, 45', U[PF98T].get('Cost')))
+    ok(not [o for o in O.values() if o and o.get('ReplaceUnitId') == PF98T], 'PF-98 Team: no loadout swaps')
+    g.put('Units', PF98T, {'Cost': 50})
     g.put('Units', RAWS, {'Cost': 35}); g.put('Units', MAAWS, {'Cost': 35}); g.put('Units', TH, {'Cost': 40})
     ok(U[MAAWS]['Cost'] == U[RAWS]['Cost'] + O[OPT]['Cost'] == 35 and U[TH]['Cost'] == 40, 'RAWS 35 / MAAWS 35 / Tank Hunters 40')
-    rec['osama_rangers_1128_prices'] = {'rangers_raws': [40, 35], 'rangers_maaws': [40, 35], 'tank_hunters_1139': [55, 40]}
+    rec['osama_rangers_1128_prices'] = {'rangers_raws': [40, 35], 'rangers_maaws': [40, 35], 'tank_hunters_1139': [55, 40], 'pf98_team_1172': [45, 50]}
     print('RANGERS / TANK HUNTERS PRICES', rec['osama_rangers_1128_prices'])
