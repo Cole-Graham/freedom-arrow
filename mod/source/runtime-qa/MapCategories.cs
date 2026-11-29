@@ -22,7 +22,7 @@ static class MapCategories
     static int popupId;
     static readonly HashSet<int> hidden = new();
     static GameObject hiddenMaps;
-    static bool failed, replaced;
+    static bool failed;
 
     public static string Category(string scenario) => MapSizes.SizeOf(scenario) switch { null => "Other", "PvE" => "PvE", _ => "PvP" };
 
@@ -73,53 +73,13 @@ static class MapCategories
             if (popups == null || popups.Length == 0) { popupId = 0; return; }
             var p = popups[0];
             if (p.GetInstanceID() != popupId) Opened(p);
-            if (!replaced) Apply(p);
+            Apply(p);
         }
         catch (Exception e) { failed = true; MelonLogger.Warning("FREEDOM_ARROW_MAP_CATEGORIES: off for this session (" + e.Message + ")"); }
     }
 
-    // Osama 28 Nov 2026 23:0x (thread 1573561286803980289): "I want to use the map selection for 'create a lobby'". Changing the map inside a
-    // lobby opens the same picker as Create a lobby (ArrowQueue Panels.ShowMaps with create = true: map pictures, the 1v1 / 2v2 / 3v3 /
-    // 4v4/5v5 / PvE tabs of LobbyMapTabs.cs, FA maps only) instead of the game's Scenario selection. The game's popup closes the way its X
-    // does; the pick goes to the lobby through the popup's own set-scenario callback. If ArrowQueue is missing, the game's popup stays, with
-    // the PvP / PvE / Other tabs below.
-    static MethodInfo aqShow, aqMaps, aqLobbyMode; static PropertyInfo aqMode; static bool aqLooked;
-    static readonly List<object> keepAlive = new();
-    static bool UseLobbyPicker(LobbyMapScenarioSelectionPopup p)
-    {
-        if (!aqLooked)
-        {
-            aqLooked = true;
-            var panels = AccessTools.TypeByName("ArrowQueue.Panels"); var game = AccessTools.TypeByName("ArrowQueue.Game"); var mod = AccessTools.TypeByName("ArrowQueue.Mod");
-            aqShow = panels == null ? null : AccessTools.Method(panels, "ShowMaps"); aqMaps = game == null ? null : AccessTools.Method(game, "SupportedScenarios");
-            aqLobbyMode = game == null ? null : AccessTools.Method(game, "LobbyMode"); aqMode = mod == null ? null : AccessTools.Property(mod, "Mode");
-            if (aqShow == null || aqMaps == null || aqShow.GetParameters().Length != 6)
-            { aqShow = null; MelonLogger.Error("FREEDOM_ARROW_MAP_CATEGORIES: ArrowQueue map picker not found; the lobby keeps the game's Scenario selection"); }
-        }
-        if (aqShow == null) return false;
-        var set = p._setScenario; if (set == null) return false;
-        var maps = aqMaps.Invoke(null, null) as System.Collections.IList; if (maps == null || maps.Count == 0) return false;
-        object def = p._appliedScenarioButton?.Source; if (def == null) def = maps[0];
-        string mode = null; try { mode = aqLobbyMode?.Invoke(null, null) as string ?? aqMode?.GetValue(null) as string; } catch { }
-        var done = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Il2CppSystem.Action<bool, string>>(new Action<bool, string>((ok, err) =>
-            MelonLogger.Msg($"FREEDOM_ARROW_MAP_CATEGORIES: lobby map set {(ok ? "ok" : "failed: " + err)}")));
-        keepAlive.Clear(); keepAlive.Add(set); keepAlive.Add(done);
-        Action<Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenarioSource> pick = s =>
-        {
-            try { if (s != null) { MelonLogger.Msg("FREEDOM_ARROW_MAP_CATEGORIES: lobby map picked: " + s.Name); set.Invoke(s, done); } }
-            catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_MAP_CATEGORIES: lobby map not set: " + e.Message); }
-        };
-        try { p.OnCloseClick(p._closeButton?.gameObject, UnityEngine.EventSystems.PointerEventData.InputButton.Left); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_MAP_CATEGORIES: game popup not closed: " + e.Message); return false; }
-        aqShow.Invoke(null, new object[] { maps, def, pick, null, mode, true });
-        MelonLogger.Msg($"FREEDOM_ARROW_MAP_CATEGORIES: lobby map change uses the Create a lobby picker ({maps.Count} maps, mode {mode ?? "?"})");
-        return true;
-    }
-
     static void Opened(LobbyMapScenarioSelectionPopup p)
     {
-        try { if (UseLobbyPicker(p)) { popupId = p.GetInstanceID(); replaced = true; return; } }
-        catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_MAP_CATEGORIES: Create a lobby picker not opened (" + (e.InnerException ?? e).Message + "); the game's Scenario selection stays"); }
-        replaced = false;
         popupId = p.GetInstanceID(); hidden.Clear(); hiddenMaps = null; parts.Clear();
         var applied = p._appliedScenarioButton?.Source?.Name;
         if (applied != null) tab = Category(applied);
@@ -222,7 +182,6 @@ static class MapCategories
             var label = lgo.AddComponent<Il2CppTMPro.TextMeshProUGUI>();
             if (fontFrom != null) { label.font = fontFrom.font; label.fontSharedMaterial = fontFrom.fontSharedMaterial; label.fontSize = Mathf.Clamp(fontFrom.fontSize * 0.8f, 16f, 30f); }
             label.alignment = Il2CppTMPro.TextAlignmentOptions.Center; label.raycastTarget = false; label.enableWordWrapping = false;
-            label.fontSizeMax = label.fontSize; label.fontSizeMin = 10f; label.enableAutoSizing = true; label.overflowMode = Il2CppTMPro.TextOverflowModes.Truncate;
             label.fontStyle = Il2CppTMPro.FontStyles.Bold; label.text = TabLabel(t);
             var ugo = new GameObject("Underline"); var urt = ugo.AddComponent<RectTransform>(); urt.SetParent(rt, false);
             urt.anchorMin = new Vector2(0f, 0f); urt.anchorMax = new Vector2(1f, 0f); urt.pivot = new Vector2(0.5f, 0f); urt.sizeDelta = new Vector2(0f, 3f);
