@@ -121,7 +121,8 @@ PORTRAITS = {'ROC Reserver': 'RESERVER', 'ROC Reserver Kestrel': 'RESERVER', 'RO
              'ROC SF Snipers': 'SF_SNIPERS', 'ROC SF Section': 'SF_SECTION', 'ROC SF Scout': 'SF_SCOUT', 'ROC Marine Frogmen': 'MARINE_FROGMEN',
              'ROC Reserve Marine': 'RESERVE_MARINE', 'ROC Mech. Riflemen': 'MECH_RIFLEMEN', 'ROC Mech. Riflemen T112': 'MECH_RIFLEMEN',
              'ROC SF Snipers M107': 'SF_SNIPERS', 'ROC Marine Frogmen CQC': 'MARINE_FROGMEN',
-             'ROC FGM-148 Team': 'FGM148_TEAM', 'ROC SMAW Team': 'SMAW_TEAM', 'ROC TOW-2A Team': 'TOW2A_TEAM'}   # Shawn 28 Nov 19:5x: the real TOW-2A art   # Shawn 28 Nov 16:5x (TOW-2A file was a copy of the SMAW art: waiting)
+             'ROC FGM-148 Team': 'FGM148_TEAM', 'ROC SMAW Team': 'SMAW_TEAM', 'ROC TOW-2A Team': 'TOW2A_TEAM',
+             'ROC DMS Team': 'DMS_TEAM'}   # his 27 Nov DMS art (cards/DMS刺針.jpg), missed until 28 Nov 20:3x   # Shawn 28 Nov 19:5x: the real TOW-2A art   # Shawn 28 Nov 16:5x (TOW-2A file was a copy of the SMAW art: waiting)
 # Shawn 28 Nov 16:5x: his infantry unit icons (runtime-qa/icons/FA_PLA_INF_ROC_<KEY>.png + _OUTLINE, seeded by ChinaUi; work/roc-20261125/inf-icons/make.py).
 # Loadout variants show their base card's icon. SF Section: no file yet (keeps the vanilla Pararescue icon).
 INF_ICONS = {'ROC ASSC': 'ASSC', 'ROC Marine': 'MARINE', 'ROC Marine AT': 'MARINE', 'ROC Mech. Riflemen': 'MECH_RIFLEMEN',
