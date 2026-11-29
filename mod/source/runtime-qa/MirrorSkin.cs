@@ -17,11 +17,12 @@ namespace FreedomArrow;
 // builds the copy on HDRP Lit instead: _BaseColorMap = albedo, _MaskMap = mask (HDRP layout: R metallic, G occlusion, B detail, A smoothness).
 // 29 Nov 2026 (ROC M1A2T, Osama: "recreate the M41D style camo and tetures onto the M1A2T Abrams"): a unit may have several entries, one per
 // material prefix (the Abrams has one albedo atlas for LOD0 and another for the far LODs); "mask" is optional on the UnitV3 path (albedo only).
+// 29 Nov 04:1x (Osama: "bake it with the 5 step layering we do"): optional "normal" (tangent-space PNG) on the HDRP/Lit path, set as FAModels does.
 static class MirrorSkin
 {
     sealed class Entry
     {
-        public string unit="",prefix="",albedo="",mask="";public string[] options=Array.Empty<string>(),exclude=Array.Empty<string>();
+        public string unit="",prefix="",albedo="",mask="",normal="";public string[] options=Array.Empty<string>(),exclude=Array.Empty<string>();
         public Dictionary<string,float> floats=new();public bool all;public string shader="";
     }
     sealed class View{public GameObject root=null!;public Units data=null!;public Entry e=null!;public bool on;public float until;public Dictionary<IntPtr,Material[]> orig=new();}
@@ -41,7 +42,7 @@ static class MirrorSkin
         var list=new List<Entry>();
         foreach(var n in JsonNode.Parse(File.ReadAllText(f))!["skins"]!.AsArray())
         {
-            var e=new Entry{unit=(string)n!["unit"]!,prefix=(string)n["prefix"]!,albedo=(string?)n["albedo"]??"",mask=(string?)n["mask"]??"",all=(bool?)n["all"]??false,shader=(string?)n["shader"]??""};
+            var e=new Entry{unit=(string)n!["unit"]!,prefix=(string)n["prefix"]!,albedo=(string?)n["albedo"]??"",mask=(string?)n["mask"]??"",normal=(string?)n["normal"]??"",all=(bool?)n["all"]??false,shader=(string?)n["shader"]??""};
             e.options=n["options"]?.AsArray().Select(x=>(string)x!).ToArray()??Array.Empty<string>();
             e.exclude=n["exclude"]?.AsArray().Select(x=>(string)x!).ToArray()??Array.Empty<string>();
             if(n["floats"] is JsonObject fl)foreach(var kv in fl)e.floats[kv.Key]=(float)kv.Value!;
@@ -132,6 +133,7 @@ static class MirrorSkin
         var c=new Material(sh){name="FA_MIRROR "+n,hideFlags=HideFlags.HideAndDontSave};
         c.SetColor("_BaseColor",Color.white);c.SetTexture("_BaseColorMap",Tex(e.albedo,false));
         c.SetTexture("_MaskMap",Tex(e.mask,true));c.EnableKeyword("_MASKMAP");
+        if(e.normal!=""){c.SetTexture("_NormalMap",Tex(e.normal,true));c.SetFloat("_NormalScale",1f);c.EnableKeyword("_NORMALMAP");c.EnableKeyword("_NORMALMAP_TANGENT_SPACE");}
         c.SetFloat("_MetallicRemapMin",0f);c.SetFloat("_MetallicRemapMax",1f);c.SetFloat("_SmoothnessRemapMin",0f);c.SetFloat("_SmoothnessRemapMax",1f);c.SetFloat("_AORemapMin",0f);c.SetFloat("_AORemapMax",1f);
         foreach(var kv in e.floats)c.SetFloat(kv.Key,kv.Value);
         // Thin panels (fins, gear doors) are single faces in the game's model: draw both sides, as the game's material does.
