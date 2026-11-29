@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.8-dev.12",
+  "version": "0.9.8-dev.13",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.8-dev.12: next-patch dev build (codex/development b3f14dfa): dev.11 + vs AI several zones / middle zones / more infantry and earlier dismounts, PF-89B (Marines, Airborne, AT Troopers), Sky Wolf AA/AT loadouts, Falcons + Mountaineers PF-98, ZTZ-98 Heavy CAB 135, Type 100 CSV 160, hangar units face the entrance, decks keep their units, map popup tabs, mod lobbies listed by default; Models & music: PGL-625 creator sheets, VU-T10 SandDigital default, one-layer TEST units. Needs Freedom Arrow — Models and Music 0.2.119.",
+  "description": "Freedom Arrow 0.9.8-dev.13: next-patch dev build (codex/development 44996405): dev.12 + [1v1] Klaipeda Rift 0.1 replaces [1v1] Klaipeda (ranked) and the US PvE maps move onto it, focolate unit card pictures (172), T-72B3 140, optics tooltip bars clear of the value, Create a lobby keeps map pictures with a scroll bar, Basic Hangar (Indoors) facing fix, Test: Hidden Units heading removed, ROC audit fixes, optics, prices, counts, AAV7 card and card art (dev only); Models & music: PHL-03 one-layer Arsenal model, CTL-181 glass, ROC battle-model cuts, Land Sword II, F-CK-1 glass, Marine heads, old ROC files dropped. Needs Freedom Arrow — Models and Music 0.2.120.",
   "repo": "Cole-Graham/freedom-arrow"
 }
