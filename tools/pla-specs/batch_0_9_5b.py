@@ -1262,6 +1262,8 @@ import osama_china_test_units_1128;osama_china_test_units_1128.apply(t,g,ok,rec)
 import osama_air_1128;osama_air_1128.apply(t,g,ok,rec)
 # ---------- Rangers RAWS, Rangers MAAWS and VDV PKP carry 2 launchers, same overall ammo (Lateralus 28 Nov 23:0x). See lateralus/two_launchers_1128.py.
 import two_launchers_1128;two_launchers_1128.apply(t,g,ok,rec)
+# ---------- Chinese Airborne 6 PF-89B rounds = 6 carriers x 1 (Osama 29 Nov 04:2x, hotfix). See osama_airborne_pf89b6_1129.py.
+import osama_airborne_pf89b6_1129;osama_airborne_pf89b6_1129.apply(t,g,ok,rec)
 # ---------- ZSD-05 and ZBD-05 seats 8 -> 12 (Osama 29 Nov 02:3x). See osama_zsd05_zbd05_seats_1129.py.
 import osama_zsd05_zbd05_seats_1129;osama_zsd05_zbd05_seats_1129.apply(t,g,ok,rec)
 # ---------- ZTQ-15 tank card PLAN -> Medium CAB; J-31 card check (Osama 29 Nov 00:5x). See osama_medium_cab_1129.py.
