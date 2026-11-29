@@ -1,5 +1,5 @@
 {
- "note": "colors: M41D hull1 albedo samples (green, brown, slate); old: vanilla paint clusters of both atlases; ref: LOD0 paint; colors toned toward the M41D render (29 Nov 03:5x)",
+ "note": "colors: M41D hull1 albedo samples (green, brown, slate); old: vanilla paint clusters of both atlases; ref: LOD0 paint; colors toned toward the M41D render (29 Nov 03:5x); emblems removed (Osama 29 Nov 03:58: \"looks great but you can remove the taiwan flags\"), uv_emblems fit kept",
  "old": [
   [
    60,
@@ -75,13 +75,7 @@
   205,
   200
  ],
- "emblems": [
-  {
-   "z": 1.78,
-   "y": 2.12,
-   "d": 0.38
-  }
- ],
+ "emblems": [],
  "uv_emblems": {
   "FA_ROC_M1A2T_ALBEDO": [
    [
