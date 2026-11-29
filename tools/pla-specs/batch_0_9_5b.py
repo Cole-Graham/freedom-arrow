@@ -1233,6 +1233,8 @@ import optics_w_1128;spotting_caps,optics_names=optics_w_1128.apply(t,g,ok,rec)
 import cram_tier3_1128;cram_tier3_1128.apply(t,g,ok,rec)
 # ---------- Test units out of release and RC builds (Lateralus 28 Nov 14:2x: "test units should never be in any release builds or RC builds"). Last
 # card change, so later sections cannot add one back. See lateralus/release_content_1128.py.
+# ---------- No China TEST units in any build (Osama 28 Nov 21:5x). See osama_china_test_units_1128.py.
+import osama_china_test_units_1128;osama_china_test_units_1128.apply(t,g,ok,rec)
 import release_content_1128;release_content_1128.apply(t,g,ok,rec,V)
 # ---------- focolate's coloured unit cards for 172 China / Blue Dragon / Eurocorp units (Osama 28 Nov 18:0x). After every rename. See focolate_cards_1128.py.
 import focolate_cards_1128;focolate_cards_1128.apply(t,g,ok,rec)
