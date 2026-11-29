@@ -278,7 +278,8 @@ if m>=key('0.9.5-dev.34'):
     bad+=[f'WeaponAmmunitions {r["Id"]} weapon {r["WeaponId"]} Quantity {r["Quantity"]} (want {q}, infantry_ammo_1122.py)' for r in _wa.values() if r for w,q in ((2013349,160),(2004000,100)) if r['WeaponId']==w and r['Quantity']!=q]
     # Lateralus 22 Nov 17:2x: Light Riflemen 5 PF-89; DXL-4 / OSV-96 burst intervals swapped (infantry_1122b.py).
     _sm=merged('SquadMembersJson.json','squad_members.json');_w=merged('WeaponsJson.json','weapons.json')
-    if sum(1 for r in _sm.values() if r and r.get('UnitId')==1205 and r.get('SpecialWeaponId')==2011887)!=5:bad.append('Light Riflemen (1205) do not have 5 PF-89 carriers (infantry_1122b.py)')
+    # Osama 29 Nov 2026 00:5x (osama_light_riflemen_pf89b_1129.py): the same 5 carriers may carry the PF-89B (3000009) instead.
+    if not any(sum(1 for r in _sm.values() if r and r.get('UnitId')==1205 and r.get('SpecialWeaponId')==w)==5 for w in (2011887,3000009)):bad.append('Light Riflemen (1205) do not have 5 PF-89 / PF-89B carriers (infantry_1122b.py)')
     if (_w[526]['TimeBetweenBurstsMin'],_w[526]['TimeBetweenBurstsMax'],_w[927]['TimeBetweenBurstsMin'],_w[927]['TimeBetweenBurstsMax'])!=(11.0,12.0,7.375,9.375):bad.append('DXL-4 / OSV-96 burst intervals not swapped (infantry_1122b.py)')
     # Lateralus 22 Nov 17:4x: ZTQ-15 / ZTL-191 Recon on sensor row 3; Snipers 1144 on ability row 28 (recon_sniper_1122.py).
     _su=merged('SensorUnitsJson.json','sensor_units.json');_ua=merged('UnitAbilitiesJson.json','unit_abilities.json')
