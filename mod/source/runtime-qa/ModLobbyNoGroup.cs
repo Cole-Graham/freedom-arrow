@@ -14,9 +14,93 @@ namespace FreedomArrow;
 static class ModLobbyNoGroup
 {
     static FieldInfo fRows,fHint,fOffer,fNextOffer,fHad;static MethodInfo mText;static bool logged;
-    static void NoOffer(object v)
+    static void T(out Type t,string n)=>t=AccessTools.TypeByName(n);
+    static MethodInfo pActive,mStop,pWatching,mOpen,pInLobby,pIsHost,mInvite,mAllowed,mPaused;static FieldInfo fMode,fCard,fLobbyType,fMapText;
+    static bool autoOff,listedByUs;static float nextAuto;
+    static bool B(MethodInfo m)=>m.Invoke(null,null) is true;
+    static bool Ranked()=>(fMode.GetValue(null) as string)?.StartsWith("r",StringComparison.Ordinal)==true;
+    static bool hidden,showBox;static long boxLobby;static RectTransform privateButton;static GUIStyle boxStyle;
+    static bool PrivateLobby()=>hidden;
+    static long LobbyId()
+    {
+        Il2CppBrokenArrow.Shared.Ecs.Services.Session.TryGetService<Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService>(out var lobby,false);
+        return lobby?.LobbyId??0;
+    }
+    // Our box: host of a scenario lobby only. Drawn under the game's Private button when that button is on screen, else at the top right.
+    public static void OnGUI()
+    {
+        if(!showBox||autoOff)return;
+        try
+        {
+            float k=Screen.height/1080f;int fs=Mathf.Max(11,Mathf.RoundToInt(18*k));
+            if(boxStyle==null||boxStyle.fontSize!=fs)boxStyle=new GUIStyle(GUI.skin.toggle){fontSize=fs,normal={textColor=Color.white},onNormal={textColor=Color.white}};
+            string label=Zh()?"在模组大厅列表中显示":"Show in Mod Lobbies list";
+            float w=boxStyle.CalcSize(new GUIContent(label)).x+12*k,h=fs*1.8f,x=Screen.width-w-24*k,y=110*k;
+            if(privateButton!=null&&privateButton.gameObject.activeInHierarchy)
+            {
+                var c=new Vector3[4];privateButton.GetWorldCorners(c);   // screen-space overlay canvas: corners are screen pixels
+                x=c[0].x;y=Screen.height-c[0].y+4*k;
+            }
+            var r=new Rect(Mathf.Clamp(x,4,Screen.width-w-4),Mathf.Clamp(y,4,Screen.height-h-4),w,h);
+            var old=GUI.color;GUI.color=new Color(0,0,0,0.6f);GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=old;
+            bool on=GUI.Toggle(new Rect(r.x+6*k,r.y,r.width-6*k,r.height),!hidden,label,boxStyle);
+            if(on==hidden){hidden=!on;nextAuto=0;MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: Show in Mod Lobbies "+(on?"on":"off"));}
+        }
+        catch{}
+    }
+    static bool Zh()
+    {
+        try{Il2CppBrokenArrow.Shared.Ecs.Services.Session.TryGetService<Il2CppBrokenArrow.Shared.Ecs.Localization.LocalizationService>(out var loc,false);
+            var c=(loc?.CurrentLanguage??"").ToLowerInvariant();return c.StartsWith("zh")||c.Contains("chin");}
+        catch{return false;}
+    }
+    static void NoOffer(float now,object v)
     {
         try{fHad!.SetValue(null,v!=null);fOffer!.SetValue(null,false);fNextOffer!.SetValue(null,float.PositiveInfinity);}catch{}
+        if(autoOff||now<nextAuto)return;
+        nextAuto=now+1f;
+        try
+        {
+            bool inLobby=B(pInLobby);
+            if(!inLobby){listedByUs=false;showBox=false;return;}
+            long id=LobbyId();if(id!=boxLobby){boxLobby=id;hidden=false;privateButton=null;}   // each new lobby starts listed
+            var probe=new object[]{null};
+            showBox=B(pIsHost)&&!(B(pActive)&&Ranked())&&mInvite.Invoke(null,probe) is true&&probe[0]!=null&&(fLobbyType??=AccessTools.Field(probe[0].GetType(),"lobbyType"))?.GetValue(probe[0]) is 2;
+            if(showBox&&privateButton==null)
+            {
+                var ls=UnityEngine.Object.FindObjectOfType<Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.Lobby.LobbySettings>();
+                privateButton=ls?._privateLobbyButton?.GetComponent<RectTransform>();
+            }
+            if(B(pActive))
+            {
+                if(listedByUs&&PrivateLobby()){listedByUs=false;mStop.Invoke(null,new object[]{true,false});MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: lobby set private, taken out of the Mod Lobbies list");}
+                return;
+            }
+            listedByUs=false;
+            if(!B(pIsHost)||B(pWatching)||PrivateLobby())return;
+            var a=new object[]{null};
+            if(mInvite.Invoke(null,a) is not true||a[0]==null)return;
+            fLobbyType??=AccessTools.Field(a[0].GetType(),"lobbyType");
+            if(fLobbyType?.GetValue(a[0]) is not int lt||lt!=2)return;
+            var w=new object[]{null};if(mAllowed.Invoke(null,w) is not true)return;
+            if(mPaused.Invoke(null,null) is int p&&p>0)return;
+            mOpen.Invoke(null,new object[]{now,false});
+            listedByUs=B(pActive);
+            if(listedByUs)MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: your lobby is in the Mod Lobbies list (untick Private to keep it listed; tick it to hide)");
+        }
+        catch(Exception e){autoOff=true;MelonLogger.Error("FREEDOM_ARROW_MOD_LOBBY_LIST_FAILED: off for this session; use OPEN TO THE SEARCH is gone, so lobbies are not listed. "+(e.InnerException??e).Message);}
+    }
+    // A listed non-ranked lobby: no search card, bar or search message (Ui.Pump hides the bar and message when Pump returns true).
+    static void PumpAfter(ref bool __result)
+    {
+        if(autoOff)return;
+        try
+        {
+            if(!B(pActive)||Ranked()||fMapText?.GetValue(null) is string)return;
+            if(fCard.GetValue(null) is GameObject c&&c!=null&&c.activeSelf)c.SetActive(false);
+            __result=true;
+        }
+        catch{}
     }
     public static void Install(HarmonyLib.Harmony h)
     {
@@ -27,14 +111,29 @@ static class ModLobbyNoGroup
         if(build==null||fill==null){MelonLogger.Error("FREEDOM_ARROW_MOD_LOBBY_NO_GROUP: ArrowQueue ModPage.Build/FillPeople not found; the group and search stay");return;}
         h.Patch(build,postfix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(AfterBuild)));
         h.Patch(fill,postfix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(AfterPeople)));
-        // Lateralus 28 Nov 2026 16:2x ("this whole search system for mod lobbies is completely pointless we don't need it anymore", screenshot of the
-        // "PLAYER SEARCH · MOD / NOT IN THE SEARCH / OPEN TO THE SEARCH" card in a lobby): ArrowQueue's LobbyCard.Pump offers a host who is not
-        // searching to open the lobby to the search (_offer, recomputed every 0.25 s, also after a search starts or stops via _hadSearch). The prefix
-        // keeps _offer false and stops the recompute. The card still shows for a running search (ranked) and for the lobby map download.
+        // Lateralus 28 Nov 2026 16:2x ("this whole search system for mod lobbies is completely pointless") and 16:3x ("I want mod lobbies to just
+        // always [be] in the mod lobby list by default, unless the player ticks off the 'private' checkbox in the lobby"). ArrowQueue lists a game
+        // lobby in the Mod Lobbies list only after its host presses OPEN TO THE SEARCH on its LobbyCard (Flow.BeginOpenExisting -> hub
+        // OpenExistingLobby). Now the host's scenario lobby is opened to the list by itself, once a second. The game's own Private box can't decide
+        // it: mod lobbies are created Private so they stay out of the game's list (Lateralus 16:3x "the mod lobbies tick off the private lobby by
+        // default ... I think we need our own separate checkbox"). So the host gets our own box, "Show in Mod Lobbies", on by default for each new
+        // lobby, drawn under the game's Private button; unticking it takes the lobby out of the list (Api.Stop), ticking puts it back.
+        // The card's offer stays off (_offer), and for a listed non-ranked lobby the card, the search bar and the search messages stay hidden
+        // (Pump result true); a ranked search (Signal._mode r1v1 / rteam) and the lobby map download keep them.
         var card=AccessTools.TypeByName("ArrowQueue.LobbyCard");var pump=card==null?null:AccessTools.Method(card,"Pump");
         fOffer=card==null?null:AccessTools.Field(card,"_offer");fNextOffer=card==null?null:AccessTools.Field(card,"_nextOffer");fHad=card==null?null:AccessTools.Field(card,"_hadSearch");
         if(pump==null||fOffer==null||fNextOffer==null||fHad==null)MelonLogger.Error("FREEDOM_ARROW_MOD_LOBBY_NO_GROUP: ArrowQueue LobbyCard.Pump/_offer not found; the lobby still offers OPEN TO THE SEARCH");
-        else h.Patch(pump,prefix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(NoOffer)));
+        else
+        {
+            h.Patch(pump,prefix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(NoOffer)),postfix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(PumpAfter)));
+            T(out var api,"ArrowQueue.Api");T(out var flow,"ArrowQueue.Flow");T(out var game,"ArrowQueue.Game");T(out var sig,"ArrowQueue.Signal");T(out var md,"ArrowQueue.MapDownload");
+            pActive=AccessTools.PropertyGetter(api,"Active");mStop=AccessTools.Method(api,"Stop");pWatching=AccessTools.PropertyGetter(flow,"Watching");
+            mOpen=AccessTools.Method(flow,"BeginOpenExisting");pInLobby=AccessTools.PropertyGetter(game,"InLobby");pIsHost=AccessTools.PropertyGetter(game,"IsHost");
+            mInvite=AccessTools.Method(game,"TryGetInvite");mAllowed=AccessTools.Method(game,"ScenarioAllowed");mPaused=AccessTools.Method(sig,"OpenPausedFor");
+            fMode=AccessTools.Field(sig,"_mode");fMapText=AccessTools.Field(md,"Text");fCard=AccessTools.Field(card,"_card");
+            autoOff=new object[]{pActive,mStop,pWatching,mOpen,pInLobby,pIsHost,mInvite,mAllowed,mPaused,fMode,fCard}.Any(x=>x==null);
+            if(autoOff)MelonLogger.Error("FREEDOM_ARROW_MOD_LOBBY_LIST: an ArrowQueue member was not found; lobbies are not listed by themselves");
+        }
         MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_NO_GROUP installed: Mod Lobbies page without group and search, no OPEN TO THE SEARCH card in lobbies (Ranked keeps them)");
     }
     static readonly string[] Hide={"FormatHead","Action","Status","GroupHead","Leave","GroupHint"};

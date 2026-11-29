@@ -84,7 +84,7 @@ public class Runtime : MelonMod
         PlayableBorders.Update();
         HideTextureTest.LateUpdate();
     }
-    public override void OnGUI() { conquest?.OnGUI(); if (InBattle) return; RankedMenu.OnGUI(); PartySizeWarning.OnGUI(); }
+    public override void OnGUI() { conquest?.OnGUI(); if (InBattle) return; RankedMenu.OnGUI(); PartySizeWarning.OnGUI(); ModLobbyNoGroup.OnGUI(); }
     public override void OnSceneWasLoaded(int buildIndex,string sceneName)
     {
         DiagnosticLog.Write("scene_loaded",new{buildIndex,sceneName});
