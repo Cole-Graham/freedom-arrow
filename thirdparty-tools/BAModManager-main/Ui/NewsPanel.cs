@@ -27,6 +27,15 @@ internal sealed class NewsPanel : Panel
     private readonly Label _featureTitle, _featureText;
     private readonly PictureBox _featureImage;
     private MemoryStream? _imageData;   // an animated GIF needs its stream for as long as it plays
+    // Feature slider (Osama 29 Nov 2026 04:4x: "for the new features section of our launcher we should have a slider with various
+    // slides"): every entry of launcher-features.json is a slide, newest first; ◀ ▶ and the dots change slide, and it moves on by
+    // itself every 8 s unless the pointer is over the column. One slide = no controls, as before.
+    private readonly Panel _slideNav;
+    private readonly Dots _dots;
+    private IReadOnlyList<LauncherNews.Feature> _features = Array.Empty<LauncherNews.Feature>();
+    private int _slide, _showing;   // _showing: only the newest request may set the picture
+    private readonly Dictionary<string, byte[]> _slideImages = new();
+    private readonly System.Windows.Forms.Timer _slideTimer = new() { Interval = 8000 };
 
     public NewsPanel()
     {
@@ -60,6 +69,24 @@ internal sealed class NewsPanel : Panel
         _featureImage.Resize += (_, _) => FitImage();
         _featureImage.Click += (_, _) => LauncherNews.Open(LauncherNews.Site);
         _feature = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Panel, Margin = new Padding(0, 0, 14, 0) };
+        var prev = Theme.MakeButton("◀", ButtonKind.Ghost);
+        prev.Dock = DockStyle.Left; prev.Width = 44;
+        prev.Click += (_, _) => Step(-1);
+        var next = Theme.MakeButton("▶", ButtonKind.Ghost);
+        next.Dock = DockStyle.Right; next.Width = 44;
+        next.Click += (_, _) => Step(1);
+        _dots = new Dots { Dock = DockStyle.Fill };
+        _dots.Picked += i => { _slideTimer.Stop(); _slideTimer.Start(); _ = ShowSlide(i); };
+        _slideNav = new Panel { Dock = DockStyle.Top, Height = 34, BackColor = Theme.Panel, Visible = false };
+        _slideNav.Controls.Add(_dots);
+        _slideNav.Controls.Add(prev);
+        _slideNav.Controls.Add(next);
+        _slideTimer.Tick += (_, _) =>
+        {
+            if (!_feature.ClientRectangle.Contains(_feature.PointToClient(Cursor.Position))) Step(1, restart: false);
+        };
+        _feature.Controls.Add(_slideNav);
+        _feature.Controls.Add(Gap(8));
         _feature.Controls.Add(_featureImage);
         _feature.Controls.Add(Gap(4));
         _feature.Controls.Add(_featureText);
@@ -89,7 +116,7 @@ internal sealed class NewsPanel : Panel
         Controls.Add(Title(T("BATTLEFIELD REPORT")));
         ShowText(T("Loading news…"));
         _refresh.Tick += async (_, _) => await RefreshAsync();
-        Disposed += (_, _) => _refresh.Dispose();
+        Disposed += (_, _) => { _refresh.Dispose(); _slideTimer.Dispose(); };
     }
 
     protected override void OnPaint(PaintEventArgs e)
@@ -112,7 +139,7 @@ internal sealed class NewsPanel : Panel
         await ShowRoadmap(news.Roadmap);
         if (news.Notes.Count > 0) _link = news.Notes[0].Link;
         Render(news.Notes);
-        if (news.Features.Count > 0) await ShowFeature(news.Features[0]);
+        await SetFeatures(news.Features);
     }
 
     // Osama 23 Nov 2026: "the launcher's online now never updates, this should poll information every 5 minutes".
@@ -125,7 +152,7 @@ internal sealed class NewsPanel : Panel
     {
         if (!_loaded) { await LoadAsync(); return; }
         var news = await LauncherNews.LoadAsync();
-        if (news != null && !IsDisposed) { _tiles.Set(news.Stats); _chart.Set(news.Online); await ShowRoadmap(news.Roadmap); }
+        if (news != null && !IsDisposed) { _tiles.Set(news.Stats); _chart.Set(news.Online); await ShowRoadmap(news.Roadmap); await SetFeatures(news.Features); }
     }
 
     private string _roadmapImage = "";
@@ -167,23 +194,103 @@ internal sealed class NewsPanel : Panel
         }
     }
 
-    /// <summary>The newest feature, shown first: title, a line of text and its animated picture.</summary>
-    private async Task ShowFeature(LauncherNews.Feature f)
+    /// <summary>A new list of slides (first load, or the 5-minute refresh when launcher-features.json changed): starts at the newest.</summary>
+    private async Task SetFeatures(IReadOnlyList<LauncherNews.Feature> features)
     {
-        _featureTitle.Text = Loc.IsChinese && f.TitleZh.Length > 0 ? f.TitleZh : f.Title;
-        _featureText.Text = Loc.IsChinese && f.TextZh.Length > 0 ? f.TextZh : f.Text;
+        if (features.SequenceEqual(_features)) return;
+        _features = features;
+        if (features.Count == 0) return;
         _cols.ColumnStyles[0] = new ColumnStyle(SizeType.Percent, 50);
         _cols.ColumnStyles[1] = new ColumnStyle(SizeType.Percent, 50);
-        if (f.Image.Length == 0) return;
-        var bytes = await LauncherNews.LoadImageAsync(f.Image);
-        if (bytes == null || IsDisposed) return;
-        try
+        _slideNav.Visible = features.Count > 1;
+        _dots.Count = features.Count;
+        _slideTimer.Stop();
+        if (features.Count > 1) _slideTimer.Start();
+        await ShowSlide(0);
+    }
+
+    private void Step(int by, bool restart = true)
+    {
+        if (_features.Count < 2) return;
+        if (restart) { _slideTimer.Stop(); _slideTimer.Start(); }   // a click gives the reader a full 8 s
+        _ = ShowSlide((_slide + by + _features.Count) % _features.Count);
+    }
+
+    /// <summary>One slide: title, a line of text and its (animated) picture. Pictures are downloaded once and kept.</summary>
+    private async Task ShowSlide(int i)
+    {
+        if (i < 0 || i >= _features.Count) return;
+        var f = _features[i];
+        _slide = i;
+        var mine = ++_showing;
+        _dots.Current = i;
+        _featureTitle.Text = Loc.IsChinese && f.TitleZh.Length > 0 ? f.TitleZh : f.Title;
+        _featureText.Text = Loc.IsChinese && f.TextZh.Length > 0 ? f.TextZh : f.Text;
+        byte[]? bytes = null;
+        if (f.Image.Length > 0 && !_slideImages.TryGetValue(f.Image, out bytes))
         {
-            _imageData = new MemoryStream(bytes);
-            _featureImage.Image = Image.FromStream(_imageData);   // PictureBox plays an animated GIF by itself
-            FitImage();
+            bytes = await LauncherNews.LoadImageAsync(f.Image);
+            if (bytes != null) _slideImages[f.Image] = bytes;
         }
-        catch (Exception) { _imageData = null; }
+        if (IsDisposed || mine != _showing) return;   // the reader moved on while it downloaded
+        var old = _featureImage.Image;
+        var oldData = _imageData;
+        _featureImage.Image = null;
+        _imageData = null;
+        if (bytes != null)
+        {
+            try
+            {
+                _imageData = new MemoryStream(bytes);
+                _featureImage.Image = Image.FromStream(_imageData);   // PictureBox plays an animated GIF by itself
+            }
+            catch (Exception) { _imageData = null; }
+        }
+        old?.Dispose();
+        oldData?.Dispose();
+        if (_featureImage.Image == null) _featureImage.Height = 0;
+        FitImage();
+    }
+
+    /// <summary>The slider's position: one dot per slide, the current one in the accent colour; a click on a dot opens that slide.</summary>
+    private sealed class Dots : Control
+    {
+        private int _count, _current;
+        public event Action<int>? Picked;
+        public int Count { get => _count; set { _count = value; Invalidate(); } }
+        public int Current { get => _current; set { _current = value; Invalidate(); } }
+
+        public Dots()
+        {
+            SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
+            BackColor = Theme.Panel;
+            Cursor = Cursors.Hand;
+        }
+
+        private (float x0, float step, float d) Geometry()
+        {
+            float s = DeviceDpi / 96f, d = 9 * s, step = 18 * s;
+            return ((Width - (_count - 1) * step) / 2f, step, d);
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            e.Graphics.Clear(BackColor);
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            var (x0, step, d) = Geometry();
+            using var on = new SolidBrush(Theme.Accent);
+            using var off = new SolidBrush(Theme.Border);
+            for (int i = 0; i < _count; i++)
+                e.Graphics.FillEllipse(i == _current ? on : off, x0 + i * step - d / 2, Height / 2f - d / 2, d, d);
+        }
+
+        protected override void OnMouseClick(MouseEventArgs e)
+        {
+            base.OnMouseClick(e);
+            var (x0, step, _) = Geometry();
+            int i = (int)Math.Round((e.X - x0) / step);
+            if (i >= 0 && i < _count && Math.Abs(e.X - (x0 + i * step)) <= step / 2) Picked?.Invoke(i);
+        }
     }
 
     private void FitImage()
