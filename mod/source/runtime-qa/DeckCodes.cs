@@ -50,6 +50,9 @@ static class DeckCodes
         {
             var share=__instance.ShareButton;if(share==null)return;
             share.gameObject.SetActive(true);
+            // Osama 28 Nov 23:5x (rc.1, screenshot: the share icon greyed out, clicks did nothing, no share line in his log): the game leaves its
+            // unused Share button non-interactable, so its ClickEvent never fires. Make it clickable.
+            try{share.SetInteractable(true,true);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_DECK_CODES share not interactable: "+e.Message);}
             if(!wired.Add(share.Pointer))return;
             var owner=__instance;
             share.add_ClickEvent(Click(()=>Export(owner),"share"));
@@ -99,9 +102,41 @@ static class DeckCodes
         var m=b.DeckDataModel?.TryCast<DeckDataModel>();
         if(m==null){Say("This deck can't be shared.");return;}
         var code=Encode(m,out int cards);
-        GUIUtility.systemCopyBuffer=code;
+        try{GUIUtility.systemCopyBuffer=code;}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_DECK_CODES clipboard: "+e.Message);}
         Say(Chinese()?$"已复制卡组代码（{cards} 张卡，{code.Length} 字符）":$"Deck code copied: {cards} cards, {code.Length} characters. Paste it anywhere.");
         DiagnosticLog.Write("deck_code_export",new{deck=m.Name,cards,length=code.Length});
+        ShowCode(m.Name,code,cards);
+    }
+    // Osama 28 Nov 23:5x: "we need the share button to export codes into our clipboard... or at least come up with a popup that shows the deck code
+    // for us to copy". Share copies to the clipboard and also opens this popup: the deck name and its code in a read-only line you can select and
+    // copy (Ctrl+A, Ctrl+C), COPY puts it on the clipboard again, CLOSE closes it. Built like the import popup.
+    static GameObject sharePopup;static Il2CppTMPro.TMP_InputField shareCode;static Il2CppTMPro.TextMeshProUGUI shareTitle,shareStatus;static string shareText;
+    static void ShowCode(string name,string code,int cards)
+    {
+        shareText=code;bool zh=Chinese();
+        if(sharePopup==null)
+        {
+            var create=panel?._createDeckButton;var searchUi=panel?._nameFilterField;
+            var canvas=panel?.GetComponentInParent<Canvas>()?.rootCanvas;if(create==null||searchUi==null||canvas==null)return;
+            var font=create.GetComponentInChildren<Il2CppTMPro.TextMeshProUGUI>(true);
+            sharePopup=new GameObject("FA Deck Code Share Popup");sharePopup.layer=create.gameObject.layer;
+            var root=sharePopup.AddComponent<RectTransform>();root.SetParent(canvas.transform,false);
+            root.anchorMin=Vector2.zero;root.anchorMax=Vector2.one;root.offsetMin=root.offsetMax=Vector2.zero;
+            var dim=sharePopup.AddComponent<UnityEngine.UI.Image>();dim.color=new Color(0f,0f,0f,0.6f);dim.raycastTarget=true;
+            var box=Node(root,"Box",new Vector2(0.5f,0.5f),Vector2.zero,new Vector2(720f,300f));
+            var bg=box.gameObject.AddComponent<UnityEngine.UI.Image>();bg.color=new Color(0.07f,0.08f,0.10f,0.98f);bg.raycastTarget=true;
+            Text(box,zh?"卡组代码":"DECK CODE",font,30f,new Vector2(0f,110f),new Vector2(660f,44f),Color.white,true);
+            shareTitle=Text(box,"",font,18f,new Vector2(0f,64f),new Vector2(660f,26f),new Color(0.75f,0.77f,0.78f),false);
+            shareCode=Input(box,searchUi.gameObject,new Vector2(0f,22f),"");shareCode.readOnly=true;
+            shareStatus=Text(box,"",font,17f,new Vector2(0f,-28f),new Vector2(660f,30f),new Color(0.55f,0.85f,0.55f),false);
+            Button(box,create.gameObject,zh?"复制":"COPY",new Vector2(-130f,-100f),()=>{GUIUtility.systemCopyBuffer=shareText;shareStatus.SetText(Chinese()?"已复制到剪贴板":"Copied to the clipboard");},"copy");
+            Button(box,create.gameObject,zh?"关闭":"CLOSE",new Vector2(130f,-100f),()=>sharePopup.SetActive(false),"close");
+            MelonLogger.Msg("FREEDOM_ARROW_DECK_CODES share popup built");
+        }
+        sharePopup.SetActive(true);sharePopup.transform.SetAsLastSibling();
+        shareTitle.SetText(zh?$"“{name}”：{cards} 张卡":$"\"{name}\": {cards} cards");
+        shareCode.text=code;shareStatus.SetText(zh?"已复制到剪贴板":"Copied to the clipboard");
+        try{shareCode.ActivateInputField();shareCode.selectionAnchorPosition=0;shareCode.selectionFocusPosition=code.Length;}catch{}
     }
     static IEnumerable<UnitCategoryType> Cats()=>Enum.GetValues(typeof(UnitCategoryType)).Cast<UnitCategoryType>();
     public static string Encode(DeckDataModel m,out int cards)
@@ -230,7 +265,7 @@ static class DeckCodes
     static GameObject popup;static Il2CppTMPro.TMP_InputField codeIn,nameIn;static Il2CppTMPro.TextMeshProUGUI status;
     static void OpenPopup()
     {
-        if(popup!=null){popup.SetActive(true);Reset();return;}
+        if(popup!=null){popup.SetActive(true);popup.transform.SetAsLastSibling();Reset();return;}
         var create=panel?._createDeckButton;var searchUi=panel?._nameFilterField;
         if(create==null||searchUi==null){Say("Open the deck list first.");return;}
         var canvas=panel.GetComponentInParent<Canvas>()?.rootCanvas;if(canvas==null){Say("Deck list not ready.");return;}
