@@ -164,13 +164,17 @@ with zipfile.ZipFile(base) as z:
     # release"): a dev or test model build adds the ROC model add-on, i.e. every file of the ROC stage (tools/roc/models/pipeline/stage_roc.py;
     # not in git), its models.json entries (tools/roc/models/roc-models.json) and its infantry weapon rules (roc-weapon-rules.json). A public
     # release adds none of it, and the release check at the end refuses a package that has any.
-    _rocm=ROOT/'tools/roc/models'
+    _rocm=ROOT/'tools/roc/models';_rocstale=set()
     # Gameplay-only builds keep the paired Models & music untouched, so the add-on comes with the next model build.
     if MODEL_BUILD and roc_hook.dev_version(V) and (_rocm/'roc-models.json').is_file():
         assert ROC_STAGE.is_dir(),('ROC model stage missing; run tools/roc/models/pipeline/stage_roc.py',ROC_STAGE)
         _rf=[q for q in sorted(ROC_STAGE.rglob('*')) if q.is_file()]
+        # Shawn 28 Nov 18:5x (Land Sword II still rough in dev.12): a model build adds the stage over the previous Assets, so ROC model files the
+        # stage no longer has stayed in the pack (Assets 0.2.119: the 10 LSW2 normal maps truck_tone.py removed, 1 TB2000 map), and FAModels
+        # loads <tex>_n.fat whenever it exists. The stage is the whole ROC model set (stage_roc.py rebuilds it), so drop the rest.
         for q in _rf:
             k='UserData/FAModels/'+q.relative_to(ROC_STAGE).as_posix();assert k not in override,('ROC stage file already given',k);override[k]=q
+        _rocstale={n for n in z.namelist() if n.startswith('UserData/FAModels/') and n.rsplit('/',1)[-1].startswith(('m_roc_','roc_','w_roc_')) and n not in override}
         _mk='UserData/FAModels/models.json';_mj=json.loads(Path(override[_mk]).read_bytes() if isinstance(override.get(_mk),Path) else override.get(_mk) or z.read(_mk))
         _roc=json.loads((_rocm/'roc-models.json').read_text())
         assert all(k.startswith('ROC ') for k in _roc) and not set(_roc)&set(_mj),('ROC models.json entries must be new and named ROC ...',sorted(set(_roc)&set(_mj))[:5])
@@ -206,6 +210,7 @@ with zipfile.ZipFile(base) as z:
         print('Test models out of release/RC:',len(_tk),'models.json entries,',len(_test_drop),'files')
     drops=sorted({l.strip() for l in Path(a.drop_assets).read_text().splitlines() if l.strip()}) if a.drop_assets else []
     drops=sorted(set(drops)|{n for n in _test_drop if n in z.namelist()})
+    if _rocstale:drops=sorted(set(drops)|_rocstale);print('ROC model files no longer in the stage, dropped:',len(_rocstale),sorted(_rocstale)[:12])
     # Osama 22 Nov 2026 00:4x PST ("wait until next model asset update"): the grunt-only C&C voice clips leave with the next Assets
     # version, i.e. any build that changes models (--famodels / --asset). Gameplay-only hotfixes keep the current Assets untouched.
     _gd=Path(__file__).with_name('voice-grunt-drops.txt')
