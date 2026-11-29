@@ -1248,6 +1248,8 @@ import osama_flying_tigers_name_1129;osama_flying_tigers_name_1129.apply(t,g,ok,
 import osama_j50_cap_only_1129;osama_j50_cap_only_1129.apply(t,g,ok,rec)
 # ---------- PTL-02 10 HP, 45 pts (Osama 29 Nov 00:1x). See osama_ptl02_1129.py.
 import osama_ptl02_1129;osama_ptl02_1129.apply(t,g,ok,rec)
+# ---------- WZ-8 300 -> 250 (Osama 29 Nov 00:2x). See osama_wz8_1129.py.
+import osama_wz8_1129;osama_wz8_1129.apply(t,g,ok,rec)
 # ---------- PLARF INF tab: every card Medium+ optics (Osama 28 Nov 22:1x). See osama_plarf_inf_optics_1128.py.
 import osama_plarf_inf_optics_1128;osama_plarf_inf_optics_1128.apply(t,g,ok,rec)
 # ---------- US Marines / Reserve Marines two cards, loadout slot removed (Osama 28 Nov 22:0x). See osama_marines_split_1128.py.
