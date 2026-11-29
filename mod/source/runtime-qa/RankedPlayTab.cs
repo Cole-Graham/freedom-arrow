@@ -202,7 +202,9 @@ static partial class RankedMenu
         var img=card.Find("image")?.GetComponent<Image>();
         if(img!=null&&(img.sprite==null||img.sprite.Pointer!=s.Pointer)){img.sprite=s;img.preserveAspect=false;}
     }
-    // ArrowQueue's 'Mod game' header tab: skip its layout and keep it hidden while not in a lobby (its own Layout re-shows it)
+    // ArrowQueue's 'Mod game' header tab: skip its layout and keep it hidden everywhere (its own Layout re-shows it). Lateralus 29 Nov 2026:
+    // "it still shows the old 'Mod game' button, that should be gone entirely": until then it came back inside a lobby (ModTab.Layout shows
+    // it there when it fits), so the exception for lobbies is gone. ModTab.Open still works with the tab inactive (it only needs the object).
     static FieldInfo fModTab;static MethodInfo mRestoreLine;
     public static void InstallPlayTab(HarmonyLib.Harmony h)
     {
@@ -216,9 +218,8 @@ static partial class RankedMenu
     {
         try
         {
-            if(pInLobby?.GetValue(null) is true)return true;
             var tab=fModTab?.GetValue(null) as GameObject;
-            if(tab!=null&&!tab.WasCollected&&tab.activeSelf){tab.SetActive(false);mRestoreLine?.Invoke(null,null);if(!loggedModTab){loggedModTab=true;MelonLogger.Msg("FREEDOM_ARROW_PLAY_TAB ArrowQueue 'Mod game' tab hidden (Multiplayer opens the same page)");}}
+            if(tab!=null&&!tab.WasCollected&&tab.activeSelf){tab.SetActive(false);mRestoreLine?.Invoke(null,null);if(!loggedModTab){loggedModTab=true;MelonLogger.Msg("FREEDOM_ARROW_PLAY_TAB ArrowQueue 'Mod game' tab hidden everywhere (Multiplayer opens the same page)");}}
             return false;
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_PLAY_TAB mod tab: "+e.Message);return true;}

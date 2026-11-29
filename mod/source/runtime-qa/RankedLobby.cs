@@ -64,7 +64,7 @@ static partial class RankedMenu
         var pump=AccessTools.Method(AccessTools.TypeByName("ArrowQueue.LobbyCard"),"Pump");
         if(pump!=null)h.Patch(pump,postfix:new HarmonyMethod(typeof(RankedMenu),nameof(CardPumped)));else MelonLogger.Warning("FREEDOM_ARROW_RANKED_LOBBY no ArrowQueue LobbyCard.Pump: the banner is used");
     }
-    static bool InRankedLobby=>lobbyMatch.Length>0&&phase.Length>0;
+    internal static bool InRankedLobby=>lobbyMatch.Length>0&&phase.Length>0;
     static bool RankedBlocks(){if(!InRankedLobby)return true;MelonLogger.Msg("FREEDOM_ARROW_RANKED_LOBBY launch/ready button ignored: automatic in ranked");return false;}
     // the card's fields (ArrowQueue 0.10.31 LobbyCard): _card, _small, _big, _details, _btn
     static FieldInfo fCard,fSmall,fBig,fDetails,fBtn;static bool cardShown;

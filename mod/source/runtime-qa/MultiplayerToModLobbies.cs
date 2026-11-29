@@ -16,8 +16,10 @@ namespace FreedomArrow;
 // Lateralus 28 Nov 2026 16:2x: "from mod lobbies the 'Lobby list' [button] should make the Mod lobbies screen show up, right now it makes the
 // vanilla lobby list screen show up (or there is a bug where its inconsistent)". The lobby screen's LOBBY LIST button (LobbyScreen
 // ._backToLobbyListButton) leaves the lobby and shows the game's list, but while the game still counts the player as in the lobby, so the
-// in-lobby exception above kept the list. Now the list is watched for up to 3 s after that button or after it opens during a lobby: once the
-// player is no longer in a lobby, it is closed and Mod Lobbies opens.
+// in-lobby exception above kept the list. Lateralus 29 Nov 2026 ("The lobby list still goes back to the vanilla lobby list menu ... make the
+// button point directly to our play menu"): the 3 s watch of 28 Nov was too short (leaving a lobby is a server round trip). Now that button
+// starts a 60 s watch: as soon as the game no longer counts the player as in a lobby, the game's list is closed if it is open and Mod
+// Lobbies opens either way.
 static class MultiplayerToModLobbies
 {
     static MethodInfo open, inLobby;
@@ -51,7 +53,7 @@ static class MultiplayerToModLobbies
         try
         {
             if(FromArrowQueue())return;
-            if(inLobby.Invoke(null,null) is true){watched=__instance;watchUntil=UnityEngine.Time.unscaledTime+3;return;}
+            if(inLobby.Invoke(null,null) is true){watched=__instance;watchUntil=UnityEngine.Time.unscaledTime+60;return;}
             Redirect(__instance);
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_PLAY_MENU: "+e.Message);}
@@ -62,7 +64,7 @@ static class MultiplayerToModLobbies
         try
         {
             var b=__instance?._backToLobbyListButton;if(b==null||!hooked.Add(b.Pointer))return;   // Init runs each time the lobby screen opens
-            b.onClick.AddListener((UnityEngine.Events.UnityAction)(()=>{watched=null;watchUntil=UnityEngine.Time.unscaledTime+3;MelonLogger.Msg("FREEDOM_ARROW_PLAY_MENU: lobby screen LOBBY LIST pressed");}));
+            b.onClick.AddListener((UnityEngine.Events.UnityAction)(()=>{watched=null;watchUntil=UnityEngine.Time.unscaledTime+60;MelonLogger.Msg("FREEDOM_ARROW_PLAY_MENU: lobby screen LOBBY LIST pressed -> Mod Lobbies once the lobby is left");}));
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_PLAY_MENU: lobby list button not watched: "+e.Message);}
     }
@@ -90,11 +92,13 @@ static class MultiplayerToModLobbies
         {
             try
             {
-                if(UnityEngine.Time.unscaledTime>watchUntil){watchUntil=-1;watched=null;}
+                if(UnityEngine.Time.unscaledTime>watchUntil){watchUntil=-1;watched=null;MelonLogger.Warning("FREEDOM_ARROW_PLAY_MENU: still in the lobby 60 s after LOBBY LIST; the game's list stays");}
                 else if(inLobby.Invoke(null,null) is not true)
                 {
                     var list=watched!=null&&!watched.WasCollected?watched:UnityEngine.Object.FindObjectOfType<LobbyList>();
-                    if(list!=null&&list.isActiveAndEnabled){watchUntil=-1;watched=null;MelonLogger.Msg("FREEDOM_ARROW_PLAY_MENU: left the lobby -> Mod Lobbies");Redirect(list);}
+                    watchUntil=-1;watched=null;
+                    if(list!=null&&list.isActiveAndEnabled){MelonLogger.Msg("FREEDOM_ARROW_PLAY_MENU: left the lobby -> Mod Lobbies");Redirect(list);}
+                    else{pending=true;MelonLogger.Msg("FREEDOM_ARROW_PLAY_MENU: left the lobby (no game list open) -> Mod Lobbies");}
                 }
             }
             catch(Exception e){watchUntil=-1;watched=null;MelonLogger.Warning("FREEDOM_ARROW_PLAY_MENU: "+e.Message);}

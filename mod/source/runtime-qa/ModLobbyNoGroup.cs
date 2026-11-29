@@ -77,7 +77,9 @@ static class ModLobbyNoGroup
             if(!inLobby){listedByUs=false;showBox=false;return;}
             long id=LobbyId();if(id!=boxLobby){boxLobby=id;hidden=false;privateButton=null;}   // each new lobby starts listed
             var probe=new object[]{null};
-            showBox=B(pIsHost)&&!(B(pActive)&&Ranked())&&mInvite.Invoke(null,probe) is true&&probe[0]!=null&&(fLobbyType??=AccessTools.Field(probe[0].GetType(),"lobbyType"))?.GetValue(probe[0]) is 2;
+            // Lateralus 29 Nov 2026: "make sure this tick box doesn't appear in ranked lobbies": a ranked lobby (RankedLobby.cs follows the hub's
+            // match) never shows it, whether or not a search is active
+            showBox=B(pIsHost)&&!(B(pActive)&&Ranked())&&!RankedMenu.InRankedLobby&&mInvite.Invoke(null,probe) is true&&probe[0]!=null&&(fLobbyType??=AccessTools.Field(probe[0].GetType(),"lobbyType"))?.GetValue(probe[0]) is 2;
             if(showBox&&(privateButton==null||privateButton.WasCollected))
             {
                 var ls=UnityEngine.Object.FindObjectOfType<Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.Lobby.LobbySettings>();
@@ -85,7 +87,11 @@ static class ModLobbyNoGroup
             }
             if(B(pActive))
             {
-                if(listedByUs&&PrivateLobby()){listedByUs=false;mStop.Invoke(null,new object[]{true,false});MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: lobby set private, taken out of the Mod Lobbies list");}
+                // Lateralus 29 Nov 2026 ("when unticking this box, it doesn't remove the lobby from the mod lobbies list"): the listing is
+                // asynchronous, so Api.Active was still false right after BeginOpenExisting and listedByUs stayed false; the untick then did
+                // nothing. Now any listing of a non-ranked lobby is taken down when the box is off.
+                if(PrivateLobby()&&!Ranked()){listedByUs=false;mStop.Invoke(null,new object[]{true,false});MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: box unticked, lobby taken out of the Mod Lobbies list");}
+                else listedByUs=true;
                 return;
             }
             listedByUs=false;
