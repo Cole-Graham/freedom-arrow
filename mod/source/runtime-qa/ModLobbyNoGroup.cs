@@ -13,7 +13,11 @@ namespace FreedomArrow;
 // party backend is unchanged: the Ranked page's group uses it.
 static class ModLobbyNoGroup
 {
-    static FieldInfo fRows,fHint;static MethodInfo mText;static bool logged;
+    static FieldInfo fRows,fHint,fOffer,fNextOffer,fHad;static MethodInfo mText;static bool logged;
+    static void NoOffer(object v)
+    {
+        try{fHad!.SetValue(null,v!=null);fOffer!.SetValue(null,false);fNextOffer!.SetValue(null,float.PositiveInfinity);}catch{}
+    }
     public static void Install(HarmonyLib.Harmony h)
     {
         var page=AccessTools.TypeByName("ArrowQueue.ModPage");
@@ -23,7 +27,15 @@ static class ModLobbyNoGroup
         if(build==null||fill==null){MelonLogger.Error("FREEDOM_ARROW_MOD_LOBBY_NO_GROUP: ArrowQueue ModPage.Build/FillPeople not found; the group and search stay");return;}
         h.Patch(build,postfix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(AfterBuild)));
         h.Patch(fill,postfix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(AfterPeople)));
-        MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_NO_GROUP installed: Mod Lobbies page without group and search (Ranked keeps them)");
+        // Lateralus 28 Nov 2026 16:2x ("this whole search system for mod lobbies is completely pointless we don't need it anymore", screenshot of the
+        // "PLAYER SEARCH · MOD / NOT IN THE SEARCH / OPEN TO THE SEARCH" card in a lobby): ArrowQueue's LobbyCard.Pump offers a host who is not
+        // searching to open the lobby to the search (_offer, recomputed every 0.25 s, also after a search starts or stops via _hadSearch). The prefix
+        // keeps _offer false and stops the recompute. The card still shows for a running search (ranked) and for the lobby map download.
+        var card=AccessTools.TypeByName("ArrowQueue.LobbyCard");var pump=card==null?null:AccessTools.Method(card,"Pump");
+        fOffer=card==null?null:AccessTools.Field(card,"_offer");fNextOffer=card==null?null:AccessTools.Field(card,"_nextOffer");fHad=card==null?null:AccessTools.Field(card,"_hadSearch");
+        if(pump==null||fOffer==null||fNextOffer==null||fHad==null)MelonLogger.Error("FREEDOM_ARROW_MOD_LOBBY_NO_GROUP: ArrowQueue LobbyCard.Pump/_offer not found; the lobby still offers OPEN TO THE SEARCH");
+        else h.Patch(pump,prefix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(NoOffer)));
+        MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_NO_GROUP installed: Mod Lobbies page without group and search, no OPEN TO THE SEARCH card in lobbies (Ranked keeps them)");
     }
     static readonly string[] Hide={"FormatHead","Action","Status","GroupHead","Leave","GroupHint"};
     static void AfterBuild(Transform body)
