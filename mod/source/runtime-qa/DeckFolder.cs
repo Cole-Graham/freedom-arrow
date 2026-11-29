@@ -21,28 +21,10 @@ static class DeckFolder
     public static void Install(HarmonyLib.Harmony h)
     {
         h.Patch(AccessTools.Method(typeof(DeckService),nameof(DeckService.Initialize)),prefix:new HarmonyMethod(typeof(DeckFolder),nameof(Before)){priority=Priority.First});
-        // Osama 28 Nov 2026 16:0x "every time I put a new build I feel like my deck is losing units": InitAllDeckDataModels runs TryFixDeck on every
-        // deck at start and SAVES each deck it fixed, so a unit the running build hides, moves to another spec or does not have yet is cut from the
-        // file for good. While the decks load, the fix stays in memory only (the deck plays as this build allows) and the file keeps every unit,
-        // so they come back in a build that has them. Saves the player makes later are not touched.
-        h.Patch(AccessTools.Method(typeof(DeckService),nameof(DeckService.InitAllDeckDataModels)),prefix:new HarmonyMethod(typeof(DeckFolder),nameof(LoadStart)),finalizer:new HarmonyMethod(typeof(DeckFolder),nameof(LoadEnd)));
-        h.Patch(AccessTools.Method(typeof(DeckService),nameof(DeckService.SaveDeck)),prefix:new HarmonyMethod(typeof(DeckFolder),nameof(NoSaveWhileLoading)));
+        // The game saves its own deck repair again (TryFixDeck at load, as in 0.9.7): Osama 29 Nov 2026 12:0x "let the game save its repairs to decks again".
+        // 0.9.8 kept the repair in memory only (f839416b), and almost every China deck then showed the game's invalid-deck mark and could not be edited.
+        // The backup below still keeps a copy of every mod deck from before the game loads (and repairs) them.
         MelonLogger.Msg("FREEDOM_ARROW_DECK_FOLDER: hook installed; mod decks live in Decks/"+Sub);
-    }
-    static bool loading;static int kept;
-    static void LoadStart(){loading=true;kept=0;}
-    static Exception LoadEnd(Exception __exception)
-    {
-        loading=false;
-        if(kept>0)MelonLogger.Msg($"FREEDOM_ARROW_DECK_FOLDER: {kept} deck(s) needed changes for this build; changed in memory only, the files keep every unit");
-        return __exception;
-    }
-    static bool NoSaveWhileLoading(DeckDataModel deckModel,ref bool __result)
-    {
-        if(!loading)return true;
-        kept++;__result=true;
-        try{MelonLogger.Msg($"FREEDOM_ARROW_DECK_FOLDER: deck '{deckModel?.Name}' not re-saved at load (units this build lacks stay in the file)");}catch{}
-        return false;
     }
     // A copy of every mod deck before the game loads them, in Decks/FreedomArrow/backup/<UTC time>, only when a deck changed since the last copy.
     static void Snapshot(string mod)
