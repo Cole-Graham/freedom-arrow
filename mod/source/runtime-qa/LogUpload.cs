@@ -34,6 +34,7 @@ static class LogUpload
         version=packageVersion;var now=DateTime.UtcNow;
         session=$"{now:yyyyMMdd-HHmmss}-{RandomNumberGenerator.GetInt32(0x1000000):x6}";day=$"{now:yyyy-MM-dd}";started=$"{now:yyyy-MM-dd HH:mm}";
         MelonLogger.Msg($"FREEDOM_ARROW_LOG_UPLOAD on, session {session}");
+        CrashReport.Start(session,day,started,version);
     }
 
     public static void SceneLoaded(string name)
@@ -54,6 +55,7 @@ static class LogUpload
 
     public static void Quit()
     {
+        CrashReport.Quit();
         if(!identityTried)return;
         try{Upload("quit",true);}catch{}
     }
@@ -78,6 +80,8 @@ static class LogUpload
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_LOG_UPLOAD Steam name/ID not read: "+e.Message);}
         if(steamId.Length==0||!steamId.All(char.IsDigit))steamId="unknown";
         MelonLogger.Msg($"FREEDOM_ARROW_LOG_UPLOAD player {player} ({steamId})");
+        string persistent="";try{persistent=UnityEngine.Application.persistentDataPath??"";}catch{}
+        CrashReport.Identity(player,steamId,CrashReport.NewestGameLog(),persistent);
         Task.Run(()=>{try{mods=HashMods();}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_LOG_UPLOAD mod list: "+e.Message);}});
     }
 
@@ -118,6 +122,32 @@ static class LogUpload
         return found;
     }
 
+    static void Post(byte[] body,string sid,string ses,string d,string pl,string ver,string kind,string st,string map,long match,int timeout)
+    {
+        var req=new HttpRequestMessage(HttpMethod.Post,Url){Content=new ByteArrayContent(body)};
+        void H(string n,string v)=>req.Headers.TryAddWithoutValidation("X-FA-"+n,Uri.EscapeDataString(v??""));
+        req.Headers.TryAddWithoutValidation("X-FA-Key",Key);
+        H("SteamId",sid);H("Session",ses);H("Day",d);H("Player",pl);H("Version",ver);H("Kind",kind);H("Started",st);H("Map",map);
+        H("Match",match==0?"":match.ToString());H("Mods",string.Join(",",mods.Select(m=>m.Split(' ')[0].Split('/')[1])));
+        using var cts=new CancellationTokenSource(TimeSpan.FromSeconds(timeout));
+        var res=http.Send(req,cts.Token);
+        if(!res.IsSuccessStatusCode)throw new HttpRequestException($"HTTP {(int)res.StatusCode}");
+    }
+
+    // CrashReport: the previous session's full log, sent under that session's name so it replaces the cut-off copy (kind "crash report").
+    public static void SendCrash(string ses,string d,string st,string ver,string pl,string sid,string map,long match,byte[] report)
+    {
+        var header=new{session=ses,started=st,version=ver,player=pl,steamId=sid,kind="crash report",lastMap=map,match,reportedBy=session,uploadedUtc=DateTime.UtcNow.ToString("u"),mods};
+        using var body=new MemoryStream();
+        using(var gz=new GZipStream(body,CompressionLevel.Optimal,true))
+        {
+            gz.Write(Encoding.UTF8.GetBytes("# Freedom Arrow game log upload\n"+JsonSerializer.Serialize(header,new JsonSerializerOptions{WriteIndented=true})+"\n"));
+            gz.Write(report);
+        }
+        if(body.Length>15*1024*1024)throw new IOException($"crash report {body.Length/1048576} MB, over the 16 MB upload limit");
+        Post(body.ToArray(),sid,ses,d,pl,ver,"crash report",st,map,match,120);
+    }
+
     static void Upload(string kind,bool quit)
     {
         if(session.Length==0)return;
@@ -146,15 +176,13 @@ static class LogUpload
             // unit=... failed" is written only to GameLogs/Gamelog__*.log, not to MelonLoader's log.
             var fails=GameLogLines("CombatSystem initialization for unit=");
             if(fails.Count>0)gz.Write(Encoding.UTF8.GetBytes("\n---- game log spawn failures (GameLogs) ----\n"+string.Join("\n",fails)+"\n"));
+            // The game's own errors and exceptions (Osama 29 Nov 2026: "we need to introduce stronger logging"), grouped (CrashReport.GameErrors).
+            try{string g=CrashReport.NewestGameLog();if(g.Length>0){string t;using(var r=new StreamReader(new FileStream(g,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)))t=r.ReadToEnd();
+                gz.Write(Encoding.UTF8.GetBytes("\n---- game log errors (GameLogs) ----\n"+CrashReport.GameErrors(t)));}}
+            catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_LOG_UPLOAD game errors not read: "+e.Message);}
         }
-        var req=new HttpRequestMessage(HttpMethod.Post,Url){Content=new ByteArrayContent(body.ToArray())};
-        void H(string n,string v)=>req.Headers.TryAddWithoutValidation("X-FA-"+n,Uri.EscapeDataString(v??""));
-        req.Headers.TryAddWithoutValidation("X-FA-Key",Key);
-        H("SteamId",steamId);H("Session",session);H("Day",day);H("Player",player);H("Version",version);H("Kind",kind);H("Started",started);H("Map",lastMap);
-        H("Match",MatchLog.FightId==0?"":MatchLog.FightId.ToString());H("Mods",string.Join(",",mods.Select(m=>m.Split(' ')[0].Split('/')[1])));
-        using var cts=new CancellationTokenSource(TimeSpan.FromSeconds(quit?5:60));
-        var res=http.Send(req,cts.Token);
-        if(!res.IsSuccessStatusCode)throw new HttpRequestException($"HTTP {(int)res.StatusCode}");
+        CrashReport.Map(lastMap,MatchLog.FightId);
+        Post(body.ToArray(),steamId,session,day,player,version,kind,started,lastMap,MatchLog.FightId,quit?5:60);
         lastLength=length+snapLength;
         if(!quit)MelonLogger.Msg($"FREEDOM_ARROW_LOG_UPLOAD sent ({kind}, {body.Length/1024} KB)");
     }
