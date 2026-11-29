@@ -339,7 +339,7 @@ def ai_code(scene,aggr=None,side=None):
                 ("  if ok and far then BA.stats.fastMoves = (BA.stats.fastMoves or 0) + 1 end\n",
                  "  if ok and far then BA.stats.fastMoves = (BA.stats.fastMoves or 0) + 1 end\n"
                  "  BA.faLog = (BA.faLog or 0) + 1\n"
-                 "  if BA.faLog <= 80 then say(string.format(\"[MOVE] %s fast=%s d=%.0f attack=%s kind=%s ok=%s\", tostring(safe(function() return u.Name end)), tostring(far), BA.faD or -1, tostring(attack), tostring(kind), tostring(ok))) end\n"),
+                 "  if BA.faLog <= 300 then say(string.format(\"[MOVE] %s fast=%s d=%.0f attack=%s kind=%s ok=%s\", tostring(safe(function() return u.Name end)), tostring(far), BA.faD or -1, tostring(attack), tostring(kind), tostring(ok))) end\n"),
                 ('      BA.stats.orders, BA.stats.latched, BA.stats.fires, BA.stats.withdraws,',
                  '      BA.stats.orders .. " fast=" .. tostring(BA.stats.fastMoves or 0), BA.stats.latched, BA.stats.fires, BA.stats.withdraws,'),
                 ('"orders=%d latched=%d','"orders=%s latched=%d'),
@@ -361,6 +361,14 @@ def ai_code(scene,aggr=None,side=None):
                 # Zone scores per difficulty (AGGRESSION): a zone the enemy holds against a free one, and the loss per km from the AI's centre.
                 ("    if free then score = 100 elseif not mine then score = 85 else score = 25 end\n",
                  "    if free then score = 100 elseif not mine then score = (FA_AGGR and FA_AGGR.enemy) or 85 else score = 25 end\n"),
+                # Osama 28 Nov 2026 16:3x ("make the fixes please ... for the AI", after "I just don't see a lot of infantry in pve"): the
+                # 15:47 log had 3 logged dismounts. Transports unload only 180-700 m from their target, but the AI stages its assaults 800-2,200 m
+                # short of a zone, so a carrier waiting at its staging point never put its squad down. In PvE the window is 150-1,000 m.
+                ('  UNLOAD_RANGE    = 700,','  UNLOAD_RANGE    = BA_FA_PVE and 1000 or 700,'),
+                ('  UNLOAD_MIN      = 180,','  UNLOAD_MIN      = BA_FA_PVE and 150 or 180,'),
+                # The status line also counts every unload (the "dismounted" line is printed for the first 3 only).
+                ('.. "%d capture slots", BA.stats.assaults','.. "%d capture slots, %d unloads", BA.stats.assaults'),
+                ('BA.stats.captures))','BA.stats.captures, BA.stats.unloads or 0))'),
                 ("      score = score - (dist(centre, o.pos) / 1000.0) * CFG.DISTANCE_PENALTY\n",
                  "      score = score - (dist(centre, o.pos) / 1000.0) * ((FA_AGGR and FA_AGGR.km) or CFG.DISTANCE_PENALTY)\n"
                  # Middle zones first (MIDDLE_BONUS): share of the way from the AI's spawns to the human's, 0.5 = halfway.
@@ -467,7 +475,16 @@ def purchase_code(scene,header):
                 # Budget parity (the toolkit's own principle): the empty Bravo slot has no money, so channel 2 would rate every card
                 # unaffordable. In PvE it is rated against the richest human's money instead; spending is still capped by the purchase
                 # interval, card cooldowns and BA_FA_MAX_UNITS.
-                ('  ctx.money = (type(money) == "number") and money or 0','  ctx.money = (type(money) == "number") and money or 0\n  if BA_FA_PVE then ctx.money = FA_UNLIMITED and 1000000000 or FA_HUMAN_MONEY() end')):
+                ('  ctx.money = (type(money) == "number") and money or 0','  ctx.money = (type(money) == "number") and money or 0\n  if BA_FA_PVE then ctx.money = FA_UNLIMITED and 1000000000 or FA_HUMAN_MONEY() end'),
+                # Osama 28 Nov 2026 16:3x "I just don't see a lot of infantry in pve": the 15:47 Challenge match had 8 infantry of 34-36 units
+                # (armour 14-15). In PvE the infantry card gets +0.6 while infantry is under a third of the AI's ground units (at least 2).
+                ('      local sc = BA_MIND.scorePurchase(kind, ctx)\n',
+                 '      local sc = BA_MIND.scorePurchase(kind, ctx)\n'
+                 '      if BA_FA_PVE and kind == "infantry" and sc > -1e8 then\n'
+                 '        local tot = 0\n'
+                 '        for k2, v2 in pairs(ctx.have) do if not (BA_ROLE ~= nil and BA_ROLE.AIR_KINDS and BA_ROLE.AIR_KINDS[k2]) then tot = tot + v2 end end\n'
+                 '        if (ctx.have.infantry or 0) < math.max(2, tot / 3) then sc = sc + 0.6 end\n'
+                 '      end\n')):
         assert code.count(a)==1,('BrokenArrowAI ba_purchase changed: '+a[:40]);code=code.replace(a,b)
     return code
 def wallet_lua(ch,budget):
