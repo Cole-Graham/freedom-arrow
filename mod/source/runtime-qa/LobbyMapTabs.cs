@@ -121,6 +121,13 @@ static class LobbyMapTabs
             c.sizeDelta=new Vector2(width,height);
             int n=Mathf.CeilToInt(height/Step);lines.SetValue(null,n);
             var vp=c.parent as RectTransform;
+            // ShowMaps sized the box (and window) for the text rows, at most 7 lines; the cards need the full 7 lines (392 px, two card rows),
+            // or the last row could never scroll into view.
+            if(vp!=null&&vp.sizeDelta.y<7*Step-0.5f)
+            {
+                float grow=7*Step-vp.sizeDelta.y;vp.sizeDelta=new Vector2(vp.sizeDelta.x,7*Step);
+                if(vp.parent is RectTransform wr)wr.sizeDelta=new Vector2(wr.sizeDelta.x,wr.sizeDelta.y+grow);
+            }
             if(n>7&&(track.GetValue(null) is not RectTransform t||t==null)&&vp!=null)
             {
                 var w=vp.parent;var at=vp.anchoredPosition;
