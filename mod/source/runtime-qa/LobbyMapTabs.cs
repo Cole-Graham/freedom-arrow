@@ -15,14 +15,11 @@ namespace FreedomArrow;
 // tagged "[PvE]" (humans on one team against the map script's AI, with no bot in the lobby).
 // 0.9.6 (Lateralus 23 Nov 2026): a map's size comes from the map list (MapSizes.cs, UserData/FreedomArrow/maps.json), not from its name.
 // The [5v5] maps are now [4v4], and their tab reads "4v4/5v5" ("We will not have separate 4v4 and 5v5 map designs").
-// 0.9.8b (Osama 29 Nov 2026 04:2x PST, thread 1567745029781454889: "we need an others category to the create a lobby system, far to the left
-// of 1v1 ... this is for workshop items and all other maps that arent FA"): an "Others" tab, leftmost. A map that is not in the FA map list
-// (workshop and vanilla maps) is only in Others; before, it was in every tab.
 static class LobbyMapTabs
 {
-    static readonly string[] Sizes={"Others","1v1","2v2","3v3","4v4","PvE"};
+    static readonly string[] Sizes={"1v1","2v2","3v3","4v4","PvE"};
     static string Label(string size)=>size=="4v4"?"4v4/5v5":size;
-    static float Width(string size)=>size=="4v4"?96f:size=="Others"?84f:64f;
+    static float Width(string size)=>size=="4v4"?96f:64f;
     static MethodInfo show,button;static FieldInfo win,openToSearch,orange,dim;static MethodInfo showOpen;
     // Thumbnails with a scroll bar (Lateralus 28 Nov 2026 18:1x: "the create a lobby menu removes the thumbnails and turns it into a list, can you
     // add a scroll bar instead so all maps can keep their thumbnail"). ShowMaps draws picture cards only up to 6 maps; above that it draws text
@@ -46,14 +43,14 @@ static class LobbyMapTabs
         content=AccessTools.Field(panels,"_content");lines=AccessTools.Field(panels,"_lines");scroll=AccessTools.Field(panels,"_scroll");
         track=AccessTools.Field(panels,"_track");thumb=AccessTools.Field(panels,"_thumb");thumbImg=AccessTools.Field(panels,"_thumbImg");
         if(new object[]{card,box,applyScroll,content,lines,scroll,track,thumb,thumbImg}.Any(x=>x==null))MelonLogger.Error("FREEDOM_ARROW_LOBBY_TABS: ArrowQueue card/scroll members not found; more than 6 maps stay a text list");
-        MelonLogger.Msg("FREEDOM_ARROW_LOBBY_TABS installed: Create a lobby has Others / 1v1 / 2v2 / 3v3 / 4v4/5v5 / PvE tabs");
+        MelonLogger.Msg("FREEDOM_ARROW_LOBBY_TABS installed: Create a lobby has 1v1 / 2v2 / 3v3 / 4v4/5v5 / PvE tabs");
     }
     static string SizeOf(object m)
     {
         var name=m?.GetType().GetProperty("Name")?.GetValue(m) as string??"";
-        return MapSizes.SizeOf(name) is string s&&Sizes.Contains(s)?s:"Others";   // a map that is not in the FA list (workshop, vanilla) is in Others only
+        return MapSizes.SizeOf(name) is string s&&Sizes.Contains(s)?s:null;   // a map that is not in the list is in every tab
     }
-    static int Count(string size){int n=0;foreach(var m in full)if(SizeOf(m)==size)n++;return n;}
+    static int Count(string size){int n=0;foreach(var m in full)if(SizeOf(m) is var s&&(s==null||s==size))n++;return n;}
     static void Before(object[] __args)
     {
         if(broken||!(__args[5] is true)||__args[0] is not IList maps)return;
@@ -63,12 +60,12 @@ static class LobbyMapTabs
             {
                 full=(IList)Activator.CreateInstance(maps.GetType())!;foreach(var m in maps)full.Add(m);
                 def=__args[1];onPick=__args[2];onCancel=__args[3];mode=__args[4] as string;
-                if(full.Cast<object>().All(m=>SizeOf(m)=="Others")){full=null;return;}   // no FA maps at all: ArrowQueue's own list
+                if(full.Cast<object>().All(m=>SizeOf(m)==null)){full=null;return;}   // no size tags: ArrowQueue's own list
                 tab=SizeOf(def) is {} d&&Count(d)>0?d:Sizes.First(s=>Count(s)>0);
             }
             if(full==null)return;
             maps.Clear();
-            foreach(var m in full)if(SizeOf(m)==tab)maps.Add(m);
+            foreach(var m in full)if(SizeOf(m) is var s&&(s==null||s==tab))maps.Add(m);
         }
         catch(Exception x){broken=true;full=null;MelonLogger.Error("FREEDOM_ARROW_LOBBY_TABS_FAILED: one list from now on. "+x.Message);}
     }
