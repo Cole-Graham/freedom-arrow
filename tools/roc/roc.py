@@ -463,7 +463,19 @@ VEH = {
     'ROC M41D': {'rename': {579: ('M32K1 76mm', 321)}, 'drop': {257}, 'ui_auto': True, 'hp': 10},   # no Shillelagh: one gun option; Osama 29 Nov 03:3x: 10 HP
     'ROC M110A2': {'rename': {636: 'M201 203mm'}, 'drop': {710}},
     # Shawn 27 Nov 19:0x: "Armor of CM-11 and CM-12 changed to similar to M10 Booker, and the price can be reduced by 10 for both."
-    'ROC CM-11': {'drop': {649}, 'armor_from': 453, 'cost_delta': -10}, 'ROC CM-12': {'drop': {649}, 'armor_from': 453, 'cost_delta': -10}, 'ROC M60A3 TTS': {'drop': {649}},
+    # Osama 29 Nov 04:0x ("look up the CM-11, CM-12 and M60A3 TTS ... War Thunder ... convert into our system", "apply those changes", "the tanks",
+    # "CM-11 let's give it the 375 ke penetration"; work/roc-wt-20261129/REPORT.md): War Thunder values on our scale.
+    # - CM-11 / CM-12: M60 hull + M48 turret, no ERA in WT -> the M48A5K's armour (1281: KE 250/100/60/60, HEAT 300/150/60/60, HP 14).
+    #   CM-11 keeps the M900A1 (375/325). CM-12 (not in WT; CM-11 analogue) fires DM63-class 430 mm x 0.72 = 300/250 (own round copy).
+    # - M60A3 TTS: same WT armour as the M60A1 but no ERA -> both armour rows KE 300/100/60/60, HEAT 250/200/60/80 (the M60A1 base row);
+    #   DM33 421 mm x 0.72 = 300/250 (own round copy). Prices unchanged.
+    'ROC CM-11': {'drop': {649}, 'armor_from': 1281, 'cost_delta': -10},
+    'ROC CM-12': {'drop': {649}, 'armor_from': 1281, 'cost_delta': -10, 'rename': {11: 'M68A1 105mm'}, 'ammo': {'M900A1 APFSDS': 'DM63 APFSDS'},
+                  'ammo_scale': {'DM63 APFSDS': {'PenetrationAtMinRange': 0.8, 'PenetrationAtGroundRange': 250 / 325}}, 'need_round': 'DM63 APFSDS'},
+    'ROC M60A3 TTS': {'drop': {649}, 'rename': {11: 'M68 105mm'}, 'ammo': {'M900A1 APFSDS': 'DM33 APFSDS'},
+                      'ammo_scale': {'DM33 APFSDS': {'PenetrationAtMinRange': 0.8, 'PenetrationAtGroundRange': 250 / 325}}, 'need_round': 'DM33 APFSDS',
+                      'armor_set': {'KinArmorFront': 300, 'KinArmorSides': 100, 'KinArmorRear': 60, 'KinArmorTop': 60,
+                                    'HeatArmorFront': 250, 'HeatArmorSides': 200, 'HeatArmorRear': 60, 'HeatArmorTop': 80}},
     'ROC CM-32': {'drop': {76, 23, 21}, 'default': 18, 'flatten': True},   # Shawn 27 Nov 18:4x: base CM-32 = Stryker M2 station only (VARIANTS)
     'ROC CM-33': {'rename': {21: 'T91 40mm AGL'}, 'drop': {76, 23, 18}, 'default': 21, 'flatten': True},
     'ROC CM-34': {'rename': {27: 'T74'}, 'drop': {76, 21, 18}, 'default': 23, 'flatten': True},   # Shawn 27 Nov 14:4x: no option rows; 30mm fixed, no SRAT/Trophy
@@ -618,6 +630,11 @@ def vehicles(t, g, ok, res, rows):
                     c = mine.get(t['ArmorsJson'][o['ArmorId']]['Name'] + ' ' + card); ok(c, (card, 'armour copy for option', o['Id'])); g.put('OptionsJson', o['Id'], {'ArmorId': c})
             for a_ in mine.values(): g.put('ArmorsJson', a_, vals)
             res[card]['armor'] = f"{src['Name']}: KE {src['KinArmorFront']}/{src['KinArmorSides']}/{src['KinArmorRear']}/{src['KinArmorTop']}, HEAT {src['HeatArmorFront']}/{src['HeatArmorSides']}/{src['HeatArmorRear']}/{src['HeatArmorTop']}"
+        if spec.get('armor_set'):   # Osama 29 Nov 04:0x (M60A3 TTS War Thunder armour): values on every armour row that is the card's own copy
+            for r in rows('UnitArmorsJson', UnitId=uid):
+                ok(t['ArmorsJson'][r['ArmorId']]['Name'].endswith(card), (card, 'armor_set on a shared armour row', r['ArmorId']))
+                g.put('ArmorsJson', r['ArmorId'], dict(spec['armor_set']))
+            res[card]['armor'] = 'set ' + json.dumps(spec['armor_set'])
         if spec.get('hp'):   # Osama 29 Nov 03:3x (M41D 10 HP): every armour row of the card is its own copy (Name ends with the card name)
             for r in rows('UnitArmorsJson', UnitId=uid):
                 ok(t['ArmorsJson'][r['ArmorId']]['Name'].endswith(card), (card, 'hp on a shared armour row', r['ArmorId']))
