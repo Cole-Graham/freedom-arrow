@@ -114,7 +114,13 @@ VARIANTS = [('ROC CM-32', 'M2 Browning', 9, [('ROC CM-33', 'T91 40mm AGL', 10), 
 PORTRAITS = {'ROC Reserver': 'RESERVER', 'ROC Reserver Kestrel': 'RESERVER', 'ROC Marine': 'MARINE', 'ROC Marine AT': 'MARINE',
              'ROC SF Snipers': 'SF_SNIPERS', 'ROC SF Section': 'SF_SECTION', 'ROC SF Scout': 'SF_SCOUT', 'ROC Marine Frogmen': 'MARINE_FROGMEN',
              'ROC Reserve Marine': 'RESERVE_MARINE', 'ROC Mech. Riflemen': 'MECH_RIFLEMEN', 'ROC Mech. Riflemen T112': 'MECH_RIFLEMEN',
-             'ROC SF Snipers M107': 'SF_SNIPERS', 'ROC Marine Frogmen CQC': 'MARINE_FROGMEN'}   # 20:4x: "Art for SF Snipers M107 and Marine Frogmen CQC: yes"
+             'ROC SF Snipers M107': 'SF_SNIPERS', 'ROC Marine Frogmen CQC': 'MARINE_FROGMEN',
+             'ROC FGM-148 Team': 'FGM148_TEAM', 'ROC SMAW Team': 'SMAW_TEAM'}   # Shawn 28 Nov 16:5x (TOW-2A file was a copy of the SMAW art: waiting)
+# Shawn 28 Nov 16:5x: his infantry unit icons (runtime-qa/icons/FA_PLA_INF_ROC_<KEY>.png + _OUTLINE, seeded by ChinaUi; work/roc-20261125/inf-icons/make.py).
+# Loadout variants show their base card's icon. SF Section: no file yet (keeps the vanilla Pararescue icon).
+INF_ICONS = {'ROC ASSC': 'ASSC', 'ROC Marine': 'MARINE', 'ROC Marine AT': 'MARINE', 'ROC Mech. Riflemen': 'MECH_RIFLEMEN',
+             'ROC Mech. Riflemen T112': 'MECH_RIFLEMEN', 'ROC Reserve Marine': 'RESERVE_MARINE', 'ROC Reserver': 'RESERVER',
+             'ROC Reserver Kestrel': 'RESERVER', 'ROC Marine Frogmen': 'MARINE_FROGMEN', 'ROC Marine Frogmen CQC': 'MARINE_FROGMEN'}   # 20:4x: "Art for SF Snipers M107 and Marine Frogmen CQC: yes"
 ICONS = {'ROC CM-11': 'cm11', 'ROC CM-12': 'cm12', 'ROC CM-21': 'cm21', 'ROC CM-32': 'cm32', 'ROC CM-33': 'cm33', 'ROC CM-34': 'cm34',
          'ROC Antelope': 'antelope', 'ROC M41D': 'm41d', 'ROC Thunderbolt-2000': 'tb2000', 'ROC Kung Feng VI': 'kf6', 'ROC Tien Kung III': 'tk3',
          'ROC Land Sword II': 'lsw2', 'ROC M110A2': 'm110a2', 'ROC M60A3 TTS': 'm60a3', 'ROC Hsiung Feng IIE': 'hf2e', 'ROC MTWV': 'mtwv',
@@ -207,6 +213,8 @@ def apply(t, g, ok, rec):
     # (work/roc-20261125/icons/roc_icons.py, runtime-qa/icons/FA_PLA_VEH_ROC_<SLUG>.png + _OUTLINE, seeded by ChinaUi).
     for name, slug in ICONS.items():
         g.put('Units', res[name]['unit'], {'ThumbnailFileName': 'FA_PLA_VEH_ROC_' + slug.upper()}); res[name]['icon'] = slug
+    for name, key in INF_ICONS.items():
+        g.put('Units', res[name]['unit'], {'ThumbnailFileName': 'FA_PLA_INF_ROC_' + key}); res[name]['icon'] = key.lower()
     for name, key in PORTRAITS.items():
         g.put('Units', res[name]['unit'], {'PortraitFileName': f'FA_ROC_INF_{key}-Portrait'}); res[name]['portrait'] = key
     for base, blabel, bpic, vars_ in VARIANTS:

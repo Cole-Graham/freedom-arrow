@@ -192,6 +192,13 @@ static class CardIcons
         ("FA_ROC_INF_MARINE_FROGMEN-Portrait","FA_ROC_INF_MARINE_FROGMEN-Portrait.png"),
         ("FA_ROC_INF_MARINE_FROGMEN-Portrait_BASIC","FA_ROC_INF_MARINE_FROGMEN-Portrait.png"),
         ("FA_ROC_INF_MARINE_FROGMEN-Portrait_HOVER","FA_ROC_INF_MARINE_FROGMEN-Portrait.png"),
+        // Shawn 28 Nov 16:5x: FGM-148 and SMAW team art (Drive 1HwYYFV2...), 816x549, right-aligned crop (no BROKEN ARROW mark), vanilla bottom fade.
+        ("FA_ROC_INF_FGM148_TEAM-Portrait","FA_ROC_INF_FGM148_TEAM-Portrait.png"),
+        ("FA_ROC_INF_FGM148_TEAM-Portrait_BASIC","FA_ROC_INF_FGM148_TEAM-Portrait.png"),
+        ("FA_ROC_INF_FGM148_TEAM-Portrait_HOVER","FA_ROC_INF_FGM148_TEAM-Portrait.png"),
+        ("FA_ROC_INF_SMAW_TEAM-Portrait","FA_ROC_INF_SMAW_TEAM-Portrait.png"),
+        ("FA_ROC_INF_SMAW_TEAM-Portrait_BASIC","FA_ROC_INF_SMAW_TEAM-Portrait.png"),
+        ("FA_ROC_INF_SMAW_TEAM-Portrait_HOVER","FA_ROC_INF_SMAW_TEAM-Portrait.png"),
         ("FA_ROC_INF_RESERVE_MARINE-Portrait","FA_ROC_INF_RESERVE_MARINE-Portrait.png"),
         ("FA_ROC_INF_RESERVE_MARINE-Portrait_BASIC","FA_ROC_INF_RESERVE_MARINE-Portrait.png"),
         ("FA_ROC_INF_RESERVE_MARINE-Portrait_HOVER","FA_ROC_INF_RESERVE_MARINE-Portrait.png"),
