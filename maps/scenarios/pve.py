@@ -54,6 +54,11 @@ def random_names(players):
 # income whereas medium is 1.2 and hard is 1.8"); the unit cap scales the same way. Each map x difficulty is its own online scenario, so the
 # lobby list shows the difficulty and nothing reads settings at run time. Names start "[FA] PvE " so the lobby's PvE tab lists them.
 DIFFICULTIES=[('Easy',1.0),('Medium',1.2),('Hard',1.8),('Challenge',2.2)]
+# Zone scores of the vs AI commander (Osama 28 Nov 2026 16:1x: "the AI isn't aggressive enough on harder modes, it kinda just caps the zones on
+# its own side"): (score of a zone the human holds, score lost per km from the AI's centre). A free zone scores 100. None = the toolkit's own
+# (85, 6 per km), which on a 9 km map ranks every free zone on the AI's side above the human's zones. Hard: the human's zones rank like free
+# ones, half the distance loss. Challenge: the human's zones rank first, a third of the distance loss.
+AGGRESSION={'Easy':None,'Medium':None,'Hard':(100,3),'Challenge':(110,2)}
 AI_START_POINTS,AI_INCOME_PER_MIN=1500,300   # one player: the lobby defaults StartingPoints 1500 / StartingIncome 300 of the FA maps
 AI_CHANNEL_SHARE={'ch1':0.35,'ch2':0.65}     # air channel / ground channel share of the wallet
 def map_size(base_name):
@@ -290,9 +295,11 @@ import os
 AI_SRC=Path(os.environ.get('FA_PVE_AI_SRC','/home/sam/tars/work/ba-dev/replicas/codex/work/ba-tool-verification-20261102/toolkit/sources/BrokenArrowAI'))
 AI_FILES=['ba_tactics.lua','ba_roles.lua','ba_doctrine.lua','ba_field.lua','ba_mind.lua','ba_brain.lua']
 TERRAIN=Path(__file__).resolve().parent/'pve_terrain'
-def ai_code(scene):
-    """One Lua chunk: PvE flag + baked terrain + the AI modules + the commander (tools/deploy_lua.py order)."""
+def ai_code(scene,aggr=None):
+    """One Lua chunk: PvE flag + baked terrain + the AI modules + the commander (tools/deploy_lua.py order).
+    aggr: the vs AI difficulty's zone scores (AGGRESSION), or None for the toolkit's own."""
     parts=['BA_FA_PVE = true   -- Freedom Arrow PvE: the AI commands the Bravo players',
+           f'FA_AGGR = {{ enemy = {aggr[0]}, km = {aggr[1]} }}   -- vs AI difficulty (pve.py AGGRESSION)' if aggr else 'FA_AGGR = nil',
            (TERRAIN/f"ba_terrain_{scene.replace(' ','_')}.lua").read_text(encoding='utf-8')]
     parts+=[(AI_SRC/'ai'/f).read_text(encoding='utf-8') for f in AI_FILES]
     code='\n'.join(parts)
@@ -320,7 +327,27 @@ def ai_code(scene):
                  "  if BA.faLog <= 80 then say(string.format(\"[MOVE] %s fast=%s d=%.0f attack=%s kind=%s ok=%s\", tostring(safe(function() return u.Name end)), tostring(far), BA.faD or -1, tostring(attack), tostring(kind), tostring(ok))) end\n"),
                 ('      BA.stats.orders, BA.stats.latched, BA.stats.fires, BA.stats.withdraws,',
                  '      BA.stats.orders .. " fast=" .. tostring(BA.stats.fastMoves or 0), BA.stats.latched, BA.stats.fires, BA.stats.withdraws,'),
-                ('"orders=%d latched=%d','"orders=%s latched=%d')):
+                ('"orders=%d latched=%d','"orders=%s latched=%d'),
+                # Osama 28 Nov 2026 16:1x: "the AI isn't aggressive enough on harder modes, it kinda just caps the zones on its own side".
+                # 15:47 Challenge US Chkalovsk log: 'objectives worked=1' for the whole match. distributeObjectives gives each BOT one focus
+                # zone (written for 5-9 bot teams); a vs AI side is ONE bot, so all 20-36 units always worked one zone. A bot with fewer
+                # bots than focus zones now also claims the other focus zones; stickyTarget already spreads units over a bot's claims.
+                ("\n  end\n\n  for i = 1, n do\n    if teamBots[i] ~= nil then teamBots[i].claimed = claims[i] end",
+                 "\n    if BA_FA_PVE and n < focus then\n"
+                 "      for i = 1, n do\n"
+                 "        if claims[i][1] ~= nil then\n"
+                 "          for j = 1, focus do\n"
+                 "            if targets[j].o.key ~= claims[i][1].o.key then claims[i][#claims[i] + 1] = targets[j] end\n"
+                 "          end\n"
+                 "        end\n"
+                 "      end\n"
+                 "    end\n"
+                 "  end\n\n  for i = 1, n do\n    if teamBots[i] ~= nil then teamBots[i].claimed = claims[i] end"),
+                # Zone scores per difficulty (AGGRESSION): a zone the enemy holds against a free one, and the loss per km from the AI's centre.
+                ("    if free then score = 100 elseif not mine then score = 85 else score = 25 end\n",
+                 "    if free then score = 100 elseif not mine then score = (FA_AGGR and FA_AGGR.enemy) or 85 else score = 25 end\n"),
+                ("      score = score - (dist(centre, o.pos) / 1000.0) * CFG.DISTANCE_PENALTY\n",
+                 "      score = score - (dist(centre, o.pos) / 1000.0) * ((FA_AGGR and FA_AGGR.km) or CFG.DISTANCE_PENALTY)\n")):
         assert code.count(a)==1,('BrokenArrowAI changed: '+a[:40]);code=code.replace(a,b)
     return code
 def pve_header(objects,players,budget=None):
@@ -473,12 +500,12 @@ def add_purchase(nodes,objects,scene,players,cards,after=None,doctrine=None,budg
                                       p('UnitGroup',f'FAPVEBUY{k+1}'),p('CargoUnitGroup',f'FAPVEBUY{k+1}C'),p('assign','False')],-2000.0,y)
         wire(spawn,'UnitInfo',lua,'output_1');wire(spawn,'targetVec',lua,'output_2');wire(spawn,'in',lua,'out');wire(spawn,'PlayerOwner',player,'out')
 
-def add_ai(nodes,scene):
+def add_ai(nodes,scene,aggr=None):
     """start.flow -> LuaNode(AiTick, looped, code embedded so no file path is needed); its error output re-enters it."""
     start=[b['id'] for b in nodes['b'] if b['nnKey']=='start'];assert len(start)==1,start
     nid=max(b['id'] for b in nodes['b'])+1
     nodes['b'].append({'v':0,'nnKey':'LuaNode','px':-3000.0,'py':3600.0,'id':nid,'rtpt':True,'props_v2':[
-        p('EnterMethod','AiTick'),p('Loop','True'),p('Code',ai_code(scene)),p('hotreload','False')]})
+        p('EnterMethod','AiTick'),p('Loop','True'),p('Code',ai_code(scene,aggr)),p('hotreload','False')]})
     nodes['c'].append({'a':nid,'b':start[0],'c':'in','d':'flow','e':start[0]})
     nodes['c'].append({'a':nid,'b':nid,'c':'in','d':'error','e':nid})
     return nid
@@ -679,7 +706,7 @@ def build_vsai(game,out,settings):
             h,n,o,m=copy.deepcopy(sk)
             st=[b['id'] for b in n['b'] if b['nnKey']=='start'];assert len(st)==1
             add_waves(n,o,size,(st[0],'flow'),opening(WAVES[title],AI_CARDS[title]),orders=False)
-            add_ai(n,h['map']);add_purchase(n,o,h['map'],size,AI_CARDS[title],budget=budget)
+            add_ai(n,h['map'],AGGRESSION[diff]);add_purchase(n,o,h['map'],size,AI_CARDS[title],budget=budget)
             C.check_spawns(lflavor,h,o);C.check_limit(lflavor,ldesc)
             C.stamp(h,m,lflavor,str(uuid.uuid5(uuid.NAMESPACE_URL,lflavor)),ldesc,'Freedom Arrow',3,False)
             C.write(out,lflavor,h,o,n,m)
@@ -693,7 +720,7 @@ def build_vsai(game,out,settings):
             st=[b['id'] for b in n['b'] if b['nnKey']=='start'];assert len(st)==1
             # opening force sized for the map (as `players` = team size), bought for the one AI player
             add_waves(n,o,size,(st[0],'flow'),opening(WAVES[title],AI_CARDS[title]),orders=False)
-            add_ai(n,h['map']);add_purchase(n,o,h['map'],size,AI_CARDS[title],budget=budget)
+            add_ai(n,h['map'],AGGRESSION[diff]);add_purchase(n,o,h['map'],size,AI_CARDS[title],budget=budget)
             configure_slots(o,m,1)
             C.check_spawns(flavor,h,o)
             C.check_limit(flavor,desc)

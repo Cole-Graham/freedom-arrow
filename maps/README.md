@@ -64,3 +64,4 @@ Maps that shipped before these checks and break one are listed by name in `commo
 - 2026-11-28 10:2x PST (America/Los_Angeles) — `scenarios/jelgava_1v1` deleted (Lateralus: "yes delete the old source"); its spawn-facing exception in `common.py` removed with it.
 - 2026-11-28 11:4x PST (America/Los_Angeles) — [1v1] Kadaga Military Base 0.1 replaces [1v1] Kadaga (Lateralus: new design, ranked, A B 3 / C D 4; DLC 2 as before). Runtime.cs retires the installed Kadaga copies by GUID. `kadaga_1v1` is no longer built.
 - 2026-11-28 11:5x PST (America/Los_Angeles) — `scenarios/kadaga_1v1` deleted (Lateralus: "yes delete the old source folder").
+- 2026-11-28 16:3x PST (America/Los_Angeles) — vs AI commander (pve.py): a lone AI bot now works several zones at once (it worked one zone for the whole match), and Hard / Challenge rank the human's zones like or above free zones with a smaller distance loss (AGGRESSION; Osama). Not yet run in a game.
