@@ -295,11 +295,26 @@ import os
 AI_SRC=Path(os.environ.get('FA_PVE_AI_SRC','/home/sam/tars/work/ba-dev/replicas/codex/work/ba-tool-verification-20261102/toolkit/sources/BrokenArrowAI'))
 AI_FILES=['ba_tactics.lua','ba_roles.lua','ba_doctrine.lua','ba_field.lua','ba_mind.lua','ba_brain.lua']
 TERRAIN=Path(__file__).resolve().parent/'pve_terrain'
-def ai_code(scene,aggr=None):
+# Middle zones first (Osama 28 Nov 2026 16:2x PST: "preprogram each map AI to target the middle zones", "prioritize"). Each map's build bakes the
+# centre of each side's ground spawns; a zone the AI does not hold gets up to MIDDLE_BONUS points when it lies halfway between them (share of
+# the way from the AI's side 0.5), falling to 0 at 0.25 / 0.75 (zones near either side's spawns get none). A free zone scores 100.
+MIDDLE_BONUS=30
+def sides(objects):
+    """Centre (x, z) of Bravo's (AI) and Alpha's (human) ground spawns."""
+    out={}
+    for team in ('Bravo team','Alpha team'):
+        tid=next(o['_uid'] for o in objects if o.get('_type')==3 and o['_dname']==team)
+        sp=[o['pos'] for o in objects if o.get('_type')==10 and o['team']['id']==tid and 5 not in o.get('spawnType2',[])]
+        assert sp,(team,'no ground spawn')
+        out[team]=(sum(q['X'] for q in sp)/len(sp),sum(q['Z'] for q in sp)/len(sp))
+    return out['Bravo team'],out['Alpha team']
+def ai_code(scene,aggr=None,side=None):
     """One Lua chunk: PvE flag + baked terrain + the AI modules + the commander (tools/deploy_lua.py order).
     aggr: the vs AI difficulty's zone scores (AGGRESSION), or None for the toolkit's own."""
     parts=['BA_FA_PVE = true   -- Freedom Arrow PvE: the AI commands the Bravo players',
            f'FA_AGGR = {{ enemy = {aggr[0]}, km = {aggr[1]} }}   -- vs AI difficulty (pve.py AGGRESSION)' if aggr else 'FA_AGGR = nil',
+           (f'FA_SIDES = {{ ai = {{ x = {side[0][0]:.1f}, z = {side[0][1]:.1f} }}, human = {{ x = {side[1][0]:.1f}, z = {side[1][1]:.1f} }}, middle = {MIDDLE_BONUS} }}'
+            '   -- spawn centres: middle zones first (pve.py MIDDLE_BONUS)') if side else 'FA_SIDES = nil',
            (TERRAIN/f"ba_terrain_{scene.replace(' ','_')}.lua").read_text(encoding='utf-8')]
     parts+=[(AI_SRC/'ai'/f).read_text(encoding='utf-8') for f in AI_FILES]
     code='\n'.join(parts)
@@ -347,7 +362,16 @@ def ai_code(scene,aggr=None):
                 ("    if free then score = 100 elseif not mine then score = 85 else score = 25 end\n",
                  "    if free then score = 100 elseif not mine then score = (FA_AGGR and FA_AGGR.enemy) or 85 else score = 25 end\n"),
                 ("      score = score - (dist(centre, o.pos) / 1000.0) * CFG.DISTANCE_PENALTY\n",
-                 "      score = score - (dist(centre, o.pos) / 1000.0) * ((FA_AGGR and FA_AGGR.km) or CFG.DISTANCE_PENALTY)\n")):
+                 "      score = score - (dist(centre, o.pos) / 1000.0) * ((FA_AGGR and FA_AGGR.km) or CFG.DISTANCE_PENALTY)\n"
+                 # Middle zones first (MIDDLE_BONUS): share of the way from the AI's spawns to the human's, 0.5 = halfway.
+                 "    end\n"
+                 "    if FA_SIDES ~= nil and not mine and o.pos ~= nil then\n"
+                 "      local da = math.sqrt((o.pos.x - FA_SIDES.ai.x) ^ 2 + (o.pos.z - FA_SIDES.ai.z) ^ 2)\n"
+                 "      local dh = math.sqrt((o.pos.x - FA_SIDES.human.x) ^ 2 + (o.pos.z - FA_SIDES.human.z) ^ 2)\n"
+                 "      if da + dh > 1 then\n"
+                 "        local off = math.abs(da / (da + dh) - 0.5)\n"
+                 "        if off < 0.25 then score = score + FA_SIDES.middle * (1 - off / 0.25) end\n"
+                 "      end\n")):
         assert code.count(a)==1,('BrokenArrowAI changed: '+a[:40]);code=code.replace(a,b)
     return code
 def pve_header(objects,players,budget=None):
@@ -500,12 +524,12 @@ def add_purchase(nodes,objects,scene,players,cards,after=None,doctrine=None,budg
                                       p('UnitGroup',f'FAPVEBUY{k+1}'),p('CargoUnitGroup',f'FAPVEBUY{k+1}C'),p('assign','False')],-2000.0,y)
         wire(spawn,'UnitInfo',lua,'output_1');wire(spawn,'targetVec',lua,'output_2');wire(spawn,'in',lua,'out');wire(spawn,'PlayerOwner',player,'out')
 
-def add_ai(nodes,scene,aggr=None):
+def add_ai(nodes,objects,scene,aggr=None):
     """start.flow -> LuaNode(AiTick, looped, code embedded so no file path is needed); its error output re-enters it."""
     start=[b['id'] for b in nodes['b'] if b['nnKey']=='start'];assert len(start)==1,start
     nid=max(b['id'] for b in nodes['b'])+1
     nodes['b'].append({'v':0,'nnKey':'LuaNode','px':-3000.0,'py':3600.0,'id':nid,'rtpt':True,'props_v2':[
-        p('EnterMethod','AiTick'),p('Loop','True'),p('Code',ai_code(scene,aggr)),p('hotreload','False')]})
+        p('EnterMethod','AiTick'),p('Loop','True'),p('Code',ai_code(scene,aggr,sides(objects))),p('hotreload','False')]})
     nodes['c'].append({'a':nid,'b':start[0],'c':'in','d':'flow','e':start[0]})
     nodes['c'].append({'a':nid,'b':nid,'c':'in','d':'error','e':nid})
     return nid
@@ -669,7 +693,7 @@ def build_random(game,out,settings):
             for k,title in enumerate(DOCTRINES):
                 add_waves(n,o,players,(starts[k],'out2'),opening(WAVES[title],AI_CARDS[title]),orders=False)
                 add_purchase(n,o,h['map'],players,AI_CARDS[title],after=(starts[k],'out2'),doctrine=title)
-            add_ai(n,h['map'])
+            add_ai(n,o,h['map'])
             if kind==2:configure_slots(o,m,players)
             C.check_spawns(flavor,h,o)
             C.check_limit(flavor,desc)
@@ -706,7 +730,7 @@ def build_vsai(game,out,settings):
             h,n,o,m=copy.deepcopy(sk)
             st=[b['id'] for b in n['b'] if b['nnKey']=='start'];assert len(st)==1
             add_waves(n,o,size,(st[0],'flow'),opening(WAVES[title],AI_CARDS[title]),orders=False)
-            add_ai(n,h['map'],AGGRESSION[diff]);add_purchase(n,o,h['map'],size,AI_CARDS[title],budget=budget)
+            add_ai(n,o,h['map'],AGGRESSION[diff]);add_purchase(n,o,h['map'],size,AI_CARDS[title],budget=budget)
             C.check_spawns(lflavor,h,o);C.check_limit(lflavor,ldesc)
             C.stamp(h,m,lflavor,str(uuid.uuid5(uuid.NAMESPACE_URL,lflavor)),ldesc,'Freedom Arrow',3,False)
             C.write(out,lflavor,h,o,n,m)
@@ -720,7 +744,7 @@ def build_vsai(game,out,settings):
             st=[b['id'] for b in n['b'] if b['nnKey']=='start'];assert len(st)==1
             # opening force sized for the map (as `players` = team size), bought for the one AI player
             add_waves(n,o,size,(st[0],'flow'),opening(WAVES[title],AI_CARDS[title]),orders=False)
-            add_ai(n,h['map'],AGGRESSION[diff]);add_purchase(n,o,h['map'],size,AI_CARDS[title],budget=budget)
+            add_ai(n,o,h['map'],AGGRESSION[diff]);add_purchase(n,o,h['map'],size,AI_CARDS[title],budget=budget)
             configure_slots(o,m,1)
             C.check_spawns(flavor,h,o)
             C.check_limit(flavor,desc)
@@ -744,14 +768,14 @@ def build(game,out):
             if kind==3:
                 start=[b['id'] for b in n['b'] if b['nnKey']=='start'];assert len(start)==1
                 waves=add_waves(n,o,players,(start[0],'flow'),opening(WAVES[title],AI_CARDS[title]) if ai else WAVES[title],orders=not ai)
-                if ai:add_ai(n,h['map']);add_purchase(n,o,h['map'],players,AI_CARDS[title])   # the base Skirmish flavor: bots, no deployment pause
+                if ai:add_ai(n,o,h['map']);add_purchase(n,o,h['map'],players,AI_CARDS[title])   # the base Skirmish flavor: bots, no deployment pause
             else:
                 # Waves start when the deployment pause ends: the delay that unpauses the game.
                 off=[b['id'] for b in n['b'] if b['nnKey']=='pauseGame' and any(q['k']=='val' and q['v']=='False' for q in b['props_v2'])];assert len(off)==1,off
                 wait=[c['b'] for c in n['c'] if c['a']==off[0] and c['d']=='out2'];assert len(wait)==1,wait
                 st=[b['id'] for b in n['b'] if b['nnKey']=='start'];assert len(st)==1
                 waves=add_waves(n,o,players,(st[0],'flow') if ai else (wait[0],'out2'),opening(WAVES[title],AI_CARDS[title]) if ai else WAVES[title],orders=not ai)
-                if ai:add_ai(n,h['map']);add_purchase(n,o,h['map'],players,AI_CARDS[title])
+                if ai:add_ai(n,o,h['map']);add_purchase(n,o,h['map'],players,AI_CARDS[title])
                 configure_slots(o,m,players)
             C.check_spawns(flavor,h,o)
             C.check_limit(flavor,desc)
