@@ -844,6 +844,7 @@ internal sealed class LauncherForm : Form
         try
         {
             _launcher.TurnOffMods(dir, Log);
+            VanillaPrefs.ResetHangar(dir, Log);   // 1.1.21: FA's saved indoor hangar would leave vanilla on a blue menu
             RefreshCard();
             if (!LauncherService.EnsureSteam())
             {
