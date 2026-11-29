@@ -28,6 +28,33 @@ static class HangarIndoors
 {
     internal const string Name="BasicHangarIndoors";
     const string Label="Basic Hangar (Indoors)",LabelZh="基础机库（室内）",Basic="HangarMain",Pref="hangar_environment",Marker="fa_hangar_indoors_default_v1";
+    // 0.9.8b (Osama 29 Nov 2026 04:3x, thread 1567745029781454889: "peple blue screen when swapping to vanilla from our mod", QQ: 如果选择不加载模组
+    // 游玩原版会蓝屏): the game keeps the chosen hangar's name in PlayerPrefs "hangar_environment". With the mod off, vanilla does not have
+    // BasicHangarIndoors, so a saved "BasicHangarIndoors" leaves the vanilla main menu on its blue background. The game's own key now never
+    // keeps our name: Tick writes HangarMain back (and remembers the choice in "fa_hangar_indoors_chosen"); AddHangar, which runs just before
+    // the game reads the key at main menu start, puts BasicHangarIndoors back for the modded session.
+    const string Chosen="fa_hangar_indoors_chosen";
+    static float nextTick;
+    public static void Tick()
+    {
+        if(Time.unscaledTime<nextTick)return;
+        nextTick=Time.unscaledTime+2f;
+        try
+        {
+            if(env!=null&&!string.IsNullOrEmpty(env.CurrentHangarEnvironmentName))   // only once a hangar is loaded
+            {
+                int c=Active()?1:0;
+                if(PlayerPrefs.GetInt(Chosen,-1)!=c)PlayerPrefs.SetInt(Chosen,c);
+            }
+            if(PlayerPrefs.HasKey(Pref)&&PlayerPrefs.GetString(Pref)==Name)
+            {
+                PlayerPrefs.SetInt(Chosen,1);PlayerPrefs.SetString(Pref,Basic);PlayerPrefs.Save();
+                if(!loggedVanillaSafe){loggedVanillaSafe=true;MelonLogger.Msg("FREEDOM_ARROW_HANGAR_INDOORS saved hangar set back to HangarMain for vanilla (choice kept in fa_hangar_indoors_chosen)");}
+            }
+        }
+        catch(Exception e){if(!loggedVanillaSafe){loggedVanillaSafe=true;MelonLogger.Warning("FREEDOM_ARROW_HANGAR_INDOORS vanilla-safe pref: "+e.Message);}}
+    }
+    static bool loggedVanillaSafe;
     static EnvironmentService env;
     static bool busy,loggedSpawn,loggedClear;
 
@@ -90,9 +117,11 @@ static class HangarIndoors
             if(PlayerPrefs.GetInt(Marker,0)!=1)
             {
                 string was=PlayerPrefs.HasKey(Pref)?PlayerPrefs.GetString(Pref):"(none)";
-                PlayerPrefs.SetString(Pref,Name);PlayerPrefs.SetInt(Marker,1);PlayerPrefs.Save();
+                PlayerPrefs.SetString(Pref,Name);PlayerPrefs.SetInt(Marker,1);PlayerPrefs.SetInt(Chosen,1);PlayerPrefs.Save();
                 MelonLogger.Msg($"FREEDOM_ARROW_HANGAR_INDOORS default set once: {was} -> {Name}");
             }
+            else if(PlayerPrefs.GetInt(Chosen,0)==1&&PlayerPrefs.GetString(Pref,Basic)==Basic)
+                PlayerPrefs.SetString(Pref,Name);   // the modded session shows the player's indoor choice; Tick saves HangarMain again for vanilla
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_HANGAR_INDOORS add failed: "+e);}
     }
