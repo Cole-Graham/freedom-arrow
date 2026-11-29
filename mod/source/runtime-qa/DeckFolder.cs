@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using HarmonyLib;
 using Il2CppBrokenArrow.Client.Ecs.Decks;
+using Il2CppBrokenArrow.Client.Ecs.Decks.Models;
 using MelonLoader;
 namespace FreedomArrow;
 // 0.9.0-dev.3 (Osama, 14 November 2026: "make sure that we don't touch vanilla folder, automatically").
@@ -20,7 +21,47 @@ static class DeckFolder
     public static void Install(HarmonyLib.Harmony h)
     {
         h.Patch(AccessTools.Method(typeof(DeckService),nameof(DeckService.Initialize)),prefix:new HarmonyMethod(typeof(DeckFolder),nameof(Before)){priority=Priority.First});
+        // Osama 28 Nov 2026 16:0x "every time I put a new build I feel like my deck is losing units": InitAllDeckDataModels runs TryFixDeck on every
+        // deck at start and SAVES each deck it fixed, so a unit the running build hides, moves to another spec or does not have yet is cut from the
+        // file for good. While the decks load, the fix stays in memory only (the deck plays as this build allows) and the file keeps every unit,
+        // so they come back in a build that has them. Saves the player makes later are not touched.
+        h.Patch(AccessTools.Method(typeof(DeckService),nameof(DeckService.InitAllDeckDataModels)),prefix:new HarmonyMethod(typeof(DeckFolder),nameof(LoadStart)),finalizer:new HarmonyMethod(typeof(DeckFolder),nameof(LoadEnd)));
+        h.Patch(AccessTools.Method(typeof(DeckService),nameof(DeckService.SaveDeck)),prefix:new HarmonyMethod(typeof(DeckFolder),nameof(NoSaveWhileLoading)));
         MelonLogger.Msg("FREEDOM_ARROW_DECK_FOLDER: hook installed; mod decks live in Decks/"+Sub);
+    }
+    static bool loading;static int kept;
+    static void LoadStart(){loading=true;kept=0;}
+    static Exception LoadEnd(Exception __exception)
+    {
+        loading=false;
+        if(kept>0)MelonLogger.Msg($"FREEDOM_ARROW_DECK_FOLDER: {kept} deck(s) needed changes for this build; changed in memory only, the files keep every unit");
+        return __exception;
+    }
+    static bool NoSaveWhileLoading(DeckDataModel deckModel,ref bool __result)
+    {
+        if(!loading)return true;
+        kept++;__result=true;
+        try{MelonLogger.Msg($"FREEDOM_ARROW_DECK_FOLDER: deck '{deckModel?.Name}' not re-saved at load (units this build lacks stay in the file)");}catch{}
+        return false;
+    }
+    // A copy of every mod deck before the game loads them, in Decks/FreedomArrow/backup/<UTC time>, only when a deck changed since the last copy.
+    static void Snapshot(string mod)
+    {
+        try
+        {
+            var files=Directory.GetFiles(mod,"*.dek",SearchOption.TopDirectoryOnly).OrderBy(f=>f,StringComparer.Ordinal).ToArray();
+            if(files.Length==0)return;
+            string sig=string.Join("|",files.Select(f=>Path.GetFileName(f)+":"+new FileInfo(f).Length+":"+File.GetLastWriteTimeUtc(f).Ticks));
+            string root=Path.Combine(mod,"backup"),last=Path.Combine(root,"last.txt");
+            Directory.CreateDirectory(root);
+            if(File.Exists(last)&&File.ReadAllText(last)==sig)return;
+            string to=Path.Combine(root,DateTime.UtcNow.ToString("yyyyMMdd-HHmmss"));
+            Directory.CreateDirectory(to);
+            foreach(var f in files)File.Copy(f,Path.Combine(to,Path.GetFileName(f)),true);
+            File.WriteAllText(last,sig);
+            MelonLogger.Msg($"FREEDOM_ARROW_DECK_FOLDER: {files.Length} deck(s) backed up to {to}");
+        }
+        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_DECK_FOLDER backup: "+e.Message);}
     }
     static void Before(DeckService __instance)
     {
@@ -44,6 +85,7 @@ static class DeckFolder
                 }
                 File.WriteAllText(Path.Combine(mod,Marker),$"Freedom Arrow copied {copied} vanilla decks here on {DateTime.UtcNow:O}. Delete this file to copy missing vanilla decks again.\n");
             }
+            Snapshot(mod);
             int have=Directory.GetFiles(mod,"*.dek",SearchOption.TopDirectoryOnly).Length;
             MelonLogger.Msg($"FREEDOM_ARROW_DECK_FOLDER: decks={mod}; trash={__instance._deckTrashPath}; imported={copied}; mod_decks={have}; vanilla folder not used");
             DiagnosticLog.Write("deck_folder",new{mod,trash=__instance._deckTrashPath,imported=copied,mod_decks=have});
