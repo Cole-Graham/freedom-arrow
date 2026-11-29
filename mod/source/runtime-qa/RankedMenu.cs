@@ -23,7 +23,11 @@ namespace FreedomArrow;
 static partial class RankedMenu
 {
     // TEST BUILD: ranked runs on the test hub (faqueue-test.service, /hubs/test). ThirdPartyGuard points ArrowQueue here while this is set.
-    public const bool TestHub=false;   // Lateralus 22 Nov 2026 19:4x: "for the next dev build, it should be the real server not the test server anymore"
+    // Lateralus 28 Nov 2026 16:2x ("for dev builds, can we move them to a test server permanently so we can test new maps and changes to various
+    // multiplayer systems"): every build whose version has a '-' suffix (dev, test, release candidate: 0.9.8-dev.12, 0.9.8-rc.1) uses the test hub;
+    // a public release (0.9.8, 0.9.8b) uses the live hub. The version is the one stamped into this DLL (MelonInfo), so it is known before anything
+    // else runs. Before: one switch for all builds (false since 22 Nov 19:4x).
+    public static readonly bool TestHub=(System.Reflection.CustomAttributeExtensions.GetCustomAttribute<MelonInfoAttribute>(typeof(Runtime).Assembly)?.Version??"").Contains('-');
     // ArrowQueue only uses its SignalR hub when the address ends in /hubs/game (Signal.On); otherwise it falls back to its old REST API.
     public const string TestHubRoot="https://freedomarrow.app/hubs/test/hubs";
 
