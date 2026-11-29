@@ -1194,6 +1194,8 @@ import osama_marines_qmk_1127;osama_marines_qmk_1127.apply(t,g,ok,rec)
 import osama_tiger_brigade_1127;osama_tiger_brigade_1127.apply(t,g,ok,rec)
 # ---------- ZTZ-98 Heavy CAB, 135 pts, front 650 / 850, APFSDS 400 / 350 (Osama 28 Nov 15:3x). After every price / armour section. See osama_ztz98_1128.py.
 osama_ztz98_1128.apply(t,g,ok,rec)
+# ---------- Type 100 CSV base 145 -> 160, loadout rows follow (Osama 28 Nov 16:0x). See osama_type100_price_1128.py.
+import osama_type100_price_1128;osama_type100_price_1128.apply(t,g,ok,rec)
 import unit_standards
 import roc_hook;roc_hook.apply(t,g,ok,rec,recheck=lambda:(disposable_launchers_1123.check(t,ok,a.vanilla),weapon_coverage_check.check(t,patches,ok),unit_standards.check(t,ok,rec)),version=V)
 # ---------- Ground optics Proposal W (Lateralus 28 Nov 2026 10:4x, "Ok queue up W proposal"): tiers 900/1300/1450/1650/2300/2800 -> 450/700/925/1375/1950/2500,
