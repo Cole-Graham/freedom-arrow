@@ -18,12 +18,16 @@ namespace FreedomArrow;
 // 0.9.8b (Osama 29 Nov 2026 04:2x PST, thread 1567745029781454889: "we need an others category to the create a lobby system, far to the left
 // of 1v1 ... this is for workshop items and all other maps that arent FA"): an "Others" tab, leftmost. A map that is not in the FA map list
 // (workshop and vanilla maps) is only in Others; before, it was in every tab.
+// 0.9.8b test (Osama 29 Nov 2026 05:0x PST: "THE OTHERS BUTTON DOESNT WORK OR RESPOND TO ANY CLICKS" / "Just make it an all button or something that
+// opens the old map browser"): Others was always empty, because ArrowQueue offers only Steam Workshop maps (on Vengeance 14 offered, 223 disk
+// maps left out), and those are FA maps; an empty tab ignores clicks. Others is now "All": in a lobby (MapCategories) it closes this picker
+// and opens the game's own Scenario selection, with every map; from the menu's Create a lobby it shows every map ArrowQueue offers.
 static class LobbyMapTabs
 {
-    static readonly string[] Sizes={"Others","1v1","2v2","3v3","4v4","PvE"};
+    static readonly string[] Sizes={"All","1v1","2v2","3v3","4v4","PvE"};
     static string Label(string size)=>size=="4v4"?"4v4/5v5":size;
-    static float Width(string size)=>size=="4v4"?96f:size=="Others"?84f:64f;
-    static MethodInfo show,button;static FieldInfo win,openToSearch,orange,dim;static MethodInfo showOpen;
+    static float Width(string size)=>size=="4v4"?96f:64f;
+    static MethodInfo show,button,dismiss;public static Action PendingAll;static Action allHandler;static FieldInfo win,openToSearch,orange,dim;static MethodInfo showOpen;
     // Thumbnails with a scroll bar (Lateralus 28 Nov 2026 18:1x: "the create a lobby menu removes the thumbnails and turns it into a list, can you
     // add a scroll bar instead so all maps can keep their thumbnail"). ShowMaps draws picture cards only up to 6 maps; above that it draws text
     // rows in a scrolled box (7 lines of 56 px). For Create a lobby the rows are replaced by ArrowQueue's own cards (Panels.Card, so MapLabels
@@ -37,7 +41,7 @@ static class LobbyMapTabs
     {
         var panels=AccessTools.TypeByName("ArrowQueue.Panels");var kit=AccessTools.TypeByName("ArrowQueue.UiKit");var page=AccessTools.TypeByName("ArrowQueue.ModPage");
         show=panels==null?null:AccessTools.Method(panels,"ShowMaps");button=kit==null?null:AccessTools.Method(kit,"TextButton");
-        win=panels==null?null:AccessTools.Field(panels,"_win");openToSearch=panels==null?null:AccessTools.Field(panels,"OpenToSearch");showOpen=panels==null?null:AccessTools.Method(panels,"ShowOpen");
+        win=panels==null?null:AccessTools.Field(panels,"_win");openToSearch=panels==null?null:AccessTools.Field(panels,"OpenToSearch");showOpen=panels==null?null:AccessTools.Method(panels,"ShowOpen");dismiss=panels==null?null:AccessTools.Method(panels,"Dismiss");
         orange=page==null?null:AccessTools.Field(page,"Orange");dim=page==null?null:AccessTools.Field(page,"Dim");
         if(show==null||button==null||win==null||openToSearch==null||showOpen==null||orange==null||dim==null||show.GetParameters().Length!=6)
         {MelonLogger.Error("FREEDOM_ARROW_LOBBY_TABS: ArrowQueue map window not found; Create a lobby shows every map in one list");return;}
@@ -46,14 +50,15 @@ static class LobbyMapTabs
         content=AccessTools.Field(panels,"_content");lines=AccessTools.Field(panels,"_lines");scroll=AccessTools.Field(panels,"_scroll");
         track=AccessTools.Field(panels,"_track");thumb=AccessTools.Field(panels,"_thumb");thumbImg=AccessTools.Field(panels,"_thumbImg");
         if(new object[]{card,box,applyScroll,content,lines,scroll,track,thumb,thumbImg}.Any(x=>x==null))MelonLogger.Error("FREEDOM_ARROW_LOBBY_TABS: ArrowQueue card/scroll members not found; more than 6 maps stay a text list");
-        MelonLogger.Msg("FREEDOM_ARROW_LOBBY_TABS installed: Create a lobby has Others / 1v1 / 2v2 / 3v3 / 4v4/5v5 / PvE tabs");
+        MelonLogger.Msg("FREEDOM_ARROW_LOBBY_TABS installed: Create a lobby has All / 1v1 / 2v2 / 3v3 / 4v4/5v5 / PvE tabs");
     }
     static string SizeOf(object m)
     {
         var name=m?.GetType().GetProperty("Name")?.GetValue(m) as string??"";
-        return MapSizes.SizeOf(name) is string s&&Sizes.Contains(s)?s:"Others";   // a map that is not in the FA list (workshop, vanilla) is in Others only
+        return MapSizes.SizeOf(name) is string s&&Sizes.Contains(s)?s:"All";   // a map that is not in the FA list (workshop, vanilla) is in All only
     }
-    static int Count(string size){int n=0;foreach(var m in full)if(SizeOf(m)==size)n++;return n;}
+    static bool In(object m,string size)=>size=="All"||SizeOf(m)==size;
+    static int Count(string size){int n=0;foreach(var m in full)if(In(m,size))n++;return n;}
     static void Before(object[] __args)
     {
         if(broken||!(__args[5] is true)||__args[0] is not IList maps)return;
@@ -62,13 +67,13 @@ static class LobbyMapTabs
             if(!again)
             {
                 full=(IList)Activator.CreateInstance(maps.GetType())!;foreach(var m in maps)full.Add(m);
-                def=__args[1];onPick=__args[2];onCancel=__args[3];mode=__args[4] as string;
-                if(full.Cast<object>().All(m=>SizeOf(m)=="Others")){full=null;return;}   // no FA maps at all: ArrowQueue's own list
+                def=__args[1];onPick=__args[2];onCancel=__args[3];mode=__args[4] as string;allHandler=PendingAll;PendingAll=null;
+                if(full.Cast<object>().All(m=>SizeOf(m)=="All")){full=null;return;}   // no FA maps at all: ArrowQueue's own list
                 tab=SizeOf(def) is {} d&&Count(d)>0?d:Sizes.First(s=>Count(s)>0);
             }
             if(full==null)return;
             maps.Clear();
-            foreach(var m in full)if(SizeOf(m)==tab)maps.Add(m);
+            foreach(var m in full)if(In(m,tab))maps.Add(m);
         }
         catch(Exception x){broken=true;full=null;MelonLogger.Error("FREEDOM_ARROW_LOBBY_TABS_FAILED: one list from now on. "+x.Message);}
     }
@@ -148,7 +153,14 @@ static class LobbyMapTabs
     static bool cardsLogged;
     static void Switch(string size)
     {
-        if(broken||full==null||size==tab||Count(size)==0)return;
+        if(broken||full==null)return;
+        if(size=="All"&&allHandler!=null)
+        {
+            try{var open=allHandler;dismiss?.Invoke(null,null);full=null;open();MelonLogger.Msg("FREEDOM_ARROW_LOBBY_TABS: All -> the game's Scenario selection");}
+            catch(Exception x){MelonLogger.Error("FREEDOM_ARROW_LOBBY_TABS: All failed: "+(x.InnerException??x).Message);}
+            return;
+        }
+        if(size==tab||Count(size)==0)return;
         try
         {
             bool open=(bool)openToSearch.GetValue(null)!;   // ShowMaps resets the "open to the mod search" box; keep the player's choice
