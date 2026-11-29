@@ -126,6 +126,9 @@ ICONS = {'ROC CM-11': 'cm11', 'ROC CM-12': 'cm12', 'ROC CM-21': 'cm21', 'ROC CM-
          'ROC Land Sword II': 'lsw2', 'ROC M110A2': 'm110a2', 'ROC M60A3 TTS': 'm60a3', 'ROC Hsiung Feng IIE': 'hf2e', 'ROC MTWV': 'mtwv',
          'ROC UH-60M': 'uh60m', 'ROC AH-64E': 'ah64e', 'ROC AH-1W': 'ah1w', 'ROC EC225': 'ec225', 'ROC F-16A': 'f16a', 'ROC F-16V': 'f16v',
          'ROC F-5F': 'f5f', 'ROC F-CK-1': 'fck1', 'ROC Mirage 2000-5': 'mirage', 'ROC C-130HE': 'c130', 'ROC Chung Hsiang II': 'chx2'}
+# Shawn 28 Nov 16:1x/16:18: card art of every ROC vehicle/aircraft with its own model (not the vanilla-model types AH-64E, F-16V, UH-60M, AH-1W),
+# rendered from the model at vanilla card scale (runtime-qa/icons/FA_ROC_VEH_<SLUG>-Portrait.png, CardIcons.cs).
+VEH_PORTRAITS = [n for n, s in ICONS.items() if s not in ('ah64e', 'f16v', 'uh60m', 'ah1w')]
 SPEC_NAME = 'ROC Joint Arms Coastal'
 # Shawn 28 Nov 12:2x: other languages 'ROCA JAB & ROCMC COC', Chinese the whole string (LangNames.cs WholeInChinese).
 SPEC_UI = 'ROCA JAB & ROCN LCC 聯兵營及濱海作戰指揮部'   # Shawn 28 Nov 14:4x: other languages 'ROCA JAB & ROCN LCC', Chinese the whole string
@@ -215,6 +218,8 @@ def apply(t, g, ok, rec):
         g.put('Units', res[name]['unit'], {'ThumbnailFileName': 'FA_PLA_VEH_ROC_' + slug.upper()}); res[name]['icon'] = slug
     for name, key in INF_ICONS.items():
         g.put('Units', res[name]['unit'], {'ThumbnailFileName': 'FA_PLA_INF_ROC_' + key}); res[name]['icon'] = key.lower()
+    for name in VEH_PORTRAITS:
+        g.put('Units', res[name]['unit'], {'PortraitFileName': f"FA_ROC_VEH_{ICONS[name].upper()}-Portrait"}); res[name]['portrait'] = ICONS[name]
     for name, key in PORTRAITS.items():
         g.put('Units', res[name]['unit'], {'PortraitFileName': f'FA_ROC_INF_{key}-Portrait'}); res[name]['portrait'] = key
     for base, blabel, bpic, vars_ in VARIANTS:
