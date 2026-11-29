@@ -40,5 +40,7 @@ def check(t, ok, vanilla_dir):
         v = van.get(r['Id'])
         (kept if v and (v['UnitId'], v['WeaponId'], v['Quantity']) == (r['UnitId'], r['WeaponId'], r['Quantity']) else bad).append((r['UnitId'], U[r['UnitId']]['HUDName'], W[r['WeaponId']]['HUDName'], r['Quantity'], carriers[(r['UnitId'], r['WeaponId'])]))
     ok(not bad, ('disposable launchers must be one round per carrier: add carriers, not Quantity', bad))
-    ok(sorted((k[0], k[2], k[3]) for k in kept) == [(122, 'MRO-Z', 4), (358, 'RPO-M', 2)], ('vanilla multi-round disposable rows with carriers', kept))
+    # Ognemetchiki MRO-Z x4 becomes one round per carrier in osama_ognemetchiki_1128.py (28 Nov: 6 men, 6 MRO-Z), which runs after the first
+    # call of this check; the RPO-M loadout stays vanilla.
+    ok(sorted((k[0], k[2], k[3]) for k in kept) in ([(122, 'MRO-Z', 4), (358, 'RPO-M', 2)], [(358, 'RPO-M', 2)]), ('vanilla multi-round disposable rows with carriers', kept))
     return kept
