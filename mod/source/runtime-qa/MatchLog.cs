@@ -40,14 +40,15 @@ static class MatchLog
     public static void Install(HarmonyLib.Harmony harmony,string root,string session)
     {
         file=Path.Combine(root,"diagnostics",$"match-{session}.log");
-        harmony.Patch(AccessTools.Method(typeof(LabelSystem),"Update")??throw new MissingMethodException("LabelSystem.Update"),
-            postfix:new HarmonyMethod(typeof(MatchLog),nameof(After)));
-        MelonLogger.Msg("FREEDOM_ARROW_MATCH_LOG installed: unit snapshot every 5 s in battle -> "+Path.GetFileName(file));
+        // 29 Nov 2026 (Osama "fix the snapshots"): the LabelSystem.Update postfix stopped firing about 160 s into every online match (Cold Harbor
+        // 9976348: 28-33 snapshots on all 8 clients, then nothing for 14 minutes), so the snapshots now run from the mod's own LateUpdate and the
+        // local player comes from GameController.GameSession. The harmony parameter stays for the call site.
+        MelonLogger.Msg("FREEDOM_ARROW_MATCH_LOG installed: unit snapshot every 5 s in battle (mod tick) -> "+Path.GetFileName(file));
     }
 
     public static void Flush(){try{lock(line)w?.Flush();}catch{}}
 
-    static void After(LabelSystem __instance)
+    public static void Tick()
     {
         if(broken||!Runtime.IsApplied||Time.unscaledTime<next)return;
         next=Time.unscaledTime+Every;
@@ -55,7 +56,7 @@ static class MatchLog
         try
         {
             var ctx=Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext;if(ctx==null||ctx._isDisposed)return;
-            var me=__instance._sessionContext?.CurrentPlayer;if(me==null)return;
+            var me=Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession?.CurrentPlayer;if(me==null)return;
             if(world!=ctx.Pointer)
             {
                 try{units?.Dispose();}catch{}
