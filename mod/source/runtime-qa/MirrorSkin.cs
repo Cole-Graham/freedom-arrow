@@ -15,6 +15,8 @@ namespace FreedomArrow;
 // UserData/FreedomArrow/mirror-skins.json; edits are read again while the game runs (every 2 s), for tuning.
 // 16 Nov 2026 (dev.29 on Osama's PC): UnitV3 ignores the mask slot (masks with opposite channels looked the same), so "shader": "HDRP/Lit"
 // builds the copy on HDRP Lit instead: _BaseColorMap = albedo, _MaskMap = mask (HDRP layout: R metallic, G occlusion, B detail, A smoothness).
+// 29 Nov 2026 (ROC M1A2T, Osama: "recreate the M41D style camo and tetures onto the M1A2T Abrams"): a unit may have several entries, one per
+// material prefix (the Abrams has one albedo atlas for LOD0 and another for the far LODs); "mask" is optional on the UnitV3 path (albedo only).
 static class MirrorSkin
 {
     sealed class Entry
@@ -39,14 +41,14 @@ static class MirrorSkin
         var list=new List<Entry>();
         foreach(var n in JsonNode.Parse(File.ReadAllText(f))!["skins"]!.AsArray())
         {
-            var e=new Entry{unit=(string)n!["unit"]!,prefix=(string)n["prefix"]!,albedo=(string?)n["albedo"]??"",mask=(string)n["mask"]!,all=(bool?)n["all"]??false,shader=(string?)n["shader"]??""};
+            var e=new Entry{unit=(string)n!["unit"]!,prefix=(string)n["prefix"]!,albedo=(string?)n["albedo"]??"",mask=(string?)n["mask"]??"",all=(bool?)n["all"]??false,shader=(string?)n["shader"]??""};
             e.options=n["options"]?.AsArray().Select(x=>(string)x!).ToArray()??Array.Empty<string>();
             e.exclude=n["exclude"]?.AsArray().Select(x=>(string)x!).ToArray()??Array.Empty<string>();
             if(n["floats"] is JsonObject fl)foreach(var kv in fl)e.floats[kv.Key]=(float)kv.Value!;
             list.Add(e);
         }
         entries=list;texs.Clear();mats.Clear();
-        foreach(var v in views)v.e=entries.FirstOrDefault(e=>e.unit==v.e.unit)??v.e;
+        foreach(var v in views)v.e=entries.FirstOrDefault(e=>e.unit==v.e.unit&&e.prefix==v.e.prefix)??v.e;
         foreach(var v in views)if(v.on){Restore(v);v.on=false;}
         if(logs++<20)DiagnosticLog.Write("mirror_skin_config",new{skins=list.Count});
     }
@@ -56,8 +58,8 @@ static class MirrorSkin
         {
             if(unitData==null||unitModel?.PrefabRootScript==null)return;
             // Match by unit name or id: a loadout option with ReplaceUnitName (dev.32 "F-22 Symbiote") may rename the unit.
-            var e=entries.FirstOrDefault(x=>x.unit==unitData.Name||x.unit==unitData.Id.ToString());if(e==null)return;
-            views.Add(new View{root=unitModel.PrefabRootScript.gameObject,data=unitData,e=e,until=Time.realtimeSinceStartup+5f});
+            foreach(var e in entries)if(e.unit==unitData.Name||e.unit==unitData.Id.ToString())
+                views.Add(new View{root=unitModel.PrefabRootScript.gameObject,data=unitData,e=e,until=Time.realtimeSinceStartup+5f});
         }
         catch(Exception x){if(logs++<20)DiagnosticLog.Write("mirror_skin_failed",new{where="hook",error=x.Message});}
     }
@@ -112,7 +114,7 @@ static class MirrorSkin
                     {
                         c=new Material(m){name="FA_MIRROR "+n,hideFlags=HideFlags.HideAndDontSave};
                         if(v.e.albedo!="")c.SetTexture("Layer_A97CDC25",Tex(v.e.albedo,false));
-                        c.SetTexture("Layer_4C4561B0",Tex(v.e.mask,true));
+                        if(v.e.mask!="")c.SetTexture("Layer_4C4561B0",Tex(v.e.mask,true));
                         foreach(var kv in v.e.floats)c.SetFloat(kv.Key,kv.Value);
                     }
                     mats[(v.e,m.Pointer)]=c;

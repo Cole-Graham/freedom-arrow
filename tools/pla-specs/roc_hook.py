@@ -45,7 +45,7 @@ def apply(t,g,ok,rec,recheck,version):
 
 def release_has_roc(gameplay,assets):
     """What a public release must not contain (package.py runs this for every version without a '-'): rows in the ROC ID blocks in any constants
-    table, ROC entries in models.json, and ROC model files. Returns the offending names; empty means clean."""
+    table, ROC entries in models.json, ROC model files, and ROC skin pictures and mirror-skins.json entries. Returns the offending names; empty means clean."""
     from pipeline.tables import FIELD_TO_FILE
     bad=[]
     with zipfile.ZipFile(gameplay) as gz:
@@ -53,6 +53,10 @@ def release_has_roc(gameplay,assets):
         for tab,fn in FIELD_TO_FILE.items():
             n='UserData/FreedomArrow/constants/'+fn
             if n in names:bad+=[f'{tab} {k}' for k,v in json.loads(gz.read(n)).items() if v is not None and reserved_owner(tab,int(k))=='roc']
+        # ROC M1A2T camo (29 Nov 2026): skin pictures and mirror-skins.json entries for ROC units.
+        bad+=[n for n in names if re.search(r'UserData/FreedomArrow/FA_ROC_',n)]
+        if 'UserData/FreedomArrow/mirror-skins.json' in names:
+            bad+=['mirror-skins '+e['unit'] for e in json.loads(gz.read('UserData/FreedomArrow/mirror-skins.json'))['skins'] if e['unit'].startswith('ROC ')]
     with zipfile.ZipFile(assets) as az:
         bad+=[k for k in json.loads(az.read('UserData/FAModels/models.json')) if k.startswith('ROC ')]
         bad+=[n for n in az.namelist() if re.search(r'UserData/FAModels/(.*/)?(m_roc_|roc_|w_roc_|ROC_)|-roc\.json$',n)]

@@ -88,7 +88,7 @@ with zipfile.ZipFile(base) as z:
         k=f.relative_to(SRC).as_posix()
         if f.read_bytes()!=z.read(k):override[k]=f.read_bytes()
     for name in ['channel.json','pla-build.json','pla-spec-assignments.json',f'pla-{V}.json']:k='UserData/FreedomArrow/'+name;override[k]=(SRC/k).read_bytes()
-    # nlos.json: NLOS trait list (0.8.0-dev.7). projectile-health.json: interceptable missile HP; spaag-weapons.json: SPAAG card DPS and burst refill (Lateralus missile-hp tests, 15 Nov 2026). dazzler.json: ZTZ-99A laser dazzler (Osama 16 Nov 2026). mirror-skins.json + FA_F22_MIRROR_*.png: F-22 mirror-finish option (Osama 16 Nov 2026, MirrorSkin.cs).
+    # nlos.json: NLOS trait list (0.8.0-dev.7). projectile-health.json: interceptable missile HP; spaag-weapons.json: SPAAG card DPS and burst refill (Lateralus missile-hp tests, 15 Nov 2026). dazzler.json: ZTZ-99A laser dazzler (Osama 16 Nov 2026). mirror-skins.json + FA_F22_MIRROR_*.png: F-22 mirror-finish option (Osama 16 Nov 2026, MirrorSkin.cs). FA_ROC_M1A2T_*.png: ROC M1A2T camo (Osama 29 Nov 2026).
     # compatibility.json: game build pins (BA 1.2.2.1 port, 16 Nov 2026: dev.19 shipped the old GameAssembly pin because this file was carried from the base).
     # squad-reload.json: written by batch_0_9_5b from 0.9.8-dev.1 (Reserve Marines LAW 5 -> 8 carriers, Lateralus 26 Nov 2026); before, taken from the base package.
     # game-config.json: from 0.9.0-dev.36 it carries StressRecoveryMultiplier (Lateralus 17 Nov 2026); before, it was taken from the base package.
@@ -96,6 +96,17 @@ with zipfile.ZipFile(base) as z:
     # parser with the old 5-value file and the whole detection hook failed (Lateralus 28 Nov 2026). spotting-caps.json: Proposal W, from 0.9.8.
     for k in ('UserData/FreedomArrow/detection-config.json','UserData/FreedomArrow/spotting-caps.json','UserData/FreedomArrow/optics-names.json','UserData/FreedomArrow/game-config.json','UserData/FreedomArrow/squad-reload.json','UserData/FreedomArrow/nlos.json','UserData/FreedomArrow/projectile-health.json','UserData/FreedomArrow/spaag-weapons.json','UserData/FreedomArrow/dazzler.json','UserData/FreedomArrow/compatibility.json','UserData/FreedomArrow/plane-refund.json','UserData/FreedomArrow/sead-overkill.json','UserData/FreedomArrow/helicopter-range.json','UserData/FreedomArrow/mirror-skins.json','UserData/FreedomArrow/skin-donors.json','UserData/FreedomArrow/FA_F22_MIRROR_ALBEDO.png','UserData/FreedomArrow/FA_F22_MIRROR_MASK.png','UserData/FreedomArrow/FA_F22_MIRROR_LITMASK.png'):
         if (SRC/k).exists() and (k not in z.namelist() or (SRC/k).read_bytes()!=z.read(k)):override[k]=(SRC/k).read_bytes()
+    # ROC M1A2T camo (Osama 29 Nov 2026, MirrorSkin.cs): dev and test builds only, like the rest of ROC; a release or RC gets mirror-skins.json
+    # without the 'ROC ...' entries and no FA_ROC_*.png (roc_hook.release_has_roc refuses either).
+    _msk='UserData/FreedomArrow/mirror-skins.json';_ms=json.loads((SRC/_msk).read_text())
+    if roc_hook.dev_version(V):
+        for f in sorted((SRC/'UserData/FreedomArrow').glob('FA_ROC_*.png')):
+            k=f.relative_to(SRC).as_posix()
+            if k not in z.namelist() or f.read_bytes()!=z.read(k):override[k]=f.read_bytes()
+    else:
+        _ms['skins']=[e for e in _ms['skins'] if not e['unit'].startswith('ROC ')];_b=(json.dumps(_ms,indent=2,ensure_ascii=False)+'\n').encode()
+        if _msk not in z.namelist() or _b!=z.read(_msk):override[_msk]=_b
+        else:override.pop(_msk,None)
     # China voice lines (Osama 16 Nov 2026 19:56 PST, dev.34): tools/china-voice/stage.py writes ChinaVoice/ and china-voices.json; ChinaVoice.cs plays them.
     # dev.35 warning sounds (AlertSounds.cs): nuclear announcements by faction, C-RAM ballistic alarm, Burke aircraft alarm.
     # Loading screens (Osama 18 Nov 2026, LoadingScreens.cs): UserData/FreedomArrow/loading/*.png replace every vanilla loading picture.
@@ -123,6 +134,8 @@ with zipfile.ZipFile(base) as z:
     retired_scenarios=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/scenarios/') and not n.endswith('/') and n not in built]
     # 0.9.0-dev.43 (Osama 18 Nov: Delta loading screen 'third hand'): the loading folder is exact, so a replaced picture leaves the package.
     retired_scenarios+=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/loading/') and not n.endswith('/') and not (SRC/n).is_file()]
+    # ROC skin pictures from a dev base leave a release or RC (see the ROC M1A2T camo note above).
+    if not roc_hook.dev_version(V):retired_scenarios+=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/FA_ROC_')]
     conquest=ROOT/'maps/source/UserData/FAConquestPrototype'
     settings=(conquest/'settings.json').read_bytes();compat=json.loads((conquest/'compatibility.json').read_text())
     compat['UserData/FAConquestPrototype/settings.json']=sha(settings)
