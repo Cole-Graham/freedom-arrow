@@ -99,7 +99,7 @@ CARDS = {
 # Unit fields set on a card after the copy. Shawn 28 Nov 03:0x: EC225 seats 30 -> 19 (the Mi-38T template has 30).
 UNIT_SET = {'ROC EC225': {'InfantrySlots': 19},
             # Shawn 28 Nov 19:5x: 'Change the 9 people of CM-32, CM-33 and CM-34 to 6 people' (transport links follow: squads of 7+ no longer ride them)
-            'ROC CM-32': {'InfantrySlots': 6}, 'ROC CM-33': {'InfantrySlots': 6}, 'ROC CM-34': {'InfantrySlots': 6}}
+            'ROC CM-32': {'InfantrySlots': 7}, 'ROC CM-33': {'InfantrySlots': 7}, 'ROC CM-34': {'InfantrySlots': 7}}   # Shawn 28 Nov 21:0x: 6 -> 7
 # Shawn 28 Nov 19:5x: optics of the M60-family tanks to the FA MBT standard, sensor 23 (Medium+ 925 m after Proposal W) instead of the M60A1's 2 (700 m).
 SENSOR_SET = {'ROC CM-11': (2, 23), 'ROC CM-12': (2, 23), 'ROC M60A3 TTS': (2, 23)}
 REMOVED = set()   # 27 Nov 02:2x the CM-33 card was removed; 27 Nov 18:4x it comes back as a CM-32 variant (VARIANTS)
@@ -122,7 +122,7 @@ PORTRAITS = {'ROC Reserver': 'RESERVER', 'ROC Reserver Kestrel': 'RESERVER', 'RO
              'ROC Reserve Marine': 'RESERVE_MARINE', 'ROC Mech. Riflemen': 'MECH_RIFLEMEN', 'ROC Mech. Riflemen T112': 'MECH_RIFLEMEN',
              'ROC SF Snipers M107': 'SF_SNIPERS', 'ROC Marine Frogmen CQC': 'MARINE_FROGMEN',
              'ROC FGM-148 Team': 'FGM148_TEAM', 'ROC SMAW Team': 'SMAW_TEAM', 'ROC TOW-2A Team': 'TOW2A_TEAM',
-             'ROC DMS Team': 'DMS_TEAM'}   # his 27 Nov DMS art (cards/DMS刺針.jpg), missed until 28 Nov 20:3x   # Shawn 28 Nov 19:5x: the real TOW-2A art   # Shawn 28 Nov 16:5x (TOW-2A file was a copy of the SMAW art: waiting)
+             'ROC DMS Team': 'DMS_TEAM', 'ROC ASSC': 'ASSC'}   # Shawn 28 Nov 21:0x: ASSC card art (centre crop, no BROKEN ARROW mark)   # his 27 Nov DMS art (cards/DMS刺針.jpg), missed until 28 Nov 20:3x   # Shawn 28 Nov 19:5x: the real TOW-2A art   # Shawn 28 Nov 16:5x (TOW-2A file was a copy of the SMAW art: waiting)
 # Shawn 28 Nov 16:5x: his infantry unit icons (runtime-qa/icons/FA_PLA_INF_ROC_<KEY>.png + _OUTLINE, seeded by ChinaUi; work/roc-20261125/inf-icons/make.py).
 # Loadout variants show their base card's icon. SF Section: no file yet (keeps the vanilla Pararescue icon).
 INF_ICONS = {'ROC ASSC': 'ASSC', 'ROC Marine': 'MARINE', 'ROC Marine AT': 'MARINE', 'ROC Mech. Riflemen': 'MECH_RIFLEMEN',
