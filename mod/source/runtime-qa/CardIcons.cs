@@ -41,6 +41,9 @@ static class CardIcons
         ("FA_F14-Portrait","FA_F14-Portrait.png"),
         ("FA_F14-Portrait_BASIC","FA_F14-Portrait.png"),
         ("FA_F14-Portrait_HOVER","FA_F14-Portrait.png"),
+        // J-50 card label (Osama 29 Nov 2026 00:0x "the unit ICON"): white silhouette from its battle model, tools/icons-src/make_j50_label.py.
+        ("FA_CN_J50-Label","FA_CN_J50-Label.png"),
+        ("outline\\FA_CN_J50-Label","FA_CN_J50-Label.png"),
         ("FA_SU75-Label","FA_SU75-Label.png"),
         ("outline\\FA_SU75-Label","FA_SU75-Label.png"),
         ("FA_SU47-Label","FA_SU47-Label.png"),
@@ -367,10 +370,10 @@ static class CardIcons
     }
     static Sprite Make(string address)
     {
-        bool cutout=address is "FA_SU75-Label.png" or "FA_SU47-Label.png" or "FA_SU57D-Label.png" or "FA_YF23-Label.png" or "FA_F14-Label.png" or "FA_X47-Label.png" or "FA_KARATEL-Label.png" or "FA_XM30-Label.png" or "FA_ABRAMSX-Label.png" or "FA_LOSAT-Label.png" or "FA_BLACK_EAGLE-Label.png";
+        bool cutout=address is "FA_SU75-Label.png" or "FA_CN_J50-Label.png" or "FA_SU47-Label.png" or "FA_SU57D-Label.png" or "FA_YF23-Label.png" or "FA_F14-Label.png" or "FA_X47-Label.png" or "FA_KARATEL-Label.png" or "FA_XM30-Label.png" or "FA_ABRAMSX-Label.png" or "FA_LOSAT-Label.png" or "FA_BLACK_EAGLE-Label.png";
         var tex=new Texture2D(2,2,TextureFormat.RGBA32,cutout){name=address,wrapMode=TextureWrapMode.Clamp,filterMode=cutout?FilterMode.Trilinear:FilterMode.Bilinear};
         // Preserve the approved source PNGs exactly. Mirror only these aircraft label textures for native right-facing UI.
-        bool mirror=address is "FA_SU75-Label.png" or "FA_SU47-Label.png" or "FA_SU57D-Label.png" or "FA_YF23-Label.png" or "FA_F14-Label.png";
+        bool mirror=address is "FA_SU75-Label.png" or "FA_CN_J50-Label.png" or "FA_SU47-Label.png" or "FA_SU57D-Label.png" or "FA_YF23-Label.png" or "FA_F14-Label.png";
         if(!ImageConversion.LoadImage(tex,(Il2CppStructArray<byte>)png[address],!cutout))throw new InvalidOperationException("icon did not decode: "+address);
         if(cutout)
         {
