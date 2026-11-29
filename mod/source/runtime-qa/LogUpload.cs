@@ -122,6 +122,24 @@ static class LogUpload
         return found;
     }
 
+    // "Wine/Proton <version>" when ntdll exports wine_get_version (Proton players: Osama, End), else the Windows version.
+    [System.Runtime.InteropServices.DllImport("kernel32.dll",CharSet=System.Runtime.InteropServices.CharSet.Ansi)] static extern IntPtr GetModuleHandleA(string name);
+    [System.Runtime.InteropServices.DllImport("kernel32.dll",CharSet=System.Runtime.InteropServices.CharSet.Ansi)] static extern IntPtr GetProcAddress(IntPtr module,string name);
+    static string osName;
+    static string Os()
+    {
+        if(osName!=null)return osName;
+        try
+        {
+            var f=GetProcAddress(GetModuleHandleA("ntdll.dll"),"wine_get_version");
+            if(f!=IntPtr.Zero){var get=System.Runtime.InteropServices.Marshal.GetDelegateForFunctionPointer<WineVersion>(f);osName="Wine/Proton "+System.Runtime.InteropServices.Marshal.PtrToStringAnsi(get());}
+            else osName="Windows "+Environment.OSVersion.Version;
+        }
+        catch{osName="Windows";}
+        return osName;
+    }
+    [System.Runtime.InteropServices.UnmanagedFunctionPointer(System.Runtime.InteropServices.CallingConvention.Cdecl)] delegate IntPtr WineVersion();
+
     static void Post(byte[] body,string sid,string ses,string d,string pl,string ver,string kind,string st,string map,long match,int timeout)
     {
         var req=new HttpRequestMessage(HttpMethod.Post,Url){Content=new ByteArrayContent(body)};
@@ -129,6 +147,7 @@ static class LogUpload
         req.Headers.TryAddWithoutValidation("X-FA-Key",Key);
         H("SteamId",sid);H("Session",ses);H("Day",d);H("Player",pl);H("Version",ver);H("Kind",kind);H("Started",st);H("Map",map);
         H("Match",match==0?"":match.ToString());H("Mods",string.Join(",",mods.Select(m=>m.Split(' ')[0].Split('/')[1])));
+        H("Os",Os());   // Osama 29 Nov 2026 13:09 ("we also record linux users right?"): Windows or Wine/Proton, so the log list can be filtered by it
         using var cts=new CancellationTokenSource(TimeSpan.FromSeconds(timeout));
         var res=http.Send(req,cts.Token);
         if(!res.IsSuccessStatusCode)throw new HttpRequestException($"HTTP {(int)res.StatusCode}");
