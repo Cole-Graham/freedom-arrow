@@ -44,6 +44,36 @@ static class InfantryGuard
     // slot 0 of one of the local player's infantry squads: the same invalid handle the Cold Harbor squad had. Without the guard this stops the
     // whole simulation on the next frame; with it, FREEDOM_ARROW_INFANTRY_GUARD names the unit and the game goes on. Never fires online.
     static float testCooldown;static bool testOff;
+    // 29 Nov 15:08 F9 test: with four systems guarded the match ran on for 2 min, then the transport unloading system
+    // (UnitUnloadingSystem.UnloadInfantry/UnloadSoldier) and the LOD switch (BaLodGroup.SetInfantrySoldiersState) hit the same bad handle and the
+    // match froze again. Every system that walks Soldiers[] trips on it, so guarding them one by one cannot hold. Repair instead: after the
+    // ECS update, each squad the guard caught has every bad slot (EntityId < 0, or a dead/foreign entity) overwritten with a healthy soldier
+    // of the same squad. Entity is an 8-byte value (no object pointer), so the in-place array write needs no GC barrier. The squad then shows
+    // one soldier twice (cosmetic); the soldier count (AliveSoldierCount) and health are not touched.
+    static readonly List<Entity> repairQueue=new();static int repaired;
+    public static void Repair()
+    {
+        if(repairQueue.Count==0)return;
+        foreach(var unit in repairQueue)
+        {
+            try
+            {
+                if(!unit.IsAlive||!unit.Has<InfantryUnitComponent>())continue;
+                var arr=NativeEcs.Read<InfantryUnitComponent>(unit).Soldiers;if(arr==null||arr.Length==0)continue;
+                int n=arr.Length;var good=new List<int>();var bad=new List<int>();
+                for(int i=0;i<n;i++){var e=arr[i];bool ok=e.EntityId>=0&&e.WorldId==unit.WorldId&&e.IsAlive;(ok?good:bad).Add(i);}
+                if(bad.Count==0)continue;
+                if(good.Count==0){MelonLogger.Error($"FREEDOM_ARROW_INFANTRY_GUARD repair impossible for unit {unit.EntityId}: no healthy soldier in {n} slots");continue;}
+                long src=System.Runtime.InteropServices.Marshal.ReadInt64(arr.Pointer+0x20+8*good[0]);
+                foreach(int i in bad)System.Runtime.InteropServices.Marshal.WriteInt64(arr.Pointer+0x20+8*i,src);
+                repaired+=bad.Count;
+                MelonLogger.Warning($"FREEDOM_ARROW_INFANTRY_GUARD repaired unit {unit.EntityId}: {bad.Count} bad soldier slot(s) [{string.Join(",",bad)}] now point at slot {good[0]} ({repaired} slot(s) repaired this session)");
+                DiagnosticLog.Write("infantry_guard_repair",$"unit {unit.EntityId} slots {string.Join(",",bad)} -> {good[0]}");
+            }
+            catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_INFANTRY_GUARD repair failed: "+e.Message);}
+        }
+        repairQueue.Clear();
+    }
     public static void Tick()
     {
         try
@@ -92,6 +122,7 @@ static class InfantryGuard
             long key=(((long)unitEntity.WorldId<<32)|(uint)unitEntity.EntityId)^((long)(__originalMethod?.DeclaringType?.Name.GetHashCode()??0)<<40);
             seen[key]=seen.TryGetValue(key,out var n)?n+1:1;
             if(seen[key]==1){MelonLogger.Warning("FREEDOM_ARROW_INFANTRY_GUARD system "+__originalMethod?.DeclaringType?.Name);Describe(unitEntity,__exception);}
+            if(repairQueue.Count<64)repairQueue.Add(unitEntity);
             if(Time.unscaledTime>=nextSummary)
             {
                 nextSummary=Time.unscaledTime+60f;
