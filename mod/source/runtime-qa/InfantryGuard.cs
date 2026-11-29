@@ -44,7 +44,8 @@ static class InfantryGuard
             testCooldown=Time.unscaledTime+2f;
             string marker=Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory,"FreedomArrow","diagnostics","guard-test.txt");
             if(!File.Exists(marker))return;
-            if(MatchLog.FightId!=0){MelonLogger.Warning("FREEDOM_ARROW_INFANTRY_GUARD TEST refused: online match");return;}
+            // Skirmish is a private room with bots (0.9.8): allowed when this player is the only human; never with another human in the room.
+            if(MatchLog.FightId!=0&&MatchLog.Humans!=1){MelonLogger.Warning($"FREEDOM_ARROW_INFANTRY_GUARD TEST refused: online match with {MatchLog.Humans} human(s)");return;}
             var ctx=Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext;if(ctx==null||ctx._isDisposed){MelonLogger.Warning("FREEDOM_ARROW_INFANTRY_GUARD TEST: no battle");return;}
             var me=Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession?.CurrentPlayer;
             var set=ctx.GetEntities().With<InfantryUnitComponent>().With<UnitComponent>().AsSet();Entity pick=default;bool found=false;

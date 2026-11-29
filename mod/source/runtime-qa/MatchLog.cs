@@ -35,7 +35,7 @@ static class MatchLog
     static readonly HashSet<IntPtr> players=new();
     static readonly System.Text.StringBuilder line=new(8192);
     public static string File=>file;
-    public static long FightId;
+    public static long FightId;public static int Humans=-1;   // humans in the room at the battle start (-1 unknown)
 
     public static void Install(HarmonyLib.Harmony harmony,string root,string session)
     {
@@ -101,14 +101,14 @@ static class MatchLog
         {
             Il2CppBrokenArrow.Shared.Ecs.Services.Session.TryGetService<NetworkRoomService>(out var room,false);
             var st=room?.State;
-            if(st==null){FightId=0;w.WriteLine("H offline");return;}
+            if(st==null){FightId=0;Humans=0;w.WriteLine("H offline");return;}
             FightId=st.FightId;
             w.WriteLine($"H fight {st.FightId} map {st.Map?.Name}|{st.Map?.SceneName} scenario {st.ScenarioMeta?.Name}|{st.ScenarioMeta?.Guid}|{st.ScenarioMeta?.WorkshopId} mode {st.GameMode} lobby {st.LobbyType} seed {st.Seed} host {st.HostId} suddenDeath {st.SuddenDeath}");
             if(st.ScenarioPublicOptions!=null)foreach(var kv in st.ScenarioPublicOptions)w.WriteLine($"O {kv.Key} {kv.Value?.Type} {kv.Value?.Value}");
-            var all=st._allClientsWithBots??st._allClients;
+            var all=st._allClientsWithBots??st._allClients;Humans=0;
             if(all!=null)foreach(var kv in all)
             {
-                var c=kv.Value;if(c==null)continue;
+                var c=kv.Value;if(c==null)continue;if(!c.IsBot)Humans++;
                 w.WriteLine($"C {c.Id} {c.TeamSide} {c.Country} {(c.IsBot?"bot":"human")} online={c.Online} deserter={c.Deserter} slot={c.SlotIdx} app={c.AppVersion} puid={c.ProductUserId} {c.Name}");
             }
         }
