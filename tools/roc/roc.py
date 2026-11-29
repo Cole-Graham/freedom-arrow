@@ -266,11 +266,15 @@ def apply(t, g, ok, rec):
 # A ROC gun with no game model of its own is a renamed copy of the closest base-game US gun (no DLC guns), so it looks and shoots like that gun.
 # Shawn 25 Nov 03:3x: "Kestrel-1 is actually Taiwanese version of M72A4, can duplicate the data from M72A4" (the game has no M72A4; vanilla M72A3,
 # FA name M72A7, 66 mm HEAT, base game); "T74 is Taiwan's licensed version of the Belgian FN MAG" (vanilla Ksp 58B = FN MAG, base-game model).
+# AXMC 764 (ROC audit 28 Nov): the deck AXMC (Snaiperu komanda, .338 LM round 389, 60 rounds); 640 was an off-deck 7.62 variant (round 343).
 DONOR = {'M4A1': 50, 'T91': 50, 'T91 CQC': 67, 'T91K1': 70, 'T-112': 70, 'T65K2': 362, 'T75': 60, 'T75 SFAW': 53, 'T74': 643, 'M203': 58,
          'T85': 58, 'MGL-140': 68, 'Kestrel-1': 1019, 'Kestrel-2': 59, 'M72A3 LAW': 1019, 'M72A4 LAW': 1019, 'M72A10 LAW': 212, 'APILAS': 631, 'Javelin': 62,
-         'Javelin LWCLU': 659, 'TOW-2A': 205, 'SMAW': 61, 'DMS FIM-92K': 65, 'REPR-20': 57, 'AXMC': 640, 'M107': 56, 'M1014': 45, 'Flashbang': 590}
+         'Javelin LWCLU': 659, 'TOW-2A': 205, 'SMAW': 61, 'DMS FIM-92K': 65, 'REPR-20': 57, 'AXMC': 764, 'M107': 56, 'M1014': 45, 'Flashbang': 590}
 # Shawn 27 Nov 18:0x: "make the damage, penetration and accuracy of Kestrel-1 a bit better than M72A3": its own copy of the 66mm HEAT round
 # (M72A3 6.5 damage, 300 penetration, 2.0 m dispersion). The M72A3 LAW cards keep the shared vanilla round.
+# ROC audit 28 Nov: a gun kept for its model but firing a standard round (shared row, no copy). T-112 (M4A1 Mod. II model) fires the plain
+# 5.56 round 16 (1.2) like Shawn's card, not the Mod. II special-forces round 357 (1.5).
+AMMO_ROW = {'T-112': 16}
 AMMO_EDIT = {'Kestrel-1': {'HUDName': '66mm HEAT (Kestrel)', 'Damage': 7.0, 'PenetrationAtMinRange': 325.0, 'PenetrationAtGroundRange': 325.0,
                            'DispersionHorizontalRadius': 1.7, 'DispersionVerticalRadius': 1.7}}
 PARENT_MODELS = {'ROC SMAW Team'}   # squads whose men take the parent's per-role soldier models (squads())
@@ -374,8 +378,10 @@ def squads(t, g, ok, res, rows):
             src = min(sets, key=lambda u_: (-freq[frozenset(sets[u_])], u_))
             if src != min(sets) and name not in moved: moved[name] = (donor, min(sets), src); print(f'ROC DONOR AMMO {name}: weapon {donor} rows from unit {src} (the common round set), not unit {min(sets)}')
             for r in sorted(rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=donor), key=lambda r: (r['Order'], r['Id'])):
-                q = max(1, round(rounds[name] / n)) if name in rounds else r['Quantity']
-                aid = r['AmmunitionId']
+                # Shawn's counts are what the card shows = Quantity x carriers x HUDMultiplier (3 on rifle/MG rounds): his Mech. Riflemen 'T75 2400'
+                # with 2 gunners = 400 per carrier, the FA M249 standard. ROC audit 28 Nov: dividing by carriers only gave 3x the ammo.
+                aid = AMMO_ROW.get(name, r['AmmunitionId'])
+                q = max(1, round(rounds[name] / n / (t['AmmunitionsJson'][aid].get('HUDMultiplier') or 1))) if name in rounds else r['Quantity']
                 if name in AMMO_EDIT:
                     if name not in made_ammo:
                         made_ammo[name] = g.add('AmmunitionsJson', t['AmmunitionsJson'][aid], {'Name': 'ROC ' + AMMO_EDIT[name]['HUDName'], **AMMO_EDIT[name]})
