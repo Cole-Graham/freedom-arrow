@@ -131,7 +131,7 @@ static class SpottingCap
     // name, then one row per card stealth 1 / 2 / 3 (quiet, open ground) and one per native air line (its localized label and value), each
     // with a bar whose length is the distance over max(2,600 m, the longest row). Bars are TextMeshPro text: U+2588 when the card font has it
     // (fallbacks searched), else '|' drawn tight. Any line that does not parse returns null, so the caller keeps the plain text.
-    static string barGlyph;
+    static string barGlyph;static bool halfBlock;
     static bool barsLogged;
     static string Bars(string text,float ground,float low,float high,float cap,float scale,Il2CppTMPro.TMP_Text probe)
     {
@@ -139,6 +139,7 @@ static class SpottingCap
         {
             var font=probe?.font;
             barGlyph=font!=null&&font.HasCharacter('\u2588',true,true)?"\u2588":"|";
+            halfBlock=barGlyph!="|"&&font!=null&&font.HasCharacter('\u258C',true,true);
         }
         var rows=text.Replace("\r","").Split('\n');
         var air=new List<(string label,float m)>();
@@ -160,11 +161,21 @@ static class SpottingCap
         float[] seen={1f,0.5f,1f/3f};
         var g=seen.Select(st=>MathF.Round(Math.Min(ground*st,cap)*scale)).ToArray();
         float full=Math.Max(2600f,g.Concat(air.Select(a=>a.m)).DefaultIfEmpty(0).Max());
-        bool solid=barGlyph!="|";int units=solid?10:24;
+        // Lateralus 28 Nov 2026 18:1x (in-game screenshot, dev.12): "the optic tooltip bars cover up the range value". In the game font a block is
+        // about 0.85 em, so 10 blocks (8.5 em) from 4.75 em ran under the right-aligned value (about 3.7 em) in the ~13.3 em text area. The bar is
+        // now at most 5 blocks (4.25 em, ending near 9 em), in half-block steps (U+258C) when the font has it, so a value up to "2600 m" stays clear.
+        bool solid=barGlyph!="|";int units=solid?5:12;
+        string Fill(float v)
+        {
+            if(!solid)return new string('|',Math.Max(1,(int)MathF.Round(units*v/full)));
+            int halves=Math.Clamp((int)MathF.Round(2*units*v/full),1,2*units);
+            if(!halfBlock)return new string(barGlyph[0],Math.Max(1,(halves+1)/2));
+            return new string(barGlyph[0],halves/2)+(halves%2==1?"\u258C":"");
+        }
         // Layout 1 (Lateralus 28 Nov 2026 15:1x "Ok queue up 1", work/optics-tooltip-1128/proposals.png): the card's text area is about 265 px
         // (16.7 em), so dev.11's value at <pos=14.5em> wrapped ("21" / "50 m"). Each row is one <nobr> line: a label of at most 4.5 em, the bar from
         // 4.75 em (10 blocks, about 6.6 em), then the value right-aligned on the same line (TextMeshPro: zero line height, then <align=right>).
-        string Row(string label,float v,string color)=>$"\n<nobr>{label}<pos=4.75em><color={color}>{(solid?"":"<cspace=-0.12em>")}{new string(barGlyph[0],Math.Max(1,(int)MathF.Round(units*v/full)))}{(solid?"":"</cspace>")}</color></nobr><line-height=0>\n<align=right><nobr>{v:0} m</nobr></align><line-height=100%>";
+        string Row(string label,float v,string color)=>$"\n<nobr>{label}<pos=4.75em><color={color}>{(solid?"":"<cspace=-0.12em>")}{Fill(v)}{(solid?"":"</cspace>")}</color></nobr><line-height=0>\n<align=right><nobr>{v:0} m</nobr></align><line-height=100%>";
         string Short(string label)=>label.Contains("Heli")?"Heli":label.Contains("Low")?"Low alt.":label.Contains("High")?"High alt.":label;   // English labels; other languages keep the game's own
         var sb=new System.Text.StringBuilder();
         sb.Append($"<color={t.color}>{t.name}</color>\n<size=85%><color=#9E9E9E>Ground, unit quiet, in the open</color></size>");
@@ -174,7 +185,7 @@ static class SpottingCap
             sb.Append("\n<size=85%><color=#9E9E9E>Air</color></size>");
             foreach(var a in air)sb.Append(Row(Short(a.label),a.m,"#80AAFF"));
         }
-        if(!barsLogged){barsLogged=true;MelonLogger.Msg($"FREEDOM_ARROW_OPTICS_BARS glyph {(solid?"U+2588":"'|' (font has no U+2588)")}; {air.Count} air rows; scale {full:0} m");}
+        if(!barsLogged){barsLogged=true;MelonLogger.Msg($"FREEDOM_ARROW_OPTICS_BARS glyph {(solid?"U+2588":"'|' (font has no U+2588)")}{(halfBlock?" + U+258C half steps":"")}, at most {units} per bar; {air.Count} air rows; scale {full:0} m");}
         return sb.ToString();
     }
     public static void CardAfter(UnitInfoCard __instance,Units __0)
