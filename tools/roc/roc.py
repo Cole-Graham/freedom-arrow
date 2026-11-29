@@ -43,7 +43,7 @@ CARDS = {
     # 9 reused US units
     'ROC M1167': ('M1167 HMMWV TOW', 6, 'Humvee TOW-2', None),
     'ROC JLTV': ('JLTV', 467, 'M-ATV', None),
-    'ROC M1A2T': ('M1A2T Abrams', 191, 'M1A2 SEP v3', 250),
+    'ROC M1A2T': ('M1A2T Abrams', 191, 'M1A2 SEP v3', 265),   # Shawn 28 Nov 19:5x: 250 -> 265, like the SEP v3 (Osama 27 Nov)
     'ROC M109A5': ('M109A5', 247, 'M109A6 Paladin', None),                            # sheet: M109A5Ö (DLC2)
     'ROC M109A7': ('M109A7 Paladin', 162, 'M109A7 Paladin', None),
     'ROC OH-58D': ('OH-58D Kiowa Warrior', 267, 'OH-58D Kiowa Warrior', None),
@@ -93,9 +93,15 @@ CARDS = {
     # Shawn 28 Nov 03:4x: "Add a new unit called MTWV to the ROC faction, using the existing MTV as the data template" (Navistar 7400 model,
     # ROC Mech. Riflemen driver baked into the cab). Added last.
     'ROC MTWV': ('MTWV', 390, 'MTV', None),
+    # Shawn 28 Nov 20:0x: "Please add AAV7 to ROC. Duplicate from US marine." (ROC Marine Corps AAV7A1; vanilla model and paint). Added last.
+    'ROC AAV7': ('AAV7A1', 78, 'AAVP-7A1', None),
 }
 # Unit fields set on a card after the copy. Shawn 28 Nov 03:0x: EC225 seats 30 -> 19 (the Mi-38T template has 30).
-UNIT_SET = {'ROC EC225': {'InfantrySlots': 19}}
+UNIT_SET = {'ROC EC225': {'InfantrySlots': 19},
+            # Shawn 28 Nov 19:5x: 'Change the 9 people of CM-32, CM-33 and CM-34 to 6 people' (transport links follow: squads of 7+ no longer ride them)
+            'ROC CM-32': {'InfantrySlots': 6}, 'ROC CM-33': {'InfantrySlots': 6}, 'ROC CM-34': {'InfantrySlots': 6}}
+# Shawn 28 Nov 19:5x: optics of the M60-family tanks to the FA MBT standard, sensor 23 (Medium+ 925 m after Proposal W) instead of the M60A1's 2 (700 m).
+SENSOR_SET = {'ROC CM-11': (2, 23), 'ROC CM-12': (2, 23), 'ROC M60A3 TTS': (2, 23)}
 REMOVED = set()   # 27 Nov 02:2x the CM-33 card was removed; 27 Nov 18:4x it comes back as a CM-32 variant (VARIANTS)
 # Shawn 27 Nov 18:0x: "make this as a customization of Mech. Riflemen rather than a separated unit" (also Marine AT -> Marine, Reserver Kestrel ->
 # Reserver). Vanilla pattern (Mech. Engineers 146 / CQC 708): the base card gets a "Squad loadout" modification (Type 7) whose options swap the whole
@@ -115,12 +121,13 @@ PORTRAITS = {'ROC Reserver': 'RESERVER', 'ROC Reserver Kestrel': 'RESERVER', 'RO
              'ROC SF Snipers': 'SF_SNIPERS', 'ROC SF Section': 'SF_SECTION', 'ROC SF Scout': 'SF_SCOUT', 'ROC Marine Frogmen': 'MARINE_FROGMEN',
              'ROC Reserve Marine': 'RESERVE_MARINE', 'ROC Mech. Riflemen': 'MECH_RIFLEMEN', 'ROC Mech. Riflemen T112': 'MECH_RIFLEMEN',
              'ROC SF Snipers M107': 'SF_SNIPERS', 'ROC Marine Frogmen CQC': 'MARINE_FROGMEN',
-             'ROC FGM-148 Team': 'FGM148_TEAM', 'ROC SMAW Team': 'SMAW_TEAM'}   # Shawn 28 Nov 16:5x (TOW-2A file was a copy of the SMAW art: waiting)
+             'ROC FGM-148 Team': 'FGM148_TEAM', 'ROC SMAW Team': 'SMAW_TEAM', 'ROC TOW-2A Team': 'TOW2A_TEAM'}   # Shawn 28 Nov 19:5x: the real TOW-2A art   # Shawn 28 Nov 16:5x (TOW-2A file was a copy of the SMAW art: waiting)
 # Shawn 28 Nov 16:5x: his infantry unit icons (runtime-qa/icons/FA_PLA_INF_ROC_<KEY>.png + _OUTLINE, seeded by ChinaUi; work/roc-20261125/inf-icons/make.py).
 # Loadout variants show their base card's icon. SF Section: no file yet (keeps the vanilla Pararescue icon).
 INF_ICONS = {'ROC ASSC': 'ASSC', 'ROC Marine': 'MARINE', 'ROC Marine AT': 'MARINE', 'ROC Mech. Riflemen': 'MECH_RIFLEMEN',
              'ROC Mech. Riflemen T112': 'MECH_RIFLEMEN', 'ROC Reserve Marine': 'RESERVE_MARINE', 'ROC Reserver': 'RESERVER',
-             'ROC Reserver Kestrel': 'RESERVER', 'ROC Marine Frogmen': 'MARINE_FROGMEN', 'ROC Marine Frogmen CQC': 'MARINE_FROGMEN'}   # 20:4x: "Art for SF Snipers M107 and Marine Frogmen CQC: yes"
+             'ROC Reserver Kestrel': 'RESERVER', 'ROC Marine Frogmen': 'MARINE_FROGMEN', 'ROC Marine Frogmen CQC': 'MARINE_FROGMEN',
+             'ROC SF Section': 'SF_SECTION'}   # Shawn 28 Nov 19:5x: SF Section icon; new Marine Frogmen icon (same file name)   # 20:4x: "Art for SF Snipers M107 and Marine Frogmen CQC: yes"
 ICONS = {'ROC CM-11': 'cm11', 'ROC CM-12': 'cm12', 'ROC CM-21': 'cm21', 'ROC CM-32': 'cm32', 'ROC CM-33': 'cm33', 'ROC CM-34': 'cm34',
          'ROC Antelope': 'antelope', 'ROC M41D': 'm41d', 'ROC Thunderbolt-2000': 'tb2000', 'ROC Kung Feng VI': 'kf6', 'ROC Tien Kung III': 'tk3',
          'ROC Land Sword II': 'lsw2', 'ROC M110A2': 'm110a2', 'ROC M60A3 TTS': 'm60a3', 'ROC Hsiung Feng IIE': 'hf2e', 'ROC MTWV': 'mtwv',
@@ -212,6 +219,10 @@ def apply(t, g, ok, rec):
                                    'Cost': d, 'Order': 1})
         res[base]['loadouts'] = [base, f'{var} (+{d})']
     for name, f in UNIT_SET.items(): g.put('Units', res[name]['unit'], f); res[name].update(f)
+    for name, (old, new) in SENSOR_SET.items():
+        su = [r for r in rows('SensorUnitsJson', UnitId=res[name]['unit']) if r['SensorId'] == old]
+        ok(len(su) == 1 and new in t['SensorsJson'], (name, 'sensor link', old, '->', new))
+        g.put('SensorUnitsJson', su[0]['Id'], {'SensorId': new}); res[name]['sensor'] = new
     # Shawn 28 Nov 03:3x: card icons of every ROC vehicle/aircraft that has its own model = white silhouettes rendered from that model
     # (work/roc-20261125/icons/roc_icons.py, runtime-qa/icons/FA_PLA_VEH_ROC_<SLUG>.png + _OUTLINE, seeded by ChinaUi).
     for name, slug in ICONS.items():
@@ -283,14 +294,14 @@ WEAPON_ORDER = ['DMS FIM-92K', 'T75', 'Kestrel-1', 'T91 CQC', 'T91K1', 'REPR-20'
                 'M72A3 LAW', 'T65K2', 'T75 SFAW', 'Kestrel-2']
 # name: (men, armour points, [main guns (name, men)], [extra weapons (name, men)], {weapon: rounds for the whole squad, from the card})
 SQUADS = {
-    'ROC DMS Team': (4, 8, [('M4A1', 4)], [('DMS FIM-92K', 1)], {'M4A1': 1800, 'DMS FIM-92K': 8}),
+    'ROC DMS Team': (4, 8, [('M4A1', 4)], [('DMS FIM-92K', 1)], {'M4A1': 1800, 'DMS FIM-92K': 6}),   # Shawn 28 Nov 19:5x: FA MANPADS standard 6 (Stinger team 2x3, Mech. Riflemen AA 1x6)
     'ROC Marine AT': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 2), ('Kestrel-2', 3), ('Javelin', 1)],   # Shawn 27 Nov 18:0x: Kestrel-2 = AT4-CS RS data
                       {'M4A1': 3600, 'T75': 3600, 'M203': 96, 'Kestrel-2': 3, 'Javelin': 2}),
     # the card lists T91 CQC x6 and M1014 x2 on 6 men: as the vanilla parent, 4 rifles + 2 shotguns; the flashbang takes one LAW slot
     'ROC Marine Frogmen CQC': (6, 10, [('T91 CQC', 4), ('M1014', 2)], [('M72A10 LAW', 5), ('Flashbang', 1)],
                                {'T91 CQC': 1920, 'M1014': 80, 'M72A10 LAW': 5, 'Flashbang': 1}),
     'ROC Marine Frogmen': (6, 8, [('T91K1', 3), ('REPR-20', 2), ('M107', 1)], [('APILAS', 3)],
-                           {'T91K1': 1440, 'REPR-20': 200, 'M107': 60, 'APILAS': 3}),
+                           {'T91K1': 1440, 'REPR-20': 200, 'M107': 40, 'APILAS': 3}),   # Shawn 28 Nov 19:5x: M107 60 -> 40, the FA M107 count
     'ROC Marine': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 2), ('Kestrel-1', 6)], {'M4A1': 3600, 'T75': 3600, 'M203': 96, 'Kestrel-1': 6}),
     'ROC Mech. Riflemen T112': (6, 8, [('T-112', 4), ('T75', 1), ('T74', 1)], [('MGL-140', 1), ('Kestrel-1', 4)],
                                 {'T-112': 2400, 'T75': 1200, 'T74': 1200, 'MGL-140': 120, 'Kestrel-1': 4}),
@@ -298,7 +309,7 @@ SQUADS = {
     'ROC Reserve Marine': (10, 6, [('M4A1', 7), ('T74', 3)], [('M72A3 LAW', 3)], {'M4A1': 3600, 'T74': 3600, 'M72A3 LAW': 3}),
     'ROC Reserver': (9, 6, [('T65K2', 6), ('T75', 3)], [('M72A3 LAW', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'M72A3 LAW': 3, 'T85': 144}),
     'ROC Reserver Kestrel': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 144}),
-    'ROC SF Scout': (3, 8, [('T91K1', 3)], [('Javelin LWCLU', 1)], {'T91K1': 1440, 'Javelin LWCLU': 3}),
+    'ROC SF Scout': (3, 8, [('T91K1', 3)], [('Javelin LWCLU', 1)], {'T91K1': 1440, 'Javelin LWCLU': 4}),   # Shawn 28 Nov 19:5x: 4 like Rangers Javelin
     'ROC SF Section': (6, 10, [('T91 CQC', 4), ('T75 SFAW', 1), ('AXMC', 1)], [('APILAS', 4), ('M1014', 1)],
                        {'T91 CQC': 1920, 'T75 SFAW': 1200, 'AXMC': 60, 'APILAS': 4, 'M1014': 80}),
     'ROC SF Snipers': (3, 8, [('T91K1', 1), ('REPR-20', 1), ('AXMC', 1)], [], {}),
