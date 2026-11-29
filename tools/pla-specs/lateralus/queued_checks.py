@@ -271,6 +271,8 @@ if m>=key('0.9.5-dev.34'):
         # PLA Light Brigade branch (Osama 26 Nov 2026 10:4x, pla_light_brigade_order_1126.py, checked there): weapon list order and death priority
         # re-set by the vanilla rule for the squads the branch re-kitted (Sea Dragons, Flying Tigers, Falcons, Taishan Eagles, Airborne, QLU-11 Team, Mountaineers).
         if m>=key('0.9.7l-dev.14'):_want={i:f for i,f in _want.items() if (_t.get(int(i)) or {}).get('UnitId') not in (1191,1187,1185,1203,1136,1140,1196)}
+        # Osama 29 Nov 2026 15:1x (osama_jiaolong_cqc2_1129.py, checked there): the Sea Dragons 1191 QJS-161 card row 2015397 is removed (QJS-161 leaves the kit).
+        if m>=key('0.9.8d-rc.2'):_want.pop('2015397',None)
         # The Mountaineers' PF-98 card row 2015457 stays (Osama 28 Nov 01:2x: dev.9 had removed it by mistake).
         bad+=[f'{_tab} {i} {k}={(_t.get(int(i)) or {}).get(k)} (want {v}, infantry_order_1122.py)' for i,f in _want.items() for k,v in f.items() if (_t.get(int(i)) or {}).get(k)!=v]
     # Lateralus 22 Nov 17:1x: QCW-05 = the KNT MP5SD6 amount (160), QBU-191 100 (infantry_ammo_1122.py).
