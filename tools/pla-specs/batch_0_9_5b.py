@@ -1234,6 +1234,8 @@ import optics_w_1128;spotting_caps,optics_names=optics_w_1128.apply(t,g,ok,rec)
 import cram_tier3_1128;cram_tier3_1128.apply(t,g,ok,rec)
 # ---------- Test units out of release and RC builds (Lateralus 28 Nov 14:2x: "test units should never be in any release builds or RC builds"). Last
 # card change, so later sections cannot add one back. See lateralus/release_content_1128.py.
+# ---------- PLARF INF tab: every card Medium+ optics (Osama 28 Nov 22:1x). See osama_plarf_inf_optics_1128.py.
+import osama_plarf_inf_optics_1128;osama_plarf_inf_optics_1128.apply(t,g,ok,rec)
 # ---------- US Marines / Reserve Marines two cards, loadout slot removed (Osama 28 Nov 22:0x). See osama_marines_split_1128.py.
 osama_marines_split_1128.finish(t,g,ok,rec)
 # ---------- No China TEST units in any build (Osama 28 Nov 21:5x). See osama_china_test_units_1128.py.
