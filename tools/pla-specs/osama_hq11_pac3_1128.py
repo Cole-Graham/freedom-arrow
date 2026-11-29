@@ -7,7 +7,8 @@ MaxSpeed 700 -> 800 (card 2880 km/h), acceleration 350 -> 600, muzzle 50 -> 100,
 (the PAC-3's terminal / active seeker). Range stays 925 raw low / high (card 1850; PAC-3 975 = 1950). Its name, icon, model, sound and effects stay.
 Launcher 'HQ-11' (2010583, HQ-11 only): MultiTargetTracking 2 -> 3, aim time 1.0 -> 0.5 s (the PAC-3 8-round launcher 366: 3 targets,
 SimultaneousTracking 1, 0.5 s; HQ-11 also has 8 rounds and the same 1.5-2.0 s between shots).
-Cards: HQ-22 (6000) PLAN & PLAGF Amphibious CAB (20) -> PLARF (19); HQ-9A (1233) PLARF (19) -> PLAN & PLAGF Amphibious CAB (20); counts unchanged.
+Cards: HQ-22 (6000) PLAN & PLAGF Amphibious CAB (20) -> PLARF (19), count unchanged; HQ-9A (1233) PLARF (19) -> PLAN & PLAGF Amphibious CAB (20),
+2 -> 3 cards (Osama 29 Nov 00:0x "HQ-9A should have 3 availability").
 Runs at the end."""
 HQ11, HQ11_W, HQ11_A, PAC3_A, PAC3_W = 1046, 2010583, 2010587, 263, 366
 COPY = ('Damage', 'StressDamage', 'PenetrationAtMinRange', 'PenetrationAtGroundRange', 'HealthAOERadius', 'StressAOERadius', 'RadioFuseDistance',
@@ -32,7 +33,8 @@ def apply(t, g, ok, rec):
     ok(SA[CARD9A]['UnitId'] == HQ9A and SA[CARD9A]['SpecializationId'] == PLARF and U[HQ9A]['HUDName'] == 'HQ-9A', 'HQ-9A card in PLARF')
     ok(len([r for r in SA.values() if r and r['UnitId'] in (HQ22, HQ9A)]) == 2, 'one card each')
     g.put('SpecializationAvailabilitiesJson', CARD22, {'SpecializationId': PLARF})
-    g.put('SpecializationAvailabilitiesJson', CARD9A, {'SpecializationId': PLAN})
+    ok(SA[CARD9A]['MaxAvailabilityXp0'] == 2, ('HQ-9A 2 cards before', SA[CARD9A].get('MaxAvailabilityXp0')))
+    g.put('SpecializationAvailabilitiesJson', CARD9A, {'SpecializationId': PLAN, 'MaxAvailabilityXp0': 3})   # Osama 29 Nov 00:0x "HQ-9A should have 3 availability"
     rec['osama_hq11_pac3_1128'] = {'hq11_round_before': before, 'hq11_round_after': {k: A[HQ11_A].get(k) for k in COPY},
                                    'hq11_launcher': {'MultiTargetTracking': [2, 3], 'AimTime': [1.0, 0.5]},
                                    'cards': {'HQ-22': [S[PLAN]['UIName'], S[PLARF]['UIName']], 'HQ-9A': [S[PLARF]['UIName'], S[PLAN]['UIName']]}}
