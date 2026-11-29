@@ -1192,6 +1192,8 @@ import osama_mbt_prices_1127;osama_mbt_prices_1127.apply(t,g,ok,rec)
 import osama_ztz100_ke_1127;osama_ztz100_ke_1127.apply(t,g,ok,rec)
 # ---------- ARWEN 37 rounds penetration 0 -> 20 (vanilla 40 mm GL) so attack and Fire Position orders can use them (Osama 27 Nov 21:4x). See osama_arwen_pen_1127.py.
 import osama_arwen_pen_1127;osama_arwen_pen_1127.apply(t,g,ok,rec)
+# ---------- ARWEN 37 smoke round damage 0.01 -> 0.1 so it fires like the less-lethal round (Osama 29 Nov 13:3x). See osama_arwen_smoke_dmg_1129.py.
+import osama_arwen_smoke_dmg_1129;osama_arwen_smoke_dmg_1129.apply(t,g,ok,rec)
 # ---------- Marines 陆战队 line squad QBZ-191 -> QMK (Osama 27 Nov 22:0x; weapons teams keep the QBZ-191). See osama_marines_qmk_1127.py.
 import osama_marines_qmk_1127;osama_marines_qmk_1127.apply(t,g,ok,rec)
 # ---------- Tiger Brigade (Marines): no PF-98, 3 QBZ-192 + 3 QJY-201 + QBU-203 + QLZ-87 (Osama 27 Nov 22:4x). See osama_tiger_brigade_1127.py.
