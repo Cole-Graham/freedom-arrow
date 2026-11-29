@@ -52,6 +52,13 @@ static class HangarIndoors
         try{return env!=null&&env.CurrentHangarEnvironmentName==Name;}catch{return false;}
     }
 
+    // Both basic hangars (the game's Basic Hangar and Basic Hangar (Indoors)) are the same Hangar_Main prefab (Osama 29 Nov 03:5x "remove the
+    // yellow strip in basic hanger modes").
+    static bool BasicHangar()
+    {
+        try{var n=env?.CurrentHangarEnvironmentName;return n==Name||n==Basic;}catch{return false;}
+    }
+
     // Prefix of InitHangarData (main menu start): add the hangar once per game start, then make it the default once per install.
     public static void AddHangar(EnvironmentService __instance)
     {
@@ -101,7 +108,7 @@ static class HangarIndoors
     // Every unit type uses the Aircraft spawn point while this hangar is shown.
     public static void Spawn(ArsenalUnitPreviewData __instance,UnitType __0,ref Transform __result)
     {
-        if(busy||!Active())return;
+        if(busy||!BasicHangar())return;
         busy=true;
         try
         {
@@ -110,7 +117,7 @@ static class HangarIndoors
             if(t!=null)
             {
                 HideStripe(t);
-                if(!plane)
+                if(!plane&&Active())
                 {
                     __result=t;
                     if(!loggedSpawn){loggedSpawn=true;MelonLogger.Msg($"FREEDOM_ARROW_HANGAR_INDOORS {__0} shown at the aircraft spot '{t.name}'");}
@@ -123,7 +130,7 @@ static class HangarIndoors
 
     // Osama 29 Nov 2026 03:4x ("for the next patch can we get rid of that yellow strip of paint running through the hanger?"): the yellow centre line
     // is 8 decals, Hangar_Main/Decals/'Decal yello road line7'..'14', all at x 87.4 from z 163 to 268, straight through PlanesSpawnPoint (87.3, 0,
-    // 209.9) (read from the defaultlocalgroup bundle). They are switched off once per hangar instance: every 'Decal yello road line*' child of the
+    // 209.9) (read from the defaultlocalgroup bundle). They are switched off once per hangar instance, in both basic hangars (BasicHangar()): every 'Decal yello road line*' child of the
     // hangar's Decals within 1.5 m of the spot's x. The other yellow lines (the cross line at z 156.9 and line15 at x 25) stay.
     static IntPtr stripeRoot;
     static void HideStripe(Transform spot)
