@@ -153,6 +153,10 @@ public sealed partial class Prototype
         {
             lastRoomStatus=state;Log("online_room_status",new{status=state,t=Time.unscaledTime});
             if(status==RoomStatus.DeploymentPhase){leaving=false;sawPreview=true;previewThisMatch=true;}
+            // Osama 28 Nov 2026 16:4x (vs AI lobby, 'I'm getting this now'): a lobby with 1 human and an AI bot goes WaitClients ->
+            // AllClientsConnected -> InProcess with no preview screen, so every vs AI match counted as a rejoin and showed DEPLOYMENT without
+            // its countdown. A client that saw AllClientsConnected was there for the start; a reconnect lands straight in InProcess.
+            if(status==RoomStatus.AllClientsConnected)previewThisMatch=true;
             // Lateralus 28 Nov 2026 (ranked game): a player who reconnected saw the deployment banner at 3:00 again and, after a second
             // reconnect, the match clock at 45:00. A client that reaches the running battle without the preview screen joined mid-match.
             if(status==RoomStatus.InProcess){joinedRunning=!previewThisMatch;previewThisMatch=false;Log("online_battle_joined",new{midMatch=joinedRunning});
