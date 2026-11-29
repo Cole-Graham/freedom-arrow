@@ -1196,6 +1196,8 @@ import osama_tiger_brigade_1127;osama_tiger_brigade_1127.apply(t,g,ok,rec)
 osama_ztz98_1128.apply(t,g,ok,rec)
 # ---------- Type 100 CSV base 145 -> 160, loadout rows follow (Osama 28 Nov 16:0x). See osama_type100_price_1128.py.
 import osama_type100_price_1128;osama_type100_price_1128.apply(t,g,ok,rec)
+# ---------- 'Test: Hidden Units' heading gone: shown units lose leftover test-spec cards (Osama 28 Nov 17:5x). See test_spec_leftovers_1128.py.
+import test_spec_leftovers_1128;test_spec_leftovers_1128.apply(t,g,ok,rec)
 import unit_standards
 import roc_hook;roc_hook.apply(t,g,ok,rec,recheck=lambda:(disposable_launchers_1123.check(t,ok,a.vanilla),weapon_coverage_check.check(t,patches,ok),unit_standards.check(t,ok,rec)),version=V)
 # ROC audit 28 Nov 2026: helicopter-range.json lists (heliUnits, radarWeapons, radarAmmo) were built before ROC exists, so Land Sword II /

@@ -27,7 +27,7 @@ namespace FreedomArrow;
 static class HangarIndoors
 {
     internal const string Name="BasicHangarIndoors";
-    const string Label="Basic Hangar Indoors",LabelZh="基础机库（室内）",Basic="HangarMain",Pref="hangar_environment",Marker="fa_hangar_indoors_default_v1";
+    const string Label="Basic Hangar (Indoors)",LabelZh="基础机库（室内）",Basic="HangarMain",Pref="hangar_environment",Marker="fa_hangar_indoors_default_v1";
     static EnvironmentService env;
     static bool busy,loggedSpawn,loggedClear;
 
