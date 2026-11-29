@@ -62,7 +62,7 @@ public class Runtime : MelonMod
     {
         conquest?.OnUpdate(); MissilePerf.Tick(); MirrorSkin.Tick(); ChinaVoice.Tick(); LogUpload.Tick(); MemoryCleanup.Tick();
         if (InBattle) return;
-        MenuArt.Tick(); HangarIndoors.Tick(); DeckReorder.Tick(); DeckCodes.Tick(); HomeLinks.Tick(); MultiplayerToModLobbies.Tick(); RankedMenu.Tick(); WebsiteButton.Tick(); PartySizeWarning.Tick(); NationLayout.Tick(); LobbyFlags.Tick();   // MapCategories.Tick() off (Osama 29 Nov 2026 12:0x "revert it to the old menu we had before this patch", "you didn't revert the skirmish to the old menu"): the game's map menu is vanilla again, as in 0.9.7
+        MenuArt.Tick(); HangarIndoors.Tick(); DeckReorder.Tick(); DeckCodes.Tick(); HomeLinks.Tick(); MultiplayerToModLobbies.Tick(); RankedMenu.Tick(); WebsiteButton.Tick(); PartySizeWarning.Tick(); NationLayout.Tick(); LobbyFlags.Tick();   // map menu as in 0.9.7 (Osama 29 Nov 2026: "revert it to 9.7")
     }
     public override void OnLateUpdate()
     {
