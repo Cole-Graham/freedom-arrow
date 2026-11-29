@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.8-rc.2",
+  "version": "0.9.8",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.8-rc.2: second release candidate of 0.9.8 (codex/development bde26c04): rc.1 + Godswords rate of fire +11% + QTS-11 GL height 5 m, Light Riflemen PF-89B, ZTQ-15 + J-31 + Weapons Squad in the Medium CAB, vs AI buys infantry, no test specs in RC, J-50 CAP only, HQ-11 PAC-3, HQ-9A 3 cards, WZ-8 250, PTL-02 45/10 HP, Flying Tigers 60 + Chinese name, Marines/Reserve Marines split, Ognemetchiki 6 men, hangar facing fix 5, loadout turret fix, models re-staged (MD-22 -20%, ZTZ-98 shine, PLZ-05/HQ-16 meshes) Needs Freedom Arrow — Models and Music 0.2.122.",
+  "description": "Freedom Arrow 0.9.8: release (codex/development 4b047901) = 0.9.8-rc.2 + Basic Hangar (Indoors) facing reverted, J-31 gold canopy, ZSD-89A back in the Heavy CAB, ZSD-05 and ZBD-05 12 seats, QTS-11 GL dispersion 4 x 4 m; no ROC, no TEST units or test specs Needs Freedom Arrow — Models and Music 0.2.123.",
   "repo": "Cole-Graham/freedom-arrow"
 }
