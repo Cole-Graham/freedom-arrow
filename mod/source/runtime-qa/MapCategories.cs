@@ -22,7 +22,7 @@ static class MapCategories
     static int popupId;
     static readonly HashSet<int> hidden = new();
     static GameObject hiddenMaps;
-    static bool failed, replaced, nativeOnce;
+    static bool failed, replaced;
 
     public static string Category(string scenario) => MapSizes.SizeOf(scenario) switch { null => "Other", "PvE" => "PvE", _ => "PvP" };
 
@@ -110,27 +110,14 @@ static class MapCategories
             catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_MAP_CATEGORIES: lobby map not set: " + e.Message); }
         };
         try { p.OnCloseClick(p._closeButton?.gameObject, UnityEngine.EventSystems.PointerEventData.InputButton.Left); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_MAP_CATEGORIES: game popup not closed: " + e.Message); return false; }
-        LobbyMapTabs.PendingAll = OpenNative;
         aqShow.Invoke(null, new object[] { maps, def, pick, null, mode, true });
         MelonLogger.Msg($"FREEDOM_ARROW_MAP_CATEGORIES: lobby map change uses the Create a lobby picker ({maps.Count} maps, mode {mode ?? "?"})");
         return true;
     }
 
-    // The picker's "All" tab (Osama 29 Nov 2026 05:0x: "make it an all button or something that opens the old map browser"): opens the game's
-    // own Scenario selection once more, through the lobby's map button, and keeps it this time (with the PvP / PvE / Other tabs below).
-    static void OpenNative()
-    {
-        var ls = UnityEngine.Object.FindObjectOfType<LobbySettings>();
-        if (ls == null) { MelonLogger.Warning("FREEDOM_ARROW_MAP_CATEGORIES: All: lobby settings not found"); return; }
-        nativeOnce = true;
-        ls.OnMapScenarioSelectionButtonClick(ls._mapScenarioSelectionButton?.gameObject, UnityEngine.EventSystems.PointerEventData.InputButton.Left);
-        MelonLogger.Msg("FREEDOM_ARROW_MAP_CATEGORIES: All: the game's Scenario selection opened");
-    }
-
     static void Opened(LobbyMapScenarioSelectionPopup p)
     {
-        bool native = nativeOnce; nativeOnce = false;
-        try { if (!native && UseLobbyPicker(p)) { popupId = p.GetInstanceID(); replaced = true; return; } }
+        try { if (UseLobbyPicker(p)) { popupId = p.GetInstanceID(); replaced = true; return; } }
         catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_MAP_CATEGORIES: Create a lobby picker not opened (" + (e.InnerException ?? e).Message + "); the game's Scenario selection stays"); }
         replaced = false;
         popupId = p.GetInstanceID(); hidden.Clear(); hiddenMaps = null; parts.Clear();
