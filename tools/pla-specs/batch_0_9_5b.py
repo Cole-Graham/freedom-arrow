@@ -1250,6 +1250,8 @@ osama_marines_split_1128.finish(t,g,ok,rec)
 import osama_china_test_units_1128;osama_china_test_units_1128.apply(t,g,ok,rec)
 # ---------- F-35C MAKO options removed; B-1B <-> B-52 specs swapped (Osama 28 Nov 22:5x). See osama_air_1128.py.
 import osama_air_1128;osama_air_1128.apply(t,g,ok,rec)
+# ---------- Rangers RAWS, Rangers MAAWS and VDV PKP carry 2 launchers, same overall ammo (Lateralus 28 Nov 23:0x). See lateralus/two_launchers_1128.py.
+import two_launchers_1128;two_launchers_1128.apply(t,g,ok,rec)
 import release_content_1128;release_content_1128.apply(t,g,ok,rec,V)
 # ---------- focolate's coloured unit cards for 172 China / Blue Dragon / Eurocorp units (Osama 28 Nov 18:0x). After every rename. See focolate_cards_1128.py.
 import focolate_cards_1128;focolate_cards_1128.apply(t,g,ok,rec)
