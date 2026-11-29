@@ -16,6 +16,7 @@ namespace FreedomArrow;
 static class MapCategories
 {
     static readonly string[] Tabs = { "PvP", "PvE", "Other" };
+    static string TabLabel(string t) => zhNow && t == "Other" ? "其他" : t;
     static readonly Dictionary<string, string> Faction = new() { ["CN"] = "China", ["US"] = "USA", ["RU"] = "Russia", ["Random"] = "Random" };
     static string tab = "PvP";
     static int popupId;
@@ -27,19 +28,41 @@ static class MapCategories
 
     // "[FA] PvE AI Challenge CN Dead Center 0.1" -> "Dead Center vs China · Challenge"; "[FA] PvE 2P Random Dead Center Skirmish 0.1" ->
     // "Dead Center vs Random · 2P co-op · Skirmish"; "[FA] [1v1] Below the Mountain 0.1" -> "Below the Mountain · 1v1". Other maps unchanged.
-    public static string ShortTitle(string name)
+    // Chinese game (Osama 28 Nov 16:5x "and the map names are in chinese localization right?"): the map part is the game's own Chinese map
+    // name for the scenario's scene (mapZh, from the popup's map cards), the rest Chinese words; "PvP"/"PvE" stay as they are.
+    static readonly Dictionary<string, string> FactionZh = new() { ["CN"] = "中国", ["US"] = "美国", ["RU"] = "俄罗斯", ["Random"] = "随机" };
+    static readonly Dictionary<string, string> DiffZh = new() { ["Easy"] = "简单", ["Medium"] = "中等", ["Hard"] = "困难", ["Challenge"] = "挑战" };
+    public static string ShortTitle(string name, bool zh = false, string mapZh = null)
     {
         if (name == null || !name.StartsWith("[FA] ")) return name;
         var n = Regex.Replace(name.Substring(5), @" \d+(\.\d+)+$", "");
-        string sk = n.EndsWith(" Skirmish") ? " · Skirmish" : ""; if (sk != "") n = n[..^9];
+        bool skirmish = n.EndsWith(" Skirmish"); if (skirmish) n = n[..^9];
+        string sk = skirmish ? (zh ? " · 遭遇战" : " · Skirmish") : "";
+        string Map(string en) => zh && !string.IsNullOrEmpty(mapZh) ? mapZh : en;
         var m = Regex.Match(n, @"^PvE AI (Easy|Medium|Hard|Challenge) (CN|US|RU) (.+)$");
-        if (m.Success) return $"{m.Groups[3].Value} vs {Faction[m.Groups[2].Value]} · {m.Groups[1].Value}{sk}";
+        if (m.Success) return zh ? $"{Map(m.Groups[3].Value)} · 对抗{FactionZh[m.Groups[2].Value]} · {DiffZh[m.Groups[1].Value]}{sk}"
+                                 : $"{m.Groups[3].Value} vs {Faction[m.Groups[2].Value]} · {m.Groups[1].Value}{sk}";
         m = Regex.Match(n, @"^PvE (\d)P (CN|US|RU|Random) (.+)$");
-        if (m.Success) return $"{m.Groups[3].Value} vs {Faction[m.Groups[2].Value]} · {m.Groups[1].Value}P co-op{sk}";
+        if (m.Success) return zh ? $"{Map(m.Groups[3].Value)} · 对抗{FactionZh[m.Groups[2].Value]} · {m.Groups[1].Value}人合作{sk}"
+                                 : $"{m.Groups[3].Value} vs {Faction[m.Groups[2].Value]} · {m.Groups[1].Value}P co-op{sk}";
         m = Regex.Match(n, @"^\[(\dv\d)\] (.+)$");
-        if (m.Success) return $"{m.Groups[2].Value} · {(m.Groups[1].Value == "4v4" ? "4v4/5v5" : m.Groups[1].Value)}{sk}";
+        if (m.Success) return $"{Map(m.Groups[2].Value)} · {(m.Groups[1].Value == "4v4" ? "4v4/5v5" : m.Groups[1].Value)}{sk}";
         return n + sk;
     }
+    // The game's language: a code starting "zh"/"chi" or containing "chin" is Chinese (as LangNames.cs; Shawn's Chinese game reports "chi").
+    static bool Chinese()
+    {
+        try
+        {
+            Il2CppBrokenArrow.Shared.Ecs.Services.Session.TryGetService<Il2CppBrokenArrow.Shared.Ecs.Localization.LocalizationService>(out var loc, false);
+            var c = (loc?.CurrentLanguage ?? "").Trim().ToLowerInvariant();
+            return c.StartsWith("zh") || c.StartsWith("chi") || c.Contains("chin");
+        }
+        catch { return false; }
+    }
+    // Scene -> the game's own map card (localized name and picture), read from the popup's map section when it opens.
+    static readonly Dictionary<string, (string name, Sprite picture)> scenes = new();
+    static bool zhNow;
 
     public static void Tick()
     {
@@ -63,6 +86,14 @@ static class MapCategories
         var counts = new Dictionary<string, int> { ["PvP"] = 0, ["PvE"] = 0, ["Other"] = 0 };
         foreach (var b in p._scenarioContainer.GetComponentsInChildren<LobbyScenarioSelectionButton>(true)) counts[Category(b.Source?.Name)]++;
         MelonLogger.Msg($"FREEDOM_ARROW_MAP_CATEGORIES: scenario selection open, PvP {counts["PvP"]}, PvE {counts["PvE"]}, Other {counts["Other"]}; tab {tab}");
+        zhNow = Chinese(); scenes.Clear();
+        if (p._mapsContainer != null)
+            foreach (var mb in p._mapsContainer.GetComponentsInChildren<LobbyMapSelectionButton>(true))
+            {
+                var d = mb.MapData; var scene = d?.SceneName;
+                if (!string.IsNullOrEmpty(scene) && !scenes.ContainsKey(scene)) scenes[scene] = (mb.MapLocName, d.MapPreview ?? d.Image);
+            }
+        MelonLogger.Msg($"FREEDOM_ARROW_MAP_CATEGORIES: {scenes.Count} map scenes with name and picture; Chinese {zhNow}");
         AddTabs(p);
     }
 
@@ -71,7 +102,11 @@ static class MapCategories
         foreach (var b in p._scenarioContainer.GetComponentsInChildren<LobbyScenarioSelectionButton>(true))
         {
             var name = b.Source?.Name; var go = b.gameObject;
-            var title = ShortTitle(name);
+            string scene = null; try { scene = b.Source?.MetaFile?.SceneName; } catch { }
+            var card = scene != null && scenes.TryGetValue(scene, out var sc) ? sc : (null, null);
+            var title = ShortTitle(name, zhNow, card.name);
+            // FA scenarios ship no preview picture, so the game shows its blank arrow: use the map's own picture.
+            if (name != null && name.StartsWith("[FA] ") && card.picture != null && b._preview != null && b._preview.sprite != card.picture) b._preview.sprite = card.picture;
             if (b._name != null && title != null && b._name.text != title)
             {
                 float size = b._name.fontSize;
@@ -147,7 +182,7 @@ static class MapCategories
             var label = lgo.AddComponent<Il2CppTMPro.TextMeshProUGUI>();
             if (fontFrom != null) { label.font = fontFrom.font; label.fontSharedMaterial = fontFrom.fontSharedMaterial; label.fontSize = Mathf.Clamp(fontFrom.fontSize * 0.8f, 16f, 30f); }
             label.alignment = Il2CppTMPro.TextAlignmentOptions.Center; label.raycastTarget = false; label.enableWordWrapping = false;
-            label.fontStyle = Il2CppTMPro.FontStyles.Bold; label.text = t;
+            label.fontStyle = Il2CppTMPro.FontStyles.Bold; label.text = TabLabel(t);
             var ugo = new GameObject("Underline"); var urt = ugo.AddComponent<RectTransform>(); urt.SetParent(rt, false);
             urt.anchorMin = new Vector2(0f, 0f); urt.anchorMax = new Vector2(1f, 0f); urt.pivot = new Vector2(0.5f, 0f); urt.sizeDelta = new Vector2(0f, 3f);
             var line = ugo.AddComponent<UnityEngine.UI.Image>(); line.raycastTarget = false;
