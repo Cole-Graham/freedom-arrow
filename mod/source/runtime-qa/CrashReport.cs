@@ -93,6 +93,9 @@ static class CrashReport
         }
         else sb.Append("\n---- game log: ").Append(c.gameLog.Length > 0 ? c.gameLog + " not found" : "not recorded").Append(" ----\n");
         sb.Append("\n---- game crash handler files (.sentry-native) ----\n").Append(Sentry(c));
+        // Our own crash/hang evidence (CrashHandler.cs) and, on Windows, the system's record of the crash (faulting module + offset).
+        sb.Append("\n---- Freedom Arrow crash handler (diagnostics/crash-*, hang-*) ----\n").Append(CrashHandler.Report(c.session));
+        sb.Append("\n---- Windows Application event log (1000 crash / 1002 hang) ----\n").Append(CrashHandler.EventLog());
         return Encoding.UTF8.GetBytes(sb.ToString());
     }
 
