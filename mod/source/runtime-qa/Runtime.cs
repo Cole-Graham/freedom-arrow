@@ -67,7 +67,7 @@ public class Runtime : MelonMod
     public override void OnLateUpdate()
     {
         DiagnosticLog.Heartbeat();
-        HookHealth.LateUpdate(); try{MatchLog.Tick();}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MATCH_LOG tick: "+e.Message);}
+        HookHealth.LateUpdate(); InfantryGuard.Tick(); try{MatchLog.Tick();}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MATCH_LOG tick: "+e.Message);}
         InterceptLead.LateUpdate();
         LosToolCap.Report();
         SeadOverkill.LateUpdate();
