@@ -1260,6 +1260,8 @@ import osama_china_test_units_1128;osama_china_test_units_1128.apply(t,g,ok,rec)
 import osama_air_1128;osama_air_1128.apply(t,g,ok,rec)
 # ---------- Rangers RAWS, Rangers MAAWS and VDV PKP carry 2 launchers, same overall ammo (Lateralus 28 Nov 23:0x). See lateralus/two_launchers_1128.py.
 import two_launchers_1128;two_launchers_1128.apply(t,g,ok,rec)
+# ---------- No test specs in a release / RC (Osama 29 Nov 00:3x). See test_specs_release_1129.py.
+import test_specs_release_1129;test_specs_release_1129.apply(t,g,ok,rec,V)
 import release_content_1128;release_content_1128.apply(t,g,ok,rec,V)
 # ---------- focolate's coloured unit cards for 172 China / Blue Dragon / Eurocorp units (Osama 28 Nov 18:0x). After every rename. See focolate_cards_1128.py.
 import focolate_cards_1128;focolate_cards_1128.apply(t,g,ok,rec)
