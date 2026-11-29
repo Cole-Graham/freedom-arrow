@@ -315,6 +315,13 @@ def ai_code(scene,aggr=None,side=None):
            f'FA_AGGR = {{ enemy = {aggr[0]}, km = {aggr[1]} }}   -- vs AI difficulty (pve.py AGGRESSION)' if aggr else 'FA_AGGR = nil',
            (f'FA_SIDES = {{ ai = {{ x = {side[0][0]:.1f}, z = {side[0][1]:.1f} }}, human = {{ x = {side[1][0]:.1f}, z = {side[1][1]:.1f} }}, middle = {MIDDLE_BONUS} }}'
             '   -- spawn centres: middle zones first (pve.py MIDDLE_BONUS)') if side else 'FA_SIDES = nil',
+           'FA_SLICES = 3   -- per-unit decisions over 3 planning passes (28 Nov)',
+           'local FA_STATICS = {}\nfunction FA_STATIC(u, uid)\n  local s = uid ~= nil and FA_STATICS[uid]\n  if s then return s end\n'
+           '  s = {}\n'
+           '  local ok, v = pcall(function() return u.UnitRole end); s[1] = ok and v or nil\n'
+           '  ok, v = pcall(function() return u.Name end); s[2] = ok and v or nil\n'
+           '  ok, v = pcall(function() return u.Cost end); s[3] = ok and v or nil\n'
+           '  if uid ~= nil then FA_STATICS[uid] = s end\n  return s\nend',
            (TERRAIN/f"ba_terrain_{scene.replace(' ','_')}.lua").read_text(encoding='utf-8')]
     parts+=[(AI_SRC/'ai'/f).read_text(encoding='utf-8') for f in AI_FILES]
     code='\n'.join(parts)
@@ -381,6 +388,41 @@ def ai_code(scene,aggr=None,side=None):
                  "        if off < 0.25 then score = score + FA_SIDES.middle * (1 - off / 0.25) end\n"
                  "      end\n")):
         assert code.count(a)==1,('BrokenArrowAI changed: '+a[:40]);code=code.replace(a,b)
+    # Osama 28 Nov 2026 16:2x (thread 1573561286803980289), after a Challenge US Chkalovsk game on dev.11: "the ai game is very laggy ... lots of
+    # stutters", "the ai doesn't drop off its infantry", "they tend to drive out of the middle past us into the zones on our side of the map".
+    # His log: 260 frames over 50 ms in 9 min, one every 1-2 s (80-350 ms), none with FAModels work, growing with the AI's unit count: the 1 s
+    # planning pass. Offline (Lua 5.2, Airbase terrain, self-play) the pass is census 15 %, influence field 15 %, per-unit decisions 66 %.
+    for a,b in (
+        # 1. Per-unit decisions split over FA_SLICES passes (a unit is decided every 3rd pass, a new unit at once); orders already latch.
+        ("  BA.nextPlan = BA.t + CFG.PLAN_INTERVAL\n",
+         "  BA.nextPlan = BA.t + CFG.PLAN_INTERVAL\n  BA.faPass = (BA.faPass or 0) + 1\n"),
+        ("      local why = needsWithdraw(rec)\n      if why ~= nil then",
+         "      local why = needsWithdraw(rec)\n"
+         "      if BA_FA_PVE and FA_SLICES > 1 and BA.intent[rec.uid] ~= nil and (rec.uid % FA_SLICES) ~= (BA.faPass % FA_SLICES) then\n"
+         "        -- Freedom Arrow: decided on another pass\n"
+         "      elseif why ~= nil then"),
+        # 2. Census and field: name, role and cost never change, so they are read once per unit (UID) instead of every pass.
+        ("      local role = safe(function() return u.UnitRole end)\n      local name = safe(function() return u.Name end)\n"
+         "      local cost = safe(function() return u.Cost end)\n",
+         "      local uid0 = safe(function() return u.UID end)\n"
+         "      local fs = FA_STATIC(u, uid0)\n"
+         "      local role, name, cost = fs[1], fs[2], fs[3]\n"),
+        ("                    uid = safe(function() return u.UID end),\n","                    uid = uid0,\n"),
+        ("              local role = safe(function() return u.UnitRole end)\n              local nm = safe(function() return u.Name end)\n",
+         "              local fs = FA_STATIC(u, safe(function() return u.UID end))\n              local role, nm = fs[1], fs[2]\n"),
+        ("                          cost = safe(function() return u.Cost end, 100),\n","                          cost = fs[3] or 100,\n"),
+        # 3. Transports drop their squad at the staging point too (assaults stage 800-2200 m short, outside the 180-700 m window, so squads
+        #    rode around mounted), and may drop again 30 s later if a squad got back in.
+        ("          if not BA.unloaded[rec.uid] then\n",
+         "          if not BA.unloaded[rec.uid] or (BA_FA_PVE and BA.t - BA.unloaded[rec.uid] > 30) then\n"),
+        ("               and near < CFG.UNLOAD_RANGE and near > CFG.UNLOAD_MIN then\n",
+         "               and ((near < CFG.UNLOAD_RANGE and near > CFG.UNLOAD_MIN)\n"
+         "                    or (BA_FA_PVE and ph ~= nil and ph.mode == \"stage\" and stagePos ~= nil and rec.pos ~= nil\n"
+         "                        and dist(rec.pos, stagePos) < CFG.STAGE_R)) then\n"),
+        ("                BA.unloaded[rec.uid] = true\n","                BA.unloaded[rec.uid] = BA.t\n"),
+        ("                if (BA.stats.unloads or 0) <= 3 then\n","                if (BA.stats.unloads or 0) <= 20 then\n"),
+        ):
+        assert code.count(a)==1,('BrokenArrowAI changed (28 Nov perf/unload): '+a[:50]);code=code.replace(a,b)
     return code
 def pve_header(objects,players,budget=None):
     bravo=next(o['_uid'] for o in objects if o.get('_type')==3 and o['_dname']=='Bravo team')
