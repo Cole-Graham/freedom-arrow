@@ -1,4 +1,3 @@
-using System.IO;
 using HarmonyLib;
 using Il2CppBrokenArrow.BrokenArrow.Client.Ecs.MapEnvironment;
 using Il2CppBrokenArrow.Client.Ecs.UI.Menu.Arsenal;
@@ -98,97 +97,17 @@ static class HangarIndoors
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_HANGAR_INDOORS add failed: "+e);}
     }
 
-    // Every unit type uses the Aircraft spawn point while this hangar is shown. Facing (Osama 27 Nov 22:1x "units in the indoor hanger spawn facing
-    // away not towards the entrance"; 28 Nov 17:5x "you made the aircraft face inward not make the ground units the other way"; 22:4x on dev.13
-    // "planes face outwards but units face inward in the hanger"): planes take the spot's rotation and face the entrance. Ground models and squads
-    // come out facing inward whatever the spot does. dev.13 (f3a87c34) turned a model only when it sat exactly on the spot's rotation and
-    // otherwise gave it the spot's rotation, which for a ground model is the inward facing again. Now every ground model / squad is turned half a
-    // circle from the rotation the game gives it, in place; if the game resets it to that facing, it is turned again (small changes are left alone). Each
-    // first turn is logged with the yaw before and after and the spot's yaw.
-    // 29 Nov 00:0x (Osama on rc.1: "you never even flipped the ground units direction"): rc.1 turned PrefabRootScript's transform (log: yaw 180 -> 0)
-    // and nothing turned on screen, so that transform is not what the hangar draws (a squad's soldiers are not under it). Now the turn goes to
-    // what is drawn: the unit's top object (the highest parent of the root below the spot / scene) and every soldier view object of a squad
-    // that is not under it, each rotated about the spot's vertical axis. The angle comes from UserData/FreedomArrow/hangar-facing.json
-    // {"turn": 180} when that file exists (read once per shown model, so it can be changed while testing), else 180. Diagnostics for the first
-    // 12 models: path, renderer counts, soldiers, yaw before / after.
-    static Transform spot;
-    static ArsenalUnitPreview preview;
-    static readonly Dictionary<IntPtr,Quaternion> turned=new();   // transform -> the rotation this code last set
-    static int logged;
-    static float TurnAngle()
-    {
-        try
-        {
-            var f=Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory,"FreedomArrow","hangar-facing.json");
-            if(File.Exists(f)){var j=System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(f));if(j?["turn"]!=null)return (float)j["turn"]!;}
-        }
-        catch{}
-        return 180f;
-    }
-    static string PathOf(Transform t){var s=t.name;var p=t.parent;for(int i=0;i<5&&p!=null;i++,p=p.parent)s=p.name+"/"+s;return s;}
-    static bool Under(Transform t,Transform top){for(var p=t;p!=null;p=p.parent)if(p.Pointer==top.Pointer)return true;return false;}
-    static void Turn(Transform t,Quaternion q,Vector3 pivot)
-    {
-        var r=t.rotation;
-        if(turned.TryGetValue(t.Pointer,out var mine))
-        {
-            // Small changes (a drag or a settle) are kept; only a reset back to the game's own facing is turned again.
-            if(Quaternion.Angle(r,mine)<120f){if(Quaternion.Angle(r,mine)>0.5f)turned[t.Pointer]=r;return;}
-        }
-        var p=t.position;var d=p-pivot;d.y=0;
-        t.position=new Vector3(pivot.x,p.y,pivot.z)+q*d;
-        t.rotation=q*r;turned[t.Pointer]=t.rotation;
-    }
-    internal static void Tick()
-    {
-        if(preview==null||spot==null||!Active())return;
-        try
-        {
-            var shown=preview._spawnedModel;
-            if(shown==null)return;
-            foreach(var pair in shown)
-            {
-                if((pair.Key&UnitType.Aircraft)!=0||pair.Value==null)continue;
-                var root=pair.Value.PrefabRootScript?.transform;
-                if(root==null)continue;
-                var top=root;
-                // Climb only through wrapper parents that hold nothing but this model (never the spot or a shared container such as the hangar).
-                while(top.parent!=null&&top.parent.Pointer!=spot.Pointer&&top.parent.childCount==1&&top.parent.parent!=null)top=top.parent;
-                bool fresh=!turned.ContainsKey(top.Pointer);
-                if(turned.Count>256)turned.Clear();
-                var before=top.rotation.eulerAngles.y;
-                var angle=fresh?TurnAngle():180f;
-                var q=Quaternion.AngleAxis(angle,Vector3.up);var pivot=spot.position;
-                Turn(top,q,pivot);
-                int soldiers=0,outside=0;
-                var squad=pair.Value.SquadSolders;
-                if(squad!=null)
-                    foreach(var s in squad)
-                    {
-                        var v=s?.ViewObject?.transform;if(v==null)continue;soldiers++;
-                        if(Under(v,top))continue;
-                        outside++;Turn(v,q,pivot);
-                    }
-                if(fresh&&logged++<12)
-                {
-                    int rr=0,rt=0;try{rr=root.GetComponentsInChildren<Renderer>(true).Length;rt=top.GetComponentsInChildren<Renderer>(true).Length;}catch{}
-                    int extra=0;try{extra=preview._soldiers?.Length??0;}catch{}
-                    MelonLogger.Msg($"FREEDOM_ARROW_HANGAR_INDOORS {pair.Key} turned {angle:0} deg: top '{PathOf(top)}' yaw {before:0} -> {top.rotation.eulerAngles.y:0} (spot yaw {spot.rotation.eulerAngles.y:0}); root '{root.name}' renderers root {rr} / top {rt}; squad soldiers {soldiers}, turned outside top {outside}; preview _soldiers {extra}");
-                }
-            }
-        }
-        catch(Exception e){if(logged++<12)MelonLogger.Warning("FREEDOM_ARROW_HANGAR_INDOORS facing: "+e.Message);}
-    }
+    // Every unit type uses the Aircraft spawn point while this hangar is shown.
     public static void Spawn(ArsenalUnitPreviewData __instance,UnitType __0,ref Transform __result)
     {
-        if(busy||!Active())return;
+        if(busy||(__0&UnitType.Aircraft)!=0||!Active())return;
         busy=true;
         try
         {
-            var t=(__0&UnitType.Aircraft)!=0?__result:__instance.GetSpawnPointByUnitType(UnitType.Aircraft);
+            var t=__instance.GetSpawnPointByUnitType(UnitType.Aircraft);
             if(t!=null)
             {
-                __result=t;spot=t;
+                __result=t;
                 if(!loggedSpawn){loggedSpawn=true;MelonLogger.Msg($"FREEDOM_ARROW_HANGAR_INDOORS {__0} shown at the aircraft spot '{t.name}'");}
             }
         }
@@ -199,7 +118,6 @@ static class HangarIndoors
     // Before the game removes the old model of the new unit's type, remove the models of every other type too: one spot, one model.
     public static void ClearAll(ArsenalUnitPreview __instance,UnitType __0)
     {
-        preview=__instance;
         if(busy||!Active())return;
         Clear(__instance,keep:0,why:$"show {__0}");
     }
@@ -207,7 +125,6 @@ static class HangarIndoors
     // Hangar switched (MainMenuScreen.UpdateArsenalUnitPreviewPosition): keep only the model of the unit on display.
     public static void KeepShown(ArsenalUnitPreview __instance)
     {
-        preview=__instance;
         if(busy||!Active())return;
         UnitType shown=0;
         try{shown=__instance._unitDisplayed?.Type??0;}catch{}
