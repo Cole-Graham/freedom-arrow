@@ -3,8 +3,13 @@
   45 -> 40 (audit_swap_prices).
 - M3 (the card unit 74) gets sprint: its UnitAbilities row links 2000198 'Sprint Smoke' (an FA copy of vanilla 11 with IsInfantrySprint False);
   it links vanilla 11 'Sprint Smoke' again, as the MAAWS loadout (410) does. 11 = 2000198 apart from the sprint flag. Row 2000198 and its other
-  units are unchanged (ability-row-reuse rule: link an existing row)."""
+  units are unchanged (ability-row-reuse rule: link an existing row).
+Osama 28 Nov 21:2x "Tank hunters 40, Rangers RAAWS 35 pts" (prices(), after apply()):
+- Rangers RAWS 40 -> 35, with its MAAWS loadout row (410, +0) 40 -> 35.
+- Tank Hunters 坦克杀手 (1139, PLAAF Airborne card, the squad that got 8 rounds on 28 Nov) 55 -> 40. The other 'Tank Hunters' rows are the
+  PF-98 Tank Hunters (1155, no card) and its hidden Designer 79 copy (1207); unchanged."""
 RAWS, MAAWS, OPT, FA, VAN = 74, 410, 1848, 2000198, 11
+TH = 1139
 
 
 def apply(t, g, ok, rec):
@@ -23,3 +28,14 @@ def apply(t, g, ok, rec):
     ok([AB[r['AbilityId']].get('IsInfantrySprint') for r in UA.values() if r and r['UnitId'] in (RAWS, MAAWS)] == [True, True], 'M3 and M4 sprint')
     rec['osama_rangers_1128'] = {'maaws_option': [5, 0], 'maaws_cost': [45, 40], 'raws_ability': [FA, VAN], 'unit_ability_row': rows[0]['Id']}
     print('RANGERS', rec['osama_rangers_1128'])
+
+
+def prices(t, g, ok, rec):
+    U, O = t['Units'], t['OptionsJson']
+    ok(U[RAWS]['Cost'] == U[MAAWS]['Cost'] == 40 and O[OPT]['Cost'] == 0, ('Rangers RAWS / MAAWS 40 before', U[RAWS]['Cost'], U[MAAWS]['Cost']))
+    ok(U[TH]['HUDName'] == 'Tank Hunters 坦克杀手' and U[TH]['Cost'] == 55 and not U[TH].get('OriginalCost'), ('Tank Hunters 1139 at 55', U[TH].get('Cost')))
+    ok(not [o for o in O.values() if o and o.get('ReplaceUnitId') == TH] and not [m for m in t['ModificationsJson'].values() if m and m.get('UnitId') == TH and any(o and o.get('ModificationId') == m['Id'] and o.get('ReplaceUnitId') for o in O.values())], 'Tank Hunters: no loadout swaps')
+    g.put('Units', RAWS, {'Cost': 35}); g.put('Units', MAAWS, {'Cost': 35}); g.put('Units', TH, {'Cost': 40})
+    ok(U[MAAWS]['Cost'] == U[RAWS]['Cost'] + O[OPT]['Cost'] == 35 and U[TH]['Cost'] == 40, 'RAWS 35 / MAAWS 35 / Tank Hunters 40')
+    rec['osama_rangers_1128_prices'] = {'rangers_raws': [40, 35], 'rangers_maaws': [40, 35], 'tank_hunters_1139': [55, 40]}
+    print('RANGERS / TANK HUNTERS PRICES', rec['osama_rangers_1128_prices'])
