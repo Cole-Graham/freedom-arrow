@@ -527,7 +527,41 @@ def purchase_code(scene,header):
                  '        local tot = 0\n'
                  '        for k2, v2 in pairs(ctx.have) do if not (BA_ROLE ~= nil and BA_ROLE.AIR_KINDS and BA_ROLE.AIR_KINDS[k2]) then tot = tot + v2 end end\n'
                  '        if (ctx.have.infantry or 0) < math.max(2, tot / 3) then sc = sc + 0.6 end\n'
-                 '      end\n')):
+                 '      end\n'),
+                # Osama 29 Nov 2026 00:2x "the AI in the pve modes don't buy any infantry ... its just a spam of ifvs driving around". His
+                # 00:09 [FA] PvE AI Medium CN Highway log: channel 2 bought infantry twice in 11 minutes and nothing else, because with the
+                # +0.6 above infantry stayed its best kind and buy2 returns while that one card is on cooldown (about 3 min); channel 1 kept
+                # buying copies of field vehicles (PTL-02 x2, ZTL-11, Z-19, an empty ZSD-89 carrier). Now in PvE:
+                # 1. channel 2 scores only kinds whose card is off cooldown, so it buys the next best kind instead of nothing;
+                ('    if pinValue(pin) ~= nil then\n',
+                 '    if pinValue(pin) ~= nil and (not BA_FA_PVE or cardReady(slot, "kind:" .. kind, t)) then\n'),
+                # 2. channel 1's ground buy takes its infantry card (input_5, the ground seed: an infantry squad on every map) while infantry is
+                #    under a third of the AI's ground units (at least 2) and that card is off cooldown, instead of copying a vehicle;
+                ('    payload, label, unitCost = fromClone(units, slot, t, wants)\n    src = "clone"\n',
+                 '    if BA_FA_PVE then\n'
+                 '      local inf, gnd = 0, 0\n'
+                 '      for i = 1, #units do\n'
+                 '        local k = (BA_ROLE ~= nil) and BA_ROLE.kindOf(safe(function() return units[i].UnitRole end), safe(function() return units[i].Name end)) or "unknown"\n'
+                 '        if k == "infantry" then inf = inf + 1\n'
+                 '        elseif not (BA_ROLE ~= nil and BA_ROLE.AIR_KINDS and BA_ROLE.AIR_KINDS[k]) then gnd = gnd + 1 end\n'
+                 '      end\n'
+                 '      if inf < math.max(2, (inf + gnd) / 3) then\n'
+                 '        local p5, l5 = fromPins("ground")\n'
+                 '        if p5 ~= nil and cardReady(slot, l5, t) then\n'
+                 '          payload, label, src = p5, l5, "infantry"\n'
+                 '          say(string.format("%s: infantry %d of %d ground units, buying the infantry card", slot, inf, inf + gnd))\n'
+                 '        end\n'
+                 '      end\n'
+                 '    end\n'
+                 '    if payload == nil then\n'
+                 '      payload, label, unitCost = fromClone(units, slot, t, wants)\n'
+                 '      src = "clone"\n'
+                 '    end\n'),
+                # 3. a clone is never an empty carrier (kind apc / supply): copying a ZSD-89 gives a transport with no squad.
+                ('      local score = (rank[kind] or 0) * 10 - n\n      if bestScore == nil or score > bestScore then\n',
+                 '      local score = (rank[kind] or 0) * 10 - n\n'
+                 '      if BA_FA_PVE and (kind == "apc" or kind == "supply") then score = -1e9 end\n'
+                 '      if score > -1e8 and (bestScore == nil or score > bestScore) then\n')):
         assert code.count(a)==1,('BrokenArrowAI ba_purchase changed: '+a[:40]);code=code.replace(a,b)
     return code
 def wallet_lua(ch,budget):
