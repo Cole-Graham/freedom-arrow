@@ -1270,6 +1270,8 @@ import osama_medium_cab_1129;osama_medium_cab_1129.apply(t,g,ok,rec)
 import osama_light_riflemen_pf89b_1129;osama_light_riflemen_pf89b_1129.apply(t,g,ok,rec)
 # ---------- Godswords rate of fire +11%: QTS-11 rifle + GL 4.0 -> 3.6 s between bursts (Osama 29 Nov 00:4x). See osama_godswords_rof_1129.py.
 import osama_godswords_rof_1129;osama_godswords_rof_1129.apply(t,g,ok,rec)
+# ---------- Light CAB description: light CAB with SF and PAP, English + Chinese (Osama 29 Nov 03:5x). See osama_light_cab_desc_1129.py.
+import osama_light_cab_desc_1129;osama_light_cab_desc_1129.apply(t,g,ok,rec)
 # ---------- ZBL-191 HJ-10 (Medium CAB) takes the HJ-10's final price, cards and loadouts; ZSD-05 HJ-10 140 -> 120 (Osama 29 Nov 01:3x). 0.9.9 builds and later only (next_patch.py). See osama_zbl191_hj10_1129.py.
 osama_zbl191_hj10_1129.finish(t,g,ok,rec,V)
 # ---------- No test specs in a release / RC (Osama 29 Nov 00:3x). See test_specs_release_1129.py.
