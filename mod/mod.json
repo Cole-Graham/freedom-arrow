@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.8-rc.1",
+  "version": "0.9.8-rc.2",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.8-rc.1: first release candidate of 0.9.8 (codex/development bd15e6a2): dev.13 + vs AI lag and staging drops, lobby map change uses the Create a lobby picker, PvE label in Mod Lobbies, deck code import popup, deployment countdown in vs AI, Chinese map titles, two launchers on Rangers RAWS/MAAWS and VDV PKP, B-21 ARRW removed, Flying Tigers 60, Marines/Reserve Marines cards, Ognemetchiki 6 men; Models & music: ZTZ-98 finish, model fixes; no ROC, no TEST units. Needs Freedom Arrow — Models and Music 0.2.121.",
+  "description": "Freedom Arrow 0.9.8-rc.2: second release candidate of 0.9.8 (codex/development bde26c04): rc.1 + Godswords rate of fire +11% + QTS-11 GL height 5 m, Light Riflemen PF-89B, ZTQ-15 + J-31 + Weapons Squad in the Medium CAB, vs AI buys infantry, no test specs in RC, J-50 CAP only, HQ-11 PAC-3, HQ-9A 3 cards, WZ-8 250, PTL-02 45/10 HP, Flying Tigers 60 + Chinese name, Marines/Reserve Marines split, Ognemetchiki 6 men, hangar facing fix 5, loadout turret fix, models re-staged (MD-22 -20%, ZTZ-98 shine, PLZ-05/HQ-16 meshes) Needs Freedom Arrow — Models and Music 0.2.122.",
   "repo": "Cole-Graham/freedom-arrow"
 }
