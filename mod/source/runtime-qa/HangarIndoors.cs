@@ -1,3 +1,4 @@
+using System;
 using HarmonyLib;
 using Il2CppBrokenArrow.BrokenArrow.Client.Ecs.MapEnvironment;
 using Il2CppBrokenArrow.Client.Ecs.UI.Menu.Arsenal;
@@ -100,19 +101,45 @@ static class HangarIndoors
     // Every unit type uses the Aircraft spawn point while this hangar is shown.
     public static void Spawn(ArsenalUnitPreviewData __instance,UnitType __0,ref Transform __result)
     {
-        if(busy||(__0&UnitType.Aircraft)!=0||!Active())return;
+        if(busy||!Active())return;
         busy=true;
         try
         {
-            var t=__instance.GetSpawnPointByUnitType(UnitType.Aircraft);
+            bool plane=(__0&UnitType.Aircraft)!=0;
+            var t=plane?__result:__instance.GetSpawnPointByUnitType(UnitType.Aircraft);
             if(t!=null)
             {
-                __result=t;
-                if(!loggedSpawn){loggedSpawn=true;MelonLogger.Msg($"FREEDOM_ARROW_HANGAR_INDOORS {__0} shown at the aircraft spot '{t.name}'");}
+                HideStripe(t);
+                if(!plane)
+                {
+                    __result=t;
+                    if(!loggedSpawn){loggedSpawn=true;MelonLogger.Msg($"FREEDOM_ARROW_HANGAR_INDOORS {__0} shown at the aircraft spot '{t.name}'");}
+                }
             }
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_HANGAR_INDOORS spawn: "+e.Message);}
         finally{busy=false;}
+    }
+
+    // Osama 29 Nov 2026 03:4x ("for the next patch can we get rid of that yellow strip of paint running through the hanger?"): the yellow centre line
+    // is 8 decals, Hangar_Main/Decals/'Decal yello road line7'..'14', all at x 87.4 from z 163 to 268, straight through PlanesSpawnPoint (87.3, 0,
+    // 209.9) (read from the defaultlocalgroup bundle). They are switched off once per hangar instance: every 'Decal yello road line*' child of the
+    // hangar's Decals within 1.5 m of the spot's x. The other yellow lines (the cross line at z 156.9 and line15 at x 25) stay.
+    static IntPtr stripeRoot;
+    static void HideStripe(Transform spot)
+    {
+        var root=spot.parent?.parent;   // PlanesSpawnPoint -> SpawnPoints -> Hangar_Main
+        if(root==null||root.Pointer==stripeRoot)return;
+        stripeRoot=root.Pointer;
+        var d=root.Find("Decals");
+        if(d==null){MelonLogger.Warning($"FREEDOM_ARROW_HANGAR_INDOORS no Decals under '{root.name}'; yellow line kept");return;}
+        int n=0;var x=spot.position.x;
+        for(int i=0;i<d.childCount;i++)
+        {
+            var c=d.GetChild(i);
+            if(c.name.StartsWith("Decal yello road line")&&Mathf.Abs(c.position.x-x)<1.5f&&c.gameObject.activeSelf){c.gameObject.SetActive(false);n++;}
+        }
+        MelonLogger.Msg($"FREEDOM_ARROW_HANGAR_INDOORS yellow centre line: {n} decals off under '{root.name}'");
     }
 
     // Before the game removes the old model of the new unit's type, remove the models of every other type too: one spot, one model.
