@@ -15,14 +15,18 @@ namespace FreedomArrow;
 // Guides title (Osama 27 Nov 13:5x): "say learn what's different with FA along that line".
 static class HomeLinks
 {
-    sealed class Card{public string Name,Replaces,Link,Pic,Kick,KickZh,Title,TitleZh,Desc,DescZh;public Sprite Sprite,SpriteZh;}
+    sealed class Card{public string Name,Replaces,Link,Pic,Kick,KickZh,Title,TitleZh,Desc,DescZh;public Action Go;public Sprite Sprite,SpriteZh;}
     static readonly Card[] cards={
         new Card{Name="FA Guides Card",Replaces="Play Campaign Button",Link="https://freedomarrow.app/#guides",Pic="home-guides.png",Kick="Guides",KickZh="指南",Title="Learn what's different in FA",TitleZh="了解自由之箭的不同之处",
             Desc="Damage, penetration, HEAT, optics, cover, scoring",
             DescZh="伤害、穿深、破甲、光学、掩体、计分"},
-        new Card{Name="FA Tools Card",Replaces="ScenariosButton",Link="https://freedomarrow.app/#tools",Pic="home-tools.png",Kick="Tools",KickZh="工具",Title="Armory, DPM and price check",TitleZh="军械库、DPM 与价格查询",
-            Desc="Every unit vs vanilla, DPM, crits, prices, maps",
-            DescZh="单位与原版对比、DPM、暴击、价格、地图"}};
+        // Ranked card in place of the Tools card (Osama 29 Nov 2026 00:2x PST, China cosmetic work thread: "for the current tools button, we should
+        // say our ranked leaderboard has a $300 prize pool that is awarded at season end. Season end is planned for January 2027. the button
+        // joins the ranked queue"). Its click opens the Ranked page (FIND MATCH), the same as the Play tab's Ranked card; picture home-ranked.png
+        // (the Ranked menu art, Season Alpha). The Tools pictures stay in menu-art for the website link if it comes back.
+        new Card{Name="FA Ranked Card",Replaces="ScenariosButton",Pic="home-ranked.png",Kick="Ranked",KickZh="排位赛",Title="$300 ranked prize pool",TitleZh="排位赛奖池 300 美元",
+            Desc="Awarded at season end, planned for January 2027",
+            DescZh="赛季结束时发放，赛季预计 2027 年 1 月结束",Go=RankedMenu.OpenFromHome}};
     static readonly List<Il2CppSystem.Action<GameObject,UnityEngine.EventSystems.PointerEventData.InputButton>> keep=new();
     static Transform bar; static float next;
     public static void Install()
@@ -34,7 +38,7 @@ static class HomeLinks
             // Chinese picture (home-guides-zh.png: the site's Chinese slides and tool pages); without it the English one is used.
             var zh=Path.GetFileNameWithoutExtension(c.Pic)+"-zh.png";c.SpriteZh=File.Exists(Path.Combine(dir,zh))?Load(dir,zh):c.Sprite;
         }
-        MelonLogger.Msg("FREEDOM_ARROW_HOME_LINKS installed: Campaign -> Guides, Scenarios -> Tools on the Home page");
+        MelonLogger.Msg("FREEDOM_ARROW_HOME_LINKS installed: Campaign -> Guides, Scenarios -> Ranked on the Home page");
     }
     static Sprite Load(string dir,string pic)
     {
@@ -75,8 +79,10 @@ static class HomeLinks
         // Our own click (logged, testable) instead of the copied OpenURL component, which is removed so a click never opens two pages.
         var url=go.GetComponent<Il2CppBrokenArrow.ScriptEngine.UI.OpenURL>();if(url!=null)UnityEngine.Object.DestroyImmediate(url);
         var btn=go.GetComponent<Il2CppBrokenArrow.Client.Ecs.UI.BaseElements.UiButton>();
-        if(btn!=null){var link=c.Link;var d=Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Il2CppSystem.Action<GameObject,UnityEngine.EventSystems.PointerEventData.InputButton>>(
-            new Action<GameObject,UnityEngine.EventSystems.PointerEventData.InputButton>((o,b)=>{if(b!=UnityEngine.EventSystems.PointerEventData.InputButton.Left)return;Application.OpenURL(link);MelonLogger.Msg("FREEDOM_ARROW_HOME_LINKS opened "+link);}));
+        if(btn!=null){var link=c.Link;var go2=c.Go;var d=Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Il2CppSystem.Action<GameObject,UnityEngine.EventSystems.PointerEventData.InputButton>>(
+            new Action<GameObject,UnityEngine.EventSystems.PointerEventData.InputButton>((o,b)=>{if(b!=UnityEngine.EventSystems.PointerEventData.InputButton.Left)return;
+                if(go2!=null){try{go2();MelonLogger.Msg("FREEDOM_ARROW_HOME_LINKS '"+c.Name+"' opened the Ranked page");}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_HOME_LINKS "+c.Name+": "+e.Message);}return;}
+                Application.OpenURL(link);MelonLogger.Msg("FREEDOM_ARROW_HOME_LINKS opened "+link);}));
             keep.Add(d);btn.add_ClickEvent(d);}
         var img=go.transform.Find("image")?.GetComponent<Image>();
         if(img!=null){img.sprite=zh?c.SpriteZh:c.Sprite;img.color=Color.white;img.preserveAspect=false;}

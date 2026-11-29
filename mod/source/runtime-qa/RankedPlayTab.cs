@@ -22,6 +22,8 @@ static partial class RankedMenu
     // click event that opens the Ranked page; its title and description are set here (English, or Chinese when the game is in Chinese) at every
     // opening of the Play tab.
     const string RankedCardName="Menu Picture Button - Ranked";
+    // Home page Ranked card (HomeLinks.cs, Osama 29 Nov): the same click as the Play tab's Ranked card.
+    internal static void OpenFromHome(){PlaySelected();Open();}
     static readonly List<UnityEngine.Events.UnityAction> rankedClick=new();
     static Transform MakeRanked(Transform sk)
     {
