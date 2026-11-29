@@ -1234,6 +1234,8 @@ import optics_w_1128;spotting_caps,optics_names=optics_w_1128.apply(t,g,ok,rec)
 import cram_tier3_1128;cram_tier3_1128.apply(t,g,ok,rec)
 # ---------- Test units out of release and RC builds (Lateralus 28 Nov 14:2x: "test units should never be in any release builds or RC builds"). Last
 # card change, so later sections cannot add one back. See lateralus/release_content_1128.py.
+# ---------- HQ-11 = PAC-3 with range 1850; HQ-22 -> PLARF, HQ-9A -> PLAN (Osama 28 Nov 22:4x). See osama_hq11_pac3_1128.py.
+import osama_hq11_pac3_1128;osama_hq11_pac3_1128.apply(t,g,ok,rec)
 # ---------- Stealth drones 2.2, S-70 air tab, J-50 810, FH-97A / XQ-58A Heavy CAP (Osama 28 Nov 22:3x). See osama_drones_air_1128.py.
 import osama_drones_air_1128;osama_drones_air_1128.apply(t,g,ok,rec)
 # ---------- Flying Tigers 55 -> 60 (Osama 28 Nov 22:2x). See osama_flying_tigers_1128.py.
