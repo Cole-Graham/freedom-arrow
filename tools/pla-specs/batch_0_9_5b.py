@@ -1231,6 +1231,8 @@ import cram_tier3_1128;cram_tier3_1128.apply(t,g,ok,rec)
 # ---------- Test units out of release and RC builds (Lateralus 28 Nov 14:2x: "test units should never be in any release builds or RC builds"). Last
 # card change, so later sections cannot add one back. See lateralus/release_content_1128.py.
 import release_content_1128;release_content_1128.apply(t,g,ok,rec,V)
+# ---------- focolate's coloured unit cards for 172 China / Blue Dragon / Eurocorp units (Osama 28 Nov 18:0x). After every rename. See focolate_cards_1128.py.
+import focolate_cards_1128;focolate_cards_1128.apply(t,g,ok,rec)
 # Unit standards on the final data (docs/development/UNIT-STANDARDS.md, Lateralus 26 Nov 2026): fails on a new squad that breaks the launcher or
 # one-name-one-damage rules, and rebuilds the disposable-launcher squad rate table (squad-reload.json) from this build's squads.
 squad_reload=unit_standards.check(t,ok,rec)

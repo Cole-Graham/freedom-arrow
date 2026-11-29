@@ -283,6 +283,8 @@ static class CardIcons
     };
     static readonly Dictionary<string,byte[]> png=new();
     static readonly Dictionary<string,Sprite> made=new();
+    static readonly Dictionary<string,string> onDemand=new();   // address -> embedded JPEG (focolate cards)
+    static int onDemandMade;
     static bool broken,logged;
     public static void Install(HarmonyLib.Harmony harmony)
     {
@@ -293,12 +295,21 @@ static class CardIcons
             using var s=asm.GetManifestResourceStream("FreedomArrow.icons."+resource)??throw new InvalidOperationException("missing embedded icon "+resource);
             using var m=new MemoryStream();s.CopyTo(m);png[resource]=m.ToArray();
         }
+        // focolate's unit cards (Osama 28 Nov 2026 18:0x "implement them into the game"): 172 JPEGs, FA_FOC_<unit id>-Portrait. Each is decoded only when
+        // a card asks for it and is kept DXT-compressed (about 0.2 MB, not 1.8 MB), so 172 cards do not add ~300 MB to every session.
+        const string FocPrefix="FreedomArrow.icons.FA_FOC_";
+        foreach(var name in asm.GetManifestResourceNames())
+            if(name.StartsWith(FocPrefix)&&name.EndsWith("-Portrait.jpg"))
+            {
+                var addr=name.Substring("FreedomArrow.icons.".Length,name.Length-"FreedomArrow.icons.".Length-4);
+                foreach(var suffix in new[]{"","_BASIC","_HOVER"})onDemand[addr+suffix]=name;
+            }
         var seed=new HarmonyMethod(typeof(CardIcons),nameof(Seed));
         harmony.Patch(AccessTools.Method(typeof(IconsLoader),nameof(IconsLoader.LoadSprite)),prefix:seed);
         harmony.Patch(AccessTools.Method(typeof(IconsLoader),nameof(IconsLoader.LoadSpriteAsync)),prefix:seed);
-        MelonLogger.Msg($"FREEDOM_ARROW_CARD_ICONS installed: {Icons.Length} sprite addresses; 18 portraits, 10 right-facing cutouts, existing ground icons");
+        MelonLogger.Msg($"FREEDOM_ARROW_CARD_ICONS installed: {Icons.Length} sprite addresses; 18 portraits, 10 right-facing cutouts, existing ground icons; {onDemand.Count/3} focolate cards on demand");
     }
-    public static void Seed()
+    public static void Seed(string __0)
     {
         if(broken||!Runtime.IsApplied)return;
         try
@@ -312,6 +323,15 @@ static class CardIcons
                 if(cache.TryGetValue(address,out var have)&&have!=null&&have.Pointer==sprite.Pointer)continue;
                 cache[address]=sprite;
             }
+            if(__0!=null&&onDemand.TryGetValue(__0,out var jpg))
+            {
+                if(!made.TryGetValue(jpg,out var card)||card==null)
+                {
+                    made[jpg]=card=MakeOnDemand(jpg);
+                    if(++onDemandMade<=3||onDemandMade%25==0)MelonLogger.Msg($"FREEDOM_ARROW_CARD_ICONS focolate card {__0} made ({onDemandMade} so far)");
+                }
+                if(!cache.TryGetValue(__0,out var had)||had==null||had.Pointer!=card.Pointer)cache[__0]=card;
+            }
             if(!logged){logged=true;MelonLogger.Msg("FREEDOM_ARROW_CARD_ICONS cached: ground icons plus Su-75, Su-47, Su-57D, YF-23, F-21, Karatel, XM30, Abrams X and X-47B portraits, 8 PLA infantry portraits and right-facing cutouts");}
         }
         catch(Exception x)
@@ -319,6 +339,18 @@ static class CardIcons
             broken=true;
             MelonLogger.Error("FREEDOM_ARROW_CARD_ICONS_FAILED: off for this session; custom images unavailable; inspect installation. "+x.Message);
         }
+    }
+    static Sprite MakeOnDemand(string resource)
+    {
+        byte[] bytes;
+        using(var st=typeof(CardIcons).Assembly.GetManifestResourceStream(resource)??throw new InvalidOperationException("missing embedded card "+resource))
+        using(var m=new MemoryStream()){st.CopyTo(m);bytes=m.ToArray();}
+        var tex=new Texture2D(2,2,TextureFormat.RGB24,false){name=resource,wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+        if(!ImageConversion.LoadImage(tex,(Il2CppStructArray<byte>)bytes,false))throw new InvalidOperationException("card did not decode: "+resource);
+        tex.Compress(true);tex.Apply(false,true);tex.hideFlags=HideFlags.HideAndDontSave;
+        var sprite=Sprite.Create(tex,new Rect(0,0,tex.width,tex.height),new Vector2(0.5f,0.5f),100f);
+        sprite.name=resource.Substring("FreedomArrow.icons.".Length);sprite.hideFlags=HideFlags.HideAndDontSave;
+        return sprite;
     }
     static Sprite Make(string address)
     {

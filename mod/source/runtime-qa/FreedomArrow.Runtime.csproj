@@ -14,6 +14,8 @@
     <Compile Include="../conquest/*.cs" Link="conquest/%(Filename)%(Extension)" />
     <!-- Batch (Lateralus, 8 November 2026): card icons FA puts in the game's icon cache (CardIcons.cs). -->
     <EmbeddedResource Include="icons/*.png" LogicalName="FreedomArrow.icons.%(Filename)%(Extension)" />
+    <!-- focolate's unit cards (Osama 28 Nov 2026): JPEG, loaded on demand by CardIcons.cs. -->
+    <EmbeddedResource Include="icons/*.jpg" LogicalName="FreedomArrow.icons.%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="MelonLoader"><HintPath>$(ML)/MelonLoader.dll</HintPath><Private>false</Private></Reference>
