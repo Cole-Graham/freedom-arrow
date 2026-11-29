@@ -78,3 +78,33 @@ json.dump({u:sc for u,(t,sc) in PAINT.items()},open(S+'/paint-schemes-roc.json',
 json.dump({'ROC CM-32':['ROC CM-33','ROC CM-34']},open(S+'/paint-groups-roc.json','w'),indent=1)   # 28 Nov: variants follow the CM-32 card's paint choice
 mb=sum(os.path.getsize(f'{S}/{f}') for f in os.listdir(S))/1e6
 print('ROC stage',n,'files',round(mb,1),'MB;',len(models),'card entries:',', '.join(models))
+# ROC audit 28 Nov (Shawn 17:1x "check whether any global optimization changes need to be applied to ROC assets"): the 0.9.8 battle pass rule
+# (work/battle-vanilla-1127/plan_tex.py, Osama 27 Nov "Bring them all to vanilla level"): battle textures of a model above the vanilla median of its
+# role (MB, vanilla parent's role, /tmp/rocaudit 28 Nov from battle-vanilla-1127 audit data) drop top mip levels of their .fat files (exact, no
+# re-encoding) until they fit (+2 %). Only files the battle .fams use and the Armory .fam does not; @Scheme paint sets are left as they are.
+import struct,re
+BATTLE_TEX_MB={'tk3':9.35,'lsw2':10.7,'uh60m':5.3,'fck1':9.3,'f16a':9.3,'hf2e':13.3,'ah1w':9.3,'mtwv':12.7,'cm12':7.3,'cm11':7.3,'tb2000':10.7,
+               'kf6':10.7,'cm34':10.7,'cm33':10.7,'cm32':10.7,'cm21':10.7,'antelope':10.7,'m41d':7.3,'f5f':9.3,'m110a2':9.0,'m60a3':7.3,
+               'c130':9.3,'chx2':4.0,'f16v':9.3,'ah64e':9.3,'mirage':9.3,'ec225':9.5}
+def _hdr(p):b=open(p,'rb').read(28);assert b[:4]==b'FAT1',p;return struct.unpack('<6i',b[4:28])
+def _size(p,d):
+    w,h,fmt,mips,lin,n=_hdr(p);return sum(((max(1,w>>L)+3)//4)*((max(1,h>>L)+3)//4)*16 for L in range(d,mips))
+def _texs(f):return {x['tex'][:-4] for b,ss in read_fam(f) for x in ss if x['tex']}
+budget={}
+for s,mb in BATTLE_TEX_MB.items():
+    st=f'm_roc_{s}';arm=f'{S}/{st}_static.fam'
+    if not os.path.exists(arm):continue
+    bt=set().union(*[_texs(f) for f in glob.glob(f'{S}/{st}_lo_static*.fam')])-_texs(arm)
+    fs=[f'{S}/{t}{x}.fat' for t in sorted(bt) for x in ('','_n','_mask') if os.path.exists(f'{S}/{t}{x}.fat')]
+    drops={p:0 for p in fs};tot=lambda:sum(_size(p,drops[p]) for p in fs);before=tot();tgt=mb*2**20*1.02
+    while tot()>tgt:
+        cand=[p for p in fs if _hdr(p)[3]-drops[p]>1 and (_hdr(p)[0]>>(drops[p]+1))%4==0 and (_hdr(p)[1]>>(drops[p]+1))%4==0 and _hdr(p)[2] in (25,27)]
+        if not cand:break
+        p=max(cand,key=lambda p:(_size(p,drops[p]),1 if re.search(r'_(n|mask)\.fat$',p) else 0));drops[p]+=1
+    for p,d in drops.items():
+        if not d:continue
+        b=open(p,'rb').read();w,h,fmt,mips,lin,n=struct.unpack('<6i',b[4:28])
+        lv=[((max(1,w>>L)+3)//4)*((max(1,h>>L)+3)//4)*16 for L in range(mips)];assert sum(lv)==n and len(b)==28+n,p
+        data=b[28+sum(lv[:d]):];open(p,'wb').write(b'FAT1'+struct.pack('<6i',w>>d,h>>d,fmt,mips-d,lin,len(data))+data)
+    if any(drops.values()):budget[s]=(round(before/2**20,1),round(tot()/2**20,1),mb)
+print('ROC battle textures to the vanilla role median (MB before, after, median):',budget)
