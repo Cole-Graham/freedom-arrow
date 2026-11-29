@@ -29,6 +29,11 @@ def apply(t,g,ok,rec,recheck,version):
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
         # such card to its parent; SkinDonors.cs gives it the parent's schemes. Cards with their own ROC model use FAModels paint instead.
         own=set(getattr(m,'ICONS',{}))
+        # ROC audit 28 Nov: a ROC copy of a weapon on the same-unit SEAD claim list (SameUnitClaim.cs) must be on it too, or Land Sword II /
+        # Tien Kung III fire several missiles at one SEAD missile while their US parents do not.
+        _claim=set(json.loads((Path(__file__).resolve().parents[2]/'mod/source/UserData/FreedomArrow/spaag-weapons.json').read_text())['sameUnitClaimWeapons'])
+        _cp=[(n,int(s_),int(i_)) for n,s_,i_ in re.findall(r'"([^"]*\(copy of (\d+)\))": (\d+)',json.dumps(rec['roc']))]
+        ok(all(i_ in _claim for n,s_,i_ in _cp if s_ in _claim),('ROC copies of same-unit-claim weapons missing from spaag-weapons.json',[(n,i_) for n,s_,i_ in _cp if s_ in _claim and i_ not in _claim]))
         rec['skin_donors']={str(c['unit']):int(c['parent'].rsplit('(',1)[1][:-1]) for n,c in rec['roc']['cards'].items()
                             if n not in own and t['Units'][c['unit']].get('Type')!=2}
     else:g.sealed=True;rec['skin_donors']={}

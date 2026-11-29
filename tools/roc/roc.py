@@ -126,6 +126,9 @@ ICONS = {'ROC CM-11': 'cm11', 'ROC CM-12': 'cm12', 'ROC CM-21': 'cm21', 'ROC CM-
          'ROC Land Sword II': 'lsw2', 'ROC M110A2': 'm110a2', 'ROC M60A3 TTS': 'm60a3', 'ROC Hsiung Feng IIE': 'hf2e', 'ROC MTWV': 'mtwv',
          'ROC UH-60M': 'uh60m', 'ROC AH-64E': 'ah64e', 'ROC AH-1W': 'ah1w', 'ROC EC225': 'ec225', 'ROC F-16A': 'f16a', 'ROC F-16V': 'f16v',
          'ROC F-5F': 'f5f', 'ROC F-CK-1': 'fck1', 'ROC Mirage 2000-5': 'mirage', 'ROC C-130HE': 'c130', 'ROC Chung Hsiang II': 'chx2'}
+# Shawn 28 Nov 16:1x/16:18: card art of every ROC vehicle/aircraft with its own model (not the vanilla-model types AH-64E, F-16V, UH-60M, AH-1W),
+# rendered from the model at vanilla card scale (runtime-qa/icons/FA_ROC_VEH_<SLUG>-Portrait.png, CardIcons.cs).
+VEH_PORTRAITS = [n for n, s in ICONS.items() if s not in ('ah64e', 'f16v', 'uh60m', 'ah1w')]
 SPEC_NAME = 'ROC Joint Arms Coastal'
 # Shawn 28 Nov 12:2x: other languages 'ROCA JAB & ROCMC COC', Chinese the whole string (LangNames.cs WholeInChinese).
 SPEC_UI = 'ROCA JAB & ROCN LCC 聯兵營及濱海作戰指揮部'   # Shawn 28 Nov 14:4x: other languages 'ROCA JAB & ROCN LCC', Chinese the whole string
@@ -215,6 +218,8 @@ def apply(t, g, ok, rec):
         g.put('Units', res[name]['unit'], {'ThumbnailFileName': 'FA_PLA_VEH_ROC_' + slug.upper()}); res[name]['icon'] = slug
     for name, key in INF_ICONS.items():
         g.put('Units', res[name]['unit'], {'ThumbnailFileName': 'FA_PLA_INF_ROC_' + key}); res[name]['icon'] = key.lower()
+    for name in VEH_PORTRAITS:
+        g.put('Units', res[name]['unit'], {'PortraitFileName': f"FA_ROC_VEH_{ICONS[name].upper()}-Portrait"}); res[name]['portrait'] = ICONS[name]
     for name, key in PORTRAITS.items():
         g.put('Units', res[name]['unit'], {'PortraitFileName': f'FA_ROC_INF_{key}-Portrait'}); res[name]['portrait'] = key
     for base, blabel, bpic, vars_ in VARIANTS:
@@ -308,6 +313,7 @@ SQUADS = {
 
 
 def squads(t, g, ok, res, rows):
+    moved = {}
     W, WA = t['WeaponsJson'], t['WeaponAmmunitionsJson']
     made, out, made_ammo = {}, {}, {}
 
@@ -357,7 +363,16 @@ def squads(t, g, ok, res, rows):
         for order, (name, n) in enumerate(mains + extras):
             wid, donor = weapon(name)
             g.add('SquadWeaponsJson', sw, {'UnitId': uid, 'WeaponId': wid, 'Order': order})
-            src = min(r['UnitId'] for r in WA.values() if r and r['WeaponId'] == donor)      # the donor gun's own ammo rows, as the PLA designer
+            # The donor gun's own ammo rows, as the PLA designer. Audit 28 Nov: from a carrier with the round set MOST carriers use; the lowest
+            # carrier can be an off-deck unit with a hidden tier round (T74/Ksp 58B: unit 434 round 76 at 2.25; units 506/507 round 153 at 1.8;
+            # Lateralus 26 Nov 'one name, one set of stats'). Ties keep the lowest carrier, as before.
+            sets = {}
+            for r in WA.values():
+                if r and r['WeaponId'] == donor: sets.setdefault(r['UnitId'], set()).add(r['AmmunitionId'])
+            freq = {}
+            for u_, a_ in sets.items(): freq[frozenset(a_)] = freq.get(frozenset(a_), 0) + 1
+            src = min(sets, key=lambda u_: (-freq[frozenset(sets[u_])], u_))
+            if src != min(sets) and name not in moved: moved[name] = (donor, min(sets), src); print(f'ROC DONOR AMMO {name}: weapon {donor} rows from unit {src} (the common round set), not unit {min(sets)}')
             for r in sorted(rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=donor), key=lambda r: (r['Order'], r['Id'])):
                 q = max(1, round(rounds[name] / n)) if name in rounds else r['Quantity']
                 aid = r['AmmunitionId']
