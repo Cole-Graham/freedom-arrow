@@ -23,11 +23,20 @@ static class InfantryGuard
     static readonly Dictionary<long,int> seen=new();
     static float nextSummary;static int total;static bool failed;
 
+    // 29 Nov 14:53 F9 test on Osama's PC: the guard caught InfantryUnitSystem, but InfantrySoldierMoveSystem.InternalUpdate then threw on the same bad
+    // handle (ComponentPool.Get) and the match froze. Every infantry system that walks a squad's Soldiers[] per unit is guarded now.
+    static readonly (Type t,string m)[] Targets={(typeof(InfantryUnitSystem),"InternalUpdate"),(typeof(InfantrySoldierMoveSystem),"InternalUpdate"),
+        (typeof(InfantryNavigationSystem),"InternalUpdate"),(typeof(InfantryDeathHealSystem),"InternalUpdate")};
     public static void Install(HarmonyLib.Harmony h)
     {
-        var m=AccessTools.Method(typeof(InfantryUnitSystem),"InternalUpdate")??throw new MissingMethodException("InfantryUnitSystem.InternalUpdate");
-        h.Patch(m,finalizer:new HarmonyMethod(typeof(InfantryGuard),nameof(Finally)));
-        MelonLogger.Msg("FREEDOM_ARROW_INFANTRY_GUARD installed: an infantry unit whose animation update throws is skipped and logged, the match goes on");
+        var ok=new List<string>();
+        foreach(var (t,name) in Targets)
+        {
+            try{var m=AccessTools.Method(t,name);if(m==null){MelonLogger.Warning($"FREEDOM_ARROW_INFANTRY_GUARD {t.Name}.{name} not found");continue;}
+                h.Patch(m,finalizer:new HarmonyMethod(typeof(InfantryGuard),nameof(Finally)));ok.Add(t.Name);}
+            catch(Exception e){MelonLogger.Warning($"FREEDOM_ARROW_INFANTRY_GUARD {t.Name}.{name} not patched: {e.Message}");}
+        }
+        MelonLogger.Msg($"FREEDOM_ARROW_INFANTRY_GUARD installed on {ok.Count}/{Targets.Length} systems ({string.Join(", ",ok)}): an infantry unit whose update throws is skipped and logged, the match goes on");
     }
 
     // QA fault injection (Osama 29 Nov 2026 13:4x: "how do we replicate the crash to make sure the guard is working"): with the marker file
@@ -74,15 +83,15 @@ static class InfantryGuard
         catch(Exception e){testOff=true;MelonLogger.Warning("FREEDOM_ARROW_INFANTRY_GUARD TEST failed, trigger off for this session: "+e.Message);}
     }
 
-    static Exception Finally(Exception __exception,ref Entity unitEntity)
+    static Exception Finally(Exception __exception,ref Entity unitEntity,System.Reflection.MethodBase __originalMethod)
     {
         if(__exception==null||failed)return __exception;
         try
         {
             total++;
-            long key=((long)unitEntity.WorldId<<32)|(uint)unitEntity.EntityId;
+            long key=(((long)unitEntity.WorldId<<32)|(uint)unitEntity.EntityId)^((long)(__originalMethod?.DeclaringType?.Name.GetHashCode()??0)<<40);
             seen[key]=seen.TryGetValue(key,out var n)?n+1:1;
-            if(seen[key]==1)Describe(unitEntity,__exception);
+            if(seen[key]==1){MelonLogger.Warning("FREEDOM_ARROW_INFANTRY_GUARD system "+__originalMethod?.DeclaringType?.Name);Describe(unitEntity,__exception);}
             if(Time.unscaledTime>=nextSummary)
             {
                 nextSummary=Time.unscaledTime+60f;
@@ -90,7 +99,14 @@ static class InfantryGuard
             }
         }
         catch(Exception e){failed=true;MelonLogger.Error("FREEDOM_ARROW_INFANTRY_GUARD diagnostics off: "+e.Message);}
-        return __exception is IndexOutOfRangeException||__exception is ArgumentOutOfRangeException||__exception is NullReferenceException?null:__exception;
+        return Swallow(__exception)?null:__exception;
+    }
+    // The game's own exceptions arrive wrapped in Il2CppException (14:53 test: "threw Il2CppException"); match the inner type by name.
+    static bool Swallow(Exception x)
+    {
+        if(x is IndexOutOfRangeException||x is ArgumentOutOfRangeException||x is NullReferenceException)return true;
+        var msg=x.Message??"";
+        return x is Il2CppInterop.Runtime.Il2CppException&&(msg.Contains("IndexOutOfRangeException")||msg.Contains("ArgumentOutOfRangeException")||msg.Contains("NullReferenceException"));
     }
 
     static void Describe(Entity unit,Exception x)
