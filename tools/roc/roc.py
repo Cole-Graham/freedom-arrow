@@ -114,6 +114,11 @@ MERGES = [('ROC Mech. Riflemen', 'ROC Mech. Riflemen T112', 'T112 / Kestrel'),
 # CM33 Clouded Leopard, then the CM-34 with Bushmaster II, the price of the 3 different customization can follow the Stryker". Vanilla pattern for
 # vehicles: the "Unit variant" slot (Type 7, Pantsir-S1 / Tor-M2KM, modification 735, options 3111/3112): each option swaps the whole unit.
 # Option picture and label from the Stryker ICV weapon options (9 M2, 10 Mk19, 15 Bushmaster). (base card, [(variant card, label, picture option)])
+# Shawn 28 Nov 21:5x: add-on armour option on the CM-32/33/34: front 100 KE / 200 HEAT, sides 60 / 60 (rear, top as the base). Slot and option rows
+# copy the parent Stryker ICV's armour slot. Cost +15, between FA's M2A3 BUSK (+10: HEAT only, 350/250) and Stryker SRAT2 / M2A3 BUSK3 (+25: front 80-120 KE
+# / 700 HEAT, sides 60-100 / 400-500): this kit adds more front KE (+40) but far less HEAT (front 200, sides 60).
+ARMOR_KIT = {'cards': ['ROC CM-32', 'ROC CM-33', 'ROC CM-34'], 'label': 'Add-on Armor', 'cost': 15,
+             'values': {'KinArmorFront': 100, 'HeatArmorFront': 200, 'KinArmorSides': 60, 'HeatArmorSides': 60}}
 VARIANTS = [('ROC CM-32', 'M2 Browning', 9, [('ROC CM-33', 'T91 40mm AGL', 10), ('ROC CM-34', 'Bushmaster II', 15)])]
 # Shawn 27 Nov 19:4x: ROC card art (runtime-qa/icons/FA_ROC_INF_<KEY>-Portrait.png, CardIcons.cs). Loadout variants (T112, Marine AT, Reserver
 # Kestrel) show their base card's art; SF Snipers M107 and Marine Frogmen CQC keep the parent art until Shawn maps them.
@@ -251,6 +256,20 @@ def apply(t, g, ok, rec):
             g.add('OptionsJson', to0, {'ModificationId': nm, 'Name': var, 'UIName': label, 'ReplaceUnitId': vu, 'ReplaceUnitName': U[vu]['HUDName'],
                                        'Cost': d, 'Order': i, 'IsDefault': False, 'OptionPicture': pic(vpic), 'ThumbnailOverride': None, 'PortraitOverride': None})
             res[base]['variants'].append(f"{U[vu]['HUDName']} (+{d})")
+    tm = next(m for m in t['ModificationsJson'].values() if m and m['UnitId'] == 22 and m.get('UIName') == 'Custom_Slot_Armor')   # Stryker ICV armour slot
+    to = sorted((o for o in t['OptionsJson'].values() if o and o['ModificationId'] == tm['Id']), key=lambda o: o['Order'])
+    to = to[:2]   # FA: base, SRAT2 ERA (+25), SRAT2 APS; the first two rows are the template (base + one kit)
+    ok(t['ArmorsJson'][to[0]['ArmorId']]['KinArmorFront'] == 60 and to[1]['Cost'] > 0, ('Stryker ICV armour slot template', [o['ArmorId'] for o in to]))
+    for name in ARMOR_KIT['cards']:
+        u = res[name]['unit']; ua = rows('UnitArmorsJson', UnitId=u)
+        ok(len(ua) == 1 and not rows('ModificationsJson', UnitId=u, UIName='Custom_Slot_Armor'), (name, 'one armour row, no armour slot yet'))
+        base = ua[0]['ArmorId']; up = g.add('ArmorsJson', t['ArmorsJson'][base], ARMOR_KIT['values'])
+        g.add('UnitArmorsJson', ua[0], {'UnitId': u, 'ArmorId': up})   # FA lists every option's armour row on the unit (Stryker ICV: 3 rows)
+        nm = g.add('ModificationsJson', tm, {'UnitId': u, 'Name': 'Armor ' + name})
+        g.add('OptionsJson', to[0], {'ModificationId': nm, 'Name': name + ' armour standard', 'ArmorId': base, 'Cost': 0, 'Order': 0})
+        g.add('OptionsJson', to[1], {'ModificationId': nm, 'Name': name + ' add-on armour', 'UIName': ARMOR_KIT['label'], 'ArmorId': up,
+                                     'Cost': ARMOR_KIT['cost'], 'Order': 1})
+        res[name]['armor_kit'] = {'base': base, 'kit': up, 'cost': ARMOR_KIT['cost']}
     # Transports: every ROC infantry card may ride in every ROC ground vehicle or helicopter whose seats fit the squad.
     carriers = {r['UnitId'] for r in TA.values() if r}                            # units the game already uses as transports
     cars = [v['unit'] for v in res.values() if not v.get('removed') and U[v['unit']].get('InfantrySlots', 0) > 0 and U[v['unit']]['Type'] != 2
@@ -303,7 +322,8 @@ SQUADS = {
                                {'T91 CQC': 1920, 'M1014': 80, 'M72A10 LAW': 5, 'Flashbang': 1}),
     'ROC Marine Frogmen': (6, 8, [('T91K1', 3), ('REPR-20', 2), ('M107', 1)], [('APILAS', 3)],
                            {'T91K1': 1440, 'REPR-20': 200, 'M107': 40, 'APILAS': 3}),   # Shawn 28 Nov 19:5x: M107 60 -> 40, the FA M107 count
-    'ROC Marine': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 2), ('Kestrel-1', 6)], {'M4A1': 3600, 'T75': 3600, 'M203': 96, 'Kestrel-1': 6}),
+    # Shawn 28 Nov 21:5x: 'equip one of its existing rifles with an UGL': M203 2 -> 3 (the one man without a launcher; 48 grenades each).
+    'ROC Marine': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 3), ('Kestrel-1', 6)], {'M4A1': 3600, 'T75': 3600, 'M203': 144, 'Kestrel-1': 6}),
     'ROC Mech. Riflemen T112': (6, 8, [('T-112', 4), ('T75', 1), ('T74', 1)], [('MGL-140', 1), ('Kestrel-1', 4)],
                                 {'T-112': 2400, 'T75': 1200, 'T74': 1200, 'MGL-140': 120, 'Kestrel-1': 4}),
     'ROC Mech. Riflemen': (6, 8, [('T91', 4), ('T75', 2)], [('T85', 2), ('M72A4 LAW', 4)], {'T91': 2400, 'T75': 2400, 'T85': 96, 'M72A4 LAW': 4}),
@@ -323,8 +343,9 @@ SQUADS = {
     # Lateralus 28 Nov 09:25: "SMAW is not a disposable launcher they should only get 1 launcher" (Shawn: "I will fix it"): one carrier again.
     'ROC SMAW Team': (4, 8, [('M4A1', 4)], [('SMAW', 1)], {'M4A1': 2400, 'SMAW': 4}),
     'ROC FGM-148 Team': (4, 8, [('M4A1', 4)], [('Javelin', 1)], {'M4A1': 2400, 'Javelin': 4}),
-    'ROC ASSC': (6, 10, [('M4A1', 4), ('M1014', 1), ('AXMC', 1)], [('M72A10 LAW', 2), ('Flashbang', 1)],
-                 {'M4A1': 1920, 'M1014': 80, 'AXMC': 60, 'M72A10 LAW': 2, 'Flashbang': 1}),
+    # Shawn 28 Nov 21:5x: one M4A1 -> a T75 SFAW close-range LMG 'similar to the MK46' (FA has no Mk46; T75 SFAW = M249 Para, the SF 5.56 LMG, 2.4).
+    'ROC ASSC': (6, 10, [('M4A1', 3), ('T75 SFAW', 1), ('M1014', 1), ('AXMC', 1)], [('M72A10 LAW', 2), ('Flashbang', 1)],
+                 {'M4A1': 1440, 'T75 SFAW': 1200, 'M1014': 80, 'AXMC': 60, 'M72A10 LAW': 2, 'Flashbang': 1}),
 }
 
 
