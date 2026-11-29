@@ -22,7 +22,9 @@ ENTRY_EXTRA={'ROC Thunderbolt-2000':{'dustPoint':[0.95,0.3,3.40],'yaw':180},   #
              'ROC AH-1W':{'yaw':180},   # Shawn 28 Nov 12:2x: "180 Degree turning to the front"
              # Shawn 28 Nov 12:2x: "Add the rocket launcher and missiles from US AH-64E ... adjustable based on customization options": the
              # pylon weapon models the game adds for the chosen loadout stay visible (FAModels "keep").
-             'ROC AH-64E':{'yaw':180,'keep':'hellfire|hydra|^m26[01]|dagr|jagm|stinger|aim.?92|zuni|bgm.?71'}}   # Shawn 28 Nov 03:3x: "The model was turned by 180 degree, turn back please"
+             # Shawn 28 Nov 22:1x: 'a bit bigger than the vanilla AH-64E': vs the vanilla mesh (vanilla-export-20261123) fuselage +1.7 % long, +2.4 % wide,
+             # rotor +3.3 % -> scale 0.975 (FAModels applies it to the Armory and battle models).
+             'ROC AH-64E':{'yaw':180,'scale':0.975,'keep':'hellfire|hydra|^m26[01]|dagr|jagm|stinger|aim.?92|zuni|bgm.?71'}}   # Shawn 28 Nov 03:3x: "The model was turned by 180 degree, turn back please"
 models={};n=0
 for s,card in CARD.items():
     st=f'm_roc_{s}'
