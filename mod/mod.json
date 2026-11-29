@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.8-dev.11",
+  "version": "0.9.8-dev.12",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.8-dev.11: next-patch dev build (codex/development 821e0d5b): dev.10 + C-RAM tier 3 (110 pts, SeaRAM loadout stays 200), PHL-16 Fire Dragon 480 loadout removed, woods sight wall at 140 m for every optics level, optics tooltip with bars, FAModels 0.3.52 (overnight performance fixes), Chinese names for games reporting \"chi\", ROC specialization (dev builds only); Models & music with the French bakes and the ROC models. Needs Freedom Arrow — Models and Music 0.2.118.",
+  "description": "Freedom Arrow 0.9.8-dev.12: next-patch dev build (codex/development b3f14dfa): dev.11 + vs AI several zones / middle zones / more infantry and earlier dismounts, PF-89B (Marines, Airborne, AT Troopers), Sky Wolf AA/AT loadouts, Falcons + Mountaineers PF-98, ZTZ-98 Heavy CAB 135, Type 100 CSV 160, hangar units face the entrance, decks keep their units, map popup tabs, mod lobbies listed by default; Models & music: PGL-625 creator sheets, VU-T10 SandDigital default, one-layer TEST units. Needs Freedom Arrow — Models and Music 0.2.119.",
   "repo": "Cole-Graham/freedom-arrow"
 }
