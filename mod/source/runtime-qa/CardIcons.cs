@@ -83,6 +83,10 @@ static class CardIcons
         ("FA_CN_ZZC06-Portrait","FA_CN_ZZC06-Portrait.png"),
         ("FA_CN_ZZC06-Portrait_BASIC","FA_CN_ZZC06-Portrait.png"),
         ("FA_CN_ZZC06-Portrait_HOVER","FA_CN_ZZC06-Portrait.png"),
+        // J-50 (Osama 28 Nov 2026 22:2x, #Website: "make a new unit card for the J-50"): his indoor-hangar shot, work/j50-card-1128/make.py.
+        ("FA_CN_J50-Portrait","FA_CN_J50-Portrait.png"),
+        ("FA_CN_J50-Portrait_BASIC","FA_CN_J50-Portrait.png"),
+        ("FA_CN_J50-Portrait_HOVER","FA_CN_J50-Portrait.png"),
         ("FA_XM30-Portrait","FA_XM30-Portrait.png"),
         ("FA_XM30-Portrait_BASIC","FA_XM30-Portrait.png"),
         ("FA_XM30-Portrait_HOVER","FA_XM30-Portrait.png"),
@@ -316,7 +320,7 @@ static class CardIcons
         var seed=new HarmonyMethod(typeof(CardIcons),nameof(Seed));
         harmony.Patch(AccessTools.Method(typeof(IconsLoader),nameof(IconsLoader.LoadSprite)),prefix:seed);
         harmony.Patch(AccessTools.Method(typeof(IconsLoader),nameof(IconsLoader.LoadSpriteAsync)),prefix:seed);
-        MelonLogger.Msg($"FREEDOM_ARROW_CARD_ICONS installed: {Icons.Length} sprite addresses; 18 portraits, 10 right-facing cutouts, existing ground icons; {onDemand.Count/3} focolate cards on demand");
+        MelonLogger.Msg($"FREEDOM_ARROW_CARD_ICONS installed: {Icons.Length} sprite addresses; 19 portraits, 10 right-facing cutouts, existing ground icons; {onDemand.Count/3} focolate cards on demand");
     }
     public static void Seed(string __0)
     {
