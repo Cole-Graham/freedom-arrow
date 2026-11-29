@@ -41,8 +41,6 @@ static class HangarIndoors
             prefix:new HarmonyMethod(typeof(HangarIndoors),nameof(ClearAll)));
         h.Patch(AccessTools.Method(typeof(ArsenalUnitPreview),nameof(ArsenalUnitPreview.UpdateCurrentPreviewPosition))??throw new MissingMethodException("ArsenalUnitPreview.UpdateCurrentPreviewPosition"),
             prefix:new HarmonyMethod(typeof(HangarIndoors),nameof(KeepShown)));
-        h.Patch(AccessTools.Method(typeof(ArsenalUnitPreview),nameof(ArsenalUnitPreview.SetCameraViewPoint))??throw new MissingMethodException("ArsenalUnitPreview.SetCameraViewPoint"),
-            prefix:new HarmonyMethod(typeof(HangarIndoors),nameof(CameraView)));
         h.Patch(AccessTools.Method(typeof(LocalizationService),nameof(LocalizationService.TryResolveSimpleKey))??throw new MissingMethodException("LocalizationService.TryResolveSimpleKey"),
             postfix:new HarmonyMethod(typeof(HangarIndoors),nameof(Resolve)));
         MelonLogger.Msg("FREEDOM_ARROW_HANGAR_INDOORS installed");
@@ -99,34 +97,38 @@ static class HangarIndoors
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_HANGAR_INDOORS add failed: "+e);}
     }
 
-    // Every unit type uses the Aircraft spawn point while this hangar is shown. Osama 27 Nov 22:1x: "units in the indoor hanger spawn facing away
-    // not towards the entrance": the spot is used turned 180 degrees about its vertical axis (a sibling transform at the same place, made once per
-    // spot), so every unit, planes too, faces the entrance.
-    static Transform turned,turnedFrom;
-    static bool loggedView;
-    // Osama 28 Nov 15:4x "how come all the units spawn facing into the hanger still? we didn't fix it?": SetCameraViewPoint (0x5426B0) places the
-    // Arsenal camera from the spot's position AND rotation, so turning the spot 180 degrees turned the camera with the unit and the view did not
-    // change. The camera keeps the original spot; only the unit is placed on the turned one (InternalShowModelAsync reads the spot for both).
-    public static void CameraView(ref Transform viewPoint)
+    // Every unit type uses the Aircraft spawn point while this hangar is shown. Facing (Osama 27 Nov 22:1x "units in the indoor hanger spawn facing
+    // away not towards the entrance"; 28 Nov 17:5x "you made the aircraft face inward not make the ground units the other way"): planes take the
+    // spot's rotation and already face the entrance; ground units and squads do not take it, so turning the spot (27 Nov) only flipped the planes.
+    // Now the spot is used as it is, and Tick turns each ground model / squad 180 degrees about the vertical axis once it exists, and keeps it there.
+    static Transform spot;
+    static ArsenalUnitPreview preview;
+    static readonly Dictionary<IntPtr,Quaternion> facing=new();
+    static bool loggedTurn;
+    internal static void Tick()
     {
+        if(preview==null||spot==null||!Active())return;
         try
         {
-            if(turned==null||turnedFrom==null||viewPoint==null||viewPoint.Pointer!=turned.Pointer)return;
-            viewPoint=turnedFrom;
-            if(!loggedView){loggedView=true;MelonLogger.Msg($"FREEDOM_ARROW_HANGAR_INDOORS camera kept on '{turnedFrom.name}', unit turned to face the entrance");}
+            var shown=preview._spawnedModel;
+            if(shown==null)return;
+            foreach(var pair in shown)
+            {
+                if((pair.Key&UnitType.Aircraft)!=0||pair.Value==null)continue;
+                var root=pair.Value.PrefabRootScript?.transform;
+                if(root==null)continue;
+                if(!facing.TryGetValue(root.Pointer,out var want))
+                {
+                    // A ground model that already sits on the spot's rotation is turned half a circle; otherwise it gets the spot's rotation,
+                    // which is the way the planes face (the entrance). Either way it does not depend on when its own rotation was set.
+                    want=Quaternion.Angle(root.rotation,spot.rotation)<1f?Quaternion.AngleAxis(180f,Vector3.up)*root.rotation:spot.rotation;facing[root.Pointer]=want;
+                    if(facing.Count>64)facing.Clear();
+                    if(!loggedTurn){loggedTurn=true;MelonLogger.Msg($"FREEDOM_ARROW_HANGAR_INDOORS {pair.Key} turned 180 degrees to face the entrance (planes keep the spot's facing)");}
+                }
+                if(Quaternion.Angle(root.rotation,want)>0.5f)root.rotation=want;
+            }
         }
         catch{}
-    }
-    static Transform Turned(Transform t)
-    {
-        if(turned!=null&&turnedFrom==t)return turned;
-        var go=new GameObject("FA indoor spot (facing entrance)");
-        go.transform.SetParent(t.parent,false);
-        go.transform.position=t.position;
-        go.transform.rotation=t.rotation*Quaternion.Euler(0f,180f,0f);
-        go.transform.localScale=t.localScale;
-        turned=go.transform;turnedFrom=t;
-        return turned;
     }
     public static void Spawn(ArsenalUnitPreviewData __instance,UnitType __0,ref Transform __result)
     {
@@ -137,8 +139,8 @@ static class HangarIndoors
             var t=(__0&UnitType.Aircraft)!=0?__result:__instance.GetSpawnPointByUnitType(UnitType.Aircraft);
             if(t!=null)
             {
-                __result=Turned(t);
-                if(!loggedSpawn){loggedSpawn=true;MelonLogger.Msg($"FREEDOM_ARROW_HANGAR_INDOORS {__0} shown at the aircraft spot '{t.name}', turned to face the entrance");}
+                __result=t;spot=t;
+                if(!loggedSpawn){loggedSpawn=true;MelonLogger.Msg($"FREEDOM_ARROW_HANGAR_INDOORS {__0} shown at the aircraft spot '{t.name}'");}
             }
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_HANGAR_INDOORS spawn: "+e.Message);}
@@ -148,6 +150,7 @@ static class HangarIndoors
     // Before the game removes the old model of the new unit's type, remove the models of every other type too: one spot, one model.
     public static void ClearAll(ArsenalUnitPreview __instance,UnitType __0)
     {
+        preview=__instance;
         if(busy||!Active())return;
         Clear(__instance,keep:0,why:$"show {__0}");
     }
@@ -155,6 +158,7 @@ static class HangarIndoors
     // Hangar switched (MainMenuScreen.UpdateArsenalUnitPreviewPosition): keep only the model of the unit on display.
     public static void KeepShown(ArsenalUnitPreview __instance)
     {
+        preview=__instance;
         if(busy||!Active())return;
         UnitType shown=0;
         try{shown=__instance._unitDisplayed?.Type??0;}catch{}
