@@ -12,7 +12,9 @@ thats for next patch").
 - apply() runs in the plb scope (it adds rows). finish() runs after every later section that edits the HJ-10 (osama_tanks_1127: 120 pts, NLOS +60;
   osama_hj10_1127: 4 cards, NLOS label 1800 m): it gives the copy the HJ-10's final price, card count and loadout prices / names, then sets the
   ZSD-05 HJ-10 (6006) 140 -> 120, the HJ-10's price.
+- Next patch only (next_patch.py): loads in 0.9.9 builds and later, never in a 0.9.8 build or RC.
 - Not yet tested in a game."""
+import next_patch
 HJ10, ZBL191, ZSDHJ, MEDIUM = 936, 979, 6006, 21
 ZBL_ARMOR, ZBL_WHEELS = 2010315, 2010317
 NAME, HUD = 'PLA ZBL-191 HJ-10', 'ZBL-191 HJ-10'
@@ -27,7 +29,9 @@ def _opts(t, u):
     return [o for m in rows('ModificationsJson', UnitId=u) for o in rows('OptionsJson', ModificationId=m['Id'])]
 
 
-def apply(t, g, ok, rec):
+def apply(t, g, ok, rec, version):
+    if not next_patch.on(version):
+        rec['osama_zbl191_hj10_1129'] = {'skipped': version};return
     U, AR, MO = t['Units'], t['ArmorsJson'], t['MobilityJson'];rows = _rows(t)
     (card,) = rows('SpecializationAvailabilitiesJson', UnitId=HJ10)
     ok(U[HJ10]['Name'] == 'PLA HJ-10' and U[ZBL191]['Name'] == 'PLA ZBL-191' and card['SpecializationId'] == 18, 'HJ-10 in Heavy CAB; ZBL-191 row')
@@ -51,7 +55,9 @@ def apply(t, g, ok, rec):
     rec['osama_zbl191_hj10_1129'] = {'unit': uid, 'card': nc}
 
 
-def finish(t, g, ok, rec):
+def finish(t, g, ok, rec, version):
+    if not next_patch.on(version):
+        return
     U, SA, AR, MO = t['Units'], t['SpecializationAvailabilitiesJson'], t['ArmorsJson'], t['MobilityJson'];rows = _rows(t)
     r = rec['osama_zbl191_hj10_1129'];uid, nc = r['unit'], r['card']
     (card,) = rows('SpecializationAvailabilitiesJson', UnitId=HJ10)
