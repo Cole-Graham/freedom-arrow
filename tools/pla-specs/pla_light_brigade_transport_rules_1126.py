@@ -16,9 +16,9 @@ def apply(t, g, ok, rec):
     rows = lambda tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
     ok([U[u]['HUDName'] for u in (ZBL191, ZSL191, ZBL08)] == ['ZBL-191', 'ZSL-191', 'ZBL-08'], 'ZBL-191, ZSL-191, ZBL-08 rows')
     (wc,) = rows('SpecializationAvailabilitiesJson', UnitId=WEAPONS); (mc,) = rows('SpecializationAvailabilitiesJson', UnitId=MARINES)
-    ok(wc['SpecializationId'] == PLAN and mc['SpecializationId'] == PLAN, 'Weapons Squad and Marines cards in PLAN')
-    for r in rows('TransportAvailabilitiesJson', SpecializationAvailabilityId=wc['Id']): g.remove('TransportAvailabilitiesJson', r['Id'])
-    for r in rows('TransportAvailabilitiesJson', SpecializationAvailabilityId=mc['Id']): g.add('TransportAvailabilitiesJson', r, {'SpecializationAvailabilityId': wc['Id']})
+    # Osama 29 Nov 2026 01:0x "weapons squad put back into Medium CAB": the Weapons Squad stays in the Medium CAB with its own transports,
+    # so the Marines-transport swap no longer runs.
+    ok(wc['SpecializationId'] == MEDIUM and mc['SpecializationId'] == PLAN, 'Weapons Squad card in the Medium CAB, Marines in PLAN')
     had = {r['SpecializationAvailabilityId'] for r in t['TransportAvailabilitiesJson'].values() if r}
     removed = []
     for u, allowed in ALLOWED.items():

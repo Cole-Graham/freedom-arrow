@@ -9,7 +9,8 @@ codex/batch/osama/pla-light-brigade only; inside g.scope('plb'), after every Lig
 - "HQ-17A moved to Light CAB": card row 2018728 (4 cards) Medium CAB -> Light CAB. "PHL-03 moved to Light CAB": 2008171 (2 cards) Heavy CAB -> Light CAB.
 - "weapons squad moved to Marines": Weapons Squad 火力班 (1199) card row 2013658 (4 cards) Medium CAB -> PLAN (the China marines), keeping its transports."""
 ZSL92, ZSL92B = 1232, 1079
-MOVES = [(2018728, 1049, 'HQ-17A', 21, 'light'), (2008171, 908, 'PHL-03', 18, 'light'), (2013658, 1199, 'Weapons Squad 火力班', 21, 20)]
+# Weapons Squad 火力班 (2013658) no longer moves: Osama 29 Nov 2026 01:0x "weapons squad put back into Medium CAB" (it keeps its Medium CAB card and transports).
+MOVES = [(2018728, 1049, 'HQ-17A', 21, 'light'), (2008171, 908, 'PHL-03', 18, 'light')]
 
 
 def apply(t, g, ok, rec):
