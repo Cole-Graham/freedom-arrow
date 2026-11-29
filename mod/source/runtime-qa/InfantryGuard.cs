@@ -39,11 +39,6 @@ static class InfantryGuard
         MelonLogger.Msg($"FREEDOM_ARROW_INFANTRY_GUARD installed on {ok.Count}/{Targets.Length} systems ({string.Join(", ",ok)}): an infantry unit whose update throws is skipped and logged, the match goes on");
     }
 
-    // QA fault injection (Osama 29 Nov 2026 13:4x: "how do we replicate the crash to make sure the guard is working"): with the marker file
-    // UserData/FreedomArrow/diagnostics/guard-test.txt present, in an OFFLINE battle only (no room fight id), F9 writes EntityId -1 into soldier
-    // slot 0 of one of the local player's infantry squads: the same invalid handle the Cold Harbor squad had. Without the guard this stops the
-    // whole simulation on the next frame; with it, FREEDOM_ARROW_INFANTRY_GUARD names the unit and the game goes on. Never fires online.
-    static float testCooldown;static bool testOff;
     // 29 Nov 15:08 F9 test: with four systems guarded the match ran on for 2 min, then the transport unloading system
     // (UnitUnloadingSystem.UnloadInfantry/UnloadSoldier) and the LOD switch (BaLodGroup.SetInfantrySoldiersState) hit the same bad handle and the
     // match froze again. Every system that walks Soldiers[] trips on it, so guarding them one by one cannot hold. Repair instead: after the
@@ -74,45 +69,6 @@ static class InfantryGuard
         }
         repairQueue.Clear();
     }
-    public static void Tick()
-    {
-        try
-        {
-            if(testOff)return;
-            if(!Input.GetKeyDown(KeyCode.F9)||Time.unscaledTime<testCooldown)return;
-            testCooldown=Time.unscaledTime+2f;
-            string marker=Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory,"FreedomArrow","diagnostics","guard-test.txt");
-            if(!File.Exists(marker))return;
-            // Skirmish is a private room with bots (0.9.8): allowed when this player is the only human; never with another human in the room.
-            if(MatchLog.FightId!=0&&MatchLog.Humans!=1){MelonLogger.Warning($"FREEDOM_ARROW_INFANTRY_GUARD TEST refused: online match with {MatchLog.Humans} human(s)");return;}
-            var ctx=Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext;if(ctx==null||ctx._isDisposed){MelonLogger.Warning("FREEDOM_ARROW_INFANTRY_GUARD TEST: no battle");return;}
-            var me=Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession?.CurrentPlayer;
-            var set=ctx.GetEntities().With<InfantryUnitComponent>().With<UnitComponent>().AsSet();Entity pick=default;bool found=false;
-            try
-            {
-                var list=set._entities;int n=Math.Min(set.Count,list?.Length??0);
-                for(int i=0;i<n;i++)
-                {
-                    var e=list[i];if(!e.IsAlive)continue;
-                    var u=NativeEcs.Read<UnitComponent>(e);
-                    if(me!=null&&u.Owner?.Pointer!=me.Pointer)continue;
-                    pick=e;found=true;break;
-                }
-            }
-            finally{set.Dispose();}
-            if(!found){MelonLogger.Warning("FREEDOM_ARROW_INFANTRY_GUARD TEST: no infantry squad of the local player in the battle");return;}
-            var inf=NativeEcs.Read<InfantryUnitComponent>(pick);var soldiers=inf.Soldiers;
-            if(soldiers==null||soldiers.Length==0){MelonLogger.Warning("FREEDOM_ARROW_INFANTRY_GUARD TEST: squad has no soldiers array");return;}
-            // il2cpp array: 0x20 header, 8-byte Entity elements (Version 0, WorldId 2, EntityId 4)
-            var before=soldiers[0];
-            System.Runtime.InteropServices.Marshal.WriteInt32(soldiers.Pointer+0x20+4,-1);
-            var after=soldiers[0];
-            var uc=NativeEcs.Read<UnitComponent>(pick);
-            MelonLogger.Warning($"FREEDOM_ARROW_INFANTRY_GUARD TEST: unit {uc.UnitData?.Id} '{uc.UnitData?.Name}' soldier slot 0 handle {before.WorldId}:{before.EntityId}.{before.Version} -> {after.WorldId}:{after.EntityId}.{after.Version}; the guard should report this unit within a frame");
-        }
-        catch(Exception e){testOff=true;MelonLogger.Warning("FREEDOM_ARROW_INFANTRY_GUARD TEST failed, trigger off for this session: "+e.Message);}
-    }
-
     static Exception Finally(Exception __exception,ref Entity unitEntity,System.Reflection.MethodBase __originalMethod)
     {
         if(__exception==null||failed)return __exception;
