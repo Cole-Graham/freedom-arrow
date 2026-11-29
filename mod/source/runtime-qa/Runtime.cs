@@ -60,7 +60,7 @@ public class Runtime : MelonMod
     internal static bool InBattle;
     public override void OnUpdate()
     {
-        conquest?.OnUpdate(); MissilePerf.Tick(); MirrorSkin.Tick(); ChinaVoice.Tick(); LogUpload.Tick(); MemoryCleanup.Tick();
+        CrashHandler.Beat(); CrashHandler.Tick(); conquest?.OnUpdate(); MissilePerf.Tick(); MirrorSkin.Tick(); ChinaVoice.Tick(); LogUpload.Tick(); MemoryCleanup.Tick();
         if (InBattle) return;
         MenuArt.Tick(); HangarIndoors.Tick(); DeckReorder.Tick(); DeckCodes.Tick(); HomeLinks.Tick(); MultiplayerToModLobbies.Tick(); RankedMenu.Tick(); WebsiteButton.Tick(); PartySizeWarning.Tick(); NationLayout.Tick(); LobbyFlags.Tick();   // map menu as in 0.9.7 (Osama 29 Nov 2026: "revert it to 9.7")
     }
@@ -90,6 +90,7 @@ public class Runtime : MelonMod
         DiagnosticLog.Write("scene_loaded",new{buildIndex,sceneName});
         InBattle = sceneName != "Hangar_Scene" && sceneName != "Void" && sceneName != "EntryPoint";
         try { LogUpload.SceneLoaded(sceneName); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_LOG_UPLOAD scene: "+e.Message); }
+        try { CrashHandler.Scene(sceneName); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_CRASH_HANDLER scene: "+e.Message); }
         GroundAaLog.SceneChanged();
         InterceptLead.SceneChanged();
         SeadOverkill.SceneChanged();
@@ -136,6 +137,7 @@ public class Runtime : MelonMod
         try { PackageVersion=JsonNode.Parse(File.ReadAllText(Path.Combine(Root,"channel.json")))["package_version"].GetValue<string>(); } catch { }
         DiagnosticLog.Start(Root,PackageVersion);
         try { LogUpload.Start(PackageVersion); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_LOG_UPLOAD off: "+e.Message); }
+        try { CrashHandler.Start(LogUpload.Session); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_CRASH_HANDLER off: "+e.Message); }
         try { UpdateNotice.Start(PackageVersion); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_UPDATE_NOTICE off: "+e.Message); }
         // 0.9.0-dev.3: before the payload check, so even a refused package never loads or rewrites vanilla decks.
         try { DeckFolder.Install(HarmonyInstance); }
@@ -338,6 +340,7 @@ public class Runtime : MelonMod
     public override void OnApplicationQuit()
     {
         DiagnosticLog.Write("application_quit",new{});
+        CrashHandler.Stop();
         LogUpload.Quit();
         try { ThirdPartyGuard.RestoreArrowQueue(); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MATCHMAKING_FAILED: restore "+e.Message); }
