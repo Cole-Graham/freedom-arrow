@@ -73,10 +73,14 @@
     2014534,
     2014549,
     2014555,
-    2019357
+    2019357,
+    2900027,
+    2900028,
+    2900029
   ],
   "same_unit_claim": "a unit whose listed SAM has a missile flying at a SEAD missile, or whose listed gun is firing at it, does not fire another listed weapon at it (Lateralus 12:3x PST)",
   "card_dps": "Arsenal card DPS of these weapons counts burst cooldowns but not magazine reloads (Lateralus 11:29 PST)",
   "burst_refill": "a listed gun that has not fired for burstRefillIdleSeconds and is not in a burst pause starts its next burst full",
-  "source": "Lateralus 15 Nov 2026, thread 1571554273639006392; tested in 0.9.0-dev.12-hp5 test builds, queued for 0.9.0-dev.13 (\"Ok its working well now\", 13:58 PST)"
+  "source": "Lateralus 15 Nov 2026, thread 1571554273639006392; tested in 0.9.0-dev.12-hp5 test builds, queued for 0.9.0-dev.13 (\"Ok its working well now\", 13:58 PST)",
+  "same_unit_claim_roc": "2900027/2900028 = ROC TC-2 SAM (copies of SLAMRAAM 619/620), 2900029 = ROC TK-III (copy of Patriot 236): Land Sword II and Tien Kung III follow the same rule (ROC audit 28 Nov 2026; roc_hook checks every ROC copy of a listed weapon is listed). The IDs exist only in dev builds."
 }

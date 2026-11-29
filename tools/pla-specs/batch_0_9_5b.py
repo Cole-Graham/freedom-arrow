@@ -1198,6 +1198,27 @@ osama_ztz98_1128.apply(t,g,ok,rec)
 import osama_type100_price_1128;osama_type100_price_1128.apply(t,g,ok,rec)
 import unit_standards
 import roc_hook;roc_hook.apply(t,g,ok,rec,recheck=lambda:(disposable_launchers_1123.check(t,ok,a.vanilla),weapon_coverage_check.check(t,patches,ok),unit_standards.check(t,ok,rec)),version=V)
+# ROC audit 28 Nov 2026: helicopter-range.json lists (heliUnits, radarWeapons, radarAmmo) were built before ROC exists, so Land Sword II /
+# Tien Kung III showed no radar icon and ROC helicopters no range circle on the card (battle ranges were already right). Add the ROC rows only
+# (reserved 'roc' IDs, dev builds); nothing else in the lists changes.
+from pla_graph import reserved_owner as _ro
+_old={k:list(_heli[k]) for k in ('heliUnits','radarWeapons','radarAmmo')};_RW=radar_weapons_1124
+# Same rules as radar_weapons_1124.apply (radar units -> their anti-air rounds, IR seekers and MGs exempt), applied to ROC rows only:
+# re-running it here would trip its exempt-list guard on rows added after section 15 that are not ROC's.
+_AB,_UA,_WA,_A,_W=t['AbilitiesJson'],t['UnitAbilitiesJson'],t['WeaponAmmunitionsJson'],t['AmmunitionsJson'],t['WeaponsJson']
+_radar={r['UnitId'] for r in _UA.values() if r and _AB.get(r['AbilityId'],{}).get('IsRadar') and _ro('Units',r['UnitId'])=='roc'}
+for _o in t['OptionsJson'].values():
+    if _o and _ro('OptionsJson',_o['Id'])=='roc' and any(_AB.get(_o.get(k),{}).get('IsRadar') for k in ('Ability1Id','Ability2Id','Ability3Id')):_radar.add(t['ModificationsJson'][_o['ModificationId']]['UnitId'])
+_rows=[r for r in _WA.values() if r and r.get('UnitId') in _radar and int(_A[r['AmmunitionId']].get('TargetType') or 0)&_RW.AIR]
+_ex=lambda r:(r['AmmunitionId'] in set(_heli['radarExempt']) or (_A[r['AmmunitionId']].get('Seeker')==10 and r['AmmunitionId'] not in _RW.KEEP_IR)
+               or _W[r['WeaponId']].get('Type') in _RW.MG)
+_new={'heliUnits':_HR.contract(t)['heliUnits'],'radarAmmo':sorted({r['AmmunitionId'] for r in _rows if not _ex(r)}),
+      'radarWeapons':sorted({r['WeaponId'] for r in _rows if not _ex(r)}-{r['WeaponId'] for r in _rows if _ex(r)})}
+for _k,_tab in (('heliUnits','Units'),('radarWeapons','WeaponsJson'),('radarAmmo','AmmunitionsJson')):
+    _add=[x for x in _new[_k] if _ro(_tab,int(x))=='roc' and x not in _old[_k]];_heli[_k]=sorted(_old[_k]+_add,key=int)
+    rec.setdefault('heli_range_roc',{})[_k]=_add
+ok(all(set(map(str,_old[k]))<=set(map(str,_heli[k])) for k in _old),'helicopter-range lists keep every entry after the ROC rows')
+print('HELI RANGE ROC',{k:len(v) for k,v in rec['heli_range_roc'].items()})
 # ---------- Ground optics Proposal W (Lateralus 28 Nov 2026 10:4x, "Ok queue up W proposal"): tiers 900/1300/1450/1650/2300/2800 -> 450/700/925/1375/1950/2500,
 # one spotting cap 1075 (Exceptional 1300). After roc_hook so ROC sensor rows move too. See lateralus/optics_w_1128.py.
 import optics_w_1128;spotting_caps,optics_names=optics_w_1128.apply(t,g,ok,rec)
