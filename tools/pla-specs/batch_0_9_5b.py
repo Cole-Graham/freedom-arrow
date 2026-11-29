@@ -1150,8 +1150,8 @@ import osama_phl16_fd480_1128;osama_phl16_fd480_1128.apply(t,g,ok,rec)
 import heli_atgm_turn_1127;heli_atgm_turn_1127.apply(t,g,ok,rec)
 # ---------- CJ-10 held back (card removed, hidden) for model quality (Osama 27 Nov 04:4x). See cj10_held_1127.py.
 import cj10_held_1127;cj10_held_1127.apply(t,g,ok,rec)
-# ---------- J-31 hidden (cards removed, hidden in the Armory) (Osama 27 Nov 21:1x). See j31_held_1127.py.
-import j31_held_1127;j31_held_1127.apply(t,g,ok,rec)
+# ---------- J-31 hidden (Osama 27 Nov 21:1x, j31_held_1127.py) is lifted: Osama 29 Nov 00:5x 'PLAGF medium Cab gets the J-31'. Its one card moves
+# Light CAB -> Medium CAB in osama_medium_cab_1129.py below.
 # ---------- Infantry hidden (cards + their transport rows removed, hidden in the Armory): PAP AA Patrol (Osama 27 Nov 22:4x), Tiger Brigade (23:4x). See hidden_infantry_1127.py.
 import hidden_infantry_1127;hidden_infantry_1127.apply(t,g,ok,rec)
 # ---------- Light CAB points = SOF with recon 1250 -> 1000, vehicles 0 -> 250, helicopters 1000 -> 750, support 250 -> 500 (Osama 27 Nov 23:0x). See osama_light_cab_points_1127.py.
@@ -1260,6 +1260,10 @@ import osama_china_test_units_1128;osama_china_test_units_1128.apply(t,g,ok,rec)
 import osama_air_1128;osama_air_1128.apply(t,g,ok,rec)
 # ---------- Rangers RAWS, Rangers MAAWS and VDV PKP carry 2 launchers, same overall ammo (Lateralus 28 Nov 23:0x). See lateralus/two_launchers_1128.py.
 import two_launchers_1128;two_launchers_1128.apply(t,g,ok,rec)
+# ---------- ZTQ-15 tank card PLAN -> Medium CAB; J-31 card check (Osama 29 Nov 00:5x). See osama_medium_cab_1129.py.
+import osama_medium_cab_1129;osama_medium_cab_1129.apply(t,g,ok,rec)
+# ---------- Light Riflemen (Medium CAB) PF-89 -> PF-89B, 5 carriers (Osama 29 Nov 00:5x). See osama_light_riflemen_pf89b_1129.py.
+import osama_light_riflemen_pf89b_1129;osama_light_riflemen_pf89b_1129.apply(t,g,ok,rec)
 # ---------- Godswords rate of fire +11%: QTS-11 rifle + GL 4.0 -> 3.6 s between bursts (Osama 29 Nov 00:4x). See osama_godswords_rof_1129.py.
 import osama_godswords_rof_1129;osama_godswords_rof_1129.apply(t,g,ok,rec)
 # ---------- No test specs in a release / RC (Osama 29 Nov 00:3x). See test_specs_release_1129.py.
