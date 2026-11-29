@@ -43,7 +43,7 @@ CARDS = {
     # 9 reused US units
     'ROC M1167': ('M1167 HMMWV TOW', 6, 'Humvee TOW-2', None),
     'ROC JLTV': ('JLTV', 467, 'M-ATV', None),
-    'ROC M1A2T': ('M1A2T Abrams', 191, 'M1A2 SEP v3', 265),   # Shawn 28 Nov 19:5x: 250 -> 265, like the SEP v3 (Osama 27 Nov)
+    'ROC M1A2T': ('M1A2T Abrams', 243, 'M1A2 SEP v2', 265),   # Shawn 28 Nov 19:5x: 250 -> 265, like the SEP v3 (Osama 27 Nov); Osama 29 Nov 03:3x: SEP v2 stat clone (was SEP v3 191)
     'ROC M109A5': ('M109A5', 247, 'M109A6 Paladin', None),                            # sheet: M109A5Ö (DLC2)
     'ROC M109A7': ('M109A7 Paladin', 162, 'M109A7 Paladin', None),
     'ROC OH-58D': ('OH-58D Kiowa Warrior', 267, 'OH-58D Kiowa Warrior', None),
@@ -330,7 +330,7 @@ SQUADS = {
     'ROC Reserve Marine': (10, 6, [('M4A1', 7), ('T74', 3)], [('M72A3 LAW', 3)], {'M4A1': 3600, 'T74': 3600, 'M72A3 LAW': 3}),
     'ROC Reserver': (9, 6, [('T65K2', 6), ('T75', 3)], [('M72A3 LAW', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'M72A3 LAW': 3, 'T85': 144}),
     'ROC Reserver Kestrel': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 144}),
-    'ROC SF Scout': (3, 8, [('T91K1', 3)], [('Javelin LWCLU', 1)], {'T91K1': 1440, 'Javelin LWCLU': 4}),   # Shawn 28 Nov 19:5x: 4 like Rangers Javelin
+    'ROC SF Scout': (3, 8, [('T91K1', 3)], [('Javelin', 1)], {'T91K1': 1440, 'Javelin': 3}),   # Osama 29 Nov 03:3x: regular Javelin, 3 rounds (swapped with the FGM-148 Team; was Javelin LWCLU x4)
     'ROC SF Section': (6, 10, [('T91 CQC', 4), ('T75 SFAW', 1), ('AXMC', 1)], [('APILAS', 4), ('M1014', 1)],
                        {'T91 CQC': 1920, 'T75 SFAW': 1200, 'AXMC': 60, 'APILAS': 4, 'M1014': 80}),
     'ROC SF Snipers': (3, 8, [('T91K1', 1), ('REPR-20', 1), ('AXMC', 1)], [], {}),
@@ -342,7 +342,7 @@ SQUADS = {
     'ROC TOW-2A Team': (4, 8, [('M4A1', 3), ('TOW-2A', 1)], [], {'M4A1': 2400, 'TOW-2A': 6}),
     # Lateralus 28 Nov 09:25: "SMAW is not a disposable launcher they should only get 1 launcher" (Shawn: "I will fix it"): one carrier again.
     'ROC SMAW Team': (4, 8, [('M4A1', 4)], [('SMAW', 1)], {'M4A1': 2400, 'SMAW': 4}),
-    'ROC FGM-148 Team': (4, 8, [('M4A1', 4)], [('Javelin', 1)], {'M4A1': 2400, 'Javelin': 4}),
+    'ROC FGM-148 Team': (4, 8, [('M4A1', 4)], [('Javelin LWCLU', 1)], {'M4A1': 2400, 'Javelin LWCLU': 4}),   # Osama 29 Nov 03:3x: Javelin LWCLU (swapped with the SF Scout; was Javelin)
     # Shawn 28 Nov 21:5x: one M4A1 -> a T75 SFAW close-range LMG 'similar to the MK46' (FA has no Mk46; T75 SFAW = M249 Para, the SF 5.56 LMG, 2.4).
     'ROC ASSC': (6, 10, [('M4A1', 3), ('T75 SFAW', 1), ('M1014', 1), ('AXMC', 1)], [('M72A10 LAW', 2), ('Flashbang', 1)],
                  {'M4A1': 1440, 'T75 SFAW': 1200, 'M1014': 80, 'AXMC': 60, 'M72A10 LAW': 2, 'Flashbang': 1}),
@@ -460,7 +460,7 @@ VEH = {
                              'rounds': {'MK45 230mm': 12, 'MK15 117mm': 60, 'MK30 180mm': 27}, 'ui_auto': True},
     # Shawn 27 Nov 19:0x: "数据参考PT-76主炮的数据" - the gun is a copy of the PT-76 D-56TS 76mm (weapon 321) and fires the PT-76's own rows
     # (76mm HEAT / 76mm HE, shared, not copied); was a 105mm M68E1 copy with renamed rounds.
-    'ROC M41D': {'rename': {579: ('M32K1 76mm', 321)}, 'drop': {257}, 'ui_auto': True},   # no Shillelagh: one gun option
+    'ROC M41D': {'rename': {579: ('M32K1 76mm', 321)}, 'drop': {257}, 'ui_auto': True, 'hp': 10},   # no Shillelagh: one gun option; Osama 29 Nov 03:3x: 10 HP
     'ROC M110A2': {'rename': {636: 'M201 203mm'}, 'drop': {710}},
     # Shawn 27 Nov 19:0x: "Armor of CM-11 and CM-12 changed to similar to M10 Booker, and the price can be reduced by 10 for both."
     'ROC CM-11': {'drop': {649}, 'armor_from': 453, 'cost_delta': -10}, 'ROC CM-12': {'drop': {649}, 'armor_from': 453, 'cost_delta': -10}, 'ROC M60A3 TTS': {'drop': {649}},
@@ -474,7 +474,7 @@ VEH = {
     # renamed; the ballistic Iskander-M HE and cluster options go. Ranges and round counts stay the Iskander-K's (the stage 3 missile rule).
     'ROC Hsiung Feng IIE': {'rename': {317: 'HF-IIE', 318: 'HF-IIE'}, 'ammo': {'9M728': 'HF-IIE'}, 'drop': {316, 711}, 'ui_auto': True},
     # Shawn's sheet row 30: "M1A2 SEP v3 (no APS)" - the Trophy / TUSK APS options go; Default, TUSK armor and TUSK2 armor stay.
-    'ROC M1A2T': {'drop_options': r'APS'},
+    'ROC M1A2T': {'drop_options': r'APS', 'rename': {266: 'M256 120mm'}, 'ammo': {'M829A3 APFSDS': 'KE-W A1 APFSDS'}, 'need_round': 'KE-W A1 APFSDS'},   # Osama 29 Nov 03:3x: 'Its ammo is KE-W A1 apfsds' (own copy of the SEP v2's APFSDS, stats unchanged)
     'ROC Chung Hsiang II': {'unarmed': True},
     'ROC MQ-9B': {'unarmed': True, 'cost_factor': 0.8},
 }
@@ -618,6 +618,13 @@ def vehicles(t, g, ok, res, rows):
                     c = mine.get(t['ArmorsJson'][o['ArmorId']]['Name'] + ' ' + card); ok(c, (card, 'armour copy for option', o['Id'])); g.put('OptionsJson', o['Id'], {'ArmorId': c})
             for a_ in mine.values(): g.put('ArmorsJson', a_, vals)
             res[card]['armor'] = f"{src['Name']}: KE {src['KinArmorFront']}/{src['KinArmorSides']}/{src['KinArmorRear']}/{src['KinArmorTop']}, HEAT {src['HeatArmorFront']}/{src['HeatArmorSides']}/{src['HeatArmorRear']}/{src['HeatArmorTop']}"
+        if spec.get('hp'):   # Osama 29 Nov 03:3x (M41D 10 HP): every armour row of the card is its own copy (Name ends with the card name)
+            for r in rows('UnitArmorsJson', UnitId=uid):
+                ok(t['ArmorsJson'][r['ArmorId']]['Name'].endswith(card), (card, 'hp on a shared armour row', r['ArmorId']))
+                g.put('ArmorsJson', r['ArmorId'], {'MaxHealthPoints': spec['hp']})
+            res[card]['hp'] = spec['hp']
+        if spec.get('need_round'):
+            ok(any(A[r['AmmunitionId']]['HUDName'].strip() == spec['need_round'] for r in rows('WeaponAmmunitionsJson', UnitId=uid)), (card, 'round missing', spec['need_round']))
         if spec.get('cost_delta'):
             c = t['Units'][uid]['Cost'] + spec['cost_delta']; g.put('Units', uid, {'Cost': c}); res[card]['cost'] = c
         # 7. flatten (Shawn 27 Nov 14:4x, CM-34: "Remove both of them"): no custom-option rows at all. Each modification's default option
