@@ -184,6 +184,22 @@ with zipfile.ZipFile(base) as z:
         assert all(5000<=r['unitId']<=5999 for r in _rw) and not {r['unitId'] for r in _wl}&{r['unitId'] for r in _rw},'ROC weapon rules must be ROC units only'
         override[_wk]=(json.dumps(_wl+_rw,indent=1,ensure_ascii=False)+'\n').encode()
         print('ROC model add-on:',len(_rf),'stage files,',len(_roc),'models.json entries,',len(_rw),'weapon rules')
+    # Lateralus 28 Nov 2026 23:1x: "ROC stays out of RC builds, it will have to wait until 0.9.9". A release/RC model build is made over the
+    # previous Assets, which a dev model build gave the ROC add-on (0.2.120: 946 files, 28 models.json entries, 13 weapon rules), so it takes
+    # all of that out again: the files release_has_roc looks for, models.json and paint-schemes.json entries named 'ROC ...', and ROC
+    # infantry weapon rules (units 5000-5999).
+    elif MODEL_BUILD and not roc_hook.dev_version(V):
+        def _jl(k):v=override.get(k);return json.loads(v.read_bytes() if isinstance(v,Path) else v if v is not None else z.read(k))
+        _rocstale={n for n in set(override)|set(z.namelist()) if re.search(r'UserData/FAModels/(.*/)?(m_roc_|roc_|w_roc_|ROC_)|-roc\.json$',n)}
+        for n in _rocstale:override.pop(n,None)
+        _rocstale&=set(z.namelist())
+        _n={}
+        for _k,_f in (('UserData/FAModels/models.json',lambda d:{k:v for k,v in d.items() if not k.startswith('ROC ')}),
+                      ('UserData/FAModels/paint-schemes.json',lambda d:{k:v for k,v in d.items() if not k.startswith('ROC ')}),
+                      ('UserData/FAModels/infantry-weapons.json',lambda d:[r for r in d if not 5000<=r.get('unitId',0)<=5999])):
+            if _k in override or _k in z.namelist():
+                _d=_jl(_k);_o=_f(_d);_n[_k.rsplit('/',1)[-1]]=len(_d)-len(_o);override[_k]=(json.dumps(_o,indent=1,ensure_ascii=False)+'\n').encode()
+        print('ROC out of release/RC:',len(_rocstale),'files from the previous Assets,',_n)
     # Test units never ship in a release or a release candidate (Lateralus 28 Nov 2026 14:2x: "test units should never be in any release builds or RC
     # builds"; their cards go in lateralus/release_content_1128.py). A release/RC model build leaves out every models.json entry whose name has the
     # word TEST/Test, its paint scheme, and the Arsenal files only those entries use (e.g. the ol_* one-layer copies, file name + its _tex/.mat.json).
