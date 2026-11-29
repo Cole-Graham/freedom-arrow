@@ -98,13 +98,16 @@ static class HangarIndoors
     }
 
     // Every unit type uses the Aircraft spawn point while this hangar is shown. Facing (Osama 27 Nov 22:1x "units in the indoor hanger spawn facing
-    // away not towards the entrance"; 28 Nov 17:5x "you made the aircraft face inward not make the ground units the other way"): planes take the
-    // spot's rotation and already face the entrance; ground units and squads do not take it, so turning the spot (27 Nov) only flipped the planes.
-    // Now the spot is used as it is, and Tick turns each ground model / squad 180 degrees about the vertical axis once it exists, and keeps it there.
+    // away not towards the entrance"; 28 Nov 17:5x "you made the aircraft face inward not make the ground units the other way"; 22:4x on dev.13
+    // "planes face outwards but units face inward in the hanger"): planes take the spot's rotation and face the entrance. Ground models and squads
+    // come out facing inward whatever the spot does. dev.13 (f3a87c34) turned a model only when it sat exactly on the spot's rotation and
+    // otherwise gave it the spot's rotation, which for a ground model is the inward facing again. Now every ground model / squad is turned half a
+    // circle from the rotation the game gives it, in place; if the game resets it to that facing, it is turned again (small changes are left alone). Each
+    // first turn is logged with the yaw before and after and the spot's yaw.
     static Transform spot;
     static ArsenalUnitPreview preview;
-    static readonly Dictionary<IntPtr,Quaternion> facing=new();
-    static bool loggedTurn;
+    static readonly Dictionary<IntPtr,Quaternion> turned=new();   // root -> the rotation this code last set
+    static int logged;
     internal static void Tick()
     {
         if(preview==null||spot==null||!Active())return;
@@ -117,18 +120,19 @@ static class HangarIndoors
                 if((pair.Key&UnitType.Aircraft)!=0||pair.Value==null)continue;
                 var root=pair.Value.PrefabRootScript?.transform;
                 if(root==null)continue;
-                if(!facing.TryGetValue(root.Pointer,out var want))
+                var r=root.rotation;
+                if(turned.TryGetValue(root.Pointer,out var mine))
                 {
-                    // A ground model that already sits on the spot's rotation is turned half a circle; otherwise it gets the spot's rotation,
-                    // which is the way the planes face (the entrance). Either way it does not depend on when its own rotation was set.
-                    want=Quaternion.Angle(root.rotation,spot.rotation)<1f?Quaternion.AngleAxis(180f,Vector3.up)*root.rotation:spot.rotation;facing[root.Pointer]=want;
-                    if(facing.Count>64)facing.Clear();
-                    if(!loggedTurn){loggedTurn=true;MelonLogger.Msg($"FREEDOM_ARROW_HANGAR_INDOORS {pair.Key} turned 180 degrees to face the entrance (planes keep the spot's facing)");}
+                    // Small changes (a drag or a settle) are kept as they are; only a reset back to the game's facing (about half a circle away) is turned again.
+                    if(Quaternion.Angle(r,mine)<120f){if(Quaternion.Angle(r,mine)>0.5f)turned[root.Pointer]=r;continue;}
                 }
-                if(Quaternion.Angle(root.rotation,want)>0.5f)root.rotation=want;
+                var want=Quaternion.AngleAxis(180f,Vector3.up)*r;
+                root.rotation=want;turned[root.Pointer]=want;
+                if(turned.Count>64)turned.Clear();
+                if(logged++<6)MelonLogger.Msg($"FREEDOM_ARROW_HANGAR_INDOORS {pair.Key} '{root.name}' turned to face the entrance: yaw {r.eulerAngles.y:0} -> {want.eulerAngles.y:0} (spot yaw {spot.rotation.eulerAngles.y:0}; planes keep the spot's facing)");
             }
         }
-        catch{}
+        catch(Exception e){if(logged++<6)MelonLogger.Warning("FREEDOM_ARROW_HANGAR_INDOORS facing: "+e.Message);}
     }
     public static void Spawn(ArsenalUnitPreviewData __instance,UnitType __0,ref Transform __result)
     {
