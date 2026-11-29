@@ -12,7 +12,7 @@ namespace FreedomArrow;
 // in the list (vanilla, Workshop) = Other. FA cards also get short titles ("Dead Center vs China · Challenge" for
 // "[FA] PvE AI Challenge CN Dead Center 0.1"), which shrink to fit instead of being cut off; search still matches the full scenario name.
 // No Harmony patch on the popup (lobby UI patches hung lobbies before, see LobbyFlags.cs): a menu tick finds the open popup, hides the cards of
-// the other tabs and puts back only the cards it hid itself. The tab buttons are ArrowQueue's UiKit.TextButton, as in LobbyMapTabs.cs.
+// the other tabs and puts back only the cards it hid itself.
 static class MapCategories
 {
     static readonly string[] Tabs = { "PvP", "PvE", "Other" };
@@ -21,8 +21,7 @@ static class MapCategories
     static int popupId;
     static readonly HashSet<int> hidden = new();
     static GameObject hiddenMaps;
-    static readonly List<GameObject> buttons = new();
-    static MethodInfo textButton; static FieldInfo orange, dim; static bool looked, failed;
+    static bool failed;
 
     public static string Category(string scenario) => MapSizes.SizeOf(scenario) switch { null => "Other", "PvE" => "PvE", _ => "PvP" };
 
@@ -58,7 +57,7 @@ static class MapCategories
 
     static void Opened(LobbyMapScenarioSelectionPopup p)
     {
-        popupId = p.GetInstanceID(); hidden.Clear(); hiddenMaps = null; buttons.Clear();
+        popupId = p.GetInstanceID(); hidden.Clear(); hiddenMaps = null; parts.Clear();
         var applied = p._appliedScenarioButton?.Source?.Name;
         if (applied != null) tab = Category(applied);
         var counts = new Dictionary<string, int> { ["PvP"] = 0, ["PvE"] = 0, ["Other"] = 0 };
@@ -109,21 +108,19 @@ static class MapCategories
     }
 
     // Tabs right of the search box, vertically centred on it. If they do not fit before the close button, the search box gets narrower.
+    // 28 Nov 16:4x: built from plain UI parts with the popup's own search-box font. ArrowQueue's UiKit buttons drew only their underline in
+    // this native popup (no font there), so Osama saw no tabs although the filter and titles worked.
+    static readonly List<UnityEngine.Events.UnityAction> keep = new();
+    static readonly List<(Il2CppTMPro.TextMeshProUGUI label, UnityEngine.UI.Image line)> parts = new();
+    static readonly Color Selected = new(1f, 0.58f, 0.12f, 1f), Idle = new(0.75f, 0.77f, 0.78f, 1f);
     static void AddTabs(LobbyMapScenarioSelectionPopup p)
     {
-        if (!looked)
-        {
-            looked = true;
-            var kit = AccessTools.TypeByName("ArrowQueue.UiKit"); var page = AccessTools.TypeByName("ArrowQueue.ModPage");
-            textButton = kit == null ? null : AccessTools.Method(kit, "TextButton");
-            orange = page == null ? null : AccessTools.Field(page, "Orange"); dim = page == null ? null : AccessTools.Field(page, "Dim");
-            if (textButton == null || orange == null || dim == null || textButton.GetParameters().Length != 10)
-            { textButton = null; MelonLogger.Error("FREEDOM_ARROW_MAP_CATEGORIES: ArrowQueue UiKit.TextButton not found; no tabs (short titles still on)"); }
-        }
-        if (textButton == null || p._searchInput == null || p._closeButton == null) return;
+        if (p._searchInput == null || p._closeButton == null) return;
         var search = p._searchInput.GetComponent<RectTransform>(); var close = p._closeButton.GetComponent<RectTransform>();
         var parent = search.parent;
-        float[] w = { 80f, 80f, 96f }; const float gap = 8f, h = 44f;
+        var fontFrom = p._searchPlaceholder ?? p._title;
+        float[] w = { 80f, 80f, 96f }; const float gap = 8f;
+        float h = Mathf.Max(search.rect.height, 40f);
         float need = w.Sum() + gap * (w.Length + 1);
         float scale = Mathf.Max(parent.lossyScale.x, 1e-4f);
         var sc = new Vector3[4]; var cc = new Vector3[4]; search.GetWorldCorners(sc); close.GetWorldCorners(cc);
@@ -137,28 +134,69 @@ static class MapCategories
             MelonLogger.Msg($"FREEDOM_ARROW_MAP_CATEGORIES: search box {cut:0} narrower to fit the tabs");
         }
         float x = sc[2].x + gap * scale; float y = (sc[0].y + sc[1].y) / 2f;
-        var align = Enum.ToObject(textButton.GetParameters()[9].ParameterType, 514);   // 514 = centre, ArrowQueue's default
+        parts.Clear();
         for (int i = 0; i < Tabs.Length; i++)
         {
             string t = Tabs[i];
-            var r = textButton.Invoke(null, new object[] { parent, "FaMapTab" + t, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(w[i], h),
-                t, 20f, Color.white, (Action)(() => Switch(t)), align });   // returns (GameObject, label, Button, underline)
-            var go = r?.GetType().GetField("Item1")?.GetValue(r) as GameObject;
-            if (go == null) continue;
-            var rt = go.GetComponent<RectTransform>(); rt.pivot = new Vector2(0f, 0.5f); rt.position = new Vector3(x, y, sc[0].z);
-            x += (w[i] + gap) * scale; buttons.Add(go);
+            var go = new GameObject("FaMapTab" + t); var rt = go.AddComponent<RectTransform>(); rt.SetParent(parent, false);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0f, 0.5f); rt.sizeDelta = new Vector2(w[i], h);
+            rt.position = new Vector3(x, y, sc[0].z);
+            var bg = go.AddComponent<UnityEngine.UI.Image>(); bg.color = new Color(1f, 1f, 1f, 0.06f); bg.raycastTarget = true;
+            var lgo = new GameObject("Label"); var lrt = lgo.AddComponent<RectTransform>(); lrt.SetParent(rt, false);
+            lrt.anchorMin = Vector2.zero; lrt.anchorMax = Vector2.one; lrt.offsetMin = lrt.offsetMax = Vector2.zero;
+            var label = lgo.AddComponent<Il2CppTMPro.TextMeshProUGUI>();
+            if (fontFrom != null) { label.font = fontFrom.font; label.fontSharedMaterial = fontFrom.fontSharedMaterial; label.fontSize = Mathf.Clamp(fontFrom.fontSize * 0.8f, 16f, 30f); }
+            label.alignment = Il2CppTMPro.TextAlignmentOptions.Center; label.raycastTarget = false; label.enableWordWrapping = false;
+            label.fontStyle = Il2CppTMPro.FontStyles.Bold; label.text = t;
+            var ugo = new GameObject("Underline"); var urt = ugo.AddComponent<RectTransform>(); urt.SetParent(rt, false);
+            urt.anchorMin = new Vector2(0f, 0f); urt.anchorMax = new Vector2(1f, 0f); urt.pivot = new Vector2(0.5f, 0f); urt.sizeDelta = new Vector2(0f, 3f);
+            var line = ugo.AddComponent<UnityEngine.UI.Image>(); line.raycastTarget = false;
+            var b = go.AddComponent<UnityEngine.UI.Button>(); b.targetGraphic = bg;
+            var ua = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<UnityEngine.Events.UnityAction>(new Action(() => Switch(t)));
+            keep.Add(ua); b.onClick.AddListener(ua);
+            parts.Add((label, line));
+            x += (w[i] + gap) * scale;
         }
         Colour();
+        MelonLogger.Msg($"FREEDOM_ARROW_MAP_CATEGORIES: tabs drawn ({parts.Count}), font {(fontFrom?.font != null ? fontFrom.font.name : "none")}");
     }
 
     static void Colour()
     {
-        for (int i = 0; i < buttons.Count && i < Tabs.Length; i++)
+        for (int i = 0; i < parts.Count && i < Tabs.Length; i++)
         {
-            if (buttons[i] == null) continue;
-            var c = Tabs[i] == tab ? (Color)orange.GetValue(null)! : (Color)dim.GetValue(null)!;
-            foreach (var g in buttons[i].GetComponentsInChildren<UnityEngine.UI.Graphic>(true))
-                if (g.TryCast<Il2CppTMPro.TMP_Text>() != null) g.color = c; else if (g.gameObject.name == "Underline") g.color = new Color(c.r, c.g, c.b, 0.6f);
+            var (label, line) = parts[i];
+            if (label == null || line == null) continue;
+            bool on = Tabs[i] == tab;
+            label.color = on ? Selected : Idle;
+            line.color = on ? Selected : new Color(1f, 1f, 1f, 0f);
         }
+    }
+
+    // Mod Lobbies list (Osama 28 Nov 16:4x: "when a skirmish is made for PVE, and they turn it on search, it should have PVE in the name"):
+    // ArrowQueue's ModPage.LobbyLine writes the game size ("1×1") in the row's square; a lobby on a PvE or vs AI map shows "PvE" there instead.
+    // Display only: the row's mode, which joining uses, is not changed.
+    public static void InstallLobbyRows(HarmonyLib.Harmony h)
+    {
+        var page = AccessTools.TypeByName("ArrowQueue.ModPage");
+        var line = page == null ? null : AccessTools.Method(page, "LobbyLine"); rows = page == null ? null : AccessTools.Field(page, "_rows");
+        if (line == null || rows == null) { MelonLogger.Error("FREEDOM_ARROW_MAP_CATEGORIES: ArrowQueue ModPage.LobbyLine not found; PvE lobbies show their size"); return; }
+        h.Patch(line, postfix: new HarmonyMethod(typeof(MapCategories), nameof(AfterLobbyLine)));
+        MelonLogger.Msg("FREEDOM_ARROW_MAP_CATEGORIES: Mod Lobbies rows show PvE for PvE maps");
+    }
+    static FieldInfo rows; static bool rowsFailed;
+    static void AfterLobbyLine(object[] __args)
+    {
+        if (rowsFailed) return;
+        try
+        {
+            var r = __args[0]; var scenario = r?.GetType().GetField("scenario")?.GetValue(r) as string ?? r?.GetType().GetProperty("scenario")?.GetValue(r) as string;
+            if (scenario == null || Category(scenario) != "PvE" && scenario.IndexOf("PvE", StringComparison.OrdinalIgnoreCase) < 0) return;
+            if (rows.GetValue(null) is not Transform t || t == null || t.childCount == 0) return;
+            var row = t.GetChild(t.childCount - 1);
+            var fmt = row.Find("Square/Format")?.GetComponent<Il2CppTMPro.TextMeshProUGUI>();
+            if (fmt != null) fmt.text = "PvE";
+        }
+        catch (Exception e) { rowsFailed = true; MelonLogger.Warning("FREEDOM_ARROW_MAP_CATEGORIES: PvE row label off for this session (" + e.Message + ")"); }
     }
 }
