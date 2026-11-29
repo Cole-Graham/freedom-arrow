@@ -42,6 +42,10 @@ static class ModLobbyNoGroup
     public static void OnGUI()
     {
         if(!showBox||autoOff)return;
+        // Lateralus 29 Nov 2026: "the mod lobby list tick box appears in this location when moving out of the lobby screen, it should just
+        // disappear". The player is still in the lobby on other screens (Arsenal, Profile...), so the box is drawn only while the lobby
+        // screen's own (hidden) Private button is on screen; the top-right fallback is gone.
+        if(privateButton==null||privateButton.WasCollected||!privateButton.gameObject.activeInHierarchy)return;
         try
         {
             float k=Screen.height/1080f;int fs=Mathf.Max(11,Mathf.RoundToInt(18*k));
