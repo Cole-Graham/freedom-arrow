@@ -19,11 +19,14 @@ namespace FreedomArrow;
 // material prefix (the Abrams has one albedo atlas for LOD0 and another for the far LODs); "mask" is optional on the UnitV3 path (albedo only).
 // 29 Nov 04:1x (Osama: "bake it with the 5 step layering we do"): optional "normal" (tangent-space PNG) on the HDRP/Lit path, set as FAModels does,
 // and optional "cutoff" (alpha test; the vanilla Abrams material clips its albedo alpha at 0.18 for thin cut-out parts).
+// 30 Nov 00:3x (Osama: "I'd even use the vanilla materials and the layer that has material bumps"): optional "detail" on the UnitV3 path = the
+// shader's virtual-detail layer (_VIRTUALDETAIL + _VirtualDetailNormal, the fine chip/scratch bump vanilla uses on the TU-22M3 and UH-1Y);
+// strength and tiling come from "floats" (_VirtualDetailStrange, _VitrualDetailSize).
 static class MirrorSkin
 {
     sealed class Entry
     {
-        public string unit="",prefix="",albedo="",mask="",normal="";public string[] options=Array.Empty<string>(),exclude=Array.Empty<string>();
+        public string unit="",prefix="",albedo="",mask="",normal="",detail="";public string[] options=Array.Empty<string>(),exclude=Array.Empty<string>();
         public Dictionary<string,float> floats=new();public bool all;public string shader="";public float cutoff;
     }
     sealed class View{public GameObject root=null!;public Units data=null!;public Entry e=null!;public bool on;public float until;public Dictionary<IntPtr,Material[]> orig=new();}
@@ -43,7 +46,7 @@ static class MirrorSkin
         var list=new List<Entry>();
         foreach(var n in JsonNode.Parse(File.ReadAllText(f))!["skins"]!.AsArray())
         {
-            var e=new Entry{unit=(string)n!["unit"]!,prefix=(string)n["prefix"]!,albedo=(string?)n["albedo"]??"",mask=(string?)n["mask"]??"",normal=(string?)n["normal"]??"",all=(bool?)n["all"]??false,shader=(string?)n["shader"]??"",cutoff=(float?)n["cutoff"]??0f};
+            var e=new Entry{unit=(string)n!["unit"]!,prefix=(string)n["prefix"]!,albedo=(string?)n["albedo"]??"",mask=(string?)n["mask"]??"",normal=(string?)n["normal"]??"",detail=(string?)n["detail"]??"",all=(bool?)n["all"]??false,shader=(string?)n["shader"]??"",cutoff=(float?)n["cutoff"]??0f};
             e.options=n["options"]?.AsArray().Select(x=>(string)x!).ToArray()??Array.Empty<string>();
             e.exclude=n["exclude"]?.AsArray().Select(x=>(string)x!).ToArray()??Array.Empty<string>();
             if(n["floats"] is JsonObject fl)foreach(var kv in fl)e.floats[kv.Key]=(float)kv.Value!;
@@ -119,6 +122,7 @@ static class MirrorSkin
                         c=new Material(m){name="FA_MIRROR "+n,hideFlags=HideFlags.HideAndDontSave};
                         if(v.e.albedo!="")c.SetTexture("Layer_A97CDC25",Tex(v.e.albedo,false));
                         if(v.e.mask!="")c.SetTexture("Layer_4C4561B0",Tex(v.e.mask,true));
+                        if(v.e.detail!=""){c.SetTexture("_VirtualDetailNormal",Tex(v.e.detail,true));c.SetFloat("_VIRTUALDETAIL",1f);c.EnableKeyword("_VIRTUALDETAIL");}
                         foreach(var kv in v.e.floats)c.SetFloat(kv.Key,kv.Value);
                     }
                     mats[(v.e,m.Pointer)]=c;
