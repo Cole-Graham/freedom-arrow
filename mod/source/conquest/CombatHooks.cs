@@ -34,10 +34,22 @@ public sealed partial class Prototype
     static int arcLogged;
     static readonly ConcurrentQueue<(Entity target,float angle,float damage,string ammo,int calls)> arcHits=new();
     static readonly System.Random critRandom=new();
+    // HEAT crit rounds (Osama 30 Nov 2026): infantry and ground launchers only, from UserData/FreedomArrow/crit-heat.json (built by the batch).
+    // Without the file the older ATGM name rule applies.
+    static HashSet<int> heatCrit;
+    static void LoadHeatCrit()
+    {
+        var path=Path.Combine(MelonLoader.Utils.MelonEnvironment.GameRootDirectory,"UserData","FreedomArrow","crit-heat.json");
+        if(!File.Exists(path)){MelonLogger.Warning("FREEDOM_ARROW_COMBAT crit-heat.json missing: ATGM name rule");return;}
+        using var doc=System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+        heatCrit=doc.RootElement.GetProperty("ammo").EnumerateArray().Select(x=>x.GetInt32()).ToHashSet();
+        MelonLogger.Msg($"FREEDOM_ARROW_COMBAT HEAT crit rounds {heatCrit.Count} (infantry and ground launchers)");
+    }
     static void InstallCombatHooks()
     {
         if(config.Crits)
         {
+            try{LoadHeatCrit();}catch(Exception e){heatCrit=null;MelonLogger.Warning("FREEDOM_ARROW_COMBAT crit-heat.json unreadable, ATGM name rule: "+e.Message);}
             Patch(typeof(BattleSystemHelpers),"GetPenetrationForShell",null,nameof(MarkRealHit));
             Patch(typeof(BattleSystemHelpers),"CalculateHitDamage",null,nameof(QueueCrit));
         }
@@ -73,7 +85,7 @@ public sealed partial class Prototype
             if(arc&&__5==ArmorSides.Front)arcHits.Enqueue((__0,arcAngle,__result,__2.Name,arcWidened));
             var k=ammoKinds.GetOrAdd(__2.Id,_=>(CritRule.RearAntiTank((int)__2.TrajectoryType,(long)__2.TargetType,__2.PenetrationAtMinRange,config.RearCritMinPenetration),
                 (CritRule.TankGun((int)__2.TrajectoryType,(int)__2.ArmorTargeted,__2.Name) || CritRule.Losat((int)__2.TrajectoryType,(int)__2.ArmorTargeted,__2.Name)),
-                CritRule.Atgm((int)__2.TrajectoryType,(int)__2.ArmorTargeted,__2.IsTopArmorArmorAttack,__2.Name)));
+                heatCrit!=null?heatCrit.Contains(__2.Id):CritRule.Atgm((int)__2.TrajectoryType,(int)__2.ArmorTargeted,__2.IsTopArmorArmorAttack,__2.Name)));
             int kind=CritRule.Kind((int)__5,__result,config.CritDamage,k.rear,k.tankGun,k.atgm,config.AtgmCritDamage);
             if(kind!=0)critHits.Enqueue((__0,kind,__5,__result,__2.Name));
         }
