@@ -6,16 +6,18 @@ paint_materials.py are focolate's files, unchanged; this module replaces his bui
 
 How it works:
 - Each rigged model gets a copy named <model>_faa_<family>.fam: the same triangles, split onto extra bones
-  (turret, gun, doors, rotors, racks). The original file stays in the package; the copy is new.
+  (turret, gun, doors, rotors, racks). The original leaves the package when nothing else names it; a deck-side store
+  (STORE, <sha256>.fam) keeps it for the next build and for release builds, which put it back.
 - The unit's models.json entry points at the copies. FAUnitAnimationPivots.dll drives those bones every frame from
   the native unit's turret/gun/door state. Entries without "_faa_" are not touched by the DLL.
 - A copy is made only when the source model is byte-identical to the one focolate rigged (sha256 in the recipe).
   A unit whose model changed since then keeps its plain model and is listed in the build log ("skipped").
-- Dev and test builds only, like ROC. A release/RC model build removes the copies, the DLL and the models.json names.
-- Every model build first undoes the previous add-on (models.json names back to the originals), then applies it again,
+- Dev and test builds only, like ROC. A release/RC model build removes the copies, the DLL and the models.json names
+  and restores the moved originals from the store.
+- Every model build first undoes the previous add-on (models.json names and moved originals back), then applies it again,
   so a build over Assets that already had it gives the same result.
 """
-import hashlib, json, re, sys, tempfile, zipfile
+import hashlib, json, os, re, sys, tempfile, zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -28,7 +30,9 @@ FAM = 'UserData/FAModels/'
 MJ = FAM + 'models.json'
 SIDE = FAM + 'unit-animations.json'   # {unit: its align value before the add-on (null = no align key)}
 COPY = re.compile(r'_faa_[0-9a-f]+(?=\.(fam|mat\.json)$)')
-SCOPE = ('PLA ',)   # Osama: "the chinese units". The rigs also cover 45 other FA units; add their prefix here to include them.
+SCOPE = ()   # every rigged unit. Osama asked for the China units; focolate 30 Nov: "go ahead and add the animations for the remaining
+# non-Chinese units" (45 more). ('PLA ',) limits it to China again.
+STORE = Path(os.environ.get('FA_ANIM_STORE', '/home/sam/tars/work/ba-dev/replicas/codex/work/unit-animations-store'))   # <sha256>.fam originals, deck only
 
 
 def _sha(b): return hashlib.sha256(b).hexdigest()
@@ -56,7 +60,10 @@ def _material(name, data):
     return data
 
 
-def apply(override, z, drops, dev, scratch):
+def _files(e): return {f for c in _cfgs(e) for f in [c.get('file'), c.get('battle'), *c.get('lods', [])] if f}
+
+
+def apply(override, z, drops, dev, scratch, store=STORE):
     """Change override (path -> bytes|Path) and drops (base files to remove) in place. Returns a summary dict."""
     names = set(z.namelist())
     def read(n):
@@ -66,15 +73,22 @@ def apply(override, z, drops, dev, scratch):
     def have(n): return n in override or (n in names and n not in drops)
     models = json.loads(read(MJ).decode('utf-8-sig'))
     side = json.loads(read(SIDE)) if have(SIDE) else {}
-    undone = 0
+    # 1. Undo the base Assets' add-on: names, align values, and the originals it moved out of the pack (from the store).
+    undone = restored = 0
     for unit, e in models.items():
         before = json.dumps(e, sort_keys=True); _rename(e, _strip)
         if before != json.dumps(e, sort_keys=True):
             undone += 1
-            if unit in side:
-                if side[unit] is None: e.pop('align', None)
-                else: e['align'] = side[unit]
-    side = {}
+            a = side.get('align', {})
+            if unit in a:
+                if a[unit] is None: e.pop('align', None)
+                else: e['align'] = a[unit]
+    for f, h in side.get('moved', {}).items():
+        if have(FAM + f): continue
+        src = store / (h + '.fam')
+        assert src.is_file(), ('unit animations: original model missing from the store', f, src)
+        override[FAM + f] = src; restored += 1
+        if FAM + f in drops: drops.remove(FAM + f)
     override.pop(SIDE, None)
     if SIDE in names: drops.append(SIDE)
     old = {n for n in set(override) | names if n.startswith(FAM) and COPY.search(n)}
@@ -82,35 +96,49 @@ def apply(override, z, drops, dev, scratch):
     gone = sorted(n for n in old if n in names)
     if DLL in override: del override[DLL]
     if DLL in names: gone.append(DLL)
-    done, skipped, files = [], {}, 0
+    done, skipped, files, moved = [], {}, 0, {}
     if dev:
         rigs = zipfile.ZipFile(HERE / 'animation.rigs'); cat = json.loads(rigs.read('catalog.json'))
         out = Path(tempfile.mkdtemp(prefix='unit-anim-', dir=scratch))
-        made = set()
+        store.mkdir(parents=True, exist_ok=True)
+        made, align, src = set(), {}, {}
+        def recipe(h, f): return json.loads(rigs.read(h + '/' + f + '.json'))
+        def original(f, want):
+            """The rigged source model: the pack's file if it is the one focolate rigged, else the store copy."""
+            if have(FAM + f):
+                b = read(FAM + f)
+                if _sha(b) != want: return None   # the model changed since the rig
+                q = store / (want + '.fam')
+                if not q.is_file(): q.write_bytes(b)
+                return b
+            q = store / (want + '.fam')
+            return q.read_bytes() if q.is_file() else None
         for unit, hs in cat['units'].items():
-            if not unit.startswith(SCOPE): continue
+            if SCOPE and not unit.startswith(SCOPE): continue
             e = models.get(unit)
             if e is None: skipped[unit] = 'not in models.json'; continue
             if len(_cfgs(e)) != len(hs): skipped[unit] = f'{len(_cfgs(e))} configs, rigged {len(hs)}'; continue
             why = None
             for cfg, h in zip(_cfgs(e), hs):
                 fam = cat['families'][h]
-                used = {cfg.get(k) for k in ('file', 'battle') if cfg.get(k)} | {f for f in cfg.get('lods', []) if f}
-                if not used <= set(fam['files']): why = 'models.json names other files than the rig'; break
+                if not _files({**cfg, 'variants': []}) <= set(fam['files']): why = 'models.json names other files than the rig'; break
                 for f in fam['files']:
-                    if not have(FAM + f): why = 'missing ' + f; break
-                    if _sha(read(FAM + f)) != json.loads(rigs.read(h + '/' + f + '.json'))['sha256']: why = 'model changed since the rig: ' + f; break
+                    if (f, h) not in src:
+                        b = original(f, recipe(h, f)['sha256'])
+                        if b is None: why = 'model changed since the rig or missing: ' + f; break
+                        src[(f, h)] = b
                 if why: break
             if why: skipped[unit] = why; continue
             for cfg, h in zip(_cfgs(e), hs):
                 fam = cat['families'][h]
                 for f in fam['files']:
                     dst = f[:-4] + '_faa_' + h + '.fam'
+                    moved[f] = recipe(h, f)['sha256']
                     if dst in made: continue
                     fb = fam.get('lodFallbacks', {}).get(f)
                     p = out / dst
                     if fb: p.write_bytes((out / (fb[:-4] + '_faa_' + h + '.fam')).read_bytes())
-                    else: p.write_bytes(split_fam(read(FAM + f), json.loads(rigs.read(h + '/' + f + '.json'))))
+                    else: p.write_bytes(split_fam(src[(f, h)], recipe(h, f)))
                     made.add(dst); override[FAM + dst] = p; files += 1
                     mat = FAM + (fb or f)[:-4] + '.mat.json'
                     if have(mat): override[FAM + dst[:-4] + '.mat.json'] = _material((fb or f)[:-4] + '.mat.json', read(mat))
@@ -118,19 +146,31 @@ def apply(override, z, drops, dev, scratch):
                 for k in ('file', 'battle'):
                     if cfg.get(k): cfg[k] = cfg[k][:-4] + '_faa_' + h + '.fam'
                 if 'lods' in cfg: cfg['lods'] = [f[:-4] + '_faa_' + h + '.fam' if f else f for f in cfg['lods']]
-            side[unit] = e.get('align')
+            align[unit] = e.get('align')
             if not cat['families'][hs[0]]['preserveAlign']: e['align'] = False
             done.append(unit)
+            src.clear()   # one unit's source models in memory at a time
+        # 2. Move, not copy (focolate 30 Nov: "Is it really necessary to keep all those model copies?"): an original that no
+        # models.json entry or infantry list still names leaves the pack. The deck store keeps it for the next build and for releases.
+        keep = set().union(*(_files(x) for x in models.values()))
+        for jn, keys in (('infantry-weapons.json', ('file', 'battle')), ('infantry-bodies.json', ('file',))):
+            if have(FAM + jn):
+                for r in json.loads(read(FAM + jn)):
+                    keep |= {f for f in [*(r.get(k) for k in keys), *r.get('lods', [])] if f}
+        moved = {f: h for f, h in moved.items() if f not in keep}
+        for f, h in moved.items():
+            assert (store / (h + '.fam')).is_file(), ('unit animations: store copy missing', f)
+            if FAM + f in override: del override[FAM + f]
+            if FAM + f in names and FAM + f not in drops: gone.append(FAM + f)
         override[DLL] = (HERE / 'FAUnitAnimationPivots.dll').read_bytes()
-        override[SIDE] = (json.dumps(side, indent=1, ensure_ascii=False) + '\n').encode()
+        override[SIDE] = (json.dumps({'align': align, 'moved': moved}, indent=1, ensure_ascii=False, sort_keys=True) + '\n').encode()
         gone = [n for n in gone if n not in override]
         drops[:] = [n for n in drops if n not in override]
     override[MJ] = (json.dumps(models, indent=1, ensure_ascii=False) + '\n').encode()
     drops[:] = sorted(set(drops) | set(gone))
     final = {n for n in (names | set(override)) - set(drops)}
     for e in models.values():
-        for cfg in _cfgs(e):
-            for f in [cfg.get('file'), cfg.get('battle'), *cfg.get('lods', [])]:
-                assert not f or FAM + f in final, ('unit animations: models.json names a missing file', f)
+        for f in _files(e): assert FAM + f in final, ('unit animations: models.json names a missing file', f)
     if not dev: assert not [n for n in final if COPY.search(n) or n in (DLL, SIDE)], 'unit animation files left in a release/RC package'
-    return {'units': len(done), 'files': files, 'skipped': skipped, 'undone_entries': undone, 'removed_from_base': len(gone)}
+    return {'units': len(done), 'files': files, 'originals_moved_out': len(moved), 'originals_restored': restored,
+            'skipped': skipped, 'undone_entries': undone, 'removed_from_base': len(gone)}

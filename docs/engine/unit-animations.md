@@ -1,6 +1,6 @@
 # Unit animations (focolate's add-on)
 
-**Short answer:** China units (221 `PLA ...` models.json entries) get moving turrets, guns, recoil, doors, rotors and launcher racks from focolate's
+**Short answer:** all 266 rigged FA units (221 China, 45 others such as Blue Dragons and the new US/RU units) get moving turrets, guns, recoil, doors, rotors and launcher racks from focolate's
 "FA unit animation pivots" v1.2.7. A dev or test **model build** adds it to Models & music; a release or RC model build removes it again.
 Nothing in the game data changes: the add-on only moves parts of our replacement models to follow what the native unit already does.
 
@@ -18,8 +18,9 @@ Nothing in the game data changes: the add-on only moves parts of our replacement
 - **Matchmaking.** `ThirdPartyGuard` puts the DLL on ArrowQueue's cosmetic list, so it does not change the build code.
 
 ## In the build (`tools/pla-specs/package.py` -> `tools/unit-animations/anim_hook.py`)
-1. Every model build first undoes the add-on of the base Assets: `_faa_` names back to the originals, old copies, the DLL and the side file out.
-2. A dev/test build (version with `-`, not an RC) applies it again for every rigged `PLA ...` unit whose files are byte-identical
+1. Every model build first undoes the add-on of the base Assets: `_faa_` names back to the originals, moved originals back from the store,
+   old copies, the DLL and the side file out.
+2. A dev/test build (version with `-`, not an RC) applies it again for every rigged unit (`SCOPE` in `anim_hook.py`) whose files are byte-identical
    (sha256) to the files focolate rigged. A unit whose model changed since then keeps its plain model and is listed as `skipped` in the build log.
 3. A release/RC build stops after step 1, and the hook refuses a package that still has a copy or the DLL.
 4. Gameplay-only builds keep the paired Models & music, so the add-on arrives with the next model build.
@@ -27,11 +28,14 @@ Nothing in the game data changes: the add-on only moves parts of our replacement
 ## Upkeep
 - When a China model changes, its rig no longer matches and that unit goes back to unanimated (build log). focolate rebuilds the rig
   with his tools (`author.py`, `pack_rigs.py`) from the new model; replace `tools/unit-animations/animation.rigs`.
-- To add the other 45 rigged FA units (Blue Dragons, new US/RU units), add their name prefix to `SCOPE` in `anim_hook.py`.
+- The store is deck-only. If it is lost, a release build stops (it cannot put the originals back); rebuild it from any Assets
+  package made before the add-on (0.2.124 or older) by extracting the rig source files under their sha256.
+- `SCOPE = ('PLA ',)` limits it to China again.
 - Not rigged yet: PLA Shaanxi HMV3, HMV3 Cargo, Catalogue ZBD-05, SX2190, ZBL-191 HJ-10, PHZ-11.
 
 ## Verified (30 Nov 2026, against Assets 0.2.124)
-- All 1,008 rig source files byte-identical in 0.2.124; 221 PLA units applied, 0 skipped, 828 copies, 562 materials.
-- Output byte-identical to focolate's own `build_overlay.py` (all 828 copies, 562 materials, 227 PLA entries, the DLL).
-- A second dev pass gives the same result; a release pass gives back the 0.2.124 models.json exactly.
+- All 1,008 rig source files byte-identical in 0.2.124; 266 units applied, 0 skipped, 1,008 copies, 904 originals moved out.
+- Copies byte-identical to focolate's own `build_overlay.py` (all 1,008).
+- A second dev pass over the first gives the same file set and models.json (originals read from the store); a release pass
+  gives back the 0.2.124 file set, models.json and every .fam byte for byte.
 - Not yet seen in game; FPS with the add-on (China 5v5 Skirmish) not measured.
