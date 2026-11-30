@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.8",
+  "version": "0.9.9-dev.1",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.8: release (codex/development 4b047901) = 0.9.8-rc.2 + Basic Hangar (Indoors) facing reverted, J-31 gold canopy, ZSD-89A back in the Heavy CAB, ZSD-05 and ZBD-05 12 seats, QTS-11 GL dispersion 4 x 4 m; no ROC, no TEST units or test specs Needs Freedom Arrow — Models and Music 0.2.123.",
+  "description": "Freedom Arrow 0.9.9-dev.1: first 0.9.9 dev build (codex/development 31603766): 0.9.8e fixes + flash cap 2.4 and spotted penalty 2.4, new mod lobby player cards, Mod game tab gone, Lobby list to Mod lobbies, VDV PKP sprint, Sea Dragons kit, PHZ-11 and ZBL-191 HJ-10, ZSD-05 HJ-10 120, hangar centre line off, ROC (dev only) with M1A2T camo; Models & music: ROC models back. Needs Freedom Arrow — Models and Music 0.2.124.",
   "repo": "Cole-Graham/freedom-arrow"
 }

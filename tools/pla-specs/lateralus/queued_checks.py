@@ -270,7 +270,10 @@ if m>=key('0.9.5-dev.34'):
         if m>=key('0.9.7l-dev.13'):[_want.pop(str(i),None) for i in (2015561,2015563,2015565)]
         # PLA Light Brigade branch (Osama 26 Nov 2026 10:4x, pla_light_brigade_order_1126.py, checked there): weapon list order and death priority
         # re-set by the vanilla rule for the squads the branch re-kitted (Sea Dragons, Flying Tigers, Falcons, Taishan Eagles, Airborne, QLU-11 Team, Mountaineers).
-        if m>=key('0.9.7l-dev.14'):_want={i:f for i,f in _want.items() if (_t.get(int(i)) or {}).get('UnitId') not in (1191,1187,1185,1203,1136,1140,1196)}
+        # The unit comes from the proposal too, so a row the later re-kits deleted is exempt as well (0.9.9-dev.1: Sea Dragons' Flashbang
+        # card row 2015397 leaves the squad, osama_jiaolong_cqc2_1129.py, checked there).
+        _pu={str(r['squad_weapons_row_id']):u['unit_id'] for u in json.loads((_io/'weapon_order_proposal.json').read_text())['units'] for r in u['rows']} if _tab=='SquadWeaponsJson.json' else {}
+        if m>=key('0.9.7l-dev.14'):_want={i:f for i,f in _want.items() if ((_t.get(int(i)) or {}).get('UnitId') or _pu.get(i)) not in (1191,1187,1185,1203,1136,1140,1196)}
         # The Mountaineers' PF-98 card row 2015457 stays (Osama 28 Nov 01:2x: dev.9 had removed it by mistake).
         bad+=[f'{_tab} {i} {k}={(_t.get(int(i)) or {}).get(k)} (want {v}, infantry_order_1122.py)' for i,f in _want.items() for k,v in f.items() if (_t.get(int(i)) or {}).get(k)!=v]
     # Lateralus 22 Nov 17:1x: QCW-05 = the KNT MP5SD6 amount (160), QBU-191 100 (infantry_ammo_1122.py).
