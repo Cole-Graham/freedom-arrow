@@ -13,12 +13,21 @@ public static class CritRule
     public static bool Target(int role) => role is 10 or 11;
     public static bool RearAntiTank(int trajectory, long targetType, float penetration, float minimum) =>
         trajectory is DirectShot or (>= 100 and <= 120) && (targetType & Vehicle) != 0 && penetration >= minimum;
-    // Tank-gun ammunition names start with "Round" and the caliber; sabot rows say AP and HEAT rows say HEAT.
+    // Tank-gun ammunition: a sabot (AP / APFSDS) or HEAT (HEAT / HEAT-MP) round of 100 mm or more. Vanilla names start with "Round" and the
+    // caliber ("Round 125 2A46 AP T1"). Osama 30 Nov 2026 11:1x ("Can you fix the tank apfsds bug"): the rule matched only that shape, so 33 FA
+    // rounds never critted: every China tank and tank-destroyer gun ("PLA ZTZ-99A ZPT-98 125 mm APFSDS", "PLA CN Round 105 XM35 AP T3") and the
+    // Blue Dragon rounds ("Round 120 Type 10 APFSDS BlueDragon", "Round K279 APFSDS BlueDragon" with no caliber word). It now also takes
+    // "APFSDS"/"HEAT-MP", "Round" after a prefix, a "Round <name>" without a caliber, and "PLA ... <caliber> mm ...". No vanilla round changes.
     public static bool TankGun(int trajectory, int armorTargeted, string name)
     {
         if (trajectory != DirectShot || armorTargeted is not (Kinetic or Heat) || name == null) return false;
         var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return words.Length > 2 && words[0] == "Round" && int.TryParse(words[1], out int caliber) && caliber >= 100 && (words.Contains("AP") || words.Contains("HEAT"));
+        if (!words.Any(w => w is "AP" or "APFSDS" or "HEAT" or "HEAT-MP")) return false;
+        int round = Array.IndexOf(words, "Round");
+        if (round >= 0)
+            return round + 1 < words.Length && int.TryParse(words[round + 1], out int caliber) ? caliber >= 100 : round == 0 && words.Length > 2;
+        int mm = Array.IndexOf(words, "mm");
+        return words[0] == "PLA" && mm > 0 && int.TryParse(words[mm - 1], out int plaCaliber) && plaCaliber >= 100;
     }
     // The dedicated LOSAT round follows tank-shell thresholds, without broadening other missiles.
     public static bool Losat(int trajectory,int armorTargeted,string name) =>
