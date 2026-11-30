@@ -32,9 +32,12 @@ public static class CritRule
     // The dedicated LOSAT round follows tank-shell thresholds, without broadening other missiles.
     public static bool Losat(int trajectory,int armorTargeted,string name) =>
         trajectory is >= 100 and <= 120 && armorTargeted == Kinetic && name == "Missile AT LOSAT KE";
-    // ATGM names start with "Missile AT" or "Missile GLAT" (gun-launched).
+    // ATGM names start with "Missile AT" or "Missile GLAT" (gun-launched). Chinese ATGMs are named "PLA <carrier> <missile>"
+    // (Osama 30 Nov 2026: HJ-8, HJ-73, HJ-9, QN-201 and the 105/125 mm gun-launched missiles must crit like the others).
+    static readonly string[] PlaAtgm = { "HJ-8", "HJ-73", "HJ-9", "QN-201", "gun-launched missile" };
     public static bool Atgm(int trajectory, int armorTargeted, bool topAttack, string name) =>
-        trajectory is >= 100 and <= 120 && armorTargeted == Heat && !topAttack && name != null && (name.StartsWith("Missile AT ") || name.StartsWith("Missile GLAT "));
+        trajectory is >= 100 and <= 120 && armorTargeted == Heat && !topAttack && name != null &&
+        (name.StartsWith("Missile AT ") || name.StartsWith("Missile GLAT ") || (name.StartsWith("PLA ") && PlaAtgm.Any(name.Contains)));
     // 0 none, 1 rear red, 2 yellow mobility plus one random yellow.
     public static int Kind(int side, float damage, float minimumDamage, bool rearAntiTank, bool tankGun, bool atgm = false, float atgmMinimumDamage = 0) =>
         damage <= 0 ? 0 : side == Back ? (rearAntiTank ? 1 : 0) :

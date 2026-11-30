@@ -54,6 +54,8 @@ Check(Kind(2,1,true,false)==1&&Kind(2,10,false,true)==0,"rear hit by anti-tank w
 Check(Kind(1,10,true,true)==2&&Kind(0,9.3f,true,true)==2&&Kind(0,9.2f,true,true)==0&&Kind(1,12,true,false)==0&&Kind(3,12,true,true)==0&&Kind(1,0,true,true)==0,"front and side tank-gun hits at 9.3 or more give yellow");
 bool Atgm(string name,bool top=false,int traj=missile,int armor=2)=>FreedomArrow.Conquest.CritRule.Atgm(traj,armor,top,name);
 Check(Atgm("Missile AT Kornet")&&Atgm("Missile GLAT InvarM")&&Atgm("Missile AT TOW2A"),"ATGMs and gun-launched missiles count");
+Check(Atgm("PLA Marine HJ-8H missile")&&Atgm("PLA infantry HJ-73D 0")&&Atgm("PLA ZTL-11 105 mm gun-launched missile")&&Atgm("PLA QN-506 QN-201 guided support missile ammunition"),"Chinese ATGMs count");
+Check(!Atgm("PLA ZBD-04 100 mm gun / HJ-9 launcher HE",false,direct)&&!Atgm("PLA HJ-10 FNF",true)&&!Atgm("PLA HQ-16 ammunition"),"Chinese gun HE, top attack and other missiles excluded");
 Check(!Atgm("Missile AT Javelin",true)&&!Atgm("Missile AT TOW2B",true)&&!Atgm("Missile AGM AGM65H Plane")&&!Atgm("Missile AT Kornet Thermobaric",false,missile,0)&&!Atgm("Round 125 HEAT T1",false,direct),"top attack, AGMs, thermobaric and gun rounds excluded");
 int KindA(int side,float dmg)=>FreedomArrow.Conquest.CritRule.Kind(side,dmg,9.3f,true,false,true,8.9f);
 Check(KindA(1,8.9f)==2&&KindA(0,10.5f)==2&&KindA(1,8.8f)==0&&KindA(3,10.5f)==0&&KindA(2,1)==1&&Kind(1,9,true,false)==0,"ATGM front and side hits at 8.9 or more give yellow; rear is red");
