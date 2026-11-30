@@ -51,6 +51,7 @@ static partial class RankedMenu
     // ---------- in the ranked lobby ----------
     static string lobbyMatch="",phase="";static float phaseEndAt,launchTry,readyTry,deckTry,deckFirst=-1f;static bool deckApplied,finalized,launched,hidingDecks;
     static TeamSide myTeam=TeamSide.Alpha;
+    static bool wasInLobby;static DateTime lobbyEnteredUtc=DateTime.MinValue;static readonly HashSet<string> launchedMatches=new();
     static PropertyInfo pGameMe;
     static int MyClientId(){try{pGameMe??=AccessTools.Property(tGame,"Me");var me=pGameMe?.GetValue(null);return me==null?-1:Traverse.Create(me).Property("Id").GetValue<int>();}catch{return -1;}}
     public static void InstallLobby(HarmonyLib.Harmony h)
@@ -123,11 +124,19 @@ static partial class RankedMenu
     {
         if(now<nextLobbyTick)return;nextLobbyTick=now+0.25f;
         bool inLobby=false;try{inLobby=pInLobby.GetValue(null) is true;}catch{}
+        // Osama 30 Nov 2026 (End: "after the ranked match, it automatically puts him back into another game that's empty as soon as he makes
+        // a lobby"): his log, 00:02:14, new lobby -> 'RANKED_LOBBY 9c415849... phase launch' -> deck swapped -> 'host launched the match', all in
+        // one tick. The hub had his result since 23:01:34 UTC and no longer listed the match, but the tick read the answer cached before he
+        // entered the lobby. Now (1) a lobby is checked only against a hub answer asked after entering it, and (2) a match this client has
+        // already launched is never taken up again.
+        if(inLobby&&!wasInLobby){lobbyEnteredUtc=DateTime.UtcNow;nextLobbyAsk=now;}
+        wasInLobby=inLobby;
         if(inLobby&&now>=nextLobbyAsk){nextLobbyAsk=now+1f;Ask();}   // the hub's phase clock, every second while in a lobby
         JsonElement m=default;bool inMatch=false;
-        try{if(meJson.Length>0){var r=JsonDocument.Parse(meJson).RootElement;if(r.TryGetProperty("match",out m)&&m.ValueKind==JsonValueKind.Object)inMatch=true;}}catch{}
+        try{if(meJson.Length>0&&askedAt>lobbyEnteredUtc){var r=JsonDocument.Parse(meJson).RootElement;if(r.TryGetProperty("match",out m)&&m.ValueKind==JsonValueKind.Object)inMatch=!launchedMatches.Contains(m.GetProperty("id").GetString()??"");}}catch{}
         if(!inMatch||!inLobby)
         {
+            if(lobbyMatch.Length>0&&phase=="launch")launchedMatches.Add(lobbyMatch);   // left after the launch: the match ran, never take it up again
             if(lobbyMatch.Length>0){if(hidingDecks){hidingDecks=false;RefreshPanels(true);}ShowEnemyMarks();ShowManual();MelonLogger.Msg("FREEDOM_ARROW_RANKED_LOBBY left "+lobbyMatch);}
             lobbyMatch="";phase="";return;
         }
@@ -181,7 +190,7 @@ static partial class RankedMenu
             if(phase=="launch"&&!launched&&lobby!=null&&lobby.IsHost&&now>=launchTry)
             {
                 launchTry=now+1f;
-                if(lobby.AllClientsReady()){launched=true;lobby.ChangeLobbyStatus(LobbyStatus.Launching);MelonLogger.Msg("FREEDOM_ARROW_RANKED_LOBBY host launched the match");}
+                if(lobby.AllClientsReady()){launched=true;launchedMatches.Add(lobbyMatch);lobby.ChangeLobbyStatus(LobbyStatus.Launching);MelonLogger.Msg("FREEDOM_ARROW_RANKED_LOBBY host launched the match");}
             }
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED_LOBBY: "+e.Message);}
