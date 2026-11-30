@@ -328,6 +328,9 @@ DONOR = {'M4A1': 50, 'T91': 50, 'T91 CQC': 67, 'T91K1': 70, 'T-112': 70, 'T65K2'
 # ROC audit 28 Nov: a gun kept for its model but firing a standard round (shared row, no copy). T-112 (M4A1 Mod. II model) fires the plain
 # 5.56 round 16 (1.2) like Shawn's card, not the Mod. II special-forces round 357 (1.5).
 AMMO_ROW = {'T-112': 16}
+# Tim Gery 30 Nov 02:4x (#roc): "Increase the DPS of the ROC Mech Riflemen's T112 Rifle to 0.45" (was 0.30: T1 round 1.2, a shot every 4 s).
+# T1 round kept; shot gap 4.0 -> 2.62 s: card rate 60*30/(29*2.62+4) = 22.5/min, x 1.2 / 60 = 0.45 damage a second. Own weapon row (2900007).
+WEAPON_EDIT = {'T-112': {'TimeBetweenBurstsMin': 2.62, 'TimeBetweenBurstsMax': 2.62}}
 AMMO_EDIT = {'Kestrel-1': {'HUDName': '66mm HEAT (Kestrel)', 'Damage': 7.0, 'PenetrationAtMinRange': 325.0, 'PenetrationAtGroundRange': 325.0,
                            'DispersionHorizontalRadius': 1.7, 'DispersionVerticalRadius': 1.7},
              # ROC checklist 30 Nov: "Kestrel 2 to 600mm penetration" (its own copy of the AT4-CS RS 84mm HEAT round, 450 -> 600)
@@ -396,6 +399,8 @@ def squads(t, g, ok, res, rows):
     # Weapon copies keep the IDs they had when the cards first shipped (the FAModels weapon rules and saved decks point at them); a gun added
     # later (Kestrel-2, 27 Nov) takes the next free ID.
     for name in WEAPON_ORDER: weapon(name)
+    for name, f in WEAPON_EDIT.items():
+        wid, donor = weapon(name); ok(wid != donor, (name, 'WEAPON_EDIT on a shared vanilla weapon row', wid)); g.put('WeaponsJson', wid, f)
     for card, (men, armour, mains, extras, rounds) in SQUADS.items():
         uid = res[card]['unit']
         ok(sum(n for _, n in mains) == men and all(n <= men for _, n in extras) and sum(n for _, n in extras) <= men, (card, 'men vs weapons'))
