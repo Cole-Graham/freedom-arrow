@@ -26,11 +26,48 @@ static class ArsenalSpecGroups
     static readonly Dictionary<IntPtr,Spec> specs=new();
     static readonly Dictionary<IntPtr,(int Mask,IntPtr Scroll)> applied=new();
     static bool enabled;
+    // Card order chosen by the team (Osama 30 Nov 2026 15:1x: "lets organize it using that hook"), from UserData/FreedomArrow/card-order.json:
+    // {"specs":{"<specialization id>":[unit ids]}}. In each listed heading the listed cards swap among the places they already take, in list
+    // order; every other card keeps its place. Applies to every nation. Arsenal/deck builder only: the hook is HangarUnitFilter.ApplyFilter,
+    // which battles never call.
+    static Dictionary<int,int[]> cardOrder=new();
+    static void LoadCardOrder()
+    {
+        var path=Path.Combine(MelonLoader.Utils.MelonEnvironment.GameRootDirectory,"UserData","FreedomArrow","card-order.json");
+        if(!File.Exists(path))return;
+        using var doc=System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+        foreach(var p in doc.RootElement.GetProperty("specs").EnumerateObject())
+            cardOrder[int.Parse(p.Name)]=p.Value.EnumerateArray().Select(x=>x.GetInt32()).ToArray();
+        MelonLogger.Msg($"ARSENAL_CARD_ORDER {cardOrder.Count} headings");
+    }
+    static List<HangarUnitCardScript> Ordered(int spec,List<HangarUnitCardScript> cards)
+    {
+        if(!cardOrder.TryGetValue(spec,out var ids))return cards;
+        var rank=new Dictionary<int,int>();for(int i=0;i<ids.Length;i++)rank.TryAdd(ids[i],i);
+        var slots=new List<int>();
+        for(int i=0;i<cards.Count;i++)if(rank.ContainsKey(cards[i].Unit.Id))slots.Add(i);
+        var moved=slots.Select(i=>cards[i]).OrderBy(c=>rank[c.Unit.Id]).ToList();
+        var result=new List<HangarUnitCardScript>(cards);
+        for(int k=0;k<slots.Count;k++)result[slots[k]]=moved[k];
+        return result;
+    }
+    static void PlanOrder(Il2CppReferenceArray<CountrySpecializationUnitGroup> groups,HashSet<int> china,List<Change> changes)
+    {
+        if(groups==null)return;
+        foreach(var group in groups)
+        {
+            if(china.Contains(group._specializationId)||!cardOrder.ContainsKey(group._specializationId)||group._unitCards==null)continue;
+            var before=group._unitCards;var list=new List<HangarUnitCardScript>();foreach(var c in before)list.Add(c);
+            var after=Ordered(group._specializationId,list);
+            if(!after.SequenceEqual(list))changes.Add(new(group,before,new(after.ToArray())));
+        }
+    }
 
     internal static void Install(HarmonyLib.Harmony harmony,bool plaOnly)
     {
         enabled=plaOnly;
         if(!enabled)return;
+        try{LoadCardOrder();}catch(Exception e){cardOrder=new();MelonLogger.Warning("ARSENAL_CARD_ORDER unreadable, game order kept: "+e.Message);}
         harmony.Patch(AccessTools.Method(typeof(SpecializationFilterButton),"Initialize"),
             postfix:new HarmonyMethod(typeof(ArsenalSpecGroups),nameof(SpecReady)));
         harmony.Patch(AccessTools.Method(typeof(SpecializationFilterButton),"Release"),
@@ -76,7 +113,7 @@ static class ArsenalSpecGroups
             bucket.Add(card);
         }
         foreach(var pair in byId)
-            changes.Add(new(pair.Value,pair.Value._unitCards,new(TanksByPrice(buckets[pair.Key]).ToArray())));
+            changes.Add(new(pair.Value,pair.Value._unitCards,new(Ordered(pair.Key,TanksByPrice(buckets[pair.Key])).ToArray())));
     }
     // Osama 27 Nov 2026 17:3x PST, thread 1567745029781454889: "resort the position of units so its cheapest MBT tank to highest, ztz-99g, then
     // ztz-99-ii, then ztz-99a" / "and then the ztz-100". The game lists cards by name. Within each China heading, main battle tanks
@@ -119,9 +156,14 @@ static class ArsenalSpecGroups
                         if((mask&spec.Flag)!=0)selected.Add(spec.Id);
                     }
             }
-            if(china.Count==0)return;
-            Plan(scroll._cards,scroll._cardGroups,china,selected,changes);
-            Plan(scroll._photoCards,scroll._photoCardGroups,china,selected,changes);
+            if(china.Count>0)
+            {
+                Plan(scroll._cards,scroll._cardGroups,china,selected,changes);
+                Plan(scroll._photoCards,scroll._photoCardGroups,china,selected,changes);
+            }
+            PlanOrder(scroll._cardGroups,china,changes);
+            PlanOrder(scroll._photoCardGroups,china,changes);
+            if(changes.Count==0){applied[__instance.Pointer]=(mask,scroll.Pointer);return;}
             mutated=true;
             foreach(var change in changes)Set(change,change.After);
             foreach(var change in changes)change.Group.TryChangeVisibility();

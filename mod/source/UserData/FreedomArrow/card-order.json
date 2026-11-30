@@ -1,0 +1,7 @@
+{
+  "note": "Arsenal card order (Osama 30 Nov 2026). Per specialization id: these units swap among the places they already take, in this order; other cards keep the game's order. Read by runtime-qa/ArsenalSpecGroups.cs.",
+  "specs": {
+    "4": [191, 964],
+    "18": [1309, 948, 1083, 904, 968]
+  }
+}
