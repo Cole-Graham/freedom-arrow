@@ -1290,6 +1290,8 @@ import focolate_cards_1128;focolate_cards_1128.apply(t,g,ok,rec)
 import j50_icon_1129;j50_icon_1129.apply(t,g,ok,rec)
 # ---------- QQ bug sheet 30 Nov: AKD-10 loadout names (FA-120/142), PHL-16 salvo = ready rounds (FA-138). See qq_sheet_1130.py.
 import qq_sheet_1130;qq_sheet_1130.apply(t,g,ok,rec)
+# ---------- Tank pass 30 Nov (Osama 15:00): armour, prices, T-72B3AM Arena only. See tank_pass_1130.py.
+import tank_pass_1130;tank_pass_1130.apply(t,g,ok,rec)
 # Unit standards on the final data (docs/development/UNIT-STANDARDS.md, Lateralus 26 Nov 2026): fails on a new squad that breaks the launcher or
 # one-name-one-damage rules, and rebuilds the disposable-launcher squad rate table (squad-reload.json) from this build's squads.
 squad_reload=unit_standards.check(t,ok,rec)
