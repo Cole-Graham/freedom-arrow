@@ -95,21 +95,33 @@ CARDS = {
     'ROC MTWV': ('MTWV', 390, 'MTV', None),
     # Shawn 28 Nov 20:0x: "Please add AAV7 to ROC. Duplicate from US marine." (ROC Marine Corps AAV7A1; vanilla model and paint). Added last.
     'ROC AAV7': ('AAV7A1', 78, 'AAVP-7A1', None),
+    # ROC team checklist (Osama 30 Nov 00:4x, #roc): "FGM-148 Team give them a spike loadout" (a squad loadout of the FGM-148 Team, MERGES);
+    # "Humvee GMV add to the recon tab (make it a recon vehicle with good optics)"; "JLTV ... split into 2 units. JLTV and JLTV AT" (the M-ATV
+    # Javelin frame). Added last.
+    'ROC Spike Team': ('Spike LR Team', 414, 'TOW-2A', 90),
+    'ROC Humvee GMV': ('Humvee GMV', 48, 'Humvee GMV', None),
+    'ROC JLTV AT': ('JLTV AT', 714, 'M-ATV Javelin', None),
 }
 # Unit fields set on a card after the copy. Shawn 28 Nov 03:0x: EC225 seats 30 -> 19 (the Mi-38T template has 30).
 UNIT_SET = {'ROC EC225': {'InfantrySlots': 19},
             # Shawn 28 Nov 19:5x: 'Change the 9 people of CM-32, CM-33 and CM-34 to 6 people' (transport links follow: squads of 7+ no longer ride them)
-            'ROC CM-32': {'InfantrySlots': 7}, 'ROC CM-33': {'InfantrySlots': 7}, 'ROC CM-34': {'InfantrySlots': 7}}   # Shawn 28 Nov 21:0x: 6 -> 7
+            'ROC CM-32': {'InfantrySlots': 7}, 'ROC CM-33': {'InfantrySlots': 7}, 'ROC CM-34': {'InfantrySlots': 7},   # Shawn 28 Nov 21:0x: 6 -> 7
+            'ROC M41D': {'CategoryType': 0}}   # ROC checklist 30 Nov: "M41D move to recon (good optics)" (CategoryType 0 = the Recon tab)
 # Shawn 28 Nov 19:5x: optics of the M60-family tanks to the FA MBT standard, sensor 23 (Medium+ 925 m after Proposal W) instead of the M60A1's 2 (700 m).
-SENSOR_SET = {'ROC CM-11': (2, 23), 'ROC CM-12': (2, 23), 'ROC M60A3 TTS': (2, 23)}
-REMOVED = set()   # 27 Nov 02:2x the CM-33 card was removed; 27 Nov 18:4x it comes back as a CM-32 variant (VARIANTS)
+SENSOR_SET = {'ROC CM-11': (2, 23), 'ROC CM-12': (2, 23), 'ROC M60A3 TTS': (2, 23),
+              'ROC M41D': (2, 1), 'ROC Humvee GMV': (2, 1)}   # ROC checklist 30 Nov: M41D and Humvee GMV recon, Good Optics (sensor 1; was Medium 2)
+# ROC checklist 30 Nov: "Antelope needs Radar": the FA IR-SHORAD radar of the M163 PIVADS (ability 2021461, on by default), the same
+# Avenger-type layout (smoke / empty ability on the armour options, radar on the unit).
+UNIT_ABILITIES = {'ROC Antelope': [2021461]}
+REMOVED = {'ROC Patriot PAC-2'}   # ROC checklist 30 Nov: "Patriot pac 2 removed". 27 Nov 02:2x the CM-33 card was removed; 27 Nov 18:4x it comes back as a CM-32 variant (VARIANTS)
 # Shawn 27 Nov 18:0x: "make this as a customization of Mech. Riflemen rather than a separated unit" (also Marine AT -> Marine, Reserver Kestrel ->
 # Reserver). Vanilla pattern (Mech. Engineers 146 / CQC 708): the base card gets a "Squad loadout" modification (Type 7) whose options swap the whole
 # unit (ReplaceUnitId); the variant keeps its unit row as IsUnitModification, leaves the spec list and has no availability row of its own.
 # The option costs the price difference, so the swap row = base + option (audit_swap_prices). (base card, variant card, option label)
 MERGES = [('ROC Mech. Riflemen', 'ROC Mech. Riflemen T112', 'T112 / Kestrel'),
           ('ROC Marine', 'ROC Marine AT', 'Anti-tank'),
-          ('ROC Reserver', 'ROC Reserver Kestrel', 'Kestrel')]   # out of the deck (see apply); keep the CARDS entry so later unit IDs do not move
+          ('ROC Reserver', 'ROC Reserver Kestrel', 'Kestrel'),
+          ('ROC FGM-148 Team', 'ROC Spike Team', 'Spike LR')]   # ROC checklist 30 Nov   # out of the deck (see apply); keep the CARDS entry so later unit IDs do not move
 # Shawn 27 Nov 18:4x: "Make the CM32 Clouded Leopard as the base version of the vehicle ... with M2 Browning ..., then rename the one with MK19 as
 # CM33 Clouded Leopard, then the CM-34 with Bushmaster II, the price of the 3 different customization can follow the Stryker". Vanilla pattern for
 # vehicles: the "Unit variant" slot (Type 7, Pantsir-S1 / Tor-M2KM, modification 735, options 3111/3112): each option swaps the whole unit.
@@ -127,7 +139,7 @@ PORTRAITS = {'ROC Reserver': 'RESERVER', 'ROC Reserver Kestrel': 'RESERVER', 'RO
              'ROC Reserve Marine': 'RESERVE_MARINE', 'ROC Mech. Riflemen': 'MECH_RIFLEMEN', 'ROC Mech. Riflemen T112': 'MECH_RIFLEMEN',
              'ROC SF Snipers M107': 'SF_SNIPERS', 'ROC Marine Frogmen CQC': 'MARINE_FROGMEN',
              'ROC FGM-148 Team': 'FGM148_TEAM', 'ROC SMAW Team': 'SMAW_TEAM', 'ROC TOW-2A Team': 'TOW2A_TEAM',
-             'ROC DMS Team': 'DMS_TEAM', 'ROC ASSC': 'ASSC'}   # Shawn 28 Nov 21:0x: ASSC card art (centre crop, no BROKEN ARROW mark)   # his 27 Nov DMS art (cards/DMS刺針.jpg), missed until 28 Nov 20:3x   # Shawn 28 Nov 19:5x: the real TOW-2A art   # Shawn 28 Nov 16:5x (TOW-2A file was a copy of the SMAW art: waiting)
+             'ROC DMS Team': 'DMS_TEAM', 'ROC ASSC': 'ASSC', 'ROC Spike Team': 'FGM148_TEAM'}   # Shawn 28 Nov 21:0x: ASSC card art (centre crop, no BROKEN ARROW mark)   # his 27 Nov DMS art (cards/DMS刺針.jpg), missed until 28 Nov 20:3x   # Shawn 28 Nov 19:5x: the real TOW-2A art   # Shawn 28 Nov 16:5x (TOW-2A file was a copy of the SMAW art: waiting)
 # Shawn 28 Nov 16:5x: his infantry unit icons (runtime-qa/icons/FA_PLA_INF_ROC_<KEY>.png + _OUTLINE, seeded by ChinaUi; work/roc-20261125/inf-icons/make.py).
 # Loadout variants show their base card's icon. SF Section: no file yet (keeps the vanilla Pararescue icon).
 INF_ICONS = {'ROC ASSC': 'ASSC', 'ROC Marine': 'MARINE', 'ROC Marine AT': 'MARINE', 'ROC Mech. Riflemen': 'MECH_RIFLEMEN',
@@ -225,6 +237,12 @@ def apply(t, g, ok, rec):
                                    'Cost': d, 'Order': 1})
         res[base]['loadouts'] = [base, f'{var} (+{d})']
     for name, f in UNIT_SET.items(): g.put('Units', res[name]['unit'], f); res[name].update(f)
+    for name, abl in UNIT_ABILITIES.items():
+        ua = rows('UnitAbilitiesJson', UnitId=res[name]['unit'])
+        for a_ in abl:
+            ok(a_ in t['AbilitiesJson'] and not any(r['AbilityId'] == a_ for r in ua), (name, 'ability', a_))
+            g.add('UnitAbilitiesJson', ua[0], {'AbilityId': a_})
+        res[name]['abilities_added'] = abl
     for name, (old, new) in SENSOR_SET.items():
         su = [r for r in rows('SensorUnitsJson', UnitId=res[name]['unit']) if r['SensorId'] == old]
         ok(len(su) == 1 and new in t['SensorsJson'], (name, 'sensor link', old, '->', new))
@@ -300,39 +318,52 @@ def apply(t, g, ok, rec):
 # AXMC 764 (ROC audit 28 Nov): the deck AXMC (Snaiperu komanda, .338 LM round 389, 60 rounds); 640 was an off-deck 7.62 variant (round 343).
 DONOR = {'M4A1': 50, 'T91': 50, 'T91 CQC': 67, 'T91K1': 70, 'T-112': 70, 'T65K2': 362, 'T75': 60, 'T75 SFAW': 53, 'T74': 643, 'M203': 58,
          'T85': 58, 'MGL-140': 68, 'Kestrel-1': 1019, 'Kestrel-2': 59, 'M72A3 LAW': 1019, 'M72A4 LAW': 1019, 'M72A10 LAW': 212, 'APILAS': 631, 'Javelin': 62,
-         'Javelin LWCLU': 659, 'TOW-2A': 205, 'SMAW': 61, 'DMS FIM-92K': 65, 'REPR-20': 57, 'AXMC': 764, 'M107': 56, 'M1014': 45, 'Flashbang': 590}
+         'Javelin LWCLU': 659, 'TOW-2A': 205, 'SMAW': 61, 'DMS FIM-92K': 65, 'REPR-20': 57, 'AXMC': 764, 'M107': 56, 'M1014': 45, 'Flashbang': 590,
+         # ROC checklist 30 Nov (Osama, #roc): Spike LR = the base-game Estonian Spike LR team's launcher (unit 438); Carl Gustaf M4 = the base-game
+         # M3E1 MAAWS (weapon 505, "CarlGustavM4 (MAAWS)"; the game's own 'Carl Gustaf M4' 766 is a DLC unit's gun); Kestrel ATGM ("fnf direct fire
+         # low AT") = a copy of the base-game Spike SR (644: fire-and-forget, direct attack, 500 m; Eesti Scouts 468).
+         'Spike LR': 697, 'Carl Gustaf M4': 505, 'Kestrel ATGM': 644}
 # Shawn 27 Nov 18:0x: "make the damage, penetration and accuracy of Kestrel-1 a bit better than M72A3": its own copy of the 66mm HEAT round
 # (M72A3 6.5 damage, 300 penetration, 2.0 m dispersion). The M72A3 LAW cards keep the shared vanilla round.
 # ROC audit 28 Nov: a gun kept for its model but firing a standard round (shared row, no copy). T-112 (M4A1 Mod. II model) fires the plain
 # 5.56 round 16 (1.2) like Shawn's card, not the Mod. II special-forces round 357 (1.5).
 AMMO_ROW = {'T-112': 16}
 AMMO_EDIT = {'Kestrel-1': {'HUDName': '66mm HEAT (Kestrel)', 'Damage': 7.0, 'PenetrationAtMinRange': 325.0, 'PenetrationAtGroundRange': 325.0,
-                           'DispersionHorizontalRadius': 1.7, 'DispersionVerticalRadius': 1.7}}
+                           'DispersionHorizontalRadius': 1.7, 'DispersionVerticalRadius': 1.7},
+             # ROC checklist 30 Nov: "Kestrel 2 to 600mm penetration" (its own copy of the AT4-CS RS 84mm HEAT round, 450 -> 600)
+             'Kestrel-2': {'HUDName': '84mm HEAT (Kestrel-2)', 'PenetrationAtMinRange': 600.0, 'PenetrationAtGroundRange': 600.0},
+             'Kestrel ATGM': {'HUDName': 'Kestrel ATGM'}}   # Spike SR stats (10.5 damage, 550 mm, 500 m, direct attack), own round name
 PARENT_MODELS = {'ROC SMAW Team'}   # squads whose men take the parent's per-role soldier models (squads())
 CREW_WEAPONS = {'TOW-2A'}   # main guns whose gunner uses the parent's own gunner model (squads())
 WEAPON_ORDER = ['DMS FIM-92K', 'T75', 'Kestrel-1', 'T91 CQC', 'T91K1', 'REPR-20', 'APILAS', 'T-112', 'T74', 'MGL-140', 'T91', 'T85', 'M72A4 LAW',
-                'M72A3 LAW', 'T65K2', 'T75 SFAW', 'Kestrel-2']
+                'M72A3 LAW', 'T65K2', 'T75 SFAW', 'Kestrel-2', 'Carl Gustaf M4', 'Kestrel ATGM']   # new guns last: earlier weapon IDs stay
 # name: (men, armour points, [main guns (name, men)], [extra weapons (name, men)], {weapon: rounds for the whole squad, from the card})
 SQUADS = {
     'ROC DMS Team': (4, 8, [('M4A1', 4)], [('DMS FIM-92K', 1)], {'M4A1': 1800, 'DMS FIM-92K': 6}),   # Shawn 28 Nov 19:5x: FA MANPADS standard 6 (Stinger team 2x3, Mech. Riflemen AA 1x6)
-    'ROC Marine AT': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 2), ('Kestrel-2', 3), ('Javelin', 1)],   # Shawn 27 Nov 18:0x: Kestrel-2 = AT4-CS RS data
-                      {'M4A1': 3600, 'T75': 3600, 'M203': 96, 'Kestrel-2': 3, 'Javelin': 2}),
+    # ROC checklist 30 Nov: "Marine AT replace Javelin with Kestral ATGM (fnf direct fire low AT)": the Javelin carrier and its 2 rounds
+    'ROC Marine AT': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 2), ('Kestrel-2', 3), ('Kestrel ATGM', 1)],   # Shawn 27 Nov 18:0x: Kestrel-2 = AT4-CS RS data
+                      {'M4A1': 3600, 'T75': 3600, 'M203': 96, 'Kestrel-2': 3, 'Kestrel ATGM': 2}),
     # the card lists T91 CQC x6 and M1014 x2 on 6 men: as the vanilla parent, 4 rifles + 2 shotguns; the flashbang takes one LAW slot
     'ROC Marine Frogmen CQC': (6, 10, [('T91 CQC', 4), ('M1014', 2)], [('M72A10 LAW', 5), ('Flashbang', 1)],
                                {'T91 CQC': 1920, 'M1014': 80, 'M72A10 LAW': 5, 'Flashbang': 1}),
-    'ROC Marine Frogmen': (6, 8, [('T91K1', 3), ('REPR-20', 2), ('M107', 1)], [('APILAS', 3)],
-                           {'T91K1': 1440, 'REPR-20': 200, 'M107': 40, 'APILAS': 3}),   # Shawn 28 Nov 19:5x: M107 60 -> 40, the FA M107 count
+    # ROC checklist 30 Nov: "Marine Frogman AT swapped to CGM4": the 3 disposable APILAS -> one reusable Carl Gustaf M4 (the MAAWS rounds:
+    # 5 tandem + 6 HEAT, the FA count; no count given)
+    'ROC Marine Frogmen': (6, 8, [('T91K1', 3), ('REPR-20', 2), ('M107', 1)], [('Carl Gustaf M4', 1)],
+                           {'T91K1': 1440, 'REPR-20': 200, 'M107': 40}),   # Shawn 28 Nov 19:5x: M107 60 -> 40, the FA M107 count
     # Shawn 28 Nov 21:5x: 'equip one of its existing rifles with an UGL': M203 2 -> 3 (the one man without a launcher; 48 grenades each).
-    'ROC Marine': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 3), ('Kestrel-1', 6)], {'M4A1': 3600, 'T75': 3600, 'M203': 144, 'Kestrel-1': 6}),
+    # ROC checklist 30 Nov: "Marines split, Multipurpose replace Kestrel 1 with APILAS" (the base Marine loadout; same 6 carriers)
+    'ROC Marine': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 3), ('APILAS', 6)], {'M4A1': 3600, 'T75': 3600, 'M203': 144, 'APILAS': 6}),
     'ROC Mech. Riflemen T112': (6, 8, [('T-112', 4), ('T75', 1), ('T74', 1)], [('MGL-140', 1), ('Kestrel-1', 4)],
                                 {'T-112': 2400, 'T75': 1200, 'T74': 1200, 'MGL-140': 120, 'Kestrel-1': 4}),
     'ROC Mech. Riflemen': (6, 8, [('T91', 4), ('T75', 2)], [('T85', 2), ('M72A4 LAW', 4)], {'T91': 2400, 'T75': 2400, 'T85': 96, 'M72A4 LAW': 4}),
     'ROC Reserve Marine': (10, 6, [('M4A1', 7), ('T74', 3)], [('M72A3 LAW', 3)], {'M4A1': 3600, 'T74': 3600, 'M72A3 LAW': 3}),
     'ROC Reserver': (9, 6, [('T65K2', 6), ('T75', 3)], [('M72A3 LAW', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'M72A3 LAW': 3, 'T85': 144}),
     'ROC Reserver Kestrel': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 144}),
-    'ROC SF Scout': (3, 8, [('T91K1', 3)], [('Javelin', 1)], {'T91K1': 1440, 'Javelin': 3}),   # Osama 29 Nov 03:3x: regular Javelin, 3 rounds (swapped with the FGM-148 Team; was Javelin LWCLU x4)
-    'ROC SF Section': (6, 10, [('T91 CQC', 4), ('T75 SFAW', 1), ('AXMC', 1)], [('APILAS', 4), ('M1014', 1)],
-                       {'T91 CQC': 1920, 'T75 SFAW': 1200, 'AXMC': 60, 'APILAS': 4, 'M1014': 80}),
+    # ROC checklist 30 Nov: "SF scout change loadout to Scout (something simple)": rifles only (was 1 Javelin, 3 rounds)
+    'ROC SF Scout': (3, 8, [('T91K1', 3)], [], {'T91K1': 1440}),   # Osama 29 Nov 03:3x: regular Javelin, 3 rounds (swapped with the FGM-148 Team; was Javelin LWCLU x4)
+    # ROC checklist 30 Nov: "SF Section remove AXMC": its man takes a T91 CQC (480 rounds like the others)
+    'ROC SF Section': (6, 10, [('T91 CQC', 5), ('T75 SFAW', 1)], [('APILAS', 4), ('M1014', 1)],
+                       {'T91 CQC': 2400, 'T75 SFAW': 1200, 'APILAS': 4, 'M1014': 80}),
     'ROC SF Snipers': (3, 8, [('T91K1', 1), ('REPR-20', 1), ('AXMC', 1)], [], {}),
     'ROC SF Snipers M107': (3, 8, [('T91K1', 1), ('REPR-20', 1), ('M107', 1)], [], {}),
     # ASSC (Shawn's equipment sheet: M4A1 / T91 carbines, Remington 870 / Mossberg shotguns, AXMC precision rifle, CQB and hostage rescue):
@@ -342,10 +373,12 @@ SQUADS = {
     'ROC TOW-2A Team': (4, 8, [('M4A1', 3), ('TOW-2A', 1)], [], {'M4A1': 2400, 'TOW-2A': 6}),
     # Lateralus 28 Nov 09:25: "SMAW is not a disposable launcher they should only get 1 launcher" (Shawn: "I will fix it"): one carrier again.
     'ROC SMAW Team': (4, 8, [('M4A1', 4)], [('SMAW', 1)], {'M4A1': 2400, 'SMAW': 4}),
-    'ROC FGM-148 Team': (4, 8, [('M4A1', 4)], [('Javelin LWCLU', 1)], {'M4A1': 2400, 'Javelin LWCLU': 4}),   # Osama 29 Nov 03:3x: Javelin LWCLU (swapped with the SF Scout; was Javelin)
+    'ROC FGM-148 Team': (4, 8, [('M4A1', 4)], [('Javelin LWCLU', 1)], {'M4A1': 2400, 'Javelin LWCLU': 4}),
+    'ROC Spike Team': (4, 8, [('M4A1', 4)], [('Spike LR', 1)], {'M4A1': 2400, 'Spike LR': 4}),   # ROC checklist 30 Nov: FGM-148 Team Spike loadout   # Osama 29 Nov 03:3x: Javelin LWCLU (swapped with the SF Scout; was Javelin)
     # Shawn 28 Nov 21:5x: one M4A1 -> a T75 SFAW close-range LMG 'similar to the MK46' (FA has no Mk46; T75 SFAW = M249 Para, the SF 5.56 LMG, 2.4).
-    'ROC ASSC': (6, 10, [('M4A1', 3), ('T75 SFAW', 1), ('M1014', 1), ('AXMC', 1)], [('M72A10 LAW', 2), ('Flashbang', 1)],
-                 {'M4A1': 1440, 'T75 SFAW': 1200, 'M1014': 80, 'AXMC': 60, 'M72A10 LAW': 2, 'Flashbang': 1}),
+    # ROC checklist 30 Nov: "ASSC cqc loadout remove AXMC" (its man takes an M4A1, 480 rounds); Shawn makes a stand-off loadout
+    'ROC ASSC': (6, 10, [('M4A1', 4), ('T75 SFAW', 1), ('M1014', 1)], [('M72A10 LAW', 2), ('Flashbang', 1)],
+                 {'M4A1': 1920, 'T75 SFAW': 1200, 'M1014': 80, 'M72A10 LAW': 2, 'Flashbang': 1}),
 }
 
 
@@ -488,6 +521,13 @@ VEH = {
     # Shawn's sheet row 30: "M1A2 SEP v3 (no APS)" - the Trophy / TUSK APS options go; Default, TUSK armor and TUSK2 armor stay.
     'ROC M1A2T': {'drop_options': r'APS', 'rename': {266: 'M256 120mm'}, 'ammo': {'M829A3 APFSDS': 'KE-W A1 APFSDS'}, 'need_round': 'KE-W A1 APFSDS'},   # Osama 29 Nov 03:3x: 'Its ammo is KE-W A1 apfsds' (own copy of the SEP v2's APFSDS, stats unchanged)
     'ROC Chung Hsiang II': {'unarmed': True},
+    # ROC checklist 30 Nov (Osama, #roc): "JLTV ... split into 2 units. JLTV and JLTV AT. JLTV AT replace the sniper with Javelin, and then another
+    # loadout with the Carl Gustav M4", "JLTV keep the one with no one on top as a separate unit (just the mg)". The M-ATV frame puts a sniper
+    # (M107 turret 961) on top in every weapon option: 'strip' takes it off the options. JLTV: M2 only (the Mk19 option goes). JLTV AT (M-ATV
+    # Javelin frame): M2 + Javelin, and a cloned option with the Javelin swapped for a Carl Gustaf M4 (copy of the M3E1 MAAWS 505).
+    'ROC JLTV': {'strip': {692}, 'drop': {21}},
+    'ROC JLTV AT': {'strip': {692}, 'drop': {21}, 'clone_option': {'from': 'Custom_Option_M2_HMG_Javelin', 'ui': 'M2 HMG + Carl Gustaf M4',
+                                                                  'swap': {76: ('Carl Gustaf M4', 505)}}},
     'ROC MQ-9B': {'unarmed': True, 'cost_factor': 0.8},
 }
 
@@ -517,8 +557,12 @@ def vehicles(t, g, ok, res, rows):
     def tw(tid): return [r['WeaponId'] for r in rows('TurretWeaponsJson', TurretId=tid)]
     for card, spec in VEH.items():
         uid = res[card]['unit']; before = sorted({W[w]['HUDName'] for r in rows('WeaponAmmunitionsJson', UnitId=uid) for w in [r['WeaponId']]})
-        drop = spec.get('drop', set())
+        drop = set(spec.get('drop', set())) | set(spec.get('strip', set()))
         if spec.get('unarmed'): drop = {r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=uid)}
+        # 0. strip: turrets that carry only stripped weapons leave every option (the option itself stays)
+        for o in opts(uid):
+            cut = {f: 0 for f in tfields if o.get(f) and tw(o[f]) and set(tw(o[f])) <= set(spec.get('strip', ()))}
+            if cut: g.put('OptionsJson', o['Id'], cut)
         # 1. options: drop those carrying a dropped weapon; keep a default in every modification
         for m in rows('ModificationsJson', UnitId=uid):
             os_ = rows('OptionsJson', ModificationId=m['Id'])
@@ -569,6 +613,24 @@ def vehicles(t, g, ok, res, rows):
                     if not rows('TurretWeaponsJson', TurretId=nc, WeaponId=r['WeaponId']): g.add('TurretWeaponsJson', r, {'TurretId': nc})
         for row, f in refs:
             if row[f] in tmap: g.put('TurretUnitsJson' if f == 'TurretId' else 'OptionsJson', row['Id'], {f: tmap[row[f]]})
+        # 3b. clone_option: a copy of one option whose turret carries a swapped weapon (JLTV AT: Javelin -> Carl Gustaf M4)
+        if spec.get('clone_option'):
+            co = spec['clone_option']; src_o = [o for o in opts(uid) if o['UIName'] == co['from']]
+            ok(len(src_o) == 1, (card, 'clone_option source', co['from'])); src_o = src_o[0]
+            fields = {}
+            for f in tfields:
+                tid = src_o.get(f)
+                if not tid or not any(w in co['swap'] for w in tw(tid)): continue
+                nt = g.add('TurretsJson', T[tid], {})
+                for r in rows('TurretWeaponsJson', TurretId=tid):
+                    w = r['WeaponId']
+                    if w in co['swap']: nm_, sw_ = co['swap'][w]; nw = newid.setdefault((sw_, nm_), wcopy(sw_, nm_))
+                    else: nw = w
+                    g.add('TurretWeaponsJson', r, {'TurretId': nt, 'WeaponId': nw})
+                g.add('TurretUnitsJson', rows('TurretUnitsJson', UnitId=uid, TurretId=tid)[0], {'TurretId': nt}); fields[f] = nt
+            ok(fields, (card, 'clone_option swapped no turret'))
+            os_ = rows('OptionsJson', ModificationId=src_o['ModificationId'])
+            g.add('OptionsJson', src_o, {'UIName': co['ui'], 'Name': f"{card} {co['ui']}", 'IsDefault': False, 'Order': max(o['Order'] for o in os_) + 1, **fields})
         # 4. Wan Chien: the F-16V's JSOW pylon, copied, as a middle-pylon option in place of the dropped Maverick options
         if spec.get('jsow'):
             name = spec['jsow']; nw = wcopy(J['jsow_weapon'], name)
