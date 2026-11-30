@@ -387,8 +387,10 @@ SQUADS = {
     # Tim Gery 30 Nov 03:2x (#roc), correcting 03:1x (M870): "Update the ASSC CQC loadout to 4 T91 CQC, 2 T75 SFAW, and 2 M1014 (for 7 personnel)"
     # (was 6: 4 M4A1, 1 T75 SFAW, 1 M1014). 8 guns on 7 men: the 7th man's main gun is an M1014 and a T91 CQC man carries the second M1014 as his
     # extra weapon, as in the SF Section. LAWs and flashbang kept. T91 CQC 480 a man, T75 SFAW 1200 a man, M1014 80 a gun.
-    'ROC ASSC': (7, 10, [('T91 CQC', 4), ('T75 SFAW', 2), ('M1014', 1)], [('M72A10 LAW', 2), ('Flashbang', 1), ('M1014', 1)],
-                 {'T91 CQC': 1920, 'T75 SFAW': 2400, 'M1014': 160, 'M72A10 LAW': 2, 'Flashbang': 1}),
+    # Tim Gery 30 Nov 03:2x, second correction: "5 T91 CQC, 2 T75 SFAW, and 2 M1014, 3 M72A10LAW, 1 flashbang (for 7 personnel)":
+    # 7 main guns (5 T91 CQC, 2 T75 SFAW); the shotguns, LAWs and flashbang are extras on 6 different men.
+    'ROC ASSC': (7, 10, [('T91 CQC', 5), ('T75 SFAW', 2)], [('M1014', 2), ('M72A10 LAW', 3), ('Flashbang', 1)],
+                 {'T91 CQC': 2400, 'T75 SFAW': 2400, 'M1014': 160, 'M72A10 LAW': 3, 'Flashbang': 1}),
     # Tim Gery 30 Nov 03:1x: ASSC stand-off loadout, 7 men: 4 T91K1, 2 T75 SFAW, 1 REPR-20; one man also carries an FGM-148 (regular Javelin, 2 rounds
     # as the old Marine AT). Rounds as the other ROC squads: T91K1 480 a man, T75 SFAW 1200 a man, REPR-20 100 a man.
     'ROC ASSC Stand-off': (7, 10, [('T91K1', 4), ('T75 SFAW', 2), ('REPR-20', 1)], [('Javelin', 1)],
