@@ -472,7 +472,8 @@ VEH = {
     'ROC F-CK-1': {'rename': {113: 'TC-1', 118: 'TC-2'}, 'ammo': {'AIM-9': 'TC-1 Sky Sword I', 'AMRAAM': 'TC-2 Sky Sword II'},
                    'drop': {230, 387, 393, 394, 373}, 'jsow': 'Wan Chien',
                    'ui': [('AIM-9 Sidewinder', 'TC-1 Sky Sword I'), ('AIM-120 AMRAAM', 'TC-2 Sky Sword II'), ('AIM-9', 'TC-1'), ('AIM-120', 'TC-2')]},
-    'ROC F-5F': {'rename': {88: 'M39A2 20mm'}, 'drop': {118, 393, 394, 373}},
+    # ROC checklist 30 Nov (Tim Gery 02:1x, #roc: "F5E remove ECM"): no ECM pod slot, and the default ECM becomes the x1.0 row with the same flares.
+    'ROC F-5F': {'rename': {88: 'M39A2 20mm'}, 'drop': {118, 393, 394, 373}, 'no_ecm': True},
     'ROC F-16A': {'rename': {118: ('Sparrow', 371)}, 'drop': {230, 387, 393, 394, 373},
                   'ui': [('AIM-120 AMRAAM', 'AIM-7 Sparrow'), ('AIM-120', 'AIM-7')]},
     'ROC Mirage 2000-5': {'rename': {88: ('DEFA 554 30mm', 241), 118: 'MICA EM', 113: 'MICA IR'}, 'turret_rename': {'Wingtip': {113: 'Magic II'}}, 'ui_auto': True,
@@ -697,6 +698,23 @@ def vehicles(t, g, ok, res, rows):
                 ok(t['ArmorsJson'][r['ArmorId']]['Name'].endswith(card), (card, 'armor_set on a shared armour row', r['ArmorId']))
                 g.put('ArmorsJson', r['ArmorId'], dict(spec['armor_set']))
             res[card]['armor'] = 'set ' + json.dumps(spec['armor_set'])
+        if spec.get('no_ecm'):   # every ECM modification goes; the default ECM ability -> the same ability at ECM x1.0 (flares, laser etc. kept)
+            AB = t['AbilitiesJson']; ecm = lambda a: a and (AB[a].get('ECMAccuracyMultiplier') or 1) < 1
+            for m in rows('ModificationsJson', UnitId=uid):
+                os_ = rows('OptionsJson', ModificationId=m['Id'])
+                if m['UIName'] == 'Custom_Slot_ECM' or any(ecm(o.get(f'Ability{i}Id')) for o in os_ for i in (1, 2, 3)):
+                    ok(not any(o.get(f) and tw(o[f]) for o in os_ for f in tfields), (card, 'no_ecm: ECM slot carries a weapon', m['Id'], [(o['UIName'], {f: (o[f], T[o[f]]['Name'], tw(o[f])) for f in tfields if o.get(f)}) for o in os_]))
+                    for o in os_: g.remove('OptionsJson', o['Id'])
+                    g.remove('ModificationsJson', m['Id'])
+            same = lambda a, b: all(a.get(k) == b.get(k) for k in a if k not in ('Id', 'Name', 'ECMAccuracyMultiplier'))
+            for r in rows('UnitAbilitiesJson', UnitId=uid):
+                a = AB[r['AbilityId']]
+                if not ecm(r['AbilityId']): continue
+                if not a['IsDefault']: g.remove('UnitAbilitiesJson', r['Id']); continue
+                to = sorted(b['Id'] for b in AB.values() if b and b.get('ECMAccuracyMultiplier') == 1.0 and same(a, b))
+                ok(to, (card, 'no_ecm: no x1.0 twin of', a['Name']))
+                g.put('UnitAbilitiesJson', r['Id'], {'AbilityId': to[0]})
+                res[card]['ecm'] = f"{a['Name']} -> {AB[to[0]]['Name']}"
         if spec.get('hp'):   # Osama 29 Nov 03:3x (M41D 10 HP): every armour row of the card is its own copy (Name ends with the card name)
             for r in rows('UnitArmorsJson', UnitId=uid):
                 ok(t['ArmorsJson'][r['ArmorId']]['Name'].endswith(card), (card, 'hp on a shared armour row', r['ArmorId']))
