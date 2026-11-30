@@ -1282,6 +1282,8 @@ import osama_godswords_rof_1129;osama_godswords_rof_1129.apply(t,g,ok,rec)
 import osama_light_cab_desc_1129;osama_light_cab_desc_1129.apply(t,g,ok,rec)
 # ---------- ZBL-191 HJ-10 (Medium CAB) takes the HJ-10's final price, cards and loadouts; ZSD-05 HJ-10 140 -> 120 (Osama 29 Nov 01:3x). 0.9.9 builds and later only (next_patch.py). See osama_zbl191_hj10_1129.py.
 osama_zbl191_hj10_1129.finish(t,g,ok,rec,V)
+# ---------- ZZC-06 front HEAT 350 -> 200 (Osama 30 Nov 15:5x). See osama_zzc06_heat_1130.py.
+import osama_zzc06_heat_1130;osama_zzc06_heat_1130.apply(t,g,ok,rec)
 # ---------- No test specs in a release / RC (Osama 29 Nov 00:3x). See test_specs_release_1129.py.
 import test_specs_release_1129;test_specs_release_1129.apply(t,g,ok,rec,V)
 import release_content_1128;release_content_1128.apply(t,g,ok,rec,V)
