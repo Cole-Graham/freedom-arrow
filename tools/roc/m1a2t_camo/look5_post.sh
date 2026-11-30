@@ -12,7 +12,7 @@ $P - <<PY
 from PIL import Image
 for t in ('FA_ROC_M1A2T_ALBEDO','FA_ROC_M1A2T_FAR_ALBEDO'):
     c=Image.open('$D/out/'+t+'.png').convert('RGB');a=Image.open('$H/m1a2t-camo-1129/out/roc/'+t+'.png').split()[3]
-    assert c.size==a.size,(t,c.size,a.size);c.putalpha(a);c.save('$U/'+t+'.png')
+    a=a.resize(c.size,Image.BILINEAR) if a.size!=c.size else a;c.putalpha(a)   # LOD0 colour is x2 (4096, Real-ESRGAN fused) since 30 Nov;c.save('$U/'+t+'.png')
     Image.open('$D/mask/'+t+'_mask.png').convert('RGBA').save('$U/'+t+'_mask.png');Image.open('$D/nrm2/'+t+'_n.png').convert('RGB').save('$U/'+t+'_n.png')
     print('staged',t)
 PY

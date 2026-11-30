@@ -38,6 +38,16 @@ for f in glob.glob(f'{V}/fat/m_roc_*.fat'):
     for suf in ('_n','_mask'):
         if b.endswith(suf):b=b[:-len(suf)]
     if b in used:shutil.copy(f,S);n+=1
+# 5-step Arsenal look on every ROC ground model, as China's ground vehicles got (Osama 30 Nov 00:1x "I want the same treatment entirely that
+# the chinese got and give it to all the ROC ground models"): work/look5/roc (prep.py with LOOK5_STAGE = this stage, x2 Real-ESRGAN colour on the
+# tank/IFV main sheets, Vengeance GPU bake, post.sh) -> look5/roc/fat; those colour, _mask and _n sheets replace the staged ones.
+LOOK='/home/sam/tars/work/ba-dev/replicas/codex/work/look5/roc/fat';_lk=0
+for f in glob.glob(LOOK+'/m_roc_*.fat'):
+    b=os.path.basename(f)[:-4].split('@')[0]
+    for suf in ('_n','_mask'):
+        if b.endswith(suf):b=b[:-len(suf)]
+    if b in used:shutil.copy(f,S);_lk+=1
+print('look5 sheets',_lk)
 for s,card in CARD.items():
     st=f'm_roc_{s}'
     lods=[f'{st}_lo_static_{l}.fam' for l in ('l1','l2') if os.path.exists(f'{S}/{st}_lo_static_{l}.fam')]

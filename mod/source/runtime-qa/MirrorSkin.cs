@@ -96,7 +96,9 @@ static class MirrorSkin
     {
         string key=png+(linear?":lin":"");if(texs.TryGetValue(key,out var t)&&t)return t;
         t=new Texture2D(2,2,TextureFormat.RGBA32,true,linear){name="FA_"+png,wrapMode=TextureWrapMode.Repeat,filterMode=FilterMode.Trilinear,anisoLevel=4,hideFlags=HideFlags.HideAndDontSave};
-        if(!ImageConversion.LoadImage(t,(Il2CppStructArray<byte>)File.ReadAllBytes(Path.Combine(dir,png)),true))throw new InvalidDataException(png);
+        // 30 Nov 2026: compressed after loading (DXT1/DXT5), like CardIcons' on-demand cards; the ROC M1A2T colour is 4096 px (89 MB as RGBA32).
+        if(!ImageConversion.LoadImage(t,(Il2CppStructArray<byte>)File.ReadAllBytes(Path.Combine(dir,png)),false))throw new InvalidDataException(png);
+        t.Compress(true);t.Apply(false,true);
         return texs[key]=t;
     }
     static void Apply(View v)
