@@ -42,5 +42,6 @@ def check(t, ok, vanilla_dir):
     ok(not bad, ('disposable launchers must be one round per carrier: add carriers, not Quantity', bad))
     # Ognemetchiki MRO-Z x4 becomes one round per carrier in osama_ognemetchiki_1128.py (28 Nov: 6 men, 6 MRO-Z), which runs after the first
     # call of this check; the RPO-M loadout stays vanilla.
-    ok(sorted((k[0], k[2], k[3]) for k in kept) in ([(122, 'MRO-Z', 4), (358, 'RPO-M', 2)], [(358, 'RPO-M', 2)]), ('vanilla multi-round disposable rows with carriers', kept))
+    # The RPO-M becomes reloadable (type 62) in lateralus/ognemetchiki_rpom_1130.py (30 Nov), so after it no vanilla multi-round row is left.
+    ok(sorted((k[0], k[2], k[3]) for k in kept) in ([(122, 'MRO-Z', 4), (358, 'RPO-M', 2)], [(358, 'RPO-M', 2)], []), ('vanilla multi-round disposable rows with carriers', kept))
     return kept
