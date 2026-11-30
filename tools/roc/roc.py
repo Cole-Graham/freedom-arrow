@@ -101,6 +101,8 @@ CARDS = {
     'ROC Spike Team': ('Spike LR Team', 414, 'TOW-2A', 90),
     'ROC Humvee GMV': ('Humvee GMV', 48, 'Humvee GMV', None),
     'ROC JLTV AT': ('JLTV AT', 714, 'M-ATV Javelin', None),
+    # Tim Gery 30 Nov 03:1x (#roc): "ASSC (Stand off) 4xT91K1 2xT75 SFAW 1xREPR-20 1xFGM148": a squad loadout of the ASSC (MERGES). Added last.
+    'ROC ASSC Stand-off': ('ASSC Stand-off', 150, 'Delta Force', 80),
 }
 # Unit fields set on a card after the copy. Shawn 28 Nov 03:0x: EC225 seats 30 -> 19 (the Mi-38T template has 30).
 UNIT_SET = {'ROC EC225': {'InfantrySlots': 19},
@@ -121,7 +123,8 @@ REMOVED = {'ROC Patriot PAC-2'}   # ROC checklist 30 Nov: "Patriot pac 2 removed
 MERGES = [('ROC Mech. Riflemen', 'ROC Mech. Riflemen T112', 'T112 / Kestrel'),
           ('ROC Marine', 'ROC Marine AT', 'Anti-tank'),
           ('ROC Reserver', 'ROC Reserver Kestrel', 'Kestrel'),
-          ('ROC FGM-148 Team', 'ROC Spike Team', 'Spike LR')]   # ROC checklist 30 Nov   # out of the deck (see apply); keep the CARDS entry so later unit IDs do not move
+          ('ROC FGM-148 Team', 'ROC Spike Team', 'Spike LR'),
+          ('ROC ASSC', 'ROC ASSC Stand-off', 'Stand-off')]   # ROC checklist 30 Nov   # out of the deck (see apply); keep the CARDS entry so later unit IDs do not move
 # Shawn 27 Nov 18:4x: "Make the CM32 Clouded Leopard as the base version of the vehicle ... with M2 Browning ..., then rename the one with MK19 as
 # CM33 Clouded Leopard, then the CM-34 with Bushmaster II, the price of the 3 different customization can follow the Stryker". Vanilla pattern for
 # vehicles: the "Unit variant" slot (Type 7, Pantsir-S1 / Tor-M2KM, modification 735, options 3111/3112): each option swaps the whole unit.
@@ -139,10 +142,10 @@ PORTRAITS = {'ROC Reserver': 'RESERVER', 'ROC Reserver Kestrel': 'RESERVER', 'RO
              'ROC Reserve Marine': 'RESERVE_MARINE', 'ROC Mech. Riflemen': 'MECH_RIFLEMEN', 'ROC Mech. Riflemen T112': 'MECH_RIFLEMEN',
              'ROC SF Snipers M107': 'SF_SNIPERS', 'ROC Marine Frogmen CQC': 'MARINE_FROGMEN',
              'ROC FGM-148 Team': 'FGM148_TEAM', 'ROC SMAW Team': 'SMAW_TEAM', 'ROC TOW-2A Team': 'TOW2A_TEAM',
-             'ROC DMS Team': 'DMS_TEAM', 'ROC ASSC': 'ASSC', 'ROC Spike Team': 'FGM148_TEAM'}   # Shawn 28 Nov 21:0x: ASSC card art (centre crop, no BROKEN ARROW mark)   # his 27 Nov DMS art (cards/DMS刺針.jpg), missed until 28 Nov 20:3x   # Shawn 28 Nov 19:5x: the real TOW-2A art   # Shawn 28 Nov 16:5x (TOW-2A file was a copy of the SMAW art: waiting)
+             'ROC DMS Team': 'DMS_TEAM', 'ROC ASSC': 'ASSC', 'ROC Spike Team': 'FGM148_TEAM', 'ROC ASSC Stand-off': 'ASSC'}   # Shawn 28 Nov 21:0x: ASSC card art (centre crop, no BROKEN ARROW mark)   # his 27 Nov DMS art (cards/DMS刺針.jpg), missed until 28 Nov 20:3x   # Shawn 28 Nov 19:5x: the real TOW-2A art   # Shawn 28 Nov 16:5x (TOW-2A file was a copy of the SMAW art: waiting)
 # Shawn 28 Nov 16:5x: his infantry unit icons (runtime-qa/icons/FA_PLA_INF_ROC_<KEY>.png + _OUTLINE, seeded by ChinaUi; work/roc-20261125/inf-icons/make.py).
 # Loadout variants show their base card's icon. SF Section: no file yet (keeps the vanilla Pararescue icon).
-INF_ICONS = {'ROC ASSC': 'ASSC', 'ROC Marine': 'MARINE', 'ROC Marine AT': 'MARINE', 'ROC Mech. Riflemen': 'MECH_RIFLEMEN',
+INF_ICONS = {'ROC ASSC': 'ASSC', 'ROC ASSC Stand-off': 'ASSC', 'ROC Marine': 'MARINE', 'ROC Marine AT': 'MARINE', 'ROC Mech. Riflemen': 'MECH_RIFLEMEN',
              'ROC Mech. Riflemen T112': 'MECH_RIFLEMEN', 'ROC Reserve Marine': 'RESERVE_MARINE', 'ROC Reserver': 'RESERVER',
              'ROC Reserver Kestrel': 'RESERVER', 'ROC Marine Frogmen': 'MARINE_FROGMEN', 'ROC Marine Frogmen CQC': 'MARINE_FROGMEN',
              'ROC SF Section': 'SF_SECTION'}   # Shawn 28 Nov 19:5x: SF Section icon; new Marine Frogmen icon (same file name)   # 20:4x: "Art for SF Snipers M107 and Marine Frogmen CQC: yes"
@@ -383,6 +386,10 @@ SQUADS = {
     # ROC checklist 30 Nov: "ASSC cqc loadout remove AXMC" (its man takes an M4A1, 480 rounds); Shawn makes a stand-off loadout
     'ROC ASSC': (6, 10, [('M4A1', 4), ('T75 SFAW', 1), ('M1014', 1)], [('M72A10 LAW', 2), ('Flashbang', 1)],
                  {'M4A1': 1920, 'T75 SFAW': 1200, 'M1014': 80, 'M72A10 LAW': 2, 'Flashbang': 1}),
+    # Tim Gery 30 Nov 03:1x: ASSC stand-off loadout, 7 men: 4 T91K1, 2 T75 SFAW, 1 REPR-20; one man also carries an FGM-148 (regular Javelin, 2 rounds
+    # as the old Marine AT). Rounds as the other ROC squads: T91K1 480 a man, T75 SFAW 1200 a man, REPR-20 100 a man.
+    'ROC ASSC Stand-off': (7, 10, [('T91K1', 4), ('T75 SFAW', 2), ('REPR-20', 1)], [('Javelin', 1)],
+                           {'T91K1': 1920, 'T75 SFAW': 2400, 'REPR-20': 100, 'Javelin': 2}),
 }
 
 
