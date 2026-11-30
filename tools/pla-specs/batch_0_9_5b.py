@@ -1232,7 +1232,7 @@ for _k,_tab in (('heliUnits','Units'),('radarWeapons','WeaponsJson'),('radarAmmo
     rec.setdefault('heli_range_roc',{})[_k]=_add
 ok(all(set(map(str,_old[k]))<=set(map(str,_heli[k])) for k in _old),'helicopter-range lists keep every entry after the ROC rows')
 print('HELI RANGE ROC',{k:len(v) for k,v in rec['heli_range_roc'].items()})
-# ---------- Ground optics Proposal W (Lateralus 28 Nov 2026 10:4x, "Ok queue up W proposal"): tiers 900/1300/1450/1650/2300/2800 -> 450/700/925/1375/1950/2500,
+# ---------- Ground optics Proposal W (Lateralus 28 Nov 2026 10:4x, "Ok queue up W proposal"): tiers 900/1300/1450/1650/2300/2800 -> 550/800/1050/1375/1950/2500 (Bad/Medium/Medium+ raised 30 Nov),
 # one spotting cap 1075 (Exceptional 1300). After roc_hook so ROC sensor rows move too. See lateralus/optics_w_1128.py.
 import optics_w_1128;spotting_caps,optics_names=optics_w_1128.apply(t,g,ok,rec)
 # ---------- C-RAM tier 3 SPAAG, 110 points; SeaRAM loadout stays 200 (Lateralus 28 Nov 12:0x). See lateralus/cram_tier3_1128.py.

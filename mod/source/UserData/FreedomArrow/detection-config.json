@@ -1,7 +1,7 @@
 {
-  "MaxFlashValue": 2.4,
-  "SpottedPenalty": 2.4,
-  "SpottedPenaltyBuildings": 2.4,
+  "MaxFlashValue": 2.2,
+  "SpottedPenalty": 2.2,
+  "SpottedPenaltyBuildings": 2.2,
   "ForestCover": 3.0,
   "BuildingCover": 3.5,
   "ForestOpacity": -7000000.0,
