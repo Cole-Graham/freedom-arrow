@@ -28,7 +28,7 @@ CARDS = {
     'ROC CM-32': ('CM-32 Clouded Leopard', 22, 'Stryker ICV', None),
     'ROC CM-33': ('CM-33 Clouded Leopard', 22, 'Stryker ICV', None),
     'ROC CM-34': ('CM-34 Clouded Leopard', 22, 'Stryker ICV', None),                 # Shawn 27 Nov 14:4x: name without 'IFV'             # sheet: CV-9035 (DLC)
-    'ROC F-5F': ('F-5E Tiger II', 285, 'F-16C Fighting Falcon', None),
+    'ROC F-5F': ('F-5E Tiger II', 285, 'F-16C Fighting Falcon', 100),   # Tim Gery 30 Nov 02:5x (#roc): "F-5E point 100" (was the parent's 115)
     'ROC F-16V': ('F-16V Viper', 284, 'F-16V Viper', None),
     'ROC F-16A': ('F-16A Fighting Falcon', 285, 'F-16C Fighting Falcon', None),
     'ROC Kung Feng VI': ('Kung Feng VI', 92, '9K51 Grad', None),
