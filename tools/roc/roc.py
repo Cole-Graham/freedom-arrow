@@ -325,7 +325,9 @@ DONOR = {'M4A1': 50, 'T91': 50, 'T91 CQC': 67, 'T91K1': 70, 'T-112': 70, 'T65K2'
          # ROC checklist 30 Nov (Osama, #roc): Spike LR = the base-game Estonian Spike LR team's launcher (unit 438); Carl Gustaf M4 = the base-game
          # M3E1 MAAWS (weapon 505, "CarlGustavM4 (MAAWS)"; the game's own 'Carl Gustaf M4' 766 is a DLC unit's gun); Kestrel ATGM ("fnf direct fire
          # low AT") = a copy of the base-game Spike SR (644: fire-and-forget, direct attack, 500 m; Eesti Scouts 468).
-         'Spike LR': 697, 'Carl Gustaf M4': 505, 'Kestrel ATGM': 644}
+         'Spike LR': 697, 'Carl Gustaf M4': 505, 'Kestrel ATGM': 644,
+         # Tim Gery 30 Nov 03:1x: ASSC CQC "1 M870": the game has no Remington 870; a copy of the M1014 (the FA SOF shotgun, same round and model)
+         'M870': 45}
 # Shawn 27 Nov 18:0x: "make the damage, penetration and accuracy of Kestrel-1 a bit better than M72A3": its own copy of the 66mm HEAT round
 # (M72A3 6.5 damage, 300 penetration, 2.0 m dispersion). The M72A3 LAW cards keep the shared vanilla round.
 # ROC audit 28 Nov: a gun kept for its model but firing a standard round (shared row, no copy). T-112 (M4A1 Mod. II model) fires the plain
@@ -342,7 +344,7 @@ AMMO_EDIT = {'Kestrel-1': {'HUDName': '66mm HEAT (Kestrel)', 'Damage': 7.0, 'Pen
 PARENT_MODELS = {'ROC SMAW Team'}   # squads whose men take the parent's per-role soldier models (squads())
 CREW_WEAPONS = {'TOW-2A'}   # main guns whose gunner uses the parent's own gunner model (squads())
 WEAPON_ORDER = ['DMS FIM-92K', 'T75', 'Kestrel-1', 'T91 CQC', 'T91K1', 'REPR-20', 'APILAS', 'T-112', 'T74', 'MGL-140', 'T91', 'T85', 'M72A4 LAW',
-                'M72A3 LAW', 'T65K2', 'T75 SFAW', 'Kestrel-2', 'Carl Gustaf M4', 'Kestrel ATGM']   # new guns last: earlier weapon IDs stay
+                'M72A3 LAW', 'T65K2', 'T75 SFAW', 'Kestrel-2', 'Carl Gustaf M4', 'Kestrel ATGM', 'M870']   # new guns last: earlier weapon IDs stay
 # name: (men, armour points, [main guns (name, men)], [extra weapons (name, men)], {weapon: rounds for the whole squad, from the card})
 SQUADS = {
     'ROC DMS Team': (4, 8, [('M4A1', 4)], [('DMS FIM-92K', 1)], {'M4A1': 1800, 'DMS FIM-92K': 6}),   # Shawn 28 Nov 19:5x: FA MANPADS standard 6 (Stinger team 2x3, Mech. Riflemen AA 1x6)
@@ -384,8 +386,10 @@ SQUADS = {
     'ROC Spike Team': (4, 8, [('M4A1', 4)], [('Spike LR', 1)], {'M4A1': 2400, 'Spike LR': 4}),   # ROC checklist 30 Nov: FGM-148 Team Spike loadout   # Osama 29 Nov 03:3x: Javelin LWCLU (swapped with the SF Scout; was Javelin)
     # Shawn 28 Nov 21:5x: one M4A1 -> a T75 SFAW close-range LMG 'similar to the MK46' (FA has no Mk46; T75 SFAW = M249 Para, the SF 5.56 LMG, 2.4).
     # ROC checklist 30 Nov: "ASSC cqc loadout remove AXMC" (its man takes an M4A1, 480 rounds); Shawn makes a stand-off loadout
-    'ROC ASSC': (6, 10, [('M4A1', 4), ('T75 SFAW', 1), ('M1014', 1)], [('M72A10 LAW', 2), ('Flashbang', 1)],
-                 {'M4A1': 1920, 'T75 SFAW': 1200, 'M1014': 80, 'M72A10 LAW': 2, 'Flashbang': 1}),
+    # Tim Gery 30 Nov 03:1x (#roc): "the ASSC CQC has been changed to 4 T91CQCs, 2 T75SFAWs, and 1 M870, for a total of 7 personnel"
+    # (was 6: 4 M4A1, 1 T75 SFAW, 1 M1014). LAWs and flashbang kept. T91 CQC 480 a man, T75 SFAW 1200 a man, shotgun 80.
+    'ROC ASSC': (7, 10, [('T91 CQC', 4), ('T75 SFAW', 2), ('M870', 1)], [('M72A10 LAW', 2), ('Flashbang', 1)],
+                 {'T91 CQC': 1920, 'T75 SFAW': 2400, 'M870': 80, 'M72A10 LAW': 2, 'Flashbang': 1}),
     # Tim Gery 30 Nov 03:1x: ASSC stand-off loadout, 7 men: 4 T91K1, 2 T75 SFAW, 1 REPR-20; one man also carries an FGM-148 (regular Javelin, 2 rounds
     # as the old Marine AT). Rounds as the other ROC squads: T91K1 480 a man, T75 SFAW 1200 a man, REPR-20 100 a man.
     'ROC ASSC Stand-off': (7, 10, [('T91K1', 4), ('T75 SFAW', 2), ('REPR-20', 1)], [('Javelin', 1)],
