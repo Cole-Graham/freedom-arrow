@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.8d",
+  "version": "0.9.8e",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.8d: 0.9.8 hotfix release (codex/release/0.9.8 5bb42661): 0.9.8c + deck repair saved again, map menus as in 0.9.7, crash logging and native crash capture, infantry guard that repairs broken squads, match snapshots, online deployment hold, OS tag, Flying Tigers smoke round 0.1 damage. Live hotfix Needs Freedom Arrow — Models and Music 0.2.123.",
+  "description": "Freedom Arrow 0.9.8e: 0.9.8 hotfix release (codex/release/0.9.8 a65c381f): 0.9.8c + map menus as in 0.9.7, crash logging and native crash capture, infantry guard that repairs broken squads, match snapshots, online deployment hold, OS tag, Flying Tigers smoke round 0.1 damage. Live hotfix Needs Freedom Arrow — Models and Music 0.2.123.",
   "repo": "Cole-Graham/freedom-arrow"
 }
