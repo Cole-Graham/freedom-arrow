@@ -28,6 +28,7 @@ static class HeliRangeCard
     const string LineName="FA_HeliRange";
     static bool ammoBroken,traitBroken,opticsBroken,circleBroken;
     static Units current;
+    internal static Units Current=>current;   // LauncherClassCard.cs
     static int logged;
     static readonly List<GameObject> circles=new();
     static EntitySet weaponSet;static World weaponWorld;

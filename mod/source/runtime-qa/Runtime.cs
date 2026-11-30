@@ -201,6 +201,7 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_HELI_RANGE_FAILED: not installed. "+e.Message); }
         try { HeliRangeCard.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_HELI_CARD_FAILED: not installed. "+e.Message); }
+        LauncherClassCard.Install(HarmonyInstance);   // logs its own failure
         try { HeliRangeReticle.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_RETICLE_FAILED: not installed. "+e.Message); }
         try { CardStatFit.Install(HarmonyInstance); }
