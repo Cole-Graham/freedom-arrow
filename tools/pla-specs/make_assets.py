@@ -6,7 +6,7 @@ paths of the complete package, so "gameplay + assets" installs the same files as
 README.md and the version in UserData/FAAssets/manifest.json differ; the runtime does not pin those three."""
 from pathlib import Path
 import argparse,hashlib,json,subprocess,tempfile,zipfile
-ASSET=('Mods/FAModels.dll','Mods/FAMusic.dll','UserData/FAModels/','UserData/FAMusic/','UserData/FAAssets/')
+ASSET=('Mods/FAModels.dll','Mods/FAMusic.dll','Mods/FAUnitAnimationPivots.dll','UserData/FAModels/','UserData/FAMusic/','UserData/FAAssets/')
 MAN='UserData/FAAssets/manifest.json'
 enc=lambda x:(json.dumps(x,indent=2,ensure_ascii=False)+'\n').encode()
 def digest(p):

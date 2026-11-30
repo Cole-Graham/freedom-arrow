@@ -99,6 +99,8 @@ static class ThirdPartyGuard
         cosmetic.Add("FAMusic.dll");cosmetic.Add("FAUiLog.dll");cosmetic.Add("FAModels.dll");
         // 0.9.1-dev.2: TeamVoice.dll and HudQuick.dll ship as FATeamVoice.dll and FAHudQuick.dll (FA prefix, Lateralus); ArrowQueue lists only the old names.
         cosmetic.Add("FATeamVoice.dll");cosmetic.Add("FAHudQuick.dll");
+        // 30 Nov 2026: focolate's unit animations (FAUnitAnimationPivots.dll, dev model builds) only move model bones; it never changes the game.
+        cosmetic.Add("FAUnitAnimationPivots.dll");
         AccessTools.Field(game,"_packHash")?.SetValue(null,null);   // in case ArrowQueue already made the code
         MelonLogger.Msg("FREEDOM_ARROW_MATCHMAKING: build code leaves out FAMusic.dll, FAUiLog.dll, FAModels.dll, FATeamVoice.dll and FAHudQuick.dll");
         SameDatabaseCode(game);
