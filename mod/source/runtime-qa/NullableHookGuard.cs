@@ -7,7 +7,7 @@ using MelonLoader;
 // argument. The SteamAvatars add-on inside FlatIncomeMod still postfixes PlayerCard.Init; Il2CppInterop's native->managed trampoline
 // for that argument throws (NullReferenceException in Buffer.Memmove) before any patch runs, so no score card is filled: empty
 // friendly side and the prefab's "Player name" placeholder row. Another mod's hook on a game method with a Nullable argument
-// is removed here (our own hooks are only logged). Runs in the menu for the first 5 minutes, because add-ons install their hooks late.
+// is logged here (not removed: dev.8 removed working ones). Runs in the menu for the first 5 minutes, because add-ons install their hooks late.
 static class NullableHookGuard
 {
     // The certain part: SteamAvatars is loaded from FlatIncomeMod's resources after we start, so its TryPatch is caught when the
@@ -71,12 +71,11 @@ static class NullableHookGuard
                 if (!m.GetParameters().Any(p => p.ParameterType.IsGenericType && p.ParameterType.GetGenericTypeDefinition().FullName == "Il2CppSystem.Nullable`1")) continue;
                 var info = HarmonyLib.Harmony.GetPatchInfo(m); if (info == null) continue;
                 string name = m.DeclaringType.Name + "." + m.Name;
+                // dev.8 (1 Dec 12:24) unpatched these and so removed working hooks (our conquest ShootingSystem.WeaponForceFire shot count,
+                // FlatIncomeMod's AlertsSystem.AddAlert plane alert): a Nullable argument alone does not break a hook. Log only; the one
+                // proven break (SteamAvatars on PlayerCard.Init/InitBot) is skipped at install above.
                 foreach (var owner in info.Owners.ToList())
-                {
-                    if (owner == ownId) { if (said.Add("own " + name)) MelonLogger.Warning($"FREEDOM_ARROW_COMPAT our hook on {name} has a Nullable argument; check it works on this game build"); continue; }
-                    new HarmonyLib.Harmony("fa.nullable-guard").Unpatch(m, HarmonyPatchType.All, owner);
-                    if (said.Add(owner + " " + name)) MelonLogger.Msg($"FREEDOM_ARROW_COMPAT removed {owner}'s hook on {name}: its Nullable argument breaks the hook on this game build");
-                }
+                    if (said.Add(owner + " " + name)) MelonLogger.Msg($"FREEDOM_ARROW_COMPAT note: {(owner == ownId ? "FreedomArrow" : owner)} hooks {name}, which has a Nullable argument (left as is)");
             }
         }
         catch (Exception e) { if (said.Add("err")) MelonLogger.Warning("FREEDOM_ARROW_COMPAT nullable hook guard: " + e.Message); }
