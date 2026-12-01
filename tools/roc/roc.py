@@ -103,6 +103,8 @@ CARDS = {
     'ROC JLTV AT': ('JLTV AT', 714, 'M-ATV Javelin', None),
     # Tim Gery 30 Nov 03:1x (#roc): "ASSC (Stand off) 4xT91K1 2xT75 SFAW 1xREPR-20 1xFGM148": a squad loadout of the ASSC (MERGES). Added last.
     'ROC ASSC Stand-off': ('ASSC Stand-off', 150, 'Delta Force', 80),
+    # Tim Gery 30 Nov 21:4x (#roc): FGM-148 Team, new configuration: no FGM-148, each of the 4 men carries a Kestrel ATGM (MERGES). Added last.
+    'ROC Kestrel ATGM Team': ('Kestrel ATGM Team', 414, 'TOW-2A', 90),
 }
 # Unit fields set on a card after the copy. Shawn 28 Nov 03:0x: EC225 seats 30 -> 19 (the Mi-38T template has 30).
 UNIT_SET = {'ROC EC225': {'InfantrySlots': 19},
@@ -125,6 +127,7 @@ MERGES = [('ROC Mech. Riflemen', 'ROC Mech. Riflemen T112', 'T112 / Kestrel'),
           ('ROC Marine', 'ROC Marine AT', 'Anti-tank'),
           ('ROC Reserver', 'ROC Reserver Kestrel', 'Kestrel'),
           ('ROC FGM-148 Team', 'ROC Spike Team', 'Spike LR'),
+          ('ROC FGM-148 Team', 'ROC Kestrel ATGM Team', 'Kestrel ATGM'),   # a second variant of the same base: one slot, options in list order
           ('ROC ASSC', 'ROC ASSC Stand-off', 'Stand-off')]   # ROC checklist 30 Nov   # out of the deck (see apply); keep the CARDS entry so later unit IDs do not move
 # Shawn 27 Nov 18:4x: "Make the CM32 Clouded Leopard as the base version of the vehicle ... with M2 Browning ..., then rename the one with MK19 as
 # CM33 Clouded Leopard, then the CM-34 with Bushmaster II, the price of the 3 different customization can follow the Stryker". Vanilla pattern for
@@ -143,7 +146,7 @@ PORTRAITS = {'ROC Reserver': 'RESERVER', 'ROC Reserver Kestrel': 'RESERVER', 'RO
              'ROC Reserve Marine': 'RESERVE_MARINE', 'ROC Mech. Riflemen': 'MECH_RIFLEMEN', 'ROC Mech. Riflemen T112': 'MECH_RIFLEMEN',
              'ROC SF Snipers M107': 'SF_SNIPERS', 'ROC Marine Frogmen CQC': 'MARINE_FROGMEN',
              'ROC FGM-148 Team': 'FGM148_TEAM', 'ROC SMAW Team': 'SMAW_TEAM', 'ROC TOW-2A Team': 'TOW2A_TEAM',
-             'ROC DMS Team': 'DMS_TEAM', 'ROC ASSC': 'ASSC', 'ROC Spike Team': 'FGM148_TEAM', 'ROC ASSC Stand-off': 'ASSC'}   # Shawn 28 Nov 21:0x: ASSC card art (centre crop, no BROKEN ARROW mark)   # his 27 Nov DMS art (cards/DMS刺針.jpg), missed until 28 Nov 20:3x   # Shawn 28 Nov 19:5x: the real TOW-2A art   # Shawn 28 Nov 16:5x (TOW-2A file was a copy of the SMAW art: waiting)
+             'ROC DMS Team': 'DMS_TEAM', 'ROC ASSC': 'ASSC', 'ROC Spike Team': 'FGM148_TEAM', 'ROC Kestrel ATGM Team': 'FGM148_TEAM', 'ROC ASSC Stand-off': 'ASSC'}   # Shawn 28 Nov 21:0x: ASSC card art (centre crop, no BROKEN ARROW mark)   # his 27 Nov DMS art (cards/DMS刺針.jpg), missed until 28 Nov 20:3x   # Shawn 28 Nov 19:5x: the real TOW-2A art   # Shawn 28 Nov 16:5x (TOW-2A file was a copy of the SMAW art: waiting)
 # Shawn 28 Nov 16:5x: his infantry unit icons (runtime-qa/icons/FA_PLA_INF_ROC_<KEY>.png + _OUTLINE, seeded by ChinaUi; work/roc-20261125/inf-icons/make.py).
 # Loadout variants show their base card's icon. SF Section: no file yet (keeps the vanilla Pararescue icon).
 INF_ICONS = {'ROC ASSC': 'ASSC', 'ROC ASSC Stand-off': 'ASSC', 'ROC Marine': 'MARINE', 'ROC Marine AT': 'MARINE', 'ROC Mech. Riflemen': 'MECH_RIFLEMEN',
@@ -227,19 +230,22 @@ def apply(t, g, ok, rec):
         uid = res[name]['unit']; res[name]['removed'] = True
         for r in rows('SpecializationAvailabilitiesJson', UnitId=uid): g.remove('SpecializationAvailabilitiesJson', r['Id'])
         g.put('Units', uid, {'DisplayInArmory': False})
+    slots = {}   # base -> its loadout slot; a second variant of the same base adds an option to that slot (FGM-148 Team: Spike LR, Kestrel ATGM)
     for base, var, label in MERGES:
         bu, vu = res[base]['unit'], res[var]['unit']; res[var]['merged_into'] = base
         for r in rows('SpecializationAvailabilitiesJson', UnitId=vu): g.remove('SpecializationAvailabilitiesJson', r['Id'])
         g.put('Units', vu, {'IsUnitModification': True})
         tm, (to0, to1) = t['ModificationsJson'][815], (t['OptionsJson'][3347], t['OptionsJson'][3348])   # vanilla Mech. Engineers loadout slot
         ok(tm['UIName'] == 'Custom_Slot_Squad_loadout' and to0['ReplaceUnitId'] == 146 and to1['ReplaceUnitId'] == 708, 'loadout slot template')
-        ok(not rows('ModificationsJson', UnitId=bu, Type=7), (base, 'already has a loadout slot'))
-        nm = g.add('ModificationsJson', tm, {'UnitId': bu, 'Name': 'Squad ' + base})
         d = U[vu]['Cost'] - U[bu]['Cost'];ok(d >= 0, (var, 'costs less than', base))
-        g.add('OptionsJson', to0, {'ModificationId': nm, 'Name': base + ' standard', 'ReplaceUnitId': bu, 'Cost': 0, 'Order': 0})
-        g.add('OptionsJson', to1, {'ModificationId': nm, 'Name': var, 'UIName': label, 'ReplaceUnitId': vu, 'ReplaceUnitName': U[vu]['HUDName'],
-                                   'Cost': d, 'Order': 1})
-        res[base]['loadouts'] = [base, f'{var} (+{d})']
+        if base not in slots:
+            ok(not rows('ModificationsJson', UnitId=bu, Type=7), (base, 'already has a loadout slot'))
+            nm = g.add('ModificationsJson', tm, {'UnitId': bu, 'Name': 'Squad ' + base}); slots[base] = nm
+            g.add('OptionsJson', to0, {'ModificationId': nm, 'Name': base + ' standard', 'ReplaceUnitId': bu, 'Cost': 0, 'Order': 0})
+            res[base]['loadouts'] = [base]
+        g.add('OptionsJson', to1, {'ModificationId': slots[base], 'Name': var, 'UIName': label, 'ReplaceUnitId': vu,
+                                   'ReplaceUnitName': U[vu]['HUDName'], 'Cost': d, 'Order': len(res[base]['loadouts'])})
+        res[base]['loadouts'].append(f'{var} (+{d})')
     for name, f in UNIT_SET.items(): g.put('Units', res[name]['unit'], f); res[name].update(f)
     for name, abl in UNIT_ABILITIES.items():
         ua = rows('UnitAbilitiesJson', UnitId=res[name]['unit'])
@@ -385,7 +391,8 @@ SQUADS = {
     # Lateralus 28 Nov 09:25: "SMAW is not a disposable launcher they should only get 1 launcher" (Shawn: "I will fix it"): one carrier again.
     'ROC SMAW Team': (4, 8, [('M4A1', 4)], [('SMAW', 1)], {'M4A1': 2400, 'SMAW': 4}),
     'ROC FGM-148 Team': (4, 8, [('M4A1', 4)], [('Javelin LWCLU', 1)], {'M4A1': 2400, 'Javelin LWCLU': 4}),
-    'ROC Spike Team': (4, 8, [('M4A1', 4)], [('Spike LR', 1)], {'M4A1': 2400, 'Spike LR': 4}),   # ROC checklist 30 Nov: FGM-148 Team Spike loadout   # Osama 29 Nov 03:3x: Javelin LWCLU (swapped with the SF Scout; was Javelin)
+    'ROC Spike Team': (4, 8, [('M4A1', 4)], [('Spike LR', 1)], {'M4A1': 2400, 'Spike LR': 4}),
+    'ROC Kestrel ATGM Team': (4, 8, [('M4A1', 4)], [('Kestrel ATGM', 4)], {'M4A1': 2400, 'Kestrel ATGM': 4}),   # Tim Gery 30 Nov 21:4x: 1 Kestrel ATGM a man   # ROC checklist 30 Nov: FGM-148 Team Spike loadout   # Osama 29 Nov 03:3x: Javelin LWCLU (swapped with the SF Scout; was Javelin)
     # Shawn 28 Nov 21:5x: one M4A1 -> a T75 SFAW close-range LMG 'similar to the MK46' (FA has no Mk46; T75 SFAW = M249 Para, the SF 5.56 LMG, 2.4).
     # ROC checklist 30 Nov: "ASSC cqc loadout remove AXMC" (its man takes an M4A1, 480 rounds); Shawn makes a stand-off loadout
     # Tim Gery 30 Nov 03:2x (#roc), correcting 03:1x (M870): "Update the ASSC CQC loadout to 4 T91 CQC, 2 T75 SFAW, and 2 M1014 (for 7 personnel)"
