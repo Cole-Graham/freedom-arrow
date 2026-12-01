@@ -371,7 +371,8 @@ static partial class RankedMenu
         {
             // disabled (grey, with the reason) unless I lead (or am solo) and every group member has a valid default deck
             string why=null;
-            if(party>1&&leader!=MySteam())why="Only the group leader can start the search";
+            if(InGameLobby())why="Leave your current lobby before searching ranked";
+            else if(party>1&&leader!=MySteam())why="Only the group leader can start the search";
             else if(queue=="rteam"&&party>MaxGroup)why=$"Ranked groups are up to {MaxGroup} players (largest game 4v4)";
             else if(dd==null)why="Choose a valid default deck first";
             else if(CooldownSec(me,have) is int cd&&cd>0)why=$"Ranked cooldown: {cd/3600}:{cd/60%60:00}:{cd%60:00} left (you left a ranked match)";

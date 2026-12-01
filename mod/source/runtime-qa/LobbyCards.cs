@@ -544,6 +544,9 @@ static partial class RankedMenu
         frameSprite=Sprite.Create(t,new Rect(0,0,n,n),new Vector2(0.5f,0.5f),100f,0,SpriteMeshType.FullRect,new Vector4(b+1,b+1,b+1,b+1));
         frameSprite.hideFlags=HideFlags.DontUnloadUnusedAsset;return frameSprite;
     }
+    // In a game lobby now (any lobby: mod, native or ranked). Lateralus 1 Dec 2026: "a player should not be able to queue up ranked while still
+    // in another lobby"; the hub sees only the lobbies ArrowQueue reports to it, so the ranked page asks the game itself (RankedPage, Find).
+    internal static bool InGameLobby(){try{var l=LobbyService();return l!=null&&l.LobbyId!=0;}catch{return false;}}
     static Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService LobbyService()
     {
         GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService>(out var l,false);return l;

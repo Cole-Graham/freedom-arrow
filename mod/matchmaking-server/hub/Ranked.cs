@@ -207,7 +207,9 @@ static class Ranked
         foreach (var id in ids)
         {
             if (!Store.BySteam.TryGetValue(id, out var q)) return "member_offline";
-            if (q.LobbyId != null) return "leave_lobby_first";
+            // Lateralus 1 Dec 2026: "a player should not be able to queue up ranked while still in another lobby": also a lobby or battle the
+            // hub knows only from the member's presence report (a native game lobby has no hub lobby id).
+            if (q.LobbyId != null || q.Status is "lobby" or "battle") return "leave_lobby_first";
             if (q.Build != p.Build) return "member_build_differs";
         }
         var ratings = ids.Select(id => Get(ladder, id, Store.BySteam[id].Name).Rating).ToList();
