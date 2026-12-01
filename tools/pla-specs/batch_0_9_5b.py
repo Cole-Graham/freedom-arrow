@@ -1327,7 +1327,9 @@ import deck_budget_1130;deck_budget_1130.apply(t,g,ok,rec)
 # ---------- Airframe prices, ECM and ECM pods from Osama's Jet pricing (ECM rule) tab (Osama 1 Dec 13:5x "1. Yes"). See osama_jet_ecm_1201.py.
 import osama_jet_ecm_1201
 import osama_drone_cap_1201
-with g.scope("plb"):osama_jet_ecm_1201.apply(t,g,ok,rec);osama_drone_cap_1201.apply(t,g,ok,rec)
+# ---------- US air: F-35C, EA-18G, F-21 to the USMC; spec 5 shown as Airborne; F-35A TR3 (F-35A copy) in Airborne (Osama 1 Dec 15:5x). See osama_us_air_1201.py.
+import osama_us_air_1201
+with g.scope("plb"):osama_jet_ecm_1201.apply(t,g,ok,rec);osama_drone_cap_1201.apply(t,g,ok,rec);osama_us_air_1201.apply(t,g,ok,rec)
 # ---------- S-70 Okhotnik = X-47B airframe, now and later (Osama 30 Nov 20:1x). KEEP THIS AFTER EVERY OTHER DATA MODULE. See s70_x47_clone_1130.py.
 import s70_x47_clone_1130;s70_x47_clone_1130.apply(t,g,ok,rec)
 # Unit standards on the final data (docs/development/UNIT-STANDARDS.md, Lateralus 26 Nov 2026): fails on a new squad that breaks the launcher or
