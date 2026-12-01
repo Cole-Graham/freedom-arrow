@@ -152,7 +152,6 @@
     {
       "key": "ROC F-CK-1",
       "unit": 5001,
-      "status": "held: TC-2C and TC-2A stats await Tim decision",
       "loadouts": [
         {
           "name": "Light CAP",
@@ -208,5 +207,14 @@
         }
       ]
     }
-  ]
+  ],
+  "missile_decision": {
+    "basis": "Tim Gery 1 Dec 2026: TC-2A use AGM-88; TC-2C slightly faster than AIM-120",
+    "TC-2A": "AGM-88 HARM equivalent",
+    "TC-2C": {
+      "donor": "AIM-120",
+      "max_speed_multiplier": 1.05,
+      "note": "5% is provisional interpretation of slightly, not a Tim-specified percentage"
+    }
+  }
 }

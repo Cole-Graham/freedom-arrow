@@ -2,7 +2,7 @@
 
 Replace weapon slots only. Keep base aircraft, fixed guns, ECM and targeting slots.
 Prices use existing donor option prices, with integer combinations rounded to 5 pts.
-The F-CK-1 stays held until its TC-2A/TC-2C equivalents are approved.
+TC-2A copies AGM-88 HARM; TC-2C copies AIM-120 with 5% higher maximum speed.
 """
 import copy
 import json
@@ -26,8 +26,9 @@ CAT = {
     'AGM-154': ({1: 391}, 284, 284),
     'AGM-84K': ({1: 634}, 292, 292),
     'Hydra 70mm': ({19: 604}, 291, 291),
+    'AGM-88': ({1: 395}, 286, 286),
 }
-AA = {'AIM-9', 'AIM-7', 'AIM-120', 'TC-1', 'Magic II', 'MICA EM'}
+AA = {'AIM-9', 'AIM-7', 'AIM-120', 'TC-1', 'Magic II', 'MICA EM', 'TC-2C'}
 
 
 def apply(t, g, ok, rec, cards):
@@ -39,7 +40,7 @@ def apply(t, g, ok, rec, cards):
         return sorted((r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())), key=lambda r: r['Id'])
     # Read all donors before replacing any options. Stage 3 owns the named ROC weapons.
     cat = copy.deepcopy(CAT)
-    for name, uid in [('TC-1', 5001), ('Magic II', 5021), ('MICA EM', 5021)]:
+    for name, uid in [('TC-1', 5001), ('Magic II', 5021), ('MICA EM', 5021), ('Wan Chien', 5001)]:
         matches = [r for r in rows('WeaponAmmunitionsJson', UnitId=uid) if W[r['WeaponId']]['HUDName'] == name and r['Quantity'] == 1]
         ok(bool(matches), ('ROC aircraft named donor', name))
         cat[name] = ({1: matches[0]['WeaponId']}, uid, uid)
@@ -67,10 +68,40 @@ def apply(t, g, ok, rec, cards):
                         wid = tw['WeaponId']
                         wa = rows('WeaponAmmunitionsJson', UnitId=m['UnitId'], WeaponId=wid)
                         counts[weapon_store.get(wid, '?')] += wa[0]['Quantity'] if wa else 0
-                if set(counts) == {name} and counts[name] > 0:
+                if set(counts) == {name} and counts[name] > 0 and not any(o.get(f) for f in ('MobilityId', 'Ability1Id', 'Ability2Id', 'Ability3Id')):
                     quotes.append((counts[name], o['Cost'], o['Id'], o['OptionPicture']))
+        if name == 'AGM-88':
+            # F-16CJ options also set two baseline HARM mounts. Their displayed
+            # 2-missile quote prices the added pair, not all four mount fields.
+            ref = O[882]
+            ok(ref['UIName'] == '2x AGM-88 HARM', 'explicit two-HARM price donor')
+            quotes = [(2, ref['Cost'], ref['Id'], ref['OptionPicture'])]
         ok(bool(quotes), ('existing price reference', name, price_src))
         prices[name] = sorted(set(quotes))
+    # Tim 1 Dec: TC-2A = AGM-88. Interpret 'slightly higher speed' as +5%
+    # maximum speed for TC-2C; keep AIM-120 acceleration and all other stats.
+    equivalents = {}
+    for name, base_name, speed_scale in [('TC-2C', 'AIM-120', 1.05), ('TC-2A', 'AGM-88', 1.0)]:
+        source_wa = donor_ammo[base_name, 1]
+        source_ammo = t['AmmunitionsJson'][source_wa['AmmunitionId']]
+        fields = {'Name': 'ROC aircraft ' + name, 'HUDName': name}
+        if speed_scale != 1.0:fields['MaxSpeed'] = round(source_ammo['MaxSpeed'] * speed_scale, 3)
+        aid = g.add('AmmunitionsJson', source_ammo, fields)
+        wid = g.add('WeaponsJson', W[cat[base_name][0][1]], {'Name': 'ROC aircraft ' + name, 'HUDName': name})
+        old_tid = visual[base_name, 1]
+        tid = g.add('TurretsJson', T[old_tid], {'Name': 'ROC aircraft ' + name + ' pylon'})
+        source_tw = rows('TurretWeaponsJson', TurretId=old_tid)
+        ok(len(source_tw) == 1, ('single missile donor turret', base_name))
+        g.add('TurretWeaponsJson', source_tw[0], {'TurretId': tid, 'WeaponId': wid})
+        cat[name] = ({1: wid}, 5001, cat[base_name][2])
+        donor_ammo[name, 1] = {**source_wa, 'WeaponId': wid, 'AmmunitionId': aid}
+        visual[name, 1] = tid
+        prices[name] = prices[base_name]
+        weapon_store[wid] = name
+        actual = t['AmmunitionsJson'][aid]
+        ok(all(actual[k] == v for k, v in source_ammo.items() if k not in {'Id', 'Name', 'HUDName', 'MaxSpeed'}), ('missile donor stats unchanged', name))
+        ok(actual['MaxSpeed'] == round(source_ammo['MaxSpeed'] * speed_scale, 3), ('missile maximum speed', name))
+        equivalents[name] = {'weapon': wid, 'ammunition': aid, 'donor_ammunition': source_ammo['Id'], 'donor_max_speed': source_ammo['MaxSpeed'], 'max_speed': actual['MaxSpeed'], 'speed_multiplier': speed_scale}
     active = [a for a in spec['aircraft'] if not a.get('status', '').startswith('held:')]
     targets = {a['unit'] for a in active}
     price_pictures = {oid: pic for quotes in prices.values() for _, _, oid, pic in quotes}
@@ -192,7 +223,7 @@ def apply(t, g, ok, rec, cards):
         report[str(uid)] = {'aircraft': a['key'], 'removed_options': removed[uid], 'loadouts': packages, 'base_cost': U[uid]['Cost']}
     for tab, old in before_other.items():
         ok(all(t[tab].get(i) == r for i, r in old.items()), ('other aircraft/units unchanged', tab))
-    ok(sum(len(a['loadouts']) for a in active) == 20, '20 active ROC aircraft packages; four F-CK-1 packages held')
+    ok(sum(len(a['loadouts']) for a in active) == 24, 'all 24 ROC aircraft packages active')
     rec['roc_aircraft_loadouts_20261201'] = {'source': spec['source'], 'verified': 'data only; not game tested', 'pricing': 'existing donor option combinations, provisional',
-        'held': [a for a in spec['aircraft'] if a not in active], 'aircraft': report}
-    print('ROC AIRCRAFT LOADOUTS: 20 packages / 4 fighters; F-CK-1 held for TC-2A/TC-2C decision')
+        'equivalents': equivalents, 'held': [a for a in spec['aircraft'] if a not in active], 'aircraft': report}
+    print('ROC AIRCRAFT LOADOUTS: 24 packages / 5 fighters; TC-2A = HARM, TC-2C maximum speed +5%')
