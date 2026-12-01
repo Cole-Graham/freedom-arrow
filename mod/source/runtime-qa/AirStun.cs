@@ -194,15 +194,30 @@ static class AirStun
                 {
                     var go=UnityEngine.Object.Instantiate(title.gameObject,title.transform.parent);go.name="FA_Stunned";
                     t=go.GetComponent<TextMeshProUGUI>();t.text="STUNNED";t.color=new Color(1f,0.42f,0.22f,1f);t.fontStyle=FontStyles.Bold;
-                    var rt=go.GetComponent<RectTransform>();rt.anchoredPosition+=new Vector2(0f,rt.rect.height+2f);
                     tags[view.Pointer]=t;
                 }
                 if(!t.gameObject.activeSelf)t.gameObject.SetActive(true);
+                Place(t,title,view.transform);
                 shown.Add(view.Pointer);
             }
             foreach(var (p,t) in tags)if(!shown.Contains(p)&&t!=null&&t.gameObject.activeSelf)t.gameObject.SetActive(false);
         }
         catch(Exception x){tagsBroken=true;MelonLogger.Warning("FREEDOM_ARROW_AIR_STUN label off: "+x.Message);}
+    }
+    // dev.7 (Lateralus's dev.6 test: "the stunned label is overlapping the panicked label"): STUNNED sits 2 px above the highest text
+    // the label shows above its name (the game's stress text such as PANICKED, or the name itself), so it never covers another line.
+    static void Place(TextMeshProUGUI tag,TextMeshProUGUI title,Transform root)
+    {
+        var parent=tag.rectTransform.parent;if(parent==null)return;
+        float Top(RectTransform r)=>parent.InverseTransformPoint(r.TransformPoint(new Vector3(0f,r.rect.yMax,0f))).y;
+        float top=Top(title.rectTransform);
+        foreach(var x in root.GetComponentsInChildren<TextMeshProUGUI>(false))
+        {
+            if(x==null||x.Pointer==tag.Pointer||x.Pointer==title.Pointer||string.IsNullOrWhiteSpace(x.text))continue;
+            float y=Top(x.rectTransform);if(y>top)top=y;
+        }
+        var rt=tag.rectTransform;var lp=rt.localPosition;
+        lp.y=top+2f-rt.rect.yMin;lp.x=title.rectTransform.localPosition.x;rt.localPosition=lp;
     }
     // Native callback, per unit per frame: a stunned aircraft does not start its next order until the stun ends.
     public static bool CommandsBefore(in Entity __1)
