@@ -54,6 +54,31 @@
      3099999
     ]
    }
+  },
+  {
+   "owner": "uk",
+   "what": "United Kingdom (Preview) spec and cards, dev builds only (Osama)",
+   "branch": "codex/batch/osama/uk-preview",
+   "requested": "https://discord.com/channels/1566969627743879208/1573418243715113213",
+   "reserved": "2026-12-01",
+   "tables": {
+    "Units": [
+     7000,
+     7099
+    ],
+    "OptionsJson": [
+     30000,
+     30999
+    ],
+    "SpecializationsJson": [
+     80,
+     89
+    ],
+    "*": [
+     3100000,
+     3199999
+    ]
+   }
   }
  ]
 }
