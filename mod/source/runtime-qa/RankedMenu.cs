@@ -649,6 +649,7 @@ static partial class RankedMenu
 
     static void Find(int party,string leader,float now)
     {
+        if(InGameLobby()){note="Leave your current lobby before searching ranked.";noteUntil=now+6f;MelonLogger.Msg("FREEDOM_ARROW_RANKED search refused: in a lobby");return;}
         if(queue=="r1v1"&&party>1){note="1v1 is solo only. Leave the party, or pick Team.";noteUntil=now+6f;return;}
         if(party>1&&leader!=MySteam()){note="The party leader starts the search; you go along.";noteUntil=now+6f;return;}
         try
