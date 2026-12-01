@@ -33,7 +33,28 @@ static class NullableHookGuard
         }
         catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_COMPAT SteamAvatars guard: " + e.Message); }
     }
-    static bool SkipBroken(Type t, string name) => !(t == typeof(Il2CppBrokenArrow.Client.Ecs.UI.Menu.Profile.PlayerCard) && name == "Init");
+    static bool SkipBroken(Type t, string name) => !(t == typeof(Il2CppBrokenArrow.Client.Ecs.UI.Menu.Profile.PlayerCard) && (name == "Init" || name == "InitBot"));   // InitBot gained the same Nullable argument
+
+    // Osama 1 Dec 11:4x ("are you sure every hook we have in the game has logging"): once, 60 s after start (all add-ons loaded), every
+    // patched game method is logged with the mods that patch it, so a hook that silently failed to install shows up as missing here.
+    static void Census(string ownId)
+    {
+        try
+        {
+            var rows = new System.Collections.Generic.List<string>(); var per = new System.Collections.Generic.Dictionary<string, int>();
+            foreach (var m in HarmonyLib.Harmony.GetAllPatchedMethods().ToList())
+            {
+                var info = HarmonyLib.Harmony.GetPatchInfo(m); if (info == null) continue;
+                var owners = info.Owners.Select(o => o == ownId ? "FreedomArrow" : o).OrderBy(o => o).ToList();
+                foreach (var o in owners) per[o] = per.GetValueOrDefault(o) + 1;
+                bool nullable = m.GetParameters().Any(p => p.ParameterType.IsGenericType && p.ParameterType.GetGenericTypeDefinition().FullName == "Il2CppSystem.Nullable`1");
+                rows.Add($"{m.DeclaringType?.Name}.{m.Name}({m.GetParameters().Length}) by {string.Join("+", owners)}{(nullable ? " NULLABLE" : "")}");
+            }
+            MelonLogger.Msg($"FREEDOM_ARROW_HOOK_CENSUS {rows.Count} patched methods; per mod: {string.Join(", ", per.OrderByDescending(x => x.Value).Select(x => x.Key + " " + x.Value))}");
+            foreach (var r in rows.OrderBy(r => r)) MelonLogger.Msg("FREEDOM_ARROW_HOOK_CENSUS  " + r);
+        }
+        catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_HOOK_CENSUS failed: " + e.Message); }
+    }
 
     static float nextAt = 20f; static int passes; static readonly System.Collections.Generic.HashSet<string> said = new();
     internal static void Tick(string ownId)
@@ -41,6 +62,7 @@ static class NullableHookGuard
         float now = UnityEngine.Time.realtimeSinceStartup;
         if (passes >= 15 || now < nextAt) return;
         nextAt = now + 20f; passes++;
+        if (passes == 3) Census(ownId);
         try
         {
             foreach (var m in HarmonyLib.Harmony.GetAllPatchedMethods().ToList())
