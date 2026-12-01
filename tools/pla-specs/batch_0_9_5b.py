@@ -1302,6 +1302,8 @@ import j50_icon_1129;j50_icon_1129.apply(t,g,ok,rec)
 import qq_sheet_1130;qq_sheet_1130.apply(t,g,ok,rec)
 # ---------- Tank pass 30 Nov (Osama 15:00): armour, prices, T-72B3AM Arena only. See tank_pass_1130.py.
 import tank_pass_1130;tank_pass_1130.apply(t,g,ok,rec)
+# ---------- PHL-16 300 mm BRE3 damage 33 -> 38 (Osama 30 Nov). See osama_phl16_dmg_1130.py.
+import osama_phl16_dmg_1130;osama_phl16_dmg_1130.apply(t,g,ok,rec)
 # ---------- QQ open-items answers 30 Nov (Osama 18:2x): Flying Tigers SDU (FA-144; the Z-9 gun is above the plb scope). See qq_answers_1130.py.
 qq_answers_1130.rename(t,g,ok,rec)
 # ---------- Deck budget 10000 -> 11000: +250 INF and +250 SUP points on every playable spec (Lateralus 30 Nov 17:0x). See lateralus/deck_budget_1130.py.
