@@ -32,10 +32,12 @@ public static class GameCompat
     }
 
     // ScenarioDataManager._mapCardsConfig (field gone): the config is a loaded asset
-    static Il2CppBrokenArrow.Client.Ecs.UI.Menu.MapCardsConfig mapCards;
+    static Il2CppBrokenArrow.Client.Ecs.UI.Menu.MapCardsConfig mapCards;static float mapCardsAt = -10f;
     public static Il2CppBrokenArrow.Client.Ecs.UI.Menu.MapCardsConfig MapCardsConfig()   // was a static getter on ScenarioDataManager
     {
         if (mapCards != null) return mapCards;
+        if (UnityEngine.Time.realtimeSinceStartup - mapCardsAt < 5f) return null;   // a miss scans again at most every 5 s
+        mapCardsAt = UnityEngine.Time.realtimeSinceStartup;
         foreach (var o in UnityEngine.Resources.FindObjectsOfTypeAll(Il2CppType.Of<Il2CppBrokenArrow.Client.Ecs.UI.Menu.MapCardsConfig>()))
         { var c = o.TryCast<Il2CppBrokenArrow.Client.Ecs.UI.Menu.MapCardsConfig>(); if (c != null) return mapCards = c; }
         return null;
