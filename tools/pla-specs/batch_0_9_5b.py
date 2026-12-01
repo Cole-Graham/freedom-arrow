@@ -1310,6 +1310,8 @@ import osama_ls6_op_1130;osama_ls6_op_1130.apply(t,g,ok,rec)
 qq_answers_1130.rename(t,g,ok,rec)
 # ---------- Deck budget 10000 -> 11000: +250 INF and +250 SUP points on every playable spec (Lateralus 30 Nov 17:0x). See lateralus/deck_budget_1130.py.
 import deck_budget_1130;deck_budget_1130.apply(t,g,ok,rec)
+# ---------- S-70 Okhotnik = X-47B airframe, now and later (Osama 30 Nov 20:1x). KEEP THIS AFTER EVERY OTHER DATA MODULE. See s70_x47_clone_1130.py.
+import s70_x47_clone_1130;s70_x47_clone_1130.apply(t,g,ok,rec)
 # Unit standards on the final data (docs/development/UNIT-STANDARDS.md, Lateralus 26 Nov 2026): fails on a new squad that breaks the launcher or
 # one-name-one-damage rules, and rebuilds the disposable-launcher squad rate table (squad-reload.json) from this build's squads.
 squad_reload=unit_standards.check(t,ok,rec)
