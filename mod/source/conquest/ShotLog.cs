@@ -21,22 +21,17 @@ public sealed partial class Prototype
     static int shotRun;
     static float nextShotFlush;
     static PropertyInfo editorInstance,editorLaunched,editorMode;
-    // Editor Play, offline: ISceneLoadManager says the scenario came from the editor and the editor is not open.
+    // Editor Play, offline: GameController / IMapRuntimeContext say the scenario came from the editor and the editor is not open.
     internal static bool DiagnosticSceneActive=>combatActive;
     static bool EditorTest()
     {
         if(!ready||faulted||!config.Enabled)return false;
         try
         {
-            if(!editorBound)
-            {
-                editorBound=true;
-                var t=typeof(Il2CppBrokenArrow.Client.Ecs.Utils.ISceneLoadManager);
-                editorInstance=t.GetProperty("Instance",BindingFlags.Public|BindingFlags.Static);
-                editorLaunched=t.GetProperty("ScenarioLaunchedFromEditor");editorMode=t.GetProperty("IsEditorMode");
-            }
-            var manager=editorInstance?.GetValue(null);
-            if(manager==null||editorLaunched?.GetValue(manager) is not true||editorMode?.GetValue(manager) is not false)return false;
+            // BA 27034064: ISceneLoadManager is gone; the launch flag is on GameController, editor mode on the map runtime context service.
+            var game=Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance;
+            if(game==null||!game.ScenarioLaunchedFromEditor)return false;
+            if(!GameServices.TryGetService<Il2CppBrokenArrow.MapLoadingServices.IMapRuntimeContext>(out var ctx)||ctx.IsEditorMode)return false;
             if(view!=null&&view.Service._isOnline)return false;
             return FreedomArrow.Runtime.IsApplied;
         }

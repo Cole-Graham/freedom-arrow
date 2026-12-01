@@ -57,9 +57,12 @@ public partial class Mod : MelonMod
         try { InstallCurtain(HarmonyInstance); } catch (Exception ex) { MelonLogger.Error("FAMODELS loading-screen hold not installed; models build in the match as before: " + ex.Message); }
         try { InstallPaintSchemes(HarmonyInstance); } catch (Exception ex) { MelonLogger.Error("FAMODELS_PAINT not installed; models keep their default colours: " + ex.Message); }
         try { InstallLowSettings(); } catch (Exception ex) { MelonLogger.Error("FAMODELS low-settings switch not installed; armory keeps full models: " + ex.Message); }
-        var m = typeof(UnitBuilder).GetMethods().First(x => x.Name == "InitView" && x.GetParameters().Length == 4 && x.GetParameters()[1].ParameterType == typeof(Units));
+        // BA 27034064 moved InitView/InitInfantryView from UnitBuilder to UnitModelBuilder and added a 5-argument InitView (settings service); the
+        // 4-argument one forwards to it, so the inner one is hooked (once per unit) when it exists.
+        var views = typeof(Il2CppBrokenArrow.Client.Ecs.Spawn.UnitModelBuilder).GetMethods().Where(x => x.Name == "InitView" && x.GetParameters().Length >= 4 && x.GetParameters()[1].ParameterType == typeof(Units)).ToArray();
+        var m = views.FirstOrDefault(x => x.GetParameters().Length == 5) ?? views.First();
         HarmonyInstance.Patch(m, postfix: new HarmonyMethod(typeof(Mod), nameof(After)));
-        var infantryView = typeof(UnitBuilder).GetMethods().First(x => x.Name == "InitInfantryView" && x.GetParameters().Length == 4);
+        var infantryView = typeof(Il2CppBrokenArrow.Client.Ecs.Spawn.UnitModelBuilder).GetMethods().First(x => x.Name == "InitInfantryView" && x.GetParameters().Length == 4);
         HarmonyInstance.Patch(infantryView, postfix: new HarmonyMethod(typeof(Mod), nameof(AfterInfantryWeapons)));
         LoggerInstance.Msg($"FAMODELS ready: {map.Count} unit(s) mapped from {cfg}");
     }

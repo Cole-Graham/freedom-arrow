@@ -151,9 +151,9 @@ public sealed partial class Prototype
         }
         if(raised.Count==0)return;
         target.Enable<BuffUpdateComponent>();
-        Session.TryGetService<NetworkUnitService>(out var network,false);
+        GameServices.TryGetService<NetworkUnitService>(out var network,false);
         network?.SendUnitGetCriticalEffect(ref target);
-        if(Session.TryGetService<HUDService>(out var hud,false))
+        if(GameServices.TryGetService<HUDService>(out var hud,false))
         {
             hud._updateTypes.Add(HUDUpdateType.ByUnitState);
             hud._updateEntities.Add(target);

@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <Compile Include="LocalSkirmish.cs" />
+    <Compile Include="..\runtime-qa\GameServices.cs" Link="GameServices.cs" />
   </ItemGroup>
 
   <!-- These assemblies are generated the first time you launch the game with
@@ -29,6 +30,7 @@
     <Reference Include="Il2Cppmscorlib"><HintPath>$(IL2)\Il2Cppmscorlib.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppSystem"><HintPath>$(IL2)\Il2CppSystem.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppBrokenArrow"><HintPath>$(IL2)\Il2CppBrokenArrow.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppVContainer"><HintPath>$(IL2)\Il2CppVContainer.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppNetworkCommon"><HintPath>$(IL2)\Il2CppNetworkCommon.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.CoreModule"><HintPath>$(IL2)\UnityEngine.CoreModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(IL2)\UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>

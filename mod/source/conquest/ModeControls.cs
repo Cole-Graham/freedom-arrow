@@ -99,7 +99,7 @@ public sealed partial class Prototype
     {
         if(!config.EnableDeveloperFixtures||faulted||!ready)throw new InvalidOperationException("Developer mode profiles are disabled or faulted");
         GameModeService service=null;
-        Il2CppBrokenArrow.Shared.Ecs.Services.Session.TryGetService<GameModeService>(out service,false);
+        GameServices.TryGetService<GameModeService>(out service,false);
         if(view!=null||pendingEnding!=null||dispatching||(service!=null&&service._gameModeIsActive))throw new InvalidOperationException("Choose mode profile in the menu after prior mode teardown, before a battle");
         if(profile is not ("native_control" or "continuous_score" or "continuous_time"))throw new ArgumentException("Unknown mode profile");
         config.PhasePolicy=profile=="native_control"?"native":"continuous";

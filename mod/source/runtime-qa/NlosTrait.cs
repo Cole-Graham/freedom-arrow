@@ -443,7 +443,7 @@ static class NlosTrait
                     return;
                 }
                 restores[key]=n+1;
-                MissilesHelper.SetNewTargetToMissile(ref missile,ref target,true,true);
+                FreedomArrow.NativeEcs.RetargetMissile(missile,target);
                 Log("nlos_reacquired",$"missile {Id(missile)}: seeker target restored to {Id(target)} at {Distance(missile,target):0} world units",new{missile=Id(missile),target=Id(target),distance=Distance(missile,target)});
             }
             NativeEcs.WriteField<SeekerComponent,bool>(missile,"HasLOSOnCurrentTarget",true);
@@ -516,7 +516,7 @@ static class NlosTrait
             if(pick.IsAlive)
             {
                 bool had=SeekerTarget(missile,out var curT)&&curT.IsAlive&&Key(curT)==Key(pick);
-                if(!had)MissilesHelper.SetNewTargetToMissile(ref missile,ref pick,true,true);
+                if(!had)FreedomArrow.NativeEcs.RetargetMissile(missile,pick);
                 if(!(NativeEcs.Field<MissileGuidanceInfoComponent,float>(missile,"LaunchHorizontalDistance")>1f)){var mp=Position(missile);var tp=Position(pick);NativeEcs.WriteField<MissileGuidanceInfoComponent,float>(missile,"LaunchHorizontalDistance",new Vector2(tp.x-mp.x,tp.z-mp.z).magnitude);}
                 NativeEcs.WriteField<SeekerComponent,bool>(missile,"HasLOSOnCurrentTarget",true);
                 NativeEcs.WriteField<SeekerComponent,bool>(missile,"HasVisionOnCurrentTarget",true);

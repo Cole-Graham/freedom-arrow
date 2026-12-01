@@ -35,7 +35,8 @@ static class MirrorSkin
     public static void Install(HarmonyLib.Harmony harmony,string root)
     {
         dir=root;Load();if(entries.Count==0&&!File.Exists(Path.Combine(dir,"mirror-skins.json")))return;
-        var m=typeof(UnitBuilder).GetMethods().First(x=>x.Name=="InitView"&&x.GetParameters().Length==4&&x.GetParameters()[1].ParameterType==typeof(Units));
+        var views=typeof(Il2CppBrokenArrow.Client.Ecs.Spawn.UnitModelBuilder).GetMethods().Where(x=>x.Name=="InitView"&&x.GetParameters().Length>=4&&x.GetParameters()[1].ParameterType==typeof(Units)).ToArray();   // BA 27034064: UnitBuilder -> UnitModelBuilder
+        var m=views.FirstOrDefault(x=>x.GetParameters().Length==5)??views.First();
         harmony.Patch(m,postfix:new HarmonyMethod(typeof(MirrorSkin),nameof(After)));
         MelonLogger.Msg($"FREEDOM_ARROW_MIRROR_SKIN installed: {entries.Count} skin(s)");DiagnosticLog.Write("mirror_skin_installed",new{skins=entries.Select(e=>new{e.unit,e.options,e.all}).ToArray()});
     }

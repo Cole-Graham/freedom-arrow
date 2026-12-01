@@ -89,9 +89,9 @@ internal static class PlayableBorders
     static void Sample()
     {
         var game=GameController.Instance;
-        if(game.MapMetaData==null||game.MapSettings==null||View()==null)
+        if(game.MapMetaData==null||View()==null)   // BA 27034064: GameController.MapSettings removed; only the metadata is needed here
         {
-            if(!waitLogged){waitLogged=true;DiagnosticLog.Write("playable_borders_waiting",new{metadata=game.MapMetaData!=null,settings=game.MapSettings!=null,camera=View()!=null});}
+            if(!waitLogged){waitLogged=true;DiagnosticLog.Write("playable_borders_waiting",new{metadata=game.MapMetaData!=null,camera=View()!=null});}
             return;
         }
         if(!EnsureMaterial())return;

@@ -132,6 +132,23 @@ internal static unsafe class NativeEcs
         Il2CppInterop.Runtime.Il2CppException.RaiseExceptionIfNecessary(exception);
         return Unbox<int>(result);
     }
+    // BA build 27034064 (1 Dec 2026) removed MissilesHelper.SetNewTargetToMissile(ref missile, ref target, hasLOS, hasVision). The remaining
+    // overload takes the missile's SeekerComponent by ref; it is called natively with the live component storage, so the game writes the new
+    // target into the missile itself (the interop wrapper would pass a boxed copy of this non-blittable struct).
+    static IntPtr retargetInfo;
+    public static void RetargetMissile(Entity missile, Entity target, bool hasLos = true, bool hasVision = true)
+    {
+        if(retargetInfo==IntPtr.Zero)
+        {
+            var f=typeof(Il2CppBrokenArrow.Client.Ecs.BattleSystem.Missiles.MissilesHelper).GetField("NativeMethodInfoPtr_SetNewTargetToMissile_Public_Static_Void_byref_Entity_byref_SeekerComponent_byref_Entity_Boolean_Boolean_0",BindingFlags.NonPublic|BindingFlags.Static);
+            if(f==null)throw new InvalidOperationException("SetNewTargetToMissile (seeker overload) not found");
+            retargetInfo=(IntPtr)f.GetValue(null);
+        }
+        var code=*(IntPtr*)retargetInfo;
+        if(code==IntPtr.Zero)throw new InvalidOperationException("SetNewTargetToMissile not compiled");
+        var seeker=Data<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Components.SeekerComponent>(missile);
+        ((delegate* unmanaged<Entity*,IntPtr,Entity*,byte,byte,IntPtr,void>)code)(&missile,seeker,&target,(byte)(hasLos?1:0),(byte)(hasVision?1:0),retargetInfo);
+    }
     public static T ReadValue<T>(Entity entity) where T:unmanaged
     {
         var c=Class<T>();uint align=0;

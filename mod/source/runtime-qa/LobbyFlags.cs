@@ -21,7 +21,7 @@ static class LobbyFlags
         if (!inMenu || failed || Time.frameCount % 15 != 0) return;
         try
         {
-            Il2CppBrokenArrow.Shared.Ecs.Services.Session.TryGetService<NetworkLobbyService>(out var lobby, false);
+            GameServices.TryGetService<NetworkLobbyService>(out var lobby, false);
             if (lobby == null || lobby.LobbyId == 0) return;
             int hidden = 0;
             foreach (var s in UnityEngine.Object.FindObjectsOfType<LobbyForcesSettings>())

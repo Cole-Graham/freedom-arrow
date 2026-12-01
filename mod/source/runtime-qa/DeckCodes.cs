@@ -250,7 +250,7 @@ static class DeckCodes
                 else{if(k.Transport!=0)dropped++;s.TransportID=0;s.TransportCount=0;s.TransportModList=new Il2CppSystem.Collections.Generic.List<DeckModData>();}
             }
         }
-        svc.TryFixDeck(m,false,out bool fixedOk);
+        svc.TryFixDeck(m.Cast<IDeckDataModel>(),false,out bool fixedOk);
         bool saved=svc.SaveDeck(m,m.Name);
         try{panel.LoadDecks();}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_DECK_CODES list refresh: "+e.Message);}
         DiagnosticLog.Write("deck_code_import",new{name,cards=d.Cards.Count,dropped,fixedOk,saved,country=d.Country,spec1=d.Spec1,spec2=d.Spec2});

@@ -69,7 +69,7 @@ static class SeadRetarget
                 none++;if(logged<MaxLog){logged++;DiagnosticLog.Write("sead_retarget_none",new{t=Time.time,deadTarget=Name(old),radarsOnInRange=seen,range});}
                 return;   // the game's own drop
             }
-            MissilesHelper.SetNewTargetToMissile(ref missile,ref best,true,true);
+            FreedomArrow.NativeEcs.RetargetMissile(missile,best);
             FreedomArrow.Conquest.Prototype.HarmForget(missile);   // else the dark-radar lock (HarmSeeker) would pull it back to the old spot
             switched++;
             if(logged<MaxLog){logged++;DiagnosticLog.Write("sead_retarget",new{t=Time.time,deadTarget=Name(old),newTarget=Name(best),angle=bestAngle,distance=bestDist,range,candidates=seen});}

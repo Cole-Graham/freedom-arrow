@@ -85,7 +85,7 @@ static partial class RankedMenu
         if(mode!=null)h.Patch(mode,postfix:new HarmonyMethod(typeof(RankedMenu),nameof(ModeName)));
         try
         {
-            var gep=AccessTools.Method(typeof(Il2CppBrokenArrow.Client.Ecs.UI.Menu.Profile.Other.ProfileUtils),"GetEpauletData",new[]{typeof(Il2CppNetworkCommon.RestApi.Models.RestUserInfo)});
+            var gep=AccessTools.Method(typeof(Il2CppBrokenArrow.Client.Ecs.UI.Menu.Profile.Other.ProfileUtils),"GetEpauletData",new[]{typeof(Il2CppNetworkCommon.RestApi.Models.RestUserInfo),typeof(Il2CppBrokenArrow.Client.Ecs.Configs.GameConfig)});   // BA 27034064 added GameConfig
             h.Patch(gep,postfix:new HarmonyMethod(typeof(RankedMenu),nameof(Epaulet)));
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED: vanilla epaulet pick not read ("+e.Message+"); default set US Army");}

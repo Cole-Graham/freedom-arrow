@@ -5,7 +5,7 @@ using Il2CppBrokenArrow.Client.Ecs.UI;
 namespace FAModels;
 // native-preload branch (Osama 27 Nov 2026 02:1x: "make a version of the game that preloads models natively like we do in vanilla").
 // Vanilla units are in the game's own asset bundles, so nothing is built in the match. FA models are built by this mod. While the loading
-// screen (SceneTransition) is still up, the preload works with a 40 ms frame budget instead of one blocking burst, and when the game asks the
+// screen (LoadingScreen; SceneTransition before BA 27034064) is still up, the preload works with a 40 ms frame budget instead of one blocking burst, and when the game asks the
 // loading screen to fade out (CompleteLoading), the fade waits until every queued model, detail level, body and weapon is built, for at most
 // MaxHoldSeconds. The game keeps running under the loading screen, so an online deployment clock keeps counting during the hold.
 public partial class Mod
@@ -17,11 +17,11 @@ public partial class Mod
     static bool holdDone, curtainBroken;
     static void InstallCurtain(HarmonyLib.Harmony h)
     {
-        h.Patch(AccessTools.Method(typeof(SceneTransition), "Update"), prefix: new HarmonyMethod(typeof(Mod), nameof(CurtainBefore)));
+        h.Patch(AccessTools.Method(typeof(Il2CppMapLoadingServices.LoadingScreen.LoadingScreen), "Update"), prefix: new HarmonyMethod(typeof(Mod), nameof(CurtainBefore)));
         MelonLogger.Msg($"FAMODELS loading-screen hold installed: up to {MaxHoldSeconds:g} s while models build ({CurtainBudgetMs:g} ms per frame)");
     }
     static bool PreloadPending => preload.Count > 0 || (!LowModels && preloadHeavy.Count > 0);
-    static bool CurtainBefore(SceneTransition __instance)
+    static bool CurtainBefore(Il2CppMapLoadingServices.LoadingScreen.LoadingScreen __instance)
     {
         if (curtainBroken) return true;
         try

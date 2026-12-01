@@ -5,8 +5,8 @@ using MelonLoader;
 using UnityEngine;
 namespace FreedomArrow;
 // Freedom Arrow loading screens (Osama 18 Nov 2026, thread 1572407822849810463: "I want to replace ALL loading screens", "I want to remove the
-// vanilla loading screens"). The game picks the loading background in SceneTransitionDecorConfig.GetRandomBackground (one native caller,
-// SceneTransition.Load). This postfix returns one of our pictures instead: every UserData/FreedomArrow/loading/*.png (2048x857, the vanilla size,
+// vanilla loading screens"). The game picks the loading background in LoadingScreenDecorConfig.GetRandomBackground (one native caller,
+// LoadingScreen.Load (SceneTransition before BA 27034064)). This postfix returns one of our pictures instead: every UserData/FreedomArrow/loading/*.png (2048x857, the vanilla size,
 // with the vanilla side fade baked in), random, never the same one twice in a row. The vanilla pictures are never shown while at least one of ours
 // loads. If the folder is empty or every picture fails, the game keeps its own picture (logged).
 static class LoadingScreens
@@ -28,7 +28,7 @@ static class LoadingScreens
             catch(Exception e){MelonLogger.Error($"FREEDOM_ARROW_LOADING_SCREEN_BAD {Path.GetFileName(f)}: {e.Message}");}
         }
         if(sprites.Count==0){MelonLogger.Msg($"FREEDOM_ARROW_LOADING_SCREENS none in {dir}; vanilla loading screens stay");return;}
-        harmony.Patch(AccessTools.Method(typeof(SceneTransitionDecorConfig),nameof(SceneTransitionDecorConfig.GetRandomBackground)),postfix:new HarmonyMethod(typeof(LoadingScreens),nameof(After)));
+        harmony.Patch(AccessTools.Method(typeof(LoadingScreenDecorConfig),nameof(LoadingScreenDecorConfig.GetRandomBackground)),postfix:new HarmonyMethod(typeof(LoadingScreens),nameof(After)));
         MelonLogger.Msg($"FREEDOM_ARROW_LOADING_SCREENS installed: {sprites.Count} picture(s), vanilla pictures off");
         DiagnosticLog.Write("loading_screens_installed",new{count=sprites.Count,files=files.Select(Path.GetFileName).ToArray()});
     }

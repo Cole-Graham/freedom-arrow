@@ -35,7 +35,7 @@ static class ModLobbyNoGroup
     }
     static long LobbyId()
     {
-        Il2CppBrokenArrow.Shared.Ecs.Services.Session.TryGetService<Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService>(out var lobby,false);
+        GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService>(out var lobby,false);
         return lobby?.LobbyId??0;
     }
     // Our box: host of a scenario lobby only. Drawn under the game's Private button when that button is on screen, else at the top right.
@@ -66,7 +66,7 @@ static class ModLobbyNoGroup
     }
     static bool Zh()
     {
-        try{Il2CppBrokenArrow.Shared.Ecs.Services.Session.TryGetService<Il2CppBrokenArrow.Shared.Ecs.Localization.LocalizationService>(out var loc,false);
+        try{GameServices.TryGetService<Il2CppBrokenArrow.Shared.Ecs.Localization.LocalizationService>(out var loc,false);
             var c=(loc?.CurrentLanguage??"").ToLowerInvariant();return c.StartsWith("zh")||c.Contains("chin");}
         catch{return false;}
     }
@@ -158,7 +158,7 @@ static class ModLobbyNoGroup
             // a public modded lobby would show in the game's own lobby list to unmodded players. The game's Private button in the lobby settings is
             // made invisible and unclickable (it keeps its place, and our box is drawn there), and every lobby is created private.
             h.Patch(AccessTools.Method(typeof(Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.Lobby.LobbySettings),"Init"),postfix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(HidePrivate)));
-            h.Patch(AccessTools.Method(typeof(Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService),"CreateLobby"),prefix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(ForcePrivate)));
+            h.Patch(AccessTools.Method(typeof(Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyLauncher),"CreateLobby"),prefix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(ForcePrivate)));
             if(autoOff)MelonLogger.Error("FREEDOM_ARROW_MOD_LOBBY_LIST: an ArrowQueue member was not found; lobbies are not listed by themselves");
         }
         MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_NO_GROUP installed: Mod Lobbies page without group and search, no OPEN TO THE SEARCH card in lobbies (Ranked keeps them)");

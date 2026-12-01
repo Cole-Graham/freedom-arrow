@@ -61,8 +61,9 @@ static partial class RankedMenu
             if(s!=dropSig)
             {
                 dropSig=s;dropDecks=new List<DeckDataModel>(decks);
+                GameServices.TryGetService<Il2CppBrokenArrow.Shared.Ecs.DataBaseService>(out var dropDb);GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.Configs.UiConfig>(out var dropUi);
                 var list=new Il2CppSystem.Collections.Generic.List<DropDownItemContext>();
-                for(int i=0;i<dropDecks.Count;i++)list.Add(UiDropDownItem.GetDeckDropdownItem(i,dropDecks[i].Cast<IDeckDataModel>()).Cast<DropDownItemContext>());
+                for(int i=0;i<dropDecks.Count;i++)list.Add(UiDropDownItem.GetDeckDropdownItem(i,dropDecks[i].Cast<IDeckDataModel>(),dropDb,dropUi).Cast<DropDownItemContext>());   // BA 27034064: needs the database and UI config
                 deckDrop.InitDropdown(list.Cast<Il2CppSystem.Collections.Generic.IEnumerable<DropDownItemContext>>(),false,true);
                 int cur=dropDecks.FindIndex(d=>d.Name==deckName);
                 if(cur>=0)deckDrop.SetValue(cur,true);

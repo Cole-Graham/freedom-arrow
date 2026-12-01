@@ -22,8 +22,8 @@ static partial class RankedMenu
 {
     static string deckName="";
     static float nextDeckReport;static string lastDeckReport="";
-    static DeckService DeckSvc(){Il2CppBrokenArrow.Shared.Ecs.Services.Session.TryGetService<DeckService>(out var d,false);return d;}
-    static NetworkLobbyService LobbySvc(){Il2CppBrokenArrow.Shared.Ecs.Services.Session.TryGetService<NetworkLobbyService>(out var l,false);return l;}
+    static DeckService DeckSvc(){GameServices.TryGetService<DeckService>(out var d,false);return d;}
+    static NetworkLobbyService LobbySvc(){GameServices.TryGetService<NetworkLobbyService>(out var l,false);return l;}
     static List<DeckDataModel> validCache=new();static float validAt=-100f;
     static List<DeckDataModel> ValidDecks()
     {

@@ -190,9 +190,9 @@ namespace BALocalSkirmish
         static string NameOf(ScenarioSource s)
         { try { return s.MetaFile != null ? s.MetaFile.ScenarioName : "?"; } catch { return "?"; } }
         static ScenariosService ScenariosSvc()
-        { try { ScenariosService s = null; Session.TryGetService<ScenariosService>(out s, false); return s; } catch { return null; } }
+        { try { ScenariosService s = null; GameServices.TryGetService<ScenariosService>(out s, false); return s; } catch { return null; } }
         static DeckService DecksSvc()
-        { try { DeckService s = null; Session.TryGetService<DeckService>(out s, false); return s; } catch { return null; } }
+        { try { DeckService s = null; GameServices.TryGetService<DeckService>(out s, false); return s; } catch { return null; } }
 
         // Make a loc-key readable: "ui_lobby_Income_title" -> "Income"
         static string Clean(string s)
@@ -458,7 +458,7 @@ namespace BALocalSkirmish
                                 if (slot != null && slot.IsValid && slot.Count > 0) slots.Add(slot);
 
                 DataBaseService database = null;
-                Session.TryGetService<DataBaseService>(out database, false);
+                GameServices.TryGetService<DataBaseService>(out database, false);
                 var replacements = new List<UnitModData>();
                 foreach (var requested in original.Units)
                 {
@@ -1025,7 +1025,7 @@ namespace BALocalSkirmish
                 {
                     try
                     {
-                        CampaignService cs = null; Session.TryGetService<CampaignService>(out cs, false);
+                        CampaignService cs = null; GameServices.TryGetService<CampaignService>(out cs, false);
                         if (cs != null) { cs.Difficulty = (DifficultyLevel)_nativeDiff; MelonLogger.Msg($"[LocalSkirmish] Native difficulty = {(DifficultyLevel)_nativeDiff}."); }
                         else MelonLogger.Warning("[LocalSkirmish] CampaignService not available; difficulty not set.");
                     }
@@ -1112,14 +1112,14 @@ namespace BALocalSkirmish
         }
     }
 
-    [HarmonyPatch(typeof(NetworkLobbyService), nameof(NetworkLobbyService.CreateLobby))]
+    [HarmonyPatch(typeof(Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyLauncher), "CreateLobby")]   // BA 27034064: was NetworkLobbyService
     static class CreateLobbyPatch
     {
         const string VsAiDefault = "[FA] PvE AI Easy CN Dead Center 0.1";
         static ScenarioSource FindScenario(string name)
         {
             ScenariosService svc = null;
-            try { Session.TryGetService<ScenariosService>(out svc, false); } catch { }
+            try { GameServices.TryGetService<ScenariosService>(out svc, false); } catch { }
             var list = svc?._scenarios; int n = list != null ? list.Count : 0;
             for (int i = 0; i < n; i++)
             {
@@ -1147,8 +1147,8 @@ namespace BALocalSkirmish
                         if (s != null)
                         {
                             MelonLogger.Msg($"[LocalSkirmish] Skirmish clicked -> private online lobby on '{VsAiDefault}' (vs AI). Shift-click for the local setup.");
-                            NetworkLobbyService.CreateLobby(LobbyType.Scenario, s, true);
-                            return false;
+                            if (GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyLauncher>(out var launcher)) { launcher.CreateLobby(LobbyType.Scenario, s, true); return false; }
+                            MelonLogger.Warning("[LocalSkirmish] NetworkLobbyLauncher not found; local setup instead.");
                         }
                         MelonLogger.Warning($"[LocalSkirmish] vs AI map '{VsAiDefault}' not installed; local setup instead.");
                     }
@@ -1188,7 +1188,7 @@ namespace BALocalSkirmish
         }
     }
 
-    [HarmonyPatch(typeof(NetworkLobbyService), "JoinLobbyByInviteInternal")]
+    [HarmonyPatch(typeof(Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyLauncher), "JoinLobbyByInviteInternal")]   // BA 27034064: was NetworkLobbyService
     static class JoinByInvitePatch
     {
         [HarmonyPriority(Priority.First)]

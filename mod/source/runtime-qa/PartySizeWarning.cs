@@ -53,7 +53,7 @@ static class PartySizeWarning
         if(!inMenu||failed||Time.frameCount%15!=0)return;
         try
         {
-            Il2CppBrokenArrow.Shared.Ecs.Services.Session.TryGetService<NetworkLobbyService>(out var lobby,false);
+            GameServices.TryGetService<NetworkLobbyService>(out var lobby,false);
             var st=lobby?.State;
             if(lobby==null||lobby.LobbyId==0||st?.Teams==null){active=null;return;}
             map=st.ScenarioMeta?.Name??"";mapSize=0;
@@ -87,7 +87,7 @@ static class PartySizeWarning
         string code="";
         try
         {
-            Il2CppBrokenArrow.Shared.Ecs.Services.Session.TryGetService<Il2CppBrokenArrow.Shared.Ecs.Localization.LocalizationService>(out var loc,false);
+            GameServices.TryGetService<Il2CppBrokenArrow.Shared.Ecs.Localization.LocalizationService>(out var loc,false);
             code=loc?.CurrentLanguage??"";
         }
         catch{code="";}

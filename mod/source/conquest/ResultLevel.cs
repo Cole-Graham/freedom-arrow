@@ -16,7 +16,7 @@ public sealed partial class Prototype
     static void RecordFinal(){if(ledger==null)return;finalAlpha=ledger.Alpha;finalBravo=ledger.Bravo;finalAt=DateTime.UtcNow;}
     static void InstallResultLevel()
     {
-        var ctor=typeof(BattleEndScreenModel).GetConstructors().FirstOrDefault(c=>c.GetParameters() is var p&&p.Length==3&&p[0].ParameterType==typeof(TeamSide))
+        var ctor=typeof(BattleEndScreenModel).GetConstructors().FirstOrDefault(c=>c.GetParameters() is var p&&p.Length>=3&&p[0].ParameterType==typeof(TeamSide)&&p[1].ParameterType.Name=="FightStatistic")   // BA 27034064 added 3 parameters
             ??throw new MissingMethodException("BattleEndScreenModel(TeamSide, FightStatistic, bool)");
         instance!.HarmonyInstance.Patch(ctor,postfix:new HarmonyMethod(typeof(Prototype),nameof(ResultLevelAfter)));
         Log("hook_registered",new{type=typeof(BattleEndScreenModel).FullName,name=".ctor(TeamSide, FightStatistic, bool)"});

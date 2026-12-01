@@ -99,7 +99,7 @@ static class MatchLog
     {
         try
         {
-            Il2CppBrokenArrow.Shared.Ecs.Services.Session.TryGetService<NetworkRoomService>(out var room,false);
+            GameServices.TryGetService<NetworkRoomService>(out var room,false);
             var st=room?.State;
             if(st==null){FightId=0;Humans=0;w.WriteLine("H offline");return;}
             FightId=st.FightId;

@@ -146,7 +146,7 @@ public sealed partial class Prototype
     static string SetupText(double left)=>joinedRunning?"DEPLOYMENT":Settings.SetupBanner(left);
     static bool BattleRunning()
     {
-        Il2CppBrokenArrow.Shared.Ecs.Services.Session.TryGetService<Il2CppBrokenArrow.Client.Ecs.GameMode.GameModeService>(out var service,false);
+        GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GameMode.GameModeService>(out var service,false);
         var status=service?._networkRoomService?.State?.Status;
         string state=status?.ToString()??"none";
         if(state!=lastRoomStatus)

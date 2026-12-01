@@ -16,7 +16,7 @@ static class LobbySlotDefaults
     static int open=-1,doneLobby;static float since;static string map;
     public static void Install(HarmonyLib.Harmony h)
     {
-        var m=AccessTools.Method(typeof(NetworkLobbyService),nameof(NetworkLobbyService.CreateLobby))??throw new MissingMethodException("NetworkLobbyService.CreateLobby");
+        var m=AccessTools.Method(typeof(Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyLauncher),"CreateLobby")??throw new MissingMethodException("NetworkLobbyLauncher.CreateLobby");   // BA 27034064 moved CreateLobby here
         h.Patch(m,postfix:new HarmonyMethod(typeof(LobbySlotDefaults),nameof(Created)));
         MelonLogger.Msg("FREEDOM_ARROW_LOBBY_SLOTS installed: a new FA lobby opens 1/2/3/5 slots per team for 1v1/2v2/3v3/4v4 maps (maps.json)");
     }
@@ -34,7 +34,7 @@ static class LobbySlotDefaults
         if(Time.unscaledTime-since>60){DiagnosticLog.Write("lobby_slots_gave_up",new{map});open=-1;return;}
         try
         {
-            Il2CppBrokenArrow.Shared.Ecs.Services.Session.TryGetService<NetworkLobbyService>(out var lobby,false);
+            GameServices.TryGetService<NetworkLobbyService>(out var lobby,false);
             if(lobby==null||!lobby.IsHost||lobby.LobbyId==0||lobby.LobbyId==doneLobby||lobby.State?.Teams==null)return;
             var closed=new List<string>();
             foreach(var side in new[]{TeamSide.Alpha,TeamSide.Bravo})

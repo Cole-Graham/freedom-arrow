@@ -132,7 +132,7 @@ static class HeliRangeCard
     internal static bool Chinese()
     {
         string code="";
-        try{Il2CppBrokenArrow.Shared.Ecs.Services.Session.TryGetService<Il2CppBrokenArrow.Shared.Ecs.Localization.LocalizationService>(out var loc,false);code=loc?.CurrentLanguage??"";}
+        try{GameServices.TryGetService<Il2CppBrokenArrow.Shared.Ecs.Localization.LocalizationService>(out var loc,false);code=loc?.CurrentLanguage??"";}
         catch{code="";}
         if(code!=tipLang){tipLang=code;var c=code.Trim().ToLowerInvariant();tipChinese=c.StartsWith("zh")||c.Contains("chin");}
         return tipChinese;
