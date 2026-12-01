@@ -45,7 +45,7 @@ static partial class RankedMenu
     static readonly Dictionary<IntPtr,CardUi> cards=new();
     static readonly Dictionary<IntPtr,HeadUi> heads=new();
     static readonly Dictionary<string,double> fa1=new(),faT=new();static string parsed1="",parsedT="";
-    static float nextBoardsAsk=-100f,nextCardsPass;
+    static float nextBoardsAsk=-100f,nextCardsPass,nextOwnLobbyCheck;static bool ownInLobby;
     static MethodInfo mLobbyClients,mSteamOfClient,mRatingOfClient;
     static bool cardsBroken;static Sprite pillSprite;static int styleLogs;
 
@@ -81,6 +81,9 @@ static partial class RankedMenu
     {
         if(cardsBroken||mLobbyClients==null)return;
         bool inLobby=false;try{inLobby=pInLobby.GetValue(null) is true;}catch{}
+        // also our own lookup: on BA 27034064 ArrowQueue's InLobby depends on the same service lookup (GameServices); either one is enough
+        if(!inLobby&&now>=nextOwnLobbyCheck){nextOwnLobbyCheck=now+1f;try{var l=LobbyService();ownInLobby=l!=null&&l.LobbyId!=0;}catch{ownInLobby=false;}}
+        inLobby|=ownInLobby;
         if(!inLobby){if(cards.Count>0||heads.Count>0){cards.Clear();heads.Clear();}layoutSaid.Clear();filterSaid=false;pendingCheck=null;return;}
         if(now>=nextBoardsAsk){nextBoardsAsk=now+60f;AskBoards();}
         ParseBoards();

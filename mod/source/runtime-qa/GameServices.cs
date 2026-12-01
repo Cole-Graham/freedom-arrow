@@ -25,8 +25,35 @@ internal static class GameServices
             try { var con = s == null ? null : s.Container; Il2CppSystem.Object o = null; if (con != null && con.TryResolve(type, out o, null) && o != null) { found = o; break; } }
             catch { }
         }
+        if (found == null) found = FromLobbyUi(type);
         cache[key] = (found, now);
         return found;
+    }
+
+    // Lateralus 1 Dec 11:1x ("our new lobby design was lost in the dev.7 port"): in Osama's dev.7 test lobby (port-27034064/test9.log,
+    // 10:12:01-10:12:18) neither the lobby cards nor LobbyFlags ran a single pass, and ArrowQueue's Game.InLobby (patched to call
+    // GetService here) stayed false: NetworkLobbyService was not found in any LifetimeScope with a scene. The lobby screen's own objects
+    // still hold the service the game injected into them, so while a lobby screen is up it is taken from there.
+    static bool fromUiSaid;static float uiAt=-10f;static Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.TeamPanel.LobbySlotView lastSlot;
+    static Il2CppSystem.Object FromLobbyUi(Il2CppSystem.Type type)
+    {
+        try
+        {
+            if (type.Pointer != Il2CppType.Of<Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService>().Pointer) return null;
+            Il2CppSystem.Object o = null;
+            // the last lobby slot seen is reused while it lives; a new search runs at most every 5 s (no lobby screen = one search per 5 s)
+            var slot = lastSlot != null && lastSlot.Pointer != System.IntPtr.Zero && lastSlot.isActiveAndEnabled ? lastSlot : null;
+            if (slot == null)
+            {
+                float now = UnityEngine.Time.realtimeSinceStartup; if (now - uiAt < 5f) return null; uiAt = now;
+                slot = lastSlot = UnityEngine.Object.FindObjectOfType<Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.TeamPanel.LobbySlotView>();
+            }
+            if (slot != null) o = slot._networkLobbyService;
+            if (o == null) { var f = UnityEngine.Object.FindObjectOfType<Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.Lobby.LobbyForcesSettings>(); if (f != null) o = f._lobbyService; }
+            if (o != null && !fromUiSaid) { fromUiSaid = true; MelonLoader.MelonLogger.Msg("FREEDOM_ARROW_COMPAT NetworkLobbyService taken from the lobby screen (" + (slot != null ? "LobbySlotView" : "LobbyForcesSettings") + "); no LifetimeScope had it"); }
+            return o;
+        }
+        catch (System.Exception e) { if (!fromUiSaid) { fromUiSaid = true; MelonLoader.MelonLogger.Warning("FREEDOM_ARROW_COMPAT lobby service from the lobby screen: " + e.Message); } return null; }
     }
 
     public static bool TryGetService<T>(out T service, bool unused = false) where T : Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase
