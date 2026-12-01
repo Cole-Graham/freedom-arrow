@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components;
@@ -17,6 +18,10 @@ namespace FreedomArrow;
 // a player's units goes through MissileHitChance on that player's PC (player logs 27-29 Nov: 468 tracked missiles at the logger's own
 // units), so the owner's PC sees the missile, its round and the health its aircraft lost, and builds the same bar without any network
 // message. Firing and orders only matter on the PC that runs the unit, so the bar's effect is applied there.
+// 0.9.9-dev.5 (Lateralus's dev.4 editor test, 30 Nov: no stun): his planes were immortal, so no hit lowered their health and the
+// health-drop path never fired. The PC that calculates a hit (CombatHooks real-hit hook: Skirmish, editor, the host's AI, the shooter
+// online) now adds the stun from the hit's own damage. The health-drop path still covers the owner's PC online; it skips a missile when
+// a calculated hit already stunned that aircraft within the last 2 s, so one hit is never counted twice.
 static class AirStun
 {
     const float PlaneMax=255f,HeliMax=100f,Line=0.7f,Drain=1f,MinStun=3f,Every=0.1f,Window=1.0f;
@@ -27,6 +32,9 @@ static class AirStun
     sealed class Missile{public Entity M,Target;public int Ammo;public float Damage,Hp,Gone=-1;}
     sealed class Bar{public Entity Unit;public float Value,Max,Until;public bool Stunned;public string Name;}
     static readonly List<Missile> missiles=new();
+    static readonly ConcurrentQueue<(Entity target,int ammo,float baseDamage,float damage)> direct=new();
+    static readonly Dictionary<ulong,float> directAt=new();
+    const float DirectWindow=2f;
     static readonly Dictionary<ulong,Bar> bars=new();
     static volatile HashSet<ulong> stunned=new();
     static float next,last=-1;
@@ -46,6 +54,12 @@ static class AirStun
     {
         var s=stunned;if(s.Count==0)return true;
         var e=__1;return !s.Contains(Key(e));
+    }
+    // Called from the real-hit hook (CombatHooks.QueueCrit, maybe off the main thread): queue only.
+    public static void RealHit(Entity target,int ammo,float baseDamage,long targetType,float damage)
+    {
+        if(broken||(targetType&AircraftBit)==0||Tier(baseDamage)<=0||damage<=0)return;
+        direct.Enqueue((target,ammo,baseDamage,damage));
     }
     // Called by MissileHitChance at a missile's first hit-chance roll, on every PC that simulates it.
     public static void Launch(Entity missile,Entity target,int ammo,float damage,long targetType)
@@ -68,6 +82,14 @@ static class AirStun
         float dt=last<0||now<last?Every:Math.Min(1f,now-last);last=now;next=now+Every;
         try
         {
+            while(direct.TryDequeue(out var d))
+            {
+                var t=d.target;if(!t.IsAlive||!t.Has<UnitComponent>())continue;
+                var type=NativeEcs.Read<UnitComponent>(t).UnitData?.Type??UnitType.None;
+                if(type!=UnitType.Aircraft&&type!=UnitType.Helicopter)continue;
+                directAt[Key(t)]=now;
+                Hit(new Missile{Target=t,Ammo=d.ammo,Damage=d.baseDamage},d.damage,now,"hit");
+            }
             for(int i=missiles.Count-1;i>=0;i--)
             {
                 var k=missiles[i];float hp=Health(k.Target);
@@ -75,7 +97,7 @@ static class AirStun
                 if(k.M.IsAlive){k.Hp=hp;continue;}           // the last health before the missile ends
                 if(k.Gone<0)k.Gone=now;
                 float lost=k.Hp-hp;
-                if(lost>0.01f){Hit(k,lost,now);missiles.RemoveAt(i);continue;}
+                if(lost>0.01f){if(!(directAt.TryGetValue(Key(k.Target),out var at)&&now-at<DirectWindow))Hit(k,lost,now,"health");missiles.RemoveAt(i);continue;}
                 if(now-k.Gone>Window)missiles.RemoveAt(i);    // a miss: nothing lost
             }
             if(bars.Count==0){if(stunned.Count>0)stunned=new HashSet<ulong>();return;}
@@ -97,7 +119,7 @@ static class AirStun
         }
         catch(Exception x){Fail(x);}
     }
-    static void Hit(Missile k,float lost,float now)
+    static void Hit(Missile k,float lost,float now,string how)
     {
         var u=k.Target;ulong key=Key(u);
         if(!bars.TryGetValue(key,out var b))
@@ -109,7 +131,7 @@ static class AirStun
         bool was=b.Value>=b.Max*Line;
         b.Value=Math.Min(b.Max,b.Value+add);
         if(!was&&b.Value>=b.Max*Line)b.Until=now+MinStun;
-        if(++logged<=MaxLog)MelonLogger.Msg($"FREEDOM_ARROW_AIR_STUN hit {b.Name} by ammo {k.Ammo} damage {k.Damage:0.#} lost {lost:0.##} stun +{add:0.#} bar {b.Value:0.#}/{b.Max:0}");
+        if(++logged<=MaxLog)MelonLogger.Msg($"FREEDOM_ARROW_AIR_STUN {how} {b.Name} by ammo {k.Ammo} damage {k.Damage:0.#} lost {lost:0.##} stun +{add:0.#} bar {b.Value:0.#}/{b.Max:0}");
     }
     static void Deselect(Entity u)
     {
@@ -117,6 +139,6 @@ static class AirStun
         try{if(u.Has<SelectedComponent>())u.Remove<SelectedComponent>();}
         catch(Exception x){deselectBroken=true;MelonLogger.Warning("FREEDOM_ARROW_AIR_STUN deselect off: "+x.Message);}
     }
-    public static void SceneChanged(){missiles.Clear();bars.Clear();stunned=new HashSet<ulong>();last=-1;}
+    public static void SceneChanged(){missiles.Clear();bars.Clear();directAt.Clear();while(direct.TryDequeue(out _)){}stunned=new HashSet<ulong>();last=-1;}
     static void Fail(Exception x){broken=true;stunned=new HashSet<ulong>();MelonLogger.Error("FREEDOM_ARROW_AIR_STUN_FAILED: off for this session. "+x.Message);}
 }

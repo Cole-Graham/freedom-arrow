@@ -80,6 +80,12 @@
   - Drones (UAVs) are included; WARNO left them out.
   - Online, test that a stunned plane cannot be re-selected through a control group and that firing stops on the owner's PC.
 
+## dev.4 test fix (Lateralus 30 Nov 2026, editor test: no stun)
+
+- **Cause:** the test planes were immortal. Every logged hit on the Growlers has `targetHpBefore` 20, even after a 15-damage FK-2000 hit and many 4.9 gun hits. The health-drop path saw no loss, so it never fired.
+- **Fix:** the PC that calculates a hit (the `CombatHooks` real-hit hook: Skirmish, editor, the host's AI, the shooter online) now adds the stun from the hit's own damage (`FREEDOM_ARROW_AIR_STUN hit` lines). The owner's PC online still uses the health drop (`... health` lines). That path skips a missile when a calculated hit stunned the same aircraft in the last 2 s.
+- **Replay of the test (calculated):** Growler 2656 took HQ-9A 4.59 (+55), then FK-2000 15 (+190): bar about 240, over the 178.5 line, so it is stunned.
+
 ## Document change log
 
 - 2026-11-25 12:3x PST (America/Los_Angeles) — Created: air stun feasibility against the WARNO model (Lateralus).
@@ -88,3 +94,4 @@
 - 2026-11-25 13:0x PST (America/Los_Angeles) — Trigger from stress gain of any source via the pending hit queue (Lateralus).
 - 2026-11-30 19:2x PST (America/Los_Angeles) — WARNO stun bar port: Lateralus's design replaces earlier triggers and Osama's 16+ damage rule; per-hit stun table and BA tier proposal.
 - 2026-11-30 20:5x PST (America/Los_Angeles) — Built AirStun.cs: owner-side bar from tracked anti-air missiles; why no network carrier; cost estimate and limits.
+- 2026-11-30 21:3x PST (America/Los_Angeles) — dev.4 test fix: stun from the calculated hit as well as from the health drop (immortal test planes).
