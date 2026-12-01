@@ -62,7 +62,7 @@ public class Runtime : MelonMod
     {
         CrashHandler.Beat(); CrashHandler.Tick(); conquest?.OnUpdate(); MissilePerf.Tick(); AirStun.Tick(); MirrorSkin.Tick(); ChinaVoice.Tick(); LogUpload.Tick(); MemoryCleanup.Tick();
         if (InBattle) return;
-        NullableHookGuard.Tick(HarmonyInstance.Id);
+        NullableHookGuard.Tick(HarmonyInstance.Id); LobbyMapChange.Tick();
         MenuArt.Tick(); HangarIndoors.Tick(); DeckReorder.Tick(); DeckCodes.Tick(); HomeLinks.Tick(); MultiplayerToModLobbies.Tick(); RankedMenu.Tick(); WebsiteButton.Tick(); PartySizeWarning.Tick(); NationLayout.Tick(); LobbyFlags.Tick();   // map menu as in 0.9.7 (Osama 29 Nov 2026: "revert it to 9.7")
     }
     public override void OnLateUpdate()

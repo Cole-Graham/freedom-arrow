@@ -86,6 +86,7 @@ static class ThirdPartyGuard
         NoActualArrowLabel(h,game);
         OnlyFaMaps(h,game);
         LobbyMapTabs.Install(h);
+        try{LobbyMapChange.Install(h);}catch(Exception x){MelonLogger.Error("FREEDOM_ARROW_LOBBY_MAP_CHANGE: not installed. "+x.Message);}
         try{MapLabels.Install(h);}catch(Exception x){MelonLogger.Error("FREEDOM_ARROW_MAP_LABELS_FAILED: not installed. "+x.Message);}
     }
 

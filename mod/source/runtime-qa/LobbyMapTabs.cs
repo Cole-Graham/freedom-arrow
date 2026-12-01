@@ -17,7 +17,10 @@ namespace FreedomArrow;
 // The [5v5] maps are now [4v4], and their tab reads "4v4/5v5" ("We will not have separate 4v4 and 5v5 map designs").
 static class LobbyMapTabs
 {
-    static readonly string[] Sizes={"1v1","2v2","3v3","4v4","PvE"};
+    static readonly string[] BaseSizes={"1v1","2v2","3v3","4v4","PvE"},WithAll={"All","1v1","2v2","3v3","4v4","PvE"};
+    // Osama 1 Dec 12:5x: the in-lobby map change (LobbyMapChange) uses this window with an "All" tab left of 1v1; All lists every map, including
+    // the custom scenarios that only it shows (LobbyMapChange.AllOnly). Create a lobby keeps the five size tabs.
+    static bool withAll;static string[] Sizes=>withAll?WithAll:BaseSizes;
     static string Label(string size)=>size=="4v4"?"4v4/5v5":size;
     static float Width(string size)=>size=="4v4"?96f:64f;
     static MethodInfo show,button;static FieldInfo win,openToSearch,orange,dim;static MethodInfo showOpen;
@@ -48,9 +51,11 @@ static class LobbyMapTabs
     static string SizeOf(object m)
     {
         var name=m?.GetType().GetProperty("Name")?.GetValue(m) as string??"";
-        return MapSizes.SizeOf(name) is string s&&Sizes.Contains(s)?s:null;   // a map that is not in the list is in every tab
+        if(withAll&&LobbyMapChange.AllOnly.Contains(name))return "All";
+        return MapSizes.SizeOf(name) is string s&&BaseSizes.Contains(s)?s:null;   // a map that is not in the list is in every tab
     }
-    static int Count(string size){int n=0;foreach(var m in full)if(SizeOf(m) is var s&&(s==null||s==size))n++;return n;}
+    static int Count(string size){int n=0;foreach(var m in full)if(In(m,size))n++;return n;}
+    static bool In(object m,string size)=>size=="All"||SizeOf(m) is var s&&(s==null||s==size);
     static void Before(object[] __args)
     {
         if(broken||!(__args[5] is true)||__args[0] is not IList maps)return;
@@ -58,14 +63,15 @@ static class LobbyMapTabs
         {
             if(!again)
             {
+                withAll=LobbyMapChange.Active;
                 full=(IList)Activator.CreateInstance(maps.GetType())!;foreach(var m in maps)full.Add(m);
                 def=__args[1];onPick=__args[2];onCancel=__args[3];mode=__args[4] as string;
-                if(full.Cast<object>().All(m=>SizeOf(m)==null)){full=null;return;}   // no size tags: ArrowQueue's own list
-                tab=SizeOf(def) is {} d&&Count(d)>0?d:Sizes.First(s=>Count(s)>0);
+                if(!withAll&&full.Cast<object>().All(m=>SizeOf(m)==null)){full=null;return;}   // no size tags: ArrowQueue's own list
+                tab=SizeOf(def) is {} d&&d!="All"&&Count(d)>0?d:withAll?"All":Sizes.First(s=>Count(s)>0);
             }
             if(full==null)return;
             maps.Clear();
-            foreach(var m in full)if(SizeOf(m) is var s&&(s==null||s==tab))maps.Add(m);
+            foreach(var m in full)if(In(m,tab))maps.Add(m);
         }
         catch(Exception x){broken=true;full=null;MelonLogger.Error("FREEDOM_ARROW_LOBBY_TABS_FAILED: one list from now on. "+x.Message);}
     }
