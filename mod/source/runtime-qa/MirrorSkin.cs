@@ -36,9 +36,10 @@ static class MirrorSkin
     {
         dir=root;Load();if(entries.Count==0&&!File.Exists(Path.Combine(dir,"mirror-skins.json")))return;
         var views=typeof(Il2CppBrokenArrow.Client.Ecs.Spawn.UnitModelBuilder).GetMethods().Where(x=>x.Name=="InitView"&&x.GetParameters().Length>=4&&x.GetParameters()[1].ParameterType==typeof(Units)).ToArray();   // BA 27034064: UnitBuilder -> UnitModelBuilder
-        var m=views.FirstOrDefault(x=>x.GetParameters().Length==5)??views.First();
-        harmony.Patch(m,postfix:new HarmonyMethod(typeof(MirrorSkin),nameof(After)));
-        MelonLogger.Msg($"FREEDOM_ARROW_MIRROR_SKIN installed: {entries.Count} skin(s)");DiagnosticLog.Write("mirror_skin_installed",new{skins=entries.Select(e=>new{e.unit,e.options,e.all}).ToArray()});
+        // 1 Dec 2026 (Osama: "F-22 Symbiote coating isn't showing anymore"): vehicles and aircraft go through the 4-argument InitView, which does
+        // not forward to the 5-argument one (same fault as FAModels 0.3.53), so both are hooked; After skips a view it already holds.
+        foreach(var m in views)harmony.Patch(m,postfix:new HarmonyMethod(typeof(MirrorSkin),nameof(After)));
+        MelonLogger.Msg($"FREEDOM_ARROW_MIRROR_SKIN installed: {entries.Count} skin(s), {views.Length} InitView hook(s)");DiagnosticLog.Write("mirror_skin_installed",new{skins=entries.Select(e=>new{e.unit,e.options,e.all}).ToArray()});
     }
     static void Load()
     {
@@ -64,8 +65,9 @@ static class MirrorSkin
         {
             if(unitData==null||unitModel?.PrefabRootScript==null)return;
             // Match by unit name or id: a loadout option with ReplaceUnitName (dev.32 "F-22 Symbiote") may rename the unit.
-            foreach(var e in entries)if(e.unit==unitData.Name||e.unit==unitData.Id.ToString())
-                views.Add(new View{root=unitModel.PrefabRootScript.gameObject,data=unitData,e=e,until=Time.realtimeSinceStartup+5f});
+            var root=unitModel.PrefabRootScript.gameObject;
+            foreach(var e in entries)if((e.unit==unitData.Name||e.unit==unitData.Id.ToString())&&!views.Any(v=>v.root==root&&v.e==e))
+                views.Add(new View{root=root,data=unitData,e=e,until=Time.realtimeSinceStartup+5f});
         }
         catch(Exception x){if(logs++<20)DiagnosticLog.Write("mirror_skin_failed",new{where="hook",error=x.Message});}
     }
