@@ -43,9 +43,23 @@
 - **Per-hit gain on a 20-HP plane** (blast + 1000 x damage / 20, calculated): MANPADS 560-640, radar SHORAD 800-1170, medium SAMs 955-1330; AA guns 138-305 per round (FK-2000 30 mm 305, Pantsir 30 mm 260, M61 220), MGs 54-66. On a 15-HP helicopter the damage share is a third higher.
 - **Rule options:** (A) one hit of at least T stuns (T 700: SHORAD and up stun, MANPADS and guns never); (B) stress gained inside a short window of at least T stuns, so gun bursts and MANPADS pairs can stun too.
 
+## WARNO stun bar port (Lateralus 30 Nov 2026, design; not built)
+
+**Short answer.** Lateralus's WARNO model replaces every earlier trigger here, and Osama's "Patriot 16+ damage" rule (Lateralus: "he didn't know I was already designing it"). Each aircraft gets its own stun bar. Each hit adds a fixed stun value by the round's damage tier, and the bar drains 1 per second. While the bar is at or above 70% of its max, the aircraft cannot fire and takes no orders (3 s minimum).
+
+---
+
+**Details:**
+- **Source:** <https://github.com/Cole-Graham/warno-actual>: `Airplane_MaxStunDamages` 255, line 70% = 178.5, `Airplane_StunDamagesRegen` 1 per second, `StunEffectDuration` 3.0, `Helico_MaxStunDamages` 100.
+- **Per-hit stun = WARNO written suppress = `AA_SUPPRESS_BY_PHYSICAL_DAMAGE` − 25 × physical:** tier 9 240, 8 265, 7 190, 6 160, 5 115, 4 80. There is no ratio: the stun bar does not get the engine's 25 × P bonus. Margins: "must stun" clears 178.5 by at least 11, and "must not stun" stays at least 18 under it.
+- **BA tiers (proposal, Lateralus to confirm):** BA planes have 20 HP (WARNO about half), so BA damage maps to about twice the WARNO tier. Guided AA rounds in the 0.9.8-dev.13 data: 7-8 (MANPADS, R-60) tier 4 = 80; 11-13 (R-73, AIM-9, PL-8/10, Tor) tier 6 = 160; 14-15 (IRIS-T SLM, HQ-7, Osa, FB-10, HQ-17) tier 7 = 190; 16-19 (AMRAAM, PAC-3, 9M96, R-77, R-27, SM-6, AIM-7) tier 8 = 265; 20 kills a 20-HP plane.
+- **BA build:** a Freedom Arrow bar per aircraft on the owner's PC (firing and orders run there), filled from the hit's round, not from the stress value. No firing, no orders, keeps course, as decided on 25 Nov. A log line on every stun for the Skirmish check.
+- **Open:** helicopters' bar (WARNO 100), AA guns (WARNO: 2/3 of the gun's suppress on air-only round copies).
+
 ## Document change log
 
 - 2026-11-25 12:3x PST (America/Los_Angeles) — Created: air stun feasibility against the WARNO model (Lateralus).
 - 2026-11-25 12:4x PST (America/Los_Angeles) — WARNO plane stun effects corrected (no firing, no orders, keeps course) and a BA build plan added (Lateralus).
 - 2026-11-25 12:5x PST (America/Los_Angeles) — Added Lateralus's decisions, why the stress bar cannot trigger the stun, and the hit hook options (proposal only).
 - 2026-11-25 13:0x PST (America/Los_Angeles) — Trigger from stress gain of any source via the pending hit queue (Lateralus).
+- 2026-11-30 19:2x PST (America/Los_Angeles) — WARNO stun bar port: Lateralus's design replaces earlier triggers and Osama's 16+ damage rule; per-hit stun table and BA tier proposal.
