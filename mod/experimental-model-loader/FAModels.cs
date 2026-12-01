@@ -8,7 +8,7 @@ using Il2CppBrokenArrow.DataBase.Models;
 using System.Text.Json;
 using Il2CppBrokenArrow.Shared.Ecs.MemoryController;
 
-[assembly: MelonInfo(typeof(FAModels.Mod), "FAModels", "0.3.52", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FAModels.Mod), "FAModels", "0.3.53", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 namespace FAModels;
 
@@ -60,18 +60,24 @@ public partial class Mod : MelonMod
         // BA 27034064 moved InitView/InitInfantryView from UnitBuilder to UnitModelBuilder and added a 5-argument InitView (settings service); the
         // 4-argument one forwards to it, so the inner one is hooked (once per unit) when it exists.
         var views = typeof(Il2CppBrokenArrow.Client.Ecs.Spawn.UnitModelBuilder).GetMethods().Where(x => x.Name == "InitView" && x.GetParameters().Length >= 4 && x.GetParameters()[1].ParameterType == typeof(Units)).ToArray();
-        var m = views.FirstOrDefault(x => x.GetParameters().Length == 5) ?? views.First();
-        HarmonyInstance.Patch(m, postfix: new HarmonyMethod(typeof(Mod), nameof(After)));
+        // 0.3.53 (1 Dec, dev.7 showed only stand-ins): vehicles go through the 4-argument InitView, which does not forward to the 5-argument
+        // one, so both are hooked; After skips a view it has already seen (same object within 2 s) in case one calls the other.
+        foreach (var m in views) HarmonyInstance.Patch(m, postfix: new HarmonyMethod(typeof(Mod), nameof(After)));
         var infantryView = typeof(Il2CppBrokenArrow.Client.Ecs.Spawn.UnitModelBuilder).GetMethods().First(x => x.Name == "InitInfantryView" && x.GetParameters().Length == 4);
         HarmonyInstance.Patch(infantryView, postfix: new HarmonyMethod(typeof(Mod), nameof(AfterInfantryWeapons)));
         LoggerInstance.Msg($"FAMODELS ready: {map.Count} unit(s) mapped from {cfg}");
     }
 
+    static readonly Dictionary<int, float> seenViews = new();
     static void After(UnitModelInfo unitModel, Units unitData, IUnitLoadScope scope)
     {
         try
         {
             if (unitData == null || unitModel?.PrefabRootScript == null) return;
+            int vid = unitModel.PrefabRootScript.gameObject.GetInstanceID(); float now = Time.realtimeSinceStartup;
+            if (seenViews.TryGetValue(vid, out var at) && now - at < 2f) return;
+            if (seenViews.Count > 512) seenViews.Clear();
+            seenViews[vid] = now;
             QueueBodies(unitModel, unitData.Id, LowModels || scope?.TryCast<Il2CppBrokenArrow.Client.Ecs.Controllers.BattleLifetime>() != null);
             QueueWeapons(unitModel, unitData.Id, scope?.TryCast<Il2CppBrokenArrow.Client.Ecs.Controllers.BattleLifetime>() != null);
             if (!map.TryGetValue(unitData.Name, out var e)) return;
