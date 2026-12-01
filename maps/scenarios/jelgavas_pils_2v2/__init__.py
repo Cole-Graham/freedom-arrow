@@ -4,17 +4,26 @@ Lateralus 27 Nov 2026: "add this map to the mod / A B - 2 points / C D - 4 point
 - His nine test units (Konkurs, BTR-82A, Stryker ESV and ICV) and three waypoints are removed; the editor's Neutral and Spectators teams too.
 - 2 ground, 1 helicopter and 1 air spawn per team. The start camera sits between each team's two ground spawns (C.add_team_cameras(ground=True)).
 - Bravo's Spawn point 5 (ground) faced 51 degrees away from the zones; it now faces them. His other facings are kept.
-- No DLC listed. Not checked in game."""
+- No DLC listed. Not checked in game.
+0.2 (Lateralus 1 Dec 2026: "give the 2v2 version of Jelgavas Pils the same new Alpha position update. Make sure all of them are version
+bumped"): zone Alpha takes the position and rotation of Alpha in his [1v1] Jelgavas Pils 0.2 (4492.8, 4235.2 -> 4520.6, 4099.0; turned
+about 4.6 degrees; size 1200 x 500 unchanged). Everything else as 0.1."""
 import uuid
 import common as C
-NAME='[FA] [2v2] Jelgavas Pils 0.1'
-SKIRMISH_NAME='[FA] [2v2] Jelgavas Pils Skirmish 0.1'
+NAME='[FA] [2v2] Jelgavas Pils 0.2'
+SKIRMISH_NAME='[FA] [2v2] Jelgavas Pils Skirmish 0.2'
+# Alpha from FA_1v1_Jelgavas_Pils_0.2 (Lateralus 1 Dec 2026).
+ALPHA_POS={'X':4520.556,'Y':99.99995,'Z':4098.99854,'SqrMagnitude':37247216.0}
+ALPHA_ROTATE={'X':0.0,'Y':0.675876856,'Z':0.0,'W':0.7370146}
 VALUES=dict(Alpha=2,Bravo=2,Charlie=4,Delta=4)
 LETTERS={n:(n,v) for n,v in VALUES.items()}
 def prepare(game,spec):
     head,nodes,objects,meta=C.read_layout(__file__)
     assert head['map']=='Jelgava' and meta['gameVersion'] in C.SOURCE_VERSIONS and not head['dlc'] and not meta['dlc']
     assert not nodes['b'] and not nodes['c'] and not [o for o in objects if o.get('_type')==18],'authored map has a script or cameras now. Check this merge.'
+    alpha=next(o for o in objects if o.get('_type')==15 and o['_dname']=='Alpha')
+    assert (alpha['pos']['X'],alpha['pos']['Z'])==(4492.789,4235.15869) and (alpha['scale']['X'],alpha['scale']['Z'])==(1200.0,500.0),alpha['pos']
+    alpha['pos']=dict(ALPHA_POS);alpha['rotate']=dict(ALPHA_ROTATE)
     C.remove_units_and_waypoints(objects,units=9,waypoints=3)
     C.strip_editor_teams(objects,meta)
     for o in objects:

@@ -7,20 +7,25 @@ included in the ranked map pool. The zone values should be the same as the 2v2 v
   and Spectators teams removed, Bravo's Spawn point 5 turned to face the zones (51 degrees off), the start camera between each team's two
   ground spawns.
 - Zones A B 2 / C D 4 (31 32 33 34), the 2v2 values, so the two maps can share zone IDs (make_scenario.py checks that).
-- No DLC listed. Not checked in game."""
+- No DLC listed. Not checked in game.
+0.2 (Lateralus 1 Dec 2026, FA_1v1_Jelgavas_Pils_0.2.zip: "update these maps with the new zone positions/playable zone area ... Make sure all of
+them are version bumped"): Alpha moved (4492.8, 4235.2 -> 4520.6, 4099.0, same 1200 x 500 size); playable zone 5000 -> 5350 m wide, centre
+6497.0 -> 6324.6 east. The export has two more editor test units (Light Riflemen 15, FSB Snaipery 16): eleven are removed. With them the
+editor listed DLC 3 in head and meta; the map itself needs none, so the build clears it again, as for 0.1."""
 import uuid
 import common as C
-NAME='[FA] [1v1] Jelgavas Pils 0.1'
-SKIRMISH_NAME='[FA] [1v1] Jelgavas Pils Skirmish 0.1'
+NAME='[FA] [1v1] Jelgavas Pils 0.2'
+SKIRMISH_NAME='[FA] [1v1] Jelgavas Pils Skirmish 0.2'
 VALUES=dict(Alpha=2,Bravo=2,Charlie=4,Delta=4)
 LETTERS={n:(n,v) for n,v in VALUES.items()}
 def prepare(game,spec):
     head,nodes,objects,meta=C.read_layout(__file__)
-    assert head['map']=='Jelgava' and meta['gameVersion'] in C.SOURCE_VERSIONS and not head['dlc'] and not meta['dlc']
+    assert head['map']=='Jelgava' and meta['gameVersion'] in C.SOURCE_VERSIONS and head['dlc']==meta['dlc']==[3]
     assert not nodes['b'] and not nodes['c'] and not [o for o in objects if o.get('_type')==18],'authored map has a script or cameras now. Check this merge.'
     zone=next(o for o in objects if o.get('_type')==7)
-    assert (zone['scale']['X'],zone['scale']['Z'])==(5000.0,9000.0),zone['scale']
-    C.remove_units_and_waypoints(objects,units=9,waypoints=3)
+    assert (zone['scale']['X'],zone['scale']['Z'])==(5350.0,9000.0),zone['scale']
+    C.remove_units_and_waypoints(objects,units=11,waypoints=3)
+    head['dlc']=[];meta['dlc']=[]   # DLC 3 came with the editor test units; the map needs none (0.1 listed none)
     C.strip_editor_teams(objects,meta)
     for o in objects:
         if o.get('_type')==15:assert o['ZoneIcon']==ord(o['_dname'][0])-ord('A')+1,o['_dname']

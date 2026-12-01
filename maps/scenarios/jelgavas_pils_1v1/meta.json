@@ -10,8 +10,8 @@
   "sceneName": "Jelgava",
   "dtp": "Day (Default)",
   "createdDate": 1795805450,
-  "updatedDate": 1795885974,
-  "scenario": "[FA] [1v1] Jelgavas Pils 0.1",
+  "updatedDate": 1796113784,
+  "scenario": "[FA] [1v1] Jelgavas Pils 0.2",
   "files": [],
   "teams": [
     {
@@ -240,5 +240,7 @@
     }
   ],
   "gameVersion": "1.2.2.1",
-  "dlc": []
+  "dlc": [
+    3
+  ]
 }

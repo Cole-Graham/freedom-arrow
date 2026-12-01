@@ -391,6 +391,8 @@ public class Runtime : MelonMod
         ("[FA] [1v1] Klaipeda 0.1","1d68da8b-b83b-509d-bddf-94b5ac129232"),("[FA] [1v1] Klaipeda Skirmish 0.1","f4e5b177-6718-5445-aae2-5131c9f03ec4"),
         // Lateralus 28 Nov 2026: "yes replace the old PvE maps"; the US Klaipeda Rift PvE maps replace these.
         ("[FA] PvE 1P US Klaipeda 0.2","ae4007a5-1a38-5008-9a81-8a8242748ba0"),("[FA] PvE 1P US Klaipeda Skirmish 0.2","d6b16629-e5cb-5c07-aaa2-4d8b26f0f819"),("[FA] PvE AI Easy US Klaipeda 0.1","51a92395-3097-5d77-8921-f9f71d70f059"),("[FA] PvE AI Medium US Klaipeda 0.1","379d9d22-a347-5c5d-8409-7d863c5b4cbf"),("[FA] PvE AI Hard US Klaipeda 0.1","22a2a15b-f542-50cb-951c-3c9a9821523c"),("[FA] PvE AI Challenge US Klaipeda 0.1","c04a6f4f-8441-5974-947e-a739978c9d3c"),("[FA] PvE AI Easy US Klaipeda Skirmish 0.1","30913135-5439-50bd-bc08-7e7d89512795"),("[FA] PvE AI Medium US Klaipeda Skirmish 0.1","d5667cf1-e06c-593f-a839-84118fb34c88"),("[FA] PvE AI Hard US Klaipeda Skirmish 0.1","3b343e84-2490-5531-a65d-2acee14ea418"),("[FA] PvE AI Challenge US Klaipeda Skirmish 0.1","5167b0f4-f984-5e9e-8473-09bdbcdbc763"),
+        // Lateralus 1 Dec 2026: new zone positions / playable zone, version bump; the 0.2 versions replace these.
+        ("[FA] [1v1] Kadaga Military Base 0.1","5f7b5e42-b99c-503e-b5b6-35d4b20a5a27"),("[FA] [1v1] Kadaga Military Base Skirmish 0.1","47fea604-fef9-54e7-8f01-fefcff7aea43"),("[FA] [1v1] Jelgavas Pils 0.1","6743f314-1fa5-54a3-9159-a26c432f691c"),("[FA] [1v1] Jelgavas Pils Skirmish 0.1","c7c07bcd-3b29-5edf-a98c-ef69c6505245"),("[FA] [2v2] Jelgavas Pils 0.1","7564c9ed-370b-5e2f-896c-9dfd8ac0bcb1"),("[FA] [2v2] Jelgavas Pils Skirmish 0.1","5e9c3e78-fc2d-5d30-82fe-a5f359cb9d3a"),
     };
     static void RemoveRetiredScenarios()
     {

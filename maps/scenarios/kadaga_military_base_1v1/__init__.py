@@ -5,11 +5,14 @@ Lateralus 28 Nov 2026: "Remove Kadaga 1v1, and add this completely new design, i
 - Alpha has 2 ground spawns, Bravo 3 (as authored); 1 helicopter and 1 air spawn each. The start camera sits over each team's ground spawns
   (C.add_team_cameras(ground=True)).
 - Every spawn already faces the zones within 45 degrees; his facings are kept.
-- DLC 2, as the old Kadaga. Not checked in game."""
+- DLC 2, as the old Kadaga. Not checked in game.
+0.2 (Lateralus 1 Dec 2026, FA_1v1_Kadaga_Military_Base_0.2.zip: new zone positions, version bump, "Remove Kadaga from the ranked pool"):
+Alpha 4140.5, 3656.5 -> 4025.7, 3666.0 and 675 -> 450 m wide; Charlie 5064.5, 1338.7 -> 4820.4, 1326.2; Delta 4064.2, 1178.4 -> 3874.4,
+1141.7 and 500 -> 475 m deep. Same units, waypoints and spawns. Not in the ranked pool any more (maps.json)."""
 import uuid
 import common as C
-NAME='[FA] [1v1] Kadaga Military Base 0.1'
-SKIRMISH_NAME='[FA] [1v1] Kadaga Military Base Skirmish 0.1'
+NAME='[FA] [1v1] Kadaga Military Base 0.2'
+SKIRMISH_NAME='[FA] [1v1] Kadaga Military Base Skirmish 0.2'
 VALUES=dict(Alpha=3,Bravo=3,Charlie=4,Delta=4)
 LETTERS={n:(n,v) for n,v in VALUES.items()}
 def prepare(game,spec):
