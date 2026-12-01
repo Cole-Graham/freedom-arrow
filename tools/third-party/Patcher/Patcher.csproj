@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Rewrites calls in our bundled copies of third-party mods to FreedomArrow.GameCompat (Osama 1 Dec 2026). Build: dotnet build -c Release -p:GameDir=... -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable></PropertyGroup>
+  <ItemGroup><Reference Include="Mono.Cecil"><HintPath>$(GameDir)/MelonLoader/net6/Mono.Cecil.dll</HintPath></Reference></ItemGroup>
+</Project>

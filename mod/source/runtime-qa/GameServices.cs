@@ -9,6 +9,17 @@ internal static class GameServices
     static LifetimeScope[] scopes = System.Array.Empty<LifetimeScope>();
     static float scopesAt = -10f;
 
+    public static Il2CppSystem.Object Resolve(Il2CppSystem.Type type)
+    {
+        for (int pass = 0; pass < 2; pass++)
+            foreach (var s in Scopes(pass == 1))
+            {
+                try { var c = s == null ? null : s.Container; Il2CppSystem.Object o = null; if (c != null && c.TryResolve(type, out o, null) && o != null) return o; }
+                catch { }
+            }
+        return null;
+    }
+
     public static bool TryGetService<T>(out T service, bool unused = false) where T : Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase
     {
         service = null;
