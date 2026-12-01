@@ -313,6 +313,11 @@ def apply(t, g, ok, rec):
     ok(all(v['transports'] for v in res.values() if U[v['unit']]['Type'] == 2 and not v.get('merged_into') and not v.get('removed')), ('every ROC squad has a transport', [k for k, v in res.items() if U[v['unit']]['Type'] == 2 and not v.get('merged_into') and not v.get('removed') and not v.get('transports')]))
     rec['roc'] = {'spec': spec, 'cards': res, 'transports': [U[c]['HUDName'] for c in cars], 'transport_links': links,
                   'dropped_swap_options': dropped, 'skipped_squad_weapons_without_ammo': unarmed, 'zero_round_rows': zero, 'stage2': stage2, 'stage3': stage3, 'live_edits': []}
+    # Tim Gery 1 Dec: replace ROC fighter pylon choices with complete PDF packages.
+    from importlib.util import spec_from_file_location, module_from_spec
+    air_spec = spec_from_file_location('roc_aircraft_loadouts', Path(__file__).with_name('aircraft_loadouts.py'))
+    air = module_from_spec(air_spec); air_spec.loader.exec_module(air)
+    air.apply(t, g, ok, rec, res)
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),

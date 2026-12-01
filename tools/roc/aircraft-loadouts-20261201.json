@@ -1,0 +1,212 @@
+{
+  "source": "https://discord.com/channels/1566969627743879208/1576878890939453490/1577317156398301205",
+  "replace_confirmation": "https://discord.com/channels/1566969627743879208/1576878890939453490/1577318075039096933",
+  "mirage_confirmation": "https://discord.com/channels/1566969627743879208/1576878890939453490/1577318273844772877",
+  "scope": "Replace Type 3 weapon modifications only; preserve other modifications and base aircraft stats. First listed package is default.",
+  "aircraft": [
+    {
+      "key": "ROC F-16A",
+      "unit": 5015,
+      "loadouts": [
+        {
+          "name": "Light CAP",
+          "stores": {
+            "AIM-9": 4,
+            "AIM-7": 2
+          }
+        },
+        {
+          "name": "Heavy CAP",
+          "stores": {
+            "AIM-9": 4,
+            "AIM-7": 2,
+            "Drop Tank": 2
+          }
+        },
+        {
+          "name": "Low Altitude Strike",
+          "stores": {
+            "AIM-9": 2,
+            "Mk82 Snakeye": 12
+          }
+        },
+        {
+          "name": "Heavy Strike",
+          "stores": {
+            "AIM-9": 2,
+            "Mk84": 4
+          }
+        },
+        {
+          "name": "Anti Armour",
+          "stores": {
+            "AIM-9": 2,
+            "CBU-78": 10
+          }
+        },
+        {
+          "name": "Heavy Anti Armour",
+          "stores": {
+            "AIM-9": 2,
+            "AGM-65": 4
+          }
+        }
+      ]
+    },
+    {
+      "key": "ROC F-16V",
+      "unit": 5014,
+      "loadouts": [
+        {
+          "name": "Light CAP",
+          "stores": {
+            "AIM-9": 2,
+            "AIM-120": 2
+          }
+        },
+        {
+          "name": "Heavy CAP",
+          "stores": {
+            "AIM-9": 2,
+            "AIM-120": 4,
+            "Drop Tank": 2
+          }
+        },
+        {
+          "name": "Light Strike",
+          "stores": {
+            "AIM-9": 2,
+            "GBU-54": 8
+          }
+        },
+        {
+          "name": "Heavy Strike",
+          "stores": {
+            "AIM-9": 2,
+            "GBU-56": 4
+          }
+        },
+        {
+          "name": "Anti Armour",
+          "stores": {
+            "AIM-9": 2,
+            "AGM-154": 4
+          }
+        },
+        {
+          "name": "Heavy Anti Armour",
+          "stores": {
+            "AIM-9": 2,
+            "AGM-65": 6
+          }
+        },
+        {
+          "name": "Missile Strike",
+          "stores": {
+            "AIM-9": 2,
+            "AGM-84K": 4
+          }
+        }
+      ]
+    },
+    {
+      "key": "ROC F-5F",
+      "unit": 5013,
+      "loadouts": [
+        {
+          "name": "Light CAP",
+          "stores": {
+            "AIM-9": 4
+          }
+        },
+        {
+          "name": "Heavy CAP",
+          "stores": {
+            "TC-1": 4,
+            "Drop Tank": 2
+          }
+        },
+        {
+          "name": "Light Strike",
+          "stores": {
+            "AIM-9": 2,
+            "Mk82": 4
+          }
+        },
+        {
+          "name": "CAS",
+          "stores": {
+            "AIM-9": 2,
+            "Hydra 70mm": 76
+          }
+        },
+        {
+          "name": "Anti Armour",
+          "stores": {
+            "AIM-9": 2,
+            "AGM-65": 4
+          }
+        }
+      ]
+    },
+    {
+      "key": "ROC F-CK-1",
+      "unit": 5001,
+      "status": "held: TC-2C and TC-2A stats await Tim decision",
+      "loadouts": [
+        {
+          "name": "Light CAP",
+          "stores": {
+            "TC-1": 4,
+            "TC-2C": 2,
+            "Drop Tank": 2
+          }
+        },
+        {
+          "name": "Heavy CAP",
+          "stores": {
+            "TC-1": 2,
+            "TC-2C": 4,
+            "Drop Tank": 2
+          }
+        },
+        {
+          "name": "SEAD",
+          "stores": {
+            "AIM-9": 2,
+            "TC-2A": 4
+          }
+        },
+        {
+          "name": "Standoff Strike",
+          "stores": {
+            "AIM-9": 2,
+            "Wan Chien": 2,
+            "TC-2A": 2
+          }
+        }
+      ]
+    },
+    {
+      "key": "ROC Mirage 2000-5",
+      "unit": 5021,
+      "variant": "Mirage 2000-5EI",
+      "loadouts": [
+        {
+          "name": "Light CAP",
+          "stores": {
+            "Magic II": 2,
+            "MICA EM": 2
+          }
+        },
+        {
+          "name": "Heavy CAP",
+          "stores": {
+            "Magic II": 2,
+            "MICA EM": 4
+          }
+        }
+      ]
+    }
+  ]
+}
