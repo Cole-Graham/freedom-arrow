@@ -33,4 +33,13 @@ Never add a Harmony patch to `LobbyForcesSettings.Init` (0.9.7-dev.9..15 lobbies
   countries: ANY and single countries go through the game's `OnCountrySelected`, two or more are sent as one list.
   `FREEDOM_ARROW_LOBBY_FORCES` logs what was sent and, 3 s later, what the lobby holds.
 
-Not tested in a game yet (30 Nov 2026): whether the lobby server accepts a list of two or more countries.
+## Test results and corrections (0.9.9-dev.3, Lateralus, 30 Nov 2026)
+
+- **Multi-select works:** the server held RU + US as one list (log `[1] -> sent [1+2] as one list`, next click computed from `[1+2]`).
+- `Team Right` is `UpperRight`-aligned: its left padding does nothing; move it with the right padding.
+- `Block` (the bar) starts 40 units right of the `Team Identifier`: measure the bar, not the identifier.
+- ArrowQueue's `ArrowQueue_TeamElo` sits inside the bar, not as a direct child: search the whole banner.
+- The forces flags are about 82 x 41 units at scale 1; the forces box is scaled 0.62 from its left edge to fit the 320-unit panel.
+- The lobby screen's LOBBY LIST button does not leave the lobby; it opens the game's list while the player keeps the lobby.
+- The slot's own `TeamPanelPlayerInfo` exists (hidden) before a player arrives; it is sized in advance.
+- Deck dropdown flush under the card; 8 units of padding below it (slots 145 apart).
