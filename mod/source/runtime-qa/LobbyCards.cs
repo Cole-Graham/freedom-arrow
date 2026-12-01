@@ -1,4 +1,5 @@
 using HarmonyLib;
+using Il2CppInterop.Runtime;
 using Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.Lobby;
 using Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.TeamPanel;
 using Il2CppNetworkCommon.Enums;
@@ -23,13 +24,13 @@ namespace FreedomArrow;
 // - middle line: the player's highest rank of BA / FA 1v1 / FA Team, one pill saying which, and that Elo ("Colonel [FA Team] 1702");
 //   an FA rank shows the FA epaulet in the player's own vanilla epaulet set (sprite swapped on _epaulet, level pip hidden);
 // - bottom line: the other two ratings, each with its pill.
-// - team header: a line under it with the three team averages (ArrowQueue's own "avg Elo" label is hidden; it would be the same number twice).
+// - team header: the three team averages inside the banner, on a strip under the title (ArrowQueue's own "avg Elo" label is hidden).
 // Ratings: FA 1v1 / Team leaderboards from the FA lobby server (GetRankedLeaderboard, every 60 s in a lobby; no rating = "–"); vanilla Elo
 // and Steam ids from ArrowQueue (Game.RatingOfClient / SteamIdOfClient / LobbyClients). The deck dropdown keeps its native height and
 // stretches with the card. The wait list uses the same prefab but keeps the vanilla look (its panel is 360 units wide).
 // Everything runs from a menu tick (every 0.5 s in a lobby), never from a Harmony patch on a lobby Init (LobbyFlags.cs: such a postfix
-// left every new lobby on the loading screen). The lobby layout itself (team columns moved left and widened, faction rows scaled) is in
-// LobbyLayout(); it logs every rect it touches so the first in-game test can correct the numbers.
+// left every new lobby on the loading screen). The lobby layout itself (columns, empty slots, compact faction rows with multi-select,
+// Lateralus 30 Nov 2026, thread 1577130538488176651) is in LobbyLayout(), run every pass; it logs what it changes once per lobby.
 static partial class RankedMenu
 {
     // design units = the game's 1920 x 1080 canvas (his 2557 px screenshot = 1.332 x)
@@ -37,13 +38,13 @@ static partial class RankedMenu
     static readonly Color Gold=new(0.839f,0.675f,0.227f),GoldText=new(0.149f,0.118f,0.031f),PillRed=new(0.839f,0.204f,0.188f),CardGrey=new(0.66f,0.67f,0.66f);
     sealed class Pill{public RectTransform Rt;public Image Bg;public TextMeshProUGUI Label;public string Kind="";}
     sealed class CardUi{public RectTransform Root;public Pill Src,P2,P3;public TextMeshProUGUI SrcElo,E2,E3;public Sprite VanillaEp;public string VanillaRank;public bool EpSwapped;public string State="";}
-    sealed class HeadUi{public RectTransform Rt;public Pill[] Pills;public TextMeshProUGUI[] Nums;public string State="";}
+    sealed class HeadUi{public RectTransform Rt;public Image Bg,Sq;public TextMeshProUGUI Avg;public Pill[] Pills;public TextMeshProUGUI[] Nums;public string State="";}
     static readonly Dictionary<IntPtr,CardUi> cards=new();
     static readonly Dictionary<IntPtr,HeadUi> heads=new();
     static readonly Dictionary<string,double> fa1=new(),faT=new();static string parsed1="",parsedT="";
     static float nextBoardsAsk=-100f,nextCardsPass;
     static MethodInfo mLobbyClients,mSteamOfClient,mRatingOfClient;
-    static bool cardsBroken,layoutDone,layoutLogged;static Sprite pillSprite;static int styleLogs;
+    static bool cardsBroken;static Sprite pillSprite;static int styleLogs;
 
     public static void CardsInstall()
     {
@@ -72,7 +73,7 @@ static partial class RankedMenu
     {
         if(cardsBroken||mLobbyClients==null)return;
         bool inLobby=false;try{inLobby=pInLobby.GetValue(null) is true;}catch{}
-        if(!inLobby){if(cards.Count>0||heads.Count>0){cards.Clear();heads.Clear();}layoutDone=false;return;}
+        if(!inLobby){if(cards.Count>0||heads.Count>0){cards.Clear();heads.Clear();}layoutSaid.Clear();pendingCheck=null;return;}
         if(now>=nextBoardsAsk){nextBoardsAsk=now+60f;AskBoards();}
         ParseBoards();
         if(now<nextCardsPass)return;nextCardsPass=now+0.5f;
@@ -84,7 +85,8 @@ static partial class RankedMenu
                     if(o is ClientInfo c&&!c.IsBot&&(c.TeamSide==TeamSide.Alpha||c.TeamSide==TeamSide.Bravo))roster.Add((c.TeamSide,SteamOf(c),BaOf(c)));
             foreach(var p in UnityEngine.Object.FindObjectsOfType<TeamPanelPlayerInfo>())Card(p);
             var tv=UnityEngine.Object.FindObjectOfType<TeamPanelView>();
-            if(tv!=null){Header(tv._team1Identifier,roster);Header(tv._team2Identifier,roster);if(!layoutDone)LobbyLayout(tv);}
+            if(tv!=null){Header(tv._team1Identifier,roster);Header(tv._team2Identifier,roster);LobbyLayout(tv);}
+            ForcesCheck();
         }
         catch(Exception e){cardsBroken=true;MelonLogger.Error("FREEDOM_ARROW_LOBBY_CARDS_FAILED: the lobby keeps the vanilla cards from now on. "+e.Message+"\n"+e.StackTrace);}
     }
@@ -262,71 +264,268 @@ static partial class RankedMenu
         x+=SetPill(c.P3,rest[1].kind,new Vector2(x,7),true)+6f;SetNum(c.E3,Num(rest[1].v),new Vector2(x,7),true);
     }
 
-    // ---------- team header: the three averages under FRIENDLY / ENEMY FORCES ----------
+    // ---------- team header: the three averages inside the blue / red banner (Lateralus 30 Nov 18:0x sketch) ----------
+    // The banner grows by ExtH under the game's own bar: a strip with the same background sprite and colour (and the A/B square's colour on
+    // the left) carries "avg [BA] n [FA 1v1] n [FA Team] n". The strip sits in the gap the averages line used before, so the cards do not move.
+    // The letter is stretched down over the strip so it stays centred on the whole banner. The bar itself (Block) is made as wide as the cards.
+    const float ExtH=28f;
     static void Header(TeamIdentifier ti,List<(TeamSide side,string steam,double ba)> roster)
     {
         if(ti==null||ti.WasCollected||!ti.gameObject.activeInHierarchy)return;
         var rt=ti.GetComponent<RectTransform>();if(rt==null)return;
         if(rt.sizeDelta.x>0&&Math.Abs(rt.sizeDelta.x-CardW)>0.5f&&rt.anchorMin.x==rt.anchorMax.x)rt.sizeDelta=new Vector2(CardW,rt.sizeDelta.y);   // header as wide as the cards
+        var bg=ti._background;var block=bg==null?null:Rt(bg.transform.parent);
+        if(block!=null&&block!=rt&&Math.Abs(block.rect.width-CardW)>0.5f)
+        {
+            var le=block.GetComponent<LayoutElement>()??block.gameObject.AddComponent<LayoutElement>();
+            if(le.preferredWidth!=CardW){le.preferredWidth=CardW;le.minWidth=CardW;}
+            if(block.anchorMin.x==block.anchorMax.x&&Math.Abs(block.sizeDelta.x-CardW)>0.5f)block.sizeDelta=new Vector2(CardW,block.sizeDelta.y);
+        }
         for(int i=0;i<rt.childCount;i++){var ch=rt.GetChild(i);if(ch.name=="ArrowQueue_TeamElo"&&ch.gameObject.activeSelf)ch.gameObject.SetActive(false);}   // ours shows BA too
         if(!heads.TryGetValue(ti.Pointer,out var h)||h.Rt==null||h.Rt.WasCollected)
         {
             for(int i=rt.childCount-1;i>=0;i--){var ch=rt.GetChild(i);if(ch.name=="FA_TeamAvg")UnityEngine.Object.Destroy(ch.gameObject);}
             var go=new GameObject("FA_TeamAvg");var r=go.AddComponent<RectTransform>();r.SetParent(rt,false);
-            r.anchorMin=r.anchorMax=BL;r.pivot=TL;r.anchoredPosition=new Vector2(2,-4);r.sizeDelta=new Vector2(CardW,22);
+            r.anchorMin=r.anchorMax=BL;r.pivot=TL;r.anchoredPosition=Vector2.zero;r.sizeDelta=new Vector2(CardW,ExtH);
             go.AddComponent<LayoutElement>().ignoreLayout=true;
+            var ext=new GameObject("FA_BannerBg").AddComponent<Image>();ext.rectTransform.SetParent(r,false);ext.raycastTarget=false;
+            var sq=new GameObject("FA_BannerSq").AddComponent<Image>();sq.rectTransform.SetParent(r,false);sq.raycastTarget=false;
+            if(bg!=null){ext.sprite=bg.sprite;ext.type=bg.type;ext.color=bg.color;}
+            if(ti._square!=null){sq.sprite=ti._square.sprite;sq.type=ti._square.type;sq.color=ti._square.color;}
+            foreach(var im in new[]{ext,sq}){var e=im.rectTransform;e.anchorMin=e.anchorMax=TL;e.pivot=TL;e.anchoredPosition=Vector2.zero;}
             var font=ti._title!=null?ti._title.font:null;
-            var lab=CardText(r,"FA_Num",font,13f,CardGrey,false);lab.SetText("avg");lab.rectTransform.sizeDelta=new Vector2(30,22);
-            h=new HeadUi{Rt=r,Pills=new[]{MakePill(r,font),MakePill(r,font),MakePill(r,font)},Nums=new[]{CardText(r,"FA_Num",font,15f,Color.white,true),CardText(r,"FA_Num",font,15f,Color.white,true),CardText(r,"FA_Num",font,15f,Color.white,true)}};
+            var lab=CardText(r,"FA_Num",font,13f,new Color(0.85f,0.87f,0.85f),false);lab.SetText("avg");lab.rectTransform.sizeDelta=new Vector2(30,22);
+            h=new HeadUi{Rt=r,Bg=ext,Sq=sq,Avg=lab,Pills=new[]{MakePill(r,font),MakePill(r,font),MakePill(r,font)},Nums=new[]{CardText(r,"FA_Num",font,15f,Color.white,true),CardText(r,"FA_Num",font,15f,Color.white,true),CardText(r,"FA_Num",font,15f,Color.white,true)}};
             heads[ti.Pointer]=h;
+            try{MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_LAYOUT banner {ti.TeamSide}: header {rt.rect.width:0}x{rt.rect.height:0}, block {(block==null?"-":$"{block.rect.width:0}x{block.rect.height:0}")}, square {(ti._square==null?"-":$"{ti._square.rectTransform.rect.width:0}")}, background sprite {bg?.sprite?.name} type {bg?.type}");}catch{}
+        }
+        // strip geometry follows the game's bar (its width can change after the Block fix above)
+        float bw=bg!=null?Mathf.Max(bg.rectTransform.rect.width,CardW):CardW,sw=ti._square!=null?ti._square.rectTransform.rect.width:40f;if(sw<=1f)sw=40f;
+        if(Math.Abs(h.Bg.rectTransform.sizeDelta.x-bw)>0.5f)h.Bg.rectTransform.sizeDelta=new Vector2(bw,ExtH);
+        if(Math.Abs(h.Sq.rectTransform.sizeDelta.x-sw)>0.5f)h.Sq.rectTransform.sizeDelta=new Vector2(sw,ExtH);
+        if(ti._square!=null)
+        {   // the A / B letter centred on the whole banner
+            var letter=ti._square.GetComponentInChildren<TextMeshProUGUI>();
+            if(letter!=null&&letter.rectTransform.anchorMin==Vector2.zero&&letter.rectTransform.anchorMax==Vector2.one&&Math.Abs(letter.rectTransform.offsetMin.y+ExtH)>0.5f)
+                letter.rectTransform.offsetMin=new Vector2(letter.rectTransform.offsetMin.x,-ExtH);
         }
         var team=roster.Where(x=>x.side==ti.TeamSide).ToList();
         var vals=new[]{Num(AvgOf(team.Select(x=>(double?)x.ba))),Num(AvgOf(team.Select(x=>FaOf(fa1,x.steam)))),Num(AvgOf(team.Select(x=>FaOf(faT,x.steam))))};
-        var state=string.Join("|",vals);if(state==h.State)return;h.State=state;
-        float x=34f;var kinds=new[]{"BA","FA 1v1","FA Team"};
-        for(int i=0;i<3;i++){x+=SetPill(h.Pills[i],kinds[i],new Vector2(x,0),true)+6f;x+=SetNum(h.Nums[i],vals[i],new Vector2(x,0),true)+14f;}
+        var state=string.Join("|",vals)+"|"+sw;if(state==h.State)return;h.State=state;
+        float x=sw+12f,y=-ExtH+3f;   // children are anchored bottom-left of a top-left-pivot strip: y counts up from its bottom edge
+        h.Avg.rectTransform.anchorMin=h.Avg.rectTransform.anchorMax=TL;h.Avg.rectTransform.pivot=BL;h.Avg.rectTransform.anchoredPosition=new Vector2(x,y);x+=34f;
+        var kinds=new[]{"BA","FA 1v1","FA Team"};
+        for(int i=0;i<3;i++)
+        {
+            h.Pills[i].Rt.anchorMin=h.Pills[i].Rt.anchorMax=TL;h.Nums[i].rectTransform.anchorMin=h.Nums[i].rectTransform.anchorMax=TL;
+            x+=SetPill(h.Pills[i],kinds[i],new Vector2(x,y),true)+8f;x+=SetNum(h.Nums[i],vals[i],new Vector2(x,y),true)+16f;
+        }
     }
 
-    // ---------- the lobby itself: columns left and wider, faction rows smaller ----------
-    // Measured on his 2557 x 1388 screenshot (x 1.332): vanilla columns start at 568 / 1049 units and are 317 wide; proposal A puts them at
-    // 435 / 953, 495 wide (chat starts at 1478, the left panel ends at 390). The faction rows (FRIENDLY / ENEMY FORCES + flags) are scaled
-    // to 0.68. Each rect is logged once so the first in-game test can correct these numbers.
+    // ---------- the lobby itself: columns, empty slots, faction rows ----------
+    // Columns (Lateralus 30 Nov 17:3x "the layout for player cards is shift too far to the right"). The 0.9.9-dev.2 log shows each column is a
+    // 'Container' (Team Identifier + Player Cards) inside 'Team Left' / 'Team Right', and those have a VerticalLayoutGroup: it set the
+    // Container's x back on every rebuild, so the one-time shift of dev.2 was lost. Now the shift goes into that group's own left padding,
+    // which the game keeps, and it is corrected every pass against the measured left edge of the team banner (canvas units from the canvas
+    // centre; 1920-wide canvas). Targets from his 2560 x 1440 screenshot and the 17:4x mock-up: A starts at 580 px, B at 1270 px
+    // (435 / 952.5 units, i.e. -525 / -7.5 from the centre); both 495 wide, so A ends 22 units before B and B ends before the chat.
+    const float ColA=-525f,ColB=-7.5f;
+    static readonly Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3> corners=new(4);
+    static readonly HashSet<string> layoutSaid=new();
+    static void Say(string key,string msg){if(layoutSaid.Add(key))MelonLogger.Msg("FREEDOM_ARROW_LOBBY_LAYOUT "+msg);}
     static void LobbyLayout(TeamPanelView tv)
     {
-        layoutDone=true;
+        try{Column(tv._team1Identifier,ColA);Column(tv._team2Identifier,ColB);}catch(Exception e){Say("col-err","columns: "+e.Message);}
+        try{foreach(var s in UnityEngine.Object.FindObjectsOfType<LobbySlotView>())SlotSize(s);}catch(Exception e){Say("slot-err","slots: "+e.Message);}
+        try{Forces();}catch(Exception e){Say("forces-err","forces: "+e.Message);}
+    }
+    static void Column(TeamIdentifier id,float target)
+    {
+        if(id==null||id.WasCollected||!id.gameObject.activeInHierarchy)return;
+        var idRt=Rt(id);var box=idRt.parent==null?null:idRt.parent.GetComponent<RectTransform>();if(box==null)return;
+        var canvas=id.GetComponentInParent<Canvas>();if(canvas==null)return;var cRt=canvas.rootCanvas.GetComponent<RectTransform>();
+        idRt.GetWorldCorners(corners);float x=cRt.InverseTransformPoint(corners[0]).x-cRt.rect.center.x;
+        float err=target-x;if(Math.Abs(err)<1f){Say("col-ok-"+id.TeamSide,$"column {id.TeamSide} at {x:0} (target {target:0})");return;}
+        var col=box.parent==null?null:box.parent.GetComponent<RectTransform>();
+        var vlg=col==null?null:col.GetComponent<VerticalLayoutGroup>();
+        if(vlg!=null)
+        {
+            var p=vlg.padding;int nl=Mathf.Clamp(p.left+Mathf.RoundToInt(err),-700,700);if(nl==p.left)return;
+            Say("col-"+id.TeamSide,$"column {id.TeamSide}: banner at {x:0}, target {target:0}; {col.name} left padding {p.left} -> {nl} (alignment {vlg.childAlignment})");
+            vlg.padding=new RectOffset(nl,p.right,p.top,p.bottom);LayoutRebuilder.MarkLayoutForRebuild(col);
+        }
+        else
+        {
+            Say("col-"+id.TeamSide,$"column {id.TeamSide}: banner at {x:0}, target {target:0}; no layout group on {col?.name}, moving {box.name}");
+            box.anchoredPosition+=new Vector2(err,0);
+        }
+    }
+    // Empty slots at card size (Lateralus 30 Nov 17:3x: "the empty slots should already be sized up, right now when I switch into the slot the
+    // player card is temporarily smaller and then pops to full size"). Every team slot (LobbySlotView, the 'Player Slot' prefab) is 495 x 105
+    // whatever it holds. The empty slot (TeamPanelEmptySlot: Free / Switch team / Closed) is laid out like a card: the '+' / switch square
+    // 105 x 105 on the left, its bar 105 tall to the right, text 20 units after the square, lock / unlock / bot buttons inside the right end
+    // (they hung outside the old 316-unit slot, which is now the next column). The wait list keeps the vanilla slot.
+    static void SlotSize(LobbySlotView s)
+    {
+        if(s==null||s.WasCollected||(s.TeamSide!=TeamSide.Alpha&&s.TeamSide!=TeamSide.Bravo))return;
+        var rt=Rt(s);if(rt==null)return;var size=new Vector2(CardW,CardH);
+        if((rt.sizeDelta-size).sqrMagnitude>0.01f)rt.sizeDelta=size;
+        var le=rt.GetComponent<LayoutElement>();if(le!=null&&(le.preferredHeight!=CardH||le.preferredWidth!=CardW)){le.preferredHeight=CardH;le.preferredWidth=CardW;}
+        var vlg=rt.parent==null?null:rt.parent.GetComponent<VerticalLayoutGroup>();if(vlg!=null&&Math.Abs(vlg.spacing-SlotGap)>0.5f)vlg.spacing=SlotGap;
+        var es=s._emptySlot;if(es==null||es.WasCollected)return;
+        var ert=Rt(es);Place(ert,TL,TL,TL,Vector2.zero,size);
+        var mb=es._mainButton==null?null:es._mainButton.transform;
+        if(mb!=null)
+            for(int i=0;i<mb.childCount;i++)
+            {
+                var ch=mb.GetChild(i);var c=ch.GetComponent<RectTransform>();if(c==null)continue;
+                switch(ch.name)
+                {
+                    case "Background":case "Background Locked":Place(c,new(0,0.5f),new(1,0.5f),new(0.5f,0.5f),new(CardH/2f,0),new(-CardH,CardH));break;
+                    case "Avatar":Place(c,TL,TL,TL,Vector2.zero,new(CardH,CardH));break;
+                    case "Text":
+                        Place(c,ML,ML,ML,new(CardH+20f,0),new(300,30));
+                        var t=ch.GetComponent<TextMeshProUGUI>();if(t!=null&&t.fontSize<21.5f){t.enableAutoSizing=false;t.fontSize=22f;}
+                        break;
+                }
+            }
+        void Btn(Component b,float fromRight){if(b!=null)Place(Rt(b),new(1,0.5f),new(1,0.5f),new(1,0.5f),new(-fromRight,0),new(36,36));}
+        Btn(es._lockButton,12f);Btn(es._unlockButton,12f);Btn(es._botButton,56f);
+        if(!layoutSaid.Contains("slot"))Say("slot",$"team slots sized {CardW}x{CardH}; empty slot icon {(es._icon==null?"-":$"{es._icon.rectTransform.rect.width:0}")}");
+    }
+
+    // ---------- Friendly / Enemy forces: compact rows, several factions per team ----------
+    // Lateralus 30 Nov 17:3x: "the friendly/enemy forces was not changed as in the proposal. Also we want the host to be able to select multiple
+    // faction buttons in the friendly/enemy forces e.g. China + Russia". Each LobbyForcesSettings row loses its big FRIENDLY / ENEMY FORCES bar
+    // (its TeamIdentifier, which also carried ArrowQueue's 'avg Elo'); the flag row gets an A / B square in front and a label after it
+    // ("ANY", "RU + CN"), so the two rows sit under the map as in proposal A. No Harmony patch on LobbyForcesSettings (LobbyFlags.cs).
+    // Multi-select: the lobby already keeps a list per team (LobbyOptions.AllowedCountries: Dictionary<TeamSide, Country[]>; message
+    // NetworkLobbyService.ChangeLobbyTeamCountriesFilter(TeamSide, Country[]); decks are checked with IsAllowedCountry). The vanilla buttons
+    // send one country. For the host, a transparent button over each flag takes the click: the split flag (ANY) and a single country go
+    // through the game's own OnCountrySelected; two or more countries are sent as one list. Allowed flags get a green frame, the others are
+    // dimmed; this is drawn from the lobby's own list every pass, so every client shows what the server holds. Whether the lobby server
+    // accepts a list of two is not tested yet: the log line FREEDOM_ARROW_LOBBY_FORCES says what was sent and what came back.
+    static readonly Dictionary<int,string> CountryCode=new(){{1,"RU"},{2,"US"},{4,"CN"},{5,"EU"}};
+    static readonly Color SelGreen=new(0.27f,0.9f,0.35f);
+    static Sprite frameSprite;
+    static readonly List<UnityEngine.Events.UnityAction> forceClicks=new();
+    static Sprite FrameSprite()
+    {
+        if(frameSprite!=null&&!frameSprite.WasCollected)return frameSprite;
+        const int n=16,b=3;var t=new Texture2D(n,n,TextureFormat.RGBA32,false){name="FA_frame",hideFlags=HideFlags.DontUnloadUnusedAsset};
+        for(int y=0;y<n;y++)for(int x=0;x<n;x++)t.SetPixel(x,y,new Color(1,1,1,x<b||y<b||x>=n-b||y>=n-b?1:0));
+        t.Apply();
+        frameSprite=Sprite.Create(t,new Rect(0,0,n,n),new Vector2(0.5f,0.5f),100f,0,SpriteMeshType.FullRect,new Vector4(b+1,b+1,b+1,b+1));
+        frameSprite.hideFlags=HideFlags.DontUnloadUnusedAsset;return frameSprite;
+    }
+    static Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService LobbyService()
+    {
+        Il2CppBrokenArrow.Shared.Ecs.Services.Session.TryGetService<Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService>(out var l,false);return l;
+    }
+    static List<int> Allowed(Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService lobby,TeamSide side)
+    {
+        var r=new List<int>();var d=lobby?.State?.Options?.AllowedCountries;
+        if(d!=null&&d.ContainsKey(side)){var a=d[side];if(a!=null)foreach(var c in a)if((int)c!=0&&!r.Contains((int)c))r.Add((int)c);}
+        return r;   // empty = ANY
+    }
+    static int IdOf(string flag,LobbyForcesSettings f)
+    {
+        var cs=f._countries;if(cs!=null&&flag!=null)foreach(var c in cs)if(c!=null&&c.FlagFileName==flag)return c.Id;
+        return 0;   // the split flag is no country row: ANY
+    }
+    static void Forces()
+    {
+        var ls=UnityEngine.Object.FindObjectOfType<LobbySettings>();var box=ls==null?null:ls._forcesContainer;if(box==null)return;
+        if(box.localScale.x<0.99f)box.localScale=Vector3.one;
+        var lobby=LobbyService();if(lobby==null||lobby.LobbyId==0)return;bool host=lobby.IsHost;
+        foreach(var f in box.GetComponentsInChildren<LobbyForcesSettings>(true))
+        {
+            if(f==null||f.WasCollected)continue;
+            var side=f._teamSide;var cont=f._countryButtonsContainer;var buttons=f._countryButtons;if(cont==null||buttons==null)continue;
+            var ti=f._teamIdentifier;
+            Color teamCol=side==TeamSide.Alpha?new Color(0.25f,0.59f,0.8f):new Color(0.84f,0.2f,0.19f);
+            TMP_FontAsset font=null;
+            if(ti!=null){try{teamCol=side==TeamSide.Alpha?ti._friendlyColor:ti._enemyColor;teamCol.a=1;font=ti._title?.font;}catch{}if(ti.gameObject.activeSelf)ti.gameObject.SetActive(false);}
+            float fh=28f;foreach(var kv in buttons){var r=Rt(kv.Key);if(r!=null&&r.rect.height>1f){fh=r.rect.height;break;}}
+            // A / B square first, label last
+            var sq=cont.Find("FA_ForceSq");
+            if(sq==null)
+            {
+                var img=new GameObject("FA_ForceSq").AddComponent<Image>();img.rectTransform.SetParent(cont,false);img.raycastTarget=false;img.color=teamCol;
+                var le=img.gameObject.AddComponent<LayoutElement>();le.preferredWidth=le.minWidth=fh;le.preferredHeight=le.minHeight=fh;
+                var l=CardText(img.rectTransform,"Letter",font,18f,Color.white,true);l.rectTransform.anchorMin=Vector2.zero;l.rectTransform.anchorMax=Vector2.one;l.rectTransform.sizeDelta=Vector2.zero;
+                l.alignment=TextAlignmentOptions.Center;l.SetText(side==TeamSide.Alpha?"A":"B");sq=img.transform;
+                var hlg=cont.GetComponent<HorizontalLayoutGroup>();
+                Say("forces-"+side,$"forces row {side}: flag buttons {buttons.Count}, height {fh:0}, container {cont.name} {(hlg!=null?$"horizontal layout, spacing {hlg.spacing}":"NO horizontal layout")}");
+            }
+            if(sq.GetSiblingIndex()!=0)sq.SetAsFirstSibling();
+            var labT=cont.Find("FA_ForceLabel");TextMeshProUGUI lab;
+            if(labT==null){lab=CardText(cont,"FA_ForceLabel",font,16f,Color.white,true);var le=lab.GetComponent<LayoutElement>();le.ignoreLayout=false;le.preferredWidth=110;le.preferredHeight=fh;labT=lab.transform;}
+            else lab=labT.GetComponent<TextMeshProUGUI>();
+            if(labT.GetSiblingIndex()!=cont.childCount-1)labT.SetAsLastSibling();
+            var allowed=Allowed(lobby,side);
+            var text=allowed.Count==0?"ANY":string.Join(" + ",allowed.Select(i=>CountryCode.TryGetValue(i,out var c)?c:"#"+i));
+            if(lab!=null&&lab.text!=text)lab.SetText(text);
+            foreach(var kv in buttons)
+            {
+                var b=kv.Key;if(b==null||b.WasCollected||!b.gameObject.activeSelf)continue;
+                int id=IdOf(kv.Value,f);bool on=id==0?allowed.Count==0:allowed.Contains(id);
+                var bt=b.transform;
+                var sel=bt.Find("FA_Sel");
+                if(sel==null)
+                {
+                    var im=new GameObject("FA_Sel").AddComponent<Image>();im.rectTransform.SetParent(bt,false);im.sprite=FrameSprite();im.type=Image.Type.Sliced;im.color=SelGreen;im.raycastTarget=false;
+                    im.rectTransform.anchorMin=Vector2.zero;im.rectTransform.anchorMax=Vector2.one;im.rectTransform.sizeDelta=new Vector2(4,4);
+                    im.gameObject.AddComponent<LayoutElement>().ignoreLayout=true;sel=im.transform;
+                }
+                if(sel.gameObject.activeSelf!=on)sel.gameObject.SetActive(on);
+                var cg=b.GetComponent<CanvasGroup>()??b.gameObject.AddComponent<CanvasGroup>();float a=on?1f:0.45f;if(Math.Abs(cg.alpha-a)>0.01f)cg.alpha=a;
+                var hit=bt.Find("FA_Hit");
+                if(hit==null)
+                {
+                    var im=new GameObject("FA_Hit").AddComponent<Image>();im.rectTransform.SetParent(bt,false);im.color=new Color(0,0,0,0);im.raycastTarget=true;
+                    im.rectTransform.anchorMin=Vector2.zero;im.rectTransform.anchorMax=Vector2.one;im.rectTransform.sizeDelta=Vector2.zero;
+                    im.gameObject.AddComponent<LayoutElement>().ignoreLayout=true;
+                    var btn=im.gameObject.AddComponent<Button>();btn.targetGraphic=im;btn.transition=Selectable.Transition.None;
+                    var fs=f;var gob=b.gameObject;var cid=id;var tside=side;
+                    var ua=DelegateSupport.ConvertDelegate<UnityEngine.Events.UnityAction>(new Action(()=>ForceClick(fs,gob,tside,cid)));
+                    forceClicks.Add(ua);btn.onClick.AddListener(ua);hit=im.transform;
+                }
+                if(hit.GetSiblingIndex()!=bt.childCount-1)hit.SetAsLastSibling();
+                if(hit.gameObject.activeSelf!=host)hit.gameObject.SetActive(host);   // only the host changes the forces; others keep the game's (blocked) buttons
+            }
+        }
+    }
+    static void ForceClick(LobbyForcesSettings f,GameObject button,TeamSide side,int id)
+    {
         try
         {
-            void Col(TeamIdentifier id,Transform container,float dx)
-            {
-                if(id==null||container==null)return;
-                var idRt=id.GetComponent<RectTransform>();var cRt=container.GetComponent<RectTransform>();
-                var colT=idRt!=null&&cRt!=null&&idRt.parent==cRt.parent?idRt.parent:null;var col=colT==null?null:colT.GetComponent<RectTransform>();
-                if(!layoutLogged){foreach(var r in new[]{idRt,cRt,col})if(r!=null)MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_LAYOUT {r.name}: anchors {r.anchorMin}-{r.anchorMax} pivot {r.pivot} pos {r.anchoredPosition} size {r.sizeDelta} rect {r.rect.width:0}x{r.rect.height:0} parent {r.parent?.name} layout {(r.parent?.GetComponent<HorizontalLayoutGroup>()!=null?"H":"")}{(r.parent?.GetComponent<VerticalLayoutGroup>()!=null?"V":"")}");}
-                var target=col??cRt;
-                var hlg=target.parent==null?null:target.parent.GetComponent<HorizontalLayoutGroup>();
-                if(hlg!=null)
-                {   // the columns are laid out by the game: give each the new width and let the row keep its own padding
-                    var le=target.GetComponent<LayoutElement>()??target.gameObject.AddComponent<LayoutElement>();le.preferredWidth=CardW;le.minWidth=CardW;
-                    if(hlg.spacing>23f)hlg.spacing=23f;
-                }
-                else
-                {
-                    target.anchoredPosition+=new Vector2(dx,0);
-                    if(target.anchorMin.x==target.anchorMax.x)target.sizeDelta=new Vector2(CardW,target.sizeDelta.y);
-                }
-                if(col!=null&&cRt.anchorMin.x==cRt.anchorMax.x&&Math.Abs(cRt.sizeDelta.x-CardW)>0.5f)cRt.sizeDelta=new Vector2(CardW,cRt.sizeDelta.y);
+            var lobby=LobbyService();if(lobby==null||!lobby.IsHost||f==null||f.WasCollected)return;
+            var cur=Allowed(lobby,side);var next=new List<int>(cur);
+            if(id==0)next.Clear();else if(next.Contains(id))next.Remove(id);else next.Add(id);
+            if(next.Count==0&&cur.Count==0)return;   // already ANY
+            if(next.Count==0)
+            {   // back to ANY: the game's own path, through the split flag
+                GameObject any=null;foreach(var kv in f._countryButtons)if(IdOf(kv.Value,f)==0){any=kv.Key.gameObject;break;}
+                if(any!=null)f.OnCountrySelected(any);
             }
-            Col(tv._team1Identifier,tv._team1Container,-133f);Col(tv._team2Identifier,tv._team2Container,-96f);
-            var ls=UnityEngine.Object.FindObjectOfType<LobbySettings>();
-            var forces=ls==null?null:ls._forcesContainer;
-            if(forces!=null)
+            else if(next.Count==1){GameObject one=button;if(id!=next[0])foreach(var kv in f._countryButtons)if(IdOf(kv.Value,f)==next[0]){one=kv.Key.gameObject;break;}f.OnCountrySelected(one);}
+            else
             {
-                var fr=forces.GetComponent<RectTransform>();
-                if(!layoutLogged&&fr!=null)MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_LAYOUT forces: anchors {fr.anchorMin}-{fr.anchorMax} pivot {fr.pivot} pos {fr.anchoredPosition} size {fr.sizeDelta} rect {fr.rect.width:0}x{fr.rect.height:0} parent {fr.parent?.name}");
-                if(forces.localScale.x>0.69f)forces.localScale=new Vector3(0.68f,0.68f,1f);
+                var arr=new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Country>(next.Count);for(int i=0;i<next.Count;i++)arr[i]=(Country)(byte)next[i];
+                lobby.ChangeLobbyTeamCountriesFilter(side,arr);
             }
-            layoutLogged=true;
+            var nowList=next.Count==0?"ANY":string.Join("+",next);
+            MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_FORCES {side}: [{(cur.Count==0?"ANY":string.Join("+",cur))}] -> sent [{nowList}]{(next.Count>1?" as one list":" via the game's button")}");
+            pendingCheck=(side,nowList,Time.unscaledTime+3f);
         }
-        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_LAYOUT: "+e.Message);}
+        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_FORCES click: "+e.Message);}
+    }
+    static (TeamSide side,string sent,float at)? pendingCheck;
+    static void ForcesCheck()
+    {   // 3 s after a click: what the lobby holds now (shows whether the server took a list of two)
+        if(pendingCheck is not { } p||Time.unscaledTime<p.at)return;pendingCheck=null;
+        var lobby=LobbyService();if(lobby==null)return;var a=Allowed(lobby,p.side);var held=a.Count==0?"ANY":string.Join("+",a);
+        MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_FORCES {p.side}: lobby now holds [{held}] (sent [{p.sent}]){(held==p.sent?"":" - NOT what was sent")}");
     }
 }

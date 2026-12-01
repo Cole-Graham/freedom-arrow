@@ -1,0 +1,36 @@
+# Lobby screen: structure and the FA restyle
+
+Code: `mod/source/runtime-qa/LobbyCards.cs` (partial class `RankedMenu`), run from a menu tick every 0.5 s while in a lobby.
+Never add a Harmony patch to `LobbyForcesSettings.Init` (0.9.7-dev.9..15 lobbies hung; see `LobbyFlags.cs`).
+
+## Native structure (1.2.2.1)
+
+- `TeamPanelView`: `_team1Identifier` / `_team2Identifier` (`TeamIdentifier`), `_team1Container` / `_team2Container`.
+- Each team column is a `Container` (Team Identifier + Player Cards) inside `Team Left` / `Team Right`, which have a
+  `VerticalLayoutGroup` (0.9.9-dev.2 log, 30 Nov 2026). Setting the Container's position directly is undone on the next layout
+  rebuild; change the group's `padding` instead.
+- `TeamIdentifier`: Block (Layout) -> Background (stretched), Square -> Letter (TMP), Texts -> Title, Country. Fields `_square`,
+  `_background`, `_title`, `_country`, `_friendlyColor`, `_enemyColor`.
+- Slot = `LobbySlotView` ('Player Slot' prefab, 312 x 64): `_playerInfo` (`TeamPanelPlayerInfo`), `_emptySlot`
+  (`TeamPanelEmptySlot`, 316 x 64: MainButton -> Background / Background Locked / Avatar / Text; lock, unlock, bot and invite buttons
+  hang outside the slot), `_botSlot`, `TeamSide`, `Index`.
+- Allowed forces: `LobbySettings._forcesContainer` holds one `LobbyForcesSettings` per team: `_teamIdentifier` (the big FRIENDLY /
+  ENEMY FORCES bar), `_countryButtonsContainer`, `_countryButtons` (button -> flag file name), `_countries` (database rows:
+  Id, FlagFileName). Country ids: 0 Random (ANY, the split flag), 1 Russia, 2 USA, 4 China, 5 Eurocorp.
+- The lobby keeps a list of allowed countries per team: `LobbyState.Options.AllowedCountries` (`Dictionary<TeamSide, Country[]>`),
+  changed with `NetworkLobbyService.ChangeLobbyTeamCountriesFilter(TeamSide, Country[])` (server command 21). Decks are checked with
+  `IsAllowedCountry`. The vanilla buttons only ever send one country.
+
+## FA restyle (0.9.9 development)
+
+- Player cards 495 x 105 design units, deck dropdown native (32 tall, 4 under the card), slots 141 apart.
+- Every Alpha / Bravo slot is 495 x 105 whatever it holds, so taking a slot does not resize it. Empty slots are laid out like a
+  card; their buttons sit inside the right end.
+- Columns: left edge of the team banner held at -525 (A) and -7.5 (B) canvas units from the canvas centre (580 / 1270 px on 2560 x 1440).
+- Team banner: a 28-unit strip under the game's bar with the same sprite and colour carries the three averages; the letter is
+  centred over the whole banner.
+- Forces: the big bars are hidden; each flag row gets an A / B square and a label ("ANY", "RU + CN"). The host can allow several
+  countries: ANY and single countries go through the game's `OnCountrySelected`, two or more are sent as one list.
+  `FREEDOM_ARROW_LOBBY_FORCES` logs what was sent and, 3 s later, what the lobby holds.
+
+Not tested in a game yet (30 Nov 2026): whether the lobby server accepts a list of two or more countries.
