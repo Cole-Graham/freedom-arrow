@@ -112,9 +112,10 @@ UNIT_SET = {'ROC EC225': {'InfantrySlots': 19},
 # Shawn 28 Nov 19:5x: optics of the M60-family tanks to the FA MBT standard, sensor 23 (Medium+ 925 m after Proposal W) instead of the M60A1's 2 (700 m).
 SENSOR_SET = {'ROC CM-11': (2, 23), 'ROC CM-12': (2, 23), 'ROC M60A3 TTS': (2, 23),
               'ROC M41D': (2, 1), 'ROC Humvee GMV': (2, 1)}   # ROC checklist 30 Nov: M41D and Humvee GMV recon, Good Optics (sensor 1; was Medium 2)
-# ROC checklist 30 Nov: "Antelope needs Radar": the FA IR-SHORAD radar of the M163 PIVADS (ability 2021461, on by default), the same
-# Avenger-type layout (smoke / empty ability on the armour options, radar on the unit).
-UNIT_ABILITIES = {'ROC Antelope': [2021461]}
+# ROC checklist 30 Nov: "Antelope needs Radar", on the unit (smoke / empty ability stay on the armour options, Avenger layout).
+# Tim Gery 30 Nov 21:1x (#roc): "Modify the Antelope's radar to an SA radar, similar to the Land Sword II": the Land Sword II / SLAMRAAM
+# radar, vanilla 58 'Radar SHORAD Static' (works only when the unit stands still), instead of the M163 PIVADS's mobile 2021461 'Radar IR SHORAD'.
+UNIT_ABILITIES = {'ROC Antelope': [58]}
 REMOVED = {'ROC Patriot PAC-2'}   # ROC checklist 30 Nov: "Patriot pac 2 removed". 27 Nov 02:2x the CM-33 card was removed; 27 Nov 18:4x it comes back as a CM-32 variant (VARIANTS)
 # Shawn 27 Nov 18:0x: "make this as a customization of Mech. Riflemen rather than a separated unit" (also Marine AT -> Marine, Reserver Kestrel ->
 # Reserver). Vanilla pattern (Mech. Engineers 146 / CQC 708): the base card gets a "Squad loadout" modification (Type 7) whose options swap the whole
