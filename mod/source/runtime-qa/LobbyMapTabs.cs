@@ -45,6 +45,7 @@ static class LobbyMapTabs
         card=AccessTools.Method(panels,"Card");box=kit==null?null:AccessTools.Method(kit,"Box");applyScroll=AccessTools.Method(panels,"ApplyScroll");
         content=AccessTools.Field(panels,"_content");lines=AccessTools.Field(panels,"_lines");scroll=AccessTools.Field(panels,"_scroll");
         track=AccessTools.Field(panels,"_track");thumb=AccessTools.Field(panels,"_thumb");thumbImg=AccessTools.Field(panels,"_thumbImg");
+        if(applyScroll!=null)h.Patch(applyScroll,postfix:new HarmonyMethod(typeof(LobbyMapTabs),nameof(AfterScroll)));
         if(new object[]{card,box,applyScroll,content,lines,scroll,track,thumb,thumbImg}.Any(x=>x==null))MelonLogger.Error("FREEDOM_ARROW_LOBBY_TABS: ArrowQueue card/scroll members not found; more than 6 maps stay a text list");
         MelonLogger.Msg("FREEDOM_ARROW_LOBBY_TABS installed: Create a lobby has 1v1 / 2v2 / 3v3 / 4v4/5v5 / PvE tabs");
     }
@@ -93,9 +94,24 @@ static class LobbyMapTabs
                 x-=wdt+8f;
             }
             HideOpenBox(w);
+            if(withAll)Retitle(w);
             Cards(__args[0] as IList,__args[1]);
         }
         catch(Exception x){broken=true;MelonLogger.Error("FREEDOM_ARROW_LOBBY_TABS_FAILED: tabs not drawn. "+x.Message);}
+    }
+    // Osama 1 Dec 13:0x: in a lobby the window is "Map Selection", not "Create a lobby".
+    static void Retitle(GameObject w)
+    {
+        try
+        {
+            foreach(var t in w.GetComponentsInChildren<Il2CppTMPro.TMP_Text>(true))
+            {
+                if(t.text is "CREATE A LOBBY" or "СОЗДАТЬ ЛОББИ")t.text=t.text=="CREATE A LOBBY"?"MAP SELECTION":"ВЫБОР КАРТЫ";
+                else if(t.text.StartsWith("Your own private Scenario lobby"))t.text="Pick the map for this lobby. All also lists your custom scenarios.";
+                else if(t.text.StartsWith("Своё закрытое сценарное лобби"))t.text="Выберите карту для этого лобби. Во вкладке All — и ваши сценарии.";
+            }
+        }
+        catch(Exception x){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_TABS: title not changed: "+x.Message);}
     }
     static void HideOpenBox(GameObject w)
     {
@@ -109,6 +125,7 @@ static class LobbyMapTabs
     }
     static void Cards(IList maps,object def)
     {
+        lazyMaps=null;
         if(maps==null||maps.Count<=6||card==null||applyScroll==null)return;   // ArrowQueue draws cards itself up to 6
         try
         {
@@ -116,13 +133,11 @@ static class LobbyMapTabs
             for(int i=c.childCount-1;i>=0;i--)UnityEngine.Object.Destroy(c.GetChild(i).gameObject);
             float width=c.sizeDelta.x,left=Mathf.Max(0f,(width-3*CardW-2*ColGap)/2f);
             string defName=def?.GetType().GetProperty("Name")?.GetValue(def) as string;int defRow=-1;
-            for(int i=0;i<maps.Count;i++)
-            {
-                var m=maps[i];string name=m?.GetType().GetProperty("Name")?.GetValue(m) as string;bool isDef=defName!=null&&name==defName;
-                if(isDef)defRow=i/3;
-                card.Invoke(null,new object[]{c,m,isDef,left+(i%3)*(CardW+ColGap),(i/3)*RowPitch});
-                var made=c.GetChild(c.childCount-1);made.localScale=new Vector3(CardScale,CardScale,1f);   // pivot is its top-left corner
-            }
+            // Osama 1 Dec 13:0x ("fps in the map selection seems really low"): with All, a lobby offered 186 maps (47 FA + 139 custom), and
+            // every card with its picture was built at once (50-80 ms stutters every 1-2 s while open). Cards are now built for the rows on
+            // screen plus two below, and further rows as the box scrolls (ApplyScroll postfix).
+            lazyMaps=maps;lazyContent=c;lazyLeft=left;lazyDef=defName;lazyBuilt=0;
+            for(int i=0;i<maps.Count;i++){string name=maps[i]?.GetType().GetProperty("Name")?.GetValue(maps[i]) as string;if(defName!=null&&name==defName){defRow=i/3;break;}}
             int rows=(maps.Count+2)/3;float height=rows*RowPitch;
             c.sizeDelta=new Vector2(width,height);
             int n=Mathf.CeilToInt(height/Step);lines.SetValue(null,n);
@@ -143,12 +158,31 @@ static class LobbyMapTabs
                 thumb.SetValue(null,th.GetComponent<RectTransform>());thumbImg.SetValue(null,th.GetComponent<UnityEngine.UI.Image>());
             }
             scroll.SetValue(null,defRow>0?Mathf.Clamp(Mathf.FloorToInt(defRow*RowPitch/Step),0,Mathf.Max(0,n-7)):0);
+            BuildRows(Mathf.Max(defRow,0)+4);
             applyScroll.Invoke(null,null);
             if(!cardsLogged){cardsLogged=true;MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_TABS: {maps.Count} maps as picture cards, {rows} rows, scroll bar {(n>7?"on":"off")}");}
         }
         catch(Exception x){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_TABS: picture cards not drawn: "+(x.InnerException??x).Message);}
     }
     static bool cardsLogged;
+    static IList lazyMaps;static RectTransform lazyContent;static float lazyLeft;static string lazyDef;static int lazyBuilt;static bool scrollHooked;
+    static void BuildRows(int rows)
+    {
+        if(lazyMaps==null||lazyContent==null||lazyContent.Pointer==IntPtr.Zero)return;
+        int upTo=Mathf.Min(lazyMaps.Count,rows*3);
+        for(int i=lazyBuilt;i<upTo;i++)
+        {
+            var m=lazyMaps[i];string name=m?.GetType().GetProperty("Name")?.GetValue(m) as string;bool isDef=lazyDef!=null&&name==lazyDef;
+            card.Invoke(null,new object[]{lazyContent,m,isDef,lazyLeft+(i%3)*(CardW+ColGap),(i/3)*RowPitch});
+            var made=lazyContent.GetChild(lazyContent.childCount-1);made.localScale=new Vector3(CardScale,CardScale,1f);   // pivot is its top-left corner
+        }
+        if(upTo>lazyBuilt)lazyBuilt=upTo;
+    }
+    static void AfterScroll()
+    {
+        try{if(lazyMaps!=null&&lazyBuilt<lazyMaps.Count&&scroll.GetValue(null) is int sc)BuildRows(Mathf.FloorToInt(sc*Step/RowPitch)+4);}
+        catch(Exception x){lazyMaps=null;MelonLogger.Warning("FREEDOM_ARROW_LOBBY_TABS: more cards not built: "+(x.InnerException??x).Message);}
+    }
     static void Switch(string size)
     {
         if(broken||full==null||size==tab||Count(size)==0)return;
