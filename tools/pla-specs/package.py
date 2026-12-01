@@ -20,6 +20,8 @@ def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 # 0.9.0-dev.4 (FAModels 0.3.26 textures, ~3,700 files): --asset files stay on disk until staged, not all in memory.
 H=lambda x:digest(x) if isinstance(x,Path) else sha(x)
+# BA build 27034064 (1 Dec 2026): the build checks read the vanilla tables of the game the package targets; FA_VANILLA overrides the 1.2.2.1 copy.
+VANILLA_DIR=os.environ.get('FA_VANILLA','/home/sam/tars/work/ba-dev/replicas/codex/work/lateralus-infantry-20261110/vanilla')
 RENAMED_DLLS={f'Mods/{n}.dll':f'Mods/FA{n}.dll' for n in ('ArrowQueue','BALocalSkirmish','FlatIncomeMod','HudQuick','TeamVoice')}
 ASSET=('Mods/FAModels.dll','Mods/FAMusic.dll','Mods/FAUnitAnimationPivots.dll','UserData/FAModels/','UserData/FAMusic/','UserData/FAAssets/')
 p=argparse.ArgumentParser(description=__doc__)
@@ -195,10 +197,12 @@ with zipfile.ZipFile(base) as z:
         _rocstale={n for n in z.namelist() if n.startswith('UserData/FAModels/') and n.rsplit('/',1)[-1].startswith(('m_roc_','roc_','w_roc_')) and n not in override}
         _mk='UserData/FAModels/models.json';_mj=json.loads(Path(override[_mk]).read_bytes() if isinstance(override.get(_mk),Path) else override.get(_mk) or z.read(_mk))
         _roc=json.loads((_rocm/'roc-models.json').read_text())
+        # 0.9.9-dev.7 (1 Dec 2026): a model build over a dev base (whose Assets already carry the ROC add-on) replaces the ROC entries
+        _mj={k:v for k,v in _mj.items() if not k.startswith('ROC ')}
         assert all(k.startswith('ROC ') for k in _roc) and not set(_roc)&set(_mj),('ROC models.json entries must be new and named ROC ...',sorted(set(_roc)&set(_mj))[:5])
         _mj.update(_roc);override[_mk]=(json.dumps(_mj,indent=1,ensure_ascii=False)+'\n').encode()
         _wk='UserData/FAModels/infantry-weapons.json';_wl=json.loads(Path(override[_wk]).read_bytes() if isinstance(override.get(_wk),Path) else override.get(_wk) or z.read(_wk))
-        _rw=json.loads((_rocm/'roc-weapon-rules.json').read_text())
+        _rw=json.loads((_rocm/'roc-weapon-rules.json').read_text());_wl=[r for r in _wl if not 5000<=r['unitId']<=5999]
         assert all(5000<=r['unitId']<=5999 for r in _rw) and not {r['unitId'] for r in _wl}&{r['unitId'] for r in _rw},'ROC weapon rules must be ROC units only'
         override[_wk]=(json.dumps(_wl+_rw,indent=1,ensure_ascii=False)+'\n').encode()
         print('ROC model add-on:',len(_rf),'stage files,',len(_roc),'models.json entries,',len(_rw),'weapon rules')
@@ -471,22 +475,22 @@ _pp={**os.environ,'PYTHONPATH':str(Path(__file__).parent)+os.pathsep+os.environ.
 if carry.exists():subprocess.run([sys.executable,str(carry),view],check=True,env=_pp)   # dev.35-38 fixes still present
 # dev.93 (Osama 13 Nov 22:58): no armory-vs-multiplayer equipment fault that vanilla does not have (lost default abilities,
 # unlinked option abilities, child turrets without parents, weapons without ammo, option ids above 32767).
-subprocess.run([sys.executable,str(Path(__file__).parent/'audit_mp_equipment.py'),str(gameplay),'/home/sam/tars/work/ba-dev/replicas/codex/work/lateralus-infantry-20261110/vanilla'],check=True)
+subprocess.run([sys.executable,str(Path(__file__).parent/'audit_mp_equipment.py'),str(gameplay),VANILLA_DIR],check=True)
 # 0.9.0-dev.3 (12the12 bug report, Osama 14 Nov 14:58): a loadout swap row costs base + option, or the Arsenal overview and editor disagree.
 # 0.9.0-dev.4 (Osama 14 Nov 16:28): every battle model at most 60,000 triangles.
 subprocess.run([sys.executable,str(Path(__file__).parent/'check_battle_tris.py'),view],check=True)
 # 0.9.0-dev.7: a mount may not carry more weapons than its body slot holds in vanilla (QN-506 stall, J-20 freeze).
-subprocess.run([sys.executable,str(Path(__file__).parent/'check_slot_weapons.py'),str(gameplay),str(a.vanilla) if getattr(a,'vanilla',None) else '/home/sam/tars/work/ba-dev/replicas/codex/work/lateralus-infantry-20261110/vanilla'],check=True)
+subprocess.run([sys.executable,str(Path(__file__).parent/'check_slot_weapons.py'),str(gameplay),str(a.vanilla) if getattr(a,'vanilla',None) else VANILLA_DIR],check=True)
 # 0.9.0-dev.5 (Osama's PC 14 Nov 18:56 PST: dev.4 refused its constants, "Field type mismatch OriginalName"): the runtime's field-type
 # rule runs at build time, so a package the game would refuse can't be built.
-subprocess.run([sys.executable,str(Path(__file__).parent/'check_field_types.py'),str(gameplay),'/home/sam/tars/work/ba-dev/replicas/codex/work/lateralus-infantry-20261110/vanilla'],check=True,env={**os.environ,'PYTHONPATH':str(ROOT)+os.pathsep+os.environ.get('PYTHONPATH','')})
-subprocess.run([sys.executable,str(Path(__file__).parent/'audit_swap_prices.py'),str(gameplay),'/home/sam/tars/work/ba-dev/replicas/codex/work/lateralus-infantry-20261110/vanilla'],check=True)
-subprocess.run([sys.executable,str(Path(__file__).parent/'check_mount_weapons.py'),str(gameplay),'/home/sam/tars/work/ba-dev/replicas/codex/work/lateralus-infantry-20261110/vanilla'],check=True)
+subprocess.run([sys.executable,str(Path(__file__).parent/'check_field_types.py'),str(gameplay),VANILLA_DIR],check=True,env={**os.environ,'PYTHONPATH':str(ROOT)+os.pathsep+os.environ.get('PYTHONPATH','')})
+subprocess.run([sys.executable,str(Path(__file__).parent/'audit_swap_prices.py'),str(gameplay),VANILLA_DIR],check=True)
+subprocess.run([sys.executable,str(Path(__file__).parent/'check_mount_weapons.py'),str(gameplay),VANILLA_DIR],check=True)
 # 0.9.2-dev.1 (Osama 19 Nov 2026, QQ bug FA-003): every infantry squad has 5 HP per soldier, like vanilla.
-subprocess.run([sys.executable,str(Path(__file__).parent/'check_squad_hp.py'),str(gameplay),'/home/sam/tars/work/ba-dev/replicas/codex/work/lateralus-infantry-20261110/vanilla'],check=True)
+subprocess.run([sys.executable,str(Path(__file__).parent/'check_squad_hp.py'),str(gameplay),VANILLA_DIR],check=True)
 # 0.9.2-dev.2 (Osama 19 Nov 2026): China airborne/marine/engineer/SF cards keep at least their vanilla counterparts' armour.
-subprocess.run([sys.executable,str(Path(__file__).parent/'check_infantry_armor.py'),str(gameplay),'/home/sam/tars/work/ba-dev/replicas/codex/work/lateralus-infantry-20261110/vanilla'],check=True)
+subprocess.run([sys.executable,str(Path(__file__).parent/'check_infantry_armor.py'),str(gameplay),VANILLA_DIR],check=True)
 # Lateralus 16 Nov 2026: the dev.13 SPAAG/SAM data never reached a package; fail if queued changes are missing (lateralus/queued_checks.py).
-subprocess.run([sys.executable,str(Path(__file__).parent/'lateralus/queued_checks.py'),view,V,'/home/sam/tars/work/ba-dev/replicas/codex/work/lateralus-infantry-20261110/vanilla'],check=True)
+subprocess.run([sys.executable,str(Path(__file__).parent/'lateralus/queued_checks.py'),view,V,VANILLA_DIR],check=True)
 # The temporary complete base of a model build made from gameplay + assets (above) is this build's own scratch.
 if (_m:=out/f'.base-{a.prev}-complete.bamod').exists():_m.unlink()
