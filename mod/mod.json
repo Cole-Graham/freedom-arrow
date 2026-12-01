@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.9-dev.9",
+  "version": "0.9.9-rc.1",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.9-dev.9: dev.8 with the Nullable hook guard made log-only (dev.8 removed two working hooks: conquest shot count, FlatIncomeMod plane alert). dev.8: dev.7 fixes for the 1 Dec 2026 game update: lobbies (ArrowQueue sees the lobby), end-screen score cards, Steam avatars, vehicle models (FAModels 0.3.53), Play menu cards, test-log zip at quit, hook census in the log; ranked search blocked while in a lobby. Needs Freedom Arrow — Models and Music 0.2.127.",
+  "description": "Freedom Arrow 0.9.9-rc.1: release candidate for 0.9.9 on the 1 Dec 2026 game update (codex/development): dev.9 + Map Selection with search, jet prices/ECM/pods, GJ-11 = X-47B, deck slots, infantry and AA prices, map tags. No ROC, no test units, no UK Preview. Needs Freedom Arrow — Models and Music 0.2.129.",
   "repo": "Cole-Graham/freedom-arrow"
 }
