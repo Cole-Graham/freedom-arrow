@@ -60,7 +60,7 @@ public class Runtime : MelonMod
     internal static bool InBattle;
     public override void OnUpdate()
     {
-        CrashHandler.Beat(); CrashHandler.Tick(); conquest?.OnUpdate(); MissilePerf.Tick(); MirrorSkin.Tick(); ChinaVoice.Tick(); LogUpload.Tick(); MemoryCleanup.Tick();
+        CrashHandler.Beat(); CrashHandler.Tick(); conquest?.OnUpdate(); MissilePerf.Tick(); AirStun.Tick(); MirrorSkin.Tick(); ChinaVoice.Tick(); LogUpload.Tick(); MemoryCleanup.Tick();
         if (InBattle) return;
         MenuArt.Tick(); HangarIndoors.Tick(); DeckReorder.Tick(); DeckCodes.Tick(); HomeLinks.Tick(); MultiplayerToModLobbies.Tick(); RankedMenu.Tick(); WebsiteButton.Tick(); PartySizeWarning.Tick(); NationLayout.Tick(); LobbyFlags.Tick();   // map menu as in 0.9.7 (Osama 29 Nov 2026: "revert it to 9.7")
     }
@@ -99,6 +99,7 @@ public class Runtime : MelonMod
         AaCooldown.SceneChanged();
         SpaagWeapons.SceneChanged();
         SameUnitClaim.SceneChanged();
+        AirStun.SceneChanged();
         Dazzler.SceneChanged();
         PlaneSale.SceneChanged();
         ServerMoney.SceneChanged();
@@ -222,6 +223,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_PROJECTILE_HEALTH_FAILED: not installed; projectiles keep 1 HP. "+e.Message); }
         try { SameUnitClaim.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SAME_UNIT_CLAIM_FAILED: not installed; native targeting. "+e.Message); }
+        try { AirStun.Install(HarmonyInstance); }
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_AIR_STUN_FAILED: not installed; no air stun. "+e.Message); }
         try { TurretDiag.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_TURRET_DIAG_FAILED: "+e.Message); }
         try { LoadingScreens.Install(HarmonyInstance,Root); }

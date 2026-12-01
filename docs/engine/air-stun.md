@@ -56,6 +56,30 @@
 - **BA build:** a Freedom Arrow bar per aircraft on the owner's PC (firing and orders run there), filled from the hit's round, not from the stress value. No firing, no orders, keeps course, as decided on 25 Nov. A log line on every stun for the Skirmish check.
 - **Open:** helicopters' bar (WARNO 100), AA guns (WARNO: 2/3 of the gun's suppress on air-only round copies).
 
+## Built: AirStun.cs (Lateralus 30 Nov 2026 20:1x "A, go"; not tested in a game)
+
+**Short answer.** The owner's PC builds the bar from the missiles aimed at its aircraft. No network message is needed, and nothing is sent.
+
+---
+
+**Details:**
+- **Why not a network carrier:** the shooter's PC sends each hit to the server as `UnitGetDamage` (15) and `UnitGetStressDamage` (23) (`ShellHitSystem.DealUnitDamage`, RVA 0x7FC060). `NetworkUnitComponent.OnInMessage` (0x66EF30) ignores both codes, so the owner gets only synced health and stress. A tagged stress value would have changed real stress on the server.
+- **Why the owner still knows the round:** every guided missile aimed at a player's units reaches `MissileHitChance` on that player's PC. Player logs of 27-29 Nov: 468 tracked missiles at the logger's own units and 987 at allies, out of 56 logs.
+- **Rule:** a round counts when its `TargetType` includes planes (16) and its damage is at least 7. Guns and unguided rounds never reach the roll.
+  - Bar gain = tier value x min(1, health lost / round damage): health is read just before the missile ends and within 1 s after it.
+  - Tiers: 7-8 80, 11-13 160, 14-15 190, 16-19 265, 20+ 240.
+  - Bars: planes 255 (line 178.5), helicopters 100 (line 70). Drain 1 per second. The stun lasts at least 3 s.
+- **Effect:** a prefix on `ShootingSystem.InternalUpdate` skips a stunned aircraft's weapons. Each tick the aircraft loses `SelectedComponent`, so the player cannot give it orders and it keeps its last command.
+- **Log:** `FREEDOM_ARROW_AIR_STUN hit|stunned|recovered` lines (first 200).
+- **Cost (estimated, not measured):**
+  - Firing prefix: one set-size check per weapon per frame while nothing is stunned (about 0.02 ms per frame for 1000 weapons). A lookup otherwise.
+  - Tracker: 10 times a second, a few component reads per AA missile in flight and per aircraft with a bar. No allocation while no aircraft has a bar.
+- **Limits:**
+  - Two missiles ending at the same aircraft within the same 0.1 s share one health drop: the first one takes it all.
+  - Gun damage that lands in the same window as a missile counts toward that missile, up to its full damage.
+  - Drones (UAVs) are included; WARNO left them out.
+  - Online, test that a stunned plane cannot be re-selected through a control group and that firing stops on the owner's PC.
+
 ## Document change log
 
 - 2026-11-25 12:3x PST (America/Los_Angeles) — Created: air stun feasibility against the WARNO model (Lateralus).
@@ -63,3 +87,4 @@
 - 2026-11-25 12:5x PST (America/Los_Angeles) — Added Lateralus's decisions, why the stress bar cannot trigger the stun, and the hit hook options (proposal only).
 - 2026-11-25 13:0x PST (America/Los_Angeles) — Trigger from stress gain of any source via the pending hit queue (Lateralus).
 - 2026-11-30 19:2x PST (America/Los_Angeles) — WARNO stun bar port: Lateralus's design replaces earlier triggers and Osama's 16+ damage rule; per-hit stun table and BA tier proposal.
+- 2026-11-30 20:5x PST (America/Los_Angeles) — Built AirStun.cs: owner-side bar from tracked anti-air missiles; why no network carrier; cost estimate and limits.

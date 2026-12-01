@@ -1,0 +1,122 @@
+using System.Runtime.CompilerServices;
+using HarmonyLib;
+using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components;
+using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems;
+using Il2CppNetworkCommon.Enums.Common;
+using Il2CppBrokenArrow.Shared.Ecs.Components;
+using Il2CppDefaultEcs;
+using MelonLoader;
+using UnityEngine;
+namespace FreedomArrow;
+// Air stun, the WARNO model (Lateralus 30 Nov 2026, thread 1568104480459722894; docs/engine/air-stun.md "WARNO stun bar port").
+// Every aircraft has its own stun bar. A hit by an anti-air missile adds a fixed stun value by the round's damage tier, scaled by the share
+// of that damage the aircraft really lost (a near miss adds less). The bar drains 1 per second. While it is at or above 70% of its max
+// (plane 255 -> 178.5, helicopter 100 -> 70), and for at least 3 s after it crosses the line, the aircraft cannot fire and is dropped
+// from the player's selection, so it takes no new orders and keeps its last course. Guns and unguided rounds never stun (first version).
+// Where it runs: online, a hit is calculated on the shooter's PC and the owner only gets synced health. But every guided missile aimed at
+// a player's units goes through MissileHitChance on that player's PC (player logs 27-29 Nov: 468 tracked missiles at the logger's own
+// units), so the owner's PC sees the missile, its round and the health its aircraft lost, and builds the same bar without any network
+// message. Firing and orders only matter on the PC that runs the unit, so the bar's effect is applied there.
+static class AirStun
+{
+    const float PlaneMax=255f,HeliMax=100f,Line=0.7f,Drain=1f,MinStun=3f,Every=0.1f,Window=1.0f;
+    const int MaxTracked=256,MaxLog=200;
+    const long AircraftBit=16;   // TargetType: an anti-air round can target planes
+    // WARNO written suppress by physical-damage tier (AA_SUPPRESS_BY_PHYSICAL_DAMAGE - 25 x P), mapped to BA damage (planes 20 HP).
+    static float Tier(float damage)=>damage>=20f?240f:damage>=16f?265f:damage>=14f?190f:damage>=11f?160f:damage>=7f?80f:0f;
+    sealed class Missile{public Entity M,Target;public int Ammo;public float Damage,Hp,Gone=-1;}
+    sealed class Bar{public Entity Unit;public float Value,Max,Until;public bool Stunned;public string Name;}
+    static readonly List<Missile> missiles=new();
+    static readonly Dictionary<ulong,Bar> bars=new();
+    static volatile HashSet<ulong> stunned=new();
+    static float next,last=-1;
+    static int logged;
+    static bool broken,deselectBroken;
+    static ulong Key(Entity e)=>Unsafe.As<Entity,ulong>(ref e);
+    static float Health(Entity e)=>e.IsAlive&&e.Has<HealthComponent>()?NativeEcs.Field<HealthComponent,float>(e,"_health"):-1f;
+
+    public static void Install(HarmonyLib.Harmony harmony)
+    {
+        var shoot=AccessTools.Method(typeof(ShootingSystem),"InternalUpdate")??throw new MissingMethodException("ShootingSystem.InternalUpdate");
+        harmony.Patch(shoot,prefix:new HarmonyMethod(typeof(AirStun),nameof(ShootBefore)));
+        MelonLogger.Msg($"FREEDOM_ARROW_AIR_STUN installed: plane bar {PlaneMax} line {PlaneMax*Line}, helicopter {HeliMax} line {HeliMax*Line}, drain {Drain}/s, min {MinStun} s");
+    }
+    // Native callback, per weapon per frame (InternalUpdate(in weapon, in shooter)): a stunned aircraft's weapons skip aiming and firing.
+    public static bool ShootBefore(in Entity __1)
+    {
+        var s=stunned;if(s.Count==0)return true;
+        var e=__1;return !s.Contains(Key(e));
+    }
+    // Called by MissileHitChance at a missile's first hit-chance roll, on every PC that simulates it.
+    public static void Launch(Entity missile,Entity target,int ammo,float damage,long targetType)
+    {
+        if(broken||missiles.Count>=MaxTracked||(targetType&AircraftBit)==0||Tier(damage)<=0)return;
+        try
+        {
+            if(!target.IsAlive||!target.Has<UnitComponent>())return;
+            var type=NativeEcs.Read<UnitComponent>(target).UnitData?.Type??UnitType.None;
+            if(type!=UnitType.Aircraft&&type!=UnitType.Helicopter)return;
+            missiles.Add(new Missile{M=missile,Target=target,Ammo=ammo,Damage=damage,Hp=Health(target)});
+        }
+        catch(Exception x){Fail(x);}
+    }
+    public static void Tick()
+    {
+        if(broken)return;
+        float now=Time.time;
+        if(now<next&&now>=next-10f)return;
+        float dt=last<0||now<last?Every:Math.Min(1f,now-last);last=now;next=now+Every;
+        try
+        {
+            for(int i=missiles.Count-1;i>=0;i--)
+            {
+                var k=missiles[i];float hp=Health(k.Target);
+                if(hp<=0){missiles.RemoveAt(i);continue;}
+                if(k.M.IsAlive){k.Hp=hp;continue;}           // the last health before the missile ends
+                if(k.Gone<0)k.Gone=now;
+                float lost=k.Hp-hp;
+                if(lost>0.01f){Hit(k,lost,now);missiles.RemoveAt(i);continue;}
+                if(now-k.Gone>Window)missiles.RemoveAt(i);    // a miss: nothing lost
+            }
+            if(bars.Count==0){if(stunned.Count>0)stunned=new HashSet<ulong>();return;}
+            var snap=new HashSet<ulong>();
+            foreach(var (key,b) in bars.ToList())
+            {
+                if(!b.Unit.IsAlive||Health(b.Unit)<=0){bars.Remove(key);continue;}
+                b.Value=Math.Max(0f,b.Value-Drain*dt);
+                bool on=b.Value>=b.Max*Line||now<b.Until;
+                if(on!=b.Stunned)
+                {
+                    b.Stunned=on;
+                    if(++logged<=MaxLog)MelonLogger.Msg($"FREEDOM_ARROW_AIR_STUN {(on?"stunned":"recovered")} {b.Name} bar {b.Value:0.#}/{b.Max:0}");
+                }
+                if(b.Stunned){snap.Add(key);Deselect(b.Unit);}
+                else if(b.Value<=0)bars.Remove(key);
+            }
+            stunned=snap;
+        }
+        catch(Exception x){Fail(x);}
+    }
+    static void Hit(Missile k,float lost,float now)
+    {
+        var u=k.Target;ulong key=Key(u);
+        if(!bars.TryGetValue(key,out var b))
+        {
+            var data=NativeEcs.Read<UnitComponent>(u).UnitData;
+            bars[key]=b=new Bar{Unit=u,Max=data?.Type==UnitType.Helicopter?HeliMax:PlaneMax,Name=data?.Name??"?"};
+        }
+        float add=Tier(k.Damage)*Math.Min(1f,lost/k.Damage);
+        bool was=b.Value>=b.Max*Line;
+        b.Value=Math.Min(b.Max,b.Value+add);
+        if(!was&&b.Value>=b.Max*Line)b.Until=now+MinStun;
+        if(++logged<=MaxLog)MelonLogger.Msg($"FREEDOM_ARROW_AIR_STUN hit {b.Name} by ammo {k.Ammo} damage {k.Damage:0.#} lost {lost:0.##} stun +{add:0.#} bar {b.Value:0.#}/{b.Max:0}");
+    }
+    static void Deselect(Entity u)
+    {
+        if(deselectBroken)return;
+        try{if(u.Has<SelectedComponent>())u.Remove<SelectedComponent>();}
+        catch(Exception x){deselectBroken=true;MelonLogger.Warning("FREEDOM_ARROW_AIR_STUN deselect off: "+x.Message);}
+    }
+    public static void SceneChanged(){missiles.Clear();bars.Clear();stunned=new HashSet<ulong>();last=-1;}
+    static void Fail(Exception x){broken=true;stunned=new HashSet<ulong>();MelonLogger.Error("FREEDOM_ARROW_AIR_STUN_FAILED: off for this session. "+x.Message);}
+}
