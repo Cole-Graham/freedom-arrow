@@ -35,9 +35,27 @@ BASES=[(1,dead_center_1v1,dead_center_1v1.NAME,'Dead Center vs China','PLAN Spec
 # Osama 19 Nov 2026 23:0x: "the scenario name ... gets cut off after about 20 characters": player count and enemy first, then the map.
 # "[FA]" is kept (ThirdPartyGuard lists only [FA] maps); the lobby's PvE tab matches "[FA] PvE " (LobbyMapTabs.cs).
 FACTION_CODE={'China':'CN','USA':'US','Russia':'RU'}
+# Lateralus 1 Dec 2026 (thread 1568104480459722894): "PvE maps should always have design updates from their parent maps". The PvE maps
+# are built from their parent's current layout, so a parent's design update reaches them on the next build; its version bump must reach
+# their names too. REVISION: title -> (revision, the parent map name it is current for). A revision adds 0.1 to every PvE name of that
+# title. The build fails when a parent's name (version) has moved on: then add 1 to the revision, set the new parent name and retire the
+# old PvE names (Runtime.cs RetiredScenarios).
+REVISION={'Dead Center vs China':(0,'[FA] [1v1] Dead Center 0.3'),'Highway vs China':(0,'[FA] [2v2] Highway of Death 0.3'),
+          'Dam vs China':(0,'[FA] [3v3] Dam 0.2'),'Klaipeda Rift vs USA':(0,'[FA] [1v1] Klaipeda Rift 0.1'),
+          'Chkalovsk vs USA':(0,'[FA] [2v2] Chkalovsk Airbase 0.2'),'Baltiisk vs USA':(0,'[FA] [3v3] Baltiisk 0.2'),
+          'Jelgavas Pils vs Russia':(1,'[FA] [1v1] Jelgavas Pils 0.2'),   # Lateralus 1 Dec: [1v1] Jelgavas Pils 0.2 (Alpha, playable zone)
+          'Dead Center vs Russia':(0,'[FA] [2v2] Dead Center 0.2'),'Airport vs Russia':(0,'[FA] [4v4] Airport 0.2'),
+          'Random Dead Center 1P':(0,'[FA] [1v1] Dead Center 0.3'),'Random Dead Center 2P':(0,'[FA] [2v2] Dead Center 0.2')}
+def check_revisions():
+    parents={t:b for _,_,b,t,_ in BASES}|{f'Random Dead Center {p}P':b for p,_,b in RANDOM}
+    assert parents.keys()==REVISION.keys(),('REVISION must list every PvE title',sorted(parents.keys()^REVISION.keys()))
+    for t,b in parents.items():
+        assert REVISION[t][1]==b,(f'PvE parent of {t!r} is now {b!r} (REVISION says {REVISION[t][1]!r}): add 1 to its revision, set the new '
+                                  'parent name and retire the old PvE names in Runtime.cs RetiredScenarios')
+def ver(base,title):return f'0.{base+REVISION[title][0]}'
 def names(players,title):
-    where,enemy=title.split(' vs ')
-    n=f'[FA] PvE {players}P {FACTION_CODE[enemy]} {where} 0.2';return n,n.replace(' 0.2',' Skirmish 0.2')
+    where,enemy=title.split(' vs ');v=ver(2,title)
+    n=f'[FA] PvE {players}P {FACTION_CODE[enemy]} {where} {v}';return n,n.replace(f' {v}',f' Skirmish {v}')
 # Retired with the 0.2 names (bot slots on Bravo): runtime-qa Runtime.cs RetiredScenarios lists their GUIDs.
 OLD_NAMES=[f'[FA] [PvE] {t} vs China ({p}P){x} 0.1' for p,t in ((1,'Dead Center'),(2,'Highway of Death'),(3,'Dam')) for x in ('',' Skirmish')]
 # Random Dead Center (Osama 24 Nov 2026 03:3x PST, thread "blue dragons": "I really want to give PVE people more replay ability", "Can you
@@ -47,7 +65,8 @@ OLD_NAMES=[f'[FA] [PvE] {t} vs China ({p}P){x} 0.1' for p,t in ((1,'Dead Center'
 RANDOM=[(1,dead_center_1v1,dead_center_1v1.NAME),(2,dead_center_2v2,dead_center_2v2.NAME)]
 DOCTRINES=[t for _,_,_,t,_ in BASES]
 def random_names(players):
-    n=f'[FA] PvE {players}P Random Dead Center 0.1';return n,n.replace(' 0.1',' Skirmish 0.1')
+    v=ver(1,f'Random Dead Center {players}P')
+    n=f'[FA] PvE {players}P Random Dead Center {v}';return n,n.replace(f' {v}',f' Skirmish {v}')
 # vs AI (Osama 27 Nov 2026 20:0x-20:1x PST, bugs thread: "why not just make the ai 1 'player' like test your deck and then increase the points
 # available to it based on map", "the budget is baked in to the maps", "apply these changes and do your best"): one human slot against ONE
 # AI bot that owns the whole enemy side and pays for what it buys. Its wallet = one player's economy x the map's team size (1v1 x1 ... 4v4 x4)
@@ -66,7 +85,7 @@ def map_size(base_name):
     import re
     m=re.search(r'\[(\d)v\d\]',base_name);assert m,base_name;return int(m.group(1))
 def vsai_names(title,diff):
-    where,enemy=title.split(' vs ');return f'[FA] PvE AI {diff} {FACTION_CODE[enemy]} {where} 0.1'
+    where,enemy=title.split(' vs ');return f'[FA] PvE AI {diff} {FACTION_CODE[enemy]} {where} {ver(1,title)}'
 def vsai_budget(base_name,mult):
     k=map_size(base_name)*mult
     return dict(start=round(AI_START_POINTS*k),income=round(AI_INCOME_PER_MIN*k),cap=max(1,round(AI_MAX_UNITS*k)),scale=map_size(base_name))
@@ -74,8 +93,9 @@ VSAI_NAMES=[vsai_names(t,d) for _,_,_,t,_ in BASES for d,_ in DIFFICULTIES]
 # Local vs AI (Osama 28 Nov 2026 11:1x, bugs thread: "You can set the AI difficulty to map"; the overnight test showed the FA level had no effect
 # on the local PvE maps, whose Lua AI never saw it): the same 36 maps as Skirmish (local) flavors, wallet and cap baked in per difficulty. The
 # local setup's Difficulty row switches between the four maps of one base (LocalSkirmish.cs).
-def vsai_local_names(title,diff):return vsai_names(title,diff)[:-len(' 0.1')]+' Skirmish 0.1'
+def vsai_local_names(title,diff):v=ver(1,title);return vsai_names(title,diff)[:-len(f' {v}')]+f' Skirmish {v}'
 VSAI_LOCAL_NAMES=[vsai_local_names(t,d) for _,_,_,t,_ in BASES for d,_ in DIFFICULTIES]
+check_revisions()
 ALL_NAMES=[x for p,_,_,t,_ in BASES for x in names(p,t)]+[x for p,_,_ in RANDOM for x in random_names(p)]+VSAI_NAMES+VSAI_LOCAL_NAMES
 
 # China units of those specializations, default options (0.9.0-dev.36 data): unitId -> (ucat = CategoryType, [(modification, option)]).
