@@ -6,7 +6,7 @@
 - ECM pods (Su-34 note: "all pods cost should be 30 and +10% ecm"): pod ECM = base + 10 %; pure pod price = the sheet's pod-cost column; a bundle
   (missiles + pod) keeps its missiles' price (bundle - today's pure pod) plus the new pod price. Default loadouts unchanged.
 - CAP loadouts from his notes: FH-97A Light 20 / Heavy 40, XQ-58A Light 20, J-10C Light 25 / Heavy 90.
-- GJ-11 (X-47B note): airframe 140 and Air tab (CategoryType 6). It has no PL-15 loadout, so "+25 each" has nothing to apply to (asked).
+- GJ-11 (X-47B note): airframe 140 and Air tab (CategoryType 6); 14:0x: stealth 2.2, sensor and laser/ECM/flares ability = X-47B's. It has no PL-15 loadout, so "+25 each" has nothing to apply to (asked).
 - F-16V and F-16C Block 50 ASF: an empty inner-pylons option (his notes).
 ECM is linked, not edited: each unit's default/option ability is pointed at an existing ability row that is identical except for its ECM
 (ability-row reuse rule); a new row is made only when none exists. Runs before the S-70 = X-47B clone, inside the plb block."""
@@ -99,6 +99,17 @@ def apply(t, g, ok, rec):
     ok(U[GJ11]['HUDName'].strip() == 'GJ-11', ('GJ-11 id', U[GJ11]['HUDName']))
     out['GJ-11'] = {'airframe': (U[GJ11]['Cost'], 140), 'CategoryType': (U[GJ11]['CategoryType'], U[X47]['CategoryType'])}
     g.put('Units', GJ11, {'Cost': 140, 'CategoryType': U[X47]['CategoryType']})
+    # Osama 1 Dec 14:0x: "GJ-11 remove its ground optics and make it match the X-47B, stealth to 2.2 and give it laser and ECM and flares just like
+    # the X-47B". Stealth 2.2 in the card = raw 1/2.2 = 0.4545, the X-47B's value; sensor and default ability (laser + 15 % ECM + flares, set above)
+    # are linked to the X-47B's rows.
+    ok(abs(1 / 2.2 - U[X47]['Stealth']) < 1e-3, ('X-47B stealth is not 2.2', U[X47]['Stealth']))
+    st = {k: U[X47][k] for k in ('Stealth', 'CurrentStealth')}
+    out['GJ-11']['stealth'] = (U[GJ11]['Stealth'], st['Stealth']); g.put('Units', GJ11, st)
+    for tab, col in (('SensorUnitsJson', 'SensorId'), ('UnitAbilitiesJson', 'AbilityId')):
+        src = sorted(r[col] for r in t[tab].values() if r and r['UnitId'] == X47)
+        dst = sorted((r[col], r['Id']) for r in t[tab].values() if r and r['UnitId'] == GJ11)
+        ok(len(src) == len(dst) == 1, (tab, 'GJ-11/X-47B row count', src, dst))
+        if src[0] != dst[0][0]: out['GJ-11'][tab] = (dst[0][0], src[0]); g.put(tab, dst[0][1], {col: src[0]})
     # empty inner pylons
     for uid in EMPTY_INNER:
         mod = [m for m in M.values() if m and m['UnitId'] == uid and m['UIName'] == 'Custom_Slot_Inner_pylons']
