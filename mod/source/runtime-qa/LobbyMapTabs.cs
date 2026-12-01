@@ -64,7 +64,7 @@ static class LobbyMapTabs
         {
             if(!again)
             {
-                withAll=LobbyMapChange.Active;
+                withAll=LobbyMapChange.Active;query="";
                 full=(IList)Activator.CreateInstance(maps.GetType())!;foreach(var m in maps)full.Add(m);
                 def=__args[1];onPick=__args[2];onCancel=__args[3];mode=__args[4] as string;
                 if(!withAll&&full.Cast<object>().All(m=>SizeOf(m)==null)){full=null;return;}   // no size tags: ArrowQueue's own list
@@ -72,7 +72,7 @@ static class LobbyMapTabs
             }
             if(full==null)return;
             maps.Clear();
-            foreach(var m in full)if(In(m,tab))maps.Add(m);
+            foreach(var m in full)if(In(m,tab)&&Matches(m))maps.Add(m);
         }
         catch(Exception x){broken=true;full=null;MelonLogger.Error("FREEDOM_ARROW_LOBBY_TABS_FAILED: one list from now on. "+x.Message);}
     }
@@ -94,11 +94,45 @@ static class LobbyMapTabs
                 x-=wdt+8f;
             }
             HideOpenBox(w);
-            if(withAll)Retitle(w);
-            Cards(__args[0] as IList,__args[1]);
+            if(withAll){Retitle(w);Search(w);}
+            Cards(__args[0] as IList,__args[1],withAll);
         }
         catch(Exception x){broken=true;MelonLogger.Error("FREEDOM_ARROW_LOBBY_TABS_FAILED: tabs not drawn. "+x.Message);}
     }
+    // Osama 1 Dec 13:5x: "lets add a search button to the map selection screen on the bottom left". A search box at the bottom left of
+    // Map Selection (ArrowQueue's own ModPage.SearchField look); typing refilters the cards of the current tab in place (name contains the text,
+    // any case), and the text is kept when switching tabs.
+    static string query="";static MethodInfo searchField;static bool searchBroken;
+    static string NameOf(object m)=>m?.GetType().GetProperty("Name")?.GetValue(m) as string??"";
+    static bool Matches(object m)=>query.Length==0||NameOf(m).IndexOf(query,StringComparison.OrdinalIgnoreCase)>=0;
+    static void Search(GameObject w)
+    {
+        if(searchBroken)return;
+        try
+        {
+            searchField??=AccessTools.Method(AccessTools.TypeByName("ArrowQueue.ModPage"),"SearchField");
+            if(searchField==null){searchBroken=true;MelonLogger.Error("FREEDOM_ARROW_LOBBY_TABS: ArrowQueue search box not found; Map Selection has no search");return;}
+            var wr=w.GetComponent<RectTransform>();float h=wr!=null?wr.sizeDelta.y:700f;
+            var f=(Il2CppTMPro.TMP_InputField)searchField.Invoke(null,new object[]{w.transform,36f,h-72f,340f,38f});
+            if(f==null)return;
+            foreach(var t in f.GetComponentsInChildren<Il2CppTMPro.TMP_Text>(true))if(t.gameObject.name=="Placeholder")t.text="Search maps…";
+            f.characterLimit=40;f.text=query;
+            f.onValueChanged.AddListener((UnityEngine.Events.UnityAction<string>)(v=>Refilter(v)));
+        }
+        catch(Exception x){searchBroken=true;MelonLogger.Warning("FREEDOM_ARROW_LOBBY_TABS: search box not added: "+(x.InnerException??x).Message);}
+    }
+    static void Refilter(string v)
+    {
+        try
+        {
+            query=(v??"").Trim();if(full==null)return;
+            var list=(IList)Activator.CreateInstance(full.GetType())!;
+            foreach(var m in full)if(In(m,tab)&&Matches(m))list.Add(m);
+            Cards(list,def,true);
+        }
+        catch(Exception x){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_TABS: search failed: "+(x.InnerException??x).Message);}
+    }
+
     // Osama 1 Dec 13:0x: in a lobby the window is "Map Selection", not "Create a lobby".
     static void Retitle(GameObject w)
     {
@@ -123,10 +157,11 @@ static class LobbyMapTabs
         }
         catch(Exception x){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_TABS: open-to-search box not hidden: "+x.Message);}
     }
-    static void Cards(IList maps,object def)
+    static void Cards(IList maps,object def,bool grid=false)
     {
         lazyMaps=null;
-        if(maps==null||maps.Count<=6||card==null||applyScroll==null)return;   // ArrowQueue draws cards itself up to 6
+        // Map Selection (grid): always our picture grid, so the search box can refilter it in place; Create a lobby: ArrowQueue's own cards up to 6
+        if(maps==null||(!grid&&maps.Count<=6)||card==null||applyScroll==null)return;
         try
         {
             if(content.GetValue(null) is not RectTransform c||c==null)return;
