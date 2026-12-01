@@ -32,7 +32,7 @@ static class LobbyMapTabs
     // mod lobby is now listed by itself (ModLobbyNoGroup), with the "Show in Mod Lobbies list" box in the lobby.
     static MethodInfo card,box;static FieldInfo content,lines,scroll,track,thumb,thumbImg;static MethodInfo applyScroll;
     const float CardScale=0.8f,CardW=320f*CardScale,CardH=222f*CardScale,RowPitch=196f,ColGap=24f,Step=56f;
-    static IList full;static object def,onPick,onCancel;static string mode,tab;static bool again,broken;
+    static IList full,shown;static object def,onPick,onCancel;static string mode,tab;static bool again,broken;
     public static void Install(HarmonyLib.Harmony h)
     {
         var panels=AccessTools.TypeByName("ArrowQueue.Panels");var kit=AccessTools.TypeByName("ArrowQueue.UiKit");var page=AccessTools.TypeByName("ArrowQueue.ModPage");
@@ -73,6 +73,19 @@ static class LobbyMapTabs
             if(full==null)return;
             maps.Clear();
             foreach(var m in full)if(In(m,tab)&&Matches(m))maps.Add(m);
+            // Lateralus 1 Dec 14:5x (0.9.9-rc.1): "this menu should stay a consistent size regardless of which tab is selected ... also 1v1 has
+            // the search in a bad position". ArrowQueue's ShowMaps sizes the window from the map count: up to 6 maps a picture window of 1-2 rows
+            // (4v4/5v5 had 3 maps: one row), above that a list of (count+1)/2 lines, at most 7, with a scroll gutter only above 7 lines. The search
+            // box was placed from that height before our cards grew it (1v1, 7 maps: search in the middle of the cards). For Map Selection the
+            // list is padded to 15 entries, so ShowMaps always draws its largest list window (7 lines, 56 px each, with the gutter: 1052 x 594).
+            // The padding rows are thrown away: our picture grid is drawn from the real list (shown).
+            shown=null;
+            if(withAll)
+            {
+                shown=(IList)Activator.CreateInstance(maps.GetType())!;foreach(var m in maps)shown.Add(m);
+                object pad=maps.Count>0?maps[0]:full.Count>0?full[0]:null;
+                if(pad!=null)while(maps.Count<15)maps.Add(pad);
+            }
         }
         catch(Exception x){broken=true;full=null;MelonLogger.Error("FREEDOM_ARROW_LOBBY_TABS_FAILED: one list from now on. "+x.Message);}
     }
@@ -95,7 +108,7 @@ static class LobbyMapTabs
             }
             HideOpenBox(w);
             if(withAll){Retitle(w);Search(w);}
-            Cards(__args[0] as IList,__args[1],withAll);
+            Cards(shown??(__args[0] as IList),__args[1],withAll);
         }
         catch(Exception x){broken=true;MelonLogger.Error("FREEDOM_ARROW_LOBBY_TABS_FAILED: tabs not drawn. "+x.Message);}
     }
@@ -184,6 +197,8 @@ static class LobbyMapTabs
                 float grow=7*Step-vp.sizeDelta.y;vp.sizeDelta=new Vector2(vp.sizeDelta.x,7*Step);
                 if(vp.parent is RectTransform wr)wr.sizeDelta=new Vector2(wr.sizeDelta.x,wr.sizeDelta.y+grow);
             }
+            if(n<=7&&track.GetValue(null) is RectTransform t0&&t0!=null&&t0.gameObject.activeSelf)t0.gameObject.SetActive(false);   // padded list made one; the grid fits
+            else if(n>7&&track.GetValue(null) is RectTransform t1&&t1!=null&&!t1.gameObject.activeSelf)t1.gameObject.SetActive(true);
             if(n>7&&(track.GetValue(null) is not RectTransform t||t==null)&&vp!=null)
             {
                 var w=vp.parent;var at=vp.anchoredPosition;
