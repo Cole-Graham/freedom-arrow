@@ -14,6 +14,7 @@ CARDS = {
     'UK Ajax': ('Ajax', 16, 'M2A3 Bradley', 65, 4),
     'UK Bulldog': ('FV432 Bulldog', 185, 'M113A3', 25, 4),
     'UK Warrior 2': ('FV510 Warrior (Woodland)', 15, 'M2A2 Bradley', 50, 4),   # 1 Dec 12:0x (Osama): 'we have 2 warrior models'; Sketchfab FV510, CC-BY
+    'UK Warrior 3': ('FV510 Warrior (MILAN)', 15, 'M2A2 Bradley', 50, 4),   # 1 Dec 12:1x (Osama): 'there's a third warrior'; the FV510 .max (War Thunder-style textures)
 }
 
 
