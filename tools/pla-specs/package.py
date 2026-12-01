@@ -160,6 +160,11 @@ with zipfile.ZipFile(base) as z:
                 if old in core['sha256']:core['sha256'][new]=H(override[new])
                 whole['core_paths']=[new if x==old else x for x in whole['core_paths']]
             else:assert new in z.namelist(),('neither name in the base package',old)
+    # BA build 27034064 (Osama 1 Dec 2026 10:04: "patch our own copy"): our patched third-party DLLs (mod/source/third-party/patched, made by
+    # tools/third-party/Patcher) replace the copies in the base package.
+    for _n in ('ArrowQueue','TeamVoice','HudQuick'):
+        _f=SRC/f'third-party/patched/{_n}.dll'
+        if _f.is_file() and (f'Mods/FA{_n}.dll' not in z.namelist() or z.read(f'Mods/FA{_n}.dll')!=_f.read_bytes()):override[f'Mods/FA{_n}.dll']=_f.read_bytes()
     assert json.loads(override['mod.json'])['version']==V and json.loads(override['UserData/FreedomArrow/channel.json'])['package_version']==V
     assert not any(n.startswith(ASSET) for n in override),'models/music must not change'
     if a.famodels:override['Mods/FAModels.dll']=Path(a.famodels).read_bytes()   # complete package only; gameplay package drops asset paths
