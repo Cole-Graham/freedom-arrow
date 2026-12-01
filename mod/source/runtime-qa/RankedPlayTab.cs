@@ -173,6 +173,7 @@ static partial class RankedMenu
         bool open=cContent.gameObject.activeInHierarchy;
         if(open&&!wasOpen){openings++;checkedOpen=false;RankedTexts();}
         wasOpen=open;
+        if(open&&checkedOpen)Guard();
         if(!open||checkedOpen)return;
         if(!Done(flyMp)||!Done(flySk)||!Done(flyRk))return;
         var mr=cMp.GetComponent<RectTransform>();var sr=cSk.GetComponent<RectTransform>();var kr=cRk.GetComponent<RectTransform>();
@@ -182,6 +183,8 @@ static partial class RankedMenu
         float flewMp=Target(flyMp,mr),flewSk=Target(flySk,sr),flewRk=Target(flyRk,kr);
         float unitsPerPx=mr.rect.width/rm.width,rowWpx=3f*rm.width+2f*cHlg.spacing/unitsPerPx,want=(Screen.width-rowWpx)/2f;
         string msg=$"opening {openings}: Multiplayer flew to x {flewMp:0} and rests at x {mr.anchoredPosition.x:0}, Skirmish flew to x {flewSk:0} and rests at x {sr.anchoredPosition.x:0}, Ranked flew to x {flewRk:0} and rests at x {kr.anchoredPosition.x:0}; row starts at {rm.x:0} px, centre {want:0} px, screen {Screen.width}";
+        restMp=mr.anchoredPosition;restSk=sr.anchoredPosition;restRk=kr.anchoredPosition;guardSaid=false;
+        if(!hoverLogged){hoverLogged=true;LogHover(cMp,"Multiplayer");LogHover(cSk,"Skirmish");LogHover(cRk,"Ranked");}
         bool snap=Mathf.Abs(flewMp-mr.anchoredPosition.x)>1f||Mathf.Abs(flewSk-sr.anchoredPosition.x)>1f||Mathf.Abs(flewRk-kr.anchoredPosition.x)>1f;
         // dev.39 logs (Lateralus 22 Nov, 2560 px): the layout values put the row at 637 px, the exact centre, but the screen check measured the
         // centre as 626 and 607 px (a card still slightly scaled), moved the padding 6 and 15 units and so made a small jump. The screen check
@@ -192,6 +195,40 @@ static partial class RankedMenu
             MelonLogger.Warning($"FREEDOM_ARROW_PLAY_TAB {msg}: corrected (rest put on the flight target)");
         }
         else MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB {msg}");
+    }
+    // Lateralus 1 Dec 11:2x (dev.7, BA build 27034064): "2 of play menu buttons are getting misplaced when mousing over them": hovering
+    // Multiplayer or Skirmish dropped the card most of a screen down; our Ranked copy stayed. The row itself is placed as before (his
+    // dev.7 log: 556 / 888 / 1220, the same as in dev.4), so the game's own hover now moves the two original cards to a position kept from
+    // before our layout. Guard: once an opening is at rest, a card that leaves its resting spot by more than 40 units (a hover lift is a few
+    // units) is put back each frame, and the first time per opening it is logged with the positions. The hover animations of the three
+    // cards are written to the log once, so the next build can replace the guard with a fix at the source.
+    static Vector2 restMp,restSk,restRk;static bool guardSaid,hoverLogged;
+    static void Guard()
+    {
+        void One(Transform c,Vector2 rest,string n)
+        {
+            var rt=c.GetComponent<RectTransform>();var d=rt.anchoredPosition-rest;
+            if(Mathf.Abs(d.x)<=40f&&Mathf.Abs(d.y)<=40f)return;
+            if(!guardSaid){guardSaid=true;MelonLogger.Warning($"FREEDOM_ARROW_PLAY_TAB {n} card moved from {rest} to {rt.anchoredPosition} (hover?): put back");}
+            rt.anchoredPosition=rest;
+        }
+        try{One(cMp,restMp,"Multiplayer");One(cSk,restSk,"Skirmish");One(cRk,restRk,"Ranked");}catch{}
+    }
+    static void LogHover(Transform card,string n)
+    {
+        try
+        {
+            var gb=card.GetComponent<Il2CppBrokenArrow.Client.Ecs.UI.Galaxy.GalaxyUiBase>();if(gb==null){MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB {n} hover: no GalaxyUiBase");return;}
+            string Tree(Il2CppBrokenArrow.Client.Ecs.UI.Galaxy.GalaxyUiAnimation a,int depth)
+            {
+                if(a==null||depth>4)return "";
+                var pc=a.TryCast<Il2CppPlugins.GalaxyUI.Runtime.Animations.ParallelCollection>();
+                if(pc?._collection!=null){var parts=new List<string>();foreach(var c in pc._collection)parts.Add(Tree(c,depth+1));return "["+string.Join(", ",parts)+"]";}
+                return a.GetIl2CppType().Name;
+            }
+            MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB {n} hover: on {Tree(gb._onHover?.Animation,0)}, end {Tree(gb._onEndHover?.Animation,0)}, anchors {card.GetComponent<RectTransform>().anchorMin}-{card.GetComponent<RectTransform>().anchorMax}");
+        }
+        catch(Exception e){MelonLogger.Warning($"FREEDOM_ARROW_PLAY_TAB {n} hover log: {e.Message}");}
     }
     static bool Done(List<Il2CppPlugins.GalaxyUI.Runtime.Animations.FlyFadeIn> l){foreach(var f in l)if(!f.Completed)return false;return true;}
     static float Target(List<Il2CppPlugins.GalaxyUI.Runtime.Animations.FlyFadeIn> l,RectTransform rt)=>l.Count>0?l[0]._currentPosition.x:rt.anchoredPosition.x;
