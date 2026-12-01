@@ -1295,6 +1295,8 @@ import j50_icon_1129;j50_icon_1129.apply(t,g,ok,rec)
 import qq_sheet_1130;qq_sheet_1130.apply(t,g,ok,rec)
 # ---------- Tank pass 30 Nov (Osama 15:00): armour, prices, T-72B3AM Arena only. See tank_pass_1130.py.
 import tank_pass_1130;tank_pass_1130.apply(t,g,ok,rec)
+# ---------- Deck budget 10000 -> 11000: +250 INF and +250 SUP points on every playable spec (Lateralus 30 Nov 17:0x). See lateralus/deck_budget_1130.py.
+import deck_budget_1130;deck_budget_1130.apply(t,g,ok,rec)
 # Unit standards on the final data (docs/development/UNIT-STANDARDS.md, Lateralus 26 Nov 2026): fails on a new squad that breaks the launcher or
 # one-name-one-damage rules, and rebuilds the disposable-launcher squad rate table (squad-reload.json) from this build's squads.
 squad_reload=unit_standards.check(t,ok,rec)
