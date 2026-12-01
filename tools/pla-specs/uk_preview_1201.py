@@ -6,10 +6,9 @@ Spec 80 under Eurocorp (country 5), a copy of spec 25 Germany (Preview) with ico
 Like germany_cards_1123.py, each card is a full copy of a US unit WITH its options; stats, weapons and prices are placeholders, and the stat card
 is hidden by PreviewCards.cs. FAModels draws the UK models (work/uk-20261201; models.json key = Name). Dev builds only: the batch runs it inside g.scope('uk') (IDs from the uk block in mod/id-reservations.json) when roc_hook.dev_version."""
 UK, EURO, GERMANY = 80, 5, 25
-# Name: (HUDName, parent unit id, parent HUDName, cost, cards)
+# Name: (HUDName, parent unit id, parent HUDName, cost, cards). 1 Dec 13:0x (Osama): 'remove challenger 2 desert' -> that card is gone (model m_chal2b unused).
 CARDS = {
     'UK Challenger 2': ('Challenger 2', 191, 'M1A2 SEP v3', 265, 2),
-    'UK Challenger 2 Desert': ('Challenger 2 (Desert)', 191, 'M1A2 SEP v3', 265, 2),
     'UK Warrior': ('FV510 Warrior', 15, 'M2A2 Bradley', 50, 4),
     'UK Ajax': ('Ajax', 16, 'M2A3 Bradley', 65, 4),
     'UK Bulldog': ('FV432 Bulldog', 185, 'M113A3', 25, 4),
