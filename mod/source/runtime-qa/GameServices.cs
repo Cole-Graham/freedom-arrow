@@ -1,3 +1,4 @@
+using System.Linq;
 using Il2CppInterop.Runtime;
 using Il2CppVContainer.Unity;
 
@@ -19,7 +20,8 @@ internal static class GameServices
         float now = UnityEngine.Time.realtimeSinceStartup;
         var key = type.Pointer;
         if (cache.TryGetValue(key, out var c) && now - c.at < 2f && (c.obj == null || c.obj.Pointer != System.IntPtr.Zero)) return c.obj;
-        Il2CppSystem.Object found = null;
+        Il2CppSystem.Object found = Live(type);
+        if (found != null) { cache[key] = (found, now); return found; }
         foreach (var s in Scopes(false))
         {
             try { var con = s == null ? null : s.Container; Il2CppSystem.Object o = null; if (con != null && con.TryResolve(type, out o, null) && o != null) { found = o; break; } }
@@ -54,6 +56,41 @@ internal static class GameServices
             return o;
         }
         catch (System.Exception e) { if (!fromUiSaid) { fromUiSaid = true; MelonLoader.MelonLogger.Warning("FREEDOM_ARROW_COMPAT lobby service from the lobby screen: " + e.Message); } return null; }
+    }
+
+    // Osama 1 Dec 11:2x ("the whole lobby system isn't working"): dev.7 made the lobby but ArrowQueue said "The lobby was not created
+    // within a minute": no scope holds NetworkLobbyService, and the lobby screen is not always up. The game's own instance is caught
+    // when it connects (the same methods TeamVoice hooks) and used first, for the lobby and room services.
+    static Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService liveLobby;
+    static Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Room.NetworkRoomService liveRoom;
+    static bool liveSaid;
+    internal static void InstallLive(HarmonyLib.Harmony h)
+    {
+        var lt = typeof(Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService);
+        var rt = typeof(Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Room.NetworkRoomService);
+        int n = 0;
+        foreach (var name in new[] { "Connect", "ConnectAsync", "RefreshConnection", "GetInviteMessage", "ChangeLobbyStatus", "ChangeClientReadyStatus" })
+            foreach (var m in lt.GetMethods().Where(x => x.Name == name && x.DeclaringType == lt)) { h.Patch(m, postfix: new HarmonyLib.HarmonyMethod(typeof(GameServices), nameof(SeenLobby))); n++; }
+        foreach (var name in new[] { "Initialize", "Connect" })
+            foreach (var m in rt.GetMethods().Where(x => x.Name == name && x.DeclaringType == rt)) { h.Patch(m, postfix: new HarmonyLib.HarmonyMethod(typeof(GameServices), nameof(SeenRoom))); n++; }
+        MelonLoader.MelonLogger.Msg($"FREEDOM_ARROW_COMPAT live lobby/room service hooks: {n}");
+    }
+    static void SeenLobby(Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService __instance)
+    {
+        if (__instance == null || (liveLobby != null && liveLobby.Pointer == __instance.Pointer)) return;
+        liveLobby = __instance; cache.Clear();
+        if (!liveSaid) { liveSaid = true; MelonLoader.MelonLogger.Msg("FREEDOM_ARROW_COMPAT NetworkLobbyService caught from the game (live instance)"); }
+    }
+    static void SeenRoom(Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Room.NetworkRoomService __instance)
+    {
+        if (__instance == null || (liveRoom != null && liveRoom.Pointer == __instance.Pointer)) return;
+        liveRoom = __instance; cache.Clear();
+    }
+    static Il2CppSystem.Object Live(Il2CppSystem.Type type)
+    {
+        if (liveLobby != null && liveLobby.Pointer != System.IntPtr.Zero && type.Pointer == Il2CppType.Of<Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService>().Pointer) return liveLobby;
+        if (liveRoom != null && liveRoom.Pointer != System.IntPtr.Zero && type.Pointer == Il2CppType.Of<Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Room.NetworkRoomService>().Pointer) return liveRoom;
+        return null;
     }
 
     public static bool TryGetService<T>(out T service, bool unused = false) where T : Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase
