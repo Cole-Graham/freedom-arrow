@@ -1213,6 +1213,9 @@ import osama_t72b3_1128;osama_t72b3_1128.apply(t,g,ok,rec)
 # ---------- M3 Rangers RAWS sprint (Osama 28 Nov 21:2x; the MAAWS +0 and RPG-team point changes were undone 23:1x). See osama_rangers_1128.py.
 import osama_rangers_1128;osama_rangers_1128.apply(t,g,ok,rec)
 import unit_standards
+# ---------- Player reports 30 Nov evening: helicopter fixed extra pylon (slot 0 empty), HQ-22 own missile. See qq_sheet_1130b.py.
+import qq_sheet_1130b
+with g.scope("plb"):qq_sheet_1130b.apply(t,g,ok,rec)
 import roc_hook;roc_hook.apply(t,g,ok,rec,recheck=lambda:(disposable_launchers_1123.check(t,ok,a.vanilla),weapon_coverage_check.check(t,patches,ok),unit_standards.check(t,ok,rec)),version=V)
 # ROC audit 28 Nov 2026: helicopter-range.json lists (heliUnits, radarWeapons, radarAmmo) were built before ROC exists, so Land Sword II /
 # Tien Kung III showed no radar icon and ROC helicopters no range circle on the card (battle ranges were already right). Add the ROC rows only
