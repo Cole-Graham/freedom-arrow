@@ -18,6 +18,14 @@ ROWS = {145: ('Armor M8AGS Base', {183, 719}, {'KinArmorFront': (60, 100), 'Heat
 
 
 def apply(t, g, ok, rec):
+    # BA build 27034064: unit ids moved off new vanilla ids (port_27034064.py; M8 Thunderbolt 719 -> new id)
+    mv = {int(a): b for a, b in rec.get('port_27034064', {}).get('moved', {}).get('Units', {}).items()}
+    R = lambda i: mv.get(i, i)
+    global HP12, SEP_ROUND, PRICE, ROWS
+    HP12 = {r: {R(u) for u in us} for r, us in HP12.items()}
+    SEP_ROUND = {r: R(u) for r, u in SEP_ROUND.items()}
+    PRICE = {R(u): v for u, v in PRICE.items()}
+    ROWS = {r: (n, {R(u) for u in us}, ch) for r, (n, us, ch) in ROWS.items()}
     A = t['ArmorsJson']
     out = {}
     for row, (name, units, ch) in ROWS.items():

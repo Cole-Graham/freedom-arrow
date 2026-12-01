@@ -9,16 +9,20 @@ from pla_graph import Graph
 V='0.9.9-dev.6';PREV='0.9.3'
 # 0.9.3 (build 242, the playtest released 20 Nov 2026) was built in out/local-093r242.
 BASE=json.loads((REL/f'out/receipts/FreedomArrow-{PREV}.json').read_text())['complete']['sha256']   # the one record of builds (repo cleanup step 1)
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('--vanilla',type=Path,required=True);p.add_argument('--check',action='store_true',help='run the checks, write nothing');a=p.parse_args()
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('--vanilla',type=Path,required=True);p.add_argument('--vanilla-old',type=Path,help='BA 1.2.2.1 vanilla tables: rebase our patches onto --vanilla (port_27034064.py)');p.add_argument('--check',action='store_true',help='run the checks, write nothing');a=p.parse_args()
 base=REL/f'out/local-093r242/FreedomArrow-{PREV}-complete.bamod'
 with base.open('rb') as f:assert hashlib.file_digest(f,'sha256').hexdigest()==BASE
 z=zipfile.ZipFile(base);t={};patches={};native={}
+rec={}
+for tab,fn in FIELD_TO_FILE.items():patches[tab]=json.loads(z.read('UserData/FreedomArrow/constants/'+fn))
+# BA build 27034064 (1 Dec 2026): rebase the 0.9.3 patches from the 1.2.2.1 tables onto the new vanilla (stale copies dropped, id clashes moved).
+import port_27034064;PORT_MOVED=port_27034064.rebase(patches,a.vanilla_old,a.vanilla,rec) if a.vanilla_old else {}
 for tab,fn in FIELD_TO_FILE.items():
-    t[tab]={r['Id']:r for r in json.loads((a.vanilla/(tab+'.json')).read_text())};native[tab]=set(t[tab]);patches[tab]=json.loads(z.read('UserData/FreedomArrow/constants/'+fn))
+    t[tab]={r['Id']:r for r in json.loads((a.vanilla/(tab+'.json')).read_text())};native[tab]=set(t[tab])
     for k,v in patches[tab].items():
         if v is None:t[tab].pop(int(k),None)
         else:t[tab].setdefault(int(k),{'Id':int(k)}).update(v)
-g=Graph(t,patches,native);U=t['Units'];checks=0;rec={}
+g=Graph(t,patches,native);U=t['Units'];checks=0
 def ok(c,l):
     global checks
     assert c,l;checks+=1
