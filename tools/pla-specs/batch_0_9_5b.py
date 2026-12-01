@@ -1322,6 +1322,9 @@ import osama_ptl02_cost_1130;osama_ptl02_cost_1130.apply(t,g,ok,rec)
 qq_answers_1130.rename(t,g,ok,rec)
 # ---------- Deck budget 10000 -> 10500: +125 INF and +125 SUP points on every playable spec (Lateralus 30 Nov 17:0x, corrected 1 Dec 13:4x). See lateralus/deck_budget_1130.py.
 import deck_budget_1130;deck_budget_1130.apply(t,g,ok,rec)
+# ---------- Airframe prices, ECM and ECM pods from Osama's Jet pricing (ECM rule) tab (Osama 1 Dec 13:5x "1. Yes"). See osama_jet_ecm_1201.py.
+import osama_jet_ecm_1201
+with g.scope("plb"):osama_jet_ecm_1201.apply(t,g,ok,rec)
 # ---------- S-70 Okhotnik = X-47B airframe, now and later (Osama 30 Nov 20:1x). KEEP THIS AFTER EVERY OTHER DATA MODULE. See s70_x47_clone_1130.py.
 import s70_x47_clone_1130;s70_x47_clone_1130.apply(t,g,ok,rec)
 # Unit standards on the final data (docs/development/UNIT-STANDARDS.md, Lateralus 26 Nov 2026): fails on a new squad that breaks the launcher or
