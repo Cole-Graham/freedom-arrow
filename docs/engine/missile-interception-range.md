@@ -58,7 +58,20 @@ Callers include the target evaluation, shell selection, missile spawn and `IsKin
 - The BattleSystemSettings multipliers are from the 13 Nov decode (pre-1.2.2.1).
 - Nothing here has been measured in a match.
 
+## 6. "Hypersonic" missiles: why the fast ones are hard to intercept (1 Dec 2026)
+
+**Short answer:** our hypersonics are two different kinds of round. The air-launched ones (Kh-47M2 Kinzhal, AGM-183A ARRW, YJ-21, MAKO) are vanilla-style cruise missiles (`TrajectoryType` 200) that loft to 2506 m at 85° and then dive almost straight down. Vanilla flies the Kinzhal at 1000; FA set all of them to 600 on 24 Nov (1631c9b9, 41127521) so that SAMs engage. The ground ones (DF-17/ZF, LRHW Dark Eagle) are ballistic (`TrajectoryType` 300) at 1200, acceleration 300 (vanilla ballistics 800 / 100). Every SAM interceptor in the data flies at 800.
+
+*Details (data read from the 0.9.9 development batch; mechanics from code reads; nothing measured in a match):*
+- **Engage only if the interceptor arrives in time.** `IsKinematicallyAbleToInterceptTarget` (section 2) predicts the intercept time and requires it to be no longer than the target's remaining flight. A cruise missile in its near-vertical dive from 2506 m has about 2506 / v seconds left: 2.5 s at 1000, 3.1 s at 800, 4.2 s at 600. An HQ-9 / PAC-2 class round (acceleration 300, MaxSpeed 800) needs about 2.7 s just to reach full speed (about 1070 m flown). That is the likely reason a 1000-speed dive is rarely engaged and 600 is (calculated, not measured).
+- **Lead needs speed.** BAManager's notes (third-party TrajectoryEditorMod 1.2.7, source read only, not run) give `START_LEAD_MISSILE_SPEED_PROPORTION` 0.4 and `FULL_LEAD_MISSILE_SPEED_PROPORTION` 0.9: an interceptor leads its target only from 40 % of its MaxSpeed, fully from 90 %. While accelerating it chases where the target is, which loses against a faster target.
+- **Ballistic window.** Type 300 rounds can be engaged only between `INTERCEPTION_MINIMAL_TRAJECTORY_PROPORTION` 0.33 and `..._MAXIMAL_...` 1.0 of their trajectory; apex `BALLISTIC_MISSILES_APOAPSIS` 2500 m. These are global `BattleSystemSettings`, not per round. A type 300 path is precomputed (`TrajectoryStruct.PointHeights`, one height per `DistanceDelta`); BAManager reshapes it per round in a `ProjectileSpawnerHelper.SpawnTrajectoryShell` prefix and scales `ShellSpawnData.InitialSpeed` in `SpawnTrajectoryShell` / `SpawnMissile` prefixes.
+- **Missile speed after the motor.** After `BurnTime` a guided missile loses `MISSILE_DECELERATION_PROPORTION` 0.13 × MaxSpeed per second and dies below `MISSILE_DEATH_SPEED_PROPORTION` 0.3 × MaxSpeed.
+- **Levers (proposals, none built):** a terminal-phase speed hook (fast climb and cruise, slower final dive, as the real Kinzhal); per-round interception window for type 300; faster anti-ballistic interceptors (PAC-3, SM-6, HQ-9, S-300/400 class); or a different height profile. Each needs a Skirmish test with SAM engagement logging.
+- The game updated on 1 Dec 2026 (Steam build 27034064); re-check these settings and RVAs after the port.
+
 ## Document change log
 
 - 2026-11-24 14:4x PST (America/Los_Angeles) — New: missile altitude levels, the anti-missile range formula and the search radius (Lateralus asked whether High or Low range is used).
 - 2026-11-24 15:0x PST (America/Los_Angeles) — Corrected: two rounds do set `SeadProjectileRangeOverride` (1100: vanilla AIM-9 ground on SLAMRAAM/MML/NASAMS, FA HHQ-10); added their worked example (Lateralus asked for a unit with a factor other than 1.0).
+- 2026-12-01 10:3x PST (America/Los_Angeles) — Added section 6: hypersonic rounds, why fast ones are hard to intercept, BAManager findings (Lateralus asked).
