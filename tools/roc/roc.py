@@ -370,7 +370,8 @@ SQUADS = {
     'ROC Reserver Kestrel': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 144}),
     # ROC checklist 30 Nov: "SF scout change loadout to Scout (something simple)": rifles only (was 1 Javelin, 3 rounds)
     # Tim Gery 30 Nov 02:2x (#roc): "Convert SF Scout to Reserve Scout: 3 personnel, 3 T65K2 rifles, 3 M72A3 LAWs" (T65K2 600 rounds a man, as the Reserver)
-    'ROC SF Scout': (3, 6, [('T65K2', 3)], [('M72A3 LAW', 3)], {'T65K2': 1800, 'M72A3 LAW': 3}),   # Tim Gery 30 Nov 02:3x: armour 6   # Osama 29 Nov 03:3x: regular Javelin, 3 rounds (swapped with the FGM-148 Team; was Javelin LWCLU x4)
+    # Tim Gery 30 Nov 21:2x (#roc): "The ROC Reserve Scout's M72A3 has been changed to the Kestrel-1" (same 3 carriers, 1 round each)
+    'ROC SF Scout': (3, 6, [('T65K2', 3)], [('Kestrel-1', 3)], {'T65K2': 1800, 'Kestrel-1': 3}),   # Tim Gery 30 Nov 02:3x: armour 6   # Osama 29 Nov 03:3x: regular Javelin, 3 rounds (swapped with the FGM-148 Team; was Javelin LWCLU x4)
     # ROC checklist 30 Nov: "SF Section remove AXMC": its man takes a T91 CQC (480 rounds like the others)
     'ROC SF Section': (6, 10, [('T91 CQC', 5), ('T75 SFAW', 1)], [('APILAS', 4), ('M1014', 1)],
                        {'T91 CQC': 2400, 'T75 SFAW': 1200, 'APILAS': 4, 'M1014': 80}),
