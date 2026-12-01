@@ -17,34 +17,44 @@ static class SupportSlots
     public static void Install(HarmonyLib.Harmony h)
     {
         h.Patch(AccessTools.Method(typeof(Deck),nameof(Deck.GetMaxCategoryPointsOrSlots)),postfix:new HarmonyMethod(typeof(SupportSlots),nameof(After)));
-        // Game 27034064 (1 Dec 2026) made the constructor Deck(data, dbService, gameConfig); the old Deck(data) hook no longer ran, so saved decks
-        // kept 7 INF slots (Lateralus 1 Dec: "existing decks didn't automatically get the additional infantry slot"). Every managed constructor
-        // that takes the deck data is patched, so the next signature change cannot silently skip it.
-        var ctors=AccessTools.GetDeclaredConstructors(typeof(Deck)).Where(c=>c.GetParameters().Length>0&&c.GetParameters()[0].ParameterType==typeof(DeckDataModel)).ToList();
-        foreach(var c in ctors)h.Patch(c,postfix:new HarmonyMethod(typeof(SupportSlots),nameof(Grow)));
-        if(ctors.Count==0)MelonLogger.Error("FREEDOM_ARROW_SUPPORT_SLOTS: no Deck(DeckDataModel, ...) constructor; saved decks do not get new slots");
-        MelonLogger.Msg($"FREEDOM_ARROW_SUPPORT_SLOTS: every open tab 7 slots, INF 8, SUP and RECON {7+Extra} (vanilla: spec sum capped at 7); saved-deck grow on {string.Join(", ",ctors.Select(c=>"Deck("+string.Join(",",c.GetParameters().Select(x=>x.ParameterType.Name))+")"))}");
+        // Saved decks get the new slots (dev.30; 0.9.9 INF 8). Game 27034064 (1 Dec 2026): the Deck constructor became Deck(data, dbService,
+        // gameConfig) and a Harmony patch on it never runs (rc.1 log: "Failed to init IL2CPP patch backend" for that .ctor, no grow line;
+        // Lateralus 1 Dec: "the additional infantry slot is still not being added to existing decks"). The slots are now added to the deck data
+        // instead: to every deck the game has just loaded (DeckService.InitAllDeckDataModels postfix, AllValidDecks) and to any deck the game
+        // opens (DeckService.CreateDeck(DeckDataModel) prefix, which also covers decks added later).
+        h.Patch(AccessTools.Method(typeof(DeckService),nameof(DeckService.InitAllDeckDataModels)),postfix:new HarmonyMethod(typeof(SupportSlots),nameof(AfterLoad)));
+        h.Patch(AccessTools.Method(typeof(DeckService),nameof(DeckService.CreateDeck),new[]{typeof(DeckDataModel)}),prefix:new HarmonyMethod(typeof(SupportSlots),nameof(BeforeOpen)));
+        MelonLogger.Msg($"FREEDOM_ARROW_SUPPORT_SLOTS: every open tab 7 slots, INF 8, SUP and RECON {7+Extra} (vanilla: spec sum capped at 7); saved decks topped up at load and open");
     }
+    static int Slots(UnitCategoryType c)=>c==UnitCategoryType.Recon||c==UnitCategoryType.Support?7+Extra:c==UnitCategoryType.Infantry?8:7;
+    static void AfterLoad(DeckService __instance)
+    {
+        try{var all=__instance.AllValidDecks;int n=all==null?0:all.Length,g0=grown;for(int i=0;i<n;i++)Grow(all[i]);MelonLogger.Msg($"FREEDOM_ARROW_SUPPORT_SLOTS: {n} loaded deck(s) checked, {grown-g0} tab(s) topped up");}
+        catch(System.Exception e){MelonLogger.Error("FREEDOM_ARROW_SUPPORT_SLOTS load top-up failed: "+e.Message);}
+    }
+    static void BeforeOpen(DeckDataModel deckModel)=>Grow(deckModel);
     // dev.30 (Osama, 7 November 2026): a saved deck keeps the slot arrays in its file (DeckDataModel "set2"), so decks
     // saved before dev.21 still showed 7 RECON and SUP slots. When a deck opens, a tab with fewer slots than the current
     // count gets empty slots at the end (new DeckSlotModel with only Category and SlotIndex, as CreateDeckDataModel makes
     // them), through the game's own Deck.ApplyResize. Cards and their order are not touched; a tab is never shortened.
+    // A tab that is open (has slots) and has fewer than the current count gets empty slots at the end. A closed tab (0 slots) stays closed.
+    // In memory only: the file changes when the player saves the deck (DeckFolder keeps load-time saves off).
     static int grown;
-    static void Grow(Deck __instance)
+    static void Grow(DeckDataModel m)
     {
+        if(m==null)return;
         try
         {
+            var data=m.Cast<IDeckDataModel>();
             foreach(var cat in Deck.GetCategories())
             {
-                int max=Deck.GetMaxCategoryPointsOrSlots(__instance.Specs,cat,true);
-                var data=__instance.Data.Cast<IDeckDataModel>();
                 var cur=Deck.GetCategorySlots(data,cat);
-                int have=cur==null?0:cur.Length;
-                if(max<=have)continue;
+                int have=cur==null?0:cur.Length,max=Slots(cat);
+                if(have==0||max<=have)continue;
                 var arr=new Il2CppReferenceArray<DeckSlotModel>(max);
                 for(int i=0;i<max;i++)arr[i]=i<have?cur[i]:new DeckSlotModel{Category=cat,SlotIndex=i};
                 Deck.ApplyResize(data,cat,arr);
-                if(++grown<=20)MelonLogger.Msg($"FREEDOM_ARROW_SUPPORT_SLOTS: deck '{__instance.Name}' {cat} {have} -> {max} slots");
+                if(++grown<=20)MelonLogger.Msg($"FREEDOM_ARROW_SUPPORT_SLOTS: deck '{m.Name}' {cat} {have} -> {max} slots");
             }
         }
         catch(System.Exception e){MelonLogger.Error("FREEDOM_ARROW_SUPPORT_SLOTS deck grow failed: "+e.Message);}
@@ -57,7 +67,7 @@ static class SupportSlots
         if(!slots||__result<=0)return;
         bool recon=categoryType==UnitCategoryType.Recon,sup=categoryType==UnitCategoryType.Support,inf=categoryType==UnitCategoryType.Infantry;
         int was=__result;
-        __result=recon||sup?7+Extra:inf?8:7;
+        __result=Slots(categoryType);
         if(!(recon||sup)||(recon?saidRecon:said))return;
         if(recon)saidRecon=true;else said=true;
         MelonLogger.Msg($"FREEDOM_ARROW_SUPPORT_SLOTS: first {(recon?"RECON":"SUP")} tab read {was} -> {__result}");
