@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.9-rc.1",
+  "version": "0.9.9-rc.2",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.9-rc.1: release candidate for 0.9.9 on the 1 Dec 2026 game update (codex/development): dev.9 + Map Selection with search, jet prices/ECM/pods, GJ-11 = X-47B, deck slots, infantry and AA prices, map tags. No ROC, no test units, no UK Preview. Needs Freedom Arrow — Models and Music 0.2.129.",
+  "description": "Freedom Arrow 0.9.9-rc.2: 0.9.9 release candidate 2 (codex/development): rc.1 + Map Selection same size on every tab with the search box bottom left, AA Troopers 50 / armour 6 and US Troopers AA 55, saved decks topped up to the new infantry/support/recon slots at load, FH-97A and GJ-11 CAP loadouts (PL-15, 6x PL-16). No ROC, no test units, no UK Preview. Needs Freedom Arrow — Models and Music 0.2.129.",
   "repo": "Cole-Graham/freedom-arrow"
 }
