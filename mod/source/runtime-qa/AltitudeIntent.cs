@@ -52,6 +52,9 @@ static class AltitudeIntent
 {
     const byte PlaneLow=1,HeliLow=1;
     static readonly Color Yellow=new(1f,0.85f,0.1f,1f);
+    // climbing (arrow up) is green, descending stays yellow (Lateralus 1 Dec 00:0x: "change the climbing altitude indicator (up arrow) from
+    // yellow to green. I still want the descending arrow to be yellow")
+    static readonly Color Green=new(0.3f,0.9f,0.35f,1f);
     sealed class Saved{public GameObject Icon;public Image[] Images;public Color[] Colors;public Quaternion Rotation;}
     // Intent: +1 down (to low), -1 up (to high), 0 none. Ordered: an altitude order has been seen for this unit.
     sealed class Track{public byte LastOrder;public sbyte Intent;public bool Ordered;public bool Strike;public float Since;public float NextSnapshot;}
@@ -179,13 +182,13 @@ static class AltitudeIntent
     {
         var s=Original(icon);changed[k]=icon.Pointer;
         if(!icon.activeSelf)icon.SetActive(true);
-        bool any=false;
+        bool any=false;var col=up?Green:Yellow;
         for(int i=0;i<s.Images.Length;i++)
         {
             var c=s.Colors[i];float max=Mathf.Max(c.r,Mathf.Max(c.g,c.b)),min=Mathf.Min(c.r,Mathf.Min(c.g,c.b));
-            if(max-min>0.25f){s.Images[i].color=new Color(Yellow.r,Yellow.g,Yellow.b,c.a);any=true;}
+            if(max-min>0.25f){s.Images[i].color=new Color(col.r,col.g,col.b,c.a);any=true;}
         }
-        if(!any&&s.Images.Length>0)s.Images[0].color=new Color(Yellow.r,Yellow.g,Yellow.b,s.Colors[0].a);
+        if(!any&&s.Images.Length>0)s.Images[0].color=new Color(col.r,col.g,col.b,s.Colors[0].a);
         icon.transform.localRotation=up?s.Rotation*Quaternion.Euler(0,0,180):s.Rotation;
         Log("shown_"+(plane?"plane_":"heli_")+(up?"up":"down"),new{images=s.Images.Select((x,i)=>new{name=x.name,color=s.Colors[i].ToString()}).ToArray()});
     }
@@ -214,7 +217,7 @@ static class AltitudeIntent
             if(s.Icon==null){originals.Remove(ptr);continue;}
             // Only this code's own marks: the yellow colour, or the icon turned over. Other changes belong to the game.
             bool turned=Quaternion.Angle(s.Icon.transform.localRotation,s.Rotation)>170f;
-            bool yellow=s.Images.Any(x=>x!=null&&Mathf.Abs(x.color.r-Yellow.r)<0.01f&&Mathf.Abs(x.color.g-Yellow.g)<0.01f&&Mathf.Abs(x.color.b-Yellow.b)<0.01f);
+            bool yellow=s.Images.Any(x=>x!=null&&new[]{Yellow,Green}.Any(k=>Mathf.Abs(x.color.r-k.r)<0.01f&&Mathf.Abs(x.color.g-k.g)<0.01f&&Mathf.Abs(x.color.b-k.b)<0.01f));   // ours: yellow or green
             if(!turned&&!yellow)continue;
             Trace("icon_left_modified",new{turned,yellow,rotation=s.Icon.transform.localEulerAngles.z,original=s.Rotation.eulerAngles.z});
             Put(ptr,null);

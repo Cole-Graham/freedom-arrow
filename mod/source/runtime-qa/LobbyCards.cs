@@ -41,7 +41,7 @@ static partial class RankedMenu
     static readonly Color Gold=new(0.839f,0.675f,0.227f),GoldText=new(0.149f,0.118f,0.031f),PillRed=new(0.839f,0.204f,0.188f),CardGrey=new(0.66f,0.67f,0.66f);
     sealed class Pill{public RectTransform Rt;public Image Bg;public TextMeshProUGUI Label;public string Kind="";}
     sealed class CardUi{public RectTransform Root;public Pill Src,P2,P3;public TextMeshProUGUI SrcElo,E2,E3;public Sprite VanillaEp;public string VanillaRank;public bool EpSwapped;public string State="";}
-    sealed class HeadUi{public RectTransform Rt;public Image Bg,Sq;public TextMeshProUGUI Avg;public Pill[] Pills;public TextMeshProUGUI[] Nums;public string State="";}
+    sealed class HeadUi{public RectTransform Rt;public Image Bg;public TextMeshProUGUI Avg;public Pill[] Pills;public TextMeshProUGUI[] Nums;public string State="";}
     static readonly Dictionary<IntPtr,CardUi> cards=new();
     static readonly Dictionary<IntPtr,HeadUi> heads=new();
     static readonly Dictionary<string,double> fa1=new(),faT=new();static string parsed1="",parsedT="";
@@ -364,7 +364,8 @@ static partial class RankedMenu
     // The game's bar is Block (inside the Team Identifier, which starts 40 units further left): Background (stretched over Block) + Square
     // (the A / B letter) + Texts. The banner grows by ExtH downwards: the Background image itself is stretched ExtH below Block, so it stays
     // one picture (dev.3 drew a separate strip under the Team Identifier, 40 units off - Lateralus 30 Nov 19:4x "banner is disjointed"),
-    // a square of the letter's colour continues the A / B block, and the letter is centred on the whole height. The strip carries
+    // and the A / B letter stays in the game's own square (Lateralus 1 Dec 00:2x: the extra square under it covered part of the letter
+    // and lagged a frame behind a side swap, "can we just remove them?" - removed; the letter is put back if dev.5-7 moved it). The strip carries
     // "avg [BA] n [FA 1v1] n [FA Team] n"; ArrowQueue's own "avg Elo" is hidden wherever it sits in the bar (it was the BA average twice).
     // The strip sits in the gap the averages line used before, so the cards do not move.
     const float ExtH=28f;
@@ -395,31 +396,26 @@ static partial class RankedMenu
             r.anchorMin=r.anchorMax=BL;r.pivot=TL;r.anchoredPosition=Vector2.zero;r.sizeDelta=new Vector2(CardW,ExtH);
             go.AddComponent<LayoutElement>().ignoreLayout=true;
             var ext=new GameObject("FA_BannerBg").AddComponent<Image>();ext.rectTransform.SetParent(r,false);ext.raycastTarget=false;
-            var sq=new GameObject("FA_BannerSq").AddComponent<Image>();sq.rectTransform.SetParent(r,false);sq.raycastTarget=false;
             ext.sprite=bg.sprite;ext.type=Image.Type.Simple;ext.color=bg.color;ext.gameObject.SetActive(!stretched);   // only if the game's picture cannot be stretched
-            if(ti._square!=null){sq.sprite=ti._square.sprite;sq.type=ti._square.type;sq.color=ti._square.color;}
-            foreach(var im in new[]{ext,sq}){var e=im.rectTransform;e.anchorMin=e.anchorMax=TL;e.pivot=TL;e.anchoredPosition=Vector2.zero;}
+            foreach(var im in new[]{ext}){var e=im.rectTransform;e.anchorMin=e.anchorMax=TL;e.pivot=TL;e.anchoredPosition=Vector2.zero;}
             var font=ti._title!=null?ti._title.font:null;
             var lab=CardText(r,"FA_Num",font,13f,new Color(0.85f,0.87f,0.85f),false);lab.SetText("avg");lab.rectTransform.sizeDelta=new Vector2(30,22);
-            h=new HeadUi{Rt=r,Bg=ext,Sq=sq,Avg=lab,Pills=new[]{MakePill(r,font),MakePill(r,font),MakePill(r,font)},Nums=new[]{CardText(r,"FA_Num",font,15f,Color.white,true),CardText(r,"FA_Num",font,15f,Color.white,true),CardText(r,"FA_Num",font,15f,Color.white,true)}};
+            h=new HeadUi{Rt=r,Bg=ext,Avg=lab,Pills=new[]{MakePill(r,font),MakePill(r,font),MakePill(r,font)},Nums=new[]{CardText(r,"FA_Num",font,15f,Color.white,true),CardText(r,"FA_Num",font,15f,Color.white,true),CardText(r,"FA_Num",font,15f,Color.white,true)}};
             heads[ti.Pointer]=h;
             try{MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_LAYOUT banner {ti.TeamSide}: header {rt.rect.width:0}x{rt.rect.height:0}, block {block.rect.width:0}x{block.rect.height:0} at {LocalMin(block,rt).x:0} in the header, square {(ti._square==null?"-":$"{ti._square.rectTransform.rect.width:0}")}, background {(stretched?"stretched":"own strip")} sprite {bg.sprite?.name} type {bg.type}");}catch{}
         }
         // the game recolours its square and bar when the player changes side (your side is always FRIENDLY / blue): follow it every pass
         // (dev.4 kept the first colour: "a blue and red square when the banners swap")
-        if(ti._square!=null&&(h.Sq.color!=ti._square.color||h.Sq.sprite!=ti._square.sprite)){h.Sq.color=ti._square.color;h.Sq.sprite=ti._square.sprite;}
         if(h.Bg.color!=bg.color||h.Bg.sprite!=bg.sprite){h.Bg.color=bg.color;h.Bg.sprite=bg.sprite;}
         float bw=block.rect.width,sx=0,sw=40f;
         if(ti._square!=null){var sr=ti._square.rectTransform;if(sr.rect.width>1f){sw=sr.rect.width;sx=LocalMin(sr,block).x;}}
         if(Math.Abs(h.Rt.sizeDelta.x-bw)>0.5f)h.Rt.sizeDelta=new Vector2(bw,ExtH);
         if(Math.Abs(h.Bg.rectTransform.sizeDelta.x-bw)>0.5f)h.Bg.rectTransform.sizeDelta=new Vector2(bw,ExtH);
-        if(Math.Abs(h.Sq.rectTransform.sizeDelta.x-sw)>0.5f)h.Sq.rectTransform.sizeDelta=new Vector2(sw,ExtH);
-        if(Math.Abs(h.Sq.rectTransform.anchoredPosition.x-sx)>0.5f)h.Sq.rectTransform.anchoredPosition=new Vector2(sx,0);
         if(ti._square!=null)
-        {   // the A / B letter centred on the whole banner
+        {   // the A / B letter in its own square (undo the dev.5-7 stretch over the strip)
             var letter=ti._square.GetComponentInChildren<TextMeshProUGUI>();
-            if(letter!=null&&letter.rectTransform.anchorMin==Vector2.zero&&letter.rectTransform.anchorMax==Vector2.one&&Math.Abs(letter.rectTransform.offsetMin.y+ExtH)>0.5f)
-                letter.rectTransform.offsetMin=new Vector2(letter.rectTransform.offsetMin.x,-ExtH);
+            if(letter!=null&&letter.rectTransform.anchorMin==Vector2.zero&&letter.rectTransform.anchorMax==Vector2.one&&Math.Abs(letter.rectTransform.offsetMin.y+ExtH)<0.5f)
+                letter.rectTransform.offsetMin=new Vector2(letter.rectTransform.offsetMin.x,0);
         }
         var team=roster.Where(x=>x.side==ti.TeamSide).ToList();
         var vals=new[]{Num(AvgOf(team.Select(x=>(double?)x.ba))),Num(AvgOf(team.Select(x=>FaOf(fa1,x.steam)))),Num(AvgOf(team.Select(x=>FaOf(faT,x.steam))))};
