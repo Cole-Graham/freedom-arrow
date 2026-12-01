@@ -13,11 +13,11 @@ ARMOR = {  # armour row: (unit that must be its only user, fields)
     2001818: (983, {'KinArmorFront': 500, 'HeatArmorFront': 700}),                                               # XM30
     2009657: (938, {'KinArmorFront': 60, 'HeatArmorFront': 60}),                                                 # ZTL-11
 }
-COST = {615: 85, 1296: 75, 1061: 65, 9: 95, 1272: 95, 14: 70, 230: 30, 453: 80, 24: 70, 938: 75, 1080: 110, 703: 235}
+COST = {615: 85, 1296: 75, 1061: 65, 9: 110, 1272: 95, 14: 70, 230: 30, 453: 80, 24: 70, 938: 75, 1080: 110, 703: 235}
 NAMES = {602: 'T-62M', 615: 'T-72A', 1296: 'ZTZ-59D', 1061: 'ZTZ-80', 9: 'T-72B', 1272: 'WZ1224', 157: 'T-72B3', 14: 'M60A1', 230: 'PT-76',
          450: 'BMOP Toros', 983: 'XM30', 453: 'M10 Booker M35', 720: 'M10 Booker XM913', 24: 'Stryker MGS', 938: 'ZTL-11', 1080: 'ZTL-191',
          703: 'T-72B3AM obr. 16'}
-OPTION_COST = {629: 20, 630: 35, 1917: 10}   # T-72B3M, T-72B3M obr. 16, BMOP Rapira
+OPTION_COST = {629: 20, 630: 35, 1917: 10, 625: 25}   # T-72B3M, T-72B3M obr. 16, BMOP Rapira, T-72B K-5 ERA (Osama 30 Nov: 'T-72B1 to 110 points but K-5 kit is only +25')
 ARENA = 14
 
 
@@ -33,6 +33,7 @@ def apply(t, g, ok, rec):
         before[aid] = {k: AR[aid][k] for k in f}; g.put('ArmorsJson', aid, f)
     for uid, c in COST.items(): before[f'cost {uid}'] = U[uid]['Cost']; g.put('Units', uid, {'Cost': c})
     for oid, c in OPTION_COST.items(): before[f'option {oid}'] = O[oid].get('Cost'); g.put('OptionsJson', oid, {'Cost': c})
+    ok(O[625]['ModificationId'] == 238 and O[625]['UIName'] == 'Custom_Option_K5_ERA', ('T-72B K-5 option', O[625]))
     ok(O[1904].get('IsDefault') and O[1904]['Cost'] == 10, ('M60A1 option', O[1904]))
     # T-72B3AM obr. 16: Arena default and only real choice
     a, b = O[3323], O[20016]
