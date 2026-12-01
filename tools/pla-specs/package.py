@@ -126,7 +126,7 @@ with zipfile.ZipFile(base) as z:
         if k not in z.namelist() or z.read(k)!=built_registry:override[k]=built_registry
     for k,b in built.items():
         if k not in z.namelist() or z.read(k)!=b:override[k]=b
-    # Lateralus 20 Nov 2026: New / Updated tags on the Create a lobby map cards, against the current playtest release (map_labels.py, MapLabels.cs).
+    # Lateralus 20 Nov 2026: New / Updated tags on the Create a lobby map cards, against the last release of an earlier patch (map_labels.py, MapLabels.cs).
     if _vkey(V)>=_vkey('0.9.2-dev.8'):
         import map_labels;_since,_labels=map_labels.labels(V,built);k='UserData/FreedomArrow/map-labels.json'
         if k not in z.namelist() or z.read(k)!=_labels:override[k]=_labels
