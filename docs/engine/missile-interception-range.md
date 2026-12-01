@@ -79,4 +79,5 @@ Callers include the target evaluation, shell selection, missile spawn and `IsKin
 - 2026-11-24 15:0x PST (America/Los_Angeles) — Corrected: two rounds do set `SeadProjectileRangeOverride` (1100: vanilla AIM-9 ground on SLAMRAAM/MML/NASAMS, FA HHQ-10); added their worked example (Lateralus asked for a unit with a factor other than 1.0).
 - 2026-12-01 10:3x PST (America/Los_Angeles) — Added section 6: hypersonic rounds, why fast ones are hard to intercept, BAManager findings (Lateralus asked).
 - 2026-12-01 10:4x PST (America/Los_Angeles) — Section 6: missile lead read from code (type 110 = 0.64 lead, 120 = 1.0, speed ramp 0.4–0.9); all AA rounds are 110 (Lateralus asked).
-\n- 2026-12-01 11:1x PST (America/Los_Angeles) — Section 6: guidance heading = constant bearing with current speed, no time-to-go (corrects the time-to-go assumption in the 1 Dec sweep illustration).\n
+
+- 2026-12-01 11:1x PST (America/Los_Angeles) — Section 6: guidance heading = constant bearing with current speed, no time-to-go (corrects the time-to-go assumption in the 1 Dec sweep illustration).
