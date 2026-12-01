@@ -1,7 +1,8 @@
 """Prices (Lateralus 30 Nov 2026 18:5x PST, thread 1572962048705429598, "queue it up"): BARS FS 60 -> 90, Rangers Stinger 75 -> 100 -> 90 (Lateralus 30 Nov 20:1x),
-Stinger team 70 -> 40. Card price = Units.Cost (no loadout costs on these cards; Rangers Stinger's one loadout 1852 swaps to itself, +0).
+Stinger team 70 -> 40; BARS Kornet 75 -> 90 (23:0x, for dev.7). Card price = Units.Cost (no loadout costs on these cards; Rangers Stinger's one loadout 1852 swaps to itself, +0).
 'Stinger team' is two cards: 69 at 70 (this one, the price named) and 440 at 65 (unchanged)."""
-COST = {612: ('BARS FS', 60, 90), 73: ('Rangers Stinger', 75, 90), 69: ('Stinger team', 70, 40)}
+COST = {612: ('BARS FS', 60, 90), 73: ('Rangers Stinger', 75, 90), 69: ('Stinger team', 70, 40),
+        721: ('BARS Kornet', 75, 90)}   # Lateralus 30 Nov 23:0x, for dev.7
 
 
 def apply(t, g, ok, rec):
