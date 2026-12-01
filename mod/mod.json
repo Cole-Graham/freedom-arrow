@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.9-dev.4",
+  "version": "0.9.9-dev.5",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.9-dev.4: 0.9.9 dev build 4 (codex/development 1a51f47c): 0.9.9-dev.3 + air stun (WARNO model), lobby fixes, T-72B1 110 / K-5 ERA 25, PHL-16 BRE3 38, LS-6 overpressure 5, Rangers Stinger 90, S-70 Okhotnik = X-47B airframe. Gameplay only. Needs Freedom Arrow — Models and Music 0.2.124.",
+  "description": "Freedom Arrow 0.9.9-dev.5: 0.9.9 dev build 5 (codex/development 8abf77b5): 0.9.9-dev.4 + air stun from calculated hits and missiles in flight, lobby fixes (build code, banners, nation deck filter), Create a lobby scroll bar, LS-6 overpressure 3, ROC Antelope radar / Reserve Scout Kestrel-1 / FGM-148 Kestrel loadout. Gameplay only. Needs Freedom Arrow — Models and Music 0.2.124.",
   "repo": "Cole-Graham/freedom-arrow"
 }
