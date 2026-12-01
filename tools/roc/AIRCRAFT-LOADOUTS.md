@@ -40,7 +40,7 @@ All four F-CK-1 packages are now active. Their store counts match the PDF, inclu
 
 Tim Gery, 1 December: [“Wan Chien missile like KH59MK2”](https://discord.com/channels/1566969627743879208/1576878890939453490/1577330456297210002). This supersedes the earlier JSOW equivalent. Wan Chien now copies Kh-59MK2 launcher 633 and pylon 868 and uses the existing plane ammunition 477, not UAV ammunition 923. Its in-game projectile model, flight, guidance, targeting and warhead data therefore come from the plane Kh-59MK2. These are game-data equivalents, not independently verified real-world missile performance.
 
-The standoff package remains 2 AIM-9 + 2 Wan Chien + 2 TC-2A. Its provisional price is unchanged. Original Kh-59MK2 weapons/ammunition remain unchanged.
+The standoff package remains 2 TC-1 + 2 Wan Chien + 2 TC-2A. Its provisional price is unchanged. Original Kh-59MK2 weapons/ammunition remain unchanged.
 
 ## Verification
 
@@ -62,3 +62,5 @@ Basis: read from generated game data; theoretical, not yet proven in a game.
 - 2026-12-01 06:16:15 PST (America/Los_Angeles) — Applied Tim’s explicit TC-2C maximum-speed increase of 10% over AIM-120 (1150 → 1265), replacing the provisional 5%; all other ammunition stats remain copied unchanged.
 
 - 2026-12-01 06:29:38 PST (America/Los_Angeles) — Replaced Wan Chien’s JSOW equivalent with the plane Kh-59MK2 launcher, pylon and ammunition per Tim; verified the two-missile standoff inventory and preserved existing Kh-59MK2 users.
+
+- 2026-12-01 06:37:21 PST (America/Los_Angeles) — Replaced the remaining AIM-9s with TC-1s on F-CK-1 SEAD and standoff strike per Tim; both CAP packages already used TC-1; quantities unchanged.

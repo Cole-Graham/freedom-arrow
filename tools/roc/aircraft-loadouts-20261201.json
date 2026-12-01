@@ -172,14 +172,14 @@
         {
           "name": "SEAD",
           "stores": {
-            "AIM-9": 2,
+            "TC-1": 2,
             "TC-2A": 4
           }
         },
         {
           "name": "Standoff Strike",
           "stores": {
-            "AIM-9": 2,
+            "TC-1": 2,
             "Wan Chien": 2,
             "TC-2A": 2
           }
@@ -223,5 +223,9 @@
       "turret": 868,
       "source": "https://discord.com/channels/1566969627743879208/1576878890939453490/1577330456297210002"
     }
+  },
+  "fck1_ir_missile_revision": {
+    "source": "https://discord.com/channels/1566969627743879208/1576878890939453490/1577332622101713008",
+    "change": "All F-CK-1 AIM-9 stores replaced with TC-1; quantities unchanged"
   }
 }
