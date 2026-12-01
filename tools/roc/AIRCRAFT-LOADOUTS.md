@@ -36,11 +36,17 @@ TC-2A copies the current AGM-88 HARM launcher and ammunition. TC-2C copies the c
 
 All four F-CK-1 packages are now active. Their store counts match the PDF, including tanks on both CAP choices and the two TC-2A alongside two Wan Chien on standoff strike.
 
+## Wan Chien equivalent
+
+Tim Gery, 1 December: [“Wan Chien missile like KH59MK2”](https://discord.com/channels/1566969627743879208/1576878890939453490/1577330456297210002). This supersedes the earlier JSOW equivalent. Wan Chien now copies Kh-59MK2 launcher 633 and pylon 868 and uses the existing plane ammunition 477, not UAV ammunition 923. Its in-game projectile model, flight, guidance, targeting and warhead data therefore come from the plane Kh-59MK2. These are game-data equivalents, not independently verified real-world missile performance.
+
+The standoff package remains 2 AIM-9 + 2 Wan Chien + 2 TC-2A. Its provisional price is unchanged. Original Kh-59MK2 weapons/ammunition remain unchanged.
+
 ## Verification
 
 Basis: read from generated game data; theoretical, not yet proven in a game.
 
-- Full batch: **8,864 checks passed**, using the existing cached vanilla tables at `work/lateralus-infantry-20261110/vanilla`; no game bundle read or modified.
+- Full batch: **8,865 checks passed**, using the existing cached vanilla tables at `work/lateralus-infantry-20261110/vanilla`; no game bundle read or modified.
 - Pipeline suites: **36 tests run: 35 passed, 1 skipped**.
 - Every active package is expanded from its final option → turret → weapon → per-aircraft ammunition links and checked against the PDF inventory.
 - Scope comparison against development `9ed1764a`: differences in Modifications, Options, TurretUnits and WeaponAmmunitions belong only to the five requested fighters. Weapons, Ammunitions, Turrets and TurretWeapons each add two ROC rows for the TC-2 variants; all existing rows in those tables remain unchanged. No other tables change.
@@ -54,3 +60,5 @@ Basis: read from generated game data; theoretical, not yet proven in a game.
 - 2026-12-01 06:08:02 PST (America/Los_Angeles) — Applied Tim’s TC-2A/TC-2C directions, activated all four F-CK-1 packages, recorded the provisional 5% maximum-speed increase and excluded fuel/ECM overrides from standalone price quotes.
 
 - 2026-12-01 06:16:15 PST (America/Los_Angeles) — Applied Tim’s explicit TC-2C maximum-speed increase of 10% over AIM-120 (1150 → 1265), replacing the provisional 5%; all other ammunition stats remain copied unchanged.
+
+- 2026-12-01 06:29:38 PST (America/Los_Angeles) — Replaced Wan Chien’s JSOW equivalent with the plane Kh-59MK2 launcher, pylon and ammunition per Tim; verified the two-missile standoff inventory and preserved existing Kh-59MK2 users.

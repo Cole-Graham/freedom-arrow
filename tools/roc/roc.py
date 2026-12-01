@@ -498,16 +498,16 @@ def squads(t, g, ok, res, rows):
 
 
 # ---------- Stage 3 (26 Nov 01:xx): ROC vehicle and aircraft weapons, from Shawn's sheet and tools/roc/WEAPONS-PROPOSAL.md. Shawn 26 Nov 00:5x
-# answered the proposal: MQ-9B unarmed and a bit cheaper; Wan Chien copies the AGM-154 JSOW; 76 mm, rockets: change only the round counts;
+# answered the proposal: MQ-9B unarmed and a bit cheaper; Wan Chien initially copied AGM-154 JSOW (superseded by Tim 1 Dec: Kh-59MK2); 76 mm, rockets: change only the round counts;
 # missiles keep the copied ranges. A ROC weapon is a renamed copy of a vanilla weapon. The ROC cards share their parents' turret rows, so every
 # turret that changes is copied for the ROC card first (with its child turrets): the live US units keep their rows.
 # rename: {old weapon: new name | (new name, donor weapon)}; ammo: {old ammo HUDName: new}; drop: weapons whose options go; rounds: {new name: n}
-J = {'jsow_weapon': 391, 'jsow_turret': 551, 'jsow_ammo': 296}
+J = {'weapon': 633, 'turret': 868}   # Tim 1 Dec: Wan Chien uses the plane Kh-59MK2 (round 477), not JSOW
 VEH = {
     # Shawn 28 Nov 12:2x: "No weapons for MTWV" (the MTV's self-defence weapon and armour-kit slots go).
     'ROC MTWV': {'drop_options': '.', 'unarmed': True},
     'ROC F-CK-1': {'rename': {113: 'TC-1', 118: 'TC-2'}, 'ammo': {'AIM-9': 'TC-1 Sky Sword I', 'AMRAAM': 'TC-2 Sky Sword II'},
-                   'drop': {230, 387, 393, 394, 373}, 'jsow': 'Wan Chien',
+                   'drop': {230, 387, 393, 394, 373}, 'standoff': 'Wan Chien',
                    'ui': [('AIM-9 Sidewinder', 'TC-1 Sky Sword I'), ('AIM-120 AMRAAM', 'TC-2 Sky Sword II'), ('AIM-9', 'TC-1'), ('AIM-120', 'TC-2')]},
     # ROC checklist 30 Nov (Tim Gery 02:1x, #roc: "F5E remove ECM"): no ECM pod slot, and the default ECM becomes the x1.0 row with the same flares.
     'ROC F-5F': {'rename': {88: 'M39A2 20mm'}, 'drop': {118, 393, 394, 373}, 'no_ecm': True},
@@ -669,17 +669,17 @@ def vehicles(t, g, ok, res, rows):
             ok(fields, (card, 'clone_option swapped no turret'))
             os_ = rows('OptionsJson', ModificationId=src_o['ModificationId'])
             g.add('OptionsJson', src_o, {'UIName': co['ui'], 'Name': f"{card} {co['ui']}", 'IsDefault': False, 'Order': max(o['Order'] for o in os_) + 1, **fields})
-        # 4. Wan Chien: the F-16V's JSOW pylon, copied, as a middle-pylon option in place of the dropped Maverick options
-        if spec.get('jsow'):
-            name = spec['jsow']; nw = wcopy(J['jsow_weapon'], name)
-            nt = g.add('TurretsJson', T[J['jsow_turret']], {})
-            for r in rows('TurretWeaponsJson', TurretId=J['jsow_turret']): g.add('TurretWeaponsJson', r, {'TurretId': nt, 'WeaponId': nw if r['WeaponId'] == J['jsow_weapon'] else r['WeaponId']})
-            g.add('TurretUnitsJson', rows('TurretUnitsJson', TurretId=J['jsow_turret'])[0], {'UnitId': uid, 'TurretId': nt})   # option turrets are linked too
+        # 4. Wan Chien: Kh-59MK2 launcher/pylon copy (Tim 1 Dec), replacing the earlier JSOW equivalent.
+        if spec.get('standoff'):
+            name = spec['standoff']; nw = wcopy(J['weapon'], name)
+            nt = g.add('TurretsJson', T[J['turret']], {})
+            for r in rows('TurretWeaponsJson', TurretId=J['turret']): g.add('TurretWeaponsJson', r, {'TurretId': nt, 'WeaponId': nw if r['WeaponId'] == J['weapon'] else r['WeaponId']})
+            g.add('TurretUnitsJson', rows('TurretUnitsJson', TurretId=J['turret'])[0], {'UnitId': uid, 'TurretId': nt})   # option turrets are linked too
             mid = next(m for m in rows('ModificationsJson', UnitId=uid) if 'Middle' in m['Name'])
             base = next(o for o in rows('OptionsJson', ModificationId=mid['Id']) if o.get('Turret3Id'))
             g.add('OptionsJson', base, {'UIName': f'2x {name}', 'Name': f'ROC 2x {name}', 'IsDefault': False, 'Turret3Id': nt, 'Turret4Id': nt,
                                          'Order': max(o['Order'] for o in rows('OptionsJson', ModificationId=mid['Id'])) + 1})
-            newid[(J['jsow_weapon'], name)] = nw
+            newid[(J['weapon'], name)] = nw
         # 5. ammunition rows follow the weapons the card can now fire
         reach = {w for tid in {r['TurretId'] for r in rows('TurretUnitsJson', UnitId=uid)} | {o[f] for o in opts(uid) for f in tfields if o.get(f)} for w in tw(tid)}
         wa = rows('WeaponAmmunitionsJson', UnitId=uid)

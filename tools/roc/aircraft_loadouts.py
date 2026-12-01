@@ -44,6 +44,8 @@ def apply(t, g, ok, rec, cards):
         matches = [r for r in rows('WeaponAmmunitionsJson', UnitId=uid) if W[r['WeaponId']]['HUDName'] == name and r['Quantity'] == 1]
         ok(bool(matches), ('ROC aircraft named donor', name))
         cat[name] = ({1: matches[0]['WeaponId']}, uid, uid)
+    wan_rows = rows('WeaponAmmunitionsJson', UnitId=5001, WeaponId=cat['Wan Chien'][0][1])
+    ok(len(wan_rows) == 1 and wan_rows[0]['AmmunitionId'] == 477 and W[633]['HUDName'] == 'Kh-59MK2', 'Wan Chien uses plane Kh-59MK2 ammunition, not JSOW or UAV variant')
     weapon_store = {wid: name for name, (packs, _, _) in cat.items() for wid in packs.values()}
     weapon_store.update({wid: 'AIM-7' for wid, w in W.items() if w and w['HUDName'] == 'Sparrow'})
     donor_ammo, visual, prices = {}, {}, {}

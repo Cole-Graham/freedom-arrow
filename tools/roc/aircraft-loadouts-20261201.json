@@ -215,6 +215,13 @@
       "donor": "AIM-120",
       "max_speed_multiplier": 1.1,
       "note": "10% maximum-speed increase explicitly specified by Tim; other AIM-120 stats unchanged"
+    },
+    "Wan Chien": {
+      "donor": "Kh-59MK2",
+      "weapon": 633,
+      "ammunition": 477,
+      "turret": 868,
+      "source": "https://discord.com/channels/1566969627743879208/1576878890939453490/1577330456297210002"
     }
   }
 }
