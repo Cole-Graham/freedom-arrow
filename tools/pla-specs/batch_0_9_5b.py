@@ -1279,7 +1279,7 @@ import osama_air_1128;osama_air_1128.apply(t,g,ok,rec)
 import two_launchers_1128;two_launchers_1128.apply(t,g,ok,rec)
 # ---------- VDV PKP sprint (Lateralus 29 Nov 09:1x). See lateralus/vdv_pkp_sprint_1129.py.
 import vdv_pkp_sprint_1129;vdv_pkp_sprint_1129.apply(t,g,ok,rec)
-# ---------- BARS FS 90, BARS Kornet 90, Rangers Stinger 90, Stinger team 40 (Lateralus 30 Nov 18:5x). See lateralus/aa_prices_1130.py.
+# ---------- BARS FS 90, BARS Kornet 90, Rangers Stinger 90, Stinger team 45 (Lateralus 30 Nov 18:5x, 1 Dec 12:5x). See lateralus/aa_prices_1130.py.
 import aa_prices_1130;aa_prices_1130.apply(t,g,ok,rec)
 # ---------- Chinese Airborne 6 PF-89B rounds = 6 carriers x 1 (Osama 29 Nov 04:2x, hotfix). See osama_airborne_pf89b6_1129.py.
 import osama_airborne_pf89b6_1129;osama_airborne_pf89b6_1129.apply(t,g,ok,rec)
