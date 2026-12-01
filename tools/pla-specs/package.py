@@ -326,6 +326,10 @@ with zipfile.ZipFile(base) as z:
             if n.endswith(('.fam','.json','.txt')):
                 v=override.get(n);v=(v.read_bytes() if isinstance(v,Path) else v) if v is not None else z.read(n)
                 assert not _rb.search(v),('an old model name is still inside',n)
+        # 0.9.9-rc.1 (1 Dec 2026): the unit-animation step below puts the originals it moved out of the pack back from the deck store, so a model
+        # it restores counts as present here (first release model build after the add-on: m_ztz96b_green_lo.fam).
+        if 'UserData/FAModels/unit-animations.json' in z.namelist():
+            _final|={'UserData/FAModels/'+f for f in json.loads(z.read('UserData/FAModels/unit-animations.json')).get('moved',{})}
         _mj=override.get('UserData/FAModels/models.json') or z.read('UserData/FAModels/models.json')
         _mj=json.loads(_mj.read_bytes() if isinstance(_mj,Path) else _mj)
         for _e in _mj.values():
