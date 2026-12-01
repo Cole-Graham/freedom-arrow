@@ -2,8 +2,10 @@
 - FA-120 / FA-142: helicopter and drone loadouts that mount the AKD-10 (Z-10, Z-10K, Z-19, Z-20, Z-21, Wing Loong) were still called "HJ-10" in the
   loadout name. Every option whose turrets carry the AKD-10 and whose UIName says HJ-10 now says AKD-10. Ground HJ-10 options (HJ-10 FNF / NLOS) keep
   their names: they mount the HJ-10.
-- FA-138: PHL-16 salvo size (MagazineSize 12) did not match its ready rounds (10 BRE3 / 8 BRE6-BRE8). Magazine = rounds carried, both PHL-16-only rows."""
-PHL16 = {2017445: 10, 2017450: 8}
+- FA-138: PHL-16 salvo size (MagazineSize 12) did not match its ready rounds (10 BRE3 / 8 BRE6-BRE8). Magazine = rounds carried, both PHL-16-only rows.
+  Osama 30 Nov 23:1x (thread 1567745029781454889): "PHL-16 BRE3 should be 12 rounds" - so BRE3 is fixed the other way: rounds 10 -> 12, salvo stays 12
+  (2 pods x 6). BRE6/BRE8 370 mm keeps salvo 8 = its 8 rounds."""
+PHL16 = {2017445: 12, 2017450: 8}   # weapon: rounds = salvo
 
 
 def apply(t, g, ok, rec):
@@ -21,7 +23,8 @@ def apply(t, g, ok, rec):
     for w, n in PHL16.items():
         users = {r['UnitId'] for r in t['WeaponAmmunitionsJson'].values() if r and r['WeaponId'] == w}
         (wa,) = [r for r in t['WeaponAmmunitionsJson'].values() if r and r['WeaponId'] == w]
-        ok(len(users) == 1 and wa['Quantity'] == n and W[w]['MagazineSize'] == 12, ('PHL-16 row', w, users, wa['Quantity']))
-        g.put('WeaponsJson', w, {'MagazineSize': n})
+        ok(len(users) == 1 and wa['Quantity'] in (10, 8) and W[w]['MagazineSize'] == 12, ('PHL-16 row', w, users, wa['Quantity']))
+        if wa['Quantity'] != n: g.put('WeaponAmmunitionsJson', wa['Id'], {'Quantity': n})
+        if W[w]['MagazineSize'] != n: g.put('WeaponsJson', w, {'MagazineSize': n})
     rec['qq_sheet_1130'] = {'akd10_option_names': renamed, 'phl16_magazine': PHL16}
     print('QQ SHEET 1130', len(renamed), 'AKD-10 names; PHL-16 magazines', PHL16)
