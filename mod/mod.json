@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.9-dev.2",
+  "version": "0.9.9-dev.3",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.9-dev.2: 0.9.9 dev build 2 (codex/development 55e2962f): 0.9.9-dev.1 + crits for every tank gun (China and Blue Dragon rounds), ROC list changes (Marine AT Kestrel, ASSC Stand-off, Kestrel-1 vehicles/helicopters only and the rest of the ROC checklist), Sea Dragons kit. Built on VENGEANCE. Needs Freedom Arrow — Models and Music 0.2.124.",
+  "description": "Freedom Arrow 0.9.9-dev.3: 0.9.9 dev build 3 (codex/development b8df18c0): 0.9.9-dev.2 + tank pass, HEAT crit rules, spotting/optics, launcher icons, RPO-M/Ognemetchiki, BARS FS/Stinger prices, AKD-10 loadout names, PHL-16 salvo, HQ-22 missile, ZZC-06 armour, Arsenal card order, ranked lobby fix. Gameplay only. Needs Freedom Arrow — Models and Music 0.2.124.",
   "repo": "Cole-Graham/freedom-arrow"
 }
