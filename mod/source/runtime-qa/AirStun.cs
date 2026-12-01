@@ -9,6 +9,9 @@ using Il2CppNetworkCommon.Enums.Common;
 using Il2CppBrokenArrow.Shared.Ecs.Components;
 using Il2CppDefaultEcs;
 using MelonLoader;
+using Il2CppTMPro;
+using Il2CppBrokenArrow.Client.Ecs.Commands.Systems;
+using Il2CppBrokenArrow.Client.Ecs.UI.Labels.Components;
 using UnityEngine;
 namespace FreedomArrow;
 // Air stun, the WARNO model (Lateralus 30 Nov 2026, thread 1568104480459722894; docs/engine/air-stun.md "WARNO stun bar port").
@@ -27,6 +30,13 @@ namespace FreedomArrow;
 // dev.5 (Lateralus's second dev.4 test, 30 Nov: an HQ-11 took a Growler from 20 to 4 HP and never reached the tracker): not every
 // missile makes a hit-chance roll, so MissileHitChance's hand-off misses some. Every 0.1 s the tracker now also scans the missiles in
 // flight (Seeker + Warhead) and follows each anti-air one whose seeker target is an aircraft, whoever fired it.
+// dev.6 (Lateralus's dev.5 test, 30 Nov: "the stun seems to last forever", "the player should still be able to select the plane and give
+// orders, the orders just shouldn't be followed until the stun disappears", "it should say stunned near the label"):
+// - A 16-damage hit fills a plane's bar (265 > 255), and draining back to the 178.5 line at 1/s took about 76 s. The stun now lasts 3 s
+//   (StunEffectDuration) from each hit that leaves the bar at or above the line; the bar still decides which hits stun.
+// - The plane stays selectable. CommandsStateSystem.Update (per unit, per frame; starts the next order) is skipped while it is stunned,
+//   so new orders wait and start when the stun ends; it keeps flying its current order.
+// - "STUNNED" shows above the unit's label (a copy of the label's title text) while it is stunned.
 static class AirStun
 {
     const float PlaneMax=255f,HeliMax=100f,Line=0.7f,Drain=1f,MinStun=3f,Every=0.1f,Window=1.0f;
@@ -47,7 +57,7 @@ static class AirStun
     static volatile HashSet<ulong> stunned=new();
     static float next,last=-1;
     static int logged;
-    static bool broken,deselectBroken;
+    static bool broken;
     static ulong Key(Entity e)=>Unsafe.As<Entity,ulong>(ref e);
     static float Health(Entity e)=>e.IsAlive&&e.Has<HealthComponent>()?NativeEcs.Field<HealthComponent,float>(e,"_health"):-1f;
 
@@ -55,6 +65,12 @@ static class AirStun
     {
         var shoot=AccessTools.Method(typeof(ShootingSystem),"InternalUpdate")??throw new MissingMethodException("ShootingSystem.InternalUpdate");
         harmony.Patch(shoot,prefix:new HarmonyMethod(typeof(AirStun),nameof(ShootBefore)));
+        try
+        {
+            var cmd=AccessTools.Method(typeof(CommandsStateSystem),"Update",new[]{typeof(float),typeof(Entity).MakeByRefType()})??throw new MissingMethodException("CommandsStateSystem.Update");
+            harmony.Patch(cmd,prefix:new HarmonyMethod(typeof(AirStun),nameof(CommandsBefore)));
+        }
+        catch(Exception x){MelonLogger.Warning("FREEDOM_ARROW_AIR_STUN order hold off (orders start at once): "+x.Message);}
         MelonLogger.Msg($"FREEDOM_ARROW_AIR_STUN installed: plane bar {PlaneMax} line {PlaneMax*Line}, helicopter {HeliMax} line {HeliMax*Line}, drain {Drain}/s, min {MinStun} s");
     }
     // Native callback, per weapon per frame (InternalUpdate(in weapon, in shooter)): a stunned aircraft's weapons skip aiming and firing.
@@ -117,16 +133,17 @@ static class AirStun
             {
                 if(!b.Unit.IsAlive||Health(b.Unit)<=0){bars.Remove(key);continue;}
                 b.Value=Math.Max(0f,b.Value-Drain*dt);
-                bool on=b.Value>=b.Max*Line||now<b.Until;
+                bool on=now<b.Until;
                 if(on!=b.Stunned)
                 {
                     b.Stunned=on;
                     if(++logged<=MaxLog)MelonLogger.Msg($"FREEDOM_ARROW_AIR_STUN {(on?"stunned":"recovered")} {b.Name} bar {b.Value:0.#}/{b.Max:0}");
                 }
-                if(b.Stunned){snap.Add(key);Deselect(b.Unit);}
+                if(b.Stunned)snap.Add(key);
                 else if(b.Value<=0)bars.Remove(key);
             }
             stunned=snap;
+            Tags();
         }
         catch(Exception x){Fail(x);}
     }
@@ -157,15 +174,42 @@ static class AirStun
         float add=Tier(k.Damage)*Math.Min(1f,lost/k.Damage);
         bool was=b.Value>=b.Max*Line;
         b.Value=Math.Min(b.Max,b.Value+add);
-        if(!was&&b.Value>=b.Max*Line)b.Until=now+MinStun;
+        if(b.Value>=b.Max*Line)b.Until=now+MinStun;   // each hit that leaves the bar at or over the line: 3 s
         if(++logged<=MaxLog)MelonLogger.Msg($"FREEDOM_ARROW_AIR_STUN {how} {b.Name} by ammo {k.Ammo} damage {k.Damage:0.#} lost {lost:0.##} stun +{add:0.#} bar {b.Value:0.#}/{b.Max:0}");
     }
-    static void Deselect(Entity u)
+    // "STUNNED" above the label: one copy of the label's title per label view (views are pooled, so it follows the view, not the unit).
+    static readonly Dictionary<IntPtr,TextMeshProUGUI> tags=new();
+    static bool tagsBroken;
+    static void Tags()
     {
-        if(deselectBroken)return;
-        try{if(u.Has<SelectedComponent>())u.Remove<SelectedComponent>();}
-        catch(Exception x){deselectBroken=true;MelonLogger.Warning("FREEDOM_ARROW_AIR_STUN deselect off: "+x.Message);}
+        if(tagsBroken)return;
+        try
+        {
+            var shown=new HashSet<IntPtr>();
+            foreach(var b in bars.Values)
+            {
+                if(!b.Stunned||!b.Unit.IsAlive||!b.Unit.Has<UnitLabelComponent>())continue;
+                var view=NativeEcs.Read<UnitLabelComponent>(b.Unit).Label?._label;var title=view?.Title;if(title==null)continue;
+                if(!tags.TryGetValue(view.Pointer,out var t)||t==null)
+                {
+                    var go=UnityEngine.Object.Instantiate(title.gameObject,title.transform.parent);go.name="FA_Stunned";
+                    t=go.GetComponent<TextMeshProUGUI>();t.text="STUNNED";t.color=new Color(1f,0.42f,0.22f,1f);t.fontStyle=FontStyles.Bold;
+                    var rt=go.GetComponent<RectTransform>();rt.anchoredPosition+=new Vector2(0f,rt.rect.height+2f);
+                    tags[view.Pointer]=t;
+                }
+                if(!t.gameObject.activeSelf)t.gameObject.SetActive(true);
+                shown.Add(view.Pointer);
+            }
+            foreach(var (p,t) in tags)if(!shown.Contains(p)&&t!=null&&t.gameObject.activeSelf)t.gameObject.SetActive(false);
+        }
+        catch(Exception x){tagsBroken=true;MelonLogger.Warning("FREEDOM_ARROW_AIR_STUN label off: "+x.Message);}
     }
-    public static void SceneChanged(){missiles.Clear();trackedMissiles.Clear();try{seekers?.Dispose();}catch{}seekers=null;seekersWorld=IntPtr.Zero;bars.Clear();directAt.Clear();while(direct.TryDequeue(out _)){}stunned=new HashSet<ulong>();last=-1;}
+    // Native callback, per unit per frame: a stunned aircraft does not start its next order until the stun ends.
+    public static bool CommandsBefore(in Entity __1)
+    {
+        var s=stunned;if(s.Count==0)return true;
+        var e=__1;return !s.Contains(Key(e));
+    }
+    public static void SceneChanged(){tags.Clear();missiles.Clear();trackedMissiles.Clear();try{seekers?.Dispose();}catch{}seekers=null;seekersWorld=IntPtr.Zero;bars.Clear();directAt.Clear();while(direct.TryDequeue(out _)){}stunned=new HashSet<ulong>();last=-1;}
     static void Fail(Exception x){broken=true;stunned=new HashSet<ulong>();MelonLogger.Error("FREEDOM_ARROW_AIR_STUN_FAILED: off for this session. "+x.Message);}
 }

@@ -91,6 +91,12 @@
 - **Found:** an HQ-11 hit (16 damage) took Growler 2609 from 20 to 4 HP, but that missile never reached the tracker (no `MISSILE_RESULT` line): not every missile makes a hit-chance roll.
 - **Fix:** every 0.1 s the tracker also scans missiles in flight (`SeekerComponent` + `WarheadComponent`) and follows each anti-air one whose seeker target is an aircraft. That covers the owner's PC online. The `MissileHitChance` hand-off stays; a missile is tracked once.
 
+## dev.6: duration, orders and label (Lateralus 30 Nov 2026, dev.5 test)
+
+- **"Lasts forever":** a 16-damage hit fills a plane's bar to 255, and the old rule (stunned while the bar is at or above 178.5) took about 76 s at 1/s. Now each hit that leaves the bar at or above the line stuns for 3 s (`StunEffectDuration`); the bar still decides which hits stun.
+- **Orders:** the plane stays selectable. A prefix on `CommandsStateSystem.Update` (per unit, per frame; it starts the next order) skips stunned aircraft, so new orders wait and start when the stun ends.
+- **Label:** "STUNNED" shows above the unit's label title while it is stunned.
+
 ## Document change log
 
 - 2026-11-25 12:3x PST (America/Los_Angeles) — Created: air stun feasibility against the WARNO model (Lateralus).
@@ -101,3 +107,4 @@
 - 2026-11-30 20:5x PST (America/Los_Angeles) — Built AirStun.cs: owner-side bar from tracked anti-air missiles; why no network carrier; cost estimate and limits.
 - 2026-11-30 21:3x PST (America/Los_Angeles) — dev.4 test fix: stun from the calculated hit as well as from the health drop (immortal test planes).
 - 2026-11-30 21:5x PST (America/Los_Angeles) — dev.5: tracker also scans missiles in flight (missed HQ-11 in the second dev.4 test).
+- 2026-11-30 22:5x PST (America/Los_Angeles) — dev.6: 3 s stun per qualifying hit, orders held not blocked, STUNNED label.
