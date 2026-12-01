@@ -21,6 +21,14 @@ static class LobbyMapTabs
     static string Label(string size)=>size=="4v4"?"4v4/5v5":size;
     static float Width(string size)=>size=="4v4"?96f:64f;
     static MethodInfo show,button;static FieldInfo win,openToSearch,orange,dim;static MethodInfo showOpen;
+    // Thumbnails with a scroll bar (Lateralus 28 Nov 2026 18:1x: "the create a lobby menu removes the thumbnails and turns it into a list, can you
+    // add a scroll bar instead so all maps can keep their thumbnail"). ShowMaps draws picture cards only up to 6 maps; above that it draws text
+    // rows in a scrolled box (7 lines of 56 px). For Create a lobby the rows are replaced by ArrowQueue's own cards (Panels.Card, so MapLabels
+    // tags them too) at 80 % size, 3 per row, in the same scrolled box; ArrowQueue's scroll code keeps working on 56 px steps (_lines is set to
+    // the cards' height in steps, and its scroll bar is added when it did not make one). Also hides "Open to the mod search right away": every
+    // mod lobby is now listed by itself (ModLobbyNoGroup), with the "Show in Mod Lobbies list" box in the lobby.
+    static MethodInfo card,box;static FieldInfo content,lines,scroll,track,thumb,thumbImg;static MethodInfo applyScroll;
+    const float CardScale=0.8f,CardW=320f*CardScale,CardH=222f*CardScale,RowPitch=196f,ColGap=24f,Step=56f;
     static IList full;static object def,onPick,onCancel;static string mode,tab;static bool again,broken;
     public static void Install(HarmonyLib.Harmony h)
     {
@@ -31,6 +39,10 @@ static class LobbyMapTabs
         if(show==null||button==null||win==null||openToSearch==null||showOpen==null||orange==null||dim==null||show.GetParameters().Length!=6)
         {MelonLogger.Error("FREEDOM_ARROW_LOBBY_TABS: ArrowQueue map window not found; Create a lobby shows every map in one list");return;}
         h.Patch(show,prefix:new HarmonyMethod(typeof(LobbyMapTabs),nameof(Before)),postfix:new HarmonyMethod(typeof(LobbyMapTabs),nameof(After)));
+        card=AccessTools.Method(panels,"Card");box=kit==null?null:AccessTools.Method(kit,"Box");applyScroll=AccessTools.Method(panels,"ApplyScroll");
+        content=AccessTools.Field(panels,"_content");lines=AccessTools.Field(panels,"_lines");scroll=AccessTools.Field(panels,"_scroll");
+        track=AccessTools.Field(panels,"_track");thumb=AccessTools.Field(panels,"_thumb");thumbImg=AccessTools.Field(panels,"_thumbImg");
+        if(new object[]{card,box,applyScroll,content,lines,scroll,track,thumb,thumbImg}.Any(x=>x==null))MelonLogger.Error("FREEDOM_ARROW_LOBBY_TABS: ArrowQueue card/scroll members not found; more than 6 maps stay a text list");
         MelonLogger.Msg("FREEDOM_ARROW_LOBBY_TABS installed: Create a lobby has 1v1 / 2v2 / 3v3 / 4v4/5v5 / PvE tabs");
     }
     static string SizeOf(object m)
@@ -74,9 +86,63 @@ static class LobbyMapTabs
                     Label(size),18f,color,click,Enum.ToObject(button.GetParameters()[9].ParameterType,514)});   // 514 = centre, as ArrowQueue's default
                 x-=wdt+8f;
             }
+            HideOpenBox(w);
+            Cards(__args[0] as IList,__args[1]);
         }
         catch(Exception x){broken=true;MelonLogger.Error("FREEDOM_ARROW_LOBBY_TABS_FAILED: tabs not drawn. "+x.Message);}
     }
+    static void HideOpenBox(GameObject w)
+    {
+        try
+        {
+            w.transform.Find("OpenSquare")?.gameObject.SetActive(false);
+            foreach(var t in w.GetComponentsInChildren<Il2CppTMPro.TMP_Text>(true))
+                if(t.text is "Open to the mod search right away" or "Сразу открыть для поиска мода")t.gameObject.SetActive(false);
+        }
+        catch(Exception x){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_TABS: open-to-search box not hidden: "+x.Message);}
+    }
+    static void Cards(IList maps,object def)
+    {
+        if(maps==null||maps.Count<=6||card==null||applyScroll==null)return;   // ArrowQueue draws cards itself up to 6
+        try
+        {
+            if(content.GetValue(null) is not RectTransform c||c==null)return;
+            for(int i=c.childCount-1;i>=0;i--)UnityEngine.Object.Destroy(c.GetChild(i).gameObject);
+            float width=c.sizeDelta.x,left=Mathf.Max(0f,(width-3*CardW-2*ColGap)/2f);
+            string defName=def?.GetType().GetProperty("Name")?.GetValue(def) as string;int defRow=-1;
+            for(int i=0;i<maps.Count;i++)
+            {
+                var m=maps[i];string name=m?.GetType().GetProperty("Name")?.GetValue(m) as string;bool isDef=defName!=null&&name==defName;
+                if(isDef)defRow=i/3;
+                card.Invoke(null,new object[]{c,m,isDef,left+(i%3)*(CardW+ColGap),(i/3)*RowPitch});
+                var made=c.GetChild(c.childCount-1);made.localScale=new Vector3(CardScale,CardScale,1f);   // pivot is its top-left corner
+            }
+            int rows=(maps.Count+2)/3;float height=rows*RowPitch;
+            c.sizeDelta=new Vector2(width,height);
+            int n=Mathf.CeilToInt(height/Step);lines.SetValue(null,n);
+            var vp=c.parent as RectTransform;
+            // ShowMaps sized the box (and window) for the text rows, at most 7 lines; the cards need the full 7 lines (392 px, two card rows),
+            // or the last row could never scroll into view.
+            if(vp!=null&&vp.sizeDelta.y<7*Step-0.5f)
+            {
+                float grow=7*Step-vp.sizeDelta.y;vp.sizeDelta=new Vector2(vp.sizeDelta.x,7*Step);
+                if(vp.parent is RectTransform wr)wr.sizeDelta=new Vector2(wr.sizeDelta.x,wr.sizeDelta.y+grow);
+            }
+            if(n>7&&(track.GetValue(null) is not RectTransform t||t==null)&&vp!=null)
+            {
+                var w=vp.parent;var at=vp.anchoredPosition;
+                var tr=(GameObject)box.Invoke(null,new object[]{w,"ScrollTrack",new Vector2(0f,1f),new Vector2(0f,1f),new Vector2(at.x+width+12f,at.y),new Vector2(6f,vp.sizeDelta.y-6f),new Color(1f,1f,1f,0.08f),true})!;
+                track.SetValue(null,tr.GetComponent<RectTransform>());
+                var th=(GameObject)box.Invoke(null,new object[]{tr.transform,"Thumb",new Vector2(0.5f,1f),new Vector2(0.5f,1f),Vector2.zero,new Vector2(6f,40f),new Color(1f,1f,1f,0.35f),false})!;
+                thumb.SetValue(null,th.GetComponent<RectTransform>());thumbImg.SetValue(null,th.GetComponent<UnityEngine.UI.Image>());
+            }
+            scroll.SetValue(null,defRow>0?Mathf.Clamp(Mathf.FloorToInt(defRow*RowPitch/Step),0,Mathf.Max(0,n-7)):0);
+            applyScroll.Invoke(null,null);
+            if(!cardsLogged){cardsLogged=true;MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_TABS: {maps.Count} maps as picture cards, {rows} rows, scroll bar {(n>7?"on":"off")}");}
+        }
+        catch(Exception x){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_TABS: picture cards not drawn: "+(x.InnerException??x).Message);}
+    }
+    static bool cardsLogged;
     static void Switch(string size)
     {
         if(broken||full==null||size==tab||Count(size)==0)return;
