@@ -2,7 +2,7 @@
 
 Replace weapon slots only. Keep base aircraft, fixed guns, ECM and targeting slots.
 Prices use existing donor option prices, with integer combinations rounded to 5 pts.
-TC-2A copies AGM-88 HARM; TC-2C copies AIM-120 with 5% higher maximum speed.
+TC-2A copies AGM-88 HARM; TC-2C copies AIM-120 with 10% higher maximum speed.
 """
 import copy
 import json
@@ -78,10 +78,10 @@ def apply(t, g, ok, rec, cards):
             quotes = [(2, ref['Cost'], ref['Id'], ref['OptionPicture'])]
         ok(bool(quotes), ('existing price reference', name, price_src))
         prices[name] = sorted(set(quotes))
-    # Tim 1 Dec: TC-2A = AGM-88. Interpret 'slightly higher speed' as +5%
-    # maximum speed for TC-2C; keep AIM-120 acceleration and all other stats.
+    # Tim 1 Dec: TC-2A = AGM-88; TC-2C maximum speed = AIM-120 +10%.
+    # Keep AIM-120 acceleration and all other ammunition stats.
     equivalents = {}
-    for name, base_name, speed_scale in [('TC-2C', 'AIM-120', 1.05), ('TC-2A', 'AGM-88', 1.0)]:
+    for name, base_name, speed_scale in [('TC-2C', 'AIM-120', 1.10), ('TC-2A', 'AGM-88', 1.0)]:
         source_wa = donor_ammo[base_name, 1]
         source_ammo = t['AmmunitionsJson'][source_wa['AmmunitionId']]
         fields = {'Name': 'ROC aircraft ' + name, 'HUDName': name}
@@ -226,4 +226,4 @@ def apply(t, g, ok, rec, cards):
     ok(sum(len(a['loadouts']) for a in active) == 24, 'all 24 ROC aircraft packages active')
     rec['roc_aircraft_loadouts_20261201'] = {'source': spec['source'], 'verified': 'data only; not game tested', 'pricing': 'existing donor option combinations, provisional',
         'equivalents': equivalents, 'held': [a for a in spec['aircraft'] if a not in active], 'aircraft': report}
-    print('ROC AIRCRAFT LOADOUTS: 24 packages / 5 fighters; TC-2A = HARM, TC-2C maximum speed +5%')
+    print('ROC AIRCRAFT LOADOUTS: 24 packages / 5 fighters; TC-2A = HARM, TC-2C maximum speed +10%')

@@ -1,6 +1,6 @@
 # ROC fighter loadout replacement — 1 December 2026
 
-**All 24 complete packages for F-16A, F-16V, F-5E, F-CK-1 and Mirage 2000-5EI replace their separate weapon-pylon selectors. TC-2A copies AGM-88 HARM; TC-2C copies AIM-120 with a provisional 5% higher maximum speed. Data checks pass; no package or in-game test was made for this change.**
+**All 24 complete packages for F-16A, F-16V, F-5E, F-CK-1 and Mirage 2000-5EI replace their separate weapon-pylon selectors. TC-2A copies AGM-88 HARM; TC-2C copies AIM-120 with 10% higher maximum speed. Data checks pass; no package or in-game test was made for this change.**
 
 ## Source and scope
 
@@ -32,7 +32,7 @@ The source donor is normally the corresponding F-16. Sparrow quotes use the curr
 
 Tim Gery, 1 December: “TC-2A use AGM-88” and “The TC-2C has a slightly higher speed than the AIM-120.”
 
-TC-2A copies the current AGM-88 HARM launcher and ammunition. TC-2C copies the current AIM-120 launcher and ammunition with MaxSpeed 1150 → 1207.5 (+5%). The 5% value is BA Codex’s provisional interpretation of “slightly”, not a percentage specified by Tim. Acceleration, damage, range, guidance and every other ammunition field are copied unchanged except the name. New ROC weapon/turret rows keep all existing AIM-120 and HARM users unchanged.
+TC-2A copies the current AGM-88 HARM launcher and ammunition. TC-2C copies the current AIM-120 launcher and ammunition with MaxSpeed 1150 → 1265 (+10%), explicitly specified by Tim on 1 December at 06:16 PST. This supersedes the earlier provisional +5%. Acceleration, damage, range, guidance and every other ammunition field are copied unchanged except the name. New ROC weapon/turret rows keep all existing AIM-120 and HARM users unchanged.
 
 All four F-CK-1 packages are now active. Their store counts match the PDF, including tanks on both CAP choices and the two TC-2A alongside two Wan Chien on standoff strike.
 
@@ -52,3 +52,5 @@ Basis: read from generated game data; theoretical, not yet proven in a game.
 - 2026-12-01 05:53:59 PST (America/Los_Angeles) — Recorded Tim's replacement and Mirage confirmation; implemented and checked 20 packages, documented provisional donor pricing and four held F-CK-1 packages.
 
 - 2026-12-01 06:08:02 PST (America/Los_Angeles) — Applied Tim’s TC-2A/TC-2C directions, activated all four F-CK-1 packages, recorded the provisional 5% maximum-speed increase and excluded fuel/ECM overrides from standalone price quotes.
+
+- 2026-12-01 06:16:15 PST (America/Los_Angeles) — Applied Tim’s explicit TC-2C maximum-speed increase of 10% over AIM-120 (1150 → 1265), replacing the provisional 5%; all other ammunition stats remain copied unchanged.

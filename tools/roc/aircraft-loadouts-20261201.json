@@ -209,12 +209,12 @@
     }
   ],
   "missile_decision": {
-    "basis": "Tim Gery 1 Dec 2026: TC-2A use AGM-88; TC-2C slightly faster than AIM-120",
+    "basis": "Tim Gery 1 Dec 2026: TC-2A use AGM-88; TC-2C copies AIM-120 with 10% higher maximum speed",
     "TC-2A": "AGM-88 HARM equivalent",
     "TC-2C": {
       "donor": "AIM-120",
-      "max_speed_multiplier": 1.05,
-      "note": "5% is provisional interpretation of slightly, not a Tim-specified percentage"
+      "max_speed_multiplier": 1.1,
+      "note": "10% maximum-speed increase explicitly specified by Tim; other AIM-120 stats unchanged"
     }
   }
 }
