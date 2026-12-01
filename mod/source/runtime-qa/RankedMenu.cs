@@ -80,7 +80,7 @@ static partial class RankedMenu
         InstallPage(h);
         InstallLobby(h);
         InstallPlayTab(h);
-        try{CardsInstall();}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_CARDS not installed: "+e.Message);}   // LobbyCards.cs
+        try{CardsInstall(h);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_CARDS not installed: "+e.Message);}   // LobbyCards.cs
         var mode=AccessTools.Method(AccessTools.TypeByName("ArrowQueue.Text"),"Mode");
         if(mode!=null)h.Patch(mode,postfix:new HarmonyMethod(typeof(RankedMenu),nameof(ModeName)));
         try

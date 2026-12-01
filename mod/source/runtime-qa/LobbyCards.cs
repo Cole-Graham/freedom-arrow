@@ -49,8 +49,13 @@ static partial class RankedMenu
     static MethodInfo mLobbyClients,mSteamOfClient,mRatingOfClient;
     static bool cardsBroken;static Sprite pillSprite;static int styleLogs;
 
-    public static void CardsInstall()
+    public static void CardsInstall(HarmonyLib.Harmony h)
     {
+        // deck list filter for several allowed countries (see ScenarioDecks)
+        h.Patch(AccessTools.Method(typeof(TeamPanelPlayerInfo),nameof(TeamPanelPlayerInfo.FillDeckDropdown)),prefix:new HarmonyMethod(typeof(RankedMenu),nameof(FillStart)),postfix:new HarmonyMethod(typeof(RankedMenu),nameof(FillEnd)));
+        int n=0;foreach(var m in typeof(Il2CppBrokenArrow.Client.Ecs.Decks.DeckService).GetMethods(BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic))
+            if(m.Name=="GetAvailableDecksForScenario"&&m.ReturnType==typeof(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<IDeckDataModel>)){h.Patch(m,postfix:new HarmonyMethod(typeof(RankedMenu),nameof(ScenarioDecks)));n++;}
+        MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_FORCES deck filter installed ({n} scenario deck list method(s))");
         mLobbyClients=AccessTools.Method(tGame,"LobbyClients");mSteamOfClient=AccessTools.Method(tGame,"SteamIdOfClient");mRatingOfClient=AccessTools.Method(tGame,"RatingOfClient");
         MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_CARDS installed: lobby clients {mLobbyClients!=null}, steam ids {mSteamOfClient!=null}, vanilla Elo {mRatingOfClient!=null}");
     }
@@ -76,7 +81,7 @@ static partial class RankedMenu
     {
         if(cardsBroken||mLobbyClients==null)return;
         bool inLobby=false;try{inLobby=pInLobby.GetValue(null) is true;}catch{}
-        if(!inLobby){if(cards.Count>0||heads.Count>0){cards.Clear();heads.Clear();}layoutSaid.Clear();pendingCheck=null;return;}
+        if(!inLobby){if(cards.Count>0||heads.Count>0){cards.Clear();heads.Clear();}layoutSaid.Clear();filterSaid=false;pendingCheck=null;return;}
         if(now>=nextBoardsAsk){nextBoardsAsk=now+60f;AskBoards();}
         ParseBoards();
         if(now<nextCardsPass)return;nextCardsPass=now+0.25f;
@@ -210,6 +215,32 @@ static partial class RankedMenu
         p.ChangeDeck(dm,false,false);
         MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_FORCES deck: country {cur} is not allowed ({want}); switched to '{dm.Name}' (country {dm.CountryID})");
     }
+
+    // Lateralus 30 Nov 21:3x: "in vanilla, the dropdown doesn't even show you options from nations that aren't allowed on that side ... but I
+    // could see options from US". FA maps are scenario lobbies: there the game fills the deck list from DeckService
+    // .GetAvailableDecksForScenario without any country filter (the Contains filter in FillDeckDropdown is on the non-scenario path only).
+    // ArrowQueue's LobbySides postfix on that method filters to the team's country, but only when exactly one is set. This postfix does the
+    // same for a list of two or more: while a player's deck list is being filled, decks of other countries are left out.
+    static TeamSide? filling;static int fillingFrame=-1;
+    static void FillStart(TeamPanelPlayerInfo __instance){try{filling=__instance?._clientInfo?.TeamSide;fillingFrame=Time.frameCount;}catch{filling=null;}}
+    static void FillEnd(){filling=null;}
+    static void ScenarioDecks(ref Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<IDeckDataModel> __result)
+    {
+        try
+        {
+            if(filling is not TeamSide side||fillingFrame!=Time.frameCount||__result==null)return;
+            var lobby=LobbyService();if(lobby==null)return;
+            var allowed=Allowed(lobby,side);if(allowed.Count<2)return;   // ANY or one country: the game / ArrowQueue
+            var keep=new List<IDeckDataModel>();
+            for(int i=0;i<__result.Length;i++){var d=__result[i];if(d!=null&&allowed.Contains(d.CountryID))keep.Add(d);}
+            if(keep.Count==__result.Length)return;
+            var arr=new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<IDeckDataModel>(keep.Count);for(int i=0;i<keep.Count;i++)arr[i]=keep[i];
+            if(!filterSaid){filterSaid=true;MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_FORCES deck list for {side}: {keep.Count} of {__result.Length} decks shown ({string.Join("+",allowed)})");}
+            __result=arr;
+        }
+        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_FORCES deck list: "+e.Message);}
+    }
+    static bool filterSaid;
 
     // ---------- our parts: pills and numbers ----------
     static Sprite PillSprite()

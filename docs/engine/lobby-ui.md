@@ -53,3 +53,6 @@ Never add a Harmony patch to `LobbyForcesSettings.Init` (0.9.7-dev.9..15 lobbies
 - ArrowQueue's build tag is rich text (`<color=#7CF29A>05M8</color>`).
 - The banner sprites ("Lobby Forces Blue/Red Background") are Tiled; drawn Simple they give one gradient.
 - The banner square and bar change colour with the player's side (own side always FRIENDLY); copies must follow every pass.
+- FA maps are scenario lobbies: `FillDeckDropdown` takes decks from `DeckService.GetAvailableDecksForScenario`, which has no country
+  filter (the `Contains` filter is on the non-scenario path). ArrowQueue's `LobbySides.ScenarioDecks` postfix filters to one country
+  only. FA adds the same filter for lists of two or more (`RankedMenu.ScenarioDecks`, during `FillDeckDropdown`).
