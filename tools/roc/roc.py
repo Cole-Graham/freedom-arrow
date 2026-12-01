@@ -118,7 +118,7 @@ SENSOR_SET = {'ROC CM-11': (2, 23), 'ROC CM-12': (2, 23), 'ROC M60A3 TTS': (2, 2
 # Tim Gery 30 Nov 21:1x (#roc): "Modify the Antelope's radar to an SA radar, similar to the Land Sword II": the Land Sword II / SLAMRAAM
 # radar, vanilla 58 'Radar SHORAD Static' (works only when the unit stands still), instead of the M163 PIVADS's mobile 2021461 'Radar IR SHORAD'.
 UNIT_ABILITIES = {'ROC Antelope': [58]}
-REMOVED = {'ROC Patriot PAC-2'}   # ROC checklist 30 Nov: "Patriot pac 2 removed". 27 Nov 02:2x the CM-33 card was removed; 27 Nov 18:4x it comes back as a CM-32 variant (VARIANTS)
+REMOVED = {'ROC Patriot PAC-2', 'ROC Spike Team'}   # Tim Gery 30 Nov 21:5x (#roc): "Remove the Long Spike LR configuration" (CARDS entry kept: IDs stay)   # ROC checklist 30 Nov: "Patriot pac 2 removed". 27 Nov 02:2x the CM-33 card was removed; 27 Nov 18:4x it comes back as a CM-32 variant (VARIANTS)
 # Shawn 27 Nov 18:0x: "make this as a customization of Mech. Riflemen rather than a separated unit" (also Marine AT -> Marine, Reserver Kestrel ->
 # Reserver). Vanilla pattern (Mech. Engineers 146 / CQC 708): the base card gets a "Squad loadout" modification (Type 7) whose options swap the whole
 # unit (ReplaceUnitId); the variant keeps its unit row as IsUnitModification, leaves the spec list and has no availability row of its own.
@@ -126,7 +126,6 @@ REMOVED = {'ROC Patriot PAC-2'}   # ROC checklist 30 Nov: "Patriot pac 2 removed
 MERGES = [('ROC Mech. Riflemen', 'ROC Mech. Riflemen T112', 'T112 / Kestrel'),
           ('ROC Marine', 'ROC Marine AT', 'Anti-tank'),
           ('ROC Reserver', 'ROC Reserver Kestrel', 'Kestrel'),
-          ('ROC FGM-148 Team', 'ROC Spike Team', 'Spike LR'),
           ('ROC FGM-148 Team', 'ROC Kestrel ATGM Team', 'Kestrel ATGM'),   # a second variant of the same base: one slot, options in list order
           ('ROC ASSC', 'ROC ASSC Stand-off', 'Stand-off')]   # ROC checklist 30 Nov   # out of the deck (see apply); keep the CARDS entry so later unit IDs do not move
 # Shawn 27 Nov 18:4x: "Make the CM32 Clouded Leopard as the base version of the vehicle ... with M2 Browning ..., then rename the one with MK19 as
@@ -311,7 +310,7 @@ def apply(t, g, ok, rec):
             if U[c]['InfantrySlots'] >= v['men']:
                 g.add('TransportAvailabilitiesJson', next(iter(TA.values())), {'SpecializationAvailabilityId': sa['Id'], 'UnitId': c}); links += 1
     ok(sorted(r['UnitId'] for r in SA.values() if r and r['SpecializationId'] == spec) == sorted(v['unit'] for v in res.values() if not v.get('removed') and not v.get('merged_into')), 'ROC spec = the ROC cards')
-    ok(all(v['transports'] for v in res.values() if U[v['unit']]['Type'] == 2 and not v.get('merged_into')), ('every ROC squad has a transport', [k for k, v in res.items() if U[v['unit']]['Type'] == 2 and not v.get('merged_into') and not v.get('transports')]))
+    ok(all(v['transports'] for v in res.values() if U[v['unit']]['Type'] == 2 and not v.get('merged_into') and not v.get('removed')), ('every ROC squad has a transport', [k for k, v in res.items() if U[v['unit']]['Type'] == 2 and not v.get('merged_into') and not v.get('removed') and not v.get('transports')]))
     rec['roc'] = {'spec': spec, 'cards': res, 'transports': [U[c]['HUDName'] for c in cars], 'transport_links': links,
                   'dropped_swap_options': dropped, 'skipped_squad_weapons_without_ammo': unarmed, 'zero_round_rows': zero, 'stage2': stage2, 'stage3': stage3, 'live_edits': []}
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
