@@ -121,12 +121,7 @@ public class Runtime : MelonMod
             AaCooldown.SceneChanged();
             GroundAaLog.Close();DiagnosticLog.Close("deinitialize");
             PlayableBorders.Clear();
-            try
-            {
-                var bundle=TestLogBundle.Create(MelonEnvironment.GameRootDirectory,DiagnosticSessionStart,PackageVersion);
-                MelonLogger.Msg("FREEDOM_ARROW_TEST_LOG_BUNDLE "+bundle);
-            }
-            catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_TEST_LOG_BUNDLE_FAILED: "+e.Message);}
+            WriteTestBundle("deinitialize");
             // Osama 21 Nov 2026: the game hung for minutes after quit on Linux; end the process if it is still alive 10 s after this.
             try { ExitWatchdog.Start(); } catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_EXIT_WATCHDOG_FAILED: "+e.Message);}
         }
@@ -344,9 +339,25 @@ public class Runtime : MelonMod
         try { HangarIndoors.Install(HarmonyInstance); }   // Osama 27 Nov 2026: "Basic Hangar Indoors" hangar option (default), every unit on the plane spot
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_HANGAR_INDOORS_FAILED: not installed; only the vanilla hangars. "+e.Message); }
     }
+    // Lateralus 1 Dec 2026 (dev.7, BA 27034064): quit normally, no test-logs zip. His Latest.log ends with ArrowQueue's "the game is closing
+    // normally" at 13:35:20 and our quit upload reached the server at that second, but nothing from OnDeinitializeMelon was written: on the new
+    // game build the process can end before MelonLoader's deinitialize step. The zip is now written here, in OnApplicationQuit, before the
+    // upload; deinitialize only writes it if this step did not.
+    static bool bundleWritten;
+    static void WriteTestBundle(string when)
+    {
+        if(bundleWritten)return;bundleWritten=true;
+        try
+        {
+            var bundle=TestLogBundle.Create(MelonEnvironment.GameRootDirectory,DiagnosticSessionStart,PackageVersion);
+            MelonLogger.Msg("FREEDOM_ARROW_TEST_LOG_BUNDLE ("+when+") "+bundle);
+        }
+        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_TEST_LOG_BUNDLE_FAILED: "+e.Message);}
+    }
     public override void OnApplicationQuit()
     {
         DiagnosticLog.Write("application_quit",new{});
+        WriteTestBundle("application quit");
         CrashHandler.Stop();
         LogUpload.Quit();
         try { ThirdPartyGuard.RestoreArrowQueue(); }
