@@ -118,7 +118,8 @@ SENSOR_SET = {'ROC CM-11': (2, 23), 'ROC CM-12': (2, 23), 'ROC M60A3 TTS': (2, 2
 # Tim Gery 30 Nov 21:1x (#roc): "Modify the Antelope's radar to an SA radar, similar to the Land Sword II": the Land Sword II / SLAMRAAM
 # radar, vanilla 58 'Radar SHORAD Static' (works only when the unit stands still), instead of the M163 PIVADS's mobile 2021461 'Radar IR SHORAD'.
 UNIT_ABILITIES = {'ROC Antelope': [58]}
-REMOVED = {'ROC Patriot PAC-2', 'ROC Spike Team'}   # Tim Gery 30 Nov 21:5x (#roc): "Remove the Long Spike LR configuration" (CARDS entry kept: IDs stay)   # ROC checklist 30 Nov: "Patriot pac 2 removed". 27 Nov 02:2x the CM-33 card was removed; 27 Nov 18:4x it comes back as a CM-32 variant (VARIANTS)
+# Keep CARDS entries so unit IDs stay fixed. Tim Gery 1 Dec: CM-21 and CM-32 leave the ROC vehicle list.
+REMOVED = {'ROC Patriot PAC-2', 'ROC Spike Team', 'ROC CM-21', 'ROC CM-32'}
 # Shawn 27 Nov 18:0x: "make this as a customization of Mech. Riflemen rather than a separated unit" (also Marine AT -> Marine, Reserver Kestrel ->
 # Reserver). Vanilla pattern (Mech. Engineers 146 / CQC 708): the base card gets a "Squad loadout" modification (Type 7) whose options swap the whole
 # unit (ReplaceUnitId); the variant keeps its unit row as IsUnitModification, leaves the spec list and has no availability row of its own.
@@ -133,11 +134,11 @@ MERGES = [('ROC Mech. Riflemen', 'ROC Mech. Riflemen T112', 'T112 / Kestrel'),
 # vehicles: the "Unit variant" slot (Type 7, Pantsir-S1 / Tor-M2KM, modification 735, options 3111/3112): each option swaps the whole unit.
 # Option picture and label from the Stryker ICV weapon options (9 M2, 10 Mk19, 15 Bushmaster). (base card, [(variant card, label, picture option)])
 # Shawn 28 Nov 21:5x: add-on armour option on the CM-32/33/34: front 100 KE / 200 HEAT, sides 60 / 60 (rear, top as the base). Slot and option rows
-# copy the parent Stryker ICV's armour slot. Cost +15, between FA's M2A3 BUSK (+10: HEAT only, 350/250) and Stryker SRAT2 / M2A3 BUSK3 (+25: front 80-120 KE
-# / 700 HEAT, sides 60-100 / 400-500): this kit adds more front KE (+40) but far less HEAT (front 200, sides 60).
-ARMOR_KIT = {'cards': ['ROC CM-32', 'ROC CM-33', 'ROC CM-34'], 'label': 'Add-on Armor', 'cost': 15,
+# copy the parent Stryker ICV's armour slot. Tim Gery 1 Dec: kit +15 -> +10 points; armour values stay unchanged.
+ARMOR_KIT = {'cards': ['ROC CM-32', 'ROC CM-33', 'ROC CM-34'], 'label': 'Add-on Armor', 'cost': 10,
              'values': {'KinArmorFront': 100, 'HeatArmorFront': 200, 'KinArmorSides': 60, 'HeatArmorSides': 60}}
-VARIANTS = [('ROC CM-32', 'M2 Browning', 9, [('ROC CM-33', 'T91 40mm AGL', 10), ('ROC CM-34', 'Bushmaster II', 15)])]
+# Tim Gery 1 Dec: remove CM-21 and CM-32; CM-33 becomes the base card so CM-34 remains available.
+VARIANTS = [('ROC CM-33', 'T91 40mm AGL', 10, [('ROC CM-34', 'Bushmaster II', 15)])]
 # Shawn 27 Nov 19:4x: ROC card art (runtime-qa/icons/FA_ROC_INF_<KEY>-Portrait.png, CardIcons.cs). Loadout variants (T112, Marine AT, Reserver
 # Kestrel) show their base card's art; SF Snipers M107 and Marine Frogmen CQC keep the parent art until Shawn maps them.
 PORTRAITS = {'ROC Reserver': 'RESERVER', 'ROC Reserver Kestrel': 'RESERVER', 'ROC Marine': 'MARINE', 'ROC Marine AT': 'MARINE',
@@ -311,6 +312,16 @@ def apply(t, g, ok, rec):
                 g.add('TransportAvailabilitiesJson', next(iter(TA.values())), {'SpecializationAvailabilityId': sa['Id'], 'UnitId': c}); links += 1
     ok(sorted(r['UnitId'] for r in SA.values() if r and r['SpecializationId'] == spec) == sorted(v['unit'] for v in res.values() if not v.get('removed') and not v.get('merged_into')), 'ROC spec = the ROC cards')
     ok(all(v['transports'] for v in res.values() if U[v['unit']]['Type'] == 2 and not v.get('merged_into') and not v.get('removed')), ('every ROC squad has a transport', [k for k, v in res.items() if U[v['unit']]['Type'] == 2 and not v.get('merged_into') and not v.get('removed') and not v.get('transports')]))
+    # Tim Gery 1 Dec: verify cards, variant choices, transports and all three kit prices.
+    hidden = {res[n]['unit'] for n in ('ROC CM-21', 'ROC CM-32')}
+    ok(all(not U[u]['DisplayInArmory'] for u in hidden), 'CM-21/CM-32 hidden in Armory')
+    ok(not any(r and r.get('UnitId') in hidden for r in SA.values()), 'CM-21/CM-32 unavailable in specializations')
+    ok(not any(r and r.get('UnitId') in hidden for r in TA.values()), 'CM-21/CM-32 unavailable as transports')
+    ok(not any(o and o.get('ReplaceUnitId') in hidden for o in t['OptionsJson'].values()), 'no variant restores CM-21/CM-32')
+    for name in ARMOR_KIT['cards']:
+        kit = [o for m in rows('ModificationsJson', UnitId=res[name]['unit'], UIName='Custom_Slot_Armor')
+               for o in rows('OptionsJson', ModificationId=m['Id']) if o.get('UIName') == ARMOR_KIT['label']]
+        ok(len(kit) == 1 and kit[0]['Cost'] == 10, (name, 'add-on armour costs 10', kit))
     rec['roc'] = {'spec': spec, 'cards': res, 'transports': [U[c]['HUDName'] for c in cars], 'transport_links': links,
                   'dropped_swap_options': dropped, 'skipped_squad_weapons_without_ammo': unarmed, 'zero_round_rows': zero, 'stage2': stage2, 'stage3': stage3, 'live_edits': []}
     # Tim Gery 1 Dec: replace ROC fighter pylon choices with complete PDF packages.
