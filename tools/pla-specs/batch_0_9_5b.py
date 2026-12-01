@@ -1320,7 +1320,7 @@ import lateralus_f21_turn_1130;lateralus_f21_turn_1130.apply(t,g,ok,rec)
 import osama_ptl02_cost_1130;osama_ptl02_cost_1130.apply(t,g,ok,rec)
 # ---------- QQ open-items answers 30 Nov (Osama 18:2x): Flying Tigers SDU (FA-144; the Z-9 gun is above the plb scope). See qq_answers_1130.py.
 qq_answers_1130.rename(t,g,ok,rec)
-# ---------- Deck budget 10000 -> 11000: +250 INF and +250 SUP points on every playable spec (Lateralus 30 Nov 17:0x). See lateralus/deck_budget_1130.py.
+# ---------- Deck budget 10000 -> 10500: +125 INF and +125 SUP points on every playable spec (Lateralus 30 Nov 17:0x, corrected 1 Dec 13:4x). See lateralus/deck_budget_1130.py.
 import deck_budget_1130;deck_budget_1130.apply(t,g,ok,rec)
 # ---------- S-70 Okhotnik = X-47B airframe, now and later (Osama 30 Nov 20:1x). KEEP THIS AFTER EVERY OTHER DATA MODULE. See s70_x47_clone_1130.py.
 import s70_x47_clone_1130;s70_x47_clone_1130.apply(t,g,ok,rec)
