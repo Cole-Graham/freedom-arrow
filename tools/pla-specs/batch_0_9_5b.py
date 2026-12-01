@@ -1310,6 +1310,8 @@ import osama_phl16_dmg_1130;osama_phl16_dmg_1130.apply(t,g,ok,rec)
 import osama_ls6_op_1130;osama_ls6_op_1130.apply(t,g,ok,rec)
 # ---------- F-21 Super Tomcat card turn radius 900 (Osama 30 Nov 22:4x, from Lateralus). See lateralus_f21_turn_1130.py.
 import lateralus_f21_turn_1130;lateralus_f21_turn_1130.apply(t,g,ok,rec)
+# ---------- PTL-02 45 -> 35 (Osama 30 Nov 23:2x). See osama_ptl02_cost_1130.py.
+import osama_ptl02_cost_1130;osama_ptl02_cost_1130.apply(t,g,ok,rec)
 # ---------- QQ open-items answers 30 Nov (Osama 18:2x): Flying Tigers SDU (FA-144; the Z-9 gun is above the plb scope). See qq_answers_1130.py.
 qq_answers_1130.rename(t,g,ok,rec)
 # ---------- Deck budget 10000 -> 11000: +250 INF and +250 SUP points on every playable spec (Lateralus 30 Nov 17:0x). See lateralus/deck_budget_1130.py.
