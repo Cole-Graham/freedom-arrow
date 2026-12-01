@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Components;
 using HarmonyLib;
 using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components;
 using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems;
@@ -22,6 +24,9 @@ namespace FreedomArrow;
 // health-drop path never fired. The PC that calculates a hit (CombatHooks real-hit hook: Skirmish, editor, the host's AI, the shooter
 // online) now adds the stun from the hit's own damage. The health-drop path still covers the owner's PC online; it skips a missile when
 // a calculated hit already stunned that aircraft within the last 2 s, so one hit is never counted twice.
+// dev.5 (Lateralus's second dev.4 test, 30 Nov: an HQ-11 took a Growler from 20 to 4 HP and never reached the tracker): not every
+// missile makes a hit-chance roll, so MissileHitChance's hand-off misses some. Every 0.1 s the tracker now also scans the missiles in
+// flight (Seeker + Warhead) and follows each anti-air one whose seeker target is an aircraft, whoever fired it.
 static class AirStun
 {
     const float PlaneMax=255f,HeliMax=100f,Line=0.7f,Drain=1f,MinStun=3f,Every=0.1f,Window=1.0f;
@@ -32,6 +37,9 @@ static class AirStun
     sealed class Missile{public Entity M,Target;public int Ammo;public float Damage,Hp,Gone=-1;}
     sealed class Bar{public Entity Unit;public float Value,Max,Until;public bool Stunned;public string Name;}
     static readonly List<Missile> missiles=new();
+    static readonly HashSet<ulong> trackedMissiles=new();
+    static EntitySet seekers;static IntPtr seekersWorld;
+    [StructLayout(LayoutKind.Sequential,Pack=4)] struct NullableEntity{public byte HasValue;public byte P1,P2,P3;public int Lo,Hi;}
     static readonly ConcurrentQueue<(Entity target,int ammo,float baseDamage,float damage)> direct=new();
     static readonly Dictionary<ulong,float> directAt=new();
     const float DirectWindow=2f;
@@ -70,6 +78,7 @@ static class AirStun
             if(!target.IsAlive||!target.Has<UnitComponent>())return;
             var type=NativeEcs.Read<UnitComponent>(target).UnitData?.Type??UnitType.None;
             if(type!=UnitType.Aircraft&&type!=UnitType.Helicopter)return;
+            if(!trackedMissiles.Add(Key(missile)))return;
             missiles.Add(new Missile{M=missile,Target=target,Ammo=ammo,Damage=damage,Hp=Health(target)});
         }
         catch(Exception x){Fail(x);}
@@ -90,6 +99,7 @@ static class AirStun
                 directAt[Key(t)]=now;
                 Hit(new Missile{Target=t,Ammo=d.ammo,Damage=d.baseDamage},d.damage,now,"hit");
             }
+            Scan();
             for(int i=missiles.Count-1;i>=0;i--)
             {
                 var k=missiles[i];float hp=Health(k.Target);
@@ -100,6 +110,7 @@ static class AirStun
                 if(lost>0.01f){if(!(directAt.TryGetValue(Key(k.Target),out var at)&&now-at<DirectWindow))Hit(k,lost,now,"health");missiles.RemoveAt(i);continue;}
                 if(now-k.Gone>Window)missiles.RemoveAt(i);    // a miss: nothing lost
             }
+            if(missiles.Count==0)trackedMissiles.Clear();else if(trackedMissiles.Count>missiles.Count*4+64){trackedMissiles.Clear();foreach(var k in missiles)trackedMissiles.Add(Key(k.M));}
             if(bars.Count==0){if(stunned.Count>0)stunned=new HashSet<ulong>();return;}
             var snap=new HashSet<ulong>();
             foreach(var (key,b) in bars.ToList())
@@ -118,6 +129,22 @@ static class AirStun
             stunned=snap;
         }
         catch(Exception x){Fail(x);}
+    }
+    // Missiles in flight aimed at an aircraft, anti-air rounds only (the same rule as Launch).
+    static void Scan()
+    {
+        var world=ShootingSystem._gameContext;if(world==null||world._isDisposed)return;
+        if(seekersWorld!=world.Pointer){try{seekers?.Dispose();}catch{}seekers=world.GetEntities().With<SeekerComponent>().With<WarheadComponent>().AsSet();seekersWorld=world.Pointer;}
+        var list=seekers._entities;int n=Math.Min(seekers.Count,list?.Length??0);
+        for(int i=0;i<n&&missiles.Count<MaxTracked;i++)
+        {
+            var m=list[i];if(!m.IsAlive||trackedMissiles.Contains(Key(m)))continue;
+            var t=NativeEcs.Field<SeekerComponent,NullableEntity>(m,"Target");if(t.HasValue==0)continue;
+            ulong raw=(uint)t.Lo|((ulong)(uint)t.Hi<<32);var target=Unsafe.As<ulong,Entity>(ref raw);
+            if(!target.IsAlive||!target.Has<UnitComponent>())continue;
+            var a=NativeEcs.Read<WarheadComponent>(m).AmmunitionInfo;if(a==null)continue;
+            Launch(m,target,a.Id,a.Damage,(long)a.TargetType);
+        }
     }
     static void Hit(Missile k,float lost,float now,string how)
     {
@@ -139,6 +166,6 @@ static class AirStun
         try{if(u.Has<SelectedComponent>())u.Remove<SelectedComponent>();}
         catch(Exception x){deselectBroken=true;MelonLogger.Warning("FREEDOM_ARROW_AIR_STUN deselect off: "+x.Message);}
     }
-    public static void SceneChanged(){missiles.Clear();bars.Clear();directAt.Clear();while(direct.TryDequeue(out _)){}stunned=new HashSet<ulong>();last=-1;}
+    public static void SceneChanged(){missiles.Clear();trackedMissiles.Clear();try{seekers?.Dispose();}catch{}seekers=null;seekersWorld=IntPtr.Zero;bars.Clear();directAt.Clear();while(direct.TryDequeue(out _)){}stunned=new HashSet<ulong>();last=-1;}
     static void Fail(Exception x){broken=true;stunned=new HashSet<ulong>();MelonLogger.Error("FREEDOM_ARROW_AIR_STUN_FAILED: off for this session. "+x.Message);}
 }

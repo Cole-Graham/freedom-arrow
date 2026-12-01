@@ -86,6 +86,11 @@
 - **Fix:** the PC that calculates a hit (the `CombatHooks` real-hit hook: Skirmish, editor, the host's AI, the shooter online) now adds the stun from the hit's own damage (`FREEDOM_ARROW_AIR_STUN hit` lines). The owner's PC online still uses the health drop (`... health` lines). That path skips a missile when a calculated hit stunned the same aircraft in the last 2 s.
 - **Replay of the test (calculated):** Growler 2656 took HQ-9A 4.59 (+55), then FK-2000 15 (+190): bar about 240, over the 178.5 line, so it is stunned.
 
+## dev.5: missiles in flight (Lateralus 30 Nov 2026, second dev.4 test)
+
+- **Found:** an HQ-11 hit (16 damage) took Growler 2609 from 20 to 4 HP, but that missile never reached the tracker (no `MISSILE_RESULT` line): not every missile makes a hit-chance roll.
+- **Fix:** every 0.1 s the tracker also scans missiles in flight (`SeekerComponent` + `WarheadComponent`) and follows each anti-air one whose seeker target is an aircraft. That covers the owner's PC online. The `MissileHitChance` hand-off stays; a missile is tracked once.
+
 ## Document change log
 
 - 2026-11-25 12:3x PST (America/Los_Angeles) — Created: air stun feasibility against the WARNO model (Lateralus).
@@ -95,3 +100,4 @@
 - 2026-11-30 19:2x PST (America/Los_Angeles) — WARNO stun bar port: Lateralus's design replaces earlier triggers and Osama's 16+ damage rule; per-hit stun table and BA tier proposal.
 - 2026-11-30 20:5x PST (America/Los_Angeles) — Built AirStun.cs: owner-side bar from tracked anti-air missiles; why no network carrier; cost estimate and limits.
 - 2026-11-30 21:3x PST (America/Los_Angeles) — dev.4 test fix: stun from the calculated hit as well as from the health drop (immortal test planes).
+- 2026-11-30 21:5x PST (America/Los_Angeles) — dev.5: tracker also scans missiles in flight (missed HQ-11 in the second dev.4 test).
