@@ -27,7 +27,7 @@ def rebase(patches, old_dir, new_dir, rec):
         nxt = 788
         assert all(i not in used for i in range(nxt, nxt + len(clash))), ('port ids taken', tab, clash)
         for i in clash:
-            moved.setdefault(tab, {})[i] = nxt; p[str(nxt)] = dict(p.pop(str(i)), Id=nxt); nxt += 1
+            moved.setdefault(tab, {})[i] = nxt; row = dict(p.pop(str(i))); row.pop("Id", None); p[str(nxt)] = row; nxt += 1   # new rows carry no Id field (runtime check)
     um = moved.get('Units', {})
     if um:
         for tab, p in patches.items():

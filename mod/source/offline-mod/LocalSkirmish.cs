@@ -151,9 +151,10 @@ namespace BALocalSkirmish
         {
             try
             {
-                var slm = ISceneLoadManager.Instance;
-                if (slm == null) return false;
-                var dict = slm.ScenarioPublicOptions;
+                // BA 27034064: ISceneLoadManager is gone; the options live on the map runtime context (read-only interface over a Dictionary)
+                if (!GameServices.TryGetService<Il2CppBrokenArrow.MapLoadingServices.IMapRuntimeContext>(out var ctx)) return false;
+                var ro = ctx.ScenarioPublicOptions;
+                var dict = ro?.TryCast<Il2CppSystem.Collections.Generic.Dictionary<int, int>>();
                 if (dict == null) return false;
                 foreach (var kv in PendingOptions) { try { dict[kv.Key] = kv.Value; } catch { } }
                 return true;
@@ -251,7 +252,8 @@ namespace BALocalSkirmish
             var ds = DecksSvc(); if (ds == null) return;
             try
             {
-                var arr = ds.GetAvailableDecksForScenario(_maps[_mapIdx], 0);
+                GameServices.TryGetService<Il2CppBrokenArrow.Shared.Ecs.DataBaseService>(out var dbs);
+                var arr = ds.GetAvailableDecksForScenario(_maps[_mapIdx], dbs?._source, 0);   // BA 27034064 added the database source
                 int n = arr != null ? arr.Count : 0;
                 for (int i = 0; i < n; i++)
                 {
@@ -385,7 +387,7 @@ namespace BALocalSkirmish
                     ClearBattleAiDecks(); return;
                 }
 
-                var session = loader._game.GameSession;
+                var session = loader._gameSession;   // BA 27034064: MissionLoader._game removed
                 var human = session.CurrentPlayer;
                 if (human == null) throw new InvalidOperationException("Local player is unavailable; deck overrides skipped.");
                 _deckSession = session;
@@ -1013,8 +1015,8 @@ namespace BALocalSkirmish
                     if (_statusLabel != null) _statusLabel.text = "Skirmish deck support could not load. Check the MelonLoader log.";
                     return;
                 }
-                var st = ISceneTransition.Instance;
-                if (st == null) { if (_statusLabel != null) _statusLabel.text = "Scene transition unavailable."; return; }
+                // BA 27034064: ISceneTransition.ChangeScene became IMapLoaderService.LoadMap
+                if (!GameServices.TryGetService<Il2CppBrokenArrow.MapLoadingServices.IMapLoaderService>(out var st)) { if (_statusLabel != null) _statusLabel.text = "Map loader unavailable."; return; }
                 PrepareDecks(scenario, deck);
 
                 // FA difficulty: AI wave size multiplier, applied in OverrideAiSpawn
@@ -1038,7 +1040,7 @@ namespace BALocalSkirmish
 
                 MelonLogger.Msg($"[LocalSkirmish] Launching '{_mapNames[_mapIdx]}' player deck '{_deckNames[_deckIdx]}', {_battleAiDecks.Count} individual AI deck(s) with {PendingOptions.Count} option(s).");
                 DestroyUI();
-                st.ChangeScene(scenario);
+                st.LoadMap(scenario, null, false, null, null, null, default);
                 _appliedLogged = false;
                 _applyFrames = 300;      // keep pushing options in until the battle load consumes them
                 ApplyOptionsOnce();      // and try immediately
