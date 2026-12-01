@@ -17,19 +17,34 @@ var res = new DefaultAssemblyResolver(); res.AddSearchDirectory(il2); res.AddSea
 var compat = ModuleDefinition.ReadModule(runtime, new ReaderParameters { AssemblyResolver = res }).GetType("FreedomArrow.GameCompat") ?? throw new Exception("FreedomArrow.GameCompat missing");
 var m = ModuleDefinition.ReadModule(input, new ReaderParameters { AssemblyResolver = res, ReadWrite = false, InMemory = true });
 int n = 0; var hits = new Dictionary<string, int>();
-foreach (var t in m.GetTypes())
-    foreach (var md in t.Methods.Where(x => x.HasBody))
-        foreach (var ins in md.Body.Instructions)
-            if (ins.Operand is MethodReference mr && map.TryGetValue(mr.FullName, out var shim))
-            {
-                var target = compat.Methods.Single(x => x.Name == shim);
-                int want = mr.Parameters.Count + (mr.HasThis ? 1 : 0);   // the shim must take exactly what the old call left on the stack
-                if (!target.IsStatic || target.Parameters.Count != want) throw new Exception($"stack shape: {mr.FullName} (this={mr.HasThis}) vs {target.FullName}");
-                ins.Operand = m.ImportReference(target); ins.OpCode = OpCodes.Call;
-                n++; hits[shim] = hits.GetValueOrDefault(shim) + 1;
-            }
-foreach (var mr in m.GetMemberReferences())
-    if (map.ContainsKey(mr.FullName) && m.GetTypes().SelectMany(t => t.Methods).Where(x => x.HasBody).SelectMany(x => x.Body.Instructions).Any(i => i.Operand == mr))
-        throw new Exception("still referenced: " + mr.FullName);
+Patch(m);
+// Osama 1 Dec 11:4x: FlatIncomeMod carries SteamAvatars.dll as an embedded resource (loaded with LoadRawMelonAssembly), which also calls
+// the removed NetworkUserService.GetCurrentUserInfo. Embedded .dll resources are patched the same way and put back under the same name.
+foreach (var r in m.Resources.OfType<EmbeddedResource>().Where(r => r.Name.EndsWith(".dll")).ToList())
+{
+    var inner = ModuleDefinition.ReadModule(new MemoryStream(r.GetResourceData()), new ReaderParameters { AssemblyResolver = res, InMemory = true });
+    int before = n; Patch(inner);
+    if (n == before) continue;
+    var ms = new MemoryStream(); inner.Write(ms);
+    m.Resources[m.Resources.IndexOf(r)] = new EmbeddedResource(r.Name, r.Attributes, ms.ToArray());
+    Console.WriteLine($"  embedded {r.Name}: {n - before} call(s) rewritten");
+}
+void Patch(ModuleDefinition m)
+{
+    foreach (var t in m.GetTypes())
+        foreach (var md in t.Methods.Where(x => x.HasBody))
+            foreach (var ins in md.Body.Instructions)
+                if (ins.Operand is MethodReference mr && map.TryGetValue(mr.FullName, out var shim))
+                {
+                    var target = compat.Methods.Single(x => x.Name == shim);
+                    int want = mr.Parameters.Count + (mr.HasThis ? 1 : 0);   // the shim must take exactly what the old call left on the stack
+                    if (!target.IsStatic || target.Parameters.Count != want) throw new Exception($"stack shape: {mr.FullName} (this={mr.HasThis}) vs {target.FullName}");
+                    ins.Operand = m.ImportReference(target); ins.OpCode = OpCodes.Call;
+                    n++; hits[shim] = hits.GetValueOrDefault(shim) + 1;
+                }
+    foreach (var mr in m.GetMemberReferences())
+        if (map.ContainsKey(mr.FullName) && m.GetTypes().SelectMany(t => t.Methods).Where(x => x.HasBody).SelectMany(x => x.Body.Instructions).Any(i => i.Operand == mr))
+            throw new Exception("still referenced: " + mr.FullName);
+}
 m.Write(output);
 Console.WriteLine($"{Path.GetFileName(input)}: {n} call(s) rewritten {string.Join(", ", hits.Select(h => h.Key + " x" + h.Value))} -> {output}");

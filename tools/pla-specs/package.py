@@ -164,7 +164,7 @@ with zipfile.ZipFile(base) as z:
             else:assert new in z.namelist(),('neither name in the base package',old)
     # BA build 27034064 (Osama 1 Dec 2026 10:04: "patch our own copy"): our patched third-party DLLs (mod/source/third-party/patched, made by
     # tools/third-party/Patcher) replace the copies in the base package.
-    for _n in ('ArrowQueue','TeamVoice','HudQuick'):
+    for _n in ('ArrowQueue','TeamVoice','HudQuick','FlatIncomeMod'):   # FlatIncomeMod: its embedded SteamAvatars (1 Dec 11:4x)
         _f=SRC/f'third-party/patched/{_n}.dll'
         if _f.is_file() and (f'Mods/FA{_n}.dll' not in z.namelist() or z.read(f'Mods/FA{_n}.dll')!=_f.read_bytes()):override[f'Mods/FA{_n}.dll']=_f.read_bytes()
     assert json.loads(override['mod.json'])['version']==V and json.loads(override['UserData/FreedomArrow/channel.json'])['package_version']==V
