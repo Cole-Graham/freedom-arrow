@@ -43,3 +43,13 @@ Never add a Harmony patch to `LobbyForcesSettings.Init` (0.9.7-dev.9..15 lobbies
 - The lobby screen's LOBBY LIST button does not leave the lobby; it opens the game's list while the player keeps the lobby.
 - The slot's own `TeamPanelPlayerInfo` exists (hidden) before a player arrives; it is sized in advance.
 - Deck dropdown flush under the card; 8 units of padding below it (slots 145 apart).
+
+## Test results and corrections (0.9.9-dev.4, Lateralus, 30 Nov 2026)
+
+- Columns converged on the first pass (A -525, B -8): the alignment-aware padding works.
+- Lists of three countries were held too (`[1+2+4]`).
+- The game checks decks against the team country only when exactly one is set; with a list any deck passes. Our own deck check
+  switches the local player to an allowed deck (`FREEDOM_ARROW_LOBBY_FORCES deck`).
+- ArrowQueue's build tag is rich text (`<color=#7CF29A>05M8</color>`).
+- The banner sprites ("Lobby Forces Blue/Red Background") are Tiled; drawn Simple they give one gradient.
+- The banner square and bar change colour with the player's side (own side always FRIENDLY); copies must follow every pass.

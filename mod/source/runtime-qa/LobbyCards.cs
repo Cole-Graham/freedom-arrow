@@ -1,5 +1,6 @@
 using HarmonyLib;
 using Il2CppInterop.Runtime;
+using Il2CppBrokenArrow.Client.Ecs.Decks.Models;
 using Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.Lobby;
 using Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.TeamPanel;
 using Il2CppNetworkCommon.Enums;
@@ -103,6 +104,7 @@ static partial class RankedMenu
         if(!cards.TryGetValue(p.Pointer,out var c)||c.Root==null||c.Root.WasCollected){c=BuildCard(p,rt);cards[p.Pointer]=c;}
         Style(p,rt);
         Fill(p,c,ci);
+        DeckGuard(p,ci);
     }
     static void Place(RectTransform rt,Vector2 amin,Vector2 amax,Vector2 pivot,Vector2 pos,Vector2 size)
     {
@@ -164,18 +166,49 @@ static partial class RankedMenu
         if(pill==null)
         {
             var img=new GameObject("FA_BuildPill").AddComponent<Image>();img.rectTransform.SetParent(card,false);img.sprite=PillSprite();img.type=Image.Type.Sliced;
-            img.color=new Color(0.11f,0.12f,0.11f,0.92f);img.raycastTarget=false;img.gameObject.AddComponent<LayoutElement>().ignoreLayout=true;
+            img.color=new Color(0.10f,0.24f,0.14f,0.95f);img.raycastTarget=false;img.gameObject.AddComponent<LayoutElement>().ignoreLayout=true;
             img.rectTransform.anchorMin=img.rectTransform.anchorMax=TR;img.rectTransform.pivot=TR;img.rectTransform.anchoredPosition=new Vector2(-6,-40);
-            lab=CardText(img.rectTransform,"Label",src.font,13f,new Color(0.36f,0.82f,0.49f),true);
+            lab=CardText(img.rectTransform,"Label",src.font,13f,new Color(0.49f,0.95f,0.60f),true);
             lab.rectTransform.anchorMin=Vector2.zero;lab.rectTransform.anchorMax=Vector2.one;lab.rectTransform.sizeDelta=Vector2.zero;lab.alignment=TextAlignmentOptions.Center;
             pill=img.transform;
         }
         else lab=pill.Find("Label")?.GetComponent<TextMeshProUGUI>();
         if(!pill.gameObject.activeSelf)pill.gameObject.SetActive(true);
         if(lab==null)return;
-        var code=src.text.Trim();if(lab.text!=code)lab.SetText(code);
+        // ArrowQueue writes rich text ("<color=#7CF29A>05M8</color>"; dev.4 showed the tags): keep the colour, drop the tags
+        var raw=src.text;var code=System.Text.RegularExpressions.Regex.Replace(raw,"<[^>]*>","").Trim();
+        var cm=System.Text.RegularExpressions.Regex.Match(raw,"<color=(#[0-9A-Fa-f]{6})>");
+        if(cm.Success&&ColorUtility.TryParseHtmlString(cm.Groups[1].Value,out var tc)&&lab.color!=tc)lab.color=tc;
+        if(lab.text!=code)lab.SetText(code);
         var pr=pill.GetComponent<RectTransform>();float w=Mathf.Ceil(lab.GetPreferredValues(code).x)+16f;
         if(Math.Abs(pr.sizeDelta.x-w)>0.5f)pr.sizeDelta=new Vector2(w,20);
+    }
+
+    // Decks with several allowed countries (Lateralus 30 Nov 20:5x, dev.4: "I was able to pick a US deck when restricting to only RU and
+    // China"). The game checks a player's deck against the team's country only when there is exactly one; with a list it lets every deck
+    // through. On the local player's own card: when the team allows specific countries and the slot's deck country is not one of them,
+    // the first deck of an allowed country in the player's own deck list is selected with the game's ChangeDeck (at most every 2 s);
+    // with no such deck the player is told in the log. ANY and single-country lobbies stay with the game.
+    static float nextDeckGuard;static bool deckGuardSaid;
+    static void DeckGuard(TeamPanelPlayerInfo p,ClientInfo ci)
+    {
+        if(!p._deckChoosingAllowed||Time.unscaledTime<nextDeckGuard)return;
+        var lobby=LobbyService();if(lobby==null)return;
+        var allowed=Allowed(lobby,ci.TeamSide);if(allowed.Count<2)return;
+        var slot=p.transform.parent==null?null:p.transform.parent.GetComponent<LobbySlotView>();if(slot==null)return;
+        var list=p._deckList;int sel=p.SelectedDeckListID;
+        int fromList=list!=null&&sel>=0&&sel<list.Count&&list[sel]!=null?list[sel].CountryID:0;
+        int cur=(int)slot.Country;if(cur==0)cur=fromList;   // the slot's country; else the selected entry of the deck list
+        if(!deckGuardSaid){deckGuardSaid=true;MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_FORCES deck check on: slot country {(int)slot.Country}, selected list entry {sel} country {fromList}, {list?.Count??0} decks");}
+        if(cur==0||allowed.Contains(cur))return;
+        nextDeckGuard=Time.unscaledTime+2f;
+        IDeckDataModel pick=null;
+        if(list!=null)foreach(var d in list)if(d!=null&&allowed.Contains(d.CountryID)){pick=d;break;}
+        var dm=pick?.TryCast<DeckDataModel>();
+        var want=string.Join("+",allowed.Select(i=>CountryCode.TryGetValue(i,out var c)?c:"#"+i));
+        if(dm==null){MelonLogger.Warning($"FREEDOM_ARROW_LOBBY_FORCES deck: your deck's country {cur} is not allowed ({want}) and you have no deck of those countries");return;}
+        p.ChangeDeck(dm,false,false);
+        MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_FORCES deck: country {cur} is not allowed ({want}); switched to '{dm.Name}' (country {dm.CountryID})");
     }
 
     // ---------- our parts: pills and numbers ----------
@@ -321,6 +354,9 @@ static partial class RankedMenu
             if(t.name=="ArrowQueue_TeamElo"&&t.localScale.x!=0f)t.localScale=Vector3.zero;
         var bgr=bg.rectTransform;bool stretched=bgr.anchorMin==Vector2.zero&&bgr.anchorMax==Vector2.one;
         if(stretched&&Math.Abs(bgr.offsetMin.y+ExtH)>0.5f)bgr.offsetMin=new Vector2(bgr.offsetMin.x,-ExtH);
+        // the bar's sprite is Tiled: at 495 wide (and 68 tall) its gradient repeated half way across (dev.4: "gradient stops and restarts
+        // halfway"). Drawn Simple it is one gradient over the whole banner.
+        if(bg.type==Image.Type.Tiled)bg.type=Image.Type.Simple;
         if(!heads.TryGetValue(ti.Pointer,out var h)||h.Rt==null||h.Rt.WasCollected)
         {
             foreach(var t in new[]{rt,block})for(int i=t.childCount-1;i>=0;i--){var ch=t.GetChild(i);if(ch.name=="FA_TeamAvg")UnityEngine.Object.Destroy(ch.gameObject);}
@@ -329,7 +365,7 @@ static partial class RankedMenu
             go.AddComponent<LayoutElement>().ignoreLayout=true;
             var ext=new GameObject("FA_BannerBg").AddComponent<Image>();ext.rectTransform.SetParent(r,false);ext.raycastTarget=false;
             var sq=new GameObject("FA_BannerSq").AddComponent<Image>();sq.rectTransform.SetParent(r,false);sq.raycastTarget=false;
-            ext.sprite=bg.sprite;ext.type=bg.type;ext.color=bg.color;ext.gameObject.SetActive(!stretched);   // only if the game's picture cannot be stretched
+            ext.sprite=bg.sprite;ext.type=Image.Type.Simple;ext.color=bg.color;ext.gameObject.SetActive(!stretched);   // only if the game's picture cannot be stretched
             if(ti._square!=null){sq.sprite=ti._square.sprite;sq.type=ti._square.type;sq.color=ti._square.color;}
             foreach(var im in new[]{ext,sq}){var e=im.rectTransform;e.anchorMin=e.anchorMax=TL;e.pivot=TL;e.anchoredPosition=Vector2.zero;}
             var font=ti._title!=null?ti._title.font:null;
@@ -338,6 +374,10 @@ static partial class RankedMenu
             heads[ti.Pointer]=h;
             try{MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_LAYOUT banner {ti.TeamSide}: header {rt.rect.width:0}x{rt.rect.height:0}, block {block.rect.width:0}x{block.rect.height:0} at {LocalMin(block,rt).x:0} in the header, square {(ti._square==null?"-":$"{ti._square.rectTransform.rect.width:0}")}, background {(stretched?"stretched":"own strip")} sprite {bg.sprite?.name} type {bg.type}");}catch{}
         }
+        // the game recolours its square and bar when the player changes side (your side is always FRIENDLY / blue): follow it every pass
+        // (dev.4 kept the first colour: "a blue and red square when the banners swap")
+        if(ti._square!=null&&(h.Sq.color!=ti._square.color||h.Sq.sprite!=ti._square.sprite)){h.Sq.color=ti._square.color;h.Sq.sprite=ti._square.sprite;}
+        if(h.Bg.color!=bg.color||h.Bg.sprite!=bg.sprite){h.Bg.color=bg.color;h.Bg.sprite=bg.sprite;}
         float bw=block.rect.width,sx=0,sw=40f;
         if(ti._square!=null){var sr=ti._square.rectTransform;if(sr.rect.width>1f){sw=sr.rect.width;sx=LocalMin(sr,block).x;}}
         if(Math.Abs(h.Rt.sizeDelta.x-bw)>0.5f)h.Rt.sizeDelta=new Vector2(bw,ExtH);
