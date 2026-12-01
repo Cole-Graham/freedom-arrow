@@ -1,3 +1,4 @@
+using System.Linq;
 using HarmonyLib;
 using Il2CppBrokenArrow.Client.Ecs.Decks;
 using Il2CppBrokenArrow.Client.Ecs.Decks.Models;
@@ -16,8 +17,13 @@ static class SupportSlots
     public static void Install(HarmonyLib.Harmony h)
     {
         h.Patch(AccessTools.Method(typeof(Deck),nameof(Deck.GetMaxCategoryPointsOrSlots)),postfix:new HarmonyMethod(typeof(SupportSlots),nameof(After)));
-        h.Patch(AccessTools.Constructor(typeof(Deck),new[]{typeof(DeckDataModel)}),postfix:new HarmonyMethod(typeof(SupportSlots),nameof(Grow)));
-        MelonLogger.Msg($"FREEDOM_ARROW_SUPPORT_SLOTS: every open tab 7 slots, INF 8, SUP and RECON {7+Extra} (vanilla: spec sum capped at 7)");
+        // Game 27034064 (1 Dec 2026) made the constructor Deck(data, dbService, gameConfig); the old Deck(data) hook no longer ran, so saved decks
+        // kept 7 INF slots (Lateralus 1 Dec: "existing decks didn't automatically get the additional infantry slot"). Every managed constructor
+        // that takes the deck data is patched, so the next signature change cannot silently skip it.
+        var ctors=AccessTools.GetDeclaredConstructors(typeof(Deck)).Where(c=>c.GetParameters().Length>0&&c.GetParameters()[0].ParameterType==typeof(DeckDataModel)).ToList();
+        foreach(var c in ctors)h.Patch(c,postfix:new HarmonyMethod(typeof(SupportSlots),nameof(Grow)));
+        if(ctors.Count==0)MelonLogger.Error("FREEDOM_ARROW_SUPPORT_SLOTS: no Deck(DeckDataModel, ...) constructor; saved decks do not get new slots");
+        MelonLogger.Msg($"FREEDOM_ARROW_SUPPORT_SLOTS: every open tab 7 slots, INF 8, SUP and RECON {7+Extra} (vanilla: spec sum capped at 7); saved-deck grow on {string.Join(", ",ctors.Select(c=>"Deck("+string.Join(",",c.GetParameters().Select(x=>x.ParameterType.Name))+")"))}");
     }
     // dev.30 (Osama, 7 November 2026): a saved deck keeps the slot arrays in its file (DeckDataModel "set2"), so decks
     // saved before dev.21 still showed 7 RECON and SUP slots. When a deck opens, a tab with fewer slots than the current
