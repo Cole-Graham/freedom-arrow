@@ -48,16 +48,28 @@ def _want(i,new):
 def _wopt(i,old,new):
     if after094d4 and i in LATER_094_OPT:return LATER_094_OPT[i]
     return old if after35 and i in FIFTH_OPTIONS else new
-bad+=[f'unit {i} {n} cost {Ut.get(i,{}).get("Cost")} (want {_want(i,new)})' for i,(n,old,new) in SP.UNITS.items() if Ut.get(i,{}).get('Cost')!=_want(i,new)]
-bad+=[f'option {i} {n} cost {Ot.get(i,{}).get("Cost")} (want {_wopt(i,old,new)})' for i,(u,n,old,new) in SP.OPTIONS.items() if (Ot.get(i,{}).get('Cost') or 0)!=_wopt(i,old,new)]
+# Osama 1 Dec 2026 13:5x (Jet pricing (ECM rule) tab, osama_jet_ecm_1201.py) supersedes the queued SEAD prices and ECM pod values for the jets it
+# sets: their airframe prices, ECM abilities and pod prices are checked by that module's batch run instead. Detected by its Su-34 airframe 175.
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+import osama_jet_ecm_1201 as JET
+_jet=Ut.get(168,{}).get('Cost')==JET.JETS[168][0]
+_jet_units=set(JET.JETS) if _jet else set()
+_Mt=merged('ModificationsJson.json','modifications.json')
+_jet_opts={i for i,o in Ot.items() if _Mt.get(o.get('ModificationId'),{}).get('UnitId') in _jet_units}
+_jet_names={Ut.get(u,{}).get('Name') for u in _jet_units}
+bad+=[f'unit {i} {n} cost {Ut.get(i,{}).get("Cost")} (want {_want(i,new)})' for i,(n,old,new) in SP.UNITS.items() if i not in _jet_units and Ut.get(i,{}).get('Cost')!=_want(i,new)]
+bad+=[f'option {i} {n} cost {Ot.get(i,{}).get("Cost")} (want {_wopt(i,old,new)})' for i,(u,n,old,new) in SP.OPTIONS.items() if i not in _jet_opts and (Ot.get(i,{}).get('Cost') or 0)!=_wopt(i,old,new)]
 for i,want in EP.EXPECT.items():
+    if i in _jet_opts:continue
     got=[At.get(Ot.get(i,{}).get(f'Ability{k}Id'),{}).get('ECMAccuracyMultiplier') for k in (1,2,3)]
     if not any(g is not None and abs(g-want)<1e-6 for g in got):bad.append(f'ECM option {i} multipliers {got} (want {want})')
 for i,want in EP.EXPECT_NOPOD.items():
+    if i in _jet_opts:continue
     got=[At.get(Ot.get(i,{}).get(f'Ability{k}Id'),{}).get('ECMAccuracyMultiplier') for k in (1,2,3)]
     if not any(g is not None and abs(g-want)<1e-6 for g in got):bad.append(f'no-pod ECM option {i} multipliers {got} (want {want})')
 UAt=merged('UnitAbilitiesJson.json','unit_abilities.json')
 for name,want in EP.EXPECT_DEFAULT.items():
+    if name in _jet_names:continue
     uid=[k for k,v in Ut.items() if v.get('Name')==name]
     got=[At.get(x.get('AbilityId'),{}) for x in UAt.values() if uid and x.get('UnitId')==uid[0]]
     if not any(a.get('IsDefault') and a.get('ECMAccuracyMultiplier') is not None and abs(a['ECMAccuracyMultiplier']-want)<1e-6 for a in got):bad.append(f'{name} default ECM is not {want}')
