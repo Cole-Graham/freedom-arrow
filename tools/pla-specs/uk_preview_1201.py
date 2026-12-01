@@ -13,6 +13,7 @@ CARDS = {
     'UK Warrior': ('FV510 Warrior', 15, 'M2A2 Bradley', 50, 4),
     'UK Ajax': ('Ajax', 16, 'M2A3 Bradley', 65, 4),
     'UK Bulldog': ('FV432 Bulldog', 185, 'M113A3', 25, 4),
+    'UK Warrior 2': ('FV510 Warrior (Woodland)', 15, 'M2A2 Bradley', 50, 4),   # 1 Dec 12:0x (Osama): 'we have 2 warrior models'; Sketchfab FV510, CC-BY
 }
 
 
@@ -47,6 +48,6 @@ def apply(t, g, ok, rec):
         for tab in ('UnitAbilitiesJson', 'SensorUnitsJson', 'UnitArmorsJson', 'UnitPropulsionsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson', 'ModificationsJson'):
             ok(len(rows(tab, UnitId=uid)) == len(rows(tab, UnitId=parent)), (name, tab, 'copied'))
         res[name] = {'unit': uid, 'hud': hud, 'parent': f'{phud} ({parent})', 'cost': cost, 'cards': n, 'options': nopt}
-    ok(sorted(r['UnitId'] for r in SA.values() if r and r['SpecializationId'] == UK) == sorted(v['unit'] for v in res.values()), 'spec 80 = the 5 UK cards')
+    ok(sorted(r['UnitId'] for r in SA.values() if r and r['SpecializationId'] == UK) == sorted(v['unit'] for v in res.values()), 'spec 80 = the UK cards')
     rec['uk_cards'] = {'spec': UK, 'cards': res}
     print('UK', res)
