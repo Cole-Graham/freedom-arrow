@@ -118,8 +118,10 @@ SENSOR_SET = {'ROC CM-11': (2, 23), 'ROC CM-12': (2, 23), 'ROC M60A3 TTS': (2, 2
 # Tim Gery 30 Nov 21:1x (#roc): "Modify the Antelope's radar to an SA radar, similar to the Land Sword II": the Land Sword II / SLAMRAAM
 # radar, vanilla 58 'Radar SHORAD Static' (works only when the unit stands still), instead of the M163 PIVADS's mobile 2021461 'Radar IR SHORAD'.
 UNIT_ABILITIES = {'ROC Antelope': [58]}
-# Keep CARDS entries so unit IDs stay fixed. Tim Gery 1 Dec: CM-21 and CM-32 leave the ROC vehicle list.
-REMOVED = {'ROC Patriot PAC-2', 'ROC Spike Team', 'ROC CM-21', 'ROC CM-32'}
+# Keep CARDS entries so unit IDs stay fixed.
+REMOVED = {'ROC Patriot PAC-2', 'ROC Spike Team'}
+# Tim Gery 1 Dec clarification: remove only VEH cards; keep infantry transport choices and their options.
+TRANSPORT_ONLY = {'ROC CM-21', 'ROC CM-32'}
 # Shawn 27 Nov 18:0x: "make this as a customization of Mech. Riflemen rather than a separated unit" (also Marine AT -> Marine, Reserver Kestrel ->
 # Reserver). Vanilla pattern (Mech. Engineers 146 / CQC 708): the base card gets a "Squad loadout" modification (Type 7) whose options swap the whole
 # unit (ReplaceUnitId); the variant keeps its unit row as IsUnitModification, leaves the spec list and has no availability row of its own.
@@ -137,8 +139,7 @@ MERGES = [('ROC Mech. Riflemen', 'ROC Mech. Riflemen T112', 'T112 / Kestrel'),
 # copy the parent Stryker ICV's armour slot. Tim Gery 1 Dec: kit +15 -> +10 points; armour values stay unchanged.
 ARMOR_KIT = {'cards': ['ROC CM-32', 'ROC CM-33', 'ROC CM-34'], 'label': 'Add-on Armor', 'cost': 10,
              'values': {'KinArmorFront': 100, 'HeatArmorFront': 200, 'KinArmorSides': 60, 'HeatArmorSides': 60}}
-# Tim Gery 1 Dec: remove CM-21 and CM-32; CM-33 becomes the base card so CM-34 remains available.
-VARIANTS = [('ROC CM-33', 'T91 40mm AGL', 10, [('ROC CM-34', 'Bushmaster II', 15)])]
+VARIANTS = [('ROC CM-32', 'M2 Browning', 9, [('ROC CM-33', 'T91 40mm AGL', 10), ('ROC CM-34', 'Bushmaster II', 15)])]
 # Shawn 27 Nov 19:4x: ROC card art (runtime-qa/icons/FA_ROC_INF_<KEY>-Portrait.png, CardIcons.cs). Loadout variants (T112, Marine AT, Reserver
 # Kestrel) show their base card's art; SF Snipers M107 and Marine Frogmen CQC keep the parent art until Shawn maps them.
 PORTRAITS = {'ROC Reserver': 'RESERVER', 'ROC Reserver Kestrel': 'RESERVER', 'ROC Marine': 'MARINE', 'ROC Marine AT': 'MARINE',
@@ -230,6 +231,9 @@ def apply(t, g, ok, rec):
         uid = res[name]['unit']; res[name]['removed'] = True
         for r in rows('SpecializationAvailabilitiesJson', UnitId=uid): g.remove('SpecializationAvailabilitiesJson', r['Id'])
         g.put('Units', uid, {'DisplayInArmory': False})
+    for name in TRANSPORT_ONLY:
+        uid = res[name]['unit']; res[name]['transport_only'] = True
+        for r in rows('SpecializationAvailabilitiesJson', UnitId=uid): g.remove('SpecializationAvailabilitiesJson', r['Id'])
     slots = {}   # base -> its loadout slot; a second variant of the same base adds an option to that slot (FGM-148 Team: Spike LR, Kestrel ATGM)
     for base, var, label in MERGES:
         bu, vu = res[base]['unit'], res[var]['unit']; res[var]['merged_into'] = base
@@ -310,14 +314,20 @@ def apply(t, g, ok, rec):
         for c in cars:
             if U[c]['InfantrySlots'] >= v['men']:
                 g.add('TransportAvailabilitiesJson', next(iter(TA.values())), {'SpecializationAvailabilityId': sa['Id'], 'UnitId': c}); links += 1
-    ok(sorted(r['UnitId'] for r in SA.values() if r and r['SpecializationId'] == spec) == sorted(v['unit'] for v in res.values() if not v.get('removed') and not v.get('merged_into')), 'ROC spec = the ROC cards')
+    ok(sorted(r['UnitId'] for r in SA.values() if r and r['SpecializationId'] == spec) == sorted(v['unit'] for v in res.values() if not v.get('removed') and not v.get('merged_into') and not v.get('transport_only')), 'ROC spec = the ROC cards')
     ok(all(v['transports'] for v in res.values() if U[v['unit']]['Type'] == 2 and not v.get('merged_into') and not v.get('removed')), ('every ROC squad has a transport', [k for k, v in res.items() if U[v['unit']]['Type'] == 2 and not v.get('merged_into') and not v.get('removed') and not v.get('transports')]))
-    # Tim Gery 1 Dec: verify cards, variant choices, transports and all three kit prices.
-    hidden = {res[n]['unit'] for n in ('ROC CM-21', 'ROC CM-32')}
-    ok(all(not U[u]['DisplayInArmory'] for u in hidden), 'CM-21/CM-32 hidden in Armory')
-    ok(not any(r and r.get('UnitId') in hidden for r in SA.values()), 'CM-21/CM-32 unavailable in specializations')
-    ok(not any(r and r.get('UnitId') in hidden for r in TA.values()), 'CM-21/CM-32 unavailable as transports')
-    ok(not any(o and o.get('ReplaceUnitId') in hidden for o in t['OptionsJson'].values()), 'no variant restores CM-21/CM-32')
+    # Verify VEH-only removal, every compatible infantry transport link, and the retained variants.
+    transport_only = {res[n]['unit'] for n in TRANSPORT_ONLY}
+    ok(all(U[u]['DisplayInArmory'] for u in transport_only), 'CM-21/CM-32 remain visible transport units')
+    ok(not any(r and r.get('UnitId') in transport_only for r in SA.values()), 'CM-21/CM-32 absent from VEH cards')
+    for u in transport_only:
+        expected = {r['Id'] for r in SA.values() if r and r['SpecializationId'] == spec
+                    and U[r['UnitId']]['Type'] == 2 and U[u]['InfantrySlots'] >= res[U[r['UnitId']]['Name']]['men']}
+        actual = {r['SpecializationAvailabilityId'] for r in TA.values() if r and r.get('UnitId') == u}
+        ok(bool(expected) and actual == expected, (u, 'all compatible ROC infantry retain transport', expected, actual))
+    cm32 = res['ROC CM-32']['unit']
+    variants = [o for m in rows('ModificationsJson', UnitId=cm32, Type=7) for o in rows('OptionsJson', ModificationId=m['Id'])]
+    ok({o['ReplaceUnitId'] for o in variants} == {res[n]['unit'] for n in ARMOR_KIT['cards']}, 'CM-32/33/34 transport variants retained')
     for name in ARMOR_KIT['cards']:
         kit = [o for m in rows('ModificationsJson', UnitId=res[name]['unit'], UIName='Custom_Slot_Armor')
                for o in rows('OptionsJson', ModificationId=m['Id']) if o.get('UIName') == ARMOR_KIT['label']]
