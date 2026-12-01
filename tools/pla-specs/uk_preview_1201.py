@@ -10,7 +10,7 @@ UK, EURO, GERMANY = 80, 5, 25
 CARDS = {
     'UK Challenger 2': ('Challenger 2', 191, 'M1A2 SEP v3', 265, 2),
     'UK Challenger 2 Desert': ('Challenger 2 (Desert)', 191, 'M1A2 SEP v3', 265, 2),
-    'UK Warrior': ('Warrior', 15, 'M2A2 Bradley', 50, 4),
+    'UK Warrior': ('FV510 Warrior', 15, 'M2A2 Bradley', 50, 4),
     'UK Ajax': ('Ajax', 16, 'M2A3 Bradley', 65, 4),
     'UK Bulldog': ('FV432 Bulldog', 185, 'M113A3', 25, 4),
 }
