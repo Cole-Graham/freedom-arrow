@@ -152,7 +152,13 @@ static partial class RankedMenu
         if(p._epauletLevel!=null)Place(Rt(p._epauletLevel),BL,BL,BL,new(CardAv+31,30),new(12,36));
         var rk=p._playerRankName;if(rk!=null){Place(rk.rectTransform,BL,BL,BL,new(CardAv+49,36),new(200,24));if(rk.fontSize<15.5f){rk.fontSize=16f;rk.fontStyle|=FontStyles.Bold;rk.color=Color.white;rk.overflowMode=TextOverflowModes.Ellipsis;rk.enableWordWrapping=false;}}
         if(p._playerRating!=null&&p._playerRating.gameObject.activeSelf)p._playerRating.gameObject.SetActive(false);   // the numbers are ours
-        if(p._readyIndicator!=null)Place(p._readyIndicator.GetComponent<RectTransform>(),BR,BR,BR,new(-8,8),new(32,32));   // the game's tick: grey, green when ready
+        if(p._readyIndicator!=null)
+        {   // the game's tick: grey, green when ready. Not in ranked lobbies, which launch on their own (Lateralus 1 Dec 09:4x: "Ranked lobbies
+            // don't need the ready buttons since the game launches automatically"; RankedLobby.cs already hides _readyButton there)
+            var ri=p._readyIndicator.gameObject;
+            if(InRankedLobby){if(ri.activeSelf)ri.SetActive(false);}
+            else Place(p._readyIndicator.GetComponent<RectTransform>(),BR,BR,BR,new(-8,8),new(32,32));
+        }
         if(p._decksDropdown!=null){var dd=Rt(p._decksDropdown);if(dd!=null&&Math.Abs(dd.anchoredPosition.y)>0.01f)dd.anchoredPosition=new Vector2(dd.anchoredPosition.x,0);}   // flush under the card
         BuildTag(rt);
     }
@@ -523,7 +529,7 @@ static partial class RankedMenu
     // accepts a list of two is not tested yet: the log line FREEDOM_ARROW_LOBBY_FORCES says what was sent and what came back.
     static readonly Dictionary<int,string> CountryCode=new(){{1,"RU"},{2,"US"},{4,"CN"},{5,"EU"}};
     static readonly Color SelGreen=new(0.27f,0.9f,0.35f);
-    const float ForceScale=0.62f;
+    const float ForceScale=0.62f;static float nextRankedAny;
     static Sprite frameSprite;
     static readonly List<UnityEngine.Events.UnityAction> forceClicks=new();
     static Sprite FrameSprite()
@@ -561,7 +567,7 @@ static partial class RankedMenu
             if(br!=null&&br.pivot.x!=0f){bool laid=br.parent!=null&&br.parent.GetComponent<LayoutGroup>()!=null;if(!laid)br.anchoredPosition-=new Vector2(br.pivot.x*br.rect.width,0);br.pivot=new Vector2(0,br.pivot.y);}
             box.localScale=new Vector3(ForceScale,ForceScale,1f);
         }
-        var lobby=LobbyService();if(lobby==null||lobby.LobbyId==0)return;bool host=lobby.IsHost;
+        var lobby=LobbyService();if(lobby==null||lobby.LobbyId==0)return;bool host=lobby.IsHost,ranked=InRankedLobby;
         foreach(var f in box.GetComponentsInChildren<LobbyForcesSettings>(true))
         {
             if(f==null||f.WasCollected)continue;
@@ -590,6 +596,13 @@ static partial class RankedMenu
             else lab=labT.GetComponent<TextMeshProUGUI>();
             if(labT.GetSiblingIndex()!=cont.childCount-1)labT.SetAsLastSibling();
             var allowed=Allowed(lobby,side);
+            // Ranked lobbies: every nation on both sides (Lateralus 1 Dec 09:4x: "in ranked lobbies the host shouldn't be able to restrict
+            // nations"). A restriction left from before is put back to ANY by the host, through the game's split flag, at most every 3 s.
+            if(ranked&&host&&allowed.Count>0&&Time.unscaledTime>=nextRankedAny)
+            {
+                nextRankedAny=Time.unscaledTime+3f;
+                foreach(var kv in buttons)if(IdOf(kv.Value,f)==0&&kv.Key!=null){f.OnCountrySelected(kv.Key.gameObject);MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_FORCES ranked: {side} [{string.Join("+",allowed)}] -> ANY");break;}
+            }
             var text=allowed.Count==0?"ANY":string.Join(" + ",allowed.Select(i=>CountryCode.TryGetValue(i,out var c)?c:"#"+i));
             if(lab!=null&&lab.text!=text)lab.SetText(text);
             foreach(var kv in buttons)
@@ -618,7 +631,8 @@ static partial class RankedMenu
                     forceClicks.Add(ua);btn.onClick.AddListener(ua);hit=im.transform;
                 }
                 if(hit.GetSiblingIndex()!=bt.childCount-1)hit.SetAsLastSibling();
-                if(hit.gameObject.activeSelf!=host)hit.gameObject.SetActive(host);   // only the host changes the forces; others keep the game's (blocked) buttons
+                bool block=host||ranked;   // in ranked the overlay stays on for everyone and does nothing, so no one can restrict nations
+                if(hit.gameObject.activeSelf!=block)hit.gameObject.SetActive(block);   // only the host changes the forces; others keep the game's (blocked) buttons
             }
         }
     }
@@ -626,7 +640,7 @@ static partial class RankedMenu
     {
         try
         {
-            var lobby=LobbyService();if(lobby==null||!lobby.IsHost||f==null||f.WasCollected)return;
+            var lobby=LobbyService();if(lobby==null||!lobby.IsHost||f==null||f.WasCollected||InRankedLobby)return;
             var cur=Allowed(lobby,side);var next=new List<int>(cur);
             if(id==0)next.Clear();else if(next.Contains(id))next.Remove(id);else next.Add(id);
             if(next.Count==0&&cur.Count==0)return;   // already ANY

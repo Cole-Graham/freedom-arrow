@@ -1,10 +1,13 @@
 """New / Updated map tags for the Create a lobby window (Lateralus 20 Nov 2026, MapLabels.cs).
-Each lobby map in the new package is compared with the current playtest release on the live manifest
-(work/build-install/live-manifest.json "current"; the release before it when the package is that release).
-A name the release did not have is "new", or "updated" when the release had the same name without the version number."""
+Lateralus 1 Dec 2026 (thread 1568104480459722894): the tags last for the whole patch, hotfixes included ("those labels should stay unless we
+do a major version change (e.g. 0.9.9 -> 0.9.10)"; "go"). Each lobby map in the new package is compared with the last playtest release of
+an earlier patch: 0.9.9, 0.9.9b, 0.9.9c and the dev builds toward them compare with the newest 0.9.8 release; 0.9.10-dev.N with the newest
+0.9.9 release. A name that release did not have is "new", or "updated" when it had the same name without the version number.
+The live manifest keeps only the last two releases, so the map list of every release read here is recorded in MAP_LISTS (beside the
+manifest); a release that has left the manifest is still found there."""
 import hashlib, json, re, sys, urllib.request, zipfile
 from pathlib import Path
-WORK=Path('/home/sam/tars/work/ba-dev/replicas/codex/work');MANIFEST=WORK/'build-install/live-manifest.json';CACHE=WORK/'build-install/release-cache'
+WORK=Path('/home/sam/tars/work/ba-dev/replicas/codex/work');MANIFEST=WORK/'build-install/live-manifest.json';CACHE=WORK/'build-install/release-cache';MAP_LISTS=WORK/'build-install/map-lists.json'
 sys.path.insert(0,str(Path(__file__).resolve().parent));from fa_version import key
 PREFIX='UserData/FreedomArrow/scenarios/'
 def base(name):return re.sub(r'\s+\d+(?:\.\d+)+$','',name.strip())
@@ -17,21 +20,29 @@ def lobby_maps(files):
             n=(json.loads(raw).get('scenario') or k.split('/')[3]).strip()
             if n.startswith('[FA]') and 'Skirmish' not in n:names.add(n)
     return names
-def release(version):
-    """(version, gameplay zip) of the playtest release to compare with."""
-    m=json.loads(MANIFEST.read_text());rel={r['version']:r['gameplay'] for r in m['releases']}
-    v=m['current']
-    if v==version:v=max((r for r in rel if key(r)<key(version)),key=key)
-    g=rel[v]
+def patch(v):return key(v)[1:3]   # (minor, patch): 0.9.9b-dev.2 -> (9, 9)
+def package(v,g):
+    """The gameplay package of release v (manifest entry g), found locally by sha256, else downloaded to CACHE."""
     for f in [CACHE/g['filename'],*WORK.glob('*/mod/out/*/'+g['filename'])]:
-        if f.is_file() and f.stat().st_size==g['size'] and hashlib.sha256(f.read_bytes()).hexdigest()==g['sha256']:return v,zipfile.ZipFile(f)
+        if f.is_file() and f.stat().st_size==g['size'] and hashlib.sha256(f.read_bytes()).hexdigest()==g['sha256']:return zipfile.ZipFile(f)
     CACHE.mkdir(parents=True,exist_ok=True);f=CACHE/g['filename'];tmp=f.with_suffix('.part')
     with urllib.request.urlopen(g['url'],timeout=600) as r,open(tmp,'wb') as w:
         while b:=r.read(1<<20):w.write(b)
     assert hashlib.sha256(tmp.read_bytes()).hexdigest()==g['sha256'],f'{g["url"]} does not match the manifest'
-    tmp.rename(f);return v,zipfile.ZipFile(f)
+    tmp.rename(f);return zipfile.ZipFile(f)
+def release(version):
+    """(version, lobby map names) of the newest playtest release of an earlier patch than version."""
+    rel={r['version']:r['gameplay'] for r in json.loads(MANIFEST.read_text())['releases']}
+    lists=json.loads(MAP_LISTS.read_text()) if MAP_LISTS.exists() else {}
+    older=[v for v in {*rel,*lists} if patch(v)<patch(version)]
+    assert older,f'no playtest release before patch {patch(version)} in the manifest or {MAP_LISTS}'
+    v=max(older,key=key)
+    if v not in lists:
+        lists[v]=sorted(lobby_maps(package(v,rel[v])))
+        MAP_LISTS.write_text(json.dumps(dict(sorted(lists.items(),key=lambda x:key(x[0]))),indent=1,ensure_ascii=False)+'\n')
+    return v,set(lists[v])
 def labels(version,built):
-    since,z=release(version);old=lobby_maps(z);old_base={base(n) for n in old}
+    since,old=release(version);old_base={base(n) for n in old}
     maps={n:('updated' if base(n) in old_base else 'new') for n in sorted(lobby_maps(built)-old)}
     return since,(json.dumps({'since':since,'maps':maps},indent=1,ensure_ascii=False)+'\n').encode()
 if __name__=='__main__':
