@@ -12,9 +12,12 @@ def apply(t, g, ok, rec):
     U, W, A, O, M, TT, TU, TW, WA = (t[k] for k in ('Units', 'WeaponsJson', 'AmmunitionsJson', 'OptionsJson', 'ModificationsJson', 'TurretsJson',
                                                     'TurretUnitsJson', 'TurretWeaponsJson', 'WeaponAmmunitionsJson'))
     rows = lambda tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
-    # 1. slot 0 empty on PLA loadout air units without a default turret
+    # 1. slot 0 empty on PLA loadout air units without a default turret. OFF for 0.9.9-dev.3 (build 422): check_mount_weapons refuses slot 0 on the
+    #    US_AH-1W body (vanilla loadouts there use slots 1-4 only; slot 0 is its chin-gun default mount), and an unproven slot can fail the spawn
+    #    and freeze the match. Re-enable only with an in-game Skirmish test, or replace with an empty default (slot-0) turret.
+    SLOT0 = False
     fixed = []
-    for u in sorted(U.values(), key=lambda u: u['Id']):
+    for u in ([] if not SLOT0 else sorted(U.values(), key=lambda u: u['Id'])):
         if not u or u.get('CountryId') != 4 or u['Id'] < 900: continue
         opts = [o for m in rows('ModificationsJson', UnitId=u['Id']) if m.get('Type') == 3 for o in rows('OptionsJson', ModificationId=m['Id'])]
         if not opts or any(o.get('Turret0Id') for o in opts): continue
@@ -23,7 +26,8 @@ def apply(t, g, ok, rec):
         if not any(r['TurretId'] == EMPTY for r in tus): g.add('TurretUnitsJson', tus[0], {'UnitId': u['Id'], 'TurretId': EMPTY, 'Order': 0})
         for o in opts: g.put('OptionsJson', o['Id'], {'Turret0Id': EMPTY})
         fixed.append(u['HUDName'])
-    for n in ('Z-9WA', 'Z-9WA Recon', 'Z-19', 'Z-19 Recon'): ok(n in fixed, ('slot 0 emptied', n, fixed))
+    if SLOT0:
+        for n in ('Z-9WA', 'Z-9WA Recon', 'Z-19', 'Z-19 Recon'): ok(n in fixed, ('slot 0 emptied', n, fixed))
     # 2. HQ-22 own launcher
     hq = U[6000]; ok(hq.get('HUDName') == 'HQ-22', 'HQ-22 unit 6000')
     ok(A[3000001]['HUDName'] == 'HQ-9A missile', 'HQ-22 round 3000001')
