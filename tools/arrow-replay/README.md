@@ -10,3 +10,7 @@ Records scenario-lobby matches with the game's own recorder; the records play in
 - `ThirdPartyGuard.cs` lists it as cosmetic, so it does not change the ArrowQueue build code.
 - `ReplayLog.cs` logs every scenario pause (FREEDOM_ARROW_REPLAY_PAUSE). ArrowReplay's Pause.cs takes over a scenario Pause node when
   TimeSpeedSystem._replayService is set; FA's deployment pause is such a node. "LIVE PAUSE TAKEN" in a live match means it took the deployment pause.
+- Log lines to read after a test (MelonLoader/Latest.log, uploaded with the game log):
+  - FA: `FREEDOM_ARROW_REPLAY_LOG installed`, `FREEDOM_ARROW_REPLAY_MOD` (version, dll hash, settings), `FREEDOM_ARROW_REPLAY_PAUSE` (each scenario pause),
+    `FREEDOM_ARROW_REPLAY_PLAY` (file, size, aa/own.bin and replay_model.json present).
+  - ArrowReplay's own: `Loaded 0.7.4-test (N of 7 hooks …)`, `Recording:`, `Recording ended:`, `Saved`, `Record check:`, `Not recorded:`, `Own units:`.
