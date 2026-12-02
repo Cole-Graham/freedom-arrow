@@ -1290,6 +1290,8 @@ import aa_prices_1130;aa_prices_1130.apply(t,g,ok,rec)
 import aa_infantry_1201;aa_infantry_1201.apply(t,g,ok,rec)
 # ---------- Mech. Engineers Multipurpose weapon order M4A1, M590A1, SMAW-D (Lateralus 1 Dec 13:5x). See lateralus/mech_engineers_order_1201.py.
 import mech_engineers_order_1201;mech_engineers_order_1201.apply(t,g,ok,rec)
+# ---------- M-25 CDTE carriers DeathPriority 2 (Lateralus 1 Dec 21:4x). See lateralus/cdte_death_priority_1201.py.
+import cdte_death_priority_1201;cdte_death_priority_1201.apply(t,g,ok,rec)
 # ---------- Chinese Airborne 6 PF-89B rounds = 6 carriers x 1 (Osama 29 Nov 04:2x, hotfix). See osama_airborne_pf89b6_1129.py.
 import osama_airborne_pf89b6_1129;osama_airborne_pf89b6_1129.apply(t,g,ok,rec)
 # ---------- ZSD-05 and ZBD-05 seats 8 -> 12 (Osama 29 Nov 02:3x). See osama_zsd05_zbd05_seats_1129.py.
