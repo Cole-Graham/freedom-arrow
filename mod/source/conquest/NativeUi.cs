@@ -168,9 +168,32 @@ public sealed partial class Prototype
     }
     // Seconds of the online deployment pause left, or null. From 16 Nov 2026 the conquest mode starts with the pause (scenarios/common.py
     // conquest_during_deployment), so this also runs while the mode and its labels are up.
+    // Replay (Lateralus 2 Dec 2026): show the deployment countdown only, timed by the replay's own clock (ReplayService.TimeMs), so it
+    // follows the playback speed, pauses with the replay and goes back with a seek. The first frame of the recorded scenario pause on an FA
+    // map is the start; it is kept until the replay is left. No hold is started in a replay (see OnlineDeployFrame).
+    static double replayDeployStartMs=-1;
+    static double? ReplaySetupLeft()
+    {
+        Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Replay.ReplayService rs=null;
+        try{GameServices.TryGetService(out rs,false);}catch{}
+        if(rs==null)return null;
+        double t=rs.TimeMs;
+        if(replayDeployStartMs<0)
+        {
+            if(GameController.Instance?.GameSession?.IsPaused!=true||!BattleRunning()
+                ||!config.MapZoneWeights.ContainsKey(Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name??""))return null;
+            replayDeployStartMs=t;
+            Log("replay_setup_banner_started",new{timeMs=t,config.OnlineDeploySeconds,speed=rs.PlaybackSpeed});
+        }
+        if(t<replayDeployStartMs)return null;   // seeked to before the deployment began
+        double left=config.OnlineDeploySeconds-(t-replayDeployStartMs)/1000.0;
+        return left>0?left:null;
+    }
     static double? OnlineSetupLeft()
     {
-        if(InReplay()||economyOnlineGuard?.Invoke()!=true||GameController.Instance?.GameSession?.IsPaused!=true
+        if(InReplay())return ReplaySetupLeft();
+        replayDeployStartMs=-1;
+        if(economyOnlineGuard?.Invoke()!=true||GameController.Instance?.GameSession?.IsPaused!=true
             ||!config.MapZoneWeights.ContainsKey(Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name??"")
             ||!BattleRunning()){onlineSetupStart=-1;return null;}
         if(onlineSetupStart<0){onlineSetupStart=Time.unscaledTime;Log("online_setup_banner_started",new{t=onlineSetupStart,config.OnlineDeploySeconds,modeUp=view!=null,
