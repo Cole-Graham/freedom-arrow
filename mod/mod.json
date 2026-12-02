@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.9",
+  "version": "0.9.9b-dev.1",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.9: remedial patch for the 1 December 2026 Broken Arrow update (same data as 0.9.9-rc.2). No ROC, no test units, no UK Preview. Needs Freedom Arrow — Models and Music 0.2.129.",
+  "description": "Freedom Arrow 0.9.9b-dev.1: development build toward 0.9.9b. Needs Freedom Arrow — Models and Music 0.2.129.",
   "repo": "Cole-Graham/freedom-arrow"
 }

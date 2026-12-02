@@ -50,7 +50,8 @@ def apply(t, g, ok, rec):
         mid = g.add('ModificationsJson', mods[0], {'Name': name, 'UIName': ui, 'Order': order})
         for n, (oname, oui, cost, pic, pts) in enumerate(opts):
             g.add('OptionsJson', tmpl, {**blank, **{f'Turret{i}Id': pts.get(i, EMPTY) for i in points}, 'ModificationId': mid, 'Name': oname,
-                                        'UIName': oui, 'Cost': cost, 'OptionPicture': pic, 'IsDefault': n == 0, 'Order': n})
+                                        'UIName': oui, 'Cost': cost, 'OptionPicture': pic, 'IsDefault': n == 0, 'Order': n,
+                                        'Ability1Id': 0, 'Ability2Id': 0, 'Ability3Id': 0})   # the pod template carries ECM 31 + slot-2 abilities; only the pod slot keeps them (option-ability-slots rule)
         return mid
     r = lambda a, b: range(a, b + 1)
     pk = slot('Weapons F111', 'Custom_Slot_Weapon_package', 1, r(5, 19), [

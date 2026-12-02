@@ -49,6 +49,7 @@ def over(t,v):
 # dev.33 (Osama 16 Nov 16:0x): their "Empty" counterparts 20161/20163/20165 now put the vanilla blank mount 160 on the same slots 5-6,
 # so swapping back to Empty removes the Sidewinders (vanilla Empty options do the same, e.g. AH-1Z, Ka-52). Same slots, same exception.
 KNOWN={20162,20164,20166,20161,20163,20165}
+# 1 Dec 2026: the F-35A TR3 (osama_us_air_1201.py) copies the F-35A's options, so copies of these options (same Name) share the exception.
 def slots(t,v):
     def opts(tt):
         m={}
@@ -71,7 +72,7 @@ def slots(t,v):
         if b not in ok:continue
         for o in to.get(u,[]):
             extra=sorted(i for i in range(21) if o.get(f'Turret{i}Id') and i not in ok[b])
-            if extra and o['Id'] not in KNOWN:bad.append((t['Units'][u]['HUDName'],u,o['Id'],o.get('Name'),b,extra,sorted(ok[b])))
+            if extra and o['Id'] not in KNOWN and o.get('Name') not in {t['OptionsJson'][k].get('Name') for k in KNOWN if k in t['OptionsJson']}:bad.append((t['Units'][u]['HUDName'],u,o['Id'],o.get('Name'),b,extra,sorted(ok[b])))
     return bad
 def holes(t):
     o={}
