@@ -32,7 +32,7 @@ static class SupportSlots
         try{var all=__instance.AllValidDecks;int n=all==null?0:all.Length,g0=grown;for(int i=0;i<n;i++)Grow(all[i]);MelonLogger.Msg($"FREEDOM_ARROW_SUPPORT_SLOTS: {n} loaded deck(s) checked, {grown-g0} tab(s) topped up");}
         catch(System.Exception e){MelonLogger.Error("FREEDOM_ARROW_SUPPORT_SLOTS load top-up failed: "+e.Message);}
     }
-    static void BeforeOpen(DeckDataModel deckModel)=>Grow(deckModel);
+    static void BeforeOpen(DeckDataModel __0)=>Grow(__0);   // by position: BA 27034064 renamed the parameter deckModel -> data (2 Dec log: "Parameter deckModel not found")
     // dev.30 (Osama, 7 November 2026): a saved deck keeps the slot arrays in its file (DeckDataModel "set2"), so decks
     // saved before dev.21 still showed 7 RECON and SUP slots. When a deck opens, a tab with fewer slots than the current
     // count gets empty slots at the end (new DeckSlotModel with only Category and SlotIndex, as CreateDeckDataModel makes
