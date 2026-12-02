@@ -182,6 +182,8 @@ static partial class RankedMenu
         try{t=(Task<JsonElement>)inv.Invoke(link,new object[]{method,args});}catch(Exception e){error=e.InnerException?.Message??e.Message;return;}
         t.ContinueWith(new Action<Task<JsonElement>>(r=>Finish(r,done)));
     }
+    // for other FA features on the same hub connection (DeployReady); false = not connected
+    internal static bool HubCall(string method,Action<string> done,params object[] args){var link=fLink?.GetValue(null);if(link==null||!Traverse.Create(link).Property("Open").GetValue<bool>())return false;Call(method,done,args);return true;}
     static void Finish(Task<JsonElement> r,Action<string> done)
     {
         if(r.IsFaulted){var ex=r.Exception;error=ex==null||ex.InnerException==null?"error":ex.InnerException.Message;return;}

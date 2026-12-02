@@ -276,6 +276,9 @@ public sealed partial class Prototype
     {
         if (!Prepare(candidate)) return false;
         if (deployInClock>0) remaining=(float)Math.Min(remaining,ledger!.Duration);   // the deployment part of the native clock
+        // Everyone ready (DeployReady.cs, Lateralus 2 Dec 2026): deployment ended readyEarly seconds before the 3:00 that the native clock
+        // includes, so the ledger starts that much sooner; it reaches its end readyEarly seconds before the native clock (clamped at 0).
+        if (deployInClock>0&&ReadyEarly>0) remaining=(float)Math.Max(0,Math.Min(remaining-ReadyEarly,ledger!.Duration));
         // Lateralus 16 Nov 2026 (test4): the clock showed 24:59 during deployment. The room server's clock starts a moment before the
         // script's deployment wait, so it crosses the full time just before deployment ends. Hold it at full time while the banner runs.
         if (deployInClock>0&&OnlineSetupLeft()!=null) remaining=(float)ledger!.Duration;

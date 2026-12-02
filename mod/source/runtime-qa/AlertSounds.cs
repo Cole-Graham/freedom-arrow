@@ -106,6 +106,23 @@ static class AlertSounds
         catch(Exception x){if(logs++<50)MelonLogger.Warning("FREEDOM_ARROW_ALERT_SOUNDS aircraft alarm failed: "+x.Message);}
     }
 
+    // Deployment beep (Lateralus 2 Dec 2026, DeployReady.cs): audio/deploy-beep.ogg (1 kHz, 0.13 s), on the alarm bus at the alarm volume.
+    static Sound beep;static bool beepReady;static Channel beepChannel;
+    internal static void Beep()
+    {
+        try
+        {
+            if(dir.Length==0)return;
+            if(!beepReady){if(RuntimeManager.CoreSystem.createSound(Path.Combine(dir,"deploy-beep.ogg"),MODE.LOOP_OFF|MODE._2D|MODE.CREATESAMPLE,out beep)!=RESULT.OK)return;beepReady=true;}
+            bool grouped=alarmType!=null&&(bool)(AccessTools.Field(alarmType,"_hasGroup")?.GetValue(null)??false);
+            var group=grouped?(ChannelGroup)AccessTools.Field(alarmType,"_group").GetValue(null):default;
+            if(RuntimeManager.CoreSystem.playSound(beep,group,true,out beepChannel)!=RESULT.OK)return;
+            beepChannel.setVolume(Mathf.Clamp01(MelonPreferences.GetEntry<float>("FlatIncomeMod","MissileSoundVolume")?.Value??0.4f));
+            beepChannel.setPaused(false);
+        }
+        catch(Exception x){if(logs++<50)MelonLogger.Warning("FREEDOM_ARROW_ALERT_SOUNDS beep failed: "+x.Message);}
+    }
+
     // Nuclear announcement for the local player's faction. Called by NuclearLaunchWarning (DF-31A) and by the cruise-missile poll below.
     public static void Nuke(string what)
     {

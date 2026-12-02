@@ -84,8 +84,10 @@ sealed class Party
     public readonly List<string> Members = new(), Invites = new();
 }
 
+sealed class DeployRoom { public readonly HashSet<string> Ready = new(); public int Need; public long GoAt, Seen; }
 static class Store
 {
+    public static readonly Dictionary<string, DeployRoom> Deploy = new();
     public static readonly object Lock = new();
     public static readonly Dictionary<string, Player> ByConn = new();
     public static readonly Dictionary<string, Player> BySteam = new();
@@ -280,6 +282,29 @@ sealed class GameHub : Hub
         {
             var p = Me();
             return new { status = p.Status, isSearching = p.SearchMode != null, lobbyId = p.LobbyId, party = PartyState(p) };
+        }
+    }
+
+    // Deployment ready (Lateralus 2 Dec 2026, thread Lateralus UI): every FA client in a match calls this about twice a second during the
+    // deployment pause with the match key (host id + seed, the same on every client), its own ready state and the number of human players it
+    // counts. When all of them are ready the hub sets goAt = now + 10 s; anyone un-readying before goAt cancels it. After goAt nothing changes.
+    // Clients unpause at goAt (hub time, sent as now with every answer). Rooms are forgotten 15 min after their last call.
+    public object DeployReady(string match, bool ready, int need)
+    {
+        lock (Store.Lock)
+        {
+            var p = Me(); var key = Clip(match ?? "", 64); var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            foreach (var old in Store.Deploy.Where(kv => now - kv.Value.Seen > 15 * 60_000).Select(kv => kv.Key).ToList()) Store.Deploy.Remove(old);
+            if (!Store.Deploy.TryGetValue(key, out var r)) Store.Deploy[key] = r = new DeployRoom();
+            r.Seen = now; r.Need = Math.Max(r.Need, Math.Clamp(need, 1, 20));
+            bool started = r.GoAt > 0 && now >= r.GoAt;
+            if (!started)
+            {
+                if (ready) r.Ready.Add(p.SteamId); else r.Ready.Remove(p.SteamId);
+                if (r.Ready.Count >= r.Need && r.GoAt == 0) r.GoAt = now + 10_000;
+                else if (r.Ready.Count < r.Need && r.GoAt > 0) r.GoAt = 0;   // cancelled
+            }
+            return new { ready = r.Ready.Count, need = r.Need, mine = r.Ready.Contains(p.SteamId), goAt = r.GoAt, now };
         }
     }
 

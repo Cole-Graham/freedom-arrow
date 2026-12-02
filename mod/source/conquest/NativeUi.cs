@@ -117,7 +117,7 @@ public sealed partial class Prototype
     // Osama, 7 November: the zone point labels and round banner go away when the match ends, not when the player leaves.
     static void HideLabels(string reason){if(matchEnded||labelView==null)return;matchEnded=true;Log("zone_labels_hidden",new{reason});}
     // Set when the player confirms leaving (Escape menu); cleared when the next match's mode or preview screen comes up.
-    static bool leaving;
+    static bool leaving,readyFrameFailed;
     public static void LeavingMatch(){leaving=true;try{Log("leaving_match",new{t=Time.unscaledTime});}catch{}}
     static void ClearLabelMode(){labelView=null;labelMap=null;}
     static double clockOffset=-1;
@@ -186,11 +186,14 @@ public sealed partial class Prototype
             Log("replay_setup_banner_started",new{timeMs=t,config.OnlineDeploySeconds,speed=rs.PlaybackSpeed});
         }
         if(t<replayDeployStartMs)return null;   // seeked to before the deployment began
+        // the recording unpaused before 3:00 (everyone ready, Lateralus 2 Dec 2026): the deployment is over
+        if(GameController.Instance?.GameSession?.IsPaused!=true&&t-replayDeployStartMs>2000)return null;
         double left=config.OnlineDeploySeconds-(t-replayDeployStartMs)/1000.0;
         return left>0?left:null;
     }
     static double? OnlineSetupLeft()
     {
+        if(ReadyEnded)return null;
         if(InReplay())return ReplaySetupLeft();
         replayDeployStartMs=-1;
         if(economyOnlineGuard?.Invoke()!=true||GameController.Instance?.GameSession?.IsPaused!=true
@@ -203,7 +206,7 @@ public sealed partial class Prototype
     }
     static void DrawOnlineSetup()
     {
-        if(OnlineSetupLeft() is double left)DrawBanner(SetupText(left),Math.Max(16,Screen.height/38));
+        if(OnlineSetupLeft() is double left)DrawBanner(ReadyBanner()??SetupText(left),Math.Max(16,Screen.height/38));
     }
     // Option 4 (Lateralus 28 Nov 2026): when this PC's score lacks points after a reconnect, say so under the banner instead of showing a
     // short total as if it were complete.
@@ -222,7 +225,7 @@ public sealed partial class Prototype
     {
         if(ledger==null||view==null||view.Pointer!=labelView.Pointer)return;
         string setup=setupEnds>=0?Settings.SetupBanner(setupEnds-Time.unscaledTime)
-            :view.Service._isOnline&&OnlineSetupLeft() is double left?SetupText(left):null;
+            :view.Service._isOnline&&OnlineSetupLeft() is double left?ReadyBanner()??SetupText(left):null;
         string text=setup??config.RoundAnnouncement(ShownElapsed());
         if(text==null)return;
         DrawBanner(text,Math.Max(setup!=null?16:12,Screen.height/(setup!=null?38:64)));
@@ -259,6 +262,7 @@ public sealed partial class Prototype
         DrawVersionLabel();
         // 28 Nov 2026 (run P2: Freedom Arrow.OnGUI 0.15 ms per frame, called for the layout and the repaint event): everything below draws on
         // the repaint event only, so the menu checks are skipped for the other events.
+        try{if(!leaving)DrawReadyButton();}catch(Exception e){if(!readyFrameFailed){readyFrameFailed=true;MelonLogger.Error("FREEDOM_ARROW_DEPLOY_READY_FAILED: "+e.Message);}}
         if(leaving||Event.current.type!=EventType.Repaint)return;
         try{if(MenuOpen()){if(!menuLogged){menuLogged=true;Log("overlay_hidden_for_menu",new{});}return;}}
         catch(Exception e){MelonLogger.Error("FREEDOM_ARROW_MENU_CHECK_FAILED: "+e.Message);}
@@ -397,6 +401,11 @@ public sealed partial class Prototype
                 MelonLogger.Msg($"FREEDOM_ARROW_DEPLOY_HOLD started: {config.OnlineDeploySeconds} s, game paused {session.IsPaused}");
             }
             if(onlineHoldDone)return;
+            if(ReadyEnded)
+            {   // everyone ready: the hold lets go now (DeployReady.cs unpauses)
+                onlineHoldDone=true;if(session.IsPaused)session.IsPaused=false;
+                Log("online_deploy_hold_ended",new{restores=onlineHoldRestores,ready=true});MelonLogger.Msg("FREEDOM_ARROW_DEPLOY_HOLD ended early: everyone ready");return;
+            }
             double left=config.OnlineDeploySeconds-(Time.unscaledTime-onlineHoldStart);
             if(left>HoldMargin)
             {
@@ -420,6 +429,7 @@ public sealed partial class Prototype
     {
         SetupFrame();
         OnlineDeployFrame();
+        try{DeployReadyFrame();}catch(Exception e){if(!readyFrameFailed){readyFrameFailed=true;MelonLogger.Error("FREEDOM_ARROW_DEPLOY_READY_FAILED: "+e.Message);}}
         StateFrame();
         CombatFrame();
         EconomyFrame();

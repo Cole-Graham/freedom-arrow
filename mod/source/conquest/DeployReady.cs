@@ -1,0 +1,118 @@
+using MelonLoader;
+using UnityEngine;
+using Il2CppBrokenArrow.Client.Ecs.Controllers;
+using Il2CppNetworkCommon.Enums;
+namespace FreedomArrow.Conquest;
+// Deployment ready button and beeps (Lateralus 2 Dec 2026, thread Lateralus UI: "add a ready button to the deployment phase, and if all
+// players on both teams click ready a 10 second countdown should start with a beep sound on each second of the countdown. Also, for the regular
+// deployment timer, add a double beep at 30 seconds and the same beep every 1 second when the regular deployment timer reaches the last 10
+// seconds"; 14:06: the countdown can be cancelled, ranked uses it too, observers hear the beeps).
+// - The deployment pause is each player's own (scenario pauseGame + FA's hold, NativeUi.cs); the server simulation runs. Ending it early is
+//   every client unpausing at the same moment.
+// - Ready goes through the FAQueue hub (GameHub.DeployReady, polled every 0.5 s): match key = room host id + seed, the human player count from
+//   the room's occupied (non-bot) slots. When all humans are ready the hub sets goAt = now + 10 s; an un-ready before goAt cancels it. Each client
+//   turns the hub time into its own clock with the hub's "now" in every answer.
+// - At goAt the hold ends (ReadyEnded) and the game unpauses; the script's own unpause at the end of the 3:00 then does nothing.
+// - Beeps (AlertSounds.Beep, alarm bus and volume): normal timer, a double beep at 0:30 and one each second from 0:10; ready countdown, one each
+//   second from 10. Observers poll too (never ready, not counted), so they see the countdown and hear the beeps. No hub = no button, full 3:00.
+public sealed partial class Prototype
+{
+    static bool myReady,readyEnded,readyHub;static int readyCount,readyNeed;static long goAtLocal;static IntPtr readySession;
+    static float nextReadyPoll,nextDoubleBeep=-1;static int lastBeepSecond=-1;static string readyKey="";static bool readyLogged;
+    static long NowMs()=>DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+    internal static bool ReadyEnded=>readyEnded;
+    static double readyEarly;internal static double ReadyEarly=>readyEarly;   // seconds of the 3:00 left when everyone was ready
+    // humans in the battle and whether this PC is one of them
+    static int Humans(out bool me,out string key)
+    {
+        me=false;key="";int n=0;
+        GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GameMode.GameModeService>(out var gm,false);
+        var room=gm?._networkRoomService;var st=room?.State;if(st?.Teams==null)return 0;
+        key=$"{st.HostId}-{st.Seed}";int local=room.LocalClientId;
+        foreach(var side in new[]{TeamSide.Alpha,TeamSide.Bravo})
+        {
+            if(!st.Teams.TryGetValue(side,out var t)||t?.Slots==null)continue;
+            foreach(var sl in t.Slots){if(sl==null||sl.Status!=LobbySlotStatus.Occupied||sl.IsBot)continue;n++;if(sl.ClientId==local)me=true;}
+        }
+        return n;
+    }
+    static void ResetReady(IntPtr session)
+    {
+        readySession=session;myReady=false;readyEnded=false;readyHub=false;readyCount=0;readyNeed=0;goAtLocal=0;lastBeepSecond=-1;nextDoubleBeep=-1;readyLogged=false;readyEarly=0;
+    }
+    // every frame (OnUpdate): poll, count down, beep, release the pause at go
+    static void DeployReadyFrame()
+    {
+        var session=GameController.Instance?.GameSession;
+        if(session==null){if(readySession!=IntPtr.Zero)ResetReady(IntPtr.Zero);return;}
+        if(session.Pointer!=readySession)ResetReady(session.Pointer);
+        if(readyEnded)return;
+        double? left=OnlineSetupLeft();
+        if(left==null){lastBeepSecond=-1;return;}
+        bool replay=InReplay();
+        float now=Time.unscaledTime;
+        if(!replay&&!joinedRunning&&now>=nextReadyPoll)
+        {
+            nextReadyPoll=now+0.5f;
+            int need=Humans(out bool me,out string key);readyKey=key;
+            if(need>0&&key.Length>0)
+                readyHub=RankedMenu.HubCall("DeployReady",j=>
+                {
+                    try
+                    {
+                        var r=System.Text.Json.JsonDocument.Parse(j).RootElement;long hubNow=r.GetProperty("now").GetInt64(),goAt=r.GetProperty("goAt").GetInt64();
+                        readyCount=r.GetProperty("ready").GetInt32();readyNeed=r.GetProperty("need").GetInt32();
+                        long g=goAt>0?goAt-(hubNow-NowMs()):0;
+                        if(g!=goAtLocal){MelonLogger.Msg(g>0?$"FREEDOM_ARROW_DEPLOY_READY all {readyCount}/{readyNeed} ready: countdown 10 s":goAtLocal>0?"FREEDOM_ARROW_DEPLOY_READY countdown cancelled":"FREEDOM_ARROW_DEPLOY_READY waiting");}
+                        goAtLocal=g;
+                    }
+                    catch(Exception e){if(!readyLogged){readyLogged=true;MelonLogger.Warning("FREEDOM_ARROW_DEPLOY_READY answer: "+e.Message);}}
+                },key,me&&myReady,need);
+        }
+        // countdown and its beeps
+        if(goAtLocal>0)
+        {
+            double s=(goAtLocal-NowMs())/1000.0;
+            int sec=(int)Math.Ceiling(s);
+            if(sec!=lastBeepSecond&&sec>=1&&sec<=10){lastBeepSecond=sec;FreedomArrow.AlertSounds.Beep();}
+            if(s<=0)
+            {
+                readyEnded=true;readyEarly=Math.Max(0,left.Value);
+                if(session.IsPaused)session.IsPaused=false;
+                Log("online_deploy_ready_go",new{ready=readyCount,need=readyNeed,left,key=readyKey});
+                MelonLogger.Msg($"FREEDOM_ARROW_DEPLOY_READY everyone ready: deployment ended {left:0} s early");
+            }
+            return;
+        }
+        // normal timer beeps
+        int whole=(int)Math.Ceiling(left.Value);
+        if(whole!=lastBeepSecond)
+        {
+            if(whole==30){FreedomArrow.AlertSounds.Beep();nextDoubleBeep=now+0.18f;}
+            else if(whole>=1&&whole<=10)FreedomArrow.AlertSounds.Beep();
+            lastBeepSecond=whole;
+        }
+        if(nextDoubleBeep>0&&now>=nextDoubleBeep){nextDoubleBeep=-1;FreedomArrow.AlertSounds.Beep();}
+    }
+    // the countdown line replaces the timer in the banner
+    static string ReadyBanner()=>goAtLocal>0?$"ALL READY · {Math.Max(0,(int)Math.Ceiling((goAtLocal-NowMs())/1000.0))}":null;
+    static GUIStyle readyStyle;
+    // OnGUI, every event (a button needs the mouse events): the READY button under the deployment banner, players only
+    static void DrawReadyButton()
+    {
+        if(readyEnded||!readyHub||InReplay()||joinedRunning||readySession==IntPtr.Zero)return;
+        if(OnlineSetupLeft()==null)return;
+        Humans(out bool me,out _);if(!me)return;
+        int size=Math.Max(14,Screen.height/60);
+        if(readyStyle==null||readyStyle.fontSize!=size)readyStyle=new GUIStyle(GUI.skin.button){fontSize=size,fontStyle=FontStyle.Bold};
+        float w=size*11,h=size*2.2f,y=Screen.height*0.13f+Math.Max(16,Screen.height/38)*1.9f+size*1.8f;
+        var old=GUI.backgroundColor;GUI.backgroundColor=myReady?new Color(0.3f,0.85f,0.4f):new Color(0.85f,0.85f,0.85f);
+        string label=(myReady?"READY ✓":"READY")+$"   {readyCount} / {Math.Max(readyNeed,1)}";
+        if(GUI.Button(new Rect((Screen.width-w)/2,y,w,h),label,readyStyle))
+        {
+            myReady=!myReady;nextReadyPoll=0;
+            MelonLogger.Msg("FREEDOM_ARROW_DEPLOY_READY "+(myReady?"ready":"not ready"));
+        }
+        GUI.backgroundColor=old;
+    }
+}
