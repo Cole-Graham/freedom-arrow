@@ -85,10 +85,11 @@ public class Runtime : MelonMod
         PlayableBorders.Update();
         HideTextureTest.LateUpdate();
     }
-    public override void OnGUI() { conquest?.OnGUI(); if (InBattle) return; RankedMenu.OnGUI(); PartySizeWarning.OnGUI(); ModLobbyNoGroup.OnGUI(); }
+    public override void OnGUI() { conquest?.OnGUI(); if (InBattle) { EnemySurrenderVote.OnGUI(); return; } RankedMenu.OnGUI(); PartySizeWarning.OnGUI(); ModLobbyNoGroup.OnGUI(); }
     public override void OnSceneWasLoaded(int buildIndex,string sceneName)
     {
         DiagnosticLog.Write("scene_loaded",new{buildIndex,sceneName});
+        EnemySurrenderVote.Reset(); SurrenderVoteLog.Reset();
         InBattle = sceneName != "Hangar_Scene" && sceneName != "Void" && sceneName != "EntryPoint";
         try { LogUpload.SceneLoaded(sceneName); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_LOG_UPLOAD scene: "+e.Message); }
         try { CrashHandler.Scene(sceneName); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_CRASH_HANDLER scene: "+e.Message); }

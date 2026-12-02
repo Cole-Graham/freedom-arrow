@@ -28,8 +28,10 @@ static class SurrenderVoteLog
         var remote=AccessTools.Method(time,"RemoteTimer")??throw new MissingMethodException("NetworkTimeService.RemoteTimer");
         h.Patch(incoming,prefix:new HarmonyMethod(typeof(SurrenderVoteLog),nameof(Incoming)));
         h.Patch(remote,postfix:new HarmonyMethod(typeof(SurrenderVoteLog),nameof(AfterTimer)));
-        MelonLogger.Msg("FREEDOM_ARROW_SURRENDER_VOTE installed: logs vote messages 55/56 and surrender timers 30-33 for both teams; changes nothing");
+        MelonLogger.Msg("FREEDOM_ARROW_SURRENDER_VOTE installed: logs vote messages 55/56 and surrender timers 30-33 for both teams; feeds the read-only enemy vote panel");
     }
+
+    public static void Reset()=>seen.Clear();   // a new scene starts with no surrender timers
 
     static string Mine()
     {
@@ -38,7 +40,7 @@ static class SurrenderVoteLog
 
     static void Incoming(byte __0,Il2CppStructArray<byte> __1)
     {
-        if(__0!=55&&__0!=56||lines>=Max)return;
+        if(__0!=55&&__0!=56)return;
         try
         {
             var data=__1==null?Array.Empty<byte>():(byte[])__1;
@@ -48,6 +50,16 @@ static class SurrenderVoteLog
             // 56 is not protobuf: byte 0 = TeamSide, then 1 = surrendered (dev.3 log: 0001000000).
             string side=__0==56?(data.Length>0?((TeamSide)data[0]).ToString():"?"):f.TryGetValue(2,out var s)&&s.Count>0?((TeamSide)(int)s[0]).ToString():TeamSide.Alpha.ToString();
             if(__0==56)f=new();
+            // Step 2: feed the read-only enemy panel (EnemySurrenderVote.cs) before the log cap; it ignores our own side.
+            try
+            {
+                var ts=__0==56?(data.Length>0?(TeamSide)data[0]:TeamSide.NotDefined):f.TryGetValue(2,out var s2)&&s2.Count>0?(TeamSide)(int)s2[0]:TeamSide.Alpha;
+                int N(int k)=>f.TryGetValue(k,out var v)?v.Count:0;
+                int V(int k)=>f.TryGetValue(k,out var v)&&v.Count>0?(int)v[0]:0;
+                if(__0==55)EnemySurrenderVote.Vote(ts,N(3),N(4),V(5),V(6));else EnemySurrenderVote.End(ts);
+            }
+            catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_ENEMY_SURRENDER update failed: "+e.Message);}
+            if(lines>=Max)return;
             string who=side=="?"||mine=="?"?"unknown":side==mine?"mine":"enemy";
             string Get(int k)=>f.TryGetValue(k,out var v)?string.Join(",",v):"-";
             string hex=Convert.ToHexString(data,0,Math.Min(data.Length,96));
@@ -61,7 +73,6 @@ static class SurrenderVoteLog
 
     static void AfterTimer(Il2CppSystem.Object __instance)
     {
-        if(lines>=Max)return;
         try
         {
             var svc=__instance.TryCast<Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Scenario.NetworkTimeService>();
@@ -74,6 +85,8 @@ static class SurrenderVoteLog
                 bool had=seen.TryGetValue(k,out var old);
                 if(has==had)continue;   // log only when a surrender timer appears or goes away
                 if(has)seen[k]=v;else seen.Remove(k);
+                if(k==30||k==32)EnemySurrenderVote.Timer(k==30?TeamSide.Alpha:TeamSide.Bravo,has,v);
+                if(lines>=Max)continue;
                 string team=k<=31?"Alpha":"Bravo",who=mine=="?"?"unknown":team==mine?"mine":"enemy";
                 lines++;
                 MelonLogger.Msg($"FREEDOM_ARROW_SURRENDER_VOTE timer {type} ({k}) {(has?"set "+v.ToString("0.#"):"removed")}, team {team} = {who}, local {mine}");
