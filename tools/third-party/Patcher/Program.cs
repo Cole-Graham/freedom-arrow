@@ -46,5 +46,19 @@ void Patch(ModuleDefinition m)
         if (map.ContainsKey(mr.FullName) && m.GetTypes().SelectMany(t => t.Methods).Where(x => x.HasBody).SelectMany(x => x.Body.Instructions).Any(i => i.Operand == mr))
             throw new Exception("still referenced: " + mr.FullName);
 }
+// Lateralus 2 Dec 2026 ("when restricting to China I can still select any deck" / "Fix this as well"): ArrowQueue's LobbySides.One takes a
+// single allowed country only when it is RU (1) or US (2), so a China-only (4) or Eurocorp-only (5) team got no deck filter and no
+// "deck not allowed" check before Ready. The test `c == 1 || c == 2` becomes `c != 0` (any country but ANY). Exact IL pattern or no write.
+foreach (var md in m.GetTypes().Where(t => t.FullName == "ArrowQueue.LobbySides").SelectMany(t => t.Methods).Where(x => x.Name == "One" && x.HasBody))
+{
+    var I = md.Body.Instructions; int at = -1;
+    for (int i = 0; i + 5 < I.Count; i++)
+        if (I[i].OpCode == OpCodes.Ldloc_0 && I[i + 1].OpCode == OpCodes.Ldc_I4_1 && I[i + 2].OpCode == OpCodes.Beq_S
+            && I[i + 3].OpCode == OpCodes.Ldloc_0 && I[i + 4].OpCode == OpCodes.Ldc_I4_2 && I[i + 5].OpCode == OpCodes.Beq_S
+            && I[i + 2].Operand == I[i + 5].Operand) { at = i; break; }
+    if (at < 0) throw new Exception("LobbySides.One: RU/US test not found; ArrowQueue changed");
+    I[at + 1].OpCode = OpCodes.Ldc_I4_0; I[at + 2].OpCode = OpCodes.Bne_Un_S;
+    n++; hits["LobbySides.One any country"] = 1;
+}
 m.Write(output);
 Console.WriteLine($"{Path.GetFileName(input)}: {n} call(s) rewritten {string.Join(", ", hits.Select(h => h.Key + " x" + h.Value))} -> {output}");
