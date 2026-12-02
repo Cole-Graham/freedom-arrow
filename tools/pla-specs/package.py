@@ -346,7 +346,7 @@ with zipfile.ZipFile(base) as z:
     # tools/unit-animations (rigged copies <model>_faa_<family>.fam, models.json names, FAUnitAnimationPivots.dll). A release/RC removes it.
     if MODEL_BUILD:
         sys.path.insert(0,str(ROOT/'tools/unit-animations'));import anim_hook
-        print('Unit animations:',json.dumps(anim_hook.apply(override,z,drops,roc_hook.dev_version(V),out),ensure_ascii=False),flush=True)
+        print('Unit animations:',json.dumps(anim_hook.apply(override,z,drops,roc_hook.dev_version(V) or anim_hook.IN_RELEASES,out),ensure_ascii=False),flush=True)
     assert all(n.startswith(('UserData/FAModels/','UserData/FAMusic/Voice/',anim_hook.DLL if MODEL_BUILD else 'UserData/FAModels/')) and n in z.namelist() and n not in override for n in drops),'--drop-assets: FAModels or FAMusic voice files of the base package only'
     if a.famodels or a.asset or drops:
         fa=json.loads(z.read('UserData/FAAssets/manifest.json'))
