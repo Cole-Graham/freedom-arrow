@@ -10,7 +10,11 @@ namespace FreedomArrow;
 // previews don't show the extra slots we added". DeckPreview.Init (BA 27085931, RVA 0x5F0710) fills each tab's prefab boxes
 // (DeckPreviewCategory.SlotItems) with item.Init(i < deckSlots.Length ? deckSlots[i] : null) and stops at SlotItems.Length, so deck slots past the
 // prefab's box count are never drawn. Before Init, each tab gets copies of its last box up to the FA slot count (SupportSlots: INF 8, RECON and
-// SUP 9). A box with no deck slot behind it gets null, as the game's own spare boxes do. The row is fitted to its width if the new boxes overflow it.
+// SUP 9). A box with no deck slot behind it gets null, as the game's own spare boxes do.
+// The tab rows ('Tab_Recon' ..) have no layout group: the prefab places each box itself (0.9.10-dev.3 log), so the copies sat on the last box
+// (Lateralus 2 Dec 12:1x "it just stacks the units in the extra slots on top of the last position"). Now every tab, the 7-box ones too, is laid
+// out on one grid of as many columns as the longest tab, in the width the 7 boxes used: same step and box shape, scaled down evenly from the
+// first box's left edge, so the columns line up from REC to AIR.
 static class DeckPreviewSlots
 {
     static readonly System.Collections.Generic.HashSet<System.IntPtr> said=new();
@@ -26,6 +30,7 @@ static class DeckPreviewSlots
             Grow(__instance,__instance._tabRecon,UnitCategoryType.Recon);
             Grow(__instance,__instance._tabInfantry,UnitCategoryType.Infantry);
             Grow(__instance,__instance._tabSupport,UnitCategoryType.Support);
+            Layout(__instance);
         }
         catch(System.Exception e){MelonLogger.Error("FREEDOM_ARROW_DECK_PREVIEW failed: "+e.Message);}
     }
@@ -46,27 +51,35 @@ static class DeckPreviewSlots
             arr[i]=go.GetComponent<DeckPreviewItem>();
         }
         tab.SlotItems=arr;
-        Fit(row as RectTransform,last.transform as RectTransform,want);
-        var key=p.Pointer;
-        if(said.Count<12&&said.Add(key+(int)cat))
-        {
-            var rr=row as RectTransform;var lr=last.transform as RectTransform;
-            var lg=row.GetComponent<HorizontalOrVerticalLayoutGroup>();var gg=row.GetComponent<GridLayoutGroup>();
-            MelonLogger.Msg($"FREEDOM_ARROW_DECK_PREVIEW: '{p.gameObject.name}' {cat} {have} -> {want} boxes; row '{row.name}' {(rr==null?"-":$"{rr.rect.width:0}x{rr.rect.height:0}")}, box {(lr==null?"-":$"{lr.rect.width:0}x{lr.rect.height:0}")}, "+
-                $"layout {(lg!=null?$"{lg.GetIl2CppType().Name} spacing {lg.spacing:0.#} controlWidth {lg.childControlWidth}":gg!=null?$"grid cell {gg.cellSize.x:0}x{gg.cellSize.y:0} constraint {gg.constraint} {gg.constraintCount}":"none")}, scale {row.localScale.x:0.##}");
-        }
     }
-    // A horizontal row that is now wider than its own rect: tighten the spacing first (not below 2), then scale the row down.
-    static void Fit(RectTransform row,RectTransform box,int n)
+    static readonly System.Collections.Generic.HashSet<System.IntPtr> laid=new();
+    static RectTransform R(Component c)=>c==null?null:c.GetComponent<RectTransform>();
+    // Once per preview, after the copies exist: n columns (longest tab) in the width of the 7-box layout.
+    static void Layout(DeckPreview p)
     {
-        if(row==null||box==null)return;
-        var lg=row.GetComponent<HorizontalLayoutGroup>();if(lg==null||lg.childControlWidth)return;
-        float w=row.rect.width,bw=box.rect.width;if(w<=1f||bw<=1f)return;
-        float need=n*bw+(n-1)*lg.spacing+lg.padding.left+lg.padding.right;
-        if(need<=w+0.5f)return;
-        float sp=Mathf.Max(2f,(w-lg.padding.left-lg.padding.right-n*bw)/(n-1));
-        if(sp<lg.spacing)lg.spacing=sp;
-        need=n*bw+(n-1)*lg.spacing+lg.padding.left+lg.padding.right;
-        if(need>w+0.5f){float s=w/need;row.localScale=new Vector3(s,s,1f);}
+        if(laid.Contains(p.Pointer))return;
+        var tabs=new[]{p._tabRecon,p._tabInfantry,p._tabVehicles,p._tabSupport,p._tabHelicopters,p._tabAircraft};
+        int cols=0;foreach(var t in tabs)if(t?.SlotItems!=null)cols=System.Math.Max(cols,t.SlotItems.Length);
+        DeckPreview.DeckPreviewCategory refTab=null;foreach(var t in tabs)if(t?.SlotItems!=null&&t.SlotItems.Length>=2){refTab=t;break;}
+        if(refTab==null)return;
+        var a=R(refTab.SlotItems[0]);var b=R(refTab.SlotItems[1]);if(a==null||b==null)return;
+        float w=a.rect.width,step=b.localPosition.x-a.localPosition.x,orig=7;   // the prefab's 7 boxes: 6 steps + one box
+        if(w<=1f||step<=1f){MelonLogger.Warning($"FREEDOM_ARROW_DECK_PREVIEW: box {w:0}, step {step:0}: layout kept");laid.Add(p.Pointer);return;}
+        float k=cols<=orig?1f:((orig-1)*step+w)/((cols-1)*step+w);
+        int moved=0;
+        foreach(var t in tabs)
+        {
+            var items=t?.SlotItems;if(items==null||items.Length==0)continue;
+            var f=R(items[0]);if(f==null)continue;
+            float left=f.localPosition.x-f.pivot.x*w*f.localScale.x;   // first box's left edge in the row
+            for(int i=0;i<items.Length;i++)
+            {
+                var r=R(items[i]);if(r==null)continue;
+                r.localScale=new Vector3(k,k,1f);
+                var lp=r.localPosition;r.localPosition=new Vector3(left+i*step*k+r.pivot.x*w*k,lp.y,lp.z);moved++;
+            }
+        }
+        laid.Add(p.Pointer);
+        if(said.Count<12&&said.Add(p.Pointer))MelonLogger.Msg($"FREEDOM_ARROW_DECK_PREVIEW: '{p.gameObject.name}' {cols} columns, box {w:0} wide, step {step:0}, scale {k:0.###}, {moved} boxes placed");
     }
 }
