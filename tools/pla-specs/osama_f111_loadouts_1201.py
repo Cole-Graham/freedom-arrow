@@ -3,7 +3,7 @@ KAB-1500 clone. GBU-15 I don't think we need. We don't need long range loadouts.
 Source: CMO DB3K_519 F-111F (1991) loadouts; prices from the existing FA per-bomb rates (F-15E / A-10C / Su-34 options), proposal in the thread.
 - The F-15E placeholder slots (wing pylons x2, fuselage, centerline; AIM-120 and AGM-65 options the F-111 never carried) are replaced by:
   'Weapon package' (hardpoints 5-19 of the US_F15E body; FA rounds, unused points empty turret 160):
-    24x Mk.82 500lb +115 (default) · 24x Mk.82 Snakeye +145 · 4x Mk.84 2000lb +160 (Osama 20:1x: '4x MK 84 on the F-16C is +160 together. It's a strong bomber') · 16x CBU-87 +220 ·
+    24x Mk.82 500lb +170 (default) · 24x Mk.82 Snakeye +220 (Osama 20:2x 'Mk82 let's try 170 since that's what a strike eagle would be, snakeyes we'll make 220') · 4x Mk.84 2000lb +160 (Osama 20:1x: '4x MK 84 on the F-16C is +160 together. It's a strong bomber') · 16x CBU-87 +220 ·
     4x GBU-54 LJDAM 500lb +50 (CMO GBU-12) · 4x GBU-56 LJDAM 2000lb +160 (CMO GBU-24 / GBU-10) · 2x GBU-28 Deep Throat +160 (KAB-1500 clone)
   'Self-defence' (hardpoints 1-4): Empty (default) · 2x AIM-9 Sidewinder +25. CMO lists no air-to-air for the F-111F.
 - GBU-28 Deep Throat = new weapon / round / turret, copies of the KAB-1500 (weapon 457, round 326, turret 627), names only; price = 2x KAB-1500.
@@ -54,8 +54,8 @@ def apply(t, g, ok, rec):
         return mid
     r = lambda a, b: range(a, b + 1)
     pk = slot('Weapons F111', 'Custom_Slot_Weapon_package', 1, r(5, 19), [
-        ('F111 24xMk82', '24x Mk.82 500lb', 115, 'MK82_BOMB', {5: MK82x4, 6: MK82x4, 19: MK82x6, **{i: MK82 for i in r(7, 16)}}),
-        ('F111 24xMk82SE', '24x Mk.82 Snakeye', 145, 'MK82_SNAKEYE', {5: MK82SEx4, 6: MK82SEx4, 19: MK82SEx6, **{i: MK82SE for i in r(7, 16)}}),
+        ('F111 24xMk82', '24x Mk.82 500lb', 170, 'MK82_BOMB', {5: MK82x4, 6: MK82x4, 19: MK82x6, **{i: MK82 for i in r(7, 16)}}),
+        ('F111 24xMk82SE', '24x Mk.82 Snakeye', 220, 'MK82_SNAKEYE', {5: MK82SEx4, 6: MK82SEx4, 19: MK82SEx6, **{i: MK82SE for i in r(7, 16)}}),
         ('F111 4xMk84', '4x Mk.84 2000lb', 160, 'MK84_BOMB', {13: MK84, 14: MK84, 17: MK84, 18: MK84}),
         ('F111 16xCBU87', '16x CBU-87 cluster', 220, 'CBU_87', {5: CBUx4, 6: CBUx4, 19: CBUx6, 13: CBU1, 14: CBU1}),
         ('F111 4xGBU54', '4x GBU-54 LJDAM 500lb', 50, 'GBU54', {13: GBU54, 14: GBU54, 17: GBU54, 18: GBU54}),
