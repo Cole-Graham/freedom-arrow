@@ -51,6 +51,8 @@ static partial class RankedMenu
 
     public static void CardsInstall(HarmonyLib.Harmony h)
     {
+        fPollScenario=AccessTools.Field(AccessTools.TypeByName("ArrowQueue.Api"),"PollScenario");
+        if(fPollScenario==null)MelonLogger.Warning("FREEDOM_ARROW_LOBBY_CARDS: ArrowQueue Api.PollScenario not found; Mod Lobbies keeps the first map of a lobby");
         // kick / ban / mute stacked beside the card (see SideButton): ArrowQueue and TeamVoice place their buttons themselves, so ours runs
         // after their own placement step
         foreach(var (type,what) in new[]{("ArrowQueue.LobbyBans","ban"),("TeamVoice.LobbyMute","mute")})
@@ -106,6 +108,7 @@ static partial class RankedMenu
             var tv=UnityEngine.Object.FindObjectOfType<TeamPanelView>();
             if(tv!=null){Header(tv._team1Identifier,roster);Header(tv._team2Identifier,roster);LobbyLayout(tv);}
             ForcesCheck();
+            SyncListedMap(now);
         }
         catch(Exception e){cardsBroken=true;MelonLogger.Error("FREEDOM_ARROW_LOBBY_CARDS_FAILED: the lobby keeps the vanilla cards from now on. "+e.Message+"\n"+e.StackTrace);}
     }
@@ -296,6 +299,27 @@ static partial class RankedMenu
             }
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_CARDS side button: "+e.Message);}
+    }
+
+    // Lateralus 1 Dec 16:5x: "mod lobbies list doesn't update map choice and how many open slots. It should say Oil Rush and 7/8". ArrowQueue
+    // reports the host's lobby to the hub (ReportGameLobby: scenario, players, free slots) whenever that report changes, but its scenario
+    // (Api.PollScenario) only changes when the map is picked in ArrowQueue's own picker. Map Selection inside a lobby sets the map natively
+    // (LobbyMapChange), so the list kept the map the lobby was opened with. The host's game now copies the lobby's current map into
+    // Api.PollScenario (every 2 s, only while ArrowQueue is reporting), and ArrowQueue's next report carries it. The hub takes the size
+    // ("[4v4]" -> 8) from the reported map name (Program.cs ApplyReport).
+    static FieldInfo fPollScenario;static float nextMapSync;static string mapSaid="";
+    static void SyncListedMap(float now)
+    {
+        if(fPollScenario==null||now<nextMapSync)return;nextMapSync=now+2f;
+        try
+        {
+            var lobby=LobbyService();if(lobby==null||!lobby.IsHost)return;
+            var name=lobby.State?.ScenarioMeta?.Name;if(string.IsNullOrWhiteSpace(name))return;
+            var cur=fPollScenario.GetValue(null) as string;if(string.IsNullOrEmpty(cur)||cur==name)return;   // empty: ArrowQueue is not reporting this lobby
+            fPollScenario.SetValue(null,name);
+            if(mapSaid!=name){mapSaid=name;MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_CARDS Mod Lobbies map: '{cur}' -> '{name}'");}
+        }
+        catch(Exception e){fPollScenario=null;MelonLogger.Warning("FREEDOM_ARROW_LOBBY_CARDS Mod Lobbies map sync off: "+e.Message);}
     }
 
     // ---------- our parts: pills and numbers ----------
