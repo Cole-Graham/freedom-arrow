@@ -1340,10 +1340,11 @@ import osama_us_air_1201
 import osama_f111_1201   # F-111F Aardvark card in Airborne: MiG-31BM airframe, F-15E placeholder loadouts (Osama 1 Dec 16:4x)
 import osama_f15se_1201
 import osama_f111_loadouts_1201   # F-111F CMO loadouts, GBU-28 = KAB-1500 clone (Osama 1 Dec 20:1x)
+import unit_icons_1201   # XQ-58A, F-111F, VU-T10, PHZ-11 card label icons (Osama 1 Dec 20:4x / 23:0x)
 import osama_phz11_grad_1201   # PHZ-11 = the Grad's price, rounds and warhead options (Osama 1 Dec 19:3x)
 # ---------- ZBD-86G: shown, 30 pts, 30 mm autocannon, HJ-73 +10 option (Osama 1 Dec 20:2x). See osama_zbd86g_1201.py.
 import osama_zbd86g_1201
-with g.scope("plb"):osama_jet_ecm_1201.apply(t,g,ok,rec);osama_drone_cap_1201.apply(t,g,ok,rec);osama_us_air_1201.apply(t,g,ok,rec);osama_f15se_1201.apply(t,g,ok,rec);osama_f111_1201.apply(t,g,ok,rec);osama_f111_loadouts_1201.apply(t,g,ok,rec);osama_phz11_grad_1201.finish(t,g,ok,rec,V);osama_zbd86g_1201.apply(t,g,ok,rec)
+with g.scope("plb"):osama_jet_ecm_1201.apply(t,g,ok,rec);osama_drone_cap_1201.apply(t,g,ok,rec);osama_us_air_1201.apply(t,g,ok,rec);osama_f15se_1201.apply(t,g,ok,rec);osama_f111_1201.apply(t,g,ok,rec);osama_f111_loadouts_1201.apply(t,g,ok,rec);osama_phz11_grad_1201.finish(t,g,ok,rec,V);unit_icons_1201.apply(t,g,ok,rec);osama_zbd86g_1201.apply(t,g,ok,rec)
 # ---------- S-70 Okhotnik = X-47B airframe, now and later (Osama 30 Nov 20:1x). KEEP THIS AFTER EVERY OTHER DATA MODULE. See s70_x47_clone_1130.py.
 import s70_x47_clone_1130;s70_x47_clone_1130.apply(t,g,ok,rec)
 # Unit standards on the final data (docs/development/UNIT-STANDARDS.md, Lateralus 26 Nov 2026): fails on a new squad that breaks the launcher or

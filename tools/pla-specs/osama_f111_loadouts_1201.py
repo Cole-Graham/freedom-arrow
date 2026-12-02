@@ -5,7 +5,7 @@ Source: CMO DB3K_519 F-111F (1991) loadouts; prices from the existing FA per-bom
   'Weapon package' (hardpoints 5-19 of the US_F15E body; FA rounds, unused points empty turret 160):
     24x Mk.82 500lb +170 (default) · 24x Mk.82 Snakeye +220 (Osama 20:2x 'Mk82 let's try 170 since that's what a strike eagle would be, snakeyes we'll make 220') · 4x Mk.84 2000lb +160 (Osama 20:1x: '4x MK 84 on the F-16C is +160 together. It's a strong bomber') · 16x CBU-87 +220 ·
     4x GBU-54 LJDAM 500lb +100 (CMO GBU-12; Osama 20:3x 'GBU-54 to +100') · 4x GBU-56 LJDAM 2000lb +240 (CMO GBU-24 / GBU-10; Osama 20:3x 'quad 2000 ljdams +240 for now') · 2x GBU-28 Deep Throat +160 (KAB-1500 clone)
-  'Self-defence' (hardpoints 1-4): Empty (default) · 2x AIM-9 Sidewinder +25. CMO lists no air-to-air for the F-111F.
+  One selection, no air-to-air, no gun, laser designator on the guided packages (Osama 23:0x-23:1x; see apply()).
 - GBU-28 Deep Throat = new weapon / round / turret, copies of the KAB-1500 (weapon 457, round 326, turret 627), names only; price = 2x KAB-1500.
 - Designation pod slot (Pave Tack +20) unchanged. No ECM, long-range, GBU-15 or nuclear options. Unit price 160 unchanged.
 Runs inside the plb block after osama_f111_1201. Not yet tested in a game."""
@@ -14,6 +14,7 @@ EMPTY, AIM9 = 160, 300
 MK82, MK82x4, MK82x6, MK82SE, MK82SEx4, MK82SEx6 = 236, 555, 558, 545, 964, 808
 MK84, CBU1, CBUx4, CBUx6, GBU54, GBU56 = 529, 557, 556, 559, 531, 533
 KAB_W, KAB_A, KAB_T = 457, 326, 627
+GUN_T, GUN_W = 547, 88   # F-15E M61 mount / 'PlaneGun 20 M61 Vulcan'
 
 
 def apply(t, g, ok, rec):
@@ -39,35 +40,43 @@ def apply(t, g, ok, rec):
     g.add('TurretUnitsJson', [r for r in tu if r['TurretId'] == MK84][0], {'TurretId': nt})
     wa = rows('WeaponAmmunitionsJson', UnitId=F111)
     g.add('WeaponAmmunitionsJson', [r for r in wa if r['WeaponId'] == 373][0], {'WeaponId': nw, 'AmmunitionId': na, 'Quantity': 1})
-    # replace the placeholder weapon slots
+    # One selection (Osama 1 Dec 23:0x "The F-111 should be using the new Chinese loadout system, it just one selection option with the various
+    # loadouts"): the F-15E placeholder slots AND the Pave Tack pod slot are replaced by one 'Weapon package' slot over hardpoints 1-19. Every
+    # package keeps the pod slot's ECM 31 (Ability1); the laser-guided packages (GBU-54, GBU-56, GBU-28) carry its laser designator (Ability2 of
+    # the 'Designation pod' option), the others its empty ability. No air-to-air (CMO lists none for the F-111F).
     pod = mods[4]
-    for m in mods[:4]:
+    pod_empty, pod_laser = rows('OptionsJson', ModificationId=pod['Id'])[:2]
+    ok(pod_laser['UIName'] == 'Custom_Option_Designation_pod' and pod_empty['UIName'] == 'Custom_Option_Empty', 'pod options: Empty, Designation pod')
+    for m in mods:
         for o in rows('OptionsJson', ModificationId=m['Id']): g.remove('OptionsJson', o['Id'])
         g.remove('ModificationsJson', m['Id'])
-    tmpl = rows('OptionsJson', ModificationId=pod['Id'])[0]
+    # No gun (Osama 23:1x "F-111 doesn't have a gun"): the F-15E copy's M61 mount and its 20 mm rounds go.
+    gun = [r for r in rows('TurretUnitsJson', UnitId=F111) if r['TurretId'] == GUN_T]
+    ok(len(gun) == 1 and tw(GUN_T) == [GUN_W], ('F-111 M61 mount', gun))
+    for r_ in gun: g.remove('TurretUnitsJson', r_['Id'])
+    for r_ in rows('WeaponAmmunitionsJson', UnitId=F111, WeaponId=GUN_W): g.remove('WeaponAmmunitionsJson', r_['Id'])
+    tmpl = pod_empty
     blank = {f'Turret{i}Id': 0 for i in range(21)}
     def slot(name, ui, order, points, opts):
         mid = g.add('ModificationsJson', mods[0], {'Name': name, 'UIName': ui, 'Order': order})
-        for n, (oname, oui, cost, pic, pts) in enumerate(opts):
+        for n, (oname, oui, cost, pic, pts, laser) in enumerate(opts):
             g.add('OptionsJson', tmpl, {**blank, **{f'Turret{i}Id': pts.get(i, EMPTY) for i in points}, 'ModificationId': mid, 'Name': oname,
                                         'UIName': oui, 'Cost': cost, 'OptionPicture': pic, 'IsDefault': n == 0, 'Order': n,
-                                        'Ability1Id': 0, 'Ability2Id': 0, 'Ability3Id': 0})   # the pod template carries ECM 31 + slot-2 abilities; only the pod slot keeps them (option-ability-slots rule)
+                                        'Ability1Id': pod_empty['Ability1Id'], 'Ability2Id': (pod_laser if laser else pod_empty)['Ability2Id'],
+                                        'Ability3Id': pod_empty['Ability3Id']})
         return mid
     r = lambda a, b: range(a, b + 1)
-    pk = slot('Weapons F111', 'Custom_Slot_Weapon_package', 1, r(5, 19), [
-        ('F111 24xMk82', '24x Mk.82 500lb', 170, 'MK82_BOMB', {5: MK82x4, 6: MK82x4, 19: MK82x6, **{i: MK82 for i in r(7, 16)}}),
-        ('F111 24xMk82SE', '24x Mk.82 Snakeye', 220, 'MK82_SNAKEYE', {5: MK82SEx4, 6: MK82SEx4, 19: MK82SEx6, **{i: MK82SE for i in r(7, 16)}}),
-        ('F111 4xMk84', '4x Mk.84 2000lb', 160, 'MK84_BOMB', {13: MK84, 14: MK84, 17: MK84, 18: MK84}),
-        ('F111 16xCBU87', '16x CBU-87 cluster', 220, 'CBU_87', {5: CBUx4, 6: CBUx4, 19: CBUx6, 13: CBU1, 14: CBU1}),
-        ('F111 4xGBU54', '4x GBU-54 LJDAM 500lb', 100, 'GBU54', {13: GBU54, 14: GBU54, 17: GBU54, 18: GBU54}),
-        ('F111 4xGBU56', '4x GBU-56 LJDAM 2000lb', 240, 'GBU56', {13: GBU56, 14: GBU56, 17: GBU56, 18: GBU56}),
-        ('F111 2xGBU28', '2x GBU-28 Deep Throat', 160, 'GBU56', {5: nt, 6: nt}),
+    pk = slot('Weapons F111', 'Custom_Slot_Weapon_package', 0, r(1, 19), [
+        ('F111 24xMk82', '24x Mk.82 500lb', 170, 'MK82_BOMB', {5: MK82x4, 6: MK82x4, 19: MK82x6, **{i: MK82 for i in r(7, 16)}}, False),
+        ('F111 24xMk82SE', '24x Mk.82 Snakeye', 220, 'MK82_SNAKEYE', {5: MK82SEx4, 6: MK82SEx4, 19: MK82SEx6, **{i: MK82SE for i in r(7, 16)}}, False),
+        ('F111 4xMk84', '4x Mk.84 2000lb', 160, 'MK84_BOMB', {13: MK84, 14: MK84, 17: MK84, 18: MK84}, False),
+        ('F111 16xCBU87', '16x CBU-87 cluster', 220, 'CBU_87', {5: CBUx4, 6: CBUx4, 19: CBUx6, 13: CBU1, 14: CBU1}, False),
+        ('F111 4xGBU54', '4x GBU-54 LJDAM 500lb', 100, 'GBU54', {13: GBU54, 14: GBU54, 17: GBU54, 18: GBU54}, True),
+        ('F111 4xGBU56', '4x GBU-56 LJDAM 2000lb', 240, 'GBU56', {13: GBU56, 14: GBU56, 17: GBU56, 18: GBU56}, True),
+        ('F111 2xGBU28', '2x GBU-28 Deep Throat', 160, 'GBU56', {5: nt, 6: nt}, True),
     ])
-    sd = slot('Self-defence F111', 'Custom_Slot_Wing_pylons', 0, r(1, 4), [
-        ('F111 AAM empty', 'Custom_Option_Empty', 0, 'EMPTY', {}),
-        ('F111 2xAIM9', '2x AIM-9 Sidewinder', 25, 'AIM_9X_MISSILE', {1: AIM9, 2: AIM9}),
-    ])
-    g.put('ModificationsJson', pod['Id'], {'Order': 2})
+    sd = None
+    ok(len(rows('ModificationsJson', UnitId=F111)) == 1, 'F-111: one loadout selection')
     # every point 1-19 is filled by exactly one slot option set
     cnt = {}
     for o in rows('OptionsJson', ModificationId=pk):

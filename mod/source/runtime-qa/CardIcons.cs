@@ -44,6 +44,16 @@ static class CardIcons
         // J-50 card label (Osama 29 Nov 2026 00:0x "the unit ICON"): white silhouette from its battle model, tools/icons-src/make_j50_label.py.
         ("FA_CN_J50-Label","FA_CN_J50-Label.png"),
         ("outline\\FA_CN_J50-Label","FA_CN_J50-Label.png"),
+        // XQ-58A, F-111F, VU-T10, PHZ-11 card labels (Osama 1 Dec 20:4x "Unit ICONS for all of these", 23:0x "you also didn't make the unit icons and add them?"):
+        // white silhouettes from each unit's model (work/pla-unit-icons-20261114), nose already facing right.
+        ("FA_US_XQ58A-Label","FA_US_XQ58A-Label.png"),
+        ("outline\\FA_US_XQ58A-Label","outline_FA_US_XQ58A-Label.png"),
+        ("FA_US_F111-Label","FA_US_F111-Label.png"),
+        ("outline\\FA_US_F111-Label","outline_FA_US_F111-Label.png"),
+        ("FA_CN_VUT10-Label","FA_CN_VUT10-Label.png"),
+        ("outline\\FA_CN_VUT10-Label","outline_FA_CN_VUT10-Label.png"),
+        ("FA_CN_PHZ11-Label","FA_CN_PHZ11-Label.png"),
+        ("outline\\FA_CN_PHZ11-Label","outline_FA_CN_PHZ11-Label.png"),
         ("FA_SU75-Label","FA_SU75-Label.png"),
         ("outline\\FA_SU75-Label","FA_SU75-Label.png"),
         ("FA_SU47-Label","FA_SU47-Label.png"),
@@ -370,7 +380,7 @@ static class CardIcons
     }
     static Sprite Make(string address)
     {
-        bool cutout=address is "FA_SU75-Label.png" or "FA_CN_J50-Label.png" or "FA_SU47-Label.png" or "FA_SU57D-Label.png" or "FA_YF23-Label.png" or "FA_F14-Label.png" or "FA_X47-Label.png" or "FA_KARATEL-Label.png" or "FA_XM30-Label.png" or "FA_ABRAMSX-Label.png" or "FA_LOSAT-Label.png" or "FA_BLACK_EAGLE-Label.png";
+        bool cutout=address is "FA_SU75-Label.png" or "FA_US_XQ58A-Label.png" or "FA_US_F111-Label.png" or "FA_CN_VUT10-Label.png" or "FA_CN_PHZ11-Label.png" or "FA_CN_J50-Label.png" or "FA_SU47-Label.png" or "FA_SU57D-Label.png" or "FA_YF23-Label.png" or "FA_F14-Label.png" or "FA_X47-Label.png" or "FA_KARATEL-Label.png" or "FA_XM30-Label.png" or "FA_ABRAMSX-Label.png" or "FA_LOSAT-Label.png" or "FA_BLACK_EAGLE-Label.png";
         var tex=new Texture2D(2,2,TextureFormat.RGBA32,cutout){name=address,wrapMode=TextureWrapMode.Clamp,filterMode=cutout?FilterMode.Trilinear:FilterMode.Bilinear};
         // Preserve the approved source PNGs exactly. Mirror only these aircraft label textures for native right-facing UI.
         bool mirror=address is "FA_SU75-Label.png" or "FA_CN_J50-Label.png" or "FA_SU47-Label.png" or "FA_SU57D-Label.png" or "FA_YF23-Label.png" or "FA_F14-Label.png";
