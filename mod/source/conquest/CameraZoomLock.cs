@@ -12,7 +12,8 @@ public sealed partial class Prototype
     // surrounding-byte search, twin site 0x7C02B9 -> 0x7BFC39 moved the same). The byte check below still guards every write.
     // BA build 27034064 (1 Dec 2026): sites 0x7B3499 -> 0x873D99 and 0x7C094B -> 0x88DBBB (calls to the same two functions with the same
     // test/jne tails; twin 0x7BFC39 -> 0x88CEA9). Call operands changed with the new callee addresses.
-    internal static readonly int[] ZoomCallRvas={0x873D99,0x88DBBB};
+    // BA build 27085931 (2 Dec 2026 hotfix): both sites moved +0x320 (0x873D99 -> 0x8740B9, 0x88DBBB -> 0x88DEDB), identical call/tail bytes.
+    internal static readonly int[] ZoomCallRvas={0x8740B9,0x88DEDB};
     internal static readonly byte[][] ZoomCallsOld={new byte[]{0xE8,0x12,0x03,0x00,0x00},new byte[]{0xE8,0x00,0x68,0xFE,0xFF}};
     internal static readonly byte[][] ZoomTails={new byte[]{0x84,0xC0,0x0F,0x85,0xAD,0x02,0x00,0x00},new byte[]{0x84,0xC0,0x0F,0x85,0x88,0x00,0x00,0x00}};
     internal static readonly byte[] ZoomCallNew={0x31,0xC0,0x90,0x90,0x90};
