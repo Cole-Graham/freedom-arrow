@@ -11,7 +11,7 @@ moves with its card. Infantry "Armor" on the card = ArmorsJson.ArmorValue; the t
 - Motostrelki Igla 50 -> 45
 Lateralus 1 Dec 21:1x ("queue it up"): QW-2 Team 55, Marine QW-2 Team 65, PZRK Igla-N 45 (Igla-S 55), FN-6 Team 60 -> 50; "Many chinese manpad
 teams have the wrong optics, they should have the same optics as manpad infantry from other units": the China MANPAD teams (QW-12 Patrol, QW-2,
-Marine QW-2, FN-6, AA Troopers) link sensor 41 "Medium Plus Optics Manpad" (every US / RU MANPAD team and the HN-6 team) instead of 23
+Marine QW-2, FN-6, AA Troopers; 21:2x "Don't forget Sky Wolf Commandos": both its loadout rows, QW-12) link sensor 41 "Medium Plus Optics Manpad" (every US / RU MANPAD team and the HN-6 team) instead of 23
 "Medium Plus Optics". Air Defense Scouts (recon, Very Good Optics) unchanged. ('+RPG' swap row 704 50 -> 45)"""
 COST = {1145: ('QW-12 Patrol 防空巡逻', 60, 45), 1153: ('QW-2 Team', 65, 55), 1194: ('Marine QW-2 Team', 70, 65), 1197: ('AA Troopers 防空班', 55, 50),
         342: ('STT', 60, 75), 125: ('Spetsnaz GRU Mix', 70, 75), 417: ('Spetsnaz GRU AA', 75, 75),
@@ -20,7 +20,7 @@ COST = {1145: ('QW-12 Patrol 防空巡逻', 60, 45), 1153: ('QW-2 Team', 65, 55)
 OPTION = {1489: ('Squad STT', 0, 15, None), 1857: ('Squad SpetsnazGRU AA', 5, 0, True), 1496: ('Squad SpetsnazGRU Mix', 5, 10, False),
           1497: ('Squad SpetsnazGRU AT', 30, 25, None), 1515: ('Squad PZRKIgla S', 10, 10, None)}
 SHOCK4, INF8 = 276, 84
-MANPAD_OPTICS, OLD_OPTICS, CHINA_MANPAD = 41, 23, (1145, 1153, 1194, 1169, 1197)
+MANPAD_OPTICS, OLD_OPTICS, CHINA_MANPAD = 41, 23, (1145, 1153, 1194, 1169, 1197, 6001, 6022)   # 6001 / 6022: Sky Wolf Commandos AA / AT loadouts (21:2x)
 ARMOR = {1145: (2012075, 80, 6, SHOCK4), 1153: (2012282, 2012281, 6, SHOCK4), 1197: (2013584, 2013583, 8, INF8)}   # unit: (UnitArmorsJson row, armour row now, its armour, new row)
 
 
