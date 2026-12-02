@@ -250,7 +250,7 @@ if m>=key('0.9.5-dev.30'):
     _o=[o for o in Ot.values() if o and o.get('Name')=='PLA loadout AR-2000 0']
     if Ut.get(1084,{}).get('ModelFileName')!='US_OH58Kiowa':bad.append('AR-2000 (1084) is not on the Kiowa stand-in (ar2000_heli_095.py)')
     elif not _o or (_o[0].get('Turret0Id'),_o[0].get('Turret1Id'),_o[0].get('IsDefault'))!=(2019089,2019089,True):bad.append('AR-2000 default loadout without the AKD-11 on both pylons')
-    elif _Tt[2019089].get('IsDefault') or _WAt[2019096].get('Quantity')!=4 or (_Wt[2019087].get('TimeBetweenBurstsMin'),_Wt[2019087].get('TimeBetweenBurstsMax'))!=(48.0,64.0):bad.append('AR-2000 pylon / ammo / launcher pause not as ar2000_heli_095.py')
+    elif _Tt[2019089].get('IsDefault') or _WAt[2019096].get('Quantity')!=4 or (_Wt[2019087].get('TimeBetweenBurstsMin'),_Wt[2019087].get('TimeBetweenBurstsMax'))!=((1.5,2.0) if m>=key('0.9.9b-rc.5') else (48.0,64.0)):bad.append('AR-2000 pylon / ammo / launcher pause not as ar2000_heli_095.py (1.5-2 s from 0.9.9b-rc.5, osama_heli_atgm_reload_1202.py)')
 # From 0.9.5-dev.34 (Lateralus 22 Nov 2026 16:4x PST, thread 1572962048705429598: "queue both"): China infantry DeathPriority (498 rows) and
 # SquadWeapons Order (452 rows) from docs/engine/infantry-order (infantry_order_1122.py).
 if m>=key('0.9.5-dev.34'):
