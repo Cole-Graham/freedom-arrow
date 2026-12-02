@@ -83,6 +83,18 @@ static partial class RankedMenu
             (fBig.GetValue(null) as Il2CppTMPro.TextMeshProUGUI)?.SetText(phase switch{"join"=>"PLAYERS JOINING","deck"=>"PICK YOUR DECK","reveal"=>"DECKS REVEALED",_=>"LAUNCHING"});
             (fDetails.GetValue(null) as Il2CppTMPro.TextMeshProUGUI)?.SetText(phase switch{"join"=>"waiting for every player","deck"=>$"{left} s left · enemy decks are hidden","reveal"=>$"launching in {left} s",_=>"the match starts automatically"});
             var btn=fBtn.GetValue(null) as GameObject;if(btn!=null&&btn.activeSelf)btn.SetActive(false);
+            // Lateralus 2 Dec 2026 13:4x: "the 'ready up' section is irrelevant in ranked, it should just be replaced by the status/countdown
+            // section". The game's top panel (Pending / READY UP / Players ready n/n) is faded out (HideManual) and the card takes its place:
+            // same centre and width, top edges level. ArrowQueue places the card again on every pump, so outside ranked it is back on its own.
+            var top=UnityEngine.Object.FindObjectOfType<NetworkStatusTopPanel>();var tr=top==null?null:top.GetComponent<RectTransform>();var cr=card.GetComponent<RectTransform>();
+            if(tr!=null&&cr!=null)
+            {
+                var c=new Vector3[4];tr.GetWorldCorners(c);   // 0 bottom-left, 1 top-left, 2 top-right
+                float wWorld=c[2].x-c[1].x,sx=cr.lossyScale.x>0?cr.lossyScale.x:1f;
+                cr.pivot=new Vector2(0.5f,1f);
+                cr.sizeDelta=new Vector2(Mathf.Max(300f,wWorld/sx),cr.sizeDelta.y);
+                cr.position=new Vector3((c[1].x+c[2].x)/2f,c[1].y,cr.position.z);
+            }
             cardShown=true;
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED_LOBBY card: "+e.Message);fCard=null;}
@@ -95,12 +107,22 @@ static partial class RankedMenu
         try
         {
             void Hide(GameObject g){if(g!=null&&g.activeSelf){g.SetActive(false);hiddenUi.Add(g);}}
-            foreach(var tp in UnityEngine.Object.FindObjectsOfType<NetworkStatusTopPanel>())Hide(tp._button?.gameObject);
+            foreach(var tp in UnityEngine.Object.FindObjectsOfType<NetworkStatusTopPanel>())
+            {   // the whole panel, faded rather than disabled so the game's own lobby logic on it keeps running (Lateralus 2 Dec 13:4x)
+                Hide(tp._button?.gameObject);
+                var cg=tp.GetComponent<CanvasGroup>()??tp.gameObject.AddComponent<CanvasGroup>();
+                if(cg.alpha>0f){cg.alpha=0f;cg.blocksRaycasts=false;cg.interactable=false;fadedUi.Add(cg);}
+            }
             foreach(var p in UnityEngine.Object.FindObjectsOfType<TeamPanelPlayerInfo>())Hide(p._readyButton?.gameObject);
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED_LOBBY hide buttons: "+e.Message);}
     }
-    static void ShowManual(){foreach(var g in hiddenUi)try{if(g!=null&&!g.WasCollected)g.SetActive(true);}catch{}hiddenUi.Clear();}
+    static readonly List<CanvasGroup> fadedUi=new();
+    static void ShowManual()
+    {
+        foreach(var g in hiddenUi)try{if(g!=null&&!g.WasCollected)g.SetActive(true);}catch{}hiddenUi.Clear();
+        foreach(var cg in fadedUi)try{if(cg!=null&&!cg.WasCollected){cg.alpha=1f;cg.blocksRaycasts=true;cg.interactable=true;}}catch{}fadedUi.Clear();
+    }
     // enemy flag and spec icons (the deck's nation and specs) stay hidden with the deck until the reveal
     static readonly List<GameObject> hiddenFlags=new();
     static void HideEnemyMarks(TeamPanelPlayerInfo p)
