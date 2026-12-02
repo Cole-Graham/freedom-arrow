@@ -12,7 +12,7 @@ How it works:
   the native unit's turret/gun/door state. Entries without "_faa_" are not touched by the DLL.
 - A copy is made only when the source model is byte-identical to the one focolate rigged (sha256 in the recipe).
   A unit whose model changed since then keeps its plain model and is listed in the build log ("skipped").
-- Dev and test builds only, like ROC. A release/RC model build removes the copies, the DLL and the models.json names
+- Dev and test builds only, like ROC, until 2 Dec 2026 (IN_RELEASES). A release/RC model build with IN_RELEASES False removes the copies, the DLL and the models.json names
   and restores the moved originals from the store.
 - Every model build first undoes the previous add-on (models.json names and moved originals back), then applies it again,
   so a build over Assets that already had it gives the same result.
@@ -32,7 +32,48 @@ SIDE = FAM + 'unit-animations.json'   # {unit: its align value before the add-on
 COPY = re.compile(r'_faa_[0-9a-f]+(?=\.(fam|mat\.json)$)')
 SCOPE = ()   # every rigged unit. Osama asked for the China units; focolate 30 Nov: "go ahead and add the animations for the remaining
 # non-Chinese units" (45 more). ('PLA ',) limits it to China again.
+# Osama 2 Dec 2026 00:2x: approved units ship in RC and release builds too ("animations that are not good enough to use right now ...
+# after that we queue the next build"). False = dev and test builds only again.
+IN_RELEASES = True
+# Osama 2 Dec 2026 00:2x (thread 1572407822849810463), after testing the add-on on 0.9.9b-rc.4: "animations that are not good enough to use
+# right now and needs revision". These units keep their plain model. Feedback for focolate: work/unit-animations-review-1202/FEEDBACK.md.
+REJECT = {
+    'PLA Airborne Tracked Carrier': 'ZSD-251',
+    'PLA ZTZ-98': 'ZTZ-98',
+    'PLA Catalogue Type 86 — original turret': 'ZBD-86G (and ZBD-86 Recon, same model)',
+    'PLA ZTZ-59D': 'ZTZ-59D: ERA comes off too',
+    'PLA ZTD-05': 'ZTD-05: whole top side moving',
+    'PLA VU-T10': 'VU-T10: other lower items moving',
+    'PLA ZRZ-100': 'ZRZ-100: other items moving',
+    'PLA Catalogue PGZ-95': 'PGZ-95: machine gun in front moves too',
+    'PLA Catalogue HQ-12 / KS-1': 'HQ-12: missile points down',
+    'PLA HQ-13 SHORAD': 'HQ-13',
+}
+# "remove all plane animations for now": every fixed-wing unit (jets, bombers, transports, drones), by its donor. Helicopters keep theirs.
+PLANE_DONORS = {'US_B2', 'US_F16block52', 'US_F16block70', 'US_FA18C', 'US_F35A', 'US_F35B', 'US_F22', 'US_C-130_Harvest_Hawk', 'RU_MIG29SMT',
+                'RU_SU27SM', 'RU_SU30SM', 'RU_SU34', 'RU_SU35', 'RU_SU-57', 'RU_TU22M3', 'RU_IL76MD', 'RU_Forpost', 'RU_Orion',
+                'DLC3_S70_Okhotnik'}
+# "remove the vertical gun raising, lets keep it horizontal": the gun and recoil parts ride on the turret bone, so they turn but do not elevate.
+TURN_ONLY = {'PLA Lynx CS/VP17 Rapid-Fire Gun',   # Lynx IFV
+             'PLA ZBD-05', 'PLA JRVG-1'}
 STORE = Path(os.environ.get('FA_ANIM_STORE', '/home/sam/tars/work/ba-dev/replicas/codex/work/unit-animations-store'))   # <sha256>.fam originals, deck only
+
+
+def _turn_only(recipe):
+    """Moves every gun/recoil part of a FAG turret group onto the turret bone of that path, so it turns but does not elevate."""
+    def key(b):
+        p = b.split('|')
+        return (p[p.index('FAG') + 1], p[-1]) if 'FAG' in p else None
+    turrets = {}
+    for b in recipe['bones']:
+        k = key(b)
+        if k and k[1].startswith('turret_'): turrets.setdefault(k, b)
+    def fix(b):
+        k = key(b)
+        if not k or not re.match(r'(weapon|recoil)_', k[1]): return b
+        tur = [c for c in k[0].split('/') if c.startswith('turret_')]
+        return turrets.get((k[0], tur[-1]), b) if tur else b
+    return {**recipe, 'bones': [fix(b) for b in recipe['bones']], 'levels': list(dict.fromkeys(fix(b) for b in recipe['levels']))}
 
 
 def _sha(b): return hashlib.sha256(b).hexdigest()
@@ -102,7 +143,9 @@ def apply(override, z, drops, dev, scratch, store=STORE):
         out = Path(tempfile.mkdtemp(prefix='unit-anim-', dir=scratch))
         store.mkdir(parents=True, exist_ok=True)
         made, align, src = set(), {}, {}
-        def recipe(h, f): return json.loads(rigs.read(h + '/' + f + '.json'))
+        def recipe(h, f, turn=False):
+            r = json.loads(rigs.read(h + '/' + f + '.json'))
+            return _turn_only(r) if turn else r
         def original(f, want):
             """The rigged source model: the pack's file if it is the one focolate rigged, else the store copy."""
             if have(FAM + f):
@@ -115,6 +158,8 @@ def apply(override, z, drops, dev, scratch, store=STORE):
             return q.read_bytes() if q.is_file() else None
         for unit, hs in cat['units'].items():
             if SCOPE and not unit.startswith(SCOPE): continue
+            if unit in REJECT: skipped[unit] = 'not approved (Osama 2 Dec): ' + REJECT[unit]; continue
+            if cat['families'][hs[0]].get('donor') in PLANE_DONORS: skipped[unit] = 'plane (Osama 2 Dec: no plane animations for now)'; continue
             e = models.get(unit)
             if e is None: skipped[unit] = 'not in models.json'; continue
             if len(_cfgs(e)) != len(hs): skipped[unit] = f'{len(_cfgs(e))} configs, rigged {len(hs)}'; continue
@@ -138,7 +183,7 @@ def apply(override, z, drops, dev, scratch, store=STORE):
                     fb = fam.get('lodFallbacks', {}).get(f)
                     p = out / dst
                     if fb: p.write_bytes((out / (fb[:-4] + '_faa_' + h + '.fam')).read_bytes())
-                    else: p.write_bytes(split_fam(src[(f, h)], recipe(h, f)))
+                    else: p.write_bytes(split_fam(src[(f, h)], recipe(h, f, unit in TURN_ONLY)))
                     made.add(dst); override[FAM + dst] = p; files += 1
                     mat = FAM + (fb or f)[:-4] + '.mat.json'
                     if have(mat): override[FAM + dst[:-4] + '.mat.json'] = _material((fb or f)[:-4] + '.mat.json', read(mat))

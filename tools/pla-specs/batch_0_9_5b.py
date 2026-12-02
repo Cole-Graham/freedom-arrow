@@ -1210,6 +1210,7 @@ import osama_marines_qmk_1127;osama_marines_qmk_1127.apply(t,g,ok,rec)
 import osama_tiger_brigade_1127;osama_tiger_brigade_1127.apply(t,g,ok,rec)
 # ---------- ZTZ-98 Heavy CAB, 135 pts, front 650 / 850, APFSDS 400 / 350 (Osama 28 Nov 15:3x). After every price / armour section. See osama_ztz98_1128.py.
 osama_ztz98_1128.apply(t,g,ok,rec)
+import osama_ztz98_protection_1202;osama_ztz98_protection_1202.apply(t,g,ok,rec)   # ZTZ-98: no LSDW / JD-3 jammer options (Osama 2 Dec 00:2x)
 # ---------- Type 100 CSV base 145 -> 160, loadout rows follow (Osama 28 Nov 16:0x). See osama_type100_price_1128.py.
 import osama_type100_price_1128;osama_type100_price_1128.apply(t,g,ok,rec)
 # ---------- 'Test: Hidden Units' heading gone: shown units lose leftover test-spec cards (Osama 28 Nov 17:5x). See test_spec_leftovers_1128.py.
