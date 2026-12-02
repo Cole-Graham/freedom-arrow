@@ -170,7 +170,7 @@ public sealed partial class Prototype
     // conquest_during_deployment), so this also runs while the mode and its labels are up.
     static double? OnlineSetupLeft()
     {
-        if(economyOnlineGuard?.Invoke()!=true||GameController.Instance?.GameSession?.IsPaused!=true
+        if(InReplay()||economyOnlineGuard?.Invoke()!=true||GameController.Instance?.GameSession?.IsPaused!=true
             ||!config.MapZoneWeights.ContainsKey(Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name??"")
             ||!BattleRunning()){onlineSetupStart=-1;return null;}
         if(onlineSetupStart<0){onlineSetupStart=Time.unscaledTime;Log("online_setup_banner_started",new{t=onlineSetupStart,config.OnlineDeploySeconds,modeUp=view!=null,
@@ -322,6 +322,15 @@ public sealed partial class Prototype
     static int onlineHoldRestores;
     static bool onlineHoldDone,onlineHoldFailed,onlineHoldSkipLogged;
     static bool OnlineDeployMap(string name)=>name!=null&&config.MapZoneWeights.ContainsKey(name)&&!name.Contains(" Skirmish ");
+    // Lateralus 2 Dec 2026 (0.9.10-dev.2, ArrowReplay test): in a replay the hold re-paused the playback for 180 real seconds whatever the replay
+    // speed, so after ArrowReplay ended the recorded deployment at 3:20 the units stood still while the recorded kills and shots played on, and
+    // the DEPLOYMENT banner counted down in real time. A replay plays the recorded pause by itself: no hold, no countdown banner.
+    static bool InReplay()
+    {
+        try{GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GameMode.GameModeService>(out var s,false);return s?._networkRoomService?.IsReplay==true;}
+        catch{return false;}
+    }
+    static bool replaySkipLogged;
     static void OnlineDeployFrame()
     {
         if(onlineHoldFailed)return;
@@ -332,6 +341,12 @@ public sealed partial class Prototype
             // never set, and the hold skipped itself silently in every online match (no FREEDOM_ARROW_DEPLOY_HOLD line in any 0.9.6/0.9.7
             // log; Osama 26 Nov 23:1x, a player moving 90 s into the deployment of [4v4] Airport 0.2).
             bool running=BattleRunning();
+            if(InReplay())
+            {
+                if(!replaySkipLogged){replaySkipLogged=true;MelonLogger.Msg("FREEDOM_ARROW_DEPLOY_HOLD not started: replay (the recording plays its own deployment pause)");}
+                onlineHoldStart=-1;onlineHoldDone=false;onlineHoldRestores=0;return;
+            }
+            replaySkipLogged=false;
             var session=GameController.Instance?.GameSession;
             string scenario=Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name;
             bool guard=economyOnlineGuard?.Invoke()==true,map=OnlineDeployMap(scenario);
