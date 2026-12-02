@@ -51,6 +51,14 @@ static partial class RankedMenu
 
     public static void CardsInstall(HarmonyLib.Harmony h)
     {
+        // kick / ban / mute stacked beside the card (see SideButton): ArrowQueue and TeamVoice place their buttons themselves, so ours runs
+        // after their own placement step
+        foreach(var (type,what) in new[]{("ArrowQueue.LobbyBans","ban"),("TeamVoice.LobbyMute","mute")})
+        {
+            var m=AccessTools.TypeByName(type)==null?null:AccessTools.Method(AccessTools.TypeByName(type),"Place");
+            if(m==null){MelonLogger.Warning($"FREEDOM_ARROW_LOBBY_CARDS: {type}.Place not found; the {what} button stays where its mod puts it");continue;}
+            h.Patch(m,postfix:new HarmonyMethod(typeof(RankedMenu),what=="ban"?nameof(AfterBanPlace):nameof(AfterMutePlace)));
+        }
         // deck list filter for several allowed countries (see ScenarioDecks)
         h.Patch(AccessTools.Method(typeof(TeamPanelPlayerInfo),nameof(TeamPanelPlayerInfo.FillDeckDropdown)),prefix:new HarmonyMethod(typeof(RankedMenu),nameof(FillStart)),postfix:new HarmonyMethod(typeof(RankedMenu),nameof(FillEnd)));
         int n=0;foreach(var m in typeof(Il2CppBrokenArrow.Client.Ecs.Decks.DeckService).GetMethods(BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic))
@@ -164,6 +172,7 @@ static partial class RankedMenu
         }
         if(p._decksDropdown!=null){var dd=Rt(p._decksDropdown);if(dd!=null&&Math.Abs(dd.anchoredPosition.y)>0.01f)dd.anchoredPosition=new Vector2(dd.anchoredPosition.x,0);}   // flush under the card
         BuildTag(rt);
+        if(p._kickButton!=null)SideButton(p,Rt(p._kickButton),0);
     }
 
     // ArrowQueue's build code (ArrowQueue_BuildTag, a TMP it puts after the name): Lateralus 30 Nov 19:4x "move build hash below deck nation
@@ -250,6 +259,44 @@ static partial class RankedMenu
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_FORCES deck list: "+e.Message);}
     }
     static bool filterSaid;
+
+    // Lateralus 1 Dec 16:3x (0.9.9): "the kick, ban, and mute buttons overlap on the other side's card, and on the chat and observer area. Can
+    // you list them vertically on the outsides of each player card". The game's kick button hung right of the card; ArrowQueue's ban and
+    // TeamVoice's mute go beside it where they cover least, which for a 495-wide card is the next column or the chat. Now all three sit in a
+    // column outside the card's outer edge (left of a left-column card, right of a right-column card): kick at the top, ban in the middle,
+    // mute at the bottom, 34 apart. Only their position changes: size, icon, colours and behaviour stay as the game and the mods made them.
+    static void SideButton(TeamPanelPlayerInfo card,RectTransform b,int slot)
+    {
+        if(card==null||b==null||b.WasCollected)return;
+        bool left=true;
+        try
+        {   // the lobby's team view, found once and kept while it lives (ArrowQueue and TeamVoice place their buttons often)
+            if(sideTv==null||sideTv.WasCollected){if(Time.unscaledTime<nextSideTv)return;nextSideTv=Time.unscaledTime+1f;sideTv=UnityEngine.Object.FindObjectOfType<TeamPanelView>();}
+            if(sideTv?._team2Container!=null&&card.transform.IsChildOf(sideTv._team2Container))left=false;
+        }
+        catch{}
+        var a=left?new Vector2(0,0.5f):new Vector2(1,0.5f);
+        Place(b,a,a,left?new Vector2(1,0.5f):new Vector2(0,0.5f),new Vector2(left?-6f:6f,34f-34f*slot),b.sizeDelta);   // moved only: each keeps its own size, icon and look (Lateralus 1 Dec 16:4x)
+    }
+    static void AfterBanPlace(object[] __args)=>AfterModPlace(__args,1);
+    static void AfterMutePlace(object[] __args)=>AfterModPlace(__args,2);
+    static bool sideSaid;static TeamPanelView sideTv;static float nextSideTv;
+    static void AfterModPlace(object[] a,int slot)
+    {
+        try
+        {
+            foreach(var o in a)
+            {
+                if(o==null||o.GetType().Name!="Btn")continue;
+                var rt=o.GetType().GetField("Rt")?.GetValue(o) as RectTransform;if(rt==null||rt.parent==null)return;
+                var card=rt.parent.GetComponentInParent<TeamPanelPlayerInfo>();if(card==null)return;
+                SideButton(card,rt,slot);
+                if(!sideSaid){sideSaid=true;MelonLogger.Msg("FREEDOM_ARROW_LOBBY_CARDS kick / ban / mute stacked outside the card");}
+                return;
+            }
+        }
+        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_CARDS side button: "+e.Message);}
+    }
 
     // ---------- our parts: pills and numbers ----------
     static Sprite PillSprite()
@@ -598,9 +645,15 @@ static partial class RankedMenu
             {var sle=sq.GetComponent<LayoutElement>();if(sle!=null&&Math.Abs(sle.preferredWidth-fh)>0.5f){sle.preferredWidth=sle.minWidth=fh;sle.preferredHeight=sle.minHeight=fh;}}
             {var hlg=cont.GetComponent<HorizontalLayoutGroup>();if(hlg!=null&&hlg.spacing>10.5f)hlg.spacing=10f;}
             var labT=cont.Find("FA_ForceLabel");TextMeshProUGUI lab;
-            if(labT==null){lab=CardText(cont,"FA_ForceLabel",font,24f,Color.white,true);var le=lab.GetComponent<LayoutElement>();le.ignoreLayout=false;le.preferredWidth=90;le.preferredHeight=fh;labT=lab.transform;}
+            // Lateralus 1 Dec 16:3x: the label goes above row A and below row B (it was at the right end of the row), left-aligned with the flags
+            if(labT==null){lab=CardText(cont,"FA_ForceLabel",font,24f,Color.white,true);labT=lab.transform;}
             else lab=labT.GetComponent<TextMeshProUGUI>();
-            if(labT.GetSiblingIndex()!=cont.childCount-1)labT.SetAsLastSibling();
+            {
+                var lr=labT.GetComponent<RectTransform>();bool top=side==TeamSide.Alpha;var hl=cont.GetComponent<HorizontalLayoutGroup>();
+                float x=(hl!=null?hl.padding.left:0)+fh+(hl!=null?hl.spacing:10f);   // after the A / B square
+                Place(lr,top?new Vector2(0,1):Vector2.zero,top?new Vector2(0,1):Vector2.zero,top?Vector2.zero:new Vector2(0,1),new Vector2(x,top?4f:-4f),new Vector2(200,fh));
+                lab.alignment=top?TextAlignmentOptions.BottomLeft:TextAlignmentOptions.TopLeft;
+            }
             var allowed=Allowed(lobby,side);
             // Ranked lobbies: every nation on both sides (Lateralus 1 Dec 09:4x: "in ranked lobbies the host shouldn't be able to restrict
             // nations"). A restriction left from before is put back to ANY by the host, through the game's split flag, at most every 3 s.
