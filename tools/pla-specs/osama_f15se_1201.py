@@ -3,7 +3,7 @@
 4x AMRAAMS, 4xHARM, 2x AIM-9; SEAD +130: 2x AMRAAMS, 4xHARM").
 - New card 'F-15SE Silent Eagle' = copy of the F-15EX Eagle II (289): price 150, armour, sensor, abilities, gun, turret and ammo rows. Its
   model is the blue dragons thread's F-15SE (FAModels key = this Name). 2 cards in spec 5 Airborne, as the F-15EX.
-- Stealth 1.5 (raw 1/1.5 = 0.6667, Stealth and CurrentStealth).
+- Stealth 1.25 (raw 1/1.25 = 0.8, Stealth and CurrentStealth); 16:2x Osama: 'Silent eagle should be 1.25 stealth' (was 1.5).
 - Loadouts: the EX's outer / inner / fuselage pylon slots are replaced by one 'Weapons' slot with Osama's three packages; each fills the EX's
   19 hardpoints (1-8 outer, 9-10 inner, 11-19 fuselage) with the EX's own pylon turrets, unused points empty (160). Heavy CAP is the default.
   The designation pod slot stays as on the EX.
@@ -12,7 +12,7 @@
 Runs inside the plb block (new rows)."""
 EX, F15E, AIRBORNE = 289, 287, 5
 NAME = 'F-15SE Silent Eagle'
-STEALTH = round(1 / 1.5, 4)
+STEALTH = round(1 / 1.25, 4)   # Osama 1 Dec 16:2x: 'Silent eagle should be 1.25 stealth' (was 1.5)
 MOBILITY = (197, 198)
 AIM9, AMRAAM1, AMRAAM_OUT, HARM_OUT, HARM_IN, EMPTY = 300, 173, 548, 997, 554, 160
 WEAPON_MODS = (313, 315, 316)   # EX outer, inner, fuselage pylon slots
