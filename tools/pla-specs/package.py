@@ -167,6 +167,14 @@ with zipfile.ZipFile(base) as z:
     for _n in ('ArrowQueue','TeamVoice','HudQuick','FlatIncomeMod'):   # FlatIncomeMod: its embedded SteamAvatars (1 Dec 11:4x)
         _f=SRC/f'third-party/patched/{_n}.dll'
         if _f.is_file() and (f'Mods/FA{_n}.dll' not in z.namelist() or z.read(f'Mods/FA{_n}.dll')!=_f.read_bytes()):override[f'Mods/FA{_n}.dll']=_f.read_bytes()
+    # Osama 2 Dec 2026 (thread 1573418243715113213, "Provide logging and add it to the next dev build"): Aurka's ArrowReplay 0.7.4 (tools/arrow-replay)
+    # goes in dev builds only and is pinned in the payload manifest; a release or RC leaves it out (not approved for release).
+    _ar='Mods/ArrowReplay.dll'
+    if roc_hook.dev_version(V):
+        _arb=(ROOT/'tools/arrow-replay/ArrowReplay.dll').read_bytes()
+        if _ar not in z.namelist() or z.read(_ar)!=_arb:override[_ar]=_arb
+        core['sha256'][_ar]=sha(_arb)
+    elif _ar in z.namelist():retired_scenarios.append(_ar)
     assert json.loads(override['mod.json'])['version']==V and json.loads(override['UserData/FreedomArrow/channel.json'])['package_version']==V
     assert not any(n.startswith(ASSET) for n in override),'models/music must not change'
     if a.famodels:override['Mods/FAModels.dll']=Path(a.famodels).read_bytes()   # complete package only; gameplay package drops asset paths
