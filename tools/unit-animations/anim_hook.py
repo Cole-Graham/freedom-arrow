@@ -48,6 +48,7 @@ REJECT = {
     'PLA Catalogue PGZ-95': 'PGZ-95: machine gun in front moves too',
     'PLA Catalogue HQ-12 / KS-1': 'HQ-12: missile points down',
     'PLA HQ-13 SHORAD': 'HQ-13',
+    'Abrams X': 'Abrams X (Osama 2 Dec 00:5x "and remove from the Abrams X")',
 }
 # Osama 2 Dec 2026 00:4x (thread 1567745029781454889): "all preview units do not get animations". Every rigged unit whose only cards are in the
 # Preview specs (23 Blue Dragon, 24 France, 25 Germany, 80 United Kingdom); none of them has a card outside those specs (checked 2 Dec).
