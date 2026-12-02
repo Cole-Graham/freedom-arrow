@@ -88,6 +88,7 @@ public class Runtime : MelonMod
     public override void OnGUI() { conquest?.OnGUI(); if (InBattle) { EnemySurrenderVote.OnGUI(); return; } RankedMenu.OnGUI(); PartySizeWarning.OnGUI(); ModLobbyNoGroup.OnGUI(); }
     public override void OnSceneWasLoaded(int buildIndex,string sceneName)
     {
+        DeckCodeLog.Clear();
         DiagnosticLog.Write("scene_loaded",new{buildIndex,sceneName});
         EnemySurrenderVote.Reset(); SurrenderVoteLog.Reset();
         InBattle = sceneName != "Hangar_Scene" && sceneName != "Void" && sceneName != "EntryPoint";
@@ -234,6 +235,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_DECK_REORDER_FAILED: not installed; deck units keep their order. "+e.Message); }
         try { DeckCodes.Install(HarmonyInstance); }   // Osama 26 Nov 2026: Wargame-style deck codes (DeckCodes.cs)
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_DECK_CODES_FAILED: not installed; decks are unchanged. " + e.Message); }
+        try { DeckCodeLog.Install(HarmonyInstance); }   // Osama 2 Dec 2026: every player's deck code in the game log (DeckCodeLog.cs)
+        catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_DECK_CODE_LOG not installed: " + e.Message); }
         try { HomeLinks.Install(); }   // Osama 27 Nov 2026: Home left column Guides/Tools cards (HomeLinks.cs); the FA news panel was dropped ("leave the BA news alone")
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_HOME_LINKS_FAILED: not installed; Campaign and PvE cards stay vanilla. " + e.Message); }
         try { MenuArt.Install(Root); }
