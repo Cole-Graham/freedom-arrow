@@ -1337,7 +1337,8 @@ import osama_us_air_1201
 # ---------- F-15SE Silent Eagle in Airborne, F-15E/EX speed 900 (Osama 1 Dec 16:1x). See osama_f15se_1201.py.
 import osama_f111_1201   # F-111F Aardvark card in Airborne: MiG-31BM airframe, F-15E placeholder loadouts (Osama 1 Dec 16:4x)
 import osama_f15se_1201
-with g.scope("plb"):osama_jet_ecm_1201.apply(t,g,ok,rec);osama_drone_cap_1201.apply(t,g,ok,rec);osama_us_air_1201.apply(t,g,ok,rec);osama_f15se_1201.apply(t,g,ok,rec);osama_f111_1201.apply(t,g,ok,rec)
+import osama_phz11_grad_1201   # PHZ-11 = the Grad's price, rounds and warhead options (Osama 1 Dec 19:3x)
+with g.scope("plb"):osama_jet_ecm_1201.apply(t,g,ok,rec);osama_drone_cap_1201.apply(t,g,ok,rec);osama_us_air_1201.apply(t,g,ok,rec);osama_f15se_1201.apply(t,g,ok,rec);osama_f111_1201.apply(t,g,ok,rec);osama_phz11_grad_1201.finish(t,g,ok,rec,V)
 # ---------- S-70 Okhotnik = X-47B airframe, now and later (Osama 30 Nov 20:1x). KEEP THIS AFTER EVERY OTHER DATA MODULE. See s70_x47_clone_1130.py.
 import s70_x47_clone_1130;s70_x47_clone_1130.apply(t,g,ok,rec)
 # Unit standards on the final data (docs/development/UNIT-STANDARDS.md, Lateralus 26 Nov 2026): fails on a new squad that breaks the launcher or
