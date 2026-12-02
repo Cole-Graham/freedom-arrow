@@ -34,7 +34,9 @@ def apply(t, g, ok, rec):
     hc = [o for o in O.values() if o and o['ModificationId'] in mods and str(o['UIName']).startswith('Heavy CAP')]
     ok(len(lc) == 1 and len(hc) == 1, ('FH-97A CAP options', [o['UIName'] for o in lc + hc]))
     pic16 = next((o['OptionPicture'] for o in O.values() if o and o.get('UIName') == 'Heavy CAP (PL-16)'), 'JATM')
-    turret(FH, PL16_T); ammo(FH, PL16_W, PL16_A, 6)
+    # The pylon sits on both weapon slots (Turret0Id and Turret1Id), and the game gives each slot the unit's WeaponAmmunitions Quantity, so the
+    # Quantity is HALF the loadout total. 1 Dec 16:5x (Osama): "You doubled up on the anti air missiles for the Chinese drones" (were 2x the label).
+    turret(FH, PL16_T); ammo(FH, PL15_W, PL15_A, 1); ammo(FH, PL16_W, PL16_A, 3)
     opt(lc[0]['Id'], 'Light CAP (2x PL-15)', PL15_T, lc[0]['Cost'], 'JATM')
     opt(hc[0]['Id'], 'Heavy CAP (6x PL-16)', PL16_T, 50, pic16)
     out['FH-97A'] = {'Light CAP': (lc[0]['Id'], '2x PL-15', lc[0]['Cost']), 'Heavy CAP': (hc[0]['Id'], '6x PL-16', 50)}
@@ -42,11 +44,22 @@ def apply(t, g, ok, rec):
     ok(len(gmods) == 1, ('GJ-11 loadout slot', len(gmods)))
     so = [o for o in O.values() if o and o['ModificationId'] == gmods[0]['Id']]
     if not any(str(o['UIName']).startswith('Light CAP') for o in so):
-        turret(GJ, PL15_T); turret(GJ, PL16_T); ammo(GJ, PL15_W, PL15_A, 4); ammo(GJ, PL16_W, PL16_A, 6)
+        turret(GJ, PL15_T); turret(GJ, PL16_T); ammo(GJ, PL15_W, PL15_A, 2); ammo(GJ, PL16_W, PL16_A, 3)   # per slot, 2 slots
         tpl = next(o for o in so if o.get('IsDefault')); top = max((o.get('Order') or 0) for o in so)
         for i, (name, tid, cost, pic) in enumerate((('Light CAP (4x PL-15)', PL15_T, 40, 'JATM'), ('Heavy CAP (6x PL-16)', PL16_T, 50, pic16))):
             nid = g.add('OptionsJson', tpl, {'Name': f'PLA loadout GJ-11 cap{i}', 'UIName': name, 'IsDefault': False, 'Order': top + 1 + i,
                                              'Cost': cost, 'OptionPicture': pic, 'Turret0Id': tid, 'Turret1Id': tid})
             out.setdefault('GJ-11', []).append((nid, name, cost))
+    # Missiles carried = pylon slots x per-unit Quantity; must equal the number in the loadout name.
+    import re
+    WA_ = t['WeaponAmmunitionsJson']; TWq = {r['TurretId']: r['WeaponId'] for r in TW.values() if r}
+    for uid in (FH, GJ):
+        mids = {m['Id'] for m in t['ModificationsJson'].values() if m and m['UnitId'] == uid}
+        for o in O.values():
+            if o and o['ModificationId'] in mids and str(o['UIName']).split(' (')[0] in ('Light CAP', 'Heavy CAP'):
+                slots = [o[f'Turret{i}Id'] for i in range(2) if o.get(f'Turret{i}Id')]
+                q = next(r['Quantity'] for r in WA_.values() if r and r['UnitId'] == uid and r['WeaponId'] == TWq[slots[0]])
+                n = int(re.search(r'\((\d+)x', o['UIName']).group(1))
+                ok(len(slots) == 2 and slots[0] == slots[1] and 2 * q == n, (uid, o['UIName'], 'missiles', len(slots), q))
     rec['osama_drone_cap_1201'] = out
     print('DRONE CAP', out)
