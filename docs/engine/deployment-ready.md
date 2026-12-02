@@ -28,3 +28,10 @@ Code: `mod/source/conquest/DeployReady.cs`, hub `GameHub.DeployReady` (`mod/matc
 - Replays no longer resume the live match's saved score (same fight id; the ledger stopped with "Clock moved backwards").
 - Result screen: after a surrender the server's statistics are 0 : 0; FA's final score is written into `TeamMatchPoints` and, when every player
   has 0, each player's `VictoryPoints` (= team score). Replays (OPEN FIGHT RESULT) take it from the match record.
+
+## PvE (checked 2 Dec 2026, Lateralus: "look into how AI prepares in deployment and when it is considered ready")
+
+- The AI has no ready state. Its opening force is a minute-0 wave on real-time delays (`igGmSp True`), so it spawns in the first seconds of the
+  deployment pause. AI bot slots (`OccupiedByBot`) do not count toward READY; only the humans do.
+- Later waves wait on game-time delays (`igGmSp False`) and the Lua AI's buying and wallet use `loopTime`, which `LuaNode.Frame` (RVA 0x628050)
+  advances by `GameTimeDelta`. The pause freezes game time, so all of them count from the real start: an early ready start shifts nothing.
