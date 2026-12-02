@@ -312,6 +312,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_MATCH_LOG failed: "+e.Message); }
         try { ReplayLog.Install(HarmonyInstance); }   // 2 Dec 2026 (Osama): ArrowReplay pause logging; after every mod has registered
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_REPLAY_LOG_FAILED: no replay pause logging. "+e.Message); }
+        try { ReplayTeams.Install(HarmonyInstance); }   // 2 Dec 2026 (Lateralus): replay result screen showed both players under Friendly forces
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_REPLAY_TEAMS_FAILED: replay result screens unchanged. "+e.Message); }
         try { SurrenderVoteLog.Install(HarmonyInstance); }   // 2 Dec 2026 (Lateralus): log both teams' surrender votes; step 1 of the enemy vote display
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SURRENDER_VOTE_FAILED: no surrender vote logging. "+e.Message); }
         try { OverkillHooks.Install(HarmonyInstance); }   // after AaCooldown, SameUnitClaim and SeadOverkill registered (0.9.0-dev.37)

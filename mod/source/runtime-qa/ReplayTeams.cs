@@ -1,0 +1,54 @@
+using HarmonyLib;
+using MelonLoader;
+using Il2CppBrokenArrow.Client.Ecs.UI.Menu.BattleEnd.Tabs.Scores;
+using Il2CppNetworkCommon.Enums;
+using Il2CppNetworkCommon.Replays;
+namespace FreedomArrow;
+
+// 2 Dec 2026 (Lateralus, thread 1568104480459722894: a replay's result screen puts both players under Friendly forces, from the replay end
+// and from Replays → OPEN FIGHT RESULT; live end screens are right). For a replay ScoresTab.InitReplayAsync (inlined into InitTab in 27085931)
+// files each player of Details.FightStatistic.Data by ClientStatistic.TeamId: 0 → Friendly (Alpha), 1 → Enemy (Bravo), anything else → by
+// ReplayModel.ClientAlphaIds/ClientBravoIds. The live end screen files players by their room team instead, so it never reads TeamId. In the
+// ArrowReplay records TeamId is 0 for every player, so all of them land under Friendly. This sets TeamId from the record's own team lists
+// (Summary participants, then ClientAlphaIds/ClientBravoIds) before the tab is built. Old records are fixed too; nothing is written to the file.
+// FREEDOM_ARROW_REPLAY_TEAMS: one line per result screen with the players changed.
+static class ReplayTeams
+{
+    public static void Install(HarmonyLib.Harmony h)
+    {
+        var init=AccessTools.Method(typeof(ScoresTab),"InitTab")??throw new MissingMethodException("ScoresTab.InitTab");
+        h.Patch(init,prefix:new HarmonyMethod(typeof(ReplayTeams),nameof(BeforeInit)));
+        MelonLogger.Msg("FREEDOM_ARROW_REPLAY_TEAMS installed: replay result screens take each player's team from the record");
+    }
+
+    static void BeforeInit(ScoresTab __instance)
+    {
+        try
+        {
+            var m=__instance._endScreen?._model;
+            if(m==null||!m.IsReplay)return;
+            var data=m.Details?.FightStatistic?.Data;var rep=m.Replay;
+            if(data==null||rep==null)return;
+            var team=new Dictionary<long,int>();
+            try
+            {
+                var s=m.Replay.Summary?.ToObject(Il2CppInterop.Runtime.Il2CppType.Of<ReplaySummary>())?.TryCast<ReplaySummary>();
+                var ps=s?.Participants;
+                if(ps!=null)for(int i=0;i<ps.Length;i++){var p=ps[i];if(p!=null&&(p.TeamSide==TeamSide.Alpha||p.TeamSide==TeamSide.Bravo))team[p.Id]=(int)p.TeamSide;}
+            }
+            catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_REPLAY_TEAMS: participants not read, using the team id lists: "+e.Message);}
+            if(rep.ClientAlphaIds!=null)foreach(int id in rep.ClientAlphaIds)team.TryAdd(id,(int)TeamSide.Alpha);
+            if(rep.ClientBravoIds!=null)foreach(int id in rep.ClientBravoIds)team.TryAdd(id,(int)TeamSide.Bravo);
+            var changed=new List<string>();int unknown=0;
+            foreach(var kv in data)
+            {
+                var cs=kv.Value;if(cs==null)continue;
+                if(!team.TryGetValue(kv.Key,out int t)){unknown++;continue;}
+                if(cs.TeamId!=t){changed.Add($"{cs.Name} {cs.TeamId}->{(t==0?"Alpha":"Bravo")}");cs.TeamId=t;}
+            }
+            MelonLogger.Msg($"FREEDOM_ARROW_REPLAY_TEAMS fight {rep.Id}: {data.Count} players, {changed.Count} moved{(changed.Count>0?" ("+string.Join(", ",changed)+")":"")}"
+                +(unknown>0?$", {unknown} not in the record's team lists (left as they are)":""));
+        }
+        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_REPLAY_TEAMS failed, the screen shows the record as it is: "+e.Message);}
+    }
+}
