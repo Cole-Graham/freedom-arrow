@@ -171,7 +171,7 @@ public sealed partial class Prototype
     // Replay (Lateralus 2 Dec 2026): show the deployment countdown only, timed by the replay's own clock (ReplayService.TimeMs), so it
     // follows the playback speed, pauses with the replay and goes back with a seek. The first frame of the recorded scenario pause on an FA
     // map is the start; it is kept until the replay is left. No hold is started in a replay (see OnlineDeployFrame).
-    static double replayDeployStartMs=-1;
+    static double replayDeployStartMs=-1;static bool replayReleased;
     static double? ReplaySetupLeft()
     {
         Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Replay.ReplayService rs=null;
@@ -182,13 +182,27 @@ public sealed partial class Prototype
         {
             if(GameController.Instance?.GameSession?.IsPaused!=true||!BattleRunning()
                 ||!config.MapZoneWeights.ContainsKey(Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name??""))return null;
-            replayDeployStartMs=t;
+            replayDeployStartMs=t;replayReleased=false;
             Log("replay_setup_banner_started",new{timeMs=t,config.OnlineDeploySeconds,speed=rs.PlaybackSpeed});
         }
         if(t<replayDeployStartMs)return null;   // seeked to before the deployment began
+        // Everyone ready ended the live deployment early (MatchRecord): the replay's script pause runs the full 3:00, so the replay lets go at the
+        // recorded length instead (Lateralus 2 Dec 2026, dev.5: units stood still while the recorded match played on).
+        double deploy=config.OnlineDeploySeconds;
+        GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GameMode.GameModeService>(out var gms,false);
+        var rec=MatchRecord.ForReplay(gms?._networkRoomService?.State?.FightId??0);
+        if(rec!=null&&rec.deploySeconds>0&&rec.deploySeconds<deploy)
+        {
+            deploy=rec.deploySeconds;
+            if((t-replayDeployStartMs)/1000.0>=deploy&&!replayReleased)
+            {
+                replayReleased=true;var ss=GameController.Instance?.GameSession;if(ss!=null&&ss.IsPaused)ss.IsPaused=false;
+                Log("replay_deploy_released",new{deploy,timeMs=t});MelonLogger.Msg($"FREEDOM_ARROW_DEPLOY_READY replay: deployment released at {deploy:0.0} s (everyone was ready)");
+            }
+        }
         // the recording unpaused before 3:00 (everyone ready, Lateralus 2 Dec 2026): the deployment is over
         if(GameController.Instance?.GameSession?.IsPaused!=true&&t-replayDeployStartMs>2000)return null;
-        double left=config.OnlineDeploySeconds-(t-replayDeployStartMs)/1000.0;
+        double left=deploy-(t-replayDeployStartMs)/1000.0;
         return left>0?left:null;
     }
     static double? OnlineSetupLeft()
@@ -429,6 +443,7 @@ public sealed partial class Prototype
     {
         SetupFrame();
         OnlineDeployFrame();
+        try{MatchRecord.Tick();}catch{}
         try{DeployReadyFrame();}catch(Exception e){if(!readyFrameFailed){readyFrameFailed=true;MelonLogger.Error("FREEDOM_ARROW_DEPLOY_READY_FAILED: "+e.Message);}}
         StateFrame();
         CombatFrame();

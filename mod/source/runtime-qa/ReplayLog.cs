@@ -49,6 +49,7 @@ static class ReplayLog
         try
         {
             string path=__0?.Path??"";var fi=new System.IO.FileInfo(path);
+            FreedomArrow.Conquest.MatchRecord.Played(path);
             string inside="";
             if(fi.Exists){using var z=System.IO.Compression.ZipFile.OpenRead(path);inside=$", {z.Entries.Count} entries, aa/own.bin {(z.GetEntry("aa/own.bin")!=null?"yes":"no")}, replay_model.json {(z.GetEntry("replay_model.json")!=null?"yes":"no")}";}
             MelonLogger.Msg($"FREEDOM_ARROW_REPLAY_PLAY {fi.Name}, {(fi.Exists?$"{fi.Length/1048576.0:0.0} MB, saved {fi.LastWriteTime:yyyy-MM-dd HH:mm}":"FILE MISSING")}{inside}, {ArrowReplay}");

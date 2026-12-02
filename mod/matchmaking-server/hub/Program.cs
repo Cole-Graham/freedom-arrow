@@ -289,7 +289,9 @@ sealed class GameHub : Hub
     // deployment pause with the match key (host id + seed, the same on every client), its own ready state and the number of human players it
     // counts. When all of them are ready the hub sets goAt = now + 10 s; anyone un-readying before goAt cancels it. After goAt nothing changes.
     // Clients unpause at goAt (hub time, sent as now with every answer). Rooms are forgotten 15 min after their last call.
-    public object DeployReady(string match, bool ready, int need)
+    // dev.6+: state 1 ready, 0 not ready, -1 read only (polls). DeployReady (bool) stays for 0.9.10-dev.5 clients.
+    public object DeployReady(string match, bool ready, int need) => DeployReady2(match, ready ? 1 : 0, need);
+    public object DeployReady2(string match, int state, int need)
     {
         lock (Store.Lock)
         {
@@ -300,7 +302,7 @@ sealed class GameHub : Hub
             bool started = r.GoAt > 0 && now >= r.GoAt;
             if (!started)
             {
-                if (ready) r.Ready.Add(p.SteamId); else r.Ready.Remove(p.SteamId);
+                if (state == 1) r.Ready.Add(p.SteamId); else if (state == 0) r.Ready.Remove(p.SteamId);
                 if (r.Ready.Count >= r.Need && r.GoAt == 0) r.GoAt = now + 10_000;
                 else if (r.Ready.Count < r.Need && r.GoAt > 0) r.GoAt = 0;   // cancelled
             }

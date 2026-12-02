@@ -248,6 +248,9 @@ public sealed partial class Prototype
         try
         {
             if(!candidate.Service._isOnline)return;
+            // Lateralus 2 Dec 2026 (0.9.10-dev.5 replay of fight 10018375): a replay has the same fight id as the live match, so it resumed the
+            // live score file (0:14 at 330 s) at its start and the ledger stopped ("Clock moved backwards"). Replays neither resume nor save.
+            if(candidate.Service._networkRoomService?.IsReplay==true)return;
             fightId=candidate.Service._networkRoomService?.State?.FightId??0;
             if(fightId==0||!File.Exists(ResumeFile))return;
             var s=JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(ResumeFile));

@@ -1,3 +1,4 @@
+using System.Linq;
 using HarmonyLib;
 using Il2CppBrokenArrow.Client.Ecs.GameMode;
 using Il2CppBrokenArrow.Client.Ecs.UI.HUD;
@@ -26,7 +27,7 @@ static class SpectatorStats
     static readonly System.Collections.Generic.Dictionary<int,(TeamSide side,int destr)> serverDestr=new();
     public static void Install(HarmonyLib.Harmony h)
     {
-        h.Patch(AccessTools.Method(typeof(SpectatorPlayerInfo),"SetStats"),prefix:new HarmonyMethod(typeof(SpectatorStats),nameof(Before)));
+        h.Patch(AccessTools.Method(typeof(SpectatorPlayerInfo),"SetStats"),prefix:new HarmonyMethod(typeof(SpectatorStats),nameof(Before)),postfix:new HarmonyMethod(typeof(SpectatorStats),nameof(After)));
         h.Patch(AccessTools.Method(typeof(ConquestMode),"OnTimerTick"),postfix:new HarmonyMethod(typeof(SpectatorStats),nameof(Conquest)));
         h.Patch(AccessTools.Method(typeof(WarGoalsMode),"OnTimerTick"),postfix:new HarmonyMethod(typeof(SpectatorStats),nameof(War)));
         MelonLogger.Msg("FREEDOM_ARROW_SPECTATOR_STATS: observer rows show FA zones, K/D, income and conquest score");
@@ -52,7 +53,6 @@ static class SpectatorStats
             var vp=Victory();if(vp!=null&&vp.TryGetValue(side,out int score))__5=score;
             var pi=__instance._playerInfo;if(pi!=null&&!pi.IsBot)__4=pi.PlayerIncome.Value;   // per second; the game shows x60
             serverDestr[ci.Id]=(side,__1);
-            PlaneColumn(__instance,pi);
             if(!saidOn){saidOn=true;MelonLogger.Msg($"FREEDOM_ARROW_SPECTATOR_STATS first row {ci.Id}: zones {__0}, destruction {__1}, losses {__2}, kd {__3:0.00}, income {__4*60:0}/min, score {__5}");}
             Compare();
         }
@@ -73,53 +73,67 @@ static class SpectatorStats
         nextCompare=Time.unscaledTime+60f;
     }
 
+    // Plane-sale column (dev.6, Lateralus 2 Dec 2026: "The plane sell income column is overlapping with the conquest income column"). dev.5 placed
+    // it one local-position step right of income; the row texts are not laid out that way (log: step -187), so it sat on another column. Now,
+    // in world space after the game has written the row: each column's drawn text centre is measured, and the five columns plus the new one
+    // are spread evenly over the span the five used (first column stays, the new column takes the old income spot). The team header's icons
+    // move with their columns (icon nearest each column's text), and a copy of the coins icon with the F-15C icon heads the new column.
     static readonly System.Collections.Generic.Dictionary<System.IntPtr,Il2CppTMPro.TextMeshProUGUI> planeTexts=new();
     static readonly System.Collections.Generic.HashSet<System.IntPtr> headers=new();
-    static float Step(SpectatorPlayerInfo row)
+    static float CenterX(Il2CppTMPro.TMP_Text t){t.ForceMeshUpdate();var b=t.textBounds;return t.transform.TransformPoint(b.size.x>0.01f?b.center:Vector3.zero).x;}
+    static void After(SpectatorPlayerInfo __instance)
     {
-        var a=row._kdText?.rectTransform;var b=row._incomeText?.rectTransform;
-        return a==null||b==null?0:b.localPosition.x-a.localPosition.x;
+        try{PlaneColumn(__instance);}
+        catch(System.Exception e){if(!colSaid){colSaid=true;MelonLogger.Warning("FREEDOM_ARROW_SPECTATOR_STATS plane column: "+e.Message);}}
     }
-    static void PlaneColumn(SpectatorPlayerInfo row,Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo pi)
+    static bool colSaid;
+    static void PlaneColumn(SpectatorPlayerInfo row)
     {
-        var inc=row._incomeText;if(inc==null)return;
+        var cols=new Il2CppTMPro.TextMeshProUGUI[]{row._capturedZonesText,row._destroyedUnitsText,row._lostUnitsText,row._kdText,row._incomeText};
+        if(cols.Any(c=>c==null))return;
         if(!planeTexts.TryGetValue(row.Pointer,out var t)||t==null||t.WasCollected)
         {
+            var xs=cols.Select(CenterX).ToArray();float span=xs[4]-xs[0];
+            if(Mathf.Abs(span)<1f)return;   // not laid out yet
+            var inc=row._incomeText;
             var go=UnityEngine.Object.Instantiate(inc.gameObject,inc.transform.parent,false);go.name="FA_PlaneSaleIncome";
             t=go.GetComponent<Il2CppTMPro.TextMeshProUGUI>();planeTexts[row.Pointer]=t;
-            go.transform.SetSiblingIndex(inc.transform.GetSiblingIndex()+1);
-            bool laid=inc.transform.parent.GetComponent<LayoutGroup>()!=null;
-            float step=Step(row);
-            if(!laid&&step>1f){var lp=inc.rectTransform.localPosition;t.rectTransform.localPosition=new Vector3(lp.x+step,lp.y,lp.z);}
-            Header(row,step,laid);
-            if(planeTexts.Count==1)MelonLogger.Msg($"FREEDOM_ARROW_SPECTATOR_STATS plane column: step {step:0}, layout group {laid}, row width {(row.transform as RectTransform)?.rect.width??0:0}");
+            go.transform.position=inc.transform.position;   // the new column takes the income spot
+            var dx=new float[5];
+            for(int i=0;i<5;i++){dx[i]=xs[0]+i*span/5f-xs[i];var p=cols[i].transform.position;cols[i].transform.position=new Vector3(p.x+dx[i],p.y,p.z);}
+            Header(row,xs,dx);
+            if(planeTexts.Count==1)MelonLogger.Msg($"FREEDOM_ARROW_SPECTATOR_STATS plane column: columns at {string.Join(", ",xs.Select(x=>x.ToString("0")))} -> 6 columns {span/5f:0} apart");
         }
-        float m=pi==null?0:PlaneSale.PerMinute(pi);
+        float m=PlaneSale.PerMinute(row._playerInfo);
         string txt=m>=0.5f?"+"+Mathf.RoundToInt(m):"-";
         if(t.text!=txt)t.SetText(txt);
     }
-    // the coins icon above the income column: an Image in the team panel (outside the rows) at the income text's x
-    static void Header(SpectatorPlayerInfo row,float step,bool laid)
+    static void Header(SpectatorPlayerInfo row,float[] xs,float[] dx)
     {
         var team=row.GetComponentInParent<SpectatorTeamPanel>();if(team==null||!headers.Add(team.Pointer))return;
-        var inc=row._incomeText.rectTransform;var c=new Vector3[4];inc.GetWorldCorners(c);float x=(c[0].x+c[2].x)/2f;
-        UnityEngine.UI.Image best=null;float bd=float.MaxValue;
+        var c=new Vector3[4];
+        var icons=new System.Collections.Generic.List<(UnityEngine.UI.Image im,float x)>();
         foreach(var im in team.GetComponentsInChildren<UnityEngine.UI.Image>(true))
         {
             if(im.GetComponentInParent<SpectatorPlayerInfo>()!=null)continue;
             var r=im.rectTransform;if(r.rect.width<4||r.rect.width>80)continue;
-            r.GetWorldCorners(c);float d=Mathf.Abs((c[0].x+c[2].x)/2f-x);if(d<bd){bd=d;best=im;}
+            r.GetWorldCorners(c);icons.Add((im,(c[0].x+c[2].x)/2f));
         }
-        if(best==null||bd>40f){MelonLogger.Warning($"FREEDOM_ARROW_SPECTATOR_STATS: no header icon above the income column (nearest {bd:0} px)");return;}
-        var go=UnityEngine.Object.Instantiate(best.gameObject,best.transform.parent,false);go.name="FA_PlaneSaleIcon";
-        go.transform.SetSiblingIndex(best.transform.GetSiblingIndex()+1);
-        var img=go.GetComponent<UnityEngine.UI.Image>();img.preserveAspect=true;
-        if(Il2CppBrokenArrow.Client.Ecs.UI.IconsLoader.LoadSprite(PlaneSale.Icon,false,img)==null)MelonLogger.Warning("FREEDOM_ARROW_SPECTATOR_STATS: plane icon not found; coins icon kept");
-        if(!best.transform.parent.GetComponent<LayoutGroup>()&&step>1f)
-        {   // the row's step in this header's space
-            var lp=best.rectTransform.localPosition;float k=inc.lossyScale.x/Mathf.Max(1e-4f,best.rectTransform.lossyScale.x);
-            go.transform.localPosition=new Vector3(lp.x+step*k,lp.y,lp.z);
+        var pick=new UnityEngine.UI.Image[5];var names=new string[5];
+        float tol=Mathf.Abs(xs[4]-xs[0])/8f;
+        for(int i=0;i<5;i++)
+        {
+            var best=icons.Where(q=>!pick.Contains(q.im)).OrderBy(q=>Mathf.Abs(q.x-xs[i])).FirstOrDefault();
+            if(best.im!=null&&Mathf.Abs(best.x-xs[i])<=tol){pick[i]=best.im;names[i]=best.im.name;}
         }
-        MelonLogger.Msg($"FREEDOM_ARROW_SPECTATOR_STATS plane header icon next to '{best.name}' ({bd:0} px from the income column)");
+        MelonLogger.Msg($"FREEDOM_ARROW_SPECTATOR_STATS header icons: {string.Join(", ",names.Select(n=>n??"-"))}");
+        if(pick[4]!=null)
+        {
+            var go=UnityEngine.Object.Instantiate(pick[4].gameObject,pick[4].transform.parent,false);go.name="FA_PlaneSaleIcon";
+            go.transform.position=pick[4].transform.position;   // the new column's header takes the coins spot
+            var img=go.GetComponent<UnityEngine.UI.Image>();img.preserveAspect=true;
+            if(Il2CppBrokenArrow.Client.Ecs.UI.IconsLoader.LoadSprite(PlaneSale.Icon,false,img)==null)MelonLogger.Warning("FREEDOM_ARROW_SPECTATOR_STATS: plane icon not found");
+        }
+        for(int i=0;i<5;i++)if(pick[i]!=null){var p=pick[i].transform.position;pick[i].transform.position=new Vector3(p.x+dx[i],p.y,p.z);}
     }
 }

@@ -46,6 +46,9 @@ static class ReplayTeams
                 if(!team.TryGetValue(kv.Key,out int t)){unknown++;continue;}
                 if(cs.TeamId!=t){changed.Add($"{cs.Name} {cs.TeamId}->{(t==0?"Alpha":"Bravo")}");cs.TeamId=t;}
             }
+            // FA's final conquest score from the match record (MatchRecord.cs; the server's statistics are 0 : 0 after a surrender)
+            try{var rec=FreedomArrow.Conquest.MatchRecord.ForReplay(rep.Id);if(rec?.alpha is int ra&&rec.bravo is int rb)FreedomArrow.Conquest.Prototype.ApplyScore(m.Details.FightStatistic,ra,rb,"replay "+rep.Id);}
+            catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RESULT_SCORE replay: "+e.Message);}
             MelonLogger.Msg($"FREEDOM_ARROW_REPLAY_TEAMS fight {rep.Id}: {data.Count} players, {changed.Count} moved{(changed.Count>0?" ("+string.Join(", ",changed)+")":"")}"
                 +(unknown>0?$", {unknown} not in the record's team lists (left as they are)":""));
         }

@@ -13,13 +13,32 @@ namespace FreedomArrow.Conquest;
 public sealed partial class Prototype
 {
     static int? finalAlpha,finalBravo;static DateTime finalAt;static bool resultHookBroken;
-    static void RecordFinal(){if(ledger==null)return;finalAlpha=ledger.Alpha;finalBravo=ledger.Bravo;finalAt=DateTime.UtcNow;}
+    static void RecordFinal(){if(ledger==null)return;finalAlpha=ledger.Alpha;finalBravo=ledger.Bravo;finalAt=DateTime.UtcNow;try{MatchRecord.Final(finalAlpha.Value,finalBravo.Value);}catch{}}
     static void InstallResultLevel()
     {
         var ctor=typeof(BattleEndScreenModel).GetConstructors().FirstOrDefault(c=>c.GetParameters() is var p&&p.Length>=3&&p[0].ParameterType==typeof(TeamSide)&&p[1].ParameterType.Name=="FightStatistic")   // BA 27034064 added 3 parameters
             ??throw new MissingMethodException("BattleEndScreenModel(TeamSide, FightStatistic, bool)");
-        instance!.HarmonyInstance.Patch(ctor,postfix:new HarmonyMethod(typeof(Prototype),nameof(ResultLevelAfter)));
+        instance!.HarmonyInstance.Patch(ctor,prefix:new HarmonyMethod(typeof(Prototype),nameof(ResultScoreBefore)),postfix:new HarmonyMethod(typeof(Prototype),nameof(ResultLevelAfter)));
         Log("hook_registered",new{type=typeof(BattleEndScreenModel).FullName,name=".ctor(TeamSide, FightStatistic, bool)"});
+    }
+    // Lateralus 2 Dec 2026 (0.9.10-dev.5, Bravo surrendered): "The conquest score is not showing in the post-game screen, me and bandit scored 14".
+    // At a time-up end the server's statistics carry the conquest points; after a surrender they came as 0 : 0. The final FA score this PC
+    // counted (RecordFinal at the end message) goes into the statistics before the screen is built: TeamMatchPoints (the two boxes) and, when
+    // the server gave every player 0, each player's VictoryPoints (SCORE column) = their team's points. Replays: ReplayTeams.cs, from MatchRecord.
+    static void ResultScoreBefore(Il2CppNetworkCommon.Messages.Clients.FightStatistic __1)
+    {
+        if(resultHookBroken||__1==null||finalAlpha is not int a||finalBravo is not int b||(DateTime.UtcNow-finalAt).TotalSeconds>600)return;
+        try{ApplyScore(__1,a,b,"live");}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RESULT_SCORE: "+e.Message);}
+    }
+    internal static void ApplyScore(Il2CppNetworkCommon.Messages.Clients.FightStatistic st,int a,int b,string what)
+    {
+        var tp=st.TeamMatchPoints;int sa=0,sb=0;
+        if(tp!=null){tp.TryGetValue(TeamSide.Alpha,out sa);tp.TryGetValue(TeamSide.Bravo,out sb);tp[TeamSide.Alpha]=a;tp[TeamSide.Bravo]=b;}
+        bool allZero=true;var data=st.Data;
+        if(data!=null)foreach(var kv in data)if(kv.Value!=null&&kv.Value.VictoryPoints!=0)allZero=false;
+        int moved=0;
+        if(allZero&&data!=null)foreach(var kv in data){var cs=kv.Value;if(cs==null)continue;int t=cs.TeamId==0?a:cs.TeamId==1?b:0;if(t!=0){cs.VictoryPoints=t;moved++;}}
+        MelonLogger.Msg($"FREEDOM_ARROW_RESULT_SCORE {what}: server {sa}:{sb} -> FA {a}:{b}{(allZero?$", {moved} player score(s) set to their team's":"")}");
     }
     static void ResultLevelAfter(BattleEndScreenModel __instance)
     {
