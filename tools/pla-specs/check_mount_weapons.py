@@ -39,6 +39,8 @@ def over(t,v):
     bad=[]
     for k,ws in tw.items():
         if k not in t['TurretsJson'] or k not in tu or ws==vw.get(k):continue
+        # ROC CM-32/33 (351c049d): runtime SharedMount.cs extends the prefab's weapon points of a turret named '... [shared mount]' to its gun count
+        if str(t['TurretsJson'][k].get('Name','')).endswith('[shared mount]'):continue
         mf=t['TurretsJson'][k].get('ModelFileName')
         lim=cap.get(mf) if mf else min(body.get(t['Units'][u]['ModelFileName'],99) for u in tu[k])
         if lim and len(ws)>lim or len(set(ws))<len(ws):
