@@ -50,10 +50,16 @@ def apply(t, g, ok, rec):
             nid = g.add('OptionsJson', tpl, {'Name': f'PLA loadout GJ-11 cap{i}', 'UIName': name, 'IsDefault': False, 'Order': top + 1 + i,
                                              'Cost': cost, 'OptionPicture': pic, 'Turret0Id': tid, 'Turret1Id': tid})
             out.setdefault('GJ-11', []).append((nid, name, cost))
+    # XQ-58A Light CAP (2x AIM-120) had the same doubling (Quantity 2 on both slots = 4 AMRAAMs); 1 Dec 16:5x Osama asked whether the other drones
+    # have it: only this one does (the audit of every same-pylon-on-both-slots loadout found no other mismatch). Quantity 2 -> 1.
+    XQ, XQ_AMRAAM_T = 1307, 2020214
+    xq = [r for r in t['WeaponAmmunitionsJson'].values() if r and r['UnitId'] == XQ and r['WeaponId'] in {r2['WeaponId'] for r2 in TW.values() if r2 and r2['TurretId'] == XQ_AMRAAM_T}]
+    ok(t['Units'][XQ]['HUDName'].strip() == 'XQ-58A Valkyrie' and len(xq) == 1 and xq[0]['Quantity'] in (1, 2), ('XQ-58A Light CAP AMRAAM row', xq))
+    g.put('WeaponAmmunitionsJson', xq[0]['Id'], {'Quantity': 1})
     # Missiles carried = pylon slots x per-unit Quantity; must equal the number in the loadout name.
     import re
     WA_ = t['WeaponAmmunitionsJson']; TWq = {r['TurretId']: r['WeaponId'] for r in TW.values() if r}
-    for uid in (FH, GJ):
+    for uid in (FH, GJ, XQ):
         mids = {m['Id'] for m in t['ModificationsJson'].values() if m and m['UnitId'] == uid}
         for o in O.values():
             if o and o['ModificationId'] in mids and str(o['UIName']).split(' (')[0] in ('Light CAP', 'Heavy CAP'):
