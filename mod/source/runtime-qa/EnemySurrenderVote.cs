@@ -1,3 +1,4 @@
+using HarmonyLib;
 using Il2CppNetworkCommon.Enums;
 using MelonLoader;
 using UnityEngine;
@@ -13,6 +14,24 @@ namespace FreedomArrow;
 // Untested in a match where the other team votes (dev.3 log: only our own 1v1 vote).
 static class EnemySurrenderVote
 {
+    // Lateralus 2 Dec 13:2x: "I don't want it to slide off the screen immediately after the vote is finished. It should just stay and show the
+    // result for 10 seconds". Native panel: VotingView.DestroyAsync waits _showResultDuration (+0xA8) before it slides out; a prefix on
+    // ShowResultAndRelease sets it to 10 s. This overlay: the result line stays 10 s after the end message.
+    const float ResultSeconds=10f;
+    static bool? result;static float resultUntil;
+    public static void Install(HarmonyLib.Harmony h)
+    {
+        var view=AccessTools.TypeByName("Il2CppBrokenArrow.Client.Ecs.UI.HUD.VotingView")??throw new TypeLoadException("VotingView");
+        var show=AccessTools.Method(view,"ShowResultAndRelease")??throw new MissingMethodException("VotingView.ShowResultAndRelease");
+        h.Patch(show,prefix:new HarmonyMethod(typeof(EnemySurrenderVote),nameof(BeforeResult)));
+        MelonLogger.Msg($"FREEDOM_ARROW_ENEMY_SURRENDER installed: vote results stay {ResultSeconds:0} s (native panel and enemy overlay)");
+    }
+    static void BeforeResult(Il2CppBrokenArrow.Client.Ecs.UI.HUD.VotingView __instance,bool __0)
+    {
+        try{float was=__instance._showResultDuration;__instance._showResultDuration=ResultSeconds;MelonLogger.Msg($"FREEDOM_ARROW_ENEMY_SURRENDER own vote result {(__0?"passed":"failed")}: shown {ResultSeconds:0} s (was {was:0.#} s)");}
+        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_ENEMY_SURRENDER result hold failed: "+e.Message);}
+    }
+
     static bool active,haveVotes;
     static TeamSide side;
     static int accepted,refused,voters,required;
@@ -33,16 +52,18 @@ static class EnemySurrenderVote
     public static void Vote(TeamSide voteSide,int acc,int refu,int vot,int req)
     {
         if(!Enemy(voteSide,out _))return;
-        if(!active){active=true;side=voteSide;ends=Time.unscaledTime+30f;logged=false;}
+        if(!active||result!=null){active=true;side=voteSide;ends=Time.unscaledTime+30f;logged=false;result=null;}
         if(voteSide!=side)return;
         haveVotes=true;accepted=acc;refused=refu;voters=vot;required=req;
         if(!logged){logged=true;MelonLogger.Msg($"FREEDOM_ARROW_ENEMY_SURRENDER shown: {side} vote {acc}/{req} (refused {refu}, voters {vot})");}
     }
 
     // msg 56 for any side.
-    public static void End(TeamSide voteSide)
+    public static void End(TeamSide voteSide,bool surrendered)
     {
-        if(active&&voteSide==side){active=false;haveVotes=false;MelonLogger.Msg($"FREEDOM_ARROW_ENEMY_SURRENDER ended: {side} vote over");}
+        if(!active||voteSide!=side||result!=null)return;
+        result=surrendered;resultUntil=Time.unscaledTime+ResultSeconds;
+        MelonLogger.Msg($"FREEDOM_ARROW_ENEMY_SURRENDER ended: {side} vote {(surrendered?"passed":"failed")}, result shown {ResultSeconds:0} s");
     }
 
     // Surrender vote timer (30 Alpha, 32 Bravo) appeared (seconds) or went away.
@@ -51,20 +72,20 @@ static class EnemySurrenderVote
         if(!Enemy(timerSide,out _))return;
         if(set)
         {
-            if(!active){active=true;side=timerSide;haveVotes=false;logged=false;}
+            if(!active||result!=null){active=true;side=timerSide;haveVotes=false;logged=false;result=null;}
             if(timerSide==side&&seconds>0&&seconds<=600)ends=Time.unscaledTime+seconds;
             if(!logged&&timerSide==side){logged=true;MelonLogger.Msg($"FREEDOM_ARROW_ENEMY_SURRENDER shown: {side} vote timer {seconds:0} s");}
         }
-        else if(active&&timerSide==side){active=false;haveVotes=false;}
+        else if(active&&timerSide==side&&result==null){active=false;haveVotes=false;}   // a result on screen keeps its 10 s
     }
 
-    public static void Reset(){active=false;haveVotes=false;}
+    public static void Reset(){active=false;haveVotes=false;result=null;}
 
     public static void OnGUI()
     {
         if(!active)return;
         float left=ends-Time.unscaledTime;
-        if(left<-5f){active=false;haveVotes=false;return;}
+        if(result!=null?Time.unscaledTime>resultUntil:left<-5f){active=false;haveVotes=false;result=null;return;}
         float k=Screen.height/1080f;
         int fs=Mathf.Max(11,Mathf.RoundToInt(18*k));
         if(box==null||styleSize!=fs)
@@ -78,7 +99,9 @@ static class EnemySurrenderVote
         bool zh=HeliRangeCard.Chinese();
         string head=zh?"敌方正在投票投降":"ENEMY SURRENDER VOTE";
         string secs=Mathf.Max(0,Mathf.CeilToInt(left))+" s";
-        string line=haveVotes
+        string line=result is bool passed
+            ?(zh?(passed?"投票通过：敌方投降":"投票未通过"):(passed?"Vote passed: enemy surrenders":"Vote failed"))
+            :haveVotes
             ?(zh?$"同意 {accepted}/{required}   反对 {refused}   {secs}":$"Yes {accepted}/{required}   No {refused}   {secs}")
             :(zh?$"剩余 {secs}":$"{secs} left");
         float w=300*k,h=2*fs+30*k,pad=10*k;
@@ -87,7 +110,7 @@ static class EnemySurrenderVote
         GUI.Box(r,GUIContent.none,box);
         GUI.Label(new Rect(r.x+pad,r.y+pad*0.6f,w-2*pad,fs+8*k),head,title);
         GUI.Label(new Rect(r.x+pad,r.y+pad*0.6f+fs+8*k,w-2*pad,fs+8*k),line,body);
-        if(haveVotes&&required>0)
+        if(result==null&&haveVotes&&required>0)
         {
             float bw=w-2*pad,by=r.y+h-6*k;
             GUI.DrawTexture(new Rect(r.x+pad,by,bw,3*k),Texture2D.whiteTexture,ScaleMode.StretchToFill,false,0,new Color(1,1,1,0.25f),0,0);

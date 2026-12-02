@@ -56,7 +56,7 @@ static class SurrenderVoteLog
                 var ts=__0==56?(data.Length>0?(TeamSide)data[0]:TeamSide.NotDefined):f.TryGetValue(2,out var s2)&&s2.Count>0?(TeamSide)(int)s2[0]:TeamSide.Alpha;
                 int N(int k)=>f.TryGetValue(k,out var v)?v.Count:0;
                 int V(int k)=>f.TryGetValue(k,out var v)&&v.Count>0?(int)v[0]:0;
-                if(__0==55)EnemySurrenderVote.Vote(ts,N(3),N(4),V(5),V(6));else EnemySurrenderVote.End(ts);
+                if(__0==55)EnemySurrenderVote.Vote(ts,N(3),N(4),V(5),V(6));else EnemySurrenderVote.End(ts,data.Length>1&&data[1]!=0);
             }
             catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_ENEMY_SURRENDER update failed: "+e.Message);}
             if(lines>=Max)return;
