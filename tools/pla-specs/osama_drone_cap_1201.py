@@ -36,10 +36,11 @@ def apply(t, g, ok, rec):
     pic16 = next((o['OptionPicture'] for o in O.values() if o and o.get('UIName') == 'Heavy CAP (PL-16)'), 'JATM')
     # The pylon sits on both weapon slots (Turret0Id and Turret1Id), and the game gives each slot the unit's WeaponAmmunitions Quantity, so the
     # Quantity is HALF the loadout total. 1 Dec 16:5x (Osama): "You doubled up on the anti air missiles for the Chinese drones" (were 2x the label).
-    turret(FH, PL16_T); ammo(FH, PL15_W, PL15_A, 1); ammo(FH, PL16_W, PL16_A, 3)
-    opt(lc[0]['Id'], 'Light CAP (2x PL-15)', PL15_T, lc[0]['Cost'], 'JATM')
+    turret(FH, PL16_T); ammo(FH, PL15_W, PL15_A, 2); ammo(FH, PL16_W, PL16_A, 3)
+    opt(lc[0]['Id'], 'Light CAP (4x PL-15)',   # 17:2x Osama: "Light cap is 4 missiles total"
+        PL15_T, lc[0]['Cost'], 'JATM')
     opt(hc[0]['Id'], 'Heavy CAP (6x PL-16)', PL16_T, 50, pic16)
-    out['FH-97A'] = {'Light CAP': (lc[0]['Id'], '2x PL-15', lc[0]['Cost']), 'Heavy CAP': (hc[0]['Id'], '6x PL-16', 50)}
+    out['FH-97A'] = {'Light CAP': (lc[0]['Id'], '4x PL-15', lc[0]['Cost']), 'Heavy CAP': (hc[0]['Id'], '6x PL-16', 50)}
     gmods = [m for m in t['ModificationsJson'].values() if m and m['UnitId'] == GJ]
     ok(len(gmods) == 1, ('GJ-11 loadout slot', len(gmods)))
     so = [o for o in O.values() if o and o['ModificationId'] == gmods[0]['Id']]
@@ -55,7 +56,11 @@ def apply(t, g, ok, rec):
     XQ, XQ_AMRAAM_T = 1307, 2020214
     xq = [r for r in t['WeaponAmmunitionsJson'].values() if r and r['UnitId'] == XQ and r['WeaponId'] in {r2['WeaponId'] for r2 in TW.values() if r2 and r2['TurretId'] == XQ_AMRAAM_T}]
     ok(t['Units'][XQ]['HUDName'].strip() == 'XQ-58A Valkyrie' and len(xq) == 1 and xq[0]['Quantity'] in (1, 2), ('XQ-58A Light CAP AMRAAM row', xq))
-    g.put('WeaponAmmunitionsJson', xq[0]['Id'], {'Quantity': 1})
+    # 1 Dec 17:2x (Osama): "Light cap is 4 missiles total" -> keep 2 per slot (4 AMRAAMs, as in 0.9.8d) and correct the name to 4x.
+    g.put('WeaponAmmunitionsJson', xq[0]['Id'], {'Quantity': 2})
+    xo = [o for o in O.values() if o and o['ModificationId'] in {m['Id'] for m in t['ModificationsJson'].values() if m and m['UnitId'] == XQ} and str(o['UIName']).startswith('Light CAP')]
+    ok(len(xo) == 1, ('XQ-58A Light CAP option', [o['UIName'] for o in xo]))
+    g.put('OptionsJson', xo[0]['Id'], {'UIName': 'Light CAP (4x AIM-120 AMRAAM)'})
     # Missiles carried = pylon slots x per-unit Quantity; must equal the number in the loadout name.
     import re
     WA_ = t['WeaponAmmunitionsJson']; TWq = {r['TurretId']: r['WeaponId'] for r in TW.values() if r}
