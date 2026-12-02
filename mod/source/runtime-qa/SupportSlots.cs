@@ -27,7 +27,7 @@ static class SupportSlots
             finalizer:new HarmonyMethod(typeof(SupportSlots),nameof(OpenFailed)));
         MelonLogger.Msg($"FREEDOM_ARROW_SUPPORT_SLOTS: every open tab 7 slots, INF 8, SUP and RECON {7+Extra} (vanilla: spec sum capped at 7); saved decks topped up at load and open");
     }
-    static int Slots(UnitCategoryType c)=>c==UnitCategoryType.Recon||c==UnitCategoryType.Support?7+Extra:c==UnitCategoryType.Infantry?8:7;
+    internal static int Slots(UnitCategoryType c)=>c==UnitCategoryType.Recon||c==UnitCategoryType.Support?7+Extra:c==UnitCategoryType.Infantry?8:7;
     static void AfterLoad(DeckService __instance)
     {
         try{var all=__instance.AllValidDecks;int n=all==null?0:all.Length,g0=grown;for(int i=0;i<n;i++)Grow(all[i]);MelonLogger.Msg($"FREEDOM_ARROW_SUPPORT_SLOTS: {n} loaded deck(s) checked, {grown-g0} tab(s) topped up");}
