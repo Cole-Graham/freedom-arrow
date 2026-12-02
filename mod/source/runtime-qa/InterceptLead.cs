@@ -29,7 +29,7 @@ namespace FreedomArrow;
 internal static unsafe class InterceptLead
 {
     // BA 1.2.2.1 (build 26627577, 16 Nov 2026): game code rebuilt; was 12e70883 (build 26273833).
-    const string GameHash="5b7de840d90828d335b4a3f3cd65c74554a47b138b5853ad671238f7ca4253f8";   // BA build 27034064 (1 Dec 2026): CalculateLeadShot, CalculateBallisticsAngle and FOWToolService.Filter signatures unchanged; field offsets are still checked at install
+    const string GameHash="e81cf51362576aa1a6260c4b9c9c25dd3c8c66b98b8c99e3fa56b37f3ce8ea90";   // BA build 27085931 (2 Dec 2026 hotfix; only DownloadTargetResolver changed in game code). BA build 27034064 (1 Dec 2026): CalculateLeadShot, CalculateBallisticsAngle and FOWToolService.Filter signatures unchanged; field offsets are still checked at install
     // Lateralus missile-hp batch (15 Nov 2026): the old 1,000-sample log ended at ~105-138 s, before the Tunguska salvos. Every eligible
     // lead call (applied or fallback, with its reason) is now logged in a compact line, up to 12,000 per session.
     const int MaxTargets=128,MaxSamples=12000;
@@ -79,7 +79,7 @@ internal static unsafe class InterceptLead
             using(var file=File.OpenRead(Path.Combine(MelonEnvironment.GameRootDirectory,"GameAssembly.dll")))
             using(var sha=SHA256.Create())
                 hashOk=Convert.ToHexString(sha.ComputeHash(file)).ToLowerInvariant()==GameHash;
-        if(hashOk!=true)throw new InvalidOperationException("Game engine fingerprint mismatch (native detours need BA build 27034064)");
+        if(hashOk!=true)throw new InvalidOperationException("Game engine fingerprint mismatch (native detours need BA build 27085931)");
     }
     public static void Install()
     {
