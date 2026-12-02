@@ -17,3 +17,13 @@ Read from BA 27085931 (GameAssembly + Il2CppDumper, 2 Dec 2026). Not yet changed
   - coins -> `Income` x 60, rounded (per minute) and `Points` truncated; when both are 0 (or the player is a bot) `SetEmptyEconomicsStats`
     writes the placeholder texts ("-|-" on screen).
 - All values are the BA server's. FA's own conquest score (top bar), FA income and FA prices are not in this message.
+
+## FA values (SpectatorStats.cs, 0.9.10-dev.5+, Lateralus 2 Dec 2026)
+
+A prefix on `SetStats` replaces, when a conquest / war-goals mode is known (taken from `OnTimerTick`):
+- flag: zones the player's team holds now (`_capturedZones[team].Count`).
+- scales: destruction / losses worked out locally; no losses with kills = -1 (the game's star).
+- coins: income = the player's `PlayerInfo.PlayerIncome` (per second; the game shows x60); score = the team's `_victoryPoints`.
+- explosion / skull: the server's values are kept. `FREEDOM_ARROW_SPECTATOR_STATS destruction server/client` compares each team's server sum with
+  the client's `_destructionPoints` once a minute.
+- A second income column right of coins: plane-sale points per minute still being paid (`PlaneSale.PerMinute`), with the F-15C map icon in the header.

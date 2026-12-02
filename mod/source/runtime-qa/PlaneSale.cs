@@ -34,6 +34,9 @@ static class PlaneSale
     static readonly List<Payout> payouts=new();
     static TextMeshProUGUI label;static MainShopButtonUI labelOwner;
     public static int Active=>payouts.Count;
+    // points per minute still coming to this player from sold planes (observer / replay rows, SpectatorStats)
+    public static float PerMinute(PlayerInfo p){if(!on||broken||p==null)return 0;float m=0;foreach(var q in payouts)if(q.Ptr==p.Pointer)m+=q.Amount/s.Seconds*60f;return m;}
+    public static string Icon=>s.Icon;
     public static void Install(HarmonyLib.Harmony harmony,string root)
     {
         var file=Path.Combine(root,"plane-refund.json");if(!File.Exists(file))return;

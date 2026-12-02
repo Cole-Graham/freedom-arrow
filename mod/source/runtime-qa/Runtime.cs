@@ -290,6 +290,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_NATION_LAYOUT_FAILED: native layout kept. "+e.Message); }
         try { SupportSlots.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SUPPORT_SLOTS_FAILED: SUP tab keeps 7 slots. "+e.Message); }
+        try { SpectatorStats.Install(HarmonyInstance); }
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SPECTATOR_STATS install failed: " + e.Message); }
         try { DeckPreviewSlots.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_DECK_PREVIEW install failed: " + e.Message); }
         try { ThirdPartyGuard.Ensure(); }
