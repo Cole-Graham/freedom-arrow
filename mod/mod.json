@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.9b-rc.3",
+  "version": "0.9.9b-rc.4",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.9b-rc.3: release candidate 3 for 0.9.9b (codex/development): F-21 = F-14D model, F-111 gear/loadout/icons, new F-15SE, EA-18G, F-35C, F-111 models, navy jet paint schemes, F-111/F-15SE/PHZ-11 data, lobby UI. No ROC, no test units, no UK Preview. Needs Freedom Arrow — Models and Music 0.2.131.",
+  "description": "Freedom Arrow 0.9.9b-rc.4: release candidate 4 for 0.9.9b (codex/development): rc.3 + Grad/PHZ-11/Lynx MRL pass, Tank Hunters 40, SRAW MPV 9; F-21 = F-14D model, F-111 gear/loadout/icons, new F-15SE, EA-18G, F-35C, F-111 models, navy jet paint schemes, F-111/F-15SE/PHZ-11 data, lobby UI. No ROC, no test units, no UK Preview. Needs Freedom Arrow — Models and Music 0.2.131.",
   "repo": "Cole-Graham/freedom-arrow"
 }
