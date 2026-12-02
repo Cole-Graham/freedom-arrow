@@ -44,13 +44,16 @@ static class SurrenderVoteLog
             var data=__1==null?Array.Empty<byte>():(byte[])__1;
             var f=Parse(data);string mine=Mine();
             // VotingData: 1 Initiator, 2 TeamSide, 3 AcceptedVotes, 4 RefusedVotes, 5 VotersCount, 6 VotesRequired (ProtoMember numbers, dump.cs).
-            string side=f.TryGetValue(2,out var s)&&s.Count>0?((TeamSide)(int)s[0]).ToString():"?";
+            // protobuf-net leaves out a field at its default, so a 55 without field 2 is TeamSide 0 = Alpha (dev.3 log: 089E1A189E1A28013001).
+            // 56 is not protobuf: byte 0 = TeamSide, then 1 = surrendered (dev.3 log: 0001000000).
+            string side=__0==56?(data.Length>0?((TeamSide)data[0]).ToString():"?"):f.TryGetValue(2,out var s)&&s.Count>0?((TeamSide)(int)s[0]).ToString():TeamSide.Alpha.ToString();
+            if(__0==56)f=new();
             string who=side=="?"||mine=="?"?"unknown":side==mine?"mine":"enemy";
             string Get(int k)=>f.TryGetValue(k,out var v)?string.Join(",",v):"-";
             string hex=Convert.ToHexString(data,0,Math.Min(data.Length,96));
             lines++;
             MelonLogger.Msg($"FREEDOM_ARROW_SURRENDER_VOTE msg {__0} ({(__0==55?"VoteSurrender":"VotingSurrenderEnd")}) team {side} = {who}, local {mine}; "
-                +$"f1 {Get(1)} f3 {Get(3)} f4 {Get(4)} f5 {Get(5)} f6 {Get(6)}; {data.Length} bytes {hex}");
+                +$"{(__0==56&&data.Length>1?(data[1]!=0?"surrendered":"vote failed")+"; ":"")}f1 {Get(1)} f3 {Get(3)} f4 {Get(4)} f5 {Get(5)} f6 {Get(6)}; {data.Length} bytes {hex}");
             DiagnosticLog.Write("surrender_vote",new{msg=(int)__0,team=side,who,local=mine,initiator=Get(1),accepted=Get(3),refused=Get(4),voters=Get(5),required=Get(6),bytes=data.Length,hex,t=Time.time});
         }
         catch(Exception e){lines++;MelonLogger.Warning("FREEDOM_ARROW_SURRENDER_VOTE parse failed: "+e.Message);}
