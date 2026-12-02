@@ -1,7 +1,8 @@
 """Infantry cards hidden (Osama 27 Nov 2026, thread 1567745029781454889): 22:4x "PAP AA patrol hide", 23:4x "tiger brigade hidden". Each unit
 below loses every card, the transport choices tied to those cards, and is hidden from the Armory (the j31_held_1127 pattern). Unit, squad,
 weapon and ammunition rows stay, so a unit comes back by taking it off this list (its transport rows are re-made from its old card's list)."""
-HIDDEN = {6004: 'PAP AA Patrol', 6002: 'Tiger Brigade 猛虎旅'}
+HIDDEN = {6004: 'PAP AA Patrol', 6002: 'Tiger Brigade 猛虎旅',
+          1096: 'KJ-500'}   # Osama 2 Dec 2026 08:0x 'Next patch remove kj-500' (PLAAF card, 2 copies; not infantry, same hiding)
 
 
 def apply(t, g, ok, rec):
