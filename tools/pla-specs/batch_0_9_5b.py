@@ -1350,7 +1350,8 @@ import osama_phz11_grad_1201   # PHZ-11 = the Grad's price, rounds and warhead o
 import osama_zbd86g_1201
 # ---------- Grad / PHZ-11 / Lynx MRL: range 2700 m card, HE 9 dmg / 25 pen, 160 / 160 / 100 pts, Lynx MRL 2 cards (Osama 1 Dec 23:2x). See osama_light_mlrs_1201.py.
 import osama_light_mlrs_1201
-with g.scope("plb"):osama_jet_ecm_1201.apply(t,g,ok,rec);osama_drone_cap_1201.apply(t,g,ok,rec);osama_us_air_1201.apply(t,g,ok,rec);osama_f15se_1201.apply(t,g,ok,rec);osama_f111_1201.apply(t,g,ok,rec);osama_f111_loadouts_1201.apply(t,g,ok,rec);osama_phz11_grad_1201.finish(t,g,ok,rec,V);unit_icons_1201.apply(t,g,ok,rec);osama_akd10_cm501_1201.apply(t,g,ok,rec);osama_heli_hp_1201.apply(t,g,ok,rec);osama_zbd86g_1201.apply(t,g,ok,rec);osama_light_mlrs_1201.apply(t,g,ok,rec)
+import osama_z20_akd9_1202   # Z-20KA / Z-20T AKD-10 -> AKD-9 semi-active (Osama 2 Dec 00:17)
+with g.scope("plb"):osama_jet_ecm_1201.apply(t,g,ok,rec);osama_drone_cap_1201.apply(t,g,ok,rec);osama_us_air_1201.apply(t,g,ok,rec);osama_f15se_1201.apply(t,g,ok,rec);osama_f111_1201.apply(t,g,ok,rec);osama_f111_loadouts_1201.apply(t,g,ok,rec);osama_phz11_grad_1201.finish(t,g,ok,rec,V);unit_icons_1201.apply(t,g,ok,rec);osama_akd10_cm501_1201.apply(t,g,ok,rec);osama_heli_hp_1201.apply(t,g,ok,rec);osama_zbd86g_1201.apply(t,g,ok,rec);osama_light_mlrs_1201.apply(t,g,ok,rec);osama_z20_akd9_1202.apply(t,g,ok,rec)
 # ---------- S-70 Okhotnik = X-47B airframe, now and later (Osama 30 Nov 20:1x). KEEP THIS AFTER EVERY OTHER DATA MODULE. See s70_x47_clone_1130.py.
 import s70_x47_clone_1130;s70_x47_clone_1130.apply(t,g,ok,rec)
 # Unit standards on the final data (docs/development/UNIT-STANDARDS.md, Lateralus 26 Nov 2026): fails on a new squad that breaks the launcher or
