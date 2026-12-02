@@ -246,6 +246,7 @@ public static class HostedDistribution
             catch(InvalidDataException){cached=null;cachedBytes=null;}
         }
         DistributionManifest manifest;byte[] bytes;
+        FallbackReason=null;
         try
         {
             using var request=new CancellationTokenSource(TimeSpan.FromSeconds(20));using var linked=CancellationTokenSource.CreateLinkedTokenSource(ct,request.Token);
@@ -255,12 +256,22 @@ public static class HostedDistribution
             manifest=Parse(SignedManifest.Open(bytes));
         }
         catch(Exception ex) when((ex is HttpRequestException || ex is IOException && ex is not InvalidDataException || ex is OperationCanceledException && !ct.IsCancellationRequested) && cached!=null)
-        { manifest=cached;bytes=cachedBytes!;progress?.Report(new(Loc.T("Offline: using the last verified version list."),Stage:LaunchStage.Mod)); }
+        {
+            manifest=cached;bytes=cachedBytes!;
+            FallbackReason=ex is OperationCanceledException?"no answer from freedomarrow.app within 20 s":Chain(ex);
+            try{File.AppendAllText(Path.Combine(AppSettings.FolderPath,"launcher.log"),$"{DateTime.Now:yyyy-MM-dd HH:mm:ss} Version list not downloaded ({url}); using the saved list (serial {cached.Serial}): {ex.GetType().Name}: {Chain(ex)}{Environment.NewLine}");}catch{}
+            progress?.Report(new(Loc.T("Offline: using the last verified version list.")+" ("+FallbackReason+")",Stage:LaunchStage.Mod));
+        }
         if(cached!=null && manifest.Serial<cached.Serial)
             throw new InvalidDataException("The version list is older than the one this launcher already accepted, so it is refused.");
         Verified=manifest;
         return (manifest,bytes);
     }
+
+    /// <summary>Dev launcher 1.0.3 (Lateralus 2 Dec 2026: End did not see 0.9.10-dev.4 while the server list had it): why the last
+    /// ReadManifestAsync used the saved list instead of the server's, or null when the server list was read. Shown in the build bar.</summary>
+    public static string? FallbackReason { get; private set; }
+    static string Chain(Exception ex){var parts=new List<string>();for(var e=ex;e!=null;e=e.InnerException){var m=e.Message.Trim();if(m.Length>0&&!parts.Contains(m))parts.Add(m);}return string.Join(" → ",parts);}
 
     /// <summary>The last verified signed list, kept byte for byte so its signature is checked again when it is read.</summary>
     public static string ManifestFile => Path.Combine(CacheRoot,Channel+"-manifest.signed.json");

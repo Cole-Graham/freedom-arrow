@@ -20,6 +20,18 @@ if(args.Contains("--live"))
  var m=HostedDistribution.Parse(SignedManifest.Open(await web.GetByteArrayAsync(SignedManifest.Url+"?t="+DateTime.UtcNow.Ticks)));
  Check(m.Channel=="dev" && m.Releases.Count>0,$"real dev list verifies with the compiled-in key: serial {m.Serial}, {m.Releases.Count} builds, newest {m.Current}");
  Throws<InvalidDataException>(()=>HostedDistribution.Parse(SignedManifest.Open(web.GetByteArrayAsync("https://freedomarrow.app/manifest/live.signed.json").Result)),"the player list (channel live) is refused by the dev launcher");
+ // 1.0.3 (End, 2 Dec 2026): a list that cannot be downloaded falls back to the saved one, and FallbackReason says why.
+ {
+  var saved=await web.GetByteArrayAsync(SignedManifest.Url+"?t="+DateTime.UtcNow.Ticks);var cache=Path.Combine(Path.GetTempPath(),"fa-devlist-"+Guid.NewGuid().ToString("N")+".json");File.WriteAllBytes(cache,saved);
+  try
+  {
+   var (fb,_)=await HostedDistribution.ReadManifestAsync(new HttpClient(new Refuse()),SignedManifest.Url,cache,null,CancellationToken.None);
+   Check(fb.Serial==m.Serial && HostedDistribution.FallbackReason is string why && why.Contains("refused"),"unreachable server: the saved list is used and the reason is kept ("+HostedDistribution.FallbackReason+")");
+   var (ok,_)=await HostedDistribution.ReadManifestAsync(web,SignedManifest.Url,cache,null,CancellationToken.None);
+   Check(ok.Serial>=m.Serial && HostedDistribution.FallbackReason==null,"reachable server: no fallback reason");
+  }
+  finally{File.Delete(cache);}
+ }
  var lists=new Dictionary<string,AssetsIndex>();
  foreach(var r in m.Releases)
  {
@@ -114,6 +126,10 @@ try{
 finally{Directory.Delete(root,true);try{Directory.Delete(HostedDistribution.CacheRoot,true);}catch(DirectoryNotFoundException){}}
 Console.WriteLine(JsonSerializer.Serialize(new{checks=count,live=false}));
 
+sealed class Refuse:HttpMessageHandler
+{
+ protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage req,CancellationToken ct)=>throw new HttpRequestException("connection refused (test)");
+}
 sealed class Server:HttpMessageHandler
 {
  public readonly Dictionary<string,byte[]> Files=new();public int Requests;

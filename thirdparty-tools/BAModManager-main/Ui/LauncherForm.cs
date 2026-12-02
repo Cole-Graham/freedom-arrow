@@ -319,11 +319,12 @@ internal sealed class LauncherForm : Form
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
             var (manifest, _) = await HostedDistribution.ReadManifestAsync(HostedDistribution.Client, SignedManifest.Url, HostedDistribution.ManifestFile, null, cts.Token);
             if (!_busy) ShowBuilds(manifest);
+            if (HostedDistribution.FallbackReason is string why) Log("Build list: server list not reached, the saved list is shown: " + why);
         }
         catch (Exception ex)
         {
             Log("Build list not read: " + ex.Message);
-            if (force && _buildNote != null) _buildNote.Text = "Build list not read: " + ex.Message;
+            if (_buildNote != null) { _buildNote.Text = "Build list not read: " + NetDiagnostics.Describe(ex); _buildNote.ForeColor = Theme.Warn; }
         }
     }
 
@@ -658,6 +659,12 @@ internal sealed class LauncherForm : Form
                 if (_buildNote != null) _buildNote.Text = "PLAY installs " + next.Version;
             }
             else if (_buildNote != null && HostedDistribution.Verified != null) _buildNote.Text = "Installed";
+            // 1.0.3: say when the shown list is the saved one because the server list could not be downloaded, and why
+            if (_buildNote != null)
+            {
+                if (HostedDistribution.FallbackReason is string why) { _buildNote.Text = "Server list not reached, showing the saved list: " + why; _buildNote.ForeColor = Theme.Warn; }
+                else _buildNote.ForeColor = Theme.TextMuted;
+            }
 #endif
         }
         if (!PinnedFreedomArrow.Enabled && pack != null && LauncherService.InstalledFromOtherRepo())
