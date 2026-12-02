@@ -506,3 +506,8 @@ subprocess.run([sys.executable,str(Path(__file__).parent/'check_infantry_armor.p
 subprocess.run([sys.executable,str(Path(__file__).parent/'lateralus/queued_checks.py'),view,V,VANILLA_DIR],check=True)
 # The temporary complete base of a model build made from gameplay + assets (above) is this build's own scratch.
 if (_m:=out/f'.base-{a.prev}-complete.bamod').exists():_m.unlink()
+# Lateralus 2 Dec 2026 ("you should be automatically cleaning up old builds", "auto"): after a build that passed every check, the deck keeps
+# the 10 newest dev / RC builds, the live build, the release before it and pinned packages, and deletes older .bamod files in out/local-*
+# (receipts stay). Rule and ledger: replicas/codex/bin/ba-build-retention. BA_RETENTION=off skips it; a failure never fails the build.
+_ret=Path('/home/sam/tars/work/ba-dev/replicas/codex/bin/ba-build-retention')
+if os.environ.get('BA_RETENTION','on')!='off' and _ret.exists():subprocess.run([sys.executable,str(_ret),'--apply'],check=False)
