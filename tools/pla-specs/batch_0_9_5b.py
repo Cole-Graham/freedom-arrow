@@ -1284,9 +1284,9 @@ import osama_air_1128;osama_air_1128.apply(t,g,ok,rec)
 import two_launchers_1128;two_launchers_1128.apply(t,g,ok,rec)
 # ---------- VDV PKP sprint (Lateralus 29 Nov 09:1x). See lateralus/vdv_pkp_sprint_1129.py.
 import vdv_pkp_sprint_1129;vdv_pkp_sprint_1129.apply(t,g,ok,rec)
-# ---------- BARS FS 90, BARS Kornet 90, Rangers Stinger 90, Stinger team 45 (Lateralus 30 Nov 18:5x, 1 Dec 12:5x). See lateralus/aa_prices_1130.py.
+# ---------- BARS FS 90, BARS Kornet 90, Rangers Stinger 90, Stinger team 50 (Lateralus 30 Nov 18:5x, 1 Dec 12:5x, 21:1x). See lateralus/aa_prices_1130.py.
 import aa_prices_1130;aa_prices_1130.apply(t,g,ok,rec)
-# ---------- AA infantry prices + QW-12 / QW-2 armour 8, AA Troopers armour 6 (Lateralus 1 Dec 13:2x, 15:0x). See lateralus/aa_infantry_1201.py.
+# ---------- AA infantry prices + QW-12 / QW-2 armour 8, AA Troopers armour 6, China MANPAD optics (Lateralus 1 Dec 13:2x, 15:0x, 21:1x). See lateralus/aa_infantry_1201.py.
 import aa_infantry_1201;aa_infantry_1201.apply(t,g,ok,rec)
 # ---------- Mech. Engineers Multipurpose weapon order M4A1, M590A1, SMAW-D (Lateralus 1 Dec 13:5x). See lateralus/mech_engineers_order_1201.py.
 import mech_engineers_order_1201;mech_engineers_order_1201.apply(t,g,ok,rec)
