@@ -570,7 +570,9 @@ VEH = {
                                     'HeatArmorFront': 250, 'HeatArmorSides': 200, 'HeatArmorRear': 60, 'HeatArmorTop': 80}},
     'ROC CM-32': {'drop': {76, 23, 21}, 'default': 18, 'flatten': True},   # Shawn 27 Nov 18:4x: base CM-32 = Stryker M2 station only (VARIANTS)
     'ROC CM-33': {'rename': {21: 'T91 40mm AGL'}, 'drop': {76, 23, 18}, 'default': 21, 'flatten': True},
-    'ROC CM-34': {'rename': {27: 'T74'}, 'drop': {76, 21, 18}, 'default': 23, 'flatten': True},   # Shawn 27 Nov 14:4x: no option rows; 30mm fixed, no SRAT/Trophy
+    'ROC CM-34': {'rename': {27: 'T74'}, 'drop': {76, 21, 18}, 'default': 23, 'flatten': True,   # Shawn 27 Nov 14:4x: no option rows; 30mm fixed, no SRAT/Trophy
+                  # Tim Gery 1 Dec: "70 armor-piercing rounds and 140 high-explosive rounds" (card = Quantity x HUDMultiplier 2; Stryker ICV 52 / 104)
+                  'card_rounds': {'30x173mm API': 70, '30x173mm HEI-T': 140}},
     # Shawn 26 Nov 02:3x: "CM-22 just keeps the data as 120mm but rename the weapon by 107mm and reduce the damage value by around 20%"
     'ROC CM-22': {'rename_hud': {'M121': 'M30 107mm'}, 'ammo': {'120mm HE': '107mm HE', '120mm smoke': '107mm smoke'},
                   'ammo_scale': {'107mm HE': {'Damage': 0.8}}, 'ui_auto': True},
@@ -719,6 +721,13 @@ def vehicles(t, g, ok, res, rows):
             if r['WeaponId'] not in reach: g.remove('WeaponAmmunitionsJson', r['Id'])
         missing = sorted(reach - {r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=uid)})
         ok(not missing, (card, 'weapons without ammo rows', missing))
+        for hud, n in spec.get('card_rounds', {}).items():   # rounds as the card shows them: Quantity x HUDMultiplier
+            hit = [r for r in rows('WeaponAmmunitionsJson', UnitId=uid) if A[r['AmmunitionId']]['HUDName'].strip() == hud]
+            ok(hit, (card, 'card_rounds: no row for', hud))
+            for r in hit:
+                m = A[r['AmmunitionId']].get('HUDMultiplier') or 1; ok(n % m == 0, (card, 'card_rounds not a multiple of', m, hud))
+                g.put('WeaponAmmunitionsJson', r['Id'], {'Quantity': n // m})
+            res[card].setdefault('card_rounds', {})[hud] = n
         for name, fields in spec.get('ammo_from', {}).items():   # copy single fields from another (FA) round, e.g. the seeker
             for (src_a, nm), aid in made_a.items():
                 if nm == name: g.put('AmmunitionsJson', aid, {f: A[src][f] for f, src in fields.items()})
