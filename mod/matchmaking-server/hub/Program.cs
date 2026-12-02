@@ -62,11 +62,15 @@ sealed class Lobby
     public DateTime Created = DateTime.UtcNow;
     public readonly List<LobbyMember> Members = new();
     public HashSet<string> Banned = new();
-    public bool Full => Members.Count >= Size;
+    // Lateralus 1 Dec 2026: the list shows "players in the lobby / open slots" from the game lobby itself, not from the map or the mode.
+    // ArrowQueue reports the free open slots per team (slotsA / slotsB, -1 = unknown); closed slots do not count.
+    public int Players => Math.Max(Members.Count, PlayerCount);
+    public int Slots => SlotsA >= 0 && SlotsB >= 0 ? Players + SlotsA + SlotsB : Size;
+    public bool Full => Players >= Slots;
     public object Row(string? viewerBuild) => new
     {
         lobbyId = Id, hostName = HostName, mode = Mode, scenario = Scenario, buildHash = Build,
-        count = Math.Max(Members.Count, PlayerCount), size = Size, full = Full, state = State,
+        count = Players, size = Slots, full = Full, state = State,
         sameBuild = viewerBuild == null || viewerBuild == Build, watchable = Invite != null,
         ageSec = (int)(DateTime.UtcNow - Created).TotalSeconds,
     };
@@ -390,11 +394,6 @@ sealed class GameHub : Hub
         if (r.TryGetProperty("scenario", out var s) && s.ValueKind == JsonValueKind.String)
         {
             l.Scenario = Clip(s.GetString(), 128);
-            // Lateralus 1 Dec 2026 ("it should say Oil Rush and 7/8"): the size followed the mode the lobby was opened with. A map name with a
-            // size tag ("[FA] [4v4] Oil Rush 0.2") now sets the mode and size; a name without one keeps them.
-            var m = System.Text.RegularExpressions.Regex.Match(l.Scenario, @"\[(\d)v(\d)\]");
-            if (m.Success && m.Groups[1].Value == m.Groups[2].Value && Store.Capacity(m.Groups[1].Value + "v" + m.Groups[2].Value) is var cap && cap != l.Size && l.Mode != "test")
-            { l.Mode = m.Groups[1].Value + "v" + m.Groups[2].Value; l.Size = cap; }
         }
         if (r.TryGetProperty("playerCount", out var c) && c.TryGetInt32(out var ci)) l.PlayerCount = ci;
         if (r.TryGetProperty("slotsA", out var a) && a.TryGetInt32(out var ai)) l.SlotsA = ai;
