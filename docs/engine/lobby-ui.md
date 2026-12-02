@@ -56,3 +56,8 @@ Never add a Harmony patch to `LobbyForcesSettings.Init` (0.9.7-dev.9..15 lobbies
 - FA maps are scenario lobbies: `FillDeckDropdown` takes decks from `DeckService.GetAvailableDecksForScenario`, which has no country
   filter (the `Contains` filter is on the non-scenario path). ArrowQueue's `LobbySides.ScenarioDecks` postfix filters to one country
   only. FA adds the same filter for lists of two or more (`RankedMenu.ScenarioDecks`, during `FillDeckDropdown`).
+
+## Test results and corrections (0.9.10-dev.3, Lateralus, 2 Dec 2026)
+
+- ArrowQueue's single-country deck filter (`LobbySides.One`) accepts only RU (1) and US (2); with China (4) alone every deck was listed.
+  FA's `ScenarioDecks` filter and deck check now apply to every restriction (one country or several); ANY stays unfiltered.

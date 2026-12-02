@@ -214,13 +214,13 @@ static partial class RankedMenu
     // China"). The game checks a player's deck against the team's country only when there is exactly one; with a list it lets every deck
     // through. On the local player's own card: when the team allows specific countries and the slot's deck country is not one of them,
     // the first deck of an allowed country in the player's own deck list is selected with the game's ChangeDeck (at most every 2 s);
-    // with no such deck the player is told in the log. ANY and single-country lobbies stay with the game.
+    // with no such deck the player is told in the log. ANY stays with the game.
     static float nextDeckGuard;static bool deckGuardSaid;
     static void DeckGuard(TeamPanelPlayerInfo p,ClientInfo ci)
     {
         if(!p._deckChoosingAllowed||Time.unscaledTime<nextDeckGuard)return;
         var lobby=LobbyService();if(lobby==null)return;
-        var allowed=Allowed(lobby,ci.TeamSide);if(allowed.Count<2)return;
+        var allowed=Allowed(lobby,ci.TeamSide);if(allowed.Count==0)return;   // every restriction (China alone too, 2 Dec)
         var slot=p.transform.parent==null?null:p.transform.parent.GetComponent<LobbySlotView>();if(slot==null)return;
         var list=p._deckList;int sel=p.SelectedDeckListID;
         int fromList=list!=null&&sel>=0&&sel<list.Count&&list[sel]!=null?list[sel].CountryID:0;
@@ -251,7 +251,10 @@ static partial class RankedMenu
         {
             if(filling is not TeamSide side||fillingFrame!=Time.frameCount||__result==null)return;
             var lobby=LobbyService();if(lobby==null)return;
-            var allowed=Allowed(lobby,side);if(allowed.Count<2)return;   // ANY or one country: the game / ArrowQueue
+            // Lateralus 2 Dec 12:1x (0.9.10-dev.3): "when restricting to China I can still select any deck". ArrowQueue's own filter
+            // (LobbySides.One) takes a single country only when it is RU (1) or US (2), so China alone was never filtered. FA now filters
+            // every restriction, one country or several; ANY stays unfiltered.
+            var allowed=Allowed(lobby,side);if(allowed.Count==0)return;
             var keep=new List<IDeckDataModel>();
             for(int i=0;i<__result.Length;i++){var d=__result[i];if(d!=null&&allowed.Contains(d.CountryID))keep.Add(d);}
             if(keep.Count==__result.Length)return;
