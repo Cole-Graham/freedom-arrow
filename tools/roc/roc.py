@@ -357,7 +357,10 @@ DONOR = {'M4A1': 50, 'T91': 50, 'T91 CQC': 67, 'T91K1': 70, 'T-112': 70, 'T65K2'
          # ROC checklist 30 Nov (Osama, #roc): Spike LR = the base-game Estonian Spike LR team's launcher (unit 438); Carl Gustaf M4 = the base-game
          # M3E1 MAAWS (weapon 505, "CarlGustavM4 (MAAWS)"; the game's own 'Carl Gustaf M4' 766 is a DLC unit's gun); Kestrel ATGM ("fnf direct fire
          # low AT") = a copy of the base-game Spike SR (644: fire-and-forget, direct attack, 500 m; Eesti Scouts 468).
-         'Spike LR': 697, 'Carl Gustaf M4': 505, 'Kestrel ATGM': 644}
+         'Spike LR': 697, 'Carl Gustaf M4': 505, 'Kestrel ATGM': 644,
+         # Tim Gery 2 Dec (#roc): "Replace one T112 in the ROC Riflemen T112 unit with a T112 DMR (similar to the M38)" = a copy of the
+         # base-game M38 DMR (57, 'DMR 5.56 M38 Silenced', round 39, the REPR-20 donor too)
+         'T112 DMR': 57}
 # Shawn 27 Nov 18:0x: "make the damage, penetration and accuracy of Kestrel-1 a bit better than M72A3": its own copy of the 66mm HEAT round
 # (M72A3 6.5 damage, 300 penetration, 2.0 m dispersion). The M72A3 LAW cards keep the shared vanilla round.
 # ROC audit 28 Nov: a gun kept for its model but firing a standard round (shared row, no copy). T-112 (M4A1 Mod. II model) fires the plain
@@ -376,7 +379,7 @@ AMMO_EDIT = {'Kestrel-1': {'HUDName': '66mm HEAT (Kestrel)', 'Damage': 7.0, 'Pen
 PARENT_MODELS = {'ROC SMAW Team'}   # squads whose men take the parent's per-role soldier models (squads())
 CREW_WEAPONS = {'TOW-2A'}   # main guns whose gunner uses the parent's own gunner model (squads())
 WEAPON_ORDER = ['DMS FIM-92K', 'T75', 'Kestrel-1', 'T91 CQC', 'T91K1', 'REPR-20', 'APILAS', 'T-112', 'T74', 'MGL-140', 'T91', 'T85', 'M72A4 LAW',
-                'M72A3 LAW', 'T65K2', 'T75 SFAW', 'Kestrel-2', 'Carl Gustaf M4', 'Kestrel ATGM']   # new guns last: earlier weapon IDs stay
+                'M72A3 LAW', 'T65K2', 'T75 SFAW', 'Kestrel-2', 'Carl Gustaf M4', 'Kestrel ATGM', 'T112 DMR']   # new guns last: earlier weapon IDs stay
 # name: (men, armour points, [main guns (name, men)], [extra weapons (name, men)], {weapon: rounds for the whole squad, from the card})
 SQUADS = {
     'ROC DMS Team': (4, 8, [('M4A1', 4)], [('DMS FIM-92K', 1)], {'M4A1': 1800, 'DMS FIM-92K': 6}),   # Shawn 28 Nov 19:5x: FA MANPADS standard 6 (Stinger team 2x3, Mech. Riflemen AA 1x6)
@@ -393,8 +396,9 @@ SQUADS = {
     # Shawn 28 Nov 21:5x: 'equip one of its existing rifles with an UGL': M203 2 -> 3 (the one man without a launcher; 48 grenades each).
     # ROC checklist 30 Nov: "Marines split, Multipurpose replace Kestrel 1 with APILAS" (the base Marine loadout; same 6 carriers)
     'ROC Marine': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 3), ('APILAS', 6)], {'M4A1': 3600, 'T75': 3600, 'M203': 144, 'APILAS': 6}),
-    'ROC Mech. Riflemen T112': (6, 8, [('T-112', 4), ('T75', 1), ('T74', 1)], [('MGL-140', 1), ('Kestrel-1', 4)],
-                                {'T-112': 2400, 'T75': 1200, 'T74': 1200, 'MGL-140': 120, 'Kestrel-1': 4}),
+    # Tim Gery 2 Dec: one T-112 -> T112 DMR (100 rounds a man, as the REPR-20); T-112 stays 600 a man
+    'ROC Mech. Riflemen T112': (6, 8, [('T-112', 3), ('T112 DMR', 1), ('T75', 1), ('T74', 1)], [('MGL-140', 1), ('Kestrel-1', 4)],
+                                {'T-112': 1800, 'T112 DMR': 100, 'T75': 1200, 'T74': 1200, 'MGL-140': 120, 'Kestrel-1': 4}),
     'ROC Mech. Riflemen': (6, 8, [('T91', 4), ('T75', 2)], [('T85', 2), ('M72A4 LAW', 4)], {'T91': 2400, 'T75': 2400, 'T85': 96, 'M72A4 LAW': 4}),
     'ROC Reserve Marine': (10, 6, [('M4A1', 7), ('T74', 3)], [('M72A3 LAW', 3)], {'M4A1': 3600, 'T74': 3600, 'M72A3 LAW': 3}),
     'ROC Reserver': (9, 6, [('T65K2', 6), ('T75', 3)], [('M72A3 LAW', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'M72A3 LAW': 3, 'T85': 144}),
