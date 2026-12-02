@@ -1,4 +1,4 @@
-"""F-15SE Silent Eagle (Osama 1 Dec 2026 16:1x PST: "add the F-15SE Silent Eagle to Airborne, it has the same stats as the EX but 900 speed and
+"""F-15SE Silent Eagle (card first made by thread 1572407822849810463 at 16:0x as an F-15EX copy, 1b703b3f; model work/f15se-1201. Osama 1 Dec 2026 16:1x PST: "add the F-15SE Silent Eagle to Airborne, it has the same stats as the EX but 900 speed and
 850 turn (armory stats, F-15E and F-15EX also get these). It gets 1.5 stealth. Loadouts: Heavy CAP +160: 8x AMRAAMS, 2x AIM-9; Mixed SEAD +150:
 4x AMRAAMS, 4xHARM, 2x AIM-9; SEAD +130: 2x AMRAAMS, 4xHARM").
 - New card 'F-15SE Silent Eagle' = copy of the F-15EX Eagle II (289): price 150, armour, sensor, abilities, gun, turret and ammo rows. Its
