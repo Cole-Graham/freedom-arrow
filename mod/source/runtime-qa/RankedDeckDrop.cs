@@ -15,7 +15,7 @@ namespace FreedomArrow;
 static partial class RankedMenu
 {
     static UiDropDown deckDrop;static bool deckDropFailed;static List<DeckDataModel> dropDecks=new();static string dropSig="";
-    static readonly List<Il2CppSystem.Delegate> dropKeep=new();
+    static readonly List<Il2CppSystem.Delegate> dropKeep=new();static string replacedDeck="";
     static bool DeckDropReady=>deckDrop!=null&&!deckDrop.WasCollected;
     // the dropdown lives under the page body and is kept across rebuilds; Build only moves it
     static bool MakeDeckDrop()
@@ -66,6 +66,16 @@ static partial class RankedMenu
                 for(int i=0;i<dropDecks.Count;i++)list.Add(UiDropDownItem.GetDeckDropdownItem(i,dropDecks[i].Cast<IDeckDataModel>(),dropDb,dropUi).Cast<DropDownItemContext>());   // BA 27034064: needs the database and UI config
                 deckDrop.InitDropdown(list.Cast<Il2CppSystem.Collections.Generic.IEnumerable<DropDownItemContext>>(),false,true);
                 int cur=dropDecks.FindIndex(d=>d.Name==deckName);
+                // Lateralus 2 Dec 2026 13:3x (End, 0.9.10-dev.4): the saved default "1v1 vdv coastal" was not a valid deck in this build, so no row
+                // was selected and the box kept showing its first row ("5v5 gd coastal") while the page said the saved deck was invalid, and
+                // picking that shown row changed nothing. Now the box never shows a deck that is not the default: a saved deck that is not valid
+                // is replaced by the first valid one (saved), and the page says which deck was replaced.
+                if(cur<0&&dropDecks.Count>0)
+                {
+                    if(deckName.Length>0)replacedDeck=deckName;
+                    cur=0;deckName=dropDecks[0].Name;SaveSettings();nextDeckReport=0;dropSig=deckName+"|"+string.Join("|",decks.Select(d=>d.Name));
+                    MelonLogger.Msg($"FREEDOM_ARROW_RANKED default deck '{replacedDeck}' is not valid in this build -> '{deckName}'");
+                }
                 if(cur>=0)deckDrop.SetValue(cur,true);
             }
             return true;

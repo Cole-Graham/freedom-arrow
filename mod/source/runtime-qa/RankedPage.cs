@@ -348,6 +348,7 @@ static partial class RankedMenu
         if(PlaceDeckDrop(150,258,320,36))
         {
             if(dd==null)Txt(150,296,320,16,deckName.Length>0?deckName+" is not a valid deck":"Choose a valid deck",12,new Color(1f,0.6f,0.55f),true);
+            else if(replacedDeck.Length>0)Txt(150,296,320,16,replacedDeck+" is not valid in this build",12,new Color(1f,0.8f,0.4f),true);
         }
         else
         {

@@ -24,7 +24,7 @@ static partial class RankedMenu
     static float nextDeckReport;static string lastDeckReport="";
     static DeckService DeckSvc(){GameServices.TryGetService<DeckService>(out var d,false);return d;}
     static NetworkLobbyService LobbySvc(){GameServices.TryGetService<NetworkLobbyService>(out var l,false);return l;}
-    static List<DeckDataModel> validCache=new();static float validAt=-100f;
+    static List<DeckDataModel> validCache=new();static float validAt=-100f;static readonly HashSet<string> invalidSaid=new();
     static List<DeckDataModel> ValidDecks()
     {
         if(Time.unscaledTime-validAt<3f)return validCache;   // validation walks every deck: at most every 3 s
@@ -33,7 +33,7 @@ static partial class RankedMenu
         try
         {
             var ds=DeckSvc();var all=ds?.AllValidDecks;if(all==null)return res;
-            foreach(var d in all){if(d==null)continue;bool nonFull;if(ds.ValidateDeck(d.Cast<IDeckDataModel>(),out nonFull))res.Add(d);}
+            foreach(var d in all){if(d==null)continue;bool nonFull;if(ds.ValidateDeck(d.Cast<IDeckDataModel>(),out nonFull))res.Add(d);else if(invalidSaid.Add(d.Name??""))MelonLogger.Msg($"FREEDOM_ARROW_RANKED deck '{d.Name}' not valid in this build (nonFull {nonFull})");}
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED decks: "+e.Message);}
         return res;
