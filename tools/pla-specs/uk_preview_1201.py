@@ -4,7 +4,7 @@ some UK vehicles can you apply the 5 step process", "and we add it in the previe
 since the unit card is hidden in armory").
 Spec 80 under Eurocorp (country 5), a copy of spec 25 Germany (Preview) with icon FA_UK (the Union Jack as a white silhouette, ChinaUi.cs).
 Like germany_cards_1123.py, each card is a full copy of a US unit WITH its options; stats, weapons and prices are placeholders, and the stat card
-is hidden by PreviewCards.cs. FAModels draws the UK models (work/uk-20261201; models.json key = Name). Dev builds only: the batch runs it inside g.scope('uk') (IDs from the uk block in mod/id-reservations.json) when roc_hook.dev_version."""
+is hidden by PreviewCards.cs. FAModels draws the UK models (work/uk-20261201; models.json key = Name). Every build (Osama 1 Dec 21:5x "the UK preview is in the live version"; dev builds only before): the batch runs it inside g.scope('uk') (IDs from the uk block in mod/id-reservations.json) when roc_hook.dev_version."""
 UK, EURO, GERMANY = 80, 5, 25
 # Name: (HUDName, parent unit id, parent HUDName, cost, cards). 1 Dec 13:0x (Osama): 'remove challenger 2 desert' -> that card is gone (model m_chal2b unused). 13:1x (Osama): "let's not use the FV510 warrior milan for now" -> 'UK Warrior 3' removed too (model m_warrior3 kept, unused).
 # 1 Dec 21:2x (Osama): "UK only has the Challenger 2, bulldog and the Warrior as the preview (not woodland or milan warrior)": Ajax and the
