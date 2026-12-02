@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];REL=ROOT/'mod';SRC=REL/'source';sys.path[:0]=[str(ROOT),str(REL),str(Path(__file__).parent),str(Path(__file__).parent/'lateralus')]
 from pipeline.tables import FIELD_TO_FILE
 from pla_graph import Graph
-V='0.9.9b-rc.2';PREV='0.9.3'
+V='0.9.9b-rc.3';PREV='0.9.3'
 # 0.9.3 (build 242, the playtest released 20 Nov 2026) was built in out/local-093r242.
 BASE=json.loads((REL/f'out/receipts/FreedomArrow-{PREV}.json').read_text())['complete']['sha256']   # the one record of builds (repo cleanup step 1)
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--vanilla',type=Path,required=True);p.add_argument('--vanilla-old',type=Path,help='BA 1.2.2.1 vanilla tables: rebase our patches onto --vanilla (port_27034064.py)');p.add_argument('--check',action='store_true',help='run the checks, write nothing');a=p.parse_args()
@@ -1340,13 +1340,15 @@ import osama_us_air_1201
 import osama_f111_1201   # F-111F Aardvark card in Airborne: MiG-31BM airframe, F-15E placeholder loadouts (Osama 1 Dec 16:4x)
 import osama_f15se_1201
 import osama_f111_loadouts_1201   # F-111F CMO loadouts, GBU-28 = KAB-1500 clone (Osama 1 Dec 20:1x)
+import osama_akd10_cm501_1201   # AKD-10 = Longbow AGM-114L, CM-501GA = LMUR, Z-21 Multirole 8x CM-501GA +160 (Osama 1 Dec 23:1x)
+import osama_heli_hp_1201   # Z-10 family + Z-21 health 20 (Osama 1 Dec 23:3x)
 import unit_icons_1201   # XQ-58A, F-111F, VU-T10, PHZ-11 card label icons (Osama 1 Dec 20:4x / 23:0x)
 import osama_phz11_grad_1201   # PHZ-11 = the Grad's price, rounds and warhead options (Osama 1 Dec 19:3x)
 # ---------- ZBD-86G: shown, 30 pts, 30 mm autocannon, HJ-73 +10 option (Osama 1 Dec 20:2x). See osama_zbd86g_1201.py.
 import osama_zbd86g_1201
 # ---------- Grad / PHZ-11 / Lynx MRL: range 2700 m card, HE 9 dmg / 25 pen, 160 / 160 / 100 pts, Lynx MRL 2 cards (Osama 1 Dec 23:2x). See osama_light_mlrs_1201.py.
 import osama_light_mlrs_1201
-with g.scope("plb"):osama_jet_ecm_1201.apply(t,g,ok,rec);osama_drone_cap_1201.apply(t,g,ok,rec);osama_us_air_1201.apply(t,g,ok,rec);osama_f15se_1201.apply(t,g,ok,rec);osama_f111_1201.apply(t,g,ok,rec);osama_f111_loadouts_1201.apply(t,g,ok,rec);osama_phz11_grad_1201.finish(t,g,ok,rec,V);unit_icons_1201.apply(t,g,ok,rec);osama_zbd86g_1201.apply(t,g,ok,rec);osama_light_mlrs_1201.apply(t,g,ok,rec)
+with g.scope("plb"):osama_jet_ecm_1201.apply(t,g,ok,rec);osama_drone_cap_1201.apply(t,g,ok,rec);osama_us_air_1201.apply(t,g,ok,rec);osama_f15se_1201.apply(t,g,ok,rec);osama_f111_1201.apply(t,g,ok,rec);osama_f111_loadouts_1201.apply(t,g,ok,rec);osama_phz11_grad_1201.finish(t,g,ok,rec,V);unit_icons_1201.apply(t,g,ok,rec);osama_akd10_cm501_1201.apply(t,g,ok,rec);osama_heli_hp_1201.apply(t,g,ok,rec);osama_zbd86g_1201.apply(t,g,ok,rec);osama_light_mlrs_1201.apply(t,g,ok,rec)
 # ---------- S-70 Okhotnik = X-47B airframe, now and later (Osama 30 Nov 20:1x). KEEP THIS AFTER EVERY OTHER DATA MODULE. See s70_x47_clone_1130.py.
 import s70_x47_clone_1130;s70_x47_clone_1130.apply(t,g,ok,rec)
 # Unit standards on the final data (docs/development/UNIT-STANDARDS.md, Lateralus 26 Nov 2026): fails on a new squad that breaks the launcher or
