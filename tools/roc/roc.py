@@ -368,7 +368,8 @@ DONOR = {'M4A1': 50, 'T91': 50, 'T91 CQC': 67, 'T91K1': 70, 'T-112': 70, 'T65K2'
 AMMO_ROW = {'T-112': 16}
 # Tim Gery 30 Nov 02:4x (#roc): "Increase the DPS of the ROC Mech Riflemen's T112 Rifle to 0.45" (was 0.30: T1 round 1.2, a shot every 4 s).
 # T1 round kept; shot gap 4.0 -> 2.62 s: card rate 60*30/(29*2.62+4) = 22.5/min, x 1.2 / 60 = 0.45 damage a second. Own weapon row (2900007).
-WEAPON_EDIT = {'T-112': {'TimeBetweenBurstsMin': 2.62, 'TimeBetweenBurstsMax': 2.62}}
+# Tim Gery 2 Dec 01:0x (#roc): "T112 DMR should not be silenced" (the M38 copy: Silent True -> False; flash per shot stays 0.6, as the 5.56 M4A1).
+WEAPON_EDIT = {'T-112': {'TimeBetweenBurstsMin': 2.62, 'TimeBetweenBurstsMax': 2.62}, 'T112 DMR': {'Silent': False}}
 # Tim Gery 30 Nov 06:5x (#roc): "Change Kestrel-1 to affect only vehicles and helicopters": TargetType 47 (the M72 HEDP mask, infantry
 # bit 2 set) -> 45, the vanilla AT-rocket mask (Kestrel-2 / AT4: ground position, vehicle, helicopter, ship; no infantry).
 AMMO_EDIT = {'Kestrel-1': {'HUDName': '66mm HEAT (Kestrel)', 'Damage': 7.0, 'PenetrationAtMinRange': 325.0, 'PenetrationAtGroundRange': 325.0,
