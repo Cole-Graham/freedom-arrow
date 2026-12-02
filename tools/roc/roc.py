@@ -52,12 +52,12 @@ CARDS = {
     'ROC MQ-9B': ('MQ-9B SkyGuardian', 103, 'MQ-9 Reaper', None),
     # 14 infantry (parents from Shawn's card files; SF parents chosen by squad size)
     'ROC DMS Team': ('DMS Team', 69, 'Stinger team', 60),                             # card file: RBS 70 (DLC2)
-    'ROC Marine AT': ('Marine AT', 62, 'Troopers AT', 90),
+    'ROC Marine AT': ('ROC Marines AT', 62, 'Troopers AT', 90),
     'ROC Marine Frogmen CQC': ('Marine Frogmen CQC', 336, 'Force Recon CQC', 70),
     'ROC Marine Frogmen': ('Marine Frogmen', 61, 'Force Recon', 90),
-    'ROC Marine': ('Marine', 62, 'Troopers AT', 80),
-    'ROC Mech. Riflemen T112': ('Mech. Riflemen T112', 57, 'Mech. Riflemen', 60),
-    'ROC Mech. Riflemen': ('Mech. Riflemen', 57, 'Mech. Riflemen', 50),
+    'ROC Marine': ('ROC Marines', 62, 'Troopers AT', 80),
+    'ROC Mech. Riflemen T112': ('ROC Riflemen T112', 57, 'Mech. Riflemen', 60),
+    'ROC Mech. Riflemen': ('ROC Riflemen', 57, 'Mech. Riflemen', 50),   # Tim Gery 2 Dec (#roc): card names "ROC Riflemen" / "ROC Marines" (keys kept so IDs stay)
     'ROC Reserve Marine': ('Reserve Marine', 407, 'Reserve Marines', 45),
     'ROC Reserver': ('Reserver', 407, 'Reserve Marines', 45),
     'ROC Reserver Kestrel': ('Reserver Kestrel', 407, 'Reserve Marines', 50),
