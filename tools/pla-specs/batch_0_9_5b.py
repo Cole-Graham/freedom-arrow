@@ -1294,7 +1294,7 @@ import aa_infantry_1201;aa_infantry_1201.apply(t,g,ok,rec)
 import mech_engineers_order_1201;mech_engineers_order_1201.apply(t,g,ok,rec)
 # ---------- M-25 CDTE carriers DeathPriority 2 (Lateralus 1 Dec 21:4x). See lateralus/cdte_death_priority_1201.py.
 import cdte_death_priority_1201;cdte_death_priority_1201.apply(t,g,ok,rec)
-# ---------- SRAW MPV damage 14 -> 9, Assaultmen SRAW loadouts +10 (Lateralus 1 Dec 23:4x). See lateralus/sraw_1201.py.
+# ---------- SRAW MPV damage 14 -> 9, Assaultmen SRAW 65 -> 75 with loadouts +0 (Lateralus 1 Dec 23:4x, 2 Dec 11:2x). See lateralus/sraw_1201.py.
 import sraw_1201;sraw_1201.apply(t,g,ok,rec)
 # ---------- Chinese Airborne 6 PF-89B rounds = 6 carriers x 1 (Osama 29 Nov 04:2x, hotfix). See osama_airborne_pf89b6_1129.py.
 import osama_airborne_pf89b6_1129;osama_airborne_pf89b6_1129.apply(t,g,ok,rec)
