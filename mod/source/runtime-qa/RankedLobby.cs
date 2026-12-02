@@ -33,7 +33,7 @@ static partial class RankedMenu
         try
         {
             var ds=DeckSvc();var all=ds?.AllValidDecks;if(all==null)return res;
-            foreach(var d in all){if(d==null)continue;bool nonFull;if(ds.ValidateDeck(d.Cast<IDeckDataModel>(),out nonFull))res.Add(d);else if(invalidSaid.Add(d.Name??""))MelonLogger.Msg($"FREEDOM_ARROW_RANKED deck '{d.Name}' not valid in this build (nonFull {nonFull})");}
+            foreach(var d in all){if(d==null)continue;var why=Unusable(ds,d.Cast<IDeckDataModel>());if(why==null)res.Add(d);else if(invalidSaid.Add(d.Name??""))MelonLogger.Msg($"FREEDOM_ARROW_RANKED deck '{d.Name}' not valid in this build: {why}");}
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED decks: "+e.Message);}
         return res;
@@ -220,7 +220,23 @@ static partial class RankedMenu
         try{var l=card._deckList;int i=card.SelectedDeckListID;return l!=null&&i>=0&&i<l.Count?l[i]:null;}catch{return null;}
     }
     static string SelectedName(TeamPanelPlayerInfo card){try{return SelectedDeck(card)?.TryCast<DeckDataModel>()?.Name??"";}catch{return "";}}
-    static bool DeckValid(IDeckDataModel d){try{var ds=DeckSvc();return ds!=null&&ds.ValidateDeck(d,out bool nonFull);}catch{return false;}}
+    static bool DeckValid(IDeckDataModel d){try{var ds=DeckSvc();return ds!=null&&Unusable(ds,d)==null;}catch{return false;}}
+    // Lateralus 2 Dec 2026 13:4x (0.9.10-dev.4): the ranked default list offered "[FA] CN Airforce Armored" at 10,630 / 10,500, which the game's
+    // own preview marks "Points limit exceeded, this battlegroup cannot be used in multiplayer". DeckService.ValidateDeck checks the deck's
+    // structure (specs, slots, cards) but not its points total, so the total is checked here as the game shows it: Deck.GetTotalPoints against
+    // the deck nation's Countries.MaxPoints. Null = usable, else the reason.
+    static string Unusable(DeckService ds,IDeckDataModel d)
+    {
+        if(!ds.ValidateDeck(d,out bool nonFull))return $"the game's deck check failed (nonFull {nonFull})";
+        try
+        {
+            GameServices.TryGetService<Il2CppBrokenArrow.Shared.Ecs.DataBaseService>(out var db,false);
+            int max=db?.GetCountryById(d.CountryID)?.MaxPoints??0,total=Deck.GetTotalPoints(d);
+            if(max>0&&total>max)return $"{total} / {max} points";
+        }
+        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED points check: "+e.Message);}
+        return null;
+    }
     // select by name through the card's dropdown (as a click: card, dropdown and lobby server all follow); fallback: the lobby call
     static void SelectDeck(TeamPanelPlayerInfo card,string name,NetworkLobbyService lobby,string why)
     {
