@@ -264,7 +264,7 @@ static partial class RankedMenu
     // you list them vertically on the outsides of each player card". The game's kick button hung right of the card; ArrowQueue's ban and
     // TeamVoice's mute go beside it where they cover least, which for a 495-wide card is the next column or the chat. Now all three sit in a
     // column outside the card's outer edge (left of a left-column card, right of a right-column card): kick at the top, ban in the middle,
-    // mute at the bottom, 30 x 30, 34 apart.
+    // mute at the bottom, 34 apart. Only their position changes: size, icon, colours and behaviour stay as the game and the mods made them.
     static void SideButton(TeamPanelPlayerInfo card,RectTransform b,int slot)
     {
         if(card==null||b==null||b.WasCollected)return;
@@ -276,7 +276,7 @@ static partial class RankedMenu
         }
         catch{}
         var a=left?new Vector2(0,0.5f):new Vector2(1,0.5f);
-        Place(b,a,a,left?new Vector2(1,0.5f):new Vector2(0,0.5f),new Vector2(left?-6f:6f,34f-34f*slot),new Vector2(30,30));
+        Place(b,a,a,left?new Vector2(1,0.5f):new Vector2(0,0.5f),new Vector2(left?-6f:6f,34f-34f*slot),b.sizeDelta);   // moved only: each keeps its own size, icon and look (Lateralus 1 Dec 16:4x)
     }
     static void AfterBanPlace(object[] __args)=>AfterModPlace(__args,1);
     static void AfterMutePlace(object[] __args)=>AfterModPlace(__args,2);
