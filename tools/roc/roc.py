@@ -414,7 +414,8 @@ SQUADS = {
     # TOW-2A 6 from Shawn's card. SMAW Team: 4 M4A1, 1 SMAW carrier with 4 thermobaric + 4 anti-tank (card). FGM-148 Team: 4 M4A1, 1 Javelin carrier, 4 rounds.
     'ROC TOW-2A Team': (4, 8, [('M4A1', 3), ('TOW-2A', 1)], [], {'M4A1': 2400, 'TOW-2A': 6}),
     # Lateralus 28 Nov 09:25: "SMAW is not a disposable launcher they should only get 1 launcher" (Shawn: "I will fix it"): one carrier again.
-    'ROC SMAW Team': (4, 8, [('M4A1', 4)], [('SMAW', 1)], {'M4A1': 2400, 'SMAW': 4}),
+    # Tim Gery 2 Dec (#roc): 6-man squad, 4 M4A1 + 2 T75 + 1 SMAW (T75 1,200 rounds a gunner, as the Mech. Riflemen; SMAW rounds unchanged)
+    'ROC SMAW Team': (6, 8, [('M4A1', 4), ('T75', 2)], [('SMAW', 1)], {'M4A1': 2400, 'T75': 2400, 'SMAW': 4}),
     'ROC FGM-148 Team': (4, 8, [('M4A1', 4)], [('Javelin LWCLU', 1)], {'M4A1': 2400, 'Javelin LWCLU': 4}),
     'ROC Spike Team': (4, 8, [('M4A1', 4)], [('Spike LR', 1)], {'M4A1': 2400, 'Spike LR': 4}),
     'ROC Kestrel ATGM Team': (4, 8, [('M4A1', 4)], [('Kestrel ATGM', 4)], {'M4A1': 2400, 'Kestrel ATGM': 4}),   # Tim Gery 30 Nov 21:4x: 1 Kestrel ATGM a man   # ROC checklist 30 Nov: FGM-148 Team Spike loadout   # Osama 29 Nov 03:3x: Javelin LWCLU (swapped with the SF Scout; was Javelin)
