@@ -12,7 +12,7 @@ namespace FreedomArrow;
 // SpecializationAvailabilities rows this game loads (Runtime.cs), so new preview cards need no code change.
 static class PreviewCards
 {
-    static readonly int[] Specs = { 23, 24, 25 };
+    static readonly int[] Specs = { 23, 24, 25, 80 };   // 80: United Kingdom (Preview), Osama 1 Dec 2026 (uk_preview_1201.py)
     static readonly HashSet<int> units = new();
     static bool logged, broken;
     internal static void Collect(JsonArray rows)
@@ -20,7 +20,7 @@ static class PreviewCards
         units.Clear();
         foreach (var row in rows)
             if (row?["SpecializationId"] is JsonNode s && System.Array.IndexOf(Specs, s.GetValue<int>()) >= 0 && row["UnitId"] is JsonNode u) units.Add(u.GetValue<int>());
-        MelonLogger.Msg($"FREEDOM_ARROW_PREVIEW_CARDS: {units.Count} preview units in specs 23, 24, 25");
+        MelonLogger.Msg($"FREEDOM_ARROW_PREVIEW_CARDS: {units.Count} preview units in specs 23, 24, 25, 80");
     }
     public static void Install(HarmonyLib.Harmony h, string root)
     {
@@ -34,7 +34,7 @@ static class PreviewCards
         // click, which calls Init directly, never reached it. Init (0x559270) calls SetUnitStatistic(Units) (0x55F870) on every fill, first click and
         // Refresh alike; it takes one class parameter, so it is safe to patch.
         h.Patch(AccessTools.Method(typeof(UnitInfoCard), "SetUnitStatistic"), postfix: after);
-        MelonLogger.Msg("FREEDOM_ARROW_PREVIEW_CARDS installed: Armory stat card hidden for units of specs 23, 24, 25 (unit list read at database load)");
+        MelonLogger.Msg("FREEDOM_ARROW_PREVIEW_CARDS installed: Armory stat card hidden for units of specs 23, 24, 25, 80 (unit list read at database load)");
     }
     static void After(UnitInfoCard __instance, Units __0)
     {
