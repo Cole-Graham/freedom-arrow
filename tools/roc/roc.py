@@ -140,6 +140,12 @@ MERGES = [('ROC Mech. Riflemen', 'ROC Mech. Riflemen T112', 'T112 / Kestrel'),
 ARMOR_KIT = {'cards': ['ROC CM-32', 'ROC CM-33', 'ROC CM-34'], 'label': 'Add-on Armor', 'cost': 10,
              'values': {'KinArmorFront': 100, 'HeatArmorFront': 200, 'KinArmorSides': 60, 'HeatArmorSides': 60}}
 VARIANTS = [('ROC CM-32', 'M2 Browning', 9, [('ROC CM-33', 'T91 40mm AGL', 10), ('ROC CM-34', 'Bushmaster II', 15)])]
+# Tim Gery 2 Dec (#roc): "Add an upgrade option for the CM34 called "Full Load" (+5 points). Includes 140 rounds of armor-piercing (AP) ammunition
+# and 280 rounds of high-explosive (HE) ammunition." The game keys rounds by unit and weapon, so the option mounts a copy of the CM-34 turret whose
+# Bushmaster II is its own weapon row with its own rounds (card = Quantity x HUDMultiplier 2). Slot = the Stryker ICV weapon slot (modification 4,
+# Dragoon option 15 as the row template). Base load stays 70 / 140 (VEH card_rounds). Added last in apply so no other ROC ID moves.
+FULL_LOAD = {'card': 'ROC CM-34', 'label': 'Full Load', 'cost': 5, 'weapon': 'Bushmaster II',
+             'card_rounds': {'30x173mm API': 140, '30x173mm HEI-T': 280}}
 # Shawn 27 Nov 19:4x: ROC card art (runtime-qa/icons/FA_ROC_INF_<KEY>-Portrait.png, CardIcons.cs). Loadout variants (T112, Marine AT, Reserver
 # Kestrel) show their base card's art; SF Snipers M107 and Marine Frogmen CQC keep the parent art until Shawn maps them.
 PORTRAITS = {'ROC Reserver': 'RESERVER', 'ROC Reserver Kestrel': 'RESERVER', 'ROC Marine': 'MARINE', 'ROC Marine AT': 'MARINE',
@@ -339,11 +345,51 @@ def apply(t, g, ok, rec):
     air_spec = spec_from_file_location('roc_aircraft_loadouts', Path(__file__).with_name('aircraft_loadouts.py'))
     air = module_from_spec(air_spec); air_spec.loader.exec_module(air)
     air.apply(t, g, ok, rec, res)
+    full_load(t, g, ok, res, rows)
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),
           '; transport links', links, '; dropped swap options', len(dropped))
 
+
+
+def full_load(t, g, ok, res, rows):
+    """FULL_LOAD: a weapon slot on the CM-34 with the standard turret (default, 0) and a Full Load copy of it (+5)."""
+    U, T, W, A, O = t['Units'], t['TurretsJson'], t['WeaponsJson'], t['AmmunitionsJson'], t['OptionsJson']
+    card = FULL_LOAD['card']; uid = res[card]['unit']
+    ok(not rows('ModificationsJson', UnitId=uid, Type=3), (card, 'already has a weapon slot'))
+    tu = [r for r in rows('TurretUnitsJson', UnitId=uid) if T[r['TurretId']].get('ParentTurretId') is None]
+    ok(len(tu) == 1 and T[tu[0]['TurretId']]['IsDefault'], (card, 'one default top-level turret', [r['TurretId'] for r in tu]))
+    base = tu[0]['TurretId']
+    gun = [r for r in rows('TurretWeaponsJson', TurretId=base) if W[r['WeaponId']]['HUDName'].strip() == FULL_LOAD['weapon']]
+    ok(len(gun) == 1, (card, 'one', FULL_LOAD['weapon'], 'on the turret'))
+    old_w = gun[0]['WeaponId']
+    new_w = g.add('WeaponsJson', W[old_w], {'Name': f"ROC {FULL_LOAD['weapon']} Full Load"})
+    new_t = g.add('TurretsJson', T[base], {'Name': T[base]['Name'] + ' Full Load', 'IsDefault': False})   # option turret (option_turret_default_1128)
+    for r in rows('TurretWeaponsJson', TurretId=base):
+        g.add('TurretWeaponsJson', r, {'TurretId': new_t, 'WeaponId': new_w if r['WeaponId'] == old_w else r['WeaponId']})
+    g.add('TurretUnitsJson', tu[0], {'TurretId': new_t})
+    want = dict(FULL_LOAD['card_rounds'])
+    for r in rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=old_w):
+        hud = A[r['AmmunitionId']]['HUDName'].strip(); m = A[r['AmmunitionId']].get('HUDMultiplier') or 1
+        ok(hud in want and want[hud] % m == 0, (card, 'Full Load round', hud, m))
+        g.add('WeaponAmmunitionsJson', r, {'WeaponId': new_w, 'Quantity': want.pop(hud) // m})
+    ok(not want, (card, 'Full Load rounds without a row', want))
+    tm, to = t['ModificationsJson'][4], O[15]   # Stryker ICV weapon slot, Dragoon option
+    ok(tm['UIName'] == 'Custom_Slot_Weapon_package' and tm['UnitId'] == 22 and to['Turret0Id'] == 29, 'Stryker ICV weapon slot template')
+    keep = {r['AbilityId'] for r in rows('UnitAbilitiesJson', UnitId=uid)}
+    a3 = to.get('Ability3Id') if to.get('Ability3Id') in keep else 0   # the default ability the unit already has (flatten kept it)
+    nm = g.add('ModificationsJson', tm, {'UnitId': uid, 'Name': 'Weapons ' + card})
+    common = {'ModificationId': nm, 'ReplaceUnitName': None, 'ThumbnailOverride': None, 'ConcatenateWithUnitName': None, 'Ability3Id': a3}
+    g.add('OptionsJson', to, {**common, 'Name': card + ' standard load', 'UIName': 'Custom_Option_Default', 'Turret0Id': base, 'Cost': 0, 'Order': 0, 'IsDefault': True})
+    g.add('OptionsJson', to, {**common, 'Name': card + ' full load', 'UIName': FULL_LOAD['label'], 'Turret0Id': new_t, 'Cost': FULL_LOAD['cost'], 'Order': 1,
+                              'IsDefault': False})
+    card_r = lambda w: {A[r['AmmunitionId']]['HUDName'].strip(): r['Quantity'] * (A[r['AmmunitionId']].get('HUDMultiplier') or 1)
+                        for r in rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=w)}
+    ok(card_r(new_w) == FULL_LOAD['card_rounds'], (card, 'Full Load card rounds', card_r(new_w)))
+    res[card]['full_load'] = {'weapon': new_w, 'turret': new_t, 'cost': FULL_LOAD['cost'], 'standard': card_r(old_w), 'full': card_r(new_w),
+                              'ability3': a3, 'unit_cost': U[uid]['Cost']}
+    print('ROC FULL LOAD', card, res[card]['full_load'])
 
 # ---------- Stage 2 (25 Nov 03:3x): ROC squads from Shawn's ba-recard card files (work/roc-20261125/cards; SF Scout / SF Section from the card
 # pictures; SF Snipers from the sheet). Every man carries one main gun; launchers, grenade launchers and MANPADS ride on top (vanilla pattern).
