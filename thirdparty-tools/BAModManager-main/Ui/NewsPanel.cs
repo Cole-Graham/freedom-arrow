@@ -108,7 +108,7 @@ internal sealed class NewsPanel : Panel
         if (news == null) { ShowText(T("News is unavailable right now. It doesn't affect PLAY.")); return; }
         _loaded = true;
         _tiles.Set(news.Stats);
-        _chart.Set(news.Online);
+        _chart.Set(news.Online, news.Patching);
         await ShowRoadmap(news.Roadmap);
         if (news.Notes.Count > 0) _link = news.Notes[0].Link;
         Render(news.Notes);
@@ -125,7 +125,7 @@ internal sealed class NewsPanel : Panel
     {
         if (!_loaded) { await LoadAsync(); return; }
         var news = await LauncherNews.LoadAsync();
-        if (news != null && !IsDisposed) { _tiles.Set(news.Stats); _chart.Set(news.Online); await ShowRoadmap(news.Roadmap); }
+        if (news != null && !IsDisposed) { _tiles.Set(news.Stats); _chart.Set(news.Online, news.Patching); await ShowRoadmap(news.Roadmap); }
     }
 
     private string _roadmapImage = "";
@@ -158,12 +158,13 @@ internal sealed class NewsPanel : Panel
             BackColor = Theme.Panel;
         }
 
-        public void Set(IReadOnlyList<LauncherNews.OnlinePoint> p) { _p = p; Invalidate(); }
+        private IReadOnlyList<LauncherNews.Patching> _gaps = Array.Empty<LauncherNews.Patching>();
+        public void Set(IReadOnlyList<LauncherNews.OnlinePoint> p, IReadOnlyList<LauncherNews.Patching>? gaps = null) { _p = p; _gaps = gaps ?? Array.Empty<LauncherNews.Patching>(); Invalidate(); }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             e.Graphics.Clear(BackColor);
-            OnlineChart.Draw(e.Graphics, new RectangleF(0, 0, Width - 1, Height - 1), _p, DeviceDpi / 96f);
+            OnlineChart.Draw(e.Graphics, new RectangleF(0, 0, Width - 1, Height - 1), _p, DeviceDpi / 96f, _gaps);
         }
     }
 

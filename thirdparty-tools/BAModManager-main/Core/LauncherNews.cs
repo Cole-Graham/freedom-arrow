@@ -26,7 +26,10 @@ public static class LauncherNews
     /// <summary>The roadmap picture for the header (Osama 23 Nov 2026: "I want the full graphic"), in the launcher's language.
     /// One home: team-site/roadmap.json, sent in news.json. A click opens Url.</summary>
     public sealed record Roadmap(string Url, string Image);
-    public sealed record News(Stats Stats, IReadOnlyList<Note> Notes, IReadOnlyList<Feature> Features, IReadOnlyList<OnlinePoint> Online, Roadmap? Roadmap = null);
+    /// <summary>A patching window on the players chart (Osama 1 Dec 2026: "make sure the launcher shows the patching section of the player
+    /// graph"). One home: team-site/patching.json, sent in news.json as [start, end or null while patching, chart end] in unix seconds.</summary>
+    public sealed record Patching(DateTimeOffset Start, DateTimeOffset? End, DateTimeOffset ChartEnd);
+    public sealed record News(Stats Stats, IReadOnlyList<Note> Notes, IReadOnlyList<Feature> Features, IReadOnlyList<OnlinePoint> Online, Roadmap? Roadmap = null, IReadOnlyList<Patching>? Patching = null);
 
     private const int MaxImageBytes = 12 * 1024 * 1024;
 
@@ -104,6 +107,13 @@ public static class LauncherNews
                 foreach (var e in on.EnumerateArray().Take(400))
                     if (e.ValueKind == JsonValueKind.Array && e.GetArrayLength() >= 2 && e[0].TryGetInt64(out var t) && e[1].TryGetInt32(out var n) && n >= 0)
                         online.Add(new OnlinePoint(DateTimeOffset.FromUnixTimeSeconds(t), n));
+            var patching = new List<Patching>();
+            if (root.TryGetProperty("patching", out var pa) && pa.ValueKind == JsonValueKind.Array)
+                foreach (var e in pa.EnumerateArray().Take(20))
+                    if (e.ValueKind == JsonValueKind.Array && e.GetArrayLength() >= 3 && e[0].TryGetInt64(out var a) && e[2].TryGetInt64(out var c) && c > a)
+                        patching.Add(new Patching(DateTimeOffset.FromUnixTimeSeconds(a),
+                            e[1].ValueKind == JsonValueKind.Number && e[1].TryGetInt64(out var b) ? DateTimeOffset.FromUnixTimeSeconds(b) : null,
+                            DateTimeOffset.FromUnixTimeSeconds(c)));
             Roadmap? roadmap = null;
             if (root.TryGetProperty("roadmap", out var rm) && rm.ValueKind == JsonValueKind.Object
                 && rm.TryGetProperty("image", out var ri) && ri.ValueKind == JsonValueKind.Object)
@@ -113,7 +123,7 @@ public static class LauncherNews
                 var url = Str(rm, "url");
                 if (IsSiteLink(img)) roadmap = new Roadmap(IsSiteLink(url) ? url : Site, img);
             }
-            return new News(stats, notes, features, online, roadmap);
+            return new News(stats, notes, features, online, roadmap, patching);
         }
         catch (Exception) { return null; }
     }
