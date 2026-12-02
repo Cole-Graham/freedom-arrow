@@ -239,6 +239,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MENU_ART_FAILED: not installed; vanilla start screen. "+e.Message); }
         try { MirrorSkin.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MIRROR_SKIN_FAILED: not installed; mirror finishes show the normal skin. "+e.Message); }
+        try { SharedMount.Install(HarmonyInstance); }   // Tim Gery 2 Dec 2026: second gun on a one-point turret (ROC CM-32/33 T74), SharedMount.cs
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SHARED_MOUNT_FAILED: not installed; a turret marked [shared mount] keeps one weapon point. "+e.Message); }
         try { SkinDonors.Install(HarmonyInstance,Root); }
         catch (Exception ex) { MelonLogger.Error("FREEDOM_ARROW_SKIN_DONORS not installed: " + ex.Message); }
         try { Dazzler.Install(HarmonyInstance,Root); }

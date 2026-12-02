@@ -146,6 +146,11 @@ VARIANTS = [('ROC CM-32', 'M2 Browning', 9, [('ROC CM-33', 'T91 40mm AGL', 10), 
 # Dragoon option 15 as the row template). Base load stays 70 / 140 (VEH card_rounds). Added last in apply so no other ROC ID moves.
 FULL_LOAD = {'card': 'ROC CM-34', 'label': 'Full Load', 'cost': 5, 'weapon': 'Bushmaster II',
              'card_rounds': {'30x173mm API': 140, '30x173mm HEI-T': 280}}
+# Tim Gery 2 Dec (#roc): "Equip the remote weapon stations on the CM32/33 vehicles with a T74 general-purpose machine gun each" (option 2: a
+# mount point at the main gun). The Stryker M2 and Mk19 station models have one weapon point, so each card's station is its own turret row named
+# with ' [shared mount]': runtime SharedMount.cs gives such a turret as many points as it has guns, copies of the main gun's point. The T74 is
+# the CM-34's (ROC copy of the M240) with the CM-34's coax row (Order 0, priority 1, as the Dragoon M240) and its rounds. Added after FULL_LOAD.
+COAX = {'cards': ['ROC CM-32', 'ROC CM-33'], 'gun': 'T74', 'from': 'ROC CM-34', 'tag': ' [shared mount]'}
 # Shawn 27 Nov 19:4x: ROC card art (runtime-qa/icons/FA_ROC_INF_<KEY>-Portrait.png, CardIcons.cs). Loadout variants (T112, Marine AT, Reserver
 # Kestrel) show their base card's art; SF Snipers M107 and Marine Frogmen CQC keep the parent art until Shawn maps them.
 PORTRAITS = {'ROC Reserver': 'RESERVER', 'ROC Reserver Kestrel': 'RESERVER', 'ROC Marine': 'MARINE', 'ROC Marine AT': 'MARINE',
@@ -346,6 +351,7 @@ def apply(t, g, ok, rec):
     air = module_from_spec(air_spec); air_spec.loader.exec_module(air)
     air.apply(t, g, ok, rec, res)
     full_load(t, g, ok, res, rows)
+    coax(t, g, ok, res, rows)
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),
@@ -390,6 +396,34 @@ def full_load(t, g, ok, res, rows):
     res[card]['full_load'] = {'weapon': new_w, 'turret': new_t, 'cost': FULL_LOAD['cost'], 'standard': card_r(old_w), 'full': card_r(new_w),
                               'ability3': a3, 'unit_cost': U[uid]['Cost']}
     print('ROC FULL LOAD', card, res[card]['full_load'])
+
+
+def coax(t, g, ok, res, rows):
+    """COAX: the CM-34's T74 on the CM-32 / CM-33 stations, on a ' [shared mount]' turret row of each card's own."""
+    T, W = t['TurretsJson'], t['WeaponsJson']
+    top = lambda uid: [r for r in rows('TurretUnitsJson', UnitId=uid) if T[r['TurretId']].get('ParentTurretId') is None and T[r['TurretId']]['IsDefault']]
+    src_u = res[COAX['from']]['unit']; src_t = top(src_u)
+    ok(len(src_t) == 1, (COAX['from'], 'one default turret', [r['TurretId'] for r in src_t]))
+    gun = [r for r in rows('TurretWeaponsJson', TurretId=src_t[0]['TurretId']) if W[r['WeaponId']]['HUDName'].strip() == COAX['gun']]
+    ok(len(gun) == 1, (COAX['from'], COAX['gun'], 'row')); gun = gun[0]; w = gun['WeaponId']
+    ammo = rows('WeaponAmmunitionsJson', UnitId=src_u, WeaponId=w); ok(ammo, (COAX['from'], COAX['gun'], 'rounds'))
+    for card in COAX['cards']:
+        uid = res[card]['unit']; tu = top(uid)
+        ok(len(tu) == 1 and len(rows('TurretWeaponsJson', TurretId=tu[0]['TurretId'])) == 1, (card, 'one default one-gun station', [r['TurretId'] for r in tu]))
+        tid = tu[0]['TurretId']; name = T[tid]['Name'] + COAX['tag']
+        others = {r['UnitId'] for r in t['TurretUnitsJson'].values() if r and r['TurretId'] == tid} | {
+            t['ModificationsJson'][o['ModificationId']]['UnitId'] for o in t['OptionsJson'].values() if o and any(o.get(f'Turret{i}Id') == tid for i in range(21))}
+        if others != {uid}:   # shared row (the CM-32 mounts vanilla turret 19): the card gets its own copy
+            nt = g.add('TurretsJson', T[tid], {'Name': name})
+            for r in rows('TurretWeaponsJson', TurretId=tid): g.add('TurretWeaponsJson', r, {'TurretId': nt})
+            g.put('TurretUnitsJson', tu[0]['Id'], {'TurretId': nt}); tid = nt
+        else: g.put('TurretsJson', tid, {'Name': name})
+        g.add('TurretWeaponsJson', gun, {'TurretId': tid})
+        for r in ammo: g.add('WeaponAmmunitionsJson', r, {'UnitId': uid})
+        ws = [(W[r['WeaponId']]['HUDName'].strip(), r['Order']) for r in rows('TurretWeaponsJson', TurretId=tid)]
+        ok(len(ws) == 2 and ws[1] == (COAX['gun'], 0) and T[tid]['Name'].endswith(COAX['tag']), (card, 'station guns', ws))
+        res[card]['coax'] = {'turret': tid, 'guns': ws, 'rounds': {t['AmmunitionsJson'][r['AmmunitionId']]['HUDName'].strip(): r['Quantity'] * (t['AmmunitionsJson'][r['AmmunitionId']].get('HUDMultiplier') or 1) for r in ammo}}
+        print('ROC COAX', card, res[card]['coax'])
 
 # ---------- Stage 2 (25 Nov 03:3x): ROC squads from Shawn's ba-recard card files (work/roc-20261125/cards; SF Scout / SF Section from the card
 # pictures; SF Snipers from the sheet). Every man carries one main gun; launchers, grenade launchers and MANPADS ride on top (vanilla pattern).
