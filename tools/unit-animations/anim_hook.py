@@ -49,6 +49,12 @@ REJECT = {
     'PLA Catalogue HQ-12 / KS-1': 'HQ-12: missile points down',
     'PLA HQ-13 SHORAD': 'HQ-13',
 }
+# Osama 2 Dec 2026 00:4x (thread 1567745029781454889): "all preview units do not get animations". Every rigged unit whose only cards are in the
+# Preview specs (23 Blue Dragon, 24 France, 25 Germany, 80 United Kingdom); none of them has a card outside those specs (checked 2 Dec).
+PREVIEW = {'DE Eurofighter Typhoon', 'DE Leopard 2A6', 'DE Leopard 2A7', 'DE Marder 1A3', 'DE Puma', 'DE PzH 2000', 'DE TPz Fuchs', 'DE Wiesel AWC',
+           'F-2A', 'F-35B (ROKN)', 'FR Leclerc XLR', 'FR Mirage 2000D RMV', 'FR Panhard GD', 'FR Rafale C', 'K2 Black Panther', 'K200 KIFV',
+           'K21 KNIFV', 'K263 Vulcan', 'KF-21 Block 1', 'KF-21 Boramae', 'M48A5K', 'Type 10', 'Type 16 MCV', 'Type 87 AW', 'Type 89 FV', 'Type 90',
+           'Type 93 Kin-SAM'}
 # "remove all plane animations for now": every fixed-wing unit (jets, bombers, transports, drones), by its donor. Helicopters keep theirs.
 PLANE_DONORS = {'US_B2', 'US_F16block52', 'US_F16block70', 'US_FA18C', 'US_F35A', 'US_F35B', 'US_F22', 'US_C-130_Harvest_Hawk', 'RU_MIG29SMT',
                 'RU_SU27SM', 'RU_SU30SM', 'RU_SU34', 'RU_SU35', 'RU_SU-57', 'RU_TU22M3', 'RU_IL76MD', 'RU_Forpost', 'RU_Orion',
@@ -158,6 +164,7 @@ def apply(override, z, drops, dev, scratch, store=STORE):
             return q.read_bytes() if q.is_file() else None
         for unit, hs in cat['units'].items():
             if SCOPE and not unit.startswith(SCOPE): continue
+            if unit in PREVIEW: skipped[unit] = 'Preview unit (Osama 2 Dec: no animations on Preview units)'; continue
             if unit in REJECT: skipped[unit] = 'not approved (Osama 2 Dec): ' + REJECT[unit]; continue
             if cat['families'][hs[0]].get('donor') in PLANE_DONORS: skipped[unit] = 'plane (Osama 2 Dec: no plane animations for now)'; continue
             e = models.get(unit)
