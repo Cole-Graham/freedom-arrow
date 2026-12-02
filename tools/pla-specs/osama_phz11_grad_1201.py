@@ -4,7 +4,8 @@ The PHZ-11 (6024) was a copy of the PHL-11 (922): 100 pts, one 122 mm round, no 
 warhead options: HE +25 (default), Cluster +75, Incendiary +75, Smoke +0. Both use the RU_BM_21_Grad game body, so the Grad's own launcher
 turrets, rounds and options fit the PHZ-11 as they are.
 finish() runs after every other data module: it replaces the PHZ-11's turrets and rounds with copies of the Grad's rows, copies the Grad's
-warhead options (same prices), and sets the unit price to the Grad's. Cards, armour, tracks, sensor and abilities stay the PHZ-11's.
+warhead options (same prices), and sets the unit price to the Grad's. Card count = the Grad's too (Osama 19:4x "match the grad": 3 -> 2); the card stays in the Heavy CAB. Armour, tracks, sensor and abilities stay
+the PHZ-11's.
 Next patch only (next_patch.py), like the PHZ-11 itself. Not yet tested in a game."""
 import next_patch
 PHZ=6024
@@ -31,7 +32,10 @@ def finish(t,g,ok,rec,version):
         nm=g.add('ModificationsJson',m,{'UnitId':PHZ})
         for o in rows('OptionsJson',ModificationId=m['Id']):g.add('OptionsJson',o,{'ModificationId':nm})
     g.put('Units',PHZ,{'Cost':U[GRAD]['Cost'],'OriginalCost':U[GRAD].get('OriginalCost',0)})
+    (gc,)=rows('SpecializationAvailabilitiesJson',UnitId=GRAD);(pc,)=rows('SpecializationAvailabilitiesJson',UnitId=PHZ)
+    g.put('SpecializationAvailabilitiesJson',pc['Id'],{k:v for k,v in gc.items() if k.startswith('MaxAvailability')})
     after,grad=info(t,PHZ),info(t,GRAD)
     ok(after['cost']==grad['cost'] and after['weapons']==grad['weapons'] and [o[1:4] for o in after['opts']]==[o[1:4] for o in grad['opts']],'PHZ-11 price, rounds and loadouts = the Grad')
+    ok([c[1] for c in after['cards']]==[c[1] for c in grad['cards']],('PHZ-11 cards = the Grad',after['cards'],grad['cards']))
     rec['osama_phz11_grad_1201']={'before':before,'after':after,'grad':grad}
     print('PHZ-11 = GRAD',after)
