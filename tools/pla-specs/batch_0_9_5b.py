@@ -1353,7 +1353,10 @@ import osama_zbd86g_1201
 import osama_light_mlrs_1201
 import osama_z20_akd9_1202   # Z-20KA / Z-20T AKD-10 -> AKD-9 semi-active (Osama 2 Dec 00:17)
 import osama_heli_atgm_reload_1202   # PLA helicopter AKD-9 / HJ-8 / AKD-11 pause 24-64 s -> vanilla heli 1.5-2 s (Osama 2 Dec 00:28)
-with g.scope("plb"):osama_jet_ecm_1201.apply(t,g,ok,rec);osama_drone_cap_1201.apply(t,g,ok,rec);osama_us_air_1201.apply(t,g,ok,rec);osama_f15se_1201.apply(t,g,ok,rec);osama_f111_1201.apply(t,g,ok,rec);osama_f111_loadouts_1201.apply(t,g,ok,rec);osama_phz11_grad_1201.finish(t,g,ok,rec,V);unit_icons_1201.apply(t,g,ok,rec);osama_akd10_cm501_1201.apply(t,g,ok,rec);osama_heli_hp_1201.apply(t,g,ok,rec);osama_zbd86g_1201.apply(t,g,ok,rec);osama_light_mlrs_1201.apply(t,g,ok,rec);osama_z20_akd9_1202.apply(t,g,ok,rec);osama_heli_atgm_reload_1202.apply(t,g,ok,rec)
+import osama_phl16_bre_1202   # PHL-16 BRE3 = Smerch guided HE clone, BRE6/BRE8 48 -> 38; next patch only (Osama 2 Dec 01:0x)
+import osama_mlrs_no_cover_1202   # every MLRS rocket IgnoreCover -> 0 except Zubr Ogon; next patch only (Osama 2 Dec 01:0x)
+import osama_howitzer_cover_1202   # every howitzer shell with ignore cover -> 0.30; next patch only (Osama 2 Dec 01:1x)
+with g.scope("plb"):osama_jet_ecm_1201.apply(t,g,ok,rec);osama_drone_cap_1201.apply(t,g,ok,rec);osama_us_air_1201.apply(t,g,ok,rec);osama_f15se_1201.apply(t,g,ok,rec);osama_f111_1201.apply(t,g,ok,rec);osama_f111_loadouts_1201.apply(t,g,ok,rec);osama_phz11_grad_1201.finish(t,g,ok,rec,V);unit_icons_1201.apply(t,g,ok,rec);osama_akd10_cm501_1201.apply(t,g,ok,rec);osama_heli_hp_1201.apply(t,g,ok,rec);osama_zbd86g_1201.apply(t,g,ok,rec);osama_light_mlrs_1201.apply(t,g,ok,rec);osama_z20_akd9_1202.apply(t,g,ok,rec);osama_heli_atgm_reload_1202.apply(t,g,ok,rec);osama_phl16_bre_1202.apply(t,g,ok,rec,V);osama_mlrs_no_cover_1202.apply(t,g,ok,rec,V);osama_howitzer_cover_1202.apply(t,g,ok,rec,V)
 # ---------- S-70 Okhotnik = X-47B airframe, now and later (Osama 30 Nov 20:1x). KEEP THIS AFTER EVERY OTHER DATA MODULE. See s70_x47_clone_1130.py.
 import s70_x47_clone_1130;s70_x47_clone_1130.apply(t,g,ok,rec)
 # Unit standards on the final data (docs/development/UNIT-STANDARDS.md, Lateralus 26 Nov 2026): fails on a new squad that breaks the launcher or
