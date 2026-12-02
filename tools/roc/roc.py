@@ -365,7 +365,9 @@ DONOR = {'M4A1': 50, 'T91': 50, 'T91 CQC': 67, 'T91K1': 70, 'T-112': 70, 'T65K2'
 # (M72A3 6.5 damage, 300 penetration, 2.0 m dispersion). The M72A3 LAW cards keep the shared vanilla round.
 # ROC audit 28 Nov: a gun kept for its model but firing a standard round (shared row, no copy). T-112 (M4A1 Mod. II model) fires the plain
 # 5.56 round 16 (1.2) like Shawn's card, not the Mod. II special-forces round 357 (1.5).
-AMMO_ROW = {'T-112': 16}
+# Tim Gery 2 Dec 01:0x (#roc): "The REPR-20 should use 7.62x51 ammunition, such as the M110": the M110's T2 DMR round 370 (same tier as the
+# M38's 5.56 round 39 it fired before); the gun itself stays the M38 copy.
+AMMO_ROW = {'T-112': 16, 'REPR-20': 370}
 # Tim Gery 30 Nov 02:4x (#roc): "Increase the DPS of the ROC Mech Riflemen's T112 Rifle to 0.45" (was 0.30: T1 round 1.2, a shot every 4 s).
 # T1 round kept; shot gap 4.0 -> 2.62 s: card rate 60*30/(29*2.62+4) = 22.5/min, x 1.2 / 60 = 0.45 damage a second. Own weapon row (2900007).
 # Tim Gery 2 Dec 01:0x (#roc): "T112 DMR should not be silenced" (the M38 copy: Silent True -> False; flash per shot stays 0.6, as the 5.56 M4A1).
