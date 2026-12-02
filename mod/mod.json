@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.9b",
+  "version": "0.9.9c",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.9b: 0.9.9b release (same data as 0.9.9b-rc.5, build 437, with the unit-animation DLL retargeted to the 1 December game update). No ROC, no test units. Needs Freedom Arrow — Models and Music 0.2.133.",
+  "description": "Freedom Arrow 0.9.9c: hotfix of 0.9.9b for the Broken Arrow update of 2 December 2026 (build 27085931). Same game data as 0.9.9b. Needs Freedom Arrow — Models and Music 0.2.133.",
   "repo": "Cole-Graham/freedom-arrow"
 }
