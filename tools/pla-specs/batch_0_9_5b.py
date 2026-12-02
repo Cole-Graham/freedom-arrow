@@ -1227,7 +1227,8 @@ with g.scope("plb"):qq_sheet_1130b.apply(t,g,ok,rec)
 # uk reserved block (mod/id-reservations.json), placed before the ROC hook because a reserved scope seals live rows. See uk_preview_1201.py.
 import roc_hook,uk_preview_1201
 # Osama 1 Dec 21:5x: "the UK preview is in the live version" -> every build, releases included (was dev builds only).
-with g.scope('uk'):uk_preview_1201.apply(t,g,ok,rec)
+import warno_test_units_1202   # TEST cards for the 20 WARNO-mod models; out of releases/RCs by release_content_1128 (Osama 2 Dec 02:0x)
+with g.scope('uk'):uk_preview_1201.apply(t,g,ok,rec);warno_test_units_1202.apply(t,g,ok,rec)
 import roc_hook;roc_hook.apply(t,g,ok,rec,recheck=lambda:(disposable_launchers_1123.check(t,ok,a.vanilla),weapon_coverage_check.check(t,patches,ok),unit_standards.check(t,ok,rec)),version=V)
 # ROC audit 28 Nov 2026: helicopter-range.json lists (heliUnits, radarWeapons, radarAmmo) were built before ROC exists, so Land Sword II /
 # Tien Kung III showed no radar icon and ROC helicopters no range circle on the card (battle ranges were already right). Add the ROC rows only
