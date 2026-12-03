@@ -370,6 +370,13 @@ def apply(t, g, ok, rec):
     wa_ = g.add('AmmunitionsJson', t['AmmunitionsJson'][477], {'Name': 'ROC Wan Chien', **WAN_AMMO})
     for r in wan: g.put('WeaponAmmunitionsJson', r['Id'], {'AmmunitionId': wa_})
     res['ROC F-CK-1']['wan_chien_ammo'] = {'id': wa_, 'rows': len(wan), **WAN_AMMO}
+    for card, sets in FUEL_SET.items():
+        for key, f in sets.items():
+            hit = [r['MobilityId'] for r in rows('UnitPropulsionsJson', UnitId=res[card]['unit']) if f' {key} ' in t['MobilityJson'][r['MobilityId']]['Name']]
+            ok(len(hit) == 1 and hit[0] >= 2900000 and all(r['UnitId'] == res[card]['unit'] for r in t['UnitPropulsionsJson'].values() if r and r['MobilityId'] == hit[0]),
+               (card, 'own mobility row', key, hit))
+            for m in hit: g.put('MobilityJson', m, f)
+            res[card].setdefault('fuel', {})[key] = f
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),
@@ -637,6 +644,9 @@ J = {'weapon': 633, 'turret': 868}   # Tim 1 Dec: Wan Chien uses the plane Kh-59
 # Tim Gery 2 Dec 21:0x (#roc): "Adjust the lethal radius of the Wan Chien missile ... to 200m": own copy of round 477 (shared with the Russian
 # planes), HealthAOERadius 65 -> 200; StressAOERadius follows (equal in vanilla). Made last in apply so no other ROC ID moves.
 WAN_AMMO = {'HUDName': 'Wan Chien', 'HealthAOERadius': 200.0, 'StressAOERadius': 200.0}
+# Tim Gery 2 Dec 21:0x (#roc): "the aircraft fuel capacity for the Mirage 2000-5 has been changed to 360": LoiteringTime of the card's own
+# base mobility row ('Plane F16 Base ...', was 180 from the F-16C template). The 2x fuel-tank row (360) is left as it is.
+FUEL_SET = {'ROC Mirage 2000-5': {'Base': {'LoiteringTime': 360.0}}}
 # Tim Gery 2 Dec 20:1x (#roc): "Change the ammunition for the M60A3 and CM12 ... to DM63, and adjust their penetration to 300-350":
 # one shared DM63 copy of the M900A1 (375/325) (was CM-12 DM63 300/250, M60A3 DM33 300/250). Tim 2 Dec 20:2x: "300 at long range and 350 at
 # close range" (final; his 20:2x message before it had them reversed).
