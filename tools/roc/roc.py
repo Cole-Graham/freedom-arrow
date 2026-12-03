@@ -499,6 +499,13 @@ def apply(t, g, ok, rec):
         g.remove('OptionsJson', gone[0]['Id'])
         left = rows('OptionsJson', ModificationId=slot[0]['Id']); g.put('OptionsJson', left[0]['Id'], {'IsDefault': True})
         res[card]['armour_options'] = [left[0]['UIName']]
+    for card, gun, tmpl, f, n in ROUND_ADD:
+        u = res[card]['unit']; wa = [r for r in rows('WeaponAmmunitionsJson', UnitId=u) if t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() == gun]
+        ok(wa and len({r['WeaponId'] for r in wa}) == 1 and not any(t['AmmunitionsJson'][r['AmmunitionId']]['HUDName'].strip() == f['HUDName'] for r in wa)
+           and (t['AmmunitionsJson'][tmpl].get('HUDMultiplier') or 1) == 1, (card, gun, 'one gun, no', f['HUDName'], 'yet'))
+        aid = g.add('AmmunitionsJson', t['AmmunitionsJson'][tmpl], f)
+        g.add('WeaponAmmunitionsJson', wa[0], {'AmmunitionId': aid, 'Quantity': n})
+        res[card].setdefault('rounds_added', {})[f['HUDName']] = {'ammo': aid, 'rounds': n, **{k: v for k, v in f.items() if k not in ('Name', 'HUDName')}}
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),
@@ -805,6 +812,11 @@ SPRINT = {'cards': ['ROC Marine'], 'from': 2000198, 'to': 11}
 # stays as the only (default) choice. Removed last in apply: an earlier removal would move every later ROC option ID (saved decks).
 # Tim Gery 2 Dec 23:1x: "Remove the armor component options for the Land Sword 2": its Uparmored option (+10) goes the same way.
 ARMOR_OFF = {'ROC Antelope': 'Bkit', 'ROC Land Sword II': 'Uparmored'}
+# Tim Gery 3 Dec 02:3x (#roc): "Add a 76mm APFSDS ... round to the M41D. Range: 1200m; Penetration: 225mm at close range, 175mm at long range;
+# Damage: 8; Ammo capacity: 25 rounds." New round = copy of the vanilla 105 mm M900A1 (ammo 23, raw range 600 = 1,200 m on the card) with
+# these values, loaded in the M32K1 next to its 20 HEAT / 20 HE. (card, gun HUD name, template round, round fields, rounds). Added last in apply.
+ROUND_ADD = [('ROC M41D', 'M32K1 76mm', 23, {'Name': 'ROC 76mm APFSDS', 'HUDName': '76mm APFSDS', 'Damage': 8.0, 'GroundRange': 600.0,
+                                              'PenetrationAtMinRange': 225.0, 'PenetrationAtGroundRange': 175.0}, 25)]
 # Tim Gery 2 Dec 23:3x (#roc): "The Tien Kung III is adding a long-range radar, similar to the PAC-3 MSE": vanilla 59 'Radar LongRange Static'
 # (PAC-2 / PAC-3 / PAC-3 MSE). The TK-III's PAC-2 copy had it, but flatten keeps only option abilities, so it was dropped. Added last.
 RADAR_ADD = {'ROC Tien Kung III': 59}
