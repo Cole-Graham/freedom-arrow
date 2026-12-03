@@ -232,8 +232,8 @@ if m>=key('0.9.5-dev.19'):
     # dev.28: the CH-901 / APS loadouts are unit swap rows; FAModels keys by unit Name, so every PLA ZBD-100* row needs its own entry
     bad+=[f'models.json has no entry for loadout row {u["Name"]}' for u in Ut.values() if u and (u.get('Name') or '').startswith('PLA ZBD-100') and u['Name'] not in _fm]
     _v=(_fm.get('PLA ZTZ-99A') or {}).get('variants') or []
-    # 1 Dec 2026: the unit-animation pack (tools/unit-animations) moves the model to m_ztz99b_static_faa_<hash>.fam
-    if not any(__import__('re').sub(r'_faa_[0-9a-f]+\.fam$','.fam',x.get('file',''))=='m_ztz99b_static.fam' for x in _v):bad.append('models.json: PLA ZTZ-99A has no ZTZ-99B variant (ztz99b-20261122/merge_models.py)')
+    # 1 Dec 2026: the unit-animation pack (tools/unit-animations) moves the model to m_ztz99b_static_faa_<hash>.fam; kit 1.2.8 (3 Dec) adds _rev
+    if not any(__import__('re').sub(r'_faa_[0-9a-z_]+\.fam$','.fam',x.get('file',''))=='m_ztz99b_static.fam' for x in _v):bad.append('models.json: PLA ZTZ-99A has no ZTZ-99B variant (ztz99b-20261122/merge_models.py)')
     elif not all('UserData/FAModels/'+f in _n for x in _v for f in [x['file'],x['battle'],*x.get('lods',[])]):bad.append('ZTZ-99B variant files missing')
 # From 0.9.5-dev.20 (Osama 22 Nov 2026 03:07 PST: "the website button dissappears when you click anywhere on the menu"): no click-outside
 # hiding; the banner shows exactly while the music pack selector would (Home tab selected).
