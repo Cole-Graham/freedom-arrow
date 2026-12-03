@@ -133,8 +133,20 @@ Helicopters:
 
 Recipe: `work/cargo-doc-20261123/survey.py <gameplay .bamod> <vanilla tables> <out.json>` lists every unit with cargo and its rows. The script is outside the repo.
 
+## IFV-style resupply pool (not cargo)
+
+**In short:** a unit with a resupply ability (`AbilitiesJson.IsResupplyAbility`, vanilla pools 250 / 400 / 800 `ResupplyPoints`) hands out supply from its own pool. From 0.9.11 FA doubles the capacity (500 / 800 / 1600) and spawns the pool at half, the old amount; it refills to full from a truck, FOB or depot.
+
+**Details (GameAssembly 27085931):**
+- **Current** = `SupplyDataComponent._currentPoints` (+0x18). **Maximum** = `ResupplyAbilityComponent.MaxSupplyPoints` (+0x10). `SupplyPointCost` (+0x14) is what one point costs the supplier on refill.
+- **Spawn, local/Skirmish:** `UnitEcsBuilder.InitializeAbilities` (`0x39CA50`, one direct caller) sets both from the ability's `ResupplyPoints` (+0xC0).
+- **Spawn, online:** `NetworkUnitSpawner.AddResupplyAbility` (`0x6AD2F0`) puts `ResupplyPoints` in the spawn message as the `UnitAbility.Resupply` (8) count. The server sends it back; `NetworkUnitValuesSync.RemoteUpdateSupplyAbilityPoints` (`0x6A09E0`) writes it into current.
+- **Refill:** `SupplySystem.ResupplyAbilities` (`0x37BBB0`). If maximum > current, the unit gets min(maximum − current, a per-tick rate). The supplier loses that amount × `SupplyPointCost`, limited by what the supplier has.
+- **FA 0.9.11:** `tools/pla-specs/lateralus_ifv_supply_x2_1203.py` doubles `ResupplyPoints` on all 22 resupply rows (137 vehicles). `mod/source/conquest/SupplyStart.cs` postfixes both spawn methods so current = round(0.5 × maximum). Calculated from the code; not yet seen in a game. Whether the online server allows refills above the spawn value is not verified.
+
 ## Document change log
 
 - 2026-11-23 17:1x PST (America/Los_Angeles) — New doc (Lateralus asked why Osama had trouble changing cargo capacity and how it is configured). Why the HMV3 Cargo change failed, the 1.2.2.1 code path with RVAs, how to change it, shared rows and the Shaanxi SX2306 trap, current values.
 - 2026-11-23 17:0x PST (America/Los_Angeles) — Added "Passengers (seats)" (Lateralus asked whether passengers are part of the mobility row: no, `Units.InfantrySlots`). Corrected the weight that carried units use: `Units.Weight`, not `MobilityJson.Weight`.
 - 2026-11-23 19:0x PST (America/Los_Angeles) — Added the vanilla naming convention for shared and variant mobility rows (Lateralus, recon helicopters).
+- 2026-12-03 08:1x PST (America/Los_Angeles) — Added the IFV-style resupply pool (code path, refill, FA 0.9.11 double capacity with the same starting amount). Osama and Lateralus, 3 Dec.
