@@ -29,6 +29,19 @@ static class SupplyBar
     sealed class Bar{public GameObject Root;public RectTransform Rt,Inner,FillRt;public Image FillImg;public IntPtr Label;}
     static readonly Dictionary<int,Bar> bars=new();
     static readonly HashSet<int> seen=new();
+    // Lateralus 3 Dec 15:1x (dev.3: "the new supply capacity doesn't seem to fill up double the starting capacity"): the log had no supply
+    // levels. FREEDOM_ARROW_SUPPLY_LEVEL logs each friendly IFV-style pool when first seen and whenever it moves by 25 points or more, or
+    // reaches its maximum, so a test shows how far a refill goes. At most 120 lines a game.
+    static readonly Dictionary<int,float> logged=new();static int levelLines;
+    static void LogLevel(Entity e,float cur,float max)
+    {
+        if(levelLines>=120)return;
+        int id=e.GetHashCode();bool first=!logged.TryGetValue(id,out float last);
+        if(!first&&Mathf.Abs(cur-last)<25f&&!(cur>=max&&last<max))return;
+        logged[id]=cur;levelLines++;
+        string name;try{name=NativeEcs.Read<UnitComponent>(e).UnitData?.HUDName?.Trim()??"?";}catch{name="?";}
+        MelonLogger.Msg($"FREEDOM_ARROW_SUPPLY_LEVEL t {Time.timeSinceLevelLoad:0} s, {name} #{id}: {cur:0} of {max:0}{(first?" (first seen)":cur>=max?" (full)":cur>last?" (refilling)":" (spent)")}");
+    }
 
     public static void Tick()
     {
@@ -45,7 +58,7 @@ static class SupplyBar
             }
             var ctx=Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext;if(ctx==null||ctx._isDisposed)return;
             var me=Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession?.CurrentPlayer;if(me==null)return;
-            if(world!=ctx.Pointer){try{units?.Dispose();}catch{}units=ctx.GetEntities().With<UnitComponent>().AsSet();world=ctx.Pointer;Clear();errors=0;}
+            if(world!=ctx.Pointer){try{units?.Dispose();}catch{}units=ctx.GetEntities().With<UnitComponent>().AsSet();world=ctx.Pointer;Clear();errors=0;logged.Clear();levelLines=0;}
             var side=me.TeamSide;seen.Clear();
             var list=units._entities;int n=Math.Min(units.Count,list?.Length??0);
             for(int i=0;i<n;i++)
@@ -54,7 +67,9 @@ static class SupplyBar
                 var owner=NativeEcs.Read<UnitComponent>(e).Owner;if(owner==null||owner.TeamSide!=side)continue;
                 if(!NativeEcs.Field<ResupplyAbilityComponent,bool>(e,"IsEnabled")||NativeEcs.Field<SupplyDataComponent,bool>(e,"InfinityPoints"))continue;
                 float max=NativeEcs.Field<ResupplyAbilityComponent,float>(e,"MaxSupplyPoints");if(!(max>0f))continue;
-                float ratio=Mathf.Clamp01(NativeEcs.Field<SupplyDataComponent,float>(e,"_currentPoints")/max);
+                float cur=NativeEcs.Field<SupplyDataComponent,float>(e,"_currentPoints");
+                float ratio=Mathf.Clamp01(cur/max);
+                LogLevel(e,cur,max);
                 var view=NativeEcs.Read<UnitLabelComponent>(e).Label?._label;var border=view?.BorderImage;if(border==null)continue;
                 int key=e.GetHashCode();seen.Add(key);
                 if(!bars.TryGetValue(key,out var b)||b.Root==null||b.Label!=view.Pointer){if(b?.Root!=null)UnityEngine.Object.Destroy(b.Root);bars[key]=b=Make(border.rectTransform,view.Pointer);}
