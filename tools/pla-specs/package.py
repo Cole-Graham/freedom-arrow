@@ -1,14 +1,10 @@
-"""Package the next Freedom Arrow 0.8/0.9 gameplay version over the exact previous complete package.
+"""Package the next Freedom Arrow gameplay version over the previous gameplay package (and, in a model build, the next Models & music package).
 
-Usage: package.py --prev VERSION --version VERSION --build N --base PREV_GAMEPLAY_OR_COMPLETE --outdir DIR [--assets ASSETS.bamod].
-Changed constants, identity files and the version receipt go in.
-Lateralus 24 Nov 2026 21:4x ("I don't think we need the complete file anymore right?", "yes ok get rid of it"): a gameplay build
-(no --famodels / --asset / --drop-assets) starts from the previous GAMEPLAY package and writes only the gameplay package; the models
-and music stay in the previous assets package, and the checks read GAMEPLAY+ASSETS (pkgview.py). Only a model build still makes the
-complete package (from the previous complete, or from previous gameplay + assets when no complete exists) and the next assets version. The gameplay package pairs with the assets package of the previous build's receipt (or --assets).
-Lateralus 13 Nov 2026: gameplay and assets are ALWAYS available separately. When the complete package's model files differ
-from that assets package, this script makes the next assets version (make_assets.py) and the receipt names it; publish it
-with the gameplay package.
+Usage: package.py --prev VERSION --version VERSION --build N --base PREV_GAMEPLAY --outdir DIR [--assets ASSETS.bamod].
+Changed constants, identity files and the version receipt go in. No complete package is written (gameplay builds since Lateralus
+24 Nov 2026, model builds since 3 Dec 2026): a model build (--famodels / --asset / --drop-assets) reads the previous gameplay and
+Models & music together (pkgview.Union), writes the gameplay package with the data files, and when model or music files changed
+writes the next Models & music version (make_assets.py: previous assets - removed + changed). The checks read GAMEPLAY+ASSETS.
 """
 from pathlib import Path
 import argparse,hashlib,json,os,re,subprocess,sys,tempfile,zipfile
@@ -44,19 +40,14 @@ base=Path(a.base);out=Path(a.outdir);out.mkdir(parents=True,exist_ok=True);V=a.v
 RCPT=REL/'out/receipts'
 prev=json.loads((RCPT/f'FreedomArrow-{a.prev}.json').read_text());_bd=digest(base)
 MODEL_BUILD=bool(a.famodels or a.asset or a.drop_assets)
-if prev.get('complete') and _bd==prev['complete']['sha256']:BASE_KIND='complete'
-else:assert _bd==prev['gameplay']['sha256'],f'--base is neither the {a.prev} gameplay nor its complete package';BASE_KIND='gameplay'
+# Lateralus 3 Dec 2026 ("are complete mod packages even necessary anymore?", "Just tell me if its necessary", "go"): no complete package,
+# not for gameplay builds (24 Nov) and not for model builds. A model build writes the gameplay package and, when model or music files
+# changed, the next Models & music package directly; checks read GAMEPLAY+ASSETS through pkgview.py.
+assert not (prev.get('complete') and _bd==prev['complete']['sha256']),f'--base is the {a.prev} complete package; complete packages are retired: pass its gameplay package'
+assert _bd==prev['gameplay']['sha256'],f'--base is not the {a.prev} gameplay package'
 PREV_ASSETS=Path(a.assets or prev['assets'].get('path') or sys.exit(f'{a.prev} receipt names no assets path; pass --assets'))
-if MODEL_BUILD and BASE_KIND=='gameplay':
-    # A model build needs every file: rebuild the previous complete from its gameplay + assets packages (made once, deleted after the build).
-    merged=out/f'.base-{a.prev}-complete.bamod'
-    subprocess.run(['cp','--reflink=auto',str(PREV_ASSETS.resolve()),str(merged.resolve())],check=True)
-    with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(base) as gz0:
-        names0=[n for n in gz0.namelist() if not n.endswith('/')];gz0.extractall(tmp,names0)
-        subprocess.run([a.zip,'-q','-nw',str(merged.resolve()),*names0],cwd=tmp,check=True)
-    base=merged;BASE_KIND='complete'
-GAMEPLAY_ONLY=BASE_KIND=='gameplay'
-print('package mode:','gameplay only (no complete package)' if GAMEPLAY_ONLY else 'complete + gameplay (model build)',flush=True)
+GAMEPLAY_ONLY=not MODEL_BUILD
+print('package mode:','gameplay only' if GAMEPLAY_ONLY else 'model build: gameplay + Models & music (no complete package)',flush=True)
 # Osama 13 Nov 12:39 ("make sure the model fixes land with your other thread"): two threads build on this branch. Stack every
 # build on the newest receipt, and refuse a package that drops the dev.35-38 model/camo/data fixes (check_model_carry.py).
 # 0.9 (Osama 14 Nov 2026 11:05 PST, "launch this as 0.9"): 0.9.0-dev.N builds continue in out/0.8 after 0.8.0-dev.105.
@@ -76,10 +67,11 @@ else: assert a.prev==newest[1],f'--prev {a.prev} is not the newest build before 
 # Osama 14 Nov 2026 15:39 PST ("make sure dev builds we aren't skipping"): the #build-install dev-build post fell behind from 0.8.0-dev.82
 # to 0.9.0-dev.2. The next build may start only after the previous one is on that post (work/build-install/devpost.py).
 _st=json.loads(Path('/home/sam/tars/work/ba-dev/replicas/codex/work/build-install/state.json').read_text()).get('dev_build',{}).get('version')
-if _st!=a.prev and not os.environ.get('BA_DEVPOST_SKIP'):raise SystemExit(f'The #build-install dev-build post shows {_st}, not {a.prev}. Upload {a.prev} (gameplay, assets, complete) and run work/build-install/devpost.py first, or set BA_DEVPOST_SKIP=<reason>.')
-complete,gameplay=out/f'FreedomArrow-{V}-complete.bamod',out/f'FreedomArrow-{V}.bamod'
-target=gameplay if GAMEPLAY_ONLY else complete   # the package the changes are written into
-with zipfile.ZipFile(base) as z:
+if _st!=a.prev and not os.environ.get('BA_DEVPOST_SKIP'):raise SystemExit(f'The #build-install dev-build post shows {_st}, not {a.prev}. Upload {a.prev} (gameplay, assets) and run work/build-install/devpost.py first, or set BA_DEVPOST_SKIP=<reason>.')
+gameplay=out/f'FreedomArrow-{V}.bamod'
+import pkgview
+# A model build reads the previous gameplay and Models & music together (every file); a gameplay build reads the gameplay package only.
+with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base)) as z:
     whole=json.loads(z.read('UserData/FreedomArrow/pla-package-manifest.json'));assert whole['label']=='Freedom Arrow '+a.prev
     core=json.loads(z.read('UserData/FreedomArrow/payload-manifest.json'))
     # preview.png (Osama 23 Nov 2026: the launcher card showed an F-22 texture): BAModManager stores a root preview.* as the pack's picture
@@ -180,7 +172,7 @@ with zipfile.ZipFile(base) as z:
     if 'Mods/ArrowReplay.dll' in z.namelist():retired_scenarios.append('Mods/ArrowReplay.dll')
     assert json.loads(override['mod.json'])['version']==V and json.loads(override['UserData/FreedomArrow/channel.json'])['package_version']==V
     assert not any(n.startswith(ASSET) for n in override),'models/music must not change'
-    if a.famodels:override['Mods/FAModels.dll']=Path(a.famodels).read_bytes()   # complete package only; gameplay package drops asset paths
+    if a.famodels:override['Mods/FAModels.dll']=Path(a.famodels).read_bytes()   # goes into the Models & music package
     for spec in a.asset:
         k,f=spec.split('=',1);assert k.startswith(('UserData/FAModels/','UserData/FAMusic/','Mods/FAMusic.dll')),k;override[k]=Path(f)
     # Osama 28 Nov 2026 00:1x ("make sure all the 130 files are pushed in the following build"): dev.9 was packed with dev.8's --asset list,
@@ -386,76 +378,65 @@ with zipfile.ZipFile(base) as z:
     # 0.9.7: or 275 + 0 or 62 with the Fictional 1 airborne body (Osama 25 Nov "Fictional 1 soldier body no?", "please apply this model to all the PLAAF").
     assert (len(inf)-bc,bc) in ((257,0),(257,58),(266,0),(266,60),(275,0),(275,62),(287,0),(287,66),(290,0),(290,66)),f'infantry files {len(inf)} with {bc} battle copies; the runtime expects 257 + 0 or 58, 266 + 0 or 60, 275 + 0 or 62, 287 + 0 or 66, or 290 + 0 or 66'
     override['UserData/FreedomArrow/pla-package-manifest.json']=enc(whole)
-    subprocess.run(['cp','--reflink=auto',str(base.resolve()),str(target.resolve())],check=True)
-    if retired_scenarios:subprocess.run([a.zip,'-q','-nw','-d',str(target.resolve()),*retired_scenarios],check=True)
-    if drops:
-        with tempfile.NamedTemporaryFile('w',delete=False) as dl:dl.write('\n'.join(drops)+'\n')
-        subprocess.run(f'{a.zip} -q -nw -d {target.resolve()} -@ < {dl.name}',shell=True,check=True)   # -nw: map names contain [ ], which zip reads as wildcards
+    data_over={n:b for n,b in override.items() if not n.startswith(ASSET)}
+    data_gone=[n for n in [*retired_scenarios,*drops] if not n.startswith(ASSET) and n in z.namelist()]
+    subprocess.run(['cp','--reflink=auto',str(base.resolve()),str(gameplay.resolve())],check=True)
+    if data_gone:
+        with tempfile.NamedTemporaryFile('w',delete=False) as dl:dl.write('\n'.join(data_gone)+'\n')
+        subprocess.run(f'{a.zip} -q -nw -d {gameplay.resolve()} -@ < {dl.name}',shell=True,check=True)   # -nw: map names contain [ ], which zip reads as wildcards
     with tempfile.TemporaryDirectory() as tmp:
         stage=Path(tmp)
-        for n,b in override.items():
+        for n,b in data_over.items():
             f=stage/n;f.parent.mkdir(parents=True,exist_ok=True)
             if isinstance(b,Path):os.link(b,f) if os.stat(b).st_dev==os.stat(stage).st_dev else f.write_bytes(b.read_bytes())
             else:f.write_bytes(b)
-        subprocess.run([a.zip,'-q','-nw',str(target.resolve()),*sorted(override)],cwd=stage,check=True)
+        subprocess.run([a.zip,'-q','-nw',str(gameplay.resolve()),*sorted(data_over)],cwd=stage,check=True)
 override_assets={n for n in override if n.startswith(ASSET)}
-if GAMEPLAY_ONLY:
-    assert not override_assets,'a gameplay build changes no model or music file'
-    with zipfile.ZipFile(gameplay) as g0,zipfile.ZipFile(PREV_ASSETS) as a0:
-        assert not [n for n in g0.namelist() if n.startswith(ASSET)],'model/music files in the gameplay package'
-        asset_names=[n for n in a0.namelist() if n.startswith(ASSET)];names=g0.namelist()+asset_names
-    # Checks below read the data and the models together: GAMEPLAY+ASSETS (pkgview.py).
-    view=f'{gameplay.resolve()}+{PREV_ASSETS.resolve()}'
-    with zipfile.ZipFile(gameplay) as gz,zipfile.ZipFile(base) as bz,zipfile.ZipFile(PREV_ASSETS) as az:
-        pinned=lambda n:az if n.startswith(ASSET) else gz
-        # UserData/FAAssets/manifest.json: the assets package carries its own copy (its version line differs); differ() ignored it the same way.
-        for n,pin in whole['sha256'].items():assert n=='UserData/FAAssets/manifest.json' or sha(pinned(n).read(n))==pin,n
-        for n,pin in json.loads(gz.read('UserData/FreedomArrow/payload-manifest.json'))['sha256'].items():assert sha(pinned(n).read(n))==pin,('core pin',n)
-        assert set(gz.namelist())==(set(bz.namelist())-set(retired_scenarios))|set(override),'gameplay package = previous gameplay - retired + changed'
-        for n in gz.namelist():assert n in override or gz.getinfo(n).CRC==bz.getinfo(n).CRC,n
-        assert json.loads(gz.read('mod.json'))['version']==V
-        if _vkey(V)>=_vkey('0.9.1-dev.2'):assert not set(RENAMED_DLLS)&set(gz.namelist()) and set(RENAMED_DLLS.values())<=set(gz.namelist()),'old DLL names left or FA names missing'
-else:
-  view=str(complete)
-  with zipfile.ZipFile(complete) as c:names=c.namelist()
-  asset_names=[n for n in names if n.startswith(ASSET)]
-  subprocess.run(['cp','--reflink=auto',str(complete.resolve()),str(gameplay.resolve())],check=True)
-  with tempfile.NamedTemporaryFile('w',delete=False) as lst:lst.write('\n'.join(asset_names)+'\n');lp=lst.name
-  subprocess.run(f'{a.zip} -q -nw -d {gameplay.resolve()} -@ < {lp}',shell=True,check=True)
-  with zipfile.ZipFile(complete) as c,zipfile.ZipFile(gameplay) as gz,zipfile.ZipFile(base) as bz:
-      for n,pin in whole['sha256'].items():assert sha(c.read(n))==pin,n
-      # The runtime checks these core pins at start; every one must be in the package with its hash.
-      for n,pin in json.loads(c.read('UserData/FreedomArrow/payload-manifest.json'))['sha256'].items():assert n in names and sha(c.read(n))==pin,('core pin',n)
-      for n in [x for x in asset_names if x in bz.namelist()]:assert c.getinfo(n).CRC==bz.getinfo(n).CRC or n in override_assets,n
-      assert set(gz.namelist())==set(names)-set(asset_names)
-      for n in gz.namelist():assert gz.getinfo(n).CRC==c.getinfo(n).CRC,n
-      assert not [n for n in drops if n in names],'a dropped asset is still in the package'
-      assert json.loads(gz.read('mod.json'))['version']==V
-      if _vkey(V)>=_vkey('0.9.1-dev.2'):assert not set(RENAMED_DLLS)&set(names) and set(RENAMED_DLLS.values())<=set(gz.namelist()),'old DLL names left or FA names missing'
+asset_gone=sorted({n for n in [*retired_scenarios,*drops] if n.startswith(ASSET)})
+if GAMEPLAY_ONLY:assert not override_assets and not asset_gone,'a gameplay build changes no model or music file'
 # Lateralus 13 Nov 2026: dev.18-20 changed FAModels.dll and ZSL-92 textures in the complete package only, but the receipt
-# kept saying assets 0.2.0, so "gameplay + assets 0.2.0" failed the runtime's hash check. Check the real assets package.
+# kept saying assets 0.2.0, so "gameplay + assets 0.2.0" failed the runtime's hash check. The new assets package is checked below.
 vt=lambda v:tuple(int(x) for x in re.match(r'\d+(?:\.\d+)*',v).group(0).split('.'))   # ROC branch: tolerate a -rocN suffix
-paired=Path(a.assets or prev['assets'].get('path') or sys.exit(f'{a.prev} receipt names no assets path; pass --assets'));assets=paired
-def differ(assets):
-    with zipfile.ZipFile(complete) as c,zipfile.ZipFile(assets) as az:
-        amod=json.loads(az.read('mod.json'));an={i.filename:i for i in az.infolist()}
-        mismatch=[n for n in asset_names if n not in an or an[n].CRC!=c.getinfo(n).CRC or an[n].file_size!=c.getinfo(n).file_size]
-        mismatch+=[n for n,pin in whole['sha256'].items() if n.startswith(ASSET) and n not in mismatch and (n not in an or sha(az.read(n))!=pin)]
-        mismatch=[n for n in mismatch if n!='UserData/FAAssets/manifest.json' or json.loads(az.read(n))['files']!=json.loads(c.read(n))['files']]
-    return amod['version'],mismatch
-AV,mismatch=(json.loads(zipfile.ZipFile(assets).read('mod.json'))['version'],[]) if GAMEPLAY_ONLY else differ(assets)   # gameplay only: asset pins checked above
+import zlib
+MAN=make_assets.MAN
+_ob=lambda n:(lambda b:b.read_bytes() if isinstance(b,Path) else b)(override[n])
+with zipfile.ZipFile(PREV_ASSETS) as a0:
+    AV=json.loads(a0.read('mod.json'))['version'];an={i.filename:i for i in a0.infolist()}
+    # A model build passes the whole model stage (--asset for every staged file); only files that differ go into the new Models & music.
+    asset_changed={}
+    for n in sorted(override_assets-{MAN}):
+        b=_ob(n)
+        if n not in an or an[n].file_size!=len(b) or an[n].CRC!=zlib.crc32(b):asset_changed[n]=override[n]
+    asset_gone=[n for n in asset_gone if n in an and n not in asset_changed]
+    man=json.loads(_ob(MAN) if MAN in override else a0.read(MAN));man_changed=man['files']!=json.loads(a0.read(MAN))['files']
 assert vt(AV)>=vt(prev['assets_version']),f'--assets {AV} is older than {prev["assets_version"]} of {a.prev}'
-made=None
-if mismatch:
+made=None;assets=PREV_ASSETS
+if asset_changed or asset_gone or man_changed:
     # Lateralus 22 Nov 2026: "two different models files should never have the same version number". 0.9.5-dev.10 to dev.34 were built with
     # --prev 0.9.4 and their receipts stayed in their own out/local-* folders, so out/0.8 alone always gave 0.2.51 + 1 and eleven different
     # files were all named 0.2.52. The next number counts every build in the one record, out/receipts (repo cleanup step 1).
     known=[json.loads(f.read_text()).get('assets_version','0.0.0') for f in RCPT.glob('FreedomArrow-0.*.json')]
     x=max([AV,*known],key=vt).split('.');NV='.'.join(x[:-1]+[str(int(x[-1])+1)])
     if re.search(r'-roc\d+$',V):NV=AV.split('-')[0]+'-'+V.rsplit('-',1)[1]   # ROC branch: a ROC test build's models never take a live number (0.2.104-roc4)
-    print(f'Model files differ from assets {AV} ({len(mismatch)}: {mismatch[:5]}). Making assets {NV}.',flush=True)
-    assets=out/f'FreedomArrow-Assets-{NV}.bamod';made=make_assets.build(complete,paired,NV,V,assets,a.zip)
-    AV,left=differ(assets);assert AV==NV and not left,left[:10]
+    print(f'Model files differ from assets {AV} ({len(asset_changed)} changed or new, {len(asset_gone)} removed: {sorted(asset_changed)[:5]}). Making assets {NV}.',flush=True)
+    assets=out/f'FreedomArrow-Assets-{NV}.bamod';made=make_assets.build(PREV_ASSETS,asset_changed,asset_gone,man,NV,V,assets,a.zip);AV=NV
+paired=assets
+# Checks below read the data and the models together: GAMEPLAY+ASSETS (pkgview.py).
+view=f'{gameplay.resolve()}+{assets.resolve()}'
+with zipfile.ZipFile(gameplay) as gz,zipfile.ZipFile(base) as bz,zipfile.ZipFile(assets) as az:
+    pinned=lambda n:az if n.startswith(ASSET) else gz
+    names=gz.namelist()+[n for n in az.namelist() if n.startswith(ASSET)];asset_names=[n for n in az.namelist() if n.startswith(ASSET)]
+    assert not [n for n in gz.namelist() if n.startswith(ASSET)],'model/music files in the gameplay package'
+    # UserData/FAAssets/manifest.json: the assets package carries its own copy (its version line differs).
+    for n,pin in whole['sha256'].items():assert n==MAN or sha(pinned(n).read(n))==pin,n
+    for n,pin in json.loads(gz.read('UserData/FreedomArrow/payload-manifest.json'))['sha256'].items():assert sha(pinned(n).read(n))==pin,('core pin',n)
+    _data_over={n for n in override if not n.startswith(ASSET)}
+    assert set(gz.namelist())==(set(bz.namelist())-set(retired_scenarios)-set(drops))|_data_over,'gameplay package = previous gameplay - retired + changed'
+    for n in gz.namelist():assert n in _data_over or gz.getinfo(n).CRC==bz.getinfo(n).CRC,n
+    for n in override_assets:assert n==MAN or az.getinfo(n).CRC==zlib.crc32(_ob(n)),('model file not in Models & music',n)
+    assert not [n for n in drops if n in gz.namelist() or n in az.namelist()],'a dropped file is still in a package'
+    assert json.loads(gz.read('mod.json'))['version']==V
+    if _vkey(V)>=_vkey('0.9.1-dev.2'):assert not set(RENAMED_DLLS)&set(names) and set(RENAMED_DLLS.values())<=set(gz.namelist()),'old DLL names left or FA names missing'
 # The gameplay description names the assets version it needs (Mod Manager shows it). Keep it true.
 m=json.loads(override['mod.json']);need=f'Needs Freedom Arrow — Models and Music {AV}.'
 d=re.sub(r'Needs Freedom Arrow — Models and Music [0-9.]+\.',need,m['description']);d=d if need in d else d+' '+need
@@ -463,13 +444,12 @@ if d!=m['description']:
     m['description']=d;(REL/'mod.json').write_bytes(enc(m))
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp)/'mod.json').write_bytes(enc(m))
-        for pkg in ((gameplay,) if GAMEPLAY_ONLY else (complete,gameplay)):subprocess.run([a.zip,'-q','-nw',str(pkg.resolve()),'mod.json'],cwd=tmp,check=True)
-for pkg in ((gameplay,) if GAMEPLAY_ONLY else (complete,gameplay)):
-    with zipfile.ZipFile(pkg) as c:assert c.read('mod.json')==enc(m),pkg.name
+        subprocess.run([a.zip,'-q','-nw',str(gameplay.resolve()),'mod.json'],cwd=tmp,check=True)
+with zipfile.ZipFile(gameplay) as c:assert c.read('mod.json')==enc(m),gameplay.name
 receipt={'version':V,'build':a.build,'previous':a.prev,'assets_version':AV,
  'assets':{'file':assets.name,'path':str(assets.resolve()),'sha256':digest(assets),'size':assets.stat().st_size,'files':len(zipfile.ZipFile(assets).namelist()),'new_in_this_build':made is not None},
  'assets_compatible':True,
- 'complete':None if GAMEPLAY_ONLY else {'file':complete.name,'sha256':digest(complete),'size':complete.stat().st_size,'files':len(names)},
+ 'complete':None,
  'gameplay':{'file':gameplay.name,'sha256':digest(gameplay),'size':gameplay.stat().st_size,'files':len(set(names)-set(asset_names))},
  'changed_paths':sorted(override),'native_verified':False}
 (RCPT/f'FreedomArrow-{V}.json').write_bytes(enc(receipt));(ROOT/f'tools/pla-specs/{V}-package-checks.json').write_bytes(enc(receipt))
@@ -477,11 +457,11 @@ print(json.dumps({k:v for k,v in receipt.items() if k!='changed_paths'},indent=2
 # Lateralus 28 Nov 2026: ROC never ships in a public release (no '-' in the version). Refuse a release package with any row in the ROC ID
 # blocks (mod/id-reservations.json) or any ROC model file or models.json entry.
 if not roc_hook.dev_version(V):
-    _bad=roc_hook.release_has_roc(gameplay,paired if GAMEPLAY_ONLY else complete);assert not _bad,('public release contains ROC',_bad[:10])
+    _bad=roc_hook.release_has_roc(gameplay,assets);assert not _bad,('public release contains ROC',_bad[:10])
     print('ROC release check: no ROC rows or models')
     # Test units (release_content_1128): no card and no Arsenal model entry in a release or RC.
     from release_content_1128 import TEST_NAME as _TN
-    with zipfile.ZipFile(paired if GAMEPLAY_ONLY else complete) as _az:
+    with zipfile.ZipFile(assets) as _az:
         _bad=[k for k in json.loads(_az.read('UserData/FAModels/models.json')) if _TN.search(k)] if 'UserData/FAModels/models.json' in _az.namelist() else []
     assert not _bad,('release/RC contains test unit models',_bad[:10])
     print('Test unit release check: no test models')
@@ -507,8 +487,6 @@ subprocess.run([sys.executable,str(Path(__file__).parent/'check_squad_hp.py'),st
 subprocess.run([sys.executable,str(Path(__file__).parent/'check_infantry_armor.py'),str(gameplay),VANILLA_DIR],check=True)
 # Lateralus 16 Nov 2026: the dev.13 SPAAG/SAM data never reached a package; fail if queued changes are missing (lateralus/queued_checks.py).
 subprocess.run([sys.executable,str(Path(__file__).parent/'lateralus/queued_checks.py'),view,V,VANILLA_DIR],check=True)
-# The temporary complete base of a model build made from gameplay + assets (above) is this build's own scratch.
-if (_m:=out/f'.base-{a.prev}-complete.bamod').exists():_m.unlink()
 # Lateralus 2 Dec 2026 ("you should be automatically cleaning up old builds", "auto"): after a build that passed every check, the deck keeps
 # the 10 newest dev / RC builds, the live build, the release before it and pinned packages, and deletes older .bamod files in out/local-*
 # (receipts stay). Rule and ledger: replicas/codex/bin/ba-build-retention. BA_RETENTION=off skips it; a failure never fails the build.
