@@ -56,3 +56,9 @@ Code: `mod/source/conquest/DeployReady.cs`, hub `GameHub.DeployReady` (`mod/matc
   the recorded release (`ReplayDeployElapsed() - deploySeconds`). FA ends the match from its own clock (ModeControls), so the battle lasts 45:00.
 - Replay ready events are read against `ReplayDeployElapsed()` (seconds since the replay's deployment began), not `3:00 - left`, because the
   replay's `left` counts down from the recorded length.
+
+## After the early start: freeze check (3 Dec 2026)
+- Report: JayWT-10 on 0.9.10, solo PvE, "about 10 seconds in ... everything freezes, but i can still click on units". His logs show three solo
+  PvE games left 26-110 s after an early start, no error; Lateralus's own solo early starts the same day ran normally. Not reproduced.
+- `FREEDOM_ARROW_READY_WATCH` (DeployReady.cs, logging only): for 60 s after the go, every 5 s the session pause, `Time.timeScale` and how far
+  game time moved against real time (`(STOPPED)` when under 10%), and a warning at once on any frame where the pause or speed changes.

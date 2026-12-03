@@ -83,8 +83,35 @@ public sealed partial class Prototype
         }
         if(start>=0)replayCountdown=Math.Max(0,10-(t-start));
     }
+    // Lateralus 3 Dec 2026 (thread Lateralus3, JayWT-10: "once the round starts, i get about 10 seconds in and then everything freezes, but i can
+    // still click on units"): his 0.9.10 logs show three solo PvE games he left 26-110 s after an early READY start and no error, while
+    // Lateralus's own solo early starts ran. Logging only, for 60 s after the go: every 5 s the session pause, Time.timeScale and how far game
+    // time moved against real time, and at once any frame where the pause or the speed changes. A "paused" or "speed 0" line after the go is the freeze.
+    static float watchUntil=-1,watchNext,watchScaled,watchReal;static bool watchPaused;static float watchScale=-1;
+    static void AfterGoWatch()
+    {
+        var session=GameController.Instance?.GameSession;
+        if(session==null||readyGoAt<0||InReplay())return;
+        float now=Time.unscaledTime;
+        if(watchUntil<0){watchUntil=readyGoAt+60f;watchNext=now+5f;watchScaled=Time.time;watchReal=now;watchPaused=session.IsPaused;watchScale=Time.timeScale;
+            MelonLogger.Msg($"FREEDOM_ARROW_READY_WATCH go: paused {watchPaused}, speed {watchScale:0.##}, logging 60 s");}
+        if(now>watchUntil)return;
+        bool p=session.IsPaused;float sc=Time.timeScale;
+        if(p!=watchPaused||Math.Abs(sc-watchScale)>0.001f)
+        {
+            MelonLogger.Warning($"FREEDOM_ARROW_READY_WATCH +{now-readyGoAt:0.0} s: paused {watchPaused} -> {p}, speed {watchScale:0.##} -> {sc:0.##}, FA hold done {onlineHoldDone}");
+            watchPaused=p;watchScale=sc;
+        }
+        if(now>=watchNext)
+        {
+            float game=Time.time-watchScaled,real=now-watchReal;
+            MelonLogger.Msg($"FREEDOM_ARROW_READY_WATCH +{now-readyGoAt:0} s: paused {p}, speed {sc:0.##}, game time moved {game:0.0} s in {real:0.0} s{(game<0.1f*real?" (STOPPED)":"")}");
+            watchNext=now+5f;watchScaled=Time.time;watchReal=now;
+        }
+    }
     static void ResetReady(IntPtr session)
     {
+        watchUntil=-1;
         recN=-1;recNeed=-1;replayCountdown=-1;replayN=0;replayNeed=0;readyGoAt=-1;
         readySession=session;myReady=false;readyEnded=false;readyHub=false;readyCount=0;readyNeed=0;goAtLocal=0;lastBeepSecond=-1;nextDoubleBeep=-1;readyLogged=false;readyEarly=0;desired=-1;
     }
@@ -94,7 +121,7 @@ public sealed partial class Prototype
         var session=GameController.Instance?.GameSession;
         if(session==null){if(readySession!=IntPtr.Zero)ResetReady(IntPtr.Zero);return;}
         if(session.Pointer!=readySession)ResetReady(session.Pointer);
-        if(readyEnded)return;
+        if(readyEnded){AfterGoWatch();return;}
         double? left=OnlineSetupLeft();
         if(left==null){lastBeepSecond=-1;return;}
         bool replay=InReplay();
