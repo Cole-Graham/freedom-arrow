@@ -682,7 +682,8 @@ M39_AMMO = {'TargetType': 31}
 RESUPPLY = {'cards': ['ROC CM-32', 'ROC CM-33'], 'ability': 109}
 # Tim Gery 2 Dec 21:2x (#roc): "Add a dash skill to ROC Marine and ROC Marine AT". Both copied Troopers AT's 2000198 'Sprint Smoke' (sprint off, the
 # 4 Nov ATGM-infantry rule); vanilla 11 is the same row with IsInfantrySprint on (ROC Riflemen / Reserver use it). Link 11 (ability-row reuse).
-SPRINT = {'cards': ['ROC Marine', 'ROC Marine AT'], 'from': 2000198, 'to': 11}
+# Tim Gery 2 Dec 21:3x: "Remove the sprint skill from the ROC Marine AT" -> Marines only; Marines AT keep 2000198 (no sprint).
+SPRINT = {'cards': ['ROC Marine'], 'from': 2000198, 'to': 11}
 # Tim Gery 2 Dec 20:1x (#roc): "Change the ammunition for the M60A3 and CM12 ... to DM63, and adjust their penetration to 300-350":
 # one shared DM63 copy of the M900A1 (375/325) (was CM-12 DM63 300/250, M60A3 DM33 300/250). Tim 2 Dec 20:2x: "300 at long range and 350 at
 # close range" (final; his 20:2x message before it had them reversed).
