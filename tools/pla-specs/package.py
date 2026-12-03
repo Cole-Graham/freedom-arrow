@@ -168,15 +168,15 @@ with zipfile.ZipFile(base) as z:
         _f=SRC/f'third-party/patched/{_n}.dll'
         if _f.is_file() and (f'Mods/FA{_n}.dll' not in z.namelist() or z.read(f'Mods/FA{_n}.dll')!=_f.read_bytes()):override[f'Mods/FA{_n}.dll']=_f.read_bytes()
     # Osama 2 Dec 2026 (thread 1573418243715113213, "Provide logging and add it to the next dev build"): Aurka's ArrowReplay 0.7.4 (tools/arrow-replay)
-    # goes in dev builds only and is pinned in the payload manifest; a release or RC leaves it out (not approved for release).
+    # went in dev builds only and is pinned in the payload manifest.
     # Lateralus 2 Dec 2026 ("can we rename it to FreedomArrowReplay"): from 0.9.10-dev.7 dev builds ship FA's fork, Mods/FreedomArrowReplay.dll
     # (mod/source/freedom-arrow-replay, built to tools/freedom-arrow-replay); Aurka's Mods/ArrowReplay.dll leaves every package.
+    # Lateralus 2 Dec 2026 21:0x (Lateralus3, 0.9.10-rc.1): "patch notes should say that replays are functioning in this patch now, its the main
+    # reason for the patch": FreedomArrowReplay ships in every build from 0.9.10 on, RCs and releases too.
     _ar='Mods/FreedomArrowReplay.dll'
-    if roc_hook.dev_version(V):
-        _arb=(ROOT/'tools/freedom-arrow-replay/FreedomArrowReplay.dll').read_bytes()
-        if _ar not in z.namelist() or z.read(_ar)!=_arb:override[_ar]=_arb
-        core['sha256'][_ar]=sha(_arb)
-    elif _ar in z.namelist():retired_scenarios.append(_ar)
+    _arb=(ROOT/'tools/freedom-arrow-replay/FreedomArrowReplay.dll').read_bytes()
+    if _ar not in z.namelist() or z.read(_ar)!=_arb:override[_ar]=_arb
+    core['sha256'][_ar]=sha(_arb)
     if 'Mods/ArrowReplay.dll' in z.namelist():retired_scenarios.append('Mods/ArrowReplay.dll')
     assert json.loads(override['mod.json'])['version']==V and json.loads(override['UserData/FreedomArrow/channel.json'])['package_version']==V
     assert not any(n.startswith(ASSET) for n in override),'models/music must not change'
