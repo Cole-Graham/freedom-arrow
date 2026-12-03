@@ -16,12 +16,29 @@ static class DiagnosticLog
     static int sequence;
     static long nextHeartbeat;
     static bool subscribed;
+    // Lateralus 3 Dec 2026 (thread Lateralus3): "is it possible to have the mod automatically clean up diagnostics files and the .zip files in that
+    // directory that are older than 5 days" / "go". At each game start, every file directly in UserData/FreedomArrow/diagnostics last written more
+    // than 5 days ago is deleted: runtime/aa-targeting .jsonl, match-*.log, test-logs-*.zip, crash/hang dumps and notes. Kept whatever their age:
+    // last-session.json (crash detection) and the crash-test / hang-test trigger files. Files of this session are new, so never old enough.
+    const int KeepDays=5;
+    static readonly HashSet<string> KeepNames=new(StringComparer.OrdinalIgnoreCase){"last-session.json","crash-test","hang-test"};
+    static void CleanOld(string directory)
+    {
+        int n=0,failed=0;long freed=0;var cutoff=DateTime.UtcNow.AddDays(-KeepDays);
+        foreach(var f in new DirectoryInfo(directory).GetFiles())
+        {
+            if(KeepNames.Contains(f.Name)||f.LastWriteTimeUtc>=cutoff)continue;
+            try{long len=f.Length;f.Delete();n++;freed+=len;}catch{failed++;}
+        }
+        if(n>0||failed>0)MelonLogger.Msg($"FREEDOM_ARROW_DIAGNOSTICS cleanup: {n} file(s) older than {KeepDays} days deleted, {freed/1048576.0:0.#} MB freed{(failed>0?$", {failed} in use or locked":"")}");
+    }
     public static void Start(string root,string version)
     {
         try
         {
             string directory=Path.Combine(root,"diagnostics");
             Directory.CreateDirectory(directory);
+            CleanOld(directory);
             foreach(var old in new DirectoryInfo(directory).GetFiles("runtime-*.jsonl")
                 .OrderByDescending(f=>f.LastWriteTimeUtc).Skip(KeepSessions-1))
                 try{old.Delete();}catch{ }
