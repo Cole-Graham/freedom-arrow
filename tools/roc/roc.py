@@ -142,8 +142,12 @@ MERGES = [('ROC Mech. Riflemen', 'ROC Mech. Riflemen T112', 'T112 / Kestrel'),
 # Option picture and label from the Stryker ICV weapon options (9 M2, 10 Mk19, 15 Bushmaster). (base card, [(variant card, label, picture option)])
 # Shawn 28 Nov 21:5x: add-on armour option on the CM-32/33/34: front 100 KE / 200 HEAT, sides 60 / 60 (rear, top as the base). Slot and option rows
 # copy the parent Stryker ICV's armour slot. Tim Gery 1 Dec: kit +15 -> +10 points; armour values stay unchanged.
+# Tim Gery 3 Dec (#roc): "Adjust the add-on armor for the CM32, CM33, and CM34: 120 KE / 240 CE on the front, and 80 KE / 80 CE on the sides."
 ARMOR_KIT = {'cards': ['ROC CM-32', 'ROC CM-33', 'ROC CM-34'], 'label': 'Add-on Armor', 'cost': 10,
-             'values': {'KinArmorFront': 100, 'HeatArmorFront': 200, 'KinArmorSides': 60, 'HeatArmorSides': 60}}
+             'values': {'KinArmorFront': 120, 'HeatArmorFront': 240, 'KinArmorSides': 80, 'HeatArmorSides': 80}}
+# Tim Gery 3 Dec (#roc): "Adjusted the base armor for the CM32/CM33/CM34: 80 KE / 200 CE on the front, and 60 KE / 60 CE on the sides." Each card's own
+# default armour row (the standard option); rear, top and HP unchanged. Set at the end of apply (no new rows).
+BASE_ARMOR = {'cards': ARMOR_KIT['cards'], 'values': {'KinArmorFront': 80, 'HeatArmorFront': 200, 'KinArmorSides': 60, 'HeatArmorSides': 60}}
 VARIANTS = [('ROC CM-32', 'M2 Browning', 9, [('ROC CM-33', 'T91 40mm AGL', 10), ('ROC CM-34', 'Bushmaster II', 15)])]
 # Tim Gery 2 Dec 20:3x: M2 only. The slot is still made, then removed (apply), so the option IDs after it do not move (saved decks keep them).
 VARIANTS_OFF = {'ROC CM-32'}
@@ -165,6 +169,10 @@ FULL_LOAD = {'card': 'ROC CM-34', 'label': 'Full Load', 'cost': 5, 'weapon': 'Bu
 # with ' [shared mount]': runtime SharedMount.cs gives such a turret as many points as it has guns, copies of the main gun's point. The T74 is
 # the CM-34's (ROC copy of the M240) with the CM-34's coax row (Order 0, priority 1, as the Dragoon M240) and its rounds. Added after FULL_LOAD.
 COAX = {'cards': ['ROC CM-32', 'ROC CM-33'], 'gun': 'T74', 'from': 'ROC CM-34', 'tag': ' [shared mount]'}
+# Tim Gery 3 Dec (#roc): "Add a T74 machine gun to the CM34IFV, bringing the total to two T74 machine guns." A second row of the same T74 weapon on
+# the CM-34's standard and Full Load turrets, as the vanilla IL-76MD / Tu-95 twin GSh-23L tail turrets (one weapon row twice, one ammo row). The
+# Dragoon turret has 2 weapon points, so both turrets get the ' [shared mount]' tag (SharedMount.cs). Added last in apply: no ROC ID moves.
+TWIN_GUN = {'card': 'ROC CM-34', 'gun': 'T74'}
 # Shawn 27 Nov 19:4x: ROC card art (runtime-qa/icons/FA_ROC_INF_<KEY>-Portrait.png, CardIcons.cs). Loadout variants (T112, Marine AT, Reserver
 # Kestrel) show their base card's art; SF Snipers M107 and Marine Frogmen CQC keep the parent art until Shawn maps them.
 PORTRAITS = {'ROC Reserver': 'RESERVER', 'ROC Reserver Kestrel': 'RESERVER', 'ROC Marine': 'MARINE', 'ROC Marine AT': 'MARINE',
@@ -517,6 +525,27 @@ def apply(t, g, ok, rec):
         g.add('OptionsJson', cur, {'Name': name + ' ' + kit['label'], 'UIName': kit['label'], 'ArmorId': up, 'Cost': cur['Cost'] + kit['cost'],
                                    'IsDefault': False, 'Order': cur['Order'] + 1})
         res[name]['armor_add'] = {'slot': slot[0]['UIName'], 'base': cur['ArmorId'], 'kit': up, 'cost': f"+{kit['cost']} ({cur['Cost']} -> {cur['Cost'] + kit['cost']})", **kit['values']}
+    tw2 = TWIN_GUN; u = res[tw2['card']]['unit']; T_, W_ = t['TurretsJson'], t['WeaponsJson']
+    for r in rows('TurretUnitsJson', UnitId=u):
+        tid = r['TurretId']; tw_ = rows('TurretWeaponsJson', TurretId=tid); gun = [x for x in tw_ if W_[x['WeaponId']]['HUDName'].strip() == tw2['gun']]
+        if not gun: continue
+        ok(len(gun) == 1 and len(tw_) == 2 and {x['UnitId'] for x in t['TurretUnitsJson'].values() if x and x['TurretId'] == tid} == {u}, (tw2['card'], 'own turret, one', tw2['gun'], tid))
+        g.put('TurretsJson', tid, {'Name': T_[tid]['Name'] + COAX['tag']})
+        g.add('TurretWeaponsJson', gun[0], {})
+        ws = [W_[x['WeaponId']]['HUDName'].strip() for x in rows('TurretWeaponsJson', TurretId=tid)]
+        ok(ws.count(tw2['gun']) == 2 and len(ws) == 3, (tw2['card'], 'turret guns', tid, ws))
+        res[tw2['card']].setdefault('twin_gun', {})[tid] = ws
+    ok(len(res[tw2['card']].get('twin_gun', {})) == 2, (tw2['card'], 'standard and Full Load turrets both get the second', tw2['gun']))
+    for name in BASE_ARMOR['cards']:
+        u = res[name]['unit']; kit = res[name]['armor_kit']; A_ = t['ArmorsJson']
+        std = [o for m in rows('ModificationsJson', UnitId=u, UIName='Custom_Slot_Armor') for o in rows('OptionsJson', ModificationId=m['Id']) if o['ArmorId'] == kit['base']]
+        ok(len(std) == 1 and std[0]['UIName'] == 'Custom_Option_Default' and std[0]['Order'] == 0 and A_[kit['base']]['Name'].endswith(name)
+           and {x['UnitId'] for x in t['UnitArmorsJson'].values() if x and x['ArmorId'] == kit['base']} == {u}, (name, 'own default armour row', kit['base']))
+        was = {k: A_[kit['base']][k] for k in BASE_ARMOR['values']}
+        g.put('ArmorsJson', kit['base'], BASE_ARMOR['values'])
+        ok({k: A_[kit['base']][k] for k in BASE_ARMOR['values']} == BASE_ARMOR['values'] and all(A_[kit['kit']][k] == v for k, v in ARMOR_KIT['values'].items()),
+           (name, 'base armour readback, add-on kit unchanged'))
+        res[name]['base_armor'] = {'row': kit['base'], 'was': was, 'now': BASE_ARMOR['values']}
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),
