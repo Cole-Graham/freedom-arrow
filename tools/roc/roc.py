@@ -617,6 +617,10 @@ J = {'weapon': 633, 'turret': 868}   # Tim 1 Dec: Wan Chien uses the plane Kh-59
 # one shared DM63 copy of the M900A1 (375/325) (was CM-12 DM63 300/250, M60A3 DM33 300/250). Tim 2 Dec 20:2x: "300 at long range and 350 at
 # close range" (final; his 20:2x message before it had them reversed).
 DM63_PEN = {'PenetrationAtMinRange': 350 / 375, 'PenetrationAtGroundRange': 300 / 325}
+# Tim Gery 2 Dec 20:3x (#roc): "Change the main gun reload time for the M60A3, CM12, and CM11 ... to 3-5 seconds" (vanilla M68 5-6 s).
+# weapon_set: fields on the card's own weapon copies, by new name. The CM-11 gets its own M68E1 copy for this (weapon 11 is shared by the K1,
+# M48A5K, M60A1, M728 CEV and Type 74).
+M68_RELOAD = {'MagazineReloadTimeMin': 3.0, 'MagazineReloadTimeMax': 5.0}
 VEH = {
     # Shawn 28 Nov 12:2x: "No weapons for MTWV" (the MTV's self-defence weapon and armour-kit slots go).
     'ROC MTWV': {'drop_options': '.', 'unarmed': True},
@@ -654,10 +658,10 @@ VEH = {
     #   CM-11 keeps the M900A1 (375/325). CM-12 (not in WT; CM-11 analogue) fires DM63-class 430 mm x 0.72 = 300/250 (own round copy).
     # - M60A3 TTS: same WT armour as the M60A1 but no ERA -> both armour rows KE 300/100/60/60, HEAT 250/200/60/80 (the M60A1 base row);
     #   DM33 421 mm x 0.72 = 300/250 (own round copy). Prices unchanged. Both now fire DM63 350 close / 300 long (DM63_PEN, Tim Gery 2 Dec).
-    'ROC CM-11': {'drop': {649}, 'armor_from': 1281, 'cost_delta': -10},
-    'ROC CM-12': {'drop': {649}, 'armor_from': 1281, 'cost_delta': -10, 'rename': {11: 'M68A1 105mm'}, 'ammo': {'M900A1 APFSDS': 'DM63 APFSDS'},
+    'ROC CM-11': {'drop': {649}, 'armor_from': 1281, 'cost_delta': -10, 'rename': {11: 'M68E1 105mm'}, 'weapon_set': {'M68E1 105mm': M68_RELOAD}},
+    'ROC CM-12': {'drop': {649}, 'armor_from': 1281, 'cost_delta': -10, 'rename': {11: 'M68A1 105mm'}, 'weapon_set': {'M68A1 105mm': M68_RELOAD}, 'ammo': {'M900A1 APFSDS': 'DM63 APFSDS'},
                   'ammo_scale': {'DM63 APFSDS': DM63_PEN}, 'need_round': 'DM63 APFSDS'},
-    'ROC M60A3 TTS': {'drop': {649}, 'rename': {11: 'M68 105mm'}, 'ammo': {'M900A1 APFSDS': 'DM63 APFSDS'},
+    'ROC M60A3 TTS': {'drop': {649}, 'rename': {11: 'M68 105mm'}, 'weapon_set': {'M68 105mm': M68_RELOAD}, 'ammo': {'M900A1 APFSDS': 'DM63 APFSDS'},
                       'ammo_scale': {'DM63 APFSDS': DM63_PEN}, 'need_round': 'DM63 APFSDS',
                       'armor_set': {'KinArmorFront': 300, 'KinArmorSides': 100, 'KinArmorRear': 60, 'KinArmorTop': 60,
                                     'HeatArmorFront': 250, 'HeatArmorSides': 200, 'HeatArmorRear': 60, 'HeatArmorTop': 80}},
@@ -744,6 +748,9 @@ def vehicles(t, g, ok, res, rows):
         for w, v in ren.items():
             name, src = (v if isinstance(v, tuple) else (v, w))
             newid[(w, name)] = wcopy(src, name)
+        for name, fields in spec.get('weapon_set', {}).items():   # own copies only: a renamed weapon is a new ROC row
+            hit = [nw for (w, nm), nw in newid.items() if nm == name]; ok(hit, (card, 'weapon_set: no own copy named', name))
+            for nw in hit: g.put('WeaponsJson', nw, fields)
         tmap = {}
         refs = [(r, 'TurretId') for r in rows('TurretUnitsJson', UnitId=uid)] + [(o, f) for o in opts(uid) for f in tfields if o.get(f)]
         for tid in sorted({row[f] for row, f in refs}):
