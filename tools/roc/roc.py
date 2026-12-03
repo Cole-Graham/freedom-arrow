@@ -643,7 +643,8 @@ SQUADS = {
     'ROC Mech. Riflemen T112': (6, 8, [('T-112', 3), ('T112 DMR', 1), ('T75', 1), ('T74', 1)], [('MGL-140', 1), ('Kestrel-1', 4)],
                                 {'T-112': 1800, 'T112 DMR': 120, 'T75': 1200, 'T74': 1200, 'MGL-140': 120, 'Kestrel-1': 4}),   # Tim Gery 2 Dec 20:5x: DMR 100 -> 120
     'ROC Mech. Riflemen': (6, 8, [('T91', 4), ('T75', 2)], [('T85', 2), ('M72A4 LAW', 4)], {'T91': 2400, 'T75': 2400, 'T85': 96, 'M72A4 LAW': 4}),
-    'ROC Reserve Marine': (10, 6, [('M4A1', 7), ('T74', 3)], [('M72A3 LAW', 3)], {'M4A1': 3600, 'T74': 3600, 'M72A3 LAW': 3}),
+    # Tim Gery 3 Dec 02:2x (#roc): "the Reserve Marine's M72A3 has been changed to the Kestrel-1" (same 3 carriers, 1 each)
+    'ROC Reserve Marine': (10, 6, [('M4A1', 7), ('T74', 3)], [('Kestrel-1', 3)], {'M4A1': 3600, 'T74': 3600, 'Kestrel-1': 3}),
     # Tim Gery 3 Dec 02:1x (#roc): "Remove the "Reserver" multi-purpose option ..., retaining only the Kestrel upgrade, and reduce the cost to 45
     # points": the base card now carries the Kestrel loadout (was 3 M72A3 LAW) at its 45; the loadout slot goes (LOADOUT_OFF).
     'ROC Reserver': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 144}),
