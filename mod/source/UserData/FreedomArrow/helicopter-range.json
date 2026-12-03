@@ -711,9 +711,9 @@
         2014565
       ],
       "ground": 550.0,
-      "low": 2000.0,
-      "high": 2650.0,
-      "helicopterOptics": 2000.0
+      "low": 2200.0,
+      "high": 2925.0,
+      "helicopterOptics": 2200.0
     },
     {
       "sensors": [
@@ -786,9 +786,9 @@
         27
       ],
       "ground": 800.0,
-      "low": 2000.0,
-      "high": 2650.0,
-      "helicopterOptics": 2000.0
+      "low": 2200.0,
+      "high": 2925.0,
+      "helicopterOptics": 2200.0
     },
     {
       "sensors": [
@@ -1014,9 +1014,9 @@
         2014546
       ],
       "ground": 500.0,
-      "low": 2000.0,
-      "high": 2650.0,
-      "helicopterOptics": 2000.0
+      "low": 2200.0,
+      "high": 2925.0,
+      "helicopterOptics": 2200.0
     },
     {
       "sensors": [
