@@ -144,6 +144,9 @@ MERGES = [('ROC Mech. Riflemen', 'ROC Mech. Riflemen T112', 'T112 / Kestrel'),
 # copy the parent Stryker ICV's armour slot. Tim Gery 1 Dec: kit +15 -> +10 points; armour values stay unchanged.
 ARMOR_KIT = {'cards': ['ROC CM-32', 'ROC CM-33', 'ROC CM-34'], 'label': 'Add-on Armor', 'cost': 10,
              'values': {'KinArmorFront': 100, 'HeatArmorFront': 200, 'KinArmorSides': 60, 'HeatArmorSides': 60}}
+# Tim Gery 3 Dec (#roc): "Adjusted the base armor for the CM32/CM33/CM34: 80 KE / 200 CE on the front, and 60 KE / 60 CE on the sides." Each card's own
+# default armour row (the standard option); rear, top, HP and the Add-on Armor kit (100/200, 60/60) unchanged. Set at the end of apply (no new rows).
+BASE_ARMOR = {'cards': ARMOR_KIT['cards'], 'values': {'KinArmorFront': 80, 'HeatArmorFront': 200, 'KinArmorSides': 60, 'HeatArmorSides': 60}}
 VARIANTS = [('ROC CM-32', 'M2 Browning', 9, [('ROC CM-33', 'T91 40mm AGL', 10), ('ROC CM-34', 'Bushmaster II', 15)])]
 # Tim Gery 2 Dec 20:3x: M2 only. The slot is still made, then removed (apply), so the option IDs after it do not move (saved decks keep them).
 VARIANTS_OFF = {'ROC CM-32'}
@@ -532,6 +535,16 @@ def apply(t, g, ok, rec):
         ok(ws.count(tw2['gun']) == 2 and len(ws) == 3, (tw2['card'], 'turret guns', tid, ws))
         res[tw2['card']].setdefault('twin_gun', {})[tid] = ws
     ok(len(res[tw2['card']].get('twin_gun', {})) == 2, (tw2['card'], 'standard and Full Load turrets both get the second', tw2['gun']))
+    for name in BASE_ARMOR['cards']:
+        u = res[name]['unit']; kit = res[name]['armor_kit']; A_ = t['ArmorsJson']
+        std = [o for m in rows('ModificationsJson', UnitId=u, UIName='Custom_Slot_Armor') for o in rows('OptionsJson', ModificationId=m['Id']) if o['ArmorId'] == kit['base']]
+        ok(len(std) == 1 and std[0]['UIName'] == 'Custom_Option_Default' and std[0]['Order'] == 0 and A_[kit['base']]['Name'].endswith(name)
+           and {x['UnitId'] for x in t['UnitArmorsJson'].values() if x and x['ArmorId'] == kit['base']} == {u}, (name, 'own default armour row', kit['base']))
+        was = {k: A_[kit['base']][k] for k in BASE_ARMOR['values']}
+        g.put('ArmorsJson', kit['base'], BASE_ARMOR['values'])
+        ok({k: A_[kit['base']][k] for k in BASE_ARMOR['values']} == BASE_ARMOR['values'] and all(A_[kit['kit']][k] == v for k, v in ARMOR_KIT['values'].items()),
+           (name, 'base armour readback, add-on kit unchanged'))
+        res[name]['base_armor'] = {'row': kit['base'], 'was': was, 'now': BASE_ARMOR['values']}
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),
