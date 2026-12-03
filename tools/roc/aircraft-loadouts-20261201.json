@@ -106,6 +106,16 @@
             "AIM-9": 2,
             "AGM-84K": 4
           }
+        },
+        {
+          "name": "Super Air Superiority",
+          "stores": {
+            "AIM-9": 2,
+            "AIM-120": 8,
+            "Drop Tank": 2
+          },
+          "late": true,
+          "source": "Tim Gery 3 Dec: https://discord.com/channels/1566969627743879208/1576878890939453490/1578108268516081786 (option A: 8 AIM-120, the most the pylons carry)"
         }
       ]
     },

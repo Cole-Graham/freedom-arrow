@@ -370,7 +370,7 @@ def apply(t, g, ok, rec):
     from importlib.util import spec_from_file_location, module_from_spec
     air_spec = spec_from_file_location('roc_aircraft_loadouts', Path(__file__).with_name('aircraft_loadouts.py'))
     air = module_from_spec(air_spec); air_spec.loader.exec_module(air)
-    air.apply(t, g, ok, rec, res)
+    air_late = air.apply(t, g, ok, rec, res)
     full_load(t, g, ok, res, rows)
     coax(t, g, ok, res, rows)
     # Tim Gery 2 Dec 20:3x: the CM-32 keeps only the M2 station. Removed last: g.add takes the lowest free ID, so an earlier removal would move later rows.
@@ -546,6 +546,7 @@ def apply(t, g, ok, rec):
         ok({k: A_[kit['base']][k] for k in BASE_ARMOR['values']} == BASE_ARMOR['values'] and all(A_[kit['kit']][k] == v for k, v in ARMOR_KIT['values'].items()),
            (name, 'base armour readback, add-on kit unchanged'))
         res[name]['base_armor'] = {'row': kit['base'], 'was': was, 'now': BASE_ARMOR['values']}
+    air_late()   # aircraft loadouts added after 1 Dec (F-16V Super Air Superiority): last, so no ROC option ID moves
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),

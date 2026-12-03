@@ -15,7 +15,7 @@ FIELDS = tuple(f'Turret{i}Id' for i in range(21))
 CAT = {
     'AIM-9': ({1: 113}, 285, 285),
     'AIM-7': ({1: 371}, 283, 5015),
-    'AIM-120': ({1: 118}, 284, 284),
+    'AIM-120': ({1: 118, 2: 231}, 284, 284),   # 231 = vanilla twin rail (F-16V lists turret 223 AIM120_double)
     'Mk82': ({1: 384, 2: 87, 3: 385}, 285, 285),
     'Mk82 Snakeye': ({1: 388, 2: 402, 3: 389}, 285, 285),
     'Mk84': ({1: 373}, 285, 285),
@@ -137,95 +137,103 @@ def apply(t, g, ok, rec, cards):
     mod_template = next(m for m in M.values() if m['Type'] == 3)
     tu_template = next(iter(TU.values()))
     # Reuse the game's own launcher/turret rows and per-pylon ammunition quantities.
-    report = {}
-    for a in active:
-        uid = a['unit']
-        mid = g.add('ModificationsJson', mod_template, {'UnitId': uid, 'Name': 'ROC complete aircraft loadout', 'UIName': 'Custom_Slot_Weapon_package', 'Order': 0, 'ThumbnailFileName': None})
-        used_turrets, used_ammo, packages = set(), {}, []
-        for index, load in enumerate(a['loadouts']):
-            stores = load['stores']
-            slots, free = {}, [7, 8, 5, 6, 3, 4, 1, 2]
-            for name, count in stores.items():
-                if name not in AA:continue
-                ok(count % 2 == 0 and count <= len(free), ('AA pylon count', uid, name, count))
-                for s in free[:count]:slots[s] = (name, 1)
-                free = free[count:]
-            if stores.get('Drop Tank'):
-                ok(stores['Drop Tank'] == 2 and {1, 2} <= set(free), ('two inner tanks fit', uid, load['name']))
-                for s in (1, 2):slots[s] = ('Drop Tank', 1);free.remove(s)
-            for name, count in stores.items():
-                if name in AA or name == 'Drop Tank':continue
-                pairs = [(x, y) for x, y in [(3, 4), (1, 2), (5, 6)] if x in free and y in free]
-                # Up to four heavy stores pylons; balance each left/right pair.
-                n = min(4, len(pairs) * 2, count)
-                ok(n >= 2 and count % 2 == 0, ('balanced store assignment', uid, name, count))
-                selected = [s for pair in pairs[:n // 2] for s in pair]
-                base, extra = divmod(count // 2, len(selected) // 2)
-                for pair_index in range(len(selected) // 2):
-                    q = base + (pair_index < extra)
-                    ok(q in cat[name][0], ('supported pylon pack', uid, name, q))
-                    for s in selected[pair_index * 2:pair_index * 2 + 2]:slots[s] = (name, q);free.remove(s)
-            option = {k: (0 if k in FIELDS else copy.deepcopy(v)) for k, v in opt_template.items() if k != 'Id'}
-            quoted = []
-            total_price = 0
-            for name, count in stores.items():
-                if name == 'Drop Tank':total_price += tank_refs[uid]['Cost'];continue
-                # Exact integer combinations of existing same-aircraft pure-store prices.
-                dp = [(float('inf'), []) for _ in range(count + 1)];dp[0] = (0, [])
-                for q in range(1, count + 1):
-                    for n, price, oid, picture in prices[name]:
-                        if n <= q and dp[q - n][0] + price < dp[q][0]:dp[q] = (dp[q - n][0] + price, dp[q - n][1] + [oid])
-                ok(dp[count][0] != float('inf'), ('exact price combination', uid, name, count))
-                total_price += dp[count][0];quoted += dp[count][1]
-            counted = Counter()
-            for s, (name, q) in slots.items():
-                counted[name] += q
-                if name == 'Drop Tank':tid = tank_refs[uid][f'Turret{s}Id']
-                else:
-                    wid = cat[name][0][q]
-                    tid = visual[name, q]
-                    if s in (7, 8):
-                        tips = [r['TurretId'] for r in TW.values() if r and r['WeaponId'] == wid and 'wingtip' in T[r['TurretId']]['Name'].lower()]
-                        if tips:tid = min(tips)
-                    wa = donor_ammo[name, q]
-                    used_ammo[wid, wa['AmmunitionId'], q] = wa
-                option[f'Turret{s}Id'] = tid;used_turrets.add(tid)
-            ok(dict(counted) == stores, ('every requested store and quantity', uid, load['name'], counted, stores))
-            desc = ', '.join(f'{q}x {name}' for name, q in stores.items())
-            option.update(ModificationId=mid, Name=f'ROC {uid} {load["name"]}', UIName=f'{load["name"]}: {desc}', Order=index, IsDefault=index == 0,
-                          Cost=int(5 * round(total_price / 5)), MobilityId=tank_refs[uid]['MobilityId'] if 'Drop Tank' in stores else 0,
-                          OptionPicture='FUEL2' if not quoted else price_pictures[quoted[-1]])
-            oid = g.add('OptionsJson', opt_template, option)
-            packages.append({'option': oid, 'name': load['name'], 'stores': stores, 'cost': option['Cost'], 'price_reference_options': quoted,
-                             'mobility': option['MobilityId'], 'slots': {str(s): [name, q] for s, (name, q) in slots.items()}})
-        for tid in sorted(used_turrets):
-            if not rows('TurretUnitsJson', UnitId=uid, TurretId=tid):g.add('TurretUnitsJson', tu_template, {'UnitId': uid, 'TurretId': tid, 'Order': 0})
-        for wid, aid, q in sorted(used_ammo):
-            wa = used_ammo[wid, aid, q]
-            g.add('WeaponAmmunitionsJson', wa, {'UnitId': uid, 'Quantity': q})
-        # Expand the actual graph, rather than trusting the requested slot plan.
-        for package in packages:
-            actual = Counter()
-            o = O[package['option']]
-            for f in FIELDS:
-                tid = o.get(f)
-                if not tid:continue
-                if tid == 528:actual['Drop Tank'] += 1
-                for tw in rows('TurretWeaponsJson', TurretId=tid):
-                    ammo_rows = rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=tw['WeaponId'])
-                    ok(len(ammo_rows) == 1, ('one ammo definition per mounted weapon', uid, package['name'], tw['WeaponId']))
-                    actual[weapon_store[tw['WeaponId']]] += ammo_rows[0]['Quantity']
-                ok(bool(rows('TurretUnitsJson', UnitId=uid, TurretId=tid)), ('option turret registered on aircraft', uid, tid))
-            ok(dict(actual) == package['stores'], ('readback exact PDF inventory', uid, package['name'], actual, package['stores']))
-        ok(U[uid] == unit_before[uid], ('base aircraft unchanged', uid))
-        ok(all(O[oid] == o for oid, o in kept_options[uid].items()), ('ECM and targeting choices unchanged', uid))
-        mods = rows('ModificationsJson', UnitId=uid, Type=3)
-        ok(len(mods) == 1 and len(rows('OptionsJson', ModificationId=mid)) == len(a['loadouts']), ('single complete loadout selector', uid))
-        ok(sum(bool(o['IsDefault']) for o in rows('OptionsJson', ModificationId=mid)) == 1, ('one default package', uid))
-        report[str(uid)] = {'aircraft': a['key'], 'removed_options': removed[uid], 'loadouts': packages, 'base_cost': U[uid]['Cost']}
+    # Loadouts marked "late" (added after 1 Dec) are made by the function apply returns, which roc.py calls last, so no ROC option ID moves.
+    report, mids = {}, {}
+    def build(late):
+        for a in active:
+            loads = [(i, l) for i, l in enumerate(a['loadouts']) if bool(l.get('late')) == late]
+            if not loads:continue
+            uid = a['unit']
+            if not late:mids[uid] = g.add('ModificationsJson', mod_template, {'UnitId': uid, 'Name': 'ROC complete aircraft loadout', 'UIName': 'Custom_Slot_Weapon_package', 'Order': 0, 'ThumbnailFileName': None})
+            mid = mids[uid]
+            used_turrets, used_ammo, packages = set(), {}, []
+            for index, load in loads:
+                stores = load['stores']
+                slots, free = {}, [7, 8, 5, 6, 3, 4, 1, 2]
+                for name, count in stores.items():
+                    if name not in AA:continue
+                    q = 1 if count <= len(free) else 2   # twin rails only when single rails do not fit (Tim 3 Dec: F-16V 8x AIM-120)
+                    ok(count % (2 * q) == 0 and count // q <= len(free) and q in cat[name][0], ('AA pylon count', uid, name, count))
+                    for s in free[:count // q]:slots[s] = (name, q)
+                    free = free[count // q:]
+                if stores.get('Drop Tank'):
+                    ok(stores['Drop Tank'] == 2 and {1, 2} <= set(free), ('two inner tanks fit', uid, load['name']))
+                    for s in (1, 2):slots[s] = ('Drop Tank', 1);free.remove(s)
+                for name, count in stores.items():
+                    if name in AA or name == 'Drop Tank':continue
+                    pairs = [(x, y) for x, y in [(3, 4), (1, 2), (5, 6)] if x in free and y in free]
+                    # Up to four heavy stores pylons; balance each left/right pair.
+                    n = min(4, len(pairs) * 2, count)
+                    ok(n >= 2 and count % 2 == 0, ('balanced store assignment', uid, name, count))
+                    selected = [s for pair in pairs[:n // 2] for s in pair]
+                    base, extra = divmod(count // 2, len(selected) // 2)
+                    for pair_index in range(len(selected) // 2):
+                        q = base + (pair_index < extra)
+                        ok(q in cat[name][0], ('supported pylon pack', uid, name, q))
+                        for s in selected[pair_index * 2:pair_index * 2 + 2]:slots[s] = (name, q);free.remove(s)
+                option = {k: (0 if k in FIELDS else copy.deepcopy(v)) for k, v in opt_template.items() if k != 'Id'}
+                quoted = []
+                total_price = 0
+                for name, count in stores.items():
+                    if name == 'Drop Tank':total_price += tank_refs[uid]['Cost'];continue
+                    # Exact integer combinations of existing same-aircraft pure-store prices.
+                    dp = [(float('inf'), []) for _ in range(count + 1)];dp[0] = (0, [])
+                    for q in range(1, count + 1):
+                        for n, price, oid, picture in prices[name]:
+                            if n <= q and dp[q - n][0] + price < dp[q][0]:dp[q] = (dp[q - n][0] + price, dp[q - n][1] + [oid])
+                    ok(dp[count][0] != float('inf'), ('exact price combination', uid, name, count))
+                    total_price += dp[count][0];quoted += dp[count][1]
+                counted = Counter()
+                for s, (name, q) in slots.items():
+                    counted[name] += q
+                    if name == 'Drop Tank':tid = tank_refs[uid][f'Turret{s}Id']
+                    else:
+                        wid = cat[name][0][q]
+                        tid = visual[name, q]
+                        if s in (7, 8):
+                            tips = [r['TurretId'] for r in TW.values() if r and r['WeaponId'] == wid and 'wingtip' in T[r['TurretId']]['Name'].lower()]
+                            if tips:tid = min(tips)
+                        wa = donor_ammo[name, q]
+                        used_ammo[wid, wa['AmmunitionId'], q] = wa
+                    option[f'Turret{s}Id'] = tid;used_turrets.add(tid)
+                ok(dict(counted) == stores, ('every requested store and quantity', uid, load['name'], counted, stores))
+                desc = ', '.join(f'{q}x {name}' for name, q in stores.items())
+                option.update(ModificationId=mid, Name=f'ROC {uid} {load["name"]}', UIName=f'{load["name"]}: {desc}', Order=index, IsDefault=index == 0,
+                              Cost=int(5 * round(total_price / 5)), MobilityId=tank_refs[uid]['MobilityId'] if 'Drop Tank' in stores else 0,
+                              OptionPicture='FUEL2' if not quoted else price_pictures[quoted[-1]])
+                oid = g.add('OptionsJson', opt_template, option)
+                packages.append({'option': oid, 'name': load['name'], 'stores': stores, 'cost': option['Cost'], 'price_reference_options': quoted,
+                                 'mobility': option['MobilityId'], 'slots': {str(s): [name, q] for s, (name, q) in slots.items()}})
+            for tid in sorted(used_turrets):
+                if not rows('TurretUnitsJson', UnitId=uid, TurretId=tid):g.add('TurretUnitsJson', tu_template, {'UnitId': uid, 'TurretId': tid, 'Order': 0})
+            for wid, aid, q in sorted(used_ammo):
+                wa = used_ammo[wid, aid, q]
+                if not rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=wid):g.add('WeaponAmmunitionsJson', wa, {'UnitId': uid, 'Quantity': q})
+            # Expand the actual graph, rather than trusting the requested slot plan.
+            for package in packages:
+                actual = Counter()
+                o = O[package['option']]
+                for f in FIELDS:
+                    tid = o.get(f)
+                    if not tid:continue
+                    if tid == 528:actual['Drop Tank'] += 1
+                    for tw in rows('TurretWeaponsJson', TurretId=tid):
+                        ammo_rows = rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=tw['WeaponId'])
+                        ok(len(ammo_rows) == 1, ('one ammo definition per mounted weapon', uid, package['name'], tw['WeaponId']))
+                        actual[weapon_store[tw['WeaponId']]] += ammo_rows[0]['Quantity']
+                    ok(bool(rows('TurretUnitsJson', UnitId=uid, TurretId=tid)), ('option turret registered on aircraft', uid, tid))
+                ok(dict(actual) == package['stores'], ('readback exact PDF inventory', uid, package['name'], actual, package['stores']))
+            ok(U[uid] == unit_before[uid], ('base aircraft unchanged', uid))
+            ok(all(O[oid] == o for oid, o in kept_options[uid].items()), ('ECM and targeting choices unchanged', uid))
+            mods = rows('ModificationsJson', UnitId=uid, Type=3)
+            ok(len(mods) == 1 and len(rows('OptionsJson', ModificationId=mid)) == len([l for l in a['loadouts'] if late or not l.get('late')]), ('single complete loadout selector', uid))
+            ok(sum(bool(o['IsDefault']) for o in rows('OptionsJson', ModificationId=mid)) == 1, ('one default package', uid))
+            report.setdefault(str(uid), {'aircraft': a['key'], 'removed_options': removed[uid], 'loadouts': [], 'base_cost': U[uid]['Cost']})['loadouts'] += packages
+    build(False)
     for tab, old in before_other.items():
         ok(all(t[tab].get(i) == r for i, r in old.items()), ('other aircraft/units unchanged', tab))
-    ok(sum(len(a['loadouts']) for a in active) == 24, 'all 24 ROC aircraft packages active')
+    ok(sum(len(a['loadouts']) for a in active) == 25 and sum(len(r['loadouts']) for r in report.values()) == 24, 'all 24 + 1 late ROC aircraft packages')
     rec['roc_aircraft_loadouts_20261201'] = {'source': spec['source'], 'verified': 'data only; not game tested', 'pricing': 'existing donor option combinations, provisional',
         'equivalents': equivalents, 'held': [a for a in spec['aircraft'] if a not in active], 'aircraft': report}
-    print('ROC AIRCRAFT LOADOUTS: 24 packages / 5 fighters; TC-2A = HARM, TC-2C maximum speed +10%')
+    print('ROC AIRCRAFT LOADOUTS: 24 packages + 1 late / 5 fighters; TC-2A = HARM, TC-2C maximum speed +10%')
+    return lambda: build(True)
