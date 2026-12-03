@@ -438,6 +438,12 @@ def apply(t, g, ok, rec):
             hud = t['WeaponsJson'][r['WeaponId']]['HUDName']; got[hud] = got.get(hud, 0) + wa[0]['Quantity']
     ok(got == {'Sidewinder': 2, 'BLU-1 Firebomb': 4} and o2['Cost'] == 105, ('Light Strike readback', got, o2['Cost']))
     res[ls['card']]['light_strike'] = {'option': opt['Id'], 'stores': got, 'cost': o2['Cost'], 'ammo': ba, 'weapons': blu}
+    for card, ab in RADAR_ADD.items():
+        u = res[card]['unit']; A_ = t['AbilitiesJson'][ab]
+        ok(A_['Name'] == 'Radar LongRange Static' and A_['IsRadar'] and not rows('UnitAbilitiesJson', UnitId=u), (card, 'radar', ab, rows('UnitAbilitiesJson', UnitId=u)))
+        mse = [r['AbilityId'] for r in rows('UnitAbilitiesJson', UnitId=448)]; ok(mse == [ab], ('PAC-3 MSE radar', mse))
+        g.add('UnitAbilitiesJson', rows('UnitAbilitiesJson', UnitId=448)[0], {'UnitId': u, 'AbilityId': ab})
+        res[card]['radar'] = A_['Name']
     for card, pat in ARMOR_OFF.items():
         slot = [m for m in rows('ModificationsJson', UnitId=res[card]['unit']) if m['UIName'] == 'Custom_Slot_Armor']; ok(len(slot) == 1, (card, 'one armour slot'))
         os_ = rows('OptionsJson', ModificationId=slot[0]['Id']); gone = [o for o in os_ if pat in (o['UIName'] or '')]
@@ -736,6 +742,9 @@ SPRINT = {'cards': ['ROC Marine'], 'from': 2000198, 'to': 11}
 # stays as the only (default) choice. Removed last in apply: an earlier removal would move every later ROC option ID (saved decks).
 # Tim Gery 2 Dec 23:1x: "Remove the armor component options for the Land Sword 2": its Uparmored option (+10) goes the same way.
 ARMOR_OFF = {'ROC Antelope': 'Bkit', 'ROC Land Sword II': 'Uparmored'}
+# Tim Gery 2 Dec 23:3x (#roc): "The Tien Kung III is adding a long-range radar, similar to the PAC-3 MSE": vanilla 59 'Radar LongRange Static'
+# (PAC-2 / PAC-3 / PAC-3 MSE). The TK-III's PAC-2 copy had it, but flatten keeps only option abilities, so it was dropped. Added last.
+RADAR_ADD = {'ROC Tien Kung III': 59}
 # Tim Gery 2 Dec 22:3x (#roc): "Change the F-5E's light strike loadout to 2 AIM-9s and 5 BLU-1 fire bombs (similar to MK-77 fire bombs)".
 # Tim Gery 2 Dec 22:5x: "... 2 AIM-9s and 4 BLU-1 fire bombs" (final; 5 before).
 # BLU-1 = renamed copy of the vanilla Mk77 (ammo 300; weapon 404 x1 on pylon 563), same stats. One bomb on each of the F-16 frame's four bomb
