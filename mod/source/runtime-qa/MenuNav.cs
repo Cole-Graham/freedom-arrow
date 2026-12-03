@@ -113,24 +113,32 @@ static class MenuNav
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MENU lobby LOBBY LIST not rewired: "+e.Message);}
     }
-    static int exitStep;
-    static void LobbyExited(){exitStep=1;State("left the lobby (LobbyScreen.OnLeave)");}
+    // dev.11 test (Lateralus 2 Dec 20:4x, "this pop up version of the mod lobbies screen is popping up on every loading screen when going into
+    // a game from a lobby"): the game also runs LobbyScreen.OnLeave when the match starts, and the old code then opened the FA page during the
+    // loading screen; the page could not attach there, so ArrowQueue's MOD GAME window opened as the fallback (and the page was marked failed).
+    // Now an OnLeave only arms a 3 s watch: if the game's own lobby list opens in that time while still in the main menu (the real "left the
+    // lobby" case), that list is closed and the FA page opens. A match start never shows the list, so nothing happens there. No ArrowQueue
+    // fallback on this path.
+    static float exitUntil=-1;
+    static void LobbyExited(){exitUntil=Time.unscaledTime+3f;State("LobbyScreen.OnLeave: watching 3 s for the game's lobby list (leave) vs a match start");}
     static void ExitTick()
     {
-        if(exitStep==0)return;
-        if(exitStep==1)
-        {   // first frame after the exit: close the game's list if it is showing, so the lobby screen does not come back with it
-            exitStep=2;
-            try{var l=UnityEngine.Object.FindObjectOfType<LobbyList>();if(l!=null&&l.isActiveAndEnabled){l._backToPlayTabButton?.onClick.Invoke();State("after leaving: game lobby list closed");}}catch{}
-            return;
-        }
-        exitStep=0;
-        if(!ModLobbiesPage.Open("left a lobby"))OpenArrowQueueWindow("left a lobby");
+        if(exitUntil<0)return;
+        if(Time.unscaledTime>exitUntil||UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="Hangar_Scene"){exitUntil=-1;return;}
+        var l=UnityEngine.Object.FindObjectOfType<LobbyList>();
+        if(l==null||!l.isActiveAndEnabled)return;
+        exitUntil=-1;
+        try{l._backToPlayTabButton?.onClick.Invoke();}catch{}
+        State("left the lobby: game lobby list closed, FA Mod Lobbies opens");
+        ModLobbiesPage.Open("left a lobby");
     }
     static bool inAqOpen;
     static bool ArrowQueueOpen()
     {
         if(inAqOpen)return true;   // our own fallback call
+        // dev.11 test: outside the main menu (loading screen, battle) the MOD GAME window is never shown
+        if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="Hangar_Scene"||UnityEngine.Object.FindObjectOfType<MainMenuButtonControling>()==null)
+        {State("ArrowQueue ModTab.Open outside the main menu: blocked");return false;}
         return !ModLobbiesPage.Open("ArrowQueue ModTab.Open");
     }
     static void OpenArrowQueueWindow(string from)
@@ -166,7 +174,7 @@ static class MenuNav
     public static void Tick()
     {
         ModLobbiesPage.Tick();
-        try{ExitTick();}catch(Exception e){exitStep=0;MelonLogger.Warning("FREEDOM_ARROW_MENU after leaving: "+e.Message);}
+        try{ExitTick();}catch(Exception e){exitUntil=-1;MelonLogger.Warning("FREEDOM_ARROW_MENU after leaving: "+e.Message);}
         try{CardScan();}catch(Exception e){nextCardScan=Time.unscaledTime+10f;MelonLogger.Warning("FREEDOM_ARROW_MENU card scan: "+e.Message);}
         WalkTick();
     }

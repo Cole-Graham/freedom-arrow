@@ -75,6 +75,9 @@ sealed class FaPage
     public bool Show()
     {
         if(Failed)return false;
+        // not in the main menu (loading screen, battle): no page and no failure mark, the menu is simply not there
+        if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="Hangar_Scene"||UnityEngine.Object.FindObjectOfType<MainMenuButtonControling>()==null)
+        {MenuNav.State($"page {Name} not shown: main menu not on screen");return false;}
         try
         {
             Attach();
