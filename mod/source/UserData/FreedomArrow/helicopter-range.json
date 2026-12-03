@@ -589,7 +589,7 @@
         2009877,
         2010189
       ],
-      "ground": 1650.0,
+      "ground": 1375.0,
       "low": 1100.0,
       "high": 1000.0,
       "helicopterOptics": 1100.0
@@ -614,7 +614,7 @@
         2014603,
         2014621
       ],
-      "ground": 1300.0,
+      "ground": 800.0,
       "low": 800.0,
       "high": 1000.0,
       "helicopterOptics": 800.0
@@ -627,7 +627,7 @@
         2014653,
         2019481
       ],
-      "ground": 2300.0,
+      "ground": 1950.0,
       "low": 1250.0,
       "high": 1000.0,
       "helicopterOptics": 1250.0
@@ -655,7 +655,7 @@
         2011643,
         2015814
       ],
-      "ground": 900.0,
+      "ground": 550.0,
       "low": 700.0,
       "high": 1000.0,
       "helicopterOptics": 700.0
@@ -667,7 +667,7 @@
         20,
         22
       ],
-      "ground": 2800.0,
+      "ground": 2500.0,
       "low": 1600.0,
       "high": 1000.0,
       "helicopterOptics": 1600.0
@@ -678,7 +678,7 @@
       ],
       "ground": 0.0,
       "low": 2000.0,
-      "high": 8000.0,
+      "high": 7250.0,
       "helicopterOptics": 2000.0
     },
     {
@@ -694,7 +694,7 @@
         2010657,
         2010671
       ],
-      "ground": 900.0,
+      "ground": 550.0,
       "low": 1600.0,
       "high": 1000.0,
       "helicopterOptics": 1600.0
@@ -710,7 +710,7 @@
         2014531,
         2014565
       ],
-      "ground": 900.0,
+      "ground": 550.0,
       "low": 2000.0,
       "high": 2650.0,
       "helicopterOptics": 2000.0
@@ -728,7 +728,7 @@
       "sensors": [
         10
       ],
-      "ground": 1300.0,
+      "ground": 800.0,
       "low": 1600.0,
       "high": 2000.0,
       "helicopterOptics": 1600.0
@@ -739,7 +739,7 @@
         18,
         30
       ],
-      "ground": 1300.0,
+      "ground": 800.0,
       "low": 1600.0,
       "high": 1000.0,
       "helicopterOptics": 1600.0
@@ -758,7 +758,7 @@
         2011295,
         2011379
       ],
-      "ground": 1450.0,
+      "ground": 1050.0,
       "low": 900.0,
       "high": 1000.0,
       "helicopterOptics": 900.0
@@ -767,7 +767,7 @@
       "sensors": [
         24
       ],
-      "ground": 1300.0,
+      "ground": 800.0,
       "low": 2000.0,
       "high": 3000.0,
       "helicopterOptics": 2000.0
@@ -785,7 +785,7 @@
       "sensors": [
         27
       ],
-      "ground": 1300.0,
+      "ground": 800.0,
       "low": 2000.0,
       "high": 2650.0,
       "helicopterOptics": 2000.0
@@ -821,7 +821,7 @@
       "sensors": [
         35
       ],
-      "ground": 1300.0,
+      "ground": 800.0,
       "low": 1600.0,
       "high": 2500.0,
       "helicopterOptics": 1600.0
@@ -831,7 +831,7 @@
         41,
         42
       ],
-      "ground": 1450.0,
+      "ground": 1050.0,
       "low": 1250.0,
       "high": 1000.0,
       "helicopterOptics": 1250.0
@@ -840,7 +840,7 @@
       "sensors": [
         43
       ],
-      "ground": 1650.0,
+      "ground": 1375.0,
       "low": 1250.0,
       "high": 1000.0,
       "helicopterOptics": 1250.0
@@ -849,7 +849,7 @@
       "sensors": [
         2001445
       ],
-      "ground": 900.0,
+      "ground": 550.0,
       "low": 1600.0,
       "high": 1500.0,
       "helicopterOptics": 1600.0
@@ -860,7 +860,7 @@
         2001447,
         2009363
       ],
-      "ground": 1300.0,
+      "ground": 800.0,
       "low": 1600.0,
       "high": 1500.0,
       "helicopterOptics": 1600.0
@@ -915,10 +915,9 @@
     },
     {
       "sensors": [
-        2009259,
-        2009769
+        2009259
       ],
-      "ground": 1650.0,
+      "ground": 1375.0,
       "low": 700.0,
       "high": 1000.0,
       "helicopterOptics": 700.0
@@ -948,7 +947,7 @@
       "sensors": [
         2009617
       ],
-      "ground": 1450.0,
+      "ground": 1050.0,
       "low": 1600.0,
       "high": 1000.0,
       "helicopterOptics": 1600.0
@@ -972,7 +971,7 @@
       "sensors": [
         2010703
       ],
-      "ground": 1450.0,
+      "ground": 1050.0,
       "low": 800.0,
       "high": 1000.0,
       "helicopterOptics": 800.0
@@ -992,7 +991,7 @@
         2010787,
         2011351
       ],
-      "ground": 1300.0,
+      "ground": 800.0,
       "low": 900.0,
       "high": 1000.0,
       "helicopterOptics": 900.0
@@ -1023,7 +1022,7 @@
       "sensors": [
         2019482
       ],
-      "ground": 2800.0,
+      "ground": 2500.0,
       "low": 1250.0,
       "high": 1000.0,
       "helicopterOptics": 1250.0

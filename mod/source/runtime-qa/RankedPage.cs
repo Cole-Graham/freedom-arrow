@@ -307,10 +307,17 @@ static partial class RankedMenu
             try{deckPrev.SetActive(true);deckPrevC.Init(d,true,true,false,false);deckPrev.transform.SetAsLastSibling();return;}
             catch(Exception e)
             {
-                MelonLogger.Warning($"FREEDOM_ARROW_RANKED_PAGE deck preview from '{prevSource}' failed ({e.GetType().Name}); trying another source");
+                MelonLogger.Warning($"FREEDOM_ARROW_RANKED_PAGE deck preview from '{prevSource}' failed ({e.GetType().Name}: {e.Message}); trying another source");
                 badSources.Add(prevSource);try{UnityEngine.Object.Destroy(deckPrev);}catch{}deckPrev=null;deckPrevC=null;
             }
         }
+    }
+    static T Svc<T>(T have) where T:Il2CppSystem.Object{if(have!=null)return have;try{if(GameServices.TryGetService<T>(out var s))return s;}catch{}return null;}
+    static void Inject(DeckPreview src,DeckPreview dst)
+    {
+        var set=Svc(src._settingsService);var db=Svc(src._dataBaseService);var loc=Svc(src._localizationService);var deck=Svc(src._deckService);var prof=src._profileUserData;
+        dst._settingsService=set;dst._dataBaseService=db;dst._localizationService=loc;dst._deckService=deck;dst._profileUserData=prof;   // what Construct sets
+        MelonLogger.Msg($"FREEDOM_ARROW_RANKED_PAGE deck preview services: settings {set!=null}, database {db!=null}, localization {loc!=null}, decks {deck!=null}, profile {prof!=null}");
     }
     // A copy of the game's own DeckPreview: the lobby team panel's if one is loaded, else any other (Arsenal / scenario panels).
     static readonly HashSet<string> badSources=new();static string prevSource="";
@@ -327,7 +334,7 @@ static partial class RankedMenu
                 string path="";for(var t=p.transform;t!=null;t=t.parent)path=t.name+"/"+path;
                 int score=path.Contains("TeamPanel")?3:path.Contains("Lobby")?2:p.gameObject.scene.IsValid()?1:0;
                 seen.Add(score+":"+path);
-                if(badSources.Contains(path))continue;
+                if(badSources.Contains(path)||path.Contains("FA_RankedDeckPreview"))continue;   // never copy our own copy
                 if(score>bestScore){best=p;bestScore=score;bestPath=path;}
             }
             MelonLogger.Msg("FREEDOM_ARROW_RANKED_PAGE deck previews found: "+(seen.Count==0?"none":string.Join(" | ",seen.Take(8))));
@@ -336,6 +343,11 @@ static partial class RankedMenu
             if(tw<200||th<200){tw=1130;th=690;}
             deckPrev=UnityEngine.Object.Instantiate(best.gameObject,root,false);deckPrev.name="FA_RankedDeckPreview";prevSource=bestPath;
             deckPrevC=deckPrev.GetComponent<DeckPreview>();
+            // 3 Dec 2026 (Lateralus, 0.9.10: "the deck preview on mouse hover isn't working in ranked"): every copy threw in Init (his log: 7
+            // sources tried, all Il2CppException). A copy keeps the serialized parts but not the services the game injects with
+            // DeckPreview.Construct (settings, database, localization, deck service, profile), so Init hit null services. The copy now gets the
+            // source preview's own services; any the source lacks come from GameServices.
+            Inject(best,deckPrevC);
             var rt=deckPrev.GetComponent<RectTransform>();
             rt.anchorMin=rt.anchorMax=new Vector2(0,1);rt.pivot=new Vector2(0,1);rt.sizeDelta=new Vector2(tw,th);
             float k=Mathf.Min(1f,(DW-PrevX)/tw,740f/th);rt.localScale=new Vector3(k,k,1);rt.anchoredPosition=new Vector2(PrevX,-40);

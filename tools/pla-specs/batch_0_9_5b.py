@@ -1399,5 +1399,11 @@ if 'nlos_cruise_1124' in rec:
     ok(_nl['ammunition']==[] and 'type100_ch901' not in _nl,('nlos.json stays empty',_nl['ammunition']))
 else:
     _nl['ammunition']=[x for x in _nl['ammunition'] if x!=_old]+[_new];_nl['type100_ch901']=_new;_nf.write_text(json.dumps(_nl,indent=2)+'\n')
+# 3 Dec 2026 (Lateralus, 0.9.10 logs: "HELI_RANGE no sensor entry for optics 0/2000/7250"): the sensor groups were taken at section 13-14, before
+# later sections changed sensors (plane_high_optics_1127: sensor 6 high 8000 -> 7250, used by 70 deck planes). HeliRange matches the observer by
+# ground/low/high optics, so those planes missed the table and kept their low-altitude optics (2000 = their helicopter optics, so no gameplay change).
+# The groups are now taken from the final tables.
+_heli['sensors']=_HR.contract(t)['sensors']
+ok(any(6 in r['sensors'] and r['high']==t['SensorsJson'][6]['OpticsHighAltitude'] for r in _heli['sensors']),'helicopter-range sensor groups match the final sensor rows (sensor 6)')
 (SRC/_HR.FILE).write_text(json.dumps(_heli,indent=2)+'\n');save(f'UserData/FreedomArrow/pla-{V}.json',rec);(ROOT/f'tools/pla-specs/{V}-checks.json').write_text(json.dumps(rec,indent=2,ensure_ascii=False)+'\n')
 print('checks',checks)
