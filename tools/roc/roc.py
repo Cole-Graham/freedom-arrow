@@ -119,7 +119,10 @@ SENSOR_SET = {'ROC CM-11': (2, 23), 'ROC CM-12': (2, 23), 'ROC M60A3 TTS': (2, 2
 # radar, vanilla 58 'Radar SHORAD Static' (works only when the unit stands still), instead of the M163 PIVADS's mobile 2021461 'Radar IR SHORAD'.
 UNIT_ABILITIES = {'ROC Antelope': [58]}
 # Keep CARDS entries so unit IDs stay fixed.
-REMOVED = {'ROC Patriot PAC-2', 'ROC Spike Team'}
+# Tim Gery 2 Dec 20:3x (#roc): "Remove all weapon options for the CM32, with the exception of the M2 weapon station" (after the add-on armour
+# did not apply to the T91 / MK44 picks: a unit swap takes the swap unit's default options). The CM-33 and CM-34 were reachable only through that
+# swap, so they leave the game here; rows kept so later IDs stay.
+REMOVED = {'ROC Patriot PAC-2', 'ROC Spike Team', 'ROC CM-33', 'ROC CM-34'}
 # Tim Gery 1 Dec clarification: remove only VEH cards; keep infantry transport choices and their options.
 TRANSPORT_ONLY = {'ROC CM-21', 'ROC CM-32'}
 # Shawn 27 Nov 18:0x: "make this as a customization of Mech. Riflemen rather than a separated unit" (also Marine AT -> Marine, Reserver Kestrel ->
@@ -140,6 +143,8 @@ MERGES = [('ROC Mech. Riflemen', 'ROC Mech. Riflemen T112', 'T112 / Kestrel'),
 ARMOR_KIT = {'cards': ['ROC CM-32', 'ROC CM-33', 'ROC CM-34'], 'label': 'Add-on Armor', 'cost': 10,
              'values': {'KinArmorFront': 100, 'HeatArmorFront': 200, 'KinArmorSides': 60, 'HeatArmorSides': 60}}
 VARIANTS = [('ROC CM-32', 'M2 Browning', 9, [('ROC CM-33', 'T91 40mm AGL', 10), ('ROC CM-34', 'Bushmaster II', 15)])]
+# Tim Gery 2 Dec 20:3x: M2 only. The slot is still made, then removed (apply), so the option IDs after it do not move (saved decks keep them).
+VARIANTS_OFF = {'ROC CM-32'}
 # Tim Gery 2 Dec (#roc): "Add an upgrade option for the CM34 called "Full Load" (+5 points). Includes 140 rounds of armor-piercing (AP) ammunition
 # and 280 rounds of high-explosive (HE) ammunition." The game keys rounds by unit and weapon, so the option mounts a copy of the CM-34 turret whose
 # Bushmaster II is its own weapon row with its own rounds (card = Quantity x HUDMultiplier 2). Slot = the Stryker ICV weapon slot (modification 4,
@@ -338,7 +343,6 @@ def apply(t, g, ok, rec):
         ok(bool(expected) and actual == expected, (u, 'all compatible ROC infantry retain transport', expected, actual))
     cm32 = res['ROC CM-32']['unit']
     variants = [o for m in rows('ModificationsJson', UnitId=cm32, Type=7) for o in rows('OptionsJson', ModificationId=m['Id'])]
-    ok({o['ReplaceUnitId'] for o in variants} == {res[n]['unit'] for n in ARMOR_KIT['cards']}, 'CM-32/33/34 transport variants retained')
     for name in ARMOR_KIT['cards']:
         kit = [o for m in rows('ModificationsJson', UnitId=res[name]['unit'], UIName='Custom_Slot_Armor')
                for o in rows('OptionsJson', ModificationId=m['Id']) if o.get('UIName') == ARMOR_KIT['label']]
@@ -352,6 +356,14 @@ def apply(t, g, ok, rec):
     air.apply(t, g, ok, rec, res)
     full_load(t, g, ok, res, rows)
     coax(t, g, ok, res, rows)
+    # Tim Gery 2 Dec 20:3x: the CM-32 keeps only the M2 station. Removed last: g.add takes the lowest free ID, so an earlier removal would move later rows.
+    for base in VARIANTS_OFF:
+        for m in rows('ModificationsJson', UnitId=res[base]['unit'], Type=7):
+            for o in rows('OptionsJson', ModificationId=m['Id']): g.remove('OptionsJson', o['Id'])
+            g.remove('ModificationsJson', m['Id'])
+        res[base]['variants'] = []
+        ok(not rows('ModificationsJson', UnitId=res[base]['unit'], Type=7), (base, 'unit-variant slot left'))
+    for name in REMOVED: g.put('Units', res[name]['unit'], {'DisplayInArmory': False})   # VARIANTS set it True on CM-33/34
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),
