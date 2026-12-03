@@ -24,9 +24,9 @@ static class SupplyBar
     const float RefHeight=35f,RefWidth=6f,RefGap=4f,RefOutline=1f;   // 1440p reference pixels (Lateralus's measurement)
     static readonly Color Fill=new(0.165f,0.749f,0.4f,1f);           // label crate green (42,191,102) from his screenshot
     static readonly Color Empty=new(0f,0f,0f,0.55f);
-    static bool broken,checkedTypes;static float next;
+    static bool broken,checkedTypes,sizeLogged;static float next;static int errors;
     static IntPtr world;static EntitySet units;
-    sealed class Bar{public GameObject Root;public RectTransform Inner,FillRt;public Image FillImg;public IntPtr Label;}
+    sealed class Bar{public GameObject Root;public RectTransform Rt,Inner,FillRt;public Image FillImg;public IntPtr Label;}
     static readonly Dictionary<int,Bar> bars=new();
     static readonly HashSet<int> seen=new();
 
@@ -45,7 +45,7 @@ static class SupplyBar
             }
             var ctx=Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext;if(ctx==null||ctx._isDisposed)return;
             var me=Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession?.CurrentPlayer;if(me==null)return;
-            if(world!=ctx.Pointer){try{units?.Dispose();}catch{}units=ctx.GetEntities().With<UnitComponent>().AsSet();world=ctx.Pointer;Clear();}
+            if(world!=ctx.Pointer){try{units?.Dispose();}catch{}units=ctx.GetEntities().With<UnitComponent>().AsSet();world=ctx.Pointer;Clear();errors=0;}
             var side=me.TeamSide;seen.Clear();
             var list=units._entities;int n=Math.Min(units.Count,list?.Length??0);
             for(int i=0;i<n;i++)
@@ -64,7 +64,9 @@ static class SupplyBar
             }
             foreach(var k in bars.Keys.ToList())if(!seen.Contains(k)){var b=bars[k];if(b.Root!=null)UnityEngine.Object.Destroy(b.Root);bars.Remove(k);}
         }
-        catch(Exception x){broken=true;MelonLogger.Warning("FREEDOM_ARROW_SUPPLY_BAR off: "+x.Message);}
+        // 0.9.11-dev.1 switched itself off for the whole session on the first error (Lateralus 3 Dec: shown once, then never again). Now an error
+        // skips this tick only; the first 3 per game are logged.
+        catch(Exception x){if(errors++<3)MelonLogger.Warning("FREEDOM_ARROW_SUPPLY_BAR tick failed (bars stay on): "+x);}
     }
     static void Clear(){foreach(var b in bars.Values)if(b.Root!=null)UnityEngine.Object.Destroy(b.Root);bars.Clear();}
     static Bar Make(RectTransform parent,IntPtr label)
@@ -77,21 +79,26 @@ static class SupplyBar
         var fi=fill.AddComponent<Image>();fi.color=Fill;fi.raycastTarget=false;
         frt.anchorMin=Vector2.zero;frt.anchorMax=Vector2.one;frt.offsetMin=Vector2.zero;frt.offsetMax=Vector2.zero;
         irt.anchorMin=Vector2.zero;irt.anchorMax=Vector2.one;
-        return new Bar{Root=root,Inner=irt,FillRt=frt,FillImg=fi,Label=label};
+        return new Bar{Root=root,Rt=rt,Inner=irt,FillRt=frt,FillImg=fi,Label=label};
     }
-    // Sizes follow the label: the bar is as tall as the label's border rect, the rest in proportion to Lateralus's 35 px.
+    // Size in screen pixels (Lateralus 3 Dec, after dev.1): 6 x 35 px with a 1 px black outline and a 4 px gap at 1440p, scaled by screen
+    // height (4K: 9 x 53, outline 2, gap 6), top aligned with the label's top so it covers the label's flat side only. dev.1 sized it from
+    // the whole label rect, and its "(RectTransform)transform" cast threw in IL2CPP before layout, so the first bars kept the default size.
     static void Layout(Bar b,RectTransform border)
     {
         float h=border.rect.height;if(!(h>0f))return;
-        float unit=h/RefHeight;                                   // local units per 1440p reference pixel
         var c=new Vector3[4];border.GetWorldCorners(c);
         var cam=border.GetComponentInParent<Canvas>()?.worldCamera;
         float screenH=Mathf.Abs(RectTransformUtility.WorldToScreenPoint(cam,c[1]).y-RectTransformUtility.WorldToScreenPoint(cam,c[0]).y);
-        float pxPerUnit=screenH>0f?screenH/h:1f;                 // screen pixels per local unit
-        float outline=Mathf.Max(1f,Mathf.Round(RefOutline*unit*pxPerUnit))/pxPerUnit;   // whole screen pixels, at least 1
-        var rt=(RectTransform)b.Root.transform;
-        rt.anchorMin=rt.anchorMax=new Vector2(0f,0.5f);rt.pivot=new Vector2(1f,0.5f);
-        rt.sizeDelta=new Vector2(RefWidth*unit,h);rt.anchoredPosition=new Vector2(-RefGap*unit,0f);
+        if(!(screenH>0f))return;
+        float pxPerUnit=screenH/h;                                // screen pixels per local unit
+        float k=Screen.height/1440f;                              // Lateralus measured at 1440p
+        float px(float refPx,float min)=>Mathf.Max(min,Mathf.Round(refPx*k))/pxPerUnit;   // whole screen pixels, in local units
+        float outline=px(RefOutline,1f);
+        if(!sizeLogged){sizeLogged=true;MelonLogger.Msg($"FREEDOM_ARROW_SUPPLY_BAR size: screen {Screen.width}x{Screen.height}, label {screenH:0} px tall, bar {Mathf.Round(RefWidth*k)}x{Mathf.Round(RefHeight*k)} px, outline {Mathf.Max(1f,Mathf.Round(RefOutline*k))}, gap {Mathf.Round(RefGap*k)}");}
+        var rt=b.Rt;
+        rt.anchorMin=rt.anchorMax=new Vector2(0f,1f);rt.pivot=new Vector2(1f,1f);
+        rt.sizeDelta=new Vector2(px(RefWidth,3f),px(RefHeight,10f));rt.anchoredPosition=new Vector2(-px(RefGap,1f),0f);
         b.Inner.offsetMin=new Vector2(outline,outline);b.Inner.offsetMax=new Vector2(-outline,-outline);
     }
 }
