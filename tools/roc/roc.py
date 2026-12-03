@@ -556,7 +556,12 @@ WEAPON_EDIT = {'T-112': {'TimeBetweenBurstsMin': 2.62, 'TimeBetweenBurstsMax': 2
                'T112 DMR': {'Silent': False, 'TimeBetweenBurstsMin': 1.778, 'TimeBetweenBurstsMax': 1.778},
                # Tim Gery 2 Dec 23:0x (#roc): "Adjusted the DPS of the T91K1 from 0.4/s to 0.45/s" (card 0.375: SF round 357 1.5, a shot every 4 s,
                # 60*30/(29*4+4) = 15/min). Round kept; gap 4.0 -> 96/29 = 3.3103 s: 60*30/(29*3.3103+4) = 18.0/min, x 1.5 / 60 = 0.45. Own row 2900004.
-               'T91K1': {'TimeBetweenBurstsMin': 3.3103, 'TimeBetweenBurstsMax': 3.3103}}
+               'T91K1': {'TimeBetweenBurstsMin': 3.3103, 'TimeBetweenBurstsMax': 3.3103},
+               # Tim Gery 2 Dec 23:4x (#roc): "Convert the DMS FIM92K into a twin-mount configuration; firing while moving is prohibited".
+               # Twin mount = the vanilla twin MANPADS mounts (Igla-S/Igla-N x2 ZU-23, RBS 70 x2): 2 ready missiles, 2-3 s between them,
+               # 10-12 s to reload the pair (was 1 missile, 6-9 s). No fire on the move, as the vanilla RBS 70 tripod (749). 6 missiles kept.
+               'DMS FIM-92K': {'CanShootOnTheMove': False, 'MagazineSize': 2, 'TimeBetweenBurstsMin': 2.0, 'TimeBetweenBurstsMax': 3.0,
+                               'MagazineReloadTimeMin': 10.0, 'MagazineReloadTimeMax': 12.0}}
 # Tim Gery 30 Nov 06:5x (#roc): "Change Kestrel-1 to affect only vehicles and helicopters": TargetType 47 (the M72 HEDP mask, infantry
 # bit 2 set) -> 45, the vanilla AT-rocket mask (Kestrel-2 / AT4: ground position, vehicle, helicopter, ship; no infantry).
 AMMO_EDIT = {'Kestrel-1': {'HUDName': '66mm HEAT (Kestrel)', 'Damage': 7.0, 'PenetrationAtMinRange': 325.0, 'PenetrationAtGroundRange': 325.0,
