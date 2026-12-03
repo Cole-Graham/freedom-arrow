@@ -61,3 +61,12 @@ Never add a Harmony patch to `LobbyForcesSettings.Init` (0.9.7-dev.9..15 lobbies
 
 - ArrowQueue's single-country deck filter (`LobbySides.One`) accepts only RU (1) and US (2); with China (4) alone every deck was listed.
   FA's `ScenarioDecks` filter and deck check now apply to every restriction (one country or several); ANY stays unfiltered.
+
+## Who is online: one renderer (3 Dec 2026, Lateralus)
+
+- `RankedMenu.DrawOnline(body, keep, x, y, w, h, invites)` (RankedPage.cs) draws Who is online for both the Ranked page (full width,
+  INVITE on) and the FA Mod Lobbies page (right column, INVITE off). Header: count line, search box, ALL / FRIENDS / RECENTLY PLAYED.
+- RECENTLY PLAYED uses the hub's `GetRanked.recentPlayers` (last 30 players met in any started hub lobby, `Ranked.NotePlayed`).
+  ArrowQueue 0.10.31's own page has no Recently played button; the list was FA's ranked invite picker.
+- The search box is made once in the page's keep layer (Mod Lobbies `Page.Keep`, Ranked `FA_RankedKeep`), so rebuilds keep its focus.
+- The Mod Lobbies left column and tabs stay in place on both tabs (before: WHO IS ONLINE dropped the left column and the tabs moved left).

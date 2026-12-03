@@ -119,7 +119,7 @@ static partial class RankedMenu
         string party=cur==null?"":string.Join(",",((Traverse.Create(cur).Property("members").GetValue() as Array)?.Cast<object>()??Array.Empty<object>()).Select(m=>P(m,"steamId")+P(m,"state")))+"/"+P(cur,"leader");
         string inc=string.Join(",",Arr(fIncoming).Select(i=>P(i,"partyId")));
         // the Who is online tab redraws when anyone's state changes; the other tabs only need the count
-        string online="";try{var ps=OnlinePlayers();online=tab==2?string.Join(",",ps.Select(o=>P(o,"steamId")+P(o,"state")+P(o,"inParty")+P(o,"sameBuild")))+"|"+onlineTop:ps.Length.ToString();}catch{}
+        string online="";try{var ps=OnlinePlayers();online=tab==2?OnlineSig():ps.Length.ToString();}catch{}
         return $"{tab}|{queue}|{boardLadder}|{selRow}|{boardTop}|{set}|{vanillaSet}|{meJson.GetHashCode()}|{board1.GetHashCode()}|{boardT.GetHashCode()}|{party}|{inc}|{active}|{(active?(int)(now-searchFrom):0)}|{picking}|{pickTop}|{pickTab}|{online}|{(now<noteUntil?note:"")}|{error}";
     }
 
@@ -165,7 +165,7 @@ static partial class RankedMenu
 
     static void Build(float now)
     {
-        for(int i=root.childCount-1;i>=0;i--){var c=root.GetChild(i).gameObject;UnityEngine.Object.Destroy(c);}
+        for(int i=root.childCount-1;i>=0;i--){var c=root.GetChild(i).gameObject;if(Alive(rankedKeep)&&c.Pointer==rankedKeep.gameObject.Pointer)continue;UnityEngine.Object.Destroy(c);}
         keep.Clear();cur=root;
         JsonElement me=default;bool have=false;
         try{if(meJson.Length>0){me=JsonDocument.Parse(meJson).RootElement;have=true;}}catch{}
@@ -182,7 +182,8 @@ static partial class RankedMenu
             tx+=w+20;
         }
         if(TestHub)Txt(980,14,520,24,"TEST SERVER · ratings here are test ratings",14,new Color(1f,0.75f,0.3f),true,TextAlignmentOptions.MidlineRight);
-        if(tab==0)RankedBody(me,have,now);else if(tab==1)BoardBody(me,have);else OnlineBody();
+        if(tab==0)RankedBody(me,have,now);else if(tab==1)BoardBody(me,have);else DrawOnline(root,RankedKeep(),0,76,DW,720,true);
+        if(tab!=2)HideSearch(rankedKeep);
         if(error.Length>0)Txt(0,778,900,24,error,15,new Color(1f,0.55f,0.5f));
         Frm(700,812,30,20,new Color(0.75f,0.75f,0.75f));Txt(700,812,30,20,"esc",12,new Color(0.75f,0.75f,0.75f),false,TextAlignmentOptions.Center);
         Txt(738,806,90,32,"BACK",20,Color.white,true);
@@ -454,6 +455,15 @@ static partial class RankedMenu
         var info=fOnline?.GetValue(null)??fOnlineList?.GetValue(null);
         return info==null?Array.Empty<object>():(Traverse.Create(info).Property("players").GetValue() as Array)?.Cast<object>().Where(o=>o!=null).ToArray()??Array.Empty<object>();
     }
+    // a layer of the page that a rebuild does not clear (the Who is online search box keeps its focus while you type)
+    static RectTransform rankedKeep;
+    static Transform RankedKeep()
+    {
+        if(Alive(rankedKeep))return rankedKeep;
+        var go=new GameObject("FA_RankedKeep");rankedKeep=go.AddComponent<RectTransform>();rankedKeep.SetParent(root,false);
+        rankedKeep.anchorMin=rankedKeep.anchorMax=new Vector2(0,1);rankedKeep.pivot=new Vector2(0,1);rankedKeep.anchoredPosition=Vector2.zero;rankedKeep.sizeDelta=new Vector2(DW,DH);
+        return rankedKeep;
+    }
     static void FetchOnline()
     {
         try
@@ -463,104 +473,113 @@ static partial class RankedMenu
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED_PAGE online list: "+(e.InnerException?.Message??e.Message));}
     }
-    // Two columns of players like the mod lobbies' Who is online: friends first, then your build, then by name; state, build line, Invite.
-    // Lateralus 2 Dec 18:1x ("We need to keep a single source of truth for this menu, because its used in both the ranked screen and the mod
-    // lobbies screen"): this is the one Who is online renderer. The FA Mod Lobbies page (ModLobbiesPage.cs) draws it into its own body through
-    // DrawOnline, without the group Invite buttons (mod lobbies have no groups since 22 Nov). OnlineSig tells that page when to redraw.
-    static bool onlineInvites=true;
-    internal static void DrawOnline(Transform parent,bool invites)
+    // ONE Who is online renderer for the Ranked page and the FA Mod Lobbies page (Lateralus 2 Dec 18:1x: "We need to keep a single source of
+    // truth for this menu"; 3 Dec 2026: "the design of who is online in the rank screen should share as single source of truth with the design
+    // in the mod lobbies screen ... The designs look different"). Both pages call DrawOnline with their own place and width; the only
+    // difference is invites (Ranked: INVITE into your ranked group). Header: count line; search box; ALL / FRIENDS / RECENTLY PLAYED (one
+    // choice; RECENTLY PLAYED = players met in a started hub lobby, hub GetRanked.recentPlayers, the list the invite picker already used).
+    // Rows (ArrowQueue's look): avatar, state dot, name, "friend" / "played recently", state; under it "v<version> · <build code>"; another
+    // build grey. The search box lives in the page's keep layer (not cleared by a rebuild), so typing keeps its focus.
+    internal static string OnlineFilter="";internal static int OnlineView;   // 0 all, 1 friends, 2 recently played
+    static readonly Dictionary<IntPtr,Il2CppTMPro.TMP_InputField> searchBoxes=new();
+    static HashSet<string> RecentIds()
     {
-        var keepCur=cur;cur=parent;onlineInvites=invites;
-        if(font==null)font=FaUi.GameFont();
-        try{OnlineBody();}finally{cur=keepCur;onlineInvites=true;}
+        var res=new HashSet<string>();
+        try{if(meJson.Length>0&&JsonDocument.Parse(meJson).RootElement.TryGetProperty("recentPlayers",out var rp))foreach(var x in rp.EnumerateArray())res.Add(x.GetProperty("steamId").GetString()??"");}catch{}
+        return res;
     }
     internal static string OnlineSig()
     {
-        try{var ps=OnlinePlayers();return string.Join(",",ps.Select(o=>P(o,"steamId")+P(o,"state")+P(o,"inParty")+P(o,"sameBuild")+(SteamPic(P(o,"steamId"))!=null?"p":"")))+"|"+onlineTop;}catch{return "";}
+        try{var ps=OnlinePlayers();return string.Join(",",ps.Select(o=>P(o,"steamId")+P(o,"state")+P(o,"inParty")+P(o,"sameBuild")+(SteamPic(P(o,"steamId"))!=null?"p":"")))+"|"+onlineTop+"|"+OnlineView+"|"+SearchText()+"|"+RecentIds().Count+"|"+GroupCount();}catch{return "";}
     }
-    static void OnlineBody()
+    static string SearchText(){foreach(var b in searchBoxes.Values)if(b!=null&&!b.WasCollected&&b.gameObject.activeInHierarchy)return b.text??"";return "";}
+    // the Mod Lobbies page asks the hub for its recently played list (the Ranked page asks every 5 s anyway)
+    internal static void OnlineTick(float now){if(OnlineView==2&&now>=nextAsk){nextAsk=now+15f;Ask();}}
+    internal static void DrawOnline(Transform body,Transform keep,float x,float y,float w,float h,bool invites)
+    {
+        var keepCur=cur;
+        if(font==null)font=FaUi.GameFont();
+        try
+        {
+            cur=body;var box=Node("FA_WhoIsOnline",x,y,w,h);cur=box;
+            OnlineBlock(keep,x,y,w,h,invites);
+        }
+        finally{cur=keepCur;}
+    }
+    static void OnlineBlock(Transform keep,float bx,float by,float w,float h,bool invites)
     {
         var dim=new Color(0.75f,0.75f,0.75f);var me=MySteam();
-        var friendIds=new HashSet<string>(SteamFriends().Select(f=>f.id));
+        var friendIds=new HashSet<string>(SteamFriends().Select(f=>f.id));var recent=RecentIds();
         var all=OnlinePlayers().GroupBy(o=>P(o,"steamId")).Select(g=>g.First())
             .OrderBy(o=>P(o,"steamId")==me?0:friendIds.Contains(P(o,"steamId"))?1:2).ThenBy(o=>P(o,"sameBuild")=="True"?0:1).ThenBy(o=>P(o,"name"),StringComparer.OrdinalIgnoreCase).ToList();
-        int same=all.Count(o=>P(o,"sameBuild")=="True");
-        if(!onlineInvites)
-        {   // Mod Lobbies' Who is online (Lateralus 2 Dec 2026 19:4x: ArrowQueue's 0.9.9c look): the page draws its own subtitle; search and
-            // FRIENDS ONLY filter here; rows start under the header
-            string q=(OnlineFilter??"").Trim();
-            if(q.Length>0)all=all.Where(o=>P(o,"name").IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0).ToList();
-            if(OnlineFriendsOnly)all=all.Where(o=>friendIds.Contains(P(o,"steamId"))||P(o,"steamId")==me).ToList();
-            OldStyleOnline(all,me,friendIds,dim);return;
+        int total=all.Count,same=all.Count(o=>P(o,"sameBuild")=="True");
+        // header: count line left; search + chooser right
+        Txt(0,0,w-760,30,$"{total} online with the mod · {same} on your build"+(invites?" · Invite: into your ranked group":""),15,dim);
+        string[] labels={"ALL","FRIENDS","RECENTLY PLAYED"};float[] widths={76,120,200};float cx=w;
+        for(int k=labels.Length-1;k>=0;k--)
+        {
+            cx-=widths[k];int v=k;bool on=OnlineView==k;
+            var bg=Img(cx,0,widths[k],30,on?new Color(1,1,1,0.12f):new Color(0,0,0,0.45f),true);
+            Frm(cx,0,widths[k],30,on?Green:new Color(1,1,1,0.3f));
+            Txt(cx,0,widths[k],30,labels[k],14,on?Green:Color.white,true,TextAlignmentOptions.Center);
+            Click(cx,0,widths[k],30,()=>{OnlineView=v;onlineTop=0;},bg);
+            cx-=8;
         }
-        Txt(0,76,900,30,$"{all.Count} players online with the mod · {same} on your Freedom Arrow build",16,Color.white);
-        Txt(0,104,1200,24,onlineInvites?"Invite: into your group. Grey: another build, ranked search will not match you.":"Grey: another build.",14,dim);
-        const int PerCol=12;const float ColW=740,RowH=50;int vis=PerCol*2;
+        SearchBox(keep,bx+cx-300,by,300,30);
+        Img(0,38,w,1,new Color(1,1,1,0.15f));
+        // filters
+        string q=SearchText().Trim();
+        if(q.Length>0)all=all.Where(o=>P(o,"name").IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0).ToList();
+        if(OnlineView==1)all=all.Where(o=>friendIds.Contains(P(o,"steamId"))).ToList();
+        if(OnlineView==2)all=all.Where(o=>recent.Contains(P(o,"steamId"))).ToList();
+        const float Top=46,RowH=56,Gap=20;float colW=(w-Gap)/2;
+        int perCol=Math.Max(3,(int)((h-Top-40)/RowH));int vis=perCol*2;
         onlineTop=Math.Clamp(onlineTop,0,Math.Max(0,(all.Count-1)/vis*vis));
-        if(all.Count==0)Txt(0,140,900,30,"Nobody yet.",16,dim);
+        if(all.Count==0)Txt(0,Top+10,w,30,OnlineView==1?"No friends online with the mod.":OnlineView==2?"Nobody you played with recently is online.":q.Length>0?"No one matches.":"Nobody is online with the mod.",16,dim);
         for(int i=onlineTop;i<Math.Min(all.Count,onlineTop+vis);i++)
         {
-            var o=all[i];int k=i-onlineTop;float x=(k/PerCol)*(ColW+20),y=138+(k%PerCol)*RowH;
-            string id=P(o,"steamId"),name=P(o,"name"),st=P(o,"state");bool sb=P(o,"sameBuild")=="True",inParty=P(o,"inParty")=="True",friend=friendIds.Contains(id);
+            var o=all[i];int k=i-onlineTop;float x=(k/perCol)*(colW+Gap),y=Top+(k%perCol)*RowH;
+            string id=P(o,"steamId"),name=P(o,"name"),st=P(o,"state");bool sb=P(o,"sameBuild")=="True",inParty=P(o,"inParty")=="True";
             var stText=st switch{"searching"=>"searching","lobby"=>"in a lobby","battle"=>"in battle",_=>"in the menu"};
             var stColor=st switch{"searching"=>new Color(0.45f,0.75f,1f),"lobby"=>new Color(1f,0.8f,0.3f),"battle"=>new Color(1f,0.45f,0.4f),_=>Green};
-            Img(x,y,ColW,RowH-6,new Color(0,0,0,0.5f));
-            var pic=SteamPic(id);var ini=name.FirstOrDefault(char.IsLetterOrDigit);
-            Img(x,y,44,44,Avatar[(ini==default(char)?0:ini)%Avatar.Length]);
-            if(pic!=null)Pic(x,y,44,44,pic,false);else Txt(x,y,44,44,ini==default(char)?"?":char.ToUpperInvariant(ini).ToString(),18,Color.white,true,TextAlignmentOptions.Center);
-            Img(x+54,y+10,8,8,stColor);
-            // Labels have rich text off (player names are shown as typed), so the state and "friend" are their own coloured labels
-            // (Lateralus 25 Nov 2026: the row showed "<size=13><color=#6BCC61>in the menu" as text).
-            Txt(x+68,y+1,340,24,name+(id==me?" (you)":""),16,sb?Color.white:dim,true);
-            Txt(x+418,y+1,100,24,stText,13,stColor);
-            if(friend)Txt(x+520,y+1,90,24,"friend",12,new Color(0.91f,0.75f,0.33f));
-            var sub=string.Join(" · ",new[]{P(o,"ver").Length>0?"v"+P(o,"ver"):"",P(o,"pack"),P(o,"code")}.Where(t=>t.Length>0));
-            Txt(x+68,y+23,480,18,sb?sub:sub+" · other build",13,sb?Green:new Color(1f,0.48f,0.42f));
-            if(!onlineInvites){}
-            else if(id!=me&&sb&&!inParty&&GroupCount()<MaxGroup)Choice(x+ColW-110,y+8,100,28,"Invite",false,14,()=>{mInvite.Invoke(null,new object[]{o,Time.unscaledTime});note="Invitation sent to "+name+".";noteUntil=Time.unscaledTime+6f;MelonLogger.Msg("FREEDOM_ARROW_RANKED group invite (online tab) "+name);});
-            else if(onlineInvites&&id!=me&&inParty)Txt(x+ColW-130,y,120,44,"in a group",13,dim,false,TextAlignmentOptions.MidlineRight);
-        }
-        if(all.Count>vis)
-        {
-            float py=138+PerCol*RowH+6;
-            Choice(0,py,70,30,"Prev",false,14,()=>onlineTop-=vis);Choice(1430,py,70,30,"Next",false,14,()=>onlineTop+=vis);
-            Txt(80,py,1340,30,$"{onlineTop+1}-{Math.Min(all.Count,onlineTop+vis)} of {all.Count}",13,dim,false,TextAlignmentOptions.Center);
-        }
-    }
-
-    internal static string OnlineFilter="";internal static bool OnlineFriendsOnly;
-    // ArrowQueue's Who is online row: avatar, state dot, name, then "friend" and the state right after the name; under it "v<version> · <build code>".
-    // Another build: name and line grey.
-    static void OldStyleOnline(List<object> all,string me,HashSet<string> friendIds,Color dim)
-    {
-        const int PerCol=12;const float ColW=790,Gap=20,RowH=56,Top=86;int vis=PerCol*2;
-        onlineTop=Math.Clamp(onlineTop,0,Math.Max(0,(all.Count-1)/vis*vis));
-        if(all.Count==0)Txt(0,Top,900,30,OnlineFriendsOnly||(OnlineFilter??"").Trim().Length>0?"No one matches.":"Nobody yet.",16,dim);
-        for(int i=onlineTop;i<Math.Min(all.Count,onlineTop+vis);i++)
-        {
-            var o=all[i];int k=i-onlineTop;float x=(k/PerCol)*(ColW+Gap),y=Top+(k%PerCol)*RowH;
-            string id=P(o,"steamId"),name=P(o,"name"),st=P(o,"state");bool sb=P(o,"sameBuild")=="True",friend=friendIds.Contains(id);
-            var stText=st switch{"searching"=>"searching","lobby"=>"in a lobby","battle"=>"in battle",_=>"in the menu"};
-            var stColor=st switch{"searching"=>new Color(0.45f,0.75f,1f),"lobby"=>new Color(1f,0.8f,0.3f),"battle"=>new Color(1f,0.45f,0.4f),_=>Green};
-            Img(x,y,ColW,RowH-6,new Color(1,1,1,sb?0.08f:0.04f));
+            Img(x,y,colW,RowH-6,new Color(1,1,1,sb?0.08f:0.04f));
             var pic=SteamPic(id);var ini=name.FirstOrDefault(char.IsLetterOrDigit);
             Img(x+2,y+2,46,46,Avatar[(ini==default(char)?0:ini)%Avatar.Length]);
             if(pic!=null)Pic(x+2,y+2,46,46,pic,false);else Txt(x+2,y+2,46,46,ini==default(char)?"?":char.ToUpperInvariant(ini).ToString(),18,Color.white,true,TextAlignmentOptions.Center);
-            Img(x+60,y+10,9,9,stColor);
-            var nm=Txt(x+76,y+2,460,26,name+(id==me?" (you)":""),17,sb?Color.white:dim,true);
-            float nx=x+76+Math.Min(460,nm.GetPreferredValues(nm.text).x)+12;
-            if(friend){var ft=Txt(nx,y+4,80,24,"friend",13,new Color(0.91f,0.75f,0.33f));nx+=ft.GetPreferredValues("friend").x+10;}
+            Img(x+60,y+10,9,9,sb?stColor:dim);
+            // Labels have rich text off (names as typed), so "friend", "played recently" and the state are their own labels after the name
+            var nm=Txt(x+76,y+2,Math.Min(460,colW-300),26,name+(id==me?" (you)":""),17,sb?Color.white:dim,true);
+            float nx=x+76+Math.Min(Math.Min(460,colW-300),nm.GetPreferredValues(nm.text).x)+12;
+            if(friendIds.Contains(id)){var t=Txt(nx,y+4,80,24,"friend",13,new Color(0.91f,0.75f,0.33f));nx+=t.GetPreferredValues("friend").x+10;}
+            if(recent.Contains(id)&&id!=me){var t=Txt(nx,y+4,140,24,"played recently",13,new Color(0.63f,0.78f,1f));nx+=t.GetPreferredValues("played recently").x+10;}
             Txt(nx,y+4,140,24,stText,14,sb?stColor:dim,true);
             var sub=string.Join(" · ",new[]{P(o,"ver").Length>0?"v"+P(o,"ver"):"",P(o,"code")}.Where(t=>t.Length>0));
-            Txt(x+76,y+27,500,20,sub,13,sb?Green:dim,true);
+            Txt(x+76,y+27,Math.Min(500,colW-200),20,sb?sub:sub+" · another build",13,sb?Green:dim,true);
+            if(!invites||id==me)continue;
+            if(sb&&!inParty&&GroupCount()<MaxGroup)Choice(x+colW-110,y+10,100,30,"INVITE",false,14,()=>{mInvite.Invoke(null,new object[]{o,Time.unscaledTime});note="Invitation sent to "+name+".";noteUntil=Time.unscaledTime+6f;MelonLogger.Msg("FREEDOM_ARROW_RANKED group invite "+name);});
+            else if(inParty)Txt(x+colW-130,y,120,RowH-6,"in a group",13,dim,false,TextAlignmentOptions.MidlineRight);
         }
         if(all.Count>vis)
         {
-            float py=Top+PerCol*RowH+4;
-            Choice(0,py,70,30,"Prev",false,14,()=>onlineTop-=vis);Choice(2*ColW+Gap-70,py,70,30,"Next",false,14,()=>onlineTop+=vis);
-            Txt(80,py,2*ColW+Gap-160,30,$"{onlineTop+1}-{Math.Min(all.Count,onlineTop+vis)} of {all.Count}",13,dim,false,TextAlignmentOptions.Center);
+            float py=Top+perCol*RowH+4;
+            Choice(0,py,70,30,"Prev",false,14,()=>onlineTop-=vis);Choice(w-70,py,70,30,"Next",false,14,()=>onlineTop+=vis);
+            Txt(80,py,w-160,30,$"{onlineTop+1}-{Math.Min(all.Count,onlineTop+vis)} of {all.Count}",13,dim,false,TextAlignmentOptions.Center);
         }
     }
+    // the page's search box, in its keep layer (page coordinates), made once per keep layer and moved to the header's spot
+    static void SearchBox(Transform keep,float x,float y,float w,float h)
+    {
+        if(keep==null)return;
+        if(!searchBoxes.TryGetValue(keep.Pointer,out var f)||f==null||f.WasCollected)
+        {
+            var keepCur=FaUi.Cur;FaUi.Cur=keep;
+            try{f=FaUi.Input(x,y,w,h,FaUi.T("Search by name…","按名字搜索…"));}finally{FaUi.Cur=keepCur;}
+            searchBoxes[keep.Pointer]=f;
+        }
+        var rt=f.GetComponent<RectTransform>();rt.anchoredPosition=new Vector2(x,-y);rt.sizeDelta=new Vector2(w,h);keep.SetAsLastSibling();
+        if(!f.gameObject.activeSelf)f.gameObject.SetActive(true);
+    }
+    internal static void HideSearch(Transform keep){if(keep!=null&&searchBoxes.TryGetValue(keep.Pointer,out var f)&&f!=null&&!f.WasCollected&&f.gameObject.activeSelf)f.gameObject.SetActive(false);}
 
     static void BoardBody(JsonElement me,bool have)
     {
