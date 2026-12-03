@@ -448,6 +448,19 @@ def apply(t, g, ok, rec):
         mine, theirs = rows('SquadMembersJson', UnitId=res[card]['unit']), rows('SquadMembersJson', UnitId=res[src]['unit'])
         ok(len(mine) == len(theirs), (card, 'same head count as', src))
         for m, r in zip(mine, theirs): g.put('SquadMembersJson', m['Id'], {'ModelFileName': r['ModelFileName'], 'DeathPriority': r['DeathPriority']})
+    sm = SMOKE_ADD; M_, O_, AB_ = t['ModificationsJson'], t['OptionsJson'], t['AbilitiesJson']
+    ok(M_[sm['mod']]['UIName'] == 'Custom_Slot_Smoke_launchers' and O_[sm['none']]['Ability1Id'] == 4 and O_[sm['smoke']]['Ability1Id'] == 2000209
+       and AB_[sm['ability']]['IsSmoke'] and AB_[sm['ability']]['SmokeAmmunitionId'] == AB_[2000209]['SmokeAmmunitionId'], 'smoke slot donor')
+    ua_t = next(r for r in t['UnitAbilitiesJson'].values() if r)
+    for card in sm['cards']:
+        u = res[card]['unit']
+        ok(not rows('UnitAbilitiesJson', UnitId=u) and not any(m['UIName'] == 'Custom_Slot_Smoke_launchers' for m in rows('ModificationsJson', UnitId=u))
+           and not any(o.get(f'Ability{i}Id') for m in rows('ModificationsJson', UnitId=u) for o in rows('OptionsJson', ModificationId=m['Id']) for i in (1, 2, 3)), (card, 'no abilities yet'))
+        mid = g.add('ModificationsJson', M_[sm['mod']], {'UnitId': u, 'Name': f'ROC smoke {card}', 'Order': len(rows('ModificationsJson', UnitId=u))})
+        g.add('OptionsJson', O_[sm['none']], {'ModificationId': mid, 'Name': f'ROC smoke {card} none', 'IsDefault': True})
+        g.add('OptionsJson', O_[sm['smoke']], {'ModificationId': mid, 'Name': f'ROC smoke {card} smoke', 'Ability1Id': sm['ability'], 'Cost': sm['cost']})
+        for a in (4, sm['ability']): g.add('UnitAbilitiesJson', ua_t, {'UnitId': u, 'AbilityId': a})
+        res[card]['smoke_option'] = sm['cost']
     for card, hud in GUN_OFF.items():
         u = res[card]['unit']; tids = {r['TurretId'] for r in rows('TurretUnitsJson', UnitId=u)}
         tw_ = [r for r in t['TurretWeaponsJson'].values() if r and r['TurretId'] in tids and t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() == hud]
@@ -770,6 +783,10 @@ RADAR_ADD = {'ROC Tien Kung III': 59}
 # Tim Gery 3 Dec 00:0x (#roc): "Remove the M3P for the Antelope": the M3P .50 leaves the Antelope's own Avenger turret copy (weapon link and
 # its ammo row). Removed last in apply so no other ROC ID moves. The turret model is unchanged.
 GUN_OFF = {'ROC Antelope': 'M3P Browning'}
+# Tim Gery 3 Dec 00:5x (#roc): "Provide a 10-point smoke grenade upgrade for the CM11, M60A3, and CM12": the vanilla Humvee TOW-2 smoke slot
+# (modification 565 'Custom_Slot_Smoke_launchers': 1990 none / 1991 smoke pods +10) copied onto each tank, with the no-model smoke row 2000195
+# (same smoke round 2000194 as the Humvee's 2000209, which also draws a pod model). Ability links 4 and 2000195 added. Added last in apply.
+SMOKE_ADD = {'cards': ['ROC CM-11', 'ROC M60A3 TTS', 'ROC CM-12'], 'mod': 565, 'none': 1990, 'smoke': 1991, 'ability': 2000195, 'cost': 10}
 # Tim Gery 2 Dec 22:3x (#roc): "Change the F-5E's light strike loadout to 2 AIM-9s and 5 BLU-1 fire bombs (similar to MK-77 fire bombs)".
 # Tim Gery 2 Dec 22:5x: "... 2 AIM-9s and 4 BLU-1 fire bombs" (final; 5 before).
 # BLU-1 = renamed copy of the vanilla Mk77 (ammo 300; weapon 404 x1 on pylon 563), same stats. One bomb on each of the F-16 frame's four bomb
