@@ -9,7 +9,7 @@ using MelonLoader;
 using MelonLoader.Utils;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(FreedomArrow.Runtime), "Freedom Arrow", "0.9.10", "Freedom Arrow development")]
+[assembly: MelonInfo(typeof(FreedomArrow.Runtime), "Freedom Arrow", "0.9.11-dev.1", "Freedom Arrow development")]
 [assembly: MelonGame(null, null)]
 [assembly: HarmonyDontPatchAll]
 namespace FreedomArrow;
@@ -68,7 +68,7 @@ public class Runtime : MelonMod
     public override void OnLateUpdate()
     {
         DiagnosticLog.Heartbeat();
-        HookHealth.LateUpdate(); InfantryGuard.Repair(); try{MatchLog.Tick();}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MATCH_LOG tick: "+e.Message);}
+        HookHealth.LateUpdate(); InfantryGuard.Repair(); try{MatchLog.Tick();}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MATCH_LOG tick: "+e.Message);} SupplyBar.Tick();
         InterceptLead.LateUpdate();
         LosToolCap.Report();
         SeadOverkill.LateUpdate();
