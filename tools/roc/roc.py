@@ -375,6 +375,7 @@ def apply(t, g, ok, rec):
     ma_ = g.add('AmmunitionsJson', t['AmmunitionsJson'][295], {'Name': 'ROC M39A2 20x102mm', **M39_AMMO})
     for r in m39: g.put('WeaponAmmunitionsJson', r['Id'], {'AmmunitionId': ma_})
     res['ROC F-5F']['m39_ammo'] = {'id': ma_, 'rows': len(m39), **M39_AMMO}
+    ok([(r['Quantity'], t['AmmunitionsJson'][r['AmmunitionId']].get('HUDMultiplier')) for r in m39] == [(56, 10)], ('F-5F M39A2 560 card rounds', [r['Quantity'] for r in m39]))
     ab = t['AbilitiesJson'][RESUPPLY['ability']]; ok(ab.get('ResupplyPoints') == 250, ('resupply row 109 = 250 points', ab.get('ResupplyPoints')))
     for card in RESUPPLY['cards']:
         u = res[card]['unit']
@@ -739,7 +740,9 @@ VEH = {
                    'drop': {230, 387, 393, 394, 373}, 'standoff': 'Wan Chien',
                    'ui': [('AIM-9 Sidewinder', 'TC-1 Sky Sword I'), ('AIM-120 AMRAAM', 'TC-2 Sky Sword II'), ('AIM-9', 'TC-1'), ('AIM-120', 'TC-2')]},
     # ROC checklist 30 Nov (Tim Gery 02:1x, #roc: "F5E remove ECM"): no ECM pod slot, and the default ECM becomes the x1.0 row with the same flares.
-    'ROC F-5F': {'rename': {88: 'M39A2 20mm'}, 'weapon_set': {'M39A2 20mm': {'TimeBetweenShotsInBurst': M39_SHOT_GAP}}, 'drop': {118, 393, 394, 373}, 'no_ecm': True},
+    # Tim Gery 2 Dec 22:5x (#roc): "Adjust the F-5E's M39A2 cannon ammunition to 560 rounds": 56 x HUDMultiplier 10 (was 51, the F-16C's M61 load).
+    'ROC F-5F': {'rename': {88: 'M39A2 20mm'}, 'weapon_set': {'M39A2 20mm': {'TimeBetweenShotsInBurst': M39_SHOT_GAP}}, 'rounds': {'M39A2 20mm': 56},
+                 'drop': {118, 393, 394, 373}, 'no_ecm': True},
     'ROC F-16A': {'rename': {118: ('Sparrow', 371)}, 'drop': {230, 387, 393, 394, 373},
                   'ui': [('AIM-120 AMRAAM', 'AIM-7 Sparrow'), ('AIM-120', 'AIM-7')]},
     'ROC Mirage 2000-5': {'rename': {88: ('DEFA 554 30mm', 241), 118: 'MICA EM', 113: 'MICA IR'}, 'turret_rename': {'Wingtip': {113: 'Magic II'}}, 'ui_auto': True,
