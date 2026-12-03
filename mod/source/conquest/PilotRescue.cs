@@ -27,6 +27,12 @@ public sealed partial class Prototype
     // 0.9.0-dev.13 (Osama 15 Nov 2026: "Pilots should not be able to be spawned by any of the PLARF planes because they're literally cheaper
     // than the pilots"). The PLARF planes J-8D 975 (80), J-5 1089 (35), J-6W 1091 (40) and J-7 1092 (60) never eject a pilot (pilots cost 100-120).
     static readonly HashSet<int> NoPilotPlanes=new(){975,1089,1091,1092};
+    // 0.9.11 (Osama 3 Dec 2026 00:2x PST, thread 1567745029781454889: "We need to make it so drones don't bail out pilots"). Units with the
+    // Drone role (Units.Role 100: MQ-1/1C/9/9B, RQ-4/7/170, Orion, Forpost, Korsar, S-70, Wing Loong, GJ-11, MD-22, WZ-7/8, Jiutian,
+    // Chung Hsiang II) never eject a pilot, and neither do the drones the tables file under the fighter role (164):
+    // X-47B 969, FH-97A 1253, XQ-58A 1307 (the J-5 1089 and J-6W 1091 drones are already in NoPilotPlanes).
+    const int DroneRole=100;
+    static readonly HashSet<int> NoPilotDrones=new(){969,1253,1307};
     static void InstallPilotRescue()
     {
         if(!config.PilotRescue){MelonLogger.Msg("FREEDOM_ARROW_PILOT_RESCUE off in settings.json");return;}
@@ -47,6 +53,7 @@ public sealed partial class Prototype
             string name=unit.UnitData?.Name;
             if(__2){PilotLine("fuel_out_no_pilot",name,side,pos,null,null);return false;}
             if(unit.UnitData!=null&&NoPilotPlanes.Contains(unit.UnitData.Id)){PilotLine("plarf_plane_no_pilot",name,side,pos,null,null);return false;}
+            if(unit.UnitData!=null&&((int)unit.UnitData.Role==DroneRole||NoPilotDrones.Contains(unit.UnitData.Id))){PilotLine("drone_no_pilot",name,side,pos,null,null);return false;}
             int captured=CapturedZoneCount();
             if(captured==0){PilotLine("no_zones_captured_no_pilot",name,side,pos,null,null);return false;}
             var (own,enemy)=SpawnDistances(pos,side);
