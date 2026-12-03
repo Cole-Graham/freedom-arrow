@@ -5,7 +5,7 @@ using MelonLoader;
 using MelonLoader.Utils;
 using Il2CppBrokenArrow.AudioSystem;
 
-[assembly: MelonInfo(typeof(FAMusic.Player), "FA Music", "1.5.6", "Freedom Arrow development")]
+[assembly: MelonInfo(typeof(FAMusic.Player), "FA Music", "1.5.7", "Freedom Arrow development")]
 [assembly: MelonGame(null, null)]
 [assembly: HarmonyDontPatchAll]
 namespace FAMusic;
@@ -18,6 +18,8 @@ public sealed class Player : MelonMod
     static readonly string Root = Path.Combine(MelonEnvironment.GameRootDirectory, "UserData", "FAMusic");
     static readonly string PacksDir = Path.Combine(Root, "Packs");
     static readonly string PackFile = Path.Combine(Root, "pack.txt");
+    static readonly string VoiceModeFile = Path.Combine(Root, "voice-lines.txt");   // "Mod" (default) or "Game"
+    static string voiceMode = VoicePolicy.Mod;
     const string GameMusic = "Game music";
     static string pack = GameMusic;
     static int lastType = 2;
@@ -85,6 +87,8 @@ public sealed class Player : MelonMod
         var packs = Packs();
         pack = File.Exists(PackFile) ? File.ReadAllText(PackFile).Trim() : (packs.Contains("USA") ? "USA" : packs.FirstOrDefault() ?? GameMusic);
         if (pack != GameMusic && !packs.Contains(pack)) pack = GameMusic;
+        voiceMode = File.Exists(VoiceModeFile) && File.ReadAllText(VoiceModeFile).Trim() == VoicePolicy.Game ? VoicePolicy.Game : VoicePolicy.Mod;
+        LoggerInstance.Msg("FA_MUSIC voice lines: " + voiceMode);
 
         // The game's FMOD library is in BrokenArrow_Data/Plugins/x86_64, which is not on the search path yet.
         // Loading it by full path first lets the DllImport below find the module that is already loaded.
@@ -178,7 +182,7 @@ public sealed class Player : MelonMod
     {
         try
         {
-            if (!VoicePolicy.UseCustom(pack)) return;
+            if (!VoicePolicy.UseCustom(voiceMode)) return;
             int cmd = (int)command;
             if (string.IsNullOrEmpty(__result) || system == IntPtr.Zero) return;
             if (IsOrder(cmd))
@@ -324,13 +328,12 @@ public sealed class Player : MelonMod
         : new List<string>();
 
     internal static string CurrentPack => pack;
+    internal static string CurrentVoiceMode => voiceMode;
 
-    internal static void CyclePack()
+    internal static void CycleVoices()
     {
-        var options = Packs();
-        options.Add(GameMusic);
-        pack = options[(options.IndexOf(pack) + 1) % options.Count];
-        if (!VoicePolicy.UseCustom(pack))
+        voiceMode = VoicePolicy.Next(voiceMode);
+        if (!VoicePolicy.UseCustom(voiceMode))
         {
             if (voiceChannel != IntPtr.Zero) Fmod.FMOD_Channel_Stop(voiceChannel);
             if (voiceSound != IntPtr.Zero) Fmod.FMOD_Sound_Release(voiceSound);
@@ -338,6 +341,15 @@ public sealed class Player : MelonMod
         }
         lastOrderLine = -100f;
         skipNextOrder = false;
+        File.WriteAllText(VoiceModeFile, voiceMode + "\n");
+        Melon<Player>.Logger.Msg("FA_MUSIC voice lines selected: " + voiceMode);
+    }
+
+    internal static void CyclePack()
+    {
+        var options = Packs();
+        options.Add(GameMusic);
+        pack = options[(options.IndexOf(pack) + 1) % options.Count];
         File.WriteAllText(PackFile, pack + "\n");
         Melon<Player>.Logger.Msg("FA_MUSIC pack selected: " + pack);
         Switch(FolderFor(lastType));

@@ -12,7 +12,9 @@ namespace FAMusic;
 // Native UGUI control. No IMGUI overlay and no copied game callbacks.
 internal static class MusicMenu
 {
-    static GameObject root;
+    static GameObject root, voiceRoot;
+    static TextMeshProUGUI voiceLabel;
+    static string voiceShown;
     static MainMenuButton home;
     static TextMeshProUGUI label;
     static Image flag;
@@ -34,7 +36,7 @@ internal static class MusicMenu
             // returned before the panel was hidden. Outside the menu scene the panel is now hidden first, whatever happened to the Home button.
             if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "Hangar_Scene")
             {
-                if (visible) { visible = false; if (root != null) root.SetActive(false); MelonLogger.Msg("FA_MUSIC_UI visible=False (left the menu)"); }
+                if (visible) { visible = false; if (root != null) root.SetActive(false); if (voiceRoot != null) voiceRoot.SetActive(false); MelonLogger.Msg("FA_MUSIC_UI visible=False (left the menu)"); }
                 home = null;
                 nextScan = Time.unscaledTime + 2f; return;
             }
@@ -68,15 +70,17 @@ internal static class MusicMenu
             bool show = home.isActiveAndEnabled && home.Selected;
             if (show != visible)
             {
-                visible = show; root.SetActive(show);
+                visible = show; root.SetActive(show); if (voiceRoot != null) voiceRoot.SetActive(show);
                 MelonLogger.Msg("FA_MUSIC_UI visible=" + show);
             }
             if (shown != Player.CurrentPack) Refresh();
+            if (voiceShown != Player.CurrentVoiceMode) RefreshVoices();
         }
         catch (Exception e)
         {
             failed = true;
             if (root != null) root.SetActive(false);
+            if (voiceRoot != null) voiceRoot.SetActive(false);
             MelonLogger.Error("FA_MUSIC_UI_FAILED: " + e);
         }
     }
@@ -140,7 +144,36 @@ internal static class MusicMenu
         var identity = runtime?.GetProperty("DisplayLabel")?.GetValue(null)?.ToString();
         if (!string.IsNullOrEmpty(identity)) Text("Verified mod version",rt,identity,new Vector2(0,120),new Vector2(450,22),16);
         Refresh();
+        CreateVoices(canvas);
         MelonLogger.Msg($"FA_MUSIC_UI created native UGUI; font={home._buttonText.font.name}; canvas={canvas.name}");
+    }
+    // 1.5.7 (Osama 2 Dec 2026 23:3x: "an option to use vanilla or mod voicelines. Chinese faction obviously is always on"). A second panel
+    // to the right of the music pack: VOICE LINES, click to switch between MOD (the C&C lines) and GAME (the game's own lines).
+    // China units keep their FA lines either way (FreedomArrow runtime ChinaVoice).
+    static void CreateVoices(Canvas canvas)
+    {
+        var rt = Rect("FA voice lines selector",canvas.transform,new Vector2(280,14),new Vector2(220,112));
+        voiceRoot = rt.gameObject; voiceRoot.SetActive(visible);
+        var panel = voiceRoot.AddComponent<Image>();
+        panel.color = new Color(.04f,.06f,.05f,.72f);
+        var vb = voiceRoot.AddComponent<Button>(); vb.targetGraphic = panel; vb.colors = button.colors;
+        var nav = vb.navigation; nav.mode = Navigation.Mode.None; vb.navigation = nav;
+        vb.onClick.AddListener((UnityEngine.Events.UnityAction)(Action)(() => { Player.CycleVoices(); RefreshVoices(); }));
+        Text("Voice heading",rt,"VOICE LINES",new Vector2(0,86),new Vector2(210,22),18);
+        voiceLabel = Text("Voice mode",rt,"",new Vector2(0,44),new Vector2(200,28),22);
+        Text("Voice cycle hint",rt,"›",new Vector2(94,44),new Vector2(24,26),26);
+        Text("China note",rt,"China: always FA lines",new Vector2(0,10),new Vector2(210,20),14);
+        var line = Rect("Native menu border",rt,new Vector2(0,0),new Vector2(220,2));
+        var border = line.gameObject.AddComponent<Image>();
+        border.sprite = home._bottomBorderImage?.sprite; border.color = Ink; border.raycastTarget = false;
+        rt.SetAsLastSibling();
+        RefreshVoices();
+    }
+    static void RefreshVoices()
+    {
+        if (voiceLabel == null) return;
+        voiceShown = Player.CurrentVoiceMode;
+        voiceLabel.text = voiceShown == "Game" ? "GAME" : "MOD";
     }
     static void Refresh()
     {
