@@ -102,10 +102,12 @@ static class ThirdPartyGuard
         cosmetic.Add("FATeamVoice.dll");cosmetic.Add("FAHudQuick.dll");
         // 30 Nov 2026: focolate's unit animations (FAUnitAnimationPivots.dll, dev model builds) only move model bones; it never changes the game.
         cosmetic.Add("FAUnitAnimationPivots.dll");
+        // 3 Dec 2026: focolate's kit 1.2.8 adds FA099bAnimationFix.dll (wheel roll, muzzle flash, tracer placement); visual only.
+        cosmetic.Add("FA099bAnimationFix.dll");
         // 2 Dec 2026 (Osama: ArrowReplay "add it to the next dev build"): Aurka's ArrowReplay only records matches and plays replays; it never changes the game.
         cosmetic.Add("ArrowReplay.dll");cosmetic.Add("FreedomArrowReplay.dll");
         AccessTools.Field(game,"_packHash")?.SetValue(null,null);   // in case ArrowQueue already made the code
-        MelonLogger.Msg("FREEDOM_ARROW_MATCHMAKING: build code leaves out FAMusic.dll, FAUiLog.dll, FAModels.dll, FATeamVoice.dll, FAHudQuick.dll, FAUnitAnimationPivots.dll, FreedomArrowReplay.dll and ArrowReplay.dll");
+        MelonLogger.Msg("FREEDOM_ARROW_MATCHMAKING: build code leaves out FAMusic.dll, FAUiLog.dll, FAModels.dll, FATeamVoice.dll, FAHudQuick.dll, FAUnitAnimationPivots.dll, FA099bAnimationFix.dll, FreedomArrowReplay.dll and ArrowReplay.dll");
         SameDatabaseCode(game);
     }
 

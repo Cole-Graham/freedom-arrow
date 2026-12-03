@@ -23,7 +23,7 @@ H=lambda x:digest(x) if isinstance(x,Path) else sha(x)
 # BA build 27034064 (1 Dec 2026): the build checks read the vanilla tables of the game the package targets; FA_VANILLA overrides the 1.2.2.1 copy.
 VANILLA_DIR=os.environ.get('FA_VANILLA','/home/sam/tars/work/ba-dev/replicas/codex/work/lateralus-infantry-20261110/vanilla')
 RENAMED_DLLS={f'Mods/{n}.dll':f'Mods/FA{n}.dll' for n in ('ArrowQueue','BALocalSkirmish','FlatIncomeMod','HudQuick','TeamVoice')}
-ASSET=('Mods/FAModels.dll','Mods/FAMusic.dll','Mods/FAUnitAnimationPivots.dll','UserData/FAModels/','UserData/FAMusic/','UserData/FAAssets/')
+ASSET=('Mods/FAModels.dll','Mods/FAMusic.dll','Mods/FAUnitAnimationPivots.dll','Mods/FA099bAnimationFix.dll','UserData/FAModels/','UserData/FAMusic/','UserData/FAAssets/')
 p=argparse.ArgumentParser(description=__doc__)
 for x in('prev','version','base','outdir','zip'):p.add_argument('--'+x,required=x!='zip',default='zip' if x=='zip' else None)
 p.add_argument('--drop-assets',help='file listing asset paths to remove from the package (0.9.0-dev.4: PNGs replaced by FAModels 0.3.26 .fat textures)');p.add_argument('--assets',help='assets .bamod that the gameplay package pairs with (default: the one in the previous receipt)');p.add_argument('--complete-only',action='store_true',help=argparse.SUPPRESS);p.add_argument('--game-dir',default='/home/sam/tars/work/ba-dev/replicas/codex/work/ba-tool-verification-20261102/baseline-vengeance',help='Broken Arrow folder with the pinned native missions the scenario builder reads');p.add_argument('--build',type=int,required=True);p.add_argument('--famodels',help='new Mods/FAModels.dll for the complete package only (launcher assets package unchanged)');p.add_argument('--asset',action='append',default=[],help='PKGPATH=LOCALFILE model/texture file for the complete package only');a=p.parse_args()
@@ -358,7 +358,7 @@ with zipfile.ZipFile(base) as z:
     if MODEL_BUILD:
         sys.path.insert(0,str(ROOT/'tools/unit-animations'));import anim_hook
         print('Unit animations:',json.dumps(anim_hook.apply(override,z,drops,roc_hook.dev_version(V) or anim_hook.IN_RELEASES,out),ensure_ascii=False),flush=True)
-    assert all(n.startswith(('UserData/FAModels/','UserData/FAMusic/Voice/',anim_hook.DLL if MODEL_BUILD else 'UserData/FAModels/')) and n in z.namelist() and n not in override for n in drops),'--drop-assets: FAModels or FAMusic voice files of the base package only'
+    assert all(n.startswith(('UserData/FAModels/','UserData/FAMusic/Voice/',*((anim_hook.DLL,anim_hook.FIX_DLL) if MODEL_BUILD else ())))) and n in z.namelist() and n not in override for n in drops),'--drop-assets: FAModels or FAMusic voice files of the base package only'
     if a.famodels or a.asset or drops:
         fa=json.loads(z.read('UserData/FAAssets/manifest.json'))
         for k in override:

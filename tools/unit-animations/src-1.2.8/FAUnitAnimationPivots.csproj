@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>FAUnitAnimationPivots</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Deterministic>true</Deterministic>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="PivotDriver.cs" />
+    <Compile Include="BuilderHooks.cs" />
+    <Compile Include="DoorMotion.cs" />
+    <Compile Include="RotorMotion.cs" />
+    <Compile Include="SprutVisualRepair.cs" />
+    <Compile Include="NativeStationVisuals.cs" />
+    <Compile Include="NativeStationResolver.cs" />
+    <Compile Include="NativeStationTriangles.cs" />
+    <Reference Include="Unity.Addressables" HintPath="$(GameRoot)/MelonLoader/Il2CppAssemblies/Unity.Addressables.dll" Private="false" />
+    <Reference Include="Unity.ResourceManager" HintPath="$(GameRoot)/MelonLoader/Il2CppAssemblies/Unity.ResourceManager.dll" Private="false" />
+    <Reference Include="Il2CppDefaultEcs" HintPath="$(GameRoot)/MelonLoader/Il2CppAssemblies/Il2CppDefaultEcs.dll" Private="false" />
+    <Compile Include="GunPivot.cs" />
+    <Compile Include="BallisticDisplay.cs" />
+    <Compile Include="sam_field_visual.cs" />
+    <Compile Include="ZzcMuzzle.cs" />
+    <Compile Include="ZzcShotVisuals.cs" />
+    <Compile Include="PgzBattlePose.cs" />
+    <Compile Include="PgzTracks.cs" />
+    <Compile Include="HqTransportMount.cs" />
+    <Compile Include="HqTruckPose.cs" />
+    <Compile Include="TruckSaddleMesh.cs" />
+    <Compile Include="HqTransportLink.cs" />
+    <Compile Include="Hhq10Mount.cs" />
+    <Compile Include="HingeLink.cs" />
+    <Compile Include="FkCarriage.cs" />
+    <Compile Include="Hq11GroundClearance.cs" />
+    <Compile Include="StationBindPose.cs" />
+    <Reference Include="Il2CppBrokenArrow" HintPath="$(GameRoot)/MelonLoader/Il2CppAssemblies/Il2CppBrokenArrow.dll" Private="false" />
+    <Reference Include="UnityEngine.AnimationModule" HintPath="$(GameRoot)/MelonLoader/Il2CppAssemblies/UnityEngine.AnimationModule.dll" Private="false" />
+    <Reference Include="MelonLoader" HintPath="$(GameRoot)/MelonLoader/net6/MelonLoader.dll" Private="false" />
+    <Reference Include="0Harmony" HintPath="$(GameRoot)/MelonLoader/net6/0Harmony.dll" Private="false" />
+    <Reference Include="Il2CppInterop.Runtime" HintPath="$(GameRoot)/MelonLoader/net6/Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="Il2Cppmscorlib" HintPath="$(GameRoot)/MelonLoader/Il2CppAssemblies/Il2Cppmscorlib.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(GameRoot)/MelonLoader/Il2CppAssemblies/UnityEngine.CoreModule.dll" Private="false" />
+  </ItemGroup>
+</Project>

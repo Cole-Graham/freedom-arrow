@@ -17,7 +17,7 @@ How it works:
 - Every model build first undoes the previous add-on (models.json names and moved originals back), then applies it again,
   so a build over Assets that already had it gives the same result.
 """
-import hashlib, json, os, re, sys, tempfile, zipfile
+import hashlib, json, os, re, shutil, sys, tempfile, zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -26,10 +26,11 @@ from fam import split_fam                      # noqa: E402  focolate's FAM spli
 from paint_materials import repair_paint, PAINT_ATLASES  # noqa: E402
 
 DLL = 'Mods/FAUnitAnimationPivots.dll'
+FIX_DLL = 'Mods/FA099bAnimationFix.dll'   # focolate's kit 1.2.8 (2 Dec): wheel roll, muzzle flash, tracers; pairs with the pivots DLL
 FAM = 'UserData/FAModels/'
 MJ = FAM + 'models.json'
 SIDE = FAM + 'unit-animations.json'   # {unit: its align value before the add-on (null = no align key)}
-COPY = re.compile(r'_faa_[0-9a-f]+(?=\.(fam|mat\.json)$)')
+COPY = re.compile(r'_faa_[0-9a-z_]+(?=\.(fam|mat\.json)$)')   # _faa_<family>, kit 1.2.8: _faa_<family>_rev, _faa_field_rev, _faa_whl
 SCOPE = ()   # every rigged unit. Osama asked for the China units; focolate 30 Nov: "go ahead and add the animations for the remaining
 # non-Chinese units" (45 more). ('PLA ',) limits it to China again.
 # Osama 2 Dec 2026 00:2x: approved units ship in RC and release builds too ("animations that are not good enough to use right now ...
@@ -55,7 +56,9 @@ REJECT = {
 PREVIEW = {'DE Eurofighter Typhoon', 'DE Leopard 2A6', 'DE Leopard 2A7', 'DE Marder 1A3', 'DE Puma', 'DE PzH 2000', 'DE TPz Fuchs', 'DE Wiesel AWC',
            'F-2A', 'F-35B (ROKN)', 'FR Leclerc XLR', 'FR Mirage 2000D RMV', 'FR Panhard GD', 'FR Rafale C', 'K2 Black Panther', 'K200 KIFV',
            'K21 KNIFV', 'K263 Vulcan', 'KF-21 Block 1', 'KF-21 Boramae', 'M48A5K', 'Type 10', 'Type 16 MCV', 'Type 87 AW', 'Type 89 FV', 'Type 90',
-           'Type 93 Kin-SAM'}
+           'Type 93 Kin-SAM',
+           # UK Preview (spec 80, 1 Dec): focolate's kit 1.2.8 (2 Dec) rigs these too
+           'UK Challenger 2', 'UK Warrior', 'UK Warrior 2', 'UK Ajax', 'UK Bulldog'}
 # "remove all plane animations for now": every fixed-wing unit (jets, bombers, transports, drones), by its donor. Helicopters keep theirs.
 PLANE_DONORS = {'US_B2', 'US_F16block52', 'US_F16block70', 'US_FA18C', 'US_F35A', 'US_F35B', 'US_F22', 'US_C-130_Harvest_Hawk', 'RU_MIG29SMT',
                 'RU_SU27SM', 'RU_SU30SM', 'RU_SU34', 'RU_SU35', 'RU_SU-57', 'RU_TU22M3', 'RU_IL76MD', 'RU_Forpost', 'RU_Orion',
@@ -111,6 +114,69 @@ def _material(name, data):
 def _files(e): return {f for c in _cfgs(e) for f in [c.get('file'), c.get('battle'), *c.get('lods', [])] if f}
 
 
+def _kit(override, read, have, models, align, out):
+    """focolate's fix kit 1.2.8 (thread 1577711274374996149, FA--.zip sha256 542613c4..., 2 Dec 2026; "Can you finish this work?").
+    Runs his build_publisher.export + build_combined.wheel_overlay, unchanged, on the models the rigs step just made: revised
+    bindings, follow-up meshes, 748 wheel splits and barrel repairs. Every input is checked against his checksums; if one model
+    changed since his kit, the kit is skipped as a whole and the 1.2.7 copies stay. His data-table changes (merge_ztz80,
+    merge_launchers) are left out here: they change gameplay and wait for Osama or Lateralus (docs/engine/unit-animations.md).
+    Osama's 2 Dec review still applies: REJECT, PREVIEW, plane and TURN_ONLY units keep the entry and files they had before."""
+    import build_publisher, build_combined
+    game = Path(tempfile.mkdtemp(prefix='kit-game-', dir=out)); fam = game / build_publisher.MODELS; fam.mkdir(parents=True)
+    names = {f for e in models.values() for f in _files(e)}
+    for f in names:
+        for n in (f, f[:-4] + '.mat.json'):
+            if have(FAM + n):
+                v = override.get(FAM + n)
+                if isinstance(v, Path): os.symlink(v.resolve(), fam / n)
+                else: (fam / n).write_bytes(read(FAM + n))
+    (fam / 'models.json').write_text(json.dumps(models, ensure_ascii=False))
+    stage = Path(tempfile.mkdtemp(prefix='kit-out-', dir=out)) / 'overlay'
+    traverse, launchers = build_publisher.traverse, build_publisher.launchers
+    build_publisher.traverse = build_publisher.launchers = lambda *x: None   # data-table changes: not here
+    try:
+        build_publisher.export(game, stage); wheels = build_combined.wheel_overlay(game, stage)
+    except ValueError as x:
+        return {'applied': False, 'why': str(x)}
+    finally:
+        build_publisher.traverse, build_publisher.launchers = traverse, launchers
+    new = json.loads((stage / build_publisher.MODELS / 'models.json').read_bytes())
+    keep = [u for u in models if u in REJECT or u in PREVIEW or u in TURN_ONLY or _is_plane(u)]
+    held = set().union(set(), *(_files(models[u]) for u in keep))
+    out_dir = stage / build_publisher.MODELS; changed, units = 0, 0
+    whl = {}   # the kit writes wheel splits over some original names; they get their own name so the originals stay as they were
+    for f in sorted(p.name for p in out_dir.iterdir() if p.suffix == '.fam' and '_faa_' not in p.name):
+        if not have(FAM + f) or read(FAM + f) != (out_dir / f).read_bytes(): whl[f] = f[:-4] + '_faa_whl.fam'
+    for u, e in new.items():
+        if u in keep: continue
+        _rename(e, lambda f: whl.get(f, f))
+        if e == models[u]: continue
+        if u not in align: align[u] = models[u].get('align')
+        models[u] = e; units += 1
+    for p in out_dir.iterdir():
+        if p.name == 'models.json': continue
+        base = p.name.removesuffix('.mat.json').removesuffix('.fam')
+        if base + '.fam' in held and base + '.fam' not in whl: continue   # a held unit's file keeps its 1.2.7 content
+        dst = whl.get(base + '.fam', base + '.fam')[:-4] + p.name[len(base):]
+        override[FAM + dst] = p; changed += 1
+    for f, w in whl.items():   # a renamed wheel split keeps its original's material
+        m, n = FAM + f[:-4] + '.mat.json', FAM + w[:-4] + '.mat.json'
+        if n not in override and have(m): override[n] = read(m)
+    used = {f for e in models.values() for f in _files(e)}
+    for n in [n for n in override if n.startswith(FAM) and COPY.search(n)]:   # 1.2.7 copies the kit replaced
+        b = n[len(FAM):]; b = b[:-9] + '.fam' if b.endswith('.mat.json') else b
+        if b not in used: del override[n]
+    shutil.rmtree(game, ignore_errors=True)
+    return {'applied': True, 'units': units, 'files': changed, 'wheel_meshes': wheels, 'renamed_wheel_originals': len(whl), 'held': len(keep)}
+
+
+_CAT = []
+def _is_plane(unit):
+    if not _CAT: _CAT.append(json.loads(zipfile.ZipFile(HERE / 'animation.rigs').read('catalog.json')))
+    cat = _CAT[0]; hs = cat['units'].get(unit)
+    return bool(hs) and cat['families'][hs[0]].get('donor') in PLANE_DONORS
+
+
 def apply(override, z, drops, dev, scratch, store=STORE):
     """Change override (path -> bytes|Path) and drops (base files to remove) in place. Returns a summary dict."""
     names = set(z.namelist())
@@ -142,8 +208,9 @@ def apply(override, z, drops, dev, scratch, store=STORE):
     old = {n for n in set(override) | names if n.startswith(FAM) and COPY.search(n)}
     for n in old: override.pop(n, None)
     gone = sorted(n for n in old if n in names)
-    if DLL in override: del override[DLL]
-    if DLL in names: gone.append(DLL)
+    for d in (DLL, FIX_DLL):
+        if d in override: del override[d]
+        if d in names: gone.append(d)
     done, skipped, files, moved = [], {}, 0, {}
     if dev:
         rigs = zipfile.ZipFile(HERE / 'animation.rigs'); cat = json.loads(rigs.read('catalog.json'))
@@ -203,6 +270,7 @@ def apply(override, z, drops, dev, scratch, store=STORE):
             if not cat['families'][hs[0]]['preserveAlign']: e['align'] = False
             done.append(unit)
             src.clear()   # one unit's source models in memory at a time
+        kit = _kit(override, read, have, models, align, out)
         # 2. Move, not copy (focolate 30 Nov: "Is it really necessary to keep all those model copies?"): an original that no
         # models.json entry or infantry list still names leaves the pack. The deck store keeps it for the next build and for releases.
         keep = set().union(*(_files(x) for x in models.values()))
@@ -216,6 +284,7 @@ def apply(override, z, drops, dev, scratch, store=STORE):
             if FAM + f in override: del override[FAM + f]
             if FAM + f in names and FAM + f not in drops: gone.append(FAM + f)
         override[DLL] = (HERE / 'FAUnitAnimationPivots.dll').read_bytes()
+        if kit.get('applied'): override[FIX_DLL] = (HERE / 'FA099bAnimationFix.dll').read_bytes()
         override[SIDE] = (json.dumps({'align': align, 'moved': moved}, indent=1, ensure_ascii=False, sort_keys=True) + '\n').encode()
         gone = [n for n in gone if n not in override]
         drops[:] = [n for n in drops if n not in override]
@@ -224,6 +293,6 @@ def apply(override, z, drops, dev, scratch, store=STORE):
     final = {n for n in (names | set(override)) - set(drops)}
     for e in models.values():
         for f in _files(e): assert FAM + f in final, ('unit animations: models.json names a missing file', f)
-    if not dev: assert not [n for n in final if COPY.search(n) or n in (DLL, SIDE)], 'unit animation files left in a release/RC package'
+    if not dev: assert not [n for n in final if COPY.search(n) or n in (DLL, FIX_DLL, SIDE)], 'unit animation files left in a release/RC package'
     return {'units': len(done), 'files': files, 'originals_moved_out': len(moved), 'originals_restored': restored,
-            'skipped': skipped, 'undone_entries': undone, 'removed_from_base': len(gone)}
+            'skipped': skipped, 'undone_entries': undone, 'removed_from_base': len(gone), 'kit_1_2_8': kit if dev else None}

@@ -39,3 +39,42 @@ Nothing in the game data changes: the add-on only moves parts of our replacement
 - A second dev pass over the first gives the same file set and models.json (originals read from the store); a release pass
   gives back the 0.2.124 file set, models.json and every .fam byte for byte.
 - Not yet seen in game; FPS with the add-on (China 5v5 Skirmish) not measured.
+
+## Fix kit 1.2.8 (focolate, 2 Dec 2026; in the build from 3 Dec)
+**Short answer:** focolate's fix pack (thread 1577711274374996149, `FA--.zip` sha256 `542613c4…`) now runs inside every model build,
+right after the 1.2.7 rigs. It adds revised bindings, follow-up meshes, 748 wheel splits, 14 barrel repairs, the 1.2.8 pivots DLL
+and a second DLL, `Mods/FA099bAnimationFix.dll` (wheel roll, muzzle-flash and tracer placement; visual only, on the cosmetic list).
+Osama's 2 Dec review still applies. His data-table changes are **not** in the build: they wait for Osama or Lateralus (below).
+
+---
+- **Code:** `anim_hook._kit()` calls focolate's own `build_publisher.export` and `build_combined.wheel_overlay`, unchanged, on a
+  temporary tree of the models the rigs step just made. Every input is checked against his sha256 list. If any one model changed
+  since his kit, the kit is skipped as a whole (build log `kit_1_2_8.applied: false`) and the 1.2.7 copies stay.
+- **Held units** keep their 1.2.7 entry and files: `REJECT` (11), `PREVIEW` (now with UK Challenger 2, Warrior, Warrior 2, Ajax,
+  Bulldog), `TURN_ONLY` (3) and planes; 94 entries on 0.9.10 data. The kit's own release would re-animate all of them: its QA table
+  calls the rejected units "original whole model selected" and puts back the exact files Osama rejected.
+- **Wheel splits over original names:** the kit writes 20 wheel meshes under the original file names (Catalogue ZBD-05, PHZ-11 and three UK
+  units). The hook renames them `<model>_faa_whl.fam` (with a copy of the material), so the originals in the pack stay as they were and
+  the next build's checksum test still passes. A held unit that shares the file (ZBD-86G shares `m_zbd86`) keeps the plain original.
+- **Names:** the undo pattern is now `_faa_[0-9a-z_]+` (`_faa_<family>`, `_faa_<family>_rev`, `_faa_field_rev`, `_faa_whl`).
+- **Not used from the kit:** its new `animation.rigs` (the binding recipes are made against our 1.2.7 copies, so the 1.2.7 rigs stay),
+  `merge_ztz80` / `merge_launchers` (data tables), and its manifest update (package.py makes its own).
+- **Driver sources:** `tools/unit-animations/src-1.2.8/` (C#, focolate's notes `整合交付.md`, `开发者说明.md`).
+
+### Verified (3 Dec 2026, deck, against Assets 0.2.137 = live 0.9.10)
+- Kit applied: 23 entries changed, 1,101 files, 748 wheel meshes, 20 wheel originals renamed, 94 held.
+- Every file of every non-held unit (1,284) is byte-identical to focolate's own `build_combined.py` output on the same input.
+- Held units: entries and all their files identical to 0.9.10.
+- A second build over the first gives the same models.json and the same bytes for every referenced file.
+- Both DLLs resolve every game reference on BA 27034064 and 27085931 (pivots 181/181, fix 67/67). The DLLs were not rebuilt from source.
+- Not yet seen in game.
+
+### Waiting for Osama or Lateralus: focolate's data-table changes (gameplay)
+These are in his kit (`merge_ztz80.py`, `merge_launchers.py`) and change the build code, so they are not applied:
+- Turret traverse: PLZ-70 360° → ±22.5° (player request in his QA table); PLZ-83 ±15° → 360°; PTL-02 ±10° → 360°;
+  Catalogue Type 59D (unit 1061 only, new turret 2091061) ±10° → 360°.
+- Vertical launch: HQ-9A, HQ-9B, HQ-11, HQ-16 weapons `IsVerticalLauncher` true, elevation −10°…90°; HQ-9 launcher turrets fixed
+  (no traverse) on the S-300PM model. Without this, his driver shows the tubes upright while the missile still leaves at the old angle.
+- PHL-03: own copies of the Smerch turret rows (3901300–3901303, weapons 3901304–3901307); the Smerch itself is unchanged.
+- ZBD-86 Recon: HJ-73 on its own mount (turret 2018885); "no ATGM" uses the empty pylon 160. (ZBD-86G / Recon animations are held anyway.)
+- None of the new IDs clash with 0.9.10-dev data or the reserved ROC, Light Brigade, UK or SCORPION blocks.
