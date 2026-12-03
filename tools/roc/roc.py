@@ -62,7 +62,7 @@ CARDS = {
     'ROC Reserver': ('Reserver', 407, 'Reserve Marines', 45),
     'ROC Reserver Kestrel': ('Reserver Kestrel', 407, 'Reserve Marines', 50),
     'ROC SF Scout': ('Reserve Scout', 65, 'Cavalry Scouts', 35),   # Tim Gery 30 Nov 02:3x: 35 points   # Tim Gery 30 Nov 02:2x (#roc): "Convert SF Scout to Reserve Scout" (key kept so IDs stay)
-    'ROC SF Section': ('SF Section', 276, 'Pararescue', 100),
+    'ROC SF Section': ('SF Section', 276, 'Pararescue', 70),   # Tim Gery 3 Dec 01:0x (#roc): cost 100 -> 70
     'ROC SF Snipers': ('SF Snipers', 278, 'Army Snipers', 70),
     'ROC SF Snipers M107': ('SF Snipers M107', 340, 'Army Snipers', 85),
     # Shawn 26 Nov 19:56 PST "Please procced with Hsiung Feng IIE" (sheet row 20: template 9K720 Iskander). Added last, so earlier unit IDs stay.
