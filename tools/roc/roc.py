@@ -627,7 +627,8 @@ WEAPON_EDIT = {'T-112': {'TimeBetweenBurstsMin': 2.62, 'TimeBetweenBurstsMax': 2
                'DMS FIM-92K': {'HUDName': 'FIM-92K'}}
 # Tim Gery 30 Nov 06:5x (#roc): "Change Kestrel-1 to affect only vehicles and helicopters": TargetType 47 (the M72 HEDP mask, infantry
 # bit 2 set) -> 45, the vanilla AT-rocket mask (Kestrel-2 / AT4: ground position, vehicle, helicopter, ship; no infantry).
-AMMO_EDIT = {'Kestrel-1': {'HUDName': '66mm HEAT (Kestrel)', 'Damage': 7.0, 'PenetrationAtMinRange': 325.0, 'PenetrationAtGroundRange': 325.0,
+# Tim Gery 3 Dec 04:5x (#roc): "Change the armor penetration depth of the Kestrel-1 to 350mm" (325 -> 350, close and long range)
+AMMO_EDIT = {'Kestrel-1': {'HUDName': '66mm HEAT (Kestrel)', 'Damage': 7.0, 'PenetrationAtMinRange': 350.0, 'PenetrationAtGroundRange': 350.0,
                            'DispersionHorizontalRadius': 1.7, 'DispersionVerticalRadius': 1.7, 'TargetType': 45},
              # ROC checklist 30 Nov: "Kestrel 2 to 600mm penetration" (its own copy of the AT4-CS RS 84mm HEAT round, 450 -> 600)
              'Kestrel-2': {'HUDName': '84mm HEAT (Kestrel-2)', 'PenetrationAtMinRange': 600.0, 'PenetrationAtGroundRange': 600.0},
