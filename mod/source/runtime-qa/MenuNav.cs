@@ -64,6 +64,23 @@ static class MenuNav
         MelonLogger.Msg($"FREEDOM_ARROW_MENU {what} rewired on '{b.name}': {n} persistent listener(s) off [{string.Join(", ",gone)}], runtime listeners removed{(others.Count>0?", other components: "+string.Join(", ",others):"")}");
         return true;
     }
+    // dev.7 test (Lateralus 2 Dec 17:2x, "multiplayer doesn't go to the mod lobbies screen"): PlayTab.Initialize never ran after the hook
+    // (no rewire line in his log), so the card is now found from Tick, once a second in the main menu, until it is rewired.
+    static float nextCardScan;
+    static void CardScan()
+    {
+        if(Time.unscaledTime<nextCardScan)return;nextCardScan=Time.unscaledTime+1f;
+        if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="Hangar_Scene")return;
+        var b=MpButton();if(b==null||rewired.Contains(b.Pointer))return;
+        PlayTab pt=null;try{pt=b.GetComponentInParent<PlayTab>(true);}catch{}
+        if(pt!=null)PlayTabReady(pt);else RewireCard(b);
+    }
+    static void RewireCard(Button b)
+    {
+        if(!ModLobbiesPage.Ready)return;
+        if(Rewire(b,"Multiplayer card",()=>{guardUntil=Time.unscaledTime+1.5f;if(!ModLobbiesPage.Open("Play > Multiplayer"))OpenArrowQueueWindow("Play > Multiplayer");}))
+            Health("multiplayer_card",true,"rewired on '"+b.name+"'");
+    }
     static void PlayTabReady(PlayTab __instance)
     {
         try
@@ -73,8 +90,8 @@ static class MenuNav
             Transform card=null;foreach(var t in c.GetComponentsInChildren<Transform>(true))if(t.name==MpCard){card=t;break;}
             var b=card==null?null:card.GetComponentInChildren<Button>(true);
             if(b==null){Health("multiplayer_card",false,"no Button under '"+MpCard+"'");return;}
-            if(!ModLobbiesPage.Ready)return;   // the game's list stays (logged at start)
-            Rewire(b,"Multiplayer card",()=>{guardUntil=Time.unscaledTime+1.5f;if(!ModLobbiesPage.Open("Play > Multiplayer"))OpenArrowQueueWindow("Play > Multiplayer");});
+            if(rewired.Contains(b.Pointer))return;
+            RewireCard(b);
         }
         catch(Exception e){Health("multiplayer_card",false,e.Message);}
     }
@@ -126,6 +143,7 @@ static class MenuNav
     public static void Tick()
     {
         ModLobbiesPage.Tick();
+        try{CardScan();}catch(Exception e){nextCardScan=Time.unscaledTime+10f;MelonLogger.Warning("FREEDOM_ARROW_MENU card scan: "+e.Message);}
         WalkTick();
     }
 

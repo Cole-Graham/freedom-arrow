@@ -298,31 +298,43 @@ static partial class RankedMenu
         var id=d==null?IntPtr.Zero:d.Pointer;
         if(id==shownDeck)return;shownDeck=id;
         if(d==null){if(Alive(deckPrev))deckPrev.SetActive(false);return;}
-        if(!MakePreview())return;
-        try{deckPrev.SetActive(true);deckPrevC.Init(d,true,true,false,false);deckPrev.transform.SetAsLastSibling();}
-        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED_PAGE deck preview: "+e.Message);deckPrev.SetActive(false);}
+        // dev.7 test (Lateralus 2 Dec 17:2x, "the deck preview on mouse hover ... is broken now"): the copy came from the lobby's team panel
+        // ('Deck Preview RightTeam'), whose DeckPreview.Init -> SetPreviewError hits a null UiInput (NullReferenceException every hover). A copy
+        // that throws is now dropped and the next source is tried (Arsenal / scenario editor previews), once each; the bad source is logged.
+        for(int attempt=0;attempt<4;attempt++)
+        {
+            if(!MakePreview())return;
+            try{deckPrev.SetActive(true);deckPrevC.Init(d,true,true,false,false);deckPrev.transform.SetAsLastSibling();return;}
+            catch(Exception e)
+            {
+                MelonLogger.Warning($"FREEDOM_ARROW_RANKED_PAGE deck preview from '{prevSource}' failed ({e.GetType().Name}); trying another source");
+                badSources.Add(prevSource);try{UnityEngine.Object.Destroy(deckPrev);}catch{}deckPrev=null;deckPrevC=null;
+            }
+        }
     }
     // A copy of the game's own DeckPreview: the lobby team panel's if one is loaded, else any other (Arsenal / scenario panels).
+    static readonly HashSet<string> badSources=new();static string prevSource="";
     static bool MakePreview()
     {
         if(Alive(deckPrev)&&deckPrevC!=null)return true;
         if(deckPrevFailed||!Alive(root))return false;
         try
         {
-            DeckPreview best=null;int bestScore=-1;var seen=new List<string>();
+            DeckPreview best=null;int bestScore=-1;var seen=new List<string>();string bestPath="";
             foreach(var o in Resources.FindObjectsOfTypeAll(Il2CppType.Of<DeckPreview>()))
             {
                 var p=o.TryCast<DeckPreview>();if(p==null)continue;
                 string path="";for(var t=p.transform;t!=null;t=t.parent)path=t.name+"/"+path;
                 int score=path.Contains("TeamPanel")?3:path.Contains("Lobby")?2:p.gameObject.scene.IsValid()?1:0;
                 seen.Add(score+":"+path);
-                if(score>bestScore){best=p;bestScore=score;}
+                if(badSources.Contains(path))continue;
+                if(score>bestScore){best=p;bestScore=score;bestPath=path;}
             }
             MelonLogger.Msg("FREEDOM_ARROW_RANKED_PAGE deck previews found: "+(seen.Count==0?"none":string.Join(" | ",seen.Take(8))));
             if(best==null){deckPrevFailed=true;return false;}
             var tr=best.GetComponent<RectTransform>();float tw=tr!=null?tr.rect.width:0,th=tr!=null?tr.rect.height:0;
             if(tw<200||th<200){tw=1130;th=690;}
-            deckPrev=UnityEngine.Object.Instantiate(best.gameObject,root,false);deckPrev.name="FA_RankedDeckPreview";
+            deckPrev=UnityEngine.Object.Instantiate(best.gameObject,root,false);deckPrev.name="FA_RankedDeckPreview";prevSource=bestPath;
             deckPrevC=deckPrev.GetComponent<DeckPreview>();
             var rt=deckPrev.GetComponent<RectTransform>();
             rt.anchorMin=rt.anchorMax=new Vector2(0,1);rt.pivot=new Vector2(0,1);rt.sizeDelta=new Vector2(tw,th);
