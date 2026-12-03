@@ -658,8 +658,9 @@ SQUADS = {
     # ROC checklist 30 Nov: "Marines split, Multipurpose replace Kestrel 1 with APILAS" (the base Marine loadout; same 6 carriers)
     'ROC Marine': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 3), ('APILAS', 6)], {'M4A1': 3600, 'T75': 3600, 'M203': 144, 'APILAS': 6}),
     # Tim Gery 2 Dec: one T-112 -> T112 DMR (100 rounds a man, as the REPR-20); T-112 stays 600 a man
-    'ROC Mech. Riflemen T112': (6, 8, [('T-112', 3), ('T112 DMR', 1), ('T75', 1), ('T74', 1)], [('MGL-140', 1), ('Kestrel-1', 4)],
-                                {'T-112': 1800, 'T112 DMR': 120, 'T75': 1200, 'T74': 1200, 'MGL-140': 120, 'Kestrel-1': 4}),   # Tim Gery 2 Dec 20:5x: DMR 100 -> 120
+    # Tim Gery 3 Dec 04:4x (#roc): "Change the ROC Rifleman T112 ... to carry 5 Kestrel-1": 4 -> 5 carriers, 1 each (MGL-140 + 5 = 6 men)
+    'ROC Mech. Riflemen T112': (6, 8, [('T-112', 3), ('T112 DMR', 1), ('T75', 1), ('T74', 1)], [('MGL-140', 1), ('Kestrel-1', 5)],
+                                {'T-112': 1800, 'T112 DMR': 120, 'T75': 1200, 'T74': 1200, 'MGL-140': 120, 'Kestrel-1': 5}),   # Tim Gery 2 Dec 20:5x: DMR 100 -> 120
     'ROC Mech. Riflemen': (6, 8, [('T91', 4), ('T75', 2)], [('T85', 2), ('M72A4 LAW', 4)], {'T91': 2400, 'T75': 2400, 'T85': 96, 'M72A4 LAW': 4}),
     # Tim Gery 3 Dec 02:2x (#roc): "the Reserve Marine's M72A3 has been changed to the Kestrel-1" (same 3 carriers, 1 each)
     'ROC Reserve Marine': (10, 6, [('M4A1', 7), ('T74', 3)], [('Kestrel-1', 3)], {'M4A1': 3600, 'T74': 3600, 'Kestrel-1': 3}),
