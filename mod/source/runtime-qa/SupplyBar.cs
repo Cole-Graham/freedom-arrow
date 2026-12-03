@@ -58,9 +58,11 @@ static class SupplyBar
                 var view=NativeEcs.Read<UnitLabelComponent>(e).Label?._label;var border=view?.BorderImage;if(border==null)continue;
                 int key=e.GetHashCode();seen.Add(key);
                 if(!bars.TryGetValue(key,out var b)||b.Root==null||b.Label!=view.Pointer){if(b?.Root!=null)UnityEngine.Object.Destroy(b.Root);bars[key]=b=Make(border.rectTransform,view.Pointer);}
-                Layout(b,border.rectTransform);
+                // 0.9.11-dev.2 (Lateralus 3 Dec 14:5x, screenshot: big green squares): Layout returned before sizing every time, so each bar kept
+                // Unity's default 100 x 100 rect on the label. A bar is now shown only after Layout has sized it.
+                bool sized=Layout(b,border.rectTransform);
                 b.FillRt.anchorMax=new Vector2(1f,ratio);
-                if(!b.Root.activeSelf)b.Root.SetActive(true);
+                if(b.Root.activeSelf!=sized)b.Root.SetActive(sized);
             }
             foreach(var k in bars.Keys.ToList())if(!seen.Contains(k)){var b=bars[k];if(b.Root!=null)UnityEngine.Object.Destroy(b.Root);bars.Remove(k);}
         }
@@ -71,7 +73,8 @@ static class SupplyBar
     static void Clear(){foreach(var b in bars.Values)if(b.Root!=null)UnityEngine.Object.Destroy(b.Root);bars.Clear();}
     static Bar Make(RectTransform parent,IntPtr label)
     {
-        var root=new GameObject("FA_SupplyBar");var rt=root.AddComponent<RectTransform>();rt.SetParent(parent,false);
+        var root=new GameObject("FA_SupplyBar");root.SetActive(false);var rt=root.AddComponent<RectTransform>();rt.SetParent(parent,false);
+        rt.sizeDelta=Vector2.zero;
         var outline=root.AddComponent<Image>();outline.color=Color.black;outline.raycastTarget=false;
         var inner=new GameObject("Back");var irt=inner.AddComponent<RectTransform>();irt.SetParent(rt,false);
         var back=inner.AddComponent<Image>();back.color=Empty;back.raycastTarget=false;
@@ -84,14 +87,21 @@ static class SupplyBar
     // Size in screen pixels (Lateralus 3 Dec, after dev.1): 6 x 35 px with a 1 px black outline and a 4 px gap at 1440p, scaled by screen
     // height (4K: 9 x 53, outline 2, gap 6), top aligned with the label's top so it covers the label's flat side only. dev.1 sized it from
     // the whole label rect, and its "(RectTransform)transform" cast threw in IL2CPP before layout, so the first bars kept the default size.
-    static void Layout(Bar b,RectTransform border)
+    static bool layoutSaid;
+    // Screen pixels per local unit of the label: from the label's corners on screen; if that gives nothing (dev.2: no size line at all, so
+    // every call returned early), from the transform scale on a screen-space-overlay canvas, where world units are screen pixels.
+    static bool Layout(Bar b,RectTransform border)
     {
-        float h=border.rect.height;if(!(h>0f))return;
+        float h=border.rect.height;
+        var canvas=border.GetComponentInParent<Canvas>();var mode=canvas!=null?canvas.renderMode:RenderMode.ScreenSpaceOverlay;
+        var cam=canvas==null||mode==RenderMode.ScreenSpaceOverlay?null:canvas.worldCamera??Camera.main;
         var c=new Vector3[4];border.GetWorldCorners(c);
-        var cam=border.GetComponentInParent<Canvas>()?.worldCamera;
         float screenH=Mathf.Abs(RectTransformUtility.WorldToScreenPoint(cam,c[1]).y-RectTransformUtility.WorldToScreenPoint(cam,c[0]).y);
-        if(!(screenH>0f))return;
-        float pxPerUnit=screenH/h;                                // screen pixels per local unit
+        float pxPerUnit=h>0f&&screenH>0f?screenH/h:0f;string how="corners";
+        if(!(pxPerUnit>0f)&&mode==RenderMode.ScreenSpaceOverlay){pxPerUnit=Mathf.Abs(border.lossyScale.y);how="scale";}
+        if(!layoutSaid){layoutSaid=true;MelonLogger.Msg($"FREEDOM_ARROW_SUPPLY_BAR layout: canvas {mode}, camera {(cam!=null?cam.name:"none")}, label rect height {h:0.##}, on screen {screenH:0.#} px, scale {border.lossyScale.y:0.####}, {pxPerUnit:0.####} px per unit ({how})");}
+        if(!(pxPerUnit>0f)||float.IsInfinity(pxPerUnit))return false;
+        if(!(h>0f))h=screenH/pxPerUnit;
         float k=Screen.height/1440f;                              // Lateralus measured at 1440p
         float px(float refPx,float min)=>Mathf.Max(min,Mathf.Round(refPx*k))/pxPerUnit;   // whole screen pixels, in local units
         float outline=px(RefOutline,1f);
@@ -100,5 +110,6 @@ static class SupplyBar
         rt.anchorMin=rt.anchorMax=new Vector2(0f,1f);rt.pivot=new Vector2(1f,1f);
         rt.sizeDelta=new Vector2(px(RefWidth,3f),px(RefHeight,10f));rt.anchoredPosition=new Vector2(-px(RefGap,1f),0f);
         b.Inner.offsetMin=new Vector2(outline,outline);b.Inner.offsetMax=new Vector2(-outline,-outline);
+        return true;
     }
 }
