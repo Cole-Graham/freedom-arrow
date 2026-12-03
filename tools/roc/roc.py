@@ -142,10 +142,11 @@ MERGES = [('ROC Mech. Riflemen', 'ROC Mech. Riflemen T112', 'T112 / Kestrel'),
 # Option picture and label from the Stryker ICV weapon options (9 M2, 10 Mk19, 15 Bushmaster). (base card, [(variant card, label, picture option)])
 # Shawn 28 Nov 21:5x: add-on armour option on the CM-32/33/34: front 100 KE / 200 HEAT, sides 60 / 60 (rear, top as the base). Slot and option rows
 # copy the parent Stryker ICV's armour slot. Tim Gery 1 Dec: kit +15 -> +10 points; armour values stay unchanged.
+# Tim Gery 3 Dec (#roc): "Adjust the add-on armor for the CM32, CM33, and CM34: 120 KE / 240 CE on the front, and 80 KE / 80 CE on the sides."
 ARMOR_KIT = {'cards': ['ROC CM-32', 'ROC CM-33', 'ROC CM-34'], 'label': 'Add-on Armor', 'cost': 10,
-             'values': {'KinArmorFront': 100, 'HeatArmorFront': 200, 'KinArmorSides': 60, 'HeatArmorSides': 60}}
+             'values': {'KinArmorFront': 120, 'HeatArmorFront': 240, 'KinArmorSides': 80, 'HeatArmorSides': 80}}
 # Tim Gery 3 Dec (#roc): "Adjusted the base armor for the CM32/CM33/CM34: 80 KE / 200 CE on the front, and 60 KE / 60 CE on the sides." Each card's own
-# default armour row (the standard option); rear, top, HP and the Add-on Armor kit (100/200, 60/60) unchanged. Set at the end of apply (no new rows).
+# default armour row (the standard option); rear, top and HP unchanged. Set at the end of apply (no new rows).
 BASE_ARMOR = {'cards': ARMOR_KIT['cards'], 'values': {'KinArmorFront': 80, 'HeatArmorFront': 200, 'KinArmorSides': 60, 'HeatArmorSides': 60}}
 VARIANTS = [('ROC CM-32', 'M2 Browning', 9, [('ROC CM-33', 'T91 40mm AGL', 10), ('ROC CM-34', 'Bushmaster II', 15)])]
 # Tim Gery 2 Dec 20:3x: M2 only. The slot is still made, then removed (apply), so the option IDs after it do not move (saved decks keep them).
