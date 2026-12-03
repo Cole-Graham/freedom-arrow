@@ -47,3 +47,12 @@ Code: `mod/source/conquest/DeployReady.cs`, hub `GameHub.DeployReady` (`mod/matc
   stood at 42:59 for 2 min (and scoring started 2 min late) until the native time fell below 45:00.
 - Replays: ArrowReplay's `ScenarioPause` keeps a "held" flag from the script's pause node and re-pauses on every `UpdateReplayGameTime` until the
   node's own unpause. The release now calls `ArrowReplay.ScenarioPause.Reset()` and then `NetworkRoomService.UpdateReplayGameTime()`.
+
+## Clock after an early start (dev.10 test, 2 Dec 20:1x)
+
+- Measured (Lateralus's dev.10 log, fight 10020274): the native GameMode countdown stays at the full time (2700 FA seconds) until the whole 3:00
+  deployment has passed, also after an early ready start. dev.6/dev.10 took "native - saved seconds", which stood still at 42:59 / 42:23.
+- Now FA counts the battle itself after an early start: live = wall time since the pause was released (`readyGoAt`), replay = replay clock since
+  the recorded release (`ReplayDeployElapsed() - deploySeconds`). FA ends the match from its own clock (ModeControls), so the battle lasts 45:00.
+- Replay ready events are read against `ReplayDeployElapsed()` (seconds since the replay's deployment began), not `3:00 - left`, because the
+  replay's `left` counts down from the recorded length.

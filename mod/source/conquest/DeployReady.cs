@@ -22,6 +22,22 @@ public sealed partial class Prototype
     static long NowMs()=>DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     internal static bool ReadyEnded=>readyEnded;
     static double readyEarly;   // seconds of the 3:00 left when everyone was ready
+    static float readyGoAt=-1;  // Time.unscaledTime when the early start released the pause (live)
+    // dev.10 test (Lateralus 2 Dec 20:1x, "it started at 43:23"): the native clock does not run before the full 3:00 of deployment has passed
+    // (his log: native remaining stayed 2700 for 60 s after the early go, live and replay), so "native - saved seconds" stood still at 42:23.
+    // After an early start FA counts the battle itself from the moment the pause was released: live = wall time since the go, replay = replay
+    // clock since the recorded release. FA ends the match from its own clock (ModeControls), so the battle is 45:00 either way.
+    internal static double? BattleSinceEarlyGo()
+    {
+        if(InReplay())
+        {
+            GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GameMode.GameModeService>(out var g,false);
+            var r=MatchRecord.ForReplay(g?._networkRoomService?.State?.FightId??0);
+            if(r==null||r.deploySeconds<=0||r.deploySeconds>=config.OnlineDeploySeconds)return null;
+            return ReplayDeployElapsed() is double e?Math.Max(0,e-r.deploySeconds):null;
+        }
+        return readyGoAt>=0?Math.Max(0,Time.unscaledTime-readyGoAt):null;
+    }
     // live: from this match; replay: from the match record (the replay's clock needs the same shift)
     internal static double ReadyEarly=>readyEarly>0?readyEarly:ReplayEarly();
     static double ReplayEarly()
@@ -58,7 +74,7 @@ public sealed partial class Prototype
         replayCountdown=-1;replayN=0;replayNeed=0;
         GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GameMode.GameModeService>(out var g,false);
         var ev=MatchRecord.ForReplay(g?._networkRoomService?.State?.FightId??0)?.ready;if(ev==null||ev.Count==0)return;
-        double t=config.OnlineDeploySeconds-left;double start=-1;
+        double t=ReplayDeployElapsed()??(config.OnlineDeploySeconds-left);double start=-1;
         foreach(var e in ev)
         {
             if(e.t>t)break;
@@ -69,7 +85,7 @@ public sealed partial class Prototype
     }
     static void ResetReady(IntPtr session)
     {
-        recN=-1;recNeed=-1;replayCountdown=-1;replayN=0;replayNeed=0;
+        recN=-1;recNeed=-1;replayCountdown=-1;replayN=0;replayNeed=0;readyGoAt=-1;
         readySession=session;myReady=false;readyEnded=false;readyHub=false;readyCount=0;readyNeed=0;goAtLocal=0;lastBeepSecond=-1;nextDoubleBeep=-1;readyLogged=false;readyEarly=0;desired=-1;
     }
     // every frame (OnUpdate): poll, count down, beep, release the pause at go
@@ -127,7 +143,7 @@ public sealed partial class Prototype
             if(sec!=lastBeepSecond&&sec>=1&&sec<=10){lastBeepSecond=sec;FreedomArrow.AlertSounds.Beep();}
             if(s<=0)
             {
-                readyEnded=true;readyEarly=Math.Max(0,left.Value);
+                readyEnded=true;readyEarly=Math.Max(0,left.Value);readyGoAt=Time.unscaledTime;
                 // for the replay of this match: how long the deployment pause really lasted (MatchRecord.cs)
                 MatchRecord.Deployment(onlineSetupStart>=0?Time.unscaledTime-onlineSetupStart:config.OnlineDeploySeconds-readyEarly);
                 if(session.IsPaused)session.IsPaused=false;

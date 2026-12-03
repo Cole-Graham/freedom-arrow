@@ -212,6 +212,16 @@ public sealed partial class Prototype
         double left=deploy-(t-replayDeployStartMs)/1000.0;
         return left>0?left:null;
     }
+    // dev.10 test (Lateralus 2 Dec 20:1x): seconds since the replay's deployment began, on the replay clock (null before / outside it). ReplaySetupLeft
+    // counts down from the RECORDED length (22.9 s), so "3:00 - left" was 157 s off and every recorded ready event looked already past.
+    static double? ReplayDeployElapsed()
+    {
+        if(replayDeployStartMs<0)return null;
+        Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Replay.ReplayService rs=null;
+        try{GameServices.TryGetService(out rs,false);}catch{}
+        if(rs==null)return null;
+        double s=(rs.TimeMs-replayDeployStartMs)/1000.0;return s<0?null:s;
+    }
     static double? OnlineSetupLeft()
     {
         if(ReadyEnded)return null;
