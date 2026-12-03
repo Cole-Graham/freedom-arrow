@@ -13,7 +13,7 @@ Lateralus asked on 2 Dec 2026 to overhaul how FA menus work after the Skirmish l
 3. **One way to draw: uGUI from the game's font.**
    - **Full pages:** `FaPage` puts a page beside the main menu tabs' content, as the Ranked page does. It deselects the game's tabs, and a game tab click hides it. Only one full page is shown at a time; the Ranked page counts.
    - **Popups:** `FaUi.Overlay` gives a screen-space canvas at the game's 1920x1080 reference, used for the party-size warning.
-   - **Small controls:** made beside the game's own controls. The "Show in Mod Lobbies list" box sits next to the hidden Private button.
+   - **Small controls:** made beside the game's own controls. The "Show in Mod Lobbies list" box sits next to the hidden Private button. It starts ticked, except for the 1-player vs AI lobby the Play tab's Skirmish button makes (a prefix on `PlayTabSkirmishButton.OnClick` marks the next lobby within 30 s; Lateralus 3 Dec 2026).
    - **IMGUI:** only the Ranked overlay fallback and in-battle overlays still use it.
 4. **ArrowQueue is the data and network layer only.** The FA Mod Lobbies page uses these:
    - **Lobby list:** `Api.Lobbies`

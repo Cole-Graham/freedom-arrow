@@ -21,6 +21,8 @@ static class ModLobbyNoGroup
     static bool Ranked()=>(fMode.GetValue(null) as string)?.StartsWith("r",StringComparison.Ordinal)==true;
     static bool hidden,showBox;static long boxLobby;static RectTransform privateButton;static GUIStyle boxStyle;
     static bool PrivateLobby()=>hidden;
+    static float skirmishAt=-100f;
+    static void SkirmishClicked(){skirmishAt=Time.unscaledTime;}
     static void ForcePrivate(ref bool isPrivateLobby){if(!isPrivateLobby){isPrivateLobby=true;MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: lobby created private (mod lobbies stay out of the game's own list)");}}
     static void HidePrivate(Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.Lobby.LobbySettings __instance)
     {
@@ -91,7 +93,15 @@ static class ModLobbyNoGroup
         {
             bool inLobby=B(pInLobby);
             if(!inLobby){listedByUs=false;showBox=false;return;}
-            long id=LobbyId();if(id!=boxLobby){boxLobby=id;hidden=false;privateButton=null;}   // each new lobby starts listed
+            // Lateralus 3 Dec 2026 (thread Lateralus3): "for 1 player PvE lobbies created through skirmish button, the Show in Mod Lobbies
+            // checkbox should be unticked by default". A lobby that opens within 30 s of the Play tab's Skirmish click (LocalSkirmish turns that click
+            // into a private 1-player vs AI lobby) starts unticked; every other new lobby starts listed. The host can tick it.
+            long id=LobbyId();
+            if(id!=boxLobby&&id!=0)
+            {
+                boxLobby=id;privateButton=null;hidden=Time.unscaledTime-skirmishAt<30f;skirmishAt=-100f;
+                if(hidden)MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: Skirmish lobby: Show in Mod Lobbies starts unticked");
+            }
             var probe=new object[]{null};
             // Lateralus 29 Nov 2026: "make sure this tick box doesn't appear in ranked lobbies": a ranked lobby (RankedLobby.cs follows the hub's
             // match) never shows it, whether or not a search is active
@@ -174,6 +184,9 @@ static class ModLobbyNoGroup
             // made invisible and unclickable (it keeps its place, and our box is drawn there), and every lobby is created private.
             h.Patch(AccessTools.Method(typeof(Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.Lobby.LobbySettings),"Init"),postfix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(HidePrivate)));
             h.Patch(AccessTools.Method(typeof(Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyLauncher),"CreateLobby"),prefix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(ForcePrivate)));
+            var sk=AccessTools.Method(typeof(Il2CppBrokenArrow.BrokenArrow.Client.Ecs.UI.Menu.PlayTabSkirmishButton),"OnClick");
+            if(sk!=null)h.Patch(sk,prefix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(SkirmishClicked)));
+            else MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBY_LIST: PlayTabSkirmishButton.OnClick not found; Skirmish lobbies start listed");
             if(autoOff)MelonLogger.Error("FREEDOM_ARROW_MOD_LOBBY_LIST: an ArrowQueue member was not found; lobbies are not listed by themselves");
         }
         MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_NO_GROUP installed: Mod Lobbies page without group and search, no OPEN TO THE SEARCH card in lobbies (Ranked keeps them)");
