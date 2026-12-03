@@ -47,7 +47,7 @@
         {
           "name": "Heavy Anti Armor",
           "stores": {
-            "AIM-9": 4,
+            "AIM-9": 2,
             "AGM-65": 6
           }
         }
