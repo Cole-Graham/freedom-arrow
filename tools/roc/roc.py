@@ -365,6 +365,11 @@ def apply(t, g, ok, rec):
             g.remove('ModificationsJson', m['Id'])
         res[base]['variants'] = []
         ok(not rows('ModificationsJson', UnitId=res[base]['unit'], Type=7), (base, 'unit-variant slot left'))
+    wan = [r for r in t['WeaponAmmunitionsJson'].values() if r and t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() == 'Wan Chien']
+    ok(wan and {r['AmmunitionId'] for r in wan} == {477}, ('Wan Chien rows fire round 477', {r['AmmunitionId'] for r in wan}))
+    wa_ = g.add('AmmunitionsJson', t['AmmunitionsJson'][477], {'Name': 'ROC Wan Chien', **WAN_AMMO})
+    for r in wan: g.put('WeaponAmmunitionsJson', r['Id'], {'AmmunitionId': wa_})
+    res['ROC F-CK-1']['wan_chien_ammo'] = {'id': wa_, 'rows': len(wan), **WAN_AMMO}
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),
@@ -629,6 +634,9 @@ def squads(t, g, ok, res, rows):
 # turret that changes is copied for the ROC card first (with its child turrets): the live US units keep their rows.
 # rename: {old weapon: new name | (new name, donor weapon)}; ammo: {old ammo HUDName: new}; drop: weapons whose options go; rounds: {new name: n}
 J = {'weapon': 633, 'turret': 868}   # Tim 1 Dec: Wan Chien uses the plane Kh-59MK2 (round 477), not JSOW
+# Tim Gery 2 Dec 21:0x (#roc): "Adjust the lethal radius of the Wan Chien missile ... to 200m": own copy of round 477 (shared with the Russian
+# planes), HealthAOERadius 65 -> 200; StressAOERadius follows (equal in vanilla). Made last in apply so no other ROC ID moves.
+WAN_AMMO = {'HUDName': 'Wan Chien', 'HealthAOERadius': 200.0, 'StressAOERadius': 200.0}
 # Tim Gery 2 Dec 20:1x (#roc): "Change the ammunition for the M60A3 and CM12 ... to DM63, and adjust their penetration to 300-350":
 # one shared DM63 copy of the M900A1 (375/325) (was CM-12 DM63 300/250, M60A3 DM33 300/250). Tim 2 Dec 20:2x: "300 at long range and 350 at
 # close range" (final; his 20:2x message before it had them reversed).
