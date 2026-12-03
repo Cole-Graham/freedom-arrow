@@ -385,6 +385,14 @@ def apply(t, g, ok, rec):
         ok(len(sup) == 1, (card, 'one supply ability link', [r['AbilityId'] for r in sup]))
         g.put('UnitAbilitiesJson', sup[0]['Id'], {'AbilityId': RESUPPLY['ability']})
         res[card]['resupply'] = RESUPPLY['ability']
+    a0, a1 = t['AbilitiesJson'][SPRINT['from']], t['AbilitiesJson'][SPRINT['to']]
+    ok(a1.get('IsInfantrySprint') and [k for k in set(a0) | set(a1) if k not in ('Id', 'Name') and a0.get(k) != a1.get(k)] == ['IsInfantrySprint'],
+       ('sprint row = smoke row + sprint only', SPRINT))
+    for card in SPRINT['cards']:
+        ua = [r for r in rows('UnitAbilitiesJson', UnitId=res[card]['unit']) if r['AbilityId'] == SPRINT['from']]
+        ok(len(ua) == 1, (card, 'one no-sprint ability link', ua))
+        for r in ua: g.put('UnitAbilitiesJson', r['Id'], {'AbilityId': SPRINT['to']})
+        res[card]['sprint'] = True
     for card, sets in FUEL_SET.items():
         for key, f in sets.items():
             hit = [r['MobilityId'] for r in rows('UnitPropulsionsJson', UnitId=res[card]['unit']) if f' {key} ' in t['MobilityJson'][r['MobilityId']]['Name']]
@@ -672,6 +680,9 @@ M39_AMMO = {'TargetType': 31}
 # like the CM34". The CM-34 resupplies through ability slot 3 = vanilla row 109 'Supply Light' (250 points; Full Load slot options). The CM-32 /
 # CM-33 armour-slot options leave slot 3 empty, so they set it to the same row (ability-row reuse), and their unit list carries 109 instead of 108.
 RESUPPLY = {'cards': ['ROC CM-32', 'ROC CM-33'], 'ability': 109}
+# Tim Gery 2 Dec 21:2x (#roc): "Add a dash skill to ROC Marine and ROC Marine AT". Both copied Troopers AT's 2000198 'Sprint Smoke' (sprint off, the
+# 4 Nov ATGM-infantry rule); vanilla 11 is the same row with IsInfantrySprint on (ROC Riflemen / Reserver use it). Link 11 (ability-row reuse).
+SPRINT = {'cards': ['ROC Marine', 'ROC Marine AT'], 'from': 2000198, 'to': 11}
 # Tim Gery 2 Dec 20:1x (#roc): "Change the ammunition for the M60A3 and CM12 ... to DM63, and adjust their penetration to 300-350":
 # one shared DM63 copy of the M900A1 (375/325) (was CM-12 DM63 300/250, M60A3 DM33 300/250). Tim 2 Dec 20:2x: "300 at long range and 350 at
 # close range" (final; his 20:2x message before it had them reversed).
