@@ -87,7 +87,7 @@ static class ModLobbiesPage
     {
         var rows=Arr(Get(fLobbies));var ol=Online();
         string lob=string.Join(";",rows.Select(r=>S(r,"lobbyId")+S(r,"count")+S(r,"size")+S(r,"state")+S(r,"scenario")+B(r,"sameBuild")+B(r,"full")+B(r,"watchable")));
-        string ppl=people?string.Join(";",Arr(P(ol,"players")).Select(p=>S(p,"steamId")+S(p,"state")+B(p,"sameBuild"))):"";
+        string ppl=people?RankedMenu.OnlineSig():"";
         float at=Get(fLobbiesAt) is float f?f:0;
         return $"{people}|{scroll}|{lob}|{ppl}|{I(ol,"total")}|{I(ol,"sameBuild")}|{Get(fLobbiesError)}|{Is(pLive)}|{Is(pInGroup)}|{Is(pFollowing)}|{(int)((now-at)/5)}|{LobbyId()!=0}|{FaUi.Chinese()}";
     }
@@ -97,6 +97,7 @@ static class ModLobbiesPage
     {
         Page.Clear();
         bool zh=FaUi.Chinese();string T(string en,string cn)=>zh?cn:en;
+        if(people){PeoplePage(now,zh);return;}
         // left column
         FaUi.Txt(0,0,LeftW,40,T("MOD LOBBIES","模组大厅"),30,FaUi.Main,true);
         FaUi.Txt(0,40,LeftW,24,T("Mod players only · Scenario lobbies only","仅模组玩家 · 仅剧本大厅"),15,FaUi.Dim);
@@ -159,6 +160,15 @@ static class ModLobbiesPage
         Pager(rows.Length,zh);
     }
 
+    // WHO IS ONLINE = the Ranked page's renderer (one source, RankedMenu.DrawOnline), full page width under the two tabs, no Invite buttons.
+    static void PeoplePage(float now,bool zh)
+    {
+        string T(string en,string cn)=>zh?cn:en;
+        FaUi.Tab(0,0,230,40,T("MOD LOBBIES","模组大厅"),false,()=>{people=false;scroll=0;nextFetch=0;sig="";},"tab lobbies");
+        FaUi.Tab(260,0,260,40,T("WHO IS ONLINE","在线玩家"),true,()=>{},"tab people");
+        FaUi.TextButton(Page.DW-120,6,120,30,T("REFRESH","刷新"),14,FaUi.Main,true,()=>{nextFetch=0;nextOnline=0;try{mHello.Invoke(null,null);}catch{}},"refresh");
+        RankedMenu.DrawOnline(Page.Body,false);
+    }
     static void People(object ol,bool zh)
     {
         string T(string en,string cn)=>zh?cn:en;

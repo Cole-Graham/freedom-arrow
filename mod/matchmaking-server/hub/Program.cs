@@ -59,6 +59,7 @@ sealed class Lobby
     public int Size = 10, PlayerCount, SlotsA = -1, SlotsB = -1;
     public JsonElement? Invite;
     public bool Open = true;
+    public bool FromSearch;   // made by a matchmaking search (FindMatch), not by a host opening his own lobby
     public DateTime Created = DateTime.UtcNow;
     public readonly List<LobbyMember> Members = new();
     public HashSet<string> Banned = new();
@@ -352,7 +353,7 @@ sealed class GameHub : Hub
                 && !x.Scenario.Contains("PvE", StringComparison.OrdinalIgnoreCase))   // never search players into a PvE / vs AI lobby (Osama 28 Nov 15:2x)
                 .OrderByDescending(x => x.Members.Count).FirstOrDefault();
             bool host = l == null;
-            l ??= NewLobby(p, mode);
+            if (l == null) { l = NewLobby(p, mode); l.FromSearch = true; }
             Join(p, l, host);
             To(p, "MatchFound", new { lobbyId = l.Id, mode = l.Mode });
             // Group: the leader's search brings the members along (the client follows a MatchFound when it is not the leader).
@@ -455,7 +456,10 @@ sealed class GameHub : Hub
             // lobby is full at once and launches as a solo game; 15:22 Blitzreplaycast's 5v5 search started '[FA] PvE 1P CN Dead Center' alone.
             // Such a lobby is taken out of matchmaking: nobody is sent to it and the host's search stops. (Written by thread 1573561286803980289
             // into the stale faqueue/Program.cs copy; ported here, the source the live hub is built from.)
-            if (l.Scenario.Contains("PvE", StringComparison.OrdinalIgnoreCase) && !Ranked.Matches.ContainsKey(l.Id))
+            // Lateralus 2 Dec 2026 18:1x ("the PvE lobbies with open slots don't seem to show up in the mod lobbies list"): this removal also hit
+            // host-made lobbies; picking a PvE map took the lobby off the list. Now only a lobby made by a search (FromSearch) is removed; a
+            // host's own PvE lobby stays listed (FindMatch already never sends searchers to a PvE map).
+            if (l.FromSearch && l.Scenario.Contains("PvE", StringComparison.OrdinalIgnoreCase) && !Ranked.Matches.ContainsKey(l.Id))
             {
                 _log.LogInformation("lobby {id} on PvE map {map}: removed from matchmaking", l.Id, l.Scenario);
                 To(p, "MatchFailed", new { lobbyId = l.Id, reason = "pve_map" });

@@ -45,6 +45,19 @@ sealed class FaPage
         any.transform.parent.GetComponent<RectTransform>().GetWorldCorners(corners);
         var tl=prt.InverseTransformPoint(corners[0]);var r=prt.rect;
         float left=Mathf.Max(r.xMin+40,tl.x),top=Mathf.Min(r.yMax-40,tl.y-64),right=r.xMax-60,bottom=r.yMin+40;
+        // Lateralus 2 Dec 18:1x ("the lobby information square at the top, clashes with the mod lobbies screen"): the game's top-centre status
+        // panel (Pending / LAUNCH or BACK TO LOBBY / Players ready) hangs below the tab row while in a lobby; the body starts under it.
+        try
+        {
+            foreach(var sp in Resources.FindObjectsOfTypeAll<Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.NetworkStatusTopPanel>())
+            {
+                if(sp==null||!sp.gameObject.scene.IsValid())continue;var srt=sp.GetComponent<RectTransform>();if(srt==null)continue;
+                var spc=new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3>(4);srt.GetWorldCorners(spc);
+                float sb=prt.InverseTransformPoint(spc[0]).y;if(sb<top&&sb>r.yMin+300)top=sb-16;
+                MelonLogger.Msg($"FREEDOM_ARROW_MENU page {Name}: lobby status panel bottom {sb:0}, body top {top:0}");break;
+            }
+        }
+        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MENU status panel: "+e.Message);}
         var bg=new GameObject("Backdrop");var brt=bg.AddComponent<RectTransform>();brt.SetParent(prt,false);
         brt.anchorMin=brt.anchorMax=new Vector2(0,1);brt.pivot=new Vector2(0,1);
         brt.anchoredPosition=new Vector2(0,top+24-r.yMax);brt.sizeDelta=new Vector2(r.width,top+24-r.yMin);

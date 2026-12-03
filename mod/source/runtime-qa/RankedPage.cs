@@ -609,6 +609,20 @@ static partial class RankedMenu
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED_PAGE online list: "+(e.InnerException?.Message??e.Message));}
     }
     // Two columns of players like the mod lobbies' Who is online: friends first, then your build, then by name; state, build line, Invite.
+    // Lateralus 2 Dec 18:1x ("We need to keep a single source of truth for this menu, because its used in both the ranked screen and the mod
+    // lobbies screen"): this is the one Who is online renderer. The FA Mod Lobbies page (ModLobbiesPage.cs) draws it into its own body through
+    // DrawOnline, without the group Invite buttons (mod lobbies have no groups since 22 Nov). OnlineSig tells that page when to redraw.
+    static bool onlineInvites=true;
+    internal static void DrawOnline(Transform parent,bool invites)
+    {
+        var keepCur=cur;cur=parent;onlineInvites=invites;
+        if(font==null)font=FaUi.GameFont();
+        try{OnlineBody();}finally{cur=keepCur;onlineInvites=true;}
+    }
+    internal static string OnlineSig()
+    {
+        try{var ps=OnlinePlayers();return string.Join(",",ps.Select(o=>P(o,"steamId")+P(o,"state")+P(o,"inParty")+P(o,"sameBuild")+(SteamPic(P(o,"steamId"))!=null?"p":"")))+"|"+onlineTop;}catch{return "";}
+    }
     static void OnlineBody()
     {
         var dim=new Color(0.75f,0.75f,0.75f);var me=MySteam();
@@ -617,7 +631,7 @@ static partial class RankedMenu
             .OrderBy(o=>P(o,"steamId")==me?0:friendIds.Contains(P(o,"steamId"))?1:2).ThenBy(o=>P(o,"sameBuild")=="True"?0:1).ThenBy(o=>P(o,"name"),StringComparer.OrdinalIgnoreCase).ToList();
         int same=all.Count(o=>P(o,"sameBuild")=="True");
         Txt(0,76,900,30,$"{all.Count} players online with the mod · {same} on your Freedom Arrow build",16,Color.white);
-        Txt(0,104,1200,24,"Invite: into your group. Grey: another build, ranked search will not match you.",14,dim);
+        Txt(0,104,1200,24,onlineInvites?"Invite: into your group. Grey: another build, ranked search will not match you.":"Grey: another build.",14,dim);
         const int PerCol=12;const float ColW=740,RowH=50;int vis=PerCol*2;
         onlineTop=Math.Clamp(onlineTop,0,Math.Max(0,(all.Count-1)/vis*vis));
         if(all.Count==0)Txt(0,140,900,30,"Nobody yet.",16,dim);
@@ -639,8 +653,9 @@ static partial class RankedMenu
             if(friend)Txt(x+520,y+1,90,24,"friend",12,new Color(0.91f,0.75f,0.33f));
             var sub=string.Join(" · ",new[]{P(o,"ver").Length>0?"v"+P(o,"ver"):"",P(o,"pack"),P(o,"code")}.Where(t=>t.Length>0));
             Txt(x+68,y+23,480,18,sb?sub:sub+" · other build",13,sb?Green:new Color(1f,0.48f,0.42f));
-            if(id!=me&&sb&&!inParty&&GroupCount()<MaxGroup)Choice(x+ColW-110,y+8,100,28,"Invite",false,14,()=>{mInvite.Invoke(null,new object[]{o,Time.unscaledTime});note="Invitation sent to "+name+".";noteUntil=Time.unscaledTime+6f;MelonLogger.Msg("FREEDOM_ARROW_RANKED group invite (online tab) "+name);});
-            else if(id!=me&&inParty)Txt(x+ColW-130,y,120,44,"in a group",13,dim,false,TextAlignmentOptions.MidlineRight);
+            if(!onlineInvites){}
+            else if(id!=me&&sb&&!inParty&&GroupCount()<MaxGroup)Choice(x+ColW-110,y+8,100,28,"Invite",false,14,()=>{mInvite.Invoke(null,new object[]{o,Time.unscaledTime});note="Invitation sent to "+name+".";noteUntil=Time.unscaledTime+6f;MelonLogger.Msg("FREEDOM_ARROW_RANKED group invite (online tab) "+name);});
+            else if(onlineInvites&&id!=me&&inParty)Txt(x+ColW-130,y,120,44,"in a group",13,dim,false,TextAlignmentOptions.MidlineRight);
         }
         if(all.Count>vis)
         {

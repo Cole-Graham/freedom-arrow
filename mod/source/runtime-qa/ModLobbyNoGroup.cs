@@ -63,7 +63,10 @@ static class ModLobbyNoGroup
         boxRt.anchorMin=privateButton.anchorMin;boxRt.anchorMax=privateButton.anchorMax;boxRt.pivot=new Vector2(0,privateButton.pivot.y);
         var pr=privateButton.rect;boxRt.anchoredPosition=privateButton.anchoredPosition+new Vector2(-privateButton.pivot.x*pr.width,0);
         boxRt.sizeDelta=new Vector2(pr.width,Mathf.Max(pr.height,32));
-        boxRt.SetSiblingIndex(privateButton.GetSiblingIndex()+1);
+        // Lateralus 2 Dec 18:1x ("doesn't respond to mouse clicks at all"): ArrowQueue puts the country picker (Lobby Forces) in this same
+        // panel after the Private button, so a later sibling covered the box. It is now the last sibling (drawn and hit-tested on top) and
+        // ignored by the panel's layout.
+        boxRt.SetAsLastSibling();go.AddComponent<UnityEngine.UI.LayoutElement>().ignoreLayout=true;
         FaUi.Cur=boxRt;float h=boxRt.sizeDelta.y,bs=Mathf.Round(h*0.62f);
         var bg=FaUi.Img(0,0,10,h,new Color(0,0,0,0.6f),true);bg.rectTransform.anchorMax=new Vector2(1,1);bg.rectTransform.sizeDelta=new Vector2(0,h);
         var frame=FaUi.Img(8,(h-bs)/2,bs,bs,Color.white);frame.sprite=FaUi.Tick(false);

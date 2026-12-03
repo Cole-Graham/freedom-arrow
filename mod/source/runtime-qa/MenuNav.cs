@@ -45,6 +45,12 @@ static class MenuNav
         var open=AccessTools.Method(AccessTools.TypeByName("ArrowQueue.ModTab"),"Open");
         if(open!=null&&ModLobbiesPage.Ready)h.Patch(open,prefix:new HarmonyMethod(typeof(MenuNav),nameof(ArrowQueueOpen)));
         Health("arrowqueue_open",open!=null&&ModLobbiesPage.Ready,open==null?"ArrowQueue ModTab.Open not found":ModLobbiesPage.Ready?"ArrowQueue's MOD GAME window opens the FA page":"FA page not ready; ArrowQueue's window stays");
+        // Lateralus 2 Dec 18:1x ("when leaving any lobby it takes me to the vanilla lobby list"): leaving is the game's own LobbyScreen.OnExitLobby
+        // (leave button, kick, disconnect), which shows its list. A postfix marks the exit; the next Tick closes that list (if it opened) and opens
+        // the FA Mod Lobbies page. Acts on the exit event itself, no time window.
+        var exit=AccessTools.Method(typeof(LobbyScreen),"OnExitLobby");
+        if(exit!=null&&ModLobbiesPage.Ready)h.Patch(exit,postfix:new HarmonyMethod(typeof(MenuNav),nameof(LobbyExited)));
+        Health("lobby_exit",exit!=null,exit!=null?"LobbyScreen.OnExitLobby hooked: leaving a lobby opens FA Mod Lobbies":"LobbyScreen.OnExitLobby not found");
         var list=AccessTools.Method(typeof(LobbyList),"OnEnable");
         if(list!=null)h.Patch(list,postfix:new HarmonyMethod(typeof(MenuNav),nameof(GameListOpened)));
         int bad=health.Count(x=>!x.Value.ok);
@@ -104,6 +110,20 @@ static class MenuNav
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MENU lobby LOBBY LIST not rewired: "+e.Message);}
     }
+    static int exitStep;
+    static void LobbyExited(){exitStep=1;State("left the lobby (LobbyScreen.OnExitLobby)");}
+    static void ExitTick()
+    {
+        if(exitStep==0)return;
+        if(exitStep==1)
+        {   // first frame after the exit: close the game's list if it is showing, so the lobby screen does not come back with it
+            exitStep=2;
+            try{var l=UnityEngine.Object.FindObjectOfType<LobbyList>();if(l!=null&&l.isActiveAndEnabled){l._backToPlayTabButton?.onClick.Invoke();State("after leaving: game lobby list closed");}}catch{}
+            return;
+        }
+        exitStep=0;
+        if(!ModLobbiesPage.Open("left a lobby"))OpenArrowQueueWindow("left a lobby");
+    }
     static bool inAqOpen;
     static bool ArrowQueueOpen()
     {
@@ -143,6 +163,7 @@ static class MenuNav
     public static void Tick()
     {
         ModLobbiesPage.Tick();
+        try{ExitTick();}catch(Exception e){exitStep=0;MelonLogger.Warning("FREEDOM_ARROW_MENU after leaving: "+e.Message);}
         try{CardScan();}catch(Exception e){nextCardScan=Time.unscaledTime+10f;MelonLogger.Warning("FREEDOM_ARROW_MENU card scan: "+e.Message);}
         WalkTick();
     }
