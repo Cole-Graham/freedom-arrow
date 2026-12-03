@@ -48,6 +48,18 @@ for f in glob.glob(LOOK+'/m_roc_*.fat'):
         if b.endswith(suf):b=b[:-len(suf)]
     if b in used:shutil.copy(f,S);_lk+=1
 print('look5 sheets',_lk)
+# ROC quality pass (Osama 2 Dec 2026: "do a quality pass on Roc. Make sure they use source layers and have our 5 layers added where the seller
+# didn't provide. Ignore the Blackhawk"; CM-34 rebuilt from the original file; AA units 99B-style look + clear glass; 21:0x "Queue up the new Roc
+# models for next build"): work/roc-quality-1202 + work/cm34-rebuild-1202 wrote the finished set of each model straight into the stage. That set is
+# kept in roc-20261125/quality-1202 (slugs.txt = the 26 models, every m_roc_<slug>_* file) and replaces the files above for those models, so a
+# re-run of this script keeps it. The battle-texture budget below still applies.
+Q=H+'/quality-1202'
+if os.path.isdir(Q):
+    _qs=open(Q+'/slugs.txt').read().split();_qn=0
+    for s in _qs:
+        for f in glob.glob(f'{S}/m_roc_{s}_*'):os.remove(f)
+    for f in glob.glob(Q+'/FAModels/m_roc_*'):shutil.copy(f,S);_qn+=1
+    print('quality-1202 overlay',len(_qs),'models',_qn,'files')
 for s,card in CARD.items():
     st=f'm_roc_{s}'
     lods=[f'{st}_lo_static_{l}.fam' for l in ('l1','l2') if os.path.exists(f'{S}/{st}_lo_static_{l}.fam')]
@@ -55,7 +67,7 @@ for s,card in CARD.items():
     if card:models[card]={'file':f'{st}_static.fam','battle':f'{st}_lo_static.fam','align':False,'lods':lods}
     if card in ENTRY_EXTRA:models[card].update(ENTRY_EXTRA[card])
 # infantry bodies (inf/, 25-26 Nov) and their add-on rules; the T91 rifle (t91/) and its hand rules
-WT='/home/sam/tars/work/ba-dev/replicas/codex/work/roc-wt/tools/roc/models'
+WT='/home/sam/tars/work/ba-dev/replicas/codex/work/sd-dev-wt/tools/roc/models'   # 2 Dec: codex/development copy (roc-wt is the retired ROC branch; its rules lacked Tim Gery's Kestrel 5067 bodies)
 BODY={l.rsplit('_',1)[0]+'_' for r in json.load(open(WT+'/infantry-bodies-roc.json')) for l in r['lods']+r.get('alt',[])}   # 27 Nov: + Reserver alt body   # only bodies a rule uses (27 Nov: SF Scout -> roc_sf4)
 inf=[f for f in glob.glob(H+'/inf/lod/roc_*.fas')+glob.glob(H+'/inf/fat/roc_*.fat') if any(os.path.basename(f).startswith(b) for b in BODY)]+[WT+'/infantry-bodies-roc.json']
 t91=[f for f in glob.glob(H+'/t91/models/w_roc_*') if f.endswith(('.fam','.mat.json'))]+glob.glob(H+'/t91/fat/w_roc_*.fat')   # T91 + Kestrel-1 (27 Nov)
