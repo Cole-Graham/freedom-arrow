@@ -570,15 +570,16 @@ AMMO_EDIT = {'Kestrel-1': {'HUDName': '66mm HEAT (Kestrel)', 'Damage': 7.0, 'Pen
              'Kestrel-2': {'HUDName': '84mm HEAT (Kestrel-2)', 'PenetrationAtMinRange': 600.0, 'PenetrationAtGroundRange': 600.0},
              'Kestrel ATGM': {'HUDName': 'Kestrel ATGM'}}   # Spike SR stats (10.5 damage, 550 mm, 500 m, direct attack), own round name
 PARENT_MODELS = {'ROC SMAW Team'}   # squads whose men take the parent's per-role soldier models (squads())
-CREW_WEAPONS = {'TOW-2A', 'DMS FIM-92K'}   # main guns whose gunner uses the parent's own gunner model (squads())
-# Tim Gery 2 Dec 23:5x (#roc): "RBS 70 tripod as a model replacement" for the twin DMS: the gun takes the RBS 70 tripod model and its gunner
-# the vanilla RBS 70 team's tripod gunner (the row firing weapon 749), not the parent Stinger team's (whose Stinger is a shoulder extra).
-CREW_MODEL_FROM = {'DMS FIM-92K': 749}
+CREW_WEAPONS = {'TOW-2A'}   # main guns whose gunner uses the parent's own gunner model (squads())
+# Tim Gery 2 Dec 23:5x (#roc): "RBS 70 tripod as a model replacement" for the twin DMS (weapon model RBS70_Tripod, WEAPON_EDIT). Tim 3 Dec 00:0x:
+# "The gunner wears the ROC DMS TEAM uniform" (not the RBS 70 team's Latvian DLC gunner): the DMS stays the extra of one team member, on
+# US_Airborne_rifle2, the airborne model vanilla gives a tripod launcher carrier (SPIKE_LR_Tripod as a special weapon).
+CARRIER_MODEL = {'ROC DMS Team': ('DMS FIM-92K', 'US_Airborne_rifle2')}
 WEAPON_ORDER = ['DMS FIM-92K', 'T75', 'Kestrel-1', 'T91 CQC', 'T91K1', 'REPR-20', 'APILAS', 'T-112', 'T74', 'MGL-140', 'T91', 'T85', 'M72A4 LAW',
                 'M72A3 LAW', 'T65K2', 'T75 SFAW', 'Kestrel-2', 'Carl Gustaf M4', 'Kestrel ATGM', 'T112 DMR']   # new guns last: earlier weapon IDs stay
 # name: (men, armour points, [main guns (name, men)], [extra weapons (name, men)], {weapon: rounds for the whole squad, from the card})
 SQUADS = {
-    'ROC DMS Team': (4, 8, [('DMS FIM-92K', 1), ('M4A1', 3)], [], {'M4A1': 1800, 'DMS FIM-92K': 6}),   # Tim 2 Dec 23:5x: DMS on its tripod (crew gun)   # Shawn 28 Nov 19:5x: FA MANPADS standard 6 (Stinger team 2x3, Mech. Riflemen AA 1x6)
+    'ROC DMS Team': (4, 8, [('M4A1', 4)], [('DMS FIM-92K', 1)], {'M4A1': 1800, 'DMS FIM-92K': 6}),   # Shawn 28 Nov 19:5x: FA MANPADS standard 6 (Stinger team 2x3, Mech. Riflemen AA 1x6)
     # ROC checklist 30 Nov: "Marine AT replace Javelin with Kestral ATGM (fnf direct fire low AT)": the Javelin carrier and its 2 rounds
     'ROC Marine AT': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 2), ('Kestrel-2', 3), ('Kestrel ATGM', 1)],   # Shawn 27 Nov 18:0x: Kestrel-2 = AT4-CS RS data
                       {'M4A1': 3600, 'T75': 3600, 'M203': 96, 'Kestrel-2': 3, 'Kestrel ATGM': 2}),
@@ -666,9 +667,7 @@ def squads(t, g, ok, res, rows):
                 # Shawn 28 Nov 12:2x: "TOW-2A needs to be on ground, refer to the US TOW-2A group": a crew weapon's gunner takes the parent's
                 # gunner model (US_Army_TOW: kneeling, launcher on its tripod); the rifleman model held the TOW in the air.
                 if name in CREW_WEAPONS:
-                    src_ = rows('SquadMembersJson', UnitId=int(res[card]['parent'].rsplit('(', 1)[1][:-1])) if name not in CREW_MODEL_FROM else \
-                        [r for r in t['SquadMembersJson'].values() if r and r['UnitId'] < 2000000]
-                    g_ = next(r for r in src_ if r['PrimaryWeaponId'] == CREW_MODEL_FROM.get(name, weapon(name)[1]))
+                    g_ = next(r for r in rows('SquadMembersJson', UnitId=int(res[card]['parent'].rsplit('(', 1)[1][:-1])) if r['PrimaryWeaponId'] == weapon(name)[1])
                     m.update({'ModelFileName': g_['ModelFileName'], 'DeathPriority': g_['DeathPriority']})
             i += n
         i = 0
@@ -687,6 +686,10 @@ def squads(t, g, ok, res, rows):
                     c_ = [r for r in prow if r['SpecialWeaponId'] and r['SpecialWeaponId'] == next((d for nm, d in DONOR.items() if weapon(nm)[0] == m['SpecialWeaponId']), None)]
                     if c_: m.update({'ModelFileName': c_[0]['ModelFileName'], 'DeathPriority': c_[0]['DeathPriority']})
                 elif k < len(plain): m.update({'ModelFileName': plain[k]['ModelFileName'], 'DeathPriority': plain[k]['DeathPriority']}); k += 1
+        if card in CARRIER_MODEL:
+            wn, model = CARRIER_MODEL[card]; hit = [m for m in members if m['SpecialWeaponId'] == weapon(wn)[0]]
+            ok(len(hit) == 1 and any(r and r['ModelFileName'] == model and r['UnitId'] < 2000000 for r in t['SquadMembersJson'].values()), (card, 'carrier model', model))
+            hit[0]['ModelFileName'] = model
         for m in members: m.pop('Id', None); g.add('SquadMembersJson', m)
         sw = next(iter(t['SquadWeaponsJson'].values()))
         # One squad-weapon and ammo row per gun: a gun that is both a main gun and an extra (ASSC M1014, Tim Gery 30 Nov) counts its carriers once.
