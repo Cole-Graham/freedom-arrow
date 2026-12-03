@@ -88,7 +88,7 @@ CARDS = {
     # "select the best template from Freedom Arrow" = Assaultmen SMAW; FGM-148 Team: the base-game 4-man Javelin teams are DLC units, so the TOW-2A
     # frame. Prices from his cards. Added last.
     'ROC TOW-2A Team': ('TOW-2A Team', 414, 'TOW-2A', 65),
-    'ROC SMAW Team': ('SMAW Team', 63, 'Assaultmen SMAW', 40),
+    'ROC SMAW Team': ('SMAW Team', 63, 'Assaultmen SMAW', 60),   # Tim Gery 2 Dec 20:0x (#roc): cost 40 -> 60
     'ROC FGM-148 Team': ('FGM-148 Team', 414, 'TOW-2A', 90),
     # Shawn 28 Nov 03:4x: "Add a new unit called MTWV to the ROC faction, using the existing MTV as the data template" (Navistar 7400 model,
     # ROC Mech. Riflemen driver baked into the cab). Added last.
