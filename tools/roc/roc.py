@@ -370,6 +370,11 @@ def apply(t, g, ok, rec):
     wa_ = g.add('AmmunitionsJson', t['AmmunitionsJson'][477], {'Name': 'ROC Wan Chien', **WAN_AMMO})
     for r in wan: g.put('WeaponAmmunitionsJson', r['Id'], {'AmmunitionId': wa_})
     res['ROC F-CK-1']['wan_chien_ammo'] = {'id': wa_, 'rows': len(wan), **WAN_AMMO}
+    m39 = [r for r in t['WeaponAmmunitionsJson'].values() if r and t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() == 'M39A2 20mm']
+    ok(m39 and {r['AmmunitionId'] for r in m39} == {295}, ('M39A2 rows fire round 295', {r['AmmunitionId'] for r in m39}))
+    ma_ = g.add('AmmunitionsJson', t['AmmunitionsJson'][295], {'Name': 'ROC M39A2 20x102mm', **M39_AMMO})
+    for r in m39: g.put('WeaponAmmunitionsJson', r['Id'], {'AmmunitionId': ma_})
+    res['ROC F-5F']['m39_ammo'] = {'id': ma_, 'rows': len(m39), **M39_AMMO}
     for card, sets in FUEL_SET.items():
         for key, f in sets.items():
             hit = [r['MobilityId'] for r in rows('UnitPropulsionsJson', UnitId=res[card]['unit']) if f' {key} ' in t['MobilityJson'][r['MobilityId']]['Name']]
@@ -647,6 +652,12 @@ WAN_AMMO = {'HUDName': 'Wan Chien', 'HealthAOERadius': 200.0, 'StressAOERadius':
 # Tim Gery 2 Dec 21:0x (#roc): "the aircraft fuel capacity for the Mirage 2000-5 has been changed to 360": LoiteringTime of the card's own
 # base mobility row ('Plane F16 Base ...', was 180 from the F-16C template). The 2x fuel-tank row (360) is left as it is.
 FUEL_SET = {'ROC Mirage 2000-5': {'Base': {'LoiteringTime': 360.0}}}
+# Tim Gery 2 Dec 21:1x (#roc): "Added a ground-attack capability (against vehicles and infantry) to the M39A2 cannon ... and reduced its rate of
+# fire to 3,200". Card rate = 60 x HUDMultiplier (10) x mag / cycle, cycle = (100/20 - 1) x 1.0 + (100 - 5) x TimeBetweenShotsInBurst (no reload):
+# 0.1 s -> 4,444/min; 0.15526 s -> 3,200/min. Ground attack: own copy of the 20x102 mm round (295, shared by 25 aircraft), TargetType 25 (ground
+# position, helicopter, plane) + infantry 2 + vehicle 4 = 31. Made last in apply so no other ROC ID moves.
+M39_SHOT_GAP = 0.15526
+M39_AMMO = {'TargetType': 31}
 # Tim Gery 2 Dec 20:1x (#roc): "Change the ammunition for the M60A3 and CM12 ... to DM63, and adjust their penetration to 300-350":
 # one shared DM63 copy of the M900A1 (375/325) (was CM-12 DM63 300/250, M60A3 DM33 300/250). Tim 2 Dec 20:2x: "300 at long range and 350 at
 # close range" (final; his 20:2x message before it had them reversed).
@@ -662,7 +673,7 @@ VEH = {
                    'drop': {230, 387, 393, 394, 373}, 'standoff': 'Wan Chien',
                    'ui': [('AIM-9 Sidewinder', 'TC-1 Sky Sword I'), ('AIM-120 AMRAAM', 'TC-2 Sky Sword II'), ('AIM-9', 'TC-1'), ('AIM-120', 'TC-2')]},
     # ROC checklist 30 Nov (Tim Gery 02:1x, #roc: "F5E remove ECM"): no ECM pod slot, and the default ECM becomes the x1.0 row with the same flares.
-    'ROC F-5F': {'rename': {88: 'M39A2 20mm'}, 'drop': {118, 393, 394, 373}, 'no_ecm': True},
+    'ROC F-5F': {'rename': {88: 'M39A2 20mm'}, 'weapon_set': {'M39A2 20mm': {'TimeBetweenShotsInBurst': M39_SHOT_GAP}}, 'drop': {118, 393, 394, 373}, 'no_ecm': True},
     'ROC F-16A': {'rename': {118: ('Sparrow', 371)}, 'drop': {230, 387, 393, 394, 373},
                   'ui': [('AIM-120 AMRAAM', 'AIM-7 Sparrow'), ('AIM-120', 'AIM-7')]},
     'ROC Mirage 2000-5': {'rename': {88: ('DEFA 554 30mm', 241), 118: 'MICA EM', 113: 'MICA IR'}, 'turret_rename': {'Wingtip': {113: 'Magic II'}}, 'ui_auto': True,
