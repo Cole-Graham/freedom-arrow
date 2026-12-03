@@ -734,7 +734,8 @@ RESUPPLY = {'cards': ['ROC CM-32', 'ROC CM-33'], 'ability': 109}
 SPRINT = {'cards': ['ROC Marine'], 'from': 2000198, 'to': 11}
 # Tim Gery 2 Dec 23:0x (#roc): "Remove the armor component options for the Antelope": the B-kit armour + smoke option goes; standard armour
 # stays as the only (default) choice. Removed last in apply: an earlier removal would move every later ROC option ID (saved decks).
-ARMOR_OFF = {'ROC Antelope': 'Bkit'}
+# Tim Gery 2 Dec 23:1x: "Remove the armor component options for the Land Sword 2": its Uparmored option (+10) goes the same way.
+ARMOR_OFF = {'ROC Antelope': 'Bkit', 'ROC Land Sword II': 'Uparmored'}
 # Tim Gery 2 Dec 22:3x (#roc): "Change the F-5E's light strike loadout to 2 AIM-9s and 5 BLU-1 fire bombs (similar to MK-77 fire bombs)".
 # Tim Gery 2 Dec 22:5x: "... 2 AIM-9s and 4 BLU-1 fire bombs" (final; 5 before).
 # BLU-1 = renamed copy of the vanilla Mk77 (ammo 300; weapon 404 x1 on pylon 563), same stats. One bomb on each of the F-16 frame's four bomb
