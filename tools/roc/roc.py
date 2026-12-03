@@ -375,6 +375,8 @@ def apply(t, g, ok, rec):
     ma_ = g.add('AmmunitionsJson', t['AmmunitionsJson'][295], {'Name': 'ROC M39A2 20x102mm', **M39_AMMO})
     for r in m39: g.put('WeaponAmmunitionsJson', r['Id'], {'AmmunitionId': ma_})
     res['ROC F-5F']['m39_ammo'] = {'id': ma_, 'rows': len(m39), **M39_AMMO}
+    lt = [t['AmmunitionsJson'][r['AmmunitionId']] for r in rows('WeaponAmmunitionsJson', UnitId=res['ROC Thunderbolt-2000']['unit']) if t['WeaponsJson'][r['WeaponId']]['HUDName'] == 'MK30 180mm']
+    ok([(a['HUDName'], a['GroundRange'], a['SupplyCost']) for a in lt] == [('180mm HE', 2300.0, 280.0)], ('Thunderbolt-2000 180mm range / supply', lt))
     ok([(r['Quantity'], t['AmmunitionsJson'][r['AmmunitionId']].get('HUDMultiplier')) for r in m39] == [(56, 10)], ('F-5F M39A2 560 card rounds', [r['Quantity'] for r in m39]))
     ab = t['AbilitiesJson'][RESUPPLY['ability']]; ok(ab.get('ResupplyPoints') == 250, ('resupply row 109 = 250 points', ab.get('ResupplyPoints')))
     for card in RESUPPLY['cards']:
@@ -760,7 +762,11 @@ VEH = {
                          'drop': {571, 573}, 'rounds': {'Kung Feng VI': 45}, 'ui_auto': True},
     'ROC Thunderbolt-2000': {'rename': {263: 'MK45 230mm', 264: ('MK15 117mm', 92), 265: ('MK30 180mm', 263)},
                              'ammo': {'227mm HE': '230mm HE', '122mm HE': '117mm HE'}, 'ammo_by_weapon': {'MK30 180mm': {'227mm HE': '180mm HE'}},
-                             'rounds': {'MK45 230mm': 12, 'MK15 117mm': 60, 'MK30 180mm': 27}, 'ui_auto': True},
+                             'rounds': {'MK45 230mm': 12, 'MK15 117mm': 60, 'MK30 180mm': 27}, 'ui_auto': True,
+                             # Tim Gery 2 Dec 22:5x (#roc): "the maximum range of the 180mm configuration ... adjusted to 4,600m, and the resupply
+                             # value for a single rocket has been changed from 580kg to 280kg": the card shows 2x the stored range
+                             # (docs/engine/missile-flight.md), so GroundRange 2900 -> 2300; SupplyCost 580 -> 280. Own '180mm HE' copy only.
+                             'ammo_scale': {'180mm HE': {'GroundRange': 2300 / 2900, 'SupplyCost': 280 / 580}}},
     # Shawn 27 Nov 19:0x: "数据参考PT-76主炮的数据" - the gun is a copy of the PT-76 D-56TS 76mm (weapon 321) and fires the PT-76's own rows
     # (76mm HEAT / 76mm HE, shared, not copied); was a 105mm M68E1 copy with renamed rounds.
     'ROC M41D': {'rename': {579: ('M32K1 76mm', 321)}, 'drop': {257}, 'ui_auto': True, 'hp': 10},   # no Shillelagh: one gun option; Osama 29 Nov 03:3x: 10 HP
