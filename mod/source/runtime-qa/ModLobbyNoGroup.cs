@@ -38,59 +38,41 @@ static class ModLobbyNoGroup
         GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService>(out var lobby,false);
         return lobby?.LobbyId??0;
     }
-    // Our box: host of a scenario lobby only. Drawn under the game's Private button when that button is on screen, else at the top right.
-    public static void OnGUI()
+    // Our box: host of a scenario lobby only, in the hidden Private button's place on the lobby screen.
+    // Menu overhaul phase 3 (Lateralus 2 Dec 2026 16:5x): uGUI made beside the game's Private button (same parent, same rect) instead of an
+    // IMGUI box drawn on top, so it moves, fades and hides with the lobby screen by itself (Lateralus 29 Nov: "it should just disappear" off
+    // the lobby screen). Same look: dark strip, white-framed box, green checkmark when on; the whole strip toggles it.
+    static RectTransform boxRt;static UnityEngine.UI.Image tick;static Il2CppTMPro.TextMeshProUGUI boxLabel;static string boxLang;
+    public static void Draw()
     {
-        if(!showBox||autoOff)return;
-        // Lateralus 29 Nov 2026: "the mod lobby list tick box appears in this location when moving out of the lobby screen, it should just
-        // disappear". The player is still in the lobby on other screens (Arsenal, Profile...), so the box is drawn only while the lobby
-        // screen's own (hidden) Private button is on screen; the top-right fallback is gone.
-        if(privateButton==null||privateButton.WasCollected||!privateButton.gameObject.activeInHierarchy)return;
         try
         {
-            float k=Screen.height/1080f;int fs=Mathf.Max(11,Mathf.RoundToInt(18*k));
-            if(boxStyle==null||boxStyle.fontSize!=fs)boxStyle=new GUIStyle(GUI.skin.label){fontSize=fs,alignment=TextAnchor.MiddleLeft,normal={textColor=Color.white}};
-            string label=Zh()?"在模组大厅列表中显示":"Show in Mod Lobbies list";
-            float bs=Mathf.Round(fs*1.15f),pad=8*k;   // the tick box: a little taller than the text
-            float w=pad+bs+pad+boxStyle.CalcSize(new GUIContent(label)).x+pad,h=fs*1.8f,x=Screen.width-w-24*k,y=110*k;
-            if(privateButton!=null&&privateButton.gameObject.activeInHierarchy)
-            {
-                var c=new Vector3[4];privateButton.GetWorldCorners(c);   // screen-space overlay canvas: corners are screen pixels
-                x=c[0].x;y=Screen.height-c[1].y;h=Mathf.Max(h,c[1].y-c[0].y);   // in the hidden Private button's place
-            }
-            var r=new Rect(Mathf.Clamp(x,4,Screen.width-w-4),Mathf.Clamp(y,4,Screen.height-h-4),w,h);
-            var old=GUI.color;GUI.color=new Color(0,0,0,0.6f);GUI.DrawTexture(r,Texture2D.whiteTexture);GUI.color=old;
-            // Lateralus 2 Dec 12:1x: "can you change the visuals of this tick box to checkmark". The default IMGUI toggle was a tiny grey square;
-            // now a white-framed box with a green checkmark when on, empty when off. The whole strip is the click area.
-            var box=new Rect(r.x+pad,r.y+(r.height-bs)/2,bs,bs);
-            GUI.DrawTexture(box,TickTex(false));
-            if(!hidden){GUI.color=new Color(0.27f,0.9f,0.35f);GUI.DrawTexture(box,TickTex(true));GUI.color=old;}
-            GUI.Label(new Rect(box.xMax+pad,r.y,r.width-(box.xMax+pad-r.x),r.height),label,boxStyle);
-            bool on=!hidden;if(GUI.Button(r,GUIContent.none,GUIStyle.none))on=hidden;
-            if(on==hidden){hidden=!on;nextAuto=0;MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: Show in Mod Lobbies "+(on?"on":"off"));}
+            bool want=showBox&&!autoOff&&privateButton!=null&&!privateButton.WasCollected;
+            if(!want){if(FaUi.Alive(boxRt)&&boxRt.gameObject.activeSelf)boxRt.gameObject.SetActive(false);return;}
+            if(!FaUi.Alive(boxRt)||boxRt.parent!=privateButton.parent)Make();
+            if(!boxRt.gameObject.activeSelf)boxRt.gameObject.SetActive(true);
+            if(tick.enabled==hidden)tick.enabled=!hidden;
+            string lang=Zh()?"zh":"en";if(lang!=boxLang){boxLang=lang;boxLabel.text=Zh()?"在模组大厅列表中显示":"Show in Mod Lobbies list";Size();}
         }
-        catch{}
+        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBY_LIST box: "+e.Message);}
     }
-    static Texture2D frameTex,checkTex;
-    // 64 x 64, drawn once: the box frame (white, 5 px, faint dark inside) or the checkmark (two thick strokes, soft edges).
-    static Texture2D TickTex(bool check)
+    static void Make()
     {
-        var t=check?checkTex:frameTex;if(t!=null&&!t.WasCollected)return t;
-        const int n=64;t=new Texture2D(n,n,TextureFormat.RGBA32,false){name=check?"FA_check":"FA_tickbox",hideFlags=HideFlags.DontUnloadUnusedAsset,filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
-        static float Seg(float px,float py,float ax,float ay,float bx,float by)
-        {   // distance from (px,py) to the segment a-b
-            float dx=bx-ax,dy=by-ay,u=Mathf.Clamp01(((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy));
-            float ex=ax+u*dx-px,ey=ay+u*dy-py;return Mathf.Sqrt(ex*ex+ey*ey);
-        }
-        for(int y=0;y<n;y++)for(int x=0;x<n;x++)
-        {
-            float a;
-            if(check){float d=Mathf.Min(Seg(x,y,14,33,27,19),Seg(x,y,27,19,51,47));a=Mathf.Clamp01(5.5f-d);}   // y counts up: short stroke down-left, long stroke up-right
-            else{bool edge=x<5||y<5||x>=n-5||y>=n-5;a=edge?1f:0f;}
-            t.SetPixel(x,y,check||a>0?new Color(1,1,1,a):new Color(0,0,0,0.35f));
-        }
-        t.Apply();if(check)checkTex=t;else frameTex=t;return t;
+        if(FaUi.Alive(boxRt))UnityEngine.Object.Destroy(boxRt.gameObject);
+        var go=new GameObject("FA_ShowInModLobbies");boxRt=go.AddComponent<RectTransform>();boxRt.SetParent(privateButton.parent,false);
+        boxRt.anchorMin=privateButton.anchorMin;boxRt.anchorMax=privateButton.anchorMax;boxRt.pivot=new Vector2(0,privateButton.pivot.y);
+        var pr=privateButton.rect;boxRt.anchoredPosition=privateButton.anchoredPosition+new Vector2(-privateButton.pivot.x*pr.width,0);
+        boxRt.sizeDelta=new Vector2(pr.width,Mathf.Max(pr.height,32));
+        boxRt.SetSiblingIndex(privateButton.GetSiblingIndex()+1);
+        FaUi.Cur=boxRt;float h=boxRt.sizeDelta.y,bs=Mathf.Round(h*0.62f);
+        var bg=FaUi.Img(0,0,10,h,new Color(0,0,0,0.6f),true);bg.rectTransform.anchorMax=new Vector2(1,1);bg.rectTransform.sizeDelta=new Vector2(0,h);
+        var frame=FaUi.Img(8,(h-bs)/2,bs,bs,Color.white);frame.sprite=FaUi.Tick(false);
+        tick=FaUi.Img(8,(h-bs)/2,bs,bs,new Color(0.27f,0.9f,0.35f));tick.sprite=FaUi.Tick(true);
+        boxLabel=FaUi.Txt(8+bs+8,0,400,h,"",Mathf.Round(h*0.5f),Color.white);boxLang=null;
+        FaUi.Click(0,0,10,h,()=>{hidden=!hidden;nextAuto=0;tick.enabled=!hidden;MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: Show in Mod Lobbies "+(hidden?"off":"on"));},bg,"mod lobbies box");
+        MelonLogger.Msg($"FREEDOM_ARROW_MOD_LOBBY_LIST box made beside '{privateButton.name}' ({pr.width:0}x{pr.height:0})");
     }
+    static void Size(){boxLabel.ForceMeshUpdate();float w=8+boxRt.sizeDelta.y*0.62f+8+boxLabel.preferredWidth+10;boxLabel.rectTransform.sizeDelta=new Vector2(boxLabel.preferredWidth+4,boxRt.sizeDelta.y);boxRt.sizeDelta=new Vector2(w,boxRt.sizeDelta.y);}
     static bool Zh()
     {
         try{GameServices.TryGetService<Il2CppBrokenArrow.Shared.Ecs.Localization.LocalizationService>(out var loc,false);

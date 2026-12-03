@@ -75,6 +75,7 @@ static partial class RankedMenu
         {
             Attach();
             try{var mt=AccessTools.TypeByName("ArrowQueue.ModTab");if(mt!=null&&AccessTools.Property(mt,"Shown")?.GetValue(null) is true)AccessTools.Method(mt,"Hide")?.Invoke(null,null);}catch{}
+            ModLobbiesPage.Page.Hide("Ranked page opened");   // menu overhaul: one full page at a time
             var buttons=ctl._buttons;
             for(int i=0;buttons!=null&&i<buttons.Length;i++)if(buttons[i]!=null)buttons[i].Selected=false;
             page.SetActive(true);page.transform.SetAsLastSibling();
@@ -92,9 +93,11 @@ static partial class RankedMenu
         MelonLogger.Msg("FREEDOM_ARROW_RANKED_PAGE hidden: "+why);
         if(backToPlay&&Alive(playButton)){reselecting=true;try{playButton.InvokeClick();}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED_PAGE back to Play: "+e.Message);}reselecting=false;}
     }
+    internal static void HideForFaPage(string why)=>HidePage(why,false);
     static void PageTick()
     {
         if(!pageShown)return;
+        if(ModLobbiesPage.Page.Shown){HidePage("Mod Lobbies opened",false);return;}
         if(!Alive(page)){pageShown=false;return;}
         if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="Hangar_Scene"){HidePage("menu scene left",false);return;}
         try{if(pInLobby.GetValue(null) is true){HidePage("joined a lobby",false);return;}}catch{}

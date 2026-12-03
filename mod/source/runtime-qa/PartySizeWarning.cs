@@ -17,7 +17,6 @@ static class PartySizeWarning
     static string active,dismissed,map;
     static int mapSize,party;
     static RectTransform readyButton;
-    static GUIStyle titleStyle,bodyStyle,buttonStyle;
     static bool failed;
     static bool Showing=>inMenu&&active!=null&&active!=dismissed;
 
@@ -94,54 +93,51 @@ static class PartySizeWarning
         if(code==lang)return;
         lang=code;var c=code.Trim().ToLowerInvariant();
         text=c.StartsWith("zh")||c.Contains("chin")?Zh:En;
-        titleStyle=null;   // the title size is fitted to this language's title
         MelonLogger.Msg($"FREEDOM_ARROW_PARTY_SIZE language '{code}': {(text==Zh?"Chinese":"English")}");
     }
     // Osama 22 Nov 15:3x: "make the warning a little bit smaller it takes up a massive portion of the screen": about two thirds of the
     // approved size (860 px wide, body 24 px, title 34 px, button 560x46 at 1080p); wording and colours unchanged.
     // Seen in game 22 Nov 15:22 (1920x1080): the 53 px English title wrapped to two lines, so the title block overflowed the fixed 128 px row and
     // its top was cut off at the screen edge. The panel is now sized to its text: the English title shrinks (not below the body size) until it
-    // fits one line, and every row's height is measured (GUIStyle.CalcHeight) before the panel is placed.
-    public static void OnGUI()
+    // Menu overhaul phase 3 (Lateralus 2 Dec 2026 16:5x): the panel is uGUI on an FA overlay canvas (FaUi.Overlay) instead of IMGUI, so it
+    // uses the game's font and scaling and is clicked like any game button. Same size, colours, wording and placement over Ready / Launch.
+    static Canvas canvas;static RectTransform panel;static string built;
+    public static void Draw()
     {
-        if(!Showing)return;
-        float k=Screen.height/1080f;
-        float w=Mathf.Min(860*k,Screen.width-20),pad=16*k;
-        int fs=Mathf.Max(12,Mathf.RoundToInt(24*k));
-        if(titleStyle==null||bodyStyle.fontSize!=fs)
-        {
-            titleStyle=new GUIStyle(GUI.skin.label){normal={textColor=Color.white},fontSize=Mathf.RoundToInt(fs*1.4f),fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter,wordWrap=false};
-            bodyStyle=new GUIStyle(GUI.skin.label){normal={textColor=Color.white},fontSize=fs,alignment=TextAnchor.UpperCenter,wordWrap=true};
-            buttonStyle=new GUIStyle(GUI.skin.button){fontSize=Mathf.RoundToInt(fs*1.1f),fontStyle=FontStyle.Bold};
-            var en=new GUIContent(text[0]);
-            while(titleStyle.fontSize>fs&&titleStyle.CalcSize(en).x>w-2*pad)titleStyle.fontSize--;
-        }
-        float tw=w-2*pad,hEn=titleStyle.CalcHeight(new GUIContent(text[0]),tw),
-            hBody=bodyStyle.CalcHeight(new GUIContent(text[1]),tw),hBtn=46*k;
-        float h=pad+hEn+8*k+hBody+12*k+hBtn+pad;
-        float cx=Screen.width/2f,top=30*k;
+        bool show=Showing;
+        if(!show){if(FaUi.Alive(panel)&&panel.gameObject.activeSelf)panel.gameObject.SetActive(false);return;}
         try
         {
-            if(readyButton!=null&&readyButton.gameObject.activeInHierarchy)
-            {
-                var p=readyButton.position;   // screen-space overlay canvas: position is in screen pixels
-                cx=p.x;top=Screen.height-p.y-60*k;
-            }
+            if(!FaUi.Alive(canvas)){canvas=FaUi.Overlay("FA_PartySizeWarning");panel=null;}
+            string key=active+"|"+text[0];
+            if(!FaUi.Alive(panel)||built!=key){built=key;Build();}
+            if(!panel.gameObject.activeSelf)panel.gameObject.SetActive(true);
+            // over the Ready / Launch button (screen-space overlay: both positions are screen pixels)
+            float sc=canvas.transform.localScale.x;
+            if(readyButton!=null&&!readyButton.WasCollected&&readyButton.gameObject.activeInHierarchy){var p=readyButton.position;panel.position=new Vector3(p.x,p.y+60*sc,0);}
+            else panel.position=new Vector3(Screen.width/2f,Screen.height-30*sc,0);
+            var half=panel.sizeDelta.x*sc/2;var pos=panel.position;panel.position=new Vector3(Mathf.Clamp(pos.x,half+10,Screen.width-half-10),Mathf.Min(pos.y,Screen.height-8*sc),0);
         }
-        catch{readyButton=null;}
-        var r=new Rect(Mathf.Clamp(cx-w/2,10,Screen.width-w-10),Mathf.Clamp(top,8*k,Mathf.Max(8*k,Screen.height-h-8*k)),w,h);
-        var old=GUI.color;
-        // Large red panel (Osama 22 Nov 00:52): bright red border, solid red body, white text.
-        GUI.color=new Color(1f,0.42f,0.42f,1f);GUI.DrawTexture(new Rect(r.x-5,r.y-5,r.width+10,r.height+10),Texture2D.whiteTexture);
-        GUI.color=new Color(0.70f,0.06f,0.08f,0.98f);GUI.DrawTexture(r,Texture2D.whiteTexture);
-        GUI.color=old;
-        float y=r.y+pad;
-        GUI.Label(new Rect(r.x+pad,y,tw,hEn),text[0],titleStyle);y+=hEn+8*k;
-        GUI.Label(new Rect(r.x+pad,y,tw,hBody),text[1],bodyStyle);y+=hBody+12*k;
-        if(GUI.Button(new Rect(r.x+r.width/2-280*k,y,560*k,hBtn),text[2],buttonStyle))
-        {
-            dismissed=active;
-            MelonLogger.Msg($"FREEDOM_ARROW_PARTY_SIZE dismissed ({map}, {party} per team)");
-        }
+        catch(Exception e){failed=true;active=null;MelonLogger.Error("FREEDOM_ARROW_PARTY_SIZE_FAILED: warning off. "+e.Message);}
+    }
+    static void Build()
+    {
+        if(FaUi.Alive(panel))UnityEngine.Object.Destroy(panel.gameObject);
+        const float W=860,pad=16;
+        var go=new GameObject("Panel");panel=go.AddComponent<RectTransform>();panel.SetParent(canvas.transform,false);
+        panel.anchorMin=panel.anchorMax=new Vector2(0,0);panel.pivot=new Vector2(0.5f,1);
+        FaUi.Cur=panel;
+        var title=FaUi.Txt(pad,pad,W-2*pad,48,text[0],34,Color.white,true,Il2CppTMPro.TextAlignmentOptions.Center);
+        title.enableAutoSizing=true;title.fontSizeMin=24;title.fontSizeMax=34;
+        var body=FaUi.Txt(pad,pad+56,W-2*pad,10,text[1],24,Color.white,false,Il2CppTMPro.TextAlignmentOptions.Top,true);
+        float hb=Mathf.Ceil(body.GetPreferredValues(text[1],W-2*pad,0).y);body.rectTransform.sizeDelta=new Vector2(W-2*pad,hb);
+        float y=pad+56+hb+12,H=y+46+pad;
+        panel.sizeDelta=new Vector2(W,H);
+        // red border, solid red body (Osama 22 Nov 00:52), drawn under the text
+        var border=FaUi.Img(-5,-5,W+10,H+10,new Color(1f,0.42f,0.42f,1f));border.transform.SetAsFirstSibling();
+        var fill=FaUi.Img(0,0,W,H,new Color(0.70f,0.06f,0.08f,0.98f),true);fill.transform.SetSiblingIndex(1);
+        var btn=FaUi.Img(W/2-280,y,560,46,new Color(0.15f,0.02f,0.03f,1f),true);FaUi.Frm(W/2-280,y,560,46,new Color(1,1,1,0.7f));
+        FaUi.Txt(W/2-280,y,560,46,text[2],26,Color.white,true,Il2CppTMPro.TextAlignmentOptions.Center);
+        FaUi.Click(W/2-280,y,560,46,()=>{dismissed=active;MelonLogger.Msg($"FREEDOM_ARROW_PARTY_SIZE dismissed ({map}, {party} per team)");},btn,"party warning dismiss");
     }
 }
