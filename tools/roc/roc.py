@@ -614,9 +614,9 @@ def squads(t, g, ok, res, rows):
 # rename: {old weapon: new name | (new name, donor weapon)}; ammo: {old ammo HUDName: new}; drop: weapons whose options go; rounds: {new name: n}
 J = {'weapon': 633, 'turret': 868}   # Tim 1 Dec: Wan Chien uses the plane Kh-59MK2 (round 477), not JSOW
 # Tim Gery 2 Dec 20:1x (#roc): "Change the ammunition for the M60A3 and CM12 ... to DM63, and adjust their penetration to 300-350":
-# one shared DM63 copy of the M900A1 (375/325) (was CM-12 DM63 300/250, M60A3 DM33 300/250). Tim 2 Dec 20:2x: "300 at close range and 350 at
-# long range" (his explicit order, higher at range on purpose; first set 350/300).
-DM63_PEN = {'PenetrationAtMinRange': 300 / 375, 'PenetrationAtGroundRange': 350 / 325}
+# one shared DM63 copy of the M900A1 (375/325) (was CM-12 DM63 300/250, M60A3 DM33 300/250). Tim 2 Dec 20:2x: "300 at long range and 350 at
+# close range" (final; his 20:2x message before it had them reversed).
+DM63_PEN = {'PenetrationAtMinRange': 350 / 375, 'PenetrationAtGroundRange': 300 / 325}
 VEH = {
     # Shawn 28 Nov 12:2x: "No weapons for MTWV" (the MTV's self-defence weapon and armour-kit slots go).
     'ROC MTWV': {'drop_options': '.', 'unarmed': True},
@@ -653,7 +653,7 @@ VEH = {
     # - CM-11 / CM-12: M60 hull + M48 turret, no ERA in WT -> the M48A5K's armour (1281: KE 250/100/60/60, HEAT 300/150/60/60, HP 14).
     #   CM-11 keeps the M900A1 (375/325). CM-12 (not in WT; CM-11 analogue) fires DM63-class 430 mm x 0.72 = 300/250 (own round copy).
     # - M60A3 TTS: same WT armour as the M60A1 but no ERA -> both armour rows KE 300/100/60/60, HEAT 250/200/60/80 (the M60A1 base row);
-    #   DM33 421 mm x 0.72 = 300/250 (own round copy). Prices unchanged. Both now fire DM63 300 close / 350 long (DM63_PEN, Tim Gery 2 Dec).
+    #   DM33 421 mm x 0.72 = 300/250 (own round copy). Prices unchanged. Both now fire DM63 350 close / 300 long (DM63_PEN, Tim Gery 2 Dec).
     'ROC CM-11': {'drop': {649}, 'armor_from': 1281, 'cost_delta': -10},
     'ROC CM-12': {'drop': {649}, 'armor_from': 1281, 'cost_delta': -10, 'rename': {11: 'M68A1 105mm'}, 'ammo': {'M900A1 APFSDS': 'DM63 APFSDS'},
                   'ammo_scale': {'DM63 APFSDS': DM63_PEN}, 'need_round': 'DM63 APFSDS'},
