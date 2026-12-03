@@ -561,6 +561,25 @@ def apply(t, g, ok, rec):
     ok(O_[up]['StealthOverride'] == 0.8 and O_[up]['Cost'] == 20 and not any(O_[up].get(f) for f in ('ArmorId', 'MobilityId', 'MainSensorId', 'Turret0Id', 'Ability1Id', 'Ability2Id', 'Ability3Id', 'ReplaceUnitId')),
        (hg['card'], hg['label'], 'option readback'))
     res[hg['card']]['upgrade_add'] = {'slot': mid, 'option': up, 'label': hg['label'], 'cost': hg['cost'], **hg['fields']}
+    co = ECM_COATING; u = res[co['card']]['unit']; A_ = t['AbilitiesJson']
+    slot = [m for m in rows('ModificationsJson', UnitId=u) if m['UIName'] == 'Custom_Slot_ECM']; ok(len(slot) == 1, (co['card'], 'one ECM slot'))
+    os_ = rows('OptionsJson', ModificationId=slot[0]['Id']); pod = [o for o in os_ if o.get('Ability1Id')]; ua = rows('UnitAbilitiesJson', UnitId=u)
+    base = [r['AbilityId'] for r in ua if A_[r['AbilityId']].get('IsDefault') and 0 < (A_[r['AbilityId']].get('ECMAccuracyMultiplier') or 0) < 1]
+    ok(len(os_) == 2 and len(pod) == 1 and len(base) == 1 and t['Units'][u]['Stealth'] == 1.0, (co['card'], 'ECM slot: default + pod, one default ECM ability'))
+    pa = A_[pod[0]['Ability1Id']]; shape = lambda a: {k: v for k, v in a.items() if k not in ('Id', 'Name', 'ECMAccuracyMultiplier')}
+    def ecm_row(mult):   # ability-row reuse: an existing row equal to the pod's except for its ECM
+        same = sorted(i for i, a in A_.items() if a and shape(a) == shape(pa) and abs(a['ECMAccuracyMultiplier'] - mult) < 1e-6)
+        ok(same, (co['card'], 'existing ECM row', mult)); return same[0]
+    mb, mp = A_[base[0]]['ECMAccuracyMultiplier'], pa['ECMAccuracyMultiplier']
+    made = {}
+    dflt = [o for o in os_ if not o.get('Ability1Id')]; ok(len(dflt) == 1, (co['card'], 'default ECM option'))
+    for key, src, ab, cost in (('coating', dflt[0], ecm_row(round(mb - co['ecm'], 2)), co['cost']), ('coating_pod', pod[0], ecm_row(round(mp - co['ecm'], 2)), pod[0]['Cost'] + co['cost'])):
+        o = g.add('OptionsJson', src, {'Name': f"ROC {co['card']} {key}", 'UIName': co['label'] if key == 'coating' else co['label'] + ' + ECM pod',
+                                          'Ability1Id': ab, 'Cost': cost, 'StealthOverride': co['stealth'], 'Order': len(rows('OptionsJson', ModificationId=slot[0]['Id'])), 'IsDefault': False, 'OptionPicture': pod[0]['OptionPicture']})
+        if not any(r['AbilityId'] == ab for r in rows('UnitAbilitiesJson', UnitId=u)): g.add('UnitAbilitiesJson', ua[0], {'UnitId': u, 'AbilityId': ab})
+        made[key] = {'option': o, 'cost': cost, 'ecm': round(1 - A_[ab]['ECMAccuracyMultiplier'], 2), 'ability': ab, 'stealth_raw': co['stealth']}
+    ok(made['coating']['ecm'] == 0.20 and made['coating_pod']['ecm'] == 0.30 and made['coating_pod']['cost'] == 55, (co['card'], 'coating readback', made))
+    res[co['card']]['ecm_coating'] = {'base_ecm': round(1 - mb, 2), 'pod_ecm': round(1 - mp, 2), **made}
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),
@@ -897,6 +916,11 @@ GUN_OFF = {'ROC Antelope': 'M3P Browning'}
 # (modification 565 'Custom_Slot_Smoke_launchers': 1990 none / 1991 smoke pods +10) copied onto each tank, with the no-model smoke row 2000195
 # (same smoke round 2000194 as the Humvee's 2000209, which also draws a pod model). Ability links 4 and 2000195 added. Added last in apply.
 # Tim Gery 3 Dec 02:1x (#roc): "Add a 10-point smoke grenade option for the M41D": same slot, appended last so no earlier ROC ID moves.
+# Tim Gery 3 Dec 10:5x (#roc): IDF (F-CK-1) upgrade "Experimental Advanced Stealth Coating" (25 points): stealth +0.25 to 1.25 (raw 0.8) and ECM +5 %.
+# ECM comes from the ECM slot's Ability1 (default 15 %, ECM pod +30 = 25 %); a second slot setting Ability1 would fight it, so the coating is two more
+# options in that slot: coating 20 % (+25, the default option's mounts: no pod model) and coating + pod 30 % (+55, the pod option's), each linking an existing ECM row equal to the pod's but for the ECM
+# (46 = 0.8, 2001401 = 0.7; ability-row reuse). Added last in apply: no ROC ID moves.
+ECM_COATING = {'card': 'ROC F-CK-1', 'label': 'Experimental Advanced Stealth Coating', 'cost': 25, 'ecm': 0.05, 'stealth': 0.8}
 SMOKE_ADD = {'cards': ['ROC CM-11', 'ROC M60A3 TTS', 'ROC CM-12', 'ROC M41D'], 'mod': 565, 'none': 1990, 'smoke': 1991, 'ability': 2000195, 'cost': 10}
 # Tim Gery 3 Dec 10:4x (#roc): "Add an upgrade option called "Have Glass V" for the F-16V ... Cost: 20 points. Increases the stealth value by 0.25,
 # bringing it to 1.25." Card stealth 1.25 = raw 0.8 (the card shows 1 / raw; F-16V raw 1.0), set by the option's StealthOverride (vanilla: Stryker RV,
