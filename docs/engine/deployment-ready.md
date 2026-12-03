@@ -25,6 +25,11 @@ Code: `mod/source/conquest/DeployReady.cs`, hub `GameHub.DeployReady` (`mod/matc
 - Replays: the recording replays the script's pause node (3:00), not the early start. `MatchRecord.cs` saves the real deployment length and
   the final FA score per fight (`UserData/FreedomArrow/match-records/<fight>.json`, and `freedom-arrow/match.json` inside the replay .zip once
   ArrowReplay has written it). A replay lets go of the pause at the recorded length and shifts its conquest clock the same way.
+- Replays show the ready status (Lateralus 2 Dec 19:5x). During the match each change of the ready count and each countdown start / cancel is
+  saved in the match record (`ready`: t = seconds since the deployment started, n / need, c = 1 start, -1 cancel, 0 count). The replay reads
+  them on its own deployment clock (speed, pause and seek follow): a read-only `READY n / need` box in the button's place, the
+  `ALL READY · N` banner and the countdown beeps, which replace the timer beeps as in the match. Replays recorded before this have no events
+  and keep the plain 3:00 banner.
 - Replays no longer resume the live match's saved score (same fight id; the ledger stopped with "Clock moved backwards").
 - Result screen: after a surrender the server's statistics are 0 : 0; FA's final score is written into `TeamMatchPoints` and, when every player
   has 0, each player's `VictoryPoints` (= team score). Replays (OPEN FIGHT RESULT) take it from the match record.

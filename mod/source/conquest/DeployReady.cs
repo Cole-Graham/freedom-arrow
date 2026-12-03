@@ -45,8 +45,31 @@ public sealed partial class Prototype
         }
         return n;
     }
+    // replay: the ready count and countdown of the recorded match, from MatchRecord.ready on the replay's own deployment clock
+    static int recN=-1,recNeed=-1;static bool recCount;static double replayCountdown=-1;static int replayN,replayNeed;
+    static void RecordReady(double left,int c)
+    {
+        if(c==0&&readyCount==recN&&readyNeed==recNeed)return;
+        recN=readyCount;recNeed=readyNeed;
+        MatchRecord.Ready(config.OnlineDeploySeconds-left,readyCount,readyNeed,c);
+    }
+    static void ReplayReady(double left)
+    {
+        replayCountdown=-1;replayN=0;replayNeed=0;
+        GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GameMode.GameModeService>(out var g,false);
+        var ev=MatchRecord.ForReplay(g?._networkRoomService?.State?.FightId??0)?.ready;if(ev==null||ev.Count==0)return;
+        double t=config.OnlineDeploySeconds-left;double start=-1;
+        foreach(var e in ev)
+        {
+            if(e.t>t)break;
+            replayN=e.n;replayNeed=e.need;
+            if(e.c>0)start=e.t;else if(e.c<0)start=-1;
+        }
+        if(start>=0)replayCountdown=Math.Max(0,10-(t-start));
+    }
     static void ResetReady(IntPtr session)
     {
+        recN=-1;recNeed=-1;replayCountdown=-1;replayN=0;replayNeed=0;
         readySession=session;myReady=false;readyEnded=false;readyHub=false;readyCount=0;readyNeed=0;goAtLocal=0;lastBeepSecond=-1;nextDoubleBeep=-1;readyLogged=false;readyEarly=0;desired=-1;
     }
     // every frame (OnUpdate): poll, count down, beep, release the pause at go
@@ -60,6 +83,17 @@ public sealed partial class Prototype
         if(left==null){lastBeepSecond=-1;return;}
         bool replay=InReplay();
         float now=Time.unscaledTime;
+        if(replay)
+        {
+            ReplayReady(left.Value);
+            if(replayCountdown>=0)
+            {
+                int rs=(int)Math.Ceiling(replayCountdown);
+                if(rs!=lastBeepSecond&&rs>=1&&rs<=10){lastBeepSecond=rs;FreedomArrow.AlertSounds.Beep();}
+                return;   // the recorded countdown replaces the normal timer beeps, as in the match
+            }
+        }
+        else liveLeft=left.Value;
         if(!replay&&!joinedRunning&&now>=nextReadyPoll)
         {
             nextReadyPoll=now+0.5f;
@@ -75,11 +109,12 @@ public sealed partial class Prototype
                     {
                         var r=System.Text.Json.JsonDocument.Parse(j).RootElement;long hubNow=r.GetProperty("now").GetInt64(),goAt=r.GetProperty("goAt").GetInt64();
                         readyCount=r.GetProperty("ready").GetInt32();readyNeed=r.GetProperty("need").GetInt32();bool mine=r.GetProperty("mine").GetBoolean();
+                        RecordReady(liveLeft,0);
                         if(desired>=0){if(mine==(desired==1))desired=-1;}else myReady=mine;
                         long g=goAt>0?goAt-(hubNow-NowMs()):0;
-                        if(g>0&&goAtLocal==0){goAtLocal=g;MelonLogger.Msg($"FREEDOM_ARROW_DEPLOY_READY all {readyCount}/{readyNeed} ready: countdown 10 s");}
+                        if(g>0&&goAtLocal==0){goAtLocal=g;RecordReady(liveLeft,1);MelonLogger.Msg($"FREEDOM_ARROW_DEPLOY_READY all {readyCount}/{readyNeed} ready: countdown 10 s");}
                         else if(g>0&&Math.Abs(g-goAtLocal)>500)goAtLocal=g;   // a later, better clock estimate; small jitter is ignored
-                        else if(g==0&&goAtLocal>0){goAtLocal=0;lastBeepSecond=-1;MelonLogger.Msg($"FREEDOM_ARROW_DEPLOY_READY countdown cancelled ({readyCount}/{readyNeed} ready)");}
+                        else if(g==0&&goAtLocal>0){goAtLocal=0;lastBeepSecond=-1;RecordReady(liveLeft,-1);MelonLogger.Msg($"FREEDOM_ARROW_DEPLOY_READY countdown cancelled ({readyCount}/{readyNeed} ready)");}
                     }
                     catch(Exception e){if(!readyLogged){readyLogged=true;MelonLogger.Warning("FREEDOM_ARROW_DEPLOY_READY answer: "+e.Message);}}
                 },key,send,need);
@@ -112,12 +147,14 @@ public sealed partial class Prototype
         if(nextDoubleBeep>0&&now>=nextDoubleBeep){nextDoubleBeep=-1;FreedomArrow.AlertSounds.Beep();}
     }
     // the countdown line replaces the timer in the banner
-    static string ReadyBanner()=>goAtLocal>0?$"ALL READY · {Math.Max(0,(int)Math.Ceiling((goAtLocal-NowMs())/1000.0))}":null;
+    static double liveLeft;
+    static string ReadyBanner()=>replayCountdown>=0&&InReplay()?$"ALL READY · {Math.Max(0,(int)Math.Ceiling(replayCountdown))}":goAtLocal>0?$"ALL READY · {Math.Max(0,(int)Math.Ceiling((goAtLocal-NowMs())/1000.0))}":null;
     static GUIStyle readyStyle;
     // OnGUI, every event (a button needs the mouse events): the READY button under the deployment banner, players only
     static void DrawReadyButton()
     {
-        if(readyEnded||!readyHub||InReplay()||joinedRunning||readySession==IntPtr.Zero)return;
+        if(InReplay()){DrawReplayReady();return;}
+        if(readyEnded||!readyHub||joinedRunning||readySession==IntPtr.Zero)return;
         if(OnlineSetupLeft()==null)return;
         Humans(out bool me,out _);if(!me)return;
         int size=Math.Max(14,Screen.height/60);
@@ -130,6 +167,17 @@ public sealed partial class Prototype
             myReady=!myReady;desired=myReady?1:0;nextReadyPoll=0;
             MelonLogger.Msg("FREEDOM_ARROW_DEPLOY_READY "+(myReady?"ready":"not ready"));
         }
+        GUI.backgroundColor=old;
+    }
+    // replay: the recorded ready count in the READY button's place, read only (no click)
+    static void DrawReplayReady()
+    {
+        if(replayNeed<=0||OnlineSetupLeft()==null)return;
+        int size=Math.Max(14,Screen.height/60);
+        if(readyStyle==null||readyStyle.fontSize!=size)readyStyle=new GUIStyle(GUI.skin.button){fontSize=size,fontStyle=FontStyle.Bold};
+        float w=size*11,h=size*2.2f,y=Screen.height*0.13f+Math.Max(16,Screen.height/38)*1.9f+size*1.8f;
+        var old=GUI.backgroundColor;GUI.backgroundColor=replayN>=replayNeed?new Color(0.3f,0.85f,0.4f):new Color(0.6f,0.6f,0.6f);
+        GUI.Box(new Rect((Screen.width-w)/2,y,w,h),$"READY   {replayN} / {replayNeed}",readyStyle);
         GUI.backgroundColor=old;
     }
 }

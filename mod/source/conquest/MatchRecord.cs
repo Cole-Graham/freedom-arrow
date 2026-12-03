@@ -12,7 +12,11 @@ namespace FreedomArrow.Conquest;
 // Read back by fight id: the replay's own entry first, then the local file.
 public static class MatchRecord
 {
-    public sealed class Record{public long fight{get;set;}public double deploySeconds{get;set;}public int? alpha{get;set;}public int? bravo{get;set;}}
+    // ready: deployment ready events for the replay (Lateralus 2 Dec 2026 19:5x, "is the replays reflecting the ready status of players, and the
+    // ready countdown being initiated?" / "yes queue it"): t = seconds since the deployment started, n/need = ready count, c = 1 countdown
+    // started, -1 countdown cancelled, 0 count changed.
+    public sealed class ReadyEvent{public double t{get;set;}public int n{get;set;}public int need{get;set;}public int c{get;set;}}
+    public sealed class Record{public long fight{get;set;}public double deploySeconds{get;set;}public int? alpha{get;set;}public int? bravo{get;set;}public List<ReadyEvent> ready{get;set;}}
     const string Entry="freedom-arrow/match.json";
     static string Dir=>Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory,"FreedomArrow","match-records");
     static string ReplayZip(long fight)=>Path.Combine(Application.persistentDataPath,"Downloads","Replays",$"fight_{fight}.replay.zip");
@@ -40,6 +44,12 @@ public static class MatchRecord
         long f=LiveFight();if(f==0)return;
         var r=Current(f);r.deploySeconds=Math.Round(seconds,2);Save(r);
         MelonLogger.Msg($"FREEDOM_ARROW_MATCH_RECORD fight {f}: deployment {r.deploySeconds:0.0} s");
+    }
+    public static void Ready(double t,int n,int need,int c)
+    {
+        long f=LiveFight();if(f==0)return;
+        var r=Current(f);r.ready??=new();r.ready.Add(new ReadyEvent{t=Math.Round(t,2),n=n,need=need,c=c});Save(r);
+        MelonLogger.Msg($"FREEDOM_ARROW_MATCH_RECORD fight {f}: ready {n}/{need} at {t:0.0} s{(c>0?", countdown started":c<0?", countdown cancelled":"")}");
     }
     public static void Final(int alpha,int bravo)
     {
