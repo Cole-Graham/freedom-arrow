@@ -165,6 +165,10 @@ FULL_LOAD = {'card': 'ROC CM-34', 'label': 'Full Load', 'cost': 5, 'weapon': 'Bu
 # with ' [shared mount]': runtime SharedMount.cs gives such a turret as many points as it has guns, copies of the main gun's point. The T74 is
 # the CM-34's (ROC copy of the M240) with the CM-34's coax row (Order 0, priority 1, as the Dragoon M240) and its rounds. Added after FULL_LOAD.
 COAX = {'cards': ['ROC CM-32', 'ROC CM-33'], 'gun': 'T74', 'from': 'ROC CM-34', 'tag': ' [shared mount]'}
+# Tim Gery 3 Dec (#roc): "Add a T74 machine gun to the CM34IFV, bringing the total to two T74 machine guns." A second row of the same T74 weapon on
+# the CM-34's standard and Full Load turrets, as the vanilla IL-76MD / Tu-95 twin GSh-23L tail turrets (one weapon row twice, one ammo row). The
+# Dragoon turret has 2 weapon points, so both turrets get the ' [shared mount]' tag (SharedMount.cs). Added last in apply: no ROC ID moves.
+TWIN_GUN = {'card': 'ROC CM-34', 'gun': 'T74'}
 # Shawn 27 Nov 19:4x: ROC card art (runtime-qa/icons/FA_ROC_INF_<KEY>-Portrait.png, CardIcons.cs). Loadout variants (T112, Marine AT, Reserver
 # Kestrel) show their base card's art; SF Snipers M107 and Marine Frogmen CQC keep the parent art until Shawn maps them.
 PORTRAITS = {'ROC Reserver': 'RESERVER', 'ROC Reserver Kestrel': 'RESERVER', 'ROC Marine': 'MARINE', 'ROC Marine AT': 'MARINE',
@@ -517,6 +521,17 @@ def apply(t, g, ok, rec):
         g.add('OptionsJson', cur, {'Name': name + ' ' + kit['label'], 'UIName': kit['label'], 'ArmorId': up, 'Cost': cur['Cost'] + kit['cost'],
                                    'IsDefault': False, 'Order': cur['Order'] + 1})
         res[name]['armor_add'] = {'slot': slot[0]['UIName'], 'base': cur['ArmorId'], 'kit': up, 'cost': f"+{kit['cost']} ({cur['Cost']} -> {cur['Cost'] + kit['cost']})", **kit['values']}
+    tw2 = TWIN_GUN; u = res[tw2['card']]['unit']; T_, W_ = t['TurretsJson'], t['WeaponsJson']
+    for r in rows('TurretUnitsJson', UnitId=u):
+        tid = r['TurretId']; tw_ = rows('TurretWeaponsJson', TurretId=tid); gun = [x for x in tw_ if W_[x['WeaponId']]['HUDName'].strip() == tw2['gun']]
+        if not gun: continue
+        ok(len(gun) == 1 and len(tw_) == 2 and {x['UnitId'] for x in t['TurretUnitsJson'].values() if x and x['TurretId'] == tid} == {u}, (tw2['card'], 'own turret, one', tw2['gun'], tid))
+        g.put('TurretsJson', tid, {'Name': T_[tid]['Name'] + COAX['tag']})
+        g.add('TurretWeaponsJson', gun[0], {})
+        ws = [W_[x['WeaponId']]['HUDName'].strip() for x in rows('TurretWeaponsJson', TurretId=tid)]
+        ok(ws.count(tw2['gun']) == 2 and len(ws) == 3, (tw2['card'], 'turret guns', tid, ws))
+        res[tw2['card']].setdefault('twin_gun', {})[tid] = ws
+    ok(len(res[tw2['card']].get('twin_gun', {})) == 2, (tw2['card'], 'standard and Full Load turrets both get the second', tw2['gun']))
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),
