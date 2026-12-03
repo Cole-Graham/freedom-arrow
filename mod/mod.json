@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.10-dev.7",
+  "version": "0.9.10-dev.8",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.10-dev.7: dev build on Broken Arrow 27085931: menu overhaul (native Mod Lobbies page, button router, menu checks), FreedomArrowReplay, Skirmish lobby screen, conquest clock and replay pause fixes, surrender results stay 10 s. Needs Freedom Arrow — Models and Music 0.2.135.",
+  "description": "Freedom Arrow 0.9.10-dev.8: dev build on Broken Arrow 27085931: Multiplayer card opens the FA Mod Lobbies page, Ranked deck preview on hover fixed. Needs Freedom Arrow — Models and Music 0.2.135.",
   "repo": "Cole-Graham/freedom-arrow"
 }
