@@ -124,7 +124,8 @@ REMOVED = {'ROC Patriot PAC-2', 'ROC Spike Team'}
 # Tim Gery 2 Dec 20:3x (#roc): "Remove all weapon options for the CM32, with the exception of the M2 weapon station" (the add-on armour did not
 # apply to the T91 / MK44 picks: a unit swap takes the swap unit's default options), then "Retain options for CM33 and CM34": they stay as
 # transports of their own, picked directly, with their own Add-on Armor and (CM-34) Full Load options.
-TRANSPORT_ONLY = {'ROC CM-21', 'ROC CM-32', 'ROC CM-33', 'ROC CM-34'}
+# Tim Gery 2 Dec 20:5x: "Remove the AAV7 from the vehicle category ... while retaining the option to use it as an infantry transport".
+TRANSPORT_ONLY = {'ROC CM-21', 'ROC CM-32', 'ROC CM-33', 'ROC CM-34', 'ROC AAV7'}
 # Shawn 27 Nov 18:0x: "make this as a customization of Mech. Riflemen rather than a separated unit" (also Marine AT -> Marine, Reserver Kestrel ->
 # Reserver). Vanilla pattern (Mech. Engineers 146 / CQC 708): the base card gets a "Squad loadout" modification (Type 7) whose options swap the whole
 # unit (ReplaceUnitId); the variant keeps its unit row as IsUnitModification, leaves the spec list and has no availability row of its own.
@@ -334,7 +335,7 @@ def apply(t, g, ok, rec):
     ok(all(v['transports'] for v in res.values() if U[v['unit']]['Type'] == 2 and not v.get('merged_into') and not v.get('removed')), ('every ROC squad has a transport', [k for k, v in res.items() if U[v['unit']]['Type'] == 2 and not v.get('merged_into') and not v.get('removed') and not v.get('transports')]))
     # Verify VEH-only removal, every compatible infantry transport link, and the retained variants.
     transport_only = {res[n]['unit'] for n in TRANSPORT_ONLY}
-    ok(all(U[u]['DisplayInArmory'] for u in transport_only), 'CM-21/32/33/34 remain visible transport units')
+    ok(all(U[u]['DisplayInArmory'] for u in transport_only), 'CM-21/32/33/34 and AAV7 remain visible transport units')
     ok(not any(r and r.get('UnitId') in transport_only for r in SA.values()), 'CM-21/CM-32 absent from VEH cards')
     for u in transport_only:
         expected = {r['Id'] for r in SA.values() if r and r['SpecializationId'] == spec
