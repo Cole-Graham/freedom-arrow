@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- MelonLoader 0.7 (IL2CPP) mod for Broken Arrow 1.3.0: records scenario-lobby matches with the game's own recorder
+       and saves them in the game's replay format, for the game's own Replays tab and player. -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>FreedomArrowReplay</AssemblyName>
+    <RootNamespace>FreedomArrowReplay</RootNamespace>
+    <Version>0.7.4</Version>
+    <ML>$(GameDir)\MelonLoader\net6</ML>
+    <Il2Cpp>$(GameDir)\MelonLoader\Il2CppAssemblies</Il2Cpp>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(ML)\MelonLoader.dll" Private="false" />
+    <Reference Include="$(ML)\0Harmony.dll" Private="false" />
+    <Reference Include="$(ML)\Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(ML)\Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2Cppmscorlib.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2CppSystem.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2CppSystem.Core.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2CppSystem.IO.Compression.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2CppNewtonsoft.Json.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2CppBrokenArrow.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2CppNetworkCommon.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2CppGalaxyCoreLib.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2CppGalaxyCoreCommon.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2CppVContainer.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2CppUniTask.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2CppFMODUnity.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\UnityEngine.CoreModule.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="Deploy" AfterTargets="Build" Condition="'$(SkipDeploy)' != 'true'">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GameDir)\Mods" />
+  </Target>
+</Project>

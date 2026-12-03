@@ -21,13 +21,13 @@ static class ReplayLog
 
     public static void Install(HarmonyLib.Harmony h)
     {
-        var melon=MelonBase.RegisteredMelons.FirstOrDefault(m=>m.Info.Name=="ArrowReplay");
-        ArrowReplay=melon==null?"not loaded":"ArrowReplay "+melon.Info.Version;
+        var melon=MelonBase.RegisteredMelons.FirstOrDefault(m=>m.Info.Name=="FreedomArrowReplay")??MelonBase.RegisteredMelons.FirstOrDefault(m=>m.Info.Name=="ArrowReplay");   // FreedomArrowReplay from 0.9.10-dev.7
+        ArrowReplay=melon==null?"not loaded":melon.Info.Name+" "+melon.Info.Version;
         if(melon!=null)
         {
             string file=melon.MelonAssembly?.Location??"",hash="?";
             try{hash=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.IO.File.ReadAllBytes(file))).ToLowerInvariant()[..12];}catch{}
-            string pref(string k){try{return Convert.ToString(MelonPreferences.GetCategory("ArrowReplay")?.GetEntry(k)?.BoxedValue)??"?";}catch{return "?";}}
+            string pref(string k){try{return Convert.ToString(MelonPreferences.GetCategory(melon.Info.Name)?.GetEntry(k)?.BoxedValue)??"?";}catch{return "?";}}
             MelonLogger.Msg($"FREEDOM_ARROW_REPLAY_MOD {ArrowReplay}, {System.IO.Path.GetFileName(file)} sha256 {hash}, Record {pref("Record")}, KeepLast {pref("KeepLast")}, "
                 +$"OwnUnits {pref("OwnUnits")}, Seek {pref("Seek")}, SeekStepSec {pref("SeekStepSec")}, MaxSpeed {pref("MaxSpeed")}");
         }
