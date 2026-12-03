@@ -147,6 +147,8 @@ ARMOR_KIT = {'cards': ['ROC CM-32', 'ROC CM-33', 'ROC CM-34'], 'label': 'Add-on 
 VARIANTS = [('ROC CM-32', 'M2 Browning', 9, [('ROC CM-33', 'T91 40mm AGL', 10), ('ROC CM-34', 'Bushmaster II', 15)])]
 # Tim Gery 2 Dec 20:3x: M2 only. The slot is still made, then removed (apply), so the option IDs after it do not move (saved decks keep them).
 VARIANTS_OFF = {'ROC CM-32'}
+# Tim Gery 3 Dec 02:1x: the Reserver keeps one loadout (Kestrel, now its base squad), so its Squad loadout slot goes the same way (removed last).
+LOADOUT_OFF = {'ROC Reserver'}
 # Tim Gery 2 Dec (#roc): "Add an upgrade option for the CM34 called "Full Load" (+5 points). Includes 140 rounds of armor-piercing (AP) ammunition
 # and 280 rounds of high-explosive (HE) ammunition." The game keys rounds by unit and weapon, so the option mounts a copy of the CM-34 turret whose
 # Bushmaster II is its own weapon row with its own rounds (card = Quantity x HUDMultiplier 2). Slot = the Stryker ICV weapon slot (modification 4,
@@ -365,6 +367,12 @@ def apply(t, g, ok, rec):
             g.remove('ModificationsJson', m['Id'])
         res[base]['variants'] = []
         ok(not rows('ModificationsJson', UnitId=res[base]['unit'], Type=7), (base, 'unit-variant slot left'))
+    for base in LOADOUT_OFF:
+        for m in rows('ModificationsJson', UnitId=res[base]['unit'], Type=7):
+            for o in rows('OptionsJson', ModificationId=m['Id']): g.remove('OptionsJson', o['Id'])
+            g.remove('ModificationsJson', m['Id'])
+        res[base]['loadouts'] = []
+        ok(not rows('ModificationsJson', UnitId=res[base]['unit'], Type=7), (base, 'loadout slot left'))
     wan = [r for r in t['WeaponAmmunitionsJson'].values() if r and t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() == 'Wan Chien']
     ok(wan and {r['AmmunitionId'] for r in wan} == {477}, ('Wan Chien rows fire round 477', {r['AmmunitionId'] for r in wan}))
     wa_ = g.add('AmmunitionsJson', t['AmmunitionsJson'][477], {'Name': 'ROC Wan Chien', **WAN_AMMO})
@@ -619,7 +627,9 @@ SQUADS = {
                                 {'T-112': 1800, 'T112 DMR': 120, 'T75': 1200, 'T74': 1200, 'MGL-140': 120, 'Kestrel-1': 4}),   # Tim Gery 2 Dec 20:5x: DMR 100 -> 120
     'ROC Mech. Riflemen': (6, 8, [('T91', 4), ('T75', 2)], [('T85', 2), ('M72A4 LAW', 4)], {'T91': 2400, 'T75': 2400, 'T85': 96, 'M72A4 LAW': 4}),
     'ROC Reserve Marine': (10, 6, [('M4A1', 7), ('T74', 3)], [('M72A3 LAW', 3)], {'M4A1': 3600, 'T74': 3600, 'M72A3 LAW': 3}),
-    'ROC Reserver': (9, 6, [('T65K2', 6), ('T75', 3)], [('M72A3 LAW', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'M72A3 LAW': 3, 'T85': 144}),
+    # Tim Gery 3 Dec 02:1x (#roc): "Remove the "Reserver" multi-purpose option ..., retaining only the Kestrel upgrade, and reduce the cost to 45
+    # points": the base card now carries the Kestrel loadout (was 3 M72A3 LAW) at its 45; the loadout slot goes (LOADOUT_OFF).
+    'ROC Reserver': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 144}),
     'ROC Reserver Kestrel': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 144}),
     # ROC checklist 30 Nov: "SF scout change loadout to Scout (something simple)": rifles only (was 1 Javelin, 3 rounds)
     # Tim Gery 30 Nov 02:2x (#roc): "Convert SF Scout to Reserve Scout: 3 personnel, 3 T65K2 rifles, 3 M72A3 LAWs" (T65K2 600 rounds a man, as the Reserver)
