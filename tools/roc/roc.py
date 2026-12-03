@@ -616,8 +616,10 @@ SQUADS = {
     # Tim Gery 3 Dec 00:2x (#roc): "Change the SF section ... to: 4x T91 CQC, 2x T75 SFAW, 2x M1014, 1x Flashbang" (was 5 T91 CQC, 1 T75 SFAW,
     # 4 APILAS, 1 M1014). Still 6 men: 6 main guns; the shotguns and flashbang are extras on 3 different men (as the ASSC). APILAS gone.
     # Rounds as before: T91 CQC 480 a man, T75 SFAW 1200 a man, M1014 80 a gun.
-    'ROC SF Section': (6, 10, [('T91 CQC', 4), ('T75 SFAW', 2)], [('M1014', 2), ('Flashbang', 1)],
-                       {'T91 CQC': 1920, 'T75 SFAW': 2400, 'M1014': 160, 'Flashbang': 1}),
+    # Tim Gery 3 Dec 00:3x: "Retain 4 APILAS", then option C (00:4x): each man has one extra slot and APILAS is one round a carrier, so with 3
+    # slots taken by the shotguns and flashbang the other 3 men carry 1 APILAS each (3; 4 does not fit 6 men).
+    'ROC SF Section': (6, 10, [('T91 CQC', 4), ('T75 SFAW', 2)], [('M1014', 2), ('Flashbang', 1), ('APILAS', 3)],
+                       {'T91 CQC': 1920, 'T75 SFAW': 2400, 'M1014': 160, 'Flashbang': 1, 'APILAS': 3}),
     'ROC SF Snipers': (3, 8, [('T91K1', 1), ('REPR-20', 1), ('AXMC', 1)], [], {}),
     'ROC SF Snipers M107': (3, 8, [('T91K1', 1), ('REPR-20', 1), ('M107', 1)], [], {}),
     # ASSC (Shawn's equipment sheet: M4A1 / T91 carbines, Remington 870 / Mossberg shotguns, AXMC precision rifle, CQB and hostage rescue):
