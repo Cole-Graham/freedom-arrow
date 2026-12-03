@@ -57,6 +57,14 @@ _jet_units=set(JET.JETS) if _jet else set()
 _Mt=merged('ModificationsJson.json','modifications.json')
 _jet_opts={i for i,o in Ot.items() if _Mt.get(o.get('ModificationId'),{}).get('UnitId') in _jet_units}
 _jet_names={Ut.get(u,{}).get('Name') for u in _jet_units}
+# Lateralus 3 Dec 2026 (sead_prices_1203.py, feef2259) supersedes the queued SEAD prices for the planes and options it sets; detected by
+# its EA-6B base price 100. Those values are checked here instead.
+import sead_prices_1203 as S3
+_s3=Ut.get(377,{}).get('Cost')==S3.BASE[377][2]
+if _s3:
+    _jet_units=_jet_units|set(S3.BASE);_jet_opts=_jet_opts|set(S3.OPTION)
+    bad+=[f'unit {i} {n} cost {Ut.get(i,{}).get("Cost")} (want {new}, 3 Dec)' for i,(n,old,new) in S3.BASE.items() if Ut.get(i,{}).get('Cost')!=new]
+    bad+=[f'option {i} cost {Ot.get(i,{}).get("Cost")} (want {new}, 3 Dec)' for i,(u,old,new) in S3.OPTION.items() if Ot.get(i,{}).get('Cost')!=new]
 bad+=[f'unit {i} {n} cost {Ut.get(i,{}).get("Cost")} (want {_want(i,new)})' for i,(n,old,new) in SP.UNITS.items() if i not in _jet_units and Ut.get(i,{}).get('Cost')!=_want(i,new)]
 bad+=[f'option {i} {n} cost {Ot.get(i,{}).get("Cost")} (want {_wopt(i,old,new)})' for i,(u,n,old,new) in SP.OPTIONS.items() if i not in _jet_opts and (Ot.get(i,{}).get('Cost') or 0)!=_wopt(i,old,new)]
 for i,want in EP.EXPECT.items():
