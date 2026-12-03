@@ -375,6 +375,8 @@ def apply(t, g, ok, rec):
     ma_ = g.add('AmmunitionsJson', t['AmmunitionsJson'][295], {'Name': 'ROC M39A2 20x102mm', **M39_AMMO})
     for r in m39: g.put('WeaponAmmunitionsJson', r['Id'], {'AmmunitionId': ma_})
     res['ROC F-5F']['m39_ammo'] = {'id': ma_, 'rows': len(m39), **M39_AMMO}
+    k91 = [w for w in t['WeaponsJson'].values() if w and w.get('HUDName', '').strip() == 'T91K1' and w['Id'] >= 2900000]
+    ok(len(k91) == 1 and abs(1.5 * 30 / (29 * k91[0]['TimeBetweenBurstsMin'] + k91[0]['MagazineReloadTimeMin']) - 0.45) < 0.001, ('T91K1 card DPS 0.45', k91))
     lt = [t['AmmunitionsJson'][r['AmmunitionId']] for r in rows('WeaponAmmunitionsJson', UnitId=res['ROC Thunderbolt-2000']['unit']) if t['WeaponsJson'][r['WeaponId']]['HUDName'] == 'MK30 180mm']
     ok([(a['HUDName'], a['GroundRange'], a['SupplyCost']) for a in lt] == [('180mm HE', 2300.0, 280.0)], ('Thunderbolt-2000 180mm range / supply', lt))
     ok([(r['Quantity'], t['AmmunitionsJson'][r['AmmunitionId']].get('HUDMultiplier')) for r in m39] == [(56, 10)], ('F-5F M39A2 560 card rounds', [r['Quantity'] for r in m39]))
@@ -538,7 +540,10 @@ AMMO_ROW = {'T-112': 16, 'REPR-20': 370}
 # Tim Gery 2 Dec 20:5x: "set its rate of fire to 30" (card rate, RateOfFireSecond x 60 = 60 x mag / ((mag - 1) x gap + reload)): mag 10, reload 4,
 # gap 3-4 s (16.9/min) -> 16/9 s = 1.778: 600 / 20.0 = 30.0/min.
 WEAPON_EDIT = {'T-112': {'TimeBetweenBurstsMin': 2.62, 'TimeBetweenBurstsMax': 2.62},
-               'T112 DMR': {'Silent': False, 'TimeBetweenBurstsMin': 1.778, 'TimeBetweenBurstsMax': 1.778}}
+               'T112 DMR': {'Silent': False, 'TimeBetweenBurstsMin': 1.778, 'TimeBetweenBurstsMax': 1.778},
+               # Tim Gery 2 Dec 23:0x (#roc): "Adjusted the DPS of the T91K1 from 0.4/s to 0.45/s" (card 0.375: SF round 357 1.5, a shot every 4 s,
+               # 60*30/(29*4+4) = 15/min). Round kept; gap 4.0 -> 96/29 = 3.3103 s: 60*30/(29*3.3103+4) = 18.0/min, x 1.5 / 60 = 0.45. Own row 2900004.
+               'T91K1': {'TimeBetweenBurstsMin': 3.3103, 'TimeBetweenBurstsMax': 3.3103}}
 # Tim Gery 30 Nov 06:5x (#roc): "Change Kestrel-1 to affect only vehicles and helicopters": TargetType 47 (the M72 HEDP mask, infantry
 # bit 2 set) -> 45, the vanilla AT-rocket mask (Kestrel-2 / AT4: ground position, vehicle, helicopter, ship; no infantry).
 AMMO_EDIT = {'Kestrel-1': {'HUDName': '66mm HEAT (Kestrel)', 'Damage': 7.0, 'PenetrationAtMinRange': 325.0, 'PenetrationAtGroundRange': 325.0,
