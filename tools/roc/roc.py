@@ -550,6 +550,17 @@ def apply(t, g, ok, rec):
            (name, 'base armour readback, add-on kit unchanged'))
         res[name]['base_armor'] = {'row': kit['base'], 'was': was, 'now': BASE_ARMOR['values']}
     air_late()   # aircraft loadouts added after 1 Dec (F-16V Super Air Superiority): last, so no ROC option ID moves
+    hg = UPGRADE_ADD; u = res[hg['card']]['unit']; M_, O_ = t['ModificationsJson'], t['OptionsJson']
+    ok(M_[hg['mod']]['UIName'] == 'Custom_Slot_Modernization' and O_[hg['option']]['ModificationId'] == hg['mod'] and t['Units'][u]['Stealth'] == 1.0
+       and not any(o.get('StealthOverride') for m in rows('ModificationsJson', UnitId=u) for o in rows('OptionsJson', ModificationId=m['Id'])), (hg['card'], 'upgrade slot template, stealth 1.0, no stealth option yet'))
+    blank = {k: (False if isinstance(v, bool) else 0 if isinstance(v, (int, float)) else None) for k, v in O_[hg['option']].items() if k != 'Id'}
+    mid = g.add('ModificationsJson', M_[hg['mod']], {'UnitId': u, 'Name': f"ROC {hg['label']} {hg['card']}", 'Order': 1 + max(m['Order'] for m in rows('ModificationsJson', UnitId=u))})
+    g.add('OptionsJson', blank, {'ModificationId': mid, 'Name': f"ROC {hg['label']} {hg['card']} none", 'UIName': 'Custom_Option_Default', 'OptionPicture': 'EMPTY', 'Order': 0, 'IsDefault': True})
+    up = g.add('OptionsJson', blank, {'ModificationId': mid, 'Name': f"ROC {hg['label']} {hg['card']}", 'UIName': hg['label'], 'OptionPicture': hg['picture'], 'Order': 1,
+                                      'Cost': hg['cost'], **hg['fields']})
+    ok(O_[up]['StealthOverride'] == 0.8 and O_[up]['Cost'] == 20 and not any(O_[up].get(f) for f in ('ArmorId', 'MobilityId', 'MainSensorId', 'Turret0Id', 'Ability1Id', 'Ability2Id', 'Ability3Id', 'ReplaceUnitId')),
+       (hg['card'], hg['label'], 'option readback'))
+    res[hg['card']]['upgrade_add'] = {'slot': mid, 'option': up, 'label': hg['label'], 'cost': hg['cost'], **hg['fields']}
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),
@@ -887,6 +898,11 @@ GUN_OFF = {'ROC Antelope': 'M3P Browning'}
 # (same smoke round 2000194 as the Humvee's 2000209, which also draws a pod model). Ability links 4 and 2000195 added. Added last in apply.
 # Tim Gery 3 Dec 02:1x (#roc): "Add a 10-point smoke grenade option for the M41D": same slot, appended last so no earlier ROC ID moves.
 SMOKE_ADD = {'cards': ['ROC CM-11', 'ROC M60A3 TTS', 'ROC CM-12', 'ROC M41D'], 'mod': 565, 'none': 1990, 'smoke': 1991, 'ability': 2000195, 'cost': 10}
+# Tim Gery 3 Dec 10:4x (#roc): "Add an upgrade option called "Have Glass V" for the F-16V ... Cost: 20 points. Increases the stealth value by 0.25,
+# bringing it to 1.25." Card stealth 1.25 = raw 0.8 (the card shows 1 / raw; F-16V raw 1.0), set by the option's StealthOverride (vanilla: Stryker RV,
+# BRM-3K, MDP-01). Its own slot (copy of the vanilla M7 BFIST 'Custom_Slot_Modernization' 494) with a free default, so it adds to the weapon,
+# ECM and designator choices. Options copy 1777 with every field blank except these. Made last in apply (no ROC ID moves).
+UPGRADE_ADD = {'card': 'ROC F-16V', 'label': 'Have Glass V', 'cost': 20, 'mod': 494, 'option': 1777, 'picture': 'ECM', 'fields': {'StealthOverride': 0.8}}
 # Tim Gery 2 Dec 22:3x (#roc): "Change the F-5E's light strike loadout to 2 AIM-9s and 5 BLU-1 fire bombs (similar to MK-77 fire bombs)".
 # Tim Gery 2 Dec 22:5x: "... 2 AIM-9s and 4 BLU-1 fire bombs" (final; 5 before).
 # BLU-1 = renamed copy of the vanilla Mk77 (ammo 300; weapon 404 x1 on pylon 563), same stats. One bomb on each of the F-16 frame's four bomb
