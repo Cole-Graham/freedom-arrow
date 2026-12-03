@@ -51,7 +51,7 @@ CARDS = {
     'ROC M142 HIMARS': ('M142 HIMARS', 11, 'M142 HIMARS', None),
     'ROC MQ-9B': ('MQ-9B SkyGuardian', 103, 'MQ-9 Reaper', None),
     # 14 infantry (parents from Shawn's card files; SF parents chosen by squad size)
-    'ROC DMS Team': ('DMS Team', 69, 'Stinger team', 60),                             # card file: RBS 70 (DLC2)
+    'ROC DMS Team': ('ROC AA Team', 69, 'Stinger team', 60),   # Tim Gery 3 Dec 00:1x: card renamed 'ROC AA TEAM' (was 'DMS Team'; internal key kept)                             # card file: RBS 70 (DLC2)
     'ROC Marine AT': ('ROC Marines AT', 62, 'Troopers AT', 90),
     'ROC Marine Frogmen CQC': ('Marine Frogmen CQC', 336, 'Force Recon CQC', 70),
     'ROC Marine Frogmen': ('Marine Frogmen', 61, 'Force Recon', 90),
@@ -567,7 +567,9 @@ WEAPON_EDIT = {'T-112': {'TimeBetweenBurstsMin': 2.62, 'TimeBetweenBurstsMax': 2
                'T112 DMR': {'Silent': False, 'TimeBetweenBurstsMin': 1.778, 'TimeBetweenBurstsMax': 1.778},
                # Tim Gery 2 Dec 23:0x (#roc): "Adjusted the DPS of the T91K1 from 0.4/s to 0.45/s" (card 0.375: SF round 357 1.5, a shot every 4 s,
                # 60*30/(29*4+4) = 15/min). Round kept; gap 4.0 -> 96/29 = 3.3103 s: 60*30/(29*3.3103+4) = 18.0/min, x 1.5 / 60 = 0.45. Own row 2900004.
-               'T91K1': {'TimeBetweenBurstsMin': 3.3103, 'TimeBetweenBurstsMax': 3.3103}}
+               'T91K1': {'TimeBetweenBurstsMin': 3.3103, 'TimeBetweenBurstsMax': 3.3103},
+               # Tim Gery 3 Dec 00:1x (#roc): "DMS FIM92K has been renamed FIM92K" (shown name only; the key below stays 'DMS FIM-92K').
+               'DMS FIM-92K': {'HUDName': 'FIM-92K'}}
 # Tim Gery 30 Nov 06:5x (#roc): "Change Kestrel-1 to affect only vehicles and helicopters": TargetType 47 (the M72 HEDP mask, infantry
 # bit 2 set) -> 45, the vanilla AT-rocket mask (Kestrel-2 / AT4: ground position, vehicle, helicopter, ship; no infantry).
 AMMO_EDIT = {'Kestrel-1': {'HUDName': '66mm HEAT (Kestrel)', 'Damage': 7.0, 'PenetrationAtMinRange': 325.0, 'PenetrationAtGroundRange': 325.0,
