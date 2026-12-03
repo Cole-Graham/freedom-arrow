@@ -37,6 +37,9 @@ def main():
         u=t['Units'].get(tu['UnitId'])
         if not u or tu['Id'] in van['TurretUnitsJson'] and van['TurretUnitsJson'][tu['Id']]==tu:continue
         k=(u.get('ModelFileName'),tu['Order'])
+        # ROC CM-34 (f4e6a2bf, 3 Dec 2026): a turret named '... [shared mount]' gets its prefab weapon points extended to its gun count at
+        # runtime (SharedMount.cs, InitCombatSystem postfix), which is the IndexOutOfRange this rule guards; check_mount_weapons exempts it too.
+        if str(t['TurretsJson'].get(tu['TurretId'],{}).get('Name','')).endswith('[shared mount]'):continue
         if cap.get(k,0)>0 and nt[tu['TurretId']]>cap[k]:bad.append((u['Id'],u.get('HUDName'),k[0],tu['Order'],nt[tu['TurretId']],cap[k]))
     print('mounts over their body slot',len(bad));[print(' unit %s %s body %s slot %s: %s weapons, vanilla max %s'%b) for b in sorted(bad)]
     hull=hull_index(t,van);print('weapons past the body hull slot points',len(hull))
