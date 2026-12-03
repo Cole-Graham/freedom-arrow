@@ -49,7 +49,7 @@ PREV_ASSETS=Path(a.assets or prev['assets'].get('path') or sys.exit(f'{a.prev} r
 GAMEPLAY_ONLY=not MODEL_BUILD
 print('package mode:','gameplay only' if GAMEPLAY_ONLY else 'model build: gameplay + Models & music (no complete package)',flush=True)
 # Osama 13 Nov 12:39 ("make sure the model fixes land with your other thread"): two threads build on this branch. Stack every
-# build on the newest receipt, and refuse a package that drops the dev.35-38 model/camo/data fixes (check_model_carry.py).
+# build on the newest receipt, and refuse a package that drops the dev.35-38 model/camo/data fixes (check_model_carry.py; retired 3 Dec 2026).
 # 0.9 (Osama 14 Nov 2026 11:05 PST, "launch this as 0.9"): 0.9.0-dev.N builds continue in out/0.8 after 0.8.0-dev.105.
 # Lateralus 19 Nov 2026: playtests are 0.9.1, 0.9.2, ...; dev builds toward them 0.9.1-dev.N. fa_version orders all of them.
 sys.path.insert(0,str(Path(__file__).resolve().parent));from fa_version import PATTERN as _VP,key as _vkey
@@ -465,9 +465,8 @@ if not roc_hook.dev_version(V):
         _bad=[k for k in json.loads(_az.read('UserData/FAModels/models.json')) if _TN.search(k)] if 'UserData/FAModels/models.json' in _az.namelist() else []
     assert not _bad,('release/RC contains test unit models',_bad[:10])
     print('Test unit release check: no test models')
-carry=ROOT.parent/'pla-audit-20261112/check_model_carry.py'
-_pp={**os.environ,'PYTHONPATH':str(Path(__file__).parent)+os.pathsep+os.environ.get('PYTHONPATH','')}   # pkgview for GAMEPLAY+ASSETS
-if carry.exists():subprocess.run([sys.executable,str(carry),view],check=True,env=_pp)   # dev.35-38 fixes still present
+# check_model_carry.py (work/pla-audit-20261112, outside git) retired 3 Dec 2026 (Lateralus "go"): it compared every file with the 0.8.0-dev.105
+# package and was skipped silently when missing; dev builds now build on the previous package, so the dev.35-38 fixes ride along.
 # dev.93 (Osama 13 Nov 22:58): no armory-vs-multiplayer equipment fault that vanilla does not have (lost default abilities,
 # unlinked option abilities, child turrets without parents, weapons without ammo, option ids above 32767).
 subprocess.run([sys.executable,str(Path(__file__).parent/'audit_mp_equipment.py'),str(gameplay),VANILLA_DIR],check=True)

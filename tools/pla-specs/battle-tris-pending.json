@@ -1,0 +1,5 @@
+{
+ "_about": "Battle models allowed over the triangle limit for now (check_battle_tris.py). Each entry may not grow past 'max_tris'. Remove an entry when its model is decimated. Moved here from the BA_BATTLE_TRIS_PENDING build variable (Lateralus 3 Dec 2026: 'go').",
+ "m_f15se_lo.fam": {"unit": "F-15SE Silent Eagle", "max_tris": 62816, "since": "0.9.10-dev.3 (build 433, 2 Dec 2026)", "reason": "battle LOD 4.7 % over the 60,000 limit; not decimated yet"},
+ "m_ajax_lo_static.fam": {"unit": "UK Ajax", "max_tris": 108363, "since": "0.9.10-dev.3 (build 433, 2 Dec 2026)", "reason": "UK Preview model (1 Dec set); battle LOD not decimated yet"}
+}
