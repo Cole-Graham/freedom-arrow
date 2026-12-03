@@ -613,8 +613,11 @@ SQUADS = {
     # Tim Gery 30 Nov 21:2x (#roc): "The ROC Reserve Scout's M72A3 has been changed to the Kestrel-1" (same 3 carriers, 1 round each)
     'ROC SF Scout': (3, 6, [('T65K2', 3)], [('Kestrel-1', 3)], {'T65K2': 1800, 'Kestrel-1': 3}),   # Tim Gery 30 Nov 02:3x: armour 6   # Osama 29 Nov 03:3x: regular Javelin, 3 rounds (swapped with the FGM-148 Team; was Javelin LWCLU x4)
     # ROC checklist 30 Nov: "SF Section remove AXMC": its man takes a T91 CQC (480 rounds like the others)
-    'ROC SF Section': (6, 10, [('T91 CQC', 5), ('T75 SFAW', 1)], [('APILAS', 4), ('M1014', 1)],
-                       {'T91 CQC': 2400, 'T75 SFAW': 1200, 'APILAS': 4, 'M1014': 80}),
+    # Tim Gery 3 Dec 00:2x (#roc): "Change the SF section ... to: 4x T91 CQC, 2x T75 SFAW, 2x M1014, 1x Flashbang" (was 5 T91 CQC, 1 T75 SFAW,
+    # 4 APILAS, 1 M1014). Still 6 men: 6 main guns; the shotguns and flashbang are extras on 3 different men (as the ASSC). APILAS gone.
+    # Rounds as before: T91 CQC 480 a man, T75 SFAW 1200 a man, M1014 80 a gun.
+    'ROC SF Section': (6, 10, [('T91 CQC', 4), ('T75 SFAW', 2)], [('M1014', 2), ('Flashbang', 1)],
+                       {'T91 CQC': 1920, 'T75 SFAW': 2400, 'M1014': 160, 'Flashbang': 1}),
     'ROC SF Snipers': (3, 8, [('T91K1', 1), ('REPR-20', 1), ('AXMC', 1)], [], {}),
     'ROC SF Snipers M107': (3, 8, [('T91K1', 1), ('REPR-20', 1), ('M107', 1)], [], {}),
     # ASSC (Shawn's equipment sheet: M4A1 / T91 carbines, Remington 870 / Mossberg shotguns, AXMC precision rifle, CQB and hostage rescue):
