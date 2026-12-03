@@ -41,7 +41,7 @@ static class ModLobbiesPage
             ("Ui.JoinLobby",mJoin),("Ui.WatchLobby",mWatch),("Game.InLobby",pInLobby),("Party.InGroup",pInGroup),("Party.Following",pFollowing)};
         var missing=need.Where(n=>n.Item2==null).Select(n=>n.Item1).ToList();
         Ready=missing.Count==0;
-        Page.OnHidden=_=>{people=false;scroll=0;};
+        Page.OnHidden=_=>{people=false;scroll=0;ShowKeep(false);};
         MenuNav.Health("mod_lobbies_page",Ready,Ready?"ArrowQueue data layer found":"missing "+string.Join(", ",missing));
     }
 
@@ -91,7 +91,7 @@ static class ModLobbiesPage
     {
         var rows=Arr(Get(fLobbies));var ol=Online();
         string lob=string.Join(";",rows.Select(r=>S(r,"lobbyId")+S(r,"count")+S(r,"size")+S(r,"state")+S(r,"scenario")+B(r,"sameBuild")+B(r,"full")+B(r,"watchable")));
-        string ppl=people?RankedMenu.OnlineSig():"";
+        string ppl=people?RankedMenu.OnlineSig()+"|"+(search!=null&&!search.WasCollected?search.text:"")+"|"+friendsOnly:"";
         float at=Get(fLobbiesAt) is float f?f:0;
         return $"{people}|{scroll}|{lob}|{ppl}|{I(ol,"total")}|{I(ol,"sameBuild")}|{Get(fLobbiesError)}|{Is(pLive)}|{Is(pInGroup)}|{Is(pFollowing)}|{(int)((now-at)/5)}|{LobbyId()!=0}|{FaUi.Chinese()}|{showPve}";
     }
@@ -102,6 +102,7 @@ static class ModLobbiesPage
         Page.Clear();
         bool zh=FaUi.Chinese();string T(string en,string cn)=>zh?cn:en;
         if(people){PeoplePage(now,zh);return;}
+        ShowKeep(false);
         // left column
         FaUi.Txt(0,0,LeftW,40,T("MOD LOBBIES","模组大厅"),30,FaUi.Main,true);
         FaUi.Txt(0,40,LeftW,24,T("Mod players only · Scenario lobbies only","仅模组玩家 · 仅剧本大厅"),15,FaUi.Dim);
@@ -173,13 +174,44 @@ static class ModLobbiesPage
     }
 
     // WHO IS ONLINE = the Ranked page's renderer (one source, RankedMenu.DrawOnline), full page width under the two tabs, no Invite buttons.
+    // Lateralus 2 Dec 2026 19:4x ("I want the Who is online view to look like this again", ArrowQueue's 0.9.9c page): its subtitle, a search box
+    // and FRIENDS ONLY at the top right, two columns of rows. The search box lives in Page.Keep, which a rebuild does not clear, so typing keeps
+    // its focus; its text and the friends switch are in the page signature, so the list redraws as you type.
+    static Il2CppTMPro.TMP_InputField search;static GameObject friendsBtn;static bool friendsOnly;
     static void PeoplePage(float now,bool zh)
     {
         string T(string en,string cn)=>zh?cn:en;
-        FaUi.Tab(0,0,230,40,T("MOD LOBBIES","模组大厅"),false,()=>{people=false;scroll=0;nextFetch=0;sig="";},"tab lobbies");
+        FaUi.Tab(0,0,230,40,T("MOD LOBBIES","模组大厅"),false,()=>{people=false;scroll=0;nextFetch=0;sig="";ShowKeep(false);},"tab lobbies");
         FaUi.Tab(260,0,260,40,T("WHO IS ONLINE","在线玩家"),true,()=>{},"tab people");
         FaUi.TextButton(Page.DW-120,6,120,30,T("REFRESH","刷新"),14,FaUi.Main,true,()=>{nextFetch=0;nextOnline=0;try{mHello.Invoke(null,null);}catch{}},"refresh");
+        FaUi.Txt(0,48,900,24,T("Players online with the mod. Grey: another build.","在线的模组玩家。灰色：其他版本。"),15,FaUi.Dim);
+        ShowKeep(true);
+        RankedMenu.OnlineFilter=search!=null&&!search.WasCollected?search.text??"":"";RankedMenu.OnlineFriendsOnly=friendsOnly;
         RankedMenu.DrawOnline(Page.Body,false);
+    }
+    static void ShowKeep(bool on)
+    {
+        if(!FaUi.Alive(Page.Keep))return;
+        if(on&&(search==null||search.WasCollected))
+        {
+            var keep=FaUi.Cur;FaUi.Cur=Page.Keep;
+            try
+            {
+                bool zh=FaUi.Chinese();
+                search=FaUi.Input(Page.DW-480,44,300,30,zh?"按名字搜索…":"Search by name…");
+                var go=new GameObject("Friends");var rt=go.AddComponent<RectTransform>();rt.SetParent(Page.Keep,false);friendsBtn=go;
+                FaUi.Cur=rt;rt.anchorMin=rt.anchorMax=new Vector2(0,1);rt.pivot=new Vector2(0,1);rt.anchoredPosition=Vector2.zero;rt.sizeDelta=new Vector2(Page.DW,80);
+                DrawFriends();
+            }
+            finally{FaUi.Cur=keep;}
+        }
+        if(FaUi.Alive(Page.Keep)&&Page.Keep.gameObject.activeSelf!=on)Page.Keep.gameObject.SetActive(on);
+    }
+    static void DrawFriends()
+    {
+        if(!FaUi.Alive(friendsBtn))return;var keep=FaUi.Cur;FaUi.ClearChildren(friendsBtn.transform);FaUi.Cur=friendsBtn.transform;
+        try{FaUi.TextButton(Page.DW-160,44,160,30,FaUi.T("FRIENDS ONLY","仅好友"),14,friendsOnly?FaUi.Green:FaUi.Main,friendsOnly,()=>{friendsOnly=!friendsOnly;scroll=0;DrawFriends();},"friends only");}
+        finally{FaUi.Cur=keep;}
     }
     static void People(object ol,bool zh)
     {

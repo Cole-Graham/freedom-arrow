@@ -13,7 +13,7 @@ namespace FreedomArrow;
 sealed class FaPage
 {
     public readonly string Name;public readonly float DW,DH;
-    public GameObject Page;public RectTransform Body;public bool Shown,Failed;
+    public GameObject Page;public RectTransform Body,Keep;public bool Shown,Failed;   // Keep: same place as Body, not cleared by Clear() (inputs keep their focus)
     public Action<string> OnHidden;
     static readonly List<FaPage> pages=new();static bool patched;
     public FaPage(string name,float dw,float dh){Name=name;DW=dw;DH=dh;pages.Add(this);}
@@ -66,6 +66,8 @@ sealed class FaPage
         Body.anchorMin=Body.anchorMax=new Vector2(0,1);Body.pivot=new Vector2(0,1);
         float w=right-left,hgt=top-bottom,sc=Mathf.Min(w/DW,hgt/DH);
         Body.anchoredPosition=new Vector2(left-r.xMin+(w-DW*sc)/2,top-r.yMax);Body.sizeDelta=new Vector2(DW,DH);Body.localScale=new Vector3(sc,sc,1);
+        var kg=new GameObject("Keep");Keep=kg.AddComponent<RectTransform>();Keep.SetParent(prt,false);
+        Keep.anchorMin=Keep.anchorMax=Body.anchorMin;Keep.pivot=Body.pivot;Keep.anchoredPosition=Body.anchoredPosition;Keep.sizeDelta=Body.sizeDelta;Keep.localScale=Body.localScale;
         Page.SetActive(false);
         MelonLogger.Msg($"FREEDOM_ARROW_MENU page {Name} attached next to '{content.name}': body {w:0}x{hgt:0}, scale {sc:0.00}, font {(FaUi.Font!=null?FaUi.Font.name:"default")}");
         return true;
@@ -161,6 +163,22 @@ static class FaUi
         Click(x,y,w,h,a,null,log);
     }
     public static void HLine(float x,float y,float w)=>Img(x,y,w,1,Line);
+    // One-line text box in the current parent (as ArrowQueue's own search field): placeholder in italics, 32 characters.
+    public static TMP_InputField Input(float x,float y,float w,float h,string placeholder,float size=15)
+    {
+        var box=Node("Input",x,y,w,h);box.gameObject.SetActive(false);
+        var bg=box.gameObject.AddComponent<Image>();bg.color=new Color(1,1,1,0.08f);bg.raycastTarget=true;
+        var area=new GameObject("TextArea").AddComponent<RectTransform>();area.SetParent(box,false);area.anchorMin=Vector2.zero;area.anchorMax=Vector2.one;
+        area.offsetMin=new Vector2(10,2);area.offsetMax=new Vector2(-10,-2);area.gameObject.AddComponent<RectMask2D>();
+        TextMeshProUGUI Part(string n,Color c){var t=new GameObject(n).AddComponent<TextMeshProUGUI>();t.rectTransform.SetParent(area,false);
+            t.rectTransform.anchorMin=Vector2.zero;t.rectTransform.anchorMax=Vector2.one;t.rectTransform.offsetMin=t.rectTransform.offsetMax=Vector2.zero;
+            if(Font!=null)t.font=Font;t.fontSize=size;t.color=c;t.alignment=TextAlignmentOptions.MidlineLeft;t.enableWordWrapping=false;t.richText=false;t.raycastTarget=false;return t;}
+        var text=Part("Text",Main);var ph=Part("Placeholder",Dim);ph.text=placeholder;ph.fontStyle=FontStyles.Italic;
+        var f=box.gameObject.AddComponent<TMP_InputField>();f.textViewport=area;f.textComponent=text;f.placeholder=ph;if(Font!=null)f.fontAsset=Font;
+        f.characterLimit=32;f.lineType=TMP_InputField.LineType.SingleLine;
+        box.gameObject.SetActive(true);return f;
+    }
+
 
     // Screen-space canvas over the menu (popups). Sorting 32000, scaled like the game's 1920x1080 reference.
     public static Canvas Overlay(string name,int order=32000)

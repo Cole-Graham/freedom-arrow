@@ -630,6 +630,14 @@ static partial class RankedMenu
         var all=OnlinePlayers().GroupBy(o=>P(o,"steamId")).Select(g=>g.First())
             .OrderBy(o=>P(o,"steamId")==me?0:friendIds.Contains(P(o,"steamId"))?1:2).ThenBy(o=>P(o,"sameBuild")=="True"?0:1).ThenBy(o=>P(o,"name"),StringComparer.OrdinalIgnoreCase).ToList();
         int same=all.Count(o=>P(o,"sameBuild")=="True");
+        if(!onlineInvites)
+        {   // Mod Lobbies' Who is online (Lateralus 2 Dec 2026 19:4x: ArrowQueue's 0.9.9c look): the page draws its own subtitle; search and
+            // FRIENDS ONLY filter here; rows start under the header
+            string q=(OnlineFilter??"").Trim();
+            if(q.Length>0)all=all.Where(o=>P(o,"name").IndexOf(q,StringComparison.OrdinalIgnoreCase)>=0).ToList();
+            if(OnlineFriendsOnly)all=all.Where(o=>friendIds.Contains(P(o,"steamId"))||P(o,"steamId")==me).ToList();
+            OldStyleOnline(all,me,friendIds,dim);return;
+        }
         Txt(0,76,900,30,$"{all.Count} players online with the mod · {same} on your Freedom Arrow build",16,Color.white);
         Txt(0,104,1200,24,onlineInvites?"Invite: into your group. Grey: another build, ranked search will not match you.":"Grey: another build.",14,dim);
         const int PerCol=12;const float ColW=740,RowH=50;int vis=PerCol*2;
@@ -662,6 +670,40 @@ static partial class RankedMenu
             float py=138+PerCol*RowH+6;
             Choice(0,py,70,30,"Prev",false,14,()=>onlineTop-=vis);Choice(1430,py,70,30,"Next",false,14,()=>onlineTop+=vis);
             Txt(80,py,1340,30,$"{onlineTop+1}-{Math.Min(all.Count,onlineTop+vis)} of {all.Count}",13,dim,false,TextAlignmentOptions.Center);
+        }
+    }
+
+    internal static string OnlineFilter="";internal static bool OnlineFriendsOnly;
+    // ArrowQueue's Who is online row: avatar, state dot, name, then "friend" and the state right after the name; under it "v<version> · <build code>".
+    // Another build: name and line grey.
+    static void OldStyleOnline(List<object> all,string me,HashSet<string> friendIds,Color dim)
+    {
+        const int PerCol=12;const float ColW=790,Gap=20,RowH=56,Top=86;int vis=PerCol*2;
+        onlineTop=Math.Clamp(onlineTop,0,Math.Max(0,(all.Count-1)/vis*vis));
+        if(all.Count==0)Txt(0,Top,900,30,OnlineFriendsOnly||(OnlineFilter??"").Trim().Length>0?"No one matches.":"Nobody yet.",16,dim);
+        for(int i=onlineTop;i<Math.Min(all.Count,onlineTop+vis);i++)
+        {
+            var o=all[i];int k=i-onlineTop;float x=(k/PerCol)*(ColW+Gap),y=Top+(k%PerCol)*RowH;
+            string id=P(o,"steamId"),name=P(o,"name"),st=P(o,"state");bool sb=P(o,"sameBuild")=="True",friend=friendIds.Contains(id);
+            var stText=st switch{"searching"=>"searching","lobby"=>"in a lobby","battle"=>"in battle",_=>"in the menu"};
+            var stColor=st switch{"searching"=>new Color(0.45f,0.75f,1f),"lobby"=>new Color(1f,0.8f,0.3f),"battle"=>new Color(1f,0.45f,0.4f),_=>Green};
+            Img(x,y,ColW,RowH-6,new Color(1,1,1,sb?0.08f:0.04f));
+            var pic=SteamPic(id);var ini=name.FirstOrDefault(char.IsLetterOrDigit);
+            Img(x+2,y+2,46,46,Avatar[(ini==default(char)?0:ini)%Avatar.Length]);
+            if(pic!=null)Pic(x+2,y+2,46,46,pic,false);else Txt(x+2,y+2,46,46,ini==default(char)?"?":char.ToUpperInvariant(ini).ToString(),18,Color.white,true,TextAlignmentOptions.Center);
+            Img(x+60,y+10,9,9,stColor);
+            var nm=Txt(x+76,y+2,460,26,name+(id==me?" (you)":""),17,sb?Color.white:dim,true);
+            float nx=x+76+Math.Min(460,nm.GetPreferredValues(nm.text).x)+12;
+            if(friend){var ft=Txt(nx,y+4,80,24,"friend",13,new Color(0.91f,0.75f,0.33f));nx+=ft.GetPreferredValues("friend").x+10;}
+            Txt(nx,y+4,140,24,stText,14,sb?stColor:dim,true);
+            var sub=string.Join(" · ",new[]{P(o,"ver").Length>0?"v"+P(o,"ver"):"",P(o,"code")}.Where(t=>t.Length>0));
+            Txt(x+76,y+27,500,20,sub,13,sb?Green:dim,true);
+        }
+        if(all.Count>vis)
+        {
+            float py=Top+PerCol*RowH+4;
+            Choice(0,py,70,30,"Prev",false,14,()=>onlineTop-=vis);Choice(2*ColW+Gap-70,py,70,30,"Next",false,14,()=>onlineTop+=vis);
+            Txt(80,py,2*ColW+Gap-160,30,$"{onlineTop+1}-{Math.Min(all.Count,onlineTop+vis)} of {all.Count}",13,dim,false,TextAlignmentOptions.Center);
         }
     }
 
