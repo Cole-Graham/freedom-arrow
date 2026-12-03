@@ -444,6 +444,13 @@ def apply(t, g, ok, rec):
         mse = [r['AbilityId'] for r in rows('UnitAbilitiesJson', UnitId=448)]; ok(mse == [ab], ('PAC-3 MSE radar', mse))
         g.add('UnitAbilitiesJson', rows('UnitAbilitiesJson', UnitId=448)[0], {'UnitId': u, 'AbilityId': ab})
         res[card]['radar'] = A_['Name']
+    for card, hud in GUN_OFF.items():
+        u = res[card]['unit']; tids = {r['TurretId'] for r in rows('TurretUnitsJson', UnitId=u)}
+        tw_ = [r for r in t['TurretWeaponsJson'].values() if r and r['TurretId'] in tids and t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() == hud]
+        ok(len(tw_) == 1 and tw_[0]['TurretId'] >= 2900000 and all(r['UnitId'] == u for r in t['TurretUnitsJson'].values() if r and r['TurretId'] == tw_[0]['TurretId']), (card, 'own turret link', hud, tw_))
+        g.remove('TurretWeaponsJson', tw_[0]['Id'])
+        for r in rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=tw_[0]['WeaponId']): g.remove('WeaponAmmunitionsJson', r['Id'])
+        ok(not any(t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() == hud for r in rows('WeaponAmmunitionsJson', UnitId=u)), (card, hud, 'left'))
     for card, pat in ARMOR_OFF.items():
         slot = [m for m in rows('ModificationsJson', UnitId=res[card]['unit']) if m['UIName'] == 'Custom_Slot_Armor']; ok(len(slot) == 1, (card, 'one armour slot'))
         os_ = rows('OptionsJson', ModificationId=slot[0]['Id']); gone = [o for o in os_ if pat in (o['UIName'] or '')]
@@ -758,6 +765,9 @@ ARMOR_OFF = {'ROC Antelope': 'Bkit', 'ROC Land Sword II': 'Uparmored'}
 # Tim Gery 2 Dec 23:3x (#roc): "The Tien Kung III is adding a long-range radar, similar to the PAC-3 MSE": vanilla 59 'Radar LongRange Static'
 # (PAC-2 / PAC-3 / PAC-3 MSE). The TK-III's PAC-2 copy had it, but flatten keeps only option abilities, so it was dropped. Added last.
 RADAR_ADD = {'ROC Tien Kung III': 59}
+# Tim Gery 3 Dec 00:0x (#roc): "Remove the M3P for the Antelope": the M3P .50 leaves the Antelope's own Avenger turret copy (weapon link and
+# its ammo row). Removed last in apply so no other ROC ID moves. The turret model is unchanged.
+GUN_OFF = {'ROC Antelope': 'M3P Browning'}
 # Tim Gery 2 Dec 22:3x (#roc): "Change the F-5E's light strike loadout to 2 AIM-9s and 5 BLU-1 fire bombs (similar to MK-77 fire bombs)".
 # Tim Gery 2 Dec 22:5x: "... 2 AIM-9s and 4 BLU-1 fire bombs" (final; 5 before).
 # BLU-1 = renamed copy of the vanilla Mk77 (ammo 300; weapon 404 x1 on pylon 563), same stats. One bomb on each of the F-16 frame's four bomb
@@ -788,7 +798,9 @@ VEH = {
     'ROC Mirage 2000-5': {'rename': {88: ('DEFA 554 30mm', 241), 118: 'MICA EM', 113: 'MICA IR'}, 'turret_rename': {'Wingtip': {113: 'Magic II'}}, 'ui_auto': True,
                           'ammo': {'AMRAAM': 'MICA EM', 'AIM-9': 'MICA IR'}, 'ammo_by_weapon': {'Magic II': {'AIM-9': 'Magic II'}}, 'drop': {230, 387, 393, 394, 385, 389, 373},
                           },
-    'ROC Antelope': {'rename': {26: ('TC-1L', 621)}, 'drop': {16}, 'ammo': {'AIM-9': 'TC-1L Sky Sword I'}, 'rounds': {'TC-1L': 4}, 'ui_auto': True},   # 4 missiles: one pod option
+    # Tim Gery 3 Dec 00:0x (#roc): "Change Antelope to allow firing while moving" (own TC-1L copy; was False, the SLAMRAAM AIM-9 donor's).
+    'ROC Antelope': {'rename': {26: ('TC-1L', 621)}, 'drop': {16}, 'ammo': {'AIM-9': 'TC-1L Sky Sword I'}, 'rounds': {'TC-1L': 4}, 'ui_auto': True,   # 4 missiles: one pod option
+                     'weapon_set': {'TC-1L': {'CanShootOnTheMove': True}}},
     'ROC Land Sword II': {'rename': {619: 'TC-2 SAM', 620: 'TC-2 SAM'}, 'ammo': {'AMRAAM': 'TC-2 Sky Sword II'}, 'drop': {621, 620},   # 19:1x: only 4x TC-2
                           'ui': [('AIM-120', 'TC-2')]},
     # Shawn 27 Nov 19:1x: "No M240 on Tien Kung III", "Duplicate this to Tien Kung III" (PAC-3 MSE: no self-defence weapon, default armour)
