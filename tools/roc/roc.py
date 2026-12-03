@@ -827,7 +827,9 @@ ARMOR_OFF = {'ROC Antelope': 'Bkit', 'ROC Land Sword II': 'Uparmored'}
 # protection against chemical energy (CE) to 700, and side protection to 450." The CM-11 takes its armour from the M60A1 'Unit variant' slot
 # (vanilla: M60A1 default / M728 CEV, each with its own ArmorId); a second armour slot would fight it (the CM-32 add-on armour problem). So the
 # ERA is a second option in that slot: a copy of the default armour row with these HEAT values, priced default + 10. Added last in apply.
-ARMOR_ADD = {'ROC CM-11': {'label': 'ERA', 'cost': 10, 'values': {'HeatArmorFront': 700, 'HeatArmorSides': 450}}}
+# Tim Gery 3 Dec 02:4x: "Provide an upgrade option for the CM11's Explosive Reactive Armor (ERA), increasing frontal kinetic energy protection
+# to 350 and side protection to 200": the same ERA option now also sets KE (was 250 / 100). Price unchanged.
+ARMOR_ADD = {'ROC CM-11': {'label': 'ERA', 'cost': 10, 'values': {'HeatArmorFront': 700, 'HeatArmorSides': 450, 'KinArmorFront': 350, 'KinArmorSides': 200}}}
 # Tim Gery 3 Dec 02:3x (#roc): "Add a 76mm APFSDS ... round to the M41D. Range: 1200m; Penetration: 225mm at close range, 175mm at long range;
 # Damage: 8; Ammo capacity: 25 rounds." New round = copy of the vanilla 105 mm M900A1 (ammo 23, raw range 600 = 1,200 m on the card) with
 # these values, loaded in the M32K1 next to its 20 HEAT / 20 HE. (card, gun HUD name, template round, round fields, rounds). Added last in apply.
