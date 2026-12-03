@@ -48,8 +48,10 @@ Osama's 2 Dec review still applies. His data-table changes are **not** in the bu
 
 ---
 - **Code:** `anim_hook._kit()` calls focolate's own `build_publisher.export` and `build_combined.wheel_overlay`, unchanged, on a
-  temporary tree of the models the rigs step just made. Every input is checked against his sha256 list. If any one model changed
-  since his kit, the kit is skipped as a whole (build log `kit_1_2_8.applied: false`) and the 1.2.7 copies stay.
+  temporary tree of the models the rigs step just made. Every input is checked against his sha256 list. Held units are left out of
+  his tables (slot audit, bindings, follow-ups, wheel index) before it runs, and a unit whose model no longer matches his checksums is
+  left out on the next try (build log `kit_1_2_8.excluded_for_changes`); the rest applies. (0.9.11-dev.1 skipped the whole kit because
+  the Preview PzH 2000 mesh had changed; fixed 3 Dec.)
 - **Held units** keep their 1.2.7 entry and files: `REJECT` (11), `PREVIEW` (now with UK Challenger 2, Warrior, Warrior 2, Ajax,
   Bulldog), `TURN_ONLY` (3) and planes; 94 entries on 0.9.10 data. The kit's own release would re-animate all of them: its QA table
   calls the rejected units "original whole model selected" and puts back the exact files Osama rejected.
@@ -68,6 +70,10 @@ Osama's 2 Dec review still applies. His data-table changes are **not** in the bu
 - A second build over the first gives the same models.json and the same bytes for every referenced file.
 - Both DLLs resolve every game reference on BA 27034064 and 27085931 (pivots 181/181, fix 67/67). The DLLs were not rebuilt from source.
 - Not yet seen in game.
+
+### Verified (3 Dec 2026, on the 0.9.11-dev.1 package)
+- Kit applied, 0 units excluded for changes: 23 entries, 829 files, 588 wheel meshes (Preview wheels no longer go through the kit).
+- 0.2.137 parity re-checked: all 1,284 non-held files still byte-identical to focolate's own builder.
 
 ### Waiting for Osama or Lateralus: focolate's data-table changes (gameplay)
 These are in his kit (`merge_ztz80.py`, `merge_launchers.py`) and change the build code, so they are not applied:

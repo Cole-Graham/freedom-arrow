@@ -117,8 +117,8 @@ def _files(e): return {f for c in _cfgs(e) for f in [c.get('file'), c.get('battl
 def _kit(override, read, have, models, align, out):
     """focolate's fix kit 1.2.8 (thread 1577711274374996149, FA--.zip sha256 542613c4..., 2 Dec 2026; "Can you finish this work?").
     Runs his build_publisher.export + build_combined.wheel_overlay, unchanged, on the models the rigs step just made: revised
-    bindings, follow-up meshes, 748 wheel splits and barrel repairs. Every input is checked against his checksums; if one model
-    changed since his kit, the kit is skipped as a whole and the 1.2.7 copies stay. His data-table changes (merge_ztz80,
+    bindings, follow-up meshes, 748 wheel splits and barrel repairs. Every input is checked against his checksums; a unit whose
+    model changed since his kit is left out of it (keeps its 1.2.7 copies, build log "excluded_for_changes"). His data-table changes (merge_ztz80,
     merge_launchers) are left out here: they change gameplay and wait for Osama or Lateralus (docs/engine/unit-animations.md).
     Osama's 2 Dec review still applies: REJECT, PREVIEW, plane and TURN_ONLY units keep the entry and files they had before."""
     import build_publisher, build_combined
@@ -131,17 +131,23 @@ def _kit(override, read, have, models, align, out):
                 if isinstance(v, Path): os.symlink(v.resolve(), fam / n)
                 else: (fam / n).write_bytes(read(FAM + n))
     (fam / 'models.json').write_text(json.dumps(models, ensure_ascii=False))
-    stage = Path(tempfile.mkdtemp(prefix='kit-out-', dir=out)) / 'overlay'
-    traverse, launchers = build_publisher.traverse, build_publisher.launchers
-    build_publisher.traverse = build_publisher.launchers = lambda *x: None   # data-table changes: not here
-    try:
-        build_publisher.export(game, stage); wheels = build_combined.wheel_overlay(game, stage)
-    except ValueError as x:
-        return {'applied': False, 'why': str(x)}
-    finally:
-        build_publisher.traverse, build_publisher.launchers = traverse, launchers
-    new = json.loads((stage / build_publisher.MODELS / 'models.json').read_bytes())
     keep = [u for u in models if u in REJECT or u in PREVIEW or u in TURN_ONLY or _is_plane(u)]
+    # 3 Dec (0.9.11-dev.1 skipped the whole kit on one changed Preview mesh, m_pzh2000_lo_static.fam): held units are left out of
+    # the kit's input, and a unit whose model no longer matches his checksums is left out too (build log "excluded"); the rest applies.
+    excluded, tries = set(keep), []
+    while True:
+        stage = Path(tempfile.mkdtemp(prefix='kit-out-', dir=out)) / 'overlay'
+        try:
+            wheels = _run_kit(game, stage, excluded, models, out)
+            break
+        except ValueError as x:
+            word = str(x).rsplit(': ', 1)[-1]
+            hit = ({word} & set(models)) or {u for u in models if word in _files(models[u])} | _kit_units(word)
+            if not hit - excluded or len(tries) >= 30:
+                return {'applied': False, 'why': str(x), 'excluded_for_changes': tries}
+            tries.append(f'{sorted(hit - excluded)}: {x}'); excluded |= hit
+    new = json.loads((stage / build_publisher.MODELS / 'models.json').read_bytes())
+    keep = sorted(excluded)
     held = set().union(set(), *(_files(models[u]) for u in keep))
     out_dir = stage / build_publisher.MODELS; changed, units = 0, 0
     whl = {}   # the kit writes wheel splits over some original names; they get their own name so the originals stay as they were
@@ -167,7 +173,55 @@ def _kit(override, read, have, models, align, out):
         b = n[len(FAM):]; b = b[:-9] + '.fam' if b.endswith('.mat.json') else b
         if b not in used: del override[n]
     shutil.rmtree(game, ignore_errors=True)
-    return {'applied': True, 'units': units, 'files': changed, 'wheel_meshes': wheels, 'renamed_wheel_originals': len(whl), 'held': len(keep)}
+    return {'applied': True, 'units': units, 'files': changed, 'wheel_meshes': wheels, 'renamed_wheel_originals': len(whl), 'held': len(keep),
+            'excluded_for_changes': tries}
+
+
+def _kit_units(name):
+    """Units in focolate's kit tables that use a file name (slot audit export/source, follow-up previous/target)."""
+    import build_publisher
+    units = {r['unit'] for r in json.loads((HERE / 'QA/publisher-slot-audit.json').read_bytes())['rows'] if name in (r.get('export'), r.get('source'))}
+    with zipfile.ZipFile(HERE / 'publisher-bindings.zip') as z:
+        rules = json.loads(z.read('rules.json'))
+    srcs = {n for n, r in rules.items() if r.get('source') == name}
+    units |= {r['unit'] for r in json.loads((HERE / 'QA/publisher-slot-audit.json').read_bytes())['rows'] if r.get('export') in srcs}
+    with zipfile.ZipFile(HERE / 'field-followup.zip') as z:
+        units |= {u for u, c, slot, prev, tgt in json.loads(z.read('index.json'))['references'] if name in (prev, tgt)}
+    return units
+
+
+def _run_kit(game, stage, excluded, models, out):
+    """focolate's export + wheel_overlay, unchanged, from a copy of his kit tables without the excluded units."""
+    import build_publisher, build_combined, field_followup
+    kit = Path(tempfile.mkdtemp(prefix='kit-tables-', dir=out)); (kit / 'QA').mkdir()
+    audit = json.loads((HERE / 'QA/publisher-slot-audit.json').read_bytes())
+    audit['rows'] = [r for r in audit['rows'] if r['unit'] not in excluded]
+    (kit / 'QA/publisher-slot-audit.json').write_text(json.dumps(audit))
+    used = {r['export'] for r in audit['rows']}
+    def copy_zip(name, edit):
+        with zipfile.ZipFile(HERE / name) as src, zipfile.ZipFile(kit / name, 'w') as dst:
+            for n in src.namelist():
+                b = src.read(n); dst.writestr(n, edit(n, b))
+    copy_zip('publisher-bindings.zip', lambda n, b: json.dumps({k: v for k, v in json.loads(b).items() if k in used}).encode() if n == 'rules.json' else b)
+    def followup(n, b):
+        if n != 'index.json': return b
+        ix = json.loads(b); ix['references'] = [r for r in ix['references'] if r[0] not in excluded]
+        ix['files'] = {k: v for k, v in ix['files'].items() if k in {r[4] for r in ix['references']}}
+        return json.dumps(ix).encode()
+    copy_zip('field-followup.zip', followup)
+    for n in ('FAUnitAnimationPivots.dll', 'FA099bAnimationFix.dll'): os.symlink(HERE / n, kit / n)
+    saved = build_publisher.KIT, build_combined.KIT, field_followup.__file__, build_publisher.traverse, build_publisher.launchers
+    build_publisher.KIT = build_combined.KIT = kit; field_followup.__file__ = str(kit / 'field_followup.py')
+    build_publisher.traverse = build_publisher.launchers = lambda *x: None   # data-table changes: not here
+    try:
+        build_publisher.export(game, stage)
+        # wheel splits only for files the kit's own result still names outside the excluded units
+        mj = json.loads((stage / build_publisher.MODELS / 'models.json').read_bytes())
+        sel = {f for u, e in mj.items() if u not in excluded for f in _files(e)}
+        copy_zip('wheel-and-barrel-bindings.zip', lambda n, b: json.dumps({k: v for k, v in json.loads(b).items() if k in sel}).encode() if n == 'index.json' else b)
+        return build_combined.wheel_overlay(game, stage)
+    finally:
+        build_publisher.KIT, build_combined.KIT, field_followup.__file__, build_publisher.traverse, build_publisher.launchers = saved
 
 
 _CAT = []
