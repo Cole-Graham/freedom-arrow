@@ -196,7 +196,14 @@ public sealed partial class Prototype
             deploy=rec.deploySeconds;
             if((t-replayDeployStartMs)/1000.0>=deploy&&!replayReleased)
             {
-                replayReleased=true;var ss=GameController.Instance?.GameSession;if(ss!=null&&ss.IsPaused)ss.IsPaused=false;
+                replayReleased=true;
+                // dev.6 test (Lateralus 2 Dec 16:5x): unpausing alone did nothing. ArrowReplay's ScenarioPause keeps its own "held" flag from the
+                // script's pause node and re-pauses on every UpdateReplayGameTime until the node's unpause at 3:00. Its flag is cleared
+                // (ScenarioPause.Reset), then the game recomputes the replay's pause state (speed, status) the way ArrowReplay's own "off" does.
+                try{var arp=HarmonyLib.AccessTools.TypeByName("ArrowReplay.ScenarioPause");HarmonyLib.AccessTools.Method(arp,"Reset")?.Invoke(null,null);}
+                catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_DEPLOY_READY replay: ArrowReplay pause not cleared: "+e.Message);}
+                var ss=GameController.Instance?.GameSession;if(ss!=null&&ss.IsPaused)ss.IsPaused=false;
+                try{gms?._networkRoomService?.UpdateReplayGameTime();}catch{}
                 Log("replay_deploy_released",new{deploy,timeMs=t});MelonLogger.Msg($"FREEDOM_ARROW_DEPLOY_READY replay: deployment released at {deploy:0.0} s (everyone was ready)");
             }
         }

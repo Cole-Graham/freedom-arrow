@@ -35,3 +35,10 @@ Code: `mod/source/conquest/DeployReady.cs`, hub `GameHub.DeployReady` (`mod/matc
   deployment pause. AI bot slots (`OccupiedByBot`) do not count toward READY; only the humans do.
 - Later waves wait on game-time delays (`igGmSp False`) and the Lua AI's buying and wallet use `loopTime`, which `LuaNode.Frame` (RVA 0x628050)
   advances by `GameTimeDelta`. The pause freezes game time, so all of them count from the real start: an early ready start shifts nothing.
+
+## dev.6 test fixes (Lateralus vs AI, 2 Dec 2026)
+
+- Clock: the seconds saved come off the native remaining time before the cap at the ledger duration. dev.6 capped first, so the clock
+  stood at 42:59 for 2 min (and scoring started 2 min late) until the native time fell below 45:00.
+- Replays: ArrowReplay's `ScenarioPause` keeps a "held" flag from the script's pause node and re-pauses on every `UpdateReplayGameTime` until the
+  node's own unpause. The release now calls `ArrowReplay.ScenarioPause.Reset()` and then `NetworkRoomService.UpdateReplayGameTime()`.
