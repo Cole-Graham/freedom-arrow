@@ -610,7 +610,8 @@ WEAPON_ORDER = ['DMS FIM-92K', 'T75', 'Kestrel-1', 'T91 CQC', 'T91K1', 'REPR-20'
 SQUADS = {
     'ROC DMS Team': (4, 8, [('M4A1', 4)], [('DMS FIM-92K', 2)], {'M4A1': 1800, 'DMS FIM-92K': 6}),   # Tim 3 Dec 00:1x: 2 carriers x 3   # Shawn 28 Nov 19:5x: FA MANPADS standard 6 (Stinger team 2x3, Mech. Riflemen AA 1x6)
     # ROC checklist 30 Nov: "Marine AT replace Javelin with Kestral ATGM (fnf direct fire low AT)": the Javelin carrier and its 2 rounds
-    'ROC Marine AT': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 2), ('Kestrel-2', 3), ('Kestrel ATGM', 1)],   # Shawn 27 Nov 18:0x: Kestrel-2 = AT4-CS RS data
+    # Tim Gery 3 Dec 02:2x (#roc): Kestrel ATGM "reconfigured to feature two launchers", "A but 2 in total": 2 carriers, 1 missile each (was 1 x 2)
+    'ROC Marine AT': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 2), ('Kestrel-2', 3), ('Kestrel ATGM', 2)],   # Shawn 27 Nov 18:0x: Kestrel-2 = AT4-CS RS data
                       {'M4A1': 3600, 'T75': 3600, 'M203': 96, 'Kestrel-2': 3, 'Kestrel ATGM': 2}),
     # the card lists T91 CQC x6 and M1014 x2 on 6 men: as the vanilla parent, 4 rifles + 2 shotguns; the flashbang takes one LAW slot
     'ROC Marine Frogmen CQC': (6, 10, [('T91 CQC', 4), ('M1014', 2)], [('M72A10 LAW', 5), ('Flashbang', 1)],
