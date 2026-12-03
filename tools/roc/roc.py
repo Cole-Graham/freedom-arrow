@@ -409,6 +409,9 @@ def apply(t, g, ok, rec):
     res['ROC F-5F']['m39_ammo'] = {'id': ma_, 'rows': len(m39), **M39_AMMO}
     k91 = [w for w in t['WeaponsJson'].values() if w and w.get('HUDName', '').strip() == 'T91K1' and w['Id'] >= 2900000]
     ok(len(k91) == 1 and abs(1.5 * 30 / (29 * k91[0]['TimeBetweenBurstsMin'] + k91[0]['MagazineReloadTimeMin']) - 0.45) < 0.001, ('T91K1 card DPS 0.45', k91))
+    rw = {w['HUDName'].strip(): w for w in t['WeaponsJson'].values() if w and w['Id'] >= 2900000 and w.get('HUDName', '').strip() in ('REPR-20', 'T75 SFAW')}
+    rate = lambda w: 60 * w['MagazineSize'] / ((w['MagazineSize'] - 1) * w['TimeBetweenBurstsMin'] + w['MagazineReloadTimeMin'])
+    ok(len(rw) == 2 and abs(rate(rw['REPR-20']) - 24) < 0.01 and abs(rate(rw['T75 SFAW']) / 60 * 2.4 - 1.35) < 0.001, ('REPR-20 card rate 24, T75 SFAW DPS 1.35', rw))
     lt = [t['AmmunitionsJson'][r['AmmunitionId']] for r in rows('WeaponAmmunitionsJson', UnitId=res['ROC Thunderbolt-2000']['unit']) if t['WeaponsJson'][r['WeaponId']]['HUDName'] == 'MK30 180mm']
     ok([(a['HUDName'], a['GroundRange'], a['SupplyCost']) for a in lt] == [('180mm HE', 2300.0, 280.0)], ('Thunderbolt-2000 180mm range / supply', lt))
     ok([(r['Quantity'], t['AmmunitionsJson'][r['AmmunitionId']].get('HUDMultiplier')) for r in m39] == [(56, 10)], ('F-5F M39A2 560 card rounds', [r['Quantity'] for r in m39]))
@@ -653,6 +656,12 @@ WEAPON_EDIT = {'T-112': {'TimeBetweenBurstsMin': 2.62, 'TimeBetweenBurstsMax': 2
                # Tim Gery 2 Dec 23:0x (#roc): "Adjusted the DPS of the T91K1 from 0.4/s to 0.45/s" (card 0.375: SF round 357 1.5, a shot every 4 s,
                # 60*30/(29*4+4) = 15/min). Round kept; gap 4.0 -> 96/29 = 3.3103 s: 60*30/(29*3.3103+4) = 18.0/min, x 1.5 / 60 = 0.45. Own row 2900004.
                'T91K1': {'TimeBetweenBurstsMin': 3.3103, 'TimeBetweenBurstsMax': 3.3103},
+               # Tim Gery 3 Dec 10:2x (#roc): "Changed the Rate of Fire for the REPR20 ... to 24" (card 16.9: mag 10, gap 3-4 s, reload 4). Gap -> 21/9 s:
+               # 600 / (9 x 2.3333 + 4) = 24.0/min (round 370, HUDMultiplier 1). Own row 2900005.
+               'REPR-20': {'TimeBetweenBurstsMin': 2.3333, 'TimeBetweenBurstsMax': 2.3333},
+               # Tim Gery 3 Dec 10:2x: "Increased the DPS of the T75SFAW ... from 1.1/s to 1.35/s" (calc 1.16: round 360 2.4, mag 30, gap 2 s, reload 4:
+               # 30/62 x 2.4). Gap -> 1.7011 s: 30 / (29 x 1.7011 + 4) x 2.4 = 1.350 a second; card rate 87 -> 101/min (x HUDMultiplier 3). Own row 2900015.
+               'T75 SFAW': {'TimeBetweenBurstsMin': 1.7011, 'TimeBetweenBurstsMax': 1.7011},
                # Tim Gery 3 Dec 00:1x (#roc): "DMS FIM92K has been renamed FIM92K" (shown name only; the key below stays 'DMS FIM-92K').
                'DMS FIM-92K': {'HUDName': 'FIM-92K'}}
 # Tim Gery 30 Nov 06:5x (#roc): "Change Kestrel-1 to affect only vehicles and helicopters": TargetType 47 (the M72 HEDP mask, infantry
