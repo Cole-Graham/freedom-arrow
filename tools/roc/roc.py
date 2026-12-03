@@ -444,6 +444,10 @@ def apply(t, g, ok, rec):
         mse = [r['AbilityId'] for r in rows('UnitAbilitiesJson', UnitId=448)]; ok(mse == [ab], ('PAC-3 MSE radar', mse))
         g.add('UnitAbilitiesJson', rows('UnitAbilitiesJson', UnitId=448)[0], {'UnitId': u, 'AbilityId': ab})
         res[card]['radar'] = A_['Name']
+    for card, src in SQUAD_MODELS_FROM.items():
+        mine, theirs = rows('SquadMembersJson', UnitId=res[card]['unit']), rows('SquadMembersJson', UnitId=res[src]['unit'])
+        ok(len(mine) == len(theirs), (card, 'same head count as', src))
+        for m, r in zip(mine, theirs): g.put('SquadMembersJson', m['Id'], {'ModelFileName': r['ModelFileName'], 'DeathPriority': r['DeathPriority']})
     for card, hud in GUN_OFF.items():
         u = res[card]['unit']; tids = {r['TurretId'] for r in rows('TurretUnitsJson', UnitId=u)}
         tw_ = [r for r in t['TurretWeaponsJson'].values() if r and r['TurretId'] in tids and t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() == hud]
@@ -572,9 +576,10 @@ AMMO_EDIT = {'Kestrel-1': {'HUDName': '66mm HEAT (Kestrel)', 'Damage': 7.0, 'Pen
              'Kestrel-2': {'HUDName': '84mm HEAT (Kestrel-2)', 'PenetrationAtMinRange': 600.0, 'PenetrationAtGroundRange': 600.0},
              'Kestrel ATGM': {'HUDName': 'Kestrel ATGM'}}   # Spike SR stats (10.5 damage, 550 mm, 500 m, direct attack), own round name
 # Tim Gery 3 Dec 00:1x (#roc): "Cancel the previous modifications to the DMS TEAM ... 4-man squad equipped with 4x M4A1s and 2x FIM-92Ks,
-# carrying a total of 6 rounds": the twin mount / RBS 70 tripod / carrier model of 2-3 Dec are gone; 2 launcher carriers as the parent Stinger
-# team, so the squad takes its per-role models (2 US_Airborne_Weapon launcher carriers, radio and officer riflemen).
-PARENT_MODELS = {'ROC SMAW Team', 'ROC DMS Team'}   # squads whose men take the parent's per-role soldier models (squads())
+# carrying a total of 6 rounds": the twin mount / RBS 70 tripod / carrier model of 2-3 Dec are gone.
+PARENT_MODELS = {'ROC SMAW Team'}   # squads whose men take the parent's per-role soldier models (squads())
+# Tim Gery 3 Dec 00:1x: "The soldier models use the FGM148 Team models": each DMS man takes the FGM-148 Team's model and death priority, in order.
+SQUAD_MODELS_FROM = {'ROC DMS Team': 'ROC FGM-148 Team'}
 CREW_WEAPONS = {'TOW-2A'}   # main guns whose gunner uses the parent's own gunner model (squads())
 WEAPON_ORDER = ['DMS FIM-92K', 'T75', 'Kestrel-1', 'T91 CQC', 'T91K1', 'REPR-20', 'APILAS', 'T-112', 'T74', 'MGL-140', 'T91', 'T85', 'M72A4 LAW',
                 'M72A3 LAW', 'T65K2', 'T75 SFAW', 'Kestrel-2', 'Carl Gustaf M4', 'Kestrel ATGM', 'T112 DMR']   # new guns last: earlier weapon IDs stay
