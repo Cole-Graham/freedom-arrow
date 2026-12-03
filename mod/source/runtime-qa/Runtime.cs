@@ -85,7 +85,7 @@ public class Runtime : MelonMod
         PlayableBorders.Update();
         HideTextureTest.LateUpdate();
     }
-    public override void OnGUI() { conquest?.OnGUI(); if (InBattle) { EnemySurrenderVote.OnGUI(); return; } RankedMenu.OnGUI(); }   // menu overhaul phase 3: party warning and Mod Lobbies box are uGUI now; RankedMenu.OnGUI is only its fallback overlay
+    public override void OnGUI() { conquest?.OnGUI(); if (InBattle) { EnemySurrenderVote.OnGUI(); FreedomArrow.Conquest.MatchRecord.OnGUI(); return; } RankedMenu.OnGUI(); }   // menu overhaul phase 3: party warning and Mod Lobbies box are uGUI now; RankedMenu.OnGUI is only its fallback overlay
     public override void OnSceneWasLoaded(int buildIndex,string sceneName)
     {
         DeckCodeLog.Clear();
