@@ -560,7 +560,7 @@ WEAPON_EDIT = {'T-112': {'TimeBetweenBurstsMin': 2.62, 'TimeBetweenBurstsMax': 2
                # Tim Gery 2 Dec 23:4x (#roc): "Convert the DMS FIM92K into a twin-mount configuration; firing while moving is prohibited".
                # Twin mount = the vanilla twin MANPADS mounts (Igla-S/Igla-N x2 ZU-23, RBS 70 x2): 2 ready missiles, 2-3 s between them,
                # 10-12 s to reload the pair (was 1 missile, 6-9 s). No fire on the move, as the vanilla RBS 70 tripod (749). 6 missiles kept.
-               'DMS FIM-92K': {'CanShootOnTheMove': False, 'MagazineSize': 2, 'TimeBetweenBurstsMin': 2.0, 'TimeBetweenBurstsMax': 3.0,
+               'DMS FIM-92K': {'ModelFileName': 'RBS70_Tripod', 'CanShootOnTheMove': False, 'MagazineSize': 2, 'TimeBetweenBurstsMin': 2.0, 'TimeBetweenBurstsMax': 3.0,
                                'MagazineReloadTimeMin': 10.0, 'MagazineReloadTimeMax': 12.0}}
 # Tim Gery 30 Nov 06:5x (#roc): "Change Kestrel-1 to affect only vehicles and helicopters": TargetType 47 (the M72 HEDP mask, infantry
 # bit 2 set) -> 45, the vanilla AT-rocket mask (Kestrel-2 / AT4: ground position, vehicle, helicopter, ship; no infantry).
@@ -570,12 +570,15 @@ AMMO_EDIT = {'Kestrel-1': {'HUDName': '66mm HEAT (Kestrel)', 'Damage': 7.0, 'Pen
              'Kestrel-2': {'HUDName': '84mm HEAT (Kestrel-2)', 'PenetrationAtMinRange': 600.0, 'PenetrationAtGroundRange': 600.0},
              'Kestrel ATGM': {'HUDName': 'Kestrel ATGM'}}   # Spike SR stats (10.5 damage, 550 mm, 500 m, direct attack), own round name
 PARENT_MODELS = {'ROC SMAW Team'}   # squads whose men take the parent's per-role soldier models (squads())
-CREW_WEAPONS = {'TOW-2A'}   # main guns whose gunner uses the parent's own gunner model (squads())
+CREW_WEAPONS = {'TOW-2A', 'DMS FIM-92K'}   # main guns whose gunner uses the parent's own gunner model (squads())
+# Tim Gery 2 Dec 23:5x (#roc): "RBS 70 tripod as a model replacement" for the twin DMS: the gun takes the RBS 70 tripod model and its gunner
+# the vanilla RBS 70 team's tripod gunner (the row firing weapon 749), not the parent Stinger team's (whose Stinger is a shoulder extra).
+CREW_MODEL_FROM = {'DMS FIM-92K': 749}
 WEAPON_ORDER = ['DMS FIM-92K', 'T75', 'Kestrel-1', 'T91 CQC', 'T91K1', 'REPR-20', 'APILAS', 'T-112', 'T74', 'MGL-140', 'T91', 'T85', 'M72A4 LAW',
                 'M72A3 LAW', 'T65K2', 'T75 SFAW', 'Kestrel-2', 'Carl Gustaf M4', 'Kestrel ATGM', 'T112 DMR']   # new guns last: earlier weapon IDs stay
 # name: (men, armour points, [main guns (name, men)], [extra weapons (name, men)], {weapon: rounds for the whole squad, from the card})
 SQUADS = {
-    'ROC DMS Team': (4, 8, [('M4A1', 4)], [('DMS FIM-92K', 1)], {'M4A1': 1800, 'DMS FIM-92K': 6}),   # Shawn 28 Nov 19:5x: FA MANPADS standard 6 (Stinger team 2x3, Mech. Riflemen AA 1x6)
+    'ROC DMS Team': (4, 8, [('DMS FIM-92K', 1), ('M4A1', 3)], [], {'M4A1': 1800, 'DMS FIM-92K': 6}),   # Tim 2 Dec 23:5x: DMS on its tripod (crew gun)   # Shawn 28 Nov 19:5x: FA MANPADS standard 6 (Stinger team 2x3, Mech. Riflemen AA 1x6)
     # ROC checklist 30 Nov: "Marine AT replace Javelin with Kestral ATGM (fnf direct fire low AT)": the Javelin carrier and its 2 rounds
     'ROC Marine AT': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 2), ('Kestrel-2', 3), ('Kestrel ATGM', 1)],   # Shawn 27 Nov 18:0x: Kestrel-2 = AT4-CS RS data
                       {'M4A1': 3600, 'T75': 3600, 'M203': 96, 'Kestrel-2': 3, 'Kestrel ATGM': 2}),
@@ -663,7 +666,9 @@ def squads(t, g, ok, res, rows):
                 # Shawn 28 Nov 12:2x: "TOW-2A needs to be on ground, refer to the US TOW-2A group": a crew weapon's gunner takes the parent's
                 # gunner model (US_Army_TOW: kneeling, launcher on its tripod); the rifleman model held the TOW in the air.
                 if name in CREW_WEAPONS:
-                    g_ = next(r for r in rows('SquadMembersJson', UnitId=int(res[card]['parent'].rsplit('(', 1)[1][:-1])) if r['PrimaryWeaponId'] == weapon(name)[1])
+                    src_ = rows('SquadMembersJson', UnitId=int(res[card]['parent'].rsplit('(', 1)[1][:-1])) if name not in CREW_MODEL_FROM else \
+                        [r for r in t['SquadMembersJson'].values() if r and r['UnitId'] < 2000000]
+                    g_ = next(r for r in src_ if r['PrimaryWeaponId'] == CREW_MODEL_FROM.get(name, weapon(name)[1]))
                     m.update({'ModelFileName': g_['ModelFileName'], 'DeathPriority': g_['DeathPriority']})
             i += n
         i = 0
