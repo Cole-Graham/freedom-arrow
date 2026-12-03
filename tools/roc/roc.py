@@ -506,6 +506,17 @@ def apply(t, g, ok, rec):
         aid = g.add('AmmunitionsJson', t['AmmunitionsJson'][tmpl], f)
         g.add('WeaponAmmunitionsJson', wa[0], {'AmmunitionId': aid, 'Quantity': n})
         res[card].setdefault('rounds_added', {})[f['HUDName']] = {'ammo': aid, 'rounds': n, **{k: v for k, v in f.items() if k not in ('Name', 'HUDName')}}
+    for name, kit in ARMOR_ADD.items():
+        u = res[name]['unit']; ua = rows('UnitArmorsJson', UnitId=u)
+        slot = [m for m in rows('ModificationsJson', UnitId=u) if any(o.get('ArmorId') for o in rows('OptionsJson', ModificationId=m['Id']))]
+        ok(len(slot) == 1 and len(rows('OptionsJson', ModificationId=slot[0]['Id'])) == 1, (name, 'one armour slot with one option', [m['UIName'] for m in slot]))
+        cur = rows('OptionsJson', ModificationId=slot[0]['Id'])[0]; ok(cur['IsDefault'] and any(r['ArmorId'] == cur['ArmorId'] for r in ua), (name, 'default armour option'))
+        b = t['ArmorsJson'][cur['ArmorId']]
+        up = g.add('ArmorsJson', b, {'Name': b['Name'] + ' ' + kit['label'], **kit['values']})
+        g.add('UnitArmorsJson', ua[0], {'UnitId': u, 'ArmorId': up})   # FA lists every option's armour row on the unit
+        g.add('OptionsJson', cur, {'Name': name + ' ' + kit['label'], 'UIName': kit['label'], 'ArmorId': up, 'Cost': cur['Cost'] + kit['cost'],
+                                   'IsDefault': False, 'Order': cur['Order'] + 1})
+        res[name]['armor_add'] = {'slot': slot[0]['UIName'], 'base': cur['ArmorId'], 'kit': up, 'cost': f"+{kit['cost']} ({cur['Cost']} -> {cur['Cost'] + kit['cost']})", **kit['values']}
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),
@@ -812,6 +823,11 @@ SPRINT = {'cards': ['ROC Marine'], 'from': 2000198, 'to': 11}
 # stays as the only (default) choice. Removed last in apply: an earlier removal would move every later ROC option ID (saved decks).
 # Tim Gery 2 Dec 23:1x: "Remove the armor component options for the Land Sword 2": its Uparmored option (+10) goes the same way.
 ARMOR_OFF = {'ROC Antelope': 'Bkit', 'ROC Land Sword II': 'Uparmored'}
+# Tim Gery 3 Dec 02:4x (#roc): "Add an Explosive Reactive Armor (ERA) upgrade option for the CM11 (cost: 10 points). This increases frontal
+# protection against chemical energy (CE) to 700, and side protection to 450." The CM-11 takes its armour from the M60A1 'Unit variant' slot
+# (vanilla: M60A1 default / M728 CEV, each with its own ArmorId); a second armour slot would fight it (the CM-32 add-on armour problem). So the
+# ERA is a second option in that slot: a copy of the default armour row with these HEAT values, priced default + 10. Added last in apply.
+ARMOR_ADD = {'ROC CM-11': {'label': 'ERA', 'cost': 10, 'values': {'HeatArmorFront': 700, 'HeatArmorSides': 450}}}
 # Tim Gery 3 Dec 02:3x (#roc): "Add a 76mm APFSDS ... round to the M41D. Range: 1200m; Penetration: 225mm at close range, 175mm at long range;
 # Damage: 8; Ammo capacity: 25 rounds." New round = copy of the vanilla 105 mm M900A1 (ammo 23, raw range 600 = 1,200 m on the card) with
 # these values, loaded in the M32K1 next to its 20 HEAT / 20 HE. (card, gun HUD name, template round, round fields, rounds). Added last in apply.
