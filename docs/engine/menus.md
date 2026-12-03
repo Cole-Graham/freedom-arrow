@@ -51,3 +51,12 @@ The test never creates or joins a lobby.
 - **Refresh rate:** the list is fetched every 4 s, and the online list every 20 s.
 - **Joining:** joining or creating a lobby hides the page and reselects the Play tab, where the game shows its lobby screen.
 - **Language:** text is in Chinese when the game language is Chinese.
+
+## Replays (FreedomArrowReplay)
+
+The replay mod was renamed from Aurka's ArrowReplay to our fork `FreedomArrowReplay` in 8f8c98cb (`mod/source/freedom-arrow-replay`). The menu router doesn't depend on that name, and the two don't touch the same screens:
+
+- **FreedomArrowReplay** hooks the match room (`OnEnterInInstance`, `Dispose`, `DisposeRoom`, `OnDisconnect`, `OnServerEndGameMessage`), `ReplayService.Play` and `ReplayStorageHelper.LoadAllDownloadedReplays`.
+- **The router** rewires the Multiplayer card and the lobby's LOBBY LIST button, and redirects ArrowQueue's `ModTab.Open`.
+- **No FA code closes the replay list or its screens.** Starting a replay hides an open FA page only because the menu scene is left.
+- **Read by name elsewhere:** only `ReplayLog.cs` and the build-code exclusion list look the replay mod up by name. Both were updated in 8f8c98cb.
