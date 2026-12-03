@@ -786,7 +786,8 @@ GUN_OFF = {'ROC Antelope': 'M3P Browning'}
 # Tim Gery 3 Dec 00:5x (#roc): "Provide a 10-point smoke grenade upgrade for the CM11, M60A3, and CM12": the vanilla Humvee TOW-2 smoke slot
 # (modification 565 'Custom_Slot_Smoke_launchers': 1990 none / 1991 smoke pods +10) copied onto each tank, with the no-model smoke row 2000195
 # (same smoke round 2000194 as the Humvee's 2000209, which also draws a pod model). Ability links 4 and 2000195 added. Added last in apply.
-SMOKE_ADD = {'cards': ['ROC CM-11', 'ROC M60A3 TTS', 'ROC CM-12'], 'mod': 565, 'none': 1990, 'smoke': 1991, 'ability': 2000195, 'cost': 10}
+# Tim Gery 3 Dec 02:1x (#roc): "Add a 10-point smoke grenade option for the M41D": same slot, appended last so no earlier ROC ID moves.
+SMOKE_ADD = {'cards': ['ROC CM-11', 'ROC M60A3 TTS', 'ROC CM-12', 'ROC M41D'], 'mod': 565, 'none': 1990, 'smoke': 1991, 'ability': 2000195, 'cost': 10}
 # Tim Gery 2 Dec 22:3x (#roc): "Change the F-5E's light strike loadout to 2 AIM-9s and 5 BLU-1 fire bombs (similar to MK-77 fire bombs)".
 # Tim Gery 2 Dec 22:5x: "... 2 AIM-9s and 4 BLU-1 fire bombs" (final; 5 before).
 # BLU-1 = renamed copy of the vanilla Mk77 (ammo 300; weapon 404 x1 on pylon 563), same stats. One bomb on each of the F-16 frame's four bomb
