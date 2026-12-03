@@ -88,7 +88,7 @@ static partial class RankedMenu
     static void HidePage(string why,bool backToPlay)
     {
         if(!pageShown)return;
-        pageShown=false;picking=false;pickingDeck=false;ShowPreview(null);HideDeckDrop();
+        pageShown=false;picking=false;
         if(Alive(page))page.SetActive(false);
         MelonLogger.Msg("FREEDOM_ARROW_RANKED_PAGE hidden: "+why);
         if(backToPlay&&Alive(playButton)){reselecting=true;try{playButton.InvokeClick();}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED_PAGE back to Play: "+e.Message);}reselecting=false;}
@@ -102,7 +102,6 @@ static partial class RankedMenu
         if(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="Hangar_Scene"){HidePage("menu scene left",false);return;}
         try{if(pInLobby.GetValue(null) is true){HidePage("joined a lobby",false);return;}}catch{}
         try{var mt=AccessTools.TypeByName("ArrowQueue.ModTab");if(mt!=null&&AccessTools.Property(mt,"Shown")?.GetValue(null) is true){HidePage("Mod game page opened",false);return;}}catch{}
-        PreviewTick();
         var now=Time.unscaledTime;
         if(now>=nextAsk){nextAsk=now+5f;Ask();}
         if(tab==1&&now>=nextBoard){nextBoard=now+30f;AskBoards();}
@@ -121,7 +120,7 @@ static partial class RankedMenu
         string inc=string.Join(",",Arr(fIncoming).Select(i=>P(i,"partyId")));
         // the Who is online tab redraws when anyone's state changes; the other tabs only need the count
         string online="";try{var ps=OnlinePlayers();online=tab==2?string.Join(",",ps.Select(o=>P(o,"steamId")+P(o,"state")+P(o,"inParty")+P(o,"sameBuild")))+"|"+onlineTop:ps.Length.ToString();}catch{}
-        return $"{tab}|{queue}|{boardLadder}|{selRow}|{boardTop}|{set}|{vanillaSet}|{meJson.GetHashCode()}|{board1.GetHashCode()}|{boardT.GetHashCode()}|{party}|{inc}|{active}|{(active?(int)(now-searchFrom):0)}|{picking}|{pickTop}|{pickTab}|{pickingDeck}|{deckTop}|{deckName}|{online}|{(now<noteUntil?note:"")}|{error}";
+        return $"{tab}|{queue}|{boardLadder}|{selRow}|{boardTop}|{set}|{vanillaSet}|{meJson.GetHashCode()}|{board1.GetHashCode()}|{boardT.GetHashCode()}|{party}|{inc}|{active}|{(active?(int)(now-searchFrom):0)}|{picking}|{pickTop}|{pickTab}|{online}|{(now<noteUntil?note:"")}|{error}";
     }
 
     // ---------- uGUI kit (design units, origin top-left of the body) ----------
@@ -166,8 +165,8 @@ static partial class RankedMenu
 
     static void Build(float now)
     {
-        for(int i=root.childCount-1;i>=0;i--){var c=root.GetChild(i).gameObject;if(Alive(deckPrev)&&c.Pointer==deckPrev.Pointer)continue;if(DeckDropReady&&c.Pointer==deckDrop.gameObject.Pointer)continue;UnityEngine.Object.Destroy(c);}
-        keep.Clear();cur=root;deckRows.Clear();
+        for(int i=root.childCount-1;i>=0;i--){var c=root.GetChild(i).gameObject;UnityEngine.Object.Destroy(c);}
+        keep.Clear();cur=root;
         JsonElement me=default;bool have=false;
         try{if(meJson.Length>0){me=JsonDocument.Parse(meJson).RootElement;have=true;}}catch{}
         // sub-tabs
@@ -183,44 +182,18 @@ static partial class RankedMenu
             tx+=w+20;
         }
         if(TestHub)Txt(980,14,520,24,"TEST SERVER · ratings here are test ratings",14,new Color(1f,0.75f,0.3f),true,TextAlignmentOptions.MidlineRight);
-        if(tab==0)RankedBody(me,have,now);else if(tab==1){HideDeckDrop();BoardBody(me,have);}else{HideDeckDrop();OnlineBody();}
+        if(tab==0)RankedBody(me,have,now);else if(tab==1)BoardBody(me,have);else OnlineBody();
         if(error.Length>0)Txt(0,778,900,24,error,15,new Color(1f,0.55f,0.5f));
         Frm(700,812,30,20,new Color(0.75f,0.75f,0.75f));Txt(700,812,30,20,"esc",12,new Color(0.75f,0.75f,0.75f),false,TextAlignmentOptions.Center);
         Txt(738,806,90,32,"BACK",20,Color.white,true);
         Click(690,804,150,36,()=>HidePage("Back",true));
         if(picking)Picker(now,me,have);
-        if(pickingDeck)DeckPicker();
     }
 
     static string[] PoolFor(JsonElement me,bool have,string f)
     {
         try{if(have&&me.TryGetProperty("pools",out var p)&&p.TryGetProperty(f,out var a))return a.EnumerateArray().Select(x=>x.GetString()??"").ToArray();}catch{}
         return MapSizes.RankedBases(f).ToArray();   // 0.9.6: the map list (MapSizes.cs) when the hub sends no pools
-    }
-    // group members' deck state from the hub (GetRanked.groupDecks); me from my own deck
-    static List<(string id,bool ok,string name)> GroupDeckState(JsonElement me,bool have)
-    {
-        var res=new List<(string,bool,string)>();
-        try
-        {
-            if(!have||!me.TryGetProperty("groupDecks",out var g))return res;
-            var curP=fPartyCurrent?.GetValue(null);
-            var names=new Dictionary<string,string>();
-            if(curP!=null)foreach(var m in (Traverse.Create(curP).Property("members").GetValue() as Array)?.Cast<object>()??Array.Empty<object>())names[P(m,"steamId")]=P(m,"name");
-            foreach(var e in g.EnumerateObject())
-            {
-                bool ok=e.Name==MySteam()?DefaultDeck()!=null:e.Value.GetProperty("ok").GetBoolean();
-                res.Add((e.Name,ok,names.TryGetValue(e.Name,out var n)?n:e.Name));
-            }
-        }
-        catch{}
-        return res;
-    }
-    static bool DeckOkFor(string id)
-    {
-        if(id==MySteam())return DefaultDeck()!=null;
-        try{var r=JsonDocument.Parse(meJson).RootElement;if(r.TryGetProperty("groupDecks",out var g)&&g.TryGetProperty(id,out var e))return e.GetProperty("ok").GetBoolean();}catch{}
-        return true;   // unknown yet: no warning
     }
     static int CooldownSec(JsonElement me,bool have){try{if(have&&me.TryGetProperty("extra",out var x))return Math.Max(0,x.GetProperty("cooldownSec").GetInt32()-(int)(DateTime.UtcNow-askedAt).TotalSeconds);}catch{}return 0;}
     // Search status under FIND MATCH (Lateralus 22 Nov: "show various messages each time the matchmaker is widening the gap"). The hub
@@ -244,120 +217,6 @@ static partial class RankedMenu
         }
         catch{return null;}
     }
-    static bool pickingDeck;static int deckTop;
-    // Default deck list with the lobby's deck preview on hover (Lateralus 22 Nov: "similar to how it works in the lobbies, where a preview
-    // of the deck pops up when you mouse over each deck in the dropdown"). The lobby's TeamPanelPlayerInfo does this with the game's
-    // DeckPreview (OnDeckDropdownHoverEnter); here a copy of that same DeckPreview sits right of the list and DeckPreview.Init fills it.
-    const float ListX=20,PrevX=560;
-    static void DeckPicker()
-    {
-        var dim=new Color(0.75f,0.75f,0.75f);
-        var decks=ValidDecks();
-        Img(-200,-200,DW+400,DH+400,new Color(0,0,0,0.5f),true);
-        Img(ListX,40,520,740,new Color(0.06f,0.07f,0.08f,0.99f),true);Frm(ListX,40,520,740,new Color(1,1,1,0.2f));
-        Head(ListX+24,52,440,"DEFAULT DECK");
-        Txt(ListX+24,84,470,44,"Used when you don't pick a deck in the ranked lobby's 60 seconds. Only complete, valid decks are listed. Point at a deck to preview it.",14,dim,false,TextAlignmentOptions.TopLeft,true);
-        const int Vis=12;deckTop=Math.Clamp(deckTop,0,Math.Max(0,decks.Count-Vis));
-        if(decks.Count==0)Txt(ListX+24,140,470,30,"No valid decks. Build one in the Arsenal.",15,dim);
-        for(int i=deckTop;i<Math.Min(decks.Count,deckTop+Vis);i++)
-        {
-            var d=decks[i];float y=134+(i-deckTop)*44;bool on=d.Name==deckName;var name=d.Name;
-            var bg=Img(ListX+24,y,470,38,on?new Color(0.42f,0.8f,0.38f,0.18f):new Color(0,0,0,0.5f),true);
-            if(on)Frm(ListX+24,y,470,38,Green);
-            Txt(ListX+36,y,440,38,name,16,Color.white,on);
-            Click(ListX+24,y,470,38,()=>{deckName=name;SaveSettings();pickingDeck=false;ShowPreview(null);nextDeckReport=0;MelonLogger.Msg("FREEDOM_ARROW_RANKED default deck "+name);},bg);
-            deckRows.Add((bg.rectTransform,d));
-        }
-        if(decks.Count>Vis)
-        {
-            Choice(ListX+24,670,60,30,"Prev",false,14,()=>deckTop-=Vis);Choice(ListX+434,670,60,30,"Next",false,14,()=>deckTop+=Vis);
-            Txt(ListX+90,670,340,30,$"{deckTop+1}-{Math.Min(decks.Count,deckTop+Vis)} of {decks.Count}",13,dim,false,TextAlignmentOptions.Center);
-        }
-        Choice(ListX+140,736,240,32,"CLOSE",false,15,()=>{pickingDeck=false;ShowPreview(null);});
-        if(Alive(deckPrev))deckPrev.transform.SetAsLastSibling();
-    }
-    static readonly List<(RectTransform rt,DeckDataModel d)> deckRows=new();
-    static GameObject deckPrev;static DeckPreview deckPrevC;static bool deckPrevFailed;static IntPtr shownDeck;
-    static void PreviewTick()
-    {
-        if(!pickingDeck||deckRows.Count==0){if(shownDeck!=IntPtr.Zero)ShowPreview(null);return;}
-        try
-        {
-            var mouse=Mouse.current;if(mouse==null)return;
-            var pos=mouse.position.ReadValue();
-            var canvas=root.GetComponentInParent<Canvas>();
-            var cam=canvas==null||canvas.renderMode==RenderMode.ScreenSpaceOverlay?null:canvas.worldCamera;
-            DeckDataModel hit=null;
-            foreach(var (rt,d) in deckRows)if(Alive(rt)&&RectTransformUtility.RectangleContainsScreenPoint(rt,pos,cam)){hit=d;break;}
-            if(hit!=null)ShowPreview(hit);   // keep the last preview while the pointer is between rows, like the lobby list
-        }
-        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED_PAGE deck hover: "+e.Message);deckRows.Clear();}
-    }
-    static void ShowPreview(DeckDataModel d)
-    {
-        var id=d==null?IntPtr.Zero:d.Pointer;
-        if(id==shownDeck)return;shownDeck=id;
-        if(d==null){if(Alive(deckPrev))deckPrev.SetActive(false);return;}
-        // dev.7 test (Lateralus 2 Dec 17:2x, "the deck preview on mouse hover ... is broken now"): the copy came from the lobby's team panel
-        // ('Deck Preview RightTeam'), whose DeckPreview.Init -> SetPreviewError hits a null UiInput (NullReferenceException every hover). A copy
-        // that throws is now dropped and the next source is tried (Arsenal / scenario editor previews), once each; the bad source is logged.
-        for(int attempt=0;attempt<4;attempt++)
-        {
-            if(!MakePreview())return;
-            try{deckPrev.SetActive(true);deckPrevC.Init(d,true,true,false,false);deckPrev.transform.SetAsLastSibling();return;}
-            catch(Exception e)
-            {
-                MelonLogger.Warning($"FREEDOM_ARROW_RANKED_PAGE deck preview from '{prevSource}' failed ({e.GetType().Name}: {e.Message}); trying another source");
-                badSources.Add(prevSource);try{UnityEngine.Object.Destroy(deckPrev);}catch{}deckPrev=null;deckPrevC=null;
-            }
-        }
-    }
-    static T Svc<T>(T have) where T:Il2CppSystem.Object{if(have!=null)return have;try{if(GameServices.TryGetService<T>(out var s))return s;}catch{}return null;}
-    static void Inject(DeckPreview src,DeckPreview dst)
-    {
-        var set=Svc(src._settingsService);var db=Svc(src._dataBaseService);var loc=Svc(src._localizationService);var deck=Svc(src._deckService);var prof=src._profileUserData;
-        dst._settingsService=set;dst._dataBaseService=db;dst._localizationService=loc;dst._deckService=deck;dst._profileUserData=prof;   // what Construct sets
-        MelonLogger.Msg($"FREEDOM_ARROW_RANKED_PAGE deck preview services: settings {set!=null}, database {db!=null}, localization {loc!=null}, decks {deck!=null}, profile {prof!=null}");
-    }
-    // A copy of the game's own DeckPreview: the lobby team panel's if one is loaded, else any other (Arsenal / scenario panels).
-    static readonly HashSet<string> badSources=new();static string prevSource="";
-    static bool MakePreview()
-    {
-        if(Alive(deckPrev)&&deckPrevC!=null)return true;
-        if(deckPrevFailed||!Alive(root))return false;
-        try
-        {
-            DeckPreview best=null;int bestScore=-1;var seen=new List<string>();string bestPath="";
-            foreach(var o in Resources.FindObjectsOfTypeAll(Il2CppType.Of<DeckPreview>()))
-            {
-                var p=o.TryCast<DeckPreview>();if(p==null)continue;
-                string path="";for(var t=p.transform;t!=null;t=t.parent)path=t.name+"/"+path;
-                int score=path.Contains("TeamPanel")?3:path.Contains("Lobby")?2:p.gameObject.scene.IsValid()?1:0;
-                seen.Add(score+":"+path);
-                if(badSources.Contains(path)||path.Contains("FA_RankedDeckPreview"))continue;   // never copy our own copy
-                if(score>bestScore){best=p;bestScore=score;bestPath=path;}
-            }
-            MelonLogger.Msg("FREEDOM_ARROW_RANKED_PAGE deck previews found: "+(seen.Count==0?"none":string.Join(" | ",seen.Take(8))));
-            if(best==null){deckPrevFailed=true;return false;}
-            var tr=best.GetComponent<RectTransform>();float tw=tr!=null?tr.rect.width:0,th=tr!=null?tr.rect.height:0;
-            if(tw<200||th<200){tw=1130;th=690;}
-            deckPrev=UnityEngine.Object.Instantiate(best.gameObject,root,false);deckPrev.name="FA_RankedDeckPreview";prevSource=bestPath;
-            deckPrevC=deckPrev.GetComponent<DeckPreview>();
-            // 3 Dec 2026 (Lateralus, 0.9.10: "the deck preview on mouse hover isn't working in ranked"): every copy threw in Init (his log: 7
-            // sources tried, all Il2CppException). A copy keeps the serialized parts but not the services the game injects with
-            // DeckPreview.Construct (settings, database, localization, deck service, profile), so Init hit null services. The copy now gets the
-            // source preview's own services; any the source lacks come from GameServices.
-            Inject(best,deckPrevC);
-            var rt=deckPrev.GetComponent<RectTransform>();
-            rt.anchorMin=rt.anchorMax=new Vector2(0,1);rt.pivot=new Vector2(0,1);rt.sizeDelta=new Vector2(tw,th);
-            float k=Mathf.Min(1f,(DW-PrevX)/tw,740f/th);rt.localScale=new Vector3(k,k,1);rt.anchoredPosition=new Vector2(PrevX,-40);
-            foreach(var g in deckPrev.GetComponentsInChildren<Graphic>(true))g.raycastTarget=false;   // the list keeps the pointer
-            deckPrev.SetActive(false);
-            MelonLogger.Msg($"FREEDOM_ARROW_RANKED_PAGE deck preview copied from '{best.name}' ({tw:0}x{th:0}, scale {k:0.00})");
-            return deckPrevC!=null;
-        }
-        catch(Exception e){deckPrevFailed=true;MelonLogger.Warning("FREEDOM_ARROW_RANKED_PAGE no deck preview: "+e);return false;}
-    }
     static void RankedBody(JsonElement me,bool have,float now)
     {
         var dim=new Color(0.75f,0.75f,0.75f);
@@ -368,22 +227,9 @@ static partial class RankedMenu
         void Row(float y,float h,string l,string v){Txt(0,y,150,h,l,16,dim);Txt(142,y,328,h,v,15,Color.white,false,TextAlignmentOptions.MidlineRight,true);HLine(0,y+h,470);}
         Row(182,36,"Queue",queue=="r1v1"?"Solo only · 1v1 ladder":"Solo or group · 2v2, 3v3 or 4v4 · team ladder");
         Row(220,36,"Rules","FA "+Runtime.DiagnosticPackageVersion+" · conquest 300");
-        // default deck (Lateralus 22 Nov): needed before searching; used when no deck is picked in the lobby's 60 s
-        var dd=DefaultDeck();
-        Txt(0,258,150,36,"Default deck",16,dim);
-        // the game's lobby deck dropdown (flag + spec emblems + name; preview on hover); the old list only if it cannot be copied
-        if(PlaceDeckDrop(150,258,320,36))
-        {
-            if(dd==null)Txt(150,296,320,16,deckName.Length>0?deckName+" is not a valid deck":"Choose a valid deck",12,new Color(1f,0.6f,0.55f),true);
-            else if(replacedDeck.Length>0)Txt(150,296,320,16,replacedDeck+" is not valid in this build",12,new Color(1f,0.8f,0.4f),true);
-        }
-        else
-        {
-            var dbg=Img(150,262,320,28,new Color(0,0,0,0.55f),true);Frm(150,262,320,28,dd!=null?new Color(1,1,1,0.25f):Red);
-            Txt(158,262,280,28,dd!=null?dd.Name:deckName.Length>0?deckName+" (not valid)":"Choose a deck",15,dd!=null?Color.white:new Color(1f,0.6f,0.55f),dd!=null,TextAlignmentOptions.MidlineLeft);
-            Txt(440,262,26,28,"v",14,dim,true,TextAlignmentOptions.Center);
-            Click(150,262,320,28,()=>{pickingDeck=true;deckTop=0;},dbg);
-        }
+        // Lateralus 3 Dec 2026 ("remove the default deck system ... the vanilla game already has logic for swapping out invalid decks"): no
+        // default deck; the deck is picked in the ranked lobby with the game's own deck list.
+        Row(258,38,"Deck","Pick it in the ranked lobby · 60 s · enemy decks hidden");
         HLine(0,296,470);
         int party=1;string leader="";
         try{var pr=fPartyNews?.GetValue(null);var pv=pr==null?null:Traverse.Create(pr).Property("party").GetValue();if(pv!=null){party=Math.Max(1,(Traverse.Create(pv).Property("members").GetValue() as Array)?.Length??1);leader=Traverse.Create(pv).Property("leader").GetValue<string>()??"";}}catch{}
@@ -397,14 +243,12 @@ static partial class RankedMenu
         }
         else
         {
-            // disabled (grey, with the reason) unless I lead (or am solo) and every group member has a valid default deck
+            // disabled (grey, with the reason) unless I lead (or am solo)
             string why=null;
             if(InGameLobby())why="Leave your current lobby before searching ranked";
             else if(party>1&&leader!=MySteam())why="Only the group leader can start the search";
             else if(queue=="rteam"&&party>MaxGroup)why=$"Ranked groups are up to {MaxGroup} players (largest game 4v4)";
-            else if(dd==null)why="Choose a valid default deck first";
             else if(CooldownSec(me,have) is int cd&&cd>0)why=$"Ranked cooldown: {cd/3600}:{cd/60%60:00}:{cd%60:00} left (you left a ranked match)";
-            else foreach(var (gid,ok,gname) in GroupDeckState(me,have))if(!ok){why=$"{gname} has no valid default deck";break;}
             var b=Img(0,312,470,64,why==null?Red:new Color(0.25f,0.25f,0.27f,0.95f),why==null);
             if(why==null)Img(0,312,470,28,new Color(1,1,1,0.07f));
             Frm(0,312,470,64,why==null?new Color(1f,0.55f,0.55f,0.6f):new Color(1,1,1,0.15f));
@@ -526,7 +370,6 @@ static partial class RankedMenu
                 if(av!=null)Pic(x+2,y+2,68,68,av,false);
                 else{var ini=name.FirstOrDefault(char.IsLetterOrDigit);Txt(x,y,72,72,ini==default(char)?"?":char.ToUpperInvariant(ini).ToString(),28,new Color(0.75f,0.75f,0.75f),true,TextAlignmentOptions.Center);}
                 Frm(x,y,72,72,isMe?new Color(0.42f,0.8f,0.38f,0.8f):new Color(1,1,1,0.45f));
-                if(!DeckOkFor(id)){Img(x+44,y+44,26,26,new Color(0.9f,0.6f,0.1f,0.95f));Txt(x+44,y+44,26,26,"!",18,Color.black,true,TextAlignmentOptions.Center);}   // no valid default deck
                 if(isLead&&members.Length>1)Frm(x,y,72,72,new Color(1f,0.8f,0.3f,0.9f),2);   // leader: gold frame
                 Txt(x-14,y+74,100,18,name,13,new Color(0.85f,0.85f,0.85f),true,TextAlignmentOptions.Center);
                 if(lead&&!isMe&&k<members.Length){Img(x+52,y+2,18,18,new Color(0,0,0,0.7f));Txt(x+52,y+2,18,18,"X",13,Color.white,true,TextAlignmentOptions.Center);Click(x+52,y+2,18,18,()=>mKick.Invoke(null,new object[]{id}));}

@@ -59,7 +59,7 @@ static partial class RankedMenu
         dir=Path.Combine(MelonEnvironment.GameRootDirectory,"UserData","FreedomArrow","ranked");
         settingsFile=Path.Combine(dir,"settings.json");
         patch=Load(Path.Combine(dir,"patch.png"),"FA_ranked_patch");
-        try{var s=JsonDocument.Parse(File.ReadAllText(settingsFile)).RootElement;if(s.TryGetProperty("set",out var v))set=Array.IndexOf(SetNames,v.GetString());if(s.TryGetProperty("deck",out var dk))deckName=dk.GetString()??"";}catch{}
+        try{var s=JsonDocument.Parse(File.ReadAllText(settingsFile)).RootElement;if(s.TryGetProperty("set",out var v))set=Array.IndexOf(SetNames,v.GetString());}catch{}
         tFlow=AccessTools.TypeByName("ArrowQueue.Flow");tUi=AccessTools.TypeByName("ArrowQueue.Ui");tApi=AccessTools.TypeByName("ArrowQueue.Api");
         tGame=AccessTools.TypeByName("ArrowQueue.Game");tSignal=AccessTools.TypeByName("ArrowQueue.Signal");
         if(tFlow==null||tUi==null||tApi==null||tGame==null||tSignal==null)throw new InvalidOperationException("ArrowQueue types not found");
@@ -97,7 +97,7 @@ static partial class RankedMenu
         var t=new Texture2D(2,2,TextureFormat.RGBA32,false){name=name,hideFlags=HideFlags.DontUnloadUnusedAsset};
         return ImageConversion.LoadImage(t,File.ReadAllBytes(file),true)?t:null;
     }
-    static void SaveSettings(){try{Directory.CreateDirectory(dir);File.WriteAllText(settingsFile,JsonSerializer.Serialize(new{set=set<0?"":SetNames[set],deck=deckName}));}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED settings: "+e.Message);}}
+    static void SaveSettings(){try{Directory.CreateDirectory(dir);File.WriteAllText(settingsFile,JsonSerializer.Serialize(new{set=set<0?"":SetNames[set]}));}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED settings: "+e.Message);}}
 
     // ---------- hooks ----------
     static void ModeName(string m,ref string __result){if(m=="r1v1")__result="Ranked 1v1";else if(m=="rteam")__result="Ranked team";}
@@ -296,7 +296,7 @@ static partial class RankedMenu
             fRotate.SetValue(null,int.MaxValue);
             AccessTools.Field(link.GetType(),"RotateAt")?.SetValue(link,long.MaxValue);
             if(!rotateHeld)MelonLogger.Msg("FREEDOM_ARROW_RANKED queue connection: ArrowQueue's 6 KB reconnect held for ranked");
-            rotateHeld=true;heldLink=link;lastDeckReport="";   // a new link is a new hub session: report the deck again
+            rotateHeld=true;heldLink=link;
         }
         else if(rotateHeld)
         {
@@ -305,11 +305,13 @@ static partial class RankedMenu
         }
     }
     static object lastLink;
+    // The hubs up to 0.9.10 refuse a ranked search until the client reports a valid default deck (SetRankedDeck). There is no default deck
+    // now (3 Dec 2026), so each new hub session reports "ok" once; a hub without that gate ignores it.
+    static void DeckGateCompat(){var l=fLink?.GetValue(null);if(l!=null&&!ReferenceEquals(l,lastLink)&&HubCall("SetRankedDeck",_=>{},true,""))lastLink=l;}
     // a reconnect is a new hub session: send the deck at once (the hub keeps it per player since 22 Nov, but older hubs did not)
-    static void DeckAfterReconnect(){var l=fLink?.GetValue(null);if(l!=null&&!ReferenceEquals(l,lastLink)){lastLink=l;lastDeckReport="";}}
     public static void Tick()
     {
-        try{var t=Time.unscaledTime;DeckAfterReconnect();HoldRotation();LobbyTick(t);ResultTick(t);PlayLayoutTick(t);ReportDeck(t);CardsTick(t);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED tick: "+e.Message);}
+        try{var t=Time.unscaledTime;DeckGateCompat();HoldRotation();LobbyTick(t);ResultTick(t);PlayLayoutTick(t);CardsTick(t);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED tick: "+e.Message);}
         PageTick();
         if(open&&(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="Hangar_Scene"))Close("menu scene left");
         if(open)try{if(pInLobby.GetValue(null) is true)Close("joined a lobby");}catch{}

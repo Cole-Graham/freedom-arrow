@@ -214,8 +214,8 @@ static class Ranked
         }
         var ratings = ids.Select(id => Get(ladder, id, Store.BySteam[id].Name).Rating).ToList();
         if (ratings.Max() - ratings.Min() > PartySpread) return "party_spread_over_500";
-        // every member needs a valid ranked default deck (Lateralus 22 Nov); the FA client reports it with SetRankedDeck
-        foreach (var id in ids) if (!Store.BySteam[id].RankedDeckOk) return "deck_invalid:" + Store.BySteam[id].Name;
+        // No default deck gate (Lateralus 3 Dec 2026: "remove the default deck system"); the deck is picked in the lobby. SetRankedDeck
+        // stays so older FA clients that still report a deck get no error.
         // leave cooldown (Lateralus 22 Nov): any member still cooling down blocks the search
         foreach (var id in ids) { var left = CooldownLeft(id); if (left > 0) return "cooldown:" + Store.BySteam[id].Name + ":" + (int)Math.Ceiling(left); }
         Dequeue(p.SteamId);

@@ -1,6 +1,4 @@
 using HarmonyLib;
-using Il2CppBrokenArrow.Client.Ecs.Decks;
-using Il2CppBrokenArrow.Client.Ecs.Decks.Models;
 using Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby;
 using Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network;
 using Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.TeamPanel;
@@ -11,45 +9,19 @@ using System.Text.Json;
 using UnityEngine;
 namespace FreedomArrow;
 // Ranked match flow (Lateralus 22 Nov 2026, "go" on the proposal):
-// 1. A default deck chosen in the ranked menu; the client reports whether it is valid (hub SetRankedDeck). The hub refuses a search
-//    while any group member has no valid deck; the GROUP slots show a warning and FIND MATCH is disabled with the reason.
+// 1. (Removed 3 Dec 2026, Lateralus: "remove the default deck system, as well as the related logic we added for swapping their deck to
+//    the default"; players reported decks being swapped. No default deck, no hub deck gate, no FA deck selection in the lobby: the game's
+//    own lobby deck list and its checks decide the deck.)
 // 2-3. Match found: ArrowQueue's normal flow builds the native lobby (host creates it with the hub's map, everyone joins, teams set).
-// 4. Hub phase "deck" (60 s, server clock): my default deck is selected once; enemy deck info is hidden in the lobby's player panels
-//    (TeamPanelPlayerInfo.ToggleDeckInfo forced off for the other side). At the end, no deck -> default deck, then ready.
+// 4. Hub phase "deck" (60 s, server clock): players pick decks; enemy deck info is hidden in the lobby's player panels
+//    (TeamPanelPlayerInfo.ToggleDeckInfo forced off for the other side). At the end, ready.
 // 5. "reveal" (5 s): enemy decks shown. "launch": the host's game starts the match with the vanilla start call
 //    (NetworkLobbyService.ChangeLobbyStatus(Launching)) once every client is ready.
 static partial class RankedMenu
 {
-    static string deckName="";
-    static float nextDeckReport;static string lastDeckReport="";
-    static DeckService DeckSvc(){GameServices.TryGetService<DeckService>(out var d,false);return d;}
-    static NetworkLobbyService LobbySvc(){GameServices.TryGetService<NetworkLobbyService>(out var l,false);return l;}
-    static List<DeckDataModel> validCache=new();static float validAt=-100f;static readonly HashSet<string> invalidSaid=new();
-    static List<DeckDataModel> ValidDecks()
-    {
-        if(Time.unscaledTime-validAt<3f)return validCache;   // validation walks every deck: at most every 3 s
-        validAt=Time.unscaledTime;
-        var res=new List<DeckDataModel>();validCache=res;
-        try
-        {
-            var ds=DeckSvc();var all=ds?.AllValidDecks;if(all==null)return res;
-            foreach(var d in all){if(d==null)continue;var why=Unusable(ds,d.Cast<IDeckDataModel>());if(why==null)res.Add(d);else if(invalidSaid.Add(d.Name??""))MelonLogger.Msg($"FREEDOM_ARROW_RANKED deck '{d.Name}' not valid in this build: {why}");}
-        }
-        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED decks: "+e.Message);}
-        return res;
-    }
-    static DeckDataModel DefaultDeck(){if(deckName.Length==0)return null;foreach(var d in ValidDecks())if(d.Name==deckName)return d;return null;}
-    // every 10 s, and at once when the choice changes
-    static void ReportDeck(float now)
-    {
-        var d=DefaultDeck();var key=(d!=null)+"|"+deckName;
-        if(key==lastDeckReport&&now<nextDeckReport)return;
-        nextDeckReport=now+10f;lastDeckReport=key;
-        Call("SetRankedDeck",_=>{},d!=null,deckName);
-    }
 
     // ---------- in the ranked lobby ----------
-    static string lobbyMatch="",phase="";static float phaseEndAt,launchTry,readyTry,deckTry,deckFirst=-1f;static bool deckApplied,finalized,launched,hidingDecks;
+    static string lobbyMatch="",phase="";static float phaseEndAt,launchTry,readyTry;static bool launched,hidingDecks;
     static TeamSide myTeam=TeamSide.Alpha;
     static bool wasInLobby;static DateTime lobbyEnteredUtc=DateTime.MinValue;static readonly HashSet<string> launchedMatches=new();
     static PropertyInfo pGameMe;
@@ -142,6 +114,7 @@ static partial class RankedMenu
     }
 
     static float nextLobbyTick,nextLobbyAsk;
+    static NetworkLobbyService LobbySvc(){GameServices.TryGetService<NetworkLobbyService>(out var l,false);return l;}
     static void LobbyTick(float now)
     {
         if(now<nextLobbyTick)return;nextLobbyTick=now+0.25f;
@@ -163,7 +136,7 @@ static partial class RankedMenu
             lobbyMatch="";phase="";return;
         }
         var id=m.GetProperty("id").GetString()??"";
-        if(id!=lobbyMatch){lobbyMatch=id;deckApplied=finalized=launched=false;launchTry=readyTry=deckTry=0;deckFirst=-1f;try{rankedFormat=m.GetProperty("format").GetString()??"1v1";}catch{}MelonLogger.Msg($"FREEDOM_ARROW_RANKED_LOBBY {id} on {m.GetProperty("map").GetString()}");}
+        if(id!=lobbyMatch){lobbyMatch=id;launched=false;launchTry=readyTry=0;try{rankedFormat=m.GetProperty("format").GetString()??"1v1";}catch{}MelonLogger.Msg($"FREEDOM_ARROW_RANKED_LOBBY {id} on {m.GetProperty("map").GetString()}");}
         var ph=m.GetProperty("phase").GetString()??"";
         // Lateralus 22 Nov: the countdown went 17, 16, 17, 16 - each reply arrives with a different delay. Within a phase the end time
         // only moves earlier, so the shown seconds never go up.
@@ -180,32 +153,6 @@ static partial class RankedMenu
         else if(hide)RefreshPanels(false);
         try
         {
-            // Default deck as soon as my own player card is in the lobby (Lateralus 22 Nov: "the selected default decks should be chosen
-            // by default when the players load into the lobby"). Picked through the card's own deck dropdown, like a click, so the
-            // card, the dropdown and the lobby server agree. The game may set its own last-used deck while the card initialises, so the
-            // choice is checked again for the first 4 s; after that the player's own picks are left alone.
-            if(phase is "join" or "deck"&&!deckApplied&&ci!=null)
-            {
-                var card=MyCard(meId);var d=DefaultDeck();
-                if(d==null){deckApplied=true;MelonLogger.Msg("FREEDOM_ARROW_RANKED_LOBBY no valid default deck to select");}
-                else if(card!=null&&card._deckList!=null&&card._deckList.Count>0&&now>=deckTry)
-                {
-                    if(deckFirst<0)deckFirst=now;
-                    deckTry=now+1f;
-                    if(SelectedName(card)!=d.Name)SelectDeck(card,d.Name,lobby,"default deck");
-                    else if(now-deckFirst>=4f){deckApplied=true;MelonLogger.Msg("FREEDOM_ARROW_RANKED_LOBBY default deck selected: "+d.Name);}
-                }
-            }
-            // End of the 60 s: no deck, an unknown one or an invalid one -> the default deck (checked on the real selection, not just "any")
-            if(phase is "reveal" or "launch"&&!finalized&&ci!=null&&lobby!=null)
-            {
-                finalized=true;
-                var card=MyCard(meId);var sel=card!=null?SelectedDeck(card):null;var d=DefaultDeck();
-                string why=ci.ShortDeck==null?"no deck":sel==null?"selection unknown":!DeckValid(sel)?"invalid deck "+SelectedName(card):null;
-                if(why!=null&&d!=null){SelectDeck(card,d.Name,lobby,$"{why} at the end of the deck pick: default");}
-                else if(why!=null)MelonLogger.Warning("FREEDOM_ARROW_RANKED_LOBBY "+why+" and no valid default deck");
-                else MelonLogger.Msg("FREEDOM_ARROW_RANKED_LOBBY deck kept: "+SelectedName(card));
-            }
             // ready, and again if anything un-readied (checked every 3 s so a slow status echo is never toggled twice)
             if(phase is "reveal" or "launch"&&ci!=null&&lobby!=null&&!lobby.IsHost&&ci.Status!=ClientLobbyStatus.Ready&&now>=readyTry)
             {readyTry=now+3f;lobby.ChangeClientReadyStatus(meId);MelonLogger.Msg("FREEDOM_ARROW_RANKED_LOBBY ready");}
@@ -230,46 +177,5 @@ static partial class RankedMenu
         GUI.color=phase=="deck"?Red:Green;GUI.DrawTexture(new Rect(r.x,r.yMax-3,r.width,3),Texture2D.whiteTexture);GUI.color=o;
         var s=new GUIStyle(GUI.skin.label){fontSize=Mathf.RoundToInt(h*0.42f),fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};s.normal.textColor=Color.white;
         GUI.Label(r,text,s);
-    }
-    static TeamPanelPlayerInfo MyCard(int meId)
-    {
-        if(meId<0)return null;
-        foreach(var p in UnityEngine.Object.FindObjectsOfType<TeamPanelPlayerInfo>())try{if(p._clientInfo!=null&&p._clientInfo.Id==meId)return p;}catch{}
-        return null;
-    }
-    static IDeckDataModel SelectedDeck(TeamPanelPlayerInfo card)
-    {
-        try{var l=card._deckList;int i=card.SelectedDeckListID;return l!=null&&i>=0&&i<l.Count?l[i]:null;}catch{return null;}
-    }
-    static string SelectedName(TeamPanelPlayerInfo card){try{return SelectedDeck(card)?.TryCast<DeckDataModel>()?.Name??"";}catch{return "";}}
-    static bool DeckValid(IDeckDataModel d){try{var ds=DeckSvc();return ds!=null&&Unusable(ds,d)==null;}catch{return false;}}
-    // Lateralus 2 Dec 2026 13:4x (0.9.10-dev.4): the ranked default list offered "[FA] CN Airforce Armored" at 10,630 / 10,500, which the game's
-    // own preview marks "Points limit exceeded, this battlegroup cannot be used in multiplayer". DeckService.ValidateDeck checks the deck's
-    // structure (specs, slots, cards) but not its points total, so the total is checked here as the game shows it: Deck.GetTotalPoints against
-    // the deck nation's Countries.MaxPoints. Null = usable, else the reason.
-    static string Unusable(DeckService ds,IDeckDataModel d)
-    {
-        if(!ds.ValidateDeck(d,out bool nonFull))return $"the game's deck check failed (nonFull {nonFull})";
-        try
-        {
-            GameServices.TryGetService<Il2CppBrokenArrow.Shared.Ecs.DataBaseService>(out var db,false);
-            int max=db?.GetCountryById(d.CountryID)?.MaxPoints??0,total=Deck.GetTotalPoints(d);
-            if(max>0&&total>max)return $"{total} / {max} points";
-        }
-        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED points check: "+e.Message);}
-        return null;
-    }
-    // select by name through the card's dropdown (as a click: card, dropdown and lobby server all follow); fallback: the lobby call
-    static void SelectDeck(TeamPanelPlayerInfo card,string name,NetworkLobbyService lobby,string why)
-    {
-        try
-        {
-            var l=card?._deckList;int idx=-1;
-            for(int i=0;l!=null&&i<l.Count;i++)if(l[i]?.TryCast<DeckDataModel>()?.Name==name){idx=i;break;}
-            if(idx>=0&&card._decksDropdown!=null){card._decksDropdown.SetValue(idx,false);MelonLogger.Msg($"FREEDOM_ARROW_RANKED_LOBBY {why}: {name} (dropdown item {idx})");return;}
-            if(idx>=0){card.OnDeckSelected(idx);MelonLogger.Msg($"FREEDOM_ARROW_RANKED_LOBBY {why}: {name} (card item {idx})");return;}
-            var d=DefaultDeck();if(d!=null&&lobby!=null){lobby.ChangeClientDeck(d);MelonLogger.Msg($"FREEDOM_ARROW_RANKED_LOBBY {why}: {name} (lobby call; not in the card's list)");}
-        }
-        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED_LOBBY select deck: "+e.Message);}
     }
 }
