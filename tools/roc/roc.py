@@ -119,12 +119,12 @@ SENSOR_SET = {'ROC CM-11': (2, 23), 'ROC CM-12': (2, 23), 'ROC M60A3 TTS': (2, 2
 # radar, vanilla 58 'Radar SHORAD Static' (works only when the unit stands still), instead of the M163 PIVADS's mobile 2021461 'Radar IR SHORAD'.
 UNIT_ABILITIES = {'ROC Antelope': [58]}
 # Keep CARDS entries so unit IDs stay fixed.
-# Tim Gery 2 Dec 20:3x (#roc): "Remove all weapon options for the CM32, with the exception of the M2 weapon station" (after the add-on armour
-# did not apply to the T91 / MK44 picks: a unit swap takes the swap unit's default options). The CM-33 and CM-34 were reachable only through that
-# swap, so they leave the game here; rows kept so later IDs stay.
-REMOVED = {'ROC Patriot PAC-2', 'ROC Spike Team', 'ROC CM-33', 'ROC CM-34'}
+REMOVED = {'ROC Patriot PAC-2', 'ROC Spike Team'}
 # Tim Gery 1 Dec clarification: remove only VEH cards; keep infantry transport choices and their options.
-TRANSPORT_ONLY = {'ROC CM-21', 'ROC CM-32'}
+# Tim Gery 2 Dec 20:3x (#roc): "Remove all weapon options for the CM32, with the exception of the M2 weapon station" (the add-on armour did not
+# apply to the T91 / MK44 picks: a unit swap takes the swap unit's default options), then "Retain options for CM33 and CM34": they stay as
+# transports of their own, picked directly, with their own Add-on Armor and (CM-34) Full Load options.
+TRANSPORT_ONLY = {'ROC CM-21', 'ROC CM-32', 'ROC CM-33', 'ROC CM-34'}
 # Shawn 27 Nov 18:0x: "make this as a customization of Mech. Riflemen rather than a separated unit" (also Marine AT -> Marine, Reserver Kestrel ->
 # Reserver). Vanilla pattern (Mech. Engineers 146 / CQC 708): the base card gets a "Squad loadout" modification (Type 7) whose options swap the whole
 # unit (ReplaceUnitId); the variant keeps its unit row as IsUnitModification, leaves the spec list and has no availability row of its own.
@@ -334,7 +334,7 @@ def apply(t, g, ok, rec):
     ok(all(v['transports'] for v in res.values() if U[v['unit']]['Type'] == 2 and not v.get('merged_into') and not v.get('removed')), ('every ROC squad has a transport', [k for k, v in res.items() if U[v['unit']]['Type'] == 2 and not v.get('merged_into') and not v.get('removed') and not v.get('transports')]))
     # Verify VEH-only removal, every compatible infantry transport link, and the retained variants.
     transport_only = {res[n]['unit'] for n in TRANSPORT_ONLY}
-    ok(all(U[u]['DisplayInArmory'] for u in transport_only), 'CM-21/CM-32 remain visible transport units')
+    ok(all(U[u]['DisplayInArmory'] for u in transport_only), 'CM-21/32/33/34 remain visible transport units')
     ok(not any(r and r.get('UnitId') in transport_only for r in SA.values()), 'CM-21/CM-32 absent from VEH cards')
     for u in transport_only:
         expected = {r['Id'] for r in SA.values() if r and r['SpecializationId'] == spec
@@ -363,7 +363,6 @@ def apply(t, g, ok, rec):
             g.remove('ModificationsJson', m['Id'])
         res[base]['variants'] = []
         ok(not rows('ModificationsJson', UnitId=res[base]['unit'], Type=7), (base, 'unit-variant slot left'))
-    for name in REMOVED: g.put('Units', res[name]['unit'], {'DisplayInArmory': False})   # VARIANTS set it True on CM-33/34
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),
