@@ -209,11 +209,20 @@
           }
         },
         {
-          "name": "Heavy CAP",
+          "name": "CAP",
           "stores": {
             "Magic II": 2,
             "MICA EM": 4
           }
+        },
+        {
+          "name": "Heavy CAP",
+          "stores": {
+            "Magic II": 2,
+            "MICA EM": 6
+          },
+          "late": true,
+          "source": "Tim Gery 3 Dec: https://discord.com/channels/1566969627743879208/1576878890939453490/1578110192762097825 (no tank, follow-up message)"
         }
       ]
     }

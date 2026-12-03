@@ -232,8 +232,9 @@ def apply(t, g, ok, rec, cards):
     build(False)
     for tab, old in before_other.items():
         ok(all(t[tab].get(i) == r for i, r in old.items()), ('other aircraft/units unchanged', tab))
-    ok(sum(len(a['loadouts']) for a in active) == 25 and sum(len(r['loadouts']) for r in report.values()) == 24, 'all 24 + 1 late ROC aircraft packages')
+    late_n = sum(bool(l.get('late')) for a in active for l in a['loadouts'])
+    ok(late_n == 2 and sum(len(a['loadouts']) for a in active) == 24 + late_n and sum(len(r['loadouts']) for r in report.values()) == 24, ('all 24 + late ROC aircraft packages', late_n))
     rec['roc_aircraft_loadouts_20261201'] = {'source': spec['source'], 'verified': 'data only; not game tested', 'pricing': 'existing donor option combinations, provisional',
         'equivalents': equivalents, 'held': [a for a in spec['aircraft'] if a not in active], 'aircraft': report}
-    print('ROC AIRCRAFT LOADOUTS: 24 packages + 1 late / 5 fighters; TC-2A = HARM, TC-2C maximum speed +10%')
+    print('ROC AIRCRAFT LOADOUTS: 24 packages + 2 late / 5 fighters; TC-2A = HARM, TC-2C maximum speed +10%')
     return lambda: build(True)
