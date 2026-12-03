@@ -375,6 +375,18 @@ def apply(t, g, ok, rec):
     ma_ = g.add('AmmunitionsJson', t['AmmunitionsJson'][295], {'Name': 'ROC M39A2 20x102mm', **M39_AMMO})
     for r in m39: g.put('WeaponAmmunitionsJson', r['Id'], {'AmmunitionId': ma_})
     res['ROC F-5F']['m39_ammo'] = {'id': ma_, 'rows': len(m39), **M39_AMMO}
+    kit_mob = None
+    for card in SUPPLY['cards']:
+        u = res[card]['unit']; up = rows('UnitPropulsionsJson', UnitId=u)
+        ok(len(up) == 1 and up[0]['MobilityId'] >= 2900000, (card, 'one own mobility row', [r['MobilityId'] for r in up]))
+        own = up[0]['MobilityId']; g.put('MobilityJson', own, {'HeavyLiftWeight': SUPPLY['HeavyLiftWeight']})
+        aopts = [o for m in rows('ModificationsJson', UnitId=u, UIName='Custom_Slot_Armor') for o in rows('OptionsJson', ModificationId=m['Id'])]
+        ok(sorted(o['MobilityId'] for o in aopts) == [12, 189], (card, 'armour options on Stryker mobility 12 / 189', [o['MobilityId'] for o in aopts]))
+        if kit_mob is None:
+            kit_mob = g.add('MobilityJson', t['MobilityJson'][189], {'Name': 'Wheels Stryker Armored ROC supply', 'HeavyLiftWeight': SUPPLY['HeavyLiftWeight']})
+        for o in aopts: g.put('OptionsJson', o['Id'], {'MobilityId': own if o['MobilityId'] == 12 else kit_mob})
+        g.add('UnitPropulsionsJson', up[0], {'UnitId': u, 'MobilityId': kit_mob})   # vanilla lists every option's mobility on the unit
+        res[card]['supply'] = {'base': own, 'kit': kit_mob, 'HeavyLiftWeight': SUPPLY['HeavyLiftWeight']}
     for card, sets in FUEL_SET.items():
         for key, f in sets.items():
             hit = [r['MobilityId'] for r in rows('UnitPropulsionsJson', UnitId=res[card]['unit']) if f' {key} ' in t['MobilityJson'][r['MobilityId']]['Name']]
@@ -658,6 +670,10 @@ FUEL_SET = {'ROC Mirage 2000-5': {'Base': {'LoiteringTime': 360.0}}}
 # position, helicopter, plane) + infantry 2 + vehicle 4 = 31. Made last in apply so no other ROC ID moves.
 M39_SHOT_GAP = 0.15526
 M39_AMMO = {'TargetType': 31}
+# Tim Gery 2 Dec 21:2x (#roc): "Add 250 kg of vehicle supplies to the CM32 and CM33". Supply = HeavyLiftWeight of the mobility the unit uses
+# (docs/engine/cargo-capacity.md). Their armour-slot options point at the shared vanilla Stryker rows 12 (standard) / 189 (add-on armour), which
+# replace the unit's own row, so: standard option -> the card's own base row, add-on armour -> one ROC copy of 189; both 250. Made last in apply.
+SUPPLY = {'cards': ['ROC CM-32', 'ROC CM-33'], 'HeavyLiftWeight': 250.0}
 # Tim Gery 2 Dec 20:1x (#roc): "Change the ammunition for the M60A3 and CM12 ... to DM63, and adjust their penetration to 300-350":
 # one shared DM63 copy of the M900A1 (375/325) (was CM-12 DM63 300/250, M60A3 DM33 300/250). Tim 2 Dec 20:2x: "300 at long range and 350 at
 # close range" (final; his 20:2x message before it had them reversed).
