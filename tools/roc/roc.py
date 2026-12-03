@@ -462,7 +462,10 @@ AMMO_ROW = {'T-112': 16, 'REPR-20': 370}
 # Tim Gery 30 Nov 02:4x (#roc): "Increase the DPS of the ROC Mech Riflemen's T112 Rifle to 0.45" (was 0.30: T1 round 1.2, a shot every 4 s).
 # T1 round kept; shot gap 4.0 -> 2.62 s: card rate 60*30/(29*2.62+4) = 22.5/min, x 1.2 / 60 = 0.45 damage a second. Own weapon row (2900007).
 # Tim Gery 2 Dec 01:0x (#roc): "T112 DMR should not be silenced" (the M38 copy: Silent True -> False; flash per shot stays 0.6, as the 5.56 M4A1).
-WEAPON_EDIT = {'T-112': {'TimeBetweenBurstsMin': 2.62, 'TimeBetweenBurstsMax': 2.62}, 'T112 DMR': {'Silent': False}}
+# Tim Gery 2 Dec 20:5x: "set its rate of fire to 30" (card rate, RateOfFireSecond x 60 = 60 x mag / ((mag - 1) x gap + reload)): mag 10, reload 4,
+# gap 3-4 s (16.9/min) -> 16/9 s = 1.778: 600 / 20.0 = 30.0/min.
+WEAPON_EDIT = {'T-112': {'TimeBetweenBurstsMin': 2.62, 'TimeBetweenBurstsMax': 2.62},
+               'T112 DMR': {'Silent': False, 'TimeBetweenBurstsMin': 1.778, 'TimeBetweenBurstsMax': 1.778}}
 # Tim Gery 30 Nov 06:5x (#roc): "Change Kestrel-1 to affect only vehicles and helicopters": TargetType 47 (the M72 HEDP mask, infantry
 # bit 2 set) -> 45, the vanilla AT-rocket mask (Kestrel-2 / AT4: ground position, vehicle, helicopter, ship; no infantry).
 AMMO_EDIT = {'Kestrel-1': {'HUDName': '66mm HEAT (Kestrel)', 'Damage': 7.0, 'PenetrationAtMinRange': 325.0, 'PenetrationAtGroundRange': 325.0,
@@ -492,7 +495,7 @@ SQUADS = {
     'ROC Marine': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 3), ('APILAS', 6)], {'M4A1': 3600, 'T75': 3600, 'M203': 144, 'APILAS': 6}),
     # Tim Gery 2 Dec: one T-112 -> T112 DMR (100 rounds a man, as the REPR-20); T-112 stays 600 a man
     'ROC Mech. Riflemen T112': (6, 8, [('T-112', 3), ('T112 DMR', 1), ('T75', 1), ('T74', 1)], [('MGL-140', 1), ('Kestrel-1', 4)],
-                                {'T-112': 1800, 'T112 DMR': 100, 'T75': 1200, 'T74': 1200, 'MGL-140': 120, 'Kestrel-1': 4}),
+                                {'T-112': 1800, 'T112 DMR': 120, 'T75': 1200, 'T74': 1200, 'MGL-140': 120, 'Kestrel-1': 4}),   # Tim Gery 2 Dec 20:5x: DMR 100 -> 120
     'ROC Mech. Riflemen': (6, 8, [('T91', 4), ('T75', 2)], [('T85', 2), ('M72A4 LAW', 4)], {'T91': 2400, 'T75': 2400, 'T85': 96, 'M72A4 LAW': 4}),
     'ROC Reserve Marine': (10, 6, [('M4A1', 7), ('T74', 3)], [('M72A3 LAW', 3)], {'M4A1': 3600, 'T74': 3600, 'M72A3 LAW': 3}),
     'ROC Reserver': (9, 6, [('T65K2', 6), ('T75', 3)], [('M72A3 LAW', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'M72A3 LAW': 3, 'T85': 144}),
