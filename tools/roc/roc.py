@@ -438,6 +438,13 @@ def apply(t, g, ok, rec):
             hud = t['WeaponsJson'][r['WeaponId']]['HUDName']; got[hud] = got.get(hud, 0) + wa[0]['Quantity']
     ok(got == {'Sidewinder': 2, 'BLU-1 Firebomb': 4} and o2['Cost'] == 105, ('Light Strike readback', got, o2['Cost']))
     res[ls['card']]['light_strike'] = {'option': opt['Id'], 'stores': got, 'cost': o2['Cost'], 'ammo': ba, 'weapons': blu}
+    for card, pat in ARMOR_OFF.items():
+        slot = [m for m in rows('ModificationsJson', UnitId=res[card]['unit']) if m['UIName'] == 'Custom_Slot_Armor']; ok(len(slot) == 1, (card, 'one armour slot'))
+        os_ = rows('OptionsJson', ModificationId=slot[0]['Id']); gone = [o for o in os_ if pat in (o['UIName'] or '')]
+        ok(len(gone) == 1 and len(os_) == 2, (card, 'armour options', [o['UIName'] for o in os_]))
+        g.remove('OptionsJson', gone[0]['Id'])
+        left = rows('OptionsJson', ModificationId=slot[0]['Id']); g.put('OptionsJson', left[0]['Id'], {'IsDefault': True})
+        res[card]['armour_options'] = [left[0]['UIName']]
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),
@@ -725,6 +732,9 @@ RESUPPLY = {'cards': ['ROC CM-32', 'ROC CM-33'], 'ability': 109}
 # 4 Nov ATGM-infantry rule); vanilla 11 is the same row with IsInfantrySprint on (ROC Riflemen / Reserver use it). Link 11 (ability-row reuse).
 # Tim Gery 2 Dec 21:3x: "Remove the sprint skill from the ROC Marine AT" -> Marines only; Marines AT keep 2000198 (no sprint).
 SPRINT = {'cards': ['ROC Marine'], 'from': 2000198, 'to': 11}
+# Tim Gery 2 Dec 23:0x (#roc): "Remove the armor component options for the Antelope": the B-kit armour + smoke option goes; standard armour
+# stays as the only (default) choice. Removed last in apply: an earlier removal would move every later ROC option ID (saved decks).
+ARMOR_OFF = {'ROC Antelope': 'Bkit'}
 # Tim Gery 2 Dec 22:3x (#roc): "Change the F-5E's light strike loadout to 2 AIM-9s and 5 BLU-1 fire bombs (similar to MK-77 fire bombs)".
 # Tim Gery 2 Dec 22:5x: "... 2 AIM-9s and 4 BLU-1 fire bombs" (final; 5 before).
 # BLU-1 = renamed copy of the vanilla Mk77 (ammo 300; weapon 404 x1 on pylon 563), same stats. One bomb on each of the F-16 frame's four bomb
