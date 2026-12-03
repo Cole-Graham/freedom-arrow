@@ -18,6 +18,10 @@ static class ModLobbiesPage
     static FieldInfo fLobbies,fLobbiesError,fLobbiesAt,fOnline,fOnlineList;
     static MethodInfo mHello,mFetchLobbies,mFetchOnline,mCompat,mCreate,mJoin,mWatch,mMode,pInLobby,pInGroup,pFollowing,pLive,pSteamId,pProduct,pProductVer;
     public static bool Ready;
+    // Lateralus 2 Dec 19:1x: "We need filters on the mod lobby page, so players can filter out lobbies on PvE maps. Just a 'show PvE lobbies'
+    // checkbox ... checked by default." Session setting, on at start; a lobby counts as PvE when its map name contains "PvE".
+    static bool showPve=true;
+    static bool IsPve(object r)=>S(r,"scenario").IndexOf("PvE",StringComparison.OrdinalIgnoreCase)>=0;
     static bool people;static int scroll;static string sig="";static float nextFetch,nextOnline,nextSig;
     static long lobbyAtOpen;static bool backToLobby;
 
@@ -89,7 +93,7 @@ static class ModLobbiesPage
         string lob=string.Join(";",rows.Select(r=>S(r,"lobbyId")+S(r,"count")+S(r,"size")+S(r,"state")+S(r,"scenario")+B(r,"sameBuild")+B(r,"full")+B(r,"watchable")));
         string ppl=people?RankedMenu.OnlineSig():"";
         float at=Get(fLobbiesAt) is float f?f:0;
-        return $"{people}|{scroll}|{lob}|{ppl}|{I(ol,"total")}|{I(ol,"sameBuild")}|{Get(fLobbiesError)}|{Is(pLive)}|{Is(pInGroup)}|{Is(pFollowing)}|{(int)((now-at)/5)}|{LobbyId()!=0}|{FaUi.Chinese()}";
+        return $"{people}|{scroll}|{lob}|{ppl}|{I(ol,"total")}|{I(ol,"sameBuild")}|{Get(fLobbiesError)}|{Is(pLive)}|{Is(pInGroup)}|{Is(pFollowing)}|{(int)((now-at)/5)}|{LobbyId()!=0}|{FaUi.Chinese()}|{showPve}";
     }
 
     const int RowsShown=11;const float RowH=56,LeftW=420,RX=470,RW=1130;
@@ -112,6 +116,13 @@ static class ModLobbiesPage
         FaUi.Txt(150,204,LeftW-150,50,ol==null?T("no connection to the queue server","无法连接匹配服务器"):T("your build: ","你的版本：")+I(ol,"sameBuild")+"\n"+product,15,FaUi.Dim,false,TextAlignmentOptions.TopLeft,true);
         if(LobbyId()!=0)FaUi.TextButton(0,300,LeftW,46,T("BACK TO YOUR LOBBY","返回你的大厅"),17,FaUi.Green,true,()=>{Page.Hide("back to lobby");MenuNav.SelectPlay("back to the lobby");},"back to lobby");
         FaUi.TextButton(0,360,LeftW,46,T("BACK","返回"),17,FaUi.Main,true,()=>{Page.Hide("back");MenuNav.SelectPlay("Mod Lobbies BACK");},"back");
+        // FILTERS: one tick box for now (Lateralus 2 Dec 19:1x), the same box look as "Show in Mod Lobbies list"
+        FaUi.Txt(0,440,LeftW,26,T("FILTERS","筛选"),18,FaUi.Main,true);
+        var strip=FaUi.Img(0,472,LeftW,40,new Color(0,0,0,0.6f),true);
+        var frame=FaUi.Img(10,480,24,24,Color.white);frame.sprite=FaUi.Tick(false);
+        if(showPve){var tick=FaUi.Img(10,480,24,24,new Color(0.27f,0.9f,0.35f));tick.sprite=FaUi.Tick(true);}
+        FaUi.Txt(44,472,LeftW-50,40,T("Show PvE lobbies","显示 PvE 大厅"),17,Color.white);
+        FaUi.Click(0,472,LeftW,40,()=>{showPve=!showPve;scroll=0;MenuNav.State("Mod Lobbies filter: show PvE lobbies "+(showPve?"on":"off"));},strip,"pve filter");
         // right column: tabs, status, refresh
         FaUi.Tab(RX,0,230,40,T("MOD LOBBIES","模组大厅"),!people,()=>{people=false;scroll=0;nextFetch=0;sig="";},"tab lobbies");
         FaUi.Tab(RX+260,0,260,40,T("WHO IS ONLINE","在线玩家"),people,()=>{people=true;scroll=0;nextFetch=0;sig="";},"tab people");
@@ -137,7 +148,8 @@ static class ModLobbiesPage
     static void Lobbies(bool zh)
     {
         string T(string en,string cn)=>zh?cn:en;
-        var rows=Arr(Get(fLobbies));
+        var all=Arr(Get(fLobbies));var rows=showPve?all:all.Where(r=>!IsPve(r)).ToArray();
+        if(rows.Length==0&&all.Length>0){FaUi.Txt(RX,200,RW,60,T($"No lobbies to show: {all.Length} PvE lobby(s) hidden by the filter.",$"没有可显示的大厅：{all.Length} 个 PvE 大厅已被筛选隐藏。"),20,FaUi.Main,false,TextAlignmentOptions.Center);return;}
         if(rows.Length==0){FaUi.Txt(RX,200,RW,60,T("No mod lobbies yet. Create your own lobby and you will be the first host.","还没有模组大厅。创建你自己的大厅，成为第一个房主。"),20,FaUi.Main,false,TextAlignmentOptions.Center);return;}
         bool inGroup=Is(pInGroup),following=Is(pFollowing);
         scroll=Math.Min(scroll,Math.Max(0,(rows.Length-1)/RowsShown*RowsShown));

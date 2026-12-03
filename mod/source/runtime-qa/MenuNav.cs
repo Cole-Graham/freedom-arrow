@@ -48,9 +48,12 @@ static class MenuNav
         // Lateralus 2 Dec 18:1x ("when leaving any lobby it takes me to the vanilla lobby list"): leaving is the game's own LobbyScreen.OnExitLobby
         // (leave button, kick, disconnect), which shows its list. A postfix marks the exit; the next Tick closes that list (if it opened) and opens
         // the FA Mod Lobbies page. Acts on the exit event itself, no time window.
-        var exit=AccessTools.Method(typeof(LobbyScreen),"OnExitLobby");
+        // dev.9 test (Lateralus 2 Dec 19:1x "Leaving a lobby still sends me back to the vanilla lobby list"): OnExitLobby (and OnLeaveButtonClick,
+        // same address) is a 7-byte stub, `xor edx,edx; jmp OnLeave` (1.2.2.1 RVA 0x4E8B60 -> 0x4E8B70), too short for a reliable detour, so the
+        // postfix never ran. The hook is now on LobbyScreen.OnLeave, the real function both reach.
+        var exit=AccessTools.Method(typeof(LobbyScreen),"OnLeave");
         if(exit!=null&&ModLobbiesPage.Ready)h.Patch(exit,postfix:new HarmonyMethod(typeof(MenuNav),nameof(LobbyExited)));
-        Health("lobby_exit",exit!=null,exit!=null?"LobbyScreen.OnExitLobby hooked: leaving a lobby opens FA Mod Lobbies":"LobbyScreen.OnExitLobby not found");
+        Health("lobby_exit",exit!=null,exit!=null?"LobbyScreen.OnLeave hooked: leaving a lobby opens FA Mod Lobbies":"LobbyScreen.OnLeave not found");
         var list=AccessTools.Method(typeof(LobbyList),"OnEnable");
         if(list!=null)h.Patch(list,postfix:new HarmonyMethod(typeof(MenuNav),nameof(GameListOpened)));
         int bad=health.Count(x=>!x.Value.ok);
@@ -111,7 +114,7 @@ static class MenuNav
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MENU lobby LOBBY LIST not rewired: "+e.Message);}
     }
     static int exitStep;
-    static void LobbyExited(){exitStep=1;State("left the lobby (LobbyScreen.OnExitLobby)");}
+    static void LobbyExited(){exitStep=1;State("left the lobby (LobbyScreen.OnLeave)");}
     static void ExitTick()
     {
         if(exitStep==0)return;

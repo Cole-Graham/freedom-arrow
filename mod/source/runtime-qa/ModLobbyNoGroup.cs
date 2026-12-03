@@ -130,7 +130,10 @@ static class ModLobbyNoGroup
         if(autoOff)return;
         try
         {
-            if(!B(pActive)||Ranked()||fMapText?.GetValue(null) is string)return;
+            // Lateralus 2 Dec 19:1x: "this 'NOT IN THE SEARCH' popup is leftover from when we still had ArrowQueue's lobby search function ...
+            // just get rid of it". The card was hidden only while the lobby was listed (Api.Active), so unticking the box showed it again. Now it
+            // is hidden in every lobby except a ranked one (ranked search or RankedLobby) and while a lobby map is downloading.
+            if(RankedMenu.InRankedLobby||(B(pActive)&&Ranked())||fMapText?.GetValue(null) is string)return;
             if(fCard.GetValue(null) is GameObject c&&c!=null&&c.activeSelf)c.SetActive(false);
             __result=true;
         }
