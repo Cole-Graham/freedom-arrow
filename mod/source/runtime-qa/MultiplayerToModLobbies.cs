@@ -28,8 +28,15 @@ namespace FreedomArrow;
 // opens the vanilla lobby list". The in-lobby exception above (the game's list kept while Game.InLobby, then a 60 s watch for leaving) was
 // for the LOBBY LIST button when we thought it left the lobby; it does not, and that button is handled by its own 5 s mark. The exception
 // and the watch are gone: every game list the player opens goes to Mod Lobbies, in a lobby or not. ArrowQueue's own opens still pass.
+// Lateralus 2 Dec 2026 16:3x (0.9.10-dev.6): "when I click the Skirmish button on the play menu, it puts me in a lobby but doesn't bring me to
+// the lobby screen and the 'back to lobby' button doesn't show". Skirmish creates a private online lobby (BALocalSkirmish CreateLobbyPatch ->
+// NetworkLobbyLauncher.CreateLobby); on the way to the lobby screen the game opens its own list, and since dev.5 (no in-lobby exception) that
+// list was closed and Mod Lobbies opened over the new lobby. Now every CreateLobby call starts a 15 s window in which the game's list is left
+// alone, so the game goes on to its lobby screen. Multiplayer and the LOBBY LIST button still go to Mod Lobbies.
 static class MultiplayerToModLobbies
 {
+    static float creatingUntil=-1;
+    static void Creating(){creatingUntil=UnityEngine.Time.unscaledTime+15;MelonLogger.Msg("FREEDOM_ARROW_PLAY_MENU: lobby being created -> the game's own screens for 15 s");}
     static MethodInfo open, inLobby;
     static bool pending, logged;
     static float pressedUntil=-1;static readonly System.Collections.Generic.HashSet<IntPtr> hooked=new();
@@ -42,6 +49,9 @@ static class MultiplayerToModLobbies
         if(open==null||inLobby==null){MelonLogger.Error("FREEDOM_ARROW_PLAY_MENU: ArrowQueue ModTab.Open or Game.InLobby not found; Multiplayer keeps the game's lobby list");return;}
         h.Patch(AccessTools.Method(typeof(LobbyList),"OnEnable"),postfix:new HarmonyMethod(typeof(MultiplayerToModLobbies),nameof(Opened)));
         h.Patch(AccessTools.Method(typeof(LobbyScreen),nameof(LobbyScreen.Init)),postfix:new HarmonyMethod(typeof(MultiplayerToModLobbies),nameof(LobbyScreenInit)));
+        var create=AccessTools.Method(AccessTools.TypeByName("Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyLauncher"),"CreateLobby");
+        if(create!=null)h.Patch(create,prefix:new HarmonyMethod(typeof(MultiplayerToModLobbies),nameof(Creating)){priority=Priority.First});
+        else MelonLogger.Error("FREEDOM_ARROW_PLAY_MENU: NetworkLobbyLauncher.CreateLobby not found; a new lobby's screen may be replaced by Mod Lobbies");
         MelonLogger.Msg("FREEDOM_ARROW_PLAY_MENU: Multiplayer opens Mod Lobbies");
     }
     static void LogButtons(PlayTab __instance)
@@ -61,7 +71,8 @@ static class MultiplayerToModLobbies
         try
         {
             if(FromArrowQueue())return;
-            if(UnityEngine.Time.unscaledTime<=pressedUntil){pressedUntil=-1;MelonLogger.Msg("FREEDOM_ARROW_PLAY_MENU: lobby screen LOBBY LIST -> game list closed, Mod Lobbies (still in the lobby: "+(inLobby.Invoke(null,null) is true)+")");Redirect(__instance);return;}
+            if(UnityEngine.Time.unscaledTime<=creatingUntil){MelonLogger.Msg("FREEDOM_ARROW_PLAY_MENU: game list opened while a lobby is being created -> left to the game (lobby screen)");return;}
+            if(UnityEngine.Time.unscaledTime<=pressedUntil){pressedUntil=-1;creatingUntil=-1;MelonLogger.Msg("FREEDOM_ARROW_PLAY_MENU: lobby screen LOBBY LIST -> game list closed, Mod Lobbies (still in the lobby: "+(inLobby.Invoke(null,null) is true)+")");Redirect(__instance);return;}
             if(inLobby.Invoke(null,null) is true)MelonLogger.Msg("FREEDOM_ARROW_PLAY_MENU: game list opened while in a lobby -> Mod Lobbies (the lobby is kept)");
             Redirect(__instance);
         }
