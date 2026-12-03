@@ -613,6 +613,9 @@ def squads(t, g, ok, res, rows):
 # turret that changes is copied for the ROC card first (with its child turrets): the live US units keep their rows.
 # rename: {old weapon: new name | (new name, donor weapon)}; ammo: {old ammo HUDName: new}; drop: weapons whose options go; rounds: {new name: n}
 J = {'weapon': 633, 'turret': 868}   # Tim 1 Dec: Wan Chien uses the plane Kh-59MK2 (round 477), not JSOW
+# Tim Gery 2 Dec 20:1x (#roc): "Change the ammunition for the M60A3 and CM12 ... to DM63, and adjust their penetration to 300-350":
+# one shared DM63 copy of the M900A1 (375/325), 350 at minimum range and 300 at ground range (was CM-12 DM63 300/250, M60A3 DM33 300/250).
+DM63_PEN = {'PenetrationAtMinRange': 350 / 375, 'PenetrationAtGroundRange': 300 / 325}
 VEH = {
     # Shawn 28 Nov 12:2x: "No weapons for MTWV" (the MTV's self-defence weapon and armour-kit slots go).
     'ROC MTWV': {'drop_options': '.', 'unarmed': True},
@@ -649,12 +652,12 @@ VEH = {
     # - CM-11 / CM-12: M60 hull + M48 turret, no ERA in WT -> the M48A5K's armour (1281: KE 250/100/60/60, HEAT 300/150/60/60, HP 14).
     #   CM-11 keeps the M900A1 (375/325). CM-12 (not in WT; CM-11 analogue) fires DM63-class 430 mm x 0.72 = 300/250 (own round copy).
     # - M60A3 TTS: same WT armour as the M60A1 but no ERA -> both armour rows KE 300/100/60/60, HEAT 250/200/60/80 (the M60A1 base row);
-    #   DM33 421 mm x 0.72 = 300/250 (own round copy). Prices unchanged.
+    #   DM33 421 mm x 0.72 = 300/250 (own round copy). Prices unchanged. Both now fire DM63 350/300 (DM63_PEN, Tim Gery 2 Dec).
     'ROC CM-11': {'drop': {649}, 'armor_from': 1281, 'cost_delta': -10},
     'ROC CM-12': {'drop': {649}, 'armor_from': 1281, 'cost_delta': -10, 'rename': {11: 'M68A1 105mm'}, 'ammo': {'M900A1 APFSDS': 'DM63 APFSDS'},
-                  'ammo_scale': {'DM63 APFSDS': {'PenetrationAtMinRange': 0.8, 'PenetrationAtGroundRange': 250 / 325}}, 'need_round': 'DM63 APFSDS'},
-    'ROC M60A3 TTS': {'drop': {649}, 'rename': {11: 'M68 105mm'}, 'ammo': {'M900A1 APFSDS': 'DM33 APFSDS'},
-                      'ammo_scale': {'DM33 APFSDS': {'PenetrationAtMinRange': 0.8, 'PenetrationAtGroundRange': 250 / 325}}, 'need_round': 'DM33 APFSDS',
+                  'ammo_scale': {'DM63 APFSDS': DM63_PEN}, 'need_round': 'DM63 APFSDS'},
+    'ROC M60A3 TTS': {'drop': {649}, 'rename': {11: 'M68 105mm'}, 'ammo': {'M900A1 APFSDS': 'DM63 APFSDS'},
+                      'ammo_scale': {'DM63 APFSDS': DM63_PEN}, 'need_round': 'DM63 APFSDS',
                       'armor_set': {'KinArmorFront': 300, 'KinArmorSides': 100, 'KinArmorRear': 60, 'KinArmorTop': 60,
                                     'HeatArmorFront': 250, 'HeatArmorSides': 200, 'HeatArmorRear': 60, 'HeatArmorTop': 80}},
     'ROC CM-32': {'drop': {76, 23, 21}, 'default': 18, 'flatten': True},   # Shawn 27 Nov 18:4x: base CM-32 = Stryker M2 station only (VARIANTS)
