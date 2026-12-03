@@ -400,6 +400,39 @@ def apply(t, g, ok, rec):
                (card, 'own mobility row', key, hit))
             for m in hit: g.put('MobilityJson', m, f)
             res[card].setdefault('fuel', {})[key] = f
+    ls, uid = LIGHT_STRIKE, res[LIGHT_STRIKE['card']]['unit']
+    ok(t['AmmunitionsJson'][ls['ammo']]['HUDName'] == 'Mk77 750lb', 'Mk77 round 300')
+    opt = [o for m in rows('ModificationsJson', UnitId=uid, Type=3) for o in rows('OptionsJson', ModificationId=m['Id']) if o['UIName'].startswith('Light Strike:')]
+    ok(len(opt) == 1, ('one F-5F Light Strike option', opt)); opt = opt[0]
+    old_tids = {opt[f'Turret{s}Id'] for s in ls['slots']}
+    ba = g.add('AmmunitionsJson', t['AmmunitionsJson'][ls['ammo']], {'Name': 'ROC Bomb 340kg BLU-1 Napalm', 'HUDName': 'BLU-1 750lb'})
+    blu = {}
+    for q, (wid, tid) in ls['packs'].items():
+        tw = rows('TurretWeaponsJson', TurretId=tid); ok(len(tw) == 1 and tw[0]['WeaponId'] == wid, ('Mk77 pylon', q, tw))
+        ok({r['AmmunitionId'] for r in t['WeaponAmmunitionsJson'].values() if r and r['WeaponId'] == wid} == {ls['ammo']}, ('Mk77 weapon fires 300', wid))
+        nw = g.add('WeaponsJson', t['WeaponsJson'][wid], {'Name': f'ROC Bomb BLU-1 x{q}', 'HUDName': 'BLU-1 Firebomb'})
+        nt = g.add('TurretsJson', t['TurretsJson'][tid], {'Name': f'ROC PylonTurret BLU-1 x{q}'})
+        g.add('TurretWeaponsJson', tw[0], {'TurretId': nt, 'WeaponId': nw})
+        g.add('TurretUnitsJson', rows('TurretUnitsJson', UnitId=uid)[0], {'UnitId': uid, 'TurretId': nt, 'Order': 0})
+        g.add('WeaponAmmunitionsJson', rows('WeaponAmmunitionsJson', UnitId=uid)[0], {'UnitId': uid, 'WeaponId': nw, 'AmmunitionId': ba, 'Quantity': q})
+        blu[q] = (nw, nt)
+    g.put('OptionsJson', opt['Id'], {**{f'Turret{s}Id': blu[q][1] for s, q in ls['slots'].items()}, 'UIName': ls['ui'], 'OptionPicture': ls['picture'],
+                                     'Cost': ls['aim9'] + 5 * ls['per_bomb']})
+    # The Mk82 pylon and round were used only by this package: drop the F-5F's now-unused links.
+    others = {o[f] for m in rows('ModificationsJson', UnitId=uid) for o in rows('OptionsJson', ModificationId=m['Id']) for f in o if f.startswith('Turret') and o[f]}
+    for tid in old_tids - others:
+        for r in rows('TurretUnitsJson', UnitId=uid, TurretId=tid): g.remove('TurretUnitsJson', r['Id'])
+        for w in [r['WeaponId'] for r in rows('TurretWeaponsJson', TurretId=tid)]:
+            if not any(r['WeaponId'] == w for x in others for r in rows('TurretWeaponsJson', TurretId=x)):
+                for r in rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=w): g.remove('WeaponAmmunitionsJson', r['Id'])
+    o2, got = t['OptionsJson'][opt['Id']], {}
+    for f in [f for f in o2 if f.startswith('Turret') and o2[f]]:
+        ok(bool(rows('TurretUnitsJson', UnitId=uid, TurretId=o2[f])), ('Light Strike turret on F-5F', f))
+        for r in rows('TurretWeaponsJson', TurretId=o2[f]):
+            wa = rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=r['WeaponId']); ok(len(wa) == 1, ('one ammo row', r['WeaponId']))
+            hud = t['WeaponsJson'][r['WeaponId']]['HUDName']; got[hud] = got.get(hud, 0) + wa[0]['Quantity']
+    ok(got == {'Sidewinder': 2, 'BLU-1 Firebomb': 5} and o2['Cost'] == 125, ('Light Strike readback', got, o2['Cost']))
+    res[ls['card']]['light_strike'] = {'option': opt['Id'], 'stores': got, 'cost': o2['Cost'], 'ammo': ba, 'weapons': blu}
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),
@@ -684,6 +717,12 @@ RESUPPLY = {'cards': ['ROC CM-32', 'ROC CM-33'], 'ability': 109}
 # 4 Nov ATGM-infantry rule); vanilla 11 is the same row with IsInfantrySprint on (ROC Riflemen / Reserver use it). Link 11 (ability-row reuse).
 # Tim Gery 2 Dec 21:3x: "Remove the sprint skill from the ROC Marine AT" -> Marines only; Marines AT keep 2000198 (no sprint).
 SPRINT = {'cards': ['ROC Marine'], 'from': 2000198, 'to': 11}
+# Tim Gery 2 Dec 22:3x (#roc): "Change the F-5E's light strike loadout to 2 AIM-9s and 5 BLU-1 fire bombs (similar to MK-77 fire bombs)".
+# BLU-1 = renamed copy of the vanilla Mk77 (ammo 300; weapons 404 x1 / 409 x2 on pylons 563 / 571), same stats. The F-16 frame has four bomb
+# stations (1-4), so 5 = one double rack on station 3 + singles on 4, 1, 2. Price = vanilla Mk77 pair 40 (AV-8B 919) -> 20 a bomb: 2x AIM-9 25
+# + 5 x 20 = 125 (was 65 with 4x Mk82). Replaces the Light Strike stores from aircraft-loadouts-20261201.json. Made last so no other ROC ID moves.
+LIGHT_STRIKE = {'card': 'ROC F-5F', 'ammo': 300, 'packs': {1: (404, 563), 2: (409, 571)}, 'slots': {3: 2, 4: 1, 1: 1, 2: 1}, 'per_bomb': 20, 'aim9': 25,
+                'ui': 'Light Strike: 2x AIM-9, 5x BLU-1', 'picture': 'MK77_FIREBOMB'}
 # Tim Gery 2 Dec 20:1x (#roc): "Change the ammunition for the M60A3 and CM12 ... to DM63, and adjust their penetration to 300-350":
 # one shared DM63 copy of the M900A1 (375/325) (was CM-12 DM63 300/250, M60A3 DM33 300/250). Tim 2 Dec 20:2x: "300 at long range and 350 at
 # close range" (final; his 20:2x message before it had them reversed).
