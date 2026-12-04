@@ -9,14 +9,15 @@ public partial class Mod
 {
     class Companion { public int soldier {get;set;} public string file {get;set;} = ""; public string battle {get;set;} = ""; public float[] offset {get;set;} = new float[3]; public float yaw {get;set;} public float scale {get;set;} = 1; }
     static readonly HashSet<string> companionsMade=new();
+    // A bad or missing companion is dropped alone (warning), never the body rule: release builds leave TEST-only models out of the package.
     static void CheckCompanions(BodyRule r)
     {
-        foreach(var c in r.companions) {
-            if(c.soldier<0||c.soldier>20)throw new InvalidDataException("Companion soldier index out of range");
-            if(c.offset.Length!=3||c.offset.Any(x=>!float.IsFinite(x)||Math.Abs(x)>3f)||!float.IsFinite(c.yaw)||!(c.scale>0.1f&&c.scale<5f))throw new InvalidDataException("Invalid companion placement");
-            foreach(var f in new[]{c.file,c.battle})if(f!=""&&(Path.GetFileName(f)!=f||!File.Exists(Path.Combine(dir,f))))throw new InvalidDataException("Missing/unsafe companion model "+f);
-            if(c.file=="")throw new InvalidDataException("Companion needs a file");
-        }
+        r.companions=r.companions.Where(c=>{
+            bool ok=c.file!=""&&c.soldier>=0&&c.soldier<=20&&c.offset.Length==3&&c.offset.All(x=>float.IsFinite(x)&&Math.Abs(x)<=3f)&&float.IsFinite(c.yaw)&&c.scale>0.1f&&c.scale<5f
+                   &&new[]{c.file,c.battle}.All(f=>f==""||(Path.GetFileName(f)==f&&File.Exists(Path.Combine(dir,f))));
+            if(!ok)MelonLogger.Warning($"FAMODELS companion skipped unit={r.unitId} file={c.file}: missing model or invalid placement");
+            return ok;
+        }).ToArray();
     }
     // Returns true while a companion still waits for its soldier.
     static bool AttachCompanions(BodyView view,BodyRule rule,Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Il2CppBrokenArrow.Client.Ecs.Spawn.InfantryData> soldiers)
