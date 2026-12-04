@@ -411,6 +411,7 @@ def apply(t, g, ok, rec):
     wa_ = g.add('AmmunitionsJson', t['AmmunitionsJson'][477], {'Name': 'ROC Wan Chien', **WAN_AMMO})
     for r in wan: g.put('WeaponAmmunitionsJson', r['Id'], {'AmmunitionId': wa_})
     res['ROC F-CK-1']['wan_chien_ammo'] = {'id': wa_, 'rows': len(wan), **WAN_AMMO}
+    ok(t['AmmunitionsJson'][wa_]['HealthAOERadius'] * 2 == 200 and t['AmmunitionsJson'][477]['HealthAOERadius'] == 65, ('Wan Chien 200 m card blast; Kh-59MK2 477 keeps 65', t['AmmunitionsJson'][wa_]['HealthAOERadius']))
     m39 = [r for r in t['WeaponAmmunitionsJson'].values() if r and t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() == 'M39A2 20mm']
     ok(m39 and {r['AmmunitionId'] for r in m39} == {295}, ('M39A2 rows fire round 295', {r['AmmunitionId'] for r in m39}))
     ma_ = g.add('AmmunitionsJson', t['AmmunitionsJson'][295], {'Name': 'ROC M39A2 20x102mm', **M39_AMMO})
@@ -889,7 +890,9 @@ def squads(t, g, ok, res, rows):
 J = {'weapon': 633, 'turret': 868}   # Tim 1 Dec: Wan Chien uses the plane Kh-59MK2 (round 477), not JSOW
 # Tim Gery 2 Dec 21:0x (#roc): "Adjust the lethal radius of the Wan Chien missile ... to 200m": own copy of round 477 (shared with the Russian
 # planes), HealthAOERadius 65 -> 200; StressAOERadius follows (equal in vanilla). Made last in apply so no other ROC ID moves.
-WAN_AMMO = {'HUDName': 'Wan Chien', 'HealthAOERadius': 200.0, 'StressAOERadius': 200.0}
+# Tim Gery 4 Dec 00:5x (#roc): "Change the explosion radius of the Wan Chien missile to 200": the card shows twice the stored radius
+# (docs/engine/damage-falloff.md), so 200 stored showed 400 m. Stored 200 -> 100 = 200 m on the card.
+WAN_AMMO = {'HUDName': 'Wan Chien', 'HealthAOERadius': 100.0, 'StressAOERadius': 100.0}
 # Tim Gery 2 Dec 21:0x (#roc): "the aircraft fuel capacity for the Mirage 2000-5 has been changed to 360": LoiteringTime of the card's own
 # base mobility row ('Plane F16 Base ...', was 180 from the F-16C template). The 2x fuel-tank row (360) is left as it is.
 FUEL_SET = {'ROC Mirage 2000-5': {'Base': {'LoiteringTime': 360.0}}}
