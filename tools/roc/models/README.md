@@ -233,7 +233,7 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 **Both squads now show the Kestrel-1 model instead of the M72.** Tim Gery 3 Dec 20:1x (#roc): "Change the M72 rocket launcher models on the backs of the Reserve Marine and Reserver units to the Kestrel-1 model, similar to that used by the ROC Riflemen T112".
 
 - Their Kestrel-1 weapon (2900002, `ModelFileName` M72LAW) had no FAModels rule, so the game drew its own M72.
-- `roc-weapon-rules.json`: 2 new `special` rules, copies of the T112 rule (5039: `w_roc_kestrel.fam`, scale 0.75, offset [0, -0.16, 0.07]) for Reserve Marine 5041 and Reserver 5042. 15 rules. Also copied to `work/roc-20261125/t91/rules.json` so `stage_roc.py` gives the same file.
+- `roc-weapon-rules.json`: 2 new `special` rules, copies of the T112 rule (5039: `w_roc_kestrel.fam`, scale 0.75, offset [0, -0.16, 0.07]) for Reserve Marine 5041 and Reserver 5042, then Reserve Scout 5044 (Tim Gery 20:1x: "i want changed Reserve Scout too"). 16 rules. Also copied to `work/roc-20261125/t91/rules.json` so `stage_roc.py` gives the same file.
 - Comes with the next dev model build (Models & music); a gameplay-only build does not change it. Not seen in a game yet.
 
 ## Document change log
@@ -268,3 +268,4 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - 2026-11-27 20:01 PST (America/Los_Angeles) — Patriot wheels and surface on HF-IIE and Thunderbolt-2000; no build.
 - 2026-11-27 21:18 PST (America/Los_Angeles) — ASSC bodies, ROC Army grass-yellow camo, F-5E name, card art; test build roc10.
 - 2026-12-03 20:13 PST (America/Los_Angeles) — Kestrel-1 model rules for Reserve Marine 5041 and Reserver 5042; no build.
+- 2026-12-03 20:16 PST (America/Los_Angeles) — Kestrel-1 model rule for Reserve Scout 5044; no build.
