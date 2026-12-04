@@ -245,6 +245,14 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - Run on the CM-34 hull (shared by CM-32/33/34): `m_roc_cm34_static_tex0/1/2@Mosaic` (Arsenal) and `m_roc_cm34_lo_static_tex0/1/2@Mosaic` (battle and LODs). Same 3D points, so Arsenal and battle match.
 - Staged in `work/roc-20261125/stage`; the old 6 files are in `work/roc-20261125/pre_mosaic3d/`. Ships with the next Models & music build. Offline renders only; not seen in a game yet.
 
+## F-5E with the vanilla F-16's weathering, option A (3 December 2026, evening; staged, no build)
+
+**The F-5E keeps its camo and gets the F-16's grime and wear.** Osama 3 Dec 20:4x (#roc): "take the material textures from the vanilla F-16 and put it on the F-5E tiger"; 20:51: "A".
+
+- The two planes' UV layouts differ, so the F-16 sheets can't be used as they are. `pipeline/f5e_f16_weathering.py` takes the F-16 grime layer (vanilla export `F16_1_BaseMap`, panel lines blurred out) and multiplies it, tiled, into `m_roc_f5f_static_tex0`; the battle sheet `m_roc_f5f_lo_static_tex0` is the same image at 1024.
+- Finish (metal/gloss), bump maps and markings unchanged, as in the approved preview. The red stars stay until Osama decides.
+- Staged in `work/roc-20261125/stage`; old files in `work/roc-20261125/pre_f5e_f16/`. Ships with the next Models & music build. Offline renders only.
+
 ## Document change log
 
 - 2026-11-25 03:4x PST (America/Los_Angeles) — T91 rifle converted; recipe and first grip offset.
@@ -279,3 +287,4 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - 2026-12-03 20:13 PST (America/Los_Angeles) — Kestrel-1 model rules for Reserve Marine 5041 and Reserver 5042; no build.
 - 2026-12-03 20:16 PST (America/Los_Angeles) — Kestrel-1 model rule for Reserve Scout 5044; no build.
 - 2026-12-03 20:58 PST (America/Los_Angeles) — CM-32/33/34 Mosaic camo painted in 3D (straight blocks); staged, no build.
+- 2026-12-03 21:03 PST (America/Los_Angeles) — F-5E with the vanilla F-16 weathering (option A); staged, no build.
