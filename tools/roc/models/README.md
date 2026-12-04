@@ -236,7 +236,7 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - `roc-weapon-rules.json`: 2 new `special` rules, copies of the T112 rule (5039: `w_roc_kestrel.fam`, scale 0.75, offset [0, -0.16, 0.07]) for Reserve Marine 5041 and Reserver 5042, then Reserve Scout 5044 (Tim Gery 20:1x: "i want changed Reserve Scout too"). 16 rules. Also copied to `work/roc-20261125/t91/rules.json` so `stage_roc.py` gives the same file.
 - Comes with the next dev model build (Models & music); a gameplay-only build does not change it. Not seen in a game yet.
 
-## CM-32 / CM-33 / CM-34 Mosaic camo painted in 3D (3 December 2026, evening; staged, no build)
+## CM-32 / CM-33 / CM-34 Mosaic camo painted in 3D (3 December 2026, evening; WITHDRAWN 21:3x, see the hull fix below)
 
 **The Mosaic (digital) blocks are now square and straight on the vehicle.** Osama 3 Dec 20:4x (#roc): "the digital camo is stretched and not straight. It should be straight".
 
@@ -252,6 +252,15 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - The two planes' UV layouts differ, so the F-16 sheets can't be used as they are. `pipeline/f5e_f16_weathering.py` takes the F-16 grime layer (vanilla export `F16_1_BaseMap`, panel lines blurred out) and multiplies it, tiled, into `m_roc_f5f_static_tex0`; the battle sheet `m_roc_f5f_lo_static_tex0` is the same image at 1024.
 - Finish (metal/gloss), bump maps and markings unchanged, as in the approved preview. The red stars stay until Osama decides.
 - Staged in `work/roc-20261125/stage`; old files in `work/roc-20261125/pre_f5e_f16/`. Ships with the next Models & music build. Offline renders only.
+
+## CM-32 / CM-33 / CM-34 Arsenal hull mapping fix (3 December 2026, night; staged, no build)
+
+**The Arsenal hulls now use the seller's own mesh and mapping, so the texture and digital camo sit straight on the plates.** Osama 3 Dec 20:3x-21:2x (#roc): "the textures on the side seem stretched across through the middle. Kind of bent", "the whole texture is not mapped right", then "Option 1" (the seller's CM-34 hull and mapping).
+
+- Cause: the Arsenal `.fam` hulls (sheet `m_roc_cm34_static_tex0`, 18,248 triangles) bent the seller's texture layout: side plates merged, camo blocks slanted, curved lines down the side. The battle hulls (4,978 triangles = the seller's `cm34.glb` hull, same UVs) were right.
+- `pipeline/cm3x_hull_from_battle.py`: each Arsenal `.fam` (CM-34, CM-32, CM-33) gets its battle hull sub-mesh (same game space, checked by bounding box), renamed to the Arsenal sheet. Run on `work/roc-20261125/stage/UserData/FAModels` and `work/roc-quality-1202/out/fam`; originals in `pre_hullfix/` beside each.
+- The 3D Mosaic repaint above is withdrawn (the 6 original `@Mosaic` files are back in the stage); with the right mapping the seller's MAISAIKE sheet is straight as it is.
+- Ships with the next Models & music build. Offline renders only.
 
 ## Document change log
 
@@ -288,3 +297,4 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - 2026-12-03 20:16 PST (America/Los_Angeles) — Kestrel-1 model rule for Reserve Scout 5044; no build.
 - 2026-12-03 20:58 PST (America/Los_Angeles) — CM-32/33/34 Mosaic camo painted in 3D (straight blocks); staged, no build.
 - 2026-12-03 21:03 PST (America/Los_Angeles) — F-5E with the vanilla F-16 weathering (option A); staged, no build.
+- 2026-12-03 21:33 PST (America/Los_Angeles) — CM-32/33/34 Arsenal hulls from the battle (seller) mesh; 3D Mosaic repaint withdrawn; staged, no build.
