@@ -430,7 +430,10 @@ def apply(t, g, ok, rec):
     ok([(a['HUDName'], a['GroundRange'], a['SupplyCost'], a['ResupplyTime']) for a in lt] == [('180mm HE', 2300.0, 280.0, 18.0)], ('Thunderbolt-2000 180mm range / supply / resupply time', lt))
     mk30 = [t['WeaponsJson'][r['WeaponId']] for r in rows('WeaponAmmunitionsJson', UnitId=res['ROC Thunderbolt-2000']['unit']) if t['WeaponsJson'][r['WeaponId']]['HUDName'] == 'MK30 180mm']
     ok([(w['MagazineSize'], w['TimeBetweenBurstsMin'], w['TimeBetweenBurstsMax'], w['ShortGroundAttackBurst'], w['NormalGroundAttackBurst'], w['LongGroundAttackBurst']) for w in mk30] == [(27, 1.0, 1.0, 9, 18, 27)]
-       and t['WeaponsJson'][263]['TimeBetweenBurstsMin'] == 2.0 and t['AmmunitionsJson'][15]['ResupplyTime'] == 30.0, ('MK30 180mm salvos 9/18/27 at 1 s; M270 263 and 227mm HE 15 unchanged', mk30))
+       and [(w['MagazineSize'], w['TimeBetweenBurstsMin'], w['TimeBetweenBurstsMax'], w['ShortGroundAttackBurst'], w['NormalGroundAttackBurst'], w['LongGroundAttackBurst'])
+            for r in rows('WeaponAmmunitionsJson', UnitId=res['ROC Thunderbolt-2000']['unit']) for w in [t['WeaponsJson'][r['WeaponId']]] if w['HUDName'] == 'MK15 117mm'] == [(60, 1.0, 1.0, 20, 40, 60)]
+       and t['WeaponsJson'][92]['TimeBetweenBurstsMin'] == 0.3 and t['WeaponsJson'][92]['LongGroundAttackBurst'] == 40
+       and t['WeaponsJson'][263]['TimeBetweenBurstsMin'] == 2.0 and t['AmmunitionsJson'][15]['ResupplyTime'] == 30.0, ('MK30 180mm salvos 9/18/27 and MK15 117mm 20/40/60 at 1 s; Grad 92, M270 263 and 227mm HE 15 unchanged', mk30))
     ok(all([r['MaxAvailabilityXp0'] for r in rows('SpecializationAvailabilitiesJson', UnitId=res[c]['unit'])] == [n] for c, n in CARD_LIMIT.items()), ('ROC card limits', CARD_LIMIT))
     ok({t['WeaponsJson'][r['WeaponId']]['AudioPreset'] for r in m39} == {t['WeaponsJson'][241]['AudioPreset']} == {'WEAPON_SOUND_PRESET_AIR_PLANEGUN_GSH301'} and t['WeaponsJson'][88]['AudioPreset'] == 'WEAPON_SOUND_PRESET_AIR_PLANEGUN_M61', 'M39A2 fires with the GSh-30-1 sound; vanilla M61 88 keeps its own')
     ok([(r['Quantity'], t['AmmunitionsJson'][r['AmmunitionId']].get('HUDMultiplier')) for r in m39] == [(56, 10)], ('F-5F M39A2 560 card rounds', [r['Quantity'] for r in m39]))
@@ -1015,7 +1018,11 @@ VEH = {
                              # magazine holds all 27 so the long salvo is not cut at 12.
                              'ammo_scale': {'180mm HE': {'GroundRange': 2300 / 2900, 'SupplyCost': 280 / 580, 'ResupplyTime': 18 / 30}},
                              'weapon_set': {'MK30 180mm': {'MagazineSize': 27, 'TimeBetweenBurstsMin': 1.0, 'TimeBetweenBurstsMax': 1.0,
-                                                           'ShortGroundAttackBurst': 9, 'NormalGroundAttackBurst': 18, 'LongGroundAttackBurst': 27}},
+                                                           'ShortGroundAttackBurst': 9, 'NormalGroundAttackBurst': 18, 'LongGroundAttackBurst': 27},
+                                            # Tim Gery 4 Dec 06:3x (#roc): "Adjust the salvo duration for the 117mm configuration ... to 20/40/60", read as
+                                            # for the 180mm: salvos of 20 / 40 / 60 rockets 1 s apart (was 10 / 20 / 40 at 0.3 s, the Grad's); magazine 40 -> 60.
+                                            'MK15 117mm': {'MagazineSize': 60, 'TimeBetweenBurstsMin': 1.0, 'TimeBetweenBurstsMax': 1.0,
+                                                           'ShortGroundAttackBurst': 20, 'NormalGroundAttackBurst': 40, 'LongGroundAttackBurst': 60}},
                              # Tim Gery 3 Dec 20:0x (#roc): the 27x 180mm option renamed the card "M270A1 ATACMS" (the M270A1 ATACMS option's
                              # ReplaceUnitName); "change it back to Thunderbolt-2000": no rename (None, as on 1858 vanilla options).
                              'option_set': {'27x 180mm HE': {'ReplaceUnitName': None}}},
