@@ -167,7 +167,7 @@ public sealed partial class Prototype
                     try
                     {
                         var r=System.Text.Json.JsonDocument.Parse(j).RootElement;long hubNow=r.GetProperty("now").GetInt64(),goAt=r.GetProperty("goAt").GetInt64();
-                        pending3=false;miss3=0;
+                        pending3=false;miss3=0;readyHub=true;
                         if(r.TryGetProperty("readyA",out var ra)&&r.TryGetProperty("readyB",out var rb)){readyA=ra.GetInt32();readyB=rb.GetInt32();}
                         readyCount=r.GetProperty("ready").GetInt32();readyNeed=r.GetProperty("need").GetInt32();bool mine=r.GetProperty("mine").GetBoolean();
                         RecordReady(liveLeft,0);
@@ -179,8 +179,12 @@ public sealed partial class Prototype
                     }
                     catch(Exception e){if(!readyLogged){readyLogged=true;MelonLogger.Warning("FREEDOM_ARROW_DEPLOY_READY answer: "+e.Message);}}
                 };
-                if(use3){readyHub=RankedMenu.HubCall("DeployReady3",answer,key,send,need,MyTeam());if(readyHub)pending3=true;}
-                else readyHub=RankedMenu.HubCall("DeployReady2",answer,key,send,need);
+                // dev.7 test (Lateralus 3 Dec 20:2x, "the ready button/panel flickering or turning on and off ... happening before with the old
+                // simple ready button design as well"): readyHub was the result of each send, and the send fails while ArrowQueue reconnects to
+                // the hub (his log: a reconnect about once a minute), so the panel/button vanished until the next poll. Now readyHub is set by
+                // the first hub answer and stays for the session; a failed send just waits for the next poll.
+                if(use3){if(RankedMenu.HubCall("DeployReady3",answer,key,send,need,MyTeam()))pending3=true;}
+                else RankedMenu.HubCall("DeployReady2",answer,key,send,need);
             }
         }
         // countdown and its beeps

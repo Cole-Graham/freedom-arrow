@@ -285,7 +285,8 @@ static partial class RankedMenu
         if(fRotate==null){fRotate=AccessTools.Field(tSignal,"RotateBytes");if(fRotate==null)return;rotateOrig=(int)fRotate.GetValue(null);}
         bool active=false;try{active=pActive.GetValue(null) is true;}catch{}
         bool inMatch=meJson.Contains("\"match\":{");
-        bool want=pageShown||active||inMatch||lobbyMatch.Length>0;
+        // also during an online deployment with the FA ready panel (Lateralus 3 Dec 20:2x: the panel flickered at each ~1 min reconnect)
+        bool want=pageShown||active||inMatch||lobbyMatch.Length>0||FreedomArrow.Conquest.Prototype.DeployPanelShown;
         var link=fLink?.GetValue(null);
         if(want)
         {
