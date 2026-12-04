@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.11-dev.5",
+  "version": "0.9.11-dev.6",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.11-dev.5: dev build on Broken Arrow 27085931: IFV supply online: full capacity on the server, half paid at spawn (A3). Needs Freedom Arrow — Models and Music 0.2.138.",
+  "description": "Freedom Arrow 0.9.11-dev.6: dev build on Broken Arrow 27085931: IFV supply bar: 250 dividers, colour levels, hides when idle; card shows starting supply; supply watch log; dev.4 online method. Needs Freedom Arrow — Models and Music 0.2.138.",
   "repo": "Cole-Graham/freedom-arrow"
 }
