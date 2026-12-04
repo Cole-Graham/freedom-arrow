@@ -28,6 +28,7 @@ static class LogUpload
     static bool identityTried;static long lastLength=-1;static int busy;static DateTime nextPeriodic=DateTime.MaxValue;
     static string[] mods=Array.Empty<string>();
     public static string Session=>session;
+    public static string SteamId=>steamId;public static string Player=>player;public static string Version=>version;
 
     public static void Start(string packageVersion)
     {
@@ -40,10 +41,15 @@ static class LogUpload
     public static void SceneLoaded(string name)
     {
         string before=scene;scene=name;
-        if(Array.IndexOf(MenuScenes,name)<0){lastMap=name;if(identityTried){var soon=DateTime.UtcNow.AddMinutes(1);if(soon<nextPeriodic)nextPeriodic=soon;}return;}
+        if(Array.IndexOf(MenuScenes,name)<0){if(before.Length==0||Array.IndexOf(MenuScenes,before)>=0)try{ReplayUpload.BattleStarted();}catch{}
+            lastMap=name;if(identityTried){var soon=DateTime.UtcNow.AddMinutes(1);if(soon<nextPeriodic)nextPeriodic=soon;}return;}
         if(name!="Hangar_Scene")return;
         if(!identityTried){identityTried=true;ReadIdentity();nextPeriodic=DateTime.UtcNow.AddMinutes(1);}
-        if(before.Length>0&&Array.IndexOf(MenuScenes,before)<0)Send("match end");
+        if(before.Length>0&&Array.IndexOf(MenuScenes,before)<0)
+        {
+            Send("match end");
+            try{ReplayUpload.MenusAfterBattle(MatchLog.FightId,UnityEngine.Application.persistentDataPath??"");}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_REPLAY_UPLOAD off for this match: "+e.Message);}
+        }
     }
 
     public static void Tick()
