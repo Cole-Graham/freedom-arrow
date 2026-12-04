@@ -203,6 +203,7 @@ public sealed partial class Prototype
         int size=Math.Max(14,Screen.height/60);
         if(readyStyle==null||readyStyle.fontSize!=size)readyStyle=new GUIStyle(GUI.skin.button){fontSize=size,fontStyle=FontStyle.Bold};
         float w=size*11,h=size*2.2f,y=Screen.height*0.13f+Math.Max(16,Screen.height/38)*1.9f+size*1.8f;
+        if(CardCovers(new Rect((Screen.width-w)/2,y,w,h)))return;   // a unit card is open over its spot (Lateralus 3 Dec 18:2x)
         var old=GUI.backgroundColor;GUI.backgroundColor=myReady?new Color(0.3f,0.85f,0.4f):new Color(0.85f,0.85f,0.85f);
         string label=(myReady?"READY ✓":"READY")+$"   {readyCount} / {Math.Max(readyNeed,1)}";
         if(GUI.Button(new Rect((Screen.width-w)/2,y,w,h),label,readyStyle))
@@ -219,6 +220,7 @@ public sealed partial class Prototype
         int size=Math.Max(14,Screen.height/60);
         if(readyStyle==null||readyStyle.fontSize!=size)readyStyle=new GUIStyle(GUI.skin.button){fontSize=size,fontStyle=FontStyle.Bold};
         float w=size*11,h=size*2.2f,y=Screen.height*0.13f+Math.Max(16,Screen.height/38)*1.9f+size*1.8f;
+        if(CardCovers(new Rect((Screen.width-w)/2,y,w,h)))return;
         var old=GUI.backgroundColor;GUI.backgroundColor=replayN>=replayNeed?new Color(0.3f,0.85f,0.4f):new Color(0.6f,0.6f,0.6f);
         GUI.Box(new Rect((Screen.width-w)/2,y,w,h),$"READY   {replayN} / {replayNeed}",readyStyle);
         GUI.backgroundColor=old;
