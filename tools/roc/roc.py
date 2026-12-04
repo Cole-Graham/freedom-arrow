@@ -610,6 +610,30 @@ def apply(t, g, ok, rec):
         made[key] = {'option': o, 'cost': cost, 'ecm': round(1 - A_[ab]['ECMAccuracyMultiplier'], 2), 'ability': ab, 'stealth_raw': co['stealth']}
     ok(made['coating']['ecm'] == 0.20 and made['coating_pod']['ecm'] == 0.30 and made['coating_pod']['cost'] == 55, (co['card'], 'coating readback', made))
     res[co['card']]['ecm_coating'] = {'base_ecm': round(1 - mb, 2), 'pod_ecm': round(1 - mp, 2), **made}
+    fc = M41D_FCS; u = res[fc['card']]['unit']; T_, W_, O_ = t['TurretsJson'], t['WeaponsJson'], t['OptionsJson']
+    slot = [m for m in rows('ModificationsJson', UnitId=u) if m['UIName'] == 'Custom_Slot_Weapon_package']
+    std = [o for m in slot for o in rows('OptionsJson', ModificationId=m['Id'])]
+    ok(len(slot) == 1 and len(std) == 1 and std[0]['IsDefault'] and std[0]['Turret0Id'] and not std[0]['MainSensorId'] and t['SensorsJson'][fc['sensor']]['Name'].startswith('Very Good'),
+       (fc['card'], 'one weapon package option, sensor', fc['sensor']))
+    main = std[0]['Turret0Id']; kids = [r['TurretId'] for r in rows('TurretUnitsJson', UnitId=u) if T_[r['TurretId']].get('ParentTurretId') == main]
+    gun = [x for x in rows('TurretWeaponsJson', TurretId=main) if W_[x['WeaponId']]['HUDName'].strip() == fc['gun']]
+    ok(len(gun) == 1 and W_[gun[0]['WeaponId']]['CanShootOnTheMove'] is False and len(kids) == 1, (fc['card'], 'main turret gun / cupola', main, kids))
+    old_w = gun[0]['WeaponId']
+    new_w = g.add('WeaponsJson', W_[old_w], {'Name': 'ROC M32K1 76mm FCS', 'CanShootOnTheMove': True, 'StabilizerQuality': 1.0})
+    for r in rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=old_w): g.add('WeaponAmmunitionsJson', r, {'WeaponId': new_w})
+    nt = g.add('TurretsJson', T_[main], {'Name': T_[main]['Name'] + ' FCS'})
+    for x in rows('TurretWeaponsJson', TurretId=main): g.add('TurretWeaponsJson', x, {'TurretId': nt, 'WeaponId': new_w if x['WeaponId'] == old_w else x['WeaponId']})
+    nk = g.add('TurretsJson', T_[kids[0]], {'Name': T_[kids[0]]['Name'] + ' FCS', 'ParentTurretId': nt})
+    for x in rows('TurretWeaponsJson', TurretId=kids[0]): g.add('TurretWeaponsJson', x, {'TurretId': nk})
+    for tid, src in ((nt, main), (nk, kids[0])): g.add('TurretUnitsJson', rows('TurretUnitsJson', UnitId=u, TurretId=src)[0], {'TurretId': tid})
+    up = g.add('OptionsJson', std[0], {'Name': f"ROC {fc['card']} {fc['label']}", 'UIName': fc['label'], 'Order': 1, 'IsDefault': False,
+                                       'Cost': std[0]['Cost'] + fc['cost'], 'MainSensorId': fc['sensor'], 'Turret0Id': nt})
+    ws = lambda tid: [(W_[x['WeaponId']]['HUDName'].strip(), W_[x['WeaponId']]['CanShootOnTheMove']) for x in rows('TurretWeaponsJson', TurretId=tid)]
+    ok(O_[up]['Cost'] == 10 and O_[up]['MainSensorId'] == 26 and T_[nk]['ParentTurretId'] == nt and W_[old_w]['CanShootOnTheMove'] is False
+       and ws(nt) == [(n, True if n == fc['gun'] else m) for n, m in ws(main)] and ws(nk) == ws(kids[0])
+       and sorted(r['AmmunitionId'] for r in rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=new_w)) == sorted(r['AmmunitionId'] for r in rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=old_w)),
+       (fc['card'], fc['label'], 'readback', ws(main), ws(nt)))
+    res[fc['card']]['fcs_upgrade'] = {'option': up, 'cost': 10, 'sensor': 26, 'turret': nt, 'cupola': nk, 'weapon': new_w}
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),
@@ -960,6 +984,12 @@ SMOKE_ADD = {'cards': ['ROC CM-11', 'ROC M60A3 TTS', 'ROC CM-12', 'ROC M41D'], '
 # bringing it to 1.25." Card stealth 1.25 = raw 0.8 (the card shows 1 / raw; F-16V raw 1.0), set by the option's StealthOverride (vanilla: Stryker RV,
 # BRM-3K, MDP-01). Its own slot (copy of the vanilla M7 BFIST 'Custom_Slot_Modernization' 494) with a free default, so it adds to the weapon,
 # ECM and designator choices. Options copy 1777 with every field blank except these. Made last in apply (no ROC ID moves).
+# Tim Gery 4 Dec 06:5x (#roc): "Give the M41D a 10-point upgrade option called "Fire Control and Optics Upgrade." Once applied, the view range
+# becomes "Very Good," and the vehicle gains the ability to fire accurately while on the move." A second option in the M41D's weapon package slot,
+# as vanilla does turret alternatives (M60A1 12 / 895): own copies of the main turret, its M32K1 (CanShootOnTheMove True, StabilizerQuality 1.0,
+# as the PT-76 D-56TS) and the cupola child; MainSensorId 26 (Very Good Optics NonDefault Model), the sensor vanilla optronic upgrades use
+# (T-90M Razvedchik, BRDM-2M). The standard option keeps Good optics and the stop-to-fire gun (8db25e0b). Made last, so no other ROC ID moves.
+M41D_FCS = {'card': 'ROC M41D', 'label': 'Fire Control and Optics Upgrade', 'cost': 10, 'sensor': 26, 'gun': 'M32K1 76mm'}
 UPGRADE_ADD = {'card': 'ROC F-16V', 'label': 'Have Glass V', 'cost': 20, 'mod': 494, 'option': 1777, 'picture': 'ECM', 'fields': {'StealthOverride': 0.8}}
 # Tim Gery 2 Dec 22:3x (#roc): "Change the F-5E's light strike loadout to 2 AIM-9s and 5 BLU-1 fire bombs (similar to MK-77 fire bombs)".
 # Tim Gery 2 Dec 22:5x: "... 2 AIM-9s and 4 BLU-1 fire bombs" (final; 5 before).
