@@ -112,8 +112,46 @@ public static class NetDiagnostics
         else
         {
             sb.AppendLine("No certificate was received.");
+            // Osama 3 Dec 2026 (thread 1573561286803980289, a US player: "Cannot determine the frame size or a corrupted frame was
+            // received", no certificate): something answered port 443 with plain text, usually an ISP/router/antivirus block page.
+            // Read what it sends so the block page can name the filter, and say in plain words what to do.
+            var answer = await PlainAnswerAsync(ct);
+            if (answer != null) sb.AppendLine("Your network answered instead: " + answer);
+            sb.AppendLine("Your network or security software is blocking freedomarrow.app. Allow the site freedomarrow.app in your router or "
+                + "internet provider security settings (for example Xfinity Advanced Security, AT&T ActiveArmor, Spectrum Security Shield) "
+                + "or in your antivirus web protection, or try another network or a VPN.");
         }
         return sb.ToString().TrimEnd();
+    }
+
+    /// <summary>
+    /// Sends one plain HTTP request to port 443 and returns the first status line plus the page title, or null.
+    /// Cloudflare answers this with its own "plain HTTP request was sent to HTTPS port" page; anything else is a filter in between.
+    /// </summary>
+    private static async Task<string?> PlainAnswerAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            cts.CancelAfter(TimeSpan.FromSeconds(8));
+            using var tcp = new TcpClient();
+            await tcp.ConnectAsync(Host, 443, cts.Token);
+            var stream = tcp.GetStream();
+            var req = Encoding.ASCII.GetBytes($"GET / HTTP/1.0\r\nHost: {Host}\r\nUser-Agent: FreedomArrowLauncher\r\n\r\n");
+            await stream.WriteAsync(req, cts.Token);
+            var buf = new byte[4096];
+            int n = 0, r;
+            while (n < buf.Length && (r = await stream.ReadAsync(buf.AsMemory(n), cts.Token)) > 0) n += r;
+            if (n == 0) return null;
+            var text = Encoding.UTF8.GetString(buf, 0, n);
+            var first = text.Split('\n')[0].Trim();
+            var t0 = text.IndexOf("<title>", StringComparison.OrdinalIgnoreCase);
+            var t1 = t0 < 0 ? -1 : text.IndexOf("</title>", t0, StringComparison.OrdinalIgnoreCase);
+            var title = t1 > t0 ? text.Substring(t0 + 7, t1 - t0 - 7).Trim() : "";
+            var says = (first + (title.Length > 0 ? " | " + title : "")).Replace('\r', ' ');
+            return says.Length > 200 ? says.Substring(0, 200) : says;
+        }
+        catch { return null; }
     }
 
     /// <summary>Appends one line (or block) to launcher.log; never throws.</summary>
