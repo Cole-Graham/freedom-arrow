@@ -245,5 +245,43 @@
    0,
    0
   ]
+ },
+ {
+  "unitId": 5041,
+  "soldierIndex": -1,
+  "slot": "special",
+  "weaponId": 2900002,
+  "file": "w_roc_kestrel.fam",
+  "battle": "w_roc_kestrel_lo.fam",
+  "scale": 0.75,
+  "offset": [
+   0,
+   -0.16,
+   0.07
+  ],
+  "rotation": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "unitId": 5042,
+  "soldierIndex": -1,
+  "slot": "special",
+  "weaponId": 2900002,
+  "file": "w_roc_kestrel.fam",
+  "battle": "w_roc_kestrel_lo.fam",
+  "scale": 0.75,
+  "offset": [
+   0,
+   -0.16,
+   0.07
+  ],
+  "rotation": [
+   0,
+   0,
+   0
+  ]
  }
 ]
