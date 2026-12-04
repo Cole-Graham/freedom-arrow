@@ -34,7 +34,7 @@ static class LauncherClassCard
         }
         catch(Exception e){MelonLogger.Error("FREEDOM_ARROW_LAUNCHER_CLASS_FAILED: no launcher class icons. "+e.Message);}
     }
-    static Sprite Load(string file)
+    internal static Sprite Load(string file)
     {
         using var s=typeof(LauncherClassCard).Assembly.GetManifestResourceStream("FreedomArrow.icons."+file)??throw new InvalidOperationException("missing embedded icon "+file);
         using var ms=new MemoryStream();s.CopyTo(ms);

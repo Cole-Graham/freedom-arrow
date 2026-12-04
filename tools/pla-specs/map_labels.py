@@ -26,7 +26,8 @@ def package(v,g):
     for f in [CACHE/g['filename'],*WORK.glob('*/mod/out/*/'+g['filename'])]:
         if f.is_file() and f.stat().st_size==g['size'] and hashlib.sha256(f.read_bytes()).hexdigest()==g['sha256']:return zipfile.ZipFile(f)
     CACHE.mkdir(parents=True,exist_ok=True);f=CACHE/g['filename'];tmp=f.with_suffix('.part')
-    with urllib.request.urlopen(g['url'],timeout=600) as r,open(tmp,'wb') as w:
+    # Cloudflare answers Python's default User-Agent with 403 (3 Dec 2026), so the download names itself.
+    with urllib.request.urlopen(urllib.request.Request(g['url'],headers={'User-Agent':'freedom-arrow-build'}),timeout=600) as r,open(tmp,'wb') as w:
         while b:=r.read(1<<20):w.write(b)
     assert hashlib.sha256(tmp.read_bytes()).hexdigest()==g['sha256'],f'{g["url"]} does not match the manifest'
     tmp.rename(f);return zipfile.ZipFile(f)
