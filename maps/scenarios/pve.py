@@ -311,12 +311,15 @@ TRANSPORT.update({61:29,277:21,65:37,350:82,123:214})
 UNITS.update({29:(0,[(7,18)]),21:(0,[(19,757),(5,49)]),37:(0,[(22,57),(489,1765),(490,1767)]),214:(2,[(186,491),(187,494)])})
 def opening(waves,cards=None):
     """The AI's opening deployment, as a player's first buy: waves 1 and 2 together (infantry mounted), 1 minute after the deployment pause.
-    Osama 19 Nov 2026 22:4x: "opening should be moto, helo and air heavy": plus 2 attack helicopters per player; fixed-wing aircraft come from the
+    Osama 19 Nov 2026 22:4x: "opening should be moto, helo and air heavy": plus attack helicopters (OPENING_HELOS per player); fixed-wing aircraft come from the
     purchase channel, which starts buying at 20 s (FIRST_BUY 45 -> 20)."""
     merged={}
     for _,c in waves[:2]:
         for u,n in c.items():merged[u]=merged.get(u,0)+n
-    if cards:merged[cards['ch1'][3]]=merged.get(cards['ch1'][3],0)+2
+    # Osama 2 Dec 2026 09:17 PST (thread 1572407822849810463): "we need to tune down PVE ai helos at start of game"; planned as a cut of about
+    # half (patch-notes/next/PLANNED-after-0.9.10.md), made 3 Dec on his "And we toned down the helo rush right": 2 -> 1 per player.
+    OPENING_HELOS=1
+    if cards:merged[cards['ch1'][3]]=merged.get(cards['ch1'][3],0)+OPENING_HELOS
     # Osama 20 Nov 2026 00:0x: "Can we make it so units spawn at start of game I don't know why you made it one minute delay": minute 0, and the
     # online flavor hooks it to the script start, so the opening force spawns during deployment like the players' units.
     return [(0,merged)]
