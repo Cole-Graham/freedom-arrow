@@ -63,8 +63,8 @@ CARDS = {
     'ROC Reserver Kestrel': ('Reserver Kestrel', 407, 'Reserve Marines', 50),
     'ROC SF Scout': ('Reserve Scout', 65, 'Cavalry Scouts', 35),   # Tim Gery 30 Nov 02:3x: 35 points   # Tim Gery 30 Nov 02:2x (#roc): "Convert SF Scout to Reserve Scout" (key kept so IDs stay)
     'ROC SF Section': ('SF Section', 276, 'Pararescue', 70),   # Tim Gery 3 Dec 01:0x (#roc): cost 100 -> 70
-    'ROC SF Snipers': ('SF Snipers', 278, 'Army Snipers', 70),
-    'ROC SF Snipers M107': ('SF Snipers M107', 340, 'Army Snipers', 85),
+    'ROC SF Snipers': ('SF Snipers', 278, 'Army Snipers', 50),   # Tim Gery 4 Dec 06:5x (#roc): 70 -> 50
+    'ROC SF Snipers M107': ('SF Snipers M107', 340, 'Army Snipers', 65),   # Tim Gery 4 Dec 06:5x (#roc): 85 -> 65
     # Shawn 26 Nov 19:56 PST "Please procced with Hsiung Feng IIE" (sheet row 20: template 9K720 Iskander). Added last, so earlier unit IDs stay.
     'ROC Hsiung Feng IIE': ('Hsiung Feng IIE', 226, '9K720 Iskander', None),
     # Shawn 27 Nov 00:2x: "add HEMTT, PAC2/3 MSE, RQ-7 to ROC deck? use the vanilla Freedom Arrow data and models for now. Please add EC225 ... pick up
@@ -426,6 +426,7 @@ def apply(t, g, ok, rec):
     ok(m41 and all(w['CanShootOnTheMove'] is False for w in m41) and t['WeaponsJson'][321]['CanShootOnTheMove'] is True, ('M41D M32K1 stops to fire; PT-76 321 still fires on the move', [(w['Id'], w['CanShootOnTheMove']) for w in m41]))
     dmr = [w for w in t['WeaponsJson'].values() if w and w['Id'] >= 2900000 and w.get('HUDName', '').strip() == 'T112 DMR']
     ok(len(dmr) == 1 and abs(rate(dmr[0]) / 60 * 3.1 - 1.0) < 0.001, ('T112 DMR DPS 1.0', dmr))
+    ok([t['Units'][res[c]['unit']]['Cost'] for c in ('ROC SF Snipers', 'ROC SF Snipers M107')] == [50, 65], ('ROC SF Snipers 50 / M107 65', [t['Units'][res[c]['unit']]['Cost'] for c in ('ROC SF Snipers', 'ROC SF Snipers M107')]))
     def _ammo(card, wname): return {r['AmmunitionId'] for r in rows('WeaponAmmunitionsJson', UnitId=res[card]['unit']) if t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() == wname}
     _A = t['AmmunitionsJson']; _r = lambda ids: sorted({(_A[i]['HealthAOERadius'], _A[i]['StressAOERadius']) for i in ids})
     _tc1, _tc2 = _ammo('ROC Antelope', 'TC-1L'), _ammo('ROC Land Sword II', 'TC-2 SAM')
