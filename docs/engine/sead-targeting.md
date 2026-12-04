@@ -14,5 +14,13 @@ Read from GameAssembly.dll 27085931 (dump.cs RVAs; disassembly in `work/sead-tar
 - **Optics:** there is no anti-radar optics stat. Most SEAD planes carry "Optics Plane Air Superiority" (ground 0), so they never see ground units themselves; it does not matter for SEAD because of the above.
 - **Consequence for tuning:** raising a SEAD missile's range raises the distance at which SEAD engages active radars directly.
 
+## Radar-off target switch: search radius (BA 27085931, read 4 Dec 2026 for Lateralus)
+
+- `SeekerSystem.InternalUpdate` (RVA `0x8DE0E0`) calls `UnitsPositionsTree.GetNearbyUnits` (`0x3129B0`, call at `0x8DE971`) with `maxDistance = SeekerComponent.MaxRange` (`+0x18`, loaded at `0x8DE950`), centred on the missile, once per unit type in `_checkTypes`.
+- Each candidate is then checked again against `MaxRange²` (`0x8DE5FD`, compare at `0x8DEAEA`). For seeker type 200 it must have `RadarAbilityComponent` with `Active` set (`0x8DE9C0`-`0x8DE9FB`) and be on the other side. LOS and the seeker cone are checked afterwards (`CheckTargetsLosInit`, `IsTargetWithinSeekerFOV`).
+- `MaxRange` is the round's seeker reach; in the data that is `MaxSeekerDistance` (assumed mapping, not traced). Dev.11 SEAD rounds: AGM-88, Kh-58UShK, LD-8A, TC-2A 4000; Kh-31P 3500 or 1750; YJ-91 3500; AGM-122 2500 or 1500 (stored; ×2 on the card).
+- So the vanilla radar-off switch and FA's dead-radar switch (`SeadRetarget.cs`, same `MaxRange`) use the same radius.
+
 ## Document change log
 - 2026-12-03 22:5x PST (America/Los_Angeles) — Written from the 27085931 disassembly (Lateralus: "SEAD can planes fire at targets that are never spotted ... find out how that actually works").
+- 2026-12-04 12:2x PST (America/Los_Angeles) — Added the radar-off switch search radius (SeekerComponent.MaxRange), read for Lateralus.
