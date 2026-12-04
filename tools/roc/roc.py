@@ -418,6 +418,8 @@ def apply(t, g, ok, rec):
     rw = {w['HUDName'].strip(): w for w in t['WeaponsJson'].values() if w and w['Id'] >= 2900000 and w.get('HUDName', '').strip() in ('REPR-20', 'T75 SFAW')}
     rate = lambda w: 60 * w['MagazineSize'] / ((w['MagazineSize'] - 1) * w['TimeBetweenBurstsMin'] + w['MagazineReloadTimeMin'])
     ok(len(rw) == 2 and abs(rate(rw['REPR-20']) - 24) < 0.01 and abs(rate(rw['T75 SFAW']) / 60 * 2.4 - 1.35) < 0.001, ('REPR-20 card rate 24, T75 SFAW DPS 1.35', rw))
+    dmr = [w for w in t['WeaponsJson'].values() if w and w['Id'] >= 2900000 and w.get('HUDName', '').strip() == 'T112 DMR']
+    ok(len(dmr) == 1 and abs(rate(dmr[0]) / 60 * 3.1 - 1.0) < 0.001, ('T112 DMR DPS 1.0', dmr))
     lt = [t['AmmunitionsJson'][r['AmmunitionId']] for r in rows('WeaponAmmunitionsJson', UnitId=res['ROC Thunderbolt-2000']['unit']) if t['WeaponsJson'][r['WeaponId']]['HUDName'] == 'MK30 180mm']
     ok([(a['HUDName'], a['GroundRange'], a['SupplyCost']) for a in lt] == [('180mm HE', 2300.0, 280.0)], ('Thunderbolt-2000 180mm range / supply', lt))
     ok([(r['Quantity'], t['AmmunitionsJson'][r['AmmunitionId']].get('HUDMultiplier')) for r in m39] == [(56, 10)], ('F-5F M39A2 560 card rounds', [r['Quantity'] for r in m39]))
@@ -687,8 +689,10 @@ AMMO_ROW = {'T-112': 16, 'REPR-20': 370}
 # Tim Gery 2 Dec 01:0x (#roc): "T112 DMR should not be silenced" (the M38 copy: Silent True -> False; flash per shot stays 0.6, as the 5.56 M4A1).
 # Tim Gery 2 Dec 20:5x: "set its rate of fire to 30" (card rate, RateOfFireSecond x 60 = 60 x mag / ((mag - 1) x gap + reload)): mag 10, reload 4,
 # gap 3-4 s (16.9/min) -> 16/9 s = 1.778: 600 / 20.0 = 30.0/min.
+# Tim Gery 3 Dec 22:3x (#roc): "Reduced the DPS of the T112 DMR from 1.55/s to 1/s" (round 39 3.1 x 30/min / 60 = 1.55). Round kept;
+# gap 1.778 -> 3.0 s: 600 / (9 x 3.0 + 4) = 19.35/min, x 3.1 / 60 = 1.000 a second. Magazine 10, reload 4 s unchanged.
 WEAPON_EDIT = {'T-112': {'TimeBetweenBurstsMin': 2.62, 'TimeBetweenBurstsMax': 2.62},
-               'T112 DMR': {'Silent': False, 'TimeBetweenBurstsMin': 1.778, 'TimeBetweenBurstsMax': 1.778},
+               'T112 DMR': {'Silent': False, 'TimeBetweenBurstsMin': 3.0, 'TimeBetweenBurstsMax': 3.0},
                # Tim Gery 2 Dec 23:0x (#roc): "Adjusted the DPS of the T91K1 from 0.4/s to 0.45/s" (card 0.375: SF round 357 1.5, a shot every 4 s,
                # 60*30/(29*4+4) = 15/min). Round kept; gap 4.0 -> 96/29 = 3.3103 s: 60*30/(29*3.3103+4) = 18.0/min, x 1.5 / 60 = 0.45. Own row 2900004.
                'T91K1': {'TimeBetweenBurstsMin': 3.3103, 'TimeBetweenBurstsMax': 3.3103},
