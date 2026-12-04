@@ -1016,6 +1016,7 @@ import ks23_gm94_damage_1125;ks23_gm94_damage_1125.apply(t,g,ok,rec)
 
 # Every disposable launcher: one round per carrier, or the vanilla row unchanged (Lateralus 23 Nov 2026 22:4x). Keep this the last section.
 rec['disposable_vanilla_multi_round']=disposable_launchers_1123.check(t,ok,a.vanilla)
+import osama_mh6_recon_back_1204;osama_mh6_recon_back_1204.apply(t,g,ok,rec)   # MH-6 Little Bird Recon back in Special Operations Forces (Osama 4 Dec 07:0x); its own old row Id, before the first reserved scope seals live rows
 # The game's WeaponCoverage rule on the patches this build writes: one weapon row without an ammo row and the game applies NO Freedom Arrow data
 # (0.9.7-dev.1 / SRAW A, Lateralus 24 Nov 18:0x). See weapon_coverage_check.py.
 import weapon_coverage_check;rec['weapon_coverage_rows']=weapon_coverage_check.check(t,patches,ok)
