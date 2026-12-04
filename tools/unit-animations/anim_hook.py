@@ -50,6 +50,11 @@ REJECT = {
     'PLA Catalogue HQ-12 / KS-1': 'HQ-12: missile points down',
     'PLA HQ-13 SHORAD': 'HQ-13',
     'Abrams X': 'Abrams X (Osama 2 Dec 00:5x "and remove from the Abrams X")',
+    # Osama 3 Dec 21:4x ("the glass has camo on it"): the CSK-181 window fix (csk181-win-1201, staged since 2 Dec) changed m_csk181_*, so the
+    # 1.2.7 rig step skipped these two, but focolate's 1.2.8 kit then wrote its own pre-fix copies (camo through the windows) over them. Held:
+    # the plain, fixed model ships until the kit is re-rigged on the new mesh.
+    'PLA CSK-181 Transport': 'CSZ-181 / CTL-181 transport: window fix + new layers (Osama 3 Dec), kit copies are pre-fix',
+    'PLA Catalogue CSK-181': 'CSK-181 catalogue card: same m_csk181 model as the transport',
 }
 # Osama 2 Dec 2026 00:4x (thread 1567745029781454889): "all preview units do not get animations". Every rigged unit whose only cards are in the
 # Preview specs (23 Blue Dragon, 24 France, 25 Germany, 80 United Kingdom); none of them has a card outside those specs (checked 2 Dec).
