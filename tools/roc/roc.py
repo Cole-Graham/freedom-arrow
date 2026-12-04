@@ -424,6 +424,7 @@ def apply(t, g, ok, rec):
     ok(len(dmr) == 1 and abs(rate(dmr[0]) / 60 * 3.1 - 1.0) < 0.001, ('T112 DMR DPS 1.0', dmr))
     lt = [t['AmmunitionsJson'][r['AmmunitionId']] for r in rows('WeaponAmmunitionsJson', UnitId=res['ROC Thunderbolt-2000']['unit']) if t['WeaponsJson'][r['WeaponId']]['HUDName'] == 'MK30 180mm']
     ok([(a['HUDName'], a['GroundRange'], a['SupplyCost']) for a in lt] == [('180mm HE', 2300.0, 280.0)], ('Thunderbolt-2000 180mm range / supply', lt))
+    ok({t['WeaponsJson'][r['WeaponId']]['AudioPreset'] for r in m39} == {t['WeaponsJson'][241]['AudioPreset']} == {'WEAPON_SOUND_PRESET_AIR_PLANEGUN_GSH301'} and t['WeaponsJson'][88]['AudioPreset'] == 'WEAPON_SOUND_PRESET_AIR_PLANEGUN_M61', 'M39A2 fires with the GSh-30-1 sound; vanilla M61 88 keeps its own')
     ok([(r['Quantity'], t['AmmunitionsJson'][r['AmmunitionId']].get('HUDMultiplier')) for r in m39] == [(56, 10)], ('F-5F M39A2 560 card rounds', [r['Quantity'] for r in m39]))
     ab = t['AbilitiesJson'][RESUPPLY['ability']]; ok(ab.get('ResupplyPoints') == 250, ('resupply row 109 = 250 points', ab.get('ResupplyPoints')))
     for card in RESUPPLY['cards']:
@@ -963,7 +964,9 @@ VEH = {
                    'ui': [('AIM-9 Sidewinder', 'TC-1 Sky Sword I'), ('AIM-120 AMRAAM', 'TC-2 Sky Sword II'), ('AIM-9', 'TC-1'), ('AIM-120', 'TC-2')]},
     # ROC checklist 30 Nov (Tim Gery 02:1x, #roc: "F5E remove ECM"): no ECM pod slot, and the default ECM becomes the x1.0 row with the same flares.
     # Tim Gery 2 Dec 22:5x (#roc): "Adjust the F-5E's M39A2 cannon ammunition to 560 rounds": 56 x HUDMultiplier 10 (was 51, the F-16C's M61 load).
-    'ROC F-5F': {'rename': {88: 'M39A2 20mm'}, 'weapon_set': {'M39A2 20mm': {'TimeBetweenShotsInBurst': M39_SHOT_GAP}}, 'rounds': {'M39A2 20mm': 56},
+    # Tim Gery 4 Dec 00:4x (#roc): "Change the sound effects of the M39A2 cannon to those of the GSh-30-1": firing sound = weapon AudioPreset
+    # (M61 -> the GSh-30-1's, vanilla rows 120 / 241). Round 295 impact sound and all visual effects unchanged.
+    'ROC F-5F': {'rename': {88: 'M39A2 20mm'}, 'weapon_set': {'M39A2 20mm': {'TimeBetweenShotsInBurst': M39_SHOT_GAP, 'AudioPreset': 'WEAPON_SOUND_PRESET_AIR_PLANEGUN_GSH301'}}, 'rounds': {'M39A2 20mm': 56},
                  'drop': {118, 393, 394, 373}, 'no_ecm': True},
     'ROC F-16A': {'rename': {118: ('Sparrow', 371)}, 'drop': {230, 387, 393, 394, 373},
                   'ui': [('AIM-120 AMRAAM', 'AIM-7 Sparrow'), ('AIM-120', 'AIM-7')]},
