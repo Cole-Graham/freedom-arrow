@@ -221,7 +221,9 @@ public sealed partial class Prototype
     // OnGUI, every event (a button needs the mouse events): the READY button under the deployment banner, players only
     static void DrawReadyButton()
     {
-        if(DeployPanelShown)return;   // the HUD panel (DeployPanel.cs) has the button
+        // the HUD panel (DeployPanel.cs) has the button. Lateralus 3 Dec 21:3x: the old IMGUI button showed while the Escape menu was open,
+        // because the panel hides for menus and this check only looked at "shown"; now any panel built for this battle stands in for it.
+        if(DeployPanelShown||DeployPanelBuilt)return;
         if(InReplay()){DrawReplayReady();return;}
         if(readyEnded||!readyHub||joinedRunning||readySession==IntPtr.Zero)return;
         if(OnlineSetupLeft()==null)return;

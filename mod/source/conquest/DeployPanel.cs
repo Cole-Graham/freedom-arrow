@@ -21,6 +21,7 @@ public sealed partial class Prototype
     static TextMeshProUGUI dpLabel,dpClock,dpCount;static Image dpAccent,dpBtn,dpBtnFrameT,dpCheck;static RectTransform dpBtnRoot;
     static readonly List<Image> dpCircles=new();static int dpCirclesA=-1,dpCirclesB=-1;
     static Sprite dpDot,dpRing,dpCorner;static Texture2D dpPatch;
+    internal static bool DeployPanelBuilt=>!dpFailed&&dpRoot!=null&&!dpRoot.WasCollected;
     internal static bool DeployPanelShown=>dpRoot!=null&&!dpRoot.WasCollected&&dpRoot.gameObject.activeSelf;
     static readonly Color Cyan=new(0.25f,0.88f,1f),Amber=new(1f,0.82f,0.24f),TeamA=new(0.16f,0.45f,0.78f),TeamB=new(0.75f,0.19f,0.19f),
         PanelBg=new(0.065f,0.07f,0.08f,0.88f),Edge=new(1,1,1,0.32f),ReadyGreen=new(0.2f,0.56f,0.29f,0.96f),ReadyEdge=new(0.45f,0.88f,0.53f,1f);
