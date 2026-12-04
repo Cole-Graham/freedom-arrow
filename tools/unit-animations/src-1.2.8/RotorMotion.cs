@@ -22,6 +22,9 @@ internal static class RotorMotion
         internal Quaternion Rest, VisualRest;
         internal Vector3 SourceAxis, Axis;
         internal float VisualSpeed;
+        internal EntityBinder Binder;
+        internal bool Battle;
+        internal float NextLookup;
     }
     private static readonly Dictionary<(int,string),Rotor> Rotors=new();
     private static readonly List<(int,string)> Gone=new();
@@ -229,17 +232,30 @@ internal static class RotorMotion
         pitch.localRotation=Quaternion.AngleAxis(elevation,Vector3.forward);
     }
 
-    private static bool TryCabinEntity(Cabin c,out Entity entity)
+    private static bool TryCabinEntity(Cabin c,out Entity entity)=>TryBattleEntity(c.Root,ref c.Binder,out entity);
+
+    private static bool TryBattleEntity(Transform root,ref EntityBinder binder,out Entity entity)
     {
         entity=default;
-        if(c.Binder && c.Binder.TryGetEntity(out entity) && entity.IsAlive && entity.Has<UnitBattleInfoSetComponent>())return true;
-        foreach(var candidate in c.Root.GetComponentsInChildren<EntityBinder>(true)){
+        if(binder && binder.TryGetEntity(out entity) && entity.IsAlive && entity.Has<UnitBattleInfoSetComponent>())return true;
+        foreach(var candidate in root.GetComponentsInChildren<EntityBinder>(true)){
             if(!candidate || !candidate.TryGetEntity(out entity) || !entity.IsAlive || !entity.Has<UnitBattleInfoSetComponent>())continue;
-            c.Binder=candidate;
+            binder=candidate;
             return true;
         }
-        c.Binder=c.Root.GetComponentInParent<EntityBinder>();
-        return c.Binder && c.Binder.TryGetEntity(out entity) && entity.IsAlive && entity.Has<UnitBattleInfoSetComponent>();
+        binder=root.GetComponentInParent<EntityBinder>();
+        return binder && binder.TryGetEntity(out entity) && entity.IsAlive && entity.Has<UnitBattleInfoSetComponent>();
+    }
+
+    // FA (Osama 3 Dec: "Take off the helicopters spinning in armory"): a visual rotor turns only on a battle unit.
+    // Arsenal and Armory models have no battle entity, so their blades stay at rest. Checked once a second until found.
+    private static bool InBattle(Rotor r)
+    {
+        if(r.Battle || Time.unscaledTime<r.NextLookup)return r.Battle;
+        r.NextLookup=Time.unscaledTime+1f;
+        try{r.Battle=TryBattleEntity(r.Root,ref r.Binder,out _);}
+        catch(Exception error){MelonLogger.Warning("FA rotor battle lookup: "+error.Message);r.NextLookup=Time.unscaledTime+10f;}
+        return r.Battle;
     }
 
     private static void UpdateCabins()
@@ -310,6 +326,7 @@ internal static class RotorMotion
             if(!r.Root.gameObject.activeInHierarchy)continue;
             if (r.VisualSpeed != 0)
             {
+                if(!InBattle(r)){r.Target.localRotation=r.VisualRest;continue;}
                 float phase=(float)((Time.timeAsDouble*r.VisualSpeed)%360d);
                 r.Target.localRotation=Quaternion.AngleAxis(phase,r.Axis)*r.VisualRest;
                 continue;

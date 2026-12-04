@@ -31,6 +31,13 @@ Nothing in the game data changes: the add-on only moves parts of our replacement
 - The store is deck-only. If it is lost, a release build stops (it cannot put the originals back); rebuild it from any Assets
   package made before the add-on (0.2.124 or older) by extracting the rig source files under their sha256.
 - `SCOPE = ('PLA ',)` limits it to China again.
+- `FAUnitAnimationPivots.dll` is our build of `src-1.2.8` (one FA change, below), not focolate's binary 2e18c272. Rebuild after a source change:
+  `dotnet build src-1.2.8/FAUnitAnimationPivots.csproj -c Release -p:GameRoot=<game dir>` and copy the DLL over. Apart from that change,
+  it differs from his binary only by compiler version.
+- Rotors in the Armory (Osama 3 Dec: "Take off the helicopters spinning in armory"): `RotorMotion.Tick` turned every visual rotor
+  (`visual-main` 335 deg/s, `visual-tail` 755 deg/s) at all times, Arsenal and Armory too. `InBattle` now turns one only when the model has
+  a battle entity (`UnitBattleInfoSetComponent`, the same lookup the Z-11WB cabin gun uses), checked once a second; otherwise the blades stay
+  at rest. Rotors that follow a native transform are unchanged. Not yet checked in game.
 - Not rigged yet: PLA Shaanxi HMV3, HMV3 Cargo, Catalogue ZBD-05, SX2190, ZBL-191 HJ-10, PHZ-11.
 
 ## Verified (30 Nov 2026, against Assets 0.2.124)
