@@ -969,7 +969,11 @@ VEH = {
                      # Tim Gery 3 Dec 19:5x: radar back (mobile 60), so the option B Sosna ranges go: TC-1L 1050 / 775 raw again (2100 / 1550 m, 3150 m with the radar).
                      'weapon_set': {'TC-1L': {'CanShootOnTheMove': True}}},
     'ROC Land Sword II': {'rename': {619: 'TC-2 SAM', 620: 'TC-2 SAM'}, 'ammo': {'AMRAAM': 'TC-2 Sky Sword II'}, 'drop': {621, 620},   # 19:1x: only 4x TC-2
-                          'ui': [('AIM-120', 'TC-2')]},
+                          'ui': [('AIM-120', 'TC-2')],
+                          # Tim Gery 3 Dec 20:3x (#roc): "Change the TC2 SAM speed to 2400": the card shows 2x MaxSpeed (HJ-10 150 = 300 m/s),
+                          # so MaxSpeed 600 -> 1200. Acceleration 300 -> 600 too: 300/s for BurnTime 3.35 s tops out at 1005 and never reaches
+                          # 1200; at 600/s it reaches top speed after 2 s, as before. Table ranges (1100 / 900 raw) unchanged.
+                          'ammo_scale': {'TC-2 Sky Sword II': {'MaxSpeed': 2, 'Acceleration': 2}}},
     # Shawn 27 Nov 19:1x: "No M240 on Tien Kung III", "Duplicate this to Tien Kung III" (PAC-3 MSE: no self-defence weapon, default armour)
     # Shawn 28 Nov 02:3x: "Duplicate the data of PAC-2 to TK-III but with Final Homing", "TK-III only has 4 x Missiles, no other options",
     # "The Price of Tien Kung III becomes 240": PAC-2 4-missile launcher, the PAC-2 round with the PAC-3 round's seeker, no option rows, 240 pts.

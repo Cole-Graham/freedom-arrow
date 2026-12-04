@@ -1412,6 +1412,14 @@ if _ant:
        and not any(x['Id'] in _heli['radarExempt'] for x in _tc),
        ('Antelope mobile radar 60, TC-1L 1050/775 raw, on the move, radar trait',_antab,[(x['Id'],x['LowAltRange'],x['HighAltRange'],x.get('Seeker')) for x in _tc]))
     print('ANTELOPE',_ant[0],'TC-1L',[(x['Id'],x['LowAltRange'],x['HighAltRange']) for x in _tc])
+# Tim Gery 3 Dec 20:3x (#roc, roc.py): Land Sword II TC-2 SAM speed 2400 on the card = MaxSpeed 1200, Acceleration 600. Dev builds only (ROC rows).
+_lsw=[u for u,v in U.items() if v and v.get('HUDName')=='Land Sword II']
+if _lsw:
+    _t2=[_A[r['AmmunitionId']] for r in _WA.values() if r and r.get('UnitId')==_lsw[0] and _A[r['AmmunitionId']]['HUDName']=='TC-2 Sky Sword II']
+    ok(_t2 and all((x['MaxSpeed'],x['Acceleration'],x['BurnTime'],x['LowAltRange'],x['HighAltRange'])==(1200.0,600.0,3.35,1100.0,900.0) for x in _t2)
+       and not [r for r in _WA.values() if r and r['AmmunitionId'] in {x['Id'] for x in _t2} and r['UnitId']!=_lsw[0]],
+       ('TC-2 SAM 1200 / 600, Land Sword II only',[(x['Id'],x['MaxSpeed'],x['Acceleration']) for x in _t2]))
+    print('TC-2 SAM',[(x['Id'],x['MaxSpeed'],x['Acceleration'],x['BurnTime']) for x in _t2])
 rec['verified']='data checks only'
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)
 rec.update(version=V,base=PREV,base_sha256=BASE,checks=checks,verified='data checks only')
