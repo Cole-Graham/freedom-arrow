@@ -983,7 +983,10 @@ VEH = {
                              # Tim Gery 2 Dec 22:5x (#roc): "the maximum range of the 180mm configuration ... adjusted to 4,600m, and the resupply
                              # value for a single rocket has been changed from 580kg to 280kg": the card shows 2x the stored range
                              # (docs/engine/missile-flight.md), so GroundRange 2900 -> 2300; SupplyCost 580 -> 280. Own '180mm HE' copy only.
-                             'ammo_scale': {'180mm HE': {'GroundRange': 2300 / 2900, 'SupplyCost': 280 / 580}}},
+                             'ammo_scale': {'180mm HE': {'GroundRange': 2300 / 2900, 'SupplyCost': 280 / 580}},
+                             # Tim Gery 3 Dec 20:0x (#roc): the 27x 180mm option renamed the card "M270A1 ATACMS" (the M270A1 ATACMS option's
+                             # ReplaceUnitName); "change it back to Thunderbolt-2000": no rename (None, as on 1858 vanilla options).
+                             'option_set': {'27x 180mm HE': {'ReplaceUnitName': None}}},
     # Shawn 27 Nov 19:0x: "数据参考PT-76主炮的数据" - the gun is a copy of the PT-76 D-56TS 76mm (weapon 321) and fires the PT-76's own rows
     # (76mm HEAT / 76mm HE, shared, not copied); was a 105mm M68E1 copy with renamed rounds.
     'ROC M41D': {'rename': {579: ('M32K1 76mm', 321)}, 'drop': {257}, 'ui_auto': True, 'hp': 10},   # no Shillelagh: one gun option; Osama 29 Nov 03:3x: 10 HP
@@ -1184,6 +1187,10 @@ def vehicles(t, g, ok, res, rows):
                         for r in rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=w):
                             h = A[r['AmmunitionId']]['HUDName'].strip(); n[h] = n.get(h, 0) + r['Quantity']
                 if n: g.put('OptionsJson', o['Id'], {'UIName': ', '.join(f'{q}x {h}' for h, q in n.items())})
+        for ui, fields in spec.get('option_set', {}).items():   # fields on an option, found by its final UIName
+            hit = [o for o in opts(uid) if (t['OptionsJson'][o['Id']].get('UIName') or '') == ui]
+            ok(len(hit) == 1, (card, 'option_set: option not found once', ui, len(hit)))
+            for o in hit: g.put('OptionsJson', o['Id'], dict(fields))
         if spec.get('cost_factor'):
             c = int(round(t['Units'][uid]['Cost'] * spec['cost_factor'] / 5) * 5); g.put('Units', uid, {'Cost': c}); res[card]['cost'] = c
         # 6b. armour from another unit (CM-11 / CM-12 = M10 Booker, Shawn 27 Nov 19:0x): the card's own armour copies take the donor's values, and
