@@ -1,0 +1,83 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using HarmonyLib;
+using Il2CppBrokenArrow.Client.Ecs.UI.Menu.Arsenal.ArmyBuilder;
+using MelonLoader;
+using MelonLoader.Utils;
+using UnityEngine;
+using UnityEngine.UI;
+namespace FreedomArrow;
+// NEW tag on new US / Russian units (Osama 3 Dec 2026, thread 1573561286803980289: "Basically it shows new on US and Russian units that we added
+// from vanilla. When they click on it, it dissappears"; "Preview units don't count"; "New factions don't need this"). The unit list is
+// tools/pla-specs/unit_labels.py, written to UserData/FreedomArrow/unit-labels.json by the build.
+// The Armory unit list, the deck slots and their transports are all DeckUnitButton; every fill and refill goes through DeckUnitButton.BaseInit(unitId)
+// (RVA 0x5F21F0, 7 direct callers, all in DeckUnitButton / DeckCategory / DeckCategoryManager), so a postfix there shows the tag on the top left of
+// the unit picture, or hides it on a reused button. Menu code only: nothing here runs in battle.
+// A click clears the tag for that player: DeckCategoryManager.OnSelectedUnitButton (Armory list) and DeckCategory.OnSlotSelection (deck slot) are
+// UI event handlers (GameObject parameter, no inlining by a direct caller). Cleared units are kept in UserData/FreedomArrow/player/seen-new-units.json;
+// that file is not in the package, so the launcher leaves it alone on updates. Tag picture: tools/card-icons/new_unit_tag.py.
+static class UnitLabels
+{
+    static readonly HashSet<int> units=new(),seen=new();
+    static readonly Dictionary<IntPtr,(GameObject go,int id)> badges=new();
+    static Sprite tag;static bool broken;static int logs;static string seenPath;
+    const string Name="FaNewUnitTag";
+    public static void Install(HarmonyLib.Harmony h,string root)
+    {
+        try
+        {
+            var path=Path.Combine(root,"unit-labels.json");
+            if(!File.Exists(path)){MelonLogger.Msg("FREEDOM_ARROW_UNIT_LABELS: no unit-labels.json, so no NEW tags");return;}
+            foreach(var (id,_) in JsonNode.Parse(File.ReadAllText(path))!["units"]!.AsObject())units.Add(int.Parse(id));
+            seenPath=Path.Combine(root,"player","seen-new-units.json");
+            try{if(File.Exists(seenPath))foreach(var id in JsonSerializer.Deserialize<int[]>(File.ReadAllText(seenPath))!)seen.Add(id);}
+            catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_UNIT_LABELS: seen list unreadable, all tags shown again. "+e.Message);}
+            tag=LauncherClassCard.Load("FA_TAG_NEW.png");
+            h.Patch(AccessTools.Method(typeof(DeckUnitButton),"BaseInit"),postfix:new HarmonyMethod(typeof(UnitLabels),nameof(AfterFill)));
+            h.Patch(AccessTools.Method(typeof(DeckCategoryManager),"OnSelectedUnitButton"),postfix:new HarmonyMethod(typeof(UnitLabels),nameof(AfterClick)));
+            h.Patch(AccessTools.Method(typeof(DeckCategory),"OnSlotSelection"),postfix:new HarmonyMethod(typeof(UnitLabels),nameof(AfterClick)));
+            MelonLogger.Msg($"FREEDOM_ARROW_UNIT_LABELS installed: NEW on {units.Count} units, {units.Count(u=>seen.Contains(u))} already clicked");
+        }
+        catch(Exception e){MelonLogger.Error("FREEDOM_ARROW_UNIT_LABELS_FAILED: no NEW tags. "+e.Message);}
+    }
+    static void AfterFill(DeckUnitButton __instance,int __0)
+    {
+        if(broken||__instance==null)return;
+        try
+        {
+            var icon=__instance._unitIcon;if(icon==null)return;
+            bool show=units.Contains(__0)&&!seen.Contains(__0);
+            var t=icon.transform.Find(Name);
+            if(t==null)
+            {
+                if(!show)return;
+                var go=new GameObject(Name);var rt=go.AddComponent<RectTransform>();rt.SetParent(icon.transform,false);
+                rt.anchorMin=rt.anchorMax=rt.pivot=new Vector2(0f,1f);rt.anchoredPosition=new Vector2(3f,-3f);rt.sizeDelta=new Vector2(36f,15f);
+                var img=go.AddComponent<Image>();img.sprite=tag;img.raycastTarget=false;img.preserveAspect=true;t=go.transform;
+            }
+            t.gameObject.SetActive(show);
+            badges[t.gameObject.Pointer]=(t.gameObject,__0);
+            if(show&&logs++<5)MelonLogger.Msg($"FREEDOM_ARROW_UNIT_LABELS: NEW on unit {__0}");
+        }
+        catch(Exception e){broken=true;MelonLogger.Error("FREEDOM_ARROW_UNIT_LABELS_FAILED: NEW tags off. "+e.Message);}
+    }
+    static void AfterClick(GameObject __0)
+    {
+        if(broken||__0==null)return;
+        try
+        {
+            var b=__0.GetComponent<DeckUnitButton>()??__0.GetComponentInParent<DeckUnitButton>();
+            var id=b?.Unit?.Id??0;
+            if(!units.Contains(id)||!seen.Add(id))return;
+            Directory.CreateDirectory(Path.GetDirectoryName(seenPath)!);
+            File.WriteAllText(seenPath,JsonSerializer.Serialize(seen.OrderBy(x=>x)));
+            foreach(var (key,(go,unit)) in badges.ToList())
+            {
+                if(go==null){badges.Remove(key);continue;}
+                if(unit==id)go.SetActive(false);
+            }
+            MelonLogger.Msg($"FREEDOM_ARROW_UNIT_LABELS: unit {id} clicked, NEW cleared");
+        }
+        catch(Exception e){broken=true;MelonLogger.Error("FREEDOM_ARROW_UNIT_LABELS_FAILED: NEW tags off. "+e.Message);}
+    }
+}

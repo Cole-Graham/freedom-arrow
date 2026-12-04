@@ -1,0 +1,45 @@
+"""NEW tag on the unit cards of the Armory and the deck builder (UnitLabels.cs).
+Osama 3 Dec 2026, thread 1573561286803980289: "Basically it shows new on US and Russian units that we added from vanilla. When they click on it,
+it dissappears"; "Preview units don't count"; "New factions don't need this this is to point out new units in the old factions";
+"Add to the next dev build and before launching that to live make sure we confirm that it works".
+NEW_UNITS is the one list. Osama picked it on 3 Dec 20:0x-20:1x PST from the US and Russian units whose ID is not in vanilla: splits and
+copies of vanilla units (recon helicopters, BARS / Tigr Kornet, T-80BVM ...) and units vanilla already had (M10, M8, Sprut, PRP-5G,
+Object 787) are not on it. When a new unit is added to the US or Russia, add its ID here.
+The build writes UserData/FreedomArrow/unit-labels.json and refuses an ID whose name changed or that no US or Russian card offers."""
+import json
+NEW_UNITS = {
+    # USA
+    964: 'Abrams X', 965: 'B-21 Raider', 742: 'EA-18G Growler', 6027: 'F-111F Aardvark', 6026: 'F-15SE Silent Eagle',
+    981: 'F-21 Super Tomcat', 741: 'F-35C', 1305: 'LRHW Dark Eagle', 749: 'M1299 Iron Thunder', 788: 'M728 CEV',
+    984: 'MGM-166 LOSAT', 969: 'X-47B', 1307: 'XQ-58A Valkyrie', 982: 'YF-23 Black Widow II',
+    # Russia
+    985: 'Object 640 Black Eagle', 980: 'Su-47 Berkut', 970: 'Su-57D', 950: 'Su-75 Checkmate',
+}
+C = 'UserData/FreedomArrow/constants/'
+OLD_FACTIONS = (1, 2)   # CountriesJson: 1 Russia, 2 USA
+
+
+def table(read, vanilla, field, file):
+    t = {int(r['Id']): r for r in json.loads(open(f'{vanilla}/{field}.json', encoding='utf-8').read())}
+    for k, p in (json.loads(read(C + file) or b'{}')).items():
+        if p is None: t.pop(int(k), None); continue
+        t[int(k)] = {**t.get(int(k), {}), **p, 'Id': int(k)}
+    return t
+
+
+def labels(read, vanilla):
+    """read(package path) -> bytes or None. Checks every listed unit, returns unit-labels.json."""
+    U = table(read, vanilla, 'Units', 'units.json')
+    S = table(read, vanilla, 'SpecializationsJson', 'specializations.json')
+    SA = table(read, vanilla, 'SpecializationAvailabilitiesJson', 'specialization_availabilities.json')
+    offered = {r['UnitId'] for r in SA.values() if S.get(r.get('SpecializationId'), {}).get('CountryId') in OLD_FACTIONS}
+    bad = [(i, n, U.get(i, {}).get('HUDName')) for i, n in NEW_UNITS.items() if U.get(i, {}).get('HUDName') != n or i not in offered]
+    assert not bad, f'NEW tag list (unit_labels.py) does not match the unit tables: {bad}'
+    return (json.dumps({'units': {str(i): n for i, n in sorted(NEW_UNITS.items())}}, indent=1, ensure_ascii=False) + '\n').encode()
+
+
+if __name__ == '__main__':
+    # unit_labels.py PACKAGE.bamod VANILLA_DIR: check the list against a package
+    import sys, zipfile
+    z = zipfile.ZipFile(sys.argv[1]); names = set(z.namelist())
+    print(labels(lambda k: z.read(k) if k in names else None, sys.argv[2]).decode())
