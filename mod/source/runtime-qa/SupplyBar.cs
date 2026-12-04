@@ -26,7 +26,8 @@ static class SupplyBar
     static readonly Color Empty=new(0f,0f,0f,0.55f);
     static bool broken,checkedTypes,sizeLogged;static float next;static int errors;
     static IntPtr world;static EntitySet units;
-    sealed class Bar{public GameObject Root;public RectTransform Rt,Inner,FillRt;public Image FillImg;public IntPtr Label;}
+    sealed class Bar{public GameObject Root;public RectTransform Rt,Inner,FillRt;public Image FillImg;public IntPtr Label;
+        public readonly List<RectTransform> Divs=new();public float DivMax=-1,InnerPx,PxPerUnit,Line;}
     static readonly Dictionary<int,Bar> bars=new();
     static readonly HashSet<int> seen=new();
     // Lateralus 3 Dec 15:1x (dev.3: "the new supply capacity doesn't seem to fill up double the starting capacity"): the log had no supply
@@ -76,6 +77,7 @@ static class SupplyBar
                 // 0.9.11-dev.2 (Lateralus 3 Dec 14:5x, screenshot: big green squares): Layout returned before sizing every time, so each bar kept
                 // Unity's default 100 x 100 rect on the label. A bar is now shown only after Layout has sized it.
                 bool sized=Layout(b,border.rectTransform);
+                if(sized)Dividers(b,max);
                 b.FillRt.anchorMax=new Vector2(1f,ratio);
                 if(b.Root.activeSelf!=sized)b.Root.SetActive(sized);
             }
@@ -125,6 +127,34 @@ static class SupplyBar
         rt.anchorMin=rt.anchorMax=new Vector2(0f,1f);rt.pivot=new Vector2(1f,1f);
         rt.sizeDelta=new Vector2(px(RefWidth,3f),px(RefHeight,10f));rt.anchoredPosition=new Vector2(-px(RefGap,1f),0f);
         b.Inner.offsetMin=new Vector2(outline,outline);b.Inner.offsetMax=new Vector2(-outline,-outline);
+        float barPx=Mathf.Max(10f,Mathf.Round(RefHeight*k)),linePx=Mathf.Max(1f,Mathf.Round(RefOutline*k));
+        b.PxPerUnit=pxPerUnit;b.Line=outline;b.InnerPx=barPx-2f*linePx;
         return true;
+    }
+    // Lateralus 3 Dec 17:2x: a black divider every 250 supply, the bar keeps its 6 x 35 size and the leftover top segment stays
+    // (800 = 3 full + 0.2, 1600 = 6 full + 0.4). Dividers are outline-thick and snapped to whole screen pixels, drawn over the fill.
+    const float Segment=250f;
+    static void Dividers(Bar b,float max)
+    {
+        int n=0;for(float v=Segment;v<max-0.5f;v+=Segment)n++;
+        if(b.DivMax!=max||b.Divs.Count!=n)
+        {
+            foreach(var d in b.Divs)if(d!=null)UnityEngine.Object.Destroy(d.gameObject);
+            b.Divs.Clear();
+            for(int i=0;i<n;i++)
+            {
+                var g=new GameObject("Div");var rt=g.AddComponent<RectTransform>();rt.SetParent(b.Inner,false);
+                var im=g.AddComponent<Image>();im.color=Color.black;im.raycastTarget=false;
+                rt.anchorMin=new Vector2(0f,0f);rt.anchorMax=new Vector2(1f,0f);rt.pivot=new Vector2(0.5f,0.5f);
+                b.Divs.Add(rt);
+            }
+            b.DivMax=max;
+        }
+        for(int i=0;i<b.Divs.Count;i++)
+        {
+            var rt=b.Divs[i];if(rt==null)continue;
+            float y=Mathf.Round(b.InnerPx*Segment*(i+1)/max)/b.PxPerUnit;
+            rt.sizeDelta=new Vector2(0f,b.Line);rt.anchoredPosition=new Vector2(0f,y);
+        }
     }
 }
