@@ -125,12 +125,6 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
         import map_labels;_since,_labels=map_labels.labels(V,built);k='UserData/FreedomArrow/map-labels.json'
         if k not in z.namelist() or z.read(k)!=_labels:override[k]=_labels
         print(f'map labels against {_since}:',json.loads(_labels)['maps'])
-    # Osama 3 Dec 2026: yellow NEW tag on the cards of units the comparison release did not offer (unit_labels.py, UnitLabels.cs).
-    if _vkey(V)>=_vkey('0.9.11-dev.1'):
-        import unit_labels;k='UserData/FreedomArrow/unit-labels.json'
-        _since,_ul=unit_labels.labels(V,lambda n:override[n] if n in override else z.read(n) if n in z.namelist() else None,VANILLA_DIR)
-        if k not in z.namelist() or z.read(k)!=_ul:override[k]=_ul
-        print(f'NEW unit tags against {_since}:',len(json.loads(_ul)['units']),'units')
     retired_scenarios=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/scenarios/') and not n.endswith('/') and n not in built]
     # 0.9.0-dev.43 (Osama 18 Nov: Delta loading screen 'third hand'): the loading folder is exact, so a replaced picture leaves the package.
     retired_scenarios+=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/loading/') and not n.endswith('/') and not (SRC/n).is_file()]
