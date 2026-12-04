@@ -43,7 +43,7 @@ CARDS = {
     # 9 reused US units
     'ROC M1167': ('M1167 HMMWV TOW', 6, 'Humvee TOW-2', None),
     'ROC JLTV': ('JLTV', 467, 'M-ATV', None),
-    'ROC M1A2T': ('M1A2T Abrams', 243, 'M1A2 SEP v2', 265),   # Shawn 28 Nov 19:5x: 250 -> 265, like the SEP v3 (Osama 27 Nov); Osama 29 Nov 03:3x: SEP v2 stat clone (was SEP v3 191)
+    'ROC M1A2T': ('M1A2T Abrams', 243, 'M1A2 SEP v2', 240),   # Tim Gery 4 Dec 03:4x (#roc): 265 -> 240. Shawn 28 Nov 19:5x: 250 -> 265, like the SEP v3 (Osama 27 Nov); Osama 29 Nov 03:3x: SEP v2 stat clone (was SEP v3 191)
     'ROC M109A5': ('M109A5', 247, 'M109A6 Paladin', None),                            # sheet: M109A5Ö (DLC2)
     'ROC M109A7': ('M109A7 Paladin', 162, 'M109A7 Paladin', None),
     'ROC OH-58D': ('OH-58D Kiowa Warrior', 267, 'OH-58D Kiowa Warrior', None),
@@ -962,9 +962,9 @@ DM63_PEN = {'PenetrationAtMinRange': 375 / 375, 'PenetrationAtGroundRange': 300 
 # Tim Gery 2 Dec 20:3x (#roc): "Change the main gun reload time for the M60A3, CM12, and CM11 ... to 3-5 seconds" (vanilla M68 5-6 s).
 # weapon_set: fields on the card's own weapon copies, by new name. The CM-11 gets its own M68E1 copy for this (weapon 11 is shared by the K1,
 # M48A5K, M60A1, M728 CEV and Type 74).
-# Tim Gery 4 Dec 01:5x (#roc): "Change the penetration of the KE-W A1 APFSDS to 475mm - 525mm": the M1A2T's own copy of the M829A3
-# (FA 550 close / 500 long; vanilla 800/500) -> 525 close / 475 long (higher at close range, as DM63_PEN). need_pen checks the result.
-KEW_PEN = {'PenetrationAtMinRange': 525 / 550, 'PenetrationAtGroundRange': 475 / 500}
+# Tim Gery 4 Dec 01:5x (#roc): "Change the penetration of the KE-W A1 APFSDS to 475mm - 525mm" (525 close / 475 long), replaced by
+# Tim Gery 4 Dec 03:4x (#roc): "update its ammunition penetration values to match those of the M829A1": pen_from copies both penetration
+# fields from the M829A1 APFSDS rows (M1A2 / M1A1HC, which must agree) at build time, so the KE-W A1 follows any later M829A1 change.
 M68_RELOAD = {'MagazineReloadTimeMin': 3.0, 'MagazineReloadTimeMax': 5.0}
 VEH = {
     # Shawn 28 Nov 12:2x: "No weapons for MTWV" (the MTV's self-defence weapon and armour-kit slots go).
@@ -1043,7 +1043,7 @@ VEH = {
     'ROC Hsiung Feng IIE': {'rename': {317: 'HF-IIE', 318: 'HF-IIE'}, 'ammo': {'9M728': 'HF-IIE'}, 'drop': {316, 711}, 'ui_auto': True},
     # Shawn's sheet row 30: "M1A2 SEP v3 (no APS)" - the Trophy / TUSK APS options go; Default, TUSK armor and TUSK2 armor stay.
     'ROC M1A2T': {'drop_options': r'APS', 'rename': {266: 'M256 120mm'}, 'ammo': {'M829A3 APFSDS': 'KE-W A1 APFSDS'}, 'need_round': 'KE-W A1 APFSDS',
-                  'ammo_scale': {'KE-W A1 APFSDS': KEW_PEN}, 'need_pen': {'KE-W A1 APFSDS': (525.0, 475.0)}},   # Osama 29 Nov 03:3x: 'Its ammo is KE-W A1 apfsds' (own copy of the SEP v2's APFSDS, stats unchanged)
+                  'pen_from': {'KE-W A1 APFSDS': 'M829A1 APFSDS'}},   # Osama 29 Nov 03:3x: 'Its ammo is KE-W A1 apfsds' (own copy of the SEP v2's APFSDS, stats unchanged)
     'ROC Chung Hsiang II': {'unarmed': True},
     # ROC checklist 30 Nov (Osama, #roc): "JLTV ... split into 2 units. JLTV and JLTV AT. JLTV AT replace the sniper with Javelin, and then another
     # loadout with the Carl Gustav M4", "JLTV keep the one with no one on top as a separate unit (just the mg)". The M-ATV frame puts a sniper
@@ -1259,6 +1259,14 @@ def vehicles(t, g, ok, res, rows):
             res[card]['hp'] = spec['hp']
         if spec.get('need_round'):
             ok(any(A[r['AmmunitionId']]['HUDName'].strip() == spec['need_round'] for r in rows('WeaponAmmunitionsJson', UnitId=uid)), (card, 'round missing', spec['need_round']))
+        PEN = ('PenetrationAtMinRange', 'PenetrationAtGroundRange')
+        for hud, src in spec.get('pen_from', {}).items():
+            want = {tuple(a[k] for k in PEN) for a in A.values() if a and a['HUDName'].strip() == src}
+            ok(len(want) == 1, (card, hud, 'pen_from source rows disagree or missing', src, want))
+            mine = {r['AmmunitionId'] for r in rows('WeaponAmmunitionsJson', UnitId=uid) if A[r['AmmunitionId']]['HUDName'].strip() == hud}
+            ok(mine and all(A[i]['Name'].startswith('ROC ') for i in mine), (card, hud, 'pen_from needs the card own round copy', mine))
+            for i in mine: g.put('AmmunitionsJson', i, dict(zip(PEN, next(iter(want)))))
+            spec.setdefault('need_pen', {})[hud] = next(iter(want)); res[card].setdefault('pen_from', {})[hud] = (src, next(iter(want)))
         for hud, (pmin, pgr) in spec.get('need_pen', {}).items():
             got = {(A[r['AmmunitionId']]['PenetrationAtMinRange'], A[r['AmmunitionId']]['PenetrationAtGroundRange'])
                    for r in rows('WeaponAmmunitionsJson', UnitId=uid) if A[r['AmmunitionId']]['HUDName'].strip() == hud}
