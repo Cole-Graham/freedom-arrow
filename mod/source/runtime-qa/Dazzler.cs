@@ -7,10 +7,6 @@ using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components;
 using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems;
 using Il2CppBrokenArrow.DataBase.Models;
 using Il2CppBrokenArrow.Shared.Ecs.Components;
-using Il2CppBrokenArrow.Client.Ecs.BattleSystem;
-using Il2CppBrokenArrow.Client.Ecs.GNetwork.Services;
-using Il2CppBrokenArrow.Client.Ecs.UI.HUD.Service;
-using Il2CppBrokenArrow.Client.Ecs.UI.HUD.Utils;
 using Il2CppDefaultEcs;
 using Il2CppGalaxyCoreCommon;
 using Il2CppInterop.Runtime;
@@ -38,13 +34,6 @@ namespace FreedomArrow;
 //    same laser as the aps"): the 99A coax (weapon 2009081) fires LSDW pulses, ammo with almost no damage and high StressDamage (native
 //    stress -> Shocked -> Panicked). Native targeting and firing; here only the beam per shot (same beam as the APS) and the log
 //    dazzler_laser_shot with the target's stress before the pulse lands. Weapons: laserWeapons in dazzler.json.
-// 5. LSDW optics crits (Osama 3 Dec 2026 17:5x, thread 1567745029781454889: "lsdw crits yellow optics after a few hits? And eventually red if
-//    they're hit several times? Let's say +10 times? For vehicles that is. And then for infantry it keeps it's current panic. For vehicles it
-//    does not panick", "Yellow on 5 for now"). On a hit by an opticsCrit.ammo pulse (dazzler.json) on a ground vehicle (Units.Type Vehicle 4;
-//    helicopters 8, planes 16 and infantry 2 keep the native hit): the pulse's StressDamage is 0 for that hit, the vehicle's laser hit count
-//    goes up, and at yellowHits / redHits its optics crit is raised to yellow (1) / red (2) in CriticalEffectComponent.CriticalEffectStatus,
-//    the same way the FA crit rules do it (conquest/CombatHooks.cs ApplyCrit: BuffUpdateComponent, NetworkUnitService.SendUnitGetCriticalEffect,
-//    HUD ByUnitState). A repair clears the crit; the next laser hit then starts the count again. Logs: dazzler_optics_crit.
 static unsafe class Dazzler
 {
     // Read from the game's metadata at install (BA 1.2.2 values 0xA4 / 0x108); the first main-thread hit cross-checks them again.
@@ -69,8 +58,6 @@ static unsafe class Dazzler
     static readonly ConcurrentQueue<Entity> laserFired=new();static bool fireHook;static int laserNoTarget;
     static readonly HashSet<ulong> boxLogged=new();
     static int grown,fires,beams,passes;
-    static HashSet<int> opticsAmmo=new();static int yellowHits=5,redHits=15,opticsLogged;static Ammunitions restoreStress;static float savedStress;
-    static readonly Dictionary<ulong,int> opticsHits=new();
     static Ammunitions restore,restoreDamage;static float savedDamage;static HashSet<int> laserAmmo=new();static int laserHits;
     static ulong Key(Entity e)=>Unsafe.As<Entity,ulong>(ref e);
     public static void Install(HarmonyLib.Harmony harmony,string root)
@@ -101,13 +88,6 @@ static unsafe class Dazzler
             catch(Exception x){DiagnosticLog.Write("dazzler_hud_failed",new{error=x.ToString()});MelonLogger.Error("FREEDOM_ARROW_DAZZLER_HUD_FAILED: APS button stays. "+x.Message);}
         }
         laserAmmo=j["laserAmmo"]?.AsArray().Select(x=>x!.GetValue<int>()).ToHashSet()??new();
-        var oc=j["opticsCrit"];
-        if(oc!=null&&NativeEcs.Compiled<CriticalEffectComponent>())
-        {
-            opticsAmmo=oc["ammo"]!.AsArray().Select(x=>x!.GetValue<int>()).ToHashSet();
-            yellowHits=oc["yellowHits"]?.GetValue<int>()??yellowHits;redHits=oc["redHits"]?.GetValue<int>()??redHits;
-            MelonLogger.Msg($"FREEDOM_ARROW_DAZZLER optics crit: ammo {string.Join(",",opticsAmmo)} on ground vehicles, yellow at {yellowHits} hits, red at {redHits}, no stress");
-        }
         stressOk=NativeEcs.Compiled<StressComponent>()&&NativeEcs.Compiled<TargetComponent>()&&NativeEcs.Compiled<WeaponComponent>();
         var b=j["beam"];
         if(b!=null)
@@ -215,7 +195,6 @@ static unsafe class Dazzler
         {
             var shell=__0;if(!shell.IsAlive||!shell.Has<HitComponent>())return;
             var h=NativeEcs.Read<HitComponent>(shell);
-            if(opticsAmmo.Count>0&&h.AmmoInfo!=null&&opticsAmmo.Contains(h.AmmoInfo.Id))LaserOptics(h.TargetEntity,h.AmmoInfo);
             // Laser pulse (Osama 03:44 "forcing it to fire when it does no damage"): the ammo row has a normal Damage so native targeting
             // scores and fires it like a gun; the damage is zero only while this hit is processed. StressDamage is a separate field.
             if(laserAmmo.Count>0)
@@ -249,33 +228,10 @@ static unsafe class Dazzler
     {
         if(restore!=null){restore.CanBeIntercepted=true;restore=null;}
         if(restoreDamage!=null){restoreDamage.Damage=savedDamage;restoreDamage=null;}
-        if(restoreStress!=null){restoreStress.StressDamage=savedStress;restoreStress=null;}
-    }
-    static void LaserOptics(Entity t,Ammunitions a)
-    {
-        if(!t.IsAlive||!t.Has<UnitComponent>())return;
-        var u=NativeEcs.Read<UnitComponent>(t).UnitData;if(u==null)return;
-        int type=(int)u.Type;if((type&4)==0||(type&(8|16))!=0)return;   // ground vehicles only
-        savedStress=a.StressDamage;a.StressDamage=0f;restoreStress=a;    // vehicles: no panic from the laser
-        if(!t.Has<CriticalEffectComponent>())return;
-        var status=NativeEcs.Read<CriticalEffectComponent>(t).CriticalEffectStatus;   // the snapshot shares the live dictionary
-        int cur=status[CriticalEffectTypes.Optics];ulong k=Key(t);
-        opticsHits.TryGetValue(k,out int n);
-        if(cur==0&&n>=yellowHits)n=0;   // repaired since its last laser crit: count again
-        opticsHits[k]=++n;
-        int want=n>=redHits?2:n>=yellowHits?1:0;
-        if(want<=cur)return;
-        status[CriticalEffectTypes.Optics]=want;
-        t.Enable<BuffUpdateComponent>();
-        GameServices.TryGetService<NetworkUnitService>(out var network,false);
-        network?.SendUnitGetCriticalEffect(ref t);
-        if(GameServices.TryGetService<HUDService>(out var hud,false)){hud._updateTypes.Add(HUDUpdateType.ByUnitState);hud._updateEntities.Add(t);}
-        if(opticsLogged++<60)MelonLogger.Msg($"FREEDOM_ARROW_DAZZLER optics crit {(want==2?"red":"yellow")} on {u.Name} after {n} laser hits; sent {network!=null}");
-        DiagnosticLog.Write("dazzler_optics_crit",new{t=Time.time,unit=u.Id,u.Name,hits=n,level=want,sent=network!=null});
     }
     static void Fail(Exception x)
     {
-        try{Restore();}catch{}restore=restoreDamage=restoreStress=null;
+        try{Restore();}catch{}restore=restoreDamage=null;
         failed=true;Volatile.Write(ref ready,new HashSet<ulong>());try{foreach(var b in live)Drop(b);live.Clear();}catch{}
         DiagnosticLog.Write("dazzler_failed",new{error=x.ToString()});MelonLogger.Error("FREEDOM_ARROW_DAZZLER_FAILED: native APS. "+x.Message);
     }
@@ -283,7 +239,7 @@ static unsafe class Dazzler
     {
         Volatile.Write(ref ready,new HashSet<ulong>());listedKeys=new();
         try{if(world!=null&&!world._isDisposed){unitSet?.Dispose();weaponSet?.Dispose();}}catch{}
-        world=null;unitSet=null;weaponSet=null;lasers.Clear();laserFired.Clear();laserShots.Clear();laserMags.Clear();listed.Clear();lastCount.Clear();lastHit.Clear();opticsHits.Clear();boxLogged.Clear();next=nextScan=0;
+        world=null;unitSet=null;weaponSet=null;lasers.Clear();laserFired.Clear();laserShots.Clear();laserMags.Clear();listed.Clear();lastCount.Clear();lastHit.Clear();boxLogged.Clear();next=nextScan=0;
         foreach(var b in live)Drop(b);live.Clear();
     }
     public static void LateUpdate()
