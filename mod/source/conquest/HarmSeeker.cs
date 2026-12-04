@@ -25,13 +25,16 @@ public sealed partial class Prototype
         if(Unsafe.SizeOf<Entity>()!=8||Unsafe.SizeOf<NullableEntity>()!=12)throw new InvalidOperationException($"Entity layout changed (Entity {Unsafe.SizeOf<Entity>()} bytes, Nullable {Unsafe.SizeOf<NullableEntity>()} bytes; expected 8 and 12)");
         Patch(typeof(SeekerSystem),"DropCurrentTarget",nameof(HarmDropBefore),null);
         Patch(typeof(SeekerSystem),"InternalUpdate",nameof(HarmSeekerUpdateBefore),null);
-        MelonLogger.Msg("FREEDOM_ARROW_HARM installed: a SEAD missile keeps its lock on a dark radar that stays within 25 world units of where it went dark");
+        MelonLogger.Msg("FREEDOM_ARROW_HARM installed: a SEAD missile keeps its lock on a dark radar that stays within "+ReleaseDistance+" world units of where it went dark");
     }
     // dev.44 kept the lock unconditionally, so a HARM followed a radar that switched off and drove away (Osama: wrong).
     // dev.45: the lock is kept only while the radar stays within ReleaseDistance of where it was when it went dark. Once it
     // moves further, the missile lets go (the game's own drop) and its aim point is set to that original spot, so it hits
     // where the radar was, not where it went. A dead target or a switch to a new target drops as in vanilla.
-    const float ReleaseDistance=25f;
+    // Lateralus 4 Dec 2026 12:0x PST: "lower the SEAD tracking to 18m" (was 25 since dev.45, 7 Nov). 18 world units = the stored blast radius
+    // of the 15-damage SEAD missiles (AGM-88, Kh-31P, Kh-58, YJ-91, LD-8A, TC-2A; 36 m on the card), so a radar that breaks the lock is also
+    // out of the blast at the old spot.
+    const float ReleaseDistance=18f;
     static readonly Dictionary<long,Vector3> harmKept=new();
     static bool harmReleasing;
     static long Key(Entity e)=>Unsafe.As<Entity,long>(ref e);
