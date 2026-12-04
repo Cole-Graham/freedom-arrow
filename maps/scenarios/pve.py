@@ -269,7 +269,7 @@ PIN_EXCEPTIONS={291,285,319,975}   # fighter-slot air-to-air loadouts, not the c
 # 3 Dec 2026: the bombers were in each other's decks (B-52H is Airborne, B-1B is Stryker Cavalry) and are swapped above. Neither Stryker
 # Cavalry nor Armored Brigade has a helicopter, so Chkalovsk keeps the AH-64D Longbow (Airborne) as its attack helicopter, the one card
 # from outside its two decks (queued_checks.py allows only the entries here).
-SPEC_EXCEPTIONS={('Chkalovsk vs USA',8)}
+SPEC_EXCEPTIONS={('Chkalovsk vs USA',8),('Airport vs Russia',240)}   # 240: BMPT moved to Mechanized (NightxBandit row 3, 4 Dec); the minute-4 wave keeps it
 # AI money is unlimited (Osama 19 Nov 2026 22:4x: "the AI gets access to everything ... no cap for points"); the live-unit cap and purchase
 # intervals still apply. Random whole-faction decks were asked for too, but held back for now (Osama 22:5x: "be conservative with the decks").
 TRANSPORT={57:41,60:253,62:22,63:180,66:82,70:180,72:392,75:184,108:141,109:142,110:141,111:141,112:141,117:254,119:212,122:216,126:212,127:365,130:253,132:141,133:254,134:254,146:41,150:392,351:82,353:254,370:41,372:212,398:365,399:365,401:365,407:180,408:180,416:184,419:212,449:33,459:253,701:22,1136:1228,1137:1228,1139:1228,1143:1228,1146:1228,1154:1248,1157:1248,1163:1248,1166:1230,1172:1064,1175:1064,1176:1064,1181:1230,1182:1076,1183:1076,1185:1076,1192:1076,1196:1079,1198:1079,1205:1079}
