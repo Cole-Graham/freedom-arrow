@@ -188,8 +188,29 @@ static class ModLobbyNoGroup
             if(sk!=null)h.Patch(sk,prefix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(SkirmishClicked)));
             else MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBY_LIST: PlayTabSkirmishButton.OnClick not found; Skirmish lobbies start listed");
             if(autoOff)MelonLogger.Error("FREEDOM_ARROW_MOD_LOBBY_LIST: an ArrowQueue member was not found; lobbies are not listed by themselves");
+            // Lateralus 3 Dec 2026 21:2x (screenshot: ArrowQueue's PICK THE MAP "No open lobby - you host a new 5x5 lobby" over his own lobby):
+            // that is ArrowQueue's matchmaking search, which only Flow.Begin starts. FA hid its FIND button, but ArrowQueue still restarts a search
+            // by itself 1.5 s after a lobby it was in closes while the player is not in a game lobby (Flow.Closed: "The host left - searching
+            // again"), and the hub then makes this player the host of a new 5v5 lobby. Flow.Begin without a lobby id is now let through only for
+            // ranked (r1v1 / rteam, the Ranked page's search); joining a listed lobby (Begin with its lobby id) and the ranked search are unchanged.
+            var begin=AccessTools.Method(flow,"Begin");T(out var aqMod,"ArrowQueue.Mod");pAqMode=aqMod==null?null:AccessTools.PropertyGetter(aqMod,"Mode");
+            if(begin!=null)h.Patch(begin,prefix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(NoAutoSearch)));
+            else MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBY_LIST: ArrowQueue Flow.Begin not found; ArrowQueue may still restart a search by itself");
         }
         MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_NO_GROUP installed: Mod Lobbies page without group and search, no OPEN TO THE SEARCH card in lobbies (Ranked keeps them)");
+    }
+    static MethodInfo pAqMode;
+    static bool NoAutoSearch(string lobbyId,string mode)
+    {
+        try
+        {
+            if(!string.IsNullOrEmpty(lobbyId))return true;   // joining a listed lobby
+            var m=mode??(pAqMode?.Invoke(null,null) as string)??"";
+            if(m.StartsWith("r",StringComparison.Ordinal))return true;   // ranked search
+            MelonLogger.Msg($"FREEDOM_ARROW_MOD_LOBBY_LIST: ArrowQueue search ({m}) not started; mod lobbies have no search (an automatic re-search after a lobby closed)");
+            return false;
+        }
+        catch{return true;}
     }
     static readonly string[] Hide={"FormatHead","Action","Status","GroupHead","Leave","GroupHint"};
     static void AfterBuild(Transform body)
