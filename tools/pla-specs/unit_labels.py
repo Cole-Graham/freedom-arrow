@@ -4,7 +4,7 @@ it dissappears"; "Preview units don't count"; "New factions don't need this this
 "Add to the next dev build and before launching that to live make sure we confirm that it works".
 NEW_UNITS is the one list. Osama picked it on 3 Dec 20:0x-20:1x PST from the US and Russian units whose ID is not in vanilla: splits and
 copies of vanilla units (recon helicopters, BARS / Tigr Kornet, T-80BVM ...) and units vanilla already had (M10, M8, Sprut, PRP-5G,
-Object 787) are not on it. M728 CEV removed 3 Dec 21:4x (Osama: "Cev is not a new unit by the way"); M1299 Iron Thunder removed 4 Dec 02:3x (Osama: "it's not its a split unit"); XM30 added 4 Dec 02:3x (Osama: "Xm30 isn't market new"); ZIL Karatel added 4 Dec 02:3x (Osama: "Zil karate is new"). When a new unit is added to the US or Russia, add its ID here.
+Object 787) are not on it. M728 CEV removed 3 Dec 21:4x (Osama: "Cev is not a new unit by the way"); M1299 Iron Thunder removed 4 Dec 02:3x (Osama: "it's not its a split unit"); XM30 added 4 Dec 02:3x (Osama: "Xm30 isn't market new"); ZIL Karatel added 4 Dec 02:3x (Osama: "Zil karate is new"); MaxxPro MRAP added 4 Dec 03:2x (Osama: "Maxxpro too"). When a new unit is added to the US or Russia, add its ID here.
 The build writes UserData/FreedomArrow/unit-labels.json and refuses an ID whose name changed or that no US or Russian card offers, as a card or as its transport.
 DEV tag (Osama 3 Dec 2026 20:3x: "add a green dev icon ... units that are in the dev build but will not be shipped in any live build or is
 queued to"): in a dev build, every unit a specialization offers (card or transport, any spec, any country) that the current live release does
@@ -14,7 +14,7 @@ import json
 NEW_UNITS = {
     # USA
     964: 'Abrams X', 965: 'B-21 Raider', 742: 'EA-18G Growler', 6027: 'F-111F Aardvark', 6026: 'F-15SE Silent Eagle',
-    981: 'F-21 Super Tomcat', 741: 'F-35C', 1305: 'LRHW Dark Eagle',
+    981: 'F-21 Super Tomcat', 741: 'F-35C', 1305: 'LRHW Dark Eagle', 1430: 'MaxxPro MRAP',
     984: 'MGM-166 LOSAT', 969: 'X-47B', 1307: 'XQ-58A Valkyrie', 982: 'YF-23 Black Widow II', 983: 'XM30',
     # Russia
     985: 'Object 640 Black Eagle', 980: 'Su-47 Berkut', 970: 'Su-57D', 950: 'Su-75 Checkmate', 973: 'ZIL Karatel Punisher',
