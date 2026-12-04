@@ -27,7 +27,7 @@ static class SupplyBar
     static bool broken,checkedTypes,sizeLogged;static float next;static int errors;
     static IntPtr world;static EntitySet units;
     sealed class Bar{public GameObject Root;public RectTransform Rt,Inner,FillRt;public Image FillImg;public IntPtr Label;
-        public readonly List<RectTransform> Divs=new();public float DivMax=-1,InnerPx,PxPerUnit,Line,LastValue=-1,ActiveUntil;}
+        public readonly List<RectTransform> Divs=new();public float DivMax=-1,InnerPx,PxPerUnit,Line,LastValue=-1,ActiveUntil;public Image Icon;public Color Tint;}
     static readonly Dictionary<int,Bar> bars=new();
     static readonly HashSet<int> seen=new();
     // Lateralus 3 Dec 15:1x (dev.3: "the new supply capacity doesn't seem to fill up double the starting capacity"): the log had no supply
@@ -79,6 +79,7 @@ static class SupplyBar
                 bool sized=Layout(b,border.rectTransform);
                 if(sized)Dividers(b,max);
                 b.FillRt.anchorMax=new Vector2(1f,ratio);
+                b.Tint=Level(ratio);b.FillImg.color=b.Tint;b.Icon=view.ResupplyIcon;
                 // Lateralus 3 Dec 17:3x: shown only while the vehicle is supplying/re-arming others or being refilled, and for 10 s after.
                 // Activity = its pool changed (handing out lowers it, a refill raises it) or the game flagged it as supplying this tick.
                 bool supplying=false;try{supplying=NativeEcs.Field<SupplyDataComponent,bool>(e,"SuppliedUnitsOnThisTick");}catch{}
@@ -162,5 +163,18 @@ static class SupplyBar
             float y=Mathf.Round(b.InnerPx*Segment*(i+1)/max)/b.PxPerUnit;
             rt.sizeDelta=new Vector2(0f,b.Line);rt.anchoredPosition=new Vector2(0f,y);
         }
+    }
+    // Lateralus 3 Dec 17:4x: "add a yellow when above 0.33 and below 0.66, and then make the bar use the same rule". The game colours the
+    // label's supply crate in LabelFacade.SetResupplyIconState (0x4DABA0): 0 = BAColors.Red, below 0.33 = Orange, else Green. FA adds
+    // Yellow from 0.33 to below 0.66, for the bar and the crate. That method takes a Nullable<float> (whose Harmony trampolines broke
+    // before), so the crate of each friendly IFV-style unit is recoloured in LateUpdate every frame (Paint), after the game's label update.
+    static Color Level(float r)=>r<=0f?Il2CppBrokenArrow.Client.Ecs.UI.BAColors.Red:r<0.33f?Il2CppBrokenArrow.Client.Ecs.UI.BAColors.Orange
+        :r<0.66f?Il2CppBrokenArrow.Client.Ecs.UI.BAColors.Yellow:Il2CppBrokenArrow.Client.Ecs.UI.BAColors.Green;
+    static bool paintOff;
+    public static void Paint()
+    {
+        if(paintOff||broken||bars.Count==0)return;
+        try{foreach(var b in bars.Values){var i=b.Icon;if(i!=null&&i.color!=b.Tint)i.color=b.Tint;}}
+        catch(Exception x){paintOff=true;MelonLogger.Warning("FREEDOM_ARROW_SUPPLY_BAR crate colour off: "+x.Message);}
     }
 }
