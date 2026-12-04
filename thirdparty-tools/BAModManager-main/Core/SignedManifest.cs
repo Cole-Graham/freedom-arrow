@@ -18,6 +18,13 @@ public static class SignedManifest
 #else
     public const string Url = "https://freedomarrow.app/manifest/live.signed.json";
 #endif
+#if FA_DEVCHANNEL
+    public const string? MirrorUrl = null;
+#else
+    /// <summary>Osama 3 Dec 2026 ("the Google drive fallback is fine"): a signed copy of the live list on Google Drive (bin/ba-drive-mirror),
+    /// whose packages are on Drive too. Read only after freedomarrow.app fails with a network error, e.g. an ISP or router filter.</summary>
+    public const string? MirrorUrl = "https://drive.usercontent.google.com/download?id=1vRiSoXK9hJJiRWJwOkJtWB9dUGMyZYNl&export=download&confirm=t";
+#endif
     public const int MaxSize = 262144;
     // Signed bytes = Context + manifest bytes, so a signature made for some other purpose can never pass as a version list.
     const string Context = "freedomarrow-manifest-v1\n";

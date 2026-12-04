@@ -275,11 +275,33 @@ public static class HostedDistribution
 
     /// <summary>The last verified signed list, kept byte for byte so its signature is checked again when it is read.</summary>
     public static string ManifestFile => Path.Combine(CacheRoot,Channel+"-manifest.signed.json");
+    /// <summary>True when the last PrepareAsync used the Google Drive mirror because freedomarrow.app could not be reached.</summary>
+    public static bool UsedMirror { get; private set; }
+    /// <summary>A failure that a blocked or unreachable freedomarrow.app produces (not a bad file or a refused list).</summary>
+    static bool NetworkFailure(Exception ex,CancellationToken ct)
+    {
+        for(var e=ex;e!=null;e=e.InnerException)
+            if(e is HttpRequestException || e is System.Security.Authentication.AuthenticationException || e is System.Net.Sockets.SocketException) return true;
+        return ex is OperationCanceledException && !ct.IsCancellationRequested;
+    }
     public static async Task PrepareAsync(IProgress<LaunchProgress> progress,CancellationToken ct)
+    {
+        UsedMirror=false;
+        try{await PrepareFromAsync(SignedManifest.Url,progress,ct);}
+        catch(Exception ex) when(SignedManifest.MirrorUrl!=null && NetworkFailure(ex,ct))
+        {
+            // Osama 3 Dec 2026: a US player's network answered for freedomarrow.app with a block page. Try the signed Drive copy.
+            try{File.AppendAllText(Path.Combine(AppSettings.FolderPath,"launcher.log"),$"{DateTime.Now:yyyy-MM-dd HH:mm:ss} freedomarrow.app failed ({Chain(ex)}); trying the Google Drive mirror{Environment.NewLine}");}catch{}
+            progress.Report(new(Loc.T("freedomarrow.app is not reachable from this network; downloading from the Google Drive mirror…"),Stage:LaunchStage.Mod));
+            UsedMirror=true;
+            await PrepareFromAsync(SignedManifest.MirrorUrl,progress,ct);
+        }
+    }
+    static async Task PrepareFromAsync(string url,IProgress<LaunchProgress> progress,CancellationToken ct)
     {
         progress.Report(new(Loc.T("Checking the Freedom Arrow version list…"),Stage:LaunchStage.Mod));
         Directory.CreateDirectory(CacheRoot);
-        var (manifest,envelope)=await ReadManifestAsync(Http,SignedManifest.Url,ManifestFile,progress,ct);
+        var (manifest,envelope)=await ReadManifestAsync(Http,url,ManifestFile,progress,ct);
         var selected=Select(manifest);
         await EnsurePackageAsync(selected.Gameplay,Http,CacheRoot,progress,ct);
         // With a file list the Assets files are fetched one by one during install (AssetsIndexInstall); the full pack is not downloaded.
