@@ -418,6 +418,8 @@ def apply(t, g, ok, rec):
     rw = {w['HUDName'].strip(): w for w in t['WeaponsJson'].values() if w and w['Id'] >= 2900000 and w.get('HUDName', '').strip() in ('REPR-20', 'T75 SFAW')}
     rate = lambda w: 60 * w['MagazineSize'] / ((w['MagazineSize'] - 1) * w['TimeBetweenBurstsMin'] + w['MagazineReloadTimeMin'])
     ok(len(rw) == 2 and abs(rate(rw['REPR-20']) - 24) < 0.01 and abs(rate(rw['T75 SFAW']) / 60 * 2.4 - 1.35) < 0.001, ('REPR-20 card rate 24, T75 SFAW DPS 1.35', rw))
+    m41 = [w for w in t['WeaponsJson'].values() if w and w['Id'] >= 2900000 and w.get('HUDName', '').strip() == 'M32K1 76mm']
+    ok(m41 and all(w['CanShootOnTheMove'] is False for w in m41) and t['WeaponsJson'][321]['CanShootOnTheMove'] is True, ('M41D M32K1 stops to fire; PT-76 321 still fires on the move', [(w['Id'], w['CanShootOnTheMove']) for w in m41]))
     dmr = [w for w in t['WeaponsJson'].values() if w and w['Id'] >= 2900000 and w.get('HUDName', '').strip() == 'T112 DMR']
     ok(len(dmr) == 1 and abs(rate(dmr[0]) / 60 * 3.1 - 1.0) < 0.001, ('T112 DMR DPS 1.0', dmr))
     lt = [t['AmmunitionsJson'][r['AmmunitionId']] for r in rows('WeaponAmmunitionsJson', UnitId=res['ROC Thunderbolt-2000']['unit']) if t['WeaponsJson'][r['WeaponId']]['HUDName'] == 'MK30 180mm']
@@ -997,7 +999,9 @@ VEH = {
                              'option_set': {'27x 180mm HE': {'ReplaceUnitName': None}}},
     # Shawn 27 Nov 19:0x: "数据参考PT-76主炮的数据" - the gun is a copy of the PT-76 D-56TS 76mm (weapon 321) and fires the PT-76's own rows
     # (76mm HEAT / 76mm HE, shared, not copied); was a 105mm M68E1 copy with renamed rounds.
-    'ROC M41D': {'rename': {579: ('M32K1 76mm', 321)}, 'drop': {257}, 'ui_auto': True, 'hp': 10},   # no Shillelagh: one gun option; Osama 29 Nov 03:3x: 10 HP
+    # Tim Gery 4 Dec 00:3x (#roc): "M41D Main Gun: Firing While Moving Prohibited" (own M32K1 copy; the PT-76 donor row 321 is untouched).
+    'ROC M41D': {'rename': {579: ('M32K1 76mm', 321)}, 'drop': {257}, 'ui_auto': True, 'hp': 10,   # no Shillelagh: one gun option; Osama 29 Nov 03:3x: 10 HP
+                 'weapon_set': {'M32K1 76mm': {'CanShootOnTheMove': False}}},
     'ROC M110A2': {'rename': {636: 'M201 203mm'}, 'drop': {710}},
     # Shawn 27 Nov 19:0x: "Armor of CM-11 and CM-12 changed to similar to M10 Booker, and the price can be reduced by 10 for both."
     # Osama 29 Nov 04:0x ("look up the CM-11, CM-12 and M60A3 TTS ... War Thunder ... convert into our system", "apply those changes", "the tanks",
