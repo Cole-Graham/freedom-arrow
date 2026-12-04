@@ -293,12 +293,28 @@ public sealed partial class Prototype
         }
         return settingsOpen;
     }
+    // Lateralus 3 Dec 2026 20:3x ("when viewing a replay the zones do not display the zone values for the map"): a dev.10 replay on 3 Dec drew
+    // all 5 labels, so it is not every replay. In a replay, the first time (and each change) the labels are not drawn, one line names the
+    // reason: FREEDOM_ARROW_REPLAY_LABELS hidden: <reason>.
+    static string replayWhy="";static float replayWhyNext;
+    static void ReplayLabelWhy()
+    {
+        if(Time.unscaledTime<replayWhyNext)return;replayWhyNext=Time.unscaledTime+2f;
+        bool replay=false;try{replay=InReplay();}catch{}
+        if(!replay){replayWhy="";return;}
+        string why=leaving?"leaving":MenuOpen()?"menu or scoreboard open":labelsOff?"labels switched off after a fault":!config.ShowOverlay?"overlay setting off"
+            :labelView==null?"no FA game mode seen (no ConquestMode timer tick yet)":matchEnded?"match end reached":!Guarded(labelView.Service)?"not a guarded FA scenario battle (online guard false)"
+            :labelMap==null&&labelView.ZoneIds().Count==0?"the mode has no zones":"";
+        if(why==replayWhy)return;replayWhy=why;
+        MelonLogger.Msg(why.Length==0?"FREEDOM_ARROW_REPLAY_LABELS shown":"FREEDOM_ARROW_REPLAY_LABELS hidden: "+why);
+    }
     public void OnGUI()
     {
         DrawVersionLabel();
         // 28 Nov 2026 (run P2: Freedom Arrow.OnGUI 0.15 ms per frame, called for the layout and the repaint event): everything below draws on
         // the repaint event only, so the menu checks are skipped for the other events.
         try{if(!leaving)DrawReadyButton();}catch(Exception e){if(!readyFrameFailed){readyFrameFailed=true;MelonLogger.Error("FREEDOM_ARROW_DEPLOY_READY_FAILED: "+e.Message);}}
+        if(Event.current.type==EventType.Repaint)ReplayLabelWhy();
         if(leaving||Event.current.type!=EventType.Repaint)return;
         try{if(MenuOpen()){if(!menuLogged){menuLogged=true;Log("overlay_hidden_for_menu",new{});}return;}}
         catch(Exception e){MelonLogger.Error("FREEDOM_ARROW_MENU_CHECK_FAILED: "+e.Message);}
