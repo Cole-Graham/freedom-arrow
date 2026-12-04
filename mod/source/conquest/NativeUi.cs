@@ -125,43 +125,13 @@ public sealed partial class Prototype
     static double ShownElapsed()=>Settings.ShownElapsed(ledger.Elapsed,clockOffset,Time.unscaledTime-clockStart);
     // Online, the scenario script pauses the game before the mode exists. There is no match clock or panel yet.
     static float onlineSetupStart=-1;
-    // Lateralus 3 Dec 2026 18:2x (screenshot: "DEPLOYMENT 2:14" and READY over the ACV-P card while picking a transport in the buy menu):
-    // these IMGUI overlays draw over every uGUI panel, so the banner, the READY button and the score note step aside while an open unit card
-    // (UnitInfoCard) covers their spot, and come back when it closes. The cards are looked up 4 times a second.
-    static readonly List<Rect> cardRects=new();static float nextCardScan;
-    internal static bool CardCovers(Rect r)
-    {
-        if(Time.unscaledTime>=nextCardScan)
-        {
-            nextCardScan=Time.unscaledTime+0.25f;cardRects.Clear();
-            try
-            {
-                var c=new Vector3[4];
-                foreach(var card in UnityEngine.Object.FindObjectsOfType<Il2CppBrokenArrow.Client.Ecs.UI.Menu.Arsenal.InfoCard.UnitInfoCard>())
-                {
-                    if(card==null||!card.isActiveAndEnabled)continue;
-                    bool faded=false;foreach(var g in card.GetComponentsInParent<CanvasGroup>())if(g!=null&&g.alpha<0.05f){faded=true;break;}
-                    if(faded)continue;   // a card kept active but faded out is not in the way
-                    var rt=card.GetComponent<RectTransform>();if(rt==null)continue;
-                    var canvas=card.GetComponentInParent<Canvas>();
-                    var cam=canvas==null||canvas.renderMode==RenderMode.ScreenSpaceOverlay?null:canvas.worldCamera;
-                    rt.GetWorldCorners(c);
-                    Vector2 a=RectTransformUtility.WorldToScreenPoint(cam,c[0]),b=RectTransformUtility.WorldToScreenPoint(cam,c[2]);
-                    var cr=Rect.MinMaxRect(Mathf.Min(a.x,b.x),Screen.height-Mathf.Max(a.y,b.y),Mathf.Max(a.x,b.x),Screen.height-Mathf.Min(a.y,b.y));   // GUI y runs down
-                    if(cr.width>1&&cr.height>1&&cr.Overlaps(new Rect(0,0,Screen.width,Screen.height)))cardRects.Add(cr);
-                }
-            }
-            catch{}
-        }
-        foreach(var cr in cardRects)if(cr.Overlaps(r))return true;
-        return false;
-    }
+    // Lateralus 3 Dec 2026 18:2x (the banner and READY covered the buy-menu unit card): the online deployment banner and button are now the HUD
+    // panel in DeployPanel.cs, under the game's own HUD, so the card draws over it. The 71f1b38a step-aside check (a FindObjectsOfType 4 times
+    // a second) is gone with it.
     static void DrawBanner(string text,int size)
     {
         if(bannerStyle==null||bannerStyle.fontSize!=size)bannerStyle=new GUIStyle(GUI.skin.label){fontSize=size,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};
         float y=Screen.height*0.13f,h=size*1.8f;
-        float tw=bannerStyle.CalcSize(new GUIContent(text)).x;
-        if(CardCovers(new Rect((Screen.width-tw)/2f,y,tw,h)))return;
         GUI.contentColor=Color.black;GUI.Label(new Rect(2,y+2,Screen.width,h),text,bannerStyle);
         GUI.contentColor=Color.white;GUI.Label(new Rect(0,y,Screen.width,h),text,bannerStyle);
     }
@@ -270,6 +240,7 @@ public sealed partial class Prototype
     }
     static void DrawOnlineSetup()
     {
+        if(DeployPanelShown)return;
         if(OnlineSetupLeft() is double left)DrawBanner(ReadyBanner()??SetupText(left),Math.Max(16,Screen.height/38));
     }
     // Option 4 (Lateralus 28 Nov 2026): when this PC's score lacks points after a reconnect, say so under the banner instead of showing a
@@ -282,15 +253,15 @@ public sealed partial class Prototype
         int size=Math.Max(11,Screen.height/80);
         if(noteStyle==null||noteStyle.fontSize!=size)noteStyle=new GUIStyle(GUI.skin.label){fontSize=size,alignment=TextAnchor.MiddleCenter};
         float y=Screen.height*0.13f+Math.Max(16,Screen.height/38)*1.9f,h=size*1.8f;
-        float tw=noteStyle.CalcSize(new GUIContent(text)).x;if(CardCovers(new Rect((Screen.width-tw)/2f,y,tw,h)))return;
         GUI.contentColor=Color.black;GUI.Label(new Rect(1,y+1,Screen.width,h),text,noteStyle);
         GUI.contentColor=new Color(0.85f,0.85f,0.85f);GUI.Label(new Rect(0,y,Screen.width,h),text,noteStyle);
     }
     static void DrawRoundBanner()
     {
         if(ledger==null||view==null||view.Pointer!=labelView.Pointer)return;
+        if(DeployPanelShown&&setupEnds<0)return;   // online deployment: the HUD panel shows the timer
         string setup=setupEnds>=0?Settings.SetupBanner(setupEnds-Time.unscaledTime)
-            :view.Service._isOnline&&OnlineSetupLeft() is double left?ReadyBanner()??SetupText(left):null;
+            :view.Service._isOnline&&!DeployPanelShown&&OnlineSetupLeft() is double left?ReadyBanner()??SetupText(left):null;
         string text=setup??config.RoundAnnouncement(ShownElapsed());
         if(text==null)return;
         DrawBanner(text,Math.Max(setup!=null?16:12,Screen.height/(setup!=null?38:64)));
@@ -496,6 +467,7 @@ public sealed partial class Prototype
         OnlineDeployFrame();
         try{MatchRecord.Tick();}catch{}
         try{DeployReadyFrame();}catch(Exception e){if(!readyFrameFailed){readyFrameFailed=true;MelonLogger.Error("FREEDOM_ARROW_DEPLOY_READY_FAILED: "+e.Message);}}
+        DeployPanelFrame();
         StateFrame();
         CombatFrame();
         EconomyFrame();

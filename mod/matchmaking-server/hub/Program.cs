@@ -85,7 +85,7 @@ sealed class Party
     public readonly List<string> Members = new(), Invites = new();
 }
 
-sealed class DeployRoom { public readonly HashSet<string> Ready = new(); public int Need; public long GoAt, Seen; }
+sealed class DeployRoom { public readonly HashSet<string> Ready = new(); public readonly Dictionary<string, string> Team = new(); public int Need; public long GoAt, Seen; }
 static class Store
 {
     public static readonly Dictionary<string, DeployRoom> Deploy = new();
@@ -292,6 +292,23 @@ sealed class GameHub : Hub
     // Clients unpause at goAt (hub time, sent as now with every answer). Rooms are forgotten 15 min after their last call.
     // dev.6+: state 1 ready, 0 not ready, -1 read only (polls). DeployReady (bool) stays for 0.9.10-dev.5 clients.
     public object DeployReady(string match, bool ready, int need) => DeployReady2(match, ready ? 1 : 0, need);
+    // DeployReady3 (Lateralus 3 Dec 2026, deployment panel with one circle per player per team): as DeployReady2, plus this player's team
+    // ("A" / "B", "" for an observer) and the ready count per team in the answer.
+    public object DeployReady3(string match, int state, int need, string team)
+    {
+        lock (Store.Lock)
+        {
+            var key = Clip(match ?? "", 64); var t = team is "A" or "B" ? team : "";
+            if (t.Length > 0 && Store.Deploy.TryGetValue(key, out var r0)) r0.Team[Me().SteamId] = t;
+            var a = DeployReady2(match ?? "", state, need);
+            var r = Store.Deploy[key];
+            if (t.Length > 0) r.Team[Me().SteamId] = t;
+            int ra = r.Ready.Count(id => r.Team.TryGetValue(id, out var x) && x == "A"), rb = r.Ready.Count(id => r.Team.TryGetValue(id, out var x) && x == "B");
+            var j = System.Text.Json.JsonSerializer.SerializeToElement(a);
+            return new { ready = j.GetProperty("ready").GetInt32(), need = j.GetProperty("need").GetInt32(), mine = j.GetProperty("mine").GetBoolean(),
+                goAt = j.GetProperty("goAt").GetInt64(), now = j.GetProperty("now").GetInt64(), readyA = ra, readyB = rb };
+        }
+    }
     public object DeployReady2(string match, int state, int need)
     {
         lock (Store.Lock)

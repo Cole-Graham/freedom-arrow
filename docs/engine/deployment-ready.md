@@ -62,3 +62,16 @@ Code: `mod/source/conquest/DeployReady.cs`, hub `GameHub.DeployReady` (`mod/matc
   PvE games left 26-110 s after an early start, no error; Lateralus's own solo early starts the same day ran normally. Not reproduced.
 - `FREEDOM_ARROW_READY_WATCH` (DeployReady.cs, logging only): for 60 s after the go, every 5 s the session pause, `Time.timeScale` and how far
   game time moved against real time (`(STOPPED)` when under 10%), and a warning at once on any frame where the pause or speed changes.
+
+## Deployment HUD panel (3 Dec 2026, Lateralus: design C with design A's circles and the FA patch)
+
+- `mod/source/conquest/DeployPanel.cs` replaces the IMGUI DEPLOYMENT banner and READY button of an online deployment (offline
+  setup and round banners stay IMGUI). Bottom centre, 700 x 84 design units at 1080p, cut corners.
+- Left: DEPLOYMENT + timer (cyan); BATTLE STARTS + countdown (amber) once everyone is ready. Middle: PLAYERS READY n / N and one
+  circle per human player, team Alpha (blue) then Bravo (red), filled when ready. Right: READY with the FA patch (ranked/patch.png),
+  green with a check while this player is ready; hidden for observers and in replays.
+- Parent: the root canvas of the game's UnitInfoCard (found once per battle), as its first child, so the HUD and the buy-menu card
+  draw over it. If that canvas is hidden, the panel moves to its own canvas (`FREEDOM_ARROW_DEPLOY_PANEL ... own canvas`).
+- Hub `DeployReady3(match, state, need, team)` = DeployReady2 + this player's team, answers `readyA` / `readyB`. A hub without it
+  never answers; after 4 unanswered polls the client uses DeployReady2 and fills the circles in order from the total.
+- The 71f1b38a step-aside check (FindObjectsOfType 4 times a second) is removed.

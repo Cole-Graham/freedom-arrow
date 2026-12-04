@@ -109,8 +109,20 @@ public sealed partial class Prototype
             watchNext=now+5f;watchScaled=Time.time;watchReal=now;
         }
     }
+    static bool use3=true,pending3;static int miss3;
+    // this player's team for DeployReady3: "A" (Alpha) or "B" (Bravo), "" for an observer
+    static string MyTeam()
+    {
+        GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GameMode.GameModeService>(out var gm,false);
+        var room=gm?._networkRoomService;var st=room?.State;if(st?.Teams==null)return "";int local=room.LocalClientId;
+        foreach(var side in new[]{TeamSide.Alpha,TeamSide.Bravo})
+            if(st.Teams.TryGetValue(side,out var t)&&t?.Slots!=null)
+                foreach(var sl in t.Slots)if(sl!=null&&sl.Status==LobbySlotStatus.Occupied&&!sl.IsBot&&sl.ClientId==local)return side==TeamSide.Alpha?"A":"B";
+        return "";
+    }
     static void ResetReady(IntPtr session)
     {
+        readyA=readyB=-1;pending3=false;miss3=0;
         watchUntil=-1;
         recN=-1;recNeed=-1;replayCountdown=-1;replayN=0;replayNeed=0;readyGoAt=-1;
         readySession=session;myReady=false;readyEnded=false;readyHub=false;readyCount=0;readyNeed=0;goAtLocal=0;lastBeepSecond=-1;nextDoubleBeep=-1;readyLogged=false;readyEarly=0;desired=-1;
@@ -145,12 +157,18 @@ public sealed partial class Prototype
             // state. Now a poll only reads (-1); a click sends the wanted state until the hub's answer shows it; between clicks the hub's own
             // record of this player ("mine") is what the button shows.
             int send=me?desired:-1;
+            // DeployReady3 (3 Dec 2026) also takes this player's team and answers ready counts per team for the panel's circles; a hub without it
+            // never answers it, so after 4 unanswered polls the client goes back to DeployReady2 (total count only).
+            if(use3&&pending3&&++miss3>=4){use3=false;readyA=readyB=-1;MelonLogger.Msg("FREEDOM_ARROW_DEPLOY_READY hub has no DeployReady3: per-team circles fill from the total");}
             if(need>0&&key.Length>0)
-                readyHub=RankedMenu.HubCall("DeployReady2",j=>
+            {
+                Action<string> answer=j=>
                 {
                     try
                     {
                         var r=System.Text.Json.JsonDocument.Parse(j).RootElement;long hubNow=r.GetProperty("now").GetInt64(),goAt=r.GetProperty("goAt").GetInt64();
+                        pending3=false;miss3=0;
+                        if(r.TryGetProperty("readyA",out var ra)&&r.TryGetProperty("readyB",out var rb)){readyA=ra.GetInt32();readyB=rb.GetInt32();}
                         readyCount=r.GetProperty("ready").GetInt32();readyNeed=r.GetProperty("need").GetInt32();bool mine=r.GetProperty("mine").GetBoolean();
                         RecordReady(liveLeft,0);
                         if(desired>=0){if(mine==(desired==1))desired=-1;}else myReady=mine;
@@ -160,7 +178,10 @@ public sealed partial class Prototype
                         else if(g==0&&goAtLocal>0){goAtLocal=0;lastBeepSecond=-1;RecordReady(liveLeft,-1);MelonLogger.Msg($"FREEDOM_ARROW_DEPLOY_READY countdown cancelled ({readyCount}/{readyNeed} ready)");}
                     }
                     catch(Exception e){if(!readyLogged){readyLogged=true;MelonLogger.Warning("FREEDOM_ARROW_DEPLOY_READY answer: "+e.Message);}}
-                },key,send,need);
+                };
+                if(use3){readyHub=RankedMenu.HubCall("DeployReady3",answer,key,send,need,MyTeam());if(readyHub)pending3=true;}
+                else readyHub=RankedMenu.HubCall("DeployReady2",answer,key,send,need);
+            }
         }
         // countdown and its beeps
         if(goAtLocal>0)
@@ -196,6 +217,7 @@ public sealed partial class Prototype
     // OnGUI, every event (a button needs the mouse events): the READY button under the deployment banner, players only
     static void DrawReadyButton()
     {
+        if(DeployPanelShown)return;   // the HUD panel (DeployPanel.cs) has the button
         if(InReplay()){DrawReplayReady();return;}
         if(readyEnded||!readyHub||joinedRunning||readySession==IntPtr.Zero)return;
         if(OnlineSetupLeft()==null)return;
@@ -203,7 +225,6 @@ public sealed partial class Prototype
         int size=Math.Max(14,Screen.height/60);
         if(readyStyle==null||readyStyle.fontSize!=size)readyStyle=new GUIStyle(GUI.skin.button){fontSize=size,fontStyle=FontStyle.Bold};
         float w=size*11,h=size*2.2f,y=Screen.height*0.13f+Math.Max(16,Screen.height/38)*1.9f+size*1.8f;
-        if(CardCovers(new Rect((Screen.width-w)/2,y,w,h)))return;   // a unit card is open over its spot (Lateralus 3 Dec 18:2x)
         var old=GUI.backgroundColor;GUI.backgroundColor=myReady?new Color(0.3f,0.85f,0.4f):new Color(0.85f,0.85f,0.85f);
         string label=(myReady?"READY ✓":"READY")+$"   {readyCount} / {Math.Max(readyNeed,1)}";
         if(GUI.Button(new Rect((Screen.width-w)/2,y,w,h),label,readyStyle))
@@ -220,7 +241,6 @@ public sealed partial class Prototype
         int size=Math.Max(14,Screen.height/60);
         if(readyStyle==null||readyStyle.fontSize!=size)readyStyle=new GUIStyle(GUI.skin.button){fontSize=size,fontStyle=FontStyle.Bold};
         float w=size*11,h=size*2.2f,y=Screen.height*0.13f+Math.Max(16,Screen.height/38)*1.9f+size*1.8f;
-        if(CardCovers(new Rect((Screen.width-w)/2,y,w,h)))return;
         var old=GUI.backgroundColor;GUI.backgroundColor=replayN>=replayNeed?new Color(0.3f,0.85f,0.4f):new Color(0.6f,0.6f,0.6f);
         GUI.Box(new Rect((Screen.width-w)/2,y,w,h),$"READY   {replayN} / {replayNeed}",readyStyle);
         GUI.backgroundColor=old;
