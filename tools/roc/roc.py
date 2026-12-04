@@ -962,6 +962,9 @@ DM63_PEN = {'PenetrationAtMinRange': 375 / 375, 'PenetrationAtGroundRange': 300 
 # Tim Gery 2 Dec 20:3x (#roc): "Change the main gun reload time for the M60A3, CM12, and CM11 ... to 3-5 seconds" (vanilla M68 5-6 s).
 # weapon_set: fields on the card's own weapon copies, by new name. The CM-11 gets its own M68E1 copy for this (weapon 11 is shared by the K1,
 # M48A5K, M60A1, M728 CEV and Type 74).
+# Tim Gery 4 Dec 01:5x (#roc): "Change the penetration of the KE-W A1 APFSDS to 475mm - 525mm": the M1A2T's own copy of the M829A3
+# (FA 550 close / 500 long; vanilla 800/500) -> 525 close / 475 long (higher at close range, as DM63_PEN). need_pen checks the result.
+KEW_PEN = {'PenetrationAtMinRange': 525 / 550, 'PenetrationAtGroundRange': 475 / 500}
 M68_RELOAD = {'MagazineReloadTimeMin': 3.0, 'MagazineReloadTimeMax': 5.0}
 VEH = {
     # Shawn 28 Nov 12:2x: "No weapons for MTWV" (the MTV's self-defence weapon and armour-kit slots go).
@@ -1039,7 +1042,8 @@ VEH = {
     # renamed; the ballistic Iskander-M HE and cluster options go. Ranges and round counts stay the Iskander-K's (the stage 3 missile rule).
     'ROC Hsiung Feng IIE': {'rename': {317: 'HF-IIE', 318: 'HF-IIE'}, 'ammo': {'9M728': 'HF-IIE'}, 'drop': {316, 711}, 'ui_auto': True},
     # Shawn's sheet row 30: "M1A2 SEP v3 (no APS)" - the Trophy / TUSK APS options go; Default, TUSK armor and TUSK2 armor stay.
-    'ROC M1A2T': {'drop_options': r'APS', 'rename': {266: 'M256 120mm'}, 'ammo': {'M829A3 APFSDS': 'KE-W A1 APFSDS'}, 'need_round': 'KE-W A1 APFSDS'},   # Osama 29 Nov 03:3x: 'Its ammo is KE-W A1 apfsds' (own copy of the SEP v2's APFSDS, stats unchanged)
+    'ROC M1A2T': {'drop_options': r'APS', 'rename': {266: 'M256 120mm'}, 'ammo': {'M829A3 APFSDS': 'KE-W A1 APFSDS'}, 'need_round': 'KE-W A1 APFSDS',
+                  'ammo_scale': {'KE-W A1 APFSDS': KEW_PEN}, 'need_pen': {'KE-W A1 APFSDS': (525.0, 475.0)}},   # Osama 29 Nov 03:3x: 'Its ammo is KE-W A1 apfsds' (own copy of the SEP v2's APFSDS, stats unchanged)
     'ROC Chung Hsiang II': {'unarmed': True},
     # ROC checklist 30 Nov (Osama, #roc): "JLTV ... split into 2 units. JLTV and JLTV AT. JLTV AT replace the sniper with Javelin, and then another
     # loadout with the Carl Gustav M4", "JLTV keep the one with no one on top as a separate unit (just the mg)". The M-ATV frame puts a sniper
@@ -1255,6 +1259,11 @@ def vehicles(t, g, ok, res, rows):
             res[card]['hp'] = spec['hp']
         if spec.get('need_round'):
             ok(any(A[r['AmmunitionId']]['HUDName'].strip() == spec['need_round'] for r in rows('WeaponAmmunitionsJson', UnitId=uid)), (card, 'round missing', spec['need_round']))
+        for hud, (pmin, pgr) in spec.get('need_pen', {}).items():
+            got = {(A[r['AmmunitionId']]['PenetrationAtMinRange'], A[r['AmmunitionId']]['PenetrationAtGroundRange'])
+                   for r in rows('WeaponAmmunitionsJson', UnitId=uid) if A[r['AmmunitionId']]['HUDName'].strip() == hud}
+            ok(got == {(pmin, pgr)}, (card, hud, 'penetration', got))
+            res[card].setdefault('pen', {})[hud] = sorted(got)
         if spec.get('cost_delta'):
             c = t['Units'][uid]['Cost'] + spec['cost_delta']; g.put('Units', uid, {'Cost': c}); res[card]['cost'] = c
         # 7. flatten (Shawn 27 Nov 14:4x, CM-34: "Remove both of them"): no custom-option rows at all. Each modification's default option
