@@ -1400,17 +1400,12 @@ ok(_heli['ammo'].get('3000006')==1050.0 and _A[3000006]['MinimalRange']==100.0 a
 ok({3000008,3000010,3000011}<=set(_heli['radarWeapons']) and 6008 in _heli['heliUnits'] and 3000006 not in _heli['radarExempt'],'HQ-13 and HQ-22 radar trait, HQ-13 range circle')
 ok(set(map(int,_c['ammo']))<=set(map(int,_heli['ammo'])) and set(_c['heliUnits'])<=set(_heli['heliUnits']),'helicopter-range lists cover the final tables')
 print('HELI RANGE FINAL',rec['heli_range_final'])
-# Antelope (roc.py): Lateralus 3 Dec 18:0x option B (no radar, Sosna ranges), then Tim Gery 3 Dec 19:5x: mobile SA radar 60. Dev builds only (ROC rows).
+# Lateralus 3 Dec 18:0x (option B, roc.py): Antelope without radar; TC-1L with the Sosna 9M340 ranges. Dev builds only (ROC rows).
 _ant=[u for u,v in U.items() if v and v.get('HUDName')=='Antelope']
 if _ant:
     _tc=[_A[r['AmmunitionId']] for r in _WA.values() if r and r.get('UnitId')==_ant[0] and _A[r['AmmunitionId']]['HUDName']=='TC-1L Sky Sword I']
-    # Tim Gery 3 Dec 19:5x (#roc): mobile SA radar 60 'Radar SHORAD' and fire on the move; TC-1L back to 1050/775 raw; the radar trait and range bonus apply.
-    _antab=[r['AbilityId'] for r in _UA.values() if r and r['UnitId']==_ant[0] and _AB.get(r['AbilityId'],{}).get('IsRadar')]
-    _tw=[r for r in _WA.values() if r and r.get('UnitId')==_ant[0] and _A[r['AmmunitionId']]['HUDName']=='TC-1L Sky Sword I']
-    ok(_antab==[60] and not _AB[60].get('IsRadarStatic') and _tc and all((x['LowAltRange'],x['HighAltRange'])==(1050.0,775.0) for x in _tc)
-       and all(t['WeaponsJson'][r['WeaponId']].get('CanShootOnTheMove') for r in _tw) and all(r['WeaponId'] in _heli['radarWeapons'] for r in _tw)
-       and not any(x['Id'] in _heli['radarExempt'] for x in _tc),
-       ('Antelope mobile radar 60, TC-1L 1050/775 raw, on the move, radar trait',_antab,[(x['Id'],x['LowAltRange'],x['HighAltRange'],x.get('Seeker')) for x in _tc]))
+    ok(not any(_AB.get(r['AbilityId'],{}).get('IsRadar') for r in _UA.values() if r and r['UnitId']==_ant[0]) and _tc
+       and all((x['LowAltRange'],x['HighAltRange'])==(1200.0,675.0) for x in _tc),('Antelope no radar, TC-1L 1200/675 raw',[(x['LowAltRange'],x['HighAltRange']) for x in _tc]))
     print('ANTELOPE',_ant[0],'TC-1L',[(x['Id'],x['LowAltRange'],x['HighAltRange']) for x in _tc])
 rec['verified']='data checks only'
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)
