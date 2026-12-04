@@ -143,7 +143,14 @@ static class AltitudeIntent
             // carried the plane above the low band and no arrow showed. Once a unit has an order, the arrow follows ordered vs actual all
             // the time: whenever they differ, the yellow arrow points to the ordered altitude.
             // Helicopters stop at the first arrival: a landed helicopter can read as low while its fly mode is high.
-            t.Intent=(sbyte)(t.Ordered&&!strike&&orderedLow!=actualLow?(orderedLow?1:-1):0);
+            // Lateralus 4 Dec 2026 (dev.8, two planes toggled mid-climb): "the onyl reason the plane came back down is because I ordered it again,
+            // otherwise it would have stay at high altitdue with the yellow descending arrow forever". A toggle given while the plane is still in
+            // the band it is leaving writes TargetAltitude with IsChangePending false (level == target), and GetTargetAltitude then returns the
+            // current level: the game flies no change, so momentum carries the plane into the other band and it holds there. The 16 Nov
+            // momentum arrow pointed at a change the game would never make. Planes now show an arrow only while the game has a change pending;
+            // helicopters are unchanged.
+            bool flying=!plane||pending;
+            t.Intent=(sbyte)(t.Ordered&&!strike&&flying&&orderedLow!=actualLow?(orderedLow?1:-1):0);
             if(!plane&&t.Ordered&&orderedLow==actualLow)t.Ordered=false;
             float now=Time.unscaledTime;
             if(t.Intent!=before)
