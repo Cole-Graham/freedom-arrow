@@ -3,10 +3,8 @@
 m_k9_
 # Osama 25 Nov 2026 11:4x: "For next live build, let's hide the flakpanzer gepard, k41 lynx, kf51 panther, and MAN, and VAB I don't want people to have
 # to download these models". Held back for now (models kept in work/euro-1124; stage EU_HELD); remove these lines to ship them again.
-m_kf51_
-m_kf41_
-m_gepard_
-m_hx77_
+# 4 Dec 2026 (Osama "bring back the KF51, KF41, flakpanzer and MAN HX77 for the dev build"): m_kf51_, m_kf41_, m_gepard_, m_hx77_ moved to
+# release-banned-models.txt (dev builds ship them, releases/RCs do not).
 m_vab_
 # 11:5x "and hide the EBRC Jaguar" (it was in live Assets 0.2.94; the next Assets drops it)
 m_fr_jaguar_

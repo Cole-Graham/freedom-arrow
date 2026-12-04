@@ -271,6 +271,23 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
     if _ban:
         assert not [k for k in override if k.startswith(_ban)],('banned model files (banned-models.txt) in this build',[k for k in override if k.startswith(_ban)][:5])
         if a.famodels or a.asset:drops=sorted(set(drops)|{n for n in z.namelist() if n.startswith(_ban)})
+    # Release-only bans (Osama 4 Dec 2026: KF51, KF41, Gepard, MAN HX77 back in dev builds only). A release/RC drops these files, from the stage and
+    # from the base Assets, and every models.json entry that points at one; dev builds keep them.
+    _rb=Path(__file__).with_name('release-banned-models.txt')
+    _rban=tuple('UserData/FAModels/'+l.strip() for l in _rb.read_text().splitlines() if l.strip() and not l.startswith('#')) if _rb.exists() else ()
+    if _rban and not roc_hook.dev_version(V):
+        for _k in [k for k in override if k.startswith(_rban)]:del override[_k]
+        if a.famodels or a.asset:drops=sorted(set(drops)|{n for n in z.namelist() if n.startswith(_rban)})
+        _mk='UserData/FAModels/models.json'
+        if _mk in override or _mk in z.namelist():
+            _v=override.get(_mk);_mj=json.loads(_v.read_bytes() if isinstance(_v,Path) else _v if _v is not None else z.read(_mk))
+            _pre=tuple(p.rsplit('/',1)[1] for p in _rban)
+            def _hit(e):return any(str(f).startswith(_pre) for x in [e,*e.get('variants',[])] for f in (x.get('file'),x.get('battle'),*x.get('lods',[])) if f)
+            _gone=[k for k,e in _mj.items() if _hit(e)]
+            if _gone:
+                for k in _gone:del _mj[k]
+                override[_mk]=(json.dumps(_mj,indent=1,ensure_ascii=False)+'\n').encode()
+            print('Release-banned models out of release/RC:',_gone)
     _ld=Path(__file__).with_name('leftover-model-drops.txt')
     if (a.famodels or a.asset) and _ld.exists():
         _left={l.strip() for l in _ld.read_text().splitlines() if l.strip()}

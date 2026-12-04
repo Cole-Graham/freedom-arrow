@@ -1,0 +1,8 @@
+# Model files that dev builds ship but releases and release candidates must not (Osama 4 Dec 2026 06:1x PST: "bring back the KF51, KF41,
+# flakpanzer and MAN HX77 for the dev build next time"; 25 Nov 11:4x for live: "I don't want people to have to download these models").
+# One file-name prefix per line, matched against UserData/FAModels/<name>. In a release/RC package.py drops these files and the models.json
+# entries that point at them; their cards are hidden by euro_held_1125.py. Remove a line to ship that model in releases too.
+m_kf51_
+m_kf41_
+m_gepard_
+m_hx77_

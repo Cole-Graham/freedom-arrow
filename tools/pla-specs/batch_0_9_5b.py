@@ -959,7 +959,7 @@ import zbd251_airborne_1125;zbd251_airborne_1125.apply(t,g,ok,rec)
 # replaces the tipped-cab one, so the card is back in Medium CAB and in the Armory.
 #import fk3000_hidden_1125;fk3000_hidden_1125.apply(t,g,ok,rec)
 # ---------- KF51, KF41, Gepard, MAN HX77, VAB preview cards hidden, models held back (Osama 25 Nov 2026 11:4x PST). See euro_held_1125.py.
-import euro_held_1125;euro_held_1125.apply(t,g,ok,rec)
+import euro_held_1125;euro_held_1125.apply(t,g,ok,rec,V)   # V: KF51/KF41/Gepard/HX77 stay in dev builds (Osama 4 Dec)
 # ---------- No shown card in the hidden test specs: PCL-181 out of spec 26 (Osama 25 Nov 2026 03:0x PST). See test_spec_visible_1125.py.
 import test_spec_visible_1125;test_spec_visible_1125.apply(t,g,ok,rec)
 # ---------- ZBD-05 family swims at 50 (Osama 25 Nov 2026 01:2x PST, thread "China cosmetic work"). May add mobility rows. See zbd05_swim_1125.py.
