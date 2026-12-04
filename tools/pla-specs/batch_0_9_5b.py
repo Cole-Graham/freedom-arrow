@@ -1369,6 +1369,7 @@ import osama_cm501_javelin_1203;osama_cm501_javelin_1203.apply(t,g,ok,rec)   # C
 import osama_csz181_name_1203;osama_csz181_name_1203.apply(t,g,ok,rec)   # CSK-181 transport card shows CSZ-181 (Osama 3 Dec 21:4x)
 import osama_ptl02_ly1_1203;osama_ptl02_ly1_1203.apply(t,g,ok,rec)   # PTL-02 AP 275/225; LY-1 rate of fire 40 (Osama 3 Dec 21:5x)
 import osama_type100_aps_1203;osama_type100_aps_1203.apply(t,g,ok,rec)   # Type 100 CSV APS +60, CH-901 + APS +120 (Osama 3 Dec 22:0x)
+import osama_phl16_supply_1203;osama_phl16_supply_1203.apply(t,g,ok,rec)   # PHL-16 370 mm rocket supply 165 -> 500 kg (Osama 3 Dec 23:1x)
 # ---------- Range rework: Long-Range SAM Radar SAMs + optics +10%, SEAD +10%, artillery/MLRS x 5200/5500 (Lateralus 3 Dec). See lateralus/range_rework_1203.py.
 import range_rework_1203;range_rework_1203.apply(t,g,ok,rec)
 # ---------- SEAD plane prices (Lateralus 3 Dec 13:4x). See lateralus/sead_prices_1203.py.
