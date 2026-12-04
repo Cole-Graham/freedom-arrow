@@ -27,7 +27,7 @@ static class SupplyBar
     static bool broken,checkedTypes,sizeLogged;static float next;static int errors;
     static IntPtr world;static EntitySet units;
     sealed class Bar{public GameObject Root;public RectTransform Rt,Inner,FillRt;public Image FillImg;public IntPtr Label;
-        public readonly List<RectTransform> Divs=new();public float DivMax=-1,InnerPx,PxPerUnit,Line;}
+        public readonly List<RectTransform> Divs=new();public float DivMax=-1,InnerPx,PxPerUnit,Line,LastValue=-1,ActiveUntil;}
     static readonly Dictionary<int,Bar> bars=new();
     static readonly HashSet<int> seen=new();
     // Lateralus 3 Dec 15:1x (dev.3: "the new supply capacity doesn't seem to fill up double the starting capacity"): the log had no supply
@@ -79,7 +79,13 @@ static class SupplyBar
                 bool sized=Layout(b,border.rectTransform);
                 if(sized)Dividers(b,max);
                 b.FillRt.anchorMax=new Vector2(1f,ratio);
-                if(b.Root.activeSelf!=sized)b.Root.SetActive(sized);
+                // Lateralus 3 Dec 17:3x: shown only while the vehicle is supplying/re-arming others or being refilled, and for 10 s after.
+                // Activity = its pool changed (handing out lowers it, a refill raises it) or the game flagged it as supplying this tick.
+                bool supplying=false;try{supplying=NativeEcs.Field<SupplyDataComponent,bool>(e,"SuppliedUnitsOnThisTick");}catch{}
+                if(supplying||(b.LastValue>=0f&&Mathf.Abs(cur-b.LastValue)>=0.5f))b.ActiveUntil=Time.unscaledTime+ShowFor;
+                b.LastValue=cur;
+                bool show=sized&&Time.unscaledTime<b.ActiveUntil;
+                if(b.Root.activeSelf!=show)b.Root.SetActive(show);
             }
             foreach(var k in bars.Keys.ToList())if(!seen.Contains(k)){var b=bars[k];if(b.Root!=null)UnityEngine.Object.Destroy(b.Root);bars.Remove(k);}
         }
@@ -133,7 +139,7 @@ static class SupplyBar
     }
     // Lateralus 3 Dec 17:2x: a black divider every 250 supply, the bar keeps its 6 x 35 size and the leftover top segment stays
     // (800 = 3 full + 0.2, 1600 = 6 full + 0.4). Dividers are outline-thick and snapped to whole screen pixels, drawn over the fill.
-    const float Segment=250f;
+    const float Segment=250f,ShowFor=10f;
     static void Dividers(Bar b,float max)
     {
         int n=0;for(float v=Segment;v<max-0.5f;v+=Segment)n++;
