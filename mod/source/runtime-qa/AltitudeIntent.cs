@@ -57,7 +57,8 @@ static class AltitudeIntent
     static readonly Color Green=new(0.3f,0.9f,0.35f,1f);
     sealed class Saved{public GameObject Icon;public Image[] Images;public Color[] Colors;public Quaternion Rotation;}
     // Intent: +1 down (to low), -1 up (to high), 0 none. Ordered: an altitude order has been seen for this unit.
-    sealed class Track{public byte LastOrder;public sbyte Intent;public bool Ordered;public bool Strike;public float Since;public float NextSnapshot;}
+    sealed class Track{public byte LastOrder;public sbyte Intent;public bool Ordered;public bool Strike;public float Since;public float NextSnapshot;
+        public bool LastPending,LastActualLow;public int LastLevel=-1;public float HeldSince=-1,NextHeld;public int HeldLogs;}
     static readonly Dictionary<ulong,Track> tracks=new();
     static readonly Dictionary<IntPtr,Saved> originals=new();   // per icon object, read before this code changes it
     static readonly Dictionary<ulong,IntPtr> changed=new();     // unit -> icon this code has changed
@@ -73,7 +74,7 @@ static class AltitudeIntent
     }
     static ulong Key(Entity e)=>System.Runtime.CompilerServices.Unsafe.As<Entity,ulong>(ref e);
     static void Log(string kind,object data){if(logged.Count<200&&logged.Add(kind))DiagnosticLog.Write("altitude_intent_"+kind,data);}
-    static void Trace(string kind,object data){if(traced<3000){traced++;DiagnosticLog.Write("altitude_intent_"+kind,data);}}
+    static void Trace(string kind,object data){if(traced<6000){traced++;DiagnosticLog.Write("altitude_intent_"+kind,data);}}
     static void After(LabelSystem __instance)
     {
         if(!on||broken)return;
@@ -123,7 +124,8 @@ static class AltitudeIntent
             {
                 t.LastOrder=order;t.Ordered=true;
                 Log((plane?"plane":"heli")+"_order_"+(orderedLow!=actualLow?(orderedLow?"down":"up"):"none"),new{order,actualLow,pending});
-                Trace("order",new{unit=k,plane,order,orderedLow,actualLow,pending});
+                Trace("order",new{unit=k,plane,order,orderedLow,actualLow,pending,level=Level(e)});
+                if(plane&&!pending)Trace("order_not_pending",new{unit=k,order,orderedLow,actualLow,level=Level(e),note="no change pending: the game flies none; momentum may carry the plane into the other band"});
             }
             // An attack run (precision strike, strafe, bombing, attack order) sets its own altitude whatever the hotkey says: its start ends the
             // order, and no arrow shows while it lasts.
@@ -138,6 +140,27 @@ static class AltitudeIntent
                     Trace(strike?"strike_start":"strike_end",new{unit=k,order,orderedLow,actualLow,pending,precision=e.Has<PrecisionStrikeComponent>(),level=Level(e)});
                 }
             }
+            // Lateralus 4 Dec 2026 ("can you add more logging in case I continue to see issue with it"): every change of the game's pending flag
+            // (a repeated order of the same altitude shows only here), of the band (GlobalAltitudeLevel) and of the label's low flag; an order
+            // written with no change pending (the lost mid-climb toggle); and, for a plane ordered to the other band with nothing pending and
+            // no attack run, a snapshot after 20 s and then every 10 s (6 at most per episode) with the label icon's state.
+            int level=Level(e);
+            if(pending!=t.LastPending){Trace("pending_change",new{unit=k,plane,from=t.LastPending,to=pending,order,orderedLow,actualLow,level,strike});t.LastPending=pending;}
+            if(level!=t.LastLevel){if(t.LastLevel>=0)Trace("level_change",new{unit=k,plane,from=t.LastLevel,to=level,order,orderedLow,actualLow,pending,strike});t.LastLevel=level;}
+            if(actualLow!=t.LastActualLow){Trace("low_flag_change",new{unit=k,plane,to=actualLow,order,orderedLow,level,pending,strike});t.LastActualLow=actualLow;}
+            if(plane&&order==t.LastOrder&&t.Ordered&&!pending&&orderedLow!=actualLow&&!strike)
+            {
+                float nowH=Time.unscaledTime;
+                if(t.HeldSince<0){t.HeldSince=nowH;t.NextHeld=nowH+20f;t.HeldLogs=0;Trace("held_other_band",new{unit=k,order,orderedLow,actualLow,level});}
+                else if(nowH>=t.NextHeld&&t.HeldLogs<6)
+                {
+                    t.NextHeld=nowH+10f;t.HeldLogs++;
+                    var ic=NativeEcs.Read<UnitLabelComponent>(e).Label?._label?.LowAltitudeIcon;
+                    Trace("held_snapshot",new{unit=k,seconds=(int)(nowH-t.HeldSince),order,orderedLow,actualLow,level,intent=t.Intent,
+                        iconActive=ic!=null&&ic.activeSelf,iconChanged=changed.ContainsKey(k),iconRotZ=ic!=null?ic.transform.localEulerAngles.z:-1f});
+                }
+            }
+            else if(t.HeldSince>=0){Trace("held_end",new{unit=k,seconds=(int)(Time.unscaledTime-t.HeldSince),order,orderedLow,actualLow,level,pending,strike});t.HeldSince=-1;}
             sbyte before=t.Intent;
             // Lateralus 16 Nov 2026 (dev.26): a climb cancelled while still low showed the orange icon (ordered low, is low), then momentum
             // carried the plane above the low band and no arrow showed. Once a unit has an order, the arrow follows ordered vs actual all
