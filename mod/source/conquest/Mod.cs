@@ -148,6 +148,16 @@ public sealed partial class Prototype
         }
         Log("compatibility_verified", pins);
     }
+    // why Guarded is false, for the replay diagnostics (Lateralus 3 Dec 2026 20:4x: "build dev.8 with all necessary logging so I can debug the
+    // replays properly"): every input of the guard in one string
+    internal static string GuardDetail(GameModeService service)
+    {
+        string g="?";
+        try{Guarded(service);var guard=service==null?null:service._isOnline?onlineGuard:localGuard;g=guard==null?"missing":guard.GetValue(null)?.ToString()??"null";}catch(Exception e){g="error "+e.Message;}
+        bool net=false,scen=false;try{net=Il2CppBrokenArrow.ScriptEngine.Network.NetworkScenarioStorage.IsNetwork;scen=Il2CppBrokenArrow.ScriptEngine.Network.NetworkScenarioStorage.ScenarioMode;}catch{}
+        return $"ready {ready}, faulted {faulted}, enabled {config?.Enabled}, runtime applied {FreedomArrow.Runtime.IsApplied}, service {(service!=null)}, online {service?._isOnline}, "+
+            $"{(service?._isOnline==true?"online":"local")} guard {g}, NetworkScenarioStorage.IsNetwork {net}, ScenarioMode {scen}";
+    }
     static bool Guarded(GameModeService service)
     {
         if (!ready || faulted || !config.Enabled || service == null) return false;
@@ -168,7 +178,7 @@ public sealed partial class Prototype
         BeginModeLifetime();
         try
         {
-            if (!Guarded(__instance)) return;
+            if (!Guarded(__instance)) { MelonLogger.Msg("FREEDOM_ARROW_MODE_SKIPPED WarGoalsMode: "+GuardDetail(__instance)); return; }
             if(config.PhasePolicy == "continuous") throw new InvalidOperationException("Continuous phase policy was audited only for ConquestMode");
             Reset("new WarGoalsMode");
             if(config.TestDurationSeconds>0)data.TimeLimitSec=config.TestDurationSeconds;
@@ -183,7 +193,7 @@ public sealed partial class Prototype
         BeginModeLifetime();
         try
         {
-            if (!Guarded(__instance)) return;
+            if (!Guarded(__instance)) { MelonLogger.Msg("FREEDOM_ARROW_MODE_SKIPPED ConquestMode: "+GuardDetail(__instance)); return; }
             Reset("new ConquestMode");
             if(config.TestDurationSeconds>0)data.TimeLimitInSec=config.TestDurationSeconds;
             data.IsDestructionEnabled = false; data.IsCompensationEnabled = false; data.CompensationDestruction = 0;

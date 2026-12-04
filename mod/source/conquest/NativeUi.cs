@@ -297,13 +297,25 @@ public sealed partial class Prototype
     // all 5 labels, so it is not every replay. In a replay, the first time (and each change) the labels are not drawn, one line names the
     // reason: FREEDOM_ARROW_REPLAY_LABELS hidden: <reason>.
     static string replayWhy="";static float replayWhyNext;
+    static string ReplayModeDetail()
+    {
+        try
+        {
+            GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GameMode.GameModeService>(out var gm,false);
+            if(gm==null)return "no GameModeService";
+            var cur=gm.CurrentGameMode;
+            return $"current mode {(cur==null?"none":((Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)cur).Cast<Il2CppSystem.Object>().GetIl2CppType().Name)}, mode active {gm._gameModeIsActive}, {GuardDetail(gm)}";
+        }
+        catch(Exception e){return "mode read failed: "+e.Message;}
+    }
     static void ReplayLabelWhy()
     {
         if(Time.unscaledTime<replayWhyNext)return;replayWhyNext=Time.unscaledTime+2f;
         bool replay=false;try{replay=InReplay();}catch{}
         if(!replay){replayWhy="";return;}
-        string why=leaving?"leaving":MenuOpen()?"menu or scoreboard open":labelsOff?"labels switched off after a fault":!config.ShowOverlay?"overlay setting off"
-            :labelView==null?"no FA game mode seen (no ConquestMode timer tick yet)":matchEnded?"match end reached":!Guarded(labelView.Service)?"not a guarded FA scenario battle (online guard false)"
+        string menu=Il2CppBrokenArrow.Client.Ecs.UI.Menu.Profile.EscapeMenu.IsActive?"Escape menu open":Il2CppBrokenArrow.Client.Ecs.UI.HUD.PlayersListPanel.IsOpened?"scoreboard (PlayersListPanel) open":"settings open";
+        string why=leaving?"leaving":MenuOpen()?menu:labelsOff?"labels switched off after a fault":!config.ShowOverlay?"overlay setting off"
+            :labelView==null?"no FA game mode seen (no ConquestMode timer tick yet); "+ReplayModeDetail():matchEnded?"match end reached":!Guarded(labelView.Service)?"not a guarded FA scenario battle: "+GuardDetail(labelView.Service)
             :labelMap==null&&labelView.ZoneIds().Count==0?"the mode has no zones":"";
         if(why==replayWhy)return;replayWhy=why;
         MelonLogger.Msg(why.Length==0?"FREEDOM_ARROW_REPLAY_LABELS shown":"FREEDOM_ARROW_REPLAY_LABELS hidden: "+why);
