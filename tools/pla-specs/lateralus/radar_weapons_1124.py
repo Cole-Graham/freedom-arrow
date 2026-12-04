@@ -27,6 +27,9 @@ KEEP_IR = {465, 560, 2019358}   # AIM-9 ground (Lateralus 24 Nov 22:2x); RIM-116
 # HQ-13 round 3000006 (HHQ-10 copy, pla_light_brigade_hq13_sam_1127; Lateralus 3 Dec 2026: "HQ-13 needs radar trait on its missile"). Added after
 # this section, so only the final refresh in batch_0_9_5b.py uses it.
 KEEP_IR |= {3000006}
+# ROC Antelope TC-1L Sky Sword I round 2900008 (AIM-9 analogue, roc.py). Tim Gery 3 Dec 2026 (#roc): "Equip the Antelope with an SA radar";
+# Lateralus 3 Dec ("if it has radar then the missile should have the radar trait"). Added after this section (ROC rows), so only the ROC refresh uses it.
+KEEP_IR |= {2900008}
 ADD = {501}         # Fletcher APKWS: laser, no radar (Lateralus 22:2x)
 
 

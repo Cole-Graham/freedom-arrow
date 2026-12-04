@@ -120,8 +120,11 @@ SENSOR_SET = {'ROC CM-11': (2, 23), 'ROC CM-12': (2, 23), 'ROC M60A3 TTS': (2, 2
 # radar, vanilla 58 'Radar SHORAD Static' (works only when the unit stands still), instead of the M163 PIVADS's mobile 2021461 'Radar IR SHORAD'.
 # Lateralus 3 Dec 18:0x (thread 1572962048705429598): "just make it option B, he can change it later if he wants": the Antelope is an IR unit
 # with no radar ability (TC-1L is an IR seeker, 1991 technology) and Sosna ranges instead (see 'ROC Antelope' in VEH). Tim Gery can change it back.
-# Tim Gery 3 Dec 19:5x asked for a mobile SA radar (6fd4dc08), then 20:0x "Remove the Antelope radar": back to option B above.
-UNIT_ABILITIES = {}
+# Tim Gery 3 Dec 19:5x (#roc): "Equip the Antelope with an SA radar and enable it to fire while on the move": vanilla 60 'Radar SHORAD', the same
+# modifiers as 58 (low x1.5 range and optics, high optics x2) but IsRadarStatic False, so the radar works on the move (Tor, Pantsir, HQ-7 use it).
+# Tim Gery 3 Dec 20:0x removed it (96302c68), then 20:0x again: "Add an SA radar to the Antelope that functions while in motion, and equip the TC1L
+# with radar characteristics similar to the AIM-9": radar 60 back; TC-1L = AIM-9 ground round 465 (1050 / 775 raw, radar bonus and trait, KEEP_IR).
+UNIT_ABILITIES = {'ROC Antelope': [60]}
 # Keep CARDS entries so unit IDs stay fixed.
 REMOVED = {'ROC Patriot PAC-2', 'ROC Spike Team'}
 # Tim Gery 1 Dec clarification: remove only VEH cards; keep infantry transport choices and their options.
@@ -963,9 +966,8 @@ VEH = {
                           },
     # Tim Gery 3 Dec 00:0x (#roc): "Change Antelope to allow firing while moving" (own TC-1L copy; was False, the SLAMRAAM AIM-9 donor's).
     'ROC Antelope': {'rename': {26: ('TC-1L', 621)}, 'drop': {16}, 'ammo': {'AIM-9': 'TC-1L Sky Sword I'}, 'rounds': {'TC-1L': 4}, 'ui_auto': True,   # 4 missiles: one pod option
-                     'weapon_set': {'TC-1L': {'CanShootOnTheMove': True}},
-                     # Lateralus 3 Dec 18:0x (option B, no radar): Sosna 9M340 (182) ranges, low 1050 -> 1200 raw (2100 -> 2400 m), high 775 -> 675 (1550 -> 1350 m).
-                     'ammo_from': {'TC-1L Sky Sword I': {'LowAltRange': 182, 'HighAltRange': 182}}},
+                     # Tim Gery 3 Dec 19:5x: radar back (mobile 60), so the option B Sosna ranges go: TC-1L 1050 / 775 raw again (2100 / 1550 m, 3150 m with the radar).
+                     'weapon_set': {'TC-1L': {'CanShootOnTheMove': True}}},
     'ROC Land Sword II': {'rename': {619: 'TC-2 SAM', 620: 'TC-2 SAM'}, 'ammo': {'AMRAAM': 'TC-2 Sky Sword II'}, 'drop': {621, 620},   # 19:1x: only 4x TC-2
                           'ui': [('AIM-120', 'TC-2')]},
     # Shawn 27 Nov 19:1x: "No M240 on Tien Kung III", "Duplicate this to Tien Kung III" (PAC-3 MSE: no self-defence weapon, default armour)
