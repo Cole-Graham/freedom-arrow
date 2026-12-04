@@ -6,7 +6,7 @@ using MelonLoader.Utils;
 using UnityEngine;
 using UnityEngine.UI;
 namespace FreedomArrow;
-// Website button (Osama 22 Nov 2026 01:42 PST, thread 1573561286803980289: "in this new version in the main menu we need a button with our art
+// Website button (since 4 Dec 2026 only the old-launcher warning; the website link is the left-column card in HomeLinks.cs) (Osama 22 Nov 2026 01:42 PST, thread 1573561286803980289: "in this new version in the main menu we need a button with our art
 // that opens our website"). A banner (UserData/FreedomArrow/menu-art/website-button.png: approved FA patch, menu art, "freedomarrow.app",
 // "WEBSITE · 访问官网") drawn on the Home tab in the top centre, between the Quick match tile and Server status, and a click on it opens
 // https://freedomarrow.app/.
@@ -153,5 +153,8 @@ static class WebsiteButton
         var w=Warning();var sp=w?updateSprite:siteSprite;
         image.sprite=sp;image.GetComponent<AspectRatioFitter>().aspectRatio=(float)sp.texture.width/sp.texture.height;
         closeImage.gameObject.SetActive(w);
+        // Osama 4 Dec 2026 06:4x: the website link is now the native "FA Website Card" in the left column (HomeLinks.cs, in place of Quick
+        // match), so the top-centre banner shows only while the old-launcher warning is up.
+        banner.SetActive(w);
     }
 }
