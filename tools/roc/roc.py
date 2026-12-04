@@ -426,6 +426,13 @@ def apply(t, g, ok, rec):
     ok(m41 and all(w['CanShootOnTheMove'] is False for w in m41) and t['WeaponsJson'][321]['CanShootOnTheMove'] is True, ('M41D M32K1 stops to fire; PT-76 321 still fires on the move', [(w['Id'], w['CanShootOnTheMove']) for w in m41]))
     dmr = [w for w in t['WeaponsJson'].values() if w and w['Id'] >= 2900000 and w.get('HUDName', '').strip() == 'T112 DMR']
     ok(len(dmr) == 1 and abs(rate(dmr[0]) / 60 * 3.1 - 1.0) < 0.001, ('T112 DMR DPS 1.0', dmr))
+    def _ammo(card, wname): return {r['AmmunitionId'] for r in rows('WeaponAmmunitionsJson', UnitId=res[card]['unit']) if t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() == wname}
+    _A = t['AmmunitionsJson']; _r = lambda ids: sorted({(_A[i]['HealthAOERadius'], _A[i]['StressAOERadius']) for i in ids})
+    _tc1, _tc2 = _ammo('ROC Antelope', 'TC-1L'), _ammo('ROC Land Sword II', 'TC-2 SAM')
+    _users = {r['UnitId'] for r in t['WeaponAmmunitionsJson'].values() if r and r['AmmunitionId'] in _tc1 | _tc2}
+    ok(_r(_tc1) == [(20.0, 20.0)] and _r(_tc2) == [(30.0, 30.0)] and _users == {res['ROC Antelope']['unit'], res['ROC Land Sword II']['unit']}
+       and (_A[464]['HealthAOERadius'], _A[465]['HealthAOERadius']) == (15.0, 15.0),
+       ('TC-1L 40 m / TC-2 SAM 60 m card blast, own rows only; AMRAAM 464, AIM-9 465 unchanged', _r(_tc1), _r(_tc2), _users))
     lt = [t['AmmunitionsJson'][r['AmmunitionId']] for r in rows('WeaponAmmunitionsJson', UnitId=res['ROC Thunderbolt-2000']['unit']) if t['WeaponsJson'][r['WeaponId']]['HUDName'] == 'MK30 180mm']
     ok([(a['HUDName'], a['GroundRange'], a['SupplyCost'], a['ResupplyTime']) for a in lt] == [('180mm HE', 2300.0, 280.0, 18.0)], ('Thunderbolt-2000 180mm range / supply / resupply time', lt))
     mk30 = [t['WeaponsJson'][r['WeaponId']] for r in rows('WeaponAmmunitionsJson', UnitId=res['ROC Thunderbolt-2000']['unit']) if t['WeaponsJson'][r['WeaponId']]['HUDName'] == 'MK30 180mm']
@@ -992,13 +999,18 @@ VEH = {
     # Tim Gery 3 Dec 00:0x (#roc): "Change Antelope to allow firing while moving" (own TC-1L copy; was False, the SLAMRAAM AIM-9 donor's).
     'ROC Antelope': {'rename': {26: ('TC-1L', 621)}, 'drop': {16}, 'ammo': {'AIM-9': 'TC-1L Sky Sword I'}, 'rounds': {'TC-1L': 4}, 'ui_auto': True,   # 4 missiles: one pod option
                      # Tim Gery 3 Dec 19:5x: radar back (mobile 60), so the option B Sosna ranges go: TC-1L 1050 / 775 raw again (2100 / 1550 m, 3150 m with the radar).
-                     'weapon_set': {'TC-1L': {'CanShootOnTheMove': True}}},
+                     'weapon_set': {'TC-1L': {'CanShootOnTheMove': True}},
+                     # Tim Gery 4 Dec 06:4x (#roc): "Set the blast radius of the TC-1L to 40m": the card shows 2x the stored radius (as the
+                     # Wan Chien), so HealthAOERadius / StressAOERadius 15 -> 20. Own 'TC-1L Sky Sword I' copy only; AIM-9 ground 465 unchanged.
+                     'ammo_scale': {'TC-1L Sky Sword I': {'HealthAOERadius': 20 / 15, 'StressAOERadius': 20 / 15}}},
     'ROC Land Sword II': {'rename': {619: 'TC-2 SAM', 620: 'TC-2 SAM'}, 'ammo': {'AMRAAM': 'TC-2 Sky Sword II'}, 'drop': {621, 620},   # 19:1x: only 4x TC-2
                           'ui': [('AIM-120', 'TC-2')],
                           # Tim Gery 3 Dec 20:3x (#roc): "Change the TC2 SAM speed to 2400": the card shows 2x MaxSpeed (HJ-10 150 = 300 m/s),
                           # so MaxSpeed 600 -> 1200. Acceleration 300 -> 600 too: 300/s for BurnTime 3.35 s tops out at 1005 and never reaches
                           # 1200; at 600/s it reaches top speed after 2 s, as before. Table ranges (1100 / 900 raw) unchanged.
-                          'ammo_scale': {'TC-2 Sky Sword II': {'MaxSpeed': 2, 'Acceleration': 2}}},
+                          # Tim Gery 4 Dec 06:4x (#roc): "set the blast radius of the TC-2 SAM to 60m": card = 2x stored, so 15 -> 30 (health and
+                          # stress). Own ground copy only: AMRAAM ground 464 and the F-CK-1's air TC-2 are unchanged.
+                          'ammo_scale': {'TC-2 Sky Sword II': {'MaxSpeed': 2, 'Acceleration': 2, 'HealthAOERadius': 2, 'StressAOERadius': 2}}},
     # Shawn 27 Nov 19:1x: "No M240 on Tien Kung III", "Duplicate this to Tien Kung III" (PAC-3 MSE: no self-defence weapon, default armour)
     # Shawn 28 Nov 02:3x: "Duplicate the data of PAC-2 to TK-III but with Final Homing", "TK-III only has 4 x Missiles, no other options",
     # "The Price of Tien Kung III becomes 240": PAC-2 4-missile launcher, the PAC-2 round with the PAC-3 round's seeker, no option rows, 240 pts.
