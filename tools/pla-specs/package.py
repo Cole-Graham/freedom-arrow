@@ -125,12 +125,13 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
         import map_labels;_since,_labels=map_labels.labels(V,built);k='UserData/FreedomArrow/map-labels.json'
         if k not in z.namelist() or z.read(k)!=_labels:override[k]=_labels
         print(f'map labels against {_since}:',json.loads(_labels)['maps'])
-    # Osama 3 Dec 2026: yellow NEW tag on new US / Russian units until the player clicks them (unit_labels.py, UnitLabels.cs).
+    # Osama 3 Dec 2026: yellow NEW tag on new US / Russian units until the player clicks them; green DEV tag on dev-build units the live
+    # release does not have (dev builds only). unit_labels.py, UnitLabels.cs.
     if _vkey(V)>=_vkey('0.9.11-dev.1'):
         import unit_labels;k='UserData/FreedomArrow/unit-labels.json'
-        _ul=unit_labels.labels(lambda n:override[n] if n in override else z.read(n) if n in z.namelist() else None,VANILLA_DIR)
+        _ul=unit_labels.labels(lambda n:override[n] if n in override else z.read(n) if n in z.namelist() else None,VANILLA_DIR,roc_hook.dev_version(V))
         if k not in z.namelist() or z.read(k)!=_ul:override[k]=_ul
-        print('NEW unit tags:',len(json.loads(_ul)['units']),'units')
+        print('NEW unit tags:',len(json.loads(_ul)['units']),'units; DEV tags:',len(json.loads(_ul).get('dev',{})),'units')
     retired_scenarios=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/scenarios/') and not n.endswith('/') and n not in built]
     # 0.9.0-dev.43 (Osama 18 Nov: Delta loading screen 'third hand'): the loading folder is exact, so a replaced picture leaves the package.
     retired_scenarios+=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/loading/') and not n.endswith('/') and not (SRC/n).is_file()]

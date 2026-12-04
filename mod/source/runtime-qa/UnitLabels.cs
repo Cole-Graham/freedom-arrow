@@ -15,12 +15,14 @@ namespace FreedomArrow;
 // the unit picture, or hides it on a reused button. Menu code only: nothing here runs in battle.
 // A click clears the tag for that player: DeckCategoryManager.OnSelectedUnitButton (Armory list) and DeckCategory.OnSlotSelection (deck slot) are
 // UI event handlers (GameObject parameter, no inlining by a direct caller). Cleared units are kept in UserData/FreedomArrow/player/seen-new-units.json;
-// that file is not in the package, so the launcher leaves it alone on updates. Tag picture: tools/card-icons/new_unit_tag.py.
+// that file is not in the package, so the launcher leaves it alone on updates. Tag pictures: tools/card-icons/new_unit_tag.py.
+// Green DEV tag (Osama 3 Dec 2026 20:3x: "a green dev icon ... units that are in the dev build but will not be shipped in any live build or is
+// queued to"): the "dev" list, written only into dev builds (units the live release does not offer). It wins over NEW and a click does not clear it.
 static class UnitLabels
 {
-    static readonly HashSet<int> units=new(),seen=new();
+    static readonly HashSet<int> units=new(),dev=new(),seen=new();
     static readonly Dictionary<IntPtr,(GameObject go,int id)> badges=new();
-    static Sprite tag;static bool broken;static int logs;static string seenPath;
+    static Sprite tag,devTag;static bool broken;static int logs;static string seenPath;
     const string Name="FaNewUnitTag";
     public static void Install(HarmonyLib.Harmony h,string root)
     {
@@ -28,15 +30,17 @@ static class UnitLabels
         {
             var path=Path.Combine(root,"unit-labels.json");
             if(!File.Exists(path)){MelonLogger.Msg("FREEDOM_ARROW_UNIT_LABELS: no unit-labels.json, so no NEW tags");return;}
-            foreach(var (id,_) in JsonNode.Parse(File.ReadAllText(path))!["units"]!.AsObject())units.Add(int.Parse(id));
+            var json=JsonNode.Parse(File.ReadAllText(path))!;
+            foreach(var (id,_) in json["units"]!.AsObject())units.Add(int.Parse(id));
+            if(json["dev"] is JsonObject d)foreach(var (id,_) in d)dev.Add(int.Parse(id));
             seenPath=Path.Combine(root,"player","seen-new-units.json");
             try{if(File.Exists(seenPath))foreach(var id in JsonSerializer.Deserialize<int[]>(File.ReadAllText(seenPath))!)seen.Add(id);}
             catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_UNIT_LABELS: seen list unreadable, all tags shown again. "+e.Message);}
-            tag=LauncherClassCard.Load("FA_TAG_NEW.png");
+            tag=LauncherClassCard.Load("FA_TAG_NEW.png");devTag=LauncherClassCard.Load("FA_TAG_DEV.png");
             h.Patch(AccessTools.Method(typeof(DeckUnitButton),"BaseInit"),postfix:new HarmonyMethod(typeof(UnitLabels),nameof(AfterFill)));
             h.Patch(AccessTools.Method(typeof(DeckCategoryManager),"OnSelectedUnitButton"),postfix:new HarmonyMethod(typeof(UnitLabels),nameof(AfterClick)));
             h.Patch(AccessTools.Method(typeof(DeckCategory),"OnSlotSelection"),postfix:new HarmonyMethod(typeof(UnitLabels),nameof(AfterClick)));
-            MelonLogger.Msg($"FREEDOM_ARROW_UNIT_LABELS installed: NEW on {units.Count} units, {units.Count(u=>seen.Contains(u))} already clicked");
+            MelonLogger.Msg($"FREEDOM_ARROW_UNIT_LABELS installed: NEW on {units.Count} units, {units.Count(u=>seen.Contains(u))} already clicked; DEV on {dev.Count} units");
         }
         catch(Exception e){MelonLogger.Error("FREEDOM_ARROW_UNIT_LABELS_FAILED: no NEW tags. "+e.Message);}
     }
@@ -46,18 +50,19 @@ static class UnitLabels
         try
         {
             var icon=__instance._unitIcon;if(icon==null)return;
-            bool show=units.Contains(__0)&&!seen.Contains(__0);
+            bool isDev=dev.Contains(__0),show=isDev||units.Contains(__0)&&!seen.Contains(__0);
             var t=icon.transform.Find(Name);
             if(t==null)
             {
                 if(!show)return;
                 var go=new GameObject(Name);var rt=go.AddComponent<RectTransform>();rt.SetParent(icon.transform,false);
                 rt.anchorMin=rt.anchorMax=rt.pivot=new Vector2(0f,1f);rt.anchoredPosition=new Vector2(3f,-3f);rt.sizeDelta=new Vector2(36f,15f);
-                var img=go.AddComponent<Image>();img.sprite=tag;img.raycastTarget=false;img.preserveAspect=true;t=go.transform;
+                var img=go.AddComponent<Image>();img.raycastTarget=false;img.preserveAspect=true;t=go.transform;
             }
+            if(show)t.GetComponent<Image>().sprite=isDev?devTag:tag;
             t.gameObject.SetActive(show);
             badges[t.gameObject.Pointer]=(t.gameObject,__0);
-            if(show&&logs++<5)MelonLogger.Msg($"FREEDOM_ARROW_UNIT_LABELS: NEW on unit {__0}");
+            if(show&&logs++<5)MelonLogger.Msg($"FREEDOM_ARROW_UNIT_LABELS: {(isDev?"DEV":"NEW")} on unit {__0}");
         }
         catch(Exception e){broken=true;MelonLogger.Error("FREEDOM_ARROW_UNIT_LABELS_FAILED: NEW tags off. "+e.Message);}
     }
@@ -68,7 +73,7 @@ static class UnitLabels
         {
             var b=__0.GetComponent<DeckUnitButton>()??__0.GetComponentInParent<DeckUnitButton>();
             var id=b?.Unit?.Id??0;
-            if(!units.Contains(id)||!seen.Add(id))return;
+            if(dev.Contains(id)||!units.Contains(id)||!seen.Add(id))return;
             Directory.CreateDirectory(Path.GetDirectoryName(seenPath)!);
             File.WriteAllText(seenPath,JsonSerializer.Serialize(seen.OrderBy(x=>x)));
             foreach(var (key,(go,unit)) in badges.ToList())
