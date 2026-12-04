@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.11-dev.12",
+  "version": "0.9.11-dev.13",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.11-dev.12: dev model build on Broken Arrow 27085931: KF51/KF41/Gepard/HX77 crevice darkening and edge wear, NightxBandit approved rows, Little Bird flares, HE/HEAT split, ROC Thunderbolt/TC/M41D/SF snipers, LY-1 reload 2.1 s, LSDW +80, robot wolf companions. Needs Freedom Arrow — Models and Music 0.2.141.",
+  "description": "Freedom Arrow 0.9.11-dev.13: dev build on Broken Arrow 27085931: JRVG-1 engages rockets, SEAD and cruise missiles; SEAD seeker cone 35 degrees; HARM dark-radar release 18. Needs Freedom Arrow — Models and Music 0.2.141.",
   "repo": "Cole-Graham/freedom-arrow"
 }
