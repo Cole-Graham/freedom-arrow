@@ -226,6 +226,7 @@ public partial class Mod : MelonMod
     // 0.3.29 (Osama 15 Nov: "I'm having frame stutters in game"): every frame over 50 ms in a match is logged with what FAModels did in
     // the frame before it, so a hitch can be blamed on us or ruled out. verbose.txt in UserData/FAModels brings back per-soldier lines.
     static bool Verbose;
+    static readonly HashSet<string> partLogged = new();
     static int bodySwapsThisFrame, modelSwapsThisFrame, hitchCount;
     static float hitchLogT;
     static void HitchLog()
@@ -527,7 +528,7 @@ public partial class Mod : MelonMod
         {
             if (bone == "root") continue;
             var b = Find(root.transform, bone);
-            if (b == null) { MelonLogger.Warning($"FAMODELS {unit}: bone {bone} not found; part stays on the hull"); continue; }
+            if (b == null) { if (Verbose || partLogged.Add(unit + "|" + bone + "|-")) MelonLogger.Warning($"FAMODELS {unit}: bone {bone} not found; part stays on the hull"); continue; }
             if (!aligned && e.align)
             {
                 // 0.3.45: the shift is the same for every copy of a unit type, so it is worked out once (it copied every turret vertex at each spawn).
@@ -548,6 +549,9 @@ public partial class Mod : MelonMod
                 aligned = true;
             }
             part.transform.SetParent(b, true);
+            // Lateralus 4 Dec 2026 (logging audit: 1,725 of 2,214 log lines in a 12-minute battle were these, the same lines again at every
+            // spawn): each unit/bone placement is logged once per session; verbose.txt logs every spawn as before.
+            if (Verbose || partLogged.Add(unit + "|" + bone + "|" + b.name))
             { string path = b.name; for (var q = b.parent; q != null && q != root.transform; q = q.parent) path = q.name + "/" + path;
               var rp = root.transform.InverseTransformPoint(part.transform.position); var mr = part.GetComponentInChildren<MeshRenderer>(true);
               MelonLogger.Msg($"FAMODELS {unit}: {bone} -> {path} active={b.gameObject.activeInHierarchy} scale={b.lossyScale} partPos=({rp.x:F2},{rp.y:F2},{rp.z:F2}) bounds={(mr != null ? mr.bounds.center - root.transform.position : Vector3.zero)}"); }

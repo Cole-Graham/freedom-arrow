@@ -23,6 +23,9 @@ public class Runtime : MelonMod
     public static bool IsApplied => applied && !failed;
     static int count;
     static string PackageVersion="unknown";
+    // Dev builds only (x.y.z-dev.N): debug logs that cost frame time for every player (Lateralus 4 Dec 2026, logging audit: "go straight to the
+    // cuts and cleanup"). Releases and RCs leave them off.
+    internal static readonly bool DevBuild=(System.Reflection.CustomAttributeExtensions.GetCustomAttribute<MelonInfoAttribute>(typeof(Runtime).Assembly)?.Version??"").Contains("-dev.");
     public static string DisplayLabel { get; private set; } = "Freedom Arrow (not verified)";
     internal static string DiagnosticPackageVersion=>PackageVersion;
     static readonly DateTime DiagnosticSessionStart=DateTime.UtcNow;
@@ -268,7 +271,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SPAAG_WEAPONS_FAILED: not installed; vanilla card DPS and bursts. "+e.Message); }
         try { ChinaVoice.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_CHINA_VOICE_FAILED: not installed; China units use their preset voices. "+e.Message); }
-        try { GroundAaLog.Install(Root); }
+        if(!DevBuild) MelonLogger.Msg("FREEDOM_ARROW_AA_LOG off: dev builds only (per-frame AA observer, 1.5 MB per 8 min of battle)");
+        else try { GroundAaLog.Install(Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_AA_LOG_FAILED: not installed; gameplay unchanged. "+e.Message); }
         try { InterceptLead.Install(); }
         catch (Exception e)

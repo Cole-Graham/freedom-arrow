@@ -22,15 +22,15 @@ static class DiagnosticLog
     // last-session.json (crash detection) and the crash-test / hang-test trigger files. Files of this session are new, so never old enough.
     const int KeepDays=5;
     static readonly HashSet<string> KeepNames=new(StringComparer.OrdinalIgnoreCase){"last-session.json","crash-test","hang-test"};
-    static void CleanOld(string directory)
+    static void CleanOld(string directory,string pattern="*")
     {
         int n=0,failed=0;long freed=0;var cutoff=DateTime.UtcNow.AddDays(-KeepDays);
-        foreach(var f in new DirectoryInfo(directory).GetFiles())
+        foreach(var f in new DirectoryInfo(directory).GetFiles(pattern))
         {
             if(KeepNames.Contains(f.Name)||f.LastWriteTimeUtc>=cutoff)continue;
             try{long len=f.Length;f.Delete();n++;freed+=len;}catch{failed++;}
         }
-        if(n>0||failed>0)MelonLogger.Msg($"FREEDOM_ARROW_DIAGNOSTICS cleanup: {n} file(s) older than {KeepDays} days deleted, {freed/1048576.0:0.#} MB freed{(failed>0?$", {failed} in use or locked":"")}");
+        if(n>0||failed>0)MelonLogger.Msg($"FREEDOM_ARROW_DIAGNOSTICS cleanup {Path.GetFileName(directory)}: {n} file(s) older than {KeepDays} days deleted, {freed/1048576.0:0.#} MB freed{(failed>0?$", {failed} in use or locked":"")}");
     }
     public static void Start(string root,string version)
     {
@@ -39,6 +39,8 @@ static class DiagnosticLog
             string directory=Path.Combine(root,"diagnostics");
             Directory.CreateDirectory(directory);
             CleanOld(directory);
+            // Lateralus 4 Dec 2026 (logging audit): the conquest logs (events, shots, state .jsonl) in UserData/FAConquestPrototype pile up too.
+            try{string conquest=Path.Combine(Directory.GetParent(root)!.FullName,"FAConquestPrototype");if(Directory.Exists(conquest))CleanOld(conquest,"*.jsonl");}catch{}
             foreach(var old in new DirectoryInfo(directory).GetFiles("runtime-*.jsonl")
                 .OrderByDescending(f=>f.LastWriteTimeUtc).Skip(KeepSessions-1))
                 try{old.Delete();}catch{ }

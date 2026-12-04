@@ -38,7 +38,9 @@ public sealed partial class Prototype
     }
     static void StateFrame()
     {
-        if(stateOff||!config.StateLog)return;
+        // Lateralus 4 Dec 2026 (logging audit, "go straight to the cuts"): the once-a-second scan of every unit and weapon on the main thread runs in
+        // dev builds only. Its file was never in the test-log bundle or the log upload, so releases lose nothing they could read.
+        if(stateOff||!config.StateLog||!FreedomArrow.Runtime.DevBuild)return;
         try
         {
             if(view==null||!Guarded(view.Service)){if(stateFile!=null)CloseStateLog();return;}
