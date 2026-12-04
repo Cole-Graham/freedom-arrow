@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.11-dev.9",
+  "version": "0.9.11-dev.10",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.11-dev.9: dev build on Broken Arrow 27085931: Escape menu FA title and music/voice selectors, new deployment panel fixes, altitude arrow fix, replays sent to server, ROC camo. Needs Freedom Arrow — Models and Music 0.2.138.",
+  "description": "Freedom Arrow 0.9.11-dev.10: dev model build on Broken Arrow 27085931: CSZ-181 layered skin, ZSD-251 and ZTQ-15 Light desert default skins, still helicopter rotors in the Armory, LY-1 salvo, PTL-02 AP, Type 100 APS, China artillery supply, ROC changes, logging cleanup. Needs Freedom Arrow — Models and Music 0.2.139.",
   "repo": "Cole-Graham/freedom-arrow"
 }
