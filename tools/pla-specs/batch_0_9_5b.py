@@ -1372,6 +1372,7 @@ import osama_ptl02_ly1_1203;osama_ptl02_ly1_1203.apply(t,g,ok,rec)   # PTL-02 AP
 import osama_type100_aps_1203;osama_type100_aps_1203.apply(t,g,ok,rec)   # Type 100 CSV APS +60, CH-901 + APS +120 (Osama 3 Dec 22:0x)
 import osama_phl16_supply_1203;osama_phl16_supply_1203.apply(t,g,ok,rec)   # PHL-16 370 mm rocket supply 165 -> 500 kg (Osama 3 Dec 23:1x)
 import osama_china_arty_supply_1203;osama_china_arty_supply_1203.apply(t,g,ok,rec)   # SR-5 220 mm 300 kg, PLL-05 120 mm gun-mortar 20 kg (Osama 3 Dec 23:3x)
+import osama_lsdw_99g_99ii_1204;osama_lsdw_99g_99ii_1204.apply(t,g,ok,rec)   # LSDW on ZTZ-99G and ZTZ-99-II +60 -> +80 (Osama 4 Dec 06:3x)
 # ---------- Range rework: Long-Range SAM Radar SAMs + optics +10%, SEAD +10%, artillery/MLRS x 5200/5500 (Lateralus 3 Dec). See lateralus/range_rework_1203.py.
 import range_rework_1203;range_rework_1203.apply(t,g,ok,rec)
 # ---------- SEAD plane prices (Lateralus 3 Dec 13:4x). See lateralus/sead_prices_1203.py.
