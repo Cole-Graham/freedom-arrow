@@ -112,6 +112,9 @@ UNIT_SET = {'ROC EC225': {'InfantrySlots': 19},
             'ROC CM-32': {'InfantrySlots': 7}, 'ROC CM-33': {'InfantrySlots': 7}, 'ROC CM-34': {'InfantrySlots': 7},   # Shawn 28 Nov 21:0x: 6 -> 7
             'ROC MTWV': {'InfantrySlots': 24},   # Tim Gery 2 Dec 20:5x: 'transport capacity of the MTWV ... 24 personnel' (MTV template 18)
             'ROC M41D': {'CategoryType': 0}}   # ROC checklist 30 Nov: "M41D move to recon (good optics)" (CategoryType 0 = the Recon tab)
+# Cards a deck may take (MaxAvailabilityXp0); other cards keep their parent's. Tim Gery 4 Dec 00:4x (#roc): "Increased the single-card
+# limit for F5E from 2 to 4" (the F-16C parent's 2).
+CARD_LIMIT = {'ROC F-5F': 4}
 # Shawn 28 Nov 19:5x: optics of the M60-family tanks to the FA MBT standard, sensor 23 (Medium+ 925 m after Proposal W) instead of the M60A1's 2 (700 m).
 SENSOR_SET = {'ROC CM-11': (2, 23), 'ROC CM-12': (2, 23), 'ROC M60A3 TTS': (2, 23),
               'ROC M41D': (2, 1), 'ROC Humvee GMV': (2, 1)}   # ROC checklist 30 Nov: M41D and Humvee GMV recon, Good Optics (sensor 1; was Medium 2)
@@ -254,7 +257,7 @@ def apply(t, g, ok, rec):
         for r in t['TurretWeaponsJson'].values():
             if r and r['TurretId'] in tur and r['WeaponId'] not in have and wa0:
                 g.add('WeaponAmmunitionsJson', wa0[0], {'WeaponId': r['WeaponId'], 'Quantity': 0}); have.add(r['WeaponId']); zero.append((name, r['WeaponId']))
-        n = max([r['MaxAvailabilityXp0'] for r in rows('SpecializationAvailabilitiesJson', UnitId=parent)] or [4])
+        n = CARD_LIMIT.get(name) or max([r['MaxAvailabilityXp0'] for r in rows('SpecializationAvailabilitiesJson', UnitId=parent)] or [4])
         sa = next(r for r in rows('SpecializationAvailabilitiesJson', SpecializationId=SPEC_TEMPLATE))
         g.add('SpecializationAvailabilitiesJson', sa, {'UnitId': uid, 'SpecializationId': spec, 'MaxAvailabilityXp0': n,
               'MaxAvailabilityXp1': 0, 'MaxAvailabilityXp2': 0, 'MaxAvailabilityXp3': 0})
@@ -424,6 +427,7 @@ def apply(t, g, ok, rec):
     ok(len(dmr) == 1 and abs(rate(dmr[0]) / 60 * 3.1 - 1.0) < 0.001, ('T112 DMR DPS 1.0', dmr))
     lt = [t['AmmunitionsJson'][r['AmmunitionId']] for r in rows('WeaponAmmunitionsJson', UnitId=res['ROC Thunderbolt-2000']['unit']) if t['WeaponsJson'][r['WeaponId']]['HUDName'] == 'MK30 180mm']
     ok([(a['HUDName'], a['GroundRange'], a['SupplyCost']) for a in lt] == [('180mm HE', 2300.0, 280.0)], ('Thunderbolt-2000 180mm range / supply', lt))
+    ok(all([r['MaxAvailabilityXp0'] for r in rows('SpecializationAvailabilitiesJson', UnitId=res[c]['unit'])] == [n] for c, n in CARD_LIMIT.items()), ('ROC card limits', CARD_LIMIT))
     ok({t['WeaponsJson'][r['WeaponId']]['AudioPreset'] for r in m39} == {t['WeaponsJson'][241]['AudioPreset']} == {'WEAPON_SOUND_PRESET_AIR_PLANEGUN_GSH301'} and t['WeaponsJson'][88]['AudioPreset'] == 'WEAPON_SOUND_PRESET_AIR_PLANEGUN_M61', 'M39A2 fires with the GSh-30-1 sound; vanilla M61 88 keeps its own')
     ok([(r['Quantity'], t['AmmunitionsJson'][r['AmmunitionId']].get('HUDMultiplier')) for r in m39] == [(56, 10)], ('F-5F M39A2 560 card rounds', [r['Quantity'] for r in m39]))
     ab = t['AbilitiesJson'][RESUPPLY['ability']]; ok(ab.get('ResupplyPoints') == 250, ('resupply row 109 = 250 points', ab.get('ResupplyPoints')))
