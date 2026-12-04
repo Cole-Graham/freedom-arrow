@@ -114,6 +114,8 @@ public sealed partial class Prototype
             catch (Exception e) { supplyStartOff = true; LoggerInstance.Error("FREEDOM_ARROW_SUPPLY_START_FAILED: " + e.Message); }
             try { InstallPilotKd(); }
             catch (Exception e) { pilotKdOff = true; LoggerInstance.Error("FREEDOM_ARROW_PILOT_KD_FAILED: " + e.Message); }
+            try { InstallHeSplit(); }
+            catch (Exception e) { heSplitOff = true; LoggerInstance.Error("FREEDOM_ARROW_HE_SPLIT_FAILED: " + e.Message); }
             try { InstallHarmSeeker(); }
             catch (Exception e) { harmOff = true; LoggerInstance.Error("FREEDOM_ARROW_HARM_FAILED: " + e.Message); }
             try { InstallAlertVolume(); }

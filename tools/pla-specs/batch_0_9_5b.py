@@ -1375,6 +1375,7 @@ import osama_type100_aps_1203;osama_type100_aps_1203.apply(t,g,ok,rec)   # Type 
 import osama_phl16_supply_1203;osama_phl16_supply_1203.apply(t,g,ok,rec)   # PHL-16 370 mm rocket supply 165 -> 500 kg (Osama 3 Dec 23:1x)
 import osama_china_arty_supply_1203;osama_china_arty_supply_1203.apply(t,g,ok,rec)   # SR-5 220 mm 300 kg, PLL-05 120 mm gun-mortar 20 kg (Osama 3 Dec 23:3x)
 import osama_lsdw_99g_99ii_1204;osama_lsdw_99g_99ii_1204.apply(t,g,ok,rec)   # LSDW on ZTZ-99G and ZTZ-99-II +60 -> +80 (Osama 4 Dec 06:3x)
+import he_split_1204;he_split=he_split_1204.apply(t,g,ok,rec)   # HE/HEAT split data: in-scope rounds, bombs pen 30, cruise pen 150, OP 0, SEP v3 KE top 80 (Osama 4 Dec 07:3x)
 # ---------- Range rework: Long-Range SAM Radar SAMs + optics +10%, SEAD +10%, artillery/MLRS x 5200/5500 (Lateralus 3 Dec). See lateralus/range_rework_1203.py.
 import range_rework_1203;range_rework_1203.apply(t,g,ok,rec)
 # ---------- SEAD plane prices (Lateralus 3 Dec 13:4x). See lateralus/sead_prices_1203.py.
@@ -1440,6 +1441,7 @@ for tab,fn in FIELD_TO_FILE.items():save('UserData/FreedomArrow/constants/'+fn,p
 # squad-reload.json (SquadReload.cs disposable rate per squad): rebuilt from this build's data by unit_standards (Lateralus 26 Nov 2026); before,
 # it came unchanged from the 0.9.3 base. package.py takes it from mod/source when it differs from the base.
 (SRC/'UserData/FreedomArrow/crit-heat.json').write_text(json.dumps(crit_heat,indent=0)+'\n')
+(SRC/'UserData/FreedomArrow/he-split.json').write_text(he_split)   # HeSplit.cs
 (SRC/'UserData/FreedomArrow/squad-reload.json').write_text(json.dumps(squad_reload,indent=1,sort_keys=True)+'\n')
 # skin-donors.json (SkinDonors.cs): dev-only cards that show a vanilla model get their parent's vanilla paint schemes; empty in releases (roc_hook).
 (SRC/'UserData/FreedomArrow/skin-donors.json').write_text(json.dumps({'units':rec.get('skin_donors',{})},indent=1,sort_keys=True)+'\n')
