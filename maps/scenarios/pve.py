@@ -130,7 +130,7 @@ UNITS.update({4:(3,[(386, 1434)]),
        60:(1,[]),
        61:(0,[(401, 1477)]),
        62:(1,[]),
-       63:(1,[(399, 1472)]),
+       63:(1,[]),   # BA 27034064: the old loadout modification 399 is gone
        65:(0,[]),
        66:(1,[]),
        70:(1,[(423, 1520)]),
@@ -202,7 +202,7 @@ UNITS.update({4:(3,[(386, 1434)]),
        372:(1,[(452, 1622)]),
        398:(1,[]),
        401:(1,[]),
-       407:(1,[(514, 1842)]),
+       407:(1,[]),   # BA 27034064: the old loadout modification 514 is gone
        408:(1,[]),
        416:(1,[]),
        449:(1,[]),
@@ -218,18 +218,22 @@ UNITS.update({4:(3,[(386, 1434)]),
 # Waves for one player (unitId: count); counts are multiplied by the number of players. Minute = after the deployment pause. The last wave
 # repeats every REPEAT_MINUTES.
 WAVES={
- 'Dead Center vs China':[(1,{1166:2,1258:1}),                                   # Conscripts, ZBD-86 Recon
-                (4,{1175:2,1172:1,1060:1}),                            # Infantry, PF-98 Team, ZTZ-59
+ 'Dead Center vs China':[(1,{1166:2,6007:1}),                                   # Reservists, ZZC-05
+                (4,{1175:2,1172:1,1296:1}),                            # Infantry, PF-98 Team, ZTZ-59D
                 (7,{1192:2,1061:2,1051:1}),                            # Marines, ZTZ-80, PGZ-88
-                (10,{1183:1,1181:1,1261:1,1272:1,909:1})],             # Blood Wolves, Godswords, VT-5, WZ1224, PGZ-09
- 'Highway vs China':[(1,{1205:2,1201:1,1059:1}),                       # Light Riflemen, Recon Patrol, PTL-02
-                     (4,{1196:2,1163:1,938:1}),                        # Moto. Riflemen, Mech. Rifles, ZTL-11
-                     (7,{1082:2,1080:1,1052:1}),                       # ZTZ-96A, ZTL-191, PGZ-95
-                     (10,{904:1,905:1,1198:2,1049:1})],                # ZTZ-99A, ZTZ-96B, AT Troopers, HQ-17A
- 'Dam vs China':[(1,{1136:1,1146:1,1257:1}),                                    # Airborne, Assault Raiders, ZBD-03 Recon
+                (10,{1191:1,6005:1,1411:1,1272:1,909:1})],             # Sea Dragons, Marines PF-98, ZTD-05, WZ1224, PGZ-09
+ 'Highway vs China':[(1,{1205:2,1201:1,1407:1}),                       # Light Riflemen, Recon Patrol, ZZC-07
+                     (4,{1199:2,1163:1,6023:1}),                       # Weapons Squad, Mech. Rifles, ZBL-191 HJ-10
+                     (7,{948:2,1080:1,1052:1}),                        # ZTZ-99G, ZTL-191, PGZ-95
+                     (10,{904:1,968:1,1198:2,920:1})],                 # ZTZ-99A, ZTZ-100, AT Troopers, PGL-625
+ 'Dam vs China':[(1,{1136:1,1146:1,1443:1}),                                    # Airborne, Assault Raiders, Lynx Recon
         (4,{1163:2,1139:1,1268:1}),                                    # Mech. Rifles, Tank Hunters, ZTQ-15 Light
-        (7,{1082:1,1083:1,1143:1,925:1}),                              # ZTZ-96A, ZTZ-99, Thunder Gods, HQ-7B
-        (10,{904:1,905:1,906:1,1137:1,1052:1})]}                       # ZTZ-99A, ZTZ-96B, ZTQ-15, HJ-12 Team, PGZ-95
+        (7,{948:1,1083:1,1143:1,1439:1}),                              # ZTZ-99G, ZTZ-99-II, Thunder Gods, Lynx SPAAG
+        (10,{904:1,968:1,1268:1,1137:1,1052:1})]}                      # ZTZ-99A, ZTZ-100, ZTQ-15 Light, HJ-12 Team, PGZ-95
+# Osama 3 Dec 2026 17:5x PST (thread 1573418243715113213): "make sure that all of our PVE scenarios use units that are up to date? Have decks
+# that are also up to date?" The China waves and cards above now use only cards shown in the Arsenal and in the map's own two specializations
+# (0.9.11-dev.6 data: the 1 Dec China spec rework moved the elite squads, PTL-02, ZTL-11, ZTZ-96A/B, HQ-17A, HQ-7B, J-11BS and Z-10U to
+# other specs, and hid ZTZ-59, VT-5, ZBD-86/03 Recon, J-10S and PLZ-70). queued_checks.py now fails the build when a PvE card drifts again.
 WAVES.update({
  'Klaipeda Rift vs USA':[(1, {407: 2, 99: 1}), (4, {63: 2, 30: 1, 14: 1}), (7, {70: 1, 408: 1, 53: 2, 34: 1}), (10, {54: 1, 61: 1, 63: 2, 53: 1})],
  'Chkalovsk vs USA':[(1, {701: 2, 277: 1, 35: 1}), (4, {57: 2, 25: 1, 453: 1}), (7, {245: 2, 62: 1, 20: 1}), (10, {243: 1, 244: 1, 449: 2, 27: 1})],
@@ -243,14 +247,14 @@ REPEAT_MINUTES=3
 # ground seed (rebuild when wiped out); channel 2: air defence, artillery, infantry, recon, main armour, picked by BA_MIND.scorePurchase
 # from what the enemy fields and what it already has. Card cooldowns as a player's; at most AI_MAX_UNITS x players live units.
 AI_CARDS={
- 'Dead Center vs China':dict(ch1=[943,975,1092,1270,1175],ch2=[1051,1041,1192,1258,1061]),   # J-15, J-8D, J-7, Z-10U, Infantry | PGZ-88, PLZ-83, Marines, ZBD-86 Recon, ZTZ-80
- 'Highway vs China':dict(ch1=[917,955,1242,1103,1196],ch2=[1052,1033,1196,1201,1082]),  # J-10C, J-10S, J-11D, Z-19, Moto. Riflemen | PGZ-95, PCL-09, Moto. Riflemen, Recon Patrol, ZTZ-96A
- 'Dam vs China':dict(ch1=[923,916,924,913,1136],ch2=[925,1040,1136,1257,1083])}              # J-11BS, J-16, Su-30MKK, Z-10K, Airborne | HQ-7B, PLZ-70, Airborne, ZBD-03 Recon, ZTZ-99
+ 'Dead Center vs China':dict(ch1=[975,943,1092,1245,1175],ch2=[1051,1041,1192,6007,1061]),   # J-8D (Light CAP), J-15, J-7IIH, Z-20T, Infantry | PGZ-88, PLZ-83, Marines, ZZC-05, ZTZ-80
+ 'Highway vs China':dict(ch1=[917,1226,1242,1103,1205],ch2=[1052,1033,1205,1201,948]),  # J-10C, J-10B, J-11D, Z-19, Light Riflemen | PGZ-95, PCL-09, Light Riflemen, Recon Patrol, ZTZ-99G
+ 'Dam vs China':dict(ch1=[915,916,924,913,1136],ch2=[1439,1039,1136,1443,1083])}              # J-20, J-16, Su-30MKK, Z-10K, Airborne | Lynx SPAAG, PLZ-45A4, Airborne, Lynx Recon, ZTZ-99-II
 # ch1 fighter, strike, bomber, attack helicopter, ground seed | ch2 AA, artillery, infantry, recon, main armour (as the China cards).
 AI_CARDS.update({
  'Klaipeda Rift vs USA':dict(ch1=[291, 288, 292, 86, 407],ch2=[34, 247, 407, 61, 54]),
- 'Chkalovsk vs USA':dict(ch1=[285, 286, 300, 8, 701],ch2=[20, 452, 701, 65, 244]),
- 'Baltiisk vs USA':dict(ch1=[283, 287, 293, 270, 351],ch2=[10, 50, 351, 350, 789]),
+ 'Chkalovsk vs USA':dict(ch1=[285, 286, 293, 8, 701],ch2=[20, 452, 701, 65, 244]),
+ 'Baltiisk vs USA':dict(ch1=[283, 287, 300, 270, 351],ch2=[10, 50, 351, 350, 789]),
  'Jelgavas Pils vs Russia':dict(ch1=[169, 168, 317, 46, 111],ch2=[109, 207, 111, 114, 722]),
  'Dead Center vs Russia':dict(ch1=[310, 307, 306, 256, 60],ch2=[233, 92, 398, 123, 157]),
  'Airport vs Russia':dict(ch1=[319, 312, 280, 271, 133],ch2=[31, 4, 133, 209, 238])})
@@ -260,7 +264,12 @@ AI_MAX_UNITS=14
 UNITS.update({291:(6,[(320,992),(319,987),(318,982)]),   # F/A-18E: 2 + 4 + 4 AIM-120
               285:(6,[(299,857),(300,860),(301,867),(302,872)]),   # F-16C: 4 + 2 AIM-120, fuel, default ECM slot
               319:(6,[(384,1422),(383,1416),(382,1411),(381,1407)])})   # Su-30SM: 4 + 2 + 2 R-77, 4 R-73
-AI_CARDS['Dead Center vs China']['ch1'][0]=923   # J-11BS Light CAP instead of the J-15 (its default is CAS rockets)
+UNITS[975]=(6,[(2016971,24639)])   # J-8D Light CAP (PL-12) in the fighter slot; its default is a heavy bomb strike (J-11BS moved to PLAGF Light)
+PIN_EXCEPTIONS={291,285,319,975}   # fighter-slot air-to-air loadouts, not the card default (queued_checks.py)
+# 3 Dec 2026: the bombers were in each other's decks (B-52H is Airborne, B-1B is Stryker Cavalry) and are swapped above. Neither Stryker
+# Cavalry nor Armored Brigade has a helicopter, so Chkalovsk keeps the AH-64D Longbow (Airborne) as its attack helicopter, the one card
+# from outside its two decks (queued_checks.py allows only the entries here).
+SPEC_EXCEPTIONS={('Chkalovsk vs USA',8)}
 # AI money is unlimited (Osama 19 Nov 2026 22:4x: "the AI gets access to everything ... no cap for points"); the live-unit cap and purchase
 # intervals still apply. Random whole-faction decks were asked for too, but held back for now (Osama 22:5x: "be conservative with the decks").
 TRANSPORT={57:41,60:253,62:22,63:180,66:82,70:180,72:392,75:184,108:141,109:142,110:141,111:141,112:141,117:254,119:212,122:216,126:212,127:365,130:253,132:141,133:254,134:254,146:41,150:392,351:82,353:254,370:41,372:212,398:365,399:365,401:365,407:180,408:180,416:184,419:212,449:33,459:253,701:22,1136:1228,1137:1228,1139:1228,1143:1228,1146:1228,1154:1248,1157:1248,1163:1248,1166:1230,1172:1064,1175:1064,1176:1064,1181:1230,1182:1076,1183:1076,1185:1076,1192:1076,1196:1079,1198:1079,1205:1079}
@@ -289,6 +298,17 @@ UNITS.update({22:(2,[(4, 9), (3, 7)]),
        1228:(2,[(2016080, 24360)]),
        1230:(2,[]),
        1248:(2,[])})
+# China cards added 3 Dec 2026 (default options, 0.9.11-dev.6 data).
+UNITS.update({6007:(0,[]),1296:(2,[]),1191:(1,[]),6005:(1,[]),1411:(2,[(2020683,31340),(2020684,31341)]),1407:(0,[]),1199:(1,[]),
+       6023:(2,[(3000015,29045)]),948:(2,[(3000007,29022)]),968:(2,[(2021567,31425)]),920:(3,[]),1443:(0,[]),1439:(3,[]),1039:(3,[]),
+       943:(6,[(2016862,24458)]),1245:(5,[(2017548,24569),(2017567,24577)]),1226:(6,[(2016771,24437)]),915:(6,[(2016374,24381)]),
+       1230:(2,[]),1413:(2,[(2020746,31353),(2020745,31350)]),1403:(2,[]),6011:(2,[(3000005,29017)])})
+# Carriers the specs allow today (TransportAvailabilities), seats >= men: ZSD-89, ZSL-92B and the old Lynx ATV are hidden, ZBD-05 is 1413 now.
+TRANSPORT.update({1175:1230,1172:1230,1192:1413,1191:1413,6005:1413,1205:1403,1201:1403,1199:1403,1198:1403,
+                  1136:6011,1146:6011,1139:6011,1143:6011,1137:6011})
+# US/RU recon carriers the decks allow (3 Dec 2026; the 27 Nov picks ACV, Stryker ICV, RSOV and K16 are not in these squads' transport lists).
+TRANSPORT.update({61:29,277:21,65:37,350:82,123:214})
+UNITS.update({29:(0,[(7,18)]),21:(0,[(19,757),(5,49)]),37:(0,[(22,57),(489,1765),(490,1767)]),214:(2,[(186,491),(187,494)])})
 def opening(waves,cards=None):
     """The AI's opening deployment, as a player's first buy: waves 1 and 2 together (infantry mounted), 1 minute after the deployment pause.
     Osama 19 Nov 2026 22:4x: "opening should be moto, helo and air heavy": plus 2 attack helicopters per player; fixed-wing aircraft come from the
@@ -815,14 +835,18 @@ def build_random(game,out,settings):
             C.write(out,flavor,h,o,n,m)
             print(f'{flavor}: {len(DOCTRINES)} doctrines rolled at start, {players} human slot(s)')
 
-# Unit point costs (0.9.8-dev.8 queue, OriginalCost else Cost) for the vs AI wallet. A card's pin costs its unit (plus its carrier) x the map
+# Unit point costs (0.9.11-dev.6 Units.Cost, refreshed 3 Dec 2026) for the vs AI wallet. A card's pin costs its unit (plus its carrier) x the map
 # size, the units the pin spawns. Drift after a price change only shifts the AI's spending a little; refresh with the batch when prices move.
-AI_COST={4:140,8:110,10:90,20:110,22:30,31:150,33:30,34:140,41:25,46:135,50:80,54:220,60:60,61:60,65:90,82:30,86:110,92:100,109:50,111:65,
- 114:60,123:55,133:65,141:20,142:20,157:125,168:155,169:135,180:35,184:35,207:90,209:50,212:25,216:30,233:175,238:205,244:205,247:130,
- 253:30,254:45,256:85,270:115,271:135,280:200,283:145,285:115,286:170,287:160,288:60,291:185,292:175,293:200,300:100,306:150,307:75,
- 310:150,312:135,317:200,319:145,350:55,351:75,365:25,392:40,398:50,407:70,452:110,701:70,789:95,722:95,913:120,916:165,917:140,923:125,924:140,
- 925:110,955:140,975:130,1033:75,1040:95,1041:80,1051:90,1052:130,1061:65,1064:35,1076:35,1079:35,1082:125,1083:200,1092:120,1103:115,1136:80,
- 1175:35,1192:60,1196:75,1201:50,1228:20,1230:35,1242:130,1248:40,1257:45,1258:40,1270:120}
+AI_COST={4:140,8:110,9:110,10:90,14:70,20:110,21:40,22:30,25:70,27:110,29:40,30:60,31:150,33:30,34:140,35:25,37:80,41:25,46:135,50:80,53:160,54:220,
+ 57:40,60:60,61:60,62:105,63:65,65:90,66:95,70:90,72:75,82:30,86:110,92:160,94:110,99:25,108:50,109:35,110:55,111:65,114:60,116:60,117:60,
+ 123:55,126:65,132:50,133:65,134:40,141:20,142:20,144:80,150:95,151:70,152:20,157:140,158:85,168:175,169:165,180:35,182:60,183:65,184:35,
+ 207:90,209:50,211:130,212:25,213:100,214:30,215:40,217:45,233:175,236:125,238:205,239:135,240:140,243:220,244:205,245:160,247:130,249:35,
+ 253:30,254:45,256:85,270:115,271:135,277:50,280:200,283:145,285:115,286:170,287:160,288:60,291:185,292:175,293:200,300:100,306:150,307:75,
+ 310:150,312:135,317:200,319:140,350:55,351:75,365:25,372:90,392:40,398:50,401:55,407:70,408:110,416:110,449:70,452:110,453:80,459:55,701:70,
+ 703:235,714:90,716:170,722:95,789:95,904:265,909:120,913:120,915:250,916:155,917:155,920:170,924:140,943:135,948:165,968:275,975:130,
+ 1033:75,1039:130,1041:80,1051:90,1052:130,1061:65,1080:110,1083:200,1092:120,1103:115,1136:80,1137:90,1139:40,1143:80,1146:60,1163:45,
+ 1166:35,1172:45,1175:35,1191:70,1192:60,1198:80,1199:60,1201:50,1205:50,1226:115,1230:35,1242:130,1245:95,1248:40,1268:135,1272:95,1296:75,
+ 1403:30,1407:50,1411:100,1413:35,1439:80,1443:25,6005:75,6007:45,6011:35,6023:120}
 def pin_cost(uid,scale):
     return (AI_COST.get(uid,200)+(AI_COST.get(TRANSPORT[uid],30) if uid in TRANSPORT else 0))*scale
 

@@ -61,6 +61,37 @@ if _ge(9,36):
                 elif (Ut[u['unitId']] or {}).get('Type')==2:bad.append(f'{name}: infantry {u["unitId"]} spawns on foot (no carrier in pve.TRANSPORT)')
                 for it in u['items']:
                     if Mt.get(it['mod'],{}).get('UnitId')!=u['unitId'] or Ot.get(it['opt'],{}).get('ModificationId')!=it['mod']:bad.append(f'{name}: unit {u["unitId"]} option {it} not in the package')
+# From 0.9.11-dev.7 (Osama 3 Dec 2026 17:5x PST, thread 1573418243715113213: "make sure that all of our PVE scenarios use units that are up to
+# date? Have decks that are also up to date?"): every PvE wave unit and AI card is shown in the Arsenal and in one of its map's two
+# specializations (BASES; pve.SPEC_EXCEPTIONS lists the deliberate exceptions), every pinned option is that modification's current default (pve.PIN_EXCEPTIONS: the fighter-slot air-to-air
+# loadouts), every infantry card rides a carrier its spec allows, with enough seats. Fix: pick a current card/option in pve.py.
+if m>=key('0.9.11-dev.7'):
+    import collections as _col
+    _SA=merged('SpecializationAvailabilitiesJson.json','specialization_availabilities.json');_S=merged('SpecializationsJson.json','specializations.json')
+    _TA=merged('TransportAvailabilitiesJson.json','transport_availabilities.json');_SM=merged('SquadMembersJson.json','squad_members.json')
+    _men=_col.Counter(r['UnitId'] for r in _SM.values());_car=_col.defaultdict(set)
+    for r in _TA.values():_car[r['SpecializationAvailabilityId']].add(r['UnitId'])
+    _opts=_col.defaultdict(list)
+    for o in Ot.values():_opts[o.get('ModificationId')].append(o)
+    def _default(mid):
+        d=[o for o in _opts[mid] if o.get('IsDefault')] or sorted(_opts[mid],key=lambda o:o.get('Order',0))[:1]
+        return d[0]['Id'] if d else None
+    for _,_,_,title,specnames in PVE.BASES:
+        want={i for i,r in _S.items() if r.get('ShowInHangar') and any((r.get('Name') or '').lower().endswith(x.split(' (')[0].strip().lower()) for x in specnames.split(' + '))}
+        if len(want)!=len(specnames.split(' + ')):bad.append(f'PvE {title}: specializations {specnames!r} match ids {sorted(want)}');continue
+        cards=[u for _,w in PVE.WAVES[title] for u in w]+PVE.AI_CARDS[title]['ch1']+PVE.AI_CARDS[title]['ch2']
+        for u in dict.fromkeys(cards):
+            r=Ut.get(u)
+            if not r or not r.get('DisplayInArmory',True):bad.append(f'PvE {title}: card {u} {(r or {}).get("HUDName")} is not shown in the Arsenal');continue
+            rows=[a for a in _SA.values() if a['UnitId']==u and a['SpecializationId'] in want and any(a.get(f'MaxAvailabilityXp{k}',0) for k in range(4))]
+            if not rows and (title,u) not in getattr(PVE,'SPEC_EXCEPTIONS',()):bad.append(f'PvE {title}: card {u} {r.get("HUDName")} is not in {specnames}')
+            for mid,oid in PVE.UNITS.get(u,(0,[]))[1]:
+                if oid!=_default(mid) and u not in getattr(PVE,'PIN_EXCEPTIONS',()):bad.append(f'PvE {title}: card {u} {r.get("HUDName")} pins option {oid}, the default is now {_default(mid)}')
+            if u in PVE.TRANSPORT and rows:
+                c=PVE.TRANSPORT[u];ok={x for a in rows for x in _car.get(a['Id'],())}
+                if c not in ok:bad.append(f'PvE {title}: {r.get("HUDName")} rides {c}, not in its transport list {sorted(ok)}')
+                elif (Ut.get(c) or {}).get('InfantrySlots',0)<_men[u]:bad.append(f'PvE {title}: carrier {c} has fewer seats than {r.get("HUDName")} has men')
+
 # From dev.36: the lobby list of packaged maps only and the altitude arrow traces (stress recovery is a game-config value, not checked).
 if _ge(9,36):
     for s in ('FREEDOM_ARROW_STRESS_RECOVERY','local [FA] maps not in this package','still_shown','icon_left_modified'):
