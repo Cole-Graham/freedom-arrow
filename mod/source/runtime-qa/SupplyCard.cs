@@ -40,21 +40,29 @@ static class SupplyCard
         int full=__state,start=(int)MathF.Round(full*0.5f);
         try
         {
+            // dev.6 (Lateralus 3 Dec 18:1x screenshot: tooltip still "250 kg"): the item was matched by its number text, but the card shows the
+            // supply in tonnes ("0.25t"), so no item matched. Now the supply item is found by its tooltip: the resupply title and "<start> kg".
             string label=InfoCardLocalization.TextAbilityResupply??"";
-            var num=new Regex($@"(?<![\d/]){start}(?![\d/])");
+            var num=new Regex($@"(?<![\d/.,]){start}(\s*kg)");
             bool done=false;
             foreach(var item in __instance.GetComponentsInChildren<UnitStatisticItem>(true))
             {
-                var txt=item?._text;var tip=item?._uiTooltip;
-                if(txt==null||tip==null||txt.text?.Trim()!=start.ToString())continue;
+                var tip=item?._uiTooltip;if(tip==null)continue;
                 var data=tip.Data;string title=data.TitleLocKey??"",body=data.TextLocKey??"";
                 if(label.Length>0&&!title.Contains(label)&&!body.Contains(label))continue;
+                if(!num.IsMatch(body))continue;
                 string before=body;
-                body=num.IsMatch(body)?num.Replace(body,$"{start}/{full}",1):(body.Length>0?body+"\n":"")+$"{start}/{full}";
+                body=num.Replace(body,$"{start}/{full}$1",1);
                 data.TextLocKey=body;tip.Data=data;done=true;
-                Log($"{__0.HUDName}: card {start}, tooltip '{before.Replace("\n"," | ")}' -> '{body.Replace("\n"," | ")}' (title '{title}')");
+                Log($"{__0.HUDName}: card '{item._text?.text}', tooltip '{before.Replace("\n"," | ")}' -> '{body.Replace("\n"," | ")}' (title '{title}')");
             }
-            if(!done)Log($"{__0.HUDName}: card {start}; no supply ability item with that number found for the tooltip (label '{label}')");
+            if(!done)
+            {
+                // say what the card's tooltips hold, so a failed match shows why
+                var seen=new List<string>();
+                foreach(var item in __instance.GetComponentsInChildren<UnitStatisticItem>(true)){var tp=item?._uiTooltip;if(tp==null)continue;var d=tp.Data;seen.Add($"'{item._text?.text}': '{d.TitleLocKey}' / '{(d.TextLocKey??"").Replace("\n"," | ")}'");}
+                Log($"{__0.HUDName}: start {start}, capacity {full}; no tooltip with '{start} kg' (label '{label}'). Items: {string.Join("; ",seen.Take(12))}");
+            }
         }
         catch(Exception e){broken=true;MelonLogger.Error("FREEDOM_ARROW_SUPPLY_CARD_FAILED: tooltip unchanged. "+e.Message);}
     }
