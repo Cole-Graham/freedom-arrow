@@ -461,7 +461,6 @@ public sealed partial class Prototype
         SetupFrame();
         OnlineDeployFrame();
         try{MatchRecord.Tick();}catch{}
-        SupplyPayFrame();
         try{DeployReadyFrame();}catch(Exception e){if(!readyFrameFailed){readyFrameFailed=true;MelonLogger.Error("FREEDOM_ARROW_DEPLOY_READY_FAILED: "+e.Message);}}
         StateFrame();
         CombatFrame();
