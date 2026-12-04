@@ -236,6 +236,15 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - `roc-weapon-rules.json`: 2 new `special` rules, copies of the T112 rule (5039: `w_roc_kestrel.fam`, scale 0.75, offset [0, -0.16, 0.07]) for Reserve Marine 5041 and Reserver 5042, then Reserve Scout 5044 (Tim Gery 20:1x: "i want changed Reserve Scout too"). 16 rules. Also copied to `work/roc-20261125/t91/rules.json` so `stage_roc.py` gives the same file.
 - Comes with the next dev model build (Models & music); a gameplay-only build does not change it. Not seen in a game yet.
 
+## CM-32 / CM-33 / CM-34 Mosaic camo painted in 3D (3 December 2026, evening; staged, no build)
+
+**The Mosaic (digital) blocks are now square and straight on the vehicle.** Osama 3 Dec 20:4x (#roc): "the digital camo is stretched and not straight. It should be straight".
+
+- The old Mosaic sheets drew square blocks on the texture sheet, so on the hull the blocks came out slanted and bent.
+- `pipeline/mosaic3d.py`: each texel takes the block of its own 3D point, projected along the face's main axis (sides: length x height, roof: width x length, front/back: width x height). Block 0.17 m, clumps of about 3 x 3 blocks; colours = Default sheet x multiplier (base, light green, slate, dark), so weathering, rivets and panel lines stay. Only texels that were camouflaged on the old Mosaic sheet change (wheels, tyres, glass and gun parts stay).
+- Run on the CM-34 hull (shared by CM-32/33/34): `m_roc_cm34_static_tex0/1/2@Mosaic` (Arsenal) and `m_roc_cm34_lo_static_tex0/1/2@Mosaic` (battle and LODs). Same 3D points, so Arsenal and battle match.
+- Staged in `work/roc-20261125/stage`; the old 6 files are in `work/roc-20261125/pre_mosaic3d/`. Ships with the next Models & music build. Offline renders only; not seen in a game yet.
+
 ## Document change log
 
 - 2026-11-25 03:4x PST (America/Los_Angeles) — T91 rifle converted; recipe and first grip offset.
@@ -269,3 +278,4 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - 2026-11-27 21:18 PST (America/Los_Angeles) — ASSC bodies, ROC Army grass-yellow camo, F-5E name, card art; test build roc10.
 - 2026-12-03 20:13 PST (America/Los_Angeles) — Kestrel-1 model rules for Reserve Marine 5041 and Reserver 5042; no build.
 - 2026-12-03 20:16 PST (America/Los_Angeles) — Kestrel-1 model rule for Reserve Scout 5044; no build.
+- 2026-12-03 20:58 PST (America/Los_Angeles) — CM-32/33/34 Mosaic camo painted in 3D (straight blocks); staged, no build.
