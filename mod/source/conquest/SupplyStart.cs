@@ -69,7 +69,7 @@ public sealed partial class Prototype
             // A3 (Lateralus 3 Dec 16:45 'go'): the spawn message keeps the FULL count, because the server takes it as both start and cap
             // (dev.4: a 1600-capacity IFV sent as 800 took only 800 kg from a cache). SupplyPayFrame then pays full - start right away.
             supplyOwed.Add((full,full-start,Time.unscaledTime));
-            if(supplyStartLogged++<20)MelonLogger.Msg($"FREEDOM_ARROW_SUPPLY_START spawn message keeps {full} (server cap), owes {full-start}");
+            if(supplyStartLogged++<60)MelonLogger.Msg($"FREEDOM_ARROW_SUPPLY_START spawn message unit {__0.UnitId} owner {__0.OwnerId}: keeps {full} (server cap), owes {full-start}");
         }
         catch(Exception ex){supplyStartOff=true;MelonLogger.Error("FREEDOM_ARROW_SUPPLY_START_FAILED: "+ex.Message);}
     }
@@ -80,11 +80,11 @@ public sealed partial class Prototype
     // when the receiver has its own pool, and takes the full amount from the supplier when it has none (dev.4: resupplying infantry
     // emptied the IFV on the server). The server's answer comes back into the IFV's SupplyDataComponent, so the payment is verified by
     // watching that value drop by the owed amount. Receivers tried in order: a. the IFV itself, c. one of the player's own units with no
-    // supply pool. (An empty receiver is not tried: the package needs a live entity's network id.)
+    // supply pool, also the AI's (dev.5: the room's AI bot spawns through the host PC, so its IFVs owed too). (An empty receiver is not tried: the package needs a live entity's network id.)
     static readonly List<(int full,int owe,float at)> supplyOwed=new();
-    sealed class Pay{public Entity E;public int Full,Owe,Stage;public float Sent;public string Name="?";}
+    sealed class Pay{public Entity E;public int Full,Owe,Stage,Owner;public float Sent;public string Name="?";}
     static readonly List<Pay> paying=new();
-    static readonly HashSet<int> payHandled=new();
+    static readonly HashSet<int> payHandled=new(),payNotMine=new();
     static float payNext;static IntPtr payWorld;static EntitySet payUnits;static int payLines;
     static bool SupplyOnline()
     {
@@ -101,7 +101,7 @@ public sealed partial class Prototype
             var ctx=Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext;
             var me=GameController.Instance?.GameSession?.CurrentPlayer;
             if(net==null||ctx==null||ctx._isDisposed||me==null)return;
-            if(payWorld!=ctx.Pointer){try{payUnits?.Dispose();}catch{}payUnits=ctx.GetEntities().With<UnitComponent>().AsSet();payWorld=ctx.Pointer;payHandled.Clear();paying.Clear();}
+            if(payWorld!=ctx.Pointer){try{payUnits?.Dispose();}catch{}payUnits=ctx.GetEntities().With<UnitComponent>().AsSet();payWorld=ctx.Pointer;payHandled.Clear();paying.Clear();payNotMine.Clear();}
             for(int i=supplyOwed.Count-1;i>=0;i--)if(Time.unscaledTime-supplyOwed[i].at>300f){PayLog($"owed {supplyOwed[i].owe} of a {supplyOwed[i].full} spawn dropped: no matching unit appeared in 300 s");supplyOwed.RemoveAt(i);}
             var list=payUnits._entities;int n=Math.Min(payUnits.Count,list?.Length??0);
             // new own IFVs at full: match them to what their spawn message owes
@@ -109,13 +109,14 @@ public sealed partial class Prototype
             {
                 var e=list[i];if(!e.IsAlive||!e.Has<ResupplyAbilityComponent>()||!e.Has<SupplyDataComponent>())continue;
                 int key=e.GetHashCode();if(payHandled.Contains(key))continue;
-                var owner=NativeEcs.Read<UnitComponent>(e).Owner;if(owner==null||owner.UID!=me.UID)continue;
+                var owner=NativeEcs.Read<UnitComponent>(e).Owner;if(owner==null||(owner.UID!=me.UID&&!owner.IsBot)){if(owner!=null&&payNotMine.Add(e.GetHashCode()))PayLog($"#{e.GetHashCode()} {NativeEcs.Read<UnitComponent>(e).UnitData?.HUDName?.Trim()}: not paid, owner {(owner.IsBot?"AI":owner.PlayerName)} uid {owner.UID} (you are uid {me.UID}); open owes {supplyOwed.Count}");continue;}
                 float max=NativeEcs.Field<ResupplyAbilityComponent,float>(e,"MaxSupplyPoints"),cur=NativeEcs.Field<SupplyDataComponent,float>(e,"_currentPoints");
                 int k=supplyOwed.FindIndex(o=>Mathf.Abs(o.full-max)<0.5f);if(k<0)continue;
                 payHandled.Add(key);
                 if(cur<max-0.5f){PayLog($"#{key}: already below full ({cur:0} of {max:0}) when found; nothing paid");supplyOwed.RemoveAt(k);continue;}
-                var p=new Pay{E=e,Full=supplyOwed[k].full,Owe=supplyOwed[k].owe};supplyOwed.RemoveAt(k);
+                var p=new Pay{E=e,Full=supplyOwed[k].full,Owe=supplyOwed[k].owe,Owner=owner.UID};supplyOwed.RemoveAt(k);
                 try{p.Name=NativeEcs.Read<UnitComponent>(e).UnitData?.HUDName?.Trim()??"?";}catch{}
+                if(owner.IsBot)PayLog($"#{key} {p.Name}: AI unit spawned through this PC's spawn message; paying for it too");
                 paying.Add(p);
             }
             for(int i=paying.Count-1;i>=0;i--)
@@ -133,7 +134,7 @@ public sealed partial class Prototype
                     for(int j=0;j<n;j++)
                     {
                         var c=list[j];if(!c.IsAlive||c.Has<ResupplyAbilityComponent>()||c.Has<SupplyDataComponent>())continue;
-                        var o=NativeEcs.Read<UnitComponent>(c).Owner;if(o==null||o.UID!=me.UID)continue;
+                        var o=NativeEcs.Read<UnitComponent>(c).Owner;if(o==null||o.UID!=p.Owner)continue;
                         consumer=c;found=true;break;
                     }
                     if(!found){if(Time.unscaledTime-p.Sent>120f){PayLog($"{p.Name}: FAILED, no own unit without a pool for 120 s; server still {cur:0} of {p.Full}");paying.RemoveAt(i);}continue;}
