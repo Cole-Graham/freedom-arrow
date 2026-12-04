@@ -24,6 +24,9 @@ WANT = {40: 'M230LF 30mm', 17: 'Hellfire (Stryker M-SHORAD)', 616: 'Hellfire (M6
         2019357: 'HHQ-10'}
 NOT = {654: 'Fletcher', 626: 'FIM-92K Stinger (MML)', 18: 'M2 Browning', 27: 'M240'}
 KEEP_IR = {465, 560, 2019358}   # AIM-9 ground (Lateralus 24 Nov 22:2x); RIM-116 SeaRAM and HHQ-10 (25 Nov 09:17 "should benefit from radar")
+# HQ-13 round 3000006 (HHQ-10 copy, pla_light_brigade_hq13_sam_1127; Lateralus 3 Dec 2026: "HQ-13 needs radar trait on its missile"). Added after
+# this section, so only the final refresh in batch_0_9_5b.py uses it.
+KEEP_IR |= {3000006}
 ADD = {501}         # Fletcher APKWS: laser, no radar (Lateralus 22:2x)
 
 

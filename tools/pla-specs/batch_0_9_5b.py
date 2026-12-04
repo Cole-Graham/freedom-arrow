@@ -1379,6 +1379,27 @@ _old=json.loads(z.read('UserData/FreedomArrow/squad-reload.json'))['squads'];_ne
 print('SQUAD RELOAD',len(_old),'->',len(_new),'entries; changed',sorted(k for k in _old if k in _new and _old[k]!=_new[k]),'added',len(set(_new)-set(_old)),'gone',sorted(set(_old)-set(_new)))
 # HEAT crits for infantry and ground launchers only (Osama 30 Nov 14:2x). See crit_heat_1130.py.
 import crit_heat_1130;crit_heat=crit_heat_1130.build(t,ok,rec)
+# 3 Dec 2026 (Lateralus, thread 1572962048705429598: "HQ-13 needs radar trait on its missile, and it is missing helicopter range on its missile, it
+# should have 200 - 2100 m helicopter range"): the ammo, heliUnits and radar lists were taken at sections 12-15 (ROC rows added above). Every unit,
+# weapon and round added later (Light Brigade incl. HQ-13, HQ-22, Type 100, Lynx, UK/WARNO test cards ...) was missing: 25 rounds had no
+# Helicopter Range card line, 105 units no helicopter range circle, HQ-22 and HQ-13 no radar trait. Card only: in battle an unlisted round already
+# used its LowAltRange, and HQ-13 / HQ-22 already got the radar bonus (not in radarExempt). Refresh from the final tables: add what is missing,
+# remove nothing. radarExempt is not changed (no battle change); IR rounds outside KEEP_IR still get no trait.
+_c=_HR.contract(t);_n0={k:len(_heli[k]) for k in ('ammo','heliUnits','radarWeapons','radarAmmo')}
+_heli['ammo'].update({k:v for k,v in _c['ammo'].items() if k not in _heli['ammo']})
+_heli['heliUnits']=sorted(set(_heli['heliUnits'])|set(_c['heliUnits']))
+_radar={r['UnitId'] for r in _UA.values() if r and _AB.get(r['AbilityId'],{}).get('IsRadar')}
+for _o in t['OptionsJson'].values():
+    if _o and any(_AB.get(_o.get(k),{}).get('IsRadar') for k in ('Ability1Id','Ability2Id','Ability3Id')):_radar.add(t['ModificationsJson'][_o['ModificationId']]['UnitId'])
+_rows=[r for r in _WA.values() if r and r.get('UnitId') in _radar and int(_A[r['AmmunitionId']].get('TargetType') or 0)&_RW.AIR]
+_heli['radarAmmo']=sorted(set(_heli['radarAmmo'])|{r['AmmunitionId'] for r in _rows if not _ex(r)})
+_heli['radarWeapons']=sorted(set(_heli['radarWeapons'])|({r['WeaponId'] for r in _rows if not _ex(r)}-{r['WeaponId'] for r in _rows if _ex(r)}))
+rec['heli_range_final']={k:len(_heli[k])-_n0[k] for k in _n0}
+ok(_heli['ammo'].get('3000006')==1050.0 and _A[3000006]['MinimalRange']==100.0 and _A[3000006]['HUDName']=='HQ-13 ammunition',
+   ('HQ-13 helicopter range 100-1050 raw = 200-2100 m on the card',_heli['ammo'].get('3000006'),_A[3000006].get('MinimalRange')))
+ok({3000008,3000010,3000011}<=set(_heli['radarWeapons']) and 6008 in _heli['heliUnits'] and 3000006 not in _heli['radarExempt'],'HQ-13 and HQ-22 radar trait, HQ-13 range circle')
+ok(set(map(int,_c['ammo']))<=set(map(int,_heli['ammo'])) and set(_c['heliUnits'])<=set(_heli['heliUnits']),'helicopter-range lists cover the final tables')
+print('HELI RANGE FINAL',rec['heli_range_final'])
 rec['verified']='data checks only'
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)
 rec.update(version=V,base=PREV,base_sha256=BASE,checks=checks,verified='data checks only')
