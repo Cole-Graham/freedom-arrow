@@ -6,7 +6,7 @@ using Il2CppBrokenArrow.Client.Ecs.Spawn;
 namespace FAModels;
 public partial class Mod
 {
-    class BodyRule { public int unitId {get;set;} public string[] lods {get;set;} = Array.Empty<string>(); public float[] offset {get;set;} = new float[3]; public bool anchorHands {get;set;} public bool cutout {get;set;} public bool crew {get;set;} public string[] alt {get;set;} = Array.Empty<string>(); public bool altCutout {get;set;} }   // alt (ROC Reserver variant, 27 Nov): every second soldier of the squad wears the alt body; altCutout = its alpha is a cut-out (see-through glasses)   // crew (ROC 27 Nov): the vehicle's own crew figures (skinned lod_0/1/2 under the vehicle prefab) take the body
+    class BodyRule { public int unitId {get;set;} public string[] lods {get;set;} = Array.Empty<string>(); public float[] offset {get;set;} = new float[3]; public bool anchorHands {get;set;} public bool cutout {get;set;} public bool crew {get;set;} public string[] alt {get;set;} = Array.Empty<string>(); public bool altCutout {get;set;} public Companion[] companions {get;set;} = Array.Empty<Companion>(); }   // alt (ROC Reserver variant, 27 Nov): every second soldier of the squad wears the alt body; altCutout = its alpha is a cut-out (see-through glasses)   // crew (ROC 27 Nov): the vehicle's own crew figures (skinned lod_0/1/2 under the vehicle prefab) take the body
     class BodyOffset { public Transform source; public Transform visual; public Vector3 offset; }
     static readonly Dictionary<int,BodyOffset> bodyOffsets=new();
     class BodyView { public UnitModelInfo model; public int unitId; public bool battle; public float created=Time.realtimeSinceStartup; public readonly HashSet<int> applied=new(); public readonly HashSet<int> failed=new(); public float lastDiagnostic; public bool done; }
@@ -43,6 +43,7 @@ public partial class Mod
             if(r.offset.Length!=3 || r.offset.Any(x=>!float.IsFinite(x)||Math.Abs(x)>.15f))throw new InvalidDataException("Invalid body-only offset");
             foreach(var f in r.lods)if(Path.GetFileName(f)!=f || !File.Exists(Path.Combine(dir,f)))throw new InvalidDataException("Missing/unsafe body asset");
             if(r.alt.Length!=0 && r.alt.Length!=3)throw new InvalidDataException("Body rule alt must have three LODs");
+            CheckCompanions(r);   // Companions.cs
             foreach(var f in r.alt)if(Path.GetFileName(f)!=f || !File.Exists(Path.Combine(dir,f)))throw new InvalidDataException("Missing/unsafe alt body asset");
         }
         return rules;
@@ -223,12 +224,13 @@ public partial class Mod
                     var skin=renderer?.TryCast<SkinnedMeshRenderer>();if(skin!=null && !candidates.Any(c=>c.renderer==skin))candidates.Add((skin,root,si));
                 }
             }
+            bool companionWait=AttachCompanions(view,rule,soldiers);   // Companions.cs
             if(Time.realtimeSinceStartup-view.lastDiagnostic>10 && view.applied.Count==0) {
                 view.lastDiagnostic=Time.realtimeSinceStartup;MelonLogger.Msg($"FAMODELS body scan unit={view.unitId} soldiers={soldiers?.Length??0} skins={candidates.Count} applied={view.applied.Count} failed={view.failed.Count}");
             }
             // 0.3.31: a squad whose every soldier renderer is swapped (or refused) is not scanned again; the scan re-read each soldier's
             // renderers and bone arrays four times a second for every China squad of the match.
-            if(!young && candidates.Count>0 && now-view.created>10f && candidates.All(c=>c.renderer!=null&&(view.applied.Contains(c.renderer.GetInstanceID())||view.failed.Contains(c.renderer.GetInstanceID())))){view.done=true;continue;}
+            if(!young && candidates.Count>0 && now-view.created>10f && !companionWait && candidates.All(c=>c.renderer!=null&&(view.applied.Contains(c.renderer.GetInstanceID())||view.failed.Contains(c.renderer.GetInstanceID())))){view.done=true;continue;}
             foreach(var candidate in candidates) {
                 var renderer=candidate.renderer;
                 if(renderer==null)continue;
