@@ -35,8 +35,8 @@ def apply(t,g,ok,rec,recheck,version):
             # IDF variant loadouts (Tim Gery 4 Dec 21:2x #roc load_out_1.pdf): C = CAP + Super Air Superiority (TC-3); A MLU = CAP, SEAD, Standoff Strike.
             _fl=importlib.util.spec_from_file_location('roc_fck1_lo',ROC.with_name('fck1_loadouts_1205.py'));fl=importlib.util.module_from_spec(_fl);_fl.loader.exec_module(fl)
             fl.apply(t,g,ok,rec)
-            # CM-33 / CM-34 own cards in the vehicle tab again, still transports (Tim Gery 5 Dec 04:2x #roc): tools/roc/cm33_cm34_cards_1205.py.
-            _cm=importlib.util.spec_from_file_location('roc_cm3334',ROC.with_name('cm33_cm34_cards_1205.py'));cm=importlib.util.module_from_spec(_cm);_cm.loader.exec_module(cm)
+            # CM-33 / CM-34 shown in the Armory like the CM-32, still transport-only, no deck card (Tim Gery 5 Dec 04:3x #roc): tools/roc/cm33_cm34_armory_1205.py.
+            _cm=importlib.util.spec_from_file_location('roc_cm3334',ROC.with_name('cm33_cm34_armory_1205.py'));cm=importlib.util.module_from_spec(_cm);_cm.loader.exec_module(cm)
             cm.apply(t,g,ok,rec)
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
