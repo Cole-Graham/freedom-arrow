@@ -43,7 +43,7 @@ static class InterceptorSelect
     static readonly Frame Empty=new(new(),new());
     static Frame frame=Empty;
     static string mode="shadow";static bool failed;
-    static long calls,gunCalls,wouldSkip,skipped;static int reported;
+    static long calls,gunCalls,wouldSkip,skipped;static int probeErrors;static int reported;
     static readonly ConcurrentQueue<(ulong gun,ulong missile)> skips=new();
     static World world;static EntitySet weapons,units;static float next,nextMetrics;static double lastMs;
     static readonly Dictionary<ulong,(Gun gun,float at)> roles=new();
@@ -120,12 +120,16 @@ static class InterceptorSelect
                 for(int i=0;i<uc&&clock.Elapsed.TotalMilliseconds<3;i++)
                 {
                     var e=ua[i];
-                    if(!e.IsAlive||!e.Has<UnitComponent>()||!e.Has<ShootPriorityComponent>()||!e.Has<WarheadComponent>())continue;
+                    if(!e.IsAlive||!e.Has<UnitComponent>()||!e.Has<ShootPriorityComponent>()||!e.Has<WarheadComponent>()||!e.Has<HealthComponent>())continue;
                     if(!AaCooldownPolicy.ProjectileType((int)NativeEcs.Read<UnitComponent>(e).UnitData.Type))continue;
                     float impact=BattleSystemHelpers.GetProjectileTimeToTarget(e);
                     if(!float.IsFinite(impact))continue;
                     var none=default(Entity);var me=e;
-                    bool covered=OverkillScoringSystem.IsTargetOverkilled(ref me,true,true,ref none,false,false,true,false,false,false);
+                    // dev.19 test (Lateralus 5 Dec 23:49): IsTargetOverkilled threw 'entity does not have HealthComponent' on a projectile
+                    // and the whole module turned itself off. The Has check above covers that; one bad projectile now only skips itself.
+                    bool covered;
+                    try{covered=OverkillScoringSystem.IsTargetOverkilled(ref me,true,true,ref none,false,false,true,false,false,false);}
+                    catch(Exception x){if(probeErrors++<5)DiagnosticLog.Write("interceptor_select_probe_error",new{t=now,error=x.Message});continue;}
                     ulong target=0;
                     if(e.Has<SeekerComponent>())
                     {
@@ -151,7 +155,7 @@ static class InterceptorSelect
                 nextMetrics=now+5;
                 DiagnosticLog.Write("interceptor_select_metrics",new{t=now,mode,calls=Interlocked.Read(ref calls),interceptorGunCalls=Interlocked.Read(ref gunCalls),
                     wouldSkip=Interlocked.Read(ref wouldSkip),skipped=Interlocked.Read(ref skipped),guns=guns.Count,missiles=missiles.Count,
-                    covered=missiles.Values.Count(x=>x.Covered),snapshotMs=Math.Round(lastMs,3)});
+                    covered=missiles.Values.Count(x=>x.Covered),probeErrors,snapshotMs=Math.Round(lastMs,3)});
             }
         }
         catch(Exception e)
