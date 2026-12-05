@@ -10,7 +10,7 @@ ROC spec row (one card) and CategoryType 3 = the Support tab. Then:
 - Turret: a copy of the CM-34 Dragoon turret (' [shared mount]', SharedMount.cs) with the two T74 rows and the MK44-ABM in place of the
   Bushmaster II. MK44-ABM = a copy of the Bushmaster II weapon row (same fire rate, aim, magazine).
 - Rounds (card = Quantity x HUDMultiplier 2): vanilla 30x173mm API 70, vanilla 30x173mm HEI-T 140, and MK310 PABM 210 = a copy of the HEI-T
-  (same damage, AoE, airburst, TargetType 47 = ground, infantry, vehicle, helicopter, ship) with LowAltRange 700 (1,400 m on the card; HEI-T 500
+  (same damage, AoE, airburst, TargetType 47 = ground, infantry, vehicle, helicopter, ship) with LowAltRange 800 (1,600 m on the card, Tim 11:1x; first 1,400 m; HEI-T 500
   = 1,000 m). "High priority" on helicopters has no table field (docs/engine/target-and-ammo-selection.md: no per-type weight in the score),
   so it is not done here.
 The CM-34 itself is unchanged (transport-only, no deck card). Runs inside g.scope('roc') after the CM-33 / CM-34 Armory script."""
@@ -20,7 +20,7 @@ SUPPORT, SEATS, COST = 3, 4, 70   # Tim Gery 5 Dec 11:0x (#roc): "The price of t
 GUN, NEW_GUN, MG = 'Bushmaster II', 'MK44-ABM', 'T74'
 AP, HE, PABM = '30x173mm API', '30x173mm HEI-T', '30x173mm PABM'   # Tim Gery 5 Dec 11:0x (#roc): 'MK310 PABM renamed to 30x173mm PABM'
 CARD_ROUNDS = {AP: 70, HE: 140, PABM: 210}
-PABM_LOW_ALT = 700.0     # raw; the card shows 2x = 1,400 m
+PABM_LOW_ALT = 800.0     # raw; the card shows 2x = 1,600 m (Tim Gery 5 Dec 11:1x #roc: 'range of the 30x173mm PABM against helicopters to 1,600 m'; was 1,400)
 HELI = 8                 # TargetType bit: helicopter
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson')
 
