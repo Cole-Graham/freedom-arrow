@@ -137,6 +137,7 @@ REMOVED = {'ROC Patriot PAC-2', 'ROC Spike Team'}
 # transports of their own, picked directly, with their own Add-on Armor and (CM-34) Full Load options.
 # Tim Gery 2 Dec 20:5x: "Remove the AAV7 from the vehicle category ... while retaining the option to use it as an infantry transport".
 TRANSPORT_ONLY = {'ROC CM-21', 'ROC CM-32', 'ROC CM-33', 'ROC CM-34', 'ROC AAV7'}
+# Tim Gery 5 Dec 04:2x (#roc): the CM-33 and CM-34 get their own vehicle-tab cards back at the end (tools/roc/cm33_cm34_cards_1205.py).
 # Shawn 27 Nov 18:0x: "make this as a customization of Mech. Riflemen rather than a separated unit" (also Marine AT -> Marine, Reserver Kestrel ->
 # Reserver). Vanilla pattern (Mech. Engineers 146 / CQC 708): the base card gets a "Squad loadout" modification (Type 7) whose options swap the whole
 # unit (ReplaceUnitId); the variant keeps its unit row as IsUnitModification, leaves the spec list and has no availability row of its own.
