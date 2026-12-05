@@ -1,16 +1,32 @@
-"""CM-34 AACV card in the Support tab (Tim Gery 5 Dec 2026 10:4x, #roc: "Add one CM34 AACV to the Support category within the ROC
-specialization."). 'ROC CM-34 AACV' is a full copy of the transport-only CM-34 (same price, 30mm turret, two T74, Full Load and Add-on Armor
-options, on-board resupply, model) with its own ROC spec row (one card), CategoryType 3 = the Support tab. It is not an infantry transport
-card for any squad: the CM-34's transport links stay on the CM-34 only. The CM-34 itself is unchanged (transport-only, no deck card).
-Runs inside g.scope('roc') after the CM-33 / CM-34 Armory script, so no earlier ROC row ID moves."""
+"""CM-34 AACV card in the Support tab (Tim Gery 5 Dec 2026, #roc). 10:4x: "Add one CM34 AACV to the Support category within the ROC
+specialization." 10:5x, the spec: "Crew: 4 / Price: 100 / "Full Load" upgrade option removed / Retains the original 2x T74 machine guns /
+Main armament changed to MK44-ABM / 70 rounds of AP ammunition / 140 rounds of HE ammunition / 210 rounds of MK310 PABM ammunition (uses HE
+ammunition stats) / Range against helicopters: 1,400m / Target types: Infantry, vehicles, and helicopters (high priority) / Cannot be selected
+as a transport vehicle in the Infantry or Recon slots".
+'ROC CM-34 AACV' starts as a copy of the transport-only CM-34 (armour, mobility, sensors, abilities, Add-on Armor option, model), with its own
+ROC spec row (one card) and CategoryType 3 = the Support tab. Then:
+- Crew 4 = InfantrySlots 4 (as the CM-21 "crew capacity" request); no squad lists it as a transport (no TransportAvailabilities row).
+- Cost 100. No weapon slot: the Full Load option is gone and the AACV mounts one turret of its own.
+- Turret: a copy of the CM-34 Dragoon turret (' [shared mount]', SharedMount.cs) with the two T74 rows and the MK44-ABM in place of the
+  Bushmaster II. MK44-ABM = a copy of the Bushmaster II weapon row (same fire rate, aim, magazine).
+- Rounds (card = Quantity x HUDMultiplier 2): vanilla 30x173mm API 70, vanilla 30x173mm HEI-T 140, and MK310 PABM 210 = a copy of the HEI-T
+  (same damage, AoE, airburst, TargetType 47 = ground, infantry, vehicle, helicopter, ship) with LowAltRange 700 (1,400 m on the card; HEI-T 500
+  = 1,000 m). "High priority" on helicopters has no table field (docs/engine/target-and-ammo-selection.md: no per-type weight in the score),
+  so it is not done here.
+The CM-34 itself is unchanged (transport-only, no deck card). Runs inside g.scope('roc') after the CM-33 / CM-34 Armory script."""
 SRC, NAME, HUD = 'ROC CM-34', 'ROC CM-34 AACV', 'CM-34 AACV'
 TEMPLATE = 'ROC CM-11'   # a ROC vehicle card: its spec row is the template (spec, XP columns)
-SUPPORT = 3              # CategoryType 3 = Support tab
-LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
+SUPPORT, SEATS, COST = 3, 4, 100
+GUN, NEW_GUN, MG = 'Bushmaster II', 'MK44-ABM', 'T74'
+AP, HE, PABM = '30x173mm API', '30x173mm HEI-T', 'MK310 PABM'
+CARD_ROUNDS = {AP: 70, HE: 140, PABM: 210}
+PABM_LOW_ALT = 700.0     # raw; the card shows 2x = 1,400 m
+HELI = 8                 # TargetType bit: helicopter
+LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson')
 
 
 def apply(t, g, ok, rec):
-    U, TA = t['Units'], t['TransportAvailabilitiesJson']
+    U, TA, T, W, A = t['Units'], t['TransportAvailabilitiesJson'], t['TurretsJson'], t['WeaponsJson'], t['AmmunitionsJson']
 
     def rows(tab, **kw):
         return sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
@@ -20,26 +36,66 @@ def apply(t, g, ok, rec):
     links = lambda u: sorted(r['SpecializationAvailabilityId'] for r in TA.values() if r and r['UnitId'] == u)
     src_links = links(src)
     ok(NAME not in uid_ and not rows('SpecializationAvailabilitiesJson', UnitId=src) and src_links and U[src]['CategoryType'] == 2
-       and not U[src]['IsUnitModification'], ('CM-34 transport-only before the AACV copy, name free', U[src]['CategoryType']))
+       and not U[src]['IsUnitModification'] and not U[src]['OriginalCost'], ('CM-34 transport-only before the AACV copy, name free', U[src]['CategoryType']))
     (tsa,) = rows('SpecializationAvailabilitiesJson', UnitId=uid_[TEMPLATE])
-    d = dict(U[src]); d.pop('Id'); d.update({'Name': NAME, 'HUDName': HUD, 'CategoryType': SUPPORT})
+
+    # the CM-34's default turret: Bushmaster II + two T74
+    top = [r for r in rows('TurretUnitsJson', UnitId=src) if T[r['TurretId']].get('ParentTurretId') is None and T[r['TurretId']]['IsDefault']]
+    ok(len(top) == 1 and len(rows('TurretUnitsJson', UnitId=src)) == 2, ('CM-34: one default turret plus the Full Load turret', [r['TurretId'] for r in top]))
+    base = top[0]['TurretId']; tw = rows('TurretWeaponsJson', TurretId=base)
+    hud = lambda w: W[w]['HUDName'].strip()
+    ok(sorted(hud(r['WeaponId']) for r in tw) == sorted([GUN, MG, MG]) and T[base]['Name'].endswith(' [shared mount]'), ('CM-34 turret guns', [hud(r['WeaponId']) for r in tw]))
+    old_w = next(r['WeaponId'] for r in tw if hud(r['WeaponId']) == GUN)
+    mg_w = next(r['WeaponId'] for r in tw if hud(r['WeaponId']) == MG)
+
+    d = dict(U[src]); d.pop('Id'); d.update({'Name': NAME, 'HUDName': HUD, 'CategoryType': SUPPORT, 'InfantrySlots': SEATS, 'Cost': COST})
     uid = g.add('Units', d)
     for tab in LINKS:
         for r in rows(tab, UnitId=src): g.add(tab, r, {'UnitId': uid})
+    # options: everything but the weapon slot (Full Load removed; the AACV has one fixed turret)
     for m in rows('ModificationsJson', UnitId=src):
+        if m['Type'] == 3: continue
         nm = g.add('ModificationsJson', m, {'UnitId': uid})
         for o in rows('OptionsJson', ModificationId=m['Id']): g.add('OptionsJson', o, {'ModificationId': nm})
+
+    new_w = g.add('WeaponsJson', W[old_w], {'Name': 'ROC ' + NEW_GUN, 'HUDName': NEW_GUN})
+    new_t = g.add('TurretsJson', T[base], {'Name': T[base]['Name'].replace(' [shared mount]', ' ' + NEW_GUN + ' [shared mount]')})
+    for r in tw: g.add('TurretWeaponsJson', r, {'TurretId': new_t, 'WeaponId': new_w if r['WeaponId'] == old_w else r['WeaponId']})
+    g.add('TurretUnitsJson', top[0], {'UnitId': uid, 'TurretId': new_t})
+    for r in rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=mg_w): g.add('WeaponAmmunitionsJson', r, {'UnitId': uid})
+
+    std = {hud_: r for r in rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=old_w) for hud_ in [A[r['AmmunitionId']]['HUDName'].strip()]}
+    ok(set(std) == {AP, HE}, ('CM-34 Bushmaster II rounds', sorted(std)))
+    he = A[std[HE]['AmmunitionId']]
+    pabm = g.add('AmmunitionsJson', he, {'Name': 'ROC Round 30 MK310 PABM', 'HUDName': PABM, 'LowAltRange': PABM_LOW_ALT})
+    for hud_, aid, tmpl in ((AP, std[AP]['AmmunitionId'], std[AP]), (HE, std[HE]['AmmunitionId'], std[HE]), (PABM, pabm, std[HE])):
+        m_ = A[aid].get('HUDMultiplier') or 1
+        ok(CARD_ROUNDS[hud_] % m_ == 0, (hud_, 'card rounds divisible by HUDMultiplier', m_))
+        g.add('WeaponAmmunitionsJson', tmpl, {'UnitId': uid, 'WeaponId': new_w, 'AmmunitionId': aid, 'Quantity': CARD_ROUNDS[hud_] // m_})
     g.add('SpecializationAvailabilitiesJson', tsa, {'UnitId': uid, 'MaxAvailabilityXp0': 1})
-    opts = lambda u: [(o['UIName'], o['Cost'], o['IsDefault']) for m in rows('ModificationsJson', UnitId=u) for o in rows('OptionsJson', ModificationId=m['Id'])]
+
+    # read back
+    card_r = {A[r['AmmunitionId']]['HUDName'].strip(): r['Quantity'] * (A[r['AmmunitionId']].get('HUDMultiplier') or 1)
+              for r in rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=new_w)}
+    tu = rows('TurretUnitsJson', UnitId=uid)
+    guns = sorted(hud(r['WeaponId']) for r in rows('TurretWeaponsJson', TurretId=new_t))
+    opts = [(o['UIName'], o['Cost']) for m in rows('ModificationsJson', UnitId=uid) for o in rows('OptionsJson', ModificationId=m['Id'])]
+    pa = A[pabm]
     same = lambda tab, u: sorted(tuple(sorted((k, str(v)) for k, v in r.items() if k not in ('Id', 'UnitId'))) for r in rows(tab, UnitId=u))
     (sa,) = rows('SpecializationAvailabilitiesJson', UnitId=uid)
-    ok(all(same(tab, uid) == same(tab, src) for tab in LINKS) and opts(uid) == opts(src) and opts(src)
-       and {k: v for k, v in U[uid].items() if k not in ('Id', 'Name', 'HUDName', 'CategoryType')}
-           == {k: v for k, v in U[src].items() if k not in ('Id', 'Name', 'HUDName', 'CategoryType')}
-       and U[uid]['CategoryType'] == SUPPORT and sa['SpecializationId'] == tsa['SpecializationId'] and sa['MaxAvailabilityXp0'] == 1
+    ok(all(same(tab, uid) == same(tab, src) for tab in LINKS)
+       and (U[uid]['Cost'], U[uid]['InfantrySlots'], U[uid]['CategoryType'], U[uid]['OriginalCost']) == (COST, SEATS, SUPPORT, 0)
+       and [r['TurretId'] for r in tu] == [new_t] and guns == sorted([NEW_GUN, MG, MG]) and card_r == CARD_ROUNDS
+       and len(rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=mg_w)) == len(rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=mg_w)) > 0
+       and not any(label == 'Full Load' for label, _ in opts) and not rows('ModificationsJson', UnitId=uid, Type=3)
+       and pa['LowAltRange'] == PABM_LOW_ALT and pa['TargetType'] & HELI and pa['TargetType'] == he['TargetType']
+       and all(pa[k] == he[k] for k in he if k not in ('Id', 'Name', 'HUDName', 'LowAltRange'))
+       and sa['SpecializationId'] == tsa['SpecializationId'] and sa['MaxAvailabilityXp0'] == 1
        and not links(uid) and links(src) == src_links and not rows('SpecializationAvailabilitiesJson', UnitId=src),
-       ('CM-34 AACV = CM-34 copy, one Support card; CM-34 unchanged and transport-only', src, uid, opts(uid)))
-    rec['roc_cm34_aacv_1205'] = {'unit': uid, 'copy_of': src, 'hud': HUD, 'cost': U[uid]['Cost'], 'cards': 1, 'category': SUPPORT,
-                                 'seats': U[uid].get('InfantrySlots'), 'options': opts(uid),
+       ('CM-34 AACV per Tim 5 Dec spec; CM-34 unchanged and transport-only', uid, card_r, guns, opts))
+    rec['roc_cm34_aacv_1205'] = {'unit': uid, 'copy_of': src, 'hud': HUD, 'cost': COST, 'cards': 1, 'category': SUPPORT, 'seats': SEATS,
+                                 'turret': new_t, 'weapon': new_w, 'guns': guns, 'rounds': card_r, 'pabm': pabm,
+                                 'heli_range_card_m': {AP: 0, HE: he['LowAltRange'] * 2, PABM: PABM_LOW_ALT * 2},
+                                 'ground_range_card_m': he['GroundRange'] * 2, 'options': opts,
                                  'abilities': [t['AbilitiesJson'][r['AbilityId']].get('Name') for r in rows('UnitAbilitiesJson', UnitId=uid)]}
     print('ROC CM-34 AACV', rec['roc_cm34_aacv_1205'])
