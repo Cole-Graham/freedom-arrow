@@ -18,7 +18,7 @@ SRC, NAME, HUD = 'ROC CM-34', 'ROC CM-34 AACV', 'CM-34 AACV'
 TEMPLATE = 'ROC CM-11'   # a ROC vehicle card: its spec row is the template (spec, XP columns)
 SUPPORT, SEATS, COST = 3, 4, 70   # Tim Gery 5 Dec 11:0x (#roc): "The price of the CM34 AACV has been changed to 70." (was 100)
 GUN, NEW_GUN, MG = 'Bushmaster II', 'MK44-ABM', 'T74'
-AP, HE, PABM = '30x173mm API', '30x173mm HEI-T', 'MK310 PABM'
+AP, HE, PABM = '30x173mm API', '30x173mm HEI-T', '30x173mm PABM'   # Tim Gery 5 Dec 11:0x (#roc): 'MK310 PABM renamed to 30x173mm PABM'
 CARD_ROUNDS = {AP: 70, HE: 140, PABM: 210}
 PABM_LOW_ALT = 700.0     # raw; the card shows 2x = 1,400 m
 HELI = 8                 # TargetType bit: helicopter
@@ -67,7 +67,7 @@ def apply(t, g, ok, rec):
     std = {hud_: r for r in rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=old_w) for hud_ in [A[r['AmmunitionId']]['HUDName'].strip()]}
     ok(set(std) == {AP, HE}, ('CM-34 Bushmaster II rounds', sorted(std)))
     he = A[std[HE]['AmmunitionId']]
-    pabm = g.add('AmmunitionsJson', he, {'Name': 'ROC Round 30 MK310 PABM', 'HUDName': PABM, 'LowAltRange': PABM_LOW_ALT})
+    pabm = g.add('AmmunitionsJson', he, {'Name': 'ROC Round 30 PABM', 'HUDName': PABM, 'LowAltRange': PABM_LOW_ALT})
     for hud_, aid, tmpl in ((AP, std[AP]['AmmunitionId'], std[AP]), (HE, std[HE]['AmmunitionId'], std[HE]), (PABM, pabm, std[HE])):
         m_ = A[aid].get('HUDMultiplier') or 1
         ok(CARD_ROUNDS[hud_] % m_ == 0, (hud_, 'card rounds divisible by HUDMultiplier', m_))
