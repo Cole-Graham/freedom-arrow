@@ -4,14 +4,14 @@ Main armament changed to MK44-ABM / 70 rounds of AP ammunition / 140 rounds of H
 ammunition stats) / Range against helicopters: 1,400m / Target types: Infantry, vehicles, and helicopters (high priority) / Cannot be selected
 as a transport vehicle in the Infantry or Recon slots".
 'ROC CM-34 AACV' starts as a copy of the transport-only CM-34 (armour, mobility, sensors, abilities, Add-on Armor option, model), with its own
-ROC spec row (one card) and CategoryType 3 = the Support tab. Then:
+ROC spec row (4 cards, Tim 11:2x; first 1) and CategoryType 3 = the Support tab. Then:
 - Crew 4 = InfantrySlots 4 (as the CM-21 "crew capacity" request); no squad lists it as a transport (no TransportAvailabilities row).
 - Cost 100. No weapon slot: the Full Load option is gone and the AACV mounts one turret of its own.
 - Turret: a copy of the CM-34 Dragoon turret (' [shared mount]', SharedMount.cs) with the two T74 rows and the MK44-ABM in place of the
   Bushmaster II. MK44-ABM = a copy of the Bushmaster II weapon row (same fire rate, aim, magazine).
 - Rounds (card = Quantity x HUDMultiplier 2): vanilla 30x173mm API 70, vanilla 30x173mm HEI-T 140, and MK310 PABM 210 = a copy of the HEI-T
   (same AoE, airburst, TargetType 47 = ground, infantry, vehicle, helicopter, ship) with LowAltRange 800 (1,600 m on the card, Tim 11:1x; first 1,400 m; HEI-T 500
-  = 1,000 m) and Damage 3.083 = 3.5/s on the card (Tim 11:1x). "High priority" on helicopters has no table field (docs/engine/target-and-ammo-selection.md: no per-type weight in the score),
+  = 1,000 m) and Damage 3.523 = 4/s on the card (Tim 11:2x; first 3.5/s). "High priority" on helicopters has no table field (docs/engine/target-and-ammo-selection.md: no per-type weight in the score),
   so it is not done here.
 The CM-34 itself is unchanged (transport-only, no deck card). Runs inside g.scope('roc') after the CM-33 / CM-34 Armory script."""
 SRC, NAME, HUD = 'ROC CM-34', 'ROC CM-34 AACV', 'CM-34 AACV'
@@ -25,7 +25,8 @@ HELI = 8                 # TargetType bit: helicopter
 # Tim Gery 5 Dec 11:1x (#roc): "Increase the damage of the 30x173mm PABM without altering the autocannon's rate of fire, raising its damage per
 # second to 3.5/s." Card DPS = Damage x shots/s (tools/pla-specs/lynx_spaag_dps_1124.py rof; the MK44-ABM is not a spaag-weapons.json gun, so the
 # magazine reload counts, 0 s here). Only the PABM round's Damage changes; the weapon row and the HEI-T keep theirs.
-PABM_DPS = 3.5
+PABM_DPS = 4.0   # Tim 11:1x 3.5/s, then 11:2x: 'raising its damage per second to 4/s'
+CARDS = 4        # Tim Gery 5 Dec 11:2x (#roc): 'the number of cards for the CM34 AACV is adjusted to 4' (was 1)
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson')
 
 
@@ -80,7 +81,7 @@ def apply(t, g, ok, rec):
         m_ = A[aid].get('HUDMultiplier') or 1
         ok(CARD_ROUNDS[hud_] % m_ == 0, (hud_, 'card rounds divisible by HUDMultiplier', m_))
         g.add('WeaponAmmunitionsJson', tmpl, {'UnitId': uid, 'WeaponId': new_w, 'AmmunitionId': aid, 'Quantity': CARD_ROUNDS[hud_] // m_})
-    g.add('SpecializationAvailabilitiesJson', tsa, {'UnitId': uid, 'MaxAvailabilityXp0': 1})
+    g.add('SpecializationAvailabilitiesJson', tsa, {'UnitId': uid, 'MaxAvailabilityXp0': CARDS})
 
     # read back
     card_r = {A[r['AmmunitionId']]['HUDName'].strip(): r['Quantity'] * (A[r['AmmunitionId']].get('HUDMultiplier') or 1)
@@ -99,10 +100,10 @@ def apply(t, g, ok, rec):
        and pa['LowAltRange'] == PABM_LOW_ALT and pa['TargetType'] & HELI and pa['TargetType'] == he['TargetType']
        and all(pa[k] == he[k] for k in he if k not in ('Id', 'Name', 'HUDName', 'LowAltRange', 'Damage'))
        and abs(pa['Damage'] * _m.rof(W[new_w], True) - PABM_DPS) < 0.01 and W[new_w]['TimeBetweenShotsInBurst'] == W[old_w]['TimeBetweenShotsInBurst']
-       and sa['SpecializationId'] == tsa['SpecializationId'] and sa['MaxAvailabilityXp0'] == 1
+       and sa['SpecializationId'] == tsa['SpecializationId'] and sa['MaxAvailabilityXp0'] == CARDS
        and not links(uid) and links(src) == src_links and not rows('SpecializationAvailabilitiesJson', UnitId=src),
        ('CM-34 AACV per Tim 5 Dec spec; CM-34 unchanged and transport-only', uid, card_r, guns, opts))
-    rec['roc_cm34_aacv_1205'] = {'unit': uid, 'copy_of': src, 'hud': HUD, 'cost': COST, 'cards': 1, 'category': SUPPORT, 'seats': SEATS,
+    rec['roc_cm34_aacv_1205'] = {'unit': uid, 'copy_of': src, 'hud': HUD, 'cost': COST, 'cards': CARDS, 'category': SUPPORT, 'seats': SEATS,
                                  'turret': new_t, 'weapon': new_w, 'guns': guns, 'rounds': card_r, 'pabm': pabm,
                                  'heli_range_card_m': {AP: 0, HE: he['LowAltRange'] * 2, PABM: PABM_LOW_ALT * 2},
                                  'ground_range_card_m': he['GroundRange'] * 2, 'shots_per_s': round(sps, 4),
