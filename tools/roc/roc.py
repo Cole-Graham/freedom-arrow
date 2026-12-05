@@ -111,6 +111,7 @@ UNIT_SET = {'ROC EC225': {'InfantrySlots': 19},
             # Shawn 28 Nov 19:5x: 'Change the 9 people of CM-32, CM-33 and CM-34 to 6 people' (transport links follow: squads of 7+ no longer ride them)
             'ROC CM-32': {'InfantrySlots': 7}, 'ROC CM-33': {'InfantrySlots': 7}, 'ROC CM-34': {'InfantrySlots': 7},   # Shawn 28 Nov 21:0x: 6 -> 7
             'ROC CM-21': {'InfantrySlots': 12},   # Tim Gery 4 Dec 20:5x (#roc): 'Change the crew capacity of the CM21 to 12' (transport links follow)
+            'ROC Humvee GMV': {'InfantrySlots': 8},   # Tim Gery 5 Dec 06:3x (#roc): 'Increase the Humvee GMV troop capacity to 8 personnel' (vanilla 6; links follow)
             'ROC MTWV': {'InfantrySlots': 24},   # Tim Gery 2 Dec 20:5x: 'transport capacity of the MTWV ... 24 personnel' (MTV template 18)
             'ROC M41D': {'CategoryType': 0}}   # ROC checklist 30 Nov: "M41D move to recon (good optics)" (CategoryType 0 = the Recon tab)
 # Cards a deck may take (MaxAvailabilityXp0); other cards keep their parent's. Tim Gery 4 Dec 00:4x (#roc): "Increased the single-card
@@ -368,6 +369,11 @@ def apply(t, g, ok, rec):
        ('CM-21 seats 12 (Tim 4 Dec); CM-22 keeps the M1064A3 seats', U[_cm21]['InfantrySlots']))
     # Tim Gery 5 Dec 04:4x: SF Section 7 men; every transport it had (CM-21, CM-32/33/34, AAV7) still seats it
     _sfs = res['ROC SF Section']
+    # Tim Gery 5 Dec 06:3x: Humvee GMV seats 8; every ROC squad of 8 men or fewer may ride it
+    _gmv = U[res['ROC Humvee GMV']['unit']]
+    _gsq = sorted(k for k, v in res.items() if 'Humvee GMV' in v.get('transports', []))
+    ok(_gmv['InfantrySlots'] == 8 and _gsq == sorted(k for k, v in res.items() if v.get('transports') and v['men'] <= 8), ('Humvee GMV 8 seats', _gmv['InfantrySlots'], _gsq))
+    print('ROC HUMVEE GMV', _gmv['InfantrySlots'], {k: res[k]['men'] for k in _gsq})
     # Tim Gery 5 Dec 06:1x: Marine Frogmen CQC 7 men (5 T91 CQC, 2 M1014, 2 MGL-140, 5 M72A10 LAW, no flashbang)
     _fcq = res['ROC Marine Frogmen CQC']
     _W = t['WeaponsJson']; _nm = lambda w: _W[w]['HUDName'].strip() if w else None
@@ -376,8 +382,8 @@ def apply(t, g, ok, rec):
     ok(_fcq['men'] == 7 and _fcq_kit == sorted([('T91 CQC', 'MGL-140')] * 2 + [('T91 CQC', 'M72A10 LAW')] * 3 + [('M1014', 'M72A10 LAW')] * 2),
        ('Marine Frogmen CQC 7 men: 5 T91 CQC, 2 M1014, 2 MGL-140, 5 LAW, no flashbang', _fcq_kit, _fcq.get('transports')))
     print('ROC FROGMEN CQC', _fcq_kit, _fcq.get('transports'), {_nm(r['WeaponId']): r['Quantity'] for r in rows('WeaponAmmunitionsJson', UnitId=_fcq['unit'])})
-    ok(_sfs['men'] == 7 and sorted(_sfs['transports']) == ['AAV7A1', 'CM-21', 'CM-32 Clouded Leopard', 'CM-33 Clouded Leopard', 'CM-34 Clouded Leopard'],
-       ('SF Section 7 men, same 5 transports', _sfs['men'], _sfs.get('transports')))
+    ok(_sfs['men'] == 7 and sorted(_sfs['transports']) == ['AAV7A1', 'CM-21', 'CM-32 Clouded Leopard', 'CM-33 Clouded Leopard', 'CM-34 Clouded Leopard', 'Humvee GMV'],
+       ('SF Section 7 men, its 5 transports plus the 8-seat Humvee GMV (Tim 5 Dec 06:3x)', _sfs['men'], _sfs.get('transports')))
     _W = t['WeaponsJson']; _as = sorted(_W[m['PrimaryWeaponId']]['HUDName'].strip() for m in rows('SquadMembersJson', UnitId=res['ROC ASSC Stand-off']['unit']))
     ok(_as == ['REPR-20'] * 2 + ['T75 SFAW'] * 2 + ['T91K1'] * 3, ('ASSC Stand-off 3 T91K1 / 2 T75 SFAW / 2 REPR-20 (Tim 5 Dec)', _as))
     ok(all(U[u]['DisplayInArmory'] for u in transport_only), 'CM-21/32/33/34 and AAV7 remain visible transport units')
