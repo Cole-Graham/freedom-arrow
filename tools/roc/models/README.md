@@ -262,6 +262,14 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - The 3D Mosaic repaint above is withdrawn (the 6 original `@Mosaic` files are back in the stage); with the right mapping the seller's MAISAIKE sheet is straight as it is.
 - Ships with the next Models & music build. Offline renders only.
 
+## F-5E back to the Rafale-style finish (4 December 2026; staged, no build)
+
+**The F-5E's F-16 weathering (option A, 3 December) is withdrawn. Its two colour sheets are back to the French-preview (Rafale) finish it had before.** Osama 4 Dec: "you added the wrong F-5 build, you need to revert the materials to what we had before, the rafale style".
+
+- `m_roc_f5f_static_tex0.fat` and `m_roc_f5f_lo_static_tex0.fat` in `work/roc-20261125/stage` are copied back from `work/roc-20261125/pre_f5e_f16/` (md5 6e240aa3 / 10f2e241). The finish (metallic 0.40, smoothness 0.55), bump maps, markings and F-16 donor glass were not changed by option A and stay.
+- The weathered sheets are kept in `work/roc-20261125/f5e_f16_weathered_0412/`. `pipeline/f5e_f16_weathering.py` stays as a record; do not rerun it.
+- Ships with the next Models & music build.
+
 ## Document change log
 
 - 2026-11-25 03:4x PST (America/Los_Angeles) — T91 rifle converted; recipe and first grip offset.
@@ -298,3 +306,4 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - 2026-12-03 20:58 PST (America/Los_Angeles) — CM-32/33/34 Mosaic camo painted in 3D (straight blocks); staged, no build.
 - 2026-12-03 21:03 PST (America/Los_Angeles) — F-5E with the vanilla F-16 weathering (option A); staged, no build.
 - 2026-12-03 21:33 PST (America/Los_Angeles) — CM-32/33/34 Arsenal hulls from the battle (seller) mesh; 3D Mosaic repaint withdrawn; staged, no build.
+- 2026-12-04 23:36 PST (America/Los_Angeles) — F-5E F-16 weathering withdrawn; Rafale-style sheets restored in the stage; no build.
