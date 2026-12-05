@@ -2,7 +2,7 @@
 
 Replace weapon slots only. Keep base aircraft, fixed guns, ECM and targeting slots.
 Prices use existing donor option prices, with integer combinations rounded to 5 pts.
-TC-2A copies AGM-88 HARM; TC-2C copies AIM-120 with 10% higher maximum speed.
+TC-2A copies AGM-88 HARM; TC-2C copies AIM-120 with 25% higher maximum speed and acceleration (Tim 4 Dec; was +10%).
 """
 import copy
 import json
@@ -80,14 +80,16 @@ def apply(t, g, ok, rec, cards):
             quotes = [(2, ref['Cost'], ref['Id'], ref['OptionPicture'])]
         ok(bool(quotes), ('existing price reference', name, price_src))
         prices[name] = sorted(set(quotes))
-    # Tim 1 Dec: TC-2A = AGM-88; TC-2C maximum speed = AIM-120 +10%.
-    # Keep AIM-120 acceleration and all other ammunition stats.
+    # Tim 1 Dec: TC-2A = AGM-88. Tim 4 Dec 20:2x (#roc): "Adjust the speed of the TC2C carried by the IDF to be 25% faster than
+    # the AIM-120" (was +10%, 1 Dec): MaxSpeed 1150 -> 1437.5 (card 2875). Acceleration x1.25 too (200 -> 250/s): at 200/s for the
+    # 4.5 s burn it stops short of 1437.5 and, since coast loss is 0.13 x MaxSpeed/s, would fly less far than the AIM-120.
+    # All other ammunition stats stay the AIM-120's.
     equivalents = {}
-    for name, base_name, speed_scale in [('TC-2C', 'AIM-120', 1.10), ('TC-2A', 'AGM-88', 1.0)]:
+    for name, base_name, speed_scale in [('TC-2C', 'AIM-120', 1.25), ('TC-2A', 'AGM-88', 1.0)]:
         source_wa = donor_ammo[base_name, 1]
         source_ammo = t['AmmunitionsJson'][source_wa['AmmunitionId']]
         fields = {'Name': 'ROC aircraft ' + name, 'HUDName': name}
-        if speed_scale != 1.0:fields['MaxSpeed'] = round(source_ammo['MaxSpeed'] * speed_scale, 3)
+        if speed_scale != 1.0:fields.update({k: round(source_ammo[k] * speed_scale, 3) for k in ('MaxSpeed', 'Acceleration')})
         aid = g.add('AmmunitionsJson', source_ammo, fields)
         wid = g.add('WeaponsJson', W[cat[base_name][0][1]], {'Name': 'ROC aircraft ' + name, 'HUDName': name})
         old_tid = visual[base_name, 1]
@@ -101,8 +103,9 @@ def apply(t, g, ok, rec, cards):
         prices[name] = prices[base_name]
         weapon_store[wid] = name
         actual = t['AmmunitionsJson'][aid]
-        ok(all(actual[k] == v for k, v in source_ammo.items() if k not in {'Id', 'Name', 'HUDName', 'MaxSpeed'}), ('missile donor stats unchanged', name))
-        ok(actual['MaxSpeed'] == round(source_ammo['MaxSpeed'] * speed_scale, 3), ('missile maximum speed', name))
+        ok(all(actual[k] == v for k, v in source_ammo.items() if k not in {'Id', 'Name', 'HUDName', 'MaxSpeed', 'Acceleration'}), ('missile donor stats unchanged', name))
+        ok(all(actual[k] == round(source_ammo[k] * speed_scale, 3) for k in ('MaxSpeed', 'Acceleration')), ('missile maximum speed and acceleration', name))
+        ok(name != 'TC-2C' or (source_ammo['Id'], actual['MaxSpeed'], actual['Acceleration']) == (89, 1437.5, 250.0), ('TC-2C = F-16C AIM-120 89 x1.25 (Tim 4 Dec)', source_ammo['Id'], actual['MaxSpeed'], actual['Acceleration']))
         equivalents[name] = {'weapon': wid, 'ammunition': aid, 'donor_ammunition': source_ammo['Id'], 'donor_max_speed': source_ammo['MaxSpeed'], 'max_speed': actual['MaxSpeed'], 'speed_multiplier': speed_scale}
     active = [a for a in spec['aircraft'] if not a.get('status', '').startswith('held:')]
     targets = {a['unit'] for a in active}
@@ -236,5 +239,5 @@ def apply(t, g, ok, rec, cards):
     ok(late_n == 2 and sum(len(a['loadouts']) for a in active) == 24 + late_n and sum(len(r['loadouts']) for r in report.values()) == 24, ('all 24 + late ROC aircraft packages', late_n))
     rec['roc_aircraft_loadouts_20261201'] = {'source': spec['source'], 'verified': 'data only; not game tested', 'pricing': 'existing donor option combinations, provisional',
         'equivalents': equivalents, 'held': [a for a in spec['aircraft'] if a not in active], 'aircraft': report}
-    print('ROC AIRCRAFT LOADOUTS: 24 packages + 2 late / 5 fighters; TC-2A = HARM, TC-2C maximum speed +10%')
+    print('ROC AIRCRAFT LOADOUTS: 24 packages + 2 late / 5 fighters; TC-2A = HARM, TC-2C speed +25%')
     return lambda: build(True)
