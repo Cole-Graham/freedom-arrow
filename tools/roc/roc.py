@@ -365,6 +365,10 @@ def apply(t, g, ok, rec):
     _cm21 = res['ROC CM-21']['unit']
     ok(U[_cm21]['InfantrySlots'] == 12 and U[res['ROC CM-22']['unit']]['InfantrySlots'] == U[189]['InfantrySlots'],
        ('CM-21 seats 12 (Tim 4 Dec); CM-22 keeps the M1064A3 seats', U[_cm21]['InfantrySlots']))
+    # Tim Gery 5 Dec 04:4x: SF Section 7 men; every transport it had (CM-21, CM-32/33/34, AAV7) still seats it
+    _sfs = res['ROC SF Section']
+    ok(_sfs['men'] == 7 and sorted(_sfs['transports']) == ['AAV7A1', 'CM-21', 'CM-32 Clouded Leopard', 'CM-33 Clouded Leopard', 'CM-34 Clouded Leopard'],
+       ('SF Section 7 men, same 5 transports', _sfs['men'], _sfs.get('transports')))
     ok(all(U[u]['DisplayInArmory'] for u in transport_only), 'CM-21/32/33/34 and AAV7 remain visible transport units')
     ok(not any(r and r.get('UnitId') in transport_only for r in SA.values()), 'CM-21/CM-32 absent from VEH cards')
     for u in transport_only:
@@ -809,8 +813,10 @@ SQUADS = {
     # Rounds as before: T91 CQC 480 a man, T75 SFAW 1200 a man, M1014 80 a gun.
     # Tim Gery 3 Dec 00:3x: "Retain 4 APILAS", then option C (00:4x): each man has one extra slot and APILAS is one round a carrier, so with 3
     # slots taken by the shotguns and flashbang the other 3 men carry 1 APILAS each (3; 4 does not fit 6 men).
-    'ROC SF Section': (6, 10, [('T91 CQC', 4), ('T75 SFAW', 2)], [('M1014', 2), ('Flashbang', 1), ('APILAS', 3)],
-                       {'T91 CQC': 1920, 'T75 SFAW': 2400, 'M1014': 160, 'Flashbang': 1, 'APILAS': 3}),
+    # Tim Gery 5 Dec 04:4x (#roc): "The SF section has been expanded to 7 members; the new seventh member is equipped with a T75SFAW and an
+    # APILAS": 6 -> 7 men, T75 SFAW 2 -> 3 (1200 a man), APILAS 3 -> 4 (1 a carrier). Extras fill men in order, so man 7 (a T75 SFAW) takes the 4th APILAS.
+    'ROC SF Section': (7, 10, [('T91 CQC', 4), ('T75 SFAW', 3)], [('M1014', 2), ('Flashbang', 1), ('APILAS', 4)],
+                       {'T91 CQC': 1920, 'T75 SFAW': 3600, 'M1014': 160, 'Flashbang': 1, 'APILAS': 4}),
     'ROC SF Snipers': (3, 8, [('T91K1', 1), ('REPR-20', 1), ('AXMC', 1)], [], {}),
     'ROC SF Snipers M107': (3, 8, [('T91K1', 1), ('REPR-20', 1), ('M107', 1)], [], {}),
     # ASSC (Shawn's equipment sheet: M4A1 / T91 carbines, Remington 870 / Mossberg shotguns, AXMC precision rifle, CQB and hostage rescue):
