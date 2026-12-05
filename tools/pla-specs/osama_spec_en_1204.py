@@ -1,13 +1,17 @@
 """English descriptions for 3 China specs, rewritten to match the localization team's new Chinese (Osama 4 Dec 2026 17:0x PST, thread
 1578265945716293744: "can you rewrite the english" / "based on these changes"; Chinese from smallwd_spec_zh_1203.py). Only the English half of
 UIDescription changes; the Chinese half stays. LangNames.cs shows the half for the game language. Runs after smallwd_spec_zh_1203."""
-EN = {21: ("A medium combined arms brigade of the PLA Ground Force: a large infantry force maneuvers on modern wheeled vehicles and, backed by "
-           "rocket artillery, hits the enemy hard."),
-      70: ("A light combined arms brigade of the PLA Ground Force: many wheeled fire-support vehicles and field air-defense missiles, with "
-           "integrated air and ground strikes. It also brings together the elite special operations forces of the whole PLA and the People's "
-           "Armed Police, and there are a lot of them."),
-      20: ("The PLA Navy Marine Corps and the Ground Force's amphibious combined arms brigades fight as one force, ready to storm the beaches, "
-           "with naval aviation supporting them from the air.")}
+EN = {21: ("A combined arms brigade (CAB) is the main fighting unit of China's army: tanks, infantry, artillery and air defense in one brigade. "
+           "The medium CAB fights on wheels: a large infantry force maneuvers on modern wheeled vehicles and, backed by rocket artillery, hits "
+           "the enemy hard."),
+      70: ("A combined arms brigade (CAB) is the main fighting unit of China's army, with all arms in one brigade. The light CAB uses lighter, "
+           "faster vehicles than the medium and heavy brigades: many wheeled fire-support vehicles and field air-defense missiles, with integrated "
+           "air and ground strikes. It also brings together the elite special operations forces of the whole PLA and the People's Armed Police "
+           "(China's paramilitary police), and there are a lot of them."),
+      20: ("Two landing forces in one: the Chinese Navy's Marine Corps and the army's amphibious combined arms brigades, which are army "
+           "brigades trained and equipped to attack from the sea. Together they are ready to storm the beaches, with naval aviation supporting "
+           "them from the air.")}
+# Osama 4 Dec 17:1x: "Might need an extra sentence to explain what each cab is? to people who arent familiar with chinese military structure".
 import re
 CJK = re.compile(r'[　-〿㐀-鿿＀-￯]')
 
