@@ -8,7 +8,7 @@ QN-506", "all the features of the LSDW + GL-6 APS upgrade package", "Upgraded un
   30 mm autocannon weapon 2009633 (same row, Order 1 like the QJC-88) with the QN-506's AP 50 / HE 75 rounds for unit 904.
 Runs late (after ztz99b_095 and the other 99A sections), rows in the plb scope."""
 U99, ARM, SLOT, BOTH, MOUNT1, TW_QJC, QN_GUN, QN_AP, QN_HE = 904, 2009063, 2019383, 31173, 2009086, 2009088, 2009633, 2009637, 2009639
-NAME = 'Full Upgrade Package 满配改装套件'
+NAME = 'ZTZ-99B2 Package 满配改装套件'   # Osama 5 Dec 00:2x "Let's call this ZTZ-99B2 package" (was 'Full Upgrade Package'; internal Name unchanged: models.json variant key)
 
 
 def apply(t, g, ok, rec):
