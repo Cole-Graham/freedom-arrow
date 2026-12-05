@@ -369,6 +369,8 @@ def apply(t, g, ok, rec):
     _sfs = res['ROC SF Section']
     ok(_sfs['men'] == 7 and sorted(_sfs['transports']) == ['AAV7A1', 'CM-21', 'CM-32 Clouded Leopard', 'CM-33 Clouded Leopard', 'CM-34 Clouded Leopard'],
        ('SF Section 7 men, same 5 transports', _sfs['men'], _sfs.get('transports')))
+    _W = t['WeaponsJson']; _as = sorted(_W[m['PrimaryWeaponId']]['HUDName'].strip() for m in rows('SquadMembersJson', UnitId=res['ROC ASSC Stand-off']['unit']))
+    ok(_as == ['REPR-20'] * 2 + ['T75 SFAW'] * 2 + ['T91K1'] * 3, ('ASSC Stand-off 3 T91K1 / 2 T75 SFAW / 2 REPR-20 (Tim 5 Dec)', _as))
     ok(all(U[u]['DisplayInArmory'] for u in transport_only), 'CM-21/32/33/34 and AAV7 remain visible transport units')
     ok(not any(r and r.get('UnitId') in transport_only for r in SA.values()), 'CM-21/CM-32 absent from VEH cards')
     for u in transport_only:
@@ -843,8 +845,10 @@ SQUADS = {
     # Tim Gery 30 Nov 03:1x: ASSC stand-off loadout, 7 men: 4 T91K1, 2 T75 SFAW, 1 REPR-20; one man also carries an FGM-148 (regular Javelin, 2 rounds
     # as the old Marine AT). Rounds as the other ROC squads: T91K1 480 a man, T75 SFAW 1200 a man, REPR-20 100 a man.
     # Tim Gery 30 Nov 03:2x: "Change ASSC stand-off armor to 8" (was 10, the CQC value).
-    'ROC ASSC Stand-off': (7, 8, [('T91K1', 4), ('T75 SFAW', 2), ('REPR-20', 1)], [('Javelin', 1)],
-                           {'T91K1': 1920, 'T75 SFAW': 2400, 'REPR-20': 100, 'Javelin': 2}),
+    # Tim Gery 5 Dec 04:4x (#roc): "ASSC Standoff configuration changed to: 3x T91K1, 2x T75SFAW, 2x REPR-20, 1x FGM148": one T91K1 -> REPR-20
+    # (still 7 men; 480 / 100 a man as before); the FGM-148 (Javelin) man and its 2 rounds unchanged.
+    'ROC ASSC Stand-off': (7, 8, [('T91K1', 3), ('T75 SFAW', 2), ('REPR-20', 2)], [('Javelin', 1)],
+                           {'T91K1': 1440, 'T75 SFAW': 2400, 'REPR-20': 200, 'Javelin': 2}),
 }
 
 
