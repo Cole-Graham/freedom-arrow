@@ -110,6 +110,7 @@ CARDS = {
 UNIT_SET = {'ROC EC225': {'InfantrySlots': 19},
             # Shawn 28 Nov 19:5x: 'Change the 9 people of CM-32, CM-33 and CM-34 to 6 people' (transport links follow: squads of 7+ no longer ride them)
             'ROC CM-32': {'InfantrySlots': 7}, 'ROC CM-33': {'InfantrySlots': 7}, 'ROC CM-34': {'InfantrySlots': 7},   # Shawn 28 Nov 21:0x: 6 -> 7
+            'ROC CM-21': {'InfantrySlots': 12},   # Tim Gery 4 Dec 20:5x (#roc): 'Change the crew capacity of the CM21 to 12' (transport links follow)
             'ROC MTWV': {'InfantrySlots': 24},   # Tim Gery 2 Dec 20:5x: 'transport capacity of the MTWV ... 24 personnel' (MTV template 18)
             'ROC M41D': {'CategoryType': 0}}   # ROC checklist 30 Nov: "M41D move to recon (good optics)" (CategoryType 0 = the Recon tab)
 # Cards a deck may take (MaxAvailabilityXp0); other cards keep their parent's. Tim Gery 4 Dec 00:4x (#roc): "Increased the single-card
@@ -360,6 +361,9 @@ def apply(t, g, ok, rec):
     ok(all(v['transports'] for v in res.values() if U[v['unit']]['Type'] == 2 and not v.get('merged_into') and not v.get('removed')), ('every ROC squad has a transport', [k for k, v in res.items() if U[v['unit']]['Type'] == 2 and not v.get('merged_into') and not v.get('removed') and not v.get('transports')]))
     # Verify VEH-only removal, every compatible infantry transport link, and the retained variants.
     transport_only = {res[n]['unit'] for n in TRANSPORT_ONLY}
+    _cm21 = res['ROC CM-21']['unit']
+    ok(U[_cm21]['InfantrySlots'] == 12 and U[res['ROC CM-22']['unit']]['InfantrySlots'] == U[189]['InfantrySlots'],
+       ('CM-21 seats 12 (Tim 4 Dec); CM-22 keeps the M1064A3 seats', U[_cm21]['InfantrySlots']))
     ok(all(U[u]['DisplayInArmory'] for u in transport_only), 'CM-21/32/33/34 and AAV7 remain visible transport units')
     ok(not any(r and r.get('UnitId') in transport_only for r in SA.values()), 'CM-21/CM-32 absent from VEH cards')
     for u in transport_only:
