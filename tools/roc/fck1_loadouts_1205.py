@@ -1,7 +1,8 @@
 """ROC IDF variant loadouts (Tim Gery 4 Dec 2026 21:2x, #roc, load_out_1.pdf). Runs after fck1_split_1204.py, which makes two identical cards.
 
 F-CK-1 C:     CAP 2x TC-1, 4x TC-2C, 2x Drop Tank (was Heavy CAP); Super Air Superiority 2x TC-1, 4x TC-3, 2x Drop Tank (new).
-F-CK-1 A MLU: CAP 4x TC-1, 2x TC-2C, 2x Drop Tank (was Light CAP); SEAD 2x TC-1, 4x TC-2A; Standoff Strike 2x TC-1, 2x Wan Chien, 2x TC-2A.
+F-CK-1 A MLU: CAP 4x TC-1, 2x TC-2C (was Light CAP; Tim 5 Dec 08:4x load_out_2.pdf drops its 2 drop tanks: -20 pts, the vanilla
+              Custom_Option_2xFuel price aircraft_loadouts.py charged, and base fuel); SEAD 2x TC-1, 4x TC-2A; Standoff Strike 2x TC-1, 2x Wan Chien, 2x TC-2A.
 TC-3 = "like AIM260 but 9000m range, 30% faster than the AIM-120": AIM-260 ammunition 531 with LowAltRange/HighAltRange 5500 -> 4500
 (card shows 2x: 9000 m), MaxSpeed = AIM-120 1150 x 1.3 = 1495 (card 2990), Acceleration 300 x 1.3 = 390 so it reaches top speed in the same
 3.8 s of its 5 s burn as the AIM-260 (same rule as the TC-2C). Launcher = the TC-2C single pylon with the AIM-260 launcher flash (2.2).
@@ -14,11 +15,11 @@ FIELDS = tuple(f'Turret{i}Id' for i in range(21))
 WANT = {
     C_NAME: [('CAP', 'Heavy CAP', {'TC-1': 2, 'TC-2C': 4, 'Drop Tank': 2}),
              ('Super Air Superiority', None, {'TC-1': 2, 'TC-3': 4, 'Drop Tank': 2})],
-    MLU_NAME: [('CAP', 'Light CAP', {'TC-1': 4, 'TC-2C': 2, 'Drop Tank': 2}),
+    MLU_NAME: [('CAP', 'Light CAP', {'TC-1': 4, 'TC-2C': 2}),
                ('SEAD', 'SEAD', {'TC-1': 2, 'TC-2A': 4}),
                ('Standoff Strike', 'Standoff Strike', {'TC-1': 2, 'Wan Chien': 2, 'TC-2A': 2})],
 }
-TANK = 528
+TANK, TANK_PRICE_DONOR = 528, 834
 
 
 def apply(t, g, ok, rec):
@@ -73,6 +74,12 @@ def apply(t, g, ok, rec):
                 o = old[src]
                 g.put('OptionsJson', o['Id'], {'Name': f'ROC {u} {new}', 'UIName': new + ': ' + ', '.join(f'{q}x {s}' for s, q in stores.items()),
                                                'Order': order, 'IsDefault': order == 0})
+                tanks = [f for f in FIELDS if o.get(f) == TANK]
+                if tanks and 'Drop Tank' not in stores:
+                    # load_out_2.pdf (Tim 5 Dec): no tanks. Take off the 2 tank pylons, their 2xFuel price and the 2-tank fuel row.
+                    d = O[TANK_PRICE_DONOR]
+                    ok((len(tanks), d['UIName'], d['Cost'], o['MobilityId'] > 0) == (2, 'Custom_Option_2xFuel', 20, True), ('F-CK-1 tank removal donor', name, new, tanks, o['MobilityId']))
+                    g.put('OptionsJson', o['Id'], {**{f: 0 for f in tanks}, 'Cost': o['Cost'] - d['Cost'], 'MobilityId': 0})
         # Drop mounts and ammunition the removed packages alone used (orphan option turrets fail the SP/MP guard).
         opts = pkg(u) + [o for m in rows('ModificationsJson', UnitId=u) if m['Type'] != 3 for o in rows('OptionsJson', ModificationId=m['Id'])]
         live = {o[f] for o in opts for f in FIELDS if o.get(f)}
@@ -93,17 +100,19 @@ def apply(t, g, ok, rec):
                     wa = rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=tw['WeaponId'])
                     ok(len(wa) == 1, ('F-CK-1 one ammo row per mounted weapon', name, tw['WeaponId']))
                     inv[W[tw['WeaponId']]['HUDName']] += wa[0]['Quantity']
+            ok((o['MobilityId'] > 0) == ('Drop Tank' in inv), ('F-CK-1 2-tank fuel row only with tanks', name, o['UIName'], o['MobilityId']))
             got.append((o['UIName'].split(':')[0], dict(inv), o['IsDefault'], o['Cost']))
-        ok([(n, st, i == 0) for i, (n, _, st) in enumerate(wants)] == [g_[:3] for g_ in got], ('F-CK-1 packages = load_out_1.pdf', name, got))
+        ok([(n, st, i == 0) for i, (n, _, st) in enumerate(wants)] == [g_[:3] for g_ in got], ('F-CK-1 packages = load_out_2.pdf', name, got))
         ok(all(r['WeaponId'] in mounted for r in rows('WeaponAmmunitionsJson', UnitId=u)), ('F-CK-1 no unmounted ammo rows', name))
         report[name] = {'unit': u, 'packages': got}
     ok([o[3] for o in report[C_NAME]['packages']] == [105, 165], ('F-CK-1 C prices 105 / 165', report[C_NAME]['packages']))
+    ok([o[3] for o in report[MLU_NAME]['packages']] == [75, 105, 100], ('F-CK-1 A MLU prices 75 / 105 / 100', report[MLU_NAME]['packages']))
     ok(all([(o['UIName'], o['Cost'], o['IsDefault'], o['OptionPicture'], [o[f] for f in FIELDS])
             for m in rows('ModificationsJson', UnitId=u) if m['Type'] != 3 for o in rows('OptionsJson', ModificationId=m['Id'])] == keep_before[u] for u in uid.values()),
        'F-CK-1 ECM pod and stealth coating upgrades unchanged on both')
     ok({k: v for k, v in U[uid[MLU_NAME]].items() if k not in ('Id', 'Name', 'HUDName')} == {k: v for k, v in U[c].items() if k not in ('Id', 'Name', 'HUDName')},
        'F-CK-1 C / A MLU base cards still the same')
     ok([u for u, r in ((r['UnitId'], r) for r in WA.values() if r) if r['WeaponId'] == wid] == [c], 'TC-3 only on the F-CK-1 C')
-    rec['roc_fck1_loadouts_1205'] = {'source': 'Tim Gery 4 Dec 2026 #roc load_out_1.pdf', 'tc3': {'ammunition': aid, 'weapon': wid, 'turret': tid, **tc3},
+    rec['roc_fck1_loadouts_1205'] = {'source': 'Tim Gery 4 Dec 2026 #roc load_out_1.pdf; 5 Dec load_out_2.pdf (MLU CAP without drop tanks)', 'tc3': {'ammunition': aid, 'weapon': wid, 'turret': tid, **tc3},
                                      'variants': report, 'verified': 'data only; not game tested', 'pricing': 'provisional donor-option price'}
     print('ROC F-CK-1 LOADOUTS', report)
