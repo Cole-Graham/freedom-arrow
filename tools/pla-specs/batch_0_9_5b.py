@@ -1381,6 +1381,7 @@ import osama_lsdw_99g_99ii_1204;osama_lsdw_99g_99ii_1204.apply(t,g,ok,rec)   # L
 import he_split_1204;he_split=he_split_1204.apply(t,g,ok,rec)   # HE/HEAT split data: in-scope rounds, bombs pen 30, cruise pen 150, OP 0, SEP v3 KE top 80 (Osama 4 Dec 07:3x)
 import lateralus_sead_cone_1204;lateralus_sead_cone_1204.apply(t,g,ok,rec)   # SEAD seeker cone 30 -> 35 (Lateralus 4 Dec 12:2x-12:3x)
 import osama_jrvg_missiles_1204;osama_jrvg_missiles_1204.apply(t,g,ok,rec)   # JRVG-1 proximity round engages missiles, not ballistic (Osama 4 Dec 15:1x)
+import osama_ztz99_tusk_1205;osama_ztz99_tusk_1205.apply(t,g,ok,rec)   # ZTZ-99 family on the Abrams SEP v2 TUSK body: QJC-88 + LSDW cupolas, B2 30 mm on the turret (Osama 5 Dec 04:5x, dev test)
 # ---------- Range rework: Long-Range SAM Radar SAMs + optics +10%, SEAD +10%, artillery/MLRS x 5200/5500 (Lateralus 3 Dec). See lateralus/range_rework_1203.py.
 import range_rework_1203;range_rework_1203.apply(t,g,ok,rec)
 # ---------- SEAD plane prices (Lateralus 3 Dec 13:4x). See lateralus/sead_prices_1203.py.
