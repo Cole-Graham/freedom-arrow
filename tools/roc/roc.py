@@ -353,13 +353,17 @@ def apply(t, g, ok, rec):
     carriers = {r['UnitId'] for r in TA.values() if r}                            # units the game already uses as transports
     cars = [v['unit'] for v in res.values() if not v.get('removed') and U[v['unit']].get('InfantrySlots', 0) > 0 and U[v['unit']]['Type'] != 2
             and int(v['parent'].rsplit('(', 1)[1][:-1]) in carriers]
+    # Tim Gery 5 Dec 08:4x (#roc): 'the Humvee GMV does not serve as a transport vehicle for the Infantry slot': it carries Recon-tab
+    # squads only (CategoryType 0), as the vanilla GMV carries only Force Recon and Scout Snipers.
+    recon_only = {res['ROC Humvee GMV']['unit']}
+    fits = lambda c, v: U[c]['InfantrySlots'] >= v['men'] and (c not in recon_only or U[v['unit']]['CategoryType'] == 0)
     links = 0
     for v in res.values():
         if U[v['unit']]['Type'] != 2 or v.get('merged_into') or v.get('removed'): continue
         sa = rows('SpecializationAvailabilitiesJson', UnitId=v['unit'], SpecializationId=spec)[0]
-        v['transports'] = [U[c]['HUDName'] for c in cars if U[c]['InfantrySlots'] >= v['men']]
+        v['transports'] = [U[c]['HUDName'] for c in cars if fits(c, v)]
         for c in cars:
-            if U[c]['InfantrySlots'] >= v['men']:
+            if fits(c, v):
                 g.add('TransportAvailabilitiesJson', next(iter(TA.values())), {'SpecializationAvailabilityId': sa['Id'], 'UnitId': c}); links += 1
     ok(sorted(r['UnitId'] for r in SA.values() if r and r['SpecializationId'] == spec) == sorted(v['unit'] for v in res.values() if not v.get('removed') and not v.get('merged_into') and not v.get('transport_only')), 'ROC spec = the ROC cards')
     ok(all(v['transports'] for v in res.values() if U[v['unit']]['Type'] == 2 and not v.get('merged_into') and not v.get('removed')), ('every ROC squad has a transport', [k for k, v in res.items() if U[v['unit']]['Type'] == 2 and not v.get('merged_into') and not v.get('removed') and not v.get('transports')]))
@@ -372,10 +376,13 @@ def apply(t, g, ok, rec):
     _sfs = res['ROC SF Section']
     ok(U[res['ROC SF Section']['unit']]['Cost'] == 75, ('SF Section 75 pts (Tim 5 Dec 06:4x)', U[res['ROC SF Section']['unit']]['Cost']))
     print('ROC SF SECTION / FROGMEN CARDS', U[res['ROC SF Section']['unit']]['Cost'], [r['MaxAvailabilityXp0'] for r in rows('SpecializationAvailabilitiesJson', UnitId=res['ROC Marine Frogmen']['unit'])])
-    # Tim Gery 5 Dec 06:3x/06:4x: Humvee GMV seats 7; every ROC squad of 7 men or fewer may ride it
+    # Tim Gery 5 Dec 06:3x/06:4x: Humvee GMV seats 7; 08:4x: Recon-tab squads only. Every Recon-tab ROC squad of 7 men or fewer may ride it.
     _gmv = U[res['ROC Humvee GMV']['unit']]
     _gsq = sorted(k for k, v in res.items() if 'Humvee GMV' in v.get('transports', []))
-    ok(_gmv['InfantrySlots'] == 7 and _gsq == sorted(k for k, v in res.items() if v.get('transports') and v['men'] <= 7), ('Humvee GMV 7 seats', _gmv['InfantrySlots'], _gsq))
+    ok(_gmv['InfantrySlots'] == 7 and _gsq and _gsq == sorted(k for k, v in res.items() if v.get('transports') and v['men'] <= 7 and U[v['unit']]['CategoryType'] == 0),
+       ('Humvee GMV 7 seats, Recon-tab squads only', _gmv['InfantrySlots'], _gsq))
+    ok(not [r for r in TA.values() if r and r['UnitId'] == _gmv['Id'] and U[SA[r['SpecializationAvailabilityId']]['UnitId']]['CategoryType'] != 0],
+       'no Infantry-tab card lists the Humvee GMV as a transport')
     print('ROC HUMVEE GMV', _gmv['InfantrySlots'], {k: res[k]['men'] for k in _gsq})
     # Tim Gery 5 Dec 06:1x: Marine Frogmen CQC 7 men (5 T91 CQC, 2 M1014, 2 MGL-140, 5 M72A10 LAW, no flashbang)
     _fcq = res['ROC Marine Frogmen CQC']
