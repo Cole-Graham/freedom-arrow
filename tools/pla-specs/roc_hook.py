@@ -29,6 +29,9 @@ def apply(t,g,ok,rec,recheck,version):
             # the teammate's layered models in the Arsenal (tools/roc/v2_cards_1204.py; models in roc-models.json).
             _v2=importlib.util.spec_from_file_location('roc_v2',ROC.with_name('v2_cards_1204.py'));v2=importlib.util.module_from_spec(_v2);_v2.loader.exec_module(v2)
             v2.apply(t,g,ok,rec)
+            # IDF split (Tim Gery 4 Dec 20:4x #roc "Split the IDF into two variants ... F-CK-1 C ... F-CK-1 A MLU", "go"): tools/roc/fck1_split_1204.py.
+            _fs=importlib.util.spec_from_file_location('roc_fck1',ROC.with_name('fck1_split_1204.py'));fs=importlib.util.module_from_spec(_fs);_fs.loader.exec_module(fs)
+            fs.apply(t,g,ok,rec)
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each

@@ -79,6 +79,8 @@ shutil.copy(H+'/t91/rules.json',H+'/stage/roc-weapon-rules.json')
 # with the gun, 3.2 m wide; model 2.3 m wide). FAModels entries take yaw (degrees) and scale for both the Arsenal and battle models.
 # Shawn 27 Nov 15:0x: "CM-22 Model is too poor, replace it by the model of CM-21" (same M113-family hull; the CM-22's own files stay unshipped).
 if 'ROC CM-21' in models:models['ROC CM-22']=dict(models['ROC CM-21'])
+# Tim Gery 4 Dec 20:4x (#roc): IDF split; the F-CK-1 A MLU card (tools/roc/fck1_split_1204.py) uses the F-CK-1 model.
+if 'ROC F-CK-1' in models:models['ROC F-CK-1 A MLU']=dict(models['ROC F-CK-1'])
 for card,extra in {'ROC CM-34':{'yaw':180},'ROC M41D':{'scale':1.4}}.items():
     if card in models:models[card].update(extra)
 json.dump(models,open(H+'/stage/roc-models.json','w'),indent=1,ensure_ascii=False)
