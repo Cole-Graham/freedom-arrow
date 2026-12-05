@@ -9,6 +9,7 @@
     2009365,
     2009555,
     2009599,
+    2009947,
     2010639,
     2010659,
     2010673
@@ -62,6 +63,7 @@
     2009555,
     2009599,
     2009605,
+    2009947,
     2010569,
     2010583,
     2010597,
@@ -82,5 +84,9 @@
   "card_dps": "Arsenal card DPS of these weapons counts burst cooldowns but not magazine reloads (Lateralus 11:29 PST)",
   "burst_refill": "a listed gun that has not fired for burstRefillIdleSeconds and is not in a burst pause starts its next burst full",
   "source": "Lateralus 15 Nov 2026, thread 1571554273639006392; tested in 0.9.0-dev.12-hp5 test builds, queued for 0.9.0-dev.13 (\"Ok its working well now\", 13:58 PST)",
-  "same_unit_claim_roc": "2900030/2900031 = ROC TC-2 SAM (copies of SLAMRAAM 619/620), 2900032 = ROC TK-III (copy of Patriot 236); +2 on 30 Nov 2026 when the ROC checklist added the Carl Gustaf M4 and Kestrel ATGM squad weapons, +1 on 2 Dec 2026 for the T112 DMR (Tim Gery): Land Sword II and Tien Kung III follow the same rule (ROC audit 28 Nov 2026; roc_hook checks every ROC copy of a listed weapon is listed). The IDs exist only in dev builds."
+  "same_unit_claim_roc": "2900030/2900031 = ROC TC-2 SAM (copies of SLAMRAAM 619/620), 2900032 = ROC TK-III (copy of Patriot 236); +2 on 30 Nov 2026 when the ROC checklist added the Carl Gustaf M4 and Kestrel ATGM squad weapons, +1 on 2 Dec 2026 for the T112 DMR (Tim Gery): Land Sword II and Tien Kung III follow the same rule (ROC audit 28 Nov 2026; roc_hook checks every ROC copy of a listed weapon is listed). The IDs exist only in dev builds.",
+  "interceptLeadWeapons": [
+    2009947
+  ],
+  "jrvg_1205": "2009947 = JRVG-1 76 mm gun (copy of the BMP-3 Derivatsiya 2A91, weapon Type 114, not radar-dependent, so the data rule in InterceptLeadPolicy.Gun skipped it). Lateralus 5 Dec 2026 12:0x (\"queue it, with the spaag list\"): SPAAG list (card DPS, burst refill), same-unit claim and intercept lead by ID (interceptLeadWeapons)."
 }

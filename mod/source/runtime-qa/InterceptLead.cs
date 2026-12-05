@@ -81,8 +81,24 @@ internal static unsafe class InterceptLead
                 hashOk=Convert.ToHexString(sha.ComputeHash(file)).ToLowerInvariant()==GameHash;
         if(hashOk!=true)throw new InvalidOperationException("Game engine fingerprint mismatch (native detours need BA build 27085931)");
     }
+    // Lateralus 5 Dec 2026 (JRVG-1): guns the data rule in InterceptLeadPolicy.Gun misses because they were copied from a ground gun
+    // (Type 114, not radar-dependent), listed by weapon ID in spaag-weapons.json "interceptLeadWeapons". Same ammo and target checks apply.
+    static HashSet<int> ListedGuns=new();
+    static void LoadListedGuns()
+    {
+        try
+        {
+            var f=Path.Combine(MelonLoader.Utils.MelonEnvironment.GameRootDirectory,"UserData","FreedomArrow","spaag-weapons.json");
+            if(!File.Exists(f))return;
+            var arr=System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(f))?["interceptLeadWeapons"]?.AsArray();
+            if(arr!=null)ListedGuns=arr.Select(x=>x!.GetValue<int>()).ToHashSet();
+            MelonLogger.Msg($"FREEDOM_ARROW_INTERCEPT_LEAD listed guns: {string.Join(", ",ListedGuns)}");
+        }
+        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_INTERCEPT_LEAD listed guns not read: "+e.Message);}
+    }
     public static void Install()
     {
+        LoadListedGuns();
         var layout=new{pointer=IntPtr.Size,entity=Unsafe.SizeOf<Entity>(),vector=Unsafe.SizeOf<Vector3>(),
             wire=Unsafe.SizeOf<InterceptBallisticValue>(),wireReferences=RuntimeHelpers.IsReferenceOrContainsReferences<InterceptBallisticValue>()};
         DiagnosticLog.Write("intercept_lead_managed_layout",layout);
@@ -179,13 +195,14 @@ internal static unsafe class InterceptLead
             var w=NativeEcs.Read<WeaponComponent>(weapon);
             var info=w.WeaponInfo;
             if(info==null||w.SelectedAmmunition==null||w.SelectedAmmunition.Pointer!=__1.Pointer
-                ||!InterceptLeadPolicy.Gun((int)info.Type,info.IsRadarDependent,(int)__1.TrajectoryType,
-                    (int)__1.Seeker,(long)__1.TargetType))return;
+                ||!(InterceptLeadPolicy.Gun((int)info.Type,info.IsRadarDependent,(int)__1.TrajectoryType,
+                    (int)__1.Seeker,(long)__1.TargetType)||ListedGuns.Contains(info.Id)))return;
             var target=NativeEcs.Field<TargetComponent,Entity>(weapon,"Target");
             if(!target.IsAlive||!target.Has<UnitComponent>()||!target.Has<WarheadComponent>()||!target.Has<SpeedComponent>()||!target.Has<TransformComponent>())return;
             int type=(int)(NativeEcs.Read<UnitComponent>(target).UnitData?.Type??0);
-            if(!InterceptLeadPolicy.Scope((int)info.Type,info.IsRadarDependent,(int)__1.TrajectoryType,
-                (int)__1.Seeker,(long)__1.TargetType,type))return;
+            if(!(InterceptLeadPolicy.Scope((int)info.Type,info.IsRadarDependent,(int)__1.TrajectoryType,
+                (int)__1.Seeker,(long)__1.TargetType,type)
+                ||ListedGuns.Contains(info.Id)&&type is 128 or 256 or 512 or 1024&&((long)__1.TargetType&type)!=0))return;
             var unit=w.GetUnitEntity();if(!unit.IsAlive||!unit.Has<TransformComponent>()||!unit.Has<UnitComponent>())return;
             var hull=NativeEcs.Read<UnitComponent>(unit).UnitData;if(hull==null)return;
             float originRadius=InterceptLeadPolicy.OriginRadius(hull.Length,hull.Width,hull.Height);
