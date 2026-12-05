@@ -368,6 +368,14 @@ def apply(t, g, ok, rec):
        ('CM-21 seats 12 (Tim 4 Dec); CM-22 keeps the M1064A3 seats', U[_cm21]['InfantrySlots']))
     # Tim Gery 5 Dec 04:4x: SF Section 7 men; every transport it had (CM-21, CM-32/33/34, AAV7) still seats it
     _sfs = res['ROC SF Section']
+    # Tim Gery 5 Dec 06:1x: Marine Frogmen CQC 7 men (5 T91 CQC, 2 M1014, 2 MGL-140, 5 M72A10 LAW, no flashbang)
+    _fcq = res['ROC Marine Frogmen CQC']
+    _W = t['WeaponsJson']; _nm = lambda w: _W[w]['HUDName'].strip() if w else None
+    _fm = rows('SquadMembersJson', UnitId=_fcq['unit'])
+    _fcq_kit = sorted((_nm(m['PrimaryWeaponId']), _nm(m['SpecialWeaponId'])) for m in _fm)
+    ok(_fcq['men'] == 7 and _fcq_kit == sorted([('T91 CQC', 'MGL-140')] * 2 + [('T91 CQC', 'M72A10 LAW')] * 3 + [('M1014', 'M72A10 LAW')] * 2),
+       ('Marine Frogmen CQC 7 men: 5 T91 CQC, 2 M1014, 2 MGL-140, 5 LAW, no flashbang', _fcq_kit, _fcq.get('transports')))
+    print('ROC FROGMEN CQC', _fcq_kit, _fcq.get('transports'), {_nm(r['WeaponId']): r['Quantity'] for r in rows('WeaponAmmunitionsJson', UnitId=_fcq['unit'])})
     ok(_sfs['men'] == 7 and sorted(_sfs['transports']) == ['AAV7A1', 'CM-21', 'CM-32 Clouded Leopard', 'CM-33 Clouded Leopard', 'CM-34 Clouded Leopard'],
        ('SF Section 7 men, same 5 transports', _sfs['men'], _sfs.get('transports')))
     _W = t['WeaponsJson']; _as = sorted(_W[m['PrimaryWeaponId']]['HUDName'].strip() for m in rows('SquadMembersJson', UnitId=res['ROC ASSC Stand-off']['unit']))
@@ -791,8 +799,11 @@ SQUADS = {
     'ROC Marine AT': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 2), ('Kestrel-2', 3), ('Kestrel ATGM', 2)],   # Shawn 27 Nov 18:0x: Kestrel-2 = AT4-CS RS data
                       {'M4A1': 3600, 'T75': 3600, 'M203': 96, 'Kestrel-2': 3, 'Kestrel ATGM': 2}),
     # the card lists T91 CQC x6 and M1014 x2 on 6 men: as the vanilla parent, 4 rifles + 2 shotguns; the flashbang takes one LAW slot
-    'ROC Marine Frogmen CQC': (6, 10, [('T91 CQC', 4), ('M1014', 2)], [('M72A10 LAW', 5), ('Flashbang', 1)],
-                               {'T91 CQC': 1920, 'M1014': 80, 'M72A10 LAW': 5, 'Flashbang': 1}),
+    # Tim Gery 5 Dec 06:1x (#roc): "Adjust the Marine Frogmen CQC unit to 7 personnel, with the following weapon loadout: 5x T91CQC, 2x MGL140,
+    # 2x M1014, and 5x M72A10": 6 -> 7 men, T91 CQC 4 -> 5 (480 a man), MGL-140 added as 2 extras (120 a launcher, as the Riflemen T112),
+    # flashbang dropped (not in his list). Extras fill men in order: the 2 MGL-140 on T91 CQC men 1-2, the 5 LAWs on men 3-7 (one LAW a man, as before).
+    'ROC Marine Frogmen CQC': (7, 10, [('T91 CQC', 5), ('M1014', 2)], [('MGL-140', 2), ('M72A10 LAW', 5)],
+                               {'T91 CQC': 2400, 'M1014': 80, 'MGL-140': 240, 'M72A10 LAW': 5}),
     # ROC checklist 30 Nov: "Marine Frogman AT swapped to CGM4": the 3 disposable APILAS -> one reusable Carl Gustaf M4 (the MAAWS rounds:
     # 5 tandem + 6 HEAT, the FA count; no count given)
     'ROC Marine Frogmen': (6, 8, [('T91K1', 3), ('REPR-20', 2), ('M107', 1)], [('Carl Gustaf M4', 1)],
