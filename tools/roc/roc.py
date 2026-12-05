@@ -455,6 +455,9 @@ def apply(t, g, ok, rec):
        and t['WeaponsJson'][92]['TimeBetweenBurstsMin'] == 0.3 and t['WeaponsJson'][92]['LongGroundAttackBurst'] == 40
        and t['WeaponsJson'][263]['TimeBetweenBurstsMin'] == 2.0 and t['AmmunitionsJson'][15]['ResupplyTime'] == 30.0, ('MK30 180mm salvos 9/18/27 and MK15 117mm 20/40/60 at 1 s; Grad 92, M270 263 and 227mm HE 15 unchanged', mk30))
     ok(all([r['MaxAvailabilityXp0'] for r in rows('SpecializationAvailabilitiesJson', UnitId=res[c]['unit'])] == [n] for c, n in CARD_LIMIT.items()), ('ROC card limits', CARD_LIMIT))
+    _kf = [t['WeaponsJson'][r['WeaponId']] for r in rows('WeaponAmmunitionsJson', UnitId=res['ROC Kung Feng VI']['unit'])]
+    _kv = [(w['MagazineSize'], w['TimeBetweenBurstsMin'], w['TimeBetweenBurstsMax'], w['ShortGroundAttackBurst'], w['NormalGroundAttackBurst'], w['LongGroundAttackBurst']) for w in _kf]
+    ok(_kv == [(45, 1.0, 1.0, 15, 30, 45)] * 2 and t['WeaponsJson'][92]['LongGroundAttackBurst'] == 40, ('Kung Feng VI salvos 15/30/45 at 1 s, HE and WP (Tim 5 Dec); Grad 92 unchanged', _kv))
     ok({t['WeaponsJson'][r['WeaponId']]['AudioPreset'] for r in m39} == {t['WeaponsJson'][241]['AudioPreset']} == {'WEAPON_SOUND_PRESET_AIR_PLANEGUN_GSH301'} and t['WeaponsJson'][88]['AudioPreset'] == 'WEAPON_SOUND_PRESET_AIR_PLANEGUN_M61', 'M39A2 fires with the GSh-30-1 sound; vanilla M61 88 keeps its own')
     ok([(r['Quantity'], t['AmmunitionsJson'][r['AmmunitionId']].get('HUDMultiplier')) for r in m39] == [(56, 10)], ('F-5F M39A2 560 card rounds', [r['Quantity'] for r in m39]))
     ab = t['AbilitiesJson'][RESUPPLY['ability']]; ok(ab.get('ResupplyPoints') == 250, ('resupply row 109 = 250 points', ab.get('ResupplyPoints')))
@@ -1064,7 +1067,12 @@ VEH = {
     'ROC Tien Kung III': {'rename': {236: 'TK-III'}, 'ammo': {'MIM-104E GEM+': 'TK-III'}, 'ammo_from': {'TK-III': {'Seeker': 263}},
                           'drop': {238, 27, 18, 21}, 'drop_options': 'Bkit', 'default': 236, 'flatten': True, 'set_cost': 240},
     'ROC Kung Feng VI': {'rename': {92: 'Kung Feng VI', 712: 'Kung Feng VI'}, 'ammo': {'122mm HE': '117mm HE', '122mm SMOKE': '117mm WP'},
-                         'drop': {571, 573}, 'rounds': {'Kung Feng VI': 45}, 'ui_auto': True},
+                         'drop': {571, 573}, 'rounds': {'Kung Feng VI': 45}, 'ui_auto': True,
+                         # Tim Gery 5 Dec 04:5x (#roc): "Changed the volley duration of the Kung Feng 6 to 15/30/45", read as the Thunderbolt-2000
+                         # salvo change (4 Dec): salvos of 15 / 30 / 45 rockets 1 s apart (was 10 / 20 / 40 at 0.3 s, the Grad's); magazine 40 -> 45
+                         # so the long salvo empties the 45 rounds. Both own copies (117mm HE and 117mm WP); Grad 92 untouched.
+                         'weapon_set': {'Kung Feng VI': {'MagazineSize': 45, 'TimeBetweenBurstsMin': 1.0, 'TimeBetweenBurstsMax': 1.0,
+                                                         'ShortGroundAttackBurst': 15, 'NormalGroundAttackBurst': 30, 'LongGroundAttackBurst': 45}}},
     'ROC Thunderbolt-2000': {'rename': {263: 'MK45 230mm', 264: ('MK15 117mm', 92), 265: ('MK30 180mm', 263)},
                              'ammo': {'227mm HE': '230mm HE', '122mm HE': '117mm HE'}, 'ammo_by_weapon': {'MK30 180mm': {'227mm HE': '180mm HE'}},
                              'rounds': {'MK45 230mm': 12, 'MK15 117mm': 60, 'MK30 180mm': 27}, 'ui_auto': True,
