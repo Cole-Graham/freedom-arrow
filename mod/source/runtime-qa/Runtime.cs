@@ -77,6 +77,7 @@ public class Runtime : MelonMod
         SeadOverkill.LateUpdate();
         LobbySlotDefaults.LateUpdate();
         AaCooldown.LateUpdate();
+        InterceptorSelect.LateUpdate();
         SpaagWeapons.LateUpdate();
         SameUnitClaim.LateUpdate();
         Dazzler.LateUpdate();
@@ -280,6 +281,8 @@ public class Runtime : MelonMod
             DiagnosticLog.Write("intercept_lead_install_failed",new{error=e.ToString(),fallback="native leading"});
             MelonLogger.Error("FREEDOM_ARROW_INTERCEPT_LEAD_FAILED: not installed; native leading. "+e);
         }
+        try { InterceptorSelect.Install(HarmonyInstance,Root); }   // 5 Dec 2026 (Lateralus): interceptor guns skip missiles another unit covers (shadow mode)
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_INTERCEPTOR_SELECT_FAILED: native target selection. "+e.Message); }
         try { AaCooldown.Install(HarmonyInstance,Root); }
         catch(Exception e)
         {

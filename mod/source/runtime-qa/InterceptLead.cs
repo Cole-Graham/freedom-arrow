@@ -83,7 +83,7 @@ internal static unsafe class InterceptLead
     }
     // Lateralus 5 Dec 2026 (JRVG-1): guns the data rule in InterceptLeadPolicy.Gun misses because they were copied from a ground gun
     // (Type 114, not radar-dependent), listed by weapon ID in spaag-weapons.json "interceptLeadWeapons". Same ammo and target checks apply.
-    static HashSet<int> ListedGuns=new();
+    internal static HashSet<int> ListedGuns=new();
     static void LoadListedGuns()
     {
         try
