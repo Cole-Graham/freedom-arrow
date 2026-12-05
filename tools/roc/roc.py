@@ -115,7 +115,8 @@ UNIT_SET = {'ROC EC225': {'InfantrySlots': 19},
             'ROC M41D': {'CategoryType': 0}}   # ROC checklist 30 Nov: "M41D move to recon (good optics)" (CategoryType 0 = the Recon tab)
 # Cards a deck may take (MaxAvailabilityXp0); other cards keep their parent's. Tim Gery 4 Dec 00:4x (#roc): "Increased the single-card
 # limit for F5E from 2 to 4" (the F-16C parent's 2).
-CARD_LIMIT = {'ROC F-5F': 4}
+# Tim Gery 5 Dec 04:5x (#roc): "Changed the maximum carry limit for the CM25 TOW to 4 cards" (the M901A3 parent's limit before).
+CARD_LIMIT = {'ROC F-5F': 4, 'ROC CM-25': 4}
 # Shawn 28 Nov 19:5x: optics of the M60-family tanks to the FA MBT standard, sensor 23 (Medium+ 925 m after Proposal W) instead of the M60A1's 2 (700 m).
 SENSOR_SET = {'ROC CM-11': (2, 23), 'ROC CM-12': (2, 23), 'ROC M60A3 TTS': (2, 23),
               'ROC M41D': (2, 1), 'ROC Humvee GMV': (2, 1)}   # ROC checklist 30 Nov: M41D and Humvee GMV recon, Good Optics (sensor 1; was Medium 2)
