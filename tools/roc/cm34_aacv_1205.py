@@ -10,8 +10,8 @@ ROC spec row (one card) and CategoryType 3 = the Support tab. Then:
 - Turret: a copy of the CM-34 Dragoon turret (' [shared mount]', SharedMount.cs) with the two T74 rows and the MK44-ABM in place of the
   Bushmaster II. MK44-ABM = a copy of the Bushmaster II weapon row (same fire rate, aim, magazine).
 - Rounds (card = Quantity x HUDMultiplier 2): vanilla 30x173mm API 70, vanilla 30x173mm HEI-T 140, and MK310 PABM 210 = a copy of the HEI-T
-  (same damage, AoE, airburst, TargetType 47 = ground, infantry, vehicle, helicopter, ship) with LowAltRange 800 (1,600 m on the card, Tim 11:1x; first 1,400 m; HEI-T 500
-  = 1,000 m). "High priority" on helicopters has no table field (docs/engine/target-and-ammo-selection.md: no per-type weight in the score),
+  (same AoE, airburst, TargetType 47 = ground, infantry, vehicle, helicopter, ship) with LowAltRange 800 (1,600 m on the card, Tim 11:1x; first 1,400 m; HEI-T 500
+  = 1,000 m) and Damage 3.083 = 3.5/s on the card (Tim 11:1x). "High priority" on helicopters has no table field (docs/engine/target-and-ammo-selection.md: no per-type weight in the score),
   so it is not done here.
 The CM-34 itself is unchanged (transport-only, no deck card). Runs inside g.scope('roc') after the CM-33 / CM-34 Armory script."""
 SRC, NAME, HUD = 'ROC CM-34', 'ROC CM-34 AACV', 'CM-34 AACV'
@@ -22,6 +22,10 @@ AP, HE, PABM = '30x173mm API', '30x173mm HEI-T', '30x173mm PABM'   # Tim Gery 5 
 CARD_ROUNDS = {AP: 70, HE: 140, PABM: 210}
 PABM_LOW_ALT = 800.0     # raw; the card shows 2x = 1,600 m (Tim Gery 5 Dec 11:1x #roc: 'range of the 30x173mm PABM against helicopters to 1,600 m'; was 1,400)
 HELI = 8                 # TargetType bit: helicopter
+# Tim Gery 5 Dec 11:1x (#roc): "Increase the damage of the 30x173mm PABM without altering the autocannon's rate of fire, raising its damage per
+# second to 3.5/s." Card DPS = Damage x shots/s (tools/pla-specs/lynx_spaag_dps_1124.py rof; the MK44-ABM is not a spaag-weapons.json gun, so the
+# magazine reload counts, 0 s here). Only the PABM round's Damage changes; the weapon row and the HEI-T keep theirs.
+PABM_DPS = 3.5
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson')
 
 
@@ -67,7 +71,11 @@ def apply(t, g, ok, rec):
     std = {hud_: r for r in rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=old_w) for hud_ in [A[r['AmmunitionId']]['HUDName'].strip()]}
     ok(set(std) == {AP, HE}, ('CM-34 Bushmaster II rounds', sorted(std)))
     he = A[std[HE]['AmmunitionId']]
-    pabm = g.add('AmmunitionsJson', he, {'Name': 'ROC Round 30 PABM', 'HUDName': PABM, 'LowAltRange': PABM_LOW_ALT})
+    import importlib.util, os
+    _sp = importlib.util.spec_from_file_location('lynx_dps', os.path.join(os.path.dirname(os.path.abspath(__file__)), '../pla-specs/lynx_spaag_dps_1124.py'))
+    _m = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(_m)
+    sps = _m.rof(W[old_w], True)
+    pabm = g.add('AmmunitionsJson', he, {'Name': 'ROC Round 30 PABM', 'HUDName': PABM, 'LowAltRange': PABM_LOW_ALT, 'Damage': round(PABM_DPS / sps, 3)})
     for hud_, aid, tmpl in ((AP, std[AP]['AmmunitionId'], std[AP]), (HE, std[HE]['AmmunitionId'], std[HE]), (PABM, pabm, std[HE])):
         m_ = A[aid].get('HUDMultiplier') or 1
         ok(CARD_ROUNDS[hud_] % m_ == 0, (hud_, 'card rounds divisible by HUDMultiplier', m_))
@@ -89,13 +97,15 @@ def apply(t, g, ok, rec):
        and len(rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=mg_w)) == len(rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=mg_w)) > 0
        and not any(label == 'Full Load' for label, _ in opts) and not rows('ModificationsJson', UnitId=uid, Type=3)
        and pa['LowAltRange'] == PABM_LOW_ALT and pa['TargetType'] & HELI and pa['TargetType'] == he['TargetType']
-       and all(pa[k] == he[k] for k in he if k not in ('Id', 'Name', 'HUDName', 'LowAltRange'))
+       and all(pa[k] == he[k] for k in he if k not in ('Id', 'Name', 'HUDName', 'LowAltRange', 'Damage'))
+       and abs(pa['Damage'] * _m.rof(W[new_w], True) - PABM_DPS) < 0.01 and W[new_w]['TimeBetweenShotsInBurst'] == W[old_w]['TimeBetweenShotsInBurst']
        and sa['SpecializationId'] == tsa['SpecializationId'] and sa['MaxAvailabilityXp0'] == 1
        and not links(uid) and links(src) == src_links and not rows('SpecializationAvailabilitiesJson', UnitId=src),
        ('CM-34 AACV per Tim 5 Dec spec; CM-34 unchanged and transport-only', uid, card_r, guns, opts))
     rec['roc_cm34_aacv_1205'] = {'unit': uid, 'copy_of': src, 'hud': HUD, 'cost': COST, 'cards': 1, 'category': SUPPORT, 'seats': SEATS,
                                  'turret': new_t, 'weapon': new_w, 'guns': guns, 'rounds': card_r, 'pabm': pabm,
                                  'heli_range_card_m': {AP: 0, HE: he['LowAltRange'] * 2, PABM: PABM_LOW_ALT * 2},
-                                 'ground_range_card_m': he['GroundRange'] * 2, 'options': opts,
+                                 'ground_range_card_m': he['GroundRange'] * 2, 'shots_per_s': round(sps, 4),
+                                 'damage': {HE: he['Damage'], PABM: pa['Damage']}, 'dps': {HE: round(he['Damage'] * sps, 2), PABM: round(pa['Damage'] * sps, 2)}, 'options': opts,
                                  'abilities': [t['AbilitiesJson'][r['AbilityId']].get('Name') for r in rows('UnitAbilitiesJson', UnitId=uid)]}
     print('ROC CM-34 AACV', rec['roc_cm34_aacv_1205'])
