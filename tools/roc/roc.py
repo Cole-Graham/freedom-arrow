@@ -62,7 +62,7 @@ CARDS = {
     'ROC Reserver': ('Reserver', 407, 'Reserve Marines', 45),
     'ROC Reserver Kestrel': ('Reserver Kestrel', 407, 'Reserve Marines', 50),
     'ROC SF Scout': ('Reserve Scout', 65, 'Cavalry Scouts', 35),   # Tim Gery 30 Nov 02:3x: 35 points   # Tim Gery 30 Nov 02:2x (#roc): "Convert SF Scout to Reserve Scout" (key kept so IDs stay)
-    'ROC SF Section': ('SF Section', 276, 'Pararescue', 70),   # Tim Gery 3 Dec 01:0x (#roc): cost 100 -> 70
+    'ROC SF Section': ('SF Section', 276, 'Pararescue', 75),   # Tim Gery 3 Dec 01:0x (#roc): cost 100 -> 70; 5 Dec 06:4x: 'SF Section cost changed to 75 points'
     'ROC SF Snipers': ('SF Snipers', 278, 'Army Snipers', 50),   # Tim Gery 4 Dec 06:5x (#roc): 70 -> 50
     'ROC SF Snipers M107': ('SF Snipers M107', 340, 'Army Snipers', 65),   # Tim Gery 4 Dec 06:5x (#roc): 85 -> 65
     # Shawn 26 Nov 19:56 PST "Please procced with Hsiung Feng IIE" (sheet row 20: template 9K720 Iskander). Added last, so earlier unit IDs stay.
@@ -117,7 +117,8 @@ UNIT_SET = {'ROC EC225': {'InfantrySlots': 19},
 # Cards a deck may take (MaxAvailabilityXp0); other cards keep their parent's. Tim Gery 4 Dec 00:4x (#roc): "Increased the single-card
 # limit for F5E from 2 to 4" (the F-16C parent's 2).
 # Tim Gery 5 Dec 04:5x (#roc): "Changed the maximum carry limit for the CM25 TOW to 4 cards" (the M901A3 parent's limit before).
-CARD_LIMIT = {'ROC F-5F': 4, 'ROC CM-25': 4}
+# Tim Gery 5 Dec 06:4x (#roc): "Marine Frogmen changed to 2 cards" (was 4, the Force Recon parent's).
+CARD_LIMIT = {'ROC F-5F': 4, 'ROC CM-25': 4, 'ROC Marine Frogmen': 2}
 # Shawn 28 Nov 19:5x: optics of the M60-family tanks to the FA MBT standard, sensor 23 (Medium+ 925 m after Proposal W) instead of the M60A1's 2 (700 m).
 SENSOR_SET = {'ROC CM-11': (2, 23), 'ROC CM-12': (2, 23), 'ROC M60A3 TTS': (2, 23),
               'ROC M41D': (2, 1), 'ROC Humvee GMV': (2, 1)}   # ROC checklist 30 Nov: M41D and Humvee GMV recon, Good Optics (sensor 1; was Medium 2)
@@ -369,6 +370,8 @@ def apply(t, g, ok, rec):
        ('CM-21 seats 12 (Tim 4 Dec); CM-22 keeps the M1064A3 seats', U[_cm21]['InfantrySlots']))
     # Tim Gery 5 Dec 04:4x: SF Section 7 men; every transport it had (CM-21, CM-32/33/34, AAV7) still seats it
     _sfs = res['ROC SF Section']
+    ok(U[res['ROC SF Section']['unit']]['Cost'] == 75, ('SF Section 75 pts (Tim 5 Dec 06:4x)', U[res['ROC SF Section']['unit']]['Cost']))
+    print('ROC SF SECTION / FROGMEN CARDS', U[res['ROC SF Section']['unit']]['Cost'], [r['MaxAvailabilityXp0'] for r in rows('SpecializationAvailabilitiesJson', UnitId=res['ROC Marine Frogmen']['unit'])])
     # Tim Gery 5 Dec 06:3x: Humvee GMV seats 8; every ROC squad of 8 men or fewer may ride it
     _gmv = U[res['ROC Humvee GMV']['unit']]
     _gsq = sorted(k for k, v in res.items() if 'Humvee GMV' in v.get('transports', []))
