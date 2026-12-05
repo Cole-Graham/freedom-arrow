@@ -32,7 +32,7 @@ The source donor is normally the corresponding F-16. Sparrow quotes use the curr
 
 Tim Gery, 1 December: “TC-2A use AGM-88” and “The TC-2C has a slightly higher speed than the AIM-120.”
 
-TC-2A copies the current AGM-88 HARM launcher and ammunition. TC-2C copies the current AIM-120 launcher and ammunition with MaxSpeed 1150 → 1265 (+10%), explicitly specified by Tim on 1 December at 06:16 PST. This supersedes the earlier provisional +5%. **Superseded 4 December:** Tim asked for the TC-2C to be 25% faster than the AIM-120, so MaxSpeed is now 1150 → 1437.5 (card 2875) and Acceleration 200 → 250, so it reaches its top speed in the same time. Acceleration, damage, range, guidance and every other ammunition field are copied unchanged except the name. New ROC weapon/turret rows keep all existing AIM-120 and HARM users unchanged.
+TC-2A copies the current AGM-88 HARM launcher and ammunition. TC-2C copies the current AIM-120 launcher and ammunition with MaxSpeed 1150 → 1265 (+10%), explicitly specified by Tim on 1 December at 06:16 PST. This supersedes the earlier provisional +5%. **Superseded 4 December:** Tim asked for the TC-2C to be 25% faster than the AIM-120, so MaxSpeed is now 1150 → 1437.5 (card 2875) and Acceleration 200 → 250, so it reaches its top speed in the same time. **4 December, later:** Tim set the TC-2C range to 7,500 m on the card, so LowAltRange and HighAltRange are now 4000 → 3750 (the card shows twice the stored range). Acceleration, damage, range, guidance and every other ammunition field are copied unchanged except the name. New ROC weapon/turret rows keep all existing AIM-120 and HARM users unchanged.
 
 All four F-CK-1 packages are now active. Their store counts match the PDF, including tanks on both CAP choices and the two TC-2A alongside two Wan Chien on standoff strike.
 
@@ -65,3 +65,4 @@ Basis: read from generated game data; theoretical, not yet proven in a game.
 
 - 2026-12-01 06:37:21 PST (America/Los_Angeles) — Replaced the remaining AIM-9s with TC-1s on F-CK-1 SEAD and standoff strike per Tim; both CAP packages already used TC-1; quantities unchanged.
 - 2026-12-04 20:31:24 PST (America/Los_Angeles) — TC-2C MaxSpeed and Acceleration now 1.25x the AIM-120 (1437.5 / 250), at Tim’s 4 December request; was MaxSpeed +10%.
+- 2026-12-04 20:38:59 PST (America/Los_Angeles) — TC-2C range 3750 (7,500 m on the card, was 8,000 m) at Tim’s request.
