@@ -270,6 +270,16 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - The weathered sheets are kept in `work/roc-20261125/f5e_f16_weathered_0412/`. `pipeline/f5e_f16_weathering.py` stays as a record; do not rerun it.
 - Ships with the next Models & music build.
 
+## M41D Arsenal mapping fix and Taiwan v2 tinted windows (5 December 2026, night; staged, no build)
+
+**The M41D Arsenal model is back on the seller's mesh, so its camo, side text and road wheels are no longer stretched. The four Taiwan v2 models have strongly tinted windows.** Osama 5 Dec 00:2x: "the m41 textures are stretched like the ifv we did the cm 32 the other day, mid hull is stretched one way, and the wheels have lines through them"; 00:3x: "we should tint these windows, since the inside is empty", "we should tint all of them strongly".
+
+- **M41D cause:** the 2 Dec quality pass (`work/roc-quality-1202/sub`) subdivided the Arsenal mesh (5,974 -> 27,554 triangles), and the subdivision smoothed the seller's UVs across seams. The battle model (`m_roc_m41d_lo_static`) kept the seller's mesh and mapping and was right.
+- **M41D fix:** the stage `m_roc_m41d_static.fam` is the seller conversion again (`work/roc-20261125/veh/models`, md5 bde88eef); textures and `.mat.json` unchanged (same sheet names and UV layout). The subdivided file is in `work/roc-20261125/pre_m41fix_1205/`.
+- The same quality pass also subdivided CM-11, CM-12, CM-21, CM-32, CM-33, Antelope, HF-IIE, Kung Feng VI, Land Sword II, M110A2, M60A3, MTWV, TB2000 and Tien Kung III. Not checked one by one yet.
+- **Tint:** `pipeline/tw_v2_glass_tint.py`. Window glass (triangle centre above 1.5 m; all glass on TK-III and KF-VI) becomes an opaque, glossy (smoothness 0.95, metal 0) smoked blue-grey, linear 0.025 / 0.033 / 0.042 (about sRGB 44 / 51 / 57). Lamp covers stay clear glass. Old set in `work/tw-models-1204/basic_pre_tint_1205`.
+- Ships with the next Models & music build. Offline renders only.
+
 ## Document change log
 
 - 2026-11-25 03:4x PST (America/Los_Angeles) — T91 rifle converted; recipe and first grip offset.
@@ -307,3 +317,4 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - 2026-12-03 21:03 PST (America/Los_Angeles) — F-5E with the vanilla F-16 weathering (option A); staged, no build.
 - 2026-12-03 21:33 PST (America/Los_Angeles) — CM-32/33/34 Arsenal hulls from the battle (seller) mesh; 3D Mosaic repaint withdrawn; staged, no build.
 - 2026-12-04 23:36 PST (America/Los_Angeles) — F-5E F-16 weathering withdrawn; Rafale-style sheets restored in the stage; no build.
+- 2026-12-05 00:30 PST (America/Los_Angeles) — M41D Arsenal back on the seller mesh (stretch fix); Taiwan v2 windows strongly tinted; staged, no build.
