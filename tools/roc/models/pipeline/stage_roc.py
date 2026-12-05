@@ -79,8 +79,6 @@ shutil.copy(H+'/t91/rules.json',H+'/stage/roc-weapon-rules.json')
 # with the gun, 3.2 m wide; model 2.3 m wide). FAModels entries take yaw (degrees) and scale for both the Arsenal and battle models.
 # Shawn 27 Nov 15:0x: "CM-22 Model is too poor, replace it by the model of CM-21" (same M113-family hull; the CM-22's own files stay unshipped).
 if 'ROC CM-21' in models:models['ROC CM-22']=dict(models['ROC CM-21'])
-# Tim Gery 4 Dec 20:4x (#roc): IDF split; the F-CK-1 A MLU card (tools/roc/fck1_split_1204.py) uses the F-CK-1 model.
-if 'ROC F-CK-1' in models:models['ROC F-CK-1 A MLU']=dict(models['ROC F-CK-1'])
 for card,extra in {'ROC CM-34':{'yaw':180},'ROC M41D':{'scale':1.4}}.items():
     if card in models:models[card].update(extra)
 json.dump(models,open(H+'/stage/roc-models.json','w'),indent=1,ensure_ascii=False)
@@ -137,6 +135,7 @@ print('ROC battle textures to the vanilla role median (MB before, after, median)
 
 # Taiwan v2 Arsenal models (Osama 4 Dec 2026 20:3x, blue dragons thread: "Yes V2 but they need the layers"): the teammate's Tien Kung III, Kung Feng VI,
 # Land Sword II and Hsiung Feng II models with the layer pass (work/tw-models-1204/basic, redone 4 Dec 21:3x after "they are all broken": seller maps as shipped, metal off where the seller has no metal map; famconv, lod2 cut,
+# 4 Dec 23:5x ("fix the glass, make it....glass not solid black, and add the layers on it"): job2/ownskin.py (5-step layers on textured + flat-colour parts, seller colours kept; seller glass -> clearGlass 0.1); old set in basic_pre_glass_1204.
 # rename_v2.py -> v2/fam + v2/fat). Arsenal only: the v2 cards use the current ROC battle models. Cards: tools/roc/v2_cards_1204.py.
 _V2=os.path.expanduser("~")+"/tars/work/ba-dev/replicas/codex/work/tw-models-1204/basic"
 _v2f=glob.glob(_V2+"/fam/m_roc_*")+glob.glob(_V2+"/fat/m_roc_*.fat")
