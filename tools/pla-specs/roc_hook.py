@@ -41,6 +41,9 @@ def apply(t,g,ok,rec,recheck,version):
             # Marine Frogmen "Fire Support" squad loadout, +15: one T91K1 -> M107 (Tim Gery 5 Dec 04:4x #roc): tools/roc/frogmen_fire_support_1205.py.
             _ff=importlib.util.spec_from_file_location('roc_frogfs',ROC.with_name('frogmen_fire_support_1205.py'));ff=importlib.util.module_from_spec(_ff);_ff.loader.exec_module(ff)
             ff.apply(t,g,ok,rec)
+            # CM-34 AACV: a copy of the CM-34 with one card in the Support tab (Tim Gery 5 Dec 10:4x #roc): tools/roc/cm34_aacv_1205.py.
+            _aa=importlib.util.spec_from_file_location('roc_cm34aacv',ROC.with_name('cm34_aacv_1205.py'));aa=importlib.util.module_from_spec(_aa);_aa.loader.exec_module(aa)
+            aa.apply(t,g,ok,rec)
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each

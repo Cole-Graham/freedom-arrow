@@ -81,6 +81,8 @@ shutil.copy(H+'/t91/rules.json',H+'/stage/roc-weapon-rules.json')
 if 'ROC CM-21' in models:models['ROC CM-22']=dict(models['ROC CM-21'])
 for card,extra in {'ROC CM-34':{'yaw':180},'ROC M41D':{'scale':1.4}}.items():
     if card in models:models[card].update(extra)
+# Tim Gery 5 Dec 10:4x (#roc): the CM-34 AACV Support card (tools/roc/cm34_aacv_1205.py) uses the CM-34 model (with its yaw).
+if 'ROC CM-34' in models:models['ROC CM-34 AACV']=dict(models['ROC CM-34'])
 json.dump(models,open(H+'/stage/roc-models.json','w'),indent=1,ensure_ascii=False)
 # paint schemes (Shawn 26 Nov: "2 basecolor skins for Mirage 2000, make them options"): <tex>@<Scheme>.fat came with the fat/ glob above;
 # paint-schemes-roc.json is an add-on read by the ROC-branch FAModels; button swatches = 256x144 crop of the armory colour texture centre
