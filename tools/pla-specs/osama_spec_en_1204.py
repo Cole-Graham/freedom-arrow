@@ -12,6 +12,12 @@ EN = {21: ("A combined arms brigade (CAB) is the main fighting unit of China's a
            "brigades trained and equipped to attack from the sea. Together they are ready to storm the beaches, with naval aviation supporting "
            "them from the air.")}
 # Osama 4 Dec 17:1x: "Might need an extra sentence to explain what each cab is? to people who arent familiar with chinese military structure".
+# Osama 4 Dec 17:1x "and heavy?": the Heavy CAB (spec 18) gets the same explanation; its Chinese half is the 24 Nov text (china_spec_zh_1124).
+HEAVY_OLD = ("A heavy combined arms brigade of the PLA Ground Force: China's heaviest tanks and tracked infantry fighting vehicles, backed by "
+             "self-propelled artillery and mobile air defense. This firepower comes at the cost of having no fixed-wing aircraft.")
+HEAVY = ("A combined arms brigade (CAB) is the main fighting unit of China's army: tanks, infantry, artillery and air defense in one brigade. "
+         "The heavy CAB fights on tracks: China's heaviest tanks and tracked infantry fighting vehicles, backed by self-propelled artillery and "
+         "mobile air defense. This firepower comes at the cost of having no fixed-wing aircraft.")
 import re
 CJK = re.compile(r'[　-〿㐀-鿿＀-￯]')
 
@@ -24,5 +30,10 @@ def apply(t, g, ok, rec):
         g.put('SpecializationsJson', i, {'UIDescription': en + ' ' + zh})
         ok(S[i]['UIDescription'] == en + ' ' + zh and not CJK.search(en), ('spec', i, 'new English half'))
         out[i] = {'old_en': d[:m.start()].rstrip(), 'new_en': en}
+    d = S[18]['UIDescription']; m = CJK.search(d)
+    ok(str(S[18]['UIName']).startswith('PLAGF Heavy Combined Arms Brigade') and m and d[:m.start()].rstrip() == HEAVY_OLD, ('Heavy CAB English before', d[:60]))
+    g.put('SpecializationsJson', 18, {'UIDescription': HEAVY + ' ' + d[m.start():]})
+    ok(S[18]['UIDescription'] == HEAVY + ' ' + d[m.start():], 'Heavy CAB new English half')
+    out[18] = {'old_en': HEAVY_OLD, 'new_en': HEAVY}
     rec['osama_spec_en_1204'] = out
     print('OSAMA SPEC EN', {i: v['new_en'][:30] for i, v in out.items()})
