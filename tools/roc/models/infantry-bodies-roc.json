@@ -409,5 +409,18 @@
    0
   ],
   "crew": true
+ },
+ {
+  "unitId": 5073,
+  "lods": [
+   "roc_marinesf_0.fas",
+   "roc_marinesf_1.fas",
+   "roc_marinesf_2.fas"
+  ],
+  "offset": [
+   0,
+   0,
+   0
+  ]
  }
 ]

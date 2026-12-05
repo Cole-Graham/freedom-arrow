@@ -38,6 +38,9 @@ def apply(t,g,ok,rec,recheck,version):
             # CM-33 / CM-34 shown in the Armory like the CM-32, still transport-only, no deck card (Tim Gery 5 Dec 04:3x #roc): tools/roc/cm33_cm34_armory_1205.py.
             _cm=importlib.util.spec_from_file_location('roc_cm3334',ROC.with_name('cm33_cm34_armory_1205.py'));cm=importlib.util.module_from_spec(_cm);_cm.loader.exec_module(cm)
             cm.apply(t,g,ok,rec)
+            # Marine Frogmen "Fire Support" squad loadout, +15: one T91K1 -> M107 (Tim Gery 5 Dec 04:4x #roc): tools/roc/frogmen_fire_support_1205.py.
+            _ff=importlib.util.spec_from_file_location('roc_frogfs',ROC.with_name('frogmen_fire_support_1205.py'));ff=importlib.util.module_from_spec(_ff);_ff.loader.exec_module(ff)
+            ff.apply(t,g,ok,rec)
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
