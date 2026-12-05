@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.11-dev.14",
+  "version": "0.9.11-dev.15",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.11-dev.14: dev model build on Broken Arrow 27085931: 12 UK seller models as TEST cards with layers and glass; ROC v2 cards (Tien Kung III, Kung Feng VI, Land Sword II, Hsiung Feng IIE) with the layered Taiwan models; ROC IDF split and TC-2C changes; China CAB descriptions. Needs Freedom Arrow — Models and Music 0.2.142.",
+  "description": "Freedom Arrow 0.9.11-dev.15: dev model build on Broken Arrow 27085931: JRVG-1 proximity round tighter (dispersion 0.1); ROC v2 Taiwan models layered with tinted glass; M41D Arsenal seller mesh; ZTZ-99B2 package with 3 camouflage schemes; F-5E finish. Needs Freedom Arrow — Models and Music 0.2.144.",
   "repo": "Cole-Graham/freedom-arrow"
 }
