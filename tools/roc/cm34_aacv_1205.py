@@ -16,7 +16,7 @@ ROC spec row (one card) and CategoryType 3 = the Support tab. Then:
 The CM-34 itself is unchanged (transport-only, no deck card). Runs inside g.scope('roc') after the CM-33 / CM-34 Armory script."""
 SRC, NAME, HUD = 'ROC CM-34', 'ROC CM-34 AACV', 'CM-34 AACV'
 TEMPLATE = 'ROC CM-11'   # a ROC vehicle card: its spec row is the template (spec, XP columns)
-SUPPORT, SEATS, COST = 3, 4, 100
+SUPPORT, SEATS, COST = 3, 4, 70   # Tim Gery 5 Dec 11:0x (#roc): "The price of the CM34 AACV has been changed to 70." (was 100)
 GUN, NEW_GUN, MG = 'Bushmaster II', 'MK44-ABM', 'T74'
 AP, HE, PABM = '30x173mm API', '30x173mm HEI-T', 'MK310 PABM'
 CARD_ROUNDS = {AP: 70, HE: 140, PABM: 210}
