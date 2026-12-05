@@ -1431,7 +1431,7 @@ _lsw=[u for u,v in U.items() if v and v.get('HUDName')=='Land Sword II']
 if _lsw:
     _t2=[_A[r['AmmunitionId']] for r in _WA.values() if r and r.get('UnitId')==_lsw[0] and _A[r['AmmunitionId']]['HUDName']=='TC-2 Sky Sword II']
     ok(_t2 and all((x['MaxSpeed'],x['Acceleration'],x['BurnTime'],x['LowAltRange'],x['HighAltRange'])==(1200.0,600.0,3.35,1100.0,900.0) for x in _t2)
-       and not [r for r in _WA.values() if r and r['AmmunitionId'] in {x['Id'] for x in _t2} and r['UnitId']!=_lsw[0]],
+       and not [r for r in _WA.values() if r and r['AmmunitionId'] in {x['Id'] for x in _t2} and r['UnitId'] not in {u for u,v in U.items() if v and v.get('HUDName') in ('Land Sword II','Land Sword II v2')}],   # + the v2 Arsenal-comparison copy (4 Dec)
        ('TC-2 SAM 1200 / 600, Land Sword II only',[(x['Id'],x['MaxSpeed'],x['Acceleration']) for x in _t2]))
     print('TC-2 SAM',[(x['Id'],x['MaxSpeed'],x['Acceleration'],x['BurnTime']) for x in _t2])
 # ---------- Chinese descriptions for the Medium CAB, Light CAB and Amphibious CAB (SmallWD, localization team, 3 Dec 2026 20:3x PST, thread
