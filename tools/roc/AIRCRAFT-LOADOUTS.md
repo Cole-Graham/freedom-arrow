@@ -42,6 +42,16 @@ Tim Gery, 1 December: [“Wan Chien missile like KH59MK2”](https://discord.com
 
 The standoff package remains 2 TC-1 + 2 Wan Chien + 2 TC-2A. Its provisional price is unchanged. Original Kh-59MK2 weapons/ammunition remain unchanged.
 
+## F-CK-1 C and F-CK-1 A MLU packages (4 December)
+
+Tim Gery, 4 December, `load_out_1.pdf` in #roc, after the IDF split into two cards. Basis: read from generated game data; theoretical, not yet proven in a game.
+
+- **F-CK-1 C:** CAP (2 TC-1, 4 TC-2C, 2 drop tanks; the old Heavy CAP, 105 pts) and Super Air Superiority (2 TC-1, 4 TC-3, 2 drop tanks, 165 pts, provisional).
+- **F-CK-1 A MLU:** CAP (4 TC-1, 2 TC-2C, 2 drop tanks; the old Light CAP, 95 pts), SEAD (2 TC-1, 4 TC-2A) and Standoff Strike (2 TC-1, 2 Wan Chien, 2 TC-2A), prices unchanged.
+- **TC-3:** "like AIM260 but 9000m range, 30% faster than the AIM-120". It copies AIM-260 ammunition 531. Range 5500 → 4500 (9,000 m on the card). MaxSpeed 1150 × 1.3 = 1495 (2,990 on the card). Acceleration 300 × 1.3 = 390, so it reaches top speed in the same 3.8 s of its 5 s burn as the AIM-260. Damage 16 and guidance stay the AIM-260's. It uses the TC-2C single pylon with the AIM-260 launcher flash (2.2) and JATM icon.
+- **Price:** Tim gave none. The script uses existing donor option prices: vanilla 2x AIM-260 = 60 pts (F-22, YF-23) in place of the F-16C's 4x AIM-120 = 60 pts, so 105 − 60 + 120 = 165.
+- Upgrades (ECM pod, stealth coating), base card, 115 pts and 2 cards a deck stay the same on both. Code: `tools/roc/fck1_loadouts_1205.py`.
+
 ## Verification
 
 Basis: read from generated game data; theoretical, not yet proven in a game.
@@ -66,3 +76,4 @@ Basis: read from generated game data; theoretical, not yet proven in a game.
 - 2026-12-01 06:37:21 PST (America/Los_Angeles) — Replaced the remaining AIM-9s with TC-1s on F-CK-1 SEAD and standoff strike per Tim; both CAP packages already used TC-1; quantities unchanged.
 - 2026-12-04 20:31:24 PST (America/Los_Angeles) — TC-2C MaxSpeed and Acceleration now 1.25x the AIM-120 (1437.5 / 250), at Tim’s 4 December request; was MaxSpeed +10%.
 - 2026-12-04 20:38:59 PST (America/Los_Angeles) — TC-2C range 3750 (7,500 m on the card, was 8,000 m) at Tim’s request.
+- 2026-12-04 21:35:52 PST (America/Los_Angeles) — F-CK-1 C and A MLU get separate packages from Tim’s load_out_1.pdf; new TC-3 (AIM-260 copy, 9,000 m card range, 30% faster than the AIM-120); provisional 165-point Super Air Superiority.

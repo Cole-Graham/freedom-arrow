@@ -32,6 +32,9 @@ def apply(t,g,ok,rec,recheck,version):
             # IDF split (Tim Gery 4 Dec 20:4x #roc "Split the IDF into two variants ... F-CK-1 C ... F-CK-1 A MLU", "go"): tools/roc/fck1_split_1204.py.
             _fs=importlib.util.spec_from_file_location('roc_fck1',ROC.with_name('fck1_split_1204.py'));fs=importlib.util.module_from_spec(_fs);_fs.loader.exec_module(fs)
             fs.apply(t,g,ok,rec)
+            # IDF variant loadouts (Tim Gery 4 Dec 21:2x #roc load_out_1.pdf): C = CAP + Super Air Superiority (TC-3); A MLU = CAP, SEAD, Standoff Strike.
+            _fl=importlib.util.spec_from_file_location('roc_fck1_lo',ROC.with_name('fck1_loadouts_1205.py'));fl=importlib.util.module_from_spec(_fl);_fl.loader.exec_module(fl)
+            fl.apply(t,g,ok,rec)
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
