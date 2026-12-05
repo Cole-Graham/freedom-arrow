@@ -10,26 +10,33 @@ using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems;
 using Il2CppBrokenArrow.Shared.Ecs.Components;
 using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Components;
 using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Missiles.Components;
+using Il2CppBrokenArrow.DataBase.Models;
 using Il2CppDefaultEcs;
 using MelonLoader;
 
 namespace FreedomArrow;
 // Interceptor gun target selection (Lateralus 5 Dec 2026, thread 1568104480459722894: "work out the hook for target selection", then
-// "queue it up in shadow mode"). Read from GameAssembly 27085931: a gun picks its target in TargetSearchHelper.SearchForTargetsInZone ->
-// TryAddTargetToCheckList (one call per candidate, 6 direct call sites, not inlined) -> TrySetTarget -> SelectTarget -> EvaluateTargets,
-// and none of that asks OverkillScoringSystem.IsTargetOverkilled. The overkill flag is only computed after the target is set
-// (WeaponOverkillParametersUpdate) and only blocks firing (ShootingSystem.InternalUpdate). 0.9.10 run 13: the C-RAM selected Kh-58 #2
-// with overkilled=true (one PAC-3 missile incoming), turned 149 deg toward it, never fired, and reached Kh-58 #3 two seconds late.
-// Rule: an interceptor gun (InterceptLeadPolicy.Gun or InterceptLead.ListedGuns) leaves out a rocket/SEAD/cruise/ballistic candidate when
-// another unit's guided interceptor already covers it (IsTargetOverkilled with the firing step's arguments: ignoreOnHold, guided only,
-// includeSEAD; AaCooldown's release applies because the call goes through the same postfix), unless it is a priority target, is aimed at
-// the gun's own unit, or is 2 s or less from impact. The prefix only reads an immutable snapshot built in LateUpdate (AaCooldown pattern).
-// Mode from spaag-weapons.json "interceptorSelectMode": "shadow" (default: count and log, change nothing), "on", "off".
+// "queue it up in shadow mode"; after dev.18, "redo the hook and queue it for dev.19"). Read from GameAssembly 27085931: a gun picks its target in
+// TargetSearchHelper.SearchForTargetsInZone -> TryAddTargetToCheckList (one call per candidate) -> SelectTarget -> EvaluateTargets, and none of
+// that asks OverkillScoringSystem.IsTargetOverkilled. 0.9.10 run 13: the C-RAM selected Kh-58 #2 with overkilled=true (one PAC-3 missile
+// incoming), turned 149 deg toward it, never fired, and reached Kh-58 #3 two seconds late.
+// dev.18 put a Harmony prefix on TryAddTargetToCheckList itself (11 args: in Entity x3, in Vector3 x2, floats). With that detour installed no
+// weapon of any kind acquired a target (Lateralus 23:18 log: Patriot 319 and C-RAM 297 samples with no target, Growlers 3.1 km away; Osama: LY-1
+// and JRVG silent), although the prefix always returned true. Never patch that method again.
+// Now: a postfix on BattleSystemHelpers.GetAmmoShootingDistance(Entity unit, Entity target, Ammunitions ammo), the method HeliRange has
+// postfixed in every build since 0.9.4. TryAddTargetToCheckList (0x8AECB0) calls it per candidate and ammo at 0x8AF20F and skips the ammo when
+// distance > range (comiss xmm6,xmm0; ja 0x8AF170), so a range of 0 leaves the missile out of the candidate list for that gun's ammo.
+// The same range also gates firing, so a gun already on a missile lets it go once another unit covers it.
+// Rule: an interceptor gun (InterceptLeadPolicy.Gun or InterceptLead.ListedGuns; matched by unit + selected ammo ID) leaves out a
+// rocket/SEAD/cruise/ballistic target when another unit's guided interceptor already covers it (IsTargetOverkilled with the firing step's
+// arguments: ignoreOnHold, guided only, includeSEAD), unless it is aimed at the gun's own unit or is 2 s or less from impact.
+// The postfix only reads an immutable snapshot built in LateUpdate (AaCooldown pattern).
+// Mode from spaag-weapons.json "interceptorSelectMode": "shadow" (count and log, change nothing), "on", "off" (not installed).
 // Logs: interceptor_select_metrics every 5 s (calls, interceptor-gun calls, would-skip, skipped, snapshot ms), interceptor_select_skip (first 300).
 static class InterceptorSelect
 {
     const float LastDitch=2f;
-    sealed class Gun{public ulong Unit;public int Id;public string Name="?";}
+    sealed class Gun{public ulong Unit;public int Id;public string Name="?";public HashSet<int> Ammo=new();}
     sealed class Missile{public float Impact;public bool Covered;public ulong Target;public int Incoming;}
     sealed class Frame{public readonly Dictionary<ulong,Gun> Guns;public readonly Dictionary<ulong,Missile> Missiles;
         public Frame(Dictionary<ulong,Gun> g,Dictionary<ulong,Missile> m){Guns=g;Missiles=m;}}
@@ -50,31 +57,32 @@ static class InterceptorSelect
         if(mode=="off"){MelonLogger.Msg("FREEDOM_ARROW_INTERCEPTOR_SELECT off (spaag-weapons.json)");return;}
         if(Unsafe.SizeOf<Entity>()!=8||Unsafe.SizeOf<NullableEntity>()!=12)throw new InvalidOperationException("Entity layout changed");
         if(!NativeEcs.Compiled<SeekerComponent>()||!NativeEcs.Compiled<UnitComponent>())throw new InvalidOperationException("component getter not compiled");
-        var m=AccessTools.Method(typeof(TargetSearchHelper),"TryAddTargetToCheckList")??throw new MissingMethodException("TargetSearchHelper.TryAddTargetToCheckList");
+        var m=AccessTools.Method(typeof(BattleSystemHelpers),"GetAmmoShootingDistance")??throw new MissingMethodException("BattleSystemHelpers.GetAmmoShootingDistance");
         var p=m.GetParameters();
-        if(p.Length<4||p[1].ParameterType!=typeof(Entity).MakeByRefType()||p[2].ParameterType!=typeof(Entity).MakeByRefType()||p[3].ParameterType!=typeof(bool))
-            throw new InvalidOperationException("TryAddTargetToCheckList signature changed");
-        h.Patch(m,prefix:new HarmonyMethod(typeof(InterceptorSelect),nameof(Before)));
+        if(p.Length!=3||p[0].ParameterType!=typeof(Entity)||p[1].ParameterType!=typeof(Entity)||p[2].ParameterType!=typeof(Ammunitions)||m.ReturnType!=typeof(float))
+            throw new InvalidOperationException("GetAmmoShootingDistance signature changed");
+        h.Patch(m,postfix:new HarmonyMethod(typeof(InterceptorSelect),nameof(RangeAfter)){priority=Priority.Last});
         DiagnosticLog.Write("interceptor_select_installed",new{mode,lastDitchSeconds=LastDitch});
-        MelonLogger.Msg($"FREEDOM_ARROW_INTERCEPTOR_SELECT installed, mode {mode}: interceptor guns leave out missiles another unit already covers");
+        MelonLogger.Msg($"FREEDOM_ARROW_INTERCEPTOR_SELECT installed on GetAmmoShootingDistance, mode {mode}: interceptor guns leave out missiles another unit already covers");
     }
 
-    // Runs for every candidate of every weapon search: only reads the snapshot.
-    static bool Before(ref Entity __1,ref Entity __2,bool __3)
+    // Runs for every range check of every weapon (candidate search and firing): only reads the snapshot.
+    public static void RangeAfter(Entity __0,Entity __1,Ammunitions __2,ref float __result)
     {
         Interlocked.Increment(ref calls);
-        if(failed||__3)return true;
+        if(failed||__result<=0)return;
         var f=Volatile.Read(ref frame);
-        if(f.Guns.Count==0||f.Missiles.Count==0)return true;
-        ulong w=Key(__1);if(!f.Guns.TryGetValue(w,out var g))return true;
+        if(f.Guns.Count==0||f.Missiles.Count==0||__2==null)return;
+        ulong u=Key(__0);if(!f.Guns.TryGetValue(u,out var g))return;
+        int ammo=__2.Id;if(!g.Ammo.Contains(ammo))return;
         Interlocked.Increment(ref gunCalls);
-        ulong t=Key(__2);if(!f.Missiles.TryGetValue(t,out var mi))return true;
-        if(!mi.Covered||mi.Impact<=LastDitch||(mi.Target!=0&&mi.Target==g.Unit))return true;
+        ulong t=Key(__1);if(!f.Missiles.TryGetValue(t,out var mi))return;
+        if(!mi.Covered||mi.Impact<=LastDitch||(mi.Target!=0&&mi.Target==u))return;
         Interlocked.Increment(ref wouldSkip);
-        if(skips.Count<64)skips.Enqueue((w,t));
-        if(mode!="on")return true;
+        if(skips.Count<64)skips.Enqueue((u,t));
+        if(mode!="on")return;
         Interlocked.Increment(ref skipped);
-        return false;
+        __result=0;
     }
 
     public static void LateUpdate()
@@ -100,7 +108,10 @@ static class InterceptorSelect
             {
                 var e=wa[i];ulong k=Key(e);
                 if(!roles.TryGetValue(k,out var r)||now-r.at>2f){r=(Role(e),now);roles[k]=r;}
-                if(r.gun!=null)guns[k]=r.gun;
+                if(r.gun==null)continue;
+                // One entry per unit (the hook sees the unit and the ammo, not the weapon); merge the unit's interceptor guns.
+                if(!guns.TryGetValue(r.gun.Unit,out var u))guns[r.gun.Unit]=u=new Gun{Unit=r.gun.Unit,Id=r.gun.Id,Name=r.gun.Name};
+                u.Ammo.UnionWith(r.gun.Ammo);
             }
             var missiles=new Dictionary<ulong,Missile>();
             if(guns.Count>0)
@@ -132,7 +143,7 @@ static class InterceptorSelect
                 if(reported++<300)
                 {
                     guns.TryGetValue(s.gun,out var g);missiles.TryGetValue(s.missile,out var mi);
-                    DiagnosticLog.Write("interceptor_select_skip",new{t=now,mode,gun=g?.Name,gunId=g?.Id,weapon=s.gun.ToString("X16"),missile=s.missile.ToString("X16"),
+                    DiagnosticLog.Write("interceptor_select_skip",new{t=now,mode,gun=g?.Name,gunId=g?.Id,unit=s.gun.ToString("X16"),missile=s.missile.ToString("X16"),
                         impact=mi?.Impact,incoming=mi?.Incoming,applied=mode=="on"});
                 }
             if(now>=nextMetrics)
@@ -161,6 +172,6 @@ static class InterceptorSelect
             (int)ammo.TrajectoryType,(int)ammo.Seeker,(long)ammo.TargetType);
         if(!gun)return null;
         var unit=w.GetUnitEntity();if(!unit.IsAlive)return null;
-        return new Gun{Unit=Key(unit),Id=info.Id,Name=info.HUDName};
+        var g=new Gun{Unit=Key(unit),Id=info.Id,Name=info.HUDName};if(ammo!=null)g.Ammo.Add(ammo.Id);return g;
     }
 }
