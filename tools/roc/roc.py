@@ -675,6 +675,31 @@ def apply(t, g, ok, rec):
        and sorted(r['AmmunitionId'] for r in rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=new_w)) == sorted(r['AmmunitionId'] for r in rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=old_w)),
        (fc['card'], fc['label'], 'readback', ws(main), ws(nt)))
     res[fc['card']]['fcs_upgrade'] = {'option': up, 'cost': 10, 'sensor': 26, 'turret': nt, 'cupola': nk, 'weapon': new_w}
+    ma = MQ9B_ARMS; u = res[ma['card']]['unit']; M_, O_, AM, TW_, WA_ = t['ModificationsJson'], t['OptionsJson'], t['AmmunitionsJson'], t['TurretWeaponsJson'], t['WeaponAmmunitionsJson']
+    tf = [f'Turret{i}Id' for i in range(21)]
+    left = rows('ModificationsJson', UnitId=u); lo = [o for m in left for o in rows('OptionsJson', ModificationId=m['Id'])]
+    ok([m['UIName'] for m in left] == ['Custom_Slot_Outer_pylons'] and [o['UIName'] for o in lo] == ['Custom_Option_Empty'] and left[0]['Id'] not in (74, 122), (ma['card'], 'only the empty outer-pylon slot is left', left, lo))
+    for o in lo: g.remove('OptionsJson', o['Id'])   # the leftover 'Empty' slot goes: one loadout list (Unarmed / Light Strike / Strike)
+    g.remove('ModificationsJson', left[0]['Id'])
+    ok(not rows('ModificationsJson', UnitId=u) and not rows('WeaponAmmunitionsJson', UnitId=u) and M_[ma['mod']]['UnitId'] == ma['parent'] and AM[ma['uav']]['HUDName'] == 'AGM-114M Hellfire'
+       and AM[ma['k']]['HUDName'] == 'AGM-114K Hellfire' and t['WeaponsJson'][961]['MagazineSize'] == 2, (ma['card'], 'unarmed card, vanilla MQ-9 slot, UAV Hellfire, AGM-114K, rail magazine 2'))
+    k = g.add('AmmunitionsJson', AM[ma['uav']], {'Name': 'ROC Missile AT Hellfire UAV AGM-114K', **{f: AM[ma['k']][f] for f in ma['warhead']}})
+    mid = g.add('ModificationsJson', M_[ma['mod']], {'UnitId': u, 'Name': f"ROC Weapons {ma['card']}", 'Order': 0})
+    g.add('OptionsJson', O_[ma['none']], {'ModificationId': mid, 'Name': f"ROC Weapons {ma['card']} unarmed", 'UIName': 'Unarmed', 'Order': 0, 'IsDefault': True, 'Cost': 0, **{f: 0 for f in tf}})
+    made = []
+    for i, (ui, tid, wid, n, cost, pic) in enumerate(ma['options'], 1):
+        vt = [r for r in t['TurretUnitsJson'].values() if r and r['UnitId'] == ma['parent'] and r['TurretId'] == tid]
+        va = [r for r in WA_.values() if r and r['UnitId'] == ma['parent'] and r['WeaponId'] == wid]
+        ok(len(vt) == 1 and len(va) == 1 and [x['WeaponId'] for x in rows('TurretWeaponsJson', TurretId=tid)] == [wid], (ma['card'], ui, 'vanilla mount', tid, wid))
+        g.add('TurretUnitsJson', vt[0], {'UnitId': u})
+        g.add('WeaponAmmunitionsJson', va[0], {'UnitId': u, **({'AmmunitionId': k} if wid == 961 else {})})
+        o = g.add('OptionsJson', O_[ma['none']], {'ModificationId': mid, 'Name': f"ROC Weapons {ma['card']} {ui}", 'UIName': ui, 'Order': i, 'IsDefault': False, 'Cost': cost,
+                                                  'OptionPicture': pic, **{f: (tid if j < n else 0) for j, f in enumerate(tf)}})
+        wa = rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=wid)
+        made.append({'option': o, 'ui': ui, 'cost': cost, 'mounts': n, 'per_mount': wa[0]['Quantity'], 'rounds': n * wa[0]['Quantity'], 'ammo': AM[wa[0]['AmmunitionId']]['HUDName']})
+    ok([(m['rounds'], m['ammo'], m['cost']) for m in made] == [(4, 'AGM-114K Hellfire', 20), (4, 'GBU-54 500lb', 15)]
+       and AM[k]['PenetrationAtMinRange'] == 900.0 and AM[k]['LaunchMarginAngle'] == AM[ma['uav']]['LaunchMarginAngle'] == 85.0, (ma['card'], 'weapons readback', made))
+    res[ma['card']]['weapons'] = {'slot': mid, 'ammo_114k': k, 'options': made}
     me = MQ9B_ECM; u = res[me['card']]['unit']; M_, O_, A_ = t['ModificationsJson'], t['OptionsJson'], t['AbilitiesJson']
     mine = rows('ModificationsJson', UnitId=u); ua = rows('UnitAbilitiesJson', UnitId=u)
     ok(M_[me['mod']]['UIName'] == 'Custom_Slot_ECM' and O_[me['none']]['ModificationId'] == O_[me['pod']]['ModificationId'] == me['mod'] and not O_[me['none']]['Ability1Id']
@@ -1063,6 +1088,15 @@ M41D_FCS = {'card': 'ROC M41D', 'label': 'Fire Control and Optics Upgrade', 'cos
 # and DIRCM 15 %, one or the other. Abilities.AddAbility (0x2B7D90, BA 27085931) copies ECM when > 0 and copies flares when the row's IsDecoy is
 # set; the vanilla pod rows 31 (0.9) and 52 (0.85) set IsDecoy (25 flares), and the MQ-9 has none, so the options link ECM-only rows (copies with
 # IsDecoy off and no decoy values; reused if one exists). Prices are my pick: 30 = the vanilla F-16C pod (+10 %), 45 = the same rate for +15 %.
+# Tim Gery 5 Dec 09:4x (#roc): "MQ-9B Loadout: Default (Unarmed); Light Strike: 4x AGM-114K (Magazine Capacity = 2); Strike: 4x GBU-54 JDAM".
+# The card stays unarmed by default (VEH 'unarmed' strips the vanilla pylons) and gets one weapons slot (copy of the vanilla MQ-9 inner-pylon slot
+# 74; the leftover outer-pylon slot holding only its 'Empty' option goes) made from the vanilla MQ-9's own mounts: Light Strike = 2x 'PylonTurret Hellfire x2 UAV' 1252 (weapon 961, MagazineSize 2, 2 a rail) on
+# Turret0/1 as vanilla option 207; Strike = 4x 'PylonTurret GBU54 x1' 531 on Turret0-3 as vanilla 1555 + 1557. AGM-114K = the MQ-9's UAV
+# Hellfire 47 (steep launch from altitude: LaunchMarginAngle 85, loft) with the warhead of the vanilla AGM-114K 164 (helicopter round). Prices
+# are my pick: 20 = vanilla MQ-9 4x Hellfire (option 207), 15 = vanilla 2x GBU-54 inner 10 + outer 5.
+MQ9B_ARMS = {'card': 'ROC MQ-9B', 'parent': 103, 'mod': 74, 'none': 332, 'uav': 47, 'k': 164,
+             'warhead': ('HUDName', 'Damage', 'TargetType', 'PenetrationAtMinRange', 'PenetrationAtGroundRange', 'HealthAOERadius', 'StressAOERadius'),
+             'options': [('Light Strike: 4x AGM-114K', 1252, 961, 2, 20, 'HELLFIRE_X2'), ('Strike: 4x GBU-54 LJDAM', 531, 375, 4, 15, 'GBU54')]}
 MQ9B_ECM = {'card': 'ROC MQ-9B', 'mod': 302, 'none': 872, 'pod': 873,
             'options': [('Custom_Option_ECM_pod', 31, 30), ('DIRCM', 52, 45)]}
 UPGRADE_ADD = {'card': 'ROC F-16V', 'label': 'Have Glass V', 'cost': 20, 'mod': 494, 'option': 1777, 'picture': 'ECM', 'fields': {'StealthOverride': 0.8}}
