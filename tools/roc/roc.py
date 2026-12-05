@@ -675,6 +675,26 @@ def apply(t, g, ok, rec):
        and sorted(r['AmmunitionId'] for r in rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=new_w)) == sorted(r['AmmunitionId'] for r in rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=old_w)),
        (fc['card'], fc['label'], 'readback', ws(main), ws(nt)))
     res[fc['card']]['fcs_upgrade'] = {'option': up, 'cost': 10, 'sensor': 26, 'turret': nt, 'cupola': nk, 'weapon': new_w}
+    me = MQ9B_ECM; u = res[me['card']]['unit']; M_, O_, A_ = t['ModificationsJson'], t['OptionsJson'], t['AbilitiesJson']
+    mine = rows('ModificationsJson', UnitId=u); ua = rows('UnitAbilitiesJson', UnitId=u)
+    ok(M_[me['mod']]['UIName'] == 'Custom_Slot_ECM' and O_[me['none']]['ModificationId'] == O_[me['pod']]['ModificationId'] == me['mod'] and not O_[me['none']]['Ability1Id']
+       and not any(o.get(f'Ability{i}Id') for m in mine for o in rows('OptionsJson', ModificationId=m['Id']) for i in (1, 2, 3))
+       and [A_[r['AbilityId']]['IsDefault'] for r in ua] == [True] and not A_[ua[0]['AbilityId']]['IsDecoy'] and not 0 < A_[ua[0]['AbilityId']]['ECMAccuracyMultiplier'] < 1,
+       (me['card'], 'ECM slot template; no option ability yet; one default ability, no flares, no ECM'))
+    mid = g.add('ModificationsJson', M_[me['mod']], {'UnitId': u, 'Name': f"ROC ECM {me['card']}", 'Order': 1 + max((m['Order'] for m in mine), default=-1)})
+    g.add('OptionsJson', O_[me['none']], {'ModificationId': mid, 'Name': f"ROC ECM {me['card']} none", 'Order': 0, 'IsDefault': True})
+    zero = {k: 0 for k in A_[31] if k.startswith('Decoy') and isinstance(A_[31][k], (int, float))}
+    made = []
+    for i, (ui, src, cost) in enumerate(me['options'], 1):
+        want = {**{k: v for k, v in A_[src].items() if k not in ('Id', 'Name')}, 'IsDecoy': False, 'DecoyFXPreset': None, **zero}
+        same = sorted(j for j, a in A_.items() if a and {k: v for k, v in a.items() if k not in ('Id', 'Name')} == want)
+        ab = same[0] if same else g.add('AbilitiesJson', A_[src], {**want, 'Name': f"ECM Plane {round((1 - want['ECMAccuracyMultiplier']) * 100):02d} Not Default No Decoy"})
+        g.add('UnitAbilitiesJson', ua[0], {'UnitId': u, 'AbilityId': ab})
+        o = g.add('OptionsJson', O_[me['pod']], {'ModificationId': mid, 'Name': f"ROC ECM {me['card']} {ui}", 'UIName': ui, 'Order': i, 'IsDefault': False, 'Cost': cost, 'Ability1Id': ab})
+        made.append({'option': o, 'ui': ui, 'cost': cost, 'ability': ab, 'ecm': round(1 - A_[ab]['ECMAccuracyMultiplier'], 2), 'decoy': A_[ab]['IsDecoy'], 'reused': bool(same)})
+    ok([(m['ecm'], m['cost'], m['decoy']) for m in made] == [(0.10, 30, False), (0.15, 45, False)] and not A_[made[0]['ability']]['IsDefault']
+       and len(rows('OptionsJson', ModificationId=mid)) == 3, (me['card'], 'ECM options readback', made))
+    res[me['card']]['ecm_options'] = {'slot': mid, 'options': made}
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
     print('ROC', len(res), 'cards; units', min(v['unit'] for v in res.values()), '-', max(v['unit'] for v in res.values()),
@@ -1038,6 +1058,13 @@ SMOKE_ADD = {'cards': ['ROC CM-11', 'ROC M60A3 TTS', 'ROC CM-12', 'ROC M41D'], '
 # as the PT-76 D-56TS) and the cupola child; MainSensorId 26 (Very Good Optics NonDefault Model), the sensor vanilla optronic upgrades use
 # (T-90M Razvedchik, BRDM-2M). The standard option keeps Good optics and the stop-to-fire gun (8db25e0b). Made last, so no other ROC ID moves.
 M41D_FCS = {'card': 'ROC M41D', 'label': 'Fire Control and Optics Upgrade', 'cost': 10, 'sensor': 26, 'gun': 'M32K1 76mm'}
+# Tim Gery 5 Dec 09:3x (#roc): "Upgrade options for the ROC's MQ-9B: ECM pod (+10 ECM) and DRICM (+15 ECM)" (DIRCM). The MQ-9B is unarmed, so
+# it has no modification left: one ECM slot (copy of the vanilla F-16C 'Custom_Slot_ECM' 302: options 872 none / 873 pod) with none, ECM pod 10 %
+# and DIRCM 15 %, one or the other. Abilities.AddAbility (0x2B7D90, BA 27085931) copies ECM when > 0 and copies flares when the row's IsDecoy is
+# set; the vanilla pod rows 31 (0.9) and 52 (0.85) set IsDecoy (25 flares), and the MQ-9 has none, so the options link ECM-only rows (copies with
+# IsDecoy off and no decoy values; reused if one exists). Prices are my pick: 30 = the vanilla F-16C pod (+10 %), 45 = the same rate for +15 %.
+MQ9B_ECM = {'card': 'ROC MQ-9B', 'mod': 302, 'none': 872, 'pod': 873,
+            'options': [('Custom_Option_ECM_pod', 31, 30), ('DIRCM', 52, 45)]}
 UPGRADE_ADD = {'card': 'ROC F-16V', 'label': 'Have Glass V', 'cost': 20, 'mod': 494, 'option': 1777, 'picture': 'ECM', 'fields': {'StealthOverride': 0.8}}
 # Tim Gery 2 Dec 22:3x (#roc): "Change the F-5E's light strike loadout to 2 AIM-9s and 5 BLU-1 fire bombs (similar to MK-77 fire bombs)".
 # Tim Gery 2 Dec 22:5x: "... 2 AIM-9s and 4 BLU-1 fire bombs" (final; 5 before).
