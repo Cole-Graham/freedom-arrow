@@ -1,0 +1,76 @@
+using System.Runtime.InteropServices;
+using Il2CppBrokenArrow.Client.Ecs.MiniMap;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using MelonLoader;
+using UnityEngine;
+using UnityEngine.UI;
+namespace FreedomArrow;
+
+// Osama 5 Dec 2026 (thread 1567745029781454889): "make the minimaps more readable ... I want more contrast", water "less blue since blue is
+// for your own units" (slate teal picked), "apply this change to all maps". The play-area minimap (MiniMapBehaviour._mapImageActiveZone) is
+// the map settings' MinimapImageColored sprite: four flat, faded classes over a dark panel (forest 95,123,49 a75; road 181,171,161 a148;
+// building 136,140,126 a255; water 8,5,130 a45; open ground transparent). Once per texture this re-colours each pixel by its nearest class
+// and scales its alpha (anti-aliased edges keep their shape), then swaps the RawImage texture. The grey image outside the play zone and the
+// unit dots are unchanged. Previews: work/minimap-contrast-1205/palette.py (same numbers).
+internal static class MinimapContrast
+{
+    static readonly (byte r,byte g,byte b,float a)[] Src={(95,123,49,75),(181,171,161,148),(136,140,126,255),(8,5,130,45)};
+    static readonly (byte r,byte g,byte b,float a)[] Dst={(78,150,52,150),(235,230,215,230),(240,170,70,255),(70,115,130,170)};
+    const float Every=1f;
+    static float next;
+    static Texture done;
+    static System.IntPtr lastSrc;
+    static Texture2D lastTex;
+    static bool off;
+    static MiniMapBehaviour map;
+    public static void SceneChanged(){done=null;next=0;lastSrc=System.IntPtr.Zero;map=null;if(lastTex!=null)UnityEngine.Object.Destroy(lastTex);lastTex=null;}
+    public static void LateUpdate()
+    {
+        if(off||!Runtime.InBattle||Time.unscaledTime<next)return;
+        next=Time.unscaledTime+Every;
+        try
+        {
+            if(map==null||map.WasCollected)map=UnityEngine.Object.FindObjectOfType<MiniMapBehaviour>();   // one search per scene, not every second
+            if(map==null)return;
+            var img=map._mapImageActiveZone;
+            var src=img?.texture;
+            if(src==null||(done!=null&&src.Pointer==done.Pointer))return;
+            if(src.Pointer==lastSrc&&lastTex!=null){img.texture=lastTex;done=lastTex;return;}   // the game put its own image back
+            var sw=System.Diagnostics.Stopwatch.StartNew();
+            var t=Recolour(src);
+            if(lastTex!=null)UnityEngine.Object.Destroy(lastTex);
+            lastSrc=src.Pointer;lastTex=t;img.texture=t;done=t;
+            DiagnosticLog.Write("minimap_contrast",new{source=src.name,w=src.width,h=src.height,ms=sw.ElapsedMilliseconds});
+        }
+        catch(System.Exception e){off=true;MelonLogger.Warning("FREEDOM_ARROW_MINIMAP_CONTRAST off for this session: "+e.Message);}
+    }
+    static Texture2D Recolour(Texture src)
+    {
+        int w=src.width,h=src.height;
+        var rt=RenderTexture.GetTemporary(w,h,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB);
+        var prev=RenderTexture.active;
+        var tex=new Texture2D(w,h,TextureFormat.RGBA32,false,false){name="FA minimap "+src.name,filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
+        try
+        {
+            Graphics.Blit(src,rt);RenderTexture.active=rt;
+            tex.ReadPixels(new Rect(0,0,w,h),0,0,false);
+        }
+        finally{RenderTexture.active=prev;RenderTexture.ReleaseTemporary(rt);}
+        var raw=tex.GetRawTextureData();int n=raw.Length;var p=new byte[n];
+        Marshal.Copy(System.IntPtr.Add(raw.Pointer,4*System.IntPtr.Size),p,0,n);   // il2cpp array: data after the header
+        for(int i=0;i<n;i+=4)
+        {
+            if(p[i+3]==0)continue;
+            int best=0,bd=int.MaxValue;
+            for(int k=0;k<Src.Length;k++)
+            {
+                int d=System.Math.Abs(p[i]-Src[k].r)+System.Math.Abs(p[i+1]-Src[k].g)+System.Math.Abs(p[i+2]-Src[k].b);
+                if(d<bd){bd=d;best=k;}
+            }
+            var o=Dst[best];
+            p[i]=o.r;p[i+1]=o.g;p[i+2]=o.b;p[i+3]=(byte)System.Math.Min(255f,p[i+3]*o.a/Src[best].a);
+        }
+        tex.LoadRawTextureData((Il2CppStructArray<byte>)p);tex.Apply(false,true);
+        return tex;
+    }
+}
