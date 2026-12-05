@@ -23,7 +23,12 @@ def apply(t,g,ok,rec,recheck,version):
     load=ROC.is_file() and dev_version(version)
     if load:
         spec=importlib.util.spec_from_file_location('roc',ROC);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
-        with g.scope('roc'):m.apply(t,g,ok,rec)
+        with g.scope('roc'):
+            m.apply(t,g,ok,rec)
+            # Taiwan v2 cards (Osama 4 Dec 20:3x "call it the same unit but maybe v2 so we can side by side compare"): copies of 4 ROC cards that show
+            # the teammate's layered models in the Arsenal (tools/roc/v2_cards_1204.py; models in roc-models.json).
+            _v2=importlib.util.spec_from_file_location('roc_v2',ROC.with_name('v2_cards_1204.py'));v2=importlib.util.module_from_spec(_v2);_v2.loader.exec_module(v2)
+            v2.apply(t,g,ok,rec)
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each

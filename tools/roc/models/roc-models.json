@@ -262,5 +262,41 @@
    "m_roc_cm21_lo_static_l1.fam",
    "m_roc_cm21_lo_static_l2.fam"
   ]
+ },
+ "ROC Tien Kung III v2": {
+  "file": "m_roc_tk3v2_static.fam",
+  "battle": "m_roc_tk3_lo_static.fam",
+  "align": false,
+  "lods": [
+   "m_roc_tk3_lo_static_l1.fam",
+   "m_roc_tk3_lo_static_l2.fam"
+  ]
+ },
+ "ROC Kung Feng VI v2": {
+  "file": "m_roc_kf6v2_static.fam",
+  "battle": "m_roc_kf6_lo_static.fam",
+  "align": false,
+  "lods": [
+   "m_roc_kf6_lo_static_l1.fam",
+   "m_roc_kf6_lo_static_l2.fam"
+  ]
+ },
+ "ROC Land Sword II v2": {
+  "file": "m_roc_lsw2v2_static.fam",
+  "battle": "m_roc_lsw2_lo_static.fam",
+  "align": false,
+  "lods": [
+   "m_roc_lsw2_lo_static_l1.fam",
+   "m_roc_lsw2_lo_static_l2.fam"
+  ]
+ },
+ "ROC Hsiung Feng IIE v2": {
+  "file": "m_roc_hf2ev2_static.fam",
+  "battle": "m_roc_hf2e_lo_static.fam",
+  "align": false,
+  "lods": [
+   "m_roc_hf2e_lo_static_l1.fam",
+   "m_roc_hf2e_lo_static_l2.fam"
+  ]
  }
 }

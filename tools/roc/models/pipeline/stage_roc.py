@@ -132,3 +132,15 @@ for s,mb in BATTLE_TEX_MB.items():
         data=b[28+sum(lv[:d]):];open(p,'wb').write(b'FAT1'+struct.pack('<6i',w>>d,h>>d,fmt,mips-d,lin,len(data))+data)
     if any(drops.values()):budget[s]=(round(before/2**20,1),round(tot()/2**20,1),mb)
 print('ROC battle textures to the vanilla role median (MB before, after, median):',budget)
+
+# Taiwan v2 Arsenal models (Osama 4 Dec 2026 20:3x, blue dragons thread: "Yes V2 but they need the layers"): the teammate's Tien Kung III, Kung Feng VI,
+# Land Sword II and Hsiung Feng II models with the layer pass (work/tw-models-1204: famconv, lod2 cut, solidify.py, ownskin keep_seller, glass2,
+# rename_v2.py -> v2/fam + v2/fat). Arsenal only: the v2 cards use the current ROC battle models. Cards: tools/roc/v2_cards_1204.py.
+_V2=os.path.expanduser("~")+"/tars/work/ba-dev/replicas/codex/work/tw-models-1204/v2"
+_v2f=glob.glob(_V2+"/fam/m_roc_*")+glob.glob(_V2+"/fat/m_roc_*.fat")
+for f in _v2f:shutil.copy(f,S)
+_rm=json.load(open(H+"/stage/roc-models.json"))
+for s,card in {"tk3v2":"ROC Tien Kung III v2","kf6v2":"ROC Kung Feng VI v2","lsw2v2":"ROC Land Sword II v2","hf2ev2":"ROC Hsiung Feng IIE v2"}.items():
+    b=s[:-2];_rm[card]=dict(_rm[CARD[b]],file=f"m_roc_{s}_static.fam")
+json.dump(_rm,open(H+"/stage/roc-models.json","w"),indent=1,ensure_ascii=False)
+print("ROC v2 Arsenal models",len(_v2f),"files")
