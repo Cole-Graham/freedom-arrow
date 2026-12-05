@@ -1437,6 +1437,8 @@ if _lsw:
 # ---------- Chinese descriptions for the Medium CAB, Light CAB and Amphibious CAB (SmallWD, localization team, 3 Dec 2026 20:3x PST, thread
 # 1578265945716293744). See smallwd_spec_zh_1203.py.
 import smallwd_spec_zh_1203;smallwd_spec_zh_1203.apply(t,g,ok,rec)
+# ---------- English descriptions for the same 3 specs, rewritten to match that Chinese (Osama 4 Dec 2026 17:0x PST, same thread). See osama_spec_en_1204.py.
+import osama_spec_en_1204;osama_spec_en_1204.apply(t,g,ok,rec)
 rec['verified']='data checks only'
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)
 rec.update(version=V,base=PREV,base_sha256=BASE,checks=checks,verified='data checks only')
