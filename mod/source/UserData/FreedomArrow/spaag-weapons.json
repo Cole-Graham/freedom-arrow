@@ -89,6 +89,6 @@
     2009947
   ],
   "jrvg_1205": "2009947 = JRVG-1 76 mm gun (copy of the BMP-3 Derivatsiya 2A91, weapon Type 114, not radar-dependent, so the data rule in InterceptLeadPolicy.Gun skipped it). Lateralus 5 Dec 2026 12:0x (\"queue it, with the spaag list\"): SPAAG list (card DPS, burst refill), same-unit claim and intercept lead by ID (interceptLeadWeapons).",
-  "interceptorSelectMode": "shadow",
+  "interceptorSelectMode": "off",
   "interceptor_select": "InterceptorSelect.cs (Lateralus 5 Dec 2026): interceptor guns leave out missiles another unit already covers. \"shadow\" counts and logs (interceptor_select_*), \"on\" applies, \"off\" disables."
 }

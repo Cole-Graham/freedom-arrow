@@ -45,6 +45,9 @@ def apply(t, g, ok, rec):
                     continue
                 ok([W[w['WeaponId']]['HUDName'] for w in tws(c)] == ['LSDW'], (c, 'cupola is the LSDW laser'))
                 for r in [r for r in TU.values() if r and r['TurretId'] == c]: g.put('TurretUnitsJson', r['Id'], {'Order': 1})
+            if k == B2_MAIN:   # Osama 5 Dec 15:3x "The ztz-99b2 has its 50 cal still. It needs to be removed": no QJC-88 on the B2 (Shawn: 30 mm only)
+                out['mains'][k] = {'cupola_qjc88': None, 'units': sorted(users[k])}
+                continue
             cup = g.add('TurretsJson', T[CUPOLA_M2], {'Name': T[k]['Name'] + ' QJC-88 cupola', 'ParentTurretId': k})
             for u in sorted(users[k]):
                 qjc = TW[out['units'][u]['qjc_tw']]
@@ -61,6 +64,9 @@ def apply(t, g, ok, rec):
         ok(T[k]['ModelFileName'] is None and [w['Order'] for w in tws(k)] == ([0, 1, 2] if k == B2_MAIN else [0, 1]), (k, 'main weapons', [w['Order'] for w in tws(k)]))
         kids = sorted((r['Order'], [W[w['WeaponId']]['HUDName'] for w in tws(r['TurretId'])]) for r in TU.values()
                       if r and r['UnitId'] == min(users[k]) and T.get(r['TurretId'], {}).get('ParentTurretId') == k)
+        if k == B2_MAIN:
+            ok(all('QJC-88' not in ' '.join(ws) for _, ws in kids) and all(o in (0, 1) for o, _ in kids), (k, 'B2 cupolas: no QJC-88', kids))
+            continue
         ok(kids[0] == (0, ['QJC-88 12.7 mm']) and all(o in (0, 1) for o, _ in kids) and len({o for o, _ in kids}) == len(kids), (k, 'cupolas', kids))
     for u in UNITS:
         ok(U[u]['ModelFileName'] == BODY and all(r['Order'] == 0 or T[r['TurretId']].get('ParentTurretId') for r in tu(u)), (u, 'no hull mount left'))
