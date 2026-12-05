@@ -3,7 +3,11 @@ replaces one T91K1 with an M107."). Infantry weapons are keyed by unit, so the u
 Engineers slot 815, options 3347/3348): a hidden copy of the Marine Frogmen ('ROC Marine Frogmen Fire Support', IsUnitModification, no deck card)
 where one plain T91K1 man carries an M107, and a "Squad loadout" slot on the Marine Frogmen card that swaps to it for +15 (the copy costs base + 15,
 audit_swap_prices). Ammunition rows are per carrier, so the second M107 man has the same 40 rounds as the first. Runs last inside g.scope('roc')."""
-BASE, VAR, VAR_HUD, LABEL, COST = 'ROC Marine Frogmen', 'ROC Marine Frogmen Fire Support', 'Marine Frogmen Fire Support', 'Fire Support', 15
+# VAR_HUD is the card name after the swap. 'Marine Frogmen Fire Support' (27 characters) left the card showing 'Marine Frogmen' (Tim Gery 5 Dec 05:5x,
+# 06:0x: the only squad that does not rename). Every other squad-swap name is 17 or shorter and the longest vanilla card name in play is 22
+# ('M1150 Assault Breacher'), so the long name probably wrapped and the card hid its second line (not proven in game). Kept under 22.
+BASE, VAR, VAR_HUD, LABEL, COST = 'ROC Marine Frogmen', 'ROC Marine Frogmen Fire Support', 'Frogmen Fire Support', 'Fire Support', 15
+NAME_MAX = 22
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'SquadMembersJson', 'SquadWeaponsJson', 'WeaponAmmunitionsJson')
 
 
@@ -32,12 +36,14 @@ def apply(t, g, ok, rec):
     ok(tm['UIName'] == 'Custom_Slot_Squad_loadout' and to0['ReplaceUnitId'] == 146 and to1['ReplaceUnitId'] == 708, 'loadout slot template')
     nm = g.add('ModificationsJson', tm, {'UnitId': src, 'Name': 'Squad ' + BASE})
     g.add('OptionsJson', to0, {'ModificationId': nm, 'Name': BASE + ' standard', 'ReplaceUnitId': src, 'Cost': 0, 'Order': 0})
-    g.add('OptionsJson', to1, {'ModificationId': nm, 'Name': VAR, 'UIName': LABEL, 'ReplaceUnitId': vu, 'ReplaceUnitName': VAR_HUD, 'Cost': COST, 'Order': 1})
+    g.add('OptionsJson', to1, {'ModificationId': nm, 'Name': VAR, 'UIName': LABEL, 'ReplaceUnitId': vu, 'ReplaceUnitName': VAR_HUD, 'Cost': COST, 'Order': 1,
+                                  'OptionPicture': 'INF_M107'})   # the vanilla M107 option icon (1475/1483/1485); the template's is the M590A1 shotgun
     opts = [(o['UIName'], o['Cost'], o['ReplaceUnitId']) for o in rows('OptionsJson', ModificationId=nm)]
     qty = lambda u: {W[r['WeaponId']]['HUDName'].strip(): r['Quantity'] for r in rows('WeaponAmmunitionsJson', UnitId=u)}
     ok(gun(vu) == ['M107', 'M107', 'REPR-20', 'REPR-20', 'T91K1', 'T91K1'] and gun(src)[-3:] == ['T91K1'] * 3 and qty(vu) == qty(src)
        and U[vu]['Cost'] == U[src]['Cost'] + COST and not rows('SpecializationAvailabilitiesJson', UnitId=vu) and opts[1][1:] == (COST, vu)
-       and all(len(rows(tab, UnitId=vu)) == len(rows(tab, UnitId=src)) for tab in LINKS),
+       and all(len(rows(tab, UnitId=vu)) == len(rows(tab, UnitId=src)) for tab in LINKS)
+       and U[vu]['HUDName'] == VAR_HUD and len(VAR_HUD) <= NAME_MAX and rows('OptionsJson', ModificationId=nm)[1]['OptionPicture'] == 'INF_M107',
        ('Marine Frogmen Fire Support: 2 T91K1 / 2 REPR-20 / 2 M107, +15 swap, no deck card', gun(vu), opts, qty(vu)))
     rec['roc_frogmen_fire_support_1205'] = {'base': src, 'variant': vu, 'cost': [U[src]['Cost'], U[vu]['Cost']], 'options': opts,
                                             'variant_guns': gun(vu), 'rounds_per_carrier': qty(vu)}
