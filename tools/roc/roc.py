@@ -717,10 +717,10 @@ def apply(t, g, ok, rec):
         same = sorted(j for j, a in A_.items() if a and {k: v for k, v in a.items() if k not in ('Id', 'Name')} == want)
         ab = same[0] if same else g.add('AbilitiesJson', A_[src], {**want, 'Name': f"ECM Plane {round((1 - want['ECMAccuracyMultiplier']) * 100):02d} Not Default No Decoy"})
         g.add('UnitAbilitiesJson', ua[0], {'UnitId': u, 'AbilityId': ab})
-        o = g.add('OptionsJson', O_[me['pod']], {'ModificationId': mid, 'Name': f"ROC ECM {me['card']} {ui}", 'UIName': ui, 'Order': i, 'IsDefault': False, 'Cost': cost, 'Ability1Id': ab})
+        o = g.add('OptionsJson', O_[me['pod']], {'ModificationId': mid, 'Name': f"ROC ECM {me['card']} {ui}", 'UIName': ui, 'Order': i, 'IsDefault': False, 'Cost': cost, 'Ability1Id': ab, 'Turret9Id': None})   # no F-16 ALQ-131 pod model (turret 539, not linked to the MQ-9B; audit_mp_equipment)
         made.append({'option': o, 'ui': ui, 'cost': cost, 'ability': ab, 'ecm': round(1 - A_[ab]['ECMAccuracyMultiplier'], 2), 'decoy': A_[ab]['IsDecoy'], 'reused': bool(same)})
     ok([(m['ecm'], m['cost'], m['decoy']) for m in made] == [(0.10, 30, False), (0.15, 45, False)] and not A_[made[0]['ability']]['IsDefault']
-       and len(rows('OptionsJson', ModificationId=mid)) == 3, (me['card'], 'ECM options readback', made))
+       and len(rows('OptionsJson', ModificationId=mid)) == 3 and not any(O_[m['option']].get('Turret9Id') for m in made), (me['card'], 'ECM options readback', made))
     res[me['card']]['ecm_options'] = {'slot': mid, 'options': made}
     if os.environ.get('ROC_REPORT'):                    # optional: write the ROC record for review (check runs write nothing else)
         Path(os.environ['ROC_REPORT']).write_text(json.dumps(rec['roc'], indent=1, ensure_ascii=False, default=list))
