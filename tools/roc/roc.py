@@ -133,7 +133,8 @@ SENSOR_SET = {'ROC CM-11': (2, 23), 'ROC CM-12': (2, 23), 'ROC M60A3 TTS': (2, 2
 # with radar characteristics similar to the AIM-9": radar 60 back; TC-1L = AIM-9 ground round 465 (1050 / 775 raw, radar bonus and trait, KEEP_IR).
 UNIT_ABILITIES = {'ROC Antelope': [60]}
 # Keep CARDS entries so unit IDs stay fixed.
-REMOVED = {'ROC Patriot PAC-2', 'ROC Spike Team'}
+# Tim Gery 5 Dec 09:5x (#roc): "Remove the RQ-7 from the ROC specialization."
+REMOVED = {'ROC Patriot PAC-2', 'ROC Spike Team', 'ROC RQ-7 Shadow'}
 # Tim Gery 1 Dec clarification: remove only VEH cards; keep infantry transport choices and their options.
 # Tim Gery 2 Dec 20:3x (#roc): "Remove all weapon options for the CM32, with the exception of the M2 weapon station" (the add-on armour did not
 # apply to the T91 / MK44 picks: a unit swap takes the swap unit's default options), then "Retain options for CM33 and CM34": they stay as
@@ -278,6 +279,7 @@ def apply(t, g, ok, rec):
         uid = res[name]['unit']; res[name]['removed'] = True
         for r in rows('SpecializationAvailabilitiesJson', UnitId=uid): g.remove('SpecializationAvailabilitiesJson', r['Id'])
         g.put('Units', uid, {'DisplayInArmory': False})
+        ok(not rows('SpecializationAvailabilitiesJson', UnitId=uid) and not t['Units'][uid]['DisplayInArmory'], (name, 'removed: no card, not in the Armory'))
     for name in TRANSPORT_ONLY:
         uid = res[name]['unit']; res[name]['transport_only'] = True
         for r in rows('SpecializationAvailabilitiesJson', UnitId=uid): g.remove('SpecializationAvailabilitiesJson', r['Id'])
