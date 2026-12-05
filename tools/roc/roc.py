@@ -709,7 +709,7 @@ def apply(t, g, ok, rec):
        and [A_[r['AbilityId']]['IsDefault'] for r in ua] == [True] and not A_[ua[0]['AbilityId']]['IsDecoy'] and not 0 < A_[ua[0]['AbilityId']]['ECMAccuracyMultiplier'] < 1,
        (me['card'], 'ECM slot template; no option ability yet; one default ability, no flares, no ECM'))
     mid = g.add('ModificationsJson', M_[me['mod']], {'UnitId': u, 'Name': f"ROC ECM {me['card']}", 'Order': 1 + max((m['Order'] for m in mine), default=-1)})
-    g.add('OptionsJson', O_[me['none']], {'ModificationId': mid, 'Name': f"ROC ECM {me['card']} none", 'Order': 0, 'IsDefault': True})
+    g.add('OptionsJson', O_[me['none']], {'ModificationId': mid, 'Name': f"ROC ECM {me['card']} none", 'Order': 0, 'IsDefault': True, 'Turret9Id': 0})   # F-16 slot 9 helper 160: the MQ-9 body has no slot 9 (check_mount_weapons)
     zero = {k: 0 for k in A_[31] if k.startswith('Decoy') and isinstance(A_[31][k], (int, float))}
     made = []
     for i, (ui, src, cost) in enumerate(me['options'], 1):
