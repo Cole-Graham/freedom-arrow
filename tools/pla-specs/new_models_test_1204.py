@@ -1,6 +1,6 @@
 """TEST cards for the 9 new seller models (Osama 4 Dec 2026 05:3x PST, thread 1572407822849810463 "China cosmetic work": "please try to
 modify them as little as you can. Let's just see how they show up in the armory as is. Can you build it?"). Models: work/new-models-1204
-(Drive folder "New Models"; seller maps as shipped, no colour pass). AS21 Redback is not here: the pack is a 3ds Max .max only.
+(Drive folder "New Models"; seller maps as shipped, no colour pass). AS21 Redback added 5 Dec from Shawn's converted .blend (work/as21-1205), no weapons.
 Copy of warno_test_units_1202.py: each card is a full copy of a US unit WITH its options; stats, weapons and prices are placeholders. HUDName starts
 with 'TEST ', so lateralus/release_content_1128.py removes every card in a release or RC and package.py leaves the models out of release/RC model
 builds. Specs: France/Germany/UK (Preview) under Eurocorp, Blue Dragon (Preview) for the two Japanese vehicles, the China 'Test' spec for the robot
@@ -17,10 +17,14 @@ CARDS = {
     'TEST JP Type 87 RCV': ('Type 87 RCV', BLUE, 21, 'Stryker RV', 60, 3),
     'TEST JP RCV (P)': ('RCV (P)', BLUE, 21, 'Stryker RV', 75, 3),
     'TEST CN Robot Wolf': ('Robot Wolf', PLA_TEST, 51, 'Humvee LRAS3', 30, 4),
+    # Shawn1989 5 Dec 04:0x: "This is the model for Korean AS-21 IFV, please import the model to the game for Osama Review, no weapons"
+    'TEST KR AS21 Redback': ('AS21 Redback', BLUE, 16, 'M2A3 Bradley', 60, 3),
 }
+# No weapons: the copied weapon rows stay (a mounted weapon without an ammunition row hides the unit in the Armory) but carry 0 rounds.
+NO_AMMO = {'TEST KR AS21 Redback'}
 SLUG = {'TEST FR AMX-10P HOT': 'amx10phot', 'TEST UK FV101 Scorpion': 'fv101', 'TEST UK FV120 Spartan MILAN': 'fv120',
         'TEST DE Wiesel 1 TOW': 'wiesel', 'TEST DE Tiger UHT': 'tigeruht', 'TEST DE Tornado IDS': 'tornado', 'TEST JP Type 87 RCV': 'type87rcv',
-        'TEST JP RCV (P)': 'rcvp', 'TEST CN Robot Wolf': 'robowolf'}
+        'TEST JP RCV (P)': 'rcvp', 'TEST CN Robot Wolf': 'robowolf', 'TEST KR AS21 Redback': 'as21'}
 
 
 def apply(t, g, ok, rec):
@@ -43,7 +47,7 @@ def apply(t, g, ok, rec):
             for r in rows(tab, UnitId=parent):
                 g.add(tab, r, {'UnitId': uid, field: g.add(target, t[target][r[field]], {'Name': f'{t[target][r[field]]["Name"]} {name}'})})
         for tab in ('UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson'):
-            for r in rows(tab, UnitId=parent): g.add(tab, r, {'UnitId': uid})
+            for r in rows(tab, UnitId=parent): g.add(tab, r, {'UnitId': uid, **({'Quantity': 0} if tab == 'WeaponAmmunitionsJson' and name in NO_AMMO else {})})
         nopt = 0
         for m in rows('ModificationsJson', UnitId=parent):
             nm = g.add('ModificationsJson', m, {'UnitId': uid})
@@ -51,6 +55,7 @@ def apply(t, g, ok, rec):
         g.add('SpecializationAvailabilitiesJson', tpl, {'UnitId': uid, 'SpecializationId': spec, 'MaxAvailabilityXp0': n})
         for tab in ('UnitAbilitiesJson', 'SensorUnitsJson', 'UnitArmorsJson', 'UnitPropulsionsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson', 'ModificationsJson'):
             ok(len(rows(tab, UnitId=uid)) == len(rows(tab, UnitId=parent)), (name, tab, 'copied'))
+        if name in NO_AMMO: ok(all(r['Quantity'] == 0 for r in rows('WeaponAmmunitionsJson', UnitId=uid)), (name, 'no rounds'))
         res[name] = {'unit': uid, 'hud': 'TEST ' + hud, 'spec': spec, 'parent': f'{phud.strip()} ({parent})', 'cost': cost, 'cards': n, 'options': nopt}
     rec['new_models_test_1204'] = res
     print('NEW MODELS TEST UNITS', [(v['unit'], v['hud'], v['spec']) for v in res.values()])
