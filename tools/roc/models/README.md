@@ -280,6 +280,16 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - **Tint:** `pipeline/tw_v2_glass_tint.py`. Window glass (triangle centre above 1.5 m; all glass on TK-III and KF-VI) becomes an opaque, glossy (smoothness 0.95, metal 0) smoked blue-grey, linear 0.025 / 0.033 / 0.042 (about sRGB 44 / 51 / 57). Lamp covers stay clear glass. Old set in `work/tw-models-1204/basic_pre_tint_1205`.
 - Ships with the next Models & music build. Offline renders only.
 
+## Land Sword II v2 and HF-IIE v2 at full seller detail (5 December 2026, night; staged, no build)
+
+**Both models now keep every part at the seller's full detail. Only the absurdly dense tyre tread and one chrome part are trimmed.** Osama 5 Dec 01:0x: "woah the Landsword 2 is messed up, we might need to keep it really high poly, all of htese models"; then "1 million is still too high but let's take it a step at a time".
+
+- **Cause:** the seller's tyres are sculpt-dense (Land Sword II: one 2.2M-triangle tyre mesh; HF-IIE: four tyre meshes of 0.37-3.0M plus a 2.4M chrome part). The 4 Dec export cut the whole Land Sword II by one ratio (350k / 2.73M = 13 %), so the body, pods and bed lost most of their shape. It also switched off the seller's subdivision on three HF-IIE parts.
+- **Fix:** `pipeline/tw_v2_blend_export.py` with `CAP=60000 KEEPSUB=1`: parts over 250k triangles are cut to 60k each; everything else is exported as the seller made it, subdivision kept. Land Sword II 565,699 triangles (was 356k), HF-IIE 1,125,557 (was 451k). Tien Kung III (14.7k) and Kung Feng VI (15.0k) were already at full seller detail.
+- Same glass, layers and window tint as before (`tw_v2_ownskin.py`, `tw_v2_glass_tint_hd.py`). Old set in `work/tw-models-1204/basic_pre_hd_1205`.
+- Next step agreed with Osama: bring HF-IIE down from about 1M once the look is confirmed.
+- Ships with the next Models & music build. Offline renders only.
+
 ## Document change log
 
 - 2026-11-25 03:4x PST (America/Los_Angeles) — T91 rifle converted; recipe and first grip offset.
@@ -318,3 +328,4 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - 2026-12-03 21:33 PST (America/Los_Angeles) — CM-32/33/34 Arsenal hulls from the battle (seller) mesh; 3D Mosaic repaint withdrawn; staged, no build.
 - 2026-12-04 23:36 PST (America/Los_Angeles) — F-5E F-16 weathering withdrawn; Rafale-style sheets restored in the stage; no build.
 - 2026-12-05 00:30 PST (America/Los_Angeles) — M41D Arsenal back on the seller mesh (stretch fix); Taiwan v2 windows strongly tinted; staged, no build.
+- 2026-12-05 01:13 PST (America/Los_Angeles) — Land Sword II v2 and HF-IIE v2 rebuilt at full seller detail (only tyre tread / chrome cut); staged, no build.
