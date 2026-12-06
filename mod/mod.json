@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.11-dev.21",
+  "version": "0.9.11-dev.22",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.11-dev.21: dev build on Broken Arrow 27085931: interceptor selection margin 0.7 s (shadow) + outcome log, minimap size option and see-through colours. Needs Freedom Arrow — Models and Music 0.2.147.",
+  "description": "Freedom Arrow 0.9.11-dev.22: dev build on Broken Arrow 27085931: interceptor gun selection ON (0.7 s) with killer logging; darker minimap. Needs Freedom Arrow — Models and Music 0.2.147.",
   "repo": "Cole-Graham/freedom-arrow"
 }
