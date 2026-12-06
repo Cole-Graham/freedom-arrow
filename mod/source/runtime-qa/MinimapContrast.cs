@@ -35,8 +35,11 @@ internal static class MinimapContrast
     // original map image, it should just be filters": no class quantising any more. Per pixel: the original over a flat grey (Base), 85% toward
     // its own luminance (Sat 0.15), then a dark low-contrast linear map (out = Lift + Gain*v): every road, building and edge of the original stays,
     // only its brightness and colour change; output opaque. Same maths as work/minimap-filter-1206/filt.py (Dam: 20..59 of 255, mean 27).
-    const float Base=40f,Sat=0.15f,Lift=7.4f,Gain=0.364f;
-    static readonly Color Ground=new Color(22/255f,23/255f,22/255f,1f),Outside=new Color(0.5f,0.5f,0.5f,1f);
+    // 6 Dec 00:4x Osama/Lateralus liked a warmer, lighter, muted version: "we want low contrast, its the level of lighting we're differing about":
+    // warm base, 35% colour kept, low contrast (Gain 0.45) and brightness halfway (Dam median 33 of 255; work/minimap-filter-1206/filt2.py).
+    static readonly float[] Base={60f,56f,47f},GroundRgb={35f,33f,28f};
+    const float Sat=0.35f,Gain=0.45f;
+    static readonly Color Ground=new Color(35/255f,33/255f,28/255f,1f),Outside=new Color(0.5f,0.5f,0.5f,1f);
     static void Solid()
     {
         var bg=map.transform.Find("MapBody/MapBG")?.GetComponent<Graphic>();if(bg!=null&&bg.color!=Ground)bg.color=Ground;
@@ -88,12 +91,14 @@ internal static class MinimapContrast
         finally{RenderTexture.active=prev;RenderTexture.ReleaseTemporary(rt);}
         var raw=tex.GetRawTextureData();int n=raw.Length;var p=new byte[n];
         Marshal.Copy(System.IntPtr.Add(raw.Pointer,4*System.IntPtr.Size),p,0,n);   // il2cpp array: data after the header
+        float yb=(0.299f*Base[0]+0.587f*Base[1]+0.114f*Base[2])*(1f-Sat);var c=new float[3];
         for(int i=0;i<n;i+=4)
         {
-            float al=p[i+3]/255f,r=p[i]*al+Base*(1f-al),g=p[i+1]*al+Base*(1f-al),b=p[i+2]*al+Base*(1f-al);
-            float y=(0.299f*r+0.587f*g+0.114f*b)*(1f-Sat);
-            p[i]=(byte)System.Math.Min(255f,Lift+Gain*(y+Sat*r)+0.5f);p[i+1]=(byte)System.Math.Min(255f,Lift+Gain*(y+Sat*g)+0.5f);
-            p[i+2]=(byte)System.Math.Min(255f,Lift+Gain*(y+Sat*b)+0.5f);p[i+3]=255;
+            float al=p[i+3]/255f,y;
+            for(int k=0;k<3;k++)c[k]=p[i+k]*al+Base[k]*(1f-al);
+            y=(0.299f*c[0]+0.587f*c[1]+0.114f*c[2])*(1f-Sat);
+            for(int k=0;k<3;k++)p[i+k]=(byte)System.Math.Clamp(GroundRgb[k]+Gain*((y+Sat*c[k])-(yb+Sat*Base[k]))+0.5f,0f,255f);
+            p[i+3]=255;
         }
         tex.LoadRawTextureData((Il2CppStructArray<byte>)p);tex.Apply(false,true);
         return tex;
