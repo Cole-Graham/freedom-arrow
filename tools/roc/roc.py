@@ -655,7 +655,7 @@ def apply(t, g, ok, rec):
         if not any(r['AbilityId'] == ab for r in rows('UnitAbilitiesJson', UnitId=u)): g.add('UnitAbilitiesJson', ua[0], {'UnitId': u, 'AbilityId': ab})
         made[key] = {'option': o, 'cost': cost, 'ecm': round(1 - A_[ab]['ECMAccuracyMultiplier'], 2), 'ability': ab, 'stealth_raw': co['stealth']}
     ok(made['coating']['ecm'] == 0.20 and made['coating_pod']['ecm'] == 0.30 and made['coating_pod']['cost'] == 55 and made['coating']['cost'] == 25
-       and all(round(1 / O_[m['option']]['StealthOverride'], 2) == 1.35 for m in made.values()), (co['card'], 'coating readback', made))
+       and all(round(1 / O_[m['option']]['StealthOverride'], 2) == 1.25 for m in made.values()), (co['card'], 'coating readback', made))
     res[co['card']]['ecm_coating'] = {'base_ecm': round(1 - mb, 2), 'pod_ecm': round(1 - mp, 2), **made}
     fc = M41D_FCS; u = res[fc['card']]['unit']; T_, W_, O_ = t['TurretsJson'], t['WeaponsJson'], t['OptionsJson']
     slot = [m for m in rows('ModificationsJson', UnitId=u) if m['UIName'] == 'Custom_Slot_Weapon_package']
@@ -1079,9 +1079,9 @@ GUN_OFF = {'ROC Antelope': 'M3P Browning'}
 # ECM comes from the ECM slot's Ability1 (default 15 %, ECM pod +30 = 25 %); a second slot setting Ability1 would fight it, so the coating is two more
 # options in that slot: coating 20 % (+25, the default option's mounts: no pod model) and coating + pod 30 % (+55, the pod option's), each linking an existing ECM row equal to the pod's but for the ECM
 # (46 = 0.8, 2001401 = 0.7; ability-row reuse). Added last in apply: no ROC ID moves.
-# Tim Gery 5 Dec 21:3x (#roc): "Changed the effect of the FCK1's stealth coating to +0.35 concealment; price remains unchanged": card stealth
-# 1.0 -> 1.35 = raw 1 / 1.35 = 0.7407 (was +0.25, raw 0.8). Cost 25 (55 with the ECM pod) and ECM +5 % unchanged.
-ECM_COATING = {'card': 'ROC F-CK-1', 'label': 'Experimental Advanced Stealth Coating', 'cost': 25, 'ecm': 0.05, 'stealth': 0.7407}
+# Tim Gery 5 Dec 21:3x (#roc) set +0.35 (raw 0.7407); Osama 6 Dec 01:33 (#roc): "Silent Eagle is 1.25 stealth ... FCK coating doesn't have
+# internal pylons ... maybe we can do 1.25", Tim 01:3x: "Reverted ... back to 1.25". Card stealth 1.0 -> 1.25 = raw 0.8. Cost 25 / 55, ECM +5 % unchanged.
+ECM_COATING = {'card': 'ROC F-CK-1', 'label': 'Experimental Advanced Stealth Coating', 'cost': 25, 'ecm': 0.05, 'stealth': 0.8}
 SMOKE_ADD = {'cards': ['ROC CM-11', 'ROC M60A3 TTS', 'ROC CM-12', 'ROC M41D'], 'mod': 565, 'none': 1990, 'smoke': 1991, 'ability': 2000195, 'cost': 10}
 # Tim Gery 3 Dec 10:4x (#roc): "Add an upgrade option called "Have Glass V" for the F-16V ... Cost: 20 points. Increases the stealth value by 0.25,
 # bringing it to 1.25." Card stealth 1.25 = raw 0.8 (the card shows 1 / raw; F-16V raw 1.0), set by the option's StealthOverride (vanilla: Stryker RV,
