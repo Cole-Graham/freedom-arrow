@@ -48,7 +48,9 @@ internal static class MinimapContrast
     // 5 Dec 19:3x Osama "as thin as it can be and be on the outside of the box not the inside": the 300x300 unit image was drawn with bilinear
     // filtering, so each marker had a soft edge and the white showed through it, inside the box. The image is now point-filtered (crisp box
     // edge) and the copies move 0.67 map units = 1 screen pixel at 150 % on a 1080 canvas, so the rim is one pixel, outside. Checked in game 5 Dec.
-    const float RimOffset=0.67f;
+    // 5 Dec 20:2x Osama "maybe the border should be a lighter gradient of the color": at each offset a copy in the marker's own colour, with a
+    // white copy at half alpha over it, so the rim is the unit colour halfway to white (blue -> light blue, red -> light red). Checked in game 5 Dec.
+    const float RimOffset=0.67f,RimWhite=0.5f;
     static Material rimMat;
     static void Rim()
     {
@@ -61,8 +63,12 @@ internal static class MinimapContrast
         {
             var g=UnityEngine.Object.Instantiate(d.gameObject,d.parent);g.name="FA unit rim";
             g.GetComponent<RectTransform>().anchoredPosition=at+off*RimOffset;
-            var gr=g.GetComponent<Graphic>();if(gr!=null){gr.material=rimMat;gr.color=Color.white;}
+            var gr=g.GetComponent<Graphic>();if(gr!=null){gr.material=rimMat;gr.color=new Color(1f,1f,1f,RimWhite);}
             g.transform.SetSiblingIndex(i0);
+            var c=UnityEngine.Object.Instantiate(d.gameObject,d.parent);c.name="FA unit rim";   // the unit colour, under the half-white copy
+            c.GetComponent<RectTransform>().anchoredPosition=at+off*RimOffset;
+            var cg=c.GetComponent<Graphic>();if(cg!=null)cg.color=Color.white;
+            c.transform.SetSiblingIndex(i0);
         }
     }
     const float Every=1f;
