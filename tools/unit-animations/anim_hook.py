@@ -56,6 +56,9 @@ REJECT = {
     # the plain, fixed model ships until the kit is re-rigged on the new mesh.
     'PLA CSK-181 Transport': 'CSZ-181 / CTL-181 transport: window fix + new layers (Osama 3 Dec), kit copies are pre-fix',
     'PLA Catalogue CSK-181': 'CSK-181 catalogue card: same m_csk181 model as the transport',
+    # Osama 6 Dec 00:1x (thread 1573561286803980289): "that's fine for the ZTZ-99A and its variants we turn it off". The entry also carries
+    # the ZTZ-99B variants (APS loadouts, ztz99b-variant), so 99A and 99B stay plain.
+    'PLA ZTZ-99A': 'ZTZ-99A and its ZTZ-99B variants (Osama 6 Dec: turned off)',
 }
 # Osama 2 Dec 2026 00:4x (thread 1567745029781454889): "all preview units do not get animations". Every rigged unit whose only cards are in the
 # Preview specs (23 Blue Dragon, 24 France, 25 Germany, 80 United Kingdom); none of them has a card outside those specs (checked 2 Dec).
