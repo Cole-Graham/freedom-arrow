@@ -52,9 +52,20 @@ internal static class MinimapSize
             n+=Put(hud.transform.Find("MemorizedGroupsPanel"),1f,new Vector2(grow,0f),false);
             n+=Put(hud.transform.Find("Map Markers Panel"),1f,new Vector2(0f,grow),false);
             n+=Put(hud.transform.Find("AlertsPanel"),1f,new Vector2(0f,grow),false);
+            n+=Zones(map.transform.Find("MapBody/MapContent/ObjectsContainer"));
             if(applied!=k){applied=k;DiagnosticLog.Write("minimap_size",new{scale=k,pieces=n});}
         }
         catch(System.Exception e){off=true;MelonLogger.Warning("FREEDOM_ARROW_MINIMAP_SIZE off for this session: "+e.Message);}
+    }
+    // Osama 5 Dec 17:0x "make sure the zones and units pop more clearly": objective markers (Minimap_ZoneRect/Circle, 18x18) at 1.6x, on top
+    // of the map size. The game spawns them at mission load, so new ones are picked up on the next tick. Unit markers are drawn by the game's
+    // compute shader into DynamicStuffImage; they grow only with the map size (halving MiniMapConfig.MapImageSize misplaces zones and units).
+    const float ZoneScale=1.6f;
+    static int Zones(Transform oc)
+    {
+        if(oc==null)return 0;int z=0;
+        for(int i=0;i<oc.childCount;i++){var c=oc.GetChild(i);if(!c.name.StartsWith("Minimap_Zone"))continue;if(c.localScale.x!=ZoneScale)c.localScale=new Vector3(ZoneScale,ZoneScale,1f);z++;}
+        return z;
     }
     // Scale about the piece's own pivot (MapBody/PanelBG: bottom-left) and/or move it from the position the game gave it.
     static int Put(Transform t,float k,Vector2 shift,bool scale)

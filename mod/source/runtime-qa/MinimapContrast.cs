@@ -11,11 +11,13 @@ namespace FreedomArrow;
 // the map settings' MinimapImageColored sprite: four flat, faded classes over a dark panel (forest 95,123,49 a75; road 181,171,161 a148;
 // building 136,140,126 a255; water 8,5,130 a45; open ground transparent). Once per texture this re-colours each pixel by its nearest class
 // and scales its alpha (anti-aliased edges keep their shape), then swaps the RawImage texture. The grey image outside the play zone and the
-// unit dots are unchanged. Previews: work/minimap-contrast-1205/palette.py (same numbers).
+// unit dots are unchanged. First palette preview: work/minimap-contrast-1205 (replaced 5 Dec 17:0x by the game hues below).
 internal static class MinimapContrast
 {
     static readonly (byte r,byte g,byte b,float a)[] Src={(95,123,49,75),(181,171,161,148),(136,140,126,255),(8,5,130,45)};
-    static readonly (byte r,byte g,byte b,float a)[] Dst={(78,150,52,150),(235,230,215,230),(240,170,70,255),(70,115,130,170)};
+    // Osama 5 Dec 17:0x: "go back to default but ... Give the map more opacity but the units and zones stand out": the game's own colours, opacity raised
+    // (forest 75 -> 150, roads 148 -> 215, water 45 -> 120 of 255; buildings already opaque). Checked in game on Vengeance 5 Dec.
+    static readonly (byte r,byte g,byte b,float a)[] Dst={(95,123,49,150),(181,171,161,215),(136,140,126,255),(8,5,130,120)};
     const float Every=1f;
     static float next;
     static Texture done;
