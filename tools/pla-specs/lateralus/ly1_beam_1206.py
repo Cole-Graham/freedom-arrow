@@ -1,0 +1,33 @@
+"""LY-1 steady beam (Lateralus 6 Dec 2026 11:3x-11:39 PST, thread 1572962048705429598: "Can we try modeling the LY-1 so it fires on every
+engine tick and kills SEAD missiles about as fast as a C-RAM?" / "1. yes"). Real high-energy lasers hold one continuous beam on a target
+for seconds; the LY-1 fired 2 single 5.4-damage pulses per cycle. The battle has no fixed tick (ShootingSystem runs every frame), so the beam
+is 10 shots a second (0.1 s apart), the same on every frame rate.
+- Weapon 2019445 'LY-1 laser' (only the LY-1, unit 1275): one 20-shot beam (2 s) per magazine, MagazineSize 2 -> 20, shots per burst
+  1 -> 20, 0.4 -> 0.1 s between shots, reload 2.1 -> 2.0 s. Aim 0.5 s unchanged.
+- Round 2019446 'LY-1 laser pulse': Damage 5.4 -> 0.5, so a 5 HP SEAD missile (projectile-health.json) takes 10 shots = 1.0 s of beam,
+  about 1.5 s with the aim (C-RAM: 2 hits of 2.7, about 1.2-2.2 s best case). StressDamage 86 -> 8 (same stress per damage).
+  SupplyCost 0.04 -> 0.004 and ResupplyTime 0.05 -> 0.005, rounds 1000 -> 10000: the same supply and stock per kill as before.
+- Average damage against ground targets and helicopters: about 3.5/s before (10.8 per 3.1 s cycle), 2.5/s now (10 per 4 s); 5/s while the beam
+  is on. Range, penetration 20, dispersion 0 unchanged. Not yet tested in a game: whether the rest of a beam moves to a new target after a kill.
+- Each shot draws the Dazzler.cs beam for 0.2 s (dazzler.json laserSeconds), so shots 0.1 s apart overlap into one steady beam."""
+UNIT, W_ID, A_ID = 1275, 2019445, 2019446
+W_OLD = {'MagazineSize': 2, 'ShotsPerBurstMin': 1, 'ShotsPerBurstMax': 1, 'TimeBetweenShotsInBurst': 0.4, 'MagazineReloadTimeMin': 2.1, 'MagazineReloadTimeMax': 2.1}
+W_NEW = {'MagazineSize': 20, 'ShotsPerBurstMin': 20, 'ShotsPerBurstMax': 20, 'TimeBetweenShotsInBurst': 0.1, 'MagazineReloadTimeMin': 2.0, 'MagazineReloadTimeMax': 2.0}
+A_OLD = {'Damage': 5.4, 'StressDamage': 86.0, 'SupplyCost': 0.04, 'ResupplyTime': 0.05}
+A_NEW = {'Damage': 0.5, 'StressDamage': 8.0, 'SupplyCost': 0.004, 'ResupplyTime': 0.005}
+ROUNDS = (1000, 10000)
+
+
+def apply(t, g, ok, rec):
+    U, W, A, WA = t['Units'], t['WeaponsJson'], t['AmmunitionsJson'], t['WeaponAmmunitionsJson']
+    ok(U[UNIT]['HUDName'] == 'LY-1' and W[W_ID]['HUDName'] == 'LY-1 laser' and A[A_ID]['HUDName'] == 'LY-1 laser pulse', 'LY-1 rows')
+    rows = [r for r in WA.values() if r and (r['WeaponId'] == W_ID or r['AmmunitionId'] == A_ID)]
+    ok(len(rows) == 1 and rows[0]['UnitId'] == UNIT and rows[0]['Quantity'] == ROUNDS[0], ('LY-1 laser used only by the LY-1', [(r['UnitId'], r['Quantity']) for r in rows]))
+    ok(all(W[W_ID][k] == v for k, v in W_OLD.items()), ('LY-1 laser before', {k: W[W_ID][k] for k in W_OLD}))
+    ok(all(A[A_ID][k] == v for k, v in A_OLD.items()), ('LY-1 pulse before', {k: A[A_ID][k] for k in A_OLD}))
+    g.put('WeaponsJson', W_ID, W_NEW)
+    g.put('AmmunitionsJson', A_ID, A_NEW)
+    g.put('WeaponAmmunitionsJson', rows[0]['Id'], {'Quantity': ROUNDS[1]})
+    ok(A[A_ID]['Damage'] * 10 >= 5.0 > A[A_ID]['Damage'] * 9, 'a 5 HP SEAD missile takes 10 shots')
+    rec['ly1_beam_1206'] = {'weapon': W_NEW, 'round': A_NEW, 'rounds': list(ROUNDS)}
+    return rec['ly1_beam_1206']

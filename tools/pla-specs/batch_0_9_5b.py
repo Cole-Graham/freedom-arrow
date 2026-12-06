@@ -1386,6 +1386,8 @@ import osama_ztz99_tusk_1205;osama_ztz99_tusk_1205.apply(t,g,ok,rec)   # ZTZ-99 
 import range_rework_1203;range_rework_1203.apply(t,g,ok,rec)
 # ---------- SEAD plane prices (Lateralus 3 Dec 13:4x). See lateralus/sead_prices_1203.py.
 import sead_prices_1203;sead_prices_1203.apply(t,g,ok,rec)
+# ---------- LY-1 steady beam (Lateralus 6 Dec 11:39). See lateralus/ly1_beam_1206.py.
+import ly1_beam_1206;print('LY-1 BEAM',ly1_beam_1206.apply(t,g,ok,rec))
 # ---------- S-70 Okhotnik = X-47B airframe, now and later (Osama 30 Nov 20:1x). KEEP THIS AFTER EVERY OTHER DATA MODULE. See s70_x47_clone_1130.py.
 import s70_x47_clone_1130;s70_x47_clone_1130.apply(t,g,ok,rec)
 # Unit standards on the final data (docs/development/UNIT-STANDARDS.md, Lateralus 26 Nov 2026): fails on a new squad that breaks the launcher or
