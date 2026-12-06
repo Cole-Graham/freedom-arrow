@@ -197,6 +197,7 @@ static class EscapeMenuExtras
         var note=Text("Note",voiceCard,font,"China: always FA lines",.04f,.06f,.96f,.34f);note.fontStyle=FontStyles.Normal;
         mapCard=Card("Minimap size",font,"MINIMAP SIZE",()=>MinimapSize.Cycle());   // Osama 5 Dec 2026 (MinimapSize.cs)
         mapText=Text("Size",mapCard,font,"",.04f,.12f,.96f,.64f);
+        mapCard.gameObject.SetActive(Runtime.DevBuild);   // minimap options are dev-only until Osama or Lateralus sign off (MinimapSize.cs)
         packShown=voiceShown=mapShown=null;
         MelonLogger.Msg("FREEDOM_ARROW_ESCAPE_MENU music cards built (FA Music "+music.GetName().Version+")");
     }
