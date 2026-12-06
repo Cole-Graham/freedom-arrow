@@ -42,17 +42,22 @@ internal static class MinimapContrast
     // 5 Dec 18:2x Osama "make the unit dots just a little bit bigger" / "the blue box gets blended into the rest of the map. Maybe it needs a sliver
     // of a border?": the unit markers are drawn by the game's compute shader into DynamicStuffImage (one RawImage), so eight black copies of that
     // image, offset 1.2 map units each way, sit under it: every marker gets a ~1 px dark rim. Checked in game on Vengeance 5 Dec (Dam, 150 %).
-    const float RimOffset=1.2f;
+    // 5 Dec 19:1x Osama "the border is too thic, it should be white not black": offset halved to 0.6, and the copies drawn white. The image is
+    // UI/Default (texture x tint), and a vertex tint cannot go above 1, so the copies use their own material with _Color 50: every channel of a
+    // coloured marker saturates to white, alpha unchanged. Checked in game on Vengeance 5 Dec (Dam, 150 %).
+    const float RimOffset=0.6f;
+    static Material rimMat;
     static void Rim()
     {
         var d=map.transform.Find("MapBody/MapContent/DynamicStuffImage");
         if(d==null||d.parent.Find("FA unit rim")!=null)return;
         var at=d.GetComponent<RectTransform>().anchoredPosition;int i0=d.GetSiblingIndex();
+        if(rimMat==null||rimMat.WasCollected){rimMat=new Material(d.GetComponent<Graphic>().materialForRendering){name="FA unit rim"};rimMat.SetColor("_Color",new Color(50f,50f,50f,1f));}
         foreach(var off in new[]{new Vector2(1,0),new Vector2(-1,0),new Vector2(0,1),new Vector2(0,-1),new Vector2(1,1),new Vector2(-1,-1),new Vector2(1,-1),new Vector2(-1,1)})
         {
             var g=UnityEngine.Object.Instantiate(d.gameObject,d.parent);g.name="FA unit rim";
             g.GetComponent<RectTransform>().anchoredPosition=at+off*RimOffset;
-            var gr=g.GetComponent<Graphic>();if(gr!=null)gr.color=Color.black;
+            var gr=g.GetComponent<Graphic>();if(gr!=null){gr.material=rimMat;gr.color=Color.white;}
             g.transform.SetSiblingIndex(i0);
         }
     }
