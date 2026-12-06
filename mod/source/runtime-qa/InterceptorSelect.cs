@@ -32,10 +32,13 @@ namespace FreedomArrow;
 // arguments: ignoreOnHold, guided only, includeSEAD), unless it is aimed at the gun's own unit or is 2 s or less from impact.
 // The postfix only reads an immutable snapshot built in LateUpdate (AaCooldown pattern).
 // Mode from spaag-weapons.json "interceptorSelectMode": "shadow" (count and log, change nothing), "on", "off" (not installed).
-// Logs: interceptor_select_metrics every 5 s (calls, interceptor-gun calls, would-skip, skipped, snapshot ms), interceptor_select_skip (first 300).
+// Logs: interceptor_select_metrics every 5 s (calls, interceptor-gun calls, would-skip, skipped, snapshot ms), interceptor_select_skip (first 300), interceptor_select_outcome (what each would-skip missile did, first 300).
 static class InterceptorSelect
 {
-    const float LastDitch=2f;
+    // Lateralus 5 Dec 17:3x ("ok set the margin to 0.7 and keep it on shadow"): 2 s never let the rule act for the C-RAM; in the dev.20 Dam runs
+    // every C-RAM missile engagement was 0.41-1.22 s from the C-RAM (median 0.82). Trade-off: the C-RAM needs ~1.1-1.3 s to aim, so a skipped
+    // missile the cover then misses cannot be taken back. interceptor_select_outcome records what each would-skip missile did.
+    const float LastDitch=0.7f;
     sealed class Gun{public ulong Unit;public int Id;public string Name="?";public HashSet<int> Ammo=new();}
     sealed class Missile{public float Impact;public bool Covered;public ulong Target;public int Incoming;}
     sealed class Frame{public readonly Dictionary<ulong,Gun> Guns;public readonly Dictionary<ulong,Missile> Missiles;
@@ -45,6 +48,8 @@ static class InterceptorSelect
     static string mode="shadow";static bool failed;
     static long calls,gunCalls,wouldSkip,skipped;static int probeErrors;static int reported;
     static readonly ConcurrentQueue<(ulong gun,ulong missile)> skips=new();
+    // Would-skip missiles followed to their end: target unit, its health at the first skip, the gun's unit.
+    static readonly Dictionary<ulong,(ulong target,float hp,ulong gunUnit,float at,float impact)> watch=new();static int outcomes;
     static World world;static EntitySet weapons,units;static float next,nextMetrics;static double lastMs;
     static readonly Dictionary<ulong,(Gun gun,float at)> roles=new();
     [StructLayout(LayoutKind.Sequential,Pack=4)] struct NullableEntity{public byte HasValue;public byte P1,P2,P3;public int Lo,Hi;}
@@ -144,11 +149,23 @@ static class InterceptorSelect
             lastMs=clock.Elapsed.TotalMilliseconds;
             int n=0;
             while(n++<32&&skips.TryDequeue(out var s))
+            {
+                if(!watch.ContainsKey(s.missile)&&watch.Count<256&&missiles.TryGetValue(s.missile,out var wm))watch[s.missile]=(wm.Target,Hp(wm.Target),s.gun,now,wm.Impact);
                 if(reported++<300)
                 {
                     guns.TryGetValue(s.gun,out var g);missiles.TryGetValue(s.missile,out var mi);
                     DiagnosticLog.Write("interceptor_select_skip",new{t=now,mode,gun=g?.Name,gunId=g?.Id,unit=s.gun.ToString("X16"),missile=s.missile.ToString("X16"),
                         impact=mi?.Impact,incoming=mi?.Incoming,applied=mode=="on"});
+                }
+            }
+            // A would-skip missile that has left the snapshot is gone (hit, intercepted or fell short): log its target's health now.
+            if(watch.Count>0)
+                foreach(var k in watch.Keys.ToList())
+                {
+                    if(missiles.ContainsKey(k))continue;
+                    var w=watch[k];watch.Remove(k);float hp=Hp(w.target);
+                    if(outcomes++<300)DiagnosticLog.Write("interceptor_select_outcome",new{t=now,mode,missile=k.ToString("X16"),target=w.target.ToString("X16"),
+                        hpAtSkip=w.hp,hpNow=hp,targetDamaged=w.hp>=0&&hp<w.hp,gunUnit=w.gunUnit.ToString("X16"),gunUnitHp=Hp(w.gunUnit),firstSkipAt=w.at,impactAtSkip=w.impact,trackedSeconds=now-w.at});
                 }
             if(now>=nextMetrics)
             {
@@ -167,6 +184,12 @@ static class InterceptorSelect
     }
     // A seeker's target can be a unit or one of its parts; compare by owning unit where the entity is a weapon/turret child.
     static ulong UnitOf(ulong target)=>target;
+    // Health of a unit by raw entity key; -1 if unknown, 0 if the entity is gone.
+    static float Hp(ulong raw)
+    {
+        if(raw==0)return -1f;
+        try{var e=Unsafe.As<ulong,Entity>(ref raw);if(!e.IsAlive)return 0f;return e.Has<HealthComponent>()?NativeEcs.Field<HealthComponent,float>(e,"_health"):-1f;}catch{return -1f;}
+    }
     static Gun Role(Entity e)
     {
         if(!e.IsAlive||!e.Has<WeaponComponent>())return null;

@@ -79,7 +79,7 @@ internal static class ChinaVoice
             {
                 int id=-1;string name="?";int type=-1;int cmd=-1;
                 try{if(e.Has<UnitComponent>()){var d=NativeEcs.Read<UnitComponent>(e).UnitData;id=d?.Id??-1;name=d?.HUDName??d?.Name??"?";type=(int)(d?.Type??0);}}catch{}
-                try{if(e.Has<AudioCommandComponent>())cmd=(int)e.Get<AudioCommandComponent>().Command;}catch{}
+                try{if(e.Has<AudioCommandComponent>())cmd=(int)NativeEcs.Field<AudioCommandComponent,int>(e,"Command");}catch{}
                 if(noVoiceLogged.Count<50&&noVoiceLogged.Add(id))MelonLogger.Msg($"FREEDOM_ARROW_CHINA_VOICE no audio component: skipped voice command {cmd} for unit {id} {name} type {type} (game would throw)");
                 return false;
             }
