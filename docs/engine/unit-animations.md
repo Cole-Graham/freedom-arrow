@@ -1,5 +1,7 @@
 # Unit animations (focolate's add-on)
 
+> **Muzzle flashes and effects:** read [muzzle-vfx.md](muzzle-vfx.md) first. Never hook shared effect or missile code for one unit (5 Dec 2026 bug).
+
 **Short answer:** all 266 rigged FA units (221 China, 45 others such as Blue Dragons and the new US/RU units) get moving turrets, guns, recoil, doors, rotors and launcher racks from focolate's
 "FA unit animation pivots" v1.2.7. A dev or test **model build** adds it to Models & music; a release or RC model build removes it again.
 Nothing in the game data changes: the add-on only moves parts of our replacement models to follow what the native unit already does.
@@ -91,3 +93,7 @@ These are in his kit (`merge_ztz80.py`, `merge_launchers.py`) and change the bui
 - PHL-03: own copies of the Smerch turret rows (3901300–3901303, weapons 3901304–3901307); the Smerch itself is unchanged.
 - ZBD-86 Recon: HJ-73 on its own mount (turret 2018885); "no ATGM" uses the empty pylon 160. (ZBD-86G / Recon animations are held anyway.)
 - None of the new IDs clash with 0.9.10-dev data or the reserved ROC, Light Brigade, UK or SCORPION blocks.
+
+## Document change log
+
+- 2026-12-06 13:2x PST (America/Los_Angeles) — Added the pointer to muzzle-vfx.md.
