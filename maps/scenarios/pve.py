@@ -338,6 +338,17 @@ def opening(waves,cards=None):
 import os
 AI_SRC=Path(os.environ.get('FA_PVE_AI_SRC','/home/sam/tars/work/ba-dev/replicas/codex/work/ba-tool-verification-20261102/toolkit/sources/BrokenArrowAI'))
 AI_FILES=['ba_tactics.lua','ba_roles.lua','ba_doctrine.lua','ba_field.lua','ba_mind.lua','ba_brain.lua']
+# Roles 31 (Marines-type assault infantry: Marines, Sea Dragons, Marines PF-98) and 32 (recon infantry: Recon Patrol, Scouts) are missing from
+# BrokenArrowAI's role table, so the brain logged them "<-- UNMAPPED ROLE" and moved them as "other" (6 Dec 2026 dev.29 PvE logs, also 28/29 Nov).
+# Both now count as infantry (they dismount, hold and capture like riflemen); 32 buys in the recon slot (Osama 6 Dec "apply the fixes, play PVE").
+def ai_file(f):
+    t=(AI_SRC/'ai'/f).read_text(encoding='utf-8')
+    if f!='ba_roles.lua':return t
+    for a,b in (('  [34] = { "aa",    "MANPADS"      },','  [34] = { "aa",    "MANPADS"      },\n  [31] = { "inf",   "Infantry"     },  -- FA: Marines\n  [32] = { "inf",   "ReconInfantry"},  -- FA: Recon Patrol, Scouts'),
+                ('  [15] = true, [16] = true, [30] = true, [34] = true,','  [15] = true, [16] = true, [30] = true, [34] = true, [31] = true, [32] = true,'),
+                ('  [34] = "manpads",','  [34] = "manpads", [31] = "infantry", [32] = "recon",')):
+        assert t.count(a)==1,('BrokenArrowAI roles changed: '+a[:40]);t=t.replace(a,b)
+    return t
 TERRAIN=Path(__file__).resolve().parent/'pve_terrain'
 # Middle zones first (Osama 28 Nov 2026 16:2x PST: "preprogram each map AI to target the middle zones", "prioritize"). Each map's build bakes the
 # centre of each side's ground spawns; a zone the AI does not hold gets up to MIDDLE_BONUS points when it lies halfway between them (share of
@@ -367,7 +378,7 @@ def ai_code(scene,aggr=None,side=None):
            '  ok, v = pcall(function() return u.Cost end); s[3] = ok and v or nil\n'
            '  if uid ~= nil then FA_STATICS[uid] = s end\n  return s\nend',
            (TERRAIN/f"ba_terrain_{scene.replace(' ','_')}.lua").read_text(encoding='utf-8')]
-    parts+=[(AI_SRC/'ai'/f).read_text(encoding='utf-8') for f in AI_FILES]
+    parts+=[ai_file(f) for f in AI_FILES]
     code='\n'.join(parts)
     old_cond="    if safe(function() return p.IsBot end, false) then\n      local uid = safe(function() return p.UID end)"
     # The Bravo players: AI bot slots online (from 0.9.2-dev.1) and offline. LuaPlayer.TeamName is the team
@@ -399,7 +410,12 @@ def ai_code(scene,aggr=None,side=None):
                 # zone (written for 5-9 bot teams); a vs AI side is ONE bot, so all 20-36 units always worked one zone. A bot with fewer
                 # bots than focus zones now also claims the other focus zones; stickyTarget already spreads units over a bot's claims.
                 ("\n  end\n\n  for i = 1, n do\n    if teamBots[i] ~= nil then teamBots[i].claimed = claims[i] end",
-                 "\n    if BA_FA_PVE and n < focus then\n"
+                 # 6 Dec 2026 (dev.29 logs, Osama "apply the fixes, play PVE"): the local Skirmish vs AI maps and the PvE wave maps have 5 Bravo
+                 # bot slots but one of them owns every unit, so n (5) >= focus and the rule above never fired: 'objectives worked=1' all match.
+                 # Count only bots that have units.
+                 "\n    local fa_active = 0\n"
+                 "    for i = 1, n do local u = teamBots[i] and teamBots[i].units; if u ~= nil and #u > 0 then fa_active = fa_active + 1 end end\n"
+                 "    if BA_FA_PVE and fa_active < focus then\n"
                  "      for i = 1, n do\n"
                  "        if claims[i][1] ~= nil then\n"
                  "          for j = 1, focus do\n"
@@ -540,7 +556,7 @@ end
 PURCHASE_FILES=['ba_tactics.lua','ba_roles.lua','ba_doctrine.lua','ba_field.lua','ba_mind.lua','ba_purchase.lua']
 def purchase_code(scene,header):
     parts=[header,(TERRAIN/f"ba_terrain_{scene.replace(' ','_')}.lua").read_text(encoding='utf-8')]
-    parts+=[(AI_SRC/'ai'/f).read_text(encoding='utf-8') for f in PURCHASE_FILES]
+    parts+=[ai_file(f) for f in PURCHASE_FILES]
     code='\n'.join(parts)
     for a,b in (('local function rallyPoint(units)\n','local function rallyPoint(units)\n  if BA_FA_SPAWNS ~= nil then return FA_SPAWN() end\n'),
                 ('local function fallbackDrop(uid)\n','local function fallbackDrop(uid)\n  if BA_FA_SPAWNS ~= nil then return FA_SPAWN() end\n'),
