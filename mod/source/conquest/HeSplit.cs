@@ -20,6 +20,7 @@ namespace FreedomArrow.Conquest;
 public sealed partial class Prototype
 {
     static ConcurrentDictionary<int,bool> heSplit=null!;
+    internal static bool IsHeSplitRound(int ammoId)=>heSplit!=null&&heSplit.ContainsKey(ammoId);   // AmmoTypeLabel.cs: these rounds read as HE on the card
     static int heSplitCap=250,heSplitLogged;
     static bool heSplitOff;
     static T EnumOf<T>(T _,int v) where T:struct,Enum=>(T)(object)v;

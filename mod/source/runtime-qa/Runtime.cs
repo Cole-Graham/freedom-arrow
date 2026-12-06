@@ -211,6 +211,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_HELI_RANGE_FAILED: not installed. "+e.Message); }
         try { SupplyCard.Install(HarmonyInstance); }   // 3 Dec 2026 (Lateralus): card shows the IFV supply starting amount, tooltip start/capacity
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SUPPLY_CARD_FAILED: card shows the capacity. "+e.Message); }
+        try { AmmoTypeLabel.Install(HarmonyInstance); }
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_AMMO_TYPE_LABEL_FAILED: not installed; game penetration text kept. "+e.Message); }
         try { HeliRangeCard.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_HELI_CARD_FAILED: not installed. "+e.Message); }
         LauncherClassCard.Install(HarmonyInstance);   // logs its own failure
