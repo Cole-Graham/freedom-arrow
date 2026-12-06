@@ -172,7 +172,8 @@ LOADOUT_OFF = {'ROC Reserver', 'ROC FGM-148 Team'}
 # a loadout option cannot cost less than its base (-30), so the Kestrel ATGM Team leaves the FGM-148 Team's loadout slot (LOADOUT_OFF) and
 # becomes its own card again: (base it was merged into, new price). Done last in apply, after the merge, so no earlier ROC ID moves; it gets
 # a copy of the base's spec row and transport links (same 4 men). Its CARDS price stays 90 so the merge still builds; SPLIT sets the 60.
-SPLIT = {'ROC Kestrel ATGM Team': ('ROC FGM-148 Team', 60)}
+# Tim Gery 5 Dec 19:5x (#roc): "Kestrel ATGM Team changed to 50 points" (was 60).
+SPLIT = {'ROC Kestrel ATGM Team': ('ROC FGM-148 Team', 50)}
 # Tim Gery 2 Dec (#roc): "Add an upgrade option for the CM34 called "Full Load" (+5 points). Includes 140 rounds of armor-piercing (AP) ammunition
 # and 280 rounds of high-explosive (HE) ammunition." The game keys rounds by unit and weapon, so the option mounts a copy of the CM-34 turret whose
 # Bushmaster II is its own weapon row with its own rounds (card = Quantity x HUDMultiplier 2). Slot = the Stryker ICV weapon slot (modification 4,
@@ -443,6 +444,7 @@ def apply(t, g, ok, rec):
             for ta in rows('TransportAvailabilitiesJson', SpecializationAvailabilityId=sa['Id']):
                 g.add('TransportAvailabilitiesJson', ta, {'SpecializationAvailabilityId': nsa})
         res[var].pop('merged_into', None); res[var].update(split_from=base, cost=cost, transports=res[base]['transports'])
+        ok(U[vu]['Cost'] == cost and not U[vu].get('OriginalCost'), (var, 'card price', cost, U[vu]['Cost'], U[vu].get('OriginalCost')))
         ok(len(rows('SpecializationAvailabilitiesJson', UnitId=vu)) == 1 and len(rows('TransportAvailabilitiesJson', SpecializationAvailabilityId=rows('SpecializationAvailabilitiesJson', UnitId=vu)[0]['Id'])) == len(res[base]['transports']), (var, 'own card'))
     wan = [r for r in t['WeaponAmmunitionsJson'].values() if r and t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() == 'Wan Chien']
     ok(wan and {r['AmmunitionId'] for r in wan} == {477}, ('Wan Chien rows fire round 477', {r['AmmunitionId'] for r in wan}))
