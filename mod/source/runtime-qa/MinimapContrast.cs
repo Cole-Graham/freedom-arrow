@@ -30,12 +30,14 @@ internal static class MinimapContrast
     // 5 Dec 23:2x Osama "Lat brought up a good point and that is the minimap should not have opacity, it should be solid, but we should make
     // our map almost greyscale so that the colors pop": every class opaque and near grey, and the minimap's backing (MapBG, game alpha 0.63)
     // made an opaque dark grey; the outside-zone image (MapBW) back to full alpha. Checked in game on Vengeance 5 Dec (Dam, 100 %).
-    static readonly (byte r,byte g,byte b,float a)[] Dst={(36,40,35,255),(92,92,90,255),(72,72,70,255),(26,29,36,255)};
-    static readonly Color Ground=new Color(44/255f,45/255f,43/255f,1f);
+    // 5 Dec 23:3x Osama "make the greyscale much darker" / "should be a dark grey so the colors pop against it": about half the brightness, and
+    // the outside-zone image at half brightness too. Checked in game on Vengeance 5 Dec (Dam, 100 %).
+    static readonly (byte r,byte g,byte b,float a)[] Dst={(17,19,17,255),(50,50,49,255),(38,38,37,255),(12,14,18,255)};
+    static readonly Color Ground=new Color(22/255f,23/255f,22/255f,1f),Outside=new Color(0.5f,0.5f,0.5f,1f);
     static void Solid()
     {
         var bg=map.transform.Find("MapBody/MapBG")?.GetComponent<Graphic>();if(bg!=null&&bg.color!=Ground)bg.color=Ground;
-        var bw=map.transform.Find("MapBody/MapContent/MapBW")?.GetComponent<Graphic>();if(bw!=null&&bw.color.a!=1f){var c=bw.color;c.a=1f;bw.color=c;}
+        var bw=map.transform.Find("MapBody/MapContent/MapBW")?.GetComponent<Graphic>();if(bw!=null&&bw.color!=Outside)bw.color=Outside;
     }
     // 5 Dec 18:2x Osama "make the unit dots just a little bit bigger" / "the blue box gets blended into the rest of the map. Maybe it needs a sliver
     // of a border?": the unit markers are drawn by the game's compute shader into DynamicStuffImage (one RawImage), so eight black copies of that
