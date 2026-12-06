@@ -1437,6 +1437,8 @@ if _lsw:
        and not [r for r in _WA.values() if r and r['AmmunitionId'] in {x['Id'] for x in _t2} and r['UnitId'] not in {u for u,v in U.items() if v and v.get('HUDName') in ('Land Sword II','Land Sword II v2')}],   # + the v2 Arsenal-comparison copy (4 Dec)
        ('TC-2 SAM 750 / 375, Land Sword II only',[(x['Id'],x['MaxSpeed'],x['Acceleration']) for x in _t2]))
     print('TC-2 SAM',[(x['Id'],x['MaxSpeed'],x['Acceleration'],x['BurnTime']) for x in _t2])
+# ---------- Ground anti-air price cut (Lateralus 5 Dec 21:1x, 'queue it up'; sheet 1yBX69K2). See lateralus/aa_price_1205.py.
+import aa_price_1205;aa_price_1205.apply(t,g,ok,rec)
 # ---------- Chinese descriptions for the Medium CAB, Light CAB and Amphibious CAB (SmallWD, localization team, 3 Dec 2026 20:3x PST, thread
 # 1578265945716293744). See smallwd_spec_zh_1203.py.
 import smallwd_spec_zh_1203;smallwd_spec_zh_1203.apply(t,g,ok,rec)
