@@ -69,6 +69,7 @@ static unsafe class Dazzler
         laserIds=j["laserWeapons"]?.AsArray().Select(x=>x!.GetValue<int>()).ToHashSet()??new();
         laserNames=j["laserWeaponNames"]?.AsArray().Select(x=>x!.GetValue<string>()).ToHashSet()??new();
         cardIcon=j["cardIcon"]?.GetValue<string>();
+        LaserLoop.Install(j,root);   // LY-1 beam sound (Lateralus 6 Dec 2026), see LaserLoop.cs
         // Arsenal card (Osama 03:5x: "on the unit card, where it displays APS, I want it to display this icon instead without ammo count").
         if(!string.IsNullOrEmpty(cardIcon))
         {
@@ -239,12 +240,14 @@ static unsafe class Dazzler
     {
         Volatile.Write(ref ready,new HashSet<ulong>());listedKeys=new();
         try{if(world!=null&&!world._isDisposed){unitSet?.Dispose();weaponSet?.Dispose();}}catch{}
+        LaserLoop.StopAll();
         world=null;unitSet=null;weaponSet=null;lasers.Clear();laserFired.Clear();laserShots.Clear();laserMags.Clear();listed.Clear();lastCount.Clear();lastHit.Clear();boxLogged.Clear();next=nextScan=0;
         foreach(var b in live)Drop(b);live.Clear();
     }
     public static void LateUpdate()
     {
         if(live.Count>0)FadeBeams();   // also after a failure, so no beam is left on screen (dev.21 test)
+        LaserLoop.Update();            // every frame: beam sound fades and distance
         if(!enabled||failed)return;
         if(!Runtime.IsApplied||!Conquest.Prototype.DiagnosticSceneActive){Volatile.Write(ref ready,new HashSet<ulong>());return;}
         float now=Time.time;if(now<next)return;next=now+period;
@@ -335,6 +338,8 @@ static unsafe class Dazzler
     // One laser beam from the unit's head to the weapon's current target.
     static void LaserBeam(Entity e,Entity u,ulong uk,float now)
     {
+        if(LaserLoop.Wants(NativeEcs.Read<WeaponComponent>(e)?.WeaponInfo?.HUDName))   // the loop counts every shot, with or without a target
+            LaserLoop.Shot(uk,NativeEcs.Property<TransformComponent,Vector3>(u,"Position"),Time.time);
         var t=e.Has<TargetComponent>()?NativeEcs.Field<TargetComponent,Entity>(e,"Target"):default;
         if(!t.IsAlive||!t.Has<TransformComponent>()){if(laserNoTarget++<20)DiagnosticLog.Write("dazzler_laser_no_target",new{t=now,unit=uk.ToString("X16"),hasTarget=e.Has<TargetComponent>()});return;}
         var head=NativeEcs.Property<TransformComponent,Vector3>(u,"Position")+Vector3.up*headHeight;
