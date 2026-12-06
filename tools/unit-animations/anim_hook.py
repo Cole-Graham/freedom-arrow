@@ -26,6 +26,7 @@ from fam import split_fam                      # noqa: E402  focolate's FAM spli
 from paint_materials import repair_paint, PAINT_ATLASES  # noqa: E402
 
 DLL = 'Mods/FAUnitAnimationPivots.dll'
+FIX_DLL_HELD = True
 FIX_DLL = 'Mods/FA099bAnimationFix.dll'   # focolate's kit 1.2.8 (2 Dec): wheel roll, muzzle flash, tracers; pairs with the pivots DLL
 FAM = 'UserData/FAModels/'
 MJ = FAM + 'models.json'
@@ -343,7 +344,10 @@ def apply(override, z, drops, dev, scratch, store=STORE):
             if FAM + f in override: del override[FAM + f]
             if FAM + f in names and FAM + f not in drops: gone.append(FAM + f)
         override[DLL] = (HERE / 'FAUnitAnimationPivots.dll').read_bytes()
-        if kit.get('applied'): override[FIX_DLL] = (HERE / 'FA099bAnimationFix.dll').read_bytes()
+        # Held from 0.9.11-dev.28 (Lateralus 5 Dec 22:2x "build a dev build without it"): its VfxHandler.Place sets
+        # _parentLocalOffset on pooled effects and the game never clears it, so reused flashes, tracers and missile
+        # exhausts can be placed rotated. A/B test; the kit's meshes and the pivots DLL stay.
+        if kit.get('applied') and not FIX_DLL_HELD: override[FIX_DLL] = (HERE / 'FA099bAnimationFix.dll').read_bytes()
         override[SIDE] = (json.dumps({'align': align, 'moved': moved}, indent=1, ensure_ascii=False, sort_keys=True) + '\n').encode()
         gone = [n for n in gone if n not in override]
         drops[:] = [n for n in drops if n not in override]
