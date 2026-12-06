@@ -26,8 +26,8 @@ static class MissileDeconflict
 {
     const float Period=0.1f;const int MaxLog=300;
     [StructLayout(LayoutKind.Sequential,Pack=4)] struct NullableEntity{public byte HasValue;public byte P1,P2,P3;public int Lo,Hi;}
-    sealed class Shot{public Entity Missile,Launcher,Target;public ulong Unit;public bool Patriot;public float Eta;}
-    static World world;static EntitySet launchers;static bool failed;static float next,nextMetrics;static int logged;
+    sealed class Shot{public Entity Missile,Launcher,Target;public ulong Unit;public bool Patriot;public float Eta,Speed;}
+    static World world;static EntitySet launchers,projectiles;const float Reach=2f;static bool failed;static float next,nextMetrics;static int logged;
     static long shared,switches,noAlternative,notFirst;
     // What the scan saw since the last metrics line (dev.23 test showed 0 shared targets; these say why).
     static int maxLaunchersGuiding,maxGuided,maxOnMissileTargets,maxNonMissileTargets,maxPerTarget,maxUnitsPerTarget;
@@ -39,11 +39,12 @@ static class MissileDeconflict
     {
         if(Unsafe.SizeOf<Entity>()!=8)throw new InvalidOperationException("Entity layout changed");
         if(!NativeEcs.Compiled<ActiveGuidanceComponent>()||!NativeEcs.Compiled<SeekerComponent>())throw new InvalidOperationException("component getter not compiled");
-        MelonLogger.Msg("FREEDOM_ARROW_MISSILE_DECONFLICT installed: a Patriot missile that shares a missile target with another unit's interceptor and would arrive later switches to a free missile target its launcher tracks (never aircraft)");
+        MelonLogger.Msg("FREEDOM_ARROW_MISSILE_DECONFLICT installed: a Patriot missile that shares a missile target with another unit's interceptor and would arrive later switches to a free missile within 2 s of flight in its seeker cone (never aircraft)");
         DiagnosticLog.Write("missile_deconflict_installed",new{period=Period});
     }
 
     static bool Projectile(Entity e)=>e.IsAlive&&e.Has<UnitComponent>()&&AaCooldownPolicy.ProjectileType((int)NativeEcs.Read<UnitComponent>(e).UnitData.Type);
+    static object Side(Entity e){try{return NativeEcs.Read<UnitComponent>(e).Owner?.TeamSide;}catch{return null;}}
     static bool IsPatriot(WeaponComponent w){var i=w?.WeaponInfo;return i!=null&&(i.Id==2900032||(i.Name??"").IndexOf("Patriot",StringComparison.OrdinalIgnoreCase)>=0);}
 
     public static void LateUpdate()
@@ -57,9 +58,10 @@ static class MissileDeconflict
             if(current==null||current._isDisposed)return;
             if(world==null||world.Pointer!=current.Pointer)
             {
-                try{launchers?.Dispose();}catch{}
+                try{launchers?.Dispose();projectiles?.Dispose();}catch{}
                 world=current;lastPos.Clear();switched.Clear();
                 launchers=world.GetEntities().With<ActiveGuidanceComponent>().With<WeaponComponent>().AsSet();
+                projectiles=world.GetEntities().With<UnitComponent>().With<ShootPriorityComponent>().AsSet();
             }
             // Every guided interceptor missile in flight, grouped by its missile target.
             var byTarget=new Dictionary<ulong,List<Shot>>();var guidance=new Dictionary<ulong,ActiveGuidanceComponent>();
@@ -82,7 +84,7 @@ static class MissileDeconflict
                     lastPos[mk]=(mp,now);
                     float eta=speed>1?Vector3.Distance(mp,tp)/speed:float.MaxValue;
                     ulong tk=Key(t);if(!byTarget.TryGetValue(tk,out var list))byTarget[tk]=list=new();
-                    list.Add(new Shot{Missile=m,Launcher=l,Target=t,Unit=Key(unit),Patriot=patriot,Eta=eta});
+                    list.Add(new Shot{Missile=m,Launcher=l,Target=t,Unit=Key(unit),Patriot=patriot,Eta=eta,Speed=speed});
                 }
             }
             foreach(var k in lastPos.Keys.Where(k=>!seenMissiles.Contains(k)).ToList())lastPos.Remove(k);
@@ -100,16 +102,23 @@ static class MissileDeconflict
                     if(s==first||!s.Patriot||s.Unit==first.Unit||s.Eta==float.MaxValue||first.Eta==float.MaxValue)continue;   // both speeds measured (one tick after launch)
                     ulong mk=Key(s.Missile);if(switched.Contains(mk))continue;
                     notFirst++;
-                    var g=guidance[Key(s.Launcher)];var targets=g.GetAllSupportedTargets();
-                    Entity best=default;float bestAngle=float.MaxValue;
-                    if(targets!=null)
-                        foreach(var a0 in targets)
-                        {
-                            var a=a0;ulong ak=Key(a);if(ak==tk||byTarget.ContainsKey(ak)||!Projectile(a))continue;
-                            var m=s.Missile;
-                            if(!MissilesHelper.IsTargetWithinSeekerFOV(ref m,ref a,out float angle))continue;
-                            if(angle<bestAngle){bestAngle=angle;best=a;}
-                        }
+                    var g=guidance[Key(s.Launcher)];
+                    // Lateralus 5 Dec 19:5x ("widen it to within 2s of flight"): the launcher's own tracked targets were only the shared one (dev.24:
+                    // 20 checks, 0 alternatives). Candidates are now any missile of the same side as the old target that no interceptor is chasing,
+                    // inside this missile's seeker cone and within 2 s of flight at its measured speed.
+                    var mpos=NativeEcs.Read<ViewComponent>(s.Missile).transform.position;float reach=s.Speed*Reach;
+                    var enemy=Side(s.Target);
+                    Entity best=default;float bestAngle=float.MaxValue,bestDist=0;
+                    var pa=projectiles._entities;int pc=Math.Min(projectiles.Count,pa?.Length??0);
+                    for(int j=0;j<pc;j++)
+                    {
+                        var a=pa[j];ulong ak=Key(a);if(ak==tk||byTarget.ContainsKey(ak)||!Projectile(a)||!a.Has<ViewComponent>())continue;
+                        if(enemy!=null&&!Equals(Side(a),enemy))continue;   // boxed TeamSide: compare by value
+                        float d=Vector3.Distance(mpos,NativeEcs.Read<ViewComponent>(a).transform.position);if(d>reach)continue;
+                        var m=s.Missile;
+                        if(!MissilesHelper.IsTargetWithinSeekerFOV(ref m,ref a,out float angle))continue;
+                        if(angle<bestAngle){bestAngle=angle;best=a;bestDist=d;}
+                    }
                     if(bestAngle==float.MaxValue){noAlternative++;continue;}
                     var missile=s.Missile;var old=s.Target;
                     g.ChangeMissileTarget(ref missile,ref best);
@@ -118,7 +127,7 @@ static class MissileDeconflict
                     switched.Add(mk);switches++;
                     byTarget.TryAdd(Key(best),new List<Shot>{s});
                     if(logged++<MaxLog)DiagnosticLog.Write("missile_deconflict_switch",new{t=now,missile=mk.ToString("X16"),launcherUnit=s.Unit.ToString("X16"),
-                        oldTarget=tk.ToString("X16"),newTarget=Key(best).ToString("X16"),angle=bestAngle,etaThis=s.Eta,etaFirst=first.Eta,firstUnit=first.Unit.ToString("X16"),interceptorsOnOld=list.Count});
+                        oldTarget=tk.ToString("X16"),newTarget=Key(best).ToString("X16"),angle=bestAngle,distance=bestDist,reach,etaThis=s.Eta,etaFirst=first.Eta,firstUnit=first.Unit.ToString("X16"),interceptorsOnOld=list.Count});
                 }
             }
             if(now>=nextMetrics)
@@ -136,5 +145,5 @@ static class MissileDeconflict
             MelonLogger.Error("FREEDOM_ARROW_MISSILE_DECONFLICT_FAILED: vanilla missile guidance for this session. "+e.Message);
         }
     }
-    public static void SceneChanged(){try{launchers?.Dispose();}catch{}launchers=null;world=null;lastPos.Clear();switched.Clear();}
+    public static void SceneChanged(){try{launchers?.Dispose();projectiles?.Dispose();}catch{}launchers=null;projectiles=null;world=null;lastPos.Clear();switched.Clear();}
 }
