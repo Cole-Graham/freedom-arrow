@@ -45,13 +45,17 @@ internal static class MinimapContrast
     // 5 Dec 19:1x Osama "the border is too thic, it should be white not black": offset halved to 0.6, and the copies drawn white. The image is
     // UI/Default (texture x tint), and a vertex tint cannot go above 1, so the copies use their own material with _Color 50: every channel of a
     // coloured marker saturates to white, alpha unchanged. Checked in game on Vengeance 5 Dec (Dam, 150 %).
-    const float RimOffset=0.6f;
+    // 5 Dec 19:3x Osama "as thin as it can be and be on the outside of the box not the inside": the 300x300 unit image was drawn with bilinear
+    // filtering, so each marker had a soft edge and the white showed through it, inside the box. The image is now point-filtered (crisp box
+    // edge) and the copies move 0.67 map units = 1 screen pixel at 150 % on a 1080 canvas, so the rim is one pixel, outside. Checked in game 5 Dec.
+    const float RimOffset=0.67f;
     static Material rimMat;
     static void Rim()
     {
         var d=map.transform.Find("MapBody/MapContent/DynamicStuffImage");
         if(d==null||d.parent.Find("FA unit rim")!=null)return;
         var at=d.GetComponent<RectTransform>().anchoredPosition;int i0=d.GetSiblingIndex();
+        var tex=d.GetComponent<RawImage>()?.texture;if(tex!=null)tex.filterMode=FilterMode.Point;
         if(rimMat==null||rimMat.WasCollected){rimMat=new Material(d.GetComponent<Graphic>().materialForRendering){name="FA unit rim"};rimMat.SetColor("_Color",new Color(50f,50f,50f,1f));}
         foreach(var off in new[]{new Vector2(1,0),new Vector2(-1,0),new Vector2(0,1),new Vector2(0,-1),new Vector2(1,1),new Vector2(-1,-1),new Vector2(1,-1),new Vector2(-1,1)})
         {
