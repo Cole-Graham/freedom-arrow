@@ -92,7 +92,10 @@ static class MissileDeconflict
             maxOnMissileTargets=Math.Max(maxOnMissileTargets,onMissile);maxNonMissileTargets=Math.Max(maxNonMissileTargets,nonMissile);
             foreach(var l2 in byTarget.Values){maxPerTarget=Math.Max(maxPerTarget,l2.Count);maxUnitsPerTarget=Math.Max(maxUnitsPerTarget,l2.Select(x=>x.Unit).Distinct().Count());}
             // Shared targets: interceptors from two or more units.
-            foreach(var (tk,list) in byTarget)
+            // dev.25 test: adding the new target to byTarget inside this loop threw 'Collection was modified' after the first switch and
+            // turned the module off for the session. New targets go to a separate claimed set.
+            var claimed=new HashSet<ulong>();
+            foreach(var (tk,list) in byTarget.ToList())
             {
                 if(list.Select(s=>s.Unit).Distinct().Count()<2)continue;
                 shared++;
@@ -112,7 +115,7 @@ static class MissileDeconflict
                     var pa=projectiles._entities;int pc=Math.Min(projectiles.Count,pa?.Length??0);
                     for(int j=0;j<pc;j++)
                     {
-                        var a=pa[j];ulong ak=Key(a);if(ak==tk||byTarget.ContainsKey(ak)||!Projectile(a)||!a.Has<ViewComponent>())continue;
+                        var a=pa[j];ulong ak=Key(a);if(ak==tk||byTarget.ContainsKey(ak)||claimed.Contains(ak)||!Projectile(a)||!a.Has<ViewComponent>())continue;
                         if(enemy!=null&&!Equals(Side(a),enemy))continue;   // boxed TeamSide: compare by value
                         float d=Vector3.Distance(mpos,NativeEcs.Read<ViewComponent>(a).transform.position);if(d>reach)continue;
                         var m=s.Missile;
@@ -125,7 +128,7 @@ static class MissileDeconflict
                     OverkillScoringSystem.RemoveMissileScore(ref missile,ref old);
                     NativeEcs.RetargetMissile(missile,best);
                     switched.Add(mk);switches++;
-                    byTarget.TryAdd(Key(best),new List<Shot>{s});
+                    claimed.Add(Key(best));
                     if(logged++<MaxLog)DiagnosticLog.Write("missile_deconflict_switch",new{t=now,missile=mk.ToString("X16"),launcherUnit=s.Unit.ToString("X16"),
                         oldTarget=tk.ToString("X16"),newTarget=Key(best).ToString("X16"),angle=bestAngle,distance=bestDist,reach,etaThis=s.Eta,etaFirst=first.Eta,firstUnit=first.Unit.ToString("X16"),interceptorsOnOld=list.Count});
                 }
