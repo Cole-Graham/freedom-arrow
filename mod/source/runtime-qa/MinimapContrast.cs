@@ -19,7 +19,21 @@ internal static class MinimapContrast
     // (forest 75 -> 150, roads 148 -> 215, water 45 -> 120 of 255; buildings already opaque). Checked in game on Vengeance 5 Dec.
     // 5 Dec 17:1x Osama "Why are the colors look so saturated ... I thought we went back to the original colors": at the higher opacity the game hues
     // read as saturated, so each hue is moved 55% toward its own grey (preview work/minimap-contrast-1205/Dam_desat.jpg, option C).
-    static readonly (byte r,byte g,byte b,float a)[] Dst={(101,114,80,150),(177,172,168,215),(137,138,132,255),(15,13,70,120)};
+    // 5 Dec 17:2x Osama "try C for now but it really has to be a lot more see through ... I mean see through in game": same C hues, opacity lowered
+    // (forest 95, roads 165, buildings 190, water 75 of 255), and the minimap's own dark backing (MapBG, alpha 0.63) and grey outside-zone image
+    // (MapBW) at half alpha, so the battlefield shows through. Zone and unit markers are separate images and stay solid. Checked in game 5 Dec.
+    static readonly (byte r,byte g,byte b,float a)[] Dst={(101,114,80,95),(177,172,168,165),(137,138,132,190),(15,13,70,75)};
+    const float BackingAlpha=0.5f;
+    static readonly System.Collections.Generic.Dictionary<System.IntPtr,float> backing=new();
+    static void SeeThrough()
+    {
+        foreach(var nm in new[]{"MapBody/MapBG","MapBody/MapContent/MapBW"})
+        {
+            var g=map.transform.Find(nm)?.GetComponent<Graphic>();if(g==null)continue;
+            if(!backing.TryGetValue(g.Pointer,out var a0)){a0=g.color.a;backing[g.Pointer]=a0;}
+            var c=g.color;if(c.a!=a0*BackingAlpha){c.a=a0*BackingAlpha;g.color=c;}
+        }
+    }
     const float Every=1f;
     static float next;
     static Texture done;
@@ -27,7 +41,7 @@ internal static class MinimapContrast
     static Texture2D lastTex;
     static bool off;
     static MiniMapBehaviour map;
-    public static void SceneChanged(){done=null;next=0;lastSrc=System.IntPtr.Zero;map=null;if(lastTex!=null)UnityEngine.Object.Destroy(lastTex);lastTex=null;}
+    public static void SceneChanged(){done=null;next=0;lastSrc=System.IntPtr.Zero;map=null;backing.Clear();if(lastTex!=null)UnityEngine.Object.Destroy(lastTex);lastTex=null;}
     public static void LateUpdate()
     {
         if(off||!Runtime.InBattle||Time.unscaledTime<next)return;
@@ -36,6 +50,7 @@ internal static class MinimapContrast
         {
             if(map==null||map.WasCollected)map=UnityEngine.Object.FindObjectOfType<MiniMapBehaviour>();   // one search per scene, not every second
             if(map==null)return;
+            SeeThrough();
             var img=map._mapImageActiveZone;
             var src=img?.texture;
             if(src==null||(done!=null&&src.Pointer==done.Pointer))return;
