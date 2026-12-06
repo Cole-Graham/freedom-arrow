@@ -79,6 +79,7 @@ public class Runtime : MelonMod
         AaCooldown.LateUpdate();
         SpaagWeapons.LateUpdate();
         SameUnitClaim.LateUpdate();
+        MissileDeconflict.LateUpdate();
         Dazzler.LateUpdate();
         PlaneSale.LateUpdate();
         ServerMoney.LateUpdate();
@@ -107,6 +108,7 @@ public class Runtime : MelonMod
         AaCooldown.SceneChanged();
         SpaagWeapons.SceneChanged();
         SameUnitClaim.SceneChanged();
+        MissileDeconflict.SceneChanged();
         AirStun.SceneChanged();
         Dazzler.SceneChanged();
         PlaneSale.SceneChanged();
@@ -233,6 +235,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_PROJECTILE_HEALTH_FAILED: not installed; projectiles keep 1 HP. "+e.Message); }
         try { SameUnitClaim.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SAME_UNIT_CLAIM_FAILED: not installed; native targeting. "+e.Message); }
+        try { MissileDeconflict.Install(); }   // 5 Dec 2026 (Lateralus): later Patriot missile on a shared missile target switches to a free one
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MISSILE_DECONFLICT_FAILED: not installed; vanilla missile guidance. "+e.Message); }
         try { AirStun.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_AIR_STUN_FAILED: not installed; no air stun. "+e.Message); }
         try { TurretDiag.Install(HarmonyInstance,Root); }
