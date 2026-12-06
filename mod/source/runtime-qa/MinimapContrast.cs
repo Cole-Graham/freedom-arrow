@@ -38,7 +38,7 @@ internal static class MinimapContrast
     // 6 Dec 00:4x Osama/Lateralus liked a warmer, lighter, muted version: "we want low contrast, its the level of lighting we're differing about":
     // warm base, 35% colour kept, low contrast (Gain 0.45) and brightness halfway (Dam median 33 of 255; work/minimap-filter-1206/filt2.py).
     static readonly float[] Base={60f,56f,47f},GroundRgb={35f,33f,28f};
-    const float Sat=0.35f,Gain=0.45f;
+    const float Sat=1f,Gain=0.45f;   // 6 Dec 00:5x Osama "can we try giving the map a bit more color again": the original's full colour (was 35%)
     static readonly Color Ground=new Color(35/255f,33/255f,28/255f,1f),Outside=new Color(0.5f,0.5f,0.5f,1f);
     static void Solid()
     {
