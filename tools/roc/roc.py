@@ -623,6 +623,7 @@ def apply(t, g, ok, rec):
            (name, 'base armour readback, add-on kit unchanged'))
         res[name]['base_armor'] = {'row': kit['base'], 'was': was, 'now': BASE_ARMOR['values']}
     air_late()   # aircraft loadouts added after 1 Dec (F-16V Super Air Superiority): last, so no ROC option ID moves
+    global AIR_STAGE; AIR_STAGE = air_late   # later loadout stages, called by roc_hook.py after every other ROC script (F-5E Strike, Tim 5 Dec)
     hg = UPGRADE_ADD; u = res[hg['card']]['unit']; M_, O_ = t['ModificationsJson'], t['OptionsJson']
     ok(M_[hg['mod']]['UIName'] == 'Custom_Slot_Modernization' and O_[hg['option']]['ModificationId'] == hg['mod'] and t['Units'][u]['Stealth'] == 1.0
        and not any(o.get('StealthOverride') for m in rows('ModificationsJson', UnitId=u) for o in rows('OptionsJson', ModificationId=m['Id'])), (hg['card'], 'upgrade slot template, stealth 1.0, no stealth option yet'))

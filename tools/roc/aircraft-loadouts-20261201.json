@@ -156,6 +156,15 @@
             "AIM-9": 2,
             "AGM-65": 4
           }
+        },
+        {
+          "name": "Strike",
+          "stores": {
+            "AIM-9": 2,
+            "Mk82 Snakeye": 4
+          },
+          "late": "after-aacv-1205",
+          "source": "Tim Gery 5 Dec: https://discord.com/channels/1566969627743879208/1576878890939453490 (#roc, \"Add a new loadout for the F-5E: Strike 2x AIM-9 4x Mk 82 Snakeye\")"
         }
       ]
     },

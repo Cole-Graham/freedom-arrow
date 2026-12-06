@@ -52,6 +52,14 @@ Tim Gery, 4 December, `load_out_1.pdf` in #roc, after the IDF split into two car
 - **Price:** Tim gave none. The script uses existing donor option prices: vanilla 2x AIM-260 = 60 pts (F-22, YF-23) in place of the F-16C's 4x AIM-120 = 60 pts, so 105 − 60 + 120 = 165.
 - Upgrades (ECM pod, stealth coating), base card, 115 pts and 2 cards a deck stay the same on both. Code: `tools/roc/fck1_loadouts_1205.py`.
 
+## F-5E Strike (5 December)
+
+Tim Gery, 5 December, #roc: "Add a new loadout for the F-5E: Strike, 2x AIM-9, 4x Mk 82 Snakeye". Basis: read from generated game data; theoretical, not yet proven in a game.
+
+- Sixth F-5E package, option 28110: 2 AIM-9 on the wingtips, one Mk82 Snakeye on each of pylons 1-4.
+- Price 75 pts, provisional: 2x AIM-9 25 (F-16C) + 4x Snakeye 50 (AV-8B 2x 25 twice; the game's 4x Snakeye price is also 50 on the AV-8B and F/A-18D). Snakeye price quotes now include the AV-8B, as Mk82 already did; the F-16A Low Altitude Strike (12 Snakeye) stays 120.
+- Made after every other ROC row (stage `after-aacv-1205`, called from `roc_hook.py`), so no ROC option ID moves.
+
 ## Verification
 
 Basis: read from generated game data; theoretical, not yet proven in a game.

@@ -62,7 +62,8 @@ def apply(t, g, ok, rec, cards):
             ok(bool(turrets), ('store turret donor', name, q))
             visual[name, q] = min(ordinary or turrets)
         quotes = []
-        for m in [r for r in M.values() if r and r['UnitId'] in ({price_src, 160} if name == 'Mk82' else {price_src}) and r['Type'] == 3]:
+        # Mk82 Snakeye too (F-5E Strike, Tim 5 Dec): the F-16C quotes only 6x; the AV-8B's 2x 25 / 4x 50 / 6x 60 are the game's 4x price (F/A-18D 4x = 50).
+        for m in [r for r in M.values() if r and r['UnitId'] in ({price_src, 160} if name in ('Mk82', 'Mk82 Snakeye') else {price_src}) and r['Type'] == 3]:
             for o in rows('OptionsJson', ModificationId=m['Id']):
                 counts = Counter()
                 for f in FIELDS:
@@ -144,10 +145,15 @@ def apply(t, g, ok, rec, cards):
     tu_template = next(iter(TU.values()))
     # Reuse the game's own launcher/turret rows and per-pylon ammunition quantities.
     # Loadouts marked "late" (added after 1 Dec) are made by the function apply returns, which roc.py calls last, so no ROC option ID moves.
+    # Later still: "late": "<stage>" loadouts are made by the same function called with that stage, after every other ROC row (roc_hook.py),
+    # so no option made after the 'late' ones moves either. STAGES gives the build order.
+    STAGES = [False, True, 'after-aacv-1205']
+    stage_of = lambda l: l.get('late', False)
+    ok(all(stage_of(l) in STAGES for a in active for l in a['loadouts']), 'every ROC aircraft loadout stage is known')
     report, mids = {}, {}
     def build(late):
         for a in active:
-            loads = [(i, l) for i, l in enumerate(a['loadouts']) if bool(l.get('late')) == late]
+            loads = [(i, l) for i, l in enumerate(a['loadouts']) if stage_of(l) == late]
             if not loads:continue
             uid = a['unit']
             if not late:mids[uid] = g.add('ModificationsJson', mod_template, {'UnitId': uid, 'Name': 'ROC complete aircraft loadout', 'UIName': 'Custom_Slot_Weapon_package', 'Order': 0, 'ThumbnailFileName': None})
@@ -232,15 +238,16 @@ def apply(t, g, ok, rec, cards):
             ok(U[uid] == unit_before[uid], ('base aircraft unchanged', uid))
             ok(all(O[oid] == o for oid, o in kept_options[uid].items()), ('ECM and targeting choices unchanged', uid))
             mods = rows('ModificationsJson', UnitId=uid, Type=3)
-            ok(len(mods) == 1 and len(rows('OptionsJson', ModificationId=mid)) == len([l for l in a['loadouts'] if late or not l.get('late')]), ('single complete loadout selector', uid))
+            ok(len(mods) == 1 and len(rows('OptionsJson', ModificationId=mid)) == len([l for l in a['loadouts'] if STAGES.index(stage_of(l)) <= STAGES.index(late)]), ('single complete loadout selector', uid))
             ok(sum(bool(o['IsDefault']) for o in rows('OptionsJson', ModificationId=mid)) == 1, ('one default package', uid))
             report.setdefault(str(uid), {'aircraft': a['key'], 'removed_options': removed[uid], 'loadouts': [], 'base_cost': U[uid]['Cost']})['loadouts'] += packages
+            if late not in (False, True):print('ROC AIRCRAFT LOADOUT', late, a['key'], packages)
     build(False)
     for tab, old in before_other.items():
         ok(all(t[tab].get(i) == r for i, r in old.items()), ('other aircraft/units unchanged', tab))
-    late_n = sum(bool(l.get('late')) for a in active for l in a['loadouts'])
-    ok(late_n == 2 and sum(len(a['loadouts']) for a in active) == 24 + late_n and sum(len(r['loadouts']) for r in report.values()) == 24, ('all 24 + late ROC aircraft packages', late_n))
+    late_n = sum(stage_of(l) is True for a in active for l in a['loadouts']);later_n = sum(stage_of(l) not in (False, True) for a in active for l in a['loadouts'])
+    ok(late_n == 2 and later_n == 1 and sum(len(a['loadouts']) for a in active) == 24 + late_n + later_n and sum(len(r['loadouts']) for r in report.values()) == 24, ('all 24 + late ROC aircraft packages', late_n))
     rec['roc_aircraft_loadouts_20261201'] = {'source': spec['source'], 'verified': 'data only; not game tested', 'pricing': 'existing donor option combinations, provisional',
         'equivalents': equivalents, 'held': [a for a in spec['aircraft'] if a not in active], 'aircraft': report}
     print('ROC AIRCRAFT LOADOUTS: 24 packages + 2 late / 5 fighters; TC-2A = HARM, TC-2C speed +25%')
-    return lambda: build(True)
+    return lambda late=True: build(late)

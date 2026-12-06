@@ -44,6 +44,9 @@ def apply(t,g,ok,rec,recheck,version):
             # CM-34 AACV: a copy of the CM-34 with one card in the Support tab (Tim Gery 5 Dec 10:4x #roc): tools/roc/cm34_aacv_1205.py.
             _aa=importlib.util.spec_from_file_location('roc_cm34aacv',ROC.with_name('cm34_aacv_1205.py'));aa=importlib.util.module_from_spec(_aa);_aa.loader.exec_module(aa)
             aa.apply(t,g,ok,rec)
+            # F-5E Strike loadout, 2x AIM-9 + 4x Mk82 Snakeye (Tim Gery 5 Dec 19:4x #roc "Add a new loadout for the F-5E"): an aircraft package of
+            # stage 'after-aacv-1205' in tools/roc/aircraft-loadouts-20261201.json, made here after every other ROC row so no ROC option ID moves.
+            m.AIR_STAGE('after-aacv-1205')
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
