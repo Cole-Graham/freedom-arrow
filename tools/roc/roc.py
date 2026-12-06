@@ -702,7 +702,7 @@ def apply(t, g, ok, rec):
                                                   'OptionPicture': pic, **{f: (tid if j < n else 0) for j, f in enumerate(tf)}})
         wa = rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=wid)
         made.append({'option': o, 'ui': ui, 'cost': cost, 'mounts': n, 'per_mount': wa[0]['Quantity'], 'rounds': n * wa[0]['Quantity'], 'ammo': AM[wa[0]['AmmunitionId']]['HUDName']})
-    ok([(m['rounds'], m['ammo'], m['cost']) for m in made] == [(4, 'AGM-114K Hellfire', 20), (4, 'GBU-54 500lb', 15)]
+    ok([(m['rounds'], m['ammo'], m['cost']) for m in made] == [(8, 'AGM-114K Hellfire', 35), (4, 'GBU-54 500lb', 15)] and made[0]['per_mount'] == 2
        and AM[k]['PenetrationAtMinRange'] == 900.0 and AM[k]['LaunchMarginAngle'] == AM[ma['uav']]['LaunchMarginAngle'] == 85.0, (ma['card'], 'weapons readback', made))
     res[ma['card']]['weapons'] = {'slot': mid, 'ammo_114k': k, 'options': made}
     me = MQ9B_ECM; u = res[me['card']]['unit']; M_, O_, A_ = t['ModificationsJson'], t['OptionsJson'], t['AbilitiesJson']
@@ -1101,9 +1101,11 @@ M41D_FCS = {'card': 'ROC M41D', 'label': 'Fire Control and Optics Upgrade', 'cos
 # Turret0/1 as vanilla option 207; Strike = 4x 'PylonTurret GBU54 x1' 531 on Turret0-3 as vanilla 1555 + 1557. AGM-114K = the MQ-9's UAV
 # Hellfire 47 (steep launch from altitude: LaunchMarginAngle 85, loft) with the warhead of the vanilla AGM-114K 164 (helicopter round). Prices
 # are my pick: 20 = vanilla MQ-9 4x Hellfire (option 207), 15 = vanilla 2x GBU-54 inner 10 + outer 5.
+# Tim Gery 5 Dec 19:5x (#roc): "Light Strike: 8x AGM-114K (Magazine Capacity = 2)" (was 4x): the Hellfire x2 rail 1252 on all four pylons
+# (Turret0-3, as vanilla inner option 207 + outer option 331, 8 Hellfires); price 35 = vanilla 20 + 15. Strike and the option IDs stay.
 MQ9B_ARMS = {'card': 'ROC MQ-9B', 'parent': 103, 'mod': 74, 'none': 332, 'uav': 47, 'k': 164,
              'warhead': ('HUDName', 'Damage', 'TargetType', 'PenetrationAtMinRange', 'PenetrationAtGroundRange', 'HealthAOERadius', 'StressAOERadius'),
-             'options': [('Light Strike: 4x AGM-114K', 1252, 961, 2, 20, 'HELLFIRE_X2'), ('Strike: 4x GBU-54 LJDAM', 531, 375, 4, 15, 'GBU54')]}
+             'options': [('Light Strike: 8x AGM-114K', 1252, 961, 4, 35, 'HELLFIRE_X2'), ('Strike: 4x GBU-54 LJDAM', 531, 375, 4, 15, 'GBU54')]}
 MQ9B_ECM = {'card': 'ROC MQ-9B', 'mod': 302, 'none': 872, 'pod': 873,
             'options': [('Custom_Option_ECM_pod', 31, 30), ('DIRCM', 52, 45)]}
 UPGRADE_ADD = {'card': 'ROC F-16V', 'label': 'Have Glass V', 'cost': 20, 'mod': 494, 'option': 1777, 'picture': 'ECM', 'fields': {'StealthOverride': 0.8}}
