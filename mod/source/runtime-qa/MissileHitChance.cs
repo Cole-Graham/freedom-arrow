@@ -75,7 +75,7 @@ static class MissileHitChance
             int seeker=(int)ammoInfo.Seeker;
             if(stressMultiplier!=1f&&(seeker==10||seeker==50))
             {
-                if(++exemptLogged<=200)MelonLogger.Msg($"FREEDOM_ARROW_MISSILE_STRESS ammo {ammoInfo.Id} seeker {seeker} stress {stressMultiplier:0.###} -> 1");
+                if(Runtime.DevBuild&&++exemptLogged<=200)MelonLogger.Msg($"FREEDOM_ARROW_MISSILE_STRESS ammo {ammoInfo.Id} seeker {seeker} stress {stressMultiplier:0.###} -> 1");
                 stressMultiplier=1f;
             }
             float accuracy=ammoInfo.DispersionHorizontalRadius,resist=ammoInfo.DispersionVerticalRadius;
@@ -98,7 +98,7 @@ static class MissileHitChance
                 }
             }
             __result=result;
-            if(kind!="ai"&&++logged<=MaxLog)
+            if(Runtime.DevBuild&&kind!="ai"&&++logged<=MaxLog)
             {
                 string who="";
                 try{who=Target(current,out var t)?$" missile {Id(current)} target {Id(t)} {Flares(t)}":$" missile {Id(current)} target none";}catch{}

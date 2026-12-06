@@ -280,6 +280,7 @@ public class Runtime : MelonMod
         try { ChinaVoice.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_CHINA_VOICE_FAILED: not installed; China units use their preset voices. "+e.Message); }
         if(!DevBuild) MelonLogger.Msg("FREEDOM_ARROW_AA_LOG off: dev builds only (per-frame AA observer, 1.5 MB per 8 min of battle)");
+        if(!DevBuild) MelonLogger.Msg("FREEDOM_ARROW_MISSILE_LOG off: dev builds only (per-event intercept lead, hit-chance, missile result, deconflict, same-unit claim, AA cooldown and SEAD lines; install lines and end-of-session summaries stay)");
         else try { GroundAaLog.Install(Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_AA_LOG_FAILED: not installed; gameplay unchanged. "+e.Message); }
         try { InterceptLead.Install(); }

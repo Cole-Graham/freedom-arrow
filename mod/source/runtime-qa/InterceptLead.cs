@@ -301,6 +301,7 @@ internal static unsafe class InterceptLead
     }
     static void Record(Scope call,string reason,InterceptLeadPolicy.Solution native,InterceptLeadPolicy.Result? result)
     {
+        if(!Runtime.DevBuild)return;
         if(logged+samples.Count>=MaxSamples||samples.Count>=512){dropped++;return;}
         var r=result.GetValueOrDefault();
         samples.Enqueue(new(call.Time,call.Target,call.WeaponId,call.AmmoId,call.TargetType,call.HistoryInterval,result.HasValue?r.Acceleration:call.Acceleration,
@@ -326,7 +327,7 @@ internal static unsafe class InterceptLead
                 hist=s.HistoryCount,histS=MathF.Round(s.HistoryInterval,3),vel=R(s.Velocity),acc=R(s.Acceleration),nat=R(s.Before),cor=R(s.After),
                 tNat=MathF.Round(s.BeforeTime,3),tCor=MathF.Round(s.AfterTime,3),it=s.Iterations,lim=s.Limited});
         }
-        if(Time.time>=nextSummary)
+        if(Runtime.DevBuild&&Time.time>=nextSummary)
         {
             nextSummary=Time.time+5;
             DiagnosticLog.Write("intercept_lead_summary",new{t=Time.time,eligible,applied,off,logged,dropped,tracked,

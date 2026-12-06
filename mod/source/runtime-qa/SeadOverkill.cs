@@ -67,7 +67,7 @@ static class SeadOverkill
                 }
                 if(!r.Sead)continue;
                 held++;
-                if(logged>=MaxLog)continue;
+                if(!Runtime.DevBuild||logged>=MaxLog)continue;
                 var target=h.Target;if(!target.IsAlive)continue;
                 int inFlight=SeadInFlight(target);
                 string name="";try{name=NativeEcs.Read<UnitComponent>(target).UnitData?.Name??"";}catch{}

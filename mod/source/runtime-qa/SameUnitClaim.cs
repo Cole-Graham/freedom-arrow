@@ -218,7 +218,7 @@ static class SameUnitClaim
                 var t=Target(l.E);if(!t.IsAlive)continue;ulong tk=Key(t);
                 if(!claims.TryGetValue(tk,out var cl)||!cl.Exists(c=>c.Item1==l.Unit&&c.Item3&&c.Item2!=l.Key))continue;
                 hold.Add(l.Key);
-                if(!holding.Contains((l.Key,tk))&&dropLogs++<500)DiagnosticLog.Write("same_unit_claim_gun_hold",new{t=now,weapon=l.Key.ToString("X16"),target=tk.ToString("X16")});
+                if(Runtime.DevBuild&&!holding.Contains((l.Key,tk))&&dropLogs++<500)DiagnosticLog.Write("same_unit_claim_gun_hold",new{t=now,weapon=l.Key.ToString("X16"),target=tk.ToString("X16")});
             }
             holding.Clear();foreach(var l in listed)if(hold.Contains(l.Key)){var t=Target(l.E);holding.Add((l.Key,Key(t)));}
             Volatile.Write(ref holdGuns,hold);
@@ -230,9 +230,9 @@ static class SameUnitClaim
             {
                 if(lastBlockLog.TryGetValue((b.Target,b.Caller),out var at)&&now-at<1)continue;
                 lastBlockLog[(b.Target,b.Caller)]=now;
-                if(blockLogs++<2000)DiagnosticLog.Write("same_unit_claim_block",new{t=now,target=b.Target.ToString("X16"),weapon=b.Caller.ToString("X16"),claimBy=b.Missile?"missile_in_flight":"gun_firing"});
+                if(Runtime.DevBuild&&blockLogs++<2000)DiagnosticLog.Write("same_unit_claim_block",new{t=now,target=b.Target.ToString("X16"),weapon=b.Caller.ToString("X16"),claimBy=b.Missile?"missile_in_flight":"gun_firing"});
             }
-            if(now>=nextMetrics){nextMetrics=now+5;DiagnosticLog.Write("same_unit_claim_metrics",new{t=now,weapons=listed.Count,claims=claims.Count,claimsSeen,guidanceClaims,seekerClaims,shooterClaims,gunClaims,targetingMeFlips=Volatile.Read(ref flips),gunHeldFrames=Volatile.Read(ref drops),blocks=Volatile.Read(ref blocks)});}
+            if(now>=nextMetrics){nextMetrics=now+5;if(Runtime.DevBuild)DiagnosticLog.Write("same_unit_claim_metrics",new{t=now,weapons=listed.Count,claims=claims.Count,claimsSeen,guidanceClaims,seekerClaims,shooterClaims,gunClaims,targetingMeFlips=Volatile.Read(ref flips),gunHeldFrames=Volatile.Read(ref drops),blocks=Volatile.Read(ref blocks)});}
         }
         catch(Exception x){failed=true;Volatile.Write(ref frame,new(0,new(),new()));DiagnosticLog.Write("same_unit_claim_failed",new{error=x.ToString()});MelonLogger.Error("FREEDOM_ARROW_SAME_UNIT_CLAIM_FAILED: native targeting. "+x.Message);}
     }

@@ -148,14 +148,14 @@ static class MissileDeconflict
                     NativeEcs.RetargetMissile(missile,best);
                     switched.Add(mk);switches++;
                     claimed.Add(Key(best));
-                    if(logged++<MaxLog)DiagnosticLog.Write("missile_deconflict_switch",new{t=now,launcherGuided=g!=null,missile=mk.ToString("X16"),launcherUnit=s.Unit.ToString("X16"),
+                    if(Runtime.DevBuild&&logged++<MaxLog)DiagnosticLog.Write("missile_deconflict_switch",new{t=now,launcherGuided=g!=null,missile=mk.ToString("X16"),launcherUnit=s.Unit.ToString("X16"),
                         oldTarget=tk.ToString("X16"),newTarget=Key(best).ToString("X16"),angle=bestAngle,distance=bestDist,reach,etaThis=s.Eta,etaFirst=first.Eta,firstUnit=first.Unit.ToString("X16"),interceptorsOnOld=list.Count});
                 }
             }
             if(now>=nextMetrics)
             {
                 nextMetrics=now+5;
-                DiagnosticLog.Write("missile_deconflict_metrics",new{t=now,sharedTargetChecks=shared,laterMissiles=notFirst,switches,noAlternative,tracked=lastPos.Count,
+                if(Runtime.DevBuild)DiagnosticLog.Write("missile_deconflict_metrics",new{t=now,sharedTargetChecks=shared,laterMissiles=notFirst,switches,noAlternative,tracked=lastPos.Count,
                     maxLaunchersGuiding,maxGuidedMissiles=maxGuided,maxOnMissileTargets,maxOnAircraftOrOther=maxNonMissileTargets,maxInterceptorsOnOneTarget=maxPerTarget,maxUnitsOnOneTarget=maxUnitsPerTarget,maxSeekerOnlyInterceptors=maxSeekerOnly});
                 maxSeekerOnly=0;maxLaunchersGuiding=maxGuided=maxOnMissileTargets=maxNonMissileTargets=maxPerTarget=maxUnitsPerTarget=0;
             }

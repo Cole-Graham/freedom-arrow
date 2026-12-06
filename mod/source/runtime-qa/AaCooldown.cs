@@ -161,7 +161,7 @@ static class AaCooldown
             }
             // Stamp from the START of collection: a slow collection expires rather than becoming fresh again.
             Volatile.Write(ref frame,new(Stopwatch.GetTimestamp()-(long)(clock.Elapsed.TotalSeconds*Stopwatch.Frequency),ground,targets));
-            if(now>=nextSampleLog&&targets.Count>0)
+            if(Runtime.DevBuild&&now>=nextSampleLog&&targets.Count>0)
             {
                 nextSampleLog=now+1;
                 DiagnosticLog.Write("aa_cooldown_sample",new{t=now,targets=targets.Select(pair=>new{
@@ -172,12 +172,12 @@ static class AaCooldown
             }
             int flushed=0;
             while(flushed++<32&&Corrected.TryDequeue(out var c))
-                if(reported++<1000)DiagnosticLog.Write("aa_cooldown_reservation",new{t=now,target=c.Target.ToString("X16"),caller=c.Caller.ToString("X16"),shadow,
+                if(Runtime.DevBuild&&reported++<1000)DiagnosticLog.Write("aa_cooldown_reservation",new{t=now,target=c.Target.ToString("X16"),caller=c.Caller.ToString("X16"),shadow,
                     reason="All other registered future contributors clearly late; no incoming/airborne protection in fresh snapshot"});
             if(now>=nextMetrics)
             {
                 nextMetrics=now+5;
-                DiagnosticLog.Write("aa_cooldown_metrics",new{t=now,shadow,targets=targets.Count,observedProjectiles=observed,unknownDeadlines,weapons=wc,groundWeapons=ground.Count,
+                if(Runtime.DevBuild)DiagnosticLog.Write("aa_cooldown_metrics",new{t=now,shadow,targets=targets.Count,observedProjectiles=observed,unknownDeadlines,weapons=wc,groundWeapons=ground.Count,
                     invocations=Volatile.Read(ref invocations),wouldCorrect=Volatile.Read(ref wouldCorrect),corrections=Volatile.Read(ref corrections),
                     workMs=clock.Elapsed.TotalMilliseconds,scope="Conservative all-late rule; mixed reservations and unknown estimates retain native behavior"});
             }

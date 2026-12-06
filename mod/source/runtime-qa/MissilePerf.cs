@@ -100,7 +100,7 @@ static class MissilePerf
         if(moving)s.MovingShots++;else s.StillShots++;
         if(hit){s.Hits++;if(moving)s.MovingHits++;else s.StillHits++;}
         else if(k.Last>=0){s.MissSum+=k.Last;s.Misses++;}
-        if(++lines<=MaxLines)
+        if(Runtime.DevBuild&&++lines<=MaxLines)
             MelonLogger.Msg($"FREEDOM_ARROW_MISSILE_RESULT ammo {k.Ammo} {(hit?"hit":"miss")} flight {flight:0.0}s end {(k.Last<0?"n/a":k.Last.ToString("0.#"))} closest {(k.Closest==float.MaxValue?"n/a":k.Closest.ToString("0.#"))} "
                 +$"target {k.Target.GetHashCode()} speed {speed:0.0}/s {(moving?"moving":"still")} hp {k.HpBefore:0.#}->{(after<0?"dead":after.ToString("0.#"))} missile {k.Missile.GetHashCode()}");
     }
