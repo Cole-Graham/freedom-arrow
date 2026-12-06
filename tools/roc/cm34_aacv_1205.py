@@ -9,7 +9,7 @@ ROC spec row (4 cards, Tim 11:2x; first 1) and CategoryType 3 = the Support tab.
 - Cost 100. No weapon slot: the Full Load option is gone and the AACV mounts one turret of its own.
 - Turret: a copy of the CM-34 Dragoon turret (' [shared mount]', SharedMount.cs) with the two T74 rows and the MK44-ABM in place of the
   Bushmaster II. MK44-ABM = a copy of the Bushmaster II weapon row (same fire rate, aim, magazine).
-- Rounds (card = Quantity x HUDMultiplier 2): vanilla 30x173mm API 140, vanilla 30x173mm HEI-T 140, and MK310 PABM 280 (Tim 21:2x; first 70 / 140 / 210) = a copy of the HEI-T
+- Rounds (card = Quantity x HUDMultiplier 2): vanilla 30x173mm API 140 and MK310 PABM 280 (Tim 21:2x; first 70 / 210); no HEI-T (Tim 21:3x; first 140) = a copy of the HEI-T
   (same AoE, airburst, TargetType 47 = ground, infantry, vehicle, helicopter, ship) with LowAltRange 800 (1,600 m on the card, Tim 11:1x; first 1,400 m; HEI-T 500
   = 1,000 m) and Damage 3.523 = 4/s on the card (Tim 11:2x; first 3.5/s). "High priority" on helicopters has no table field (docs/engine/target-and-ammo-selection.md: no per-type weight in the score),
   so it is not done here.
@@ -28,7 +28,8 @@ TEMPLATE = 'ROC CM-11'   # a ROC vehicle card: its spec row is the template (spe
 SUPPORT, SEATS, COST = 3, 4, 70   # Tim Gery 5 Dec 11:0x (#roc): "The price of the CM34 AACV has been changed to 70." (was 100)
 GUN, NEW_GUN, MG = 'Bushmaster II', 'MK44-ABM', 'T74'
 AP, HE, PABM = '30x173mm API', '30x173mm HEI-T', '30x173mm PABM'   # Tim Gery 5 Dec 11:0x (#roc): 'MK310 PABM renamed to 30x173mm PABM'
-CARD_ROUNDS = {AP: 140, HE: 140, PABM: 280}   # Tim Gery 5 Dec 21:2x (#roc): '140 rounds of AP ammunition / 280 rounds of PABM ammunition' (was 70 / 210); HE unchanged
+CARD_ROUNDS = {AP: 140, PABM: 280}   # Tim Gery 5 Dec 21:2x (#roc): '140 rounds of AP ammunition / 280 rounds of PABM ammunition' (was 70 / 210);
+# 21:3x: 'Cancellation of HEI-T Ammunition for the CM34 AACV' (was 140). The PABM row is still a copy of the HEI-T round; the CM-34 keeps its HEI-T.
 PABM_LOW_ALT = 800.0     # raw; the card shows 2x = 1,600 m (Tim Gery 5 Dec 11:1x #roc: 'range of the 30x173mm PABM against helicopters to 1,600 m'; was 1,400)
 HELI = 8                 # TargetType bit: helicopter
 # Tim Gery 5 Dec 11:1x (#roc): "Increase the damage of the 30x173mm PABM without altering the autocannon's rate of fire, raising its damage per
@@ -107,7 +108,7 @@ def apply(t, g, ok, rec):
     sps = _m.rof(W[old_w], True)
     pabm = g.add('AmmunitionsJson', he, {'Name': 'ROC Round 30 PABM', 'HUDName': PABM, 'LowAltRange': PABM_LOW_ALT, 'Damage': round(PABM_DPS / sps, 3),
                                          'HealthAOERadius': PABM_AOE, 'StressAOERadius': PABM_AOE})
-    for hud_, aid, tmpl in ((AP, std[AP]['AmmunitionId'], std[AP]), (HE, std[HE]['AmmunitionId'], std[HE]), (PABM, pabm, std[HE])):
+    for hud_, aid, tmpl in ((AP, std[AP]['AmmunitionId'], std[AP]), (PABM, pabm, std[HE])):
         m_ = A[aid].get('HUDMultiplier') or 1
         ok(CARD_ROUNDS[hud_] % m_ == 0, (hud_, 'card rounds divisible by HUDMultiplier', m_))
         g.add('WeaponAmmunitionsJson', tmpl, {'UnitId': uid, 'WeaponId': new_w, 'AmmunitionId': aid, 'Quantity': CARD_ROUNDS[hud_] // m_})
@@ -147,7 +148,7 @@ def apply(t, g, ok, rec):
        ('CM-34 AACV per Tim 5 Dec spec; CM-34 unchanged and transport-only', uid, card_r, guns, card_order, opts))
     rec['roc_cm34_aacv_1205'] = {'unit': uid, 'copy_of': src, 'hud': HUD, 'cost': COST, 'cards': CARDS, 'category': SUPPORT, 'seats': SEATS,
                                  'turret': new_t, 'weapon': new_w, 't74': new_mg, 'guns': guns, 'card_order': card_order, 'rounds': card_r, 'pabm': pabm,
-                                 'heli_range_card_m': {AP: 0, HE: he['LowAltRange'] * 2, PABM: PABM_LOW_ALT * 2},
+                                 'heli_range_card_m': {AP: 0, PABM: PABM_LOW_ALT * 2},
                                  'ground_range_card_m': he['GroundRange'] * 2,
                                  'sensor': sen, 'optics_raw': {k: s_new[k] for k in ('OpticsGround', 'OpticsLowAltitude', 'OpticsHighAltitude')}, 'shots_per_s': round(sps, 4),
                                  'damage': {HE: he['Damage'], PABM: pa['Damage']}, 'blast_radius_card_m': {HE: he['HealthAOERadius'] * 2, PABM: pa['HealthAOERadius'] * 2}, 'dps': {HE: round(he['Damage'] * sps, 2), PABM: round(pa['Damage'] * sps, 2)}, 'options': opts,
