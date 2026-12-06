@@ -29,6 +29,8 @@ static class MissileDeconflict
     sealed class Shot{public Entity Missile,Launcher,Target;public ulong Unit;public bool Patriot;public float Eta;}
     static World world;static EntitySet launchers;static bool failed;static float next,nextMetrics;static int logged;
     static long shared,switches,noAlternative,notFirst;
+    // What the scan saw since the last metrics line (dev.23 test showed 0 shared targets; these say why).
+    static int maxLaunchersGuiding,maxGuided,maxOnMissileTargets,maxNonMissileTargets,maxPerTarget,maxUnitsPerTarget;
     static readonly Dictionary<ulong,(Vector3 pos,float t)> lastPos=new();
     static readonly HashSet<ulong> switched=new();
     static ulong Key(Entity e)=>Unsafe.As<Entity,ulong>(ref e);
@@ -61,18 +63,19 @@ static class MissileDeconflict
             }
             // Every guided interceptor missile in flight, grouped by its missile target.
             var byTarget=new Dictionary<ulong,List<Shot>>();var guidance=new Dictionary<ulong,ActiveGuidanceComponent>();
-            var seenMissiles=new HashSet<ulong>();
+            var seenMissiles=new HashSet<ulong>();int guiding=0,guided=0,onMissile=0,nonMissile=0;
             var la=launchers._entities;int lc=Math.Min(launchers.Count,la?.Length??0);
             for(int i=0;i<lc;i++)
             {
                 var l=la[i];if(!l.IsAlive||!l.Has<ActiveGuidanceComponent>()||!l.Has<WeaponComponent>())continue;
                 var g=NativeEcs.Read<ActiveGuidanceComponent>(l);var all=g?.GetAllMissiles();if(all==null||all.Length==0)continue;
                 var w=NativeEcs.Read<WeaponComponent>(l);var unit=w.GetUnitEntity();bool patriot=IsPatriot(w);
-                guidance[Key(l)]=g;
+                guidance[Key(l)]=g;guiding++;guided+=all.Length;
                 foreach(var m0 in all)
                 {
                     var m=m0;if(!m.IsAlive||!m.Has<ViewComponent>()||!g.DoesMissileHaveTarget(ref m))continue;
-                    var t=g.GetMissileTarget(ref m);if(!Projectile(t)||!t.Has<ViewComponent>())continue;
+                    var t=g.GetMissileTarget(ref m);if(!Projectile(t)||!t.Has<ViewComponent>()){nonMissile++;continue;}
+                    onMissile++;
                     ulong mk=Key(m);seenMissiles.Add(mk);
                     var mp=NativeEcs.Read<ViewComponent>(m).transform.position;var tp=NativeEcs.Read<ViewComponent>(t).transform.position;
                     float speed=0;if(lastPos.TryGetValue(mk,out var lp)&&now>lp.t)speed=Vector3.Distance(mp,lp.pos)/(now-lp.t);
@@ -83,6 +86,9 @@ static class MissileDeconflict
                 }
             }
             foreach(var k in lastPos.Keys.Where(k=>!seenMissiles.Contains(k)).ToList())lastPos.Remove(k);
+            maxLaunchersGuiding=Math.Max(maxLaunchersGuiding,guiding);maxGuided=Math.Max(maxGuided,guided);
+            maxOnMissileTargets=Math.Max(maxOnMissileTargets,onMissile);maxNonMissileTargets=Math.Max(maxNonMissileTargets,nonMissile);
+            foreach(var l2 in byTarget.Values){maxPerTarget=Math.Max(maxPerTarget,l2.Count);maxUnitsPerTarget=Math.Max(maxUnitsPerTarget,l2.Select(x=>x.Unit).Distinct().Count());}
             // Shared targets: interceptors from two or more units.
             foreach(var (tk,list) in byTarget)
             {
@@ -118,7 +124,9 @@ static class MissileDeconflict
             if(now>=nextMetrics)
             {
                 nextMetrics=now+5;
-                DiagnosticLog.Write("missile_deconflict_metrics",new{t=now,sharedTargetChecks=shared,laterPatriotMissiles=notFirst,switches,noAlternative,tracked=lastPos.Count});
+                DiagnosticLog.Write("missile_deconflict_metrics",new{t=now,sharedTargetChecks=shared,laterPatriotMissiles=notFirst,switches,noAlternative,tracked=lastPos.Count,
+                    maxLaunchersGuiding,maxGuidedMissiles=maxGuided,maxOnMissileTargets,maxOnAircraftOrOther=maxNonMissileTargets,maxInterceptorsOnOneTarget=maxPerTarget,maxUnitsOnOneTarget=maxUnitsPerTarget});
+                maxLaunchersGuiding=maxGuided=maxOnMissileTargets=maxNonMissileTargets=maxPerTarget=maxUnitsPerTarget=0;
             }
         }
         catch(Exception e)

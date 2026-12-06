@@ -19,6 +19,7 @@ public sealed partial class Prototype
     static int shotLines;
     static bool shotOff,editorBound,shotRunActive;
     static int shotRun;
+    static string editorScene,lastEditorFlags;static bool restartNoted;static int editorFlagLogs;
     static float nextShotFlush;
     static PropertyInfo editorInstance,editorLaunched,editorMode;
     // Editor Play, offline: GameController / IMapRuntimeContext say the scenario came from the editor and the editor is not open.
@@ -30,9 +31,21 @@ public sealed partial class Prototype
         {
             // BA 27034064: ISceneLoadManager is gone; the launch flag is on GameController, editor mode on the map runtime context service.
             var game=Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance;
-            if(game==null||!game.ScenarioLaunchedFromEditor)return false;
-            if(!GameServices.TryGetService<Il2CppBrokenArrow.MapLoadingServices.IMapRuntimeContext>(out var ctx)||ctx.IsEditorMode)return false;
-            if(view!=null&&view.Service._isOnline)return false;
+            if(game==null)return false;
+            // 5 Dec 2026 (dev.23 test, thread 1568104480459722894): a scenario restarted from the battle (Airport -> Void -> Airport, 6 runs in one
+            // session) no longer has ScenarioLaunchedFromEditor, so only the first run had our combat rules, shot log and AA modules. A restart of
+            // the same map in the same offline session, with the editor closed, now counts as the same editor test. Back in the menu, it ends.
+            string scene=UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            if(scene=="Hangar_Scene"||scene=="EntryPoint"){editorScene=null;return false;}
+            bool launched=game.ScenarioLaunchedFromEditor;
+            bool hasCtx=GameServices.TryGetService<Il2CppBrokenArrow.MapLoadingServices.IMapRuntimeContext>(out var ctx);
+            bool editing=hasCtx&&ctx.IsEditorMode,online=view!=null&&view.Service._isOnline;
+            string flags=$"{scene} launchedFromEditor {launched} editorOpen {editing} context {hasCtx} online {online} remembered {editorScene??"-"}";
+            if(flags!=lastEditorFlags&&editorFlagLogs++<40){lastEditorFlags=flags;MelonLogger.Msg("FREEDOM_ARROW_EDITOR_TEST flags: "+flags);}
+            if(!launched&&(editorScene==null||scene!=editorScene))return false;
+            if(!hasCtx||editing||online)return false;
+            if(launched)editorScene=scene;
+            else if(!restartNoted){restartNoted=true;MelonLogger.Msg($"FREEDOM_ARROW_EDITOR_TEST restart of the editor test on '{scene}' counted as the same test (combat rules, shot log, AA logs on)");}
             return FreedomArrow.Runtime.IsApplied;
         }
         catch(Exception e){editorInstance=null;MelonLogger.Warning("FREEDOM_ARROW_EDITOR_TEST check failed: "+e.Message);return false;}
