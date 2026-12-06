@@ -60,8 +60,11 @@ public sealed class PivotDriver : MelonMod
             postfix:new HarmonyMethod(typeof(PivotDriver),nameof(AfterApply)),
             finalizer:new HarmonyMethod(typeof(PivotDriver),nameof(FinishApply)));
         complete &= BuilderHooks.Install(HarmonyInstance,new HarmonyMethod(typeof(PivotDriver),nameof(AfterAnimationInit)),mod);
-        complete &= ZzcShotVisuals.Install(HarmonyInstance);
-        complete &= SamFieldVisual.Install(HarmonyInstance);
+        // Off from 0.9.11-dev.29 (Lateralus 5 Dec 23:0x: vanilla guns fire in random directions, SEAD missiles fly sideways and
+        // die without an explosion; removing this DLL fixed it). Both are new in 1.2.8 and are the only hooks here on code that every
+        // unit shares: ZzcShotVisuals patches VfxHandler.Play/PlayWithLocalPoint and leaves _parentLocalOffset set on pooled effects,
+        // which the game never clears; SamFieldVisual prefixes SpawnMissile, which takes the 0x60-byte ShellSpawnData by value.
+        // Cost: ZZC-07 flash at the vanilla point; HQ-11/HQ-16 banks launch at the native angle.
         if(complete)LoggerInstance.Msg("FA_ANIMATION_PIVOTS_READY");
         else LoggerInstance.Warning("FA_ANIMATION_PIVOTS_PARTIAL: see individual missing hooks above.");
     }
