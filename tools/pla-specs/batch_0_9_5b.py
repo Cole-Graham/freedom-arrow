@@ -1388,6 +1388,8 @@ import range_rework_1203;range_rework_1203.apply(t,g,ok,rec)
 import sead_prices_1203;sead_prices_1203.apply(t,g,ok,rec)
 # ---------- LY-1 steady beam (Lateralus 6 Dec 11:39). See lateralus/ly1_beam_1206.py.
 import ly1_beam_1206;print('LY-1 BEAM',ly1_beam_1206.apply(t,g,ok,rec))
+# ---------- Fire Dragon 480: PHL-191 unitary, off the SR-5 (Lateralus 6 Dec 14:0x). See lateralus/fire_dragon_480_1206.py.
+import fire_dragon_480_1206;print('FD-480',fire_dragon_480_1206.apply(t,g,ok,rec))
 # ---------- S-70 Okhotnik = X-47B airframe, now and later (Osama 30 Nov 20:1x). KEEP THIS AFTER EVERY OTHER DATA MODULE. See s70_x47_clone_1130.py.
 import s70_x47_clone_1130;s70_x47_clone_1130.apply(t,g,ok,rec)
 # Unit standards on the final data (docs/development/UNIT-STANDARDS.md, Lateralus 26 Nov 2026): fails on a new squad that breaks the launcher or
