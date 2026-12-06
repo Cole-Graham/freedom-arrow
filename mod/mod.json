@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.11-dev.30",
+  "version": "0.9.11-dev.31",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.11-dev.30: dev build on Broken Arrow 27085931: LY-1 one-beam shots with its own sound; HEAT penetration reads mm HEAT on cards; Fire Dragon 480 unitary on the PHL-191; PvE AI spreads over objectives. Needs Freedom Arrow — Models and Music 0.2.150.",
+  "description": "Freedom Arrow 0.9.11-dev.31: dev build (dev.30 fix: it loaded as vanilla) on Broken Arrow 27085931: LY-1 one-beam shots with its own sound; HEAT penetration reads mm HEAT on cards; Fire Dragon 480 unitary on the PHL-191; PvE AI spreads over objectives. Needs Freedom Arrow — Models and Music 0.2.150.",
   "repo": "Cole-Graham/freedom-arrow"
 }
