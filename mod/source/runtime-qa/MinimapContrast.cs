@@ -27,17 +27,15 @@ internal static class MinimapContrast
     // work/minimap-contrast-1205/Dam_dark.jpg). Zone markers and the see-through backing are unchanged.
     // 5 Dec 18:1x Osama "The map layer underneath still needs to be more see through do another step": class alphas x0.65 and the backing at
     // a quarter of the game's alpha (MapBG 0.63 -> 0.16). Checked in game on Vengeance 5 Dec (Dam, 150 %).
-    static readonly (byte r,byte g,byte b,float a)[] Dst={(72,80,62,72),(112,110,106,98),(96,97,93,107),(22,24,48,62)};
-    const float BackingAlpha=0.25f;
-    static readonly System.Collections.Generic.Dictionary<System.IntPtr,float> backing=new();
-    static void SeeThrough()
+    // 5 Dec 23:2x Osama "Lat brought up a good point and that is the minimap should not have opacity, it should be solid, but we should make
+    // our map almost greyscale so that the colors pop": every class opaque and near grey, and the minimap's backing (MapBG, game alpha 0.63)
+    // made an opaque dark grey; the outside-zone image (MapBW) back to full alpha. Checked in game on Vengeance 5 Dec (Dam, 100 %).
+    static readonly (byte r,byte g,byte b,float a)[] Dst={(36,40,35,255),(92,92,90,255),(72,72,70,255),(26,29,36,255)};
+    static readonly Color Ground=new Color(44/255f,45/255f,43/255f,1f);
+    static void Solid()
     {
-        foreach(var nm in new[]{"MapBody/MapBG","MapBody/MapContent/MapBW"})
-        {
-            var g=map.transform.Find(nm)?.GetComponent<Graphic>();if(g==null)continue;
-            if(!backing.TryGetValue(g.Pointer,out var a0)){a0=g.color.a;backing[g.Pointer]=a0;}
-            var c=g.color;if(c.a!=a0*BackingAlpha){c.a=a0*BackingAlpha;g.color=c;}
-        }
+        var bg=map.transform.Find("MapBody/MapBG")?.GetComponent<Graphic>();if(bg!=null&&bg.color!=Ground)bg.color=Ground;
+        var bw=map.transform.Find("MapBody/MapContent/MapBW")?.GetComponent<Graphic>();if(bw!=null&&bw.color.a!=1f){var c=bw.color;c.a=1f;bw.color=c;}
     }
     // 5 Dec 18:2x Osama "make the unit dots just a little bit bigger" / "the blue box gets blended into the rest of the map. Maybe it needs a sliver
     // of a border?": the unit markers are drawn by the game's compute shader into DynamicStuffImage (one RawImage), so eight black copies of that
@@ -90,7 +88,7 @@ internal static class MinimapContrast
     static Texture2D lastTex;
     static bool off;
     static MiniMapBehaviour map;
-    public static void SceneChanged(){done=null;next=0;lastSrc=System.IntPtr.Zero;map=null;backing.Clear();if(lastTex!=null)UnityEngine.Object.Destroy(lastTex);lastTex=null;}
+    public static void SceneChanged(){done=null;next=0;lastSrc=System.IntPtr.Zero;map=null;if(lastTex!=null)UnityEngine.Object.Destroy(lastTex);lastTex=null;}
     public static void LateUpdate()
     {
         if(!Runtime.DevBuild)return;   // Osama 5 Dec 23:2x "put it into the dev version but NOT LIVE until Lateralus or I checks off on it": dev builds only. Remove this gate on their sign-off.
@@ -100,7 +98,7 @@ internal static class MinimapContrast
         {
             if(map==null||map.WasCollected)map=UnityEngine.Object.FindObjectOfType<MiniMapBehaviour>();   // one search per scene, not every second
             if(map==null)return;
-            SeeThrough();
+            Solid();
             Rim();
             var img=map._mapImageActiveZone;
             var src=img?.texture;
