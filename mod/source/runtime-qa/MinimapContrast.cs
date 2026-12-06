@@ -52,12 +52,22 @@ internal static class MinimapContrast
     // marker's own colour at half alpha over it, so the rim is a lighter shade of the unit colour (blue -> light blue, red -> light red).
     // 5 Dec 20:3x Osama "it looks entirely white": the first try had the white copy at half alpha on top, but its colour is x50 before blending,
     // so half alpha still gave white (measured 195,210,220). White underneath at full alpha is exact. Checked in game 5 Dec: rim 113,180,240.
-    const float RimOffset=0.67f,RimWhite=0.25f;   // 5 Dec 20:5x Osama "still white for the most part": quarter of the way to white (rim 87,165,236 on blue)
+    // 5 Dec 21:0x: with the 120 / 140 / 150 % sizes the offset is 1 / map scale map units, i.e. one screen pixel at every size (1080 canvas),
+    // and the rim is rebuilt when the size changes.
+    const float RimWhite=0.25f;
+    static float rimScale;   // 5 Dec 20:5x Osama "still white for the most part": quarter of the way to white (rim 87,165,236 on blue)
     static Material rimMat;
     static void Rim()
     {
         var d=map.transform.Find("MapBody/MapContent/DynamicStuffImage");
-        if(d==null||d.parent.Find("FA unit rim")!=null)return;
+        if(d==null)return;
+        float k=MinimapSize.Scale,RimOffset=1f/k;
+        if(d.parent.Find("FA unit rim")!=null)
+        {
+            if(rimScale==k)return;
+            for(int i=d.parent.childCount-1;i>=0;i--){var o=d.parent.GetChild(i);if(o.name=="FA unit rim"){o.name="FA unit rim (old)";UnityEngine.Object.Destroy(o.gameObject);}}
+        }
+        rimScale=k;
         var at=d.GetComponent<RectTransform>().anchoredPosition;int i0=d.GetSiblingIndex();
         var tex=d.GetComponent<RawImage>()?.texture;if(tex!=null)tex.filterMode=FilterMode.Point;
         if(rimMat==null||rimMat.WasCollected){rimMat=new Material(d.GetComponent<Graphic>().materialForRendering){name="FA unit rim"};rimMat.SetColor("_Color",new Color(50f,50f,50f,1f));}
