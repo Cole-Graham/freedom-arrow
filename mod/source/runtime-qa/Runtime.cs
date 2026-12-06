@@ -78,6 +78,7 @@ public class Runtime : MelonMod
         LobbySlotDefaults.LateUpdate();
         AaCooldown.LateUpdate();
         SpaagWeapons.LateUpdate();
+        MuzzleOffsets.LateUpdate();
         SameUnitClaim.LateUpdate();
         MissileDeconflict.LateUpdate();
         Dazzler.LateUpdate();
@@ -107,6 +108,7 @@ public class Runtime : MelonMod
         AltitudeIntent.SceneChanged();
         AaCooldown.SceneChanged();
         SpaagWeapons.SceneChanged();
+        MuzzleOffsets.SceneChanged();
         SameUnitClaim.SceneChanged();
         MissileDeconflict.SceneChanged();
         AirStun.SceneChanged();
@@ -277,6 +279,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LOBBY_SLOTS_FAILED: not installed; new lobbies open every slot. "+e.Message); }
         try { SpaagWeapons.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SPAAG_WEAPONS_FAILED: not installed; vanilla card DPS and bursts. "+e.Message); }
+        try { MuzzleOffsets.Install(); }
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MUZZLE_OFFSETS_FAILED: not installed; native muzzle points. "+e.Message); }
         try { ChinaVoice.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_CHINA_VOICE_FAILED: not installed; China units use their preset voices. "+e.Message); }
         if(!DevBuild) MelonLogger.Msg("FREEDOM_ARROW_AA_LOG off: dev builds only (per-frame AA observer, 1.5 MB per 8 min of battle)");
