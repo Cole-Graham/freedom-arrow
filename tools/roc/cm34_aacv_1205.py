@@ -36,6 +36,9 @@ HELI = 8                 # TargetType bit: helicopter
 # magazine reload counts, 0 s here). Only the PABM round's Damage changes; the weapon row and the HEI-T keep theirs.
 PABM_DPS = 4.0   # Tim 11:1x 3.5/s, then 11:2x: 'raising its damage per second to 4/s'
 CARDS = 4        # Tim Gery 5 Dec 11:2x (#roc): 'the number of cards for the CM34 AACV is adjusted to 4' (was 1)
+# Tim Gery 5 Dec 19:3x (#roc): "The blast radius of the 30x173mm PABM has been changed to 10m": card metres = raw x 2
+# (docs/engine/damage-falloff.md), so HealthAOERadius 2 (4 m, the HEI-T's) -> 5; StressAOERadius with it (the HEI-T has both at 2).
+PABM_AOE = 5.0
 LOW_OPTICS = 1600.0   # raw; card 3,200 m against helicopters and low-altitude targets (Tim Gery 5 Dec 18:5x #roc)
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson')
 
@@ -91,7 +94,8 @@ def apply(t, g, ok, rec):
     _sp = importlib.util.spec_from_file_location('lynx_dps', os.path.join(os.path.dirname(os.path.abspath(__file__)), '../pla-specs/lynx_spaag_dps_1124.py'))
     _m = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(_m)
     sps = _m.rof(W[old_w], True)
-    pabm = g.add('AmmunitionsJson', he, {'Name': 'ROC Round 30 PABM', 'HUDName': PABM, 'LowAltRange': PABM_LOW_ALT, 'Damage': round(PABM_DPS / sps, 3)})
+    pabm = g.add('AmmunitionsJson', he, {'Name': 'ROC Round 30 PABM', 'HUDName': PABM, 'LowAltRange': PABM_LOW_ALT, 'Damage': round(PABM_DPS / sps, 3),
+                                         'HealthAOERadius': PABM_AOE, 'StressAOERadius': PABM_AOE})
     for hud_, aid, tmpl in ((AP, std[AP]['AmmunitionId'], std[AP]), (HE, std[HE]['AmmunitionId'], std[HE]), (PABM, pabm, std[HE])):
         m_ = A[aid].get('HUDMultiplier') or 1
         ok(CARD_ROUNDS[hud_] % m_ == 0, (hud_, 'card rounds divisible by HUDMultiplier', m_))
@@ -122,7 +126,8 @@ def apply(t, g, ok, rec):
            == [(r['AmmunitionId'], r['Quantity']) for r in rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=mg_w)] != []
        and not any(label == 'Full Load' for label, _ in opts) and not rows('ModificationsJson', UnitId=uid, Type=3)
        and pa['LowAltRange'] == PABM_LOW_ALT and pa['TargetType'] & HELI and pa['TargetType'] == he['TargetType']
-       and all(pa[k] == he[k] for k in he if k not in ('Id', 'Name', 'HUDName', 'LowAltRange', 'Damage'))
+       and pa['HealthAOERadius'] == pa['StressAOERadius'] == PABM_AOE and he['HealthAOERadius'] == 2.0
+       and all(pa[k] == he[k] for k in he if k not in ('Id', 'Name', 'HUDName', 'LowAltRange', 'Damage', 'HealthAOERadius', 'StressAOERadius'))
        and abs(pa['Damage'] * _m.rof(W[new_w], True) - PABM_DPS) < 0.01 and W[new_w]['TimeBetweenShotsInBurst'] == W[old_w]['TimeBetweenShotsInBurst']
        and sa['SpecializationId'] == tsa['SpecializationId'] and sa['MaxAvailabilityXp0'] == CARDS
        and not links(uid) and links(src) == src_links and not rows('SpecializationAvailabilitiesJson', UnitId=src),
@@ -132,6 +137,6 @@ def apply(t, g, ok, rec):
                                  'heli_range_card_m': {AP: 0, HE: he['LowAltRange'] * 2, PABM: PABM_LOW_ALT * 2},
                                  'ground_range_card_m': he['GroundRange'] * 2,
                                  'sensor': sen, 'optics_raw': {k: s_new[k] for k in ('OpticsGround', 'OpticsLowAltitude', 'OpticsHighAltitude')}, 'shots_per_s': round(sps, 4),
-                                 'damage': {HE: he['Damage'], PABM: pa['Damage']}, 'dps': {HE: round(he['Damage'] * sps, 2), PABM: round(pa['Damage'] * sps, 2)}, 'options': opts,
+                                 'damage': {HE: he['Damage'], PABM: pa['Damage']}, 'blast_radius_card_m': {HE: he['HealthAOERadius'] * 2, PABM: pa['HealthAOERadius'] * 2}, 'dps': {HE: round(he['Damage'] * sps, 2), PABM: round(pa['Damage'] * sps, 2)}, 'options': opts,
                                  'abilities': [t['AbilitiesJson'][r['AbilityId']].get('Name') for r in rows('UnitAbilitiesJson', UnitId=uid)]}
     print('ROC CM-34 AACV', rec['roc_cm34_aacv_1205'])
