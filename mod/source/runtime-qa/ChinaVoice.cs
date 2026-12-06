@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using HarmonyLib;
 using Il2CppBrokenArrow.AudioSystem.AudioCommand;
+using Il2CppBrokenArrow.AudioSystem.Move;
 using Il2CppBrokenArrow.Client.Ecs.Audio;
 using Il2CppBrokenArrow.Shared.Ecs.Components;
 using Il2CppDefaultEcs;
@@ -62,14 +63,33 @@ internal static class ChinaVoice
 
     public static void Tick(){if(system!=IntPtr.Zero)Fmod.FMOD_System_Update(system);}
 
-    public static void PlayBefore(in Entity __0)
+    // 5 Dec 2026 (Lateralus, thread 1568104480459722894: "investigate the voice command error"): the game's own PlayCommand reads
+    // AudioUnitComponent without checking it (AudioCommandSystem.cs:82), so an entity that has an AudioCommandComponent but no
+    // AudioUnitComponent throws "Get failed ... AudioUnitComponent". Seen in 15 of 895 player sessions on 4-5 Dec (live 0.9.10 too),
+    // always while aircraft were being hit. Vanilla throws the same; through this hook Il2CppInterop catches it and logs an [ERROR].
+    // Such an entity has no voice to play, so skip the call and name the entity once per unit id.
+    static readonly HashSet<int> noVoiceLogged=new();
+    public static bool PlayBefore(in Entity __0)
     {
         chinaSpeaking=droneSpeaking=false;
-        if(broken||!Runtime.IsApplied)return;
+        try
+        {
+            var e=__0;
+            if(e.IsAlive&&!e.Has<AudioUnitComponent>())
+            {
+                int id=-1;string name="?";int type=-1;int cmd=-1;
+                try{if(e.Has<UnitComponent>()){var d=NativeEcs.Read<UnitComponent>(e).UnitData;id=d?.Id??-1;name=d?.HUDName??d?.Name??"?";type=(int)(d?.Type??0);}}catch{}
+                try{if(e.Has<AudioCommandComponent>())cmd=(int)e.Get<AudioCommandComponent>().Command;}catch{}
+                if(noVoiceLogged.Count<50&&noVoiceLogged.Add(id))MelonLogger.Msg($"FREEDOM_ARROW_CHINA_VOICE no audio component: skipped voice command {cmd} for unit {id} {name} type {type} (game would throw)");
+                return false;
+            }
+        }
+        catch{}
+        if(broken||!Runtime.IsApplied)return true;
         try
         {
             var unit=__0;
-            if(!unit.IsAlive||!unit.Has<UnitComponent>())return;
+            if(!unit.IsAlive||!unit.Has<UnitComponent>())return true;
             var d=NativeEcs.Read<UnitComponent>(unit).UnitData;
             // dev.35 (Osama 16 Nov 22:2x: "remove all voicelines from drones"): drones of every country (unit sound preset named Drone) say nothing.
             droneSpeaking=d!=null&&((d.AudioPreset??"").IndexOf("drone",StringComparison.OrdinalIgnoreCase)>=0||silent.Contains(d.Id));   // + china-voices.json "silent"
@@ -77,6 +97,7 @@ internal static class ChinaVoice
             if(chinaSpeaking){speakerId=d!.Id;speakerType=(int)d.Type;speakerCategory=(int)d.CategoryType;}
         }
         catch(Exception e){broken=true;MelonLogger.Warning("FREEDOM_ARROW_CHINA_VOICE disabled, China units use their preset voices: "+e.Message);}
+        return true;
     }
 
     public static Exception PlayDone(Exception __exception){chinaSpeaking=droneSpeaking=false;return __exception;}
