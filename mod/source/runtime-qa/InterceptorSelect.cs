@@ -32,7 +32,8 @@ namespace FreedomArrow;
 // arguments: ignoreOnHold, guided only, includeSEAD), unless it is aimed at the gun's own unit or is 2 s or less from impact.
 // The postfix only reads an immutable snapshot built in LateUpdate (AaCooldown pattern).
 // Mode from spaag-weapons.json "interceptorSelectMode": "shadow" (count and log, change nothing), "on", "off" (not installed).
-// Logs: interceptor_select_metrics every 5 s (calls, interceptor-gun calls, would-skip, skipped, snapshot ms), interceptor_select_skip (first 300), interceptor_select_outcome (what each would-skip missile did, first 300).
+// "on" since 5 Dec 18:1x (Lateralus: "lets turn it on and do a real test, but also add the killer to the logs").
+// Logs: interceptor_select_metrics every 5 s (calls, interceptor-gun calls, would-skip, skipped, snapshot ms), interceptor_select_skip (first 300), interceptor_select_outcome (what each would-skip missile did and what killed it, first 300).
 static class InterceptorSelect
 {
     // Lateralus 5 Dec 17:3x ("ok set the margin to 0.7 and keep it on shadow"): 2 s never let the rule act for the C-RAM; in the dev.20 Dam runs
@@ -50,6 +51,26 @@ static class InterceptorSelect
     static readonly ConcurrentQueue<(ulong gun,ulong missile)> skips=new();
     // Would-skip missiles followed to their end: target unit, its health at the first skip, the gun's unit.
     static readonly Dictionary<ulong,(ulong target,float hp,ulong gunUnit,float at,float impact)> watch=new();static int outcomes;
+    // Killer of each watched missile (Lateralus 5 Dec 18:1x "add the killer to the logs"): every real hit on a watched missile, from
+    // CombatHooks.QueueCrit (the same call that writes the shot log's hit lines). Last covering-missile count seen before it vanished.
+    sealed class Fate{public int Hits;public int KillerAmmo;public string KillerName;public float KillerAt=-1;public int LastIncoming=-1;public float LastImpact=-1;}
+    static readonly Dictionary<ulong,Fate> fates=new();static readonly object fateLock=new();
+    public static void RealHit(Entity target,Il2CppBrokenArrow.DataBase.Models.Ammunitions a,float damage)
+    {
+        if(failed||a==null)return;
+        try
+        {
+            ulong k=Key(target);
+            lock(fateLock)
+            {
+                if(!fates.TryGetValue(k,out var f))return;
+                float hp=target.IsAlive&&target.Has<HealthComponent>()?NativeEcs.Field<HealthComponent,float>(target,"_health"):0f;
+                f.Hits++;
+                if(f.KillerAmmo==0&&damage>=hp-1e-3f){f.KillerAmmo=a.Id;f.KillerName=a.Name;f.KillerAt=UnityEngine.Time.time;}
+            }
+        }
+        catch{}
+    }
     static World world;static EntitySet weapons,units;static float next,nextMetrics;static double lastMs;
     static readonly Dictionary<ulong,(Gun gun,float at)> roles=new();
     [StructLayout(LayoutKind.Sequential,Pack=4)] struct NullableEntity{public byte HasValue;public byte P1,P2,P3;public int Lo,Hi;}
@@ -150,7 +171,7 @@ static class InterceptorSelect
             int n=0;
             while(n++<32&&skips.TryDequeue(out var s))
             {
-                if(!watch.ContainsKey(s.missile)&&watch.Count<256&&missiles.TryGetValue(s.missile,out var wm))watch[s.missile]=(wm.Target,Hp(wm.Target),s.gun,now,wm.Impact);
+                if(!watch.ContainsKey(s.missile)&&watch.Count<256&&missiles.TryGetValue(s.missile,out var wm)){watch[s.missile]=(wm.Target,Hp(wm.Target),s.gun,now,wm.Impact);lock(fateLock)fates[s.missile]=new Fate();}
                 if(reported++<300)
                 {
                     guns.TryGetValue(s.gun,out var g);missiles.TryGetValue(s.missile,out var mi);
@@ -162,10 +183,14 @@ static class InterceptorSelect
             if(watch.Count>0)
                 foreach(var k in watch.Keys.ToList())
                 {
-                    if(missiles.ContainsKey(k))continue;
+                    if(missiles.TryGetValue(k,out var still)){lock(fateLock)if(fates.TryGetValue(k,out var sf)){sf.LastIncoming=still.Incoming;sf.LastImpact=still.Impact;}continue;}
                     var w=watch[k];watch.Remove(k);float hp=Hp(w.target);
+                    Fate fate;lock(fateLock){fates.TryGetValue(k,out fate);fates.Remove(k);}fate??=new Fate();
+                    guns.TryGetValue(w.gunUnit,out var wg);
+                    string killer=fate.KillerAmmo==0?"none seen (reached its target, fell short or no logged hit)":wg!=null&&wg.Ammo.Contains(fate.KillerAmmo)?"skipping gun's own ammo":"other weapon";
                     if(outcomes++<300)DiagnosticLog.Write("interceptor_select_outcome",new{t=now,mode,missile=k.ToString("X16"),target=w.target.ToString("X16"),
-                        hpAtSkip=w.hp,hpNow=hp,targetDamaged=w.hp>=0&&hp<w.hp,gunUnit=w.gunUnit.ToString("X16"),gunUnitHp=Hp(w.gunUnit),firstSkipAt=w.at,impactAtSkip=w.impact,trackedSeconds=now-w.at});
+                        hpAtSkip=w.hp,hpNow=hp,targetDamaged=w.hp>=0&&hp<w.hp,gunUnit=w.gunUnit.ToString("X16"),gunUnitHp=Hp(w.gunUnit),firstSkipAt=w.at,impactAtSkip=w.impact,trackedSeconds=now-w.at,
+                        killer,killerAmmoId=fate.KillerAmmo,killerAmmo=fate.KillerName,killedAt=fate.KillerAt,hitsTaken=fate.Hits,coveringMissilesLastSeen=fate.LastIncoming,impactLastSeen=fate.LastImpact});
                 }
             if(now>=nextMetrics)
             {

@@ -80,6 +80,7 @@ public sealed partial class Prototype
         if(!real||!combatActive||__2==null)return;
         CountHit(__2.Name);
         AirStun.RealHit(__0,__2.Id,__2.Damage,(long)__2.TargetType,__result);
+        InterceptorSelect.RealHit(__0,__2,__result);
         try{LogHit(__0,__2,__5,__result,__3,__4,shellDistance);}catch{}
         try
         {
