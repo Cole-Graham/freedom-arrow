@@ -17,6 +17,11 @@ ROC spec row (4 cards, Tim 11:2x; first 1) and CategoryType 3 = the Support tab.
   (UnitInfoCard.SetUnitWeaponList, RVA 0x5DAC20 in 27085931) sorts the unit's weapons by InfantryWeaponOrder (0 on vehicles) then weapon Id
   (<SetUnitWeaponList>b__137_8), then groups them by first round. The ROC T74 row is older than the MK44-ABM, so it listed first. The AACV gets
   its own T74 weapon row, added after the MK44-ABM (same stats, same rounds). The turret rows, their Order and the muzzle points do not change.
+- Optics (Tim 5 Dec 18:5x: "the detection range for the CM34 AACV has been adjusted to 3,200m for both helicopters and low-altitude targets"):
+  the AACV gets its own sensor row, a copy of the CM-34's with OpticsLowAltitude 1600 raw (card metres = raw x 2). Helicopter optics follow
+  the low-altitude value (HeliRange.cs: a sensor not in helicopter-range.json 'sensors' keeps the low value). Ground and high-altitude optics
+  stay the CM-34's; Proposal W (optics_w_1128, after roc_hook) moves the copied ground tier as it moves the CM-34's.
+  Tim 18:5x also: Supply Light stays; paint = the CM-34's Dust / Mosaic sets (tools/roc/models/pipeline/stage_roc.py PAINT).
 The CM-34 itself is unchanged (transport-only, no deck card). Runs inside g.scope('roc') after the CM-33 / CM-34 Armory script."""
 SRC, NAME, HUD = 'ROC CM-34', 'ROC CM-34 AACV', 'CM-34 AACV'
 TEMPLATE = 'ROC CM-11'   # a ROC vehicle card: its spec row is the template (spec, XP columns)
@@ -31,6 +36,7 @@ HELI = 8                 # TargetType bit: helicopter
 # magazine reload counts, 0 s here). Only the PABM round's Damage changes; the weapon row and the HEI-T keep theirs.
 PABM_DPS = 4.0   # Tim 11:1x 3.5/s, then 11:2x: 'raising its damage per second to 4/s'
 CARDS = 4        # Tim Gery 5 Dec 11:2x (#roc): 'the number of cards for the CM34 AACV is adjusted to 4' (was 1)
+LOW_OPTICS = 1600.0   # raw; card 3,200 m against helicopters and low-altitude targets (Tim Gery 5 Dec 18:5x #roc)
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson')
 
 
@@ -61,6 +67,9 @@ def apply(t, g, ok, rec):
     uid = g.add('Units', d)
     for tab in LINKS:
         for r in rows(tab, UnitId=src): g.add(tab, r, {'UnitId': uid})
+    (su,) = rows('SensorUnitsJson', UnitId=uid)
+    sen = g.add('SensorsJson', t['SensorsJson'][su['SensorId']], {'Name': 'ROC CM-34 AACV Optics', 'OpticsLowAltitude': LOW_OPTICS})
+    g.put('SensorUnitsJson', su['Id'], {'SensorId': sen})
     # options: everything but the weapon slot (Full Load removed; the AACV has one fixed turret)
     for m in rows('ModificationsJson', UnitId=src):
         if m['Type'] == 3: continue
@@ -101,7 +110,11 @@ def apply(t, g, ok, rec):
     mg_same = all(W[new_mg][k] == W[mg_w][k] for k in W[mg_w] if k not in ('Id', 'Name'))
     same = lambda tab, u: sorted(tuple(sorted((k, str(v)) for k, v in r.items() if k not in ('Id', 'UnitId'))) for r in rows(tab, UnitId=u))
     (sa,) = rows('SpecializationAvailabilitiesJson', UnitId=uid)
-    ok(all(same(tab, uid) == same(tab, src) for tab in LINKS)
+    S_ = t['SensorsJson']; (su_src,) = rows('SensorUnitsJson', UnitId=src); (su_new,) = rows('SensorUnitsJson', UnitId=uid)
+    s_old, s_new = S_[su_src['SensorId']], S_[su_new['SensorId']]
+    ok(all(same(tab, uid) == same(tab, src) for tab in LINKS if tab != 'SensorUnitsJson')
+       and su_new['SensorId'] == sen != su_src['SensorId'] and s_new['OpticsLowAltitude'] == LOW_OPTICS
+       and all(s_new[k] == s_old[k] for k in s_old if k not in ('Id', 'Name', 'OpticsLowAltitude'))
        and (U[uid]['Cost'], U[uid]['InfantrySlots'], U[uid]['CategoryType'], U[uid]['OriginalCost']) == (COST, SEATS, SUPPORT, 0)
        and [r['TurretId'] for r in tu] == [new_t] and guns == sorted([NEW_GUN, MG, MG]) and card_r == CARD_ROUNDS
        and card_order == [NEW_GUN, MG] and mg_same and not rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=mg_w)
@@ -117,7 +130,8 @@ def apply(t, g, ok, rec):
     rec['roc_cm34_aacv_1205'] = {'unit': uid, 'copy_of': src, 'hud': HUD, 'cost': COST, 'cards': CARDS, 'category': SUPPORT, 'seats': SEATS,
                                  'turret': new_t, 'weapon': new_w, 't74': new_mg, 'guns': guns, 'card_order': card_order, 'rounds': card_r, 'pabm': pabm,
                                  'heli_range_card_m': {AP: 0, HE: he['LowAltRange'] * 2, PABM: PABM_LOW_ALT * 2},
-                                 'ground_range_card_m': he['GroundRange'] * 2, 'shots_per_s': round(sps, 4),
+                                 'ground_range_card_m': he['GroundRange'] * 2,
+                                 'sensor': sen, 'optics_raw': {k: s_new[k] for k in ('OpticsGround', 'OpticsLowAltitude', 'OpticsHighAltitude')}, 'shots_per_s': round(sps, 4),
                                  'damage': {HE: he['Damage'], PABM: pa['Damage']}, 'dps': {HE: round(he['Damage'] * sps, 2), PABM: round(pa['Damage'] * sps, 2)}, 'options': opts,
                                  'abilities': [t['AbilitiesJson'][r['AbilityId']].get('Name') for r in rows('UnitAbilitiesJson', UnitId=uid)]}
     print('ROC CM-34 AACV', rec['roc_cm34_aacv_1205'])
