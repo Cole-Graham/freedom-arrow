@@ -25,8 +25,10 @@ internal static class MinimapContrast
     // 5 Dec 17:5x Osama "units are still hard to see, I think the map needs to be darker and less contrast (bright and dark areas brought together
     // more)" / "but the zones are great": roads and buildings brought down toward the forest/ground value, all classes darker (preview
     // work/minimap-contrast-1205/Dam_dark.jpg). Zone markers and the see-through backing are unchanged.
-    static readonly (byte r,byte g,byte b,float a)[] Dst={(72,80,62,110),(112,110,106,150),(96,97,93,165),(22,24,48,95)};
-    const float BackingAlpha=0.5f;
+    // 5 Dec 18:1x Osama "The map layer underneath still needs to be more see through do another step": class alphas x0.65 and the backing at
+    // a quarter of the game's alpha (MapBG 0.63 -> 0.16). Checked in game on Vengeance 5 Dec (Dam, 150 %).
+    static readonly (byte r,byte g,byte b,float a)[] Dst={(72,80,62,72),(112,110,106,98),(96,97,93,107),(22,24,48,62)};
+    const float BackingAlpha=0.25f;
     static readonly System.Collections.Generic.Dictionary<System.IntPtr,float> backing=new();
     static void SeeThrough()
     {
@@ -35,6 +37,23 @@ internal static class MinimapContrast
             var g=map.transform.Find(nm)?.GetComponent<Graphic>();if(g==null)continue;
             if(!backing.TryGetValue(g.Pointer,out var a0)){a0=g.color.a;backing[g.Pointer]=a0;}
             var c=g.color;if(c.a!=a0*BackingAlpha){c.a=a0*BackingAlpha;g.color=c;}
+        }
+    }
+    // 5 Dec 18:2x Osama "make the unit dots just a little bit bigger" / "the blue box gets blended into the rest of the map. Maybe it needs a sliver
+    // of a border?": the unit markers are drawn by the game's compute shader into DynamicStuffImage (one RawImage), so eight black copies of that
+    // image, offset 1.2 map units each way, sit under it: every marker gets a ~1 px dark rim. Checked in game on Vengeance 5 Dec (Dam, 150 %).
+    const float RimOffset=1.2f;
+    static void Rim()
+    {
+        var d=map.transform.Find("MapBody/MapContent/DynamicStuffImage");
+        if(d==null||d.parent.Find("FA unit rim")!=null)return;
+        var at=d.GetComponent<RectTransform>().anchoredPosition;int i0=d.GetSiblingIndex();
+        foreach(var off in new[]{new Vector2(1,0),new Vector2(-1,0),new Vector2(0,1),new Vector2(0,-1),new Vector2(1,1),new Vector2(-1,-1),new Vector2(1,-1),new Vector2(-1,1)})
+        {
+            var g=UnityEngine.Object.Instantiate(d.gameObject,d.parent);g.name="FA unit rim";
+            g.GetComponent<RectTransform>().anchoredPosition=at+off*RimOffset;
+            var gr=g.GetComponent<Graphic>();if(gr!=null)gr.color=Color.black;
+            g.transform.SetSiblingIndex(i0);
         }
     }
     const float Every=1f;
@@ -54,6 +73,7 @@ internal static class MinimapContrast
             if(map==null||map.WasCollected)map=UnityEngine.Object.FindObjectOfType<MiniMapBehaviour>();   // one search per scene, not every second
             if(map==null)return;
             SeeThrough();
+            Rim();
             var img=map._mapImageActiveZone;
             var src=img?.texture;
             if(src==null||(done!=null&&src.Pointer==done.Pointer))return;
