@@ -49,10 +49,10 @@ internal static class MinimapContrast
     // filtering, so each marker had a soft edge and the white showed through it, inside the box. The image is now point-filtered (crisp box
     // edge) and the copies move 0.67 map units = 1 screen pixel at 150 % on a 1080 canvas, so the rim is one pixel, outside. Checked in game 5 Dec.
     // 5 Dec 20:2x Osama "maybe the border should be a lighter gradient of the color": at each offset an opaque white copy with a copy in the
-    // marker's own colour at half alpha over it, so the rim is the unit colour halfway to white (blue -> light blue, red -> light red).
+    // marker's own colour at half alpha over it, so the rim is a lighter shade of the unit colour (blue -> light blue, red -> light red).
     // 5 Dec 20:3x Osama "it looks entirely white": the first try had the white copy at half alpha on top, but its colour is x50 before blending,
     // so half alpha still gave white (measured 195,210,220). White underneath at full alpha is exact. Checked in game 5 Dec: rim 113,180,240.
-    const float RimOffset=0.67f,RimWhite=0.5f;
+    const float RimOffset=0.67f,RimWhite=0.25f;   // 5 Dec 20:5x Osama "still white for the most part": quarter of the way to white (rim 87,165,236 on blue)
     static Material rimMat;
     static void Rim()
     {
