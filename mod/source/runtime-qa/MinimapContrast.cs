@@ -39,50 +39,8 @@ internal static class MinimapContrast
         var bg=map.transform.Find("MapBody/MapBG")?.GetComponent<Graphic>();if(bg!=null&&bg.color!=Ground)bg.color=Ground;
         var bw=map.transform.Find("MapBody/MapContent/MapBW")?.GetComponent<Graphic>();if(bw!=null&&bw.color!=Outside)bw.color=Outside;
     }
-    // 5 Dec 18:2x Osama "make the unit dots just a little bit bigger" / "the blue box gets blended into the rest of the map. Maybe it needs a sliver
-    // of a border?": the unit markers are drawn by the game's compute shader into DynamicStuffImage (one RawImage), so eight black copies of that
-    // image, offset 1.2 map units each way, sit under it: every marker gets a ~1 px dark rim. Checked in game on Vengeance 5 Dec (Dam, 150 %).
-    // 5 Dec 19:1x Osama "the border is too thic, it should be white not black": offset halved to 0.6, and the copies drawn white. The image is
-    // UI/Default (texture x tint), and a vertex tint cannot go above 1, so the copies use their own material with _Color 50: every channel of a
-    // coloured marker saturates to white, alpha unchanged. Checked in game on Vengeance 5 Dec (Dam, 150 %).
-    // 5 Dec 19:3x Osama "as thin as it can be and be on the outside of the box not the inside": the 300x300 unit image was drawn with bilinear
-    // filtering, so each marker had a soft edge and the white showed through it, inside the box. The image is now point-filtered (crisp box
-    // edge) and the copies move 0.67 map units = 1 screen pixel at 150 % on a 1080 canvas, so the rim is one pixel, outside. Checked in game 5 Dec.
-    // 5 Dec 20:2x Osama "maybe the border should be a lighter gradient of the color": at each offset an opaque white copy with a copy in the
-    // marker's own colour at half alpha over it, so the rim is a lighter shade of the unit colour (blue -> light blue, red -> light red).
-    // 5 Dec 20:3x Osama "it looks entirely white": the first try had the white copy at half alpha on top, but its colour is x50 before blending,
-    // so half alpha still gave white (measured 195,210,220). White underneath at full alpha is exact. Checked in game 5 Dec: rim 113,180,240.
-    // 5 Dec 21:0x: with the 120 / 140 / 150 % sizes the offset is 1 / map scale map units, i.e. one screen pixel at every size (1080 canvas),
-    // and the rim is rebuilt when the size changes.
-    const float RimWhite=0.25f;
-    static float rimScale;   // 5 Dec 20:5x Osama "still white for the most part": quarter of the way to white (rim 87,165,236 on blue)
-    static Material rimMat;
-    static void Rim()
-    {
-        var d=map.transform.Find("MapBody/MapContent/DynamicStuffImage");
-        if(d==null)return;
-        float k=MinimapSize.Scale,RimOffset=1f/k;
-        if(d.parent.Find("FA unit rim")!=null)
-        {
-            if(rimScale==k)return;
-            for(int i=d.parent.childCount-1;i>=0;i--){var o=d.parent.GetChild(i);if(o.name=="FA unit rim"){o.name="FA unit rim (old)";UnityEngine.Object.Destroy(o.gameObject);}}
-        }
-        rimScale=k;
-        var at=d.GetComponent<RectTransform>().anchoredPosition;int i0=d.GetSiblingIndex();
-        var tex=d.GetComponent<RawImage>()?.texture;if(tex!=null)tex.filterMode=FilterMode.Point;
-        if(rimMat==null||rimMat.WasCollected){rimMat=new Material(d.GetComponent<Graphic>().materialForRendering){name="FA unit rim"};rimMat.SetColor("_Color",new Color(50f,50f,50f,1f));}
-        foreach(var off in new[]{new Vector2(1,0),new Vector2(-1,0),new Vector2(0,1),new Vector2(0,-1),new Vector2(1,1),new Vector2(-1,-1),new Vector2(1,-1),new Vector2(-1,1)})
-        {
-            var g=UnityEngine.Object.Instantiate(d.gameObject,d.parent);g.name="FA unit rim";
-            g.GetComponent<RectTransform>().anchoredPosition=at+off*RimOffset;
-            var gr=g.GetComponent<Graphic>();if(gr!=null){gr.material=rimMat;gr.color=Color.white;}
-            g.transform.SetSiblingIndex(i0);
-            var c=UnityEngine.Object.Instantiate(d.gameObject,d.parent);c.name="FA unit rim";   // the unit colour at half alpha, over the white copy
-            c.GetComponent<RectTransform>().anchoredPosition=at+off*RimOffset;
-            var cg=c.GetComponent<Graphic>();if(cg!=null)cg.color=new Color(1f,1f,1f,1f-RimWhite);
-            c.transform.SetSiblingIndex(i0+1);
-        }
-    }
+    // Unit rim (5 Dec 18:2x-21:0x: copies of the unit image under it as a 1 px border) removed 6 Dec 00:0x, Osama "lets remove the white border";
+    // the unit markers are the game's own again. History in git (commits 2eba03be..79607a1e).
     const float Every=1f;
     static float next;
     static Texture done;
@@ -101,7 +59,6 @@ internal static class MinimapContrast
             if(map==null||map.WasCollected)map=UnityEngine.Object.FindObjectOfType<MiniMapBehaviour>();   // one search per scene, not every second
             if(map==null)return;
             Solid();
-            Rim();
             var img=map._mapImageActiveZone;
             var src=img?.texture;
             if(src==null||(done!=null&&src.Pointer==done.Pointer))return;
