@@ -15,12 +15,15 @@ beam. Weapon: magazine 1, 1 shot per burst, reload 1.5 s, aim 0.5 -> 1.0 s (the 
 damage 5.0 (one beam kills a 5 HP SEAD missile; ~1.0 s to the first kill, ~2.5 s per kill after), stress 80, supply 0.04 / 0.05 and 1000
 rounds (per kill as before). The beam is drawn 1.0 s per shot (dazzler.json laserSecondsByWeapon) and plays a 1.0 s clip
 (audio/ly1-laser-beam.ogg, LaserLoop.cs clip mode). Average damage vs ground ~2.0/s (was 3.5/s before 6 Dec).
+- 14:0x (Lateralus "forget the custom preset, just queue up the vss version"): AudioPreset INF_SNIPER_Subsonic -> INF_DMR_Subsonic
+  (the VSS): its shot plays once per beam under the clip. The preset also gives the hit sound (VSS impact now). A blank preset plays
+  the default US_Shooting_120mm (AudioWeapons.PlayShot), so it is not used.
 """
 UNIT, W_ID, A_ID = 1275, 2019445, 2019446
 W_OLD = {'MagazineSize': 2, 'ShotsPerBurstMin': 1, 'ShotsPerBurstMax': 1, 'TimeBetweenShotsInBurst': 0.4, 'MagazineReloadTimeMin': 2.1, 'MagazineReloadTimeMax': 2.1,
-         'AimTimeMin': 0.5, 'AimTimeMax': 0.5}
+         'AimTimeMin': 0.5, 'AimTimeMax': 0.5, 'AudioPreset': 'WEAPON_SOUND_PRESET_INF_SNIPER_Subsonic'}
 W_NEW = {'MagazineSize': 1, 'ShotsPerBurstMin': 1, 'ShotsPerBurstMax': 1, 'TimeBetweenShotsInBurst': 0.1, 'MagazineReloadTimeMin': 1.5, 'MagazineReloadTimeMax': 1.5,
-         'AimTimeMin': 1.0, 'AimTimeMax': 1.0}
+         'AimTimeMin': 1.0, 'AimTimeMax': 1.0, 'AudioPreset': 'WEAPON_SOUND_PRESET_INF_DMR_Subsonic'}
 A_OLD = {'Damage': 5.4, 'StressDamage': 86.0, 'SupplyCost': 0.04, 'ResupplyTime': 0.05}
 A_NEW = {'Damage': 5.0, 'StressDamage': 80.0, 'SupplyCost': 0.04, 'ResupplyTime': 0.05}
 ROUNDS = (1000, 1000)
