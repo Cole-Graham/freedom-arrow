@@ -35,11 +35,16 @@ HELI = 8                 # TargetType bit: helicopter
 # Tim Gery 5 Dec 11:1x (#roc): "Increase the damage of the 30x173mm PABM without altering the autocannon's rate of fire, raising its damage per
 # second to 3.5/s." Card DPS = Damage x shots/s (tools/pla-specs/lynx_spaag_dps_1124.py rof; the MK44-ABM is not a spaag-weapons.json gun, so the
 # magazine reload counts, 0 s here). Only the PABM round's Damage changes; the weapon row and the HEI-T keep theirs.
-PABM_DPS = 4.2   # Tim 11:1x 3.5/s, 11:2x 4/s, then 21:2x: 'Increase the damage per second (DPS) of the 30x173mm PABM to 4.2/s without raising the rate of fire'
+PABM_DPS = 4.2
+# Tim Gery's dev.28 card (5 Dec 23:1x, #roc screenshot) showed the PABM at 3.75/s with Damage 3.699, not the 4.2/s that _m.rof (1.135 shots/s,
+# the FA.spm / DPM formula) gave. So the Armory card uses about 1.0138 shots/s for this gun; the native formula is not yet traced. The damage is set
+# from that card reading: 4.2 / (3.75 / 3.699) = 4.143. Measured on one card, accurate to the card's 2 decimals (4.19-4.21).
+CARD_SPS = 3.75 / 3.699   # Tim 11:1x 3.5/s, 11:2x 4/s, then 21:2x: 'Increase the damage per second (DPS) of the 30x173mm PABM to 4.2/s without raising the rate of fire'
 CARDS = 4        # Tim Gery 5 Dec 11:2x (#roc): 'the number of cards for the CM34 AACV is adjusted to 4' (was 1)
 # Tim Gery 5 Dec 19:3x (#roc): "The blast radius of the 30x173mm PABM has been changed to 10m": card metres = raw x 2
 # (docs/engine/damage-falloff.md), so HealthAOERadius 2 (4 m, the HEI-T's) -> 5; StressAOERadius with it (the HEI-T has both at 2).
-PABM_AOE = 5.0
+# Tim Gery 5 Dec 23:1x (#roc): "the blast radius of the 30x173mm PABM has been adjusted to 12m": stored 5 -> 6 (StressAOERadius with it).
+PABM_AOE = 6.0
 LOW_OPTICS = 1600.0   # raw; card 3,200 m against helicopters and low-altitude targets (Tim Gery 5 Dec 18:5x #roc)
 # Tim Gery 5 Dec 21:2x (#roc): "grant the CM34 AACV the ability to resupply infantry, similar to the CM34". The CM-34's Supply Light (ability 109)
 # is not active from its UnitAbilities link: it comes from Ability3Id on its weapon-slot options (Type 3), which the AACV drops. The battle and the card
@@ -95,9 +100,11 @@ def apply(t, g, ok, rec):
     new_mg = g.add('WeaponsJson', W[mg_w], {'Name': W[mg_w]['Name'] + ' (AACV)'})   # Id after the MK44-ABM: the card lists the MK44-ABM first
     swap = {old_w: new_w, mg_w: new_mg}
     new_t = g.add('TurretsJson', T[base], {'Name': T[base]['Name'].replace(' [shared mount]', ' ' + NEW_GUN + ' [shared mount]')})
-    for r in tw: g.add('TurretWeaponsJson', r, {'TurretId': new_t, 'WeaponId': swap[r['WeaponId']]})
+    # Tim Gery 5 Dec 23:1x (#roc screenshot): the T74 still listed above the MK44-ABM in dev.28, so the card does not sort by weapon Id. In dev.28
+    # both the turret's weapon rows and the unit's ammunition rows had the T74 first; both now start with the MK44-ABM. The Dragoon
+    # turret's 2 weapon points are on one transform (SharedMount.cs), so the muzzle does not move.
+    for r in sorted(tw, key=lambda r: r['WeaponId'] != old_w): g.add('TurretWeaponsJson', r, {'TurretId': new_t, 'WeaponId': swap[r['WeaponId']]})
     g.add('TurretUnitsJson', top[0], {'UnitId': uid, 'TurretId': new_t})
-    for r in rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=mg_w): g.add('WeaponAmmunitionsJson', r, {'UnitId': uid, 'WeaponId': new_mg})
 
     std = {hud_: r for r in rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=old_w) for hud_ in [A[r['AmmunitionId']]['HUDName'].strip()]}
     ok(set(std) == {AP, HE}, ('CM-34 Bushmaster II rounds', sorted(std)))
@@ -106,12 +113,13 @@ def apply(t, g, ok, rec):
     _sp = importlib.util.spec_from_file_location('lynx_dps', os.path.join(os.path.dirname(os.path.abspath(__file__)), '../pla-specs/lynx_spaag_dps_1124.py'))
     _m = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(_m)
     sps = _m.rof(W[old_w], True)
-    pabm = g.add('AmmunitionsJson', he, {'Name': 'ROC Round 30 PABM', 'HUDName': PABM, 'LowAltRange': PABM_LOW_ALT, 'Damage': round(PABM_DPS / sps, 3),
+    pabm = g.add('AmmunitionsJson', he, {'Name': 'ROC Round 30 PABM', 'HUDName': PABM, 'LowAltRange': PABM_LOW_ALT, 'Damage': round(PABM_DPS / CARD_SPS, 3),
                                          'HealthAOERadius': PABM_AOE, 'StressAOERadius': PABM_AOE})
     for hud_, aid, tmpl in ((AP, std[AP]['AmmunitionId'], std[AP]), (PABM, pabm, std[HE])):
         m_ = A[aid].get('HUDMultiplier') or 1
         ok(CARD_ROUNDS[hud_] % m_ == 0, (hud_, 'card rounds divisible by HUDMultiplier', m_))
         g.add('WeaponAmmunitionsJson', tmpl, {'UnitId': uid, 'WeaponId': new_w, 'AmmunitionId': aid, 'Quantity': CARD_ROUNDS[hud_] // m_})
+    for r in rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=mg_w): g.add('WeaponAmmunitionsJson', r, {'UnitId': uid, 'WeaponId': new_mg})
     g.add('SpecializationAvailabilitiesJson', tsa, {'UnitId': uid, 'MaxAvailabilityXp0': CARDS})
 
     # read back
@@ -122,8 +130,10 @@ def apply(t, g, ok, rec):
     opts = [(o['UIName'], o['Cost']) for m in rows('ModificationsJson', UnitId=uid) for o in rows('OptionsJson', ModificationId=m['Id'])]
     opt_sup = [o.get('Ability3Id') for m in rows('ModificationsJson', UnitId=uid) for o in rows('OptionsJson', ModificationId=m['Id'])]
     pa = A[pabm]
-    # card order as UnitInfoCard.SetUnitWeaponList: weapon Id order (InfantryWeaponOrder is 0 on vehicles), one line per weapon
-    card_order = [hud(w) for w in sorted({r['WeaponId'] for x in tu for r in rows('TurretWeaponsJson', TurretId=x['TurretId'])})]
+    # weapon order of the turret rows (MK44-ABM first), one line per weapon
+    first = lambda seq: list(dict.fromkeys(hud(w) for w in seq))
+    card_order = first(r['WeaponId'] for x in tu for r in rows('TurretWeaponsJson', TurretId=x['TurretId']))
+    ok(first(r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=uid)) == [NEW_GUN, MG], ('AACV ammunition rows: MK44-ABM first', uid))
     mg_same = all(W[new_mg][k] == W[mg_w][k] for k in W[mg_w] if k not in ('Id', 'Name'))
     same = lambda tab, u: sorted(tuple(sorted((k, str(v)) for k, v in r.items() if k not in ('Id', 'UnitId'))) for r in rows(tab, UnitId=u))
     (sa,) = rows('SpecializationAvailabilitiesJson', UnitId=uid)
@@ -142,7 +152,7 @@ def apply(t, g, ok, rec):
        and pa['LowAltRange'] == PABM_LOW_ALT and pa['TargetType'] & HELI and pa['TargetType'] == he['TargetType']
        and pa['HealthAOERadius'] == pa['StressAOERadius'] == PABM_AOE and he['HealthAOERadius'] == 2.0
        and all(pa[k] == he[k] for k in he if k not in ('Id', 'Name', 'HUDName', 'LowAltRange', 'Damage', 'HealthAOERadius', 'StressAOERadius'))
-       and abs(pa['Damage'] * _m.rof(W[new_w], True) - PABM_DPS) < 0.01 and W[new_w]['TimeBetweenShotsInBurst'] == W[old_w]['TimeBetweenShotsInBurst']
+       and abs(pa['Damage'] * CARD_SPS - PABM_DPS) < 0.01 and pa['Damage'] == 4.143 and W[new_w]['TimeBetweenShotsInBurst'] == W[old_w]['TimeBetweenShotsInBurst']
        and sa['SpecializationId'] == tsa['SpecializationId'] and sa['MaxAvailabilityXp0'] == CARDS
        and not links(uid) and links(src) == src_links and not rows('SpecializationAvailabilitiesJson', UnitId=src),
        ('CM-34 AACV per Tim 5 Dec spec; CM-34 unchanged and transport-only', uid, card_r, guns, card_order, opts))
@@ -151,7 +161,7 @@ def apply(t, g, ok, rec):
                                  'heli_range_card_m': {AP: 0, PABM: PABM_LOW_ALT * 2},
                                  'ground_range_card_m': he['GroundRange'] * 2,
                                  'sensor': sen, 'optics_raw': {k: s_new[k] for k in ('OpticsGround', 'OpticsLowAltitude', 'OpticsHighAltitude')}, 'shots_per_s': round(sps, 4),
-                                 'damage': {HE: he['Damage'], PABM: pa['Damage']}, 'blast_radius_card_m': {HE: he['HealthAOERadius'] * 2, PABM: pa['HealthAOERadius'] * 2}, 'dps': {HE: round(he['Damage'] * sps, 2), PABM: round(pa['Damage'] * sps, 2)}, 'options': opts,
+                                 'damage': {HE: he['Damage'], PABM: pa['Damage']}, 'blast_radius_card_m': {HE: he['HealthAOERadius'] * 2, PABM: pa['HealthAOERadius'] * 2}, 'dps_card': {PABM: round(pa['Damage'] * CARD_SPS, 2)}, 'options': opts,
                                  'abilities': [t['AbilitiesJson'][r['AbilityId']].get('Name') for r in rows('UnitAbilitiesJson', UnitId=uid)],
                                  'option_ability3': [AB[a]['Name'] for a in opt_sup]}
     print('ROC CM-34 AACV', rec['roc_cm34_aacv_1205'])
