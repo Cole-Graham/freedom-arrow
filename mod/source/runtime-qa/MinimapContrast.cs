@@ -22,7 +22,10 @@ internal static class MinimapContrast
     // 5 Dec 17:2x Osama "try C for now but it really has to be a lot more see through ... I mean see through in game": same C hues, opacity lowered
     // (forest 95, roads 165, buildings 190, water 75 of 255), and the minimap's own dark backing (MapBG, alpha 0.63) and grey outside-zone image
     // (MapBW) at half alpha, so the battlefield shows through. Zone and unit markers are separate images and stay solid. Checked in game 5 Dec.
-    static readonly (byte r,byte g,byte b,float a)[] Dst={(101,114,80,95),(177,172,168,165),(137,138,132,190),(15,13,70,75)};
+    // 5 Dec 17:5x Osama "units are still hard to see, I think the map needs to be darker and less contrast (bright and dark areas brought together
+    // more)" / "but the zones are great": roads and buildings brought down toward the forest/ground value, all classes darker (preview
+    // work/minimap-contrast-1205/Dam_dark.jpg). Zone markers and the see-through backing are unchanged.
+    static readonly (byte r,byte g,byte b,float a)[] Dst={(72,80,62,110),(112,110,106,150),(96,97,93,165),(22,24,48,95)};
     const float BackingAlpha=0.5f;
     static readonly System.Collections.Generic.Dictionary<System.IntPtr,float> backing=new();
     static void SeeThrough()
