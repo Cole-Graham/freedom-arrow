@@ -4,15 +4,16 @@ namespace FreedomArrow;
 
 // Osama 5 Dec 2026 (thread 1567745029781454889): "the map is so small can we maybe have a menu option that allows you to choose a size? ...
 // make sure it shifts other UI elements around the minimap" / "let's start with three sizes first". MINIMAP SIZE card in the Escape menu
-// (EscapeMenuExtras) cycles 120 / 140 / 150 % (default 150 %; 100 / 150 / 200 until 5 Dec 21:0x), saved in UserData/FreedomArrow/minimap-size.txt.
+// (EscapeMenuExtras) cycles 100 / 120 / 140 % (default 100 %; 100 / 150 / 200, default 150, until 5 Dec 21:0x), saved in UserData/FreedomArrow/minimap-size.txt.
 // Layout read in game on 5 Dec (Vengeance, Dam, 1080 canvas units): MiniMap canvas MapBody 300x300 at (10,10), pivot bottom-left, holds the
 // map images, unit dots (DynamicStuffImage), zones, camera box and click anchors, so scaling it scales all of them; PanelBG 351x194 behind it.
 // HUD Canvas neighbours: MemorizedGroupsPanel (group numbers 1-0) right of the map, Map Markers Panel (ping buttons) and AlertsPanel above it.
 // They move right / up by the map's growth. Bottom Panel (unit card) starts at x 702, clear of the 200 % map (x 10-610) and group column.
 internal static class MinimapSize
 {
-    // Osama 5 Dec 21:0x "Lat said 120% and 140% are good, let's have those be the other 2 selections": 120 / 140 / 150 % (was 100 / 150 / 200).
-    static readonly float[] Steps={1.2f,1.4f,1.5f};
+    // Osama 5 Dec 21:0x "Lat said 120% and 140% are good, let's have those be the other 2 selections" / "no default is 100%": 100 / 120 / 140 %,
+    // default 100 % (was 100 / 150 / 200, default 150).
+    static readonly float[] Steps={1f,1.2f,1.4f};
     const float MapSide=300f;
     static int step=-1;
     static float next,applied=-1f;
@@ -24,8 +25,8 @@ internal static class MinimapSize
     public static string Label=>$"{Scale*100:0}%";
     static void Load()
     {
-        step=2;   // default 150 % (Osama 5 Dec 17:1x "the minimap sweet spot is probably 150%"); a saved choice wins
-        try{if(System.IO.File.Exists(File)&&float.TryParse(System.IO.File.ReadAllText(File).Trim(),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var v)&&System.Array.IndexOf(Steps,v)>=0)step=System.Array.IndexOf(Steps,v);}   // an old 1 or 2 falls back to 150 %
+        step=0;   // default 100 % (Osama 5 Dec 21:0x "no default is 100%"; was 150 %) (Osama 5 Dec 17:1x "the minimap sweet spot is probably 150%"); a saved choice wins
+        try{if(System.IO.File.Exists(File)&&float.TryParse(System.IO.File.ReadAllText(File).Trim(),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var v)&&System.Array.IndexOf(Steps,v)>=0)step=System.Array.IndexOf(Steps,v);}   // an old 1.5 or 2 falls back to 100 %
         catch(System.Exception e){MelonLogger.Warning("FREEDOM_ARROW_MINIMAP_SIZE could not read "+File+": "+e.Message);}
     }
     public static void Cycle()
