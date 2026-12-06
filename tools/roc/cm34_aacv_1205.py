@@ -13,6 +13,10 @@ ROC spec row (4 cards, Tim 11:2x; first 1) and CategoryType 3 = the Support tab.
   (same AoE, airburst, TargetType 47 = ground, infantry, vehicle, helicopter, ship) with LowAltRange 800 (1,600 m on the card, Tim 11:1x; first 1,400 m; HEI-T 500
   = 1,000 m) and Damage 3.523 = 4/s on the card (Tim 11:2x; first 3.5/s). "High priority" on helicopters has no table field (docs/engine/target-and-ammo-selection.md: no per-type weight in the score),
   so it is not done here.
+- Card order (Tim 5 Dec 18:5x: "Swap the positions of the weapons on the CM34 AACV (top and bottom)", MK44-ABM on top): the Armory card
+  (UnitInfoCard.SetUnitWeaponList, RVA 0x5DAC20 in 27085931) sorts the unit's weapons by InfantryWeaponOrder (0 on vehicles) then weapon Id
+  (<SetUnitWeaponList>b__137_8), then groups them by first round. The ROC T74 row is older than the MK44-ABM, so it listed first. The AACV gets
+  its own T74 weapon row, added after the MK44-ABM (same stats, same rounds). The turret rows, their Order and the muzzle points do not change.
 The CM-34 itself is unchanged (transport-only, no deck card). Runs inside g.scope('roc') after the CM-33 / CM-34 Armory script."""
 SRC, NAME, HUD = 'ROC CM-34', 'ROC CM-34 AACV', 'CM-34 AACV'
 TEMPLATE = 'ROC CM-11'   # a ROC vehicle card: its spec row is the template (spec, XP columns)
@@ -64,10 +68,12 @@ def apply(t, g, ok, rec):
         for o in rows('OptionsJson', ModificationId=m['Id']): g.add('OptionsJson', o, {'ModificationId': nm})
 
     new_w = g.add('WeaponsJson', W[old_w], {'Name': 'ROC ' + NEW_GUN, 'HUDName': NEW_GUN})
+    new_mg = g.add('WeaponsJson', W[mg_w], {'Name': W[mg_w]['Name'] + ' (AACV)'})   # Id after the MK44-ABM: the card lists the MK44-ABM first
+    swap = {old_w: new_w, mg_w: new_mg}
     new_t = g.add('TurretsJson', T[base], {'Name': T[base]['Name'].replace(' [shared mount]', ' ' + NEW_GUN + ' [shared mount]')})
-    for r in tw: g.add('TurretWeaponsJson', r, {'TurretId': new_t, 'WeaponId': new_w if r['WeaponId'] == old_w else r['WeaponId']})
+    for r in tw: g.add('TurretWeaponsJson', r, {'TurretId': new_t, 'WeaponId': swap[r['WeaponId']]})
     g.add('TurretUnitsJson', top[0], {'UnitId': uid, 'TurretId': new_t})
-    for r in rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=mg_w): g.add('WeaponAmmunitionsJson', r, {'UnitId': uid})
+    for r in rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=mg_w): g.add('WeaponAmmunitionsJson', r, {'UnitId': uid, 'WeaponId': new_mg})
 
     std = {hud_: r for r in rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=old_w) for hud_ in [A[r['AmmunitionId']]['HUDName'].strip()]}
     ok(set(std) == {AP, HE}, ('CM-34 Bushmaster II rounds', sorted(std)))
@@ -90,21 +96,26 @@ def apply(t, g, ok, rec):
     guns = sorted(hud(r['WeaponId']) for r in rows('TurretWeaponsJson', TurretId=new_t))
     opts = [(o['UIName'], o['Cost']) for m in rows('ModificationsJson', UnitId=uid) for o in rows('OptionsJson', ModificationId=m['Id'])]
     pa = A[pabm]
+    # card order as UnitInfoCard.SetUnitWeaponList: weapon Id order (InfantryWeaponOrder is 0 on vehicles), one line per weapon
+    card_order = [hud(w) for w in sorted({r['WeaponId'] for x in tu for r in rows('TurretWeaponsJson', TurretId=x['TurretId'])})]
+    mg_same = all(W[new_mg][k] == W[mg_w][k] for k in W[mg_w] if k not in ('Id', 'Name'))
     same = lambda tab, u: sorted(tuple(sorted((k, str(v)) for k, v in r.items() if k not in ('Id', 'UnitId'))) for r in rows(tab, UnitId=u))
     (sa,) = rows('SpecializationAvailabilitiesJson', UnitId=uid)
     ok(all(same(tab, uid) == same(tab, src) for tab in LINKS)
        and (U[uid]['Cost'], U[uid]['InfantrySlots'], U[uid]['CategoryType'], U[uid]['OriginalCost']) == (COST, SEATS, SUPPORT, 0)
        and [r['TurretId'] for r in tu] == [new_t] and guns == sorted([NEW_GUN, MG, MG]) and card_r == CARD_ROUNDS
-       and len(rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=mg_w)) == len(rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=mg_w)) > 0
+       and card_order == [NEW_GUN, MG] and mg_same and not rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=mg_w)
+       and [(r['AmmunitionId'], r['Quantity']) for r in rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=new_mg)]
+           == [(r['AmmunitionId'], r['Quantity']) for r in rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=mg_w)] != []
        and not any(label == 'Full Load' for label, _ in opts) and not rows('ModificationsJson', UnitId=uid, Type=3)
        and pa['LowAltRange'] == PABM_LOW_ALT and pa['TargetType'] & HELI and pa['TargetType'] == he['TargetType']
        and all(pa[k] == he[k] for k in he if k not in ('Id', 'Name', 'HUDName', 'LowAltRange', 'Damage'))
        and abs(pa['Damage'] * _m.rof(W[new_w], True) - PABM_DPS) < 0.01 and W[new_w]['TimeBetweenShotsInBurst'] == W[old_w]['TimeBetweenShotsInBurst']
        and sa['SpecializationId'] == tsa['SpecializationId'] and sa['MaxAvailabilityXp0'] == CARDS
        and not links(uid) and links(src) == src_links and not rows('SpecializationAvailabilitiesJson', UnitId=src),
-       ('CM-34 AACV per Tim 5 Dec spec; CM-34 unchanged and transport-only', uid, card_r, guns, opts))
+       ('CM-34 AACV per Tim 5 Dec spec; CM-34 unchanged and transport-only', uid, card_r, guns, card_order, opts))
     rec['roc_cm34_aacv_1205'] = {'unit': uid, 'copy_of': src, 'hud': HUD, 'cost': COST, 'cards': CARDS, 'category': SUPPORT, 'seats': SEATS,
-                                 'turret': new_t, 'weapon': new_w, 'guns': guns, 'rounds': card_r, 'pabm': pabm,
+                                 'turret': new_t, 'weapon': new_w, 't74': new_mg, 'guns': guns, 'card_order': card_order, 'rounds': card_r, 'pabm': pabm,
                                  'heli_range_card_m': {AP: 0, HE: he['LowAltRange'] * 2, PABM: PABM_LOW_ALT * 2},
                                  'ground_range_card_m': he['GroundRange'] * 2, 'shots_per_s': round(sps, 4),
                                  'damage': {HE: he['Damage'], PABM: pa['Damage']}, 'dps': {HE: round(he['Damage'] * sps, 2), PABM: round(pa['Damage'] * sps, 2)}, 'options': opts,
