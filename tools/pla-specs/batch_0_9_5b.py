@@ -1390,6 +1390,9 @@ import sead_prices_1203;sead_prices_1203.apply(t,g,ok,rec)
 import ly1_beam_1206;print('LY-1 BEAM',ly1_beam_1206.apply(t,g,ok,rec))
 # ---------- Fire Dragon 480: PHL-191 unitary, off the SR-5 (Lateralus 6 Dec 14:0x). See lateralus/fire_dragon_480_1206.py.
 import fire_dragon_480_1206;print('FD-480',fire_dragon_480_1206.apply(t,g,ok,rec))
+# ---------- KEEP LAST among data sections: the game's WeaponCoverage rule again, on the final patches. The first run (above, ~line 1022) misses
+# sections added after it: 0.9.11-dev.30 shipped an SR-5 turret link without its ammo row and the game applied no Freedom Arrow data (Lateralus 6 Dec 14:2x).
+rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)
 # ---------- S-70 Okhotnik = X-47B airframe, now and later (Osama 30 Nov 20:1x). KEEP THIS AFTER EVERY OTHER DATA MODULE. See s70_x47_clone_1130.py.
 import s70_x47_clone_1130;s70_x47_clone_1130.apply(t,g,ok,rec)
 # Unit standards on the final data (docs/development/UNIT-STANDARDS.md, Lateralus 26 Nov 2026): fails on a new squad that breaks the launcher or
