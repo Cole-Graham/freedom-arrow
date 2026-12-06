@@ -17,7 +17,9 @@ internal static class MinimapContrast
     static readonly (byte r,byte g,byte b,float a)[] Src={(95,123,49,75),(181,171,161,148),(136,140,126,255),(8,5,130,45)};
     // Osama 5 Dec 17:0x: "go back to default but ... Give the map more opacity but the units and zones stand out": the game's own colours, opacity raised
     // (forest 75 -> 150, roads 148 -> 215, water 45 -> 120 of 255; buildings already opaque). Checked in game on Vengeance 5 Dec.
-    static readonly (byte r,byte g,byte b,float a)[] Dst={(95,123,49,150),(181,171,161,215),(136,140,126,255),(8,5,130,120)};
+    // 5 Dec 17:1x Osama "Why are the colors look so saturated ... I thought we went back to the original colors": at the higher opacity the game hues
+    // read as saturated, so each hue is moved 55% toward its own grey (preview work/minimap-contrast-1205/Dam_desat.jpg, option C).
+    static readonly (byte r,byte g,byte b,float a)[] Dst={(101,114,80,150),(177,172,168,215),(137,138,132,255),(15,13,70,120)};
     const float Every=1f;
     static float next;
     static Texture done;

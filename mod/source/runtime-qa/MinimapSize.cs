@@ -4,7 +4,7 @@ namespace FreedomArrow;
 
 // Osama 5 Dec 2026 (thread 1567745029781454889): "the map is so small can we maybe have a menu option that allows you to choose a size? ...
 // make sure it shifts other UI elements around the minimap" / "let's start with three sizes first". MINIMAP SIZE card in the Escape menu
-// (EscapeMenuExtras) cycles 100 / 150 / 200 %, saved in UserData/FreedomArrow/minimap-size.txt.
+// (EscapeMenuExtras) cycles 100 / 150 / 200 % (default 150 %), saved in UserData/FreedomArrow/minimap-size.txt.
 // Layout read in game on 5 Dec (Vengeance, Dam, 1080 canvas units): MiniMap canvas MapBody 300x300 at (10,10), pivot bottom-left, holds the
 // map images, unit dots (DynamicStuffImage), zones, camera box and click anchors, so scaling it scales all of them; PanelBG 351x194 behind it.
 // HUD Canvas neighbours: MemorizedGroupsPanel (group numbers 1-0) right of the map, Map Markers Panel (ping buttons) and AlertsPanel above it.
@@ -23,7 +23,7 @@ internal static class MinimapSize
     public static string Label=>$"{Scale*100:0}%";
     static void Load()
     {
-        step=0;
+        step=1;   // default 150 % (Osama 5 Dec 17:1x "the minimap sweet spot is probably 150%"); a saved choice wins
         try{if(System.IO.File.Exists(File)&&float.TryParse(System.IO.File.ReadAllText(File).Trim(),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out var v))step=System.Math.Max(0,System.Array.IndexOf(Steps,v));}
         catch(System.Exception e){MelonLogger.Warning("FREEDOM_ARROW_MINIMAP_SIZE could not read "+File+": "+e.Message);}
     }
