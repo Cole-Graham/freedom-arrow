@@ -14,7 +14,6 @@ namespace FreedomArrow;
 // unit dots are unchanged. First palette preview: work/minimap-contrast-1205 (replaced 5 Dec 17:0x by the game hues below).
 internal static class MinimapContrast
 {
-    static readonly (byte r,byte g,byte b,float a)[] Src={(95,123,49,75),(181,171,161,148),(136,140,126,255),(8,5,130,45)};
     // Osama 5 Dec 17:0x: "go back to default but ... Give the map more opacity but the units and zones stand out": the game's own colours, opacity raised
     // (forest 75 -> 150, roads 148 -> 215, water 45 -> 120 of 255; buildings already opaque). Checked in game on Vengeance 5 Dec.
     // 5 Dec 17:1x Osama "Why are the colors look so saturated ... I thought we went back to the original colors": at the higher opacity the game hues
@@ -32,7 +31,11 @@ internal static class MinimapContrast
     // made an opaque dark grey; the outside-zone image (MapBW) back to full alpha. Checked in game on Vengeance 5 Dec (Dam, 100 %).
     // 5 Dec 23:3x Osama "make the greyscale much darker" / "should be a dark grey so the colors pop against it": about half the brightness, and
     // the outside-zone image at half brightness too. Checked in game on Vengeance 5 Dec (Dam, 100 %).
-    static readonly (byte r,byte g,byte b,float a)[] Dst={(17,19,17,255),(50,50,49,255),(38,38,37,255),(12,14,18,255)};
+    // 6 Dec 00:3x Osama "make it as dark as what we have now AND low contrast ... ready for deployment ... We should have no loss from our
+    // original map image, it should just be filters": no class quantising any more. Per pixel: the original over a flat grey (Base), 85% toward
+    // its own luminance (Sat 0.15), then a dark low-contrast linear map (out = Lift + Gain*v): every road, building and edge of the original stays,
+    // only its brightness and colour change; output opaque. Same maths as work/minimap-filter-1206/filt.py (Dam: 20..59 of 255, mean 27).
+    const float Base=40f,Sat=0.15f,Lift=7.4f,Gain=0.364f;
     static readonly Color Ground=new Color(22/255f,23/255f,22/255f,1f),Outside=new Color(0.5f,0.5f,0.5f,1f);
     static void Solid()
     {
@@ -87,15 +90,10 @@ internal static class MinimapContrast
         Marshal.Copy(System.IntPtr.Add(raw.Pointer,4*System.IntPtr.Size),p,0,n);   // il2cpp array: data after the header
         for(int i=0;i<n;i+=4)
         {
-            if(p[i+3]==0)continue;
-            int best=0,bd=int.MaxValue;
-            for(int k=0;k<Src.Length;k++)
-            {
-                int d=System.Math.Abs(p[i]-Src[k].r)+System.Math.Abs(p[i+1]-Src[k].g)+System.Math.Abs(p[i+2]-Src[k].b);
-                if(d<bd){bd=d;best=k;}
-            }
-            var o=Dst[best];
-            p[i]=o.r;p[i+1]=o.g;p[i+2]=o.b;p[i+3]=(byte)System.Math.Min(255f,p[i+3]*o.a/Src[best].a);
+            float al=p[i+3]/255f,r=p[i]*al+Base*(1f-al),g=p[i+1]*al+Base*(1f-al),b=p[i+2]*al+Base*(1f-al);
+            float y=(0.299f*r+0.587f*g+0.114f*b)*(1f-Sat);
+            p[i]=(byte)System.Math.Min(255f,Lift+Gain*(y+Sat*r)+0.5f);p[i+1]=(byte)System.Math.Min(255f,Lift+Gain*(y+Sat*g)+0.5f);
+            p[i+2]=(byte)System.Math.Min(255f,Lift+Gain*(y+Sat*b)+0.5f);p[i+3]=255;
         }
         tex.LoadRawTextureData((Il2CppStructArray<byte>)p);tex.Apply(false,true);
         return tex;
