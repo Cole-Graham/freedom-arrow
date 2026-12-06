@@ -1,0 +1,1079 @@
+diff -ru ../src/src/BuilderHooks.cs src/BuilderHooks.cs
+--- ../src/src/BuilderHooks.cs	2026-12-06 01:41:28.854621956 -0800
++++ src/BuilderHooks.cs	2026-12-06 02:22:21.772077011 -0800
+@@ -12,24 +12,8 @@
+ internal static class BuilderHooks
+ {
+     internal static bool Patch(HarmonyLib.Harmony harmony,string feature,MethodInfo target,HarmonyMethod prefix=null,
+-        HarmonyMethod postfix=null,HarmonyMethod finalizer=null)
+-    {
+-        if(target==null)
+-        {
+-            MelonLogger.Warning("FA animation hook unavailable: "+feature);
+-            return false;
+-        }
+-        try
+-        {
+-            harmony.Patch(target,prefix:prefix,postfix:postfix,finalizer:finalizer);
+-            return true;
+-        }
+-        catch(Exception error)
+-        {
+-            MelonLogger.Warning("FA animation hook failed: "+feature+" at "+target+"; "+error);
+-            return false;
+-        }
+-    }
++        HarmonyMethod postfix=null,HarmonyMethod finalizer=null) =>
++        H.For(feature).Patch(harmony,target,prefix,postfix,finalizer);
+ 
+     internal static bool Install(HarmonyLib.Harmony harmony,HarmonyMethod afterInit,Type modelMod)
+     {
+@@ -95,11 +79,11 @@
+             afterView=callback.CreateDelegate<Action<UnitModelInfo,Units,IUnitLoadScope>>();
+             var adapter=typeof(BuilderHooks).GetMethod(nameof(AfterNormalView),BindingFlags.NonPublic|BindingFlags.Static);
+             if(HarmonyLib.Harmony.GetPatchInfo(target)?.Postfixes.Any(p=>p.PatchMethod==adapter)==true)return true;
+-            restored=Patch(harmony,"FAModels normal view "+count,target,
++            restored=Patch(harmony,"FAModels view bridge",target,
+                 new HarmonyMethod(typeof(BuilderHooks),nameof(BeginNormalView)),
+                 new HarmonyMethod(adapter),new HarmonyMethod(typeof(BuilderHooks),nameof(FinishNormalView)));
+         }
+-        else restored=Patch(harmony,"FAModels 0.3.52 "+callbackName,target,postfix:callback==null?null:new HarmonyMethod(callback));
++        else restored=Patch(harmony,"FAModels view bridge",target,postfix:callback==null?null:new HarmonyMethod(callback));
+         if(restored)MelonLogger.Msg("FA_MODELS_VIEW_BRIDGE "+builder.Name+"."+name+"/"+count+" => "+callbackName);
+         return restored;
+     }
+@@ -110,18 +94,20 @@
+     private static void BeginNormalView(UnitModelInfo __0,out IntPtr __state)
+     {
+         __state=IntPtr.Zero;
+-        if(__0==null)return;
++        if(__0==null || H.ViewBridge.Off)return;
+         activeViews??=new System.Collections.Generic.HashSet<IntPtr>();
+         if(activeViews.Add(__0.Pointer))__state=__0.Pointer;
+     }
+ 
+     private static void AfterNormalView(UnitModelInfo __0,Units __1,IUnitLoadScope __2,IntPtr __state)
+     {
+-        if(__state!=IntPtr.Zero)afterView(__0,__1,__2);
++        if(__state==IntPtr.Zero || H.ViewBridge.Off)return;
++        try{afterView(__0,__1,__2);H.ViewBridge.Acted("FAModels view callback run for "+(__1?.Name??"?"));}
++        catch(Exception error){H.ViewBridge.Fail(error);}
+     }
+ 
+     private static void FinishNormalView(IntPtr __state)
+     {
+-        if(__state!=IntPtr.Zero)activeViews.Remove(__state);
++        if(__state!=IntPtr.Zero)activeViews?.Remove(__state);
+     }
+ }
+diff -ru ../src/src/FAUnitAnimationPivots.csproj src/FAUnitAnimationPivots.csproj
+--- ../src/src/FAUnitAnimationPivots.csproj	2026-12-06 01:41:28.854665858 -0800
++++ src/FAUnitAnimationPivots.csproj	2026-12-06 02:22:21.788352685 -0800
+@@ -8,6 +8,8 @@
+   </PropertyGroup>
+   <ItemGroup>
+     <Compile Include="PivotDriver.cs" />
++    <Compile Include="Hooks.cs" />
++    <Compile Include="../companion/HookLog.cs" />
+     <Compile Include="BuilderHooks.cs" />
+     <Compile Include="DoorMotion.cs" />
+     <Compile Include="RotorMotion.cs" />
+Only in src: Hooks.cs
+diff -ru ../src/src/NativeStationResolver.cs src/NativeStationResolver.cs
+--- ../src/src/NativeStationResolver.cs	2026-12-06 01:41:28.855027049 -0800
++++ src/NativeStationResolver.cs	2026-12-06 02:22:45.013152781 -0800
+@@ -88,7 +88,11 @@
+         return roots;
+     }
+ 
+-    internal static void BeforeAnimationInit(UnitModelInfo __0) => Capture(__0);
++    internal static void BeforeAnimationInit(UnitModelInfo __0)
++    {
++        if(H.AnimInit.Off)return;
++        try{Capture(__0);}catch(System.Exception error){H.AnimInit.Fail(error);}
++    }
+ 
+     internal static void Capture(UnitModelInfo model)
+     {
+diff -ru ../src/src/NativeStationVisuals.cs src/NativeStationVisuals.cs
+--- ../src/src/NativeStationVisuals.cs	2026-12-06 01:41:28.855110036 -0800
++++ src/NativeStationVisuals.cs	2026-12-06 02:22:45.013088680 -0800
+@@ -63,8 +63,11 @@
+ 
+     private static void Before(GameObject __0, object __1)
+     {
+-        if (!__0 || __1 == null) return;
+-        Select(__0,File.GetValue(__1) as string);
++        if (!__0 || __1 == null || H.StationVisuals.Off) return;
++        try{
++            Select(__0,File.GetValue(__1) as string);
++            if(Roots.ContainsKey(__0.GetInstanceID()))H.StationVisuals.Acted("selected station "+(File.GetValue(__1) as string));
++        }catch(Exception error){H.StationVisuals.Fail(error);}
+     }
+ 
+     internal static void Select(GameObject __0,string file)
+@@ -194,13 +197,20 @@
+ 
+     private static void Keep(GameObject __0, Renderer __1, ref bool __result)
+     {
+-        if (!__result && __0 && __1 && Roots.TryGetValue(__0.GetInstanceID(), out var s) && s.Root == __0)
+-            __result = StockRigid(s, __1);
++        if (H.StationKeep.Off) return;
++        try{
++            if (!__result && __0 && __1 && Roots.TryGetValue(__0.GetInstanceID(), out var s) && s.Root == __0)
++            {
++                __result = StockRigid(s, __1);
++                if(__result)H.StationKeep.Acted("kept renderer "+__1.name+" on "+__0.name);
++            }
++        }catch(Exception error){H.StationKeep.Fail(error);}
+     }
+ 
+     private static void After(GameObject __0, bool __result)
+     {
+-        if(__result)Refresh(__0);
++        if(!__result || H.StationVisuals.Off)return;
++        try{Refresh(__0);}catch(Exception error){H.StationVisuals.Fail(error);}
+     }
+ 
+     private static bool LynxArmed(Transform root) =>
+@@ -209,6 +219,16 @@
+ 
+     private static bool OptionBone(Transform __0,string __1,ref Transform __result)
+     {
++        if(H.StationBone.Off)return true;
++        try{
++            bool original=OptionBoneCore(__0,__1,ref __result);
++            if(!original)H.StationBone.Acted("option bone "+__1+" -> "+(__result?__result.name:"null"));
++            return original;
++        }catch(Exception error){H.StationBone.Fail(error);return true;}
++    }
++
++    private static bool OptionBoneCore(Transform __0,string __1,ref Transform __result)
++    {
+         if(__1==null || !__1.StartsWith("FAO|",StringComparison.Ordinal) || !PivotDriver.Owns(__0))return true;
+         if(__1!="FAO|stock" && !__1.StartsWith("FAO|lynx|FAG|",StringComparison.Ordinal) &&
+             !__1.StartsWith("FAO|mk19|FAG|",StringComparison.Ordinal) &&
+Only in src: obj
+diff -ru ../src/src/PivotDriver.cs src/PivotDriver.cs
+--- ../src/src/PivotDriver.cs	2026-12-06 01:41:28.855226365 -0800
++++ src/PivotDriver.cs	2026-12-06 02:22:45.012913269 -0800
+@@ -1,331 +1,372 @@
+-using System;
+-using System.Collections.Generic;
+-using System.Globalization;
+-using System.Linq;
+-using System.Reflection;
+-using HarmonyLib;
+-using Il2CppBrokenArrow.Client.Ecs.Spawn;
+-using MelonLoader;
+-using UnityEngine;
+-
+-[assembly: MelonInfo(typeof(FAUnitAnimations.PivotDriver), "FA Unit Animation Pivots", "1.2.9", "FA animation project")]
+-
+-namespace FAUnitAnimations;
+-
+-public sealed class PivotDriver : MelonMod
+-{
+-    private sealed class Pivot
+-    {
+-        internal readonly Transform Root, Source, Target;
+-        internal readonly (int,string) Key;
+-        internal readonly Vector3 Offset;
+-        internal DoorMotion Door;
+-        internal Pivot((int,string) key,Transform root, Transform source, Transform target, Vector3 offset)
+-        {
+-            Key=key;
+-            Root = root;
+-            Source = source;
+-            Target = target;
+-            Offset = offset;
+-        }
+-    }
+-    private static readonly List<Pivot> Active = new();
+-    private static readonly Dictionary<(int, string), Pivot> Known = new();
+-    private const string RigMarker = "FA animated overlay";
+-    // Find is shared by every FAM. It runs inside Apply, then again when a
+-    // streamed LOD or a late station arrives on an already accepted root.
+-    private static readonly Dictionary<int,(Transform Owner,string File)> Overlays = new();
+-    private sealed class ApplyState
+-    {
+-        internal GameObject Owner;
+-        internal string Previous;
+-        internal bool Overlay, Accepted;
+-        internal List<StationBindPose.Pose> Poses;
+-    }
+-    internal static bool IsOverlayFile(string file) =>
+-        !string.IsNullOrEmpty(file) && System.IO.Path.GetFileName(file).Contains("_faa_",StringComparison.OrdinalIgnoreCase);
+-    internal static bool Owns(Transform root) =>
+-        root && Overlays.TryGetValue(root.GetInstanceID(),out var entry) && entry.Owner==root;
+-    private sealed class Preview
+-    {
+-        internal GameObject Owner;
+-        internal float Started;
+-        internal readonly Dictionary<int, (Animator Animator, AnimatorCullingMode Mode)> Saved = new();
+-    }
+-    private static readonly Dictionary<int,Preview> Previews = new();
+-    private static PropertyInfo EntryFile;
+-    private static MethodInfo FindBone;
+-
+-    public override void OnInitializeMelon()
+-    {
+-        var mod = AppDomain.CurrentDomain.GetAssemblies()
+-            .Select(a => a.GetType("FAModels.Mod", false)).FirstOrDefault(t => t != null);
+-        var find = mod?.GetMethod("Find", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
+-            null, new[] { typeof(Transform), typeof(string) }, null);
+-        if(find?.ReturnType!=typeof(Transform))find=null;
+-        bool complete=BuilderHooks.Patch(HarmonyInstance,"calibrated bone lookup",find,
+-            prefix:new HarmonyMethod(typeof(PivotDriver),nameof(Resolve)));
+-        FindBone=find;
+-        var apply=mod?.GetMethods(BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic)
+-            .FirstOrDefault(m=>m.Name=="Apply" && m.ReturnType==typeof(bool) && m.GetParameters() is var p &&
+-                p.Length>=4 && p[0].ParameterType==typeof(GameObject) && p[3].ParameterType==typeof(bool));
+-        EntryFile=apply?.GetParameters()[1].ParameterType.GetProperty("file");
+-        complete &= NativeStationVisuals.Install(HarmonyInstance,mod,apply,EntryFile,find);
+-        if(find!=null)NativeStationResolver.Changed+=AttachAssembledStations;
+-        complete &= BuilderHooks.Patch(HarmonyInstance,"overlay bind pose and renderer calibration",EntryFile==null?null:apply,
+-            prefix:new HarmonyMethod(typeof(PivotDriver),nameof(BeforeApply)){priority=HarmonyLib.Priority.First},
+-            postfix:new HarmonyMethod(typeof(PivotDriver),nameof(AfterApply)),
+-            finalizer:new HarmonyMethod(typeof(PivotDriver),nameof(FinishApply)));
+-        complete &= BuilderHooks.Install(HarmonyInstance,new HarmonyMethod(typeof(PivotDriver),nameof(AfterAnimationInit)),mod);
+-        complete &= ZzcShotVisuals.Install(HarmonyInstance);
+-
+-        if(complete)LoggerInstance.Msg("FA_ANIMATION_PIVOTS_READY");
+-        else LoggerInstance.Warning("FA_ANIMATION_PIVOTS_PARTIAL: see individual missing hooks above.");
+-    }
+-
+-    private static void BeforeApply(GameObject __0,object __1,ref ApplyState __state)
+-    {
+-        if(!__0 || __1==null)return;
+-        int id=__0.transform.GetInstanceID();
+-        string file=EntryFile.GetValue(__1) as string;
+-        bool overlay=IsOverlayFile(file);
+-        string previous=Overlays.TryGetValue(id,out var old) && old.Owner==__0.transform ? old.File:null;
+-        if(!overlay && previous==null)return;
+-        __state=new ApplyState{Owner=__0,Previous=previous,Overlay=overlay};
+-        if(!overlay){Overlays.Remove(id);return;}
+-        Overlays[id]=(__0.transform,file);
+-        StationBindPose.Enter(__0,ref __state.Poses);
+-        RotorMotion.EnterBindPose(__0,ref __state.Poses);
+-    }
+-
+-    private static void FinishApply(ApplyState __state)
+-    {
+-        if(__state==null)return;
+-        var owner=__state.Owner;
+-        if(owner && !__state.Accepted)
+-        {
+-            int id=owner.transform.GetInstanceID();
+-            if(__state.Previous==null)Overlays.Remove(id);
+-            else Overlays[id]=(owner.transform,__state.Previous);
+-            NativeStationVisuals.Select(owner,__state.Previous);
+-            if(__state.Previous!=null)NativeStationVisuals.Refresh(owner);
+-        }
+-        if(__state.Overlay)StationBindPose.Exit(__state.Poses);
+-    }
+-
+-    private static void RestorePreview(Preview preview)
+-    {
+-        foreach(var saved in preview.Saved.Values)
+-            if(saved.Animator)saved.Animator.cullingMode=saved.Mode;
+-        preview.Saved.Clear();
+-    }
+-
+-    // The stock preview drives the demo pose and owns the orbit camera. Its skinned
+-    // renderers may be hidden by FAModels while our rigid renderers are still visible.
+-    private static void AfterApply(GameObject __0, object __1, bool __3, bool __result,ApplyState __state)
+-    {
+-        if (!__result || !__0 || __state==null) return;
+-        __state.Accepted=true;
+-        if(!__state.Overlay)
+-        {
+-            var marker=__0.transform.Find(RigMarker);
+-            if(marker){marker.name="FA retired overlay";UnityEngine.Object.Destroy(marker.gameObject);}
+-            if(Previews.TryGetValue(__0.GetInstanceID(),out var old) && old.Owner==__0)RestorePreview(old);
+-            RotorMotion.UnregisterCabin(__0);
+-            return;
+-        }
+-        var file=(string)EntryFile.GetValue(__1);
+-        BallisticDisplay.Register(__0.transform,file);
+-        if(file.StartsWith("m_hq11_",StringComparison.Ordinal))GunPivot.RefreshHq11(__0.transform);
+-        if(file.StartsWith("m_fk2000s_",StringComparison.Ordinal))FkCarriage.FitLugs(__0.transform);
+-        if(!__0.transform.Find(RigMarker))
+-            new GameObject(RigMarker).transform.SetParent(__0.transform, false);
+-        if(!__3)return;
+-        if (file.StartsWith("m_z11wb",StringComparison.OrdinalIgnoreCase))
+-            RotorMotion.RegisterCabin(__0);
+-        else
+-            RotorMotion.UnregisterCabin(__0);
+-        if (Previews.TryGetValue(__0.GetInstanceID(), out var preview) && preview.Owner == __0)
+-            KeepPreviewAnimating(preview);
+-    }
+-
+-    private static void AfterAnimationInit(UnitModelInfo __0, bool __1, bool __2)
+-    {
+-        if (__0 == null || !__0.PrefabRootScript) return;
+-        var root = __0.PrefabRootScript.gameObject;
+-        var key = root.GetInstanceID();
+-        if (!__1 || __2)
+-        {
+-            if (Previews.Remove(key, out var previous))RestorePreview(previous);
+-            return;
+-        }
+-        if (!Previews.TryGetValue(key, out var preview) || preview.Owner != root)
+-            Previews[key] = preview = new Preview { Owner = root, Started=Time.time };
+-        if (Owns(root.transform)) KeepPreviewAnimating(preview);
+-    }
+-
+-    private static void KeepPreviewAnimating(Preview preview)
+-    {
+-        foreach (var animator in preview.Owner.GetComponentsInChildren<Animator>(true))
+-        {
+-            if (!animator || !animator.runtimeAnimatorController) continue;
+-            preview.Saved.TryAdd(animator.GetInstanceID(), (animator, animator.cullingMode));
+-            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+-        }
+-    }
+-
+-    internal static float LauncherDemoElevation(Transform root)
+-    {
+-        if(!Previews.TryGetValue(root.gameObject.GetInstanceID(),out var preview) || preview.Owner.transform!=root)
+-            return 0;
+-        return 7f*(1f-Mathf.Cos(.72f*(Time.time-preview.Started)));
+-    }
+-
+-    internal static bool IsArmory(Transform root) =>
+-        Previews.TryGetValue(root.gameObject.GetInstanceID(),out var preview) && preview.Owner==root.gameObject;
+-
+-    // FAModels may finish a first LOD before UnitBuilder adds the selected turret.
+-    // Reattach the already-rendered pieces as soon as the final station set exists.
+-    private static void AttachAssembledStations(GameObject owner)
+-    {
+-        if (!owner || !Owns(owner.transform) || !owner.transform.Find(RigMarker)) return;
+-        List<StationBindPose.Pose> poses=null;
+-        StationBindPose.Enter(owner,ref poses);
+-        try{
+-            GunPivot.RefreshSelection(owner);
+-            AttachAtRest(owner);
+-        }finally{StationBindPose.Exit(poses);}
+-    }
+-
+-    private static void AttachAtRest(GameObject owner)
+-    {
+-        var root=owner.transform;
+-        var visited=new HashSet<int>();
+-        foreach(var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+-        {
+-            var holder=renderer.transform.parent;
+-            if(!holder || !visited.Add(holder.GetInstanceID()))continue;
+-            var name=holder.name;
+-            if(!name.StartsWith("FAM_",StringComparison.Ordinal))continue;
+-            var tag=name.Substring(4);
+-            if(tag.EndsWith("_L1",StringComparison.Ordinal) || tag.EndsWith("_L2",StringComparison.Ordinal))
+-                tag=tag.Substring(0,tag.Length-3);
+-            bool calibrated=tag.StartsWith("FAG|",StringComparison.Ordinal) || tag.StartsWith("FAO|",StringComparison.Ordinal) ||
+-                            tag.StartsWith("FAH|",StringComparison.Ordinal) || tag.StartsWith("FAV|",StringComparison.Ordinal) ||
+-                            tag.StartsWith("FAW|",StringComparison.Ordinal) || tag.StartsWith("FAround|",StringComparison.Ordinal);
+-            bool native=tag.StartsWith("turret_",StringComparison.Ordinal) || tag.StartsWith("weapon_",StringComparison.Ordinal) || tag.StartsWith("recoil_",StringComparison.Ordinal);
+-            if(!(calibrated || native))continue;
+-            var target=(Transform)FindBone.Invoke(null,new object[]{root,tag});
+-            if(target && target.IsChildOf(root) && holder.parent!=target)holder.SetParent(target,true);
+-        }
+-    }
+-
+-    private static bool Resolve(Transform __0, string __1, ref Transform __result)
+-    {
+-        if(__1==null || !__1.StartsWith("FA",StringComparison.Ordinal) || !Owns(__0))return true;
+-        if(__1?.StartsWith("FAround|",StringComparison.Ordinal)==true){
+-            __result=BallisticDisplay.Round(__0,__1);return false;
+-        }
+-        if(__1?.StartsWith("FAT|",StringComparison.Ordinal)==true){
+-            PgzTracks.Bind(__0,__1,out __result);
+-            return false;
+-        }
+-        if (__1?.StartsWith("FAW|", StringComparison.Ordinal) == true)
+-        {
+-            HqTruckPose.TryWheel(__0,__1,out __result);
+-            return false;
+-        }
+-        if (__1?.StartsWith("FAV|", StringComparison.Ordinal) == true)
+-        {
+-            HqTransportLink.TryResolve(__0,__1,out __result);
+-            return false;
+-        }
+-        if (__1?.StartsWith("FAH|", StringComparison.Ordinal) == true)
+-        {
+-            HingeLink.TryResolve(__0, __1, out __result);
+-            return false;
+-        }
+-        if (__1?.StartsWith("FAR|", StringComparison.Ordinal) == true ||
+-            __1?.StartsWith("FAE|", StringComparison.Ordinal) == true)
+-        {
+-            RotorMotion.TryResolve(__0, __1, out __result);
+-            return false;
+-        }
+-        if (__1?.StartsWith("FAG|", StringComparison.Ordinal) == true)
+-        {
+-            GunPivot.TryResolve(__0, __1, out __result);
+-            return false;
+-        }
+-        if (__1 == null || !__1.StartsWith("FAA|", StringComparison.Ordinal)) return true;
+-        __result = null;
+-        if (!__0) return false;
+-        var key = (__0.GetInstanceID(), __1);
+-        var fields = __1.Split('|');
+-        if (fields.Length < 3 || fields.Length > 4 || fields[1].Length==0 || fields[1][0]=='/' ||
+-            (fields.Length==4 && fields[3] is not ("X-65" or "Y-85" or "Y+85"))) return false;
+-        var source = __0.Find(fields[1]);
+-        if (!source || !source.parent || !source.IsChildOf(__0)) return false;
+-        if (Known.TryGetValue(key, out var cached) && cached.Root==__0 && cached.Target &&
+-            cached.Source==source && cached.Target.parent==source.parent)
+-        {
+-            __result = cached.Target;
+-            return false;
+-        }
+-        var values = fields[2].Split(',');
+-        if (values.Length != 3 ||
+-            !Read(values[0], out var x) || !Read(values[1], out var y) || !Read(values[2], out var z)) return false;
+-
+-        var target = new GameObject("FA animation pivot " + source.name).transform;
+-        target.SetParent(source.parent, false);
+-        target.localPosition = source.parent.InverseTransformPoint(__0.TransformPoint(new Vector3(x,y,z)));
+-        target.localRotation = source.localRotation;
+-        target.localScale = source.localScale;
+-        var pivot = new Pivot(key,__0, source, target, target.localPosition - source.localPosition);
+-        if (fields.Length == 4) pivot.Door = new DoorMotion(__0, source, target, fields[3]);
+-        Known[key] = pivot;
+-        Active.Add(pivot);
+-        __result = target;
+-        return false;
+-    }
+-
+-    private static bool Read(string value, out float number) =>
+-        float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out number) && float.IsFinite(number);
+-
++using System;
++using System.Collections.Generic;
++using System.Globalization;
++using System.Linq;
++using System.Reflection;
++using HarmonyLib;
++using Il2CppBrokenArrow.Client.Ecs.Spawn;
++using MelonLoader;
++using UnityEngine;
++
++[assembly: MelonInfo(typeof(FAUnitAnimations.PivotDriver), "FA Unit Animation Pivots", "1.2.9", "FA animation project")]
++
++namespace FAUnitAnimations;
++
++public sealed class PivotDriver : MelonMod
++{
++    private sealed class Pivot
++    {
++        internal readonly Transform Root, Source, Target;
++        internal readonly (int,string) Key;
++        internal readonly Vector3 Offset;
++        internal DoorMotion Door;
++        internal Pivot((int,string) key,Transform root, Transform source, Transform target, Vector3 offset)
++        {
++            Key=key;
++            Root = root;
++            Source = source;
++            Target = target;
++            Offset = offset;
++        }
++    }
++    private static readonly List<Pivot> Active = new();
++    private static readonly Dictionary<(int, string), Pivot> Known = new();
++    private const string RigMarker = "FA animated overlay";
++    // Find is shared by every FAM. It runs inside Apply, then again when a
++    // streamed LOD or a late station arrives on an already accepted root.
++    private static readonly Dictionary<int,(Transform Owner,string File)> Overlays = new();
++    private sealed class ApplyState
++    {
++        internal GameObject Owner;
++        internal string Previous;
++        internal bool Overlay, Accepted;
++        internal List<StationBindPose.Pose> Poses;
++    }
++    internal static bool IsOverlayFile(string file) =>
++        !string.IsNullOrEmpty(file) && System.IO.Path.GetFileName(file).Contains("_faa_",StringComparison.OrdinalIgnoreCase);
++    internal static bool Owns(Transform root) =>
++        root && Overlays.TryGetValue(root.GetInstanceID(),out var entry) && entry.Owner==root;
++    private sealed class Preview
++    {
++        internal GameObject Owner;
++        internal float Started;
++        internal readonly Dictionary<int, (Animator Animator, AnimatorCullingMode Mode)> Saved = new();
++    }
++    private static readonly Dictionary<int,Preview> Previews = new();
++    private static PropertyInfo EntryFile;
++    private static MethodInfo FindBone;
++
++    public override void OnInitializeMelon()
++    {
++        var mod = AppDomain.CurrentDomain.GetAssemblies()
++            .Select(a => a.GetType("FAModels.Mod", false)).FirstOrDefault(t => t != null);
++        var find = mod?.GetMethod("Find", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
++            null, new[] { typeof(Transform), typeof(string) }, null);
++        if(find?.ReturnType!=typeof(Transform))find=null;
++        bool complete=BuilderHooks.Patch(HarmonyInstance,"calibrated bone lookup",find,
++            prefix:new HarmonyMethod(typeof(PivotDriver),nameof(Resolve)));
++        FindBone=find;
++        var apply=mod?.GetMethods(BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic)
++            .FirstOrDefault(m=>m.Name=="Apply" && m.ReturnType==typeof(bool) && m.GetParameters() is var p &&
++                p.Length>=4 && p[0].ParameterType==typeof(GameObject) && p[3].ParameterType==typeof(bool));
++        EntryFile=apply?.GetParameters()[1].ParameterType.GetProperty("file");
++        complete &= NativeStationVisuals.Install(HarmonyInstance,mod,apply,EntryFile,find);
++        if(find!=null)NativeStationResolver.Changed+=AttachAssembledStations;
++        complete &= BuilderHooks.Patch(HarmonyInstance,"overlay bind pose and renderer calibration",EntryFile==null?null:apply,
++            prefix:new HarmonyMethod(typeof(PivotDriver),nameof(BeforeApply)){priority=HarmonyLib.Priority.First},
++            postfix:new HarmonyMethod(typeof(PivotDriver),nameof(AfterApply)),
++            finalizer:new HarmonyMethod(typeof(PivotDriver),nameof(FinishApply)));
++        complete &= BuilderHooks.Install(HarmonyInstance,new HarmonyMethod(typeof(PivotDriver),nameof(AfterAnimationInit)),mod);
++        complete &= ZzcShotVisuals.Install(HarmonyInstance);
++
++        if(complete)LoggerInstance.Msg("FA_ANIMATION_PIVOTS_READY");
++        else LoggerInstance.Warning("FA_ANIMATION_PIVOTS_PARTIAL: see individual missing hooks above.");
++    }
++
++    private static void BeforeApply(GameObject __0,object __1,ref ApplyState __state)
++    {
++        if(H.OverlayApply.Off)return;
++        try{
++            BeforeApplyCore(__0,__1,ref __state);
++            if(__state!=null)H.OverlayApply.Acted("apply "+(EntryFile.GetValue(__1) as string)+" overlay="+__state.Overlay);
++        }catch(Exception error){__state=null;H.OverlayApply.Fail(error);}
++    }
++
++    private static void BeforeApplyCore(GameObject __0,object __1,ref ApplyState __state)
++    {
++        if(!__0 || __1==null)return;
++        int id=__0.transform.GetInstanceID();
++        string file=EntryFile.GetValue(__1) as string;
++        bool overlay=IsOverlayFile(file);
++        string previous=Overlays.TryGetValue(id,out var old) && old.Owner==__0.transform ? old.File:null;
++        if(!overlay && previous==null)return;
++        __state=new ApplyState{Owner=__0,Previous=previous,Overlay=overlay};
++        if(!overlay){Overlays.Remove(id);return;}
++        Overlays[id]=(__0.transform,file);
++        StationBindPose.Enter(__0,ref __state.Poses);
++        RotorMotion.EnterBindPose(__0,ref __state.Poses);
++    }
++
++    private static void FinishApply(ApplyState __state)
++    {
++        if(__state==null)return;
++        try{FinishApplyCore(__state);}catch(Exception error){H.OverlayApply.Fail(error);}
++    }
++
++    private static void FinishApplyCore(ApplyState __state)
++    {
++        if(__state==null)return;
++        var owner=__state.Owner;
++        if(owner && !__state.Accepted)
++        {
++            int id=owner.transform.GetInstanceID();
++            if(__state.Previous==null)Overlays.Remove(id);
++            else Overlays[id]=(owner.transform,__state.Previous);
++            NativeStationVisuals.Select(owner,__state.Previous);
++            if(__state.Previous!=null)NativeStationVisuals.Refresh(owner);
++        }
++        if(__state.Overlay)StationBindPose.Exit(__state.Poses);
++    }
++
++    private static void RestorePreview(Preview preview)
++    {
++        foreach(var saved in preview.Saved.Values)
++            if(saved.Animator)saved.Animator.cullingMode=saved.Mode;
++        preview.Saved.Clear();
++    }
++
++    // The stock preview drives the demo pose and owns the orbit camera. Its skinned
++    // renderers may be hidden by FAModels while our rigid renderers are still visible.
++    private static void AfterApply(GameObject __0, object __1, bool __3, bool __result,ApplyState __state)
++    {
++        if(__state==null || H.OverlayApply.Off)return;
++        try{AfterApplyCore(__0,__1,__3,__result,__state);}catch(Exception error){H.OverlayApply.Fail(error);}
++    }
++
++    private static void AfterApplyCore(GameObject __0, object __1, bool __3, bool __result,ApplyState __state)
++    {
++        if (!__result || !__0 || __state==null) return;
++        __state.Accepted=true;
++        if(!__state.Overlay)
++        {
++            var marker=__0.transform.Find(RigMarker);
++            if(marker){marker.name="FA retired overlay";UnityEngine.Object.Destroy(marker.gameObject);}
++            if(Previews.TryGetValue(__0.GetInstanceID(),out var old) && old.Owner==__0)RestorePreview(old);
++            RotorMotion.UnregisterCabin(__0);
++            return;
++        }
++        var file=(string)EntryFile.GetValue(__1);
++        BallisticDisplay.Register(__0.transform,file);
++        if(file.StartsWith("m_hq11_",StringComparison.Ordinal))GunPivot.RefreshHq11(__0.transform);
++        if(file.StartsWith("m_fk2000s_",StringComparison.Ordinal))FkCarriage.FitLugs(__0.transform);
++        if(!__0.transform.Find(RigMarker))
++            new GameObject(RigMarker).transform.SetParent(__0.transform, false);
++        if(!__3)return;
++        if (file.StartsWith("m_z11wb",StringComparison.OrdinalIgnoreCase))
++            RotorMotion.RegisterCabin(__0);
++        else
++            RotorMotion.UnregisterCabin(__0);
++        if (Previews.TryGetValue(__0.GetInstanceID(), out var preview) && preview.Owner == __0)
++            KeepPreviewAnimating(preview);
++    }
++
++    private static void AfterAnimationInit(UnitModelInfo __0, bool __1, bool __2)
++    {
++        if(H.AnimInit.Off)return;
++        try{
++            AfterAnimationInitCore(__0,__1,__2);
++            if(__0!=null && __0.PrefabRootScript && Owns(__0.PrefabRootScript.transform))
++                H.AnimInit.Acted("animated model init "+__0.PrefabRootScript.name+" armory="+__1);
++        }catch(Exception error){H.AnimInit.Fail(error);}
++    }
++
++    private static void AfterAnimationInitCore(UnitModelInfo __0, bool __1, bool __2)
++    {
++        if (__0 == null || !__0.PrefabRootScript) return;
++        var root = __0.PrefabRootScript.gameObject;
++        var key = root.GetInstanceID();
++        if (!__1 || __2)
++        {
++            if (Previews.Remove(key, out var previous))RestorePreview(previous);
++            return;
++        }
++        if (!Previews.TryGetValue(key, out var preview) || preview.Owner != root)
++            Previews[key] = preview = new Preview { Owner = root, Started=Time.time };
++        if (Owns(root.transform)) KeepPreviewAnimating(preview);
++    }
++
++    private static void KeepPreviewAnimating(Preview preview)
++    {
++        foreach (var animator in preview.Owner.GetComponentsInChildren<Animator>(true))
++        {
++            if (!animator || !animator.runtimeAnimatorController) continue;
++            preview.Saved.TryAdd(animator.GetInstanceID(), (animator, animator.cullingMode));
++            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
++        }
++    }
++
++    internal static float LauncherDemoElevation(Transform root)
++    {
++        if(!Previews.TryGetValue(root.gameObject.GetInstanceID(),out var preview) || preview.Owner.transform!=root)
++            return 0;
++        return 7f*(1f-Mathf.Cos(.72f*(Time.time-preview.Started)));
++    }
++
++    internal static bool IsArmory(Transform root) =>
++        Previews.TryGetValue(root.gameObject.GetInstanceID(),out var preview) && preview.Owner==root.gameObject;
++
++    // FAModels may finish a first LOD before UnitBuilder adds the selected turret.
++    // Reattach the already-rendered pieces as soon as the final station set exists.
++    private static void AttachAssembledStations(GameObject owner)
++    {
++        if (!owner || !Owns(owner.transform) || !owner.transform.Find(RigMarker)) return;
++        List<StationBindPose.Pose> poses=null;
++        StationBindPose.Enter(owner,ref poses);
++        try{
++            GunPivot.RefreshSelection(owner);
++            AttachAtRest(owner);
++        }finally{StationBindPose.Exit(poses);}
++    }
++
++    private static void AttachAtRest(GameObject owner)
++    {
++        var root=owner.transform;
++        var visited=new HashSet<int>();
++        foreach(var renderer in root.GetComponentsInChildren<MeshRenderer>(true))
++        {
++            var holder=renderer.transform.parent;
++            if(!holder || !visited.Add(holder.GetInstanceID()))continue;
++            var name=holder.name;
++            if(!name.StartsWith("FAM_",StringComparison.Ordinal))continue;
++            var tag=name.Substring(4);
++            if(tag.EndsWith("_L1",StringComparison.Ordinal) || tag.EndsWith("_L2",StringComparison.Ordinal))
++                tag=tag.Substring(0,tag.Length-3);
++            bool calibrated=tag.StartsWith("FAG|",StringComparison.Ordinal) || tag.StartsWith("FAO|",StringComparison.Ordinal) ||
++                            tag.StartsWith("FAH|",StringComparison.Ordinal) || tag.StartsWith("FAV|",StringComparison.Ordinal) ||
++                            tag.StartsWith("FAW|",StringComparison.Ordinal) || tag.StartsWith("FAround|",StringComparison.Ordinal);
++            bool native=tag.StartsWith("turret_",StringComparison.Ordinal) || tag.StartsWith("weapon_",StringComparison.Ordinal) || tag.StartsWith("recoil_",StringComparison.Ordinal);
++            if(!(calibrated || native))continue;
++            var target=(Transform)FindBone.Invoke(null,new object[]{root,tag});
++            if(target && target.IsChildOf(root) && holder.parent!=target)holder.SetParent(target,true);
++        }
++    }
++
++    private static bool Resolve(Transform __0, string __1, ref Transform __result)
++    {
++        if(H.BoneLookup.Off)return true;
++        try{
++            bool original=ResolveCore(__0,__1,ref __result);
++            if(!original)H.BoneLookup.Acted("bone "+__1+" -> "+(__result?__result.name:"null"));
++            return original;
++        }catch(Exception error){H.BoneLookup.Fail(error);return true;}
++    }
++
++    private static bool ResolveCore(Transform __0, string __1, ref Transform __result)
++    {
++        if(__1==null || !__1.StartsWith("FA",StringComparison.Ordinal) || !Owns(__0))return true;
++        if(__1?.StartsWith("FAround|",StringComparison.Ordinal)==true){
++            __result=BallisticDisplay.Round(__0,__1);return false;
++        }
++        if(__1?.StartsWith("FAT|",StringComparison.Ordinal)==true){
++            PgzTracks.Bind(__0,__1,out __result);
++            return false;
++        }
++        if (__1?.StartsWith("FAW|", StringComparison.Ordinal) == true)
++        {
++            HqTruckPose.TryWheel(__0,__1,out __result);
++            return false;
++        }
++        if (__1?.StartsWith("FAV|", StringComparison.Ordinal) == true)
++        {
++            HqTransportLink.TryResolve(__0,__1,out __result);
++            return false;
++        }
++        if (__1?.StartsWith("FAH|", StringComparison.Ordinal) == true)
++        {
++            HingeLink.TryResolve(__0, __1, out __result);
++            return false;
++        }
++        if (__1?.StartsWith("FAR|", StringComparison.Ordinal) == true ||
++            __1?.StartsWith("FAE|", StringComparison.Ordinal) == true)
++        {
++            RotorMotion.TryResolve(__0, __1, out __result);
++            return false;
++        }
++        if (__1?.StartsWith("FAG|", StringComparison.Ordinal) == true)
++        {
++            GunPivot.TryResolve(__0, __1, out __result);
++            return false;
++        }
++        if (__1 == null || !__1.StartsWith("FAA|", StringComparison.Ordinal)) return true;
++        __result = null;
++        if (!__0) return false;
++        var key = (__0.GetInstanceID(), __1);
++        var fields = __1.Split('|');
++        if (fields.Length < 3 || fields.Length > 4 || fields[1].Length==0 || fields[1][0]=='/' ||
++            (fields.Length==4 && fields[3] is not ("X-65" or "Y-85" or "Y+85"))) return false;
++        var source = __0.Find(fields[1]);
++        if (!source || !source.parent || !source.IsChildOf(__0)) return false;
++        if (Known.TryGetValue(key, out var cached) && cached.Root==__0 && cached.Target &&
++            cached.Source==source && cached.Target.parent==source.parent)
++        {
++            __result = cached.Target;
++            return false;
++        }
++        var values = fields[2].Split(',');
++        if (values.Length != 3 ||
++            !Read(values[0], out var x) || !Read(values[1], out var y) || !Read(values[2], out var z)) return false;
++
++        var target = new GameObject("FA animation pivot " + source.name).transform;
++        target.SetParent(source.parent, false);
++        target.localPosition = source.parent.InverseTransformPoint(__0.TransformPoint(new Vector3(x,y,z)));
++        target.localRotation = source.localRotation;
++        target.localScale = source.localScale;
++        var pivot = new Pivot(key,__0, source, target, target.localPosition - source.localPosition);
++        if (fields.Length == 4) pivot.Door = new DoorMotion(__0, source, target, fields[3]);
++        Known[key] = pivot;
++        Active.Add(pivot);
++        __result = target;
++        return false;
++    }
++
++    private static bool Read(string value, out float number) =>
++        float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out number) && float.IsFinite(number);
++
+     public override void OnDeinitializeMelon() => FA129.ScopedFlash.Clear();
+ 
+-    public override void OnLateUpdate()
+-    {
++    public override void OnLateUpdate()
++    {
+         FA129.ScopedFlash.Update();
+-        PgzTracks.Tick();
+-        HqTruckPose.TickWheels();
+-        NativeStationResolver.RefreshPending();
+-        GunPivot.Tick();
+-        BallisticDisplay.Tick();
+-        HingeLink.Tick();
+-        HqTransportLink.Tick();
+-        RotorMotion.Tick();
+-        if (Overlays.Count != 0 && Time.frameCount % 120 == 0)
+-            foreach(var key in Overlays.Where(pair=>!pair.Value.Owner).Select(pair=>pair.Key).ToArray())
+-                Overlays.Remove(key);
+-        if (Previews.Count != 0 && Time.frameCount % 120 == 0)
+-            foreach (var key in Previews.Where(pair => !pair.Value.Owner).Select(pair => pair.Key).ToArray())
+-                Previews.Remove(key);
+-        for (int i = Active.Count - 1; i >= 0; --i)
+-        {
+-            var p = Active[i];
+-            if (!p.Source || !p.Target || !Owns(p.Root) || p.Target.parent!=p.Source.parent || !p.Source.IsChildOf(p.Root) ||
+-                !Known.TryGetValue(p.Key,out var current) || current!=p)
+-            {
+-                if (p.Target) UnityEngine.Object.Destroy(p.Target.gameObject);
+-                Active.RemoveAt(i);
+-                if(Known.TryGetValue(p.Key,out var cached) && cached==p)Known.Remove(p.Key);
+-                continue;
+-            }
+-            if (!p.Target.gameObject.activeInHierarchy) continue;
+-            p.Target.localPosition = p.Source.localPosition + p.Offset;
+-            p.Target.localRotation = p.Door?.Rotation() ?? p.Source.localRotation;
+-            p.Target.localScale = p.Source.localScale;
+-        }
+-        GunPivot.ApplyGroundContacts();
+-    }
+-}
++        PgzTracks.Tick();
++        HqTruckPose.TickWheels();
++        NativeStationResolver.RefreshPending();
++        GunPivot.Tick();
++        BallisticDisplay.Tick();
++        HingeLink.Tick();
++        HqTransportLink.Tick();
++        RotorMotion.Tick();
++        if (Overlays.Count != 0 && Time.frameCount % 120 == 0)
++            foreach(var key in Overlays.Where(pair=>!pair.Value.Owner).Select(pair=>pair.Key).ToArray())
++                Overlays.Remove(key);
++        if (Previews.Count != 0 && Time.frameCount % 120 == 0)
++            foreach (var key in Previews.Where(pair => !pair.Value.Owner).Select(pair => pair.Key).ToArray())
++                Previews.Remove(key);
++        for (int i = Active.Count - 1; i >= 0; --i)
++        {
++            var p = Active[i];
++            if (!p.Source || !p.Target || !Owns(p.Root) || p.Target.parent!=p.Source.parent || !p.Source.IsChildOf(p.Root) ||
++                !Known.TryGetValue(p.Key,out var current) || current!=p)
++            {
++                if (p.Target) UnityEngine.Object.Destroy(p.Target.gameObject);
++                Active.RemoveAt(i);
++                if(Known.TryGetValue(p.Key,out var cached) && cached==p)Known.Remove(p.Key);
++                continue;
++            }
++            if (!p.Target.gameObject.activeInHierarchy) continue;
++            p.Target.localPosition = p.Source.localPosition + p.Offset;
++            p.Target.localRotation = p.Door?.Rotation() ?? p.Source.localRotation;
++            p.Target.localScale = p.Source.localScale;
++        }
++        GunPivot.ApplyGroundContacts();
++    }
++}
+diff -ru ../src/src/SprutVisualRepair.cs src/SprutVisualRepair.cs
+--- ../src/src/SprutVisualRepair.cs	2026-12-06 01:41:28.855338537 -0800
++++ src/SprutVisualRepair.cs	2026-12-06 02:22:49.398509753 -0800
+@@ -36,6 +36,16 @@
+     }
+     internal static void BeforeCreate(ref Units __0)
+     {
++        if(H.Sprut.Off)return;
++        var before=__0;
++        try{
++            BeforeCreateCore(ref __0);
++            if(!ReferenceEquals(before,__0))H.Sprut.Acted("visible station copy for "+__0?.Name);
++        }catch(System.Exception error){__0=before;H.Sprut.Fail(error);}
++    }
++
++    private static void BeforeCreateCore(ref Units __0)
++    {
+         if(__0==null || __0.Turrets==null || !Supports(__0.Id,__0.Name,__0.ModelFileName) || !Animated.Value.Contains(__0.Name)) return;
+         var stations=__0.Turrets;
+         List<Turrets> visible=null;
+@@ -71,6 +81,12 @@
+ 
+     internal static void AfterLegacy(UnitModelInfo __0,int __2,Turrets __4,UnitPrefabTurretInfo __6)
+     {
++        if(H.Cupola.Off)return;
++        try{AfterLegacyCore(__0,__2,__4,__6);}catch(System.Exception error){H.Cupola.Fail(error);}
++    }
++
++    private static void AfterLegacyCore(UnitModelInfo __0,int __2,Turrets __4,UnitPrefabTurretInfo __6)
++    {
+         if(__0==null || __4==null || !__6 || __2<=0)return;
+         bool roof=__4.ModelFileName==SprutVisualRepair.RoofAddress && SprutVisualRepair.IsRoof(__0.Id,__4.Id);
+         if(!roof && !SprutVisualRepair.IsFittedLauncher(__0.Id,__4))return;
+@@ -78,6 +94,7 @@
+         if(!root || !__6.transform.IsChildOf(root.transform))return;
+         // IntegrateBaseTurret instantiated the donor on this unit, retaining the
+         // donor's local slot 0. The game registers the returned info by that slot.
++        H.Cupola.Acted("cupola registered at slot "+__2+" on unit "+__0.Id);
+         __6.TurretIndex=__2;
+         __6.name="turret_"+__2;
+         if(__6.Weapons!=null)
+diff -ru ../src/companion/AnimationFix.cs companion/AnimationFix.cs
+--- ../src/companion/AnimationFix.cs	2026-12-06 01:41:28.845966799 -0800
++++ companion/AnimationFix.cs	2026-12-06 02:23:21.698598851 -0800
+@@ -9,28 +9,50 @@
+ 
+ public sealed class AnimationFix : MelonMod
+ {
++    internal static readonly Hook WheelHook = new("wheel bone lookup (FAModels.Mod.Find prefix)");
++    internal static readonly Hook PitchHook = new("British main-gun pitch (GunPivot.FindPitch postfix)");
++
+     public override void OnInitializeMelon()
+     {
+         Type models = AccessTools.TypeByName("FAModels.Mod");
+         MethodInfo lookup = models?.GetMethod("Find", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
+             null, new[] { typeof(Transform), typeof(string) }, null);
+-        if (lookup?.ReturnType != typeof(Transform))
+-            throw new MissingMethodException("FAModels.Mod.Find(Transform, string)");
+-        HarmonyInstance.Patch(lookup, prefix: new HarmonyMethod(typeof(WheelRoll), nameof(WheelRoll.Resolve))
++        if (lookup?.ReturnType != typeof(Transform)) lookup = null;
++        bool ok = WheelHook.Patch(HarmonyInstance, lookup, prefix: new HarmonyMethod(typeof(AnimationFix), nameof(Wheel))
+         { priority = HarmonyLib.Priority.First });
+         var findPitch = AccessTools.Method(AccessTools.TypeByName("FAUnitAnimations.GunPivot"), "FindPitch");
+-        HarmonyInstance.Patch(findPitch, postfix: new HarmonyMethod(typeof(AnimationFix), nameof(BritishPitch)));
++        ok &= PitchHook.Patch(HarmonyInstance, findPitch, postfix: new HarmonyMethod(typeof(AnimationFix), nameof(BritishPitch)));
+ #if !WHEEL_TEST
+-        MuzzleVisuals.Install(HarmonyInstance);
++        try { MuzzleVisuals.Install(HarmonyInstance); }
++        catch (Exception error) { ok = false; LoggerInstance.Error("FA_HOOK_FAILED [companion] muzzle visuals not installed: " + error.Message); }
+ #endif
+-        LoggerInstance.Msg("FA_VEHICLE_ANIMATION_CORRECTIONS_READY");
++        if (ok) LoggerInstance.Msg("FA_VEHICLE_ANIMATION_CORRECTIONS_READY");
++        else LoggerInstance.Warning("FA_VEHICLE_ANIMATION_CORRECTIONS_PARTIAL: see the hook lines above.");
++    }
++
++    private static bool Wheel(Transform __0, string __1, ref Transform __result)
++    {
++        if (WheelHook.Off) return true;
++        try
++        {
++            bool original = WheelRoll.Resolve(__0, __1, ref __result);
++            if (!original) WheelHook.Acted("wheel " + __1 + " -> " + (__result ? __result.name : "null"));
++            return original;
++        }
++        catch (Exception error) { WheelHook.Fail(error); return true; }
+     }
+ 
+     // FAModels can bind the first streamed level before UnitBuilder publishes its
+     // selected turret IDs. The British models have unambiguous native main-gun paths.
+     private static void BritishPitch(Transform __0, string __1, ref Transform __result)
+     {
+-        if (__result || !__0) return;
++        if (PitchHook.Off || __result || !__0) return;
++        try { BritishPitchCore(__0, __1, ref __result); if (__result) PitchHook.Acted("pitch bone " + __1); }
++        catch (Exception error) { PitchHook.Fail(error); }
++    }
++
++    private static void BritishPitchCore(Transform __0, string __1, ref Transform __result)
++    {
+         switch (__1)
+         {
+             case "ids=292,293;root/body/turret_0/weapon_0_1_2":
+Only in companion: FA099bAnimationFix.csproj
+Only in companion: HookLog.cs
+Only in companion: obj
+diff -ru ../src/companion/ScopedFlash.cs companion/ScopedFlash.cs
+--- ../src/companion/ScopedFlash.cs	2026-12-06 01:41:28.846250664 -0800
++++ companion/ScopedFlash.cs	2026-12-06 02:23:10.936290216 -0800
+@@ -53,7 +53,9 @@
+     private static readonly List<IntPtr> Finished = new();
+     private static PropertyInfo closure, container, pending, state, fired, weapon, station, origin;
+     private static Resolver resolve;
+-    private static bool warned;
++    // Logging (Osama 6 Dec): the shot coroutine runs for every unit's weapon; the pool tick every frame.
++    internal static readonly Hook ShotHook = new("muzzle flash on shot coroutine (WeaponShootingEffectsSystem burst MoveNext)");
++    internal static readonly Hook TickHook = new("muzzle flash follow (EffectsPoolService.PostLateTick)");
+ 
+     internal static bool Install(HarmonyLib.Harmony harmony, Resolver callback)
+     {
+@@ -67,34 +69,43 @@
+             t.GetProperty("__4__this")?.PropertyType == display &&
+             t.GetProperty("vfxContainer")?.PropertyType == typeof(WeaponsVfxContainer) &&
+             t.GetMethod("MoveNext", Type.EmptyTypes) != null);
+-        if (machine == null) return false;
++        if (machine == null)
++        {
++            ShotHook.Patch(harmony, null);
++            return false;
++        }
+         closure = machine.GetProperty("__4__this");
+         container = machine.GetProperty("vfxContainer");
+         pending = machine.GetProperty("_vfxHandler_5__5");
+         state = machine.GetProperty("__1__state");
+         fired = machine.GetProperty("_fired_5__3");
+-        if (pending?.PropertyType != typeof(VfxHandler) || state == null || fired == null) return false;
++        if (pending?.PropertyType != typeof(VfxHandler) || state == null || fired == null)
++        {
++            MelonLogger.Warning("FA_HOOK_MISSING " + ShotHook.Id + ": coroutine fields changed; hook not installed");
++            return false;
++        }
+         weapon = display.GetProperty("weaponCom");
+         station = display.GetProperty("animationContainerObject");
+         origin = display.GetProperty("effectSpawnPosition");
+         HarmonyMethod Hook(string name) => new(typeof(ScopedFlash).GetMethod(name, all | BindingFlags.Static).MakeGenericMethod(machine));
+-        harmony.Patch(machine.GetMethod("MoveNext", Type.EmptyTypes), prefix: Hook(nameof(Enter)), postfix: Hook(nameof(Exit)));
+-        var tick = typeof(EffectsPoolService).GetMethod("PostLateTick", Type.EmptyTypes);
+-        if (tick != null) harmony.Patch(tick, postfix: new HarmonyMethod(typeof(ScopedFlash), nameof(Update)));
+         resolve = callback;
++        if (!ShotHook.Patch(harmony, machine.GetMethod("MoveNext", Type.EmptyTypes), prefix: Hook(nameof(Enter)), postfix: Hook(nameof(Exit))))
++        {
++            resolve = null;
++            return false;
++        }
++        var tick = typeof(EffectsPoolService).GetMethod("PostLateTick", Type.EmptyTypes);
++        TickHook.Patch(harmony, tick, postfix: new HarmonyMethod(typeof(ScopedFlash), nameof(Update)));
+         return true;
+     }
+ 
+-    private static void Warn(Exception error)
+-    {
+-        if (warned) return;
+-        warned = true;
+-        MelonLogger.Warning("FA scoped flash: " + error);
+-    }
++    // First error turns the shot hook off and lets every effect keep its native pose.
++    private static void Warn(Exception error) => ShotHook.Fail(error);
+ 
+     private static void Enter<T>(T __instance, out Before __state)
+     {
+         __state = default;
++        if (ShotHook.Off) return;
+         try
+         {
+             var handler = (VfxHandler)pending.GetValue(__instance);
+@@ -114,7 +125,7 @@
+     {
+         try
+         {
+-            if (resolve == null || __state.Closure is not Il2CppObjectBase capture || __state.Container == null) return;
++            if (ShotHook.Off || resolve == null || __state.Closure is not Il2CppObjectBase capture || __state.Container == null) return;
+             int after = (int)state.GetValue(__instance);
+             int count = (int)fired.GetValue(__instance);
+             // State 0 waits after a Play. Resuming the final wait can merely
+@@ -175,6 +186,7 @@
+                 };
+             }
+             visual.SetPositionAndRotation(point, rotation);
++            ShotHook.Acted("flash moved for weapon " + (w.WeaponInfo?.Id ?? 0) + " on " + owner.name);
+         }
+         catch (Exception error) { Warn(error); }
+     }
+@@ -202,7 +214,7 @@
+         foreach (var b in Active.Values)
+         {
+             try { Restore(b); }
+-            catch (Exception error) { Warn(error); }
++            catch (Exception error) { TickHook.Fail(error); }
+         }
+         Active.Clear();
+     }
+@@ -210,6 +222,7 @@
+     internal static void Update()
+     {
+         if (Active.Count == 0) return;
++        if (ShotHook.Off || TickHook.Off) { Clear(); return; }
+         Finished.Clear();
+         foreach (var item in Active)
+         {
+@@ -259,8 +272,9 @@
+                 b.LastPoint = b.Frame.TransformPoint(b.LocalTip);
+                 b.LastRotation = b.Frame.rotation * b.LocalRotation;
+                 b.Visual.SetPositionAndRotation(b.LastPoint, b.LastRotation);
++                TickHook.Acted("flash followed on " + (b.Owner ? b.Owner.name : "?"));
+             }
+-            catch (Exception error) { Finished.Add(item.Key); Warn(error); }
++            catch (Exception error) { Finished.Add(item.Key); TickHook.Fail(error); }
+         }
+         foreach (var key in Finished) Active.Remove(key);
+     }

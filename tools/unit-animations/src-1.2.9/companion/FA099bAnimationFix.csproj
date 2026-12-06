@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>FA099bAnimationFix</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Deterministic>true</Deterministic>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <LangVersion>latest</LangVersion>
+    <DefineConstants>$(DefineConstants);FA129_COMPANION</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="AnimationFix.cs;WheelRoll.cs;ScopedFlash.cs;HookLog.cs;muzzles/MuzzleVisuals.cs;muzzles/MuzzleRecipes.g.cs" />
+    <Reference Include="$(GameRoot)/MelonLoader/net6/MelonLoader.dll;$(GameRoot)/MelonLoader/net6/0Harmony.dll;$(GameRoot)/MelonLoader/net6/Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(GameRoot)/MelonLoader/Il2CppAssemblies/Assembly-CSharp.dll;$(GameRoot)/MelonLoader/Il2CppAssemblies/Il2CppBrokenArrow.dll;$(GameRoot)/MelonLoader/Il2CppAssemblies/Il2CppDefaultEcs.dll;$(GameRoot)/MelonLoader/Il2CppAssemblies/Il2CppGalaxyCoreCommon.dll;$(GameRoot)/MelonLoader/Il2CppAssemblies/Il2CppNetworkCommon.dll;$(GameRoot)/MelonLoader/Il2CppAssemblies/Il2Cppmscorlib.dll;$(GameRoot)/MelonLoader/Il2CppAssemblies/Il2CppSystem.dll;$(GameRoot)/MelonLoader/Il2CppAssemblies/Il2CppSystem.Core.dll;$(GameRoot)/MelonLoader/Il2CppAssemblies/Il2CppUniTask.dll;$(GameRoot)/MelonLoader/Il2CppAssemblies/Il2CppGalaxyCoreLib.dll;$(GameRoot)/MelonLoader/Il2CppAssemblies/Unity.ResourceManager.dll;$(GameRoot)/MelonLoader/Il2CppAssemblies/Unity.Addressables.dll;$(GameRoot)/MelonLoader/Il2CppAssemblies/UnityEngine.CoreModule.dll;$(GameRoot)/MelonLoader/Il2CppAssemblies/UnityEngine.ParticleSystemModule.dll;$(GameRoot)/MelonLoader/Il2CppAssemblies/UnityEngine.AnimationModule.dll" Private="false" />
+  </ItemGroup>
+</Project>

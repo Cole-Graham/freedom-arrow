@@ -1,0 +1,47 @@
+FAUnitAnimationPivots 1.2.9 | Offline regression findings and proposed fix
+6 December 2026
+
+We reproduced the cross-unit visual regression in Broken Arrow 1.3.0.1 using the locally preserved late 1.2.8 build (SHA-256 prefix 2E18C272). The final test build is labelled Stream (7529777C). Install the matching FA099bAnimationFix 1.0.1 (99C50523) only on trees that already use the companion. Restart the client after replacing either DLL.
+
+Root cause
+
+The old animation code detoured shared VfxHandler playback. On this x64 build, Il2CppInterop.HarmonySupport 1.5.1 emits a pointer-width load for by-reference Vector3 and Quaternion arguments. We reproduced the loss of the third position component and the last two rotation components using the actual converter and inspected the emitted trampoline. This occurs before the unit-specific postfix can filter the call.
+
+The game controls agree. Before any custom vehicles entered the ground scene, 9/9 observed parent rotation overrides were zero and 58/58 active tracer samples faced world +Z in late 1.2.8. Keeping the detours and making Place return immediately still reproduced the fault. Removing the two playback detours restored normal directions with the other old callbacks present. With Play as the only common playback detour, 226/226 ground tracer samples faced world +Z. With PlayWithLocalPoint alone, 0/213 did. Native code can call Play directly from either path. Disabling missile spawning adjustments alone did not resolve it.
+
+There is also a separate reuse risk. Place changed the pooled parent, offsets and local-space flag. Native disposal increments the version and clears the parent but can retain the flag. We observed reuse across versions. The stock-only failure does not require a previous custom shot.
+
+Changes
+
+The candidate removes both public playback detours, the old shot-request detour and the SpawnMissile prefix. That prefix could overwrite InitialDirection for two custom launchers. HQ-11 and HQ-16 now use native launch behavior. Their special vertical departure override is intentionally retired. The existing builder compatibility code remains in place.
+
+The replacement follows a confirmed visual playback through parameterless callbacks. It checks the owning model, effect instance and generation, and keeps its own display offsets. Neither updated DLL writes the pooled attachment settings. Custom bone lookup is restricted to tagged model roots with instance and hierarchy checks, failed-apply rollback and cleanup on replacement. The companion retains explicit wheel bindings. The patch ships no gameplay tables, model substitutions or unit availability changes.
+
+Observed results for the first candidate (Fixed, 68ADF57B)
+
+* Main candidate alone had zero fixed +Z directions across 251 ground tracer observations. The matched first BTR health change was 14 to 13 in the no-driver, failing and candidate runs. The candidate run contained 176 observed HP decreases.
+* In the stock SEAD scene the failing effect had a median angular error of 135.53 degrees across 61 frames. The sampled mesh median was 1.36 degrees. With the candidate the corresponding medians were 0.03 and 0.095 degrees across 50 frames from three entities. We verified a misaligned effect. A separate universal sideways mesh defect remains unconfirmed.
+* Interception events still created the dedicated explosion in the failing build. All four effects were displaced to world Z=0, over 5,200 game units away. All three no-driver controls and all four candidate effects were at the event position and visible. This check used native interception, explosion and death records plus pooled instance identity and camera frames.
+* Selected stock and custom model tests covered turret, door, rotor, wheel, option switching, failed replacement, separate instances and destruction. The local approved sample set did not provide ROC coverage.
+
+Final build and remaining limits
+
+Across the three final ground runs, zero of 634 tracer observations were locked to world +Z. The main-only run recorded 164 health decreases and the same first BTR change from 14 to 13. No exception or scoped-effect warning appeared in the three loader logs.
+
+Camera cuts exposed a short delay when an effect started before its custom mesh was ready. Stream retries for up to 12 frames while the same native playback still owns the effect. It checks the current model and generation again before writing. We observed a delayed rebind without a new shot. In the rapid camera-switch run, 28/28 eligible playback-frame samples and 111/111 samples within 100 ms aligned. Across the full lifetime, 147/872 sampled frames with live particles were outside tolerance after a model transition. The earliest was about 547 ms after playback. These older effects remained at their native attachment. The graph does not identify each surviving particle as flash or smoke. We intentionally leave uncertain or expired ownership alone.
+
+In a separate close-up run, all 90 eligible visible playback observations across four vehicles were within 0.05 m and 2 degrees. Lynx improved from 12/19 to 22/22. Frames without a matching visible mesh or effect were excluded. Twelve final model builds and seven failed model-switch rollback checks passed. In the final SEAD run, neither of the two entities showed an effect deviation above 45 degrees across 133 measured frames. The median effect deviation was 0 degrees at log precision.
+
+The final build also passed a separate confirmed interception (one event at the correct position, with a visible renderer). The earlier four candidate events above belong to the first binary. The final source, installation hashes and per-run evidence distinguish the builds.
+
+Release scope
+
+The installed 0.9.10 build 453 manifest, archived binary and loader log identify a ported 1.2.7 (CF78C62C). Its model index does contain animated assets. The older local 1.2.7 is a different binary with hook resolution errors on the current game. We found multiple 1.2.8 builds. The earliest preserved December 2 package already includes the shared playback detours. The upstream merge date and first reported incident remain unverified.
+
+The described a6808242 mitigation is consistent with our two-feature removal control. We did not have that commit or its exact build. Please compare it against the supplied source before merging. Ensure that no older companion reinstalls the same playback detours. The installer checks known input hashes, refreshes the affected manifest entries and saves a rollback ID. For an unknown upstream build, merge the reviewed source and regenerate the distribution manifests. Never ship the diagnostic controls.
+
+Treat this as an offline-tested candidate. We have not established shot-for-shot damage equivalence, multiplayer synchronization, long-session performance or full roster coverage. Recheck the intended release branch, approved loadouts, both native launch fallbacks and multiplayer compatibility before publishing. To roll back, close the client, restore the saved files and manifests with the installer, and restart. Restoring the failing build will also restore the defect.
+
+
+
+
