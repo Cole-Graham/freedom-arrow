@@ -39,10 +39,10 @@ internal static class MinimapContrast
     // warm base, 35% colour kept, low contrast (Gain 0.45) and brightness halfway (Dam median 33 of 255; work/minimap-filter-1206/filt2.py).
     static readonly float[] Base={60f,56f,47f},GroundRgb={35f,33f,28f};
     const float Sat=1f,Gain=0.45f;   // 6 Dec 00:5x Osama "can we try giving the map a bit more color again": the original's full colour (was 35%)
-    static readonly Color Ground=new Color(35/255f,33/255f,28/255f,1f),Outside=new Color(0.5f,0.5f,0.5f,1f);
+    static readonly Color Outside=new Color(0.5f,0.5f,0.5f,1f);
     static void Solid()
     {
-        var bg=map.transform.Find("MapBody/MapBG")?.GetComponent<Graphic>();if(bg!=null&&bg.color!=Ground)bg.color=Ground;
+        var bg=map.transform.Find("MapBody/MapBG")?.GetComponent<Graphic>();if(bg!=null&&bg.color.a!=0f){var c=bg.color;c.a=0f;bg.color=c;}   // 6 Dec 01:0x: no backing; only the map itself is filled
         var bw=map.transform.Find("MapBody/MapContent/MapBW")?.GetComponent<Graphic>();if(bw!=null&&bw.color!=Outside)bw.color=Outside;
     }
     // Unit rim (5 Dec 18:2x-21:0x: copies of the unit image under it as a 1 px border) removed 6 Dec 00:0x, Osama "lets remove the white border";
@@ -91,6 +91,13 @@ internal static class MinimapContrast
         finally{RenderTexture.active=prev;RenderTexture.ReleaseTemporary(rt);}
         var raw=tex.GetRawTextureData();int n=raw.Length;var p=new byte[n];
         Marshal.Copy(System.IntPtr.Add(raw.Pointer,4*System.IntPtr.Size),p,0,n);   // il2cpp array: data after the header
+        // 6 Dec 01:0x Osama "can we please remove the side bars next to the map? we only want filling in where the actual map covers": the game's
+        // image is square (Dam 1200x1200) with fully empty padding rows/columns around the map (Dam rows 200-999 used); the filter made that padding
+        // opaque ground, shown as bars. Fully empty rows/columns at the edges stay empty. Checked in game on Vengeance 6 Dec.
+        bool ColEmpty(int x){for(int y=0;y<h;y++)if(p[4*(y*w+x)+3]!=0)return false;return true;}
+        bool RowEmpty(int y){for(int x=0;x<w;x++)if(p[4*(y*w+x)+3]!=0)return false;return true;}
+        int x0=0,x1=w-1,y0=0,y1=h-1;
+        while(x0<x1&&ColEmpty(x0))x0++;while(x1>x0&&ColEmpty(x1))x1--;while(y0<y1&&RowEmpty(y0))y0++;while(y1>y0&&RowEmpty(y1))y1--;
         float yb=(0.299f*Base[0]+0.587f*Base[1]+0.114f*Base[2])*(1f-Sat);var c=new float[3];
         for(int i=0;i<n;i+=4)
         {
@@ -98,7 +105,7 @@ internal static class MinimapContrast
             for(int k=0;k<3;k++)c[k]=p[i+k]*al+Base[k]*(1f-al);
             y=(0.299f*c[0]+0.587f*c[1]+0.114f*c[2])*(1f-Sat);
             for(int k=0;k<3;k++)p[i+k]=(byte)System.Math.Clamp(GroundRgb[k]+Gain*((y+Sat*c[k])-(yb+Sat*Base[k]))+0.5f,0f,255f);
-            p[i+3]=255;
+            int px=(i>>2)%w,py=(i>>2)/w;p[i+3]=(byte)(px<x0||px>x1||py<y0||py>y1?0:255);
         }
         tex.LoadRawTextureData((Il2CppStructArray<byte>)p);tex.Apply(false,true);
         return tex;
