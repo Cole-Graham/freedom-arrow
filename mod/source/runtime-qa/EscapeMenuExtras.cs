@@ -23,7 +23,7 @@ static class EscapeMenuExtras
 {
     static EscapeMenu menu;static RectTransform host;
     static GameObject title,cards;static Graphic logo;static bool logoSearched;
-    static RectTransform musicCard,voiceCard;static TextMeshProUGUI packText,voiceText;static Image flag;
+    static RectTransform musicCard,voiceCard,mapCard;static TextMeshProUGUI packText,voiceText,mapText;static string mapShown;static Image flag;
     static string packShown,voiceShown,layoutShown="";
     static float next;static bool broken;static int errors;
     static Texture2D titleArt;static Sprite titleSprite;
@@ -91,13 +91,13 @@ static class EscapeMenuExtras
         if(room>=MinH)
         {
             float h=Math.Min(CardH,room),y=r.yMax+Gap+(room-h)/2f;
-            Place(musicCard,r.xMin,y,w*0.55f-Gap/2f,h);Place(voiceCard,r.xMin+w*0.55f+Gap/2f,y,w*0.45f-Gap/2f,h);
+            float a=w*0.42f-Gap/2f,b=w*0.29f-Gap/2f;Place(musicCard,r.xMin,y,a,h);Place(voiceCard,r.xMin+a+Gap,y,b,h);Place(mapCard,r.xMin+a+b+2*Gap,y,w-a-b-2*Gap,h);
             where=$"in the gap above Resume ({room:0} units free, cards {h:0} high)";
         }
         else
         {
             float x=r.xMax+24f,y=lowBottom-CardH;
-            Place(musicCard,x,y,260f,CardH);Place(voiceCard,x,y-CardH-Gap,260f,CardH);
+            Place(musicCard,x,y,260f,CardH);Place(voiceCard,x,y-CardH-Gap,260f,CardH);Place(mapCard,x,y-2*(CardH+Gap),260f,CardH);
             where=$"right of the menu (gap above Resume only {room:0} units)";
         }
         MelonLogger.Msg($"FREEDOM_ARROW_ESCAPE_MENU cards {where}; {above.Count} buttons above Resume");
@@ -195,7 +195,9 @@ static class EscapeMenuExtras
         voiceCard=Card("Voice lines",font,"VOICE LINES",()=>cycleVoices());
         voiceText=Text("Mode",voiceCard,font,"",.04f,.36f,.88f,.68f);
         var note=Text("Note",voiceCard,font,"China: always FA lines",.04f,.06f,.96f,.34f);note.fontStyle=FontStyles.Normal;
-        packShown=voiceShown=null;
+        mapCard=Card("Minimap size",font,"MINIMAP SIZE",()=>MinimapSize.Cycle());   // Osama 5 Dec 2026 (MinimapSize.cs)
+        mapText=Text("Size",mapCard,font,"",.04f,.12f,.96f,.64f);
+        packShown=voiceShown=mapShown=null;
         MelonLogger.Msg("FREEDOM_ARROW_ESCAPE_MENU music cards built (FA Music "+music.GetName().Version+")");
     }
     static void Refresh()
@@ -221,5 +223,7 @@ static class EscapeMenuExtras
         }
         var v=voice();
         if(v!=voiceShown){voiceShown=v;voiceText.text=v=="Game"?"GAME":"MOD";}
+        var m=MinimapSize.Label;
+        if(m!=mapShown){mapShown=m;mapText.text=m;}
     }
 }

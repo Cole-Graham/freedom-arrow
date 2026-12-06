@@ -88,6 +88,7 @@ public class Runtime : MelonMod
         SupplyStealth.LateUpdate();
         PlayableBorders.Update();
         MinimapContrast.LateUpdate();   // Osama 5 Dec 2026: higher-contrast play-area minimap (MinimapContrast.cs)
+        MinimapSize.LateUpdate();   // Osama 5 Dec 2026: minimap 100/150/200 % (MinimapSize.cs)
         HideTextureTest.LateUpdate();
     }
     public override void OnGUI() { conquest?.OnGUI(); if (InBattle) { EnemySurrenderVote.OnGUI(); FreedomArrow.Conquest.MatchRecord.OnGUI(); return; } RankedMenu.OnGUI(); }   // menu overhaul phase 3: party warning and Mod Lobbies box are uGUI now; RankedMenu.OnGUI is only its fallback overlay
@@ -113,6 +114,7 @@ public class Runtime : MelonMod
         ServerMoney.SceneChanged();
         PlayableBorders.SceneChanged();
         MinimapContrast.SceneChanged();
+        MinimapSize.SceneChanged();
         MenuArt.SceneChanged();
         MemoryCleanup.SceneChanged(sceneName);
         PartySizeWarning.SceneChanged(sceneName);
