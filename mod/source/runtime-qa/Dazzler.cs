@@ -45,7 +45,7 @@ static unsafe class Dazzler
     // Worker snapshot: listed units whose APS is ready now. Stale after MaxAge -> native box.
     static HashSet<ulong> ready=new();static long readyAt;const double MaxAge=0.25;
     static HashSet<ulong> listedKeys=new();
-    static HashSet<int> laserIds=new();static HashSet<string> laserNames=new();static string cardIcon;static EntitySet weaponSet;static readonly List<(Entity E,ulong Key,ulong Unit)> lasers=new();
+    static HashSet<int> laserIds=new();static HashSet<string> laserNames=new();static Dictionary<string,float> laserSecondsByWeapon=new();static string cardIcon;static EntitySet weaponSet;static readonly List<(Entity E,ulong Key,ulong Unit)> lasers=new();
     static readonly Dictionary<ulong,int> laserShots=new(),laserMags=new();static int laserBeams,laserLogs,laserLogErrors;static bool stressOk;
     static World world;static EntitySet unitSet;static float next,nextScan,nextMetrics;
     static readonly List<(Entity E,ulong Key)> listed=new();
@@ -69,6 +69,8 @@ static unsafe class Dazzler
         laserIds=j["laserWeapons"]?.AsArray().Select(x=>x!.GetValue<int>()).ToHashSet()??new();
         laserNames=j["laserWeaponNames"]?.AsArray().Select(x=>x!.GetValue<string>()).ToHashSet()??new();
         cardIcon=j["cardIcon"]?.GetValue<string>();
+        // Per-weapon beam length (Lateralus 6 Dec 2026: LY-1 = one 1.0 s beam per shot); others keep beam.laserSeconds.
+        if(j["laserSecondsByWeapon"] is JsonObject lsw)foreach(var kv in lsw)laserSecondsByWeapon[kv.Key]=kv.Value!.GetValue<float>();
         LaserLoop.Install(j,root);   // LY-1 beam sound (Lateralus 6 Dec 2026), see LaserLoop.cs
         // Arsenal card (Osama 03:5x: "on the unit card, where it displays APS, I want it to display this icon instead without ammo count").
         if(!string.IsNullOrEmpty(cardIcon))
@@ -338,13 +340,14 @@ static unsafe class Dazzler
     // One laser beam from the unit's head to the weapon's current target.
     static void LaserBeam(Entity e,Entity u,ulong uk,float now)
     {
-        if(LaserLoop.Wants(NativeEcs.Read<WeaponComponent>(e)?.WeaponInfo?.HUDName))   // the loop counts every shot, with or without a target
+        var wname=NativeEcs.Read<WeaponComponent>(e)?.WeaponInfo?.HUDName;
+        if(LaserLoop.Wants(wname))   // the sound counts every shot, with or without a target
             LaserLoop.Shot(uk,NativeEcs.Property<TransformComponent,Vector3>(u,"Position"),Time.time);
         var t=e.Has<TargetComponent>()?NativeEcs.Field<TargetComponent,Entity>(e,"Target"):default;
         if(!t.IsAlive||!t.Has<TransformComponent>()){if(laserNoTarget++<20)DiagnosticLog.Write("dazzler_laser_no_target",new{t=now,unit=uk.ToString("X16"),hasTarget=e.Has<TargetComponent>()});return;}
         var head=NativeEcs.Property<TransformComponent,Vector3>(u,"Position")+Vector3.up*headHeight;
         var at=NativeEcs.Property<TransformComponent,Vector3>(t,"CenterPosition");
-        Beam(head,at,laserBeamSeconds);laserBeams++;
+        Beam(head,at,wname!=null&&laserSecondsByWeapon.TryGetValue(wname,out var ls)?ls:laserBeamSeconds);laserBeams++;
         if(laserLogs++<3000)
         try
         {
