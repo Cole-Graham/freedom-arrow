@@ -369,7 +369,7 @@ def write_flavor(out,spec,flavor,head,objects,nodes,meta):
     if flavor['kind']==2:conquest_during_deployment(nodes)
     check_limit(flavor['name'],spec['desc'])
     for o in objects:
-        if o.get('_type')==15:o['capTime']=CAPTURE_SECONDS
+        if o.get('_type')==15:o['capTime']=spec.get('cap_seconds',{}).get(o['_dname'],CAPTURE_SECONDS)   # per-zone exceptions: Daugavpils I J 5 s (Lateralus 6 Dec)
     stamp(head,meta,flavor['name'],flavor['guid'],spec['desc'],spec['author'],flavor['kind'],flavor['public'])
     write(out,flavor['name'],head,objects,nodes,meta)
 def build_host_flavor(game,out,spec,flavor,layout):

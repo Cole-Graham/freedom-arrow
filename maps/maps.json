@@ -16,6 +16,7 @@
     "baltiisk_3v3":       {"size": "3v3", "base": "Baltiisk",          "ranked": true},
     "bay_of_winds_3v3":   {"size": "3v3", "base": "Bay of Winds",      "ranked": true},
     "dam_3v3":            {"size": "3v3", "base": "Dam",               "ranked": true},
+    "daugavpils_3v3":     {"size": "3v3", "base": "Daugavpils",        "ranked": false},
     "airport_4v4":        {"size": "4v4", "base": "Airport",           "ranked": true},
     "oil_rush_4v4":       {"size": "4v4", "base": "Oil Rush",          "ranked": true},
     "cold_harbor_4v4":    {"size": "4v4", "base": "Cold Harbor",       "ranked": true}
