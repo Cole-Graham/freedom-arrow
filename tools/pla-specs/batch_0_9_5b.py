@@ -1373,6 +1373,7 @@ import osama_z10k_no_akd10_1203;osama_z10k_no_akd10_1203.apply(t,g,ok,rec)   # Z
 import osama_cm501_javelin_1203;osama_cm501_javelin_1203.apply(t,g,ok,rec)   # CM-501GA vehicles only, Javelin damage/pen; Z-21 'Long range anti-armor' (Osama 3 Dec 09:4x)
 import osama_csz181_name_1203;osama_csz181_name_1203.apply(t,g,ok,rec)   # CSK-181 transport card shows CSZ-181 (Osama 3 Dec 21:4x)
 import shawn_ztz99b2_1204;shawn_ztz99b2_1204.apply(t,g,ok,rec)   # ZTZ-99A sides 150/200 + Full Upgrade Package ZTZ-99B2 (Shawn 4 Dec 22:4x)
+import shawn_ztz96b1_1206;shawn_ztz96b1_1206.apply(t,g,ok,rec)   # ZTZ-96B1: GL-6 APS option +60 on the ZTZ-96B (Shawn 6 Dec 16:1x, Osama 16:2x)
 import osama_ptl02_ly1_1203;osama_ptl02_ly1_1203.apply(t,g,ok,rec)   # PTL-02 AP 275/225; LY-1 rate of fire 40 (Osama 3 Dec 21:5x)
 import osama_type100_aps_1203;osama_type100_aps_1203.apply(t,g,ok,rec)   # Type 100 CSV APS +60, CH-901 + APS +120 (Osama 3 Dec 22:0x)
 import osama_phl16_supply_1203;osama_phl16_supply_1203.apply(t,g,ok,rec)   # PHL-16 370 mm rocket supply 165 -> 500 kg (Osama 3 Dec 23:1x)
