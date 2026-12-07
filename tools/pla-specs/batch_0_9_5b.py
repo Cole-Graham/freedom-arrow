@@ -1380,8 +1380,6 @@ import osama_phl16_supply_1203;osama_phl16_supply_1203.apply(t,g,ok,rec)   # PHL
 import osama_china_arty_supply_1203;osama_china_arty_supply_1203.apply(t,g,ok,rec)   # SR-5 220 mm 300 kg, PLL-05 120 mm gun-mortar 20 kg (Osama 3 Dec 23:3x)
 import osama_lsdw_99g_99ii_1204;osama_lsdw_99g_99ii_1204.apply(t,g,ok,rec)   # LSDW on ZTZ-99G and ZTZ-99-II +60 -> +80 (Osama 4 Dec 06:3x)
 import he_split_1204;he_split=he_split_1204.apply(t,g,ok,rec)   # HE/HEAT split data: in-scope rounds, bombs pen 30, cruise pen 150, OP 0, SEP v3 KE top 80 (Osama 4 Dec 07:3x)
-# ---------- HE / HEAT / hybrid classes from Lateralus's sheet (6 Dec 15:5x "ok queue it"): HE rounds join the split, hybrids get infantry values. See lateralus/ammo_class_1206.py.
-import ammo_class_1206;he_split=ammo_class_1206.apply(t,ok,rec,he_split)
 import lateralus_sead_cone_1204;lateralus_sead_cone_1204.apply(t,g,ok,rec)   # SEAD seeker cone 30 -> 35 (Lateralus 4 Dec 12:2x-12:3x)
 import osama_jrvg_missiles_1204;osama_jrvg_missiles_1204.apply(t,g,ok,rec)   # JRVG-1 proximity round engages missiles, not ballistic (Osama 4 Dec 15:1x)
 import osama_ztz99_tusk_1205;osama_ztz99_tusk_1205.apply(t,g,ok,rec)   # ZTZ-99 family on the Abrams SEP v2 TUSK body: QJC-88 + LSDW cupolas, B2 30 mm on the turret (Osama 5 Dec 04:5x, dev test)
