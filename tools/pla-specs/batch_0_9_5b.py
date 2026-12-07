@@ -1423,6 +1423,8 @@ ok(_heli['ammo'].get('3000006')==1050.0 and _A[3000006]['MinimalRange']==100.0 a
 ok({3000008,3000010,3000011}<=set(_heli['radarWeapons']) and 6008 in _heli['heliUnits'] and 3000006 not in _heli['radarExempt'],'HQ-13 and HQ-22 radar trait, HQ-13 range circle')
 ok(set(map(int,_c['ammo']))<=set(map(int,_heli['ammo'])) and set(_c['heliUnits'])<=set(_heli['heliUnits']),'helicopter-range lists cover the final tables')
 print('HELI RANGE FINAL',rec['heli_range_final'])
+# ---------- JRVG-1 proximity round: helicopter/low 2100 m, high 1600 m, dispersion like its other round (Lateralus 6 Dec 18:5x). See lateralus/jrvg_prox_range_1206.py.
+import jrvg_prox_range_1206;print('JRVG PROX',jrvg_prox_range_1206.apply(t,g,ok,rec,_heli))
 # Antelope (roc.py): Lateralus 3 Dec 18:0x option B (no radar, Sosna ranges), then Tim Gery 3 Dec 19:5x: mobile SA radar 60. Dev builds only (ROC rows).
 _ant=[u for u,v in U.items() if v and v.get('HUDName')=='Antelope']
 if _ant:
