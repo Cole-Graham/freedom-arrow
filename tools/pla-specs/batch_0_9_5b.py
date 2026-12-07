@@ -1427,6 +1427,8 @@ ok(set(map(int,_c['ammo']))<=set(map(int,_heli['ammo'])) and set(_c['heliUnits']
 print('HELI RANGE FINAL',rec['heli_range_final'])
 # ---------- JRVG-1 proximity round: helicopter/low 2100 m, high 1600 m, dispersion like its other round (Lateralus 6 Dec 18:5x). See lateralus/jrvg_prox_range_1206.py.
 import jrvg_prox_range_1206;print('JRVG PROX',jrvg_prox_range_1206.apply(t,g,ok,rec,_heli))
+# ---------- TOW-BB ignore cover 0.25 (Lateralus 6 Dec 19:0x). See lateralus/tow_bb_cover_1206.py.
+import tow_bb_cover_1206;print('TOW-BB COVER',tow_bb_cover_1206.apply(t,g,ok,rec))
 # Antelope (roc.py): Lateralus 3 Dec 18:0x option B (no radar, Sosna ranges), then Tim Gery 3 Dec 19:5x: mobile SA radar 60. Dev builds only (ROC rows).
 _ant=[u for u,v in U.items() if v and v.get('HUDName')=='Antelope']
 if _ant:
