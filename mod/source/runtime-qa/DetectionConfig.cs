@@ -16,6 +16,7 @@ static class DetectionConfig
     static float startingPoints;
     static float? originalPoints;
     static (int ground,int lowHeli)? originalCargoKill;
+    static int? originalCollapseKill;static int collapseKill;
     static float buildingFloor,buildingPerSoldier;
     static (float floor,float perSoldier)? originalBuilding;
     static float minorMobility;
@@ -81,6 +82,8 @@ static class DetectionConfig
         if(!(startingPoints>=0&&startingPoints<=5000))throw new InvalidDataException("DefaultPlayerMoney out of range");
         buildingFloor=game["BuildingDamageFloor"].GetValue<float>();buildingPerSoldier=game["BuildingDamagePerSoldier"].GetValue<float>();
         if(!(buildingFloor>=0&&buildingFloor<=1&&buildingPerSoldier>=0&&buildingPerSoldier<=0.1f))throw new InvalidDataException("Building damage settings out of range");
+        collapseKill=game["BuildingCollapseKillPercent"].GetValue<int>();
+        if(!(collapseKill>=0&&collapseKill<=100))throw new InvalidDataException("BuildingCollapseKillPercent out of range");
         minorMobility=game["MinorMobilityMultiplier"].GetValue<float>();
         if(!(minorMobility>0&&minorMobility<=1))throw new InvalidDataException("MinorMobilityMultiplier out of range");
         shockedSpeed=game["ShockedMoveSpeed"].GetValue<float>();panickedSpeed=game["PanickedMoveSpeed"].GetValue<float>();
@@ -127,6 +130,11 @@ static class DetectionConfig
             originalCargoKill??=(game.OnTransportDeathCargoKillFloor,game.OnTransportDeathCargoKillHLFloor);
             (game.OnTransportDeathCargoKillFloor,game.OnTransportDeathCargoKillHLFloor)=Runtime.IsApplied?(100,100):originalCargoKill.Value;
             MelonLogger.Msg($"FREEDOM_ARROW_CARGO_DIES_WITH_TRANSPORT ground {game.OnTransportDeathCargoKillFloor}% low helicopter {game.OnTransportDeathCargoKillHLFloor}% high helicopter {game.OnTransportDeathCargoKillHHFloor}% plane {game.OnTransportDeathCargoKillAirFloor}% (vanilla 30/50/100/100)");
+            // Building collapse (Lateralus 6 Dec 2026 19:4x PST, thread Lateralus: "make the fixed kill chance 30%"). When a building is destroyed,
+            // UnitUnloadingSystem.UpdateDeadContainerSquad kills each soldier inside if Random(0,100) < OnBuildingDestroyPrecentage (BA 27085931).
+            originalCollapseKill??=game.OnBuildingDestroyPrecentage;
+            game.OnBuildingDestroyPrecentage=Runtime.IsApplied?collapseKill:originalCollapseKill.Value;
+            MelonLogger.Msg($"FREEDOM_ARROW_BUILDING_COLLAPSE kill chance {game.OnBuildingDestroyPrecentage}% per soldier (vanilla {originalCollapseKill}%)");
             WriteBuildings();
         }
         catch(Exception e){MelonLogger.Error("FREEDOM_ARROW_START_POINTS_FAILED: "+e.Message);}

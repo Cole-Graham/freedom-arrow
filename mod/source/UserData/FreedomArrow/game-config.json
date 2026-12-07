@@ -3,6 +3,7 @@
   "ForestDamageTaken": 0.55,
   "BuildingDamageFloor": 0.3,
   "BuildingDamagePerSoldier": 0,
+  "BuildingCollapseKillPercent": 30,
   "MinorMobilityMultiplier": 0.4,
   "ShockedMoveSpeed": 0.7,
   "PanickedMoveSpeed": 0.4,
