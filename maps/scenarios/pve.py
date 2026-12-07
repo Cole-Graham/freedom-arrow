@@ -14,7 +14,7 @@ test) has bots as in every FA Skirmish flavor; offline, LocalSkirmish may swap t
 import copy, json, shutil, tempfile, uuid
 from pathlib import Path
 import common as C
-import dead_center_1v1, highway_2v2, dam_3v3, klaipeda_rift_1v1, chkalovsk_2v2, baltiisk_3v3, jelgavas_pils_1v1, dead_center_2v2, airport_4v4
+import dead_center_1v1, highway_2v2, dam_3v3, klaipeda_rift_1v1, chkalovsk_2v2, baltiisk_3v3, jelgavas_pils_1v1, dead_center_2v2, airport_4v4, daugavpils_3v3, ruda_forest_4v4
 
 # (players, base module, online base name, title, enemy specializations). Osama 13:2x PST: "I want to make sure as many specs are played in these
 # scenarios. Dead center should be SF rocket". Every China specialization fights on at least one map. The base's zone weights are copied to the
@@ -31,7 +31,12 @@ BASES=[(1,dead_center_1v1,dead_center_1v1.NAME,'Dead Center vs China','PLAN Spec
        # Lateralus 28 Nov 2026: "replace the PvE Jelgava maps with new PvE maps based on the new design": [1v1] Jelgavas Pils, same waves and cards.
        (1,jelgavas_pils_1v1,jelgavas_pils_1v1.NAME,'Jelgavas Pils vs Russia','VDV Brigade'),
        (2,dead_center_2v2,dead_center_2v2.NAME,'Dead Center vs Russia','Motorized Infantry + Mechanized Infantry'),
-       (3,airport_4v4,airport_4v4.NAME,'Airport vs Russia','Guard Tank Brigade + Coastal Troops')]
+       (3,airport_4v4,airport_4v4.NAME,'Airport vs Russia','Guard Tank Brigade + Coastal Troops'),
+       # Lateralus 7 Dec 2026 15:1x (thread Lateralus3): "a 3 player PVE version of the new Daugavpils map, and 4 player PVE version of the
+       # new Ruda Forest map" / "ill go with you recommendations": Daugavpils vs Russia with the Airport vs Russia waves and cards, Ruda Forest
+       # vs China (4 players, the first 4P PvE) with the Dam vs China waves and cards.
+       (3,daugavpils_3v3,daugavpils_3v3.NAME,'Daugavpils vs Russia','Guard Tank Brigade + Coastal Troops'),
+       (4,ruda_forest_4v4,ruda_forest_4v4.NAME,'Ruda Forest vs China','PLAAF Air Force (airborne) + PLAGF Armored Force')]
 # Osama 19 Nov 2026 23:0x: "the scenario name ... gets cut off after about 20 characters": player count and enemy first, then the map.
 # "[FA]" is kept (ThirdPartyGuard lists only [FA] maps); the lobby's PvE tab matches "[FA] PvE " (LobbyMapTabs.cs).
 FACTION_CODE={'China':'CN','USA':'US','Russia':'RU'}
@@ -45,6 +50,7 @@ REVISION={'Dead Center vs China':(0,'[FA] [1v1] Dead Center 0.3'),'Highway vs Ch
           'Chkalovsk vs USA':(0,'[FA] [2v2] Chkalovsk Airbase 0.2'),'Baltiisk vs USA':(0,'[FA] [3v3] Baltiisk 0.2'),
           'Jelgavas Pils vs Russia':(1,'[FA] [1v1] Jelgavas Pils 0.2'),   # Lateralus 1 Dec: [1v1] Jelgavas Pils 0.2 (Alpha, playable zone)
           'Dead Center vs Russia':(0,'[FA] [2v2] Dead Center 0.2'),'Airport vs Russia':(0,'[FA] [4v4] Airport 0.2'),
+          'Daugavpils vs Russia':(0,'[FA] [3v3] Daugavpils 0.1'),'Ruda Forest vs China':(0,'[FA] [4v4] Ruda Forest 0.1'),
           'Random Dead Center 1P':(0,'[FA] [1v1] Dead Center 0.3'),'Random Dead Center 2P':(0,'[FA] [2v2] Dead Center 0.2')}
 def check_revisions():
     parents={t:b for _,_,b,t,_ in BASES}|{f'Random Dead Center {p}P':b for p,_,b in RANDOM}
@@ -241,6 +247,8 @@ WAVES.update({
  'Jelgavas Pils vs Russia':[(1, {111: 2, 152: 1}), (4, {132: 1, 108: 1, 144: 1}), (7, {111: 2, 722: 1, 109: 1, 114: 1}), (10, {151: 1, 116: 1, 722: 1, 110: 1})],
  'Dead Center vs Russia':[(1, {60: 2, 217: 1}), (4, {398: 2, 215: 1, 9: 1}), (7, {157: 2, 459: 1, 94: 1}), (10, {703: 1, 213: 1, 401: 2, 233: 1})],
  'Airport vs Russia':[(1, {133: 1, 126: 1, 209: 1}), (4, {158: 1, 240: 1, 117: 1}), (7, {236: 1, 239: 1, 134: 1, 31: 1}), (10, {238: 1, 716: 1, 372: 1, 211: 1})]})
+# Lateralus 7 Dec 2026: the two new PvE maps reuse existing sets (see BASES).
+WAVES['Daugavpils vs Russia']=copy.deepcopy(WAVES['Airport vs Russia']);WAVES['Ruda Forest vs China']=copy.deepcopy(WAVES['Dam vs China'])
 REPEAT_MINUTES=3
 # With the Lua AI: only the first wave is fixed (the opening deployment); after that the AI buys its own units. Cards it can buy, one per
 # kind, each purchase = that card x number of players. ba_purchase.lua channel 1 (inputs 1-5): fighter, strike, bomber, attack helicopter,
@@ -258,6 +266,7 @@ AI_CARDS.update({
  'Jelgavas Pils vs Russia':dict(ch1=[169, 168, 317, 46, 111],ch2=[109, 207, 111, 114, 722]),
  'Dead Center vs Russia':dict(ch1=[310, 307, 306, 256, 60],ch2=[233, 92, 398, 123, 157]),
  'Airport vs Russia':dict(ch1=[319, 312, 280, 271, 133],ch2=[31, 4, 133, 209, 238])})
+AI_CARDS['Daugavpils vs Russia']=copy.deepcopy(AI_CARDS['Airport vs Russia']);AI_CARDS['Ruda Forest vs China']=copy.deepcopy(AI_CARDS['Dam vs China'])
 AI_MAX_UNITS=14
 
 # Opening ASF (Osama 19 Nov 2026 23:3x): the fighter card (AI_CARDS ch1[0]) flies an air-to-air loadout. These cards are used only in that slot.
@@ -269,7 +278,7 @@ PIN_EXCEPTIONS={291,285,319,975}   # fighter-slot air-to-air loadouts, not the c
 # 3 Dec 2026: the bombers were in each other's decks (B-52H is Airborne, B-1B is Stryker Cavalry) and are swapped above. Neither Stryker
 # Cavalry nor Armored Brigade has a helicopter, so Chkalovsk keeps the AH-64D Longbow (Airborne) as its attack helicopter, the one card
 # from outside its two decks (queued_checks.py allows only the entries here).
-SPEC_EXCEPTIONS={('Chkalovsk vs USA',8),('Airport vs Russia',240)}   # 240: BMPT moved to Mechanized (NightxBandit row 3, 4 Dec); the minute-4 wave keeps it
+SPEC_EXCEPTIONS={('Chkalovsk vs USA',8),('Airport vs Russia',240),('Daugavpils vs Russia',240)}   # 240: BMPT moved to Mechanized (NightxBandit row 3, 4 Dec); the minute-4 wave keeps it
 # AI money is unlimited (Osama 19 Nov 2026 22:4x: "the AI gets access to everything ... no cap for points"); the live-unit cap and purchase
 # intervals still apply. Random whole-faction decks were asked for too, but held back for now (Osama 22:5x: "be conservative with the decks").
 TRANSPORT={57:41,60:253,62:22,63:180,66:82,70:180,72:392,75:184,108:141,109:142,110:141,111:141,112:141,117:254,119:212,122:216,126:212,127:365,130:253,132:141,133:254,134:254,146:41,150:392,351:82,353:254,370:41,372:212,398:365,399:365,401:365,407:180,408:180,416:184,419:212,449:33,459:253,701:22,1136:1228,1137:1228,1139:1228,1143:1228,1146:1228,1154:1248,1157:1248,1163:1248,1166:1230,1172:1064,1175:1064,1176:1064,1181:1230,1182:1076,1183:1076,1185:1076,1192:1076,1196:1079,1198:1079,1205:1079}
