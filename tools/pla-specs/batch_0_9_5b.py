@@ -1427,6 +1427,8 @@ ok(set(map(int,_c['ammo']))<=set(map(int,_heli['ammo'])) and set(_c['heliUnits']
 print('HELI RANGE FINAL',rec['heli_range_final'])
 # ---------- JRVG-1 proximity round: helicopter/low 2100 m, high 1600 m, dispersion like its other round (Lateralus 6 Dec 18:5x). See lateralus/jrvg_prox_range_1206.py.
 import jrvg_prox_range_1206;print('JRVG PROX',jrvg_prox_range_1206.apply(t,g,ok,rec,_heli))
+# ---------- Sniper / anti-materiel rate of fire by distance (Lateralus 7 Dec 11:0x). See lateralus/sniper_rof_1207.py and runtime-qa/SniperRof.cs.
+import sniper_rof_1207;sniper_rof=sniper_rof_1207.build(t,ok,rec)
 # ---------- TOW-BB ignore cover 0.25 (Lateralus 6 Dec 19:0x). See lateralus/tow_bb_cover_1206.py.
 import tow_bb_cover_1206;print('TOW-BB COVER',tow_bb_cover_1206.apply(t,g,ok,rec))
 # Antelope (roc.py): Lateralus 3 Dec 18:0x option B (no radar, Sosna ranges), then Tim Gery 3 Dec 19:5x: mobile SA radar 60. Dev builds only (ROC rows).
@@ -1466,6 +1468,7 @@ for tab,fn in FIELD_TO_FILE.items():save('UserData/FreedomArrow/constants/'+fn,p
 # it came unchanged from the 0.9.3 base. package.py takes it from mod/source when it differs from the base.
 (SRC/'UserData/FreedomArrow/crit-heat.json').write_text(json.dumps(crit_heat,indent=0)+'\n')
 (SRC/'UserData/FreedomArrow/he-split.json').write_text(he_split)   # HeSplit.cs
+(SRC/'UserData/FreedomArrow/sniper-rof.json').write_text(sniper_rof)   # SniperRof.cs (Lateralus 7 Dec)
 (SRC/'UserData/FreedomArrow/squad-reload.json').write_text(json.dumps(squad_reload,indent=1,sort_keys=True)+'\n')
 # skin-donors.json (SkinDonors.cs): dev-only cards that show a vanilla model get their parent's vanilla paint schemes; empty in releases (roc_hook).
 (SRC/'UserData/FreedomArrow/skin-donors.json').write_text(json.dumps({'units':rec.get('skin_donors',{})},indent=1,sort_keys=True)+'\n')
