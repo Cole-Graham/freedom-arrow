@@ -1454,6 +1454,8 @@ if _lsw:
     print('TC-2 SAM',[(x['Id'],x['MaxSpeed'],x['Acceleration'],x['BurnTime']) for x in _t2])
 # ---------- Ground anti-air price cut (Lateralus 5 Dec 21:1x, 'queue it up'; sheet 1yBX69K2). See lateralus/aa_price_1205.py.
 import aa_price_1205;aa_price_1205.apply(t,g,ok,rec)
+# ---------- Ground anti-air prices, second pass (Lateralus 7 Dec, "queue it for rc.5"). See lateralus/aa_price_1207.py.
+import aa_price_1207;aa_price_1207.apply(t,g,ok,rec)
 # ---------- Chinese descriptions for the Medium CAB, Light CAB and Amphibious CAB (SmallWD, localization team, 3 Dec 2026 20:3x PST, thread
 # 1578265945716293744). See smallwd_spec_zh_1203.py.
 import smallwd_spec_zh_1203;smallwd_spec_zh_1203.apply(t,g,ok,rec)
