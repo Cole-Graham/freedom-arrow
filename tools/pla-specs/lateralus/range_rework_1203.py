@@ -47,16 +47,18 @@ KEEP = (535, 467, 558, 178, 179)
 
 def apply(t, g, ok, rec):
     A, S = t['AmmunitionsJson'], t['SensorsJson']
-    for k, (lo, nlo, hi, nhi, b, nb) in SAM.items():
+    # ROC rows (29xxxxx) exist only when ROC is loaded (dev builds); RC/release builds skip them (0.9.11-rc.1, 6 Dec).
+    live = lambda T, D: {k: v for k, v in D.items() if not (k >= 2900000 and k not in T)}
+    for k, (lo, nlo, hi, nhi, b, nb) in live(A, SAM).items():
         a = A[k]; ok((a['TrajectoryType'], a['LowAltRange'], a['HighAltRange'], a['BurnTime']) == (110, lo, hi, b), ('SAM before', k, a['Name'], a['LowAltRange'], a['HighAltRange'], a['BurnTime']))
         g.put('AmmunitionsJson', k, {'LowAltRange': float(nlo), 'HighAltRange': float(nhi), 'BurnTime': float(nb)})
-    for k, (lo, nlo, hi, nhi) in OPTICS.items():
+    for k, (lo, nlo, hi, nhi) in live(S, OPTICS).items():
         s = S[k]; ok((s['OpticsLowAltitude'], s['OpticsHighAltitude']) == (lo, hi), ('optics before', k, s['Name'], s['OpticsLowAltitude'], s['OpticsHighAltitude']))
         g.put('SensorsJson', k, {'OpticsLowAltitude': float(nlo), 'OpticsHighAltitude': float(nhi)})
-    for k, (gr, ngr, b, nb) in SEAD.items():
+    for k, (gr, ngr, b, nb) in live(A, SEAD).items():
         a = A[k]; ok((a['Seeker'], a['GroundRange'], a['BurnTime']) == (200, gr, b), ('SEAD before', k, a['Name'], a['GroundRange'], a['BurnTime']))
         g.put('AmmunitionsJson', k, {'GroundRange': float(ngr), 'BurnTime': float(nb)})
-    for k, (gr, ngr) in ARTY.items():
+    for k, (gr, ngr) in live(A, ARTY).items():
         a = A[k]; ok(a['TrajectoryType'] in (20, 40) and a['GroundRange'] == gr, ('artillery before', k, a['Name'], a['GroundRange']))
         g.put('AmmunitionsJson', k, {'GroundRange': float(ngr)})
     ok(all(k not in ARTY for k in KEEP) and A[423]['GroundRange'] == 2600.0 and A[178]['GroundRange'] == 750.0, 'Iron Thunder 2600, TOS-1 750, excluded rows untouched')

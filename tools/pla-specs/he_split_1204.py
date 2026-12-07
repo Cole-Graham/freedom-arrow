@@ -46,7 +46,9 @@ def apply(t, g, ok, rec):
             groups['artillery'] += 1; kind = 'artillery'
         g.put('AmmunitionsJson', i, fields)
         scope[i] = (kind, a['HUDName'])
-    ok(len([i for i in CRUISE if i in scope]) == len(CRUISE), ('every listed cruise round in use', sorted(set(CRUISE) - set(scope))))
+    # ROC rows (29xxxxx) exist only when ROC is loaded (dev builds); RC/release builds leave them out (0.9.11-rc.1, 6 Dec).
+    miss = sorted(i for i in set(CRUISE) - set(scope) if not (i >= 2900000 and i not in A))
+    ok(not miss, ('every listed cruise round in use', miss))
     ok(groups['artillery'] >= 60 and groups['bombs'] >= 30, ('HE split scope sizes', groups))
     ok(all(A[i]['OverpressureRadius'] == 0 for i in scope) and all(A[i]['PenetrationAtGroundRange'] == BOMB_PEN for i, (k, _) in scope.items() if k == 'bomb'), 'HE split data applied')
     # SEP v3 KE top 60 -> 80 (option A)

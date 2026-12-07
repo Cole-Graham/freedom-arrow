@@ -21,10 +21,12 @@ SWAP = {
 
 def apply(t, g, ok, rec):
     U, O = t['Units'], t['OptionsJson']
-    for k, (old, new) in UNITS.items():
+    # ROC rows (units 5000-5999, options 28000-28999) exist only when ROC is loaded (dev builds); RC/release builds skip them (0.9.11-rc.1, 6 Dec).
+    live = lambda T, D, lo, hi: {k: v for k, v in D.items() if not (lo <= k <= hi and k not in T)}
+    for k, (old, new) in live(U, UNITS, 5000, 5999).items():
         ok(U[k]['Cost'] == old and not U[k].get('OriginalCost'), ('AA price before', k, U[k].get('HUDName'), U[k]['Cost'], U[k].get('OriginalCost')))
         g.put('Units', k, {'Cost': new})
-    for k, (old, new) in OPTIONS.items():
+    for k, (old, new) in live(O, OPTIONS, 28000, 28999).items():
         ok(O[k]['Cost'] == old, ('AA option before', k, O[k].get('Name'), O[k]['Cost']))
         g.put('OptionsJson', k, {'Cost': new})
     for k, (old, new) in SWAP.items():
