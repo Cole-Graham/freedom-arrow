@@ -3,6 +3,10 @@ unit but maybe v2 so we can side by side compare", "Yes V2 but they need the lay
 weapons, options, card count) named '<name> v2'; its models.json entry (roc-models.json) shows the teammate's model with the layer pass in the
 Arsenal and the current ROC battle model in battle. ROC only loads in dev/test builds. Runs inside g.scope('roc') after roc.apply."""
 CARDS = ['ROC Tien Kung III', 'ROC Kung Feng VI', 'ROC Land Sword II', 'ROC Hsiung Feng IIE']
+# Shawn1989 6 Dec 16:3x (#roc): "Select the V2 model for Land Sword II, dump the previous version" / "Select the v2 model for HF-III, hide the original
+# version": those two cards show the v2 model themselves (roc-models.json), so their v2 copies get no deck card. The unit rows stay, so every later
+# ROC unit keeps its ID (Marine Frogmen Fire Support 5073 is pinned by FAModels body rules).
+NO_CARD = {'ROC Land Sword II', 'ROC Hsiung Feng IIE'}
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
 
 
@@ -27,6 +31,9 @@ def apply(t, g, ok, rec):
         g.add('SpecializationAvailabilitiesJson', sas[0], {'UnitId': uid})
         for tab in LINKS + ('ModificationsJson',):
             ok(len(rows(tab, UnitId=uid)) == len(rows(tab, UnitId=src)), (name, tab, 'copied'))
-        res[name + ' v2'] = {'unit': uid, 'copy_of': src, 'hud': U[src]['HUDName'] + ' v2', 'cost': U[src]['Cost'], 'cards': sas[0]['MaxAvailabilityXp0']}
+        if name in NO_CARD:
+            (sa,) = rows('SpecializationAvailabilitiesJson', UnitId=uid); del SA[sa['Id']]
+            ok(not rows('SpecializationAvailabilitiesJson', UnitId=uid), (name, 'v2 copy has no deck card'))
+        res[name + ' v2'] = {'unit': uid, 'copy_of': src, 'hud': U[src]['HUDName'] + ' v2', 'cost': U[src]['Cost'], 'cards': 0 if name in NO_CARD else sas[0]['MaxAvailabilityXp0']}
     rec['roc_v2_1204'] = res
     print('ROC V2 CARDS', [(v['unit'], v['hud']) for v in res.values()])

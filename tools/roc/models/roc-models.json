@@ -98,7 +98,7 @@
   ]
  },
  "ROC Land Sword II": {
-  "file": "m_roc_lsw2_static.fam",
+  "file": "m_roc_lsw2v2_static.fam",
   "battle": "m_roc_lsw2_lo_static.fam",
   "align": false,
   "lods": [
@@ -209,7 +209,7 @@
   ]
  },
  "ROC Hsiung Feng IIE": {
-  "file": "m_roc_hf2e_static.fam",
+  "file": "m_roc_hf2ev2_static.fam",
   "battle": "m_roc_hf2e_lo_static.fam",
   "align": false,
   "lods": [
@@ -279,24 +279,6 @@
   "lods": [
    "m_roc_kf6_lo_static_l1.fam",
    "m_roc_kf6_lo_static_l2.fam"
-  ]
- },
- "ROC Land Sword II v2": {
-  "file": "m_roc_lsw2v2_static.fam",
-  "battle": "m_roc_lsw2_lo_static.fam",
-  "align": false,
-  "lods": [
-   "m_roc_lsw2_lo_static_l1.fam",
-   "m_roc_lsw2_lo_static_l2.fam"
-  ]
- },
- "ROC Hsiung Feng IIE v2": {
-  "file": "m_roc_hf2ev2_static.fam",
-  "battle": "m_roc_hf2e_lo_static.fam",
-  "align": false,
-  "lods": [
-   "m_roc_hf2e_lo_static_l1.fam",
-   "m_roc_hf2e_lo_static_l2.fam"
   ]
  },
  "ROC F-CK-1 A MLU": {

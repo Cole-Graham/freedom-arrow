@@ -144,7 +144,12 @@ _V2=os.path.expanduser("~")+"/tars/work/ba-dev/replicas/codex/work/tw-models-120
 _v2f=glob.glob(_V2+"/fam/m_roc_*")+glob.glob(_V2+"/fat/m_roc_*.fat")
 for f in _v2f:shutil.copy(f,S)
 _rm=json.load(open(H+"/stage/roc-models.json"))
+# Shawn1989 6 Dec 16:3x (#roc): "Select the V2 model for Land Sword II, dump the previous version" / "Select the v2 model for HF-III, hide the
+# original version": these two cards show the v2 model in the Arsenal and have no separate v2 card (tools/roc/v2_cards_1204.py). Battle models unchanged.
+V2_MAIN={'lsw2','hf2e'}
 for s,card in {"tk3v2":"ROC Tien Kung III v2","kf6v2":"ROC Kung Feng VI v2","lsw2v2":"ROC Land Sword II v2","hf2ev2":"ROC Hsiung Feng IIE v2"}.items():
-    b=s[:-2];_rm[card]=dict(_rm[CARD[b]],file=f"m_roc_{s}_static.fam")
+    b=s[:-2]
+    if b in V2_MAIN:_rm[CARD[b]]['file']=f"m_roc_{s}_static.fam";_rm.pop(card,None)
+    else:_rm[card]=dict(_rm[CARD[b]],file=f"m_roc_{s}_static.fam")
 json.dump(_rm,open(H+"/stage/roc-models.json","w"),indent=1,ensure_ascii=False)
 print("ROC v2 Arsenal models",len(_v2f),"files")
