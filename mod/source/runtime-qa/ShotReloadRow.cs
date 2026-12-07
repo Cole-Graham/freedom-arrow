@@ -9,7 +9,12 @@ namespace FreedomArrow;
 // reads 0. The time between two missiles is TimeBetweenBurstsMin/Max when each burst is one shot. This postfix on UnitInfoCard.
 // OnWeaponButtonSelected adds "Shot Reload  a–b sec" under "Reload time" for: missile, cruise/ballistic and MLRS/mortar weapons
 // (WeaponType 80-83, 86-89, 112, 113), one shot per burst, more than one shot in the magazine, time between shots above 0,
-// on vehicles, helicopters and planes (not infantry, Units.Type 8). Display only.
+// on vehicles, helicopters and planes (not infantry, Units.Type 2). Display only.
+// Aircraft (Units.Type 16 planes, 8 helicopters; rc.3 fix, Lateralus 7 Dec "I don't see the shot reload on air-to-air missiles ... hellfires"):
+// the card lists each pylon weapon once (WeaponListButton.WeaponsCount = pylons), but in battle UnitBuilder.CombinePylonsOnAircraft merges
+// identical pylons: magazine = sum, and for guided rounds the time between bursts is divided by the merged count (read 16 Nov, measured /4 on a
+// MiG-29K 4x Kh-31P). So for aircraft the line shows TimeBetweenBursts / pylons and needs pylons x magazine > 1 shots. Plane weapon panels have no
+// "Reload time" line, so the line then goes under "Aim time".
 // Logs: install line with the patched method, the first 5 rows added, first error then off.
 static class ShotReloadRow
 {
@@ -26,20 +31,28 @@ static class ShotReloadRow
         if(broken||__instance==null||__0==null)return;
         try
         {
-            var unit=__instance._unit;if(unit==null||(int)unit.Type==8)return;
+            var unit=__instance._unit;if(unit==null||(int)unit.Type==2)return;
+            bool air=(int)unit.Type==16||(int)unit.Type==8;
             WeaponListButton sel=null;var btns=__instance._activeWeaponListButtons;
             if(btns!=null)for(int i=0;i<btns.Count;i++){var b=btns[i];if(b==null)continue;if(b.gameObject.Pointer==__0.Pointer||(b.Button!=null&&b.Button.gameObject.Pointer==__0.Pointer)){sel=b;break;}}
             if(sel==null)sel=__0.GetComponentInParent<WeaponListButton>();
             var w=sel?.Weapon;if(w==null)return;
-            if(Array.IndexOf(Types,(int)w.Type)<0||w.ShotsPerBurstMax!=1||w.MagazineSize<=1||w.TimeBetweenBurstsMax<=0)return;
+            int pylons=air?Math.Max(1,sel.WeaponsCount):1;
+            bool guided=(int)w.Type is 80 or 81 or 86 or 87 or 88 or 89;
+            if(Array.IndexOf(Types,(int)w.Type)<0||w.ShotsPerBurstMax!=1||w.MagazineSize*pylons<=1||w.TimeBetweenBurstsMax<=0)return;
+            float div=air&&guided?pylons:1;
             var items=__instance._activeStatisticItems;string reload=InfoCardLocalization.TextWeaponReloadTime;
             int at=-1;
-            if(items!=null)for(int i=0;i<items.Count;i++){var t=items[i]?.TitleText;if(t!=null&&t.text==reload){at=items[i].transform.GetSiblingIndex()+1;break;}}
+            string aim=InfoCardLocalization.TextWeaponAimTime;int afterAim=-1;
+            if(items!=null)for(int i=0;i<items.Count;i++){var t=items[i]?.TitleText;if(t==null)continue;
+                if(t.text==reload){at=items[i].transform.GetSiblingIndex()+1;break;}
+                if(t.text==aim)afterAim=items[i].transform.GetSiblingIndex()+1;}
+            if(at<0)at=afterAim;
             if(at<0)return;
-            float a=w.TimeBetweenBurstsMin,b2=w.TimeBetweenBurstsMax;
+            float a=w.TimeBetweenBurstsMin/div,b2=w.TimeBetweenBurstsMax/div;
             string value=MathF.Abs(a-b2)<0.001f?$"{a:0.##} sec":$"{a:0.##}–{b2:0.##} sec";
             __instance.SetStatisticLine(HeliRangeCard.Chinese()?"单发间隔":"Shot Reload",value,at,null,null);
-            if(logged++<5)MelonLogger.Msg($"FREEDOM_ARROW_SHOT_RELOAD {unit.HUDName} / {w.Name} (type {(int)w.Type}): {value}");
+            if(logged++<5)MelonLogger.Msg($"FREEDOM_ARROW_SHOT_RELOAD {unit.HUDName} / {w.Name} (type {(int)w.Type}, pylons {pylons}, divided by {div:g}): {value}");
         }
         catch(Exception e){broken=true;MelonLogger.Error("FREEDOM_ARROW_SHOT_RELOAD_FAILED: line off for this session. "+e.Message);}
     }
