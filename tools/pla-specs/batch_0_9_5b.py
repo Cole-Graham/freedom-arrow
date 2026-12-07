@@ -1388,8 +1388,6 @@ import osama_ztz99_tusk_1205;osama_ztz99_tusk_1205.apply(t,g,ok,rec)   # ZTZ-99 
 import range_rework_1203;range_rework_1203.apply(t,g,ok,rec)
 # ---------- SEAD plane prices (Lateralus 3 Dec 13:4x). See lateralus/sead_prices_1203.py.
 import sead_prices_1203;sead_prices_1203.apply(t,g,ok,rec)
-# ---------- LY-1 steady beam (Lateralus 6 Dec 11:39). See lateralus/ly1_beam_1206.py.
-import ly1_beam_1206;print('LY-1 BEAM',ly1_beam_1206.apply(t,g,ok,rec))
 # ---------- Fire Dragon 480: PHL-191 unitary, off the SR-5 (Lateralus 6 Dec 14:0x). See lateralus/fire_dragon_480_1206.py.
 import fire_dragon_480_1206;print('FD-480',fire_dragon_480_1206.apply(t,g,ok,rec))
 # ---------- KEEP LAST among data sections: the game's WeaponCoverage rule again, on the final patches. The first run (above, ~line 1022) misses
