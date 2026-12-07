@@ -78,6 +78,7 @@ public class Runtime : MelonMod
         LobbySlotDefaults.LateUpdate();
         AaCooldown.LateUpdate();
         SpaagWeapons.LateUpdate();
+        BuildingHealth.LateUpdate();
         SameUnitClaim.LateUpdate();
         MissileDeconflict.LateUpdate();
         Dazzler.LateUpdate();
@@ -107,6 +108,7 @@ public class Runtime : MelonMod
         AltitudeIntent.SceneChanged();
         AaCooldown.SceneChanged();
         SpaagWeapons.SceneChanged();
+        BuildingHealth.SceneChanged();
         SameUnitClaim.SceneChanged();
         MissileDeconflict.SceneChanged();
         AirStun.SceneChanged();
@@ -233,6 +235,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MISSILE_CHANCE_FAILED: not installed; vanilla missile hit chance. "+e.Message); }
         try { NlosTrait.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_NLOS_FAILED: not installed; NLOS missiles use vanilla seekers. "+e.Message); }
+        try { BuildingHealth.Install(Root); }
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_BUILDING_HEALTH_FAILED: not installed; vanilla building health. "+e.Message); }
         try { ProjectileHealth.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_PROJECTILE_HEALTH_FAILED: not installed; projectiles keep 1 HP. "+e.Message); }
         try { SameUnitClaim.Install(HarmonyInstance,Root); }

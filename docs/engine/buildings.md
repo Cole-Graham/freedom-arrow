@@ -4,6 +4,7 @@
 
 - **Health:** each building segment gets a `HealthComponent` with max health = `BuildingInitializer.Durability`, an integer set on the building prefab in the map (`BuildingService.InitBuildingSegment`). It is not in the unit/ammo tables. `Capacity` on the same prefab is the soldier capacity.
 - **Damage to the building per hit** (`ShellHitSystem.DamageBuilding`): `BaseDamage × HealthAOEDamageModifier × DoTModifier`. A normal hit (DoT modifier 1) then loses `BuildingDamageThreshold` (5). Zero or less does nothing. Penetration and armour play no part. At 0 health the building is destroyed (`BuildingService.DestroyBuilding`).
+- **FA: building health ×2** (`game-config.json` `BuildingHealthMultiplier` 2, `BuildingHealth.cs`, Lateralus 6 Dec): once per map, when `BuildingService` reports `IsInitialized`, every segment's `_health`, `MaxHealth` and `HalfHealth` are multiplied. No hook. Same as halving building damage after the 5-point threshold; the damage to soldiers inside is not changed. Log: `FREEDOM_ARROW_BUILDING_HEALTH x2: N building segments …`.
 - **Damage to soldiers inside, while it stands:** the shell's `BaseDamage` is a pool. The game picks a random squad inside, takes about one soldier's health (× 1.05, at most the squad's health), and charges the pool `that ÷ armourFactor ÷ D`, repeating until the pool runs out. `armourFactor` = `DamageFormulaHEAT(1, ammo PenetrationAtGroundRange, unit armour)`.
   - `D = m + (1 − m) × IgnoreCover`, with `m = clamp(0.18 + 0.02 × soldiers inside, 0, 1)` (`BuildingsConfig.DamageModifierFloor` 0.18, `DamageModifierPerSoldier` 0.02).
   - Those are the vanilla values. **FA sets `DamageModifierFloor` 0.3 and `DamageModifierPerSoldier` 0** (`game-config.json` `BuildingDamageFloor` / `BuildingDamagePerSoldier`, written by `DetectionConfig.WriteBuildings`), so in FA `D = 0.3 + 0.7 × IgnoreCover` whatever the squad size: IgnoreCover 0 → 0.30, 0.25 → 0.475.
@@ -19,3 +20,4 @@ Basis: disassembly of `ShellHitSystem.DamageBuilding` (RVA 0x8B8370), `BuildingS
 - 2026-12-06 19:3x PST (America/Los_Angeles) — Added Lateralus's 8 further collapse runs (pooled about 42% survival).
 - 2026-12-06 19:4x PST (America/Los_Angeles) — Collapse kill chance is GameConfig.OnBuildingDestroyPrecentage (read from code).
 - 2026-12-06 19:5x PST (America/Los_Angeles) — FA values for the in-building damage share (floor 0.3, per soldier 0); collapse kill chance 30% queued.
+- 2026-12-06 19:5x PST (America/Los_Angeles) — Building health x2 queued (BuildingHealth.cs).
