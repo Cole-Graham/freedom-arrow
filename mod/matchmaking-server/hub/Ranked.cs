@@ -70,7 +70,7 @@ static class Ranked
     // These pools are the fallback for a hub without maps.json; LoadMaps replaces them from the list.
     public static readonly Dictionary<string, (int size, string ladder, string[] pool)> Formats = new()
     {
-        ["4v4"] = (4, "team", new[] { "Airport", "Oil Rush", "Cold Harbor" }),
+        ["4v4"] = (4, "team", new[] { "Airport", "Oil Rush", "Cold Harbor", "Ruda Forest" }),
         ["3v3"] = (3, "team", new[] { "Baltiisk", "Bay of Winds", "Dam", "Daugavpils" }),
         ["2v2"] = (2, "team", new[] { "Dead Center", "Chkalovsk Airbase", "Highway of Death" }),
         ["1v1"] = (1, "1v1", new[] { "Dead Center", "Kadaga Military Base", "Jelgavas Pils", "Klaipeda Rift", "Chernyakhovsky" }),
