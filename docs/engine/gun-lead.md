@@ -26,4 +26,5 @@
 ## Document change log
 
 - 2026-12-05 00:5x PST (America/Los_Angeles) — New: gun lead conditions (Osama: "are we sure the ai is leading?" about the JRVG-1 against SEAD missiles).
-\n- 2026-12-07 10:2x PST (America/Los_Angeles) — Added the interceptable-projectile hit box (10 × 5 × 5) and how gun dispersion scales with range (Lateralus).\n
+
+- 2026-12-07 10:2x PST (America/Los_Angeles) — Added the interceptable-projectile hit box (10 × 5 × 5) and how gun dispersion scales with range (Lateralus).
