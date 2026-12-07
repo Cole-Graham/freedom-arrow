@@ -57,7 +57,7 @@ internal static class MinimapContrast
     public static void SceneChanged(){done=null;next=0;lastSrc=System.IntPtr.Zero;map=null;if(lastTex!=null)UnityEngine.Object.Destroy(lastTex);lastTex=null;}
     public static void LateUpdate()
     {
-        if(!Runtime.DevBuild)return;   // Osama 5 Dec 23:2x "put it into the dev version but NOT LIVE until Lateralus or I checks off on it": dev builds only. Remove this gate on their sign-off.
+        // Dev-only gate removed 6 Dec 22:5x: Osama "Please pack the minimap changes into the rc" (sign-off asked for on 5 Dec 23:2x).
         if(off||!Runtime.InBattle||Time.unscaledTime<next)return;
         next=Time.unscaledTime+Every;
         try

@@ -39,7 +39,7 @@ internal static class MinimapSize
     public static void SceneChanged(){orig.Clear();mapGo=hudGo=null;applied=-1f;next=0;}
     public static void LateUpdate()
     {
-        if(!Runtime.DevBuild)return;   // Osama 5 Dec 23:2x "put it into the dev version but NOT LIVE until Lateralus or I checks off on it": dev builds only. Remove this gate on their sign-off.
+        // Dev-only gate removed 6 Dec 22:5x: Osama "Please pack the minimap changes into the rc" (sign-off asked for on 5 Dec 23:2x).
         if(off||!Runtime.InBattle||Time.unscaledTime<next)return;
         next=Time.unscaledTime+0.5f;
         try
