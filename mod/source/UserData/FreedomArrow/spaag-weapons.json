@@ -12,7 +12,8 @@
     2009947,
     2010639,
     2010659,
-    2010673
+    2010673,
+    2019445
   ],
   "burstRefillIdleSeconds": 3.0,
   "sameUnitClaimWeapons": [
@@ -88,5 +89,6 @@
   "interceptLeadWeapons": [
     2009947
   ],
-  "jrvg_1205": "2009947 = JRVG-1 76 mm gun (copy of the BMP-3 Derivatsiya 2A91, weapon Type 114, not radar-dependent, so the data rule in InterceptLeadPolicy.Gun skipped it). Lateralus 5 Dec 2026 12:0x (\"queue it, with the spaag list\"): SPAAG list (card DPS, burst refill), same-unit claim and intercept lead by ID (interceptLeadWeapons)."
+  "jrvg_1205": "2009947 = JRVG-1 76 mm gun (copy of the BMP-3 Derivatsiya 2A91, weapon Type 114, not radar-dependent, so the data rule in InterceptLeadPolicy.Gun skipped it). Lateralus 5 Dec 2026 12:0x (\"queue it, with the spaag list\"): SPAAG list (card DPS, burst refill), same-unit claim and intercept lead by ID (interceptLeadWeapons).",
+  "ly1_1206": "2019445 = LY-1 laser (Lateralus 6 Dec 2026 19:0x): its 4-pulse salvo is one burst, so the burst refill (burstRefillIdleSeconds) tops up a part-used salvo; card DPS without magazine reload."
 }
