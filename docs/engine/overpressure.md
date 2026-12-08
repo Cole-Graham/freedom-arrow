@@ -78,3 +78,16 @@ At 10, base damage is 9 and the roof formula is `9 × 50² / (50² + 20²) = 7.7
 `OverpressureRadius` is an ammunition field. Setting it to 0 leaves `IsTargetOverpressured` clear for that round, so a near miss keeps the geometric face. In 0.6 dev.49 that is what unguided bombs (Mk 82/83/84, FAB, OFAB) do. `mod/source/conquest/BombRoof.cs` also clears a leftover `forceTop` on those bombs inside `CalculateHitDamage`, and leaves a geometric roof hit in place when the impact is steeper than 30°.
 
 In 0.9 dev.45 the JRVG-1 76 mm proximity HE (ammo 2009953) goes from 4.5 to 0. Build 68 copied it from the Mark 45 127 mm naval HE, but the round kept direct fire and vehicle targets. Each direct hit on a tank therefore used the roof: `8 × 60² / (60² + 100²) = 2.12` health per hit on a main battle tank roof, against `0.66` on a 200 side.
+
+## 0.9.12: sliding scale (Lateralus, 8 December 2026)
+
+**Short answer:** from 0.9.12-dev.1 the roof hit fades with distance instead of switching off at the edge. The HE/HEAT split and `BombRoof.cs` are gone, so high explosive uses HEAT armour again, and every artillery round, bomb and cruise missile the split had set to 0 has an overpressure radius again, scaled by explosive mass (155 mm = 15 m on the card).
+
+*Details (code in `mod/source/conquest/OverpressureBlend.cs`, data in `tools/pla-specs/lateralus/overpressure_rework_1208.py`; calculated, not yet proven in a game):*
+
+- Only hits that the game forced to the roof by overpressure change. The distance comes back out of falloff: `d = (1 - baseDamage / Damage) × HealthAOERadius`.
+- Top share `s = 0.1 + 0.9 × (1 - d / OverpressureRadius)²`; armour `A = s × roof + (1 - s) × face`; damage `× f(A) / f(roof)` with `f(A) = P² / (P² + A²)`.
+- The face is the burst point (shell `TransformComponent.Position`) to the target centre, measured like `GetArmorSideFromShotVector` (roof when steeper than 30°, FA front arc). The game does not call that method on forced roof hits.
+- `d = 0` (the unit struck, or one touching the burst) keeps the full roof, as in vanilla. Top-attack, `NoDamageFalloff` (cluster) and kinetic rounds are unchanged.
+- Radii: 155 mm class and smaller vanilla × 1.5; heavier rounds `4.0 × (explosive kg)^(1/3)`, rounded to whole card metres. JRVG-1 stays 0, HJ-10 0.5.
+- Example: 155 mm HE (12 damage, penetration 45, blast 45) 2.5 world units (5 m on the card) from a Stryker hull with roof 20 and side HEAT 500: base 11.33, `s = 0.1 + 0.9 × (1 - 2.5/7.5)² = 0.5`, `A = 260`, health loss `11.33 × 2025 / (2025 + 260²) = 0.33`.

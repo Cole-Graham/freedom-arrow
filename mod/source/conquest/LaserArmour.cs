@@ -11,7 +11,7 @@ namespace FreedomArrow.Conquest;
 // be the armor of the face that was hit ... limited to as low as 15 armor ... while still allowing it to do damage to those helicopters").
 // The LSDW pulse (ammo 2019387, 0.08 damage, 70 stress) has ArmorTargeted 0, so the game gives it unlimited penetration and every pulse does its
 // full damage to any armour. The AI only fires a weapon whose damage scores above 0 (target-and-ammo-selection.md), so the damage stays in the data.
-// Postfix on BattleSystemHelpers.CalculateHitDamage, real hits only (CombatHooks.MarkRealHit), after the HE/HEAT split and before the crit and
+// Postfix on BattleSystemHelpers.CalculateHitDamage, real hits only (CombatHooks.MarkRealHit), after the overpressure blend and before the crit and
 // shot-log postfix: when the target is not infantry and not an aircraft (Units.Type 2 / 8 / 16) and the face hit (Top when forceTop is set) has
 // more than MaxArmour KE or HEAT armour, the hit's health damage is 0. AI scoring is not a real hit, so the AI keeps firing. Stress keeps the
 // pulse's StressDamage blast term; only the share that comes from health damage goes. Helicopters and planes keep the native damage.

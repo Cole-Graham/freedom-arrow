@@ -1379,7 +1379,7 @@ import osama_type100_aps_1203;osama_type100_aps_1203.apply(t,g,ok,rec)   # Type 
 import osama_phl16_supply_1203;osama_phl16_supply_1203.apply(t,g,ok,rec)   # PHL-16 370 mm rocket supply 165 -> 500 kg (Osama 3 Dec 23:1x)
 import osama_china_arty_supply_1203;osama_china_arty_supply_1203.apply(t,g,ok,rec)   # SR-5 220 mm 300 kg, PLL-05 120 mm gun-mortar 20 kg (Osama 3 Dec 23:3x)
 import osama_lsdw_99g_99ii_1204;osama_lsdw_99g_99ii_1204.apply(t,g,ok,rec)   # LSDW on ZTZ-99G and ZTZ-99-II +60 -> +80 (Osama 4 Dec 06:3x)
-import he_split_1204;he_split=he_split_1204.apply(t,g,ok,rec)   # HE/HEAT split data: in-scope rounds, bombs pen 30, cruise pen 150, OP 0, SEP v3 KE top 80 (Osama 4 Dec 07:3x)
+# HE/HEAT split (he_split_1204, Osama 4 Dec 07:3x) removed for 0.9.12-dev.1: the overpressure rework replaces it (Lateralus 8 Dec, overpressure_rework_1208 below).
 import lateralus_sead_cone_1204;lateralus_sead_cone_1204.apply(t,g,ok,rec)   # SEAD seeker cone 30 -> 35 (Lateralus 4 Dec 12:2x-12:3x)
 import osama_jrvg_missiles_1204;osama_jrvg_missiles_1204.apply(t,g,ok,rec)   # JRVG-1 proximity round engages missiles, not ballistic (Osama 4 Dec 15:1x)
 import osama_ztz99_tusk_1205;osama_ztz99_tusk_1205.apply(t,g,ok,rec)   # ZTZ-99 family on the Abrams SEP v2 TUSK body: QJC-88 + LSDW cupolas, B2 30 mm on the turret (Osama 5 Dec 04:5x, dev test)
@@ -1462,6 +1462,9 @@ import ground_missile_resupply_1208;ground_missile_resupply_1208.apply(t,g,ok,re
 import support_hp_1208;support_hp_1208.apply(t,g,ok,rec)
 # ---------- MTL-30 icon + loadout name on the Green Berets Punishers (Lateralus 8 Dec 13:0x, thread Lateralus UI). See lateralus/mtl30_1208.py.
 import mtl30_1208;mtl30_1208.apply(t,g,ok,rec)
+# ---------- Overpressure rework (Lateralus 8 Dec 15:3x 'queue up the proposal for dev.1'): HE/HEAT split out, overpressure back and scaled by explosive
+# mass (155 mm = 15 m), squared sliding scale in OverpressureBlend.cs. See lateralus/overpressure_rework_1208.py.
+import overpressure_rework_1208;overpressure_rework_1208.apply(t,g,ok,rec)
 # ---------- Chinese descriptions for the Medium CAB, Light CAB and Amphibious CAB (SmallWD, localization team, 3 Dec 2026 20:3x PST, thread
 # 1578265945716293744). See smallwd_spec_zh_1203.py.
 import smallwd_spec_zh_1203;smallwd_spec_zh_1203.apply(t,g,ok,rec)
@@ -1475,7 +1478,6 @@ for tab,fn in FIELD_TO_FILE.items():save('UserData/FreedomArrow/constants/'+fn,p
 # squad-reload.json (SquadReload.cs disposable rate per squad): rebuilt from this build's data by unit_standards (Lateralus 26 Nov 2026); before,
 # it came unchanged from the 0.9.3 base. package.py takes it from mod/source when it differs from the base.
 (SRC/'UserData/FreedomArrow/crit-heat.json').write_text(json.dumps(crit_heat,indent=0)+'\n')
-(SRC/'UserData/FreedomArrow/he-split.json').write_text(he_split)   # HeSplit.cs
 (SRC/'UserData/FreedomArrow/sniper-rof.json').write_text(sniper_rof)   # SniperRof.cs (Lateralus 7 Dec)
 (SRC/'UserData/FreedomArrow/squad-reload.json').write_text(json.dumps(squad_reload,indent=1,sort_keys=True)+'\n')
 # skin-donors.json (SkinDonors.cs): dev-only cards that show a vanilla model get their parent's vanilla paint schemes; empty in releases (roc_hook).

@@ -54,7 +54,6 @@ public sealed partial class Prototype
             Patch(typeof(BattleSystemHelpers),"CalculateHitDamage",null,nameof(QueueCrit));
         }
         if(config.FrontArcDegrees>45)Patch(typeof(BattleSystemHelpers),"GetArmorSideFromShotVector",nameof(ArcBefore),nameof(ArcAfter));
-        InstallBombRoof();
         MelonLogger.Msg($"FREEDOM_ARROW_COMBAT installed crits {config.Crits} damage {config.CritDamage} ATGM damage {config.AtgmCritDamage} rear penetration {config.RearCritMinPenetration} front arc {config.FrontArcDegrees}");
     }
     // 0.9.0-dev.12 (Osama 15 Nov 2026): the shot log also records the shell's distance travelled for each real hit.
@@ -62,7 +61,7 @@ public sealed partial class Prototype
     static bool distanceOff,distanceChecked;
     public static void MarkRealHit(Entity __0)
     {
-        realHit=true;shellDistance=-1;
+        realHit=true;shellDistance=-1;OverpressureShell(__0);
         if(distanceOff||shotFile==null)return;
         if(!distanceChecked)
         {

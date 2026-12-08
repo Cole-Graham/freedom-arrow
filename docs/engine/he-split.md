@@ -1,3 +1,5 @@
+> **Retired in 0.9.12-dev.1 (Lateralus, 8 December 2026):** replaced by the overpressure sliding scale; see [Overpressure](overpressure.md#0912-sliding-scale-lateralus-8-december-2026).
+
 # HE / HEAT split
 
 **Short answer:** artillery, bombs and cruise missiles hit the target's **KE** armour, not its HEAT armour, counted at most 250. The damage formula is unchanged. Slat, ERA and composite HEAT kits no longer stop blast. Infantry and units whose KE and HEAT armour are equal are unchanged. Queued 4 Dec 2026 (Osama, Lateralus); calculated, not yet measured in a game.
