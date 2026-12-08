@@ -471,9 +471,9 @@ def apply(t, g, ok, rec):
     _A = t['AmmunitionsJson']; _r = lambda ids: sorted({(_A[i]['HealthAOERadius'], _A[i]['StressAOERadius']) for i in ids})
     _tc1, _tc2 = _ammo('ROC Antelope', 'TC-1L'), _ammo('ROC Land Sword II', 'TC-2 SAM')
     _users = {r['UnitId'] for r in t['WeaponAmmunitionsJson'].values() if r and r['AmmunitionId'] in _tc1 | _tc2}
-    ok(_r(_tc1) == [(17.5, 17.5)] and _r(_tc2) == [(30.0, 30.0)] and _users == {res['ROC Antelope']['unit'], res['ROC Land Sword II']['unit']}
+    ok(_r(_tc1) == [(17.5, 17.5)] and _r(_tc2) == [(22.5, 22.5)] and _users == {res['ROC Antelope']['unit'], res['ROC Land Sword II']['unit']}
        and (_A[464]['HealthAOERadius'], _A[465]['HealthAOERadius']) == (15.0, 15.0),
-       ('TC-1L 35 m / TC-2 SAM 60 m card blast, own rows only; AMRAAM 464, AIM-9 465 unchanged', _r(_tc1), _r(_tc2), _users))
+       ('TC-1L 35 m / TC-2 SAM 45 m card blast, own rows only; AMRAAM 464, AIM-9 465 unchanged', _r(_tc1), _r(_tc2), _users))
     ok(sorted({(_A[i]['MaxSpeed'], _A[i]['Acceleration']) for i in _tc2}) == [(1.25 * _A[464]['MaxSpeed'], 1.25 * _A[464]['Acceleration'])] == [(750.0, 375.0)],
        ('TC-2 SAM 25% faster than the SLAMRAAM AMRAAM 464 (Tim 5 Dec): 2700 vs 2160 on the card', sorted({(_A[i]['MaxSpeed'], _A[i]['Acceleration']) for i in _tc2})))
     lt = [t['AmmunitionsJson'][r['AmmunitionId']] for r in rows('WeaponAmmunitionsJson', UnitId=res['ROC Thunderbolt-2000']['unit']) if t['WeaponsJson'][r['WeaponId']]['HUDName'] == 'MK30 180mm']
@@ -1166,7 +1166,8 @@ VEH = {
                           # Tim Gery 5 Dec 04:5x (#roc, with SLAMRAAM / Land Sword II v2 Armory cards): "only 25% faster than the SLAMRAAM's
                           # AIM-120". The cards show MaxSpeed x 3.6 (km/h), not 2x: AMRAAM ground 464 MaxSpeed 600 = 2160, the 3 Dec x2 = 4320.
                           # So x1.25: MaxSpeed 750 = 2700 on the card; Acceleration 375 (top speed after 2 s, inside the 3.35 s burn).
-                          'ammo_scale': {'TC-2 Sky Sword II': {'MaxSpeed': 1.25, 'Acceleration': 1.25, 'HealthAOERadius': 2, 'StressAOERadius': 2}}},
+                          # Tim Gery 8 Dec 04:2x (#roc): "The explosion radius of the TC2SAM on the Land Sword 2 has been changed to 45m": 30 -> 22.5 stored (45 m card).
+                          'ammo_scale': {'TC-2 Sky Sword II': {'MaxSpeed': 1.25, 'Acceleration': 1.25, 'HealthAOERadius': 1.5, 'StressAOERadius': 1.5}}},
     # Shawn 27 Nov 19:1x: "No M240 on Tien Kung III", "Duplicate this to Tien Kung III" (PAC-3 MSE: no self-defence weapon, default armour)
     # Shawn 28 Nov 02:3x: "Duplicate the data of PAC-2 to TK-III but with Final Homing", "TK-III only has 4 x Missiles, no other options",
     # "The Price of Tien Kung III becomes 240": PAC-2 4-missile launcher, the PAC-2 round with the PAC-3 round's seeker, no option rows, 240 pts.
