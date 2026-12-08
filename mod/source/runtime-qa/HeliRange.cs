@@ -141,6 +141,7 @@ static class HeliRange
         try
         {
             Interlocked.Increment(ref rangeCalls);
+            try{if(TargetRestrict.Block(__0,__1,ref __result))return;}catch(Exception e){MelonLogger.Error("FREEDOM_ARROW_TARGET_RESTRICT_FAILED (range): "+e.Message);}   // AIR DEFENCE TARGETS panel (Lateralus 8 Dec)
             if(__2==null)return;
             if(radarExempt.Contains(__2.Id)&&Exempt(__0,__1,__2,ref __result))return;
             if(!IsHeli(__1))return;

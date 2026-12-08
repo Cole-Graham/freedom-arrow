@@ -79,6 +79,7 @@ public class Runtime : MelonMod
         AaCooldown.LateUpdate();
         SpaagWeapons.LateUpdate();
         SniperRof.LateUpdate();
+        TargetRestrict.LateUpdate();
         BuildingHealth.LateUpdate();
         SameUnitClaim.LateUpdate();
         MissileDeconflict.LateUpdate();
@@ -110,6 +111,7 @@ public class Runtime : MelonMod
         AaCooldown.SceneChanged();
         SpaagWeapons.SceneChanged();
         SniperRof.SceneChanged();
+        TargetRestrict.SceneChanged();
         BuildingHealth.SceneChanged();
         SameUnitClaim.SceneChanged();
         MissileDeconflict.SceneChanged();
