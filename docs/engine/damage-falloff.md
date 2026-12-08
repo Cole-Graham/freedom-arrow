@@ -67,6 +67,7 @@ refRange = GetDispersionReferenceRange(): GroundRange, else LowAltRange, else Hi
 ```
 
 - 21 HEAT rounds in 0.9.6 have a different `PenetrationAtMinRange`, mostly aircraft cannons (GAU-8 150 → 75, GAU-12 120 → 60, most 30 mm plane guns 40 → 20). The game uses only their ground-range value.
+- **LSDW laser (ammo 2019387):** `ArmorTargeted 0`, so every pulse does its full 0.08 to any armour. Freedom Arrow's `LaserArmour.cs` (0.9.12-dev.1, Lateralus 8 Dec 2026) sets a real hit's health damage to 0 when the target is a ground vehicle or ship and the face hit has more than 15 KE or HEAT armour; infantry, helicopters and planes keep it. AI scoring still sees 0.08, so the laser keeps firing.
 - The DPM visualizer (`dev-tools/dpm_visualizer/calculations.py` `penetration_at_range` and the web copy `dpm-core.js` `DPM.pen`) follows this rule from 24 Nov 2026 (Lateralus). Before, it interpolated every round, HEAT included, over `distance / GroundRange`; that was wrong for those 21 HEAT rounds and slightly for the 40 kinetic rounds with `MinimalRange` > 0.
 
 ## Stress
