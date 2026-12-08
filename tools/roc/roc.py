@@ -471,9 +471,9 @@ def apply(t, g, ok, rec):
     _A = t['AmmunitionsJson']; _r = lambda ids: sorted({(_A[i]['HealthAOERadius'], _A[i]['StressAOERadius']) for i in ids})
     _tc1, _tc2 = _ammo('ROC Antelope', 'TC-1L'), _ammo('ROC Land Sword II', 'TC-2 SAM')
     _users = {r['UnitId'] for r in t['WeaponAmmunitionsJson'].values() if r and r['AmmunitionId'] in _tc1 | _tc2}
-    ok(_r(_tc1) == [(20.0, 20.0)] and _r(_tc2) == [(30.0, 30.0)] and _users == {res['ROC Antelope']['unit'], res['ROC Land Sword II']['unit']}
+    ok(_r(_tc1) == [(17.5, 17.5)] and _r(_tc2) == [(30.0, 30.0)] and _users == {res['ROC Antelope']['unit'], res['ROC Land Sword II']['unit']}
        and (_A[464]['HealthAOERadius'], _A[465]['HealthAOERadius']) == (15.0, 15.0),
-       ('TC-1L 40 m / TC-2 SAM 60 m card blast, own rows only; AMRAAM 464, AIM-9 465 unchanged', _r(_tc1), _r(_tc2), _users))
+       ('TC-1L 35 m / TC-2 SAM 60 m card blast, own rows only; AMRAAM 464, AIM-9 465 unchanged', _r(_tc1), _r(_tc2), _users))
     ok(sorted({(_A[i]['MaxSpeed'], _A[i]['Acceleration']) for i in _tc2}) == [(1.25 * _A[464]['MaxSpeed'], 1.25 * _A[464]['Acceleration'])] == [(750.0, 375.0)],
        ('TC-2 SAM 25% faster than the SLAMRAAM AMRAAM 464 (Tim 5 Dec): 2700 vs 2160 on the card', sorted({(_A[i]['MaxSpeed'], _A[i]['Acceleration']) for i in _tc2})))
     lt = [t['AmmunitionsJson'][r['AmmunitionId']] for r in rows('WeaponAmmunitionsJson', UnitId=res['ROC Thunderbolt-2000']['unit']) if t['WeaponsJson'][r['WeaponId']]['HUDName'] == 'MK30 180mm']
@@ -1154,7 +1154,8 @@ VEH = {
                      'weapon_set': {'TC-1L': {'CanShootOnTheMove': True}},
                      # Tim Gery 4 Dec 06:4x (#roc): "Set the blast radius of the TC-1L to 40m": the card shows 2x the stored radius (as the
                      # Wan Chien), so HealthAOERadius / StressAOERadius 15 -> 20. Own 'TC-1L Sky Sword I' copy only; AIM-9 ground 465 unchanged.
-                     'ammo_scale': {'TC-1L Sky Sword I': {'HealthAOERadius': 20 / 15, 'StressAOERadius': 20 / 15}}},
+                     # Tim Gery 8 Dec 04:1x (#roc): "Reduce the explosion radius of Antelope's TC1L to 35m": 20 -> 17.5 stored (35 m card).
+                     'ammo_scale': {'TC-1L Sky Sword I': {'HealthAOERadius': 17.5 / 15, 'StressAOERadius': 17.5 / 15}}},
     'ROC Land Sword II': {'rename': {619: 'TC-2 SAM', 620: 'TC-2 SAM'}, 'ammo': {'AMRAAM': 'TC-2 Sky Sword II'}, 'drop': {621, 620},   # 19:1x: only 4x TC-2
                           'ui': [('AIM-120', 'TC-2')],
                           # Tim Gery 3 Dec 20:3x (#roc): "Change the TC2 SAM speed to 2400": the card shows 2x MaxSpeed (HJ-10 150 = 300 m/s),
