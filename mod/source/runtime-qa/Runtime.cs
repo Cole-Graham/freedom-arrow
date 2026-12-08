@@ -63,7 +63,7 @@ public class Runtime : MelonMod
     internal static bool InBattle;
     public override void OnUpdate()
     {
-        CrashHandler.Beat(); CrashHandler.Tick(); conquest?.OnUpdate(); MissilePerf.Tick(); AirStun.Tick(); MirrorSkin.Tick(); ChinaVoice.Tick(); LogUpload.Tick(); MemoryCleanup.Tick(); EscapeMenuExtras.Tick();
+        CrashHandler.Beat(); CrashHandler.Tick(); conquest?.OnUpdate(); MissilePerf.Tick(); AirStun.Tick(); MirrorSkin.Tick(); ChinaVoice.Tick(); LogUpload.Tick(); MemoryCleanup.Tick(); EscapeMenuExtras.Tick(); ObserverRuler.Tick();
         if (InBattle) return;
         NullableHookGuard.Tick(HarmonyInstance.Id);
         MenuArt.Tick(); HangarIndoors.Tick(); DeckReorder.Tick(); DeckCodes.Tick(); HomeLinks.Tick(); MenuNav.Tick(); PartySizeWarning.Draw(); ModLobbyNoGroup.Draw(); RankedMenu.Tick(); WebsiteButton.Tick(); PartySizeWarning.Tick(); NationLayout.Tick(); LobbyFlags.Tick();   // map menu as in 0.9.7 (Osama 29 Nov 2026: "revert it to 9.7")
@@ -93,7 +93,7 @@ public class Runtime : MelonMod
         MinimapSize.LateUpdate();   // Osama 5 Dec 2026: minimap 100/150/200 % (MinimapSize.cs)
         HideTextureTest.LateUpdate();
     }
-    public override void OnGUI() { conquest?.OnGUI(); if (InBattle) { EnemySurrenderVote.OnGUI(); FreedomArrow.Conquest.MatchRecord.OnGUI(); return; } RankedMenu.OnGUI(); }   // menu overhaul phase 3: party warning and Mod Lobbies box are uGUI now; RankedMenu.OnGUI is only its fallback overlay
+    public override void OnGUI() { conquest?.OnGUI(); if (InBattle) { EnemySurrenderVote.OnGUI(); ObserverRuler.OnGUI(); FreedomArrow.Conquest.MatchRecord.OnGUI(); return; } RankedMenu.OnGUI(); }   // menu overhaul phase 3: party warning and Mod Lobbies box are uGUI now; RankedMenu.OnGUI is only its fallback overlay
     public override void OnSceneWasLoaded(int buildIndex,string sceneName)
     {
         DeckCodeLog.Clear();

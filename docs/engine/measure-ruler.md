@@ -24,6 +24,16 @@ Read from BA 27085931 (GameAssembly + Il2CppDumper, 8 Dec 2026, Lateralus UI thr
 - Observer / replay detection already used by FA: the local side is neither Alpha nor Bravo (EnemySurrenderVote.cs), `NetworkRoomService.IsReplay`
   (MatchRecord.cs, ReplayTeams.cs), `SpectatorTeamPanel` (spectator-stats.md).
 
+## FA observer ruler (0.9.12, `ObserverRuler.cs`, Lateralus 8 Dec 2026 "go, queue it")
+
+- Right mouse button down on the map starts, drag measures, release clears: the editor's controls, no key. A click on the HUD does not start it.
+- Ground point: `new Raycaster(Camera.main)`, `DoWaterFirstOrTerrainRaycast(null)`, `GetNearHit().point` (the editor's `GetCursorOnMap`).
+- Distance: straight 3D line like the editor, shown x2 as card metres, e.g. "1,240 m". Circle round the start point, flat at its height.
+- Only when `NetworkRoomService.IsReplay` or the local player is on neither Alpha nor Bravo (checked once a second).
+- IMGUI on the local screen; no hook, nothing sent. Logs `FREEDOM_ARROW_OBSERVER_RULER on (replay|spectator)`, the first 3 measurements, and
+  the first error (then off). Not yet tested in game; right-drag might also be bound to the spectator camera, which the test will show.
+
 ## Document change log
 
 - 2026-12-08 13:4x PST (America/Los_Angeles) — First version: editor ruler maths and the pieces for an observer ruler (Lateralus request).
+- 2026-12-08 13:5x PST (America/Los_Angeles) — Added the FA observer ruler as queued (right-drag, 3D, card metres, observers only).
