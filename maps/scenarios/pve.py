@@ -268,6 +268,9 @@ AI_CARDS.update({
  'Airport vs Russia':dict(ch1=[319, 312, 280, 271, 133],ch2=[31, 4, 133, 209, 238])})
 AI_CARDS['Daugavpils vs Russia']=copy.deepcopy(AI_CARDS['Airport vs Russia']);AI_CARDS['Ruda Forest vs China']=copy.deepcopy(AI_CARDS['Dam vs China'])
 AI_MAX_UNITS=14
+INF_EXTRA=16   # Osama 7 Dec 2026: units per player the AI may buy past AI_MAX_UNITS for infantry (FA_INF_ROOM); a squad comes with its carrier
+INF_PER_BUY=2   # squads per infantry-card purchase (each in its own carrier), per player; test 7 Dec: 1 per buy gave 5 infantry of 24 units
+INF_COOLDOWN=60   # s; the AI's own card cooldown was cost/2 + 80 = 180 s for every ground card, about 2 squads per 3 minutes
 
 # Opening ASF (Osama 19 Nov 2026 23:3x): the fighter card (AI_CARDS ch1[0]) flies an air-to-air loadout. These cards are used only in that slot.
 UNITS.update({291:(6,[(320,992),(319,987),(318,982)]),   # F/A-18E: 2 + 4 + 4 AIM-120
@@ -439,9 +442,12 @@ def ai_code(scene,aggr=None,side=None):
                  "    if free then score = 100 elseif not mine then score = (FA_AGGR and FA_AGGR.enemy) or 85 else score = 25 end\n"),
                 # Osama 28 Nov 2026 16:3x ("make the fixes please ... for the AI", after "I just don't see a lot of infantry in pve"): the
                 # 15:47 log had 3 logged dismounts. Transports unload only 180-700 m from their target, but the AI stages its assaults 800-2,200 m
-                # short of a zone, so a carrier waiting at its staging point never put its squad down. In PvE the window is 150-1,000 m.
-                ('  UNLOAD_RANGE    = 700,','  UNLOAD_RANGE    = BA_FA_PVE and 1000 or 700,'),
-                ('  UNLOAD_MIN      = 180,','  UNLOAD_MIN      = BA_FA_PVE and 150 or 180,'),
+                # short of a zone, so a carrier waiting at its staging point never put its squad down. In PvE the window was 150-1,000 m.
+                # Osama 7 Dec 2026 16:2x "We need the AI to buy way more infantry and fit them to unload closer": every logged unload on 6 Dec
+                # (dev.29, Dead Center) was 967-991 m short of the zone, so the squads walked the last kilometre and the IFVs arrived alone.
+                # The window is now 120-450 m.
+                ('  UNLOAD_RANGE    = 700,','  UNLOAD_RANGE    = BA_FA_PVE and 450 or 700,'),
+                ('  UNLOAD_MIN      = 180,','  UNLOAD_MIN      = BA_FA_PVE and 120 or 180,'),
                 # The status line also counts every unload (the "dismounted" line is printed for the first 3 only).
                 ('.. "%d capture slots", BA.stats.assaults','.. "%d capture slots, %d unloads", BA.stats.assaults'),
                 ('BA.stats.captures))','BA.stats.captures, BA.stats.unloads or 0))'),
@@ -487,7 +493,7 @@ def ai_code(scene,aggr=None,side=None):
         ("               and near < CFG.UNLOAD_RANGE and near > CFG.UNLOAD_MIN then\n",
          "               and ((near < CFG.UNLOAD_RANGE and near > CFG.UNLOAD_MIN)\n"
          "                    or (BA_FA_PVE and ph ~= nil and ph.mode == \"stage\" and stagePos ~= nil and rec.pos ~= nil\n"
-         "                        and dist(rec.pos, stagePos) < CFG.STAGE_R)) then\n"),
+         "                        and dist(rec.pos, stagePos) < CFG.STAGE_R and dist(stagePos, tpos) < 600)) then\n"),
         ("                BA.unloaded[rec.uid] = true\n","                BA.unloaded[rec.uid] = BA.t\n"),
         ("                if (BA.stats.unloads or 0) <= 3 then\n","                if (BA.stats.unloads or 0) <= 20 then\n"),
         ):
@@ -500,6 +506,21 @@ def pve_header(objects,players,budget=None):
     return f'''BA_FA_PVE = true   -- Freedom Arrow PvE: the AI commands and buys for the Bravo players
 BA_FA_MAX_UNITS = {budget["cap"] if budget else AI_MAX_UNITS*players}
 FA_UNLIMITED = true   -- card ranking only; vs AI maps charge a wallet (FA_PAY) per purchase
+FA_INF_SHARE = 0.5   -- Osama 7 Dec 2026: the AI aims for infantry as half of its ground units
+FA_INF_COOLDOWN = {INF_COOLDOWN}   -- s between purchases of the same infantry card (other ground cards: cost/2 + 80 s)
+FA_INF_EXTRA = {INF_EXTRA*players}   -- infantry it may buy past BA_FA_MAX_UNITS
+function FA_INF_ROOM(units)
+  if BA_ROLE == nil or #units >= BA_FA_MAX_UNITS + FA_INF_EXTRA then return false end
+  local inf, gnd = 0, 0
+  for i = 1, #units do
+    local okr, r = pcall(function() return units[i].UnitRole end)
+    local okn, n = pcall(function() return units[i].Name end)
+    local k = BA_ROLE.kindOf(okr and r or nil, okn and n or nil)
+    if k == "infantry" then inf = inf + 1
+    elseif not (BA_ROLE.AIR_KINDS and BA_ROLE.AIR_KINDS[k]) then gnd = gnd + 1 end
+  end
+  return inf < math.max(2, (inf + gnd) * FA_INF_SHARE)
+end
 BA_FA_SPAWNS = {{ {spawns} }}   -- Bravo ground spawns: purchases arrive here, as a player's do
 local fa_pick = 0
 function FA_SPAWN()
@@ -577,7 +598,27 @@ def purchase_code(scene,header):
                 # fighter pin (input_1, 1 x players), without waiting for an enemy-air mission; later air buys stay mission-driven.
                 ('  local kind = CYCLE[((BUY.slot[slot].step - 1) % #CYCLE) + 1]\n',
                  '  local kind = CYCLE[((BUY.slot[slot].step - 1) % #CYCLE) + 1]\n'
-                 '  if BA_FA_PVE and not BUY.slot[slot].faAsf then BUY.slot[slot].faAsf = true; kind = "fighter"; say(slot .. ": opening ASF (forced)") end\n'),
+                 '  if BA_FA_PVE and not BUY.slot[slot].faAsf then BUY.slot[slot].faAsf = true; kind = "fighter"; say(slot .. ": opening ASF (forced)") end\n'
+                 '  if faOver then kind = "ground" end   -- FA: over the unit cap only infantry is bought\n'),
+                # Osama 7 Dec 2026 16:2x "We need the AI to buy way more infantry": in PvE the cap (AI_MAX_UNITS x players, 14 for one player)
+                # was full after the opening, so the AI bought nothing until it lost units. Both channels may now buy INFANTRY past the cap,
+                # up to FA_INF_EXTRA more units, while infantry is under half of its ground units (FA_INF_SHARE; was a third).
+                # The two infantry cards (channel 1 "pin input_5", channel 2 "kind:infantry") come back after FA_INF_COOLDOWN.
+                ('  local wait = cooldownFor(kind, cost, true)\n',
+                 '  local wait = cooldownFor(kind, cost, true)\n'
+                 '  if BA_FA_PVE and (name == "kind:infantry" or name == "pin input_5") then wait = FA_INF_COOLDOWN end\n'),
+                ('  local units = aliveList(BUY.slot[slot].uid)\n\n  if #units >= CFG.MAX_UNITS then return end\n',   # channel 1
+                 '  local units = aliveList(BUY.slot[slot].uid)\n\n  local faOver = false\n'
+                 '  if #units >= CFG.MAX_UNITS then\n'
+                 '    if not (BA_FA_PVE and FA_INF_ROOM ~= nil and FA_INF_ROOM(units)) then return end\n'
+                 '    faOver = true\n'
+                 '  end\n'),
+                ('  local units = aliveList(BUY.slot[slot].uid)\n  if #units >= CFG.MAX_UNITS then return end\n',   # channel 2
+                 '  local units = aliveList(BUY.slot[slot].uid)\n  local faOver = false\n'
+                 '  if #units >= CFG.MAX_UNITS then\n'
+                 '    if not (BA_FA_PVE and FA_INF_ROOM ~= nil and FA_INF_ROOM(units)) then return end\n'
+                 '    faOver = true\n'
+                 '  end\n'),
                 # Upstream bug: tick() calls situation() before its `local function` line, so with ba_field/ba_mind loaded (the deploy
                 # order its README uses) channel 1 hit a nil global and never bought. Measured with its own test_purchase.lua: 9 of 24 fail
                 # with field+mind loaded, all 24 pass with this forward declaration.
@@ -594,7 +635,7 @@ def purchase_code(scene,header):
                  '      if BA_FA_PVE and kind == "infantry" and sc > -1e8 then\n'
                  '        local tot = 0\n'
                  '        for k2, v2 in pairs(ctx.have) do if not (BA_ROLE ~= nil and BA_ROLE.AIR_KINDS and BA_ROLE.AIR_KINDS[k2]) then tot = tot + v2 end end\n'
-                 '        if (ctx.have.infantry or 0) < math.max(2, tot / 3) then sc = sc + 0.6 end\n'
+                 '        if (ctx.have.infantry or 0) < math.max(2, tot * FA_INF_SHARE) then sc = sc + 1.2 end\n'
                  '      end\n'),
                 # Osama 29 Nov 2026 00:2x "the AI in the pve modes don't buy any infantry ... its just a spam of ifvs driving around". His
                 # 00:09 [FA] PvE AI Medium CN Highway log: channel 2 bought infantry twice in 11 minutes and nothing else, because with the
@@ -602,7 +643,7 @@ def purchase_code(scene,header):
                 # buying copies of field vehicles (PTL-02 x2, ZTL-11, Z-19, an empty ZSD-89 carrier). Now in PvE:
                 # 1. channel 2 scores only kinds whose card is off cooldown, so it buys the next best kind instead of nothing;
                 ('    if pinValue(pin) ~= nil then\n',
-                 '    if pinValue(pin) ~= nil and (not BA_FA_PVE or cardReady(slot, "kind:" .. kind, t)) then\n'),
+                 '    if pinValue(pin) ~= nil and (not BA_FA_PVE or cardReady(slot, "kind:" .. kind, t)) and (not faOver or kind == "infantry") then\n'),
                 # 2. channel 1's ground buy takes its infantry card (input_5, the ground seed: an infantry squad on every map) while infantry is
                 #    under a third of the AI's ground units (at least 2) and that card is off cooldown, instead of copying a vehicle;
                 ('    payload, label, unitCost = fromClone(units, slot, t, wants)\n    src = "clone"\n',
@@ -613,7 +654,7 @@ def purchase_code(scene,header):
                  '        if k == "infantry" then inf = inf + 1\n'
                  '        elseif not (BA_ROLE ~= nil and BA_ROLE.AIR_KINDS and BA_ROLE.AIR_KINDS[k]) then gnd = gnd + 1 end\n'
                  '      end\n'
-                 '      if inf < math.max(2, (inf + gnd) / 3) then\n'
+                 '      if inf < math.max(2, (inf + gnd) * FA_INF_SHARE) then\n'
                  '        local p5, l5 = fromPins("ground")\n'
                  '        if p5 ~= nil and cardReady(slot, l5, t) then\n'
                  '          payload, label, src = p5, l5, "infantry"\n'
@@ -621,6 +662,7 @@ def purchase_code(scene,header):
                  '        end\n'
                  '      end\n'
                  '    end\n'
+                 '    if payload == nil and faOver then return end\n'
                  '    if payload == nil then\n'
                  '      payload, label, unitCost = fromClone(units, slot, t, wants)\n'
                  '      src = "clone"\n'
@@ -669,9 +711,11 @@ def add_purchase(nodes,objects,scene,players,cards,after=None,doctrine=None,budg
     for k,(enter,ids) in enumerate((('Buy_BP1',cards['ch1']),('Buy2_BP1',cards['ch2']))):
         y=8300.0+k*600.0
         ch=f'ch{k+1}';ccode=code
+        # Osama 7 Dec 2026 "buy way more infantry": the infantry pins (channel 1 input_5, channel 2 input_3) give INF_PER_BUY squads.
+        per=lambda i:INF_PER_BUY if (k,i) in ((0,4),(1,2)) else 1
         if budget:
             # vs AI: the AI has a wallet; every bought card is paid for (the burst repeats too) and waits when the wallet is short.
-            costs='{ '+', '.join(f'["pin input_{i+1}"] = {pin_cost(uid,budget["scale"])}' for i,uid in enumerate(ids))+' }'
+            costs='{ '+', '.join(f'["pin input_{i+1}"] = {pin_cost(uid,budget["scale"])*per(i)}' for i,uid in enumerate(ids))+' }'
             ccode=purchase_code(scene,header+wallet_lua(ch,budget)+f'FA_PIN_COST_{ch} = {costs}\n')
             for a,b in (('  deploy(slot, payload, drop, t, false)\n',f'  if FA_VSAI and not FA_PAY_{ch}(label, unitCost) then return end\n  deploy(slot, payload, drop, t, false)\n'),
                         ('      BUY.slot[slot].burstLeft = BUY.slot[slot].burstLeft - 1\n      deploy(slot, p, d, t, true)\n',
@@ -681,7 +725,7 @@ def add_purchase(nodes,objects,scene,players,cards,after=None,doctrine=None,budg
         lua=node('LuaNode',[p('EnterMethod',enter),p('Loop','True'),p('Code',ccode),p('hotreload','False')],-2600.0,y)
         wire(lua,'in',*(after or (start,'flow')));wire(lua,'in',lua,'error')
         for i,uid in enumerate(ids):
-            data=node('getSpMultUnData',[p('val',payload({uid:1},players))],-3000.0,y+100+i*60);wire(lua,f'input_{i+1}',data,'out')
+            data=node('getSpMultUnData',[p('val',payload({uid:per(i)},players))],-3000.0,y+100+i*60);wire(lua,f'input_{i+1}',data,'out')
         spawn=node('spawnMultiUnits',[p('TargetTag','',1),p('TargetSpawnPoint','',1),p('PlayerOwner','c0',1),p('UnitInfo','',1),
                                       p('UnitGroup',f'FAPVEBUY{k+1}'),p('CargoUnitGroup',f'FAPVEBUY{k+1}C'),p('assign','False')],-2000.0,y)
         wire(spawn,'UnitInfo',lua,'output_1');wire(spawn,'targetVec',lua,'output_2');wire(spawn,'in',lua,'out');wire(spawn,'PlayerOwner',player,'out')
