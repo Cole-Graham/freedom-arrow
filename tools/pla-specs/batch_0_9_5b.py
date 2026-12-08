@@ -1456,6 +1456,10 @@ if _lsw:
 import aa_price_1205;aa_price_1205.apply(t,g,ok,rec)
 # ---------- Ground anti-air prices, second pass (Lateralus 7 Dec, "queue it for rc.5"). See lateralus/aa_price_1207.py.
 import aa_price_1207;aa_price_1207.apply(t,g,ok,rec)
+# ---------- 0.9.12-dev.1 (Lateralus 8 Dec 07:3x): MANPADS squads 4 -> 6 cards; ground ballistic/cruise missile resupply 60 -> 90 s; support-tab HP cap 14.
+import manpads_cards_1208;manpads_cards_1208.apply(t,g,ok,rec)
+import ground_missile_resupply_1208;ground_missile_resupply_1208.apply(t,g,ok,rec)
+import support_hp_1208;support_hp_1208.apply(t,g,ok,rec)
 # ---------- Chinese descriptions for the Medium CAB, Light CAB and Amphibious CAB (SmallWD, localization team, 3 Dec 2026 20:3x PST, thread
 # 1578265945716293744). See smallwd_spec_zh_1203.py.
 import smallwd_spec_zh_1203;smallwd_spec_zh_1203.apply(t,g,ok,rec)
