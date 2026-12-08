@@ -1460,6 +1460,8 @@ import aa_price_1207;aa_price_1207.apply(t,g,ok,rec)
 import manpads_cards_1208;manpads_cards_1208.apply(t,g,ok,rec)
 import ground_missile_resupply_1208;ground_missile_resupply_1208.apply(t,g,ok,rec)
 import support_hp_1208;support_hp_1208.apply(t,g,ok,rec)
+# ---------- MTL-30 icon + loadout name on the Green Berets Punishers (Lateralus 8 Dec 13:0x, thread Lateralus UI). See lateralus/mtl30_1208.py.
+import mtl30_1208;mtl30_1208.apply(t,g,ok,rec)
 # ---------- Chinese descriptions for the Medium CAB, Light CAB and Amphibious CAB (SmallWD, localization team, 3 Dec 2026 20:3x PST, thread
 # 1578265945716293744). See smallwd_spec_zh_1203.py.
 import smallwd_spec_zh_1203;smallwd_spec_zh_1203.apply(t,g,ok,rec)
