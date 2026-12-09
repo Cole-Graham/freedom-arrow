@@ -4,7 +4,7 @@ Weapon 365 'MGL 25 XM25' (only on unit 177, Green Berets Punishers; card name MT
 FA_US_WP_MTL30 (25 Nov) was never seeded into the sprite cache: ChinaUi registers embedded FA_PLA_* icons only, so it showed no art.
 Option 1486 (the Punishers loadout on the Green Berets): UIName 'XM-25 Punisher' -> 'MTL-30', OptionPicture INF_XM25 -> FA_PLA_WP_MTL30.
 The icon (FA_PLA_WP_MTL30.png + _OUTLINE) is embedded in the runtime DLL; ChinaUi seeds every FA_PLA_* icon into the game's sprite cache.
-Source: tools/icons-src/make_mtl30_fn.py (traced from Lateralus's FN side-view picture, approved FA weapon HUD style)."""
+Source: tools/icons-src/make_mtl30_fn.py (v2, 8 Dec 15:5x: vanilla 936x360 format, plain silhouette + outline sprite) (traced from Lateralus's FN side-view picture, approved FA weapon HUD style)."""
 ICON = 'FA_PLA_WP_MTL30'
 
 
