@@ -405,7 +405,8 @@ def apply(t, g, ok, rec):
     ok(_sfs['men'] == 7 and sorted(_sfs['transports']) == ['AAV7A1', 'CM-21', 'CM-32 Clouded Leopard', 'CM-33 Clouded Leopard', 'CM-34 Clouded Leopard', 'Humvee GMV'],
        ('SF Section 7 men, its 5 transports plus the 7-seat Humvee GMV (Tim 5 Dec 06:4x)', _sfs['men'], _sfs.get('transports')))
     _W = t['WeaponsJson']; _as = sorted(_W[m['PrimaryWeaponId']]['HUDName'].strip() for m in rows('SquadMembersJson', UnitId=res['ROC ASSC Stand-off']['unit']))
-    ok(_as == ['REPR-20'] * 2 + ['T75 SFAW'] * 2 + ['T91K1'] * 3, ('ASSC Stand-off 3 T91K1 / 2 T75 SFAW / 2 REPR-20 (Tim 5 Dec)', _as))
+    _asx = sorted(_W[m['SpecialWeaponId']]['HUDName'].strip() for m in rows('SquadMembersJson', UnitId=res['ROC ASSC Stand-off']['unit']) if m['SpecialWeaponId'])
+    ok(_as == ['T75 SFAW'] * 3 + ['T91K1'] * 4 and _asx == ['Javelin', 'MGL-140', 'MGL-140'], ('ASSC Stand-off 4 T91K1 / 3 T75 SFAW + 2 MGL-140, 1 FGM-148 (Tim 9 Dec)', _as, _asx))
     ok(all(U[u]['DisplayInArmory'] for u in transport_only), 'CM-21/32/33/34 and AAV7 remain visible transport units')
     ok(not any(r and r.get('UnitId') in transport_only for r in SA.values()), 'CM-21/CM-32 absent from VEH cards')
     for u in transport_only:
@@ -978,8 +979,10 @@ SQUADS = {
     # Tim Gery 30 Nov 03:2x: "Change ASSC stand-off armor to 8" (was 10, the CQC value).
     # Tim Gery 5 Dec 04:4x (#roc): "ASSC Standoff configuration changed to: 3x T91K1, 2x T75SFAW, 2x REPR-20, 1x FGM148": one T91K1 -> REPR-20
     # (still 7 men; 480 / 100 a man as before); the FGM-148 (Javelin) man and its 2 rounds unchanged.
-    'ROC ASSC Stand-off': (7, 8, [('T91K1', 3), ('T75 SFAW', 2), ('REPR-20', 2)], [('Javelin', 1)],
-                           {'T91K1': 1440, 'T75 SFAW': 2400, 'REPR-20': 200, 'Javelin': 2}),
+    # Tim Gery 9 Dec 14:5x (#roc): "ASSC Standoff Equipment Change: T91K1 x 4, T75SFAW x 3, MGL140 x 2, FGM148 x 1": REPR-20 x2 go;
+    # 7 main guns (4 T91K1, 3 T75 SFAW), extras on men 1-3: 2 MGL-140 (120 a man, as the Riflemen), 1 Javelin (2 rounds). Price 80 kept.
+    'ROC ASSC Stand-off': (7, 8, [('T91K1', 4), ('T75 SFAW', 3)], [('MGL-140', 2), ('Javelin', 1)],
+                           {'T91K1': 1920, 'T75 SFAW': 3600, 'MGL-140': 240, 'Javelin': 2}),
 }
 
 
