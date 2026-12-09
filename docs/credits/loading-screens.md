@@ -19,9 +19,12 @@ Each photo-based screen also shows the photographer's name in the bottom-left co
 
 The images derived from the GFDL 1.2 photo (Su-47) and the CC BY-SA 4.0 photos (Su-75, T-80BVM) are offered under the same licences as their sources.
 
+- **ZTZ-99 pair, Gobi dusk** (FA_CN_LOADING_20_ztz99_charge) and **ZTQ-15, Himalayan plateau** (FA_CN_LOADING_21_ztq15_plateau): image edits of reference photos supplied by Osama (9 Dec 2026); the vehicles are kept from the photos, the scene and style are replaced. Photo sources not identified.
+
 ## Document change log
 - 2026-11-19 11:3x PST (America/Los_Angeles) — Created with the five vehicle loading screens (0.9.1-dev.3 batch).
 - 2026-11-19 11:4x PST (America/Los_Angeles) — Credits are now also drawn on the images, bottom-left.
 - 2026-11-19 11:5x PST (America/Los_Angeles) — T-15 rebuilt around the team-supplied reference photo; its Wikimedia credit removed.
 - 2026-11-19 23:42 PST (America/Los_Angeles) — Added seven new-unit loading screens (Black Eagle, Su-75, T-80BVM, XM30 + M10, B-21, YF-23 + F-22A, M10) for the 0.9.2-dev.5 batch.
 - 2026-12-09 00:43 PST (America/Los_Angeles) — Osama removed 11 screens (all 7 China, T-90M steppe, 73 Easting, F-22 Symbiote, F-35A); F-35A credit removed. 12 remain.
+- 2026-12-09 01:02 PST (America/Los_Angeles) — Added two China screens from Osama's photos (ZTZ-99 pair, ZTQ-15); 14 total.
