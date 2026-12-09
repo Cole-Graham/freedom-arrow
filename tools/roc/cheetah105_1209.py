@@ -21,6 +21,13 @@ GUN = {'old': 'M68A2 105mm', 'Name': 'ROC MainGun 105 Cheetah XT112', 'HUDName':
 # Tim Gery 9 Dec 04:1x (#roc): "The M900A1 round for the Cheetah 105 has been renamed the TC113 105mm APFSDS" (was 'XT112 105mm APFSDS').
 APFSDS = {'old': 'M900A1 APFSDS', 'Name': 'ROC Round 105 Cheetah TC113 APFSDS', 'HUDName': 'TC113 105mm APFSDS',
           'PenetrationAtMinRange': 400.0, 'PenetrationAtGroundRange': 350.0}
+# Tim Gery 9 Dec 04:2x (#roc): "Added TC113 105mm Canister / Range: 800 meters / Capable of engaging infantry and vehicles / Armor penetration:
+# 30mm / Damage: 16 / Resupply time: Same as M393A1 HESH / Resupply weight: Same as M393A1 HESH. Replace the M393A1 HESH on the Cheetah 105".
+# Own copy of the HESH round (shared with the Stryker MGS): GroundRange 400 raw = 800 m on the card (card metres = raw x 2), penetration 30
+# close and long, Damage 16, ArmorTargeted 1 = kinetic armour (a canister is not a shaped or squash-head charge; HESH is 2 = HEAT). TargetType
+# 39 (ground, infantry, vehicle, ship), ResupplyTime, SupplyCost, quantity, blast radius, stress and trajectory stay the HESH's.
+CANISTER = {'old': 'M393A1 HESH', 'Name': 'ROC Round 105 Cheetah TC113 Canister', 'HUDName': 'TC113 105mm Canister', 'GroundRange': 400.0,
+            'PenetrationAtMinRange': 30.0, 'PenetrationAtGroundRange': 30.0, 'Damage': 16.0, 'ArmorTargeted': 1}
 NAME, HUD, PARENT, PHUD = 'ROC Cheetah 105', 'Cheetah 105', 24, 'Stryker MGS'
 ARMOR = {'KinArmorFront': 150, 'HeatArmorFront': 400, 'KinArmorSides': 80, 'HeatArmorSides': 80}
 COPIES = ('UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
@@ -113,6 +120,14 @@ def apply(t, g, ok, rec):
     ok(all(AM[na][k] == v for k, v in APFSDS.items() if k != 'old') and AM[oa]['HUDName'].strip() == APFSDS['old']
        and (AM[oa]['PenetrationAtMinRange'], AM[oa]['PenetrationAtGroundRange']) == was_pen
        and not any(r['AmmunitionId'] == oa for r in rows('WeaponAmmunitionsJson', UnitId=uid)), (NAME, 'XT112 APFSDS readback, MGS M900A1 unchanged', was_pen))
-    rec['roc']['cards'][NAME] = {'apfsds': {'ammo': na, 'was': was_pen, **{k: v for k, v in APFSDS.items() if k != 'old'}}, 'gun': {'weapon': nw, 'turret': nt, 'swivel': nk, **{k: v for k, v in GUN.items() if k != 'old'}},'armor': {'row': base, 'was': was, 'now': ARMOR, 'kit_removed': gone[0]['UIName'], 'options_left': [left['UIName']]}, 'weapons': guns, 'station_removed': [o['UIName'] for o in wo],
+    (he,) = [r for r in rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=nw) if AM[r['AmmunitionId']]['HUDName'].strip() == CANISTER['old']]
+    oh = he['AmmunitionId']; keep = ('TargetType', 'ResupplyTime', 'SupplyCost'); was_he = {k: AM[oh][k] for k in keep + tuple(CANISTER) if k in AM[oh]}
+    ok(AM[oh]['TargetType'] == 39 and AM[oh]['ArmorTargeted'] == 2, (NAME, 'MGS HESH targets ground/infantry/vehicle/ship, HEAT armour', was_he))
+    nh = g.add('AmmunitionsJson', AM[oh], {k: v for k, v in CANISTER.items() if k != 'old'})
+    g.put('WeaponAmmunitionsJson', he['Id'], {'AmmunitionId': nh})
+    ok(all(AM[nh][k] == v for k, v in CANISTER.items() if k != 'old') and all(AM[nh][k] == AM[oh][k] for k in keep) and AM[oh]['HUDName'].strip() == CANISTER['old']
+       and {k: AM[oh][k] for k in was_he} == was_he and not any(r['AmmunitionId'] == oh for r in rows('WeaponAmmunitionsJson', UnitId=uid)),
+       (NAME, 'TC113 Canister readback, HESH unchanged'))
+    rec['roc']['cards'][NAME] = {'canister': {'ammo': nh, 'rounds': he['Quantity'], 'was': was_he, **{k: v for k, v in CANISTER.items() if k != 'old'}}, 'apfsds': {'ammo': na, 'was': was_pen, **{k: v for k, v in APFSDS.items() if k != 'old'}}, 'gun': {'weapon': nw, 'turret': nt, 'swivel': nk, **{k: v for k, v in GUN.items() if k != 'old'}},'armor': {'row': base, 'was': was, 'now': ARMOR, 'kit_removed': gone[0]['UIName'], 'options_left': [left['UIName']]}, 'weapons': guns, 'station_removed': [o['UIName'] for o in wo],
                                  'unit': uid, 'hud': HUD, 'parent': f'{PHUD} ({PARENT})', 'cost': U[uid]['Cost'], 'cards': n, 'options': nopt, 'men': 0}
     return rec['roc']['cards'][NAME]
