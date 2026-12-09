@@ -1483,6 +1483,8 @@ import spaag_fuse_test_1209
 for _k,_v in spaag_fuse_test_1209.apply(t,g,ok,rec).items():print('SPAAG FUSE',_k,_v)
 # ---------- Lateralus 9 Dec 12:1x: QBZ-192 suppressed (Silent + AK-74 SSO suppressed sound). See lateralus/qbz192_suppressed_1209.py.
 import qbz192_suppressed_1209;print('QBZ192 SUPPRESSED',qbz192_suppressed_1209.apply(t,g,ok,rec))
+# ---------- Lateralus 9 Dec 15:4x 'queue it': HJ-73 / HJ-73D burn 4 -> 9.5 s so they reach their range. See lateralus/hj73_burn_1209.py.
+import hj73_burn_1209;print('HJ73 BURN',hj73_burn_1209.apply(t,g,ok,rec))
 # ---------- Chinese descriptions for the Medium CAB, Light CAB and Amphibious CAB (SmallWD, localization team, 3 Dec 2026 20:3x PST, thread
 # 1578265945716293744). See smallwd_spec_zh_1203.py.
 import smallwd_spec_zh_1203;smallwd_spec_zh_1203.apply(t,g,ok,rec)
