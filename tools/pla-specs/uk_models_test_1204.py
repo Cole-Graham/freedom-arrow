@@ -2,7 +2,9 @@
 them like the ztz-99b", "and glass", "add these all to the next dev build"). Models: work/uk-models-1204 (Drive folder "New Models", cgmodel
 847006-906590): seller paint kept on a fresh atlas with crevice darkening + worn edges (ownskin keep_seller), painted windows made glossy glass.
 Same card recipe as new_models_test_1204.py: each card copies a US unit WITH its options; stats, weapons and prices are placeholders; 'TEST '
-names keep them out of releases/RCs. Spec: United Kingdom (Preview). Sky Sabre is not here (seller file is on its end, 246k tris)."""
+names keep them out of releases/RCs. Spec: United Kingdom (Preview).
+9 Dec 2026 (Osama 00:3x "we need the centurion and striker to be in the test and sky sabre"): Centurion AVRE (cgmodel 905671), FV102 Striker
+(901421) and Sky Sabre (847006, stood on its end: turned upright and to face forward) added, work/uk-models-1209, same pipeline."""
 EURO, UK = 5, 80
 # Name (= models.json key): (HUDName after 'TEST ', spec, parent unit id, parent HUDName, cost, cards). Parents: the closest US role.
 CARDS = {
@@ -18,10 +20,14 @@ CARDS = {
     'TEST UK LSV': ('LSV', UK, 249, 'Humvee RWS', 30, 4),
     'TEST UK Lynx AH': ('Lynx AH', UK, 86, 'AH-1Z Viper', 100, 2),
     'TEST UK Scout AH.1': ('Scout AH.1', UK, 106, 'AH-6 Killer Egg', 35, 3),
+    'TEST UK Centurion AVRE': ('Centurion AVRE', UK, 788, 'M728 CEV', 70, 3),
+    'TEST UK FV102 Striker': ('FV102 Striker', UK, 25, 'Stryker ATGM', 65, 3),
+    'TEST UK Sky Sabre': ('Sky Sabre', UK, 508, 'NASAMS', 110, 2),
 }
 SLUG = {'TEST UK Challenger 1': 'ukchal1', 'TEST UK FV438 Swingfire': 'ukfv438', 'TEST UK Tracked Rapier': 'ukrapier', 'TEST UK Saxon': 'uksaxon',
         'TEST UK FV601 Saladin': 'ukfv601', 'TEST UK FV721 Fox': 'ukfv721', 'TEST UK Ferret': 'ukferret', 'TEST UK FV622 Stalwart': 'ukfv622',
-        'TEST UK Land Rover 101': 'uklr101', 'TEST UK LSV': 'uklsv', 'TEST UK Lynx AH': 'uklynx', 'TEST UK Scout AH.1': 'ukscout'}
+        'TEST UK Land Rover 101': 'uklr101', 'TEST UK LSV': 'uklsv', 'TEST UK Lynx AH': 'uklynx', 'TEST UK Scout AH.1': 'ukscout',
+        'TEST UK Centurion AVRE': 'ukcentavre', 'TEST UK FV102 Striker': 'ukstriker', 'TEST UK Sky Sabre': 'ukskysabre'}
 
 
 def apply(t, g, ok, rec):
