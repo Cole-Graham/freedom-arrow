@@ -472,6 +472,10 @@ def apply(t, g, ok, rec):
     ok(m41 and all(w['CanShootOnTheMove'] is False for w in m41) and t['WeaponsJson'][321]['CanShootOnTheMove'] is True, ('M41D M32K1 stops to fire; PT-76 321 still fires on the move', [(w['Id'], w['CanShootOnTheMove']) for w in m41]))
     dmr = [w for w in t['WeaponsJson'].values() if w and w['Id'] >= 2900000 and w.get('HUDName', '').strip() == 'T112 DMR']
     ok(len(dmr) == 1 and [x[2] for x in _dps(dmr[0])] == [17.0], ('T112 DMR card rate 17 (Tim 9 Dec)', _dps(dmr[0]) if dmr else dmr))
+    for c in ('ROC Reserve Marine', 'ROC SMAW Team'):
+        _st = [(r['Quantity'], t['AmmunitionsJson'][r['AmmunitionId']]['HUDName'].strip()) for r in rows('WeaponAmmunitionsJson', UnitId=res[c]['unit'], WeaponId=65)]
+        _cm = [m for m in rows('SquadMembersJson', UnitId=res[c]['unit']) if m['SpecialWeaponId'] == 65]
+        ok(_st == [(2, 'FIM-92F Stinger')] and len(_cm) == 1 and _cm[0]['PrimaryWeaponId'] != 65, (c, 'one FIM-92F carrier, 2 rounds (Tim 9 Dec)', _st, len(_cm)))
     ok([t['Units'][res[c]['unit']]['Cost'] for c in ('ROC SF Snipers', 'ROC SF Snipers M107')] == [50, 65], ('ROC SF Snipers 50 / M107 65', [t['Units'][res[c]['unit']]['Cost'] for c in ('ROC SF Snipers', 'ROC SF Snipers M107')]))
     def _ammo(card, wname): return {r['AmmunitionId'] for r in rows('WeaponAmmunitionsJson', UnitId=res[card]['unit']) if t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() == wname}
     _A = t['AmmunitionsJson']; _r = lambda ids: sorted({(_A[i]['HealthAOERadius'], _A[i]['StressAOERadius']) for i in ids})
@@ -820,7 +824,10 @@ DONOR = {'M4A1': 50, 'T91': 50, 'T91 CQC': 67, 'T91K1': 70, 'T-112': 70, 'T65K2'
          'Spike LR': 697, 'Carl Gustaf M4': 505, 'Kestrel ATGM': 644,
          # Tim Gery 2 Dec (#roc): "Replace one T112 in the ROC Riflemen T112 unit with a T112 DMR (similar to the M38)" = a copy of the
          # base-game M38 DMR (57, 'DMR 5.56 M38 Silenced', round 39, the REPR-20 donor too)
-         'T112 DMR': 57}
+         'T112 DMR': 57,
+         # Tim Gery 9 Dec 14:3x (#roc): "Add one FIM-92F (with two rounds of ammunition) to the Reserve Marine ... to the SMAW Team": the vanilla
+         # Stinger team's own weapon 65 'FIM-92F Stinger' (same HUDName, so no ROC copy and no weapon ID moves), round FIM-92F, 2 rounds.
+         'FIM-92F Stinger': 65}
 # Shawn 27 Nov 18:0x: "make the damage, penetration and accuracy of Kestrel-1 a bit better than M72A3": its own copy of the 66mm HEAT round
 # (M72A3 6.5 damage, 300 penetration, 2.0 m dispersion). The M72A3 LAW cards keep the shared vanilla round.
 # ROC audit 28 Nov: a gun kept for its model but firing a standard round (shared row, no copy). T-112 (M4A1 Mod. II model) fires the plain
@@ -906,7 +913,8 @@ SQUADS = {
     'ROC Mech. Riflemen': (7, 8, [('T-112', 4), ('T112 DMR', 1), ('T74', 2)], [('MGL-140', 1), ('Kestrel-1', 6)],
                            {'T-112': 2400, 'T112 DMR': 120, 'T74': 2400, 'MGL-140': 120, 'Kestrel-1': 6}),
     # Tim Gery 3 Dec 02:2x (#roc): "the Reserve Marine's M72A3 has been changed to the Kestrel-1" (same 3 carriers, 1 each)
-    'ROC Reserve Marine': (10, 6, [('M4A1', 7), ('T74', 3)], [('Kestrel-1', 3)], {'M4A1': 3600, 'T74': 3600, 'Kestrel-1': 3}),
+    'ROC Reserve Marine': (10, 6, [('M4A1', 7), ('T74', 3)], [('Kestrel-1', 3), ('FIM-92F Stinger', 1)],
+                           {'M4A1': 3600, 'T74': 3600, 'Kestrel-1': 3, 'FIM-92F Stinger': 2}),   # Tim Gery 9 Dec 14:3x: + 1 FIM-92F, 2 rounds
     # Tim Gery 3 Dec 02:1x (#roc): "Remove the "Reserver" multi-purpose option ..., retaining only the Kestrel upgrade, and reduce the cost to 45
     # points": the base card now carries the Kestrel loadout (was 3 M72A3 LAW) at its 45; the loadout slot goes (LOADOUT_OFF).
     'ROC Reserver': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 144}),
@@ -937,7 +945,8 @@ SQUADS = {
     # (each SMAW ammo row gets the same count)
     # Tim Gery 9 Dec 06:4x (#roc): "An additional member, equipped with an M4A1, has been added to the SMAW Team ... The T75 machine gun within
     # the ... SMAW Team has been changed to a T74": 6 -> 7 men, M4A1 4 -> 5 (600 a man), both T75 gunners -> T74 (1,200 a gunner, as before).
-    'ROC SMAW Team': (7, 8, [('M4A1', 5), ('T74', 2)], [('SMAW', 1)], {'M4A1': 3000, 'T74': 2400, 'SMAW': 6}),
+    'ROC SMAW Team': (7, 8, [('M4A1', 5), ('T74', 2)], [('SMAW', 1), ('FIM-92F Stinger', 1)],
+                      {'M4A1': 3000, 'T74': 2400, 'SMAW': 6, 'FIM-92F Stinger': 2}),   # Tim Gery 9 Dec 14:3x: + 1 FIM-92F, 2 rounds
     'ROC FGM-148 Team': (4, 8, [('M4A1', 4)], [('Javelin LWCLU', 1)], {'M4A1': 2400, 'Javelin LWCLU': 4}),
     'ROC Spike Team': (4, 8, [('M4A1', 4)], [('Spike LR', 1)], {'M4A1': 2400, 'Spike LR': 4}),
     'ROC Kestrel ATGM Team': (4, 8, [('M4A1', 4)], [('Kestrel ATGM', 4)], {'M4A1': 2400, 'Kestrel ATGM': 4}),   # Tim Gery 30 Nov 21:4x: 1 Kestrel ATGM a man   # ROC checklist 30 Nov: FGM-148 Team Spike loadout   # Osama 29 Nov 03:3x: Javelin LWCLU (swapped with the SF Scout; was Javelin)
