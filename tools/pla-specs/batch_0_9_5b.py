@@ -1481,6 +1481,8 @@ import ly1_nofuse_1208;print('LY-1 NOFUSE',ly1_nofuse_1208.apply(t,g,ok,rec))
 # comparison, LY-1 fuse 15 / blast 20. See lateralus/spaag_fuse_test_1209.py.
 import spaag_fuse_test_1209
 for _k,_v in spaag_fuse_test_1209.apply(t,g,ok,rec).items():print('SPAAG FUSE',_k,_v)
+# ---------- Lateralus 9 Dec 12:1x: QBZ-192 suppressed (Silent + AK-74 SSO suppressed sound). See lateralus/qbz192_suppressed_1209.py.
+import qbz192_suppressed_1209;print('QBZ192 SUPPRESSED',qbz192_suppressed_1209.apply(t,g,ok,rec))
 # ---------- Chinese descriptions for the Medium CAB, Light CAB and Amphibious CAB (SmallWD, localization team, 3 Dec 2026 20:3x PST, thread
 # 1578265945716293744). See smallwd_spec_zh_1203.py.
 import smallwd_spec_zh_1203;smallwd_spec_zh_1203.apply(t,g,ok,rec)
