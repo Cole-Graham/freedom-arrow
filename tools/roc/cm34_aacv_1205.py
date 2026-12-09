@@ -5,7 +5,7 @@ ammunition stats) / Range against helicopters: 1,400m / Target types: Infantry, 
 as a transport vehicle in the Infantry or Recon slots".
 'ROC CM-34 AACV' starts as a copy of the transport-only CM-34 (armour, mobility, sensors, abilities, Add-on Armor option, model), with its own
 ROC spec row (4 cards, Tim 11:2x; first 1) and CategoryType 3 = the Support tab. Then:
-- Crew 4 = InfantrySlots 4 (as the CM-21 "crew capacity" request); no squad lists it as a transport (no TransportAvailabilities row).
+- Crew 4 = InfantrySlots 4 (9 Dec: 7, see SEATS) (as the CM-21 "crew capacity" request); no squad lists it as a transport (no TransportAvailabilities row).
 - Cost 100. No weapon slot: the Full Load option is gone and the AACV mounts one turret of its own.
 - Turret: a copy of the CM-34 Dragoon turret (' [shared mount]', SharedMount.cs) with the two T74 rows and the MK44-ABM in place of the
   Bushmaster II. MK44-ABM = a copy of the Bushmaster II weapon row (same fire rate, aim, magazine).
@@ -25,7 +25,8 @@ ROC spec row (4 cards, Tim 11:2x; first 1) and CategoryType 3 = the Support tab.
 The CM-34 itself is unchanged (transport-only, no deck card). Runs inside g.scope('roc') after the CM-33 / CM-34 Armory script."""
 SRC, NAME, HUD = 'ROC CM-34', 'ROC CM-34 AACV', 'CM-34 AACV'
 TEMPLATE = 'ROC CM-11'   # a ROC vehicle card: its spec row is the template (spec, XP columns)
-SUPPORT, SEATS, COST = 3, 4, 70   # Tim Gery 5 Dec 11:0x (#roc): "The price of the CM34 AACV has been changed to 70." (was 100)
+SUPPORT, SEATS, COST = 3, 7, 70   # Tim Gery 5 Dec 11:0x (#roc): "The price of the CM34 AACV has been changed to 70." (was 100)
+# SEATS: Tim Gery 9 Dec 05:4x (#roc): "Adjust the maximum passenger capacity of the CM34 AACV to 7." InfantrySlots 4 -> 7 (was the crew-4 spec).
 GUN, NEW_GUN, MG = 'Bushmaster II', 'MK44-ABM', 'T74'
 AP, HE, PABM = '30x173mm API', '30x173mm HEI-T', '30x173mm PABM'   # Tim Gery 5 Dec 11:0x (#roc): 'MK310 PABM renamed to 30x173mm PABM'
 CARD_ROUNDS = {AP: 140, PABM: 280}   # Tim Gery 5 Dec 21:2x (#roc): '140 rounds of AP ammunition / 280 rounds of PABM ammunition' (was 70 / 210);
