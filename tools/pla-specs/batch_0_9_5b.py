@@ -1469,6 +1469,8 @@ import overpressure_rework_1208;overpressure_rework_1208.apply(t,g,ok,rec)
 import overpressure_x2_1208;overpressure_x2_1208.apply(t,g,ok,rec)
 # ---------- 0.9.12-dev.2 (Lateralus 8 Dec 21:2x): overpressure + blast radius by yield for the 36 other HE rounds. See lateralus/overpressure_other_1208.py.
 import overpressure_other_1208;overpressure_other_1208.apply(t,g,ok,rec)
+# ---------- 0.9.12-dev.2 (Lateralus 8 Dec 22:0x 'lets test the LY-1 fix'): LY-1 pulse without its proximity fuse. See lateralus/ly1_nofuse_1208.py.
+import ly1_nofuse_1208;print('LY-1 NOFUSE',ly1_nofuse_1208.apply(t,g,ok,rec))
 # ---------- Chinese descriptions for the Medium CAB, Light CAB and Amphibious CAB (SmallWD, localization team, 3 Dec 2026 20:3x PST, thread
 # 1578265945716293744). See smallwd_spec_zh_1203.py.
 import smallwd_spec_zh_1203;smallwd_spec_zh_1203.apply(t,g,ok,rec)
