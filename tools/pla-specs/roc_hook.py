@@ -55,6 +55,9 @@ def apply(t,g,ok,rec,recheck,version):
             print('ROC CHEETAH 105',ch.apply(t,g,ok,rec))
             # F-5E (card 'ROC F-5F') card turn radius 600 (Tim Gery 9 Dec 06:0x #roc): tools/roc/mirage_turn_1205.py turn(), after the Cheetah 105.
             mt.turn(t,g,ok,rec,'ROC F-5F',600,'f5f_turn_1209')
+            # Marine Frogmen CQC shown in the Armory and the Scenario Editor (Tim Gery 9 Dec 06:1x #roc): tools/roc/frogmen_cqc_armory_1209.py.
+            _fq=importlib.util.spec_from_file_location('roc_frogmen_cqc',ROC.with_name('frogmen_cqc_armory_1209.py'));fq=importlib.util.module_from_spec(_fq);_fq.loader.exec_module(fq)
+            fq.apply(t,g,ok,rec)
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
