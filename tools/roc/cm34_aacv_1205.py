@@ -45,11 +45,7 @@ CARDS = 4        # Tim Gery 5 Dec 11:2x (#roc): 'the number of cards for the CM3
 # Tim Gery 5 Dec 19:3x (#roc): "The blast radius of the 30x173mm PABM has been changed to 10m": card metres = raw x 2
 # (docs/engine/damage-falloff.md), so HealthAOERadius 2 (4 m, the HEI-T's) -> 5; StressAOERadius with it (the HEI-T has both at 2).
 # Tim Gery 5 Dec 23:1x (#roc): "the blast radius of the 30x173mm PABM has been adjusted to 12m": stored 5 -> 6 (StressAOERadius with it).
-# Tim Gery 9 Dec 11:1x (#roc): "Reduce the blast radius of the CM34 AACV's PABM to 8m. I would like to give the PABM a 3m proximity fuze."
-# Card metres = raw x 2: blast stored 6 -> 4 (StressAOERadius with it); RadioFuseDistance 2 (4 m, copied from the HEI-T) -> 1.5, the same card scale.
-# Fuse-hit damage = Damage x (1 - 1.5 / 4) = 62.5% (ShellHitSystem, docs/engine/damage-falloff.md). Read from game code; not proven in a game.
-PABM_AOE = 4.0
-PABM_FUSE = 1.5
+PABM_AOE = 6.0
 LOW_OPTICS = 1600.0   # raw; card 3,200 m against helicopters and low-altitude targets (Tim Gery 5 Dec 18:5x #roc)
 # Tim Gery 5 Dec 21:2x (#roc): "grant the CM34 AACV the ability to resupply infantry, similar to the CM34". The CM-34's Supply Light (ability 109)
 # is not active from its UnitAbilities link: it comes from Ability3Id on its weapon-slot options (Type 3), which the AACV drops. The battle and the card
@@ -119,7 +115,7 @@ def apply(t, g, ok, rec):
     _m = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(_m)
     sps = _m.rof(W[old_w], True)
     pabm = g.add('AmmunitionsJson', he, {'Name': 'ROC Round 30 PABM', 'HUDName': PABM, 'LowAltRange': PABM_LOW_ALT, 'Damage': round(PABM_DPS / CARD_SPS, 3),
-                                         'HealthAOERadius': PABM_AOE, 'StressAOERadius': PABM_AOE, 'RadioFuseDistance': PABM_FUSE})
+                                         'HealthAOERadius': PABM_AOE, 'StressAOERadius': PABM_AOE})
     for hud_, aid, tmpl in ((AP, std[AP]['AmmunitionId'], std[AP]), (PABM, pabm, std[HE])):
         m_ = A[aid].get('HUDMultiplier') or 1
         ok(CARD_ROUNDS[hud_] % m_ == 0, (hud_, 'card rounds divisible by HUDMultiplier', m_))
@@ -155,8 +151,8 @@ def apply(t, g, ok, rec):
        and opt_sup and set(opt_sup) == {sup} and all(not o.get('Ability3Id') or o['Ability3Id'] == sup for m in rows('ModificationsJson', UnitId=uid) for o in rows('OptionsJson', ModificationId=m['Id']))
        and not any(label == 'Full Load' for label, _ in opts) and not rows('ModificationsJson', UnitId=uid, Type=3)
        and pa['LowAltRange'] == PABM_LOW_ALT and pa['TargetType'] & HELI and pa['TargetType'] == he['TargetType']
-       and pa['HealthAOERadius'] == pa['StressAOERadius'] == PABM_AOE and he['HealthAOERadius'] == 2.0 and pa['RadioFuseDistance'] == PABM_FUSE and he['RadioFuseDistance'] == 2.0
-       and all(pa[k] == he[k] for k in he if k not in ('Id', 'Name', 'HUDName', 'LowAltRange', 'Damage', 'HealthAOERadius', 'StressAOERadius', 'RadioFuseDistance'))
+       and pa['HealthAOERadius'] == pa['StressAOERadius'] == PABM_AOE and he['HealthAOERadius'] == 2.0
+       and all(pa[k] == he[k] for k in he if k not in ('Id', 'Name', 'HUDName', 'LowAltRange', 'Damage', 'HealthAOERadius', 'StressAOERadius'))
        and abs(pa['Damage'] * CARD_SPS - PABM_DPS) < 0.01 and pa['Damage'] == 4.143 and W[new_w]['TimeBetweenShotsInBurst'] == W[old_w]['TimeBetweenShotsInBurst']
        and sa['SpecializationId'] == tsa['SpecializationId'] and sa['MaxAvailabilityXp0'] == CARDS
        and not links(uid) and links(src) == src_links and not rows('SpecializationAvailabilitiesJson', UnitId=src),
