@@ -5,7 +5,8 @@ MGS's abilities, sensors, turrets, rounds and options (none swap to a US unit), 
 5073). Runs last inside g.scope('roc'), so no earlier ROC ID moves.
 Armour (Tim Gery 9 Dec 03:3x #roc): "Change the frontal armor of the Cheetah 105 to KE150/CE400, and the side armor to KE80/CE80" (CE = HEAT).
 The copied armour options point at the Cheetah's own armour rows (not the MGS's 70/71/301), and the default row takes these values. The SRAT2
-ERA option (FA's MGS has no APS option) keeps the MGS values until Tim says what they should be."""
+ERA option (FA's MGS has no APS option) is removed (Tim Gery 9 Dec 03:3x #roc: "Remove the Stryker modification kit from the Cheetah 105"),
+as roc.py ARMOR_OFF: the standard armour stays the only (default) choice."""
 NAME, HUD, PARENT, PHUD = 'ROC Cheetah 105', 'Cheetah 105', 24, 'Stryker MGS'
 ARMOR = {'KinArmorFront': 150, 'HeatArmorFront': 400, 'KinArmorSides': 80, 'HeatArmorSides': 80}
 COPIES = ('UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
@@ -54,6 +55,13 @@ def apply(t, g, ok, rec):
     base = arm['Custom_Option_Default']; was = {k: A[base][k] for k in ARMOR}
     g.put('ArmorsJson', base, ARMOR)
     ok({k: A[base][k] for k in ARMOR} == ARMOR and all(A[o][k] == A[n][k] for o, n in own.items() if n != base for k in ARMOR), (NAME, 'default armour readback, kits = MGS'))
-    rec['roc']['cards'][NAME] = {'armor': {'row': base, 'was': was, 'now': ARMOR, 'kits': {k: {f: A[v][f] for f in ARMOR} for k, v in arm.items() if v != base}},
+    (slot,) = [m for m in rows('ModificationsJson', UnitId=uid) if m['UIName'] == 'Custom_Slot_Armor']
+    os_ = rows('OptionsJson', ModificationId=slot['Id']); gone = [o for o in os_ if o['UIName'] == 'Custom_Option_SRAT2_ERA']
+    ok(len(gone) == 1 and len(os_) == 2, (NAME, 'armour options', [o['UIName'] for o in os_]))
+    g.remove('OptionsJson', gone[0]['Id'])
+    (left,) = rows('OptionsJson', ModificationId=slot['Id']); g.put('OptionsJson', left['Id'], {'IsDefault': True})
+    ok(left['ArmorId'] == base and left['IsDefault'], (NAME, 'standard armour is the only armour option'))
+    nopt -= 1
+    rec['roc']['cards'][NAME] = {'armor': {'row': base, 'was': was, 'now': ARMOR, 'kit_removed': gone[0]['UIName'], 'options_left': [left['UIName']]},
                                  'unit': uid, 'hud': HUD, 'parent': f'{PHUD} ({PARENT})', 'cost': U[uid]['Cost'], 'cards': n, 'options': nopt, 'men': 0}
     return rec['roc']['cards'][NAME]
