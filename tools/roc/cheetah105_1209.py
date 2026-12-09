@@ -2,8 +2,12 @@
 A card in the ROC spec that copies the Stryker MGS (unit 24) the same way roc.py CARDS copies its parents: own armour and mobility rows, the
 MGS's abilities, sensors, turrets, rounds and options (none swap to a US unit), the MGS price and card count, and the MGS model and paint
 (skin donor 24) until a Cheetah model exists. Not in roc.py CARDS: a new card there takes an ID that later ROC rows pin (Frogmen Fire Support
-5073). Runs last inside g.scope('roc'), so no earlier ROC ID moves."""
+5073). Runs last inside g.scope('roc'), so no earlier ROC ID moves.
+Armour (Tim Gery 9 Dec 03:3x #roc): "Change the frontal armor of the Cheetah 105 to KE150/CE400, and the side armor to KE80/CE80" (CE = HEAT).
+The copied armour options point at the Cheetah's own armour rows (not the MGS's 70/71/301), and the default row takes these values. The SRAT2
+ERA option (FA's MGS has no APS option) keeps the MGS values until Tim says what they should be."""
 NAME, HUD, PARENT, PHUD = 'ROC Cheetah 105', 'Cheetah 105', 24, 'Stryker MGS'
+ARMOR = {'KinArmorFront': 150, 'HeatArmorFront': 400, 'KinArmorSides': 80, 'HeatArmorSides': 80}
 COPIES = ('UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
 
 
@@ -19,9 +23,12 @@ def apply(t, g, ok, rec):
     d = dict(p)
     d.update({'Name': NAME, 'HUDName': HUD, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': 2})
     uid = g.add('Units', d)
+    own = {}   # parent armour row -> the Cheetah's copy
     for tab, field, target in (('UnitArmorsJson', 'ArmorId', 'ArmorsJson'), ('UnitPropulsionsJson', 'MobilityId', 'MobilityJson')):
         for r in rows(tab, UnitId=PARENT):
-            g.add(tab, r, {'UnitId': uid, field: g.add(target, t[target][r[field]], {'Name': f'{t[target][r[field]]["Name"]} {NAME}'})})
+            new = g.add(target, t[target][r[field]], {'Name': f'{t[target][r[field]]["Name"]} {NAME}'})
+            if field == 'ArmorId': own[r[field]] = new
+            g.add(tab, r, {'UnitId': uid, field: new})
     for tab in COPIES:
         for r in rows(tab, UnitId=PARENT): g.add(tab, r, {'UnitId': uid})
     nopt = 0
@@ -29,7 +36,9 @@ def apply(t, g, ok, rec):
         keep = [o for o in rows('OptionsJson', ModificationId=m['Id'])]
         ok(not any(o.get('ReplaceUnitId') for o in keep), (NAME, 'MGS option swaps to a US unit', [o['Id'] for o in keep if o.get('ReplaceUnitId')]))
         nm = g.add('ModificationsJson', m, {'UnitId': uid})
-        for o in keep: g.add('OptionsJson', o, {'ModificationId': nm}); nopt += 1
+        for o in keep:
+            ok(not o.get('ArmorId') or o['ArmorId'] in own, (NAME, 'option armour row not on the MGS', o['Id'], o.get('ArmorId')))
+            g.add('OptionsJson', o, {'ModificationId': nm, **({'ArmorId': own[o['ArmorId']]} if o.get('ArmorId') else {})}); nopt += 1
     n = max([r['MaxAvailabilityXp0'] for r in rows('SpecializationAvailabilitiesJson', UnitId=PARENT)] or [4])
     sa = rows('SpecializationAvailabilitiesJson', SpecializationId=spec)[0]
     g.add('SpecializationAvailabilitiesJson', sa, {'UnitId': uid, 'SpecializationId': spec, 'MaxAvailabilityXp0': n,
@@ -38,5 +47,13 @@ def apply(t, g, ok, rec):
         ok(len(rows(tab, UnitId=uid)) == len(rows(tab, UnitId=PARENT)), (NAME, tab, 'copied'))
     ok(U[uid]['Cost'] == p['Cost'] and U[uid]['CategoryType'] == p['CategoryType'] and len(rows('SpecializationAvailabilitiesJson', UnitId=uid)) == 1,
        (NAME, 'MGS price and tab, one ROC card row', U[uid]['Cost'], U[uid]['CategoryType']))
-    rec['roc']['cards'][NAME] = {'unit': uid, 'hud': HUD, 'parent': f'{PHUD} ({PARENT})', 'cost': U[uid]['Cost'], 'cards': n, 'options': nopt, 'men': 0}
+    A = t['ArmorsJson']
+    arm = {o['UIName']: o['ArmorId'] for m in rows('ModificationsJson', UnitId=uid) for o in rows('OptionsJson', ModificationId=m['Id']) if o.get('ArmorId')}
+    ok('Custom_Option_Default' in arm and set(arm) <= {'Custom_Option_Default', 'Custom_Option_SRAT2_ERA', 'Custom_Option_SRAT2_APS'}
+       and set(arm.values()) <= set(own.values()), (NAME, 'armour options on own rows', arm, own))
+    base = arm['Custom_Option_Default']; was = {k: A[base][k] for k in ARMOR}
+    g.put('ArmorsJson', base, ARMOR)
+    ok({k: A[base][k] for k in ARMOR} == ARMOR and all(A[o][k] == A[n][k] for o, n in own.items() if n != base for k in ARMOR), (NAME, 'default armour readback, kits = MGS'))
+    rec['roc']['cards'][NAME] = {'armor': {'row': base, 'was': was, 'now': ARMOR, 'kits': {k: {f: A[v][f] for f in ARMOR} for k, v in arm.items() if v != base}},
+                                 'unit': uid, 'hud': HUD, 'parent': f'{PHUD} ({PARENT})', 'cost': U[uid]['Cost'], 'cards': n, 'options': nopt, 'men': 0}
     return rec['roc']['cards'][NAME]
