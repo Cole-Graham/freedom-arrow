@@ -64,6 +64,9 @@ def apply(t,g,ok,rec,recheck,version):
             # CM-34 AACV: mobile IR/radar sensor 2021461, PABM helicopter range 1,300 m (Tim 14:3x), PABM intercepts cruise missiles (Tim Gery 9 Dec 14:2x #roc): tools/roc/cm34_aacv_1209.py.
             _a9=importlib.util.spec_from_file_location('roc_aacv_1209',ROC.with_name('cm34_aacv_1209.py'));a9=importlib.util.module_from_spec(_a9);_a9.loader.exec_module(a9)
             print('ROC CM-34 AACV 1209',a9.apply(t,g,ok,rec))
+            # ROC Marine, Marine Frogmen and ASSC swim: their own mobility rows take vanilla 191's IsAmphibious + water speed 18 (Tim Gery 9 Dec 14:4x #roc): tools/roc/amphibious_1209.py.
+            _am=importlib.util.spec_from_file_location('roc_amphibious',ROC.with_name('amphibious_1209.py'));am=importlib.util.module_from_spec(_am);_am.loader.exec_module(am)
+            print('ROC AMPHIBIOUS 1209',am.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
