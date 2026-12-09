@@ -61,7 +61,7 @@ def apply(t,g,ok,rec,recheck,version):
             # ROC rifle damage for Tim's DPS at the 9 Dec card rates (Tim Gery 9 Dec 13:xx #roc): tools/roc/rifle_damage_1209.py, own round copies, after every other ROC row.
             _rd=importlib.util.spec_from_file_location('roc_rifle_dmg',ROC.with_name('rifle_damage_1209.py'));rd=importlib.util.module_from_spec(_rd);_rd.loader.exec_module(rd)
             rd.apply(t,g,ok,rec)
-            # CM-34 AACV: mobile IR/radar sensor 2021461, PABM ground range 1,300 m, PABM intercepts cruise missiles (Tim Gery 9 Dec 14:2x #roc): tools/roc/cm34_aacv_1209.py.
+            # CM-34 AACV: mobile IR/radar sensor 2021461, PABM helicopter range 1,300 m (Tim 14:3x), PABM intercepts cruise missiles (Tim Gery 9 Dec 14:2x #roc): tools/roc/cm34_aacv_1209.py.
             _a9=importlib.util.spec_from_file_location('roc_aacv_1209',ROC.with_name('cm34_aacv_1209.py'));a9=importlib.util.module_from_spec(_a9);_a9.loader.exec_module(a9)
             print('ROC CM-34 AACV 1209',a9.apply(t,g,ok,rec))
         recheck()

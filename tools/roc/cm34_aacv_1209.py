@@ -1,13 +1,14 @@
 """CM-34 AACV air defence (Tim Gery 9 Dec 2026 14:2x PST, #roc): "Add an IR/radar sensor to the CM34 AACV. Increase the range of PABM
 ammunition to 1,300 meters. Enable PABM to intercept cruise missiles."
 - Sensor: FA ability 2021461 'Radar IR SHORAD', the mobile radar of the M163 PIVADS, linked on the unit (as the Antelope's radar 60 in roc.py).
-- Range: card ground range 1,000 -> 1,300 m = GroundRange 500 -> 650 raw (card m = raw x 2). Helicopter range stays 1,600 m (LowAltRange 800).
+- Range: Tim 14:3x "It concerns the range of fire against helicopters for the PABM": card 1,600 -> 1,300 m = LowAltRange 800 -> 650 raw
+  (card m = raw x 2). Low cruise missiles use the same LowAltRange. Ground range stays 1,000 m (GroundRange 500).
 - Cruise missiles: TargetType bit 512 (docs/engine/missile-interception-range.md). A cruise missile is a Low target unless its LoftHeight ends in
   5-9, so the PABM's LowAltRange applies. lateralus/spaag_fuse_test_1209.py, later in the batch, then gives it the intercept-gun standard
   fuse 5 / blast 10 raw (card 10 m / 20 m; was 4 m / 12 m).
 Runs inside g.scope('roc') after every other ROC row, so no earlier ROC ID moves."""
 NAME, PABM, RADAR = 'ROC CM-34 AACV', '30x173mm PABM', 2021461
-GROUND, CRUISE = 650.0, 512
+LOW_ALT, CRUISE = 650.0, 512
 
 
 def apply(t, g, ok, rec):
@@ -21,8 +22,8 @@ def apply(t, g, ok, rec):
     pa = {r['AmmunitionId'] for r in WA.values() if r and r['UnitId'] == uid and A[r['AmmunitionId']]['HUDName'].strip() == PABM}
     ok(len(pa) == 1, ('one AACV PABM round', pa))
     (p,) = pa; a = A[p]; before = {k: a.get(k) for k in ('GroundRange', 'LowAltRange', 'TargetType', 'TrajectoryType')}
-    ok(p >= 2900000 and a['GroundRange'] == 500.0 and not a['TargetType'] & CRUISE, ('PABM before', before))
-    g.put('AmmunitionsJson', p, {'GroundRange': GROUND, 'TargetType': a['TargetType'] | CRUISE})
+    ok(p >= 2900000 and a['LowAltRange'] == 800.0 and a['GroundRange'] == 500.0 and not a['TargetType'] & CRUISE, ('PABM before', before))
+    g.put('AmmunitionsJson', p, {'LowAltRange': LOW_ALT, 'TargetType': a['TargetType'] | CRUISE})
     out = {'unit': uid, 'radar': f"{RADAR} {ab.get('Name')}", 'radar_mods': {k: ab.get(k) for k in ab if k.startswith('Radar') and ab.get(k)},
            'abilities': [AB[r['AbilityId']].get('Name') for r in UA.values() if r and r['UnitId'] == uid],
            'pabm': p, 'before': before, 'after': {k: A[p].get(k) for k in before}}
