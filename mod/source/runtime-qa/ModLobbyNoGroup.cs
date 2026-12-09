@@ -196,10 +196,34 @@ static class ModLobbyNoGroup
             var begin=AccessTools.Method(flow,"Begin");T(out var aqMod,"ArrowQueue.Mod");pAqMode=aqMod==null?null:AccessTools.PropertyGetter(aqMod,"Mode");
             if(begin!=null)h.Patch(begin,prefix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(NoAutoSearch)));
             else MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBY_LIST: ArrowQueue Flow.Begin not found; ArrowQueue may still restart a search by itself");
+            // Lateralus 9 Dec 2026 14:5x ("the 'pick the map screen' when creating lobby is still showing up sometimes, is that screen even necessary
+            // anymore? Come up with a proper fix"): PICK THE MAP is ArrowQueue's Flow.Host -> PickMap -> Panels.ShowMaps, shown when the hub answers a
+            // non-ranked FindMatch with "no open lobby, you host a new one". Flow.Begin is not the only way to a FindMatch: Signal.Resync searches
+            // again by itself after a hub reconnect ("our search was gone after the reconnect - in the queue again"), and older FA builds still
+            // re-search on Flow.Closed. Mod lobbies have no search and ranked gets its map from the hub (RankedMenu.PickMap), so the screen is not
+            // needed outside ranked: a non-ranked "host" view now stops the search (the hub drops the lobby it made) and nothing is shown. The hub
+            // itself refuses a non-ranked FindMatch from the same change on (mod/matchmaking-server/hub, FindMatch).
+            var host=AccessTools.Method(flow,"Host");pViewMode=null;
+            if(host!=null)h.Patch(host,prefix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(NoMatchHost)));
+            else MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBY_LIST: ArrowQueue Flow.Host not found; a non-ranked search can still show PICK THE MAP");
         }
         MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_NO_GROUP installed: Mod Lobbies page without group and search, no OPEN TO THE SEARCH card in lobbies (Ranked keeps them)");
     }
     static MethodInfo pAqMode;
+    static PropertyInfo pViewMode,pViewLobby;static int hostRefused;
+    static bool NoMatchHost(object v)
+    {
+        try
+        {
+            pViewMode??=v.GetType().GetProperty("mode");pViewLobby??=v.GetType().GetProperty("lobbyId");
+            var m=pViewMode?.GetValue(v) as string??"";
+            if(m.StartsWith("r",StringComparison.Ordinal))return true;   // ranked: RankedMenu.PickMap loads the hub's map
+            mStop?.Invoke(null,new object[]{true,false});
+            if(hostRefused++<20)MelonLogger.Msg($"FREEDOM_ARROW_MOD_LOBBY_LIST: hub made this player host of a new {m} search lobby {pViewLobby?.GetValue(v)}; search stopped, PICK THE MAP not shown (mod lobbies have no search)");
+            return false;
+        }
+        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBY_LIST: Flow.Host check failed, ArrowQueue goes on: "+e.Message);return true;}
+    }
     static bool NoAutoSearch(string lobbyId,string mode)
     {
         try

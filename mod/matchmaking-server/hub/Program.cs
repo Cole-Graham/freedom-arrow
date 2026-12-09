@@ -364,6 +364,11 @@ sealed class GameHub : Hub
                 if (err != null) throw new HubException(err);
                 goto done;
             }
+            // Lateralus 9 Dec 2026 ("the 'pick the map screen' when creating lobby is still showing up sometimes ... proper fix"): mod lobbies have
+            // no search since 22 Nov (players join from the Mod Lobbies list), so a non-ranked FindMatch no longer makes the caller host of a new
+            // lobby (that is what opened ArrowQueue's PICK THE MAP). Old clients and ArrowQueue's reconnect re-search get this text as the reason.
+            _log.LogInformation("find {name} {mode}: refused, mod lobbies have no search", p.Name, mode);
+            throw new HubException("mod lobbies have no search - join or create one on the Mod Lobbies page");
             p.SearchMode = mode;
             SetStatus(p, "searching");
             var l = Store.Lobbies.Values.Where(x => x.Open && x.State == "gathering" && !x.Full && x.Mode == mode && x.Build == p.Build && !x.Banned.Contains(p.SteamId)
