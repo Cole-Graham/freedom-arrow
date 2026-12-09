@@ -27,7 +27,10 @@ APFSDS = {'old': 'M900A1 APFSDS', 'Name': 'ROC Round 105 Cheetah TC113 APFSDS', 
 # close and long, Damage 16, ArmorTargeted 1 = kinetic armour (a canister is not a shaped or squash-head charge; HESH is 2 = HEAT). TargetType
 # 39 (ground, infantry, vehicle, ship), ResupplyTime, SupplyCost, quantity, blast radius, stress and trajectory stay the HESH's.
 CANISTER = {'old': 'M393A1 HESH', 'Name': 'ROC Round 105 Cheetah TC113 Canister', 'HUDName': 'TC113 105mm Canister', 'GroundRange': 400.0,
-            'PenetrationAtMinRange': 30.0, 'PenetrationAtGroundRange': 30.0, 'Damage': 16.0, 'ArmorTargeted': 1}
+            'PenetrationAtMinRange': 30.0, 'PenetrationAtGroundRange': 30.0, 'Damage': 16.0, 'ArmorTargeted': 1,
+            # Tim Gery 9 Dec 04:2x (#roc): "Changed TC113 105mm Canister to Kinetic Armor-Piercing; removed 'Blast and Spread.'": no blast area
+            # (HESH 10/10 raw = 20 m on the card). Dispersion stays 1.8 / 1.5, the gun's normal aim spread, the same as the APFSDS.
+            'HealthAOERadius': 0.0, 'StressAOERadius': 0.0}
 NAME, HUD, PARENT, PHUD = 'ROC Cheetah 105', 'Cheetah 105', 24, 'Stryker MGS'
 ARMOR = {'KinArmorFront': 150, 'HeatArmorFront': 400, 'KinArmorSides': 80, 'HeatArmorSides': 80}
 COPIES = ('UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
