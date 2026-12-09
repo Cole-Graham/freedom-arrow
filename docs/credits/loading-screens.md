@@ -23,6 +23,8 @@ The images derived from the GFDL 1.2 photo (Su-47) and the CC BY-SA 4.0 photos (
 
 - **12 screens from Osama's reference images (9 Dec 2026):** China J-20 pair, J-36, DF-ZF, J-16, ZBD-04A pair, ZTZ-59D, HJ-10, J-35 on deck; US Abrams in town, Bradley in forest, F-22, F-35C launch. Image edits that keep the hardware from the references and replace scene and style. The J-20 pair is a re-light of a press photo (watermark removed); the DF-ZF reference is a NEXDEF promotional image. Photo sources not identified.
 
+- **Apache (US), Z-10 line (China), Mi-28 trio (Russia)** (9 Dec 2026): image edits of reference images supplied by Osama; hardware kept, scene and light replaced; 'China Military' logo removed from the Z-10 reference. Photo sources not identified.
+
 ## Document change log
 - 2026-11-19 11:3x PST (America/Los_Angeles) — Created with the five vehicle loading screens (0.9.1-dev.3 batch).
 - 2026-11-19 11:4x PST (America/Los_Angeles) — Credits are now also drawn on the images, bottom-left.
@@ -31,3 +33,4 @@ The images derived from the GFDL 1.2 photo (Su-47) and the CC BY-SA 4.0 photos (
 - 2026-12-09 00:43 PST (America/Los_Angeles) — Osama removed 11 screens (all 7 China, T-90M steppe, 73 Easting, F-22 Symbiote, F-35A); F-35A credit removed. 12 remain.
 - 2026-12-09 01:02 PST (America/Los_Angeles) — Added two China screens from Osama's photos (ZTZ-99 pair, ZTQ-15); 14 total.
 - 2026-12-09 01:48 PST (America/Los_Angeles) — Added 12 screens from Osama's references (8 China, 4 US); 26 total.
+- 2026-12-09 02:52 PST (America/Los_Angeles) — Added Apache, Z-10 line and Mi-28 screens; 29 total.
