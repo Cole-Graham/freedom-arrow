@@ -59,8 +59,8 @@ static class ConnectionWatch
     {
         var h=GameController.Instance?._connectionHealthHandler;if(h==null)return;
         bool b=h._inputBlocked,f=h._gameTimeFrozen;
-        if(b!=blocked){if(b)blockedAt=now;MelonLogger.Warning(b?"FREEDOM_ARROW_CONNECTION the game blocked input (connection health: server frames not arriving)":$"FREEDOM_ARROW_CONNECTION the game's input block ended after {now-blockedAt:0} s");blocked=b;}
-        if(f!=frozen){if(f)frozenAt=now;MelonLogger.Warning(f?"FREEDOM_ARROW_CONNECTION the game froze game time (connection health)":$"FREEDOM_ARROW_CONNECTION the game's time freeze ended after {now-frozenAt:0} s");frozen=f;}
+        if(b!=blocked){if(b)blockedAt=now;MelonLogger.Warning(b?"FREEDOM_ARROW_CONNECTION the game blocked input (connection health"+Why(h)+")":$"FREEDOM_ARROW_CONNECTION the game's input block ended after {now-blockedAt:0} s");blocked=b;}
+        if(f!=frozen){if(f)frozenAt=now;MelonLogger.Warning(f?"FREEDOM_ARROW_CONNECTION the game froze game time (connection health"+Why(h)+")":$"FREEDOM_ARROW_CONNECTION the game's time freeze ended after {now-frozenAt:0} s");frozen=f;}
     }
 
     static void Clock(float now,string status)
@@ -78,5 +78,18 @@ static class ConnectionWatch
             stallLogged=true;
             MelonLogger.Warning($"FREEDOM_ARROW_CONNECTION battle clock stopped at game time {t:0.0} for {now-stillSince:0} s (not paused, room {status}, input block {blocked}, time freeze {frozen})");
         }
+    }
+
+    // Which alarm the game raised (Lateralus 9 Dec 15:3x "what would the fix be?"): the fix differs for InboundFrameSilence (server frames
+    // stop arriving) and OutboundFramesUnacknowledged (the server stops confirming this client's frames, e.g. after a teammate's units are
+    // handed over). Read from GalaxyConnection.ConnectionHealth._detector; any failure only drops this detail.
+    static string Why(InstanceConnectionHealthHandler h)
+    {
+        try
+        {
+            var d=h._observedConnection?.ConnectionHealth?._detector;if(d==null)return ", alarm reason unknown";
+            return $": alarm {d._episodeReason}, remote frame seen {d._hasRemoteFrame}, last inbound progress {d._lastInboundProgressAt:0.0}, last acknowledgement {d._lastAcknowledgementProgressAt:0.0}, alarm at {d._alarmStartedAt:0.0}, rtt {d._smoothedRtt*1000:0} ms";
+        }
+        catch(Exception x){return ", alarm reason unreadable: "+x.Message;}
     }
 }
