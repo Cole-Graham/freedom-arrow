@@ -35,6 +35,9 @@ NAME, HUD, PARENT, PHUD = 'ROC Cheetah 105', 'Cheetah 105', 24, 'Stryker MGS'
 ARMOR = {'KinArmorFront': 150, 'HeatArmorFront': 400, 'KinArmorSides': 80, 'HeatArmorSides': 80}
 COPIES = ('UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
 
+# Tim Gery 9 Dec 04:3x (#roc): "The ammunition loadout for the Cheetah 105 has been changed to: 16 rounds of TC113 105mm APFSDS / 17 rounds of
+# TC113 105mm Canister" (was 6 / 12). Card rounds = Quantity x HUDMultiplier; the quantity is set from the card number.
+CARD_ROUNDS = {'TC113 105mm APFSDS': 16, 'TC113 105mm Canister': 17}
 
 def apply(t, g, ok, rec):
     U = t['Units']
@@ -131,6 +134,14 @@ def apply(t, g, ok, rec):
     ok(all(AM[nh][k] == v for k, v in CANISTER.items() if k != 'old') and all(AM[nh][k] == AM[oh][k] for k in keep) and AM[oh]['HUDName'].strip() == CANISTER['old']
        and {k: AM[oh][k] for k in was_he} == was_he and not any(r['AmmunitionId'] == oh for r in rows('WeaponAmmunitionsJson', UnitId=uid)),
        (NAME, 'TC113 Canister readback, HESH unchanged'))
-    rec['roc']['cards'][NAME] = {'canister': {'ammo': nh, 'rounds': he['Quantity'], 'was': was_he, **{k: v for k, v in CANISTER.items() if k != 'old'}}, 'apfsds': {'ammo': na, 'was': was_pen, **{k: v for k, v in APFSDS.items() if k != 'old'}}, 'gun': {'weapon': nw, 'turret': nt, 'swivel': nk, **{k: v for k, v in GUN.items() if k != 'old'}},'armor': {'row': base, 'was': was, 'now': ARMOR, 'kit_removed': gone[0]['UIName'], 'options_left': [left['UIName']]}, 'weapons': guns, 'station_removed': [o['UIName'] for o in wo],
+    card_rounds = {}
+    for r in rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=nw):
+        a = AM[r['AmmunitionId']]; hud = a['HUDName'].strip(); m = a.get('HUDMultiplier') or 1
+        if hud in CARD_ROUNDS:
+            ok(CARD_ROUNDS[hud] % m == 0, (NAME, hud, 'card rounds not a multiple of HUDMultiplier', m))
+            g.put('WeaponAmmunitionsJson', r['Id'], {'Quantity': CARD_ROUNDS[hud] // m})
+        card_rounds[hud] = t['WeaponAmmunitionsJson'][r['Id']]['Quantity'] * m
+    ok(card_rounds == CARD_ROUNDS, (NAME, 'card rounds', card_rounds))
+    rec['roc']['cards'][NAME] = {'card_rounds': card_rounds, 'canister': {'ammo': nh, 'rounds': he['Quantity'], 'was': was_he, **{k: v for k, v in CANISTER.items() if k != 'old'}}, 'apfsds': {'ammo': na, 'was': was_pen, **{k: v for k, v in APFSDS.items() if k != 'old'}}, 'gun': {'weapon': nw, 'turret': nt, 'swivel': nk, **{k: v for k, v in GUN.items() if k != 'old'}},'armor': {'row': base, 'was': was, 'now': ARMOR, 'kit_removed': gone[0]['UIName'], 'options_left': [left['UIName']]}, 'weapons': guns, 'station_removed': [o['UIName'] for o in wo],
                                  'unit': uid, 'hud': HUD, 'parent': f'{PHUD} ({PARENT})', 'cost': U[uid]['Cost'], 'cards': n, 'options': nopt, 'men': 0}
     return rec['roc']['cards'][NAME]
