@@ -1477,6 +1477,10 @@ import overpressure_rockets_1209;overpressure_rockets_1209.apply(t,g,ok,rec)
 import overpressure_other_1208;overpressure_other_1208.apply(t,g,ok,rec)
 # ---------- 0.9.12-dev.2 (Lateralus 8 Dec 22:0x 'lets test the LY-1 fix'): LY-1 pulse without its proximity fuse. See lateralus/ly1_nofuse_1208.py.
 import ly1_nofuse_1208;print('LY-1 NOFUSE',ly1_nofuse_1208.apply(t,g,ok,rec))
+# ---------- 0.9.12-dev.4 (Lateralus 9 Dec 11:0x 'go and build the next dev build'): intercept guns fuse 5 / blast 10, Tunguska blast 5 as the
+# comparison, LY-1 fuse 15 / blast 20. See lateralus/spaag_fuse_test_1209.py.
+import spaag_fuse_test_1209
+for _k,_v in spaag_fuse_test_1209.apply(t,g,ok,rec).items():print('SPAAG FUSE',_k,_v)
 # ---------- Chinese descriptions for the Medium CAB, Light CAB and Amphibious CAB (SmallWD, localization team, 3 Dec 2026 20:3x PST, thread
 # 1578265945716293744). See smallwd_spec_zh_1203.py.
 import smallwd_spec_zh_1203;smallwd_spec_zh_1203.apply(t,g,ok,rec)
