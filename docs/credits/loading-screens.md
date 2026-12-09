@@ -27,6 +27,8 @@ The images derived from the GFDL 1.2 photo (Su-47) and the CC BY-SA 4.0 photos (
 
 - **14 infantry screens from Osama's reference photos (9 Dec 2026):** China city pair, marines in jungle, fast-rope landing, squad in town, jungle rain pair, Jiaolong at dusk, SOF in ferns, sniper team (kit changed to the Xingkong style at Osama's request), parade at Tiananmen; US SOF in pines, breach stack, night team with dog, Marines on the beach, SEALs in a city street. Image edits that keep the soldiers, weapons and kit and replace scene and light; watermarks and captions removed. Photo sources not identified.
 
+- **US machine-gun team, XM25 gunner, Marines column at an LZ** (9 Dec 2026): image edits of reference photos supplied by Osama; soldiers and weapons kept, scene and light replaced. Photo sources not identified.
+
 ## Document change log
 - 2026-11-19 11:3x PST (America/Los_Angeles) — Created with the five vehicle loading screens (0.9.1-dev.3 batch).
 - 2026-11-19 11:4x PST (America/Los_Angeles) — Credits are now also drawn on the images, bottom-left.
@@ -37,3 +39,4 @@ The images derived from the GFDL 1.2 photo (Su-47) and the CC BY-SA 4.0 photos (
 - 2026-12-09 01:48 PST (America/Los_Angeles) — Added 12 screens from Osama's references (8 China, 4 US); 26 total.
 - 2026-12-09 02:52 PST (America/Los_Angeles) — Added Apache, Z-10 line and Mi-28 screens; 29 total.
 - 2026-12-09 03:43 PST (America/Los_Angeles) — Added 14 infantry screens (9 China, 5 US); 43 total.
+- 2026-12-09 04:19 PST (America/Los_Angeles) — Added US machine-gun team, XM25 and Marines LZ screens; 46 total.
