@@ -86,6 +86,7 @@ public class Runtime : MelonMod
         Dazzler.LateUpdate();
         PlaneSale.LateUpdate();
         ServerMoney.LateUpdate();
+        ConnectionWatch.LateUpdate();
         GroundAaLog.LateUpdate();
         GroundAaLog.Flush();
         SupplyStealth.LateUpdate();
@@ -104,6 +105,7 @@ public class Runtime : MelonMod
         try { LogUpload.SceneLoaded(sceneName); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_LOG_UPLOAD scene: "+e.Message); }
         try { CrashHandler.Scene(sceneName); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_CRASH_HANDLER scene: "+e.Message); }
         GroundAaLog.SceneChanged();
+        ConnectionWatch.SceneChanged();
         InterceptLead.SceneChanged();
         SeadOverkill.SceneChanged();
         SeadRetarget.SceneChanged();
