@@ -458,14 +458,16 @@ def apply(t, g, ok, rec):
     for r in m39: g.put('WeaponAmmunitionsJson', r['Id'], {'AmmunitionId': ma_})
     res['ROC F-5F']['m39_ammo'] = {'id': ma_, 'rows': len(m39), **M39_AMMO}
     k91 = [w for w in t['WeaponsJson'].values() if w and w.get('HUDName', '').strip() == 'T91K1' and w['Id'] >= 2900000]
-    ok(len(k91) == 1 and abs(1.5 * 30 / (29 * k91[0]['TimeBetweenBurstsMin'] + k91[0]['MagazineReloadTimeMin']) - 0.45) < 0.001, ('T91K1 card DPS 0.45', k91))
-    rw = {w['HUDName'].strip(): w for w in t['WeaponsJson'].values() if w and w['Id'] >= 2900000 and w.get('HUDName', '').strip() in ('REPR-20', 'T75 SFAW')}
     rate = lambda w: 60 * w['MagazineSize'] / ((w['MagazineSize'] - 1) * w['TimeBetweenBurstsMin'] + w['MagazineReloadTimeMin'])
-    ok(len(rw) == 2 and abs(rate(rw['REPR-20']) - 24) < 0.01 and abs(rate(rw['T75 SFAW']) / 60 * 2.4 - 1.35) < 0.001, ('REPR-20 card rate 24, T75 SFAW DPS 1.35', rw))
+    ok(len(k91) == 1 and abs(rate(k91[0]) - 45) < 0.01, ('T91K1 card rate 45 (Tim 9 Dec)', k91))
+    t112 = [w for w in t['WeaponsJson'].values() if w and w['Id'] >= 2900000 and w.get('HUDName', '').strip() in ('T-112', 'T112')]
+    ok(len(t112) == 1 and abs(rate(t112[0]) - 45) < 0.01, ('T-112 card rate 45 (Tim 9 Dec)', [(w['Id'], w['HUDName'], rate(w)) for w in t112]))
+    rw = {w['HUDName'].strip(): w for w in t['WeaponsJson'].values() if w and w['Id'] >= 2900000 and w.get('HUDName', '').strip() in ('REPR-20', 'T75 SFAW')}
+    ok(len(rw) == 2 and abs(rate(rw['REPR-20']) - 17) < 0.01 and abs(rate(rw['T75 SFAW']) / 60 * 2.4 - 1.35) < 0.001, ('REPR-20 card rate 17 (Tim 9 Dec), T75 SFAW DPS 1.35', rw))
     m41 = [w for w in t['WeaponsJson'].values() if w and w['Id'] >= 2900000 and w.get('HUDName', '').strip() == 'M32K1 76mm']
     ok(m41 and all(w['CanShootOnTheMove'] is False for w in m41) and t['WeaponsJson'][321]['CanShootOnTheMove'] is True, ('M41D M32K1 stops to fire; PT-76 321 still fires on the move', [(w['Id'], w['CanShootOnTheMove']) for w in m41]))
     dmr = [w for w in t['WeaponsJson'].values() if w and w['Id'] >= 2900000 and w.get('HUDName', '').strip() == 'T112 DMR']
-    ok(len(dmr) == 1 and abs(rate(dmr[0]) / 60 * 3.1 - 1.0) < 0.001, ('T112 DMR DPS 1.0', dmr))
+    ok(len(dmr) == 1 and abs(rate(dmr[0]) - 17) < 0.01, ('T112 DMR card rate 17 (Tim 9 Dec)', dmr))
     ok([t['Units'][res[c]['unit']]['Cost'] for c in ('ROC SF Snipers', 'ROC SF Snipers M107')] == [50, 65], ('ROC SF Snipers 50 / M107 65', [t['Units'][res[c]['unit']]['Cost'] for c in ('ROC SF Snipers', 'ROC SF Snipers M107')]))
     def _ammo(card, wname): return {r['AmmunitionId'] for r in rows('WeaponAmmunitionsJson', UnitId=res[card]['unit']) if t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() == wname}
     _A = t['AmmunitionsJson']; _r = lambda ids: sorted({(_A[i]['HealthAOERadius'], _A[i]['StressAOERadius']) for i in ids})
@@ -829,14 +831,17 @@ AMMO_ROW = {'T-112': 16, 'REPR-20': 370}
 # gap 3-4 s (16.9/min) -> 16/9 s = 1.778: 600 / 20.0 = 30.0/min.
 # Tim Gery 3 Dec 22:3x (#roc): "Reduced the DPS of the T112 DMR from 1.55/s to 1/s" (round 39 3.1 x 30/min / 60 = 1.55). Round kept;
 # gap 1.778 -> 3.0 s: 600 / (9 x 3.0 + 4) = 19.35/min, x 3.1 / 60 = 1.000 a second. Magazine 10, reload 4 s unchanged.
-WEAPON_EDIT = {'T-112': {'TimeBetweenBurstsMin': 2.62, 'TimeBetweenBurstsMax': 2.62},
-               'T112 DMR': {'Silent': False, 'TimeBetweenBurstsMin': 3.0, 'TimeBetweenBurstsMax': 3.0},
+# Tim Gery 9 Dec 12:0x (#roc): "Change the fire rate of the T91K1 and T112 to 45. ... REPR-20 to 17. ... T112DMR to 17" (card rate, as above).
+# T91K1 / T-112: mag 30, reload 4: gap -> 36/29 = 1.2414 s: 1800 / (29 x 1.2414 + 4) = 45.0/min (T-112 0.90 a second, T91K1 1.125).
+# REPR-20 / T112 DMR: mag 10, reload 4: gap -> (600/17 - 4)/9 = 3.4771 s: 600 / (9 x 3.4771 + 4) = 17.0/min (DMR 3.1 x 17 / 60 = 0.878 a second).
+WEAPON_EDIT = {'T-112': {'TimeBetweenBurstsMin': 1.2414, 'TimeBetweenBurstsMax': 1.2414},
+               'T112 DMR': {'Silent': False, 'TimeBetweenBurstsMin': 3.4771, 'TimeBetweenBurstsMax': 3.4771},
                # Tim Gery 2 Dec 23:0x (#roc): "Adjusted the DPS of the T91K1 from 0.4/s to 0.45/s" (card 0.375: SF round 357 1.5, a shot every 4 s,
                # 60*30/(29*4+4) = 15/min). Round kept; gap 4.0 -> 96/29 = 3.3103 s: 60*30/(29*3.3103+4) = 18.0/min, x 1.5 / 60 = 0.45. Own row 2900004.
-               'T91K1': {'TimeBetweenBurstsMin': 3.3103, 'TimeBetweenBurstsMax': 3.3103},
+               'T91K1': {'TimeBetweenBurstsMin': 1.2414, 'TimeBetweenBurstsMax': 1.2414},
                # Tim Gery 3 Dec 10:2x (#roc): "Changed the Rate of Fire for the REPR20 ... to 24" (card 16.9: mag 10, gap 3-4 s, reload 4). Gap -> 21/9 s:
                # 600 / (9 x 2.3333 + 4) = 24.0/min (round 370, HUDMultiplier 1). Own row 2900005.
-               'REPR-20': {'TimeBetweenBurstsMin': 2.3333, 'TimeBetweenBurstsMax': 2.3333},
+               'REPR-20': {'TimeBetweenBurstsMin': 3.4771, 'TimeBetweenBurstsMax': 3.4771},
                # Tim Gery 3 Dec 10:2x: "Increased the DPS of the T75SFAW ... from 1.1/s to 1.35/s" (calc 1.16: round 360 2.4, mag 30, gap 2 s, reload 4:
                # 30/62 x 2.4). Gap -> 1.7011 s: 30 / (29 x 1.7011 + 4) x 2.4 = 1.350 a second; card rate 87 -> 101/min (x HUDMultiplier 3). Own row 2900015.
                'T75 SFAW': {'TimeBetweenBurstsMin': 1.7011, 'TimeBetweenBurstsMax': 1.7011},
