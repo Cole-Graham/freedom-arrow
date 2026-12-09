@@ -377,6 +377,10 @@ def apply(t, g, ok, rec):
        ('CM-21 seats 12 (Tim 4 Dec); CM-22 keeps the M1064A3 seats', U[_cm21]['InfantrySlots']))
     # Tim Gery 5 Dec 04:4x: SF Section 7 men; every transport it had (CM-21, CM-32/33/34, AAV7) still seats it
     _sfs = res['ROC SF Section']
+    _k1 = {t['AmmunitionsJson'][r['AmmunitionId']]['Id'] for r in t['WeaponAmmunitionsJson'].values() if r and r['UnitId'] >= 5000
+           and t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() == 'Kestrel-1'}
+    _k1v = [(t['AmmunitionsJson'][i]['MinimalRange'], t['AmmunitionsJson'][i]['GroundRange'], t['AmmunitionsJson'][i]['LowAltRange'], t['AmmunitionsJson'][i]['TargetType']) for i in _k1]
+    ok(len(_k1) == 1 and _k1v == [(10.0, 200.0, 75.0, 47)], ('Kestrel-1 20-400 m ground, 20-150 m helicopters, infantry target (Tim 9 Dec)', _k1v))
     ok(U[res['ROC SF Section']['unit']]['Cost'] == 75, ('SF Section 75 pts (Tim 5 Dec 06:4x)', U[res['ROC SF Section']['unit']]['Cost']))
     _sfw = sorted((t['WeaponsJson'][r['WeaponId']]['HUDName'].strip(), r['Quantity'] * (t['AmmunitionsJson'][r['AmmunitionId']].get('HUDMultiplier') or 1) * len([m for m in rows('SquadMembersJson', UnitId=_sfs['unit']) if r['WeaponId'] in (m['PrimaryWeaponId'], m['SpecialWeaponId'])]))
                   for r in rows('WeaponAmmunitionsJson', UnitId=_sfs['unit']))
@@ -868,8 +872,13 @@ WEAPON_EDIT = {'T-112': {'TimeBetweenBurstsMin': 4.0, 'TimeBetweenBurstsMax': 4.
 # Tim Gery 30 Nov 06:5x (#roc): "Change Kestrel-1 to affect only vehicles and helicopters": TargetType 47 (the M72 HEDP mask, infantry
 # bit 2 set) -> 45, the vanilla AT-rocket mask (Kestrel-2 / AT4: ground position, vehicle, helicopter, ship; no infantry).
 # Tim Gery 3 Dec 04:5x (#roc): "Change the armor penetration depth of the Kestrel-1 to 350mm" (325 -> 350, close and long range)
+# Tim Gery 9 Dec 14:4x (#roc): "The range of the Kestrel-1 has been adjusted as follows: Range against ground units: 20-400 m; against helicopters:
+# 20-150 m; against low-altitude targets: 20-150 m; Infantry added as a target type." Card m = raw x 2: MinimalRange 0 -> 10 (20 m); GroundRange 200
+# (400 m) and LowAltRange 75 (150 m; helicopters are the low-altitude targets) already the M72A3 round's. TargetType 45 -> 47 (+ infantry bit 2,
+# the M72 HEDP mask again; reverses the 30 Nov vehicles-and-helicopters-only change).
 AMMO_EDIT = {'Kestrel-1': {'HUDName': '66mm HEAT (Kestrel)', 'Damage': 7.0, 'PenetrationAtMinRange': 350.0, 'PenetrationAtGroundRange': 350.0,
-                           'DispersionHorizontalRadius': 1.7, 'DispersionVerticalRadius': 1.7, 'TargetType': 45},
+                           'DispersionHorizontalRadius': 1.7, 'DispersionVerticalRadius': 1.7, 'TargetType': 47,
+                           'MinimalRange': 10.0, 'GroundRange': 200.0, 'LowAltRange': 75.0},
              # ROC checklist 30 Nov: "Kestrel 2 to 600mm penetration" (its own copy of the AT4-CS RS 84mm HEAT round, 450 -> 600)
              'Kestrel-2': {'HUDName': '84mm HEAT (Kestrel-2)', 'PenetrationAtMinRange': 600.0, 'PenetrationAtGroundRange': 600.0},
              'Kestrel ATGM': {'HUDName': 'Kestrel ATGM'}}   # Spike SR stats (10.5 damage, 550 mm, 500 m, direct attack), own round name
