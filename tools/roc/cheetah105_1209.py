@@ -18,7 +18,8 @@ GUN = {'old': 'M68A2 105mm', 'Name': 'ROC MainGun 105 Cheetah XT112', 'HUDName':
        'MagazineReloadTimeMin': 4.0, 'MagazineReloadTimeMax': 5.0}
 # Tim Gery 9 Dec 04:0x (#roc): "The M900A1 round for the Cheetah 105 has been renamed the XT112 105mm APFSDS; its armor-piercing capability is
 # now 400mm at close range and 350mm at long range". Own copy of the MGS M900A1 round (shared with the Stryker MGS).
-APFSDS = {'old': 'M900A1 APFSDS', 'Name': 'ROC Round 105 Cheetah XT112 APFSDS', 'HUDName': 'XT112 105mm APFSDS',
+# Tim Gery 9 Dec 04:1x (#roc): "The M900A1 round for the Cheetah 105 has been renamed the TC113 105mm APFSDS" (was 'XT112 105mm APFSDS').
+APFSDS = {'old': 'M900A1 APFSDS', 'Name': 'ROC Round 105 Cheetah TC113 APFSDS', 'HUDName': 'TC113 105mm APFSDS',
           'PenetrationAtMinRange': 400.0, 'PenetrationAtGroundRange': 350.0}
 NAME, HUD, PARENT, PHUD = 'ROC Cheetah 105', 'Cheetah 105', 24, 'Stryker MGS'
 ARMOR = {'KinArmorFront': 150, 'HeatArmorFront': 400, 'KinArmorSides': 80, 'HeatArmorSides': 80}
