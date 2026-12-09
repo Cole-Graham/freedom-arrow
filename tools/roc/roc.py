@@ -882,9 +882,11 @@ SQUADS = {
     # Tim Gery 3 Dec 04:4x (#roc): "Change the ROC Rifleman T112 ... to carry 5 Kestrel-1": 4 -> 5 carriers, 1 each (MGL-140 + 5 = 6 men)
     # Tim Gery 5 Dec 19:2x (#roc): "ROC Riflemen loadout changed to: 3x T112, 1x T112 DMR, 2x T74, 1x MGL140, 5x Kestrel-1": the T75 man
     # takes a T74 (1200 rounds a man, as the other T74); still 6 men.
-    'ROC Mech. Riflemen T112': (6, 8, [('T-112', 3), ('T112 DMR', 1), ('T74', 2)], [('MGL-140', 1), ('Kestrel-1', 5)],
-                                {'T-112': 1800, 'T112 DMR': 120, 'T74': 2400, 'MGL-140': 120, 'Kestrel-1': 5}),   # Tim Gery 2 Dec 20:5x: DMR 100 -> 120
-    'ROC Mech. Riflemen': (6, 8, [('T91', 4), ('T75', 2)], [('T85', 2), ('M72A4 LAW', 4)], {'T91': 2400, 'T75': 2400, 'T85': 96, 'M72A4 LAW': 4}),
+    # Tim Gery 9 Dec 06:4x (#roc): "Add 1 member to the ROC Riflemen unit, equipped with 1x T91 and 1x M72A4. Add 1 member to the ROC Riflemen
+    # (T112) unit, equipped with 1x T112 and 1x Kestrel-1": both 6 -> 7 men; the new man has 600 rifle rounds (as the others) and one launcher.
+    'ROC Mech. Riflemen T112': (7, 8, [('T-112', 4), ('T112 DMR', 1), ('T74', 2)], [('MGL-140', 1), ('Kestrel-1', 6)],
+                                {'T-112': 2400, 'T112 DMR': 120, 'T74': 2400, 'MGL-140': 120, 'Kestrel-1': 6}),   # Tim Gery 2 Dec 20:5x: DMR 100 -> 120
+    'ROC Mech. Riflemen': (7, 8, [('T91', 5), ('T75', 2)], [('T85', 2), ('M72A4 LAW', 5)], {'T91': 3000, 'T75': 2400, 'T85': 96, 'M72A4 LAW': 5}),
     # Tim Gery 3 Dec 02:2x (#roc): "the Reserve Marine's M72A3 has been changed to the Kestrel-1" (same 3 carriers, 1 each)
     'ROC Reserve Marine': (10, 6, [('M4A1', 7), ('T74', 3)], [('Kestrel-1', 3)], {'M4A1': 3600, 'T74': 3600, 'Kestrel-1': 3}),
     # Tim Gery 3 Dec 02:1x (#roc): "Remove the "Reserver" multi-purpose option ..., retaining only the Kestrel upgrade, and reduce the cost to 45
