@@ -1130,7 +1130,8 @@ DM63_PEN = {'PenetrationAtMinRange': 375 / 375, 'PenetrationAtGroundRange': 300 
 # Tim Gery 4 Dec 01:5x (#roc): "Change the penetration of the KE-W A1 APFSDS to 475mm - 525mm" (525 close / 475 long), replaced by
 # Tim Gery 4 Dec 03:4x (#roc): "update its ammunition penetration values to match those of the M829A1": pen_from copies both penetration
 # fields from the M829A1 APFSDS rows (M1A2 / M1A1HC, which must agree) at build time, so the KE-W A1 follows any later M829A1 change.
-M68_RELOAD = {'MagazineReloadTimeMin': 3.0, 'MagazineReloadTimeMax': 5.0}
+# Tim Gery 9 Dec 04:1x (#roc): "Change the reload time for the CM11, CM12, and M60A3 TTS to 3.5-5 seconds" (was 3-5 s).
+M68_RELOAD = {'MagazineReloadTimeMin': 3.5, 'MagazineReloadTimeMax': 5.0}
 VEH = {
     # Shawn 28 Nov 12:2x: "No weapons for MTWV" (the MTV's self-defence weapon and armour-kit slots go).
     'ROC MTWV': {'drop_options': '.', 'unarmed': True},
