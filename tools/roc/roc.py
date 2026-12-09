@@ -378,6 +378,9 @@ def apply(t, g, ok, rec):
     # Tim Gery 5 Dec 04:4x: SF Section 7 men; every transport it had (CM-21, CM-32/33/34, AAV7) still seats it
     _sfs = res['ROC SF Section']
     ok(U[res['ROC SF Section']['unit']]['Cost'] == 75, ('SF Section 75 pts (Tim 5 Dec 06:4x)', U[res['ROC SF Section']['unit']]['Cost']))
+    _sfw = sorted((t['WeaponsJson'][r['WeaponId']]['HUDName'].strip(), r['Quantity'] * (t['AmmunitionsJson'][r['AmmunitionId']].get('HUDMultiplier') or 1) * len([m for m in rows('SquadMembersJson', UnitId=_sfs['unit']) if r['WeaponId'] in (m['PrimaryWeaponId'], m['SpecialWeaponId'])]))
+                  for r in rows('WeaponAmmunitionsJson', UnitId=_sfs['unit']))
+    ok([w for w, _ in _sfw] == ['APILAS', 'T75 SFAW', 'T91 CQC'] and dict(_sfw)['APILAS'] == 5, ('SF Section T91 CQC x4, T75 SFAW x3, APILAS x5 (Tim 9 Dec)', _sfw))
     print('ROC SF SECTION / FROGMEN CARDS', U[res['ROC SF Section']['unit']]['Cost'], [r['MaxAvailabilityXp0'] for r in rows('SpecializationAvailabilitiesJson', UnitId=res['ROC Marine Frogmen']['unit'])])
     # Tim Gery 5 Dec 06:3x/06:4x: Humvee GMV seats 7; 08:4x: Recon-tab squads only. Every Recon-tab ROC squad of 7 men or fewer may ride it.
     _gmv = U[res['ROC Humvee GMV']['unit']]
@@ -931,8 +934,10 @@ SQUADS = {
     # slots taken by the shotguns and flashbang the other 3 men carry 1 APILAS each (3; 4 does not fit 6 men).
     # Tim Gery 5 Dec 04:4x (#roc): "The SF section has been expanded to 7 members; the new seventh member is equipped with a T75SFAW and an
     # APILAS": 6 -> 7 men, T75 SFAW 2 -> 3 (1200 a man), APILAS 3 -> 4 (1 a carrier). Extras fill men in order, so man 7 (a T75 SFAW) takes the 4th APILAS.
-    'ROC SF Section': (7, 10, [('T91 CQC', 4), ('T75 SFAW', 3)], [('M1014', 2), ('Flashbang', 1), ('APILAS', 4)],
-                       {'T91 CQC': 1920, 'T75 SFAW': 3600, 'M1014': 160, 'Flashbang': 1, 'APILAS': 4}),
+    # Tim Gery 9 Dec 14:4x (#roc): "SF Section weapons and equipment changed to: T91CQC x4, T75SFAW x3, APILAS x5": M1014 x2 and the
+    # flashbang go, APILAS 4 -> 5 (1 a carrier, men 1-5). Same 7 men, same main guns and rounds.
+    'ROC SF Section': (7, 10, [('T91 CQC', 4), ('T75 SFAW', 3)], [('APILAS', 5)],
+                       {'T91 CQC': 1920, 'T75 SFAW': 3600, 'APILAS': 5}),
     'ROC SF Snipers': (3, 8, [('T91K1', 1), ('REPR-20', 1), ('AXMC', 1)], [], {}),
     'ROC SF Snipers M107': (3, 8, [('T91K1', 1), ('REPR-20', 1), ('M107', 1)], [], {}),
     # ASSC (Shawn's equipment sheet: M4A1 / T91 carbines, Remington 870 / Mossberg shotguns, AXMC precision rifle, CQB and hostage rescue):
