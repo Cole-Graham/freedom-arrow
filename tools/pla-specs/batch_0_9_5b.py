@@ -1454,6 +1454,8 @@ if _lsw:
     print('TC-2 SAM',[(x['Id'],x['MaxSpeed'],x['Acceleration'],x['BurnTime']) for x in _t2])
 # ---------- Ground anti-air price cut (Lateralus 5 Dec 21:1x, 'queue it up'; sheet 1yBX69K2). See lateralus/aa_price_1205.py.
 import aa_price_1205;aa_price_1205.apply(t,g,ok,rec)
+# ---------- J-50 ECM 45% -> 50% (Osama 9 Dec 00:3x 'J-50 should be 50% ecm'). See osama_j50_ecm_1209.py.
+import osama_j50_ecm_1209;osama_j50_ecm_1209.apply(t,g,ok,rec)
 # ---------- Ground anti-air prices, second pass (Lateralus 7 Dec, "queue it for rc.5"). See lateralus/aa_price_1207.py.
 import aa_price_1207;aa_price_1207.apply(t,g,ok,rec)
 # ---------- 0.9.12-dev.1 (Lateralus 8 Dec 07:3x): MANPADS squads 4 -> 6 cards; ground ballistic/cruise missile resupply 60 -> 90 s; support-tab HP cap 14.
