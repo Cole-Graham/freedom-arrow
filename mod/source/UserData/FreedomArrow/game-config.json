@@ -4,7 +4,7 @@
   "BuildingDamageFloor": 0.3,
   "BuildingDamagePerSoldier": 0,
   "BuildingCollapseKillPercent": 30,
-  "BuildingHealthMultiplier": 2,
+  "BuildingHealthMultiplier": 1,
   "MinorMobilityMultiplier": 0.4,
   "ShockedMoveSpeed": 0.7,
   "PanickedMoveSpeed": 0.4,
