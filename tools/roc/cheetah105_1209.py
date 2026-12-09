@@ -16,6 +16,10 @@ MK19_TURRETS = {903, 904}
 # MagazineReloadTime 4-5 s (MGS 6-7 s). Its turret 30 and M2 swivel 108 are copied too (as roc.py M41D_FCS), so the MGS keeps the M68A2.
 GUN = {'old': 'M68A2 105mm', 'Name': 'ROC MainGun 105 Cheetah XT112', 'HUDName': 'XT112', 'AutoLoaded': False,
        'MagazineReloadTimeMin': 4.0, 'MagazineReloadTimeMax': 5.0}
+# Tim Gery 9 Dec 04:0x (#roc): "The M900A1 round for the Cheetah 105 has been renamed the XT112 105mm APFSDS; its armor-piercing capability is
+# now 400mm at close range and 350mm at long range". Own copy of the MGS M900A1 round (shared with the Stryker MGS).
+APFSDS = {'old': 'M900A1 APFSDS', 'Name': 'ROC Round 105 Cheetah XT112 APFSDS', 'HUDName': 'XT112 105mm APFSDS',
+          'PenetrationAtMinRange': 400.0, 'PenetrationAtGroundRange': 350.0}
 NAME, HUD, PARENT, PHUD = 'ROC Cheetah 105', 'Cheetah 105', 24, 'Stryker MGS'
 ARMOR = {'KinArmorFront': 150, 'HeatArmorFront': 400, 'KinArmorSides': 80, 'HeatArmorSides': 80}
 COPIES = ('UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
@@ -100,6 +104,14 @@ def apply(t, g, ok, rec):
        and all(W[nw][k] == v for k, v in GUN.items() if k != 'old') and W[gw]['HUDName'].strip() == GUN['old'] and W[gw]['AutoLoaded'] is True
        and (W[gw]['MagazineReloadTimeMin'], W[gw]['MagazineReloadTimeMax']) == (6.0, 7.0) and guns.count('XT112') == 2 and GUN['old'] not in guns,
        (NAME, 'XT112 readback, MGS M68A2 unchanged', guns))
-    rec['roc']['cards'][NAME] = {'gun': {'weapon': nw, 'turret': nt, 'swivel': nk, **{k: v for k, v in GUN.items() if k != 'old'}},'armor': {'row': base, 'was': was, 'now': ARMOR, 'kit_removed': gone[0]['UIName'], 'options_left': [left['UIName']]}, 'weapons': guns, 'station_removed': [o['UIName'] for o in wo],
+    AM = t['AmmunitionsJson']
+    (ap,) = [r for r in rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=nw) if AM[r['AmmunitionId']]['HUDName'].strip() == APFSDS['old']]
+    oa = ap['AmmunitionId']; was_pen = (AM[oa]['PenetrationAtMinRange'], AM[oa]['PenetrationAtGroundRange'])
+    na = g.add('AmmunitionsJson', AM[oa], {k: v for k, v in APFSDS.items() if k != 'old'})
+    g.put('WeaponAmmunitionsJson', ap['Id'], {'AmmunitionId': na})
+    ok(all(AM[na][k] == v for k, v in APFSDS.items() if k != 'old') and AM[oa]['HUDName'].strip() == APFSDS['old']
+       and (AM[oa]['PenetrationAtMinRange'], AM[oa]['PenetrationAtGroundRange']) == was_pen
+       and not any(r['AmmunitionId'] == oa for r in rows('WeaponAmmunitionsJson', UnitId=uid)), (NAME, 'XT112 APFSDS readback, MGS M900A1 unchanged', was_pen))
+    rec['roc']['cards'][NAME] = {'apfsds': {'ammo': na, 'was': was_pen, **{k: v for k, v in APFSDS.items() if k != 'old'}}, 'gun': {'weapon': nw, 'turret': nt, 'swivel': nk, **{k: v for k, v in GUN.items() if k != 'old'}},'armor': {'row': base, 'was': was, 'now': ARMOR, 'kit_removed': gone[0]['UIName'], 'options_left': [left['UIName']]}, 'weapons': guns, 'station_removed': [o['UIName'] for o in wo],
                                  'unit': uid, 'hud': HUD, 'parent': f'{PHUD} ({PARENT})', 'cost': U[uid]['Cost'], 'cards': n, 'options': nopt, 'men': 0}
     return rec['roc']['cards'][NAME]
