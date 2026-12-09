@@ -863,8 +863,10 @@ SQUADS = {
     'ROC DMS Team': (4, 8, [('M4A1', 4)], [('DMS FIM-92K', 2)], {'M4A1': 1800, 'DMS FIM-92K': 6}),   # Tim 3 Dec 00:1x: 2 carriers x 3   # Shawn 28 Nov 19:5x: FA MANPADS standard 6 (Stinger team 2x3, Mech. Riflemen AA 1x6)
     # ROC checklist 30 Nov: "Marine AT replace Javelin with Kestral ATGM (fnf direct fire low AT)": the Javelin carrier and its 2 rounds
     # Tim Gery 3 Dec 02:2x (#roc): Kestrel ATGM "reconfigured to feature two launchers", "A but 2 in total": 2 carriers, 1 missile each (was 1 x 2)
-    'ROC Marine AT': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 2), ('Kestrel-2', 3), ('Kestrel ATGM', 2)],   # Shawn 27 Nov 18:0x: Kestrel-2 = AT4-CS RS data
-                      {'M4A1': 3600, 'T75': 3600, 'M203': 96, 'Kestrel-2': 3, 'Kestrel ATGM': 2}),
+    # Tim Gery 9 Dec 06:4x (#roc): "The machine guns on both the ROC Marine and ROC Marine AT variants have been replaced with the T74. The ROC
+    # Marine AT variant has been upgraded with the addition of an M203": T75 -> T74 (1200 rounds a gunner, as the T75), M203 2 -> 3 (48 each).
+    'ROC Marine AT': (9, 8, [('M4A1', 6), ('T74', 3)], [('M203', 3), ('Kestrel-2', 3), ('Kestrel ATGM', 2)],   # Shawn 27 Nov 18:0x: Kestrel-2 = AT4-CS RS data
+                      {'M4A1': 3600, 'T74': 3600, 'M203': 144, 'Kestrel-2': 3, 'Kestrel ATGM': 2}),
     # the card lists T91 CQC x6 and M1014 x2 on 6 men: as the vanilla parent, 4 rifles + 2 shotguns; the flashbang takes one LAW slot
     # Tim Gery 5 Dec 06:1x (#roc): "Adjust the Marine Frogmen CQC unit to 7 personnel, with the following weapon loadout: 5x T91CQC, 2x MGL140,
     # 2x M1014, and 5x M72A10": 6 -> 7 men, T91 CQC 4 -> 5 (480 a man), MGL-140 added as 2 extras (120 a launcher, as the Riflemen T112),
@@ -877,7 +879,7 @@ SQUADS = {
                            {'T91K1': 1440, 'REPR-20': 200, 'M107': 40}),   # Shawn 28 Nov 19:5x: M107 60 -> 40, the FA M107 count
     # Shawn 28 Nov 21:5x: 'equip one of its existing rifles with an UGL': M203 2 -> 3 (the one man without a launcher; 48 grenades each).
     # ROC checklist 30 Nov: "Marines split, Multipurpose replace Kestrel 1 with APILAS" (the base Marine loadout; same 6 carriers)
-    'ROC Marine': (9, 8, [('M4A1', 6), ('T75', 3)], [('M203', 3), ('APILAS', 6)], {'M4A1': 3600, 'T75': 3600, 'M203': 144, 'APILAS': 6}),
+    'ROC Marine': (9, 8, [('M4A1', 6), ('T74', 3)], [('M203', 3), ('APILAS', 6)], {'M4A1': 3600, 'T74': 3600, 'M203': 144, 'APILAS': 6}),   # Tim 9 Dec 06:4x: T75 -> T74
     # Tim Gery 2 Dec: one T-112 -> T112 DMR (100 rounds a man, as the REPR-20); T-112 stays 600 a man
     # Tim Gery 3 Dec 04:4x (#roc): "Change the ROC Rifleman T112 ... to carry 5 Kestrel-1": 4 -> 5 carriers, 1 each (MGL-140 + 5 = 6 men)
     # Tim Gery 5 Dec 19:2x (#roc): "ROC Riflemen loadout changed to: 3x T112, 1x T112 DMR, 2x T74, 1x MGL140, 5x Kestrel-1": the T75 man
