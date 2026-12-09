@@ -46,7 +46,7 @@ public sealed partial class Prototype
     static void OverpressureShell(Entity shell){hitShell=shell;hitShellSet=true;}
     static T EnumOf<T>(T _,int v) where T:struct,Enum=>(T)(object)v;   // was in HeSplit.cs; LaserArmour uses it
     static float OpShare(float p,float a)=>p*p/(p*p+a*a);
-    const float OpHeatShare=0.25f;
+    const float OpHeatShare=0.10f;   // 0.25 in 0.9.12-dev.2; 0.10 from dev.3 (Lateralus 9 Dec 2026 00:2x "Lets go with option B")
     // OpHeatShare x HEAT + KE of one face (ArmorTargeted HEAT = 2, KE = 1)
     static float OpBasis(Units data,Ammunitions a,ArmorSides side)=>OpHeatShare*BattleSystemHelpers.GetArmorBySideAndType(data,a.ArmorTargeted,side)+BattleSystemHelpers.GetArmorBySideAndType(data,EnumOf(a.ArmorTargeted,1),side);
     static int opBasisLogged;

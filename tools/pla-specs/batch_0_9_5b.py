@@ -1467,6 +1467,8 @@ import mtl30_1208;mtl30_1208.apply(t,g,ok,rec)
 import overpressure_rework_1208;overpressure_rework_1208.apply(t,g,ok,rec)
 # ---------- 0.9.12-dev.2 (Lateralus 8 Dec 17:5x, from his Calculator): overpressure radius x2. See lateralus/overpressure_x2_1208.py; 25% HEAT + KE basis in OverpressureBlend.cs.
 import overpressure_x2_1208;overpressure_x2_1208.apply(t,g,ok,rec)
+# ---------- 0.9.12-dev.3 (Lateralus 9 Dec 00:2x 'Lets go with option B'): artillery overpressure ring x2 again (+ 10% HEAT basis in OverpressureBlend.cs). See lateralus/overpressure_arty_x2_1209.py.
+import overpressure_arty_x2_1209;overpressure_arty_x2_1209.apply(t,g,ok,rec)
 # ---------- 0.9.12-dev.2 (Lateralus 8 Dec 21:2x): overpressure + blast radius by yield for the 36 other HE rounds. See lateralus/overpressure_other_1208.py.
 import overpressure_other_1208;overpressure_other_1208.apply(t,g,ok,rec)
 # ---------- 0.9.12-dev.2 (Lateralus 8 Dec 22:0x 'lets test the LY-1 fix'): LY-1 pulse without its proximity fuse. See lateralus/ly1_nofuse_1208.py.
