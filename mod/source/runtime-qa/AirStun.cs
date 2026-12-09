@@ -92,12 +92,25 @@ static class AirStun
         try
         {
             if(!target.IsAlive||!target.Has<UnitComponent>())return;
-            var type=NativeEcs.Read<UnitComponent>(target).UnitData?.Type??UnitType.None;
-            if(type!=UnitType.Aircraft&&type!=UnitType.Helicopter)return;
+            if(!Stunnable(NativeEcs.Read<UnitComponent>(target).UnitData))return;
             if(!trackedMissiles.Add(Key(missile)))return;
             missiles.Add(new Missile{M=missile,Target=target,Ammo=ammo,Damage=damage,Hp=Health(target)});
         }
         catch(Exception x){Fail(x);}
+    }
+    // Transport planes are never stunned (Lateralus 9 Dec 2026 15:4x, thread 1568104480459722894: "exempt planes with transport rows"): a stun
+    // pauses the plane's orders, and the airdrop is an order (AirdropCommand), so a stunned C-130 could drop late or overshoot. Transport
+    // planes are the aircraft with infantry seats (C-130J/HE/KC/MC, C-17, IL-76MD, An-26, AN-72P, C-27J, Y-20/Y-20B, Y-8; role 163);
+    // combat planes have none. Helicopters, transport ones included, keep the stun.
+    static readonly HashSet<string> exemptLogged=new();
+    static bool Stunnable(Il2CppBrokenArrow.DataBase.Models.Units data)
+    {
+        var type=data?.Type??UnitType.None;
+        if(type==UnitType.Helicopter)return true;
+        if(type!=UnitType.Aircraft)return false;
+        if(data.InfantrySlots<=0)return true;
+        if(exemptLogged.Count<20&&exemptLogged.Add(data.Name??"?"))MelonLogger.Msg($"FREEDOM_ARROW_AIR_STUN exempt transport plane {data.Name} ({data.InfantrySlots} seats)");
+        return false;
     }
     public static void Tick()
     {
@@ -110,8 +123,7 @@ static class AirStun
             while(direct.TryDequeue(out var d))
             {
                 var t=d.target;if(!t.IsAlive||!t.Has<UnitComponent>())continue;
-                var type=NativeEcs.Read<UnitComponent>(t).UnitData?.Type??UnitType.None;
-                if(type!=UnitType.Aircraft&&type!=UnitType.Helicopter)continue;
+                if(!Stunnable(NativeEcs.Read<UnitComponent>(t).UnitData))continue;
                 directAt[Key(t)]=now;
                 Hit(new Missile{Target=t,Ammo=d.ammo,Damage=d.baseDamage},d.damage,now,"hit");
             }
