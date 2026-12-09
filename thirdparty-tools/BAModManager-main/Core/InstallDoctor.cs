@@ -70,10 +70,11 @@ public static class InstallDoctor
             }
         }
 
-        // Other gameplay mods that are turned on
+        // Other gameplay mods that are turned on. Freedom Arrow's own DLLs from the Models & music files (FAModels, FAMusic,
+        // FAUnitAnimationPivots) are not in the gameplay file list, so they are matched by name (Lateralus 8 Dec 2026, QQ FA-129).
         var modsDir = Path.Combine(gameDir, "Mods");
         var others = Directory.Exists(modsDir)
-            ? Directory.GetFiles(modsDir, "*.dll").Select(Path.GetFileName).Where(n => n != null && !allowed.Contains(n!)).Cast<string>().ToList()
+            ? Directory.GetFiles(modsDir, "*.dll").Select(Path.GetFileName).Where(n => n != null && !allowed.Contains(n!) && !ForeignMods.IsFreedomArrowDll(n!)).Cast<string>().ToList()
             : new List<string>();
         if (others.Count > 0 && manifests.Length > 0)
             found.Add(new(false, T("Other mods are turned on: {0}", string.Join(", ", others)),
