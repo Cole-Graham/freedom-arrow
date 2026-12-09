@@ -6,7 +6,6 @@ Some Freedom Arrow loading screens are AI re-paintings built around real photogr
 - **T-14 Armata** (FA_RU_LOADING_12_t14_armata): "T-14 Armata (27053434067).jpg" by Dmitriy Fomin, CC BY 2.0.
 - **T-15 Armata** (FA_RU_LOADING_13_t15_armata_ifv): built around a reference photo supplied by the team (19 Nov 2026); photographer not yet identified.
 - **Su-47 Berkut** (FA_RU_LOADING_11_su47_berkut): "Sukhoi Su-47 in formation, 2005.jpg" by Sergey Krivchikov, GFDL 1.2.
-- **F-35A** (FA_US_LOADING_12_f35a): newly generated; USAF public-domain photos and the F-35A three-view drawing on Commons were used as shape references only.
 
 - **Object 640 Black Eagle** (FA_RU_LOADING_14_black_eagle): built around a reference image supplied by the team (19 Nov 2026); photographer not identified.
 - **Su-75 Checkmate** (FA_RU_LOADING_15_su75_checkmate): "Sukhoi S-75 Checkmate mockup side at Dubai Air Show 2021.jpg" by Mztourist, CC BY-SA 4.0.
@@ -25,3 +24,4 @@ The images derived from the GFDL 1.2 photo (Su-47) and the CC BY-SA 4.0 photos (
 - 2026-11-19 11:4x PST (America/Los_Angeles) — Credits are now also drawn on the images, bottom-left.
 - 2026-11-19 11:5x PST (America/Los_Angeles) — T-15 rebuilt around the team-supplied reference photo; its Wikimedia credit removed.
 - 2026-11-19 23:42 PST (America/Los_Angeles) — Added seven new-unit loading screens (Black Eagle, Su-75, T-80BVM, XM30 + M10, B-21, YF-23 + F-22A, M10) for the 0.9.2-dev.5 batch.
+- 2026-12-09 00:43 PST (America/Los_Angeles) — Osama removed 11 screens (all 7 China, T-90M steppe, 73 Easting, F-22 Symbiote, F-35A); F-35A credit removed. 12 remain.
