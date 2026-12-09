@@ -57,7 +57,7 @@ CARDS = {
     'ROC Marine Frogmen': ('Marine Frogmen', 61, 'Force Recon', 90),
     'ROC Marine': ('ROC Marines', 62, 'Troopers AT', 80),
     'ROC Mech. Riflemen T112': ('ROC Riflemen T112', 57, 'Mech. Riflemen', 60),
-    'ROC Mech. Riflemen': ('ROC Riflemen', 57, 'Mech. Riflemen', 50),   # Tim Gery 2 Dec (#roc): card names "ROC Riflemen" / "ROC Marines" (keys kept so IDs stay)
+    'ROC Mech. Riflemen': ('ROC Riflemen', 57, 'Mech. Riflemen', 60),   # Tim Gery 9 Dec 06:5x: T112 squad is the standard, 50 -> 60 (the T112 loadout price). Tim Gery 2 Dec (#roc): card names "ROC Riflemen" / "ROC Marines" (keys kept so IDs stay)
     'ROC Reserve Marine': ('Reserve Marine', 407, 'Reserve Marines', 45),
     'ROC Reserver': ('Reserver', 407, 'Reserve Marines', 45),
     'ROC Reserver Kestrel': ('Reserver Kestrel', 407, 'Reserve Marines', 50),
@@ -167,7 +167,7 @@ VARIANTS = [('ROC CM-32', 'M2 Browning', 9, [('ROC CM-33', 'T91 40mm AGL', 10), 
 # Tim Gery 2 Dec 20:3x: M2 only. The slot is still made, then removed (apply), so the option IDs after it do not move (saved decks keep them).
 VARIANTS_OFF = {'ROC CM-32'}
 # Tim Gery 3 Dec 02:1x: the Reserver keeps one loadout (Kestrel, now its base squad), so its Squad loadout slot goes the same way (removed last).
-LOADOUT_OFF = {'ROC Reserver', 'ROC FGM-148 Team'}
+LOADOUT_OFF = {'ROC Reserver', 'ROC FGM-148 Team', 'ROC Mech. Riflemen'}   # Tim Gery 9 Dec 06:5x: Riflemen = T112 only
 # Tim Gery 3 Dec 02:2x (#roc): "Kestrel ATGM Team changed to 60 points; FGM-148 Team remains at 90 points", then "B" (two separate cards):
 # a loadout option cannot cost less than its base (-30), so the Kestrel ATGM Team leaves the FGM-148 Team's loadout slot (LOADOUT_OFF) and
 # becomes its own card again: (base it was merged into, new price). Done last in apply, after the merge, so no earlier ROC ID moves; it gets
@@ -888,7 +888,10 @@ SQUADS = {
     # (T112) unit, equipped with 1x T112 and 1x Kestrel-1": both 6 -> 7 men; the new man has 600 rifle rounds (as the others) and one launcher.
     'ROC Mech. Riflemen T112': (7, 8, [('T-112', 4), ('T112 DMR', 1), ('T74', 2)], [('MGL-140', 1), ('Kestrel-1', 6)],
                                 {'T-112': 2400, 'T112 DMR': 120, 'T74': 2400, 'MGL-140': 120, 'Kestrel-1': 6}),   # Tim Gery 2 Dec 20:5x: DMR 100 -> 120
-    'ROC Mech. Riflemen': (7, 8, [('T91', 5), ('T75', 2)], [('T85', 2), ('M72A4 LAW', 5)], {'T91': 3000, 'T75': 2400, 'T85': 96, 'M72A4 LAW': 5}),
+    # Tim Gery 9 Dec 06:5x (#roc): "ROC Riflemen will retain only the T112 configuration; the T112 will be the standard": the base card now
+    # carries the T112 squad (as the Reserver, 3 Dec) and its loadout slot goes (LOADOUT_OFF). Was 5 T91, 2 T75, 2 T85, 5 M72A4 LAW.
+    'ROC Mech. Riflemen': (7, 8, [('T-112', 4), ('T112 DMR', 1), ('T74', 2)], [('MGL-140', 1), ('Kestrel-1', 6)],
+                           {'T-112': 2400, 'T112 DMR': 120, 'T74': 2400, 'MGL-140': 120, 'Kestrel-1': 6}),
     # Tim Gery 3 Dec 02:2x (#roc): "the Reserve Marine's M72A3 has been changed to the Kestrel-1" (same 3 carriers, 1 each)
     'ROC Reserve Marine': (10, 6, [('M4A1', 7), ('T74', 3)], [('Kestrel-1', 3)], {'M4A1': 3600, 'T74': 3600, 'Kestrel-1': 3}),
     # Tim Gery 3 Dec 02:1x (#roc): "Remove the "Reserver" multi-purpose option ..., retaining only the Kestrel upgrade, and reduce the cost to 45
