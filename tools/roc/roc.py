@@ -463,7 +463,7 @@ def apply(t, g, ok, rec):
     t112 = [w for w in t['WeaponsJson'].values() if w and w['Id'] >= 2900000 and w.get('HUDName', '').strip() in ('T-112', 'T112')]
     ok(len(t112) == 1 and abs(rate(t112[0]) - 45) < 0.01, ('T-112 card rate 45 (Tim 9 Dec)', [(w['Id'], w['HUDName'], rate(w)) for w in t112]))
     rw = {w['HUDName'].strip(): w for w in t['WeaponsJson'].values() if w and w['Id'] >= 2900000 and w.get('HUDName', '').strip() in ('REPR-20', 'T75 SFAW')}
-    ok(len(rw) == 2 and abs(rate(rw['REPR-20']) - 17) < 0.01 and abs(rate(rw['T75 SFAW']) / 60 * 2.4 - 1.35) < 0.001, ('REPR-20 card rate 17 (Tim 9 Dec), T75 SFAW DPS 1.35', rw))
+    ok(len(rw) == 2 and abs(rate(rw['REPR-20']) - 17) < 0.01 and abs(rate(rw['T75 SFAW']) * 3 - 87) < 0.01, ('REPR-20 card rate 17, T75 SFAW card rate 87 (Tim 9 Dec)', rw))
     m41 = [w for w in t['WeaponsJson'].values() if w and w['Id'] >= 2900000 and w.get('HUDName', '').strip() == 'M32K1 76mm']
     ok(m41 and all(w['CanShootOnTheMove'] is False for w in m41) and t['WeaponsJson'][321]['CanShootOnTheMove'] is True, ('M41D M32K1 stops to fire; PT-76 321 still fires on the move', [(w['Id'], w['CanShootOnTheMove']) for w in m41]))
     dmr = [w for w in t['WeaponsJson'].values() if w and w['Id'] >= 2900000 and w.get('HUDName', '').strip() == 'T112 DMR']
@@ -844,7 +844,9 @@ WEAPON_EDIT = {'T-112': {'TimeBetweenBurstsMin': 1.2414, 'TimeBetweenBurstsMax':
                'REPR-20': {'TimeBetweenBurstsMin': 3.4771, 'TimeBetweenBurstsMax': 3.4771},
                # Tim Gery 3 Dec 10:2x: "Increased the DPS of the T75SFAW ... from 1.1/s to 1.35/s" (calc 1.16: round 360 2.4, mag 30, gap 2 s, reload 4:
                # 30/62 x 2.4). Gap -> 1.7011 s: 30 / (29 x 1.7011 + 4) x 2.4 = 1.350 a second; card rate 87 -> 101/min (x HUDMultiplier 3). Own row 2900015.
-               'T75 SFAW': {'TimeBetweenBurstsMin': 1.7011, 'TimeBetweenBurstsMax': 1.7011},
+               # Tim Gery 9 Dec 12:0x (#roc): "Change the rate of fire of the T75SFAW to 87": gap 1.7011 -> 2.0024 s: 3 x 1800 / (29 x 2.0024 + 4)
+               # = 87.0/min on the card (back near the donor's 2.0 s, 87.1); 30 / 62.07 x 2.4 = 1.16 a second.
+               'T75 SFAW': {'TimeBetweenBurstsMin': 2.0024, 'TimeBetweenBurstsMax': 2.0024},
                # Tim Gery 3 Dec 00:1x (#roc): "DMS FIM92K has been renamed FIM92K" (shown name only; the key below stays 'DMS FIM-92K').
                'DMS FIM-92K': {'HUDName': 'FIM-92K'}}
 # Tim Gery 30 Nov 06:5x (#roc): "Change Kestrel-1 to affect only vehicles and helicopters": TargetType 47 (the M72 HEDP mask, infantry
