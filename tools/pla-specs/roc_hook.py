@@ -50,6 +50,9 @@ def apply(t,g,ok,rec,recheck,version):
             # Mirage 2000-5 card turn radius 600 (Tim Gery 5 Dec 23:0x #roc): tools/roc/mirage_turn_1205.py, after every other ROC row.
             _mt=importlib.util.spec_from_file_location('roc_mirage_turn',ROC.with_name('mirage_turn_1205.py'));mt=importlib.util.module_from_spec(_mt);_mt.loader.exec_module(mt)
             mt.apply(t,g,ok,rec)
+            # Cheetah 105: a copy of the Stryker MGS in the ROC spec (Tim Gery 9 Dec 02:2x #roc): tools/roc/cheetah105_1209.py, after every other ROC row.
+            _ch=importlib.util.spec_from_file_location('roc_cheetah105',ROC.with_name('cheetah105_1209.py'));ch=importlib.util.module_from_spec(_ch);_ch.loader.exec_module(ch)
+            print('ROC CHEETAH 105',ch.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
