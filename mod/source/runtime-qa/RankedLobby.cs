@@ -64,36 +64,18 @@ static partial class RankedMenu
     }
     static bool SettingsLocked(MethodBase __originalMethod){try{return !RankedRefuses(__originalMethod.DeclaringType?.Name+"."+__originalMethod.Name);}catch{return true;}}
     static bool RankedBlocks(){if(!InRankedLobby)return true;MelonLogger.Msg("FREEDOM_ARROW_RANKED_LOBBY launch/ready button ignored: automatic in ranked");return false;}
-    // the card's fields (ArrowQueue 0.10.31 LobbyCard): _card, _small, _big, _details, _btn
-    static FieldInfo fCard,fSmall,fBig,fDetails,fBtn;static bool cardShown;
-    static float cardPumpedAt;
+    // Lateralus 9 Dec 2026: "we wanted to hide the arrowqueue card because its useless for most lobbies, we should just design our own UI
+    // for the countdown" - RankedPanel.cs draws the ranked status; the card is hidden in ranked unless it shows a map download (MapDownload.Text).
+    static FieldInfo fCard,fMapDownload;
     static void CardPumped()
     {
-        cardShown=false;cardPumpedAt=Time.unscaledTime;
         if(!InRankedLobby)return;
         try
         {
-            var t=AccessTools.TypeByName("ArrowQueue.LobbyCard");
-            fCard??=AccessTools.Field(t,"_card");fSmall??=AccessTools.Field(t,"_small");fBig??=AccessTools.Field(t,"_big");fDetails??=AccessTools.Field(t,"_details");fBtn??=AccessTools.Field(t,"_btn");
-            var card=fCard.GetValue(null) as GameObject;if(card==null||card.WasCollected||!card.activeInHierarchy)return;
-            int left=Mathf.Max(0,Mathf.CeilToInt(phaseEndAt-Time.unscaledTime));
-            (fSmall.GetValue(null) as Il2CppTMPro.TextMeshProUGUI)?.SetText("RANKED "+rankedFormat.ToUpperInvariant());
-            (fBig.GetValue(null) as Il2CppTMPro.TextMeshProUGUI)?.SetText(phase switch{"join"=>"PLAYERS JOINING","deck"=>"PICK YOUR DECK","reveal"=>"DECKS REVEALED",_=>"LAUNCHING"});
-            (fDetails.GetValue(null) as Il2CppTMPro.TextMeshProUGUI)?.SetText(phase switch{"join"=>"waiting for every player","deck"=>$"{left} s left · enemy decks are hidden","reveal"=>$"launching in {left} s",_=>"the match starts automatically"});
-            var btn=fBtn.GetValue(null) as GameObject;if(btn!=null&&btn.activeSelf)btn.SetActive(false);
-            // Lateralus 2 Dec 2026 13:4x: "the 'ready up' section is irrelevant in ranked, it should just be replaced by the status/countdown
-            // section". The game's top panel (Pending / READY UP / Players ready n/n) is faded out (HideManual) and the card takes its place:
-            // same centre and width, top edges level. ArrowQueue places the card again on every pump, so outside ranked it is back on its own.
-            var top=UnityEngine.Object.FindObjectOfType<NetworkStatusTopPanel>();var tr=top==null?null:top.GetComponent<RectTransform>();var cr=card.GetComponent<RectTransform>();
-            if(tr!=null&&cr!=null)
-            {
-                var c=new Vector3[4];tr.GetWorldCorners(c);   // 0 bottom-left, 1 top-left, 2 top-right
-                float wWorld=c[2].x-c[1].x,sx=cr.lossyScale.x>0?cr.lossyScale.x:1f;
-                cr.pivot=new Vector2(0.5f,1f);
-                cr.sizeDelta=new Vector2(Mathf.Max(300f,wWorld/sx),cr.sizeDelta.y);
-                cr.position=new Vector3((c[1].x+c[2].x)/2f,c[1].y,cr.position.z);
-            }
-            cardShown=true;
+            fCard??=AccessTools.Field(AccessTools.TypeByName("ArrowQueue.LobbyCard"),"_card");
+            fMapDownload??=AccessTools.Field(AccessTools.TypeByName("ArrowQueue.MapDownload"),"Text");
+            if(fMapDownload?.GetValue(null) is string dl&&dl.Length>0)return;   // a map download in progress keeps the card
+            var card=fCard?.GetValue(null) as GameObject;if(card!=null&&!card.WasCollected&&card.activeSelf)card.SetActive(false);
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED_LOBBY card: "+e.Message);fCard=null;}
     }
@@ -191,14 +173,10 @@ static partial class RankedMenu
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED_LOBBY: "+e.Message);}
     }
     // small banner over the lobby while the phases run
+    // plain fallback, only if the ranked panel (RankedPanel.cs) failed this session
     static void LobbyBanner()
     {
-        if(lobbyMatch.Length==0||phase.Length==0)return;
-        // Lateralus 9 Dec 2026, "the 60 second timer is missing": cardShown stayed true once ArrowQueue stopped pumping its card (it shows the
-        // card only while its search view is hosting / in_lobby), so neither the card nor this banner showed. The card counts only if it was
-        // pumped in the last 0.5 s and is on screen now.
-        if(cardShown&&Time.unscaledTime-cardPumpedAt<0.5f)
-            try{var g=fCard?.GetValue(null) as GameObject;if(g!=null&&!g.WasCollected&&g.activeInHierarchy)return;}catch{}
+        if(!panelBroken||lobbyMatch.Length==0||phase.Length==0)return;
         int left=Mathf.Max(0,Mathf.CeilToInt(phaseEndAt-Time.unscaledTime));
         string text=phase switch{"join"=>"RANKED · waiting for every player to join the lobby",
             "deck"=>$"RANKED · pick your deck: {left} s · enemy decks are hidden",

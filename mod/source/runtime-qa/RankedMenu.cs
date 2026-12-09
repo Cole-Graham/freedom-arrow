@@ -312,7 +312,7 @@ static partial class RankedMenu
     // a reconnect is a new hub session: send the deck at once (the hub keeps it per player since 22 Nov, but older hubs did not)
     public static void Tick()
     {
-        try{var t=Time.unscaledTime;DeckGateCompat();HoldRotation();LobbyTick(t);ResultTick(t);PlayLayoutTick(t);CardsTick(t);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED tick: "+e.Message);}
+        try{var t=Time.unscaledTime;DeckGateCompat();HoldRotation();LobbyTick(t);PanelTick();ResultTick(t);PlayLayoutTick(t);CardsTick(t);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED tick: "+e.Message);}
         PageTick();
         if(open&&(UnityEngine.SceneManagement.SceneManager.GetActiveScene().name!="Hangar_Scene"))Close("menu scene left");
         if(open)try{if(pInLobby.GetValue(null) is true)Close("joined a lobby");}catch{}
