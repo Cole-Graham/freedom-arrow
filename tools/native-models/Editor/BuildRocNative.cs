@@ -8,16 +8,17 @@ using UnityEditor.AddressableAssets; using UnityEditor.AddressableAssets.Setting
 
 namespace FANative {
 public static class BuildRocNative {
-    // body address, body template, turret address, turret template, battle .fam + lighter levels
-    static readonly (string addr, string body, string taddr, string turret, string[] fams)[] Units = {
-        ("FA/ROC/CM11", "Assets/Rip/Resources_moved/ModelPrefabs/US/US_M60.prefab",
-         "FA/ROC/CM11_TURRET", "Assets/Rip/Resources_moved/ModelPrefabs/US/Turrets/US_M60/US_M60_A1.prefab",
-         new[]{"m_roc_cm11_lo_static.fam","m_roc_cm11_lo_static_l1.fam","m_roc_cm11_lo_static_l2.fam"}),
-    };
+    // Build list: units-config.json (mkconfig.py: roc-units.json + the ripped templates). One body prefab per unit, one stripped turret prefab
+    // per ROC-only turret row. yaw/scale/offset/dustPoint are the FAModels entry's holder transform, baked into the meshes here.
+    [Serializable] class TurretCfg { public int id; public string template, address; }
+    [Serializable] class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; }
+    [Serializable] class Config { public UnitCfg[] units; }
+    static Config Cfg => JsonUtility.FromJson<Config>(File.ReadAllText(Environment.GetEnvironmentVariable("FA_UNITS") ?? "/home/sam/ba-native/units-config.json"));
     const string OUT = "Assets/FA/ROC";
     static string IN => Environment.GetEnvironmentVariable("FA_IN") ?? "/home/sam/ba-native/in/roc";
 
-    [Serializable] class MatP { public float metallic, smoothness, cutoff = 0.5f; public string alpha = "OPAQUE"; }
+    [Serializable] class MatP { public string key; public float metallic, smoothness, cutoff = 0.5f, opacity = 1f; public string alpha = "OPAQUE"; public bool clearGlass, preserveSpecular; public float[] metallicRemap, smoothnessRemap, emissive; }
+    [Serializable] class MatList { public MatP[] items; }
     [Serializable] class MatEntry { public string key; public MatP val; }
 
     public static void Run() {
@@ -25,6 +26,7 @@ public static class BuildRocNative {
         FixTemplateMaterials();
         var settings = AddressableAssetSettingsDefaultObject.GetSettings(true);
         var group = settings.FindGroup("FA_ROC") ?? settings.CreateGroup("FA_ROC", false, false, true, null, typeof(BundledAssetGroupSchema), typeof(ContentUpdateGroupSchema));
+        foreach (var old in group.entries.ToList()) group.RemoveAssetEntry(old, false);   // entries of an earlier (aborted) build may name deleted prefabs
         var bs = group.GetSchema<BundledAssetGroupSchema>();
         bs.BundleMode = BundledAssetGroupSchema.BundlePackingMode.PackTogether;
         bs.BundleNaming = BundledAssetGroupSchema.BundleNamingStyle.NoHash;
@@ -42,17 +44,22 @@ public static class BuildRocNative {
         settings.BuiltInBundleNaming = UnityEditor.AddressableAssets.Build.BuiltInBundleNaming.Custom; settings.BuiltInBundleCustomNaming = "fa_roc";
         var dg = settings.DefaultGroup.GetSchema<BundledAssetGroupSchema>();
         if (dg != null) { dg.BuildPath.SetVariableByName(settings, "Remote.BuildPath"); dg.LoadPath.SetVariableByName(settings, "Remote.LoadPath"); }
-        foreach (var u in Units) {
-            string body = BuildBody(u.addr, u.body, u.fams), tur = BuildTurret(u.taddr, u.turret);
-            foreach (var (path, addr) in new[]{(body, u.addr), (tur, u.taddr)}) {
-                var e = settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(path), group, false, false); e.address = addr;
+        bs.BundleMode = BundledAssetGroupSchema.BundlePackingMode.PackSeparately;   // one bundle per model: a unit loads only its own textures
+        var cfg = Cfg; var addrs = new List<string>(); var turretsDone = new HashSet<int>();
+        foreach (var u in cfg.units) {
+            var made = new List<(string path, string addr)> { (BuildBody(u), u.address) };
+            foreach (var t in u.turrets) if (turretsDone.Add(t.id)) made.Add((BuildTurret(t.address, t.template), t.address));
+            foreach (var (path, addr) in made) {
+                var e = settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(path), group, false, false); e.address = addr; addrs.Add(addr);
                 Debug.Log($"FANATIVE entry {addr} -> {path}");
             }
         }
         AssetDatabase.SaveAssets();
+        // The prefab work happened in an untitled scene; Addressables refuses to build with "Unsaved scenes" (9 Dec): start a fresh empty one.
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
         AddressableAssetSettings.CleanPlayerContent(); AddressableAssetSettings.BuildPlayerContent(out var res);
         Debug.Log($"FANATIVE build error='{res.Error}' duration={res.Duration:F1}s");
-        File.WriteAllLines("ServerData/FA_ROC/addresses.txt", Units.SelectMany(u => new[] { u.addr, u.taddr }));
+        File.WriteAllLines("ServerData/FA_ROC/addresses.txt", addrs);
         if (!string.IsNullOrEmpty(res.Error)) EditorApplication.Exit(2);
     }
 
@@ -75,27 +82,49 @@ public static class BuildRocNative {
         go.transform.position = Vector3.zero; go.transform.rotation = Quaternion.identity; return go;
     }
 
-    // Vanilla renderers off the prefab (their bones stay: the animation scripts drive them). The POLY FEW LOD folders go entirely.
+    // Vanilla mesh renderers off the prefab (their bones stay: the animation scripts drive them); particle, trail and line renderers (exhaust,
+    // afterburners) stay. The POLY FEW LOD folders go entirely. Every skin list on the prefab is emptied: they name the removed renderers and the
+    // game's SkinStorageData.CollectRendererMaterials throws on the null keys (CM-11 Armory test 9 Dec 02:22, turret prefab skins).
     static void StripRenderers(GameObject go) {
         foreach (var t in go.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("(POLY FEW)")).ToList()) UnityEngine.Object.DestroyImmediate(t.gameObject);
-        foreach (var r in go.GetComponentsInChildren<Renderer>(true).ToList()) {
+        foreach (var r in go.GetComponentsInChildren<Renderer>(true).Where(r => r is MeshRenderer || r is SkinnedMeshRenderer).ToList()) {
             var mf = r.GetComponent<MeshFilter>(); UnityEngine.Object.DestroyImmediate(r); if (mf) UnityEngine.Object.DestroyImmediate(mf);
         }
+        int cleared = 0;
+        foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>(true)) {
+            if (mb == null) continue;
+            // Skin lists: UnitPrefabRoot.Skins.Data on bodies, and a separate skin component with a top-level Data list on turrets (FPS run A,
+            // 9 Dec 04:11: 148 SkinStorageData null-key errors from turret units) -- any Data array whose entries carry skinsSerializedRefs.
+            var so = new SerializedObject(mb); bool ch = false;
+            foreach (var d in new[] { so.FindProperty("Skins")?.FindPropertyRelative("Data"), so.FindProperty("Data") })
+                if (d != null && d.isArray && d.arraySize > 0 && (d.propertyPath != "Data" || d.GetArrayElementAtIndex(0).FindPropertyRelative("skinsSerializedRefs") != null)) { d.arraySize = 0; cleared++; ch = true; }
+            if (ch) so.ApplyModifiedPropertiesWithoutUndo();
+        }
+        Debug.Log($"FANATIVE {go.name}: vanilla mesh renderers removed, {cleared} skin list(s) cleared");
     }
 
-    static string BuildBody(string addr, string template, string[] fams) {
-        var go = Instantiate(template); StripRenderers(go);
+    static string BuildBody(UnitCfg u) {
+        var go = Instantiate(u.body); StripRenderers(go);
         var root = go.transform.Find("root") ?? go.transform;
+        var off = u.offset != null && u.offset.Length == 3 ? new Vector3(u.offset[0], u.offset[1], u.offset[2]) : Vector3.zero;
+        var H = Matrix4x4.TRS(off, Quaternion.Euler(0, u.yaw, 0), Vector3.one * (u.scale == 0 ? 1 : u.scale));
         var levels = new List<Renderer[]>();
-        for (int L = 0; L < fams.Length; L++) {
+        for (int L = 0; L < u.fams.Length; L++) {
             var lv = new GameObject($"FA_LOD{L}"); lv.transform.SetParent(root, false);
-            levels.Add(ImportFam(Path.Combine(IN, fams[L]), lv.transform, addr.Replace('/', '_') + $"_L{L}"));
+            levels.Add(ImportFam(Path.Combine(IN, u.fams[L]), lv.transform, u.address.Replace('/', '_') + $"_L{L}", H));
         }
         var lg = go.GetComponent<LODGroup>() ?? go.AddComponent<LODGroup>();
         float[] h = { 0.10f, 0.04f, 0.005f };
         lg.SetLODs(levels.Select((r, i) => new LOD(h[Math.Min(i, h.Length - 1)], r)).ToArray()); lg.RecalculateBounds();
+        // FAModels dustPoint: the stand-in's dust_point transforms move to (±x, y, z) in the model's own space, keeping their side.
+        if (u.dustPoint != null && u.dustPoint.Length == 3)
+            foreach (var t in go.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("dust_point"))) {
+                var was = H.inverse.MultiplyPoint3x4(t.position);
+                t.position = H.MultiplyPoint3x4(new Vector3(Mathf.Abs(u.dustPoint[0]) * (was.x < 0 ? -1f : 1f), u.dustPoint[1], u.dustPoint[2]));
+                Debug.Log($"FANATIVE {u.name}: {t.name} -> {t.position}");
+            }
         SetRootRenderers(go, levels.SelectMany(x => x).ToArray());
-        return Save(go, addr);
+        return Save(go, u.address);
     }
 
     static string BuildTurret(string addr, string template) {
@@ -118,13 +147,19 @@ public static class BuildRocNative {
     }
 
     static string Save(GameObject go, string addr) {
+        // Components whose script lives in the game's Assembly-CSharp-firstpass (crew/driver markers, e.g. AH-1W 'Pilot_Helicopter') have no stub
+        // here and Unity refuses to save a prefab with a missing script: removed, and every removal logged.
+        foreach (var t in go.GetComponentsInChildren<Transform>(true)) {
+            int n = GameObjectUtility.RemoveMonoBehavioursWithMissingScript(t.gameObject);
+            if (n > 0) Debug.Log($"FANATIVE {addr}: removed {n} missing-script component(s) on '{t.name}'");
+        }
         string path = $"{OUT}/{addr.Replace('/', '_')}.prefab";
         PrefabUtility.SaveAsPrefabAsset(go, path); UnityEngine.Object.DestroyImmediate(go); return path;
     }
 
     // ---------- FAModels files ----------
-    static Renderer[] ImportFam(string famPath, Transform parent, string tag) {
-        var dir = Path.GetDirectoryName(famPath); var mj = famPath[..^4] + ".mat.json";
+    static Renderer[] ImportFam(string famPath, Transform parent, string tag, Matrix4x4 H) {
+        var dir = Path.GetDirectoryName(famPath); var mj = famPath[..^4] + ".matflat.json";   // flattened .mat.json (flatten in the input step)
         var mats = File.Exists(mj) ? ParseMatJson(File.ReadAllText(mj)) : new Dictionary<string, MatP>();
         var rs = new List<Renderer>(); var br = new BinaryReader(File.OpenRead(famPath));
         if (new string(br.ReadChars(4)) != "FAM1") throw new Exception("not a .fam " + famPath);
@@ -135,8 +170,8 @@ public static class BuildRocNative {
             for (int s = 0; s < ns; s++) {
                 string tex = Str(br); var col = new Color(br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
                 int nv = br.ReadInt32();
-                var pos = new Vector3[nv]; for (int k = 0; k < nv; k++) pos[k] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
-                var nrm = new Vector3[nv]; for (int k = 0; k < nv; k++) nrm[k] = new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
+                var pos = new Vector3[nv]; for (int k = 0; k < nv; k++) pos[k] = H.MultiplyPoint3x4(new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle()));
+                var nrm = new Vector3[nv]; for (int k = 0; k < nv; k++) nrm[k] = H.MultiplyVector(new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle())).normalized;
                 var uv = new Vector2[nv]; for (int k = 0; k < nv; k++) uv[k] = new Vector2(br.ReadSingle(), br.ReadSingle());
                 int ni = br.ReadInt32(); var idx = new int[ni]; for (int k = 0; k < ni; k++) idx[k] = br.ReadInt32();
                 var mesh = new Mesh { name = $"{tag}_{s}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
@@ -153,22 +188,15 @@ public static class BuildRocNative {
         return rs.ToArray();
     }
     static string Str(BinaryReader br) { int n = br.ReadInt32(); return System.Text.Encoding.UTF8.GetString(br.ReadBytes(n)); }
-    static Dictionary<string, MatP> ParseMatJson(string s) {
-        // {"tex|r,g,b,a": {...}, ...} -> JsonUtility cannot read a dictionary: split by top-level entries.
-        var d = new Dictionary<string, MatP>(); int i = 0;
-        while ((i = s.IndexOf('"', i)) >= 0) {
-            int j = s.IndexOf('"', i + 1); string key = s.Substring(i + 1, j - i - 1); int a = s.IndexOf('{', j), b = s.IndexOf('}', a);
-            // inner objects hold one nested array only (emissive), no nested braces
-            d[key] = JsonUtility.FromJson<MatP>(s.Substring(a, b - a + 1)); i = b + 1;
-        }
-        return d;
-    }
+    static Dictionary<string, MatP> ParseMatJson(string s) => JsonUtility.FromJson<MatList>(s).items.ToDictionary(m => m.key, m => m);
     static readonly Dictionary<string, Material> matCache = new();
     static Material Mat(string dir, string tex, Color col, Dictionary<string, MatP> mats) {
         string key = $"{tex}|{col.r:F4},{col.g:F4},{col.b:F4},{col.a:F4}";
         if (matCache.TryGetValue(key, out var cached)) return cached;
         mats.TryGetValue(key, out var p); p ??= new MatP();
-        var m = new Material(Shader.Find("HDRP/Lit")) { name = Path.GetFileNameWithoutExtension(tex) + "_mat" };
+        // Name carries a hash of the key: one texture can serve two materials (F-CK-1 tex1 = body and canopy glass), and a shared name made the
+        // second CreateAsset overwrite the first (9 Dec Armory test: whole F-CK-1 drawn with the glass material).
+        var m = new Material(Shader.Find("HDRP/Lit")) { name = (tex == "" ? "colour" : Path.GetFileNameWithoutExtension(tex)) + "_" + ((uint)key.GetHashCode()).ToString("x8") };
         m.SetColor("_BaseColor", col.gamma);
         string stem = tex.EndsWith(".png") ? tex[..^4] : tex;
         var bc = Fat(dir, stem); if (bc) m.SetTexture("_BaseColorMap", bc);
@@ -176,8 +204,16 @@ public static class BuildRocNative {
         var mk = Fat(dir, stem + "_mask"); if (mk) { m.SetTexture("_MaskMap", mk); m.EnableKeyword("_MASKMAP"); }
         m.SetFloat("_Metallic", p.metallic); m.SetFloat("_Smoothness", p.smoothness);
         if (p.alpha == "MASK") { m.SetFloat("_AlphaCutoffEnable", 1f); m.SetFloat("_AlphaCutoff", p.cutoff); }
-        if (p.alpha == "BLEND" || col.a < 0.99f) { m.SetFloat("_SurfaceType", 1f); m.SetFloat("_BlendMode", 0f); }
-        m.SetFloat("_DoubleSidedEnable", 1f);
+        if (p.clearGlass) { col = new Color(1, 1, 1, Mathf.Clamp01(p.opacity < 1 ? p.opacity : 0.025f)); m.SetColor("_BaseColor", col.gamma); m.SetTexture("_BaseColorMap", null); m.SetFloat("_Smoothness", 0.95f); }
+        if (p.alpha == "BLEND" || col.a < 0.99f || p.clearGlass) {
+            m.SetFloat("_SurfaceType", 1f); m.SetFloat("_BlendMode", 0f);
+            m.SetFloat("_EnableBlendModePreserveSpecularLighting", p.preserveSpecular ? 1f : 0f);
+            if (p.clearGlass) { m.SetFloat("_EnableFogOnTransparent", 0f); m.SetFloat("_TransparentBackfaceEnable", 0f); }
+        }
+        if (p.emissive is { Length: 3 } em && em.Max() > 0) m.SetColor("_EmissiveColor", new Color(em[0], em[1], em[2]) * 1000f);
+        if (mk) { var mr = p.metallicRemap is { Length: 2 } ? p.metallicRemap : new[] { 0f, 1f }; var sr = p.smoothnessRemap is { Length: 2 } ? p.smoothnessRemap : new[] { 0f, 1f };
+                  m.SetFloat("_MetallicRemapMin", mr[0]); m.SetFloat("_MetallicRemapMax", mr[1]); m.SetFloat("_SmoothnessRemapMin", sr[0]); m.SetFloat("_SmoothnessRemapMax", sr[1]); }
+        m.SetFloat("_DoubleSidedEnable", p.clearGlass ? 0f : 1f);
         UnityEditor.Rendering.HighDefinition.HDShaderUtils.ResetMaterialKeywords(m);
         AssetDatabase.CreateAsset(m, $"{OUT}/{m.name}.mat"); matCache[key] = m; return m;
     }

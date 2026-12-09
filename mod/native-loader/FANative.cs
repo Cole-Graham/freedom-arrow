@@ -5,12 +5,13 @@
 // This mod only registers the catalogs with the game's Addressables and gives our materials the game's own HDRP/Lit shader.
 // No Harmony patches. Logs: install, each catalog, each prefab, first error (then it stops), all prefixed "FANATIVE".
 using MelonLoader;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.ResourceManagement.ResourceLocations;
 
-[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.1.2", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.1.3", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 
 namespace FANative;
@@ -29,7 +30,7 @@ public class Mod : MelonMod
     public override void OnInitializeMelon()
     {
         if (!Directory.Exists(NativeDir)) { LoggerInstance.Msg($"FANATIVE installed: no {NativeDir}; nothing to load"); step = Step.Off; return; }
-        LoggerInstance.Msg($"FANATIVE installed 0.1.2: catalogs from {NativeDir} (no Harmony patches)");
+        LoggerInstance.Msg($"FANATIVE installed 0.1.3: catalogs from {NativeDir} (no Harmony patches)");
     }
 
     // Addressables is set up by the game during its first scene; start a few seconds after the first scene loads.
@@ -89,8 +90,10 @@ public class Mod : MelonMod
                         foreach (var r in h.Result.GetComponentsInChildren<Renderer>(true))
                             foreach (var m in r.sharedMaterials)
                             {
-                                if (m == null || m.shader == lit) continue;
-                                m.shader = lit; mats++;
+                                if (m == null) continue;
+                                // 0.1.3: keywords set by the build editor can name a variant the game's HDRP/Lit does not ship (magenta glass, 9 Dec Armory
+                                // test): clear them and let HDRP set them again from the material's own properties and textures.
+                                m.shader = lit; m.shaderKeywords = new Il2CppStringArray(0); mats++;
                                 if (UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(m)) ok++;
                             }
                         keep.Add(h);
