@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.12-dev.1",
+  "version": "0.9.12-dev.2",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.12-dev.1: development build for 0.9.12 on Broken Arrow 27085931. Needs Freedom Arrow — Models and Music 0.2.152.",
+  "description": "Freedom Arrow 0.9.12-dev.2: development build for 0.9.12 on Broken Arrow 27085931: overpressure x2 with HEAT + KE basis, other HE rounds by yield, LY-1 without proximity fuse, ROC and test models. Needs Freedom Arrow — Models and Music 0.2.153.",
   "repo": "Cole-Graham/freedom-arrow"
 }
