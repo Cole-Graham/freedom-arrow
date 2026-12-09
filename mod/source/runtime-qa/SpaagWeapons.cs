@@ -22,6 +22,7 @@ static class SpaagWeapons
 {
     const int MaxLog=200;
     static HashSet<int> ids=new();
+    internal static bool Listed(int id)=>ids.Contains(id);   // BurstDamageRow
     static float idle;
     static bool dpsBroken,refillBroken;
     static int dpsLogged,refillLogged,refills;

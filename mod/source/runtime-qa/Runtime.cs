@@ -233,6 +233,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_PLANE_RETURN_FAILED: not installed; vanilla plane return times. "+e.Message); }
         try { PlaneResupplyCostRow.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_PLANE_RESUPPLY_COST_FAILED: not installed; the line stays visible. "+e.Message); }
+        try { BurstDamageRow.Install(HarmonyInstance); }   // Lateralus 8 Dec 2026: 'Burst Damage' on SPAAG-list weapons
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_BURST_DAMAGE_FAILED: not installed. " + e.Message); }
         try { ModLobbyNoGroup.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MOD_LOBBY_NO_GROUP_FAILED: not installed; the Mod Lobbies page keeps group and search. "+e.Message); }
         try { SmokeGroundFire.Install(HarmonyInstance); }

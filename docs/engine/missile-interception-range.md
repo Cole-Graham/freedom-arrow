@@ -73,6 +73,16 @@ Callers include the target evaluation, shell selection, missile spawn and `IsKin
 - **Levers (proposals, none built):** a terminal-phase speed hook (fast climb and cruise, slower final dive, as the real Kinzhal); per-round interception window for type 300; faster anti-ballistic interceptors (PAC-3, SM-6, HQ-9, S-300/400 class); or a different height profile. Each needs a Skirmish test with SAM engagement logging.
 - The game updated on 1 Dec 2026 (Steam build 27034064); re-check these settings and RVAs after the port.
 
+## Card: "Burst Damage" (BurstDamageRow.cs, 0.9.12, Lateralus 8 Dec 2026)
+
+The card's "Damage per second" is `WeaponHelper.DamagePerSecond = RateOfFireSecond x Ammunitions.Damage` (called from
+`AmmoInfoExpansionPanel.SetMainAmmoStats`). For weapons in `spaag-weapons.json` "weapons" the ammo panel adds "Burst Damage" under it:
+`Ammunitions.Damage x ShotsPerBurst` (a range when Min and Max differ). Interceptable projectiles have 5 HP (projectile-health.json), so the
+number of missiles one burst can kill is `floor(shots / ceil(5 / Damage))`, which is lower than burst damage / 5 when a round does not
+divide 5 (4.0 damage: 2 hits per missile, 7 rounds = 28 damage but 3 missiles). Calculated from the 0.9.12-dev.1 tables, all rounds hitting:
+2A38M 28 (3), M61 20 mm 12 (1), AZP-23 13.8 (1), C-RAM 29.7 (5), PG99 35 mm 28 (3), PGL-625 25 mm 25.9 / 22.2 (3), PGZ-04/04A and PGZ-88
+13.8 (1), PGZ-95 18.2 (3), FK-2000 30 mm 53.9 (5), JRVG-1 76 mm 2.9 / proximity 6.4 (0 / 1 per shot), LY-1 21.6 (4).
+
 ## Document change log
 
 - 2026-11-24 14:4x PST (America/Los_Angeles) — New: missile altitude levels, the anti-missile range formula and the search radius (Lateralus asked whether High or Low range is used).
