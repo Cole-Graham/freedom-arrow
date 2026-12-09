@@ -15,6 +15,7 @@ static class ProjectileHealth
 {
     const int MaxLog=200;
     static float health;
+    internal static float Hp=>health>0?health:1f;   // BurstDamageRow: interceptable missile HP (vanilla 1)
     static bool broken;
     static int logged;
     public static void Install(HarmonyLib.Harmony harmony,string root)
