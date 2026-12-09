@@ -67,6 +67,9 @@ def apply(t,g,ok,rec,recheck,version):
             # ROC Marine, Marine Frogmen and ASSC swim: their own mobility rows take vanilla 191's IsAmphibious + water speed 18 (Tim Gery 9 Dec 14:4x #roc): tools/roc/amphibious_1209.py.
             _am=importlib.util.spec_from_file_location('roc_amphibious',ROC.with_name('amphibious_1209.py'));am=importlib.util.module_from_spec(_am);_am.loader.exec_module(am)
             print('ROC AMPHIBIOUS 1209',am.apply(t,g,ok,rec))
+            # M41D, CM-32/33/34, CM-34 AACV, Antelope, Land Sword II cannot be airdropped (Tim Gery 9 Dec 15:1x #roc): tools/roc/airdrop_1209.py.
+            _ad=importlib.util.spec_from_file_location('roc_airdrop',ROC.with_name('airdrop_1209.py'));ad=importlib.util.module_from_spec(_ad);_ad.loader.exec_module(ad)
+            print('ROC AIRDROP 1209',ad.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
