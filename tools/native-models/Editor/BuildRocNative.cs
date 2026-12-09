@@ -215,12 +215,13 @@ public static class BuildRocNative {
                   m.SetFloat("_MetallicRemapMin", mr[0]); m.SetFloat("_MetallicRemapMax", mr[1]); m.SetFloat("_SmoothnessRemapMin", sr[0]); m.SetFloat("_SmoothnessRemapMax", sr[1]); }
         m.SetFloat("_DoubleSidedEnable", p.clearGlass ? 0f : 1f);
         UnityEditor.Rendering.HighDefinition.HDShaderUtils.ResetMaterialKeywords(m);
-        AssetDatabase.CreateAsset(m, $"{OUT}/{m.name}.mat"); matCache[key] = m; return m;
+        m.name = "FAM_" + m.name; AssetDatabase.CreateAsset(m, $"{OUT}/{m.name}.mat"); matCache[key] = m; return m;   // FAM_: FAModels paint swaps only these
     }
     // .fat: "FAT1", int32 width, height, TextureFormat, mips, linear, data length, mip data (bottom row first, as Unity stores it).
     static Texture2D Fat(string dir, string stem) {
         var f = Path.Combine(dir, stem + ".fat"); if (!File.Exists(f)) return null;
-        var outp = $"{OUT}/{stem}.asset"; var have = AssetDatabase.LoadAssetAtPath<Texture2D>(outp); if (have) return have;
+        // Asset (= object) name FAM_<texture>.png, the name FAModels gives its own textures: its paint schemes find <texture>@<Scheme> by it.
+        var outp = $"{OUT}/FAM_{stem}.png.asset"; var have = AssetDatabase.LoadAssetAtPath<Texture2D>(outp); if (have) return have;
         var br = new BinaryReader(File.OpenRead(f)); br.ReadBytes(4);
         int w = br.ReadInt32(), h = br.ReadInt32(), fmt = br.ReadInt32(), mips = br.ReadInt32(), lin = br.ReadInt32(), n = br.ReadInt32();
         var t = new Texture2D(w, h, (TextureFormat)fmt, mips, lin != 0) { name = stem };

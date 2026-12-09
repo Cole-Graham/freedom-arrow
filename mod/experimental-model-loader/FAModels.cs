@@ -8,7 +8,7 @@ using Il2CppBrokenArrow.DataBase.Models;
 using System.Text.Json;
 using Il2CppBrokenArrow.Shared.Ecs.MemoryController;
 
-[assembly: MelonInfo(typeof(FAModels.Mod), "FAModels", "0.3.54", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FAModels.Mod), "FAModels", "0.3.55", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 namespace FAModels;
 
@@ -80,6 +80,14 @@ public partial class Mod : MelonMod
             seenViews[vid] = now;
             QueueBodies(unitModel, unitData.Id, LowModels || scope?.TryCast<Il2CppBrokenArrow.Client.Ecs.Controllers.BattleLifetime>() != null);
             QueueWeapons(unitModel, unitData.Id, scope?.TryCast<Il2CppBrokenArrow.Client.Ecs.Controllers.BattleLifetime>() != null);
+            // 0.3.55 (Osama 9 Dec 2026: "I need you to make all the paint options native"): a unit drawn by a native model (FANative bundle, no
+            // FAModels swap) whose materials are FAM_ named takes its paint scheme here, at every spawn, and joins `live` so a pick in the Arsenal
+            // repaints it. Same scheme files and choices as a swapped model.
+            if (!map.ContainsKey(unitData.Name) && paintSchemes.ContainsKey(unitData.Name))
+            {
+                var nr = unitModel.PrefabRootScript.gameObject; live.Add((nr, unitData.Name)); ApplyPaint(nr, unitData.Name);
+                if (nativePaintLogged.Add(unitData.Name)) MelonLogger.Msg($"FAMODELS_PAINT native {unitData.Name}: '{PaintLabel(CurrentPaint(unitData.Name))}'");
+            }
             if (!map.TryGetValue(unitData.Name, out var e)) return;
             // Osama 13 Nov (Lynx ATV): an entry with no file and a "hide" pattern keeps the stand-in model and only hides
             // its renderers whose object path matches the pattern (for example the seated US soldiers on the M1301 ISV).
@@ -143,6 +151,7 @@ public partial class Mod : MelonMod
         cam.transform.LookAt(c);
     }
     static readonly List<(GameObject root, string unit)> live = new();
+    static readonly HashSet<string> nativePaintLogged = new();
     static readonly Dictionary<int, List<Renderer>> origs = new();
     // The game toggles the stand-in's renderers for fog of war and LOD; ours follow whatever the stand-in would show.
     // 0.3.29: the FA renderers of each unit are collected once (they never change after the swap), not by walking the unit's whole

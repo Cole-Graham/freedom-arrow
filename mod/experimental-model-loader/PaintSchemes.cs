@@ -135,7 +135,13 @@ public partial class Mod
                 var thumb = PaintThumb(name, schemes[i]); if (thumb != null && b._preview != null) b._preview.sprite = thumb;
                 buttons.Add(b);
             }
-            if (__instance._skinMenuButton != null) __instance._skinMenuButton.gameObject.SetActive(true);
+            if (__instance._skinMenuButton != null)
+            {
+                __instance._skinMenuButton.gameObject.SetActive(true);
+                // 0.3.55 (native ROC models, 9 Dec 2026): the game greys the paint button out when the unit's own prefab has no skins, which is
+                // the case for native models. FA schemes do not use game skins, so the button is enabled again here.
+                if (!__instance._skinMenuButton._interactable) { __instance._skinMenuButton._interactable = true; __instance._skinMenuButton.State = Il2CppBrokenArrow.Client.Ecs.UI.BaseElements.Utils.UiElementState.Base; }
+            }
             if (__instance._selectedSkinName != null) __instance._selectedSkinName.text = PaintLabel(cur);
             if (__instance._selectedSkinDescription != null) __instance._selectedSkinDescription.text = "Paint scheme from the model pack. Shown in the Arsenal and in your battles.";
             MelonLogger.Msg($"FAMODELS_PAINT card {name}: {schemes.Length} scheme button(s), current '{PaintLabel(cur)}'");
