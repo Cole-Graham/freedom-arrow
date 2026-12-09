@@ -52,3 +52,4 @@ The images derived from the GFDL 1.2 photo (Su-47) and the CC BY-SA 4.0 photos (
 - 2026-12-09 05:2x PST (America/Los_Angeles) — Redid exoskeletons, Rangers at the Chinook and the meadow sniper at the photo's scale (people were shrunk).
 - 2026-12-09 05:5x PST (America/Los_Angeles) — Removed China robot dogs and desert squad (Osama); 66 total.
 - 2026-12-09 05:5x PST (America/Los_Angeles) — Removed US SEALs city screen (Osama); 65 total.
+- 2026-12-09 05:5x PST (America/Los_Angeles) — Rangers at the Chinook moved from snow to a desert LZ at sunset (Osama).
