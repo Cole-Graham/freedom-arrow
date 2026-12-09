@@ -6,7 +6,11 @@ MGS's abilities, sensors, turrets, rounds and options (none swap to a US unit), 
 Armour (Tim Gery 9 Dec 03:3x #roc): "Change the frontal armor of the Cheetah 105 to KE150/CE400, and the side armor to KE80/CE80" (CE = HEAT).
 The copied armour options point at the Cheetah's own armour rows (not the MGS's 70/71/301), and the default row takes these values. The SRAT2
 ERA option (FA's MGS has no APS option) is removed (Tim Gery 9 Dec 03:3x #roc: "Remove the Stryker modification kit from the Cheetah 105"),
-as roc.py ARMOR_OFF: the standard armour stays the only (default) choice."""
+as roc.py ARMOR_OFF: the standard armour stays the only (default) choice.
+Weapon station (Tim Gery 9 Dec 03:4x #roc: "Remove the Weapon station options from the Cheetah 105"): the MGS weapon-package slot (M2 +0 /
+Mk19 +5) goes, with the Mk19 turrets (903 main, 904 swivel) and the Mk19 rounds. The Cheetah keeps the default M2 fit as fixed equipment: main
+turret 30 (M68A2 105 mm + M240 coax) and swivel 108 (M2 Browning), the setup of a vanilla unit without a weapon slot."""
+MK19_TURRETS = {903, 904}
 NAME, HUD, PARENT, PHUD = 'ROC Cheetah 105', 'Cheetah 105', 24, 'Stryker MGS'
 ARMOR = {'KinArmorFront': 150, 'HeatArmorFront': 400, 'KinArmorSides': 80, 'HeatArmorSides': 80}
 COPIES = ('UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
@@ -62,6 +66,19 @@ def apply(t, g, ok, rec):
     (left,) = rows('OptionsJson', ModificationId=slot['Id']); g.put('OptionsJson', left['Id'], {'IsDefault': True})
     ok(left['ArmorId'] == base and left['IsDefault'], (NAME, 'standard armour is the only armour option'))
     nopt -= 1
-    rec['roc']['cards'][NAME] = {'armor': {'row': base, 'was': was, 'now': ARMOR, 'kit_removed': gone[0]['UIName'], 'options_left': [left['UIName']]},
+    W = t['WeaponsJson']
+    (ws,) = [m for m in rows('ModificationsJson', UnitId=uid) if m['UIName'] == 'Custom_Slot_Weapon_package']
+    wo = rows('OptionsJson', ModificationId=ws['Id'])
+    ok(sorted((o['UIName'], o['Turret0Id']) for o in wo) == [('Custom_Option_M2_HMG', 30), ('Custom_Option_Mk19_AGL', 903)], (NAME, 'weapon station options', [(o['UIName'], o['Turret0Id']) for o in wo]))
+    for o in wo: g.remove('OptionsJson', o['Id'])
+    g.remove('ModificationsJson', ws['Id']); nopt -= len(wo)
+    for r in rows('TurretUnitsJson', UnitId=uid):
+        if r['TurretId'] in MK19_TURRETS: g.remove('TurretUnitsJson', r['Id'])
+    for r in rows('WeaponAmmunitionsJson', UnitId=uid):
+        if W[r['WeaponId']]['HUDName'].strip() == 'Mk19 AGL': g.remove('WeaponAmmunitionsJson', r['Id'])
+    guns = sorted(W[r['WeaponId']]['HUDName'].strip() for r in rows('WeaponAmmunitionsJson', UnitId=uid))
+    ok(sorted(r['TurretId'] for r in rows('TurretUnitsJson', UnitId=uid)) == [30, 108] and not rows('ModificationsJson', UnitId=uid, UIName='Custom_Slot_Weapon_package')
+       and 'Mk19 AGL' not in guns and {'M2 Browning', 'M240', 'M68A2 105mm'} <= set(guns), (NAME, 'fixed M2 fit, no station slot', guns))
+    rec['roc']['cards'][NAME] = {'armor': {'row': base, 'was': was, 'now': ARMOR, 'kit_removed': gone[0]['UIName'], 'options_left': [left['UIName']]}, 'weapons': guns, 'station_removed': [o['UIName'] for o in wo],
                                  'unit': uid, 'hud': HUD, 'parent': f'{PHUD} ({PARENT})', 'cost': U[uid]['Cost'], 'cards': n, 'options': nopt, 'men': 0}
     return rec['roc']['cards'][NAME]
