@@ -11,6 +11,11 @@ Weapon station (Tim Gery 9 Dec 03:4x #roc: "Remove the Weapon station options fr
 Mk19 +5) goes, with the Mk19 turrets (903 main, 904 swivel) and the Mk19 rounds. The Cheetah keeps the default M2 fit as fixed equipment: main
 turret 30 (M68A2 105 mm + M240 coax) and swivel 108 (M2 Browning), the setup of a vanilla unit without a weapon slot."""
 MK19_TURRETS = {903, 904}
+# Tim Gery 9 Dec 03:5x (#roc): "The M68A2 on the Cheetah 105 has been renamed the XT112 and converted to manual loading, with a reload time of
+# 4-5 seconds". The Cheetah gets its own copy of the M68A2 (weapon 24 is shared with the Stryker MGS): HUDName 'XT112', AutoLoaded False,
+# MagazineReloadTime 4-5 s (MGS 6-7 s). Its turret 30 and M2 swivel 108 are copied too (as roc.py M41D_FCS), so the MGS keeps the M68A2.
+GUN = {'old': 'M68A2 105mm', 'Name': 'ROC MainGun 105 Cheetah XT112', 'HUDName': 'XT112', 'AutoLoaded': False,
+       'MagazineReloadTimeMin': 4.0, 'MagazineReloadTimeMax': 5.0}
 NAME, HUD, PARENT, PHUD = 'ROC Cheetah 105', 'Cheetah 105', 24, 'Stryker MGS'
 ARMOR = {'KinArmorFront': 150, 'HeatArmorFront': 400, 'KinArmorSides': 80, 'HeatArmorSides': 80}
 COPIES = ('UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
@@ -79,6 +84,22 @@ def apply(t, g, ok, rec):
     guns = sorted(W[r['WeaponId']]['HUDName'].strip() for r in rows('WeaponAmmunitionsJson', UnitId=uid))
     ok(sorted(r['TurretId'] for r in rows('TurretUnitsJson', UnitId=uid)) == [30, 108] and not rows('ModificationsJson', UnitId=uid, UIName='Custom_Slot_Weapon_package')
        and 'Mk19 AGL' not in guns and {'M2 Browning', 'M240', 'M68A2 105mm'} <= set(guns), (NAME, 'fixed M2 fit, no station slot', guns))
-    rec['roc']['cards'][NAME] = {'armor': {'row': base, 'was': was, 'now': ARMOR, 'kit_removed': gone[0]['UIName'], 'options_left': [left['UIName']]}, 'weapons': guns, 'station_removed': [o['UIName'] for o in wo],
+    T = t['TurretsJson']
+    (gw,) = [x['WeaponId'] for x in rows('TurretWeaponsJson', TurretId=30) if W[x['WeaponId']]['HUDName'].strip() == GUN['old']]
+    ok(W[gw]['AutoLoaded'] is True and W[gw]['MagazineSize'] == 1 and T[108]['ParentTurretId'] == 30, (NAME, 'MGS M68A2 autoloaded, 1 round, swivel 108 on turret 30', gw))
+    nw = g.add('WeaponsJson', W[gw], {k: v for k, v in GUN.items() if k != 'old'})
+    nt = g.add('TurretsJson', T[30], {'Name': T[30]['Name'] + ' Cheetah'})
+    for x in rows('TurretWeaponsJson', TurretId=30): g.add('TurretWeaponsJson', x, {'TurretId': nt, 'WeaponId': nw if x['WeaponId'] == gw else x['WeaponId']})
+    nk = g.add('TurretsJson', T[108], {'Name': T[108]['Name'] + ' Cheetah', 'ParentTurretId': nt})
+    for x in rows('TurretWeaponsJson', TurretId=108): g.add('TurretWeaponsJson', x, {'TurretId': nk})
+    for r in rows('TurretUnitsJson', UnitId=uid): g.put('TurretUnitsJson', r['Id'], {'TurretId': {30: nt, 108: nk}[r['TurretId']]})
+    for r in rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=gw): g.put('WeaponAmmunitionsJson', r['Id'], {'WeaponId': nw})
+    guns = sorted(W[r['WeaponId']]['HUDName'].strip() for r in rows('WeaponAmmunitionsJson', UnitId=uid))
+    ok(sorted(r['TurretId'] for r in rows('TurretUnitsJson', UnitId=uid)) == sorted([nt, nk]) and T[nk]['ParentTurretId'] == nt
+       and T[nt]['ModelFileName'] == T[30]['ModelFileName'] and not rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=gw)
+       and all(W[nw][k] == v for k, v in GUN.items() if k != 'old') and W[gw]['HUDName'].strip() == GUN['old'] and W[gw]['AutoLoaded'] is True
+       and (W[gw]['MagazineReloadTimeMin'], W[gw]['MagazineReloadTimeMax']) == (6.0, 7.0) and guns.count('XT112') == 2 and GUN['old'] not in guns,
+       (NAME, 'XT112 readback, MGS M68A2 unchanged', guns))
+    rec['roc']['cards'][NAME] = {'gun': {'weapon': nw, 'turret': nt, 'swivel': nk, **{k: v for k, v in GUN.items() if k != 'old'}},'armor': {'row': base, 'was': was, 'now': ARMOR, 'kit_removed': gone[0]['UIName'], 'options_left': [left['UIName']]}, 'weapons': guns, 'station_removed': [o['UIName'] for o in wo],
                                  'unit': uid, 'hud': HUD, 'parent': f'{PHUD} ({PARENT})', 'cost': U[uid]['Cost'], 'cards': n, 'options': nopt, 'men': 0}
     return rec['roc']['cards'][NAME]
