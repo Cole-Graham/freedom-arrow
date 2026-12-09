@@ -43,7 +43,7 @@ CARDS = {
     # 9 reused US units
     'ROC M1167': ('M1167 HMMWV TOW', 6, 'Humvee TOW-2', None),
     'ROC JLTV': ('JLTV', 467, 'M-ATV', None),
-    'ROC M1A2T': ('M1A2T Abrams', 243, 'M1A2 SEP v2', 240),   # Tim Gery 4 Dec 03:4x (#roc): 265 -> 240. Shawn 28 Nov 19:5x: 250 -> 265, like the SEP v3 (Osama 27 Nov); Osama 29 Nov 03:3x: SEP v2 stat clone (was SEP v3 191)
+    'ROC M1A2T': ('M1A2T Abrams', 243, 'M1A2 SEP v2', 200),   # Tim Gery 9 Dec 05:2x (#roc): 240 -> 200. Tim Gery 4 Dec 03:4x: 265 -> 240. Shawn 28 Nov 19:5x: 250 -> 265, like the SEP v3 (Osama 27 Nov); Osama 29 Nov 03:3x: SEP v2 stat clone (was SEP v3 191)
     'ROC M109A5': ('M109A5', 247, 'M109A6 Paladin', None),                            # sheet: M109A5Ö (DLC2)
     'ROC M109A7': ('M109A7 Paladin', 162, 'M109A7 Paladin', None),
     'ROC OH-58D': ('OH-58D Kiowa Warrior', 267, 'OH-58D Kiowa Warrior', None),
