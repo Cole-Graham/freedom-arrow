@@ -930,12 +930,15 @@ SQUADS = {
     'ROC Mech. Riflemen': (7, 8, [('T-112', 4), ('T112 DMR', 1), ('T74', 2)], [('MGL-140', 1), ('Kestrel-1', 6)],
                            {'T-112': 2400, 'T112 DMR': 120, 'T74': 2400, 'MGL-140': 120, 'Kestrel-1': 6}),
     # Tim Gery 3 Dec 02:2x (#roc): "the Reserve Marine's M72A3 has been changed to the Kestrel-1" (same 3 carriers, 1 each)
-    'ROC Reserve Marine': (10, 6, [('M4A1', 7), ('T74', 3)], [('Kestrel-1', 3), ('FIM-92F Stinger', 1)],
-                           {'M4A1': 3600, 'T74': 3600, 'Kestrel-1': 3, 'FIM-92F Stinger': 2}),   # Tim Gery 9 Dec 14:3x: + 1 FIM-92F, 2 rounds
+    # Tim Gery 9 Dec 15:0x (#roc): "Added one Kestrel-1 to the Reserve Marine loadout": Kestrel-1 3 -> 4 (1 a carrier, men 1-4; the FIM-92F moves to man 5).
+    'ROC Reserve Marine': (10, 6, [('M4A1', 7), ('T74', 3)], [('Kestrel-1', 4), ('FIM-92F Stinger', 1)],
+                           {'M4A1': 3600, 'T74': 3600, 'Kestrel-1': 4, 'FIM-92F Stinger': 2}),   # Tim Gery 9 Dec 14:3x: + 1 FIM-92F, 2 rounds
     # Tim Gery 3 Dec 02:1x (#roc): "Remove the "Reserver" multi-purpose option ..., retaining only the Kestrel upgrade, and reduce the cost to 45
     # points": the base card now carries the Kestrel loadout (was 3 M72A3 LAW) at its 45; the loadout slot goes (LOADOUT_OFF).
-    'ROC Reserver': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 144}),
-    'ROC Reserver Kestrel': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 144}),
+    # Tim Gery 9 Dec 15:0x (#roc): "Removed two T85 grenade launchers from the Reserve loadout": T85 3 -> 1 (48 rounds, as before a man). The
+    # off-deck Kestrel swap unit is kept the same. Reserve T75 at 0.6 a second: its own weapon copy, tools/roc/rifle_damage_1209.py.
+    'ROC Reserver': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 1)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 48}),
+    'ROC Reserver Kestrel': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 1)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 48}),
     # ROC checklist 30 Nov: "SF scout change loadout to Scout (something simple)": rifles only (was 1 Javelin, 3 rounds)
     # Tim Gery 30 Nov 02:2x (#roc): "Convert SF Scout to Reserve Scout: 3 personnel, 3 T65K2 rifles, 3 M72A3 LAWs" (T65K2 600 rounds a man, as the Reserver)
     # Tim Gery 30 Nov 21:2x (#roc): "The ROC Reserve Scout's M72A3 has been changed to the Kestrel-1" (same 3 carriers, 1 round each)
