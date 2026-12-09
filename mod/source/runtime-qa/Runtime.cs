@@ -219,6 +219,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SUPPLY_CARD_FAILED: card shows the capacity. "+e.Message); }
         try { ShotReloadRow.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SHOT_RELOAD_FAILED: not installed; no Shot Reload line. "+e.Message); }
+        try { ArmorHeatText.Install(HarmonyInstance); }   // Lateralus 8 Dec 2026: armour tooltip reads 'HEAT armor'
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_ARMOR_HEAT_TEXT_FAILED: " + e.Message); }
         try { HeliRangeCard.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_HELI_CARD_FAILED: not installed. "+e.Message); }
         LauncherClassCard.Install(HarmonyInstance);   // logs its own failure
