@@ -2,6 +2,7 @@ using HarmonyLib;
 using Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby;
 using Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network;
 using Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.TeamPanel;
+using Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.Lobby;
 using Il2CppNetworkCommon.Enums;
 using MelonLoader;
 using System.Reflection;
@@ -33,17 +34,42 @@ static partial class RankedMenu
         // Lateralus 22 Nov test: launch and ready are automatic in a ranked lobby; a player who un-readied stopped the auto launch
         h.Patch(AccessTools.Method(typeof(NetworkStatusTopPanel),"OnButtonClick"),prefix:new HarmonyMethod(typeof(RankedMenu),nameof(RankedBlocks)));
         h.Patch(AccessTools.Method(typeof(TeamPanelPlayerInfo),"OnReadyButtonSelected"),prefix:new HarmonyMethod(typeof(RankedMenu),nameof(RankedBlocks)));
+        // Lateralus 9 Dec 2026 ("the ranked system's 60 second timer is missing from the lobby, and people are able to change the map ... map,
+        // unlock slots, or change game settings, or restrict nations"): the host's settings controls do nothing in a ranked lobby. Ghost's log
+        // (a1d67b55, 9 Dec 23:39 UTC) shows the host changing the map twice in the deck phase. The map button is refused in
+        // LobbyMapChange.BeforeClick (it already owns that click); nations were locked on 1 Dec (LobbyCards forces rows). All are UI click
+        // handlers (delegate-bound, no direct native callers to inline them).
+        var locked=new List<string>();
+        foreach(var (t,n) in new[]{(typeof(LobbySettings),"OnPublicOptionsClick"),(typeof(LobbySettings),"OnFightFormatClick"),(typeof(LobbySettings),"OnMirrorMatchButtonClick"),
+            (typeof(LobbySettings),"OnForceMpGameClick"),(typeof(LobbySettings),"OnPrivateLobbyButtonClick"),
+            (typeof(LobbySlotView),"OnLockSlotButtonClick"),(typeof(LobbySlotView),"OnSetBotSlotButtonClick")})
+        {
+            var m=AccessTools.Method(t,n);
+            if(m==null){MelonLogger.Warning($"FREEDOM_ARROW_RANKED_LOBBY_LOCK {t.Name}.{n} not found: that control stays open in ranked");continue;}
+            h.Patch(m,prefix:new HarmonyMethod(typeof(RankedMenu),nameof(SettingsLocked)));locked.Add(t.Name+"."+n);
+        }
+        MelonLogger.Msg("FREEDOM_ARROW_RANKED_LOBBY_LOCK installed (ranked lobbies only): "+string.Join(", ",locked)+"; map button via LobbyMapChange");
         // ArrowQueue's lobby card ("EVERYONE IS HERE · CLOSE THE SEARCH") becomes the ranked status card in a ranked lobby
         var pump=AccessTools.Method(AccessTools.TypeByName("ArrowQueue.LobbyCard"),"Pump");
         if(pump!=null)h.Patch(pump,postfix:new HarmonyMethod(typeof(RankedMenu),nameof(CardPumped)));else MelonLogger.Warning("FREEDOM_ARROW_RANKED_LOBBY no ArrowQueue LobbyCard.Pump: the banner is used");
     }
     internal static bool InRankedLobby=>lobbyMatch.Length>0&&phase.Length>0;
+    static int lockLogs;
+    // true = refuse the click (in a ranked lobby). Logs the first 10 refusals.
+    internal static bool RankedRefuses(string what)
+    {
+        if(!InRankedLobby)return false;
+        if(lockLogs++<10)MelonLogger.Msg($"FREEDOM_ARROW_RANKED_LOBBY_LOCK {what} refused: ranked lobby {lobbyMatch}, phase {phase}");
+        return true;
+    }
+    static bool SettingsLocked(MethodBase __originalMethod){try{return !RankedRefuses(__originalMethod.DeclaringType?.Name+"."+__originalMethod.Name);}catch{return true;}}
     static bool RankedBlocks(){if(!InRankedLobby)return true;MelonLogger.Msg("FREEDOM_ARROW_RANKED_LOBBY launch/ready button ignored: automatic in ranked");return false;}
     // the card's fields (ArrowQueue 0.10.31 LobbyCard): _card, _small, _big, _details, _btn
     static FieldInfo fCard,fSmall,fBig,fDetails,fBtn;static bool cardShown;
+    static float cardPumpedAt;
     static void CardPumped()
     {
-        cardShown=false;
+        cardShown=false;cardPumpedAt=Time.unscaledTime;
         if(!InRankedLobby)return;
         try
         {
@@ -167,7 +193,12 @@ static partial class RankedMenu
     // small banner over the lobby while the phases run
     static void LobbyBanner()
     {
-        if(lobbyMatch.Length==0||phase.Length==0||cardShown)return;
+        if(lobbyMatch.Length==0||phase.Length==0)return;
+        // Lateralus 9 Dec 2026, "the 60 second timer is missing": cardShown stayed true once ArrowQueue stopped pumping its card (it shows the
+        // card only while its search view is hosting / in_lobby), so neither the card nor this banner showed. The card counts only if it was
+        // pumped in the last 0.5 s and is on screen now.
+        if(cardShown&&Time.unscaledTime-cardPumpedAt<0.5f)
+            try{var g=fCard?.GetValue(null) as GameObject;if(g!=null&&!g.WasCollected&&g.activeInHierarchy)return;}catch{}
         int left=Mathf.Max(0,Mathf.CeilToInt(phaseEndAt-Time.unscaledTime));
         string text=phase switch{"join"=>"RANKED · waiting for every player to join the lobby",
             "deck"=>$"RANKED · pick your deck: {left} s · enemy decks are hidden",

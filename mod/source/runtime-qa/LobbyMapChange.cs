@@ -36,7 +36,10 @@ static class LobbyMapChange
     // false = the game's popup is not opened
     static bool BeforeClick(LobbySettings __instance)
     {
-        if (broken || __instance == null) return true;
+        if (__instance == null) return true;
+        // Lateralus 9 Dec 2026: in a ranked lobby the hub picked the map; no one changes it (Ghost changed it twice in a1d67b55's deck phase)
+        if (FreedomArrow.RankedMenu.RankedRefuses("map button")) return false;
+        if (broken) return true;
         try { return !Open(__instance); }
         catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_LOBBY_MAP_CHANGE: Map Selection not opened (" + (e.InnerException ?? e).Message + "); the game's map selection opens"); return true; }
     }
