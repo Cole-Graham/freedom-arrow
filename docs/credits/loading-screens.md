@@ -25,7 +25,7 @@ The images derived from the GFDL 1.2 photo (Su-47) and the CC BY-SA 4.0 photos (
 
 - **Apache (US), Z-10 line (China), Mi-28 trio (Russia)** (9 Dec 2026): image edits of reference images supplied by Osama; hardware kept, scene and light replaced; 'China Military' logo removed from the Z-10 reference. Photo sources not identified.
 
-- **14 infantry screens from Osama's reference photos (9 Dec 2026):** China city pair, marines in jungle, fast-rope landing, squad in town, jungle rain pair, Jiaolong at dusk, SOF in ferns, sniper team (kit changed to the Xingkong style at Osama's request), parade at Tiananmen; US SOF in pines, breach stack, night team with dog, Marines on the beach, SEALs in a city street. Image edits that keep the soldiers, weapons and kit and replace scene and light; watermarks and captions removed. Photo sources not identified.
+- **14 infantry screens from Osama's reference photos (9 Dec 2026):** China city pair, marines in jungle, fast-rope landing, squad in town, jungle rain pair, Jiaolong at dusk, SOF in ferns, sniper team (kit changed to the Xingkong style at Osama's request), parade at Tiananmen; US SOF in pines, breach stack, night team with dog, Marines on the beach. Image edits that keep the soldiers, weapons and kit and replace scene and light; watermarks and captions removed. Photo sources not identified.
 
 - **US machine-gun team, XM25 gunner, Marines column at an LZ** (9 Dec 2026): image edits of reference photos supplied by Osama; soldiers and weapons kept, scene and light replaced. Photo sources not identified.
 
@@ -51,3 +51,4 @@ The images derived from the GFDL 1.2 photo (Su-47) and the CC BY-SA 4.0 photos (
 - 2026-12-09 04:5x PST (America/Los_Angeles) — Added 3 China infantry screens (desert squad, ravine in rain, exoskeletons).
 - 2026-12-09 05:2x PST (America/Los_Angeles) — Redid exoskeletons, Rangers at the Chinook and the meadow sniper at the photo's scale (people were shrunk).
 - 2026-12-09 05:5x PST (America/Los_Angeles) — Removed China robot dogs and desert squad (Osama); 66 total.
+- 2026-12-09 05:5x PST (America/Los_Angeles) — Removed US SEALs city screen (Osama); 65 total.
