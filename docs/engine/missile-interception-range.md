@@ -77,7 +77,7 @@ Callers include the target evaluation, shell selection, missile spawn and `IsKin
 
 The card's "Damage per second" is `WeaponHelper.DamagePerSecond = RateOfFireSecond x Ammunitions.Damage` (called from
 `AmmoInfoExpansionPanel.SetMainAmmoStats`). For weapons in `spaag-weapons.json` "weapons" the ammo panel adds "Interceptions/Burst" under it:
-`floor(ShotsPerBurst / ceil(missile HP / Ammunitions.Damage))` (a range when Min and Max differ); no damage is shown. Interceptable projectiles have 5 HP (projectile-health.json), so the
+`floor(ShotsPerBurst / ceil(missile HP / Ammunitions.Damage))` (a range when Min and Max differ); no damage is shown. Not shown for one shot per burst or 0 interceptions (so not the JRVG-1). Interceptable projectiles have 5 HP (projectile-health.json), so the
 number of missiles one burst can kill is `floor(shots / ceil(5 / Damage))`, which is lower than burst damage / 5 when a round does not
 divide 5 (4.0 damage: 2 hits per missile, 7 rounds = 28 damage but 3 missiles). Calculated from the 0.9.12-dev.1 tables, all rounds hitting:
 2A38M 28 (3), M61 20 mm 12 (1), AZP-23 13.8 (1), C-RAM 29.7 (5), PG99 35 mm 28 (3), PGL-625 25 mm 25.9 / 22.2 (3), PGZ-04/04A and PGZ-88

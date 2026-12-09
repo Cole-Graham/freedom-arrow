@@ -11,7 +11,8 @@ namespace FreedomArrow;
 // Lateralus 8 Dec 20:5x: 'Change the stat to simply be "Interceptions/Burst" and forget showing the damage all together.'
 // Value: missiles one burst can kill if every round hits = floor(shots per burst / ceil(missile HP / ammo Damage)); missile HP is
 // projectile-health.json (5; vanilla 1), ammo Damage is the value the card's "Damage per second" uses (RateOfFireSecond x Ammunitions.Damage).
-// A range when ShotsPerBurstMin and Max differ. E.g. LY-1 5.4 x 4 pulses = 4; 2A38M 4.0 x 7 = 3 (2 hits per missile).
+// A range when ShotsPerBurstMin and Max differ. No line when the weapon fires one shot per burst or the burst kills no missile
+// (Lateralus 8 Dec 21:1x: "just don't show the stat on ammo that doesn't intercept or doesn't have multiple shots per burst"; so not the JRVG-1). E.g. LY-1 5.4 x 4 pulses = 4; 2A38M 4.0 x 7 = 3 (2 hits per missile).
 // Placed in an AmmoInfoExpansionPanel.Init postfix, after Init has put Dispersion/Guidance in by position, so no other line moves.
 // Display only. Logs: install line with the patched method, the first 5 lines added, the first error (then off).
 static class BurstDamageRow
@@ -28,7 +29,7 @@ static class BurstDamageRow
         if(broken||__instance==null||__0==null||__1==null||!SpaagWeapons.Listed(__0.Id))return;
         try
         {
-            if(!(__1.Damage>0)||__0.ShotsPerBurstMax<1)return;
+            if(!(__1.Damage>0)||__0.ShotsPerBurstMax<2)return;   // one shot per burst: no line (JRVG-1)
             string dps=InfoCardLocalization.TextAmmoDamagePerSecond;var items=__instance._activeStatisticItems;
             if(string.IsNullOrEmpty(dps)||items==null)return;
             int at=-1;
@@ -37,6 +38,7 @@ static class BurstDamageRow
             int lo=Math.Max(1,__0.ShotsPerBurstMin),hi=Math.Max(lo,__0.ShotsPerBurstMax);
             float hp=ProjectileHealth.Hp;int per=Math.Max(1,(int)MathF.Ceiling(hp/__1.Damage-1e-4f));
             int a=lo/per,b=hi/per;
+            if(b<1)return;   // the round cannot kill a missile in one burst: no line
             string value=a==b?$"{a}":$"{a}–{b}";
             __instance.SetStatisticLine(HeliRangeCard.Chinese()?"每轮拦截数":"Interceptions/Burst",value,at,null,null);
             if(logged++<5)MelonLogger.Msg($"FREEDOM_ARROW_BURST_DAMAGE {__0.Name} / {__1.Name}: {hp:0.##} HP / {__1.Damage:0.##} dmg = {per} hits per missile, {lo}{(lo==hi?"":"-"+hi)} shots = {value} interceptions");
