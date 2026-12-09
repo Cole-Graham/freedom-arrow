@@ -405,6 +405,10 @@ def apply(t, g, ok, rec):
     ok(_sfs['men'] == 7 and sorted(_sfs['transports']) == ['AAV7A1', 'CM-21', 'CM-32 Clouded Leopard', 'CM-33 Clouded Leopard', 'CM-34 Clouded Leopard', 'Humvee GMV'],
        ('SF Section 7 men, its 5 transports plus the 7-seat Humvee GMV (Tim 5 Dec 06:4x)', _sfs['men'], _sfs.get('transports')))
     _W = t['WeaponsJson']; _as = sorted(_W[m['PrimaryWeaponId']]['HUDName'].strip() for m in rows('SquadMembersJson', UnitId=res['ROC ASSC Stand-off']['unit']))
+    _ak = sorted((_W[m['PrimaryWeaponId']]['HUDName'].strip(), _W[m['SpecialWeaponId']]['HUDName'].strip() if m['SpecialWeaponId'] else None) for m in rows('SquadMembersJson', UnitId=res['ROC ASSC']['unit']))
+    _akq = {_W[r['WeaponId']]['HUDName'].strip(): r['Quantity'] for r in rows('WeaponAmmunitionsJson', UnitId=res['ROC ASSC']['unit'])}
+    ok(sorted(p for p, _ in _ak) == ['T75 SFAW'] * 2 + ['T91 CQC'] * 5 and sorted(x for _, x in _ak) == sorted(['M1014'] * 2 + ['M72A10 LAW'] * 4 + ['Flashbang'])
+       and _akq.get('M72A10 LAW') == 1, ('ASSC 5 T91 CQC, 2 T75 SFAW, 2 M1014, 4 LAW, 1 flashbang (Tim 9 Dec)', _ak, _akq))
     _asx = sorted(_W[m['SpecialWeaponId']]['HUDName'].strip() for m in rows('SquadMembersJson', UnitId=res['ROC ASSC Stand-off']['unit']) if m['SpecialWeaponId'])
     ok(_as == ['T75 SFAW'] * 3 + ['T91K1'] * 4 and _asx == ['Javelin', 'MGL-140', 'MGL-140'], ('ASSC Stand-off 4 T91K1 / 3 T75 SFAW + 2 MGL-140, 1 FGM-148 (Tim 9 Dec)', _as, _asx))
     ok(all(U[u]['DisplayInArmory'] for u in transport_only), 'CM-21/32/33/34 and AAV7 remain visible transport units')
@@ -972,8 +976,10 @@ SQUADS = {
     # extra weapon, as in the SF Section. LAWs and flashbang kept. T91 CQC 480 a man, T75 SFAW 1200 a man, M1014 80 a gun.
     # Tim Gery 30 Nov 03:2x, second correction: "5 T91 CQC, 2 T75 SFAW, and 2 M1014, 3 M72A10LAW, 1 flashbang (for 7 personnel)":
     # 7 main guns (5 T91 CQC, 2 T75 SFAW); the shotguns, LAWs and flashbang are extras on 6 different men.
-    'ROC ASSC': (7, 10, [('T91 CQC', 5), ('T75 SFAW', 2)], [('M1014', 2), ('M72A10 LAW', 3), ('Flashbang', 1)],
-                 {'T91 CQC': 2400, 'T75 SFAW': 2400, 'M1014': 160, 'M72A10 LAW': 3, 'Flashbang': 1}),
+    # Tim Gery 9 Dec 14:5x (#roc): "ASSC Standard Loadout: T91CQC x5, T75SFAW x2, M1014 x2, M72A10 LAW x4, Flashbang x1": LAW 3 -> 4,
+    # so all 7 men carry one extra (2 M1014, 4 LAW, 1 flashbang). Everything else as before.
+    'ROC ASSC': (7, 10, [('T91 CQC', 5), ('T75 SFAW', 2)], [('M1014', 2), ('M72A10 LAW', 4), ('Flashbang', 1)],
+                 {'T91 CQC': 2400, 'T75 SFAW': 2400, 'M1014': 160, 'M72A10 LAW': 4, 'Flashbang': 1}),
     # Tim Gery 30 Nov 03:1x: ASSC stand-off loadout, 7 men: 4 T91K1, 2 T75 SFAW, 1 REPR-20; one man also carries an FGM-148 (regular Javelin, 2 rounds
     # as the old Marine AT). Rounds as the other ROC squads: T91K1 480 a man, T75 SFAW 1200 a man, REPR-20 100 a man.
     # Tim Gery 30 Nov 03:2x: "Change ASSC stand-off armor to 8" (was 10, the CQC value).
