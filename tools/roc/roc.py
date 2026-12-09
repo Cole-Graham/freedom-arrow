@@ -74,7 +74,7 @@ CARDS = {
     'ROC Patriot PAC-2': ('Patriot PAC-2', 163, 'Patriot PAC-2', None),
     'ROC Patriot PAC-3 MSE': ('Patriot PAC-3 MSE', 448, 'Patriot PAC-3 MSE', None),
     'ROC RQ-7 Shadow': ('RQ-7 Shadow', 447, 'RQ-7 Shadow', None),
-    'ROC EC225': ('EC225 Super Puma', 268, 'Mi-38T', None),
+    'ROC EC225': ('EC225 Super Puma', 268, 'Mi-38T', 80),   # Tim Gery 9 Dec 07:0x (#roc): price 80 (was the Mi-38T's)
     # Shawn 27 Nov 01:4x: "Add AN/TWQ-1 to ROC deck and duplicate data from latest Freedom Arrow". Added last.
     'ROC AN/TWQ-1 Avenger': ('AN/TWQ-1 Avenger', 10, 'AN/TWQ-1 Avenger', None),
     # Shawn 27 Nov 19:1x: "Add MTV to ROC deck" (FA MTV data; drivers = Mech. Riflemen model, no weapons, through the ROC model). Added last.
@@ -107,7 +107,7 @@ CARDS = {
     'ROC Kestrel ATGM Team': ('Kestrel ATGM Team', 414, 'TOW-2A', 90),
 }
 # Unit fields set on a card after the copy. Shawn 28 Nov 03:0x: EC225 seats 30 -> 19 (the Mi-38T template has 30).
-UNIT_SET = {'ROC EC225': {'InfantrySlots': 19},
+UNIT_SET = {'ROC EC225': {'InfantrySlots': 24},   # Tim Gery 9 Dec 07:0x (#roc): 'EC225 passenger capacity to 24' (was 19)
             # Shawn 28 Nov 19:5x: 'Change the 9 people of CM-32, CM-33 and CM-34 to 6 people' (transport links follow: squads of 7+ no longer ride them)
             'ROC CM-32': {'InfantrySlots': 7}, 'ROC CM-33': {'InfantrySlots': 7}, 'ROC CM-34': {'InfantrySlots': 7},   # Shawn 28 Nov 21:0x: 6 -> 7
             'ROC CM-21': {'InfantrySlots': 12},   # Tim Gery 4 Dec 20:5x (#roc): 'Change the crew capacity of the CM21 to 12' (transport links follow)
