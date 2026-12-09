@@ -1,7 +1,7 @@
 """MTL-30 HUD icon, v2 (Lateralus 8 Dec 2026 15:5x, thread Lateralus UI: aspect ratio squished in the loadout option, white outline jagged /
 too detailed compared with vanilla, and vanilla icons turn into a white silhouette when selected).
 Vanilla format (measured from the unitweaponicons bundle, e.g. INF_SMAW / INF_AK74M): 936x360 canvas (2.6:1, the slot's own ratio, so the
-game's stretch-to-slot does not distort it), muzzle left, weapon ~96% of the width with even margins.
+game's stretch-to-slot does not distort it), muzzle RIGHT as the game shows vanilla icons in the Arsenal (Lateralus's 8 Dec screenshot: MRGG-A, Mk.48, SCAR Mk.20, sniper rifle all point right; the extracted vanilla textures face left, so the game flips its own sprites and not ours), weapon ~96% of the width with even margins.
 - plain sprite  (name.png, shown when the option is selected): solid (231,248,229) silhouette, a few thin see-through part lines.
 - outline sprite (name_OUTLINE.png = 'outline\\name', shown otherwise), as INF_SMAW: 4 px (231,248,229) stroke; just inside it a dark
   (24,20,16) band at alpha 136 fading over ~8 px; the interior tinted pale at alpha 25; a dark drop shadow (alpha 136) under the shape;
@@ -31,7 +31,6 @@ r, g, b = src[..., 0], src[..., 1], src[..., 2]
 tan = m & (r - b > 35) & (r > 110)            # FDE parts
 ys, xs = np.where(m); x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
 m, tan = m[y0:y1 + 1, x0:x1 + 1], tan[y0:y1 + 1, x0:x1 + 1]
-m, tan = m[:, ::-1], tan[:, ::-1]             # muzzle left
 
 sc = (W - 2 * MARGIN) / m.shape[1]
 gw, gh = W - 2 * MARGIN, round(m.shape[0] * sc)
