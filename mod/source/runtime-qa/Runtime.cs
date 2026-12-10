@@ -347,6 +347,8 @@ public class Runtime : MelonMod
     public override void OnLateInitializeMelon()
     {
         ThirdPartyCfg.Redirect();   // the rest of the ActualArrow categories, before FA changes any of their values
+        try { ThirdPartyOptions.Install(HarmonyInstance); }   // Lateralus 10 Dec 2026: ActualArrow settings tab cut down, economy bar removed, tab 'Freedom Arrow'
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_THIRD_PARTY_OPTIONS_FAILED: " + e.Message); }
         try { NuclearLaunchWarning.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("PLA_NUCLEAR_WARNING_FAILED: "+e.Message); }
         try { AlertSounds.Install(HarmonyInstance,Root); }
