@@ -105,6 +105,9 @@ def apply(t,g,ok,rec,recheck,version):
             # FGM-148 Team card icon = vanilla CAAT Javelin icon (Tim Gery 10 Dec 09:3x #roc): tools/roc/fgm148_icon_1210.py.
             _fi=importlib.util.spec_from_file_location('roc_fgm148_icon',ROC.with_name('fgm148_icon_1210.py'));fi=importlib.util.module_from_spec(_fi);_fi.loader.exec_module(fi)
             print('ROC FGM-148 ICON 1210',fi.apply(t,g,ok,rec))
+            # Kestrel ATGM Team card icon = Assaultmen SRAW B card icon (Tim Gery 10 Dec 09:4x #roc): tools/roc/kestrel_atgm_icon_1210.py.
+            _ki=importlib.util.spec_from_file_location('roc_kestrel_icon',ROC.with_name('kestrel_atgm_icon_1210.py'));ki=importlib.util.module_from_spec(_ki);_ki.loader.exec_module(ki)
+            print('ROC KESTREL ATGM ICON 1210',ki.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
