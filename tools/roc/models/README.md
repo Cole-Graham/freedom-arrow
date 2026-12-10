@@ -316,6 +316,8 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - **Also fixed:** `roc-models.json` had no `ROC Cheetah 105` entry (8381688a staged its files only), so the Cheetah 105 would have kept its stand-in model. Added.
 - Offline renders only; not seen in game. Needs a Models & music build.
 
+- **10 Dec fix, CM-34 parts upside down** (Shawn 10 Dec 02:5x in-game screenshot: "Wrong Texture/UV on the hull and wheels", "Incorrect Shades on the hull"): Shawn built the model on our 5 Dec FBX export (`work/roc-fbx-shawn-1205`), whose CM-34 PNGs are the vertical flip of the sheets the game loads (mean abs diff 0.0 flipped, 10.6-17.9 as is). `cheetah105/vflip34.py` flips V (FAM v' = -v - 1) on every CM-34-textured submesh of the Arsenal, battle and LOD .fams in `roc-20261125/veh/models` (pre-flip copies in `work/cheetah105-model-1209/pre_vflip_1210`). `cheetah105/stage_unpack.py` decodes a staged .fam's textures for renders. Tyres, rims and hull panels now render right.
+
 ## Document change log
 
 - 2026-11-25 03:4x PST (America/Los_Angeles) — T91 rifle converted; recipe and first grip offset.
@@ -359,3 +361,4 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - 2026-12-09 19:38 PST (America/Los_Angeles) — CM-11 ERA model (Shawn) shown on the ERA option via FAModels variants; Cheetah 105 entry added to roc-models.json; staged, no build.
 - 2026-12-09 19:55 PST (America/Los_Angeles) — CM-11 ERA sheet colour matched to the hull (Lab transfer) and re-baked; staged, no build.
 - 2026-12-10 03:05 PST (America/Los_Angeles) — CM-11 ERA PBR maps matched to the shipped hull sheet, 3 glacis bricks added (Shawn); staged, no build.
+- 2026-12-10 03:50 PST (America/Los_Angeles) — Cheetah 105 CM-34 parts V-flipped to match the game sheets (5 Dec export was flipped); staged, no build.
