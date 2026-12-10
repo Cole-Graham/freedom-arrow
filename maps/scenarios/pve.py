@@ -277,7 +277,8 @@ UNITS.update({291:(6,[(320,992),(319,987),(318,982)]),   # F/A-18E: 2 + 4 + 4 AI
               285:(6,[(299,857),(300,860),(301,867),(302,872)]),   # F-16C: 4 + 2 AIM-120, fuel, default ECM slot
               319:(6,[(384,1422),(383,1416),(382,1411),(381,1407)])})   # Su-30SM: 4 + 2 + 2 R-77, 4 R-73
 UNITS[975]=(6,[(2016971,24639)])   # J-8D Light CAP (PL-12) in the fighter slot; its default is a heavy bomb strike (J-11BS moved to PLAGF Light)
-PIN_EXCEPTIONS={291,285,319,975}   # fighter-slot air-to-air loadouts, not the card default (queued_checks.py)
+PIN_EXCEPTIONS={291,285,319,975,207}   # fighter-slot air-to-air loadouts, not the card default (queued_checks.py); 207 2S9 Nona-S keeps its
+# cluster loadout 467 in the PvE decks after the 10 Dec mortar rework made mortar bombs the default (map files unchanged)
 # 3 Dec 2026: the bombers were in each other's decks (B-52H is Airborne, B-1B is Stryker Cavalry) and are swapped above. Neither Stryker
 # Cavalry nor Armored Brigade has a helicopter, so Chkalovsk keeps the AH-64D Longbow (Airborne) as its attack helicopter, the one card
 # from outside its two decks (queued_checks.py allows only the entries here).
