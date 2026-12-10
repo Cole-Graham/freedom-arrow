@@ -31,7 +31,9 @@ def apply(t, g, ok, rec):
     same = sorted(i for i, a in A.items() if a and all(a.get(k) == v for k, v in want.items()))
     ab = same[0] if same else g.add('AbilitiesJson', s, {'Name': 'ECM Ground 20 NoModel Passive IR', 'ECMAccuracyMultiplier': ECM})
     template = O[opts[0]['Id']]
-    blank = {k: None for k in template if k.startswith('Turret') or k.startswith('Ability') or k in ('ArmorId', 'MobilityId', 'MainSensorId',
+    # Number fields get 0 and text fields None (check_field_types: options.json int fields may not be None; dev.2 build 501 failed on 28110-28113).
+    blank = {k: (None if k in ('ConcatenateWithUnitName', 'ReplaceUnitName', 'ThumbnailOverride', 'PortraitOverride', 'AudioPresetOverride') else 0)
+             for k in template if k.startswith('Turret') or k.startswith('Ability') or k in ('ArmorId', 'MobilityId', 'MainSensorId',
              'ExtraSensorId', 'ConcatenateWithUnitName', 'ReplaceUnitName', 'ReplaceUnitId', 'ThumbnailOverride', 'PortraitOverride', 'AudioPresetOverride')}
     blank.update({'StealthOverride': template.get('StealthOverride'), 'IsDynamicTurretOption': False})
     mod = g.add('ModificationsJson', mods[0], {'UnitId': uid, **SLOT, 'Order': 1 + max(m['Order'] for m in mods)})

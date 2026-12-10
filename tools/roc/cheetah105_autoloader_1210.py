@@ -25,7 +25,9 @@ def apply(t, g, ok, rec):
        and T[nt]['IsDefault'] and T[nk]['ParentTurretId'] == nt and sorted(r['TurretId'] for r in rows('TurretUnitsJson', UnitId=uid)) == sorted([nt, nk]),
        (NAME, 'manual XT112 4-5 s on its own turret, no weapon slot yet'))
     template = O[rows('OptionsJson', ModificationId=rows('ModificationsJson', UnitId=uid)[0]['Id'])[0]['Id']]
-    blank = {k: None for k in template if k.startswith('Turret') or k.startswith('Ability') or k in ('ArmorId', 'MobilityId', 'MainSensorId',
+    # Number fields get 0 and text fields None (check_field_types: options.json int fields may not be None; dev.2 build 501 failed on 28110-28113).
+    blank = {k: (None if k in ('ConcatenateWithUnitName', 'ReplaceUnitName', 'ThumbnailOverride', 'PortraitOverride', 'AudioPresetOverride') else 0)
+             for k in template if k.startswith('Turret') or k.startswith('Ability') or k in ('ArmorId', 'MobilityId', 'MainSensorId',
              'ExtraSensorId', 'ConcatenateWithUnitName', 'ReplaceUnitName', 'ReplaceUnitId', 'ThumbnailOverride', 'PortraitOverride', 'AudioPresetOverride')}
     blank.update({'StealthOverride': template.get('StealthOverride'), 'IsDynamicTurretOption': False, 'OptionPicture': PICTURE})
     aw = g.add('WeaponsJson', W[nw], GUN)
