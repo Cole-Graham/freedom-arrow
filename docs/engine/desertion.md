@@ -12,6 +12,8 @@ Read from game code, BA build 27085931. Not measured in a game.
 - `PlayerEconomyService.Update` (0x77CD90) multiplies each player's `PlayerIncome` by that value (0x77D0A0).
 - FA `FlatEconomy.EconomyBefore` sets `PlayerIncome = flat ÷ IncomeMultiplayer` (since 0.2, 4 Nov 2026), so the product stays flat and the leaver bonus is lost.
 - `ClientInfo` also has `Deserter` (left for good) next to `Online`. `NetworkUserRoomStateHandler.OnClientDeserted` (0x6CE720) reads the client id from the server message and raises `ClientDesertionCallback`.
+- Disconnected and abandoned are separate. `OnClientDeserted` sets `ClientInfo.Deserter = true` (0x6CE791) and then calls `ClientDesertionCallback`; the server decides when (Lateralus: about 3-5 minutes after the disconnect). The vanilla multiplier counts `Online` only, so in vanilla the split starts at the disconnect, not at the abandon.
+- During the disconnect the leaver keeps earning: `PlayerEconomyService.Update` credits every player in the session.
 - `OnClientGetMoney` (0x6CE7C0) sets `PlayerPoints` from a server message; what the server sends it for was not traced.
 
 ## Cards
@@ -22,3 +24,4 @@ Read from game code, BA build 27085931. Not measured in a game.
 ## Document change log
 
 - 2026-12-10 14:3x PST (America/Los_Angeles) — New page: leaver income split and card counts (Lateralus, thread Lateralus2).
+- 2026-12-10 14:1x PST (America/Los_Angeles) — Added disconnect vs abandon (Deserter flag) and the leaver earning while disconnected.
