@@ -77,6 +77,10 @@ def apply(t,g,ok,rec,recheck,version):
             # Kestrel ATGM 650 mm / 600 m/s / 100-1,200 m, SMAW Team card name -> Combined Arms Team: tools/roc/shawn_1209.py, after every other ROC row.
             _sh=importlib.util.spec_from_file_location('roc_shawn_1209',ROC.with_name('shawn_1209.py'));sh=importlib.util.module_from_spec(_sh);_sh.loader.exec_module(sh)
             print('ROC SHAWN 1209',sh.apply(t,g,ok,rec))
+            # Cheetah 105 "Experimental Autoloader" weapon option, +20: XT112 autoloaded, 3 s reload (Tim Gery 10 Dec 03:xx #roc):
+            # tools/roc/cheetah105_autoloader_1210.py, after every other ROC row.
+            _al=importlib.util.spec_from_file_location('roc_ch105_al',ROC.with_name('cheetah105_autoloader_1210.py'));al=importlib.util.module_from_spec(_al);_al.loader.exec_module(al)
+            print('ROC CHEETAH 105 AUTOLOADER 1210',al.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
