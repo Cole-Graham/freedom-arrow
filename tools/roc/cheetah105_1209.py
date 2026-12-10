@@ -20,17 +20,25 @@ GUN = {'old': 'M68A2 105mm', 'Name': 'ROC MainGun 105 Cheetah XT112', 'HUDName':
 # now 400mm at close range and 350mm at long range". Own copy of the MGS M900A1 round (shared with the Stryker MGS).
 # Tim Gery 9 Dec 04:1x (#roc): "The M900A1 round for the Cheetah 105 has been renamed the TC113 105mm APFSDS" (was 'XT112 105mm APFSDS').
 APFSDS = {'old': 'M900A1 APFSDS', 'Name': 'ROC Round 105 Cheetah TC113 APFSDS', 'HUDName': 'TC113 105mm APFSDS',
-          'PenetrationAtMinRange': 400.0, 'PenetrationAtGroundRange': 350.0}
+          # Tim Gery 10 Dec 02:2x (#roc): "Adjust the penetration values for the TC113 105mm APFSDS to 450mm at close range and 400mm at long range" (was 400 / 350).
+          'PenetrationAtMinRange': 450.0, 'PenetrationAtGroundRange': 400.0}
 # Tim Gery 9 Dec 04:2x (#roc): "Added TC113 105mm Canister / Range: 800 meters / Capable of engaging infantry and vehicles / Armor penetration:
 # 30mm / Damage: 16 / Resupply time: Same as M393A1 HESH / Resupply weight: Same as M393A1 HESH. Replace the M393A1 HESH on the Cheetah 105".
 # Own copy of the HESH round (shared with the Stryker MGS): GroundRange 400 raw = 800 m on the card (card metres = raw x 2), penetration 30
 # close and long, Damage 16, ArmorTargeted 1 = kinetic armour (a canister is not a shaped or squash-head charge; HESH is 2 = HEAT). TargetType
 # 39 (ground, infantry, vehicle, ship), ResupplyTime, SupplyCost, quantity, blast radius, stress and trajectory stay the HESH's.
-CANISTER = {'old': 'M393A1 HESH', 'Name': 'ROC Round 105 Cheetah TC113 Canister', 'HUDName': 'TC113 105mm Canister', 'GroundRange': 400.0,
+CANISTER = {'old': 'M393A1 HESH', 'Name': 'ROC Round 105 Cheetah TC113 Canister', 'HUDName': 'TC113 105mm Canister',
             'PenetrationAtMinRange': 30.0, 'PenetrationAtGroundRange': 30.0, 'Damage': 16.0, 'ArmorTargeted': 1,
             # Tim Gery 9 Dec 04:2x (#roc): "Changed TC113 105mm Canister to Kinetic Armor-Piercing; removed 'Blast and Spread.'": no blast area
             # (HESH 10/10 raw = 20 m on the card). Dispersion stays 1.8 / 1.5, the gun's normal aim spread, the same as the APFSDS.
-            'HealthAOERadius': 0.0, 'StressAOERadius': 0.0}
+            # Tim Gery 10 Dec 02:2x (#roc): "Equip the TC113 105mm Canister 3m with a proximity fuze. Change the blast radius to 25m. Update the
+            # ammunition visual effects to resemble those of the A222 Bereg 130mm AA round. Change the ammunition icon to that of the M830A1. Set the
+            # effective range to 1000m." Card metres = raw x 2 for all three distances: fuse RadioFuseDistance 1.5 raw (3 m), blast HealthAOERadius and
+            # StressAOERadius 12.5 raw (25 m; the HESH it replaced had both at 10), range GroundRange 500 raw (1,000 m, replaces the 800 m above).
+            # A fuse hit does damage x clamp01(1 - distance / HealthAOERadius) (ShellHitSystem, docs in spaag_fuse_test_1209.py). FXPreset of the
+            # Bereg 130mm AA round 65; HUDIcon of the M830A1 HEAT (ammo 2). Projectile model and sound stay.
+            'HealthAOERadius': 12.5, 'StressAOERadius': 12.5, 'RadioFuseDistance': 1.5, 'GroundRange': 500.0,
+            'FXPreset': 'AMMUNITION_VFX_PRESET_SHELL_130mm_AA', 'HUDIcon': 'AMMO_US_TANK_120_HEAT'}
 NAME, HUD, PARENT, PHUD = 'ROC Cheetah 105', 'Cheetah 105', 24, 'Stryker MGS'
 ARMOR = {'KinArmorFront': 150, 'HeatArmorFront': 400, 'KinArmorSides': 80, 'HeatArmorSides': 80}
 COPIES = ('UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
