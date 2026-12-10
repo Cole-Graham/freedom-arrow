@@ -93,6 +93,9 @@ def apply(t,g,ok,rec,recheck,version):
             # ROC Marine / Marine AT: T85 -> M320 under-barrel grenade launcher (Tim Gery 10 Dec 07:0x #roc): tools/roc/marine_m320_1210.py.
             _mm=importlib.util.spec_from_file_location('roc_marine_m320',ROC.with_name('marine_m320_1210.py'));mm=importlib.util.module_from_spec(_mm);_mm.loader.exec_module(mm)
             print('ROC MARINE M320 1210',mm.apply(t,g,ok,rec))
+            # CM-33: T74 main gun, T91 AGL second (Tim Gery 10 Dec 08:4x #roc): tools/roc/cm33_t74_primary_1210.py.
+            _cp3=importlib.util.spec_from_file_location('roc_cm33_t74',ROC.with_name('cm33_t74_primary_1210.py'));cp3=importlib.util.module_from_spec(_cp3);_cp3.loader.exec_module(cp3)
+            print('ROC CM-33 T74 PRIMARY 1210',cp3.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
