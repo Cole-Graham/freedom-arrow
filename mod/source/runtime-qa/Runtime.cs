@@ -121,6 +121,7 @@ public class Runtime : MelonMod
         Dazzler.SceneChanged();
         PlaneSale.SceneChanged();
         KdIncomeHud.SceneChanged();
+        LosStealthPicker.SceneChanged();
         ServerMoney.SceneChanged();
         PlayableBorders.SceneChanged();
         MinimapContrast.SceneChanged();
@@ -218,6 +219,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LOS_TOOL_CAP_FAILED: not installed; the LoS tool shows uncapped optics. "+e.Message); }
         try { LosTooltipCap.Install(); }   // Lateralus 10 Dec 2026: LoS hover tooltip shows the capped optics
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LOS_TOOLTIP_CAP_FAILED: not installed; the tooltip shows uncapped optics. " + e.Message); }
+        try { LosStealthPicker.Install(HarmonyInstance); }   // Lateralus 10 Dec 2026: LoS cover buttons + stealth slider on real values
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LOS_PICKER_FAILED: not installed; the native stealth slider is used. "+e.Message); }
         try { HeliRange.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_HELI_RANGE_FAILED: not installed. "+e.Message); }
         // SupplyCard (IFV supply start/capacity text) OFF since 9 Dec 2026 with the IFV supply system; saved on codex/batch/lateralus/ifv-supply.

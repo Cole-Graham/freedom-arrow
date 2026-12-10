@@ -280,6 +280,13 @@ The hook writes the values in the `InitBattleSequentialSystem` prefix and restor
 - The unit card shows the ground tier as a coloured name again (`optics-names.json`, written by `optics_w_1128.py`; the 0.4 dev.19/20 scheme): Bad / Medium / Medium+ / Good / Very Good / Exceptional I, and drones Exceptional II–IV. Its tooltip gives the true open-ground distances for a quiet target at card stealth 1 / 2 / 3, e.g. Very Good: 2150 / 1950 / 1300 m. Low and high altitude stay in metres (no cap there).
 - `LosToolCap.cs` makes the LoS tool's lines match real spotting for every selected unit (the `_airMode` skip was removed 10 Dec 2026: it skipped every selected unit): a native detour on `FOWToolService.Filter` (one direct caller, the UpdateTools state machine at `0x6C6B6B`, thread pool) sets the task's `MaxVisionDistance` (`+0x1C`) to min(optics, cap) and `LosToolDefaultStealthMax` (`+0x28`) to that ÷ min(optics ÷ stealth, cap). Red = min(optics, cap), green = min(optics ÷ stealth, cap). The player's stealth pick (`FOWToolConfig.LosToolDefaultStealthMax`, copied to `StealthMinMax.y` by `FOWToolScript.ChangeStealthValue`, 0x697370) is not touched. Air mode and optics without a cap entry are unchanged. Not yet tested in a game.
 
+**LoS tool target picker (Lateralus 10 Dec 2026, thread Lateralus4).** `LosStealthPicker.cs`, on the selected unit's panel (`HUDUnitInfo`), ground units and helicopters:
+- Three cover buttons over the stealth slider: open, forest, building. The cover is the game's own `FogOfWarConfig` cover for terrain 2 / 3 (FA writes 3.0 / 3.5 in `detection-config.json`), read when pressed.
+- The slider only takes the stealth values ground units and helicopters really have (Units table, UI value 1/`Stealth`; dev.1 data: 1, 1.25, 1.75, 2, 2.5, 3), with a notch at each; the scroll wheel steps one value. The slider label shows the unit stealth.
+- The tool gets stealth × cover (spotting range = optics × raw stealth ÷ cover, so the divisor is UI stealth × cover), shown in amber as "= x.xx" next to the icons. `LosToolCap` then caps the green line.
+- Planes: no cover buttons, cover counts as open; the slider still snaps.
+- Hooks: `HUDUnitInfo.Init` postfix, `OnFOWStealthChanged` prefix (the slider's callback, RVA 0x64E1F0, which calls `FOWToolScript.ChangeStealthValue` 0x75F360; that writes `FOWToolConfig.LosToolDefaultStealthMax` with no clamp), `ChangeStealthValue` prefix (scroll, 0x64D6F0). Built only; not checked in a game.
+
 Ways to make AA placement easier (not implemented, not tested):
 
 - **Lower the forest `Height`** (15 → e.g. 8–10) in the same `DetectionConfig` write, before `GenerateVisionData` copies the settings into `TerrainVisionData`. This moves the layer top closer to the visible treetops. It also changes ground vision through and over woods, for every unit.
@@ -386,3 +393,4 @@ Ways to make AA placement easier (not implemented, not tested):
 - 2026-11-27 13:1x PST (America/Los_Angeles) — Deepest straight forest line per sight budget, and the Wargame LOS-in-cover cap from vLern's workbook (Lateralus).
 - 2026-11-28 13:5x PST (America/Los_Angeles) — Forest wall at 140 m (replaces option B) and the optics tooltip with bars (Lateralus).
 - 2026-12-10 01:0x PST (America/Los_Angeles) — 3f: `airMode` is set for every selected unit and not read by Filter; LosToolCap no longer skips it; the LoS hover tooltip is capped too (LosTooltipCap).
+- 2026-12-10 10:5x PST (America/Los_Angeles) — LoS tool target picker: cover buttons, slider on real stealth values, stealth × cover total (Lateralus, thread Lateralus4).
