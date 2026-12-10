@@ -108,6 +108,9 @@ def apply(t,g,ok,rec,recheck,version):
             # Kestrel ATGM Team card icon = Assaultmen SRAW B card icon (Tim Gery 10 Dec 09:4x #roc): tools/roc/kestrel_atgm_icon_1210.py.
             _ki=importlib.util.spec_from_file_location('roc_kestrel_icon',ROC.with_name('kestrel_atgm_icon_1210.py'));ki=importlib.util.module_from_spec(_ki);_ki.loader.exec_module(ki)
             print('ROC KESTREL ATGM ICON 1210',ki.apply(t,g,ok,rec))
+            # T91K1 and T-112 range 600 m (Tim Gery 10 Dec 09:4x #roc): tools/roc/rifle_range_1210.py.
+            _rr=importlib.util.spec_from_file_location('roc_rifle_range',ROC.with_name('rifle_range_1210.py'));rr=importlib.util.module_from_spec(_rr);_rr.loader.exec_module(rr)
+            print('ROC RIFLE RANGE 1210',rr.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
