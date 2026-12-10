@@ -1489,16 +1489,14 @@ import qbz192_suppressed_1209;print('QBZ192 SUPPRESSED',qbz192_suppressed_1209.a
 import hj73_burn_1209;print('HJ73 BURN',hj73_burn_1209.apply(t,g,ok,rec))
 # ---------- Mortar HE Ignore Cover -> 0 (Osama 9 Dec 19:1x 'cue up the ignore cover removal on mortars for Dev but again does not go live before being
 # checked'). See osama_mortar_ic_1209.py.
-# Dev builds only until Osama or Lateralus say it is checked (like ROC: roc_hook.dev_version); an RC or release keeps the old values.
+# Approved for release by Lateralus 10 Dec 11:3x PST (thread Lateralus4: "Yes I approve this change for release"): every build, RC and release too.
 import osama_mortar_ic_1209
-if roc_hook.dev_version(V):
-    for _k,_v in osama_mortar_ic_1209.apply(t,g,ok,rec).items():print('MORTAR IC',_k,_v)
-else:print('MORTAR IC held: dev builds only until checked')
+for _k,_v in osama_mortar_ic_1209.apply(t,g,ok,rec).items():print('MORTAR IC',_k,_v)
 # ---------- JRVG-1: AP round out, HE penetration 60 -> 100 (Osama 9 Dec 20:0x 'Ok 100 is a good starting place for now'). Dev builds only until
 # checked, like the mortar change. See osama_jrvg_he_1209.py.
+# Approved for release by Lateralus 10 Dec 11:3x PST (thread Lateralus4: "Yes I approve this change for release"): every build.
 import osama_jrvg_he_1209
-if roc_hook.dev_version(V):print('JRVG HE',osama_jrvg_he_1209.apply(t,g,ok,rec))
-else:print('JRVG HE held: dev builds only until checked')
+print('JRVG HE',osama_jrvg_he_1209.apply(t,g,ok,rec))
 # ---------- ROC M110A2 price 170, range 4,000 m, reload 24-30 s, aim 20-24 s (Tim Gery 10 Dec 01:5x #roc). See tools/roc/m110a2_1210.py. After the
 # artillery passes (range rework, overpressure x2) that change round 481 by ID, so the M110A2's own copy of it starts from the final 481. ROC is dev only.
 if roc_hook.dev_version(V):
