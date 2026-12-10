@@ -226,6 +226,12 @@ From `FOWToolService.Filter` (1.2.2.1 RVA `0x6BBFB0`, code):
 - Green: when its total passes `MaxVisionDistance / LosToolDefaultStealthMax` (task `+0x1C` / `+0x28`), the point is stored as `VisionEndStealthMax` (`0x6BC5E8`–`0x6BC644`). Red: when the main total passes `MaxVisionDistance`, the walk stops at `VisionEndPosition` (`0x6BC648`).
 - `MaxVisionDistance` comes from `StartVisualTools(center, maxDistance, airMode)`: the selected unit's optics, or `LosToolDefaultOptics` with nothing selected. Correction (10 Dec 2026, BA 27085931): the only caller, `FOWToolScript.InitializeUnitOptics`, passes `airMode = true` for every selected unit and false with nothing selected; `Filter` never reads it, and `UpdateTools` only uses it for the height of the drawn points (`0x76EFEA`). It is not an air-LoS switch. Not traced: whether the caller folds in radar or anything else.
 
+- Tool start (BA 27085931): `FOWToolService.StartVisualTools(center, maxDistance, airMode)` (0x765ED0) stores `maxDistance` in
+  `FOWToolPoints.MaxDistance` (+0x28): the rays' length and the shaded area's outer edge. FA starts it at min(optics, cap) and keeps the
+  true optics for the green line (`LosToolCap.cs`).
+- Hover tooltip: `FOWToolScript.CreateTooltipPayload` (0x75F6F0) puts optics x 2 (card metres) in `TooltipFOWToolPayload.Optics` (+0x4);
+  `FOWTooltip.HandlePayload` (0x7665A0) formats it. FA shows min(optics, cap) x 2 (`LosTooltipCap`).
+
 **Not the same as real spotting:** the tool shows only the sight-line cost. Real spotting also divides by the target's cover (forest 3.0, buildings 4.0 in FA) and multiplies by its flash and spotted state (2a, 3d-2). The two forest multipliers' values in the 1.2.2.1 config asset are not read yet; if they are not 1, the tool's forest is thinner or thicker than the real walk.
 
 ## 4. Firing: a stricter rule than seeing
@@ -394,3 +400,4 @@ Ways to make AA placement easier (not implemented, not tested):
 - 2026-11-28 13:5x PST (America/Los_Angeles) — Forest wall at 140 m (replaces option B) and the optics tooltip with bars (Lateralus).
 - 2026-12-10 01:0x PST (America/Los_Angeles) — 3f: `airMode` is set for every selected unit and not read by Filter; LosToolCap no longer skips it; the LoS hover tooltip is capped too (LosTooltipCap).
 - 2026-12-10 10:5x PST (America/Los_Angeles) — LoS tool target picker: cover buttons, slider on real stealth values, stealth × cover total (Lateralus, thread Lateralus4).
+- 2026-12-10 15:5x PST (America/Los_Angeles) — 3f: tool start distance and hover tooltip value recorded.

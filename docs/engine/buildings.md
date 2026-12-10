@@ -36,6 +36,21 @@ Basis: disassembly of `ShellHitSystem.DamageBuilding` (RVA 0x8B8370), `BuildingS
 - Fix: a native detour on `ShellHitSystem.DamageBuilding` (0x8B8370, `in HitDamageInfo` = pointer; 2 direct callers) lowers each unit this PC damaged from inside the loop to min(health, max(0.5, health at first hit − damage sent)) for the call and restores it after. A `CalculateHitDamage` postfix (last) adds each step to the ledger while the loop runs. Entries end after 2 s; a unit still above the prediction then logs `FREEDOM_ARROW_BUILDING_LEDGER mismatch`. Offline and on the host the game has already lowered health, so nothing changes.
 - Test: an online match; in the shooter's shot log the second bomb's picks should go to the living squad.
 
+## Spotting soldiers inside a building: open question (10 Dec 2026)
+
+**Short answer.** Measured by Lateralus while designing the 3.5 building cover: stealth and the building cover do apply to garrisoned
+infantry. Treat that as the behaviour. A separate code branch exists whose role is not established; do not describe it as a spotting
+exception.
+
+---
+- Code (BA 27085931, `FogOfWarUnit.CreateFilterTaskForTarget` 0x728970): a unit or supply target goes to `AddUnitFilterTask` with the range
+  from the vision formula (stealth, bonus, cover; FA's `SpottingCap` prefix caps it). A target with `BuildingSegmentComponent` instead loops
+  a list held by the segment (0x728A6C-0x728C71) and queues a sight check per enemy entry with the observer's raw ground optics
+  (`FogOfWarComponent +0x0`) as budget, no stealth/cover/cap.
+- Not established: what that list holds, whether garrisoned squads are also checked as units, and how far the walk to the building gets.
+- 10 Dec 2026: a thread reported this branch as "occupants skip stealth and the cap, up to 5000 m". Retracted: it contradicts Lateralus's
+  in-game testing. Settle only by an editor test or logging.
+
 ## Document change log
 
 - 2026-12-06 19:3x PST (America/Los_Angeles) — New page (Lateralus 6 Dec 19:0x: how a building's health and the damage to soldiers inside are decided).
@@ -47,3 +62,4 @@ Basis: disassembly of `ShellHitSystem.DamageBuilding` (RVA 0x8B8370), `BuildingS
 - 2026-12-10 01:1x PST (America/Los_Angeles) — Soldiers-inside loop read from code: per-segment squad list, dead squads cost 0.001 per pick, partial last step, near-miss falloff (Lateralus, 2 survivors after 2 GBU-55s).
 - 2026-12-10 11:1x PST (America/Los_Angeles) — Online building loop: shooter PC health lag explained from Lateralus's log; BuildingLedger fix (Lateralus, thread Lateralus4).
 - 2026-12-10 11:3x PST (America/Los_Angeles) — Ledger floor 0.5 HP so a bomb on all-dead squads can't loop thousands of picks (review relayed by Lateralus).
+- 2026-12-10 15:5x PST (America/Los_Angeles) — Spotting inside buildings: code branch recorded as an open question; the 'skips stealth' claim retracted.

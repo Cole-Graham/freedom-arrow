@@ -2,6 +2,11 @@
 
 How a detonation becomes health loss, a roof hit, or stress. The notes are the game methods in `ShellHitSystem`, `BattleSystemHelpers`, `StressSystem`, and `BuffDebuffSystem`, read from the installed binary. Stored radii are world units. The unit card prints twice that number: `HealthAOERadius` 50 is 100 m on the card.
 
+
+**Before disassembling anything, search these pages (`grep -ri TERM docs/engine`) and the BA Codex work notes. After any new
+investigation, add or extend a page here, list it below, and keep the code addresses, the BA build, the basis (code / measured /
+calculated) and what is still open (Lateralus, 22 Nov and 10 Dec 2026).**
+
 - [Damage falloff](damage-falloff.md) scales raw damage by distance inside `HealthAOERadius` before armor.
 - [Overpressure](overpressure.md) forces that already scaled hit onto top armor inside `OverpressureRadius`.
 - [Damage over time](damage-over-time.md): burning rounds deal no impact damage; their fire hits everything in `HealthAOERadius` every 0.5 s.
@@ -25,6 +30,22 @@ How a detonation becomes health loss, a roof hit, or stress. The notes are the g
 - [Fire mission hotkey](fire-mission-hotkey.md) explains why pressing the fire mission key again changes the ammo, and the Freedom Arrow option that turns that off (vanilla stays the default).
 - [A teammate leaves](desertion.md) explains the vanilla income split for teammates of a player who left (and why FA flat income cancels it), and where card counts live.
 
+- [Air stun](air-stun.md): feasibility notes on stunning aircraft hit by big air defence.
+- [Deck tab slots](deck-slots.md): how many cards each deck tab holds (sum of the two specialisations, capped in code).
+- [Deployment ready button](deployment-ready.md): the FA ready panel, beeps and the hub ready count.
+- [Escape menu](escape-menu.md): EscapeMenu buttons and layout, FA title and music cards.
+- [Gun lead](gun-lead.md): whether direct-fire shells lead moving targets and flying shells; interceptable projectile hit box.
+- [HE / HEAT split](he-split.md) (retired in 0.9.12-dev.1, kept for history).
+- [Lobby screen](lobby-ui.md): lobby structure and the FA restyle.
+- [Measuring ruler](measure-ruler.md): the editor ruler (world units; card m = x2) and the FA observer ruler.
+- [FA menus](menus.md): router, pages and checks.
+- [Missile interception range](missile-interception-range.md): ground air defence range against SEAD, cruise and ballistic missiles; Interceptions/Burst.
+- [Resupply icon](resupply-icon.md): why the unit label's ammo icon flashes and how FA holds it on.
+- [SEAD targeting](sead-targeting.md): why SEAD fires at radars nobody has spotted.
+- [Spectator stats](spectator-stats.md): observer/replay player rows and FA's values.
+- [Weapon and loadout icons](weapon-hud-icons.md): sprite format (936x360, plain + outline), facing, and FA_PLA_ registration.
+- [Freedom Arrow settings tab](thirdparty-settings-tab.md): what FlatIncomeMod and TeamVoice put in the tab, and what FA trims.
+
 ## Document change log
 
 - 2026-11-24 13:50 PST (America/Los_Angeles) — Added the FAModels model loading page.
@@ -36,3 +57,4 @@ How a detonation becomes health loss, a roof hit, or stress. The notes are the g
 - 2026-12-06 19:3x PST (America/Los_Angeles) — Added the buildings page.
 - 2026-12-10 12:0x PST (America/Los_Angeles) — Added the fire mission hotkey page.
 - 2026-12-10 14:3x PST (America/Los_Angeles) — Added the teammate-leaves page.
+- 2026-12-10 15:5x PST (America/Los_Angeles) — Indexed 13 pages that were missing, added the icon and settings-tab pages, and the look-here-first rule.
