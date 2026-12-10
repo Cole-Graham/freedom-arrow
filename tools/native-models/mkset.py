@@ -1,13 +1,17 @@
 """Native build inputs for one set of plain FA models (only a root part, no _faa_ animation files, no variants), on the PC:
 ~/ba-native/in/<set> (links to the installed FAModels files + flattened materials), ~/ba-native/<set>-config.json for BuildRocNative.cs
 (FA_SET=<SET>, holder layout) and <set>-templates.txt. Templates from ~/ba-native/rip-all.
-Usage: mkset.py SET   (PLA = the PLA units; USRU = every other non-ROC FA model). Input: pla-units.json from survey.py."""
+Usage: mkset.py SET   (PLA = the PLA units; USRU = every other non-ROC FA model; PLA2/USRU2 = their animated models, built static). Input: pla-units.json from survey.py."""
 import json,os,re,glob,sys
 SET=sys.argv[1].upper();low=SET.lower()
 H=os.path.expanduser('~/ba-native');S=os.path.expanduser('~/.steam/steam/steamapps/common/broken_arrow/UserData/FAModels/')
 A=H+'/rip-all/ExportedProject/Assets';D=H+'/in/'+low;os.makedirs(D,exist_ok=True)
 plain=lambda u:u['bones']==['root'] and '_faa_' not in json.dumps(u['entry']) and not u['entry'].get('variants')
-U=[u for u in json.load(open(H+'/pla-units.json')) if plain(u) and (u['name'].startswith('PLA ')==(SET=='PLA'))]
+# PLA2/USRU2 (9 Dec, Osama: "Just build it and ignore the animations"): the models with moving parts, built static (flat=True).
+# Models with loadout variants stay on FAModels: a native model has no per-option swap.
+ANIM=SET.endswith('2');pla=SET.startswith('PLA')
+pick=(lambda u:not plain(u) and not u['entry'].get('variants')) if ANIM else plain
+U=[u for u in json.load(open(H+'/pla-units.json')) if pick(u) and (u['name'].startswith('PLA ')==pla)]
 idx={}
 for r,_,fs in os.walk(A+'/Resources_moved/ModelPrefabs'):
     if '/Turrets' in r: continue   # 9 Dec: turret prefabs have no UnitPrefabRoot (ZBD-86 matched Turrets/RU_BMD2_base, 'Couldn''t load unit')
@@ -16,7 +20,7 @@ for r,_,fs in os.walk(A+'/Resources_moved/ModelPrefabs'):
 norm=lambda x:re.sub(r'[^a-z0-9]','',x.lower())
 nidx={}
 for k,v in idx.items():nidx.setdefault(norm(k),[]).extend(v)
-ALIAS={'us_c-130_harvest_hawk':'us_kc130_harvesthawk','ru_bmd_2_base':'ru_bmd2'}   # export name differs from the game address
+ALIAS={'us_c-130_harvest_hawk':'us_kc130_harvesthawk','ru_bmd_2_base':'ru_bmd2','ru_bmp3':'ru_bmp3_base','ru_t72b':'ru_t72b_base'}   # export name differs from the game address
 def find(addr):
     leaf=addr.replace('\\','/').split('/')[-1].lower();leaf=ALIAS.get(leaf,leaf);c=idx.get(leaf,[]) or nidx.get(norm(leaf),[])
     if len(c)>1:c=[x for x in c if '/'.join(addr.replace('\\','/').lower().split('/')[:-1]) in x.lower()] or c
@@ -48,7 +52,7 @@ for u in U:
             if t:
                 for suf in ('','_n','_mask'):link(t[:-4]+suf+'.fat')
     cfg.append(dict(name=u['name'],unit=u['unit'],slug=slug(u['name']),address='FA/'+SET+'/'+slug(u['name']),body='Assets/Rip/'+b,fams=fams,
-        yaw=e.get('yaw',0),scale=e.get('scale',1),offset=e.get('offset',[0,0,0]),dustPoint=e.get('dustPoint',[]),turrets=[],holder=True,keep=e.get('keep','')))
+        yaw=e.get('yaw',0),scale=e.get('scale',1),offset=e.get('offset',[0,0,0]),dustPoint=e.get('dustPoint',[]),turrets=[],holder=True,flat=ANIM,keep=e.get('keep','')))
 json.dump(dict(units=cfg),open(H+'/'+low+'-config.json','w'),indent=1)
 open(H+'/'+low+'-templates.txt','w').write('\n'.join(sorted(set(c['body'][11:] for c in cfg))))
 print(len(cfg),'units; missing templates',miss);print(len(os.listdir(D)),'input files')

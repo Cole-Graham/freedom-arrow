@@ -11,7 +11,7 @@ public static class BuildRocNative {
     // Build list: units-config.json (mkconfig.py: roc-units.json + the ripped templates). One body prefab per unit, one stripped turret prefab
     // per ROC-only turret row. yaw/scale/offset/dustPoint are the FAModels entry's holder transform, baked into the meshes here.
     [Serializable] class TurretCfg { public int id; public string template, address; }
-    [Serializable] class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; public bool holder; public string keep = ""; }
+    [Serializable] class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; public bool holder, flat; public string keep = ""; }
     [Serializable] class Config { public UnitCfg[] units; }
     static Config Cfg => JsonUtility.FromJson<Config>(File.ReadAllText(Environment.GetEnvironmentVariable("FA_UNITS") ?? "/home/sam/ba-native/units-config.json"));
     static string SET => Environment.GetEnvironmentVariable("FA_SET") ?? "ROC";   // bundle set: ROC, PLA ...
@@ -143,7 +143,7 @@ public static class BuildRocNative {
         h.localPosition = u.offset != null && u.offset.Length == 3 ? new Vector3(u.offset[0], u.offset[1], u.offset[2]) : Vector3.zero;
         h.localRotation = Quaternion.Euler(0, u.yaw, 0); h.localScale = Vector3.one * (u.scale == 0 ? 1 : u.scale);
         var levels = new List<Renderer[]>();
-        for (int L = 0; L < u.fams.Length; L++) levels.Add(ImportFamParts(Path.Combine(IN, u.fams[L]), h, u.address.Replace('/', '_') + $"_L{L}", L));
+        for (int L = 0; L < u.fams.Length; L++) levels.Add(ImportFamParts(Path.Combine(IN, u.fams[L]), h, u.address.Replace('/', '_') + $"_L{L}", L, u.flat));
         var lg = go.GetComponent<LODGroup>() ?? go.AddComponent<LODGroup>();
         float[] hh = { 0.10f, 0.04f, 0.005f };
         lg.SetLODs(levels.Select((r, i) => new LOD(hh[Math.Min(i, hh.Length - 1)], r)).ToArray()); lg.RecalculateBounds();
@@ -155,18 +155,38 @@ public static class BuildRocNative {
         SetRootRenderers(go, levels.SelectMany(x => x).ToArray());
         return Save(go, u.address);
     }
-    static Renderer[] ImportFamParts(string famPath, Transform holder, string tag, int L) {
+    // flat (9 Dec, Osama: "Just build it and ignore the animations. We will add it back in later"): every part of the file, animated ones
+    // (FAG/FAWR/FAA tags) included, is built at its rest position under one FAM_root part, so the model is static and nothing moves.
+    static Renderer[] ImportFamParts(string famPath, Transform holder, string tag, int L, bool flat = false) {
         var dir = Path.GetDirectoryName(famPath); var mj = famPath[..^4] + ".matflat.json";
         var mats = File.Exists(mj) ? ParseMatJson(File.ReadAllText(mj)) : new Dictionary<string, MatP>();
         var rs = new List<Renderer>(); var br = new BinaryReader(File.OpenRead(famPath));
         if (new string(br.ReadChars(4)) != "FAM1") throw new Exception("not a .fam " + famPath);
         int np = br.ReadInt32();
+        // 9 Dec (Osama: "do another set of optimization"): sub-meshes of one part that share a material become one mesh and one renderer,
+        // as FAModels 0.3.31 does at runtime (CSZ-181 had 3,405 renderers). Material names do not change, so FA paint still finds them.
+        var byMat = new Dictionary<Material, List<CombineInstance>>(); var order = new List<Material>(); int subs = 0;
+        void Emit(Transform part, string bone, int p) {
+            for (int i = 0; i < order.Count; i++) {
+                var src = byMat[order[i]];
+                var mesh = new Mesh { name = $"{tag}_{p}_m{i}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                mesh.CombineMeshes(src.ToArray(), true, false);
+                foreach (var c in src) UnityEngine.Object.DestroyImmediate(c.mesh);
+                mesh.RecalculateTangents(); mesh.RecalculateBounds(); mesh.UploadMeshData(false);
+                AssetDatabase.CreateAsset(mesh, $"{OUT}/{mesh.name}.asset");
+                var go = new GameObject(L == 0 ? $"FAM_{bone}_{i}" : $"FAM_{bone}_{i}_L{L}"); go.transform.SetParent(part, false);
+                go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = order[i]; rs.Add(mr);
+            }
+            Debug.Log($"FANATIVE merge {tag} part {bone} L{L}: {subs} sub-mesh(es) -> {order.Count} renderer(s)");
+            byMat.Clear(); order.Clear(); subs = 0;
+        }
+        Transform flatPart = null;
+        if (flat) { flatPart = new GameObject(L == 0 ? "FAM_root" : $"FAM_root_L{L}").transform; flatPart.SetParent(holder, false); }
         for (int p = 0; p < np; p++) {
             string bone = Str(br); int ns = br.ReadInt32();
-            var part = new GameObject(L == 0 ? "FAM_" + bone : $"FAM_{bone}_L{L}"); part.transform.SetParent(holder, false);
-            // 9 Dec (Osama: "do another set of optimization"): sub-meshes of one part that share a material become one mesh and one renderer,
-            // as FAModels 0.3.31 does at runtime (CSZ-181 had 3,405 renderers). Material names do not change, so FA paint still finds them.
-            var byMat = new Dictionary<Material, List<CombineInstance>>(); var order = new List<Material>();
+            Transform part = flatPart;
+            if (!flat) { part = new GameObject(L == 0 ? "FAM_" + bone : $"FAM_{bone}_L{L}").transform; part.SetParent(holder, false); }
             for (int s = 0; s < ns; s++) {
                 string tex = Str(br); var col = new Color(br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
                 int nv = br.ReadInt32();
@@ -179,21 +199,11 @@ public static class BuildRocNative {
                 if (nrm.Any(n => n != Vector3.zero)) mesh.normals = nrm; else mesh.RecalculateNormals();
                 var m = Mat(dir, tex, col, mats);
                 if (!byMat.TryGetValue(m, out var list)) { byMat[m] = list = new List<CombineInstance>(); order.Add(m); }
-                list.Add(new CombineInstance { mesh = mesh });
+                list.Add(new CombineInstance { mesh = mesh }); subs++;
             }
-            for (int i = 0; i < order.Count; i++) {
-                var src = byMat[order[i]];
-                var mesh = new Mesh { name = $"{tag}_{p}_m{i}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-                mesh.CombineMeshes(src.ToArray(), true, false);
-                foreach (var c in src) UnityEngine.Object.DestroyImmediate(c.mesh);
-                mesh.RecalculateTangents(); mesh.RecalculateBounds(); mesh.UploadMeshData(false);
-                AssetDatabase.CreateAsset(mesh, $"{OUT}/{mesh.name}.asset");
-                var go = new GameObject(L == 0 ? $"FAM_{bone}_{i}" : $"FAM_{bone}_{i}_L{L}"); go.transform.SetParent(part.transform, false);
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = order[i]; rs.Add(mr);
-            }
-            Debug.Log($"FANATIVE merge {tag} part {bone} L{L}: {ns} sub-mesh(es) -> {order.Count} renderer(s)");
+            if (!flat) Emit(part, bone, p);
         }
+        if (flat) Emit(flatPart, "root", 0);
         return rs.ToArray();
     }
 

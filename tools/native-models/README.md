@@ -31,7 +31,16 @@
 - Mesh merge (Osama: "do another set of optimization"): `BuildRocNative.cs` now joins the sub-meshes of each part and detail level that share a material into one mesh and one renderer, as FAModels 0.3.31 does at runtime. Renderers, all detail levels: ROC 4,159 -> 551, PLA 12,998 -> 815, USRU 5,806 -> 1,251 (22,963 -> 2,617). `build-merged.sh` rebuilds the three sets one after another and keeps the unmerged output in `~/ba-native/unmerged`.
 - Template parts with scripts the project cannot load are removed and logged: pilot, driver and gunner figures, and a grenade prop (USRU 60, PLA 46).
 
+## Animated models built static, 5v5 test (9-10 Dec)
+- Osama: "Just build it and ignore the animations. We will add it back in later." `mkset.py PLA2` (167) and `USRU2` (7) take the models with moving parts (FAG/FAWR/FAA tags) and no loadout variants; `flat` builds every part at its rest position under one `FAM_root`, so nothing moves. 6 PLA models with loadout variants stay on FAModels. `native-test-install5.sh` installs all five sets (370 models).
+- 5v5 Local AI Skirmish, Airbase, Large, Hard, me + 4 AI (China decks) vs 5 AI (US decks + ROC), 33.7 min each, one run each (`fps-1210/`):
+  - all native: 75.7 fps average (63-74 during the fight), 154 frames > 50 ms, 12 > 100 ms; memory 13.3 GB average in the match, 10.6 GB in the menu
+  - FAModels: 65.9 fps (52-62), 416 > 50 ms, 17 > 100 ms; 11.1 GB in the match, 6.1 GB in the menu
+- Native-only errors (none in the FAModels run): `VFX is null in SpawnVFX` (586; the ripped templates have placeholder links to the game's effect prefabs, so native units have no muzzle or launch effects, which can account for part of the FPS difference) and 39 NullReferenceExceptions in `TurretFly.ThrowTurret` (the death turret-throw lists the vanilla renderers the builder removed).
+- The Armory shows no stat panel for units in Preview specs, on FAModels as well: this is not caused by native loading.
+
 ## Document change log
 - 2026-12-09 02:25 PST (America/Los_Angeles) — New page: native model pilot (CM-11 in the Armory).
 - 2026-12-09 20:40 PST (America/Los_Angeles) — Added the PLA plain set: mkpla, holder layout, shared-name rows, units without an Armory card.
 - 2026-12-09 23:00 PST (America/Los_Angeles) — Added the US/RU set, name-matched install and the per-material mesh merge.
+- 2026-12-10 01:50 PST (America/Los_Angeles) — Added static animated sets (PLA2/USRU2) and the native vs FAModels 5v5 results.
