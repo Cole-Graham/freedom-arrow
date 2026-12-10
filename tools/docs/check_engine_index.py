@@ -6,7 +6,7 @@ Exit 0 = index complete, 1 = gaps (printed)."""
 import re, subprocess, sys
 from pathlib import Path
 ref = sys.argv[1] if len(sys.argv) > 1 else None
-root = Path(__file__).resolve().parents[2]
+root = Path(subprocess.run(['git', 'rev-parse', '--show-toplevel'], capture_output=True, text=True).stdout.strip() or Path(__file__).resolve().parents[2])   # the checkout you run it in
 def git(*a): return subprocess.run(['git', '-C', str(root), *a], capture_output=True, text=True, check=True).stdout
 if ref:
     pages = {Path(p).name for p in git('ls-tree', '--name-only', ref, 'docs/engine/').split() if p.endswith('.md')}
