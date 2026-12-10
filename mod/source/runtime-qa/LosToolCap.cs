@@ -29,9 +29,14 @@ internal static unsafe class LosToolCap
     static NativeHook<FilterNative> hook;
     static volatile bool off;
     static long rays,capped;
+    // Lateralus 10 Dec 2026 14:4x ("past the optics cap, there is a huge red shaded area ... As far they're concerned the 'optics' ends at
+    // the cap"): the tool is started at the capped distance (FOWToolService.StartVisualTools prefix: maxDistance -> min(optics, cap); it is
+    // FOWToolPoints.MaxDistance +0x28, the rays' length and the shaded area's outer edge). The rays then arrive with MaxVisionDistance = cap;
+    // the thunk swaps the true optics back in for the green line (green = min(optics / stealth, cap)).
+    static volatile float startOptics,startCap;static bool saidStart;
     const int MaxVision=0x1C,StealthMax=0x28;
 
-    public static void Install()
+    public static void Install(HarmonyLib.Harmony harmony)
     {
         InterceptLead.CheckGameHash();
         var info=(IntPtr)(typeof(FOWToolService).GetFields(System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Public)
@@ -44,6 +49,9 @@ internal static unsafe class LosToolCap
         Check(task,"MaxVisionDistance",MaxVision+2*IntPtr.Size);Check(task,"LosToolDefaultStealthMax",StealthMax+2*IntPtr.Size);
         hook=new NativeHook<FilterNative>(Marshal.ReadIntPtr(info),Marshal.GetFunctionPointerForDelegate(Callback));
         hook.Attach();
+        harmony.Patch(HarmonyLib.AccessTools.Method(typeof(FOWToolService),"StartVisualTools")??throw new MissingMethodException("FOWToolService.StartVisualTools"),
+            prefix:new HarmonyLib.HarmonyMethod(typeof(LosToolCap),nameof(StartCapped)));
+        MelonLogger.Msg("FREEDOM_ARROW_LOS_TOOL_CAP: FOWToolService.StartVisualTools prefix installed (tool starts at the capped distance)");
         MelonLogger.Msg("FREEDOM_ARROW_LOS_TOOL_CAP installed; ground lines use the spotting cap (red = min(optics, cap), green = min(optics / stealth, cap))");
     }
     static void Check(IntPtr klass,string name,int offset)
@@ -60,6 +68,7 @@ internal static unsafe class LosToolCap
             {
                 float* max=(float*)(task+MaxVision),stealth=(float*)(task+StealthMax);
                 float optics=*max,s=*stealth;
+                float c0=startCap;if(c0>0f&&MathF.Abs(optics-c0)<0.01f)optics=startOptics;   // started capped: the true optics for green
                 if(s>=1f&&SpottingCap.GroundCap(optics,out float cap))
                 {
                     float red=Math.Min(optics,cap),green=Math.Min(optics/s,cap);
@@ -70,6 +79,22 @@ internal static unsafe class LosToolCap
             catch{off=true;}
         }
         hook.Trampoline(service,task,method);
+    }
+    // Main thread, when the tool starts for a unit.
+    static void StartCapped(ref float __1)
+    {
+        if(off||!Runtime.IsApplied)return;
+        try
+        {
+            if(SpottingCap.GroundCap(__1,out float cap)&&cap<__1)
+            {
+                startOptics=__1;startCap=cap;
+                if(!saidStart){saidStart=true;MelonLogger.Msg($"FREEDOM_ARROW_LOS_TOOL_CAP tool started at {cap:0} instead of {__1:0} (raw; card x2)");}
+                __1=cap;
+            }
+            else startCap=0f;
+        }
+        catch(Exception e){off=true;MelonLogger.Error("FREEDOM_ARROW_LOS_TOOL_CAP_FAILED (start): "+e.Message);}
     }
     // Called from the main thread now and then (Runtime.OnLateUpdate) so the log proves the hook ran.
     internal static void Report()

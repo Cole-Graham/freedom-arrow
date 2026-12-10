@@ -9,13 +9,16 @@ using UnityEngine;
 using UnityEngine.UI;
 namespace FreedomArrow;
 // LoS tool target picker (Lateralus 10 Dec 2026, thread Lateralus4, mock-up: cover icons over the stealth slider). Ground units and helicopters:
-// - Three cover buttons over the slider: open, forest, building. Cover = the game's own FogOfWarConfig cover (forest terrain 2, buildings 3;
+// - Cover toggles (forest, building; none = open) right of the LoS button. Cover = the game's own FogOfWarConfig cover (forest terrain 2, buildings 3;
 //   FA detection-config.json writes 3.0 and 3.5), read when pressed.
 // - The slider only takes stealth values that ground units and helicopters really have (Units table, Type Infantry/Vehicle/Helicopter,
-//   UI value 1/Stealth), with a notch at each one; the scroll wheel steps one value. The slider label shows the unit stealth.
+//   UI value 1/Stealth), with a notch at each one except 1, 1.75, 2 and 3; the scroll wheel does nothing. The slider label shows the unit stealth.
 // - The tool gets stealth x cover (the real spotting range is optics x raw stealth / cover, so the divisor is UI stealth x cover); the total
 //   is shown over the slider label as "= x.xx". LosToolCap then caps the green line as before.
 // Planes: no cover buttons (cover counts as open); the slider still snaps.
+// Lateralus 10 Dec 2026 14:4x (dev.2 screenshot vs the mock-up): the cover buttons sit in the LoS button's row, right of it, as in the
+// mock-up: forest and building only, each a toggle (none = open ground), then the total "= x.xx". No notches at 1.0, 2.0 and 3.0 (the
+// game's slider already draws big ones there) nor at 1.75 (not used for ground units). The scroll wheel no longer moves the slider.
 // The slider calls HUDUnitInfo.OnFOWStealthChanged (RVA 0x64E1F0) -> FOWToolScript.ChangeStealthValue (0x75F360, no clamp). The scroll wheel
 // calls HUDUnitInfo.ChangeStealthValue (0x64D6F0), which steps the slider by StepValue. Hooks (all on the selected unit's HUD panel only):
 // HUDUnitInfo.Init postfix (build/show the picker), OnFOWStealthChanged prefix (snap, pass stealth x cover), ChangeStealthValue prefix
@@ -91,7 +94,7 @@ static class LosStealthPicker
     {
         var s=slider._slider??throw new InvalidOperationException("slider has no Slider");
         unit=Snap(s.value);
-        slider.MinValue=values[0];slider.MaxValue=values[^1];slider.WholeNumbersOnly=false;slider.ChangeValueByMouseScroll=true;
+        slider.MinValue=values[0];slider.MaxValue=values[^1];slider.WholeNumbersOnly=false;slider.ChangeValueByMouseScroll=false;
         s.wholeNumbers=false;s.minValue=values[0];s.maxValue=values[^1];
         var area=(s.handleRect!=null?s.handleRect.parent:s.transform).Cast<RectTransform>();
         var sr=slider.transform.Cast<RectTransform>();
@@ -100,27 +103,33 @@ static class LosStealthPicker
         for(int i=sr.parent.childCount-1;i>=0;i--)if(sr.parent.GetChild(i).name=="FA_LosCover")UnityEngine.Object.Destroy(sr.parent.GetChild(i).gameObject);
         foreach(var v in values)
         {
+            if(MathF.Abs(v-MathF.Round(v))<0.001f||MathF.Abs(v-1.75f)<0.001f)continue;   // big native notches at 1/2/3; 1.75 not used
             var n=new GameObject("FA_LosNotch",Il2CppType.Of<RectTransform>()).GetComponent<RectTransform>();n.SetParent(area,false);
             float f=(v-values[0])/(values[^1]-values[0]);
             n.anchorMin=n.anchorMax=new Vector2(f,0.5f);n.pivot=new Vector2(0.5f,0.5f);n.sizeDelta=new Vector2(2f,10f);
             var img=n.gameObject.AddComponent<Image>();img.color=new Color(1f,1f,1f,0.6f);img.raycastTarget=false;
             n.SetAsFirstSibling();
         }
-        var r=new GameObject("FA_LosCover",Il2CppType.Of<RectTransform>()).GetComponent<RectTransform>();r.SetParent(sr.parent,false);
-        r.anchorMin=sr.anchorMin;r.anchorMax=sr.anchorMax;r.pivot=new Vector2(0f,0f);
-        r.anchoredPosition=sr.anchoredPosition+new Vector2(-sr.rect.width*sr.pivot.x,sr.rect.height*(1f-sr.pivot.y)+4f);
-        r.sizeDelta=new Vector2(sr.rect.width,24f);
+        // Cover toggles and the total in the LoS button's row, right of the button (mock-up). Ignored by any layout group there.
+        var lb=hud._losButton?.transform.Cast<RectTransform>()??throw new InvalidOperationException("HUDUnitInfo has no LoS button");
+        for(int i=lb.parent.childCount-1;i>=0;i--)if(lb.parent.GetChild(i).name=="FA_LosCover")UnityEngine.Object.Destroy(lb.parent.GetChild(i).gameObject);
+        float h=Mathf.Max(18f,lb.rect.height),size=Mathf.Round(h*0.8f);
+        var r=new GameObject("FA_LosCover",Il2CppType.Of<RectTransform>()).GetComponent<RectTransform>();r.SetParent(lb.parent,false);
+        r.gameObject.AddComponent<LayoutElement>().ignoreLayout=true;
+        r.anchorMin=lb.anchorMin;r.anchorMax=lb.anchorMax;r.pivot=new Vector2(0f,0.5f);
+        r.anchoredPosition=lb.anchoredPosition+new Vector2(lb.rect.width*(1f-lb.pivot.x)+6f,lb.rect.height*(0.5f-lb.pivot.y));
+        r.sizeDelta=new Vector2(2*(size+6f)+80f,h);
         row=r.gameObject;
-        string[] files={"FA_LOS_COVER_OPEN.png","FA_LOS_COVER_FOREST.png","FA_LOS_COVER_BUILDING.png"};
-        for(int i=0;i<3;i++)
+        string[] files={"FA_LOS_COVER_FOREST.png","FA_LOS_COVER_BUILDING.png"};
+        for(int i=0;i<2;i++)
         {
-            int pick=i;
-            var b=new GameObject("FA_LosCover"+i,Il2CppType.Of<RectTransform>()).GetComponent<RectTransform>();b.SetParent(r,false);
-            b.anchorMin=b.anchorMax=new Vector2(0f,0.5f);b.pivot=new Vector2(0f,0.5f);b.sizeDelta=new Vector2(22f,22f);b.anchoredPosition=new Vector2(i*28f,0f);
-            var img=b.gameObject.AddComponent<Image>();img.sprite=LauncherClassCard.Load(files[i]);img.preserveAspect=true;icons[i]=img;
+            int pick=i+1;
+            var b=new GameObject("FA_LosCover"+pick,Il2CppType.Of<RectTransform>()).GetComponent<RectTransform>();b.SetParent(r,false);
+            b.anchorMin=b.anchorMax=new Vector2(0f,0.5f);b.pivot=new Vector2(0f,0.5f);b.sizeDelta=new Vector2(size,size);b.anchoredPosition=new Vector2(i*(size+6f),0f);
+            var img=b.gameObject.AddComponent<Image>();img.sprite=LauncherClassCard.Load(files[i]);img.preserveAspect=true;icons[pick]=img;
             var btn=b.gameObject.AddComponent<Button>();btn.targetGraphic=img;btn.transition=Selectable.Transition.None;
             var nav=btn.navigation;nav.mode=Navigation.Mode.None;btn.navigation=nav;
-            var ua=DelegateSupport.ConvertDelegate<UnityEngine.Events.UnityAction>(new Action(()=>{try{cover=pick;Show(hud?._losStealthSlider);Push();}catch(Exception e){Fail(e);}}));
+            var ua=DelegateSupport.ConvertDelegate<UnityEngine.Events.UnityAction>(new Action(()=>{try{cover=cover==pick?0:pick;Show(hud?._losStealthSlider);Push();}catch(Exception e){Fail(e);}}));
             keep.Add(ua);btn.onClick.AddListener(ua);
         }
         var label=slider._text;
@@ -130,7 +139,7 @@ static class LosStealthPicker
             total=go.GetComponent<TextMeshProUGUI>();total.raycastTarget=false;total.color=Amber;
             total.alignment=TextAlignmentOptions.Left;total.enableWordWrapping=false;
             var tr=total.rectTransform;tr.anchorMin=tr.anchorMax=new Vector2(0f,0.5f);tr.pivot=new Vector2(0f,0.5f);
-            tr.sizeDelta=new Vector2(70f,22f);tr.anchoredPosition=new Vector2(3*28f+6f,0f);
+            tr.sizeDelta=new Vector2(80f,h);tr.anchoredPosition=new Vector2(2*(size+6f)+2f,0f);
         }
         MelonLogger.Msg($"FREEDOM_ARROW_LOS_PICKER built on the unit panel: slider {values[0]:0.00}..{values[^1]:0.00}, {values.Length} notches, cover buttons, total label {(total!=null?"yes":"no")}");
     }
@@ -138,7 +147,7 @@ static class LosStealthPicker
     static void Show(Il2CppBrokenArrow.BrokenArrow.Client.Ecs.UI.BaseElements.UiSlider slider)
     {
         if(slider!=null){slider.SetValue(unit,false);if(slider._text!=null)slider._text.text=unit.ToString("0.00");}
-        for(int i=0;i<3;i++)if(icons[i]!=null)icons[i].color=i==cover?On:Off;
+        for(int i=1;i<3;i++)if(icons[i]!=null)icons[i].color=i==cover?On:Off;
         if(total!=null){total.text="= "+(unit*CoverValue()).ToString("0.00");total.gameObject.SetActive(cover!=0&&!plane);}
     }
     // The LoS tool gets stealth x cover.
@@ -161,17 +170,10 @@ static class LosStealthPicker
         }
         catch(Exception e){Fail(e);}
     }
-    // Scroll wheel: one real value up or down instead of StepValue.
-    static bool BeforeScroll(HUDUnitInfo __instance,float __0)
+    // Scroll wheel: does not move the slider (Lateralus 10 Dec 14:4x "the mouse scroll wheel is interacting with the slider now, I don't want that").
+    static bool BeforeScroll(HUDUnitInfo __instance)
     {
-        if(broken||values==null||!Runtime.IsApplied||__instance==null||hud==null||__instance.Pointer!=hud.Pointer||__0==0f)return true;
-        try
-        {
-            int i=Array.IndexOf(values,Snap(unit));
-            i=Math.Clamp(i+(__0>0f?1:-1),0,values.Length-1);
-            unit=values[i];Show(__instance._losStealthSlider);Push();
-            return false;
-        }
-        catch(Exception e){Fail(e);return true;}
+        if(broken||values==null||!Runtime.IsApplied||__instance==null||hud==null||__instance.Pointer!=hud.Pointer)return true;
+        return false;
     }
 }

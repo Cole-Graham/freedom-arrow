@@ -216,7 +216,7 @@ public class Runtime : MelonMod
         try { SpottingCap.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SPOTTING_CAP_FAILED: not installed. "+e.Message); }
         // After SpottingCap: the LoS tool reads its cap table (Lateralus 28 Nov 2026, Proposal W).
-        try { LosToolCap.Install(); }
+        try { LosToolCap.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LOS_TOOL_CAP_FAILED: not installed; the LoS tool shows uncapped optics. "+e.Message); }
         try { LosTooltipCap.Install(); }   // Lateralus 10 Dec 2026: LoS hover tooltip shows the capped optics
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LOS_TOOLTIP_CAP_FAILED: not installed; the tooltip shows uncapped optics. " + e.Message); }
