@@ -354,6 +354,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_THIRD_PARTY_OPTIONS_FAILED: " + e.Message); }
         try { FireMissionHotkey.Install(HarmonyInstance); }   // Lateralus 10 Dec 2026: option 'Fire mission key changes ammo' (default on = vanilla)
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_FIRE_MISSION_KEY_FAILED: vanilla key. " + e.Message); }
+        try { ZhOptions.Install(HarmonyInstance); }   // Lateralus 10 Dec 2026: Chinese for the whole Freedom Arrow settings tab
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_ZH_OPTIONS_FAILED: tab stays English/Russian. " + e.Message); }
         try { NuclearLaunchWarning.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("PLA_NUCLEAR_WARNING_FAILED: "+e.Message); }
         try { AlertSounds.Install(HarmonyInstance,Root); }

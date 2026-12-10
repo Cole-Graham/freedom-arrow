@@ -67,11 +67,12 @@ static class FireMissionHotkey
         try
         {
             var key=(string)ext.Invoke(null,new object[]{"FreedomArrow","FireMissionKeyCyclesAmmo",true});
-            bool r=ru?.GetValue(null) is true;
+            const string en="Fire mission key changes ammo",
+                enDesc="With the fire mission panel open, pressing the fire mission key again picks the next ammo type (the game's own behaviour). Off: the key only opens the panel; change the ammo with the panel's buttons.";
+            bool r=ru?.GetValue(null) is true,z=ZhOptions.Zh();
             toggle.Invoke(null,new object[]{s,content,holder,key,
-                r?"Клавиша огневой задачи меняет снаряд":"Fire mission key changes ammo",
-                r?"Если панель огневой задачи открыта, повторное нажатие клавиши выбирает следующий тип снаряда (как в игре). Выкл — клавиша только открывает панель, снаряд меняется кнопками на панели."
-                 :"With the fire mission panel open, pressing the fire mission key again picks the next ammo type (the game's own behaviour). Off: the key only opens the panel; change the ammo with the panel's buttons."});
+                z?ZhOptions.Table[en]:r?"Клавиша огневой задачи меняет снаряд":en,
+                z?ZhOptions.Table[enDesc]:r?"Если панель огневой задачи открыта, повторное нажатие клавиши выбирает следующий тип снаряда (как в игре). Выкл — клавиша только открывает панель, снаряд меняется кнопками на панели.":enDesc});
         }
         catch(Exception e){MelonLogger.Error("FREEDOM_ARROW_FIRE_MISSION_KEY settings row: "+(e.InnerException??e).Message);}
     }
