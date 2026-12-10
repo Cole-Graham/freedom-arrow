@@ -1494,6 +1494,11 @@ import osama_mortar_ic_1209
 if roc_hook.dev_version(V):
     for _k,_v in osama_mortar_ic_1209.apply(t,g,ok,rec).items():print('MORTAR IC',_k,_v)
 else:print('MORTAR IC held: dev builds only until checked')
+# ---------- JRVG-1: AP round out, HE penetration 60 -> 100 (Osama 9 Dec 20:0x 'Ok 100 is a good starting place for now'). Dev builds only until
+# checked, like the mortar change. See osama_jrvg_he_1209.py.
+import osama_jrvg_he_1209
+if roc_hook.dev_version(V):print('JRVG HE',osama_jrvg_he_1209.apply(t,g,ok,rec))
+else:print('JRVG HE held: dev builds only until checked')
 # ---------- Chinese descriptions for the Medium CAB, Light CAB and Amphibious CAB (SmallWD, localization team, 3 Dec 2026 20:3x PST, thread
 # 1578265945716293744). See smallwd_spec_zh_1203.py.
 import smallwd_spec_zh_1203;smallwd_spec_zh_1203.apply(t,g,ok,rec)
