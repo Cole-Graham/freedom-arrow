@@ -17,6 +17,7 @@ public sealed partial class Prototype
     static volatile bool economyForeignThread;
     static int economyLogBucket = -1;
     static string economyLastReason = "";
+    static int desertionSplitSaid;
 
     // 0.6 dev.3: FlatIncomeMod 0.9.16 has no income code (read from its decompiled source), so only the engine counts.
     static bool IsEconomyWriter(Assembly a) => a.GetName().Name is "FreedomArrow.Engine";
@@ -154,13 +155,17 @@ public sealed partial class Prototype
             economyDepth = 1;
             economyWindow.Begin(ReadEconomy, WriteEconomy);
             float rate = EconomyWindow.PerSecond(config.FixedIncomePerMinute);
-            // Native online income is PlayerIncome x this lobby multiplier (Update at 0x6D8820).
+            // Native online income is PlayerIncome x IncomeMultiplayer (PlayerEconomyService.Update 0x77CD90, mulss at 0x77D0A0). That multiplier is
+            // the vanilla leaver split: team clients / team clients online or bots (NetworkUserRoomStateHandler.SetIncomeMultiplayer 0x6CEA80, run
+            // on every connect/disconnect), 1 with a full team. Lateralus 10 Dec 2026 (thread Lateralus2): "the vanilla design works fine if it splits
+            // the income on disconnect", so the flat part is no longer divided by it (0.2 to 0.9.13-dev.2 divided and cancelled the split).
+            // The K/D bonus stays unscaled (divided), so it is still at most +20/min. See docs/engine/desertion.md.
             float divide = __instance._netRoomService != null ? __instance._netRoomService.NetUserRoomStateHandler.IncomeMultiplayer : 1f;
-            rate /= divide;
             var kdBonus = KdBonuses(__instance);   // KdIncome.cs (Lateralus 10 Dec): team K/D below 1.0 adds up to +20/min
+            if (divide > 1.001f && desertionSplitSaid++ < 3) Log("economy_leaver_split", new { multiplier = divide, flatPerMinute = config.FixedIncomePerMinute, effectivePerMinute = config.FixedIncomePerMinute * divide });
             foreach (var entry in economyRates)
             {
-                float r = kdBonus.TryGetValue(entry.player.TeamSide, out var bonus) ? EconomyWindow.PerSecond(config.FixedIncomePerMinute + bonus) / divide : rate;
+                float r = kdBonus.TryGetValue(entry.player.TeamSide, out var bonus) ? rate + Math.Max(0f, bonus) / 60f / divide : rate;
                 if (entry.player.PlayerIncome.Value != r) entry.player.PlayerIncome = r;
             }
             int bucket = (int)UnityEngine.Time.unscaledTime / 10;
