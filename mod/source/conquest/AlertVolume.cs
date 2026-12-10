@@ -53,7 +53,25 @@ public sealed partial class Prototype
             return true;
         }
     }
-    // After the Mathf.Clamp01 call that makes the channel volume, multiply the result by AlarmScale.
+    // Lateralus 9 Dec 2026 ("all our sound should respect master volume"): when FlatIncomeMod found no game bus, the alarm plays on the
+    // master output, outside the game's Master slider, so it is also scaled by that slider (FMOD global Volume_Main). On a game bus the
+    // bus already follows the slider and only AlarmScale applies.
+    static Type alarmType;static bool masterLogged;
+    public static float AlarmScaleNow()
+    {
+        try
+        {
+            alarmType??=AccessTools.TypeByName("FlatIncomeMod.AlarmSound");
+            bool grouped=alarmType!=null&&(bool)(AccessTools.Field(alarmType,"_hasGroup")?.GetValue(null)??false);
+            if(grouped)return AlarmScale;
+            if(RuntimeManager.StudioSystem.getParameterByName("Volume_Main",out _,out float m)!=Il2CppFMOD.RESULT.OK)return AlarmScale;
+            float main=m>=0f&&m<=1f?m:Mathf.Pow(10f,Mathf.Min(m,0f)/20f);
+            if(!masterLogged){masterLogged=true;MelonLogger.Msg($"FREEDOM_ARROW_ALERT_VOLUME: missile alarm on the master output, scaled by the Master slider {main:0.00}");}
+            return AlarmScale*main;
+        }
+        catch{return AlarmScale;}
+    }
+    // After the Mathf.Clamp01 call that makes the channel volume, multiply the result by AlarmScaleNow().
     static IEnumerable<CodeInstruction> AlarmTranspiler(IEnumerable<CodeInstruction> code)
     {
         int found=0;
@@ -63,7 +81,7 @@ public sealed partial class Prototype
             if(c.opcode==OpCodes.Call&&c.operand is MethodInfo m&&m.Name=="Clamp01")
             {
                 found++;
-                yield return new CodeInstruction(OpCodes.Ldc_R4,AlarmScale);
+                yield return new CodeInstruction(OpCodes.Call,AccessTools.Method(typeof(Prototype),nameof(AlarmScaleNow)));
                 yield return new CodeInstruction(OpCodes.Mul);
             }
         }

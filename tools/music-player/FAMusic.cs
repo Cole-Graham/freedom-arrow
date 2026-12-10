@@ -5,7 +5,7 @@ using MelonLoader;
 using MelonLoader.Utils;
 using Il2CppBrokenArrow.AudioSystem;
 
-[assembly: MelonInfo(typeof(FAMusic.Player), "FA Music", "1.5.7", "Freedom Arrow development")]
+[assembly: MelonInfo(typeof(FAMusic.Player), "FA Music", "1.5.8", "Freedom Arrow development")]
 [assembly: MelonGame(null, null)]
 [assembly: HarmonyDontPatchAll]
 namespace FAMusic;
@@ -238,7 +238,20 @@ public sealed class Player : MelonMod
         try
         {
             var studio = Il2CppFMODUnity.RuntimeManager.StudioSystem.handle;
-            if (Fmod.FMOD_Studio_System_GetParameterByName(studio, Encoding.UTF8.GetBytes("Volume_Voice_Commands\0"), out _, out float v) == 0) return ToLinear(v);
+            if (Fmod.FMOD_Studio_System_GetParameterByName(studio, Encoding.UTF8.GetBytes("Volume_Voice_Commands\0"), out _, out float v) == 0) return ToLinear(v) * MainVolume();
+        }
+        catch { }
+        return MainVolume();
+    }
+
+    // FA Music 1.5.8 (Lateralus 9 Dec 2026, thread Lateralus3: "all our sound should respect master volume"): this player has its own FMOD
+    // system, so the game's Master slider (FMOD global Volume_Main) never reached it. Music and voice lines now also scale by Master.
+    static float MainVolume()
+    {
+        try
+        {
+            var studio = Il2CppFMODUnity.RuntimeManager.StudioSystem.handle;
+            if (Fmod.FMOD_Studio_System_GetParameterByName(studio, Encoding.UTF8.GetBytes("Volume_Main\0"), out _, out float m) == 0) return ToLinear(m);
         }
         catch { }
         return 1f;
@@ -304,7 +317,7 @@ public sealed class Player : MelonMod
     // Parameters in 0..1 are linear; values outside that range are decibels (the game uses 20*log10 of the slider).
     static float ToLinear(float p) => p >= 0f && p <= 1f ? p : (float)Math.Pow(10, Math.Min(p, 0f) / 20);
 
-    // Follows the game's Music slider twice a second.
+    // Follows the game's Music and Master sliders twice a second.
     static void ReadSlider()
     {
         if (UnityEngine.Time.unscaledTime < nextSliderRead) return;
@@ -316,9 +329,10 @@ public sealed class Player : MelonMod
             if (Fmod.FMOD_Studio_System_GetParameterByName(studio, Encoding.UTF8.GetBytes("Volume_Music\0"), out _, out music) != 0) return;
         }
         catch { return; }
-        var v = ToLinear(music);
+        float main = MainVolume();
+        var v = ToLinear(music) * main;
         if (Math.Abs(v - slider) < 0.005f) return;
-        Melon<Player>.Logger.Msg($"FA_MUSIC game music slider {music:0.###} dB -> {v:0.00}");
+        Melon<Player>.Logger.Msg($"FA_MUSIC game music slider {music:0.###} dB x master {main:0.00} -> {v:0.00}");
         slider = v;
         if (channel != IntPtr.Zero) Fmod.FMOD_Channel_SetVolume(channel, volume * slider);
     }

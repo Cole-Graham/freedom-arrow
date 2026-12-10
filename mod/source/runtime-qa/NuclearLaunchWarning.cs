@@ -92,7 +92,7 @@ static class NuclearLaunchWarning
         var group=grouped?(ChannelGroup)AccessTools.Field(alarmType,"_group").GetValue(null):default;
         channel.stop();
         Check(RuntimeManager.CoreSystem.playSound(sound,group,true,out channel),"play");
-        float gain=Math.Clamp(MelonPreferences.GetEntry<float>("FlatIncomeMod","MissileSoundVolume")?.Value??0.8f,0f,1f)*0.30f;
+        float gain=Math.Clamp(MelonPreferences.GetEntry<float>("FlatIncomeMod","MissileSoundVolume")?.Value??0.8f,0f,1f)*0.30f*(grouped?1f:ChinaVoice.Main());   // on the master output the game bus does not apply the Master slider (Lateralus 9 Dec)
         Check(channel.setVolume(gain),"volume");
         Check(channel.setPaused(false),"unpause");
         MelonLogger.Msg($"PLA_NUCLEAR_WARNING audio gain {gain:0.000}; original synthesized draft; game bus {(grouped?"ballistic":"master")}");
