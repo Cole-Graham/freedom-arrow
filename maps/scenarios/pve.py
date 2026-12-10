@@ -11,7 +11,7 @@ Answered by the dev.41 player logs: an empty, locked Bravo slot is not a player 
 and stood idle. Hence the bot slots. Still untested: that the online bot slots start with 1-3 humans. The Skirmish flavor (offline
 test) has bots as in every FA Skirmish flavor; offline, LocalSkirmish may swap the units spawned for a bot that has an AI deck (BALocalSkirmish.dll is carried unchanged).
 """
-import copy, json, shutil, tempfile, uuid
+import copy, json, os, shutil, tempfile, uuid
 from pathlib import Path
 import common as C
 import dead_center_1v1, highway_2v2, dam_3v3, klaipeda_rift_1v1, chkalovsk_2v2, baltiisk_3v3, jelgavas_pils_1v1, dead_center_2v2, airport_4v4, daugavpils_3v3, ruda_forest_4v4
@@ -277,8 +277,44 @@ UNITS.update({291:(6,[(320,992),(319,987),(318,982)]),   # F/A-18E: 2 + 4 + 4 AI
               285:(6,[(299,857),(300,860),(301,867),(302,872)]),   # F-16C: 4 + 2 AIM-120, fuel, default ECM slot
               319:(6,[(384,1422),(383,1416),(382,1411),(381,1407)])})   # Su-30SM: 4 + 2 + 2 R-77, 4 R-73
 UNITS[975]=(6,[(2016971,24639)])   # J-8D Light CAP (PL-12) in the fighter slot; its default is a heavy bomb strike (J-11BS moved to PLAGF Light)
-PIN_EXCEPTIONS={291,285,319,975,207}   # fighter-slot air-to-air loadouts, not the card default (queued_checks.py); 207 2S9 Nona-S keeps its
-# cluster loadout 467 in the PvE decks after the 10 Dec mortar rework made mortar bombs the default (map files unchanged)
+# Loadouts (Lateralus 10 Dec 2026, thread Lateralus4: "go for proper fix", after the mortar rework changed the 2S9's default): UNITS says which
+# modifications a card has; the option baked into the maps is that modification's CURRENT default in the package being built (IsDefault, else
+# the lowest Order; read from the vanilla tables + the batch's constants, see default_option). The option IDs written in UNITS above are
+# informational only. Deliberate non-default choices are named here by option Name, so they survive ID shifts and fail loudly when renamed.
+PINNED={291:{320:'Fuselage FA18C 2xAIM120',319:'InnerPylons FA18C 4xAIM120',318:'OuterPylons FA18C 4xAIM120'},   # fighter slot: air-to-air
+        285:{299:'OuterPylons F16 BLK52 4xAIM120',300:'MiddlePylons F16 BLK52 2xAIM120',301:'InnerPylons F16 BLK52 2xFuel'},
+        319:{384:'Fuselage Su30SM 4xR77',383:'InnerPylons Su30SM 2xR77',382:'MiddlePylons Su30SM 2xR77',381:'OuterPylons Su30SM 4xR73'},
+        975:{2016971:'PLA loadout J-8D x4'}}   # J-8D Light CAP (PL-12); its default is a heavy bomb strike
+_OPTS=None
+def _tables():
+    """Options and modifications of the package being built: vanilla (FA_VANILLA, as package.py) + mod/source constants written by the batch."""
+    global _OPTS
+    if _OPTS is None:
+        van=Path(os.environ.get('FA_VANILLA','/home/sam/tars/work/ba-dev/replicas/codex/work/lateralus-infantry-20261110/vanilla'))
+        con=Path(__file__).resolve().parents[2]/'mod/source/UserData/FreedomArrow/constants'
+        out={}
+        for vf,cf in (('OptionsJson.json','options.json'),('ModificationsJson.json','modifications.json')):
+            t={r['Id']:dict(r) for r in json.loads((van/vf).read_text())}
+            assert (con/cf).is_file(),('PvE loadouts need the batch constants (run batch_0_9_5b.py first)',con/cf)
+            for k,v in json.loads((con/cf).read_text()).items():
+                if v is None:t.pop(int(k),None)
+                else:t.setdefault(int(k),{'Id':int(k)}).update(v)
+            out[vf]=t
+        _OPTS=out
+    return _OPTS
+def default_option(mod):
+    opts=[o for o in _tables()['OptionsJson.json'].values() if o.get('ModificationId')==mod]
+    assert opts,('PvE: modification has no options',mod)
+    d=[o for o in opts if o.get('IsDefault')] or sorted(opts,key=lambda o:(o.get('Order',0),o['Id']))
+    return d[0]['Id']
+def option_for(uid,mod):
+    """The option the PvE maps bake for card uid's modification mod: its PINNED option (by Name) or the modification's current default."""
+    M=_tables()['ModificationsJson.json'];assert M.get(mod,{}).get('UnitId')==uid,('PvE: modification is not this card\'s',uid,mod)
+    name=PINNED.get(uid,{}).get(mod)
+    if name is None:return default_option(mod)
+    hit=[o['Id'] for o in _tables()['OptionsJson.json'].values() if o.get('ModificationId')==mod and o.get('Name')==name]
+    assert len(hit)==1,('PvE: pinned option not found (renamed or removed?)',uid,mod,name,hit)
+    return hit[0]
 # 3 Dec 2026: the bombers were in each other's decks (B-52H is Airborne, B-1B is Stryker Cavalry) and are swapped above. Neither Stryker
 # Cavalry nor Armored Brigade has a helicopter, so Chkalovsk keeps the AH-64D Longbow (Airborne) as its attack helicopter, the one card
 # from outside its two decks (queued_checks.py allows only the entries here).
@@ -743,7 +779,7 @@ def add_ai(nodes,objects,scene,aggr=None):
 
 def _unit(uid,cargos=()):
     ucat,items=UNITS[uid]
-    return {'unitId':uid,'ucat':ucat,'items':[{'mod':m,'opt':o} for m,o in items],'skin':0,
+    return {'unitId':uid,'ucat':ucat,'items':[{'mod':m,'opt':option_for(uid,m)} for m,_ in items],'skin':0,
             'cargo':{'totals':0,'taken':0,'totalHL':0,'takenHL':0,'cargos':list(cargos),'supply':0}}
 def payload(counts,players):
     units=[]

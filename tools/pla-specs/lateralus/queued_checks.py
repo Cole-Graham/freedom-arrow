@@ -46,6 +46,12 @@ if _ge(9,36):
     sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'maps/scenarios'))
     import common as SC,pve as PVE
     Mt=merged('ModificationsJson.json','modifications.json')
+    # Lateralus 10 Dec 2026 ("go for proper fix"): a baked option must be its modification's current default, or the option named in pve.PINNED.
+    _om={}
+    for o in Ot.values():_om.setdefault(o.get('ModificationId'),[]).append(o)
+    def _dflt(mid):
+        d=[o for o in _om.get(mid,[]) if o.get('IsDefault')] or sorted(_om.get(mid,[]),key=lambda o:(o.get('Order',0),o['Id']))
+        return d[0]['Id'] if d else None
     for name in PVE.ALL_NAMES:
         f=f'UserData/FreedomArrow/scenarios/{name}/{name}.bascr'
         if f not in z.namelist():bad.append(f'PvE map missing: {name}');continue
@@ -61,9 +67,13 @@ if _ge(9,36):
                 elif (Ut[u['unitId']] or {}).get('Type')==2:bad.append(f'{name}: infantry {u["unitId"]} spawns on foot (no carrier in pve.TRANSPORT)')
                 for it in u['items']:
                     if Mt.get(it['mod'],{}).get('UnitId')!=u['unitId'] or Ot.get(it['opt'],{}).get('ModificationId')!=it['mod']:bad.append(f'{name}: unit {u["unitId"]} option {it} not in the package')
+                    else:
+                        pin=getattr(PVE,'PINNED',{}).get(u['unitId'],{}).get(it['mod'])
+                        if pin is not None and Ot[it['opt']].get('Name')!=pin:bad.append(f'{name}: unit {u["unitId"]} bakes option {it["opt"]}, not the pinned {pin!r}')
+                        if pin is None and it['opt']!=_dflt(it['mod']):bad.append(f'{name}: unit {u["unitId"]} bakes option {it["opt"]}, the default is now {_dflt(it["mod"])}')
 # From 0.9.11-dev.7 (Osama 3 Dec 2026 17:5x PST, thread 1573418243715113213: "make sure that all of our PVE scenarios use units that are up to
 # date? Have decks that are also up to date?"): every PvE wave unit and AI card is shown in the Arsenal and in one of its map's two
-# specializations (BASES; pve.SPEC_EXCEPTIONS lists the deliberate exceptions), every pinned option is that modification's current default (pve.PIN_EXCEPTIONS: the fighter-slot air-to-air
+# specializations (BASES; pve.SPEC_EXCEPTIONS lists the deliberate exceptions), every baked option is that modification's current default (pve.PINNED: the fighter-slot air-to-air
 # loadouts), every infantry card rides a carrier its spec allows, with enough seats. Fix: pick a current card/option in pve.py.
 if m>=key('0.9.11-dev.7'):
     import collections as _col
@@ -85,8 +95,8 @@ if m>=key('0.9.11-dev.7'):
             if not r or not r.get('DisplayInArmory',True):bad.append(f'PvE {title}: card {u} {(r or {}).get("HUDName")} is not shown in the Arsenal');continue
             rows=[a for a in _SA.values() if a['UnitId']==u and a['SpecializationId'] in want and any(a.get(f'MaxAvailabilityXp{k}',0) for k in range(4))]
             if not rows and (title,u) not in getattr(PVE,'SPEC_EXCEPTIONS',()):bad.append(f'PvE {title}: card {u} {r.get("HUDName")} is not in {specnames}')
-            for mid,oid in PVE.UNITS.get(u,(0,[]))[1]:
-                if oid!=_default(mid) and u not in getattr(PVE,'PIN_EXCEPTIONS',()):bad.append(f'PvE {title}: card {u} {r.get("HUDName")} pins option {oid}, the default is now {_default(mid)}')
+            for mid,name_ in getattr(PVE,'PINNED',{}).get(u,{}).items():   # pinned loadouts must still exist by name (baked options are checked above)
+                if not [o for o in _opts[mid] if o.get('Name')==name_]:bad.append(f'PvE {title}: card {u} {r.get("HUDName")} pins {name_!r}, not an option of modification {mid}')
             if u in PVE.TRANSPORT and rows:
                 c=PVE.TRANSPORT[u];ok={x for a in rows for x in _car.get(a['Id'],())}
                 if c not in ok:bad.append(f'PvE {title}: {r.get("HUDName")} rides {c}, not in its transport list {sorted(ok)}')
