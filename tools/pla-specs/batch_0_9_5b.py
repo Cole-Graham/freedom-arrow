@@ -1489,8 +1489,11 @@ import qbz192_suppressed_1209;print('QBZ192 SUPPRESSED',qbz192_suppressed_1209.a
 import hj73_burn_1209;print('HJ73 BURN',hj73_burn_1209.apply(t,g,ok,rec))
 # ---------- Mortar HE Ignore Cover -> 0 (Osama 9 Dec 19:1x 'cue up the ignore cover removal on mortars for Dev but again does not go live before being
 # checked'). See osama_mortar_ic_1209.py.
+# Dev builds only until Osama or Lateralus say it is checked (like ROC: roc_hook.dev_version); an RC or release keeps the old values.
 import osama_mortar_ic_1209
-for _k,_v in osama_mortar_ic_1209.apply(t,g,ok,rec).items():print('MORTAR IC',_k,_v)
+if roc_hook.dev_version(V):
+    for _k,_v in osama_mortar_ic_1209.apply(t,g,ok,rec).items():print('MORTAR IC',_k,_v)
+else:print('MORTAR IC held: dev builds only until checked')
 # ---------- Chinese descriptions for the Medium CAB, Light CAB and Amphibious CAB (SmallWD, localization team, 3 Dec 2026 20:3x PST, thread
 # 1578265945716293744). See smallwd_spec_zh_1203.py.
 import smallwd_spec_zh_1203;smallwd_spec_zh_1203.apply(t,g,ok,rec)
