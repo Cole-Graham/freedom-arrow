@@ -120,6 +120,7 @@ public class Runtime : MelonMod
         AirStun.SceneChanged();
         Dazzler.SceneChanged();
         PlaneSale.SceneChanged();
+        KdIncomeHud.SceneChanged();
         ServerMoney.SceneChanged();
         PlayableBorders.SceneChanged();
         MinimapContrast.SceneChanged();
@@ -282,6 +283,7 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_DAZZLER_FAILED: not installed; ZTZ-99A APS is a vanilla point-blank APS. "+e.Message); }
         try { PlaneSale.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_PLANE_SALE_FAILED: not installed; native refunds. "+e.Message); }
+        try { KdIncomeHud.Install(HarmonyInstance); } catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_KD_HUD_FAILED install: " + e.Message); }
         try { ServerMoney.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SERVER_MONEY_FAILED: not installed; no server points log. "+e.Message); }
         try { SeadOverkill.Install(HarmonyInstance,Root); }

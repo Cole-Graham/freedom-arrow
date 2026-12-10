@@ -20,6 +20,8 @@ public sealed partial class Prototype
 {
     const float KdBonusMax = 20f, KdFull = 0.6f, KdNone = 1.0f;
     static readonly Dictionary<TeamSide, float> offlineLosses = new();
+    // Last team K/D and bonus per team, for the HUD (KdIncomeHud.cs): written each economy update, read on the same Unity thread.
+    public static readonly Dictionary<TeamSide, (float kd, float bonus)> KdState = new();
     static bool kdFailed; static int kdLogs; static int kdMinute = -1; static IntPtr kdSession;
     static void InitializeKdIncome()
     {
@@ -81,11 +83,13 @@ public sealed partial class Prototype
                     foreach (var o in offlineLosses) if (o.Key != t.Key) destroyed[t.Key] = (destroyed.TryGetValue(t.Key, out var d) ? d : 0f) + o.Value;
                 }
             }
+            KdState.Clear();
             foreach (var t in lost)
             {
                 if (t.Value <= 0f) continue;
                 float kd = (destroyed.TryGetValue(t.Key, out var d) ? d : 0f) / t.Value;
                 float bonus = KdBonusMax * Math.Clamp((KdNone - kd) / (KdNone - KdFull), 0f, 1f);
+                KdState[t.Key] = (kd, bonus);
                 if (bonus <= 0f) continue;
                 result[t.Key] = bonus;
                 int minute = (int)UnityEngine.Time.unscaledTime / 60;
@@ -96,7 +100,7 @@ public sealed partial class Prototype
                 }
             }
         }
-        catch (Exception e) { KdFail(e); result.Clear(); }
+        catch (Exception e) { KdFail(e); result.Clear(); KdState.Clear(); }
         return result;
     }
     static void KdFail(Exception e)
