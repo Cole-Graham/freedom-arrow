@@ -25,6 +25,19 @@
   "lods": [
    "m_roc_cm11_lo_static_l1.fam",
    "m_roc_cm11_lo_static_l2.fam"
+  ],
+  "variants": [
+   {
+    "options": [
+     "ROC CM-11 ERA"
+    ],
+    "file": "m_roc_cm11era_static.fam",
+    "battle": "m_roc_cm11era_lo_static.fam",
+    "lods": [
+     "m_roc_cm11era_lo_static_l1.fam",
+     "m_roc_cm11era_lo_static_l2.fam"
+    ]
+   }
   ]
  },
  "ROC Antelope": {
@@ -297,6 +310,16 @@
   "lods": [
    "m_roc_cm34_lo_static_l1.fam",
    "m_roc_cm34_lo_static_l2.fam"
+  ],
+  "yaw": 180
+ },
+ "ROC Cheetah 105": {
+  "file": "m_roc_cheetah105_static.fam",
+  "battle": "m_roc_cheetah105_lo_static.fam",
+  "align": false,
+  "lods": [
+   "m_roc_cheetah105_lo_static_l1.fam",
+   "m_roc_cheetah105_lo_static_l2.fam"
   ],
   "yaw": 180
  }

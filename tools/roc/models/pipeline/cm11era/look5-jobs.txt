@@ -1,0 +1,3 @@
+look m_roc_cm11era_static.fam m_roc_cm11era_static_tex0.png m_roc_cm11era_static_tex0.png
+mask m_roc_cm11era_static.fam m_roc_cm11era_static_tex0.png m_roc_cm11era_static_tex0.png
+nrm m_roc_cm11era_static.fam m_roc_cm11era_static_tex0.png m_roc_cm11era_static_tex0.png

@@ -85,6 +85,19 @@ shutil.copy(H+'/t91/rules.json',H+'/stage/roc-weapon-rules.json')
 if 'ROC CM-21' in models:models['ROC CM-22']=dict(models['ROC CM-21'])
 for card,extra in {'ROC CM-34':{'yaw':180},'ROC M41D':{'scale':1.4},'ROC Cheetah 105':{'yaw':180}}.items():   # Cheetah 105: built on the CM-34 .fam, same facing
     if card in models:models[card].update(extra)
+# Shawn1989 9 Dec 19:2x (#roc): "Add this model to the CM-11 Brave Tiger Era option ... When upgrading to Era version. Can switch to the model."
+# His file = our CM-11 Arsenal mesh (exported 5 Dec) + a 10,433-triangle ERA kit on its own 1024 sheet. work/cm11era-1209/tools/build_era.py adds
+# the kit to the staged CM-11 Arsenal, battle and LOD .fams (ERA cut with lod2.py: 5,925 / 5,067 / 4,473 in battle / l1 / l2); the ERA Arsenal
+# sheet gets the 5-step bake (work/look5/cm11era), battle uses a 512 copy. The finished set is kept in roc-20261125/cm11era. The CM-11 entry
+# switches to it when the loadout has the ERA option (FAModels OptionVariants.cs; option Name from tools/roc/roc.py ARMOR_ADD).
+ERA=H+'/cm11era'
+if os.path.isdir(ERA) and 'ROC CM-11' in models:
+    _ef=glob.glob(ERA+'/m_roc_cm11era_*');[shutil.copy(f,S) for f in _ef]
+    for need in ('m_roc_cm11era_static.fam','m_roc_cm11era_lo_static.fam','m_roc_cm11era_lo_static_l1.fam','m_roc_cm11era_lo_static_l2.fam',
+                 'm_roc_cm11era_static_tex0.fat','m_roc_cm11era_lo_static_tex0.fat'):assert os.path.exists(f'{S}/{need}'),need
+    models['ROC CM-11']['variants']=[{'options':['ROC CM-11 ERA'],'file':'m_roc_cm11era_static.fam','battle':'m_roc_cm11era_lo_static.fam',
+                                      'lods':['m_roc_cm11era_lo_static_l1.fam','m_roc_cm11era_lo_static_l2.fam']}]
+    print('CM-11 ERA variant',len(_ef),'files')
 # Tim Gery 5 Dec 10:4x (#roc): the CM-34 AACV Support card (tools/roc/cm34_aacv_1205.py) uses the CM-34 model (with its yaw).
 if 'ROC CM-34' in models:models['ROC CM-34 AACV']=dict(models['ROC CM-34'])
 json.dump(models,open(H+'/stage/roc-models.json','w'),indent=1,ensure_ascii=False)
