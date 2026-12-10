@@ -33,7 +33,7 @@ Basis: disassembly of `ShellHitSystem.DamageBuilding` (RVA 0x8B8370), `BuildingS
 *Details (code, BA 27085931):*
 - `DealUnitDamage` (0x8B9EC0): the client branch calls `SendUnitGetDamage` (0x6AC370; the message carries the damage, two ids, no position) and never `set_CurrentHealth`. When health minus damage is 0 or less it sets `HealthComponent.PotentialDead` (+0x1) once. `_health` is +0x4.
 - The damage sent is `CalculateHitDamage`'s result, FA postfixes included.
-- Fix: a native detour on `ShellHitSystem.DamageBuilding` (0x8B8370, `in HitDamageInfo` = pointer; 2 direct callers) lowers each unit this PC damaged from inside the loop to min(health, health at first hit − damage sent) for the call and restores it after. A `CalculateHitDamage` postfix (last) adds each step to the ledger while the loop runs. Entries end after 2 s; a unit still above the prediction then logs `FREEDOM_ARROW_BUILDING_LEDGER mismatch`. Offline and on the host the game has already lowered health, so nothing changes.
+- Fix: a native detour on `ShellHitSystem.DamageBuilding` (0x8B8370, `in HitDamageInfo` = pointer; 2 direct callers) lowers each unit this PC damaged from inside the loop to min(health, max(0.5, health at first hit − damage sent)) for the call and restores it after. A `CalculateHitDamage` postfix (last) adds each step to the ledger while the loop runs. Entries end after 2 s; a unit still above the prediction then logs `FREEDOM_ARROW_BUILDING_LEDGER mismatch`. Offline and on the host the game has already lowered health, so nothing changes.
 - Test: an online match; in the shooter's shot log the second bomb's picks should go to the living squad.
 
 ## Document change log
@@ -46,3 +46,4 @@ Basis: disassembly of `ShellHitSystem.DamageBuilding` (RVA 0x8B8370), `BuildingS
 - 2026-12-06 19:5x PST (America/Los_Angeles) — Building health x2 queued (BuildingHealth.cs).
 - 2026-12-10 01:1x PST (America/Los_Angeles) — Soldiers-inside loop read from code: per-segment squad list, dead squads cost 0.001 per pick, partial last step, near-miss falloff (Lateralus, 2 survivors after 2 GBU-55s).
 - 2026-12-10 11:1x PST (America/Los_Angeles) — Online building loop: shooter PC health lag explained from Lateralus's log; BuildingLedger fix (Lateralus, thread Lateralus4).
+- 2026-12-10 11:3x PST (America/Los_Angeles) — Ledger floor 0.5 HP so a bomb on all-dead squads can't loop thousands of picks (review relayed by Lateralus).

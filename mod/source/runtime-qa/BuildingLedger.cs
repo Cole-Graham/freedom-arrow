@@ -18,7 +18,7 @@ namespace FreedomArrow;
 // ShellHitSystem.DamageBuilding (RVA 0x8B8370) spreads a shell's damage over the squads in the struck segment and sizes each step from the
 // squad's health, so the second bomb spent 4 of its 5 steps on a squad the first bomb had already killed.
 // Fix: a short ledger of damage this PC has sent to each unit from inside the building loop (CalculateHitDamage postfix, last, only while
-// the loop runs). Before the game's loop runs, each ledger unit's health is lowered to min(health, health at first hit - damage sent);
+// the loop runs). Before the game's loop runs, each ledger unit's health is lowered to min(health, max(0.5, health at first hit - damage sent));
 // after it, the real value is put back. Offline and on the host the game has already lowered health, so the min changes nothing; online the
 // entry stops mattering once the server's health arrives. Entries end after 2 s; if the health then is still above the prediction, a
 // "mismatch" line is logged (the server did not apply all of it).
@@ -37,6 +37,10 @@ internal static unsafe class BuildingLedger
     static readonly object gate=new();
     [ThreadStatic] static bool inLoop;
     static readonly long Life=Stopwatch.Frequency*2;
+    // Never below 0.5 HP (review relayed by Lateralus 10 Dec): at 0 a dead squad costs only ~0.0016 of the pool per pick, so a bomb on a
+    // building whose squads are all dead on the ledger would loop ~14,000 picks, each sending a damage message online. At 0.5 it is at most
+    // about 46 picks per GBU-55 and about 10% of the damage lands on the dead squad.
+    const float Floor=0.5f;
     static volatile bool off;
     static int lowered,mismatches;static long loops;
     static readonly ConcurrentQueue<string> lines=new();
@@ -100,7 +104,8 @@ internal static unsafe class BuildingLedger
                         if(real>predicted+0.01f&&mismatches++<20)lines.Enqueue($"FREEDOM_ARROW_BUILDING_LEDGER mismatch: unit health {real:0.###} 2 s after this PC sent {e.Sent:0.###} (health then {e.Base:0.###}, predicted {predicted:0.###})");
                         continue;
                     }
-                    if(predicted<real){(changed??=new()).Add((e.Unit,real,predicted));}
+                    float set=Math.Max(Floor,predicted);
+                    if(set<real){(changed??=new()).Add((e.Unit,real,set));}
                 }
                 if(drop!=null)foreach(var k in drop)ledger.Remove(k);
             }
