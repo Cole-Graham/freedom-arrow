@@ -56,8 +56,8 @@ RANGE = {
 BOMB = {'Damage': 7.5, 'HealthAOERadius': 30.0, 'OverpressureRadius': 22.5, 'SupplyCost': 20.0}
 SHELL = {'Damage': 10.5, 'HealthAOERadius': 40.0, 'OverpressureRadius': 27.5, 'SupplyCost': 35.0, 'GroundRange': 1375.0,
          'DispersionHorizontalRadius': 82.5, 'DispersionVerticalRadius': 82.5, 'IgnoreCover': 0.0,
-         'TrajectoryType': 20, 'MinimalRange': 200.0, 'AudioPreset': 'AmmunitionSoundsPreset_SFX_SHELL_140-155', 'FXPreset': 'AMMUNITION_VFX_PRESET_SHELL_152-155mm_HE'}   # Artillery arc, lower than the mortar's (Lateralus 10 Dec 13:2x: 'The howitzer rounds should use a different lower altitude firing arc')
-RAP = {'Damage': 8.0, 'HealthAOERadius': 32.5, 'OverpressureRadius': 22.5, 'SupplyCost': 25.0, 'TrajectoryType': 20, 'MinimalRange': 200.0}   # 3OF50 is a shell: artillery arc (Lateralus 13:2x 'Yes'); minimum range 400 card like every howitzer round (InterpolateArtilleryTrajectory blends min/max curves)
+         'TrajectoryType': 20, 'MinimalRange': 200.0, 'MuzzleVelocity': 405.0, 'AudioPreset': 'AmmunitionSoundsPreset_SFX_SHELL_140-155', 'FXPreset': 'AMMUNITION_VFX_PRESET_SHELL_152-155mm_HE'}   # Artillery arc, lower than the mortar's (Lateralus 10 Dec 13:2x: 'The howitzer rounds should use a different lower altitude firing arc')
+RAP = {'Damage': 8.0, 'HealthAOERadius': 32.5, 'OverpressureRadius': 22.5, 'SupplyCost': 25.0, 'TrajectoryType': 20, 'MinimalRange': 200.0, 'MuzzleVelocity': 405.0}   # 3OF50 is a shell: artillery arc (Lateralus 13:2x 'Yes'); minimum range 400 card and muzzle velocity 405 (Lateralus 'go 405') like every howitzer round (InterpolateArtilleryTrajectory blends min/max curves)
 PLL_RAP = {**RAP, 'GroundRange': 1600.0, 'DispersionHorizontalRadius': 80.0, 'DispersionVerticalRadius': 80.0, 'IgnoreCover': 0.0}
 NONA_BOMB_HE, NONA_SMK, NONAM_SMK, NONA_RAP, NONAM_RAP, PLL_HE, PLL_SMK = 190, 192, 193, 404, 191, 2009463, 2018957
 
@@ -158,6 +158,7 @@ def finish(t, g, ok, rec):
         ok([WA[x]['Quantity'] for x in l['ammo_rows']] == want, ('loadout counts', k))
     ok(all(A[i]['Damage'] == 7.5 for i in (NONA_BOMB_HE, PLL_HE, new['nona_s_bomb'])) and A[new['shell']]['Damage'] == 10.5 and A[new['shell']]['GroundRange'] == 1375 and A[new['shell']]['TrajectoryType'] == 20 and A[new['shell']]['FXPreset'] == A[236]['FXPreset'] and A[new['shell']]['AudioPreset'] == A[236]['AudioPreset']
        and A[NONA_RAP]['GroundRange'] == 1600 and A[NONA_RAP]['TrajectoryType'] == A[NONAM_RAP]['TrajectoryType'] == A[new['pll_rap']]['TrajectoryType'] == 20
-       and all(A[i]['MinimalRange'] == 200.0 for i in (NONA_RAP, NONAM_RAP, new['pll_rap'], new['shell'])) and A[new['pll_rap']]['GroundRange'] == 1600 and A[2021523]['GroundRange'] == 1425, 'mortar rework values')
+       and all(A[i]['MinimalRange'] == 200.0 for i in (NONA_RAP, NONAM_RAP, new['pll_rap'], new['shell']))
+       and all(A[i]['MuzzleVelocity'] == 405.0 for i in (NONA_RAP, NONAM_RAP, new['pll_rap'], new['shell'])) and A[new['pll_rap']]['GroundRange'] == 1600 and A[2021523]['GroundRange'] == 1425, 'mortar rework values')
     r['ranges_set'] = len(done); r['roc_rows_absent'] = skipped
     return {'ranges_set': len(done), 'roc_rows_absent': skipped, 'new_ammo': new}
