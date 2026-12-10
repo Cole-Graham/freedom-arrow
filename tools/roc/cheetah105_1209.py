@@ -57,7 +57,10 @@ def apply(t, g, ok, rec):
     ok(p['HUDName'].strip() == PHUD and p.get('ContentMembership', -1) == -1 and p['DisplayInArmory'] and p['Type'] != 2
        and not any(u and NAME in (u.get('Name'), u.get('HUDName')) for u in U.values()), (NAME, 'parent', PARENT, p['HUDName'], 'name free'))
     d = dict(p)
-    d.update({'Name': NAME, 'HUDName': HUD, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': 2})
+    d.update({'Name': NAME, 'HUDName': HUD, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': 2,
+              # Shawn1989 10 Dec 02:5x (#roc): "create units icon and unit cards for it": white silhouette from its own battle model
+              # (work/roc-20261125/icons/roc_icons.py cheetah105) and card art on the ROC hangar plate (tools/roc/models/pipeline/cards, FIXED camera).
+              'ThumbnailFileName': 'FA_PLA_VEH_ROC_CHEETAH105', 'PortraitFileName': 'FA_ROC_VEH_CHEETAH105-Portrait'})
     uid = g.add('Units', d)
     own = {}   # parent armour row -> the Cheetah's copy
     for tab, field, target in (('UnitArmorsJson', 'ArmorId', 'ArmorsJson'), ('UnitPropulsionsJson', 'MobilityId', 'MobilityJson')):

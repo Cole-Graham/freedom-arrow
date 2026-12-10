@@ -217,6 +217,9 @@ static class CardIcons
         ("FA_ROC_VEH_M60A3-Portrait","FA_ROC_VEH_M60A3-Portrait.png"),
         ("FA_ROC_VEH_M60A3-Portrait_BASIC","FA_ROC_VEH_M60A3-Portrait.png"),
         ("FA_ROC_VEH_M60A3-Portrait_HOVER","FA_ROC_VEH_M60A3-Portrait.png"),
+        ("FA_ROC_VEH_CHEETAH105-Portrait","FA_ROC_VEH_CHEETAH105-Portrait.png"),   // Shawn1989 10 Dec 2026
+        ("FA_ROC_VEH_CHEETAH105-Portrait_BASIC","FA_ROC_VEH_CHEETAH105-Portrait.png"),
+        ("FA_ROC_VEH_CHEETAH105-Portrait_HOVER","FA_ROC_VEH_CHEETAH105-Portrait.png"),
         ("FA_ROC_VEH_CM11-Portrait","FA_ROC_VEH_CM11-Portrait.png"),
         ("FA_ROC_VEH_CM11-Portrait_BASIC","FA_ROC_VEH_CM11-Portrait.png"),
         ("FA_ROC_VEH_CM11-Portrait_HOVER","FA_ROC_VEH_CM11-Portrait.png"),

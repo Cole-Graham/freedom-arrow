@@ -318,6 +318,8 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 
 - **10 Dec fix, CM-34 parts upside down** (Shawn 10 Dec 02:5x in-game screenshot: "Wrong Texture/UV on the hull and wheels", "Incorrect Shades on the hull"): Shawn built the model on our 5 Dec FBX export (`work/roc-fbx-shawn-1205`), whose CM-34 PNGs are the vertical flip of the sheets the game loads (mean abs diff 0.0 flipped, 10.6-17.9 as is). `cheetah105/vflip34.py` flips V (FAM v' = -v - 1) on every CM-34-textured submesh of the Arsenal, battle and LOD .fams in `roc-20261125/veh/models` (pre-flip copies in `work/cheetah105-model-1209/pre_vflip_1210`). `cheetah105/stage_unpack.py` decodes a staged .fam's textures for renders. Tyres, rims and hull panels now render right.
 
+- **10 Dec, CM-34 finish + icon + card** (Shawn 02:5x: "Too plain, no metalic and reflective effects", "enhance the textures by similar ways for CM-34. Then create units icon and unit cards"): `cheetah105/match34.py` gives the own Arsenal sheets (tex0, 1, 2, 9, 12) the CM-34 hull sheet's finish, measured at used texels: metal, smoothness and AO matched in distribution (V24 smoothness was 2/255, CM-34 140), detail normal where flatter than the CM-34; shared by the three schemes; old masks/normals in `work/cheetah105-model-1209/pre_match34_1210`. Icon `FA_PLA_VEH_ROC_CHEETAH105` (`work/roc-20261125/icons/roc_icons.py cheetah105`), card `FA_ROC_VEH_CHEETAH105-Portrait` (cards pipeline, FIXED camera, YAW 180, as the CM-34), set in `tools/roc/cheetah105_1209.py`.
+
 ## Document change log
 
 - 2026-11-25 03:4x PST (America/Los_Angeles) — T91 rifle converted; recipe and first grip offset.
@@ -362,3 +364,4 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - 2026-12-09 19:55 PST (America/Los_Angeles) — CM-11 ERA sheet colour matched to the hull (Lab transfer) and re-baked; staged, no build.
 - 2026-12-10 03:05 PST (America/Los_Angeles) — CM-11 ERA PBR maps matched to the shipped hull sheet, 3 glacis bricks added (Shawn); staged, no build.
 - 2026-12-10 03:50 PST (America/Los_Angeles) — Cheetah 105 CM-34 parts V-flipped to match the game sheets (5 Dec export was flipped); staged, no build.
+- 2026-12-10 03:50 PST (America/Los_Angeles) — Cheetah 105 own sheets get the CM-34 finish; unit icon and card art; staged, no build.
