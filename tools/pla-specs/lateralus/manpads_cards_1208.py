@@ -7,7 +7,8 @@ UNITS = {69: 'Stinger team', 109: 'VDV Igla', 120: 'PZRK Igla', 134: 'PZRK Verba
          413: 'Troopers AA', 522: 'Piorun', 613: 'BARS Igla', 1145: 'QW-12 Patrol', 1153: 'QW-2 Team', 1169: 'FN-6 Team',
          1194: 'Marine QW-2 Team', 1197: 'AA Troopers', 5034: 'ROC AA Team',
          # Tim Gery 9 Dec 14:3x (#roc): one FIM-92F added to the ROC SMAW Team (infantry tab, 4 cards), so this rule now covers it (dev only).
-         5059: 'SMAW Team'}
+         # Shawn1989 9 Dec 17:3x (#roc): its card name is now 'Combined Arms Team' (tools/roc/shawn_1209.py).
+         5059: 'Combined Arms Team'}
 ELITE = {73: 'Rangers Stinger', 6001: 'Sky Wolf Commandos'}
 
 
