@@ -70,6 +70,9 @@ def apply(t,g,ok,rec,recheck,version):
             # M41D, CM-32/33/34, CM-34 AACV, Antelope, Land Sword II cannot be airdropped (Tim Gery 9 Dec 15:1x #roc): tools/roc/airdrop_1209.py.
             _ad=importlib.util.spec_from_file_location('roc_airdrop',ROC.with_name('airdrop_1209.py'));ad=importlib.util.module_from_spec(_ad);_ad.loader.exec_module(ad)
             print('ROC AIRDROP 1209',ad.apply(t,g,ok,rec))
+            # CM-32/33/34, Cheetah 105, CM-34 AACV road 105 / reverse 30 on every movement row they use (Tim Gery 10 Dec 02:3x #roc): tools/roc/speed_1210.py.
+            _sp=importlib.util.spec_from_file_location('roc_speed',ROC.with_name('speed_1210.py'));sp=importlib.util.module_from_spec(_sp);_sp.loader.exec_module(sp)
+            print('ROC SPEED 1210',sp.apply(t,g,ok,rec))
             # Shawn1989 9 Dec 17:3x #roc: F-CK-1 A MLU SEAD 6x / Standoff 4x TC-2A, MICA EM (helicopters, 6,000 m, heli 2,500 m, reload -25%, AIM-9 turn rate),
             # Kestrel ATGM 650 mm / 600 m/s / 100-1,200 m, SMAW Team card name -> Combined Arms Team: tools/roc/shawn_1209.py, after every other ROC row.
             _sh=importlib.util.spec_from_file_location('roc_shawn_1209',ROC.with_name('shawn_1209.py'));sh=importlib.util.module_from_spec(_sh);_sh.loader.exec_module(sh)
