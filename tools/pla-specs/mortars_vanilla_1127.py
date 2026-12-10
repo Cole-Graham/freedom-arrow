@@ -33,7 +33,8 @@ def apply(t, g, ok, rec):
     vWA = {r['Id']: r for r in json.loads((VAN / 'WeaponAmmunitionsJson.json').read_text())}
     carded = {r['UnitId'] for r in SA.values() if r}
     rows = [r for r in WA.values() if r and r['UnitId'] in carded and A[r['AmmunitionId']].get('TrajectoryType') == 30]
-    van_rows = [r for r in rows if r['UnitId'] in vU]
+    mine = set(rec.get('mortar_rework_1210', {}).get('wa_rows', ()))   # mortar rework 10 Dec (Lateralus): new loadout rows, not FA leftovers
+    van_rows = [r for r in rows if r['UnitId'] in vU and r['Id'] not in mine]
     # vanilla rounds: range
     ranges = {}
     for a in sorted({r['AmmunitionId'] for r in rows if r['AmmunitionId'] in vA}):

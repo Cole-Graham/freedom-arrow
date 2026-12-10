@@ -16,6 +16,6 @@ def apply(t, g, ok, rec):
         g.put('WeaponAmmunitionsJson', r, {'Quantity': b}); out.setdefault(U[u]['HUDName'], []).append([a, b])
     for u in {v[0] for v in ROWS.values()}:
         ok(all(WA[r]['Quantity'] == ROWS[r][2] for r in ROWS if ROWS[r][0] == u)
-           and not [x for x in WA.values() if x and x['UnitId'] == u and A[x['AmmunitionId']].get('GenerateSmoke') and x['Id'] not in ROWS], (U[u]['HUDName'], 'every smoke row set'))
+           and not [x for x in WA.values() if x and x['UnitId'] == u and A[x['AmmunitionId']].get('GenerateSmoke') and x['Id'] not in ROWS and x['Id'] not in rec.get('mortar_rework_1210', {}).get('smoke_rows', ())], (U[u]['HUDName'], 'every smoke row set'))
     rec['osama_arty_smoke_1127'] = out
     print('ARTY SMOKE', out)
