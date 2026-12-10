@@ -243,7 +243,19 @@ internal static class ChinaVoice
         {
             var studio=Il2CppFMODUnity.RuntimeManager.StudioSystem.handle;
             if(Fmod.FMOD_Studio_System_GetParameterByName(studio,Encoding.UTF8.GetBytes("Volume_Voice_Commands\0"),out _,out float v)==0)
-                return v>=0f&&v<=1f?v:(float)Math.Pow(10,Math.Min(v,0f)/20);
+                return Lin(v)*Main();
+        }
+        catch{}
+        return Main();
+    }
+    static float Lin(float v)=>v>=0f&&v<=1f?v:(float)Math.Pow(10,Math.Min(v,0f)/20);
+    // Lateralus 9 Dec 2026 ("all our sound should respect master volume"): these lines play on our own FMOD system, outside the game's
+    // buses, so they also scale by the game's Master slider (FMOD global Volume_Main).
+    internal static float Main()
+    {
+        try
+        {
+            if(Fmod.FMOD_Studio_System_GetParameterByName(Il2CppFMODUnity.RuntimeManager.StudioSystem.handle,Encoding.UTF8.GetBytes("Volume_Main\0"),out _,out float m)==0)return Lin(m);
         }
         catch{}
         return 1f;

@@ -99,7 +99,7 @@ static class AlertSounds
             var group=grouped?(ChannelGroup)AccessTools.Field(alarmType,"_group").GetValue(null):default;
             burkeChannel.stop();
             if(RuntimeManager.CoreSystem.playSound(burke,group,true,out burkeChannel)!=RESULT.OK)return;
-            burkeChannel.setVolume(Mathf.Clamp01(MelonPreferences.GetEntry<float>("FlatIncomeMod","MissileSoundVolume")?.Value??0.4f));
+            burkeChannel.setVolume(Mathf.Clamp01(MelonPreferences.GetEntry<float>("FlatIncomeMod","MissileSoundVolume")?.Value??0.4f)*(grouped?1f:ChinaVoice.Main()));   // master output only: scale by the Master slider (Lateralus 9 Dec)
             burkeChannel.setPaused(false);
             if(logs++<50)MelonLogger.Msg("FREEDOM_ARROW_ALERT_SOUNDS aircraft detected: Burke alarm");
         }
@@ -117,7 +117,7 @@ static class AlertSounds
             bool grouped=alarmType!=null&&(bool)(AccessTools.Field(alarmType,"_hasGroup")?.GetValue(null)??false);
             var group=grouped?(ChannelGroup)AccessTools.Field(alarmType,"_group").GetValue(null):default;
             if(RuntimeManager.CoreSystem.playSound(beep,group,true,out beepChannel)!=RESULT.OK)return;
-            beepChannel.setVolume(Mathf.Clamp01(MelonPreferences.GetEntry<float>("FlatIncomeMod","MissileSoundVolume")?.Value??0.4f));
+            beepChannel.setVolume(Mathf.Clamp01(MelonPreferences.GetEntry<float>("FlatIncomeMod","MissileSoundVolume")?.Value??0.4f)*(grouped?1f:ChinaVoice.Main()));
             beepChannel.setPaused(false);
         }
         catch(Exception x){if(logs++<50)MelonLogger.Warning("FREEDOM_ARROW_ALERT_SOUNDS beep failed: "+x.Message);}
