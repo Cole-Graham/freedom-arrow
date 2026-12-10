@@ -7,6 +7,9 @@ How a detonation becomes health loss, a roof hit, or stress. The notes are the g
 investigation, add or extend a page here, list it below, and keep the code addresses, the BA build, the basis (code / measured /
 calculated) and what is still open (Lateralus, 22 Nov and 10 Dec 2026).**
 
+At every release, `bin/ba-patch-notes release` runs `python tools/docs/check_engine_index.py` on the pushed `codex/development` and
+prints any page missing from this list (Lateralus, 10 Dec 2026). Run it yourself after adding a page.
+
 - [Damage falloff](damage-falloff.md) scales raw damage by distance inside `HealthAOERadius` before armor.
 - [Overpressure](overpressure.md) forces that already scaled hit onto top armor inside `OverpressureRadius`.
 - [Damage over time](damage-over-time.md): burning rounds deal no impact damage; their fire hits everything in `HealthAOERadius` every 0.5 s.
