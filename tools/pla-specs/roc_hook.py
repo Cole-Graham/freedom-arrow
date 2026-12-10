@@ -99,6 +99,9 @@ def apply(t,g,ok,rec,recheck,version):
             # CM-34 AACV 30x173mm PABM IgnoreCover 0.15 (Tim Gery 10 Dec 09:1x #roc): tools/roc/pabm_cover_1210.py.
             _pc=importlib.util.spec_from_file_location('roc_pabm_cover',ROC.with_name('pabm_cover_1210.py'));pc=importlib.util.module_from_spec(_pc);_pc.loader.exec_module(pc)
             print('ROC PABM COVER 1210',pc.apply(t,g,ok,rec))
+            # M456A2 HEAT (M830A1 copy: 350 pen, 1,200 m, 9 dmg) on CM-11 / CM-12 / M60A3 TTS, 21 AP / 21 HEAT / 21 HE (Tim Gery 10 Dec 09:3x #roc): tools/roc/m456a2_1210.py.
+            _m4=importlib.util.spec_from_file_location('roc_m456a2',ROC.with_name('m456a2_1210.py'));m4=importlib.util.module_from_spec(_m4);_m4.loader.exec_module(m4)
+            print('ROC M456A2 1210',m4.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
