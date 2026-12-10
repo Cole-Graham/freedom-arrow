@@ -8,7 +8,7 @@ using Il2CppBrokenArrow.DataBase.Models;
 using System.Text.Json;
 using Il2CppBrokenArrow.Shared.Ecs.MemoryController;
 
-[assembly: MelonInfo(typeof(FAModels.Mod), "FAModels", "0.3.55", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FAModels.Mod), "FAModels", "0.3.56", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 namespace FAModels;
 
@@ -80,14 +80,12 @@ public partial class Mod : MelonMod
             seenViews[vid] = now;
             QueueBodies(unitModel, unitData.Id, LowModels || scope?.TryCast<Il2CppBrokenArrow.Client.Ecs.Controllers.BattleLifetime>() != null);
             QueueWeapons(unitModel, unitData.Id, scope?.TryCast<Il2CppBrokenArrow.Client.Ecs.Controllers.BattleLifetime>() != null);
-            // 0.3.55 (Osama 9 Dec 2026: "I need you to make all the paint options native"): a unit drawn by a native model (FANative bundle, no
-            // FAModels swap) whose materials are FAM_ named takes its paint scheme here, at every spawn, and joins `live` so a pick in the Arsenal
-            // repaints it. Same scheme files and choices as a swapped model.
-            if (!map.ContainsKey(unitData.Name) && paintSchemes.ContainsKey(unitData.Name))
-            {
-                var nr = unitModel.PrefabRootScript.gameObject; live.Add((nr, unitData.Name)); ApplyPaint(nr, unitData.Name);
-                if (nativePaintLogged.Add(unitData.Name)) MelonLogger.Msg($"FAMODELS_PAINT native {unitData.Name}: '{PaintLabel(CurrentPaint(unitData.Name))}'");
-            }
+            // 0.3.55-0.3.56 native models (Osama 9 Dec 2026: "load models natively like vanilla", "make all the paint options native", "process
+            // all of PLA"): the game loaded our own prefab (FANative bundle). It carries the model under root/FAM_holder with one FAM_<bone> part
+            // per .fam part, exactly as Apply builds it. Here: each part goes onto its bone through Find (so the animation-pivot mod builds its
+            // pivots as for a swapped model), the stand-in's own meshes (turret, crew, pylons) are hidden as for a swap (keep regex from the holder
+            // name), the paint scheme is applied, and the unit joins `live` for Arsenal paint picks.
+            if (!map.ContainsKey(unitData.Name)) { try { AttachNative(unitModel.PrefabRootScript.gameObject, unitData.Name); } catch (Exception ex) { MelonLogger.Error($"FAMODELS native {unitData.Name}: {ex.Message}"); } }
             if (!map.TryGetValue(unitData.Name, out var e)) return;
             // Osama 13 Nov (Lynx ATV): an entry with no file and a "hide" pattern keeps the stand-in model and only hides
             // its renderers whose object path matches the pattern (for example the seated US soldiers on the M1301 ISV).
@@ -152,6 +150,36 @@ public partial class Mod : MelonMod
     }
     static readonly List<(GameObject root, string unit)> live = new();
     static readonly HashSet<string> nativePaintLogged = new();
+    static readonly List<(GameObject root, string unit, float t)> nativeViews = new();
+    static void AttachNative(GameObject root, string unit)
+    {
+        Transform holder = null, r0 = root.transform.Find("root") ?? root.transform;   // cheap: runs for every vanilla spawn too
+        for (int i = 0; i < r0.childCount; i++) if (r0.GetChild(i).name.StartsWith("FAM_holder")) { holder = r0.GetChild(i); break; }
+        if (holder == null)
+        {
+            // ROC set (built before the holder layout): baked native model, paint only. A vanilla model has no FAM_ materials, so ApplyPaint
+            // leaves it untouched.
+            if (paintSchemes.ContainsKey(unit)) { live.Add((root, unit)); ApplyPaint(root, unit); }
+            return;
+        }
+        int k = holder.name.IndexOf("|keep=", StringComparison.Ordinal);
+        if (k > 0) keepByRoot[root.GetInstanceID()] = new System.Text.RegularExpressions.Regex(holder.name.Substring(k + 6), System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        int moved = 0, missing = 0;
+        var parts = new List<Transform>(); for (int i = 0; i < holder.childCount; i++) parts.Add(holder.GetChild(i));
+        foreach (var part in parts)
+        {
+            if (!part.name.StartsWith("FAM_")) continue;
+            var bone = part.name.Substring(4); if (bone.EndsWith("_L1") || bone.EndsWith("_L2")) bone = bone.Substring(0, bone.Length - 3);
+            if (bone == "root") continue;
+            var b = Find(root.transform, bone);
+            if (b == null) { missing++; continue; }
+            part.SetParent(b, true); moved++;
+        }
+        int hidden = Hide(root);
+        nativeViews.Add((root, unit, Time.realtimeSinceStartup));
+        if (paintSchemes.ContainsKey(unit)) { live.Add((root, unit)); ApplyPaint(root, unit); }
+        if (nativePaintLogged.Add(unit)) MelonLogger.Msg($"FAMODELS native {unit}: {moved} part(s) on their bones, {missing} bone(s) not found, {hidden} stand-in renderer(s) hidden, paint '{PaintLabel(CurrentPaint(unit))}'");
+    }
     static readonly Dictionary<int, List<Renderer>> origs = new();
     // The game toggles the stand-in's renderers for fog of war and LOD; ours follow whatever the stand-in would show.
     // 0.3.29: the FA renderers of each unit are collected once (they never change after the swap), not by walking the unit's whole
@@ -333,6 +361,12 @@ public partial class Mod : MelonMod
     {
         try
         {
+            for (int i = nativeViews.Count - 1; i >= 0; i--)
+            {
+                var nv = nativeViews[i];
+                if (nv.root == null || Time.realtimeSinceStartup - nv.t > 5f) { nativeViews.RemoveAt(i); continue; }
+                Hide(nv.root);
+            }
             foreach (var q in queue)
             {
                 if (q.root == null || q.e.file == "" || q.pass > 5) continue;

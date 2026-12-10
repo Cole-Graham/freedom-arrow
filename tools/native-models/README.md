@@ -18,5 +18,13 @@
 - HDRP/Lit built without an HDRP asset is a single variant: swap to the game's shader at load.
 - `SkinStorageData.CollectRendererMaterials` throws (null key) when FA's skin donors give the card the M60's paint schemes: native prefabs need their own skin data, or the donor rule must skip them.
 
+## PLA plain set (9 Dec)
+- `mkpla.py` writes `pla-config.json` for the 50 PLA units that have only `root`/`body` parts (no `_faa_` animation files, no variants). The template is the vanilla prefab of the unit's current `ModelFileName`. Prefabs under `Turrets/` are skipped: they have no `UnitPrefabRoot` (ZBD-86 got `Turrets/RU_BMD2_base` and the game logged "Couldn't load unit").
+- PLA prefabs use the holder layout: our parts sit under `FAM_holder`. FAModels 0.3.56 (`AttachNative`) moves them onto their bones at spawn, hides the stand-in renderers and applies the FA paint scheme.
+- `native-test-install3.sh` installs ROC + PLA on the test PC and re-hashes the payload manifests. Unit rows that share a FAModels name with a native unit go native too: when the name leaves `models.json`, those rows lose their FA model (ZBD-86G, ZBD-86 Recon). Revert: `test-revert-1209.sh`.
+- 10 of the 50 PLA units have no Armory card (not in any spec): JH-7A, H-6K, J-10S, J-10CE, J-20B, J-8II, Y-20B, J-7E, KJ-500, CSK-181. Their prefabs load ("ready" in the FANative log), but you cannot see them in the Armory.
+- Not native yet: 171 animated PLA units. The pivot DLL finds their animated parts through FAModels' `_faa_` files.
+
 ## Document change log
 - 2026-12-09 02:25 PST (America/Los_Angeles) — New page: native model pilot (CM-11 in the Armory).
+- 2026-12-09 20:40 PST (America/Los_Angeles) — Added the PLA plain set: mkpla, holder layout, shared-name rows, units without an Armory card.
