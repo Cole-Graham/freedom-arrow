@@ -26,6 +26,16 @@
 
 Basis: disassembly of `ShellHitSystem.DamageBuilding` (RVA 0x8B8370), `BuildingService.InitBuildingSegment` (0x884E30), `KillUnitsInsideDestroyingBuilding` (0x8865C0), `UnitUnloadingSystem.UpdateDeadContainerSquad` (0x3813A0); `BuildingsConfig` values from the 3 Nov 2026 config extract (`BuildingDamageThreshold` 5, `DamageModifierFloor` 0.18, `DamageModifierPerSoldier` 0.02, `HitColliderReduction` 1.0), which predates the 1 Dec game update; check them again before relying on them.
 
+## Online: the building loop and the server's health update (10 Dec 2026)
+
+**Short answer:** online, the shooter's PC does not lower an enemy squad's health when it sends a hit; it waits for the server (median about 0.15 s, all within 0.4 s in Lateralus's 0.9.12 log). Two bombs 0.01 s apart therefore both saw the first squad alive: in fight 10115373 squad 1572 (17.15 HP) took 8 picks and 42 damage, squad 1571 (20 HP) 2 picks and 10.5, leaving 2 men. `BuildingLedger.cs` (10 Dec, Lateralus "go code") fixes this on the shooter's PC. Not tested in a game.
+
+*Details (code, BA 27085931):*
+- `DealUnitDamage` (0x8B9EC0): the client branch calls `SendUnitGetDamage` (0x6AC370; the message carries the damage, two ids, no position) and never `set_CurrentHealth`. When health minus damage is 0 or less it sets `HealthComponent.PotentialDead` (+0x1) once. `_health` is +0x4.
+- The damage sent is `CalculateHitDamage`'s result, FA postfixes included.
+- Fix: a native detour on `ShellHitSystem.DamageBuilding` (0x8B8370, `in HitDamageInfo` = pointer; 2 direct callers) lowers each unit this PC damaged from inside the loop to min(health, health at first hit − damage sent) for the call and restores it after. A `CalculateHitDamage` postfix (last) adds each step to the ledger while the loop runs. Entries end after 2 s; a unit still above the prediction then logs `FREEDOM_ARROW_BUILDING_LEDGER mismatch`. Offline and on the host the game has already lowered health, so nothing changes.
+- Test: an online match; in the shooter's shot log the second bomb's picks should go to the living squad.
+
 ## Document change log
 
 - 2026-12-06 19:3x PST (America/Los_Angeles) — New page (Lateralus 6 Dec 19:0x: how a building's health and the damage to soldiers inside are decided).
@@ -35,3 +45,4 @@ Basis: disassembly of `ShellHitSystem.DamageBuilding` (RVA 0x8B8370), `BuildingS
 - 2026-12-06 19:5x PST (America/Los_Angeles) — FA values for the in-building damage share (floor 0.3, per soldier 0); collapse kill chance 30% queued.
 - 2026-12-06 19:5x PST (America/Los_Angeles) — Building health x2 queued (BuildingHealth.cs).
 - 2026-12-10 01:1x PST (America/Los_Angeles) — Soldiers-inside loop read from code: per-segment squad list, dead squads cost 0.001 per pick, partial last step, near-miss falloff (Lateralus, 2 survivors after 2 GBU-55s).
+- 2026-12-10 11:1x PST (America/Los_Angeles) — Online building loop: shooter PC health lag explained from Lateralus's log; BuildingLedger fix (Lateralus, thread Lateralus4).

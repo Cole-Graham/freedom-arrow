@@ -73,7 +73,7 @@ public class Runtime : MelonMod
         DiagnosticLog.Heartbeat();
         HookHealth.LateUpdate(); InfantryGuard.Repair(); try{MatchLog.Tick();}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MATCH_LOG tick: "+e.Message);} SupplyBar.Tick(); SupplyBar.Paint(); SupplyWatch.Tick(); ResupplyIconHold.Tick();
         InterceptLead.LateUpdate();
-        LosToolCap.Report(); LosTooltipCap.Report();
+        LosToolCap.Report(); LosTooltipCap.Report(); BuildingLedger.Report();
         SeadOverkill.LateUpdate();
         LobbySlotDefaults.LateUpdate();
         AaCooldown.LateUpdate();
@@ -122,6 +122,7 @@ public class Runtime : MelonMod
         PlaneSale.SceneChanged();
         KdIncomeHud.SceneChanged();
         LosStealthPicker.SceneChanged();
+        BuildingLedger.SceneChanged();
         ServerMoney.SceneChanged();
         PlayableBorders.SceneChanged();
         MinimapContrast.SceneChanged();
@@ -219,6 +220,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LOS_TOOL_CAP_FAILED: not installed; the LoS tool shows uncapped optics. "+e.Message); }
         try { LosTooltipCap.Install(); }   // Lateralus 10 Dec 2026: LoS hover tooltip shows the capped optics
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LOS_TOOLTIP_CAP_FAILED: not installed; the tooltip shows uncapped optics. " + e.Message); }
+        try { BuildingLedger.Install(HarmonyInstance); }   // Lateralus 10 Dec 2026: online building loop counts damage already sent
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_BUILDING_LEDGER_FAILED: not installed; building damage is vanilla. "+e.Message); }
         try { LosStealthPicker.Install(HarmonyInstance); }   // Lateralus 10 Dec 2026: LoS cover buttons + stealth slider on real values
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LOS_PICKER_FAILED: not installed; the native stealth slider is used. "+e.Message); }
         try { HeliRange.Install(HarmonyInstance,Root); }
