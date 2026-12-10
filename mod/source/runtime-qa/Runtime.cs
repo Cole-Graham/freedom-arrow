@@ -352,6 +352,8 @@ public class Runtime : MelonMod
         ThirdPartyCfg.Redirect();   // the rest of the ActualArrow categories, before FA changes any of their values
         try { ThirdPartyOptions.Install(HarmonyInstance); }   // Lateralus 10 Dec 2026: ActualArrow settings tab cut down, economy bar removed, tab 'Freedom Arrow'
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_THIRD_PARTY_OPTIONS_FAILED: " + e.Message); }
+        try { FireMissionHotkey.Install(HarmonyInstance); }   // Lateralus 10 Dec 2026: option 'Fire mission key changes ammo' (default on = vanilla)
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_FIRE_MISSION_KEY_FAILED: vanilla key. " + e.Message); }
         try { NuclearLaunchWarning.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("PLA_NUCLEAR_WARNING_FAILED: "+e.Message); }
         try { AlertSounds.Install(HarmonyInstance,Root); }

@@ -22,6 +22,7 @@ How a detonation becomes health loss, a roof hit, or stress. The notes are the g
 - [Option stealth override](option-stealth-override.md) explains how a loadout option changes a unit's stealth in battle (`StealthOverride`, first selected option wins) and which vanilla options use it.
 - [FAModels canopy glass](model-glass.md) explains borrowed cockpit glass (`cockpitDonor`), the stand-in used until the game loads it, and the 0.3.50 `preserveSpecular` option that keeps the stand-in reflective.
 - [Transports and unit-swap loadouts](transport-unit-swaps.md) explains why a transport must not use `ReplaceUnitId` loadouts: the deck builds the transport without following the swap, so the shop counts a different unit from the one on the map (Type 100 CSV availability bug).
+- [Fire mission hotkey](fire-mission-hotkey.md) explains why pressing the fire mission key again changes the ammo, and the Freedom Arrow option that turns that off (vanilla stays the default).
 
 ## Document change log
 
@@ -32,3 +33,4 @@ How a detonation becomes health loss, a roof hit, or stress. The notes are the g
 - 2026-11-26 21:4x PST (America/Los_Angeles) — Added the FAModels canopy glass page.
 - 2026-12-06 13:2x PST (America/Los_Angeles) — Added the muzzle flash page.
 - 2026-12-06 19:3x PST (America/Los_Angeles) — Added the buildings page.
+- 2026-12-10 12:0x PST (America/Los_Angeles) — Added the fire mission hotkey page.
