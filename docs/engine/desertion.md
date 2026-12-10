@@ -28,7 +28,7 @@ Read from game code, BA build 27085931. Not measured in a game.
 
 ## Uneven teams and vs-AI (Lateralus 10 Dec 2026, thread Lateralus4)
 - A side with fewer players or bots than the other plays as if it had the larger side's size. Roster = every client and bot on Alpha or Bravo in `NetworkRoomState.AllClientsWithBots`; spectators are left out. Abandoned players still count in their side's size.
-- Income: `FlatEconomy.cs` multiplies the flat income by larger side ÷ own side (1v2: x2; 1 player vs 2 AI: x2). The vanilla disconnect split (above) still comes on top, and does not double up: a 2v2 with one gone is x1 uneven and x2 vanilla. The K/D bonus is not scaled. Log `economy_uneven_teams` (first 3 times).
+- Income: `FlatEconomy.cs` multiplies the flat income by larger side ÷ own side (1v2: x2; 1 player vs 2 AI: x2). The vanilla disconnect split (above) handles leavers, so the uneven factor counts a side by who joined, not who is still there: a 2v2 with one gone counts as 2 v 2 (uneven x1) and the vanilla split gives the stayer x2, so x2 in total, not x4. The K/D bonus is not scaled. Log `economy_uneven_teams` (first 3 times).
 - Cards: `DesertionCards.cs` now uses larger side ÷ (own side - abandoned), applied when the battle shop gets its deck (`ShopService.ApplyNewDeck`) and again on abandon. Always from the deck's own counts, so the two never multiply. Log `FREEDOM_ARROW_DESERTION_CARDS battle shop` / `abandon`.
 - Not covered: offline Skirmish (no network room, so no roster; factor 1). Not tested in game.
 

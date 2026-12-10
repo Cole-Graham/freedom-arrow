@@ -104,5 +104,6 @@ Check(new Ledger(perMap,"two",2700).ScoreLimit==300,"maps without their own limi
 Throws(()=>new Settings{Ending="score_or_time",ScoreLimit=300,MapScoreLimits=new(){["one"]=0}}.Validate(),"per-map limit must be at least 1");
 var packaged=JsonSerializer.Deserialize<Settings>(File.ReadAllText(Path.Combine(AppContext.BaseDirectory,"../../../../../maps/source/UserData/FAConquestPrototype/settings.json")),new JsonSerializerOptions{PropertyNameCaseInsensitive=true})!;packaged.Validate();
 var oneVsOne=packaged.MapZoneWeights.Keys.Where(m=>m.Contains("[1v1]")).ToList();
-Check(oneVsOne.Count>=4&&oneVsOne.All(m=>packaged.ScoreLimitFor(m)==100)&&packaged.ScoreLimitFor("[FA] [2v2] Dead Center 0.1")==300,"packaged: every 1v1 map ends at 100, others at 300");
+// Lateralus 16 Nov 2026 reversed the 1v1 = 100 rule (c0858c6e): every packaged map, 1v1 included, ends at 300. The per-map limit code above stays.
+Check(oneVsOne.Count>=4&&oneVsOne.All(m=>packaged.ScoreLimitFor(m)==300)&&packaged.ScoreLimitFor("[FA] [2v2] Dead Center 0.1")==300,"packaged: every map ends at 300, 1v1 included");
 Console.WriteLine($"PASS: {checks} host policy/configuration checks. No native hook, HUD, credit or upkeep measurement.");
