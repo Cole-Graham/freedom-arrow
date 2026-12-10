@@ -120,7 +120,7 @@ def apply(t,g,ok,rec,recheck,version):
             # T91K1 and T-112 DPS 0.4, rate of fire unchanged (Tim Gery 10 Dec 09:5x #roc): tools/roc/rifle_dps_1210.py.
             _rd2=importlib.util.spec_from_file_location('roc_rifle_dps',ROC.with_name('rifle_dps_1210.py'));rd2=importlib.util.module_from_spec(_rd2);_rd2.loader.exec_module(rd2)
             print('ROC RIFLE DPS 1210',rd2.apply(t,g,ok,rec))
-            # F-CK-1 A MLU CAS package: 2x TC-1, 2x TC-2C, 2x Qingyun FAE (ODAB-500 copy: 80 dmg, 200 m, high drag), 120 provisional (Tim Gery 10 Dec 10:2x #roc): tools/roc/fck1_cas_1210.py.
+            # F-CK-1 A MLU CAS package: 2x TC-1, 2x Qingyun FAE (ODAB-500 copy: 80 dmg, 200 m, high drag), 95 provisional (Tim Gery 10 Dec 10:2x #roc): tools/roc/fck1_cas_1210.py.
             _fc=importlib.util.spec_from_file_location('roc_fck1_cas',ROC.with_name('fck1_cas_1210.py'));fc=importlib.util.module_from_spec(_fc);_fc.loader.exec_module(fc)
             print('ROC F-CK-1 CAS 1210',fc.apply(t,g,ok,rec))
         recheck()
