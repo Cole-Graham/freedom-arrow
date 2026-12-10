@@ -31,7 +31,7 @@ The images derived from the GFDL 1.2 photo (Su-47) and the CC BY-SA 4.0 photos (
 
 - **US Chinook LZ and MRAP outpost; Russian spetsnaz ridge, outpost, Palmyra patrol, village stack, ghillie snipers (2), Mi-8 fast-rope, SPG-9 crew** (9 Dec 2026): image edits of reference photos supplied by Osama; soldiers, vehicles and weapons kept, scene and light replaced; MoD emblem removed from the SPG-9 reference. Photo sources not identified.
 
-- **Russian hillside under an Mi-8; US sniper teams (3), Rangers (2), Osprey team; China PAP special forces** (9 Dec 2026): image edits of reference photos supplied by Osama; soldiers, aircraft and weapons kept, scene and light replaced. Photo sources not identified.
+- **Russian hillside under an Mi-8; US sniper teams (3), Rangers (2); China PAP special forces** (9 Dec 2026): image edits of reference photos supplied by Osama; soldiers, aircraft and weapons kept, scene and light replaced. Photo sources not identified.
 
 - **China jungle ravine in rain, exoskeletons on the plateau** (9 Dec 2026): image edits of reference photos supplied by Osama; soldiers, kit and weapons kept, scene and light replaced. Photo sources not identified.
 
@@ -53,3 +53,4 @@ The images derived from the GFDL 1.2 photo (Su-47) and the CC BY-SA 4.0 photos (
 - 2026-12-09 05:5x PST (America/Los_Angeles) — Removed China robot dogs and desert squad (Osama); 66 total.
 - 2026-12-09 05:5x PST (America/Los_Angeles) — Removed US SEALs city screen (Osama); 65 total.
 - 2026-12-09 05:5x PST (America/Los_Angeles) — Rangers at the Chinook moved from snow to a desert LZ at sunset (Osama).
+- 2026-12-09 16:1x PST (America/Los_Angeles) — Removed US Osprey team screen (Osama); 64 total.
