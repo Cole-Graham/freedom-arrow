@@ -13,7 +13,11 @@ namespace FreedomArrow;
 // (+0x28, the stealth the player picked, FOWToolConfig.StealthMinMax.y). Real spotting caps the budget (SpottingCap.cs), so in ground mode:
 //   red   = min(optics, cap)            (a stealth-1 target)
 //   green = min(optics / stealth, cap)  (a target at the picked stealth)
-// written as MaxVisionDistance = red and stealth = red / green. Optics with no cap entry (or air mode) are left alone. A native detour with
+// written as MaxVisionDistance = red and stealth = red / green. Optics with no cap entry are left alone.
+// 10 Dec 2026 (Lateralus: AH-1Z red line still at 3900 m): until then rays were skipped when FOWToolService._airMode (+0x40) was set, but
+// FOWToolScript.InitializeUnitOptics passes airMode = true for every selected unit (r15b = 1 at 0x760F65) and only false with nothing selected,
+// and Filter never reads it (UpdateTools only uses it for the drawn points' height, 0x76EFEA). So the cap never applied to a selected unit
+// (player logs: "200 walked, 0 capped"). The flag is no longer checked. A native detour with
 // an explicit pointer ABI, like InterceptLead: FowToolTask holds an int[] and Harmony ref-struct patches have crashed the game before.
 // Filter has one direct native caller (the tool's UpdateTools state machine, 1.2.2.1 0x6C6B6B), so the detour is reached; that caller runs on
 // a thread-pool thread, so the thunk only reads and writes the task.
@@ -25,8 +29,7 @@ internal static unsafe class LosToolCap
     static NativeHook<FilterNative> hook;
     static volatile bool off;
     static long rays,capped;
-    internal static volatile bool AirMode;   // the tool's last walked ray was in air mode (LosTooltipCap)
-    const int MaxVision=0x1C,StealthMax=0x28,AirModeOffset=0x40;
+    const int MaxVision=0x1C,StealthMax=0x28;
 
     public static void Install()
     {
@@ -38,7 +41,7 @@ internal static unsafe class LosToolCap
         var task=IL2CPP.il2cpp_class_from_name(IL2CPP.il2cpp_class_get_image(service),"BrokenArrow.Client.Ecs.FogOfWar.VisualTools","FowToolTask");
         if(task==IntPtr.Zero||!IL2CPP.il2cpp_class_is_valuetype(task))throw new InvalidOperationException("FowToolTask missing");
         // Every offset the thunk touches is checked against the game's own metadata (value-type offsets include the 16-byte object header).
-        Check(task,"MaxVisionDistance",MaxVision+2*IntPtr.Size);Check(task,"LosToolDefaultStealthMax",StealthMax+2*IntPtr.Size);Check(service,"_airMode",AirModeOffset);
+        Check(task,"MaxVisionDistance",MaxVision+2*IntPtr.Size);Check(task,"LosToolDefaultStealthMax",StealthMax+2*IntPtr.Size);
         hook=new NativeHook<FilterNative>(Marshal.ReadIntPtr(info),Marshal.GetFunctionPointerForDelegate(Callback));
         hook.Attach();
         MelonLogger.Msg("FREEDOM_ARROW_LOS_TOOL_CAP installed; ground lines use the spotting cap (red = min(optics, cap), green = min(optics / stealth, cap))");
@@ -51,8 +54,7 @@ internal static unsafe class LosToolCap
     // Runs on the LoS tool's worker thread: no Unity calls, no allocation, no logging here.
     static void Thunk(IntPtr service,IntPtr task,IntPtr method)
     {
-        if(service!=IntPtr.Zero)AirMode=*(byte*)(service+AirModeOffset)!=0;
-        if(!off&&Runtime.IsApplied&&service!=IntPtr.Zero&&task!=IntPtr.Zero&&*(byte*)(service+AirModeOffset)==0)
+        if(!off&&Runtime.IsApplied&&service!=IntPtr.Zero&&task!=IntPtr.Zero)
         {
             try
             {
@@ -84,9 +86,9 @@ internal static unsafe class LosToolCap
 // a tooltip pops up and displays the optics but it doesn't respect the spotting caps", screenshot: AH-1Z Viper "Ally optics: 3900").
 // FOWToolScript.CreateTooltipPayload puts raw ground optics x 2 (card metres) into TooltipFOWToolPayload.Optics (+0x4; addss xmm0,xmm0 at
 // 0x75F7C4), and FOWTooltip.HandlePayload (RVA 0x7665A0) formats it ("Ally / Enemy / My optics: N"). Its two direct native callers (FOWTooltip.Init
-// 0x76697D, FOWToolScript.<ShowTooltip> 0x76E20A) both reach this detour. In ground mode the number becomes min(optics, cap) x 2, the same
+// 0x76697D, FOWToolScript.<ShowTooltip> 0x76E20A) both reach this detour. The number becomes min(optics, cap) x 2, the same
 // distance the red line (a stealth-1 target) now ends at: AH-1Z raw 1950 -> cap 1075 -> 2150. The detour passes the game a copy of the
-// payload with the capped value; the caller's own struct is not written. Air mode (LosToolCap.AirMode) and optics with no cap entry are left alone.
+// payload with the capped value; the caller's own struct is not written. Optics with no cap entry are left alone.
 internal static unsafe class LosTooltipCap
 {
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
@@ -116,7 +118,7 @@ internal static unsafe class LosTooltipCap
     static void Thunk(IntPtr tooltip,IntPtr payload,IntPtr method)
     {
         IntPtr pass=payload;
-        if(!off&&payload!=IntPtr.Zero&&Runtime.IsApplied&&!LosToolCap.AirMode)
+        if(!off&&payload!=IntPtr.Zero&&Runtime.IsApplied)
         {
             try
             {
