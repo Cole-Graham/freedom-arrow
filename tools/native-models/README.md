@@ -18,5 +18,14 @@
 - HDRP/Lit built without an HDRP asset is a single variant: swap to the game's shader at load.
 - `SkinStorageData.CollectRendererMaterials` throws (null key) when FA's skin donors give the card the M60's paint schemes: native prefabs need their own skin data, or the donor rule must skip them.
 
+## China pilot (End, 9 Dec 2026)
+**Summary.** Two China units built as a separate native set, `CHINA`, for testing: ZTZ-99A (904, stand-in `US_M1A2SEP2`) and Z-10 (978, stand-in `US_AH-1Z Viper`). It is built, but not yet tested in game.
+- **Set:** `FA_SET=CHINA` builds group `FA_CHINA`, addresses `FA/CHINA/*`, folder `Native/CHINA`. Other `FA_` groups are left out of that build. List: `china-pilot.json`; inputs: `prep_inputs.py`.
+- **Parts on bones:** FAModels part names (`FAG|`, `FAR|`, `FAWR|`, `FAA|` or a plain bone name) put each part under the stand-in transform it names. That transform is moved to our pivot, and its children keep their world pose. The Z-10 gun and both rotors follow the game's own bones. The ZTZ-99A is one static mesh, as it is in FAModels.
+- **Not native yet:** ZBD-04A. Its turret is the separate `RU_BMP3/RU_BMP3` prefab, which 3 other China units share (turret row 2009020), so it needs its own turret row first. The ZTZ-99B/B2 option variants are also not native.
+- **Shader:** HDRP/Lit with our base, normal and mask maps. The game's `Shader Graphs/UnitV3` takes the albedo as a texture, but its normal and mask are Streaming Virtual Texturing stacks (`StreamingAssets/*.gts/*.gtp`, baked into the game build). Our bundles cannot add to those stacks.
+- **Test kit:** `test_install.py` (install/`--revert`, backups in `Native/_backup-CHINA`). Kit: <https://freedomarrow.app/test/native/fa-native-china-test-1.zip>.
+
 ## Document change log
 - 2026-12-09 02:25 PST (America/Los_Angeles) — New page: native model pilot (CM-11 in the Armory).
+- 2026-12-09 16:02 PST (America/Los_Angeles) — China pilot set (ZTZ-99A, Z-10), parts on stand-in bones, UnitV3/SVT finding, test kit.

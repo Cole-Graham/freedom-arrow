@@ -14,8 +14,12 @@ public static class BuildRocNative {
     [Serializable] class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; }
     [Serializable] class Config { public UnitCfg[] units; }
     static Config Cfg => JsonUtility.FromJson<Config>(File.ReadAllText(Environment.GetEnvironmentVariable("FA_UNITS") ?? "/home/sam/ba-native/units-config.json"));
-    const string OUT = "Assets/FA/ROC";
-    static string IN => Environment.GetEnvironmentVariable("FA_IN") ?? "/home/sam/ba-native/in/roc";
+    // FA_SET names the model set (ROC by default; CHINA for the China pilot, End 9 Dec). Each set is its own group, catalog and folder
+    // <game>/UserData/FreedomArrow/Native/<SET>; addresses are FA/<SET>/...
+    static readonly string SET = (Environment.GetEnvironmentVariable("FA_SET") ?? "ROC").ToUpperInvariant();
+    static readonly string set = SET.ToLowerInvariant();
+    static string OUT => "Assets/FA/" + SET;
+    static string IN => Environment.GetEnvironmentVariable("FA_IN") ?? "/home/sam/ba-native/in/" + set;
 
     [Serializable] class MatP { public string key; public float metallic, smoothness, cutoff = 0.5f, opacity = 1f; public string alpha = "OPAQUE"; public bool clearGlass, preserveSpecular; public float[] metallicRemap, smoothnessRemap, emissive; }
     [Serializable] class MatList { public MatP[] items; }
@@ -25,23 +29,27 @@ public static class BuildRocNative {
         Directory.CreateDirectory(OUT);
         FixTemplateMaterials();
         var settings = AddressableAssetSettingsDefaultObject.GetSettings(true);
-        var group = settings.FindGroup("FA_ROC") ?? settings.CreateGroup("FA_ROC", false, false, true, null, typeof(BundledAssetGroupSchema), typeof(ContentUpdateGroupSchema));
+        var group = settings.FindGroup("FA_" + SET) ?? settings.CreateGroup("FA_" + SET, false, false, true, null, typeof(BundledAssetGroupSchema), typeof(ContentUpdateGroupSchema));
         foreach (var old in group.entries.ToList()) group.RemoveAssetEntry(old, false);   // entries of an earlier (aborted) build may name deleted prefabs
+        // Only this set goes into this catalog: the other FA_ groups are left out of the build.
+        foreach (var g in settings.groups.Where(g => g != null && g != group && g.Name.StartsWith("FA_")))
+            if (g.GetSchema<BundledAssetGroupSchema>() is { } other) { other.IncludeInBuild = false; EditorUtility.SetDirty(g); }
+        bsInclude(group);
         var bs = group.GetSchema<BundledAssetGroupSchema>();
         bs.BundleMode = BundledAssetGroupSchema.BundlePackingMode.PackTogether;
         bs.BundleNaming = BundledAssetGroupSchema.BundleNamingStyle.NoHash;
         // Bundles load from <game>/UserData/FreedomArrow/Native/ROC at run time ({UnityEngine.Application.dataPath} is evaluated by Addressables in the game).
         var prof = settings.profileSettings; var pid = settings.activeProfileId;
-        prof.SetValue(pid, "Remote.BuildPath", "ServerData/FA_ROC");
-        prof.SetValue(pid, "Remote.LoadPath", "{UnityEngine.Application.dataPath}/../UserData/FreedomArrow/Native/ROC");
+        prof.SetValue(pid, "Remote.BuildPath", "ServerData/FA_" + SET);
+        prof.SetValue(pid, "Remote.LoadPath", "{UnityEngine.Application.dataPath}/../UserData/FreedomArrow/Native/" + SET);
         bs.BuildPath.SetVariableByName(settings, "Remote.BuildPath"); bs.LoadPath.SetVariableByName(settings, "Remote.LoadPath");
         settings.BuildRemoteCatalog = true; settings.RemoteCatalogBuildPath.SetVariableByName(settings, "Remote.BuildPath"); settings.RemoteCatalogLoadPath.SetVariableByName(settings, "Remote.LoadPath");
-        settings.OverridePlayerVersion = "fa_roc";
+        settings.OverridePlayerVersion = "fa_" + set;
         // Test 9 Dec 02:16: the catalog named a monoscripts bundle under the game's own aa folder ("Failed to read data for the AssetBundle
         // aa\StandaloneWindows64\..._monoscripts_..."). Addressables 2.9.1 always builds the script-reference and built-in bundles separately: they are named fa_roc_*, and the default group builds
         // and loads from our folder too, so everything the catalog names ships in Native/ROC.
-        settings.MonoScriptBundleNaming = UnityEditor.AddressableAssets.Build.MonoScriptBundleNaming.Custom; settings.MonoScriptBundleCustomNaming = "fa_roc";
-        settings.BuiltInBundleNaming = UnityEditor.AddressableAssets.Build.BuiltInBundleNaming.Custom; settings.BuiltInBundleCustomNaming = "fa_roc";
+        settings.MonoScriptBundleNaming = UnityEditor.AddressableAssets.Build.MonoScriptBundleNaming.Custom; settings.MonoScriptBundleCustomNaming = "fa_" + set;
+        settings.BuiltInBundleNaming = UnityEditor.AddressableAssets.Build.BuiltInBundleNaming.Custom; settings.BuiltInBundleCustomNaming = "fa_" + set;
         var dg = settings.DefaultGroup.GetSchema<BundledAssetGroupSchema>();
         if (dg != null) { dg.BuildPath.SetVariableByName(settings, "Remote.BuildPath"); dg.LoadPath.SetVariableByName(settings, "Remote.LoadPath"); }
         bs.BundleMode = BundledAssetGroupSchema.BundlePackingMode.PackSeparately;   // one bundle per model: a unit loads only its own textures
@@ -59,9 +67,11 @@ public static class BuildRocNative {
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
         AddressableAssetSettings.CleanPlayerContent(); AddressableAssetSettings.BuildPlayerContent(out var res);
         Debug.Log($"FANATIVE build error='{res.Error}' duration={res.Duration:F1}s");
-        File.WriteAllLines("ServerData/FA_ROC/addresses.txt", addrs);
+        File.WriteAllLines($"ServerData/FA_{SET}/addresses.txt", addrs);
         if (!string.IsNullOrEmpty(res.Error)) EditorApplication.Exit(2);
     }
+
+    static void bsInclude(AddressableAssetGroup g) { var b = g.GetSchema<BundledAssetGroupSchema>(); if (b != null) b.IncludeInBuild = true; }
 
     // Ripped template materials point at the game's UnitV3 shader graph, which the rip cannot rebuild: give them HDRP/Lit (wreck only).
     static void FixTemplateMaterials() {
@@ -109,9 +119,10 @@ public static class BuildRocNative {
         var off = u.offset != null && u.offset.Length == 3 ? new Vector3(u.offset[0], u.offset[1], u.offset[2]) : Vector3.zero;
         var H = Matrix4x4.TRS(off, Quaternion.Euler(0, u.yaw, 0), Vector3.one * (u.scale == 0 ? 1 : u.scale));
         var levels = new List<Renderer[]>();
+        var moved = new HashSet<Transform>();
         for (int L = 0; L < u.fams.Length; L++) {
             var lv = new GameObject($"FA_LOD{L}"); lv.transform.SetParent(root, false);
-            levels.Add(ImportFam(Path.Combine(IN, u.fams[L]), lv.transform, u.address.Replace('/', '_') + $"_L{L}", H));
+            levels.Add(ImportFam(Path.Combine(IN, u.fams[L]), lv.transform, u.address.Replace('/', '_') + $"_L{L}", H, go, moved));
         }
         var lg = go.GetComponent<LODGroup>() ?? go.AddComponent<LODGroup>();
         float[] h = { 0.10f, 0.04f, 0.005f };
@@ -158,7 +169,7 @@ public static class BuildRocNative {
     }
 
     // ---------- FAModels files ----------
-    static Renderer[] ImportFam(string famPath, Transform parent, string tag, Matrix4x4 H) {
+    static Renderer[] ImportFam(string famPath, Transform parent, string tag, Matrix4x4 H, GameObject unit, HashSet<Transform> moved) {
         var dir = Path.GetDirectoryName(famPath); var mj = famPath[..^4] + ".matflat.json";   // flattened .mat.json (flatten in the input step)
         var mats = File.Exists(mj) ? ParseMatJson(File.ReadAllText(mj)) : new Dictionary<string, MatP>();
         var rs = new List<Renderer>(); var br = new BinaryReader(File.OpenRead(famPath));
@@ -166,7 +177,7 @@ public static class BuildRocNative {
         int np = br.ReadInt32();
         for (int p = 0; p < np; p++) {
             string bone = Str(br); int ns = br.ReadInt32();
-            if (bone != "root") Debug.LogWarning($"FANATIVE {famPath}: part on bone {bone} placed under root (pilot handles root only)");
+            var holder = Place(unit, parent, bone, H, moved, famPath);
             for (int s = 0; s < ns; s++) {
                 string tex = Str(br); var col = new Color(br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
                 int nv = br.ReadInt32();
@@ -174,19 +185,71 @@ public static class BuildRocNative {
                 var nrm = new Vector3[nv]; for (int k = 0; k < nv; k++) nrm[k] = H.MultiplyVector(new Vector3(br.ReadSingle(), br.ReadSingle(), br.ReadSingle())).normalized;
                 var uv = new Vector2[nv]; for (int k = 0; k < nv; k++) uv[k] = new Vector2(br.ReadSingle(), br.ReadSingle());
                 int ni = br.ReadInt32(); var idx = new int[ni]; for (int k = 0; k < ni; k++) idx[k] = br.ReadInt32();
-                var mesh = new Mesh { name = $"{tag}_{s}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                var mesh = new Mesh { name = $"{tag}_{p}_{s}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
                 mesh.vertices = pos; mesh.uv = uv; mesh.triangles = idx;
                 if (nrm.Any(n => n != Vector3.zero)) mesh.normals = nrm; else mesh.RecalculateNormals();
                 mesh.RecalculateTangents(); mesh.RecalculateBounds(); mesh.UploadMeshData(false);
                 AssetDatabase.CreateAsset(mesh, $"{OUT}/{mesh.name}.asset");
-                var go = new GameObject($"part_{s}"); go.transform.SetParent(parent, false);
-                // .fam positions are model-root space at rest; the root bone sits at the prefab origin, so local = model space.
+                // .fam positions are model space at rest and the prefab sits at the origin: the part is made at the origin and then
+                // parented with its world pose kept, so it follows its bone (turret, gun, rotor, wheel, door) the vanilla way.
+                var go = new GameObject($"part_{p}_{s}"); go.transform.SetParent(parent, false);
+                if (holder != parent) go.transform.SetParent(holder, true);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = Mat(dir, tex, col, mats); rs.Add(mr);
             }
         }
         return rs.ToArray();
     }
+    // FAModels part names (FAModels + FAUnitAnimations 1.2.8 conventions): "root"; a plain bone name ("body", "special_anim");
+    // FAG|<pitch path>|ax,ay,az,rx,ry,rz|<member> (gun: anchor = pitch pivot, ring = yaw centre; member = turret_*, the pitch node or recoil_*);
+    // FAR|<path>|px,py,pz|axis|X (rotor); FAWR|<path>|cx,cy,cz|radius (wheel); FAA|<path>|hx,hy,hz|... (door or hatch hinge).
+    // Native placement: the stand-in transform named by the path is moved to the model's pivot (its children keep their world pose, so
+    // muzzle and shell points stay put) and the part is parented under it. A missing transform keeps the part static under the LOD node.
+    static Transform Place(GameObject unit, Transform level, string bone, Matrix4x4 H, HashSet<Transform> moved, string fam) {
+        if (bone == "root") return level;
+        var f = bone.Split('|');
+        if (f.Length == 1) { var t = ByName(unit.transform, bone); if (!t) Debug.LogWarning($"FANATIVE {fam}: bone '{bone}' not on the stand-in; part static"); return t ? t : level; }
+        var target = ByPath(unit.transform, f[1]);
+        if (!target) { Debug.LogWarning($"FANATIVE {fam}: path '{f[1]}' not on the stand-in ({f[0]}); part static"); return level; }
+        var c = f.Length > 2 ? f[2].Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray() : new float[0];
+        Vector3 P(int i) => H.MultiplyPoint3x4(new Vector3(c[i], c[i + 1], c[i + 2]));
+        switch (f[0]) {
+            case "FAG": {
+                string member = f.Length > 3 ? f[3] : target.name;
+                if (member == target.name) { if (c.Length >= 3) Move(target, P(0), moved, fam); return target; }
+                if (member.StartsWith("turret")) {
+                    var yaw = target.parent; while (yaw && yaw != unit.transform && yaw.name != member) yaw = yaw.parent;
+                    if (!yaw || yaw == unit.transform) { yaw = target.parent; while (yaw && yaw != unit.transform && !yaw.name.StartsWith("turret")) yaw = yaw.parent; }
+                    if (!yaw || yaw == unit.transform) { Debug.LogWarning($"FANATIVE {fam}: no yaw node for {member}; part static"); return level; }
+                    if (c.Length >= 6) Move(yaw, P(3), moved, fam); return yaw;
+                }
+                var sub = ByName(target, member) ?? ByName(unit.transform, member);
+                if (!sub) Debug.LogWarning($"FANATIVE {fam}: gun member '{member}' not found; part on {target.name}");
+                return sub ? sub : target;
+            }
+            case "FAR":
+                if (c.Length >= 3) { Move(target, P(0), moved, fam); if (target.parent && target.parent.name.StartsWith("Rotorangle")) Move(target.parent, P(0), moved, fam); }
+                return target;
+            case "FAWR": case "FAA":
+                if (c.Length >= 3) Move(target, P(0), moved, fam);
+                return target;
+            default: return target;
+        }
+    }
+    static void Move(Transform t, Vector3 world, HashSet<Transform> moved, string fam) {
+        if (!moved.Add(t)) return;
+        var kids = Enumerable.Range(0, t.childCount).Select(i => t.GetChild(i)).Select(k => (k, k.position, k.rotation)).ToList();
+        var was = t.position; t.position = world;
+        foreach (var (k, pos, rot) in kids) { k.position = pos; k.rotation = rot; }
+        Debug.Log($"FANATIVE {fam}: pivot {t.name} {was} -> {world}");
+    }
+    static Transform ByPath(Transform root, string path) {
+        var parts = path.Split('/'); var t = root;
+        for (int i = 0; i < parts.Length; i++) { var n = t.Find(parts[i]); if (!n) return null; t = n; }
+        return t;
+    }
+    static Transform ByName(Transform root, string name) =>
+        root.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name && !t.name.StartsWith("FA_LOD"));
     static string Str(BinaryReader br) { int n = br.ReadInt32(); return System.Text.Encoding.UTF8.GetString(br.ReadBytes(n)); }
     static Dictionary<string, MatP> ParseMatJson(string s) => JsonUtility.FromJson<MatList>(s).items.ToDictionary(m => m.key, m => m);
     static readonly Dictionary<string, Material> matCache = new();

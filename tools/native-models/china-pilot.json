@@ -1,0 +1,10 @@
+{"units": [
+ {"name": "PLA ZTZ-99A", "unit": 904, "slug": "ztz99a", "address": "FA/CHINA/ztz99a",
+  "body": "Assets/Rip/Resources_moved/ModelPrefabs/US/US_M1A2SEP2.prefab",
+  "fams": ["m_ztz99a_mix_lo_static.fam", "m_ztz99a_mix_lo_static_l1.fam", "m_ztz99a_mix_lo_static_l2.fam"],
+  "yaw": 0, "scale": 0.9, "offset": [0, 0, 0], "dustPoint": [], "turrets": []},
+ {"name": "PLA Z-10", "unit": 978, "slug": "z10", "address": "FA/CHINA/z10",
+  "body": "Assets/Rip/Resources_moved/ModelPrefabs/Helicopters/US_AH-1Z Viper.prefab",
+  "fams": ["m_z10_black_lo_faa_d3c2fa2a3f9c.fam", "m_z10_black_lo_l1_faa_d3c2fa2a3f9c.fam", "m_z10_black_lo_l2_faa_d3c2fa2a3f9c.fam"],
+  "yaw": 0, "scale": 0.8, "offset": [0, 0, 0], "dustPoint": [], "turrets": []}
+]}
