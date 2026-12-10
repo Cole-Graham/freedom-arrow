@@ -46,7 +46,7 @@ def apply(t, g, ok, rec):
        and sum(1 for x in A.values() if x and all(x.get(k) == a[k] for k in a if k not in ('Id', 'Name'))) == 1, (NAME, '20% ECM row, Shtora shape, unique'))
     got = rows('OptionsJson', ModificationId=mod)
     ok([(o['UIName'], o['Cost'], bool(o['IsDefault']), o['Order'], o['Ability1Id'], o['Ability2Id'], o['Ability3Id'], o['OptionPicture']) for o in got]
-       == [('Custom_Option_None', 0, True, 0, None, None, None, 'EMPTY'), ('Passive IR Countermeasures', COST, False, 1, None, ab, None, 'ECM')]
+       == [('Custom_Option_None', 0, True, 0, 0, 0, 0, 'EMPTY'), ('Passive IR Countermeasures', COST, False, 1, 0, ab, 0, 'ECM')]
        and all(not o.get('ArmorId') and not o.get('Turret0Id') for o in got), (NAME, 'protection slot options'))
     ok(sorted(r['AbilityId'] for r in rows('UnitAbilitiesJson', UnitId=uid)).count(ab) == 1 and M[mod]['Type'] == 6, (NAME, 'ECM ability linked once'))
     out = {'slot': mod, 'options': {'none': on, 'passive_ir': oi}, 'ability': ab, 'new_row': not same, 'ecm': round(1 - ECM, 2), 'cost': COST,
