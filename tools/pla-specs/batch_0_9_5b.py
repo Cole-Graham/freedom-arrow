@@ -1504,6 +1504,9 @@ else:print('JRVG HE held: dev builds only until checked')
 if roc_hook.dev_version(V):
     import importlib.util as _iu;_s=_iu.spec_from_file_location('roc_m110a2',ROOT/'tools/roc/m110a2_1210.py');_m=_iu.module_from_spec(_s);_s.loader.exec_module(_m)
     with g.scope('roc'):print('ROC M110A2 1210',_m.apply(t,g,ok,rec))
+    # Thunderbolt-2000 180mm HE damage 16 (Tim Gery 10 Dec 02:0x #roc). See tools/roc/tb2000_he_1210.py.
+    _s=_iu.spec_from_file_location('roc_tb2000_he',ROOT/'tools/roc/tb2000_he_1210.py');_m=_iu.module_from_spec(_s);_s.loader.exec_module(_m)
+    with g.scope('roc'):print('ROC TB2000 HE 1210',_m.apply(t,g,ok,rec))
 # ---------- Chinese descriptions for the Medium CAB, Light CAB and Amphibious CAB (SmallWD, localization team, 3 Dec 2026 20:3x PST, thread
 # 1578265945716293744). See smallwd_spec_zh_1203.py.
 import smallwd_spec_zh_1203;smallwd_spec_zh_1203.apply(t,g,ok,rec)
