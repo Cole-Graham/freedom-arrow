@@ -25,7 +25,8 @@ internal static unsafe class LosToolCap
     static NativeHook<FilterNative> hook;
     static volatile bool off;
     static long rays,capped;
-    const int MaxVision=0x1C,StealthMax=0x28,AirMode=0x40;
+    internal static volatile bool AirMode;   // the tool's last walked ray was in air mode (LosTooltipCap)
+    const int MaxVision=0x1C,StealthMax=0x28,AirModeOffset=0x40;
 
     public static void Install()
     {
@@ -37,7 +38,7 @@ internal static unsafe class LosToolCap
         var task=IL2CPP.il2cpp_class_from_name(IL2CPP.il2cpp_class_get_image(service),"BrokenArrow.Client.Ecs.FogOfWar.VisualTools","FowToolTask");
         if(task==IntPtr.Zero||!IL2CPP.il2cpp_class_is_valuetype(task))throw new InvalidOperationException("FowToolTask missing");
         // Every offset the thunk touches is checked against the game's own metadata (value-type offsets include the 16-byte object header).
-        Check(task,"MaxVisionDistance",MaxVision+2*IntPtr.Size);Check(task,"LosToolDefaultStealthMax",StealthMax+2*IntPtr.Size);Check(service,"_airMode",AirMode);
+        Check(task,"MaxVisionDistance",MaxVision+2*IntPtr.Size);Check(task,"LosToolDefaultStealthMax",StealthMax+2*IntPtr.Size);Check(service,"_airMode",AirModeOffset);
         hook=new NativeHook<FilterNative>(Marshal.ReadIntPtr(info),Marshal.GetFunctionPointerForDelegate(Callback));
         hook.Attach();
         MelonLogger.Msg("FREEDOM_ARROW_LOS_TOOL_CAP installed; ground lines use the spotting cap (red = min(optics, cap), green = min(optics / stealth, cap))");
@@ -50,7 +51,8 @@ internal static unsafe class LosToolCap
     // Runs on the LoS tool's worker thread: no Unity calls, no allocation, no logging here.
     static void Thunk(IntPtr service,IntPtr task,IntPtr method)
     {
-        if(!off&&Runtime.IsApplied&&service!=IntPtr.Zero&&task!=IntPtr.Zero&&*(byte*)(service+AirMode)==0)
+        if(service!=IntPtr.Zero)AirMode=*(byte*)(service+AirModeOffset)!=0;
+        if(!off&&Runtime.IsApplied&&service!=IntPtr.Zero&&task!=IntPtr.Zero&&*(byte*)(service+AirModeOffset)==0)
         {
             try
             {
@@ -76,4 +78,63 @@ internal static unsafe class LosToolCap
         if(off&&!offReported){offReported=true;MelonLogger.Error("FREEDOM_ARROW_LOS_TOOL_CAP_FAILED: off for this session; the LoS tool shows uncapped optics");}
     }
     static bool reported,offReported;
+}
+
+// LoS tool hover tooltip shows the capped optics (Lateralus 10 Dec 2026, thread Lateralus UI: "when LoS is activate and player hovers over a unit,
+// a tooltip pops up and displays the optics but it doesn't respect the spotting caps", screenshot: AH-1Z Viper "Ally optics: 3900").
+// FOWToolScript.CreateTooltipPayload puts raw ground optics x 2 (card metres) into TooltipFOWToolPayload.Optics (+0x4; addss xmm0,xmm0 at
+// 0x75F7C4), and FOWTooltip.HandlePayload (RVA 0x7665A0) formats it ("Ally / Enemy / My optics: N"). Its two direct native callers (FOWTooltip.Init
+// 0x76697D, FOWToolScript.<ShowTooltip> 0x76E20A) both reach this detour. In ground mode the number becomes min(optics, cap) x 2, the same
+// distance the red line (a stealth-1 target) now ends at: AH-1Z raw 1950 -> cap 1075 -> 2150. The detour passes the game a copy of the
+// payload with the capped value; the caller's own struct is not written. Air mode (LosToolCap.AirMode) and optics with no cap entry are left alone.
+internal static unsafe class LosTooltipCap
+{
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+    delegate void HandleNative(IntPtr tooltip,IntPtr payload,IntPtr method);
+    static readonly HandleNative Callback=Thunk;
+    static NativeHook<HandleNative> hook;
+    static IntPtr copy;
+    const int Size=0x14,Optics=0x4;
+    static volatile bool off;
+    static int logged;static string firstLine;static Exception error;
+    public static void Install()
+    {
+        var info=(IntPtr)(typeof(FOWTooltip).GetFields(System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Public)
+            .Single(f=>f.Name.StartsWith("NativeMethodInfoPtr_HandlePayload_",StringComparison.Ordinal)).GetValue(null)??throw new MissingMethodException("FOWTooltip.HandlePayload metadata"));
+        if(info==IntPtr.Zero||Marshal.ReadIntPtr(info)==IntPtr.Zero)throw new MissingMethodException("FOWTooltip.HandlePayload");
+        var tooltip=IL2CPP.il2cpp_method_get_declaring_type(info);
+        var payload=IL2CPP.il2cpp_class_from_name(IL2CPP.il2cpp_class_get_image(tooltip),"BrokenArrow.Client.Ecs.UI.BaseElements.Tooltip","TooltipFOWToolPayload");
+        if(payload==IntPtr.Zero||!IL2CPP.il2cpp_class_is_valuetype(payload))throw new InvalidOperationException("TooltipFOWToolPayload missing");
+        var f=IL2CPP.il2cpp_class_get_field_from_name(payload,"Optics");
+        if(f==IntPtr.Zero||IL2CPP.il2cpp_field_get_offset(f)!=Optics+2*IntPtr.Size)throw new InvalidOperationException("TooltipFOWToolPayload.Optics offset");
+        copy=Marshal.AllocHGlobal(32);
+        hook=new NativeHook<HandleNative>(Marshal.ReadIntPtr(info),Marshal.GetFunctionPointerForDelegate(Callback));
+        hook.Attach();
+        MelonLogger.Msg("FREEDOM_ARROW_LOS_TOOLTIP_CAP installed: FOWTooltip.HandlePayload (native detour, LoS tool hover tooltip only); ground optics shown capped");
+    }
+    // Main thread (UI). No Unity calls or logging here; Report() logs.
+    static void Thunk(IntPtr tooltip,IntPtr payload,IntPtr method)
+    {
+        IntPtr pass=payload;
+        if(!off&&payload!=IntPtr.Zero&&Runtime.IsApplied&&!LosToolCap.AirMode)
+        {
+            try
+            {
+                float shown=*(float*)(payload+Optics);
+                if(shown>0&&SpottingCap.GroundCap(shown/2f,out float cap)&&cap*2f<shown)
+                {
+                    Buffer.MemoryCopy((void*)payload,(void*)copy,32,Size);
+                    *(float*)(copy+Optics)=cap*2f;pass=copy;
+                    if(logged<3){logged++;firstLine??=$"FREEDOM_ARROW_LOS_TOOLTIP_CAP tooltip type {*(int*)payload}: optics {shown:0} shown as {cap*2f:0} (raw {shown/2f:0} capped at {cap:0})";}
+                }
+            }
+            catch(Exception e){off=true;error=e;}
+        }
+        hook.Trampoline(tooltip,pass,method);
+    }
+    internal static void Report()
+    {
+        if(firstLine!=null){MelonLogger.Msg(firstLine);firstLine=null;}
+        if(error!=null){MelonLogger.Error("FREEDOM_ARROW_LOS_TOOLTIP_CAP_FAILED: off for this session; the tooltip shows uncapped optics. "+error.Message);error=null;}
+    }
 }

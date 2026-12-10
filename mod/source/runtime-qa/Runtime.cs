@@ -73,7 +73,7 @@ public class Runtime : MelonMod
         DiagnosticLog.Heartbeat();
         HookHealth.LateUpdate(); InfantryGuard.Repair(); try{MatchLog.Tick();}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MATCH_LOG tick: "+e.Message);} SupplyBar.Tick(); SupplyBar.Paint(); SupplyWatch.Tick(); ResupplyIconHold.Tick();
         InterceptLead.LateUpdate();
-        LosToolCap.Report();
+        LosToolCap.Report(); LosTooltipCap.Report();
         SeadOverkill.LateUpdate();
         LobbySlotDefaults.LateUpdate();
         AaCooldown.LateUpdate();
@@ -215,6 +215,8 @@ public class Runtime : MelonMod
         // After SpottingCap: the LoS tool reads its cap table (Lateralus 28 Nov 2026, Proposal W).
         try { LosToolCap.Install(); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LOS_TOOL_CAP_FAILED: not installed; the LoS tool shows uncapped optics. "+e.Message); }
+        try { LosTooltipCap.Install(); }   // Lateralus 10 Dec 2026: LoS hover tooltip shows the capped optics
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LOS_TOOLTIP_CAP_FAILED: not installed; the tooltip shows uncapped optics. " + e.Message); }
         try { HeliRange.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_HELI_RANGE_FAILED: not installed. "+e.Message); }
         // SupplyCard (IFV supply start/capacity text) OFF since 9 Dec 2026 with the IFV supply system; saved on codex/batch/lateralus/ifv-supply.
