@@ -1,0 +1,24 @@
+# A teammate leaves: income and cards
+
+Read from game code, BA build 27085931. Not measured in a game.
+
+## Summary
+- Vanilla already splits a leaver's income among the teammates who stay: each one's income is multiplied by team size ÷ teammates still online (or bots). 4v4 with one gone: ×4/3, so 200/min becomes about 267/min.
+- Freedom Arrow's flat income divides by that same multiplier, so in FA the bonus is cancelled and nobody gets the leaver's income.
+- Card counts are the deck slot's `Count`, read by the shop on the player's own PC. Raising them is a data write on the local deck; no per-card hook is needed.
+
+## Income
+- `NetworkUserRoomStateHandler.SetIncomeMultiplayer(ClientInfo)` (RVA 0x6CEA80): when the client is on the local player's team, `IncomeMultiplayer` = (team clients) ÷ (team clients with `Online` or `IsBot`; lambda 0x6D8A60). It runs from `NetworkRoomService.OnIncomingClient` (0x6C80AA) and `OnOutgoingClient` (0x6C8EEA), so a disconnect raises it and a reconnect lowers it again.
+- `PlayerEconomyService.Update` (0x77CD90) multiplies each player's `PlayerIncome` by that value (0x77D0A0).
+- FA `FlatEconomy.EconomyBefore` sets `PlayerIncome = flat ÷ IncomeMultiplayer` (since 0.2, 4 Nov 2026), so the product stays flat and the leaver bonus is lost.
+- `ClientInfo` also has `Deserter` (left for good) next to `Online`. `NetworkUserRoomStateHandler.OnClientDeserted` (0x6CE720) reads the client id from the server message and raises `ClientDesertionCallback`.
+- `OnClientGetMoney` (0x6CE7C0) sets `PlayerPoints` from a server message; what the server sends it for was not traced.
+
+## Cards
+- `DeckSlotModel.Count` / `TransportCount` hold the card count of a deck slot. `ShopCardUI.SetupUnit(slot, …, UnitStatistic.Statistic, ordersCount, …)` (0x3C7DF0) builds a shop card from the slot and the player's units on the field (`UnitStatistic`).
+- `PlayerEconomyService.ApplyNewDeck` / `ApplyNewUnitInDeck` exist for changing a deck during a battle.
+- Unknown: whether the game server checks purchases against the deck it received (`ClientInfo.ShortDeck`). FA's flat income already changes money on each PC online without a server check.
+
+## Document change log
+
+- 2026-12-10 14:3x PST (America/Los_Angeles) — New page: leaver income split and card counts (Lateralus, thread Lateralus2).
