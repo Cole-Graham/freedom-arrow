@@ -93,6 +93,7 @@ public sealed partial class Prototype
                 catch(Exception e){MelonLogger.Warning($"FREEDOM_ARROW_LEAVE_HOOK_MISSING: {leave}: "+e.Message);}
             try{InstallResultLevel();}catch(Exception e){MelonLogger.Error("FREEDOM_ARROW_RESULT_LEVEL_FAILED: not installed. "+e.Message);}
             InitializeEconomy();
+            InitializeKdIncome();
             try { InstallCombatHooks(); }
             catch (Exception e) { StopCombat(e); }
             try { InstallFireStats(); }

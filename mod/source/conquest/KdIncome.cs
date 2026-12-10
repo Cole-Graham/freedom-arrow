@@ -1,0 +1,108 @@
+using HarmonyLib;
+using MelonLoader;
+using Il2CppBrokenArrow.Client.Ecs.Statistic;
+using Il2CppBrokenArrow.Client.Ecs.Utils;
+using Il2CppBrokenArrow.Client.Ecs.Economy;
+using Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Room;
+using Il2CppNetworkCommon.Enums;
+
+namespace FreedomArrow.Conquest;
+// Reverse upkeep (Lateralus 10 Dec 2026 00:0x PST, thread Lateralus3: "a player can receive up to an extra 20 income per minute if their k/d ratio
+// is below 1.0 ... reach +20 when their k/d reaches 0.60 ... in team games ... the total k/d of the entire team, and all players should get the
+// income bonus"). Added to FlatEconomy's per-player rate.
+// - K/D = team points destroyed / team points lost, the scoreboard's K/D (value, not unit count). No losses yet = no bonus.
+// - bonus/min = 20 x clamp((1 - kd) / 0.4, 0, 1): 0 at 1.0, +10 at 0.8, +20 at 0.6 and below. Every player of the team, bots included.
+// - Online: the server's per-player DestructionScore / LossesScore (NetworkRoomService.ShortStatistic, the Tab list's numbers), summed per team.
+//   This client only sees its own shots' deaths (ShellHitSystem calls StatisticService.OnUnitDeath only for _isMyOrOfflineShot), so it can't count.
+// - Offline: StatisticService.OnUnitDeath(killer, victim, cost) postfix adds cost to the victim's team losses; a team's kills = the other team's losses.
+// Logging: one install line, the first 3 bonuses, one line a minute while a bonus is paid, first error once, then the bonus turns itself off.
+public sealed partial class Prototype
+{
+    const float KdBonusMax = 20f, KdFull = 0.6f, KdNone = 1.0f;
+    static readonly Dictionary<TeamSide, float> offlineLosses = new();
+    static bool kdFailed; static int kdLogs; static int kdMinute = -1; static IntPtr kdSession;
+    static void InitializeKdIncome()
+    {
+        try
+        {
+            Patch(typeof(StatisticService), "OnUnitDeath", null, nameof(KdDeathAfter));
+            MelonLogger.Msg($"FREEDOM_ARROW_KD_INCOME installed: team K/D below {KdNone} adds up to +{KdBonusMax}/min (full at {KdFull}); online from the server's ShortStatistic, offline from StatisticService.OnUnitDeath (postfix)");
+        }
+        catch (Exception e) { kdFailed = true; MelonLogger.Error("FREEDOM_ARROW_KD_INCOME_FAILED install: no K/D bonus. " + e.Message); }
+    }
+    public static void KdDeathAfter(int killerId, int victimId, int unitCost)
+    {
+        if (kdFailed) return;
+        try
+        {
+            var game = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance;
+            var session = game?.GameSession; if (session == null) return;
+            if (session.Pointer != kdSession) { offlineLosses.Clear(); kdSession = session.Pointer; }
+            foreach (var pair in session._players)
+            {
+                var p = pair.Value; if (p == null || (p.UID != victimId && p.NetID != victimId)) continue;
+                offlineLosses[p.TeamSide] = (offlineLosses.TryGetValue(p.TeamSide, out var v) ? v : 0f) + unitCost;
+                if (kdLogs < 3) Log("kd_income_death", new { killerId, victimId, unitCost, team = p.TeamSide.ToString(), matched = p.UID == victimId ? "UID" : "NetID" });
+                return;
+            }
+        }
+        catch (Exception e) { KdFail(e); }
+    }
+    // Per-minute bonus for each team from team destruction / losses; empty when nothing applies.
+    static Dictionary<TeamSide, float> KdBonuses(PlayerEconomyService service)
+    {
+        var result = new Dictionary<TeamSide, float>();
+        if (kdFailed) return result;
+        try
+        {
+            var destroyed = new Dictionary<TeamSide, float>(); var lost = new Dictionary<TeamSide, float>();
+            var stats = service._netRoomService?.ShortStatistic?.Data;
+            string source;
+            if (service._netRoomService != null)
+            {
+                if (stats == null) return result;
+                source = "server";
+                foreach (var pair in service._session._players)
+                {
+                    var p = pair.Value; if (p == null) continue;
+                    if (!stats.TryGetValue(p.NetID, out var s) && !stats.TryGetValue(p.UID, out s)) continue;
+                    if (s == null) continue;
+                    destroyed[p.TeamSide] = (destroyed.TryGetValue(p.TeamSide, out var d) ? d : 0f) + s.DestructionScore;
+                    lost[p.TeamSide] = (lost.TryGetValue(p.TeamSide, out var l) ? l : 0f) + s.LossesScore;
+                }
+            }
+            else
+            {
+                source = "local";
+                if (service._session.Pointer != kdSession) return result;
+                foreach (var t in offlineLosses)
+                {
+                    lost[t.Key] = t.Value;
+                    foreach (var o in offlineLosses) if (o.Key != t.Key) destroyed[t.Key] = (destroyed.TryGetValue(t.Key, out var d) ? d : 0f) + o.Value;
+                }
+            }
+            foreach (var t in lost)
+            {
+                if (t.Value <= 0f) continue;
+                float kd = (destroyed.TryGetValue(t.Key, out var d) ? d : 0f) / t.Value;
+                float bonus = KdBonusMax * Math.Clamp((KdNone - kd) / (KdNone - KdFull), 0f, 1f);
+                if (bonus <= 0f) continue;
+                result[t.Key] = bonus;
+                int minute = (int)UnityEngine.Time.unscaledTime / 60;
+                if (kdLogs < 3 || minute != kdMinute)
+                {
+                    kdLogs++; kdMinute = minute;
+                    Log("kd_income_bonus", new { team = t.Key.ToString(), source, destroyed = d, lost = t.Value, kd, bonusPerMinute = bonus });
+                }
+            }
+        }
+        catch (Exception e) { KdFail(e); result.Clear(); }
+        return result;
+    }
+    static void KdFail(Exception e)
+    {
+        if (kdFailed) return;
+        kdFailed = true;
+        MelonLogger.Error("FREEDOM_ARROW_KD_INCOME_FAILED: K/D income bonus turned off for this session. " + e.Message);
+    }
+}

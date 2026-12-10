@@ -155,9 +155,14 @@ public sealed partial class Prototype
             economyWindow.Begin(ReadEconomy, WriteEconomy);
             float rate = EconomyWindow.PerSecond(config.FixedIncomePerMinute);
             // Native online income is PlayerIncome x this lobby multiplier (Update at 0x6D8820).
-            if (__instance._netRoomService != null) rate /= __instance._netRoomService.NetUserRoomStateHandler.IncomeMultiplayer;
+            float divide = __instance._netRoomService != null ? __instance._netRoomService.NetUserRoomStateHandler.IncomeMultiplayer : 1f;
+            rate /= divide;
+            var kdBonus = KdBonuses(__instance);   // KdIncome.cs (Lateralus 10 Dec): team K/D below 1.0 adds up to +20/min
             foreach (var entry in economyRates)
-                if (entry.player.PlayerIncome.Value != rate) entry.player.PlayerIncome = rate;
+            {
+                float r = kdBonus.TryGetValue(entry.player.TeamSide, out var bonus) ? EconomyWindow.PerSecond(config.FixedIncomePerMinute + bonus) / divide : rate;
+                if (entry.player.PlayerIncome.Value != r) entry.player.PlayerIncome = r;
+            }
             int bucket = (int)UnityEngine.Time.unscaledTime / 10;
             if (bucket != economyLogBucket)
             {
