@@ -10,7 +10,8 @@ PLL-05 (no options before): ammunition slot, bombs +0 24 HE + 12 smoke (was 21 +
 24 RAP + 12 smoke (no Kitolov-2M). build() runs before the reserved-ID hook (it creates rows); finish() is the last data section, so its
 values are final. The new loadouts' smoke rows are listed in rec (smoke_rows) so osama_arty_smoke_1127's every-row check skips them,
 and all new loadout rows (wa_rows) so mortars_vanilla_1127 does not treat them as FA leftovers;
-the PLL-05 default smoke row follows Lateralus's 24 + 12 (Osama 27 Nov had set 8). Not tested in a game."""
+the PLL-05 default smoke row follows Lateralus's 24 + 12 (Osama 27 Nov had set 8). The 3OF49 shell flies the artillery arc (TrajectoryType 20: BallisticsCalculationsHelper's artillery curve, lower than the
+mortar curve) with the 120 mm shell sound and impact effect. Not tested in a game."""
 NONA_S, NONA_SVK, PLL = 207, 218, 926
 # id: (name, raw range now, raw H now, raw V now, raw range new, raw H new, raw V new)
 RANGE = {
@@ -54,7 +55,8 @@ RANGE = {
 }
 BOMB = {'Damage': 7.5, 'HealthAOERadius': 30.0, 'OverpressureRadius': 22.5, 'SupplyCost': 20.0}
 SHELL = {'Damage': 10.5, 'HealthAOERadius': 40.0, 'OverpressureRadius': 27.5, 'SupplyCost': 35.0, 'GroundRange': 1375.0,
-         'DispersionHorizontalRadius': 82.5, 'DispersionVerticalRadius': 82.5, 'IgnoreCover': 0.0}
+         'DispersionHorizontalRadius': 82.5, 'DispersionVerticalRadius': 82.5, 'IgnoreCover': 0.0,
+         'TrajectoryType': 20}   # Artillery arc, lower than the mortar's (Lateralus 10 Dec 13:2x: 'The howitzer rounds should use a different lower altitude firing arc')
 RAP = {'Damage': 8.0, 'HealthAOERadius': 32.5, 'OverpressureRadius': 22.5, 'SupplyCost': 25.0}
 PLL_RAP = {**RAP, 'GroundRange': 1600.0, 'DispersionHorizontalRadius': 80.0, 'DispersionVerticalRadius': 80.0, 'IgnoreCover': 0.0}
 NONA_BOMB_HE, NONA_SMK, NONAM_SMK, NONA_RAP, NONAM_RAP, PLL_HE, PLL_SMK = 190, 192, 193, 404, 191, 2009463, 2018957
@@ -93,7 +95,8 @@ def build(t, g, ok, rec):
     ok([r['TurretId'] for r in rows(t, 'TurretUnitsJson', UnitId=PLL)] == [2009460] and [x['WeaponId'] for x in rows(t, 'TurretWeaponsJson', TurretId=2009460)] == [2009459]
        and sorted(r['AmmunitionId'] for r in rows(t, 'WeaponAmmunitionsJson', UnitId=PLL)) == [PLL_HE, PLL_SMK], 'PLL-05 mount and rounds')
     shell = g.add('AmmunitionsJson', A[NONA_BOMB_HE], {'Name': 'Shell 120 3OF49 HE', 'HUDName': '120mm HE shell', 'HUDIcon': A[174]['HUDIcon'],
-                                                       'ModelFileName': A[174]['ModelFileName']})
+                                                       'ModelFileName': A[174]['ModelFileName'],
+                                                       'AudioPreset': A[174]['AudioPreset'], 'FXPreset': 'AMMUNITION_VFX_PRESET_SHELL_120mm_HE'})
     bomb9 = g.add('AmmunitionsJson', A[NONA_BOMB_HE], {'Name': 'Obus 120 2A51M HE'})
     pll_rap = g.add('AmmunitionsJson', A[PLL_HE], {'Name': 'PLA PLL-05 120 mm RAP', 'HUDName': '120 mm HE-RAP'})
     he_pic = O[1559]['OptionPicture']
@@ -153,7 +156,7 @@ def finish(t, g, ok, rec):
     for k, l in r['loadouts'].items():
         want = {'2S9 bombs': [21, 9], '2S9 howitzer': [21, 9], '2S23 howitzer': [21, 9], 'PLL-05 howitzer': [24, 12], 'PLL-05 RAP': [24, 12]}[k]
         ok([WA[x]['Quantity'] for x in l['ammo_rows']] == want, ('loadout counts', k))
-    ok(all(A[i]['Damage'] == 7.5 for i in (NONA_BOMB_HE, PLL_HE, new['nona_s_bomb'])) and A[new['shell']]['Damage'] == 10.5 and A[new['shell']]['GroundRange'] == 1375
+    ok(all(A[i]['Damage'] == 7.5 for i in (NONA_BOMB_HE, PLL_HE, new['nona_s_bomb'])) and A[new['shell']]['Damage'] == 10.5 and A[new['shell']]['GroundRange'] == 1375 and A[new['shell']]['TrajectoryType'] == 20
        and A[NONA_RAP]['GroundRange'] == 1600 and A[new['pll_rap']]['GroundRange'] == 1600 and A[2021523]['GroundRange'] == 1425, 'mortar rework values')
     r['ranges_set'] = len(done); r['roc_rows_absent'] = skipped
     return {'ranges_set': len(done), 'roc_rows_absent': skipped, 'new_ammo': new}
