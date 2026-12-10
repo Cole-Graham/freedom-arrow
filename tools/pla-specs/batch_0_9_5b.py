@@ -1499,6 +1499,11 @@ else:print('MORTAR IC held: dev builds only until checked')
 import osama_jrvg_he_1209
 if roc_hook.dev_version(V):print('JRVG HE',osama_jrvg_he_1209.apply(t,g,ok,rec))
 else:print('JRVG HE held: dev builds only until checked')
+# ---------- ROC M110A2 price 170, range 4,000 m, reload 24-30 s, aim 20-24 s (Tim Gery 10 Dec 01:5x #roc). See tools/roc/m110a2_1210.py. After the
+# artillery passes (range rework, overpressure x2) that change round 481 by ID, so the M110A2's own copy of it starts from the final 481. ROC is dev only.
+if roc_hook.dev_version(V):
+    import importlib.util as _iu;_s=_iu.spec_from_file_location('roc_m110a2',ROOT/'tools/roc/m110a2_1210.py');_m=_iu.module_from_spec(_s);_s.loader.exec_module(_m)
+    with g.scope('roc'):print('ROC M110A2 1210',_m.apply(t,g,ok,rec))
 # ---------- Chinese descriptions for the Medium CAB, Light CAB and Amphibious CAB (SmallWD, localization team, 3 Dec 2026 20:3x PST, thread
 # 1578265945716293744). See smallwd_spec_zh_1203.py.
 import smallwd_spec_zh_1203;smallwd_spec_zh_1203.apply(t,g,ok,rec)
