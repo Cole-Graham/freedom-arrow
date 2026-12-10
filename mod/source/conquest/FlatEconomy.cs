@@ -17,7 +17,9 @@ public sealed partial class Prototype
     static volatile bool economyForeignThread;
     static int economyLogBucket = -1;
     static string economyLastReason = "";
-    static int desertionSplitSaid;
+    static int desertionSplitSaid, unevenSaid;
+    static readonly Dictionary<Il2CppNetworkCommon.Enums.TeamSide, float> unevenBySide = new();
+    static readonly Il2CppNetworkCommon.Enums.TeamSide[] playingSides = { Il2CppNetworkCommon.Enums.TeamSide.Alpha, Il2CppNetworkCommon.Enums.TeamSide.Bravo };
 
     // 0.6 dev.3: FlatIncomeMod 0.9.16 has no income code (read from its decompiled source), so only the engine counts.
     static bool IsEconomyWriter(Assembly a) => a.GetName().Name is "FreedomArrow.Engine";
@@ -163,9 +165,20 @@ public sealed partial class Prototype
             float divide = __instance._netRoomService != null ? __instance._netRoomService.NetUserRoomStateHandler.IncomeMultiplayer : 1f;
             var kdBonus = KdBonuses(__instance);   // KdIncome.cs (Lateralus 10 Dec): team K/D below 1.0 adds up to +20/min
             if (divide > 1.001f && desertionSplitSaid++ < 3) Log("economy_leaver_split", new { multiplier = divide, flatPerMinute = config.FixedIncomePerMinute, effectivePerMinute = config.FixedIncomePerMinute * divide });
+            // Uneven teams (Lateralus 10 Dec 2026, thread Lateralus4; DesertionCards.cs Roster): a side with fewer players or bots than the other gets
+            // the flat income x larger side / own side, so 1v2 (or 1 player against 2 AI) pays the lone player x2; the vanilla split above still
+            // covers disconnects on top. The K/D bonus is not scaled.
+            var uneven = unevenBySide; bool anyUneven = false;
+            foreach (var side in playingSides)
+            {
+                uneven[side] = Roster(__instance._netRoomService, side, out int own, out int enemy, out _, out _) && enemy > own ? (float)enemy / own : 1f;
+                anyUneven |= uneven[side] > 1.001f;
+            }
+            if (anyUneven && unevenSaid++ < 3) Log("economy_uneven_teams", new { alpha = uneven[Il2CppNetworkCommon.Enums.TeamSide.Alpha], bravo = uneven[Il2CppNetworkCommon.Enums.TeamSide.Bravo], flatPerMinute = config.FixedIncomePerMinute });
             foreach (var entry in economyRates)
             {
-                float r = kdBonus.TryGetValue(entry.player.TeamSide, out var bonus) ? rate + Math.Max(0f, bonus) / 60f / divide : rate;
+                float side = uneven.TryGetValue(entry.player.TeamSide, out var u) ? u : 1f;
+                float r = kdBonus.TryGetValue(entry.player.TeamSide, out var bonus) ? rate * side + Math.Max(0f, bonus) / 60f / divide : rate * side;
                 if (entry.player.PlayerIncome.Value != r) entry.player.PlayerIncome = r;
             }
             int bucket = (int)UnityEngine.Time.unscaledTime / 10;

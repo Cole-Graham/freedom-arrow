@@ -3,6 +3,7 @@ using Il2CppBrokenArrow.Client.Ecs.Decks.Models;
 using Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Room;
 using Il2CppBrokenArrow.Client.Ecs.Shop;
 using Il2CppNetworkCommon.Enums;
+using Il2CppBrokenArrow.Client.Ecs.Controllers;
 
 namespace FreedomArrow.Conquest;
 // More cards when a teammate abandons (Lateralus 10 Dec 2026, thread Lateralus2: "the card count should be based on the % increase in income a
@@ -29,13 +30,15 @@ public sealed partial class Prototype
             Patch(typeof(NetworkUserRoomStateHandler), "OnClientDeserted", null, nameof(DesertedAfter));
             Patch(typeof(ShopService), "ApplyNewDeck", null, nameof(DesertionShopAfter));
             Patch(typeof(ShopService), "Dispose", nameof(DesertionShopDispose), null);
-            MelonLogger.Msg("FREEDOM_ARROW_DESERTION_CARDS installed: NetworkUserRoomStateHandler.OnClientDeserted (postfix), ShopService.ApplyNewDeck (postfix), ShopService.Dispose (prefix): cards x team/(team - abandoned) on abandon");
+            MelonLogger.Msg("FREEDOM_ARROW_DESERTION_CARDS installed: NetworkUserRoomStateHandler.OnClientDeserted (postfix), ShopService.ApplyNewDeck (postfix), ShopService.Dispose (prefix): cards x larger side/(own side - abandoned) at battle start (uneven teams) and on abandon");
         }
         catch (Exception e) { desertionFailed = true; MelonLogger.Error("FREEDOM_ARROW_DESERTION_CARDS_FAILED install: no extra cards. " + e.Message); }
     }
     public static void DesertionShopAfter(ShopService __instance)
     {
-        if (!desertionFailed) desertionShop = __instance;
+        if (desertionFailed) return;
+        desertionShop = __instance;
+        RaiseOnShop();
     }
     public static void DesertionShopDispose(ShopService __instance)
     {
@@ -53,27 +56,57 @@ public sealed partial class Prototype
         }
         catch (Exception e) { desertionFailed = true; MelonLogger.Error("FREEDOM_ARROW_DESERTION_CARDS restore: " + e.Message); }
     }
+    // Uneven teams (Lateralus 10 Dec 2026, thread Lateralus4: "make it so the new income splitting and card count increase works in games where
+    // players intentionally start with uneven teams, such a starting a 1v2 game from a lobby", "make sure it works in the PvE games, such as when
+    // a player tries to fight against 2 AI by themselves"): a side plays as if it had the larger side's size. Roster = every client and bot on
+    // Alpha / Bravo (NetworkRoomState.AllClientsWithBots), spectators left out. Cards: x larger side / (own side - abandoned). Income: FlatEconomy.cs.
+    internal static bool Roster(NetworkRoomService room, TeamSide side, out int own, out int enemy, out int online, out int stay)
+    {
+        own = enemy = online = stay = 0;
+        var clients = room?.State?.AllClientsWithBots;
+        if (clients == null || room.IsReplay || (side != TeamSide.Alpha && side != TeamSide.Bravo)) return false;
+        foreach (var kv in clients)
+        {
+            var c = kv.Value;
+            if (c == null || (c.TeamSide != TeamSide.Alpha && c.TeamSide != TeamSide.Bravo)) continue;
+            if (c.TeamSide != side) { enemy++; continue; }
+            own++;
+            if (c.Online || c.IsBot) online++;
+            if (!c.Deserter) stay++;
+        }
+        return own > 0 && enemy > 0;
+    }
+    static NetworkRoomService CurrentRoom()
+    {
+        GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GameMode.GameModeService>(out var gm, false);
+        return gm?._networkRoomService;
+    }
+    static bool desertionRaising;
     public static void DesertedAfter(NetworkUserRoomStateHandler __instance)
     {
         if (desertionFailed) return;
+        RaiseCards(__instance._netRoomService, "abandon");
+    }
+    // Battle shop got its deck: an uneven start already raises the cards (no abandon needed). ReloadCurrentDeck calls ApplyNewDeck again; the
+    // second pass finds nothing to raise.
+    static void RaiseOnShop()
+    {
+        if (desertionFailed || desertionRaising) return;
+        RaiseCards(CurrentRoom(), "battle shop");
+    }
+    static void RaiseCards(NetworkRoomService room, string why)
+    {
+        if (desertionRaising) return;
+        desertionRaising = true;
         try
         {
-            var room = __instance._netRoomService;
             var me = room?._authService?.CurrentUser;
-            var clients = room?.State?.AllClientsWithBots;
-            if (me == null || clients == null || me.TeamSide == TeamSide.Spectators) return;
-            int team = 0, gone = 0;
-            foreach (var kv in clients)
-            {
-                var c = kv.Value;
-                if (c == null || c.TeamSide != me.TeamSide) continue;
-                team++;
-                if (c.Deserter) gone++;
-            }
-            if (gone == 0 || team - gone <= 0 || me.Deserter) { MelonLogger.Msg($"FREEDOM_ARROW_DESERTION_CARDS abandon on the other team or none left (team {team}, abandoned {gone}): no change"); return; }
-            float factor = (float)team / (team - gone);
+            if (me == null || me.Deserter || !Roster(room, me.TeamSide, out int team, out int enemy, out _, out int stay)) return;
+            int size = Math.Max(team, enemy);
+            if (stay <= 0 || size <= stay) { if (why == "abandon") MelonLogger.Msg($"FREEDOM_ARROW_DESERTION_CARDS {why}: own side {team} ({stay} staying), other side {enemy}: no change"); return; }
+            float factor = (float)size / stay;
             var deck = desertionShop != null && !desertionShop.WasCollected ? desertionShop.GetPlayerDeck : null;
-            if (deck == null) { MelonLogger.Warning($"FREEDOM_ARROW_DESERTION_CARDS abandon (team {team}, abandoned {gone}) but no battle shop deck: no change"); return; }
+            if (deck == null) { MelonLogger.Warning($"FREEDOM_ARROW_DESERTION_CARDS {why} (own side {team}, {stay} staying, other side {enemy}) but no battle shop deck: no change"); return; }
             int changed = 0;
             var lines = new List<string>();
             foreach (var cat in deck.GetSlots)
@@ -93,9 +126,11 @@ public sealed partial class Prototype
                     changed++;
                 }
             }
-            MelonLogger.Msg($"FREEDOM_ARROW_DESERTION_CARDS teammate abandoned: team {team}, abandoned {gone}, cards x{factor:0.###}, {changed} slots raised: {string.Join(", ", lines)}");
-            if (changed > 0) desertionShop.ReloadCurrentDeck();
+            if (changed == 0) return;
+            MelonLogger.Msg($"FREEDOM_ARROW_DESERTION_CARDS {why}: own side {team} ({stay} staying), other side {enemy}, cards x{factor:0.###}, {changed} slots raised: {string.Join(", ", lines)}");
+            desertionShop.ReloadCurrentDeck();
         }
         catch (Exception e) { desertionFailed = true; MelonLogger.Error("FREEDOM_ARROW_DESERTION_CARDS: " + e.Message + " (no more card changes this session)"); }
+        finally { desertionRaising = false; }
     }
 }

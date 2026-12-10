@@ -32,7 +32,7 @@ static class KdIncomeHud
             postfix: new HarmonyMethod(typeof(KdIncomeHud), nameof(ListAfter)));
         MelonLogger.Msg("FREEDOM_ARROW_KD_HUD installed: shop button '+N' tag with tooltip (MainShopButtonUI.GameUpdate postfix), team K/D in the Tab list titles (PlayersListPanel.Show / OnReceiveShortStatistic postfixes)");
     }
-    public static void SceneChanged() { tag = null; tagOwner = null; tip = null; lastTag = null; titleBase.Clear(); }
+    public static void SceneChanged() { tag = null; tagOwner = null; tip = null; lastTag = null; titleBase.Clear(); titleTags.Clear(); }
     static bool Zh() => FaUi.Chinese();
     static string Hex(Color c) => "#" + ColorUtility.ToHtmlStringRGB(c);
     static void ShopAfter(MainShopButtonUI __instance, PlayerInfo __0)
@@ -93,18 +93,37 @@ static class KdIncomeHud
         }
         catch (Exception e) { Fail(e); }
     }
+    // 0.9.13-dev.2 (Lateralus 10 Dec: "the text ... in the team banner in tab menu seems to be bugged, it looks like the beginning of a color code"):
+    // the team title has rich text off and a fixed width, so an appended "<color=...>" showed as "<COLO...". The K/D now goes in its own label,
+    // a copy of the title (text component only) placed right after the title's text, coloured directly.
+    static readonly Dictionary<IntPtr, TextMeshProUGUI> titleTags = new();
     static void Title(TextMeshProUGUI t, TeamSide side)
     {
         if (t == null) return;
-        if (!titleBase.TryGetValue(t.Pointer, out var b) || !t.text.StartsWith(b)) { b = t.text; titleBase[t.Pointer] = b; }
-        string add = "";
-        if (KdState.KdState.TryGetValue(side, out var st))
+        if (!titleBase.TryGetValue(t.Pointer, out var b)) { b = t.text; int k = b.IndexOf("   <color=", StringComparison.Ordinal); if (k >= 0) b = b[..k]; titleBase[t.Pointer] = b; }
+        if (t.text != b && t.text.StartsWith(b + "   <color=", StringComparison.Ordinal)) t.text = b;
+        else if (t.text != b) { b = t.text; titleBase[t.Pointer] = b; }
+        titleTags.TryGetValue(t.Pointer, out var tag);
+        if (!KdState.KdState.TryGetValue(side, out var st)) { if (tag != null && tag.gameObject.activeSelf) tag.gameObject.SetActive(false); return; }
+        if (tag == null || tag.WasCollected)
         {
-            int n = Mathf.RoundToInt(st.bonus);
-            add = n >= 1 ? $"   <color={Hex(Amber)}>K/D {st.kd:0.00}   +{n}{(Zh() ? "/分钟" : "/min")}</color>" : $"   <color={Hex(Grey)}>K/D {st.kd:0.00}</color>";
+            var go = UnityEngine.Object.Instantiate(t.gameObject, t.transform.parent); go.name = "FA_KdTitle";
+            foreach (var c in go.GetComponents<Component>())
+                if (c != null && !(c.TryCast<RectTransform>() != null || c.TryCast<TextMeshProUGUI>() != null || c.TryCast<CanvasRenderer>() != null)) UnityEngine.Object.Destroy(c);
+            for (int i = go.transform.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(go.transform.GetChild(i).gameObject);
+            tag = go.GetComponent<TextMeshProUGUI>(); tag.richText = false; tag.enableWordWrapping = false; tag.overflowMode = TextOverflowModes.Overflow;
+            tag.raycastTarget = false; titleTags[t.Pointer] = tag;
         }
-        if (t.text != b + add) t.text = b + add;
-        if (!saidTitle && add.Length > 0) { saidTitle = true; DiagnosticLog.Write("kd_hud_title", new { side = side.ToString(), title = b + add }); }
+        int n = Mathf.RoundToInt(st.bonus);
+        string text = n >= 1 ? $"K/D {st.kd:0.00}   +{n}{(Zh() ? "/分钟" : "/min")}" : $"K/D {st.kd:0.00}";
+        tag.color = n >= 1 ? Amber : Grey;
+        if (!tag.gameObject.activeSelf) tag.gameObject.SetActive(true);
+        if (tag.text != text) tag.text = text;
+        t.ForceMeshUpdate();
+        var tr = tag.rectTransform; var r = t.rectTransform;
+        tr.pivot = new Vector2(0f, r.pivot.y); tr.sizeDelta = new Vector2(400f, r.sizeDelta.y);
+        var p = r.localPosition; p.x += (t.textBounds.max.x + t.fontSize * 1.2f) * r.localScale.x; tr.localPosition = p;
+        if (!saidTitle) { saidTitle = true; DiagnosticLog.Write("kd_hud_title", new { side = side.ToString(), title = b, tag = text }); }
     }
     static void Fail(Exception e)
     {

@@ -26,8 +26,15 @@ Read from game code, BA build 27085931. Not measured in a game.
 - Cards: `DesertionCards.cs`. On abandon (`OnClientDeserted`), the local player's own deck slots get `floor(original x team / (team - abandoned))` for `Count` and `TransportCount`, never lower; the shop reloads its deck. Originals return at `ShopService.Dispose`. Log `FREEDOM_ARROW_DESERTION_CARDS`.
 - Not tested in game. Needs an online match where a player stays away until the server marks the abandon.
 
+## Uneven teams and vs-AI (Lateralus 10 Dec 2026, thread Lateralus4)
+- A side with fewer players or bots than the other plays as if it had the larger side's size. Roster = every client and bot on Alpha or Bravo in `NetworkRoomState.AllClientsWithBots`; spectators are left out. Abandoned players still count in their side's size.
+- Income: `FlatEconomy.cs` multiplies the flat income by larger side ÷ own side (1v2: x2; 1 player vs 2 AI: x2). The vanilla disconnect split (above) still comes on top, and does not double up: a 2v2 with one gone is x1 uneven and x2 vanilla. The K/D bonus is not scaled. Log `economy_uneven_teams` (first 3 times).
+- Cards: `DesertionCards.cs` now uses larger side ÷ (own side - abandoned), applied when the battle shop gets its deck (`ShopService.ApplyNewDeck`) and again on abandon. Always from the deck's own counts, so the two never multiply. Log `FREEDOM_ARROW_DESERTION_CARDS battle shop` / `abandon`.
+- Not covered: offline Skirmish (no network room, so no roster; factor 1). Not tested in game.
+
 ## Document change log
 
 - 2026-12-10 14:3x PST (America/Los_Angeles) — New page: leaver income split and card counts (Lateralus, thread Lateralus2).
 - 2026-12-10 14:1x PST (America/Los_Angeles) — Added disconnect vs abandon (Deserter flag) and the leaver earning while disconnected.
 - 2026-12-10 14:4x PST (America/Los_Angeles) — Added the FA income and card changes (Lateralus "go", abandon for cards).
+- 2026-12-10 16:xx PST (America/Los_Angeles) — Uneven teams and vs-AI: income and cards scale to the larger side (Lateralus, thread Lateralus4).
