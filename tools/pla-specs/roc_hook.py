@@ -90,6 +90,9 @@ def apply(t,g,ok,rec,recheck,version):
             # CM-11 / CM-12 engine upgrade option removed (Tim Gery 10 Dec 05:4x #roc): tools/roc/cm11_cm12_engine_1210.py.
             _ce2=importlib.util.spec_from_file_location('roc_cm1112_engine',ROC.with_name('cm11_cm12_engine_1210.py'));ce2=importlib.util.module_from_spec(_ce2);_ce2.loader.exec_module(ce2)
             print('ROC CM-11 CM-12 ENGINE 1210',ce2.apply(t,g,ok,rec))
+            # ROC Marine / Marine AT: T85 -> M320 under-barrel grenade launcher (Tim Gery 10 Dec 07:0x #roc): tools/roc/marine_m320_1210.py.
+            _mm=importlib.util.spec_from_file_location('roc_marine_m320',ROC.with_name('marine_m320_1210.py'));mm=importlib.util.module_from_spec(_mm);_mm.loader.exec_module(mm)
+            print('ROC MARINE M320 1210',mm.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
