@@ -111,6 +111,9 @@ def apply(t,g,ok,rec,recheck,version):
             # T91K1 and T-112 range 600 m (Tim Gery 10 Dec 09:4x #roc): tools/roc/rifle_range_1210.py.
             _rr=importlib.util.spec_from_file_location('roc_rifle_range',ROC.with_name('rifle_range_1210.py'));rr=importlib.util.module_from_spec(_rr);_rr.loader.exec_module(rr)
             print('ROC RIFLE RANGE 1210',rr.apply(t,g,ok,rec))
+            # ROC AA Team 50, SF Section 70 + Infantry tab (Tim Gery 10 Dec 09:4x #roc): tools/roc/aa_sf_price_1210.py.
+            _as=importlib.util.spec_from_file_location('roc_aa_sf',ROC.with_name('aa_sf_price_1210.py'));as_=importlib.util.module_from_spec(_as);_as.loader.exec_module(as_)
+            print('ROC AA SF 1210',as_.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
