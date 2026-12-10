@@ -96,6 +96,9 @@ def apply(t,g,ok,rec,recheck,version):
             # CM-33: T74 main gun, T91 AGL second (Tim Gery 10 Dec 08:4x #roc): tools/roc/cm33_t74_primary_1210.py.
             _cp3=importlib.util.spec_from_file_location('roc_cm33_t74',ROC.with_name('cm33_t74_primary_1210.py'));cp3=importlib.util.module_from_spec(_cp3);_cp3.loader.exec_module(cp3)
             print('ROC CM-33 T74 PRIMARY 1210',cp3.apply(t,g,ok,rec))
+            # CM-32: T74 on its own muzzle point 1 instead of the M2's (Tim Gery 10 Dec 09:0x #roc, option A): tools/roc/cm32_t74_muzzle_1210.py.
+            _mz=importlib.util.spec_from_file_location('roc_cm32_muzzle',ROC.with_name('cm32_t74_muzzle_1210.py'));mz=importlib.util.module_from_spec(_mz);_mz.loader.exec_module(mz)
+            print('ROC CM-32 T74 MUZZLE 1210',mz.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
