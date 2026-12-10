@@ -1,9 +1,13 @@
-"""Native PLA (plain units) build inputs on the PC: ~/ba-native/in/pla (links to the installed FAModels files + flattened materials) and
-~/ba-native/pla-config.json for BuildRocNative.cs (FA_SET=PLA, holder layout). Templates from ~/ba-native/rip-all."""
-import json,os,re,glob
+"""Native build inputs for one set of plain FA models (only a root part, no _faa_ animation files, no variants), on the PC:
+~/ba-native/in/<set> (links to the installed FAModels files + flattened materials), ~/ba-native/<set>-config.json for BuildRocNative.cs
+(FA_SET=<SET>, holder layout) and <set>-templates.txt. Templates from ~/ba-native/rip-all.
+Usage: mkset.py SET   (PLA = the PLA units; USRU = every other non-ROC FA model). Input: pla-units.json from survey.py."""
+import json,os,re,glob,sys
+SET=sys.argv[1].upper();low=SET.lower()
 H=os.path.expanduser('~/ba-native');S=os.path.expanduser('~/.steam/steam/steamapps/common/broken_arrow/UserData/FAModels/')
-A=H+'/rip-all/ExportedProject/Assets';D=H+'/in/pla';os.makedirs(D,exist_ok=True)
-U=json.load(open(H+'/pla-plain.json'))
+A=H+'/rip-all/ExportedProject/Assets';D=H+'/in/'+low;os.makedirs(D,exist_ok=True)
+plain=lambda u:u['bones']==['root'] and '_faa_' not in json.dumps(u['entry']) and not u['entry'].get('variants')
+U=[u for u in json.load(open(H+'/pla-units.json')) if plain(u) and (u['name'].startswith('PLA ')==(SET=='PLA'))]
 idx={}
 for r,_,fs in os.walk(A+'/Resources_moved/ModelPrefabs'):
     if '/Turrets' in r: continue   # 9 Dec: turret prefabs have no UnitPrefabRoot (ZBD-86 matched Turrets/RU_BMD2_base, 'Couldn''t load unit')
@@ -43,8 +47,8 @@ for u in U:
             t=k.split('|')[0]
             if t:
                 for suf in ('','_n','_mask'):link(t[:-4]+suf+'.fat')
-    cfg.append(dict(name=u['name'],unit=u['unit'],slug=slug(u['name']),address='FA/PLA/'+slug(u['name']),body='Assets/Rip/'+b,fams=fams,
+    cfg.append(dict(name=u['name'],unit=u['unit'],slug=slug(u['name']),address='FA/'+SET+'/'+slug(u['name']),body='Assets/Rip/'+b,fams=fams,
         yaw=e.get('yaw',0),scale=e.get('scale',1),offset=e.get('offset',[0,0,0]),dustPoint=e.get('dustPoint',[]),turrets=[],holder=True,keep=e.get('keep','')))
-json.dump(dict(units=cfg),open(H+'/pla-config.json','w'),indent=1)
-open(H+'/pla-templates.txt','w').write('\n'.join(sorted(set(c['body'][11:] for c in cfg))))
+json.dump(dict(units=cfg),open(H+'/'+low+'-config.json','w'),indent=1)
+open(H+'/'+low+'-templates.txt','w').write('\n'.join(sorted(set(c['body'][11:] for c in cfg))))
 print(len(cfg),'units; missing templates',miss);print(len(os.listdir(D)),'input files')

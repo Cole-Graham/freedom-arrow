@@ -19,12 +19,19 @@
 - `SkinStorageData.CollectRendererMaterials` throws (null key) when FA's skin donors give the card the M60's paint schemes: native prefabs need their own skin data, or the donor rule must skip them.
 
 ## PLA plain set (9 Dec)
-- `mkpla.py` writes `pla-config.json` for the 50 PLA units that have only `root`/`body` parts (no `_faa_` animation files, no variants). The template is the vanilla prefab of the unit's current `ModelFileName`. Prefabs under `Turrets/` are skipped: they have no `UnitPrefabRoot` (ZBD-86 got `Turrets/RU_BMD2_base` and the game logged "Couldn't load unit").
+- `mkset.py SET` (was `mkpla.py`) writes `<set>-config.json` for the 50 PLA units that have only `root`/`body` parts (no `_faa_` animation files, no variants). The template is the vanilla prefab of the unit's current `ModelFileName`. Prefabs under `Turrets/` are skipped: they have no `UnitPrefabRoot` (ZBD-86 got `Turrets/RU_BMD2_base` and the game logged "Couldn't load unit").
 - PLA prefabs use the holder layout: our parts sit under `FAM_holder`. FAModels 0.3.56 (`AttachNative`) moves them onto their bones at spawn, hides the stand-in renderers and applies the FA paint scheme.
 - `native-test-install3.sh` installs ROC + PLA on the test PC and re-hashes the payload manifests. Unit rows that share a FAModels name with a native unit go native too: when the name leaves `models.json`, those rows lose their FA model (ZBD-86G, ZBD-86 Recon). Revert: `test-revert-1209.sh`.
 - 10 of the 50 PLA units have no Armory card (not in any spec): JH-7A, H-6K, J-10S, J-10CE, J-20B, J-8II, Y-20B, J-7E, KJ-500, CSK-181. Their prefabs load ("ready" in the FANative log), but you cannot see them in the Armory.
 - Not native yet: 171 animated PLA units. The pivot DLL finds their animated parts through FAModels' `_faa_` files.
 
+## US/RU set and mesh merge (9 Dec)
+- `mkset.py USRU`: the 91 other plain FA models (US and RU additions, Japan, Korea, Euro and TEST previews). 7 animated ones stay on FAModels: XM30, Object 640, ZIL Karatel, LOSAT, LRHW, Type 74 STB-2, Type 74 (G).
+- `native-test-install4.sh` installs ROC + PLA + USRU and matches unit rows **by name** in the install's own `units.json`. The survey ids of 12 TEST UK units are one higher than in 0.9.11-dev.29, and matching by id would give each one its neighbour's model.
+- Mesh merge (Osama: "do another set of optimization"): `BuildRocNative.cs` now joins the sub-meshes of each part and detail level that share a material into one mesh and one renderer, as FAModels 0.3.31 does at runtime. Renderers, all detail levels: ROC 4,159 -> 551, PLA 12,998 -> 815, USRU 5,806 -> 1,251 (22,963 -> 2,617). `build-merged.sh` rebuilds the three sets one after another and keeps the unmerged output in `~/ba-native/unmerged`.
+- Template parts with scripts the project cannot load are removed and logged: pilot, driver and gunner figures, and a grenade prop (USRU 60, PLA 46).
+
 ## Document change log
 - 2026-12-09 02:25 PST (America/Los_Angeles) — New page: native model pilot (CM-11 in the Armory).
 - 2026-12-09 20:40 PST (America/Los_Angeles) — Added the PLA plain set: mkpla, holder layout, shared-name rows, units without an Armory card.
+- 2026-12-09 23:00 PST (America/Los_Angeles) — Added the US/RU set, name-matched install and the per-material mesh merge.

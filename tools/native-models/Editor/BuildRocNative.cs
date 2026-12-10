@@ -164,6 +164,9 @@ public static class BuildRocNative {
         for (int p = 0; p < np; p++) {
             string bone = Str(br); int ns = br.ReadInt32();
             var part = new GameObject(L == 0 ? "FAM_" + bone : $"FAM_{bone}_L{L}"); part.transform.SetParent(holder, false);
+            // 9 Dec (Osama: "do another set of optimization"): sub-meshes of one part that share a material become one mesh and one renderer,
+            // as FAModels 0.3.31 does at runtime (CSZ-181 had 3,405 renderers). Material names do not change, so FA paint still finds them.
+            var byMat = new Dictionary<Material, List<CombineInstance>>(); var order = new List<Material>();
             for (int s = 0; s < ns; s++) {
                 string tex = Str(br); var col = new Color(br.ReadSingle(), br.ReadSingle(), br.ReadSingle(), br.ReadSingle());
                 int nv = br.ReadInt32();
@@ -174,12 +177,22 @@ public static class BuildRocNative {
                 var mesh = new Mesh { name = $"{tag}_{p}_{s}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
                 mesh.vertices = pos; mesh.uv = uv; mesh.triangles = idx;
                 if (nrm.Any(n => n != Vector3.zero)) mesh.normals = nrm; else mesh.RecalculateNormals();
+                var m = Mat(dir, tex, col, mats);
+                if (!byMat.TryGetValue(m, out var list)) { byMat[m] = list = new List<CombineInstance>(); order.Add(m); }
+                list.Add(new CombineInstance { mesh = mesh });
+            }
+            for (int i = 0; i < order.Count; i++) {
+                var src = byMat[order[i]];
+                var mesh = new Mesh { name = $"{tag}_{p}_m{i}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                mesh.CombineMeshes(src.ToArray(), true, false);
+                foreach (var c in src) UnityEngine.Object.DestroyImmediate(c.mesh);
                 mesh.RecalculateTangents(); mesh.RecalculateBounds(); mesh.UploadMeshData(false);
                 AssetDatabase.CreateAsset(mesh, $"{OUT}/{mesh.name}.asset");
-                var go = new GameObject(L == 0 ? $"FAM_{bone}_{s}" : $"FAM_{bone}_{s}_L{L}"); go.transform.SetParent(part.transform, false);
+                var go = new GameObject(L == 0 ? $"FAM_{bone}_{i}" : $"FAM_{bone}_{i}_L{L}"); go.transform.SetParent(part.transform, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = Mat(dir, tex, col, mats); rs.Add(mr);
+                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = order[i]; rs.Add(mr);
             }
+            Debug.Log($"FANATIVE merge {tag} part {bone} L{L}: {ns} sub-mesh(es) -> {order.Count} renderer(s)");
         }
         return rs.ToArray();
     }
@@ -219,6 +232,7 @@ public static class BuildRocNative {
         var dir = Path.GetDirectoryName(famPath); var mj = famPath[..^4] + ".matflat.json";   // flattened .mat.json (flatten in the input step)
         var mats = File.Exists(mj) ? ParseMatJson(File.ReadAllText(mj)) : new Dictionary<string, MatP>();
         var rs = new List<Renderer>(); var br = new BinaryReader(File.OpenRead(famPath));
+        var byMat = new Dictionary<Material, List<CombineInstance>>(); var order = new List<Material>(); int subs = 0;
         if (new string(br.ReadChars(4)) != "FAM1") throw new Exception("not a .fam " + famPath);
         int np = br.ReadInt32();
         for (int p = 0; p < np; p++) {
@@ -234,14 +248,25 @@ public static class BuildRocNative {
                 var mesh = new Mesh { name = $"{tag}_{s}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
                 mesh.vertices = pos; mesh.uv = uv; mesh.triangles = idx;
                 if (nrm.Any(n => n != Vector3.zero)) mesh.normals = nrm; else mesh.RecalculateNormals();
-                mesh.RecalculateTangents(); mesh.RecalculateBounds(); mesh.UploadMeshData(false);
-                AssetDatabase.CreateAsset(mesh, $"{OUT}/{mesh.name}.asset");
-                var go = new GameObject($"part_{s}"); go.transform.SetParent(parent, false);
-                // .fam positions are model-root space at rest; the root bone sits at the prefab origin, so local = model space.
-                go.AddComponent<MeshFilter>().sharedMesh = mesh;
-                var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = Mat(dir, tex, col, mats); rs.Add(mr);
+                var m = Mat(dir, tex, col, mats);
+                if (!byMat.TryGetValue(m, out var list)) { byMat[m] = list = new List<CombineInstance>(); order.Add(m); }
+                list.Add(new CombineInstance { mesh = mesh }); subs++;
             }
         }
+        // 9 Dec: sub-meshes that share a material become one mesh and one renderer (see ImportFamParts).
+        for (int i = 0; i < order.Count; i++) {
+            var src = byMat[order[i]];
+            var mesh = new Mesh { name = $"{tag}_m{i}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.CombineMeshes(src.ToArray(), true, false);
+            foreach (var c in src) UnityEngine.Object.DestroyImmediate(c.mesh);
+            mesh.RecalculateTangents(); mesh.RecalculateBounds(); mesh.UploadMeshData(false);
+            AssetDatabase.CreateAsset(mesh, $"{OUT}/{mesh.name}.asset");
+            var go = new GameObject($"part_{i}"); go.transform.SetParent(parent, false);
+            // .fam positions are model-root space at rest; the root bone sits at the prefab origin, so local = model space.
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = order[i]; rs.Add(mr);
+        }
+        Debug.Log($"FANATIVE merge {tag}: {subs} sub-mesh(es) -> {order.Count} renderer(s)");
         return rs.ToArray();
     }
     static string Str(BinaryReader br) { int n = br.ReadInt32(); return System.Text.Encoding.UTF8.GetString(br.ReadBytes(n)); }
