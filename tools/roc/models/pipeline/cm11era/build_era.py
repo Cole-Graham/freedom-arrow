@@ -17,7 +17,8 @@ def write(path,parts):
             I(len(s['idx']));o.extend(struct.pack('<%di'%len(s['idx']),*s['idx']))
     open(path,'wb').write(o)
 def era(tex):
-    s=[s for b,ss in read_fam('conv/m_roc_cm11era_raw.fam') for s in ss if s['tex'].endswith('_tex0.png')];assert len(s)==1 and len(s[0]['idx'])==3*10433
+    # 10 Dec: models/era_src.fam = the kit + Shawn's 3 extra glacis bricks (tools/add_bricks.py); was conv/m_roc_cm11era_raw.fam's ERA submesh (10,433)
+    s=[s for b,ss in read_fam('models/era_src.fam') for s in ss];assert len(s)==1 and len(s[0]['idx'])==3*10655
     return dict(s[0],tex=tex)
 def add(base,e,out,tex_from=None):
     p=read_fam(f'{ST}/{base}.fam');assert len(p)==1 and p[0][0]=='root';write(f'models/{out}.fam',[('root',p[0][1]+e)])
@@ -25,7 +26,7 @@ def add(base,e,out,tex_from=None):
     mj[k]={'metallic':0.0,'smoothness':0.0,'alpha':'OPAQUE','cutoff':0.5,'emissive':[0.0,0.0,0.0],'unlit':False}
     json.dump(mj,open(f'models/{out}.mat.json','w'),indent=1)
     print(out,'tris',sum(len(s['idx'])//3 for s in p[0][1]+e))
-if len(sys.argv)==1:
+if __name__=='__main__' and len(sys.argv)==1:
     A='m_roc_cm11era_static_tex0.png'
     add('m_roc_cm11_static',[era(A)],'m_roc_cm11era_static')
     write('models/era_full.fam',[('root',[era('m_roc_cm11era_lo_static_tex0.png')])])
@@ -36,7 +37,7 @@ if len(sys.argv)==1:
     Image.open(T+'_n.jpg').convert('RGB').resize((2048,2048),Image.LANCZOS).save('in/m_roc_cm11era_static_tex0_n.png')
     a=24
     m=np.zeros((2048,2048,4),np.uint8);m[...,1]=255;m[...,3]=a;Image.fromarray(m,'RGBA').save('in/m_roc_cm11era_static_tex0_mask.png')
-else:
+elif __name__=='__main__':
     L='m_roc_cm11era_lo_static_tex0.png'
     for base,piece in (('m_roc_cm11_lo_static','era_battle'),('m_roc_cm11_lo_static_l1','era_l1'),('m_roc_cm11_lo_static_l2','era_l2')):
         e=[s for b,ss in read_fam(f'models/{piece}.fam') for s in ss];assert all(s['tex']==L for s in e)
