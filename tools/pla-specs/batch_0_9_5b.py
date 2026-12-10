@@ -1511,6 +1511,8 @@ import smallwd_spec_zh_1203;smallwd_spec_zh_1203.apply(t,g,ok,rec)
 # ---------- English descriptions for the same 3 specs, rewritten to match that Chinese (Osama 4 Dec 2026 17:0x PST, same thread). See osama_spec_en_1204.py.
 import osama_spec_en_1204;osama_spec_en_1204.apply(t,g,ok,rec)
 rec['verified']='data checks only'
+# ---------- MGM-166 LOSAT optics Medium -> Medium Plus (Lateralus 10 Dec 13:0x, thread Lateralus2). See lateralus/losat_optics_1210.py.
+import losat_optics_1210;print('LOSAT OPTICS 1210',losat_optics_1210.apply(t,g,ok,rec))
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)
 rec.update(version=V,base=PREV,base_sha256=BASE,checks=checks,verified='data checks only')
 def save(n,d):f=SRC/n;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes((json.dumps(d,indent=2,ensure_ascii=z.read(n).isascii() if n in z.namelist() else False)+'\n').encode())
