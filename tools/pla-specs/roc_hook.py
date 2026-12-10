@@ -114,6 +114,9 @@ def apply(t,g,ok,rec,recheck,version):
             # ROC AA Team 50, SF Section 70 + Infantry tab (Tim Gery 10 Dec 09:4x #roc): tools/roc/aa_sf_price_1210.py.
             _as=importlib.util.spec_from_file_location('roc_aa_sf',ROC.with_name('aa_sf_price_1210.py'));as_=importlib.util.module_from_spec(_as);_as.loader.exec_module(as_)
             print('ROC AA SF 1210',as_.apply(t,g,ok,rec))
+            # SF Section 'Long Range' squad loadout +10 -> SF Section LR, armour 8, 4 T91K1 / 2 T75 SFAW / 1 REPR-20 + 2 M320 / 1 Carl Gustaf M4 (Tim Gery 10 Dec 09:5x #roc): tools/roc/sf_section_lr_1210.py.
+            _lr=importlib.util.spec_from_file_location('roc_sf_lr',ROC.with_name('sf_section_lr_1210.py'));lr=importlib.util.module_from_spec(_lr);_lr.loader.exec_module(lr)
+            print('ROC SF SECTION LR 1210',lr.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
