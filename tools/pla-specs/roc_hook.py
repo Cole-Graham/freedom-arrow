@@ -84,6 +84,9 @@ def apply(t,g,ok,rec,recheck,version):
             # Cheetah 105 card price 85 -> 70 (Tim Gery 10 Dec 05:1x #roc): tools/roc/cheetah105_price_1210.py.
             _cp=importlib.util.spec_from_file_location('roc_ch105_price',ROC.with_name('cheetah105_price_1210.py'));cp=importlib.util.module_from_spec(_cp);_cp.loader.exec_module(cp)
             print('ROC CHEETAH 105 PRICE 1210',cp.apply(t,g,ok,rec))
+            # Cheetah 105 passive IR countermeasures, +10, 20% ECM (Tim Gery 10 Dec 05:3x #roc): tools/roc/cheetah105_ecm_1210.py.
+            _ce=importlib.util.spec_from_file_location('roc_ch105_ecm',ROC.with_name('cheetah105_ecm_1210.py'));ce=importlib.util.module_from_spec(_ce);_ce.loader.exec_module(ce)
+            print('ROC CHEETAH 105 ECM 1210',ce.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
