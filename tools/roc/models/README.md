@@ -310,6 +310,7 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - **Fit:** `blend2glb.py` + `famconv.py` (no scaling) put the hull at our staged CM-11 exactly: 0 of 49,121 hull vertices off at 1 mm (`cm11era/cmp.py`).
 - **Models** (`cm11era/build_era.py`): the staged CM-11 .fams + the ERA kit. Arsenal 61,342 triangles; battle 51,523; LODs 30,355 / 16,389. The ERA kit is cut with `lod2.py` to 5,925 / 5,067 / 4,473 (battle cull drops pieces under 6 cm: bolts).
 - **Textures:** hull parts keep the CM-11's own sheets. The ERA Arsenal sheet (upscaled to 2048) gets the same 5-step bake as the ROC ground models (`work/look5/cm11era`, deck CPU). Shawn's `_n_s` map is edge wear, so smoothness is the CM-11's flat 24. Battle uses a 512 copy.
+- **Colour match** (Shawn 9 Dec 19:41: "The color/brightness/hue of ERA look a bit different from the hull and turret"): `cm11era/match_colour.py` moves the ERA sheet's CIE Lab mean and spread to the CM-11 hull sheet's, both before the layer bake and measured at the texels the meshes use. Lightness was 50 on the ERA vs 23 on the hull; after: 22.8 / a 0.5 / b 3.7 (hull 23.0 / 0.5 / 3.7). Then the bake and battle copy were redone.
 - **Switch:** `roc-models.json` `ROC CM-11` has `variants` = option `ROC CM-11 ERA` (option 28033 in 0.9.12-dev.4) -> `m_roc_cm11era_*` (FAModels `OptionVariants.cs`, as the ZTZ-99B). Finished set in `roc-20261125/cm11era`, copied by `stage_roc.py`.
 - **Also fixed:** `roc-models.json` had no `ROC Cheetah 105` entry (8381688a staged its files only), so the Cheetah 105 would have kept its stand-in model. Added.
 - Offline renders only; not seen in game. Needs a Models & music build.
@@ -355,3 +356,4 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - 2026-12-05 01:13 PST (America/Los_Angeles) — Land Sword II v2 and HF-IIE v2 rebuilt at full seller detail (only tyre tread / chrome cut); staged, no build.
 - 2026-12-09 15:5x PST (America/Los_Angeles) — Cheetah 105 model from Shawn's Cloud Leopard 105 D2 files: one mesh for Default / Dust / Mosaic, look5 layers on its own Arsenal sheets; staged, no build.
 - 2026-12-09 19:38 PST (America/Los_Angeles) — CM-11 ERA model (Shawn) shown on the ERA option via FAModels variants; Cheetah 105 entry added to roc-models.json; staged, no build.
+- 2026-12-09 19:55 PST (America/Los_Angeles) — CM-11 ERA sheet colour matched to the hull (Lab transfer) and re-baked; staged, no build.
