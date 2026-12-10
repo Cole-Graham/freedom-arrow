@@ -13,7 +13,8 @@ CARD={'cm34':'ROC CM-34','cm33':'ROC CM-33',   # CM-33 back 27 Nov 18:4x as the 
       'ah1w':'ROC AH-1W',   # Shawn 28 Nov 03:2x: his AH-1W model (ROC livery), vanilla AH-1W glass
       'mtwv':'ROC MTWV',   # Shawn 28 Nov 03:4x: Navistar 7400 cab/chassis + vanilla MTV bed and canvas
       'cm12':'ROC CM-12',   # Shawn 27 Nov 00:0x: the CM-12.zip model (file CM11.fbx) is the right CM-12
-      'ec225':'ROC EC225'}   # Shawn 27 Nov 00:2x, ROC SAR paint (livery_ec225.py)
+      'ec225':'ROC EC225',   # Shawn 27 Nov 00:2x, ROC SAR paint (livery_ec225.py)
+      'cheetah105':'ROC Cheetah 105'}   # Shawn1989 9 Dec 15:2x (#roc): his Cloud Leopard 105 D2 model (work/cheetah105-model-1209/README.md)
 shutil.rmtree(H+'/stage',ignore_errors=True);os.makedirs(S)
 # Extra models.json fields per card. Shawn 28 Nov: "Fix this strange dust on the wheel" (Thunderbolt-2000): the M270 stand-in's dust_point
 # nodes sit at its front track sprockets, which is on the TB2000's front wheels (the cab is at -z in the .fam, as the M270 model faces);
@@ -47,6 +48,9 @@ for f in glob.glob(LOOK+'/m_roc_*.fat'):
     for suf in ('_n','_mask'):
         if b.endswith(suf):b=b[:-len(suf)]
     if b in used:shutil.copy(f,S);_lk+=1
+# Cheetah 105 (Shawn1989 9 Dec 15:2x: "Enhance the textures by the same ways Osama did for other FA models"): the same 5-step bake on its own
+# Arsenal sheets, run on the deck CPU (work/look5/cheetah105, run_local.sh + post_local.sh); its CM-34 parts use the CM-34's own look5 sheets.
+for f in glob.glob('/home/sam/tars/work/ba-dev/replicas/codex/work/look5/cheetah105/fat/m_roc_*.fat'):shutil.copy(f,S);_lk+=1
 print('look5 sheets',_lk)
 # ROC quality pass (Osama 2 Dec 2026: "do a quality pass on Roc. Make sure they use source layers and have our 5 layers added where the seller
 # didn't provide. Ignore the Blackhawk"; CM-34 rebuilt from the original file; AA units 99B-style look + clear glass; 21:0x "Queue up the new Roc
@@ -79,7 +83,7 @@ shutil.copy(H+'/t91/rules.json',H+'/stage/roc-weapon-rules.json')
 # with the gun, 3.2 m wide; model 2.3 m wide). FAModels entries take yaw (degrees) and scale for both the Arsenal and battle models.
 # Shawn 27 Nov 15:0x: "CM-22 Model is too poor, replace it by the model of CM-21" (same M113-family hull; the CM-22's own files stay unshipped).
 if 'ROC CM-21' in models:models['ROC CM-22']=dict(models['ROC CM-21'])
-for card,extra in {'ROC CM-34':{'yaw':180},'ROC M41D':{'scale':1.4}}.items():
+for card,extra in {'ROC CM-34':{'yaw':180},'ROC M41D':{'scale':1.4},'ROC Cheetah 105':{'yaw':180}}.items():   # Cheetah 105: built on the CM-34 .fam, same facing
     if card in models:models[card].update(extra)
 # Tim Gery 5 Dec 10:4x (#roc): the CM-34 AACV Support card (tools/roc/cm34_aacv_1205.py) uses the CM-34 model (with its yaw).
 if 'ROC CM-34' in models:models['ROC CM-34 AACV']=dict(models['ROC CM-34'])
@@ -92,6 +96,8 @@ PAINT={'ROC Mirage 2000-5':('m_roc_mirage_static_tex0',['GreyCamo']),
        'ROC CM-34':('m_roc_cm34_static_tex0',['Dust','Mosaic']),
        'ROC CM-34 AACV':('m_roc_cm34_static_tex0',['Dust','Mosaic']),   # Tim Gery 5 Dec 18:5x (#roc): "the same camouflage options as the CM34" (own paint choice, not in the CM-32 group)
        'ROC MTWV':('m_roc_mtwv_static_tex2',['Woodland']),   # Shawn 28 Nov 03:4x: plain olive base + woodland option (camo3d.py woodland_mtwv.json)
+       # Shawn1989 9 Dec 15:2x: "Add 3 paint scheme in the folder as options": Default / Dust / Mosaic from his Cloud Leopard 105 D2 files
+       'ROC Cheetah 105':('m_roc_cheetah105_static_tex12',['Dust','Mosaic']),
        'ROC CM-32':('m_roc_cm34_static_tex0',['Dust','Mosaic']),'ROC CM-33':('m_roc_cm34_static_tex0',['Dust','Mosaic'])}   # Shawn 27 Nov 02:2x: CM-32 with the CM-34 sets (camo3d.py blocks)   # Shawn 27 Nov 02:1x: the SHAMO (desert) and MAISAIKE (mosaic) sets from his folder   # Shawn 26 Nov 21:5x: optional Woodland camo (camo_hf2e.py)
 os.makedirs(S+'/paint',exist_ok=True)
 def swatch(f):
@@ -112,7 +118,8 @@ print('ROC stage',n,'files',round(mb,1),'MB;',len(models),'card entries:',', '.j
 import struct,re
 BATTLE_TEX_MB={'tk3':9.35,'lsw2':10.7,'uh60m':5.3,'fck1':9.3,'f16a':9.3,'hf2e':13.3,'ah1w':9.3,'mtwv':12.7,'cm12':7.3,'cm11':7.3,'tb2000':10.7,
                'kf6':10.7,'cm34':10.7,'cm33':10.7,'cm32':10.7,'cm21':10.7,'antelope':10.7,'m41d':7.3,'f5f':9.3,'m110a2':9.0,'m60a3':7.3,
-               'c130':9.3,'chx2':4.0,'f16v':9.3,'ah64e':9.3,'mirage':9.3,'ec225':9.5}
+               'c130':9.3,'chx2':4.0,'f16v':9.3,'ah64e':9.3,'mirage':9.3,'ec225':9.5,
+               'cheetah105':10.7}   # Stryker MGS parent: IFV role, as the CM-34
 def _hdr(p):b=open(p,'rb').read(28);assert b[:4]==b'FAT1',p;return struct.unpack('<6i',b[4:28])
 def _size(p,d):
     w,h,fmt,mips,lin,n=_hdr(p);return sum(((max(1,w>>L)+3)//4)*((max(1,h>>L)+3)//4)*16 for L in range(d,mips))

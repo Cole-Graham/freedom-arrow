@@ -290,6 +290,18 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - Next step agreed with Osama: bring HF-IIE down from about 1M once the look is confirmed.
 - Ships with the next Models & music build. Offline renders only.
 
+## Cheetah 105 from Shawn's Cloud Leopard 105 D2 files (9 December 2026; staged, no build)
+
+**The Cheetah 105 card (`tools/roc/cheetah105_1209.py`) has its own model: Shawn's Cloud Leopard 105 D2, with the 5-step layer pass on its own Armory sheets and three paint options: Default, Dust and Mosaic.** Shawn1989 9 Dec 15:2x (#roc): "Use the model in this link for Cheetah 105 ... Enhance the textures by the same ways Osama did for other FA models. Add 3 paint scheme in the folder as options."
+
+- **Source:** Shawn's Drive folder (3 FBX + 3 .blend + textures), in `work/cheetah105-model-1209/src`. The model is built on our CM-34 Arsenal .fam (hull, wheels and turret parts use `m_roc_cm34_static_tex0/1/2`), plus a new barrel, hull add-ons, turret armour, RWS and M2.
+- **One mesh for all three schemes:** the Mosaic file moves 11,136 hull and 9,408 barrel triangles to their own "V24" sheets; the vertices are otherwise identical. `cheetah105/bake_v24.py` bakes the Default and Dust paint of those triangles into the V24 layout (numpy rasteriser, Default UVs sampled per texel). The Mosaic file's mesh carries every scheme, and a paint option only swaps textures.
+- **Conversion:** `blend2glb.py` from a copy of the .blend in its own folder (its relative paths otherwise find the Mosaic originals), then `famconv.py --length 8.505` (1:1 with the CM-34: wheel height 2.219 vs 2.226 m). Arsenal 164,848 triangles (full detail); battle cut to 40,117 with `lod2.py`; LODs 23,954 / 14,605. Yaw 180 in `roc-models.json`, as the CM-34.
+- **`cheetah105/post_fam.py`:** the Arsenal model's CM-34 parts use the shared CM-34 Arsenal sheets (their look5 layers and Dust / Mosaic files), as the CM-32 does. Battle keeps its own 1024 copies, because the CM-34 battle UVs differ. M2 colour alpha: gun MASK 0.5, ammo belt OPAQUE.
+- **Paint:** `cheetah105/schemes.py` writes `@Dust` / `@Mosaic` for every own sheet at the converted size (LANCZOS). Barrel and hull17 come from Shawn's `@Dust` / `@Mosaic` files; V24 from the bake (Dust) or his Mosaic sheets; turret armour from his three files; battle CM-34 copies from the CM-34's own scheme files. `paint-schemes-roc.json`: `ROC Cheetah 105` = Dust, Mosaic.
+- **Layers:** the same 5-step bake as the ROC ground models (`vanilla_look.py`, `vanilla_mask.py`, `normal_bake.py`: the 1 Dec Vengeance versions, same EDGE / BEVEL / AO settings), on the 5 own Arsenal sheets x 3 schemes. It ran on the deck CPU (`work/look5/cheetah105/run_local.sh`), because Vengeance had Broken Arrow open, then `post_local.sh` (mkmask, lighten, blendn, .fat). Arsenal only; battle textures as converted.
+- Ships with the next Models & music build (dev only). Offline renders only; not seen in game.
+
 ## Document change log
 
 - 2026-11-25 03:4x PST (America/Los_Angeles) — T91 rifle converted; recipe and first grip offset.
@@ -329,3 +341,4 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - 2026-12-04 23:36 PST (America/Los_Angeles) — F-5E F-16 weathering withdrawn; Rafale-style sheets restored in the stage; no build.
 - 2026-12-05 00:30 PST (America/Los_Angeles) — M41D Arsenal back on the seller mesh (stretch fix); Taiwan v2 windows strongly tinted; staged, no build.
 - 2026-12-05 01:13 PST (America/Los_Angeles) — Land Sword II v2 and HF-IIE v2 rebuilt at full seller detail (only tyre tread / chrome cut); staged, no build.
+- 2026-12-09 15:5x PST (America/Los_Angeles) — Cheetah 105 model from Shawn's Cloud Leopard 105 D2 files: one mesh for Default / Dust / Mosaic, look5 layers on its own Arsenal sheets; staged, no build.
