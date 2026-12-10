@@ -177,6 +177,17 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
     if _ar not in z.namelist() or z.read(_ar)!=_arb:override[_ar]=_arb
     core['sha256'][_ar]=sha(_arb)
     if 'Mods/ArrowReplay.dll' in z.namelist():retired_scenarios.append('Mods/ArrowReplay.dll')
+    # Osama 9 Dec 2026 (bugs thread 1573561286803980289, "Add to Dev but warn lateralus that this doesn't go into rc or live without his ok"):
+    # Aurka's Tow 0.4.6-test (mod/source/third-party/tow, built to tools/tow/FATow.dll; rules UserData/FreedomArrow/Tow/fa/_tow.json) ships in
+    # dev builds only. A release or RC drops both until Lateralus passes it.
+    _tw,_twr='Mods/FATow.dll','UserData/FreedomArrow/Tow/fa/_tow.json'
+    if roc_hook.dev_version(V):
+        _twb=(ROOT/'tools/tow/FATow.dll').read_bytes();_twj=(SRC/'third-party/tow/_tow.example.json').read_bytes()
+        if _tw not in z.namelist() or z.read(_tw)!=_twb:override[_tw]=_twb
+        if _twr not in z.namelist() or z.read(_twr)!=_twj:override[_twr]=_twj
+        core['sha256'][_tw]=sha(_twb)
+    else:
+        retired_scenarios+=[n for n in (_tw,_twr) if n in z.namelist()];core['sha256'].pop(_tw,None)
     assert json.loads(override['mod.json'])['version']==V and json.loads(override['UserData/FreedomArrow/channel.json'])['package_version']==V
     assert not any(n.startswith(ASSET) for n in override),'models/music must not change'
     if a.famodels:override['Mods/FAModels.dll']=Path(a.famodels).read_bytes()   # goes into the Models & music package
@@ -483,6 +494,8 @@ print(json.dumps({k:v for k,v in receipt.items() if k!='changed_paths'},indent=2
 if not roc_hook.dev_version(V):
     _bad=roc_hook.release_has_roc(gameplay,assets);assert not _bad,('public release contains ROC',_bad[:10])
     print('ROC release check: no ROC rows or models')
+    with zipfile.ZipFile(gameplay) as _gz:assert 'Mods/FATow.dll' not in _gz.namelist(),'release/RC contains the dev-only Tow mod (needs Lateralus)'
+    print('Tow release check: no FATow.dll')
     # Test units (release_content_1128): no card and no Arsenal model entry in a release or RC.
     from release_content_1128 import TEST_NAME as _TN
     with zipfile.ZipFile(assets) as _az:

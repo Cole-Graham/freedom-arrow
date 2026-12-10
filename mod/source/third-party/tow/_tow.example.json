@@ -1,0 +1,24 @@
+{
+  "_": "Towing (the Tow mod). This file goes to UserData/MLDatabaseMod/<database folder>/_tow.json. Without it the mod is off. km/h as on the unit cards. Read at start and in the hangar, never in battle.",
+  "Enabled": true,
+  "_TowerRoles": "who may tow: unit roles from the database (Units.Role). 11 = tank. An empty list [] = any vehicle",
+  "TowerRoles": [
+    11
+  ],
+  "_MinWeightRatio": "the tower must weigh at least this share of the towed unit's weight (0.7 = 70 %): a Booker (40 t) tows up to 57 t, a Sprut (18 t) up to 26 t",
+  "MinWeightRatio": 0.7,
+  "_TowWeightDrag": "slowdown by weight: the tower drives (1 + this number × towed weight / own weight) times slower. 1 = fair by weight: equal weight halves the speed, a T-90M (48 t) with an Armata (55 t) is 2.15 times slower, an Abrams (63 t) with a Booker (40 t) 1.6 times. 0 = weight does not matter",
+  "TowWeightDrag": 1,
+  "_TowSlowdown": "extra slowdown for all, a multiplier on top of the weight one (1 = none)",
+  "TowSlowdown": 1,
+  "_TowSpeedKmh": "top speed of the tower while towing, km/h (0 = no cap, only the slowdown)",
+  "TowSpeedKmh": 0,
+  "_HitchSeconds": "how many seconds hitching the rope takes (both stand still; 0 = at once)",
+  "HitchSeconds": 5,
+  "_RopeMeters": "rope length between the hulls, in real metres (a tank is about 7 m long)",
+  "RopeMeters": 6,
+  "_BreakMeters": "if the rope ends get further apart than this, the rope breaks (real metres)",
+  "BreakMeters": 40,
+  "_ButtonMeters": "only for the «button takes the nearest» mode (Tow.cfg, ButtonTakesNearest): how far the button looks for a vehicle with a red mobility crit (metres as ranges on the cards)",
+  "ButtonMeters": 150
+}

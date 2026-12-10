@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- MelonLoader 0.7 (IL2CPP) mod for Broken Arrow: a vehicle pulls another vehicle of the same player that has a red
+       mobility critical; rules in UserData/MLDatabaseMod/<folder>/_tow.json. -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>Tow</AssemblyName>
+    <RootNamespace>Tow</RootNamespace>
+    <Version>0.4.6</Version>
+    <ML>$(GameDir)\MelonLoader\net6</ML>
+    <Il2Cpp>$(GameDir)\MelonLoader\Il2CppAssemblies</Il2Cpp>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(ML)\MelonLoader.dll" Private="false" />
+    <Reference Include="$(ML)\0Harmony.dll" Private="false" />
+    <Reference Include="$(ML)\Il2CppInterop.Runtime.dll" Private="false" />
+    <Reference Include="$(ML)\Il2CppInterop.Common.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2Cppmscorlib.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2CppSystem.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2CppBrokenArrow.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2CppNetworkCommon.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2CppDefaultEcs.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2CppVContainer.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2CppGalaxyCoreLib.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Il2CppSystem.Core.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Assembly-CSharp.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\UnityEngine.ImageConversionModule.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Unity.InputSystem.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\UnityEngine.UI.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\UnityEngine.IMGUIModule.dll" Private="false" />
+    <Reference Include="$(Il2Cpp)\UnityEngine.TextRenderingModule.dll" Private="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="icons\*.png" LogicalName="Tow.icons.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="models\*.obj" LogicalName="Tow.models.%(Filename)%(Extension)" />
+    <Compile Remove="art\**" />
+  </ItemGroup>
+  <Target Name="Deploy" AfterTargets="Build" Condition="'$(SkipDeploy)' != 'true'">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(GameDir)\Mods" />
+  </Target>
+</Project>
