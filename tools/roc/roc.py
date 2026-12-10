@@ -1097,7 +1097,9 @@ FUEL_SET = {'ROC Mirage 2000-5': {'Base': {'LoiteringTime': 360.0}}}
 # fire to 3,200". Card rate = 60 x HUDMultiplier (10) x mag / cycle, cycle = (100/20 - 1) x 1.0 + (100 - 5) x TimeBetweenShotsInBurst (no reload):
 # 0.1 s -> 4,444/min; 0.15526 s -> 3,200/min. Ground attack: own copy of the 20x102 mm round (295, shared by 25 aircraft), TargetType 25 (ground
 # position, helicopter, plane) + infantry 2 + vehicle 4 = 31. Made last in apply so no other ROC ID moves.
-M39_SHOT_GAP = 0.15526
+# Tim Gery 10 Dec 02:4x (#roc): "The rate of fire for the M39A2 cannon has been changed to 1500": cycle = 60 x 10 x 100 / 1500 = 40 s =
+# 4 x 1.0 + 95 x gap -> gap 0.378947 s (60,000 / (4 + 95 x 0.378947) = 1,500.0/min). Bursts of 20, 0.8-1.2 s between bursts, unchanged.
+M39_SHOT_GAP = 0.378947
 M39_AMMO = {'TargetType': 31}
 # Tim Gery 2 Dec 21:2x (#roc): "Add 250 kg of vehicle supplies to the CM32 and CM33", then "What I'm looking for is on-board resupply - something
 # like the CM34". The CM-34 resupplies through ability slot 3 = vanilla row 109 'Supply Light' (250 points; Full Load slot options). The CM-32 /
