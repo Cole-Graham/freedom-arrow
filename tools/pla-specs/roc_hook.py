@@ -93,9 +93,10 @@ def apply(t,g,ok,rec,recheck,version):
             # ROC Marine / Marine AT: T85 -> M320 under-barrel grenade launcher (Tim Gery 10 Dec 07:0x #roc): tools/roc/marine_m320_1210.py.
             _mm=importlib.util.spec_from_file_location('roc_marine_m320',ROC.with_name('marine_m320_1210.py'));mm=importlib.util.module_from_spec(_mm);_mm.loader.exec_module(mm)
             print('ROC MARINE M320 1210',mm.apply(t,g,ok,rec))
-            # CM-33: T74 main gun, T91 AGL second (Tim Gery 10 Dec 08:4x #roc): tools/roc/cm33_t74_primary_1210.py.
-            _cp3=importlib.util.spec_from_file_location('roc_cm33_t74',ROC.with_name('cm33_t74_primary_1210.py'));cp3=importlib.util.module_from_spec(_cp3);_cp3.loader.exec_module(cp3)
-            print('ROC CM-33 T74 PRIMARY 1210',cp3.apply(t,g,ok,rec))
+            # CM-33 T74-primary swap (ef8ef1f4) removed: Tim Gery 10 Dec 20:5x #roc asked for T91 primary, T74 secondary again (the base priorities).
+            # Guard: on the CM-33 station the T91 keeps the lower WeaponPriority (the game's active gun).
+            _tw=[r for r in t['TurretWeaponsJson'].values() if r and r['TurretId']==2900030];_pr={t['WeaponsJson'][r['WeaponId']]['HUDName'].strip():r['WeaponPriority'] for r in _tw}
+            ok(_pr.get('T91 40mm AGL',9)<_pr.get('T74',-1),('ROC CM-33 T91 primary, T74 secondary',_pr));print('ROC CM-33 T91 PRIMARY',_pr)
             # CM-34 AACV 30x173mm PABM IgnoreCover 0.15 (Tim Gery 10 Dec 09:1x #roc): tools/roc/pabm_cover_1210.py.
             _pc=importlib.util.spec_from_file_location('roc_pabm_cover',ROC.with_name('pabm_cover_1210.py'));pc=importlib.util.module_from_spec(_pc);_pc.loader.exec_module(pc)
             print('ROC PABM COVER 1210',pc.apply(t,g,ok,rec))
