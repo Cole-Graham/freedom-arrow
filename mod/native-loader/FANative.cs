@@ -11,7 +11,7 @@ using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.ResourceManagement.ResourceLocations;
 
-[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.1.4", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.1.5", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 
 namespace FANative;
@@ -34,7 +34,7 @@ public class Mod : MelonMod
     public override void OnInitializeMelon()
     {
         if (!Directory.Exists(NativeDir)) { LoggerInstance.Msg($"FANATIVE installed: no {NativeDir}; nothing to load"); step = Step.Off; return; }
-        LoggerInstance.Msg($"FANATIVE installed 0.1.4: catalogs from {NativeDir}, stand-in effect links (no Harmony patches)");
+        LoggerInstance.Msg($"FANATIVE installed 0.1.5: catalogs from {NativeDir}, stand-in effect links (no Harmony patches)");
     }
 
     // Addressables is set up by the game during its first scene; start a few seconds after the first scene loads.

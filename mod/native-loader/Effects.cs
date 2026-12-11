@@ -4,8 +4,8 @@
 // 586 "VFX is null in SpawnVFX" errors at unit death (SpawnVFX._data[].Data[].Vfx) and 39 TurretFly.ThrowTurret errors (its
 // DestroyedRenderers list names the vanilla renderers the builder removed).
 // Copy: the two AnimationHubs are walked side by side (same states, same order: one is a copy of the other). On each pair of behaviours of
-// the same type, every empty asset link on ours (GameObject that is not part of the stand-in, Material, other non-scene asset) takes the
-// stand-in's value, also inside nested data classes and arrays (by index). Links into the stand-in's own hierarchy (Transform, Renderer,
+// the same type, every empty effect-prefab link on ours (a public GameObject field or array that is not part of the stand-in) takes the
+// stand-in's value (0.1.5: GameObjects only, see Walk), also inside nested data classes and arrays (by index). Links into the stand-in's own hierarchy (Transform, Renderer,
 // bones) are never copied. Null entries leave TurretFly.DestroyedRenderers. Runs once per model, before any unit is made from it.
 using System.Reflection;
 using Il2CppInterop.Runtime.InteropTypes;
@@ -67,7 +67,9 @@ static class Effects
             var t = p.PropertyType;
             if (typeof(UnityEngine.Object).IsAssignableFrom(t))
             {
-                if (typeof(Component).IsAssignableFrom(t)) continue;           // scene links (Transform, Renderer, ...) stay ours
+                // 0.1.5: effect prefabs only. 0.1.4 also filled Material fields, which include runtime caches such as Tracks._left/_right:
+                // with a material set and no track renderer, Tracks.Move threw 3,879 NullReferenceExceptions in the 11 Dec 5v5.
+                if (t != typeof(GameObject) || p.Name.StartsWith("_")) continue;
                 var mine = p.GetValue(ours) as UnityEngine.Object; var src = p.GetValue(theirs) as UnityEngine.Object;
                 if (mine != null || src == null) continue;
                 if (src is GameObject g && g.transform.root == standinRoot) continue;   // a part of the stand-in itself
@@ -80,7 +82,7 @@ static class Effects
                 int sl = (int)t.GetProperty("Length")!.GetValue(sa)!; var item = t.GetProperty("Item")!;
                 if (typeof(UnityEngine.Object).IsAssignableFrom(e))
                 {
-                    if (typeof(Component).IsAssignableFrom(e)) continue;
+                    if (e != typeof(GameObject) || p.Name.StartsWith("_")) continue;
                     int ml = ma == null ? 0 : (int)t.GetProperty("Length")!.GetValue(ma)!;
                     bool empty = ml == 0 || Enumerable.Range(0, ml).All(i => item.GetValue(ma, new object[] { i }) == null);
                     if (!empty || sl == 0) continue;

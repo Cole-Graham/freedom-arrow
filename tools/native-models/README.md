@@ -43,9 +43,15 @@
 - Osama: "map effects from the stand ins to the new empty models". FANative 0.1.4 (`Effects.cs`, no Harmony patches): after our prefabs load, it loads each unit's vanilla stand-in once (`Native/<set>/standins.txt`, "<our address>\t<vanilla ModelFileName>", written by `native-test-install6.sh` from the backed-up rows) and keeps it loaded. The two AnimationHubs are walked side by side; every empty asset link on our behaviours (SpawnVFX effect prefabs, TurretFly death effects, materials) takes the stand-in's value. Links into the stand-in's own hierarchy are never copied. Null entries leave `TurretFly.DestroyedRenderers`.
 - PC, 10 Dec 23:54 (0.9.11-dev.29 test install): 370 stand-ins, 1,421 links copied, 96 missing turret renderers dropped, no error. Game memory in the menu 12.0 GB (stand-ins kept loaded). Not yet checked in a battle.
 
+## Full native test install, 11 Dec
+- Osama: "test the build that has all natively loaded models", "It needs to be built for release", "Animations can sit for now". `native-full-1211.sh` installs dev.6 + Models & music 0.2.162 on the PC, surveys all 358 FA models and builds the 177 static ones native (PLA 50, USRU 127 incl. ROC, holder layout); `native-anim-1211.sh` builds the 173 with moving parts static (flat) and installs all four sets. Result: 350 native, 15 left on FAModels (8 loadout-variant models, 7 hide-only or no-row entries).
+- FANative 0.1.5: 0.1.4 also filled Material fields; `Tracks._left/_right` then held a material with no track renderer and `Tracks.Move` threw 3,879 NullReferenceExceptions in a 5v5. Only public GameObject fields are copied now.
+- 5v5 Local Skirmish (Airbase_Skirmish, Large, Hard, 9 AI, all on China Armored SF), 0.1.5: 0 `VFX is null`, 0 `TurretFly`, 0 `Tracks` errors, 60 missile kills logged; 2 `RadioFuseHit` impact errors from ammo preset 57mm HE (ammo data, not models). Menu 11.8 GB, battle 14.4 GB working set. Sound checked only by the absence of audio errors in the log.
+
 ## Document change log
 - 2026-12-09 02:25 PST (America/Los_Angeles) — New page: native model pilot (CM-11 in the Armory).
 - 2026-12-09 20:40 PST (America/Los_Angeles) — Added the PLA plain set: mkpla, holder layout, shared-name rows, units without an Armory card.
 - 2026-12-09 23:00 PST (America/Los_Angeles) — Added the US/RU set, name-matched install and the per-material mesh merge.
 - 2026-12-10 01:50 PST (America/Los_Angeles) — Added static animated sets (PLA2/USRU2) and the native vs FAModels 5v5 results.
 - 2026-12-10 23:58 PST (America/Los_Angeles) — Added FANative 0.1.4 stand-in effect links and the first menu result.
+- 2026-12-11 04:40 PST (America/Los_Angeles) — Added the full native test install (350 models), FANative 0.1.5 and the 5v5 result.
