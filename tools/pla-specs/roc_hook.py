@@ -135,6 +135,10 @@ def apply(t,g,ok,rec,recheck,version):
                 _turn[_U[_u]['HUDName'].strip()]=sorted({_card(t['FlyPresetsJson'][t['MobilityJson'][m]['FlyPresetId']]) for m in _mb})
                 ok({t['MobilityJson'][m]['FlyPresetId'] for m in _mb}==_f16=={18},(_n,'turns like the F-16C',_mb))
             print('ROC JET TURN = F-16C',_card(t['FlyPresetsJson'][18]),_turn)
+            # ROCLT: M41D weapon-slot option +40 that swaps to its own unit on the M1A1 HC stand-in, M68E1 105 mm, 16 M900A1 + 20 M393A1, Very Good
+            # optics, road 80 / reverse 40 (Shawn1989 11 Dec 01:5x, Tim Gery 11 Dec 02:4x #roc): tools/roc/roclt_1211.py, after every other ROC row.
+            _lt=importlib.util.spec_from_file_location('roc_roclt',ROC.with_name('roclt_1211.py'));lt=importlib.util.module_from_spec(_lt);_lt.loader.exec_module(lt)
+            print('ROC ROCLT 1211',lt.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
