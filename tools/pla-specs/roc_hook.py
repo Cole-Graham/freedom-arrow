@@ -119,6 +119,9 @@ def apply(t,g,ok,rec,recheck,version):
             # F-CK-1 A MLU CAS package: 2x TC-1, 2x Qingyun FAE (ODAB-500 copy: 80 dmg, 200 m, high drag), 95 provisional (Tim Gery 10 Dec 10:2x #roc): tools/roc/fck1_cas_1210.py.
             _fc=importlib.util.spec_from_file_location('roc_fck1_cas',ROC.with_name('fck1_cas_1210.py'));fc=importlib.util.module_from_spec(_fc);_fc.loader.exec_module(fc)
             print('ROC F-CK-1 CAS 1210',fc.apply(t,g,ok,rec))
+            # CM-32 / CM-33 stations on the Dragoon turret prefab: T74 on its own coax point (Tim Gery 10 Dec 21:0x #roc): tools/roc/cm32_cm33_dragoon_1210.py.
+            _dg=importlib.util.spec_from_file_location('roc_cm3x_dragoon',ROC.with_name('cm32_cm33_dragoon_1210.py'));dg=importlib.util.module_from_spec(_dg);_dg.loader.exec_module(dg)
+            print('ROC CM-32/33 DRAGOON 1210',dg.apply(t,g,ok,rec))
             # F-CK-1 A MLU, F-CK-1 C, F-5E and Mirage 2000-5 turn like the F-16C (Tim Gery 10 Dec 20:5x #roc: "match that of the F-16"): their 600 m
             # turn presets (Mirage 5 Dec, F-5E 9 Dec, F-CK-1 10 Dec) are removed, so their own mobility rows keep the F-16's fly preset 18. Guard:
             # every mobility row of the four cards and of their options is on the F-16C's preset (card 2 x MaxSpeed x (1 + 1/tan MaxSpeedYaw)).
