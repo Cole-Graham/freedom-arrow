@@ -332,11 +332,16 @@ static class CardIcons
             {
                 var addr=name.Substring("FreedomArrow.icons.".Length,name.Length-"FreedomArrow.icons.".Length-4);
                 foreach(var suffix in new[]{"","_BASIC","_HOVER"})onDemand[addr+suffix]=name;
+                CardArt.Register(name,addr+"_BASIC",addr+"_HOVER");
             }
+        // Battle card cut-out and hover art (CardArt.cs, Lateralus 10 Dec 2026): every card picture with a mask gets its own _BASIC/_HOVER.
+        foreach(var (address,resource) in Icons)
+            // Black Eagle's portrait is a crop of a larger screenshot (Rect in Make), so it keeps the card picture.
+            if(address.EndsWith("_BASIC")&&resource!="FA_BLACK_EAGLE-Portrait.png")CardArt.Register("FreedomArrow.icons."+resource,address,address.Substring(0,address.Length-6)+"_HOVER");
         var seed=new HarmonyMethod(typeof(CardIcons),nameof(Seed));
         harmony.Patch(AccessTools.Method(typeof(IconsLoader),nameof(IconsLoader.LoadSprite)),prefix:seed);
         harmony.Patch(AccessTools.Method(typeof(IconsLoader),nameof(IconsLoader.LoadSpriteAsync)),prefix:seed);
-        MelonLogger.Msg($"FREEDOM_ARROW_CARD_ICONS installed: {Icons.Length} sprite addresses; 19 portraits, 10 right-facing cutouts, existing ground icons; {onDemand.Count/3} focolate cards on demand");
+        MelonLogger.Msg($"FREEDOM_ARROW_CARD_ICONS installed: {Icons.Length} sprite addresses; 19 portraits, 10 right-facing cutouts, existing ground icons; {onDemand.Count/3} focolate cards on demand; battle card cut-out/hover art for {CardArt.Variants/2} card pictures (CardArt.cs)");
     }
     public static void Seed(string __0)
     {
@@ -347,12 +352,19 @@ static class CardIcons
             if(cache==null)return;
             foreach(var (address,resource) in Icons)
             {
+                if(CardArt.Has(address))continue;   // built on demand below
                 // IconsLoader.Dispose can destroy cached sprites; make a new one when ours is gone.
                 if(!made.TryGetValue(resource,out var sprite)||sprite==null)made[resource]=sprite=Make(resource);
                 if(cache.TryGetValue(address,out var have)&&have!=null&&have.Pointer==sprite.Pointer)continue;
                 cache[address]=sprite;
             }
-            if(__0!=null&&onDemand.TryGetValue(__0,out var jpg))
+            if(CardArt.Has(__0))
+            {
+                var art=CardArt.Get(__0);
+                if(art!=null){if(!cache.TryGetValue(__0,out var was)||was==null||was.Pointer!=art.Pointer)cache[__0]=art;}
+                else Seed(__0);   // CardArt turned itself off: fall back to the card picture
+            }
+            else if(__0!=null&&onDemand.TryGetValue(__0,out var jpg))
             {
                 if(!made.TryGetValue(jpg,out var card)||card==null)
                 {

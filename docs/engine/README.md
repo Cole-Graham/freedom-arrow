@@ -47,6 +47,7 @@ prints any page missing from this list (Lateralus, 10 Dec 2026). Run it yourself
 - [SEAD targeting](sead-targeting.md): why SEAD fires at radars nobody has spotted.
 - [Spectator stats](spectator-stats.md): observer/replay player rows and FA's values.
 - [Weapon and loadout icons](weapon-hud-icons.md): 936x360, fill = solid white muzzle right, outline muzzle left (the game mirrors it), FA_PLA_ names only; checked every build.
+- [Battle unit card art](unit-card-art.md): `_BASIC` cut-out and `_HOVER` oval on the battle card; FA builds both from the card picture + a mask (CardArt.cs).
 - [Freedom Arrow settings tab](thirdparty-settings-tab.md): what FlatIncomeMod and TeamVoice put in the tab, and what FA trims.
 
 ## Document change log
