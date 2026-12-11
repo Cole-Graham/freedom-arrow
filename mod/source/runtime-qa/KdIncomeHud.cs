@@ -88,7 +88,9 @@ static class KdIncomeHud
         {
             var game = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance;
             var me = game?.GameSession?.CurrentPlayer; if (me == null) return;
-            TeamSide mine = me.TeamSide, other = mine == TeamSide.Alpha ? TeamSide.Bravo : TeamSide.Alpha;
+            // A replay viewer or spectator is on neither side; the list then shows Alpha on the left (friendly) and Bravo on the right (Lateralus 10 Dec
+            // 18:2x replay screenshot: Alpha's K/D was drawn on Bravo's title).
+            TeamSide mine = me.TeamSide == TeamSide.Bravo ? TeamSide.Bravo : TeamSide.Alpha, other = mine == TeamSide.Alpha ? TeamSide.Bravo : TeamSide.Alpha;
             Title(__instance._friendlyPlayersTitle, mine); Title(__instance._enemyPlayersTitle, other);
         }
         catch (Exception e) { Fail(e); }

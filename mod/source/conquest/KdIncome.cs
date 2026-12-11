@@ -83,6 +83,10 @@ public sealed partial class Prototype
                     foreach (var o in offlineLosses) if (o.Key != t.Key) destroyed[t.Key] = (destroyed.TryGetValue(t.Key, out var d) ? d : 0f) + o.Value;
                 }
             }
+            // Two-team games where one side has no stats under its players' IDs (AI bots in vs-AI games and replays, Lateralus 10 Dec 18:2x: the
+            // AI's K/D 0.75 got no bonus): that side's destroyed = the other side's lost, and its lost = the other side's destroyed.
+            foreach (var (a, b) in new[] { (TeamSide.Alpha, TeamSide.Bravo), (TeamSide.Bravo, TeamSide.Alpha) })
+                if (!lost.ContainsKey(a) && lost.TryGetValue(b, out var lb)) { lost[a] = destroyed.TryGetValue(b, out var db) ? db : 0f; destroyed[a] = lb; }
             KdState.Clear();
             foreach (var t in lost)
             {
