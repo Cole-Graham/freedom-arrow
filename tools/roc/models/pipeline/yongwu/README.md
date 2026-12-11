@@ -35,9 +35,14 @@ and 0.1 m rearward (0.3 m forward of the M60A3 ring). LENGTH 9.923: `finish_one.
 Yongwu 88,767 / 50,130 / 33,204 / 26,324 triangles; Yongwu v2 88,666 / 49,990 / 33,158 / 26,265. Hull within 1 mm of the M60A3 box.
 Three-view sheets: `threeview.py` (tv16_yw, tv16_ywv2), 9.68 m long with the gun, 3.65 m wide, 4.01 m high. Not yet seen in game.
 
+Then Tim Gery 11 Dec 09:5x: "Revert to the previous version and provide me with the three-view drawing." The 0.1 m forward step is undone:
+the models are `yw_v15` / `ywv2_v2` again (turret 95 %, 0.2 m rearward), LENGTH 9.723 (`finish_one.sh yongwu 9.723 91000 53000`,
+`finish_one.sh yongwu2 9.723 91000 53000`, merge_fams.py, stage_roc.py). Three-views tv15_yw / tv15_ywv2: 9.58 x 3.65 x 4.01 m.
+
 ## Document change log
 
 - 2026-12-11 07:3x PST (America/Los_Angeles): first version.
 - 2026-12-11 07:5x PST (America/Los_Angeles): added the Yongwu v2 model.
 - 2026-12-11 09:5x PST (America/Los_Angeles): turret 95 % and 0.2 m rearward on both versions.
 - 2026-12-11 09:5x PST (America/Los_Angeles): turret 0.1 m forward on both versions (net 0.1 m rearward); three-view sheets.
+- 2026-12-11 09:5x PST (America/Los_Angeles): reverted the 0.1 m forward step (Tim Gery); models are turret 95 %, 0.2 m rearward.

@@ -106,7 +106,7 @@ if os.path.isdir(ERA) and 'ROC CM-11' in models:
 # Tim Gery 11 Dec 07:4x: the Yongwu v2 option has its own model, roc-20261125/yongwu2 (his preview v2: turret 0.4 m forward, sight in the
 # turret front; turret 110 % with gun and RWS at original size, scale3.py; same camo, export, finish_one.sh yongwu2 10.300 91000 53000,
 # SLUG=yongwu2 OWN=11,12 TWIN= merge_fams.py).
-# Tim Gery 11 Dec 09:3x: both versions turret 95 % (gun and RWS original size) and 0.2 m rearward: pipeline/yongwu/scale5.py; then 09:4x 0.1 m forward (TS=1 DY=-0.1 scale5.py), LENGTH 9.923.
+# Tim Gery 11 Dec 09:3x: both versions turret 95 % (gun and RWS original size) and 0.2 m rearward: pipeline/yongwu/scale5.py, LENGTH 9.723 (a 09:4x 0.1 m forward step was reverted at 09:5x).
 _yv=[]
 for _sl,_opt in (('yongwu','ROC M60A3 Yongwu'),('yongwu2','ROC M60A3 Yongwu v2')):
     YW=H+'/'+_sl
