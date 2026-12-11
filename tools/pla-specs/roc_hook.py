@@ -140,7 +140,7 @@ def apply(t,g,ok,rec,recheck,version):
             _lt=importlib.util.spec_from_file_location('roc_roclt',ROC.with_name('roclt_1211.py'));lt=importlib.util.module_from_spec(_lt);_lt.loader.exec_module(lt)
             print('ROC ROCLT 1211',lt.apply(t,g,ok,rec))
             # Yongwu Project: M60A3 TTS turret-slot option +30 with the Cheetah 105 turret guns (manual XT112, M240, M2), 21 TC113 APFSDS + 42 canister,
-            # front 500 KE / 500 HEAT, M60A3 optics and speed (Tim Gery 11 Dec 04:29 + 07:2x #roc): tools/roc/yongwu_1211.py, after every other ROC row.
+            # front 500 KE / 700 HEAT, M60A3 optics and speed (Tim Gery 11 Dec 04:29 + 07:2x #roc): tools/roc/yongwu_1211.py, after every other ROC row.
             _yw=importlib.util.spec_from_file_location('roc_yongwu',ROC.with_name('yongwu_1211.py'));yw=importlib.util.module_from_spec(_yw);_yw.loader.exec_module(yw)
             print('ROC YONGWU 1211',yw.apply(t,g,ok,rec))
         recheck()

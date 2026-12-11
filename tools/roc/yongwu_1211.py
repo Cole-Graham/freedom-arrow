@@ -6,12 +6,13 @@ A second option in the M60A3 TTS turret slot (Custom_Slot_Unit_variant, beside t
 swap. The M60 stand-in (US_M60) already has the main gun, coax and cupola points, so the option picks a copy of the M60A3 main turret that carries
 the Cheetah 105's manual XT112 105 mm (4-5 s, no autoloader) and the M240 coax, and a copy of the cupola with the Cheetah's M2 in place of the M85.
 Option Cost = default + 30, so the card costs 30 more than the M60A3 TTS. Armour = a copy of the default option's armour with front 500 KE /
-500 HEAT. Optics, mobility, engine and smoke slots stay the M60A3's. Card name "Yongwu" (ReplaceUnitName). The visible model is the Yongwu
+700 HEAT (07:4x; first 500 / 500). Optics, mobility, engine and smoke slots stay the M60A3's. Card name "Yongwu" (ReplaceUnitName). The visible model is the Yongwu
 variant in tools/roc/models/roc-models.json (option name below). Runs after every other ROC row."""
 CARD, CHEETAH = 'ROC M60A3 TTS', 'ROC Cheetah 105'
 NAME, HUD, PLUS = 'ROC M60A3 Yongwu', 'Yongwu', 30
 ROUNDS = {'TC113 105mm APFSDS': 21, 'TC113 105mm Canister': 42}
-ARMOR = {'KinArmorFront': 500, 'HeatArmorFront': 500}
+# Tim Gery 11 Dec 07:4x #roc: "Change the front armor to 500 KE / 700 HEAT" (was 500 / 500).
+ARMOR = {'KinArmorFront': 500, 'HeatArmorFront': 700}
 M85, M2 = 83, 18
 
 
