@@ -90,6 +90,7 @@ public class Runtime : MelonMod
         GroundAaLog.LateUpdate();
         GroundAaLog.Flush();
         SupplyStealth.LateUpdate();
+        QuietSpotted.LateUpdate();
         PlayableBorders.Update();
         MinimapContrast.LateUpdate();   // Osama 5 Dec 2026: higher-contrast play-area minimap (MinimapContrast.cs)
         MinimapSize.LateUpdate();   // Osama 5 Dec 2026: minimap 100/150/200 % (MinimapSize.cs)
@@ -121,6 +122,7 @@ public class Runtime : MelonMod
         Dazzler.SceneChanged();
         PlaneSale.SceneChanged();
         KdIncomeHud.SceneChanged();
+        QuietSpotted.SceneChanged();
         LosStealthPicker.SceneChanged();
         BuildingLedger.SceneChanged();
         ServerMoney.SceneChanged();
@@ -329,6 +331,7 @@ public class Runtime : MelonMod
             DiagnosticLog.Write("supply_bind_failed",new{error=e.ToString()});
             MelonLogger.Error("FREEDOM_ARROW_SUPPLY_STEALTH_FAILED: not installed; caches keep stealth 1.0. "+e);
         }
+        try { QuietSpotted.Install(); } catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_QUIET_SPOTTED_FAILED install: " + e.Message); }
         try { CardIcons.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_CARD_ICONS_FAILED: not installed; vanilla card icons. "+e.Message); }
         try { ChinaUi.Install(HarmonyInstance); }
