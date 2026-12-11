@@ -51,6 +51,7 @@ prints any page missing from this list (Lateralus, 10 Dec 2026). Run it yourself
 - [Weapon and loadout icons](weapon-hud-icons.md): 936x360, fill = solid white muzzle right, outline muzzle left (the game mirrors it), FA_PLA_ names only; checked every build.
 - [Battle unit card art](unit-card-art.md): `_BASIC` cut-out and `_HOVER` oval on the battle card; FA builds both from the card picture + a mask (CardArt.cs).
 - [Freedom Arrow settings tab](thirdparty-settings-tab.md): what FlatIncomeMod and TeamVoice put in the tab, and what FA trims.
+- [Zone value labels](zone-labels.md): FA's "+N" zone values, drawn as game UI under the game's canvases, level with the zone icon (`ObjectiveZoneScript.LabelInstance`).
 
 ## Document change log
 

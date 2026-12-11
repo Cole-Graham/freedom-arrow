@@ -498,6 +498,7 @@ public sealed partial class Prototype
         DeployPanelFrame();
         StateFrame();
         CombatFrame();
+        try{ZoneLabels.Frame();}catch{}
         EconomyFrame();
         DispatchPendingEnding();
         if(uiSnapshot!=null&&uiSnapshot.Panel==null){uiEnabled=false;RestoreNativeUi();}

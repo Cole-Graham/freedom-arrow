@@ -503,26 +503,20 @@ public sealed partial class Prototype
             return result;
         }
         const float IconHeight=75,IconClearance=0.9f;
-        // Draws each zone's value beside its icon. Returns the number drawn, or -1 with no camera.
+        // Places each zone's value beside its icon (ZoneLabels.cs, game UI under every game canvas). Returns the number placed, or -1 with no camera.
         public int DrawWeights(string map,Settings config,GUIStyle style)
         {
             var camera=Camera.main;if(camera==null)return -1;
             if(Zones==null)return 0;
             int drawn=0;
-            float h=style.fontSize*1.6f,w=h*3;
+            float size=style.fontSize;
             foreach(var zone in Zones)
             {
                 if(zone?.Data==null)continue;
-                // The zone icon floats above the zone centre on a stick. Sit to its right.
+                // Old spot, kept for a zone whose icon object is not found: right of a point 75 units above the zone centre.
                 var screen=camera.WorldToScreenPoint(zone.transform.position+Vector3.up*IconHeight);
-                if(screen.z<=0)continue;
-                float x=screen.x,y=Screen.height-screen.y;
-                if(x<0||x>Screen.width||y<0||y>Screen.height)continue;
-                string label=config.ZoneLabel(map,zone.Data.UID);
-                // A shadow keeps it readable on any terrain.
-                float left=x+h*IconClearance;
-                GUI.contentColor=Color.black;GUI.Label(new Rect(left+1,y-h/2+1,w,h),label,style);
-                GUI.contentColor=Color.white;GUI.Label(new Rect(left,y-h/2,w,h),label,style);
+                if(screen.z<=0||screen.x<0||screen.x>Screen.width||screen.y<0||screen.y>Screen.height){ZoneLabels.Skip(zone);continue;}
+                ZoneLabels.Place(zone,camera,config.ZoneLabel(map,zone.Data.UID),size,new Vector2(screen.x+size*1.6f*IconClearance,screen.y));
                 drawn++;
             }
             return drawn;
