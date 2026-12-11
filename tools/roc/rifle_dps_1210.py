@@ -1,7 +1,9 @@
 """T91K1 and T-112 DPS 0.45 -> 0.4 a second, rate of fire unchanged (Tim Gery 10 Dec 2026 09:5x #roc: "Without altering the rate of fire: Change
 the DPS of the T91K1 to 0.4/s. Change the DPS of the T112 to 0.4/s."). As rifle_damage_1209.py: DPS = damage x real rate / 60, real rate =
-60 x mag / ((mag - 1) x shot gap + reload). Only Damage on each gun's own ROC round (2900032 / 2900033, no other gun) changes."""
-DPS = {'T91K1': 0.4, 'T-112': 0.4}
+60 x mag / ((mag - 1) x shot gap + reload). Only Damage on each gun's own ROC round (2900032 / 2900033, no other gun) changes.
+T65K2 DPS 0.25 -> 0.2 a second, rate of fire unchanged (Tim Gery 11 Dec 2026 03:0x #roc: "Without changing the rate of fire, reduce the
+damage of the T65K2 to 0.2/s"); same rule, its own ROC round."""
+DPS = {'T91K1': 0.4, 'T-112': 0.4, 'T65K2': 0.2}
 
 
 def apply(t, g, ok, rec):
