@@ -48,6 +48,14 @@
 - FANative 0.1.5: 0.1.4 also filled Material fields; `Tracks._left/_right` then held a material with no track renderer and `Tracks.Move` threw 3,879 NullReferenceExceptions in a 5v5. Only public GameObject fields are copied now.
 - 5v5 Local Skirmish (Airbase_Skirmish, Large, Hard, 9 AI, all on China Armored SF), 0.1.5: 0 `VFX is null`, 0 `TurretFly`, 0 `Tracks` errors, 60 missile kills logged; 2 `RadioFuseHit` impact errors from ammo preset 57mm HE (ammo data, not models). Menu 11.8 GB, battle 14.4 GB working set. Sound checked only by the absence of audio errors in the log.
 
+## Effects by name, nothing loaded at startup (FANative 0.2.0, 11 Dec)
+- Lateralus: "Let's ship option 1 for the open beta" (borrow vanilla effects by name; no stand-in models at runtime).
+- Vanilla effects are VFX Graph assets. The rip can't rebuild them, and every effect link in the ripped prefabs is a placeholder, so our build can't carry them.
+- **Map mode** (build tooling only): with `UserData/FreedomArrow/Native/make-effect-map.txt` present, FANative loads every model and stand-in at the menu as 0.1.x did. It then writes `effects.tsv` ("<model>\t<link path>\t<effect>", 1,220 links for 344 models) and `effect-sources.tsv` (26 effects from 9 vanilla models). Ship both files with the native sets.
+- **Normal play:** at the menu FANative registers the catalogs and loads the 9 vanilla source models (kept loaded), taking the 26 effects from them. `<name>.prefab` and the bare name are not Addressables keys, and the game opens its effect bundle only together with a vanilla unit. No FA model is loaded at startup.
+- **Hook** (needs a pass from Osama or Lateralus): one Harmony postfix on `UnitModelBuilder.InjectWeaponSettings(GameObject, SettingsService)`. `InstantiateObject` calls it on every new unit model, right after the copy is made and before the animations and effects are set up (the call sits at 0x3B138D in build 27085931). `InitAnimations` itself is inlined (0 direct callers), so it can't be hooked. For `FA_`/`FAM_` models only, the hook puts the materials on HDRP/Lit (once per material) and fills the effect links by path.
+- PC, 11 Dec, measured: menu RSS 6.6 GB (0.1.5: about 12 GB; FAModels: 6.1 GB). All 26 effects loaded.
+
 ## Document change log
 - 2026-12-09 02:25 PST (America/Los_Angeles) — New page: native model pilot (CM-11 in the Armory).
 - 2026-12-09 20:40 PST (America/Los_Angeles) — Added the PLA plain set: mkpla, holder layout, shared-name rows, units without an Armory card.
@@ -55,3 +63,4 @@
 - 2026-12-10 01:50 PST (America/Los_Angeles) — Added static animated sets (PLA2/USRU2) and the native vs FAModels 5v5 results.
 - 2026-12-10 23:58 PST (America/Los_Angeles) — Added FANative 0.1.4 stand-in effect links and the first menu result.
 - 2026-12-11 04:40 PST (America/Los_Angeles) — Added the full native test install (350 models), FANative 0.1.5 and the 5v5 result.
+- 2026-12-11 15:05 PST (America/Los_Angeles) — FANative 0.2.0: effects by name via 9 vanilla source models, InjectWeaponSettings hook, no startup model load; menu 6.6 GB.

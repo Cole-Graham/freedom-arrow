@@ -2,48 +2,103 @@
 // "in the next dev build, lets try to do it with the Taiwan units"). The models are Unity prefabs in our own Addressables catalog
 // (built with Unity 6000.3.24f1 + Addressables 2.9.1, the game's versions; source in tools/native-models). Each unit row's ModelFileName
 // names our address, and the game loads, draws and frees the model itself through UnitModelBuilder.GetObjectReference.
-// This mod only registers the catalogs with the game's Addressables and gives our materials the game's own HDRP/Lit shader.
-// No Harmony patches. Logs: install, each catalog, each prefab, first error (then it stops), all prefixed "FANATIVE".
+// 0.2.0 (Lateralus 11 Dec 2026: "Let's ship option 1 for the open beta"): nothing is loaded at startup any more (0.1.x loaded all 350
+// models and 370 vanilla stand-ins and kept them: 12 GB in the menu). At the main menu this mod registers our catalogs and loads the few
+// vanilla effects our models borrow, by name (effects.tsv). When the game makes a unit from one of our models, one Harmony postfix on
+// UnitModelBuilder.InjectWeaponSettings (called on every new unit model, right after it is made and before its effects and animations
+// are set up) gives our materials the game's HDRP/Lit shader (once per material) and fills the model's effect links by name.
+// Map mode (build tooling only, UserData/FreedomArrow/Native/make-effect-map.txt present): the 0.1.x startup load, plus effects.tsv
+// written from the stand-ins. Logs: install, each catalog, effects, the hook's first 5 actions, first error (then it stops), "FANATIVE".
+using HarmonyLib;
 using MelonLoader;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
-using UnityEngine.ResourceManagement.ResourceLocations;
 
-[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.1.6", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.2.0", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 
 namespace FANative;
 
 public class Mod : MelonMod
 {
-    // <game>/UserData/FreedomArrow/Native/<set>/catalog_fa_<set>.bin; each set is one Addressables build (ROC first).
+    // <game>/UserData/FreedomArrow/Native/<set>/catalog_fa_<set>.bin; each set is one Addressables build.
     static string NativeDir => Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FreedomArrow", "Native");
-    enum Step { Wait, Catalogs, Prefabs, Effects, Done, Off }
+    static string EffectsFile => Path.Combine(NativeDir, "effects.tsv");
+    enum Step { Wait, Catalogs, Effects, Prefabs, StandIns, Done, Off }
     Step step = Step.Wait;
+    float startAt; bool mapMode;
     readonly List<(string set, AsyncOperationHandle<UnityEngine.AddressableAssets.ResourceLocators.IResourceLocator> h)> catalogs = new();
+
+    // Normal play: model name -> (link path -> effect name), and effect name -> loaded effect prefab (held for the session).
+    static readonly Dictionary<string, Dictionary<string, string>> links = new();
+    static readonly Dictionary<string, GameObject> effects = new();
+
+    // Map mode only.
     readonly List<(string key, AsyncOperationHandle<GameObject> h)> prefabs = new();
-    readonly List<AsyncOperationHandle<GameObject>> keep = new();   // held for the session so patched materials stay loaded
-    float startAt; bool logged1, logged2;
-    readonly List<string> fxMap = new();   // 0.1.6: "<our prefab>\t<stand-in>\t<behaviour.field>\t<effect name>"
-    // 0.1.4 (Osama 10 Dec 23:1x: "map effects from the stand ins to the new empty models"): standins.txt beside each catalog,
-    // "<our address>\t<vanilla ModelFileName>", written by the install. The stand-in is loaded once and kept, and its effect links are
-    // copied onto our prefab before the game makes any unit from it.
     readonly List<(string key, GameObject ours, AsyncOperationHandle<GameObject> h)> standins = new();
+
+    static MelonLogger.Instance log = null!;
+    static bool hookOff; static int hookActs; static Shader lit;
+    static readonly HashSet<int> litDone = new();
 
     public override void OnInitializeMelon()
     {
-        if (!Directory.Exists(NativeDir)) { LoggerInstance.Msg($"FANATIVE installed: no {NativeDir}; nothing to load"); step = Step.Off; return; }
-        LoggerInstance.Msg($"FANATIVE installed 0.1.6: catalogs from {NativeDir}, stand-in effect links (no Harmony patches)");
+        log = LoggerInstance;
+        if (!Directory.Exists(NativeDir)) { log.Msg($"FANATIVE installed: no {NativeDir}; nothing to load"); step = Step.Off; return; }
+        mapMode = File.Exists(Path.Combine(NativeDir, "make-effect-map.txt"));
+        if (mapMode) { log.Msg($"FANATIVE installed 0.2.0 MAP MODE: loads every model and stand-in at the menu and writes {EffectsFile}; no hook"); return; }
+        var m = AccessTools.Method(typeof(Il2CppBrokenArrow.Client.Ecs.Spawn.UnitModelBuilder), "InjectWeaponSettings");
+        if (m == null) { log.Error("FANATIVE hook FAILED: UnitModelBuilder.InjectWeaponSettings not found; models keep the build's shader and have no effects"); return; }
+        try
+        {
+            HarmonyInstance.Patch(m, postfix: new HarmonyMethod(typeof(Mod).GetMethod(nameof(AfterInject), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
+            log.Msg("FANATIVE installed 0.2.0: catalogs + effects by name at the menu; hook installed: postfix on " +
+                    "BrokenArrow.Client.Ecs.Spawn.UnitModelBuilder.InjectWeaponSettings(GameObject, SettingsService) (runs for every new unit model; acts only on FA native models)");
+        }
+        catch (Exception ex) { log.Error($"FANATIVE hook FAILED on UnitModelBuilder.InjectWeaponSettings: {ex.Message}"); }
     }
 
-    // Addressables is set up by the game during its first scene; start a few seconds after the first scene loads.
+    // Addressables is set up by the game during its first scene; start a few seconds after the main menu scene is up.
     public override void OnSceneWasInitialized(int buildIndex, string sceneName)
     {
-        LoggerInstance.Msg($"FANATIVE scene {sceneName} ({buildIndex})");
-        // 0.1.1: start once the main menu scene is up (0.1.0 started 3 s after the first scene and the game closed during the catalog load).
         if (step == Step.Wait && startAt == 0 && sceneName.Contains("Hangar")) startAt = Time.realtimeSinceStartup + 5f;
+    }
+
+    // The hook. modelRoot is the new unit model (a copy of the prefab named "<prefab>(Clone)"); vanilla models return at the name check.
+    static void AfterInject(GameObject modelRoot)
+    {
+        if (hookOff || modelRoot == null) return;
+        try
+        {
+            var name = modelRoot.name; if (name.EndsWith("(Clone)")) name = name[..^7];
+            bool ours = name.StartsWith("FA_") || name.StartsWith("FAM_");
+            if (!ours) return;
+            int mats = 0;
+            lit ??= Shader.Find("HDRP/Lit");
+            foreach (var r in modelRoot.GetComponentsInChildren<Renderer>(true))
+                foreach (var mt in r.sharedMaterials)
+                {
+                    if (mt == null || !litDone.Add(mt.GetInstanceID())) continue;
+                    // 0.1.3: keywords set by the build editor can name a variant the game's HDRP/Lit does not ship (magenta glass): clear them
+                    // and let HDRP set them again from the material's own properties and textures. Materials are shared with the prefab, so
+                    // this runs once per material.
+                    mt.shader = lit; mt.shaderKeywords = new Il2CppStringArray(0);
+                    UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(mt); mats++;
+                }
+            int set = 0, dead = 0, missing = 0;
+            if (links.TryGetValue(name, out var want))
+            {
+                var fx = new Dictionary<string, GameObject>();
+                foreach (var (path, e) in want) if (effects.TryGetValue(e, out var g)) fx[path] = g; else missing++;
+                (set, dead) = Effects.Fill(modelRoot, fx);
+            }
+            if (++hookActs <= 5 || missing > 0 && hookActs <= 50)
+                log.Msg($"FANATIVE hook: {name}: {mats} material(s) put on HDRP/Lit, {set} effect link(s) set, {dead} missing turret renderer(s) dropped" +
+                        (missing > 0 ? $", {missing} effect(s) not loaded yet" : ""));
+        }
+        catch (Exception ex) { hookOff = true; log.Error($"FANATIVE hook first error, hook turned off: {ex}"); }
     }
 
     public override void OnUpdate()
@@ -57,90 +112,127 @@ public class Mod : MelonMod
                     foreach (var dir in Directory.GetDirectories(NativeDir))
                         foreach (var cat in Directory.GetFiles(dir, "catalog_*.bin"))
                         {
-                            LoggerInstance.Msg($"FANATIVE catalog {Path.GetFileName(dir)}: calling LoadContentCatalogAsync");
-                            var h = Addressables.LoadContentCatalogAsync(cat, false, null);
-                            catalogs.Add((Path.GetFileName(dir), h));
-                            LoggerInstance.Msg($"FANATIVE catalog {Path.GetFileName(dir)}: loading {cat}");
+                            catalogs.Add((Path.GetFileName(dir), Addressables.LoadContentCatalogAsync(cat, false, null)));
+                            log.Msg($"FANATIVE catalog {Path.GetFileName(dir)}: loading {cat}");
                         }
-                    step = catalogs.Count > 0 ? Step.Catalogs : Step.Done;
+                    step = Step.Catalogs;
                     break;
                 case Step.Catalogs:
-                    if (!logged1) { logged1 = true; LoggerInstance.Msg("FANATIVE checking catalog handles"); }
                     if (catalogs.Any(c => !c.h.IsDone)) return;
-                    LoggerInstance.Msg("FANATIVE catalog handles done");
                     foreach (var (set, h) in catalogs)
-                    {
-                        if (h.Status != AsyncOperationStatus.Succeeded) { LoggerInstance.Warning($"FANATIVE catalog {set}: FAILED {h.OperationException?.Message}"); continue; }
-                        LoggerInstance.Msg($"FANATIVE catalog {set}: status {h.Status}");
-                        var loc = h.Result; int n = 0;
-                        LoggerInstance.Msg($"FANATIVE catalog {set}: locator {loc?.LocatorId}");
-                        // 0.1.2: addresses come from addresses.txt beside the catalog (written by the build). Walking loc.Keys through
-                        // Il2CppInterop closed the game natively in 0.1.1 (9 Dec 02:14, right after "locator").
-                        var list = Path.Combine(NativeDir, set, "addresses.txt");
-                        foreach (var key in File.Exists(list) ? File.ReadAllLines(list).Select(x => x.Trim()).Where(x => x.StartsWith("FA/")) : Enumerable.Empty<string>())
-                        { prefabs.Add((key, Addressables.LoadAssetAsync<GameObject>(key))); n++; }
-                        LoggerInstance.Msg($"FANATIVE catalog {set}: loaded ({loc.LocatorId}), {n} model address(es)");
-                    }
-                    step = Step.Prefabs;
-                    break;
-                case Step.Prefabs:
-                    if (!logged2) { logged2 = true; LoggerInstance.Msg($"FANATIVE waiting for {prefabs.Count} model(s)"); }
-                    if (prefabs.Any(p => !p.h.IsDone)) return;
-                    LoggerInstance.Msg("FANATIVE models loaded; fixing materials");
-                    var lit = Shader.Find("HDRP/Lit");
-                    foreach (var (key, h) in prefabs)
-                    {
-                        if (h.Status != AsyncOperationStatus.Succeeded || h.Result == null) { LoggerInstance.Warning($"FANATIVE {key}: load FAILED {h.OperationException?.Message}"); continue; }
-                        int mats = 0, ok = 0;
-                        foreach (var r in h.Result.GetComponentsInChildren<Renderer>(true))
-                            foreach (var m in r.sharedMaterials)
-                            {
-                                if (m == null) continue;
-                                // 0.1.3: keywords set by the build editor can name a variant the game's HDRP/Lit does not ship (magenta glass, 9 Dec Armory
-                                // test): clear them and let HDRP set them again from the material's own properties and textures.
-                                m.shader = lit; m.shaderKeywords = new Il2CppStringArray(0); mats++;
-                                if (UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(m)) ok++;
-                            }
-                        keep.Add(h);
-                        LoggerInstance.Msg($"FANATIVE {key}: ready, {h.Result.GetComponentsInChildren<Renderer>(true).Length} renderer(s), {mats} material(s) on the game's HDRP/Lit ({ok} validated)");
-                    }
-                    foreach (var dir in Directory.GetDirectories(NativeDir))
-                    {
-                        var map = Path.Combine(dir, "standins.txt"); if (!File.Exists(map)) continue;
-                        foreach (var line in File.ReadAllLines(map))
-                        {
-                            var f = line.Split('\t'); if (f.Length != 2) continue;
-                            var ours = prefabs.FirstOrDefault(p => p.key == f[0].Trim());
-                            if (ours.key == null || ours.h.Status != AsyncOperationStatus.Succeeded || ours.h.Result == null) continue;
-                            standins.Add((f[1].Trim(), ours.h.Result, Addressables.LoadAssetAsync<GameObject>(f[1].Trim())));
-                        }
-                    }
-                    LoggerInstance.Msg($"FANATIVE {keep.Count} model(s) ready; loading {standins.Count} stand-in(s) for effect links");
-                    step = Step.Effects;
+                        if (h.Status != AsyncOperationStatus.Succeeded) log.Warning($"FANATIVE catalog {set}: FAILED {h.OperationException?.Message}");
+                        else log.Msg($"FANATIVE catalog {set}: loaded");
+                    if (mapMode) { StartMap(); step = Step.Prefabs; break; }
+                    StartEffects(); step = Step.Effects;
                     break;
                 case Step.Effects:
+                    if (sources.Any(e => !e.h.IsDone)) return;
+                    FinishEffects();
+                    break;
+                case Step.Prefabs:
+                    if (prefabs.Any(p => !p.h.IsDone)) return;
+                    StartStandIns(); step = Step.StandIns;
+                    break;
+                case Step.StandIns:
                     if (standins.Any(s => !s.h.IsDone)) return;
-                    int done = 0, links = 0, dead = 0;
-                    foreach (var (sk, ours, h) in standins)
-                    {
-                        if (h.Status != AsyncOperationStatus.Succeeded || h.Result == null) { LoggerInstance.Warning($"FANATIVE effects {ours.name}: stand-in {sk} did not load {h.OperationException?.Message}"); continue; }
-                        keep.Add(h);
-                        Effects.Names.Clear();
-                        var (l, d) = Effects.Copy(ours, h.Result); links += l; dead += d; done++;
-                        foreach (var nm in Effects.Names) fxMap.Add($"{ours.name}\t{sk}\t{nm}");
-                        if (done <= 5) LoggerInstance.Msg($"FANATIVE effects {ours.name} <- {sk}: {l} link(s) copied, {d} missing turret renderer(s) dropped");
-                    }
-                    step = Step.Done;
-                    try { File.WriteAllLines(Path.Combine(NativeDir, "effect-map.tsv"), fxMap); LoggerInstance.Msg($"FANATIVE effect map: {fxMap.Count} line(s) in effect-map.tsv"); }
-                    catch (Exception ex) { LoggerInstance.Warning($"FANATIVE effect map not written: {ex.Message}"); }
-                    LoggerInstance.Msg($"FANATIVE done: {keep.Count - done} model(s) ready; effects from {done} stand-in(s): {links} link(s) copied, {dead} missing turret renderer(s) dropped");
+                    WriteMap(); step = Step.Done;
                     break;
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) { log.Error($"FANATIVE first error, turning off: {ex}"); step = Step.Off; }
+    }
+
+    // effects.tsv: "<model name>\t<link path>\t<effect name>", one line per link. effect-sources.tsv: "<effect name>\t<vanilla model>",
+    // the few vanilla models that together link every effect (9 on 11 Dec, against 370 stand-ins in 0.1.x). Both written in map mode.
+    // The effects are not Addressables entries of their own ("<name>.prefab" and the bare name failed, PC 11 Dec 14:33) and the game
+    // opens its effect bundle only with a vanilla unit, so the effects are taken from these vanilla models, which stay loaded.
+    static string SourcesFile => Path.Combine(NativeDir, "effect-sources.tsv");
+    readonly List<(string key, AsyncOperationHandle<GameObject> h)> sources = new();
+    readonly HashSet<string> wanted = new();
+    void StartEffects()
+    {
+        if (!File.Exists(EffectsFile) || !File.Exists(SourcesFile)) { log.Warning($"FANATIVE no {EffectsFile} or {SourcesFile}: native models get no death or fire effects"); return; }
+        foreach (var line in File.ReadAllLines(EffectsFile))
         {
-            LoggerInstance.Error($"FANATIVE first error, turning off: {ex}");
-            step = Step.Off;
+            var f = line.Split('\t'); if (f.Length != 3 || f[2].Length == 0) continue;
+            if (!links.TryGetValue(f[0], out var d)) links[f[0]] = d = new();
+            d[f[1]] = f[2]; wanted.Add(f[2]);
         }
+        var keys = new HashSet<string>();
+        foreach (var line in File.ReadAllLines(SourcesFile)) { var f = line.Split('\t'); if (f.Length == 2) keys.Add(f[1].Trim()); }
+        foreach (var k in keys) sources.Add((k, Addressables.LoadAssetAsync<GameObject>(k)));
+        log.Msg($"FANATIVE effects: {links.Count} model(s), {links.Values.Sum(d => d.Count)} link(s), {wanted.Count} vanilla effect(s) from {sources.Count} vanilla model(s)");
+    }
+
+    void FinishEffects()
+    {
+        foreach (var (k, h) in sources)
+        {
+            if (h.Status != AsyncOperationStatus.Succeeded || h.Result == null) { log.Warning($"FANATIVE effects: vanilla model {k} did not load"); continue; }
+            Effects.Collect(h.Result, wanted, effects);
+        }
+        foreach (var w in wanted) if (!effects.ContainsKey(w)) log.Warning($"FANATIVE effect {w}: not found; models that use it have no such effect");
+        step = Step.Done;
+        log.Msg($"FANATIVE effects ready: {effects.Count} of {wanted.Count} vanilla effect(s), held with {sources.Count} vanilla model(s); no FA models loaded at startup");
+    }
+
+    void StartMap()
+    {
+        foreach (var dir in Directory.GetDirectories(NativeDir))
+        {
+            var list = Path.Combine(dir, "addresses.txt");
+            if (File.Exists(list)) foreach (var key in File.ReadAllLines(list).Select(x => x.Trim()).Where(x => x.StartsWith("FA/")))
+                prefabs.Add((key, Addressables.LoadAssetAsync<GameObject>(key)));
+        }
+        log.Msg($"FANATIVE map: loading {prefabs.Count} model(s)");
+    }
+
+    void StartStandIns()
+    {
+        foreach (var dir in Directory.GetDirectories(NativeDir))
+        {
+            var map = Path.Combine(dir, "standins.txt"); if (!File.Exists(map)) continue;
+            foreach (var line in File.ReadAllLines(map))
+            {
+                var f = line.Split('\t'); if (f.Length != 2) continue;
+                var ours = prefabs.FirstOrDefault(p => p.key == f[0].Trim());
+                if (ours.key == null || ours.h.Status != AsyncOperationStatus.Succeeded || ours.h.Result == null) continue;
+                standins.Add((f[1].Trim(), ours.h.Result, Addressables.LoadAssetAsync<GameObject>(f[1].Trim())));
+            }
+        }
+        log.Msg($"FANATIVE map: loading {standins.Count} stand-in(s)");
+    }
+
+    void WriteMap()
+    {
+        var lines = new List<string>(); int models = 0;
+        foreach (var (sk, ours, h) in standins)
+        {
+            if (h.Status != AsyncOperationStatus.Succeeded || h.Result == null) { log.Warning($"FANATIVE map {ours.name}: stand-in {sk} did not load"); continue; }
+            var rec = Effects.Record(ours, h.Result); models++;
+            lines.AddRange(rec.Select(r => $"{ours.name}\t{r}"));
+        }
+        File.WriteAllLines(EffectsFile, lines);
+        // Fewest vanilla models that link every effect (greedy): written to effect-sources.tsv.
+        var has = new Dictionary<string, HashSet<string>>();
+        foreach (var (sk, ours, h) in standins)
+        {
+            if (h.Status != AsyncOperationStatus.Succeeded || h.Result == null) continue;
+            if (!has.TryGetValue(sk, out var hs)) has[sk] = hs = new();
+            foreach (var r in Effects.Record(ours, h.Result)) hs.Add(r.Split('\t')[1]);
+        }
+        var need = new HashSet<string>(); foreach (var hs in has.Values) need.UnionWith(hs);
+        var src = new List<string>(); int used = 0;
+        while (need.Count > 0)
+        {
+            string bestKey = null; int bestN = 0;
+            foreach (var kv in has) { int c = 0; foreach (var e in kv.Value) if (need.Contains(e)) c++; if (c > bestN) { bestN = c; bestKey = kv.Key; } }
+            if (bestKey == null) break;
+            used++;
+            foreach (var e in has[bestKey]) if (need.Remove(e)) src.Add($"{e}\t{bestKey}");
+        }
+        File.WriteAllLines(SourcesFile, src);
+        log.Msg($"FANATIVE map: {src.Count} effect(s) from {used} vanilla model(s) written to {SourcesFile}");
+        log.Msg($"FANATIVE map: {lines.Count} link(s) from {models} model(s) written to {EffectsFile}");
     }
 }
