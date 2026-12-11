@@ -21,7 +21,9 @@ GUN = {'old': 'M68A2 105mm', 'Name': 'ROC MainGun 105 Cheetah XT112', 'HUDName':
 # Tim Gery 9 Dec 04:1x (#roc): "The M900A1 round for the Cheetah 105 has been renamed the TC113 105mm APFSDS" (was 'XT112 105mm APFSDS').
 APFSDS = {'old': 'M900A1 APFSDS', 'Name': 'ROC Round 105 Cheetah TC113 APFSDS', 'HUDName': 'TC113 105mm APFSDS',
           # Tim Gery 10 Dec 02:2x (#roc): "Adjust the penetration values for the TC113 105mm APFSDS to 450mm at close range and 400mm at long range" (was 400 / 350).
-          'PenetrationAtMinRange': 450.0, 'PenetrationAtGroundRange': 400.0}
+          # Tim Gery 11 Dec 03:5x (#roc): "The penetration of the TC113 APFSDS ammunition for the Cheetah 105 has been changed to 375mm (long
+          # range) and 425mm (short range)" (was 450 / 400).
+          'PenetrationAtMinRange': 425.0, 'PenetrationAtGroundRange': 375.0}
 # Tim Gery 9 Dec 04:2x (#roc): "Added TC113 105mm Canister / Range: 800 meters / Capable of engaging infantry and vehicles / Armor penetration:
 # 30mm / Damage: 16 / Resupply time: Same as M393A1 HESH / Resupply weight: Same as M393A1 HESH. Replace the M393A1 HESH on the Cheetah 105".
 # Own copy of the HESH round (shared with the Stryker MGS): GroundRange 400 raw = 800 m on the card (card metres = raw x 2), penetration 30
@@ -29,7 +31,7 @@ APFSDS = {'old': 'M900A1 APFSDS', 'Name': 'ROC Round 105 Cheetah TC113 APFSDS', 
 # 39 (ground, infantry, vehicle, ship), ResupplyTime, SupplyCost, quantity, blast radius, stress and trajectory stay the HESH's.
 CANISTER = {'old': 'M393A1 HESH', 'Name': 'ROC Round 105 Cheetah TC113 Canister', 'HUDName': 'TC113 105mm Canister',
             # Tim Gery 11 Dec 03:1x (#roc): "Increase the penetration of TC113 canister ammunition to 50mm" (was 30 close and long).
-            'PenetrationAtMinRange': 50.0, 'PenetrationAtGroundRange': 50.0, 'Damage': 16.0, 'ArmorTargeted': 1,
+            'PenetrationAtMinRange': 50.0, 'PenetrationAtGroundRange': 50.0, 'Damage': 14.0, 'ArmorTargeted': 1,   # Tim Gery 11 Dec 03:5x: "damage of the TC113 Canister ... changed to 14" (was 16)
             # Tim Gery 9 Dec 04:2x (#roc): "Changed TC113 105mm Canister to Kinetic Armor-Piercing; removed 'Blast and Spread.'": no blast area
             # (HESH 10/10 raw = 20 m on the card). Dispersion stays 1.8 / 1.5, the gun's normal aim spread, the same as the APFSDS.
             # Tim Gery 10 Dec 02:2x (#roc): "Equip the TC113 105mm Canister 3m with a proximity fuze. Change the blast radius to 25m. Update the
