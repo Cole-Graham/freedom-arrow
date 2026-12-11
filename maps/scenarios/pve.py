@@ -420,7 +420,6 @@ def ai_code(scene,aggr=None,side=None):
            (f'FA_SIDES = {{ ai = {{ x = {side[0][0]:.1f}, z = {side[0][1]:.1f} }}, human = {{ x = {side[1][0]:.1f}, z = {side[1][1]:.1f} }}, middle = {MIDDLE_BONUS} }}'
             '   -- spawn centres: middle zones first (pve.py MIDDLE_BONUS)') if side else 'FA_SIDES = nil',
            'FA_SLICES = 3   -- per-unit decisions over 3 planning passes (28 Nov)',
-           'FA_SPREAD = 6   -- each pass\'s unit decisions over the next 6 frames (Lateralus 10 Dec)',
            'local FA_STATICS = {}\nfunction FA_STATIC(u, uid)\n  local s = uid ~= nil and FA_STATICS[uid]\n  if s then return s end\n'
            '  s = {}\n'
            '  local ok, v = pcall(function() return u.UnitRole end); s[1] = ok and v or nil\n'
@@ -510,13 +509,9 @@ def ai_code(scene,aggr=None,side=None):
         ("  BA.nextPlan = BA.t + CFG.PLAN_INTERVAL\n",
          "  BA.nextPlan = BA.t + CFG.PLAN_INTERVAL\n  BA.faPass = (BA.faPass or 0) + 1\n"),
         ("      local why = needsWithdraw(rec)\n      if why ~= nil then",
-         "      local faOff = FA_SPREAD > 1 and (math.floor(rec.uid / FA_SLICES) % FA_SPREAD) ~= (BA.faSub or 0)\n"
-         "      local faSkip = BA_FA_PVE and (faOff\n"
-         "        or (BA.intent[rec.uid] ~= nil and FA_SLICES > 1 and (rec.uid % FA_SLICES) ~= (BA.faPass % FA_SLICES)))\n"
-         "      local why = nil\n"
-         "      if not faSkip then why = needsWithdraw(rec) end\n"
-         "      if faSkip then\n"
-         "        -- Freedom Arrow: decided on another pass or frame\n"
+         "      local why = needsWithdraw(rec)\n"
+         "      if BA_FA_PVE and FA_SLICES > 1 and BA.intent[rec.uid] ~= nil and (rec.uid % FA_SLICES) ~= (BA.faPass % FA_SLICES) then\n"
+         "        -- Freedom Arrow: decided on another pass\n"
          "      elseif why ~= nil then"),
         # 2. Census and field: name, role and cost never change, so they are read once per unit (UID) instead of every pass.
         ("      local role = safe(function() return u.UnitRole end)\n      local name = safe(function() return u.Name end)\n"
@@ -538,35 +533,6 @@ def ai_code(scene,aggr=None,side=None):
          "                        and dist(rec.pos, stagePos) < CFG.STAGE_R and dist(stagePos, tpos) < 600)) then\n"),
         ("                BA.unloaded[rec.uid] = true\n","                BA.unloaded[rec.uid] = BA.t\n"),
         ("                if (BA.stats.unloads or 0) <= 3 then\n","                if (BA.stats.unloads or 0) <= 20 then\n"),
-        # 4. Lateralus 10 Dec 2026 22:2x (thread Lateralus4, "Yes queue up your recommendation"): his dev.4 perf-detail log had a 50-120 ms frame
-        #    every 1.00 s against the AI with 0.7-2 ms of mod code in it: this pass. The pass now only reads the battlefield and plans the teams;
-        #    each bot's unit orders run over the next FA_SPREAD frames, a sixth of the units per frame (each unit still once per FA_SLICES passes).
-        #    Artillery runs on the first of those frames only. A unit handle is used up to FA_SPREAD frames after the census (was the same frame).
-        ("  BA.nextPlan = BA.t + CFG.PLAN_INTERVAL\n  BA.faPass = (BA.faPass or 0) + 1\n",
-         "  BA.nextPlan = BA.t + CFG.PLAN_INTERVAL\n  BA.faPass = (BA.faPass or 0) + 1\n  BA.faQueue, BA.faSub = {}, 0\n"),
-        ("  if BA.t < BA.nextPlan then return end\n",
-         "  if BA_FA_PVE and FA_SPREAD > 1 and BA.faQueue ~= nil and #BA.faQueue > 0 and (BA.faSub or 0) < FA_SPREAD then\n"
-         "    faRunSub()\n    BA.faSub = BA.faSub + 1\n    return\n  end\n"
-         "  if BA.t < BA.nextPlan then return end\n"),
-        ("        local okb, errb = pcall(function() executeBot(bot, threats, objs) end)\n",
-         "        local okb, errb = true, nil\n"
-         "        if BA_FA_PVE and FA_SPREAD > 1 then\n"
-         "          BA.faQueue[#BA.faQueue + 1] = { bot = bot, threats = threats, objs = objs }\n"
-         "        else\n"
-         "          okb, errb = pcall(function() executeBot(bot, threats, objs) end)\n"
-         "        end\n"),
-        ("local function executeBot(bot, threats, objs)\n  runArtillery(bot, threats)\n",
-         "local function executeBot(bot, threats, objs)\n  if not (BA_FA_PVE and (BA.faSub or 0) > 0) then runArtillery(bot, threats) end\n"),
-        ("function AiTick()\n",
-         "local function faRunSub()\n"
-         "  for _, q in ipairs(BA.faQueue) do\n"
-         "    local okb, errb = pcall(function() executeBot(q.bot, q.threats, q.objs) end)\n"
-         "    if not okb then\n"
-         "      BA.stats.errors = BA.stats.errors + 1\n"
-         "      if BA.stats.errors <= 5 then say(\"bot \" .. tostring(q.bot.uid) .. \" ERROR \" .. tostring(errb)) end\n"
-         "    end\n"
-         "  end\n"
-         "end\n\nfunction AiTick()\n"),
         ):
         assert code.count(a)==1,('BrokenArrowAI changed (28 Nov perf/unload): '+a[:50]);code=code.replace(a,b)
     return code
