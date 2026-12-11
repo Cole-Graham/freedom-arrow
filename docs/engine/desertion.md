@@ -30,6 +30,7 @@ Read from game code, BA build 27085931. Not measured in a game.
 - A side with fewer players or bots than the other plays as if it had the larger side's size. Roster = every client and bot on Alpha or Bravo in `NetworkRoomState.AllClientsWithBots`; spectators are left out. Abandoned players still count in their side's size.
 - Income: `FlatEconomy.cs` multiplies the flat income by larger side ÷ own side (1v2: x2; 1 player vs 2 AI: x2). The vanilla disconnect split (above) handles leavers, so the uneven factor counts a side by who joined, not who is still there: a 2v2 with one gone counts as 2 v 2 (uneven x1) and the vanilla split gives the stayer x2, so x2 in total, not x4. The K/D bonus is not scaled. Log `economy_uneven_teams` (first 3 times).
 - Cards: `DesertionCards.cs` now uses larger side ÷ (own side - abandoned), applied when the battle shop gets its deck (`ShopService.ApplyNewDeck`) and again on abandon. Always from the deck's own counts, so the two never multiply. Log `FREEDOM_ARROW_DESERTION_CARDS battle shop` / `abandon`.
+- Starting points (Lateralus 11 Dec 2026): `UnevenStart.cs`, same factor as the income (1v2: x2, 1v3: x3). Native start value: `ScenarioController.LoadTeamsAndPlayers` (0x7CBED0, one caller `ScenarioController.Initialize` at 0x7CBE63) reads `GameConfig.DefaultPlayerMoney` (+0x198, at 0x7CC230), replaced by a scenario/lobby option when one is set (0x7CC321-0x7CC330), and writes it to each new `PlayerInfo`'s `Points` (+0x40, 0x7CC3CD) and `TotalMatchPoints` (+0x54, 0x7CC3D5). FA postfix records that value per player and adds start x (factor - 1) to both, once per player per battle; if the roster is not readable yet, `FlatEconomy.EconomyBefore` retries. Basis: code; not tested in game. Log `FREEDOM_ARROW_UNEVEN_START`.
 - Not covered: offline Skirmish (no network room, so no roster; factor 1). Not tested in game.
 
 ## Document change log
@@ -38,3 +39,4 @@ Read from game code, BA build 27085931. Not measured in a game.
 - 2026-12-10 14:1x PST (America/Los_Angeles) — Added disconnect vs abandon (Deserter flag) and the leaver earning while disconnected.
 - 2026-12-10 14:4x PST (America/Los_Angeles) — Added the FA income and card changes (Lateralus "go", abandon for cards).
 - 2026-12-10 16:xx PST (America/Los_Angeles) — Uneven teams and vs-AI: income and cards scale to the larger side (Lateralus, thread Lateralus4).
+- 2026-12-11 12:1x PST (America/Los_Angeles) — Uneven teams: starting points scale too (Lateralus, thread Lateralus UI).

@@ -174,6 +174,7 @@ public sealed partial class Prototype
                 uneven[side] = Roster(__instance._netRoomService, side, out int own, out int enemy, out _, out _) && enemy > own ? (float)enemy / own : 1f;
                 anyUneven |= uneven[side] > 1.001f;
             }
+            ApplyUnevenStart(__instance._session, "economy update");   // UnevenStart.cs: starting points, once per player
             if (anyUneven && unevenSaid++ < 3) Log("economy_uneven_teams", new { alpha = uneven[Il2CppNetworkCommon.Enums.TeamSide.Alpha], bravo = uneven[Il2CppNetworkCommon.Enums.TeamSide.Bravo], flatPerMinute = config.FixedIncomePerMinute });
             foreach (var entry in economyRates)
             {

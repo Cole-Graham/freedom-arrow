@@ -94,6 +94,7 @@ public sealed partial class Prototype
             try{InstallResultLevel();}catch(Exception e){MelonLogger.Error("FREEDOM_ARROW_RESULT_LEVEL_FAILED: not installed. "+e.Message);}
             InitializeEconomy();
             InitializeKdIncome();
+            InitializeUnevenStart();   // Lateralus 11 Dec 2026: starting points x larger side / own side
             InitializeDesertionCards();   // Lateralus 10 Dec 2026: more cards when a teammate abandons
             try { InstallCombatHooks(); }
             catch (Exception e) { StopCombat(e); }
