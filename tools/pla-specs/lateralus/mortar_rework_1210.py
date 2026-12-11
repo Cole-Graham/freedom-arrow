@@ -6,7 +6,7 @@ Damage proposal (Nona and PLL-05 only, explosive fill on the tube-artillery curv
 blast 60, overpressure 45; 3OF49 shell 4.9 kg = 10.5 / 80 / 55, supply 35; 3OF50 RAP 3.0 kg = 8 / 65 / 45, supply 25 (card metres).
 Loadouts: 2S9 Nona-S 90 -> 60: bombs (new, default) +0 21 HE + 9 smoke, howitzer rounds (new) +40 21 shells + 9 smoke, RAP (Nona-SM) +20,
 cluster (Nona-S) +30. 2S23 Nona-SVK: howitzer rounds (new) +40 21 shells + 9 smoke; Short +0 and Long range +15 unchanged; no cluster.
-PLL-05 (no options before): base 80 -> 60 (Lateralus 10 Dec 15:5x); ammunition slot, bombs +0 24 HE + 12 smoke (was 21 + 9), howitzer rounds +45 24 shells + 12 smoke, RAP +20
+PLL-05 (no options before): base 80 -> 60 (Lateralus 10 Dec 15:5x) -> 70 (20:1x); ammunition slot, bombs +0 24 HE + 12 smoke (was 21 + 9), howitzer rounds +45 -> +40 (20:1x) 24 shells + 12 smoke, RAP +20
 24 RAP + 12 smoke (no Kitolov-2M). build() runs before the reserved-ID hook (it creates rows); finish() is the last data section, so its
 values are final. The new loadouts' smoke rows are listed in rec (smoke_rows) so osama_arty_smoke_1127's every-row check skips them,
 and all new loadout rows (wa_rows) so mortars_vanilla_1127 does not treat them as FA leftovers;
@@ -32,7 +32,7 @@ RANGE = {
     6: ('Obus 120 M121 HE', 1000.0, 60.0, 60.0, 1275.0, 77.5, 77.5),
     422: ('Obus 120 M121 HE Guided', 1000.0, 40.0, 40.0, 1275.0, 50.0, 50.0),
     87: ('Obus 120 M121 SMK', 1000.0, 60.0, 60.0, 1275.0, 77.5, 77.5),
-    2009463: ('PLA PLL-05 120 mm gun-mortar ammunition', 1050.0, 60.0, 60.0, 1350.0, 77.5, 77.5),
+    2009463: ('PLA PLL-05 120 mm gun-mortar ammunition', 1050.0, 60.0, 60.0, 1275.0, 72.5, 72.5),   # = Nona HE bomb 190 (Lateralus 10 Dec 20:1x: 'same range and dispersion as the Nona's standard high explosive rounds')
     2018957: ('PLA PLL-05 120 mm smoke', 1050.0, 60.0, 60.0, 1350.0, 77.5, 77.5),
     409: ('Obus 240 HE Guided', 1100.0, 40.0, 40.0, 1400.0, 50.0, 50.0),
     71: ('Obus 240 HE', 1100.0, 60.0, 60.0, 1425.0, 77.5, 77.5),
@@ -112,15 +112,15 @@ def build(t, g, ok, rec):
     # 2S23 Nona-SVK: howitzer rounds on a copy of the Short turret (and its cupola).
     v_how = _loadout(t, g, NONA_SVK, 365, 292, 'Shells', [(shell, 21), (NONA_SMK, 9)], O[1559],
                      {'ModificationId': 433, 'Name': 'Loadout NonaSVK Howitzer', 'UIName': 'Howitzer rounds', 'OptionPicture': he_pic, 'Order': 2, 'Cost': 40})
-    # PLL-05 base price 80 -> 60 (Lateralus 10 Dec 15:5x, thread Lateralus: "lower base price of PLL-05 to 60"); OriginalCost stays 0.
+    # PLL-05 base price 80 -> 60 (Lateralus 10 Dec 15:5x, thread Lateralus: "lower base price of PLL-05 to 60") -> 70 (20:1x, thread Lateralus4); OriginalCost stays 0.
     ok(U[PLL]['Cost'] == 80 and not U[PLL].get('OriginalCost'), 'PLL-05 base price 80 before')
-    g.put('Units', PLL, {'Cost': 60})
+    g.put('Units', PLL, {'Cost': 70})
     # PLL-05: ammunition slot like the Nona-SVK's; bombs on today's mount. The Arsenal lists the highest Order at the top, so Order follows
-    # price: howitzer +45 (2) on top, RAP +20 (1), bombs +0 (0) at the bottom (Lateralus 10 Dec 16:0x "most expensive option at the top").
+    # price: howitzer +40 (2) on top, RAP +20 (1), bombs +0 (0) at the bottom (Lateralus 10 Dec 16:0x "most expensive option at the top").
     mod = g.add('ModificationsJson', M[433], {'UnitId': PLL, 'Name': 'Weapons PLL-05'})
     p_bomb = g.add('OptionsJson', O[1559], {'ModificationId': mod, 'Name': 'Loadout PLL-05 Bombs', 'Turret0Id': 2009460, 'Order': 0, 'Cost': 0, 'IsDefault': False})
     p_how = _loadout(t, g, PLL, 2009460, 2009459, 'Shells', [(shell, 24), (PLL_SMK, 12)], O[1559],
-                     {'ModificationId': mod, 'Name': 'Loadout PLL-05 Howitzer', 'UIName': 'Howitzer rounds', 'OptionPicture': he_pic, 'Order': 2, 'Cost': 45})
+                     {'ModificationId': mod, 'Name': 'Loadout PLL-05 Howitzer', 'UIName': 'Howitzer rounds', 'OptionPicture': he_pic, 'Order': 2, 'Cost': 40})
     p_rap = _loadout(t, g, PLL, 2009460, 2009459, 'RAP', [(pll_rap, 24), (PLL_SMK, 12)], O[1560],
                      {'ModificationId': mod, 'Name': 'Loadout PLL-05 RAP', 'UIName': 'Custom_Option_Extended_range', 'Order': 1, 'Cost': 20})
     ok([(o['UIName'], o['Cost']) for o in sorted(rows(t, 'OptionsJson', ModificationId=175), key=lambda o: o['Order'])]
@@ -128,7 +128,7 @@ def build(t, g, ok, rec):
     ok([(o['UIName'], o['Cost']) for o in sorted(rows(t, 'OptionsJson', ModificationId=433), key=lambda o: o['Order'])]
        == [('Custom_Option_HE_rounds', 0), ('Custom_Option_Extended_range', 15), ('Howitzer rounds', 40)], '2S23 loadouts')
     ok([(o['Name'], o['Cost']) for o in sorted(rows(t, 'OptionsJson', ModificationId=mod), key=lambda o: o['Order'])]
-       == [('Loadout PLL-05 Bombs', 0), ('Loadout PLL-05 RAP', 20), ('Loadout PLL-05 Howitzer', 45)] and U[PLL]['Cost'] == 60, 'PLL-05 loadouts and base price 60')
+       == [('Loadout PLL-05 Bombs', 0), ('Loadout PLL-05 RAP', 20), ('Loadout PLL-05 Howitzer', 40)] and U[PLL]['Cost'] == 70, 'PLL-05 loadouts and base price 70')
     ok(not any(o.get('ReplaceUnitId') for m in (175, 433, mod) for o in rows(t, 'OptionsJson', ModificationId=m)), 'no swap rows')
     rec['mortar_rework_1210'] = {'new_ammo': {'shell': shell, 'nona_s_bomb': bomb9, 'pll_rap': pll_rap}, 'pll_slot': mod, 'pll_bomb_option': p_bomb,
                                  'wa_rows': [x for l in (s_bomb, s_how, v_how, p_how, p_rap) for x in l['ammo_rows']],
@@ -140,7 +140,7 @@ def build(t, g, ok, rec):
 def finish(t, g, ok, rec):
     A, WA = t['AmmunitionsJson'], t['WeaponAmmunitionsJson']
     r = rec['mortar_rework_1210']; new = r['new_ammo']
-    ok(t['Units'][PLL]['Cost'] == 60 and t['Units'][NONA_S]['Cost'] == 60, 'PLL-05 and 2S9 base price 60 still final')
+    ok(t['Units'][PLL]['Cost'] == 70 and t['Units'][NONA_S]['Cost'] == 60, 'PLL-05 70 and 2S9 60 base price still final')
     done, skipped = [], []
     for i, (name, R, H, V, nR, nH, nV) in RANGE.items():
         i = int(i)
@@ -164,6 +164,7 @@ def finish(t, g, ok, rec):
     ok(all(A[i]['Damage'] == 7.5 for i in (NONA_BOMB_HE, PLL_HE, new['nona_s_bomb'])) and A[new['shell']]['Damage'] == 10.5 and A[new['shell']]['GroundRange'] == 1375 and A[new['shell']]['TrajectoryType'] == 20 and A[new['shell']]['FXPreset'] == A[236]['FXPreset'] and A[new['shell']]['AudioPreset'] == A[236]['AudioPreset']
        and A[NONA_RAP]['GroundRange'] == 1600 and A[NONA_RAP]['TrajectoryType'] == A[NONAM_RAP]['TrajectoryType'] == A[new['pll_rap']]['TrajectoryType'] == 20
        and all(A[i]['MinimalRange'] == 200.0 for i in (NONA_RAP, NONAM_RAP, new['pll_rap'], new['shell']))
-       and all(A[i]['MuzzleVelocity'] == 405.0 for i in (NONA_RAP, NONAM_RAP, new['pll_rap'], new['shell'])) and A[new['pll_rap']]['GroundRange'] == 1600 and A[2021523]['GroundRange'] == 1425, 'mortar rework values')
+       and all(A[i]['MuzzleVelocity'] == 405.0 for i in (NONA_RAP, NONAM_RAP, new['pll_rap'], new['shell'])) and A[new['pll_rap']]['GroundRange'] == 1600 and A[2021523]['GroundRange'] == 1425
+       and [A[PLL_HE][k] for k in ('GroundRange', 'DispersionHorizontalRadius', 'DispersionVerticalRadius')] == [A[NONA_BOMB_HE][k] for k in ('GroundRange', 'DispersionHorizontalRadius', 'DispersionVerticalRadius')], 'mortar rework values')
     r['ranges_set'] = len(done); r['roc_rows_absent'] = skipped
     return {'ranges_set': len(done), 'roc_rows_absent': skipped, 'new_ammo': new}
