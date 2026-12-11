@@ -149,6 +149,9 @@ def apply(t,g,ok,rec,recheck,version):
             # CM-12: an additional T74 on the main turret, shared mount, 800 rounds (Tim Gery 11 Dec 08:4x #roc): tools/roc/cm12_t74_1211.py.
             _c12=importlib.util.spec_from_file_location('roc_cm12_t74',ROC.with_name('cm12_t74_1211.py'));c12=importlib.util.module_from_spec(_c12);_c12.loader.exec_module(c12)
             print('ROC CM-12 T74 1211',c12.apply(t,g,ok,rec))
+            # M60A3 TTS engine upgrade +20, road 60 / reverse 30 on the card's own SLEP row (Tim Gery 11 Dec 08:5x #roc): tools/roc/m60a3_engine_1211.py.
+            _me=importlib.util.spec_from_file_location('roc_m60a3_engine',ROC.with_name('m60a3_engine_1211.py'));me=importlib.util.module_from_spec(_me);_me.loader.exec_module(me)
+            print('ROC M60A3 ENGINE 1211',me.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
