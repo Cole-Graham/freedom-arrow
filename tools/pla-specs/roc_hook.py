@@ -47,14 +47,9 @@ def apply(t,g,ok,rec,recheck,version):
             # F-5E Strike loadout, 2x AIM-9 + 4x Mk82 Snakeye (Tim Gery 5 Dec 19:4x #roc "Add a new loadout for the F-5E"): an aircraft package of
             # stage 'after-aacv-1205' in tools/roc/aircraft-loadouts-20261201.json, made here after every other ROC row so no ROC option ID moves.
             m.AIR_STAGE('after-aacv-1205')
-            # Mirage 2000-5 card turn radius 600 (Tim Gery 5 Dec 23:0x #roc): tools/roc/mirage_turn_1205.py, after every other ROC row.
-            _mt=importlib.util.spec_from_file_location('roc_mirage_turn',ROC.with_name('mirage_turn_1205.py'));mt=importlib.util.module_from_spec(_mt);_mt.loader.exec_module(mt)
-            mt.apply(t,g,ok,rec)
             # Cheetah 105: a copy of the Stryker MGS in the ROC spec (Tim Gery 9 Dec 02:2x #roc): tools/roc/cheetah105_1209.py, after every other ROC row.
             _ch=importlib.util.spec_from_file_location('roc_cheetah105',ROC.with_name('cheetah105_1209.py'));ch=importlib.util.module_from_spec(_ch);_ch.loader.exec_module(ch)
             print('ROC CHEETAH 105',ch.apply(t,g,ok,rec))
-            # F-5E (card 'ROC F-5F') card turn radius 600 (Tim Gery 9 Dec 06:0x #roc): tools/roc/mirage_turn_1205.py turn(), after the Cheetah 105.
-            mt.turn(t,g,ok,rec,'ROC F-5F',600,'f5f_turn_1209')
             # Marine Frogmen CQC shown in the Armory and the Scenario Editor (Tim Gery 9 Dec 06:1x #roc): tools/roc/frogmen_cqc_armory_1209.py.
             _fq=importlib.util.spec_from_file_location('roc_frogmen_cqc',ROC.with_name('frogmen_cqc_armory_1209.py'));fq=importlib.util.module_from_spec(_fq);_fq.loader.exec_module(fq)
             fq.apply(t,g,ok,rec)
@@ -124,9 +119,19 @@ def apply(t,g,ok,rec,recheck,version):
             # F-CK-1 A MLU CAS package: 2x TC-1, 2x Qingyun FAE (ODAB-500 copy: 80 dmg, 200 m, high drag), 95 provisional (Tim Gery 10 Dec 10:2x #roc): tools/roc/fck1_cas_1210.py.
             _fc=importlib.util.spec_from_file_location('roc_fck1_cas',ROC.with_name('fck1_cas_1210.py'));fc=importlib.util.module_from_spec(_fc);_fc.loader.exec_module(fc)
             print('ROC F-CK-1 CAS 1210',fc.apply(t,g,ok,rec))
-            # F-CK-1 A MLU and F-CK-1 C card turn radius 600 (Tim Gery 10 Dec 10:3x #roc): tools/roc/fck1_turn_1210.py.
-            _ft=importlib.util.spec_from_file_location('roc_fck1_turn',ROC.with_name('fck1_turn_1210.py'));ft=importlib.util.module_from_spec(_ft);_ft.loader.exec_module(ft)
-            print('ROC F-CK-1 TURN 1210',ft.apply(t,g,ok,rec))
+            # F-CK-1 A MLU, F-CK-1 C, F-5E and Mirage 2000-5 turn like the F-16C (Tim Gery 10 Dec 20:5x #roc: "match that of the F-16"): their 600 m
+            # turn presets (Mirage 5 Dec, F-5E 9 Dec, F-CK-1 10 Dec) are removed, so their own mobility rows keep the F-16's fly preset 18. Guard:
+            # every mobility row of the four cards and of their options is on the F-16C's preset (card 2 x MaxSpeed x (1 + 1/tan MaxSpeedYaw)).
+            import math as _m
+            _U=t['Units'];_card=lambda f:int(round(2*f['MaxSpeed']*(1+1/_m.tan(_m.radians(f['MaxSpeedYaw'])))))//5*5
+            _f16={t['MobilityJson'][r['MobilityId']]['FlyPresetId'] for r in t['UnitPropulsionsJson'].values() if r and r['UnitId']==285}
+            _turn={}
+            for _n in ('ROC F-CK-1 A MLU','ROC F-CK-1','ROC F-5F','ROC Mirage 2000-5'):
+                (_u,)=[i for i,x in _U.items() if x and x.get('Name')==_n];_md={m['Id'] for m in t['ModificationsJson'].values() if m and m['UnitId']==_u}
+                _mb={r['MobilityId'] for r in t['UnitPropulsionsJson'].values() if r and r['UnitId']==_u}|{o['MobilityId'] for o in t['OptionsJson'].values() if o and o['ModificationId'] in _md and o.get('MobilityId')}
+                _turn[_U[_u]['HUDName'].strip()]=sorted({_card(t['FlyPresetsJson'][t['MobilityJson'][m]['FlyPresetId']]) for m in _mb})
+                ok({t['MobilityJson'][m]['FlyPresetId'] for m in _mb}==_f16=={18},(_n,'turns like the F-16C',_mb))
+            print('ROC JET TURN = F-16C',_card(t['FlyPresetsJson'][18]),_turn)
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
