@@ -22,7 +22,7 @@ public sealed class MelonLoaderService
 
     private static HttpClient CreateClient()
     {
-        var c = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+        var c = MirrorHandler.CreateClient(TimeSpan.FromMinutes(10));
         c.DefaultRequestHeaders.UserAgent.ParseAdd("BAModManager/1.1");
         return c;
     }

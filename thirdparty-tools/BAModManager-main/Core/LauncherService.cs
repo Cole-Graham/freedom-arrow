@@ -35,7 +35,7 @@ public sealed class LauncherService
 
     private static HttpClient CreateClient()
     {
-        var c = new HttpClient { Timeout = TimeSpan.FromMinutes(15) };
+        var c = MirrorHandler.CreateClient(TimeSpan.FromMinutes(15));
         c.DefaultRequestHeaders.UserAgent.ParseAdd("BAModManager/1.0");
         return c;
     }

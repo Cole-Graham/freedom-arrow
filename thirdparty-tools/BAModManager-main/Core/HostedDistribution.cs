@@ -28,7 +28,7 @@ public static class HostedDistribution
     // ba-publish-manifest writes the same manifest to both places; the R2 copy is read first, Drive only if R2 does not answer.
     // 1.1.9 (Lateralus 19 Nov 2026): only the signed list is read (SignedManifest). The unsigned live.json and its Drive copy stay for
     // launchers up to 1.1.8; this launcher no longer reads them.
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(20) };
+    private static readonly HttpClient Http = MirrorHandler.CreateClient(TimeSpan.FromMinutes(20));
 #if FA_DEVCHANNEL
     /// <summary>Dev launcher (Lateralus 24 Nov 2026): reads the "dev" list, lets the player pick any listed build, and installs that build's
     /// Models + Music/Voices exactly (also an older version), always file by file.</summary>

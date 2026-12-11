@@ -16,7 +16,7 @@ public static class LauncherNews
     public const string Site = "https://freedomarrow.app/";
     private const int MaxBytes = 512 * 1024;
 
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
+    private static readonly HttpClient Http = MirrorHandler.CreateClient(TimeSpan.FromSeconds(15));
 
     public sealed record Stats(int? Online, int? PeakAllTime, int? Players, int? Matches);
     public sealed record Note(string Version, string Date, string English, string Chinese, string Link);
