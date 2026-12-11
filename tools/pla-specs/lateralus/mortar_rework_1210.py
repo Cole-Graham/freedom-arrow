@@ -115,19 +115,20 @@ def build(t, g, ok, rec):
     # PLL-05 base price 80 -> 60 (Lateralus 10 Dec 15:5x, thread Lateralus: "lower base price of PLL-05 to 60"); OriginalCost stays 0.
     ok(U[PLL]['Cost'] == 80 and not U[PLL].get('OriginalCost'), 'PLL-05 base price 80 before')
     g.put('Units', PLL, {'Cost': 60})
-    # PLL-05: ammunition slot like the Nona-SVK's; bombs on today's mount.
+    # PLL-05: ammunition slot like the Nona-SVK's; bombs on today's mount. The Arsenal lists the highest Order at the top, so Order follows
+    # price: howitzer +45 (2) on top, RAP +20 (1), bombs +0 (0) at the bottom (Lateralus 10 Dec 16:0x "most expensive option at the top").
     mod = g.add('ModificationsJson', M[433], {'UnitId': PLL, 'Name': 'Weapons PLL-05'})
     p_bomb = g.add('OptionsJson', O[1559], {'ModificationId': mod, 'Name': 'Loadout PLL-05 Bombs', 'Turret0Id': 2009460, 'Order': 0, 'Cost': 0, 'IsDefault': False})
     p_how = _loadout(t, g, PLL, 2009460, 2009459, 'Shells', [(shell, 24), (PLL_SMK, 12)], O[1559],
-                     {'ModificationId': mod, 'Name': 'Loadout PLL-05 Howitzer', 'UIName': 'Howitzer rounds', 'OptionPicture': he_pic, 'Order': 1, 'Cost': 45})
+                     {'ModificationId': mod, 'Name': 'Loadout PLL-05 Howitzer', 'UIName': 'Howitzer rounds', 'OptionPicture': he_pic, 'Order': 2, 'Cost': 45})
     p_rap = _loadout(t, g, PLL, 2009460, 2009459, 'RAP', [(pll_rap, 24), (PLL_SMK, 12)], O[1560],
-                     {'ModificationId': mod, 'Name': 'Loadout PLL-05 RAP', 'UIName': 'Custom_Option_Extended_range', 'Order': 2, 'Cost': 20})
+                     {'ModificationId': mod, 'Name': 'Loadout PLL-05 RAP', 'UIName': 'Custom_Option_Extended_range', 'Order': 1, 'Cost': 20})
     ok([(o['UIName'], o['Cost']) for o in sorted(rows(t, 'OptionsJson', ModificationId=175), key=lambda o: o['Order'])]
        == [('Custom_Option_HE_rounds', 0), ('Howitzer rounds', 40), ('Nona-SM', 20), ('Nona-S', 30)] and U[NONA_S]['Cost'] == 60, '2S9 loadouts')
     ok([(o['UIName'], o['Cost']) for o in sorted(rows(t, 'OptionsJson', ModificationId=433), key=lambda o: o['Order'])]
        == [('Custom_Option_HE_rounds', 0), ('Custom_Option_Extended_range', 15), ('Howitzer rounds', 40)], '2S23 loadouts')
     ok([(o['Name'], o['Cost']) for o in sorted(rows(t, 'OptionsJson', ModificationId=mod), key=lambda o: o['Order'])]
-       == [('Loadout PLL-05 Bombs', 0), ('Loadout PLL-05 Howitzer', 45), ('Loadout PLL-05 RAP', 20)] and U[PLL]['Cost'] == 60, 'PLL-05 loadouts and base price 60')
+       == [('Loadout PLL-05 Bombs', 0), ('Loadout PLL-05 RAP', 20), ('Loadout PLL-05 Howitzer', 45)] and U[PLL]['Cost'] == 60, 'PLL-05 loadouts and base price 60')
     ok(not any(o.get('ReplaceUnitId') for m in (175, 433, mod) for o in rows(t, 'OptionsJson', ModificationId=m)), 'no swap rows')
     rec['mortar_rework_1210'] = {'new_ammo': {'shell': shell, 'nona_s_bomb': bomb9, 'pll_rap': pll_rap}, 'pll_slot': mod, 'pll_bomb_option': p_bomb,
                                  'wa_rows': [x for l in (s_bomb, s_how, v_how, p_how, p_rap) for x in l['ammo_rows']],
