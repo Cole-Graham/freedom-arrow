@@ -181,7 +181,10 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
     # Aurka's Tow 0.4.6-test (mod/source/third-party/tow, built to tools/tow/FATow.dll; rules UserData/FreedomArrow/Tow/fa/_tow.json) ships in
     # dev builds only. A release or RC drops both until Lateralus passes it.
     _tw,_twr='Mods/FATow.dll','UserData/FreedomArrow/Tow/fa/_tow.json'
-    if roc_hook.dev_version(V):
+    # Lateralus 10 Dec 2026 21:0x (thread Lateralus4, after a stutter every second against the AI in dev.1-dev.3: "can you just remove it
+    # from the next dev build"): Tow is out of dev builds too, from 0.9.13-dev.4. A dev build after an older one with Tow drops both files.
+    TOW_IN_DEV = False
+    if TOW_IN_DEV and roc_hook.dev_version(V):
         _twb=(ROOT/'tools/tow/FATow.dll').read_bytes();_twj=(SRC/'third-party/tow/_tow.example.json').read_bytes()
         if _tw not in z.namelist() or z.read(_tw)!=_twb:override[_tw]=_twb
         if _twr not in z.namelist() or z.read(_twr)!=_twj:override[_twr]=_twj
@@ -496,6 +499,9 @@ if not roc_hook.dev_version(V):
     print('ROC release check: no ROC rows or models')
     with zipfile.ZipFile(gameplay) as _gz:assert 'Mods/FATow.dll' not in _gz.namelist(),'release/RC contains the dev-only Tow mod (needs Lateralus)'
     print('Tow release check: no FATow.dll')
+if not TOW_IN_DEV:
+    with zipfile.ZipFile(gameplay) as _gz:_tn=[n for n in _gz.namelist() if n in ('Mods/FATow.dll','UserData/FreedomArrow/Tow/fa/_tow.json')]
+    assert not _tn,('Tow is out of every build (Lateralus 10 Dec)',_tn);print('Tow check: no FATow.dll or _tow.json')
     # Test units (release_content_1128): no card and no Arsenal model entry in a release or RC.
     from release_content_1128 import TEST_NAME as _TN
     with zipfile.ZipFile(assets) as _az:
