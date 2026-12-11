@@ -14,6 +14,13 @@ Recipe (run from work/yongwu-1211/model, Blender 5.2.3):
 Measured 11 Dec: hull vertices within 1 mm (median) of the M60A3 .fam; 88,983 / 50,454 / 33,445 / 26,477 triangles.
 Not yet seen in game.
 
+## Yongwu v2 model (Tim Gery 11 Dec 07:4x)
+
+Option `ROC M60A3 Yongwu v2` -> roc-20261125/yongwu2: preview v2 (`yw_v2.blend`: turret 0.4 m forward, sight still in the turret front),
+`scale3.py` (turret 110 %, gun and RWS original size), `camo.py`, `export.py`, `finish_one.sh yongwu2 10.300 91000 53000`,
+`SLUG=yongwu2 OWN=11,12 TWIN= merge_fams.py`. 88,879 / 50,322 / 33,444 / 26,443 triangles. Not yet seen in game.
+
 ## Document change log
 
-- 2026-12-11 08:0x PST (America/Los_Angeles): first version.
+- 2026-12-11 07:3x PST (America/Los_Angeles): first version.
+- 2026-12-11 07:5x PST (America/Los_Angeles): added the Yongwu v2 model.

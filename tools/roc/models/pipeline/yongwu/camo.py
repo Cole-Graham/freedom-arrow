@@ -55,7 +55,7 @@ def basecolor(m):
             if l and l[0].from_node.type=='TEX_IMAGE':return l[0].from_node
     return None
 tris={}
-for on in OBJS:
+for on in [n for n in OBJS if n in bpy.data.objects]:
     o=bpy.data.objects[on];me=o.data;me.calc_loop_triangles();uv=me.uv_layers.active.data;mw=o.matrix_world
     for t in me.loop_triangles:
         n=basecolor(me.materials[t.material_index]) if t.material_index<len(me.materials) else None
@@ -89,7 +89,7 @@ for name,tl in tris.items():
     ni=bpy.data.images.new('FA_ROC_YONGWU_'+name.replace('@','_'),W,H,alpha=True);ni.pixels.foreach_set(out.ravel());ni.pack();newimg[name]=ni
     print('%s %dx%d tris %d texels used %.1f%% repainted %.1f%% of them, paint clusters %s'%(name,W,H,len(tl),100*used.mean(),100*mask.sum()/max(used2.sum(),1),OLD.round().tolist()))
 # 4. own copies of the materials on these objects, pointing at the repainted sheets
-for on in OBJS:
+for on in [n for n in OBJS if n in bpy.data.objects]:
     me=bpy.data.objects[on].data
     for i,m in enumerate(me.materials):
         n=basecolor(m)

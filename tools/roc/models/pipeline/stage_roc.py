@@ -103,14 +103,19 @@ if os.path.isdir(ERA) and 'ROC CM-11' in models:
 # (preview v8 + M60A3 camo on the turret and gun = v14). Recipe: pipeline/yongwu/ (kitbash chain, camo.py, export.py, finish_one.sh yongwu 10.300
 # 91000 53000, merge_fams.py). The finished set in roc-20261125/yongwu uses the staged M60A3 hull submeshes and sheets (tex3 body, tex10 track),
 # so only the turret sheets are its own. The M60A3 entry switches to it when the loadout has the Yongwu option (FAModels OptionVariants.cs).
-YW=H+'/yongwu'
-if os.path.isdir(YW) and 'ROC M60A3 TTS' in models:
-    _yf=glob.glob(YW+'/m_roc_yongwu_*');[shutil.copy(f,S) for f in _yf]
-    for f in glob.glob(S+'/m_roc_yongwu_*.fam'):
+# Tim Gery 11 Dec 07:4x: the Yongwu v2 option has its own model, roc-20261125/yongwu2 (his preview v2: turret 0.4 m forward, sight in the
+# turret front; turret 110 % with gun and RWS at original size, scale3.py; same camo, export, finish_one.sh yongwu2 10.300 91000 53000,
+# SLUG=yongwu2 OWN=11,12 TWIN= merge_fams.py).
+_yv=[]
+for _sl,_opt in (('yongwu','ROC M60A3 Yongwu'),('yongwu2','ROC M60A3 Yongwu v2')):
+    YW=H+'/'+_sl
+    if not (os.path.isdir(YW) and 'ROC M60A3 TTS' in models):continue
+    _yf=glob.glob(YW+f'/m_roc_{_sl}_*');[shutil.copy(f,S) for f in _yf]
+    for f in glob.glob(S+f'/m_roc_{_sl}_*.fam'):
         for t in {x['tex'][:-4] for b,ss in read_fam(f) for x in ss if x['tex']}:assert os.path.exists(f'{S}/{t}.fat'),(f,t)
-    models['ROC M60A3 TTS']['variants']=[{'options':['ROC M60A3 Yongwu','ROC M60A3 Yongwu v2'],'file':'m_roc_yongwu_static.fam','battle':'m_roc_yongwu_lo_static.fam',
-                                          'lods':['m_roc_yongwu_lo_static_l1.fam','m_roc_yongwu_lo_static_l2.fam']}]
-    print('Yongwu variant',len(_yf),'files')
+    _yv.append({'options':[_opt],'file':f'm_roc_{_sl}_static.fam','battle':f'm_roc_{_sl}_lo_static.fam',
+                'lods':[f'm_roc_{_sl}_lo_static_l1.fam',f'm_roc_{_sl}_lo_static_l2.fam']});print(_opt,'variant',len(_yf),'files')
+if _yv:models['ROC M60A3 TTS']['variants']=_yv
 # Tim Gery 5 Dec 10:4x (#roc): the CM-34 AACV Support card (tools/roc/cm34_aacv_1205.py) uses the CM-34 model (with its yaw).
 if 'ROC CM-34' in models:models['ROC CM-34 AACV']=dict(models['ROC CM-34'])
 json.dump(models,open(H+'/stage/roc-models.json','w'),indent=1,ensure_ascii=False)
@@ -146,7 +151,7 @@ BATTLE_TEX_MB={'tk3':9.35,'lsw2':10.7,'uh60m':5.3,'fck1':9.3,'f16a':9.3,'hf2e':1
                'kf6':10.7,'cm34':10.7,'cm33':10.7,'cm32':10.7,'cm21':10.7,'antelope':10.7,'m41d':7.3,'f5f':9.3,'m110a2':9.0,'m60a3':7.3,
                'c130':9.3,'chx2':4.0,'f16v':9.3,'ah64e':9.3,'mirage':9.3,'ec225':9.5,
                'cheetah105':10.7,'roclt':7.3,
-               'yongwu':4.0}   # Yongwu: its own turret sheets only (the hull sheets are the M60A3's and count in its 7.3)   # ROCLT: M1A1 HC stand-in, MBT role as the CM-11 / M60A3   # Stryker MGS parent: IFV role, as the CM-34
+               'yongwu':4.0,'yongwu2':4.0}   # Yongwu: its own turret sheets only (the hull sheets are the M60A3's and count in its 7.3)   # ROCLT: M1A1 HC stand-in, MBT role as the CM-11 / M60A3   # Stryker MGS parent: IFV role, as the CM-34
 def _hdr(p):b=open(p,'rb').read(28);assert b[:4]==b'FAT1',p;return struct.unpack('<6i',b[4:28])
 def _size(p,d):
     w,h,fmt,mips,lin,n=_hdr(p);return sum(((max(1,w>>L)+3)//4)*((max(1,h>>L)+3)//4)*16 for L in range(d,mips))
@@ -156,7 +161,7 @@ for s,mb in BATTLE_TEX_MB.items():
     st=f'm_roc_{s}';arm=f'{S}/{st}_static.fam'
     if not os.path.exists(arm):continue
     bt=set().union(*[_texs(f) for f in glob.glob(f'{S}/{st}_lo_static*.fam')])-_texs(arm)
-    if s=='yongwu':bt={t for t in bt if t.startswith(st)}   # never trim the shared M60A3 hull sheets twice
+    if s in ('yongwu','yongwu2'):bt={t for t in bt if t.startswith(st+'_')}   # never trim the shared M60A3 hull sheets twice
     fs=[f'{S}/{t}{x}.fat' for t in sorted(bt) for x in ('','_n','_mask') if os.path.exists(f'{S}/{t}{x}.fat')]
     drops={p:0 for p in fs};tot=lambda:sum(_size(p,drops[p]) for p in fs);before=tot();tgt=mb*2**20*1.02
     while tot()>tgt:

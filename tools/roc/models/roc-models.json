@@ -178,14 +178,24 @@
   "variants": [
    {
     "options": [
-     "ROC M60A3 Yongwu",
-     "ROC M60A3 Yongwu v2"
+     "ROC M60A3 Yongwu"
     ],
     "file": "m_roc_yongwu_static.fam",
     "battle": "m_roc_yongwu_lo_static.fam",
     "lods": [
      "m_roc_yongwu_lo_static_l1.fam",
      "m_roc_yongwu_lo_static_l2.fam"
+    ]
+   },
+   {
+    "options": [
+     "ROC M60A3 Yongwu v2"
+    ],
+    "file": "m_roc_yongwu2_static.fam",
+    "battle": "m_roc_yongwu2_lo_static.fam",
+    "lods": [
+     "m_roc_yongwu2_lo_static_l1.fam",
+     "m_roc_yongwu2_lo_static_l2.fam"
     ]
    }
   ]

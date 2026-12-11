@@ -1,8 +1,8 @@
 """Yongwu v2: a third option in the M60A3 TTS turret slot, after "Yongwu" (Tim Gery 11 Dec 2026 07:4x #roc: "Based on this version, create a new,
 upgraded version - Yongwu v2 - with data identical to that of Yongwu"). Same cost, guns, rounds and armour as the Yongwu option
 (tools/roc/yongwu_1211.py), but on its own turret, cupola and armour rows, so later v2 changes do not touch the Yongwu. Rounds are per unit and
-weapon (WeaponAmmunitions), so both options share the M60A3's XT112 and M2 rows. Card name "Yongwu v2". The model is the Yongwu model
-(roc-models.json variant lists both option names). Runs right after yongwu_1211.py."""
+weapon (WeaponAmmunitions), so both options share the M60A3's XT112 and M2 rows. Card name "Yongwu v2". Its model is its own roc-models.json variant
+(m_roc_yongwu2_*, Tim Gery 11 Dec 07:4x: preview v2 with the turret 110 %, weapon station not scaled). Runs right after yongwu_1211.py."""
 NAME, HUD = 'ROC M60A3 Yongwu v2', 'Yongwu v2'
 
 
