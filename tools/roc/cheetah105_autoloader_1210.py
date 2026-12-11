@@ -8,7 +8,8 @@ NAME = 'ROC Cheetah 105'
 GUN = {'Name': 'ROC MainGun 105 Cheetah XT112 Experimental Autoloader', 'AutoLoaded': True, 'MagazineReloadTimeMin': 3.0, 'MagazineReloadTimeMax': 3.0}
 SLOT = {'Name': 'Weapons ROC Cheetah 105', 'Type': 3, 'UIName': 'Custom_Slot_Weapon_package', 'ThumbnailFileName': None, 'Order': 0}
 MANUAL = {'Name': 'MainTurret ROC Cheetah 105 XT112 manual', 'UIName': 'Manual Loading', 'Order': 0, 'Cost': 0, 'IsDefault': True}
-AUTO = {'Name': 'MainTurret ROC Cheetah 105 XT112 autoloader', 'UIName': 'Experimental Autoloader', 'Order': 1, 'Cost': 20, 'IsDefault': False}
+# Tim Gery 11 Dec 04:0x (#roc): "Change the cost of the experimental autoloader for the Cheetah 105 to 40 points" (was 20).
+AUTO = {'Name': 'MainTurret ROC Cheetah 105 XT112 autoloader', 'UIName': 'Experimental Autoloader', 'Order': 1, 'Cost': 40, 'IsDefault': False}
 PICTURE = 'M68A1_M60'   # vanilla option picture of a 105 mm tank gun
 
 
@@ -50,7 +51,7 @@ def apply(t, g, ok, rec):
        and T[at]['ModelFileName'] == T[nt]['ModelFileName'] and WA(aw) == WA(nw) and len(WA(aw)) == 2
        and sorted(r['TurretId'] for r in rows('TurretUnitsJson', UnitId=uid)) == sorted([nt, nk, at, ak]), (NAME, 'autoloader turret, swivel and rounds'))
     opts = rows('OptionsJson', ModificationId=mod)
-    ok([(o['UIName'], o['Cost'], bool(o['IsDefault']), o['Turret0Id']) for o in opts] == [('Manual Loading', 0, True, nt), ('Experimental Autoloader', 20, False, at)]
+    ok([(o['UIName'], o['Cost'], bool(o['IsDefault']), o['Turret0Id']) for o in opts] == [('Manual Loading', 0, True, nt), ('Experimental Autoloader', AUTO['Cost'], False, at)]
        and all(not o.get('ReplaceUnitId') and not o.get('ArmorId') and not o.get('Ability1Id') for o in opts), (NAME, 'weapon slot options'))
     out = {'weapon': aw, 'turret': at, 'swivel': ak, 'slot': mod, 'options': {'manual': om, 'autoloader': oa}, 'cost': AUTO['Cost'],
            'reload_s': (GUN['MagazineReloadTimeMin'], GUN['MagazineReloadTimeMax']), 'rounds': WA(aw)}

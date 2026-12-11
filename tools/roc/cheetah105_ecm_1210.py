@@ -5,7 +5,8 @@ Vanilla soft-kill pattern (Bradley A2 modification 482, M1A1 FEP 397): a Custom_
 (ECMAccuracyMultiplier) on the ability row; 20% = 0.8. No row has 0.8 without flares, so one new row: a copy of vanilla 6 "ECM Shtora NoModel"
 (ECM 0.7, no model, not default, no decoy) with 0.8. The ability goes in Ability2Id: the armour option already fills Ability1 (4 Empty ability),
 and the game keeps only the first option ability per slot. Runs after every other ROC row."""
-NAME, COST, ECM = 'ROC Cheetah 105', 10, 0.8
+# Tim Gery 11 Dec 04:0x (#roc): "Change the cost of the passive infrared countermeasure system for the Cheetah 105 to 15 points" (was 10).
+NAME, COST, ECM = 'ROC Cheetah 105', 15, 0.8
 SHTORA = 6   # vanilla 'ECM Shtora NoModel'
 SLOT = {'Name': 'Ability ROC Cheetah 105', 'Type': 6, 'UIName': 'Custom_Slot_Protection_system', 'ThumbnailFileName': None}
 NONE = {'Name': 'ECM ROC Cheetah 105 none', 'UIName': 'Custom_Option_None', 'Order': 0, 'Cost': 0, 'IsDefault': True, 'OptionPicture': 'EMPTY'}
@@ -50,6 +51,6 @@ def apply(t, g, ok, rec):
        and all(not o.get('ArmorId') and not o.get('Turret0Id') for o in got), (NAME, 'protection slot options'))
     ok(sorted(r['AbilityId'] for r in rows('UnitAbilitiesJson', UnitId=uid)).count(ab) == 1 and M[mod]['Type'] == 6, (NAME, 'ECM ability linked once'))
     out = {'slot': mod, 'options': {'none': on, 'passive_ir': oi}, 'ability': ab, 'new_row': not same, 'ecm': round(1 - ECM, 2), 'cost': COST,
-           'card_total': {'base': t['Units'][uid]['Cost'], 'with_ir': t['Units'][uid]['Cost'] + COST, 'with_ir_autoloader': t['Units'][uid]['Cost'] + COST + 20}}
+           'card_total': {'base': t['Units'][uid]['Cost'], 'with_ir': t['Units'][uid]['Cost'] + COST, 'with_ir_autoloader': t['Units'][uid]['Cost'] + COST + next(o['Cost'] for o in t['OptionsJson'].values() if o and o.get('Name') == 'MainTurret ROC Cheetah 105 XT112 autoloader')}}
     c['passive_ir'] = out
     return out
