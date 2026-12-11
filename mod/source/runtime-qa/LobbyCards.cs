@@ -44,7 +44,7 @@ static partial class RankedMenu
     sealed class HeadUi{public RectTransform Rt;public Image Bg;public TextMeshProUGUI Avg;public Pill[] Pills;public TextMeshProUGUI[] Nums;public string State="";}
     static readonly Dictionary<IntPtr,CardUi> cards=new();
     static readonly Dictionary<IntPtr,HeadUi> heads=new();
-    static readonly Dictionary<string,double> fa1=new(),faT=new();static string parsed1="",parsedT="";
+    static readonly Dictionary<string,double> fa1=new(),faT=new();static readonly Dictionary<string,int> lv1=new(),lvT=new();static string parsed1="",parsedT="";
     static float nextBoardsAsk=-100f,nextCardsPass,nextOwnLobbyCheck;static bool ownInLobby;
     static MethodInfo mLobbyClients,mSteamOfClient,mRatingOfClient;
     static bool cardsBroken;static Sprite pillSprite;static int styleLogs;
@@ -77,13 +77,15 @@ static partial class RankedMenu
 
     static void ParseBoards()
     {
-        void One(string json,ref string last,Dictionary<string,double> d)
+        // the hub's own level per row (place included, so the top 3 at 2170+ get ranks 19 / 20; Lateralus 11 Dec 2026 "queue it")
+        void One(string json,ref string last,Dictionary<string,double> d,Dictionary<string,int> lv)
         {
-            if(json.Length==0||json==last)return;last=json;d.Clear();
-            try{foreach(var r in JsonDocument.Parse(json).RootElement.GetProperty("rows").EnumerateArray())d[r.GetProperty("steamId").GetString()??""]=r.GetProperty("rating").GetDouble();}
+            if(json.Length==0||json==last)return;last=json;d.Clear();lv.Clear();
+            try{foreach(var r in JsonDocument.Parse(json).RootElement.GetProperty("rows").EnumerateArray())
+                {var id=r.GetProperty("steamId").GetString()??"";d[id]=r.GetProperty("rating").GetDouble();if(r.TryGetProperty("level",out var l)&&l.TryGetInt32(out var n))lv[id]=n;}}
             catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_CARDS leaderboard: "+e.Message);}
         }
-        One(board1,ref parsed1,fa1);One(boardT,ref parsedT,faT);
+        One(board1,ref parsed1,fa1,lv1);One(boardT,ref parsedT,faT,lvT);
     }
 
     // from RankedMenu.Tick, every frame
@@ -401,10 +403,11 @@ static partial class RankedMenu
     static void Fill(TeamPanelPlayerInfo p,CardUi c,ClientInfo ci)
     {
         string steam=ci.IsBot?"":SteamOf(ci);double ba=ci.IsBot?0:BaOf(ci);double? f1=FaOf(fa1,steam),ft=FaOf(faT,steam);
-        // vanilla rank = the epaulet the game put on the card; FA ranks from the bands. The highest wins; ties go BA, then 1v1, then Team.
+        // vanilla rank = the epaulet the game put on the card; FA ranks = the hub leaderboard level (bands + top-3 places). The highest wins; ties go BA, then 1v1, then Team.
         string epName="";try{epName=c.VanillaEp?.name??p._epaulet?.sprite?.name??"";}catch{}
         int vIdx=EpIndex(epName,out int set);
-        int l1=f1 is double d1&&d1>0?Level(d1,0):0,lt=ft is double dt&&dt>0?Level(dt,0):0;
+        // compared by rank level, never by Elo (BA's Elo scale goes past 3000); FA level = the hub's, else from the bands
+        int l1=f1 is double d1&&d1>0?(lv1.TryGetValue(steam,out var h1)?h1:Level(d1,0)):0,lt=ft is double dt&&dt>0?(lvT.TryGetValue(steam,out var ht)?ht:Level(dt,0)):0;
         string src="BA";int top=vIdx;double? topElo=ba>0?ba:null;
         if(l1>top){top=l1;src="FA 1v1";topElo=f1;}
         if(lt>top){top=lt;src="FA Team";topElo=ft;}
