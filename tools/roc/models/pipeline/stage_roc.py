@@ -14,7 +14,8 @@ CARD={'cm34':'ROC CM-34','cm33':'ROC CM-33',   # CM-33 back 27 Nov 18:4x as the 
       'mtwv':'ROC MTWV',   # Shawn 28 Nov 03:4x: Navistar 7400 cab/chassis + vanilla MTV bed and canvas
       'cm12':'ROC CM-12',   # Shawn 27 Nov 00:0x: the CM-12.zip model (file CM11.fbx) is the right CM-12
       'ec225':'ROC EC225',   # Shawn 27 Nov 00:2x, ROC SAR paint (livery_ec225.py)
-      'cheetah105':'ROC Cheetah 105'}   # Shawn1989 9 Dec 15:2x (#roc): his Cloud Leopard 105 D2 model (work/cheetah105-model-1209/README.md)
+      'cheetah105':'ROC Cheetah 105',
+      'roclt':'ROC ROCLT'}   # Shawn1989 11 Dec 04:0x (#roc) "Go ahead with 93.5% of the M1A1": M41D hull + vanilla M1A1 HC turret/MGs + glacis ERA (pipeline/roclt_kitbash.py, finish_one.sh roclt 8.36 40000 30000)   # Shawn1989 9 Dec 15:2x (#roc): his Cloud Leopard 105 D2 model (work/cheetah105-model-1209/README.md)
 shutil.rmtree(H+'/stage',ignore_errors=True);os.makedirs(S)
 # Extra models.json fields per card. Shawn 28 Nov: "Fix this strange dust on the wheel" (Thunderbolt-2000): the M270 stand-in's dust_point
 # nodes sit at its front track sprockets, which is on the TB2000's front wheels (the cab is at -z in the .fam, as the M270 model faces);
@@ -132,7 +133,7 @@ import struct,re
 BATTLE_TEX_MB={'tk3':9.35,'lsw2':10.7,'uh60m':5.3,'fck1':9.3,'f16a':9.3,'hf2e':13.3,'ah1w':9.3,'mtwv':12.7,'cm12':7.3,'cm11':7.3,'tb2000':10.7,
                'kf6':10.7,'cm34':10.7,'cm33':10.7,'cm32':10.7,'cm21':10.7,'antelope':10.7,'m41d':7.3,'f5f':9.3,'m110a2':9.0,'m60a3':7.3,
                'c130':9.3,'chx2':4.0,'f16v':9.3,'ah64e':9.3,'mirage':9.3,'ec225':9.5,
-               'cheetah105':10.7}   # Stryker MGS parent: IFV role, as the CM-34
+               'cheetah105':10.7,'roclt':7.3}   # ROCLT: M1A1 HC stand-in, MBT role as the CM-11 / M60A3   # Stryker MGS parent: IFV role, as the CM-34
 def _hdr(p):b=open(p,'rb').read(28);assert b[:4]==b'FAT1',p;return struct.unpack('<6i',b[4:28])
 def _size(p,d):
     w,h,fmt,mips,lin,n=_hdr(p);return sum(((max(1,w>>L)+3)//4)*((max(1,h>>L)+3)//4)*16 for L in range(d,mips))
@@ -173,3 +174,6 @@ for s,card in {"tk3v2":"ROC Tien Kung III v2","kf6v2":"ROC Kung Feng VI v2","lsw
     else:_rm[card]=dict(_rm[CARD[b]],file=f"m_roc_{s}_static.fam")
 json.dump(_rm,open(H+"/stage/roc-models.json","w"),indent=1,ensure_ascii=False)
 print("ROC v2 Arsenal models",len(_v2f),"files")
+# Cheetah 105 battle sheets (Tim Gery 11 Dec 03:5x #roc: hull near black in battle): rebuild lo tex12/tex2 from the Arsenal sheets, whose masks are right.
+import subprocess
+subprocess.run([sys.executable,'-I',os.path.join(os.path.dirname(os.path.abspath(__file__)),'cheetah105','lo_from_full_1211.py'),S,H+'/cheetah-lo-backup'],check=True)
