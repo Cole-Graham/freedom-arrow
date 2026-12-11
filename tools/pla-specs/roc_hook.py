@@ -143,6 +143,9 @@ def apply(t,g,ok,rec,recheck,version):
             # front 500 KE / 700 HEAT, M60A3 optics and speed (Tim Gery 11 Dec 04:29 + 07:2x #roc): tools/roc/yongwu_1211.py, after every other ROC row.
             _yw=importlib.util.spec_from_file_location('roc_yongwu',ROC.with_name('yongwu_1211.py'));yw=importlib.util.module_from_spec(_yw);_yw.loader.exec_module(yw)
             print('ROC YONGWU 1211',yw.apply(t,g,ok,rec))
+            # Yongwu v2: a second Yongwu option, identical data on its own turret/armour rows (Tim Gery 11 Dec 07:4x #roc): tools/roc/yongwu_v2_1211.py.
+            _y2=importlib.util.spec_from_file_location('roc_yongwu_v2',ROC.with_name('yongwu_v2_1211.py'));y2=importlib.util.module_from_spec(_y2);_y2.loader.exec_module(y2)
+            print('ROC YONGWU V2 1211',y2.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each

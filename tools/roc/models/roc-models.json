@@ -178,7 +178,8 @@
   "variants": [
    {
     "options": [
-     "ROC M60A3 Yongwu"
+     "ROC M60A3 Yongwu",
+     "ROC M60A3 Yongwu v2"
     ],
     "file": "m_roc_yongwu_static.fam",
     "battle": "m_roc_yongwu_lo_static.fam",

@@ -108,7 +108,7 @@ if os.path.isdir(YW) and 'ROC M60A3 TTS' in models:
     _yf=glob.glob(YW+'/m_roc_yongwu_*');[shutil.copy(f,S) for f in _yf]
     for f in glob.glob(S+'/m_roc_yongwu_*.fam'):
         for t in {x['tex'][:-4] for b,ss in read_fam(f) for x in ss if x['tex']}:assert os.path.exists(f'{S}/{t}.fat'),(f,t)
-    models['ROC M60A3 TTS']['variants']=[{'options':['ROC M60A3 Yongwu'],'file':'m_roc_yongwu_static.fam','battle':'m_roc_yongwu_lo_static.fam',
+    models['ROC M60A3 TTS']['variants']=[{'options':['ROC M60A3 Yongwu','ROC M60A3 Yongwu v2'],'file':'m_roc_yongwu_static.fam','battle':'m_roc_yongwu_lo_static.fam',
                                           'lods':['m_roc_yongwu_lo_static_l1.fam','m_roc_yongwu_lo_static_l2.fam']}]
     print('Yongwu variant',len(_yf),'files')
 # Tim Gery 5 Dec 10:4x (#roc): the CM-34 AACV Support card (tools/roc/cm34_aacv_1205.py) uses the CM-34 model (with its yaw).
