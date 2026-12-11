@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.13-dev.2",
+  "version": "0.9.13-dev.3",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.13-dev.2: second 0.9.13 development build: mortar rework, Nona/PLL-05 loadouts, building damage fix, LoS picker, comeback income, options tab, ROC updates and models. Needs Freedom Arrow — Models and Music 0.2.160.",
+  "description": "Freedom Arrow 0.9.13-dev.3: third 0.9.13 development build: weapon icons, battle card art, PLL-05 price and loadout order, missile logging, leaver/uneven-team income and cards, LoS picker. Needs Freedom Arrow — Models and Music 0.2.160.",
   "repo": "Cole-Graham/freedom-arrow"
 }
