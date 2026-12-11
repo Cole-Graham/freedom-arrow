@@ -33,7 +33,7 @@ RANGE = {
     422: ('Obus 120 M121 HE Guided', 1000.0, 40.0, 40.0, 1275.0, 50.0, 50.0),
     87: ('Obus 120 M121 SMK', 1000.0, 60.0, 60.0, 1275.0, 77.5, 77.5),
     2009463: ('PLA PLL-05 120 mm gun-mortar ammunition', 1050.0, 60.0, 60.0, 1275.0, 72.5, 72.5),   # = Nona HE bomb 190 (Lateralus 10 Dec 20:1x: 'same range and dispersion as the Nona's standard high explosive rounds')
-    2018957: ('PLA PLL-05 120 mm smoke', 1050.0, 60.0, 60.0, 1350.0, 77.5, 77.5),
+    2018957: ('PLA PLL-05 120 mm smoke', 1050.0, 60.0, 60.0, 1275.0, 72.5, 72.5),   # = Nona smoke 192 (Lateralus 10 Dec 20:1x 'yes the smokes should match')
     409: ('Obus 240 HE Guided', 1100.0, 40.0, 40.0, 1400.0, 50.0, 50.0),
     71: ('Obus 240 HE', 1100.0, 60.0, 60.0, 1425.0, 77.5, 77.5),
     2021523: ('PLA Lynx Howitzer 120 mm gun-mortar ammunition', 1800.0, 75.0, 100.0, 1425.0, 75.0, 100.0),
@@ -165,6 +165,7 @@ def finish(t, g, ok, rec):
        and A[NONA_RAP]['GroundRange'] == 1600 and A[NONA_RAP]['TrajectoryType'] == A[NONAM_RAP]['TrajectoryType'] == A[new['pll_rap']]['TrajectoryType'] == 20
        and all(A[i]['MinimalRange'] == 200.0 for i in (NONA_RAP, NONAM_RAP, new['pll_rap'], new['shell']))
        and all(A[i]['MuzzleVelocity'] == 405.0 for i in (NONA_RAP, NONAM_RAP, new['pll_rap'], new['shell'])) and A[new['pll_rap']]['GroundRange'] == 1600 and A[2021523]['GroundRange'] == 1425
-       and [A[PLL_HE][k] for k in ('GroundRange', 'DispersionHorizontalRadius', 'DispersionVerticalRadius')] == [A[NONA_BOMB_HE][k] for k in ('GroundRange', 'DispersionHorizontalRadius', 'DispersionVerticalRadius')], 'mortar rework values')
+       and [A[PLL_HE][k] for k in ('GroundRange', 'DispersionHorizontalRadius', 'DispersionVerticalRadius')] == [A[NONA_BOMB_HE][k] for k in ('GroundRange', 'DispersionHorizontalRadius', 'DispersionVerticalRadius')]
+       and [A[PLL_SMK][k] for k in ('GroundRange', 'DispersionHorizontalRadius', 'DispersionVerticalRadius')] == [A[NONA_SMK][k] for k in ('GroundRange', 'DispersionHorizontalRadius', 'DispersionVerticalRadius')], 'mortar rework values')
     r['ranges_set'] = len(done); r['roc_rows_absent'] = skipped
     return {'ranges_set': len(done), 'roc_rows_absent': skipped, 'new_ammo': new}
