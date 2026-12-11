@@ -70,3 +70,14 @@ Never add a Harmony patch to `LobbyForcesSettings.Init` (0.9.7-dev.9..15 lobbies
   ArrowQueue 0.10.31's own page has no Recently played button; the list was FA's ranked invite picker.
 - The search box is made once in the page's keep layer (Mod Lobbies `Page.Keep`, Ranked `FA_RankedKeep`), so rebuilds keep its focus.
 - The Mod Lobbies left column and tabs stay in place on both tabs (before: WHO IS ONLINE dropped the left column and the tabs moved left).
+
+## Player card: highest rank of BA / FA 1v1 / FA Team
+
+Basis: code (`LobbyCards.cs` `Fill`, hub `Ranked.Level` / `Ranked.Board`), not yet checked in a lobby.
+
+- The three sources are compared by **rank level (1-20), never by Elo**: vanilla BA Elo goes past 3000, FA's scale tops out near 2170+.
+- BA level = the number in the epaulet sprite the game itself put on the card (`Epaulet_USA_base_N` and the other sets).
+- FA level = the `level` field of the player's row in `GetRankedLeaderboard` (the hub's `Ranked.Level`: 1-18 by Elo band,
+  19 = places 2-3 and 20 = place 1 among players at 2170+). Before f86cb5ea the card re-derived it from Elo with no place, so FA
+  topped out at 18 on the card. If a row has no `level`, the card falls back to the bands.
+- Highest level wins; ties go BA, then FA 1v1, then FA Team. The pill then shows that source's own Elo.
