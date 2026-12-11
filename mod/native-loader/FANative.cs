@@ -11,7 +11,7 @@ using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.ResourceManagement.ResourceLocations;
 
-[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.1.3", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.1.4", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 
 namespace FANative;
@@ -20,17 +20,21 @@ public class Mod : MelonMod
 {
     // <game>/UserData/FreedomArrow/Native/<set>/catalog_fa_<set>.bin; each set is one Addressables build (ROC first).
     static string NativeDir => Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FreedomArrow", "Native");
-    enum Step { Wait, Catalogs, Prefabs, Done, Off }
+    enum Step { Wait, Catalogs, Prefabs, Effects, Done, Off }
     Step step = Step.Wait;
     readonly List<(string set, AsyncOperationHandle<UnityEngine.AddressableAssets.ResourceLocators.IResourceLocator> h)> catalogs = new();
     readonly List<(string key, AsyncOperationHandle<GameObject> h)> prefabs = new();
     readonly List<AsyncOperationHandle<GameObject>> keep = new();   // held for the session so patched materials stay loaded
     float startAt; bool logged1, logged2;
+    // 0.1.4 (Osama 10 Dec 23:1x: "map effects from the stand ins to the new empty models"): standins.txt beside each catalog,
+    // "<our address>\t<vanilla ModelFileName>", written by the install. The stand-in is loaded once and kept, and its effect links are
+    // copied onto our prefab before the game makes any unit from it.
+    readonly List<(string key, GameObject ours, AsyncOperationHandle<GameObject> h)> standins = new();
 
     public override void OnInitializeMelon()
     {
         if (!Directory.Exists(NativeDir)) { LoggerInstance.Msg($"FANATIVE installed: no {NativeDir}; nothing to load"); step = Step.Off; return; }
-        LoggerInstance.Msg($"FANATIVE installed 0.1.3: catalogs from {NativeDir} (no Harmony patches)");
+        LoggerInstance.Msg($"FANATIVE installed 0.1.4: catalogs from {NativeDir}, stand-in effect links (no Harmony patches)");
     }
 
     // Addressables is set up by the game during its first scene; start a few seconds after the first scene loads.
@@ -99,8 +103,32 @@ public class Mod : MelonMod
                         keep.Add(h);
                         LoggerInstance.Msg($"FANATIVE {key}: ready, {h.Result.GetComponentsInChildren<Renderer>(true).Length} renderer(s), {mats} material(s) on the game's HDRP/Lit ({ok} validated)");
                     }
+                    foreach (var dir in Directory.GetDirectories(NativeDir))
+                    {
+                        var map = Path.Combine(dir, "standins.txt"); if (!File.Exists(map)) continue;
+                        foreach (var line in File.ReadAllLines(map))
+                        {
+                            var f = line.Split('\t'); if (f.Length != 2) continue;
+                            var ours = prefabs.FirstOrDefault(p => p.key == f[0].Trim());
+                            if (ours.key == null || ours.h.Status != AsyncOperationStatus.Succeeded || ours.h.Result == null) continue;
+                            standins.Add((f[1].Trim(), ours.h.Result, Addressables.LoadAssetAsync<GameObject>(f[1].Trim())));
+                        }
+                    }
+                    LoggerInstance.Msg($"FANATIVE {keep.Count} model(s) ready; loading {standins.Count} stand-in(s) for effect links");
+                    step = Step.Effects;
+                    break;
+                case Step.Effects:
+                    if (standins.Any(s => !s.h.IsDone)) return;
+                    int done = 0, links = 0, dead = 0;
+                    foreach (var (sk, ours, h) in standins)
+                    {
+                        if (h.Status != AsyncOperationStatus.Succeeded || h.Result == null) { LoggerInstance.Warning($"FANATIVE effects {ours.name}: stand-in {sk} did not load {h.OperationException?.Message}"); continue; }
+                        keep.Add(h);
+                        var (l, d) = Effects.Copy(ours, h.Result); links += l; dead += d; done++;
+                        if (done <= 5) LoggerInstance.Msg($"FANATIVE effects {ours.name} <- {sk}: {l} link(s) copied, {d} missing turret renderer(s) dropped");
+                    }
                     step = Step.Done;
-                    LoggerInstance.Msg($"FANATIVE done: {keep.Count} model(s) ready");
+                    LoggerInstance.Msg($"FANATIVE done: {keep.Count - done} model(s) ready; effects from {done} stand-in(s): {links} link(s) copied, {dead} missing turret renderer(s) dropped");
                     break;
             }
         }

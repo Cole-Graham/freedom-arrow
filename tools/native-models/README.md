@@ -39,8 +39,13 @@
 - Native-only errors (none in the FAModels run): `VFX is null in SpawnVFX` (586; the ripped templates have placeholder links to the game's effect prefabs, so native units have no muzzle or launch effects, which can account for part of the FPS difference) and 39 NullReferenceExceptions in `TurretFly.ThrowTurret` (the death turret-throw lists the vanilla renderers the builder removed).
 - The Armory shows no stat panel for units in Preview specs, on FAModels as well: this is not caused by native loading.
 
+## Stand-in effects (10 Dec)
+- Osama: "map effects from the stand ins to the new empty models". FANative 0.1.4 (`Effects.cs`, no Harmony patches): after our prefabs load, it loads each unit's vanilla stand-in once (`Native/<set>/standins.txt`, "<our address>\t<vanilla ModelFileName>", written by `native-test-install6.sh` from the backed-up rows) and keeps it loaded. The two AnimationHubs are walked side by side; every empty asset link on our behaviours (SpawnVFX effect prefabs, TurretFly death effects, materials) takes the stand-in's value. Links into the stand-in's own hierarchy are never copied. Null entries leave `TurretFly.DestroyedRenderers`.
+- PC, 10 Dec 23:54 (0.9.11-dev.29 test install): 370 stand-ins, 1,421 links copied, 96 missing turret renderers dropped, no error. Game memory in the menu 12.0 GB (stand-ins kept loaded). Not yet checked in a battle.
+
 ## Document change log
 - 2026-12-09 02:25 PST (America/Los_Angeles) — New page: native model pilot (CM-11 in the Armory).
 - 2026-12-09 20:40 PST (America/Los_Angeles) — Added the PLA plain set: mkpla, holder layout, shared-name rows, units without an Armory card.
 - 2026-12-09 23:00 PST (America/Los_Angeles) — Added the US/RU set, name-matched install and the per-material mesh merge.
 - 2026-12-10 01:50 PST (America/Los_Angeles) — Added static animated sets (PLA2/USRU2) and the native vs FAModels 5v5 results.
+- 2026-12-10 23:58 PST (America/Los_Angeles) — Added FANative 0.1.4 stand-in effect links and the first menu result.
