@@ -499,15 +499,16 @@ if not roc_hook.dev_version(V):
     print('ROC release check: no ROC rows or models')
     with zipfile.ZipFile(gameplay) as _gz:assert 'Mods/FATow.dll' not in _gz.namelist(),'release/RC contains the dev-only Tow mod (needs Lateralus)'
     print('Tow release check: no FATow.dll')
-if not TOW_IN_DEV:
-    with zipfile.ZipFile(gameplay) as _gz:_tn=[n for n in _gz.namelist() if n in ('Mods/FATow.dll','UserData/FreedomArrow/Tow/fa/_tow.json')]
-    assert not _tn,('Tow is out of every build (Lateralus 10 Dec)',_tn);print('Tow check: no FATow.dll or _tow.json')
     # Test units (release_content_1128): no card and no Arsenal model entry in a release or RC.
     from release_content_1128 import TEST_NAME as _TN
     with zipfile.ZipFile(assets) as _az:
         _bad=[k for k in json.loads(_az.read('UserData/FAModels/models.json')) if _TN.search(k)] if 'UserData/FAModels/models.json' in _az.namelist() else []
     assert not _bad,('release/RC contains test unit models',_bad[:10])
     print('Test unit release check: no test models')
+# Every build (dev included) while Tow is out; placed after the release-only block so it does not end it early (dev.4 first run).
+if not TOW_IN_DEV:
+    with zipfile.ZipFile(gameplay) as _gz:_tn=[n for n in _gz.namelist() if n in ('Mods/FATow.dll','UserData/FreedomArrow/Tow/fa/_tow.json')]
+    assert not _tn,('Tow is out of every build (Lateralus 10 Dec)',_tn);print('Tow check: no FATow.dll or _tow.json')
 # check_model_carry.py (work/pla-audit-20261112, outside git) retired 3 Dec 2026 (Lateralus "go"): it compared every file with the 0.8.0-dev.105
 # package and was skipped silently when missing; dev builds now build on the previous package, so the dev.35-38 fixes ride along.
 # dev.93 (Osama 13 Nov 22:58): no armory-vs-multiplayer equipment fault that vanilla does not have (lost default abilities,
