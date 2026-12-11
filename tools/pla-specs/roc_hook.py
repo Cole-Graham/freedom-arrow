@@ -139,6 +139,10 @@ def apply(t,g,ok,rec,recheck,version):
             # optics, road 80 / reverse 40 (Shawn1989 11 Dec 01:5x, Tim Gery 11 Dec 02:4x #roc): tools/roc/roclt_1211.py, after every other ROC row.
             _lt=importlib.util.spec_from_file_location('roc_roclt',ROC.with_name('roclt_1211.py'));lt=importlib.util.module_from_spec(_lt);_lt.loader.exec_module(lt)
             print('ROC ROCLT 1211',lt.apply(t,g,ok,rec))
+            # Yongwu Project: M60A3 TTS turret-slot option +30 with the Cheetah 105 turret guns (manual XT112, M240, M2), 21 TC113 APFSDS + 42 canister,
+            # front 500 KE / 500 HEAT, M60A3 optics and speed (Tim Gery 11 Dec 04:29 + 07:2x #roc): tools/roc/yongwu_1211.py, after every other ROC row.
+            _yw=importlib.util.spec_from_file_location('roc_yongwu',ROC.with_name('yongwu_1211.py'));yw=importlib.util.module_from_spec(_yw);_yw.loader.exec_module(yw)
+            print('ROC YONGWU 1211',yw.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
