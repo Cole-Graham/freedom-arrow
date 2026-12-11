@@ -181,9 +181,10 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
     # Aurka's Tow 0.4.6-test (mod/source/third-party/tow, built to tools/tow/FATow.dll; rules UserData/FreedomArrow/Tow/fa/_tow.json) ships in
     # dev builds only. A release or RC drops both until Lateralus passes it.
     _tw,_twr='Mods/FATow.dll','UserData/FreedomArrow/Tow/fa/_tow.json'
-    # Lateralus 10 Dec 2026 21:0x (thread Lateralus4, after a stutter every second against the AI in dev.1-dev.3: "can you just remove it
-    # from the next dev build"): Tow is out of dev builds too, from 0.9.13-dev.4. A dev build after an older one with Tow drops both files.
-    TOW_IN_DEV = False
+    # Lateralus 10 Dec 2026 21:0x (thread Lateralus4): Tow left dev builds in 0.9.13-dev.4 while a stutter against the AI was suspected.
+    # 22:2x, after perf-detail showed the stutter is the PvE AI's 1 s planning pass (mod code 0.7-2 ms of each slow frame): "restore the
+    # other thing I removed". Back in dev builds from 0.9.13-dev.5; RC and live still drop it until Lateralus passes it.
+    TOW_IN_DEV = True
     if TOW_IN_DEV and roc_hook.dev_version(V):
         _twb=(ROOT/'tools/tow/FATow.dll').read_bytes();_twj=(SRC/'third-party/tow/_tow.example.json').read_bytes()
         if _tw not in z.namelist() or z.read(_tw)!=_twb:override[_tw]=_twb
