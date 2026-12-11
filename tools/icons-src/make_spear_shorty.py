@@ -50,6 +50,6 @@ white = Image.new('RGBA', (OW, OH), (255, 255, 255, 255)); out = Image.composite
 fillc = Image.new('RGBA', (OW, OH), (0x65, 0x70, 0x6b, 230)); out = Image.composite(fillc, out, mk.point(lambda v: 255 if v > 127 else 0))
 linec = Image.new('RGBA', (OW, OH), (0xcd, 0xd8, 0xd0, 255)); lm = dt.point(lambda v: int(178 * min(1, v / 110)))
 lm = Image.composite(lm, Image.new('L', (OW, OH), 0), mk.point(lambda v: 255 if v > 127 else 0)); out.alpha_composite(Image.composite(linec, Image.new('RGBA', (OW, OH), (0, 0, 0, 0)), lm))
-out.save('FA_US_WP_SPEAR_SHORTY.png'); out.save('FA_US_WP_SPEAR_SHORTY_OUTLINE.png')
+out.save('FA_PLA_WP_SPEAR_SHORTY.png'); out.save('FA_PLA_WP_SPEAR_SHORTY_OUTLINE.png')
 bg = Image.new('RGBA', (OW, OH), (40, 44, 52, 255)); bg.alpha_composite(out); bg.transpose(Image.FLIP_LEFT_RIGHT).convert('RGB').save('preview_muzzle_right.png')
 print('icon', OW, OH)

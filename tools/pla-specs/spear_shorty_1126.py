@@ -1,9 +1,9 @@
 """Sig Spear Shorty, back pocket (Osama 26 Nov 2026 01:5x PST, thread "China cosmetic work": "This is the new Sig Spear Shorty, add a suppressor to
 it in front, it's a Sig Spear stat clone", with a photo). A copy of vanilla weapon 208 'Rifle XM7 T2' (M7 Spear), so every stat is the M7's;
-only the names and the HUD icon change: FA_US_WP_SPEAR_SHORTY (tools/icons-src/make_spear_shorty.py: traced from the photo, suppressor added at the
+only the names and the HUD icon change: FA_PLA_WP_SPEAR_SHORTY (tools/icons-src/make_spear_shorty.py: traced from the photo, suppressor added at the
 muzzle). Carried by no squad yet. When a squad gets it, link it to the M7's round (the WeaponAmmunitions row of 208's carriers)."""
 import os
-DONOR, ICON = 208, 'FA_US_WP_SPEAR_SHORTY'
+DONOR, ICON = 208, 'FA_PLA_WP_SPEAR_SHORTY'
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'mod', 'source', 'runtime-qa', 'icons')
 
 

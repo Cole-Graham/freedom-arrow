@@ -46,7 +46,7 @@ prints any page missing from this list (Lateralus, 10 Dec 2026). Run it yourself
 - [Resupply icon](resupply-icon.md): why the unit label's ammo icon flashes and how FA holds it on.
 - [SEAD targeting](sead-targeting.md): why SEAD fires at radars nobody has spotted.
 - [Spectator stats](spectator-stats.md): observer/replay player rows and FA's values.
-- [Weapon and loadout icons](weapon-hud-icons.md): sprite format (936x360, plain + outline), facing, and FA_PLA_ registration.
+- [Weapon and loadout icons](weapon-hud-icons.md): 936x360, fill = solid white muzzle right, outline muzzle left (the game mirrors it), FA_PLA_ names only; checked every build.
 - [Freedom Arrow settings tab](thirdparty-settings-tab.md): what FlatIncomeMod and TeamVoice put in the tab, and what FA trims.
 
 ## Document change log

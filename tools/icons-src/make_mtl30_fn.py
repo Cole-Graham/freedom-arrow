@@ -1,4 +1,7 @@
-"""MTL-30 HUD icon, v2 (Lateralus 8 Dec 2026 15:5x, thread Lateralus UI: aspect ratio squished in the loadout option, white outline jagged /
+"""MTL-30 HUD icon, v3 (Lateralus 10 Dec 2026 16:0x, thread Lateralus: weapon list showed it backwards and the outline was still fuzzy):
+supersample 8x (was 4), smoother traced edge (blur 2.5, straight segments within 2.2 px; was 2.0 / 1.4), a light inner dark band (alpha 60,
+no second fade band; was 136 + 63), and the OUTLINE file is mirrored (muzzle left) while the plain file stays muzzle right: the game mirrors
+outline images and draws fill images as they are (docs/engine/weapon-hud-icons.md). Earlier: v2 (Lateralus 8 Dec 2026 15:5x, thread Lateralus UI: aspect ratio squished in the loadout option, white outline jagged /
 too detailed compared with vanilla, and vanilla icons turn into a white silhouette when selected).
 Vanilla format (measured from the unitweaponicons bundle, e.g. INF_SMAW / INF_AK74M): 936x360 canvas (2.6:1, the slot's own ratio, so the
 game's stretch-to-slot does not distort it), muzzle RIGHT as the game shows vanilla icons in the Arsenal (Lateralus's 8 Dec screenshot: MRGG-A, Mk.48, SCAR Mk.20, sniper rifle all point right; the extracted vanilla textures face left, so the game flips its own sprites and not ours), weapon ~96% of the width with even margins.
@@ -13,7 +16,7 @@ import sys, numpy as np, cv2
 from PIL import Image
 SRC = sys.argv[1]   # Lateralus's FN MTL-30 side view (Discord attachment 1579968157345386598, white background; not in the repo)
 NAME = sys.argv[2] if len(sys.argv) > 2 else 'FA_PLA_WP_MTL30'
-W, H, MARGIN, K = 936, 360, 18, 4           # canvas, side margin, supersample
+W, H, MARGIN, K = 936, 360, 18, 8           # canvas, side margin, supersample
 PALE = (231, 248, 229); DARK = (24, 20, 16)
 STROKE, LINE = 4.0, 2.6                     # output px
 
@@ -47,7 +50,7 @@ def big(a, sigma, eps):
         ap = cv2.approxPolyDP(ct, eps * K, True)
         cv2.drawContours(out, [ap], -1, 0 if hier[0][j][3] >= 0 else 255, -1, lineType=cv2.LINE_8)
     return out > 0
-M = big(m, 2.0, 1.4)
+M = big(m, 2.5, 2.2)
 T = big(tan & m, 3.0, 2.0)
 ker = lambda r: cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * max(1, int(round(r))) + 1,) * 2)
 # part lines: boundary of the tan parts, kept well inside the silhouette, small bits dropped
@@ -71,9 +74,9 @@ over(out, (0, 0, 0), shadow)
 over(out, PALE, aIn * 25 / 255)
 band = np.clip(aIn - down(cv2.erode(M.astype(np.uint8), ker((STROKE + 3) * K)) > 0), 0, 1)
 band2 = np.clip(aIn - down(cv2.erode(M.astype(np.uint8), ker((STROKE + 8) * K)) > 0), 0, 1)
-over(out, DARK, np.maximum(band * 136, band2 * 63) / 255)
+over(out, DARK, band * 60 / 255)
 over(out, PALE, np.clip(np.minimum(aE, aIn), 0, 1))
 over(out, PALE, np.clip(aM - aIn, 0, 1))
 Image.fromarray(plain.round().astype(np.uint8), 'RGBA').save(NAME + '.png')
-Image.fromarray(out.round().astype(np.uint8), 'RGBA').save(NAME + '_OUTLINE.png')
+Image.fromarray(out.round().astype(np.uint8), 'RGBA').transpose(Image.Transpose.FLIP_LEFT_RIGHT).save(NAME + '_OUTLINE.png')
 print(NAME, (W, H), 'gun', (gw, gh), 'part-line px', int(aE.sum()))

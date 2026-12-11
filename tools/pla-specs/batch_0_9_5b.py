@@ -1518,6 +1518,8 @@ rec['verified']='data checks only'
 import losat_optics_1210;print('LOSAT OPTICS 1210',losat_optics_1210.apply(t,g,ok,rec))
 # ---------- Mortar rework, part 2: range/dispersion for every mortar, fill-based damage, supply and PLL-05 counts (last, so nothing overwrites it).
 print('MORTAR REWORK finish',mortar_rework_1210.finish(t,g,ok,rec))
+# ---------- Weapon icon rules (Lateralus 10 Dec 16:0x): FA_PLA_ files, solid white fill, fill/outline face opposite ways, 2.6:1. See lateralus/weapon_icons_1210.py.
+import weapon_icons_1210;print('WEAPON ICONS',len(weapon_icons_1210.check(t,ok)))
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)
 rec.update(version=V,base=PREV,base_sha256=BASE,checks=checks,verified='data checks only')
 def save(n,d):f=SRC/n;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes((json.dumps(d,indent=2,ensure_ascii=z.read(n).isascii() if n in z.namelist() else False)+'\n').encode())
