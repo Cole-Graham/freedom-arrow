@@ -28,7 +28,8 @@ APFSDS = {'old': 'M900A1 APFSDS', 'Name': 'ROC Round 105 Cheetah TC113 APFSDS', 
 # close and long, Damage 16, ArmorTargeted 1 = kinetic armour (a canister is not a shaped or squash-head charge; HESH is 2 = HEAT). TargetType
 # 39 (ground, infantry, vehicle, ship), ResupplyTime, SupplyCost, quantity, blast radius, stress and trajectory stay the HESH's.
 CANISTER = {'old': 'M393A1 HESH', 'Name': 'ROC Round 105 Cheetah TC113 Canister', 'HUDName': 'TC113 105mm Canister',
-            'PenetrationAtMinRange': 30.0, 'PenetrationAtGroundRange': 30.0, 'Damage': 16.0, 'ArmorTargeted': 1,
+            # Tim Gery 11 Dec 03:1x (#roc): "Increase the penetration of TC113 canister ammunition to 50mm" (was 30 close and long).
+            'PenetrationAtMinRange': 50.0, 'PenetrationAtGroundRange': 50.0, 'Damage': 16.0, 'ArmorTargeted': 1,
             # Tim Gery 9 Dec 04:2x (#roc): "Changed TC113 105mm Canister to Kinetic Armor-Piercing; removed 'Blast and Spread.'": no blast area
             # (HESH 10/10 raw = 20 m on the card). Dispersion stays 1.8 / 1.5, the gun's normal aim spread, the same as the APFSDS.
             # Tim Gery 10 Dec 02:2x (#roc): "Equip the TC113 105mm Canister 3m with a proximity fuze. Change the blast radius to 25m. Update the
