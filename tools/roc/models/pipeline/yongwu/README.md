@@ -20,7 +20,24 @@ Option `ROC M60A3 Yongwu v2` -> roc-20261125/yongwu2: preview v2 (`yw_v2.blend`:
 `scale3.py` (turret 110 %, gun and RWS original size), `camo.py`, `export.py`, `finish_one.sh yongwu2 10.300 91000 53000`,
 `SLUG=yongwu2 OWN=11,12 TWIN= merge_fams.py`. 88,879 / 50,322 / 33,444 / 26,443 triangles. Not yet seen in game.
 
+## Turret 95 % and 0.2 m rearward, both versions (Tim Gery 11 Dec 09:3x)
+
+"For both Warrior variants, the turret is shifted 0.2 meters rearward, and its size is reduced by 5% (excluding the remote weapon station
+and gun barrel)." Warrior = Yongwu (勇武). `scale5.py` on the finished blends (`yw_v14.blend` -> `yw_v15.blend`, `ywv2_v1.blend` -> `ywv2_v2.blend`):
+turret (and the Yongwu roof sight) x0.95 about the same turret ring point as the 110 % step, so the turret is now 104.5 % of the Cheetah 105's;
+the barrel moves with its mantlet exit point and the RWS with its base (both original size); then all of them +0.2 m in Y (rearward, front is -Y).
+The turret is now 0.2 m forward of the M60A3 ring instead of 0.4 m. Export LENGTH is 9.723 (the gun no longer reaches as far forward), so
+`finish_one.sh yongwu 9.723 91000 53000` and `finish_one.sh yongwu2 9.723 91000 53000`, then `merge_fams.py` as before.
+
+Then Tim Gery 11 Dec 09:4x: "For both configurations of the "Yongwu," the turret is shifted forward by 0.1 meters." `TS=1 DY=-0.1 scale5.py`
+(`yw_v15` -> `yw_v16`, `ywv2_v2` -> `ywv2_v3`): turret, sight, barrel and RWS 0.1 m forward. Net result against the 07:5x models: turret 95 %
+and 0.1 m rearward (0.3 m forward of the M60A3 ring). LENGTH 9.923: `finish_one.sh yongwu 9.923 91000 53000`, `finish_one.sh yongwu2 9.923 91000 53000`.
+Yongwu 88,767 / 50,130 / 33,204 / 26,324 triangles; Yongwu v2 88,666 / 49,990 / 33,158 / 26,265. Hull within 1 mm of the M60A3 box.
+Three-view sheets: `threeview.py` (tv16_yw, tv16_ywv2), 9.68 m long with the gun, 3.65 m wide, 4.01 m high. Not yet seen in game.
+
 ## Document change log
 
 - 2026-12-11 07:3x PST (America/Los_Angeles): first version.
 - 2026-12-11 07:5x PST (America/Los_Angeles): added the Yongwu v2 model.
+- 2026-12-11 09:5x PST (America/Los_Angeles): turret 95 % and 0.2 m rearward on both versions.
+- 2026-12-11 09:5x PST (America/Los_Angeles): turret 0.1 m forward on both versions (net 0.1 m rearward); three-view sheets.

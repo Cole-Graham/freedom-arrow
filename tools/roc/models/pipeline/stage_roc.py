@@ -106,6 +106,7 @@ if os.path.isdir(ERA) and 'ROC CM-11' in models:
 # Tim Gery 11 Dec 07:4x: the Yongwu v2 option has its own model, roc-20261125/yongwu2 (his preview v2: turret 0.4 m forward, sight in the
 # turret front; turret 110 % with gun and RWS at original size, scale3.py; same camo, export, finish_one.sh yongwu2 10.300 91000 53000,
 # SLUG=yongwu2 OWN=11,12 TWIN= merge_fams.py).
+# Tim Gery 11 Dec 09:3x: both versions turret 95 % (gun and RWS original size) and 0.2 m rearward: pipeline/yongwu/scale5.py; then 09:4x 0.1 m forward (TS=1 DY=-0.1 scale5.py), LENGTH 9.923.
 _yv=[]
 for _sl,_opt in (('yongwu','ROC M60A3 Yongwu'),('yongwu2','ROC M60A3 Yongwu v2')):
     YW=H+'/'+_sl
@@ -196,3 +197,7 @@ print("ROC v2 Arsenal models",len(_v2f),"files")
 # Cheetah 105 battle sheets (Tim Gery 11 Dec 03:5x #roc: hull near black in battle): rebuild lo tex12/tex2 from the Arsenal sheets, whose masks are right.
 import subprocess
 subprocess.run([sys.executable,'-I',os.path.join(os.path.dirname(os.path.abspath(__file__)),'cheetah105','lo_from_full_1211.py'),S,H+'/cheetah-lo-backup'],check=True)
+# Shawn1989 11 Dec 00:2x (#roc, strange shadow on both front side armour plates of the Cheetah 105): the fixed Arsenal tex9 sheets
+# (work/cheetah-shadow-1211/fat) were copied into the stage by hand, so a restage dropped them (found 11 Dec 09:4x). Copy them here.
+_cs='/home/sam/tars/work/ba-dev/replicas/codex/work/cheetah-shadow-1211/fat';_cf=sorted(glob.glob(_cs+'/m_roc_cheetah105_static_tex9*.fat'))
+assert len(_cf)==4,_cf;[shutil.copy(f,S) for f in _cf];print('Cheetah 105 shadow-fix sheets',len(_cf))
