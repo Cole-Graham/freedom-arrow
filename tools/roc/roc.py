@@ -135,7 +135,8 @@ UNIT_ABILITIES = {'ROC Antelope': [60]}
 # Keep CARDS entries so unit IDs stay fixed.
 # Tim Gery 5 Dec 09:5x (#roc): "Remove the RQ-7 from the ROC specialization."
 # Tim Gery 11 Dec 04:1x (#roc): "Remove MTV from ROC Specialization" (the MTV card; the MTWV stays).
-REMOVED = {'ROC Patriot PAC-2', 'ROC Spike Team', 'ROC RQ-7 Shadow', 'ROC MTV'}
+# Tim Gery 11 Dec 08:3x (#roc): "Remove the CM-25 TOW from the ROC specialization."
+REMOVED = {'ROC Patriot PAC-2', 'ROC Spike Team', 'ROC RQ-7 Shadow', 'ROC MTV', 'ROC CM-25'}
 # Tim Gery 1 Dec clarification: remove only VEH cards; keep infantry transport choices and their options.
 # Tim Gery 2 Dec 20:3x (#roc): "Remove all weapon options for the CM32, with the exception of the M2 weapon station" (the add-on armour did not
 # apply to the T91 / MK44 picks: a unit swap takes the swap unit's default options), then "Retain options for CM33 and CM34": they stay as
@@ -508,7 +509,7 @@ def apply(t, g, ok, rec):
             for r in rows('WeaponAmmunitionsJson', UnitId=res['ROC Thunderbolt-2000']['unit']) for w in [t['WeaponsJson'][r['WeaponId']]] if w['HUDName'] == 'MK15 117mm'] == [(60, 1.0, 1.0, 20, 40, 60)]
        and t['WeaponsJson'][92]['TimeBetweenBurstsMin'] == 0.3 and t['WeaponsJson'][92]['LongGroundAttackBurst'] == 40
        and t['WeaponsJson'][263]['TimeBetweenBurstsMin'] == 2.0 and t['AmmunitionsJson'][15]['ResupplyTime'] == 30.0, ('MK30 180mm salvos 9/18/27 and MK15 117mm 20/40/60 at 1 s; Grad 92, M270 263 and 227mm HE 15 unchanged', mk30))
-    ok(all([r['MaxAvailabilityXp0'] for r in rows('SpecializationAvailabilitiesJson', UnitId=res[c]['unit'])] == [n] for c, n in CARD_LIMIT.items()), ('ROC card limits', CARD_LIMIT))
+    ok(all([r['MaxAvailabilityXp0'] for r in rows('SpecializationAvailabilitiesJson', UnitId=res[c]['unit'])] == [n] for c, n in CARD_LIMIT.items() if c not in REMOVED), ('ROC card limits', CARD_LIMIT))
     _kf = [t['WeaponsJson'][r['WeaponId']] for r in rows('WeaponAmmunitionsJson', UnitId=res['ROC Kung Feng VI']['unit'])]
     _kv = [(w['MagazineSize'], w['TimeBetweenBurstsMin'], w['TimeBetweenBurstsMax'], w['ShortGroundAttackBurst'], w['NormalGroundAttackBurst'], w['LongGroundAttackBurst']) for w in _kf]
     ok(_kv == [(45, 1.0, 1.0, 15, 30, 45)] * 2 and t['WeaponsJson'][92]['LongGroundAttackBurst'] == 40, ('Kung Feng VI salvos 15/30/45 at 1 s, HE and WP (Tim 5 Dec); Grad 92 unchanged', _kv))
