@@ -16,6 +16,9 @@ namespace FANative;
 
 static class Effects
 {
+    // 0.1.6 (Lateralus 11 Dec, option 1 "borrow vanilla effects by name"): every copied link is recorded as
+    // "<behaviour>.<field>[index] = <effect name>" and written to effect-map.tsv beside the catalogs, so the model build can store names.
+    public static readonly List<string> Names = new();
     static readonly string[] States = { "_universalState", "_demoState", "_gameState", "_preDeathState", "_deathState" };
 
     public static (int links, int dead) Copy(GameObject ours, GameObject standin)
@@ -73,7 +76,7 @@ static class Effects
                 var mine = p.GetValue(ours) as UnityEngine.Object; var src = p.GetValue(theirs) as UnityEngine.Object;
                 if (mine != null || src == null) continue;
                 if (src is GameObject g && g.transform.root == standinRoot) continue;   // a part of the stand-in itself
-                p.SetValue(ours, src); n++;
+                p.SetValue(ours, src); n++; Names.Add($"{ours.GetType().Name}.{p.Name}\t{src.name}");
             }
             else if (t.IsGenericType && t.GetGenericTypeDefinition() == typeof(Il2CppReferenceArray<>))
             {
@@ -88,7 +91,7 @@ static class Effects
                     if (!empty || sl == 0) continue;
                     // GameObject[] of effect prefabs (TurretFly.DeathVFXs): take the stand-in's whole list.
                     var copy = Activator.CreateInstance(t, sl)!;
-                    for (int i = 0; i < sl; i++) item.SetValue(copy, item.GetValue(sa, new object[] { i }), new object[] { i });
+                    for (int i = 0; i < sl; i++) { var v = item.GetValue(sa, new object[] { i }); item.SetValue(copy, v, new object[] { i }); Names.Add($"{ours.GetType().Name}.{p.Name}[{i}]\t{(v as UnityEngine.Object)?.name}"); }
                     p.SetValue(ours, copy); n += sl;
                 }
                 else if (InGame(e) && ma != null)

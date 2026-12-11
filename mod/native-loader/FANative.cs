@@ -11,7 +11,7 @@ using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.ResourceManagement.ResourceLocations;
 
-[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.1.5", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.1.6", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 
 namespace FANative;
@@ -26,6 +26,7 @@ public class Mod : MelonMod
     readonly List<(string key, AsyncOperationHandle<GameObject> h)> prefabs = new();
     readonly List<AsyncOperationHandle<GameObject>> keep = new();   // held for the session so patched materials stay loaded
     float startAt; bool logged1, logged2;
+    readonly List<string> fxMap = new();   // 0.1.6: "<our prefab>\t<stand-in>\t<behaviour.field>\t<effect name>"
     // 0.1.4 (Osama 10 Dec 23:1x: "map effects from the stand ins to the new empty models"): standins.txt beside each catalog,
     // "<our address>\t<vanilla ModelFileName>", written by the install. The stand-in is loaded once and kept, and its effect links are
     // copied onto our prefab before the game makes any unit from it.
@@ -34,7 +35,7 @@ public class Mod : MelonMod
     public override void OnInitializeMelon()
     {
         if (!Directory.Exists(NativeDir)) { LoggerInstance.Msg($"FANATIVE installed: no {NativeDir}; nothing to load"); step = Step.Off; return; }
-        LoggerInstance.Msg($"FANATIVE installed 0.1.5: catalogs from {NativeDir}, stand-in effect links (no Harmony patches)");
+        LoggerInstance.Msg($"FANATIVE installed 0.1.6: catalogs from {NativeDir}, stand-in effect links (no Harmony patches)");
     }
 
     // Addressables is set up by the game during its first scene; start a few seconds after the first scene loads.
@@ -124,10 +125,14 @@ public class Mod : MelonMod
                     {
                         if (h.Status != AsyncOperationStatus.Succeeded || h.Result == null) { LoggerInstance.Warning($"FANATIVE effects {ours.name}: stand-in {sk} did not load {h.OperationException?.Message}"); continue; }
                         keep.Add(h);
+                        Effects.Names.Clear();
                         var (l, d) = Effects.Copy(ours, h.Result); links += l; dead += d; done++;
+                        foreach (var nm in Effects.Names) fxMap.Add($"{ours.name}\t{sk}\t{nm}");
                         if (done <= 5) LoggerInstance.Msg($"FANATIVE effects {ours.name} <- {sk}: {l} link(s) copied, {d} missing turret renderer(s) dropped");
                     }
                     step = Step.Done;
+                    try { File.WriteAllLines(Path.Combine(NativeDir, "effect-map.tsv"), fxMap); LoggerInstance.Msg($"FANATIVE effect map: {fxMap.Count} line(s) in effect-map.tsv"); }
+                    catch (Exception ex) { LoggerInstance.Warning($"FANATIVE effect map not written: {ex.Message}"); }
                     LoggerInstance.Msg($"FANATIVE done: {keep.Count - done} model(s) ready; effects from {done} stand-in(s): {links} link(s) copied, {dead} missing turret renderer(s) dropped");
                     break;
             }
