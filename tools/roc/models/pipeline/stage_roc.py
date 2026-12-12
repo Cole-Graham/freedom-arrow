@@ -1,7 +1,7 @@
 """ROC model stage (ROC-only; never merged into the live model stage): every converted model's armory / battle / LOD .fam, .mat.json and .fat
 files under stage/UserData/FAModels, plus roc-models.json = the models.json entries keyed by ROC card Name. A ROC Models version adds these
 entries to the live models.json. usage: python3 stage_roc.py"""
-import os,json,glob,shutil
+import os,json,glob,shutil,struct
 H=os.path.dirname(os.path.abspath(__file__))+'/..';V=H+'/veh';S=H+'/stage/UserData/FAModels'
 CARD={'cm34':'ROC CM-34','cm33':'ROC CM-33',   # CM-33 back 27 Nov 18:4x as the Mk19 variant of the CM-32 (cm32_kitbash.py cm33)
      'cm11':'ROC CM-11','antelope':'ROC Antelope','m41d':'ROC M41D',
@@ -79,6 +79,21 @@ t91=[f for f in glob.glob(H+'/t91/models/w_roc_*') if f.endswith(('.fam','.mat.j
 for f in inf+t91:shutil.copy(f,S);n+=1
 for r in json.load(open(WT+'/infantry-bodies-roc.json')):
     for f in r['lods']+r.get('alt',[]):assert os.path.exists(f'{S}/{f}'),f
+# Shawn1989 12 Dec (#roc, ROC faces): a body .fas may name a second texture (the face variants roc_infantry_f1..f6 put Shawn's head on
+# roc_faceN.png). Stage every texture a staged body names (and its _b battle copy), and check none is missing.
+def _fas_tex(p):
+    b=open(p,'rb').read();nb=struct.unpack_from('<i',b,4)[0];o=8
+    for _ in range(nb):o+=4+struct.unpack_from('<i',b,o)[0]
+    ns=struct.unpack_from('<i',b,o)[0];o+=4;out=[]
+    for _ in range(ns):
+        k=struct.unpack_from('<i',b,o)[0];out.append(b[o+4:o+4+k].decode());o+=4+k;nv=struct.unpack_from('<i',b,o)[0];o+=4+64*nv;ni=struct.unpack_from('<i',b,o)[0];o+=4+4*ni
+    return out
+for r in json.load(open(WT+'/infantry-bodies-roc.json')):
+    for f in r['lods']+r.get('alt',[]):
+        for t in _fas_tex(f'{S}/{f}'):
+            for x in (t[:-4]+'.fat',t[:-4]+'_b.fat'):
+                if os.path.exists(f'{H}/inf/fat/{x}') and not os.path.exists(f'{S}/{x}'):shutil.copy(f'{H}/inf/fat/{x}',S);n+=1
+            assert os.path.exists(f'{S}/{t[:-4]}.fat'),(f,t)
 shutil.copy(H+'/t91/rules.json',H+'/stage/roc-weapon-rules.json')
 # Shawn 27 Nov 14:4x in game: the CM-34 faced backwards (turret at the front); the M41D was ~70 % of its size (5.8 m with the gun; real M41 8.2 m
 # with the gun, 3.2 m wide; model 2.3 m wide). FAModels entries take yaw (degrees) and scale for both the Arsenal and battle models.

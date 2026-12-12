@@ -333,6 +333,10 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
   - Stand-in: US_M1A1HC (firing points of the M1A1 HC: main gun, coax, commander M2, loader M240). The model is static, as every ROC vehicle.
 - **Cheetah 105 battle sheets (Tim Gery, #roc: hull near black in battle, fine in the Scene Editor):** the battle model's tex12/tex2 masks were empty (AO 0). `pipeline/cheetah105/lo_from_full_1211.py` rebuilds them from the Arsenal sheets; `stage_roc.py` runs it after staging.
 
+## Infantry face variants (12 December 2026)
+
+**Shawn1989's 6 heads are on the ROC Infantry body as `roc_infantry_f1` to `f6`, mixed with the current head over the 12 cards that use that body. Details, card list and method: `pipeline/infantry/faces/README.md`.**
+
 ## Document change log
 
 - 2026-11-25 03:4x PST (America/Los_Angeles) — T91 rifle converted; recipe and first grip offset.
@@ -381,3 +385,4 @@ Rules file: `infantry-bodies-roc.json`. FAModels on this branch reads every `inf
 - 2026-12-11 00:38 PST (America/Los_Angeles) — Cheetah 105 front cheek bake streaks repaired from the mirror side (Shawn); staged, no build.
 - 2026-12-11 00:46 PST (America/Los_Angeles) — CM-11 ERA smoothness and AO rebuilt to match the hull's even shine (Shawn); staged, no build.
 - 2026-12-11 04:07 PST (America/Los_Angeles) — ROCLT model staged (Shawn); Cheetah 105 battle hull masks rebuilt (Tim); staged, no build.
+- 2026-12-12 05:55 PST (America/Los_Angeles) — Infantry face variants: Shawn's 6 heads as roc_infantry_f1-f6, mixed over 12 cards; stage_roc.py stages body face textures (Shawn1989).
