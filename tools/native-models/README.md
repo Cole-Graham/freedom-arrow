@@ -1,0 +1,66 @@
+# Native models (pilot)
+
+**Summary.** ROC models built as vanilla-style Unity prefabs in our own Addressables catalog, loaded by the game itself (Osama, 9 Dec 2026). The CM-11 is the first: it loads and shows in the Armory (FA 0.9.11-dev.29, 9 Dec 02:22, Vengeance). Not yet tested in a battle.
+
+---
+
+## Pieces
+- **Build project** (on Vengeance, `~/ba-native/fa-native`): Unity 6000.3.24f1 + Addressables 2.9.1 + HDRP 17.3, the game's versions. Packages: `Packages-manifest.json`.
+- **Game code stubs:** AssetRipper 2.0 export of the game with its IL2CPP code (`Plugins/*.dll`, kept with their `.meta`), copied into `Assets/Plugins/BA`, all marked explicitly referenced; `Newtonsoft.Json` stub removed (the package provides it).
+- **Templates:** `copy_templates.py` copies a vanilla stand-in prefab and its dependencies (no ripped shaders or DLLs) into `Assets/Rip`.
+- **Build:** `Editor/BuildRocNative.cs` (`-executeMethod FANative.BuildRocNative.Run`, env `FA_IN` = FAModels files). Body = stand-in body, vanilla renderers removed, our `.fam` levels on `root`, our LODGroup. Turret = stand-in turret, renderers removed (weapon and shell points kept). Output `ServerData/FA_ROC`: catalog, model bundle, `fa_roc_monoscripts_*` bundle, `addresses.txt`.
+- **Loader:** `mod/native-loader` (FANative 0.1.2): loads `UserData/FreedomArrow/Native/*/catalog_*.bin` after the Hangar scene, loads the addresses in `addresses.txt`, puts their materials on the game's HDRP/Lit (`HDMaterial.ValidateMaterial`). No Harmony patches.
+- **Data:** unit `ModelFileName` and turret `ModelFileName` point at our addresses; the unit is removed from FAModels `models.json`.
+
+## Found during the pilot
+- Walking `IResourceLocator.Keys` through Il2CppInterop closed the game natively: use `addresses.txt`.
+- Addressables 2.9.1 always builds a separate monoscripts bundle in the default group's path: name it `fa_roc` and build the default group to our folder.
+- HDRP/Lit built without an HDRP asset is a single variant: swap to the game's shader at load.
+- `SkinStorageData.CollectRendererMaterials` throws (null key) when FA's skin donors give the card the M60's paint schemes: native prefabs need their own skin data, or the donor rule must skip them.
+
+## PLA plain set (9 Dec)
+- `mkset.py SET` (was `mkpla.py`) writes `<set>-config.json` for the 50 PLA units that have only `root`/`body` parts (no `_faa_` animation files, no variants). The template is the vanilla prefab of the unit's current `ModelFileName`. Prefabs under `Turrets/` are skipped: they have no `UnitPrefabRoot` (ZBD-86 got `Turrets/RU_BMD2_base` and the game logged "Couldn't load unit").
+- PLA prefabs use the holder layout: our parts sit under `FAM_holder`. FAModels 0.3.56 (`AttachNative`) moves them onto their bones at spawn, hides the stand-in renderers and applies the FA paint scheme.
+- `native-test-install3.sh` installs ROC + PLA on the test PC and re-hashes the payload manifests. Unit rows that share a FAModels name with a native unit go native too: when the name leaves `models.json`, those rows lose their FA model (ZBD-86G, ZBD-86 Recon). Revert: `test-revert-1209.sh`.
+- 10 of the 50 PLA units have no Armory card (not in any spec): JH-7A, H-6K, J-10S, J-10CE, J-20B, J-8II, Y-20B, J-7E, KJ-500, CSK-181. Their prefabs load ("ready" in the FANative log), but you cannot see them in the Armory.
+- Not native yet: 171 animated PLA units. The pivot DLL finds their animated parts through FAModels' `_faa_` files.
+
+## US/RU set and mesh merge (9 Dec)
+- `mkset.py USRU`: the 91 other plain FA models (US and RU additions, Japan, Korea, Euro and TEST previews). 7 animated ones stay on FAModels: XM30, Object 640, ZIL Karatel, LOSAT, LRHW, Type 74 STB-2, Type 74 (G).
+- `native-test-install4.sh` installs ROC + PLA + USRU and matches unit rows **by name** in the install's own `units.json`. The survey ids of 12 TEST UK units are one higher than in 0.9.11-dev.29, and matching by id would give each one its neighbour's model.
+- Mesh merge (Osama: "do another set of optimization"): `BuildRocNative.cs` now joins the sub-meshes of each part and detail level that share a material into one mesh and one renderer, as FAModels 0.3.31 does at runtime. Renderers, all detail levels: ROC 4,159 -> 551, PLA 12,998 -> 815, USRU 5,806 -> 1,251 (22,963 -> 2,617). `build-merged.sh` rebuilds the three sets one after another and keeps the unmerged output in `~/ba-native/unmerged`.
+- Template parts with scripts the project cannot load are removed and logged: pilot, driver and gunner figures, and a grenade prop (USRU 60, PLA 46).
+
+## Animated models built static, 5v5 test (9-10 Dec)
+- Osama: "Just build it and ignore the animations. We will add it back in later." `mkset.py PLA2` (167) and `USRU2` (7) take the models with moving parts (FAG/FAWR/FAA tags) and no loadout variants; `flat` builds every part at its rest position under one `FAM_root`, so nothing moves. 6 PLA models with loadout variants stay on FAModels. `native-test-install5.sh` installs all five sets (370 models).
+- 5v5 Local AI Skirmish, Airbase, Large, Hard, me + 4 AI (China decks) vs 5 AI (US decks + ROC), 33.7 min each, one run each (`fps-1210/`):
+  - all native: 75.7 fps average (63-74 during the fight), 154 frames > 50 ms, 12 > 100 ms; memory 13.3 GB average in the match, 10.6 GB in the menu
+  - FAModels: 65.9 fps (52-62), 416 > 50 ms, 17 > 100 ms; 11.1 GB in the match, 6.1 GB in the menu
+- Native-only errors (none in the FAModels run): `VFX is null in SpawnVFX` (586; the ripped templates have placeholder links to the game's effect prefabs, so native units have no muzzle or launch effects, which can account for part of the FPS difference) and 39 NullReferenceExceptions in `TurretFly.ThrowTurret` (the death turret-throw lists the vanilla renderers the builder removed).
+- The Armory shows no stat panel for units in Preview specs, on FAModels as well: this is not caused by native loading.
+
+## Stand-in effects (10 Dec)
+- Osama: "map effects from the stand ins to the new empty models". FANative 0.1.4 (`Effects.cs`, no Harmony patches): after our prefabs load, it loads each unit's vanilla stand-in once (`Native/<set>/standins.txt`, "<our address>\t<vanilla ModelFileName>", written by `native-test-install6.sh` from the backed-up rows) and keeps it loaded. The two AnimationHubs are walked side by side; every empty asset link on our behaviours (SpawnVFX effect prefabs, TurretFly death effects, materials) takes the stand-in's value. Links into the stand-in's own hierarchy are never copied. Null entries leave `TurretFly.DestroyedRenderers`.
+- PC, 10 Dec 23:54 (0.9.11-dev.29 test install): 370 stand-ins, 1,421 links copied, 96 missing turret renderers dropped, no error. Game memory in the menu 12.0 GB (stand-ins kept loaded). Not yet checked in a battle.
+
+## Full native test install, 11 Dec
+- Osama: "test the build that has all natively loaded models", "It needs to be built for release", "Animations can sit for now". `native-full-1211.sh` installs dev.6 + Models & music 0.2.162 on the PC, surveys all 358 FA models and builds the 177 static ones native (PLA 50, USRU 127 incl. ROC, holder layout); `native-anim-1211.sh` builds the 173 with moving parts static (flat) and installs all four sets. Result: 350 native, 15 left on FAModels (8 loadout-variant models, 7 hide-only or no-row entries).
+- FANative 0.1.5: 0.1.4 also filled Material fields; `Tracks._left/_right` then held a material with no track renderer and `Tracks.Move` threw 3,879 NullReferenceExceptions in a 5v5. Only public GameObject fields are copied now.
+- 5v5 Local Skirmish (Airbase_Skirmish, Large, Hard, 9 AI, all on China Armored SF), 0.1.5: 0 `VFX is null`, 0 `TurretFly`, 0 `Tracks` errors, 60 missile kills logged; 2 `RadioFuseHit` impact errors from ammo preset 57mm HE (ammo data, not models). Menu 11.8 GB, battle 14.4 GB working set. Sound checked only by the absence of audio errors in the log.
+
+## Effects by name, nothing loaded at startup (FANative 0.2.0, 11 Dec)
+- Lateralus: "Let's ship option 1 for the open beta" (borrow vanilla effects by name; no stand-in models at runtime).
+- Vanilla effects are VFX Graph assets. The rip can't rebuild them, and every effect link in the ripped prefabs is a placeholder, so our build can't carry them.
+- **Map mode** (build tooling only): with `UserData/FreedomArrow/Native/make-effect-map.txt` present, FANative loads every model and stand-in at the menu as 0.1.x did. It then writes `effects.tsv` ("<model>\t<link path>\t<effect>", 1,220 links for 344 models) and `effect-sources.tsv` (26 effects from 9 vanilla models). Ship both files with the native sets.
+- **Normal play:** at the menu FANative registers the catalogs and loads the 9 vanilla source models (kept loaded), taking the 26 effects from them. `<name>.prefab` and the bare name are not Addressables keys, and the game opens its effect bundle only together with a vanilla unit. No FA model is loaded at startup.
+- **Hook** (needs a pass from Osama or Lateralus): one Harmony postfix on `UnitModelBuilder.InjectWeaponSettings(GameObject, SettingsService)`. `InstantiateObject` calls it on every new unit model, right after the copy is made and before the animations and effects are set up (the call sits at 0x3B138D in build 27085931). `InitAnimations` itself is inlined (0 direct callers), so it can't be hooked. For `FA_`/`FAM_` models only, the hook puts the materials on HDRP/Lit (once per material) and fills the effect links by path.
+- PC, 11 Dec, measured: menu RSS 6.6 GB (0.1.5: about 12 GB; FAModels: 6.1 GB). All 26 effects loaded.
+
+## Document change log
+- 2026-12-09 02:25 PST (America/Los_Angeles) — New page: native model pilot (CM-11 in the Armory).
+- 2026-12-09 20:40 PST (America/Los_Angeles) — Added the PLA plain set: mkpla, holder layout, shared-name rows, units without an Armory card.
+- 2026-12-09 23:00 PST (America/Los_Angeles) — Added the US/RU set, name-matched install and the per-material mesh merge.
+- 2026-12-10 01:50 PST (America/Los_Angeles) — Added static animated sets (PLA2/USRU2) and the native vs FAModels 5v5 results.
+- 2026-12-10 23:58 PST (America/Los_Angeles) — Added FANative 0.1.4 stand-in effect links and the first menu result.
+- 2026-12-11 04:40 PST (America/Los_Angeles) — Added the full native test install (350 models), FANative 0.1.5 and the 5v5 result.
+- 2026-12-11 15:05 PST (America/Los_Angeles) — FANative 0.2.0: effects by name via 9 vanilla source models, InjectWeaponSettings hook, no startup model load; menu 6.6 GB.
