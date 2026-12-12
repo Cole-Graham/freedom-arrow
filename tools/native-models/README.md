@@ -67,6 +67,12 @@
 - **Dry run (11 Dec) against 0.9.13-dev.6 and Assets 0.2.162:** 350 native units, 355 unit rows, 372 native files. units.json and models.json are identical to the hand-built dev.6-native.1. Paired with a non-native Models & music, nothing is switched.
 - **New or changed models** need a Unity rebuild of the sets on Vengeance (`native-full-1211.sh` / `native-anim-1211.sh`) and a new `native-sets/<version>` folder.
 
+## White materials fixed (12 Dec)
+- Lateralus: the J-31 Armory model was all white in dev.10. Two causes in the set build, both fixed:
+  - `mkset.py` linked only textures named in each model's `.mat.json`. A texture the `.fam` mesh uses but the `.mat.json` doesn't list (J-31 body, its J-35N wing sheet, Z-9 body, K21 105) never reached the builder, and `BuildRocNative.Fat()` then made a material with no colour map. `mkset.py` now also reads the texture names inside each `.fam`.
+  - `BuildRocNative.Mat()` cached materials by texture and colour across a whole set, so one model's cockpit-glass entry (clear glass, no colour map) could become another model's surface. The cache key now includes the model's surface settings.
+- Check: `work/native-white-1212/scan3.py` lists opaque materials with no colour map. 0.2.163: J-31 and K21 105. Rebuilt set 0.2.165 (`work/native-sets/0.2.165`, from Assets 0.2.165): 0 of 349 bundles.
+
 ## Document change log
 - 2026-12-09 02:25 PST (America/Los_Angeles) — New page: native model pilot (CM-11 in the Armory).
 - 2026-12-09 20:40 PST (America/Los_Angeles) — Added the PLA plain set: mkpla, holder layout, shared-name rows, units without an Armory card.
@@ -76,3 +82,4 @@
 - 2026-12-11 04:40 PST (America/Los_Angeles) — Added the full native test install (350 models), FANative 0.1.5 and the 5v5 result.
 - 2026-12-11 15:05 PST (America/Los_Angeles) — FANative 0.2.0: effects by name via 9 vanilla source models, InjectWeaponSettings hook, no startup model load; menu 6.6 GB.
 - 2026-12-11 18:50 PST (America/Los_Angeles) — Every dev build native: native_hook.py in package.py, native-sets inputs, stale guard, dry run.
+- 2026-12-12 15:10 PST (America/Los_Angeles) — White materials: mkset links .fam textures, material cache per surface settings; set 0.2.165 rebuilt.

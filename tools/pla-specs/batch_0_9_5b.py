@@ -1516,6 +1516,9 @@ import osama_spec_en_1204;osama_spec_en_1204.apply(t,g,ok,rec)
 rec['verified']='data checks only'
 # ---------- MGM-166 LOSAT optics Medium -> Medium Plus (Lateralus 10 Dec 13:0x, thread Lateralus2). See lateralus/losat_optics_1210.py.
 import losat_optics_1210;print('LOSAT OPTICS 1210',losat_optics_1210.apply(t,g,ok,rec))
+# ---------- PLA optics: ZBL-191, ZBD-251, Lynx IFV Medium -> Medium+; ZTZ-99A Good -> Medium+, its ZTZ-99B/99B2 loadouts stay Good (Lateralus 12 Dec
+# 14:5x, thread Lateralus). See lateralus/optics_1212.py.
+import optics_1212;print('OPTICS 1212',optics_1212.apply(t,g,ok,rec))
 # ---------- Mortar rework, part 2: range/dispersion for every mortar, fill-based damage, supply and PLL-05 counts (last, so nothing overwrites it).
 print('MORTAR REWORK finish',mortar_rework_1210.finish(t,g,ok,rec))
 # ---------- 9K51 Grad HE: 152 mm shell damage 12, supply 150 per rocket, no IgnoreCover (Lateralus 11 Dec 17:4x, thread Lateralus3). After the mortar

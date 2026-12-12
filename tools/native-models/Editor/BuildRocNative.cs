@@ -296,11 +296,15 @@ public static class BuildRocNative {
     static readonly Dictionary<string, Material> matCache = new();
     static Material Mat(string dir, string tex, Color col, Dictionary<string, MatP> mats) {
         string key = $"{tex}|{col.r:F4},{col.g:F4},{col.b:F4},{col.a:F4}";
-        if (matCache.TryGetValue(key, out var cached)) return cached;
         mats.TryGetValue(key, out var p); p ??= new MatP();
+        // 12 Dec (Lateralus: white J-31 / Z-9WA): the cache key includes this model's surface settings. With texture|colour alone, the first
+        // model built in a set fixed the material for every later model with the same texture and colour, so one model's cockpit-glass entry
+        // (clear glass, no colour map) became another model's body.
+        string ck = key + "|" + JsonUtility.ToJson(p);
+        if (matCache.TryGetValue(ck, out var cached)) return cached;
         // Name carries a hash of the key: one texture can serve two materials (F-CK-1 tex1 = body and canopy glass), and a shared name made the
         // second CreateAsset overwrite the first (9 Dec Armory test: whole F-CK-1 drawn with the glass material).
-        var m = new Material(Shader.Find("HDRP/Lit")) { name = (tex == "" ? "colour" : Path.GetFileNameWithoutExtension(tex)) + "_" + ((uint)key.GetHashCode()).ToString("x8") };
+        var m = new Material(Shader.Find("HDRP/Lit")) { name = (tex == "" ? "colour" : Path.GetFileNameWithoutExtension(tex)) + "_" + ((uint)ck.GetHashCode()).ToString("x8") };
         m.SetColor("_BaseColor", col.gamma);
         string stem = tex.EndsWith(".png") ? tex[..^4] : tex;
         var bc = Fat(dir, stem); if (bc) m.SetTexture("_BaseColorMap", bc);
@@ -319,7 +323,7 @@ public static class BuildRocNative {
                   m.SetFloat("_MetallicRemapMin", mr[0]); m.SetFloat("_MetallicRemapMax", mr[1]); m.SetFloat("_SmoothnessRemapMin", sr[0]); m.SetFloat("_SmoothnessRemapMax", sr[1]); }
         m.SetFloat("_DoubleSidedEnable", p.clearGlass ? 0f : 1f);
         UnityEditor.Rendering.HighDefinition.HDShaderUtils.ResetMaterialKeywords(m);
-        m.name = "FAM_" + m.name; AssetDatabase.CreateAsset(m, $"{OUT}/{m.name}.mat"); matCache[key] = m; return m;   // FAM_: FAModels paint swaps only these
+        m.name = "FAM_" + m.name; AssetDatabase.CreateAsset(m, $"{OUT}/{m.name}.mat"); matCache[ck] = m; return m;   // FAM_: FAModels paint swaps only these
     }
     // .fat: "FAT1", int32 width, height, TextureFormat, mips, linear, data length, mip data (bottom row first, as Unity stores it).
     static Texture2D Fat(string dir, string stem) {

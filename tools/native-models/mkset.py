@@ -34,6 +34,20 @@ def flat(mjpath,out):
             clearGlass=bool(v.get('clearGlass')),opacity=v.get('opacity',1.0),preserveSpecular=bool(v.get('preserveSpecular')),emissive=v.get('emissive') or [0,0,0],
             metallicRemap=v.get('metallicRemap') or [0,1],smoothnessRemap=v.get('smoothnessRemap') or [0,1]))
     json.dump(dict(items=items),open(out,'w'))
+# 12 Dec (Lateralus: J-31 Armory model all white in dev.10): the textures a .fam's own sub-meshes name are linked too. Only the
+# .mat.json keys were linked, so a texture used by the mesh but not listed there (J-31 body, its borrowed J-35N wing sheet, Z-9 body,
+# K21 105) never reached the builder, and BuildRocNative.Fat() made those materials without a colour map (white).
+import struct
+def famtex(path):
+    d=open(path,'rb').read();assert d[:4]==b'FAM1',path;o=4;out=set()
+    np_=struct.unpack_from('<i',d,o)[0];o+=4
+    for _ in range(np_):
+        n=struct.unpack_from('<i',d,o)[0];o+=4+n;ns=struct.unpack_from('<i',d,o)[0];o+=4
+        for _ in range(ns):
+            n=struct.unpack_from('<i',d,o)[0];o+=4;t=d[o:o+n].decode();o+=n+16
+            nv=struct.unpack_from('<i',d,o)[0];o+=4+nv*32;ni=struct.unpack_from('<i',d,o)[0];o+=4+ni*4
+            if t:out.add(t)
+    return out
 def link(f):
     if os.path.exists(S+f) and not os.path.exists(D+'/'+f):os.symlink(S+f,D+'/'+f)
 slug=lambda n:re.sub(r'[^a-z0-9]+','',n.lower().replace('pla ','').replace('catalogue','cat'))[:40]
@@ -51,8 +65,7 @@ for u in U:
         if os.path.exists(S+stem+'.mat.json'):flat(S+stem+'.mat.json',D+'/'+stem+'.matflat.json')
 
         d=json.load(open(S+stem+'.mat.json')) if os.path.exists(S+stem+'.mat.json') else {}
-        for k in d:
-            t=k.split('|')[0]
+        for t in {k.split('|')[0] for k in d}|(famtex(S+f) if os.path.exists(S+f) else set()):
             if t:
                 for suf in ('','_n','_mask'):link(t[:-4]+suf+'.fat')
     cfg.append(dict(name=u['name'],unit=u['unit'],slug=slug(u['name']),address='FA/'+SET+'/'+slug(u['name']),body='Assets/Rip/'+b,fams=fams,
