@@ -1,4 +1,8 @@
+using HarmonyLib;
+using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components;
+using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems;
 using Il2CppBrokenArrow.Client.Ecs.FogOfWar.Components;
+using Il2CppBrokenArrow.Shared.Ecs.Components;
 using Il2CppDefaultEcs;
 using MelonLoader;
 using UnityEngine;
@@ -11,12 +15,13 @@ namespace FreedomArrow;
 // WeaponFlash (+0x10) is 1 when quiet; each shot adds FlashPerShot (cap 2.2) and WeaponFlashSystem lowers it once a second.
 // WeaponFlashSystem.Update (0x7714D0, BA 27085931) also raises it, once a second: flash = max(flash - FlashReduction, floor), where
 // floor = SpottedPenalty while the unit is spotted (else 1.0). So a spotted unit's flash sits at its penalty without firing
-// (12 Dec 2026, Lateralus's dev.9 editor test: Abrams with 0% ammo showed flash 2.2). A shot is therefore counted only when flash
-// rises above both the previous sample and the current penalty; the game's floor never does that. Until 0.9.13-dev.9 any flash
-// above 1.0 counted as a shot, so the floor (1.2 or 2.2) restored 2.2 a second after every change and the rule never held.
-// Every 0.25 s game time: a unit whose WeaponFlash was above 1.0 at any time in the last 10 s keeps the game's penalty; a spotted unit quiet for 10 s
-// gets 1.2 (open ground and buildings alike); when it flashes again, the game's value comes back. No Harmony hook: the same FogOfWarComponent
-// read/write as SupplyStealth. Logging: install line, first 5 changes, first error once, then off.
+// (12 Dec 2026, Lateralus's dev.9 editor test: Abrams with 0% ammo showed flash 2.2), and flash cannot tell a shot apart.
+// Shots (Lateralus 12 Dec 2026 12:3x, thread Lateralus: "can we do this by tracking the last time it actually fired one of its weapons?"):
+// a postfix on ShootingSystem.WeaponForceFire (0x8BF7D0), the game's shot and the only game code that adds a weapon's FlashPerShot to
+// WeaponFlash, records the time per unit (the weapon's ParentComponent.Root, else the weapon entity). So it fires wherever the game's own
+// flash rises. Every 0.25 s game time: a spotted unit that has not fired for 10 s gets SpottedPenalty 1.2 (open ground and buildings alike);
+// when it fires, the game's value (2.2) comes back. Hook: WeaponForceFire runs for every shot of every unit (main thread; a lookup and
+// one dictionary write). Logging: install line, first 3 shots recorded, first 5 penalty changes, first error once, then the rule turns off.
 static class QuietSpotted
 {
     const float Quiet = 1.2f, QuietSeconds = 10f, Step = 0.25f;
@@ -24,18 +29,40 @@ static class QuietSpotted
     static IntPtr hasFog, getFog, getFogCode;
     static bool broken; static int logged; static float next;
     static EntitySet units; static IntPtr unitsWorld;
-    static readonly Dictionary<ulong, float> lastFlash = new();
-    static readonly Dictionary<ulong, float> prevFlash = new();
+    static readonly Dictionary<ulong, float> lastShot = new();
+    static int shotsLogged;
     static readonly Dictionary<ulong, float> gamePenalty = new();
-    public static unsafe void Install()
+    public static unsafe void Install(HarmonyLib.Harmony h)
     {
         hasFog = SpottingCap.Store("MethodInfoStoreGeneric_Has_Public_Boolean_0`1", typeof(FogOfWarComponent));
         getFog = SpottingCap.Store("MethodInfoStoreGeneric_Get_Public_byref_T_0`1", typeof(FogOfWarComponent));
         getFogCode = *(IntPtr*)getFog;
         if (getFogCode == IntPtr.Zero) throw new InvalidOperationException("Entity.Get<FogOfWarComponent> has no code");
-        MelonLogger.Msg($"FREEDOM_ARROW_QUIET_SPOTTED installed: spotted penalty {Quiet:g} after {QuietSeconds:g} s with WeaponFlash <= 1 (open and buildings); late-update, no hook");
+        var fire = AccessTools.Method(typeof(ShootingSystem), "WeaponForceFire") ?? throw new MissingMethodException("ShootingSystem.WeaponForceFire");
+        h.Patch(fire, postfix: new HarmonyMethod(typeof(QuietSpotted), nameof(ShotAfter)));
+        MelonLogger.Msg($"FREEDOM_ARROW_QUIET_SPOTTED installed: spotted penalty {Quiet:g} after {QuietSeconds:g} s without firing (open and buildings); shots from ShootingSystem.WeaponForceFire (postfix, every shot of every unit), penalty in late update");
     }
-    public static void SceneChanged() { try { units?.Dispose(); } catch { } units = null; unitsWorld = IntPtr.Zero; lastFlash.Clear(); prevFlash.Clear(); gamePenalty.Clear(); }
+    public static void SceneChanged() { try { units?.Dispose(); } catch { } units = null; unitsWorld = IntPtr.Zero; lastShot.Clear(); gamePenalty.Clear(); }
+    // The game's shot: remember when the unit (the weapon's root entity) last fired.
+    public static void ShotAfter(in Entity __0)
+    {
+        if (broken) return;
+        try
+        {
+            var weapon = __0;
+            if (!weapon.IsAlive) return;
+            var unit = weapon.Has<ParentComponent>() ? NativeEcs.Field<ParentComponent, Entity>(weapon, "Root") : weapon;
+            if (!unit.IsAlive) unit = weapon;
+            ulong key = System.Runtime.CompilerServices.Unsafe.As<Entity, ulong>(ref unit);
+            lastShot[key] = Time.time;
+            if (shotsLogged++ < 3) DiagnosticLog.Write("quiet_spotted_shot", new { unit = key.ToString("X16"), unitHasFog = SpottingCap.Has(hasFog, unit), t = Time.time });
+        }
+        catch (Exception x)
+        {
+            broken = true;
+            MelonLogger.Error("FREEDOM_ARROW_QUIET_SPOTTED_FAILED (shot record): off for this session, the game's spotted penalty applies to new spots. " + x.Message);
+        }
+    }
     public static unsafe void LateUpdate()
     {
         if (broken || getFogCode == IntPtr.Zero || !Runtime.IsApplied) return;
@@ -53,12 +80,10 @@ static class QuietSpotted
                 if (fow == null) continue;
                 ulong key = System.Runtime.CompilerServices.Unsafe.As<Entity, ulong>(ref e);
                 float flash = fow[4], pen = fow[5];   // WeaponFlash 0x10, SpottedPenalty 0x14
-                float prev = prevFlash.TryGetValue(key, out var pf) ? pf : 1f; prevFlash[key] = flash;
-                if (flash > prev + 0.005f && flash > Math.Max(pen, 1f) + 0.005f) lastFlash[key] = now;   // a shot, not the floor
                 if (pen <= 1.0001f) { gamePenalty.Remove(key); continue; }   // not spotted
                 if (pen != Quiet) gamePenalty[key] = pen;   // the game's own value (2.2 open or building)
                 float full = gamePenalty.TryGetValue(key, out var g) ? g : pen;
-                bool quiet = !lastFlash.TryGetValue(key, out var t) || now - t >= QuietSeconds;
+                bool quiet = !lastShot.TryGetValue(key, out var t) || now - t >= QuietSeconds;
                 float want = quiet ? Math.Min(Quiet, full) : full;
                 if (pen == want) continue;
                 fow[5] = want;
