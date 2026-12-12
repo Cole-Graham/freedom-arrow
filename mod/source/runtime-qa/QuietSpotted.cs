@@ -5,16 +5,16 @@ using UnityEngine;
 namespace FreedomArrow;
 // Quiet spotted penalty (Lateralus 10 Dec 2026 18:0x PST, thread Lateralus3: "spotted penalty is a bit too strong against units that are not firing
 // their weapons ... lowers it to 1.7 if the unit being spotted has been emitting no extra flash value within the last 10 seconds"; then "flash above
-// 1.0", "buildings should also drop to 1.7", "queue it").
+// 1.0", "buildings should also drop to 1.7", "queue it"). Lowered 1.7 -> 1.2 (Lateralus 12 Dec 2026 01:5x PST, thread Lateralus: "low it from 1.7 -> 1.2").
 // Game rule (FogOfWarUnit.CalculateVisionRangeForTarget): spotting range = optics x stealth x max(WeaponFlash, SpottedPenalty). SpottedPenaltySystem
 // writes FogOfWarComponent.SpottedPenalty (+0x14) only when the spotted state changes: 1 unseen, else SpottedPenalty / SpottedPenaltyBuildings (2.2).
 // WeaponFlash (+0x10) is 1 when quiet; each shot adds FlashPerShot (cap 2.2) and WeaponFlashSystem lowers it once a second.
 // Every 0.25 s game time: a unit whose WeaponFlash was above 1.0 at any time in the last 10 s keeps the game's penalty; a spotted unit quiet for 10 s
-// gets 1.7 (open ground and buildings alike); when it flashes again, the game's value comes back. No Harmony hook: the same FogOfWarComponent
+// gets 1.2 (open ground and buildings alike); when it flashes again, the game's value comes back. No Harmony hook: the same FogOfWarComponent
 // read/write as SupplyStealth. Logging: install line, first 5 changes, first error once, then off.
 static class QuietSpotted
 {
-    const float Quiet = 1.7f, QuietSeconds = 10f, Step = 0.25f;
+    const float Quiet = 1.2f, QuietSeconds = 10f, Step = 0.25f;
     const int MaxLog = 5;
     static IntPtr hasFog, getFog, getFogCode;
     static bool broken; static int logged; static float next;

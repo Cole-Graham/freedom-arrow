@@ -28,7 +28,7 @@ prints any page missing from this list (Lateralus, 10 Dec 2026). Run it yourself
 - [Muzzle flashes and shell starts on FA models](muzzle-vfx.md) explains why flashes sit at the stand-in's barrel, the per-unit `ShellSpawnOffset` that fixes it without a hook, and the shared-code hooks never to use (the 5 Dec effects bug).
 - [Unit animations](unit-animations.md) explains focolate's add-on: rigged `_faa_` model copies, the driver DLL, and how dev model builds add it and releases remove it.
 - [Option stealth override](option-stealth-override.md) explains how a loadout option changes a unit's stealth in battle (`StealthOverride`, first selected option wins) and which vanilla options use it.
-- [Spotted penalty and weapon flash](spotted-penalty.md) explains max(flash, spotted penalty) in spotting range and FA's quiet 1.7 rule.
+- [Spotted penalty and weapon flash](spotted-penalty.md) explains max(flash, spotted penalty) in spotting range and FA's quiet 1.2 rule.
 - [Lua map scripts](lua-scripts.md): why an order to a dead unit ends the AI script, FA's LuaUnit guard and the Lua call timing.
 - [FAModels canopy glass](model-glass.md) explains borrowed cockpit glass (`cockpitDonor`), the stand-in used until the game loads it, and the 0.3.50 `preserveSpecular` option that keeps the stand-in reflective.
 - [Transports and unit-swap loadouts](transport-unit-swaps.md) explains why a transport must not use `ReplaceUnitId` loadouts: the deck builds the transport without following the swap, so the shop counts a different unit from the one on the map (Type 100 CSV availability bug).
