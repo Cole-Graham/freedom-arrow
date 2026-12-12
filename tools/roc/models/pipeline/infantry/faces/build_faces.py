@@ -46,12 +46,22 @@ for N in range(1,7):
     s=fit;hs=h0*s;a,b,c,d,top=slice_(hs)
     # nose tip (most forward point) at the old nose's height and depth, so eyes and mouth sit where the old face's did under the helmet rim
     on=old[old[:,2].argmax()];hn=hs[hs[:,2].argmax()];off=np.array([(ox0+ox1)/2-(a+b)/2,on[1]-hn[1],on[2]-hn[2]])
-    rep={'scale':float(s),'strap_inside':round(float(inside),3),'offset':off.round(4).tolist(),'crown_vs_old_mm':round(float((hs[:,1].max()+off[1]-oy)*1000),1)}
+    # Shawn1989 12 Dec 13:14 ("Make sure the neck is not exposed"): the fitted heads are smaller than the old one, so their neck ended
+    # ~7 cm above the old neck and left a gap into the collar. Below the chin, stretch the neck down to 1 cm under the old neck bottom and
+    # widen it towards the old neck's bottom ring (never narrower).
+    q0=hs+off;front=q0[:,2]>q0[:,2].min()+0.6*np.ptp(q0[:,2]);YC=float(q0[front,1].min());YN=float(q0[:,1].min());YO=float(old[:,1].min()-0.01)
+    def ring(Q,y0):r=Q[(Q[:,1]<y0+0.03)];return np.array([(r[:,0].max()+r[:,0].min())/2,(r[:,2].max()+r[:,2].min())/2]),np.array([np.ptp(r[:,0]),np.ptp(r[:,2])])
+    oc,osz=ring(old,old[:,1].min());nc,nsz=ring(q0,YN);gro=np.maximum(1,osz/nsz)
+    def neck(Q):
+        Q=Q.copy();m=Q[:,1]<YC;t=np.clip((YC-Q[m,1])/(YC-YN),0,1)[:,None]
+        Q[m,1]=YC-(YC-Q[m,1])*(YC-YO)/(YC-YN)
+        xz=Q[m][:,[0,2]];xz=nc+(xz-nc)*(1+(gro-1)*t)+(oc-nc)*t;Q[np.where(m)[0][:,None],[0,2]]=xz;return Q
+    rep={'scale':float(s),'strap_inside':round(float(inside),3),'offset':off.round(4).tolist(),'neck':{'chin_y':round(YC,3),'neck_bottom_y':[round(YN,3),round(YO,3)],'grow':gro.round(2).tolist()},'crown_vs_old_mm':round(float((hs[:,1].max()+off[1]-oy)*1000),1)}
     for L in range(3):
         bones,mats=fas.read(body/f'roc_infantry_{L}.fas');name,v,ix=mats[0];t=ix.reshape(-1,3)
         drop=head_tris(v,ix,H);keep=np.ones(len(t),bool);keep[drop]=False;t=t[keep]
         used=np.unique(t);remap=-np.ones(len(v),int);remap[used]=np.arange(len(used));bv=v[used];bt=remap[t]
-        z=np.load(heads/f'head{N}_L{L}.npz');P=B2F(z['p'])*s+off;Nn=B2F(z['n']);Nn/=np.linalg.norm(Nn,axis=1,keepdims=True)+1e-9
+        z=np.load(heads/f'head{N}_L{L}.npz');P=neck(B2F(z['p'])*s+off);Nn=B2F(z['n']);Nn/=np.linalg.norm(Nn,axis=1,keepdims=True)+1e-9
         key=np.round(np.c_[z['vi'],z['uv']*4096]).astype(np.int64);u,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True)
         hv=np.zeros(len(u),fas.VT);hv['p']=P[first];hv['uv']=z['uv'][first]
         nn=np.zeros((len(u),3));np.add.at(nn,inv.ravel(),Nn);hv['n']=nn/(np.linalg.norm(nn,axis=1,keepdims=True)+1e-9)
@@ -60,7 +70,8 @@ for N in range(1,7):
         tex=f'roc_face{N}.png'
         fas.write(out/f'roc_infantry_f{N}_{L}.fas',bones,[[name,bv,bt.ravel()],[tex,hv,ht.ravel()]])
         rep[f'L{L}']={'removed_head_tris':int(len(drop)),'new_head_tris':int(len(ht)),'body_tris':int(len(bt)),'total':int(len(bt)+len(ht)),'old_total':int(len(ix)//3)}
-    im=Image.open(facegen/f'{TEX[N]}.jpg').convert('RGB')
+    hp=Path(__file__).parent.parent/'hair'/f'face{N}_hair.png'   # hair.py output (Shawn 12 Dec: short hair on the back of the head)
+    im=Image.open(hp if hp.exists() else facegen/f'{TEX[N]}.jpg').convert('RGB')
     im.resize((512,512),Image.LANCZOS).save(out/f'roc_face{N}.png');im.resize((256,256),Image.LANCZOS).save(out/f'roc_face{N}_b.png')
     report[f'face{N}']=rep;print(N,json.dumps(rep))
 (out/'faces-report.json').write_text(json.dumps(report,indent=1)+'\n')

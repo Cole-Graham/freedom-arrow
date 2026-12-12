@@ -32,11 +32,19 @@ Shawn1989, #roc, 12 Dec 2026: "Can you add more variations of faces for ROC infa
 
 `render_head.py IN.fas OUT.png ANGLE DIST` renders a head close-up (Cycles).
 
+## Neck and hair (12 December 2026, later)
+
+Shawn1989, 13:14: "Make sure the neck is not exposed. And add some short hairs paint on the back of head".
+
+- **Neck:** the fitted heads are smaller than the old head, so their necks ended about 7 cm higher and left a gap into the collar. `build_faces.py` now stretches everything below the chin down to 1 cm under the old neck bottom and widens it towards the old neck's bottom ring (about 1.8-2x at the bottom).
+- **Hair:** `hair.py heads_full "Face Gen" hair` paints a dark buzz cut over each face texture before `build_faces.py` uses it. The hairline runs from the forehead down to the nape at 34 % of the head's height; the ears stay bare. `heads_full` = `export_heads.py` with no decimation (`99999 99999 99999`).
+
 ## Not checked
 
 - Not yet seen in a game. Needs a Models & music build.
-- The face textures are Shawn's as given (no AO or tone match to the body). Faces 1, 3 and 6 are paler than the current head.
+- The face textures are Shawn's plus the painted hair (no AO or tone match to the body). Faces 1, 3 and 6 are paler than the current head.
 
 ## Document change log
 
 - 2026-12-12 05:5x PST (America/Los_Angeles) - Created: 6 face bodies, card arrangement, method and limits.
+- 2026-12-12 06:2x PST (America/Los_Angeles) - Neck stretched into the collar; short hair painted on the back of the head (Shawn1989).
