@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.13-dev.7",
+  "version": "0.9.13-dev.8",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.13-dev.7: seventh 0.9.13 development build: native models (350 FA vehicle, aircraft and boat models load through the game itself), destruction score, zone values, uneven-team starting points, Grad 152 mm, ROC updates. Needs Freedom Arrow — Models and Music 0.2.163.",
+  "description": "Freedom Arrow 0.9.13-dev.8: eighth 0.9.13 development build: native models now carry the Armory model and the stand-in detail-level switch points (349 FA vehicle, aircraft and boat models). Needs Freedom Arrow — Models and Music 0.2.164.",
   "repo": "Cole-Graham/freedom-arrow"
 }
