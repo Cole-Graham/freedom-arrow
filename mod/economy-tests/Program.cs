@@ -110,13 +110,13 @@ var oneVsOne=packaged.MapZoneWeights.Keys.Where(m=>m.Contains("[1v1]")).ToList()
 Check(oneVsOne.Count>=4&&oneVsOne.All(m=>packaged.ScoreLimitFor(m)==300)&&packaged.ScoreLimitFor("[FA] [2v2] Dead Center 0.1")==300,"packaged: every map ends at 300, 1v1 included");
 // ---- Destruction score (Lateralus 11 Dec 2026, work/trade-score-1211/SPEC.md)
 var ds=new Settings{Ending="score_or_time",ScoreLimit=300,OpeningDelaySeconds=0,TickSeconds=30,MapZoneWeights=new(){["m"]=new(){["1"]=2,["2"]=2}}};ds.Validate();
-Check(ds.DestructionRate==0.07&&ds.DestructionWindowSeconds==600&&ds.DestructionRampTicks==4,"destruction defaults");
+Check(ds.DestructionRate==0.07&&ds.DestructionWindowSeconds==600,"destruction defaults");
 var dl=new Ledger(ds,"m",2700);
-Check(dl.DestructionRamp(2099)==0&&Math.Abs(dl.DestructionRamp(2100)-0.2)<1e-9&&Math.Abs(dl.DestructionRamp(2130)-0.4)<1e-9&&Math.Abs(dl.DestructionRamp(2190)-0.8)<1e-9&&dl.DestructionRamp(2220)==1&&dl.DestructionRamp(2700)==1,"ramp 20/40/60/80/100 % from 10:00 left");
+Check(!dl.InDestructionWindow(2099)&&dl.InDestructionWindow(2100)&&dl.InDestructionWindow(2130)&&dl.InDestructionWindow(2700)&&!dl.InDestructionWindow(2730),"window: from 10:00 left to the end");
 // Lateralus's example: average score 100, lead 1270 on 7000 income -> 1.27 at full weight = 13 tenths (1.27 rounds to 1.3)
 var lead=new DestructionInput{LostAlpha=0,LostBravo=1270,TeamIncome=7000};
 Check(dl.DestructionTenths(2220,124,76,lead)==(13,0),"1270 lead, avg 100: +1.3 at full weight");
-Check(dl.DestructionTenths(2100,124,76,lead)==(3,0),"same at 10:00 left (20 %): +0.3");
+Check(dl.DestructionTenths(2100,124,76,lead)==(13,0),"same at 10:00 left: full weight from the first window tick (no ramp)");
 Check(dl.DestructionTenths(2070,124,76,lead)==(0,0),"nothing before the window");
 Check(dl.DestructionTenths(2220,124,76,new DestructionInput{LostAlpha=1270,LostBravo=0,TeamIncome=7000})==(0,13),"the other team's lead goes to Bravo");
 Check(dl.DestructionTenths(2220,124,76,new DestructionInput{LostAlpha=500,LostBravo=500,TeamIncome=7000})==(0,0),"no lead, no award");
@@ -140,6 +140,6 @@ var dead=new Ledger(ds,"m",2700);dead.Resume(300,300,2670,2669,0,0);Check(dead.S
 var tm=new Ledger(ds,"m",2700);tm.Resume(200,185,2700,2700,70,0);Check(Ledger.MarginWinner(200,185,10)==null&&tm.CurrentWinner==0,"destruction counts in the 10 % time-out margin");
 // A replay with a match record replays the recorded tenths, whatever the inputs say.
 var rp=new Ledger(ds,"m",2700);rp.Resume(0,0,2220,2219);var raw=rp.Advance(2220,dz,new DestructionInput{RecordedAlphaTenths=7,RecordedBravoTenths=0}).Single();Check(raw.Recorded&&rp.DestructionAlphaTenths==7,"replay uses recorded awards");
-// Pending (HUD) uses the next tick's ramp and the conquest forecast.
+// Pending (HUD) uses the next tick's window and the conquest forecast.
 var pd=new Ledger(ds,"m",2700);pd.Resume(124,76,2220,2219);Check(pd.PendingDestructionTenths(pd.Forecast(new List<Zone>()),lead)==(13,0),"pending = next tick's award");
 Console.WriteLine($"PASS: {checks} host policy/configuration checks. No native hook, HUD, credit or upkeep measurement.");

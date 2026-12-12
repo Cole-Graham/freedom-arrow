@@ -4,9 +4,9 @@ Code: `mod/source/conquest/Scoring.cs` (Ledger, host-tested in `mod/economy-test
 `MatchRecord.cs` (replays). Decided by Lateralus, 11 Dec 2026. Tested offline (Local Skirmish, Airbase, 5v5 AI) on 11 Dec; not yet tested online.
 
 ## Summary
-- In the last 10 minutes, each 30 s scoring tick gives the team with the trade lead some extra points: average conquest score x (trade lead / average team income) x 0.07 x ramp.
+- In the last 10 minutes, each 30 s scoring tick gives the team with the trade lead some extra points: average conquest score x (trade lead / average team income) x 0.07.
 - Trade lead = enemy value lost - own value lost, over the whole match. Team income = players per side x (start points + 200/min x combat minutes).
-- Ramp: 20 % at 10:00 left, then 40, 60, 80, 100 % from 8:00 to the end.
+- Full weight from the first tick at 10:00 left to the end. (The 20/40/60/80 % ramp was removed on 11 Dec 2026, Lateralus: "I don't think the ramp is necessary".)
 - Kept in tenths. Shown and counted rounded half up. Total = conquest + rounded destruction; it counts toward 300 and the time-out margin.
 
 ## Tick order (every PC, one step)
@@ -29,7 +29,7 @@ Code: `mod/source/conquest/Scoring.cs` (Ledger, host-tested in `mod/economy-test
 - The phase bar reads "ROUND 3: DESTRUCTION" for the destruction window; a strip announces "ROUND 3: DESTRUCTION SCORES" for 8 s when it starts. Round texts are a HUD strip under the zone dots (game font, dark band fading at both ends); the deployment countdown keeps the old banner.
 
 ## Offline test, 11 Dec 2026 (Airbase_Skirmish, 30 min match, 9 AI)
-- 21 destruction ticks from 20:00. First tick: ramp 20 %, lead 7,340, income 5 x (1,500 + 200 x 20) = 27,500, average score 83 -> 0.31 -> 3 tenths (matches the formula by hand). Second: 6 tenths.
+- 21 destruction ticks from 20:00. First tick (with the old 20 % ramp): lead 7,340, income 5 x (1,500 + 200 x 20) = 27,500, average score 83 -> 0.31 -> 3 tenths (matches the formula by hand). Second: 6 tenths.
 - Time-up: Bravo 248 conquest + 37.7 destruction (rounded 38) = 286; result Bravo.
 - Layout found the native "Victory points" box and "Zones" and moved them 42 px; the first DLL's pale rows and all-gold bar were fixed in the second and third.
 

@@ -204,7 +204,7 @@ public sealed partial class Prototype
             bool bravo = LocalIsBravo(panel);
             var next = zones != null ? ledger.Forecast(zones) : null;
             var (pa, pb) = PendingDestruction(candidate);
-            bool window = ledger.DestructionRamp(ledger.NextTick) > 0 || ledger.DestructionAlphaTenths + ledger.DestructionBravoTenths > 0;
+            bool window = ledger.InDestructionWindow(ledger.NextTick) || ledger.DestructionAlphaTenths + ledger.DestructionBravoTenths > 0;
             int lc = bravo ? ledger.Bravo : ledger.Alpha, rc = bravo ? ledger.Alpha : ledger.Bravo;
             int ld = bravo ? ledger.DestructionBravo : ledger.DestructionAlpha, rd = bravo ? ledger.DestructionAlpha : ledger.DestructionBravo;
             int lnc = next == null ? 0 : bravo ? next.Bravo : next.Alpha, rnc = next == null ? 0 : bravo ? next.Alpha : next.Bravo;

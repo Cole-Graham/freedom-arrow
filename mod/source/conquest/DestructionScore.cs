@@ -84,7 +84,7 @@ public sealed partial class Prototype
             var session = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession;
             if (session != null && session.Pointer != destructionSession) { ResetDestruction(); destructionSession = session.Pointer; }
             double tick = ledger.NextTick;
-            if (candidate.Service._networkRoomService?.IsReplay == true && ledger.DestructionRamp(tick) > 0)
+            if (candidate.Service._networkRoomService?.IsReplay == true && ledger.InDestructionWindow(tick))
             {
                 var rec = MatchRecord.ForReplay(candidate.Service._networkRoomService?.State?.FightId ?? 0);
                 var ev = rec?.destruction?.FirstOrDefault(e => Math.Abs(e.t - tick) < 0.5);
@@ -107,15 +107,15 @@ public sealed partial class Prototype
             {
                 destructionSaid = true;
                 Log("destruction_inputs", new { source, lostAlpha = a, lostBravo = b, teamSize = DestructionTeamSize(), start = destructionStart > 0 ? destructionStart : DefaultStartPoints,
-                    config.DestructionRate, config.DestructionWindowSeconds, config.DestructionRampTicks });
+                    config.DestructionRate, config.DestructionWindowSeconds });
             }
         }
         catch (Exception e) { DestructionFail(e); }
     }
     static void NoteDestructionAward(Award award, View candidate)
     {
-        if (award.Ramp <= 0) return;
-        Log("destruction_tick", new { award.Scheduled, award.Ramp, award.TradeLead, award.TeamIncome, alpha = award.DestructionAlphaTenths, bravo = award.DestructionBravoTenths,
+        if (!award.Window) return;
+        Log("destruction_tick", new { award.Scheduled, award.TradeLead, award.TeamIncome, alpha = award.DestructionAlphaTenths, bravo = award.DestructionBravoTenths,
             totalAlpha = award.DestructionTotalAlphaTenths, totalBravo = award.DestructionTotalBravoTenths, award.Recorded, conquestAlpha = award.TotalAlpha, conquestBravo = award.TotalBravo });
         if (!award.Recorded && candidate.Service._networkRoomService?.IsReplay != true)
             try { MatchRecord.Destruction(award.Scheduled, award.DestructionAlphaTenths, award.DestructionBravoTenths); } catch { }

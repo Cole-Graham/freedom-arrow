@@ -82,11 +82,10 @@ public sealed class Settings
     public bool PilotRescue { get; set; } = true;
     // Destruction score (Lateralus 11 Dec 2026, thread Lateralus2; spec work/trade-score-1211/SPEC.md). In the last DestructionWindowSeconds, each
     // scoring tick gives the team with the trade lead (enemy value lost - own value lost, whole match) average conquest score x (lead / average
-    // team income) x DestructionRate x ramp, kept in tenths. Ramp: 1/(DestructionRampTicks+1) at the window start, up a step a tick, then 100 %.
-    // 0 = off.
+    // team income) x DestructionRate, kept in tenths. Full weight from the window start (Lateralus 11 Dec 2026: "I don't think the ramp is
+    // necessary"; the 20/40/60/80 % ramp is gone). 0 = off.
     public double DestructionRate { get; set; } = 0.07;
     public int DestructionWindowSeconds { get; set; } = 600;
-    public int DestructionRampTicks { get; set; } = 4;
     public Dictionary<string, Dictionary<string, int>> MapZoneWeights { get; set; } = new();
     public static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNameCaseInsensitive = true };
 
@@ -97,7 +96,6 @@ public sealed class Settings
         if (TickSeconds < 1 || TickSeconds > 3600) throw new ArgumentException("TickSeconds must be 1..3600");
         if (!double.IsFinite(DestructionRate) || DestructionRate < 0 || DestructionRate > 10) throw new ArgumentException("DestructionRate must be 0..10");
         if (DestructionWindowSeconds < 0 || DestructionWindowSeconds > 86400) throw new ArgumentException("DestructionWindowSeconds must be 0..86400");
-        if (DestructionRampTicks < 0 || DestructionRampTicks > 100) throw new ArgumentException("DestructionRampTicks must be 0..100");
         if (SetupSeconds < 0 || SetupSeconds > 3600) throw new ArgumentException("SetupSeconds must be 0..3600");
         if (!(CritDamage > 0 && CritDamage <= 100)) throw new ArgumentException("CritDamage must be above 0 and at most 100");
         if (!(AtgmCritDamage > 0 && AtgmCritDamage <= 100)) throw new ArgumentException("AtgmCritDamage must be above 0 and at most 100");
@@ -207,13 +205,13 @@ public sealed class Award
     public int DestructionTotalBravoTenths { get; }
     public double TradeLead { get; }
     public double TeamIncome { get; }
-    public double Ramp { get; }
+    public bool Window { get; }
     public bool Recorded { get; }
     public Award(double scheduled, double sampled, int alpha, int bravo, int totalAlpha, int totalBravo, int dAlpha = 0, int dBravo = 0,
-        int dTotalAlpha = 0, int dTotalBravo = 0, double tradeLead = 0, double teamIncome = 0, double ramp = 0, bool recorded = false)
+        int dTotalAlpha = 0, int dTotalBravo = 0, double tradeLead = 0, double teamIncome = 0, bool window = false, bool recorded = false)
     { Scheduled = scheduled; Sampled = sampled; Alpha = alpha; Bravo = bravo; TotalAlpha = totalAlpha; TotalBravo = totalBravo;
       DestructionAlphaTenths = dAlpha; DestructionBravoTenths = dBravo; DestructionTotalAlphaTenths = dTotalAlpha; DestructionTotalBravoTenths = dTotalBravo;
-      TradeLead = tradeLead; TeamIncome = teamIncome; Ramp = ramp; Recorded = recorded; }
+      TradeLead = tradeLead; TeamIncome = teamIncome; Window = window; Recorded = recorded; }
 }
 
 public sealed class TickForecast
@@ -273,24 +271,21 @@ public sealed class Ledger
             return null;
         }
     }
-    // Ramp for a tick at `scheduled` seconds: 0 before the destruction window, then 1/(n+1), 2/(n+1) ... up to 1.
-    public double DestructionRamp(double scheduled)
+    // True for a tick at `scheduled` seconds inside the destruction window (the last DestructionWindowSeconds, window start included).
+    public bool InDestructionWindow(double scheduled)
     {
-        if (Config.DestructionRate <= 0 || Config.DestructionWindowSeconds <= 0) return 0;
+        if (Config.DestructionRate <= 0 || Config.DestructionWindowSeconds <= 0) return false;
         double remaining = Duration - scheduled;
-        if (remaining > Config.DestructionWindowSeconds + 0.001 || remaining < -0.001) return 0;
-        int k = (int)Math.Floor((Config.DestructionWindowSeconds - remaining) / Config.TickSeconds + 1e-6);
-        return Math.Min(1.0, (k + 1) / (double)(Config.DestructionRampTicks + 1));
+        return remaining <= Config.DestructionWindowSeconds + 0.001 && remaining >= -0.001;
     }
     // Destruction for one tick, in tenths: (alpha, bravo). Only the team with the trade lead gets any.
     public (int alpha, int bravo) DestructionTenths(double scheduled, int conquestAlpha, int conquestBravo, DestructionInput input)
     {
         if (input == null) return (0, 0);
-        double ramp = DestructionRamp(scheduled);
-        if (ramp <= 0) return (0, 0);
+        if (!InDestructionWindow(scheduled)) return (0, 0);
         double lead = input.LostBravo - input.LostAlpha;
         if (!double.IsFinite(lead) || Math.Abs(lead) < 0.5 || !(input.TeamIncome > 0)) return (0, 0);
-        double award = (conquestAlpha + conquestBravo) / 2.0 * (Math.Abs(lead) / input.TeamIncome) * Config.DestructionRate * ramp;
+        double award = (conquestAlpha + conquestBravo) / 2.0 * (Math.Abs(lead) / input.TeamIncome) * Config.DestructionRate;
         int tenths = (int)Math.Round(award * 10, MidpointRounding.AwayFromZero);
         if (tenths <= 0) return (0, 0);
         return lead > 0 ? (tenths, 0) : (0, tenths);
@@ -372,7 +367,7 @@ public sealed class Ledger
             else (da, db) = DestructionTenths(NextTick, newA, newB, destruction);
             DestructionAlphaTenths = checked(DestructionAlphaTenths + da); DestructionBravoTenths = checked(DestructionBravoTenths + db);
             awards.Add(new(NextTick, elapsed, a, b, newA, newB, da, db, DestructionAlphaTenths, DestructionBravoTenths,
-                destruction == null ? 0 : destruction.LostBravo - destruction.LostAlpha, destruction?.TeamIncome ?? 0, DestructionRamp(NextTick), recorded));
+                destruction == null ? 0 : destruction.LostBravo - destruction.LostAlpha, destruction?.TeamIncome ?? 0, InDestructionWindow(NextTick), recorded));
             Alpha = newA; Bravo = newB; NextTick += Config.TickSeconds;
         }
         Elapsed = elapsed; observed = true; Finished = elapsed >= Duration || ReachedScoreLimit;
