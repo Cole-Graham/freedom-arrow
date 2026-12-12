@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.13-dev.6",
+  "version": "0.9.13-dev.7",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.13-dev.6: sixth 0.9.13 development build: Lua dead-unit guard and Lua call timing for the PvE AI; Tow back. Needs Freedom Arrow — Models and Music 0.2.162.",
+  "description": "Freedom Arrow 0.9.13-dev.7: seventh 0.9.13 development build: native models (350 FA vehicle, aircraft and boat models load through the game itself), destruction score, zone values, uneven-team starting points, Grad 152 mm, ROC updates. Needs Freedom Arrow — Models and Music 0.2.163.",
   "repo": "Cole-Graham/freedom-arrow"
 }
