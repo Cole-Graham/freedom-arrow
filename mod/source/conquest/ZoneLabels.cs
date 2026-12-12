@@ -17,7 +17,7 @@ namespace FreedomArrow.Conquest;
 //   whose icon is not found keep the old spot (logged once).
 // - Style C, colour fill (Lateralus 11 Dec 17:4x: "Style C, but using color fill instead of color glow. Keep the thin black border on the
 //   text", then "grey", "queue it"): Inter ExtraBold, text filled with the owner's colour (own team blue, enemy red; observers and replays:
-//   Alpha blue, Bravo red), neutral grey, thin black TMP outline. Preview: work/zone-values-1211/style_C_fill.png (BA Codex work). Shown only while NativeUi.OnGUI drew them this frame or the last, so every existing gate (menus, match end, guards) still hides
+//   Alpha blue, Bravo red; the game's BAColors, below), neutral grey, thin black TMP outline. Preview: work/zone-values-1211/style_C_fill.png (BA Codex work). Shown only while NativeUi.OnGUI drew them this frame or the last, so every existing gate (menus, match end, guards) still hides
 //   them. Logs: first placement per path, the first error (then the IMGUI path's labelsOff handling turns labels off).
 static class ZoneLabels
 {
@@ -97,11 +97,15 @@ static class ZoneLabels
         return true;
     }
     // From View.DrawWeights during NativeUi.OnGUI (repaint). guessY: the old spot (screen pixels, y up) used when the icon is not found.
-    static readonly Color Blue = new Color32(70, 150, 255, 255), Red = new Color32(235, 70, 70, 255), Neutral = new Color32(175, 180, 180, 255);
-    // Own team blue, enemy red; an observer (replay, spectator) sees Alpha blue and Bravo red.
+    // The game's own zone colours (Lateralus 11 Dec 17:4x: "can't you find out the exact colors the game actually uses for the zones?").
+    // ObjectiveZoneScript.SetColor(TeamSide) (0x2AF530) -> GetObjectiveColor (0x2AEC00): own team BAColors.Player (+0x110, default #1990E7),
+    // enemy BAColors.Enemy (= EnemyColors[0], default #E52C23), no owner BAColors.White; a spectator sees Alpha as Player and Bravo as Enemy.
+    // Read at run time, so any change the game makes to them is followed. Neutral: BAColors.Gray (#B9AEAE), grey as Lateralus picked.
+    static Color Neutral => Il2CppBrokenArrow.Client.Ecs.UI.BAColors.Gray;
     static Color OwnerColor(TeamSide owner)
     {
         if (owner != TeamSide.Alpha && owner != TeamSide.Bravo) return Neutral;
+        var Blue = Il2CppBrokenArrow.Client.Ecs.UI.BAColors.Player; var Red = Il2CppBrokenArrow.Client.Ecs.UI.BAColors.Enemy;
         TeamSide me = TeamSide.Spectators;
         try { me = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession?.CurrentPlayer?.TeamSide ?? TeamSide.Spectators; } catch { }
         bool mine = me == TeamSide.Alpha || me == TeamSide.Bravo ? owner == me : owner == TeamSide.Alpha;
