@@ -1,6 +1,6 @@
 # ROC Infantry face variants (12 December 2026)
 
-**HELD (Shawn1989 12 Dec 13:21: "Show me previews before building into the mod"): the card rules are back to the current head and the face files are out of the ROC stage until Shawn approves. To apply: `assign_faces.py infantry-bodies-roc.json`, copy the face `.fas`/`.fat` into the stage.**
+**APPLIED 12 Dec 14:24 (Shawn1989: "A"): the faces are on 8 ROC bodies; ASSC A and Marine SF are unchanged (Shawn 14:05). See "All bodies" below. The ROC Infantry-only card table further down is superseded.**
 
 **Shawn1989's 6 male heads (ROC Faces.blend, Head 1-6) are on the ROC Infantry body as 6 extra bodies, `roc_infantry_f1` to `roc_infantry_f6`. The 12 cards that used the ROC Infantry body now mix the current head and the 6 new ones.**
 
@@ -41,6 +41,19 @@ Shawn1989, 13:14: "Make sure the neck is not exposed. And add some short hairs p
 - **Neck:** the fitted heads are smaller than the old head, so their necks ended about 7 cm higher and left a gap into the collar. `build_faces.py` now stretches everything below the chin down to 1 cm under the old neck bottom and widens it towards the old neck's bottom ring (about 1.8-2x at the bottom).
 - **Hair:** `hair.py heads_full "Face Gen" hair` paints a dark buzz cut over each face texture before `build_faces.py` uses it. The hairline runs from the forehead down to the nape at 34 % of the head's height; the ears stay bare. `heads_full` = `export_heads.py` with no decimation (`99999 99999 99999`).
 
+## All bodies (12 December 2026, 13:38-14:24)
+
+Shawn1989: 13:38 "add them to all the ROC infantry models including marines and reservists. But the same rules apply"; 14:05 "Do not change anything on ASSC A and Marine SF for now"; 14:24 "A" (apply to the other 8 bodies).
+
+- **Bodies with faces:** ROC Infantry, T112 / SF Scout (infjp), Reservist, Reservist with glasses, Marine, SF Snipers ghillie (sf4), SF Section (sf2), ASSC B. 48 face bodies, `roc_KEY_fN_{0,1,2}.fas`. ASSC A and Marine SF keep their current heads.
+- **Builder:** `build_faces2.py KEY` (replaces `build_faces.py`). Each LOD's atlas is packed on its own, so the old head's tile is found per LOD from `atlas_KEY/roc_KEY_L.fas`. Fit to the body's own head; skin kept 3 mm behind its own gear (helmet, strap, glasses, goggles, cap, hair); neck stretched into the collar, pushed out to the old neck and capped 3 mm inside the innermost collar, vest or gear (the ASSC A preview showed the neck through its collar). Head triangle budget = old head + the body's spare under 28k / 7k / 3k.
+- **Run:** `pass1.sh KEYS` (head counts) -> `pass2.sh KEYS` (heads + bodies) -> `render_all.sh ANGLE` (previews). Copy the face bodies to `inf/lod`, face PNGs to `inf/lod` and `.fat` to `inf/fat`, then `assign_faces2.py infantry-bodies-roc.json`.
+- **Cards** (`assign_faces2.py`, seed 1212; 0 = current head; every head is used 6-7 times): squads get two different heads (main on soldiers 0, 2, 4..., alt on 1, 3, 5...); Reservist and ASSC cards put the second head on their glasses / goggles body; crews take one. SF Snipers' new alt copies are cut-out like their main body (`altCutout`).
+
+## Not checked (all bodies)
+
+- Not yet seen in a game; needs a Models & music build.
+
 ## Not checked
 
 - Not yet seen in a game. Needs a Models & music build.
@@ -51,3 +64,4 @@ Shawn1989, 13:14: "Make sure the neck is not exposed. And add some short hairs p
 - 2026-12-12 05:5x PST (America/Los_Angeles) - Created: 6 face bodies, card arrangement, method and limits.
 - 2026-12-12 06:2x PST (America/Los_Angeles) - Neck stretched into the collar; short hair painted on the back of the head (Shawn1989).
 - 2026-12-12 06:3x PST (America/Los_Angeles) - Held for Shawn's preview approval: rules reverted, faces out of the stage.
+- 2026-12-12 06:4x PST (America/Los_Angeles) - Applied to 8 bodies (not ASSC A / Marine SF) at Shawn's "A"; build_faces2.py, assign_faces2.py.

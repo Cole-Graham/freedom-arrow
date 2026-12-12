@@ -2,14 +2,19 @@
  {
   "unitId": 5034,
   "lods": [
-   "roc_infantry_0.fas",
-   "roc_infantry_1.fas",
-   "roc_infantry_2.fas"
+   "roc_infantry_f3_0.fas",
+   "roc_infantry_f3_1.fas",
+   "roc_infantry_f3_2.fas"
   ],
   "offset": [
    0,
    0,
    0
+  ],
+  "alt": [
+   "roc_infantry_f5_0.fas",
+   "roc_infantry_f5_1.fas",
+   "roc_infantry_f5_2.fas"
   ]
  },
  {
@@ -23,6 +28,11 @@
    0,
    0,
    0
+  ],
+  "alt": [
+   "roc_marine_f1_0.fas",
+   "roc_marine_f1_1.fas",
+   "roc_marine_f1_2.fas"
   ]
  },
  {
@@ -54,61 +64,9 @@
  {
   "unitId": 5038,
   "lods": [
-   "roc_marine_0.fas",
-   "roc_marine_1.fas",
-   "roc_marine_2.fas"
-  ],
-  "offset": [
-   0,
-   0,
-   0
-  ]
- },
- {
-  "unitId": 5039,
-  "lods": [
-   "roc_infjp_0.fas",
-   "roc_infjp_1.fas",
-   "roc_infjp_2.fas"
-  ],
-  "offset": [
-   0,
-   0,
-   0
-  ]
- },
- {
-  "unitId": 5040,
-  "lods": [
-   "roc_infantry_0.fas",
-   "roc_infantry_1.fas",
-   "roc_infantry_2.fas"
-  ],
-  "offset": [
-   0,
-   0,
-   0
-  ]
- },
- {
-  "unitId": 5041,
-  "lods": [
-   "roc_marine_0.fas",
-   "roc_marine_1.fas",
-   "roc_marine_2.fas"
-  ],
-  "offset": [
-   0,
-   0,
-   0
-  ]
- },
- {
-  "unitId": 5042,
-  "lods": [
-   "roc_reservist_0.fas",
-   "roc_reservist_1.fas",
-   "roc_reservist_2.fas"
+   "roc_marine_f4_0.fas",
+   "roc_marine_f4_1.fas",
+   "roc_marine_f4_2.fas"
   ],
   "offset": [
    0,
@@ -116,18 +74,90 @@
    0
   ],
   "alt": [
-   "roc_reservist2_0.fas",
-   "roc_reservist2_1.fas",
-   "roc_reservist2_2.fas"
+   "roc_marine_f3_0.fas",
+   "roc_marine_f3_1.fas",
+   "roc_marine_f3_2.fas"
+  ]
+ },
+ {
+  "unitId": 5039,
+  "lods": [
+   "roc_infjp_f2_0.fas",
+   "roc_infjp_f2_1.fas",
+   "roc_infjp_f2_2.fas"
+  ],
+  "offset": [
+   0,
+   0,
+   0
+  ],
+  "alt": [
+   "roc_infjp_0.fas",
+   "roc_infjp_1.fas",
+   "roc_infjp_2.fas"
+  ]
+ },
+ {
+  "unitId": 5040,
+  "lods": [
+   "roc_infantry_f1_0.fas",
+   "roc_infantry_f1_1.fas",
+   "roc_infantry_f1_2.fas"
+  ],
+  "offset": [
+   0,
+   0,
+   0
+  ],
+  "alt": [
+   "roc_infantry_f5_0.fas",
+   "roc_infantry_f5_1.fas",
+   "roc_infantry_f5_2.fas"
+  ]
+ },
+ {
+  "unitId": 5041,
+  "lods": [
+   "roc_marine_f6_0.fas",
+   "roc_marine_f6_1.fas",
+   "roc_marine_f6_2.fas"
+  ],
+  "offset": [
+   0,
+   0,
+   0
+  ],
+  "alt": [
+   "roc_marine_f4_0.fas",
+   "roc_marine_f4_1.fas",
+   "roc_marine_f4_2.fas"
+  ]
+ },
+ {
+  "unitId": 5042,
+  "lods": [
+   "roc_reservist_f6_0.fas",
+   "roc_reservist_f6_1.fas",
+   "roc_reservist_f6_2.fas"
+  ],
+  "offset": [
+   0,
+   0,
+   0
+  ],
+  "alt": [
+   "roc_reservist2_f4_0.fas",
+   "roc_reservist2_f4_1.fas",
+   "roc_reservist2_f4_2.fas"
   ],
   "altCutout": true
  },
  {
   "unitId": 5043,
   "lods": [
-   "roc_reservist_0.fas",
-   "roc_reservist_1.fas",
-   "roc_reservist_2.fas"
+   "roc_reservist_f5_0.fas",
+   "roc_reservist_f5_1.fas",
+   "roc_reservist_f5_2.fas"
   ],
   "offset": [
    0,
@@ -144,63 +174,85 @@
  {
   "unitId": 5044,
   "lods": [
-   "roc_infjp_0.fas",
-   "roc_infjp_1.fas",
-   "roc_infjp_2.fas"
+   "roc_infjp_f3_0.fas",
+   "roc_infjp_f3_1.fas",
+   "roc_infjp_f3_2.fas"
   ],
   "offset": [
    0,
    0,
    0
+  ],
+  "alt": [
+   "roc_infjp_f2_0.fas",
+   "roc_infjp_f2_1.fas",
+   "roc_infjp_f2_2.fas"
   ]
  },
  {
   "unitId": 5045,
   "lods": [
-   "roc_sf2_0.fas",
-   "roc_sf2_1.fas",
-   "roc_sf2_2.fas"
+   "roc_sf2_f1_0.fas",
+   "roc_sf2_f1_1.fas",
+   "roc_sf2_f1_2.fas"
   ],
   "offset": [
    0,
    0,
    0
+  ],
+  "alt": [
+   "roc_sf2_f3_0.fas",
+   "roc_sf2_f3_1.fas",
+   "roc_sf2_f3_2.fas"
   ]
  },
  {
   "unitId": 5046,
   "lods": [
-   "roc_sf4_0.fas",
-   "roc_sf4_1.fas",
-   "roc_sf4_2.fas"
+   "roc_sf4_f2_0.fas",
+   "roc_sf4_f2_1.fas",
+   "roc_sf4_f2_2.fas"
   ],
   "offset": [
    0,
    0,
    0
   ],
-  "cutout": true
+  "cutout": true,
+  "alt": [
+   "roc_sf4_0.fas",
+   "roc_sf4_1.fas",
+   "roc_sf4_2.fas"
+  ],
+  "altCutout": true
  },
  {
   "unitId": 5047,
   "lods": [
-   "roc_sf4_0.fas",
-   "roc_sf4_1.fas",
-   "roc_sf4_2.fas"
+   "roc_sf4_f6_0.fas",
+   "roc_sf4_f6_1.fas",
+   "roc_sf4_f6_2.fas"
   ],
   "offset": [
    0,
    0,
    0
   ],
-  "cutout": true
+  "cutout": true,
+  "alt": [
+   "roc_sf4_f1_0.fas",
+   "roc_sf4_f1_1.fas",
+   "roc_sf4_f1_2.fas"
+  ],
+  "altCutout": true
  },
  {
   "unitId": 5055,
   "lods": [
-   "roc_infantry_0.fas",
-   "roc_infantry_1.fas",
-   "roc_infantry_2.fas"
+   "roc_infantry_f5_0.fas",
+   "roc_infantry_f5_1.fas",
+   "roc_infantry_f5_2.fas"
   ],
   "offset": [
    0,
@@ -222,9 +274,9 @@
    0
   ],
   "alt": [
-   "roc_assc_b_0.fas",
-   "roc_assc_b_1.fas",
-   "roc_assc_b_2.fas"
+   "roc_assc_b_f6_0.fas",
+   "roc_assc_b_f6_1.fas",
+   "roc_assc_b_f6_2.fas"
   ],
   "altCutout": true
  },
@@ -245,9 +297,9 @@
  {
   "unitId": 5049,
   "lods": [
-   "roc_infantry_0.fas",
-   "roc_infantry_1.fas",
-   "roc_infantry_2.fas"
+   "roc_infantry_f4_0.fas",
+   "roc_infantry_f4_1.fas",
+   "roc_infantry_f4_2.fas"
   ],
   "offset": [
    0,
@@ -259,9 +311,9 @@
  {
   "unitId": 5050,
   "lods": [
-   "roc_infantry_0.fas",
-   "roc_infantry_1.fas",
-   "roc_infantry_2.fas"
+   "roc_infantry_f5_0.fas",
+   "roc_infantry_f5_1.fas",
+   "roc_infantry_f5_2.fas"
   ],
   "offset": [
    0,
@@ -273,9 +325,9 @@
  {
   "unitId": 5051,
   "lods": [
-   "roc_infantry_0.fas",
-   "roc_infantry_1.fas",
-   "roc_infantry_2.fas"
+   "roc_infantry_f4_0.fas",
+   "roc_infantry_f4_1.fas",
+   "roc_infantry_f4_2.fas"
   ],
   "offset": [
    0,
@@ -287,9 +339,9 @@
  {
   "unitId": 5025,
   "lods": [
-   "roc_infantry_0.fas",
-   "roc_infantry_1.fas",
-   "roc_infantry_2.fas"
+   "roc_infantry_f6_0.fas",
+   "roc_infantry_f6_1.fas",
+   "roc_infantry_f6_2.fas"
   ],
   "offset": [
    0,
@@ -301,48 +353,63 @@
  {
   "unitId": 5058,
   "lods": [
-   "roc_infantry_0.fas",
-   "roc_infantry_1.fas",
-   "roc_infantry_2.fas"
+   "roc_infantry_f1_0.fas",
+   "roc_infantry_f1_1.fas",
+   "roc_infantry_f1_2.fas"
   ],
   "offset": [
    0,
    0,
    0
+  ],
+  "alt": [
+   "roc_infantry_f3_0.fas",
+   "roc_infantry_f3_1.fas",
+   "roc_infantry_f3_2.fas"
   ]
  },
  {
   "unitId": 5059,
   "lods": [
-   "roc_marine_0.fas",
-   "roc_marine_1.fas",
-   "roc_marine_2.fas"
+   "roc_marine_f2_0.fas",
+   "roc_marine_f2_1.fas",
+   "roc_marine_f2_2.fas"
   ],
   "offset": [
    0,
    0,
    0
+  ],
+  "alt": [
+   "roc_marine_0.fas",
+   "roc_marine_1.fas",
+   "roc_marine_2.fas"
   ]
  },
  {
   "unitId": 5060,
   "lods": [
-   "roc_infantry_0.fas",
-   "roc_infantry_1.fas",
-   "roc_infantry_2.fas"
+   "roc_infantry_f5_0.fas",
+   "roc_infantry_f5_1.fas",
+   "roc_infantry_f5_2.fas"
   ],
   "offset": [
    0,
    0,
    0
+  ],
+  "alt": [
+   "roc_infantry_f4_0.fas",
+   "roc_infantry_f4_1.fas",
+   "roc_infantry_f4_2.fas"
   ]
  },
  {
   "unitId": 5026,
   "lods": [
-   "roc_infjp_0.fas",
-   "roc_infjp_1.fas",
-   "roc_infjp_2.fas"
+   "roc_infjp_f2_0.fas",
+   "roc_infjp_f2_1.fas",
+   "roc_infjp_f2_2.fas"
   ],
   "offset": [
    0,
@@ -354,14 +421,19 @@
  {
   "unitId": 5063,
   "lods": [
-   "roc_infantry_0.fas",
-   "roc_infantry_1.fas",
-   "roc_infantry_2.fas"
+   "roc_infantry_f6_0.fas",
+   "roc_infantry_f6_1.fas",
+   "roc_infantry_f6_2.fas"
   ],
   "offset": [
    0,
    0,
    0
+  ],
+  "alt": [
+   "roc_infantry_f3_0.fas",
+   "roc_infantry_f3_1.fas",
+   "roc_infantry_f3_2.fas"
   ]
  },
  {
@@ -377,31 +449,36 @@
    0
   ],
   "alt": [
-   "roc_assc_b_0.fas",
-   "roc_assc_b_1.fas",
-   "roc_assc_b_2.fas"
+   "roc_assc_b_f2_0.fas",
+   "roc_assc_b_f2_1.fas",
+   "roc_assc_b_f2_2.fas"
   ],
   "altCutout": true
  },
  {
   "unitId": 5067,
   "lods": [
-   "roc_infantry_0.fas",
-   "roc_infantry_1.fas",
-   "roc_infantry_2.fas"
+   "roc_infantry_f5_0.fas",
+   "roc_infantry_f5_1.fas",
+   "roc_infantry_f5_2.fas"
   ],
   "offset": [
    0,
    0,
    0
+  ],
+  "alt": [
+   "roc_infantry_f2_0.fas",
+   "roc_infantry_f2_1.fas",
+   "roc_infantry_f2_2.fas"
   ]
  },
  {
   "unitId": 5064,
   "lods": [
-   "roc_infjp_0.fas",
-   "roc_infjp_1.fas",
-   "roc_infjp_2.fas"
+   "roc_infjp_f1_0.fas",
+   "roc_infjp_f1_1.fas",
+   "roc_infjp_f1_2.fas"
   ],
   "offset": [
    0,
@@ -434,6 +511,11 @@
    0,
    0,
    0
+  ],
+  "alt": [
+   "roc_sf2_f6_0.fas",
+   "roc_sf2_f6_1.fas",
+   "roc_sf2_f6_2.fas"
   ]
  }
 ]
