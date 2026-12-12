@@ -131,7 +131,7 @@ public sealed partial class Prototype
     static void DrawBanner(string text,int size)
     {
         if(bannerStyle==null||bannerStyle.fontSize!=size)bannerStyle=new GUIStyle(GUI.skin.label){fontSize=size,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleCenter};
-        float y=Screen.height*0.13f,h=size*1.8f;
+        float y=Screen.height*0.13f+stackBannerDrop,h=size*1.8f;
         GUI.contentColor=Color.black;GUI.Label(new Rect(2,y+2,Screen.width,h),text,bannerStyle);
         GUI.contentColor=Color.white;GUI.Label(new Rect(0,y,Screen.width,h),text,bannerStyle);
     }
@@ -252,7 +252,7 @@ public sealed partial class Prototype
         string text=resumeGap>0?$"Score is missing {resumeGap} scoring tick{(resumeGap==1?"":"s")} from your reconnect":"Score counted only since you reconnected";
         int size=Math.Max(11,Screen.height/80);
         if(noteStyle==null||noteStyle.fontSize!=size)noteStyle=new GUIStyle(GUI.skin.label){fontSize=size,alignment=TextAnchor.MiddleCenter};
-        float y=Screen.height*0.13f+Math.Max(16,Screen.height/38)*1.9f,h=size*1.8f;
+        float y=Screen.height*0.13f+stackBannerDrop+Math.Max(16,Screen.height/38)*1.9f,h=size*1.8f;
         GUI.contentColor=Color.black;GUI.Label(new Rect(1,y+1,Screen.width,h),text,noteStyle);
         GUI.contentColor=new Color(0.85f,0.85f,0.85f);GUI.Label(new Rect(0,y,Screen.width,h),text,noteStyle);
     }
@@ -262,7 +262,8 @@ public sealed partial class Prototype
         if(DeployPanelShown&&setupEnds<0)return;   // online deployment: the HUD panel shows the timer
         string setup=setupEnds>=0?Settings.SetupBanner(setupEnds-Time.unscaledTime)
             :view.Service._isOnline&&!DeployPanelShown&&OnlineSetupLeft() is double left?ReadyBanner()??SetupText(left):null;
-        string text=setup??config.RoundAnnouncement(ShownElapsed());
+        if(setup==null&&RoundBannerUi)return;   // round texts: the HUD strip (ScoreStack.UpdateRoundBanner)
+        string text=setup??config.RoundAnnouncement(ShownElapsed(),ledger.Duration);
         if(text==null)return;
         DrawBanner(text,Math.Max(setup!=null?16:12,Screen.height/(setup!=null?38:64)));
     }
@@ -525,8 +526,8 @@ public sealed partial class Prototype
             ShowScoreBar(panel._bravoConquestBar,bravo?ledger.TotalAlpha:ledger.TotalBravo);
             if(!stackOff&&stackRows!=null)   // score box A (ScoreStack.cs): "/300" labels, conquest fill + gold destruction fill
             {
-                ShowStackBar(panel._alphaConquestBar,stackGoldLeft,bravo?ledger.Bravo:ledger.Alpha,bravo?ledger.TotalBravo:ledger.TotalAlpha);
-                ShowStackBar(panel._bravoConquestBar,stackGoldRight,bravo?ledger.Alpha:ledger.Bravo,bravo?ledger.TotalAlpha:ledger.TotalBravo);
+                ShowStackBar(panel._alphaConquestBar,stackGoldLeft,stackTeamLeft,bravo?ledger.Bravo:ledger.Alpha,bravo?ledger.TotalBravo:ledger.TotalAlpha);
+                ShowStackBar(panel._bravoConquestBar,stackGoldRight,stackTeamRight,bravo?ledger.Alpha:ledger.Bravo,bravo?ledger.TotalAlpha:ledger.TotalBravo);
             }
             if(!barsLogged)
             {

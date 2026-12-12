@@ -159,8 +159,12 @@ public sealed class Settings
     // The setup phase pauses the game, so it uses wall-clock seconds and not the match clock.
     public static string SetupBanner(double remaining) => $"DEPLOYMENT  {Clock(remaining)}";
     // Round 1 has no scoring. Zones can still be captured.
-    public string RoundAnnouncement(double elapsed)
+    // Destruction round (Lateralus 11 Dec 2026): the last DestructionWindowSeconds; 0 when off or no match length is known.
+    public double DestructionRoundStart(double duration) => DestructionRate > 0 && DestructionWindowSeconds > 0 && duration > DestructionWindowSeconds ? duration - DestructionWindowSeconds : 0;
+    public string RoundAnnouncement(double elapsed, double duration = 0)
     {
+        double r3 = DestructionRoundStart(duration);
+        if (r3 > 0 && elapsed >= r3 && elapsed < r3 + RoundAnnouncementSeconds) return "ROUND 3: DESTRUCTION SCORES";
         if (OpeningDelaySeconds > 0 && elapsed < RoundAnnouncementSeconds) return "ROUND 1: NO SCORING";
         return OpeningDelaySeconds > 0 && elapsed >= OpeningDelaySeconds && elapsed < OpeningDelaySeconds + RoundAnnouncementSeconds ? "ROUND 2: ZONES SCORE" : null;
     }
@@ -168,7 +172,10 @@ public sealed class Settings
     public (string Text, float Progress) RoundBar(double elapsed, double duration)
     {
         if (elapsed < OpeningDelaySeconds) return ("ROUND 1: NO SCORING", (float)(elapsed / OpeningDelaySeconds));
-        double scoring = Math.Max(1, duration - OpeningDelaySeconds);
+        double r3 = DestructionRoundStart(duration);
+        if (r3 > OpeningDelaySeconds && elapsed >= r3) return ("ROUND 3: CONQUEST + DESTRUCTION", (float)Math.Clamp((elapsed - r3) / Math.Max(1, duration - r3), 0, 1));
+        double end = r3 > OpeningDelaySeconds ? r3 : duration;
+        double scoring = Math.Max(1, end - OpeningDelaySeconds);
         return ("ROUND 2: SCORING", (float)Math.Clamp((elapsed - OpeningDelaySeconds) / scoring, 0, 1));
     }
     public static string NextTickLabel(int points) => points > 0 ? "+" + points.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
