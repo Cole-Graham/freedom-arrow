@@ -1,7 +1,7 @@
 # Destruction score in FA conquest
 
 Code: `mod/source/conquest/Scoring.cs` (Ledger, host-tested in `mod/economy-tests`), `DestructionScore.cs` (game inputs), `ScoreStack.cs` (score box),
-`MatchRecord.cs` (replays). Decided by Lateralus, 11 Dec 2026. Not yet tested in a game.
+`MatchRecord.cs` (replays). Decided by Lateralus, 11 Dec 2026. Tested offline (Local Skirmish, Airbase, 5v5 AI) on 11 Dec; not yet tested online.
 
 ## Summary
 - In the last 10 minutes, each 30 s scoring tick gives the team with the trade lead some extra points: average conquest score x (trade lead / average team income) x 0.07 x ramp.
@@ -25,5 +25,14 @@ Code: `mod/source/conquest/Scoring.cs` (Ledger, host-tested in `mod/economy-test
 - Left = local team. Flag row (conquest, next tick in light team colour), skull row (destruction, next tick in white, 1 decimal), sum line, the native centre box (total) moved down two rows with the zone dots.
 - Bar: team colour = conquest, solid gold = destruction; label "/300".
 
+## Round 3
+- The phase bar reads "ROUND 3: CONQUEST + DESTRUCTION" for the destruction window; a strip announces "ROUND 3: DESTRUCTION SCORES" for 8 s when it starts. Round texts are a HUD strip under the zone dots (game font, dark band fading at both ends); the deployment countdown keeps the old banner.
+
+## Offline test, 11 Dec 2026 (Airbase_Skirmish, 30 min match, 9 AI)
+- 21 destruction ticks from 20:00. First tick: ramp 20 %, lead 7,340, income 5 x (1,500 + 200 x 20) = 27,500, average score 83 -> 0.31 -> 3 tenths (matches the formula by hand). Second: 6 tenths.
+- Time-up: Bravo 248 conquest + 37.7 destruction (rounded 38) = 286; result Bravo.
+- Layout found the native "Victory points" box and "Zones" and moved them 42 px; the first DLL's pale rows and all-gold bar were fixed in the second and third.
+
 ## Document change log
 - 2026-12-11 18:1x PST (America/Los_Angeles) — New page: destruction score rule, tick order, online ending, replays, score box.
+- 2026-12-11 19:5x PST (America/Los_Angeles) — Added Round 3 and the offline test results.
