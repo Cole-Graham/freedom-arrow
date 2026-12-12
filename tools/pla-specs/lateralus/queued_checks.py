@@ -119,8 +119,9 @@ if m>=key('0.9.1-dev.5'):
 # From 0.9.2-dev.8 (Lateralus 20 Nov 2026, thread 1572962048705429598): the [3v3] Bay of Winds map ships, and the Create a lobby cards carry
 # New / Updated tags: map-labels.json is the comparison with the last release of an earlier patch (map_labels.py), and the runtime draws it (MapLabels.cs).
 if m>=key('0.9.2-dev.8'):
-    for f in ('[FA] [3v3] Bay of Winds 0.1','[FA] [3v3] Bay of Winds Skirmish 0.1'):
-        if f'UserData/FreedomArrow/scenarios/{f}/{f}.bascr' not in z.namelist():bad.append(f'map missing: {f}')
+    # 11 Dec 2026 (0.9.13-dev.7): any version of the map counts; the 13-map zone-value pass (f02af4eb) made it 0.2.
+    for f in ('[FA] [3v3] Bay of Winds','[FA] [3v3] Bay of Winds Skirmish'):
+        if not any(re.fullmatch(r'UserData/FreedomArrow/scenarios/'+re.escape(f)+r' [0-9.]+/'+re.escape(f)+r' [0-9.]+\.bascr',n) for n in z.namelist()):bad.append(f'map missing: {f} (any version)')
     import map_labels as ML
     if 'UserData/FreedomArrow/map-labels.json' not in z.namelist():bad.append('map-labels.json missing')
     elif z.read('UserData/FreedomArrow/map-labels.json')!=ML.labels(V,z)[1]:bad.append('map-labels.json differs from the comparison with the last release of an earlier patch')
@@ -182,12 +183,16 @@ if m>=key('0.9.5-dev.19'):
     _zb=[u for u in Ut.values() if u and u.get('Name')=='PLA ZBD-100']
     if not _zb:bad.append('no PLA ZBD-100 unit (zbd100.py)')
     _fm=json.loads(z.read('UserData/FAModels/models.json'));_ps=json.loads(z.read('UserData/FAModels/paint-schemes.json'));_n=set(z.namelist())
+    # 11 Dec 2026 (Lateralus "B": every dev build native, tools/native-models/native_hook.py): a unit whose units.json row names a native
+    # address (FA/...) loads its model natively and has no FAModels entry on purpose.
+    _nat={u['Name'] for u in Ut.values() if u and str(u.get('ModelFileName','')).startswith('FA/')}
     _e=_fm.get('PLA ZBD-100')
-    if not _e:bad.append('models.json has no PLA ZBD-100 entry (type100-model-20261122/merge_models.py)')
+    if not _e and 'PLA ZBD-100' in _nat:pass
+    elif not _e:bad.append('models.json has no PLA ZBD-100 entry (type100-model-20261122/merge_models.py)')
     else:bad+=[f'ZBD-100 model file {f} missing' for f in [_e['file'],_e['battle'],*_e.get('lods',[])] if 'UserData/FAModels/'+f not in _n]
     # 22 Nov 13:4x (Osama "default Type 100 CSV should be the desert camo"): desert is the base texture, the creator's green the Green scheme.
     # dev.28: the CH-901 / APS loadouts are unit swap rows; FAModels keys by unit Name, so every PLA ZBD-100* row needs its own entry
-    bad+=[f'models.json has no entry for loadout row {u["Name"]}' for u in Ut.values() if u and (u.get('Name') or '').startswith('PLA ZBD-100') and u['Name'] not in _fm]
+    bad+=[f'models.json has no entry for loadout row {u["Name"]}' for u in Ut.values() if u and (u.get('Name') or '').startswith('PLA ZBD-100') and u['Name'] not in _fm and u['Name'] not in _nat]
     _v=(_fm.get('PLA ZTZ-99A') or {}).get('variants') or []
     # 1 Dec 2026: the unit-animation pack (tools/unit-animations) moves the model to m_ztz99b_static_faa_<hash>.fam; kit 1.2.8 (3 Dec) adds _rev
     if not any(__import__('re').sub(r'_faa_[0-9a-z_]+\.fam$','.fam',x.get('file',''))=='m_ztz99b_static.fam' for x in _v):bad.append('models.json: PLA ZTZ-99A has no ZTZ-99B variant (ztz99b-20261122/merge_models.py)')
