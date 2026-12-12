@@ -58,8 +58,13 @@ def apply(t, g, ok, rec):
     (slot,) = [m for m in rows('ModificationsJson', UnitId=card) if m['UIName'] == 'Custom_Slot_Weapon_package']
     opts = rows('OptionsJson', ModificationId=slot['Id'])
     ok([o['UIName'] for o in sorted(opts, key=lambda o: o['Order'])][1:] == ['Fire Control and Optics Upgrade'], (NAME, 'M41D weapon options', [o['UIName'] for o in opts]))
-    oid = g.add('OptionsJson', {'ModificationId': slot['Id'], 'Name': 'ROC M41D ROCLT', 'UIName': HUD, 'Order': max(o['Order'] for o in opts) + 1,
-                                'Cost': OPT, 'IsDefault': False, 'OptionPicture': 'EMPTY', 'ReplaceUnitId': uid, 'ReplaceUnitName': HUD})
+    # 11 Dec 21:0x (0.9.13-dev.7 build, audit_mp_equipment KeyError 'Ability1Id'): a new options row needs every vanilla field, so it is a copy
+    # of the slot's default option (no turret, ability, armour or mobility change) with the ROCLT values on top.
+    (dflt,) = [o for o in opts if o.get('IsDefault')]
+    ok(not any(dflt.get(f) for f in ('ReplaceUnitId', 'ArmorId', 'MobilityId', 'Ability1Id', 'Ability2Id', 'Ability3Id')), (NAME, 'default option template has no swap', dflt['Id']))
+    oid = g.add('OptionsJson', dflt, {'ModificationId': slot['Id'], 'Name': 'ROC M41D ROCLT', 'UIName': HUD, 'Order': max(o['Order'] for o in opts) + 1,
+                                'Cost': OPT, 'IsDefault': False, 'OptionPicture': 'EMPTY', 'ReplaceUnitId': uid, 'ReplaceUnitName': HUD,
+                                **{f'Turret{i}Id': 0 for i in range(21)}})   # turrets come with the swapped unit, as in vanilla swap options
     # readback
     guns = sorted(W[x['WeaponId']]['HUDName'].strip() for x in rows('TurretWeaponsJson') if x['TurretId'] in new.values())
     main = {A[r['AmmunitionId']]['HUDName'].strip(): r['Quantity'] * (A[r['AmmunitionId']].get('HUDMultiplier') or 1) for r in rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=M68E1)}
