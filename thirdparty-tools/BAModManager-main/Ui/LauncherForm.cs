@@ -28,6 +28,8 @@ internal sealed class LauncherForm : Form
     private readonly Label? _linuxState;
     private readonly Control? _header;
     private readonly Button _play;
+    /// <summary>Public launcher: "install" or "update" when the game files must change before PLAY (Lateralus 11 Dec 2026), else null.</summary>
+    private string? _gameUpdate;
     private readonly Button _vanilla;
     private readonly Button _settings;
     private readonly Button _setUp;
@@ -236,7 +238,7 @@ internal sealed class LauncherForm : Form
         if (_news != null) _news.RoadmapLoaded += (img, url) => header.SetRoadmap(img, url);   // 1.1.18: roadmap picture in the header art
 #endif
 
-        _play.Click += async (_, _) => await PlayModded();
+        _play.Click += async (_, _) => { if (_gameUpdate != null) await InstallGameUpdate(); else await PlayModded(); };
         _vanilla.Click += (_, _) => PlayVanilla();
         _settings.Click += (_, _) => OpenSettings();
         _setUp.Click += async (_, _) => await SetUpModpack();
@@ -251,7 +253,7 @@ internal sealed class LauncherForm : Form
         Shown += async (_, _) => await OnFirstShown();
 #if FA_DEV45
         // ... and every 20 minutes while the launcher sits open and idle
-        _updateCheck.Tick += async (_, _) => { if (!_busy && !_gameRunning && await UpdateLauncher(quiet: true)) _updateCheck.Stop(); };
+        _updateCheck.Tick += async (_, _) => { if (!_busy && !_gameRunning && await UpdateLauncher(quiet: true)) _updateCheck.Stop(); else RefreshGameUpdate(); };
         Shown += (_, _) => _updateCheck.Start();
         FormClosed += (_, _) => _updateCheck.Dispose();
 #endif
@@ -506,6 +508,7 @@ internal sealed class LauncherForm : Form
         }
         RefreshCard();
         SetStatus(_gameDir == null ? T("Broken Arrow wasn't found. Choose its folder in Settings.") : "");
+        RefreshGameUpdate();
         if (_gameDir != null && !GameLocator.IsGameRunning(_gameDir)) DeckNote(DeckGuard.AfterModdedSession(Log));
 
         // Double-clicked .bamod files (if the player turned that on in Settings)
@@ -997,10 +1000,53 @@ internal sealed class LauncherForm : Form
         if (running == _gameRunning) return;
         _gameRunning = running;
         if (!running) DeckNote(DeckGuard.AfterModdedSession(Log));
-        _play.Text = running ? T("GAME IS RUNNING") : "▶   " + T("PLAY");
+        SetPlayText();
         if (running) SetStatus(T("{0} is running. Close the game to use these buttons again.", _cfg.GameName));
         else if (!_busy) SetStatus("");
         ApplyEnabled();
+    }
+
+    private void SetPlayText() => _play.Text = _gameRunning ? T("GAME IS RUNNING")
+        : _gameUpdate == "install" ? "⬇   " + T("INSTALL") : _gameUpdate == "update" ? "⬇   " + T("UPDATE") : "▶   " + T("PLAY");
+
+    /// <summary>Lateralus 11 Dec 2026: "replace the play button with an update button", so starting an update and starting the game are
+    /// separate choices. Uses the signed list read by the launcher update check; without it (offline) the button stays PLAY, and PLAY still
+    /// installs what is missing. The dev launcher picks builds itself and keeps PLAY.</summary>
+    private void RefreshGameUpdate()
+    {
+#if !FA_DEVCHANNEL
+        string? pending = null;
+        if (PinnedFreedomArrow.Enabled && _gameDir != null && HostedDistribution.Verified is { } list)
+            try { pending = PinnedFreedomArrow.Pending(_gameDir, HostedDistribution.Select(list)); }
+            catch (Exception ex) { Log("Update check skipped: " + ex.Message); }
+        _gameUpdate = pending;
+        SetPlayText();
+#endif
+    }
+
+    /// <summary>The UPDATE / INSTALL button: downloads and installs the selected release without starting the game.</summary>
+    private async Task InstallGameUpdate()
+    {
+        if (_busy || !CheckGame()) return;
+        if (await UpdateLauncher()) return;
+        SetBusy(true);
+        _panel.Begin(LaunchStage.Mod, T("Getting ready…"));
+        try
+        {
+            await _launcher.PrepareModsAsync(_gameDir!, new Progress<LaunchProgress>(ShowProgress), Log, CancellationToken.None);
+            RefreshCard();
+            _panel.Finish(true, T("Freedom Arrow {0} is ready. Press PLAY to start.", HostedDistribution.Active.Version));
+            SetStatus("");
+        }
+        catch (Exception ex)
+        {
+            var reason = NetDiagnostics.Describe(ex);
+            NetDiagnostics.Append($"{AppInfo.FullName}: UPDATE failed: {ex}");
+            Log(reason);
+            _panel.Finish(false, T("Update failed: {0}", reason));
+            SetStatus(T("Update failed: {0}", reason));
+        }
+        finally { SetBusy(false); RefreshGameUpdate(); }
     }
 
     private void DeckNote(string? message)

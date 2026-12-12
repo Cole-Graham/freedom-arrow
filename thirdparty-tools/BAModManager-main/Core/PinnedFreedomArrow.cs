@@ -158,6 +158,18 @@ public static class PinnedFreedomArrow
         return true;
     }
 
+    /// <summary>Lateralus 11 Dec 2026: what PLAY would install first for this release: "install" (nothing installed yet), "update"
+    /// (another gameplay or Models + Music/Voices version is installed) or null (the installed versions match). Reads only the install
+    /// record, so it is quick; PLAY still checks every file.</summary>
+    public static string? Pending(string gameDir, DistributionRelease r)
+    {
+        var manifest = Manifest.Load(gameDir);
+        var gameplay = manifest.Packages.FirstOrDefault(p => p.Info?.Id == r.Gameplay.Id)?.Info?.Version;
+        var assets = manifest.Packages.FirstOrDefault(p => p.Info?.Id == AssetsId)?.Info?.Version;
+        if (gameplay == null) return "install";
+        return gameplay != r.Gameplay.Version || assets != r.Assets.Version ? "update" : null;
+    }
+
     public static void Ensure(LauncherService launcher, string gameDir, Action<string> log, CancellationToken ct, IProgress<LaunchProgress>? progress = null)
     {
         progress?.Report(new LaunchProgress(Loc.T("Checking mod files…"), Stage: LaunchStage.Mod));

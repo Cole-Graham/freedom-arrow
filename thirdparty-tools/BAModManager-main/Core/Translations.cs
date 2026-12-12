@@ -496,6 +496,11 @@ public static partial class Loc
 
         // ───────── 1.1.14 launcher look and progress (Osama 21 Nov 2026) ─────────
         ["Checking for a launcher update…"] = new[] { "Suche nach einem Launcher-Update…", "Recherche d'une mise à jour du lanceur…", "Проверка обновления лаунчера…", "正在检查启动器更新…" },
+        ["INSTALL"] = new[] { "INSTALLIEREN", "INSTALLER", "УСТАНОВИТЬ", "安装" },
+        ["UPDATE"] = new[] { "AKTUALISIEREN", "METTRE À JOUR", "ОБНОВИТЬ", "更新" },
+        ["Freedom Arrow {0} is ready. Press PLAY to start."] = new[] { "Freedom Arrow {0} ist bereit. Drücke SPIELEN zum Starten.", "Freedom Arrow {0} est prêt. Appuyez sur JOUER pour lancer.", "Freedom Arrow {0} готов. Нажмите ИГРАТЬ, чтобы начать.", "Freedom Arrow {0} 已就绪。按 开始游戏 启动。" },
+        ["Update failed: {0}"] = new[] { "Update fehlgeschlagen: {0}", "Échec de la mise à jour : {0}", "Обновление не удалось: {0}", "更新失败：{0}" },
+        ["Update check skipped: {0}"] = new[] { "Update-Prüfung übersprungen: {0}", "Vérification des mises à jour ignorée : {0}", "Проверка обновлений пропущена: {0}", "已跳过更新检查：{0}" },
         ["Launcher update"] = new[] { "Launcher-Update", "Mise à jour du lanceur", "Обновление лаунчера", "启动器更新" },
         ["Restart"] = new[] { "Neu starten", "Redémarrer", "Перезапустить", "重新启动" },
         ["Your launcher needs an update to {0}. It will restart automatically in {1} seconds…"] = new[] { "Dein Launcher braucht ein Update auf {0}. Er startet in {1} Sekunden automatisch neu…", "Votre lanceur doit être mis à jour vers {0}. Il redémarrera automatiquement dans {1} secondes…", "Лаунчеру нужно обновление до {0}. Он автоматически перезапустится через {1} с…", "启动器需要更新到 {0}。将在 {1} 秒后自动重新启动…" },
