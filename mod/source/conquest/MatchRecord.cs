@@ -31,7 +31,7 @@ public static class MatchRecord
     internal static string LastPlayedPath="";
     public static void Played(string path)
     {
-        LastPlayedPath=path??"";cache.Clear();warnText=null;
+        LastPlayedPath=path??"";cache.Clear();warnText=null;if(warnHud!=null&&!warnHud.WasCollected)UnityEngine.Object.Destroy(warnHud);warnHud=null;
         var m=System.Text.RegularExpressions.Regex.Match(Path.GetFileName(LastPlayedPath),@"fight_(\d+)");
         if(m.Success&&long.TryParse(m.Groups[1].Value,out long fight))
             try{ForReplay(fight);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MATCH_RECORD replay start: "+e.Message);}
@@ -99,20 +99,68 @@ public static class MatchRecord
         });
     }
     static readonly Dictionary<long,Record> cache=new();
-    static string warnText;static GUIStyle warnStyle;static int replayFrame=-1;static bool inReplay;
+    static string warnText,warnRecorded,warnMine;static GUIStyle warnStyle;static int replayFrame=-1;static bool inReplay,warnHudFailed,warnHudSaid;
+    static GameObject warnHud;
+    // The warning is a HUD strip in the game's font on a dark band that fades at both ends (like the round strip, ScoreStack.cs), below the score
+    // box, for the whole replay. If the strip cannot be built (no game font found, or an error) the plain IMGUI box is used instead.
     public static void OnGUI()
     {
-        if(warnText==null)return;
         if(replayFrame!=Time.frameCount)   // shown only while a replay plays (a fight result opened in the menu also reads the record)
         {
             replayFrame=Time.frameCount;
             GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GameMode.GameModeService>(out var gm,false);
             inReplay=gm?._networkRoomService?.IsReplay==true;
+            bool show=warnText!=null&&inReplay;
+            if(show&&!warnHudFailed&&(warnHud==null||warnHud.WasCollected))BuildWarnHud();
+            if(warnHud!=null&&!warnHud.WasCollected&&warnHud.activeSelf!=show)warnHud.SetActive(show);
         }
-        if(!inReplay)return;
+        if(warnText==null||!inReplay||!warnHudFailed)return;
         warnStyle??=new GUIStyle(GUI.skin.box){fontSize=18,wordWrap=true,alignment=TextAnchor.MiddleCenter};
         var w=Mathf.Min(760f,Screen.width-40f);
-        GUI.Box(new Rect((Screen.width-w)/2,90,w,64),warnText,warnStyle);
+        GUI.Box(new Rect((Screen.width-w)/2,160,w,64),warnText,warnStyle);
+    }
+    static void BuildWarnHud()
+    {
+        try
+        {
+            Il2CppTMPro.TMP_FontAsset font=null;
+            foreach(var t in UnityEngine.Object.FindObjectsOfType<Il2CppTMPro.TextMeshProUGUI>()){if(t!=null&&t.font!=null){font=t.font;break;}}
+            if(font==null)throw new InvalidOperationException("no game font in the scene");
+            warnHud=new GameObject("FA_ReplayVersionWarning");
+            var canvas=warnHud.AddComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;canvas.sortingOrder=500;
+            var scaler=warnHud.AddComponent<UnityEngine.UI.CanvasScaler>();scaler.uiScaleMode=UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution=new Vector2(1920,1080);scaler.matchWidthOrHeight=1f;
+            var band=new GameObject("Band");var rt=band.AddComponent<RectTransform>();rt.SetParent(warnHud.transform,false);
+            rt.anchorMin=rt.anchorMax=new Vector2(0.5f,1f);rt.pivot=new Vector2(0.5f,1f);rt.sizeDelta=new Vector2(1100,74);rt.anchoredPosition=new Vector2(0,-190);
+            var bg=band.AddComponent<UnityEngine.UI.Image>();bg.sprite=WarnFade();bg.color=new Color(0.04f,0.05f,0.06f,0.86f);bg.raycastTarget=false;
+            foreach(var (y,name) in new[]{(0f,"LineTop"),(-74f,"LineBottom")})
+            {
+                var lg=new GameObject(name);var lrt=lg.AddComponent<RectTransform>();lrt.SetParent(rt,false);
+                lrt.anchorMin=lrt.anchorMax=new Vector2(0.5f,1f);lrt.pivot=new Vector2(0.5f,0.5f);lrt.sizeDelta=new Vector2(950,2);lrt.anchoredPosition=new Vector2(0,y);
+                var li=lg.AddComponent<UnityEngine.UI.Image>();li.sprite=WarnFade();li.color=new Color(1f,0.76f,0.3f,0.8f);li.raycastTarget=false;
+            }
+            var tg=new GameObject("Text");var trt=tg.AddComponent<RectTransform>();trt.SetParent(rt,false);
+            trt.anchorMin=Vector2.zero;trt.anchorMax=Vector2.one;trt.offsetMin=new Vector2(60,4);trt.offsetMax=new Vector2(-60,-4);
+            var tx=tg.AddComponent<Il2CppTMPro.TextMeshProUGUI>();tx.font=font;tx.raycastTarget=false;tx.enableAutoSizing=false;tx.alignment=Il2CppTMPro.TextAlignmentOptions.Center;
+            tx.fontSize=19;tx.color=Color.white;tx.richText=true;
+            tx.text=$"<size=24><b><color=#FFC34D>RECORDED ON FREEDOM ARROW {warnRecorded}</color></b></size>\nYou have {warnMine}: units or results may not match the original match.";
+            if(!warnHudSaid){warnHudSaid=true;MelonLogger.Msg($"FREEDOM_ARROW_REPLAY_VERSION warning strip shown for the whole replay (recorded {warnRecorded}, playing {warnMine})");}
+        }
+        catch(Exception e)
+        {
+            warnHudFailed=true;
+            if(warnHud!=null&&!warnHud.WasCollected)UnityEngine.Object.Destroy(warnHud);warnHud=null;
+            MelonLogger.Warning("FREEDOM_ARROW_REPLAY_VERSION warning strip not built, plain box instead: "+e.Message);
+        }
+    }
+    static Sprite warnFade;
+    static Sprite WarnFade()
+    {
+        if(warnFade!=null&&!warnFade.WasCollected)return warnFade;
+        var tex=new Texture2D(128,1,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+        for(int x=0;x<128;x++){float t=x/127f,e=Mathf.Min(t,1-t);tex.SetPixel(x,0,new Color(1,1,1,Mathf.SmoothStep(0,1,Mathf.Clamp01(e*3.2f))));}
+        tex.Apply();
+        return warnFade=Sprite.Create(tex,new Rect(0,0,128,1),new Vector2(0.5f,0.5f));
     }
     public static Record ForReplay(long fight)
     {
@@ -129,7 +177,7 @@ public static class MatchRecord
         var mine=FreedomArrow.Runtime.DiagnosticPackageVersion;
         if(r?.fa!=null&&r.fa!=mine)
         {
-            warnText=$"This replay was recorded on Freedom Arrow {r.fa}. You have {mine}: units or results may not match the original match.";
+            warnText=$"This replay was recorded on Freedom Arrow {r.fa}. You have {mine}: units or results may not match the original match.";warnRecorded=r.fa;warnMine=mine;
             MelonLogger.Warning($"FREEDOM_ARROW_REPLAY_VERSION fight {fight}: recorded on {r.fa}, playing on {mine}");
         }
         MelonLogger.Msg(r==null?$"FREEDOM_ARROW_MATCH_RECORD replay of fight {fight}: no FA record (deployment 3:00, server score)"
