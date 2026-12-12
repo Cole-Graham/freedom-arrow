@@ -496,6 +496,9 @@ public static partial class Loc
 
         // ───────── 1.1.14 launcher look and progress (Osama 21 Nov 2026) ─────────
         ["Checking for a launcher update…"] = new[] { "Suche nach einem Launcher-Update…", "Recherche d'une mise à jour du lanceur…", "Проверка обновления лаунчера…", "正在检查启动器更新…" },
+        ["Launcher update"] = new[] { "Launcher-Update", "Mise à jour du lanceur", "Обновление лаунчера", "启动器更新" },
+        ["Restart"] = new[] { "Neu starten", "Redémarrer", "Перезапустить", "重新启动" },
+        ["Your launcher needs an update to {0}. It will restart automatically in {1} seconds…"] = new[] { "Dein Launcher braucht ein Update auf {0}. Er startet in {1} Sekunden automatisch neu…", "Votre lanceur doit être mis à jour vers {0}. Il redémarrera automatiquement dans {1} secondes…", "Лаунчеру нужно обновление до {0}. Он автоматически перезапустится через {1} с…", "启动器需要更新到 {0}。将在 {1} 秒后自动重新启动…" },
         ["Launcher update skipped: {0}"] = new[] { "Launcher-Update übersprungen: {0}", "Mise à jour du lanceur ignorée : {0}", "Обновление лаунчера пропущено: {0}", "已跳过启动器更新：{0}" },
         ["Getting ready…"] = new[] { "Wird vorbereitet…", "Préparation…", "Подготовка…", "正在准备…" },
         ["{0} is starting."] = new[] { "{0} wird gestartet.", "{0} démarre.", "{0} запускается.", "{0} 正在启动。" },

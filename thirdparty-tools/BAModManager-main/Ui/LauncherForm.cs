@@ -534,6 +534,7 @@ internal sealed class LauncherForm : Form
 #endif
             if (!await SelfUpdate.ApplyAsync(manifest.Launcher, exe, HostedDistribution.Client, progress, cts.Token)) { if (!quiet) { _panel.Finish(true, ""); SetStatus(""); } return false; }
             Log("Launcher updated to " + manifest.Launcher!.Version + ".");
+            using (var notice = new RestartNotice(manifest.Launcher.Version)) notice.ShowDialog(this);
             Process.Start(new ProcessStartInfo(exe, Loc.RestartArg) { UseShellExecute = false })?.Dispose();
             Close();
             return true;
@@ -1084,6 +1085,7 @@ internal sealed class LauncherForm : Form
         await Task.Delay(2000);
         _panel.Finish(true, T("Preview finished: nothing was installed or started."));
         SetBusy(false);
+        using (var notice = new RestartNotice("1.1.25", 5)) notice.ShowDialog(this);   // preview only: no restart
     }
 
     /// <summary>One click between 中文 and English: saves the choice and restarts the launcher (as Settings > Language does).</summary>
