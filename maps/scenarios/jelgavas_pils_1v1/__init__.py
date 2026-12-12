@@ -14,9 +14,10 @@ them are version bumped"): Alpha moved (4492.8, 4235.2 -> 4520.6, 4099.0, same 1
 editor listed DLC 3 in head and meta; the map itself needs none, so the build clears it again, as for 0.1."""
 import uuid
 import common as C
-NAME='[FA] [1v1] Jelgavas Pils 0.2'
-SKIRMISH_NAME='[FA] [1v1] Jelgavas Pils Skirmish 0.2'
-VALUES=dict(Alpha=2,Bravo=2,Charlie=4,Delta=4)
+NAME='[FA] [1v1] Jelgavas Pils 0.3'
+SKIRMISH_NAME='[FA] [1v1] Jelgavas Pils Skirmish 0.3'
+# 0.3 (Lateralus 11 Dec 2026, thread Lateralus3: zone values and version bump): A 2 -> 3, B 2 -> 3, C 4 -> 5, D 4 -> 5.
+VALUES=dict(Alpha=3,Bravo=3,Charlie=5,Delta=5)
 LETTERS={n:(n,v) for n,v in VALUES.items()}
 def prepare(game,spec):
     head,nodes,objects,meta=C.read_layout(__file__)

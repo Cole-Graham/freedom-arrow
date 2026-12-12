@@ -6,9 +6,10 @@ Lateralus 23 Nov 2026: "add this map to the mod, remove the humvees and waypoint
 - The map file lists DLC 3 (head and meta 'dlc'), as Kadaga and Oil Rush list DLC 2. Not checked in game: whether a player without it can join."""
 import uuid
 import common as C
-NAME='[FA] [2v2] Coal Mountain 0.1'
-SKIRMISH_NAME='[FA] [2v2] Coal Mountain Skirmish 0.1'
-VALUES=dict(Alpha=2,Bravo=2,Charlie=3,Delta=4,Echo=4,Foxtrot=4,Golf=4)
+NAME='[FA] [2v2] Coal Mountain 0.2'
+SKIRMISH_NAME='[FA] [2v2] Coal Mountain Skirmish 0.2'
+# 0.2 (Lateralus 11 Dec 2026, thread Lateralus3: zone values and version bump): D 4 -> 5, E 4 -> 5, F 4 -> 5, G 4 -> 5.
+VALUES=dict(Alpha=2,Bravo=2,Charlie=3,Delta=5,Echo=5,Foxtrot=5,Golf=5)
 LETTERS={n:(n,v) for n,v in VALUES.items()}
 def prepare(game,spec):
     head,nodes,objects,meta=C.read_layout(__file__)

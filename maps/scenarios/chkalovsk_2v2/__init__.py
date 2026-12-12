@@ -4,12 +4,12 @@ import common as C
 import uuid
 # 0.2 (Lateralus 16 Nov 2026): his zone and spawn edits, three new spawns and three waypoints; his spawn facings are kept.
 # 0.1 used fixed GUIDs ...c007/c008 (retired in Runtime.cs); 0.2 uses uuid5 of the name like the other maps.
-NAME='[FA] [2v2] Chkalovsk Airbase 0.2';GUID=str(uuid.uuid5(uuid.NAMESPACE_URL,NAME))
-SKIRMISH_NAME='[FA] [2v2] Chkalovsk Airbase Skirmish 0.2';SKIRMISH_GUID=str(uuid.uuid5(uuid.NAMESPACE_URL,SKIRMISH_NAME))
-DESC=('Freedom Arrow conquest. Requires the Freedom Arrow mod on every player. Each 30 seconds, after a 5 minute Round 1 with no scoring, '
-      'the side with the higher zone value scores the difference. First to 300 wins. A B C are worth 2, D E are worth 3, F G are worth 4. Flat 200 income, no upkeep.')
+NAME='[FA] [2v2] Chkalovsk Airbase 0.3';GUID=str(uuid.uuid5(uuid.NAMESPACE_URL,NAME))
+SKIRMISH_NAME='[FA] [2v2] Chkalovsk Airbase Skirmish 0.3';SKIRMISH_GUID=str(uuid.uuid5(uuid.NAMESPACE_URL,SKIRMISH_NAME))
 # Authored zone name -> (shown name, value). Lateralus 2026-11-07: the authored Hotel is Foxtrot.
-LETTERS=dict(Alpha=('Alpha',2),Bravo=('Bravo',2),Charlie=('Charlie',2),Delta=('Delta',3),Echo=('Echo',3),Hotel=('Foxtrot',4),Golf=('Golf',4))
+# 0.3 (Lateralus 11 Dec 2026, thread Lateralus3: zone values and version bump): D 3 -> 4, E 3 -> 4, F 4 -> 6, G 4 -> 6.
+LETTERS=dict(Alpha=('Alpha',2),Bravo=('Bravo',2),Charlie=('Charlie',2),Delta=('Delta',4),Echo=('Echo',4),Hotel=('Foxtrot',6),Golf=('Golf',6))
+DESC=C.describe({shown:v for shown,v in LETTERS.values()})   # was hand-written; now follows LETTERS
 CONQUEST_NODE=136
 # Alpha spawns west and Bravo east. Each camera stands on its own side of the zone centre, on the west-east axis,
 # and looks toward the centre. Distances are from vanilla Airbase_network: camera 2300 m and look-at 1100 m from the centre.

@@ -10,12 +10,13 @@ bumped"): zone Alpha takes the position and rotation of Alpha in his [1v1] Jelga
 about 4.6 degrees; size 1200 x 500 unchanged). Everything else as 0.1."""
 import uuid
 import common as C
-NAME='[FA] [2v2] Jelgavas Pils 0.2'
-SKIRMISH_NAME='[FA] [2v2] Jelgavas Pils Skirmish 0.2'
+NAME='[FA] [2v2] Jelgavas Pils 0.3'
+SKIRMISH_NAME='[FA] [2v2] Jelgavas Pils Skirmish 0.3'
 # Alpha from FA_1v1_Jelgavas_Pils_0.2 (Lateralus 1 Dec 2026).
 ALPHA_POS={'X':4520.556,'Y':99.99995,'Z':4098.99854,'SqrMagnitude':37247216.0}
 ALPHA_ROTATE={'X':0.0,'Y':0.675876856,'Z':0.0,'W':0.7370146}
-VALUES=dict(Alpha=2,Bravo=2,Charlie=4,Delta=4)
+# 0.3 (Lateralus 11 Dec 2026, thread Lateralus3: zone values and version bump): A 2 -> 3, B 2 -> 3, C 4 -> 5, D 4 -> 5.
+VALUES=dict(Alpha=3,Bravo=3,Charlie=5,Delta=5)
 LETTERS={n:(n,v) for n,v in VALUES.items()}
 def prepare(game,spec):
     head,nodes,objects,meta=C.read_layout(__file__)

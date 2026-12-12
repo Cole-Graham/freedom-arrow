@@ -5,9 +5,10 @@ supplies the script and add_team_cameras the cameras, as for Chernyakhovsky. The
 Zone IDs 30-41 match no other FA map."""
 import uuid
 import common as C
-NAME='[FA] [3v3] Bay of Winds 0.1'
-SKIRMISH_NAME='[FA] [3v3] Bay of Winds Skirmish 0.1'
-VALUES=dict(Alpha=2,Bravo=2,Charlie=2,Delta=2,Echo=3,Foxtrot=3,India=3,Juliett=3,Golf=4,Hotel=4,Kilo=4,Lima=4)
+NAME='[FA] [3v3] Bay of Winds 0.2'
+SKIRMISH_NAME='[FA] [3v3] Bay of Winds Skirmish 0.2'
+# 0.2 (Lateralus 11 Dec 2026, thread Lateralus3: zone values and version bump): E 3 -> 4, F 3 -> 4, G 4 -> 6, H 4 -> 6, I 3 -> 4, J 3 -> 4, K 4 -> 6, L 4 -> 6.
+VALUES=dict(Alpha=2,Bravo=2,Charlie=2,Delta=2,Echo=4,Foxtrot=4,India=4,Juliett=4,Golf=6,Hotel=6,Kilo=6,Lima=6)
 LETTERS={n:(n,v) for n,v in VALUES.items()}
 def prepare(game,spec):
     head,nodes,objects,meta=C.read_layout(__file__)

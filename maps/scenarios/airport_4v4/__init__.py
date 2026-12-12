@@ -5,9 +5,10 @@ Small and no player-count logic (0.1 had them and this build removed them), so t
 # Lateralus 23 Nov 2026 (0.9.6): [5v5] -> [4v4] (ranked team queue 2v2/3v3/4v4; mod lobbies still open 5 slots per team).
 # Same layout, script and zone values; the new name is a new map ID, so the [5v5] 0.2 names are retired in Runtime.cs.
 import common as C
-NAME='[FA] [4v4] Airport 0.2';SKIRMISH_NAME='[FA] [4v4] Airport Skirmish 0.2'
+NAME='[FA] [4v4] Airport 0.3';SKIRMISH_NAME='[FA] [4v4] Airport Skirmish 0.3'
 # Lateralus 2026-11-12; unchanged in 0.2.
-VALUES=dict(Alpha=3,Bravo=2,Charlie=2,Delta=3,Echo=2,Foxtrot=2,Golf=2,Hotel=4,India=2,Juliett=4)
+# 0.3 (Lateralus 11 Dec 2026, thread Lateralus3: zone values and version bump): A 3 -> 4, D 3 -> 4.
+VALUES=dict(Alpha=4,Bravo=2,Charlie=2,Delta=4,Echo=2,Foxtrot=2,Golf=2,Hotel=4,India=2,Juliett=4)
 LETTERS={n:(n,v) for n,v in VALUES.items()}
 LARGE=10
 def no_size_logic(head,nodes,objects,meta):

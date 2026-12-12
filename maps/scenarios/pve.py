@@ -45,13 +45,14 @@ FACTION_CODE={'China':'CN','USA':'US','Russia':'RU'}
 # their names too. REVISION: title -> (revision, the parent map name it is current for). A revision adds 0.1 to every PvE name of that
 # title. The build fails when a parent's name (version) has moved on: then add 1 to the revision, set the new parent name and retire the
 # old PvE names (Runtime.cs RetiredScenarios).
-REVISION={'Dead Center vs China':(0,'[FA] [1v1] Dead Center 0.3'),'Highway vs China':(0,'[FA] [2v2] Highway of Death 0.3'),
+# Lateralus 11 Dec 2026 (thread Lateralus3): zone values on 13 maps; the 9 PvE titles built on them move up one revision.
+REVISION={'Dead Center vs China':(1,'[FA] [1v1] Dead Center 0.4'),'Highway vs China':(1,'[FA] [2v2] Highway of Death 0.4'),
           'Dam vs China':(0,'[FA] [3v3] Dam 0.2'),'Klaipeda Rift vs USA':(0,'[FA] [1v1] Klaipeda Rift 0.1'),
-          'Chkalovsk vs USA':(0,'[FA] [2v2] Chkalovsk Airbase 0.2'),'Baltiisk vs USA':(0,'[FA] [3v3] Baltiisk 0.2'),
-          'Jelgavas Pils vs Russia':(1,'[FA] [1v1] Jelgavas Pils 0.2'),   # Lateralus 1 Dec: [1v1] Jelgavas Pils 0.2 (Alpha, playable zone)
-          'Dead Center vs Russia':(0,'[FA] [2v2] Dead Center 0.2'),'Airport vs Russia':(0,'[FA] [4v4] Airport 0.2'),
+          'Chkalovsk vs USA':(1,'[FA] [2v2] Chkalovsk Airbase 0.3'),'Baltiisk vs USA':(1,'[FA] [3v3] Baltiisk 0.3'),
+          'Jelgavas Pils vs Russia':(2,'[FA] [1v1] Jelgavas Pils 0.3'),   # Lateralus 1 Dec: [1v1] Jelgavas Pils 0.2 (Alpha, playable zone); 11 Dec: 0.3 zone values
+          'Dead Center vs Russia':(1,'[FA] [2v2] Dead Center 0.3'),'Airport vs Russia':(1,'[FA] [4v4] Airport 0.3'),
           'Daugavpils vs Russia':(0,'[FA] [3v3] Daugavpils 0.1'),'Ruda Forest vs China':(0,'[FA] [4v4] Ruda Forest 0.1'),
-          'Random Dead Center 1P':(0,'[FA] [1v1] Dead Center 0.3'),'Random Dead Center 2P':(0,'[FA] [2v2] Dead Center 0.2')}
+          'Random Dead Center 1P':(1,'[FA] [1v1] Dead Center 0.4'),'Random Dead Center 2P':(1,'[FA] [2v2] Dead Center 0.3')}
 def check_revisions():
     parents={t:b for _,_,b,t,_ in BASES}|{f'Random Dead Center {p}P':b for p,_,b in RANDOM}
     assert parents.keys()==REVISION.keys(),('REVISION must list every PvE title',sorted(parents.keys()^REVISION.keys()))

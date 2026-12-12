@@ -5,10 +5,11 @@ His spawn facings are kept.
 # Same layout, script and zone values; the new name is a new map ID, so the [5v5] 0.2 names are retired in Runtime.cs.
 import uuid
 import common as C
-NAME='[FA] [4v4] Cold Harbor 0.2'
-SKIRMISH_NAME='[FA] [4v4] Cold Harbor Skirmish 0.2'
+NAME='[FA] [4v4] Cold Harbor 0.3'
+SKIRMISH_NAME='[FA] [4v4] Cold Harbor Skirmish 0.3'
 # Lateralus 2026-11-13; 0.2 removes Charlie (2026-11-14).
-VALUES=dict(Alpha=3,Bravo=3,Delta=2,Echo=3,Foxtrot=3,Golf=3,Hotel=3,India=2,Juliett=2)
+# 0.3 (Lateralus 11 Dec 2026, thread Lateralus3: zone values and version bump): A 3 -> 5, B 3 -> 5.
+VALUES=dict(Alpha=5,Bravo=5,Delta=2,Echo=3,Foxtrot=3,Golf=3,Hotel=3,India=2,Juliett=2)
 LETTERS={n:(n,v) for n,v in VALUES.items()}
 def prepare(game,spec):
     head,nodes,objects,meta=C.read_layout(__file__)

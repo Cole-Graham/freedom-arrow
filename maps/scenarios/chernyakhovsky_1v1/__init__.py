@@ -4,9 +4,10 @@ It replaces End's CHERNYAKHOVSKY layout under the same name and GUID, so install
 and no cameras: the FA conquest graft supplies the script, as for Highway of Death. Zone IDs 31-36 match no other FA map."""
 import uuid
 import common as C
-NAME='[FA] [1v1] Chernyakhovsky 0.1'
-SKIRMISH_NAME='[FA] [1v1] Chernyakhovsky Skirmish 0.1'
-VALUES=dict(Alpha=2,Bravo=2,Charlie=4,Delta=3,Echo=3,Foxtrot=4)
+NAME='[FA] [1v1] Chernyakhovsky 0.2'
+SKIRMISH_NAME='[FA] [1v1] Chernyakhovsky Skirmish 0.2'
+# 0.2 (Lateralus 11 Dec 2026, thread Lateralus3: zone values and version bump): C 4 -> 5, D 3 -> 4, E 3 -> 4, F 4 -> 5.
+VALUES=dict(Alpha=2,Bravo=2,Charlie=5,Delta=4,Echo=4,Foxtrot=5)
 LETTERS={n:(n,v) for n,v in VALUES.items()}
 def prepare(game,spec):
     head,nodes,objects,meta=C.read_layout(__file__)

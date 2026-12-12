@@ -6,10 +6,11 @@ test); the build removes all placed units, so neither side starts with units.
 # Same layout, script and zone values; the new name is a new map ID, so the [5v5] 0.2 names are retired in Runtime.cs.
 import uuid
 import common as C
-NAME='[FA] [4v4] Oil Rush 0.2'
-SKIRMISH_NAME='[FA] [4v4] Oil Rush Skirmish 0.2'
+NAME='[FA] [4v4] Oil Rush 0.3'
+SKIRMISH_NAME='[FA] [4v4] Oil Rush Skirmish 0.3'
 # Lateralus 2026-11-12; 0.2 values 2026-11-14.
-VALUES=dict(Alpha=2,Bravo=3,Charlie=3,Delta=2,Echo=4,Foxtrot=4,Golf=2,Hotel=3,India=2,Juliett=3,Kilo=3)
+# 0.3 (Lateralus 11 Dec 2026, thread Lateralus3: zone values and version bump): B 3 -> 4, C 3 -> 4, E 4 -> 5, F 4 -> 5, G 2 -> 3, H 3 -> 4, I 2 -> 3, J 3 -> 4, K 3 -> 4.
+VALUES=dict(Alpha=2,Bravo=4,Charlie=4,Delta=2,Echo=5,Foxtrot=5,Golf=3,Hotel=4,India=3,Juliett=4,Kilo=4)
 LETTERS={n:(n,v) for n,v in VALUES.items()}
 UNIT=1
 def prepare(game,spec):

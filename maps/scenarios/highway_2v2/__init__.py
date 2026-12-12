@@ -2,10 +2,11 @@
 import uuid
 import common as C
 # 0.2 (Lateralus 16 Nov 2026): his zone and spawn edits (work/maps-02-20261116/merge.py); his spawn facings are kept.
-NAME='[FA] [2v2] Highway of Death 0.3'
-SKIRMISH_NAME='[FA] [2v2] Highway of Death Skirmish 0.3'
+NAME='[FA] [2v2] Highway of Death 0.4'
+SKIRMISH_NAME='[FA] [2v2] Highway of Death Skirmish 0.4'
 # 0.3 (Lateralus 23 Nov 2026): "B C - 3 points, D E - 8 points" (were 2 and 6). Same layout.
-VALUES=dict(Alpha=2,Bravo=3,Charlie=3,Delta=8,Echo=8,Foxtrot=3,Golf=2)
+# 0.4 (Lateralus 11 Dec 2026, thread Lateralus3: zone values and version bump): B 3 -> 4, C 3 -> 4.
+VALUES=dict(Alpha=2,Bravo=4,Charlie=4,Delta=8,Echo=8,Foxtrot=3,Golf=2)
 LETTERS={n:(n,v) for n,v in VALUES.items()}
 def prepare(game,spec):
     head,nodes,objects,meta=C.read_layout(__file__)
