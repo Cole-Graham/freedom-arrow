@@ -41,7 +41,11 @@ cfg=[];miss=[]
 for u in U:
     e=u['entry'];b=find(u['body'])
     if not b:miss.append((u['name'],u['body']));continue
+    # 11 Dec 22:1x (Lateralus: Armory models "really low quality"): the FAModels Armory model ('file') is the most detailed level, above
+    # the battle model and its lighter levels, so the Armory and close-ups look as they did with FAModels (BuildRocNative.Heights).
     fams=[e['battle']]+e.get('lods',[]) if e.get('battle') else [e['file']]
+    arm=bool(e.get('battle')) and e.get('file') and e['file']!=e['battle'] and os.path.exists(S+e['file'])
+    if arm:fams=[e['file']]+fams
     for f in fams:
         link(f);stem=f[:-4]
         if os.path.exists(S+stem+'.mat.json'):flat(S+stem+'.mat.json',D+'/'+stem+'.matflat.json')
@@ -52,7 +56,7 @@ for u in U:
             if t:
                 for suf in ('','_n','_mask'):link(t[:-4]+suf+'.fat')
     cfg.append(dict(name=u['name'],unit=u['unit'],slug=slug(u['name']),address='FA/'+SET+'/'+slug(u['name']),body='Assets/Rip/'+b,fams=fams,
-        yaw=e.get('yaw',0),scale=e.get('scale',1),offset=e.get('offset',[0,0,0]),dustPoint=e.get('dustPoint',[]),turrets=[],holder=True,flat=ANIM,keep=e.get('keep','')))
+        yaw=e.get('yaw',0),scale=e.get('scale',1),offset=e.get('offset',[0,0,0]),dustPoint=e.get('dustPoint',[]),turrets=[],holder=True,flat=ANIM,armory=bool(arm),keep=e.get('keep','')))
 json.dump(dict(units=cfg),open(H+'/'+low+'-config.json','w'),indent=1)
 open(H+'/'+low+'-templates.txt','w').write('\n'.join(sorted(set(c['body'][11:] for c in cfg))))
-print(len(cfg),'units; missing templates',miss);print(len(os.listdir(D)),'input files')
+print(len(cfg),'units,',sum(c['armory'] for c in cfg),'with an Armory model; missing templates',miss);print(len(os.listdir(D)),'input files')

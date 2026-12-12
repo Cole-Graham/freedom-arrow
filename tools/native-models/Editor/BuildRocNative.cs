@@ -11,7 +11,7 @@ public static class BuildRocNative {
     // Build list: units-config.json (mkconfig.py: roc-units.json + the ripped templates). One body prefab per unit, one stripped turret prefab
     // per ROC-only turret row. yaw/scale/offset/dustPoint are the FAModels entry's holder transform, baked into the meshes here.
     [Serializable] class TurretCfg { public int id; public string template, address; }
-    [Serializable] class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; public bool holder, flat; public string keep = ""; }
+    [Serializable] class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; public bool holder, flat, armory; public string keep = ""; }
     [Serializable] class Config { public UnitCfg[] units; }
     static Config Cfg => JsonUtility.FromJson<Config>(File.ReadAllText(Environment.GetEnvironmentVariable("FA_UNITS") ?? "/home/sam/ba-native/units-config.json"));
     static string SET => Environment.GetEnvironmentVariable("FA_SET") ?? "ROC";   // bundle set: ROC, PLA ...
@@ -108,9 +108,23 @@ public static class BuildRocNative {
         Debug.Log($"FANATIVE {go.name}: vanilla mesh renderers removed, {cleared} skin list(s) cleared");
     }
 
+    // 11 Dec 22:1x (Lateralus, dev.7 Armory: "the textures are really low resolution and the geometry looks really bad"): the switch points
+    // come from the stand-in's own LODGroup, as FAModels always did (SetLevels). 0.10/0.04/0.005 showed the crude last level from 4 % of the
+    // screen; the vanilla stand-ins switch at about 0.10/0.01/0.0015. With an Armory model (cfg armory, fams[0] = the FAModels Armory 'file')
+    // it is the most detailed level above the stand-in's first switch, and the battle levels follow: [h0, sqrt(h0*h1), h1, h2].
+    static float[] Heights(GameObject template, int n, bool armory) {
+        var src = template.GetComponentsInChildren<LODGroup>(true).Select(g => g.GetLODs()).Where(l => l.Length >= 2).OrderByDescending(l => l.Length).FirstOrDefault();
+        var b = src != null ? src.Select(l => l.screenRelativeTransitionHeight).ToList() : new List<float> { 0.10f, 0.01f, 0.0015f };
+        while (b.Count < 3) b.Add(b[b.Count - 1] * 0.15f);
+        var h = armory ? new List<float> { b[0], Mathf.Sqrt(b[0] * b[1]), b[1], b[2] } : new List<float>(b);
+        while (h.Count < n) h.Add(h[h.Count - 1] * 0.5f);
+        Debug.Log($"FANATIVE LOD heights {template.name}: stand-in [{string.Join(", ", b.Select(x => x.ToString("0.####")))}] -> [{string.Join(", ", h.Take(n).Select(x => x.ToString("0.####")))}]{(armory ? " (Armory model first)" : "")}");
+        return h.Take(n).ToArray();
+    }
+
     static string BuildBody(UnitCfg u) {
         if (u.holder) return BuildBodyHolder(u);
-        var go = Instantiate(u.body); StripRenderers(go, "");
+        var go = Instantiate(u.body); var hs = Heights(go, u.fams.Length, u.armory); StripRenderers(go, "");
         var root = go.transform.Find("root") ?? go.transform;
         var off = u.offset != null && u.offset.Length == 3 ? new Vector3(u.offset[0], u.offset[1], u.offset[2]) : Vector3.zero;
         var H = Matrix4x4.TRS(off, Quaternion.Euler(0, u.yaw, 0), Vector3.one * (u.scale == 0 ? 1 : u.scale));
@@ -120,8 +134,7 @@ public static class BuildRocNative {
             levels.Add(ImportFam(Path.Combine(IN, u.fams[L]), lv.transform, u.address.Replace('/', '_') + $"_L{L}", H));
         }
         var lg = go.GetComponent<LODGroup>() ?? go.AddComponent<LODGroup>();
-        float[] h = { 0.10f, 0.04f, 0.005f };
-        lg.SetLODs(levels.Select((r, i) => new LOD(h[Math.Min(i, h.Length - 1)], r)).ToArray()); lg.RecalculateBounds();
+        lg.SetLODs(levels.Select((r, i) => new LOD(hs[i], r)).ToArray()); lg.RecalculateBounds();
         // FAModels dustPoint: the stand-in's dust_point transforms move to (±x, y, z) in the model's own space, keeping their side.
         if (u.dustPoint != null && u.dustPoint.Length == 3)
             foreach (var t in go.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("dust_point"))) {
@@ -137,7 +150,7 @@ public static class BuildRocNative {
     // FAM_<bone> part per .fam part and level (FAM_<bone>_L1, _L2). FAModels' native hook moves each part onto its bone at spawn (Find, so the
     // animation-pivot mod sees it), hides the stand-in's own meshes (keep regex in the holder name) and paints it.
     static string BuildBodyHolder(UnitCfg u) {
-        var go = Instantiate(u.body); StripRenderers(go, u.keep ?? "");
+        var go = Instantiate(u.body); var hs = Heights(go, u.fams.Length, u.armory); StripRenderers(go, u.keep ?? "");
         var root = go.transform.Find("root") ?? go.transform;
         var h = new GameObject("FAM_holder" + (string.IsNullOrEmpty(u.keep) ? "" : "|keep=" + u.keep)).transform; h.SetParent(root, false);
         h.localPosition = u.offset != null && u.offset.Length == 3 ? new Vector3(u.offset[0], u.offset[1], u.offset[2]) : Vector3.zero;
@@ -145,8 +158,7 @@ public static class BuildRocNative {
         var levels = new List<Renderer[]>();
         for (int L = 0; L < u.fams.Length; L++) levels.Add(ImportFamParts(Path.Combine(IN, u.fams[L]), h, u.address.Replace('/', '_') + $"_L{L}", L, u.flat));
         var lg = go.GetComponent<LODGroup>() ?? go.AddComponent<LODGroup>();
-        float[] hh = { 0.10f, 0.04f, 0.005f };
-        lg.SetLODs(levels.Select((r, i) => new LOD(hh[Math.Min(i, hh.Length - 1)], r)).ToArray()); lg.RecalculateBounds();
+        lg.SetLODs(levels.Select((r, i) => new LOD(hs[i], r)).ToArray()); lg.RecalculateBounds();
         if (u.dustPoint != null && u.dustPoint.Length == 3)
             foreach (var t in go.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("dust_point"))) {
                 var was = h.InverseTransformPoint(t.position);
