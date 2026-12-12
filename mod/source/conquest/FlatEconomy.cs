@@ -161,9 +161,9 @@ public sealed partial class Prototype
             // the vanilla leaver split: team clients / team clients online or bots (NetworkUserRoomStateHandler.SetIncomeMultiplayer 0x6CEA80, run
             // on every connect/disconnect), 1 with a full team. Lateralus 10 Dec 2026 (thread Lateralus2): "the vanilla design works fine if it splits
             // the income on disconnect", so the flat part is no longer divided by it (0.2 to 0.9.13-dev.2 divided and cancelled the split).
-            // The K/D bonus stays unscaled (divided), so it is still at most +20/min. See docs/engine/desertion.md.
+            // The K/D bonus stays unscaled (divided), so it is still at most +30/min (KdIncome.KdBonusMax). See docs/engine/desertion.md.
             float divide = __instance._netRoomService != null ? __instance._netRoomService.NetUserRoomStateHandler.IncomeMultiplayer : 1f;
-            var kdBonus = KdBonuses(__instance);   // KdIncome.cs (Lateralus 10 Dec): team K/D below 1.0 adds up to +20/min
+            var kdBonus = KdBonuses(__instance);   // KdIncome.cs (Lateralus 10 Dec): team K/D below 1.0 adds up to +30/min
             if (divide > 1.001f && desertionSplitSaid++ < 3) Log("economy_leaver_split", new { multiplier = divide, flatPerMinute = config.FixedIncomePerMinute, effectivePerMinute = config.FixedIncomePerMinute * divide });
             // Uneven teams (Lateralus 10 Dec 2026, thread Lateralus4; DesertionCards.cs Roster): a side with fewer players or bots than the other gets
             // the flat income x larger side / own side, so 1v2 (or 1 player against 2 AI) pays the lone player x2; the vanilla split above still

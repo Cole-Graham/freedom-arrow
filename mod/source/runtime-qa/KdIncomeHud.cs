@@ -12,7 +12,7 @@ using KdState = FreedomArrow.Conquest.Prototype;
 namespace FreedomArrow;
 // K/D comeback income on screen (Lateralus 10 Dec 2026 01:0x PST, thread Lateralus3: "ok queue it up" on mock-up A + C, work/kd-ui-mock/options.png).
 // A: an amber "+N" right of the shop button's income text while the player's team gets the bonus (KdIncome.cs), with a game tooltip on hover
-//    (title "Comeback income +N/min", text "Team K/D x · full +20 at 0.60 · none at 1.00"; Chinese when the game is in Chinese).
+//    (title "Comeback income +N/min", text "Team K/D x · full +30 at 0.60 · none at 1.00", numbers from KdIncome.cs; Chinese when the game is in Chinese).
 // C: the Tab player list (PlayersListPanel) team titles get "K/D x" (grey, or amber with "+N/min" while that team gets the bonus).
 // Display only: reads Prototype.KdState, written by the economy update. Hooks: MainShopButtonUI.GameUpdate postfix (also used by PlaneSale),
 // PlayersListPanel.Show and OnReceiveShortStatistic postfixes. One install line, the first shown tag and title, first error once, then off.
@@ -64,7 +64,7 @@ static class KdIncomeHud
             {
                 var d = tip.Data;
                 d.TitleLocKey = Zh() ? $"劣势补贴 +{n}/分钟" : $"Comeback income +{n}/min";
-                d.TextLocKey = Zh() ? $"团队K/D {st.kd:0.00} · 0.60时满额+20 · 1.00时为0" : $"Team K/D {st.kd:0.00} · full +20 at 0.60 · none at 1.00";
+                d.TextLocKey = Zh() ? $"团队K/D {st.kd:0.00} · {KdState.KdFull:0.00}时满额+{KdState.KdBonusMax:0} · {KdState.KdNone:0.00}时为0" : $"Team K/D {st.kd:0.00} · full +{KdState.KdBonusMax:0} at {KdState.KdFull:0.00} · none at {KdState.KdNone:0.00}";
                 tip.Data = d;
             }
             if (!saidTag) { saidTag = true; DiagnosticLog.Write("kd_hud_tag", new { text, kd = st.kd, team = __0.TeamSide.ToString(), tooltip = tip != null }); }

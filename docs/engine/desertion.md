@@ -22,7 +22,7 @@ Read from game code, BA build 27085931. Not measured in a game.
 - Unknown: whether the game server checks purchases against the deck it received (`ClientInfo.ShortDeck`). FA's flat income already changes money on each PC online without a server check.
 
 ## Freedom Arrow (Lateralus 10 Dec 2026)
-- Income: the vanilla split on disconnect is back. `FlatEconomy.cs` no longer divides the flat income by `IncomeMultiplayer`; the K/D bonus is still divided, so it stays at most +20/min. Log `economy_leaver_split` (first 3 times the multiplier is above 1).
+- Income: the vanilla split on disconnect is back. `FlatEconomy.cs` no longer divides the flat income by `IncomeMultiplayer`; the K/D bonus is still divided, so it stays at most +30/min (the K/D bonus ceiling, raised from +20 on 11 Dec 2026). Log `economy_leaver_split` (first 3 times the multiplier is above 1).
 - Cards: `DesertionCards.cs`. On abandon (`OnClientDeserted`), the local player's own deck slots get `floor(original x team / (team - abandoned))` for `Count` and `TransportCount`, never lower; the shop reloads its deck. Originals return at `ShopService.Dispose`. Log `FREEDOM_ARROW_DESERTION_CARDS`.
 - Not tested in game. Needs an online match where a player stays away until the server marks the abandon.
 
