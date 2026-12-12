@@ -1,0 +1,87 @@
+"""Native models in every dev build (Lateralus 11 Dec 2026, thread Lateralus Models: "pass" on the FANative hook, then "B": every dev build
+loads its FA vehicle, aircraft and boat models natively, not only separate native.N test builds).
+
+Inputs (outside git, kept by bin/ba-keep: this file names the folder): work/native-sets/<assets version>/
+  Native/<set>/...            the Unity builds (catalog, bundles, addresses.txt) and effects.tsv / effect-sources.tsv
+  native-map.json             {"built_from_assets": "0.2.162", "units": {unit Name: native address}}
+  stamp.json                  {unit Name: {"entry": models.json entry, "files": {asset path: CRC32}}} of the Assets the sets were built from
+
+What a build does (called from tools/pla-specs/package.py):
+  model build   Native/ goes into Models & music (UserData/FreedomArrow/Native/...). A unit goes native only when its current models.json
+                entry and every file of it are unchanged since the sets were built (stamp); a changed or new model stays on FAModels until the
+                sets are rebuilt. Native units leave models.json.
+  every build   units.json rows of native units name the native address; their skin-donors entries go; Mods/FANative.dll is added.
+                Which units are native is read back from the paired Models & music (its models.json and Native addresses), so a gameplay
+                build agrees with the Models & music it ships with.
+Release and RC builds: nothing here runs (native models are dev only until Osama or Lateralus say otherwise).
+Native files are not pinned in payload-manifest.json, pla-package-manifest.json or the FAAssets manifest (as in 0.9.13-dev.6-native.1):
+the game would hash 6 GB at every start, and FANative reads them through the game's own Addressables."""
+import json, zlib
+from pathlib import Path
+
+SETS = Path('/home/sam/tars/work/ba-dev/replicas/codex/work/native-sets')
+PRE = 'UserData/FreedomArrow/Native/'
+DLL_NAME = 'Mods/FANative.dll'
+DLL = Path(__file__).resolve().parents[2] / 'mod/native-loader/bin/Release/net6.0/FANative.dll'
+UNITS, MODELS, DONORS = 'UserData/FreedomArrow/constants/units.json', 'UserData/FAModels/models.json', 'UserData/FreedomArrow/skin-donors.json'
+
+
+def newest_set():
+    sets = sorted((d for d in SETS.iterdir() if d.is_dir() and (d / 'native-map.json').is_file()),
+                  key=lambda d: tuple(int(x) for x in d.name.split('.')))
+    assert sets, f'no native set in {SETS}'
+    return sets[-1]
+
+
+def _bytes(override, src, k):
+    v = override.get(k)
+    if v is None: return src.read(k)
+    return v.read_bytes() if isinstance(v, Path) else v
+
+
+def model_step(override, z):
+    """Model build: put Native/ into the assets overrides and take native units out of models.json. Returns a report dict."""
+    s = newest_set(); m = json.loads((s / 'native-map.json').read_text())['units']; stamp = json.loads((s / 'stamp.json').read_text())
+    mj = json.loads(_bytes(override, z, MODELS))
+    def crc(p):
+        v = override.get(p)
+        if v is not None: return zlib.crc32(v.read_bytes() if isinstance(v, Path) else v)
+        try: return z.getinfo(p).CRC
+        except KeyError: return None
+    native, stale = [], []
+    for name in m:
+        st = stamp.get(name)
+        ok = st is not None and mj.get(name) == st['entry'] and all(crc(p) == c for p, c in st['files'].items())
+        (native if ok else stale).append(name)
+    for f in sorted((s / 'Native').rglob('*')):
+        if f.is_file(): override[PRE + f.relative_to(s / 'Native').as_posix()] = f
+    for name in native: mj.pop(name, None)
+    override[MODELS] = json.dumps(mj, ensure_ascii=False, separators=(',', ':')).encode()
+    return {'set': s.name, 'native': len(native), 'stale_kept_on_famodels': sorted(stale)}
+
+
+def data_step(override, z, assets):
+    """Every dev build: native units in units.json and skin-donors.json, plus FANative.dll. assets: the Models & music the build pairs with
+    (zip or view with .read/.namelist), before this build's asset overrides."""
+    s = newest_set(); m = json.loads((s / 'native-map.json').read_text())['units']
+    def asset(k):
+        v = override.get(k)
+        if v is not None: return v.read_bytes() if isinstance(v, Path) else v
+        return assets.read(k) if k in assets.namelist() else None
+    names = set(override) | set(assets.namelist())
+    have = set()
+    for n in names:
+        if n.startswith(PRE) and n.endswith('/addresses.txt'):
+            have |= {l.strip() for l in asset(n).decode().splitlines() if l.strip()}
+    mj = json.loads(asset(MODELS))
+    native = {name: a for name, a in m.items() if a in have and name not in mj}
+    units = json.loads(_bytes(override, z, UNITS)); donors = json.loads(_bytes(override, z, DONORS)); rows = 0
+    for k, r in units.items():
+        if isinstance(r, dict) and r.get('Name') in native:
+            r['ModelFileName'] = native[r['Name']]; rows += 1
+            if isinstance(donors.get('units'), dict): donors['units'].pop(k, None)
+    override[UNITS] = json.dumps(units, ensure_ascii=False, separators=(',', ':')).encode()
+    override[DONORS] = json.dumps(donors, ensure_ascii=False, separators=(',', ':')).encode()
+    assert DLL.is_file(), f'{DLL} missing: build mod/native-loader (dotnet build -c Release -p:GameDir=...) before packaging'
+    override[DLL_NAME] = DLL.read_bytes()
+    return {'native_units': len(native), 'unit_rows': rows, 'addresses_in_assets': len(have)}

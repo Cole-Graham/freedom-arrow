@@ -19,14 +19,15 @@ H=lambda x:digest(x) if isinstance(x,Path) else sha(x)
 # BA build 27034064 (1 Dec 2026): the build checks read the vanilla tables of the game the package targets; FA_VANILLA overrides the 1.2.2.1 copy.
 VANILLA_DIR=os.environ.get('FA_VANILLA','/home/sam/tars/work/ba-dev/replicas/codex/work/lateralus-infantry-20261110/vanilla')
 RENAMED_DLLS={f'Mods/{n}.dll':f'Mods/FA{n}.dll' for n in ('ArrowQueue','BALocalSkirmish','FlatIncomeMod','HudQuick','TeamVoice')}
-ASSET=('Mods/FAModels.dll','Mods/FAMusic.dll','Mods/FAUnitAnimationPivots.dll','Mods/FA099bAnimationFix.dll','UserData/FAModels/','UserData/FAMusic/','UserData/FAAssets/')
+ASSET=('Mods/FAModels.dll','Mods/FAMusic.dll','Mods/FAUnitAnimationPivots.dll','Mods/FA099bAnimationFix.dll','UserData/FAModels/','UserData/FAMusic/','UserData/FAAssets/','UserData/FreedomArrow/Native/')
+NATIVE='UserData/FreedomArrow/Native/'   # native model sets (tools/native-models/native_hook.py): in Models & music, never pinned in a manifest
 p=argparse.ArgumentParser(description=__doc__)
 for x in('prev','version','base','outdir','zip'):p.add_argument('--'+x,required=x!='zip',default='zip' if x=='zip' else None)
 p.add_argument('--drop-assets',help='file listing asset paths to remove from the package (0.9.0-dev.4: PNGs replaced by FAModels 0.3.26 .fat textures)');p.add_argument('--assets',help='assets .bamod that the gameplay package pairs with (default: the one in the previous receipt)');p.add_argument('--complete-only',action='store_true',help=argparse.SUPPRESS);p.add_argument('--game-dir',default='/home/sam/tars/work/ba-dev/replicas/codex/work/ba-tool-verification-20261102/baseline-vengeance',help='Broken Arrow folder with the pinned native missions the scenario builder reads');p.add_argument('--build',type=int,required=True);p.add_argument('--famodels',help='new Mods/FAModels.dll for the complete package only (launcher assets package unchanged)');p.add_argument('--asset',action='append',default=[],help='PKGPATH=LOCALFILE model/texture file for the complete package only');a=p.parse_args()
 # Lateralus 24 Nov 2026 ("in the future don't let models be re-staged while another thread is building a dev build"): 0.9.7-dev.3's first run read
 # work/model-rework-096/stage while another thread rebuilt it (FileNotFoundError on a .fas). The packager holds this lock (shared) until it exits;
 # every model stage.py takes it exclusively and stops while it is held. A stage that is already running is waited for.
-import fcntl
+import fcntl, contextlib
 _STAGE_LOCK=Path('/home/sam/tars/work/ba-dev/replicas/codex/work/.model-stage.lock')
 if _STAGE_LOCK.parent.is_dir():
     _stage_lock=_STAGE_LOCK.open('a')
@@ -389,24 +390,31 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
     if MODEL_BUILD:
         sys.path.insert(0,str(ROOT/'tools/unit-animations'));import anim_hook
         print('Unit animations:',json.dumps(anim_hook.apply(override,z,drops,roc_hook.dev_version(V) or anim_hook.IN_RELEASES,out),ensure_ascii=False),flush=True)
+    # Native models (Lateralus 11 Dec 2026, thread Lateralus Models: "pass" on the FANative hook, then "B": every dev build is native).
+    # Dev and test builds only; a release/RC stays on FAModels until Osama or Lateralus say otherwise.
+    if roc_hook.dev_version(V):
+        sys.path.insert(0,str(ROOT/'tools/native-models'));import native_hook
+        if MODEL_BUILD:print('Native models (Models & music):',json.dumps(native_hook.model_step(override,z),ensure_ascii=False),flush=True)
+        with (contextlib.nullcontext(z) if MODEL_BUILD else zipfile.ZipFile(PREV_ASSETS)) as _na:
+            print('Native models (data):',json.dumps(native_hook.data_step(override,z,_na),ensure_ascii=False),flush=True)
     assert all(n.startswith(('UserData/FAModels/','UserData/FAMusic/Voice/',*((anim_hook.DLL,anim_hook.FIX_DLL) if MODEL_BUILD else ()))) and n in z.namelist() and n not in override for n in drops),'--drop-assets: FAModels or FAMusic voice files of the base package only'
     if a.famodels or a.asset or drops:
         fa=json.loads(z.read('UserData/FAAssets/manifest.json'))
         for k in override:
-            if k.startswith(ASSET) and k!='UserData/FAAssets/manifest.json':fa['files'][k]=H(override[k])
+            if k.startswith(ASSET) and not k.startswith(NATIVE) and k!='UserData/FAAssets/manifest.json':fa['files'][k]=H(override[k])
         for n in drops:fa['files'].pop(n,None)
         override['UserData/FAAssets/manifest.json']=enc(fa)
     core['version']=V
     for n,b in override.items():
-        if n in core['sha256'] or n.startswith('UserData/FreedomArrow/'):core['sha256'][n]=H(b)
+        if not n.startswith(NATIVE) and (n in core['sha256'] or n.startswith('UserData/FreedomArrow/')):core['sha256'][n]=H(b)
     # Drop retired maps before the manifest is written: 0.8.0-dev.98-lat.1 pinned the deleted 0.1 map files, so the
     # runtime's payload check failed ("verification failed") on every install.
     for n in retired_scenarios+drops:core['sha256'].pop(n,None);whole['sha256'].pop(n,None)
     override['UserData/FreedomArrow/payload-manifest.json']=enc(core)
     whole.update(build=a.build,label='Freedom Arrow '+V)
     for n,b in override.items():
-        if n not in ['mod.json','README.md','preview.png']:whole['sha256'][n]=H(b)
-    whole['core_paths']=sorted(set(whole['core_paths'])|{n for n in override if n.startswith('UserData/FreedomArrow/')})
+        if n not in ['mod.json','README.md','preview.png'] and not n.startswith(NATIVE):whole['sha256'][n]=H(b)
+    whole['core_paths']=sorted(set(whole['core_paths'])|{n for n in override if n.startswith('UserData/FreedomArrow/') and not n.startswith(NATIVE)})
     # The runtime refuses the payload unless this set is exactly 257 files plus 0 or 58 battle copies (Runtime.cs;
     # 0.9.0-dev.13 first failed in game with 315). Keep this in step with that check.
     inf=[n for n in whole['sha256'] if n in ('Mods/FAModels.dll','UserData/FAModels/infantry-bodies.json') or n.startswith('UserData/FAModels/pla2_')]

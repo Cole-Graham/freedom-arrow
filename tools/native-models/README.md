@@ -56,6 +56,17 @@
 - **Hook** (needs a pass from Osama or Lateralus): one Harmony postfix on `UnitModelBuilder.InjectWeaponSettings(GameObject, SettingsService)`. `InstantiateObject` calls it on every new unit model, right after the copy is made and before the animations and effects are set up (the call sits at 0x3B138D in build 27085931). `InitAnimations` itself is inlined (0 direct callers), so it can't be hooked. For `FA_`/`FAM_` models only, the hook puts the materials on HDRP/Lit (once per material) and fills the effect links by path.
 - PC, 11 Dec, measured: menu RSS 6.6 GB (0.1.5: about 12 GB; FAModels: 6.1 GB). All 26 effects loaded.
 
+## Every dev build is native (11 Dec)
+- Lateralus: "pass" on the FANative hook, then "B": every dev build loads its FA vehicle, aircraft and boat models natively.
+- **Inputs:** `work/native-sets/<assets version>/`, kept by bin/ba-keep because `native_hook.py` names the folder. It holds `Native/` (the Unity sets plus `effects.tsv` and `effect-sources.tsv`), `native-map.json` (unit Name to native address) and `stamp.json` (the models.json entry and the file CRCs of each unit in the Assets the sets were built from). The first set is 0.2.162: 350 units.
+- **`tools/pla-specs/package.py` (dev and test builds only):**
+  - **Model build:** `native_hook.model_step` adds `UserData/FreedomArrow/Native/...` to Models & music and takes the native units out of models.json. A unit whose entry or files changed since the stamp stays on FAModels and is listed as `stale_kept_on_famodels`.
+  - **Every build:** `native_hook.data_step` points those units' `units.json` rows at the native address, drops their skin-donor entries and adds `Mods/FANative.dll`. Which units are native is read from the Models & music the build pairs with, so a gameplay build stays consistent with it.
+- Native files are not pinned in any manifest, as in 0.9.13-dev.6-native.1.
+- **Build `mod/native-loader` first:** `dotnet build -c Release -p:GameDir=<game with MelonLoader>`. The packager stops if `bin/Release/net6.0/FANative.dll` is missing.
+- **Dry run (11 Dec) against 0.9.13-dev.6 and Assets 0.2.162:** 350 native units, 355 unit rows, 372 native files. units.json and models.json are identical to the hand-built dev.6-native.1. Paired with a non-native Models & music, nothing is switched.
+- **New or changed models** need a Unity rebuild of the sets on Vengeance (`native-full-1211.sh` / `native-anim-1211.sh`) and a new `native-sets/<version>` folder.
+
 ## Document change log
 - 2026-12-09 02:25 PST (America/Los_Angeles) — New page: native model pilot (CM-11 in the Armory).
 - 2026-12-09 20:40 PST (America/Los_Angeles) — Added the PLA plain set: mkpla, holder layout, shared-name rows, units without an Armory card.
@@ -64,3 +75,4 @@
 - 2026-12-10 23:58 PST (America/Los_Angeles) — Added FANative 0.1.4 stand-in effect links and the first menu result.
 - 2026-12-11 04:40 PST (America/Los_Angeles) — Added the full native test install (350 models), FANative 0.1.5 and the 5v5 result.
 - 2026-12-11 15:05 PST (America/Los_Angeles) — FANative 0.2.0: effects by name via 9 vanilla source models, InjectWeaponSettings hook, no startup model load; menu 6.6 GB.
+- 2026-12-11 18:50 PST (America/Los_Angeles) — Every dev build native: native_hook.py in package.py, native-sets inputs, stale guard, dry run.

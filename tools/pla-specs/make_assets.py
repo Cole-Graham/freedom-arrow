@@ -6,7 +6,7 @@ files the build drops, plus the asset files that differ. Only mod.json, README.m
 are written here; the runtime does not pin those three. Called by package.py."""
 from pathlib import Path
 import hashlib,json,os,subprocess,tempfile,zipfile,zlib
-ASSET=('Mods/FAModels.dll','Mods/FAMusic.dll','Mods/FAUnitAnimationPivots.dll','Mods/FA099bAnimationFix.dll','UserData/FAModels/','UserData/FAMusic/','UserData/FAAssets/')
+ASSET=('Mods/FAModels.dll','Mods/FAMusic.dll','Mods/FAUnitAnimationPivots.dll','Mods/FA099bAnimationFix.dll','UserData/FAModels/','UserData/FAMusic/','UserData/FAAssets/','UserData/FreedomArrow/Native/')
 MAN='UserData/FAAssets/manifest.json'
 enc=lambda x:(json.dumps(x,indent=2,ensure_ascii=False)+'\n').encode()
 def digest(p):
