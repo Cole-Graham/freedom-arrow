@@ -42,12 +42,31 @@ public class Mod : MelonMod
     static MelonLogger.Instance log = null!;
     static bool hookOff; static int hookActs; static Shader lit;
     static readonly HashSet<int> litDone = new();
+    // Test only (UserData/FreedomArrow/Native/diag-effects.txt present): every 30 s, count live copies of the borrowed vanilla effects in
+    // the scene, to show in a battle log that death and fire effects really spawn (Lateralus 11 Dec: "run a full 5v5 with kills").
+    float diagAt; bool diag; int diagMax; readonly HashSet<int> diagSeen = new(); readonly Dictionary<string, int> diagByName = new();
+    void Diag()
+    {
+        if (!diag || effects.Count == 0 || Time.realtimeSinceStartup < diagAt) return;
+        diagAt = Time.realtimeSinceStartup + 30f; int live = 0;
+        foreach (var g in Resources.FindObjectsOfTypeAll<GameObject>())
+        {
+            if (g == null || !g.scene.IsValid() || g.transform.parent != null && g.transform.parent.name.StartsWith(g.name)) continue;
+            var n = g.name.EndsWith("(Clone)") ? g.name[..^7] : g.name;
+            if (!effects.ContainsKey(n)) continue;
+            if (g.activeInHierarchy) live++;
+            if (diagSeen.Add(g.GetInstanceID())) diagByName[n] = diagByName.TryGetValue(n, out var c) ? c + 1 : 1;
+        }
+        if (live > diagMax) diagMax = live;
+        log.Msg($"FANATIVE diag: {live} borrowed effect(s) live now (max {diagMax}), {diagSeen.Count} seen so far: " + string.Join(", ", diagByName.OrderByDescending(k => k.Value).Take(8).Select(k => $"{k.Key} {k.Value}")));
+    }
 
     public override void OnInitializeMelon()
     {
         log = LoggerInstance;
         if (!Directory.Exists(NativeDir)) { log.Msg($"FANATIVE installed: no {NativeDir}; nothing to load"); step = Step.Off; return; }
         mapMode = File.Exists(Path.Combine(NativeDir, "make-effect-map.txt"));
+        diag = File.Exists(Path.Combine(NativeDir, "diag-effects.txt"));
         if (mapMode) { log.Msg($"FANATIVE installed 0.2.0 MAP MODE: loads every model and stand-in at the menu and writes {EffectsFile}; no hook"); return; }
         var m = AccessTools.Method(typeof(Il2CppBrokenArrow.Client.Ecs.Spawn.UnitModelBuilder), "InjectWeaponSettings");
         if (m == null) { log.Error("FANATIVE hook FAILED: UnitModelBuilder.InjectWeaponSettings not found; models keep the build's shader and have no effects"); return; }
@@ -105,6 +124,7 @@ public class Mod : MelonMod
     {
         try
         {
+            if (step == Step.Done) Diag();
             switch (step)
             {
                 case Step.Wait:
