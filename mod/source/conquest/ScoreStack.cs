@@ -78,7 +78,8 @@ public sealed partial class Prototype
     {
         var fill = bar._progress; if (fill == null) return null;
         var go = UnityEngine.Object.Instantiate(fill.gameObject, fill.transform.parent); go.name = name;
-        var img = go.GetComponent<Image>(); img.color = color; img.raycastTarget = false;
+        // Solid colour: the native fill sprite fades, so a red layer over gold showed orange (11 Dec test).
+        var img = go.GetComponent<Image>(); img.sprite = null; img.color = color; img.raycastTarget = false;
         for (int i = go.transform.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(go.transform.GetChild(i).gameObject);
         return img;
     }

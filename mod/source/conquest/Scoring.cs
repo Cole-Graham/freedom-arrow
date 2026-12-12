@@ -173,7 +173,7 @@ public sealed class Settings
     {
         if (elapsed < OpeningDelaySeconds) return ("ROUND 1: NO SCORING", (float)(elapsed / OpeningDelaySeconds));
         double r3 = DestructionRoundStart(duration);
-        if (r3 > OpeningDelaySeconds && elapsed >= r3) return ("ROUND 3: CONQUEST + DESTRUCTION", (float)Math.Clamp((elapsed - r3) / Math.Max(1, duration - r3), 0, 1));
+        if (r3 > OpeningDelaySeconds && elapsed >= r3) return ("ROUND 3: DESTRUCTION", (float)Math.Clamp((elapsed - r3) / Math.Max(1, duration - r3), 0, 1));
         double end = r3 > OpeningDelaySeconds ? r3 : duration;
         double scoring = Math.Max(1, end - OpeningDelaySeconds);
         return ("ROUND 2: SCORING", (float)Math.Clamp((elapsed - OpeningDelaySeconds) / scoring, 0, 1));

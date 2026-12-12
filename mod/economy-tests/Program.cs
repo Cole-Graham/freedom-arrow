@@ -84,7 +84,7 @@ Check(Settings.SetupBanner(180)=="DEPLOYMENT  3:00"&&Settings.SetupBanner(0.5)==
 Check(fa.RoundAnnouncement(0)=="ROUND 1: NO SCORING"&&fa.RoundAnnouncement(8)==null&&fa.RoundAnnouncement(300)=="ROUND 2: ZONES SCORE"&&fa.RoundAnnouncement(308)==null,"round announcements");
 Check(fa.RoundBar(0,2700)==("ROUND 1: NO SCORING",0f)&&fa.RoundBar(150,2700)==("ROUND 1: NO SCORING",0.5f),"Round 1 bar fills over 5 minutes");
 Check(fa.RoundBar(300,2700)==("ROUND 2: SCORING",0f)&&fa.RoundBar(1200,2700)==("ROUND 2: SCORING",0.5f)&&fa.RoundBar(2099,2700).Text=="ROUND 2: SCORING","Round 2 bar fills from 5:00 to the destruction round");
-Check(fa.RoundBar(2100,2700)==("ROUND 3: CONQUEST + DESTRUCTION",0f)&&fa.RoundBar(2700,2700)==("ROUND 3: CONQUEST + DESTRUCTION",1f),"Round 3 bar fills over the last 10 minutes");
+Check(fa.RoundBar(2100,2700)==("ROUND 3: DESTRUCTION",0f)&&fa.RoundBar(2700,2700)==("ROUND 3: DESTRUCTION",1f),"Round 3 bar fills over the last 10 minutes");
 Check(fa.RoundAnnouncement(2100,2700)=="ROUND 3: DESTRUCTION SCORES"&&fa.RoundAnnouncement(2109,2700)==null&&fa.RoundAnnouncement(300,2700)=="ROUND 2: ZONES SCORE","Round 3 announcement");
 var faLedger=new Ledger(fa,cv,2700);var faHeld=new List<Zone>{new(53,0,false)};Check(faLedger.Advance(299,faHeld).Count==0&&faLedger.Advance(300,faHeld).Count==1&&faLedger.Alpha==4,"no score before 5:00, first tick at 5:00");
 Check(fa.Ending=="score_or_time"&&fa.ScoreLimit==300,"first to 300");
