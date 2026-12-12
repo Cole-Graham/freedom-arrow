@@ -26,7 +26,7 @@ Code: `mod/source/conquest/Scoring.cs` (Ledger, host-tested in `mod/economy-test
 - Bar: team colour = conquest, solid gold = destruction; label "/300".
 
 ## Round 3
-- The phase bar reads "ROUND 3: DESTRUCTION" for the destruction window; a strip announces "ROUND 3: DESTRUCTION SCORES" for 8 s when it starts. Round texts are a HUD strip under the zone dots (game font, dark band fading at both ends); the deployment countdown keeps the old banner.
+- The phase bar reads "ROUND 3: DESTRUCTION" for the destruction window; a strip announces "ROUND 3: DESTRUCTION + CONQUEST" for 8 s when it starts. Round texts (Lateralus 12 Dec): bar / banner = "ROUND 1: FIRST CONTACT" / same, "ROUND 2: CONQUEST" / same, "ROUND 3: DESTRUCTION" / "ROUND 3: DESTRUCTION + CONQUEST" (`Settings.RoundBar`, `Settings.RoundAnnouncement` in Scoring.cs). Round texts are a HUD strip under the zone dots (game font, dark band fading at both ends); the deployment countdown keeps the old banner.
 
 ## Offline test, 11 Dec 2026 (Airbase_Skirmish, 30 min match, 9 AI)
 - 21 destruction ticks from 20:00. First tick (with the old 20 % ramp): lead 7,340, income 5 x (1,500 + 200 x 20) = 27,500, average score 83 -> 0.31 -> 3 tenths (matches the formula by hand). Second: 6 tenths.

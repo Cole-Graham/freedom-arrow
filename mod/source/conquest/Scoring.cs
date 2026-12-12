@@ -162,19 +162,19 @@ public sealed class Settings
     public string RoundAnnouncement(double elapsed, double duration = 0)
     {
         double r3 = DestructionRoundStart(duration);
-        if (r3 > 0 && elapsed >= r3 && elapsed < r3 + RoundAnnouncementSeconds) return "ROUND 3: DESTRUCTION SCORES";
-        if (OpeningDelaySeconds > 0 && elapsed < RoundAnnouncementSeconds) return "ROUND 1: NO SCORING";
-        return OpeningDelaySeconds > 0 && elapsed >= OpeningDelaySeconds && elapsed < OpeningDelaySeconds + RoundAnnouncementSeconds ? "ROUND 2: ZONES SCORE" : null;
+        if (r3 > 0 && elapsed >= r3 && elapsed < r3 + RoundAnnouncementSeconds) return "ROUND 3: DESTRUCTION + CONQUEST";
+        if (OpeningDelaySeconds > 0 && elapsed < RoundAnnouncementSeconds) return "ROUND 1: FIRST CONTACT";
+        return OpeningDelaySeconds > 0 && elapsed >= OpeningDelaySeconds && elapsed < OpeningDelaySeconds + RoundAnnouncementSeconds ? "ROUND 2: CONQUEST" : null;
     }
     // The native phase bar: Round 1 fills over the opening, Round 2 over the rest of the match.
     public (string Text, float Progress) RoundBar(double elapsed, double duration)
     {
-        if (elapsed < OpeningDelaySeconds) return ("ROUND 1: NO SCORING", (float)(elapsed / OpeningDelaySeconds));
+        if (elapsed < OpeningDelaySeconds) return ("ROUND 1: FIRST CONTACT", (float)(elapsed / OpeningDelaySeconds));
         double r3 = DestructionRoundStart(duration);
         if (r3 > OpeningDelaySeconds && elapsed >= r3) return ("ROUND 3: DESTRUCTION", (float)Math.Clamp((elapsed - r3) / Math.Max(1, duration - r3), 0, 1));
         double end = r3 > OpeningDelaySeconds ? r3 : duration;
         double scoring = Math.Max(1, end - OpeningDelaySeconds);
-        return ("ROUND 2: SCORING", (float)Math.Clamp((elapsed - OpeningDelaySeconds) / scoring, 0, 1));
+        return ("ROUND 2: CONQUEST", (float)Math.Clamp((elapsed - OpeningDelaySeconds) / scoring, 0, 1));
     }
     public static string NextTickLabel(int points) => points > 0 ? "+" + points.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
     public string ZoneLabel(string map, int uid) => "+" + Weight(map, uid).ToString(System.Globalization.CultureInfo.InvariantCulture);
