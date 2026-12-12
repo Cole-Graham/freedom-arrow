@@ -51,7 +51,9 @@ def model_step(override, z):
     native, stale = [], []
     for name in m:
         st = stamp.get(name)
-        ok = st is not None and mj.get(name) == st['entry'] and all(crc(p) == c for p, c in st['files'].items())
+        # A unit that went native in an earlier build has no models.json entry in that build's Models & music; a model build without the
+        # stage's full models.json then compares against the stamp's own entry (only the files decide).
+        ok = st is not None and mj.get(name, st['entry']) == st['entry'] and all(crc(p) == c for p, c in st['files'].items())
         (native if ok else stale).append(name)
     for f in sorted((s / 'Native').rglob('*')):
         if f.is_file(): override[PRE + f.relative_to(s / 'Native').as_posix()] = f
