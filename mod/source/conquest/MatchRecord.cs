@@ -12,7 +12,8 @@ namespace FreedomArrow.Conquest;
 // Read back by fight id: the replay's own entry first, then the local file.
 // fa (Osama 3 Dec 2026 04:3x, "Great queue it up", after "How are replays handled as soon as we move to another version?"): the FA package
 // version that recorded the match. Playing a replay recorded on another FA version logs FREEDOM_ARROW_REPLAY_VERSION and shows a warning
-// for 15 s; the replay still plays. Records from before this change carry no version and show no warning.
+// for the whole replay (Lateralus 12 Dec 2026: "change the warning to stay up for the whole replay"; the check runs when Play is pressed,
+// it used to run ~25 s in and show for 15 s); the replay still plays. Records from before this change carry no version and show no warning.
 public static class MatchRecord
 {
     // ready: deployment ready events for the replay (Lateralus 2 Dec 2026 19:5x, "is the replays reflecting the ready status of players, and the
@@ -28,7 +29,13 @@ public static class MatchRecord
     static string ReplayZip(long fight)=>Path.Combine(Application.persistentDataPath,"Downloads","Replays",$"fight_{fight}.replay.zip");
     static long pendingFight;static float pendingUntil=-1,nextTry;
     internal static string LastPlayedPath="";
-    public static void Played(string path){LastPlayedPath=path??"";cache.Clear();}
+    public static void Played(string path)
+    {
+        LastPlayedPath=path??"";cache.Clear();warnText=null;
+        var m=System.Text.RegularExpressions.Regex.Match(Path.GetFileName(LastPlayedPath),@"fight_(\d+)");
+        if(m.Success&&long.TryParse(m.Groups[1].Value,out long fight))
+            try{ForReplay(fight);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MATCH_RECORD replay start: "+e.Message);}
+    }
     static long LiveFight()
     {
         GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GameMode.GameModeService>(out var gm,false);
@@ -92,10 +99,17 @@ public static class MatchRecord
         });
     }
     static readonly Dictionary<long,Record> cache=new();
-    static string warnText;static float warnUntil=-1;static GUIStyle warnStyle;
+    static string warnText;static GUIStyle warnStyle;static int replayFrame=-1;static bool inReplay;
     public static void OnGUI()
     {
-        if(warnText==null||Time.unscaledTime>warnUntil)return;
+        if(warnText==null)return;
+        if(replayFrame!=Time.frameCount)   // shown only while a replay plays (a fight result opened in the menu also reads the record)
+        {
+            replayFrame=Time.frameCount;
+            GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GameMode.GameModeService>(out var gm,false);
+            inReplay=gm?._networkRoomService?.IsReplay==true;
+        }
+        if(!inReplay)return;
         warnStyle??=new GUIStyle(GUI.skin.box){fontSize=18,wordWrap=true,alignment=TextAnchor.MiddleCenter};
         var w=Mathf.Min(760f,Screen.width-40f);
         GUI.Box(new Rect((Screen.width-w)/2,90,w,64),warnText,warnStyle);
@@ -115,7 +129,7 @@ public static class MatchRecord
         var mine=FreedomArrow.Runtime.DiagnosticPackageVersion;
         if(r?.fa!=null&&r.fa!=mine)
         {
-            warnText=$"This replay was recorded on Freedom Arrow {r.fa}. You have {mine}: units or results may not match the original match.";warnUntil=Time.unscaledTime+15f;
+            warnText=$"This replay was recorded on Freedom Arrow {r.fa}. You have {mine}: units or results may not match the original match.";
             MelonLogger.Warning($"FREEDOM_ARROW_REPLAY_VERSION fight {fight}: recorded on {r.fa}, playing on {mine}");
         }
         MelonLogger.Msg(r==null?$"FREEDOM_ARROW_MATCH_RECORD replay of fight {fight}: no FA record (deployment 3:00, server score)"
