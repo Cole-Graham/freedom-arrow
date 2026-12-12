@@ -91,6 +91,7 @@ public class Runtime : MelonMod
         GroundAaLog.Flush();
         SupplyStealth.LateUpdate();
         QuietSpotted.LateUpdate();
+        VfxImpactSwap.LateUpdate();   // Lateralus 11 Dec 2026: Grad HE with 152 mm impacts (VfxImpactSwap.cs)
         PlayableBorders.Update();
         MinimapContrast.LateUpdate();   // Osama 5 Dec 2026: higher-contrast play-area minimap (MinimapContrast.cs)
         MinimapSize.LateUpdate();   // Osama 5 Dec 2026: minimap 100/150/200 % (MinimapSize.cs)
@@ -334,6 +335,7 @@ public class Runtime : MelonMod
             MelonLogger.Error("FREEDOM_ARROW_SUPPLY_STEALTH_FAILED: not installed; caches keep stealth 1.0. "+e);
         }
         try { QuietSpotted.Install(); } catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_QUIET_SPOTTED_FAILED install: " + e.Message); }
+        try { VfxImpactSwap.Install(); } catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_VFX_SWAP_FAILED install: " + e.Message); }
         try { CardIcons.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_CARD_ICONS_FAILED: not installed; vanilla card icons. "+e.Message); }
         try { ChinaUi.Install(HarmonyInstance); }

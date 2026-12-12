@@ -2,8 +2,8 @@
 17:4x PST, thread Lateralus3: "Give it the damage of the 152mm shell and also increase its supply cost to 150 (I want MLRS systems that fire dumb
 rockets to be powerful but also extremely supply inefficient ...). Do not give it any ignore cover though."). Dev test.
 Blast 45 and overpressure 30 already match the 152 mm shell; IgnoreCover stays 0 (the shell has 0.3); penetration stays 25 (the shell has 45).
-The 152 mm explosion effect is not in this data change: the Grad HE effect preset is shared by 6 other rockets and FA packages do not replace the
-game's effect bundle (see the thread). Row 66 is fired by the 9K51 Grad and the PLA PHZ-11 (same row, both change; Grad 40 rockets: full reload 3,400 -> 6,000 supply). Not tested in a game."""
+The 152 mm impact effects come from runtime code, not this data (Lateralus 17:5x "queue 1"): mod/source/runtime-qa/VfxImpactSwap.cs. The Grad HE
+effect preset is shared by 6 other rockets and FA packages do not replace the game's effect bundle. Row 66 is fired by the 9K51 Grad and the PLA PHZ-11 (same row, both change; Grad 40 rockets: full reload 3,400 -> 6,000 supply). Not tested in a game."""
 GRAD, SHELLS = 66, (228, 236, 347, 489, 910)
 
 
