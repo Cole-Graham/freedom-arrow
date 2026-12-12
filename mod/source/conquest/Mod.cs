@@ -275,9 +275,11 @@ public sealed partial class Prototype
             if(fightId==0||!File.Exists(ResumeFile))return;
             var s=JsonSerializer.Deserialize<JsonElement>(File.ReadAllText(ResumeFile));
             if(s.GetProperty("fight").GetInt64()!=fightId||s.GetProperty("map").GetString()!=map||Math.Abs(s.GetProperty("duration").GetDouble()-ledger!.Duration)>0.01)return;
-            ledger!.Resume(s.GetProperty("alpha").GetInt32(),s.GetProperty("bravo").GetInt32(),s.GetProperty("nextTick").GetDouble(),s.GetProperty("elapsed").GetDouble());
+            int Tenths(string name)=>s.TryGetProperty(name,out var v)?v.GetInt32():0;
+            ledger!.Resume(s.GetProperty("alpha").GetInt32(),s.GetProperty("bravo").GetInt32(),s.GetProperty("nextTick").GetDouble(),s.GetProperty("elapsed").GetDouble(),
+                Tenths("destructionAlpha"),Tenths("destructionBravo"));
             resumePending=true;
-            Log("score_resumed",new{fightId,map,ledger.Alpha,ledger.Bravo,ledger.Elapsed,ledger.NextTick});
+            Log("score_resumed",new{fightId,map,ledger.Alpha,ledger.Bravo,ledger.DestructionAlphaTenths,ledger.DestructionBravoTenths,ledger.Elapsed,ledger.NextTick});
             MelonLogger.Msg($"FREEDOM_ARROW_REJOIN: score resumed for fight {fightId}: {ledger.Alpha}:{ledger.Bravo} at {ledger.Elapsed:0} s");
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_REJOIN: saved score not used: "+e.Message);}
@@ -288,7 +290,7 @@ public sealed partial class Prototype
         try
         {
             string tmp=ResumeFile+".tmp";
-            File.WriteAllText(tmp,JsonSerializer.Serialize(new{fight=fightId,map=ledger.Map,duration=ledger.Duration,alpha=ledger.Alpha,bravo=ledger.Bravo,nextTick=ledger.NextTick,elapsed=ledger.Elapsed,utc=DateTime.UtcNow}));
+            File.WriteAllText(tmp,JsonSerializer.Serialize(new{fight=fightId,map=ledger.Map,duration=ledger.Duration,alpha=ledger.Alpha,bravo=ledger.Bravo,nextTick=ledger.NextTick,elapsed=ledger.Elapsed,destructionAlpha=ledger.DestructionAlphaTenths,destructionBravo=ledger.DestructionBravoTenths,utc=DateTime.UtcNow}));
             File.Move(tmp,ResumeFile,true);
         }
         catch(Exception e){fightId=0;MelonLogger.Warning("FREEDOM_ARROW_REJOIN: score not saved, saving off for this match: "+e.Message);}
@@ -316,8 +318,11 @@ public sealed partial class Prototype
         zones = candidate.ReadZones();
         int missed = ledger!.MissedTicks;
         bool ticked=false;
-        foreach (var award in ledger.Advance(ledger.Duration - Math.Max(0, remaining), zones))
-        { Log("conquest_tick", new { award, zones, map = ledger.Map, synthetic=fixtureUsedThisMatch }); ticked=true; }
+        if (destructionSnapshot == null) TakeDestructionSnapshot();   // the first reading; later ones are taken right after each tick
+        var destructionInput = DestructionForTick(candidate);
+        foreach (var award in ledger.Advance(ledger.Duration - Math.Max(0, remaining), zones, destructionInput))
+        { Log("conquest_tick", new { award, zones, map = ledger.Map, synthetic=fixtureUsedThisMatch }); NoteDestructionAward(award, candidate); ticked=true; }
+        if (ticked) TakeDestructionSnapshot();
         if(resumePending){resumePending=false;resumeGap=ledger.MissedTicks;ticked=true;Log("score_resume_gap",new{missedTicks=resumeGap,ledger.Alpha,ledger.Bravo,ledger.Elapsed});}
         if(ticked)SaveResume();
         // The offset smooths the first seconds of a match this client saw start. A client that joined mid-match (reconnect) takes the server
@@ -328,7 +333,7 @@ public sealed partial class Prototype
         Publish();
         QueueScoreLimitEnding();
         LogModeSnapshot(false);
-        status = $"{candidate.Name} | A {ledger.Alpha} : {ledger.Bravo} B | combat {ledger.Elapsed:F1}s | next tick in {Math.Max(0,ledger.NextTick-ledger.Elapsed):F1}s";
+        status = $"{candidate.Name} | A {ledger.TotalAlpha} : {ledger.TotalBravo} B | combat {ledger.Elapsed:F1}s | next tick in {Math.Max(0,ledger.NextTick-ledger.Elapsed):F1}s";
         if (ledger.Elapsed - lastTelemetry >= 5)
         {
             lastTelemetry = ledger.Elapsed;
@@ -340,7 +345,7 @@ public sealed partial class Prototype
     {
         if (ledger == null || view == null || !Guarded(view.Service)) return;
         var points = view.Points ?? throw new InvalidOperationException("Native VP dictionary missing");
-        points[TeamSide.Alpha] = ledger.Alpha; points[TeamSide.Bravo] = ledger.Bravo;
+        points[TeamSide.Alpha] = ledger.TotalAlpha; points[TeamSide.Bravo] = ledger.TotalBravo;   // conquest + rounded destruction (DestructionScore.cs)
         var destruction = view.Destruction;
         if (destruction != null) { destruction[TeamSide.Alpha] = 0; destruction[TeamSide.Bravo] = 0; }
         var panel=view.Panel;if(panel!=null)panel.SetVictoryPoints(points);
@@ -419,7 +424,7 @@ public sealed partial class Prototype
             // The native time-up result ignores the FA ledger and gave draws below the score limit (Lateralus, 12 November 2026).
             // OfflineTick passes this result on to its result delegate.
             result = ledger!.TimeWinner is int side ? (TeamSide)side : TeamSide.Neutral;
-            Publish(); Log("time_up_result", new { alpha = ledger.Alpha, bravo = ledger.Bravo, config.TimeWinMarginPercent, result = result.ToString(), remaining, synthetic=fixtureUsedThisMatch });
+            Publish(); Log("time_up_result", new { alpha = ledger.TotalAlpha, bravo = ledger.TotalBravo, conquestAlpha = ledger.Alpha, conquestBravo = ledger.Bravo, config.TimeWinMarginPercent, result = result.ToString(), remaining, synthetic=fixtureUsedThisMatch });
             return false;
         }
         catch (Exception e) { Fail(e); return true; }

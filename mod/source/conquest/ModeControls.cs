@@ -140,9 +140,9 @@ public sealed partial class Prototype
         else side=limitSide;
         if(view.Conquest==null)throw new InvalidOperationException("Score-limit dispatch requires audited ConquestMode");
         pendingEnding=new PendingEnding {View=view,Epoch=ledgerEpoch,Winner=(TeamSide)side,
-            Alpha=ledger.Alpha,Bravo=ledger.Bravo,Elapsed=ledger.Elapsed,Synthetic=fixtureUsedThisMatch};
+            Alpha=ledger.TotalAlpha,Bravo=ledger.TotalBravo,Elapsed=ledger.Elapsed,Synthetic=fixtureUsedThisMatch};
         if(timeEnd&&!ledger.TimeUp)Log("online_early_end",new{winner=side,ledger.Alpha,ledger.Bravo,ledger.Elapsed,ledger.Duration,lead=OnlineEarlyEndSeconds});
-        Log("score_limit_queued",new{winner=side,ledger.Alpha,ledger.Bravo,ledger.Elapsed,ledger.ScoreLimit,timeUp=ledger.TimeUp,timeEnd,config.TimeWinMarginPercent,epoch=ledgerEpoch,synthetic=fixtureUsedThisMatch});
+        Log("score_limit_queued",new{winner=side,ledger.Alpha,ledger.Bravo,ledger.TotalAlpha,ledger.TotalBravo,ledger.Elapsed,ledger.ScoreLimit,timeUp=ledger.TimeUp,timeEnd,config.TimeWinMarginPercent,epoch=ledgerEpoch,synthetic=fixtureUsedThisMatch});
     }
     static void DispatchPendingEnding()
     {

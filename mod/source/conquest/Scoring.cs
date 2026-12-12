@@ -80,6 +80,13 @@ public sealed class Settings
     public float RearCritMinPenetration { get; set; } = 250;
     public float FrontArcDegrees { get; set; } = 45;
     public bool PilotRescue { get; set; } = true;
+    // Destruction score (Lateralus 11 Dec 2026, thread Lateralus2; spec work/trade-score-1211/SPEC.md). In the last DestructionWindowSeconds, each
+    // scoring tick gives the team with the trade lead (enemy value lost - own value lost, whole match) average conquest score x (lead / average
+    // team income) x DestructionRate x ramp, kept in tenths. Ramp: 1/(DestructionRampTicks+1) at the window start, up a step a tick, then 100 %.
+    // 0 = off.
+    public double DestructionRate { get; set; } = 0.07;
+    public int DestructionWindowSeconds { get; set; } = 600;
+    public int DestructionRampTicks { get; set; } = 4;
     public Dictionary<string, Dictionary<string, int>> MapZoneWeights { get; set; } = new();
     public static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNameCaseInsensitive = true };
 
@@ -88,6 +95,9 @@ public sealed class Settings
         if (FixedIncomePerMinute != 0) EconomyWindow.PerSecond(FixedIncomePerMinute);
         if(TestDurationSeconds!=0 && (TestDurationSeconds<240||TestDurationSeconds>3600))throw new ArgumentException("TestDurationSeconds must be zero or 240..3600");
         if (TickSeconds < 1 || TickSeconds > 3600) throw new ArgumentException("TickSeconds must be 1..3600");
+        if (!double.IsFinite(DestructionRate) || DestructionRate < 0 || DestructionRate > 10) throw new ArgumentException("DestructionRate must be 0..10");
+        if (DestructionWindowSeconds < 0 || DestructionWindowSeconds > 86400) throw new ArgumentException("DestructionWindowSeconds must be 0..86400");
+        if (DestructionRampTicks < 0 || DestructionRampTicks > 100) throw new ArgumentException("DestructionRampTicks must be 0..100");
         if (SetupSeconds < 0 || SetupSeconds > 3600) throw new ArgumentException("SetupSeconds must be 0..3600");
         if (!(CritDamage > 0 && CritDamage <= 100)) throw new ArgumentException("CritDamage must be above 0 and at most 100");
         if (!(AtgmCritDamage > 0 && AtgmCritDamage <= 100)) throw new ArgumentException("AtgmCritDamage must be above 0 and at most 100");
@@ -183,8 +193,20 @@ public sealed class Award
     public int Bravo { get; }
     public int TotalAlpha { get; }
     public int TotalBravo { get; }
-    public Award(double scheduled, double sampled, int alpha, int bravo, int totalAlpha, int totalBravo)
-    { Scheduled = scheduled; Sampled = sampled; Alpha = alpha; Bravo = bravo; TotalAlpha = totalAlpha; TotalBravo = totalBravo; }
+    // Destruction awarded at this tick and the running totals, in tenths (0 outside the destruction window).
+    public int DestructionAlphaTenths { get; }
+    public int DestructionBravoTenths { get; }
+    public int DestructionTotalAlphaTenths { get; }
+    public int DestructionTotalBravoTenths { get; }
+    public double TradeLead { get; }
+    public double TeamIncome { get; }
+    public double Ramp { get; }
+    public bool Recorded { get; }
+    public Award(double scheduled, double sampled, int alpha, int bravo, int totalAlpha, int totalBravo, int dAlpha = 0, int dBravo = 0,
+        int dTotalAlpha = 0, int dTotalBravo = 0, double tradeLead = 0, double teamIncome = 0, double ramp = 0, bool recorded = false)
+    { Scheduled = scheduled; Sampled = sampled; Alpha = alpha; Bravo = bravo; TotalAlpha = totalAlpha; TotalBravo = totalBravo;
+      DestructionAlphaTenths = dAlpha; DestructionBravoTenths = dBravo; DestructionTotalAlphaTenths = dTotalAlpha; DestructionTotalBravoTenths = dTotalBravo;
+      TradeLead = tradeLead; TeamIncome = teamIncome; Ramp = ramp; Recorded = recorded; }
 }
 
 public sealed class TickForecast
@@ -197,6 +219,17 @@ public sealed class TickForecast
     {AlphaHeld=heldA;BravoHeld=heldB;Alpha=alpha;Bravo=bravo;}
 }
 
+// Inputs for one destruction tick, read by the mod at the tick. LostAlpha/LostBravo: unit value each team lost over the whole match (the
+// snapshot from the previous tick, so every PC uses the same numbers). TeamIncome: average team income so far (start points + flat income).
+// Recorded*: a replay with a match record replays the live awards (tenths) instead of computing them.
+public sealed class DestructionInput
+{
+    public double LostAlpha { get; init; }
+    public double LostBravo { get; init; }
+    public double TeamIncome { get; init; }
+    public int? RecordedAlphaTenths { get; init; }
+    public int? RecordedBravoTenths { get; init; }
+}
 public sealed class Ledger
 {
     public Settings Config { get; }
@@ -211,14 +244,59 @@ public sealed class Ledger
     // The first sample came after one or more scoring ticks (a client that joined mid-match): this ledger lacks those points.
     public bool JoinedLate { get; private set; }
     public int ScoreLimit => Config.ScoreLimitFor(Map);
-    public bool ReachedScoreLimit => Config.Ending == "score_or_time" && Math.Max(Alpha, Bravo) >= ScoreLimit && Alpha != Bravo;
-    public int? ScoreLimitWinner => ReachedScoreLimit ? (Alpha > Bravo ? 0 : 1) : null;
+    // Destruction score in tenths; shown and counted rounded half up (Lateralus: "standard rounding").
+    public int DestructionAlphaTenths { get; private set; }
+    public int DestructionBravoTenths { get; private set; }
+    public static int RoundTenths(int tenths) => (tenths + 5) / 10;
+    public int DestructionAlpha => RoundTenths(DestructionAlphaTenths);
+    public int DestructionBravo => RoundTenths(DestructionBravoTenths);
+    // Conquest + rounded destruction: the score limit, time-out margin, result and native victory points use these.
+    public int TotalAlpha => Alpha + DestructionAlpha;
+    public int TotalBravo => Bravo + DestructionBravo;
+    public bool ReachedScoreLimit => Config.Ending == "score_or_time" && ScoreLimitWinner != null;
+    // Both totals checked once per tick, after conquest and destruction. Equal totals at or over the limit: higher conquest wins; still
+    // equal: no winner yet (the next tick or time-out decides).
+    public int? ScoreLimitWinner
+    {
+        get
+        {
+            if (Config.Ending != "score_or_time" || Math.Max(TotalAlpha, TotalBravo) < ScoreLimit) return null;
+            if (TotalAlpha != TotalBravo) return TotalAlpha > TotalBravo ? 0 : 1;
+            if (Alpha != Bravo) return Alpha > Bravo ? 0 : 1;
+            return null;
+        }
+    }
+    // Ramp for a tick at `scheduled` seconds: 0 before the destruction window, then 1/(n+1), 2/(n+1) ... up to 1.
+    public double DestructionRamp(double scheduled)
+    {
+        if (Config.DestructionRate <= 0 || Config.DestructionWindowSeconds <= 0) return 0;
+        double remaining = Duration - scheduled;
+        if (remaining > Config.DestructionWindowSeconds + 0.001 || remaining < -0.001) return 0;
+        int k = (int)Math.Floor((Config.DestructionWindowSeconds - remaining) / Config.TickSeconds + 1e-6);
+        return Math.Min(1.0, (k + 1) / (double)(Config.DestructionRampTicks + 1));
+    }
+    // Destruction for one tick, in tenths: (alpha, bravo). Only the team with the trade lead gets any.
+    public (int alpha, int bravo) DestructionTenths(double scheduled, int conquestAlpha, int conquestBravo, DestructionInput input)
+    {
+        if (input == null) return (0, 0);
+        double ramp = DestructionRamp(scheduled);
+        if (ramp <= 0) return (0, 0);
+        double lead = input.LostBravo - input.LostAlpha;
+        if (!double.IsFinite(lead) || Math.Abs(lead) < 0.5 || !(input.TeamIncome > 0)) return (0, 0);
+        double award = (conquestAlpha + conquestBravo) / 2.0 * (Math.Abs(lead) / input.TeamIncome) * Config.DestructionRate * ramp;
+        int tenths = (int)Math.Round(award * 10, MidpointRounding.AwayFromZero);
+        if (tenths <= 0) return (0, 0);
+        return lead > 0 ? (tenths, 0) : (0, tenths);
+    }
+    // Next tick's destruction for the HUD (tenths): current conquest + the conquest forecast, the current trade lead.
+    public (int alpha, int bravo) PendingDestructionTenths(TickForecast next, DestructionInput input) =>
+        Finished || NextTick > Duration ? (0, 0) : DestructionTenths(NextTick, Alpha + next.Alpha, Bravo + next.Bravo, input);
     public bool TimeUp => Elapsed >= Duration;
     // At time up: a side at the score limit wins; otherwise the leader wins with at least TimeWinMarginPercent more points
     // than the other side (any lead over 0 points); else a draw (null).
     public int? TimeWinner => !TimeUp ? null : CurrentWinner;
     // The winner if time ran out now (online early end, ModeControls.QueueScoreLimitEnding).
-    public int? CurrentWinner => ScoreLimitWinner ?? MarginWinner(Alpha, Bravo, Config.TimeWinMarginPercent);
+    public int? CurrentWinner => ScoreLimitWinner ?? MarginWinner(TotalAlpha, TotalBravo, Config.TimeWinMarginPercent);
     public static int? MarginWinner(int alpha, int bravo, int percent) => alpha != bravo &&
         (long)Math.Max(alpha, bravo) * 100 >= (long)Math.Min(alpha, bravo) * (100 + percent) ? (alpha > bravo ? 0 : 1) : null;
     bool observed;
@@ -232,9 +310,11 @@ public sealed class Ledger
     }
     // Continue a score saved by this PC earlier in the same match (reconnect, Lateralus 28 Nov 2026 "1 + 4 now"). Only before the first
     // sample; ticks between the saved time and now count as missed in Advance (no ownership is invented for them).
-    public void Resume(int alpha, int bravo, double nextTick, double elapsed)
+    public void Resume(int alpha, int bravo, double nextTick, double elapsed, int destructionAlphaTenths = 0, int destructionBravoTenths = 0)
     {
         if (observed) throw new InvalidOperationException("Resume only before the first sample");
+        if (destructionAlphaTenths < 0 || destructionBravoTenths < 0) throw new ArgumentException("Invalid saved destruction score");
+        DestructionAlphaTenths = destructionAlphaTenths; DestructionBravoTenths = destructionBravoTenths;
         if (alpha < 0 || bravo < 0 || !double.IsFinite(nextTick) || !double.IsFinite(elapsed) || elapsed < 0 || elapsed > Duration || nextTick <= elapsed - Config.TickSeconds)
             throw new ArgumentException("Invalid saved score");
         Alpha = alpha; Bravo = bravo; NextTick = nextTick; Elapsed = elapsed; observed = true; Resumed = true;
@@ -252,7 +332,7 @@ public sealed class Ledger
         int difference=a-b;
         return Config.Scoring=="advantage"?new(a,b,Math.Max(0,difference),Math.Max(0,-difference)):new(a,b,a,b);
     }
-    public List<Award> Advance(double elapsed, IReadOnlyList<Zone> zones)
+    public List<Award> Advance(double elapsed, IReadOnlyList<Zone> zones, DestructionInput destruction = null)
     {
         if (!double.IsFinite(elapsed) || elapsed < -0.01 || elapsed > Duration + 5) throw new ArgumentException("Invalid combat elapsed time");
         elapsed = Math.Clamp(elapsed, 0, Duration);
@@ -276,9 +356,16 @@ public sealed class Ledger
             }
             // Sample current eligible ownership at this scheduled tick boundary.
             // Zone weight contributes every tick held; capture/weight edits award nothing immediately.
+            // One step per tick, the same order on every PC: 1. conquest, 2. destruction (from the new conquest scores), 3. the score limit
+            // check below (Finished), once, on the totals.
             var forecast=Forecast(zones);int a=forecast.Alpha,b=forecast.Bravo;
             int newA = checked(Alpha + a), newB = checked(Bravo + b);
-            awards.Add(new(NextTick, elapsed, a, b, newA, newB));
+            int da=0,db=0;bool recorded=false;
+            if (destruction?.RecordedAlphaTenths is int ra && destruction.RecordedBravoTenths is int rb) { da=Math.Max(0,ra); db=Math.Max(0,rb); recorded=true; }
+            else (da, db) = DestructionTenths(NextTick, newA, newB, destruction);
+            DestructionAlphaTenths = checked(DestructionAlphaTenths + da); DestructionBravoTenths = checked(DestructionBravoTenths + db);
+            awards.Add(new(NextTick, elapsed, a, b, newA, newB, da, db, DestructionAlphaTenths, DestructionBravoTenths,
+                destruction == null ? 0 : destruction.LostBravo - destruction.LostAlpha, destruction?.TeamIncome ?? 0, DestructionRamp(NextTick), recorded));
             Alpha = newA; Bravo = newB; NextTick += Config.TickSeconds;
         }
         Elapsed = elapsed; observed = true; Finished = elapsed >= Duration || ReachedScoreLimit;

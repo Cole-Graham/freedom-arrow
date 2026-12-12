@@ -106,4 +106,38 @@ var packaged=JsonSerializer.Deserialize<Settings>(File.ReadAllText(Path.Combine(
 var oneVsOne=packaged.MapZoneWeights.Keys.Where(m=>m.Contains("[1v1]")).ToList();
 // Lateralus 16 Nov 2026 reversed the 1v1 = 100 rule (c0858c6e): every packaged map, 1v1 included, ends at 300. The per-map limit code above stays.
 Check(oneVsOne.Count>=4&&oneVsOne.All(m=>packaged.ScoreLimitFor(m)==300)&&packaged.ScoreLimitFor("[FA] [2v2] Dead Center 0.1")==300,"packaged: every map ends at 300, 1v1 included");
+// ---- Destruction score (Lateralus 11 Dec 2026, work/trade-score-1211/SPEC.md)
+var ds=new Settings{Ending="score_or_time",ScoreLimit=300,OpeningDelaySeconds=0,TickSeconds=30,MapZoneWeights=new(){["m"]=new(){["1"]=2,["2"]=2}}};ds.Validate();
+Check(ds.DestructionRate==0.07&&ds.DestructionWindowSeconds==600&&ds.DestructionRampTicks==4,"destruction defaults");
+var dl=new Ledger(ds,"m",2700);
+Check(dl.DestructionRamp(2099)==0&&Math.Abs(dl.DestructionRamp(2100)-0.2)<1e-9&&Math.Abs(dl.DestructionRamp(2130)-0.4)<1e-9&&Math.Abs(dl.DestructionRamp(2190)-0.8)<1e-9&&dl.DestructionRamp(2220)==1&&dl.DestructionRamp(2700)==1,"ramp 20/40/60/80/100 % from 10:00 left");
+// Lateralus's example: average score 100, lead 1270 on 7000 income -> 1.27 at full weight = 13 tenths (1.27 rounds to 1.3)
+var lead=new DestructionInput{LostAlpha=0,LostBravo=1270,TeamIncome=7000};
+Check(dl.DestructionTenths(2220,124,76,lead)==(13,0),"1270 lead, avg 100: +1.3 at full weight");
+Check(dl.DestructionTenths(2100,124,76,lead)==(3,0),"same at 10:00 left (20 %): +0.3");
+Check(dl.DestructionTenths(2070,124,76,lead)==(0,0),"nothing before the window");
+Check(dl.DestructionTenths(2220,124,76,new DestructionInput{LostAlpha=1270,LostBravo=0,TeamIncome=7000})==(0,13),"the other team's lead goes to Bravo");
+Check(dl.DestructionTenths(2220,124,76,new DestructionInput{LostAlpha=500,LostBravo=500,TeamIncome=7000})==(0,0),"no lead, no award");
+Check(dl.DestructionTenths(2220,0,0,lead)==(0,0),"average score 0, no award");
+Check(dl.DestructionTenths(2220,124,76,new DestructionInput{LostAlpha=0,LostBravo=1270,TeamIncome=0})==(0,0),"no income, no award");
+Check(dl.DestructionTenths(2220,124,76,null)==(0,0),"no input, no award");
+Check(Ledger.RoundTenths(4)==0&&Ledger.RoundTenths(5)==1&&Ledger.RoundTenths(14)==1&&Ledger.RoundTenths(15)==2,"earned score rounds half up");
+// Ticks: the destruction step uses the conquest score after this tick's conquest step; totals drive the limit.
+var dt=new Ledger(ds,"m",2700);var dz=new List<Zone>{new(1,0,false)};
+for(int t=30;t<=2070;t+=30)dt.Advance(t,dz,lead);Check(dt.Alpha==138&&dt.DestructionAlphaTenths==0,"no destruction before 10:00 left");
+var aw=dt.Advance(2100,dz,lead).Single();Check(aw.DestructionAlphaTenths>0&&aw.TotalAlpha==140&&dt.DestructionAlphaTenths==aw.DestructionTotalAlphaTenths,"destruction from the window's first tick");
+Check(dt.TotalAlpha==dt.Alpha+dt.DestructionAlpha,"total = conquest + rounded destruction");
+// The limit counts the total: 299 conquest + 1 destruction ends the match.
+var lim=new Ledger(ds,"m",2700);lim.Resume(299,0,2670,2669,4,0);Check(lim.TotalAlpha==299&&!lim.ReachedScoreLimit,"299 + 0.4 is 299");
+var lim2=new Ledger(ds,"m",2700);lim2.Resume(299,0,2670,2669,5,0);Check(lim2.TotalAlpha==300&&lim2.ScoreLimitWinner==0,"299 + 0.5 rounds to 300 and wins");
+// Both teams over the limit in one tick: higher total wins; equal totals -> higher conquest; still equal -> no winner yet.
+var both=new Ledger(ds,"m",2700);both.Resume(296,300,2670,2669,60,0);Check(both.TotalAlpha==302&&both.TotalBravo==300&&both.ScoreLimitWinner==0,"higher total wins when both pass 300");
+var tie=new Ledger(ds,"m",2700);tie.Resume(296,300,2670,2669,40,0);Check(tie.TotalAlpha==300&&tie.TotalBravo==300&&tie.ScoreLimitWinner==1,"equal totals: higher conquest wins");
+var dead=new Ledger(ds,"m",2700);dead.Resume(300,300,2670,2669,0,0);Check(dead.ScoreLimitWinner==null&&!dead.ReachedScoreLimit,"equal totals and equal conquest: no winner yet");
+// Time-out margin uses the totals: 200 vs 185 conquest (8 %) + 7 destruction -> 207 vs 185 (11.9 %) wins.
+var tm=new Ledger(ds,"m",2700);tm.Resume(200,185,2700,2700,70,0);Check(Ledger.MarginWinner(200,185,10)==null&&tm.CurrentWinner==0,"destruction counts in the 10 % time-out margin");
+// A replay with a match record replays the recorded tenths, whatever the inputs say.
+var rp=new Ledger(ds,"m",2700);rp.Resume(0,0,2220,2219);var raw=rp.Advance(2220,dz,new DestructionInput{RecordedAlphaTenths=7,RecordedBravoTenths=0}).Single();Check(raw.Recorded&&rp.DestructionAlphaTenths==7,"replay uses recorded awards");
+// Pending (HUD) uses the next tick's ramp and the conquest forecast.
+var pd=new Ledger(ds,"m",2700);pd.Resume(124,76,2220,2219);Check(pd.PendingDestructionTenths(pd.Forecast(new List<Zone>()),lead)==(13,0),"pending = next tick's award");
 Console.WriteLine($"PASS: {checks} host policy/configuration checks. No native hook, HUD, credit or upkeep measurement.");

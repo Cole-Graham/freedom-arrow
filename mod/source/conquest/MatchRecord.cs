@@ -19,7 +19,10 @@ public static class MatchRecord
     // ready countdown being initiated?" / "yes queue it"): t = seconds since the deployment started, n/need = ready count, c = 1 countdown
     // started, -1 countdown cancelled, 0 count changed.
     public sealed class ReadyEvent{public double t{get;set;}public int n{get;set;}public int need{get;set;}public int c{get;set;}}
-    public sealed class Record{public string fa{get;set;}public long fight{get;set;}public double deploySeconds{get;set;}public int? alpha{get;set;}public int? bravo{get;set;}public List<ReadyEvent> ready{get;set;}}
+    // destruction: each destruction-window tick's award in tenths (t = scheduled combat seconds), so a replay replays the live score exactly
+    // (Lateralus 11 Dec 2026, "make sure all of this will work in replays"). alpha/bravo are the totals (conquest + destruction).
+    public sealed class DestructionEvent{public double t{get;set;}public int a{get;set;}public int b{get;set;}}
+    public sealed class Record{public string fa{get;set;}public long fight{get;set;}public double deploySeconds{get;set;}public int? alpha{get;set;}public int? bravo{get;set;}public List<ReadyEvent> ready{get;set;}public List<DestructionEvent> destruction{get;set;}}
     const string Entry="freedom-arrow/match.json";
     static string Dir=>Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory,"FreedomArrow","match-records");
     static string ReplayZip(long fight)=>Path.Combine(Application.persistentDataPath,"Downloads","Replays",$"fight_{fight}.replay.zip");
@@ -54,6 +57,11 @@ public static class MatchRecord
         long f=LiveFight();if(f==0)return;
         var r=Current(f);r.ready??=new();r.ready.Add(new ReadyEvent{t=Math.Round(t,2),n=n,need=need,c=c});Save(r);
         MelonLogger.Msg($"FREEDOM_ARROW_MATCH_RECORD fight {f}: ready {n}/{need} at {t:0.0} s{(c>0?", countdown started":c<0?", countdown cancelled":"")}");
+    }
+    public static void Destruction(double t,int a,int b)
+    {
+        long f=LiveFight();if(f==0)return;
+        var r=Current(f);r.destruction??=new();r.destruction.RemoveAll(e=>Math.Abs(e.t-t)<0.5);r.destruction.Add(new DestructionEvent{t=Math.Round(t,2),a=a,b=b});Save(r);
     }
     public static void Final(int alpha,int bravo)
     {

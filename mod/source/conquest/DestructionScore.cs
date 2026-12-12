@@ -1,0 +1,141 @@
+using MelonLoader;
+using Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Room;
+using Il2CppNetworkCommon.Enums;
+
+namespace FreedomArrow.Conquest;
+// Destruction score inputs (Lateralus 11 Dec 2026, thread Lateralus2; spec work/trade-score-1211/SPEC.md). The rule itself is in
+// Ledger.DestructionTenths (Scoring.cs, host-tested); this file reads the game:
+// - Value lost per team over the whole match: online the server's per-player LossesScore (NetworkRoomService.ShortStatistic, the same numbers the
+//   Tab list and the K/D bonus use); offline the StatisticService.OnUnitDeath tally (KdIncome.cs). A side with no stats under its players' IDs
+//   (AI bots) takes the other side's DestructionScore as its losses.
+// - The tick uses the losses read at the PREVIOUS tick: ShortStatistic reaches each PC at a slightly different moment, and a 30 s old snapshot
+//   is the same everywhere, so every PC (each one sends the result online) computes the same award.
+// - Team income = players per side x (start points + flat income per minute x combat minutes at the tick). Uneven teams get the larger side's
+//   income (UnevenStart.cs, FlatEconomy.cs), so the larger side's size is used for both. Comeback and leaver bonuses are left out on purpose:
+//   they differ between PCs. Start points: the recorded start of the first player (UnevenStart), else 1500 (maps/scenarios/common.py).
+// - Replays: the live PC writes each window tick's award (tenths) into the match record (MatchRecord.Destruction); a replay with that record
+//   replays it exactly. Without a record it computes from the replay's own statistics.
+// Logs: destruction_inputs once per match, destruction_tick per window tick; FREEDOM_ARROW_DESTRUCTION first error once (then 0 for the session).
+public sealed partial class Prototype
+{
+    static DestructionInput destructionSnapshot;
+    static int destructionTeamSize;
+    static float destructionStart;
+    static bool destructionFailed, destructionSaid;
+    static IntPtr destructionSession;
+    const float DefaultStartPoints = 1500f;
+    static void ResetDestruction() { destructionSnapshot = null; destructionTeamSize = 0; destructionStart = 0; destructionSaid = false; }
+    // Losses per team now, or null when there is nothing to read yet.
+    static (double alpha, double bravo, string source)? ReadLosses()
+    {
+        var game = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance;
+        var session = game?.GameSession; if (session == null) return null;
+        GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GameMode.GameModeService>(out var gm, false);
+        var room = gm?._networkRoomService;
+        var destroyed = new Dictionary<TeamSide, double>(); var lost = new Dictionary<TeamSide, double>();
+        string source;
+        if (room != null)
+        {
+            var stats = room.ShortStatistic?.Data; if (stats == null) return null;
+            source = room.IsReplay ? "replay server" : "server";
+            foreach (var pair in session._players)
+            {
+                var p = pair.Value; if (p == null) continue;
+                if (!stats.TryGetValue(p.NetID, out var s) && !stats.TryGetValue(p.UID, out s)) continue;
+                if (s == null) continue;
+                destroyed[p.TeamSide] = (destroyed.TryGetValue(p.TeamSide, out var d) ? d : 0) + s.DestructionScore;
+                lost[p.TeamSide] = (lost.TryGetValue(p.TeamSide, out var l) ? l : 0) + s.LossesScore;
+            }
+        }
+        else
+        {
+            source = "local";
+            if (session.Pointer != kdSession) return (0, 0, source);
+            foreach (var t in offlineLosses) lost[t.Key] = t.Value;
+        }
+        foreach (var (a, b) in new[] { (TeamSide.Alpha, TeamSide.Bravo), (TeamSide.Bravo, TeamSide.Alpha) })
+            if (!lost.ContainsKey(a) && destroyed.TryGetValue(b, out var db)) lost[a] = db;
+        return (lost.TryGetValue(TeamSide.Alpha, out var la) ? la : 0, lost.TryGetValue(TeamSide.Bravo, out var lb) ? lb : 0, source);
+    }
+    static int DestructionTeamSize()
+    {
+        if (destructionTeamSize > 0) return destructionTeamSize;
+        var room = CurrentRoom();
+        if (Roster(room, TeamSide.Alpha, out int a, out int b, out _, out _)) return destructionTeamSize = Math.Max(a, b);
+        var session = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession;
+        if (session == null) return 0;
+        int na = 0, nb = 0;
+        foreach (var pair in session._players) { var p = pair.Value; if (p == null) continue; if (p.TeamSide == TeamSide.Alpha) na++; else if (p.TeamSide == TeamSide.Bravo) nb++; }
+        return Math.Max(na, nb);   // offline and replays: not cached, the session fills while it loads
+    }
+    static double TeamIncome(double combatSeconds)
+    {
+        if (destructionStart <= 0) foreach (var v in unevenStart.Values) if (v > 0) { destructionStart = v; break; }
+        float start = destructionStart > 0 ? destructionStart : DefaultStartPoints;
+        int size = DestructionTeamSize();
+        return size <= 0 ? 0 : size * (start + Math.Max(0f, config.FixedIncomePerMinute) * combatSeconds / 60.0);
+    }
+    // The input for the tick scheduled at ledger.NextTick: the previous tick's losses (or the replay record).
+    static DestructionInput DestructionForTick(View candidate)
+    {
+        if (destructionFailed || ledger == null || config.DestructionRate <= 0) return null;
+        try
+        {
+            var session = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession;
+            if (session != null && session.Pointer != destructionSession) { ResetDestruction(); destructionSession = session.Pointer; }
+            double tick = ledger.NextTick;
+            if (candidate.Service._networkRoomService?.IsReplay == true && ledger.DestructionRamp(tick) > 0)
+            {
+                var rec = MatchRecord.ForReplay(candidate.Service._networkRoomService?.State?.FightId ?? 0);
+                var ev = rec?.destruction?.FirstOrDefault(e => Math.Abs(e.t - tick) < 0.5);
+                if (ev != null) return new DestructionInput { RecordedAlphaTenths = ev.a, RecordedBravoTenths = ev.b };
+            }
+            if (destructionSnapshot == null) return null;
+            return new DestructionInput { LostAlpha = destructionSnapshot.LostAlpha, LostBravo = destructionSnapshot.LostBravo, TeamIncome = TeamIncome(tick) };
+        }
+        catch (Exception e) { DestructionFail(e); return null; }
+    }
+    // After every scoring tick (and once at the start): keep this moment's losses for the next tick.
+    static void TakeDestructionSnapshot()
+    {
+        if (destructionFailed || config.DestructionRate <= 0) return;
+        try
+        {
+            if (ReadLosses() is not var (a, b, source)) return;
+            destructionSnapshot = new DestructionInput { LostAlpha = a, LostBravo = b };
+            if (!destructionSaid)
+            {
+                destructionSaid = true;
+                Log("destruction_inputs", new { source, lostAlpha = a, lostBravo = b, teamSize = DestructionTeamSize(), start = destructionStart > 0 ? destructionStart : DefaultStartPoints,
+                    config.DestructionRate, config.DestructionWindowSeconds, config.DestructionRampTicks });
+            }
+        }
+        catch (Exception e) { DestructionFail(e); }
+    }
+    static void NoteDestructionAward(Award award, View candidate)
+    {
+        if (award.Ramp <= 0) return;
+        Log("destruction_tick", new { award.Scheduled, award.Ramp, award.TradeLead, award.TeamIncome, alpha = award.DestructionAlphaTenths, bravo = award.DestructionBravoTenths,
+            totalAlpha = award.DestructionTotalAlphaTenths, totalBravo = award.DestructionTotalBravoTenths, award.Recorded, conquestAlpha = award.TotalAlpha, conquestBravo = award.TotalBravo });
+        if (!award.Recorded && candidate.Service._networkRoomService?.IsReplay != true)
+            try { MatchRecord.Destruction(award.Scheduled, award.DestructionAlphaTenths, award.DestructionBravoTenths); } catch { }
+    }
+    // HUD: next tick's destruction in tenths, from the same snapshot the tick will use.
+    static (int alpha, int bravo) PendingDestruction(View candidate)
+    {
+        if (destructionFailed || ledger == null || zones == null) return (0, 0);
+        try
+        {
+            var input = DestructionForTick(candidate);
+            if (input?.RecordedAlphaTenths is int ra && input.RecordedBravoTenths is int rb) return (ra, rb);
+            return ledger.PendingDestructionTenths(ledger.Forecast(zones), input);
+        }
+        catch (Exception e) { DestructionFail(e); return (0, 0); }
+    }
+    static void DestructionFail(Exception e)
+    {
+        if (destructionFailed) return;
+        destructionFailed = true;
+        MelonLogger.Error("FREEDOM_ARROW_DESTRUCTION: " + e.Message + " (destruction score stays where it is for this session)");
+    }
+}

@@ -1,0 +1,29 @@
+# Destruction score in FA conquest
+
+Code: `mod/source/conquest/Scoring.cs` (Ledger, host-tested in `mod/economy-tests`), `DestructionScore.cs` (game inputs), `ScoreStack.cs` (score box),
+`MatchRecord.cs` (replays). Decided by Lateralus, 11 Dec 2026. Not yet tested in a game.
+
+## Summary
+- In the last 10 minutes, each 30 s scoring tick gives the team with the trade lead some extra points: average conquest score x (trade lead / average team income) x 0.07 x ramp.
+- Trade lead = enemy value lost - own value lost, over the whole match. Team income = players per side x (start points + 200/min x combat minutes).
+- Ramp: 20 % at 10:00 left, then 40, 60, 80, 100 % from 8:00 to the end.
+- Kept in tenths. Shown and counted rounded half up. Total = conquest + rounded destruction; it counts toward 300 and the time-out margin.
+
+## Tick order (every PC, one step)
+1. Conquest tick. 2. Destruction tick (from the new conquest scores). 3. One score-limit check on the totals.
+- Both teams at 300+ in one step: higher total wins; equal totals: higher conquest wins; still equal: no winner yet.
+
+## Who ends the match online (read from code, 11 Dec 2026)
+- `ModeControls.QueueScoreLimitEnding` runs on every PC that saw the whole match (a PC that joined late skips it). At 300, or 5 s before time-up, each one calls `NetworkRoomService.SendEndGame(winner)`; the server keeps one result (memory `online-time-up-winner`: online 300 endings have always shown the right winner).
+- So every PC must compute the same totals. Losses come from the server's per-player `ShortStatistic` (`LossesScore`), which reaches each PC at a slightly different moment. Each tick therefore uses the losses read at the previous tick (30 s old), and income uses a formula, not the per-PC money.
+- Each PC logs `destruction_tick` (lead, income, award) so two players' logs can be compared after a match.
+
+## Replays
+- The live PC writes every window tick's award (tenths) into the match record; a replay with the record replays those awards. Without one it computes from the replay's own statistics.
+
+## Score box
+- Left = local team. Flag row (conquest, next tick in light team colour), skull row (destruction, next tick in white, 1 decimal), sum line, the native centre box (total) moved down two rows with the zone dots.
+- Bar: team colour = conquest, solid gold = destruction; label "/300".
+
+## Document change log
+- 2026-12-11 18:1x PST (America/Los_Angeles) — New page: destruction score rule, tick order, online ending, replays, score box.

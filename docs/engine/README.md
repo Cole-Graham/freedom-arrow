@@ -52,6 +52,7 @@ prints any page missing from this list (Lateralus, 10 Dec 2026). Run it yourself
 - [Battle unit card art](unit-card-art.md): `_BASIC` cut-out and `_HOVER` oval on the battle card; FA builds both from the card picture + a mask (CardArt.cs).
 - [Freedom Arrow settings tab](thirdparty-settings-tab.md): what FlatIncomeMod and TeamVoice put in the tab, and what FA trims.
 - [Zone value labels](zone-labels.md): FA's "+N" zone values, drawn as game UI under the game's canvases, level with the zone icon (`ObjectiveZoneScript.LabelInstance`).
+- [Destruction score](destruction-score.md) explains the late-game destruction score in FA conquest: the rule, tick order, who ends the match online, replays and the score box.
 
 ## Document change log
 
@@ -66,3 +67,4 @@ prints any page missing from this list (Lateralus, 10 Dec 2026). Run it yourself
 - 2026-12-10 14:3x PST (America/Los_Angeles) — Added the teammate-leaves page.
 - 2026-12-10 15:5x PST (America/Los_Angeles) — Indexed 13 pages that were missing, added the icon and settings-tab pages, and the look-here-first rule.
 - 2026-12-10 18:2x PST (America/Los_Angeles) — Added the spotted penalty page.
+- 2026-12-11 18:1x PST (America/Los_Angeles) — Added the destruction score page.

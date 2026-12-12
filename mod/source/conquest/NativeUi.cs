@@ -521,8 +521,13 @@ public sealed partial class Prototype
         try
         {
             bool bravo=LocalIsBravo(panel);
-            ShowScoreBar(panel._alphaConquestBar,bravo?ledger.Bravo:ledger.Alpha);
-            ShowScoreBar(panel._bravoConquestBar,bravo?ledger.Alpha:ledger.Bravo);
+            ShowScoreBar(panel._alphaConquestBar,bravo?ledger.TotalBravo:ledger.TotalAlpha);
+            ShowScoreBar(panel._bravoConquestBar,bravo?ledger.TotalAlpha:ledger.TotalBravo);
+            if(!stackOff&&stackRows!=null)   // score box A (ScoreStack.cs): "/300" labels, conquest fill + gold destruction fill
+            {
+                ShowStackBar(panel._alphaConquestBar,stackGoldLeft,bravo?ledger.Bravo:ledger.Alpha,bravo?ledger.TotalBravo:ledger.TotalAlpha);
+                ShowStackBar(panel._bravoConquestBar,stackGoldRight,bravo?ledger.Alpha:ledger.Bravo,bravo?ledger.TotalAlpha:ledger.TotalBravo);
+            }
             if(!barsLogged)
             {
                 barsLogged=true;
@@ -598,7 +603,7 @@ public sealed partial class Prototype
                 __instance._phasePeriodProgressImage.fillAmount=round.Progress;
             }
             __instance._message.gameObject.SetActive(false);
-            if(ShowScoreBars(__instance))ShowNextTick(__instance);
+            if(ShowScoreBars(__instance)){ShowNextTick(__instance);UpdateStack(__instance,view);}
             else
             {
                 __instance._alphaConquestBar.gameObject.SetActive(false);
@@ -651,6 +656,7 @@ public sealed partial class Prototype
             RestoreUiPart(()=>s.Panel._phaseText.fontSize=s.PhaseSize,"phase font");
             foreach(var image in s.PhaseBoxes)if(image!=null)RestoreUiPart(()=>image.enabled=true,"phase box");
             RestoreUiPart(()=>{if(alphaNextTick!=null)UnityEngine.Object.Destroy(alphaNextTick.gameObject);if(bravoNextTick!=null)UnityEngine.Object.Destroy(bravoNextTick.gameObject);},"next tick");
+            RestoreUiPart(RemoveStack,"score box A");
             RestoreUiPart(()=>s.Panel._timeText.color=s.TimerColor,"timer color");
             RestoreUiPart(()=>s.Panel._phaseText.gameObject.SetActive(s.PhaseActive),"phase label");
             RestoreUiPart(()=>s.Panel._phasePeriodProgressImage.gameObject.SetActive(s.ProgressActive),"phase progress");
