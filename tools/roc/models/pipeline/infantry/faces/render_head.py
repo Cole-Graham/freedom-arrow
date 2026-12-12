@@ -39,7 +39,7 @@ sc=bpy.context.scene;sc.render.engine='CYCLES';sc.cycles.samples=24;sc.render.re
 w=bpy.data.worlds.new('w');sc.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(0.55,0.62,0.7,1);w.node_tree.nodes['Background'].inputs[1].default_value=0.9
 bpy.ops.object.light_add(type='SUN',rotation=(math.radians(50),0,math.radians(-30)));bpy.context.object.data.energy=3.5
 t=math.radians(ANG);r=h*1.6
-if ZOOM:c=(c[0],c[1],1.70);r=ZOOM
+if ZOOM:c=(c[0],c[1],float(a[4]) if len(a)>4 else 1.70);r=ZOOM
 bpy.ops.object.camera_add(location=(c[0]+r*math.cos(t),c[1]+r*math.sin(t),c[2]+(0.05 if ZOOM else h*0.15)));cam=bpy.context.object;sc.camera=cam;cam.data.lens=60
 k=cam.constraints.new('TRACK_TO');bpy.ops.object.empty_add(location=c);k.target=bpy.context.object;k.track_axis='TRACK_NEGATIVE_Z';k.up_axis='UP_Y'
 sc.render.filepath=os.path.abspath(out);bpy.ops.render.render(write_still=True)
