@@ -64,7 +64,7 @@ static class SpottingCap
         harmony.Patch(AccessTools.Method(typeof(FogOfWarUnit),"CreateFilterTaskForTarget"),prefix:new HarmonyMethod(typeof(SpottingCap),nameof(CapBefore)));
         try { harmony.Patch(AccessTools.Method(typeof(UnitInfoCard),"SetUnitStatistic"),postfix:new HarmonyMethod(typeof(SpottingCap),nameof(CardAfter))); }
         catch(Exception e) { MelonLogger.Error("FREEDOM_ARROW_OPTICS_CARD_FAILED: card optics hook not installed. "+e.Message); }
-        MelonLogger.Msg("FREEDOM_ARROW_SPOTTING_CAP installed "+string.Join(", ",capTable.OrderBy(p=>p.Key).Select(p=>$"{p.Key:g}->{p.Value:g}"))+" (raw; displayed m = raw x 2)");
+        MelonLogger.Msg("FREEDOM_ARROW_SPOTTING_CAP installed "+string.Join(", ",capTable.OrderBy(p=>p.Key).Select(p=>$"{p.Key:g}->{p.Value:g}"))+" (raw; displayed m = raw x 2); spotted-range diagnostics on (spot_range lines, at most "+SpotMax+")");
     }
     internal static unsafe bool Has(IntPtr store,Entity entity)
     {
@@ -83,7 +83,46 @@ static class SpottingCap
         if(Interlocked.Increment(ref unknownLogged)<=MaxLog)MelonLogger.Warning($"FREEDOM_ARROW_SPOTTING_CAP no cap for ground optics {ground:g}; this observer is not capped");
         return 0;
     }
-    public static void CapBefore(FogOfWarUnit __instance,Entity __0,ref float __3)
+    // Spotted-range diagnostics (Lateralus 12 Dec 2026, thread Lateralus: "ok add the logging"). His test: a stealth-1 unit in a hedgerow,
+    // spotted at 917 m by Good optics, stayed visible out to the 2,150 m cap, where the native formula gives about 1,560 m (quiet 1.7) or
+    // 2,020 m (2.2). For every spotted ground target this writes, at most once per 2 s per observer/target pair, the range the game
+    // computed for it (maxDistance, before the cap), the cap, the target's stealth/flash/spotted penalty and the eye-to-eye distance
+    // (diagnostics file, kind spot_range). If vision holds while distance > the applied range, a separate keep-visible path is the cause.
+    // At most SpotMax lines per session; an error turns only this logging off, not the cap.
+    const int SpotMax=1500;const long SpotEveryMs=2000;
+    static readonly ConcurrentDictionary<(ulong,ulong),long> spotNext=new();
+    static int spotLines;static volatile bool spotBroken;
+    static unsafe void SpotLog(Entity observer,Entity target,UnityEngine.Vector3 eye,UnityEngine.Vector3 targetEye,float maxDistance,float cap)
+    {
+        if(spotBroken||spotLines>=SpotMax)return;
+        try
+        {
+            if(!Has(hasFog,target))return;
+            float* t=(float*)((delegate* unmanaged<Entity*,IntPtr,IntPtr>)getFogCode)(&target,getFog);
+            if(t==null||t[5]<=1.0001f)return;   // only spotted targets (SpottedPenalty 0x14 > 1)
+            ulong ok=Unsafe.As<Entity,ulong>(ref observer),tk=Unsafe.As<Entity,ulong>(ref target);
+            long now=Environment.TickCount64;
+            if(spotNext.TryGetValue((ok,tk),out long due)&&now<due)return;
+            if(spotNext.Count>50000)spotNext.Clear();
+            spotNext[(ok,tk)]=now+SpotEveryMs;
+            if(!airTargets.TryGetValue(tk,out bool air)){air=IsAir(target);airTargets[tk]=air;}
+            if(air)return;
+            float* o=(float*)((delegate* unmanaged<Entity*,IntPtr,IntPtr>)getFogCode)(&observer,getFog);
+            float dx=eye.x-targetEye.x,dy=eye.y-targetEye.y,dz=eye.z-targetEye.z,dist=MathF.Sqrt(dx*dx+dy*dy+dz*dz);
+            int n=Interlocked.Increment(ref spotLines);if(n>SpotMax)return;
+            float applied=cap>0?Math.Min(maxDistance,cap):maxDistance;
+            DiagnosticLog.Write("spot_range",new{observer=ok.ToString("X16"),target=tk.ToString("X16"),opticsGround=o==null?-1f:o[0],
+                antiVisible=t[3],flash=t[4],spotted=t[5],maxDistance,cap,applied,distance=dist,beyond=dist>applied});
+            if(n<=3)MelonLogger.Msg($"FREEDOM_ARROW_SPOT_RANGE {n}: spotted target, game range {maxDistance:0.#} raw, cap {cap:0.#}, distance {dist:0.#}, spotted penalty {t[5]:0.##}, flash {t[4]:0.##}");
+            if(n==SpotMax)MelonLogger.Msg($"FREEDOM_ARROW_SPOT_RANGE: {SpotMax} lines written, off for this session");
+        }
+        catch(Exception e)
+        {
+            spotBroken=true;
+            MelonLogger.Error("FREEDOM_ARROW_SPOT_RANGE_FAILED: spotted-range logging off for this session (the spotting cap stays on). "+e.Message);
+        }
+    }
+    public static void CapBefore(FogOfWarUnit __instance,Entity __0,UnityEngine.Vector3 __1,UnityEngine.Vector3 __2,ref float __3)
     {
         if(capBroken||!Runtime.IsApplied)return;
         try
@@ -93,6 +132,7 @@ static class SpottingCap
             var observer=__instance.UnitEntity;
             var okey=(__instance.Pointer,observer.GetHashCode());
             if(!observerCaps.TryGetValue(okey,out float cap)){cap=ObserverCap(observer);observerCaps[okey]=cap;}
+            SpotLog(observer,__0,__1,__2,__3,cap);
             if(cap<=0||__3<=cap)return;
             var target=__0;ulong tkey=System.Runtime.CompilerServices.Unsafe.As<Entity,ulong>(ref target);// world, version and id: a reused id gets a new version
             if(!airTargets.TryGetValue(tkey,out bool air)){air=IsAir(__0);if(airTargets.Count>20000)airTargets.Clear();airTargets[tkey]=air;}
