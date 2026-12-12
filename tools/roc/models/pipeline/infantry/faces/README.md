@@ -1,5 +1,7 @@
 # ROC Infantry face variants (12 December 2026)
 
+**HELD (Shawn1989 12 Dec 13:21: "Show me previews before building into the mod"): the card rules are back to the current head and the face files are out of the ROC stage until Shawn approves. To apply: `assign_faces.py infantry-bodies-roc.json`, copy the face `.fas`/`.fat` into the stage.**
+
 **Shawn1989's 6 male heads (ROC Faces.blend, Head 1-6) are on the ROC Infantry body as 6 extra bodies, `roc_infantry_f1` to `roc_infantry_f6`. The 12 cards that used the ROC Infantry body now mix the current head and the 6 new ones.**
 
 Shawn1989, #roc, 12 Dec 2026: "Can you add more variations of faces for ROC infantry models? Please use the male faces in the blender ... to replace some of the current infantry model's face and randomly arrange these faces to different models".
@@ -48,3 +50,4 @@ Shawn1989, 13:14: "Make sure the neck is not exposed. And add some short hairs p
 
 - 2026-12-12 05:5x PST (America/Los_Angeles) - Created: 6 face bodies, card arrangement, method and limits.
 - 2026-12-12 06:2x PST (America/Los_Angeles) - Neck stretched into the collar; short hair painted on the back of the head (Shawn1989).
+- 2026-12-12 06:3x PST (America/Los_Angeles) - Held for Shawn's preview approval: rules reverted, faces out of the stage.
