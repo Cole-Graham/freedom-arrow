@@ -21,6 +21,9 @@ not yet checked in game.
 - `ZonePointIcon` (`UI.HUD.GameModes.WarGoals`) is the war-goals bar icon, not the map icon.
 - Font: the game's UI font is Inter (`TMP_FontAsset` `Inter-SemiBold`, seen in FA menu logs); found once with
   `Resources.FindObjectsOfTypeAll<TMP_FontAsset>()`. Size = screen height / 56 (25 px at 1440).
+- Style (Lateralus 11 Dec 17:4x, picked): C with colour fill. Inter ExtraBold, text colour = owner (own team blue 70,150,255, enemy red
+  235,70,70; observers and replays Alpha blue, Bravo red), neutral grey 175,180,180, thin black TMP outline (outlineWidth 0.2). Owner
+  from the mode's captured-zones dictionary (`_capturedZones`).
 - Style previews (11 Dec): `work/zone-values-1211/zone-label-styles.png` in BA Codex's work folder: A HUD gold, B pill, C owner-colour glow,
   D minimal (current, default until Lateralus picks).
 - Logs: `FREEDOM_ARROW_ZONE_LABELS` canvas made, font, first icon placement / first fallback.

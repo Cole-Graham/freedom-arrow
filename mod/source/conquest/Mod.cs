@@ -521,7 +521,10 @@ public sealed partial class Prototype
                 // Old spot, kept for a zone whose icon object is not found: right of a point 75 units above the zone centre.
                 var screen=camera.WorldToScreenPoint(zone.transform.position+Vector3.up*IconHeight);
                 if(screen.z<=0||screen.x<0||screen.x>Screen.width||screen.y<0||screen.y>Screen.height){ZoneLabels.Skip(zone);continue;}
-                ZoneLabels.Place(zone,camera,config.ZoneLabel(map,zone.Data.UID),size,new Vector2(screen.x+size*1.6f*IconClearance,screen.y));
+                int uid=zone.Data.UID;
+                var owner=Owners!=null&&Owners.TryGetValue(TeamSide.Alpha,out var oa)&&oa!=null&&oa.Contains(uid)?TeamSide.Alpha
+                    :Owners!=null&&Owners.TryGetValue(TeamSide.Bravo,out var ob)&&ob!=null&&ob.Contains(uid)?TeamSide.Bravo:TeamSide.Spectators;   // neutral
+                ZoneLabels.Place(zone,camera,config.ZoneLabel(map,uid),size,new Vector2(screen.x+size*1.6f*IconClearance,screen.y),owner);
                 drawn++;
             }
             return drawn;

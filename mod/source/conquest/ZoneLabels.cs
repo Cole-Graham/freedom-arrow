@@ -2,6 +2,7 @@ using MelonLoader;
 using UnityEngine;
 using Il2CppTMPro;
 using Il2CppBrokenArrow.MissionEditor.Data.ObjectiveZone;
+using Il2CppNetworkCommon.Enums;
 
 namespace FreedomArrow.Conquest;
 // Zone values as game UI (Lateralus 11 Dec 2026, thread Lateralus UI: "the zone values appear on the top of unit cards when a player is
@@ -14,12 +15,13 @@ namespace FreedomArrow.Conquest;
 // - Place: the zone's own icon (ObjectiveZoneScript.LabelInstance, a world-space SpriteRenderer group: _labelBorder / _labelBackground). Its
 //   renderer bounds are projected to the screen; the value sits level with the icon's centre, a small gap right of its right edge. Zones
 //   whose icon is not found keep the old spot (logged once).
-// - Style: white text with a dark offset copy behind it (style D of the 11 Dec previews, the current look in the game font) until Lateralus
-//   picks one. Shown only while NativeUi.OnGUI drew them this frame or the last, so every existing gate (menus, match end, guards) still hides
+// - Style C, colour fill (Lateralus 11 Dec 17:4x: "Style C, but using color fill instead of color glow. Keep the thin black border on the
+//   text", then "grey", "queue it"): Inter ExtraBold, text filled with the owner's colour (own team blue, enemy red; observers and replays:
+//   Alpha blue, Bravo red), neutral grey, thin black TMP outline. Preview: work/zone-values-1211/style_C_fill.png (BA Codex work). Shown only while NativeUi.OnGUI drew them this frame or the last, so every existing gate (menus, match end, guards) still hides
 //   them. Logs: first placement per path, the first error (then the IMGUI path's labelsOff handling turns labels off).
 static class ZoneLabels
 {
-    sealed class Label { public RectTransform Root; public TextMeshProUGUI Text, Shadow; public string Value = ""; public int Frame; }
+    sealed class Label { public RectTransform Root; public TextMeshProUGUI Text; public string Value = ""; public int Frame; public TeamSide? Owner; }
     static Canvas canvas;
     static readonly Dictionary<int, Label> labels = new();
     static int shownFrame = -10;
@@ -30,14 +32,15 @@ static class ZoneLabels
     static TMP_FontAsset Font()
     {
         if (font != null && !font.WasCollected) return font;
-        TMP_FontAsset semi = null, bold = null;
+        TMP_FontAsset extra = null, bold = null, semi = null;
         foreach (var f in Resources.FindObjectsOfTypeAll<TMP_FontAsset>())
         {
             if (f == null) continue;
-            if (f.name == "Inter-SemiBold") semi = f;
+            if (f.name == "Inter-ExtraBold") extra = f;
             else if (f.name == "Inter-Bold") bold = f;
+            else if (f.name == "Inter-SemiBold") semi = f;
         }
-        font = semi ?? bold;
+        font = extra ?? bold ?? semi;
         if (!saidFont) { saidFont = true; MelonLogger.Msg($"FREEDOM_ARROW_ZONE_LABELS font {(font != null ? font.name : "TMP default")}"); }
         return font;
     }
@@ -67,8 +70,8 @@ static class ZoneLabels
         if (labels.TryGetValue(uid, out var l) && l.Root != null && !l.Root.WasCollected) return l;
         var go = new GameObject("FA_ZoneValue_" + uid); go.transform.SetParent(canvas.transform, false);
         var root = go.AddComponent<RectTransform>(); root.anchorMin = root.anchorMax = Vector2.zero; root.pivot = new Vector2(0f, 0.5f);
-        l = new Label { Root = root, Shadow = Text(go.transform, "Shadow", new Color(0f, 0f, 0f, 0.85f)), Text = Text(go.transform, "Value", Color.white) };
-        l.Shadow.rectTransform.anchoredPosition = new Vector2(2f, -2f);
+        l = new Label { Root = root, Text = Text(go.transform, "Value", Neutral) };
+        l.Text.outlineWidth = 0.2f; l.Text.outlineColor = new Color32(0, 0, 0, 235);   // thin black border (per-label material instance)
         labels[uid] = l;
         return l;
     }
@@ -94,7 +97,17 @@ static class ZoneLabels
         return true;
     }
     // From View.DrawWeights during NativeUi.OnGUI (repaint). guessY: the old spot (screen pixels, y up) used when the icon is not found.
-    public static void Place(ObjectiveZoneScript zone, Camera cam, string value, float size, Vector2 guess)
+    static readonly Color Blue = new Color32(70, 150, 255, 255), Red = new Color32(235, 70, 70, 255), Neutral = new Color32(175, 180, 180, 255);
+    // Own team blue, enemy red; an observer (replay, spectator) sees Alpha blue and Bravo red.
+    static Color OwnerColor(TeamSide owner)
+    {
+        if (owner != TeamSide.Alpha && owner != TeamSide.Bravo) return Neutral;
+        TeamSide me = TeamSide.Spectators;
+        try { me = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession?.CurrentPlayer?.TeamSide ?? TeamSide.Spectators; } catch { }
+        bool mine = me == TeamSide.Alpha || me == TeamSide.Bravo ? owner == me : owner == TeamSide.Alpha;
+        return mine ? Blue : Red;
+    }
+    public static void Place(ObjectiveZoneScript zone, Camera cam, string value, float size, Vector2 guess, TeamSide owner)
     {
         Ensure();
         shownFrame = Time.frameCount;
@@ -112,8 +125,9 @@ static class ZoneLabels
             at = guess;
             if (!saidGuess) { saidGuess = true; MelonLogger.Msg($"FREEDOM_ARROW_ZONE_LABELS zone {zone.Data.UID}: icon not found, old spot used"); }
         }
-        if (l.Value != value) { l.Value = value; l.Text.SetText(value); l.Shadow.SetText(value); }
-        if (Math.Abs(l.Text.fontSize - size) > 0.1f) { l.Text.fontSize = size; l.Shadow.fontSize = size; }
+        if (l.Value != value) { l.Value = value; l.Text.SetText(value); }
+        if (l.Owner != owner) { l.Owner = owner; l.Text.color = OwnerColor(owner); }
+        if (Math.Abs(l.Text.fontSize - size) > 0.1f) l.Text.fontSize = size;
         l.Root.anchoredPosition = at;
         if (!l.Root.gameObject.activeSelf) l.Root.gameObject.SetActive(true);
     }
