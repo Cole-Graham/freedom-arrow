@@ -65,3 +65,11 @@ Shawn1989: 13:38 "add them to all the ROC infantry models including marines and 
 - 2026-12-12 06:2x PST (America/Los_Angeles) - Neck stretched into the collar; short hair painted on the back of the head (Shawn1989).
 - 2026-12-12 06:3x PST (America/Los_Angeles) - Held for Shawn's preview approval: rules reverted, faces out of the stage.
 - 2026-12-12 06:4x PST (America/Los_Angeles) - Applied to 8 bodies (not ASSC A / Marine SF) at Shawn's "A"; build_faces2.py, assign_faces2.py.
+
+## Strap and chin cup over the skin (12 December 2026, later)
+
+Shawn1989, #roc 19:59 UTC: "Fix issues like this" (T112 face 2: a dark jagged patch on the cheek).
+
+- **Cause:** the T112 chin strap showed through the face. `build_faces2.py` kept every head *vertex* 3 mm behind the gear, but the lower-detail heads (T112: 1,655 triangles) have large triangles whose flat faces still cut through the strap between their vertices. It was not the hair paint.
+- **Fix:** `strapfix.py out2 out3 KEYS` runs on each finished LOD body. It samples the head gear surface (triangles rigid on Head in the body material), casts a ray from the head centre through each sample and finds where the head surface covers the gear. Above the brow (nose tip + 3.5 cm, under the helmet) the skin moves in; below it the strap, chin cup and glasses move out, so the face keeps its shape. Pushes are blended smoothly (no creases) and repeated until no sample is covered.
+- **Result (144 files):** covered gear samples 19,476 -> 4 (4 left on ROC Infantry face 1 LOD0). Previews: before/after sheets for all 8 bodies, Cycles renders only, not seen in game.
