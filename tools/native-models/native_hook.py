@@ -13,7 +13,9 @@ What a build does (called from tools/pla-specs/package.py):
   every build   units.json rows of native units name the native address; their skin-donors entries go; Mods/FANative.dll is added.
                 Which units are native is read back from the paired Models & music (its models.json and Native addresses), so a gameplay
                 build agrees with the Models & music it ships with.
-Release and RC builds: nothing here runs (native models are dev only until Osama or Lateralus say otherwise).
+Release and RC builds (Lateralus 12 Dec 2026 15:2x: "I will be releasing 0.9.13 publicly with the native models"; 15:3x "ROC is not in 0.9.13",
+"build the release-only native set"): the same steps with work/native-sets/<version>/release/, the set built without the ROC and TEST units
+(272 of 349 in 0.2.165); a release has neither, and the full set would add 8.9 GB nobody could use.
 Native files are not pinned in payload-manifest.json, pla-package-manifest.json or the FAAssets manifest (as in 0.9.13-dev.6-native.1):
 the game would hash 6 GB at every start, and FANative reads them through the game's own Addressables."""
 import json, zlib
@@ -26,11 +28,14 @@ DLL = Path(__file__).resolve().parents[2] / 'mod/native-loader/bin/Release/net6.
 UNITS, MODELS, DONORS = 'UserData/FreedomArrow/constants/units.json', 'UserData/FAModels/models.json', 'UserData/FreedomArrow/skin-donors.json'
 
 
-def newest_set():
+def newest_set(release=False):
     sets = sorted((d for d in SETS.iterdir() if d.is_dir() and (d / 'native-map.json').is_file()),
                   key=lambda d: tuple(int(x) for x in d.name.split('.')))
     assert sets, f'no native set in {SETS}'
-    return sets[-1]
+    if not release: return sets[-1]
+    r = sets[-1] / 'release'
+    assert (r / 'native-map.json').is_file(), f'no release native set in {sets[-1]} (build one without the ROC and TEST units)'
+    return r
 
 
 def _bytes(override, src, k):
@@ -39,9 +44,9 @@ def _bytes(override, src, k):
     return v.read_bytes() if isinstance(v, Path) else v
 
 
-def model_step(override, z):
+def model_step(override, z, release=False):
     """Model build: put Native/ into the assets overrides and take native units out of models.json. Returns a report dict."""
-    s = newest_set(); m = json.loads((s / 'native-map.json').read_text())['units']; stamp = json.loads((s / 'stamp.json').read_text())
+    s = newest_set(release); m = json.loads((s / 'native-map.json').read_text())['units']; stamp = json.loads((s / 'stamp.json').read_text())
     mj = json.loads(_bytes(override, z, MODELS))
     def crc(p):
         v = override.get(p)
@@ -62,10 +67,10 @@ def model_step(override, z):
     return {'set': s.name, 'native': len(native), 'stale_kept_on_famodels': sorted(stale)}
 
 
-def data_step(override, z, assets):
+def data_step(override, z, assets, release=False):
     """Every dev build: native units in units.json and skin-donors.json, plus FANative.dll. assets: the Models & music the build pairs with
     (zip or view with .read/.namelist), before this build's asset overrides."""
-    s = newest_set(); m = json.loads((s / 'native-map.json').read_text())['units']
+    s = newest_set(release); m = json.loads((s / 'native-map.json').read_text())['units']
     def asset(k):
         v = override.get(k)
         if v is not None: return v.read_bytes() if isinstance(v, Path) else v

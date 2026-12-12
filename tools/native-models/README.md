@@ -73,6 +73,11 @@
   - `BuildRocNative.Mat()` cached materials by texture and colour across a whole set, so one model's cockpit-glass entry (clear glass, no colour map) could become another model's surface. The cache key now includes the model's surface settings.
 - Check: `work/native-white-1212/scan3.py` lists opaque materials with no colour map. 0.2.163: J-31 and K21 105. Rebuilt set 0.2.165 (`work/native-sets/0.2.165`, from Assets 0.2.165): 0 of 349 bundles.
 
+## Releases carry native models (12 Dec)
+- Lateralus: "I will be releasing 0.9.13 publicly with the native models", "ROC is not in 0.9.13", "build the release-only native set".
+- `work/native-sets/0.2.165/release/`: the four sets built without the ROC and TEST units, 272 of 349 models, about 15 GB (the full set is 22.4 GB; ROC and TEST were 8.9 GB). Same build tools; `native-map.json` and `stamp.json` are the dev set's filtered to those units.
+- `package.py` now runs the native steps for RC and release builds as well, with `native_hook.newest_set(release=True)`; dev and test builds keep the full set.
+
 ## Document change log
 - 2026-12-09 02:25 PST (America/Los_Angeles) — New page: native model pilot (CM-11 in the Armory).
 - 2026-12-09 20:40 PST (America/Los_Angeles) — Added the PLA plain set: mkpla, holder layout, shared-name rows, units without an Armory card.
@@ -83,3 +88,4 @@
 - 2026-12-11 15:05 PST (America/Los_Angeles) — FANative 0.2.0: effects by name via 9 vanilla source models, InjectWeaponSettings hook, no startup model load; menu 6.6 GB.
 - 2026-12-11 18:50 PST (America/Los_Angeles) — Every dev build native: native_hook.py in package.py, native-sets inputs, stale guard, dry run.
 - 2026-12-12 15:10 PST (America/Los_Angeles) — White materials: mkset links .fam textures, material cache per surface settings; set 0.2.165 rebuilt.
+- 2026-12-12 16:05 PST (America/Los_Angeles) — Releases carry native models from a release-only set (no ROC/TEST).

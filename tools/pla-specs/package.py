@@ -391,12 +391,12 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
         sys.path.insert(0,str(ROOT/'tools/unit-animations'));import anim_hook
         print('Unit animations:',json.dumps(anim_hook.apply(override,z,drops,roc_hook.dev_version(V) or anim_hook.IN_RELEASES,out),ensure_ascii=False),flush=True)
     # Native models (Lateralus 11 Dec 2026, thread Lateralus Models: "pass" on the FANative hook, then "B": every dev build is native).
-    # Dev and test builds only; a release/RC stays on FAModels until Osama or Lateralus say otherwise.
-    if roc_hook.dev_version(V):
-        sys.path.insert(0,str(ROOT/'tools/native-models'));import native_hook
-        if MODEL_BUILD:print('Native models (Models & music):',json.dumps(native_hook.model_step(override,z),ensure_ascii=False),flush=True)
+    # Releases and RCs too since 0.9.13 (Lateralus 12 Dec 15:2x), from the release set (no ROC/TEST units; native_hook.newest_set(release=True)).
+    if True:
+        sys.path.insert(0,str(ROOT/'tools/native-models'));import native_hook;_rel=not roc_hook.dev_version(V)
+        if MODEL_BUILD:print('Native models (Models & music):',json.dumps(native_hook.model_step(override,z,_rel),ensure_ascii=False),flush=True)
         with (contextlib.nullcontext(z) if MODEL_BUILD else zipfile.ZipFile(PREV_ASSETS)) as _na:
-            print('Native models (data):',json.dumps(native_hook.data_step(override,z,_na),ensure_ascii=False),flush=True)
+            print('Native models (data):',json.dumps(native_hook.data_step(override,z,_na,_rel),ensure_ascii=False),flush=True)
     assert all(n.startswith(('UserData/FAModels/','UserData/FAMusic/Voice/',*((anim_hook.DLL,anim_hook.FIX_DLL) if MODEL_BUILD else ()))) and n in z.namelist() and n not in override for n in drops),'--drop-assets: FAModels or FAMusic voice files of the base package only'
     if a.famodels or a.asset or drops:
         fa=json.loads(z.read('UserData/FAAssets/manifest.json'))
