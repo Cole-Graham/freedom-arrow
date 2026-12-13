@@ -9,7 +9,9 @@ FIRST, REST, LAST = 3, 2, 1
 # Tim Gery 13 Dec 17:4x UTC (#roc) picks per squad (card HUD name): the two first casualties as (main gun, extra) in pick order, and the guns
 # whose men die last ("Operators of the TOW-2A and Mk 19 ... will be the last ones to die").
 PICK = {'ROC Riflemen': [('T-112', 'Kestrel-1')] * 2, 'ROC Riflemen T112': [('T-112', 'Kestrel-1')] * 2,
-        'Marine Frogmen CQC': [('T91 CQC', 'M72A10 LAW')] * 2, 'Frogmen Fire Support': [('T91K1', None), ('REPR-20', None)]}
+        'Marine Frogmen CQC': [('T91 CQC', 'M72A10 LAW')] * 2, 'Frogmen Fire Support': [('T91K1', None), ('REPR-20', None)],
+        # Tim Gery 13 Dec 17:5x UTC (#roc): "Reserver The first two to die are now T65K2 + T85 men" (both Reserve squad units).
+        'Reserver': [('T65K2 (Reserve)', 'T85')] * 2, 'Reserver Kestrel': [('T65K2 (Reserve)', 'T85')] * 2}
 LAST_GUNS = {'Mobile AT Task Force': {'TOW-2A', 'Mk19 AGL'}}
 
 
