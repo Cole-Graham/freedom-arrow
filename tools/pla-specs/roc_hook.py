@@ -170,6 +170,9 @@ def apply(t,g,ok,rec,recheck,version):
             # Marine Frogmen -> Marine Frogmen LR, 100, the Fire Support squad as base, upgrade removed (Tim Gery 13 Dec 18:2x UTC #roc): tools/roc/frogmen_lr_1213.py.
             _fl=importlib.util.spec_from_file_location('roc_frogmen_lr',ROC.with_name('frogmen_lr_1213.py'));fl=importlib.util.module_from_spec(_fl);_fl.loader.exec_module(fl)
             print('ROC FROGMEN LR 1213',fl.apply(t,g,ok,rec))
+            # Deck card limits: Marine +6, CM-12 4, MTWV 6, HEMTT 2, Mirage 2000-5 2, F-CK-1 A MLU 3 (Tim Gery 13 Dec 18:33 UTC #roc): tools/roc/card_limits_1213.py.
+            _cl=importlib.util.spec_from_file_location('roc_card_limits',ROC.with_name('card_limits_1213.py'));cl=importlib.util.module_from_spec(_cl);_cl.loader.exec_module(cl)
+            print('ROC CARD LIMITS 1213',cl.apply(t,g,ok,rec))
             # ROC infantry casualty order: two riflemen first (DeathPriority 3), everyone else 2 (Tim Gery 13 Dec 17:3x #roc, "A X"): tools/roc/death_order_1213.py, last.
             _do=importlib.util.spec_from_file_location('roc_death_order',ROC.with_name('death_order_1213.py'));do=importlib.util.module_from_spec(_do);_do.loader.exec_module(do)
             print('ROC DEATH ORDER 1213',do.apply(t,g,ok,rec))
