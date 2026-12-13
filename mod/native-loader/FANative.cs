@@ -7,6 +7,11 @@
 // vanilla effects our models borrow, by name (effects.tsv). When the game makes a unit from one of our models, one Harmony postfix on
 // UnitModelBuilder.InjectWeaponSettings (called on every new unit model, right after it is made and before its effects and animations
 // are set up) gives our materials the game's HDRP/Lit shader (once per material) and fills the model's effect links by name.
+// 0.3.0 (Osama 13 Dec 2026: "remove armory from battle lods ... don't touch the Armory models as they are displayed in the Armory"): a
+// unit's battle address holds only its battle levels; a unit with its own Armory model also has <address>_armory (addresses.txt). In the
+// menu scene (Hangar_Scene: Armory, army builder) the hook below loads that Armory model and puts it in place of the new model's battle
+// levels. In battle nothing is loaded or changed, so no Armory model or texture is in memory there. (A prefix on
+// UnitModelBuilder.GetObjectReference never ran on 13 Dec: the call is compiled into its caller.)
 // Map mode (build tooling only, UserData/FreedomArrow/Native/make-effect-map.txt present): the 0.1.x startup load, plus effects.tsv
 // written from the stand-ins. Logs: install, each catalog, effects, the hook's first 5 actions, first error (then it stops), "FANATIVE".
 using HarmonyLib;
@@ -16,7 +21,7 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
-[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.2.0", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.3.0", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 
 namespace FANative;
@@ -73,16 +78,24 @@ public class Mod : MelonMod
         try
         {
             HarmonyInstance.Patch(m, postfix: new HarmonyMethod(typeof(Mod).GetMethod(nameof(AfterInject), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            log.Msg("FANATIVE installed 0.2.0: catalogs + effects by name at the menu; hook installed: postfix on " +
+            log.Msg("FANATIVE installed 0.3.0: catalogs + effects by name at the menu; hook installed: postfix on " +
                     "BrokenArrow.Client.Ecs.Spawn.UnitModelBuilder.InjectWeaponSettings(GameObject, SettingsService) (runs for every new unit model; acts only on FA native models)");
         }
         catch (Exception ex) { log.Error($"FANATIVE hook FAILED on UnitModelBuilder.InjectWeaponSettings: {ex.Message}"); }
+        log.Msg("FANATIVE Armory swap: in Hangar_Scene only, from the InjectWeaponSettings postfix; units with an _armory address get their Armory model (battle: never)");
     }
 
     // Addressables is set up by the game during its first scene; start a few seconds after the main menu scene is up.
     public override void OnSceneWasInitialized(int buildIndex, string sceneName)
     {
         if (step == Step.Wait && startAt == 0 && sceneName.Contains("Hangar")) startAt = Time.realtimeSinceStartup + 5f;
+        // Leaving the menu: free the Armory models (their copies went with the menu scene), so none stays in memory in battle.
+        if (!sceneName.Contains("Hangar") && armoryLoads.Count > 0)
+        {
+            int n = armoryLoads.Count; armoryPending.Clear();
+            foreach (var h in armoryLoads.Values) if (h.IsValid()) Addressables.Release(h);
+            armoryLoads.Clear(); log.Msg($"FANATIVE Armory swap: scene {sceneName}: {n} Armory model(s) released");
+        }
     }
 
     // The hook. modelRoot is the new unit model (a copy of the prefab named "<prefab>(Clone)"); vanilla models return at the name check.
@@ -116,8 +129,60 @@ public class Mod : MelonMod
             if (++hookActs <= 5 || missing > 0 && hookActs <= 50)
                 log.Msg($"FANATIVE hook: {name}: {mats} material(s) put on HDRP/Lit, {set} effect link(s) set, {dead} missing turret renderer(s) dropped" +
                         (missing > 0 ? $", {missing} effect(s) not loaded yet" : ""));
+            try { QueueArmory(modelRoot, name); }
+            catch (Exception ex) { armoryOff = true; log.Error($"FANATIVE Armory swap first error, turned off (the Armory shows the battle models): {ex}"); }
         }
         catch (Exception ex) { hookOff = true; log.Error($"FANATIVE hook first error, hook turned off: {ex}"); }
+    }
+
+    // Armory-only models: prefab name of the battle model ("FA_PLA2_x") -> its Armory address ("FA/PLA2/x_armory"), from addresses.txt.
+    static readonly Dictionary<string, string> armory = new();
+    static readonly Dictionary<string, AsyncOperationHandle<GameObject>> armoryLoads = new();
+    static readonly List<(GameObject root, string addr)> armoryPending = new();
+    static bool armoryOff; static int armoryActs;
+    static bool InMenu => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("Hangar");
+    static void QueueArmory(GameObject root, string name)
+    {
+        if (armoryOff || !armory.TryGetValue(name, out var a) || !InMenu) return;
+        if (!armoryLoads.ContainsKey(a)) armoryLoads[a] = Addressables.LoadAssetAsync<GameObject>(a);
+        armoryPending.Add((root, a));
+    }
+    static Transform Holder(Transform t)
+    {
+        foreach (var c in t.GetComponentsInChildren<Transform>(true)) if (c.name.StartsWith("FAM_holder")) return c;
+        return null;
+    }
+    // Every frame: put the loaded Armory model in place of the battle levels (same holder transform), point the game's renderer list at it.
+    static void SwapArmory()
+    {
+        for (int i = armoryPending.Count - 1; i >= 0; i--)
+        {
+            var (root, a) = armoryPending[i];
+            if (root == null) { armoryPending.RemoveAt(i); continue; }
+            var h = armoryLoads[a]; if (!h.IsDone) continue;
+            armoryPending.RemoveAt(i);
+            if (h.Status != AsyncOperationStatus.Succeeded || h.Result == null) { if (++armoryActs <= 10) log.Warning($"FANATIVE Armory swap: {a} did not load; battle model kept"); continue; }
+            var oldH = Holder(root.transform); var src = UnityEngine.Object.Instantiate(h.Result); var newH = Holder(src.transform);
+            if (oldH == null || newH == null) { UnityEngine.Object.Destroy(src); if (++armoryActs <= 10) log.Warning($"FANATIVE Armory swap: {a}: no FAM_holder; battle model kept"); continue; }
+            int layer = root.layer; foreach (var r in oldH.GetComponentsInChildren<Renderer>(true)) { layer = r.gameObject.layer; break; }
+            newH.SetParent(oldH.parent, false);
+            UnityEngine.Object.Destroy(oldH.gameObject); UnityEngine.Object.Destroy(src);
+            var rs = newH.GetComponentsInChildren<Renderer>(true); int mats = 0;
+            lit ??= Shader.Find("HDRP/Lit");
+            foreach (var r in rs)
+            {
+                r.gameObject.layer = layer;
+                foreach (var mt in r.sharedMaterials)
+                {
+                    if (mt == null || !litDone.Add(mt.GetInstanceID())) continue;
+                    mt.shader = lit; mt.shaderKeywords = new Il2CppStringArray(0); UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(mt); mats++;
+                }
+            }
+            var lg = root.GetComponent<LODGroup>(); if (lg != null) lg.enabled = false;   // one level now: always drawn
+            var upr = root.GetComponent<Il2CppBrokenArrow.Client.Ecs.Spawn.UnitPrefabRoot>();
+            if (upr != null && upr.Renderers != null) { upr.Renderers.Clear(); foreach (var r in rs) upr.Renderers.Add(r); }
+            if (++armoryActs <= 5) log.Msg($"FANATIVE Armory swap: {root.name} -> {a}: {rs.Length} renderer(s), {mats} material(s) put on HDRP/Lit, game renderer list {(upr != null ? "updated" : "not found")}");
+        }
     }
 
     public override void OnUpdate()
@@ -125,6 +190,8 @@ public class Mod : MelonMod
         try
         {
             if (step == Step.Done) Diag();
+            if (armoryPending.Count > 0 && !armoryOff)
+                try { SwapArmory(); } catch (Exception ex) { armoryOff = true; armoryPending.Clear(); log.Error($"FANATIVE Armory swap first error, turned off (the Armory shows the battle models): {ex}"); }
             switch (step)
             {
                 case Step.Wait:
@@ -141,7 +208,12 @@ public class Mod : MelonMod
                     if (catalogs.Any(c => !c.h.IsDone)) return;
                     foreach (var (set, h) in catalogs)
                         if (h.Status != AsyncOperationStatus.Succeeded) log.Warning($"FANATIVE catalog {set}: FAILED {h.OperationException?.Message}");
-                        else log.Msg($"FANATIVE catalog {set}: loaded");
+                        else
+                        {
+                            var list = Path.Combine(NativeDir, set, "addresses.txt"); int n = 0;
+                            if (File.Exists(list)) foreach (var l in File.ReadAllLines(list)) { var a = l.Trim(); if (a.EndsWith("_armory")) { armory[a[..^7].Replace('/', '_')] = a; n++; } }
+                            log.Msg($"FANATIVE catalog {set}: loaded; {n} Armory-only model(s)");
+                        }
                     if (mapMode) { StartMap(); step = Step.Prefabs; break; }
                     StartEffects(); step = Step.Effects;
                     break;
