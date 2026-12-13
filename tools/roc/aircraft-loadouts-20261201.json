@@ -11,9 +11,9 @@
         {
           "name": "Light CAP",
           "stores": {
-            "AIM-9": 4,
-            "AIM-7": 2
-          }
+            "AIM-9": 6
+          },
+          "source": "Tim Gery 13 Dec 17:1x UTC (#roc): \"Change the F-16A's Light CAP loadout to 6x AIM-9.\" (was 4x AIM-9, 2x AIM-7)"
         },
         {
           "name": "Heavy CAP",
