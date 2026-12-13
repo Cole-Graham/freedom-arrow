@@ -59,7 +59,7 @@ CARDS = {
     'ROC Mech. Riflemen T112': ('ROC Riflemen T112', 57, 'Mech. Riflemen', 60),
     'ROC Mech. Riflemen': ('ROC Riflemen', 57, 'Mech. Riflemen', 60),   # Tim Gery 9 Dec 06:5x: T112 squad is the standard, 50 -> 60 (the T112 loadout price). Tim Gery 2 Dec (#roc): card names "ROC Riflemen" / "ROC Marines" (keys kept so IDs stay)
     'ROC Reserve Marine': ('Reserve Marine', 407, 'Reserve Marines', 45),
-    'ROC Reserver': ('Reserver', 407, 'Reserve Marines', 35),   # Tim Gery 9 Dec 15:1x (#roc): 45 -> 40; 13 Dec 16:2x UTC (#roc): 40 -> 35
+    'ROC Reserver': ('Reserver', 407, 'Reserve Marines', 45),   # Tim Gery 9 Dec 15:1x (#roc): 45 -> 40; 13 Dec 16:2x UTC (#roc): 40 -> 35; 17:4x: 35 -> 45
     'ROC Reserver Kestrel': ('Reserver Kestrel', 407, 'Reserve Marines', 50),
     'ROC SF Scout': ('Reserve Scout', 65, 'Cavalry Scouts', 25),   # Tim Gery 30 Nov 02:3x: 35 points; 9 Dec 15:1x (#roc): 35 -> 25   # Tim Gery 30 Nov 02:2x (#roc): "Convert SF Scout to Reserve Scout" (key kept so IDs stay)
     'ROC SF Section': ('SF Section', 276, 'Pararescue', 75),   # Tim Gery 3 Dec 01:0x (#roc): cost 100 -> 70; 5 Dec 06:4x: 'SF Section cost changed to 75 points'
@@ -384,7 +384,7 @@ def apply(t, g, ok, rec):
            and t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() == 'Kestrel-1'}
     _k1v = [(t['AmmunitionsJson'][i]['MinimalRange'], t['AmmunitionsJson'][i]['GroundRange'], t['AmmunitionsJson'][i]['LowAltRange'], t['AmmunitionsJson'][i]['TargetType']) for i in _k1]
     ok(len(_k1) == 1 and _k1v == [(10.0, 200.0, 75.0, 47)], ('Kestrel-1 20-400 m ground, 20-150 m helicopters, infantry target (Tim 9 Dec)', _k1v))
-    ok([U[res[c]['unit']]['Cost'] for c in ('ROC SF Scout', 'ROC Reserver')] == [25, 35], ('Reserve Scout 25 (Tim 9 Dec), Reserver 35 (Tim 13 Dec)', [U[res[c]['unit']]['Cost'] for c in ('ROC SF Scout', 'ROC Reserver')]))
+    ok([U[res[c]['unit']]['Cost'] for c in ('ROC SF Scout', 'ROC Reserver')] == [25, 45], ('Reserve Scout 25 (Tim 9 Dec), Reserver 45 (Tim 13 Dec 17:4x)', [U[res[c]['unit']]['Cost'] for c in ('ROC SF Scout', 'ROC Reserver')]))
     ok([U[res[c]['unit']]['Cost'] for c in ('ROC Marine', 'ROC Marine AT')] == [70, 75], ('Marine 70, Marine AT 75 (Tim 13 Dec)', [U[res[c]['unit']]['Cost'] for c in ('ROC Marine', 'ROC Marine AT')]))
     _W = t['WeaponsJson']; _tw = res['ROC TOW-2A Team']['unit']; _twm = sorted((_W[m['PrimaryWeaponId']]['HUDName'].strip(), m['ModelFileName']) for m in rows('SquadMembersJson', UnitId=_tw))
     _twq = {_W[r['WeaponId']]['HUDName'].strip(): r['Quantity'] for r in rows('WeaponAmmunitionsJson', UnitId=_tw)}
@@ -957,8 +957,9 @@ SQUADS = {
     # points": the base card now carries the Kestrel loadout (was 3 M72A3 LAW) at its 45; the loadout slot goes (LOADOUT_OFF).
     # Tim Gery 9 Dec 15:0x (#roc): "Removed two T85 grenade launchers from the Reserve loadout": T85 3 -> 1 (48 rounds, as before a man). The
     # off-deck Kestrel swap unit is kept the same. Reserve T75 at 0.6 a second: its own weapon copy, tools/roc/rifle_damage_1209.py.
-    'ROC Reserver': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 1)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 48}),
-    'ROC Reserver Kestrel': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 1)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 48}),
+    # Tim Gery 13 Dec 17:4x UTC (#roc): "Added 2 T85 grenade launchers to the Reserver": T85 1 -> 3 (48 rounds a launcher, as before), on T65K2 men 4-6.
+    'ROC Reserver': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 144}),
+    'ROC Reserver Kestrel': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 144}),
     # ROC checklist 30 Nov: "SF scout change loadout to Scout (something simple)": rifles only (was 1 Javelin, 3 rounds)
     # Tim Gery 30 Nov 02:2x (#roc): "Convert SF Scout to Reserve Scout: 3 personnel, 3 T65K2 rifles, 3 M72A3 LAWs" (T65K2 600 rounds a man, as the Reserver)
     # Tim Gery 30 Nov 21:2x (#roc): "The ROC Reserve Scout's M72A3 has been changed to the Kestrel-1" (same 3 carriers, 1 round each)

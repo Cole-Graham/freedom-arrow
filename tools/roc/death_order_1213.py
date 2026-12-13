@@ -4,7 +4,7 @@ with other weapons"; 17:3x "A X"). SquadMembers.DeathPriority: the alive soldier
 A: a rifleman is any man whose main gun is a rifle (RIFLES), with or without an extra weapon. Riflemen with no extra weapon are picked first,
 then riflemen with one, in squad order. X: those two get 3; everyone else gets 2 (random among themselves). A squad with one rifleman gives him 3.\nPICK / LAST_GUNS: Tim's 17:4x per-squad corrections (Riflemen, Frogmen CQC, Frogmen Fire Support; Mobile AT Task Force crews last at 1).
 Every ROC infantry unit (cards and loadout swap units, unit IDs 5000-5999). Changes DeathPriority only; adds no rows. Runs after every other ROC row."""
-RIFLES = {'T91', 'T91K1', 'T91 CQC', 'T-112', 'T65K2', 'M4A1'}
+RIFLES = {'T91', 'T91K1', 'T91 CQC', 'T-112', 'T65K2', 'T65K2 (Reserve)', 'M4A1'}
 FIRST, REST, LAST = 3, 2, 1
 # Tim Gery 13 Dec 17:4x UTC (#roc) picks per squad (card HUD name): the two first casualties as (main gun, extra) in pick order, and the guns
 # whose men die last ("Operators of the TOW-2A and Mk 19 ... will be the last ones to die").
