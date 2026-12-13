@@ -413,7 +413,8 @@ def apply(t, g, ok, rec):
     ok(sorted(p for p, _ in _ak) == ['T75 SFAW'] * 2 + ['T91 CQC'] * 5 and sorted(x for _, x in _ak) == sorted(['M1014'] * 2 + ['M72A10 LAW'] * 4 + ['Flashbang'])
        and _akq.get('M72A10 LAW') == 1, ('ASSC 5 T91 CQC, 2 T75 SFAW, 2 M1014, 4 LAW, 1 flashbang (Tim 9 Dec)', _ak, _akq))
     _asx = sorted(_W[m['SpecialWeaponId']]['HUDName'].strip() for m in rows('SquadMembersJson', UnitId=res['ROC ASSC Stand-off']['unit']) if m['SpecialWeaponId'])
-    ok(_as == ['T75 SFAW'] * 3 + ['T91K1'] * 4 and _asx == ['Javelin', 'MGL-140', 'MGL-140'], ('ASSC Stand-off 4 T91K1 / 3 T75 SFAW + 2 MGL-140, 1 FGM-148 (Tim 9 Dec)', _as, _asx))
+    ok(_as == ['REPR-20'] * 2 + ['T75 SFAW'] * 2 + ['T91K1'] * 3 and _asx == ['Javelin', 'M203', 'M203'],
+       ('ASSC Stand-off 3 T91K1 / 2 T75 SFAW / 2 REPR-20 + 2 M203 (M320 later), 1 FGM-148 (Tim 13 Dec)', _as, _asx))
     ok(all(U[u]['DisplayInArmory'] for u in transport_only), 'CM-21/32/33/34 and AAV7 remain visible transport units')
     ok(not any(r and r.get('UnitId') in transport_only for r in SA.values()), 'CM-21/CM-32 absent from VEH cards')
     for u in transport_only:
@@ -993,8 +994,11 @@ SQUADS = {
     # (still 7 men; 480 / 100 a man as before); the FGM-148 (Javelin) man and its 2 rounds unchanged.
     # Tim Gery 9 Dec 14:5x (#roc): "ASSC Standoff Equipment Change: T91K1 x 4, T75SFAW x 3, MGL140 x 2, FGM148 x 1": REPR-20 x2 go;
     # 7 main guns (4 T91K1, 3 T75 SFAW), extras on men 1-3: 2 MGL-140 (120 a man, as the Riflemen), 1 Javelin (2 rounds). Price 80 kept.
-    'ROC ASSC Stand-off': (7, 8, [('T91K1', 4), ('T75 SFAW', 3)], [('MGL-140', 2), ('Javelin', 1)],
-                           {'T91K1': 1920, 'T75 SFAW': 3600, 'MGL-140': 240, 'Javelin': 2}),
+    # Tim Gery 13 Dec 16:1x UTC (#roc): "ASSC Stand-off Equipment Configuration: 3x T91K1, 2x T75 SFAW, 2x REPR-20, 2x M320, 1x FGM-148 (2 ammo)":
+    # MGL-140 x2 go; 7 main guns (3 T91K1, 2 T75 SFAW, 2 REPR-20; 480 / 1200 / 100 a man as before); extras on the T91K1 men: 2 M320 (here the
+    # vanilla M203 58, 48 rounds a man as the ROC Marine; tools/roc/assc_standoff_m320_1213.py swaps it to the ROC M320 copy) and the Javelin (2).
+    'ROC ASSC Stand-off': (7, 8, [('T91K1', 3), ('T75 SFAW', 2), ('REPR-20', 2)], [('M203', 2), ('Javelin', 1)],
+                           {'T91K1': 1440, 'T75 SFAW': 2400, 'REPR-20': 200, 'M203': 96, 'Javelin': 2}),
 }
 
 

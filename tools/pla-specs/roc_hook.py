@@ -88,6 +88,9 @@ def apply(t,g,ok,rec,recheck,version):
             # ROC Marine / Marine AT: T85 -> M320 under-barrel grenade launcher (Tim Gery 10 Dec 07:0x #roc): tools/roc/marine_m320_1210.py.
             _mm=importlib.util.spec_from_file_location('roc_marine_m320',ROC.with_name('marine_m320_1210.py'));mm=importlib.util.module_from_spec(_mm);_mm.loader.exec_module(mm)
             print('ROC MARINE M320 1210',mm.apply(t,g,ok,rec))
+            # ASSC Stand-off: its 2 M203 -> the ROC M320 copy (Tim Gery 13 Dec 16:1x UTC #roc): tools/roc/assc_standoff_m320_1213.py.
+            _sm=importlib.util.spec_from_file_location('roc_assc_m320',ROC.with_name('assc_standoff_m320_1213.py'));sm_=importlib.util.module_from_spec(_sm);_sm.loader.exec_module(sm_)
+            print('ROC ASSC STAND-OFF M320 1213',sm_.apply(t,g,ok,rec))
             # CM-33 T74-primary swap (ef8ef1f4) removed: Tim Gery 10 Dec 20:5x #roc asked for T91 primary, T74 secondary again (the base priorities).
             # Guard: on the CM-33 station the T91 keeps the lower WeaponPriority (the game's active gun).
             _tw=[r for r in t['TurretWeaponsJson'].values() if r and r['TurretId']==2900030];_pr={t['WeaponsJson'][r['WeaponId']]['HUDName'].strip():r['WeaponPriority'] for r in _tw}
