@@ -22,7 +22,7 @@ public static class BuildRocNative {
     // players download only changed models. Changed assets are written into the existing asset (same GUID), never replaced.
     // Input record: Assets/FA/<SET>/inputs.tsv (key, MD5): one line per unit/turret address and per texture ("fat:" + asset path).
     // Raise BUILDER when this file's output changes on purpose: every unit is then rebuilt once.
-    const string BUILDER = "2026-12-12.1";   // the CRC setting changes only the catalog, not the bundles: not raised
+    const string BUILDER = "2026-12-13.1";   // 13 Dec: Armory model out of the battle address (armory split) + track renderers kept empty
     static string INPUTS => OUT + "/inputs.tsv";
     static Dictionary<string, string> inputs = new();
     // FA_SEED=1, once per set folder built before inputs.tsv existed (the 0.9.13 release sets): an address or texture with no record and an
@@ -172,9 +172,25 @@ public static class BuildRocNative {
         var kr = string.IsNullOrEmpty(keep) ? null : new System.Text.RegularExpressions.Regex(keep, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         bool Kept(Transform t) { if (kr == null) return false; for (var x = t; x != null && x != go.transform; x = x.parent) if (kr.IsMatch(x.name)) return true; return false; }
         foreach (var t in go.GetComponentsInChildren<Transform>(true).Where(t => t.name.StartsWith("(POLY FEW)")).ToList()) UnityEngine.Object.DestroyImmediate(t.gameObject);
+        // 13 Dec 2026 (Lateralus: 0.9.13 freezes, user log: NullReferenceException at Tracks.cs:34 every frame): the game's track animation
+        // (BoneContainer _traks Left/Right/Extra1/Extra2) scrolls the material of the renderer on those track objects. Removing that renderer
+        // left the animation without a material. The renderer stays, empty (no mesh) and switched off, so it draws nothing and the material is there.
+        var trackObjs = new HashSet<Transform>();
+        foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>(true)) {
+            if (mb == null) continue;
+            var it = new SerializedObject(mb).GetIterator();
+            while (it.Next(true))
+                if (it.propertyType == SerializedPropertyType.ObjectReference && it.propertyPath.Contains("_traks.") && it.objectReferenceValue is Transform tt) trackObjs.Add(tt);
+        }
+        int trackKept = 0;
         foreach (var r in go.GetComponentsInChildren<Renderer>(true).Where(r => (r is MeshRenderer || r is SkinnedMeshRenderer) && !Kept(r.transform)).ToList()) {
+            if (trackObjs.Contains(r.transform)) {
+                if (r is SkinnedMeshRenderer sk) sk.sharedMesh = null; else { var tmf = r.GetComponent<MeshFilter>(); if (tmf) tmf.sharedMesh = null; }
+                r.enabled = false; trackKept++; continue;
+            }
             var mf = r.GetComponent<MeshFilter>(); UnityEngine.Object.DestroyImmediate(r); if (mf) UnityEngine.Object.DestroyImmediate(mf);
         }
+        if (trackKept > 0) Debug.Log($"FANATIVE {go.name}: {trackKept} track renderer(s) kept empty and off (track animation material)");
         int cleared = 0;
         foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>(true)) {
             if (mb == null) continue;
@@ -247,8 +263,68 @@ public static class BuildRocNative {
                 var was = h.InverseTransformPoint(t.position);
                 t.position = h.TransformPoint(new Vector3(Mathf.Abs(u.dustPoint[0]) * (was.x < 0 ? -1f : 1f), u.dustPoint[1], u.dustPoint[2]));
             }
+        if (!u.flat && !u.armoryOnly) AttachToBones(go, h, u.address);
         SetRootRenderers(go, levels.SelectMany(x => x).ToArray());
         return Save(go, u.address);
+    }
+
+    // 13 Dec 2026 (Lateralus, 0.9.13b: "the plan has to restore the most important animations while still using the native models ... turrets
+    // turning, and firing effects ... The custom animations are low priority, we can just remove them for now"): parts go onto the stand-in's
+    // bones when the model is built, so the game itself turns turrets, raises guns and recoils barrels, and the muzzle and firing effects on
+    // those bones move with our model.
+    // - A plain part (FAM_<bone>) goes onto the bone of that name, keeping its world pose, as FAModels' AttachNative did at every spawn.
+    // - A gun part of the animation pack (FAG|<pitch bone path>|<trunnion x,y,z>,<ring x,y,z>[,...]|<follow bone>, FAUnitAnimationPivots 1.2.8
+    //   GunPivot): the pitch bone's origin moves to our trunnion and its turret bone's origin to our turret ring (their children keep their world
+    //   pose), so the game turns and raises them about our model's own axes. The part then goes onto the follow bone (turret_*, weapon_*,
+    //   recoil_*), or the pitch bone when that name is not under the turret.
+    // - Every other tagged part (wheels FAWR, hatches, launchers, radars, ...) stays where it is: custom animations are off for now.
+    static void AttachToBones(GameObject go, Transform holder, string addr) {
+        Transform FindBone(Transform t, string name) {
+            if (t == holder) return null;
+            if (t.name == name) return t;
+            for (int i = 0; i < t.childCount; i++) { var r = FindBone(t.GetChild(i), name); if (r != null) return r; }
+            return null;
+        }
+        Transform YawParent(Transform pitch) {
+            for (var t = pitch.parent; t != null; t = t.parent)
+                if (t.name.StartsWith("turret_", StringComparison.OrdinalIgnoreCase) && t.name.Length > 7 && char.IsDigit(t.name[7])) return t;
+            return pitch.parent;
+        }
+        var origin = new Dictionary<Transform, Vector3>();
+        void MoveOrigin(Transform b, Vector3 world) {
+            if (origin.ContainsKey(b)) return;
+            origin[b] = world;
+            var kids = Enumerable.Range(0, b.childCount).Select(i => b.GetChild(i)).Select(c => (c, c.position, c.rotation)).ToList();
+            b.position = world;
+            foreach (var (c, p, r) in kids) { c.position = p; c.rotation = r; }
+        }
+        Vector3 V3(string[] f, int at) => new Vector3(float.Parse(f[at], System.Globalization.CultureInfo.InvariantCulture),
+            float.Parse(f[at + 1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(f[at + 2], System.Globalization.CultureInfo.InvariantCulture));
+        int moved = 0, guns = 0, kept = 0; var miss = new SortedSet<string>();
+        foreach (var part in Enumerable.Range(0, holder.childCount).Select(i => holder.GetChild(i)).ToList()) {
+            if (!part.name.StartsWith("FAM_")) continue;
+            var name = System.Text.RegularExpressions.Regex.Replace(part.name.Substring(4), @"_L\d+$", "");
+            if (name == "root") continue;
+            if (name.StartsWith("FAG|")) {
+                var f = name.Split('|');
+                if (f.Length != 4) { kept++; miss.Add(name.Length > 40 ? name[..40] : name); continue; }
+                var path = f[1].Contains(';') ? f[1][(f[1].IndexOf(';') + 1)..] : f[1];
+                var nums = f[2].Split(','); var target = f[3].Split('~')[0].TrimStart('@');
+                var pitch = go.transform.Find(path);
+                if (pitch == null || nums.Length < 6) { kept++; miss.Add(path); continue; }
+                var yaw = YawParent(pitch);
+                MoveOrigin(yaw, go.transform.TransformPoint(V3(nums, 3)));
+                MoveOrigin(pitch, go.transform.TransformPoint(V3(nums, 0)));
+                var onto = (yaw != null ? FindBone(yaw, target) : null) ?? pitch;
+                part.SetParent(onto, true); guns++;
+                continue;
+            }
+            if (name.Contains('|')) { kept++; continue; }   // other animation-pack parts: custom animations off
+            var b = FindBone(go.transform, name);
+            if (b == null) { kept++; miss.Add(name); continue; }
+            part.SetParent(b, true); moved++;
+        }
+        Debug.Log($"FANATIVE {addr}: {moved} part(s) on their bones, {guns} gun/turret part(s) on the game's turret and gun bones ({origin.Count} bone origin(s) moved to our axes), {kept} left static{(miss.Count > 0 ? " (" + string.Join(", ", miss.Take(8)) + ")" : "")}");
     }
     // flat (9 Dec, Osama: "Just build it and ignore the animations. We will add it back in later"): every part of the file, animated ones
     // (FAG/FAWR/FAA tags) included, is built at its rest position under one FAM_root part, so the model is static and nothing moves.

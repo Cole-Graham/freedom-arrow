@@ -21,7 +21,7 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
-[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.3.0", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.3.1", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 
 namespace FANative;
@@ -78,11 +78,49 @@ public class Mod : MelonMod
         try
         {
             HarmonyInstance.Patch(m, postfix: new HarmonyMethod(typeof(Mod).GetMethod(nameof(AfterInject), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            log.Msg("FANATIVE installed 0.3.0: catalogs + effects by name at the menu; hook installed: postfix on " +
+            log.Msg("FANATIVE installed 0.3.1: catalogs + effects by name at the menu; hook installed: postfix on " +
                     "BrokenArrow.Client.Ecs.Spawn.UnitModelBuilder.InjectWeaponSettings(GameObject, SettingsService) (runs for every new unit model; acts only on FA native models)");
         }
         catch (Exception ex) { log.Error($"FANATIVE hook FAILED on UnitModelBuilder.InjectWeaponSettings: {ex.Message}"); }
         log.Msg("FANATIVE Armory swap: in Hangar_Scene only, from the InjectWeaponSettings postfix; units with an _armory address get their Armory model (battle: never)");
+        // 0.3.1 track guard (Lateralus 13 Dec 2026: "go on ... tracks.move guard"; 0.9.13 user log: NullReferenceException at Tracks.cs:34 about
+        // once a frame, battle clock frozen up to 159 s). The game's track animation scrolls the material of the renderer on each track object.
+        // A unit whose track object has no renderer gets its track scrolling skipped instead of an error every frame; every other unit runs the
+        // game's code unchanged.
+        var tm = AccessTools.Method(typeof(Il2CppBrokenArrow.Client.Ecs.Animations.Tracks), "Move");
+        if (tm == null) log.Error("FANATIVE track guard FAILED: Tracks.Move not found");
+        else
+            try
+            {
+                HarmonyInstance.Patch(tm, prefix: new HarmonyMethod(typeof(Mod).GetMethod(nameof(TracksPrefix), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
+                log.Msg("FANATIVE track guard installed: prefix on BrokenArrow.Client.Ecs.Animations.Tracks.Move(float, float, float, float) (runs for every moving tracked unit, vanilla included; skips only a unit whose track object has no renderer)");
+            }
+            catch (Exception ex) { log.Error($"FANATIVE track guard FAILED on Tracks.Move: {ex.Message}"); }
+    }
+
+    // Track guard state per Tracks object: can its track objects be animated; re-checked every 5 s (objects can be replaced).
+    static readonly Dictionary<IntPtr, (bool ok, float at)> trackState = new();
+    static bool tracksOff; static int trackChecks, trackSkips;
+    static bool TrackOk(Transform t) => t == null || t.GetComponent<Renderer>() != null;
+    static bool TracksPrefix(Il2CppBrokenArrow.Client.Ecs.Animations.Tracks __instance)
+    {
+        if (tracksOff || __instance == null) return true;
+        try
+        {
+            var now = Time.realtimeSinceStartup; var key = __instance.Pointer;
+            if (trackState.TryGetValue(key, out var st) && now - st.at < 5f) return st.ok;
+            var l = __instance.Left; var r = __instance.Right;
+            bool ok = TrackOk(l) && TrackOk(r) && TrackOk(__instance.Extra1) && TrackOk(__instance.Extra2);
+            if (trackState.Count > 4096) trackState.Clear();
+            trackState[key] = (ok, now);
+            var unit = l != null ? l.root.name : r != null ? r.root.name : "unknown unit";
+            if (++trackChecks <= 3) log.Msg($"FANATIVE track guard: checked {unit}: track objects {(ok ? "ok" : "without renderer")}");
+            if (!ok && ++trackSkips <= 20)
+                log.Warning($"FANATIVE track guard: {unit}: track object without renderer (Left {(l == null ? "none" : l.name + (TrackOk(l) ? "" : " NO RENDERER"))}, " +
+                            $"Right {(r == null ? "none" : r.name + (TrackOk(r) ? "" : " NO RENDERER"))}): track scrolling skipped");
+            return ok;
+        }
+        catch (Exception ex) { tracksOff = true; log.Error($"FANATIVE track guard first error, turned off (the game's track code runs unguarded): {ex}"); return true; }
     }
 
     // Addressables is set up by the game during its first scene; start a few seconds after the main menu scene is up.
@@ -166,6 +204,10 @@ public class Mod : MelonMod
             if (oldH == null || newH == null) { UnityEngine.Object.Destroy(src); if (++armoryActs <= 10) log.Warning($"FANATIVE Armory swap: {a}: no FAM_holder; battle model kept"); continue; }
             int layer = root.layer; foreach (var r in oldH.GetComponentsInChildren<Renderer>(true)) { layer = r.gameObject.layer; break; }
             newH.SetParent(oldH.parent, false);
+            // 0.3.1: battle parts that the native build put on the turret/gun bones (BuildRocNative.AttachToBones) are not under the holder.
+            int onBones = 0;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name.StartsWith("FAM_") && !t.IsChildOf(newH) && !t.IsChildOf(oldH) && t.parent != null && !t.parent.name.StartsWith("FAM_")) { UnityEngine.Object.Destroy(t.gameObject); onBones++; }
             UnityEngine.Object.Destroy(oldH.gameObject); UnityEngine.Object.Destroy(src);
             var rs = newH.GetComponentsInChildren<Renderer>(true); int mats = 0;
             lit ??= Shader.Find("HDRP/Lit");
@@ -181,7 +223,7 @@ public class Mod : MelonMod
             var lg = root.GetComponent<LODGroup>(); if (lg != null) lg.enabled = false;   // one level now: always drawn
             var upr = root.GetComponent<Il2CppBrokenArrow.Client.Ecs.Spawn.UnitPrefabRoot>();
             if (upr != null && upr.Renderers != null) { upr.Renderers.Clear(); foreach (var r in rs) upr.Renderers.Add(r); }
-            if (++armoryActs <= 5) log.Msg($"FANATIVE Armory swap: {root.name} -> {a}: {rs.Length} renderer(s), {mats} material(s) put on HDRP/Lit, game renderer list {(upr != null ? "updated" : "not found")}");
+            if (++armoryActs <= 5) log.Msg($"FANATIVE Armory swap: {root.name} -> {a}: {rs.Length} renderer(s), {mats} material(s) put on HDRP/Lit, {onBones} battle part(s) on bones removed, game renderer list {(upr != null ? "updated" : "not found")}");
         }
     }
 

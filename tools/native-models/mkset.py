@@ -10,7 +10,7 @@ A=H+'/rip-all/ExportedProject/Assets';D=H+'/in/'+low;os.makedirs(D,exist_ok=True
 plain=lambda u:u['bones']==['root'] and '_faa_' not in json.dumps(u['entry']) and not u['entry'].get('variants')
 # PLA2/USRU2 (9 Dec, Osama: "Just build it and ignore the animations"): the models with moving parts, built static (flat=True).
 # Models with loadout variants stay on FAModels: a native model has no per-option swap.
-ANIM=SET.endswith('2');pla=SET.startswith('PLA')
+ANIM=SET.endswith('2');pla=SET.startswith('PLA')   # 13 Dec (Lateralus 0.9.13b): PLA2/USRU2 no longer flat: parts go on their bones (BuildRocNative.AttachToBones)
 pick=(lambda u:not plain(u) and not u['entry'].get('variants')) if ANIM else plain
 U=[u for u in json.load(open(H+'/pla-units.json')) if pick(u) and (u['name'].startswith('PLA ')==pla)]
 idx={}
@@ -72,7 +72,7 @@ for u in U:
             if t:
                 for suf in ('','_n','_mask'):link(t[:-4]+suf+'.fat')
     c=dict(name=u['name'],unit=u['unit'],slug=slug(u['name']),address='FA/'+SET+'/'+slug(u['name']),body='Assets/Rip/'+b,fams=fams,
-        yaw=e.get('yaw',0),scale=e.get('scale',1),offset=e.get('offset',[0,0,0]),dustPoint=e.get('dustPoint',[]),turrets=[],holder=True,flat=ANIM,armory=False,keep=e.get('keep',''))
+        yaw=e.get('yaw',0),scale=e.get('scale',1),offset=e.get('offset',[0,0,0]),dustPoint=e.get('dustPoint',[]),turrets=[],holder=True,flat=False,armory=False,keep=e.get('keep',''))
     cfg.append(c)
     if arm:cfg.append({**c,'slug':c['slug']+'_armory','address':c['address']+'_armory','fams':[e['file']],'armoryOnly':True})
 json.dump(dict(units=cfg),open(H+'/'+low+'-config.json','w'),indent=1)
