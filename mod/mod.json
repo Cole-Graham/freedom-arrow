@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.14-dev.1",
+  "version": "0.9.14-dev.2",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.14-dev.1: first 0.9.14 development build: gameplay as 0.9.13; native models from the new repeatable set builder; deterministic DLLs. Needs Freedom Arrow — Models and Music 0.2.168.",
+  "description": "Freedom Arrow 0.9.14-dev.2: second 0.9.14 development build: ROC infantry faces resized (Shawn); no-change test of the native set builder and DLLs. Needs Freedom Arrow — Models and Music 0.2.169.",
   "repo": "Cole-Graham/freedom-arrow"
 }
