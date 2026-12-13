@@ -481,6 +481,9 @@ def apply(t, g, ok, rec):
     ma_ = g.add('AmmunitionsJson', t['AmmunitionsJson'][295], {'Name': 'ROC M39A2 20x102mm', **M39_AMMO})
     for r in m39: g.put('WeaponAmmunitionsJson', r['Id'], {'AmmunitionId': ma_})
     res['ROC F-5F']['m39_ammo'] = {'id': ma_, 'rows': len(m39), **M39_AMMO}
+    _mw = t['WeaponsJson'][m39[0]['WeaponId']]; _mr = 100 / (4 * 1.0 + 95 * _mw['TimeBetweenShotsInBurst'])   # real rounds a second (no reload)
+    ok(abs(t['AmmunitionsJson'][ma_]['Damage'] * _mr - 6.4) < 0.005 and t['AmmunitionsJson'][295]['Damage'] == 2.25,
+       ('M39A2 6.4 damage a second (Tim 13 Dec); round 295 unchanged', t['AmmunitionsJson'][ma_]['Damage'], round(_mr, 4)))
     k91 = [w for w in t['WeaponsJson'].values() if w and w.get('HUDName', '').strip() == 'T91K1' and w['Id'] >= 2900000]
     rate = lambda w: 60 * w['MagazineSize'] / ((w['MagazineSize'] - 1) * w['TimeBetweenBurstsMin'] + w['MagazineReloadTimeMin'])
     _hx = lambda w: {(A_['HUDMultiplier'] or 1, A_['Damage']) for r in t['WeaponAmmunitionsJson'].values() if r and r['WeaponId'] == w['Id'] for A_ in [t['AmmunitionsJson'][r['AmmunitionId']]]}
@@ -1119,7 +1122,9 @@ FUEL_SET = {'ROC Mirage 2000-5': {'Base': {'LoiteringTime': 360.0}}}
 # Tim Gery 10 Dec 02:4x (#roc): "The rate of fire for the M39A2 cannon has been changed to 1500": cycle = 60 x 10 x 100 / 1500 = 40 s =
 # 4 x 1.0 + 95 x gap -> gap 0.378947 s (60,000 / (4 + 95 x 0.378947) = 1,500.0/min). Bursts of 20, 0.8-1.2 s between bursts, unchanged.
 M39_SHOT_GAP = 0.378947
-M39_AMMO = {'TargetType': 31}
+# Tim Gery 13 Dec 17:0x UTC (#roc): "Adjusted the M39A2's damage to 6.4/s": DPS = damage x real rate; real rate = card 1,500/min / HUDMultiplier 10
+# = 150 rounds/min = 2.5/s -> Damage 6.4 / 2.5 = 2.56 (the FA 20x102 mm round 295 has 2.25 = 5.625/s; vanilla 1.25). Own round only; the other 25 aircraft keep 295.
+M39_AMMO = {'TargetType': 31, 'Damage': 2.56}
 # Tim Gery 2 Dec 21:2x (#roc): "Add 250 kg of vehicle supplies to the CM32 and CM33", then "What I'm looking for is on-board resupply - something
 # like the CM34". The CM-34 resupplies through ability slot 3 = vanilla row 109 'Supply Light' (250 points; Full Load slot options). The CM-32 /
 # CM-33 armour-slot options leave slot 3 empty, so they set it to the same row (ability-row reuse), and their unit list carries 109 instead of 108.
