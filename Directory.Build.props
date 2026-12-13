@@ -1,0 +1,12 @@
+<Project>
+  <!-- Lateralus 12 Dec 2026 (thread Lateralus4): the same source must give the same DLL bytes. Build 512 (0.9.13) rebuilt FAModels.dll and
+       FAMusic.dll from unchanged source, but the .NET SDK wrote the git commit into the version text ("0.3.29+<commit>"), so the bytes
+       differed from rc.1 and the packager made a new Models & music. SourceLink also wrote the commit into the PDB, whose ID is part of the DLL. Projects under thirdparty-tools keep their own Directory.Build.props. -->
+  <PropertyGroup>
+    <Deterministic>true</Deterministic>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <EnableSourceLink>false</EnableSourceLink>
+    <PathMap>$(MSBuildThisFileDirectory)=/freedom-arrow/</PathMap>
+  </PropertyGroup>
+</Project>
