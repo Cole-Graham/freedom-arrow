@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- PvE AI plan Part 0.1 (Lateralus 12 Dec 2026): run the shipping PvE AI Lua in MoonSharp, the interpreter the game uses, on the toolkit's
+       simulated battle, and time it. No game, no Vengeance. -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup><PackageReference Include="MoonSharp" Version="2.0.0" /></ItemGroup>
+</Project>

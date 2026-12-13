@@ -11,7 +11,7 @@ Answered by the dev.41 player logs: an empty, locked Bravo slot is not a player 
 and stood idle. Hence the bot slots. Still untested: that the online bot slots start with 1-3 humans. The Skirmish flavor (offline
 test) has bots as in every FA Skirmish flavor; offline, LocalSkirmish may swap the units spawned for a bot that has an AI deck (BALocalSkirmish.dll is carried unchanged).
 """
-import copy, json, os, shutil, tempfile, uuid
+import copy, json, os, re, shutil, tempfile, uuid
 from pathlib import Path
 import common as C
 import dead_center_1v1, highway_2v2, dam_3v3, klaipeda_rift_1v1, chkalovsk_2v2, baltiisk_3v3, jelgavas_pils_1v1, dead_center_2v2, airport_4v4, daugavpils_3v3, ruda_forest_4v4
@@ -400,6 +400,11 @@ def ai_file(f):
         assert t.count(a)==1,('BrokenArrowAI roles changed: '+a[:40]);t=t.replace(a,b)
     return t
 TERRAIN=Path(__file__).resolve().parent/'pve_terrain'
+# MoonSharp 2.0 (the game's Lua) can leave a stale value in a local declared without a value ("local best, bd"): found 12 Dec 2026 with
+# the MoonSharp bench (tools/pve-ai-bench), where the toolkit's sim_world.lua picked up a leftover table {1, 2} as its "best" target on
+# its first combat pass. Standard Lua sets them to nil. Every such line in the AI chunks gets an explicit "= nil" (same meaning in Lua).
+_BARE_LOCAL=re.compile(r'^(\s*local [A-Za-z_]\w*(?:\s*,\s*[A-Za-z_]\w*)*)(\s*)(--.*)?$',re.M)
+def nil_locals(code):return _BARE_LOCAL.sub(lambda m:m.group(1)+' = nil'+(('  '+m.group(3)) if m.group(3) else ''),code)
 # Middle zones first (Osama 28 Nov 2026 16:2x PST: "preprogram each map AI to target the middle zones", "prioritize"). Each map's build bakes the
 # centre of each side's ground spawns; a zone the AI does not hold gets up to MIDDLE_BONUS points when it lies halfway between them (share of
 # the way from the AI's side 0.5), falling to 0 at 0.25 / 0.75 (zones near either side's spawns get none). A free zone scores 100.
@@ -421,6 +426,7 @@ def ai_code(scene,aggr=None,side=None):
            (f'FA_SIDES = {{ ai = {{ x = {side[0][0]:.1f}, z = {side[0][1]:.1f} }}, human = {{ x = {side[1][0]:.1f}, z = {side[1][1]:.1f} }}, middle = {MIDDLE_BONUS} }}'
             '   -- spawn centres: middle zones first (pve.py MIDDLE_BONUS)') if side else 'FA_SIDES = nil',
            'FA_SLICES = 3   -- per-unit decisions over 3 planning passes (28 Nov)',
+           'FA_FRAME_UNITS = 4   -- Part 1 (12 Dec): unit decisions per frame; a pass is spread over frames (0 = all in one frame)',
            'local FA_STATICS = {}\nfunction FA_STATIC(u, uid)\n  local s = uid ~= nil and FA_STATICS[uid]\n  if s then return s end\n'
            '  s = {}\n'
            '  local ok, v = pcall(function() return u.UnitRole end); s[1] = ok and v or nil\n'
@@ -536,6 +542,126 @@ def ai_code(scene,aggr=None,side=None):
         ("                if (BA.stats.unloads or 0) <= 3 then\n","                if (BA.stats.unloads or 0) <= 20 then\n"),
         ):
         assert code.count(a)==1,('BrokenArrowAI changed (28 Nov perf/unload): '+a[:50]);code=code.replace(a,b)
+    # PvE AI plan Part 1 (Lateralus 12 Dec 2026, thread Lateralus: "start implementing as much of the plan"): a planning pass no longer decides
+    # every unit in one frame. The pass's first frame does the census, the field, the objectives and the team plan; the per-unit decisions
+    # then run FA_FRAME_UNITS units per frame in the following frames (executeBot is called once per frame with only that frame's units).
+    # A unit is checked alive again in the frame it is decided (the census may be a few frames old; Lateralus's rule: no stale unit list for
+    # orders). Artillery runs in the first decision frame only. A new pass starts only after the last one is finished ("overrun" counted).
+    for a,b in (
+        ("  if BA.t < BA.nextPlan then return end\n  BA.nextPlan = BA.t + CFG.PLAN_INTERVAL\n  BA.faPass = (BA.faPass or 0) + 1\n",
+         "  if BA_FA_PVE and FA_FRAME_UNITS > 0 and BA.faWork ~= nil then\n"
+         "    FA_SLICE_STEP()\n"
+         "    return\n"
+         "  end\n"
+         "  if BA.t < BA.nextPlan then return end\n  BA.nextPlan = BA.t + CFG.PLAN_INTERVAL\n  BA.faPass = (BA.faPass or 0) + 1\n"),
+        ("      for _, bot in ipairs(teamBots) do\n        local okb, errb = pcall(function() executeBot(bot, threats, objs) end)\n",
+         "      if BA_FA_PVE and FA_FRAME_UNITS > 0 then\n"
+         "        BA.faNext = BA.faNext or {}\n"
+         "        for _, bot in ipairs(teamBots) do BA.faNext[#BA.faNext + 1] = { bot = bot, threats = threats, objs = objs } end\n"
+         "      end\n"
+         "      for _, bot in ipairs((BA_FA_PVE and FA_FRAME_UNITS > 0) and {} or teamBots) do\n"
+         "        local okb, errb = pcall(function() executeBot(bot, threats, objs) end)\n"),
+        ("    if BA.t >= BA.nextReport then\n",
+         "    if BA_FA_PVE and FA_FRAME_UNITS > 0 and BA.faNext ~= nil then\n"
+         "      -- the units this pass decides (FA_SLICES: the others keep their orders), FA_FRAME_UNITS per frame\n"
+         "      local sl, i = {}, 0\n"
+         "      for _, w in ipairs(BA.faNext) do\n"
+         "        for _, rec in ipairs(w.bot.units or {}) do\n"
+         "          if rec.uid ~= nil and (FA_SLICES <= 1 or BA.intent[rec.uid] == nil or (rec.uid % FA_SLICES) == (BA.faPass % FA_SLICES)) then\n"
+         "            sl[rec.uid] = math.floor(i / FA_FRAME_UNITS); i = i + 1\n"
+         "          end\n"
+         "        end\n"
+         "      end\n"
+         "      BA.faWork, BA.faNext, BA.faSliceOf, BA.faSlice = BA.faNext, nil, sl, 0\n"
+         "      BA.faSlices = math.max(1, math.ceil(i / FA_FRAME_UNITS))\n"
+         "    end\n"
+         "    if BA.t >= BA.nextReport then\n"),
+        ("      local why = needsWithdraw(rec)\n      if BA_FA_PVE and FA_SLICES > 1",
+         "      local why = needsWithdraw(rec)\n"
+         "      if BA_FA_PVE and BA.faSliceOf ~= nil and BA.faSliceOf[rec.uid] ~= BA.faSlice then\n"
+         "        -- Freedom Arrow: decided in another frame of this pass\n"
+         "      elseif BA_FA_PVE and BA.faSliceOf ~= nil and not alive(rec.u) then\n"
+         "        BA.stats.faGone = (BA.stats.faGone or 0) + 1   -- died since the census\n"
+         "      elseif BA_FA_PVE and FA_SLICES > 1"),
+        ("  runArtillery(bot, threats)\n",
+         "  if not (BA_FA_PVE and BA.faSlice ~= nil and BA.faSlice > 0) then runArtillery(bot, threats) end\n"),
+        ("function AiTick()\n",
+         "-- Freedom Arrow (PvE AI plan Part 1): one frame of a spread planning pass.\n"
+         "function FA_SLICE_STEP()\n"
+         "  for _, w in ipairs(BA.faWork) do\n"
+         "    local okb, errb = pcall(function() executeBot(w.bot, w.threats, w.objs) end)\n"
+         "    if not okb then\n"
+         "      BA.stats.errors = BA.stats.errors + 1\n"
+         "      if BA.stats.errors <= 5 then say(\"bot \" .. tostring(w.bot.uid) .. \" ERROR \" .. tostring(errb)) end\n"
+         "    end\n"
+         "  end\n"
+         "  BA.faSlice = BA.faSlice + 1\n"
+         "  if BA.faSlice >= BA.faSlices then\n"
+         "    BA.faWork, BA.faSliceOf, BA.faSlice = nil, nil, nil\n"
+         "    if BA.t > BA.nextPlan then BA.stats.faOverruns = (BA.stats.faOverruns or 0) + 1 end\n"
+         "  end\n"
+         "end\n\n"
+         "function AiTick()\n"),
+        ):
+        assert code.count(a)==1,('BrokenArrowAI changed (Part 1 frames): '+a[:50]);code=code.replace(a,b)
+    # Part 1 item 5: the influence field is rebuilt over several frames into new tables (FIELD_FRAME_UNITS units, FIELD_FRAME_CELLS
+    # cleared cells per frame) and swapped in only when complete, so decisions never read a half-built field. The first build of the match
+    # stays in one frame. Same stamps, same order, same arithmetic as F.rebuild.
+    for a,b in (
+        ("  F.built = (F.built or 0) + 1\nend\n",
+         "  F.built = (F.built or 0) + 1\nend\n\n"
+         "-- Freedom Arrow (PvE AI plan Part 1): the same rebuild spread over frames, into new tables swapped in at the end.\n"
+         "FIELD_FRAME_UNITS, FIELD_FRAME_CELLS = 12, 2048\n"
+         "function F.faBegin(units, n)\n"
+         "  if not F.ready or F.built == nil then F.rebuild(units, n); F.faJob = nil; return end\n"
+         "  F.faJob = { units = units, n = n, i = 0, c = 0, t = {}, a = {}, v = {}, f = {} }\n"
+         "end\n"
+         "function F.faStep()\n"
+         "  local j = F.faJob\n"
+         "  if j == nil then return end\n"
+         "  local cells = F.w * F.h\n"
+         "  if j.c < cells then\n"
+         "    local c1 = math.min(cells, j.c + FIELD_FRAME_CELLS)\n"
+         "    local t, a, v, f = j.t, j.a, j.v, j.f\n"
+         "    for i = j.c + 1, c1 do t[i], a[i], v[i], f[i] = 0, 0, 0, 0 end\n"
+         "    j.c = c1\n"
+         "    return\n"
+         "  end\n"
+         "  if j.i == 0 then F.faStamped = 0 end\n"
+         "  local i1 = math.min(j.n, j.i + FIELD_FRAME_UNITS)\n"
+         "  local was = F.stamped\n"
+         "  F.stamped = F.faStamped\n"
+         "  for i = j.i + 1, i1 do\n"
+         "    local u = j.units[i]\n"
+         "    if u ~= nil and u.pos ~= nil then\n"
+         "      local k = u.kind or \"unknown\"\n"
+         "      local r = reach(k)\n"
+         "      local worth = u.cost or 100\n"
+         "      if u.enemy then\n"
+         "        local conc = concentration(k)\n"
+         "        stamp(j.t, u.pos.x, u.pos.z, r, vsGround(k) * worth * 0.01 * conc)\n"
+         "        stamp(j.a, u.pos.x, u.pos.z, r, vsAir(k) * worth * 0.01 * conc)\n"
+         "        stamp(j.v, u.pos.x, u.pos.z, 400, worth * 0.01)\n"
+         "      else\n"
+         "        stamp(j.f, u.pos.x, u.pos.z, 800, worth * 0.01)\n"
+         "      end\n"
+         "    end\n"
+         "  end\n"
+         "  F.faStamped, F.stamped = F.stamped, was\n"
+         "  j.i = i1\n"
+         "  if j.i >= j.n then\n"
+         "    F.threat, F.airThreat, F.value, F.friend, F.stamped = j.t, j.a, j.v, j.f, F.faStamped\n"
+         "    F.built = (F.built or 0) + 1\n"
+         "    F.faJob = nil\n"
+         "  end\n"
+         "end\n"),
+        ("      BA_FIELD.rebuild(all, an)\n",
+         "      if BA_FA_PVE and FA_FRAME_UNITS > 0 and BA_FIELD.faBegin ~= nil then BA_FIELD.faBegin(all, an) else BA_FIELD.rebuild(all, an) end\n"),
+        ("  if BA_FA_PVE and FA_FRAME_UNITS > 0 and BA.faWork ~= nil then\n    FA_SLICE_STEP()\n",
+         "  if BA_FA_PVE and FA_FRAME_UNITS > 0 and BA_FIELD ~= nil and BA_FIELD.faJob ~= nil then pcall(BA_FIELD.faStep) end\n"
+         "  if BA_FA_PVE and FA_FRAME_UNITS > 0 and BA.faWork ~= nil then\n    FA_SLICE_STEP()\n"),
+        ):
+        assert code.count(a)==1,('BrokenArrowAI changed (Part 1 field): '+a[:50]);code=code.replace(a,b)
     # Lateralus 10 Dec 2026 23:xx (thread Lateralus4, dev.6 log: LuaNode.Frame 3-5.7 s per minute, frames up to 228 ms, but only 20-35 ms of
     # it in calls into the game; the rest is the AI's own Lua): the three biggest costs in self-play made cheaper with the same results.
     # 1. stamp (influence fields, ~40 %): same arithmetic, bounds clipped once, idx/worldOf inlined. 2. bestTargetCell (~16 %, a full-grid
@@ -543,17 +669,19 @@ def ai_code(scene,aggr=None,side=None):
     a='local function stamp(field, x, z, r, amount)\n  if r <= 0 or amount <= 0 then return end\n  -- Bound the footprint. A 16km MLRS would otherwise stamp a 107x107 cell\n  -- square -- around 11,000 cell-writes for ONE unit, every rebuild, in\n  -- MoonSharp. Beyond this radius the falloff contribution is negligible and\n  -- indirect fire is already weighted down per-cell, so the cap costs accuracy\n  -- nothing and keeps a 90-unit board inside a few thousand writes.\n  if r > CFG.MAX_STAMP then r = CFG.MAX_STAMP end\n  local cr = math.ceil(r / CFG.CELL)\n  local cx, cz = F.cellOf(x, z)\n  for gz = cz - cr, cz + cr do\n    for gx = cx - cr, cx + cr do\n      local i = idx(gx, gz)\n      if i ~= nil then\n        local wx, wz = F.worldOf(gx, gz)\n        local dx, dz = wx - x, wz - z\n        local d = math.sqrt(dx * dx + dz * dz)\n        if d <= r then\n          local f = 1.0 - (d / r)\n          field[i] = field[i] + amount * f\n          F.stamped = F.stamped + 1\n        end\n      end\n    end\n  end\nend'
     assert code.count(a)==1,'BrokenArrowAI changed: field stamp';code=code.replace(a,"local function stamp(field, x, z, r, amount)\n  if r <= 0 or amount <= 0 then return end\n  if r > CFG.MAX_STAMP then r = CFG.MAX_STAMP end\n  -- Freedom Arrow (Lateralus 10 Dec 2026): same cells, same arithmetic, same order as before; the grid bounds are\n  -- clipped once and idx/worldOf are inlined (it was the AI's biggest cost: 40 % of its time in self-play).\n  local cell, w, h, x0, z0 = CFG.CELL, F.w, F.h, F.x0, F.z0\n  local cr = math.ceil(r / cell)\n  local cx, cz = F.cellOf(x, z)\n  local gx0, gx1, gz0, gz1 = cx - cr, cx + cr, cz - cr, cz + cr\n  if gx0 < 1 then gx0 = 1 end\n  if gx1 > w then gx1 = w end\n  if gz0 < 1 then gz0 = 1 end\n  if gz1 > h then gz1 = h end\n  local n = 0\n  for gz = gz0, gz1 do\n    local dz = (z0 + (gz - 0.5) * cell) - z\n    local row = (gz - 1) * w\n    for gx = gx0, gx1 do\n      local dx = (x0 + (gx - 0.5) * cell) - x\n      local d = math.sqrt(dx * dx + dz * dz)\n      if d <= r then\n        local i = row + gx\n        field[i] = field[i] + amount * (1.0 - (d / r))\n        n = n + 1\n      end\n    end\n  end\n  F.stamped = F.stamped + n\nend")
     code+='\n-- Freedom Arrow (Lateralus 10 Dec 2026, thread Lateralus4: "Making the work itself cheaper is the only viable option"): results cached,\n-- not changed. bestTargetCell scans the whole grid and gives the same answer until the fields are rebuilt; the role helpers are pure\n-- string matching on a unit\'s role and name.\ndo\n  local scan, best, builtAt = BA_FIELD.bestTargetCell, {}, -1\n  BA_FIELD.bestTargetCell = function(minValue, avoidAirThreat)\n    if not BA_FIELD.ready then return nil, 0 end\n    local b = BA_FIELD.built or 0\n    if b ~= builtAt then best, builtAt = {}, b end\n    local key = tostring(minValue) .. (avoidAirThreat and "|a" or "|g")\n    local c = best[key]\n    if c == nil then\n      local p, v = scan(minValue, avoidAirThreat)\n      c = { p ~= nil, p and p.x, p and p.z, v }\n      best[key] = c\n    end\n    if not c[1] then return nil, c[4] end\n    return { x = c[2], y = 100, z = c[3] }, c[4]\n  end\n  local function memo2(fn)\n    local m = {}\n    return function(a, b)\n      local k = tostring(a) .. "\\1" .. tostring(b)\n      local v = m[k]\n      if v == nil then v = fn(a, b); m[k] = v end\n      return v\n    end\n  end\n  BA_ROLE.classOf = memo2(BA_ROLE.classOf)\n  BA_ROLE.kindOf = memo2(BA_ROLE.kindOf)\n  local air, airM = BA_ROLE.isAirUnit, {}\n  BA_ROLE.isAirUnit = function(role, class, name)\n    local k = tostring(role) .. "\\1" .. tostring(class) .. "\\1" .. tostring(name)\n    local v = airM[k]\n    if v == nil then v = air(role, class, name); airM[k] = v end\n    return v\n  end\nend\n'
-    return code
-def pve_header(objects,players,budget=None):
+    return nil_locals(code)
+def pve_header(objects,players,budget=None,split=False):
+    """split: this LuaNode buys for one Bravo bot (one of several), so the unit cap and the infantry extra are per bot (players = 1)."""
     bravo=next(o['_uid'] for o in objects if o.get('_type')==3 and o['_dname']=='Bravo team')
     sp=[o['pos'] for o in objects if o.get('_type')==10 and o['team']['id']==bravo and 5 not in o.get('spawnType2',[])]
     spawns=', '.join(f"{{x={q['X']:.1f}, y={q['Y']:.1f}, z={q['Z']:.1f}}}" for q in sp)
     return f'''BA_FA_PVE = true   -- Freedom Arrow PvE: the AI commands and buys for the Bravo players
-BA_FA_MAX_UNITS = {budget["cap"] if budget else AI_MAX_UNITS*players}
+FA_SPLIT_OWNERS = {'true' if split else 'false'}   -- true: this channel buys for its own Bravo slot (storage BPn), not for all bots in turn
+BA_FA_MAX_UNITS = {budget["cap"] if budget else AI_MAX_UNITS*(1 if split else players)}
 FA_UNLIMITED = true   -- card ranking only; vs AI maps charge a wallet (FA_PAY) per purchase
 FA_INF_SHARE = 0.5   -- Osama 7 Dec 2026: the AI aims for infantry as half of its ground units
 FA_INF_COOLDOWN = {INF_COOLDOWN}   -- s between purchases of the same infantry card (other ground cards: cost/2 + 80 s)
-FA_INF_EXTRA = {INF_EXTRA*players}   -- infantry it may buy past BA_FA_MAX_UNITS
+FA_INF_EXTRA = {INF_EXTRA*(1 if split else players)}   -- infantry it may buy past BA_FA_MAX_UNITS
 function FA_INF_ROOM(units)
   if BA_ROLE == nil or #units >= BA_FA_MAX_UNITS + FA_INF_EXTRA then return false end
   local inf, gnd = 0, 0
@@ -635,7 +763,7 @@ def purchase_code(scene,header):
     code='\n'.join(parts)
     for a,b in (('local function rallyPoint(units)\n','local function rallyPoint(units)\n  if BA_FA_SPAWNS ~= nil then return FA_SPAWN() end\n'),
                 ('local function fallbackDrop(uid)\n','local function fallbackDrop(uid)\n  if BA_FA_SPAWNS ~= nil then return FA_SPAWN() end\n'),
-                ('local function ownerUID(slot)\n','local function ownerUID(slot)\n  if BA_FA_PVE then return FA_BRAVO_UID() end\n'),
+                ('local function ownerUID(slot)\n','local function ownerUID(slot)\n  if BA_FA_PVE and not FA_SPLIT_OWNERS then return FA_BRAVO_UID() end\n'),
                 ('local function isBotUID(uid)\n','local function isBotUID(uid)\n  if BA_FA_PVE then return FA_IS_BRAVO(uid) end\n'),
                 ('  MAX_UNITS   = 26,','  MAX_UNITS   = BA_FA_MAX_UNITS or 26,'),
                 ('  FIRST_BUY   = 45.0,','  FIRST_BUY   = 20.0,'),
@@ -718,7 +846,7 @@ def purchase_code(scene,header):
                  '      if BA_FA_PVE and (kind == "apc" or kind == "supply") then score = -1e9 end\n'
                  '      if score > -1e8 and (bestScore == nil or score > bestScore) then\n')):
         assert code.count(a)==1,('BrokenArrowAI ba_purchase changed: '+a[:40]);code=code.replace(a,b)
-    return code
+    return nil_locals(code)
 def wallet_lua(ch,budget):
     """vs AI: the AI pays for what it buys. One wallet per buying channel (the two LuaNodes may not share a Lua state, so each gets its own
     functions); the channel's share of the start points and income. Pins are priced from AI_COST (the payload's units and carriers);
@@ -739,41 +867,60 @@ function FA_PAY_{ch}(label, cost)
   return true
 end
 '''
-def add_purchase(nodes,objects,scene,players,cards,after=None,doctrine=None,budget=None):
-    """Two buying channels for BP1 (ba_purchase.lua Buy_BP1 / Buy2_BP1), wired as tools/inject_purchase.py does: start -> looped LuaNode,
-    static payloads on input_1..5, output_1 -> spawn.UnitInfo, output_2 -> spawn.targetVec, out -> spawn.in, error -> self."""
-    owner=next(o['_uid'] for o in objects if o.get('_type')==13 and o['_dname']=='Bravo Player 1')
+SPLIT_OWNERS=True   # read by queued_checks.py: online PvE maps give every Bravo bot its own spawn nodes
+def bravo_owners(objects,players):
+    """Step A of the PvE AI plan (Lateralus 12 Dec 2026: "all units are being controlled by 1 AI on the enemy team"): the Bravo player objects
+    that each get their own buying channels and wave share, "Bravo Player 1" .. "Bravo Player <players>"."""
+    names={o['_dname']:o['_uid'] for o in objects if o.get('_type')==13}
+    owners=[f'Bravo Player {j}' for j in range(1,players+1)]
+    assert all(n in names for n in owners),('Bravo player objects missing',[n for n in owners if n not in names])
+    return owners
+
+def add_purchase(nodes,objects,scene,players,cards,after=None,doctrine=None,budget=None,split=False):
+    """Two buying channels per buying Bravo slot (ba_purchase.lua Buy_BPn / Buy2_BPn), wired as tools/inject_purchase.py does: start -> looped
+    LuaNode, static payloads on input_1..5, output_1 -> spawn.UnitInfo, output_2 -> spawn.targetVec, out -> spawn.in, error -> self.
+    split=False: one slot (Bravo Player 1) whose cards are x players (vs AI: the one AI bot). split=True (PvE, Step A of the AI plan, 12 Dec
+    2026): every Bravo bot slot gets its own two channels, cards x 1 and its own unit cap, and its spawn nodes are owned by that slot's player,
+    so each AI commands its own units. The Lua resolves the slot's owner from its mission storage (upstream ownerUID); a slot without a
+    present Bravo player is skipped, logged once."""
+    owners=bravo_owners(objects,players) if split else ['Bravo Player 1']
+    mult=1 if split else players
     start=[b['id'] for b in nodes['b'] if b['nnKey']=='start'][0]
-    header=pve_header(objects,players,budget)
+    header=pve_header(objects,players,budget,split=split)
     if doctrine:header+=f'FA_DOCTRINE = "{doctrine}"   -- Random Dead Center: the setup this match rolled\nprint("[FA PvE] doctrine: " .. FA_DOCTRINE)\n'
     code=purchase_code(scene,header)
     nid=max(b['id'] for b in nodes['b'])+500
     def node(key,props,x,y):
         nonlocal nid;nid+=1;nodes['b'].append({'v':0,'nnKey':key,'px':x,'py':y,'id':nid,'rtpt':True,'props_v2':props});return nid
     def wire(a,c,b,d):nodes['c'].append({'a':a,'b':b,'c':c,'d':d,'e':b})
-    player=node('node_player',[p('value',f'c{owner}')],-3400.0,8000.0)
-    store=node('mission_storage',[p('value','BP1'),p('actOnSt','False')],-3000.0,8000.0);wire(store,'in',player,'out')
-    for k,(enter,ids) in enumerate((('Buy_BP1',cards['ch1']),('Buy2_BP1',cards['ch2']))):
-        y=8300.0+k*600.0
-        ch=f'ch{k+1}';ccode=code
-        # Osama 7 Dec 2026 "buy way more infantry": the infantry pins (channel 1 input_5, channel 2 input_3) give INF_PER_BUY squads.
-        per=lambda i:INF_PER_BUY if (k,i) in ((0,4),(1,2)) else 1
-        if budget:
-            # vs AI: the AI has a wallet; every bought card is paid for (the burst repeats too) and waits when the wallet is short.
-            costs='{ '+', '.join(f'["pin input_{i+1}"] = {pin_cost(uid,budget["scale"])*per(i)}' for i,uid in enumerate(ids))+' }'
-            ccode=purchase_code(scene,header+wallet_lua(ch,budget)+f'FA_PIN_COST_{ch} = {costs}\n')
-            for a,b in (('  deploy(slot, payload, drop, t, false)\n',f'  if FA_VSAI and not FA_PAY_{ch}(label, unitCost) then return end\n  deploy(slot, payload, drop, t, false)\n'),
-                        ('      BUY.slot[slot].burstLeft = BUY.slot[slot].burstLeft - 1\n      deploy(slot, p, d, t, true)\n',
-                         f'      if FA_VSAI and not FA_PAY_{ch}(BUY.slot[slot].lastCard, nil) then BUY.slot[slot].burstLeft = 0; return end\n'
-                         '      BUY.slot[slot].burstLeft = BUY.slot[slot].burstLeft - 1\n      deploy(slot, p, d, t, true)\n')):
-                assert ccode.count(a)==1,('BrokenArrowAI ba_purchase changed: '+a[:40]);ccode=ccode.replace(a,b)
-        lua=node('LuaNode',[p('EnterMethod',enter),p('Loop','True'),p('Code',ccode),p('hotreload','False')],-2600.0,y)
-        wire(lua,'in',*(after or (start,'flow')));wire(lua,'in',lua,'error')
-        for i,uid in enumerate(ids):
-            data=node('getSpMultUnData',[p('val',payload({uid:per(i)},players))],-3000.0,y+100+i*60);wire(lua,f'input_{i+1}',data,'out')
-        spawn=node('spawnMultiUnits',[p('TargetTag','',1),p('TargetSpawnPoint','',1),p('PlayerOwner','c0',1),p('UnitInfo','',1),
-                                      p('UnitGroup',f'FAPVEBUY{k+1}'),p('CargoUnitGroup',f'FAPVEBUY{k+1}C'),p('assign','False')],-2000.0,y)
-        wire(spawn,'UnitInfo',lua,'output_1');wire(spawn,'targetVec',lua,'output_2');wire(spawn,'in',lua,'out');wire(spawn,'PlayerOwner',player,'out')
+    for j,oname in enumerate(owners,1):
+        owner=next(o['_uid'] for o in objects if o.get('_type')==13 and o['_dname']==oname)
+        oy=8000.0+(j-1)*1600.0
+        player=node('node_player',[p('value',f'c{owner}')],-3400.0,oy)
+        store=node('mission_storage',[p('value',f'BP{j}'),p('actOnSt','False')],-3000.0,oy);wire(store,'in',player,'out')
+        for k,(enter,ids) in enumerate(((f'Buy_BP{j}',cards['ch1']),(f'Buy2_BP{j}',cards['ch2']))):
+            y=oy+300.0+k*600.0
+            ch=f'ch{k+1}';ccode=code
+            # Osama 7 Dec 2026 "buy way more infantry": the infantry pins (channel 1 input_5, channel 2 input_3) give INF_PER_BUY squads.
+            per=lambda i:INF_PER_BUY if (k,i) in ((0,4),(1,2)) else 1
+            if budget:
+                # vs AI: the AI has a wallet; every bought card is paid for (the burst repeats too) and waits when the wallet is short.
+                costs='{ '+', '.join(f'["pin input_{i+1}"] = {pin_cost(uid,budget["scale"])*per(i)}' for i,uid in enumerate(ids))+' }'
+                ccode=purchase_code(scene,header+wallet_lua(ch,budget)+f'FA_PIN_COST_{ch} = {costs}\n')
+                for a,b in (('  deploy(slot, payload, drop, t, false)\n',f'  if FA_VSAI and not FA_PAY_{ch}(label, unitCost) then return end\n  deploy(slot, payload, drop, t, false)\n'),
+                            ('      BUY.slot[slot].burstLeft = BUY.slot[slot].burstLeft - 1\n      deploy(slot, p, d, t, true)\n',
+                             f'      if FA_VSAI and not FA_PAY_{ch}(BUY.slot[slot].lastCard, nil) then BUY.slot[slot].burstLeft = 0; return end\n'
+                             '      BUY.slot[slot].burstLeft = BUY.slot[slot].burstLeft - 1\n      deploy(slot, p, d, t, true)\n')):
+                    assert ccode.count(a)==1,('BrokenArrowAI ba_purchase changed: '+a[:40]);ccode=ccode.replace(a,b)
+            lua=node('LuaNode',[p('EnterMethod',enter),p('Loop','True'),p('Code',ccode),p('hotreload','False')],-2600.0,y)
+            wire(lua,'in',*(after or (start,'flow')));wire(lua,'in',lua,'error')
+            for i,uid in enumerate(ids):
+                data=node('getSpMultUnData',[p('val',payload({uid:per(i)},mult))],-3000.0,y+100+i*60);wire(lua,f'input_{i+1}',data,'out')
+            grp=f'FAPVEBUY{k+1}'+('' if j==1 else f'P{j}')
+            spawn=node('spawnMultiUnits',[p('TargetTag','',1),p('TargetSpawnPoint','',1),p('PlayerOwner','c0',1),p('UnitInfo','',1),
+                                          p('UnitGroup',grp),p('CargoUnitGroup',grp+'C'),p('assign','False')],-2000.0,y)
+            wire(spawn,'UnitInfo',lua,'output_1');wire(spawn,'targetVec',lua,'output_2');wire(spawn,'in',lua,'out');wire(spawn,'PlayerOwner',player,'out')
+    return len(owners)
 
 def add_ai(nodes,objects,scene,aggr=None):
     """start.flow -> LuaNode(AiTick, looped, code embedded so no file path is needed); its error output re-enters it."""
@@ -811,10 +958,13 @@ def role(uid):
     ucat=UNITS[uid][0]
     return 'I' if ucat==1 or uid in INF_RECON else {0:'R',2:'A',3:'S',5:'A',6:'A'}[ucat]   # helicopters in the opener (22:5x) go with the armour
 
-def add_waves(nodes,objects,players,after,waves,orders=True):
-    """after = (node id, out port) that fires when the deployment pause ends."""
+def add_waves(nodes,objects,players,after,waves,orders=True,split=False):
+    """after = (node id, out port) that fires when the deployment pause ends.
+    split=True (PvE online flavor, Step A of the AI plan, 12 Dec 2026): each wave group is spawned once per Bravo bot slot, x 1 each, owned by
+    that slot's player, instead of x players for Bravo Player 1. Same units in total; each AI commands its share."""
     bravo=next(o['_uid'] for o in objects if o.get('_type')==3 and o['_dname']=='Bravo team')
-    owner=next(o['_uid'] for o in objects if o.get('_type')==13 and o['_dname']=='Bravo Player 1')
+    owners=[next(o['_uid'] for o in objects if o.get('_type')==13 and o['_dname']==n) for n in (bravo_owners(objects,players) if split else ['Bravo Player 1'])]
+    mult=1 if split else players
     spawns=[o for o in objects if o.get('_type')==10 and o['team']['id']==bravo and 5 not in o.get('spawnType2',[])]
     assert spawns,'no Bravo ground spawn'
     uid=C.new_uid(objects);tags=[]
@@ -839,7 +989,7 @@ def add_waves(nodes,objects,players,after,waves,orders=True):
                 p('ErrorRadius','80'),p('lt','-1'),p('bl','True')],x+400,y)
         wire(mv,'targetVec3',pos,'outPos');wire(mv,'in2',pos,'outFound')
         return pos,mv
-    player=node('node_player',[p('value',f'c{owner}')],-3000.0,4000.0)
+    owner_nodes=[node('node_player',[p('value',f'c{o}')],-3000.0,4000.0-j*150.0) for j,o in enumerate(owners)]
     prev,prev_port,t=after[0],after[1],0
     for i,(minute,counts) in enumerate(waves):
         y=4300.0+i*1200.0;g=f'FAPVE{i+1}'
@@ -852,11 +1002,13 @@ def add_waves(nodes,objects,players,after,waves,orders=True):
         settled={}
         for k,(r,c) in enumerate(sorted(roles.items())):
             yy=y+k*250.0
-            data=node('getSpMultUnData',[p('val',payload(c,players))],-2400.0,yy+100)
-            spawn=node('spawnMultiUnits',[p('TargetTag','c0',1),p('TargetSpawnPoint','c0',1),p('PlayerOwner','c0',1),p('UnitInfo','',1),
-                                          p('UnitGroup',g+r),p('CargoUnitGroup',g+r+'C'),p('assign','False')],-2000.0,yy)
-            wire(spawn,'in',go,'out2');wire(spawn,'UnitInfo',data,'out');wire(spawn,'TargetTag',tag,'out');wire(spawn,'PlayerOwner',player,'out')
-            settled[r]=delay(3,-1600.0,yy);wire(settled[r],'in2',spawn,'out')
+            data=node('getSpMultUnData',[p('val',payload(c,mult))],-2400.0,yy+100)
+            settled[r]=delay(3,-1600.0,yy)
+            for player in owner_nodes:
+                spawn=node('spawnMultiUnits',[p('TargetTag','c0',1),p('TargetSpawnPoint','c0',1),p('PlayerOwner','c0',1),p('UnitInfo','',1),
+                                              p('UnitGroup',g+r),p('CargoUnitGroup',g+r+'C'),p('assign','False')],-2000.0,yy)
+                wire(spawn,'in',go,'out2');wire(spawn,'UnitInfo',data,'out');wire(spawn,'TargetTag',tag,'out');wire(spawn,'PlayerOwner',player,'out')
+            wire(settled[r],'in2',spawn,'out')   # the scripted orders wait for the last owner's spawn
         x=-1200.0
         if not orders:prev,prev_port=wait,'out2';continue   # the Lua AI gives the orders
         if 'R' in settled:   # recon: one zone, then stay as a screen
@@ -942,8 +1094,8 @@ def build_random(game,out,settings):
             st=[b['id'] for b in n['b'] if b['nnKey']=='start'];assert len(st)==1
             starts=add_roll(n,(st[0],'flow'),len(DOCTRINES))
             for k,title in enumerate(DOCTRINES):
-                add_waves(n,o,players,(starts[k],'out2'),opening(WAVES[title],AI_CARDS[title]),orders=False)
-                add_purchase(n,o,h['map'],players,AI_CARDS[title],after=(starts[k],'out2'),doctrine=title)
+                add_waves(n,o,players,(starts[k],'out2'),opening(WAVES[title],AI_CARDS[title]),orders=False,split=kind==2)
+                add_purchase(n,o,h['map'],players,AI_CARDS[title],after=(starts[k],'out2'),doctrine=title,split=True)
             add_ai(n,o,h['map'])
             if kind==2:configure_slots(o,m,players)
             C.check_spawns(flavor,h,o)
@@ -1023,14 +1175,17 @@ def build(game,out):
             if kind==3:
                 start=[b['id'] for b in n['b'] if b['nnKey']=='start'];assert len(start)==1
                 waves=add_waves(n,o,players,(start[0],'flow'),opening(WAVES[title],AI_CARDS[title]) if ai else WAVES[title],orders=not ai)
-                if ai:add_ai(n,o,h['map']);add_purchase(n,o,h['map'],players,AI_CARDS[title])   # the base Skirmish flavor: bots, no deployment pause
+                if ai:add_ai(n,o,h['map']);add_purchase(n,o,h['map'],players,AI_CARDS[title],split=True)   # the base Skirmish flavor: bots, no deployment pause
             else:
                 # Waves start when the deployment pause ends: the delay that unpauses the game.
                 off=[b['id'] for b in n['b'] if b['nnKey']=='pauseGame' and any(q['k']=='val' and q['v']=='False' for q in b['props_v2'])];assert len(off)==1,off
                 wait=[c['b'] for c in n['c'] if c['a']==off[0] and c['d']=='out2'];assert len(wait)==1,wait
                 st=[b['id'] for b in n['b'] if b['nnKey']=='start'];assert len(st)==1
-                waves=add_waves(n,o,players,(st[0],'flow') if ai else (wait[0],'out2'),opening(WAVES[title],AI_CARDS[title]) if ai else WAVES[title],orders=not ai)
-                if ai:add_ai(n,o,h['map']);add_purchase(n,o,h['map'],players,AI_CARDS[title])
+                # Step A (12 Dec 2026): online the Bravo slots are bots (configure_slots), so waves and purchases are split between them. The
+                # Skirmish flavor above keeps its waves on Bravo Player 1 (its lobby may leave Bravo slots empty) and splits only the purchases,
+                # whose Lua skips a slot without a Bravo player.
+                waves=add_waves(n,o,players,(st[0],'flow') if ai else (wait[0],'out2'),opening(WAVES[title],AI_CARDS[title]) if ai else WAVES[title],orders=not ai,split=True)
+                if ai:add_ai(n,o,h['map']);add_purchase(n,o,h['map'],players,AI_CARDS[title],split=True)
                 configure_slots(o,m,players)
             C.check_spawns(flavor,h,o)
             C.check_limit(flavor,desc)

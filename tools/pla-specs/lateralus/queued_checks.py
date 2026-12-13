@@ -71,6 +71,18 @@ if _ge(9,36):
                         pin=getattr(PVE,'PINNED',{}).get(u['unitId'],{}).get(it['mod'])
                         if pin is not None and Ot[it['opt']].get('Name')!=pin:bad.append(f'{name}: unit {u["unitId"]} bakes option {it["opt"]}, not the pinned {pin!r}')
                         if pin is None and it['opt']!=_dflt(it['mod']):bad.append(f'{name}: unit {u["unitId"]} bakes option {it["opt"]}, the default is now {_dflt(it["mod"])}')
+# Step A of the PvE AI plan (Lateralus 12 Dec 2026: "all units are being controlled by 1 AI on the enemy team"): in every online PvE map with
+# N Bravo bots, the spawn nodes are owned by N different Bravo players and every bot has its own Buy_BPn channel.
+if _ge(9,36) and getattr(PVE,'SPLIT_OWNERS',False):
+    for p_,_,_,t_,_ in PVE.BASES:
+        name=PVE.names(p_,t_)[0];f=f'UserData/FreedomArrow/scenarios/{name}/{name}.bascr'
+        if f not in z.namelist():continue
+        _sc=zipfile.ZipFile(z.open(f));_n=SC.load(SC.dec(_sc.read('nodes.bam')));_B={b['id']:b for b in _n['b']}
+        _pl={b['id']:next(q['v'] for q in b['props_v2'] if q['k']=='value') for b in _n['b'] if b['nnKey']=='node_player'}
+        _own={_pl.get(c['b']) for c in _n['c'] if c['c']=='PlayerOwner' and _B[c['a']]['nnKey']=='spawnMultiUnits'}
+        _buy={next(q['v'] for q in b['props_v2'] if q['k']=='EnterMethod') for b in _n['b'] if b['nnKey']=='LuaNode'}
+        if len(_own)!=p_:bad.append(f'{name}: spawn nodes owned by {len(_own)} player(s), want {p_} (one per Bravo bot)')
+        if not all(f'Buy_BP{j}' in _buy and f'Buy2_BP{j}' in _buy for j in range(1,p_+1)):bad.append(f'{name}: a Bravo bot has no buying channel ({sorted(_buy)})')
 # From 0.9.11-dev.7 (Osama 3 Dec 2026 17:5x PST, thread 1573418243715113213: "make sure that all of our PVE scenarios use units that are up to
 # date? Have decks that are also up to date?"): every PvE wave unit and AI card is shown in the Arsenal and in one of its map's two
 # specializations (BASES; pve.SPEC_EXCEPTIONS lists the deliberate exceptions), every baked option is that modification's current default (pve.PINNED: the fighter-slot air-to-air
