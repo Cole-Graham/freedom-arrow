@@ -59,13 +59,6 @@ Shawn1989: 13:38 "add them to all the ROC infantry models including marines and 
 - Not yet seen in a game. Needs a Models & music build.
 - The face textures are Shawn's plus the painted hair (no AO or tone match to the body). Faces 1, 3 and 6 are paler than the current head.
 
-## Document change log
-
-- 2026-12-12 05:5x PST (America/Los_Angeles) - Created: 6 face bodies, card arrangement, method and limits.
-- 2026-12-12 06:2x PST (America/Los_Angeles) - Neck stretched into the collar; short hair painted on the back of the head (Shawn1989).
-- 2026-12-12 06:3x PST (America/Los_Angeles) - Held for Shawn's preview approval: rules reverted, faces out of the stage.
-- 2026-12-12 06:4x PST (America/Los_Angeles) - Applied to 8 bodies (not ASSC A / Marine SF) at Shawn's "A"; build_faces2.py, assign_faces2.py.
-
 ## Strap and chin cup over the skin (12 December 2026, later)
 
 Shawn1989, #roc 19:59 UTC: "Fix issues like this" (T112 face 2: a dark jagged patch on the cheek).
@@ -73,3 +66,20 @@ Shawn1989, #roc 19:59 UTC: "Fix issues like this" (T112 face 2: a dark jagged pa
 - **Cause:** the T112 chin strap showed through the face. `build_faces2.py` kept every head *vertex* 3 mm behind the gear, but the lower-detail heads (T112: 1,655 triangles) have large triangles whose flat faces still cut through the strap between their vertices. It was not the hair paint.
 - **Fix:** `strapfix.py out2 out3 KEYS` runs on each finished LOD body. It samples the head gear surface (triangles rigid on Head in the body material), casts a ray from the head centre through each sample and finds where the head surface covers the gear. Above the brow (nose tip + 3.5 cm, under the helmet) the skin moves in; below it the strap, chin cup and glasses move out, so the face keeps its shape. Pushes are blended smoothly (no creases) and repeated until no sample is covered.
 - **Result (144 files):** covered gear samples 19,476 -> 4 (4 left on ROC Infantry face 1 LOD0). Previews: before/after sheets for all 8 bodies, Cycles renders only, not seen in game.
+
+## One scale per head (12 December 2026, later)
+
+Shawn1989, #roc 03:46 UTC 13 Dec: face 5 "quite small" against the helmet, others "a bit large"; fit them "by following the same scale as vanilla infantry model". Approved at 04:4x UTC ("OK").
+
+- **Cause:** the per-axis fit matched each head's nose-to-chin length to the old head's. Shawn's 6 heads are almost the same size (crown to chin 2.30-2.35, width 1.91-1.98), only the lower face differs, so face 5 was squashed about 14% in height and face 6 stretched about 4%.
+- **Fix:** `build_faces2.py` now uses one uniform scale per head, sqrt(width ratio x depth ratio) at nose height against the body's own current head. Chin and nose tip placement, neck and hair are unchanged; `strapfix.py` was run again on all 144 files.
+- **Result:** faces on one body differ in scale by about 3% at most (ROC Infantry 0.0925-0.0949). Triangle budget 28k/7k/3k kept. The 144 face bodies are staged in `build-inputs/roc-stage` and `roc-20261125/inf/lod` (previous files in `roc-faces-1212/stage-backup/pre-size-1212`). Not in 0.9.14-dev.1 (build 513, built before this); needs the next Models & music build. Not seen in a game.
+
+## Document change log
+
+- 2026-12-12 05:5x PST (America/Los_Angeles) - Created: 6 face bodies, card arrangement, method and limits.
+- 2026-12-12 06:2x PST (America/Los_Angeles) - Neck stretched into the collar; short hair painted on the back of the head (Shawn1989).
+- 2026-12-12 06:3x PST (America/Los_Angeles) - Held for Shawn's preview approval: rules reverted, faces out of the stage.
+- 2026-12-12 06:4x PST (America/Los_Angeles) - Applied to 8 bodies (not ASSC A / Marine SF) at Shawn's "A"; build_faces2.py, assign_faces2.py.
+- 2026-12-12 12:0x PST (America/Los_Angeles) - Strap and chin cup kept over the skin (strapfix.py), 144 bodies restaged.
+- 2026-12-12 20:5x PST (America/Los_Angeles) - One uniform scale per head (Shawn1989 approved); 144 bodies restaged; section order fixed so this log is last.

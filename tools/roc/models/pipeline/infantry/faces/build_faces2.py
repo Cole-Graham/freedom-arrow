@@ -43,7 +43,10 @@ print(KEY,'old head',{k:round(float(x),3) for k,x in A.items()},'gear vertices',
 report={}
 for N in range(1,7):
     h0=B2F(np.load(heads/f'head{N}_L0.npz')['p']);Bn=lm(h0)
-    SC=np.array([A['w']/Bn['w'],(A['noseY']-A['chin'])/(Bn['noseY']-Bn['chin']),(A['nose']-A['back'])/(Bn['nose']-Bn['back'])])
+    # Shawn 12 Dec 20:28 #roc: face 5 too small, others a bit large. Per-axis scale forced each face's nose-to-chin length onto the old
+    # head's and squashed long-chinned faces (face 5 x0.86) and stretched short ones (face 6 x1.04). Shawn's 6 heads are the same size
+    # (crown-to-chin 2.30-2.35, width 1.91-1.98), so one uniform scale per head from the old head's width and depth at nose height.
+    s=float(np.sqrt(A['w']/Bn['w']*(A['nose']-A['back'])/(Bn['nose']-Bn['back'])));SC=np.array([s,s,s])
     off=np.array([A['xc']-Bn['xc']*SC[0],A['chin']-Bn['chin']*SC[1],A['nose']-Bn['nose']*SC[2]]);q0=h0*SC+off
     hn0=B2F(np.load(heads/f'head{N}_L0.npz')['n'])/SC;hn0/=np.linalg.norm(hn0,axis=1,keepdims=True)+1e-9
     def inside(Q):
