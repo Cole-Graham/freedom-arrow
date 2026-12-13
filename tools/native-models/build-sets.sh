@@ -8,6 +8,7 @@
 #   release = without ROC/TEST units and the dev-only DE models (Osama 4 Dec: KF51/KF41/Gepard/MAN HX77)
 # Output: ~/ba-native/fa-native/ServerData/FA_<SET>/ (+ bundles.sha256); log ~/ba-native/build-sets.status.
 # Env: FA_CLEAN=0 skips Addressables CleanPlayerContent (test).
+#      FA_SEED=1 (once, sets built before inputs.tsv existed): record the current inputs for the existing assets instead of rebuilding them.
 set -u
 N=$HOME/ba-native; ST=$N/build-sets.status; U=$HOME/Unity/Hub/Editor/6000.3.24f1/Editor/Unity
 [ "${1:-}" = --config ] && { CONF=$2; shift 2; } || { echo "usage: $0 --config dev|release SET..." >&2; exit 2; }

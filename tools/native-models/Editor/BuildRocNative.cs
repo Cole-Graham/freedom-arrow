@@ -25,6 +25,10 @@ public static class BuildRocNative {
     const string BUILDER = "2026-12-12.1";
     static string INPUTS => OUT + "/inputs.tsv";
     static Dictionary<string, string> inputs = new();
+    // FA_SEED=1, once per set folder built before inputs.tsv existed (the 0.9.13 release sets): an address or texture with no record and an
+    // existing asset is taken as built from the current inputs and only recorded, so its bundle stays as it was. Use only when the inputs have
+    // not changed since that build.
+    static bool Seed => Environment.GetEnvironmentVariable("FA_SEED") == "1";
     static readonly Dictionary<string, string> fileMd5 = new();
 
     [Serializable] class MatP { public string key; public float metallic, smoothness, cutoff = 0.5f, opacity = 1f; public string alpha = "OPAQUE"; public bool clearGlass, preserveSpecular; public float[] metallicRemap, smoothnessRemap, emissive; }
@@ -86,7 +90,7 @@ public static class BuildRocNative {
     // Prefab path when the address's inputs equal the recorded ones and its prefab exists; otherwise null (build it) and record the new hash.
     static string Unchanged(string addr, string hash, ref int kept, ref int built) {
         string path = $"{OUT}/{addr.Replace('/', '_')}.prefab";
-        bool same = inputs.TryGetValue(addr, out var was) && was == hash && File.Exists(path);
+        bool same = (inputs.TryGetValue(addr, out var was) ? was == hash : Seed) && File.Exists(path);
         inputs[addr] = hash;
         if (same) { kept++; Debug.Log($"FANATIVE keep {addr}: inputs unchanged"); return path; }
         built++; Debug.Log($"FANATIVE build {addr}: {(was == null ? "new" : "inputs changed")}"); return null;
@@ -400,9 +404,10 @@ public static class BuildRocNative {
         var f = Path.Combine(dir, stem + ".fat"); if (!File.Exists(f)) return null;
         // Asset (= object) name FAM_<texture>.png, the name FAModels gives its own textures: its paint schemes find <texture>@<Scheme> by it.
         // The existing texture is used only when its .fat is the one it was made from (inputs.tsv); a changed .fat is written into it.
-        var outp = $"{OUT}/FAM_{stem}.png.asset"; var have = AssetDatabase.LoadAssetAtPath<Texture2D>(outp); var h = FileMd5(f);
-        if (have && inputs.TryGetValue("fat:" + outp, out var was) && was == h) return have;
-        inputs["fat:" + outp] = h;
+        var outp = $"{OUT}/FAM_{stem}.png.asset"; var have = AssetDatabase.LoadAssetAtPath<Texture2D>(outp); var fh = FileMd5(f);
+        bool same = inputs.TryGetValue("fat:" + outp, out var was) ? was == fh : Seed;
+        inputs["fat:" + outp] = fh;
+        if (have && same) return have;
         using var br = new BinaryReader(File.OpenRead(f)); br.ReadBytes(4);
         int w = br.ReadInt32(), h = br.ReadInt32(), fmt = br.ReadInt32(), mips = br.ReadInt32(), lin = br.ReadInt32(), n = br.ReadInt32();
         var t = new Texture2D(w, h, (TextureFormat)fmt, mips, lin != 0) { name = stem };
