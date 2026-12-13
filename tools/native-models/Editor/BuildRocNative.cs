@@ -11,7 +11,7 @@ public static class BuildRocNative {
     // Build list: units-config.json (mkconfig.py: roc-units.json + the ripped templates). One body prefab per unit, one stripped turret prefab
     // per ROC-only turret row. yaw/scale/offset/dustPoint are the FAModels entry's holder transform, baked into the meshes here.
     [Serializable] class TurretCfg { public int id; public string template, address; }
-    [Serializable] class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; public bool holder, flat, armory; public string keep = ""; }
+    [Serializable] class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; public bool holder, flat, armory, armoryOnly; public string keep = ""; }
     [Serializable] class Config { public UnitCfg[] units; }
     static Config Cfg => JsonUtility.FromJson<Config>(File.ReadAllText(Environment.GetEnvironmentVariable("FA_UNITS") ?? "/home/sam/ba-native/units-config.json"));
     static string SET => Environment.GetEnvironmentVariable("FA_SET") ?? "ROC";   // bundle set: ROC, PLA ...
@@ -192,6 +192,9 @@ public static class BuildRocNative {
     // come from the stand-in's own LODGroup, as FAModels always did (SetLevels). 0.10/0.04/0.005 showed the crude last level from 4 % of the
     // screen; the vanilla stand-ins switch at about 0.10/0.01/0.0015. With an Armory model (cfg armory, fams[0] = the FAModels Armory 'file')
     // it is the most detailed level above the stand-in's first switch, and the battle levels follow: [h0, sqrt(h0*h1), h1, h2].
+    // 13 Dec (Osama: "remove armory from battle lods"): an Armory-only address (mkset.py <address>_armory, the FAModels Armory model alone)
+    // is shown only in the menus, close up; one level that never switches off, so a small preview still draws it.
+    static float[] LevelHeights(GameObject template, UnitCfg u) => u.armoryOnly ? new[] { 0.0001f } : Heights(template, u.fams.Length, u.armory);
     static float[] Heights(GameObject template, int n, bool armory) {
         var src = template.GetComponentsInChildren<LODGroup>(true).Select(g => g.GetLODs()).Where(l => l.Length >= 2).OrderByDescending(l => l.Length).FirstOrDefault();
         var b = src != null ? src.Select(l => l.screenRelativeTransitionHeight).ToList() : new List<float> { 0.10f, 0.01f, 0.0015f };
@@ -204,7 +207,7 @@ public static class BuildRocNative {
 
     static string BuildBody(UnitCfg u) {
         if (u.holder) return BuildBodyHolder(u);
-        var go = Instantiate(u.body); var hs = Heights(go, u.fams.Length, u.armory); StripRenderers(go, "");
+        var go = Instantiate(u.body); var hs = LevelHeights(go, u); StripRenderers(go, "");
         var root = go.transform.Find("root") ?? go.transform;
         var off = u.offset != null && u.offset.Length == 3 ? new Vector3(u.offset[0], u.offset[1], u.offset[2]) : Vector3.zero;
         var H = Matrix4x4.TRS(off, Quaternion.Euler(0, u.yaw, 0), Vector3.one * (u.scale == 0 ? 1 : u.scale));
@@ -230,7 +233,7 @@ public static class BuildRocNative {
     // FAM_<bone> part per .fam part and level (FAM_<bone>_L1, _L2). FAModels' native hook moves each part onto its bone at spawn (Find, so the
     // animation-pivot mod sees it), hides the stand-in's own meshes (keep regex in the holder name) and paints it.
     static string BuildBodyHolder(UnitCfg u) {
-        var go = Instantiate(u.body); var hs = Heights(go, u.fams.Length, u.armory); StripRenderers(go, u.keep ?? "");
+        var go = Instantiate(u.body); var hs = LevelHeights(go, u); StripRenderers(go, u.keep ?? "");
         var root = go.transform.Find("root") ?? go.transform;
         var h = new GameObject("FAM_holder" + (string.IsNullOrEmpty(u.keep) ? "" : "|keep=" + u.keep)).transform; h.SetParent(root, false);
         h.localPosition = u.offset != null && u.offset.Length == 3 ? new Vector3(u.offset[0], u.offset[1], u.offset[2]) : Vector3.zero;
