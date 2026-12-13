@@ -161,6 +161,9 @@ def apply(t,g,ok,rec,recheck,version):
             # Reserver T65K2 0.3/s (own 'T65K2 (Reserve)') and T75 (Reserve) 1/s by rate of fire (Tim Gery 13 Dec 17:4x #roc): tools/roc/reserver_1213.py.
             _rv=importlib.util.spec_from_file_location('roc_reserver_1213',ROC.with_name('reserver_1213.py'));rv=importlib.util.module_from_spec(_rv);_rv.loader.exec_module(rv)
             print('ROC RESERVER 1213',rv.apply(t,g,ok,rec))
+            # Reserve Marine: its own 'T74 (Reserve)', same stats (Tim Gery 13 Dec 18:1x #roc): tools/roc/reserve_marine_t74_1213.py.
+            _rm=importlib.util.spec_from_file_location('roc_reserve_marine_t74',ROC.with_name('reserve_marine_t74_1213.py'));rm=importlib.util.module_from_spec(_rm);_rm.loader.exec_module(rm)
+            print('ROC RESERVE MARINE T74 1213',rm.apply(t,g,ok,rec))
             # ROC infantry casualty order: two riflemen first (DeathPriority 3), everyone else 2 (Tim Gery 13 Dec 17:3x #roc, "A X"): tools/roc/death_order_1213.py, last.
             _do=importlib.util.spec_from_file_location('roc_death_order',ROC.with_name('death_order_1213.py'));do=importlib.util.module_from_spec(_do);_do.loader.exec_module(do)
             print('ROC DEATH ORDER 1213',do.apply(t,g,ok,rec))
