@@ -391,6 +391,9 @@ def apply(t, g, ok, rec):
     ok(U[_tw]['HUDName'] == 'Mobile AT Task Force' and U[_tw]['Cost'] == 75 and [w for w, _ in _twm] == ['Mk19 AGL'] * 2 + ['T75'] + ['T91'] * 4 + ['TOW-2A']
        and [f for w, f in _twm if w == 'Mk19 AGL'] == ['US_Army_M2'] * 2 and _twq.get('Mk19 AGL') == 192 and _twq.get('TOW-2A') == 6,
        ('Mobile AT Task Force 75: 4 T91, 1 T75, 1 TOW-2A, 2 Mk19 on tripods (Tim 13 Dec)', U[_tw]['HUDName'], U[_tw]['Cost'], _twm, _twq))
+    _at = {c: sorted(_W[m['PrimaryWeaponId']]['HUDName'].strip() for m in rows('SquadMembersJson', UnitId=res[c]['unit'])) for c in ('ROC FGM-148 Team', 'ROC Kestrel ATGM Team')}
+    ok(all(v == ['T91'] * 4 for v in _at.values()), ('FGM-148 / Kestrel ATGM Teams 4 T91, no M4A1 (Tim 13 Dec)', _at))
+    print('ROC AT TEAMS T91', {c: res[c]['unit'] for c in _at})
     print('ROC MOBILE AT TASK FORCE', _tw, U[_tw]['HUDName'], U[_tw]['Cost'], _twm, _twq, res['ROC TOW-2A Team'].get('transports'))
     ok(U[res['ROC SF Section']['unit']]['Cost'] == 75, ('SF Section 75 pts (Tim 5 Dec 06:4x)', U[res['ROC SF Section']['unit']]['Cost']))
     _sfw = sorted((t['WeaponsJson'][r['WeaponId']]['HUDName'].strip(), r['Quantity'] * (t['AmmunitionsJson'][r['AmmunitionId']].get('HUDMultiplier') or 1) * len([m for m in rows('SquadMembersJson', UnitId=_sfs['unit']) if r['WeaponId'] in (m['PrimaryWeaponId'], m['SpecialWeaponId'])]))
@@ -988,9 +991,10 @@ SQUADS = {
     # the ... SMAW Team has been changed to a T74": 6 -> 7 men, M4A1 4 -> 5 (600 a man), both T75 gunners -> T74 (1,200 a gunner, as before).
     'ROC SMAW Team': (7, 8, [('M4A1', 5), ('T74', 2)], [('SMAW', 1), ('FIM-92F Stinger', 1)],
                       {'M4A1': 3000, 'T74': 2400, 'SMAW': 6, 'FIM-92F Stinger': 2}),   # Tim Gery 9 Dec 14:3x: + 1 FIM-92F, 2 rounds
-    'ROC FGM-148 Team': (4, 8, [('M4A1', 4)], [('Javelin LWCLU', 1)], {'M4A1': 2400, 'Javelin LWCLU': 4}),
+    # Tim Gery 13 Dec 17:1x UTC (#roc): FGM-148 Team and Kestrel ATGM Team M4A1 -> T91 rifles (same card rounds, 600 a man).
+    'ROC FGM-148 Team': (4, 8, [('T91', 4)], [('Javelin LWCLU', 1)], {'T91': 2400, 'Javelin LWCLU': 4}),
     'ROC Spike Team': (4, 8, [('M4A1', 4)], [('Spike LR', 1)], {'M4A1': 2400, 'Spike LR': 4}),
-    'ROC Kestrel ATGM Team': (4, 8, [('M4A1', 4)], [('Kestrel ATGM', 4)], {'M4A1': 2400, 'Kestrel ATGM': 4}),   # Tim Gery 30 Nov 21:4x: 1 Kestrel ATGM a man   # ROC checklist 30 Nov: FGM-148 Team Spike loadout   # Osama 29 Nov 03:3x: Javelin LWCLU (swapped with the SF Scout; was Javelin)
+    'ROC Kestrel ATGM Team': (4, 8, [('T91', 4)], [('Kestrel ATGM', 4)], {'T91': 2400, 'Kestrel ATGM': 4}),   # Tim Gery 30 Nov 21:4x: 1 Kestrel ATGM a man   # ROC checklist 30 Nov: FGM-148 Team Spike loadout   # Osama 29 Nov 03:3x: Javelin LWCLU (swapped with the SF Scout; was Javelin)
     # Shawn 28 Nov 21:5x: one M4A1 -> a T75 SFAW close-range LMG 'similar to the MK46' (FA has no Mk46; T75 SFAW = M249 Para, the SF 5.56 LMG, 2.4).
     # ROC checklist 30 Nov: "ASSC cqc loadout remove AXMC" (its man takes an M4A1, 480 rounds); Shawn makes a stand-off loadout
     # Tim Gery 30 Nov 03:2x (#roc), correcting 03:1x (M870): "Update the ASSC CQC loadout to 4 T91 CQC, 2 T75 SFAW, and 2 M1014 (for 7 personnel)"
