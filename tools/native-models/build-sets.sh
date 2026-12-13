@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Native model sets on the PC (Lateralus 12 Dec 2026, thread Lateralus4: "start the deterministic native-model build fix now";
+# plan work/native-determinism-1212/PLAN.md). Replaces the dated set scripts (release-1212.sh, release2-1212.sh, native-full-1211.sh step 4).
+# Assets/FA/<SET> is NOT deleted: BuildRocNative.cs keeps unchanged units as they are (inputs.tsv) and writes changed assets in place,
+# so an unchanged model gives the same bundle and players download only changed models.
+# Usage: build-sets.sh --config dev|release SET...   (SET = PLA USRU PLA2 USRU2; configs from mkset.py: ~/ba-native/<set>-config.json)
+#   dev     = the whole config (ROC and TEST units included)
+#   release = without ROC/TEST units and the dev-only DE models (Osama 4 Dec: KF51/KF41/Gepard/MAN HX77)
+# Output: ~/ba-native/fa-native/ServerData/FA_<SET>/ (+ bundles.sha256); log ~/ba-native/build-sets.status.
+# Env: FA_CLEAN=0 skips Addressables CleanPlayerContent (test).
+set -u
+N=$HOME/ba-native; ST=$N/build-sets.status; U=$HOME/Unity/Hub/Editor/6000.3.24f1/Editor/Unity
+[ "${1:-}" = --config ] && { CONF=$2; shift 2; } || { echo "usage: $0 --config dev|release SET..." >&2; exit 2; }
+case $CONF in dev|release) ;; *) echo "config must be dev or release" >&2; exit 2;; esac
+[ $# -gt 0 ] || { echo "no SET given" >&2; exit 2; }
+log(){ echo "$(date '+%F %T') $*" | tee -a $ST; }
+pgrep -f 'Editor/Unity .*-batchmode' >/dev/null && { log "another Unity batch build is running: stop"; exit 3; }
+log "START config=$CONF sets=$*"
+rc=0
+for set in "$@"; do low=$(echo $set | tr A-Z a-z); cfg=$N/$low-config.json
+  [ -f $cfg ] || { log "$set: no $cfg (run mkset.py $set first)"; rc=1; continue; }
+  if [ $CONF = release ]; then
+    python3 - $cfg $N/$low-release-config.json <<'P'
+import json,sys
+ban={'DE Flakpanzer Gepard','DE KF41 Lynx','DE KF51 Panther','DE MAN HX77'}
+d=json.load(open(sys.argv[1]));keep=[u for u in d['units'] if not u['name'].startswith(('ROC ','TEST ')) and u['name'] not in ban]
+json.dump(dict(units=keep),open(sys.argv[2],'w'),indent=1);print(len(d['units']),'->',len(keep),'units (release)')
+P
+    cfg=$N/$low-release-config.json
+  fi
+  rm -rf $N/fa-native/ServerData/FA_$set   # build output only; the assets in Assets/FA/$set stay
+  L=$N/build-sets-$CONF-$low.log
+  log "$set building ($(python3 -c "import json;print(len(json.load(open('$cfg'))['units']))" ) units)"
+  FA_SET=$set FA_UNITS=$cfg FA_IN=$N/in/$low timeout 5400 $U -batchmode -nographics -quit -buildTarget StandaloneWindows64 \
+    -projectPath $N/fa-native -executeMethod FANative.BuildRocNative.Run -logFile $L
+  r=$?; [ $r = 0 ] || rc=$r
+  (cd $N/fa-native/ServerData/FA_$set 2>/dev/null && sha256sum * > ../FA_$set.sha256 && mv ../FA_$set.sha256 bundles.sha256)
+  log "$set built rc=$r: $(grep -o "FANATIVE build error='[^']*'" $L | tail -1); $(grep -o 'FANATIVE inputs: [^;]*' $L | tail -1); $(du -sh $N/fa-native/ServerData/FA_$set 2>/dev/null | cut -f1) $(wc -l < $N/fa-native/ServerData/FA_$set/addresses.txt 2>/dev/null) addresses"
+done
+log "DONE rc=$rc"
+exit $rc

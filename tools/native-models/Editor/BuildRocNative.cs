@@ -17,6 +17,15 @@ public static class BuildRocNative {
     static string SET => Environment.GetEnvironmentVariable("FA_SET") ?? "ROC";   // bundle set: ROC, PLA ...
     static string OUT => "Assets/FA/" + SET;
     static string IN => Environment.GetEnvironmentVariable("FA_IN") ?? "/home/sam/ba-native/in/roc";
+    // 12 Dec 2026 (Lateralus, thread Lateralus4: "start the deterministic native-model build fix now"; plan work/native-determinism-1212/PLAN.md):
+    // the set folder is kept between builds. A unit whose inputs did not change is not rebuilt, so its assets and bundle stay the same and
+    // players download only changed models. Changed assets are written into the existing asset (same GUID), never replaced.
+    // Input record: Assets/FA/<SET>/inputs.tsv (key, MD5): one line per unit/turret address and per texture ("fat:" + asset path).
+    // Raise BUILDER when this file's output changes on purpose: every unit is then rebuilt once.
+    const string BUILDER = "2026-12-12.1";
+    static string INPUTS => OUT + "/inputs.tsv";
+    static Dictionary<string, string> inputs = new();
+    static readonly Dictionary<string, string> fileMd5 = new();
 
     [Serializable] class MatP { public string key; public float metallic, smoothness, cutoff = 0.5f, opacity = 1f; public string alpha = "OPAQUE"; public bool clearGlass, preserveSpecular; public float[] metallicRemap, smoothnessRemap, emissive; }
     [Serializable] class MatList { public MatP[] items; }
@@ -49,21 +58,81 @@ public static class BuildRocNative {
         if (dg != null) { dg.BuildPath.SetVariableByName(settings, "Remote.BuildPath"); dg.LoadPath.SetVariableByName(settings, "Remote.LoadPath"); }
         bs.BundleMode = BundledAssetGroupSchema.BundlePackingMode.PackSeparately;   // one bundle per model: a unit loads only its own textures
         var cfg = Cfg; var addrs = new List<string>(); var turretsDone = new HashSet<int>();
-        foreach (var u in cfg.units) {
-            var made = new List<(string path, string addr)> { (BuildBody(u), u.address) };
-            foreach (var t in u.turrets) if (turretsDone.Add(t.id)) made.Add((BuildTurret(t.address, t.template), t.address));
+        inputs = File.Exists(INPUTS) ? File.ReadAllLines(INPUTS).Select(l => l.Split('\t')).Where(f => f.Length == 2).ToDictionary(f => f[0], f => f[1]) : new();
+        int kept = 0, built = 0;
+        // Fixed order (by address, ordinal), not the config's order.
+        foreach (var u in cfg.units.OrderBy(x => x.address, StringComparer.Ordinal)) {
+            var made = new List<(string path, string addr)>();
+            made.Add((Unchanged(u.address, UnitHash(u), ref kept, ref built) ?? BuildBody(u), u.address));
+            foreach (var t in (u.turrets ?? new TurretCfg[0]).OrderBy(x => x.id)) if (turretsDone.Add(t.id))
+                made.Add((Unchanged(t.address, Md5(BUILDER, File.ReadAllBytes(t.template)), ref kept, ref built) ?? BuildTurret(t.address, t.template), t.address));
             foreach (var (path, addr) in made) {
                 var e = settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(path), group, false, false); e.address = addr; addrs.Add(addr);
                 Debug.Log($"FANATIVE entry {addr} -> {path}");
             }
         }
         AssetDatabase.SaveAssets();
+        File.WriteAllLines(INPUTS, inputs.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key + "\t" + kv.Value));
+        Debug.Log($"FANATIVE inputs: {kept} prefab(s) unchanged and kept, {built} built; {INPUTS}");
         // The prefab work happened in an untitled scene; Addressables refuses to build with "Unsaved scenes" (9 Dec): start a fresh empty one.
         UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene, UnityEditor.SceneManagement.NewSceneMode.Single);
-        AddressableAssetSettings.CleanPlayerContent(); AddressableAssetSettings.BuildPlayerContent(out var res);
+        if (Environment.GetEnvironmentVariable("FA_CLEAN") != "0") AddressableAssetSettings.CleanPlayerContent();   // FA_CLEAN=0: test without (PLAN step 4)
+        AddressableAssetSettings.BuildPlayerContent(out var res);
         Debug.Log($"FANATIVE build error='{res.Error}' duration={res.Duration:F1}s");
         File.WriteAllLines($"ServerData/FA_{SET}/addresses.txt", addrs);
         if (!string.IsNullOrEmpty(res.Error)) EditorApplication.Exit(2);
+    }
+
+    // Prefab path when the address's inputs equal the recorded ones and its prefab exists; otherwise null (build it) and record the new hash.
+    static string Unchanged(string addr, string hash, ref int kept, ref int built) {
+        string path = $"{OUT}/{addr.Replace('/', '_')}.prefab";
+        bool same = inputs.TryGetValue(addr, out var was) && was == hash && File.Exists(path);
+        inputs[addr] = hash;
+        if (same) { kept++; Debug.Log($"FANATIVE keep {addr}: inputs unchanged"); return path; }
+        built++; Debug.Log($"FANATIVE build {addr}: {(was == null ? "new" : "inputs changed")}"); return null;
+    }
+    // Unit inputs: config entry, every .fam with its .matflat.json, every texture file its sub-meshes or materials name (.fat, _n, _mask),
+    // the template prefab and BUILDER.
+    static string UnitHash(UnitCfg u) {
+        var parts = new List<string> { BUILDER, JsonUtility.ToJson(u), FileMd5(u.body) };
+        foreach (var fam in u.fams) {
+            var f = Path.Combine(IN, fam); var dir = Path.GetDirectoryName(f); var mj = f[..^4] + ".matflat.json";
+            parts.Add(fam + "=" + FileMd5(f)); parts.Add(FileMd5(mj));
+            var tex = new SortedSet<string>(FamTextures(f), StringComparer.Ordinal);
+            if (File.Exists(mj)) foreach (var k in ParseMatJson(File.ReadAllText(mj)).Keys) tex.Add(k.Split('|')[0]);
+            foreach (var t in tex) { string stem = t.EndsWith(".png") ? t[..^4] : t; foreach (var suf in new[] { "", "_n", "_mask" }) parts.Add(stem + suf + "=" + FileMd5(Path.Combine(dir, stem + suf + ".fat"))); }
+        }
+        return Md5(string.Join("\n", parts));
+    }
+    static IEnumerable<string> FamTextures(string famPath) {
+        using var br = new BinaryReader(File.OpenRead(famPath)); var s = br.BaseStream;
+        if (new string(br.ReadChars(4)) != "FAM1") throw new Exception("not a .fam " + famPath);
+        int np = br.ReadInt32(); var tex = new List<string>();
+        for (int p = 0; p < np; p++) {
+            Str(br); int ns = br.ReadInt32();
+            for (int i = 0; i < ns; i++) {
+                var t = Str(br); s.Seek(16, SeekOrigin.Current); int nv = br.ReadInt32(); s.Seek(nv * 32L, SeekOrigin.Current);
+                int ni = br.ReadInt32(); s.Seek(ni * 4L, SeekOrigin.Current); if (t != "") tex.Add(t);
+            }
+        }
+        return tex;
+    }
+    // MD5 of a file ("-" when it does not exist), once per run.
+    static string FileMd5(string f) {
+        if (fileMd5.TryGetValue(f, out var h)) return h;
+        return fileMd5[f] = File.Exists(f) ? Md5(null, File.ReadAllBytes(f)) : "-";
+    }
+    static string Md5(string text) => Md5(null, System.Text.Encoding.UTF8.GetBytes(text));
+    static string Md5(string prefix, byte[] data) {
+        using var md5 = System.Security.Cryptography.MD5.Create();
+        if (prefix != null) { var b = System.Text.Encoding.UTF8.GetBytes(prefix + "\n"); md5.TransformBlock(b, 0, b.Length, null, 0); }
+        md5.TransformFinalBlock(data, 0, data.Length); return BitConverter.ToString(md5.Hash).Replace("-", "").ToLowerInvariant();
+    }
+    // Write an asset made in this run to its path: into the existing asset when there is one (GUID and references kept), else a new asset.
+    static T Put<T>(T made, string path) where T : UnityEngine.Object {
+        var have = AssetDatabase.LoadAssetAtPath<T>(path);
+        if (have == null) { AssetDatabase.CreateAsset(made, path); return made; }
+        EditorUtility.CopySerialized(made, have); EditorUtility.SetDirty(have); UnityEngine.Object.DestroyImmediate(made); return have;
     }
 
     // Ripped template materials point at the game's UnitV3 shader graph, which the rip cannot rebuild: give them HDRP/Lit (wreck only).
@@ -185,7 +254,7 @@ public static class BuildRocNative {
                 mesh.CombineMeshes(src.ToArray(), true, false);
                 foreach (var c in src) UnityEngine.Object.DestroyImmediate(c.mesh);
                 mesh.RecalculateTangents(); mesh.RecalculateBounds(); mesh.UploadMeshData(false);
-                AssetDatabase.CreateAsset(mesh, $"{OUT}/{mesh.name}.asset");
+                mesh = Put(mesh, $"{OUT}/{mesh.name}.asset");
                 var go = new GameObject(L == 0 ? $"FAM_{bone}_{i}" : $"FAM_{bone}_{i}_L{L}"); go.transform.SetParent(part, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
                 var mr = go.AddComponent<MeshRenderer>(); mr.sharedMaterial = order[i]; rs.Add(mr);
@@ -282,7 +351,7 @@ public static class BuildRocNative {
             mesh.CombineMeshes(src.ToArray(), true, false);
             foreach (var c in src) UnityEngine.Object.DestroyImmediate(c.mesh);
             mesh.RecalculateTangents(); mesh.RecalculateBounds(); mesh.UploadMeshData(false);
-            AssetDatabase.CreateAsset(mesh, $"{OUT}/{mesh.name}.asset");
+            mesh = Put(mesh, $"{OUT}/{mesh.name}.asset");
             var go = new GameObject($"part_{i}"); go.transform.SetParent(parent, false);
             // .fam positions are model-root space at rest; the root bone sits at the prefab origin, so local = model space.
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -302,7 +371,8 @@ public static class BuildRocNative {
         // (clear glass, no colour map) became another model's body.
         string ck = key + "|" + JsonUtility.ToJson(p);
         if (matCache.TryGetValue(ck, out var cached)) return cached;
-        // Name carries a hash of the key: one texture can serve two materials (F-CK-1 tex1 = body and canopy glass), and a shared name made the
+        // Name carries a hash of the key (Mono's string hash, stable between runs of this editor: the 0.9.13 assets keep their names; the no-change
+        // test T1 checks it): one texture can serve two materials (F-CK-1 tex1 = body and canopy glass), and a shared name made the
         // second CreateAsset overwrite the first (9 Dec Armory test: whole F-CK-1 drawn with the glass material).
         var m = new Material(Shader.Find("HDRP/Lit")) { name = (tex == "" ? "colour" : Path.GetFileNameWithoutExtension(tex)) + "_" + ((uint)ck.GetHashCode()).ToString("x8") };
         m.SetColor("_BaseColor", col.gamma);
@@ -323,18 +393,21 @@ public static class BuildRocNative {
                   m.SetFloat("_MetallicRemapMin", mr[0]); m.SetFloat("_MetallicRemapMax", mr[1]); m.SetFloat("_SmoothnessRemapMin", sr[0]); m.SetFloat("_SmoothnessRemapMax", sr[1]); }
         m.SetFloat("_DoubleSidedEnable", p.clearGlass ? 0f : 1f);
         UnityEditor.Rendering.HighDefinition.HDShaderUtils.ResetMaterialKeywords(m);
-        m.name = "FAM_" + m.name; AssetDatabase.CreateAsset(m, $"{OUT}/{m.name}.mat"); matCache[ck] = m; return m;   // FAM_: FAModels paint swaps only these
+        m.name = "FAM_" + m.name; m = Put(m, $"{OUT}/{m.name}.mat"); matCache[ck] = m; return m;   // FAM_: FAModels paint swaps only these
     }
     // .fat: "FAT1", int32 width, height, TextureFormat, mips, linear, data length, mip data (bottom row first, as Unity stores it).
     static Texture2D Fat(string dir, string stem) {
         var f = Path.Combine(dir, stem + ".fat"); if (!File.Exists(f)) return null;
         // Asset (= object) name FAM_<texture>.png, the name FAModels gives its own textures: its paint schemes find <texture>@<Scheme> by it.
-        var outp = $"{OUT}/FAM_{stem}.png.asset"; var have = AssetDatabase.LoadAssetAtPath<Texture2D>(outp); if (have) return have;
-        var br = new BinaryReader(File.OpenRead(f)); br.ReadBytes(4);
+        // The existing texture is used only when its .fat is the one it was made from (inputs.tsv); a changed .fat is written into it.
+        var outp = $"{OUT}/FAM_{stem}.png.asset"; var have = AssetDatabase.LoadAssetAtPath<Texture2D>(outp); var h = FileMd5(f);
+        if (have && inputs.TryGetValue("fat:" + outp, out var was) && was == h) return have;
+        inputs["fat:" + outp] = h;
+        using var br = new BinaryReader(File.OpenRead(f)); br.ReadBytes(4);
         int w = br.ReadInt32(), h = br.ReadInt32(), fmt = br.ReadInt32(), mips = br.ReadInt32(), lin = br.ReadInt32(), n = br.ReadInt32();
         var t = new Texture2D(w, h, (TextureFormat)fmt, mips, lin != 0) { name = stem };
         t.LoadRawTextureData(br.ReadBytes(n)); t.Apply(false, false);
-        AssetDatabase.CreateAsset(t, outp); return t;
+        return Put(t, outp);
     }
 }
 }
