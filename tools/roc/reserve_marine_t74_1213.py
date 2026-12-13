@@ -11,7 +11,9 @@ def apply(t, g, ok, rec):
     old = {m['PrimaryWeaponId'] for m in SM.values() if m and m['UnitId'] == uid and W[m['PrimaryWeaponId']]['HUDName'].strip() == 'T74'}
     ok(len(old) == 1, (CARD, 'one T74 weapon', old))
     (ow,) = old
-    nw = g.add('WeaponsJson', W[ow], {'Name': W[ow]['Name'] + ' (Reserve)', 'HUDName': 'T74 (Reserve)'})
+    # Tim Gery 13 Dec 18:1x UTC (#roc): "Rename T74 (Reserve) to M240B" (shown name; no other weapon is named M240B).
+    ok(not any(w and (w.get('HUDName') or '').strip() == 'M240B' for w in W.values()), 'no other weapon named M240B')
+    nw = g.add('WeaponsJson', W[ow], {'Name': 'ROC M240B (Reserve Marine)', 'HUDName': 'M240B'})
     n = 0
     for m in SM.values():
         if m and m['UnitId'] == uid and m['PrimaryWeaponId'] == ow: g.put('SquadMembersJson', m['Id'], {'PrimaryWeaponId': nw}); n += 1
@@ -22,7 +24,7 @@ def apply(t, g, ok, rec):
     left = sorted({r['UnitId'] for r in WA.values() if r and r['WeaponId'] == ow})
     ok(n == 3 and {k: v for k, v in W[nw].items() if k not in skip} == {k: v for k, v in W[ow].items() if k not in skip}
        and not any(r and r['UnitId'] == uid and r['WeaponId'] == ow for tab in (SW, WA) for r in tab.values()) and uid not in left and left,
-       (CARD, 'T74 (Reserve): 3 gunners, same stats, shared T74 kept elsewhere', n, left))
+       (CARD, 'M240B (was T74 (Reserve)): 3 gunners, T74 stats, shared T74 kept elsewhere', n, left))
     out = {'unit': uid, 'weapon': f'{ow} -> {nw}', 'gunners': n, 'rounds': {r['AmmunitionId']: r['Quantity'] for r in WA.values() if r and r['UnitId'] == uid and r['WeaponId'] == nw},
            'shared_t74_units': len(left)}
     rec['roc_reserve_marine_t74_1213'] = out
