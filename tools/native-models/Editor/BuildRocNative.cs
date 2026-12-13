@@ -89,6 +89,7 @@ public static class BuildRocNative {
         AddressableAssetSettings.BuildPlayerContent(out var res);
         Debug.Log($"FANATIVE build error='{res.Error}' duration={res.Duration:F1}s");
         File.WriteAllLines($"ServerData/FA_{SET}/addresses.txt", addrs);
+        File.WriteAllText($"ServerData/FA_{SET}/builder.txt", BUILDER + "\n");   // build-sets.sh puts back previous bundles only from the same builder
         File.WriteAllLines($"ServerData/FA_{SET}/kept.txt", keptAddrs);   // build-sets.sh: units whose previous bundle may be put back
         if (!string.IsNullOrEmpty(res.Error)) EditorApplication.Exit(2);
     }
