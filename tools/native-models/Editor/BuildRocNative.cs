@@ -290,6 +290,32 @@ public static class BuildRocNative {
                 if (t.name.StartsWith("turret_", StringComparison.OrdinalIgnoreCase) && t.name.Length > 7 && char.IsDigit(t.name[7])) return t;
             return pitch.parent;
         }
+        // The pack's paths are the game's bone paths ("root/body/turret_0/weapon_0_1"). As in the pack's NativeStationResolver: a stand-in can
+        // have extra levels in between (root/root_scale/body/...), and "weapon_0_1" / "recoil_0_1" name a station of channel weapon_0 /
+        // recoil_0 (SameChannel) when no exact name exists. Each name is looked for below the previous one, nearest level first; an exact
+        // name wins, else the only same-channel one.
+        bool SameChannel(string a, string b) {
+            if (a == b) return true;
+            var x = a.Split('_'); var y = b.Split('_');
+            return x.Length > 1 && y.Length > 1 && x[0] == y[0] && x[1] == y[1] && (x[0] == "weapon" || x[0] == "recoil") && int.TryParse(x[1], out _);
+        }
+        Transform Below(Transform from, string name, Vector3? near) {
+            var level = new List<Transform> { from };
+            while (level.Count > 0) {
+                var next = new List<Transform>();
+                foreach (var t in level) for (int i = 0; i < t.childCount; i++) { var c = t.GetChild(i); if (c != holder) next.Add(c); }
+                var exact = next.FirstOrDefault(c => c.name == name); if (exact != null) return exact;
+                var same = next.Where(c => SameChannel(c.name, name)).ToList(); if (same.Count == 1) return same[0];
+                if (same.Count > 1) return near.HasValue ? same.OrderBy(c => (c.position - near.Value).sqrMagnitude).First() : null;   // several stations: the one at our trunnion
+                level = next;
+            }
+            return null;
+        }
+        Transform FindPath(string path, Vector3? near = null) {
+            Transform cur = go.transform;
+            foreach (var seg in path.Split('/')) { cur = cur.name == seg ? cur : Below(cur, seg, near); if (cur == null) return null; }
+            return cur;
+        }
         var origin = new Dictionary<Transform, Vector3>();
         void MoveOrigin(Transform b, Vector3 world) {
             if (origin.ContainsKey(b)) return;
@@ -310,8 +336,9 @@ public static class BuildRocNative {
                 if (f.Length != 4) { kept++; miss.Add(name.Length > 40 ? name[..40] : name); continue; }
                 var path = f[1].Contains(';') ? f[1][(f[1].IndexOf(';') + 1)..] : f[1];
                 var nums = f[2].Split(','); var target = f[3].Split('~')[0].TrimStart('@');
-                var pitch = go.transform.Find(path);
-                if (pitch == null || nums.Length < 6) { kept++; miss.Add(path); continue; }
+                if (nums.Length < 6) { kept++; miss.Add(path); continue; }
+                var pitch = FindPath(path, go.transform.TransformPoint(V3(nums, 0)));
+                if (pitch == null) { kept++; miss.Add(path); continue; }
                 var yaw = YawParent(pitch);
                 MoveOrigin(yaw, go.transform.TransformPoint(V3(nums, 3)));
                 MoveOrigin(pitch, go.transform.TransformPoint(V3(nums, 0)));

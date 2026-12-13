@@ -83,6 +83,7 @@ public class Mod : MelonMod
         }
         catch (Exception ex) { log.Error($"FANATIVE hook FAILED on UnitModelBuilder.InjectWeaponSettings: {ex.Message}"); }
         log.Msg("FANATIVE Armory swap: in Hangar_Scene only, from the InjectWeaponSettings postfix; units with an _armory address get their Armory model (battle: never)");
+        log.Msg("FANATIVE gun attach: from the same postfix, native units only: gun parts still in FAM_holder (turret is a separate game model) go onto the game's turret/gun bones");
         // 0.3.1 track guard (Lateralus 13 Dec 2026: "go on ... tracks.move guard"; 0.9.13 user log: NullReferenceException at Tracks.cs:34 about
         // once a frame, battle clock frozen up to 159 s). The game's track animation scrolls the material of the renderer on each track object.
         // A unit whose track object has no renderer gets its track scrolling skipped instead of an error every frame; every other unit runs the
@@ -167,10 +168,80 @@ public class Mod : MelonMod
             if (++hookActs <= 5 || missing > 0 && hookActs <= 50)
                 log.Msg($"FANATIVE hook: {name}: {mats} material(s) put on HDRP/Lit, {set} effect link(s) set, {dead} missing turret renderer(s) dropped" +
                         (missing > 0 ? $", {missing} effect(s) not loaded yet" : ""));
+            if (!attachOff)
+                try { AttachGuns(modelRoot, name); }
+                catch (Exception ex) { attachOff = true; log.Error($"FANATIVE gun attach first error, turned off (those turrets stay static): {ex}"); }
             try { QueueArmory(modelRoot, name); }
             catch (Exception ex) { armoryOff = true; log.Error($"FANATIVE Armory swap first error, turned off (the Armory shows the battle models): {ex}"); }
         }
         catch (Exception ex) { hookOff = true; log.Error($"FANATIVE hook first error, hook turned off: {ex}"); }
+    }
+
+    // 0.3.1 gun attach (Lateralus 13 Dec 2026, 0.9.13b: "turrets turning, and firing effects"). The native build puts our turret and gun parts on
+    // the game's bones (BuildRocNative.AttachToBones). A unit whose turret is a separate game turret model (ZTQ-15 on the Kurganets) has those
+    // bones only once the game has added the turret, so its gun parts are still in FAM_holder here; the same attach runs now: each
+    // "FAM_FAG|<pitch bone path>|<trunnion>,<ring>|<follow bone>" part goes onto the follow bone (or the pitch bone), and the pitch bone and its
+    // turret bone get their origin moved to our trunnion and ring (their children keep their place). Logs the first 5 units and the first error.
+    static bool attachOff; static int attachActs;
+    static bool SameChannel(string a, string b)
+    {
+        if (a == b) return true;
+        var x = a.Split('_'); var y = b.Split('_');
+        return x.Length > 1 && y.Length > 1 && x[0] == y[0] && x[1] == y[1] && (x[0] == "weapon" || x[0] == "recoil") && int.TryParse(x[1], out _);
+    }
+    static Transform Below(Transform from, string name, Vector3 near, Transform skip)
+    {
+        var level = new List<Transform> { from };
+        while (level.Count > 0)
+        {
+            var next = new List<Transform>();
+            foreach (var t in level) for (int i = 0; i < t.childCount; i++) { var c = t.GetChild(i); if (c != skip) next.Add(c); }
+            foreach (var c in next) if (c.name == name) return c;
+            Transform best = null; float bd = float.MaxValue; int n = 0;
+            foreach (var c in next) if (SameChannel(c.name, name)) { n++; float d = (c.position - near).sqrMagnitude; if (d < bd) { bd = d; best = c; } }
+            if (n > 0) return best;
+            level = next;
+        }
+        return null;
+    }
+    static void MoveOrigin(Transform b, Vector3 world, HashSet<IntPtr> done)
+    {
+        if (!done.Add(b.Pointer)) return;
+        int n = b.childCount; var kids = new Transform[n]; var pos = new Vector3[n]; var rot = new Quaternion[n];
+        for (int i = 0; i < n; i++) { kids[i] = b.GetChild(i); pos[i] = kids[i].position; rot[i] = kids[i].rotation; }
+        b.position = world;
+        for (int i = 0; i < n; i++) { kids[i].position = pos[i]; kids[i].rotation = rot[i]; }
+    }
+    static void AttachGuns(GameObject modelRoot, string name)
+    {
+        Transform holder = null;
+        foreach (var t in modelRoot.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("FAM_holder")) { holder = t; break; }
+        if (holder == null) return;
+        var parts = new List<Transform>();
+        for (int i = 0; i < holder.childCount; i++) { var c = holder.GetChild(i); if (c.name.StartsWith("FAM_FAG|")) parts.Add(c); }
+        if (parts.Count == 0) return;
+        var root = modelRoot.transform; var done = new HashSet<IntPtr>(); int moved = 0, missed = 0;
+        foreach (var part in parts)
+        {
+            var tag = System.Text.RegularExpressions.Regex.Replace(part.name.Substring(4), @"_L\d+$", "");
+            var f = tag.Split('|'); if (f.Length != 4) { missed++; continue; }
+            var path = f[1].Contains(';') ? f[1][(f[1].IndexOf(';') + 1)..] : f[1];
+            var nums = f[2].Split(','); if (nums.Length < 6) { missed++; continue; }
+            float F(int i) => float.Parse(nums[i], System.Globalization.CultureInfo.InvariantCulture);
+            var anchor = root.TransformPoint(new Vector3(F(0), F(1), F(2))); var ring = root.TransformPoint(new Vector3(F(3), F(4), F(5)));
+            Transform pitch = root;
+            foreach (var seg in path.Split('/')) { pitch = pitch.name == seg ? pitch : Below(pitch, seg, anchor, holder); if (pitch == null) break; }
+            if (pitch == null) { missed++; continue; }
+            Transform yaw = pitch.parent;
+            for (var t = pitch.parent; t != null; t = t.parent) if (t.name.StartsWith("turret_") && t.name.Length > 7 && char.IsDigit(t.name[7])) { yaw = t; break; }
+            if (yaw != null) MoveOrigin(yaw, ring, done);
+            MoveOrigin(pitch, anchor, done);
+            var target = f[3].Split('~')[0].TrimStart('@');
+            var onto = yaw != null ? Below(yaw, target, anchor, holder) : null;
+            if (onto == null && yaw != null && yaw.name == target) onto = yaw;
+            part.SetParent(onto ?? pitch, true); moved++;
+        }
+        if (++attachActs <= 5) log.Msg($"FANATIVE gun attach: {name}: {moved} part(s) on the game's turret/gun bones at spawn, {missed} not found (stay static)");
     }
 
     // Armory-only models: prefab name of the battle model ("FA_PLA2_x") -> its Armory address ("FA/PLA2/x_armory"), from addresses.txt.
