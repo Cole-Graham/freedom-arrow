@@ -25,6 +25,10 @@ SETS = Path('/home/sam/tars/work/ba-dev/replicas/codex/work/native-sets')
 PRE = 'UserData/FreedomArrow/Native/'
 DLL_NAME = 'Mods/FANative.dll'
 DLL = Path(__file__).resolve().parents[2] / 'mod/native-loader/bin/Release/net6.0/FANative.dll'
+# Units that must use their vanilla ModelFileName even while an older native set still lists them (13 Dec 2026, random23333 #roc: ROC aircraft
+# moved to vanilla models + MirrorSkin liveries). Without this, a unit missing from models.json stays native (model_step compares against the
+# stamp's own entry when the name is absent). Remove a name here once the native sets are rebuilt without it.
+VANILLA_UNITS = set(json.loads((Path(__file__).with_name('vanilla-units.json')).read_text())['units']) if Path(__file__).with_name('vanilla-units.json').is_file() else set()
 UNITS, MODELS, DONORS = 'UserData/FreedomArrow/constants/units.json', 'UserData/FAModels/models.json', 'UserData/FreedomArrow/skin-donors.json'
 
 
@@ -55,6 +59,7 @@ def model_step(override, z, release=False):
         except KeyError: return None
     native, stale = [], []
     for name in m:
+        if name in VANILLA_UNITS: continue
         st = stamp.get(name)
         # A unit that went native in an earlier build has no models.json entry in that build's Models & music; a model build without the
         # stage's full models.json then compares against the stamp's own entry (only the files decide).
@@ -81,7 +86,7 @@ def data_step(override, z, assets, release=False):
         if n.startswith(PRE) and n.endswith('/addresses.txt'):
             have |= {l.strip() for l in asset(n).decode().splitlines() if l.strip()}
     mj = json.loads(asset(MODELS))
-    native = {name: a for name, a in m.items() if a in have and name not in mj}
+    native = {name: a for name, a in m.items() if a in have and name not in mj and name not in VANILLA_UNITS}
     units = json.loads(_bytes(override, z, UNITS)); donors = json.loads(_bytes(override, z, DONORS)); rows = 0
     for k, r in units.items():
         if isinstance(r, dict) and r.get('Name') in native:

@@ -1,0 +1,216 @@
+{
+ "ROC CM-11": {
+  "files": [
+   "m_roc_cm11_static.fam",
+   "m_roc_cm11era_static.fam",
+   "m_roc_cm11_lo_static.fam",
+   "m_roc_cm11_lo_static_l1.fam",
+   "m_roc_cm11_lo_static_l2.fam",
+   "m_roc_cm11era_lo_static.fam",
+   "m_roc_cm11era_lo_static_l1.fam",
+   "m_roc_cm11era_lo_static_l2.fam"
+  ],
+  "scale_xyz": [
+   0.9533,
+   1,
+   1
+  ],
+  "why": "width 3.63 (Wikipedia)"
+ },
+ "ROC M110A2": {
+  "files": [
+   "m_roc_m110a2_static.fam",
+   "m_roc_m110a2_lo_static.fam",
+   "m_roc_m110a2_lo_static_l1.fam",
+   "m_roc_m110a2_lo_static_l2.fam"
+  ],
+  "scale_xyz": [
+   0.9577,
+   1,
+   1
+  ],
+  "why": "width 3.15 (GlobalSecurity)"
+ },
+ "ROC CM-32": {
+  "files": [
+   "m_roc_cm32_static.fam",
+   "m_roc_cm32_lo_static.fam",
+   "m_roc_cm32_lo_static_l1.fam",
+   "m_roc_cm32_lo_static_l2.fam"
+  ],
+  "scale_xyz": [
+   0.9216,
+   1,
+   1
+  ],
+  "why": "width 2.7 (Wikipedia/Jane's)"
+ },
+ "ROC CM-33": {
+  "files": [
+   "m_roc_cm33_static.fam",
+   "m_roc_cm33_lo_static.fam",
+   "m_roc_cm33_lo_static_l1.fam",
+   "m_roc_cm33_lo_static_l2.fam"
+  ],
+  "scale_xyz": [
+   0.9216,
+   1,
+   1
+  ],
+  "why": "width 2.7"
+ },
+ "ROC CM-34": {
+  "files": [
+   "m_roc_cm34_static.fam",
+   "m_roc_cm34_lo_static.fam",
+   "m_roc_cm34_lo_static_l1.fam",
+   "m_roc_cm34_lo_static_l2.fam"
+  ],
+  "scale_xyz": [
+   0.9216,
+   1,
+   1
+  ],
+  "why": "width 2.7 (also CM-34 AACV)"
+ },
+ "ROC MTWV": {
+  "files": [
+   "m_roc_mtwv_static.fam",
+   "m_roc_mtwv_lo_static.fam",
+   "m_roc_mtwv_lo_static_l1.fam",
+   "m_roc_mtwv_lo_static_l2.fam"
+  ],
+  "scale_xyz": [
+   0.8407,
+   1,
+   1
+  ],
+  "why": "width 2.42 (Navistar 7000-MV, low confidence)"
+ },
+ "ROC Thunderbolt-2000": {
+  "files": [
+   "m_roc_tb2000_static.fam",
+   "m_roc_tb2000_lo_static.fam",
+   "m_roc_tb2000_lo_static_l1.fam",
+   "m_roc_tb2000_lo_static_l2.fam"
+  ],
+  "scale_xyz": [
+   0.9384,
+   0.9204,
+   0.9204
+  ],
+  "why": "MAN TGS 8x8 9.572 x 2.55"
+ },
+ "ROC Cheetah 105": {
+  "files": [
+   "m_roc_cheetah105_static.fam",
+   "m_roc_cheetah105_lo_static.fam",
+   "m_roc_cheetah105_lo_static_l1.fam",
+   "m_roc_cheetah105_lo_static_l2.fam"
+  ],
+  "scale_xyz": [
+   0.8685,
+   0.9177,
+   0.9177
+  ],
+  "why": "CM-32 hull length 6.97 and width 2.70"
+ },
+ "ROC Kung Feng VI": {
+  "files": [
+   "m_roc_kf6_static.fam",
+   "m_roc_kf6_lo_static.fam",
+   "m_roc_kf6_lo_static_l1.fam",
+   "m_roc_kf6_lo_static_l2.fam"
+  ],
+  "scale_xyz": [
+   0.9789,
+   1.0658,
+   1.0658
+  ],
+  "why": "M813 (M809 series) 8.10 x 2.49"
+ },
+ "ROC Kung Feng VI v2": {
+  "files": [
+   "m_roc_kf6v2_static.fam"
+  ],
+  "scale_xyz": [
+   1.209,
+   1.209,
+   1.209
+  ],
+  "why": "Armory v2 to 8.10 (width then 2.51)"
+ },
+ "ROC Land Sword II": {
+  "files": [
+   "m_roc_lsw2_lo_static.fam",
+   "m_roc_lsw2_lo_static_l1.fam",
+   "m_roc_lsw2_lo_static_l2.fam"
+  ],
+  "scale_xyz": [
+   0.7487,
+   0.8229,
+   0.8229
+  ],
+  "why": "battle to the Armory length 8.23 (TGM 4x4 8.42); width 2.49"
+ },
+ "ROC Land Sword II Armory": {
+  "files": [
+   "m_roc_lsw2v2_static.fam"
+  ],
+  "scale_xyz": [
+   0.9287,
+   1,
+   1
+  ],
+  "why": "width 2.49 (TGM-MIL 4x4)"
+ },
+ "ROC Tien Kung III": {
+  "files": [
+   "m_roc_tk3_static.fam",
+   "m_roc_tk3_lo_static.fam",
+   "m_roc_tk3_lo_static_l1.fam",
+   "m_roc_tk3_lo_static_l2.fam"
+  ],
+  "scale_xyz": [
+   0.8072,
+   1.1493,
+   1.1493
+  ],
+  "why": "Patriot length 16.09; Actros width 2.50"
+ },
+ "ROC Tien Kung III v2": {
+  "files": [
+   "m_roc_tk3v2_static.fam"
+  ],
+  "scale_xyz": [
+   0.7645,
+   1.0761,
+   1.0761
+  ],
+  "why": "Armory v2: Patriot length 16.09; width 2.50"
+ },
+ "ROC Hsiung Feng IIE": {
+  "files": [
+   "m_roc_hf2e_lo_static.fam",
+   "m_roc_hf2e_lo_static_l1.fam",
+   "m_roc_hf2e_lo_static_l2.fam"
+  ],
+  "scale_xyz": [
+   0.7696,
+   1,
+   1
+  ],
+  "why": "length 16.00 kept (Patriot 16.09); DAF width 2.49"
+ },
+ "ROC Hsiung Feng IIE Armory": {
+  "files": [
+   "m_roc_hf2ev2_static.fam"
+  ],
+  "scale_xyz": [
+   0.9279,
+   1.2063,
+   1.2063
+  ],
+  "why": "Armory to the battle length 16.00; width 2.49"
+ }
+}

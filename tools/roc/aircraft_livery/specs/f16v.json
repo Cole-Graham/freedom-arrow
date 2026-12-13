@@ -1,0 +1,150 @@
+{
+ "mesh": "meshes/f16v.npz",
+ "atlas": "vanilla/US_F16block70/tex/F16_1_BaseMap_72647.png",
+ "out": "out/FA_ROC_F16V_ALBEDO.png",
+ "ref_boxes": [
+  [
+   -1.2,
+   1.2,
+   1.9,
+   2.6,
+   -2.6,
+   -1.2
+  ]
+ ],
+ "base": "#5E666E",
+ "chroma_tol": 0.25,
+ "lum_hi": 2.0,
+ "erase": [
+  {
+   "box": [
+    -1.5,
+    1.5,
+    2.9,
+    6.2,
+    -7.6,
+    -3.8
+   ]
+  },
+  {
+   "box": [
+    -1.5,
+    1.5,
+    1.9,
+    3.0,
+    -4.7,
+    -2.9
+   ]
+  },
+  {
+   "box": [
+    1.6,
+    4.4,
+    1.3,
+    2.5,
+    -2.8,
+    -0.5
+   ]
+  },
+  {
+   "box": [
+    -4.4,
+    -1.6,
+    1.3,
+    2.5,
+    -2.8,
+    -0.5
+   ]
+  },
+  {
+   "box": [
+    -0.9,
+    0.9,
+    2.3,
+    3.1,
+    -3.6,
+    -2.3
+   ]
+  }
+ ],
+ "decals": [
+  {
+   "name": "serial L",
+   "art": "text",
+   "text": "6727",
+   "color": "#454C53",
+   "view": "L",
+   "zy": [
+    -4.7,
+    3.5
+   ],
+   "h": 0.4,
+   "squeeze": 0.85,
+   "bold": false
+  },
+  {
+   "name": "roundel L",
+   "view": "L",
+   "zy": [
+    -3.85,
+    2.38
+   ],
+   "h": 0.42,
+   "art": "sun",
+   "disc": "#9AA2AA",
+   "sun": "#7F878F"
+  },
+  {
+   "name": "serial R",
+   "art": "text",
+   "text": "6727",
+   "color": "#454C53",
+   "view": "R",
+   "zy": [
+    -4.7,
+    3.5
+   ],
+   "h": 0.4,
+   "squeeze": 0.85,
+   "bold": false
+  },
+  {
+   "name": "roundel R",
+   "view": "R",
+   "zy": [
+    -3.85,
+    2.38
+   ],
+   "h": 0.42,
+   "art": "sun",
+   "disc": "#9AA2AA",
+   "sun": "#7F878F"
+  },
+  {
+   "name": "wing roundel top-left (guess)",
+   "view": "T",
+   "xz": [
+    -3.0,
+    -1.7
+   ],
+   "h": 0.72,
+   "facing": 0.5,
+   "art": "sun",
+   "disc": "#9AA2AA",
+   "sun": "#7F878F"
+  },
+  {
+   "name": "wing roundel bottom-right (guess)",
+   "view": "B",
+   "xz": [
+    3.0,
+    -1.7
+   ],
+   "h": 0.72,
+   "facing": 0.5,
+   "art": "sun",
+   "disc": "#9AA2AA",
+   "sun": "#7F878F"
+  }
+ ]
+}

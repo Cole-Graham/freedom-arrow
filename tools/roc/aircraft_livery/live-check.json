@@ -1,0 +1,195 @@
+{
+ "US_F16block52": {
+  "texture": [
+   "F16_1_BaseMap_72647.png",
+   "F16_1_BaseMap_72647.png",
+   true,
+   [
+    2048,
+    2048,
+    4
+   ]
+  ],
+  "meshes_changed": [],
+  "materials_same": [
+   [
+    "US_F16 1",
+    true
+   ],
+   [
+    "US_F16_Glass",
+    true
+   ],
+   [
+    "US_Pilot_Plane",
+    true
+   ]
+  ]
+ },
+ "US_F16block70": {
+  "texture": [
+   "F16_1_BaseMap_72647.png",
+   "F16_1_BaseMap_72647.png",
+   true,
+   [
+    2048,
+    2048,
+    4
+   ]
+  ],
+  "meshes_changed": [],
+  "materials_same": [
+   [
+    "US_F16 1",
+    true
+   ],
+   [
+    "US_F16_Glass",
+    true
+   ],
+   [
+    "SniperXR",
+    true
+   ],
+   [
+    "US_Pilot_Plane",
+    true
+   ]
+  ]
+ },
+ "US_UH60M": {
+  "texture": [
+   "UH_60_M_UH-60M_BaseMap_91305.png",
+   "UH_60_M_UH-60M_BaseMap_91305.png",
+   true,
+   [
+    2048,
+    2048,
+    4
+   ]
+  ],
+  "meshes_changed": [],
+  "materials_same": [
+   [
+    "US_Pilot_Helicopter",
+    true
+   ],
+   [
+    "US_UH60M",
+    true
+   ],
+   [
+    "US_UH60M_glass",
+    true
+   ]
+  ]
+ },
+ "US_AH-1W Super_Cobra": {
+  "texture": [
+   "US_AH1W_VMtl458_1_BaseMap_36696.png",
+   "US_AH1W_VMtl458_1_BaseMap_36696.png",
+   true,
+   [
+    2048,
+    2048,
+    4
+   ]
+  ],
+  "meshes_changed": [],
+  "materials_same": [
+   [
+    "US_AH-1W 1",
+    true
+   ],
+   [
+    "US_AH-1W_Glass",
+    true
+   ],
+   [
+    "US_Pilot_Helicopter",
+    true
+   ]
+  ]
+ },
+ "US_Ch47": {
+  "texture": [
+   "CH47_Base_Color1_31656.png",
+   "CH47_Base_Color1_31656.png",
+   true,
+   [
+    2048,
+    2048,
+    4
+   ]
+  ],
+  "meshes_changed": [],
+  "materials_same": [
+   [
+    "CH47 1",
+    true
+   ],
+   [
+    "CH47 GLASS",
+    true
+   ],
+   [
+    "US_Pilot_Helicopter",
+    true
+   ]
+  ]
+ },
+ "US_OH58Kiowa": {
+  "texture": [
+   "US_OH58Kiowa_1_BaseMap_86836.png",
+   "US_OH58Kiowa_1_BaseMap_86836.png",
+   true,
+   [
+    2048,
+    2048,
+    4
+   ]
+  ],
+  "meshes_changed": [],
+  "materials_same": [
+   [
+    "US_OH58Kiowa 1",
+    true
+   ],
+   [
+    "US_OH58Kiowa_glass",
+    true
+   ],
+   [
+    "US_Pilot_Helicopter",
+    true
+   ]
+  ]
+ },
+ "US_AH64E": {
+  "texture": [
+   "US_AH64_longbow003_AH_64_Green_BaseMap_52668.png",
+   "US_AH64_longbow003_AH_64_Green_BaseMap_52668.png",
+   true,
+   [
+    2048,
+    2048,
+    4
+   ]
+  ],
+  "meshes_changed": [],
+  "materials_same": [
+   [
+    "US_AH_64_Green",
+    true
+   ],
+   [
+    "US_AH_64_Glass",
+    true
+   ],
+   [
+    "US_Pilot_Helicopter",
+    true
+   ]
+  ]
+ }
+}

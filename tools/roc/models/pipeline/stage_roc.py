@@ -3,30 +3,31 @@ files under stage/UserData/FAModels, plus roc-models.json = the models.json entr
 entries to the live models.json. usage: python3 stage_roc.py"""
 import os,json,glob,shutil,struct
 H=os.path.dirname(os.path.abspath(__file__))+'/..';V=H+'/veh';S=H+'/stage/UserData/FAModels'
+# 13 Dec 2026 (random23333 #roc, aircraft task): F-16A, F-16V, UH-60M, AH-1W and AH-64E leave the ROC model set and use the vanilla models
+# (US_F16block52, US_F16block70, US_UH60M, US_AH-1W Super_Cobra, US_AH64E) with ROC liveries from MirrorSkin (tools/roc/aircraft_livery).
 CARD={'cm34':'ROC CM-34','cm33':'ROC CM-33',   # CM-33 back 27 Nov 18:4x as the Mk19 variant of the CM-32 (cm32_kitbash.py cm33)
      'cm11':'ROC CM-11','antelope':'ROC Antelope','m41d':'ROC M41D',
       'tb2000':'ROC Thunderbolt-2000','kf6':'ROC Kung Feng VI','tk3':'ROC Tien Kung III',   # CM-26 removed from the ROC set (Shawn 27 Nov 00:0x)
-      'cm21':'ROC CM-21','cm32':'ROC CM-32','lsw2':'ROC Land Sword II','f16v':'ROC F-16V','f5f':'ROC F-5F','m110a2':'ROC M110A2','uh60m':'ROC UH-60M',
-      'ah64e':'ROC AH-64E','m60a3':'ROC M60A3 TTS','fck1':'ROC F-CK-1','c130':'ROC C-130HE','chx2':'ROC Chung Hsiang II',   # Shawn's 26 Nov uploads
-      'f16a':'ROC F-16A','mirage':'ROC Mirage 2000-5',
+      'cm21':'ROC CM-21','cm32':'ROC CM-32','lsw2':'ROC Land Sword II','f5f':'ROC F-5F','m110a2':'ROC M110A2',
+      'm60a3':'ROC M60A3 TTS','fck1':'ROC F-CK-1','c130':'ROC C-130HE','chx2':'ROC Chung Hsiang II',   # Shawn's 26 Nov uploads
+      'mirage':'ROC Mirage 2000-5',
       'hf2e':'ROC Hsiung Feng IIE',
-      'ah1w':'ROC AH-1W',   # Shawn 28 Nov 03:2x: his AH-1W model (ROC livery), vanilla AH-1W glass
+      # (ah1w: Shawn's AH-1W model, removed 13 Dec; the card uses the vanilla AH-1W + MirrorSkin livery)
       'mtwv':'ROC MTWV',   # Shawn 28 Nov 03:4x: Navistar 7400 cab/chassis + vanilla MTV bed and canvas
       'cm12':'ROC CM-12',   # Shawn 27 Nov 00:0x: the CM-12.zip model (file CM11.fbx) is the right CM-12
       'ec225':'ROC EC225',   # Shawn 27 Nov 00:2x, ROC SAR paint (livery_ec225.py)
       'cheetah105':'ROC Cheetah 105',
       'roclt':'ROC ROCLT'}   # Shawn1989 11 Dec 04:0x (#roc) "Go ahead with 93.5% of the M1A1": M41D hull + vanilla M1A1 HC turret/MGs + glacis ERA (pipeline/roclt_kitbash.py, finish_one.sh roclt 8.36 40000 30000)   # Shawn1989 9 Dec 15:2x (#roc): his Cloud Leopard 105 D2 model (work/cheetah105-model-1209/README.md)
-shutil.rmtree(H+'/stage',ignore_errors=True);os.makedirs(S)
+# 12 Dec 2026 (Lateralus, build-inputs): the stage lives in work/build-inputs/roc-stage and H/stage is a link to it; rebuild the real folder.
+_ST=os.path.realpath(H+'/stage');shutil.rmtree(_ST,ignore_errors=True);os.makedirs(S)
 # Extra models.json fields per card. Shawn 28 Nov: "Fix this strange dust on the wheel" (Thunderbolt-2000): the M270 stand-in's dust_point
 # nodes sit at its front track sprockets, which is on the TB2000's front wheels (the cab is at -z in the .fam, as the M270 model faces);
 # move them inside the rearmost wheels (axle z +3.40, wheel outer face x 1.2, wheel centre y 0.7) so the driving dust comes from the rear tyres.
-ENTRY_EXTRA={'ROC Thunderbolt-2000':{'dustPoint':[0.95,0.3,3.40],'yaw':180},   # Shawn 28 Nov 12:2x: "180 Degree turning to the front"
-             'ROC AH-1W':{'yaw':180},   # Shawn 28 Nov 12:2x: "180 Degree turning to the front"
-             # Shawn 28 Nov 12:2x: "Add the rocket launcher and missiles from US AH-64E ... adjustable based on customization options": the
-             # pylon weapon models the game adds for the chosen loadout stay visible (FAModels "keep").
-             # Shawn 28 Nov 22:1x: 'a bit bigger than the vanilla AH-64E': vs the vanilla mesh (vanilla-export-20261123) fuselage +1.7 % long, +2.4 % wide,
-             # rotor +3.3 % -> scale 0.975 (FAModels applies it to the Armory and battle models).
-             'ROC AH-64E':{'yaw':180,'scale':0.975,'keep':'hellfire|hydra|^m26[01]|dagr|jagm|stinger|aim.?92|zuni|bgm.?71'}}   # Shawn 28 Nov 03:3x: "The model was turned by 180 degree, turn back please"
+# 13 Dec 2026 (random23333 #roc, scale fixes): the TB2000 width fix (x0.938) moves the dust points inward: x 0.95 -> 0.891 (y 0.3 -> 0.276,
+# z 3.40 -> 3.129 with the round-2 length fix); work/roc-scale-1213/fixed/roc-models.patch.json.
+ENTRY_EXTRA={'ROC Thunderbolt-2000':{'dustPoint':[0.891,0.276,3.129],'yaw':180},   # Shawn 28 Nov 12:2x: "180 Degree turning to the front"
+             # 13 Dec 2026: ROC AH-1W and ROC AH-64E use the vanilla models now (entries below removed with their CARD lines).
+             }
 models={};n=0
 for s,card in CARD.items():
     st=f'm_roc_{s}'

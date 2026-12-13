@@ -1,0 +1,10 @@
+{
+ "why": "13 Dec 2026, random23333 (#roc), pending Osama's approval: these ROC aircraft use the vanilla models (their units.json ModelFileName) with ROC liveries from MirrorSkin. native_hook keeps them off the native sets until the sets are rebuilt without them.",
+ "units": [
+  "ROC F-16A",
+  "ROC F-16V",
+  "ROC UH-60M",
+  "ROC AH-1W",
+  "ROC AH-64E"
+ ]
+}
