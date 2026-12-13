@@ -395,9 +395,14 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
     if True:
         sys.path.insert(0,str(ROOT/'tools/native-models'));import native_hook;_rel=not roc_hook.dev_version(V)
         if MODEL_BUILD:print('Native models (Models & music):',json.dumps(native_hook.model_step(override,z,_rel),ensure_ascii=False),flush=True)
+        # 12 Dec: native files of the base Models & music that this build's set doesn't have (e.g. an RC built on a dev build: the dev set's
+        # ROC/TEST bundles) are dropped, so Models & music holds exactly one set.
+        if MODEL_BUILD:
+            _ns=[n for n in z.namelist() if n.startswith(NATIVE) and not n.endswith('/') and n not in override]
+            if _ns:drops=sorted(set(drops)|set(_ns));print('Native files of the base not in this set, dropped:',len(_ns),_ns[:6],flush=True)
         with (contextlib.nullcontext(z) if MODEL_BUILD else zipfile.ZipFile(PREV_ASSETS)) as _na:
             print('Native models (data):',json.dumps(native_hook.data_step(override,z,_na,_rel),ensure_ascii=False),flush=True)
-    assert all(n.startswith(('UserData/FAModels/','UserData/FAMusic/Voice/',*((anim_hook.DLL,anim_hook.FIX_DLL) if MODEL_BUILD else ()))) and n in z.namelist() and n not in override for n in drops),'--drop-assets: FAModels or FAMusic voice files of the base package only'
+    assert all(n.startswith(('UserData/FAModels/','UserData/FAMusic/Voice/',NATIVE,*((anim_hook.DLL,anim_hook.FIX_DLL) if MODEL_BUILD else ()))) and n in z.namelist() and n not in override for n in drops),'--drop-assets: FAModels or FAMusic voice files of the base package only'
     if a.famodels or a.asset or drops:
         fa=json.loads(z.read('UserData/FAAssets/manifest.json'))
         for k in override:
