@@ -1,0 +1,214 @@
+{
+ "mesh": "meshes/ah1w.npz",
+ "atlas": "vanilla/US_AH-1W Super_Cobra/tex/US_AH1W_VMtl458_1_BaseMap_36696.png",
+ "out": "out/FA_ROC_AH1W_ALBEDO.png",
+ "ref_boxes": [
+  [
+   -2,
+   2,
+   1.05,
+   1.55,
+   -7.2,
+   -6.0
+  ]
+ ],
+ "base": "#393A31",
+ "chroma_tol": 0.45,
+ "erase": [
+  {
+   "box": [
+    -2,
+    2,
+    0.95,
+    1.7,
+    -6.0,
+    -2.3
+   ]
+  },
+  {
+   "box": [
+    -2,
+    2,
+    1.1,
+    2.1,
+    0.5,
+    1.9
+   ]
+  },
+  {
+   "box": [
+    -2,
+    2,
+    0.5,
+    2.2,
+    1.9,
+    4.4
+   ]
+  },
+  {
+   "box": [
+    -2,
+    2,
+    1.6,
+    2.6,
+    -2.4,
+    -0.8
+   ]
+  },
+  {
+   "box": [
+    -2,
+    2,
+    1.95,
+    2.6,
+    0.2,
+    1.9
+   ]
+  },
+  {
+   "box": [
+    -2,
+    2,
+    1.7,
+    3.1,
+    -9.3,
+    -7.7
+   ]
+  }
+ ],
+ "decals": [
+  {
+   "name": "roundel L",
+   "art": "sun",
+   "disc": "#2D3F6A",
+   "sun": "#D8DADC",
+   "view": "L",
+   "zy": [
+    -3.77,
+    1.31
+   ],
+   "h": 0.38
+  },
+  {
+   "name": "roundel R",
+   "art": "sun",
+   "disc": "#2D3F6A",
+   "sun": "#D8DADC",
+   "view": "R",
+   "zy": [
+    -3.77,
+    1.31
+   ],
+   "h": 0.38
+  },
+  {
+   "name": "陸 L",
+   "art": "text",
+   "text": "陸",
+   "color": "#B4BCC2",
+   "view": "L",
+   "zy": [
+    -4.21,
+    1.31
+   ],
+   "h": 0.33,
+   "font": "fonts/arphic-ukai.ttc#UKai TW",
+   "vref": "陸軍"
+  },
+  {
+   "name": "軍 L",
+   "art": "text",
+   "text": "軍",
+   "color": "#B4BCC2",
+   "view": "L",
+   "zy": [
+    -4.61,
+    1.31
+   ],
+   "h": 0.33,
+   "font": "fonts/arphic-ukai.ttc#UKai TW",
+   "vref": "陸軍"
+  },
+  {
+   "name": "陸 R",
+   "art": "text",
+   "text": "陸",
+   "color": "#B4BCC2",
+   "view": "R",
+   "zy": [
+    -4.21,
+    1.31
+   ],
+   "h": 0.33,
+   "font": "fonts/arphic-ukai.ttc#UKai TW",
+   "vref": "陸軍"
+  },
+  {
+   "name": "軍 R",
+   "art": "text",
+   "text": "軍",
+   "color": "#B4BCC2",
+   "view": "R",
+   "zy": [
+    -4.61,
+    1.31
+   ],
+   "h": 0.33,
+   "font": "fonts/arphic-ukai.ttc#UKai TW",
+   "vref": "陸軍"
+  },
+  {
+   "name": "serial L",
+   "art": "text",
+   "text": "551",
+   "color": "#B4BCC2",
+   "view": "L",
+   "zy": [
+    -5.21,
+    1.31
+   ],
+   "h": 0.33,
+   "font": "fonts/Rajdhani-Bold.ttf"
+  },
+  {
+   "name": "serial R",
+   "art": "text",
+   "text": "551",
+   "color": "#B4BCC2",
+   "view": "R",
+   "zy": [
+    -5.21,
+    1.31
+   ],
+   "h": 0.33,
+   "font": "fonts/Rajdhani-Bold.ttf"
+  },
+  {
+   "name": "fin badge L",
+   "art": "badge",
+   "view": "L",
+   "zy": [
+    -8.4,
+    2.25
+   ],
+   "h": 0.44,
+   "facing": 0.25
+  },
+  {
+   "name": "fin badge R",
+   "art": "badge",
+   "view": "R",
+   "zy": [
+    -8.4,
+    2.25
+   ],
+   "h": 0.44,
+   "facing": 0.25
+  }
+ ],
+ "flatten": {
+  "radius": 14,
+  "keep": 0.0
+ },
+ "lum_hi": 3.2
+}

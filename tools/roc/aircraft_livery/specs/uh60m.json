@@ -1,0 +1,142 @@
+{
+ "mesh": "meshes/uh60m.npz",
+ "atlas": "vanilla/US_UH60M/tex/UH_60_M_UH-60M_BaseMap_91305.png",
+ "out": "out/FA_ROC_UH60M_ALBEDO.png",
+ "ref_boxes": [
+  [
+   -2,
+   2,
+   1.0,
+   1.9,
+   -4.6,
+   -3.4
+  ]
+ ],
+ "base": "#393A31",
+ "chroma_tol": 0.45,
+ "erase": [
+  {
+   "box": [
+    -2,
+    2,
+    0.8,
+    1.9,
+    -8.8,
+    -5.0
+   ]
+  }
+ ],
+ "decals": [
+  {
+   "name": "serial L",
+   "art": "text",
+   "text": "911",
+   "color": "#B4BCC2",
+   "view": "L",
+   "zy": [
+    -0.9,
+    2.62
+   ],
+   "h": 0.34,
+   "font": "fonts/Rajdhani-Bold.ttf"
+  },
+  {
+   "name": "serial R",
+   "art": "text",
+   "text": "911",
+   "color": "#B4BCC2",
+   "view": "R",
+   "zy": [
+    -0.9,
+    2.62
+   ],
+   "h": 0.34,
+   "font": "fonts/Rajdhani-Bold.ttf"
+  },
+  {
+   "name": "roundel L",
+   "art": "sun",
+   "disc": "#2D3F6A",
+   "sun": "#E6E6E0",
+   "view": "L",
+   "zy": [
+    -5.75,
+    1.33
+   ],
+   "h": 0.46
+  },
+  {
+   "name": "roundel R",
+   "art": "sun",
+   "disc": "#2D3F6A",
+   "sun": "#E6E6E0",
+   "view": "R",
+   "zy": [
+    -5.75,
+    1.33
+   ],
+   "h": 0.46
+  },
+  {
+   "name": "陸 L",
+   "art": "text",
+   "text": "陸",
+   "color": "#B4BCC2",
+   "view": "L",
+   "zy": [
+    -6.3,
+    1.33
+   ],
+   "h": 0.4,
+   "font": "fonts/arphic-ukai.ttc#UKai TW",
+   "vref": "陸軍"
+  },
+  {
+   "name": "軍 L",
+   "art": "text",
+   "text": "軍",
+   "color": "#B4BCC2",
+   "view": "L",
+   "zy": [
+    -6.78,
+    1.33
+   ],
+   "h": 0.4,
+   "font": "fonts/arphic-ukai.ttc#UKai TW",
+   "vref": "陸軍"
+  },
+  {
+   "name": "陸 R",
+   "art": "text",
+   "text": "陸",
+   "color": "#B4BCC2",
+   "view": "R",
+   "zy": [
+    -6.3,
+    1.33
+   ],
+   "h": 0.4,
+   "font": "fonts/arphic-ukai.ttc#UKai TW",
+   "vref": "陸軍"
+  },
+  {
+   "name": "軍 R",
+   "art": "text",
+   "text": "軍",
+   "color": "#B4BCC2",
+   "view": "R",
+   "zy": [
+    -6.78,
+    1.33
+   ],
+   "h": 0.4,
+   "font": "fonts/arphic-ukai.ttc#UKai TW",
+   "vref": "陸軍"
+  }
+ ],
+ "flatten": {
+  "radius": 14,
+  "keep": 0.0
+ },
+ "lum_hi": 3.2
+}
