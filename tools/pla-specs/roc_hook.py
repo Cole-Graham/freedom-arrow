@@ -167,6 +167,9 @@ def apply(t,g,ok,rec,recheck,version):
             # T74 1.3 damage a second, rate unchanged, own ROC round (Tim Gery 13 Dec 18:13 UTC #roc): tools/roc/t74_dps_1213.py.
             _t7=importlib.util.spec_from_file_location('roc_t74_dps',ROC.with_name('t74_dps_1213.py'));t7=importlib.util.module_from_spec(_t7);_t7.loader.exec_module(t7)
             print('ROC T74 DPS 1213',t7.apply(t,g,ok,rec))
+            # Marine Frogmen -> Marine Frogmen LR, 100, the Fire Support squad as base, upgrade removed (Tim Gery 13 Dec 18:2x UTC #roc): tools/roc/frogmen_lr_1213.py.
+            _fl=importlib.util.spec_from_file_location('roc_frogmen_lr',ROC.with_name('frogmen_lr_1213.py'));fl=importlib.util.module_from_spec(_fl);_fl.loader.exec_module(fl)
+            print('ROC FROGMEN LR 1213',fl.apply(t,g,ok,rec))
             # ROC infantry casualty order: two riflemen first (DeathPriority 3), everyone else 2 (Tim Gery 13 Dec 17:3x #roc, "A X"): tools/roc/death_order_1213.py, last.
             _do=importlib.util.spec_from_file_location('roc_death_order',ROC.with_name('death_order_1213.py'));do=importlib.util.module_from_spec(_do);_do.loader.exec_module(do)
             print('ROC DEATH ORDER 1213',do.apply(t,g,ok,rec))
