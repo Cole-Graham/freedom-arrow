@@ -158,6 +158,9 @@ def apply(t,g,ok,rec,recheck,version):
             # Yongwu + Yongwu v2: 20% ECM (reused Passive IR row) in Ability2, price +45 (Tim Gery 11 Dec 08:5x #roc): tools/roc/yongwu_ecm_1211.py.
             _ye=importlib.util.spec_from_file_location('roc_yongwu_ecm',ROC.with_name('yongwu_ecm_1211.py'));ye=importlib.util.module_from_spec(_ye);_ye.loader.exec_module(ye)
             print('ROC YONGWU ECM 1211',ye.apply(t,g,ok,rec))
+            # ROC infantry casualty order: two riflemen first (DeathPriority 3), everyone else 2 (Tim Gery 13 Dec 17:3x #roc, "A X"): tools/roc/death_order_1213.py, last.
+            _do=importlib.util.spec_from_file_location('roc_death_order',ROC.with_name('death_order_1213.py'));do=importlib.util.module_from_spec(_do);_do.loader.exec_module(do)
+            print('ROC DEATH ORDER 1213',do.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
