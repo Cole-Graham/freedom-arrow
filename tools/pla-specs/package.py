@@ -17,7 +17,7 @@ def digest(p):
 # 0.9.0-dev.4 (FAModels 0.3.26 textures, ~3,700 files): --asset files stay on disk until staged, not all in memory.
 H=lambda x:digest(x) if isinstance(x,Path) else sha(x)
 # BA build 27034064 (1 Dec 2026): the build checks read the vanilla tables of the game the package targets; FA_VANILLA overrides the 1.2.2.1 copy.
-VANILLA_DIR=os.environ.get('FA_VANILLA','/home/sam/tars/work/ba-dev/replicas/codex/work/lateralus-infantry-20261110/vanilla')
+VANILLA_DIR=os.environ.get('FA_VANILLA','/home/sam/tars/work/ba-dev/replicas/codex/work/build-inputs/vanilla-1.2.2.1')   # build-inputs since 12 Dec 2026 (old path is a link)
 RENAMED_DLLS={f'Mods/{n}.dll':f'Mods/FA{n}.dll' for n in ('ArrowQueue','BALocalSkirmish','FlatIncomeMod','HudQuick','TeamVoice')}
 ASSET=('Mods/FAModels.dll','Mods/FAMusic.dll','Mods/FAUnitAnimationPivots.dll','Mods/FA099bAnimationFix.dll','UserData/FAModels/','UserData/FAMusic/','UserData/FAAssets/','UserData/FreedomArrow/Native/')
 NATIVE='UserData/FreedomArrow/Native/'   # native model sets (tools/native-models/native_hook.py): in Models & music, never pinned in a manifest
@@ -55,7 +55,7 @@ print('package mode:','gameplay only' if GAMEPLAY_ONLY else 'model build: gamepl
 # Lateralus 19 Nov 2026: playtests are 0.9.1, 0.9.2, ...; dev builds toward them 0.9.1-dev.N. fa_version orders all of them.
 sys.path.insert(0,str(Path(__file__).resolve().parent));from fa_version import PATTERN as _VP,key as _vkey
 sys.path.insert(0,str(Path(__file__).resolve().parent/"lateralus"));import roc_hook
-ROC_STAGE=Path('/home/sam/tars/work/ba-dev/replicas/codex/work/roc-20261125/stage/UserData/FAModels')   # ROC model stage (not in git)
+ROC_STAGE=Path('/home/sam/tars/work/ba-dev/replicas/codex/work/build-inputs/roc-stage/UserData/FAModels')   # build-inputs since 12 Dec 2026 (work/roc-20261125/stage is a link)   # ROC model stage (not in git)
 _receipts=[(m[1],f) for f in RCPT.glob('FreedomArrow-0.*.json') if (m:=re.fullmatch(r'FreedomArrow-('+_VP+r')\.json',f.name))]
 # The record holds every line (main development, hotfixes, the model rework batch), so the base must be the newest build OLDER than
 # the one being made: 0.9.5b-dev.2 builds on 0.9.5b-dev.1 even when a 0.9.6-dev.95 test build exists.
