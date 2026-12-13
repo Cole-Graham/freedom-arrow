@@ -22,7 +22,7 @@ public static class BuildRocNative {
     // players download only changed models. Changed assets are written into the existing asset (same GUID), never replaced.
     // Input record: Assets/FA/<SET>/inputs.tsv (key, MD5): one line per unit/turret address and per texture ("fat:" + asset path).
     // Raise BUILDER when this file's output changes on purpose: every unit is then rebuilt once.
-    const string BUILDER = "2026-12-12.1";
+    const string BUILDER = "2026-12-12.1";   // the CRC setting changes only the catalog, not the bundles: not raised
     static string INPUTS => OUT + "/inputs.tsv";
     static Dictionary<string, string> inputs = new();
     // FA_SEED=1, once per set folder built before inputs.tsv existed (the 0.9.13 release sets): an address or texture with no record and an
@@ -61,6 +61,11 @@ public static class BuildRocNative {
         var dg = settings.DefaultGroup.GetSchema<BundledAssetGroupSchema>();
         if (dg != null) { dg.BuildPath.SetVariableByName(settings, "Remote.BuildPath"); dg.LoadPath.SetVariableByName(settings, "Remote.LoadPath"); }
         bs.BundleMode = BundledAssetGroupSchema.BundlePackingMode.PackSeparately;   // one bundle per model: a unit loads only its own textures
+        // 12 Dec 2026 (Lateralus, thread Lateralus4: "plan and implement it"): build-sets.sh puts back the previous bundle of a unit whose inputs did
+        // not change when Unity wrote it with the same data in another order (animator name table). The catalog's bundle CRC would then not match
+        // and AssetBundle.LoadFromFileAsync(path, crc) would refuse it; with the CRC off the catalog stores 0 = no check (Addressables
+        // BuildScriptPackedMode: Crc = UseAssetBundleCrc ? info.Crc : 0). The launcher still checks every file's SHA-256.
+        bs.UseAssetBundleCrc = false; bs.UseAssetBundleCrcForCachedBundles = false;
         var cfg = Cfg; var addrs = new List<string>(); var turretsDone = new HashSet<int>();
         inputs = File.Exists(INPUTS) ? File.ReadAllLines(INPUTS).Select(l => l.Split('\t')).Where(f => f.Length == 2).ToDictionary(f => f[0], f => f[1]) : new();
         int kept = 0, built = 0;
@@ -84,15 +89,17 @@ public static class BuildRocNative {
         AddressableAssetSettings.BuildPlayerContent(out var res);
         Debug.Log($"FANATIVE build error='{res.Error}' duration={res.Duration:F1}s");
         File.WriteAllLines($"ServerData/FA_{SET}/addresses.txt", addrs);
+        File.WriteAllLines($"ServerData/FA_{SET}/kept.txt", keptAddrs);   // build-sets.sh: units whose previous bundle may be put back
         if (!string.IsNullOrEmpty(res.Error)) EditorApplication.Exit(2);
     }
 
     // Prefab path when the address's inputs equal the recorded ones and its prefab exists; otherwise null (build it) and record the new hash.
+    static readonly List<string> keptAddrs = new();
     static string Unchanged(string addr, string hash, ref int kept, ref int built) {
         string path = $"{OUT}/{addr.Replace('/', '_')}.prefab";
         bool same = (inputs.TryGetValue(addr, out var was) ? was == hash : Seed) && File.Exists(path);
         inputs[addr] = hash;
-        if (same) { kept++; Debug.Log($"FANATIVE keep {addr}: inputs unchanged"); return path; }
+        if (same) { kept++; keptAddrs.Add(addr); Debug.Log($"FANATIVE keep {addr}: inputs unchanged"); return path; }
         built++; Debug.Log($"FANATIVE build {addr}: {(was == null ? "new" : "inputs changed")}"); return null;
     }
     // Unit inputs: config entry, every .fam with its .matflat.json, every texture file its sub-meshes or materials name (.fat, _n, _mask),

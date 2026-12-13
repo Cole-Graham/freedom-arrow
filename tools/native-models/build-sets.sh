@@ -7,6 +7,8 @@
 #   dev     = the whole config (ROC and TEST units included)
 #   release = without ROC/TEST units and the dev-only DE models (Osama 4 Dec: KF51/KF41/Gepard/MAN HX77)
 # Output: ~/ba-native/fa-native/ServerData/FA_<SET>/ (+ bundles.sha256); log ~/ba-native/build-sets.status.
+# Unchanged units keep their previous bundle file from ~/ba-native/last-<config>/FA_<SET> (the last output of that config; seed it with the
+# published set before the first build).
 # Env: FA_CLEAN=0 skips Addressables CleanPlayerContent (test).
 #      FA_SEED=1 (once, sets built before inputs.tsv existed): record the current inputs for the existing assets instead of rebuilding them.
 set -u
@@ -35,8 +37,21 @@ P
   FA_SET=$set FA_UNITS=$cfg FA_IN=$N/in/$low timeout 5400 $U -batchmode -nographics -quit -buildTarget StandaloneWindows64 \
     -projectPath $N/fa-native -executeMethod FANative.BuildRocNative.Run -logFile $L
   r=$?; [ $r = 0 ] || rc=$r
+  # Previous bundle back for unchanged units (Lateralus 12 Dec, thread Lateralus4: "plan and implement it"). Unity can write an unchanged unit's
+  # bundle with the same data in another order (the vanilla template's animator name table), which made players download it again. kept.txt
+  # (BuildRocNative.cs) lists the units whose inputs did not change; their bundle from the last output of this config ($N/last-$CONF) goes
+  # back. The catalog has no bundle CRC (BuildRocNative.cs), so the kept file loads. The new output then becomes the last output.
+  O=$N/fa-native/ServerData/FA_$set; P=$N/last-$CONF/FA_$set; back=0
+  if [ $r = 0 ] && [ -f $O/kept.txt ]; then
+    while read -r a; do [ -n "$a" ] || continue
+      b=$(echo "$a" | tr A-Z/ a-z_); b=fa_${low}_assets_$b.bundle
+      [ -f $P/$b ] && [ -f $O/$b ] && ! cmp -s $P/$b $O/$b && { cp -p $P/$b $O/$b; back=$((back+1)); log "$set: previous bundle kept for $a (unchanged inputs)"; }
+    done < $O/kept.txt
+    mv $O/kept.txt $N/build-sets-$CONF-$low.kept.txt
+    mkdir -p $N/last-$CONF && rm -rf $P.tmp && cp -a --reflink=auto $O $P.tmp && rm -rf $P && mv $P.tmp $P
+  fi
   (cd $N/fa-native/ServerData/FA_$set 2>/dev/null && sha256sum * > ../FA_$set.sha256 && mv ../FA_$set.sha256 bundles.sha256)
-  log "$set built rc=$r: $(grep -o "FANATIVE build error='[^']*'" $L | tail -1); $(grep -o 'FANATIVE inputs: [^;]*' $L | tail -1); $(du -sh $N/fa-native/ServerData/FA_$set 2>/dev/null | cut -f1) $(wc -l < $N/fa-native/ServerData/FA_$set/addresses.txt 2>/dev/null) addresses"
+  log "$set built rc=$r: $(grep -o "FANATIVE build error='[^']*'" $L | tail -1); $(grep -o 'FANATIVE inputs: [^;]*' $L | tail -1), $back previous bundle(s) put back; $(du -sh $N/fa-native/ServerData/FA_$set 2>/dev/null | cut -f1) $(wc -l < $N/fa-native/ServerData/FA_$set/addresses.txt 2>/dev/null) addresses"
 done
 log "DONE rc=$rc"
 exit $rc
