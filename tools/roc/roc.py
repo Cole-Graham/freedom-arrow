@@ -52,10 +52,10 @@ CARDS = {
     'ROC MQ-9B': ('MQ-9B SkyGuardian', 103, 'MQ-9 Reaper', None),
     # 14 infantry (parents from Shawn's card files; SF parents chosen by squad size)
     'ROC DMS Team': ('ROC AA Team', 69, 'Stinger team', 60),   # Tim Gery 3 Dec 00:1x: card renamed 'ROC AA TEAM' (was 'DMS Team'; internal key kept)                             # card file: RBS 70 (DLC2)
-    'ROC Marine AT': ('ROC Marines AT', 62, 'Troopers AT', 90),
+    'ROC Marine AT': ('ROC Marines AT', 62, 'Troopers AT', 75),   # Tim Gery 13 Dec 16:2x UTC (#roc): 90 -> 75
     'ROC Marine Frogmen CQC': ('Marine Frogmen CQC', 336, 'Force Recon CQC', 70),
     'ROC Marine Frogmen': ('Marine Frogmen', 61, 'Force Recon', 90),
-    'ROC Marine': ('ROC Marines', 62, 'Troopers AT', 80),
+    'ROC Marine': ('ROC Marines', 62, 'Troopers AT', 70),   # Tim Gery 13 Dec 16:2x UTC (#roc): 80 -> 70
     'ROC Mech. Riflemen T112': ('ROC Riflemen T112', 57, 'Mech. Riflemen', 60),
     'ROC Mech. Riflemen': ('ROC Riflemen', 57, 'Mech. Riflemen', 60),   # Tim Gery 9 Dec 06:5x: T112 squad is the standard, 50 -> 60 (the T112 loadout price). Tim Gery 2 Dec (#roc): card names "ROC Riflemen" / "ROC Marines" (keys kept so IDs stay)
     'ROC Reserve Marine': ('Reserve Marine', 407, 'Reserve Marines', 45),
@@ -384,6 +384,7 @@ def apply(t, g, ok, rec):
     _k1v = [(t['AmmunitionsJson'][i]['MinimalRange'], t['AmmunitionsJson'][i]['GroundRange'], t['AmmunitionsJson'][i]['LowAltRange'], t['AmmunitionsJson'][i]['TargetType']) for i in _k1]
     ok(len(_k1) == 1 and _k1v == [(10.0, 200.0, 75.0, 47)], ('Kestrel-1 20-400 m ground, 20-150 m helicopters, infantry target (Tim 9 Dec)', _k1v))
     ok([U[res[c]['unit']]['Cost'] for c in ('ROC SF Scout', 'ROC Reserver')] == [25, 40], ('Reserve Scout 25, Reserver 40 (Tim 9 Dec)', [U[res[c]['unit']]['Cost'] for c in ('ROC SF Scout', 'ROC Reserver')]))
+    ok([U[res[c]['unit']]['Cost'] for c in ('ROC Marine', 'ROC Marine AT')] == [70, 75], ('Marine 70, Marine AT 75 (Tim 13 Dec)', [U[res[c]['unit']]['Cost'] for c in ('ROC Marine', 'ROC Marine AT')]))
     ok(U[res['ROC SF Section']['unit']]['Cost'] == 75, ('SF Section 75 pts (Tim 5 Dec 06:4x)', U[res['ROC SF Section']['unit']]['Cost']))
     _sfw = sorted((t['WeaponsJson'][r['WeaponId']]['HUDName'].strip(), r['Quantity'] * (t['AmmunitionsJson'][r['AmmunitionId']].get('HUDMultiplier') or 1) * len([m for m in rows('SquadMembersJson', UnitId=_sfs['unit']) if r['WeaponId'] in (m['PrimaryWeaponId'], m['SpecialWeaponId'])]))
                   for r in rows('WeaponAmmunitionsJson', UnitId=_sfs['unit']))
