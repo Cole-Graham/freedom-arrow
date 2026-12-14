@@ -9,7 +9,7 @@ public partial class Mod
     class BodyRule { public int unitId {get;set;} public string[] lods {get;set;} = Array.Empty<string>(); public float[] offset {get;set;} = new float[3]; public bool anchorHands {get;set;} public bool cutout {get;set;} public bool crew {get;set;} public string[] alt {get;set;} = Array.Empty<string>(); public bool altCutout {get;set;} public Companion[] companions {get;set;} = Array.Empty<Companion>(); }   // alt (ROC Reserver variant, 27 Nov): every second soldier of the squad wears the alt body; altCutout = its alpha is a cut-out (see-through glasses)   // crew (ROC 27 Nov): the vehicle's own crew figures (skinned lod_0/1/2 under the vehicle prefab) take the body
     class BodyOffset { public Transform source; public Transform visual; public Vector3 offset; }
     static readonly Dictionary<int,BodyOffset> bodyOffsets=new();
-    class BodyView { public UnitModelInfo model; public int unitId; public bool battle; public float created=Time.realtimeSinceStartup; public readonly HashSet<int> applied=new(); public readonly HashSet<int> failed=new(); public float lastDiagnostic; public bool done; }
+    class BodyView { public UnitModelInfo model; public int unitId; public bool battle; public bool lowTextures; public float created=Time.realtimeSinceStartup; public readonly HashSet<int> applied=new(); public readonly HashSet<int> failed=new(); public float lastDiagnostic; public bool done; }
     class BodyMesh { public Mesh mesh; public Material[] materials; public BodyMesh(Mesh m,Material[] a){mesh=m;materials=a;} }
     static List<BodyRule> bodyRules=new();
     // ROC SF Scout ghillie suit (27 Nov 2026): a rule with "cutout": true draws its body texture's alpha as a 0.5 cut-out (alpha MASK).
@@ -32,8 +32,27 @@ public partial class Mod
                 try { var add=ReadBodyRules(extra);rules.AddRange(add);MelonLogger.Msg($"FAMODELS body add-on {Path.GetFileName(extra)}: {add.Count} unit(s)"); }
                 catch(Exception e){MelonLogger.Error($"FAMODELS body add-on {Path.GetFileName(extra)} rejected: "+e.Message);}
             }
-            bodyRules=rules;cutoutBodies.Clear();foreach(var r in rules){if(r.cutout)foreach(var l in r.lods)cutoutBodies.Add(l);if(r.altCutout)foreach(var l in r.alt)cutoutBodies.Add(l);}bodyOffsetsOn=File.Exists(Path.Combine(dir,"body-offset-on.txt"));MelonLogger.Msg($"FAMODELS body offsets {(bodyOffsetsOn?"on":"off")} (body-offset-on.txt)");MelonLogger.Msg($"FAMODELS body prototype ready: {rules.Count} unit(s); native animation and attachments retained");
+            battleBodies.Clear();
+            foreach(var rule in rules) {
+                battleBodies.Register(dir,rule.lods);
+                battleBodies.Register(dir,rule.alt);
+            }
+            MelonLogger.Msg($"FAMODELS PLA battle body files ready: {battleBodies.Count}");
+            bodyRules=rules;
+            cutoutBodies.Clear();
+            foreach(var rule in rules) {
+                if(rule.cutout) MarkCutouts(rule.lods);
+                if(rule.altCutout) MarkCutouts(rule.alt);
+            }
+            bodyOffsetsOn=File.Exists(Path.Combine(dir,"body-offset-on.txt"));MelonLogger.Msg($"FAMODELS body offsets {(bodyOffsetsOn?"on":"off")} (body-offset-on.txt)");MelonLogger.Msg($"FAMODELS body prototype ready: {rules.Count} unit(s); native animation and attachments retained");
         } catch(Exception e){bodyRules.Clear();MelonLogger.Error("FAMODELS body rules rejected: "+e.Message);}
+    }
+    static void MarkCutouts(string[] files)
+    {
+        foreach(var name in files) {
+            cutoutBodies.Add(name);
+            cutoutBodies.Add(battleBodies.Select(name,true));
+        }
     }
     static List<BodyRule> ReadBodyRules(string file)
     {
@@ -51,7 +70,7 @@ public partial class Mod
     static void QueueBodies(UnitModelInfo model,int unitId,bool battle)
     {
         if(model==null || !bodyRules.Any(r=>r.unitId==unitId) || bodyViews.Any(v=>v.model==model))return;
-        bodyViews.Add(new BodyView{model=model,unitId=unitId,battle=battle});
+        bodyViews.Add(new BodyView{model=model,unitId=unitId,battle=battle,lowTextures=LowModels || battle});
     }
     static Il2CppReferenceArray<Transform> OffsetBodyBones(SkinnedMeshRenderer renderer,BodyRule rule)
     {
@@ -136,7 +155,14 @@ public partial class Mod
         parsedBodies[file]=body;return body;
     }
     // Before the match: read the body file and make its materials (GPU textures), so the first squad of a type does no file work.
-    static void PreloadBody(string file){var b=ParseBody(file);foreach(var sub in b.subs)BodyMat(sub.tex,true,cutoutBodies.Contains(file));}
+    static readonly BattleBodies battleBodies=new();
+    static int loggedBattleLevels;
+    static void PreloadBody(string file)
+    {
+        var selected=battleBodies.Select(file,true);
+        var b=ParseBody(selected);
+        foreach(var sub in b.subs) BodyMat(sub.tex,true,cutoutBodies.Contains(selected));
+    }
     static List<string> BodyFiles(int unitId){var l=new List<string>();foreach(var r in bodyRules)if(r.unitId==unitId){l.AddRange(r.lods);l.AddRange(r.alt);}return l;}
     static BodyMesh ReadBody(string file,SkinnedMeshRenderer native,bool battle)
     {
@@ -253,13 +279,19 @@ public partial class Mod
                 if(level<0){renderer.forceRenderingOff=false;view.failed.Add(id);MelonLogger.Warning($"FAMODELS body skipped unknown LOD {renderer.name}; native mesh retained");continue;}
                 var oldMesh=renderer.sharedMesh;var oldMats=renderer.sharedMaterials;var oldBounds=renderer.localBounds;var oldBones=renderer.bones;
                 try {
-                    var body=ReadBody((rule.alt.Length==3&&candidate.soldier%2==1?rule.alt:rule.lods)[level],renderer,view.battle);
+                    var source=(rule.alt.Length==3&&candidate.soldier%2==1?rule.alt:rule.lods)[level];
+                    var selected=battleBodies.Select(source,view.battle);
+                    var body=ReadBody(selected,renderer,view.lowTextures);
                     renderer.sharedMaterials=new Il2CppReferenceArray<Material>(body.materials);renderer.sharedMesh=body.mesh;
                     renderer.bones=OffsetBodyBones(renderer,rule);
                     // Conservative local bounds for first deformation test; native LOD and visibility logic stays in place.
                     renderer.localBounds=new Bounds(new Vector3(0,.95f,0),new Vector3(3f,3f,3f));
                     renderer.forceRenderingOff=false;
-                    view.applied.Add(id);bodySwapsThisFrame++;if(Verbose)MelonLogger.Msg($"FAMODELS body applied unit={view.unitId} after={now-view.created:F2}s soldier={candidate.soldier} renderer={renderer.name} lod={level} bones={renderer.bones.Length} vertices={body.mesh.vertexCount} file={rule.lods[level]} bodyOffset={string.Join(",",rule.offset)}");
+                    if(selected!=source && (loggedBattleLevels & (1<<level))==0) {
+                        loggedBattleLevels |= 1<<level;
+                        MelonLogger.Msg($"FAMODELS_BATTLE_BODY unit={view.unitId} lod={level} vertices={body.mesh.vertexCount} materials={body.materials.Length} file={selected}");
+                    }
+                    view.applied.Add(id);bodySwapsThisFrame++;if(Verbose)MelonLogger.Msg($"FAMODELS body applied unit={view.unitId} after={now-view.created:F2}s soldier={candidate.soldier} renderer={renderer.name} lod={level} bones={renderer.bones.Length} vertices={body.mesh.vertexCount} file={selected} bodyOffset={string.Join(",",rule.offset)}");
                 } catch(Exception e) {
                     renderer.sharedMesh=oldMesh;renderer.sharedMaterials=oldMats;renderer.localBounds=oldBounds;renderer.bones=oldBones;renderer.forceRenderingOff=false;view.failed.Add(id);MelonLogger.Error($"FAMODELS body failed {renderer.name}: {e.Message}; native mesh retained");
                 }
