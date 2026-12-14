@@ -21,7 +21,7 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
-[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.3.4", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.3.5", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 
 namespace FANative;
@@ -78,7 +78,7 @@ public class Mod : MelonMod
         try
         {
             HarmonyInstance.Patch(m, postfix: new HarmonyMethod(typeof(Mod).GetMethod(nameof(AfterInject), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            log.Msg("FANATIVE installed 0.3.4: catalogs + effects by name at the menu; hook installed: postfix on " +
+            log.Msg("FANATIVE installed 0.3.5: catalogs + effects by name at the menu; hook installed: postfix on " +
                     "BrokenArrow.Client.Ecs.Spawn.UnitModelBuilder.InjectWeaponSettings(GameObject, SettingsService) (runs for every new unit model; acts only on FA native models)");
         }
         catch (Exception ex) { log.Error($"FANATIVE hook FAILED on UnitModelBuilder.InjectWeaponSettings: {ex.Message}"); }
@@ -316,7 +316,15 @@ public class Mod : MelonMod
             float F(int i) => float.Parse(nums[i], System.Globalization.CultureInfo.InvariantCulture);
             var anchor = root.TransformPoint(new Vector3(F(0), F(1), F(2))); var ring = root.TransformPoint(new Vector3(F(3), F(4), F(5)));
             Transform pitch = root;
-            foreach (var seg in path.Split('/')) { pitch = pitch.name == seg ? pitch : Below(pitch, seg, anchor, p.src); if (pitch == null) break; }
+            // 0.3.5 (Lateralus 13 Dec 2026, China all-units test on rc.2: HQ-22 and HQ-9B 0 of 6 attached): their paths name a trailer level
+            // ("root/pritsep/turret_0/weapon_0") that the native body does not have (root/body/turret_0/weapon_0). A level that is not a
+            // turret, weapon or recoil bone and is not found is skipped; turret/weapon/recoil levels must still match.
+            foreach (var seg in path.Split('/'))
+            {
+                var nx = pitch.name == seg ? pitch : Below(pitch, seg, anchor, p.src);
+                if (nx == null && !(seg.StartsWith("turret_") || seg.StartsWith("weapon_") || seg.StartsWith("recoil_"))) continue;
+                pitch = nx; if (pitch == null) break;
+            }
             if (pitch == null) { missed++; continue; }
             Transform yaw = pitch.parent;
             for (var t = pitch.parent; t != null; t = t.parent) if (t.name.StartsWith("turret_") && t.name.Length > 7 && char.IsDigit(t.name[7])) { yaw = t; break; }
