@@ -1,7 +1,7 @@
 """Units with no default turret (Osama 27 Nov 21:0x, 4th report: "add the armament on the HQ-13", Arsenal card "Unit has no weapons"): a unit
 without loadouts shows and uses the turret marked IsDefault; every vanilla single-turret unit without loadouts has IsDefault True (20 of 20).
 The HQ-13 SHORAD's turret (3000000, a copy of a PGL-625 mount with IsDefault False) had none, so its 12 HQ-13 missiles never appeared. Rule
-applied to every unit with no loadouts whose top turrets carry weapons but none is default: its first own (unshared) top turret becomes default."""
+for units with no loadouts and no default: use the first armed, unshared top turret unless it is a Weapon/ pylon."""
 
 
 def apply(t, g, ok, rec):
@@ -18,7 +18,10 @@ def apply(t, g, ok, rec):
         if not top or any(T[r['TurretId']].get('IsDefault') for r in top): continue
         own = [r['TurretId'] for r in top if r['TurretId'] in armed and users[r['TurretId']] == {u['Id']}]
         if not own: continue
+        # The MC-130H pylon lacks a turret script. Skip the unit so a door does not become the fallback.
+        if (T[own[0]].get('ModelFileName') or '').startswith('Weapon/'): continue
         g.put('TurretsJson', own[0], {'IsDefault': True}); fixed.append((u['Id'], u.get('HUDName'), own[0]))
     ok(any(f[0] == 6008 for f in fixed), ('HQ-13 SHORAD fixed', fixed))
+    ok(not any(f[0] == 304 for f in fixed), ('MC-130H keeps its original defaults', fixed))
     rec['default_turret_fix_1127'] = fixed
     print('DEFAULT TURRET', fixed)
