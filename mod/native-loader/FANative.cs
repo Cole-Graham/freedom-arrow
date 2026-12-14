@@ -21,7 +21,7 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
-[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.3.3", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.3.4", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 
 namespace FANative;
@@ -78,25 +78,16 @@ public class Mod : MelonMod
         try
         {
             HarmonyInstance.Patch(m, postfix: new HarmonyMethod(typeof(Mod).GetMethod(nameof(AfterInject), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            log.Msg("FANATIVE installed 0.3.3: catalogs + effects by name at the menu; hook installed: postfix on " +
+            log.Msg("FANATIVE installed 0.3.4: catalogs + effects by name at the menu; hook installed: postfix on " +
                     "BrokenArrow.Client.Ecs.Spawn.UnitModelBuilder.InjectWeaponSettings(GameObject, SettingsService) (runs for every new unit model; acts only on FA native models)");
         }
         catch (Exception ex) { log.Error($"FANATIVE hook FAILED on UnitModelBuilder.InjectWeaponSettings: {ex.Message}"); }
         log.Msg("FANATIVE Armory swap: in Hangar_Scene only, from the InjectWeaponSettings postfix; units with an _armory address get their Armory model (battle: never)");
-        // 0.3.2 (Lateralus 13 Dec 2026, rc.1 test: "ZTQ-15 ... do not turn their turrets"; rc.1 log: 0 of 9-15 bones found): the game adds a
-        // separate turret model after InjectWeaponSettings, so the gun attach now runs in a prefix on UnitModelBuilder.InitAnimations, which the
-        // game calls once the turrets are in and before it sets up the unit's animations. Falls back to the InjectWeaponSettings postfix.
-        var ia = typeof(Il2CppBrokenArrow.Client.Ecs.Spawn.UnitModelBuilder).GetMethods(System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)
-            .FirstOrDefault(x => x.Name == "InitAnimations" && x.GetParameters().Length >= 3 && x.GetParameters()[0].ParameterType == typeof(Il2CppBrokenArrow.Client.Ecs.Spawn.UnitModelInfo));
-        if (ia == null) log.Warning("FANATIVE gun attach: UnitModelBuilder.InitAnimations not found; gun attach stays in the InjectWeaponSettings postfix");
-        else
-            try
-            {
-                HarmonyInstance.Patch(ia, prefix: new HarmonyMethod(typeof(Mod).GetMethod(nameof(BeforeAnimations), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-                attachLate = true;
-                log.Msg("FANATIVE gun attach installed: prefix on BrokenArrow.Client.Ecs.Spawn.UnitModelBuilder.InitAnimations (runs for every new unit model once its turrets are in; acts only on FA native models whose gun parts are still in FAM_holder)");
-            }
-            catch (Exception ex) { log.Error($"FANATIVE gun attach FAILED on InitAnimations ({ex.Message}); it stays in the InjectWeaponSettings postfix"); }
+        // 0.3.4 (Lateralus 13 Dec 2026, rc.3 test: ZTQ-15 / ZTZ-85-II turrets static; rc.3 log: a prefix on InitAnimations never ran for our units,
+        // and FAModels' own attach at the end of InitView found the turret only sometimes): the game loads a separate turret model asynchronously.
+        // The gun parts now leave FAM_holder at once (into FAN_pending, so FAModels does not take them) and are attached every frame as their
+        // bones appear, for up to 10 s; parts whose bone never appears stay where they are (static, as in 0.9.13). Logs one line per unit type.
+        log.Msg("FANATIVE gun attach: from the InjectWeaponSettings postfix, native units only: gun parts still in FAM_holder wait in FAN_pending and go onto the game's turret/gun bones as soon as those exist (up to 10 s)");
         probe = File.Exists(Path.Combine(NativeDir, "no-probe.txt")) == false;
         // 0.3.1 track guard (Lateralus 13 Dec 2026: "go on ... tracks.move guard"; 0.9.13 user log: NullReferenceException at Tracks.cs:34 about
         // once a frame, battle clock frozen up to 159 s). The game's track animation scrolls the material of the renderer on each track object.
@@ -194,8 +185,8 @@ public class Mod : MelonMod
                 log.Msg($"FANATIVE hook: {name}: {mats} material(s) put on HDRP/Lit, {set} effect link(s) set, {dead} missing turret renderer(s) dropped, {meshless} meshless renderer(s) kept out of FAModels' stand-ins" +
                         (missing > 0 ? $", {missing} effect(s) not loaded yet" : ""));
             if (probe) Watch(modelRoot, name);
-            if (!attachOff && !attachLate)
-                try { AttachGuns(modelRoot, name); }
+            if (!attachOff)
+                try { QueueGuns(modelRoot, name); }
                 catch (Exception ex) { attachOff = true; log.Error($"FANATIVE gun attach first error, turned off (those turrets stay static): {ex}"); }
             try { QueueArmory(modelRoot, name); }
             catch (Exception ex) { armoryOff = true; log.Error($"FANATIVE Armory swap first error, turned off (the Armory shows the battle models): {ex}"); }
@@ -208,26 +199,7 @@ public class Mod : MelonMod
     // bones only once the game has added the turret, so its gun parts are still in FAM_holder here; the same attach runs now: each
     // "FAM_FAG|<pitch bone path>|<trunnion>,<ring>|<follow bone>" part goes onto the follow bone (or the pitch bone), and the pitch bone and its
     // turret bone get their origin moved to our trunnion and ring (their children keep their place). Logs the first 5 units and the first error.
-    static bool attachOff, attachLate; static int attachActs, attachMisses, beforeActs;
-    static void BeforeAnimations(Il2CppBrokenArrow.Client.Ecs.Spawn.UnitModelInfo __0)
-    {
-        if (attachOff || __0 == null) return;
-        try
-        {
-            var prs = __0.PrefabRootScript; if (prs == null) return;
-            var root = prs.gameObject; var name = root.name; if (name.EndsWith("(Clone)")) name = name[..^7];
-            if (!name.StartsWith("FA_")) return;
-            if (++beforeActs <= 8)
-            {
-                int fag = 0; var h = Holder(root.transform);
-                if (h != null) for (int i = 0; i < h.childCount; i++) if (h.GetChild(i).name.StartsWith("FAM_FAG|")) fag++;
-                log.Msg($"FANATIVE gun attach check: {name}: {(h == null ? "no FAM_holder" : fag + " gun part(s) in FAM_holder")} at InitAnimations");
-            }
-            AttachGuns(root, name);
-        }
-        catch (Exception ex) { attachOff = true; log.Error($"FANATIVE gun attach first error, turned off (those turrets stay static): {ex}"); }
-    }
-
+    static bool attachOff; static int attachMisses; static readonly HashSet<string> attachLogged = new();
     // 0.3.2 probe (Lateralus 13 Dec 2026, rc.1 test: Abrams X, ZTZ-99-II, ZTZ-96A, ZTZ-99G "invisible in game ... appear in the armory at first
     // but also disappear after 5-10 seconds"). For the first 24 FA native unit models, logs what their renderers look like 1, 6 and 15 s after
     // the model is made: drawn or not, and the first few that are not, with their place and size. Logging only; nothing is changed.
@@ -239,7 +211,7 @@ public class Mod : MelonMod
         if (probed.Count >= 24 || !probed.Add(name + (InMenu ? " (menu)" : " (battle)"))) return;
         watch.Add((root, name, Time.realtimeSinceStartup, 0));
     }
-    static readonly float[] probeAt = { 1f, 6f, 15f };
+    static readonly float[] probeAt = { 1f, 6f, 20f };
     static void Probe()
     {
         for (int i = watch.Count - 1; i >= 0; i--)
@@ -265,13 +237,14 @@ public class Mod : MelonMod
             foreach (var t in root.GetComponentsInChildren<Transform>(true))
             {
                 if (tur == null && t.name == "turret_0") tur = t;
-                if (t.name.StartsWith("FAM_FAG|") && (t.parent == null || !t.parent.name.StartsWith("FAM_"))) fagOn++;
-                else if (t.name.StartsWith("FAM_FAG|") && t.parent.name.StartsWith("FAM_holder")) fagHeld++;
+                if (!t.name.StartsWith("FAM_FAG|") || t.parent == null) continue;
+                if (t.parent.name.StartsWith("FAM_holder") || t.parent.name == "FAN_pending") fagHeld++;
+                else if (!t.parent.name.StartsWith("FAM_")) fagOn++;
             }
             var turret = tur == null ? "no turret_0" : $"turret_0 yaw {tur.localEulerAngles.y:F0}";
             log.Msg($"FANATIVE probe {name} at {probeAt[k]} s ({(InMenu ? "menu" : "battle")}): root {(root.activeInHierarchy ? "active" : "INACTIVE")} at {root.transform.position} scale {root.transform.lossyScale}; " +
                     $"{all} renderer(s): {off} off, {inactive} inactive, {forced} forced off, {noMesh} without mesh, {seen} seen by a camera; LODGroup {(lg == null ? "none" : lg.enabled ? "on" : "off")}; " +
-                    $"body bone {(body == null ? "none" : body.lossyScale.ToString() + " at " + body.position)}; {turret}; gun parts {fagOn} on bones, {fagHeld} in FAM_holder" +
+                    $"body bone {(body == null ? "none" : body.lossyScale.ToString() + " at " + body.position)}; {turret}; gun parts {fagOn} on bones, {fagHeld} waiting" +
                     (bad.Count > 0 ? "; FA parts not drawn: " + string.Join(" | ", bad) : ""));
             if (++k >= probeAt.Length) watch.RemoveAt(i); else watch[i] = (root, name, t0, k);
         }
@@ -305,15 +278,35 @@ public class Mod : MelonMod
         b.position = world;
         for (int i = 0; i < n; i++) { kids[i].position = pos[i]; kids[i].rotation = rot[i]; }
     }
-    static void AttachGuns(GameObject modelRoot, string name)
+    sealed class Pending { public GameObject root; public string name; public Transform src; public readonly HashSet<IntPtr> done = new(); public float t0; public int moved; }
+    static readonly List<Pending> pendingGuns = new();
+    static void QueueGuns(GameObject modelRoot, string name)
     {
-        Transform holder = null;
-        foreach (var t in modelRoot.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("FAM_holder")) { holder = t; break; }
-        if (holder == null) return;
+        var holder = Holder(modelRoot.transform); if (holder == null) return;
         var parts = new List<Transform>();
         for (int i = 0; i < holder.childCount; i++) { var c = holder.GetChild(i); if (c.name.StartsWith("FAM_FAG|")) parts.Add(c); }
         if (parts.Count == 0) return;
-        var root = modelRoot.transform; var done = new HashSet<IntPtr>(); int moved = 0, missed = 0;
+        var src = new GameObject("FAN_pending").transform; src.SetParent(holder.parent, false);
+        foreach (var part in parts) part.SetParent(src, true);
+        var p = new Pending { root = modelRoot, name = name, src = src, t0 = Time.realtimeSinceStartup };
+        pendingGuns.Add(p); AttachGuns(p, false);
+    }
+    static void AttachPending()
+    {
+        for (int i = pendingGuns.Count - 1; i >= 0; i--)
+        {
+            var p = pendingGuns[i];
+            if (p.root == null || p.src == null) { pendingGuns.RemoveAt(i); continue; }
+            bool last = Time.realtimeSinceStartup - p.t0 > 10f;
+            if (AttachGuns(p, last) == 0 || last) pendingGuns.RemoveAt(i);
+        }
+    }
+    // Returns the number of parts still waiting.
+    static int AttachGuns(Pending p, bool last)
+    {
+        var parts = new List<Transform>();
+        for (int i = 0; i < p.src.childCount; i++) parts.Add(p.src.GetChild(i));
+        var root = p.root.transform; int missed = 0;
         foreach (var part in parts)
         {
             var tag = System.Text.RegularExpressions.Regex.Replace(part.name.Substring(4), @"_L\d+$", "");
@@ -323,26 +316,30 @@ public class Mod : MelonMod
             float F(int i) => float.Parse(nums[i], System.Globalization.CultureInfo.InvariantCulture);
             var anchor = root.TransformPoint(new Vector3(F(0), F(1), F(2))); var ring = root.TransformPoint(new Vector3(F(3), F(4), F(5)));
             Transform pitch = root;
-            foreach (var seg in path.Split('/')) { pitch = pitch.name == seg ? pitch : Below(pitch, seg, anchor, holder); if (pitch == null) break; }
+            foreach (var seg in path.Split('/')) { pitch = pitch.name == seg ? pitch : Below(pitch, seg, anchor, p.src); if (pitch == null) break; }
             if (pitch == null) { missed++; continue; }
             Transform yaw = pitch.parent;
             for (var t = pitch.parent; t != null; t = t.parent) if (t.name.StartsWith("turret_") && t.name.Length > 7 && char.IsDigit(t.name[7])) { yaw = t; break; }
-            if (yaw != null) MoveOrigin(yaw, ring, done);
-            MoveOrigin(pitch, anchor, done);
+            if (yaw != null) MoveOrigin(yaw, ring, p.done);
+            MoveOrigin(pitch, anchor, p.done);
             var target = f[3].Split('~')[0].TrimStart('@');
-            var onto = yaw != null ? Below(yaw, target, anchor, holder) : null;
+            var onto = yaw != null ? Below(yaw, target, anchor, p.src) : null;
             if (onto == null && yaw != null && yaw.name == target) onto = yaw;
-            part.SetParent(onto ?? pitch, true); moved++;
+            onto ??= pitch;
+            part.SetParent(onto, true); p.moved++;
+            if (attachLogged.Count < 400 && attachLogged.Add(p.name + "|" + f[1])) log.Msg($"FANATIVE gun attach: {p.name}: {f[1]} -> {onto.name} (turret bone {(yaw == null ? "none" : yaw.name)}) after {Time.realtimeSinceStartup - p.t0:F1} s");
         }
-        if (++attachActs <= 8) log.Msg($"FANATIVE gun attach: {name}: {moved} part(s) on the game's turret/gun bones at spawn, {missed} not found (stay static)");
-        if (missed > 0 && ++attachMisses <= 3)
+        if ((missed == 0 || last) && attachLogged.Add(p.name + "|done"))
+            log.Msg($"FANATIVE gun attach: {p.name}: {p.moved} part(s) on the game's turret/gun bones, {missed} not found{(missed > 0 ? " after 10 s (stay static)" : "")}");
+        if (last && missed > 0 && ++attachMisses <= 5)
         {
             var names = new List<string>();
-            foreach (var t in modelRoot.GetComponentsInChildren<Transform>(true))
+            foreach (var t in p.root.GetComponentsInChildren<Transform>(true))
                 if ((t.name.StartsWith("turret_") || t.name.StartsWith("weapon_") || t.name.StartsWith("recoil_") || t.name == "body" || t.name == "root") && names.Count < 40)
-                { var p = t.name; for (var u = t.parent; u != null && u != modelRoot.transform; u = u.parent) p = u.name + "/" + p; names.Add(p); }
-            log.Msg($"FANATIVE gun attach: {name}: bones present: {string.Join(", ", names)}");
+                { var q = t.name; for (var u = t.parent; u != null && u != root; u = u.parent) q = u.name + "/" + q; names.Add(q); }
+            log.Msg($"FANATIVE gun attach: {p.name}: bones present: {string.Join(", ", names)}");
         }
+        return missed;
     }
 
     // Armory-only models: prefab name of the battle model ("FA_PLA2_x") -> its Armory address ("FA/PLA2/x_armory"), from addresses.txt.
@@ -404,6 +401,7 @@ public class Mod : MelonMod
         try
         {
             if (step == Step.Done) Diag();
+            if (pendingGuns.Count > 0 && !attachOff) try { AttachPending(); } catch (Exception ex) { attachOff = true; pendingGuns.Clear(); log.Error($"FANATIVE gun attach first error, turned off (those turrets stay static): {ex}"); }
             if (watch.Count > 0) try { Probe(); } catch (Exception ex) { watch.Clear(); probe = false; log.Error($"FANATIVE probe first error, turned off: {ex}"); }
             if (armoryPending.Count > 0 && !armoryOff)
                 try { SwapArmory(); } catch (Exception ex) { armoryOff = true; armoryPending.Clear(); log.Error($"FANATIVE Armory swap first error, turned off (the Armory shows the battle models): {ex}"); }
