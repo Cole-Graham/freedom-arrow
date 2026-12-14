@@ -33,6 +33,26 @@ public partial class Mod
         else if (!battle && r.lods.Length > 0) r = new Entry { file = r.file, scale = r.scale, offset = r.offset, yaw = r.yaw, align = r.align, hide = r.hide, dustPoint = r.dustPoint, keep = r.keep };   // 0.3.49: armory = full model only
         return r;
     }
+    // 0.3.57 (Lateralus 14 Dec 2026 "go", player report: Type 100 and HQ-9 turrets multiply on every Armory loadout change): Build moves the
+    // turret and gun parts out of FAM_holder onto the game's bones, so deleting the holder left them there and each variant swap added one more
+    // set. Now every FAM_ part whose parent is not a FAM_ object (a part sitting on a game bone) goes too. FAM_holder itself is kept for the code
+    // above. Logs the first 5 clears; the first error is logged once and the clear turns itself off (the swap still runs).
+    static bool variantClearOff; static int variantClearLogs;
+    static void ClearBoneParts(GameObject root, string unit)
+    {
+        if (variantClearOff) return;
+        try
+        {
+            int gone = 0;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (t == null || !t.name.StartsWith("FAM_") || t.name.StartsWith("FAM_holder") || t.parent == null || t.parent.name.StartsWith("FAM_")) continue;
+                t.gameObject.SetActive(false); UnityEngine.Object.Destroy(t.gameObject); gone++;
+            }
+            if (variantClearLogs++ < 5) MelonLogger.Msg($"FAMODELS_VARIANT_CLEAR {unit}: removed {gone} part(s) the previous model left on the game's bones");
+        }
+        catch (Exception ex) { variantClearOff = true; MelonLogger.Error($"FAMODELS_VARIANT_CLEAR first error, turned off: {ex}"); }
+    }
     static void TickVariants()
     {
         if (variantViews.Count == 0 || Time.realtimeSinceStartup - variantT < 0.25f) return;
@@ -46,6 +66,7 @@ public partial class Mod
             if (w == v.idx) continue;
             var old = v.root.transform.Find("FAM_holder");
             if (old != null) { old.name = "FAM_holder_old"; old.gameObject.SetActive(false); UnityEngine.Object.Destroy(old.gameObject); }
+            ClearBoneParts(v.root, v.unit);
             queue.Add((v.root, Resolve(v.baseE, w, v.battle), v.unit, Time.realtimeSinceStartup, 0));
             Hide(v.root);
             if (variantLogs++ < 50) MelonLogger.Msg($"FAMODELS {v.unit}: loadout variant {(w < 0 ? "default" : string.Join("/", v.baseE.variants[w].options))} -> {Resolve(v.baseE, w, v.battle).file}");
