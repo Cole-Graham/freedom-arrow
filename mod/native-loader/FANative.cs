@@ -7,6 +7,11 @@
 // vanilla effects our models borrow, by name (effects.tsv). When the game makes a unit from one of our models, one Harmony postfix on
 // UnitModelBuilder.InjectWeaponSettings (called on every new unit model, right after it is made and before its effects and animations
 // are set up) gives our materials the game's HDRP/Lit shader (once per material) and fills the model's effect links by name.
+// 0.3.0 (Osama 13 Dec 2026: "remove armory from battle lods ... don't touch the Armory models as they are displayed in the Armory"): a
+// unit's battle address holds only its battle levels; a unit with its own Armory model also has <address>_armory (addresses.txt). In the
+// menu scene (Hangar_Scene: Armory, army builder) the hook below loads that Armory model and puts it in place of the new model's battle
+// levels. In battle nothing is loaded or changed, so no Armory model or texture is in memory there. (A prefix on
+// UnitModelBuilder.GetObjectReference never ran on 13 Dec: the call is compiled into its caller.)
 // Map mode (build tooling only, UserData/FreedomArrow/Native/make-effect-map.txt present): the 0.1.x startup load, plus effects.tsv
 // written from the stand-ins. Logs: install, each catalog, effects, the hook's first 5 actions, first error (then it stops), "FANATIVE".
 using HarmonyLib;
@@ -16,7 +21,7 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
-[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.2.0", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.3.5", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 
 namespace FANative;
@@ -73,16 +78,68 @@ public class Mod : MelonMod
         try
         {
             HarmonyInstance.Patch(m, postfix: new HarmonyMethod(typeof(Mod).GetMethod(nameof(AfterInject), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            log.Msg("FANATIVE installed 0.2.0: catalogs + effects by name at the menu; hook installed: postfix on " +
+            log.Msg("FANATIVE installed 0.3.5: catalogs + effects by name at the menu; hook installed: postfix on " +
                     "BrokenArrow.Client.Ecs.Spawn.UnitModelBuilder.InjectWeaponSettings(GameObject, SettingsService) (runs for every new unit model; acts only on FA native models)");
         }
         catch (Exception ex) { log.Error($"FANATIVE hook FAILED on UnitModelBuilder.InjectWeaponSettings: {ex.Message}"); }
+        log.Msg("FANATIVE Armory swap: in Hangar_Scene only, from the InjectWeaponSettings postfix; units with an _armory address get their Armory model (battle: never)");
+        // 0.3.4 (Lateralus 13 Dec 2026, rc.3 test: ZTQ-15 / ZTZ-85-II turrets static; rc.3 log: a prefix on InitAnimations never ran for our units,
+        // and FAModels' own attach at the end of InitView found the turret only sometimes): the game loads a separate turret model asynchronously.
+        // The gun parts now leave FAM_holder at once (into FAN_pending, so FAModels does not take them) and are attached every frame as their
+        // bones appear, for up to 10 s; parts whose bone never appears stay where they are (static, as in 0.9.13). Logs one line per unit type.
+        log.Msg("FANATIVE gun attach: from the InjectWeaponSettings postfix, native units only: gun parts still in FAM_holder wait in FAN_pending and go onto the game's turret/gun bones as soon as those exist (up to 10 s)");
+        probe = File.Exists(Path.Combine(NativeDir, "no-probe.txt")) == false;
+        // 0.3.1 track guard (Lateralus 13 Dec 2026: "go on ... tracks.move guard"; 0.9.13 user log: NullReferenceException at Tracks.cs:34 about
+        // once a frame, battle clock frozen up to 159 s). The game's track animation scrolls the material of the renderer on each track object.
+        // A unit whose track object has no renderer gets its track scrolling skipped instead of an error every frame; every other unit runs the
+        // game's code unchanged.
+        var tm = AccessTools.Method(typeof(Il2CppBrokenArrow.Client.Ecs.Animations.Tracks), "Move");
+        if (tm == null) log.Error("FANATIVE track guard FAILED: Tracks.Move not found");
+        else
+            try
+            {
+                HarmonyInstance.Patch(tm, prefix: new HarmonyMethod(typeof(Mod).GetMethod(nameof(TracksPrefix), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
+                log.Msg("FANATIVE track guard installed: prefix on BrokenArrow.Client.Ecs.Animations.Tracks.Move(float, float, float, float) (runs for every moving tracked unit, vanilla included; skips only a unit whose track object has no renderer)");
+            }
+            catch (Exception ex) { log.Error($"FANATIVE track guard FAILED on Tracks.Move: {ex.Message}"); }
+    }
+
+    // Track guard state per Tracks object: can its track objects be animated; re-checked every 5 s (objects can be replaced).
+    static readonly Dictionary<IntPtr, (bool ok, float at)> trackState = new();
+    static bool tracksOff; static int trackChecks, trackSkips;
+    static bool TrackOk(Transform t) => t == null || t.GetComponent<Renderer>() != null;
+    static bool TracksPrefix(Il2CppBrokenArrow.Client.Ecs.Animations.Tracks __instance)
+    {
+        if (tracksOff || __instance == null) return true;
+        try
+        {
+            var now = Time.realtimeSinceStartup; var key = __instance.Pointer;
+            if (trackState.TryGetValue(key, out var st) && now - st.at < 5f) return st.ok;
+            var l = __instance.Left; var r = __instance.Right;
+            bool ok = TrackOk(l) && TrackOk(r) && TrackOk(__instance.Extra1) && TrackOk(__instance.Extra2);
+            if (trackState.Count > 4096) trackState.Clear();
+            trackState[key] = (ok, now);
+            var unit = l != null ? l.root.name : r != null ? r.root.name : "unknown unit";
+            if (++trackChecks <= 3) log.Msg($"FANATIVE track guard: checked {unit}: track objects {(ok ? "ok" : "without renderer")}");
+            if (!ok && ++trackSkips <= 20)
+                log.Warning($"FANATIVE track guard: {unit}: track object without renderer (Left {(l == null ? "none" : l.name + (TrackOk(l) ? "" : " NO RENDERER"))}, " +
+                            $"Right {(r == null ? "none" : r.name + (TrackOk(r) ? "" : " NO RENDERER"))}): track scrolling skipped");
+            return ok;
+        }
+        catch (Exception ex) { tracksOff = true; log.Error($"FANATIVE track guard first error, turned off (the game's track code runs unguarded): {ex}"); return true; }
     }
 
     // Addressables is set up by the game during its first scene; start a few seconds after the main menu scene is up.
     public override void OnSceneWasInitialized(int buildIndex, string sceneName)
     {
         if (step == Step.Wait && startAt == 0 && sceneName.Contains("Hangar")) startAt = Time.realtimeSinceStartup + 5f;
+        // Leaving the menu: free the Armory models (their copies went with the menu scene), so none stays in memory in battle.
+        if (!sceneName.Contains("Hangar") && armoryLoads.Count > 0)
+        {
+            int n = armoryLoads.Count; armoryPending.Clear();
+            foreach (var h in armoryLoads.Values) if (h.IsValid()) Addressables.Release(h);
+            armoryLoads.Clear(); log.Msg($"FANATIVE Armory swap: scene {sceneName}: {n} Armory model(s) released");
+        }
     }
 
     // The hook. modelRoot is the new unit model (a copy of the prefab named "<prefab>(Clone)"); vanilla models return at the name check.
@@ -106,6 +163,17 @@ public class Mod : MelonMod
                     mt.shader = lit; mt.shaderKeywords = new Il2CppStringArray(0);
                     UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(mt); mats++;
                 }
+            // 0.3.3 (Lateralus 13 Dec 2026 rc.2 test, "build"): the track renderers the builder keeps for the game's track animation have no mesh and
+            // are built switched off. FAModels (AttachNative, InitView postfix) takes every non-FA renderer as a stand-in and copies the stand-ins'
+            // on/off state onto all our parts every 0.2 s; with only these two left, the whole unit was switched off (Abrams X, ZTZ-99G ... 24 units).
+            // Marking them forceRenderingOff here, before FAModels runs, keeps them out of its stand-in list (FAModels.Hide skips such renderers).
+            int meshless = 0;
+            foreach (var r in modelRoot.GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.name.StartsWith("FAM_") || r.forceRenderingOff) continue;
+                var sm = r.TryCast<SkinnedMeshRenderer>(); var mf = sm == null ? r.GetComponent<MeshFilter>() : null;
+                if (sm != null ? sm.sharedMesh == null : mf != null && mf.sharedMesh == null) { r.forceRenderingOff = true; meshless++; }
+            }
             int set = 0, dead = 0, missing = 0;
             if (links.TryGetValue(name, out var want))
             {
@@ -114,10 +182,226 @@ public class Mod : MelonMod
                 (set, dead) = Effects.Fill(modelRoot, fx);
             }
             if (++hookActs <= 5 || missing > 0 && hookActs <= 50)
-                log.Msg($"FANATIVE hook: {name}: {mats} material(s) put on HDRP/Lit, {set} effect link(s) set, {dead} missing turret renderer(s) dropped" +
+                log.Msg($"FANATIVE hook: {name}: {mats} material(s) put on HDRP/Lit, {set} effect link(s) set, {dead} missing turret renderer(s) dropped, {meshless} meshless renderer(s) kept out of FAModels' stand-ins" +
                         (missing > 0 ? $", {missing} effect(s) not loaded yet" : ""));
+            if (probe) Watch(modelRoot, name);
+            if (!attachOff)
+                try { QueueGuns(modelRoot, name); }
+                catch (Exception ex) { attachOff = true; log.Error($"FANATIVE gun attach first error, turned off (those turrets stay static): {ex}"); }
+            try { QueueArmory(modelRoot, name); }
+            catch (Exception ex) { armoryOff = true; log.Error($"FANATIVE Armory swap first error, turned off (the Armory shows the battle models): {ex}"); }
         }
         catch (Exception ex) { hookOff = true; log.Error($"FANATIVE hook first error, hook turned off: {ex}"); }
+    }
+
+    // 0.3.1 gun attach (Lateralus 13 Dec 2026, 0.9.13b: "turrets turning, and firing effects"). The native build puts our turret and gun parts on
+    // the game's bones (BuildRocNative.AttachToBones). A unit whose turret is a separate game turret model (ZTQ-15 on the Kurganets) has those
+    // bones only once the game has added the turret, so its gun parts are still in FAM_holder here; the same attach runs now: each
+    // "FAM_FAG|<pitch bone path>|<trunnion>,<ring>|<follow bone>" part goes onto the follow bone (or the pitch bone), and the pitch bone and its
+    // turret bone get their origin moved to our trunnion and ring (their children keep their place). Logs the first 5 units and the first error.
+    static bool attachOff; static int attachMisses; static readonly HashSet<string> attachLogged = new();
+    // 0.3.2 probe (Lateralus 13 Dec 2026, rc.1 test: Abrams X, ZTZ-99-II, ZTZ-96A, ZTZ-99G "invisible in game ... appear in the armory at first
+    // but also disappear after 5-10 seconds"). For the first 24 FA native unit models, logs what their renderers look like 1, 6 and 15 s after
+    // the model is made: drawn or not, and the first few that are not, with their place and size. Logging only; nothing is changed.
+    // Off with UserData/FreedomArrow/Native/no-probe.txt.
+    static bool probe; static readonly HashSet<string> probed = new();
+    static readonly List<(GameObject root, string name, float t0, int step)> watch = new();
+    static void Watch(GameObject root, string name)
+    {
+        if (probed.Count >= 24 || !probed.Add(name + (InMenu ? " (menu)" : " (battle)"))) return;
+        watch.Add((root, name, Time.realtimeSinceStartup, 0));
+    }
+    static readonly float[] probeAt = { 1f, 6f, 20f };
+    static void Probe()
+    {
+        for (int i = watch.Count - 1; i >= 0; i--)
+        {
+            var (root, name, t0, k) = watch[i];
+            if (root == null) { log.Msg($"FANATIVE probe {name}: model gone before {probeAt[k]} s"); watch.RemoveAt(i); continue; }
+            if (Time.realtimeSinceStartup - t0 < probeAt[k]) continue;
+            int all = 0, off = 0, inactive = 0, forced = 0, noMesh = 0, seen = 0; var bad = new List<string>();
+            foreach (var r in root.GetComponentsInChildren<Renderer>(true))
+            {
+                all++; bool isOff = !r.enabled, isIn = !r.gameObject.activeInHierarchy, f = r.forceRenderingOff;
+                var mf = r.GetComponent<MeshFilter>(); bool nm = mf != null && mf.sharedMesh == null;
+                if (isOff) off++; if (isIn) inactive++; if (f) forced++; if (nm) noMesh++; if (r.isVisible) seen++;
+                if ((isOff || isIn || f || nm) && r.name.StartsWith("FAM_") && bad.Count < 4)
+                {
+                    var t = r.transform; var b = r.bounds;
+                    bad.Add($"{t.parent?.name}/{r.name}{(isOff ? " off" : "")}{(isIn ? " inactive" : "")}{(f ? " forced-off" : "")}{(nm ? " no-mesh" : "")} at {t.position} scale {t.lossyScale} bounds {b.size}");
+                }
+            }
+            var lg = root.GetComponent<LODGroup>();
+            var body = root.transform.Find("root/root_scale/body");
+            Transform tur = null; int fagHeld = 0, fagOn = 0;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (tur == null && t.name == "turret_0") tur = t;
+                if (!t.name.StartsWith("FAM_FAG|") || t.parent == null) continue;
+                if (t.parent.name.StartsWith("FAM_holder") || t.parent.name == "FAN_pending") fagHeld++;
+                else if (!t.parent.name.StartsWith("FAM_")) fagOn++;
+            }
+            var turret = tur == null ? "no turret_0" : $"turret_0 yaw {tur.localEulerAngles.y:F0}";
+            log.Msg($"FANATIVE probe {name} at {probeAt[k]} s ({(InMenu ? "menu" : "battle")}): root {(root.activeInHierarchy ? "active" : "INACTIVE")} at {root.transform.position} scale {root.transform.lossyScale}; " +
+                    $"{all} renderer(s): {off} off, {inactive} inactive, {forced} forced off, {noMesh} without mesh, {seen} seen by a camera; LODGroup {(lg == null ? "none" : lg.enabled ? "on" : "off")}; " +
+                    $"body bone {(body == null ? "none" : body.lossyScale.ToString() + " at " + body.position)}; {turret}; gun parts {fagOn} on bones, {fagHeld} waiting" +
+                    (bad.Count > 0 ? "; FA parts not drawn: " + string.Join(" | ", bad) : ""));
+            if (++k >= probeAt.Length) watch.RemoveAt(i); else watch[i] = (root, name, t0, k);
+        }
+    }
+    static bool SameChannel(string a, string b)
+    {
+        if (a == b) return true;
+        var x = a.Split('_'); var y = b.Split('_');
+        return x.Length > 1 && y.Length > 1 && x[0] == y[0] && x[1] == y[1] && (x[0] == "weapon" || x[0] == "recoil") && int.TryParse(x[1], out _);
+    }
+    static Transform Below(Transform from, string name, Vector3 near, Transform skip)
+    {
+        var level = new List<Transform> { from };
+        while (level.Count > 0)
+        {
+            var next = new List<Transform>();
+            foreach (var t in level) for (int i = 0; i < t.childCount; i++) { var c = t.GetChild(i); if (c != skip) next.Add(c); }
+            foreach (var c in next) if (c.name == name) return c;
+            Transform best = null; float bd = float.MaxValue; int n = 0;
+            foreach (var c in next) if (SameChannel(c.name, name)) { n++; float d = (c.position - near).sqrMagnitude; if (d < bd) { bd = d; best = c; } }
+            if (n > 0) return best;
+            level = next;
+        }
+        return null;
+    }
+    static void MoveOrigin(Transform b, Vector3 world, HashSet<IntPtr> done)
+    {
+        if (!done.Add(b.Pointer)) return;
+        int n = b.childCount; var kids = new Transform[n]; var pos = new Vector3[n]; var rot = new Quaternion[n];
+        for (int i = 0; i < n; i++) { kids[i] = b.GetChild(i); pos[i] = kids[i].position; rot[i] = kids[i].rotation; }
+        b.position = world;
+        for (int i = 0; i < n; i++) { kids[i].position = pos[i]; kids[i].rotation = rot[i]; }
+    }
+    sealed class Pending { public GameObject root; public string name; public Transform src; public readonly HashSet<IntPtr> done = new(); public float t0; public int moved; }
+    static readonly List<Pending> pendingGuns = new();
+    static void QueueGuns(GameObject modelRoot, string name)
+    {
+        var holder = Holder(modelRoot.transform); if (holder == null) return;
+        var parts = new List<Transform>();
+        for (int i = 0; i < holder.childCount; i++) { var c = holder.GetChild(i); if (c.name.StartsWith("FAM_FAG|")) parts.Add(c); }
+        if (parts.Count == 0) return;
+        var src = new GameObject("FAN_pending").transform; src.SetParent(holder.parent, false);
+        foreach (var part in parts) part.SetParent(src, true);
+        var p = new Pending { root = modelRoot, name = name, src = src, t0 = Time.realtimeSinceStartup };
+        pendingGuns.Add(p); AttachGuns(p, false);
+    }
+    static void AttachPending()
+    {
+        for (int i = pendingGuns.Count - 1; i >= 0; i--)
+        {
+            var p = pendingGuns[i];
+            if (p.root == null || p.src == null) { pendingGuns.RemoveAt(i); continue; }
+            bool last = Time.realtimeSinceStartup - p.t0 > 10f;
+            if (AttachGuns(p, last) == 0 || last) pendingGuns.RemoveAt(i);
+        }
+    }
+    // Returns the number of parts still waiting.
+    static int AttachGuns(Pending p, bool last)
+    {
+        var parts = new List<Transform>();
+        for (int i = 0; i < p.src.childCount; i++) parts.Add(p.src.GetChild(i));
+        var root = p.root.transform; int missed = 0;
+        foreach (var part in parts)
+        {
+            var tag = System.Text.RegularExpressions.Regex.Replace(part.name.Substring(4), @"_L\d+$", "");
+            var f = tag.Split('|'); if (f.Length != 4) { missed++; continue; }
+            var path = f[1].Contains(';') ? f[1][(f[1].IndexOf(';') + 1)..] : f[1];
+            var nums = f[2].Split(','); if (nums.Length < 6) { missed++; continue; }
+            float F(int i) => float.Parse(nums[i], System.Globalization.CultureInfo.InvariantCulture);
+            var anchor = root.TransformPoint(new Vector3(F(0), F(1), F(2))); var ring = root.TransformPoint(new Vector3(F(3), F(4), F(5)));
+            Transform pitch = root;
+            // 0.3.5 (Lateralus 13 Dec 2026, China all-units test on rc.2: HQ-22 and HQ-9B 0 of 6 attached): their paths name a trailer level
+            // ("root/pritsep/turret_0/weapon_0") that the native body does not have (root/body/turret_0/weapon_0). A level that is not a
+            // turret, weapon or recoil bone and is not found is skipped; turret/weapon/recoil levels must still match.
+            foreach (var seg in path.Split('/'))
+            {
+                var nx = pitch.name == seg ? pitch : Below(pitch, seg, anchor, p.src);
+                if (nx == null && !(seg.StartsWith("turret_") || seg.StartsWith("weapon_") || seg.StartsWith("recoil_"))) continue;
+                pitch = nx; if (pitch == null) break;
+            }
+            if (pitch == null) { missed++; continue; }
+            Transform yaw = pitch.parent;
+            for (var t = pitch.parent; t != null; t = t.parent) if (t.name.StartsWith("turret_") && t.name.Length > 7 && char.IsDigit(t.name[7])) { yaw = t; break; }
+            if (yaw != null) MoveOrigin(yaw, ring, p.done);
+            MoveOrigin(pitch, anchor, p.done);
+            var target = f[3].Split('~')[0].TrimStart('@');
+            var onto = yaw != null ? Below(yaw, target, anchor, p.src) : null;
+            if (onto == null && yaw != null && yaw.name == target) onto = yaw;
+            onto ??= pitch;
+            part.SetParent(onto, true); p.moved++;
+            if (attachLogged.Count < 400 && attachLogged.Add(p.name + "|" + f[1])) log.Msg($"FANATIVE gun attach: {p.name}: {f[1]} -> {onto.name} (turret bone {(yaw == null ? "none" : yaw.name)}) after {Time.realtimeSinceStartup - p.t0:F1} s");
+        }
+        if ((missed == 0 || last) && attachLogged.Add(p.name + "|done"))
+            log.Msg($"FANATIVE gun attach: {p.name}: {p.moved} part(s) on the game's turret/gun bones, {missed} not found{(missed > 0 ? " after 10 s (stay static)" : "")}");
+        if (last && missed > 0 && ++attachMisses <= 5)
+        {
+            var names = new List<string>();
+            foreach (var t in p.root.GetComponentsInChildren<Transform>(true))
+                if ((t.name.StartsWith("turret_") || t.name.StartsWith("weapon_") || t.name.StartsWith("recoil_") || t.name == "body" || t.name == "root") && names.Count < 40)
+                { var q = t.name; for (var u = t.parent; u != null && u != root; u = u.parent) q = u.name + "/" + q; names.Add(q); }
+            log.Msg($"FANATIVE gun attach: {p.name}: bones present: {string.Join(", ", names)}");
+        }
+        return missed;
+    }
+
+    // Armory-only models: prefab name of the battle model ("FA_PLA2_x") -> its Armory address ("FA/PLA2/x_armory"), from addresses.txt.
+    static readonly Dictionary<string, string> armory = new();
+    static readonly Dictionary<string, AsyncOperationHandle<GameObject>> armoryLoads = new();
+    static readonly List<(GameObject root, string addr)> armoryPending = new();
+    static bool armoryOff; static int armoryActs;
+    static bool InMenu => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name.Contains("Hangar");
+    static void QueueArmory(GameObject root, string name)
+    {
+        if (armoryOff || !armory.TryGetValue(name, out var a) || !InMenu) return;
+        if (!armoryLoads.ContainsKey(a)) armoryLoads[a] = Addressables.LoadAssetAsync<GameObject>(a);
+        armoryPending.Add((root, a));
+    }
+    static Transform Holder(Transform t)
+    {
+        foreach (var c in t.GetComponentsInChildren<Transform>(true)) if (c.name.StartsWith("FAM_holder")) return c;
+        return null;
+    }
+    // Every frame: put the loaded Armory model in place of the battle levels (same holder transform), point the game's renderer list at it.
+    static void SwapArmory()
+    {
+        for (int i = armoryPending.Count - 1; i >= 0; i--)
+        {
+            var (root, a) = armoryPending[i];
+            if (root == null) { armoryPending.RemoveAt(i); continue; }
+            var h = armoryLoads[a]; if (!h.IsDone) continue;
+            armoryPending.RemoveAt(i);
+            if (h.Status != AsyncOperationStatus.Succeeded || h.Result == null) { if (++armoryActs <= 10) log.Warning($"FANATIVE Armory swap: {a} did not load; battle model kept"); continue; }
+            var oldH = Holder(root.transform); var src = UnityEngine.Object.Instantiate(h.Result); var newH = Holder(src.transform);
+            if (oldH == null || newH == null) { UnityEngine.Object.Destroy(src); if (++armoryActs <= 10) log.Warning($"FANATIVE Armory swap: {a}: no FAM_holder; battle model kept"); continue; }
+            int layer = root.layer; foreach (var r in oldH.GetComponentsInChildren<Renderer>(true)) { layer = r.gameObject.layer; break; }
+            newH.SetParent(oldH.parent, false);
+            // 0.3.1: battle parts that the native build put on the turret/gun bones (BuildRocNative.AttachToBones) are not under the holder.
+            int onBones = 0;
+            foreach (var t in root.GetComponentsInChildren<Transform>(true))
+                if (t.name.StartsWith("FAM_") && !t.IsChildOf(newH) && !t.IsChildOf(oldH) && t.parent != null && !t.parent.name.StartsWith("FAM_")) { UnityEngine.Object.Destroy(t.gameObject); onBones++; }
+            UnityEngine.Object.Destroy(oldH.gameObject); UnityEngine.Object.Destroy(src);
+            var rs = newH.GetComponentsInChildren<Renderer>(true); int mats = 0;
+            lit ??= Shader.Find("HDRP/Lit");
+            foreach (var r in rs)
+            {
+                r.gameObject.layer = layer;
+                foreach (var mt in r.sharedMaterials)
+                {
+                    if (mt == null || !litDone.Add(mt.GetInstanceID())) continue;
+                    mt.shader = lit; mt.shaderKeywords = new Il2CppStringArray(0); UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(mt); mats++;
+                }
+            }
+            var lg = root.GetComponent<LODGroup>(); if (lg != null) lg.enabled = false;   // one level now: always drawn
+            var upr = root.GetComponent<Il2CppBrokenArrow.Client.Ecs.Spawn.UnitPrefabRoot>();
+            if (upr != null && upr.Renderers != null) { upr.Renderers.Clear(); foreach (var r in rs) upr.Renderers.Add(r); }
+            if (++armoryActs <= 5) log.Msg($"FANATIVE Armory swap: {root.name} -> {a}: {rs.Length} renderer(s), {mats} material(s) put on HDRP/Lit, {onBones} battle part(s) on bones removed, game renderer list {(upr != null ? "updated" : "not found")}");
+        }
     }
 
     public override void OnUpdate()
@@ -125,6 +409,10 @@ public class Mod : MelonMod
         try
         {
             if (step == Step.Done) Diag();
+            if (pendingGuns.Count > 0 && !attachOff) try { AttachPending(); } catch (Exception ex) { attachOff = true; pendingGuns.Clear(); log.Error($"FANATIVE gun attach first error, turned off (those turrets stay static): {ex}"); }
+            if (watch.Count > 0) try { Probe(); } catch (Exception ex) { watch.Clear(); probe = false; log.Error($"FANATIVE probe first error, turned off: {ex}"); }
+            if (armoryPending.Count > 0 && !armoryOff)
+                try { SwapArmory(); } catch (Exception ex) { armoryOff = true; armoryPending.Clear(); log.Error($"FANATIVE Armory swap first error, turned off (the Armory shows the battle models): {ex}"); }
             switch (step)
             {
                 case Step.Wait:
@@ -141,7 +429,12 @@ public class Mod : MelonMod
                     if (catalogs.Any(c => !c.h.IsDone)) return;
                     foreach (var (set, h) in catalogs)
                         if (h.Status != AsyncOperationStatus.Succeeded) log.Warning($"FANATIVE catalog {set}: FAILED {h.OperationException?.Message}");
-                        else log.Msg($"FANATIVE catalog {set}: loaded");
+                        else
+                        {
+                            var list = Path.Combine(NativeDir, set, "addresses.txt"); int n = 0;
+                            if (File.Exists(list)) foreach (var l in File.ReadAllLines(list)) { var a = l.Trim(); if (a.EndsWith("_armory")) { armory[a[..^7].Replace('/', '_')] = a; n++; } }
+                            log.Msg($"FANATIVE catalog {set}: loaded; {n} Armory-only model(s)");
+                        }
                     if (mapMode) { StartMap(); step = Step.Prefabs; break; }
                     StartEffects(); step = Step.Effects;
                     break;

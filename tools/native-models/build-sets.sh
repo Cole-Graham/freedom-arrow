@@ -42,12 +42,18 @@ P
   # (BuildRocNative.cs) lists the units whose inputs did not change; their bundle from the last output of this config ($N/last-$CONF) goes
   # back. The catalog has no bundle CRC (BuildRocNative.cs), so the kept file loads. The new output then becomes the last output.
   O=$N/fa-native/ServerData/FA_$set; P=$N/last-$CONF/FA_$set; back=0
-  if [ $r = 0 ] && [ -f $O/kept.txt ]; then
+  # 13 Dec 2026 (0.9.13b): only bundles from the same builder version go back. The last output of a config can come from an older
+  # builder (0.9.13b raised BUILDER; a failed run leaves the last output untouched), and its bundles must not replace the new ones.
+  same=0; [ -f $O/builder.txt ] && [ -f $P/builder.txt ] && cmp -s $O/builder.txt $P/builder.txt && same=1
+  [ $same = 1 ] || { [ -f $O/kept.txt ] && log "$set: last output is from another builder version: no previous bundles put back"; }
+  if [ $r = 0 ] && [ $same = 1 ] && [ -f $O/kept.txt ]; then
     while read -r a; do [ -n "$a" ] || continue
       b=$(echo "$a" | tr A-Z/ a-z_); b=fa_${low}_assets_$b.bundle
       [ -f $P/$b ] && [ -f $O/$b ] && ! cmp -s $P/$b $O/$b && { cp -p $P/$b $O/$b; back=$((back+1)); log "$set: previous bundle kept for $a (unchanged inputs)"; }
     done < $O/kept.txt
-    mv $O/kept.txt $N/build-sets-$CONF-$low.kept.txt
+  fi
+  if [ $r = 0 ]; then
+    [ -f $O/kept.txt ] && mv $O/kept.txt $N/build-sets-$CONF-$low.kept.txt
     mkdir -p $N/last-$CONF && rm -rf $P.tmp && cp -a --reflink=auto $O $P.tmp && rm -rf $P && mv $P.tmp $P
   fi
   (cd $N/fa-native/ServerData/FA_$set 2>/dev/null && sha256sum * > ../FA_$set.sha256 && mv ../FA_$set.sha256 bundles.sha256)
