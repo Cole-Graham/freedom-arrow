@@ -20,7 +20,7 @@ def apply(t, g, ok, rec):
     ok(all(ammo[k] == 50 for k in PEN), ('QLU-11 penetration before', [ammo[k] for k in PEN]))
 
     g.put('WeaponAmmunitionsJson', rows[0]['Id'], {'Quantity': 10})
-    g.put('AmmunitionsJson', ROUND, {k: 40.0 for k in PEN})
-    ok(rows[0]['Quantity'] == 10 and all(ammo[k] == 40 for k in PEN), 'Whistling Arrows 10 missiles, QLU-11 40 mm')
-    rec['whistling_qlu_1214'] = {'qn202_row': rows[0]['Id'], 'missiles': [18, 10], 'qlu11_round': ROUND, 'penetration_mm': [50, 40]}
+    g.put('AmmunitionsJson', ROUND, {k: 35.0 for k in PEN})
+    ok(rows[0]['Quantity'] == 10 and all(ammo[k] == 35 for k in PEN), 'Whistling Arrows 10 missiles, QLU-11 35 mm')
+    rec['whistling_qlu_1214'] = {'qn202_row': rows[0]['Id'], 'missiles': [18, 10], 'qlu11_round': ROUND, 'penetration_mm': [50, 35]}
     return rec['whistling_qlu_1214']
