@@ -1524,6 +1524,8 @@ print('MORTAR REWORK finish',mortar_rework_1210.finish(t,g,ok,rec))
 # ---------- 9K51 Grad HE: 152 mm shell damage 12, supply 150 per rocket, no IgnoreCover (Lateralus 11 Dec 17:4x, thread Lateralus3). After the mortar
 # rework finish so nothing later overwrites it. See lateralus/grad_152_1211.py.
 import grad_152_1211;print('GRAD 152 1211',grad_152_1211.apply(t,g,ok,rec))
+# Lateralus 14 Dec 2026, Lateralus3. Apply after the earlier QN-202 default of 18.
+import whistling_qlu_1214;print('WHISTLING / QLU-11',whistling_qlu_1214.apply(t,g,ok,rec))
 # ---------- Weapon icon rules (Lateralus 10 Dec 16:0x): FA_PLA_ files, solid white fill, fill/outline face opposite ways, 2.6:1. See lateralus/weapon_icons_1210.py.
 import weapon_icons_1210;print('WEAPON ICONS',len(weapon_icons_1210.check(t,ok)))
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)
