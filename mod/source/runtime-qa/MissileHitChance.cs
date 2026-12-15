@@ -47,7 +47,7 @@ static class MissileHitChance
     }
     public static void DivertionBefore(ref Entity __0){inDivertion=true;current=__0;}
     public static Exception DivertionAfter(Exception __exception){inDivertion=false;return __exception;}
-    static bool Target(Entity missile,out Entity target)
+    internal static bool Target(Entity missile,out Entity target)
     {
         target=default;
         if(!missile.IsAlive||!missile.Has<SeekerComponent>())return false;

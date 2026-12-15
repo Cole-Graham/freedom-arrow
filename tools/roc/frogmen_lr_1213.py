@@ -18,6 +18,13 @@ def apply(t, g, ok, rec):
     # the M107 man: a second M107 man is added instead (copy of the squad's M107 member: model, DeathPriority; ammo rows are per carrier).
     nm = dict(m107); nm.pop('Id')
     g.add('SquadMembersJson', nm)
+    # Seven members require 35 HP. The unused Fire Support variant still owns the six-man row.
+    link, = rows('UnitArmorsJson', UnitId=uid)
+    base = t['ArmorsJson'][link['ArmorId']]
+    ok(base['MaxHealthPoints'] == 30, (CARD, 'six-member health', base))
+    armor = g.add('ArmorsJson', base, {'Name': 'Armor Infantry Shock 7Men ROC Marine Frogmen LR', 'MaxHealthPoints': 35})
+    g.put('UnitArmorsJson', link['Id'], {'ArmorId': armor})
+    ok(t['ArmorsJson'][link['ArmorId']]['MaxHealthPoints'] == 5 * len(kit()), (CARD, 'squad health'))
     slots = rows('ModificationsJson', UnitId=uid, Type=7)
     ok(len(slots) == 1 and [o['UIName'] for o in rows('OptionsJson', ModificationId=slots[0]['Id'])][1:] == ['Fire Support'], (CARD, 'one Fire Support slot', slots))
     for o in rows('OptionsJson', ModificationId=slots[0]['Id']): g.remove('OptionsJson', o['Id'])
