@@ -1528,6 +1528,7 @@ import grad_152_1211;print('GRAD 152 1211',grad_152_1211.apply(t,g,ok,rec))
 import whistling_qlu_1214;print('WHISTLING / QLU-11',whistling_qlu_1214.apply(t,g,ok,rec))
 # Lateralus 15 Dec. Recheck the final squad links after the Mountain Leopards swap.
 import pla_balance_1215;print('PLA BALANCE 1215',pla_balance_1215.apply(t,g,ok,rec))
+import supply_cards_1215;print('SUPPLY CARDS 1215',supply_cards_1215.apply(t,g,ok,rec))
 rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)
 ok(unit_standards.check(t,ok,rec)==squad_reload, 'PLA balance preserves disposable squad reloads')
 # ---------- Weapon icon rules (Lateralus 10 Dec 16:0x): FA_PLA_ files, solid white fill, fill/outline face opposite ways, 2.6:1. See lateralus/weapon_icons_1210.py.
