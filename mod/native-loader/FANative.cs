@@ -21,7 +21,7 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
-[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.3.5", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.3.6", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 
 namespace FANative;
@@ -78,7 +78,7 @@ public class Mod : MelonMod
         try
         {
             HarmonyInstance.Patch(m, postfix: new HarmonyMethod(typeof(Mod).GetMethod(nameof(AfterInject), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            log.Msg("FANATIVE installed 0.3.5: catalogs + effects by name at the menu; hook installed: postfix on " +
+            log.Msg("FANATIVE installed 0.3.6 (deployment outline fix): catalogs + effects by name at the menu; hook installed: postfix on " +
                     "BrokenArrow.Client.Ecs.Spawn.UnitModelBuilder.InjectWeaponSettings(GameObject, SettingsService) (runs for every new unit model; acts only on FA native models)");
         }
         catch (Exception ex) { log.Error($"FANATIVE hook FAILED on UnitModelBuilder.InjectWeaponSettings: {ex.Message}"); }
@@ -142,6 +142,34 @@ public class Mod : MelonMod
         }
     }
 
+    // BuildRocNative keeps disabled track renderers for Tracks.Move. The deployment
+    // outline reads even disabled renderers before GhostLabel.SetUnit. A null mesh
+    // throws in GetSubmeshCount, whereas zero submeshes simply add no outline targets.
+    static Mesh emptyTrackMesh;
+    static bool trackMeshOff;
+    static int trackMeshRepairs;
+    static void PrepareTrackMesh(SkinnedMeshRenderer track, string model)
+    {
+        if (trackMeshOff) return;
+        try
+        {
+            if (track.enabled) return;
+            string part = track.name;
+            if (!part.Contains("track", StringComparison.OrdinalIgnoreCase) &&
+                !part.Contains("tanktrak", StringComparison.OrdinalIgnoreCase)) return;
+            if (emptyTrackMesh == null)
+                emptyTrackMesh = new Mesh { name = "FA_EmptyTrack", subMeshCount = 0, hideFlags = HideFlags.HideAndDontSave };
+            track.sharedMesh = emptyTrackMesh;
+            if (++trackMeshRepairs <= 5)
+                log.Msg($"FANATIVE deployment outline: {model}/{part} hidden, {track.sharedMesh.subMeshCount} submeshes");
+        }
+        catch (Exception ex)
+        {
+            trackMeshOff = true;
+            log.Error($"FANATIVE deployment outline: disabled empty track mesh fix on {model}: {ex}");
+        }
+    }
+
     // The hook. modelRoot is the new unit model (a copy of the prefab named "<prefab>(Clone)"); vanilla models return at the name check.
     static void AfterInject(GameObject modelRoot)
     {
@@ -170,9 +198,12 @@ public class Mod : MelonMod
             int meshless = 0;
             foreach (var r in modelRoot.GetComponentsInChildren<Renderer>(true))
             {
-                if (r.name.StartsWith("FAM_") || r.forceRenderingOff) continue;
+                if (r.name.StartsWith("FAM_")) continue;
                 var sm = r.TryCast<SkinnedMeshRenderer>(); var mf = sm == null ? r.GetComponent<MeshFilter>() : null;
-                if (sm != null ? sm.sharedMesh == null : mf != null && mf.sharedMesh == null) { r.forceRenderingOff = true; meshless++; }
+                bool missingMesh = sm != null ? sm.sharedMesh == null : mf != null && mf.sharedMesh == null;
+                if (!missingMesh) continue;
+                if (!r.forceRenderingOff) { r.forceRenderingOff = true; meshless++; }
+                if (sm != null) PrepareTrackMesh(sm, name);
             }
             int set = 0, dead = 0, missing = 0;
             if (links.TryGetValue(name, out var want))
