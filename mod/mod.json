@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.14-dev.3",
+  "version": "0.9.14-dev.4",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.14-dev.3 tests the HQ-11 against regular ballistic targets. Needs Freedom Arrow — Models and Music 0.2.169.",
+  "description": "Freedom Arrow 0.9.14-dev.4 includes the LR preset and separate battle and Armory models. Needs Freedom Arrow — Models and Music 0.2.171.",
   "repo": "Cole-Graham/freedom-arrow"
 }
