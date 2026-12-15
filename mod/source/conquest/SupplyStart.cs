@@ -24,14 +24,15 @@ public sealed partial class Prototype
 {
     const float SupplyStartShare=0.5f;
     static bool supplyStartOff;
-    static int supplyStartLogged;
+    static int supplyStartLogged, supplyNetLogged;
     static void InstallSupplyStart()
     {
         if(!NativeEcs.Compiled<SupplyDataComponent>()||!NativeEcs.Compiled<ResupplyAbilityComponent>())
             throw new InvalidOperationException("supply components have no compiled Has/Get");
         Patch(typeof(UnitEcsBuilder),"InitializeAbilities",null,nameof(SupplyStartAfter));
+        MelonLogger.Msg("FREEDOM_ARROW_SUPPLY_START installed: UnitEcsBuilder.InitializeAbilities");
         Patch(typeof(NetworkUnitSpawner),"AddResupplyAbility",null,nameof(SupplyStartNetAfter));
-        MelonLogger.Msg("FREEDOM_ARROW_SUPPLY_START installed: resupply pools spawn at "+SupplyStartShare+" of capacity");
+        MelonLogger.Msg("FREEDOM_ARROW_SUPPLY_START installed: NetworkUnitSpawner.AddResupplyAbility");
     }
     static float SupplyStartValue(float max)=>MathF.Round(max*SupplyStartShare);
     public static void SupplyStartAfter(in Entity __2)
@@ -47,9 +48,9 @@ public sealed partial class Prototype
             float start=SupplyStartValue(max);
             if(!(current>start))return;
             NativeEcs.WriteField<SupplyDataComponent,float>(e,"_currentPoints",start);
-            if(supplyStartLogged++<20)MelonLogger.Msg($"FREEDOM_ARROW_SUPPLY_START local {current} -> {start} of {max}");
+            if(supplyStartLogged++<5)MelonLogger.Msg($"FREEDOM_ARROW_SUPPLY_START local {current} -> {start} of {max}");
         }
-        catch(Exception ex){supplyStartOff=true;MelonLogger.Error("FREEDOM_ARROW_SUPPLY_START_FAILED: "+ex.Message);}
+        catch(Exception ex){supplyStartOff=true;MelonLogger.Error("FREEDOM_ARROW_SUPPLY_START_FAILED: UnitEcsBuilder.InitializeAbilities, both supply start hooks disabled. "+ex.Message);}
     }
     // AddResupplyAbility appends one Resupply entry to the spawn message; halve only that entry.
     public static void SupplyStartNetAfter(UnitInitData __0)
@@ -64,8 +65,8 @@ public sealed partial class Prototype
             int full=info.Count,start=(int)SupplyStartValue(full);
             if(start>=full)return;
             info.Count=start;
-            if(supplyStartLogged++<60)MelonLogger.Msg($"FREEDOM_ARROW_SUPPLY_START spawn message unit {__0.UnitId} owner {__0.OwnerId}: {full} -> {start}");
+            if(supplyNetLogged++<5)MelonLogger.Msg($"FREEDOM_ARROW_SUPPLY_START spawn message unit {__0.UnitId} owner {__0.OwnerId}: {full} -> {start}");
         }
-        catch(Exception ex){supplyStartOff=true;MelonLogger.Error("FREEDOM_ARROW_SUPPLY_START_FAILED: "+ex.Message);}
+        catch(Exception ex){supplyStartOff=true;MelonLogger.Error("FREEDOM_ARROW_SUPPLY_START_FAILED: NetworkUnitSpawner.AddResupplyAbility, both supply start hooks disabled. "+ex.Message);}
     }
 }

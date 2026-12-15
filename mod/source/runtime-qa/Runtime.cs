@@ -231,7 +231,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LOS_PICKER_FAILED: not installed; the native stealth slider is used. "+e.Message); }
         try { HeliRange.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_HELI_RANGE_FAILED: not installed. "+e.Message); }
-        // SupplyCard (IFV supply start/capacity text) OFF since 9 Dec 2026 with the IFV supply system; saved on codex/batch/lateralus/ifv-supply.
+        try { SupplyCard.Install(HarmonyInstance); }   // 3 Dec 2026 (Lateralus): card shows the IFV supply starting amount, tooltip start/capacity
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SUPPLY_CARD_FAILED: UnitInfoCard.SetUnitAbilities not patched. Card shows the capacity. "+e.Message); }
         try { ShotReloadRow.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SHOT_RELOAD_FAILED: not installed; no Shot Reload line. "+e.Message); }
         try { ArmorHeatText.Install(HarmonyInstance); }   // Lateralus 8 Dec 2026: armour tooltip reads 'HEAT armor'

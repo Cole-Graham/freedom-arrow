@@ -114,9 +114,8 @@ public sealed partial class Prototype
             catch (Exception e) { LoggerInstance.Error("FREEDOM_ARROW_CAMERA_ZOOM_LOCK_FAILED: " + e.Message); }
             try { InstallPilotRescue(); }
             catch (Exception e) { pilotOff = true; LoggerInstance.Error("FREEDOM_ARROW_PILOT_RESCUE_FAILED: " + e.Message); }
-            // IFV-style supply half start (SupplyStart.cs) OFF since 9 Dec 2026 (Lateralus, freeze thread 1580361724630929449); saved on
-            // codex/batch/lateralus/ifv-supply. Pools spawn full again, at the vanilla ResupplyPoints.
-            supplyStartOff = true; LoggerInstance.Msg("FREEDOM_ARROW_SUPPLY_START off (IFV-style supply removed for the freeze test)");
+            try { InstallSupplyStart(); }
+            catch (Exception e) { supplyStartOff = true; LoggerInstance.Error("FREEDOM_ARROW_SUPPLY_START_FAILED: UnitEcsBuilder.InitializeAbilities / NetworkUnitSpawner.AddResupplyAbility disabled. " + e.Message); }
             try { InstallPilotKd(); }
             catch (Exception e) { pilotKdOff = true; LoggerInstance.Error("FREEDOM_ARROW_PILOT_KD_FAILED: " + e.Message); }
             try { InstallOverpressureBlend(); }
