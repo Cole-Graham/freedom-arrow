@@ -1526,6 +1526,10 @@ print('MORTAR REWORK finish',mortar_rework_1210.finish(t,g,ok,rec))
 import grad_152_1211;print('GRAD 152 1211',grad_152_1211.apply(t,g,ok,rec))
 # Lateralus 14 Dec 2026, Lateralus3. Apply after the earlier QN-202 default of 18.
 import whistling_qlu_1214;print('WHISTLING / QLU-11',whistling_qlu_1214.apply(t,g,ok,rec))
+# Lateralus 15 Dec. Recheck the final squad links after the Mountain Leopards swap.
+import pla_balance_1215;print('PLA BALANCE 1215',pla_balance_1215.apply(t,g,ok,rec))
+rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)
+ok(unit_standards.check(t,ok,rec)==squad_reload, 'PLA balance preserves disposable squad reloads')
 # ---------- Weapon icon rules (Lateralus 10 Dec 16:0x): FA_PLA_ files, solid white fill, fill/outline face opposite ways, 2.6:1. See lateralus/weapon_icons_1210.py.
 import weapon_icons_1210;print('WEAPON ICONS',len(weapon_icons_1210.check(t,ok)))
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)
