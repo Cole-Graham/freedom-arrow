@@ -36,9 +36,16 @@ internal static class LrSamPreset
 
     static int disabled, applied, controls, restored;
 
-    internal static bool Eligible(int id, int type) => type==300 && id is
-        34 or 218 or 427 or 439 or 440 or 566 or 903 or 2010363 or 2010375 or
-        2010387 or 2010399 or 2017443 or 2017462 or 2018727;
+    // Match game records explicitly. Other rows share these trajectory types.
+    internal static bool Eligible(int id, int type) => type switch
+    {
+        // Regular ballistics plus DF-17/ZF and Dark Eagle.
+        300 => id is 34 or 218 or 427 or 439 or 440 or 566 or 903 or 2010363 or 2010375 or
+                     2010387 or 2010399 or 2017443 or 2017462 or 2018727 or 2010351 or 2020150,
+        // Three Kinzhal variants, ARRW, MAKO, YJ-12 and YJ-21.
+        200 => id is 340 or 455 or 919 or 2001364 or 2002024 or 2016948 or 2016952,
+        _ => false
+    };
 
     internal static void Install(HarmonyLib.Harmony harmony)
     {
@@ -52,7 +59,7 @@ internal static class LrSamPreset
                 new[]{typeof(float),typeof(Entity).MakeByRefType()}) ?? throw new MissingMethodException(Log);
             harmony.Patch(method,prefix:new HarmonyMethod(typeof(LrSamPreset),nameof(Before)),
                 finalizer:new HarmonyMethod(typeof(LrSamPreset),nameof(After)));
-            MelonLogger.Msg(Log+" installed (dev only, all local guided entities, LR cards vs regular ballistic targets only)");
+            MelonLogger.Msg(Log+" installed (dev only, all local guided entities, LR cards vs listed ballistic and hypersonic targets)");
         }
         catch(Exception e){Fail("install",e);}
     }

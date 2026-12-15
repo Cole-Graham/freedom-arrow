@@ -899,9 +899,9 @@ import lynx_rework_1124;lynx_rework_1124.apply(t,g,ok,rec)
 # ---------- Blue Dragon / Eurocorp previews (Osama 24 Nov 2026 21:2x PST: "see the spec and look around ... don't want people to click on it and see the
 # stats. Hide the K-1's too"): K1 / K1A1 to the US test spec; stat cards hidden by PreviewCards.cs. Changes rows only. See preview_specs_1124.py.
 import preview_specs_1124;preview_specs_1124.apply(t,g,ok,rec)
-# ---------- Air-launched fast missiles 600 + MiG-31K / B-52 ARRW / F-35 MAKO prices (Osama 24 Nov 2026 21:1x PST). Changes rows only.
-# See air_hypersonic_600_1124.py.
-import air_hypersonic_600_1124;air_hypersonic_600_1124.apply(t,g,ok,rec)
+# ---------- Air speed (Lateralus 15 Dec) and existing prices (Osama 24 Nov).
+import air_hypersonic_600_1124, roc_hook
+air_hypersonic_600_1124.apply(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # ---------- ZBD-03 x2 hidden for now, ZSD-89A out of Airborne (Osama 24 Nov 2026 23:2x PST, thread "China cosmetic work"). Removes rows only.
 # See zbd03_zsd89a_hidden_1124.py.
 import zbd03_zsd89a_hidden_1124;zbd03_zsd89a_hidden_1124.apply(t,g,ok,rec)
