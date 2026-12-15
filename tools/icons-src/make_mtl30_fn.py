@@ -1,10 +1,10 @@
 """MTL-30 HUD icon, v3 (Lateralus 10 Dec 2026 16:0x, thread Lateralus: weapon list showed it backwards and the outline was still fuzzy):
 supersample 8x (was 4), smoother traced edge (blur 2.5, straight segments within 2.2 px; was 2.0 / 1.4), a light inner dark band (alpha 60,
-no second fade band; was 136 + 63), and the OUTLINE file is mirrored (muzzle left) while the plain file stays muzzle right: the game mirrors
-outline images and draws fill images as they are (docs/engine/weapon-hud-icons.md). Earlier: v2 (Lateralus 8 Dec 2026 15:5x, thread Lateralus UI: aspect ratio squished in the loadout option, white outline jagged /
+no second fade band; was 136 + 63), and the OUTLINE file is mirrored (muzzle left) while the plain file stays muzzle right.
+ChinaUi adjusts the pair separately for each list (docs/engine/weapon-hud-icons.md). Earlier: v2 (Lateralus 8 Dec 2026 15:5x, thread Lateralus UI: aspect ratio squished in the loadout option, white outline jagged /
 too detailed compared with vanilla, and vanilla icons turn into a white silhouette when selected).
 Vanilla format (measured from the unitweaponicons bundle, e.g. INF_SMAW / INF_AK74M): 936x360 canvas (2.6:1, the slot's own ratio, so the
-game's stretch-to-slot does not distort it), muzzle RIGHT as the game shows vanilla icons in the Arsenal (Lateralus's 8 Dec screenshot: MRGG-A, Mk.48, SCAR Mk.20, sniper rifle all point right; the extracted vanilla textures face left, so the game flips its own sprites and not ours), weapon ~96% of the width with even margins.
+game's stretch-to-slot does not distort it), muzzle RIGHT as the game shows vanilla icons in the Arsenal (Lateralus's 8 Dec screenshot: MRGG-A, Mk.48, SCAR Mk.20, sniper rifle all point right), weapon ~96% of the width with even margins.
 - plain sprite  (name.png, shown when the option is selected): solid (231,248,229) silhouette, a few thin see-through part lines.
 - outline sprite (name_OUTLINE.png = 'outline\\name', shown otherwise), as INF_SMAW: 4 px (231,248,229) stroke; just inside it a dark
   (24,20,16) band at alpha 136 fading over ~8 px; the interior tinted pale at alpha 25; a dark drop shadow (alpha 136) under the shape;
