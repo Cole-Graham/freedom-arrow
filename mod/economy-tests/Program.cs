@@ -4,6 +4,19 @@ int checks = 0;
 void Check(bool yes, string why) { if (!yes) throw new Exception(why); checks++; }
 void Throws(Action action, string why)
 { try { action(); } catch { checks++; return; } throw new Exception("Expected rejection: " + why); }
+// Jelgavas Pils 1v1 Bravo, fight 10181172. Both samples pass the horizontal
+// distance and rotated box checks, but lie beyond the visible ellipse.
+Check(CaptureEllipse.TryCreate(true,1200,500,0.704633832,0.7095711,out var bravo), "Bravo is an oval");
+Check(bravo.Outside(7228-7404.535,4497-5062.91455), "exclude Force Recon at 154 s");
+Check(bravo.Outside(7226-7404.535,4492-5062.91455), "exclude Force Recon at 169 s");
+Check(!bravo.Outside(0,0) && !bravo.Outside(0,590) && bravo.Outside(260,0), "Bravo yaw and center");
+Check(!CaptureEllipse.TryCreate(false,1200,500,0,1,out _), "leave rectangles alone");
+Check(!CaptureEllipse.TryCreate(true,500,500,0,1,out _), "leave true circles alone");
+Check(!CaptureEllipse.TryCreate(true,0,500,0,1,out _) && !CaptureEllipse.TryCreate(true,500,600,0,0,out _), "invalid geometry");
+Check(CaptureEllipse.TryCreate(true,250,500,0,1,out var tall), "long Z axis");
+Check(!tall.Outside(75,200) && !tall.Outside(-75,-200) && tall.Outside(76,200), "keep outline, reject beyond");
+Check(CaptureEllipse.TryCreate(true,1200,500,Math.Sin(Math.PI/8),Math.Cos(Math.PI/8),out var tilted)
+    && !tilted.Outside(400,-400) && tilted.Outside(400,400), "yaw direction");
 Check(Math.Abs(EconomyWindow.PerSecond(200)*60-200)<0.0001, "minute/second conversion");
 foreach (float bad in new[]{float.NaN,float.PositiveInfinity,float.NegativeInfinity,-1,0,5001})
     Throws(()=>EconomyWindow.PerSecond(bad), "invalid configured income");

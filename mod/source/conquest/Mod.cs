@@ -83,6 +83,7 @@ public sealed partial class Prototype
             Patch(typeof(GameModeService), "StopGameMode", null, nameof(Stopped));
             Patch(typeof(Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Room.NetworkRoomService), "OnServerEndGameMessage", nameof(ServerEndGame), null);
             Patch(typeof(Il2CppBrokenArrow.MissionEditor.Systems.ObjectiveZoneSystem), "UpdateZones", nameof(FixtureZonesBefore), null);
+            InstallOvalCapture();
             Patch(typeof(WarGoalsPanel), "Update", null, nameof(UpdateNativeUi));
             Patch(typeof(WarGoalsPanel), "SetPhase", null, nameof(UpdateNativeUi));
             Patch(typeof(WarGoalsPanel), "SetEndPhaseMessage", null, nameof(UpdateNativeUi));
