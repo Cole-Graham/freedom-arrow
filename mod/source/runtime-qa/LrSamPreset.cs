@@ -10,10 +10,30 @@ namespace FreedomArrow;
 
 // Lateralus, 15 Dec. Scope the native game preset to this update. Never edit the
 // database, persist a change on retarget, or undo a mode change made by the game.
-internal static class Hq11ModeTest
+internal static class LrSamPreset
 {
-    const string Log="FREEDOM_ARROW_HQ11_TEST MissileGuidanceSystem.InternalUpdate";
-    const int Hq11=2010587, Normal=110, Test=120;
+    const string Log="FREEDOM_ARROW_LR_SAM MissileGuidanceSystem.InternalUpdate";
+    const int Normal=110, FullLead=120;
+    const int SharedRow=464, LrLoadout=772;
+
+    // FA card label LR (abilities 59 and 123). These rows are exclusive to LR
+    // in the dev.3 database except 464, also used by the non-LR SLAMRAAM.
+    internal static bool Candidate(int id) => id is
+        138 or 154 or 211 or 216 or 217 or 220 or 225 or 226 or 263 or SharedRow or
+        497 or 547 or 548 or 603 or 618 or 2010573 or 2010587 or 2010601 or
+        2010615 or 2014535 or 2014550 or 2014556 or 2019953 or 2900010 or 3000001;
+
+    static bool SharedLoadout(Entity shot)
+    {
+        // Match the source loadout, including the two TEST copies. Leave an
+        // unresolvable source alone. Use the same ECS fields as NlosTrait.
+        var source=NativeEcs.Field<MissileGuidanceInfoComponent,Entity>(shot,"ShooterWeapon");
+        if(!source.IsAlive && shot.Has<WarheadComponent>())
+            source=NativeEcs.Field<WarheadComponent,Entity>(shot,"ShooterWeapon");
+        return source.IsAlive && source.Has<WeaponComponent>() &&
+            NativeEcs.Read<WeaponComponent>(source)?.WeaponInfo?.Id==LrLoadout;
+    }
+
     static int disabled, applied, controls, restored;
 
     internal static bool Eligible(int id, int type) => type==300 && id is
@@ -25,13 +45,14 @@ internal static class Hq11ModeTest
         try
         {
             if(!NativeEcs.Compiled<MissileGuidanceInfoComponent>() ||
+               !NativeEcs.Compiled<WeaponComponent>() ||
                !NativeEcs.Compiled<WarheadComponent>() || !NativeEcs.Compiled<SeekerComponent>())
                 throw new InvalidOperationException("ECS component accessor unavailable");
             var method=AccessTools.Method(typeof(MissileGuidanceSystem),"InternalUpdate",
                 new[]{typeof(float),typeof(Entity).MakeByRefType()}) ?? throw new MissingMethodException(Log);
-            harmony.Patch(method,prefix:new HarmonyMethod(typeof(Hq11ModeTest),nameof(Before)),
-                finalizer:new HarmonyMethod(typeof(Hq11ModeTest),nameof(After)));
-            MelonLogger.Msg(Log+" installed (dev only, all local guided entities, changes HQ-11 only)");
+            harmony.Patch(method,prefix:new HarmonyMethod(typeof(LrSamPreset),nameof(Before)),
+                finalizer:new HarmonyMethod(typeof(LrSamPreset),nameof(After)));
+            MelonLogger.Msg(Log+" installed (dev only, all local guided entities, LR cards vs regular ballistic targets only)");
         }
         catch(Exception e){Fail("install",e);}
     }
@@ -53,22 +74,23 @@ internal static class Hq11ModeTest
             bool hasRow=target.Has<WarheadComponent>();
             if(!hasRow && Volatile.Read(ref controls)>=5)return;
             var ammo=NativeEcs.Read<MissileGuidanceInfoComponent>(shot).AmmunitionInfo;
-            if(ammo==null || ammo.Id!=Hq11 || (int)ammo.TrajectoryType!=Normal ||
+            if(ammo==null || !Candidate(ammo.Id) || (int)ammo.TrajectoryType!=Normal ||
                NativeEcs.Field<MissileGuidanceInfoComponent,int>(shot,"TrajectoryType")!=Normal)return;
             var row=hasRow ? NativeEcs.Read<WarheadComponent>(target).AmmunitionInfo : null;
-            if(row==null || !Eligible(row.Id,(int)row.TrajectoryType))
+            if(row==null || !Eligible(row.Id,(int)row.TrajectoryType) ||
+               (ammo.Id==SharedRow && !SharedLoadout(shot)))
             {
                 if(Interlocked.Increment(ref controls)<=5)
-                    MelonLogger.Msg($"{Log} unchanged 110 shot {shot.GetHashCode()} target {target.GetHashCode()} targetAmmo {row?.Id ?? 0}");
+                    MelonLogger.Msg($"{Log} unchanged 110 ammo {ammo.Id} shot {shot.GetHashCode()} target {target.GetHashCode()} targetAmmo {row?.Id ?? 0}");
                 return;
             }
-            NativeEcs.WriteField<MissileGuidanceInfoComponent,int>(shot,"TrajectoryType",Test);
+            NativeEcs.WriteField<MissileGuidanceInfoComponent,int>(shot,"TrajectoryType",FullLead);
             __state=true;
             if(Interlocked.Increment(ref applied)<=5)
             {
-                if(NativeEcs.Field<MissileGuidanceInfoComponent,int>(shot,"TrajectoryType")!=Test)
-                    throw new InvalidOperationException("test mode readback failed");
-                MelonLogger.Msg($"{Log} 110 -> 120 shot {shot.GetHashCode()} target {target.GetHashCode()} targetAmmo {row.Id}");
+                if(NativeEcs.Field<MissileGuidanceInfoComponent,int>(shot,"TrajectoryType")!=FullLead)
+                    throw new InvalidOperationException("preset readback failed");
+                MelonLogger.Msg($"{Log} 110 -> 120 ammo {ammo.Id} shot {shot.GetHashCode()} target {target.GetHashCode()} targetAmmo {row.Id}");
             }
         }
         catch(Exception e){Fail("before",e);}
@@ -81,7 +103,7 @@ internal static class Hq11ModeTest
         {
             var shot=__1;
             if(!shot.IsAlive || !shot.Has<MissileGuidanceInfoComponent>() ||
-               NativeEcs.Field<MissileGuidanceInfoComponent,int>(shot,"TrajectoryType")!=Test)return;
+               NativeEcs.Field<MissileGuidanceInfoComponent,int>(shot,"TrajectoryType")!=FullLead)return;
             NativeEcs.WriteField<MissileGuidanceInfoComponent,int>(shot,"TrajectoryType",Normal);
             if(Interlocked.Increment(ref restored)<=5)
             {

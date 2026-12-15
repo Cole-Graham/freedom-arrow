@@ -257,8 +257,7 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SMOKE_GROUND_FAILED: not installed; Fire at position still shoots through smoke. "+e.Message); }
         try { MissileHitChance.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MISSILE_CHANCE_FAILED: not installed; vanilla missile hit chance. "+e.Message); }
-        if(DevBuild && typeof(Runtime).Assembly.GetCustomAttribute<MelonInfoAttribute>()?.Version=="0.9.14-dev.3")
-            Hq11ModeTest.Install(HarmonyInstance);
+        if(DevBuild) LrSamPreset.Install(HarmonyInstance);
         try { MissilePerf.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MISSILE_END_FAILED: not installed; missile results use the 0.2 s rules only. "+e.Message); }
         try { NlosTrait.Install(HarmonyInstance,Root); }
