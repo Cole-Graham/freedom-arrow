@@ -1536,8 +1536,8 @@ if roc_hook.dev_version(V):
     ok(_pac2_users == {163, 5050} and all(t['Units'][i]['HUDName'] == 'Patriot PAC-2' for i in _pac2_users),
        ('PAC-2 card links', _pac2_users))
     ok((_pac2['Acceleration'], _pac2['BurnTime'], _pac2['MaxSpeed']) == (300, 4.6, 800), 'PAC-2 dev.5 baseline')
-    g.put('AmmunitionsJson', 154, {'Acceleration': 400.0, 'BurnTime': 4.2})
-    ok((_pac2['Acceleration'], _pac2['BurnTime'], _pac2['MaxSpeed']) == (400, 4.2, 800), 'PAC-2 dev test')
+    g.put('AmmunitionsJson', 154, {'Acceleration': 400.0, 'BurnTime': 4.0})
+    ok((_pac2['Acceleration'], _pac2['BurnTime'], _pac2['MaxSpeed']) == (400, 4.0, 800), 'PAC-2 dev test')
 
 rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)
 ok(unit_standards.check(t,ok,rec)==squad_reload, 'PLA balance preserves disposable squad reloads')
