@@ -21,7 +21,7 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
-[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.3.6", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.3.7", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 
 namespace FANative;
@@ -78,7 +78,7 @@ public class Mod : MelonMod
         try
         {
             HarmonyInstance.Patch(m, postfix: new HarmonyMethod(typeof(Mod).GetMethod(nameof(AfterInject), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            log.Msg("FANATIVE installed 0.3.6 (deployment outline fix): catalogs + effects by name at the menu; hook installed: postfix on " +
+            log.Msg("FANATIVE installed 0.3.7 (native wreck materials): catalogs + effects by name at the menu; hook installed: postfix on " +
                     "BrokenArrow.Client.Ecs.Spawn.UnitModelBuilder.InjectWeaponSettings(GameObject, SettingsService) (runs for every new unit model; acts only on FA native models)");
         }
         catch (Exception ex) { log.Error($"FANATIVE hook FAILED on UnitModelBuilder.InjectWeaponSettings: {ex.Message}"); }
@@ -170,6 +170,52 @@ public class Mod : MelonMod
         }
     }
 
+    static void BindLit(Material material)
+    {
+        material.shader = lit;
+        material.shaderKeywords = new Il2CppStringArray(0);
+        UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(material);
+    }
+
+    // ModelReplace points to a separate prefab outside modelRoot. Its bundled shader can report
+    // isSupported even with no programs. Fix the shared materials before the death animation runs.
+    static bool wreckOff;
+    static int wreckRepairs;
+    static void PrepareWrecks(GameObject modelRoot)
+    {
+        if (wreckOff || lit == null) return;
+        try
+        {
+            foreach (var hub in modelRoot.GetComponentsInChildren<Il2CppBrokenArrow.Client.Ecs.Animations.AnimationHub>(true))
+            {
+                var actions = hub.DeathState;
+                if (actions == null) continue;
+                foreach (var action in actions)
+                {
+                    var swap = action?.TryCast<Il2CppBrokenArrow.Client.Ecs.AnimationBehaviors.ModelReplace>();
+                    if (swap == null) continue;
+                    var wreck = swap.NewModel;
+                    if (wreck == null) continue;
+                    foreach (var renderer in wreck.GetComponentsInChildren<Renderer>(true))
+                        foreach (var material in renderer.sharedMaterials)
+                        {
+                            if (material == null) continue;
+                            var shader = material.shader;
+                            if (shader == null || shader == lit || shader.name != "HDRP/Lit") continue;
+                            BindLit(material);
+                            if (++wreckRepairs <= 5)
+                                log.Msg($"FANATIVE wreck: {modelRoot.name} -> {wreck.name}/{material.name} bound to game HDRP/Lit");
+                        }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            wreckOff = true;
+            log.Error($"FANATIVE wreck first error, wreck material repair disabled: {ex}");
+        }
+    }
+
     // The hook. modelRoot is the new unit model (a copy of the prefab named "<prefab>(Clone)"); vanilla models return at the name check.
     static void AfterInject(GameObject modelRoot)
     {
@@ -188,9 +234,9 @@ public class Mod : MelonMod
                     // 0.1.3: keywords set by the build editor can name a variant the game's HDRP/Lit does not ship (magenta glass): clear them
                     // and let HDRP set them again from the material's own properties and textures. Materials are shared with the prefab, so
                     // this runs once per material.
-                    mt.shader = lit; mt.shaderKeywords = new Il2CppStringArray(0);
-                    UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(mt); mats++;
+                    BindLit(mt); mats++;
                 }
+            PrepareWrecks(modelRoot);
             // 0.3.3 (Lateralus 13 Dec 2026 rc.2 test, "build"): the track renderers the builder keeps for the game's track animation have no mesh and
             // are built switched off. FAModels (AttachNative, InitView postfix) takes every non-FA renderer as a stand-in and copies the stand-ins'
             // on/off state onto all our parts every 0.2 s; with only these two left, the whole unit was switched off (Abrams X, ZTZ-99G ... 24 units).
