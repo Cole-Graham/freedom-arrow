@@ -1539,6 +1539,20 @@ if roc_hook.dev_version(V):
     g.put('AmmunitionsJson', 154, {'Acceleration': 400.0, 'BurnTime': 4.0})
     ok((_pac2['Acceleration'], _pac2['BurnTime'], _pac2['MaxSpeed']) == (400, 4.0, 800), 'PAC-2 dev test')
 
+    # Lateralus, 15 Dec. Only the three 2,850 m cards and the 48N6P-01 option.
+    for _aid, _label, _uid, _burn in (
+        (211, '9M82MD', 156, 5.1),
+        (220, '40N6', 227, 5.1),
+        (2014556, 'HQ-9B missile', 911, 5.1),
+        (548, '48N6P-01', 466, 4.9),
+    ):
+        _row = t['AmmunitionsJson'][_aid]
+        _users = {r['UnitId'] for r in t['WeaponAmmunitionsJson'].values() if r and r['AmmunitionId'] == _aid}
+        ok(_users == {_uid} and _row['HUDName'] == _label, ('LR card links', _label, _users))
+        ok(_row['BurnTime'] == 4.6, ('LR burn time before', _label))
+        g.put('AmmunitionsJson', _aid, {'BurnTime': _burn})
+        ok(_row['BurnTime'] == _burn and _row['Acceleration'] == 300, ('LR card after', _label))
+
 rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)
 ok(unit_standards.check(t,ok,rec)==squad_reload, 'PLA balance preserves disposable squad reloads')
 # ---------- Weapon icon rules (Lateralus 10 Dec 16:0x): FA_PLA_ files, solid white fill, fill/outline face opposite ways, 2.6:1. See lateralus/weapon_icons_1210.py.
