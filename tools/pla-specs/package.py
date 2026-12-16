@@ -114,7 +114,6 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
     # maps/source/UserData/FAConquestPrototype/settings.json. Rebuild every scenario from source on each build.
     with tempfile.TemporaryDirectory() as built_dir:
         scenario_cmd=[sys.executable,str(ROOT/'maps/scenarios/make_scenario.py'),'--game-dir',a.game_dir,'--out',built_dir]
-        if roc_hook.dev_version(V):scenario_cmd.append('--dev-plane-spawns')
         subprocess.run(scenario_cmd,check=True)
         built={'UserData/FreedomArrow/scenarios/'+f.relative_to(built_dir).as_posix():f.read_bytes() for f in Path(built_dir).rglob('*') if f.is_file()}
     # Lateralus 23 Nov 2026 (0.9.6): the map list (exact names, IDs, size, ranked pool) from maps/maps.json, checked by make_scenario.py.

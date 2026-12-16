@@ -1,4 +1,5 @@
-"""Air-launched fast missiles at 600 and their prices (Osama 24 Nov 2026 21:1x PST, thread 1567745029781454889: "ok 600 is a good speed for air
+"""Lateralus, 16 Dec 2026. Keep the dev.9 speed in RC and live. Original pricing request follows.
+Air-launched fast missiles at 600 and their prices (Osama 24 Nov 2026 21:1x PST, thread 1567745029781454889: "ok 600 is a good speed for air
 launched balistic missiles. YJ-12, ARRW, MAKO, Khinzal ... set them all to 600 speed. Mig-31k to 220 (HE) cluster warhead, Cluster warhead +60.
 B-52 ARRW loadout +250 each loadout (both options total 4x ARRW and total 600points for hte plane) F-35 MAKO's to +60 points").
 Tested first on his PC: ARRW 1000 -> 900 -> 800 -> 700 -> 600 (Patriot engagement logs in work/arrw-intercept-1124).
@@ -14,9 +15,8 @@ B52, B52_ARRW = 300, (20157, 20158)
 MAKO_F35 = {31191: 294, 31192: 294, 31193: 741, 31194: 741, 31000: 297, 31001: 297}
 
 
-def apply(t, g, ok, rec, *, dev):
-    # Lateralus, 15 Dec. Pair the dev speed change with the dev-only LR preset.
-    speed = 1000.0 if dev else 600.0
+def apply(t, g, ok, rec):
+    speed = 1000.0
     A, U, O, M = t['AmmunitionsJson'], t['Units'], t['OptionsJson'], t['ModificationsJson']
     unit_of = lambda o: M[O[o]['ModificationId']]['UnitId']
     ok(all(A[i]['HUDName'] == n and A[i]['TrajectoryType'] == 200 for i, n in SPEED.items()), ('rounds', SPEED))

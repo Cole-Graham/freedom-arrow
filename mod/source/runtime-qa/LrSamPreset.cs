@@ -59,7 +59,7 @@ internal static class LrSamPreset
                 new[]{typeof(float),typeof(Entity).MakeByRefType()}) ?? throw new MissingMethodException(Log);
             harmony.Patch(method,prefix:new HarmonyMethod(typeof(LrSamPreset),nameof(Before)),
                 finalizer:new HarmonyMethod(typeof(LrSamPreset),nameof(After)));
-            MelonLogger.Msg(Log+" installed (dev only, all local guided entities, LR cards vs listed ballistic and hypersonic targets)");
+            MelonLogger.Msg(Log+" installed (all local guided entities, LR cards vs listed ballistic and hypersonic targets)");
         }
         catch(Exception e){Fail("install",e);}
     }

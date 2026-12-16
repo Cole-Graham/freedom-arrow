@@ -259,7 +259,7 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SMOKE_GROUND_FAILED: not installed; Fire at position still shoots through smoke. "+e.Message); }
         try { MissileHitChance.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MISSILE_CHANCE_FAILED: not installed; vanilla missile hit chance. "+e.Message); }
-        if(DevBuild) LrSamPreset.Install(HarmonyInstance);
+        LrSamPreset.Install(HarmonyInstance);
         try { MissilePerf.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MISSILE_END_FAILED: not installed; missile results use the 0.2 s rules only. "+e.Message); }
         try { NlosTrait.Install(HarmonyInstance,Root); }
@@ -298,7 +298,7 @@ public class Runtime : MelonMod
         catch (Exception ex) { MelonLogger.Error("FREEDOM_ARROW_SKIN_DONORS not installed: " + ex.Message); }
         try { Dazzler.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_DAZZLER_FAILED: not installed; ZTZ-99A APS is a vanilla point-blank APS. "+e.Message); }
-        if(DevBuild) PlaneSpawnAltitude.Install(HarmonyInstance);
+        PlaneSpawnAltitude.Install(HarmonyInstance);
         try { PlaneSale.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_PLANE_SALE_FAILED: not installed; native refunds. "+e.Message); }
         try { KdIncomeHud.Install(HarmonyInstance); } catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_KD_HUD_FAILED install: " + e.Message); }

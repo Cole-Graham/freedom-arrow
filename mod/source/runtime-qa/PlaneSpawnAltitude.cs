@@ -33,7 +33,7 @@ internal static class PlaneSpawnAltitude
                 args[2].ParameterType != typeof(Entity).MakeByRefType() || args[3].ParameterType != typeof(SettingsService))
                 throw new MissingMethodException("Unexpected spawn signature");
             harmony.Patch(method, prefix: new HarmonyMethod(typeof(PlaneSpawnAltitude), nameof(Before)));
-            MelonLogger.Msg(Tag + " installed, dev only");
+            MelonLogger.Msg(Tag + " installed");
         }
         catch (Exception e) { Disable("install", e); }
     }

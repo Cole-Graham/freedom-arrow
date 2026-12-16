@@ -903,8 +903,8 @@ import lynx_rework_1124;lynx_rework_1124.apply(t,g,ok,rec)
 # stats. Hide the K-1's too"): K1 / K1A1 to the US test spec; stat cards hidden by PreviewCards.cs. Changes rows only. See preview_specs_1124.py.
 import preview_specs_1124;preview_specs_1124.apply(t,g,ok,rec)
 # ---------- Air speed (Lateralus 15 Dec) and existing prices (Osama 24 Nov).
-import air_hypersonic_600_1124, roc_hook
-air_hypersonic_600_1124.apply(t,g,ok,rec,dev=roc_hook.dev_version(V))
+import air_hypersonic_600_1124
+air_hypersonic_600_1124.apply(t,g,ok,rec)
 # ---------- ZBD-03 x2 hidden for now, ZSD-89A out of Airborne (Osama 24 Nov 2026 23:2x PST, thread "China cosmetic work"). Removes rows only.
 # See zbd03_zsd89a_hidden_1124.py.
 import zbd03_zsd89a_hidden_1124;zbd03_zsd89a_hidden_1124.apply(t,g,ok,rec)
@@ -1532,29 +1532,29 @@ import whistling_qlu_1214;print('WHISTLING / QLU-11',whistling_qlu_1214.apply(t,
 # Lateralus 15 Dec. Recheck the final squad links after the Mountain Leopards swap.
 import pla_balance_1215;print('PLA BALANCE 1215',pla_balance_1215.apply(t,g,ok,rec))
 import supply_cards_1215;print('SUPPLY CARDS 1215',supply_cards_1215.apply(t,g,ok,rec))
-# Development A/B test against dev.5. Both Patriot PAC-2 cards share one game row.
-if roc_hook.dev_version(V):
-    _pac2 = t['AmmunitionsJson'][154]
-    _pac2_users = {r['UnitId'] for r in t['WeaponAmmunitionsJson'].values() if r and r['AmmunitionId'] == 154}
-    ok(_pac2_users == {163, 5050} and all(t['Units'][i]['HUDName'] == 'Patriot PAC-2' for i in _pac2_users),
-       ('PAC-2 card links', _pac2_users))
-    ok((_pac2['Acceleration'], _pac2['BurnTime'], _pac2['MaxSpeed']) == (300, 4.6, 800), 'PAC-2 dev.5 baseline')
-    g.put('AmmunitionsJson', 154, {'Acceleration': 400.0, 'BurnTime': 4.0})
-    ok((_pac2['Acceleration'], _pac2['BurnTime'], _pac2['MaxSpeed']) == (400, 4.0, 800), 'PAC-2 dev test')
+# Lateralus, 16 Dec. Keep dev.9 settings across builds. Only development also has the ROC card.
+_pac2_expected = {163, 5050} if roc_hook.dev_version(V) else {163}
+_pac2 = t['AmmunitionsJson'][154]
+_pac2_users = {r['UnitId'] for r in t['WeaponAmmunitionsJson'].values() if r and r['AmmunitionId'] == 154}
+ok(_pac2_users == _pac2_expected and all(t['Units'][i]['HUDName'] == 'Patriot PAC-2' for i in _pac2_users),
+   ('PAC-2 card links', _pac2_users))
+ok((_pac2['Acceleration'], _pac2['BurnTime'], _pac2['MaxSpeed']) == (300, 4.6, 800), 'PAC-2 dev.5 baseline')
+g.put('AmmunitionsJson', 154, {'Acceleration': 400.0, 'BurnTime': 4.0})
+ok((_pac2['Acceleration'], _pac2['BurnTime'], _pac2['MaxSpeed']) == (400, 4.0, 800), 'PAC-2 final values')
 
-    # Lateralus, 15 Dec. Only the three 2,850 m cards and the 48N6P-01 option.
-    for _aid, _label, _uid, _burn in (
-        (211, '9M82MD', 156, 5.1),
-        (220, '40N6', 227, 5.1),
-        (2014556, 'HQ-9B missile', 911, 5.1),
-        (548, '48N6P-01', 466, 4.9),
-    ):
-        _row = t['AmmunitionsJson'][_aid]
-        _users = {r['UnitId'] for r in t['WeaponAmmunitionsJson'].values() if r and r['AmmunitionId'] == _aid}
-        ok(_users == {_uid} and _row['HUDName'] == _label, ('LR card links', _label, _users))
-        ok(_row['BurnTime'] == 4.6, ('LR burn time before', _label))
-        g.put('AmmunitionsJson', _aid, {'BurnTime': _burn})
-        ok(_row['BurnTime'] == _burn and _row['Acceleration'] == 300, ('LR card after', _label))
+# Lateralus, 15 Dec. Only the three 2,850 m cards and the 48N6P-01 option.
+for _aid, _label, _uid, _burn in (
+    (211, '9M82MD', 156, 5.1),
+    (220, '40N6', 227, 5.1),
+    (2014556, 'HQ-9B missile', 911, 5.1),
+    (548, '48N6P-01', 466, 4.9),
+):
+    _row = t['AmmunitionsJson'][_aid]
+    _users = {r['UnitId'] for r in t['WeaponAmmunitionsJson'].values() if r and r['AmmunitionId'] == _aid}
+    ok(_users == {_uid} and _row['HUDName'] == _label, ('LR card links', _label, _users))
+    ok(_row['BurnTime'] == 4.6, ('LR burn time before', _label))
+    g.put('AmmunitionsJson', _aid, {'BurnTime': _burn})
+    ok(_row['BurnTime'] == _burn and _row['Acceleration'] == 300, ('LR card after', _label))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
