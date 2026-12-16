@@ -206,9 +206,8 @@ INF_ICONS = {'ROC ASSC': 'ASSC', 'ROC ASSC Stand-off': 'ASSC', 'ROC Marine': 'MA
              'ROC Mech. Riflemen T112': 'MECH_RIFLEMEN', 'ROC Reserve Marine': 'RESERVE_MARINE', 'ROC Reserver': 'RESERVER',
              'ROC Reserver Kestrel': 'RESERVER', 'ROC Marine Frogmen': 'MARINE_FROGMEN', 'ROC Marine Frogmen CQC': 'MARINE_FROGMEN',
              'ROC SF Section': 'SF_SECTION'}   # Shawn 28 Nov 19:5x: SF Section icon; new Marine Frogmen icon (same file name)   # 20:4x: "Art for SF Snipers M107 and Marine Frogmen CQC: yes"
-# Tim Gery 13 Dec 18:2x UTC (#roc): "Changed the Reserve Scout icon to the Baltic Battalion Scout icon": the card/unit icon (ThumbnailFileName) of the
-# vanilla Baltic 'Eesti Scouts' (unit 468, BLT_EST_SCOUTS-Label); was its parent Cavalry Scouts' icon. card: vanilla unit to take the icon from.
-VANILLA_ICONS = {'ROC SF Scout': 468}
+# Tim Gery, 15 Dec (#roc): Reserve Scout uses the USMC Scouts card (FA Scouts 726) for its unit icon.
+VANILLA_ICONS = {'ROC SF Scout': 726}
 ICONS = {'ROC CM-11': 'cm11', 'ROC CM-12': 'cm12', 'ROC CM-21': 'cm21', 'ROC CM-32': 'cm32', 'ROC CM-33': 'cm33', 'ROC CM-34': 'cm34',
          'ROC Antelope': 'antelope', 'ROC M41D': 'm41d', 'ROC Thunderbolt-2000': 'tb2000', 'ROC Kung Feng VI': 'kf6', 'ROC Tien Kung III': 'tk3',
          'ROC Land Sword II': 'lsw2', 'ROC M110A2': 'm110a2', 'ROC M60A3 TTS': 'm60a3', 'ROC Hsiung Feng IIE': 'hf2e', 'ROC MTWV': 'mtwv',
@@ -324,7 +323,7 @@ def apply(t, g, ok, rec):
     for name, key in INF_ICONS.items():
         g.put('Units', res[name]['unit'], {'ThumbnailFileName': 'FA_PLA_INF_ROC_' + key}); res[name]['icon'] = key.lower()
     for name, src in VANILLA_ICONS.items():
-        ok(U[src]['ThumbnailFileName'] == 'BLT_EST_SCOUTS-Label', (name, 'icon donor', src, U[src]['ThumbnailFileName']))
+        ok(U[src]['ThumbnailFileName'] == 'US_SCOUTS-Label', (name, 'icon donor', src, U[src]['ThumbnailFileName']))
         g.put('Units', res[name]['unit'], {'ThumbnailFileName': U[src]['ThumbnailFileName']}); res[name]['icon'] = U[src]['ThumbnailFileName']
     for name in VEH_PORTRAITS:
         g.put('Units', res[name]['unit'], {'PortraitFileName': f"FA_ROC_VEH_{ICONS[name].upper()}-Portrait"}); res[name]['portrait'] = ICONS[name]
