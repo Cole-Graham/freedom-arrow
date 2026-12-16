@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];REL=ROOT/'mod';SRC=REL/'source';sys.path[:0]=[str(ROOT),str(REL),str(Path(__file__).parent),str(Path(__file__).parent/'lateralus')]
 from pipeline.tables import FIELD_TO_FILE
 from pla_graph import Graph
-V='0.9.14-dev.5';PREV='0.9.3'
+V='0.9.14-dev.6';PREV='0.9.3'
 # 0.9.3 (build 242, the playtest released 20 Nov 2026) was built in out/local-093r242.
 BASE=json.loads((REL/f'out/receipts/FreedomArrow-{PREV}.json').read_text())['complete']['sha256']   # the one record of builds (repo cleanup step 1)
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--vanilla',type=Path,required=True);p.add_argument('--vanilla-old',type=Path,help='BA 1.2.2.1 vanilla tables: rebase our patches onto --vanilla (port_27034064.py)');p.add_argument('--check',action='store_true',help='run the checks, write nothing');a=p.parse_args()
@@ -1529,6 +1529,16 @@ import whistling_qlu_1214;print('WHISTLING / QLU-11',whistling_qlu_1214.apply(t,
 # Lateralus 15 Dec. Recheck the final squad links after the Mountain Leopards swap.
 import pla_balance_1215;print('PLA BALANCE 1215',pla_balance_1215.apply(t,g,ok,rec))
 import supply_cards_1215;print('SUPPLY CARDS 1215',supply_cards_1215.apply(t,g,ok,rec))
+# Development A/B test against dev.5. Both Patriot PAC-2 cards share one game row.
+if roc_hook.dev_version(V):
+    _pac2 = t['AmmunitionsJson'][154]
+    _pac2_users = {r['UnitId'] for r in t['WeaponAmmunitionsJson'].values() if r and r['AmmunitionId'] == 154}
+    ok(_pac2_users == {163, 5050} and all(t['Units'][i]['HUDName'] == 'Patriot PAC-2' for i in _pac2_users),
+       ('PAC-2 card links', _pac2_users))
+    ok((_pac2['Acceleration'], _pac2['BurnTime'], _pac2['MaxSpeed']) == (300, 4.6, 800), 'PAC-2 dev.5 baseline')
+    g.put('AmmunitionsJson', 154, {'Acceleration': 400.0, 'BurnTime': 4.2})
+    ok((_pac2['Acceleration'], _pac2['BurnTime'], _pac2['MaxSpeed']) == (400, 4.2, 800), 'PAC-2 dev test')
+
 rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)
 ok(unit_standards.check(t,ok,rec)==squad_reload, 'PLA balance preserves disposable squad reloads')
 # ---------- Weapon icon rules (Lateralus 10 Dec 16:0x): FA_PLA_ files, solid white fill, fill/outline face opposite ways, 2.6:1. See lateralus/weapon_icons_1210.py.
