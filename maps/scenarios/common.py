@@ -362,6 +362,10 @@ def check_layout(name,head,objects):
         c=zone_centre(objects);off=[(o['_dname'],round(spawn_offset(o,c))) for o in sp if abs(spawn_offset(o,c))>SPAWN_FACING_LIMIT]
         assert not off,(name,f'spawns facing more than {SPAWN_FACING_LIMIT} degrees away from the zones (C.face_spawn_outliers turns them)',off)
 def write_flavor(out,spec,flavor,head,objects,nodes,meta):
+    # Apply after camera placement and before validation. PvE inherits this parent layout.
+    if 'plane_layout' in spec:
+        import plane_spawns
+        plane_spawns.apply(spec['plane_layout'],head,objects)
     check_slots(flavor['name'],objects,meta)
     check_layout(flavor['name'],head,objects)
     native_goals_out_of_reach(flavor['name'],nodes)

@@ -36,7 +36,11 @@ def registry(out):
     (out/REGISTRY_OUT).write_text(json.dumps(dict(version=1,maps=rows),indent=1,ensure_ascii=False)+'\n')
     print('maps.json:',len(rows),'scenarios;',{s:sorted(r['base'] for r in rows if r['ranked'] and r['size']==s) for s in SIZES})
 def main():
-    ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--game-dir',required=True,type=Path);ap.add_argument('--out',required=True,type=Path);a=ap.parse_args()
+    ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--game-dir',required=True,type=Path);ap.add_argument('--out',required=True,type=Path)
+    ap.add_argument('--dev-plane-spawns',action='store_true',help='Test matched 2,000-unit plane setbacks')
+    a=ap.parse_args()
+    if a.dev_plane_spawns:
+        for mod in MAPS:mod.SPEC['plane_layout']=mod.__name__
     for mod in (*MAPS,pve):mod.build(a.game_dir,a.out)
     registry(a.out)
 if __name__=='__main__':main()
