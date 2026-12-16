@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.14-dev.8",
+  "version": "0.9.14-dev.9",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.14-dev.8 tests Chinese transport performance, wreck rendering and HQ-11 panel alignment. Needs Freedom Arrow — Models and Music 0.2.172.",
+  "description": "Freedom Arrow 0.9.14-dev.9 targets Broken Arrow 1.5.0 and tests Conquest and balance updates. Needs Freedom Arrow — Models and Music 0.2.172.",
   "repo": "Cole-Graham/freedom-arrow"
 }
