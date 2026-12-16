@@ -41,13 +41,28 @@ def render_state(env):
     return counts, sections, independent
 
 
+def check_panel(env):
+    transforms = [o.read() for o in env.objects if o.type.name == 'Transform']
+    for suffix in ('', '_L1', '_L2'):
+        mast, = (t for t in transforms if t.m_GameObject.read().m_Name == 'FAM_body' + suffix)
+        panel, = (t for t in transforms if t.m_GameObject.read().m_Name.endswith(
+            '|@!bigantenna.001~-0.0160,4.0100,2.0890' + suffix))
+        assert panel.m_Father.path_id == mast.m_Father.path_id
+        assert panel.m_Father.read().m_GameObject.read().m_Name == 'body'
+        assert panel.m_LocalPosition == mast.m_LocalPosition
+        assert panel.m_LocalRotation == mast.m_LocalRotation
+        assert panel.m_LocalScale == mast.m_LocalScale
+
+
 def verify(assets):
     updates = batch.build_delta(assets, {}, [])
-    assert len(updates) == len(batch.SEATS.keys() | batch.SHELL.keys())
+    assert len(updates) == len(batch.SEATS.keys() | batch.SHELL.keys() | {'cathq11'})
     assert not batch.build_delta(assets, updates, [])
     for path, data in updates.items():
         slug = Path(path).stem.split('_')[-1]
         old, new = UnityPy.load(assets.read(path)), UnityPy.load(data)
+        if slug == 'cathq11':
+            check_panel(new)
         before, parts, independent = render_state(old)
         after, new_parts, new_independent = render_state(new)
         assert parts == new_parts and independent == new_independent

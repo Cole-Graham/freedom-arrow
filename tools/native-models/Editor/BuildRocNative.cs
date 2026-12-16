@@ -107,6 +107,7 @@ public static class BuildRocNative {
     // the template prefab and BUILDER.
     static string UnitHash(UnitCfg u) {
         var parts = new List<string> { BUILDER, JsonUtility.ToJson(u), FileMd5(u.body) };
+        if (u.address == "FA/PLA2/cathq11") parts.Add("mast-panel-1");
         foreach (var fam in u.fams) {
             var f = Path.Combine(IN, fam); var dir = Path.GetDirectoryName(f); var mj = f[..^4] + ".matflat.json";
             parts.Add(fam + "=" + FileMd5(f)); parts.Add(FileMd5(mj));
@@ -335,6 +336,13 @@ public static class BuildRocNative {
             if (name.StartsWith("FAG|")) {
                 var f = name.Split('|');
                 if (f.Length != 4) { kept++; miss.Add(name.Length > 40 ? name[..40] : name); continue; }
+                // @! marks a hull-mounted panel. Keep each HQ-11 LOD in the mast's model space.
+                if (addr == "FA/PLA2/cathq11" && f[3].StartsWith("@!bigantenna.001~", StringComparison.Ordinal)) {
+                    var body = go.transform.Find("root/body");
+                    if (body == null) throw new System.InvalidOperationException("HQ-11 mast parent missing");
+                    part.SetParent(body, true); moved++;
+                    continue;
+                }
                 var path = f[1].Contains(';') ? f[1][(f[1].IndexOf(';') + 1)..] : f[1];
                 var nums = f[2].Split(','); var target = f[3].Split('~')[0].TrimStart('@');
                 if (nums.Length < 6) { kept++; miss.Add(path); continue; }

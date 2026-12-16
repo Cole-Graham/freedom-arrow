@@ -1,4 +1,4 @@
-"""Dev battle transport delta. Rebuild only from reviewed Models inputs, never from authoring files."""
+"""Dev battle transport and HQ-11 visual fixes. Rebuild only from reviewed Models inputs, never from authoring files."""
 import hashlib
 import json
 import struct
@@ -152,6 +152,31 @@ def pack_shell(objects, edits, removed, plan):
     edits[owner.path_id] = data
 
 
+def seat_hq11_panel(objects, edits):
+    # HQ-11's @! marker specifies a hull-mounted panel. The three independent
+    # graphics groups use the same model-space coordinates as the mast mesh.
+    transforms = {i: o.read() for i, o in objects.items() if o.type.name == 'Transform'}
+    names = {i: t.m_GameObject.read().m_Name for i, t in transforms.items()}
+    body, = (i for i, name in names.items() if name == 'body')
+    pitch, = (i for i, name in names.items() if name == 'weapon_0')
+    edits[body] = objects[body].read_typetree()
+    edits[pitch] = objects[pitch].read_typetree()
+    for suffix in ('', '_L1', '_L2'):
+        mast, = (i for i, name in names.items() if name == 'FAM_body' + suffix)
+        panel, = (i for i, name in names.items() if name.startswith('FAM_FAG|')
+                  and name.endswith('|@!bigantenna.001~-0.0160,4.0100,2.0890' + suffix))
+        check(transforms[mast].m_Father.path_id == body and transforms[panel].m_Father.path_id == pitch,
+              'unexpected HQ-11 mast or panel parent')
+        ref = {'m_FileID': 0, 'm_PathID': panel}
+        edits[pitch]['m_Children'].remove(ref)
+        edits[body]['m_Children'].append(ref)
+        pose = objects[mast].read_typetree()
+        tree = objects[panel].read_typetree()
+        for key in ('m_Father', 'm_LocalPosition', 'm_LocalRotation', 'm_LocalScale'):
+            tree[key] = pose[key]
+        edits[panel] = tree
+
+
 def transform(blob, slug):
     import UnityPy
     check(UnityPy.__version__ == '1.25.4', 'use UnityPy 1.25.4')
@@ -159,6 +184,8 @@ def transform(blob, slug):
     objects = {o.path_id:o for o in env.objects}
     original = {i:digest(o.get_raw_data()) for i,o in objects.items()}
     removed, edits = set(), {}
+    if slug == 'cathq11':
+        seat_hq11_panel(objects, edits)
     if slug in SEATS:
         remove_seats(objects, edits, removed, SEATS[slug])
     if slug in SHELL:
@@ -200,7 +227,7 @@ def transform(blob, slug):
 def build_delta(assets, override, drops, cache=None):
     """Use staged inputs on full model builds and the previous Models archive otherwise."""
     pins = json.loads(Path(__file__).with_name('transport_inputs.json').read_text())
-    check(set(pins) == SHELL.keys() | SEATS.keys(), 'incomplete transport list')
+    check(set(pins) == SHELL.keys() | SEATS.keys() | {'cathq11'}, 'incomplete transport list')
     result = {}
     for slug, (source, target) in pins.items():
         family = 'PLA' if slug == 'csk181transport' else 'PLA2'
