@@ -247,3 +247,24 @@ def build_delta(assets, override, drops, cache=None):
         check(digest(candidate) == target, 'unexpected output for '+name)
         result[name] = candidate
     return result
+
+
+def package_delta(assets, override, drops, cache=None):
+    """Keep the native sets' embedded SHA-256 lists in sync with battle-only edits."""
+    changes = build_delta(assets, override, drops, cache)
+    pins = json.loads(Path(__file__).with_name('transport_inputs.json').read_text())
+    for path, blob in list(changes.items()):
+        folder, filename = path.rsplit('/', 1)
+        manifest = folder + '/bundles.sha256'
+        check(manifest not in drops, 'missing ' + manifest)
+        if manifest not in changes:
+            data = override[manifest] if manifest in override else assets.read(manifest)
+            changes[manifest] = data.read_bytes() if isinstance(data, Path) else data
+        source, target = pins[Path(filename).stem.split('_')[-1]]
+        old = f'{source}  {filename}'.encode()
+        new = f'{target}  {filename}'.encode()
+        lines = changes[manifest].splitlines()
+        check(lines.count(old) == 1 and new not in lines and digest(blob) == target,
+              'unexpected checksum entry for ' + path)
+        changes[manifest] = changes[manifest].replace(old, new, 1)
+    return changes

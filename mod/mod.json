@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.14-dev.7",
+  "version": "0.9.14-dev.8",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.14-dev.7 tests aircraft entry distances and altitudes, four-minute aircraft refunds, updated unit cards and balance changes. Needs Freedom Arrow — Models and Music 0.2.171.",
+  "description": "Freedom Arrow 0.9.14-dev.8 tests Chinese transport performance, wreck rendering and HQ-11 panel alignment. Needs Freedom Arrow — Models and Music 0.2.172.",
   "repo": "Cole-Graham/freedom-arrow"
 }

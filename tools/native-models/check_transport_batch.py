@@ -55,7 +55,16 @@ def check_panel(env):
 
 
 def verify(assets):
-    updates = batch.build_delta(assets, {}, [])
+    delta = batch.package_delta(assets, {}, [])
+    updates = {name: data for name, data in delta.items() if name.endswith('.bundle')}
+    assert len(delta) == len(updates) + 2
+    for folder in ('PLA', 'PLA2'):
+        prefix = f'UserData/FreedomArrow/Native/{folder}/'
+        manifest = prefix + 'bundles.sha256'
+        old = dict(line.split('  ', 1)[::-1] for line in assets.read(manifest).decode().splitlines())
+        new = dict(line.split('  ', 1)[::-1] for line in delta[manifest].decode().splitlines())
+        expected = {Path(k).name: batch.digest(v) for k, v in updates.items() if k.startswith(prefix)}
+        assert old.keys() == new.keys() and new == old | expected
     assert len(updates) == len(batch.SEATS.keys() | batch.SHELL.keys() | {'cathq11'})
     assert not batch.build_delta(assets, updates, [])
     for path, data in updates.items():

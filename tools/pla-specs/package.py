@@ -409,7 +409,7 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
             if TRANSPORT_BATCH:
                 import transport_batch
                 _cache = Path('/home/sam/tars/work/ba-dev/replicas/codex/work/build-inputs/transport-0914d8')
-                _transport = transport_batch.build_delta(_na, override, drops, _cache)
+                _transport = transport_batch.package_delta(_na, override, drops, _cache)
                 override.update(_transport)
                 print('Native battle transport updates:', sorted(_transport), flush=True)
     assert all(n.startswith(('UserData/FAModels/','UserData/FAMusic/Voice/',NATIVE,*((anim_hook.DLL,anim_hook.FIX_DLL) if MODEL_BUILD else ()))) and n in z.namelist() and n not in override for n in drops),'--drop-assets: FAModels or FAMusic voice files of the base package only'
