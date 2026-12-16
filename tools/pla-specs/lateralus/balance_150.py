@@ -1,4 +1,4 @@
-"""FA 1.5 timing rollback and PAC-2 parity. Lateralus, 16 Dec 2026."""
+"""FA 1.5 timing rollback and proximity alignment. Lateralus, 16 Dec 2026."""
 
 SMOKE = {30: (132, 136), 40: (73, 87, 192, 193, 414, 420)}
 PLA_SMOKE = (2020599, 2021526, 2021528)
@@ -8,6 +8,20 @@ BOMB_COPIES = (2020204, 2020206, 2020212, 3000012)
 DISPOSABLE = (212, 517, 534, 669, 757, 1005)
 RELOAD = ('MagazineReloadTimeMin', 'MagazineReloadTimeMax')
 AIM = ('AimTimeMin', 'AimTimeMax')
+# Vanilla reference, previous FA value, 1.5 value, playable PLA copies.
+PLA_PROXIMITY = (
+    (220, 32, 27.5, {
+        2014535: 'HQ-9A missile', 2014556: 'HQ-9B missile', 3000001: 'HQ-22 missile',
+    }),
+    (225, 28, 24.0, {
+        2010601: 'HQ-12 / KS-1 ammunition', 2010615: 'HQ-16 ammunition',
+    }),
+    (89, 12, 10.5, {
+        2017060: 'PL-5E', 2017067: 'PL-7', 2016548: 'PL-8', 2016975: 'PL-9',
+        2016381: 'PL-10', 2016380: 'PL-12', 2016398: 'PL-15', 2017953: 'PL-16',
+        2016474: 'PL-17', 2016478: 'PL-21', 2016167: 'TY-90', 2017083: 'TY-90',
+    }),
+)
 
 
 def pair(row, fields):
@@ -52,11 +66,29 @@ def align_proximity(t, g, ok, rec, dev):
            ('FA proximity before alignment', name))
         g.put('AmmunitionsJson', i, {'RadioFuseDistance': distance})
     rec['balance_150']['proximity'] = dict.fromkeys(targets.values(), distance)
+    pla = {}
+    for source, before, after, copies in PLA_PROXIMITY:
+        ok(ammo[source]['RadioFuseDistance'] == after, ('1.5 reference', source))
+        for i, name in copies.items():
+            ok(ammo[i]['HUDName'] == name and ammo[i]['RadioFuseDistance'] == before
+               and ammo[i]['HealthAOERadius'] == ammo[source]['HealthAOERadius'],
+               ('PLA before alignment', i, name))
+            g.put('AmmunitionsJson', i, {'RadioFuseDistance': after})
+            pla[str(i)] = after
+    rec['balance_150']['pla_proximity'] = pla
 
 
 def verify(t, squad_reload, ok, dev):
     ammo, weapons = t['AmmunitionsJson'], t['WeaponsJson']
     if 1088 in weapons:
+        expected = {i: after for _, _, after, copies in PLA_PROXIMITY for i in copies}
+        ok(len(expected) == 17, 'PLA proximity record count')
+        for i, distance in expected.items():
+            ok(ammo[i]['RadioFuseDistance'] == distance, ('1.5 PLA proximity', i))
+        links = [r for r in t['WeaponAmmunitionsJson'].values() if r['AmmunitionId'] in expected]
+        ok({r['AmmunitionId'] for r in links} == expected.keys()
+           and all(t['Units'][r['UnitId']]['CountryId'] == 4 for r in links),
+           'PLA proximity records linked exclusively to China')
         for i in (154, 211, 220) + ((2900010,) if dev else ()):
             ok(ammo[i]['RadioFuseDistance'] == 27.5 and ammo[i]['HealthAOERadius'] == 40,
                ('1.5 FA proximity match', i))
