@@ -23,7 +23,7 @@ static class ShotReloadRow
     public static void Install(HarmonyLib.Harmony h)
     {
         var m=AccessTools.Method(typeof(UnitInfoCard),"OnWeaponButtonSelected")??throw new MissingMethodException("UnitInfoCard.OnWeaponButtonSelected");
-        h.Patch(m,postfix:new HarmonyMethod(typeof(ShotReloadRow),nameof(After)));
+        h.Patch(m,postfix:new HarmonyMethod(typeof(ShotReloadRow),nameof(After)) { priority = Priority.Last });
         MelonLogger.Msg("FREEDOM_ARROW_SHOT_RELOAD installed: UnitInfoCard.OnWeaponButtonSelected (postfix, card only); 'Shot Reload' line for missile/rocket weapons");
     }
     static void After(UnitInfoCard __instance,GameObject __0)
@@ -41,17 +41,37 @@ static class ShotReloadRow
             bool guided=(int)w.Type is 80 or 81 or 86 or 87 or 88 or 89;
             if(Array.IndexOf(Types,(int)w.Type)<0||w.ShotsPerBurstMax!=1||w.MagazineSize*pylons<=1||w.TimeBetweenBurstsMax<=0)return;
             float div=air&&guided?pylons:1;
-            var items=__instance._activeStatisticItems;string reload=InfoCardLocalization.TextWeaponReloadTime;
-            int at=-1;
-            string aim=InfoCardLocalization.TextWeaponAimTime;int afterAim=-1;
-            if(items!=null)for(int i=0;i<items.Count;i++){var t=items[i]?.TitleText;if(t==null)continue;
-                if(t.text==reload){at=items[i].transform.GetSiblingIndex()+1;break;}
-                if(t.text==aim)afterAim=items[i].transform.GetSiblingIndex()+1;}
-            if(at<0)at=afterAim;
-            if(at<0)return;
+            var items = __instance._activeStatisticItems;
+            if (items == null) return;
+            string reload = InfoCardLocalization.TextWeaponReloadTime;
+            string aim = InfoCardLocalization.TextWeaponAimTime;
+            string title = HeliRangeCard.Chinese() ? "单发间隔" : "Shot Reload";
+            StatisticItem anchor = null, shot = null;
+            for (int i = 0; i < items.Count; i++)
+            {
+                var item = items[i];
+                if (item?.TitleText == null || !item.gameObject.activeSelf) continue;
+                string label = item.TitleText.text;
+                if (string.IsNullOrEmpty(label)) continue;
+                if (label == reload || (anchor == null && label == aim)) anchor = item;
+                if (label == title) shot = item;
+            }
+            if (anchor == null) return;
             float a=w.TimeBetweenBurstsMin/div,b2=w.TimeBetweenBurstsMax/div;
             string value=MathF.Abs(a-b2)<0.001f?$"{a:0.##} sec":$"{a:0.##}–{b2:0.##} sec";
-            __instance.SetStatisticLine(HeliRangeCard.Chinese()?"单发间隔":"Shot Reload",value,at,null,null);
+            if (shot == null)
+            {
+                __instance.SetStatisticLine(title, value, -1, null, null);
+                shot = items[items.Count - 1];
+            }
+            else
+            {
+                shot.ValueText.text = value;
+                shot.transform.SetAsLastSibling();
+            }
+            // Getting a pooled row can move it from above Reload time to the end.
+            // Read the anchor position only after that move, on each card independently.
+            shot.transform.SetSiblingIndex(anchor.transform.GetSiblingIndex() + 1);
             if(logged++<5)MelonLogger.Msg($"FREEDOM_ARROW_SHOT_RELOAD {unit.HUDName} / {w.Name} (type {(int)w.Type}, pylons {pylons}, divided by {div:g}): {value}");
         }
         catch(Exception e){broken=true;MelonLogger.Error("FREEDOM_ARROW_SHOT_RELOAD_FAILED: line off for this session. "+e.Message);}

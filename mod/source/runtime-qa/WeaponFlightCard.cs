@@ -44,6 +44,17 @@ static class WeaponFlightCard
         return null;
     }
 
+    static StatisticItem AddAfter(AmmoInfoExpansionPanel panel, StatisticItem anchor,
+        string title, string value, string hint)
+    {
+        // The pool moves the requested item to the end. This can change the anchor's index.
+        panel.SetStatisticLine(title, value, -1, title, hint);
+        var items = panel._activeStatisticItems;
+        var row = items[items.Count - 1];
+        row.transform.SetSiblingIndex(anchor.transform.GetSiblingIndex() + 1);
+        return row;
+    }
+
     static void After(AmmoInfoExpansionPanel __instance, Weapons __0, Ammunitions __1)
     {
         if (disabled || __instance == null || __1 == null) return;
@@ -75,18 +86,27 @@ static class WeaponFlightCard
             string rate = Number(__1.Acceleration) + " m/s²";
             string duration = Number(__1.BurnTime) + " s";
 
-            // Use the game's pool. Position relative to the actual speed row, even with hidden stats.
-            var items = __instance._activeStatisticItems;
-            int at = speed.transform.GetSiblingIndex() + 1;
-            __instance.SetStatisticLine(acceleration, rate, -1, acceleration,
+            var rateRow = AddAfter(__instance, speed, acceleration, rate,
                 zh ? "发动机工作时，导弹每秒增加的速度，直至达到最大速度。" :
                      "Speed gained each second while the motor burns, up to maximum speed.");
-            items[items.Count - 1].transform.SetSiblingIndex(at);
-            __instance.SetStatisticLine(burn, duration, -1, burn,
+            var last = AddAfter(__instance, rateRow, burn, duration,
                 zh ? "发动机从点火到停止提供推力的时间。之后导弹继续滑行并减速。" :
                      "Time the motor provides thrust after ignition. The missile then coasts and slows down.");
-            items[items.Count - 1].transform.SetSiblingIndex(at + 1);
-            if (motorLogs++ < 5) MelonLogger.Msg($"{Tag} ammo {__1.Id} acceleration {rate}, burn {duration}");
+
+            float distance = __1.MaxSeekerDistance;
+            float angle = __1.SeekerAngle;
+            if (__1.Seeker != SeekerType.None)
+            {
+                // Match the range rows on the card. One map unit is two displayed metres.
+                if (distance > 0)
+                    last = AddAfter(__instance, last, zh ? "导引头探测距离" : "Seeker Range", Number(distance * 2) + " m",
+                        zh ? "从导弹自身位置算起的导引头最大探测距离。" :
+                             "Maximum seeker distance measured from the missile.");
+                if (angle > 0)
+                    AddAfter(__instance, last, zh ? "导引头视场角" : "Seeker FOV", Number(angle) + "°",
+                        zh ? "导引头视场的总角度。" : "Full angle of the seeker's field of view.");
+            }
+            if (motorLogs++ < 5) MelonLogger.Msg($"{Tag} ammo {__1.Id} acceleration {rate}, burn {duration}, seeker {(int)__1.Seeker}, card range {distance * 2} m, FOV {angle}°");
         }
         catch (Exception e)
         {
