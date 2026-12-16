@@ -1,0 +1,52 @@
+"""Keep pre-1.5 FA timings. Lateralus, 16 Dec 2026, Discord 1582858841463464118."""
+
+SMOKE = {30: (132, 136), 40: (73, 87, 192, 193, 414, 420)}
+PLA_SMOKE = (2020599, 2021526, 2021528)
+ROC_SMOKE = (2900012, 2900016)
+BOMBS = (375, 376, 377, 379, 391, 414, 421, 422, 426, 428, 456, 457, 472, 492, 496, 709)
+BOMB_COPIES = (2020204, 2020206, 2020212, 3000012)
+DISPOSABLE = (212, 517, 534, 669, 757, 1005)
+RELOAD = ('MagazineReloadTimeMin', 'MagazineReloadTimeMax')
+AIM = ('AimTimeMin', 'AimTimeMax')
+
+
+def pair(row, fields):
+    return tuple(row[k] for k in fields)
+
+
+def apply(t, g, ok, rec):
+    ammo, weapons = t['AmmunitionsJson'], t['WeaponsJson']
+    if 1088 not in weapons:  # Earlier vanilla tables have the original shared Raiders row.
+        return
+    for duration, ids in SMOKE.items():
+        for i in ids:
+            ok(ammo[i]['SmokeDuration'] == duration, ('1.5 smoke', i))
+            g.put('AmmunitionsJson', i, {'SmokeDuration': 60.0})
+    for i in BOMBS:
+        ok(pair(weapons[i], AIM) == (1, 1), ('1.5 bomb aim', i))
+        g.put('WeaponsJson', i, dict.fromkeys(AIM, 0.0))
+
+    # FA already sets the upper B-300 limit and all six existing disposable rows.
+    ok(pair(weapons[742], RELOAD) == (5, 6), '1.5 B-300 with FA maximum')
+    g.put('WeaponsJson', 742, {RELOAD[0]: 6.0})
+    # Keep the new 1.5 links. Copy only the FA fallback times from the old shared row.
+    ok(weapons[1088]['HUDName'] == weapons[212]['HUDName']
+       and pair(weapons[1088], RELOAD) == (24, 24), '1.5 Raiders split')
+    g.put('WeaponsJson', 1088, {k: weapons[212][k] for k in RELOAD})
+    rec['balance_150'] = dict(smoke=sum(map(len, SMOKE.values())), bomb_loadouts=len(BOMBS),
+                              reload_rows=[742, 1088])
+
+
+def verify(t, squad_reload, ok, dev):
+    ammo, weapons = t['AmmunitionsJson'], t['WeaponsJson']
+    for i in SMOKE[30] + SMOKE[40] + PLA_SMOKE + (ROC_SMOKE if dev else ()):
+        ok(ammo[i]['SmokeDuration'] == 60, ('FA smoke', i))
+    for i in BOMBS + tuple(i for i in BOMB_COPIES if i in weapons):
+        ok(pair(weapons[i], AIM) == (0, 0), ('FA bomb aim', i))
+    ok(pair(weapons[742], RELOAD) == (6, 6), 'FA B-300')
+    for i in DISPOSABLE:
+        ok(pair(weapons[i], RELOAD) == (7, 7), ('FA disposable', i))
+    raiders = 1088 if 1088 in weapons else 212
+    ok(pair(weapons[raiders], RELOAD) == (7, 7), 'Raiders fallback')
+    ok(squad_reload['squads'][f'70:{raiders}'] ==
+       {'carriers': 8, 'rate': 24.32, 'reload': 19.737}, 'FA Marine Raiders CQC')

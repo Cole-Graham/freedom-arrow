@@ -27,6 +27,9 @@ def ok(c,l):
     global checks
     assert c,l;checks+=1
 O=t['OptionsJson'];SM=t['SquadMembersJson'];WA=t['WeaponAmmunitionsJson'];W=t['WeaponsJson']
+# Apply before PLA and ROC copy the vanilla rows.
+import balance_150
+balance_150.apply(t,g,ok,rec)
 # ---------- 1. Spetsnaz Alpha, stand-off loadout: 6 RPG-30 (Osama 20 Nov 2026 13:2x PST, thread 1567745029781454889: "Next patch, we need to give 6 rpg
 # -30 to spets alpha stand off loadout"). The stand-off option (1511, Custom_Option_Standoff) swaps in unit 354. Disposable launchers are one round per
 # carrier (SquadMembers.SpecialWeaponId x WeaponAmmunitions.Quantity 1, the vanilla pattern), so 6 RPG-30 = 6 carriers: the 4 existing (583, 584, 592,
@@ -1555,6 +1558,7 @@ if roc_hook.dev_version(V):
 
 rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)
 ok(unit_standards.check(t,ok,rec)==squad_reload, 'PLA balance preserves disposable squad reloads')
+balance_150.verify(t,squad_reload,ok,dev=roc_hook.dev_version(V))
 # ---------- Weapon icon rules (Lateralus 10 Dec 16:0x): FA_PLA_ files, solid white fill, fill/outline face opposite ways, 2.6:1. See lateralus/weapon_icons_1210.py.
 import weapon_icons_1210;print('WEAPON ICONS',len(weapon_icons_1210.check(t,ok)))
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)
