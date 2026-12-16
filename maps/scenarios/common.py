@@ -6,9 +6,8 @@ ROOT=Path(__file__).resolve().parent.parent;REPO=ROOT.parent
 sys.path.insert(0,str(REPO))
 from pipeline.crypto import AES_KEY
 MARKER=b'fhk3s0g3'
-# The game version written into every built map (meta.json gameVersion). It is the game the package runs on: 1.2.2.1 since the
-# 0.9.0-dev.20 port (Lateralus 16 Nov 2026: "Why would the build change the editor version stamp?" -- it was left at 1.2.2).
-GAME_VERSION='1.2.2.1'
+# Stamp the target game version on output only. Source layouts keep their editor versions.
+GAME_VERSION='1.5.0'
 # Editor versions accepted in a source layout. A layout from any other version stops the build for a check.
 SOURCE_VERSIONS=('1.2.2','1.2.2.1')
 START_POINTS=1500
