@@ -94,6 +94,7 @@ def apply_layout(objects,layout):
         assert r in dest,r
         overlay(dest[r],src,PLAYER_KEEP if r[0]=='player' else KEEP)
 def write(out,name,head,objects,nodes,meta):
+    native_goals_out_of_reach(name,nodes)
     # Osama 18 Nov 2026 15:1x (thread 1571014792016171120): "make sure on all maps, if someone contests a point, it neutralizes it". A zone's
     # forceNeutral flag does that; dev.43 had it off on all 12 Dam zones (Dam, Dam Skirmish, PvE Dam), on everywhere else (Lateralus 21:51 UTC:
     # "Dam zones don't neutralize with multiple players in them"). Set here so every map, PvE included, gets it.
@@ -281,7 +282,8 @@ def native_goals_out_of_reach(name,nodes):
     for sc in modes:
         wired={c['c'] for c in nodes['c'] if c['a']==sc['id']}
         props={p['k']:p for p in sc['props_v2']}
-        for k,v in (('goal1',NATIVE_GOAL),('goal2',NATIVE_GOAL),('goal3',NATIVE_GOAL),('isDestructionEnabled','False'),('deathByScore','False')):
+        # False starts the all-zones countdown. Use an unreachable score lead on the unmodded server too.
+        for k,v in (('goal1',NATIVE_GOAL),('goal2',NATIVE_GOAL),('goal3',NATIVE_GOAL),('isDestructionEnabled','False'),('deathByScore','True'),('deathGoal',NATIVE_GOAL)):
             assert k in props and k not in wired,(name,k,'missing or wired')
             props[k]['v']=str(v)
 # Lateralus 23 Nov 2026 (Coal Mountain): "Make sure all the zones can neutralize, have the right capture times, spawns are facing the right
@@ -368,7 +370,6 @@ def write_flavor(out,spec,flavor,head,objects,nodes,meta):
         plane_spawns.apply(spec['plane_layout'],head,objects)
     check_slots(flavor['name'],objects,meta)
     check_layout(flavor['name'],head,objects)
-    native_goals_out_of_reach(flavor['name'],nodes)
     check_spawns(flavor['name'],head,objects)
     if flavor['kind']==2:conquest_during_deployment(nodes)
     check_limit(flavor['name'],spec['desc'])

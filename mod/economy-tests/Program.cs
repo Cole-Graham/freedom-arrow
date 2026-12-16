@@ -122,6 +122,11 @@ Check(Settings.ShownElapsed(60,60,0)==0&&Settings.ShownElapsed(60,60,30)==30&&Se
 Check(fa.OnlineDeploySeconds==180,"online deployment 3 minutes");
 Check(Settings.NextTickLabel(2)=="+2"&&Settings.NextTickLabel(0)=="","next tick label");
 var faWin=new Ledger(fa,cv,2700);var faAll=cvIds.Select(i=>new Zone(i,1,false)).ToList();
+for(int t=0;t<=150;t+=30)faWin.Advance(t,faAll);
+Check(!faWin.Finished&&faWin.Bravo==0,"holding every zone past 120 seconds does not end the opening round");
+var faDraw=new Ledger(fa,cv,2700);
+for(int t=0;t<=2700;t+=30)faDraw.Advance(t,Array.Empty<Zone>());
+Check(faDraw.Finished&&faDraw.TimeUp&&faDraw.TimeWinner==null,"a tied timeout ends in a draw");
 for(int t=300;t<=510;t+=30)faWin.Advance(t,faAll);Check(faWin.Bravo==272&&!faWin.ReachedScoreLimit,"272 of 300 does not end the match");
 faWin.Advance(540,faAll);Check(faWin.Bravo==306&&faWin.ReachedScoreLimit&&faWin.ScoreLimitWinner==1&&faWin.Finished,"300 ends the match at 9:00 at the fastest");
 Check(fa.ResolveMap(Settings.OnlineUnknownMap,cvIds)==cv&&fa.ResolveMap(Settings.OnlineUnknownMap,cvIds.Skip(1))==Settings.OnlineUnknownMap&&fa.ResolveMap("other map",cvIds)=="other map","2v2 Dead Center map resolution");
