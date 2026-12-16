@@ -31,6 +31,30 @@ public static class GameCompat
         else MelonLoader.MelonLogger.Warning("FREEDOM_ARROW_COMPAT JoinLobbyByInvite: NetworkLobbyLauncher not found");
     }
 
+    // BA 1.5.0 passes mission UIDs to ScoreKill. A missing record leaves the unit type
+    // unknown, as in ArrowQueue's existing lightweight statistics path.
+    static int historyLookups;
+    static bool historyLookupFailed;
+    public static Il2CppBrokenArrow.DataBase.Models.Units HistoryUnit(int uid)
+    {
+        if (historyLookupFailed || uid < 0) return null;
+        try
+        {
+            var records = Il2CppBrokenArrow.MissionEditor.Systems.MissionEntitiesStorageSystem.Data;
+            var unit = records != null && records.TryGetValue(uid, out var entry) && entry != null && entry.UID == uid
+                ? entry.UnitData : null;
+            if (historyLookups++ < 4)
+                MelonLoader.MelonLogger.Msg($"FA ScoreKill unit lookup uid={uid} type={unit?.Id}");
+            return unit;
+        }
+        catch (Exception ex)
+        {
+            historyLookupFailed = true;
+            MelonLoader.MelonLogger.Error("FA ScoreKill unit lookup disabled: " + ex.Message);
+            return null;
+        }
+    }
+
     // ScenarioDataManager._mapCardsConfig (field gone): the config is a loaded asset
     static Il2CppBrokenArrow.Client.Ecs.UI.Menu.MapCardsConfig mapCards;static float mapCardsAt = -10f;
     public static Il2CppBrokenArrow.Client.Ecs.UI.Menu.MapCardsConfig MapCardsConfig()   // was a static getter on ScenarioDataManager
