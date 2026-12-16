@@ -47,7 +47,9 @@ MODEL_BUILD=bool(a.famodels or a.asset or a.drop_assets)
 assert not (prev.get('complete') and _bd==prev['complete']['sha256']),f'--base is the {a.prev} complete package; complete packages are retired: pass its gameplay package'
 assert _bd==prev['gameplay']['sha256'],f'--base is not the {a.prev} gameplay package'
 PREV_ASSETS=Path(a.assets or prev['assets'].get('path') or sys.exit(f'{a.prev} receipt names no assets path; pass --assets'))
-GAMEPLAY_ONLY=not MODEL_BUILD
+# Apply the inspected battle delta once. Later gameplay builds inherit the paired assets.
+TRANSPORT_BATCH = V == '0.9.14-dev.8'
+GAMEPLAY_ONLY = not (MODEL_BUILD or TRANSPORT_BATCH)
 print('package mode:','gameplay only' if GAMEPLAY_ONLY else 'model build: gameplay + Models & music (no complete package)',flush=True)
 # Osama 13 Nov 12:39 ("make sure the model fixes land with your other thread"): two threads build on this branch. Stack every
 # build on the newest receipt, and refuse a package that drops the dev.35-38 model/camo/data fixes (check_model_carry.py; retired 3 Dec 2026).
@@ -404,6 +406,12 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
             if _ns:drops=sorted(set(drops)|set(_ns));print('Native files of the base not in this set, dropped:',len(_ns),_ns[:6],flush=True)
         with (contextlib.nullcontext(z) if MODEL_BUILD else zipfile.ZipFile(PREV_ASSETS)) as _na:
             print('Native models (data):',json.dumps(native_hook.data_step(override,z,_na,_rel),ensure_ascii=False),flush=True)
+            if TRANSPORT_BATCH:
+                import transport_batch
+                _cache = Path('/home/sam/tars/work/ba-dev/replicas/codex/work/build-inputs/transport-0914d8')
+                _transport = transport_batch.build_delta(_na, override, drops, _cache)
+                override.update(_transport)
+                print('Native battle transport updates:', sorted(_transport), flush=True)
     assert all(n.startswith(('UserData/FAModels/','UserData/FAMusic/Voice/',NATIVE,*((anim_hook.DLL,anim_hook.FIX_DLL) if MODEL_BUILD else ()))) and n in z.namelist() and n not in override for n in drops),'--drop-assets: FAModels or FAMusic voice files of the base package only'
     if a.famodels or a.asset or drops:
         fa=json.loads(z.read('UserData/FAAssets/manifest.json'))
@@ -448,6 +456,8 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
 override_assets={n for n in override if n.startswith(ASSET)}
 asset_gone=sorted({n for n in [*retired_scenarios,*drops] if n.startswith(ASSET)})
 if GAMEPLAY_ONLY:assert not override_assets and not asset_gone,'a gameplay build changes no model or music file'
+if TRANSPORT_BATCH and not MODEL_BUILD:
+    assert override_assets == set(_transport) and not asset_gone, 'unexpected asset change in transport batch'
 # Lateralus 13 Nov 2026: dev.18-20 changed FAModels.dll and ZSL-92 textures in the complete package only, but the receipt
 # kept saying assets 0.2.0, so "gameplay + assets 0.2.0" failed the runtime's hash check. The new assets package is checked below.
 vt=lambda v:tuple(int(x) for x in re.match(r'\d+(?:\.\d+)*',v).group(0).split('.'))   # ROC branch: tolerate a -rocN suffix
