@@ -1557,6 +1557,17 @@ if roc_hook.dev_version(V):
         ok(_row['BurnTime'] == _burn and _row['Acceleration'] == 300, ('LR card after', _label))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
+# Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
+for _crew_id, _crew_name, _old_cost in (
+    (322, 'US Pilot', 100), (323, 'US Crew', 100), (324, 'US Bomber Crew', 120),
+    (325, 'RU Pilot', 100), (326, 'RU Crew', 100), (327, 'RU Bomber Crew', 120),
+):
+    _crew = t['Units'][_crew_id]
+    ok((_crew['Name'].strip(), _crew['Cost']) == (_crew_name, _old_cost), ('crew identity and refund basis', _crew_id))
+    g.put('Units', _crew_id, {'Cost': 0})
+    ok(_crew['Cost'] == patches['Units'][str(_crew_id)]['Cost'] == 0, ('crew loss value', _crew_id))
+
+
 rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)
 ok(unit_standards.check(t,ok,rec)==squad_reload, 'PLA balance preserves disposable squad reloads')
 balance_150.verify(t,squad_reload,ok,dev=roc_hook.dev_version(V))
