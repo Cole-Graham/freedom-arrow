@@ -1,4 +1,4 @@
-"""PLA game balance requested by Lateralus, 15 Dec 2026, Discord 1582542890754904174 and 1582589011334139925."""
+"""PLA game balance requested by Lateralus, 15 Dec 2026, Discord 1582542890754904174, 1582589011334139925 and 1582656293859233843."""
 
 ARROWS, LEOPARDS = 1184, 1186
 Z19_RECON, Z11WB, QBZ192 = 1134, 942, 2013087
@@ -56,7 +56,7 @@ def apply(t, g, ok, rec):
     # Only the playable Z-19 Recon. Leave the hidden Z-19E and the separate Z-19G Recon alone.
     ok(units[Z19_RECON]['HUDName'] == 'Z-19 Recon' and units[Z19_RECON]['DisplayInArmory'],
        'Z-19 Recon playable card')
-    for uid, old, new in ((HQ11, 115, 130), (HQ12, 115, 100), (PCL181, 175, 240),
+    for uid, old, new in ((HQ11, 115, 130), (HQ12, 115, 100), (PCL181, 175, 220),
                           (Z19_RECON, 75, 100), (ARROWS, 95, 100)):
         ok(units[uid]['Cost'] == old, ('base price before', uid, old))
         g.put('Units', uid, {'Cost': new})
@@ -94,6 +94,12 @@ def apply(t, g, ok, rec):
     mods = {m['Id'] for m in g.rows('ModificationsJson', PCL181)}
     options = [o for o in t['OptionsJson'].values() if o and o['ModificationId'] in mods]
     ok({o['Id']: o['ArmorId'] for o in options} == {31020: 180, 31021: 258}, 'PCL-181 overrides')
+    extended = t['OptionsJson'][31021]
+    ok(extended['UIName'] == 'Custom_Option_Extended_range' and extended['Cost'] == 70,
+       'PCL-181 Extended Range surcharge before')
+    g.put('OptionsJson', extended['Id'], {'Cost': 55})
+    ok({o['Id']: units[PCL181]['Cost'] + o['Cost'] for o in options} == {31020: 220, 31021: 275},
+       'PCL-181 standard and Extended Range totals')
     for o in options:
         g.put('OptionsJson', o['Id'], {'ArmorId': 0})
     smoke, = [r for r in g.rows('UnitAbilitiesJson', PCL181) if r['AbilityId'] == 5]
@@ -103,6 +109,7 @@ def apply(t, g, ok, rec):
                for o in options), 'PCL-181 both loadouts inherit base armor and have no smoke')
     rec['pla_balance_1215'] = dict(qts_pen=30, qn_count=12, qn_supply=75, qn_loft=36,
                                    z19_recon=100, z11wb_stealth=1.75, arrows_cost=100, arrows_men=3, arrows_hp=15,
-                                   leopards_weapon=QJB, hq11=130, hq12=100, pcl181=240,
+                                   leopards_weapon=QJB, hq11=130, hq12=100, pcl181=units[PCL181]['Cost'],
+                                   pcl181_extended_range_surcharge=extended['Cost'],
                                    pcl181_armor='PCL-09', pcl181_smoke=False)
     return rec['pla_balance_1215']
