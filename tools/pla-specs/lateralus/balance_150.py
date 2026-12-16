@@ -1,4 +1,4 @@
-"""Keep pre-1.5 FA timings. Lateralus, 16 Dec 2026, Discord 1582858841463464118."""
+"""FA 1.5 timing rollback and PAC-2 parity. Lateralus, 16 Dec 2026."""
 
 SMOKE = {30: (132, 136), 40: (73, 87, 192, 193, 414, 420)}
 PLA_SMOKE = (2020599, 2021526, 2021528)
@@ -37,8 +37,29 @@ def apply(t, g, ok, rec):
                               reload_rows=[742, 1088])
 
 
+def align_proximity(t, g, ok, rec, dev):
+    # Apply after the HQ-9A source comparison and the ROC copy step.
+    if 'balance_150' not in rec:
+        return
+    ammo = t['AmmunitionsJson']
+    distance = ammo[220]['RadioFuseDistance']
+    ok(ammo[220]['HUDName'] == '40N6' and distance == 27.5, '1.5 S-400 source')
+    targets = {154: 'MIM-104E GEM+'}
+    if dev:
+        targets[2900010] = 'TK-III'
+    for i, name in targets.items():
+        ok(ammo[i]['HUDName'] == name and ammo[i]['RadioFuseDistance'] == 32,
+           ('FA proximity before alignment', name))
+        g.put('AmmunitionsJson', i, {'RadioFuseDistance': distance})
+    rec['balance_150']['proximity'] = dict.fromkeys(targets.values(), distance)
+
+
 def verify(t, squad_reload, ok, dev):
     ammo, weapons = t['AmmunitionsJson'], t['WeaponsJson']
+    if 1088 in weapons:
+        for i in (154, 211, 220) + ((2900010,) if dev else ()):
+            ok(ammo[i]['RadioFuseDistance'] == 27.5 and ammo[i]['HealthAOERadius'] == 40,
+               ('1.5 FA proximity match', i))
     for i in SMOKE[30] + SMOKE[40] + PLA_SMOKE + (ROC_SMOKE if dev else ()):
         ok(ammo[i]['SmokeDuration'] == 60, ('FA smoke', i))
     for i in BOMBS + tuple(i for i in BOMB_COPIES if i in weapons):

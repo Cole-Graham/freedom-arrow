@@ -1556,6 +1556,7 @@ if roc_hook.dev_version(V):
         g.put('AmmunitionsJson', _aid, {'BurnTime': _burn})
         ok(_row['BurnTime'] == _burn and _row['Acceleration'] == 300, ('LR card after', _label))
 
+balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)
 ok(unit_standards.check(t,ok,rec)==squad_reload, 'PLA balance preserves disposable squad reloads')
 balance_150.verify(t,squad_reload,ok,dev=roc_hook.dev_version(V))
