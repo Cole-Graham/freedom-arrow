@@ -4,6 +4,23 @@ int checks = 0;
 void Check(bool yes, string why) { if (!yes) throw new Exception(why); checks++; }
 void Throws(Action action, string why)
 { try { action(); } catch { checks++; return; } throw new Exception("Expected rejection: " + why); }
+// BA 27085931. Heights above sampled terrain, in world units.
+foreach (var (low, over, start, flight) in new[] {
+    (false,false,800f,400f), (true,false,200f,100f),
+    (false,true,1190f,595f), (true,true,695f,100f) })
+foreach (float ground in new[] { -12f, 0f, 73.25f, 501.8f })
+{
+    bool Fix(float y, out float result) => FreedomArrow.PlaneSpawnPolicy.TryHeight(
+        ground,100,400,low,over,0.65f,y,out result);
+    Check(Fix(ground+start,out float target) && target==ground+flight, "single preset height");
+    Check(!Fix(target,out var again) && again==target, "no second correction");
+    Check(!Fix(ground+start+1,out var other) && other==ground+start+1, "preserve custom height");
+}
+Check(FreedomArrow.PlaneSpawnPolicy.TryHeight(5,80,320,false,true,0.5f,885,out var h) && h==445,
+    "read config and override ratio");
+Check(!FreedomArrow.PlaneSpawnPolicy.TryHeight(0,100,400,false,true,float.NaN,800,out _), "invalid ratio");
+Check(!FreedomArrow.PlaneSpawnPolicy.TryHeight(float.NaN,100,400,false,false,0,800,out _), "invalid ground");
+Check(!FreedomArrow.PlaneSpawnPolicy.TryHeight(0,100,400,false,false,0,float.NaN,out _), "invalid simulation");
 // Jelgavas Pils 1v1 Bravo, fight 10181172. Both samples pass the horizontal
 // distance and rotated box checks, but lie beyond the visible ellipse.
 Check(CaptureEllipse.TryCreate(true,1200,500,0.704633832,0.7095711,out var bravo), "Bravo is an oval");

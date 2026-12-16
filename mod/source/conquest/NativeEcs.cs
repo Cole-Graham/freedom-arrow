@@ -1,4 +1,5 @@
 using System.Reflection;
+using TransformComponent = Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent;
 using System.Runtime.CompilerServices;
 using Il2CppDefaultEcs;
 using Il2CppInterop.Runtime;
@@ -81,6 +82,17 @@ internal static unsafe class NativeEcs
         var result=IL2CPP.il2cpp_runtime_invoke(method,Data<TComponent>(entity),null,ref exception);
         Il2CppInterop.Runtime.Il2CppException.RaiseExceptionIfNecessary(exception);
         return Unbox<TValue>(result);
+    }
+    // Use the live position setter so the game marks the transform dirty.
+    public static void SetSpawnPosition(Entity entity, UnityEngine.Vector3 position)
+    {
+        var c=Class<TransformComponent>();
+        var method=IL2CPP.il2cpp_class_get_method_from_name(c,"set_Position",1);
+        if(method==IntPtr.Zero)throw new MissingMemberException("TransformComponent","set_Position");
+        IntPtr exception=IntPtr.Zero;
+        void** args=stackalloc void*[1];args[0]=&position;
+        IL2CPP.il2cpp_runtime_invoke(method,Data<TransformComponent>(entity),args,ref exception);
+        Il2CppInterop.Runtime.Il2CppException.RaiseExceptionIfNecessary(exception);
     }
     public static TValue Field<TComponent,TValue>(Entity entity,string name) where TValue:unmanaged
     {
