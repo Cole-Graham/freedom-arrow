@@ -122,6 +122,7 @@ UNIT_SET = {'ROC EC225': {'InfantrySlots': 24},   # Tim Gery 9 Dec 07:0x (#roc):
 CARD_LIMIT = {'ROC F-5F': 4, 'ROC CM-25': 4, 'ROC Marine Frogmen': 2}
 # Shawn 28 Nov 19:5x: optics of the M60-family tanks to the FA MBT standard, sensor 23 (Medium+ 925 m after Proposal W) instead of the M60A1's 2 (700 m).
 SENSOR_SET = {'ROC CM-11': (2, 23), 'ROC CM-12': (2, 23), 'ROC M60A3 TTS': (2, 23),
+              'ROC SF Section': (3, 41),  # Tim Gery 15 Dec: Medium+ ground optics, retain low/high 1250/1000. LR inherits this link.
               'ROC M41D': (2, 1), 'ROC Humvee GMV': (2, 1)}   # ROC checklist 30 Nov: M41D and Humvee GMV recon, Good Optics (sensor 1; was Medium 2)
 # ROC checklist 30 Nov: "Antelope needs Radar", on the unit (smoke / empty ability stay on the armour options, Avenger layout).
 # Tim Gery 30 Nov 21:1x (#roc): "Modify the Antelope's radar to an SA radar, similar to the Land Sword II": the Land Sword II / SLAMRAAM
