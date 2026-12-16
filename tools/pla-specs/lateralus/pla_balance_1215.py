@@ -1,6 +1,7 @@
-"""PLA game balance requested by Lateralus, 15 Dec 2026, Discord 1582542890754904174."""
+"""PLA game balance requested by Lateralus, 15 Dec 2026, Discord 1582542890754904174 and 1582589011334139925."""
 
 ARROWS, LEOPARDS = 1184, 1186
+Z19_RECON, Z11WB, QBZ192 = 1134, 942, 2013087
 PCL09, PCL181, HQ11, HQ12 = 1033, 1034, 1046, 1047
 QTS, QN, QBU, QJB = 2019270, 2014236, 2012054, 2011834
 GRENADE, MISSILE, BELT = 2019271, 2014237, 2011835
@@ -52,15 +53,42 @@ def apply(t, g, ok, rec):
     ok(member['PrimaryWeaponId'] == card['WeaponId'] == load['WeaponId'] == QJB
        and (load['AmmunitionId'], load['Quantity']) == (BELT, 400), 'Mountain Leopards QJB-201')
 
-    for uid, old, new in ((HQ11, 115, 130), (HQ12, 115, 100), (PCL181, 175, 240)):
+    # Only the playable Z-19 Recon. Leave the hidden Z-19E and the separate Z-19G Recon alone.
+    ok(units[Z19_RECON]['HUDName'] == 'Z-19 Recon' and units[Z19_RECON]['DisplayInArmory'],
+       'Z-19 Recon playable card')
+    for uid, old, new in ((HQ11, 115, 130), (HQ12, 115, 100), (PCL181, 175, 240),
+                          (Z19_RECON, 75, 100), (ARROWS, 95, 100)):
         ok(units[uid]['Cost'] == old, ('base price before', uid, old))
         g.put('Units', uid, {'Cost': new})
         ok(units[uid]['Cost'] == new, ('base price after', uid, new))
+
+    heli = units[Z11WB]
+    ok(heli['HUDName'] == 'Z-11WB' and heli['Stealth'] == heli['CurrentStealth'] == 1 / 1.25,
+       'Z-11WB card stealth before')
+    g.put('Units', Z11WB, {'Stealth': 1 / 1.75, 'CurrentStealth': 1 / 1.75})
+    ok(heli['Stealth'] == heli['CurrentStealth'] and round(1 / heli['Stealth'], 2) == 1.75,
+       'Z-11WB card stealth after')
+
+    # Undo the extra rifleman after ID allocation so later additions keep their IDs.
+    members = g.rows('SquadMembersJson', ARROWS)
+    plain = [m for m in members if m['PrimaryWeaponId'] == QBZ192 and not m['SpecialWeaponId']]
+    ok(len(members) == 4 and len(plain) == 2 and weapons[QBZ192]['HUDName'] == 'QBZ-192',
+       'Whistling Arrows two plain riflemen')
+    g.remove('SquadMembersJson', max(m['Id'] for m in plain))
+    members = g.rows('SquadMembersJson', ARROWS)
+    ok(len(members) == 3 and sum(m['PrimaryWeaponId'] == QBZ192 for m in members) == 2
+       and sum(m['SpecialWeaponId'] == QN for m in members) == 1, 'Whistling Arrows retain QN-202 carrier')
 
     # The base profiles match. Let each loadout inherit the base without editing shared armor.
     def profile(uid):
         base, = g.rows('UnitArmorsJson', uid)
         return {k: v for k, v in t['ArmorsJson'][base['ArmorId']].items() if k not in ('Id', 'Name')}
+
+    armor, = g.rows('UnitArmorsJson', ARROWS)
+    before = profile(ARROWS)
+    ok(before['MaxHealthPoints'] == 20, 'Whistling Arrows starting HP')
+    g.put('UnitArmorsJson', armor['Id'], {'ArmorId': 279})
+    ok(profile(ARROWS) == {**before, 'MaxHealthPoints': 15}, 'Whistling Arrows 5 HP per soldier, same armor')
 
     ok(profile(PCL181) == profile(PCL09), 'PCL-181 and PCL-09 base armor')
     mods = {m['Id'] for m in g.rows('ModificationsJson', PCL181)}
@@ -74,6 +102,7 @@ def apply(t, g, ok, rec):
        and all(o['ArmorId'] == 0 and 5 not in (o['Ability1Id'], o['Ability2Id'], o['Ability3Id'])
                for o in options), 'PCL-181 both loadouts inherit base armor and have no smoke')
     rec['pla_balance_1215'] = dict(qts_pen=30, qn_count=12, qn_supply=75, qn_loft=36,
+                                   z19_recon=100, z11wb_stealth=1.75, arrows_cost=100, arrows_men=3, arrows_hp=15,
                                    leopards_weapon=QJB, hq11=130, hq12=100, pcl181=240,
                                    pcl181_armor='PCL-09', pcl181_smoke=False)
     return rec['pla_balance_1215']
