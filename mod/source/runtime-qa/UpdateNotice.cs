@@ -9,6 +9,16 @@ public static class UpdateNotice
 {
     const string Manifest="https://freedomarrow.app/manifest/live.json";
     public static string Text { get; private set; }
+    static bool gameUpdated;
+    // Lateralus 17 Dec 2026 (Steam build 27471703 turned the mod off with only a log line): when the game binary no longer matches the
+    // package, the main menu says so. This notice wins over the out-of-date notice. Called from Runtime.Apply's GameAssembly check.
+    public static void GameUpdated()
+    {
+        if(gameUpdated)return;
+        gameUpdated=true;
+        Text="Vanilla game updated. Freedom Arrow will not function until the FA developers release a compatibility patch.\n原版游戏已更新。在 FA 开发者发布兼容补丁之前，Freedom Arrow 无法运行。";
+        MelonLogger.Warning("FREEDOM_ARROW_GAME_UPDATED_NOTICE: GameAssembly.dll does not match this package; notice shown in the main menu");
+    }
     public static void Start(string installed)
     {
         var have=Parse(installed);if(have==null)return;
@@ -22,7 +32,8 @@ public static class UpdateNotice
                 using var http=new HttpClient{Timeout=TimeSpan.FromSeconds(15)};
                 var current=JsonNode.Parse(await http.GetStringAsync(Manifest))?["current"]?.GetValue<string>();
                 var live=Parse(current);
-                if(live!=null&&Newer(live,have))
+                if(gameUpdated)MelonLogger.Msg($"FREEDOM_ARROW_UPDATE_NOTICE installed {installed}, live {current}: game-updated notice shown instead");
+                else if(live!=null&&Newer(live,have))
                 {
                     Text=$"Freedom Arrow {current} is available. Close the game and press PLAY in the launcher to update.\nFreedom Arrow {current} 已发布。请关闭游戏，在启动器中点击 PLAY 更新。";
                     MelonLogger.Msg($"FREEDOM_ARROW_UPDATE_NOTICE installed {installed}, live {current}: notice shown in the main menu");

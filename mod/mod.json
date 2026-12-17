@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.14",
+  "version": "0.9.14b",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.14: Broken Arrow 1.5.0 compatibility, Conquest and air defense updates, logistics, China balance and transport performance. Needs Freedom Arrow — Models and Music 0.2.173.",
+  "description": "Freedom Arrow 0.9.14b: compatibility with the 17 Dec 2026 Broken Arrow update (Steam build 27471703). Needs Freedom Arrow — Models and Music 0.2.173.",
   "repo": "Cole-Graham/freedom-arrow"
 }

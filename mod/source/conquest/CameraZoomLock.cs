@@ -13,8 +13,9 @@ public sealed partial class Prototype
     // BA build 27034064 (1 Dec 2026): sites 0x7B3499 -> 0x873D99 and 0x7C094B -> 0x88DBBB (calls to the same two functions with the same
     // test/jne tails; twin 0x7BFC39 -> 0x88CEA9). Call operands changed with the new callee addresses.
     // BA build 27085931 (2 Dec 2026 hotfix): both sites moved +0x320 (0x873D99 -> 0x8740B9, 0x88DBBB -> 0x88DEDB), identical call/tail bytes.
-    // BA 1.5.0 (27387233). The other call at 0x89A5A9 must stay unchanged.
-    internal static readonly int[] ZoomCallRvas={0x88D009,0x89B2D7};
+    // BA 1.5.0 (27387233): 0x88D009, 0x89B2D7. Steam build 27471703 (17 Dec 2026): both sites +0x90 with identical call and tail bytes
+    // (the callees moved the same). The other call at 0x89A639 must stay unchanged.
+    internal static readonly int[] ZoomCallRvas={0x88D099,0x89B367};
     internal static readonly byte[][] ZoomCallsOld={new byte[]{0xE8,0x12,0x03,0x00,0x00},new byte[]{0xE8,0x54,0x23,0xFF,0xFF}};
     internal static readonly byte[][] ZoomTails={new byte[]{0x84,0xC0,0x0F,0x85,0xAD,0x02,0x00,0x00},new byte[]{0x84,0xC0,0x0F,0x85,0x88,0x00,0x00,0x00}};
     internal static readonly byte[] ZoomCallNew={0x31,0xC0,0x90,0x90,0x90};

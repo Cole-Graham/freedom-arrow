@@ -29,7 +29,7 @@ namespace FreedomArrow;
 internal static unsafe class InterceptLead
 {
     // BA 1.2.2.1 (build 26627577, 16 Nov 2026): game code rebuilt; was 12e70883 (build 26273833).
-    const string GameHash="b1203f10ed3af8495c4dca564add08020399ca2a3b0ab6aa29acce5f156f1bf7";   // BA 1.5.0, Steam build 27387233
+    const string GameHash="466975c457f8d320357200739f55aebb1c587aaae196b9531595aaee6fb9302c";   // BA 1.5.0 update, Steam build 27471703 (17 Dec 2026)
     // Lateralus missile-hp batch (15 Nov 2026): the old 1,000-sample log ended at ~105-138 s, before the Tunguska salvos. Every eligible
     // lead call (applied or fallback, with its reason) is now logged in a compact line, up to 12,000 per session.
     const int MaxTargets=128,MaxSamples=12000;
@@ -79,7 +79,7 @@ internal static unsafe class InterceptLead
             using(var file=File.OpenRead(Path.Combine(MelonEnvironment.GameRootDirectory,"GameAssembly.dll")))
             using(var sha=SHA256.Create())
                 hashOk=Convert.ToHexString(sha.ComputeHash(file)).ToLowerInvariant()==GameHash;
-        if(hashOk!=true)throw new InvalidOperationException("Game engine fingerprint mismatch (native detours need BA build 27387233)");
+        if(hashOk!=true)throw new InvalidOperationException("Game engine fingerprint mismatch (native detours need BA build 27471703)");
     }
     // Lateralus 5 Dec 2026 (JRVG-1): guns the data rule in InterceptLeadPolicy.Gun misses because they were copied from a ground gun
     // (Type 114, not radar-dependent), listed by weapon ID in spaag-weapons.json "interceptLeadWeapons". Same ammo and target checks apply.
