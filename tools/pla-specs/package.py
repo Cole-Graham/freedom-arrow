@@ -47,9 +47,9 @@ MODEL_BUILD=bool(a.famodels or a.asset or a.drop_assets)
 assert not (prev.get('complete') and _bd==prev['complete']['sha256']),f'--base is the {a.prev} complete package; complete packages are retired: pass its gameplay package'
 assert _bd==prev['gameplay']['sha256'],f'--base is not the {a.prev} gameplay package'
 PREV_ASSETS=Path(a.assets or prev['assets'].get('path') or sys.exit(f'{a.prev} receipt names no assets path; pass --assets'))
-# Reapply the pinned battle fixes when restaging native models for 0.9.14.
-# Gameplay-only builds inherit the paired assets.
-TRANSPORT_BATCH = V == '0.9.14-dev.8' or (MODEL_BUILD and (V == '0.9.14' or V.startswith('0.9.14-')))
+# Reapply the pinned battle fixes (dev.8 transport seats, HQ-11 mast) whenever native models are restaged, 0.9.14 and every later
+# version: the native sets predate them (16 Dec 2026: 0.9.15-dev.1 first built without them). Gameplay-only builds inherit the paired assets.
+TRANSPORT_BATCH = V == '0.9.14-dev.8' or (MODEL_BUILD and tuple(int(x) for x in re.match(r'\d+\.\d+\.\d+',V)[0].split('.')) >= (0,9,14))
 GAMEPLAY_ONLY = not (MODEL_BUILD or TRANSPORT_BATCH)
 print('package mode:','gameplay only' if GAMEPLAY_ONLY else 'model build: gameplay + Models & music (no complete package)',flush=True)
 # Osama 13 Nov 12:39 ("make sure the model fixes land with your other thread"): two threads build on this branch. Stack every
