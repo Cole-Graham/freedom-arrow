@@ -82,6 +82,10 @@ Basis: code (`LobbyCards.cs` `Style`, `BuildCard`, `Fill`, `CardPill`), mock-up 
   spec icons and `_country` flag top-right, FA build tag under the flag; patch art at 35 % alpha.
 - Pill row (y 13..33): BA, FA 1v1, FA Team in fixed order; the highest rank's pill is always gold with a bold white number, the others
   grey with grey numbers; text centred in the 20-unit pills. `_readyIndicator` 22 x 22 at the row's right end.
+- dev.4 fixes (Lateralus 17 Dec, screenshot): patch art and its group moved to the main area (185..495) with `preserveAspect`, the
+  silhouette tinted (0.62 grey, alpha 0.4); rank column opaque dark gold (0.15, 0.13, 0.07) as a card child right after the patch group
+  (in dev.4 it sat inside the patch group, under the art); pills 16 tall, 4 padding, label 9 pt, numbers 11.5 pt, gaps 3 / 8; level text
+  rewritten "LV n" in one grey (`richText` off; the game writes "lvl n" with a coloured "lvl").
 - A row wider than the space before the tick logs `FREEDOM_ARROW_LOBBY_CARDS pill row ends at ...` once.
 
 ## Layout E (17 Dec 2026, Lateralus "queue it")
@@ -98,6 +102,13 @@ Basis: code (`LobbyFrame.cs`, `LobbyCards.cs`), mock-up `work/lobby-redesign-121
   (logged). Every moved piece is put back when the player leaves the lobby (`RestoreFrame`).
 - Kick (game) / ban (ArrowQueue) / mute (TeamVoice): one column on the LEFT of every card (`SideButton`, 6 units off, +34 / 0 / -34 from
   the card's middle): team A's outer edge, team B's inner edge (in the gap; on the right it covered the chat by ~16 units).
+- dev.4 fixes: READY panel aligned by its visible box (the union of its drawn children under 800 units wide; its own rect is a
+  full-width strip, so dev.4 left the box in the middle); flag rows go under the "Show in Mod Lobbies list" box when it shows
+  (`ModLobbyNoGroup.ShownBox`); banner gradient drawn from a smooth 256 x 4 texture with the game's colour and fade (the game's 640 x 20
+  sprite fades to alpha 4..13 with compression noise).
+- Ranked lobbies: the status panel (`RankedPanel`, 660 x 137 from 10 under the top) stays top centre, so the banners start 159 under the
+  top and `SlotGap` is 56 (5 slots still clear LEAVE LOBBY); the gold lock strips (map, nations, Additional settings) are unchanged and
+  follow their controls.
 - FA version line (`conquest/VersionLabel.cs`) not drawn in a lobby (unless an update notice is showing).
 - Logs: `FREEDOM_ARROW_LOBBY_LAYOUT frame ...`, `column ... padding top`, `header gap ...`.
 

@@ -66,14 +66,24 @@ static partial class RankedMenu
                 float top=float.MinValue,bot=float.MaxValue;
                 foreach(var c in fb.GetComponentsInChildren<RectTransform>(false))
                     if(c!=fb&&FrameBox(c,root,out var cr)&&cr.height>1f&&cr.height<200f){top=Mathf.Max(top,cr.yMax);bot=Mathf.Min(bot,cr.yMin);}
+                // under the map card, or under our "Show in Mod Lobbies list" box when it shows (host of a non-ranked lobby; dev.4 fix, Lateralus
+                // 17 Dec: "we forgot to account for mod lobbies list button")
+                float below=m.yMin;var mb=ModLobbyNoGroup.ShownBox;if(FrameBox(mb,root,out var mbr))below=Mathf.Min(below,mbr.yMin);
                 if(top>float.MinValue)
                 {
-                    Shift("flags",fb,root,0f,(m.yMin-12f)-top,leaveLayout:true);
-                    bot+=(m.yMin-12f)-top;
+                    Shift("flags",fb,root,0f,(below-12f)-top,leaveLayout:true);
+                    bot+=(below-12f)-top;
                     foreach(var tp in UnityEngine.Object.FindObjectsOfType<Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.NetworkStatusTopPanel>())
                     {
-                        var trt=Rt(tp);if(!FrameBox(trt,root,out var t))continue;
-                        Shift("ready",trt,root,m.xMin-t.xMin,(bot-14f)-t.yMax);break;
+                        // the panel's own rect is a full-width strip; its visible box is the union of its drawn children narrower than 800 units
+                        // (dev.4 aligned the strip, so the box stayed in the middle)
+                        var trt=Rt(tp);if(!FrameBox(trt,root,out _))continue;
+                        float x0=float.MaxValue,y1=float.MinValue,x1=float.MinValue;
+                        foreach(var g in tp.GetComponentsInChildren<Graphic>(false))
+                            if(FrameBox(g.rectTransform,root,out var gr)&&gr.width>1f&&gr.width<800f&&g.color.a>0.01f){x0=Mathf.Min(x0,gr.xMin);x1=Mathf.Max(x1,gr.xMax);y1=Mathf.Max(y1,gr.yMax);}
+                        if(x0==float.MaxValue)continue;
+                        Say("frame-readybox",$"frame ready: visible box {x1-x0:0} wide, left {x0:0}, top {y1:0}");
+                        Shift("ready",trt,root,m.xMin-x0,(bot-14f)-y1);break;
                     }
                 }
             }

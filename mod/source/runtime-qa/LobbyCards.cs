@@ -37,10 +37,12 @@ static partial class RankedMenu
     // design units = the game's 1920 x 1080 canvas (his 2557 px screenshot = 1.332 x)
     // SlotGap 40 -> 66 (Lateralus 17 Dec 2026, proposal E: the height freed by the version line, the shorter banner and LEAVE LOBBY at the
     // bottom goes between the slots): the deck dropdown (32, flush under the card) + 34 before the next slot, so cards sit 171 apart.
-    const float CardW=495f,CardH=105f,CardAv=105f,SlotGap=66f;
+    const float CardW=495f,CardH=105f,CardAv=105f;
+    // ranked lobbies: 56 (dev.4 fix, Lateralus 17 Dec: the ranked status panel stays top centre, so the columns start lower there)
+    static float SlotGap=>InRankedLobby?56f:66f;
     // (Lateralus 30 Nov 19:5x: "there is empty space above the deck dropdown, it should be below the deck dropdown"; 8, not more, so a
     // fifth player's dropdown still ends above LEAVE LOBBY)
-    static readonly Color Gold=new(0.839f,0.675f,0.227f),GoldText=new(0.149f,0.118f,0.031f),PillRed=new(0.839f,0.204f,0.188f),CardGrey=new(0.66f,0.67f,0.66f),PillGrey=new(0.176f,0.184f,0.188f),ColBg=new(0.118f,0.106f,0.071f,0.94f);
+    static readonly Color Gold=new(0.839f,0.675f,0.227f),GoldText=new(0.149f,0.118f,0.031f),PillRed=new(0.839f,0.204f,0.188f),CardGrey=new(0.66f,0.67f,0.66f),PillGrey=new(0.176f,0.184f,0.188f),ColBg=new(0.15f,0.13f,0.07f,1f),ArtTint=new(0.62f,0.62f,0.62f,0.4f);
     // Card 3 (Lateralus 17 Dec 2026, thread Lateralus UI: "Card 3 design is the best by far", "remove the level pip textures", "highest rank text and
     // highest rank pill was always the gold color", "center the text in the pills vertically", ready tick "on the end of the elo pill row", "queue it").
     // Mock-up work/lobby-redesign-1217/card_3d.png. Card units, 495 x 105: avatar 0..105 | rank column 105..185 (epaulet, top rating, its source)
@@ -162,15 +164,28 @@ static partial class RankedMenu
         // the game's own parts, moved and resized (prefab positions: Avatar 64 at (0,0); Patch (64,0) 184x64; Name (72,-6); Country (248,0)
         // 68x32 top-left; Spec 1/2 bottom-right; Epoulet (72,4) 18x32 + level pip (90,4) 12x32; Rank Name (106,4); Level (106,-28); Rating (152,-28))
         var av=p._avatar==null?null:Rt(p._avatar.transform.parent);Place(av,TL,TL,TL,Vector2.zero,new(CardAv,CardAv));
-        var patch=p._patch==null?null:Rt(p._patch.transform.parent);Place(patch,ML,ML,ML,new(CardAv,0),new(CardW-CardAv,CardH));
-        if(p._patch!=null)Place(Rt(p._patch),p._patch.rectTransform.anchorMin,p._patch.rectTransform.anchorMax,p._patch.rectTransform.pivot,p._patch.rectTransform.anchoredPosition,new(CardW-CardAv,CardH));
-        if(p._patchIcon!=null){Place(Rt(p._patchIcon),ML,ML,ML,new(CardAv,0),new(CardW-CardAv,CardH));var col=p._patchIcon.color;if(Math.Abs(col.a-0.35f)>0.01f){col.a=0.35f;p._patchIcon.color=col;}}
+        // patch art only in the main area (185..495), aspect kept, darkened (dev.4 fix, Lateralus 17 Dec: "card texture starts behind epaulet area
+        // ... and wasn't darkened like in the preview ... maintain the aspect ratio")
+        var patch=p._patch==null?null:Rt(p._patch.transform.parent);Place(patch,ML,ML,ML,new(ColX+ColW,0),new(CardW-ColX-ColW,CardH));
+        foreach(var img in new[]{p._patch,p._patchIcon})
+        {
+            if(img==null)continue;Place(Rt(img),ML,ML,ML,Vector2.zero,new(CardW-ColX-ColW,CardH));
+            if(!img.preserveAspect)img.preserveAspect=true;
+        }
+        if(p._patchIcon!=null&&p._patchIcon.color!=ArtTint)p._patchIcon.color=ArtTint;
         var name=p._playerName;Place(name.rectTransform,TL,TL,TL,new(MainX,-6),new(186,28));
         if(name.fontSize<20.5f){name.fontSize=21f;name.fontStyle|=FontStyles.Bold;name.enableAutoSizing=false;name.overflowMode=TextOverflowModes.Ellipsis;}
         if(p._country!=null)Place(Rt(p._country),TR,TR,TR,new(-6,-8),new(48,28));
         if(p._spec2!=null)Place(Rt(p._spec2),TR,TR,TR,new(-60,-11),new(22,22));
         if(p._spec1!=null)Place(Rt(p._spec1),TR,TR,TR,new(-86,-11),new(22,22));
-        var lv=p._playerLevel;if(lv!=null&&lv.alignment!=TextAlignmentOptions.MidlineLeft){lv.alignment=TextAlignmentOptions.MidlineLeft;lv.color=CardGrey;lv.fontSize=12f;}   // placed after the rank name (Fill)
+        var lv=p._playerLevel;
+        if(lv!=null)
+        {   // "LV 41" in one grey (the game writes "lvl 41" with a coloured "lvl"); placed after the rank name (Fill)
+            if(lv.alignment!=TextAlignmentOptions.MidlineLeft){lv.alignment=TextAlignmentOptions.MidlineLeft;lv.fontSize=12f;}
+            if(lv.richText)lv.richText=false;if(lv.color!=CardGrey)lv.color=CardGrey;
+            var digits=new string((lv.text??"").Where(char.IsDigit).ToArray());var want=digits.Length>0?"LV "+digits:lv.text;
+            if(lv.text!=want)lv.SetText(want);
+        }
         if(p._epaulet!=null){Place(Rt(p._epaulet),TL,TL,new(0.5f,1f),new(ColX+ColW/2f,-7),new(40,46));p._epaulet.preserveAspect=true;}
         if(p._epauletLevel!=null&&p._epauletLevel.gameObject.activeSelf)p._epauletLevel.gameObject.SetActive(false);   // no level pips (Lateralus)
         var rk=p._playerRankName;if(rk!=null){Place(rk.rectTransform,TL,TL,TL,new(MainX,-37),new(200,22));if(rk.fontSize>15.5f||rk.color!=Gold){rk.fontSize=15f;rk.fontStyle|=FontStyles.Bold;rk.color=Gold;rk.overflowMode=TextOverflowModes.Ellipsis;rk.enableWordWrapping=false;}}
@@ -392,21 +407,21 @@ static partial class RankedMenu
         var c=new CardUi{Root=rt,Src=MakePill(rt,font),P2=MakePill(rt,font),P3=MakePill(rt,font),
             SrcElo=CardText(rt,"FA_Num",font,16f,Color.white,true),E2=CardText(rt,"FA_Num",font,16f,Color.white,true),E3=CardText(rt,"FA_Num",font,16f,Color.white,true)};
         try{c.VanillaEp=p._epaulet?.sprite;c.VanillaRank=p._playerRankName?.text;}catch{}
-        // rank column: a dark panel drawn with the patch (last child of the patch group, so the game's epaulet and our texts sit above it)
+        // rank column: a dark-gold panel right after the patch group (so above the art, below the game's epaulet drawn later)
+        for(int i=rt.childCount-1;i>=0;i--)if(rt.GetChild(i).name=="FA_RankCol")UnityEngine.Object.Destroy(rt.GetChild(i).gameObject);
         var pg=p._patch==null?null:p._patch.transform.parent;
-        if(pg!=null)
         {
-            for(int i=pg.childCount-1;i>=0;i--)if(pg.GetChild(i).name=="FA_RankCol")UnityEngine.Object.Destroy(pg.GetChild(i).gameObject);
-            var col=new GameObject("FA_RankCol").AddComponent<Image>();col.rectTransform.SetParent(pg,false);col.raycastTarget=false;col.color=ColBg;
-            col.gameObject.AddComponent<LayoutElement>().ignoreLayout=true;var cr=col.rectTransform;cr.anchorMin=cr.anchorMax=ML;cr.pivot=ML;cr.anchoredPosition=Vector2.zero;cr.sizeDelta=new Vector2(ColW,CardH);
-            col.transform.SetAsLastSibling();c.Col=col;
+            var col=new GameObject("FA_RankCol").AddComponent<Image>();col.rectTransform.SetParent(rt,false);col.raycastTarget=false;col.color=ColBg;
+            col.gameObject.AddComponent<LayoutElement>().ignoreLayout=true;var cr=col.rectTransform;cr.anchorMin=cr.anchorMax=ML;cr.pivot=ML;cr.anchoredPosition=new Vector2(ColX,0);cr.sizeDelta=new Vector2(ColW,CardH);
+            if(pg!=null&&pg.parent==rt)col.transform.SetSiblingIndex(pg.GetSiblingIndex()+1);else col.transform.SetAsFirstSibling();
+            c.Col=col;
         }
         c.ColElo=CardText(rt,"FA_Num",font,22f,Color.white,true);c.ColElo.alignment=TextAlignmentOptions.Center;
         c.ColElo.rectTransform.pivot=new Vector2(0.5f,0.5f);c.ColElo.rectTransform.anchoredPosition=new Vector2(ColX+ColW/2f,39);c.ColElo.rectTransform.sizeDelta=new Vector2(ColW,26);
         c.ColSrc=CardText(rt,"FA_Num",font,11f,Gold,true);c.ColSrc.alignment=TextAlignmentOptions.Center;
         c.ColSrc.rectTransform.pivot=new Vector2(0.5f,0.5f);c.ColSrc.rectTransform.anchoredPosition=new Vector2(ColX+ColW/2f,17);c.ColSrc.rectTransform.sizeDelta=new Vector2(ColW,16);
-        foreach(var t in new[]{c.SrcElo,c.E2,c.E3})t.fontSize=13f;
-        foreach(var pl in new[]{c.Src,c.P2,c.P3})pl.Label.fontSize=10.5f;
+        foreach(var t in new[]{c.SrcElo,c.E2,c.E3})t.fontSize=11.5f;
+        foreach(var pl in new[]{c.Src,c.P2,c.P3})pl.Label.fontSize=9f;
         return c;
     }
     static readonly string[] EpSets={"Epaulet_USA_base_","Epaulet_USA_","Epaulet_RUS_base_","Epaulet_RUS_"};
@@ -459,25 +474,25 @@ static partial class RankedMenu
         // pill row: BA, FA 1v1, FA Team in that order; the highest always gold with a white number, the others grey (y 13..33 from the bottom)
         var row=new (string kind,double? v)[]{("BA",ba>0?ba:null),("FA 1v1",f1),("FA Team",ft)};
         var pills=new[]{c.Src,c.P2,c.P3};var nums=new[]{c.SrcElo,c.E2,c.E3};
-        float x=MainX,gapIn=4f,gapOut=9f;
+        float x=MainX,gapIn=3f,gapOut=8f;
         for(int i=0;i<3;i++)
         {
             bool on=row[i].kind==src;
-            x+=CardPill(pills[i],row[i].kind,on,new Vector2(x,13))+gapIn;
+            x+=CardPill(pills[i],row[i].kind,on,new Vector2(x,15))+gapIn;
             var n=nums[i];n.color=on?Color.white:CardGrey;n.fontStyle=on?FontStyles.Bold:FontStyles.Normal;
             x+=SetNum(n,Num(row[i].v),new Vector2(x,12),true)+gapOut;
         }
         if(x-gapOut>CardW-8f-22f-6f&&layoutSaid.Add("card-wide"))MelonLogger.Warning($"FREEDOM_ARROW_LOBBY_CARDS pill row ends at {x-gapOut:0}, past the ready tick ({CardW-30f:0})");
     }
-    // a card pill: 20 tall, text centred both ways; the highest rank gold, the others grey
+    // a card pill: 16 tall, 4 units padding a side, text centred both ways; the highest rank gold, the others grey
     static float CardPill(Pill p,string kind,bool on,Vector2 pos)
     {
         if(p.Rt==null||p.Rt.WasCollected)return 0;
         if(!p.Rt.gameObject.activeSelf)p.Rt.gameObject.SetActive(true);
         var key=kind+(on?"*":"");
         if(p.Kind!=key){p.Kind=key;p.Label.text=kind;p.Bg.color=on?Gold:PillGrey;p.Label.color=on?GoldText:new Color(0.9f,0.9f,0.9f);p.Label.alignment=TextAlignmentOptions.Center;}
-        float w=Mathf.Ceil(p.Label.GetPreferredValues(kind).x)+12f;
-        if(Math.Abs(p.Rt.sizeDelta.x-w)>0.5f||Math.Abs(p.Rt.sizeDelta.y-20f)>0.5f)p.Rt.sizeDelta=new Vector2(w,20);
+        float w=Mathf.Ceil(p.Label.GetPreferredValues(kind).x)+8f;
+        if(Math.Abs(p.Rt.sizeDelta.x-w)>0.5f||Math.Abs(p.Rt.sizeDelta.y-16f)>0.5f)p.Rt.sizeDelta=new Vector2(w,16);
         if((p.Rt.anchoredPosition-pos).sqrMagnitude>0.01f)p.Rt.anchoredPosition=pos;
         return w;
     }
@@ -491,6 +506,30 @@ static partial class RankedMenu
     // "avg [BA] n [FA 1v1] n [FA Team] n"; ArrowQueue's own "avg Elo" is hidden wherever it sits in the bar (it was the BA average twice).
     // The strip sits in the gap the averages line used before, so the cards do not move.
     const float ExtH=28f;
+    static Sprite gradBlue,gradRed;
+    // the game's fade, measured from "Lobby Forces Blue / Red Background" (alpha over the width: 153 at 0, 112 at 16 %, 77 at 31 %, 46 at 47 %,
+    // 29 at 63 %, 16 at 78 %, 5 at 94 %, 0 at the end); colour (89,204,253) blue, (255,73,73) red
+    static Sprite SmoothBanner(Sprite game)
+    {
+        if(game==null)return null;var n=game.name??"";
+        if(game==gradBlue||game==gradRed)return game;
+        bool blue=n.Contains("Blue"),red=n.Contains("Red");if(!blue&&!red)return null;
+        ref Sprite slot=ref blue?ref gradBlue:ref gradRed;
+        if(slot!=null&&!slot.WasCollected)return slot;
+        float[] xs={0f,0.156f,0.313f,0.469f,0.625f,0.781f,0.938f,1f},al={153,112,77,46,29,16.5f,5,0};
+        var col=blue?new Color(89/255f,204/255f,253/255f):new Color(1f,73/255f,73/255f);
+        const int W=256,H=4;var t=new Texture2D(W,H,TextureFormat.RGBA32,false){name=blue?"FA_banner_blue":"FA_banner_red",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear,hideFlags=HideFlags.DontUnloadUnusedAsset};
+        for(int x=0;x<W;x++)
+        {
+            float u=x/(W-1f);int k=0;while(k<xs.Length-2&&u>xs[k+1])k++;
+            float a=Mathf.Lerp(al[k],al[k+1],(u-xs[k])/(xs[k+1]-xs[k]))/255f;
+            for(int y=0;y<H;y++)t.SetPixel(x,y,new Color(col.r,col.g,col.b,a));
+        }
+        t.Apply();
+        slot=Sprite.Create(t,new Rect(0,0,W,H),new Vector2(0.5f,0.5f),100f,0,SpriteMeshType.FullRect);slot.name=t.name;slot.hideFlags=HideFlags.DontUnloadUnusedAsset;
+        Say("grad-"+t.name,$"banner gradient {t.name}: smooth 256x4 in place of '{n}'");
+        return slot;
+    }
     static Vector2 LocalMin(RectTransform of,RectTransform space){of.GetWorldCorners(corners);var p=space.InverseTransformPoint(corners[0]);return new Vector2(p.x-space.rect.xMin,p.y-space.rect.yMin);}
     static void Header(TeamIdentifier ti,List<(TeamSide side,string steam,double ba)> roster)
     {
@@ -514,6 +553,9 @@ static partial class RankedMenu
         // the bar's sprite is Tiled: at 495 wide (and 68 tall) its gradient repeated half way across (dev.4: "gradient stops and restarts
         // halfway"). Drawn Simple it is one gradient over the whole banner.
         if(bg.type==Image.Type.Tiled)bg.type=Image.Type.Simple;
+        // dev.4 fix (Lateralus 17 Dec: "header gradients seem low resolution/grainy, especially at the end"): the game's 640 x 20 sprite fades
+        // to alpha 4..13 with block-compression noise. Same colour and fade, drawn from a smooth 256 x 4 texture (SmoothBanner).
+        try{var sm=SmoothBanner(bg.sprite);if(sm!=null&&bg.sprite!=sm)bg.sprite=sm;}catch(Exception e){Say("grad-err","banner gradient: "+e.Message);}
         if(!heads.TryGetValue(ti.Pointer,out var h)||h.Rt==null||h.Rt.WasCollected)
         {
             foreach(var t in new[]{rt,block})for(int i=t.childCount-1;i>=0;i--){var ch=t.GetChild(i);if(ch.name=="FA_TeamAvg")UnityEngine.Object.Destroy(ch.gameObject);}
@@ -565,7 +607,8 @@ static partial class RankedMenu
     // centre; 1920-wide canvas). Targets from his 2560 x 1440 screenshot and the 17:4x mock-up: A starts at 580 px, B at 1270 px
     // (435 / 952.5 units, i.e. -525 / -7.5 from the centre); both 495 wide, so A ends 22 units before B and B ends before the chat.
     // Proposal E (Lateralus 17 Dec 2026): side panels moved to the screen edges, columns 79 units apart (were 22): A -552, B +22.
-    const float ColA=-552f,ColB=22f,ColTop=118f;
+    // ranked: the status panel (RankedPanel, 660 x 137 from 10 under the top) stays top centre, so the banners start under it
+    const float ColA=-552f,ColB=22f,ColTop=118f,ColTopRanked=159f;
     static readonly Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3> corners=new(4);
     static readonly HashSet<string> layoutSaid=new();
     static void Say(string key,string msg){if(layoutSaid.Add(key))MelonLogger.Msg("FREEDOM_ARROW_LOBBY_LAYOUT "+msg);}
@@ -587,7 +630,7 @@ static partial class RankedMenu
         var col=box.parent==null?null:box.parent.GetComponent<RectTransform>();
         var vlg=col==null?null:col.GetComponent<VerticalLayoutGroup>();
         // proposal E: the banners' top level with the chat, 118 units under the top edge (the READY panel no longer sits above them)
-        float top=cRt.InverseTransformPoint(corners[1]).y-cRt.rect.center.y,want=cRt.rect.height/2f-ColTop,errY=want-top;
+        float top=cRt.InverseTransformPoint(corners[1]).y-cRt.rect.center.y,want=cRt.rect.height/2f-(InRankedLobby?ColTopRanked:ColTop),errY=want-top;
         if(vlg!=null&&Math.Abs(errY)>=1f)
         {
             var q=vlg.padding;int nt=Mathf.Clamp(q.top-Mathf.RoundToInt(errY),-600,600);

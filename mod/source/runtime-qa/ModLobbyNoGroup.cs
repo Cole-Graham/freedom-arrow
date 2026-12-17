@@ -44,6 +44,7 @@ static class ModLobbyNoGroup
     // Menu overhaul phase 3 (Lateralus 2 Dec 2026 16:5x): uGUI made beside the game's Private button (same parent, same rect) instead of an
     // IMGUI box drawn on top, so it moves, fades and hides with the lobby screen by itself (Lateralus 29 Nov: "it should just disappear" off
     // the lobby screen). Same look: dark strip, white-framed box, green checkmark when on; the whole strip toggles it.
+    internal static RectTransform ShownBox=>FaUi.Alive(boxRt)&&boxRt.gameObject.activeInHierarchy?boxRt:null;   // LobbyFrame puts the flag rows under it
     static RectTransform boxRt;static UnityEngine.UI.Image tick;static Il2CppTMPro.TextMeshProUGUI boxLabel;static string boxLang;
     public static void Draw()
     {
