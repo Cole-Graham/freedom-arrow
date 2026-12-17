@@ -643,7 +643,10 @@ public class Runtime : MelonMod
             string assembly=Path.Combine(MelonEnvironment.GameRootDirectory,"GameAssembly.dll");
             if (!File.Exists(assembly)) assembly=Path.Combine(MelonEnvironment.GameRootDirectory,"BrokenArrow_Data","GameAssembly.dll");
             if (Sha(File.ReadAllBytes(assembly)) != compatibility["game_assembly_sha256"].GetValue<string>())
+            {
+                try { UpdateNotice.GameUpdated(); } catch (Exception n) { MelonLogger.Warning("FREEDOM_ARROW_GAME_UPDATED_NOTICE off: "+n.Message); }
                 throw new InvalidDataException("GameAssembly build mismatch");
+            }
             var schema=JsonNode.Parse(File.ReadAllText(Path.Combine(Root,"reference-schema.json"))).AsObject();
             var prospective=new Dictionary<string,JsonArray>();
             var patchedTables=new Dictionary<string,JsonObject>();
