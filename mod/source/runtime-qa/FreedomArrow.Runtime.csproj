@@ -29,6 +29,8 @@
     <Reference Include="Il2CppNewtonsoft.Json"><HintPath>$(IL2)/Il2CppNewtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppVContainer"><HintPath>$(IL2)/Il2CppVContainer.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppDefaultEcs"><HintPath>$(IL2)/Il2CppDefaultEcs.dll</HintPath><Private>false</Private></Reference>
+    <!-- CommanderProbe.cs (17 Dec 2026): SpawnMultiUnits returns a UniTask. -->
+    <Reference Include="Il2CppUniTask"><HintPath>$(IL2)/Il2CppUniTask.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppNetworkCommon"><HintPath>$(IL2)/Il2CppNetworkCommon.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppGalaxyCoreCommon"><HintPath>$(IL2)/Il2CppGalaxyCoreCommon.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppGalaxyCoreLib"><HintPath>$(IL2)/Il2CppGalaxyCoreLib.dll</HintPath><Private>false</Private></Reference>
