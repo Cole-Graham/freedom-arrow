@@ -280,22 +280,19 @@ static partial class RankedMenu
     // TeamVoice's mute go beside it where they cover least, which for a 495-wide card is the next column or the chat. Now all three sit in a
     // column outside the card's outer edge (left of a left-column card, right of a right-column card): kick at the top, ban in the middle,
     // mute at the bottom, 34 apart. Only their position changes: size, icon, colours and behaviour stay as the game and the mods made them.
+    // Layout E (Lateralus 17 Dec 2026, "queue up the inner edge fix"): team B cards end ~20 units from the chat, so a column on their right
+    // covered the chat by ~16 units. Now the column is on the LEFT of every card: the outer edge for team A, the inner edge (the 79-unit
+    // gap between the teams) for team B. The game's host crown already sits on the card's left, at the ban button's height; the host has
+    // no ban / kick on their own card, so the two never meet.
     static void SideButton(TeamPanelPlayerInfo card,RectTransform b,int slot)
     {
         if(card==null||b==null||b.WasCollected)return;
-        bool left=true;
-        try
-        {   // the lobby's team view, found once and kept while it lives (ArrowQueue and TeamVoice place their buttons often)
-            if(sideTv==null||sideTv.WasCollected){if(Time.unscaledTime<nextSideTv)return;nextSideTv=Time.unscaledTime+1f;sideTv=UnityEngine.Object.FindObjectOfType<TeamPanelView>();}
-            if(sideTv?._team2Container!=null&&card.transform.IsChildOf(sideTv._team2Container))left=false;
-        }
-        catch{}
-        var a=left?new Vector2(0,0.5f):new Vector2(1,0.5f);
-        Place(b,a,a,left?new Vector2(1,0.5f):new Vector2(0,0.5f),new Vector2(left?-6f:6f,34f-34f*slot),b.sizeDelta);   // moved only: each keeps its own size, icon and look (Lateralus 1 Dec 16:4x)
+        var a=new Vector2(0,0.5f);
+        Place(b,a,a,new Vector2(1,0.5f),new Vector2(-6f,34f-34f*slot),b.sizeDelta);   // moved only: each keeps its own size, icon and look (Lateralus 1 Dec 16:4x)
     }
     static void AfterBanPlace(object[] __args)=>AfterModPlace(__args,1);
     static void AfterMutePlace(object[] __args)=>AfterModPlace(__args,2);
-    static bool sideSaid;static TeamPanelView sideTv;static float nextSideTv;
+    static bool sideSaid;
     static void AfterModPlace(object[] a,int slot)
     {
         try

@@ -96,6 +96,8 @@ Basis: code (`LobbyFrame.cs`, `LobbyCards.cs`), mock-up `work/lobby-redesign-121
   flag rows 12 under the map card (they leave their parent's layout group); `NetworkStatusTopPanel` (READY) under the flags, left with the map;
   chat right edge 940, top 422; wait list right 940, 24 under the chat; LEAVE LOBBY bottom at -530. A piece inside a layout group is not moved
   (logged). Every moved piece is put back when the player leaves the lobby (`RestoreFrame`).
+- Kick (game) / ban (ArrowQueue) / mute (TeamVoice): one column on the LEFT of every card (`SideButton`, 6 units off, +34 / 0 / -34 from
+  the card's middle): team A's outer edge, team B's inner edge (in the gap; on the right it covered the chat by ~16 units).
 - FA version line (`conquest/VersionLabel.cs`) not drawn in a lobby (unless an update notice is showing).
 - Logs: `FREEDOM_ARROW_LOBBY_LAYOUT frame ...`, `column ... padding top`, `header gap ...`.
 
