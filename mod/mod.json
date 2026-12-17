@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.15-dev.3",
+  "version": "0.9.15-dev.4",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.15-dev.3: 0.9.15-dev.2 plus the PvE AI buying fix (each AI bot buy channel finds its bot again); ROC and TEST units (dev only). Needs Freedom Arrow — Models and Music 0.2.174.",
+  "description": "Freedom Arrow 0.9.15-dev.4: 0.9.15-dev.3 plus the lobby redesign (layout E, player card 3, kick / ban / mute column); ROC and TEST units (dev only). Needs Freedom Arrow — Models and Music 0.2.174.",
   "repo": "Cole-Graham/freedom-arrow"
 }
