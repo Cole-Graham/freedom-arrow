@@ -767,6 +767,35 @@ function FA_BRAVO_UID()
   end
   return first or best
 end
+-- Step A fix (Lateralus 17 Dec 2026: "the AI seemed to stop buying units"): buying channel BPn's owner. The mission storage value BPn
+-- (upstream ownerUID) came back empty online and offline in 0.9.15-dev.1/dev.2, so every channel skipped its slot and the AI never
+-- bought. The storage value is still used when it resolves; otherwise BPn is the n-th Bravo AI bot (sorted by UID), nil if there is none.
+local fa_slot_said = {{}}
+function FA_SLOT_UID(slot)
+  local ok, pd = pcall(function() return API.GetMissionStorageData(slot) end)
+  if ok and pd ~= nil then
+    local ok2, u = pcall(function() return API.ConvertToPlayerUID(pd) end)
+    if ok2 and u ~= nil and u >= 0 then return u end
+  end
+  local j = tonumber(string.match(tostring(slot), '(%d+)$'))
+  local okp, ps = pcall(function() return API.GetAllPlayers() end)
+  if j == nil or not okp or ps == nil then return nil end
+  local bots = {{}}
+  for _, p in pairs(ps) do
+    if fa_isbravo(p) then
+      local okb, isb = pcall(function() return p.IsBot end)
+      local oku, u = pcall(function() return p.UID end)
+      if okb and isb and oku and u ~= nil then bots[#bots + 1] = u end
+    end
+  end
+  table.sort(bots)
+  local u = bots[j]
+  if not fa_slot_said[slot] then
+    fa_slot_said[slot] = true
+    print('[BUY] ' .. tostring(slot) .. ': owner from the Bravo bot list (' .. tostring(#bots) .. ' bots) -> ' .. tostring(u))
+  end
+  return u
+end
 '''
 PURCHASE_FILES=['ba_tactics.lua','ba_roles.lua','ba_doctrine.lua','ba_field.lua','ba_mind.lua','ba_purchase.lua']
 def purchase_code(scene,header):
@@ -775,7 +804,7 @@ def purchase_code(scene,header):
     code='\n'.join(parts)
     for a,b in (('local function rallyPoint(units)\n','local function rallyPoint(units)\n  if BA_FA_SPAWNS ~= nil then return FA_SPAWN() end\n'),
                 ('local function fallbackDrop(uid)\n','local function fallbackDrop(uid)\n  if BA_FA_SPAWNS ~= nil then return FA_SPAWN() end\n'),
-                ('local function ownerUID(slot)\n','local function ownerUID(slot)\n  if BA_FA_PVE and not FA_SPLIT_OWNERS then return FA_BRAVO_UID() end\n'),
+                ('local function ownerUID(slot)\n','local function ownerUID(slot)\n  if BA_FA_PVE and not FA_SPLIT_OWNERS then return FA_BRAVO_UID() end\n  if BA_FA_PVE then return FA_SLOT_UID(slot) end\n'),
                 ('local function isBotUID(uid)\n','local function isBotUID(uid)\n  if BA_FA_PVE then return FA_IS_BRAVO(uid) end\n'),
                 ('  MAX_UNITS   = 26,','  MAX_UNITS   = BA_FA_MAX_UNITS or 26,'),
                 ('  FIRST_BUY   = 45.0,','  FIRST_BUY   = 20.0,'),
