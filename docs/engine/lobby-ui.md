@@ -86,6 +86,13 @@ Basis: code (`LobbyCards.cs` `Style`, `BuildCard`, `Fill`, `CardPill`), mock-up 
   silhouette tinted (0.62 grey, alpha 0.4); rank column opaque dark gold (0.15, 0.13, 0.07) as a card child right after the patch group
   (in dev.4 it sat inside the patch group, under the art); pills 16 tall, 4 padding, label 9 pt, numbers 11.5 pt, gaps 3 / 8; level text
   rewritten "LV n" in one grey (`richText` off; the game writes "lvl n" with a coloured "lvl").
+- Cards found by the 0.25 s pass are restyled every frame (`cardList`), because the game refills a card asynchronously
+  (`SetPlayerInfo` is a UniTask) and its own parts (level pip, Elo text, "lvl", epaulet) showed for up to 0.25 s after a slot change.
+  The build-tag child scan and the deck check stay on the 0.25 s pass. A card's vanilla epaulet and rank name are re-read whenever
+  the game writes its own epaulet (a card used to keep the first occupant's).
+- Observer card O1 (`ObsStyle`, wait list): laid out from the card's own height H: avatar H, rank column 0.66 H (epaulet, highest
+  rating 12 pt, source 7 pt), name 14 pt and gold rank name 10 pt, build tag top right, darkened patch art; level, pip, Elo text,
+  specs and pills hidden. The game's A / N / B view buttons, crown and kick are untouched.
 - A row wider than the space before the tick logs `FREEDOM_ARROW_LOBBY_CARDS pill row ends at ...` once.
 
 ## Layout E (17 Dec 2026, Lateralus "queue it")

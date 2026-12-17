@@ -49,14 +49,14 @@ static partial class RankedMenu
     // | main 197..: name, rank name + level, then the BA / FA 1v1 / FA Team pill row (fixed order, the highest gold) and the ready tick at the end.
     const float ColX=CardAv,ColW=80f,MainX=CardAv+ColW+12f;
     sealed class Pill{public RectTransform Rt;public Image Bg;public TextMeshProUGUI Label;public string Kind="";}
-    sealed class CardUi{public RectTransform Root;public Pill Src,P2,P3;public TextMeshProUGUI SrcElo,E2,E3,ColElo,ColSrc;public Image Col;public Sprite VanillaEp;public string VanillaRank;public bool EpSwapped;public string State="";}
+    sealed class CardUi{public RectTransform Root;public Pill Src,P2,P3;public TextMeshProUGUI SrcElo,E2,E3,ColElo,ColSrc;public Image Col;public Sprite OurEp;public bool Obs;public Sprite VanillaEp;public string VanillaRank;public bool EpSwapped;public string State="";}
     sealed class HeadUi{public RectTransform Rt;public Image Bg;public TextMeshProUGUI Avg;public Pill[] Pills;public TextMeshProUGUI[] Nums;public string State="";}
     static readonly Dictionary<IntPtr,CardUi> cards=new();
     static readonly Dictionary<IntPtr,HeadUi> heads=new();
     static readonly Dictionary<string,double> fa1=new(),faT=new();static readonly Dictionary<string,int> lv1=new(),lvT=new();static string parsed1="",parsedT="";
     static float nextBoardsAsk=-100f,nextCardsPass,nextOwnLobbyCheck;static bool ownInLobby;
     static MethodInfo mLobbyClients,mSteamOfClient,mRatingOfClient;
-    static bool cardsBroken;static Sprite pillSprite;static int styleLogs;
+    static bool cardsBroken;static readonly List<TeamPanelPlayerInfo> cardList=new();static bool cardFrame;/* per-frame pass: no child scans (build tag) or deck checks */static Sprite pillSprite;static int styleLogs;
 
     public static void CardsInstall(HarmonyLib.Harmony h)
     {
@@ -105,9 +105,15 @@ static partial class RankedMenu
         // also our own lookup: on BA 27034064 ArrowQueue's InLobby depends on the same service lookup (GameServices); either one is enough
         if(!inLobby&&now>=nextOwnLobbyCheck){nextOwnLobbyCheck=now+1f;try{var l=LobbyService();ownInLobby=l!=null&&l.LobbyId!=0;}catch{ownInLobby=false;}}
         inLobby|=ownInLobby;
-        if(!inLobby){RestoreFrame();if(cards.Count>0||heads.Count>0){cards.Clear();heads.Clear();}layoutSaid.Clear();filterSaid=false;pendingCheck=null;return;}
+        if(!inLobby){RestoreFrame();cardList.Clear();if(cards.Count>0||heads.Count>0){cards.Clear();heads.Clear();}layoutSaid.Clear();filterSaid=false;pendingCheck=null;return;}
         if(now>=nextBoardsAsk){nextBoardsAsk=now+60f;AskBoards();}
         ParseBoards();
+        // every frame: the cards found by the last pass are restyled again, so the game's own parts (level pip, Elo text, "lvl", its epaulet)
+        // that it puts back when a player takes or changes a slot are gone the same frame (dev.4, Lateralus 17 Dec: "removed elements ...
+        // appear for half a second before they are removed"). The game fills a card asynchronously (SetPlayerInfo is a UniTask), so a hook
+        // on Init would run before the fill; a per-frame check on the few cards in the lobby is cheap.
+        try{for(int i=cardList.Count-1;i>=0;i--){var cp=cardList[i];if(cp==null||cp.WasCollected){cardList.RemoveAt(i);continue;}if(cp.gameObject.activeInHierarchy){cardFrame=true;try{Card(cp);}finally{cardFrame=false;}}}}
+        catch(Exception e){cardsBroken=true;MelonLogger.Error("FREEDOM_ARROW_LOBBY_CARDS_FAILED (frame): the lobby keeps the vanilla cards from now on. "+e.Message);}
         if(now<nextCardsPass)return;nextCardsPass=now+0.25f;
         try
         {
@@ -115,7 +121,7 @@ static partial class RankedMenu
             if(mLobbyClients.Invoke(null,null) is System.Collections.IEnumerable list)
                 foreach(var o in list)
                     if(o is ClientInfo c&&!c.IsBot&&(c.TeamSide==TeamSide.Alpha||c.TeamSide==TeamSide.Bravo))roster.Add((c.TeamSide,SteamOf(c),BaOf(c)));
-            foreach(var p in UnityEngine.Object.FindObjectsOfType<TeamPanelPlayerInfo>())Card(p);
+            cardList.Clear();foreach(var p in UnityEngine.Object.FindObjectsOfType<TeamPanelPlayerInfo>()){cardList.Add(p);Card(p);}
             var tv=UnityEngine.Object.FindObjectOfType<TeamPanelView>();
             if(tv!=null){Header(tv._team1Identifier,roster);Header(tv._team2Identifier,roster);LobbyLayout(tv);}
             ForcesCheck();
@@ -129,12 +135,20 @@ static partial class RankedMenu
     {
         if(p==null||p.WasCollected)return;
         var ci=p._clientInfo;if(ci==null)return;
-        if(ci.TeamSide!=TeamSide.Alpha&&ci.TeamSide!=TeamSide.Bravo)return;   // wait list / observers keep the vanilla card
+        bool obs=ci.TeamSide!=TeamSide.Alpha&&ci.TeamSide!=TeamSide.Bravo;   // wait list / observers: card O1 (ObsStyle)
         var rt=p.GetComponent<RectTransform>();if(rt==null||p._playerName==null)return;
         if(!cards.TryGetValue(p.Pointer,out var c)||c.Root==null||c.Root.WasCollected){c=BuildCard(p,rt);cards[p.Pointer]=c;}
-        Style(p,rt);
+        // the game wrote its own epaulet (a new occupant, or a refill after a slot change): that is the vanilla rank now
+        try
+        {
+            var es=p._epaulet?.sprite;
+            if(es!=null&&es!=c.OurEp&&es!=c.VanillaEp){c.VanillaEp=es;c.VanillaRank=p._playerRankName?.text;c.EpSwapped=false;c.State="";}
+        }
+        catch{}
+        c.Obs=obs;
+        if(obs)ObsStyle(p,rt,c);else Style(p,rt);
         Fill(p,c,ci);
-        DeckGuard(p,ci);
+        if(!obs&&!cardFrame)DeckGuard(p,ci);
     }
     static void Place(RectTransform rt,Vector2 amin,Vector2 amax,Vector2 pivot,Vector2 pos,Vector2 size)
     {
@@ -198,14 +212,14 @@ static partial class RankedMenu
             else Place(p._readyIndicator.GetComponent<RectTransform>(),BR,BR,BR,new(-8,13),new(22,22));   // end of the pill row
         }
         if(p._decksDropdown!=null){var dd=Rt(p._decksDropdown);if(dd!=null&&Math.Abs(dd.anchoredPosition.y)>0.01f)dd.anchoredPosition=new Vector2(dd.anchoredPosition.x,0);}   // flush under the card
-        BuildTag(rt);
+        if(!cardFrame)BuildTag(rt);
         if(p._kickButton!=null)SideButton(p,Rt(p._kickButton),0);
     }
 
     // ArrowQueue's build code (ArrowQueue_BuildTag, a TMP it puts after the name): Lateralus 30 Nov 19:4x "move build hash below deck nation
     // flag, and build hash didn't get its pill drawn behind it". Ours is a copy in a dark pill, top right under the flag; the original is
     // scaled to 0 (ArrowQueue keeps updating its text and position, so it is read, not moved).
-    static void BuildTag(RectTransform card)
+    static void BuildTag(RectTransform card,float y=-40f)
     {
         TextMeshProUGUI src=null;
         foreach(var t in card.GetComponentsInChildren<TextMeshProUGUI>(true))if(t.name=="ArrowQueue_BuildTag"){src=t;break;}
@@ -232,6 +246,32 @@ static partial class RankedMenu
         if(lab.text!=code)lab.SetText(code);
         var pr=pill.GetComponent<RectTransform>();float w=Mathf.Ceil(lab.GetPreferredValues(code).x)+16f;
         if(Math.Abs(pr.sizeDelta.x-w)>0.5f)pr.sizeDelta=new Vector2(w,20);
+        if(Math.Abs(pr.anchoredPosition.y-y)>0.5f)pr.anchoredPosition=new Vector2(-6,y);
+    }
+    // Observer card O1 (Lateralus 17 Dec 2026, thread Lateralus UI: "users in the observer/wait list area still use the vanilla card design.
+    // This area is smaller so propose a custom design for it with less information", "queue O1"; mock-up work/lobby-redesign-1217/dev4/
+    // observer_cards.png). Same size as the game's wait-list card, laid out from its own height H: avatar H x H | rank column 0.66 H (epaulet,
+    // highest rating, its source) | name and gold rank name; build tag top right; patch art behind the main area, darkened. No level, pip,
+    // Elo text, specs or rating pills. The game's A / N / B view buttons, crown and kick are not touched.
+    static void ObsStyle(TeamPanelPlayerInfo p,RectTransform rt,CardUi c)
+    {
+        float H=rt.rect.height,W=rt.rect.width;if(H<8f||W<H*2f)return;
+        float cw=Mathf.Round(H*0.66f),mx=H+cw+8f,mw=W-mx-6f;
+        var av=p._avatar==null?null:Rt(p._avatar.transform.parent);Place(av,TL,TL,TL,Vector2.zero,new(H,H));
+        var patch=p._patch==null?null:Rt(p._patch.transform.parent);Place(patch,ML,ML,ML,new(H+cw,0),new(W-H-cw,H));
+        foreach(var img in new[]{p._patch,p._patchIcon}){if(img==null)continue;Place(Rt(img),ML,ML,ML,Vector2.zero,new(W-H-cw,H));if(!img.preserveAspect)img.preserveAspect=true;}
+        if(p._patchIcon!=null&&p._patchIcon.color!=ArtTint)p._patchIcon.color=ArtTint;
+        if(c.Col!=null){var cr=c.Col.rectTransform;if((cr.anchoredPosition-new Vector2(H,0)).sqrMagnitude>0.01f||Math.Abs(cr.sizeDelta.x-cw)>0.5f||Math.Abs(cr.sizeDelta.y-H)>0.5f){cr.anchoredPosition=new Vector2(H,0);cr.sizeDelta=new Vector2(cw,H);}}
+        if(p._epaulet!=null){Place(Rt(p._epaulet),TL,TL,new(0.5f,1f),new(H+cw/2f,-3),new(cw-8f,Mathf.Round(H*0.47f)));p._epaulet.preserveAspect=true;}
+        if(c.ColElo!=null){var t=c.ColElo;if(Math.Abs(t.fontSize-12f)>0.1f)t.fontSize=12f;Place(t.rectTransform,BL,BL,new(0.5f,0.5f),new(H+cw/2f,H*0.30f),new(cw,16));}
+        if(c.ColSrc!=null){var t=c.ColSrc;if(Math.Abs(t.fontSize-7f)>0.1f)t.fontSize=7f;Place(t.rectTransform,BL,BL,new(0.5f,0.5f),new(H+cw/2f,H*0.12f),new(cw,10));}
+        var name=p._playerName;Place(name.rectTransform,TL,TL,TL,new(mx,-5),new(mw-46f,22));
+        if(name.fontSize>14.5f||name.fontSize<13.5f){name.fontSize=14f;name.fontStyle|=FontStyles.Bold;name.enableAutoSizing=false;name.overflowMode=TextOverflowModes.Ellipsis;}
+        var rk=p._playerRankName;if(rk!=null){Place(rk.rectTransform,TL,TL,TL,new(mx,-H*0.48f),new(mw,18));if(rk.color!=Gold||Math.Abs(rk.fontSize-10f)>0.1f){rk.fontSize=10f;rk.fontStyle|=FontStyles.Bold;rk.color=Gold;rk.overflowMode=TextOverflowModes.Ellipsis;rk.enableWordWrapping=false;}}
+        foreach(var g in new Component[]{p._playerLevel,p._epauletLevel,p._playerRating,p._spec1,p._spec2})if(g!=null&&g.gameObject.activeSelf)g.gameObject.SetActive(false);
+        foreach(var pl in new[]{c.Src,c.P2,c.P3})if(pl?.Rt!=null&&pl.Rt.gameObject.activeSelf)pl.Rt.gameObject.SetActive(false);
+        foreach(var n in new[]{c.SrcElo,c.E2,c.E3})if(n!=null&&n.gameObject.activeSelf)n.gameObject.SetActive(false);
+        if(!cardFrame)BuildTag(rt,-4f);
     }
 
     // Decks with several allowed countries (Lateralus 30 Nov 20:5x, dev.4: "I was able to pick a US deck when restricting to only RU and
@@ -453,7 +493,7 @@ static partial class RankedMenu
             if(src!="BA"&&p._epaulet!=null)
             {
                 var tex=Ep(set,top);var s=tex==null?null:Spr(tex);
-                if(s!=null){p._epaulet.sprite=s;p._epaulet.preserveAspect=true;c.EpSwapped=true;}
+                if(s!=null){p._epaulet.sprite=s;p._epaulet.preserveAspect=true;c.EpSwapped=true;c.OurEp=s;}
                 if(p._epauletLevel!=null&&p._epauletLevel.gameObject.activeSelf)p._epauletLevel.gameObject.SetActive(false);
                 if(p._playerRankName!=null){var rn=RankName(top,set);if(p._playerRankName.text!=rn)p._playerRankName.SetText(rn);}
             }
@@ -467,10 +507,11 @@ static partial class RankedMenu
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_CARDS epaulet: "+e.Message);}
         // rank name (gold) and the game's level text right after it
         float rw=0;try{if(p._playerRankName!=null)rw=Mathf.Min(200f,Mathf.Ceil(p._playerRankName.GetPreferredValues(p._playerRankName.text??"").x));}catch{}
-        if(p._playerLevel!=null)Place(p._playerLevel.rectTransform,TL,TL,TL,new(MainX+rw+10f,-39),new(70,18));
+        if(!c.Obs&&p._playerLevel!=null)Place(p._playerLevel.rectTransform,TL,TL,TL,new(MainX+rw+10f,-39),new(70,18));
         // rank column: the highest rank's rating and its source, gold label
         if(c.ColElo!=null){var t=Num(topElo);if(c.ColElo.text!=t)c.ColElo.SetText(t);}
         if(c.ColSrc!=null){var t=src.ToUpperInvariant();if(c.ColSrc.text!=t)c.ColSrc.SetText(t);}
+        if(c.Obs)return;   // observer card O1: no pill row
         // pill row: BA, FA 1v1, FA Team in that order; the highest always gold with a white number, the others grey (y 13..33 from the bottom)
         var row=new (string kind,double? v)[]{("BA",ba>0?ba:null),("FA 1v1",f1),("FA Team",ft)};
         var pills=new[]{c.Src,c.P2,c.P3};var nums=new[]{c.SrcElo,c.E2,c.E3};
