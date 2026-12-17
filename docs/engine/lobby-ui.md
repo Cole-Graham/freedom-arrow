@@ -100,6 +100,7 @@ Basis: code (`LobbyCards.cs` `Style`, `BuildCard`, `Fill`, `CardPill`), mock-up 
 - Observer card O1 (`ObsStyle`, wait list): laid out from the card's own height H: avatar H, rank column 0.66 H (epaulet, highest
   rating 12 pt, source 7 pt), name 14 pt and gold rank name 10 pt, build tag top right, darkened patch art; level, pip, Elo text,
   specs and pills hidden. The game's A / N / B view buttons, crown and kick are untouched.
+- Spec emblems 32 x 32 (were 22) left of the flag, top 6; rank row 45 from the top (was 37), level after it; name width ends before the emblems (Lateralus 17 Dec, option A).
 - A row wider than the space before the tick logs `FREEDOM_ARROW_LOBBY_CARDS pill row ends at ...` once.
 
 ## Layout E (17 Dec 2026, Lateralus "queue it")

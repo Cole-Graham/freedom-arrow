@@ -220,11 +220,12 @@ static partial class RankedMenu
         foreach(var img in new[]{p._patch,p._patchIcon})ArtAt(img,rt,ColX+ColW,CardW-ColX-ColW,CardH);
         if(!cardFrame)ColumnOrder(p,rt);
         if(p._patchIcon!=null&&p._patchIcon.color!=ArtTint)p._patchIcon.color=ArtTint;
-        var name=p._playerName;Place(name.rectTransform,TL,TL,TL,new(MainX,-6),new(186,28));
+        var name=p._playerName;Place(name.rectTransform,TL,TL,TL,new(MainX,-6),new(CardW-128f-6f-MainX,28));
         if(name.fontSize<20.5f){name.fontSize=21f;name.fontStyle|=FontStyles.Bold;name.enableAutoSizing=false;name.overflowMode=TextOverflowModes.Ellipsis;}
         if(p._country!=null)Place(Rt(p._country),TR,TR,TR,new(-6,-8),new(48,28));
-        if(p._spec2!=null)Place(Rt(p._spec2),TR,TR,TR,new(-60,-11),new(22,22));
-        if(p._spec1!=null)Place(Rt(p._spec1),TR,TR,TR,new(-86,-11),new(22,22));
+        // spec emblems 32 units (were 22; Lateralus 17 Dec "queue up A"), the rank row 8 lower to make room; the name stops before them
+        if(p._spec2!=null)Place(Rt(p._spec2),TR,TR,TR,new(-60,-6),new(32,32));
+        if(p._spec1!=null)Place(Rt(p._spec1),TR,TR,TR,new(-96,-6),new(32,32));
         var lv=p._playerLevel;
         if(lv!=null)
         {   // "LV 41" in one grey (the game writes "lvl 41" with a coloured "lvl"); placed after the rank name (Fill)
@@ -235,7 +236,7 @@ static partial class RankedMenu
         }
         if(p._epaulet!=null){Place(Rt(p._epaulet),TL,TL,new(0.5f,1f),new(ColX+ColW/2f,-7),new(40,46));p._epaulet.preserveAspect=true;}
         if(p._epauletLevel!=null&&p._epauletLevel.gameObject.activeSelf)p._epauletLevel.gameObject.SetActive(false);   // no level pips (Lateralus)
-        var rk=p._playerRankName;if(rk!=null){Place(rk.rectTransform,TL,TL,TL,new(MainX,-37),new(200,22));if(rk.fontSize>15.5f||rk.color!=Gold){rk.fontSize=15f;rk.fontStyle|=FontStyles.Bold;rk.color=Gold;rk.overflowMode=TextOverflowModes.Ellipsis;rk.enableWordWrapping=false;}}
+        var rk=p._playerRankName;if(rk!=null){Place(rk.rectTransform,TL,TL,TL,new(MainX,-45),new(200,22));if(rk.fontSize>15.5f||rk.color!=Gold){rk.fontSize=15f;rk.fontStyle|=FontStyles.Bold;rk.color=Gold;rk.overflowMode=TextOverflowModes.Ellipsis;rk.enableWordWrapping=false;}}
         if(p._playerRating!=null&&p._playerRating.gameObject.activeSelf)p._playerRating.gameObject.SetActive(false);   // the numbers are ours
         if(p._readyIndicator!=null)
         {   // the game's tick: grey, green when ready. Not in ranked lobbies, which launch on their own (Lateralus 1 Dec 09:4x: "Ranked lobbies
@@ -564,7 +565,7 @@ static partial class RankedMenu
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_CARDS epaulet: "+e.Message);}
         // rank name (gold) and the game's level text right after it
         float rw=0;try{if(p._playerRankName!=null)rw=Mathf.Min(200f,Mathf.Ceil(p._playerRankName.GetPreferredValues(p._playerRankName.text??"").x));}catch{}
-        if(!c.Obs&&p._playerLevel!=null)Place(p._playerLevel.rectTransform,TL,TL,TL,new(MainX+rw+10f,-39),new(70,18));
+        if(!c.Obs&&p._playerLevel!=null)Place(p._playerLevel.rectTransform,TL,TL,TL,new(MainX+rw+10f,-47),new(70,18));
         // rank column: the highest rank's rating and its source, gold label
         if(c.ColElo!=null){var t=Num(topElo);if(c.ColElo.text!=t)c.ColElo.SetText(t);}
         if(c.ColSrc!=null){var t=src.ToUpperInvariant();if(c.ColSrc.text!=t)c.ColSrc.SetText(t);}
