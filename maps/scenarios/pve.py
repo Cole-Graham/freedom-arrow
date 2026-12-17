@@ -605,15 +605,15 @@ def ai_code(scene,aggr=None,side=None):
         ):
         assert code.count(a)==1,('BrokenArrowAI changed (Part 1 frames): '+a[:50]);code=code.replace(a,b)
     # Part 1 item 5: the influence field is rebuilt over several frames into new tables (FIELD_FRAME_UNITS units, FIELD_FRAME_CELLS
-    # cleared cells per frame) and swapped in only when complete, so decisions never read a half-built field. The first build of the match
-    # stays in one frame. Same stamps, same order, same arithmetic as F.rebuild.
+    # cleared cells per frame) and swapped in only when complete, so decisions never read a half-built field. The first build is spread
+    # too (Lateralus 16 Dec 2026, option A); the first decision pass waits for it (below). Same stamps, same order, same arithmetic as F.rebuild.
     for a,b in (
         ("  F.built = (F.built or 0) + 1\nend\n",
          "  F.built = (F.built or 0) + 1\nend\n\n"
          "-- Freedom Arrow (PvE AI plan Part 1): the same rebuild spread over frames, into new tables swapped in at the end.\n"
          "FIELD_FRAME_UNITS, FIELD_FRAME_CELLS = 12, 2048\n"
          "function F.faBegin(units, n)\n"
-         "  if not F.ready or F.built == nil then F.rebuild(units, n); F.faJob = nil; return end\n"
+         "  if not F.ready then F.init() end\n"
          "  F.faJob = { units = units, n = n, i = 0, c = 0, t = {}, a = {}, v = {}, f = {} }\n"
          "end\n"
          "function F.faStep()\n"
@@ -657,6 +657,18 @@ def ai_code(scene,aggr=None,side=None):
          "end\n"),
         ("      BA_FIELD.rebuild(all, an)\n",
          "      if BA_FA_PVE and FA_FRAME_UNITS > 0 and BA_FIELD.faBegin ~= nil then BA_FIELD.faBegin(all, an) else BA_FIELD.rebuild(all, an) end\n"),
+        # first pass of the match (Lateralus 16 Dec 2026, option A): while the first field build is still spread over frames, the pass stops
+        # after the census and is retried next frame, so no decision reads an empty field and the first pass is no longer one 30-45 ms frame.
+        ("      say(\"found \" .. count(BA.bots) .. \" bot players\")\n      reportPlayers()\n    end\n",
+         "      say(\"found \" .. count(BA.bots) .. \" bot players\")\n      reportPlayers()\n"
+         "      if BA_FA_PVE and FA_FRAME_UNITS > 0 then BA.nextPlan = BA.t; return end   -- census and field start next frame\n"
+         "    end\n"),
+        ("    local objs = gatherObjectives()\n",
+         "    if BA_FA_PVE and FA_FRAME_UNITS > 0 and BA_FIELD ~= nil and BA_FIELD.faJob ~= nil and BA_FIELD.built == nil then\n"
+         "      BA.nextPlan = BA.t; BA.stats.faFirstWait = (BA.stats.faFirstWait or 0) + 1\n"
+         "      return\n"
+         "    end\n"
+         "    local objs = gatherObjectives()\n"),
         ("  if BA_FA_PVE and FA_FRAME_UNITS > 0 and BA.faWork ~= nil then\n    FA_SLICE_STEP()\n",
          "  if BA_FA_PVE and FA_FRAME_UNITS > 0 and BA_FIELD ~= nil and BA_FIELD.faJob ~= nil then pcall(BA_FIELD.faStep) end\n"
          "  if BA_FA_PVE and FA_FRAME_UNITS > 0 and BA.faWork ~= nil then\n    FA_SLICE_STEP()\n"),
