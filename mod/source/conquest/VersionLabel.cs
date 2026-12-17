@@ -10,7 +10,7 @@ public sealed partial class Prototype
 {
     static int menuMusicType=2;
     static GUIStyle versionStyle,noticeStyle;
-    static bool versionOff;
+    static bool versionOff,inLobby;static float nextLobbyCheck;
     static void InstallVersionLabel()
     {
         Patch(typeof(Il2Cpp.MusicService),"PlayByType",null,nameof(MusicTypeAfter));
@@ -20,6 +20,9 @@ public sealed partial class Prototype
     static void DrawVersionLabel()
     {
         if(versionOff||Event.current.type!=EventType.Repaint||menuMusicType is not (2 or 20 or 30 or 100))return;
+        // Lateralus 17 Dec 2026 (lobby proposal E): no version line in a lobby; LEAVE LOBBY takes the bottom middle. Checked once a second.
+        if(Time.unscaledTime>=nextLobbyCheck){nextLobbyCheck=Time.unscaledTime+1f;inLobby=FreedomArrow.RankedMenu.InGameLobby();}
+        if(inLobby&&FreedomArrow.UpdateNotice.Text==null)return;
         try
         {
             int size=Math.Max(12,Screen.height/60);

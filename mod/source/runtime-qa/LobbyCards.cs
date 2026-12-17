@@ -35,7 +35,9 @@ namespace FreedomArrow;
 static partial class RankedMenu
 {
     // design units = the game's 1920 x 1080 canvas (his 2557 px screenshot = 1.332 x)
-    const float CardW=495f,CardH=105f,CardAv=105f,SlotGap=40f;   // 40 = the deck dropdown (32, flush under the card) + 8 padding before the next slot, so cards sit 145 apart
+    // SlotGap 40 -> 66 (Lateralus 17 Dec 2026, proposal E: the height freed by the version line, the shorter banner and LEAVE LOBBY at the
+    // bottom goes between the slots): the deck dropdown (32, flush under the card) + 34 before the next slot, so cards sit 171 apart.
+    const float CardW=495f,CardH=105f,CardAv=105f,SlotGap=66f;
     // (Lateralus 30 Nov 19:5x: "there is empty space above the deck dropdown, it should be below the deck dropdown"; 8, not more, so a
     // fifth player's dropdown still ends above LEAVE LOBBY)
     static readonly Color Gold=new(0.839f,0.675f,0.227f),GoldText=new(0.149f,0.118f,0.031f),PillRed=new(0.839f,0.204f,0.188f),CardGrey=new(0.66f,0.67f,0.66f);
@@ -96,7 +98,7 @@ static partial class RankedMenu
         // also our own lookup: on BA 27034064 ArrowQueue's InLobby depends on the same service lookup (GameServices); either one is enough
         if(!inLobby&&now>=nextOwnLobbyCheck){nextOwnLobbyCheck=now+1f;try{var l=LobbyService();ownInLobby=l!=null&&l.LobbyId!=0;}catch{ownInLobby=false;}}
         inLobby|=ownInLobby;
-        if(!inLobby){if(cards.Count>0||heads.Count>0){cards.Clear();heads.Clear();}layoutSaid.Clear();filterSaid=false;pendingCheck=null;return;}
+        if(!inLobby){RestoreFrame();if(cards.Count>0||heads.Count>0){cards.Clear();heads.Clear();}layoutSaid.Clear();filterSaid=false;pendingCheck=null;return;}
         if(now>=nextBoardsAsk){nextBoardsAsk=now+60f;AskBoards();}
         ParseBoards();
         if(now<nextCardsPass)return;nextCardsPass=now+0.25f;
@@ -471,7 +473,10 @@ static partial class RankedMenu
         foreach(var t in rt.GetComponentsInChildren<Transform>(true))   // ArrowQueue's avg Elo, wherever it is in the bar
             if(t.name=="ArrowQueue_TeamElo"&&t.localScale.x!=0f)t.localScale=Vector3.zero;
         var bgr=bg.rectTransform;bool stretched=bgr.anchorMin==Vector2.zero&&bgr.anchorMax==Vector2.one;
-        if(stretched&&Math.Abs(bgr.offsetMin.y+ExtH)>0.5f)bgr.offsetMin=new Vector2(bgr.offsetMin.x,-ExtH);
+        // Lateralus 17 Dec 2026 (thread Lateralus UI, proposal E): no FRIENDLY / ENEMY FORCES title, no strip below the bar; the averages go
+        // inside the 40-unit bar, centred in its gradient (right of the A / B square). The banner is 40 tall instead of 68.
+        if(stretched&&Math.Abs(bgr.offsetMin.y)>0.5f)bgr.offsetMin=new Vector2(bgr.offsetMin.x,0f);
+        foreach(var tx in new[]{ti._title,ti._country})if(tx!=null&&tx.gameObject.activeSelf)tx.gameObject.SetActive(false);
         // the bar's sprite is Tiled: at 495 wide (and 68 tall) its gradient repeated half way across (dev.4: "gradient stops and restarts
         // halfway"). Drawn Simple it is one gradient over the whole banner.
         if(bg.type==Image.Type.Tiled)bg.type=Image.Type.Simple;
@@ -479,10 +484,10 @@ static partial class RankedMenu
         {
             foreach(var t in new[]{rt,block})for(int i=t.childCount-1;i>=0;i--){var ch=t.GetChild(i);if(ch.name=="FA_TeamAvg")UnityEngine.Object.Destroy(ch.gameObject);}
             var go=new GameObject("FA_TeamAvg");var r=go.AddComponent<RectTransform>();r.SetParent(block,false);
-            r.anchorMin=r.anchorMax=BL;r.pivot=TL;r.anchoredPosition=Vector2.zero;r.sizeDelta=new Vector2(CardW,ExtH);
+            r.anchorMin=r.anchorMax=new Vector2(0,0.5f);r.pivot=new Vector2(0,0.5f);r.anchoredPosition=Vector2.zero;r.sizeDelta=new Vector2(CardW,ExtH);
             go.AddComponent<LayoutElement>().ignoreLayout=true;
             var ext=new GameObject("FA_BannerBg").AddComponent<Image>();ext.rectTransform.SetParent(r,false);ext.raycastTarget=false;
-            ext.sprite=bg.sprite;ext.type=Image.Type.Simple;ext.color=bg.color;ext.gameObject.SetActive(!stretched);   // only if the game's picture cannot be stretched
+            ext.sprite=bg.sprite;ext.type=Image.Type.Simple;ext.color=bg.color;ext.gameObject.SetActive(false);   // E layout: nothing below the bar any more
             foreach(var im in new[]{ext}){var e=im.rectTransform;e.anchorMin=e.anchorMax=TL;e.pivot=TL;e.anchoredPosition=Vector2.zero;}
             var font=ti._title!=null?ti._title.font:null;
             var lab=CardText(r,"FA_Num",font,13f,new Color(0.85f,0.87f,0.85f),false);lab.SetText("avg");lab.rectTransform.sizeDelta=new Vector2(30,22);
@@ -495,7 +500,6 @@ static partial class RankedMenu
         if(h.Bg.color!=bg.color||h.Bg.sprite!=bg.sprite){h.Bg.color=bg.color;h.Bg.sprite=bg.sprite;}
         float bw=block.rect.width,sx=0,sw=40f;
         if(ti._square!=null){var sr=ti._square.rectTransform;if(sr.rect.width>1f){sw=sr.rect.width;sx=LocalMin(sr,block).x;}}
-        if(Math.Abs(h.Rt.sizeDelta.x-bw)>0.5f)h.Rt.sizeDelta=new Vector2(bw,ExtH);
         if(Math.Abs(h.Bg.rectTransform.sizeDelta.x-bw)>0.5f)h.Bg.rectTransform.sizeDelta=new Vector2(bw,ExtH);
         if(ti._square!=null)
         {   // the A / B letter in its own square (undo the dev.5-7 stretch over the strip)
@@ -506,7 +510,7 @@ static partial class RankedMenu
         var team=roster.Where(x=>x.side==ti.TeamSide).ToList();
         var vals=new[]{Num(AvgOf(team.Select(x=>(double?)x.ba))),Num(AvgOf(team.Select(x=>FaOf(fa1,x.steam)))),Num(AvgOf(team.Select(x=>FaOf(faT,x.steam))))};
         var state=string.Join("|",vals)+"|"+(sx+sw);if(state==h.State)return;h.State=state;
-        float x=sx+sw+12f,y=-ExtH+3f;   // children are anchored top-left of a top-left-pivot strip: y counts up from the strip's top edge
+        float x=0f,y=-ExtH+3f;   // children are anchored top-left of the strip: y counts up from the strip's top edge
         h.Avg.rectTransform.anchorMin=h.Avg.rectTransform.anchorMax=TL;h.Avg.rectTransform.pivot=BL;h.Avg.rectTransform.anchoredPosition=new Vector2(x,y);x+=34f;
         var kinds=new[]{"BA","FA 1v1","FA Team"};
         for(int i=0;i<3;i++)
@@ -514,6 +518,9 @@ static partial class RankedMenu
             h.Pills[i].Rt.anchorMin=h.Pills[i].Rt.anchorMax=TL;h.Nums[i].rectTransform.anchorMin=h.Nums[i].rectTransform.anchorMax=TL;
             x+=SetPill(h.Pills[i],kinds[i],new Vector2(x,y),true)+8f;x+=SetNum(h.Nums[i],vals[i],new Vector2(x,y),true)+16f;
         }
+        // centre the row in the gradient: from the square's right edge to the bar's right edge
+        float total=x-16f,g0=sx+sw,gw=bw-g0;
+        h.Rt.sizeDelta=new Vector2(total,ExtH);h.Rt.anchoredPosition=new Vector2(g0+Mathf.Max(0f,(gw-total)/2f),0f);
     }
 
     // ---------- the lobby itself: columns, empty slots, faction rows ----------
@@ -523,7 +530,8 @@ static partial class RankedMenu
     // which the game keeps, and it is corrected every pass against the measured left edge of the team banner (canvas units from the canvas
     // centre; 1920-wide canvas). Targets from his 2560 x 1440 screenshot and the 17:4x mock-up: A starts at 580 px, B at 1270 px
     // (435 / 952.5 units, i.e. -525 / -7.5 from the centre); both 495 wide, so A ends 22 units before B and B ends before the chat.
-    const float ColA=-525f,ColB=-7.5f;
+    // Proposal E (Lateralus 17 Dec 2026): side panels moved to the screen edges, columns 79 units apart (were 22): A -552, B +22.
+    const float ColA=-552f,ColB=22f,ColTop=118f;
     static readonly Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3> corners=new(4);
     static readonly HashSet<string> layoutSaid=new();
     static void Say(string key,string msg){if(layoutSaid.Add(key))MelonLogger.Msg("FREEDOM_ARROW_LOBBY_LAYOUT "+msg);}
@@ -532,6 +540,8 @@ static partial class RankedMenu
         try{Column(tv._team1Identifier,ColA);Column(tv._team2Identifier,ColB);}catch(Exception e){Say("col-err","columns: "+e.Message);}
         try{foreach(var s in UnityEngine.Object.FindObjectsOfType<LobbySlotView>())SlotSize(s);}catch(Exception e){Say("slot-err","slots: "+e.Message);}
         try{Forces();}catch(Exception e){Say("forces-err","forces: "+e.Message);}
+        try{HeaderGap(tv._team1Identifier);HeaderGap(tv._team2Identifier);}catch(Exception e){Say("gap-err","header gap: "+e.Message);}
+        try{LobbyFrame();}catch(Exception e){Say("frame-err","frame: "+e.Message);}
     }
     static void Column(TeamIdentifier id,float target)
     {
@@ -540,9 +550,16 @@ static partial class RankedMenu
         var bar=id._background==null?idRt:(Rt(id._background.transform.parent)??idRt);   // Block: where the bar and the cards start (dev.3: 40 right of the Team Identifier)
         var canvas=id.GetComponentInParent<Canvas>();if(canvas==null)return;var cRt=canvas.rootCanvas.GetComponent<RectTransform>();
         bar.GetWorldCorners(corners);float x=cRt.InverseTransformPoint(corners[0]).x-cRt.rect.center.x;
-        float err=target-x;if(Math.Abs(err)<1f){Say("col-ok-"+id.TeamSide,$"column {id.TeamSide} at {x:0} (target {target:0})");return;}
         var col=box.parent==null?null:box.parent.GetComponent<RectTransform>();
         var vlg=col==null?null:col.GetComponent<VerticalLayoutGroup>();
+        // proposal E: the banners' top level with the chat, 118 units under the top edge (the READY panel no longer sits above them)
+        float top=cRt.InverseTransformPoint(corners[1]).y-cRt.rect.center.y,want=cRt.rect.height/2f-ColTop,errY=want-top;
+        if(vlg!=null&&Math.Abs(errY)>=1f)
+        {
+            var q=vlg.padding;int nt=Mathf.Clamp(q.top-Mathf.RoundToInt(errY),-600,600);
+            if(nt!=q.top){Say("coly-"+id.TeamSide,$"column {id.TeamSide}: banner top {top:0}, target {want:0}; {col.name} padding top {q.top} -> {nt}");vlg.padding=new RectOffset(q.left,q.right,nt,q.bottom);LayoutRebuilder.MarkLayoutForRebuild(col);}
+        }
+        float err=target-x;if(Math.Abs(err)<1f){Say("col-ok-"+id.TeamSide,$"column {id.TeamSide} at {x:0} (target {target:0})");return;}
         if(vlg!=null)
         {   // x = left + (width - left - right - child) * a, a = 0 / 0.5 / 1 for left / centre / right alignment (dev.3: Team Right is UpperRight,
             // so its left padding did nothing and team B stayed over the chat)

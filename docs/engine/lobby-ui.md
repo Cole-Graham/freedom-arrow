@@ -71,6 +71,21 @@ Never add a Harmony patch to `LobbyForcesSettings.Init` (0.9.7-dev.9..15 lobbies
 - The search box is made once in the page's keep layer (Mod Lobbies `Page.Keep`, Ranked `FA_RankedKeep`), so rebuilds keep its focus.
 - The Mod Lobbies left column and tabs stay in place on both tabs (before: WHO IS ONLINE dropped the left column and the tabs moved left).
 
+## Layout E (17 Dec 2026, Lateralus "queue it")
+
+Basis: code (`LobbyFrame.cs`, `LobbyCards.cs`), mock-up `work/lobby-redesign-1217/v3_E.png`; not yet seen in game.
+
+- Columns: A at -552, B at +22 (79 units apart, were 22); banner tops 118 under the top edge (Team Left / Right `padding.top`).
+- Banner: 40 units (was 68). `TeamIdentifier._title` and `_country` hidden; FA averages centred in the gradient right of the square,
+  inside the bar; the banner-to-first-slot gap set to 10 through the Container's `spacing`.
+- Slots: `SlotGap` 66 (was 40): cards 171 apart; deck dropdown still flush under the card.
+- `LobbyFrame` (every 0.25 s, moves only when more than 1 unit off): `LobbySettings` panel so the map card's left edge is at -940;
+  flag rows 12 under the map card (they leave their parent's layout group); `NetworkStatusTopPanel` (READY) under the flags, left with the map;
+  chat right edge 940, top 422; wait list right 940, 24 under the chat; LEAVE LOBBY bottom at -530. A piece inside a layout group is not moved
+  (logged). Every moved piece is put back when the player leaves the lobby (`RestoreFrame`).
+- FA version line (`conquest/VersionLabel.cs`) not drawn in a lobby (unless an update notice is showing).
+- Logs: `FREEDOM_ARROW_LOBBY_LAYOUT frame ...`, `column ... padding top`, `header gap ...`.
+
 ## Full inventory of the lobby screen (17 Dec 2026, for the redesign)
 
 Basis: game classes read from the BA 27085931 dump (field names below), textures from the AssetRipper export
