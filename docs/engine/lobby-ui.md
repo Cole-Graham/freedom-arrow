@@ -90,6 +90,13 @@ Basis: code (`LobbyCards.cs` `Style`, `BuildCard`, `Fill`, `CardPill`), mock-up 
   (`SetPlayerInfo` is a UniTask) and its own parts (level pip, Elo text, "lvl", epaulet) showed for up to 0.25 s after a slot change.
   The build-tag child scan and the deck check stay on the 0.25 s pass. A card's vanilla epaulet and rank name are re-read whenever
   the game writes its own epaulet (a card used to keep the first occupant's).
+- dev.5 fixes: the per-frame restyle runs on `Canvas.preWillRenderCanvases` (after all Update / LateUpdate and UniTask continuations,
+  before layout and drawing; no game method patched), and the card list takes every `LobbySlotView._playerInfo` (inactive ones too:
+  `FindObjectsOfType` skips inactive objects, so the card of the slot a player moved into waited up to 0.25 s) plus the wait list's
+  `_players`. Art images are placed in card coordinates (`ArtAt`; `_patchIcon` is not a child of the patch group), and the rank column is
+  reordered above both art images and below the epaulet group (`ColumnOrder`). "LV n" digits come from the text without its colour tag.
+  Observer build tag: 14 tall, 9 pt, under the rank label. The shared READY panel goes back to the top middle whenever the lobby screen
+  is not showing (another menu while in a lobby).
 - Observer card O1 (`ObsStyle`, wait list): laid out from the card's own height H: avatar H, rank column 0.66 H (epaulet, highest
   rating 12 pt, source 7 pt), name 14 pt and gold rank name 10 pt, build tag top right, darkened patch art; level, pip, Elo text,
   specs and pills hidden. The game's A / N / B view buttons, crown and kick are untouched.

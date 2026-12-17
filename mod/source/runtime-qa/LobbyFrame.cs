@@ -118,7 +118,7 @@ static partial class RankedMenu
         if(frameMoved.Count==0)return;
         foreach(var kv in frameMoved)
             try{var (rt,pos,ig)=kv.Value;if(rt==null||rt.WasCollected)continue;rt.anchoredPosition=pos;if(ig){var le=rt.GetComponent<LayoutElement>();if(le!=null)le.ignoreLayout=false;}}catch{}
-        MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_LAYOUT frame: {frameMoved.Count} pieces put back after leaving the lobby");
+        MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_LAYOUT frame: {frameMoved.Count} pieces put back (left the lobby, or another menu is open)");
         frameMoved.Clear();lobbyScreen=null;
         foreach(var k in layoutSaid.Where(k=>k.StartsWith("frame-")).ToList())layoutSaid.Remove(k);
     }

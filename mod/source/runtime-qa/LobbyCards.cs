@@ -56,7 +56,7 @@ static partial class RankedMenu
     static readonly Dictionary<string,double> fa1=new(),faT=new();static readonly Dictionary<string,int> lv1=new(),lvT=new();static string parsed1="",parsedT="";
     static float nextBoardsAsk=-100f,nextCardsPass,nextOwnLobbyCheck;static bool ownInLobby;
     static MethodInfo mLobbyClients,mSteamOfClient,mRatingOfClient;
-    static bool cardsBroken;static readonly List<TeamPanelPlayerInfo> cardList=new();static bool cardFrame;/* per-frame pass: no child scans (build tag) or deck checks */static Sprite pillSprite;static int styleLogs;
+    static bool cardsBroken;static readonly List<TeamPanelPlayerInfo> cardList=new();static bool cardFrame,frameHooked,frameHookTried;static TeamWaitPanel waitPanel;/* per-frame pass: no child scans (build tag) or deck checks */static Sprite pillSprite;static int styleLogs;
 
     public static void CardsInstall(HarmonyLib.Harmony h)
     {
@@ -105,15 +105,15 @@ static partial class RankedMenu
         // also our own lookup: on BA 27034064 ArrowQueue's InLobby depends on the same service lookup (GameServices); either one is enough
         if(!inLobby&&now>=nextOwnLobbyCheck){nextOwnLobbyCheck=now+1f;try{var l=LobbyService();ownInLobby=l!=null&&l.LobbyId!=0;}catch{ownInLobby=false;}}
         inLobby|=ownInLobby;
-        if(!inLobby){RestoreFrame();cardList.Clear();if(cards.Count>0||heads.Count>0){cards.Clear();heads.Clear();}layoutSaid.Clear();filterSaid=false;pendingCheck=null;return;}
+        if(!inLobby){RestoreFrame();cardList.Clear();waitPanel=null;if(cards.Count>0||heads.Count>0){cards.Clear();heads.Clear();}layoutSaid.Clear();filterSaid=false;pendingCheck=null;return;}
+        HookFrame();
         if(now>=nextBoardsAsk){nextBoardsAsk=now+60f;AskBoards();}
         ParseBoards();
         // every frame: the cards found by the last pass are restyled again, so the game's own parts (level pip, Elo text, "lvl", its epaulet)
         // that it puts back when a player takes or changes a slot are gone the same frame (dev.4, Lateralus 17 Dec: "removed elements ...
         // appear for half a second before they are removed"). The game fills a card asynchronously (SetPlayerInfo is a UniTask), so a hook
         // on Init would run before the fill; a per-frame check on the few cards in the lobby is cheap.
-        try{for(int i=cardList.Count-1;i>=0;i--){var cp=cardList[i];if(cp==null||cp.WasCollected){cardList.RemoveAt(i);continue;}if(cp.gameObject.activeInHierarchy){cardFrame=true;try{Card(cp);}finally{cardFrame=false;}}}}
-        catch(Exception e){cardsBroken=true;MelonLogger.Error("FREEDOM_ARROW_LOBBY_CARDS_FAILED (frame): the lobby keeps the vanilla cards from now on. "+e.Message);}
+        if(!frameHooked)FrameCards();   // fallback when the canvas event could not be joined (HookFrame)
         if(now<nextCardsPass)return;nextCardsPass=now+0.25f;
         try
         {
@@ -121,13 +121,49 @@ static partial class RankedMenu
             if(mLobbyClients.Invoke(null,null) is System.Collections.IEnumerable list)
                 foreach(var o in list)
                     if(o is ClientInfo c&&!c.IsBot&&(c.TeamSide==TeamSide.Alpha||c.TeamSide==TeamSide.Bravo))roster.Add((c.TeamSide,SteamOf(c),BaOf(c)));
-            cardList.Clear();foreach(var p in UnityEngine.Object.FindObjectsOfType<TeamPanelPlayerInfo>()){cardList.Add(p);Card(p);}
+            // dev.5 fix (Lateralus 17 Dec: "switching slots still shows the vanilla card elements for a brief moment"): FindObjectsOfType skips
+            // inactive objects, so the card of the slot a player moves into (inactive until then) waited for the next 0.25 s pass. The list now
+            // takes every slot's card, active or not, and the wait list's cards; the per-frame pass picks a card up the frame it turns on.
+            cardList.Clear();
+            foreach(var sv in UnityEngine.Object.FindObjectsOfType<LobbySlotView>()){var pi=sv?._playerInfo;if(pi!=null&&!pi.WasCollected&&!cardList.Contains(pi))cardList.Add(pi);}
+            foreach(var p in UnityEngine.Object.FindObjectsOfType<TeamPanelPlayerInfo>())if(!cardList.Contains(p))cardList.Add(p);
+            waitPanel??=UnityEngine.Object.FindObjectOfType<TeamWaitPanel>();
+            foreach(var p in cardList)Card(p);
             var tv=UnityEngine.Object.FindObjectOfType<TeamPanelView>();
             if(tv!=null){Header(tv._team1Identifier,roster);Header(tv._team2Identifier,roster);LobbyLayout(tv);}
+            else RestoreFrame();   // dev.5 (Lateralus 17 Dec): in a lobby but on another menu, the shared READY panel goes back to the top middle
             ForcesCheck();
             SyncListedMap(now);
         }
         catch(Exception e){cardsBroken=true;MelonLogger.Error("FREEDOM_ARROW_LOBBY_CARDS_FAILED: the lobby keeps the vanilla cards from now on. "+e.Message+"\n"+e.StackTrace);}
+    }
+
+    // Per-frame restyle, run from Canvas.preWillRenderCanvases: after every Update / LateUpdate and the UniTask continuations that fill a card,
+    // before the canvases are laid out and drawn, so a part the game puts back is gone in the same frame (dev.5: "is there a more direct fix").
+    static void HookFrame()
+    {
+        if(frameHookTried)return;frameHookTried=true;
+        try
+        {
+            Canvas.add_preWillRenderCanvases(Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Canvas.WillRenderCanvases>(new Action(FrameCards)));
+            frameHooked=true;MelonLogger.Msg("FREEDOM_ARROW_LOBBY_CARDS per-frame restyle on Canvas.preWillRenderCanvases (no game method patched)");
+        }
+        catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_CARDS canvas event not joined, restyling in Update instead: "+e.Message);}
+    }
+    static void FrameCards()
+    {
+        if(cardsBroken||cardList.Count==0)return;
+        try
+        {
+            if(waitPanel!=null&&!waitPanel.WasCollected)
+                foreach(var kv in waitPanel._players){var wp=kv.Value;if(wp!=null&&!wp.WasCollected&&!cardList.Contains(wp))cardList.Add(wp);}
+            for(int i=cardList.Count-1;i>=0;i--)
+            {
+                var cp=cardList[i];if(cp==null||cp.WasCollected){cardList.RemoveAt(i);continue;}
+                if(cp.gameObject.activeInHierarchy){cardFrame=true;try{Card(cp);}finally{cardFrame=false;}}
+            }
+        }
+        catch(Exception e){cardsBroken=true;MelonLogger.Error("FREEDOM_ARROW_LOBBY_CARDS_FAILED (frame): the lobby keeps the vanilla cards from now on. "+e.Message);}
     }
 
     // ---------- one card ----------
@@ -181,11 +217,8 @@ static partial class RankedMenu
         // patch art only in the main area (185..495), aspect kept, darkened (dev.4 fix, Lateralus 17 Dec: "card texture starts behind epaulet area
         // ... and wasn't darkened like in the preview ... maintain the aspect ratio")
         var patch=p._patch==null?null:Rt(p._patch.transform.parent);Place(patch,ML,ML,ML,new(ColX+ColW,0),new(CardW-ColX-ColW,CardH));
-        foreach(var img in new[]{p._patch,p._patchIcon})
-        {
-            if(img==null)continue;Place(Rt(img),ML,ML,ML,Vector2.zero,new(CardW-ColX-ColW,CardH));
-            if(!img.preserveAspect)img.preserveAspect=true;
-        }
+        foreach(var img in new[]{p._patch,p._patchIcon})ArtAt(img,rt,ColX+ColW,CardW-ColX-ColW,CardH);
+        if(!cardFrame)ColumnOrder(p,rt);
         if(p._patchIcon!=null&&p._patchIcon.color!=ArtTint)p._patchIcon.color=ArtTint;
         var name=p._playerName;Place(name.rectTransform,TL,TL,TL,new(MainX,-6),new(186,28));
         if(name.fontSize<20.5f){name.fontSize=21f;name.fontStyle|=FontStyles.Bold;name.enableAutoSizing=false;name.overflowMode=TextOverflowModes.Ellipsis;}
@@ -197,7 +230,7 @@ static partial class RankedMenu
         {   // "LV 41" in one grey (the game writes "lvl 41" with a coloured "lvl"); placed after the rank name (Fill)
             if(lv.alignment!=TextAlignmentOptions.MidlineLeft){lv.alignment=TextAlignmentOptions.MidlineLeft;lv.fontSize=12f;}
             if(lv.richText)lv.richText=false;if(lv.color!=CardGrey)lv.color=CardGrey;
-            var digits=new string((lv.text??"").Where(char.IsDigit).ToArray());var want=digits.Length>0?"LV "+digits:lv.text;
+            var digits=new string(System.Text.RegularExpressions.Regex.Replace(lv.text??"","<[^>]*>","").Where(char.IsDigit).ToArray());   /* dev.5: the colour tag's hex digits gave "LV 44241" */var want=digits.Length>0?"LV "+digits:lv.text;
             if(lv.text!=want)lv.SetText(want);
         }
         if(p._epaulet!=null){Place(Rt(p._epaulet),TL,TL,new(0.5f,1f),new(ColX+ColW/2f,-7),new(40,46));p._epaulet.preserveAspect=true;}
@@ -219,7 +252,7 @@ static partial class RankedMenu
     // ArrowQueue's build code (ArrowQueue_BuildTag, a TMP it puts after the name): Lateralus 30 Nov 19:4x "move build hash below deck nation
     // flag, and build hash didn't get its pill drawn behind it". Ours is a copy in a dark pill, top right under the flag; the original is
     // scaled to 0 (ArrowQueue keeps updating its text and position, so it is read, not moved).
-    static void BuildTag(RectTransform card,float y=-40f)
+    static void BuildTag(RectTransform card,float y=-40f,float obsX=-1f)
     {
         TextMeshProUGUI src=null;
         foreach(var t in card.GetComponentsInChildren<TextMeshProUGUI>(true))if(t.name=="ArrowQueue_BuildTag"){src=t;break;}
@@ -245,21 +278,45 @@ static partial class RankedMenu
         if(cm.Success&&ColorUtility.TryParseHtmlString(cm.Groups[1].Value,out var tc)&&lab.color!=tc)lab.color=tc;
         if(lab.text!=code)lab.SetText(code);
         var pr=pill.GetComponent<RectTransform>();float w=Mathf.Ceil(lab.GetPreferredValues(code).x)+16f;
-        if(Math.Abs(pr.sizeDelta.x-w)>0.5f)pr.sizeDelta=new Vector2(w,20);
-        if(Math.Abs(pr.anchoredPosition.y-y)>0.5f)pr.anchoredPosition=new Vector2(-6,y);
+        bool obs=obsX>=0f;float ph=obs?14f:20f,fs=obs?9f:13f;
+        if(Math.Abs(lab.fontSize-fs)>0.1f)lab.fontSize=fs;
+        if(obs)w=Mathf.Ceil(lab.GetPreferredValues(code).x)+10f;
+        if(Math.Abs(pr.sizeDelta.x-w)>0.5f||Math.Abs(pr.sizeDelta.y-ph)>0.5f)pr.sizeDelta=new Vector2(w,ph);
+        if(obs)Place(pr,TL,TL,TL,new(obsX,y),pr.sizeDelta);else Place(pr,TR,TR,TR,new(-6,y),pr.sizeDelta);
     }
     // Observer card O1 (Lateralus 17 Dec 2026, thread Lateralus UI: "users in the observer/wait list area still use the vanilla card design.
     // This area is smaller so propose a custom design for it with less information", "queue O1"; mock-up work/lobby-redesign-1217/dev4/
     // observer_cards.png). Same size as the game's wait-list card, laid out from its own height H: avatar H x H | rank column 0.66 H (epaulet,
     // highest rating, its source) | name and gold rank name; build tag top right; patch art behind the main area, darkened. No level, pip,
     // Elo text, specs or rating pills. The game's A / N / B view buttons, crown and kick are not touched.
+    // dev.5 fix (Lateralus 17 Dec: "the card texture is even further to the left now"): the silhouette (_patchIcon) is not a child of the
+    // patch group, so "left edge of its parent" put it at the card's left. Each art image is now placed in card coordinates: x from the card's
+    // left, centred on the card's height, whatever its parent is.
+    static void ArtAt(Image img,RectTransform card,float x,float w,float h)
+    {
+        if(img==null)return;var r=Rt(img);var par=r.parent as RectTransform;if(par==null)return;
+        var pl=LocalMin(par,card);float px=x-pl.x,py=card.rect.height/2f-(pl.y+par.rect.height/2f);
+        Place(r,ML,ML,ML,new(px,py),new(w,h));if(!img.preserveAspect)img.preserveAspect=true;
+    }
+    // the rank column must draw above both art images and below the epaulet: siblings under the card, by their top-level ancestor
+    static Transform TopUnder(Transform t,Transform card){while(t!=null&&t.parent!=card)t=t.parent;return t;}
+    static void ColumnOrder(TeamPanelPlayerInfo p,RectTransform rt)
+    {
+        if(!cards.TryGetValue(p.Pointer,out var c)||c.Col==null||c.Col.WasCollected)return;
+        int art=-1;foreach(var img in new[]{p._patch,p._patchIcon}){var a=TopUnder(img?.transform,rt);if(a!=null&&a!=c.Col.transform)art=Math.Max(art,a.GetSiblingIndex());}
+        var col=c.Col.transform;int ci=col.GetSiblingIndex();
+        if(art>=0&&ci<=art){col.SetSiblingIndex(art);ci=col.GetSiblingIndex();Say("colord-"+p.Pointer,$"rank column moved above the art (sibling {ci})");}
+        var ep=TopUnder(p._epaulet?.transform,rt);
+        if(ep!=null&&ep!=col&&ep.GetSiblingIndex()<ci){ep.SetSiblingIndex(ci);Say("epord","epaulet group moved above the rank column");}
+    }
     static void ObsStyle(TeamPanelPlayerInfo p,RectTransform rt,CardUi c)
     {
         float H=rt.rect.height,W=rt.rect.width;if(H<8f||W<H*2f)return;
         float cw=Mathf.Round(H*0.66f),mx=H+cw+8f,mw=W-mx-6f;
         var av=p._avatar==null?null:Rt(p._avatar.transform.parent);Place(av,TL,TL,TL,Vector2.zero,new(H,H));
         var patch=p._patch==null?null:Rt(p._patch.transform.parent);Place(patch,ML,ML,ML,new(H+cw,0),new(W-H-cw,H));
-        foreach(var img in new[]{p._patch,p._patchIcon}){if(img==null)continue;Place(Rt(img),ML,ML,ML,Vector2.zero,new(W-H-cw,H));if(!img.preserveAspect)img.preserveAspect=true;}
+        foreach(var img in new[]{p._patch,p._patchIcon})ArtAt(img,rt,H+cw,W-H-cw,H);
+        if(!cardFrame)ColumnOrder(p,rt);
         if(p._patchIcon!=null&&p._patchIcon.color!=ArtTint)p._patchIcon.color=ArtTint;
         if(c.Col!=null){var cr=c.Col.rectTransform;if((cr.anchoredPosition-new Vector2(H,0)).sqrMagnitude>0.01f||Math.Abs(cr.sizeDelta.x-cw)>0.5f||Math.Abs(cr.sizeDelta.y-H)>0.5f){cr.anchoredPosition=new Vector2(H,0);cr.sizeDelta=new Vector2(cw,H);}}
         if(p._epaulet!=null){Place(Rt(p._epaulet),TL,TL,new(0.5f,1f),new(H+cw/2f,-3),new(cw-8f,Mathf.Round(H*0.47f)));p._epaulet.preserveAspect=true;}
@@ -271,7 +328,7 @@ static partial class RankedMenu
         foreach(var g in new Component[]{p._playerLevel,p._epauletLevel,p._playerRating,p._spec1,p._spec2})if(g!=null&&g.gameObject.activeSelf)g.gameObject.SetActive(false);
         foreach(var pl in new[]{c.Src,c.P2,c.P3})if(pl?.Rt!=null&&pl.Rt.gameObject.activeSelf)pl.Rt.gameObject.SetActive(false);
         foreach(var n in new[]{c.SrcElo,c.E2,c.E3})if(n!=null&&n.gameObject.activeSelf)n.gameObject.SetActive(false);
-        if(!cardFrame)BuildTag(rt,-4f);
+        if(!cardFrame)BuildTag(rt,-H*0.48f-19f,mx);   // dev.5: under the rank label, small (it covered the A / N / B buttons top right)
     }
 
     // Decks with several allowed countries (Lateralus 30 Nov 20:5x, dev.4: "I was able to pick a US deck when restricting to only RU and
