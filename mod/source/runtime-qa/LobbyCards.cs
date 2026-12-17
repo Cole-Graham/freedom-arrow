@@ -40,9 +40,14 @@ static partial class RankedMenu
     const float CardW=495f,CardH=105f,CardAv=105f,SlotGap=66f;
     // (Lateralus 30 Nov 19:5x: "there is empty space above the deck dropdown, it should be below the deck dropdown"; 8, not more, so a
     // fifth player's dropdown still ends above LEAVE LOBBY)
-    static readonly Color Gold=new(0.839f,0.675f,0.227f),GoldText=new(0.149f,0.118f,0.031f),PillRed=new(0.839f,0.204f,0.188f),CardGrey=new(0.66f,0.67f,0.66f);
+    static readonly Color Gold=new(0.839f,0.675f,0.227f),GoldText=new(0.149f,0.118f,0.031f),PillRed=new(0.839f,0.204f,0.188f),CardGrey=new(0.66f,0.67f,0.66f),PillGrey=new(0.176f,0.184f,0.188f),ColBg=new(0.118f,0.106f,0.071f,0.94f);
+    // Card 3 (Lateralus 17 Dec 2026, thread Lateralus UI: "Card 3 design is the best by far", "remove the level pip textures", "highest rank text and
+    // highest rank pill was always the gold color", "center the text in the pills vertically", ready tick "on the end of the elo pill row", "queue it").
+    // Mock-up work/lobby-redesign-1217/card_3d.png. Card units, 495 x 105: avatar 0..105 | rank column 105..185 (epaulet, top rating, its source)
+    // | main 197..: name, rank name + level, then the BA / FA 1v1 / FA Team pill row (fixed order, the highest gold) and the ready tick at the end.
+    const float ColX=CardAv,ColW=80f,MainX=CardAv+ColW+12f;
     sealed class Pill{public RectTransform Rt;public Image Bg;public TextMeshProUGUI Label;public string Kind="";}
-    sealed class CardUi{public RectTransform Root;public Pill Src,P2,P3;public TextMeshProUGUI SrcElo,E2,E3;public Sprite VanillaEp;public string VanillaRank;public bool EpSwapped;public string State="";}
+    sealed class CardUi{public RectTransform Root;public Pill Src,P2,P3;public TextMeshProUGUI SrcElo,E2,E3,ColElo,ColSrc;public Image Col;public Sprite VanillaEp;public string VanillaRank;public bool EpSwapped;public string State="";}
     sealed class HeadUi{public RectTransform Rt;public Image Bg;public TextMeshProUGUI Avg;public Pill[] Pills;public TextMeshProUGUI[] Nums;public string State="";}
     static readonly Dictionary<IntPtr,CardUi> cards=new();
     static readonly Dictionary<IntPtr,HeadUi> heads=new();
@@ -159,23 +164,23 @@ static partial class RankedMenu
         var av=p._avatar==null?null:Rt(p._avatar.transform.parent);Place(av,TL,TL,TL,Vector2.zero,new(CardAv,CardAv));
         var patch=p._patch==null?null:Rt(p._patch.transform.parent);Place(patch,ML,ML,ML,new(CardAv,0),new(CardW-CardAv,CardH));
         if(p._patch!=null)Place(Rt(p._patch),p._patch.rectTransform.anchorMin,p._patch.rectTransform.anchorMax,p._patch.rectTransform.pivot,p._patch.rectTransform.anchoredPosition,new(CardW-CardAv,CardH));
-        if(p._patchIcon!=null){Place(Rt(p._patchIcon),ML,ML,ML,new(CardAv,0),new(CardW-CardAv,CardH));var col=p._patchIcon.color;if(col.a>0.46f){col.a=0.45f;p._patchIcon.color=col;}}
-        var name=p._playerName;Place(name.rectTransform,TL,TL,TL,new(CardAv+10,-6),new(300,28));
+        if(p._patchIcon!=null){Place(Rt(p._patchIcon),ML,ML,ML,new(CardAv,0),new(CardW-CardAv,CardH));var col=p._patchIcon.color;if(Math.Abs(col.a-0.35f)>0.01f){col.a=0.35f;p._patchIcon.color=col;}}
+        var name=p._playerName;Place(name.rectTransform,TL,TL,TL,new(MainX,-6),new(186,28));
         if(name.fontSize<20.5f){name.fontSize=21f;name.fontStyle|=FontStyles.Bold;name.enableAutoSizing=false;name.overflowMode=TextOverflowModes.Ellipsis;}
-        if(p._country!=null)Place(Rt(p._country),TR,TR,TR,new(-6,-6),new(64,30));
-        if(p._spec2!=null)Place(Rt(p._spec2),TR,TR,TR,new(-78,-8),new(28,28));
-        if(p._spec1!=null)Place(Rt(p._spec1),TR,TR,TR,new(-110,-8),new(28,28));
-        var lv=p._playerLevel;if(lv!=null){Place(lv.rectTransform,TR,TR,TR,new(-146,-12),new(90,18));if(lv.alignment!=TextAlignmentOptions.MidlineRight){lv.alignment=TextAlignmentOptions.MidlineRight;lv.color=CardGrey;lv.fontSize=12f;}}
-        if(p._epaulet!=null)Place(Rt(p._epaulet),BL,BL,BL,new(CardAv+10,30),new(20,36));
-        if(p._epauletLevel!=null)Place(Rt(p._epauletLevel),BL,BL,BL,new(CardAv+31,30),new(12,36));
-        var rk=p._playerRankName;if(rk!=null){Place(rk.rectTransform,BL,BL,BL,new(CardAv+49,36),new(200,24));if(rk.fontSize<15.5f){rk.fontSize=16f;rk.fontStyle|=FontStyles.Bold;rk.color=Color.white;rk.overflowMode=TextOverflowModes.Ellipsis;rk.enableWordWrapping=false;}}
+        if(p._country!=null)Place(Rt(p._country),TR,TR,TR,new(-6,-8),new(48,28));
+        if(p._spec2!=null)Place(Rt(p._spec2),TR,TR,TR,new(-60,-11),new(22,22));
+        if(p._spec1!=null)Place(Rt(p._spec1),TR,TR,TR,new(-86,-11),new(22,22));
+        var lv=p._playerLevel;if(lv!=null&&lv.alignment!=TextAlignmentOptions.MidlineLeft){lv.alignment=TextAlignmentOptions.MidlineLeft;lv.color=CardGrey;lv.fontSize=12f;}   // placed after the rank name (Fill)
+        if(p._epaulet!=null){Place(Rt(p._epaulet),TL,TL,new(0.5f,1f),new(ColX+ColW/2f,-7),new(40,46));p._epaulet.preserveAspect=true;}
+        if(p._epauletLevel!=null&&p._epauletLevel.gameObject.activeSelf)p._epauletLevel.gameObject.SetActive(false);   // no level pips (Lateralus)
+        var rk=p._playerRankName;if(rk!=null){Place(rk.rectTransform,TL,TL,TL,new(MainX,-37),new(200,22));if(rk.fontSize>15.5f||rk.color!=Gold){rk.fontSize=15f;rk.fontStyle|=FontStyles.Bold;rk.color=Gold;rk.overflowMode=TextOverflowModes.Ellipsis;rk.enableWordWrapping=false;}}
         if(p._playerRating!=null&&p._playerRating.gameObject.activeSelf)p._playerRating.gameObject.SetActive(false);   // the numbers are ours
         if(p._readyIndicator!=null)
         {   // the game's tick: grey, green when ready. Not in ranked lobbies, which launch on their own (Lateralus 1 Dec 09:4x: "Ranked lobbies
             // don't need the ready buttons since the game launches automatically"; RankedLobby.cs already hides _readyButton there)
             var ri=p._readyIndicator.gameObject;
             if(InRankedLobby){if(ri.activeSelf)ri.SetActive(false);}
-            else Place(p._readyIndicator.GetComponent<RectTransform>(),BR,BR,BR,new(-8,8),new(32,32));
+            else Place(p._readyIndicator.GetComponent<RectTransform>(),BR,BR,BR,new(-8,13),new(22,22));   // end of the pill row
         }
         if(p._decksDropdown!=null){var dd=Rt(p._decksDropdown);if(dd!=null&&Math.Abs(dd.anchoredPosition.y)>0.01f)dd.anchoredPosition=new Vector2(dd.anchoredPosition.x,0);}   // flush under the card
         BuildTag(rt);
@@ -390,6 +395,21 @@ static partial class RankedMenu
         var c=new CardUi{Root=rt,Src=MakePill(rt,font),P2=MakePill(rt,font),P3=MakePill(rt,font),
             SrcElo=CardText(rt,"FA_Num",font,16f,Color.white,true),E2=CardText(rt,"FA_Num",font,16f,Color.white,true),E3=CardText(rt,"FA_Num",font,16f,Color.white,true)};
         try{c.VanillaEp=p._epaulet?.sprite;c.VanillaRank=p._playerRankName?.text;}catch{}
+        // rank column: a dark panel drawn with the patch (last child of the patch group, so the game's epaulet and our texts sit above it)
+        var pg=p._patch==null?null:p._patch.transform.parent;
+        if(pg!=null)
+        {
+            for(int i=pg.childCount-1;i>=0;i--)if(pg.GetChild(i).name=="FA_RankCol")UnityEngine.Object.Destroy(pg.GetChild(i).gameObject);
+            var col=new GameObject("FA_RankCol").AddComponent<Image>();col.rectTransform.SetParent(pg,false);col.raycastTarget=false;col.color=ColBg;
+            col.gameObject.AddComponent<LayoutElement>().ignoreLayout=true;var cr=col.rectTransform;cr.anchorMin=cr.anchorMax=ML;cr.pivot=ML;cr.anchoredPosition=Vector2.zero;cr.sizeDelta=new Vector2(ColW,CardH);
+            col.transform.SetAsLastSibling();c.Col=col;
+        }
+        c.ColElo=CardText(rt,"FA_Num",font,22f,Color.white,true);c.ColElo.alignment=TextAlignmentOptions.Center;
+        c.ColElo.rectTransform.pivot=new Vector2(0.5f,0.5f);c.ColElo.rectTransform.anchoredPosition=new Vector2(ColX+ColW/2f,39);c.ColElo.rectTransform.sizeDelta=new Vector2(ColW,26);
+        c.ColSrc=CardText(rt,"FA_Num",font,11f,Gold,true);c.ColSrc.alignment=TextAlignmentOptions.Center;
+        c.ColSrc.rectTransform.pivot=new Vector2(0.5f,0.5f);c.ColSrc.rectTransform.anchoredPosition=new Vector2(ColX+ColW/2f,17);c.ColSrc.rectTransform.sizeDelta=new Vector2(ColW,16);
+        foreach(var t in new[]{c.SrcElo,c.E2,c.E3})t.fontSize=13f;
+        foreach(var pl in new[]{c.Src,c.P2,c.P3})pl.Label.fontSize=10.5f;
         return c;
     }
     static readonly string[] EpSets={"Epaulet_USA_base_","Epaulet_USA_","Epaulet_RUS_base_","Epaulet_RUS_"};
@@ -429,23 +449,40 @@ static partial class RankedMenu
             {
                 c.EpSwapped=false;
                 if(p._epaulet!=null&&c.VanillaEp!=null)p._epaulet.sprite=c.VanillaEp;
-                if(p._epauletLevel!=null)p._epauletLevel.gameObject.SetActive(true);
                 if(p._playerRankName!=null&&c.VanillaRank!=null)p._playerRankName.SetText(c.VanillaRank);
             }
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_LOBBY_CARDS epaulet: "+e.Message);}
-        // middle line: rank name, then the source pill and that Elo (y 36..60 from the bottom)
-        float rx=CardAv+49f,rw=0;
-        try{if(p._playerRankName!=null)rw=Mathf.Min(200f,Mathf.Ceil(p._playerRankName.GetPreferredValues(p._playerRankName.text??"").x));}catch{}
-        float x=rx+rw+8f;
-        x+=SetPill(c.Src,src,new Vector2(x,37),true)+6f;
-        SetNum(c.SrcElo,Num(topElo),new Vector2(x,37),true);
-        // bottom line: the other two ratings (y 6..28)
-        var rest=new List<(string kind,double? v)>();
-        if(src!="BA")rest.Add(("BA",ba>0?ba:null));if(src!="FA 1v1")rest.Add(("FA 1v1",f1));if(src!="FA Team")rest.Add(("FA Team",ft));
-        x=CardAv+10f;
-        x+=SetPill(c.P2,rest[0].kind,new Vector2(x,7),true)+6f;x+=SetNum(c.E2,Num(rest[0].v),new Vector2(x,7),true)+14f;
-        x+=SetPill(c.P3,rest[1].kind,new Vector2(x,7),true)+6f;SetNum(c.E3,Num(rest[1].v),new Vector2(x,7),true);
+        // rank name (gold) and the game's level text right after it
+        float rw=0;try{if(p._playerRankName!=null)rw=Mathf.Min(200f,Mathf.Ceil(p._playerRankName.GetPreferredValues(p._playerRankName.text??"").x));}catch{}
+        if(p._playerLevel!=null)Place(p._playerLevel.rectTransform,TL,TL,TL,new(MainX+rw+10f,-39),new(70,18));
+        // rank column: the highest rank's rating and its source, gold label
+        if(c.ColElo!=null){var t=Num(topElo);if(c.ColElo.text!=t)c.ColElo.SetText(t);}
+        if(c.ColSrc!=null){var t=src.ToUpperInvariant();if(c.ColSrc.text!=t)c.ColSrc.SetText(t);}
+        // pill row: BA, FA 1v1, FA Team in that order; the highest always gold with a white number, the others grey (y 13..33 from the bottom)
+        var row=new (string kind,double? v)[]{("BA",ba>0?ba:null),("FA 1v1",f1),("FA Team",ft)};
+        var pills=new[]{c.Src,c.P2,c.P3};var nums=new[]{c.SrcElo,c.E2,c.E3};
+        float x=MainX,gapIn=4f,gapOut=9f;
+        for(int i=0;i<3;i++)
+        {
+            bool on=row[i].kind==src;
+            x+=CardPill(pills[i],row[i].kind,on,new Vector2(x,13))+gapIn;
+            var n=nums[i];n.color=on?Color.white:CardGrey;n.fontStyle=on?FontStyles.Bold:FontStyles.Normal;
+            x+=SetNum(n,Num(row[i].v),new Vector2(x,12),true)+gapOut;
+        }
+        if(x-gapOut>CardW-8f-22f-6f&&layoutSaid.Add("card-wide"))MelonLogger.Warning($"FREEDOM_ARROW_LOBBY_CARDS pill row ends at {x-gapOut:0}, past the ready tick ({CardW-30f:0})");
+    }
+    // a card pill: 20 tall, text centred both ways; the highest rank gold, the others grey
+    static float CardPill(Pill p,string kind,bool on,Vector2 pos)
+    {
+        if(p.Rt==null||p.Rt.WasCollected)return 0;
+        if(!p.Rt.gameObject.activeSelf)p.Rt.gameObject.SetActive(true);
+        var key=kind+(on?"*":"");
+        if(p.Kind!=key){p.Kind=key;p.Label.text=kind;p.Bg.color=on?Gold:PillGrey;p.Label.color=on?GoldText:new Color(0.9f,0.9f,0.9f);p.Label.alignment=TextAlignmentOptions.Center;}
+        float w=Mathf.Ceil(p.Label.GetPreferredValues(kind).x)+12f;
+        if(Math.Abs(p.Rt.sizeDelta.x-w)>0.5f||Math.Abs(p.Rt.sizeDelta.y-20f)>0.5f)p.Rt.sizeDelta=new Vector2(w,20);
+        if((p.Rt.anchoredPosition-pos).sqrMagnitude>0.01f)p.Rt.anchoredPosition=pos;
+        return w;
     }
 
     // ---------- team header: the three averages inside the blue / red banner (Lateralus 30 Nov 18:0x sketch) ----------

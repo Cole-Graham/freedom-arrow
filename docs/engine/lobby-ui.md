@@ -71,6 +71,19 @@ Never add a Harmony patch to `LobbyForcesSettings.Init` (0.9.7-dev.9..15 lobbies
 - The search box is made once in the page's keep layer (Mod Lobbies `Page.Keep`, Ranked `FA_RankedKeep`), so rebuilds keep its focus.
 - The Mod Lobbies left column and tabs stay in place on both tabs (before: WHO IS ONLINE dropped the left column and the tabs moved left).
 
+## Player card 3 (17 Dec 2026, Lateralus "queue it")
+
+Basis: code (`LobbyCards.cs` `Style`, `BuildCard`, `Fill`, `CardPill`), mock-up `work/lobby-redesign-1217/card_3d.png`; not yet seen in game.
+
+- Card stays 495 x 105. Avatar 0..105; rank column 105..185 (`FA_RankCol`, a dark panel added as the last child of the patch group so
+  the game's epaulet draws above it): the game's `_epaulet` (46 tall, centred; FA rank swaps the sprite as before), the highest rank's
+  rating (22 pt) and its source label (BA / FA 1V1 / FA TEAM, gold). `_epauletLevel` (level pip) hidden.
+- Main area from 197: `_playerName` (186 wide, ellipsis), `_playerRankName` gold under it, `_playerLevel` right after the rank name;
+  spec icons and `_country` flag top-right, FA build tag under the flag; patch art at 35 % alpha.
+- Pill row (y 13..33): BA, FA 1v1, FA Team in fixed order; the highest rank's pill is always gold with a bold white number, the others
+  grey with grey numbers; text centred in the 20-unit pills. `_readyIndicator` 22 x 22 at the row's right end.
+- A row wider than the space before the tick logs `FREEDOM_ARROW_LOBBY_CARDS pill row ends at ...` once.
+
 ## Layout E (17 Dec 2026, Lateralus "queue it")
 
 Basis: code (`LobbyFrame.cs`, `LobbyCards.cs`), mock-up `work/lobby-redesign-1217/v3_E.png`; not yet seen in game.
