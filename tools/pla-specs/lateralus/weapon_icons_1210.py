@@ -1,13 +1,8 @@
-"""Weapon icon design rules, checked on every build (Lateralus 10 Dec 2026 16:0x, thread Lateralus: "make a note to always face icons in the
-right orientation", "make a note that this is a design requirement for all weapon icons"). docs/engine/weapon-hud-icons.md has the why.
-For every FA_ address the final tables use as a weapon HUDIcon or an option OptionPicture:
-- the files exist in mod/source/runtime-qa/icons and the name starts FA_PLA_ (ChinaUi only loads FA_PLA_*; FA_US_WP_* never showed);
-- there is a separate _OUTLINE file of the same size;
-- the fill file is a solid pale silhouette (opaque pixels average above 220 in RGB), so a weapon that is ON shows filled white;
-- the fill and outline face opposite ways (the fill's shape matches the mirrored outline better than the outline itself): the game mirrors
-  outline images and draws fills as they are, so fill = muzzle right, outline = muzzle left;
-- the canvas is 2.6:1 (936x360 or 234x90), the slot's own ratio.
-Which way is "right" overall cannot be read from pixels; check a new icon in the Arsenal weapon list, the loadout list and the battle card."""
+"""Check the source pairs and their destinations. See docs/engine/weapon-hud-icons.md.
+The original FA fills point right and the outlines left. The weapon list mirrors BOTH.
+ChinaUi compensates at decode time, using the same reviewed set checked here.
+"""
+import hashlib
 from pathlib import Path
 from PIL import Image
 ICONS = Path(__file__).resolve().parents[3] / 'mod/source/runtime-qa/icons'
@@ -23,15 +18,48 @@ def _iou(x, y):
     return inter / max(1, union)
 
 def check(t, ok):
-    used = {r.get('HUDIcon') for r in t['WeaponsJson'].values() if isinstance(r, dict)} | \
-           {r.get('OptionPicture') for r in t['OptionsJson'].values() if isinstance(r, dict)}
-    used = sorted(a for a in used if isinstance(a, str) and a.startswith('FA_') and a not in SKIP)
+    from mtl30_1208 import ICON, LOADOUT
+    hud = {r.get('HUDIcon') for r in t['WeaponsJson'].values() if isinstance(r, dict)}
+    options = {r.get('OptionPicture') for r in t['OptionsJson'].values() if isinstance(r, dict)}
+    reviewed = {}
+    for line in (ICONS.parent / 'InfantryIcons.txt').read_text().splitlines():
+        name, fill, outline = line.split()
+        reviewed[name] = (fill, outline)
+    # Follow actual squad assignments, including replacements. Keep unassigned
+    # FA_PLA_WP_ reserves covered as well. The dazzler is vehicle-only.
+    units = {k for k, u in t['Units'].items() if u and u.get('Type') == 2}
+    weapons = set()
+    for table, fields in [('SquadMembersJson', ('PrimaryWeaponId', 'SpecialWeaponId')),
+                          ('SquadWeaponsJson', ('WeaponId',))]:
+        for row in t[table].values():
+            if row:
+                units.add(row['UnitId'])
+                weapons.update(row[f] for f in fields if row.get(f))
+    weapons.update(r['WeaponId'] for r in t['WeaponAmmunitionsJson'].values() if r and r['UnitId'] in units)
+    wp = {k for k in hud if k and k.startswith('FA_PLA_WP_') and k != 'FA_PLA_WP_LSDW_DAZZLER'}
+    for wid in weapons:
+        picture = t['WeaponsJson'][wid].get('HUDIcon') or ''
+        if picture.startswith('FA_'):
+            wp.add(picture)
+    ok(wp == set(reviewed), ('review infantry icon facing', sorted(wp ^ reviewed.keys())))
+    ok(ICON in hud and LOADOUT in options and LOADOUT not in hud and not wp.intersection(options),
+       'separate infantry loadout art from mirrored weapon-list addresses')
+    for option in t['OptionsJson'].values():
+        if not option or not (option.get('OptionPicture') or '').startswith('FA_'):
+            continue
+        mod = t['ModificationsJson'].get(option['ModificationId']) or {}
+        if mod.get('UnitId') in units or option.get('ReplaceUnitId') in units:
+            ok(option['OptionPicture'] == LOADOUT, ('unreviewed infantry loadout', option['Id']))
+    used = sorted(a for a in hud | options if isinstance(a, str) and a.startswith('FA_') and a not in (SKIP | {LOADOUT}))
     for a in used:
         f, o = ICONS / f'{a}.png', ICONS / f'{a}_OUTLINE.png'
         ok(a.startswith('FA_PLA_') and f.is_file() and o.is_file(), f'weapon icon {a}: FA_PLA_ name with fill and outline files')
         if not (f.is_file() and o.is_file()): continue
         fi, oi = Image.open(f).convert('RGBA'), Image.open(o).convert('RGBA')
         ok(fi.size == oi.size and abs(fi.width / fi.height - 2.6) < 0.03, f'weapon icon {a}: fill and outline same size, 2.6:1 canvas')
+        if a in reviewed:
+            shapes = tuple(hashlib.sha256(im.getchannel('A').tobytes()).hexdigest()[:16] for im in (fi, oi))
+            ok(shapes == reviewed[a], f'{a}: shape changed. Check both states facing right before updating InfantryIcons.txt')
         px = [p for p in fi.getdata() if p[3] > 200]
         ok(px and sum(p[0] + p[1] + p[2] for p in px) / (3 * len(px)) > 220, f'weapon icon {a}: fill is a solid pale silhouette')
         if fi.size == oi.size:

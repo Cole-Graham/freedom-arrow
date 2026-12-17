@@ -1,3 +1,5 @@
+using HarmonyLib;
+using Il2CppBrokenArrow.DataBase.Models;
 using MelonLoader;
 using UnityEngine;
 using Il2CppDefaultEcs;
@@ -13,7 +15,7 @@ using Il2CppNetworkCommon.Enums;
 namespace FreedomArrow.Conquest;
 // 0.6 dev.7 (Osama, 7 November 2026): pilot rescue. A plane shot down nearer an enemy spawn always ejects its pilot;
 // a plane that comes down nearer its own team's spawn, or runs out of fuel, ejects nobody (dev.8: nor before any zone is captured). The pilot pays out through
-// the game's own back-to-base refund; pilot prices are 100 (fighter pilot and crew) and 120 (bomber crew) in the tables.
+// the game's own back-to-base refund; the table cost is zero so ejected crews add no second loss.
 // Read from the game code (GameAssembly 6000.3.24f1): UnitDeathSystem.TrySpawnPilot (RVA 0x7B1C80) spawns the pilot for
 // planes inside the map when Random x 100 <= PlanesConfig.DeathChance; fuel-out deaths use FuelOutChance instead.
 // The refund (RefundSystem.RefundUnit, RVA 0x6DBEC0) starts from the unit's Cost. Halves come from the map's spawn points,
@@ -35,9 +37,19 @@ public sealed partial class Prototype
     static readonly HashSet<int> NoPilotDrones=new(){969,1253,1307};
     static void InstallPilotRescue()
     {
+        // Table costs are zero even when the custom ejection rules are disabled.
+        try
+        {
+            var method=AccessTools.Method(typeof(RefundSystem),nameof(RefundSystem.RefundUnit))
+                ??throw new MissingMethodException("RefundSystem.RefundUnit");
+            instance!.HarmonyInstance.Patch(method,
+                prefix:new HarmonyMethod(typeof(Prototype),nameof(PilotRefundBefore)),
+                finalizer:new HarmonyMethod(typeof(Prototype),nameof(PilotRefundFinally)));
+            MelonLogger.Msg("FREEDOM_ARROW_PILOT_RESCUE RefundSystem.RefundUnit installed for zero-cost crews");
+        }
+        catch(Exception ex){DisablePilotRefund(ex);}
         if(!config.PilotRescue){MelonLogger.Msg("FREEDOM_ARROW_PILOT_RESCUE off in settings.json");return;}
         Patch(typeof(UnitDeathSystem),"TrySpawnPilot",nameof(PilotBefore),null);
-        Patch(typeof(RefundSystem),"RefundUnit",null,nameof(PilotRefundAfter));
         MelonLogger.Msg("FREEDOM_ARROW_PILOT_RESCUE installed: enemy half always ejects, own half and fuel-out eject nobody");
     }
     public static bool PilotBefore(UnitDeathSystem __instance,in Entity __0,IPlayerInfo __1,bool __2)
@@ -118,19 +130,50 @@ public sealed partial class Prototype
         }
         return (own,enemy);
     }
-    public static void PilotRefundAfter(in Entity __0,bool __1,float __result)
+    // Only this entity sees the refund basis during the native call. Its shared template stays at zero.
+    sealed class PilotRefund { public Entity Crew; public Units Original, Copy; }
+    static bool pilotRefundOff;
+    static int pilotRefundLogs;
+    static void DisablePilotRefund(Exception ex)
     {
-        if(pilotOff||__1)return;
+        if(pilotRefundOff)return;
+        pilotRefundOff=true;
+        MelonLogger.Error("FREEDOM_ARROW_PILOT_RESCUE RefundSystem.RefundUnit disabled: "+ex.Message);
+    }
+    static void PilotRefundBefore(in Entity __0,out PilotRefund __state)
+    {
+        __state=null;
+        if(pilotRefundOff)return;
         try
         {
             var e=__0;
             if(!e.IsAlive||!e.Has<UnitComponent>())return;
-            var unit=NativeEcs.Read<UnitComponent>(e).UnitData;
-            if(unit==null||!PilotUnits.Contains(unit.Id))return;
-            MelonLogger.Msg($"FREEDOM_ARROW_PILOT_RESCUE refund {unit.Name} (unit {unit.Id}, cost {unit.Cost}): {__result:0.##} points");
-            if(stateFile!=null)StateLine("pilot_refund",new{unit.Id,unit.Name,unit.Cost,refund=__result});
+            var component=NativeEcs.Read<UnitComponent>(e);
+            var unit=component?.UnitData;
+            if(unit==null||unit.Cost!=0||!PilotUnits.Contains(unit.Id))return;
+            var copy=unit.MemberwiseClone().Cast<Units>();
+            copy.Cost=unit.Id is 324 or 327 ? 120 : 100;
+            __state=new PilotRefund{Crew=e,Original=unit,Copy=copy};
+            if(!NativeEcs.SwapCrewData(e,unit,copy))__state=null;
         }
-        catch(Exception ex){MelonLogger.Error("FREEDOM_ARROW_PILOT_RESCUE refund log failed: "+ex.Message);}
+        catch(Exception ex){DisablePilotRefund(ex);}
+    }
+    static Exception PilotRefundFinally(bool __1,float __result,Exception __exception,PilotRefund __state)
+    {
+        if(__state==null)return __exception;
+        try
+        {
+            var e=__state.Crew;
+            if(e.IsAlive&&e.Has<UnitComponent>())NativeEcs.SwapCrewData(e,__state.Copy,__state.Original);
+            if(__exception!=null){DisablePilotRefund(__exception);return __exception;}
+            var unit=__state.Original;
+            int basis=__state.Copy.Cost;
+            if(++pilotRefundLogs<=MaxPilotLog)
+                MelonLogger.Msg($"FREEDOM_ARROW_PILOT_RESCUE RefundSystem.RefundUnit id={unit.Id} preview={__1} basis={basis} cost={unit.Cost} refund={__result:0.##}");
+            if(!__1&&stateFile!=null)StateLine("pilot_refund",new{unit.Id,unit.Name,unit.Cost,basis,refund=__result});
+        }
+        catch(Exception ex){DisablePilotRefund(ex);}
+        return __exception;
     }
     static void PilotLine(string rule,string plane,TeamSide side,Vector3 pos,float? own,float? enemy)
     {

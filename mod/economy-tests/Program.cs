@@ -4,6 +4,36 @@ int checks = 0;
 void Check(bool yes, string why) { if (!yes) throw new Exception(why); checks++; }
 void Throws(Action action, string why)
 { try { action(); } catch { checks++; return; } throw new Exception("Expected rejection: " + why); }
+// BA 27085931. Heights above sampled terrain, in world units.
+foreach (var (low, over, start, flight) in new[] {
+    (false,false,800f,400f), (true,false,200f,100f),
+    (false,true,1190f,595f), (true,true,695f,100f) })
+foreach (float ground in new[] { -12f, 0f, 73.25f, 501.8f })
+{
+    bool Fix(float y, out float result) => FreedomArrow.PlaneSpawnPolicy.TryHeight(
+        ground,100,400,low,over,0.65f,y,out result);
+    Check(Fix(ground+start,out float target) && target==ground+flight, "single preset height");
+    Check(!Fix(target,out var again) && again==target, "no second correction");
+    Check(!Fix(ground+start+1,out var other) && other==ground+start+1, "preserve custom height");
+}
+Check(FreedomArrow.PlaneSpawnPolicy.TryHeight(5,80,320,false,true,0.5f,885,out var h) && h==445,
+    "read config and override ratio");
+Check(!FreedomArrow.PlaneSpawnPolicy.TryHeight(0,100,400,false,true,float.NaN,800,out _), "invalid ratio");
+Check(!FreedomArrow.PlaneSpawnPolicy.TryHeight(float.NaN,100,400,false,false,0,800,out _), "invalid ground");
+Check(!FreedomArrow.PlaneSpawnPolicy.TryHeight(0,100,400,false,false,0,float.NaN,out _), "invalid simulation");
+// Jelgavas Pils 1v1 Bravo, fight 10181172. Both samples pass the horizontal
+// distance and rotated box checks, but lie beyond the visible ellipse.
+Check(CaptureEllipse.TryCreate(true,1200,500,0.704633832,0.7095711,out var bravo), "Bravo is an oval");
+Check(bravo.Outside(7228-7404.535,4497-5062.91455), "exclude Force Recon at 154 s");
+Check(bravo.Outside(7226-7404.535,4492-5062.91455), "exclude Force Recon at 169 s");
+Check(!bravo.Outside(0,0) && !bravo.Outside(0,590) && bravo.Outside(260,0), "Bravo yaw and center");
+Check(!CaptureEllipse.TryCreate(false,1200,500,0,1,out _), "leave rectangles alone");
+Check(!CaptureEllipse.TryCreate(true,500,500,0,1,out _), "leave true circles alone");
+Check(!CaptureEllipse.TryCreate(true,0,500,0,1,out _) && !CaptureEllipse.TryCreate(true,500,600,0,0,out _), "invalid geometry");
+Check(CaptureEllipse.TryCreate(true,250,500,0,1,out var tall), "long Z axis");
+Check(!tall.Outside(75,200) && !tall.Outside(-75,-200) && tall.Outside(76,200), "keep outline, reject beyond");
+Check(CaptureEllipse.TryCreate(true,1200,500,Math.Sin(Math.PI/8),Math.Cos(Math.PI/8),out var tilted)
+    && !tilted.Outside(400,-400) && tilted.Outside(400,400), "yaw direction");
 Check(Math.Abs(EconomyWindow.PerSecond(200)*60-200)<0.0001, "minute/second conversion");
 foreach (float bad in new[]{float.NaN,float.PositiveInfinity,float.NegativeInfinity,-1,0,5001})
     Throws(()=>EconomyWindow.PerSecond(bad), "invalid configured income");
@@ -92,6 +122,11 @@ Check(Settings.ShownElapsed(60,60,0)==0&&Settings.ShownElapsed(60,60,30)==30&&Se
 Check(fa.OnlineDeploySeconds==180,"online deployment 3 minutes");
 Check(Settings.NextTickLabel(2)=="+2"&&Settings.NextTickLabel(0)=="","next tick label");
 var faWin=new Ledger(fa,cv,2700);var faAll=cvIds.Select(i=>new Zone(i,1,false)).ToList();
+for(int t=0;t<=150;t+=30)faWin.Advance(t,faAll);
+Check(!faWin.Finished&&faWin.Bravo==0,"holding every zone past 120 seconds does not end the opening round");
+var faDraw=new Ledger(fa,cv,2700);
+for(int t=0;t<=2700;t+=30)faDraw.Advance(t,Array.Empty<Zone>());
+Check(faDraw.Finished&&faDraw.TimeUp&&faDraw.TimeWinner==null,"a tied timeout ends in a draw");
 for(int t=300;t<=510;t+=30)faWin.Advance(t,faAll);Check(faWin.Bravo==272&&!faWin.ReachedScoreLimit,"272 of 300 does not end the match");
 faWin.Advance(540,faAll);Check(faWin.Bravo==306&&faWin.ReachedScoreLimit&&faWin.ScoreLimitWinner==1&&faWin.Finished,"300 ends the match at 9:00 at the fastest");
 Check(fa.ResolveMap(Settings.OnlineUnknownMap,cvIds)==cv&&fa.ResolveMap(Settings.OnlineUnknownMap,cvIds.Skip(1))==Settings.OnlineUnknownMap&&fa.ResolveMap("other map",cvIds)=="other map","2v2 Dead Center map resolution");

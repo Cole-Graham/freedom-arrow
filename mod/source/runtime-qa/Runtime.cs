@@ -9,7 +9,7 @@ using MelonLoader;
 using MelonLoader.Utils;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(FreedomArrow.Runtime), "Freedom Arrow", "0.9.14-dev.2", "Freedom Arrow development")]
+[assembly: MelonInfo(typeof(FreedomArrow.Runtime), "Freedom Arrow", "0.9.14-rc.1", "Freedom Arrow development")]
 [assembly: MelonGame(null, null)]
 [assembly: HarmonyDontPatchAll]
 namespace FreedomArrow;
@@ -231,13 +231,15 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LOS_PICKER_FAILED: not installed; the native stealth slider is used. "+e.Message); }
         try { HeliRange.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_HELI_RANGE_FAILED: not installed. "+e.Message); }
-        // SupplyCard (IFV supply start/capacity text) OFF since 9 Dec 2026 with the IFV supply system; saved on codex/batch/lateralus/ifv-supply.
+        try { SupplyCard.Install(HarmonyInstance); }   // 3 Dec 2026 (Lateralus): card shows the IFV supply starting amount, tooltip start/capacity
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SUPPLY_CARD_FAILED: UnitInfoCard.SetUnitAbilities not patched. Card shows the capacity. "+e.Message); }
         try { ShotReloadRow.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SHOT_RELOAD_FAILED: not installed; no Shot Reload line. "+e.Message); }
         try { ArmorHeatText.Install(HarmonyInstance); }   // Lateralus 8 Dec 2026: armour tooltip reads 'HEAT armor'
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_ARMOR_HEAT_TEXT_FAILED: " + e.Message); }
         try { HeliRangeCard.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_HELI_CARD_FAILED: not installed. "+e.Message); }
+        AmmoTraitDisplay.Install(HarmonyInstance);
         LauncherClassCard.Install(HarmonyInstance);   // logs its own failure
         UnitLabels.Install(HarmonyInstance,Root);   // Osama 3 Dec 2026: yellow NEW tag on new units' cards (UnitLabels.cs); logs its own failure
         try { HeliRangeReticle.Install(HarmonyInstance); }
@@ -250,12 +252,14 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_PLANE_RESUPPLY_COST_FAILED: not installed; the line stays visible. "+e.Message); }
         try { BurstDamageRow.Install(HarmonyInstance); }   // Lateralus 8 Dec 2026: 'Burst Damage' on SPAAG-list weapons
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_BURST_DAMAGE_FAILED: not installed. " + e.Message); }
+        WeaponFlightCard.Install(HarmonyInstance);
         try { ModLobbyNoGroup.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MOD_LOBBY_NO_GROUP_FAILED: not installed; the Mod Lobbies page keeps group and search. "+e.Message); }
         try { SmokeGroundFire.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SMOKE_GROUND_FAILED: not installed; Fire at position still shoots through smoke. "+e.Message); }
         try { MissileHitChance.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MISSILE_CHANCE_FAILED: not installed; vanilla missile hit chance. "+e.Message); }
+        LrSamPreset.Install(HarmonyInstance);
         try { MissilePerf.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MISSILE_END_FAILED: not installed; missile results use the 0.2 s rules only. "+e.Message); }
         try { NlosTrait.Install(HarmonyInstance,Root); }
@@ -294,6 +298,7 @@ public class Runtime : MelonMod
         catch (Exception ex) { MelonLogger.Error("FREEDOM_ARROW_SKIN_DONORS not installed: " + ex.Message); }
         try { Dazzler.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_DAZZLER_FAILED: not installed; ZTZ-99A APS is a vanilla point-blank APS. "+e.Message); }
+        PlaneSpawnAltitude.Install(HarmonyInstance);
         try { PlaneSale.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_PLANE_SALE_FAILED: not installed; native refunds. "+e.Message); }
         try { KdIncomeHud.Install(HarmonyInstance); } catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_KD_HUD_FAILED install: " + e.Message); }
@@ -409,6 +414,7 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LANG_NAMES_FAILED: not installed; bilingual names show both languages. "+e.Message); }
         try { Type100ShopFix.Install(HarmonyInstance); }   // focolate 26 Nov 2026, Osama "Definitely port it": Type 100 CSV transport loadouts redeploy
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_TYPE100_SHOP_FIX_FAILED: not installed; Type 100 swap loadouts can stop deploying. "+e.Message); }
+        try { TargetSearchGuard.Install(HarmonyInstance); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_TARGET_GUARD install: " + e.Message); }   // Lateralus 13 Dec 2026: a unit without TurretComponent froze its owner (ZBD-86G, Jelgavas Pils)
         try { InfantryGuard.Install(HarmonyInstance); }   // Osama 29 Nov 2026: a squad with a bad soldier handle stopped the whole sim (Cold Harbor); skip + log
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_INFANTRY_GUARD_FAILED: not installed; a bad infantry squad can still stop the simulation. "+e.Message); }
         try { HangarIndoors.Install(HarmonyInstance); }   // Osama 27 Nov 2026: "Basic Hangar Indoors" hangar option (default), every unit on the plane spot

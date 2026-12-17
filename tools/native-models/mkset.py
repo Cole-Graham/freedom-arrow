@@ -4,12 +4,13 @@
 Usage: mkset.py SET   (PLA = the PLA units; USRU = every other non-ROC FA model; PLA2/USRU2 = their animated models, built static). Input: pla-units.json from survey.py."""
 import json,os,re,glob,sys
 SET=sys.argv[1].upper();low=SET.lower()
-H=os.path.expanduser('~/ba-native');S=os.path.expanduser('~/.steam/steam/steamapps/common/broken_arrow/UserData/FAModels/')
+H=os.environ.get('FA_NATIVE_HOME') or os.path.expanduser('~/ba-native');   # FA_NATIVE_HOME: a test copy (13 Dec Armory split test)
+S=os.path.expanduser('~/.steam/steam/steamapps/common/broken_arrow/UserData/FAModels/')
 A=H+'/rip-all/ExportedProject/Assets';D=H+'/in/'+low;os.makedirs(D,exist_ok=True)
 plain=lambda u:u['bones']==['root'] and '_faa_' not in json.dumps(u['entry']) and not u['entry'].get('variants')
 # PLA2/USRU2 (9 Dec, Osama: "Just build it and ignore the animations"): the models with moving parts, built static (flat=True).
 # Models with loadout variants stay on FAModels: a native model has no per-option swap.
-ANIM=SET.endswith('2');pla=SET.startswith('PLA')
+ANIM=SET.endswith('2');pla=SET.startswith('PLA')   # 13 Dec (Lateralus 0.9.13b): PLA2/USRU2 no longer flat: parts go on their bones (BuildRocNative.AttachToBones)
 pick=(lambda u:not plain(u) and not u['entry'].get('variants')) if ANIM else plain
 U=[u for u in json.load(open(H+'/pla-units.json')) if pick(u) and (u['name'].startswith('PLA ')==pla)]
 idx={}
@@ -55,12 +56,14 @@ cfg=[];miss=[]
 for u in U:
     e=u['entry'];b=find(u['body'])
     if not b:miss.append((u['name'],u['body']));continue
-    # 11 Dec 22:1x (Lateralus: Armory models "really low quality"): the FAModels Armory model ('file') is the most detailed level, above
-    # the battle model and its lighter levels, so the Armory and close-ups look as they did with FAModels (BuildRocNative.Heights).
+    # 13 Dec (Osama: "remove armory from battle lods ... don't touch the Armory models as they are displayed in the Armory"): the battle
+    # address holds only the battle model and its lighter levels. A unit with its own FAModels Armory model ('file') also gets a second,
+    # Armory-only address <address>_armory with that model alone; FANative asks for it when the menu's model builder (Armory, deck
+    # builder) loads the unit, never in battle. (11-12 Dec the Armory model was the battle address's top level, so its mesh and textures
+    # loaded in every battle: China native 10.5 GB -> 3.6 GB without it.)
     fams=[e['battle']]+e.get('lods',[]) if e.get('battle') else [e['file']]
     arm=bool(e.get('battle')) and e.get('file') and e['file']!=e['battle'] and os.path.exists(S+e['file'])
-    if arm:fams=[e['file']]+fams
-    for f in fams:
+    for f in fams+([e['file']] if arm else []):
         link(f);stem=f[:-4]
         if os.path.exists(S+stem+'.mat.json'):flat(S+stem+'.mat.json',D+'/'+stem+'.matflat.json')
 
@@ -68,8 +71,10 @@ for u in U:
         for t in {k.split('|')[0] for k in d}|(famtex(S+f) if os.path.exists(S+f) else set()):
             if t:
                 for suf in ('','_n','_mask'):link(t[:-4]+suf+'.fat')
-    cfg.append(dict(name=u['name'],unit=u['unit'],slug=slug(u['name']),address='FA/'+SET+'/'+slug(u['name']),body='Assets/Rip/'+b,fams=fams,
-        yaw=e.get('yaw',0),scale=e.get('scale',1),offset=e.get('offset',[0,0,0]),dustPoint=e.get('dustPoint',[]),turrets=[],holder=True,flat=ANIM,armory=bool(arm),keep=e.get('keep','')))
+    c=dict(name=u['name'],unit=u['unit'],slug=slug(u['name']),address='FA/'+SET+'/'+slug(u['name']),body='Assets/Rip/'+b,fams=fams,
+        yaw=e.get('yaw',0),scale=e.get('scale',1),offset=e.get('offset',[0,0,0]),dustPoint=e.get('dustPoint',[]),turrets=[],holder=True,flat=False,armory=False,keep=e.get('keep',''))
+    cfg.append(c)
+    if arm:cfg.append({**c,'slug':c['slug']+'_armory','address':c['address']+'_armory','fams':[e['file']],'armoryOnly':True})
 json.dump(dict(units=cfg),open(H+'/'+low+'-config.json','w'),indent=1)
 open(H+'/'+low+'-templates.txt','w').write('\n'.join(sorted(set(c['body'][11:] for c in cfg))))
-print(len(cfg),'units,',sum(c['armory'] for c in cfg),'with an Armory model; missing templates',miss);print(len(os.listdir(D)),'input files')
+print(sum(1 for c in cfg if not c.get('armoryOnly')),'units,',sum(1 for c in cfg if c.get('armoryOnly')),'with an Armory-only address; missing templates',miss);print(len(os.listdir(D)),'input files')

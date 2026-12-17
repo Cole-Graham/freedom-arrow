@@ -88,6 +88,9 @@ def apply(t,g,ok,rec,recheck,version):
             # ROC Marine / Marine AT: T85 -> M320 under-barrel grenade launcher (Tim Gery 10 Dec 07:0x #roc): tools/roc/marine_m320_1210.py.
             _mm=importlib.util.spec_from_file_location('roc_marine_m320',ROC.with_name('marine_m320_1210.py'));mm=importlib.util.module_from_spec(_mm);_mm.loader.exec_module(mm)
             print('ROC MARINE M320 1210',mm.apply(t,g,ok,rec))
+            # ASSC Stand-off: its 2 M203 -> the ROC M320 copy (Tim Gery 13 Dec 16:1x UTC #roc): tools/roc/assc_standoff_m320_1213.py.
+            _sm=importlib.util.spec_from_file_location('roc_assc_m320',ROC.with_name('assc_standoff_m320_1213.py'));sm_=importlib.util.module_from_spec(_sm);_sm.loader.exec_module(sm_)
+            print('ROC ASSC STAND-OFF M320 1213',sm_.apply(t,g,ok,rec))
             # CM-33 T74-primary swap (ef8ef1f4) removed: Tim Gery 10 Dec 20:5x #roc asked for T91 primary, T74 secondary again (the base priorities).
             # Guard: on the CM-33 station the T91 keeps the lower WeaponPriority (the game's active gun).
             _tw=[r for r in t['TurretWeaponsJson'].values() if r and r['TurretId']==2900030];_pr={t['WeaponsJson'][r['WeaponId']]['HUDName'].strip():r['WeaponPriority'] for r in _tw}
@@ -155,6 +158,24 @@ def apply(t,g,ok,rec,recheck,version):
             # Yongwu + Yongwu v2: 20% ECM (reused Passive IR row) in Ability2, price +45 (Tim Gery 11 Dec 08:5x #roc): tools/roc/yongwu_ecm_1211.py.
             _ye=importlib.util.spec_from_file_location('roc_yongwu_ecm',ROC.with_name('yongwu_ecm_1211.py'));ye=importlib.util.module_from_spec(_ye);_ye.loader.exec_module(ye)
             print('ROC YONGWU ECM 1211',ye.apply(t,g,ok,rec))
+            # Reserver T65K2 0.3/s (own 'T65K2 (Reserve)') and T75 (Reserve) 1/s by rate of fire (Tim Gery 13 Dec 17:4x #roc): tools/roc/reserver_1213.py.
+            _rv=importlib.util.spec_from_file_location('roc_reserver_1213',ROC.with_name('reserver_1213.py'));rv=importlib.util.module_from_spec(_rv);_rv.loader.exec_module(rv)
+            print('ROC RESERVER 1213',rv.apply(t,g,ok,rec))
+            # Reserve Marine: its own 'T74 (Reserve)', same stats (Tim Gery 13 Dec 18:1x #roc): tools/roc/reserve_marine_t74_1213.py.
+            _rm=importlib.util.spec_from_file_location('roc_reserve_marine_t74',ROC.with_name('reserve_marine_t74_1213.py'));rm=importlib.util.module_from_spec(_rm);_rm.loader.exec_module(rm)
+            print('ROC RESERVE MARINE T74 1213',rm.apply(t,g,ok,rec))
+            # T74 1.3 damage a second, rate unchanged, own ROC round (Tim Gery 13 Dec 18:13 UTC #roc): tools/roc/t74_dps_1213.py.
+            _t7=importlib.util.spec_from_file_location('roc_t74_dps',ROC.with_name('t74_dps_1213.py'));t7=importlib.util.module_from_spec(_t7);_t7.loader.exec_module(t7)
+            print('ROC T74 DPS 1213',t7.apply(t,g,ok,rec))
+            # Marine Frogmen -> Marine Frogmen LR, 100, the Fire Support squad as base, upgrade removed (Tim Gery 13 Dec 18:2x UTC #roc): tools/roc/frogmen_lr_1213.py.
+            _fl=importlib.util.spec_from_file_location('roc_frogmen_lr',ROC.with_name('frogmen_lr_1213.py'));fl=importlib.util.module_from_spec(_fl);_fl.loader.exec_module(fl)
+            print('ROC FROGMEN LR 1213',fl.apply(t,g,ok,rec))
+            # Deck card limits: Marine 6, CM-12 4, MTWV 6, HEMTT 2, Mirage 2000-5 2, F-CK-1 A MLU 3 (Tim Gery 13 Dec 18:33 UTC #roc): tools/roc/card_limits_1213.py.
+            _cl=importlib.util.spec_from_file_location('roc_card_limits',ROC.with_name('card_limits_1213.py'));cl=importlib.util.module_from_spec(_cl);_cl.loader.exec_module(cl)
+            print('ROC CARD LIMITS 1213',cl.apply(t,g,ok,rec))
+            # ROC infantry casualty order: two riflemen first (DeathPriority 3), everyone else 2 (Tim Gery 13 Dec 17:3x #roc, "A X"): tools/roc/death_order_1213.py, last.
+            _do=importlib.util.spec_from_file_location('roc_death_order',ROC.with_name('death_order_1213.py'));do=importlib.util.module_from_spec(_do);_do.loader.exec_module(do)
+            print('ROC DEATH ORDER 1213',do.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each

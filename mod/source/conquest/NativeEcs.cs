@@ -1,4 +1,7 @@
 using System.Reflection;
+using UnitComponent = Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent;
+using Units = Il2CppBrokenArrow.DataBase.Models.Units;
+using TransformComponent = Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent;
 using System.Runtime.CompilerServices;
 using Il2CppDefaultEcs;
 using Il2CppInterop.Runtime;
@@ -82,6 +85,17 @@ internal static unsafe class NativeEcs
         Il2CppInterop.Runtime.Il2CppException.RaiseExceptionIfNecessary(exception);
         return Unbox<TValue>(result);
     }
+    // Use the live position setter so the game marks the transform dirty.
+    public static void SetSpawnPosition(Entity entity, UnityEngine.Vector3 position)
+    {
+        var c=Class<TransformComponent>();
+        var method=IL2CPP.il2cpp_class_get_method_from_name(c,"set_Position",1);
+        if(method==IntPtr.Zero)throw new MissingMemberException("TransformComponent","set_Position");
+        IntPtr exception=IntPtr.Zero;
+        void** args=stackalloc void*[1];args[0]=&position;
+        IL2CPP.il2cpp_runtime_invoke(method,Data<TransformComponent>(entity),args,ref exception);
+        Il2CppInterop.Runtime.Il2CppException.RaiseExceptionIfNecessary(exception);
+    }
     public static TValue Field<TComponent,TValue>(Entity entity,string name) where TValue:unmanaged
     {
         var c=Class<TComponent>();
@@ -93,6 +107,26 @@ internal static unsafe class NativeEcs
         int offset=Offset<TComponent>(name);align=0;
         if(offset+sizeof(TValue)>IL2CPP.il2cpp_class_value_size(c,ref align))throw new InvalidOperationException("Field exceeds native component");
         return Unsafe.ReadUnaligned<TValue>((byte*)Data<TComponent>(entity)+offset);
+    }
+    // A boxed UnitComponent is a snapshot. Swap only this crew's live reference for RefundUnit.
+    // Resolve the slot again on restore and never overwrite a replacement installed by the game.
+    public static bool SwapCrewData(Entity entity,Units expected,Units replacement)
+    {
+        var c=Class<UnitComponent>();
+        const string name=nameof(UnitComponent.UnitData);
+        var field=IL2CPP.il2cpp_class_get_field_from_name(c,name);
+        if(!IL2CPP.il2cpp_class_is_valuetype(c)||field==IntPtr.Zero||
+           IL2CPP.il2cpp_class_from_type(IL2CPP.il2cpp_field_get_type(field))!=Class<Units>())
+            throw new InvalidOperationException("Unexpected UnitComponent.UnitData layout");
+        int offset=Offset<UnitComponent>(name);
+        uint align=0;
+        if(offset+IntPtr.Size>IL2CPP.il2cpp_class_value_size(c,ref align))
+            throw new InvalidOperationException("UnitData exceeds component size");
+        var data=Data<UnitComponent>(entity);
+        var slot=data+offset;
+        if(Unsafe.ReadUnaligned<IntPtr>((void*)slot)!=expected.Pointer)return false;
+        IL2CPP.il2cpp_gc_wbarrier_set_field(data,slot,replacement.Pointer);
+        return true;
     }
     // Live write into the component storage that Entity.Get<T> returns (not a snapshot). Same size checks as Field.
     public static void WriteField<TComponent,TValue>(Entity entity,string name,TValue value) where TValue:unmanaged

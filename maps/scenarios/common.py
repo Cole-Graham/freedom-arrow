@@ -6,9 +6,8 @@ ROOT=Path(__file__).resolve().parent.parent;REPO=ROOT.parent
 sys.path.insert(0,str(REPO))
 from pipeline.crypto import AES_KEY
 MARKER=b'fhk3s0g3'
-# The game version written into every built map (meta.json gameVersion). It is the game the package runs on: 1.2.2.1 since the
-# 0.9.0-dev.20 port (Lateralus 16 Nov 2026: "Why would the build change the editor version stamp?" -- it was left at 1.2.2).
-GAME_VERSION='1.2.2.1'
+# Stamp the target game version on output only. Source layouts keep their editor versions.
+GAME_VERSION='1.5.0'
 # Editor versions accepted in a source layout. A layout from any other version stops the build for a check.
 SOURCE_VERSIONS=('1.2.2','1.2.2.1')
 START_POINTS=1500
@@ -94,6 +93,7 @@ def apply_layout(objects,layout):
         assert r in dest,r
         overlay(dest[r],src,PLAYER_KEEP if r[0]=='player' else KEEP)
 def write(out,name,head,objects,nodes,meta):
+    native_goals_out_of_reach(name,nodes)
     # Osama 18 Nov 2026 15:1x (thread 1571014792016171120): "make sure on all maps, if someone contests a point, it neutralizes it". A zone's
     # forceNeutral flag does that; dev.43 had it off on all 12 Dam zones (Dam, Dam Skirmish, PvE Dam), on everywhere else (Lateralus 21:51 UTC:
     # "Dam zones don't neutralize with multiple players in them"). Set here so every map, PvE included, gets it.
@@ -281,7 +281,8 @@ def native_goals_out_of_reach(name,nodes):
     for sc in modes:
         wired={c['c'] for c in nodes['c'] if c['a']==sc['id']}
         props={p['k']:p for p in sc['props_v2']}
-        for k,v in (('goal1',NATIVE_GOAL),('goal2',NATIVE_GOAL),('goal3',NATIVE_GOAL),('isDestructionEnabled','False'),('deathByScore','False')):
+        # False starts the all-zones countdown. Use an unreachable score lead on the unmodded server too.
+        for k,v in (('goal1',NATIVE_GOAL),('goal2',NATIVE_GOAL),('goal3',NATIVE_GOAL),('isDestructionEnabled','False'),('deathByScore','True'),('deathGoal',NATIVE_GOAL)):
             assert k in props and k not in wired,(name,k,'missing or wired')
             props[k]['v']=str(v)
 # Lateralus 23 Nov 2026 (Coal Mountain): "Make sure all the zones can neutralize, have the right capture times, spawns are facing the right
@@ -362,9 +363,12 @@ def check_layout(name,head,objects):
         c=zone_centre(objects);off=[(o['_dname'],round(spawn_offset(o,c))) for o in sp if abs(spawn_offset(o,c))>SPAWN_FACING_LIMIT]
         assert not off,(name,f'spawns facing more than {SPAWN_FACING_LIMIT} degrees away from the zones (C.face_spawn_outliers turns them)',off)
 def write_flavor(out,spec,flavor,head,objects,nodes,meta):
+    # Apply after camera placement and before validation. PvE inherits this parent layout.
+    if 'plane_layout' in spec:
+        import plane_spawns
+        plane_spawns.apply(spec['plane_layout'],head,objects)
     check_slots(flavor['name'],objects,meta)
     check_layout(flavor['name'],head,objects)
-    native_goals_out_of_reach(flavor['name'],nodes)
     check_spawns(flavor['name'],head,objects)
     if flavor['kind']==2:conquest_during_deployment(nodes)
     check_limit(flavor['name'],spec['desc'])

@@ -83,6 +83,7 @@ public sealed partial class Prototype
             Patch(typeof(GameModeService), "StopGameMode", null, nameof(Stopped));
             Patch(typeof(Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Room.NetworkRoomService), "OnServerEndGameMessage", nameof(ServerEndGame), null);
             Patch(typeof(Il2CppBrokenArrow.MissionEditor.Systems.ObjectiveZoneSystem), "UpdateZones", nameof(FixtureZonesBefore), null);
+            InstallOvalCapture();
             Patch(typeof(WarGoalsPanel), "Update", null, nameof(UpdateNativeUi));
             Patch(typeof(WarGoalsPanel), "SetPhase", null, nameof(UpdateNativeUi));
             Patch(typeof(WarGoalsPanel), "SetEndPhaseMessage", null, nameof(UpdateNativeUi));
@@ -113,9 +114,8 @@ public sealed partial class Prototype
             catch (Exception e) { LoggerInstance.Error("FREEDOM_ARROW_CAMERA_ZOOM_LOCK_FAILED: " + e.Message); }
             try { InstallPilotRescue(); }
             catch (Exception e) { pilotOff = true; LoggerInstance.Error("FREEDOM_ARROW_PILOT_RESCUE_FAILED: " + e.Message); }
-            // IFV-style supply half start (SupplyStart.cs) OFF since 9 Dec 2026 (Lateralus, freeze thread 1580361724630929449); saved on
-            // codex/batch/lateralus/ifv-supply. Pools spawn full again, at the vanilla ResupplyPoints.
-            supplyStartOff = true; LoggerInstance.Msg("FREEDOM_ARROW_SUPPLY_START off (IFV-style supply removed for the freeze test)");
+            try { InstallSupplyStart(); }
+            catch (Exception e) { supplyStartOff = true; LoggerInstance.Error("FREEDOM_ARROW_SUPPLY_START_FAILED: UnitEcsBuilder.InitializeAbilities / NetworkUnitSpawner.AddResupplyAbility disabled. " + e.Message); }
             try { InstallPilotKd(); }
             catch (Exception e) { pilotKdOff = true; LoggerInstance.Error("FREEDOM_ARROW_PILOT_KD_FAILED: " + e.Message); }
             try { InstallOverpressureBlend(); }
@@ -205,9 +205,11 @@ public sealed partial class Prototype
             Reset("new ConquestMode");
             if(config.TestDurationSeconds>0)data.TimeLimitInSec=config.TestDurationSeconds;
             data.IsDestructionEnabled = false; data.IsCompensationEnabled = false; data.CompensationDestruction = 0;
-            data.DeathByScore = false;
+            // False starts a countdown on full capture. Match the unreachable native lead in maps/scenarios/common.py.
+            data.DeathByScore = true;
+            data.SuddenDeathScore = 1_000_000;
             Log("mode_configuration", new { mode = "ConquestMode", duration = data.TimeLimitInSec,
-                config.PhasePolicy,config.Ending,config.ScoreLimit,data.DeathByScore,data.IsDestructionEnabled,data.IsCompensationEnabled });
+                config.PhasePolicy,config.Ending,config.ScoreLimit,data.DeathByScore,data.SuddenDeathScore,data.IsDestructionEnabled,data.IsCompensationEnabled });
         }
         catch (Exception e) { Fail(e); }
     }
@@ -396,14 +398,9 @@ public sealed partial class Prototype
         }
         catch (Exception e) { Fail(e); }
     }
-    // Mid-match native checks stay off; sudden death stays native. At time up the FA ledger decides (TimeWinner).
+    // FA ends matches by score or time, including while the server confirms an online result.
     static bool Winner(View candidate, bool timeEnd, ref TeamSide result)
     {
-        // Option 1 (Lateralus, 6 November): score limit and native sudden death both end the match, whichever comes first.
-        // Online, a score-limit ending waits for the server and keeps the mode running, so sudden death stays a fallback.
-        if(!dispatching&&candidate.Pointer!=retiredModePointer&&candidate.Pointer==endingModePointer&&candidate.Service._isOnline&&
-            !timeEnd&&candidate.Conquest!=null&&candidate.Conquest.SuddenDeathActive)
-        {if(!suddenDeathLogged){suddenDeathLogged=true;Log("native_sudden_death_evaluation",new{after="score_limit_sent"});}return true;}
         if(dispatching||candidate.Pointer==retiredModePointer||candidate.Pointer==endingModePointer)
         {result=TeamSide.NotDefined;Log("winner_evaluation_suppressed",new{timeEnd,dispatching,reason="terminal or retired mode"});return false;}
         try
@@ -412,13 +409,6 @@ public sealed partial class Prototype
             if (!candidate.Service.Timers.TryGetValue(TimerType.GameMode, out float remaining))
                 throw new InvalidOperationException("GameMode timer missing at winner evaluation");
             Observe(candidate, remaining);
-            // Native sudden death (one team holds every zone for the scenario's sudden-death time) is the
-            // vanilla early ending. Let the game evaluate it; only other mid-match native checks stay off.
-            if (!timeEnd && candidate.Conquest != null && candidate.Conquest.SuddenDeathActive)
-            {
-                if(!suddenDeathLogged){suddenDeathLogged=true;Log("native_sudden_death_evaluation",new{alpha=ledger?.Alpha,bravo=ledger?.Bravo,remaining});}
-                return true;
-            }
             if (!timeEnd || remaining > 0) { result = TeamSide.NotDefined; return false; }
             terminalStarted=true;pendingEnding=null;endingModePointer=candidate.Pointer;nativeResultStarted=true;HideLabels("time limit");
             // The native time-up result ignores the FA ledger and gave draws below the score limit (Lateralus, 12 November 2026).
@@ -445,9 +435,8 @@ public sealed partial class Prototype
         catch(Exception e){Fail(e);}
         finally{try{Reset("match stopped");}catch(Exception e){Fail(e);}}
     }
-    static bool suddenDeathLogged;
     static void Reset(string reason)
-    { suddenDeathLogged=false;lateEndLogged=false;DiscardModeFixture(reason);pendingEnding=null;terminalStarted=false;fixtureUsedThisMatch=false;nativePhaseCalls=0;continuousTimerCalls=0;lastModeSample=-1;uiEnabled=false;RestoreNativeUi();uiFault=false;view = null;ledger = null;zones.Clear();lastTelemetry = -10;match++;status = "Waiting for combat timer";Log("reset",new{reason}); }
+    { lateEndLogged=false;DiscardModeFixture(reason);pendingEnding=null;terminalStarted=false;fixtureUsedThisMatch=false;nativePhaseCalls=0;continuousTimerCalls=0;lastModeSample=-1;uiEnabled=false;RestoreNativeUi();uiFault=false;view = null;ledger = null;zones.Clear();lastTelemetry = -10;match++;status = "Waiting for combat timer";Log("reset",new{reason}); }
     static void Fail(Exception e)
     {
         if (faulted) return;

@@ -1040,7 +1040,10 @@ namespace BALocalSkirmish
 
                 MelonLogger.Msg($"[LocalSkirmish] Launching '{_mapNames[_mapIdx]}' player deck '{_deckNames[_deckIdx]}', {_battleAiDecks.Count} individual AI deck(s) with {PendingOptions.Count} option(s).");
                 DestroyUI();
-                st.LoadMap(scenario, null, false, null, null, null, default);
+                // BA 1.5.0 expects a boxed empty value for a local scenario with no campaign mission.
+                var noCampaign = new Il2CppSystem.Nullable<Il2CppBrokenArrow.MapLoadingServices.CampaignMissionLaunch>();
+                if (!st.LoadMap(scenario, null, false, null, null, null, default, noCampaign))
+                    throw new InvalidOperationException("Local map request rejected");
                 _appliedLogged = false;
                 _applyFrames = 300;      // keep pushing options in until the battle load consumes them
                 ApplyOptionsOnce();      // and try immediately

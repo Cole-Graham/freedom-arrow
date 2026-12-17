@@ -19,9 +19,15 @@ static class SupplyCard
         var m=AccessTools.Method(typeof(UnitInfoCard),"SetUnitAbilities")??throw new MissingMethodException("UnitInfoCard.SetUnitAbilities");
         h.Patch(m,prefix:new HarmonyMethod(typeof(SupplyCard),nameof(Before)),postfix:new HarmonyMethod(typeof(SupplyCard),nameof(After)),
             finalizer:new HarmonyMethod(typeof(SupplyCard),nameof(Restore)));
-        MelonLogger.Msg("FREEDOM_ARROW_SUPPLY_CARD installed: IFV-style supply shows the starting amount, tooltip start/capacity");
+        MelonLogger.Msg("FREEDOM_ARROW_SUPPLY_CARD installed: UnitInfoCard.SetUnitAbilities shows the starting amount, tooltip start/capacity");
     }
-    static void Log(string s){if(logged++<20)MelonLogger.Msg("FREEDOM_ARROW_SUPPLY_CARD "+s);}
+    static void Log(string s){if(logged++<5)MelonLogger.Msg("FREEDOM_ARROW_SUPPLY_CARD "+s);}
+    static void Disable(Exception error)
+    {
+        if(broken)return;
+        broken=true;
+        MelonLogger.Error("FREEDOM_ARROW_SUPPLY_CARD_FAILED: UnitInfoCard.SetUnitAbilities supply display disabled. "+error.Message);
+    }
     public static void Before(Units __0,out int __state)
     {
         __state=0;
@@ -32,11 +38,11 @@ static class SupplyCard
             if(a==null||!a.IsResupplyAbility||a.ResupplyPoints<=0)return;
             __state=a.ResupplyPoints;a.ResupplyPoints=(int)MathF.Round(__state*0.5f);
         }
-        catch(Exception e){broken=true;MelonLogger.Error("FREEDOM_ARROW_SUPPLY_CARD_FAILED: card shows the capacity. "+e.Message);}
+        catch(Exception e){Disable(e);}
     }
     public static void After(UnitInfoCard __instance,Units __0,int __state)
     {
-        if(__state<=0)return;
+        if(broken||__state<=0)return;
         int full=__state,start=(int)MathF.Round(full*0.5f);
         try
         {
@@ -64,14 +70,14 @@ static class SupplyCard
                 Log($"{__0.HUDName}: start {start}, capacity {full}; no tooltip with '{start} kg' (label '{label}'). Items: {string.Join("; ",seen.Take(12))}");
             }
         }
-        catch(Exception e){broken=true;MelonLogger.Error("FREEDOM_ARROW_SUPPLY_CARD_FAILED: tooltip unchanged. "+e.Message);}
+        catch(Exception e){Disable(e);}
     }
     // A finalizer runs even when SetUnitAbilities throws, so the shared ability row never stays halved.
     public static Exception Restore(Exception __exception,Units __0,int __state)
     {
         if(__state>0)
             try{var a=__0?.ActiveAbilities;if(a!=null)a.ResupplyPoints=__state;}
-            catch(Exception e){broken=true;MelonLogger.Error("FREEDOM_ARROW_SUPPLY_CARD_FAILED: could not restore ResupplyPoints. "+e.Message);}
+            catch(Exception e){Disable(e);}
         return __exception;
     }
 }

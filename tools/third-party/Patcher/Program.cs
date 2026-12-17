@@ -60,5 +60,73 @@ foreach (var md in m.GetTypes().Where(t => t.FullName == "ArrowQueue.LobbySides"
     I[at + 1].OpCode = OpCodes.Ldc_I4_0; I[at + 2].OpCode = OpCodes.Bne_Un_S;
     n++; hits["LobbySides.One any country"] = 1;
 }
+// BA 1.5.0 replaced the phase message class and changed ScoreKill's arguments.
+// Read the new definitions from the selected game so a different API fails at packaging.
+using var game = ModuleDefinition.ReadModule(Path.Combine(il2, "Il2CppBrokenArrow.dll"));
+if (m.GetType("FlatIncomeMod.CompactScorePanel") is { } panel)
+{
+    var message = game.GetType("Il2CppBrokenArrow.BrokenArrow.Client.Ecs.UI.HUD.Messages.HudMessage");
+    var goals = game.GetType("Il2CppBrokenArrow.Client.Ecs.UI.HUD.GameModes.WarGoals.WarGoalsPanel");
+    if (message == null || goals == null ||
+        goals.Methods.Single(x => x.Name == "get__message").ReturnType.FullName != message.FullName ||
+        message.Methods.Single(x => x.Name == "Show").ReturnType.FullName != "System.Int32" ||
+        !message.Methods.Any(x => x.Name == "Hide" && x.Parameters.Count == 1 && x.Parameters[0].ParameterType.FullName == "System.Int32"))
+        throw new Exception("Unexpected 1.5 HUD message API");
+    // One shared TypeRef covers the hook, panel getter, local variable and Hide call.
+    var old = m.GetTypeReferences().Single(x => x.FullName == "Il2CppBrokenArrow.Client.Ecs.UI.HUD.GameModes.WarGoals.WarGoalMessage");
+    old.Namespace = message.Namespace;
+    old.Name = message.Name;
+    var label = panel.Methods.Single(x => x.Name == "Install").Body.Instructions
+        .Single(i => i.Operand is string s && s.StartsWith("WarGoalMessage.Show"));
+    label.Operand = ((string)label.Operand).Replace("WarGoalMessage.Show", "HudMessage.Show");
+    hits["HudMessage"] = 1;
+    n++;
+}
+if (m.GetType("ArrowQueue.MatchStats") is { } stats)
+{
+    var recorder = game.GetType("Il2CppBrokenArrow.Client.Ecs.BattleSystem.KillHistory.KillHistoryRecorder");
+    var score = recorder.Methods.Single(x => x.Name == "ScoreKill");
+    if (!score.IsStatic || !score.Parameters.All(x => x.ParameterType.FullName == "System.Int32") ||
+        !score.Parameters.Select(x => x.Name).SequenceEqual(new[]{"shooterPlayerUID","killedPlayerUID","shooterUnitUID","killedUnitUID"}))
+        throw new Exception("Unexpected ScoreKill signature");
+    var lookup = m.ImportReference(compat.Methods.Single(x => x.Name == "HistoryUnit"));
+    foreach (var name in new[]{"KillPostfix","KillPostfixLite"})
+    {
+        var hook = stats.Methods.Single(x => x.Name == name);
+        var full = name == "KillPostfix";
+        var code = hook.Body.Instructions;
+        var shape = full ? "Int32,Int32,Entity,Units&,Entity,Units&" : "Int32,Int32,Entity,Entity";
+        if (string.Join(",",hook.Parameters.Select(p => p.ParameterType.Name)) != shape)
+            throw new Exception("Unexpected match statistics callback: " + name);
+        // Retain the original record format, player IDs, timestamp, cap and error handling.
+        // The new mission identifiers already identify instances. They are not ECS handles.
+        int keys = 0, types = 0;
+        for (int i = 2; i < code.Count; i++)
+        {
+            if (code[i].OpCode != OpCodes.Call || code[i].Operand is not MethodReference call ||
+                call.DeclaringType.FullName != stats.FullName) continue;
+            if (call.Name == "Key")
+            {
+                code[i-1].OpCode = keys++ == 0 ? OpCodes.Ldarg_2 : OpCodes.Ldarg_3;
+                code[i-1].Operand = null;
+                code[i].OpCode = OpCodes.Conv_I8;
+                code[i].Operand = null;
+            }
+            else if (call.Name == "UnitId" && code[i-1].OpCode == OpCodes.Ldind_Ref)
+            {
+                code[i-2].OpCode = types++ == 0 ? OpCodes.Ldarg_2 : OpCodes.Ldarg_3;
+                code[i-2].Operand = null;
+                code[i-1].OpCode = OpCodes.Call;
+                code[i-1].Operand = lookup;
+            }
+        }
+        if (keys != 2 || types != (full ? 2 : 0)) throw new Exception("Unexpected stats body: " + name);
+        hook.Parameters.Clear();
+        for (int i = 0; i < 4; i++)
+            hook.Parameters.Add(new ParameterDefinition("__" + i, ParameterAttributes.None, m.TypeSystem.Int32));
+        hits[name] = 1;
+        n++;
+    }
+}
 m.Write(output);
 Console.WriteLine($"{Path.GetFileName(input)}: {n} call(s) rewritten {string.Join(", ", hits.Select(h => h.Key + " x" + h.Value))} -> {output}");

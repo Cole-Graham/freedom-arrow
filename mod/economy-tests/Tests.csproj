@@ -3,6 +3,8 @@
   <ItemGroup>
     <Compile Include="../source/conquest/EconomyWindow.cs" Link="EconomyWindow.cs" />
     <Compile Include="../source/conquest/Scoring.cs" Link="Scoring.cs" />
+    <Compile Include="../source/conquest/CaptureEllipse.cs" Link="CaptureEllipse.cs" />
     <Compile Include="../source/runtime-qa/CoverDamagePolicy.cs" Link="CoverDamagePolicy.cs" />
+    <Compile Include="../source/runtime-qa/PlaneSpawnPolicy.cs" Link="PlaneSpawnPolicy.cs" />
   </ItemGroup>
 </Project>

@@ -1,9 +1,7 @@
 """Weapon icon fixes (Lateralus 10 Dec 2026 16:0x, thread Lateralus, three screenshots: in battle the unit card's weapons that are ON must be a
 filled white silhouette, and every weapon must point the right way).
-Rule (docs/engine/weapon-hud-icons.md): the game draws a weapon's FILL image (address.png: weapon on, tab or option selected) as it is, and
-MIRRORS its OUTLINE image (address_OUTLINE.png: weapon off, not selected). So the fill file points the muzzle RIGHT and the outline file LEFT.
-Evidence: MTL-30 (both files muzzle right) showed backwards in the Arsenal weapon list (outline) and right in the loadout list (fill, selected);
-QBZ-191 (both files muzzle left) showed backwards in the battle unit card (fill).
+FA infantry source art uses a right-facing fill and a left-facing outline. ChinaUi prepares each
+state for its display slot. See docs/engine/weapon-hud-icons.md for the different UI rotations.
 For each listed icon this script, once:
 - fill: a solid (231,248,229) silhouette from the old fill's alpha (the old fills were grey copies of the outline, so ON looked like OFF),
   mirrored to muzzle right;

@@ -148,19 +148,31 @@ if m>=key('0.9.4-dev.1'):
 if m>=key('0.9.4-dev.1'):
     if 'online_early_end'.encode('utf-16-le') not in z.read('Mods/FreedomArrow.Runtime.dll'):bad.append('runtime DLL lacks the online early time-up end (online_early_end)')
 # From 0.9.4-dev.1 (Lateralus 21 Nov 2026: "queue both"): every packaged FA map's native War Goals can never award a victory point (capture
-# goals 1000000, destruction off, no sudden death; scenarios/common.py native_goals_out_of_reach), so a time-out without an FA winner is a
+# goals 1000000, destruction off; scenarios/common.py native_goals_out_of_reach), so a time-out without an FA winner is a
 # server draw; and the result screen shows Major/Minor from the FA score (conquest/ResultLevel.cs, logs "result_level").
 if m>=key('0.9.4-dev.1'):
     sys.path.insert(0,str(Path(__file__).resolve().parents[3]/'maps/scenarios'))
     import common as SC2
-    _modes=0
-    for f in [n for n in z.namelist() if n.startswith('UserData/FreedomArrow/scenarios/') and n.endswith('.bascr')]:
-        for b in SC2.load(SC2.dec(zipfile.ZipFile(z.open(f)).read('nodes.bam')))['b']:
-            if b['nnKey']!='setConquestMode':continue
-            _modes+=1;q={x['k']:x['v'] for x in b['props_v2']}
-            if (q.get('goal1'),q.get('goal2'),q.get('goal3'),q.get('isDestructionEnabled'),q.get('deathByScore'))!=('1000000','1000000','1000000','False','False'):
-                bad.append(f'{f}: native War Goals can still award victory points {q.get("goal1")}/{q.get("goal2")}/{q.get("goal3")} destruction {q.get("isDestructionEnabled")}')
-    if _modes==0:bad.append('no setConquestMode found in the packaged maps')
+    # Lateralus, 16 Dec 2026. Earlier packages selected the all-zones timer with deathByScore=False.
+    no_sudden_death=m>=key('0.9.14-dev.9')
+    expected=dict(goal1='1000000',goal2='1000000',goal3='1000000',isDestructionEnabled='False',deathByScore='False')
+    if no_sudden_death:
+        expected.update(deathByScore='True',deathGoal='1000000')
+        if b'set_SuddenDeathScore' not in dll or 'native_sudden_death_evaluation'.encode('utf-16-le') in dll:
+            bad.append('runtime DLL lacks the sudden death removal')
+    scenarios=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/scenarios/') and n.endswith('.bascr')]
+    if not scenarios:bad.append('no packaged scenarios')
+    for f in scenarios:
+        nodes=SC2.load(SC2.dec(zipfile.ZipFile(z.open(f)).read('nodes.bam')))
+        modes=[b for b in nodes['b'] if b['nnKey']=='setConquestMode']
+        if not modes:bad.append(f'{f}: no setConquestMode')
+        for b in modes:
+            q={x['k']:x['v'] for x in b['props_v2']}
+            wired={c['c'] for c in nodes['c'] if c['a']==b['id']}
+            for k,v in expected.items():
+                if k in wired or q.get(k)!=v:
+                    actual='wired' if k in wired else q.get(k)
+                    bad.append(f"{f}: setConquestMode {b['id']} {k} is {actual}, expected {v}")
     if 'result_level'.encode('utf-16-le') not in z.read('Mods/FreedomArrow.Runtime.dll'):bad.append('runtime DLL lacks the result-screen level hook (result_level)')
 # From 0.9.5-dev.6 (Osama 22 Nov 2026 00:05 PST, thread 1573561286803980289: "we need to clear the memory before and after every match"):
 # GC + Resources.UnloadUnusedAssets on Void (between menu and map, both ways) and back in Hangar_Scene (MemoryCleanup.cs).

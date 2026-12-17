@@ -21,6 +21,12 @@ static class ChinaUi
         .Distinct().ToArray();
     static readonly Dictionary<string,byte[]> png=new();
     static readonly Dictionary<string,Sprite> made=new();
+    // UnitOptionButton only rotates native WeaponIcon addresses. FA loadouts
+    // need their own cache key. Both WeaponListButton images are mirrored.
+    const string Mtl="FA_PLA_WP_MTL30";
+    const string Loadout="FA_PLA_LOADOUT_MTL30";
+    static int flipped;
+    static bool facingFailed;
     static bool failed,plaOnly;
     static Type musicMenu;
     static bool flagLogged;
@@ -34,6 +40,14 @@ static class ChinaUi
             using var s=typeof(ChinaUi).Assembly.GetManifestResourceStream("FreedomArrow.icons."+address+".png")??throw new InvalidDataException("Missing China UI sprite "+address);
             using var m=new MemoryStream();s.CopyTo(m);png[address]=m.ToArray();
         }
+        using(var stream=typeof(ChinaUi).Assembly.GetManifestResourceStream("FreedomArrow.InfantryIcons.txt")
+            ?? throw new InvalidDataException("Missing infantry icon list"))
+        using(var lines=new StreamReader(stream))
+            while(lines.ReadLine() is string line)
+                if(line.Length>0)Infantry.Add(line.Split(' ')[0]);
+        png[Loadout]=png[Mtl];
+        png[Loadout+"_OUTLINE"]=png[Mtl+"_OUTLINE"];
+        MelonLogger.Msg($"FA_INFANTRY_ICONS {Infantry.Count} pairs registered in ChinaUi.Seed (IconsLoader.LoadSprite/LoadSpriteAsync/LoadSpecIcon)");
         var seed=new HarmonyMethod(typeof(ChinaUi),nameof(Seed));
         harmony.Patch(AccessTools.Method(typeof(IconsLoader),nameof(IconsLoader.LoadSprite)),prefix:seed);
         harmony.Patch(AccessTools.Method(typeof(IconsLoader),nameof(IconsLoader.LoadSpriteAsync)),prefix:seed);
@@ -48,25 +62,51 @@ static class ChinaUi
         ArsenalSpecGroups.Install(harmony,plaOnly);
         MelonLogger.Msg("PLA_CHINA_UI hooks installed; native layout/click validation pending");
     }
+    // Decode once per sprite. The source fills face right and the outlines left.
+    // Leave vehicle-only pictures, legacy placeholders and native icons alone.
+    static readonly HashSet<string> Infantry=new(StringComparer.Ordinal);
+    static void Decode(Texture2D texture,string address)
+    {
+        bool flip=!facingFailed && (Infantry.Contains(address) || address==Loadout+"_OUTLINE");
+        if(!ImageConversion.LoadImage(texture,(Il2CppStructArray<byte>)png[address],!flip))throw new InvalidDataException(address);
+        if(!flip)return;
+        try
+        {
+            var pixels=texture.GetPixels32();
+            int width=texture.width,height=texture.height;
+            var span=pixels.AsSpan();
+            for(int y=0;y<height;y++)span.Slice(y*width,width).Reverse();
+            texture.SetPixels32(pixels);
+            texture.Apply(false,true);
+            if(++flipped<=3 || address==Loadout+"_OUTLINE")
+                MelonLogger.Msg($"FA_INFANTRY_ICONS mirrored {address} ({flipped})");
+        }
+        catch(Exception error)
+        {
+            facingFailed=true;
+            MelonLogger.Error($"FA_INFANTRY_ICONS disabled at {address}: {error.Message}");
+        }
+    }
+
     public static void Seed()
     {
         if(!Ready)return;
         try
         {
             var cache=IconsLoader._sprites;if(cache==null)return;
-            foreach(var address in Addresses)
+            foreach(var address in png.Keys)
             {
                 if(!made.TryGetValue(address,out var sprite)||sprite==null)
                 {
                     var t=new Texture2D(2,2,TextureFormat.RGBA32,false){name=address,wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
-                    if(!ImageConversion.LoadImage(t,(Il2CppStructArray<byte>)png[address],true))throw new InvalidDataException(address);
+                    Decode(t,address);
                     sprite=Sprite.Create(t,new Rect(0,0,t.width,t.height),new Vector2(.5f,.5f),100);sprite.name=address;sprite.hideFlags=HideFlags.HideAndDontSave;made[address]=sprite;
                 }
                 // Native flag and specialization callers use both plain and prefixed cache addresses.
                 foreach(var prefix in new[]{"","outline\\","small\\"})cache[prefix+address]=sprite;
             }
             // Weapon outlines are separate sprites, after all plain aliases have been seeded.
-            foreach(var address in Addresses.Where(a=>a.StartsWith("FA_PLA_")&&a.EndsWith("_OUTLINE")))
+            foreach(var address in png.Keys.Where(a=>a.StartsWith("FA_PLA_")&&a.EndsWith("_OUTLINE")))
                 cache["outline\\"+address.Substring(0,address.Length-8)]=made[address];
             if(musicMenu!=null && made.TryGetValue("FA_CHINA_FLAG",out var chinaFlag))
             {

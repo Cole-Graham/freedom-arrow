@@ -52,14 +52,14 @@ CARDS = {
     'ROC MQ-9B': ('MQ-9B SkyGuardian', 103, 'MQ-9 Reaper', None),
     # 14 infantry (parents from Shawn's card files; SF parents chosen by squad size)
     'ROC DMS Team': ('ROC AA Team', 69, 'Stinger team', 60),   # Tim Gery 3 Dec 00:1x: card renamed 'ROC AA TEAM' (was 'DMS Team'; internal key kept)                             # card file: RBS 70 (DLC2)
-    'ROC Marine AT': ('ROC Marines AT', 62, 'Troopers AT', 90),
+    'ROC Marine AT': ('ROC Marines AT', 62, 'Troopers AT', 75),   # Tim Gery 13 Dec 16:2x UTC (#roc): 90 -> 75
     'ROC Marine Frogmen CQC': ('Marine Frogmen CQC', 336, 'Force Recon CQC', 70),
     'ROC Marine Frogmen': ('Marine Frogmen', 61, 'Force Recon', 90),
-    'ROC Marine': ('ROC Marines', 62, 'Troopers AT', 80),
+    'ROC Marine': ('ROC Marines', 62, 'Troopers AT', 70),   # Tim Gery 13 Dec 16:2x UTC (#roc): 80 -> 70
     'ROC Mech. Riflemen T112': ('ROC Riflemen T112', 57, 'Mech. Riflemen', 60),
     'ROC Mech. Riflemen': ('ROC Riflemen', 57, 'Mech. Riflemen', 60),   # Tim Gery 9 Dec 06:5x: T112 squad is the standard, 50 -> 60 (the T112 loadout price). Tim Gery 2 Dec (#roc): card names "ROC Riflemen" / "ROC Marines" (keys kept so IDs stay)
     'ROC Reserve Marine': ('Reserve Marine', 407, 'Reserve Marines', 45),
-    'ROC Reserver': ('Reserver', 407, 'Reserve Marines', 40),   # Tim Gery 9 Dec 15:1x (#roc): 45 -> 40
+    'ROC Reserver': ('Reserver', 407, 'Reserve Marines', 45),   # Tim Gery 9 Dec 15:1x (#roc): 45 -> 40; 13 Dec 16:2x UTC (#roc): 40 -> 35; 17:4x: 35 -> 45
     'ROC Reserver Kestrel': ('Reserver Kestrel', 407, 'Reserve Marines', 50),
     'ROC SF Scout': ('Reserve Scout', 65, 'Cavalry Scouts', 25),   # Tim Gery 30 Nov 02:3x: 35 points; 9 Dec 15:1x (#roc): 35 -> 25   # Tim Gery 30 Nov 02:2x (#roc): "Convert SF Scout to Reserve Scout" (key kept so IDs stay)
     'ROC SF Section': ('SF Section', 276, 'Pararescue', 75),   # Tim Gery 3 Dec 01:0x (#roc): cost 100 -> 70; 5 Dec 06:4x: 'SF Section cost changed to 75 points'
@@ -87,7 +87,8 @@ CARDS = {
     # Shawn 28 Nov 03:0x (list 8 cards): TOW-2A Team "duplicate the vanilla template you think is the best fit" = the 4-man TOW-2A team; SMAW Team
     # "select the best template from Freedom Arrow" = Assaultmen SMAW; FGM-148 Team: the base-game 4-man Javelin teams are DLC units, so the TOW-2A
     # frame. Prices from his cards. Added last.
-    'ROC TOW-2A Team': ('TOW-2A Team', 414, 'TOW-2A', 65),
+    # Tim Gery 13 Dec 16:41 UTC (#roc): renamed "Mobile AT Task Force", cost 65 -> 75 (key kept so IDs stay).
+    'ROC TOW-2A Team': ('Mobile AT Task Force', 414, 'TOW-2A', 75),
     'ROC SMAW Team': ('SMAW Team', 63, 'Assaultmen SMAW', 60),   # Tim Gery 2 Dec 20:0x (#roc): cost 40 -> 60
     'ROC FGM-148 Team': ('FGM-148 Team', 414, 'TOW-2A', 90),
     # Shawn 28 Nov 03:4x: "Add a new unit called MTWV to the ROC faction, using the existing MTV as the data template" (Navistar 7400 model,
@@ -121,6 +122,7 @@ UNIT_SET = {'ROC EC225': {'InfantrySlots': 24},   # Tim Gery 9 Dec 07:0x (#roc):
 CARD_LIMIT = {'ROC F-5F': 4, 'ROC CM-25': 4, 'ROC Marine Frogmen': 2}
 # Shawn 28 Nov 19:5x: optics of the M60-family tanks to the FA MBT standard, sensor 23 (Medium+ 925 m after Proposal W) instead of the M60A1's 2 (700 m).
 SENSOR_SET = {'ROC CM-11': (2, 23), 'ROC CM-12': (2, 23), 'ROC M60A3 TTS': (2, 23),
+              'ROC SF Section': (3, 41),  # Tim Gery 15 Dec: Medium+ ground optics, retain low/high 1250/1000. LR inherits this link.
               'ROC M41D': (2, 1), 'ROC Humvee GMV': (2, 1)}   # ROC checklist 30 Nov: M41D and Humvee GMV recon, Good Optics (sensor 1; was Medium 2)
 # ROC checklist 30 Nov: "Antelope needs Radar", on the unit (smoke / empty ability stay on the armour options, Avenger layout).
 # Tim Gery 30 Nov 21:1x (#roc): "Modify the Antelope's radar to an SA radar, similar to the Land Sword II": the Land Sword II / SLAMRAAM
@@ -205,6 +207,8 @@ INF_ICONS = {'ROC ASSC': 'ASSC', 'ROC ASSC Stand-off': 'ASSC', 'ROC Marine': 'MA
              'ROC Mech. Riflemen T112': 'MECH_RIFLEMEN', 'ROC Reserve Marine': 'RESERVE_MARINE', 'ROC Reserver': 'RESERVER',
              'ROC Reserver Kestrel': 'RESERVER', 'ROC Marine Frogmen': 'MARINE_FROGMEN', 'ROC Marine Frogmen CQC': 'MARINE_FROGMEN',
              'ROC SF Section': 'SF_SECTION'}   # Shawn 28 Nov 19:5x: SF Section icon; new Marine Frogmen icon (same file name)   # 20:4x: "Art for SF Snipers M107 and Marine Frogmen CQC: yes"
+# Tim Gery, 15 Dec (#roc): Reserve Scout uses the USMC Scouts card (FA Scouts 726) for its unit icon.
+VANILLA_ICONS = {'ROC SF Scout': 726}
 ICONS = {'ROC CM-11': 'cm11', 'ROC CM-12': 'cm12', 'ROC CM-21': 'cm21', 'ROC CM-32': 'cm32', 'ROC CM-33': 'cm33', 'ROC CM-34': 'cm34',
          'ROC Antelope': 'antelope', 'ROC M41D': 'm41d', 'ROC Thunderbolt-2000': 'tb2000', 'ROC Kung Feng VI': 'kf6', 'ROC Tien Kung III': 'tk3',
          'ROC Land Sword II': 'lsw2', 'ROC M110A2': 'm110a2', 'ROC M60A3 TTS': 'm60a3', 'ROC Hsiung Feng IIE': 'hf2e', 'ROC MTWV': 'mtwv',
@@ -319,6 +323,9 @@ def apply(t, g, ok, rec):
         g.put('Units', res[name]['unit'], {'ThumbnailFileName': 'FA_PLA_VEH_ROC_' + slug.upper()}); res[name]['icon'] = slug
     for name, key in INF_ICONS.items():
         g.put('Units', res[name]['unit'], {'ThumbnailFileName': 'FA_PLA_INF_ROC_' + key}); res[name]['icon'] = key.lower()
+    for name, src in VANILLA_ICONS.items():
+        ok(U[src]['ThumbnailFileName'] == 'US_SCOUTS-Label', (name, 'icon donor', src, U[src]['ThumbnailFileName']))
+        g.put('Units', res[name]['unit'], {'ThumbnailFileName': U[src]['ThumbnailFileName']}); res[name]['icon'] = U[src]['ThumbnailFileName']
     for name in VEH_PORTRAITS:
         g.put('Units', res[name]['unit'], {'PortraitFileName': f"FA_ROC_VEH_{ICONS[name].upper()}-Portrait"}); res[name]['portrait'] = ICONS[name]
     for name, key in PORTRAITS.items():
@@ -383,7 +390,17 @@ def apply(t, g, ok, rec):
            and t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() == 'Kestrel-1'}
     _k1v = [(t['AmmunitionsJson'][i]['MinimalRange'], t['AmmunitionsJson'][i]['GroundRange'], t['AmmunitionsJson'][i]['LowAltRange'], t['AmmunitionsJson'][i]['TargetType']) for i in _k1]
     ok(len(_k1) == 1 and _k1v == [(10.0, 200.0, 75.0, 47)], ('Kestrel-1 20-400 m ground, 20-150 m helicopters, infantry target (Tim 9 Dec)', _k1v))
-    ok([U[res[c]['unit']]['Cost'] for c in ('ROC SF Scout', 'ROC Reserver')] == [25, 40], ('Reserve Scout 25, Reserver 40 (Tim 9 Dec)', [U[res[c]['unit']]['Cost'] for c in ('ROC SF Scout', 'ROC Reserver')]))
+    ok([U[res[c]['unit']]['Cost'] for c in ('ROC SF Scout', 'ROC Reserver')] == [25, 45], ('Reserve Scout 25 (Tim 9 Dec), Reserver 45 (Tim 13 Dec 17:4x)', [U[res[c]['unit']]['Cost'] for c in ('ROC SF Scout', 'ROC Reserver')]))
+    ok([U[res[c]['unit']]['Cost'] for c in ('ROC Marine', 'ROC Marine AT')] == [70, 75], ('Marine 70, Marine AT 75 (Tim 13 Dec)', [U[res[c]['unit']]['Cost'] for c in ('ROC Marine', 'ROC Marine AT')]))
+    _W = t['WeaponsJson']; _tw = res['ROC TOW-2A Team']['unit']; _twm = sorted((_W[m['PrimaryWeaponId']]['HUDName'].strip(), m['ModelFileName']) for m in rows('SquadMembersJson', UnitId=_tw))
+    _twq = {_W[r['WeaponId']]['HUDName'].strip(): r['Quantity'] for r in rows('WeaponAmmunitionsJson', UnitId=_tw)}
+    ok(U[_tw]['HUDName'] == 'Mobile AT Task Force' and U[_tw]['Cost'] == 75 and [w for w, _ in _twm] == ['Mk19 AGL'] * 2 + ['T75'] + ['T91'] * 3 + ['TOW-2A']
+       and [f for w, f in _twm if w == 'Mk19 AGL'] == ['US_Army_M2'] * 2 and _twq.get('Mk19 AGL') == 192 and _twq.get('TOW-2A') == 6,
+       ('Mobile AT Task Force 75: 3 T91, 1 T75, 1 TOW-2A, 2 Mk19 on tripods, 7 men (Tim 13 Dec)', U[_tw]['HUDName'], U[_tw]['Cost'], _twm, _twq))
+    _at = {c: sorted(_W[m['PrimaryWeaponId']]['HUDName'].strip() for m in rows('SquadMembersJson', UnitId=res[c]['unit'])) for c in ('ROC FGM-148 Team', 'ROC Kestrel ATGM Team')}
+    ok(all(v == ['T91'] * 4 for v in _at.values()), ('FGM-148 / Kestrel ATGM Teams 4 T91, no M4A1 (Tim 13 Dec)', _at))
+    print('ROC AT TEAMS T91', {c: res[c]['unit'] for c in _at})
+    print('ROC MOBILE AT TASK FORCE', _tw, U[_tw]['HUDName'], U[_tw]['Cost'], _twm, _twq, res['ROC TOW-2A Team'].get('transports'))
     ok(U[res['ROC SF Section']['unit']]['Cost'] == 75, ('SF Section 75 pts (Tim 5 Dec 06:4x)', U[res['ROC SF Section']['unit']]['Cost']))
     _sfw = sorted((t['WeaponsJson'][r['WeaponId']]['HUDName'].strip(), r['Quantity'] * (t['AmmunitionsJson'][r['AmmunitionId']].get('HUDMultiplier') or 1) * len([m for m in rows('SquadMembersJson', UnitId=_sfs['unit']) if r['WeaponId'] in (m['PrimaryWeaponId'], m['SpecialWeaponId'])]))
                   for r in rows('WeaponAmmunitionsJson', UnitId=_sfs['unit']))
@@ -413,7 +430,8 @@ def apply(t, g, ok, rec):
     ok(sorted(p for p, _ in _ak) == ['T75 SFAW'] * 2 + ['T91 CQC'] * 5 and sorted(x for _, x in _ak) == sorted(['M1014'] * 2 + ['M72A10 LAW'] * 4 + ['Flashbang'])
        and _akq.get('M72A10 LAW') == 1, ('ASSC 5 T91 CQC, 2 T75 SFAW, 2 M1014, 4 LAW, 1 flashbang (Tim 9 Dec)', _ak, _akq))
     _asx = sorted(_W[m['SpecialWeaponId']]['HUDName'].strip() for m in rows('SquadMembersJson', UnitId=res['ROC ASSC Stand-off']['unit']) if m['SpecialWeaponId'])
-    ok(_as == ['T75 SFAW'] * 3 + ['T91K1'] * 4 and _asx == ['Javelin', 'MGL-140', 'MGL-140'], ('ASSC Stand-off 4 T91K1 / 3 T75 SFAW + 2 MGL-140, 1 FGM-148 (Tim 9 Dec)', _as, _asx))
+    ok(_as == ['REPR-20'] * 2 + ['T75 SFAW'] * 2 + ['T91K1'] * 3 and _asx == ['Javelin', 'M203', 'M203'],
+       ('ASSC Stand-off 3 T91K1 / 2 T75 SFAW / 2 REPR-20 + 2 M203 (M320 later), 1 FGM-148 (Tim 13 Dec)', _as, _asx))
     ok(all(U[u]['DisplayInArmory'] for u in transport_only), 'CM-21/32/33/34 and AAV7 remain visible transport units')
     ok(not any(r and r.get('UnitId') in transport_only for r in SA.values()), 'CM-21/CM-32 absent from VEH cards')
     for u in transport_only:
@@ -472,6 +490,9 @@ def apply(t, g, ok, rec):
     ma_ = g.add('AmmunitionsJson', t['AmmunitionsJson'][295], {'Name': 'ROC M39A2 20x102mm', **M39_AMMO})
     for r in m39: g.put('WeaponAmmunitionsJson', r['Id'], {'AmmunitionId': ma_})
     res['ROC F-5F']['m39_ammo'] = {'id': ma_, 'rows': len(m39), **M39_AMMO}
+    _mw = t['WeaponsJson'][m39[0]['WeaponId']]; _mr = 100 / (4 * 1.0 + 95 * _mw['TimeBetweenShotsInBurst'])   # real rounds a second (no reload)
+    ok(abs(t['AmmunitionsJson'][ma_]['Damage'] * _mr - 6.4) < 0.005 and t['AmmunitionsJson'][295]['Damage'] == 2.25,
+       ('M39A2 6.4 damage a second (Tim 13 Dec); round 295 unchanged', t['AmmunitionsJson'][ma_]['Damage'], round(_mr, 4)))
     k91 = [w for w in t['WeaponsJson'].values() if w and w.get('HUDName', '').strip() == 'T91K1' and w['Id'] >= 2900000]
     rate = lambda w: 60 * w['MagazineSize'] / ((w['MagazineSize'] - 1) * w['TimeBetweenBurstsMin'] + w['MagazineReloadTimeMin'])
     _hx = lambda w: {(A_['HUDMultiplier'] or 1, A_['Damage']) for r in t['WeaponAmmunitionsJson'].values() if r and r['WeaponId'] == w['Id'] for A_ in [t['AmmunitionsJson'][r['AmmunitionId']]]}
@@ -832,7 +853,7 @@ def coax(t, g, ok, res, rows):
 # AXMC 764 (ROC audit 28 Nov): the deck AXMC (Snaiperu komanda, .338 LM round 389, 60 rounds); 640 was an off-deck 7.62 variant (round 343).
 DONOR = {'M4A1': 50, 'T91': 50, 'T91 CQC': 67, 'T91K1': 70, 'T-112': 70, 'T65K2': 362, 'T75': 60, 'T75 SFAW': 53, 'T74': 643, 'M203': 58,
          'T85': 58, 'MGL-140': 68, 'Kestrel-1': 1019, 'Kestrel-2': 59, 'M72A3 LAW': 1019, 'M72A4 LAW': 1019, 'M72A10 LAW': 212, 'APILAS': 631, 'Javelin': 62,
-         'Javelin LWCLU': 659, 'TOW-2A': 205, 'SMAW': 61, 'DMS FIM-92K': 65, 'REPR-20': 57, 'AXMC': 764, 'M107': 56, 'M1014': 45, 'Flashbang': 590,
+         'Javelin LWCLU': 659, 'TOW-2A': 205, 'Mk19 AGL': 75, 'SMAW': 61, 'DMS FIM-92K': 65, 'REPR-20': 57, 'AXMC': 764, 'M107': 56, 'M1014': 45, 'Flashbang': 590,
          # ROC checklist 30 Nov (Osama, #roc): Spike LR = the base-game Estonian Spike LR team's launcher (unit 438); Carl Gustaf M4 = the base-game
          # M3E1 MAAWS (weapon 505, "CarlGustavM4 (MAAWS)"; the game's own 'Carl Gustaf M4' 766 is a DLC unit's gun); Kestrel ATGM ("fnf direct fire
          # low AT") = a copy of the base-game Spike SR (644: fire-and-forget, direct attack, 500 m; Eesti Scouts 468).
@@ -895,7 +916,9 @@ AMMO_EDIT = {'Kestrel-1': {'HUDName': '66mm HEAT (Kestrel)', 'Damage': 7.0, 'Pen
 PARENT_MODELS = {'ROC SMAW Team'}   # squads whose men take the parent's per-role soldier models (squads())
 # Tim Gery 3 Dec 00:1x: "The soldier models use the FGM148 Team models": each DMS man takes the FGM-148 Team's model and death priority, in order.
 SQUAD_MODELS_FROM = {'ROC DMS Team': 'ROC FGM-148 Team'}
-CREW_WEAPONS = {'TOW-2A'}   # main guns whose gunner uses the parent's own gunner model (squads())
+# main guns whose gunner uses a crew model (squads()): the parent's own gunner (None), or the gunner of the named vanilla unit. Mk19 AGL = the
+# vanilla infantry Mk19 on its tripod (75, shared row: same HUDName), gunner model from the Mk19 AGL team 149 (US_Army_M2), Tim Gery 13 Dec.
+CREW_WEAPONS = {'TOW-2A': None, 'Mk19 AGL': 149}
 WEAPON_ORDER = ['DMS FIM-92K', 'T75', 'Kestrel-1', 'T91 CQC', 'T91K1', 'REPR-20', 'APILAS', 'T-112', 'T74', 'MGL-140', 'T91', 'T85', 'M72A4 LAW',
                 'M72A3 LAW', 'T65K2', 'T75 SFAW', 'Kestrel-2', 'Carl Gustaf M4', 'Kestrel ATGM', 'T112 DMR']   # new guns last: earlier weapon IDs stay
 # name: (men, armour points, [main guns (name, men)], [extra weapons (name, men)], {weapon: rounds for the whole squad, from the card})
@@ -940,8 +963,9 @@ SQUADS = {
     # points": the base card now carries the Kestrel loadout (was 3 M72A3 LAW) at its 45; the loadout slot goes (LOADOUT_OFF).
     # Tim Gery 9 Dec 15:0x (#roc): "Removed two T85 grenade launchers from the Reserve loadout": T85 3 -> 1 (48 rounds, as before a man). The
     # off-deck Kestrel swap unit is kept the same. Reserve T75 at 0.6 a second: its own weapon copy, tools/roc/rifle_damage_1209.py.
-    'ROC Reserver': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 1)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 48}),
-    'ROC Reserver Kestrel': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 1)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 48}),
+    # Tim Gery 13 Dec 17:4x UTC (#roc): "Added 2 T85 grenade launchers to the Reserver": T85 1 -> 3 (48 rounds a launcher, as before), on T65K2 men 4-6.
+    'ROC Reserver': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 144}),
+    'ROC Reserver Kestrel': (9, 6, [('T65K2', 6), ('T75', 3)], [('Kestrel-1', 3), ('T85', 3)], {'T65K2': 3600, 'T75': 3600, 'Kestrel-1': 3, 'T85': 144}),
     # ROC checklist 30 Nov: "SF scout change loadout to Scout (something simple)": rifles only (was 1 Javelin, 3 rounds)
     # Tim Gery 30 Nov 02:2x (#roc): "Convert SF Scout to Reserve Scout: 3 personnel, 3 T65K2 rifles, 3 M72A3 LAWs" (T65K2 600 rounds a man, as the Reserver)
     # Tim Gery 30 Nov 21:2x (#roc): "The ROC Reserve Scout's M72A3 has been changed to the Kestrel-1" (same 3 carriers, 1 round each)
@@ -964,7 +988,10 @@ SQUADS = {
     # 6 men, SOF armour 10; 4 M4A1, 1 shotgun (M1014, the FA SOF shotgun), 1 AXMC; 2 M72A10 LAW (one per carrier) and a flashbang.
     # TOW-2A Team: the TOW is a crew weapon, the gunner's main weapon in every vanilla TOW team (414, 147), so 3 M4A1 + the gunner; M4A1 2400 and
     # TOW-2A 6 from Shawn's card. SMAW Team: 4 M4A1, 1 SMAW carrier with 4 thermobaric + 4 anti-tank (card). FGM-148 Team: 4 M4A1, 1 Javelin carrier, 4 rounds.
-    'ROC TOW-2A Team': (4, 8, [('M4A1', 3), ('TOW-2A', 1)], [], {'M4A1': 2400, 'TOW-2A': 6}),
+    # Tim Gery 13 Dec 16:41 UTC (#roc) Mobile AT Task Force: 8 men, 4 T91, 1 T75, 1 TOW-2A, 1 MK19, then "B" for the 8th man (a 2nd Mk19 gunner,
+    # as the vanilla Mk19 AGL team's 2 tripods). Rounds a man as before: T91 800 (the M4A1's), T75 1200 (ROC squads), TOW-2A 6; Mk19 the FA Mk19 AGL team's 192 a gunner (vanilla 96).
+    # Tim Gery 13 Dec 17:5x UTC (#roc): one T91 fewer, 7 men (3 T91, 1 T75, 1 TOW-2A, 2 Mk19); T91 800 a man as before.
+    'ROC TOW-2A Team': (7, 8, [('T91', 3), ('T75', 1), ('TOW-2A', 1), ('Mk19 AGL', 2)], [], {'T91': 2400, 'T75': 1200, 'TOW-2A': 6}),
     # Lateralus 28 Nov 09:25: "SMAW is not a disposable launcher they should only get 1 launcher" (Shawn: "I will fix it"): one carrier again.
     # Tim Gery 2 Dec (#roc): 6-man squad, 4 M4A1 + 2 T75 + 1 SMAW (T75 1,200 rounds a gunner, as the Mech. Riflemen); SMAW 6 thermobaric + 6 anti-tank
     # (each SMAW ammo row gets the same count)
@@ -972,9 +999,10 @@ SQUADS = {
     # the ... SMAW Team has been changed to a T74": 6 -> 7 men, M4A1 4 -> 5 (600 a man), both T75 gunners -> T74 (1,200 a gunner, as before).
     'ROC SMAW Team': (7, 8, [('M4A1', 5), ('T74', 2)], [('SMAW', 1), ('FIM-92F Stinger', 1)],
                       {'M4A1': 3000, 'T74': 2400, 'SMAW': 6, 'FIM-92F Stinger': 2}),   # Tim Gery 9 Dec 14:3x: + 1 FIM-92F, 2 rounds
-    'ROC FGM-148 Team': (4, 8, [('M4A1', 4)], [('Javelin LWCLU', 1)], {'M4A1': 2400, 'Javelin LWCLU': 4}),
+    # Tim Gery 13 Dec 17:1x UTC (#roc): FGM-148 Team and Kestrel ATGM Team M4A1 -> T91 rifles (same card rounds, 600 a man).
+    'ROC FGM-148 Team': (4, 8, [('T91', 4)], [('Javelin LWCLU', 1)], {'T91': 2400, 'Javelin LWCLU': 4}),
     'ROC Spike Team': (4, 8, [('M4A1', 4)], [('Spike LR', 1)], {'M4A1': 2400, 'Spike LR': 4}),
-    'ROC Kestrel ATGM Team': (4, 8, [('M4A1', 4)], [('Kestrel ATGM', 4)], {'M4A1': 2400, 'Kestrel ATGM': 4}),   # Tim Gery 30 Nov 21:4x: 1 Kestrel ATGM a man   # ROC checklist 30 Nov: FGM-148 Team Spike loadout   # Osama 29 Nov 03:3x: Javelin LWCLU (swapped with the SF Scout; was Javelin)
+    'ROC Kestrel ATGM Team': (4, 8, [('T91', 4)], [('Kestrel ATGM', 4)], {'T91': 2400, 'Kestrel ATGM': 4}),   # Tim Gery 30 Nov 21:4x: 1 Kestrel ATGM a man   # ROC checklist 30 Nov: FGM-148 Team Spike loadout   # Osama 29 Nov 03:3x: Javelin LWCLU (swapped with the SF Scout; was Javelin)
     # Shawn 28 Nov 21:5x: one M4A1 -> a T75 SFAW close-range LMG 'similar to the MK46' (FA has no Mk46; T75 SFAW = M249 Para, the SF 5.56 LMG, 2.4).
     # ROC checklist 30 Nov: "ASSC cqc loadout remove AXMC" (its man takes an M4A1, 480 rounds); Shawn makes a stand-off loadout
     # Tim Gery 30 Nov 03:2x (#roc), correcting 03:1x (M870): "Update the ASSC CQC loadout to 4 T91 CQC, 2 T75 SFAW, and 2 M1014 (for 7 personnel)"
@@ -993,8 +1021,11 @@ SQUADS = {
     # (still 7 men; 480 / 100 a man as before); the FGM-148 (Javelin) man and its 2 rounds unchanged.
     # Tim Gery 9 Dec 14:5x (#roc): "ASSC Standoff Equipment Change: T91K1 x 4, T75SFAW x 3, MGL140 x 2, FGM148 x 1": REPR-20 x2 go;
     # 7 main guns (4 T91K1, 3 T75 SFAW), extras on men 1-3: 2 MGL-140 (120 a man, as the Riflemen), 1 Javelin (2 rounds). Price 80 kept.
-    'ROC ASSC Stand-off': (7, 8, [('T91K1', 4), ('T75 SFAW', 3)], [('MGL-140', 2), ('Javelin', 1)],
-                           {'T91K1': 1920, 'T75 SFAW': 3600, 'MGL-140': 240, 'Javelin': 2}),
+    # Tim Gery 13 Dec 16:1x UTC (#roc): "ASSC Stand-off Equipment Configuration: 3x T91K1, 2x T75 SFAW, 2x REPR-20, 2x M320, 1x FGM-148 (2 ammo)":
+    # MGL-140 x2 go; 7 main guns (3 T91K1, 2 T75 SFAW, 2 REPR-20; 480 / 1200 / 100 a man as before); extras on the T91K1 men: 2 M320 (here the
+    # vanilla M203 58, 48 rounds a man as the ROC Marine; tools/roc/assc_standoff_m320_1213.py swaps it to the ROC M320 copy) and the Javelin (2).
+    'ROC ASSC Stand-off': (7, 8, [('T91K1', 3), ('T75 SFAW', 2), ('REPR-20', 2)], [('M203', 2), ('Javelin', 1)],
+                           {'T91K1': 1440, 'T75 SFAW': 2400, 'REPR-20': 200, 'M203': 96, 'Javelin': 2}),
 }
 
 
@@ -1027,7 +1058,8 @@ def squads(t, g, ok, res, rows):
                 # Shawn 28 Nov 12:2x: "TOW-2A needs to be on ground, refer to the US TOW-2A group": a crew weapon's gunner takes the parent's
                 # gunner model (US_Army_TOW: kneeling, launcher on its tripod); the rifleman model held the TOW in the air.
                 if name in CREW_WEAPONS:
-                    g_ = next(r for r in rows('SquadMembersJson', UnitId=int(res[card]['parent'].rsplit('(', 1)[1][:-1])) if r['PrimaryWeaponId'] == weapon(name)[1])
+                    _cu = CREW_WEAPONS[name] or int(res[card]['parent'].rsplit('(', 1)[1][:-1])
+                    g_ = next(r for r in rows('SquadMembersJson', UnitId=_cu) if r['PrimaryWeaponId'] == weapon(name)[1])
                     m.update({'ModelFileName': g_['ModelFileName'], 'DeathPriority': g_['DeathPriority']})
             i += n
         i = 0
@@ -1102,7 +1134,9 @@ FUEL_SET = {'ROC Mirage 2000-5': {'Base': {'LoiteringTime': 360.0}}}
 # Tim Gery 10 Dec 02:4x (#roc): "The rate of fire for the M39A2 cannon has been changed to 1500": cycle = 60 x 10 x 100 / 1500 = 40 s =
 # 4 x 1.0 + 95 x gap -> gap 0.378947 s (60,000 / (4 + 95 x 0.378947) = 1,500.0/min). Bursts of 20, 0.8-1.2 s between bursts, unchanged.
 M39_SHOT_GAP = 0.378947
-M39_AMMO = {'TargetType': 31}
+# Tim Gery 13 Dec 17:0x UTC (#roc): "Adjusted the M39A2's damage to 6.4/s": DPS = damage x real rate; real rate = card 1,500/min / HUDMultiplier 10
+# = 150 rounds/min = 2.5/s -> Damage 6.4 / 2.5 = 2.56 (the FA 20x102 mm round 295 has 2.25 = 5.625/s; vanilla 1.25). Own round only; the other 25 aircraft keep 295.
+M39_AMMO = {'TargetType': 31, 'Damage': 2.56}
 # Tim Gery 2 Dec 21:2x (#roc): "Add 250 kg of vehicle supplies to the CM32 and CM33", then "What I'm looking for is on-board resupply - something
 # like the CM34". The CM-34 resupplies through ability slot 3 = vanilla row 109 'Supply Light' (250 points; Full Load slot options). The CM-32 /
 # CM-33 armour-slot options leave slot 3 empty, so they set it to the same row (ability-row reuse), and their unit list carries 109 instead of 108.

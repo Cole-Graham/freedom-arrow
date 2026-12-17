@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
-    <Version>0.9.14-dev.2</Version>
+    <Version>0.9.14-rc.1</Version>
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>FreedomArrow.Runtime</AssemblyName>
@@ -13,6 +13,7 @@
     <!-- Batch (Lateralus, 8 November 2026): the conquest mode is built into this DLL. -->
     <Compile Include="../conquest/*.cs" Link="conquest/%(Filename)%(Extension)" />
     <!-- Batch (Lateralus, 8 November 2026): card icons FA puts in the game's icon cache (CardIcons.cs). -->
+    <EmbeddedResource Include="InfantryIcons.txt" LogicalName="FreedomArrow.InfantryIcons.txt" />
     <EmbeddedResource Include="icons/*.png" LogicalName="FreedomArrow.icons.%(Filename)%(Extension)" />
     <!-- focolate's unit cards (Osama 28 Nov 2026): JPEG, loaded on demand by CardIcons.cs. -->
     <EmbeddedResource Include="icons/*.jpg" LogicalName="FreedomArrow.icons.%(Filename)%(Extension)" />

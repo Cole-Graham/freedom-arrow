@@ -6,7 +6,8 @@ card, cost base + 10) and a "Squad loadout" slot on the SF Section card that swa
 Armour 8 on its own Armor row (35 HP = 7 x 5); the SF Section keeps 10. Each gun's member model, squad-weapon row and ammo rows (per carrier) are
 copied from a ROC squad that already carries it: T91K1 / REPR-20 / Carl Gustaf M4 from the Marine Frogmen, M320 from the ROC Marine, T75 SFAW
 from the SF Section. Body and weapon models: tools/roc/models (next model build). Runs last inside g.scope('roc')."""
-BASE, VAR, VAR_HUD, LABEL, COST, ARMOUR = 'ROC SF Section', 'ROC SF Section LR', 'SF Section LR', 'Long Range', 10, 8
+# Tim Gery 13 Dec 16:2x UTC (#roc): "Change the LR upgrade price for the SF section to 0 points": COST 10 -> 0 (LR costs the same as the SF Section).
+BASE, VAR, VAR_HUD, LABEL, COST, ARMOUR = 'ROC SF Section', 'ROC SF Section LR', 'SF Section LR', 'Long Range', 0, 8
 MAINS = [('T91K1', 4, 'ROC Marine Frogmen'), ('T75 SFAW', 2, 'ROC SF Section'), ('REPR-20', 1, 'ROC Marine Frogmen')]
 EXTRAS = [('M320', 2, 'ROC Marine'), ('Carl Gustaf M4', 1, 'ROC Marine Frogmen')]
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson')

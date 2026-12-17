@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];REL=ROOT/'mod';SRC=REL/'source';sys.path[:0]=[str(ROOT),str(REL),str(Path(__file__).parent),str(Path(__file__).parent/'lateralus')]
 from pipeline.tables import FIELD_TO_FILE
 from pla_graph import Graph
-V='0.9.14-dev.2';PREV='0.9.3'
+V='0.9.14-rc.1';PREV='0.9.3'
 # 0.9.3 (build 242, the playtest released 20 Nov 2026) was built in out/local-093r242.
 BASE=json.loads((REL/f'out/receipts/FreedomArrow-{PREV}.json').read_text())['complete']['sha256']   # the one record of builds (repo cleanup step 1)
 p=argparse.ArgumentParser(description=__doc__);p.add_argument('--vanilla',type=Path,required=True);p.add_argument('--vanilla-old',type=Path,help='BA 1.2.2.1 vanilla tables: rebase our patches onto --vanilla (port_27034064.py)');p.add_argument('--check',action='store_true',help='run the checks, write nothing');a=p.parse_args()
@@ -27,6 +27,9 @@ def ok(c,l):
     global checks
     assert c,l;checks+=1
 O=t['OptionsJson'];SM=t['SquadMembersJson'];WA=t['WeaponAmmunitionsJson'];W=t['WeaponsJson']
+# Apply before PLA and ROC copy the vanilla rows.
+import balance_150
+balance_150.apply(t,g,ok,rec)
 # ---------- 1. Spetsnaz Alpha, stand-off loadout: 6 RPG-30 (Osama 20 Nov 2026 13:2x PST, thread 1567745029781454889: "Next patch, we need to give 6 rpg
 # -30 to spets alpha stand off loadout"). The stand-off option (1511, Custom_Option_Standoff) swaps in unit 354. Disposable launchers are one round per
 # carrier (SquadMembers.SpecialWeaponId x WeaponAmmunitions.Quantity 1, the vanilla pattern), so 6 RPG-30 = 6 carriers: the 4 existing (583, 584, 592,
@@ -899,9 +902,9 @@ import lynx_rework_1124;lynx_rework_1124.apply(t,g,ok,rec)
 # ---------- Blue Dragon / Eurocorp previews (Osama 24 Nov 2026 21:2x PST: "see the spec and look around ... don't want people to click on it and see the
 # stats. Hide the K-1's too"): K1 / K1A1 to the US test spec; stat cards hidden by PreviewCards.cs. Changes rows only. See preview_specs_1124.py.
 import preview_specs_1124;preview_specs_1124.apply(t,g,ok,rec)
-# ---------- Air-launched fast missiles 600 + MiG-31K / B-52 ARRW / F-35 MAKO prices (Osama 24 Nov 2026 21:1x PST). Changes rows only.
-# See air_hypersonic_600_1124.py.
-import air_hypersonic_600_1124;air_hypersonic_600_1124.apply(t,g,ok,rec)
+# ---------- Air speed (Lateralus 15 Dec) and existing prices (Osama 24 Nov).
+import air_hypersonic_600_1124
+air_hypersonic_600_1124.apply(t,g,ok,rec)
 # ---------- ZBD-03 x2 hidden for now, ZSD-89A out of Airborne (Osama 24 Nov 2026 23:2x PST, thread "China cosmetic work"). Removes rows only.
 # See zbd03_zsd89a_hidden_1124.py.
 import zbd03_zsd89a_hidden_1124;zbd03_zsd89a_hidden_1124.apply(t,g,ok,rec)
@@ -1359,7 +1362,7 @@ import osama_heli_hp_1201   # Z-10 family armour 20, health 15 (Osama 1 Dec 23:1
 import unit_icons_1201   # XQ-58A, F-111F, VU-T10, PHZ-11 card label icons (Osama 1 Dec 20:4x / 23:0x)
 import osama_phz11_grad_1201   # PHZ-11 = the Grad's price, rounds and warhead options (Osama 1 Dec 19:3x)
 # ---------- ZBD-86G: shown, 30 pts, 30 mm autocannon, HJ-73 +10 option (Osama 1 Dec 20:2x). See osama_zbd86g_1201.py.
-import osama_zbd86g_1201
+import osama_zbd86g_1201, lateralus_zbd86_hj73_1213, lateralus_heli_aam_1213, lateralus_zbd86g_ac_1213
 # ---------- Grad / PHZ-11 / Lynx MRL: range 2700 m card, HE 9 dmg / 25 pen, 160 / 160 / 100 pts, Lynx MRL 2 cards (Osama 1 Dec 23:2x). See osama_light_mlrs_1201.py.
 import osama_light_mlrs_1201
 import osama_z20_akd9_1202   # Z-20KA / Z-20T AKD-10 -> AKD-9 semi-active (Osama 2 Dec 00:17)
@@ -1371,9 +1374,9 @@ import osama_m8_smoke_1202
 import osama_no_laser_1202
 import osama_hj10_nlos_speed_1203
 import osama_z9_z11_no_laser_1203
-# lateralus_ifv_supply_x2_1203 (IFV-style supply x2) OFF since 9 Dec 2026 (Lateralus, freeze thread 1580361724630929449: remove it to rule it out of the teammate-disconnect freeze; saved on codex/batch/lateralus/ifv-supply at e25b0d8c)
+import lateralus_ifv_supply_x2_1203
 import osama_qq_fixes_1202   # QQ sheet: ZBD-86 BMP-1 armour, PL-15C 4500, J-5/J-6 pod salvo = magazine, ZTZ-98 to Rocket Force (Osama 2 Dec 14:0x)   # M8 AGS + M8 Thunderbolt get the M10 Booker's smoke x1 (Osama 2 Dec 13:1x)
-with g.scope("plb"):osama_jet_ecm_1201.apply(t,g,ok,rec);osama_drone_cap_1201.apply(t,g,ok,rec);osama_us_air_1201.apply(t,g,ok,rec);osama_f15se_1201.apply(t,g,ok,rec);osama_f111_1201.apply(t,g,ok,rec);osama_f111_loadouts_1201.apply(t,g,ok,rec);osama_phz11_grad_1201.finish(t,g,ok,rec,V);unit_icons_1201.apply(t,g,ok,rec);osama_akd10_cm501_1201.apply(t,g,ok,rec);osama_heli_hp_1201.apply(t,g,ok,rec);osama_zbd86g_1201.apply(t,g,ok,rec);osama_light_mlrs_1201.apply(t,g,ok,rec);osama_z20_akd9_1202.apply(t,g,ok,rec);osama_heli_atgm_reload_1202.apply(t,g,ok,rec);osama_phl16_bre_1202.apply(t,g,ok,rec,V);osama_mlrs_no_cover_1202.apply(t,g,ok,rec,V);osama_howitzer_cover_1202.apply(t,g,ok,rec,V);osama_m8_smoke_1202.apply(t,g,ok,rec);osama_no_laser_1202.apply(t,g,ok,rec);osama_hj10_nlos_speed_1203.apply(t,g,ok,rec);osama_z9_z11_no_laser_1203.apply(t,g,ok,rec);osama_qq_fixes_1202.apply(t,g,ok,rec)
+with g.scope("plb"):osama_jet_ecm_1201.apply(t,g,ok,rec);osama_drone_cap_1201.apply(t,g,ok,rec);osama_us_air_1201.apply(t,g,ok,rec);osama_f15se_1201.apply(t,g,ok,rec);osama_f111_1201.apply(t,g,ok,rec);osama_f111_loadouts_1201.apply(t,g,ok,rec);osama_phz11_grad_1201.finish(t,g,ok,rec,V);unit_icons_1201.apply(t,g,ok,rec);osama_akd10_cm501_1201.apply(t,g,ok,rec);osama_heli_hp_1201.apply(t,g,ok,rec);osama_zbd86g_1201.apply(t,g,ok,rec);lateralus_zbd86_hj73_1213.apply(t,g,ok,rec);lateralus_heli_aam_1213.apply(t,g,ok,rec);lateralus_zbd86g_ac_1213.apply(t,g,ok,rec);osama_light_mlrs_1201.apply(t,g,ok,rec);osama_z20_akd9_1202.apply(t,g,ok,rec);osama_heli_atgm_reload_1202.apply(t,g,ok,rec);osama_phl16_bre_1202.apply(t,g,ok,rec,V);osama_mlrs_no_cover_1202.apply(t,g,ok,rec,V);osama_howitzer_cover_1202.apply(t,g,ok,rec,V);osama_m8_smoke_1202.apply(t,g,ok,rec);osama_no_laser_1202.apply(t,g,ok,rec);osama_hj10_nlos_speed_1203.apply(t,g,ok,rec);osama_z9_z11_no_laser_1203.apply(t,g,ok,rec);lateralus_ifv_supply_x2_1203.apply(t,g,ok,rec);osama_qq_fixes_1202.apply(t,g,ok,rec)
 import osama_z10k_no_akd10_1203;osama_z10k_no_akd10_1203.apply(t,g,ok,rec)   # Z-10K: no AKD-10 loadouts, AKD-9 default (Osama 3 Dec 09:39)
 import osama_cm501_javelin_1203;osama_cm501_javelin_1203.apply(t,g,ok,rec)   # CM-501GA vehicles only, Javelin damage/pen; Z-21 'Long range anti-armor' (Osama 3 Dec 09:4x)
 import osama_csz181_name_1203;osama_csz181_name_1203.apply(t,g,ok,rec)   # CSK-181 transport card shows CSZ-181 (Osama 3 Dec 21:4x)
@@ -1524,6 +1527,50 @@ print('MORTAR REWORK finish',mortar_rework_1210.finish(t,g,ok,rec))
 # ---------- 9K51 Grad HE: 152 mm shell damage 12, supply 150 per rocket, no IgnoreCover (Lateralus 11 Dec 17:4x, thread Lateralus3). After the mortar
 # rework finish so nothing later overwrites it. See lateralus/grad_152_1211.py.
 import grad_152_1211;print('GRAD 152 1211',grad_152_1211.apply(t,g,ok,rec))
+# Lateralus 14 Dec 2026, Lateralus3. Apply after the earlier QN-202 default of 18.
+import whistling_qlu_1214;print('WHISTLING / QLU-11',whistling_qlu_1214.apply(t,g,ok,rec))
+# Lateralus 15 Dec. Recheck the final squad links after the Mountain Leopards swap.
+import pla_balance_1215;print('PLA BALANCE 1215',pla_balance_1215.apply(t,g,ok,rec))
+import supply_cards_1215;print('SUPPLY CARDS 1215',supply_cards_1215.apply(t,g,ok,rec))
+# Lateralus, 16 Dec. Keep dev.9 settings across builds. Only development also has the ROC card.
+_pac2_expected = {163, 5050} if roc_hook.dev_version(V) else {163}
+_pac2 = t['AmmunitionsJson'][154]
+_pac2_users = {r['UnitId'] for r in t['WeaponAmmunitionsJson'].values() if r and r['AmmunitionId'] == 154}
+ok(_pac2_users == _pac2_expected and all(t['Units'][i]['HUDName'] == 'Patriot PAC-2' for i in _pac2_users),
+   ('PAC-2 card links', _pac2_users))
+ok((_pac2['Acceleration'], _pac2['BurnTime'], _pac2['MaxSpeed']) == (300, 4.6, 800), 'PAC-2 dev.5 baseline')
+g.put('AmmunitionsJson', 154, {'Acceleration': 400.0, 'BurnTime': 4.0})
+ok((_pac2['Acceleration'], _pac2['BurnTime'], _pac2['MaxSpeed']) == (400, 4.0, 800), 'PAC-2 final values')
+
+# Lateralus, 15 Dec. Only the three 2,850 m cards and the 48N6P-01 option.
+for _aid, _label, _uid, _burn in (
+    (211, '9M82MD', 156, 5.1),
+    (220, '40N6', 227, 5.1),
+    (2014556, 'HQ-9B missile', 911, 5.1),
+    (548, '48N6P-01', 466, 4.9),
+):
+    _row = t['AmmunitionsJson'][_aid]
+    _users = {r['UnitId'] for r in t['WeaponAmmunitionsJson'].values() if r and r['AmmunitionId'] == _aid}
+    ok(_users == {_uid} and _row['HUDName'] == _label, ('LR card links', _label, _users))
+    ok(_row['BurnTime'] == 4.6, ('LR burn time before', _label))
+    g.put('AmmunitionsJson', _aid, {'BurnTime': _burn})
+    ok(_row['BurnTime'] == _burn and _row['Acceleration'] == 300, ('LR card after', _label))
+
+balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
+# Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
+for _crew_id, _crew_name, _old_cost in (
+    (322, 'US Pilot', 100), (323, 'US Crew', 100), (324, 'US Bomber Crew', 120),
+    (325, 'RU Pilot', 100), (326, 'RU Crew', 100), (327, 'RU Bomber Crew', 120),
+):
+    _crew = t['Units'][_crew_id]
+    ok((_crew['Name'].strip(), _crew['Cost']) == (_crew_name, _old_cost), ('crew identity and refund basis', _crew_id))
+    g.put('Units', _crew_id, {'Cost': 0})
+    ok(_crew['Cost'] == patches['Units'][str(_crew_id)]['Cost'] == 0, ('crew loss value', _crew_id))
+
+
+rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)
+ok(unit_standards.check(t,ok,rec)==squad_reload, 'PLA balance preserves disposable squad reloads')
+balance_150.verify(t,squad_reload,ok,dev=roc_hook.dev_version(V))
 # ---------- Weapon icon rules (Lateralus 10 Dec 16:0x): FA_PLA_ files, solid white fill, fill/outline face opposite ways, 2.6:1. See lateralus/weapon_icons_1210.py.
 import weapon_icons_1210;print('WEAPON ICONS',len(weapon_icons_1210.check(t,ok)))
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)

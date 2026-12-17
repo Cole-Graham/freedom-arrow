@@ -54,3 +54,5 @@ The images derived from the GFDL 1.2 photo (Su-47) and the CC BY-SA 4.0 photos (
 - 2026-12-09 05:5x PST (America/Los_Angeles) — Removed US SEALs city screen (Osama); 65 total.
 - 2026-12-09 05:5x PST (America/Los_Angeles) — Rangers at the Chinook moved from snow to a desert LZ at sunset (Osama).
 - 2026-12-09 16:1x PST (America/Los_Angeles) — Removed US Osprey team screen (Osama); 64 total.
+- 2026-12-13 22:5x PST (America/Los_Angeles) — US_31 MRAP outpost and US_35 Rangers at the Chinook rebuilt from their photos (ref39, ref52): photo laid over a widened scene, then painted over in the loading-screen style and graded (Osama: redo, "add these"); 64 total.
+- 2026-12-13 23:3x PST (America/Los_Angeles) — US_31 MRAP outpost: M-ATV door, camo net and side panel matched to the photo and re-rendered at high resolution (Osama: "the door is really low res", "send it live"); 64 total.
