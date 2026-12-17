@@ -71,6 +71,54 @@ Never add a Harmony patch to `LobbyForcesSettings.Init` (0.9.7-dev.9..15 lobbies
 - The search box is made once in the page's keep layer (Mod Lobbies `Page.Keep`, Ranked `FA_RankedKeep`), so rebuilds keep its focus.
 - The Mod Lobbies left column and tabs stay in place on both tabs (before: WHO IS ONLINE dropped the left column and the tabs moved left).
 
+## Full inventory of the lobby screen (17 Dec 2026, for the redesign)
+
+Basis: game classes read from the BA 27085931 dump (field names below), textures from the AssetRipper export
+(`work/assetripper-20261107/export-proj/.../Texture2D`, sheet `work/lobby-redesign-1217/vanilla-lobby-textures.png` in BA Codex work),
+layout from Lateralus's 0.9.15-dev.2 screenshot. Not yet checked: which LobbySettings toggles show in which lobby type.
+
+- `LobbyScreen`: `_lobbySettings`, `_lobbyListPanel` + `_backToLobbyListButton` (LOBBY LIST: opens the list, keeps the lobby),
+  `_chat` (`ChatWindow`), `_dlcButton` (`DLCButton`), `_teamPanel` (`TeamPanelView`), `_teamWaitPanel` (`TeamWaitPanel`),
+  `_leaveLobbyButton`, `_votingPopupPrefab`, `_matchFoundPopupPrefab`, `_playTab` (its top panel: Pending / READY UP or LAUNCH /
+  Players ready n/n / not-ready warning).
+- `LobbySettings` (left column): `_lobbyName`, share (`_shareLinkWindow`), map card (`_customGameMapPreview`,
+  `_mapScenarioSelectionButton` gear, `_selectedMapScenario`, `_mapScenarioPlaceholder`, `_mapScenarioDlcRibbon`, `_mapScenarioTooltip`,
+  `_scenarioDescription`), `_forcesContainer` (the two `LobbyForcesSettings` flag rows), `_privateLobbyButton`, `_mirrorMatchButton`,
+  `_publicOptionsButton` + `_publicOptionsWindow` (ADDITIONAL SETTINGS), `_fightFormatButton`, `_forceMpGameButton`,
+  `_difficultyToggleGroup` (AI difficulty), `_standardGamePanel` / `_customGamePanel`.
+- `TeamPanelView`: `_team1/2Identifier` (banner), `_team1/2Container` (5 `LobbySlotView` each), `_team1/2DeckPreview`,
+  `_standardGameInfoMessage`.
+- Player card `TeamPanelPlayerInfo`: name, level, rating, rank name, `_avatar`, `_patch` + `_patchIcon` (the player's cosmetic card
+  background, e.g. the weapon silhouette), `_frame`, `_country` flag, `_spec1/2`, `_epaulet` + `_epauletLevel`, `_avatarVideo` /
+  `_patchVideo` (animated cosmetics), `_hostIcon` (crown), `_readyIndicator` + `_readyButton`, `_toggleDrawColorButton` (map draw colour),
+  `_kickButton`, `_loader` / `_circleLoader` / `_loadingStatus`, `_scenarioWrong`, `_decksDropdown` + tooltip, `_deckPreview`,
+  `_fillColor`, and the three observer view buttons (below).
+- Empty slot `TeamPanelEmptySlot`: main button, `_inviteButton`, `_lockButton` / `_unlockButton`, `_botButton`, bot block (name, avatar,
+  patch, icon), sprites `_plusIcon`, `_switchIcon` (move to this slot), `_spectatorIcon`. Unavailable = the locked state (red art).
+- AI slot `TeamPanelBotSlot`: name, rank, level, avatar, patch, frame, country, specs, epaulet, `_botPresetDropdown`, `_kickButton`,
+  `_dlcDeck`. Textures `Ai Slot Avatar / Icon / Label / Patch`.
+- FA / third-party additions: team averages strip (`FA_TeamAvg`, `FA_BannerBg`), rank pills (`FA_Pill`, `FA_Num`), build pill
+  (`FA_BuildPill`, ArrowQueue's build tag), A / B squares and labels on flag rows (`FA_ForceSq`, `FA_ForceLabel`), Eurocorp flag,
+  ArrowQueue ban and TeamVoice mute buttons (stacked beside the card), TeamVoice mic, the bottom build line.
+
+### Observers / spectators
+
+- `TeamWaitPanel` (WAIT LIST / OBSERVERS n/10): `_title`, `_container` of observer cards (`_playerInfoPrefab` = the same
+  `TeamPanelPlayerInfo` prefab), `_emptySlotSpectatorPrefab` (Free slot with plus), `_enterToWaitListButton`,
+  `_inviteFriendToWaitList`, `_hideTeamChatsForSpectatorsButton` (HIDE TEAM CHAT FOR OBSERVERS). Methods `ToggleActiveJoinWaitList`,
+  `ChangePlayerSpectatorMode(ClientInfo)`, `OnSpectatorJoinTeamChatsChanged`.
+- Team perspective: every observer card has three radio buttons, `_spectatorAButton` (+0x118), `_spectatorNButton` (+0x120),
+  `_spectatorBButton` (+0x128), with `_spectatorA/N/BTooltipInactive`. Textures `Alpha_Team_View_Icon`, `Neutral_Team_View_Icon`,
+  `Bravo_Team_View_Icon` (64 px "A" / "N" / "B" squares).
+  - `SetSpectatorMode(TeamSide)` (0x557350) selects one and deselects the other two.
+  - `OnSpectatorButtonClicked` (0x555FF0) reads the current user, `LobbyOwnerId` and `RoomOwnerId`, finds which of the three was
+    pressed and calls `NetworkLobbyService.ChangeClientSpectatorMode(clientInfoId, side)` (0x6E4880); the server's answer arrives as
+    `OnClientChangeSpectatorMode` (`LobbyScreen` / `TeamWaitPanel.ChangePlayerSpectatorMode`). Who may press them (host only, or the
+    observer too) is decided by that owner check; not yet tested.
+  - Stored as `ClientInfo.SpectatorMode` / `LobbySlot.SpectatorMode`; in battle `GameSessionContext.CurrentSpectatorMode`.
+- Other observer textures: `Spectator Icon` (binoculars), `Switch Refresh Icon`, `Plus 2 Icon`; `Open/Close_OBS_panel_Icon`,
+  `OBS_panel_Icon`, `OBS_deck_panel_Icon` belong to the in-battle observer panel, not the lobby.
+
 ## Player card: highest rank of BA / FA 1v1 / FA Team
 
 Basis: code (`LobbyCards.cs` `Fill`, hub `Ranked.Level` / `Ranked.Board`), not yet checked in a lobby.
