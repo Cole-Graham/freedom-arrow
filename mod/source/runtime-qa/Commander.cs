@@ -44,10 +44,10 @@ internal static class Commander
     enum Role { Armor, Ifv, Inf, AT, AA, Arty, Recon, Transport, Other }
     // share of spending per role (v1 doctrine: combined arms, ground only)
     static readonly Dictionary<Role, float> Mix = new() { [Role.Armor] = .26f, [Role.Ifv] = .18f, [Role.Inf] = .18f, [Role.AT] = .12f, [Role.AA] = .10f, [Role.Arty] = .09f, [Role.Recon] = .07f };
-    // 40 units a bot, as in dev.9. A shared team cap was tried after the dev.9 FPS drop and taken back (Lateralus 17 Dec: "We shouldn't have to
-    // limit the number of units... something else is dragging the performance down"); the measured mod cost is being fixed instead.
-    const int MaxPerBot = 40; const float BuyEvery = 5f, OrderEvery = 6f;
-    static int Cap(Bot b) => MaxPerBot;
+    // No unit limit: a bot is limited only by its points, as a player is (Lateralus 17 Dec: "the only limit should be the points each bot gets
+    // (same as players, 1500 starting, 200 minute, k/d teamwide bonus, and income from recouping sale of planes)"). The economy mods pay bots
+    // like players (dev.9 log: each bot spent ~2,350 in its first ~4.5 min = 1,500 + 200/min).
+    const float BuyEvery = 3f, OrderEvery = 6f;
 
     sealed class Card { public Units U; public Role R; public int Cost; public Units T; }
     sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; }
@@ -211,7 +211,7 @@ internal static class Commander
     // ---- buying ----
     static void Buy(EcsEventBus bus, Bot b)
     {
-        if (b.Sink != null || b.Units.Count >= Cap(b) || b.Cards.Count == 0) return;
+        if (b.Sink != null || b.Cards.Count == 0) return;
         float money = bus.Gameplay.GetMoney.Invoke(b.Uid);
         var have = new Dictionary<Role, float>(); float total = 1;
         foreach (var kv in b.Units) { var c = b.Cards.FirstOrDefault(x => x.R == kv.Value); float v = c?.Cost ?? 50; have[kv.Value] = have.GetValueOrDefault(kv.Value) + v; total += v; }
