@@ -132,6 +132,19 @@ public sealed partial class Prototype
         }
         catch (Exception e) { DestructionFail(e); return (0, 0); }
     }
+    // HUD trade strip: (lead, tenths per tick, lead known). Lead > 0 = Alpha ahead. A replay with a match record has only the recorded awards.
+    static (double lead, int tenths, bool known) TradeNow(View candidate)
+    {
+        if (destructionFailed || ledger == null || zones == null) return (0, 0, false);
+        try
+        {
+            var input = DestructionForTick(candidate);
+            if (input?.RecordedAlphaTenths is int ra && input.RecordedBravoTenths is int rb) return (ra - rb, Math.Max(ra, rb), false);
+            var (lead, tenths) = ledger.TradeForecast(ledger.Forecast(zones), input);
+            return (lead, tenths, true);
+        }
+        catch (Exception e) { DestructionFail(e); return (0, 0, false); }
+    }
     static void DestructionFail(Exception e)
     {
         if (destructionFailed) return;

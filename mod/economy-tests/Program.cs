@@ -155,6 +155,11 @@ Check(dl.DestructionTenths(2100,124,76,lead)==(13,0),"same at 10:00 left: full w
 Check(dl.DestructionTenths(2070,124,76,lead)==(0,0),"nothing before the window");
 Check(dl.DestructionTenths(2220,124,76,new DestructionInput{LostAlpha=1270,LostBravo=0,TeamIncome=7000})==(0,13),"the other team's lead goes to Bravo");
 Check(dl.DestructionTenths(2220,124,76,new DestructionInput{LostAlpha=500,LostBravo=500,TeamIncome=7000})==(0,0),"no lead, no award");
+// C3 trade strip (Lateralus 18 Dec 2026): same formula as the tick, outside the window too; tiers 1 <0.5, 2 0.5-1.5, 3 >1.5 per tick
+Check(dl.TradeForecast(new TickForecast(0,0,124,76),lead)==(1270,13),"trade forecast: 1270 lead on avg 100 = 13 tenths, outside the window too");
+Check(dl.TradeForecast(new TickForecast(0,0,124,76),new DestructionInput{LostAlpha=1270,LostBravo=0,TeamIncome=7000}).lead==-1270,"trade forecast: Bravo ahead = negative lead");
+Check(dl.TradeForecast(new TickForecast(0,0,124,76),null)==(0,0)&&dl.TradeForecast(new TickForecast(0,0,124,76),new DestructionInput{LostAlpha=500,LostBravo=500,TeamIncome=7000})==(0,0),"trade forecast: no input or no lead = nothing");
+Check(Ledger.TradeTier(0)==1&&Ledger.TradeTier(4)==1&&Ledger.TradeTier(5)==2&&Ledger.TradeTier(15)==2&&Ledger.TradeTier(16)==3,"trade tiers: 1 under +0.5, 2 from +0.5 to +1.5, 3 over +1.5");
 Check(dl.DestructionTenths(2220,0,0,lead)==(0,0),"average score 0, no award");
 Check(dl.DestructionTenths(2220,124,76,new DestructionInput{LostAlpha=0,LostBravo=1270,TeamIncome=0})==(0,0),"no income, no award");
 Check(dl.DestructionTenths(2220,124,76,null)==(0,0),"no input, no award");

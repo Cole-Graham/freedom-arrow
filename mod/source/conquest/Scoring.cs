@@ -290,6 +290,18 @@ public sealed class Ledger
         if (tenths <= 0) return (0, 0);
         return lead > 0 ? (tenths, 0) : (0, tenths);
     }
+    // Trade lead strip (HUD, Lateralus 18 Dec 2026): the next tick's award as if the destruction window were open, from the same input as the
+    // tick. Lead > 0: Alpha is ahead (Bravo lost more). Outside the window the HUD shows it grey; it scores only inside the window.
+    public (double lead, int tenths) TradeForecast(TickForecast next, DestructionInput input)
+    {
+        if (input == null || Finished) return (0, 0);
+        double lead = input.LostBravo - input.LostAlpha;
+        if (!double.IsFinite(lead) || Math.Abs(lead) < 0.5 || !(input.TeamIncome > 0)) return (0, 0);
+        double award = (Alpha + next.Alpha + Bravo + next.Bravo) / 2.0 * (Math.Abs(lead) / input.TeamIncome) * Config.DestructionRate;
+        return (lead, (int)Math.Round(award * 10, MidpointRounding.AwayFromZero));
+    }
+    // Chevrons lit for an award in tenths per tick (Lateralus 18 Dec, C3): 1 under +0.5, 2 from +0.5 to +1.5, 3 over +1.5; any lead shows 1.
+    public static int TradeTier(int tenths) => tenths < 5 ? 1 : tenths <= 15 ? 2 : 3;
     // Next tick's destruction for the HUD (tenths): current conquest + the conquest forecast, the current trade lead.
     public (int alpha, int bravo) PendingDestructionTenths(TickForecast next, DestructionInput input) =>
         Finished || NextTick > Duration ? (0, 0) : DestructionTenths(NextTick, Alpha + next.Alpha, Bravo + next.Bravo, input);

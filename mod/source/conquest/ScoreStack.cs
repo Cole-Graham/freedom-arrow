@@ -24,6 +24,12 @@ public sealed partial class Prototype
     static WarGoalsPanel stackPanel;
     static readonly List<(RectTransform rt, Vector3 pos)> stackMoved = new();
     static StackRow[] stackRows;   // 0 left flag, 1 left skull, 2 right flag, 3 right skull
+    // C3 trade lead strip (Lateralus 18 Dec 2026, thread Lateralus UI: "I like C3 the most because it makes it clear is specifically about the
+    // destruction tick"; "keep the tiers, and use grey strip before round 3"): outside the skull row of the team ahead on traded value, the
+    // value lead and 3 chevron slots lit by the next tick's points (Ledger.TradeTier). Grey before the destruction window, team colour in it.
+    sealed class LeadStrip { public GameObject Go; public Image Bg; public TextMeshProUGUI Lead; public Image[] Chev; }
+    static LeadStrip[] leadStrips;   // 0 left (local team), 1 right
+    static Sprite chevSprite; static bool leadSaid;
     static Image stackGoldLeft, stackGoldRight, stackLineLeft, stackLineRight, stackTeamLeft, stackTeamRight;
     static Sprite stackFadeLeft, stackFadeRight;
     static float stackBannerDrop;
@@ -73,6 +79,70 @@ public sealed partial class Prototype
         var vrt = value.rectTransform; vrt.anchorMin = new Vector2(0, 0); vrt.anchorMax = new Vector2(1, 1); vrt.pivot = new Vector2(1, 0.5f);
         vrt.offsetMin = new Vector2(pad + h * 0.8f, 0); vrt.offsetMax = new Vector2(-pad, 0);
         return new StackRow { Go = go, Bg = bg, Icon = im, Pending = pending, Value = value };
+    }
+    // A chevron pointing right, drawn once (the left strip mirrors it).
+    static Sprite ChevronSprite()
+    {
+        if (chevSprite != null) return chevSprite;
+        const int N = 32; var tex = new Texture2D(N, N, TextureFormat.RGBA32, false);
+        for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
+        {
+            float u = (x + 0.5f) / N, v = (y + 0.5f) / N, left = 0.12f + 0.5f * (1f - Math.Abs(2f * v - 1f));
+            float a = Mathf.Clamp01(Math.Min(u - left, left + 0.34f - u) * N + 0.5f) * Mathf.Clamp01(Math.Min(v, 1f - v) * N * 2f);
+            tex.SetPixel(x, y, new Color(1, 1, 1, a));
+        }
+        tex.Apply();
+        return chevSprite = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f));
+    }
+    static LeadStrip LeadStripAt(Transform parent, Vector2 topLeft, Vector2 size, bool left, TextMeshProUGUI font)
+    {
+        var go = new GameObject(left ? "FA_TradeLeadL" : "FA_TradeLeadR"); var rt = go.AddComponent<RectTransform>(); rt.SetParent(parent, false);
+        rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0, 1); rt.sizeDelta = size; rt.localPosition = new Vector3(topLeft.x, topLeft.y, 0);
+        var bg = go.AddComponent<Image>(); bg.sprite = SolidSprite(); bg.raycastTarget = false;
+        float h = size.y, pad = h * 0.18f, c = h * 0.5f, step = h * 0.42f;
+        var chev = new Image[3];
+        for (int i = 0; i < 3; i++)
+        {   // slot 0 sits next to the skull row; the chevrons point outward, toward the team ahead (as in the C3 mock-up)
+            var cg = new GameObject("Chevron" + i); var crt = cg.AddComponent<RectTransform>(); crt.SetParent(rt, false);
+            crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(left ? 1 : 0, 0.5f); crt.sizeDelta = new Vector2(c, c);
+            crt.anchoredPosition = new Vector2(left ? -pad - i * step : pad + i * step, 0); if (left) crt.localScale = new Vector3(-1, 1, 1);
+            var ci = cg.AddComponent<Image>(); ci.sprite = ChevronSprite(); ci.raycastTarget = false; chev[i] = ci;
+        }
+        var lead = StackText(font, rt, "Lead", h * 0.5f, left ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.MidlineRight, Color.white);
+        var lrt = lead.rectTransform; lrt.anchorMin = new Vector2(0, 0); lrt.anchorMax = new Vector2(1, 1); lrt.pivot = new Vector2(0.5f, 0.5f);
+        float room = pad + 2 * step + c + pad;
+        lrt.offsetMin = new Vector2(left ? pad : room, 0); lrt.offsetMax = new Vector2(left ? -room : -pad, 0);
+        go.SetActive(false);
+        return new LeadStrip { Go = go, Bg = bg, Lead = lead, Chev = chev };
+    }
+    static string LeadText(double v)
+    {
+        v = Math.Abs(v); var ci = System.Globalization.CultureInfo.InvariantCulture;
+        return "+" + (v < 1000 ? Math.Round(v).ToString("0", ci) : (Math.Round(v / 100) / 10).ToString("0.0", ci) + "k");
+    }
+    static void ShowLeadStrips(View candidate, bool bravo)
+    {
+        if (leadStrips == null) return;
+        var (lead, tenths, known) = TradeNow(candidate);
+        bool show = Math.Abs(lead) >= 0.5 && ledger != null && !ledger.Finished;
+        bool leftAhead = bravo ? lead < 0 : lead > 0;
+        bool scoring = ledger != null && ledger.InDestructionWindow(ledger.NextTick);
+        for (int s = 0; s < 2; s++)
+        {
+            var st = leadStrips[s]; if (st?.Go == null || st.Go.WasCollected) continue;
+            bool on = show && (s == 0) == leftAhead;
+            if (st.Go.activeSelf != on) st.Go.SetActive(on);
+            if (!on) continue;
+            bool blue = s == 0;   // the left half is the local team, drawn blue (as the rows)
+            st.Bg.color = !scoring ? new Color(0.12f, 0.13f, 0.14f, 0.92f) : blue ? new Color(0.09f, 0.24f, 0.37f, 0.92f) : new Color(0.35f, 0.11f, 0.09f, 0.92f);
+            Color lit = !scoring ? new Color(0.62f, 0.62f, 0.62f) : blue ? new Color(0.47f, 0.75f, 1f) : new Color(1f, 0.55f, 0.5f);
+            Color off = !scoring ? new Color(0.26f, 0.27f, 0.29f) : blue ? new Color(0.2f, 0.3f, 0.4f) : new Color(0.4f, 0.22f, 0.2f);
+            int n = Ledger.TradeTier(tenths);
+            for (int i = 0; i < 3; i++) st.Chev[i].color = i < n ? lit : off;
+            var t = known ? LeadText(lead) : ""; if (st.Lead.text != t) st.Lead.text = t;
+            st.Lead.color = scoring ? Color.white : new Color(0.65f, 0.66f, 0.66f);
+            if (!leadSaid) { leadSaid = true; Log("trade_strip_first", new { lead, tenths, tier = n, scoring, known, side = s == 0 ? "left" : "right" }); }
+        }
     }
     static Sprite solidSprite;
     static Sprite SolidSprite()
@@ -134,6 +204,11 @@ public sealed partial class Prototype
             StackRowAt(space, new Vector2(bMin.x, bMax.y), new Vector2(bMax.x - bMin.x, rowH), red, false, flagSprite, font, "FA_StackFlagR", false),
             StackRowAt(space, new Vector2(bMin.x, bMax.y - rowH - gap), new Vector2(bMax.x - bMin.x, rowH), red, false, skullSprite, font, "FA_StackSkullR", false),
         };
+        {   // trade lead strips beside the skull rows, outside the box, same height
+            float w = aMax.x - aMin.x, gx = gap * 1.5f, ry = aMax.y - rowH - gap;
+            leadStrips = new[] { LeadStripAt(space, new Vector2(aMin.x - gx - w, ry), new Vector2(w, rowH), true, font),
+                                 LeadStripAt(space, new Vector2(bMax.x + gx, bMax.y - rowH - gap), new Vector2(w, rowH), false, font) };
+        }
         stackMoved.Clear();
         foreach (var rt in move.Concat(zoneMoves)) { stackMoved.Add((rt, rt.localPosition)); rt.localPosition -= new Vector3(0, shift, 0); }
         stackBannerDrop = Math.Abs(space.TransformVector(new Vector3(0, shift, 0)).y);   // screen pixels: the FA round banner moves down with the dots
@@ -222,6 +297,7 @@ public sealed partial class Prototype
             stackRows[1].Icon.color = stackRows[3].Icon.color = skull != null ? Color.white : SkullGold;
             if (alphaNextTick != null && alphaNextTick.gameObject.activeSelf) alphaNextTick.gameObject.SetActive(false);
             if (bravoNextTick != null && bravoNextTick.gameObject.activeSelf) bravoNextTick.gameObject.SetActive(false);
+            ShowLeadStrips(candidate, bravo);
             UpdateRoundBanner();
             if (!stackFirst) { stackFirst = true; Log("score_stack_first", new { lc, ld, lnc, lnd, rc, rd, rnc, rnd, window, total = ledger.TotalAlpha + ":" + ledger.TotalBravo }); }
         }
@@ -245,6 +321,8 @@ public sealed partial class Prototype
         stackMoved.Clear();
         if (stackRows != null) foreach (var r in stackRows) if (r?.Go != null && !r.Go.WasCollected) UnityEngine.Object.Destroy(r.Go);
         foreach (var i in new[] { stackGoldLeft, stackGoldRight, stackLineLeft, stackLineRight, stackTeamLeft, stackTeamRight }) if (i != null && !i.WasCollected) UnityEngine.Object.Destroy(i.gameObject);
+        if (leadStrips != null) foreach (var l in leadStrips) if (l?.Go != null && !l.Go.WasCollected) UnityEngine.Object.Destroy(l.Go);
+        leadStrips = null; leadSaid = false;
         if (roundBanner != null && !roundBanner.WasCollected) UnityEngine.Object.Destroy(roundBanner);
         roundBanner = null; roundBannerText = null;
         stackBannerDrop = 0; stackRows = null; stackGoldLeft = stackGoldRight = stackLineLeft = stackLineRight = stackTeamLeft = stackTeamRight = null; stackPanel = null; stackFirst = false;

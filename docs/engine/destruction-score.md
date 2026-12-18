@@ -25,6 +25,13 @@ Code: `mod/source/conquest/Scoring.cs` (Ledger, host-tested in `mod/economy-test
 - Left = local team. Flag row (conquest, next tick in light team colour), skull row (destruction, next tick in white, 1 decimal), sum line, the native centre box (total) moved down two rows with the zone dots.
 - Bar: team colour = conquest, solid gold = destruction; label "/300".
 
+## Trade lead strip (C3)
+- Lateralus 18 Dec 2026 picked C3: "it makes it clear is specifically about the destruction tick"; "keep the tiers, and use grey strip before round 3".
+- A strip outside the skull row of the team ahead on traded value: the value lead ("+850", "+7.3k") and 3 chevron slots pointing outward, toward that team.
+- Chevrons lit by the next tick's points, computed as if the window were open (`Ledger.TradeForecast`, same input as the tick: the previous tick's losses): 1 under +0.5, 2 from +0.5 to +1.5, 3 over +1.5 (`Ledger.TradeTier`).
+- Grey before the destruction window (Rounds 1-2: it shows the lead, which does not score yet); team colour from 10:00 left. No lead or match over: no strip. A replay with a match record shows the chevrons only.
+- Log: `trade_strip_first` once per score box.
+
 ## Round 3
 - The phase bar reads "ROUND 3: DESTRUCTION" for the destruction window; a strip announces "ROUND 3: DESTRUCTION + CONQUEST" for 8 s when it starts. Round texts (Lateralus 12 Dec): bar / banner = "ROUND 1: FIRST CONTACT" / same, "ROUND 2: CONQUEST" / same, "ROUND 3: DESTRUCTION" / "ROUND 3: DESTRUCTION + CONQUEST" (`Settings.RoundBar`, `Settings.RoundAnnouncement` in Scoring.cs). Round texts are a HUD strip under the zone dots (game font, dark band fading at both ends); the deployment countdown keeps the old banner.
 
@@ -36,3 +43,4 @@ Code: `mod/source/conquest/Scoring.cs` (Ledger, host-tested in `mod/economy-test
 ## Document change log
 - 2026-12-11 18:1x PST (America/Los_Angeles) — New page: destruction score rule, tick order, online ending, replays, score box.
 - 2026-12-11 19:5x PST (America/Los_Angeles) — Added Round 3 and the offline test results.
+- 2026-12-18 13:1x PST (America/Los_Angeles) — Added the C3 trade lead strip.
