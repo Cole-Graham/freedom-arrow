@@ -63,13 +63,12 @@ internal static class BotRows
         return null;
     }
 
-    // kills / losses by value, as the game shows a player's (from this PC's FA Commander, so on the host's PC; other PCs show dashes)
+    // losses by value from the FA tally (FaTally.cs, every PC). Kills stay a dash: which player made a kill is not known yet (dev.9 test: the
+    // game's kill call never ran online, and the bots' kill numbers were wrong).
     static void Numbers(PlayerLine line, int uid)
     {
-        if (line == null || !Commander.Stats(uid, out var k, out var l)) return;
-        if (line._kills != null) line._kills.text = k.ToString("0");
+        if (line == null || !FaTally.Losses(uid, out var l, out _)) return;
         if (line._deaths != null) line._deaths.text = l.ToString("0");
-        if (line._kd != null) line._kd.text = l > 0 ? (k / l).ToString("0.00") : k > 0 ? "∞" : "–";
     }
     static void Fill(GameObject go, Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo p)
     {
@@ -89,8 +88,11 @@ internal static class BotRows
         }
         if (card != null)
         {
-            string slot = p.PlayerName.Replace(" Player ", " ");   // "Bravo Player 2" -> "Bravo 2"
-            if (card._playerName != null) card._playerName.text = "AI · " + slot;
+            // the name the bot had in the lobby (VsAiLobby.BotNames, read on every PC in the lobby); else "AI · Bravo 2"
+            string side = p.TeamSide.ToString(); string pn = p.PlayerName ?? ""; int n = 0;
+            string fallback = "AI · " + pn.Replace(" Player ", " ");
+            if (pn.StartsWith(side + " Player ") && int.TryParse(pn[(side.Length + 8)..], out n)) fallback = VsAiLobby.BotName(side, n - 1, fallback);
+            if (card._playerName != null) card._playerName.text = fallback;
             foreach (var t in new[] { card._playerLevel, card._playerRating, card._playerRatingDiff, card._playerRankName }) if (t != null) t.text = "";
             foreach (var i in new[] { card._avatar, card._patch, card._patchIcon, card._country, card._spec1, card._spec2, card._epaulet, card._epauletLevel }) if (i != null) i.enabled = false;
             if (card._aiSlotImage != null) { card._aiSlotImage.enabled = true; card._aiSlotImage.gameObject.SetActive(true); }

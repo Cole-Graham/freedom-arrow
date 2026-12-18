@@ -63,7 +63,7 @@ public class Runtime : MelonMod
     internal static bool InBattle;
     public override void OnUpdate()
     {
-        CrashHandler.Beat(); CrashHandler.Tick(); conquest?.OnUpdate(); try{CommanderProbe.Tick();}catch(Exception e){MelonLogger.Warning("FA_PROBE tick: "+e.Message);} try{Commander.Tick();}catch(Exception e){MelonLogger.Warning("FA_COMMANDER tick: "+e.Message);} BotRows.Tick(); MissilePerf.Tick(); AirStun.Tick(); MirrorSkin.Tick(); ChinaVoice.Tick(); LogUpload.Tick(); MemoryCleanup.Tick(); EscapeMenuExtras.Tick(); ObserverRuler.Tick();
+        CrashHandler.Beat(); CrashHandler.Tick(); conquest?.OnUpdate(); try{CommanderProbe.Tick();}catch(Exception e){MelonLogger.Warning("FA_PROBE tick: "+e.Message);} try{Commander.Tick();}catch(Exception e){MelonLogger.Warning("FA_COMMANDER tick: "+e.Message);} FaTally.Tick(); BotRows.Tick(); MissilePerf.Tick(); AirStun.Tick(); MirrorSkin.Tick(); ChinaVoice.Tick(); LogUpload.Tick(); MemoryCleanup.Tick(); EscapeMenuExtras.Tick(); ObserverRuler.Tick();
         if (InBattle) return;
         NullableHookGuard.Tick(HarmonyInstance.Id);
         MenuArt.Tick(); HangarIndoors.Tick(); DeckReorder.Tick(); DeckCodes.Tick(); HomeLinks.Tick(); MenuNav.Tick(); PartySizeWarning.Draw(); ModLobbyNoGroup.Draw(); RankedMenu.Tick(); WebsiteButton.Tick(); PartySizeWarning.Tick(); NationLayout.Tick(); LobbyFlags.Tick();   // map menu as in 0.9.7 (Osama 29 Nov 2026: "revert it to 9.7")
@@ -396,6 +396,7 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MATCHMAKING_FAILED: "+e.Message); }
         try { ThirdPartyGuard.NameArrowQueue(HarmonyInstance,PackageVersion); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MATCHMAKING_FAILED: names "+e.Message); }
+        FaTally.Install(HarmonyInstance);   // Lateralus 17 Dec (dev.9 test): K/D in vs AI matches
         try { Commander.Install(HarmonyInstance); } catch (Exception e) { MelonLogger.Warning("FA_COMMANDER install: " + e.Message); }   // Lateralus 17 Dec: bot kills tracked like players'
         try { MenuNav.Install(HarmonyInstance); }   // Lateralus 2 Dec 2026: menu overhaul (router, native Mod Lobbies page, health, walk test); replaces MultiplayerToModLobbies
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MENU_FAILED: "+e.Message); }

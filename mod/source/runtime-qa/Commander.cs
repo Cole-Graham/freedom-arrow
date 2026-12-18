@@ -44,7 +44,10 @@ internal static class Commander
     enum Role { Armor, Ifv, Inf, AT, AA, Arty, Recon, Transport, Other }
     // share of spending per role (v1 doctrine: combined arms, ground only)
     static readonly Dictionary<Role, float> Mix = new() { [Role.Armor] = .26f, [Role.Ifv] = .18f, [Role.Inf] = .18f, [Role.AT] = .12f, [Role.AA] = .10f, [Role.Arty] = .09f, [Role.Recon] = .07f };
-    const int UnitCap = 40; const float BuyEvery = 3f, OrderEvery = 6f;
+    // dev.9 test: 9 bots x 40 units took the match from 98 to 28 fps (the mod itself ~3 ms a frame; the cost is the units). Each team's bots now
+    // share 100 units (4 bots: 25 each, 1 bot: 40), and buy every 5 s.
+    const int TeamUnits = 100, MaxPerBot = 40, MinPerBot = 12; const float BuyEvery = 5f, OrderEvery = 6f;
+    static int Cap(Bot b) => Math.Clamp(TeamUnits / Math.Max(1, bots.Count(x => x.Side == b.Side)), MinPerBot, MaxPerBot);
 
     sealed class Card { public Units U; public Role R; public int Cost; public Units T; }
     sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; }
@@ -150,7 +153,7 @@ internal static class Commander
             b.SpawnPoint = SpawnPointFor(b.TeamUid, out b.Spawn); SpawnPoints(b); b.Index = bots.Count(x => x.Side == side); b.Goal = b.Spawn;
             float t = Time.unscaledTime; b.NextBuy = t + 1f + bots.Count; b.NextOrder = t + 4f + bots.Count; b.NextReport = t + 60f;
             bots.Add(b);
-            Log($"bot {p.PlayerName} uid {p.UID} {side}: country {b.Country}, deck '{b.Deck}' {b.Cards.Count} cards, {b.Spawns.Count} ground spawn points of its team");
+            Log($"bot {VsAiLobby.BotName(side, int.Parse(slot.Split('|')[1]), p.PlayerName)} ({p.PlayerName}) uid {p.UID} {side}: country {b.Country}, deck '{b.Deck}' {b.Cards.Count} cards, {b.Spawns.Count} ground spawn points of its team");
         }
         if (bots.Count == 0) { Log("none of the host's lobby bots is a bot player in this match; commander off"); active = false; }
     }
@@ -203,7 +206,7 @@ internal static class Commander
     // ---- census: the bot's living units (CountUnits by player) ----
     static void Census(EcsEventBus bus, Bot b)
     {
-        var live = new HashSet<int>(); var q = new CountUnitsData { WithPlayerUID = b.Uid, WithGroup = "", CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None };
+        var live = new HashSet<int>(); var q = new CountUnitsData { WithPlayerUID = b.Uid, WithGroup = "", CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None, IncludeCargo = true, IncludeHidden = true };   // dev.9: riders were counted as lost
         var r = bus.Gameplay.CountUnits.Invoke(ref q); if (r != null) foreach (var x in r) live.Add(x);
         // units from the last buy: the spawn callback put their UIDs in the sink node
         if (b.Sink != null && b.Sink.Units != null)
@@ -212,7 +215,7 @@ internal static class Commander
             if (got != null && got.Count > 0)
             {
                 var tf = new TaskForce { Support = b.PendingRole is Role.Arty or Role.AA };
-                foreach (var u in got) { b.Units[u] = b.PendingRole; tf.Units.Add(u); b.UnitCost[u] = Math.Max(1, b.PendingCost / Math.Max(1, got.Count)); }
+                foreach (var u in got) { b.Units[u] = b.PendingRole; tf.Units.Add(u); b.UnitCost[u] = Math.Max(5, (int)Math.Round(b.PendingCost / (5.0 * Math.Max(1, got.Count))) * 5); }   // to 5, as prices are
                 b.Forces.Add(tf); b.Sink = null;
             }
         }
@@ -223,15 +226,20 @@ internal static class Commander
         foreach (var tf in b.Forces) tf.Units.RemoveAll(u => !b.Units.ContainsKey(u));
         b.Forces.RemoveAll(tf => tf.Units.Count == 0);
         // small forces of the same kind merge, so orders go to groups, not single units
+        // dev.9: 9 bots kept 20-30 task forces each (one per purchase) and re-ordered them all; small forces now join one with room (up to 10 units)
         var line = b.Forces.Where(f => !f.Support).ToList();
-        for (int i = 1; i < line.Count; i++)
-            if (line[i].Units.Count + line[0].Units.Count <= 8 && line[i].Zone == line[0].Zone) { line[0].Units.AddRange(line[i].Units); b.Forces.Remove(line[i]); }
+        foreach (var small in line.Where(f => f.Units.Count < 4).ToList())
+        {
+            var into = line.FirstOrDefault(f => f != small && b.Forces.Contains(f) && f.Units.Count + small.Units.Count <= 10);
+            if (into == null) continue;
+            into.Units.AddRange(small.Units); b.Forces.Remove(small); into.OrderedAt = -99f;   // re-ordered on the next pass, with the new units
+        }
     }
 
     // ---- buying ----
     static void Buy(EcsEventBus bus, Bot b)
     {
-        if (b.Sink != null || b.Units.Count >= UnitCap || b.Cards.Count == 0) return;
+        if (b.Sink != null || b.Units.Count >= Cap(b) || b.Cards.Count == 0) return;
         float money = bus.Gameplay.GetMoney.Invoke(b.Uid);
         var have = new Dictionary<Role, float>(); float total = 1;
         foreach (var kv in b.Units) { var c = b.Cards.FirstOrDefault(x => x.R == kv.Value); float v = c?.Cost ?? 50; have[kv.Value] = have.GetValueOrDefault(kv.Value) + v; total += v; }
@@ -252,7 +260,7 @@ internal static class Commander
         b.SpawnPoint = PickSpawn(b);
         var data = new SpawnMultipleUnitsData { UnitsToSpawn = list, OwnerPlayerUID = b.Uid, SpawnPointUID = b.SpawnPoint, UnitGroup = "FACMD" + b.Uid, CargoUnitGroup = "FACMDC" + b.Uid, IsPartOfDeck = false, Spawned = Sink(b.Sink) };
         bus.Gameplay.SpawnMultiUnits.Invoke(data);
-        bus.Gameplay.AddMoney.Invoke(b.Uid, -card.Cost);
+        bus.Gameplay.SetMoney.Invoke(b.Uid, Math.Max(0f, bus.Gameplay.GetMoney.Invoke(b.Uid) - card.Cost));   // dev.9: AddMoney(-cost) played the refund sound
         b.Buys++; b.Spent += card.Cost;
         if (b.Buys <= 5) Log($"bot {b.Uid} bought {card.U.Name} ({card.R}, {card.Cost}){(card.T != null ? " in " + card.T.Name : "")} at spawn point {b.SpawnPoint}");
     }
@@ -289,7 +297,7 @@ internal static class Commander
             var target = ranked[(Math.Min(k++ / 2, ranked.Count - 1) + b.Index) % ranked.Count];   // two task forces per zone, then the next best; bot n of a team starts n zones down
             if (k == 1) b.Goal = target.transform.position;
             bool owned = target.CapturedBy != null && target.CapturedBy.UID == b.TeamUid;
-            if (tf.Zone == target.Data.UID && now - tf.OrderedAt < 45f) continue;
+            if (tf.Zone == target.Data.UID && now - tf.OrderedAt < 90f) continue;
             tf.Zone = target.Data.UID; tf.OrderedAt = now;
             var cap = new CaptureZoneData { ObjectiveZoneUID = tf.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
                 UnitList = Ints(tf.Units), AggressiveRadius = new AggressiveRadiusData(owned ? 700 : 600, 600, 0) };

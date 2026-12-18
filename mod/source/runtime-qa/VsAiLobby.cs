@@ -80,6 +80,7 @@ static class VsAiLobby
                 else if(Time.unscaledTime-createAt>120f)createAt=-1f;
             }
             if(Current)Slots();
+            if(LobbyId()!=0)Names();
         }
         catch(Exception e){Err("tick",e);}
     }
@@ -92,6 +93,21 @@ static class VsAiLobby
     // What the FA Commander needs at the start of the match (it runs only on the host of a Player vs. AI lobby): the bot slots the host kept
     // ("Alpha|1", "Bravo|0", ...), read from the lobby every pass while the host is in it. Phantom bots (empty slots of the twin map) are not in it.
     public static readonly HashSet<string> LaunchBots=new();public static string LaunchMap="";public static float LaunchAt=-1f;
+    // the bots' lobby names ("Vladimir", ...) by slot, read from the bot cards on every PC in a lobby (dev.9 test: "the bot names should match
+    // the names they use in the lobby"); the Tab rows and the commander's log use them in the match
+    public static readonly Dictionary<string,string> BotNames=new();
+    static float nextNames;
+    static void Names()
+    {
+        float now=Time.unscaledTime;if(now<nextNames)return;nextNames=now+1f;
+        foreach(var sv in UnityEngine.Object.FindObjectsOfType<LobbySlotView>())
+        {
+            if(sv==null||sv.Status!=LobbySlotStatus.OccupiedByBot)continue;
+            string n=null;try{n=sv.BotSlot?._name?.text;}catch{}
+            if(!string.IsNullOrWhiteSpace(n))BotNames[$"{sv.TeamSide}|{sv.Index}"]=n.Trim();
+        }
+    }
+    public static string BotName(string side,int slot,string fallback)=>BotNames.TryGetValue($"{side}|{slot}",out var n)?n:fallback;
     static void Record(NetworkLobbyService l)
     {
         LaunchBots.Clear();
@@ -157,6 +173,7 @@ static class VsAiLobby
         {
             var host=new GameObject("FA_RemoveBot");var hr=host.AddComponent<RectTransform>();hr.SetParent(root,false);
             hr.anchorMin=hr.anchorMax=new Vector2(1,1);hr.pivot=new Vector2(1,1);hr.anchoredPosition=new Vector2(-10,-10);hr.sizeDelta=new Vector2(34,34);hr.SetAsLastSibling();
+            host.AddComponent<UnityEngine.UI.LayoutElement>().ignoreLayout=true;   // dev.9 test: as a layout child the X squeezed the bot card out of sight
             FaUi.Cur=hr;int key=host.GetInstanceID();act[key]=a;
             var bg=FaUi.Img(0,0,34,34,new Color(0.55f,0.08f,0.08f,0.85f),true);FaUi.Frm(0,0,34,34,new Color(1,0.4f,0.4f,0.9f));
             FaUi.Txt(0,0,34,34,"X",20,Color.white,true,Il2CppTMPro.TextAlignmentOptions.Center);

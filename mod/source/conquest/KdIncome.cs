@@ -15,6 +15,7 @@ namespace FreedomArrow.Conquest;
 // - bonus/min = 30 x clamp((1 - kd) / 0.4, 0, 1): 0 at 1.0, +15 at 0.8, +30 at 0.6 and below. Every player of the team, bots included.
 // - Online: the server's per-player DestructionScore / LossesScore (NetworkRoomService.ShortStatistic, the Tab list's numbers), summed per team.
 //   This client only sees its own shots' deaths (ShellHitSystem calls StatisticService.OnUnitDeath only for _isMyOrOfflineShot), so it can't count.
+// - Online with empty server statistics (vs AI matches): FaTally.cs's per-PC loss tally.
 // - Offline: StatisticService.OnUnitDeath(killer, victim, cost) postfix adds cost to the victim's team losses; a team's kills = the other team's losses.
 // Logging: one install line, the first 3 bonuses, one line a minute while a bonus is paid, first error once, then the bonus turns itself off.
 public sealed partial class Prototype
@@ -73,6 +74,17 @@ public sealed partial class Prototype
                     if (s == null) continue;
                     destroyed[p.TeamSide] = (destroyed.TryGetValue(p.TeamSide, out var d) ? d : 0f) + s.DestructionScore;
                     lost[p.TeamSide] = (lost.TryGetValue(p.TeamSide, out var l) ? l : 0f) + s.LossesScore;
+                }
+                // vs AI matches (dev.9 test, Lateralus 17 Dec): the server counted nothing, for players or bots. Then the FA tally
+                // (FaTally.cs: every player's losses from unit count and value on this PC); a team's kills = the other team's losses.
+                if (destroyed.Values.Sum() + lost.Values.Sum() <= 0f)
+                {
+                    var fa = FreedomArrow.FaTally.TeamLosses();
+                    if (fa.Values.Sum() > 0f)
+                    {
+                        source = "fa-tally"; destroyed.Clear(); lost.Clear();
+                        foreach (var t in fa) { lost[t.Key] = t.Value; foreach (var o in fa) if (o.Key != t.Key) destroyed[t.Key] = (destroyed.TryGetValue(t.Key, out var d) ? d : 0f) + o.Value; }
+                    }
                 }
             }
             else
