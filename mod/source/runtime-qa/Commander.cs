@@ -158,6 +158,22 @@ internal static class Commander
         var specs = new List<Specializations>();
         foreach (var s in Each(db.GetSpecializationsByCountryId(b.Country))) if (s != null && s.ShowInHangar) specs.Add(s);
         var pick = specs.OrderBy(_ => rng.Next()).Take(2).ToList();
+        // vanilla bot profiles (AiConfig.AiProfilePresets: country + two specs, the Skirmish lobby's bot decks): use one of this country's when
+        // both its specs exist here; otherwise two random specs
+        try
+        {
+            var presets = new List<AiProfilePreset>();
+            var all = Il2CppBrokenArrow.Client.Ecs.Configs.GameConfig.Instance?.AiConfig?.AiProfilePresets;
+            if (all != null) foreach (var p in all) if (p != null && (int)p.Country == b.Country && specs.Any(s => s.Id == p.Spec1Id) && specs.Any(s => s.Id == p.Spec2Id) && p.Spec1Id != p.Spec2Id) presets.Add(p);
+            if (presets.Count > 0)
+            {
+                var p = presets[rng.Next(presets.Count)];
+                pick = specs.Where(s => s.Id == p.Spec1Id || s.Id == p.Spec2Id).ToList();
+                Log($"bot {b.Uid}: vanilla bot profile '{p.TechName}' (specs {p.Spec1Id} + {p.Spec2Id}) of {presets.Count} for country {b.Country}");
+            }
+            else Log($"bot {b.Uid}: no vanilla bot profile with two specs of country {b.Country}; two random specs");
+        }
+        catch (Exception e) { Err("profile", e); }
         b.Deck = string.Join(" + ", pick.Select(s => s.Name));
         var seen = new HashSet<int>();
         foreach (var s in pick)
@@ -193,6 +209,7 @@ internal static class Commander
             if (got != null && got.Count > 0)
             {
                 var tf = new TaskForce { Support = b.PendingRole is Role.Arty or Role.AA, Kind = b.PendingRole };
+                if (b.PendingRole == Role.Arty) Autofire(bus, b, got);
                 foreach (var u in got) { b.Units[u] = b.PendingRole; tf.Units.Add(u); }
                 b.Forces.Add(tf); b.Sink = null;
             }
@@ -209,10 +226,32 @@ internal static class Commander
         foreach (var small in line.Where(f => f.Units.Count < 4).ToList())
         {
             bool air(TaskForce f) => f.Kind is Role.Heli or Role.Air;
-            var into = line.FirstOrDefault(f => f != small && b.Forces.Contains(f) && f.Units.Count + small.Units.Count <= 10 && (air(f) ? f.Kind == small.Kind : !air(small)));
+            var into = line.FirstOrDefault(f => f != small && b.Forces.Contains(f) && f.Units.Count + small.Units.Count <= 10 && (air(f) || f.Kind == Role.AT || small.Kind == Role.AT ? f.Kind == small.Kind : !air(small)));
             if (into == null) continue;
             into.Units.AddRange(small.Units); b.Forces.Remove(small); into.OrderedAt = -99f;   // re-ordered on the next pass, with the new units
         }
+    }
+
+    // Artillery is fired by vanilla's artillery AI (AiArtillerySystem: enemy groups and counter-battery spots from AiTargetDetectionSystem,
+    // targets by value, relocation after firing), switched on per unit with the vanilla ArtilleryAutofire ability, as a player's auto-fire
+    // toggle does (VANILLA-AI.md; Lateralus 17 Dec "queue your recommendations"). The commander only places artillery behind the front.
+    static int artyLogs;
+    static void Autofire(EcsEventBus bus, Bot b, Il2CppSystem.Collections.Generic.List<int> got)
+    {
+        var ids = new List<int>(); foreach (var u in got) ids.Add(u);
+        try
+        {
+            bus.Gameplay.UnitAbility.Invoke(Ints(ids), 0, "", NodeAbilityEnum.ArtilleryAutofire, true, true);
+            if (artyLogs++ < 3) Log($"bot {b.Uid}: artillery auto-fire on for [{string.Join(",", ids)}] (vanilla artillery AI)");
+        }
+        catch (Exception e) { Err("autofire", e); }
+    }
+    // artillery ammo left (percent of value), for the minute report: falling = vanilla's artillery AI is firing
+    static string ArtyAmmo(EcsEventBus bus, Bot b)
+    {
+        var ids = b.Units.Where(kv => kv.Value == Role.Arty).Select(kv => kv.Key).ToList(); if (ids.Count == 0) return "-";
+        try { var a = bus.Gameplay.GetUnitsAmmo.Invoke(Ints(ids), new AmmoFilterData { Type = NodeAmmoType.AnyArtilleryAmmo, SpecificAmmoNameFilter = "" }); return $"{a.AmmoCostPercents}% of {ids.Count}"; }
+        catch { return "?"; }
     }
 
     // ---- buying ----
@@ -258,13 +297,13 @@ internal static class Commander
     static void Orders(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones)
     {
         if (zones == null || zones.Length == 0) return;
-        var enemy = EnemyGroups(b);
+        var groups = Groups(b);
         // zone score: value (capture weight from the map), not ours, near our spawn first; a zone of ours with enemies near it is defended
         float Score(ObjectiveZoneScript z)
         {
             bool ours = z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid;
             float d = Vector3.Distance(z.transform.position, b.Spawn) / 1000f;
-            float threat = enemy.Where(g => Vector3.Distance(g, z.transform.position) < 900f).Count();
+            float threat = groups.Where(g => Vector3.Distance(g.at, z.transform.position) < 900f).Sum(g => g.cost) / 300f;   // by value (vanilla group cost), not count
             return ours ? (threat > 0 ? 6f - d * 0.5f : -10f) : 10f - d * 1.2f + (z.CapturedBy == null ? 1f : 0f);
         }
         var ranked = zones.Where(z => z.Data != null).OrderByDescending(Score).ToList();
@@ -276,10 +315,22 @@ internal static class Commander
             var target = ranked[(Math.Min(k++ / 2, ranked.Count - 1) + b.Index) % ranked.Count];   // two task forces per zone, then the next best; bot n of a team starts n zones down
             if (k == 1) b.Goal = target.transform.position;
             bool owned = target.CapturedBy != null && target.CapturedBy.UID == b.TeamUid;
+            if (tf.Kind == Role.AT && now - tf.OrderedAt >= 30f)
+            {   // anti-tank goes at the nearest armour group within 1.5 km of its zone, attack-move (vanilla moveComplex: 500 m)
+                var tanks = groups.Where(g => g.armour && Vector3.Distance(g.at, target.transform.position) < 1500f).OrderBy(g => Vector3.Distance(g.at, target.transform.position)).ToList();
+                if (tanks.Count > 0)
+                {
+                    tf.Zone = -1; tf.OrderedAt = now;
+                    bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = tanks[0].at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
+                        TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 80f, LimitSpeed = false, UnitList = Ints(tf.Units), AggressiveRadius = new AggressiveRadiusData(500, 500, 0), NodeID = -9102 });
+                    if (b.Orders++ < 8) Log($"bot {b.Uid}: {tf.Units.Count} anti-tank -> armour group worth {tanks[0].cost}");
+                    continue;
+                }
+            }
             if (tf.Zone == target.Data.UID && now - tf.OrderedAt < 90f) continue;
             tf.Zone = target.Data.UID; tf.OrderedAt = now;
             var cap = new CaptureZoneData { ObjectiveZoneUID = tf.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
-                UnitList = Ints(tf.Units), AggressiveRadius = new AggressiveRadiusData(owned ? 700 : 600, 600, 0) };
+                UnitList = Ints(tf.Units), AggressiveRadius = new AggressiveRadiusData(600, 600, 0) };   // vanilla captureObj: 600 m
             bus.Commands.CaptureObjective.Invoke(cap);
             if (b.Orders++ < 6) Log($"bot {b.Uid}: {tf.Units.Count} units -> zone {target.Data.HUDText} ({(owned ? "defend" : "take")})");
         }
@@ -296,8 +347,8 @@ internal static class Commander
             bus.Commands.MoveComplex.Invoke(mv);
         }
     }
-    // Helicopters: to the front zone every 60 s, free to engage (the engine's own target choice). Planes: every 45 s an airstrike on up to 3
-    // spotted enemy ground units (vanilla AirstrikeCommand, the order PvE scripts use); none spotted = no sortie. First 4 air orders logged.
+    // Helicopters: to the front zone every 60 s, low, free to engage (the engine's own target choice). Planes: vanilla patrol (below). First
+    // air orders logged.
     static int airLogs;
     static void Air(EcsEventBus bus, Bot b, Vector3 front, float now)
     {
@@ -305,8 +356,10 @@ internal static class Commander
         {
             if (now - tf.OrderedAt < 60f) continue; tf.OrderedAt = now;
             var mv = new MoveComplexData { TargetVector = front + new Vector3(rng.Next(-250, 250), 0, rng.Next(-250, 250)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
-                TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 100f, LimitSpeed = false, UnitList = Ints(tf.Units), AggressiveRadius = new AggressiveRadiusData(800, 800, 0), NodeID = -9101 };
+                TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 100f, LimitSpeed = false, UnitList = Ints(tf.Units), AggressiveRadius = new AggressiveRadiusData(500, 500, 0), NodeID = -9101 };
             bus.Commands.MoveComplex.Invoke(mv);
+            // low to fight at the front (vanilla scripts switch helicopter altitude: changeAltAirCom)
+            try { bus.Commands.ChangeAltitudeCommand.Invoke(new AltitudeChangeData { UnitsUIDs = Ints(tf.Units), Group = "", Filter = AltitudeChangeUnitFilter.All, SwitchMode = false, HelicoptersToHigh = false, PlanesToHigh = true }); } catch (Exception e) { Err("altitude", e); }
             if (airLogs++ < 4) Log($"bot {b.Uid}: {tf.Units.Count} helicopter(s) -> front");
         }
         // vanilla Skirmish habit (Kadaga_Skirmish: nGetFuel / nGetAmmo -> compare 30 -> refund2 "back to base"): a plane low on fuel or with its
@@ -321,29 +374,34 @@ internal static class Commander
             bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = ids, GroupName = "", BackToBase = true, Blocking = false, Queue = false });
             if (airLogs++ < 8) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) back to base and sold (fuel {fuel:0}, main weapon empty {empty})");
         }
-        var planes = b.Forces.Where(f => f.Kind == Role.Air && !f.Home && now - f.OrderedAt >= 45f).ToList();
-        if (planes.Count == 0 || b.EnemyTeamUid == 0) return;
-        var q = new CountUnitsData { WithTeamUID = b.EnemyTeamUid, WithGroup = "", CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.Vehicle, OnlySpottedUnits = true };
-        var seen = bus.Gameplay.CountUnits.Invoke(ref q); var targets = new List<int>(); if (seen != null) foreach (var u in seen) targets.Add(u);
-        if (targets.Count == 0) return;
-        foreach (var tf in planes)
+        // planes: the vanilla Skirmish patrol (Kadaga_Skirmish A5AirBigBomb): attack-move to the front with an 8,000 m aggressive radius and
+        // afterburner; the engine's AirCombatSystem picks and attacks targets. Re-issued every 90 s with the current front.
+        foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home && now - f.OrderedAt >= 90f))
         {
-            tf.OrderedAt = now;
-            var pick = targets.OrderBy(_ => rng.Next()).Take(3).ToList();
-            var strike = new NodeAirstrikeData { UnitList = Ints(tf.Units), GroupName = "", AttackType = AirAttackType.None, TargetUnitList = Ints(pick), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) };
-            bus.Commands.AirstrikeCommand.Invoke(strike);
-            if (airLogs++ < 4) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) -> airstrike on [{string.Join(",", pick)}] of {targets.Count} spotted");
+            tf.OrderedAt = now; var ids = Ints(tf.Units);
+            bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = front, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
+                TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 200f, LimitSpeed = false, UnitList = ids, AggressiveRadius = new AggressiveRadiusData(8000, 0, 0), NodeID = -9103 });
+            try { bus.Gameplay.UnitAbility.Invoke(ids, 0, "", NodeAbilityEnum.Afterburner, true, true); } catch (Exception e) { Err("afterburner", e); }
+            if (airLogs++ < 6) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) -> patrol over the front (8 km, afterburner)");
         }
     }
     // centres of the enemy unit groups the engine detected (GroupsAlpha / GroupsBravo hold that team's units; Phase 0 run 5)
-    static List<Vector3> EnemyGroups(Bot b)
+    static List<Vector3> EnemyGroups(Bot b) => Groups(b).Select(g => g.at).ToList();
+    // the engine's enemy groups with their value and whether they hold armour (Tank/IFV roles): DetectedUnitsGroup.Entities = (cost, role)
+    static List<(Vector3 at, int cost, bool armour)> Groups(Bot b)
     {
-        var r = new List<Vector3>();
+        var r = new List<(Vector3, int, bool)>();
         try
         {
             var src = b.Side == "Bravo" ? AiTargetDetectionSystem.GroupsAlpha : AiTargetDetectionSystem.GroupsBravo;
             var l = src?.TryCast<Il2CppSystem.Collections.Generic.List<DetectedUnitsGroup>>();
-            if (l != null) foreach (var g in l) if (g != null) r.Add(g.Center);
+            if (l != null) foreach (var g in l)
+            {
+                if (g == null) continue;
+                bool armour = false;
+                try { foreach (var kv in g.Entities) { var role = kv.Value.Item2; if (role == UnitRole.Tank || role == UnitRole.IFV) { armour = true; break; } } } catch { }
+                r.Add((g.Center, g.GroupCost, armour));
+            }
         }
         catch (Exception e) { Err("groups", e); }
         return r;
@@ -394,6 +452,6 @@ internal static class Commander
     {
         int ownZones = zones?.Count(z => z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid) ?? 0;
         var roles = string.Join(" ", b.Units.Values.GroupBy(r => r).OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"));
-        Log($"bot {b.Uid} ({b.Side}): {b.Units.Count} units [{roles}], {b.Forces.Count} task forces, money {bus.Gameplay.GetMoney.Invoke(b.Uid):0}, spent {b.Spent} in {b.Buys} buys, losses {(FaTally.Losses(b.Uid, out var lost, out var lu) ? $"{lost:0} ({lu} units)" : "-")}, zones held {ownZones}/{zones?.Length ?? 0}, enemy groups seen {EnemyGroups(b).Count}");
+        Log($"bot {b.Uid} ({b.Side}): {b.Units.Count} units [{roles}], {b.Forces.Count} task forces, money {bus.Gameplay.GetMoney.Invoke(b.Uid):0}, spent {b.Spent} in {b.Buys} buys, losses {(FaTally.Losses(b.Uid, out var lost, out var lu) ? $"{lost:0} ({lu} units)" : "-")}, zones held {ownZones}/{zones?.Length ?? 0}, enemy groups seen {EnemyGroups(b).Count}, artillery ammo {ArtyAmmo(bus, b)}");
     }
 }
