@@ -176,6 +176,10 @@ def apply(t,g,ok,rec,recheck,version):
             # ROC infantry casualty order: two riflemen first (DeathPriority 3), everyone else 2 (Tim Gery 13 Dec 17:3x #roc, "A X"): tools/roc/death_order_1213.py, last.
             _do=importlib.util.spec_from_file_location('roc_death_order',ROC.with_name('death_order_1213.py'));do=importlib.util.module_from_spec(_do);_do.loader.exec_module(do)
             print('ROC DEATH ORDER 1213',do.apply(t,g,ok,rec))
+            # ROC aircraft packages: unused pylon slots get the empty pylon 160 as in vanilla, so switching loadouts clears the old stores from the
+            # unit panel (Tim Gery 18 Dec #roc: weapons overlap after a loadout switch): tools/roc/air_empty_pylons_1218.py, last.
+            _ep=importlib.util.spec_from_file_location('roc_air_empty',ROC.with_name('air_empty_pylons_1218.py'));ep=importlib.util.module_from_spec(_ep);_ep.loader.exec_module(ep)
+            print('ROC AIR EMPTY PYLONS 1218',ep.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
