@@ -34,6 +34,7 @@ using Il2CppBrokenArrow.Shared.Ecs.Enums;
 using Il2CppBrokenArrow.MissionEditor.Data;
 using Il2CppBrokenArrow.MissionEditor.Data.SpawnPoint;
 using Il2CppBrokenArrow.MissionEditor.Data.ObjectiveZone;
+using Il2CppBrokenArrow.ScriptEngine.Data;
 namespace FreedomArrow;
 
 internal static class Commander
@@ -41,21 +42,22 @@ internal static class Commander
     static void Log(string s) => MelonLogger.Msg("FA_COMMANDER " + s);
     static int errs; static void Err(string what, Exception e) { if (errs++ < 8) MelonLogger.Warning($"FA_COMMANDER {what}: {(e.InnerException ?? e).Message}"); }
 
-    enum Role { Armor, Ifv, Inf, AT, AA, Arty, Recon, Transport, Other }
-    // share of spending per role (v1 doctrine: combined arms, ground only)
-    static readonly Dictionary<Role, float> Mix = new() { [Role.Armor] = .26f, [Role.Ifv] = .18f, [Role.Inf] = .18f, [Role.AT] = .12f, [Role.AA] = .10f, [Role.Arty] = .09f, [Role.Recon] = .07f };
+    enum Role { Armor, Ifv, Inf, AT, AA, Arty, Recon, Transport, Heli, Air, Other }
+    // share of spending per role (combined arms; helicopters and planes added at Lateralus's request, 17 Dec: "add aircraft helicopters to bots
+    // arsenals")
+    static readonly Dictionary<Role, float> Mix = new() { [Role.Armor] = .23f, [Role.Ifv] = .16f, [Role.Inf] = .16f, [Role.AT] = .11f, [Role.AA] = .09f, [Role.Arty] = .08f, [Role.Recon] = .06f, [Role.Heli] = .06f, [Role.Air] = .05f };
     // No unit limit: a bot is limited only by its points, as a player is (Lateralus 17 Dec: "the only limit should be the points each bot gets
     // (same as players, 1500 starting, 200 minute, k/d teamwide bonus, and income from recouping sale of planes)"). The economy mods pay bots
     // like players (dev.9 log: each bot spent ~2,350 in its first ~4.5 min = 1,500 + 200/min).
     const float BuyEvery = 3f, OrderEvery = 6f;
 
     sealed class Card { public Units U; public Role R; public int Cost; public Units T; }
-    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; }
+    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; }
     sealed class Bot
     {
         public PlayerInfo P; public int Uid, TeamUid; public string Side = ""; public int Country; public string Deck = "";
         public readonly List<Card> Cards = new(); public Vector3 Spawn; public int SpawnPoint;
-        public readonly List<(int uid, Vector3 pos)> Spawns = new(); public int Index; public Vector3 Goal;
+        public readonly List<(int uid, Vector3 pos)> Spawns = new(), HeliSpawns = new(), PlaneSpawns = new(); public int Index; public Vector3 Goal; public int EnemyTeamUid;
         public readonly Dictionary<int, Role> Units = new(); public readonly List<TaskForce> Forces = new();
         public float NextBuy, NextOrder, NextReport; public int Buys, Orders, Spent; public NodeSpawnMultiUnits Sink; public Role PendingRole;
     }
@@ -120,12 +122,13 @@ internal static class Commander
             string side = p.TeamSide.ToString(); string slot = BotSlot(p.PlayerName, side);
             if (slot == null || !VsAiLobby.LaunchBots.Contains(slot)) continue;   // a phantom bot (empty slot of the twin map): left alone
             var b = new Bot { P = p, Uid = p.UID, TeamUid = p.TeamUid, Side = side };
+            foreach (var o in session._players) if (o.Value != null && o.Value.TeamSide != p.TeamSide) { b.EnemyTeamUid = o.Value.TeamUid; break; }
             b.Country = side == (me?.TeamSide.ToString() ?? "Alpha") ? hostCountry : Opponent(hostCountry);
             BuildDeck(db, b);
             b.SpawnPoint = SpawnPointFor(b.TeamUid, out b.Spawn); SpawnPoints(b); b.Index = bots.Count(x => x.Side == side); b.Goal = b.Spawn;
             float t = Time.unscaledTime; b.NextBuy = t + 1f + bots.Count; b.NextOrder = t + 4f + bots.Count; b.NextReport = t + 60f;
             bots.Add(b);
-            Log($"bot {VsAiLobby.BotName(side, int.Parse(slot.Split('|')[1]), p.PlayerName)} ({p.PlayerName}) uid {p.UID} {side}: country {b.Country}, deck '{b.Deck}' {b.Cards.Count} cards, {b.Spawns.Count} ground spawn points of its team");
+            Log($"bot {VsAiLobby.BotName(side, int.Parse(slot.Split('|')[1]), p.PlayerName)} ({p.PlayerName}) uid {p.UID} {side}: country {b.Country}, deck '{b.Deck}' {b.Cards.Count} cards, {b.Spawns.Count} ground / {b.HeliSpawns.Count} helicopter / {b.PlaneSpawns.Count} plane spawn points of its team");
         }
         if (bots.Count == 0) { Log("none of the host's lobby bots is a bot player in this match; commander off"); active = false; }
     }
@@ -140,7 +143,10 @@ internal static class Commander
     {
         string r = u.Role.ToString();
         if (u.Type == UnitType.Infantry) return r switch { "ATGMInfantry" => Role.AT, "AAInfantry" => Role.AA, "ReconInfantry" or "Snipers" => Role.Recon, _ => Role.Inf };
-        if (u.Type != UnitType.Vehicle) return Role.Other;   // v1: no aircraft or helicopters
+        string ar = u.Role.ToString();   // armed air only: no heavy-transport helicopters, transport planes or strategic bombers
+        if (u.Type == UnitType.Helicopter) return ar is "AttackHelicopter" or "MultiRoleHelicopter" or "ReconHelicopter" ? Role.Heli : Role.Other;
+        if (u.Type == UnitType.Aircraft) return ar is "AssaultPlane" or "Bomber" or "MultiRolePlane" ? Role.Air : Role.Other;
+        if (u.Type != UnitType.Vehicle) return Role.Other;
         return r switch
         {
             "Tank" => Role.Armor, "IFV" => u.InfantrySlots > 0 ? Role.Ifv : Role.Ifv, "APC" => Role.Transport, "LSV" => u.InfantrySlots >= 4 ? Role.Transport : Role.AT,
@@ -186,7 +192,7 @@ internal static class Commander
             var got = b.Sink.Units.GetList?.TryCast<Il2CppSystem.Collections.Generic.List<int>>();
             if (got != null && got.Count > 0)
             {
-                var tf = new TaskForce { Support = b.PendingRole is Role.Arty or Role.AA };
+                var tf = new TaskForce { Support = b.PendingRole is Role.Arty or Role.AA, Kind = b.PendingRole };
                 foreach (var u in got) { b.Units[u] = b.PendingRole; tf.Units.Add(u); }
                 b.Forces.Add(tf); b.Sink = null;
             }
@@ -202,7 +208,8 @@ internal static class Commander
         var line = b.Forces.Where(f => !f.Support).ToList();
         foreach (var small in line.Where(f => f.Units.Count < 4).ToList())
         {
-            var into = line.FirstOrDefault(f => f != small && b.Forces.Contains(f) && f.Units.Count + small.Units.Count <= 10);
+            bool air(TaskForce f) => f.Kind is Role.Heli or Role.Air;
+            var into = line.FirstOrDefault(f => f != small && b.Forces.Contains(f) && f.Units.Count + small.Units.Count <= 10 && (air(f) ? f.Kind == small.Kind : !air(small)));
             if (into == null) continue;
             into.Units.AddRange(small.Units); b.Forces.Remove(small); into.OrderedAt = -99f;   // re-ordered on the next pass, with the new units
         }
@@ -229,7 +236,7 @@ internal static class Commander
         if (card.T != null) { var t = Make(card.T.Id, card.T.CategoryType); t.Cargo.Slots.Add(unit); unit = t; }
         var list = new Il2CppSystem.Collections.Generic.List<UnitModData>(); list.Add(unit);
         b.Sink = new NodeSpawnMultiUnits(); b.Sink.Units = new Il2CppBrokenArrow.ScriptEngine.Editor.Properties.UnitObject(0); b.Sink.Assign = false; b.PendingRole = card.R;
-        b.SpawnPoint = PickSpawn(b);
+        b.SpawnPoint = PickSpawn(b, card.R);
         var data = new SpawnMultipleUnitsData { UnitsToSpawn = list, OwnerPlayerUID = b.Uid, SpawnPointUID = b.SpawnPoint, UnitGroup = "FACMD" + b.Uid, CargoUnitGroup = "FACMDC" + b.Uid, IsPartOfDeck = false, Spawned = Sink(b.Sink) };
         bus.Gameplay.SpawnMultiUnits.Invoke(data);
         bus.Gameplay.SetMoney.Invoke(b.Uid, Math.Max(0f, bus.Gameplay.GetMoney.Invoke(b.Uid) - card.Cost));   // dev.9: AddMoney(-cost) played the refund sound
@@ -263,7 +270,7 @@ internal static class Commander
         var ranked = zones.Where(z => z.Data != null).OrderByDescending(Score).ToList();
         if (ranked.Count == 0) return;
         float now = Time.unscaledTime; int k = 0;
-        var line = b.Forces.Where(f => !f.Support).ToList();
+        var line = b.Forces.Where(f => !f.Support && f.Kind is not (Role.Heli or Role.Air)).ToList();
         foreach (var tf in line)
         {
             var target = ranked[(Math.Min(k++ / 2, ranked.Count - 1) + b.Index) % ranked.Count];   // two task forces per zone, then the next best; bot n of a team starts n zones down
@@ -280,12 +287,40 @@ internal static class Commander
         var front = line.Count > 0 ? zones.FirstOrDefault(z => z.Data != null && z.Data.UID == line[0].Zone) : null;
         if (front == null) return;
         var behind = Vector3.Lerp(b.Spawn, front.transform.position, 0.45f);
+        Air(bus, b, front.transform.position, now);
         foreach (var tf in b.Forces.Where(f => f.Support))
         {
             if (now - tf.OrderedAt < 60f) continue; tf.OrderedAt = now;
             var mv = new MoveComplexData { TargetVector = behind + new Vector3(rng.Next(-150, 150), 0, rng.Next(-150, 150)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Defensive,
                 TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 60f, LimitSpeed = false, UnitList = Ints(tf.Units), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9100 };
             bus.Commands.MoveComplex.Invoke(mv);
+        }
+    }
+    // Helicopters: to the front zone every 60 s, free to engage (the engine's own target choice). Planes: every 45 s an airstrike on up to 3
+    // spotted enemy ground units (vanilla AirstrikeCommand, the order PvE scripts use); none spotted = no sortie. First 4 air orders logged.
+    static int airLogs;
+    static void Air(EcsEventBus bus, Bot b, Vector3 front, float now)
+    {
+        foreach (var tf in b.Forces.Where(f => f.Kind == Role.Heli))
+        {
+            if (now - tf.OrderedAt < 60f) continue; tf.OrderedAt = now;
+            var mv = new MoveComplexData { TargetVector = front + new Vector3(rng.Next(-250, 250), 0, rng.Next(-250, 250)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
+                TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 100f, LimitSpeed = false, UnitList = Ints(tf.Units), AggressiveRadius = new AggressiveRadiusData(800, 800, 0), NodeID = -9101 };
+            bus.Commands.MoveComplex.Invoke(mv);
+            if (airLogs++ < 4) Log($"bot {b.Uid}: {tf.Units.Count} helicopter(s) -> front");
+        }
+        var planes = b.Forces.Where(f => f.Kind == Role.Air && now - f.OrderedAt >= 45f).ToList();
+        if (planes.Count == 0 || b.EnemyTeamUid == 0) return;
+        var q = new CountUnitsData { WithTeamUID = b.EnemyTeamUid, WithGroup = "", CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.Vehicle, OnlySpottedUnits = true };
+        var seen = bus.Gameplay.CountUnits.Invoke(ref q); var targets = new List<int>(); if (seen != null) foreach (var u in seen) targets.Add(u);
+        if (targets.Count == 0) return;
+        foreach (var tf in planes)
+        {
+            tf.OrderedAt = now;
+            var pick = targets.OrderBy(_ => rng.Next()).Take(3).ToList();
+            var strike = new NodeAirstrikeData { UnitList = Ints(tf.Units), GroupName = "", AttackType = AirAttackType.None, TargetUnitList = Ints(pick), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) };
+            bus.Commands.AirstrikeCommand.Invoke(strike);
+            if (airLogs++ < 4) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) -> airstrike on [{string.Join(",", pick)}] of {targets.Count} spotted");
         }
     }
     // centres of the enemy unit groups the engine detected (GroupsAlpha / GroupsBravo hold that team's units; Phase 0 run 5)
@@ -312,14 +347,21 @@ internal static class Commander
         {
             if (o == null || o.OwnType != MEObjectTypeEnum.SpawnPoint) continue;
             var sp = o.TryCast<SpawnPointData>(); if (sp == null || sp.Team == null || sp.Team.DataUID != b.TeamUid) continue;
-            bool ground = true;
-            try { var lim = sp.SpawnerLimiter; if (lim != null && lim.Count > 0) ground = lim.Contains(SpawnerTypeEnum.Ground); } catch { }
-            if (ground) b.Spawns.Add((o.UID, new Vector3(sp.Pos.X, sp.Pos.Y, sp.Pos.Z)));
+            bool ground = true, heli = false, plane = false;
+            try { var lim = sp.SpawnerLimiter; if (lim != null && lim.Count > 0) { ground = lim.Contains(SpawnerTypeEnum.Ground); heli = lim.Contains(SpawnerTypeEnum.Helicopter); plane = lim.Contains(SpawnerTypeEnum.Planes); } } catch { }
+            var at = (o.UID, new Vector3(sp.Pos.X, sp.Pos.Y, sp.Pos.Z));
+            if (ground) b.Spawns.Add(at);
+            if (heli) b.HeliSpawns.Add(at);
+            if (plane) b.PlaneSpawns.Add(at);
         }
         if (b.Spawns.Count == 0) b.Spawns.Add((b.SpawnPoint, b.Spawn));
+        if (b.HeliSpawns.Count == 0) b.HeliSpawns.AddRange(b.Spawns);   // no helicopter point: helicopters start at the ground points
+        if (b.PlaneSpawns.Count == 0) { int n = b.Cards.RemoveAll(c => c.R == Role.Air); if (n > 0) Log($"bot {b.Uid}: no plane spawn point for its team; {n} plane cards left out"); }
     }
-    static int PickSpawn(Bot b)
+    static int PickSpawn(Bot b, Role r)
     {
+        var list = r == Role.Air ? b.PlaneSpawns : r == Role.Heli ? b.HeliSpawns : b.Spawns;
+        if (r is Role.Air or Role.Heli) return list[rng.Next(list.Count)].uid;
         var near = b.Spawns.OrderBy(s => Vector3.Distance(s.pos, b.Goal)).Take(2).ToList();   // the nearest to the goal, sometimes the second
         return near[near.Count > 1 && rng.NextDouble() < 0.3 ? 1 : 0].uid;
     }
