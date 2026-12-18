@@ -1,0 +1,213 @@
+"""18 Dec 2026 (Lateralus: "Just one shot all of this, AND DO IT FOR ALL THE CHINESE MODELS ... close the rest of the performance gap").
+Battle-bundle packing for native Chinese models, per detail level:
+- the mesh pieces of one part (same parent, identity pose) become one renderer;
+- the hull (FAM_body) and doors (FAA parts with an opening angle; Lateralus: "doors are never animated") become one renderer,
+  as long as they share the holder's space;
+- on the last level, wheels and rollers (FAA parts) join the hull too;
+- surfaces with the same material inside a merged renderer become one draw (submesh);
+- passenger seat placeholders (UnitSeatAnimation 2) are removed.
+Transparent surfaces (render queue >= 2450) and different renderer settings are never mixed. A bundle that fails any check stays as it was."""
+import hashlib, json, struct, sys, os, glob, collections, re
+import UnityPy
+
+class Skip(Exception): pass
+def check(ok, why):
+    if not ok: raise Skip(why)
+def digest(b): return hashlib.sha256(b).hexdigest()
+SUFFIX = re.compile(r'_L\d$')
+def f32(x): return struct.unpack('<f', struct.pack('<f', x))[0]
+
+def join(parts, mats):
+    """parts: list of mesh typetrees (one submesh each), mats: matching material refs -> merged mesh + ordered unique materials"""
+    first = parts[0]
+    chan = first['m_VertexData']['m_Channels']
+    vertices = bytearray(); spans = []   # (material key, absolute indices, aabb)
+    for mesh, mat in zip(parts, mats):
+        vd = mesh['m_VertexData']; n = vd['m_VertexCount']
+        check(len(mesh['m_SubMeshes']) == 1 and len(mesh['m_MeshLodInfo']['m_SubMeshes']) == 1, 'multi-submesh leaf')
+        sub = mesh['m_SubMeshes'][0]; ib = bytes(mesh['m_IndexBuffer'])
+        check(mesh['m_IndexFormat'] == 1 and not mesh['m_StreamData']['size'] and not mesh['m_MeshCompression']
+              and not mesh['m_BindPose'] and vd['m_Channels'] == chan and len(vd['m_DataSize']) == 48*n
+              and len(ib) == sub['indexCount']*4 and sub['vertexCount'] == n
+              and not any(sub[k] for k in ('topology', 'firstByte', 'baseVertex', 'firstVertex')), 'unexpected geometry')
+        off = len(vertices)//48
+        idx = [i+off for i, in struct.iter_unpack('<I', ib)]
+        check(all(off <= i < off+n for i in idx), 'index range')
+        vertices.extend(vd['m_DataSize'])
+        spans.append((mat['m_PathID'], idx, sub['localAABB']))
+    order = []; bymat = collections.OrderedDict()
+    for key, idx, box in spans:
+        if key not in bymat: bymat[key] = ([], []); order.append(key)
+        bymat[key][0].extend(idx); bymat[key][1].append(box)
+    allidx, subs, lodsubs = [], [], []
+    lod0 = first['m_MeshLodInfo']['m_SubMeshes'][0]
+    for key in order:
+        idx, boxes = bymat[key]
+        lo, hi = min(idx), max(idx)
+        box = {'m_Center': {}, 'm_Extent': {}}
+        for a in 'xyz':
+            l = min(b['m_Center'][a]-b['m_Extent'][a] for b in boxes); h = max(b['m_Center'][a]+b['m_Extent'][a] for b in boxes)
+            c = f32((l+h)/2); box['m_Center'][a] = c; box['m_Extent'][a] = f32(max(h-c, c-l)+1e-5)
+        subs.append(dict(first['m_SubMeshes'][0], firstByte=len(allidx)*4, indexCount=len(idx), baseVertex=0, firstVertex=lo,
+                         vertexCount=hi-lo+1, localAABB=box))
+        allidx.extend(idx); lodsubs.append(dict(lod0))
+    first['m_VertexData'].update(m_VertexCount=len(vertices)//48, m_DataSize=bytes(vertices))
+    first['m_IndexBuffer'] = list(struct.pack('<%dI' % len(allidx), *allidx))
+    first['m_SubMeshes'] = subs
+    first['m_MeshLodInfo']['m_SubMeshes'] = lodsubs
+    for a in 'xyz':
+        l = min(s['localAABB']['m_Center'][a]-s['localAABB']['m_Extent'][a] for s in subs)
+        h = max(s['localAABB']['m_Center'][a]+s['localAABB']['m_Extent'][a] for s in subs)
+        c = f32((l+h)/2); first['m_LocalAABB']['m_Center'][a] = c; first['m_LocalAABB']['m_Extent'][a] = f32(max(h-c, c-l)+1e-5)
+    return first, [{'m_FileID': 0, 'm_PathID': k} for k in order]
+
+IDENT_P = dict(x=0, y=0, z=0); IDENT_R = dict(x=0, y=0, z=0, w=1); IDENT_S = dict(x=1, y=1, z=1)
+def ident(t): return t['m_LocalPosition'] == IDENT_P and t['m_LocalRotation'] == IDENT_R and t['m_LocalScale'] == IDENT_S
+
+def pack(objects, edits, removed, stats):
+    lodgs = [o for o in objects.values() if o.type.name == 'LODGroup']
+    check(lodgs, 'no LODGroup')
+    lod = max(lodgs, key=lambda o: sum(len(x.renderers) for x in o.read().m_LODs))
+    tree = lod.read_typetree(); nlev = len(tree['m_LODs'])
+    dropped = set()
+    for li, level in enumerate(tree['m_LODs']):
+        groups = collections.OrderedDict()
+        for e in level['renderers']:
+            rid = e['renderer']['m_PathID']; r = objects.get(rid)
+            if r is None or r.type.name != 'MeshRenderer': continue
+            data = r.read_typetree(); go = objects[data['m_GameObject']['m_PathID']]; gt = go.read_typetree()
+            comps = [objects[c['component']['m_PathID']] for c in gt['m_Component']]
+            if [o.type.name for o in comps] != ['Transform', 'MeshFilter', 'MeshRenderer'] or not gt['m_IsActive'] or not data['m_Enabled']: continue
+            if len(data['m_Materials']) != 1: continue
+            tr = comps[0].read_typetree()
+            if not ident(tr) or tr['m_Children']: continue
+            part = objects[tr['m_Father']['m_PathID']]; pt = part.read_typetree()
+            pname = objects[pt['m_GameObject']['m_PathID']].read().m_Name
+            if not pname.startswith('FAM_'): continue
+            base = SUFFIX.sub('', pname[4:])
+            mat = objects[data['m_Materials'][0]['m_PathID']].read()
+            transparent = mat.m_CustomRenderQueue >= 2450 or mat.m_CustomRenderQueue == -1 and False
+            holder = objects[pt['m_Father']['m_PathID']].read().m_GameObject.read().m_Name if pt['m_Father']['m_PathID'] else ''
+            hull_space = holder.startswith('FAM_holder') and ident(pt)
+            fields = base.split('|')
+            hullish = base == 'body' or (fields[0] == 'FAA' and len(fields) == 4) or (li == nlev-1 and nlev >= 3 and fields[0] == 'FAA')
+            state = json.dumps({k: v for k, v in data.items() if k not in ('m_GameObject', 'm_Materials')}, sort_keys=True)
+            key = ('hull' if hullish and hull_space else part.path_id, transparent, state)
+            mesh = objects[comps[1].read_typetree()['m_Mesh']['m_PathID']]
+            groups.setdefault(key, []).append(dict(r=r, data=data, go=go, gt=gt, comps=comps, mesh=mesh, mat=data['m_Materials'][0], base=base))
+        for key, leaves in groups.items():
+            if len(leaves) < 2: continue
+            if key[0] == 'hull':   # anchor on the body part so the merged mesh rides the body bone
+                leaves.sort(key=lambda L: L['base'] != 'body')
+            anchor = leaves[0]
+            meshes = [L['mesh'].read_typetree() for L in leaves]
+            merged, mats = join(meshes, [L['mat'] for L in leaves])
+            edits[anchor['mesh'].path_id] = merged
+            target = anchor['data']; target['m_Materials'] = mats; edits[anchor['r'].path_id] = target
+            for L in leaves[1:]:
+                child = L['gt']; child['m_Component'] = child['m_Component'][:1]; edits[L['go'].path_id] = child
+                removed.update((L['r'].path_id, L['comps'][1].path_id, L['mesh'].path_id)); dropped.add(L['r'].path_id)
+            stats['merged'] += len(leaves)-1
+        level['renderers'] = [e for e in level['renderers'] if e['renderer']['m_PathID'] not in dropped]
+    if not dropped: return
+    edits[lod.path_id] = tree
+    pats = {struct.pack('<q', i) for i in dropped}
+    for o in objects.values():
+        if o.path_id in edits or o.path_id in removed or o.type.name != 'MonoBehaviour': continue
+        raw = o.get_raw_data()
+        if not any(p in raw for p in pats): continue
+        d = o.read_typetree()
+        def strip(x):
+            if isinstance(x, list): return [strip(v) for v in x if not (isinstance(v, dict) and v.get('m_PathID') in dropped and v.get('m_FileID') == 0)]
+            if isinstance(x, dict): return {k: strip(v) for k, v in x.items()}
+            return x
+        edits[o.path_id] = strip(d)
+
+def remove_seats(objects, edits, removed, stats):
+    for o in list(objects.values()):
+        if o.type.name != 'GameObject' or o.read().m_Name != 'Seats' or o.path_id in removed: continue
+        g = o.read(); comp, = g.m_Component; root = comp.component.deref(); tr = root.read()
+        ids = {root.path_id, o.path_id}
+        for child in tr.m_Children:
+            seat = child.deref().read(); go = seat.m_GameObject.deref().read()
+            parts = [c.component.deref() for c in go.m_Component]
+            check(not seat.m_Children and len(parts) == 2 and parts[1].type.name == 'MonoBehaviour'
+                  and parts[1].read_typetree().get('UnitSeatAnimation') == 2, 'unreviewed seat layout')
+            ids.update((child.m_PathID, seat.m_GameObject.m_PathID, parts[1].path_id))
+        parent = tr.m_Father.deref(); pt = edits.get(parent.path_id) or parent.read_typetree()
+        pt['m_Children'].remove({'m_FileID': 0, 'm_PathID': root.path_id}); edits[parent.path_id] = pt
+        removed.update(ids); stats['seats'] += len(tr.m_Children)
+
+def transform(blob):
+    env = UnityPy.load(blob); objects = {o.path_id: o for o in env.objects}
+    original = {i: digest(o.get_raw_data()) for i, o in objects.items()}
+    removed, edits = set(), {}; stats = collections.Counter()
+    remove_seats(objects, edits, removed, stats)
+    pack(objects, edits, removed, stats)
+    if not edits: return None, stats
+    bundle, = (o for o in objects.values() if o.type.name == 'AssetBundle')
+    table = bundle.read_typetree(); (key, record), = table['m_Container']; refs = table['m_PreloadTable']
+    check(record['preloadIndex'] == 0 and record['preloadSize'] == len(refs), 'unexpected asset index')
+    table['m_PreloadTable'] = [p for p in refs if p['m_FileID'] or p['m_PathID'] not in removed]
+    record['preloadSize'] = len(table['m_PreloadTable']); edits[bundle.path_id] = table
+    for i, tree in edits.items(): objects[i].save_typetree(tree)
+    for i in removed: del bundle.assets_file.objects[i]
+    out = env.file.save(packer='original')
+    verify = UnityPy.load(out); after = {o.path_id: o for o in verify.objects}
+    check(set(after) == set(original)-removed, 'unexpected inventory')
+    pats = [struct.pack('<q', i) for i in removed]
+    for i, o in after.items():
+        raw = o.get_raw_data()
+        if i in edits:
+            check(o.read_typetree() == edits[i], f'edit mismatch {o.type.name} {i}')
+        else:
+            check(digest(raw) == original[i], f'unrelated change {i}')
+        # removed ids must not be referenced anywhere (8-byte PathID pattern; meshes/vertex blobs excluded)
+        if o.type.name not in ('Mesh', 'Texture2D', 'Shader') and any(p in raw for p in pats):
+            raise Skip(f'dangling reference in {o.type.name} {i}')
+    return out, stats
+
+if __name__ == '__main__':
+    src, dst = sys.argv[1], sys.argv[2]; os.makedirs(dst, exist_ok=True)
+    report = {}
+    for path in sorted(glob.glob(src+'/UserData/FreedomArrow/Native/PLA*/*.bundle')):
+        name = os.path.relpath(path, src); blob = open(path, 'rb').read()
+        try:
+            out, stats = transform(blob)
+        except Skip as e:
+            report[name] = {'skipped': str(e)}; print('SKIP', name, e, flush=True); continue
+        except Exception as e:
+            report[name] = {'error': repr(e)[:300]}; print('ERROR', name, repr(e)[:200], flush=True); continue
+        if out is None: report[name] = {'unchanged': True}; continue
+        h = digest(out); open(os.path.join(dst, h+'.bundle'), 'wb').write(out)
+        report[name] = dict(source=digest(blob), target=h, **stats); print('OK', name, dict(stats), flush=True)
+    json.dump(report, open(os.path.join(dst, 'report.json'), 'w'), indent=1)
+
+
+# ---------- packaging (package.py, model builds) ----------
+def package_delta(assets, override, drops, cache):
+    """Swap every pinned native bundle for its packed copy (pack_inputs.json: name -> [source sha256, target sha256]) and keep the
+    sets' bundles.sha256 lists in step. A bundle whose current file is neither source nor target fails the build: re-run the packer."""
+    from pathlib import Path
+    pins = json.loads(Path(__file__).with_name('pack_inputs.json').read_text())
+    changes = {}
+    for name, (source, target) in pins.items():
+        if name in drops: raise ValueError('native pack: cannot drop ' + name)
+        blob = override[name] if name in override else assets.read(name)
+        if isinstance(blob, Path): blob = blob.read_bytes()
+        actual = digest(blob)
+        if actual == target: continue
+        if actual != source: raise ValueError('native pack: model changed, re-run tools/native-models/native_pack.py for ' + name)
+        packed = (Path(cache) / (target + '.bundle')).read_bytes()
+        if digest(packed) != target: raise ValueError('native pack: bad cache file for ' + name)
+        changes[name] = packed
+        folder, filename = name.rsplit('/', 1)
+        manifest = folder + '/bundles.sha256'
+        if manifest not in changes:
+            data = override[manifest] if manifest in override else assets.read(manifest)
+            changes[manifest] = data.read_bytes() if isinstance(data, Path) else data
+        old, new = f'{source}  {filename}'.encode(), f'{target}  {filename}'.encode()
+        lines = changes[manifest].splitlines()
+        if lines.count(old) != 1 or new in lines: raise ValueError('native pack: unexpected checksum entry for ' + name)
+        changes[manifest] = changes[manifest].replace(old, new, 1)
+    return changes

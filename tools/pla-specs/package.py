@@ -412,6 +412,13 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
                 _transport = transport_batch.package_delta(_na, override, drops, _cache)
                 override.update(_transport)
                 print('Native battle transport updates:', sorted(_transport), flush=True)
+            # 18 Dec 2026 (Lateralus: "DO IT FOR ALL THE CHINESE MODELS ... close the rest of the performance gap"): packed battle bundles for
+            # every native Chinese model (tools/native-models/native_pack.py; pins in pack_inputs.json, files in build-inputs/pack-1218).
+            if MODEL_BUILD and Path(ROOT/'tools/native-models/pack_inputs.json').exists():
+                import native_pack
+                _packed = native_pack.package_delta(_na, override, drops, Path('/home/sam/tars/work/ba-dev/replicas/codex/work/build-inputs/pack-1218'))
+                override.update(_packed)
+                print('Native packed bundles:', len([k for k in _packed if k.endswith('.bundle')]), flush=True)
     assert all(n.startswith(('UserData/FAModels/','UserData/FAMusic/Voice/',NATIVE,*((anim_hook.DLL,anim_hook.FIX_DLL) if MODEL_BUILD else ()))) and n in z.namelist() and n not in override for n in drops),'--drop-assets: FAModels or FAMusic voice files of the base package only'
     if a.famodels or a.asset or drops:
         fa=json.loads(z.read('UserData/FAAssets/manifest.json'))
