@@ -21,6 +21,18 @@ static class ModLobbyNoGroup
     static bool Ranked()=>(fMode.GetValue(null) as string)?.StartsWith("r",StringComparison.Ordinal)==true;
     static bool hidden,showBox;static long boxLobby;static RectTransform privateButton;static GUIStyle boxStyle;
     static bool PrivateLobby()=>hidden;
+    static int seatLogs;static bool seatOff;
+    static void KeepHostList(ref bool leaveList)
+    {
+        if(seatOff||leaveList)return;
+        try
+        {
+            if(!B(pIsHost)||Ranked()||RankedMenu.InRankedLobby)return;
+            leaveList=true;
+            if(seatLogs++<3)MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_SEAT: host of a non-ranked lobby: ArrowQueue leaves you where you are (wait list kept)");
+        }
+        catch(Exception e){seatOff=true;MelonLogger.Error("FREEDOM_ARROW_MOD_LOBBY_SEAT_FAILED: off for this session; ArrowQueue seating unchanged. "+e.Message);}
+    }
     static float skirmishAt=-100f;
     static void SkirmishClicked(){skirmishAt=Time.unscaledTime;}
     static void ForcePrivate(ref bool isPrivateLobby){if(!isPrivateLobby){isPrivateLobby=true;MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: lobby created private (mod lobbies stay out of the game's own list)");}}
@@ -197,6 +209,14 @@ static class ModLobbyNoGroup
             var begin=AccessTools.Method(flow,"Begin");T(out var aqMod,"ArrowQueue.Mod");pAqMode=aqMod==null?null:AccessTools.PropertyGetter(aqMod,"Mode");
             if(begin!=null)h.Patch(begin,prefix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(NoAutoSearch)));
             else MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBY_LIST: ArrowQueue Flow.Begin not found; ArrowQueue may still restart a search by itself");
+            // Lateralus 17 Dec 2026 (dev.6): "after making a new lobby when I move to the wait list it swaps me back to the game slot after a few
+            // seconds... only the first time". Listing the lobby (BeginOpenExisting, above, a few seconds after it is made) starts ArrowQueue's
+            // 90 s seating (Flow.StartSeating -> Game.Seat every 1.5 s). Game.Seat leaves a player in the wait list only if they chose it AFTER
+            // the seating started (leaveList = ChoseListAt >= _seatSince), so a host who moved there first was put back in a slot. The host of
+            // a non-ranked lobby is already in it: their wait-list choice is kept (leaveList forced on). Ranked seating is unchanged.
+            var seat=AccessTools.Method(game,"Seat",new[]{typeof(int),typeof(bool),typeof(bool),typeof(string).MakeByRefType()});
+            if(seat!=null){h.Patch(seat,prefix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(KeepHostList)));MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_SEAT installed: prefix on ArrowQueue.Game.Seat (runs only while ArrowQueue seats this player, 90 s after a listing); a non-ranked host keeps their wait-list choice");}
+            else MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBY_SEAT: ArrowQueue Game.Seat not found; a host who moves to the wait list right after making a lobby can be moved back");
             // Lateralus 9 Dec 2026 14:5x ("the 'pick the map screen' when creating lobby is still showing up sometimes, is that screen even necessary
             // anymore? Come up with a proper fix"): PICK THE MAP is ArrowQueue's Flow.Host -> PickMap -> Panels.ShowMaps, shown when the hub answers a
             // non-ranked FindMatch with "no open lobby, you host a new one". Flow.Begin is not the only way to a FindMatch: Signal.Resync searches

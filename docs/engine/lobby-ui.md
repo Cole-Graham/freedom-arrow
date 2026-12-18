@@ -185,3 +185,8 @@ Basis: code (`LobbyCards.cs` `Fill`, hub `Ranked.Level` / `Ranked.Board`), not y
   19 = places 2-3 and 20 = place 1 among players at 2170+). Before f86cb5ea the card re-derived it from Elo with no place, so FA
   topped out at 18 on the card. If a row has no `level`, the card falls back to the bands.
 - Highest level wins; ties go BA, then FA 1v1, then FA Team. The pill then shows that source's own Elo.
+
+## dev.6 test fixes (17 Dec 2026)
+
+- **Card stayed in the observer style after moving from the wait list to a slot.** The style was chosen from the player's `ClientInfo.TeamSide`, which can still read Spectators when the slot card is filled, so the slot card got O1 and kept it (`Style` never showed the level again, and the rank font check let 10 pt through). The style now follows where the card is: a card under a `LobbySlotView` is a slot card, anything else is O1. A card that leaves O1 gets its level, spec emblems, rank column and pill row back (`UnObs`). `DeckGuard` runs only for players in team A or B.
+- **Host moved back to a slot a few seconds after making a lobby (first time only).** Listing the lobby in Mod Lobbies (`ModLobbyNoGroup` → ArrowQueue `Flow.BeginOpenExisting`) starts ArrowQueue's 90 s seating (`Flow.StartSeating`, `Game.Seat` every 1.5 s). `Game.Seat` keeps a player in the wait list only when they chose it after the seating started (`leaveList = ChoseListAt >= _seatSince`). A prefix on `ArrowQueue.Game.Seat` now forces `leaveList` for the host of a non-ranked lobby. Ranked seating is unchanged. Log: `FREEDOM_ARROW_MOD_LOBBY_SEAT`.

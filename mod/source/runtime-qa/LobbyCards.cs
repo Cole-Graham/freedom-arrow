@@ -49,7 +49,7 @@ static partial class RankedMenu
     // | main 197..: name, rank name + level, then the BA / FA 1v1 / FA Team pill row (fixed order, the highest gold) and the ready tick at the end.
     const float ColX=CardAv,ColW=80f,MainX=CardAv+ColW+12f;
     sealed class Pill{public RectTransform Rt;public Image Bg;public TextMeshProUGUI Label;public string Kind="";}
-    sealed class CardUi{public RectTransform Root;public Pill Src,P2,P3;public TextMeshProUGUI SrcElo,E2,E3,ColElo,ColSrc;public Image Col;public Sprite OurEp;public bool Obs;public Sprite VanillaEp;public string VanillaRank;public bool EpSwapped;public string State="";}
+    sealed class CardUi{public RectTransform Root;public Pill Src,P2,P3;public TextMeshProUGUI SrcElo,E2,E3,ColElo,ColSrc;public Image Col;public Sprite OurEp;public bool Obs;public bool? InSlot;public Sprite VanillaEp;public string VanillaRank;public bool EpSwapped;public string State="";}
     sealed class HeadUi{public RectTransform Rt;public Image Bg;public TextMeshProUGUI Avg;public Pill[] Pills;public TextMeshProUGUI[] Nums;public string State="";}
     static readonly Dictionary<IntPtr,CardUi> cards=new();
     static readonly Dictionary<IntPtr,HeadUi> heads=new();
@@ -171,9 +171,14 @@ static partial class RankedMenu
     {
         if(p==null||p.WasCollected)return;
         var ci=p._clientInfo;if(ci==null)return;
-        bool obs=ci.TeamSide!=TeamSide.Alpha&&ci.TeamSide!=TeamSide.Bravo;   // wait list / observers: card O1 (ObsStyle)
         var rt=p.GetComponent<RectTransform>();if(rt==null||p._playerName==null)return;
         if(!cards.TryGetValue(p.Pointer,out var c)||c.Root==null||c.Root.WasCollected){c=BuildCard(p,rt);cards[p.Pointer]=c;}
+        // wait list / observers: card O1 (ObsStyle). Decided by where the card is, not by the player's team: a slot card is filled while the
+        // player's ClientInfo can still say Spectators, so it got the observer style and kept it (dev.6, Lateralus 17 Dec: "when switching
+        // from wait list back to game slots, it doesn't add the more detailed information back")
+        c.InSlot??=InSlot(p.transform);
+        bool obs=!c.InSlot.Value;
+        if(c.Obs&&!obs)UnObs(p,c);
         // the game wrote its own epaulet (a new occupant, or a refill after a slot change): that is the vanilla rank now
         try
         {
@@ -184,7 +189,17 @@ static partial class RankedMenu
         c.Obs=obs;
         if(obs)ObsStyle(p,rt,c);else Style(p,rt);
         Fill(p,c,ci);
-        if(!obs&&!cardFrame)DeckGuard(p,ci);
+        if(!obs&&!cardFrame&&(ci.TeamSide==TeamSide.Alpha||ci.TeamSide==TeamSide.Bravo))DeckGuard(p,ci);
+    }
+    static bool InSlot(Transform t){for(;t!=null;t=t.parent)if(t.GetComponent<LobbySlotView>()!=null)return true;return false;}
+    // a card leaving the observer style: show and resize what ObsStyle hid or shrank, and refill the pill row
+    static void UnObs(TeamPanelPlayerInfo p,CardUi c)
+    {
+        foreach(var g in new Component[]{p._playerLevel,p._spec1,p._spec2})if(g!=null&&!g.gameObject.activeSelf)g.gameObject.SetActive(true);
+        if(c.Col!=null){var cr=c.Col.rectTransform;cr.anchoredPosition=new Vector2(ColX,0);cr.sizeDelta=new Vector2(ColW,CardH);}
+        if(c.ColElo!=null){c.ColElo.fontSize=22f;Place(c.ColElo.rectTransform,BL,BL,new(0.5f,0.5f),new(ColX+ColW/2f,39),new(ColW,26));}
+        if(c.ColSrc!=null){c.ColSrc.fontSize=11f;Place(c.ColSrc.rectTransform,BL,BL,new(0.5f,0.5f),new(ColX+ColW/2f,17),new(ColW,16));}
+        c.State="";Say("unobs-"+p.Pointer,"card left the observer style (slot card)");
     }
     static void Place(RectTransform rt,Vector2 amin,Vector2 amax,Vector2 pivot,Vector2 pos,Vector2 size)
     {
@@ -236,7 +251,7 @@ static partial class RankedMenu
         }
         if(p._epaulet!=null){Place(Rt(p._epaulet),TL,TL,new(0.5f,1f),new(ColX+ColW/2f,-7),new(40,46));p._epaulet.preserveAspect=true;}
         if(p._epauletLevel!=null&&p._epauletLevel.gameObject.activeSelf)p._epauletLevel.gameObject.SetActive(false);   // no level pips (Lateralus)
-        var rk=p._playerRankName;if(rk!=null){Place(rk.rectTransform,TL,TL,TL,new(MainX,-45),new(200,22));if(rk.fontSize>15.5f||rk.color!=Gold){rk.fontSize=15f;rk.fontStyle|=FontStyles.Bold;rk.color=Gold;rk.overflowMode=TextOverflowModes.Ellipsis;rk.enableWordWrapping=false;}}
+        var rk=p._playerRankName;if(rk!=null){Place(rk.rectTransform,TL,TL,TL,new(MainX,-45),new(200,22));if(Math.Abs(rk.fontSize-15f)>0.1f||rk.color!=Gold){rk.fontSize=15f;rk.fontStyle|=FontStyles.Bold;rk.color=Gold;rk.overflowMode=TextOverflowModes.Ellipsis;rk.enableWordWrapping=false;}}
         if(p._playerRating!=null&&p._playerRating.gameObject.activeSelf)p._playerRating.gameObject.SetActive(false);   // the numbers are ours
         if(p._readyIndicator!=null)
         {   // the game's tick: grey, green when ready. Not in ranked lobbies, which launch on their own (Lateralus 1 Dec 09:4x: "Ranked lobbies
