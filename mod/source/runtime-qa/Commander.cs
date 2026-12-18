@@ -62,6 +62,7 @@ internal static class Commander
         public float NextBuy, NextOrder, NextReport; public int Buys, Orders, Spent; public NodeSpawnMultiUnits Sink; public Role PendingRole;
         public bool SawEnemyArty; public float LastCounterBattery = -999f;
         public Card Next; public readonly Dictionary<int, float> Value = new(); public int SpawnTurn; public int PendingCost;
+        public readonly List<(int uid, Vector3 pos, int weight)> Targets = new(); public int PendingZone = -1;
     }
 
     static ScenarioController sc; static IntPtr scPtr; static float loadedAt; static bool active;
@@ -169,25 +170,45 @@ internal static class Commander
             "LRSAM" or "SRSAM" => Role.AA, "MLRS" or "Mortar" or "Artillery" or "LAM" => Role.Arty, "CargoTruck" => Role.Other, _ => Role.Other
         };
     }
+    // Specs still in development never go into a bot deck (Lateralus 17 Dec: "make sure that when specs are randomly chosen they are not
+    // choosing ROC or other specs still in development"): ROC (60, dev builds only), the test specs (22, 26, 27, 28) and the preview specs
+    // (Blue Dragon 23, France 24, Germany 25, United Kingdom 80), and any spec named ROC / Test / Preview.
+    static readonly HashSet<int> DevSpecs = new() { 22, 23, 24, 25, 26, 27, 28, 60, 80 };
+    static bool InDevelopment(Specializations s)
+    {
+        string n = (s.Name ?? "") + " " + (s.UIName ?? "");
+        return DevSpecs.Contains(s.Id) || n.Contains("ROC") || n.Contains("Test") || n.Contains("Preview");
+    }
+    // FA China bot profiles: pairs of live PLA specs (17 Air Force, 18 Heavy CAB, 19 Rocket/Reservist, 20 PLAN Naval/Special Forces,
+    // 21 Medium CAB, 70 Light CAB), themed like vanilla's US/RU profiles.
+    static readonly List<(string name, int a, int b)> ChinaProfiles = new()
+    {
+        ("CN Heavy CAB", 18, 19), ("CN Medium CAB", 21, 18), ("CN Light CAB", 70, 20), ("CN Air Assault", 17, 21),
+        ("CN Armored Air", 18, 17), ("CN Marines", 20, 21), ("CN Rocket Force", 19, 21), ("CN Light Air", 70, 17),
+    };
     static void BuildDeck(DataBaseService db, Bot b)
     {
         var specs = new List<Specializations>();
-        foreach (var s in Each(db.GetSpecializationsByCountryId(b.Country))) if (s != null && s.ShowInHangar) specs.Add(s);
+        foreach (var s in Each(db.GetSpecializationsByCountryId(b.Country))) if (s != null && s.ShowInHangar && !InDevelopment(s)) specs.Add(s);
         var pick = specs.OrderBy(_ => rng.Next()).Take(2).ToList();
-        // vanilla bot profiles (AiConfig.AiProfilePresets: country + two specs, the Skirmish lobby's bot decks): use one of this country's when
-        // both its specs exist here; otherwise two random specs
+        // Bot profiles. Vanilla's (AiConfig.AiProfilePresets, Russia and USA only) are spec 11 "Editor" (hidden) + one real spec, so their real
+        // spec is Spec2Id; the bot pairs it with one more live spec of its country, as a player deck has two. China has no vanilla profile, so
+        // FA profiles below (Lateralus 17 Dec: "Make china bot profiles"). A profile with a spec that is not live here is skipped.
         try
         {
-            var presets = new List<AiProfilePreset>();
+            var options = new List<(string name, int a, int b)>();
             var all = Il2CppBrokenArrow.Client.Ecs.Configs.GameConfig.Instance?.AiConfig?.AiProfilePresets;
-            if (all != null) foreach (var p in all) if (p != null && (int)p.Country == b.Country && specs.Any(s => s.Id == p.Spec1Id) && specs.Any(s => s.Id == p.Spec2Id) && p.Spec1Id != p.Spec2Id) presets.Add(p);
-            if (presets.Count > 0)
+            if (all != null) foreach (var p in all) if (p != null && (int)p.Country == b.Country && specs.Any(s => s.Id == p.Spec2Id)) options.Add((p.TechName, p.Spec2Id, 0));
+            if (b.Country == 4) options.AddRange(ChinaProfiles.Where(c => specs.Any(s => s.Id == c.a) && specs.Any(s => s.Id == c.b)));
+            if (options.Count > 0)
             {
-                var p = presets[rng.Next(presets.Count)];
-                pick = specs.Where(s => s.Id == p.Spec1Id || s.Id == p.Spec2Id).ToList();
-                Log($"bot {b.Uid}: vanilla bot profile '{p.TechName}' (specs {p.Spec1Id} + {p.Spec2Id}) of {presets.Count} for country {b.Country}");
+                var o = options[rng.Next(options.Count)];
+                var first = specs.First(s => s.Id == o.a);
+                var second = o.b != 0 ? specs.First(s => s.Id == o.b) : specs.Where(s => s.Id != o.a).OrderBy(_ => rng.Next()).FirstOrDefault();
+                pick = new List<Specializations> { first }; if (second != null) pick.Add(second);
+                Log($"bot {b.Uid}: bot profile '{o.name}' ({string.Join(" + ", pick.Select(s => s.Id))}) of {options.Count} for country {b.Country}");
             }
-            else Log($"bot {b.Uid}: no vanilla bot profile with two specs of country {b.Country}; two random specs");
+            else Log($"bot {b.Uid}: no bot profile for country {b.Country}; two random live specs");
         }
         catch (Exception e) { Err("profile", e); }
         b.Deck = string.Join(" + ", pick.Select(s => s.Name));
@@ -236,6 +257,7 @@ internal static class Commander
             if (got != null && got.Count > 0)
             {
                 var tf = new TaskForce { Support = b.PendingRole is Role.Arty or Role.AA, Kind = b.PendingRole, StageAt = Time.unscaledTime };
+                if (!tf.Support && b.PendingRole is not (Role.Heli or Role.Air or Role.AirAssault)) tf.Zone = b.PendingZone;   // sent to the area it spawned for
                 if (b.PendingRole == Role.AirAssault)
                 {   // riders = the new units in this bot's cargo group; the rest is the helicopter
                     var cq = new CountUnitsData { WithPlayerUID = b.Uid, WithGroup = "FACMDC" + b.Uid, CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None, IncludeCargo = true, IncludeHidden = true };
@@ -377,19 +399,28 @@ internal static class Commander
             float d = Vector3.Distance(z.transform.position, b.Spawn) / 1000f;
             float threat = groups.Where(g => Vector3.Distance(g.at, z.transform.position) < 900f).Sum(g => g.cost) / 300f;   // by value (vanilla group cost), not count
             // FA zone points (Lateralus 17 Dec: value the higher point zones "a little more" but don't ignore the lower ones; the high ones are
-            // usually deeper in enemy lines and harder to take): +0.6 per point above 2 (8 -> +3.6, 4 -> +1.2), against -1.2 per km from our
-            // spawn and -1 per 300 points of enemy groups near the zone.
-            float value = 0.6f * (ZoneValue(z) - 2);
+            // usually deeper in enemy lines and harder to take): the value below, against -1.2 per km from our spawn and -1 per 300 points of
+            // enemy groups near the zone.
+            // log scale, so 1-point zones (on some maps) are worth less but never pushed below a neutral zone: 1 -> 0, 2 -> +1.5, 3 -> +2.4,
+            // 4 -> +3, 8 -> +4.5 (Lateralus 17 Dec: "some maps will have 1 point zones, account for this")
+            float value = 1.5f * Mathf.Log(Math.Max(1, ZoneValue(z)), 2f);
             return ours ? (threat > 0 ? 6f - d * 0.5f + value : -10f) : 10f - d * 1.2f + value - threat + (z.CapturedBy == null ? 1f : 0f);
         }
         var ranked = zones.Where(z => z.Data != null).OrderByDescending(Score).ToList();
         if (ranked.Count == 0) return;
-        float now = Time.unscaledTime; int k = 0;
+        float now = Time.unscaledTime;
+        // The bot picks areas, not spawns (Lateralus 17 Dec: "Bots should not really choose spawns, but choose areas of the map to attack/defend,
+        // and thus naturally spawn from the closest spawn point just like players"). Its areas are its 3 best zones (bot n of a team starts n
+        // zones down, so the team spreads), weighted 3/2/1. A force keeps its area while it stays one of the three; otherwise, and for new
+        // units, the area with the fewest forces for its weight. New units spawn at the team spawn nearest their area (PickSpawn).
+        b.Targets.Clear();
+        for (int i = 0; i < Math.Min(3, ranked.Count); i++) { var z = ranked[(i + b.Index) % ranked.Count]; b.Targets.Add((z.Data.UID, z.transform.position, 3 - i)); }
+        b.Goal = b.Targets[0].pos;
         var line = b.Forces.Where(f => !f.Support && f.Kind is not (Role.Heli or Role.Air or Role.AirAssault)).ToList();
         foreach (var tf in line)
         {
-            var target = ranked[(Math.Min(k++ / 2, ranked.Count - 1) + b.Index) % ranked.Count];   // two task forces per zone, then the next best; bot n of a team starts n zones down
-            if (k == 1) b.Goal = target.transform.position;
+            int area = b.Targets.Any(t => t.uid == tf.Zone) ? tf.Zone : NeediestArea(b, line);
+            var target = ranked.First(z => z.Data.UID == area);
             bool owned = target.CapturedBy != null && target.CapturedBy.UID == b.TeamUid;
             if (tf.Kind == Role.AT && now - tf.OrderedAt >= 30f)
             {   // anti-tank goes at the nearest armour group within 1.5 km of its zone, attack-move (vanilla moveComplex: 500 m)
@@ -427,7 +458,7 @@ internal static class Commander
     }
     // Helicopters: to the front zone every 60 s, low, free to engage (the engine's own target choice). Planes: vanilla patrol (below). First
     // air orders logged.
-    static int airLogs;
+    static int airLogs, fuelLogs;
     static void Air(EcsEventBus bus, Bot b, Vector3 front, float now)
     {
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.Heli))
@@ -446,9 +477,12 @@ internal static class Commander
         {
             var ids = Ints(tf.Units); float fuel = 100f; bool empty = false;
             try { fuel = bus.Gameplay.GetUnitsFuel.Invoke(ids).Item1; } catch { }
-            // dev.10 test: a new plane read -11,155,000,000 and every plane was sold (and lost) right after spawning. A reading outside 0-100,
-            // or a plane bought less than 90 s ago, is not a low-fuel signal.
-            if (fuel < 0f || fuel > 100f || now - tf.StageAt < 90f) fuel = 100f;
+            // GetUnitsFuel = GroupSystem.GetUnitsFuel: the average FuelComponent.CurrentFuel (an amount, not a percent) of the units; vanilla
+            // scripts compare it with 30. dev.10 test: a plane read -11,155,000,000 right after it was bought, the bot sold it, and the plane
+            // was removed (History: killed by its own player; the tally logged no "fuel ran out"). A negative reading or a plane bought less
+            // than 90 s ago is not a low-fuel signal. The first 8 readings are logged to show what the game reports.
+            if (fuelLogs++ < 8) Log($"bot {b.Uid}: plane fuel reading {fuel:0.#} ({now - tf.StageAt:0} s after purchase)");
+            if (fuel < 0f || now - tf.StageAt < 90f) fuel = 999f;
             try { empty = bus.Gameplay.GetUnitsAmmo.Invoke(ids, new AmmoFilterData { Type = NodeAmmoType.Any, SpecificAmmoNameFilter = "" }).MainWeaponEmpty; } catch { }
             if (fuel >= 30f && !empty) continue;
             tf.Home = true;
@@ -585,13 +619,22 @@ internal static class Commander
         if (b.HeliSpawns.Count == 0) b.HeliSpawns.AddRange(b.Spawns);   // no helicopter point: helicopters start at the ground points
         if (b.PlaneSpawns.Count == 0) { int n = b.Cards.RemoveAll(c => c.R == Role.Air); if (n > 0) Log($"bot {b.Uid}: no plane spawn point for its team; {n} plane cards left out"); }
     }
+    // the area (of the bot's 3) with the fewest line forces for its weight
+    static int NeediestArea(Bot b, List<TaskForce> line)
+    {
+        if (b.Targets.Count == 0) return -1;
+        return b.Targets.OrderBy(t => (line.Count(f => f.Zone == t.uid) + (b.PendingZone == t.uid && b.Sink != null ? 1 : 0)) / (float)t.weight).First().uid;
+    }
     static int PickSpawn(Bot b, Role r)
     {
         var list = r == Role.Air ? b.PlaneSpawns : r is Role.Heli or Role.AirAssault ? b.HeliSpawns : b.Spawns;
-        if (r is Role.Air or Role.Heli or Role.AirAssault) return list[rng.Next(list.Count)].uid;
-        // dev.10 test: "they don't seem to use all ground spawns evenly" (bots of a team used 2 of their 3-4 points). Every ground spawn of the
-        // team in turn; each bot starts at a different one.
-        return b.Spawns[(b.SpawnTurn++ + b.Index) % b.Spawns.Count].uid;
+        if (r is Role.Air or Role.Heli or Role.AirAssault) return list.OrderBy(s => Vector3.Distance(s.pos, b.Goal)).First().uid;   // nearest the front
+        // ground: the team spawn nearest the area this unit will reinforce, as a player calls units in near where they are needed
+        // (dev.10 test: "they don't seem to use all ground spawns evenly"; Lateralus: spawn "from the closest spawn point just like players")
+        var line = b.Forces.Where(f => !f.Support && f.Kind is not (Role.Heli or Role.Air or Role.AirAssault)).ToList();
+        Vector3 to = b.Goal;
+        if (r is not (Role.Arty or Role.AA)) { b.PendingZone = NeediestArea(b, line); foreach (var t in b.Targets) if (t.uid == b.PendingZone) to = t.pos; }
+        return b.Spawns.OrderBy(s => Vector3.Distance(s.pos, to)).First().uid;
     }
     static int SpawnPointFor(int teamUid, out Vector3 pos)
     {
