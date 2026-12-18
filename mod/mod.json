@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.15-dev.12",
+  "version": "0.9.15-dev.13",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.15-dev.12: 0.9.15-dev.11 plus Commander infantry unload and AA radar, FA sound on the game audio system, 0.9.14b log-error fixes, ROC empty pylons, and FAModels 0.3.58 (Chinese vehicles draw one detail level); ROC and TEST units (dev only). Needs Freedom Arrow — Models and Music 0.2.175.",
+  "description": "Freedom Arrow 0.9.15-dev.13: 0.9.15-dev.12 plus Chinese model performance (fewer renderers per detail level, no passenger seats) and FAModels 0.3.61 (vehicles stay visible when zoomed out); ROC and TEST units (dev only). Needs Freedom Arrow — Models and Music 0.2.176.",
   "repo": "Cole-Graham/freedom-arrow"
 }
