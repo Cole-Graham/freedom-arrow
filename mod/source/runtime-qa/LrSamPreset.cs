@@ -27,9 +27,7 @@ internal static class LrSamPreset
     {
         // Match the source loadout, including the two TEST copies. Leave an
         // unresolvable source alone. Use the same ECS fields as NlosTrait.
-        var source=NativeEcs.Field<MissileGuidanceInfoComponent,Entity>(shot,"ShooterWeapon");
-        if(!source.IsAlive && shot.Has<WarheadComponent>())
-            source=NativeEcs.Field<WarheadComponent,Entity>(shot,"ShooterWeapon");
+        var source=NlosTrait.ShooterWeapon(shot);   // BA 1.5.0 has no MissileGuidanceInfoComponent.ShooterWeapon (18 Dec 2026)
         return source.IsAlive && source.Has<WeaponComponent>() &&
             NativeEcs.Read<WeaponComponent>(source)?.WeaponInfo?.Id==LrLoadout;
     }

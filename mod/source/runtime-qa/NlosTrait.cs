@@ -289,14 +289,13 @@ static class NlosTrait
         if(!target.IsAlive)
         {
             // 0.8.0-dev.11 log (15:09): MissileGuidanceInfoComponent.ShooterWeapon was empty on every HJ-10 missile, so also try the warhead's.
-            var weapon=NativeEcs.Field<MissileGuidanceInfoComponent,Entity>(missile,"ShooterWeapon");string via="guidance";
-            if(!weapon.IsAlive&&missile.Has<WarheadComponent>()){weapon=NativeEcs.Field<WarheadComponent,Entity>(missile,"ShooterWeapon");via="warhead";}
+            var weapon=ShooterWeapon(missile);string via="warhead";
             if(weapon.IsAlive&&weapon.Has<WeaponComponent>())
             {
                 var su=NativeEcs.Read<WeaponComponent>(weapon)?.GetUnitEntity()??default;
                 if(su.IsAlive&&su.Has<UnitComponent>())side=NativeEcs.Read<UnitComponent>(su).Owner?.TeamSide;
             }
-            if(!weapon.IsAlive)weaponState="shooter weapon not found (guidance and warhead links empty)";
+            if(!weapon.IsAlive)weaponState="shooter weapon not found (warhead link empty)";
             else if(weapon.Has<TargetComponent>())
             {
                 var aim=NativeEcs.Field<TargetComponent,Entity>(weapon,"Target");
@@ -398,7 +397,7 @@ static class NlosTrait
             var pos=missile.Has<ViewComponent>()?Position(missile):Vector3.zero;
             string g="";
             if(missile.Has<MissileGuidanceInfoComponent>())
-                g=$" | path {NativeEcs.Field<MissileGuidanceInfoComponent,int>(missile,"TrajectoryType")} seeker {NativeEcs.Field<SeekerComponent,int>(missile,"Type")} launch dist {NativeEcs.Field<MissileGuidanceInfoComponent,float>(missile,"LaunchHorizontalDistance"):0.#} lofting {NativeEcs.Field<MissileGuidanceInfoComponent,bool>(missile,"CurrentlyLofting")} dive at {NativeEcs.Field<MissileGuidanceInfoComponent,float>(missile,"DiveStartDistance"):0.#} loft start {NativeEcs.Field<MissileGuidanceInfoComponent,Vector3>(missile,"LoftStartPosition")}";
+                g=$" | path {NativeEcs.Field<MissileGuidanceInfoComponent,int>(missile,"TrajectoryType")} seeker {NativeEcs.Field<SeekerComponent,int>(missile,"Type")} launch dist {NativeEcs.Field<MissileGuidanceInfoComponent,float>(missile,"LaunchHorizontalDistance"):0.#} lofting {NativeEcs.Field<MissileGuidanceInfoComponent,bool>(missile,"CurrentlyLofting")} loft start {NativeEcs.Field<MissileGuidanceInfoComponent,Vector3>(missile,"LoftStartPosition")}";
             MelonLogger.Msg($"FREEDOM_ARROW_NLOS_TRACE ammo {tr.ammo} missile {Id(missile)} t+{now-tr.start:0.0}s pos ({pos.x:0},{pos.y:0},{pos.z:0}) seeker target {tgt} at {tdist:0} last target pos ({last.x:0},{last.y:0},{last.z:0}) los {los}{g}");
             DiagnosticLog.Write("nlos_trace",new{ammo=tr.ammo,missile=Id(missile),t=now-tr.start,x=pos.x,y=pos.y,z=pos.z,target=tgt,tdist,lx=last.x,ly=last.y,lz=last.z,los});
             traces[key]=(tr.ammo,tr.start,now+TraceStep,tr.n+1);
@@ -485,10 +484,12 @@ static class NlosTrait
             var side=NativeEcs.Read<UnitComponent>(e).Owner?.TeamSide;if(side!=null)lased.Add((side.Value,target));
         }
     }
+    // 18 Dec 2026 (Lateralus "go", thread 1583499670162907299): BA 1.5.0 (Steam 27387233) removed MissileGuidanceInfoComponent.ShooterWeapon,
+    // so the old first read threw MissingFieldException and turned NLOS off (11 of 128 0.9.14b sessions). The warhead keeps the link.
+    internal static Entity ShooterWeapon(Entity missile)=>missile.Has<WarheadComponent>()?NativeEcs.Field<WarheadComponent,Entity>(missile,"ShooterWeapon"):default;
     static TeamSide? ShooterSide(Entity missile)
     {
-        var weapon=NativeEcs.Field<MissileGuidanceInfoComponent,Entity>(missile,"ShooterWeapon");
-        if(!weapon.IsAlive&&missile.Has<WarheadComponent>())weapon=NativeEcs.Field<WarheadComponent,Entity>(missile,"ShooterWeapon");
+        var weapon=ShooterWeapon(missile);
         if(!weapon.IsAlive||!weapon.Has<WeaponComponent>())return null;
         var su=NativeEcs.Read<WeaponComponent>(weapon)?.GetUnitEntity()??default;
         return su.IsAlive&&su.Has<UnitComponent>()?NativeEcs.Read<UnitComponent>(su).Owner?.TeamSide:null;

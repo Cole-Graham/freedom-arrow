@@ -69,34 +69,49 @@ public class Runtime : MelonMod
         NullableHookGuard.Tick(HarmonyInstance.Id);
         MenuArt.Tick(); HangarIndoors.Tick(); DeckReorder.Tick(); DeckCodes.Tick(); HomeLinks.Tick(); MenuNav.Tick(); PartySizeWarning.Draw(); ModLobbyNoGroup.Draw(); RankedMenu.Tick(); WebsiteButton.Tick(); PartySizeWarning.Tick(); NationLayout.Tick(); LobbyFlags.Tick();   // map menu as in 0.9.7 (Osama 29 Nov 2026: "revert it to 9.7")
     }
+    // 18 Dec 2026 (Lateralus "go", thread 1583499670162907299): on an older game build AaCooldown.LateUpdate threw MissingMethodException
+    // while being compiled, before its own try/catch could run: 20,368 errors in 4 sessions, and every module after it skipped each frame.
+    // Each late-update module now runs in its own catch; its first error is logged once and turns only that module off.
+    static readonly (string name,Action run)[] lateModules={
+        ("InterceptLead.LateUpdate",InterceptLead.LateUpdate),
+        ("LosToolCap.Report",LosToolCap.Report),
+        ("LosTooltipCap.Report",LosTooltipCap.Report),
+        ("BuildingLedger.Report",BuildingLedger.Report),
+        ("LuaGuard.Report",LuaGuard.Report),
+        ("SeadOverkill.LateUpdate",SeadOverkill.LateUpdate),
+        ("LobbySlotDefaults.LateUpdate",LobbySlotDefaults.LateUpdate),
+        ("AaCooldown.LateUpdate",AaCooldown.LateUpdate),
+        ("SpaagWeapons.LateUpdate",SpaagWeapons.LateUpdate),
+        ("SniperRof.LateUpdate",SniperRof.LateUpdate),
+        ("TargetRestrict.LateUpdate",TargetRestrict.LateUpdate),
+        ("BuildingHealth.LateUpdate",BuildingHealth.LateUpdate),
+        ("SameUnitClaim.LateUpdate",SameUnitClaim.LateUpdate),
+        ("MissileDeconflict.LateUpdate",MissileDeconflict.LateUpdate),
+        ("Dazzler.LateUpdate",Dazzler.LateUpdate),
+        ("PlaneSale.LateUpdate",PlaneSale.LateUpdate),
+        ("ServerMoney.LateUpdate",ServerMoney.LateUpdate),
+        ("ConnectionWatch.LateUpdate",ConnectionWatch.LateUpdate),
+        ("GroundAaLog.LateUpdate",GroundAaLog.LateUpdate),
+        ("GroundAaLog.Flush",GroundAaLog.Flush),
+        ("SupplyStealth.LateUpdate",SupplyStealth.LateUpdate),
+        ("QuietSpotted.LateUpdate",QuietSpotted.LateUpdate),
+        ("VfxImpactSwap.LateUpdate",VfxImpactSwap.LateUpdate),
+        ("PlayableBorders.Update",PlayableBorders.Update),
+        ("MinimapContrast.LateUpdate",MinimapContrast.LateUpdate),
+        ("MinimapSize.LateUpdate",MinimapSize.LateUpdate),
+        ("HideTextureTest.LateUpdate",HideTextureTest.LateUpdate)
+    };
+    static readonly bool[] lateOff=new bool[lateModules.Length];
     public override void OnLateUpdate()
     {
         DiagnosticLog.Heartbeat();
         HookHealth.LateUpdate(); InfantryGuard.Repair(); try{MatchLog.Tick();}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MATCH_LOG tick: "+e.Message);} SupplyBar.Tick(); SupplyBar.Paint(); SupplyWatch.Tick(); ResupplyIconHold.Tick();
-        InterceptLead.LateUpdate();
-        LosToolCap.Report(); LosTooltipCap.Report(); BuildingLedger.Report(); LuaGuard.Report();
-        SeadOverkill.LateUpdate();
-        LobbySlotDefaults.LateUpdate();
-        AaCooldown.LateUpdate();
-        SpaagWeapons.LateUpdate();
-        SniperRof.LateUpdate();
-        TargetRestrict.LateUpdate();
-        BuildingHealth.LateUpdate();
-        SameUnitClaim.LateUpdate();
-        MissileDeconflict.LateUpdate();
-        Dazzler.LateUpdate();
-        PlaneSale.LateUpdate();
-        ServerMoney.LateUpdate();
-        ConnectionWatch.LateUpdate();
-        GroundAaLog.LateUpdate();
-        GroundAaLog.Flush();
-        SupplyStealth.LateUpdate();
-        QuietSpotted.LateUpdate();
-        VfxImpactSwap.LateUpdate();   // Lateralus 11 Dec 2026: Grad HE with 152 mm impacts (VfxImpactSwap.cs)
-        PlayableBorders.Update();
-        MinimapContrast.LateUpdate();   // Osama 5 Dec 2026: higher-contrast play-area minimap (MinimapContrast.cs)
-        MinimapSize.LateUpdate();   // Osama 5 Dec 2026: minimap 100/150/200 % (MinimapSize.cs)
-        HideTextureTest.LateUpdate();
+        for(int i=0;i<lateModules.Length;i++)
+        {
+            if(lateOff[i])continue;
+            try{lateModules[i].run();}
+            catch(Exception e){lateOff[i]=true;MelonLogger.Error($"FREEDOM_ARROW_LATE_MODULE_OFF {lateModules[i].name}: off for this session after its first error. "+e);}
+        }
     }
     public override void OnGUI() { conquest?.OnGUI(); if (InBattle) { EnemySurrenderVote.OnGUI(); ObserverRuler.OnGUI(); FreedomArrow.Conquest.MatchRecord.OnGUI(); return; } RankedMenu.OnGUI(); }   // menu overhaul phase 3: party warning and Mod Lobbies box are uGUI now; RankedMenu.OnGUI is only its fallback overlay
     public override void OnSceneWasLoaded(int buildIndex,string sceneName)
@@ -644,9 +659,10 @@ public class Runtime : MelonMod
             var compatibility=JsonNode.Parse(File.ReadAllText(Path.Combine(Root,"compatibility.json"))).AsObject();
             string assembly=Path.Combine(MelonEnvironment.GameRootDirectory,"GameAssembly.dll");
             if (!File.Exists(assembly)) assembly=Path.Combine(MelonEnvironment.GameRootDirectory,"BrokenArrow_Data","GameAssembly.dll");
-            if (Sha(File.ReadAllBytes(assembly)) != compatibility["game_assembly_sha256"].GetValue<string>())
+            string gameHash=Sha(File.ReadAllBytes(assembly));
+            if (gameHash != compatibility["game_assembly_sha256"].GetValue<string>())
             {
-                try { UpdateNotice.GameUpdated(); } catch (Exception n) { MelonLogger.Warning("FREEDOM_ARROW_GAME_UPDATED_NOTICE off: "+n.Message); }
+                try { UpdateNotice.GameUpdated(gameHash); } catch (Exception n) { MelonLogger.Warning("FREEDOM_ARROW_GAME_UPDATED_NOTICE off: "+n.Message); }
                 throw new InvalidDataException("GameAssembly build mismatch");
             }
             var schema=JsonNode.Parse(File.ReadAllText(Path.Combine(Root,"reference-schema.json"))).AsObject();

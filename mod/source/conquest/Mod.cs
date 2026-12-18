@@ -146,6 +146,7 @@ public sealed partial class Prototype
             postfix: after == null ? null : new HarmonyMethod(typeof(Prototype), after));
         Log("hook_registered", new { type = type.FullName, name });
     }
+    static readonly List<string> interopMismatch = new();
     static void VerifyInputs()
     {
         var pins = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(Path.Combine(Root, "compatibility.json")))!;
@@ -154,9 +155,22 @@ public sealed partial class Prototype
             string path = Path.Combine(MelonEnvironment.GameRootDirectory, pin.Key.Replace('/', Path.DirectorySeparatorChar));
             // Both standard and extracted-game layouts are supported, without guessing a different DLL.
             if (pin.Key == "GameAssembly.dll" && !File.Exists(path)) path = Path.Combine(MelonEnvironment.GameRootDirectory, "BrokenArrow_Data", pin.Key);
+            // 18 Dec 2026 (Lateralus "go", thread 1583499670162907299): since BA 1.5.0 the interop that MelonLoader generates on a player's PC
+            // differs from ours in about 30% of sessions (same ML 0.7.3; one player passed, then failed after a regeneration). A mismatch here
+            // turned off every hook below for the session. GameAssembly.dll stays a hard pin; generated interop is now logged, not fatal.
+            if (pin.Value.StartsWith(BuildFingerprint.Prefix, StringComparison.Ordinal))
+            {
+                string got = BuildFingerprint.Compute(File.ReadAllBytes(path), true);
+                if (got != pin.Value.Substring(BuildFingerprint.Prefix.Length))
+                {
+                    interopMismatch.Add(pin.Key);
+                    MelonLogger.Warning($"FREEDOM_ARROW_INTEROP_FINGERPRINT {pin.Key}: computed {got}, pinned {pin.Value.Substring(BuildFingerprint.Prefix.Length)}; GameAssembly.dll matches, so the prototype continues");
+                }
+                continue;
+            }
             BuildFingerprint.Verify(pin.Key, File.ReadAllBytes(path), pin.Value);
         }
-        Log("compatibility_verified", pins);
+        Log("compatibility_verified", new { pins, interopMismatch });
     }
     // why Guarded is false, for the replay diagnostics (Lateralus 3 Dec 2026 20:4x: "build dev.8 with all necessary logging so I can debug the
     // replays properly"): every input of the guard in one string
