@@ -8,7 +8,7 @@ using Il2CppBrokenArrow.DataBase.Models;
 using System.Text.Json;
 using Il2CppBrokenArrow.Shared.Ecs.MemoryController;
 
-[assembly: MelonInfo(typeof(FAModels.Mod), "FAModels", "0.3.58", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FAModels.Mod), "FAModels", "0.3.59", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 namespace FAModels;
 
@@ -153,6 +153,7 @@ public partial class Mod : MelonMod
     static readonly List<(GameObject root, string unit, float t)> nativeViews = new();
     static void AttachNative(GameObject root, string unit)
     {
+        if (root.name.StartsWith("FA_", StringComparison.Ordinal)) lodPin.Add((root, unit, Time.realtimeSinceStartup));
         Transform holder = null, r0 = root.transform.Find("root") ?? root.transform;   // cheap: runs for every vanilla spawn too
         for (int i = 0; i < r0.childCount; i++) if (r0.GetChild(i).name.StartsWith("FAM_holder")) { holder = r0.GetChild(i); break; }
         if (holder == null)
@@ -216,6 +217,56 @@ public partial class Mod : MelonMod
         }
         return set;
     }
+    // 0.3.59 (Lateralus 18 Dec, dev.12 test: "all chinese vehicles seem to disappear when zooming far away", "zbd-05 has broken geometry ...
+    // the front running gear whips around"): 0.3.58 let the game switch our native models' detail levels, and that showed two faults that
+    // FAModels' old all-levels-on sync had hidden. (1) The game has detail levels 0-4; vanilla models carry 4, ours 3, so at level 3 the
+    // game found no level and drew nothing. (2) Levels 1 and 2 of our models were never seen alone before; the ZBD-05's are broken.
+    // Now every level of a native FA model shows its level-0 parts, its level-1/2 parts stay off, and levels 3-4 keep the last level
+    // (BaLodGroup.ProlongateLod3/4). Measured 16 Dec: one shared level drew 43 of the ZBD-05's renderers instead of 121.
+    static readonly List<(GameObject root, string unit, float t)> lodPin = new();
+    static readonly HashSet<int> pinnedOff = new();
+    static int lodPinLogs; static bool lodPinOff;
+    static void TickLodPin()
+    {
+        if (lodPinOff) { lodPin.Clear(); return; }
+        try
+        {
+            for (int i = lodPin.Count - 1; i >= 0; i--)
+            {
+                var (root, unit, t) = lodPin[i];
+                if (root == null || Time.realtimeSinceStartup - t > 30f) { lodPin.RemoveAt(i); continue; }
+                var g = root.GetComponentInParent<Il2CppBrokenArrow.Lods.BaLodGroup>(true) ?? root.GetComponentInChildren<Il2CppBrokenArrow.Lods.BaLodGroup>(true);
+                if (g == null || g._lods == null) continue;   // the game builds its levels after the spawn: try again next frame
+                lodPin.RemoveAt(i);
+                PinNearLevel(g, unit);
+            }
+        }
+        catch (Exception ex) { lodPinOff = true; lodPin.Clear(); MelonLogger.Error("FAMODELS native detail levels: first error, turned off (models keep the game's own levels): " + ex); }
+    }
+    static void PinNearLevel(Il2CppBrokenArrow.Lods.BaLodGroup g, string unit)
+    {
+        var lods = g._lods;
+        var near = new List<Renderer>();
+        if (lods.Length > 0 && lods[0]?.BaseRenderers != null) foreach (var r in lods[0].BaseRenderers) if (r != null && r.name.StartsWith("FAM_", StringComparison.Ordinal)) near.Add(r);
+        if (near.Count == 0) return;   // not one of our models
+        int off = 0;
+        for (int i = 1; i < lods.Length; i++)
+        {
+            var l = lods[i]; if (l == null || l.BaseRenderers == null) continue;
+            var keep = new List<Renderer>();
+            foreach (var r in l.BaseRenderers)
+            {
+                if (r == null) continue;
+                if (r.name.StartsWith("FAM_", StringComparison.Ordinal)) { r.enabled = false; pinnedOff.Add(r.GetInstanceID()); off++; }
+                else keep.Add(r);
+            }
+            keep.AddRange(near);
+            l.BaseRenderers = new Il2CppReferenceArray<Renderer>(keep.ToArray());
+        }
+        g.ProlongateLod3 = true; g.ProlongateLod4 = true;
+        g.ForceRecalculateLod();
+        if (lodPinLogs++ < 5) MelonLogger.Msg($"FAMODELS native {unit}: {lods.Length} detail levels all show the {near.Count} near-level part(s); {off} lower-level part(s) off; far levels kept");
+    }
     static void SyncVisibility()
     {
         // 0.3.34 (5v5 detail log: "visibility sync" 16+ ms frames): units spawned together refreshed their renderer lists in the same check,
@@ -246,7 +297,7 @@ public partial class Mod : MelonMod
                 foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("FAM_") && t.name != "FAM_holder" && t.parent != h) list.AddRange(t.GetComponentsInChildren<MeshRenderer>(true));
                 var game = GameLevelRenderers(root, out bool pending);
                 if (pending) continue;   // the game has not built its levels yet: check again on the next pass
-                var all = list.Distinct().ToArray();
+                var all = list.Distinct().Where(r => !pinnedOff.Contains(r.GetInstanceID())).ToArray();
                 famRenderers[k] = rs = all.Where(r => !game.Contains(r.GetInstanceID())).ToArray();
                 famManaged[k] = all.Where(r => game.Contains(r.GetInstanceID())).ToArray();
                 famRenderersT[k] = Time.realtimeSinceStartup;
@@ -337,6 +388,7 @@ public partial class Mod : MelonMod
         try { TickInfantryWeapons(); } catch (Exception ex) { MelonLogger.Error("FAMODELS weapon poll: " + ex.Message); }
         t = Mark(3, t);
         try { SyncVisibility(); } catch (Exception ex) { MelonLogger.Error("FAMODELS sync: " + ex.Message); }
+        try { TickLodPin(); } catch (Exception ex) { MelonLogger.Error("FAMODELS native detail levels: " + ex.Message); }
         t = Mark(4, t);
         try { TickVariants(); } catch (Exception ex) { MelonLogger.Error("FAMODELS variants: " + ex.Message); }
         try { UpdateRest(); } finally { t = Mark(7, t); SlowUpdateLog(start, t); }
