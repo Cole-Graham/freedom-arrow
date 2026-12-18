@@ -177,7 +177,7 @@ namespace FreedomArrowReplay
         // ---- every frame
         internal static void Update()
         {
-            if (_target < 0) return;
+            if (_target < 0) { if (_muted) Mute(false); return; }
             var svc = _svc;
             try
             {
@@ -294,12 +294,19 @@ namespace FreedomArrowReplay
             catch (Exception e) { Mod.Log.Warning("Seek window: " + e.Message); }
         }
 
+        // Lateralus 18 Dec 2026 (#ai-ops thread 1583495618754519063, "queue it"): this is the only place FA mutes all game sound.
+        // A failed unmute used to count as done, so the game could stay silent until a restart. Now _muted stays set until the
+        // unmute succeeds: Update retries every frame and Release (scene change) tries once more. Only our own mute is undone.
+        static int _muteFails;
         static void Mute(bool on)
         {
             if (on == _muted) return;
-            try { Il2CppFMODUnity.RuntimeManager.MuteAllEvents(on); _muted = on; }
-            catch (Exception e) { _muted = false; Mod.Log.Warning("Seek sound: " + e.Message); }
+            try { Il2CppFMODUnity.RuntimeManager.MuteAllEvents(on); _muted = on; if (!on && _muteFails > 0) Mod.Log.Msg($"Seek sound: game sound back on after {_muteFails} failed tries."); if (!on) _muteFails = 0; }
+            catch (Exception e) { if (on) _muted = false; else if (_muteFails++ < 3) Mod.Log.Warning("Seek sound: unmute failed, retrying every frame: " + e.Message); }
         }
+
+        // scene change (replay closed, menu, battle): never leave the game muted by us
+        internal static void Release() { if (_muted) { Mod.Log.Msg("Seek sound: scene change during a seek mute, unmuting."); Mute(false); } }
 
         internal static string Clock(double ms)
         {

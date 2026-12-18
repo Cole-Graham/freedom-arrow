@@ -124,7 +124,8 @@ namespace FreedomArrowReplay
         static void BeforeListing(NetworkDownloadingService __0) { try { Recorder.Rename(__0); } catch (Exception e) { Log.Warning("Record names: " + e.Message); } }
 
         internal static bool Off;
-        public override void OnUpdate() { if (Off) return; Recorder.Update(); ScenarioPause.Update(Player.Service); FreedomArrowReplay.Seek.Update(); Speeds.Update(Player.Service); Player.Update(); }
+        public override void OnSceneWasLoaded(int buildIndex, string sceneName) { FreedomArrowReplay.Seek.Release(); }
+        public override void OnUpdate() { if (Off) { FreedomArrowReplay.Seek.Release(); return; } Recorder.Update(); ScenarioPause.Update(Player.Service); FreedomArrowReplay.Seek.Update(); Speeds.Update(Player.Service); Player.Update(); }
         public override void OnApplicationQuit() { try { Recorder.End(null, true); } catch { } try { Recorder.WaitPack(4000); } catch { } }
     }
 

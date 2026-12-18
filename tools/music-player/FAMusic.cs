@@ -1,18 +1,19 @@
-using System.Runtime.InteropServices;
 using System.Text;
 using HarmonyLib;
 using MelonLoader;
 using MelonLoader.Utils;
 using Il2CppBrokenArrow.AudioSystem;
+using FaAudio;
 
-[assembly: MelonInfo(typeof(FAMusic.Player), "FA Music", "1.5.8", "Freedom Arrow development")]
+[assembly: MelonInfo(typeof(FAMusic.Player), "FA Music", "1.5.9", "Freedom Arrow development")]
 [assembly: MelonGame(null, null)]
 [assembly: HarmonyDontPatchAll]
 namespace FAMusic;
 
 // Plays audio files from UserData/FAMusic/Packs/<pack> instead of the game's music.
 // A button on the main menu picks the pack, or "Game music" for the original soundtrack.
-// It runs its own FMOD system, so it does not touch the game's sound banks.
+// 1.5.9 (Lateralus 18 Dec 2026, "queue it", #ai-ops thread 1583495618754519063): music and voice lines play on the game's own FMOD
+// system, in the game's Music and Voice commands buses (GameAudio.cs, shared with the runtime), no longer on an own FMOD system.
 public sealed class Player : MelonMod
 {
     static readonly string Root = Path.Combine(MelonEnvironment.GameRootDirectory, "UserData", "FAMusic");
@@ -49,7 +50,7 @@ public sealed class Player : MelonMod
     // One shuffled queue per folder, kept across matches, so every song plays once before any song repeats.
     static readonly Dictionary<string, List<string>> queues = new();
     static readonly MenuSequence menuSequence = new();
-    static IntPtr system, sound, channel;
+    static IntPtr sound, channel;
     // Base level under the game's Music slider. Osama, 7 Nov 2026: slider 50% should sound like 12% did at 0.5.
     const float volume = 0.086f;   // Osama 7 Nov: old 50% level (0.12 x 0.5) now sits at 70%
     static float slider = 1f, nextSliderRead;
@@ -90,11 +91,7 @@ public sealed class Player : MelonMod
         voiceMode = File.Exists(VoiceModeFile) && File.ReadAllText(VoiceModeFile).Trim() == VoicePolicy.Game ? VoicePolicy.Game : VoicePolicy.Mod;
         LoggerInstance.Msg("FA_MUSIC voice lines: " + voiceMode);
 
-        // The game's FMOD library is in BrokenArrow_Data/Plugins/x86_64, which is not on the search path yet.
-        // Loading it by full path first lets the DllImport below find the module that is already loaded.
-        System.Runtime.InteropServices.NativeLibrary.Load(Path.Combine(MelonEnvironment.GameRootDirectory, "BrokenArrow_Data", "Plugins", "x86_64", "fmodstudio.dll"));
-        Check(Fmod.FMOD_System_Create(out system, Fmod.Version), "System_Create");
-        Check(Fmod.FMOD_System_Init(system, 4, 0, IntPtr.Zero), "System_Init");
+        GameAudio.Tag = "FA_MUSIC audio";
 
         // The game starts music through PlayByType or through PlayByEvent with a music type.
         var post = new HarmonyMethod(typeof(Player).GetMethod(nameof(PlayByTypeAfter)));
@@ -184,7 +181,7 @@ public sealed class Player : MelonMod
         {
             if (!VoicePolicy.UseCustom(voiceMode)) return;
             int cmd = (int)command;
-            if (string.IsNullOrEmpty(__result) || system == IntPtr.Zero) return;
+            if (string.IsNullOrEmpty(__result)) return;
             if (IsOrder(cmd))
             {
                 var now = UnityEngine.Time.unscaledTime;
@@ -205,12 +202,10 @@ public sealed class Player : MelonMod
             // Osama 9 Nov: a US line with no C&C clip stays silent; never fall back to the vanilla voice.
             if (clips.Count == 0) { if (__result.Contains("/BA_Command/US_")) __result = ""; return; }
             var file = NextVoice(clips);
-            if (voiceChannel != IntPtr.Zero) Fmod.FMOD_Channel_Stop(voiceChannel);
-            if (voiceSound != IntPtr.Zero) Fmod.FMOD_Sound_Release(voiceSound);
-            voiceChannel = voiceSound = IntPtr.Zero;
-            if (Fmod.FMOD_System_CreateSound(system, Encoding.UTF8.GetBytes(file + "\0"), 0x80 | 0x8 | 0x1, IntPtr.Zero, out voiceSound) != 0
-                || Fmod.FMOD_System_PlaySound(system, voiceSound, IntPtr.Zero, 0, out voiceChannel) != 0) return;
-            Fmod.FMOD_Channel_SetVolume(voiceChannel, VoiceBase * VoiceGain() * VoiceSlider());
+            GameAudio.Stop(ref voiceChannel, ref voiceSound);
+            // 1.5.9: if our clip cannot play, the game's own line plays (__result untouched) instead of silence
+            voiceChannel = GameAudio.Play(file, GameAudio.VoiceBus, VoiceBase * VoiceGain(), VoiceSlider(), out voiceSound);
+            if (voiceChannel == IntPtr.Zero) return;
             Melon<Player>.Logger.Msg($"FA_MUSIC voice {parts[^2]}/{parts[^1]} command {cmd} unit {unit} slider {VoiceSlider():0.00} -> {Path.GetFileName(file)}");
             __result = "";
         }
@@ -233,29 +228,10 @@ public sealed class Player : MelonMod
         return file;
     }
 
-    static float VoiceSlider()
-    {
-        try
-        {
-            var studio = Il2CppFMODUnity.RuntimeManager.StudioSystem.handle;
-            if (Fmod.FMOD_Studio_System_GetParameterByName(studio, Encoding.UTF8.GetBytes("Volume_Voice_Commands\0"), out _, out float v) == 0) return ToLinear(v) * MainVolume();
-        }
-        catch { }
-        return MainVolume();
-    }
-
-    // FA Music 1.5.8 (Lateralus 9 Dec 2026, thread Lateralus3: "all our sound should respect master volume"): this player has its own FMOD
-    // system, so the game's Master slider (FMOD global Volume_Main) never reached it. Music and voice lines now also scale by Master.
-    static float MainVolume()
-    {
-        try
-        {
-            var studio = Il2CppFMODUnity.RuntimeManager.StudioSystem.handle;
-            if (Fmod.FMOD_Studio_System_GetParameterByName(studio, Encoding.UTF8.GetBytes("Volume_Main\0"), out _, out float m) == 0) return ToLinear(m);
-        }
-        catch { }
-        return 1f;
-    }
+    // The game's Voice slider x Master, and Master (Lateralus 9 Dec 2026: "all our sound should respect master volume").
+    // GameAudio applies them only when the game's bus does not apply them itself.
+    static float VoiceSlider() => (GameAudio.Param("Volume_Voice_Commands") ?? 1f) * MainVolume();
+    static float MainVolume() => GameAudio.Param("Volume_Main") ?? 1f;
 
     public static void LogCall(System.Reflection.MethodBase __originalMethod, object[] __args)
     {
@@ -315,26 +291,21 @@ public sealed class Player : MelonMod
     }
 
     // Parameters in 0..1 are linear; values outside that range are decibels (the game uses 20*log10 of the slider).
-    static float ToLinear(float p) => p >= 0f && p <= 1f ? p : (float)Math.Pow(10, Math.Min(p, 0f) / 20);
 
     // Follows the game's Music and Master sliders twice a second.
     static void ReadSlider()
     {
         if (UnityEngine.Time.unscaledTime < nextSliderRead) return;
         nextSliderRead = UnityEngine.Time.unscaledTime + 0.5f;
-        float music;
-        try
-        {
-            var studio = Il2CppFMODUnity.RuntimeManager.StudioSystem.handle;
-            if (Fmod.FMOD_Studio_System_GetParameterByName(studio, Encoding.UTF8.GetBytes("Volume_Music\0"), out _, out music) != 0) return;
-        }
-        catch { return; }
+        var m = GameAudio.Param("Volume_Music");
+        if (m == null) return;
+        float music = m.Value;
         float main = MainVolume();
-        var v = ToLinear(music) * main;
+        var v = music * main;
         if (Math.Abs(v - slider) < 0.005f) return;
-        Melon<Player>.Logger.Msg($"FA_MUSIC game music slider {music:0.###} dB x master {main:0.00} -> {v:0.00}");
+        Melon<Player>.Logger.Msg($"FA_MUSIC game music slider {music:0.00} x master {main:0.00} -> {v:0.00}");
         slider = v;
-        if (channel != IntPtr.Zero) Fmod.FMOD_Channel_SetVolume(channel, volume * slider);
+        GameAudio.SetLevel(channel, GameAudio.MusicBus, volume, slider);
     }
 
     static List<string> Packs() => Directory.Exists(PacksDir)
@@ -349,9 +320,7 @@ public sealed class Player : MelonMod
         voiceMode = VoicePolicy.Next(voiceMode);
         if (!VoicePolicy.UseCustom(voiceMode))
         {
-            if (voiceChannel != IntPtr.Zero) Fmod.FMOD_Channel_Stop(voiceChannel);
-            if (voiceSound != IntPtr.Zero) Fmod.FMOD_Sound_Release(voiceSound);
-            voiceChannel = voiceSound = IntPtr.Zero;
+            GameAudio.Stop(ref voiceChannel, ref voiceSound);
         }
         lastOrderLine = -100f;
         skipNextOrder = false;
@@ -396,13 +365,11 @@ public sealed class Player : MelonMod
     public override void OnUpdate()
     {
         MusicMenu.Update();
-        if (system == IntPtr.Zero) return;
         if (folder != null)
         {
             ReadSlider();
             MuteGameMusic();
-            int playing = 0;
-            if (channel != IntPtr.Zero) Fmod.FMOD_Channel_IsPlaying(channel, out playing);
+            int playing = GameAudio.IsPlaying(channel) ? 1 : 0;
             var end = Path.GetFileName(folder);
             if (playing == 0 && channel != IntPtr.Zero && end is "Victory" or "Defeat")
             {
@@ -423,7 +390,6 @@ public sealed class Player : MelonMod
                 if (UnityEngine.Time.unscaledTime >= resumeAt) PlayNext();
             }
         }
-        Fmod.FMOD_System_Update(system);
     }
 
     static void MuteGameMusic()
@@ -479,15 +445,14 @@ public sealed class Player : MelonMod
         }
         var remaining = intro.Count > 0 ? menuSequence.Remaining : queue.Count;
         // FMOD_CREATESTREAM | FMOD_2D | FMOD_LOOP_OFF
-        if (Fmod.FMOD_System_CreateSound(system, Encoding.UTF8.GetBytes(file + "\0"), 0x80 | 0x8 | 0x1, IntPtr.Zero, out sound) != 0
-            || Fmod.FMOD_System_PlaySound(system, sound, IntPtr.Zero, 0, out channel) != 0)
+        channel = GameAudio.Play(file, GameAudio.MusicBus, volume, slider, out sound);
+        if (channel == IntPtr.Zero)
         {
             Melon<Player>.Logger.Warning("FA_MUSIC cannot play " + file);
             StopTrack();
             channel = IntPtr.Zero;
             return;
         }
-        Fmod.FMOD_Channel_SetVolume(channel, volume * slider);
         playingDir = dir;
         Melon<Player>.Logger.Msg($"FA_MUSIC playing {Path.GetFileName(file)} from {Path.GetFileName(dir)}" + (battleStart >= 0 ? $" at battle {UnityEngine.Time.time - battleStart:0} s" : ""));
         try { File.AppendAllText(Path.Combine(Root, "music-history.txt"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}  {pack}/{Path.GetRelativePath(Path.Combine(PacksDir, pack), dir)}  {Path.GetFileName(file)}  ({remaining} left before a repeat)\n"); } catch { }
@@ -495,38 +460,7 @@ public sealed class Player : MelonMod
 
     static void StopTrack()
     {
-        if (channel != IntPtr.Zero) Fmod.FMOD_Channel_Stop(channel);
-        if (sound != IntPtr.Zero) Fmod.FMOD_Sound_Release(sound);
-        channel = sound = IntPtr.Zero;
+        GameAudio.Stop(ref channel, ref sound);
     }
 
-    public override void OnApplicationQuit()
-    {
-        StopTrack();
-        if (system != IntPtr.Zero) Fmod.FMOD_System_Release(system);
-        system = IntPtr.Zero;
-    }
-
-    static void Check(int result, string call)
-    {
-        if (result != 0) throw new InvalidOperationException($"FA_MUSIC FMOD {call} failed with code {result}");
-    }
-}
-
-static class Fmod
-{
-    // FMOD.VERSION.number in the game's FMOD wrapper (dump.cs).
-    public const uint Version = 131345;
-    const string Dll = "fmodstudio";
-    [DllImport(Dll)] public static extern int FMOD_System_Create(out IntPtr system, uint headerVersion);
-    [DllImport(Dll)] public static extern int FMOD_System_Init(IntPtr system, int maxChannels, uint flags, IntPtr extra);
-    [DllImport(Dll)] public static extern int FMOD_System_Update(IntPtr system);
-    [DllImport(Dll)] public static extern int FMOD_System_Release(IntPtr system);
-    [DllImport(Dll)] public static extern int FMOD_System_CreateSound(IntPtr system, byte[] name, uint mode, IntPtr exinfo, out IntPtr sound);
-    [DllImport(Dll)] public static extern int FMOD_System_PlaySound(IntPtr system, IntPtr sound, IntPtr group, int paused, out IntPtr channel);
-    [DllImport(Dll)] public static extern int FMOD_Channel_IsPlaying(IntPtr channel, out int playing);
-    [DllImport(Dll)] public static extern int FMOD_Channel_SetVolume(IntPtr channel, float volume);
-    [DllImport(Dll)] public static extern int FMOD_Channel_Stop(IntPtr channel);
-    [DllImport(Dll)] public static extern int FMOD_Sound_Release(IntPtr sound);
-    [DllImport(Dll)] public static extern int FMOD_Studio_System_GetParameterByName(IntPtr system, byte[] name, out float value, out float finalValue);
 }

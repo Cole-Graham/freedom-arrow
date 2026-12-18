@@ -9,6 +9,7 @@ using Il2CppBrokenArrow.Shared.Ecs.Components;
 using Il2CppDefaultEcs;
 using MelonLoader;
 using MelonLoader.Utils;
+using FaAudio;
 namespace FreedomArrow;
 
 // 0.9.0-dev.10 (Osama 14 Nov 2026 23:3x PST: "for dev 10 also, remove all the voice lines for China"). China units (CountryId 4)
@@ -20,7 +21,9 @@ namespace FreedomArrow;
 // ElevenLabs, -16 LUFS like FAMusic's C&C clips). UserData/FreedomArrow/china-voices.json maps unit id -> voice set
 // (ChinaVoice/<set>/<Trigger>/) and unit folder (ChinaVoice/Units/<unit>/<Trigger>/, added to the set's clips); unmapped China units
 // use the set for their Type. The trigger comes from the command and from which collection slot the game picked (Selection or
-// SelectionCBT, Move or MoveCBT, ...). A clip plays through our own FMOD system, as FAMusic does; with no clip the unit stays silent.
+// SelectionCBT, Move or MoveCBT, ...). With no clip the unit stays silent.
+// Lateralus 18 Dec 2026 ("queue it", #ai-ops thread 1583495618754519063): clips play on the game's own FMOD system in the game's
+// Voice commands bus (GameAudio.cs), not on an own FMOD system. If a clip cannot play, the game's own line plays instead of silence.
 internal static class ChinaVoice
 {
     const int China=4;
@@ -29,7 +32,7 @@ internal static class ChinaVoice
     static bool broken;static int muted,played;
     static string dir="";static readonly Dictionary<int,(string set,string unit)> units=new();static readonly Dictionary<string,string> fallback=new();static readonly HashSet<int> silent=new();
     static float volume=0.234f;
-    static IntPtr system,sound,channel;
+    static bool ready;static IntPtr sound,channel;static int failed;
     static readonly Dictionary<string,List<string>> files=new(),bags=new();static string last="";
     static readonly System.Random rng=new();
 
@@ -40,9 +43,9 @@ internal static class ChinaVoice
         harmony.Patch(play,prefix:new HarmonyMethod(typeof(ChinaVoice),nameof(PlayBefore)),finalizer:new HarmonyMethod(typeof(ChinaVoice),nameof(PlayDone)));
         harmony.Patch(pick,postfix:new HarmonyMethod(typeof(ChinaVoice),nameof(PickAfter)){priority=Priority.First});
         dir=Path.Combine(root,"ChinaVoice");
-        try{LoadConfig(Path.Combine(root,"china-voices.json"));OpenFmod();}
-        catch(Exception e){system=IntPtr.Zero;MelonLogger.Warning("FREEDOM_ARROW_CHINA_VOICE lines off, China units stay silent: "+e.Message);}
-        MelonLogger.Msg($"FREEDOM_ARROW_CHINA_VOICE installed: {units.Count} China units mapped, {(system!=IntPtr.Zero?"own lines on":"silent")}");
+        try{LoadConfig(Path.Combine(root,"china-voices.json"));ready=true;}
+        catch(Exception e){ready=false;MelonLogger.Warning("FREEDOM_ARROW_CHINA_VOICE lines off, China units stay silent: "+e.Message);}
+        MelonLogger.Msg($"FREEDOM_ARROW_CHINA_VOICE installed: {units.Count} China units mapped, {(ready?"own lines on, game's "+GameAudio.VoiceBus:"silent")}");
     }
 
     static void LoadConfig(string f)
@@ -54,14 +57,8 @@ internal static class ChinaVoice
         foreach(var x in j["silent"]?.AsArray()??new JsonArray())silent.Add((int)x!);
     }
 
-    static void OpenFmod()
-    {
-        // The game's FMOD library is in BrokenArrow_Data/Plugins/x86_64, not on the search path (FAMusic does the same).
-        System.Runtime.InteropServices.NativeLibrary.Load(Path.Combine(MelonEnvironment.GameRootDirectory,"BrokenArrow_Data","Plugins","x86_64","fmodstudio.dll"));
-        if(Fmod.FMOD_System_Create(out system,Fmod.Version)!=0||Fmod.FMOD_System_Init(system,4,0,IntPtr.Zero)!=0)throw new InvalidOperationException("FMOD system");
-    }
-
-    public static void Tick(){if(system!=IntPtr.Zero)Fmod.FMOD_System_Update(system);}
+    // The game's FMOD system updates itself; Tick only logs the game's sound settings when they change (GameAudio.Watch).
+    public static void Tick(){GameAudio.Watch();}
 
     // 5 Dec 2026 (Lateralus, thread 1568104480459722894: "investigate the voice command error"): the game's own PlayCommand reads
     // AudioUnitComponent without checking it (AudioCommandSystem.cs:82), so an entity that has an AudioCommandComponent but no
@@ -107,8 +104,11 @@ internal static class ChinaVoice
         if(droneSpeaking){__result="";return;}
         if(!chinaSpeaking)return;
         var slot=__result??"";__result="";
-        try{Speak(__instance,(int)command,isUp,slot);}
-        catch(Exception e){if(muted++<20)MelonLogger.Warning("FREEDOM_ARROW_CHINA_VOICE line failed: "+e.Message);}
+        bool done;
+        try{done=Speak(__instance,(int)command,isUp,slot);}
+        catch(Exception e){done=false;if(muted++<20)MelonLogger.Warning("FREEDOM_ARROW_CHINA_VOICE line failed: "+e.Message);}
+        // our clip could not play: the game's own line plays instead of silence
+        if(!done){__result=slot;if(failed++<5)MelonLogger.Warning($"FREEDOM_ARROW_CHINA_VOICE clip did not play, game line instead: {slot}");}
     }
 
     // Osama 7 Nov (FAMusic, same rule here): move and attack orders speak about half as often. The first order after 6 s quiet
@@ -116,31 +116,30 @@ internal static class ChinaVoice
     static float lastOrder=-100f;static bool skipOrder;
     static bool IsOrder(int c)=>c is 1 or 2 or 3 or 4 or 5 or 6 or 27;
 
-    static void Speak(AudioCommandsCollection c,int cmd,bool isUp,string slot)
+    // true = handled (played, or silent on purpose); false = a clip should have played and did not
+    static bool Speak(AudioCommandsCollection c,int cmd,bool isUp,string slot)
     {
-        if(system==IntPtr.Zero)return;
+        if(!ready)return true;
         if(!units.TryGetValue(speakerId,out var map))
         {
-            if(!fallback.TryGetValue($"{speakerType}:{speakerCategory}",out var s)&&!fallback.TryGetValue(speakerType.ToString(),out s))return;
+            if(!fallback.TryGetValue($"{speakerType}:{speakerCategory}",out var s)&&!fallback.TryGetValue(speakerType.ToString(),out s))return true;
             map=(s,null!);
         }
         var clips=Clips(map,Triggers(c,cmd,isUp,slot));
-        if(clips.Count==0){if(muted++<20)MelonLogger.Msg($"FREEDOM_ARROW_CHINA_VOICE no line: unit {speakerId} command {cmd} {map.set}");return;}
+        if(clips.Count==0){if(muted++<20)MelonLogger.Msg($"FREEDOM_ARROW_CHINA_VOICE no line: unit {speakerId} command {cmd} {map.set}");return true;}
         if(IsOrder(cmd))
         {
             var now=UnityEngine.Time.unscaledTime;
             if(now-lastOrder>6f)skipOrder=false;
-            if(skipOrder){skipOrder=false;return;}
+            if(skipOrder){skipOrder=false;return true;}
             skipOrder=true;lastOrder=now;
         }
         var file=Next(map.set+"|"+map.unit+"|"+cmd+"|"+slot,clips);
-        if(channel!=IntPtr.Zero)Fmod.FMOD_Channel_Stop(channel);
-        if(sound!=IntPtr.Zero)Fmod.FMOD_Sound_Release(sound);
-        channel=sound=IntPtr.Zero;
-        if(Fmod.FMOD_System_CreateSound(system,Encoding.UTF8.GetBytes(file+"\0"),0x80|0x8|0x1,IntPtr.Zero,out sound)!=0
-           ||Fmod.FMOD_System_PlaySound(system,sound,IntPtr.Zero,0,out channel)!=0)return;
-        Fmod.FMOD_Channel_SetVolume(channel,volume*Slider());
+        GameAudio.Stop(ref channel,ref sound);
+        channel=GameAudio.Play(file,GameAudio.VoiceBus,volume,Slider(),out sound);
+        if(channel==IntPtr.Zero)return false;
         if(played++<200)MelonLogger.Msg($"FREEDOM_ARROW_CHINA_VOICE unit {speakerId} command {cmd} -> {Path.GetRelativePath(dir,file)}");
+        return true;
     }
 
     // Folders to try, in order; the first one with clips wins. Names are the trigger folders under each set.
@@ -226,53 +225,16 @@ internal static class ChinaVoice
     {
         try
         {
-            if(system==IntPtr.Zero||!File.Exists(file))return;
-            if(annChannel!=IntPtr.Zero)Fmod.FMOD_Channel_Stop(annChannel);
-            if(annSound!=IntPtr.Zero)Fmod.FMOD_Sound_Release(annSound);
-            annChannel=annSound=IntPtr.Zero;
-            if(Fmod.FMOD_System_CreateSound(system,Encoding.UTF8.GetBytes(file+"\0"),0x80|0x8|0x1,IntPtr.Zero,out annSound)!=0
-               ||Fmod.FMOD_System_PlaySound(system,annSound,IntPtr.Zero,0,out annChannel)!=0)return;
-            Fmod.FMOD_Channel_SetVolume(annChannel,volume*Slider());
+            if(!File.Exists(file))return;
+            GameAudio.Stop(ref annChannel,ref annSound);
+            annChannel=GameAudio.Play(file,GameAudio.VoiceBus,volume,Slider(),out annSound);
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_CHINA_VOICE announcement failed: "+e.Message);}
     }
 
-    static float Slider()
-    {
-        try
-        {
-            var studio=Il2CppFMODUnity.RuntimeManager.StudioSystem.handle;
-            if(Fmod.FMOD_Studio_System_GetParameterByName(studio,Encoding.UTF8.GetBytes("Volume_Voice_Commands\0"),out _,out float v)==0)
-                return Lin(v)*Main();
-        }
-        catch{}
-        return Main();
-    }
-    static float Lin(float v)=>v>=0f&&v<=1f?v:(float)Math.Pow(10,Math.Min(v,0f)/20);
-    // Lateralus 9 Dec 2026 ("all our sound should respect master volume"): these lines play on our own FMOD system, outside the game's
-    // buses, so they also scale by the game's Master slider (FMOD global Volume_Main).
-    internal static float Main()
-    {
-        try
-        {
-            if(Fmod.FMOD_Studio_System_GetParameterByName(Il2CppFMODUnity.RuntimeManager.StudioSystem.handle,Encoding.UTF8.GetBytes("Volume_Main\0"),out _,out float m)==0)return Lin(m);
-        }
-        catch{}
-        return 1f;
-    }
-
-    static class Fmod
-    {
-        public const uint Version=131345;   // FMOD.VERSION.number in the game's FMOD wrapper (dump.cs), as FAMusic
-        const string Dll="fmodstudio";
-        [DllImport(Dll)] public static extern int FMOD_System_Create(out IntPtr system,uint headerVersion);
-        [DllImport(Dll)] public static extern int FMOD_System_Init(IntPtr system,int maxChannels,uint flags,IntPtr extra);
-        [DllImport(Dll)] public static extern int FMOD_System_Update(IntPtr system);
-        [DllImport(Dll)] public static extern int FMOD_System_CreateSound(IntPtr system,byte[] name,uint mode,IntPtr exinfo,out IntPtr sound);
-        [DllImport(Dll)] public static extern int FMOD_System_PlaySound(IntPtr system,IntPtr sound,IntPtr group,int paused,out IntPtr channel);
-        [DllImport(Dll)] public static extern int FMOD_Channel_SetVolume(IntPtr channel,float volume);
-        [DllImport(Dll)] public static extern int FMOD_Channel_Stop(IntPtr channel);
-        [DllImport(Dll)] public static extern int FMOD_Sound_Release(IntPtr sound);
-        [DllImport(Dll)] public static extern int FMOD_Studio_System_GetParameterByName(IntPtr system,byte[] name,out float value,out float finalValue);
-    }
+    // The game's Voice slider x Master (Lateralus 9 Dec 2026: "all our sound should respect master volume"). GameAudio uses it only
+    // when the voice bus does not apply the sliders itself.
+    static float Slider()=>(GameAudio.Param("Volume_Voice_Commands")??1f)*Main();
+    // Master slider: also used by AlertSounds and NuclearLaunchWarning for sounds on the master output.
+    internal static float Main()=>GameAudio.Param("Volume_Main")??1f;
 }

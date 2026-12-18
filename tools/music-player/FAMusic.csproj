@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>disable</Nullable>
-    <AssemblyName>FAMusic</AssemblyName><Version>1.5.0</Version>
+    <AssemblyName>FAMusic</AssemblyName><Version>1.5.9</Version>
     <ML>$(GameDir)/MelonLoader/net6</ML><IL2>$(GameDir)/MelonLoader/Il2CppAssemblies</IL2>
   </PropertyGroup>
   <ItemGroup>
@@ -20,5 +20,7 @@
     <Reference Include="UnityEngine.ImageConversionModule"><HintPath>$(IL2)/UnityEngine.ImageConversionModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Unity.TextMeshPro"><HintPath>$(IL2)/Unity.TextMeshPro.dll</HintPath><Private>false</Private></Reference>
     <EmbeddedResource Include="icons/*.png" />
+    <!-- one file for both DLLs: FA sound on the game's FMOD system and buses (Lateralus 18 Dec 2026) -->
+    <Compile Include="../../mod/source/runtime-qa/GameAudio.cs" Link="GameAudio.cs" />
   </ItemGroup>
 </Project>
