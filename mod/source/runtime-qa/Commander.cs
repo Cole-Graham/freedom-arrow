@@ -42,17 +42,17 @@ internal static class Commander
     static void Log(string s) => MelonLogger.Msg("FA_COMMANDER " + s);
     static int errs; static void Err(string what, Exception e) { if (errs++ < 8) MelonLogger.Warning($"FA_COMMANDER {what}: {(e.InnerException ?? e).Message}"); }
 
-    enum Role { Armor, Ifv, Inf, AT, AA, Arty, Recon, Transport, Heli, Air, Other }
+    enum Role { Armor, Ifv, Inf, AT, AA, Arty, Recon, Transport, Heli, Air, AirAssault, Other }
     // share of spending per role (combined arms; helicopters and planes added at Lateralus's request, 17 Dec: "add aircraft helicopters to bots
     // arsenals")
-    static readonly Dictionary<Role, float> Mix = new() { [Role.Armor] = .23f, [Role.Ifv] = .16f, [Role.Inf] = .16f, [Role.AT] = .11f, [Role.AA] = .09f, [Role.Arty] = .08f, [Role.Recon] = .06f, [Role.Heli] = .06f, [Role.Air] = .05f };
+    static readonly Dictionary<Role, float> Mix = new() { [Role.Armor] = .21f, [Role.Ifv] = .16f, [Role.Inf] = .14f, [Role.AT] = .11f, [Role.AA] = .09f, [Role.Arty] = .08f, [Role.Recon] = .06f, [Role.Heli] = .06f, [Role.Air] = .05f, [Role.AirAssault] = .04f };
     // No unit limit: a bot is limited only by its points, as a player is (Lateralus 17 Dec: "the only limit should be the points each bot gets
     // (same as players, 1500 starting, 200 minute, k/d teamwide bonus, and income from recouping sale of planes)"). The economy mods pay bots
     // like players (dev.9 log: each bot spent ~2,350 in its first ~4.5 min = 1,500 + 200/min).
     const float BuyEvery = 3f, OrderEvery = 6f;
 
     sealed class Card { public Units U; public Role R; public int Cost; public Units T; }
-    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Home; }
+    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Home; public readonly List<int> Riders = new(); public int Stage; public float StageAt; }
     sealed class Bot
     {
         public PlayerInfo P; public int Uid, TeamUid; public string Side = ""; public int Country; public string Deck = "";
@@ -60,6 +60,7 @@ internal static class Commander
         public readonly List<(int uid, Vector3 pos)> Spawns = new(), HeliSpawns = new(), PlaneSpawns = new(); public int Index; public Vector3 Goal; public int EnemyTeamUid;
         public readonly Dictionary<int, Role> Units = new(); public readonly List<TaskForce> Forces = new();
         public float NextBuy, NextOrder, NextReport; public int Buys, Orders, Spent; public NodeSpawnMultiUnits Sink; public Role PendingRole;
+        public bool SawEnemyArty; public float LastCounterBattery = -999f;
     }
 
     static ScenarioController sc; static IntPtr scPtr; static float loadedAt; static bool active;
@@ -190,6 +191,17 @@ internal static class Commander
             int need = Math.Max(1, c.U.SquadMembers?.Count ?? 1);
             var t = carriers.FirstOrDefault(x => x.U.InfantrySlots >= need); if (t != null) { c.T = t.U; c.Cost += t.Cost; }
         }
+        // air assault (vanilla Skirmish loop): line infantry in the cheapest helicopter of the deck with enough seats
+        var helis = new List<Units>();
+        foreach (var s in pick) foreach (var u in Each(db.GetUnitsBySpecializationId(s.Id)))
+            if (u != null && u.DisplayInArmory && !u.IsUnitModification && u.Cost > 0 && u.Type == UnitType.Helicopter && u.InfantrySlots > 0) helis.Add(u);
+        helis = helis.OrderBy(h => h.Cost).ToList();
+        foreach (var c in b.Cards.Where(c => c.R == Role.Inf).ToList())
+        {
+            int need = Math.Max(1, c.U.SquadMembers?.Count ?? 1);
+            var h = helis.FirstOrDefault(x => x.InfantrySlots >= need); if (h == null) continue;
+            b.Cards.Add(new Card { U = c.U, R = Role.AirAssault, T = h, Cost = c.U.Cost + h.Cost });
+        }
     }
     internal static IEnumerable<T> Each<T>(Il2CppSystem.Collections.Generic.IEnumerable<T> src)
     {
@@ -210,8 +222,14 @@ internal static class Commander
             if (got != null && got.Count > 0)
             {
                 var tf = new TaskForce { Support = b.PendingRole is Role.Arty or Role.AA, Kind = b.PendingRole };
+                if (b.PendingRole == Role.AirAssault)
+                {   // riders = the new units in this bot's cargo group; the rest is the helicopter
+                    var cq = new CountUnitsData { WithPlayerUID = b.Uid, WithGroup = "FACMDC" + b.Uid, CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None, IncludeCargo = true, IncludeHidden = true };
+                    var cargo = new HashSet<int>(); var cr = bus.Gameplay.CountUnits.Invoke(ref cq); if (cr != null) foreach (var x in cr) cargo.Add(x);
+                    foreach (var u in got) if (cargo.Contains(u)) tf.Riders.Add(u);
+                }
                 if (b.PendingRole == Role.Arty) Autofire(bus, b, got);
-                foreach (var u in got) { b.Units[u] = b.PendingRole; tf.Units.Add(u); }
+                foreach (var u in got) { if (tf.Riders.Contains(u)) { b.Units[u] = Role.Inf; continue; } b.Units[u] = b.PendingRole; tf.Units.Add(u); }
                 b.Forces.Add(tf); b.Sink = null;
             }
         }
@@ -220,13 +238,19 @@ internal static class Commander
                 b.Units.Remove(u);
             }
         foreach (var tf in b.Forces) tf.Units.RemoveAll(u => !b.Units.ContainsKey(u));
+        foreach (var tf in b.Forces.Where(f => f.Kind == Role.AirAssault && f.Units.Count == 0).ToList())
+        {   // helicopter lost: the surviving riders become a normal infantry task force
+            tf.Riders.RemoveAll(u => !b.Units.ContainsKey(u));
+            if (tf.Riders.Count > 0) { var inf = new TaskForce { Kind = Role.Inf }; inf.Units.AddRange(tf.Riders); b.Forces.Add(inf); }
+        }
         b.Forces.RemoveAll(tf => tf.Units.Count == 0);
         // small forces of the same kind merge, so orders go to groups, not single units
         // dev.9: 9 bots kept 20-30 task forces each (one per purchase) and re-ordered them all; small forces now join one with room (up to 10 units)
         var line = b.Forces.Where(f => !f.Support).ToList();
+        line.RemoveAll(f => f.Kind == Role.AirAssault);   // an air assault keeps its helicopter and riders together
         foreach (var small in line.Where(f => f.Units.Count < 4).ToList())
         {
-            bool air(TaskForce f) => f.Kind is Role.Heli or Role.Air;
+            bool air(TaskForce f) => f.Kind is Role.Heli or Role.Air or Role.AirAssault;
             var into = line.FirstOrDefault(f => f != small && b.Forces.Contains(f) && f.Units.Count + small.Units.Count <= 10 && (air(f) || f.Kind == Role.AT || small.Kind == Role.AT ? f.Kind == small.Kind : !air(small)));
             if (into == null) continue;
             into.Units.AddRange(small.Units); b.Forces.Remove(small); into.OrderedAt = -99f;   // re-ordered on the next pass, with the new units
@@ -283,6 +307,12 @@ internal static class Commander
     {
         if (b.Sink != null || b.Cards.Count == 0) return;
         float money = bus.Gameplay.GetMoney.Invoke(b.Uid);
+        if (b.SawEnemyArty && !b.Units.ContainsValue(Role.Air))
+        {
+            var cb = b.Cards.Where(c => c.R == Role.Air && c.Cost <= money && c.U.Role.ToString() is "AssaultPlane" or "Bomber").OrderBy(c => c.Cost).FirstOrDefault()
+                  ?? b.Cards.Where(c => c.R == Role.Air && c.Cost <= money).OrderBy(c => c.Cost).FirstOrDefault();
+            if (cb != null) { Log($"bot {b.Uid}: enemy artillery seen, buying a strike plane ({cb.U.Name}) for counter-battery"); Spawn(bus, b, cb); return; }
+        }
         var have = new Dictionary<Role, float>(); float total = 1;
         foreach (var kv in b.Units) { var c = b.Cards.FirstOrDefault(x => x.R == kv.Value); float v = c?.Cost ?? 50; have[kv.Value] = have.GetValueOrDefault(kv.Value) + v; total += v; }
         foreach (var role in Mix.Keys.OrderByDescending(r => Mix[r] - have.GetValueOrDefault(r) / total))
@@ -333,7 +363,7 @@ internal static class Commander
         var ranked = zones.Where(z => z.Data != null).OrderByDescending(Score).ToList();
         if (ranked.Count == 0) return;
         float now = Time.unscaledTime; int k = 0;
-        var line = b.Forces.Where(f => !f.Support && f.Kind is not (Role.Heli or Role.Air)).ToList();
+        var line = b.Forces.Where(f => !f.Support && f.Kind is not (Role.Heli or Role.Air or Role.AirAssault)).ToList();
         foreach (var tf in line)
         {
             var target = ranked[(Math.Min(k++ / 2, ranked.Count - 1) + b.Index) % ranked.Count];   // two task forces per zone, then the next best; bot n of a team starts n zones down
@@ -362,7 +392,9 @@ internal static class Commander
         var front = line.Count > 0 ? zones.FirstOrDefault(z => z.Data != null && z.Data.UID == line[0].Zone) : null;
         if (front == null) return;
         var behind = Vector3.Lerp(b.Spawn, front.transform.position, 0.45f);
+        CounterBattery(bus, b, now);
         Air(bus, b, front.transform.position, now);
+        AirAssault(bus, b, zones, front.transform.position, now);
         foreach (var tf in b.Forces.Where(f => f.Support))
         {
             if (now - tf.OrderedAt < 60f) continue; tf.OrderedAt = now;
@@ -409,6 +441,82 @@ internal static class Commander
             if (airLogs++ < 6) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) -> patrol over the front (8 km, afterburner)");
         }
     }
+    // Counter-battery, vanilla Skirmish style (onDetectAAS -> PrecisionStrike by the slot's counter-battery air group, afterburner, one at a
+    // time; 440 of each over the 22 Skirmish maps). The engine's counter-battery spots (AiTargetDetectionSystem.CBTargets*, the shooters'
+    // positions) are read here; a fresh spot sends one of the bot's planes there, attack-move 800 m with afterburner, at most once a minute.
+    // The precision-strike order itself needs a map tag, so the plane attack-moves instead (VANILLA-AI.md section 3).
+    static int cbLogs;
+    static void CounterBattery(EcsEventBus bus, Bot b, float now)
+    {
+        try
+        {
+            var src = b.Side == "Bravo" ? AiTargetDetectionSystem.CBTargetsAlpha : AiTargetDetectionSystem.CBTargetsBravo;
+            var l = src?.TryCast<Il2CppSystem.Collections.Generic.List<DetectedFireSpot>>(); if (l == null || l.Count == 0) return;
+            DetectedFireSpot fresh = null; foreach (var s in l) if (s != null && s.TimeSinceLastShot < 15f && (fresh == null || s.TimeSinceLastShot < fresh.TimeSinceLastShot)) fresh = s;
+            if (fresh == null) return;
+            if (!b.SawEnemyArty) { b.SawEnemyArty = true; Log($"bot {b.Uid} ({b.Side}): enemy artillery spotted at {fresh.Position} ({fresh.ShotType})"); }
+            if (now - b.LastCounterBattery < 60f) return;
+            var tf = b.Forces.FirstOrDefault(f => f.Kind == Role.Air && !f.Home); if (tf == null) return;
+            b.LastCounterBattery = now; tf.OrderedAt = now; var ids = Ints(tf.Units);
+            bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = fresh.Position, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
+                TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 25f, LimitSpeed = false, UnitList = ids, AggressiveRadius = new AggressiveRadiusData(800, 0, 0), NodeID = -9104 });
+            try { bus.Gameplay.UnitAbility.Invoke(ids, 0, "", NodeAbilityEnum.Afterburner, true, true); } catch { }
+            if (cbLogs++ < 6) Log($"bot {b.Uid}: counter-battery: {tf.Units.Count} plane(s) -> enemy artillery at {fresh.Position} (last shot {fresh.TimeSinceLastShot:0.0} s ago)");
+        }
+        catch (Exception e) { Err("counter-battery", e); }
+    }
+
+    // Air assault, the vanilla Skirmish loop (Kadaga A5AirAssault: transport helicopter + infantry -> nearest zone not held -> drop within
+    // 100 m -> infantry capture, 400 m attack-move -> helicopter refunded back to base). The riders get a move with LoadInTransport, so they
+    // ride their helicopter and get off at the zone; if they are still aboard after 120 s, the helicopter is told to unload. Then the riders
+    // become a line task force on that zone and the helicopter is sold. The air-drop order itself needs a map tag (VANILLA-AI.md section 3).
+    static int aaLogs;
+    static void AirAssault(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, Vector3 front, float now)
+    {
+        foreach (var tf in b.Forces.Where(f => f.Kind == Role.AirAssault).ToList())
+        {
+            try
+            {
+                tf.Riders.RemoveAll(u => !b.Units.ContainsKey(u));
+                var heli = Ints(tf.Units);
+                if (tf.Riders.Count == 0) { Sell(bus, b, tf, "riders lost"); continue; }
+                if (tf.Stage == 0)
+                {
+                    var z = zones.Where(x => x != null && x.Data != null && !(x.CapturedBy != null && x.CapturedBy.UID == b.TeamUid)).OrderBy(x => Vector3.Distance(x.transform.position, front)).FirstOrDefault();
+                    if (z == null) continue;
+                    tf.Zone = z.Data.UID; tf.Stage = 1; tf.StageAt = now;
+                    var at = z.transform.position + new Vector3(rng.Next(-100, 100), 0, rng.Next(-100, 100));
+                    bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
+                        TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 60f, LimitSpeed = false, UnitList = Ints(tf.Riders), AggressiveRadius = new AggressiveRadiusData(400, 0, 0), NodeID = -9105 });
+                    if (aaLogs++ < 6) Log($"bot {b.Uid}: air assault: {tf.Riders.Count} infantry in {tf.Units.Count} helicopter(s) -> zone {z.Data.HUDText}");
+                    continue;
+                }
+                var q = new CountUnitsData { WithPlayerUID = b.Uid, WithGroup = "", CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None, IncludeCargo = false, IncludeHidden = true };
+                var off = 0; var r = bus.Gameplay.CountUnits.Invoke(ref q); if (r != null) foreach (var x in r) if (tf.Riders.Contains(x)) off++;
+                if (off > 0)
+                {   // landed: riders take the zone (vanilla captureObj 400 m), helicopter sold
+                    var line = new TaskForce { Kind = Role.Inf, Zone = tf.Zone, OrderedAt = now }; line.Units.AddRange(tf.Riders); b.Forces.Add(line);
+                    bus.Commands.CaptureObjective.Invoke(new CaptureZoneData { ObjectiveZoneUID = tf.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, UnitList = Ints(tf.Riders), AggressiveRadius = new AggressiveRadiusData(400, 400, 0) });
+                    tf.Riders.Clear(); Sell(bus, b, tf, "riders landed");
+                }
+                else if (tf.Stage == 1 && now - tf.StageAt > 120f)
+                {
+                    tf.Stage = 2; tf.StageAt = now;
+                    bus.Commands.UnloadCommand.Invoke(new UnloadCommandData { UnitsList = heli, Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
+                    if (aaLogs++ < 8) Log($"bot {b.Uid}: air assault: riders still aboard after 120 s, unload ordered");
+                }
+                else if (tf.Stage == 2 && now - tf.StageAt > 60f) { tf.Stage = 1; tf.StageAt = now; tf.Stage = 0; }   // try the move again
+            }
+            catch (Exception e) { Err("air assault", e); }
+        }
+    }
+    static void Sell(EcsEventBus bus, Bot b, TaskForce tf, string why)
+    {
+        b.Forces.Remove(tf); if (tf.Units.Count == 0) return;
+        bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = Ints(tf.Units), GroupName = "", BackToBase = true, Blocking = false, Queue = false });
+        if (aaLogs++ < 10) Log($"bot {b.Uid}: air assault helicopter(s) back to base and sold ({why})");
+    }
+
     // centres of the enemy unit groups the engine detected (GroupsAlpha / GroupsBravo hold that team's units; Phase 0 run 5)
     static List<Vector3> EnemyGroups(Bot b) => Groups(b).Select(g => g.at).ToList();
     // the engine's enemy groups with their value and whether they hold armour (Tank/IFV roles): DetectedUnitsGroup.Entities = (cost, role)
@@ -454,8 +562,8 @@ internal static class Commander
     }
     static int PickSpawn(Bot b, Role r)
     {
-        var list = r == Role.Air ? b.PlaneSpawns : r == Role.Heli ? b.HeliSpawns : b.Spawns;
-        if (r is Role.Air or Role.Heli) return list[rng.Next(list.Count)].uid;
+        var list = r == Role.Air ? b.PlaneSpawns : r is Role.Heli or Role.AirAssault ? b.HeliSpawns : b.Spawns;
+        if (r is Role.Air or Role.Heli or Role.AirAssault) return list[rng.Next(list.Count)].uid;
         var near = b.Spawns.OrderBy(s => Vector3.Distance(s.pos, b.Goal)).Take(2).ToList();   // the nearest to the goal, sometimes the second
         return near[near.Count > 1 && rng.NextDouble() < 0.3 ? 1 : 0].uid;
     }
