@@ -17,7 +17,11 @@ namespace FreedomArrow;
 // The [5v5] maps are now [4v4], and their tab reads "4v4/5v5" ("We will not have separate 4v4 and 5v5 map designs").
 static class LobbyMapTabs
 {
-    static readonly string[] BaseSizes={"1v1","2v2","3v3","4v4","PvE"},WithAll={"All","1v1","2v2","3v3","4v4","PvE"};
+    // Lateralus 17 Dec 2026 (thread Lateralus2): "remove the separate PvE maps and tab, players should just be able to choose from the regular
+    // 1v1/2v2/3v3/4v4 map tabs". The PvE tab is gone and the [FA] PvE maps are hidden from every tab (kept installed until the C# AI replaces
+    // them); a Player vs. AI lobby uses the regular maps with bots in its slots (VsAiLobby.cs).
+    static readonly string[] BaseSizes={"1v1","2v2","3v3","4v4"},WithAll={"All","1v1","2v2","3v3","4v4"};
+    static bool Hidden(object m)=>MapSizes.SizeOf(NameOf(m))=="PvE"||NameOf(m).IndexOf("PvE",StringComparison.OrdinalIgnoreCase)>=0;
     // Osama 1 Dec 12:5x: the in-lobby map change (LobbyMapChange) uses this window with an "All" tab left of 1v1; All lists every map, including
     // the custom scenarios that only it shows (LobbyMapChange.AllOnly). Create a lobby keeps the five size tabs.
     static bool withAll;static string[] Sizes=>withAll?WithAll:BaseSizes;
@@ -47,7 +51,7 @@ static class LobbyMapTabs
         track=AccessTools.Field(panels,"_track");thumb=AccessTools.Field(panels,"_thumb");thumbImg=AccessTools.Field(panels,"_thumbImg");
         if(applyScroll!=null)h.Patch(applyScroll,postfix:new HarmonyMethod(typeof(LobbyMapTabs),nameof(AfterScroll)));
         if(new object[]{card,box,applyScroll,content,lines,scroll,track,thumb,thumbImg}.Any(x=>x==null))MelonLogger.Error("FREEDOM_ARROW_LOBBY_TABS: ArrowQueue card/scroll members not found; more than 6 maps stay a text list");
-        MelonLogger.Msg("FREEDOM_ARROW_LOBBY_TABS installed: Create a lobby has 1v1 / 2v2 / 3v3 / 4v4/5v5 / PvE tabs");
+        MelonLogger.Msg("FREEDOM_ARROW_LOBBY_TABS installed: Create a lobby has 1v1 / 2v2 / 3v3 / 4v4/5v5 tabs; PvE maps hidden");
     }
     static string SizeOf(object m)
     {
@@ -56,7 +60,7 @@ static class LobbyMapTabs
         return MapSizes.SizeOf(name) is string s&&BaseSizes.Contains(s)?s:null;   // a map that is not in the list is in every tab
     }
     static int Count(string size){int n=0;foreach(var m in full)if(In(m,size))n++;return n;}
-    static bool In(object m,string size)=>size=="All"||SizeOf(m) is var s&&(s==null||s==size);
+    static bool In(object m,string size)=>!Hidden(m)&&(size=="All"||SizeOf(m) is var s&&(s==null||s==size));
     static void Before(object[] __args)
     {
         if(broken||!(__args[5] is true)||__args[0] is not IList maps)return;
@@ -95,13 +99,13 @@ static class LobbyMapTabs
         try
         {
             if(win.GetValue(null) is not GameObject w||w==null)return;
-            float x=-82f;   // right edge of the PvE tab, as before; tabs go right to left with an 8 px gap
+            float x=-82f;   // right edge of the last tab (4v4/5v5); tabs go right to left with an 8 px gap
             for(int i=Sizes.Length-1;i>=0;i--)
             {
                 string size=Sizes[i];int n=Count(size);float wdt=Width(size);
                 var color=size==tab?(Color)orange.GetValue(null)!:n>0?(Color)dim.GetValue(null)!:new Color(1f,1f,1f,0.25f);
                 Action click=()=>Switch(size);
-                // Right to left from the close button (x -26, 40 wide): PvE nearest it.
+                // Right to left from the close button (x -26, 40 wide): 4v4/5v5 nearest it.
                 button.Invoke(null,new object[]{w.transform,"FaSize"+size,new Vector2(1f,1f),new Vector2(x-(wdt-64f)/2f,-28f),new Vector2(wdt,30f),
                     Label(size),18f,color,click,Enum.ToObject(button.GetParameters()[9].ParameterType,514)});   // 514 = centre, as ArrowQueue's default
                 x-=wdt+8f;

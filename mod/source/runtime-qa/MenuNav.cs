@@ -36,6 +36,7 @@ static class MenuNav
     {
         FaPage.Install(h);
         ModLobbiesPage.Install(h);
+        VsAiLobby.Install(h);
         var init=AccessTools.Method(typeof(PlayTab),nameof(PlayTab.Initialize));
         if(init!=null)h.Patch(init,postfix:new HarmonyMethod(typeof(MenuNav),nameof(PlayTabReady)));
         Health("multiplayer_card",init!=null,init!=null?"PlayTab.Initialize hooked; the card is rewired when the Play tab is built":"PlayTab.Initialize not found");
@@ -173,7 +174,7 @@ static class MenuNav
 
     public static void Tick()
     {
-        ModLobbiesPage.Tick();
+        ModLobbiesPage.Tick(); VsAiLobby.Tick();
         try{ExitTick();}catch(Exception e){exitUntil=-1;MelonLogger.Warning("FREEDOM_ARROW_MENU after leaving: "+e.Message);}
         try{CardScan();}catch(Exception e){nextCardScan=Time.unscaledTime+10f;MelonLogger.Warning("FREEDOM_ARROW_MENU card scan: "+e.Message);}
         WalkTick();
