@@ -60,6 +60,7 @@ internal static class Commander
     static readonly List<Bot> bots = new();
     static readonly System.Random rng = new();
 
+    internal static bool Plays(int uid) => active && bots.Any(b => b.Uid == uid);
     internal static void Tick()
     {
         try

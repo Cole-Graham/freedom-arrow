@@ -1,0 +1,90 @@
+// Bots in the Tab players list (Lateralus 17 Dec 2026, thread Lateralus2: "I didn't see the bots in the tab menu", then "add the bot rows on our
+// side?"). The game's list (PlayersListPanel) makes one row per connected client (AddPlayerLine(ClientInfo)) and fills it from the server's
+// match statistics; bots are no clients, so they get no row. While the list is open, this adds a row for each bot that plays: a copy of a real
+// row of the list, with the copy's own scripts switched off (so it never follows the real player's statistics), the AI picture, the name
+// "AI · <team> <slot>" and dashes for the statistics. A bot plays when it has units (so the empty slots of a vs AI map, which come into the
+// match as bots without units, get no row), or when this PC's FA Commander plays it. No Harmony patches; nothing when the list is closed.
+using Il2CppBrokenArrow.Client.Ecs.UI.HUD;
+using Il2CppBrokenArrow.Client.Ecs.UI.Menu.BattleEnd.Tabs.Scores;
+using Il2CppBrokenArrow.Client.Ecs.Controllers;
+using Il2CppBrokenArrow.Shared.Ecs.MissionEditor;
+using Il2CppNetworkCommon.Enums.Common;
+using MelonLoader;
+using UnityEngine;
+namespace FreedomArrow;
+
+internal static class BotRows
+{
+    static float next; static int said, errs; static PlayersListPanel panel;
+    const string CloneName = "FA_BotLine";
+
+    internal static void Tick()
+    {
+        if (!PlayersListPanel.IsOpened) return;
+        float now = Time.unscaledTime; if (now < next) return; next = now + 0.5f;
+        try
+        {
+            if (panel == null || panel.WasCollected) panel = UnityEngine.Object.FindObjectOfType<PlayersListPanel>();
+            if (panel == null || !panel.isActiveAndEnabled) return;
+            GameServices.TryGetService<ScenarioController>(out var sc, false);
+            var session = sc?._gameSession; var bus = sc?._eventBus; var me = session?.CurrentPlayer;
+            if (session == null || bus == null || me == null) return;
+            foreach (var kv in session._players)
+            {
+                var p = kv.Value; if (p == null || !p.IsBot) continue;
+                if (!Plays(p, bus)) continue;
+                bool friendly = p.TeamSide == me.TeamSide;
+                var box = friendly ? panel._friendlyPlayersContainer : panel._enemyPlayersContainer;
+                if (box == null) continue;
+                string name = $"{CloneName}_{p.UID}";
+                if (box.Find(name) != null) continue;
+                var template = Template(friendly) ?? Template(!friendly); if (template == null) return;   // no real row yet (rows come in async)
+                var go = UnityEngine.Object.Instantiate(template.gameObject, box, false); go.name = name; go.transform.SetAsLastSibling();
+                Fill(go, p);
+                if (said++ < 6) MelonLogger.Msg($"FREEDOM_ARROW_BOT_ROWS row added for bot {p.PlayerName} (uid {p.UID}, {(friendly ? "friendly" : "enemy")} list)");
+            }
+        }
+        catch (System.Exception e) { if (errs++ < 3) MelonLogger.Warning("FREEDOM_ARROW_BOT_ROWS: " + e.Message); }
+    }
+
+    static bool Plays(Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo p, EcsEventBus bus)
+    {
+        if (Commander.Plays(p.UID)) return true;
+        var q = new CountUnitsData { WithPlayerUID = p.UID, WithGroup = "", CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None, IncludeCargo = true };
+        var r = bus.Gameplay.CountUnits.Invoke(ref q);
+        return r != null && r.Count > 0;
+    }
+
+    static PlayerLine Template(bool friendly)
+    {
+        var box = friendly ? panel._friendlyPlayersContainer : panel._enemyPlayersContainer; if (box == null) return null;
+        foreach (var l in box.GetComponentsInChildren<PlayerLine>(true)) if (l != null && !l.gameObject.name.StartsWith(CloneName)) return l;
+        return null;
+    }
+
+    static void Fill(GameObject go, Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo p)
+    {
+        var line = go.GetComponent<PlayerLine>();
+        var card = line?._playerCard;
+        // the copy is a picture only: its scripts stay off so they never read the template player's data or statistics
+        foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>(true))
+            if (mb != null && (mb.TryCast<PlayerLine>() != null || mb.TryCast<Il2CppBrokenArrow.Client.Ecs.UI.Menu.Profile.PlayerCard>() != null)) mb.enabled = false;
+        if (line != null)
+        {
+            foreach (var g in new[] { line._toolsContent, line._addFriendPlayer, line._statusObj, line._awardsContainer, line._deserterContainer, line._kdStar })
+                if (g != null) g.SetActive(false);
+            foreach (var t in new[] { line._zones, line._kills, line._deaths, line._kd, line._score }) if (t != null) t.text = "–";
+            if (line._localPlayerBackground != null) line._localPlayerBackground.enabled = false;
+            if (line._nonLocalPlayerBackground != null) line._nonLocalPlayerBackground.enabled = true;
+        }
+        if (card != null)
+        {
+            string slot = p.PlayerName.Replace(" Player ", " ");   // "Bravo Player 2" -> "Bravo 2"
+            if (card._playerName != null) card._playerName.text = "AI · " + slot;
+            foreach (var t in new[] { card._playerLevel, card._playerRating, card._playerRatingDiff, card._playerRankName }) if (t != null) t.text = "";
+            foreach (var i in new[] { card._avatar, card._patch, card._patchIcon, card._country, card._spec1, card._spec2, card._epaulet, card._epauletLevel }) if (i != null) i.enabled = false;
+            if (card._aiSlotImage != null) { card._aiSlotImage.enabled = true; card._aiSlotImage.gameObject.SetActive(true); }
+            if (card._loader != null) card._loader.SetActive(false);
+        }
+    }
+}
