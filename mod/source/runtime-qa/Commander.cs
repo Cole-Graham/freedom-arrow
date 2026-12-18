@@ -63,6 +63,7 @@ internal static class Commander
         public bool SawEnemyArty; public float LastCounterBattery = -999f;
         public Card Next; public readonly Dictionary<int, float> Value = new(); public int SpawnTurn; public int PendingCost;
         public readonly List<(int uid, Vector3 pos, int weight)> Targets = new(); public int PendingZone = -1;
+        public readonly HashSet<int> Infantry = new(); public bool PendingInfantry, PendingCarried;
     }
 
     static ScenarioController sc; static IntPtr scPtr; static float loadedAt; static bool active;
@@ -265,13 +266,25 @@ internal static class Commander
                     foreach (var u in got) if (cargo.Contains(u)) tf.Riders.Add(u);
                 }
                 if (b.PendingRole == Role.Arty) Autofire(bus, b, got);
+                if (b.PendingRole == Role.AA) Radar(bus, b, got);
+                // infantry of this buy: all of it when it came on foot, else the new units in the bot's cargo group (its transport is the rest)
+                if (b.PendingInfantry)
+                {
+                    if (!b.PendingCarried) foreach (var u in got) b.Infantry.Add(u);
+                    else
+                    {
+                        var iq = new CountUnitsData { WithPlayerUID = b.Uid, WithGroup = "FACMDC" + b.Uid, CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None, IncludeCargo = true, IncludeHidden = true };
+                        var ir = bus.Gameplay.CountUnits.Invoke(ref iq); var cargo = new HashSet<int>(); if (ir != null) foreach (var x in ir) cargo.Add(x);
+                        foreach (var u in got) if (cargo.Contains(u)) b.Infantry.Add(u);
+                    }
+                }
                 foreach (var u in got) { b.Value[u] = b.PendingCost / (float)got.Count; if (tf.Riders.Contains(u)) { b.Units[u] = Role.Inf; continue; } b.Units[u] = b.PendingRole; tf.Units.Add(u); }
                 b.Forces.Add(tf); b.Sink = null;
             }
         }
         foreach (var u in b.Units.Keys.ToList()) if (!live.Contains(u))
             {   // lost or sold (FaTally counts the loss)
-                b.Units.Remove(u); b.Value.Remove(u);
+                b.Units.Remove(u); b.Value.Remove(u); b.Infantry.Remove(u);
             }
         foreach (var tf in b.Forces) tf.Units.RemoveAll(u => !b.Units.ContainsKey(u));
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.AirAssault && f.Units.Count == 0).ToList())
@@ -306,6 +319,27 @@ internal static class Commander
             if (artyLogs++ < 3) Log($"bot {b.Uid}: artillery auto-fire on for [{string.Join(",", ids)}] (vanilla artillery AI)");
         }
         catch (Exception e) { Err("autofire", e); }
+    }
+    // AA radar on (dev.11 test: "they never turn the radar on their anti-air on"); vanilla Skirmish scripts switch it on for their AA groups
+    // (setAbilityState Radar, 90 times in Kadaga, Ruda and Airport Skirmish)
+    static int radarLogs;
+    static void Radar(EcsEventBus bus, Bot b, Il2CppSystem.Collections.Generic.List<int> got)
+    {
+        var ids = new List<int>(); foreach (var u in got) ids.Add(u);
+        try
+        {
+            bus.Gameplay.UnitAbility.Invoke(Ints(ids), 0, "", NodeAbilityEnum.Radar, true, true);
+            if (radarLogs++ < 4) Log($"bot {b.Uid}: AA radar on for [{string.Join(",", ids)}]");
+        }
+        catch (Exception e) { Err("radar", e); }
+    }
+    // infantry on foot / aboard, for the minute report (shows whether riders get out)
+    static string InfantryState(EcsEventBus bus, Bot b)
+    {
+        if (b.Infantry.Count == 0) return "-";
+        var q = new CountUnitsData { WithPlayerUID = b.Uid, WithGroup = "", CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None, IncludeCargo = false, IncludeHidden = true };
+        int foot = 0; var r = bus.Gameplay.CountUnits.Invoke(ref q); if (r != null) foreach (var x in r) if (b.Infantry.Contains(x)) foot++;
+        return $"{foot} on foot / {b.Infantry.Count - foot} aboard";
     }
     // artillery ammo left (percent of value), for the minute report: falling = vanilla's artillery AI is firing
     static string ArtyAmmo(EcsEventBus bus, Bot b)
@@ -368,7 +402,7 @@ internal static class Commander
         var unit = Make(card.U.Id, card.U.CategoryType);
         if (card.T != null) { var t = Make(card.T.Id, card.T.CategoryType); t.Cargo.Slots.Add(unit); unit = t; }
         var list = new Il2CppSystem.Collections.Generic.List<UnitModData>(); list.Add(unit);
-        b.Sink = new NodeSpawnMultiUnits(); b.Sink.Units = new Il2CppBrokenArrow.ScriptEngine.Editor.Properties.UnitObject(0); b.Sink.Assign = false; b.PendingRole = card.R; b.PendingCost = card.Cost;
+        b.Sink = new NodeSpawnMultiUnits(); b.Sink.Units = new Il2CppBrokenArrow.ScriptEngine.Editor.Properties.UnitObject(0); b.Sink.Assign = false; b.PendingRole = card.R; b.PendingCost = card.Cost; b.PendingInfantry = card.U.Type == UnitType.Infantry; b.PendingCarried = card.T != null;
         b.SpawnPoint = PickSpawn(b, card.R);
         var data = new SpawnMultipleUnitsData { UnitsToSpawn = list, OwnerPlayerUID = b.Uid, SpawnPointUID = b.SpawnPoint, UnitGroup = "FACMD" + b.Uid, CargoUnitGroup = "FACMDC" + b.Uid, IsPartOfDeck = false, Spawned = Sink(b.Sink) };
         bus.Gameplay.SpawnMultiUnits.Invoke(data);
@@ -436,9 +470,18 @@ internal static class Commander
             }
             if (tf.Zone == target.Data.UID && now - tf.OrderedAt < 90f) continue;
             tf.Zone = target.Data.UID; tf.OrderedAt = now;
-            var cap = new CaptureZoneData { ObjectiveZoneUID = tf.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
-                UnitList = Ints(tf.Units), AggressiveRadius = new AggressiveRadiusData(600, 600, 0) };   // vanilla captureObj: 600 m
-            bus.Commands.CaptureObjective.Invoke(cap);
+            // dev.11 test: "Bots never seem to want to unload their infantry from their transports". The capture order has no transport
+            // options, so riders stayed aboard. Infantry now gets vanilla's infantry order (808 of them in Kadaga, Ruda and Airport Skirmish):
+            // move with LoadInTransport + UnloadWhenEngaged, attack-move, 500 m, to a point in the zone; it rides there and gets out on
+            // arrival or under fire. Vehicles (the transports included) keep the capture order.
+            var inf = tf.Units.Where(u => b.Infantry.Contains(u)).ToList(); var veh = tf.Units.Where(u => !b.Infantry.Contains(u)).ToList();
+            if (veh.Count > 0)
+                bus.Commands.CaptureObjective.Invoke(new CaptureZoneData { ObjectiveZoneUID = tf.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
+                    UnitList = Ints(veh), AggressiveRadius = new AggressiveRadiusData(600, 600, 0) });   // vanilla captureObj: 600 m
+            if (inf.Count > 0)
+                bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = target.transform.position + new Vector3(rng.Next(-60, 60), 0, rng.Next(-60, 60)), PathfindingMethod = PathfindingMethod.Fast,
+                    RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.UnloadWhenEngaged,
+                    ErrorRadius = 60f, LimitSpeed = false, UnitList = Ints(inf), AggressiveRadius = new AggressiveRadiusData(500, 500, 0), NodeID = -9106 });
             if (b.Orders++ < 6) Log($"bot {b.Uid}: {tf.Units.Count} units -> zone {target.Data.HUDText} ({(owned ? "defend" : "take")})");
         }
         // artillery and AA: behind the front task force, a third of the way from the spawn
@@ -653,6 +696,6 @@ internal static class Commander
     {
         int ownZones = zones?.Count(z => z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid) ?? 0;
         var roles = string.Join(" ", b.Units.Values.GroupBy(r => r).OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"));
-        Log($"bot {b.Uid} ({b.Side}): {b.Units.Count} units [{roles}], {b.Forces.Count} task forces, money {bus.Gameplay.GetMoney.Invoke(b.Uid):0}, spent {b.Spent} in {b.Buys} buys, losses {(FaTally.Losses(b.Uid, out var lost, out var lu) ? $"{lost:0} ({lu} units)" : "-")}, zones held {ownZones}/{zones?.Length ?? 0}, enemy groups seen {EnemyGroups(b).Count}, artillery ammo {ArtyAmmo(bus, b)}");
+        Log($"bot {b.Uid} ({b.Side}): {b.Units.Count} units [{roles}], {b.Forces.Count} task forces, money {bus.Gameplay.GetMoney.Invoke(b.Uid):0}, spent {b.Spent} in {b.Buys} buys, losses {(FaTally.Losses(b.Uid, out var lost, out var lu) ? $"{lost:0} ({lu} units)" : "-")}, zones held {ownZones}/{zones?.Length ?? 0}, enemy groups seen {EnemyGroups(b).Count}, artillery ammo {ArtyAmmo(bus, b)}, infantry {InfantryState(bus, b)}");
     }
 }
