@@ -29,6 +29,7 @@ internal static class BotRows
             GameServices.TryGetService<ScenarioController>(out var sc, false);
             var session = sc?._gameSession; var bus = sc?._eventBus; var me = session?.CurrentPlayer;
             if (session == null || bus == null || me == null) return;
+            PlayerRows(session);
             foreach (var kv in session._players)
             {
                 var p = kv.Value; if (p == null || !p.IsBot) continue;
@@ -63,12 +64,28 @@ internal static class BotRows
         return null;
     }
 
-    // losses by value from the FA tally (FaTally.cs, every PC). Kills stay a dash: which player made a kill is not known yet (dev.9 test: the
-    // game's kill call never ran online, and the bots' kill numbers were wrong).
+    // kills and losses by value, from the game's death records (FaTally.cs, every PC, vs AI matches). The same numbers go on the players' own
+    // rows there, because the server counts nothing in a vs AI match (dev.9 test: "It didn't track any of my kills/deaths").
     static void Numbers(PlayerLine line, int uid)
     {
-        if (line == null || !FaTally.Losses(uid, out var l, out _)) return;
+        if (line == null || !FaTally.Stats(uid, out var k, out var l)) return;
+        if (line._kills != null) line._kills.text = k.ToString("0");
         if (line._deaths != null) line._deaths.text = l.ToString("0");
+        if (line._kd != null) line._kd.text = l > 0 ? (k / l).ToString("0.00") : k > 0 ? "∞" : "–";
+    }
+    static void PlayerRows(Il2CppBrokenArrow.Client.Ecs.Configs.GameSessionContext session)
+    {
+        if (!FaTally.Active) return;
+        foreach (var box in new[] { panel._friendlyPlayersContainer, panel._enemyPlayersContainer })
+        {
+            if (box == null) continue;
+            foreach (var line in box.GetComponentsInChildren<PlayerLine>(true))
+            {
+                if (line == null || line.gameObject.name.StartsWith(CloneName)) continue;
+                string n = line._playerCard?._playerName?.text; if (string.IsNullOrEmpty(n)) continue;
+                foreach (var kv in session._players) if (kv.Value != null && !kv.Value.IsBot && kv.Value.PlayerName == n) { Numbers(line, kv.Value.UID); break; }
+            }
+        }
     }
     static void Fill(GameObject go, Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo p)
     {

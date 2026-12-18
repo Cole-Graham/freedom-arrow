@@ -52,7 +52,7 @@ internal static class Commander
     const float BuyEvery = 3f, OrderEvery = 6f;
 
     sealed class Card { public Units U; public Role R; public int Cost; public Units T; }
-    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; }
+    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Home; }
     sealed class Bot
     {
         public PlayerInfo P; public int Uid, TeamUid; public string Side = ""; public int Country; public string Deck = "";
@@ -309,7 +309,19 @@ internal static class Commander
             bus.Commands.MoveComplex.Invoke(mv);
             if (airLogs++ < 4) Log($"bot {b.Uid}: {tf.Units.Count} helicopter(s) -> front");
         }
-        var planes = b.Forces.Where(f => f.Kind == Role.Air && now - f.OrderedAt >= 45f).ToList();
+        // vanilla Skirmish habit (Kadaga_Skirmish: nGetFuel / nGetAmmo -> compare 30 -> refund2 "back to base"): a plane low on fuel or with its
+        // main weapon empty is sold, so the bot gets the plane-sale points back as a player does (our PlaneSale rules apply)
+        foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home))
+        {
+            var ids = Ints(tf.Units); float fuel = 100f; bool empty = false;
+            try { fuel = bus.Gameplay.GetUnitsFuel.Invoke(ids).Item1; } catch { }
+            try { empty = bus.Gameplay.GetUnitsAmmo.Invoke(ids, new AmmoFilterData { Type = NodeAmmoType.Any, SpecificAmmoNameFilter = "" }).MainWeaponEmpty; } catch { }
+            if (fuel >= 30f && !empty) continue;
+            tf.Home = true;
+            bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = ids, GroupName = "", BackToBase = true, Blocking = false, Queue = false });
+            if (airLogs++ < 8) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) back to base and sold (fuel {fuel:0}, main weapon empty {empty})");
+        }
+        var planes = b.Forces.Where(f => f.Kind == Role.Air && !f.Home && now - f.OrderedAt >= 45f).ToList();
         if (planes.Count == 0 || b.EnemyTeamUid == 0) return;
         var q = new CountUnitsData { WithTeamUID = b.EnemyTeamUid, WithGroup = "", CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.Vehicle, OnlySpottedUnits = true };
         var seen = bus.Gameplay.CountUnits.Invoke(ref q); var targets = new List<int>(); if (seen != null) foreach (var u in seen) targets.Add(u);
