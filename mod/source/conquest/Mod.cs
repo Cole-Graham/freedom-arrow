@@ -31,6 +31,8 @@ public sealed partial class Prototype
     static readonly string ConfigFile = Path.Combine(Root, "settings.json");
     static readonly string WeightOverridesFile = Path.Combine(Root, "weights-overrides.json");
     static Settings config = new();
+    // FA zone point value (settings MapZoneWeights) for the FA Commander's zone choice (Lateralus 17 Dec: "take into account our zone values")
+    public static int ZoneWeight(string map, int uid) => config.Weight(map, uid);
     static Prototype instance;
     static PropertyInfo localGuard, onlineGuard;
     static View view;

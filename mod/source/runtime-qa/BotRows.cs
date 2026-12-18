@@ -42,7 +42,7 @@ internal static class BotRows
                 if (have != null) { Numbers(have.GetComponent<PlayerLine>(), p.UID); continue; }
                 var template = Template(friendly) ?? Template(!friendly); if (template == null) return;   // no real row yet (rows come in async)
                 var go = UnityEngine.Object.Instantiate(template.gameObject, box, false); go.name = name; go.transform.SetAsLastSibling();
-                Fill(go, p);
+                Fill(go, p.TeamSide.ToString(), p.PlayerName ?? "", p.UID);
                 if (said++ < 6) MelonLogger.Msg($"FREEDOM_ARROW_BOT_ROWS row added for bot {p.PlayerName} (uid {p.UID}, {(friendly ? "friendly" : "enemy")} list)");
             }
         }
@@ -55,6 +55,44 @@ internal static class BotRows
         var q = new CountUnitsData { WithPlayerUID = p.UID, WithGroup = "", CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None, IncludeCargo = true };
         var r = bus.Gameplay.CountUnits.Invoke(ref q);
         return r != null && r.Count > 0;
+    }
+
+    // End screen (dev.10 test: "post game screen doesn't show the bots or game stats for player"): the server sends no statistics for a vs AI
+    // match, so its Scores tab (ScoresTab, the same PlayerLine rows) shows 0 for the players and no bots. While it is open after a vs AI match,
+    // the players' rows get the FA tally's kills / losses / K/D and each bot gets a row, as in the Tab list. Damage columns stay as they are.
+    static float nextEnd; static Il2CppBrokenArrow.Client.Ecs.UI.Menu.BattleEnd.Tabs.Scores.ScoresTab endTab; static int endSaid;
+    internal static void EndTick()
+    {
+        if (!FaTally.Active) return;
+        bool up = false; try { up = Il2CppBrokenArrow.Client.Ecs.UI.Menu.BattleEnd.BattleEndScreen.Active; } catch { }
+        if (!up) { endTab = null; return; }   // only while the game's end screen is up: no scene search during the battle
+        float now = Time.unscaledTime; if (now < nextEnd) return; nextEnd = now + 0.5f;
+        try
+        {
+            if (endTab == null || endTab.WasCollected) endTab = UnityEngine.Object.FindObjectOfType<Il2CppBrokenArrow.Client.Ecs.UI.Menu.BattleEnd.Tabs.Scores.ScoresTab>();
+            if (endTab == null || !endTab.isActiveAndEnabled) return;
+            var fb = endTab._friendlyForcesContainer; var eb = endTab._enemyForcesContainer; if (fb == null || eb == null) return;
+            PlayerLine tpl = null;
+            foreach (var box in new[] { fb, eb })
+                foreach (var line in box.GetComponentsInChildren<PlayerLine>(true))
+                {
+                    if (line == null || line.gameObject.name.StartsWith(CloneName)) continue;
+                    tpl ??= line;
+                    string n = line._playerCard?._playerName?.text; if (string.IsNullOrEmpty(n)) continue;
+                    foreach (var p in FaTally.Players) if (!p.Bot && p.Name == n) { Numbers(line, p.Uid); break; }
+                }
+            if (tpl == null) return;
+            foreach (var p in FaTally.Players)
+            {
+                if (!p.Bot || !FaTally.Stats(p.Uid, out _, out _)) continue;
+                var box = p.Side == FaTally.LocalSide ? fb : eb; string name = $"{CloneName}_{p.Uid}";
+                if (box.Find(name) != null) continue;
+                var go = UnityEngine.Object.Instantiate(tpl.gameObject, box, false); go.name = name; go.transform.SetAsLastSibling();
+                Fill(go, p.Side.ToString(), p.Name, p.Uid);
+                if (endSaid++ < 10) MelonLogger.Msg($"FREEDOM_ARROW_BOT_ROWS end screen row added for bot {p.Name} (uid {p.Uid})");
+            }
+        }
+        catch (System.Exception e) { if (errs++ < 3) MelonLogger.Warning("FREEDOM_ARROW_BOT_ROWS end: " + e.Message); }
     }
 
     static PlayerLine Template(bool friendly)
@@ -87,7 +125,7 @@ internal static class BotRows
             }
         }
     }
-    static void Fill(GameObject go, Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo p)
+    static void Fill(GameObject go, string sideName, string pn, int uid)
     {
         var line = go.GetComponent<PlayerLine>();
         var card = line?._playerCard;
@@ -99,14 +137,14 @@ internal static class BotRows
             foreach (var g in new[] { line._toolsContent, line._addFriendPlayer, line._statusObj, line._awardsContainer, line._deserterContainer, line._kdStar })
                 if (g != null) g.SetActive(false);
             foreach (var t in new[] { line._zones, line._kills, line._deaths, line._kd, line._score }) if (t != null) t.text = "–";
-            Numbers(line, p.UID);
+            Numbers(line, uid);
             if (line._localPlayerBackground != null) line._localPlayerBackground.enabled = false;
             if (line._nonLocalPlayerBackground != null) line._nonLocalPlayerBackground.enabled = true;
         }
         if (card != null)
         {
             // the name the bot had in the lobby (VsAiLobby.BotNames, read on every PC in the lobby); else "AI · Bravo 2"
-            string side = p.TeamSide.ToString(); string pn = p.PlayerName ?? ""; int n = 0;
+            string side = sideName; int n = 0;
             string fallback = "AI · " + pn.Replace(" Player ", " ");
             if (pn.StartsWith(side + " Player ") && int.TryParse(pn[(side.Length + 8)..], out n)) fallback = VsAiLobby.BotName(side, n - 1, fallback);
             if (card._playerName != null) card._playerName.text = fallback;

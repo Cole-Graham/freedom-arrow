@@ -100,12 +100,19 @@ static class VsAiLobby
     static void Names()
     {
         float now=Time.unscaledTime;if(now<nextNames)return;nextNames=now+1f;
-        foreach(var sv in UnityEngine.Object.FindObjectsOfType<LobbySlotView>())
+        // dev.10 test: the Tab list showed "Bot name" for every bot. In these lobbies the bot is drawn by the empty-slot view's bot block, and
+        // TeamPanelBotSlot._name only holds that placeholder. The name now comes from the lobby state (each bot slot's BotNameIdx) through
+        // the game's own AiConfig.GetAiNameByIdx, so every PC in the lobby gets the same names.
+        var l=Lobby(); var cfg=Il2CppBrokenArrow.Client.Ecs.Configs.GameConfig.Instance?.AiConfig; if(l==null||cfg==null)return;
+        try
         {
-            if(sv==null||sv.Status!=LobbySlotStatus.OccupiedByBot)continue;
-            string n=null;try{n=sv.BotSlot?._name?.text;}catch{}
-            if(!string.IsNullOrWhiteSpace(n))BotNames[$"{sv.TeamSide}|{sv.Index}"]=n.Trim();
+            foreach(var side in new[]{TeamSide.Alpha,TeamSide.Bravo})
+            {
+                if(!l.State.Teams.TryGetValue(side,out var td)||td?.Slots==null)continue;
+                int i=0; foreach(var s in td.Slots){ if(s!=null&&s.Status==LobbySlotStatus.OccupiedByBot){ var n=cfg.GetAiNameByIdx(s.BotNameIdx); if(!string.IsNullOrWhiteSpace(n))BotNames[$"{side}|{i}"]=n.Trim(); } i++; }
+            }
         }
+        catch(Exception e){Err("names",e);}
     }
     public static string BotName(string side,int slot,string fallback)=>BotNames.TryGetValue($"{side}|{slot}",out var n)?n:fallback;
     static void Record(NetworkLobbyService l)
@@ -121,6 +128,7 @@ static class VsAiLobby
         float now=Time.unscaledTime;if(now<nextSlots)return;nextSlots=now+0.2f;
         var l=Lobby();if(l==null||!l.IsHost)return;
         try{Record(l);}catch(Exception e){Err("record",e);}
+        try{UniqueNames(l);}catch(Exception e){Err("unique names",e);}
         foreach(var sv in UnityEngine.Object.FindObjectsOfType<LobbySlotView>())
         {
             if(sv==null||!sv.isActiveAndEnabled)continue;
@@ -140,7 +148,11 @@ static class VsAiLobby
                 string key=$"{PollScenario()}|{side}|{idx}";
                 if(!added.Contains($"{side}|{idx}")&&cleared.Add(key)){RemoveBot(side,idx,"filled in by the lobby, not added by the host");continue;}
                 // dev.8 test: "sometimes the slot lock button doesn't disappear when a bot is added" - the empty-slot view stays on over the bot card
-                if(sv.EmptySlot is {} stale&&stale.gameObject.activeSelf)stale.gameObject.SetActive(false);
+                // dev.10 test: "the red x still makes the rest of the bot cards invisible". Switching the empty-slot view off was the cause: in
+                // these lobbies the bot card (name, avatar, patch) is that view's _botBlock. Only its lock/unlock buttons are hidden now.
+                if(sv.EmptySlot is {} es2)
+                    foreach(var b2 in new[]{es2._lockButton,es2._unlockButton})
+                        if(b2!=null&&b2.gameObject.activeSelf)b2.gameObject.SetActive(false);
                 RemoveButton(sv,()=>RemoveBot(side,idx));
                 if(bs.KickButton is {} kick)Wire(kick,()=>RemoveBot(side,idx));
             }
@@ -199,6 +211,29 @@ static class VsAiLobby
         if(removes++<6)Say($"bot removed: {side} slot {idx} ({why})");
     }
     // a bot name index not used by another bot in this lobby (dev.7: every bot got name 0)
+    // dev.10 test: "in the lobby they are often all using identical names (... 8 "Ivan" bots and 1 "Vladimir")". The lobby fills a vs AI
+    // map's slots with bots that all have name 0. The host gives a bot whose name is already taken a free one (one change a pass).
+    static int renames;
+    static void UniqueNames(NetworkLobbyService l)
+    {
+        var seen=new HashSet<byte>();
+        foreach(var side in new[]{TeamSide.Alpha,TeamSide.Bravo})
+        {
+            if(!l.State.Teams.TryGetValue(side,out var td)||td?.Slots==null)continue;
+            byte i=0;
+            foreach(var s in td.Slots)
+            {
+                if(s!=null&&s.Status==LobbySlotStatus.OccupiedByBot&&!seen.Add(s.BotNameIdx))
+                {
+                    byte name=FreeBotName(l);
+                    l.ChangeSlotStatus(side,i,LobbySlotStatus.OccupiedByBot,0,name);
+                    if(renames++<6)Say($"bot renamed: {side} slot {i} name {s.BotNameIdx} -> {name} (name already used)");
+                    return;
+                }
+                i++;
+            }
+        }
+    }
     static byte FreeBotName(NetworkLobbyService l)
     {
         var used=new HashSet<byte>();

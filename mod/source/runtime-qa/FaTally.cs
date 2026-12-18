@@ -21,7 +21,7 @@ namespace FreedomArrow;
 
 internal static class FaTally
 {
-    sealed class P { public float Kills, Losses; public int UnitsKilled, UnitsLost; public TeamSide Side; public string Name = ""; }
+    internal sealed class P { public float Kills, Losses; public int UnitsKilled, UnitsLost; public TeamSide Side; public string Name = ""; public bool Bot; public int Uid; }
     static readonly Dictionary<int, P> players = new();
     static readonly HashSet<long> seen = new();
     static IntPtr session; static bool on, failed; static float nextReport; static int deathLogs;
@@ -49,11 +49,12 @@ internal static class FaTally
         {
             GameServices.TryGetService<ScenarioController>(out var sc, false);
             var s = sc?._gameSession;
-            if (s == null) { if (session != IntPtr.Zero) { players.Clear(); seen.Clear(); session = IntPtr.Zero; on = false; } return; }
+            if (s == null) return;   // the last match's numbers stay for the end screen (BotRows.EndTick) until the next match starts
             if (s.Pointer != session)
             {
                 players.Clear(); seen.Clear(); session = s.Pointer; nextReport = Time.unscaledTime + 60f;
                 on = VsAiLobby.IsTwin(sc.ScenarioData?.FileName ?? "");
+                if (on) { LocalSide = s.CurrentPlayer?.TeamSide ?? TeamSide.Alpha; foreach (var kv in s._players) if (kv.Value != null) Get(kv.Value); }
                 if (on) Log($"vs AI match: counting kills and losses from the game's death records, {s._players.Count} players");
             }
             if (on && Time.unscaledTime >= nextReport)
@@ -87,7 +88,7 @@ internal static class FaTally
     static P Get(PlayerInfo pi)
     {
         if (!players.TryGetValue(pi.UID, out var p)) players[pi.UID] = p = new P();
-        p.Side = pi.TeamSide; p.Name = pi.PlayerName ?? ""; return p;
+        p.Side = pi.TeamSide; p.Name = pi.PlayerName ?? ""; p.Bot = pi.IsBot; p.Uid = pi.UID; return p;
     }
     static void Fail(Exception e) { if (failed) return; failed = true; MelonLogger.Error("FA_TALLY ERROR (tally off for this session): " + e); }
 
@@ -99,6 +100,8 @@ internal static class FaTally
         kills = p.Kills; losses = p.Losses; return true;
     }
     internal static bool Active => on && !failed;
+    internal static TeamSide LocalSide = TeamSide.Alpha;
+    internal static IEnumerable<P> Players => players.Values;
 
     internal static bool Losses(int uid, out float losses, out int units)
     {

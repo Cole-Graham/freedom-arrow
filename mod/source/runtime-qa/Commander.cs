@@ -61,6 +61,7 @@ internal static class Commander
         public readonly Dictionary<int, Role> Units = new(); public readonly List<TaskForce> Forces = new();
         public float NextBuy, NextOrder, NextReport; public int Buys, Orders, Spent; public NodeSpawnMultiUnits Sink; public Role PendingRole;
         public bool SawEnemyArty; public float LastCounterBattery = -999f;
+        public Card Next; public readonly Dictionary<int, float> Value = new(); public int SpawnTurn; public int PendingCost;
     }
 
     static ScenarioController sc; static IntPtr scPtr; static float loadedAt; static bool active;
@@ -68,6 +69,19 @@ internal static class Commander
     static readonly System.Random rng = new();
 
     static ObjectiveZoneScript[] zones;
+    static string zoneMap; static readonly Dictionary<int, int> zoneValues = new();
+    static int ZoneValue(ObjectiveZoneScript z)
+    {
+        string map = Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? "";
+        if (map != zoneMap) { zoneValues.Clear(); zoneMap = map; }
+        int uid = z.Data.UID;
+        if (!zoneValues.TryGetValue(uid, out int v))
+        {
+            try { v = FreedomArrow.Conquest.Prototype.ZoneWeight(map, uid); } catch { v = 2; }
+            zoneValues[uid] = v; if (zoneValues.Count <= 15) Log($"zone {z.Data.HUDText}: {v} points ('{map}')");
+        }
+        return v;
+    }
     internal static bool Plays(int uid) => active && bots.Any(b => b.Uid == uid);
     // Losses and kills: FaTally.cs (every player, every PC). The OnUnitDeath kill credit that was here never ran online (dev.9 test) and is gone.
     internal static void Tick()
@@ -221,7 +235,7 @@ internal static class Commander
             var got = b.Sink.Units.GetList?.TryCast<Il2CppSystem.Collections.Generic.List<int>>();
             if (got != null && got.Count > 0)
             {
-                var tf = new TaskForce { Support = b.PendingRole is Role.Arty or Role.AA, Kind = b.PendingRole };
+                var tf = new TaskForce { Support = b.PendingRole is Role.Arty or Role.AA, Kind = b.PendingRole, StageAt = Time.unscaledTime };
                 if (b.PendingRole == Role.AirAssault)
                 {   // riders = the new units in this bot's cargo group; the rest is the helicopter
                     var cq = new CountUnitsData { WithPlayerUID = b.Uid, WithGroup = "FACMDC" + b.Uid, CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None, IncludeCargo = true, IncludeHidden = true };
@@ -229,13 +243,13 @@ internal static class Commander
                     foreach (var u in got) if (cargo.Contains(u)) tf.Riders.Add(u);
                 }
                 if (b.PendingRole == Role.Arty) Autofire(bus, b, got);
-                foreach (var u in got) { if (tf.Riders.Contains(u)) { b.Units[u] = Role.Inf; continue; } b.Units[u] = b.PendingRole; tf.Units.Add(u); }
+                foreach (var u in got) { b.Value[u] = b.PendingCost / (float)got.Count; if (tf.Riders.Contains(u)) { b.Units[u] = Role.Inf; continue; } b.Units[u] = b.PendingRole; tf.Units.Add(u); }
                 b.Forces.Add(tf); b.Sink = null;
             }
         }
         foreach (var u in b.Units.Keys.ToList()) if (!live.Contains(u))
             {   // lost or sold (FaTally counts the loss)
-                b.Units.Remove(u);
+                b.Units.Remove(u); b.Value.Remove(u);
             }
         foreach (var tf in b.Forces) tf.Units.RemoveAll(u => !b.Units.ContainsKey(u));
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.AirAssault && f.Units.Count == 0).ToList())
@@ -313,22 +327,26 @@ internal static class Commander
                   ?? b.Cards.Where(c => c.R == Role.Air && c.Cost <= money).OrderBy(c => c.Cost).FirstOrDefault();
             if (cb != null) { Log($"bot {b.Uid}: enemy artillery seen, buying a strike plane ({cb.U.Name}) for counter-battery"); Spawn(bus, b, cb); return; }
         }
-        var have = new Dictionary<Role, float>(); float total = 1;
-        foreach (var kv in b.Units) { var c = b.Cards.FirstOrDefault(x => x.R == kv.Value); float v = c?.Cost ?? 50; have[kv.Value] = have.GetValueOrDefault(kv.Value) + v; total += v; }
-        foreach (var role in Mix.Keys.OrderByDescending(r => Mix[r] - have.GetValueOrDefault(r) / total))
+        // dev.10 test ("bots on my team didn't seem to ever want to buy any tanks"; one bot ended with 55 AT units, another with 36
+        // helicopters): the bot spent each income tick on whatever it could afford. Now it picks the role furthest under its share of the
+        // value of its living units, picks one card of that role, and saves up until it can pay for it.
+        if (b.Next == null || !b.Cards.Contains(b.Next))
         {
-            var options = b.Cards.Where(c => c.R == role && c.Cost <= money).ToList();
-            if (options.Count == 0) continue;
-            var card = options[rng.Next(options.Count)];
-            Spawn(bus, b, card); return;
+            var have = new Dictionary<Role, float>(); float total = 1;
+            foreach (var kv in b.Units) { float v = b.Value.GetValueOrDefault(kv.Key, 50f); have[kv.Value] = have.GetValueOrDefault(kv.Value) + v; total += v; }
+            var role = Mix.Keys.Where(r => b.Cards.Any(c => c.R == r)).OrderByDescending(r => Mix[r] - have.GetValueOrDefault(r) / total).FirstOrDefault();
+            var options = b.Cards.Where(c => c.R == role).ToList(); if (options.Count == 0) return;
+            b.Next = options[rng.Next(options.Count)];
         }
+        if (b.Next.Cost > money) return;   // saving up
+        var card = b.Next; b.Next = null; Spawn(bus, b, card);
     }
     static void Spawn(EcsEventBus bus, Bot b, Card card)
     {
         var unit = Make(card.U.Id, card.U.CategoryType);
         if (card.T != null) { var t = Make(card.T.Id, card.T.CategoryType); t.Cargo.Slots.Add(unit); unit = t; }
         var list = new Il2CppSystem.Collections.Generic.List<UnitModData>(); list.Add(unit);
-        b.Sink = new NodeSpawnMultiUnits(); b.Sink.Units = new Il2CppBrokenArrow.ScriptEngine.Editor.Properties.UnitObject(0); b.Sink.Assign = false; b.PendingRole = card.R;
+        b.Sink = new NodeSpawnMultiUnits(); b.Sink.Units = new Il2CppBrokenArrow.ScriptEngine.Editor.Properties.UnitObject(0); b.Sink.Assign = false; b.PendingRole = card.R; b.PendingCost = card.Cost;
         b.SpawnPoint = PickSpawn(b, card.R);
         var data = new SpawnMultipleUnitsData { UnitsToSpawn = list, OwnerPlayerUID = b.Uid, SpawnPointUID = b.SpawnPoint, UnitGroup = "FACMD" + b.Uid, CargoUnitGroup = "FACMDC" + b.Uid, IsPartOfDeck = false, Spawned = Sink(b.Sink) };
         bus.Gameplay.SpawnMultiUnits.Invoke(data);
@@ -358,7 +376,11 @@ internal static class Commander
             bool ours = z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid;
             float d = Vector3.Distance(z.transform.position, b.Spawn) / 1000f;
             float threat = groups.Where(g => Vector3.Distance(g.at, z.transform.position) < 900f).Sum(g => g.cost) / 300f;   // by value (vanilla group cost), not count
-            return ours ? (threat > 0 ? 6f - d * 0.5f : -10f) : 10f - d * 1.2f + (z.CapturedBy == null ? 1f : 0f);
+            // FA zone points (Lateralus 17 Dec: value the higher point zones "a little more" but don't ignore the lower ones; the high ones are
+            // usually deeper in enemy lines and harder to take): +0.6 per point above 2 (8 -> +3.6, 4 -> +1.2), against -1.2 per km from our
+            // spawn and -1 per 300 points of enemy groups near the zone.
+            float value = 0.6f * (ZoneValue(z) - 2);
+            return ours ? (threat > 0 ? 6f - d * 0.5f + value : -10f) : 10f - d * 1.2f + value - threat + (z.CapturedBy == null ? 1f : 0f);
         }
         var ranked = zones.Where(z => z.Data != null).OrderByDescending(Score).ToList();
         if (ranked.Count == 0) return;
@@ -424,6 +446,9 @@ internal static class Commander
         {
             var ids = Ints(tf.Units); float fuel = 100f; bool empty = false;
             try { fuel = bus.Gameplay.GetUnitsFuel.Invoke(ids).Item1; } catch { }
+            // dev.10 test: a new plane read -11,155,000,000 and every plane was sold (and lost) right after spawning. A reading outside 0-100,
+            // or a plane bought less than 90 s ago, is not a low-fuel signal.
+            if (fuel < 0f || fuel > 100f || now - tf.StageAt < 90f) fuel = 100f;
             try { empty = bus.Gameplay.GetUnitsAmmo.Invoke(ids, new AmmoFilterData { Type = NodeAmmoType.Any, SpecificAmmoNameFilter = "" }).MainWeaponEmpty; } catch { }
             if (fuel >= 30f && !empty) continue;
             tf.Home = true;
@@ -564,8 +589,9 @@ internal static class Commander
     {
         var list = r == Role.Air ? b.PlaneSpawns : r is Role.Heli or Role.AirAssault ? b.HeliSpawns : b.Spawns;
         if (r is Role.Air or Role.Heli or Role.AirAssault) return list[rng.Next(list.Count)].uid;
-        var near = b.Spawns.OrderBy(s => Vector3.Distance(s.pos, b.Goal)).Take(2).ToList();   // the nearest to the goal, sometimes the second
-        return near[near.Count > 1 && rng.NextDouble() < 0.3 ? 1 : 0].uid;
+        // dev.10 test: "they don't seem to use all ground spawns evenly" (bots of a team used 2 of their 3-4 points). Every ground spawn of the
+        // team in turn; each bot starts at a different one.
+        return b.Spawns[(b.SpawnTurn++ + b.Index) % b.Spawns.Count].uid;
     }
     static int SpawnPointFor(int teamUid, out Vector3 pos)
     {
