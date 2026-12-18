@@ -71,6 +71,7 @@ internal sealed class CommanderProbe
             if (s.Pointer == scPtr) return;               // same battle, already finished or stopped
             sc = s; scPtr = s.Pointer; seenAt = now; step = 0; stopped = false; orderedUnits.Clear(); botUid = humanUid = -1;
             Log($"scenario loaded: {sc.ScenarioData?.FileName}; IsBotAIEnabledInScenario={AiConfig.IsBotAIEnabledInScenario}");
+            if (FreedomArrow.VsAiLobby.IsTwin(sc.ScenarioData?.FileName ?? "")) { Log("vs AI map: the FA Commander plays the bots; probe off for this battle"); stopped = true; return; }   // dev.9 test: a leftover flag ran it beside the Commander
             if (Environment.GetEnvironmentVariable("FA_PROBE_BOTAI") == "1" || System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FAProbe-botai.flag")))
             { AiConfig.IsBotAIEnabledInScenario = true; Log("P3 test: IsBotAIEnabledInScenario set to true at scenario load"); }
         }
