@@ -35,7 +35,7 @@ static class MenuNav
     public static void Install(HarmonyLib.Harmony h)
     {
         FaPage.Install(h);
-        ModLobbiesPage.Install();
+        ModLobbiesPage.Install(h);
         var init=AccessTools.Method(typeof(PlayTab),nameof(PlayTab.Initialize));
         if(init!=null)h.Patch(init,postfix:new HarmonyMethod(typeof(MenuNav),nameof(PlayTabReady)));
         Health("multiplayer_card",init!=null,init!=null?"PlayTab.Initialize hooked; the card is rewired when the Play tab is built":"PlayTab.Initialize not found");
