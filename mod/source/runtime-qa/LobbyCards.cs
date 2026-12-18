@@ -188,7 +188,10 @@ static partial class RankedMenu
         catch{}
         c.Obs=obs;
         if(obs)ObsStyle(p,rt,c);else Style(p,rt);
-        Fill(p,c,ci);
+        // ratings, ranks and the pill row: every 0.25 s pass, and in the per-frame pass only when the game has just refilled the card (new
+        // epaulet -> State cleared), so an FA rank is put back the same frame. The per-frame pass is otherwise layout checks only (Lateralus
+        // 17 Dec: "Read the ratings and the level number every 0.25 s, as before, and keep only the layout check every frame")
+        if(!cardFrame||c.State.Length==0)Fill(p,c,ci);
         if(!obs&&!cardFrame&&(ci.TeamSide==TeamSide.Alpha||ci.TeamSide==TeamSide.Bravo))DeckGuard(p,ci);
     }
     static bool InSlot(Transform t){for(;t!=null;t=t.parent)if(t.GetComponent<LobbySlotView>()!=null)return true;return false;}
@@ -246,8 +249,12 @@ static partial class RankedMenu
         {   // "LV 41" in one grey (the game writes "lvl 41" with a coloured "lvl"); placed after the rank name (Fill)
             if(lv.alignment!=TextAlignmentOptions.MidlineLeft){lv.alignment=TextAlignmentOptions.MidlineLeft;lv.fontSize=12f;}
             if(lv.richText)lv.richText=false;if(lv.color!=CardGrey)lv.color=CardGrey;
-            var digits=new string(System.Text.RegularExpressions.Regex.Replace(lv.text??"","<[^>]*>","").Where(char.IsDigit).ToArray());   /* dev.5: the colour tag's hex digits gave "LV 44241" */var want=digits.Length>0?"LV "+digits:lv.text;
-            if(lv.text!=want)lv.SetText(want);
+            var lt=lv.text??"";
+            if(!lt.StartsWith("LV ",StringComparison.Ordinal))   // rewritten only when the game has put its own text back (no regex every frame)
+            {
+                var digits=new string(System.Text.RegularExpressions.Regex.Replace(lt,"<[^>]*>","").Where(char.IsDigit).ToArray());   /* dev.5: the colour tag's hex digits gave "LV 44241" */
+                if(digits.Length>0)lv.SetText("LV "+digits);
+            }
         }
         if(p._epaulet!=null){Place(Rt(p._epaulet),TL,TL,new(0.5f,1f),new(ColX+ColW/2f,-7),new(40,46));p._epaulet.preserveAspect=true;}
         if(p._epauletLevel!=null&&p._epauletLevel.gameObject.activeSelf)p._epauletLevel.gameObject.SetActive(false);   // no level pips (Lateralus)
