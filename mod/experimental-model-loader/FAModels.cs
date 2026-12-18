@@ -8,7 +8,7 @@ using Il2CppBrokenArrow.DataBase.Models;
 using System.Text.Json;
 using Il2CppBrokenArrow.Shared.Ecs.MemoryController;
 
-[assembly: MelonInfo(typeof(FAModels.Mod), "FAModels", "0.3.57", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FAModels.Mod), "FAModels", "0.3.58", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 namespace FAModels;
 
@@ -195,6 +195,27 @@ public partial class Mod : MelonMod
         return dead != null && dead.activeInHierarchy;
     }
     static readonly Dictionary<int, float> famRenderersT = new();
+    // 0.3.58 (Lateralus 18 Dec 2026 "go", China transport FPS): native models (FANative) put every FA part in the game's own detail levels
+    // (BaLodGroup), which switch parts on and off by distance. Syncing those parts to the stand-ins switched all three levels on every 0.2 s:
+    // 60 ZBD-05s drew 121 of 127 renderers at the far level (probe 18 Dec, work/lod-1218). Parts in a game level are now left to the game,
+    // except when the unit dies (our model still goes). Parts outside the game's levels (FAModels-built models, loadout variants) sync as before.
+    static readonly Dictionary<int, MeshRenderer[]> famManaged = new();
+    static int lodSplitLogs;
+    static HashSet<int> GameLevelRenderers(GameObject root, out bool pending)
+    {
+        pending = false; var set = new HashSet<int>();
+        var g = root.GetComponentInParent<Il2CppBrokenArrow.Lods.BaLodGroup>(true) ?? root.GetComponentInChildren<Il2CppBrokenArrow.Lods.BaLodGroup>(true);
+        if (g == null) return set;
+        var lods = g._lods;
+        if (lods == null) { pending = true; return set; }
+        foreach (var l in lods)
+        {
+            if (l == null) continue;
+            if (l.BaseRenderers != null) foreach (var r in l.BaseRenderers) if (r != null) set.Add(r.GetInstanceID());
+            if (l.OptionalRenderers != null) foreach (var r in l.OptionalRenderers) if (r != null) set.Add(r.GetInstanceID());
+        }
+        return set;
+    }
     static void SyncVisibility()
     {
         // 0.3.34 (5v5 detail log: "visibility sync" 16+ ms frames): units spawned together refreshed their renderer lists in the same check,
@@ -211,11 +232,11 @@ public partial class Mod : MelonMod
             syncIdx++;
             int k = root.GetInstanceID();
             if (!origs.TryGetValue(k, out var os) || os.Count == 0) continue;
-            bool vis = false;
+            bool vis = false, dead = false;
             foreach (var o in os) if (o != null && o.enabled && o.gameObject.activeInHierarchy) { vis = true; break; }
             // 0.3.29 (Osama 15 Nov: "clean model dead, we should just remove it so there's no wreck"): when the game switches the unit
             // to its dead model (AnimationHub.DeadModel active), our model goes too. The vanilla wreck stays hidden, so nothing remains.
-            if (vis && IsDead(root, k)) { vis = false; if (deadLogged.Add(k)) MelonLogger.Msg($"FAMODELS {unit}: destroyed, model removed (no wreck)"); }
+            if (IsDead(root, k)) { vis = false; dead = true; if (deadLogged.Add(k)) MelonLogger.Msg($"FAMODELS {unit}: destroyed, model removed (no wreck)"); }
             // 0.3.31: the renderer list is refreshed every 15 s (was: every 5 s, plus a native null check of every renderer every 0.2 s).
             if (!famRenderers.TryGetValue(k, out var rs) || (refreshes < 2 && Time.realtimeSinceStartup - famRenderersT.GetValueOrDefault(k) > 15f))
             {
@@ -223,11 +244,19 @@ public partial class Mod : MelonMod
                 var list = new List<MeshRenderer>();var h = root.transform.Find("FAM_holder");
                 if (h != null) list.AddRange(h.GetComponentsInChildren<MeshRenderer>(true));
                 foreach (var t in root.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("FAM_") && t.name != "FAM_holder" && t.parent != h) list.AddRange(t.GetComponentsInChildren<MeshRenderer>(true));
-                famRenderers[k] = rs = list.Distinct().ToArray(); famRenderersT[k] = Time.realtimeSinceStartup;
+                var game = GameLevelRenderers(root, out bool pending);
+                if (pending) continue;   // the game has not built its levels yet: check again on the next pass
+                var all = list.Distinct().ToArray();
+                famRenderers[k] = rs = all.Where(r => !game.Contains(r.GetInstanceID())).ToArray();
+                famManaged[k] = all.Where(r => game.Contains(r.GetInstanceID())).ToArray();
+                famRenderersT[k] = Time.realtimeSinceStartup;
+                if (famManaged[k].Length > 0 && lodSplitLogs++ < 5)
+                    MelonLogger.Msg($"FAMODELS {unit}: {famManaged[k].Length} part(s) left to the game's detail levels, {rs.Length} synced to the stand-ins");
             }
             foreach (var fr in rs) if (fr != null && fr.enabled != vis) fr.enabled = vis;
+            if (dead && famManaged.TryGetValue(k, out var gm)) foreach (var fr in gm) if (fr != null && fr.enabled) fr.enabled = false;
         }
-        if (famRenderers.Count > 2000) { famRenderers.Clear(); famRenderersT.Clear(); hubs.Clear(); }
+        if (famRenderers.Count > 2000) { famRenderers.Clear(); famRenderersT.Clear(); famManaged.Clear(); hubs.Clear(); }
     }
     static float syncT, yawT; static int syncIdx;
     static readonly Dictionary<int, float> lastYaw = new(), lastTurn = new(), lastMove = new();
