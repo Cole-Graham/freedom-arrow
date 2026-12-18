@@ -84,6 +84,7 @@ internal static class Commander
                 if (VsAiLobby.LaunchAt < 0 || Time.unscaledTime - VsAiLobby.LaunchAt > 900f || VsAiLobby.LaunchBots.Count == 0)
                 { Log($"'{map}': this PC did not host the Player vs. AI lobby (or it kept no bots); the host's commander plays the bots"); return; }
                 active = true; AiConfig.IsBotAIEnabledInScenario = true;   // the engine groups detected enemies only with this on (Phase 0, run 5)
+                LogAiConfig();
                 Log($"'{map}': commander on for lobby bots [{string.Join(", ", VsAiLobby.LaunchBots)}]");
             }
             if (!active) return;
@@ -252,6 +253,29 @@ internal static class Commander
         var ids = b.Units.Where(kv => kv.Value == Role.Arty).Select(kv => kv.Key).ToList(); if (ids.Count == 0) return "-";
         try { var a = bus.Gameplay.GetUnitsAmmo.Invoke(Ints(ids), new AmmoFilterData { Type = NodeAmmoType.AnyArtilleryAmmo, SpecificAmmoNameFilter = "" }); return $"{a.AmmoCostPercents}% of {ids.Count}"; }
         catch { return "?"; }
+    }
+
+    // Vanilla AI tuning (AiConfig in GameConfig), logged once per vs AI match. The values sit in the 6.7 GB data.unity3d, which we never load
+    // whole on the deck; reading them in the game is free (Lateralus 17 Dec: "Reading vanilla's AI tuning values ... investigate this thoroughly").
+    static bool aiConfigLogged;
+    static void LogAiConfig()
+    {
+        if (aiConfigLogged) return; aiConfigLogged = true;
+        try
+        {
+            var c = Il2CppBrokenArrow.Client.Ecs.Configs.GameConfig.Instance?.AiConfig; if (c == null) { Log("AiConfig: not found"); return; }
+            string P(AiTargetingPreset p) { var bl = new List<string>(); try { if (p.TargetsBlacklist != null) foreach (var r in p.TargetsBlacklist) bl.Add(r.ToString()); } catch { } return $"cooldown {p.CooldownTime}, min group cost {p.MinGroupCost}, duration {p.PrefferedDuration}, ignore [{string.Join(",", bl)}]"; }
+            Log($"AiConfig: groups: create cost {c.GroupCreationCost}, disband cost {c.GroupDisbandCost}, max distance {c.GroupingMaxDistance}; counter-battery target life {c.CBTargetsLifeTime}; artillery: escape chance {c.AfterFireEscapeChance}, escape radius {c.AfterFireEscapeRadius}, counter-battery chance {c.ChanceFireCounterBattery}");
+            Log("AiConfig targeting default: " + P(c.TargetingDefaultPreset));
+            try { foreach (var kv in c.TargetingPresetOverrides) Log($"AiConfig targeting {kv.Key}: {P(kv.Value)}"); } catch (Exception e) { Log("AiConfig targeting overrides not readable: " + e.Message); }
+            try
+            {
+                var ps = new List<string>(); if (c.AiProfilePresets != null) foreach (var p in c.AiProfilePresets) if (p != null) ps.Add($"{p.TechName}={p.Country}:{p.Spec1Id}+{p.Spec2Id}");
+                Log($"AiConfig bot profiles ({ps.Count}): {string.Join("; ", ps)}");
+            }
+            catch (Exception e) { Log("AiConfig profiles not readable: " + e.Message); }
+        }
+        catch (Exception e) { Log("AiConfig not readable: " + e.Message); }
     }
 
     // ---- buying ----
