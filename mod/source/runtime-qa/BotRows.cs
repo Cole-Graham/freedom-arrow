@@ -37,7 +37,8 @@ internal static class BotRows
                 var box = friendly ? panel._friendlyPlayersContainer : panel._enemyPlayersContainer;
                 if (box == null) continue;
                 string name = $"{CloneName}_{p.UID}";
-                if (box.Find(name) != null) continue;
+                var have = box.Find(name);
+                if (have != null) { Numbers(have.GetComponent<PlayerLine>(), p.UID); continue; }
                 var template = Template(friendly) ?? Template(!friendly); if (template == null) return;   // no real row yet (rows come in async)
                 var go = UnityEngine.Object.Instantiate(template.gameObject, box, false); go.name = name; go.transform.SetAsLastSibling();
                 Fill(go, p);
@@ -62,6 +63,14 @@ internal static class BotRows
         return null;
     }
 
+    // kills / losses by value, as the game shows a player's (from this PC's FA Commander, so on the host's PC; other PCs show dashes)
+    static void Numbers(PlayerLine line, int uid)
+    {
+        if (line == null || !Commander.Stats(uid, out var k, out var l)) return;
+        if (line._kills != null) line._kills.text = k.ToString("0");
+        if (line._deaths != null) line._deaths.text = l.ToString("0");
+        if (line._kd != null) line._kd.text = l > 0 ? (k / l).ToString("0.00") : k > 0 ? "∞" : "–";
+    }
     static void Fill(GameObject go, Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo p)
     {
         var line = go.GetComponent<PlayerLine>();
@@ -74,6 +83,7 @@ internal static class BotRows
             foreach (var g in new[] { line._toolsContent, line._addFriendPlayer, line._statusObj, line._awardsContainer, line._deserterContainer, line._kdStar })
                 if (g != null) g.SetActive(false);
             foreach (var t in new[] { line._zones, line._kills, line._deaths, line._kd, line._score }) if (t != null) t.text = "–";
+            Numbers(line, p.UID);
             if (line._localPlayerBackground != null) line._localPlayerBackground.enabled = false;
             if (line._nonLocalPlayerBackground != null) line._nonLocalPlayerBackground.enabled = true;
         }

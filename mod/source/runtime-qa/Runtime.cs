@@ -396,6 +396,7 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MATCHMAKING_FAILED: "+e.Message); }
         try { ThirdPartyGuard.NameArrowQueue(HarmonyInstance,PackageVersion); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MATCHMAKING_FAILED: names "+e.Message); }
+        try { Commander.Install(HarmonyInstance); } catch (Exception e) { MelonLogger.Warning("FA_COMMANDER install: " + e.Message); }   // Lateralus 17 Dec: bot kills tracked like players'
         try { MenuNav.Install(HarmonyInstance); }   // Lateralus 2 Dec 2026: menu overhaul (router, native Mod Lobbies page, health, walk test); replaces MultiplayerToModLobbies
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MENU_FAILED: "+e.Message); }
         try { ArsenalOnlySpecs.Install(HarmonyInstance); }   // 0.9.4 (Osama 21 Nov 2026): Blue Dragon in the Arsenal only, not in deck creation

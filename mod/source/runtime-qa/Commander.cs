@@ -52,6 +52,8 @@ internal static class Commander
     {
         public PlayerInfo P; public int Uid, TeamUid; public string Side = ""; public int Country; public string Deck = "";
         public readonly List<Card> Cards = new(); public Vector3 Spawn; public int SpawnPoint;
+        public readonly List<(int uid, Vector3 pos)> Spawns = new(); public int Index; public Vector3 Goal;
+        public readonly Dictionary<int, int> UnitCost = new(); public int PendingCost; public float Kills, Losses; public int UnitsLost;
         public readonly Dictionary<int, Role> Units = new(); public readonly List<TaskForce> Forces = new();
         public float NextBuy, NextOrder, NextReport; public int Buys, Orders, Spent; public NodeSpawnMultiUnits Sink; public Role PendingRole;
     }
@@ -61,6 +63,37 @@ internal static class Commander
     static readonly System.Random rng = new();
 
     internal static bool Plays(int uid) => active && bots.Any(b => b.Uid == uid);
+    // Kills and losses by value, like a player's DestructionScore / LossesScore on the Tab list. Losses: the bot's units that are gone (census).
+    // Kills: StatisticService.OnUnitDeath(killer, victim, cost), the call the game makes for every kill it scores on this PC (KdIncome.cs uses it
+    // too); a kill whose killer is one of this PC's bots is credited to it. Logged: the first 5 kill calls seen, so the online case can be checked.
+    internal static bool Stats(int uid, out float kills, out float losses)
+    {
+        kills = losses = 0; var b = active ? bots.FirstOrDefault(x => x.Uid == uid) : null; if (b == null) return false;
+        kills = b.Kills; losses = b.Losses; return true;
+    }
+    internal static void Install(HarmonyLib.Harmony h)
+    {
+        try
+        {
+            var m = HarmonyLib.AccessTools.Method(typeof(Il2CppBrokenArrow.Client.Ecs.Statistic.StatisticService), "OnUnitDeath");
+            if (m == null) { Log("StatisticService.OnUnitDeath not found: bot kills are not counted (losses still are)"); return; }
+            h.Patch(m, postfix: new HarmonyLib.HarmonyMethod(typeof(Commander), nameof(OnUnitDeath)));
+            Log("installed: postfix on StatisticService.OnUnitDeath (bot kill credit; runs for every kill this PC scores, does nothing unless the commander plays bots)");
+        }
+        catch (Exception e) { Log("kill credit not installed: " + e.Message); }
+    }
+    static int killLogs;
+    internal static void OnUnitDeath(int killerId, int victimId, int unitCost)
+    {
+        if (!active) return;
+        try
+        {
+            var b = bots.FirstOrDefault(x => x.Uid == killerId || x.P.NetID == killerId);
+            if (killLogs++ < 5) Log($"kill seen: killer {killerId} victim {victimId} cost {unitCost}{(b != null ? $" -> bot {b.Uid}" : "")}");
+            if (b != null) b.Kills += unitCost;
+        }
+        catch (Exception e) { Err("kill", e); }
+    }
     internal static void Tick()
     {
         try
@@ -114,10 +147,10 @@ internal static class Commander
             var b = new Bot { P = p, Uid = p.UID, TeamUid = p.TeamUid, Side = side };
             b.Country = side == (me?.TeamSide.ToString() ?? "Alpha") ? hostCountry : Opponent(hostCountry);
             BuildDeck(db, b);
-            b.SpawnPoint = SpawnPointFor(b.TeamUid, out b.Spawn);
+            b.SpawnPoint = SpawnPointFor(b.TeamUid, out b.Spawn); SpawnPoints(b); b.Index = bots.Count(x => x.Side == side); b.Goal = b.Spawn;
             float t = Time.unscaledTime; b.NextBuy = t + 1f + bots.Count; b.NextOrder = t + 4f + bots.Count; b.NextReport = t + 60f;
             bots.Add(b);
-            Log($"bot {p.PlayerName} uid {p.UID} {side}: country {b.Country}, deck '{b.Deck}' {b.Cards.Count} cards, spawn point {b.SpawnPoint} at {b.Spawn}");
+            Log($"bot {p.PlayerName} uid {p.UID} {side}: country {b.Country}, deck '{b.Deck}' {b.Cards.Count} cards, {b.Spawns.Count} ground spawn points of its team");
         }
         if (bots.Count == 0) { Log("none of the host's lobby bots is a bot player in this match; commander off"); active = false; }
     }
@@ -179,11 +212,14 @@ internal static class Commander
             if (got != null && got.Count > 0)
             {
                 var tf = new TaskForce { Support = b.PendingRole is Role.Arty or Role.AA };
-                foreach (var u in got) { b.Units[u] = b.PendingRole; tf.Units.Add(u); }
+                foreach (var u in got) { b.Units[u] = b.PendingRole; tf.Units.Add(u); b.UnitCost[u] = Math.Max(1, b.PendingCost / Math.Max(1, got.Count)); }
                 b.Forces.Add(tf); b.Sink = null;
             }
         }
-        foreach (var u in b.Units.Keys.ToList()) if (!live.Contains(u)) b.Units.Remove(u);
+        foreach (var u in b.Units.Keys.ToList()) if (!live.Contains(u))
+            {   // lost (or sold): its value is the bot's loss, as the game counts a player's LossesScore (unit cost)
+                b.Units.Remove(u); b.Losses += b.UnitCost.GetValueOrDefault(u); b.UnitsLost++; b.UnitCost.Remove(u);
+            }
         foreach (var tf in b.Forces) tf.Units.RemoveAll(u => !b.Units.ContainsKey(u));
         b.Forces.RemoveAll(tf => tf.Units.Count == 0);
         // small forces of the same kind merge, so orders go to groups, not single units
@@ -212,12 +248,13 @@ internal static class Commander
         var unit = Make(card.U.Id, card.U.CategoryType);
         if (card.T != null) { var t = Make(card.T.Id, card.T.CategoryType); t.Cargo.Slots.Add(unit); unit = t; }
         var list = new Il2CppSystem.Collections.Generic.List<UnitModData>(); list.Add(unit);
-        b.Sink = new NodeSpawnMultiUnits(); b.Sink.Units = new Il2CppBrokenArrow.ScriptEngine.Editor.Properties.UnitObject(0); b.Sink.Assign = false; b.PendingRole = card.R;
+        b.Sink = new NodeSpawnMultiUnits(); b.Sink.Units = new Il2CppBrokenArrow.ScriptEngine.Editor.Properties.UnitObject(0); b.Sink.Assign = false; b.PendingRole = card.R; b.PendingCost = card.Cost;
+        b.SpawnPoint = PickSpawn(b);
         var data = new SpawnMultipleUnitsData { UnitsToSpawn = list, OwnerPlayerUID = b.Uid, SpawnPointUID = b.SpawnPoint, UnitGroup = "FACMD" + b.Uid, CargoUnitGroup = "FACMDC" + b.Uid, IsPartOfDeck = false, Spawned = Sink(b.Sink) };
         bus.Gameplay.SpawnMultiUnits.Invoke(data);
         bus.Gameplay.AddMoney.Invoke(b.Uid, -card.Cost);
         b.Buys++; b.Spent += card.Cost;
-        if (b.Buys <= 5) Log($"bot {b.Uid} bought {card.U.Name} ({card.R}, {card.Cost}){(card.T != null ? " in " + card.T.Name : "")}");
+        if (b.Buys <= 5) Log($"bot {b.Uid} bought {card.U.Name} ({card.R}, {card.Cost}){(card.T != null ? " in " + card.T.Name : "")} at spawn point {b.SpawnPoint}");
     }
     static UnitModData Make(int id, UnitCategoryType cat) => new UnitModData { UnitID = id, Category = cat, SkinId = 0, Items = new Il2CppSystem.Collections.Generic.List<ModDataItem>(), Cargo = new CargoData { Slots = new Il2CppSystem.Collections.Generic.List<UnitModData>() } };
     // The spawn service calls data.Spawned with no null check; the callback is the game's own NodeSpawnMultiUnits.OnSpawned on a spare node
@@ -249,7 +286,8 @@ internal static class Commander
         var line = b.Forces.Where(f => !f.Support).ToList();
         foreach (var tf in line)
         {
-            var target = ranked[Math.Min(k++ / 2, ranked.Count - 1)];   // two task forces per zone, then the next best
+            var target = ranked[(Math.Min(k++ / 2, ranked.Count - 1) + b.Index) % ranked.Count];   // two task forces per zone, then the next best; bot n of a team starts n zones down
+            if (k == 1) b.Goal = target.transform.position;
             bool owned = target.CapturedBy != null && target.CapturedBy.UID == b.TeamUid;
             if (tf.Zone == target.Data.UID && now - tf.OrderedAt < 45f) continue;
             tf.Zone = target.Data.UID; tf.OrderedAt = now;
@@ -286,6 +324,25 @@ internal static class Commander
     static Il2CppSystem.Collections.Generic.IReadOnlyList<int> Ints(List<int> xs)
     { var l = new Il2CppSystem.Collections.Generic.List<int>(); foreach (var x in xs) l.Add(x); return l.TryCast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(); }
 
+    // All the ground spawn points of the bot's team (the ones its players call units in at): a spawn point of the team whose limiter allows
+    // ground units (an empty limiter allows all). Lateralus 17 Dec: "use all the same spawns that players use".
+    static void SpawnPoints(Bot b)
+    {
+        foreach (var o in sc.ScenarioData._allObjects.Values)
+        {
+            if (o == null || o.OwnType != MEObjectTypeEnum.SpawnPoint) continue;
+            var sp = o.TryCast<SpawnPointData>(); if (sp == null || sp.Team == null || sp.Team.DataUID != b.TeamUid) continue;
+            bool ground = true;
+            try { var lim = sp.SpawnerLimiter; if (lim != null && lim.Count > 0) ground = lim.Contains(SpawnerTypeEnum.Ground); } catch { }
+            if (ground) b.Spawns.Add((o.UID, new Vector3(sp.Pos.X, sp.Pos.Y, sp.Pos.Z)));
+        }
+        if (b.Spawns.Count == 0) b.Spawns.Add((b.SpawnPoint, b.Spawn));
+    }
+    static int PickSpawn(Bot b)
+    {
+        var near = b.Spawns.OrderBy(s => Vector3.Distance(s.pos, b.Goal)).Take(2).ToList();   // the nearest to the goal, sometimes the second
+        return near[near.Count > 1 && rng.NextDouble() < 0.3 ? 1 : 0].uid;
+    }
     static int SpawnPointFor(int teamUid, out Vector3 pos)
     {
         int first = 0; pos = Vector3.zero;
@@ -303,6 +360,6 @@ internal static class Commander
     {
         int ownZones = zones?.Count(z => z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid) ?? 0;
         var roles = string.Join(" ", b.Units.Values.GroupBy(r => r).OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"));
-        Log($"bot {b.Uid} ({b.Side}): {b.Units.Count} units [{roles}], {b.Forces.Count} task forces, money {bus.Gameplay.GetMoney.Invoke(b.Uid):0}, spent {b.Spent} in {b.Buys} buys, zones held {ownZones}/{zones?.Length ?? 0}, enemy groups seen {EnemyGroups(b).Count}");
+        Log($"bot {b.Uid} ({b.Side}): {b.Units.Count} units [{roles}], {b.Forces.Count} task forces, money {bus.Gameplay.GetMoney.Invoke(b.Uid):0}, spent {b.Spent} in {b.Buys} buys, kills {b.Kills:0} / losses {b.Losses:0} ({b.UnitsLost} units), zones held {ownZones}/{zones?.Length ?? 0}, enemy groups seen {EnemyGroups(b).Count}");
     }
 }
