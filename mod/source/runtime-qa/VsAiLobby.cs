@@ -89,10 +89,22 @@ static class VsAiLobby
     static readonly HashSet<IntPtr> wired=new();
     static readonly List<Il2CppSystem.Action<GameObject,PointerEventData.InputButton>> keep=new();
     static float nextSlots;
+    // What the FA Commander needs at the start of the match (it runs only on the host of a Player vs. AI lobby): the bot slots the host kept
+    // ("Alpha|1", "Bravo|0", ...), read from the lobby every pass while the host is in it. Phantom bots (empty slots of the twin map) are not in it.
+    public static readonly HashSet<string> LaunchBots=new();public static string LaunchMap="";public static float LaunchAt=-1f;
+    static void Record(NetworkLobbyService l)
+    {
+        LaunchBots.Clear();
+        foreach(var side in new[]{TeamSide.Alpha,TeamSide.Bravo})
+            if(l.State?.Teams!=null&&l.State.Teams.TryGetValue(side,out var td)&&td?.Slots!=null)
+                for(int i=0;i<td.Slots.Length;i++)if(td.Slots[i]!=null&&td.Slots[i].Status==LobbySlotStatus.OccupiedByBot)LaunchBots.Add($"{side}|{i}");
+        LaunchMap=PollScenario();LaunchAt=Time.unscaledTime;
+    }
     static void Slots()
     {
         float now=Time.unscaledTime;if(now<nextSlots)return;nextSlots=now+0.2f;
         var l=Lobby();if(l==null||!l.IsHost)return;
+        try{Record(l);}catch(Exception e){Err("record",e);}
         foreach(var sv in UnityEngine.Object.FindObjectsOfType<LobbySlotView>())
         {
             if(sv==null||!sv.isActiveAndEnabled)continue;

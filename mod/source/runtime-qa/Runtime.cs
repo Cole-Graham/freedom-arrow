@@ -63,7 +63,7 @@ public class Runtime : MelonMod
     internal static bool InBattle;
     public override void OnUpdate()
     {
-        CrashHandler.Beat(); CrashHandler.Tick(); conquest?.OnUpdate(); try{CommanderProbe.Tick();}catch(Exception e){MelonLogger.Warning("FA_PROBE tick: "+e.Message);} MissilePerf.Tick(); AirStun.Tick(); MirrorSkin.Tick(); ChinaVoice.Tick(); LogUpload.Tick(); MemoryCleanup.Tick(); EscapeMenuExtras.Tick(); ObserverRuler.Tick();
+        CrashHandler.Beat(); CrashHandler.Tick(); conquest?.OnUpdate(); try{CommanderProbe.Tick();}catch(Exception e){MelonLogger.Warning("FA_PROBE tick: "+e.Message);} try{Commander.Tick();}catch(Exception e){MelonLogger.Warning("FA_COMMANDER tick: "+e.Message);} MissilePerf.Tick(); AirStun.Tick(); MirrorSkin.Tick(); ChinaVoice.Tick(); LogUpload.Tick(); MemoryCleanup.Tick(); EscapeMenuExtras.Tick(); ObserverRuler.Tick();
         if (InBattle) return;
         NullableHookGuard.Tick(HarmonyInstance.Id);
         MenuArt.Tick(); HangarIndoors.Tick(); DeckReorder.Tick(); DeckCodes.Tick(); HomeLinks.Tick(); MenuNav.Tick(); PartySizeWarning.Draw(); ModLobbyNoGroup.Draw(); RankedMenu.Tick(); WebsiteButton.Tick(); PartySizeWarning.Tick(); NationLayout.Tick(); LobbyFlags.Tick();   // map menu as in 0.9.7 (Osama 29 Nov 2026: "revert it to 9.7")
