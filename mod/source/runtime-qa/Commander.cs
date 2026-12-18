@@ -44,10 +44,10 @@ internal static class Commander
     enum Role { Armor, Ifv, Inf, AT, AA, Arty, Recon, Transport, Other }
     // share of spending per role (v1 doctrine: combined arms, ground only)
     static readonly Dictionary<Role, float> Mix = new() { [Role.Armor] = .26f, [Role.Ifv] = .18f, [Role.Inf] = .18f, [Role.AT] = .12f, [Role.AA] = .10f, [Role.Arty] = .09f, [Role.Recon] = .07f };
-    // dev.9 test: 9 bots x 40 units took the match from 98 to 28 fps (the mod itself ~3 ms a frame; the cost is the units). Each team's bots now
-    // share 100 units (4 bots: 25 each, 1 bot: 40), and buy every 5 s.
-    const int TeamUnits = 100, MaxPerBot = 40, MinPerBot = 12; const float BuyEvery = 5f, OrderEvery = 6f;
-    static int Cap(Bot b) => Math.Clamp(TeamUnits / Math.Max(1, bots.Count(x => x.Side == b.Side)), MinPerBot, MaxPerBot);
+    // 40 units a bot, as in dev.9. A shared team cap was tried after the dev.9 FPS drop and taken back (Lateralus 17 Dec: "We shouldn't have to
+    // limit the number of units... something else is dragging the performance down"); the measured mod cost is being fixed instead.
+    const int MaxPerBot = 40; const float BuyEvery = 5f, OrderEvery = 6f;
+    static int Cap(Bot b) => MaxPerBot;
 
     sealed class Card { public Units U; public Role R; public int Cost; public Units T; }
     sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; }
