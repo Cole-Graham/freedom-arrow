@@ -96,6 +96,7 @@ static class VsAiLobby
         foreach(var sv in UnityEngine.Object.FindObjectsOfType<LobbySlotView>())
         {
             if(sv==null||!sv.isActiveAndEnabled)continue;
+            if(sv.Status!=LobbySlotStatus.OccupiedByBot&&removeButtons.TryGetValue(sv.Pointer,out var x)&&x!=null&&!x.WasCollected&&x.activeSelf)x.SetActive(false);   // X only on bot slots
             if(sv.Status==LobbySlotStatus.Free&&sv.EmptySlot is {} es&&es.BotButton is {} add)
             {
                 if(!add.gameObject.activeSelf)add.gameObject.SetActive(true);
@@ -106,11 +107,18 @@ static class VsAiLobby
             else if(sv.Status==LobbySlotStatus.OccupiedByBot&&sv.BotSlot is {} bs)
             {
                 var side=sv.TeamSide;byte idx=sv.Index;
-                RemoveButton(bs,()=>RemoveBot(side,idx));
+                // dev.8 test: on a vs AI map the lobby fills every open slot with a bot by itself (the map's slots are bot slots). Only the
+                // bots the host adds stay: a bot the host did not add is taken out once per map and slot, so the lobby starts with none.
+                string key=$"{PollScenario()}|{side}|{idx}";
+                if(!added.Contains($"{side}|{idx}")&&cleared.Add(key)){RemoveBot(side,idx,"filled in by the lobby, not added by the host");continue;}
+                // dev.8 test: "sometimes the slot lock button doesn't disappear when a bot is added" - the empty-slot view stays on over the bot card
+                if(sv.EmptySlot is {} stale&&stale.gameObject.activeSelf)stale.gameObject.SetActive(false);
+                RemoveButton(sv,()=>RemoveBot(side,idx));
                 if(bs.KickButton is {} kick)Wire(kick,()=>RemoveBot(side,idx));
             }
         }
     }
+    static readonly HashSet<string> added=new(),cleared=new();
     // A slot view is reused when its state changes, so the click reads the slot's side and index when it fires.
     static readonly Dictionary<long,Action> act=new();
     static void Wire(Il2CppBrokenArrow.Client.Ecs.UI.BaseElements.UiButton b,Action a)
@@ -128,7 +136,7 @@ static class VsAiLobby
     // dev.7 test (Lateralus: "there is no way to remove a bot once they are added"): the bot card's own kick button stays hidden outside Skirmish
     // lobbies. The host gets an FA remove button (X) at the top right of the bot card; one per card, its click reads the slot when it fires.
     static readonly Dictionary<IntPtr,GameObject> removeButtons=new();
-    static void RemoveButton(TeamPanelBotSlot bs,Action a)
+    static void RemoveButton(LobbySlotView bs,Action a)
     {
         var root=bs.transform as RectTransform;if(root==null)return;
         if(removeButtons.TryGetValue(bs.Pointer,out var go)&&go!=null&&!go.WasCollected){act[go.GetInstanceID()]=a;if(!go.activeSelf)go.SetActive(true);go.transform.SetAsLastSibling();return;}
@@ -136,7 +144,7 @@ static class VsAiLobby
         try
         {
             var host=new GameObject("FA_RemoveBot");var hr=host.AddComponent<RectTransform>();hr.SetParent(root,false);
-            hr.anchorMin=hr.anchorMax=new Vector2(1,1);hr.pivot=new Vector2(1,1);hr.anchoredPosition=new Vector2(-6,-6);hr.sizeDelta=new Vector2(34,34);
+            hr.anchorMin=hr.anchorMax=new Vector2(1,1);hr.pivot=new Vector2(1,1);hr.anchoredPosition=new Vector2(-10,-10);hr.sizeDelta=new Vector2(34,34);hr.SetAsLastSibling();
             FaUi.Cur=hr;int key=host.GetInstanceID();act[key]=a;
             var bg=FaUi.Img(0,0,34,34,new Color(0.55f,0.08f,0.08f,0.85f),true);FaUi.Frm(0,0,34,34,new Color(1,0.4f,0.4f,0.9f));
             FaUi.Txt(0,0,34,34,"X",20,Color.white,true,Il2CppTMPro.TextAlignmentOptions.Center);
@@ -151,14 +159,15 @@ static class VsAiLobby
     {
         var l=Lobby();if(l==null||!l.IsHost)return;
         byte name=FreeBotName(l);
-        l.ChangeSlotStatus(side,idx,LobbySlotStatus.OccupiedByBot,0,name);
+        l.ChangeSlotStatus(side,idx,LobbySlotStatus.OccupiedByBot,0,name);added.Add($"{side}|{idx}");
         if(adds++<3)Say($"bot added: {side} slot {idx} (name {name})");
     }
-    static void RemoveBot(TeamSide side,byte idx)
+    static void RemoveBot(TeamSide side,byte idx)=>RemoveBot(side,idx,"host pressed X");
+    static void RemoveBot(TeamSide side,byte idx,string why)
     {
         var l=Lobby();if(l==null||!l.IsHost)return;
-        l.ChangeSlotStatus(side,idx,LobbySlotStatus.Free,0,0);
-        if(removes++<3)Say($"bot removed: {side} slot {idx}");
+        l.ChangeSlotStatus(side,idx,LobbySlotStatus.Free,0,0);added.Remove($"{side}|{idx}");
+        if(removes++<6)Say($"bot removed: {side} slot {idx} ({why})");
     }
     // a bot name index not used by another bot in this lobby (dev.7: every bot got name 0)
     static byte FreeBotName(NetworkLobbyService l)

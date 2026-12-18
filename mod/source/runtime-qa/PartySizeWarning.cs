@@ -112,10 +112,10 @@ static class PartySizeWarning
             string key=active+"|"+text[0];
             if(!FaUi.Alive(panel)||built!=key){built=key;Build();}
             if(!panel.gameObject.activeSelf)panel.gameObject.SetActive(true);
-            // over the Ready / Launch button (screen-space overlay: both positions are screen pixels)
+            // Lateralus 17 Dec 2026 (dev.8): the READY panel moved to the left column (LobbyFrame), and the warning followed it over the flags. It
+            // is now a compact bar in the top-centre strip of the screen, where the READY panel used to be (screen-space overlay, screen pixels).
             float sc=canvas.transform.localScale.x;
-            if(readyButton!=null&&!readyButton.WasCollected&&readyButton.gameObject.activeInHierarchy){var p=readyButton.position;panel.position=new Vector3(p.x,p.y+60*sc,0);}
-            else panel.position=new Vector3(Screen.width/2f,Screen.height-30*sc,0);
+            panel.position=new Vector3(Screen.width/2f,Screen.height-6*sc,0);
             var half=panel.sizeDelta.x*sc/2;var pos=panel.position;panel.position=new Vector3(Mathf.Clamp(pos.x,half+10,Screen.width-half-10),Mathf.Min(pos.y,Screen.height-8*sc),0);
         }
         catch(Exception e){failed=true;active=null;MelonLogger.Error("FREEDOM_ARROW_PARTY_SIZE_FAILED: warning off. "+e.Message);}
@@ -123,21 +123,22 @@ static class PartySizeWarning
     static void Build()
     {
         if(FaUi.Alive(panel))UnityEngine.Object.Destroy(panel.gameObject);
-        const float W=860,pad=16;
+        // compact bar (dev.8 request): title and text on the left, the dismiss button on the right, about 96 units tall
+        const float W=1000,H=96,pad=10,BW=230;
         var go=new GameObject("Panel");panel=go.AddComponent<RectTransform>();panel.SetParent(canvas.transform,false);
         panel.anchorMin=panel.anchorMax=new Vector2(0,0);panel.pivot=new Vector2(0.5f,1);
         FaUi.Cur=panel;
-        var title=FaUi.Txt(pad,pad,W-2*pad,48,text[0],34,Color.white,true,Il2CppTMPro.TextAlignmentOptions.Center);
-        title.enableAutoSizing=true;title.fontSizeMin=24;title.fontSizeMax=34;
-        var body=FaUi.Txt(pad,pad+56,W-2*pad,10,text[1],24,Color.white,false,Il2CppTMPro.TextAlignmentOptions.Top,true);
-        float hb=Mathf.Ceil(body.GetPreferredValues(text[1],W-2*pad,0).y);body.rectTransform.sizeDelta=new Vector2(W-2*pad,hb);
-        float y=pad+56+hb+12,H=y+46+pad;
         panel.sizeDelta=new Vector2(W,H);
-        // red border, solid red body (Osama 22 Nov 00:52), drawn under the text
-        var border=FaUi.Img(-5,-5,W+10,H+10,new Color(1f,0.42f,0.42f,1f));border.transform.SetAsFirstSibling();
-        var fill=FaUi.Img(0,0,W,H,new Color(0.70f,0.06f,0.08f,0.98f),true);fill.transform.SetSiblingIndex(1);
-        var btn=FaUi.Img(W/2-280,y,560,46,new Color(0.15f,0.02f,0.03f,1f),true);FaUi.Frm(W/2-280,y,560,46,new Color(1,1,1,0.7f));
-        FaUi.Txt(W/2-280,y,560,46,text[2],26,Color.white,true,Il2CppTMPro.TextAlignmentOptions.Center);
-        FaUi.Click(W/2-280,y,560,46,()=>{dismissed=active;MelonLogger.Msg($"FREEDOM_ARROW_PARTY_SIZE dismissed ({map}, {party} per team)");},btn,"party warning dismiss");
+        var border=FaUi.Img(-3,-3,W+6,H+6,new Color(1f,0.42f,0.42f,1f));
+        var fill=FaUi.Img(0,0,W,H,new Color(0.70f,0.06f,0.08f,0.98f),true);
+        float tw=W-BW-3*pad;
+        var title=FaUi.Txt(pad,pad,tw,30,text[0],24,Color.white,true,Il2CppTMPro.TextAlignmentOptions.Left);
+        title.enableAutoSizing=true;title.fontSizeMin=16;title.fontSizeMax=24;
+        var body=FaUi.Txt(pad,pad+32,tw,H-pad*2-32,text[1],16,Color.white,false,Il2CppTMPro.TextAlignmentOptions.TopLeft,true);
+        body.enableAutoSizing=true;body.fontSizeMin=12;body.fontSizeMax=16;
+        float bx=W-BW-pad,by=(H-44)/2;
+        var btn=FaUi.Img(bx,by,BW,44,new Color(0.15f,0.02f,0.03f,1f),true);FaUi.Frm(bx,by,BW,44,new Color(1,1,1,0.7f));
+        var bt=FaUi.Txt(bx+6,by,BW-12,44,text[2],18,Color.white,true,Il2CppTMPro.TextAlignmentOptions.Center);bt.enableAutoSizing=true;bt.fontSizeMin=12;bt.fontSizeMax=18;
+        FaUi.Click(bx,by,BW,44,()=>{dismissed=active;MelonLogger.Msg($"FREEDOM_ARROW_PARTY_SIZE dismissed ({map}, {party} per team)");},btn,"party warning dismiss");
     }
 }
