@@ -7,39 +7,62 @@ using Il2CppNetworkCommon.Enums;
 using MelonLoader;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using System.Reflection;
 namespace FreedomArrow;
 // Player vs. AI lobbies (Lateralus 17 Dec 2026, thread Lateralus2): "a separate lobby system for PvE games", then "support adding/removing bots
 // from lobbies dynamically including bots on human player's teams", "Are bots allowed only in Player vs. AI lobbies? ... Yes", "queue it all up".
-// - A lobby is Player vs. AI when its host made it with CREATE PLAYER vs. AI LOBBY (Mod Lobbies page). The host's PC remembers the lobby id.
-// - The host's lobby report to the hub (ArrowQueue Signal.Report, a postfix) gets Marker after the map name, so the Mod Lobbies list of every
-//   player puts the lobby in the PLAYER vs. AI tab. Nothing else reads the report's map name.
+// - A lobby is Player vs. AI when its host made it with CREATE PLAYER vs. AI LOBBY (Mod Lobbies page). It runs the "vs AI" twin of the map the
+//   host picks (maps/scenarios/make_scenario.py twins: every player slot a bot slot, lobby slots open). The game makes a player a bot in the
+//   match only on such a slot (dev.7 test, 17 Dec: on a normal map the lobby bots were dropped at the start). The twin's name puts the lobby in
+//   the PLAYER vs. AI tab for every player; the map lists show only the base maps.
 // - In a Player vs. AI lobby the host can put a bot in any free slot of either team (the game's own add-bot button on the empty slot, which the
-//   game shows only in Skirmish lobbies) and remove it again (the bot card's kick button). Both call the game's
-//   NetworkLobbyService.ChangeSlotStatus(side, slot, OccupiedByBot / Free): the lobby server accepted both in a Scenario lobby on 17 Dec
-//   (work/ai-brain-1217/lobbybot-run1.log, [FA] [2v2] Chkalovsk Airbase, a bot on Bravo and Alpha, then Alpha's removed).
+//   game shows only in Skirmish lobbies) and remove it (an FA remove button on the bot card; the card's own kick button is wired too). Both call
+//   NetworkLobbyService.ChangeSlotStatus(side, slot, OccupiedByBot / Free), which the lobby server accepted in a Scenario lobby (17 Dec).
 // - PvP lobbies never get these buttons, so a PvP lobby never has bots.
 // Not yet: the AI that plays the bots (FA Commander, Phase 1); until then bots in a match stand still.
-// Logs: install line, the first 3 marks / adds / removes, the first error of each kind.
+// Logs: install line, the first adds / removes / map swaps, the first errors.
 static class VsAiLobby
 {
-    public const string Marker=" · vs AI";
+    public static bool IsTwin(string name)=>!string.IsNullOrEmpty(name)&&name.Contains(" vs AI ",StringComparison.Ordinal);
+    public static string TwinName(string name){if(string.IsNullOrEmpty(name)||IsTwin(name))return name;int i=name.LastIndexOf(' ');return i<0?name:name[..i]+" vs AI"+name[i..];}
     static long vsAiLobby;static float createAt=-1f;static bool createPve;
     public static bool Creating=>createPve&&createAt>0f&&Time.unscaledTime-createAt<120f;
     public static void BeginCreate(bool pve){createPve=pve;createAt=Time.unscaledTime;}
     static NetworkLobbyService Lobby(){try{GameServices.TryGetService<NetworkLobbyService>(out var l,false);return l;}catch{return null;}}
     static long LobbyId(){try{return Lobby()?.LobbyId??0;}catch{return 0;}}
-    public static bool Current{get{long id=LobbyId();return id!=0&&id==vsAiLobby;}}
+    static FieldInfo fPoll;static MethodInfo mByName;
+    static string PollScenario(){try{return fPoll?.GetValue(null) as string??"";}catch{return "";}}
+    // the host's lobby is Player vs. AI when it was made with the Player vs. AI button or runs a twin
+    public static bool Current{get{long id=LobbyId();return id!=0&&(id==vsAiLobby||IsTwin(PollScenario()));}}
     static int said,errs;
-    static void Say(string s){if(said++<12)MelonLogger.Msg("FREEDOM_ARROW_VS_AI "+s);}
+    static void Say(string s){if(said++<16)MelonLogger.Msg("FREEDOM_ARROW_VS_AI "+s);}
     static void Err(string what,Exception e){if(errs++<5)MelonLogger.Warning($"FREEDOM_ARROW_VS_AI {what}: {(e.InnerException??e).Message}");}
 
     public static void Install(HarmonyLib.Harmony h)
     {
-        var report=AccessTools.Method(AccessTools.TypeByName("ArrowQueue.Signal"),"Report");
-        if(report!=null)h.Patch(report,postfix:new HarmonyMethod(typeof(VsAiLobby),nameof(AfterReport)));
-        MenuNav.Health("vs_ai_lobby",report!=null,report!=null?"ArrowQueue Signal.Report hooked (Player vs. AI mark on the host's lobby report); add/remove bot buttons in Player vs. AI lobbies"
-            :"ArrowQueue Signal.Report not found: Player vs. AI lobbies are listed under PvP for other players");
+        var flow=AccessTools.TypeByName("ArrowQueue.Flow");var game=AccessTools.TypeByName("ArrowQueue.Game");
+        fPoll=AccessTools.Field(AccessTools.TypeByName("ArrowQueue.Api"),"PollScenario");mByName=game==null?null:AccessTools.Method(game,"ScenarioByName");
+        var own=flow==null?null:AccessTools.Method(flow,"CreateOwn");
+        if(own!=null)h.Patch(own,prefix:new HarmonyMethod(typeof(VsAiLobby),nameof(BeforeCreateOwn)));
+        bool ok=own!=null&&mByName!=null&&fPoll!=null;
+        MenuNav.Health("vs_ai_lobby",ok,ok?"ArrowQueue Flow.CreateOwn hooked (a Player vs. AI lobby is made on the map's vs AI twin); add/remove bot buttons in Player vs. AI lobbies"
+            :"ArrowQueue Flow.CreateOwn / Game.ScenarioByName / Api.PollScenario not found: Player vs. AI lobbies run the normal map and bots are dropped at the start");
     }
+    public static Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenarioSource Twin(Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenarioSource s)
+    {
+        if(s==null||IsTwin(s.Name))return s;
+        try
+        {
+            var tw=mByName?.Invoke(null,new object[]{TwinName(s.Name)}) as Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenarioSource;
+            if(tw!=null){Say($"map '{s.Name}' -> its Player vs. AI twin '{tw.Name}'");return tw;}
+            Say($"map '{s.Name}' has no vs AI twin installed: the lobby runs it as it is (bots are dropped at the start)");
+        }
+        catch(Exception e){Err("twin",e);}
+        return s;
+    }
+    // a map picked inside a Player vs. AI lobby goes to the lobby as its twin
+    public static Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenarioSource ForLobby(Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenarioSource s)=>Current?Twin(s):s;
+    static void BeforeCreateOwn(ref Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenarioSource s){try{if(Creating)s=Twin(s);}catch(Exception e){Err("create",e);}}
 
     // host: the lobby made after CREATE PLAYER vs. AI LOBBY is the Player vs. AI lobby
     public static void Tick()
@@ -51,7 +74,7 @@ static class VsAiLobby
                 var l=Lobby();long id=l?.LobbyId??0;
                 if(id!=0&&l.IsHost)
                 {
-                    if(createPve&&vsAiLobby!=id){vsAiLobby=id;Say($"lobby {id} is a Player vs. AI lobby (made with CREATE PLAYER vs. AI LOBBY)");}
+                    if(createPve&&vsAiLobby!=id){vsAiLobby=id;Say($"lobby {id} is a Player vs. AI lobby (made with CREATE PLAYER vs. AI LOBBY, map '{PollScenario()}')");}
                     createAt=-1f;
                 }
                 else if(Time.unscaledTime-createAt>120f)createAt=-1f;
@@ -60,18 +83,7 @@ static class VsAiLobby
         }
         catch(Exception e){Err("tick",e);}
     }
-
-    static void AfterReport(Dictionary<string,object> __result)
-    {
-        try
-        {
-            if(!Current||__result==null||!__result.TryGetValue("scenario",out var s)||s is not string map||map.EndsWith(Marker,StringComparison.Ordinal))return;
-            __result["scenario"]=map+Marker;
-            if(marks++<3)Say($"lobby report marked Player vs. AI: '{map}{Marker}'");
-        }
-        catch(Exception e){Err("report",e);}
-    }
-    static int marks,adds,removes;
+    static int adds,removes;
 
     // the host's add / remove buttons: the game's own, shown and wired here
     static readonly HashSet<IntPtr> wired=new();
@@ -91,22 +103,21 @@ static class VsAiLobby
                 var side=sv.TeamSide;byte idx=sv.Index;
                 Wire(add,()=>AddBot(side,idx));
             }
-            else if(sv.Status==LobbySlotStatus.OccupiedByBot&&sv.BotSlot is {} bs&&bs.KickButton is {} kick)
+            else if(sv.Status==LobbySlotStatus.OccupiedByBot&&sv.BotSlot is {} bs)
             {
-                if(!kick.gameObject.activeSelf)kick.gameObject.SetActive(true);
-                try{kick.SetInteractable(true,true);}catch{}
                 var side=sv.TeamSide;byte idx=sv.Index;
-                Wire(kick,()=>RemoveBot(side,idx));
+                RemoveButton(bs,()=>RemoveBot(side,idx));
+                if(bs.KickButton is {} kick)Wire(kick,()=>RemoveBot(side,idx));
             }
         }
     }
     // A slot view is reused when its state changes, so the click reads the slot's side and index when it fires.
-    static readonly Dictionary<IntPtr,Action> act=new();
+    static readonly Dictionary<long,Action> act=new();
     static void Wire(Il2CppBrokenArrow.Client.Ecs.UI.BaseElements.UiButton b,Action a)
     {
-        act[b.Pointer]=a;
+        act[(long)b.Pointer]=a;
         if(!wired.Add(b.Pointer))return;
-        var ptr=b.Pointer;
+        var ptr=(long)b.Pointer;
         var d=DelegateSupport.ConvertDelegate<Il2CppSystem.Action<GameObject,PointerEventData.InputButton>>(new Action<GameObject,PointerEventData.InputButton>((go,btn)=>
         {
             if(btn!=PointerEventData.InputButton.Left||!Current)return;
@@ -114,6 +125,28 @@ static class VsAiLobby
         }));
         keep.Add(d);b.add_ClickEvent(d);
     }
+    // dev.7 test (Lateralus: "there is no way to remove a bot once they are added"): the bot card's own kick button stays hidden outside Skirmish
+    // lobbies. The host gets an FA remove button (X) at the top right of the bot card; one per card, its click reads the slot when it fires.
+    static readonly Dictionary<IntPtr,GameObject> removeButtons=new();
+    static void RemoveButton(TeamPanelBotSlot bs,Action a)
+    {
+        var root=bs.transform as RectTransform;if(root==null)return;
+        if(removeButtons.TryGetValue(bs.Pointer,out var go)&&go!=null&&!go.WasCollected){act[go.GetInstanceID()]=a;if(!go.activeSelf)go.SetActive(true);go.transform.SetAsLastSibling();return;}
+        var prev=FaUi.Cur;
+        try
+        {
+            var host=new GameObject("FA_RemoveBot");var hr=host.AddComponent<RectTransform>();hr.SetParent(root,false);
+            hr.anchorMin=hr.anchorMax=new Vector2(1,1);hr.pivot=new Vector2(1,1);hr.anchoredPosition=new Vector2(-6,-6);hr.sizeDelta=new Vector2(34,34);
+            FaUi.Cur=hr;int key=host.GetInstanceID();act[key]=a;
+            var bg=FaUi.Img(0,0,34,34,new Color(0.55f,0.08f,0.08f,0.85f),true);FaUi.Frm(0,0,34,34,new Color(1,0.4f,0.4f,0.9f));
+            FaUi.Txt(0,0,34,34,"X",20,Color.white,true,Il2CppTMPro.TextAlignmentOptions.Center);
+            FaUi.Click(0,0,34,34,()=>{if(Current&&act.TryGetValue(key,out var f))f();},bg,"remove bot");
+            removeButtons[bs.Pointer]=host;
+        }
+        catch(Exception e){Err("remove button",e);}
+        finally{FaUi.Cur=prev;}
+    }
+
     static void AddBot(TeamSide side,byte idx)
     {
         var l=Lobby();if(l==null||!l.IsHost)return;
@@ -127,10 +160,12 @@ static class VsAiLobby
         l.ChangeSlotStatus(side,idx,LobbySlotStatus.Free,0,0);
         if(removes++<3)Say($"bot removed: {side} slot {idx}");
     }
-    // a bot name index not used by another bot in this lobby (the game keeps the used ones in LobbyAiNameIdxReserved)
+    // a bot name index not used by another bot in this lobby (dev.7: every bot got name 0)
     static byte FreeBotName(NetworkLobbyService l)
     {
-        try{var used=NetworkLobbyService.LobbyAiNameIdxReserved;for(byte i=0;i<32;i++)if(used==null||!used.Contains(i))return i;}catch{}
+        var used=new HashSet<byte>();
+        try{foreach(var side in new[]{TeamSide.Alpha,TeamSide.Bravo})if(l.State.Teams.TryGetValue(side,out var td)&&td?.Slots!=null)foreach(var s in td.Slots)if(s!=null&&s.Status==LobbySlotStatus.OccupiedByBot)used.Add(s.BotNameIdx);}catch{}
+        for(byte i=0;i<32;i++)if(!used.Contains(i))return i;
         return 0;
     }
 }

@@ -58,7 +58,7 @@ static class LobbyMapChange
         keepAlive.Clear(); keepAlive.Add(done); keepAlive.Add(ls);
         Action<ScenarioSource> pick = s =>
         {
-            try { if (s != null && ls != null && ls.Pointer != IntPtr.Zero) { MelonLogger.Msg("FREEDOM_ARROW_LOBBY_MAP_CHANGE: lobby map picked: " + s.Name); ls.SetScenario(s, done); } }
+            try { if (s != null && ls != null && ls.Pointer != IntPtr.Zero) { s = FreedomArrow.VsAiLobby.ForLobby(s); MelonLogger.Msg("FREEDOM_ARROW_LOBBY_MAP_CHANGE: lobby map picked: " + s.Name); ls.SetScenario(s, done); } }
             catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_LOBBY_MAP_CHANGE: lobby map not set: " + e.Message); }
         };
         Active = true;

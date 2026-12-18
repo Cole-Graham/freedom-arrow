@@ -159,10 +159,12 @@ static class FaUi
         Txt(x,y,w,h,label,size,on?c:new Color(Dim.r,Dim.g,Dim.b,0.6f),true,TextAlignmentOptions.Center);
         if(on)Click(x,y,w,h,a,bg,log);
     }
-    public static void Tab(float x,float y,float w,float h,string label,bool on,Action a,string log)
+    // tint (Lateralus 17 Dec: PvP LOBBIES red, PLAYER vs. AI LOBBIES blue): the label and underline in that colour, dimmed when the tab is not selected
+    public static void Tab(float x,float y,float w,float h,string label,bool on,Action a,string log,Color? tint=null)
     {
-        var t=Txt(x,y,w,h,label,22,on?Main:Dim,true);
-        if(on)Img(x,y+h-2,Mathf.Min(w,t.preferredWidth),2,Green);
+        var c=tint is Color k?(on?k:new Color(k.r,k.g,k.b,0.55f)):on?Main:Dim;
+        var t=Txt(x,y,w,h,label,22,c,true);
+        if(on)Img(x,y+h-2,Mathf.Min(w,t.preferredWidth),2,tint??Green);
         Click(x,y,w,h,a,null,log);
     }
     public static void HLine(float x,float y,float w)=>Img(x,y,w,1,Line);

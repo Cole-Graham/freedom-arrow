@@ -20,9 +20,9 @@ static class ModLobbiesPage
     public static bool Ready;
     // Lateralus 17 Dec 2026 (thread Lateralus2): "a separate lobby system for PvE games". The page has three tabs: PvP LOBBIES, PLAYER vs. AI
     // LOBBIES and WHO IS ONLINE (this replaces the 2 Dec "Show PvE lobbies" filter). A lobby is Player vs. AI when its host made it with CREATE
-    // PLAYER vs. AI LOBBY: the host's report to the hub carries VsAiLobby.Marker after the map name, so every player sees it. Old [FA] PvE maps
+    // PLAYER vs. AI LOBBY: it runs the map's "vs AI" twin (VsAiLobby.cs), whose name every player sees in the list. Old [FA] PvE maps
     // (hidden from the map lists, still installed) count too. The host's own lobby while it is still being created follows the button pressed.
-    static bool IsPve(object r)=>IsPveName(S(r,"scenario"))||S(r,"scenario").EndsWith(VsAiLobby.Marker,StringComparison.Ordinal)
+    static bool IsPve(object r)=>IsPveName(S(r,"scenario"))||VsAiLobby.IsTwin(S(r,"scenario"))
         ||(S(r,"state")=="creating"&&VsAiLobby.Creating&&S(r,"hostName")==MyName());
     static string MyName(){try{return AccessTools.PropertyGetter(tGame,"MyName")?.Invoke(null,null) as string??"";}catch{return "";}}
     internal static bool IsPveName(string n)=>(n??"").IndexOf("PvE",StringComparison.OrdinalIgnoreCase)>=0;
@@ -131,12 +131,12 @@ static class ModLobbiesPage
         if(LobbyId()!=0)
         {
             FaUi.TextButton(0,340,LeftW,46,T("BACK TO YOUR LOBBY","返回你的大厅"),17,FaUi.Green,true,()=>{Page.Hide("back to lobby");MenuNav.SelectPlay("back to the lobby");},"back to lobby");
-            FaUi.Txt(0,388,LeftW,24,TopPanelLine(),15,FaUi.Dim,false,TextAlignmentOptions.Center);   // the hidden game panel's "Players ready n/n · …" line
+            FaUi.Txt(0,388,LeftW,24,TopPanelLine(),15,FaUi.Dim,false,TextAlignmentOptions.Center).richText=true;   // the hidden game panel's "Players ready n/n · …" line, with its colours (dev.7 showed the tags)
         }
         FaUi.TextButton(0,420,LeftW,46,T("BACK","返回"),17,FaUi.Main,true,()=>{Page.Hide("back");MenuNav.SelectPlay("Mod Lobbies BACK");},"back");
         // right column: tabs, status, refresh
-        FaUi.Tab(RX,0,180,40,T("PvP LOBBIES","PvP 大厅"),tab==TabPvp,()=>{tab=TabPvp;scroll=0;nextFetch=0;sig="";},"tab pvp lobbies");
-        FaUi.Tab(RX+200,0,290,40,T("PLAYER vs. AI LOBBIES","玩家对战 AI 大厅"),tab==TabPve,()=>{tab=TabPve;scroll=0;nextFetch=0;sig="";},"tab player vs ai lobbies");
+        FaUi.Tab(RX,0,180,40,T("PvP LOBBIES","PvP 大厅"),tab==TabPvp,()=>{tab=TabPvp;scroll=0;nextFetch=0;sig="";},"tab pvp lobbies",new Color(0.93f,0.27f,0.25f));   // red (Lateralus 17 Dec)
+        FaUi.Tab(RX+200,0,290,40,T("PLAYER vs. AI LOBBIES","玩家对战 AI 大厅"),tab==TabPve,()=>{tab=TabPve;scroll=0;nextFetch=0;sig="";},"tab player vs ai lobbies",new Color(0.33f,0.6f,1f));   // blue
         FaUi.Tab(RX+510,0,200,40,T("WHO IS ONLINE","在线玩家"),people,()=>{tab=TabPeople;scroll=0;nextFetch=0;sig="";},"tab people");
         float at=Get(fLobbiesAt) is float f?f:0;
         string status=Get(fLobbiesError)!=null?T("no connection to the queue server","无法连接匹配服务器"):Is(pLive)?T("live","实时"):T("updated ","更新于 ")+(int)Mathf.Max(0,now-at)+T(" s ago"," 秒前");
@@ -209,7 +209,7 @@ static class ModLobbiesPage
         try
         {
             int before=list.Count;
-            for(int i=list.Count-1;i>=0;i--)if(IsPveName(ScenarioName(list[i])))list.RemoveAt(i);
+            for(int i=list.Count-1;i>=0;i--)if(IsPveName(ScenarioName(list[i]))||VsAiLobby.IsTwin(ScenarioName(list[i])))list.RemoveAt(i);
             if(filterSaid++<3)MelonLogger.Msg($"FREEDOM_ARROW_MOD_LOBBIES create map list ({(createKind==TabPve?"Player vs. AI":"PvP")}): {list.Count} of {before} maps (hidden PvE maps left out)");
         }
         catch(Exception e){if(filterSaid++<3)MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBIES map filter: "+e.Message);}
@@ -217,7 +217,7 @@ static class ModLobbiesPage
     static void DefaultPost(List<Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenarioSource> maps,ref Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenarioSource __result)
     {
         if(createKind<0)return;
-        try{if(__result!=null&&IsPveName(ScenarioName(__result))&&maps!=null&&maps.Count>0)__result=maps[0];}catch{}
+        try{if(__result!=null&&(IsPveName(ScenarioName(__result))||VsAiLobby.IsTwin(ScenarioName(__result)))&&maps!=null&&maps.Count>0)__result=maps[0];}catch{}
     }
     static string ScenarioName(object s){try{return (s as Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenarioSource)?.MetaFile?.ScenarioName??P(s,"Name")?.ToString()??"";}catch{return "";}}
 

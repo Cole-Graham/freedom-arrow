@@ -7,6 +7,32 @@ MAPS=(dead_center_2v2, dead_center_1v1, chkalovsk_2v2, highway_2v2, airport_4v4,
 SIZES=('1v1','2v2','3v3','4v4')
 # Written next to the scenario folders; package.py ships it as UserData/FreedomArrow/maps.json (the game and the ranked hub read it).
 REGISTRY_OUT='_maps.json'
+# Player vs. AI twins (Lateralus 17 Dec 2026, thread Lateralus2: "if its a vs. AI lobby then it will load the version of that map that supports
+# enemy AI"; bots added and removed in the lobby, on either team). The game makes a player a bot in the match only when the map's own player
+# slot is a bot slot (PlayerData.IsBot) and no human holds it (PlayerInfo.IsBot = _isBotSlot && no network client, GameAssembly 1.5.0); a
+# lobby bot on a normal slot is dropped at the start (dev.7 test, 17 Dec: all 10 players bot=False). So every online map gets a twin,
+# "<name before the version> vs AI <version>", with every Alpha / Bravo player object a bot slot. The lobby slots stay open (meta bot=False):
+# humans sit in them as before, the host adds or removes bots (VsAiLobby.cs), and the runtime loads the twin in a Player vs. AI lobby. Twins
+# are hidden from the map lists; zone values equal the base map's (settings.json).
+def twin_name(name):
+    base,ver=name.rsplit(' ',1);return f'{base} vs AI {ver}'
+def twins(out):
+    import common as C,shutil,uuid
+    for m in MAPS:
+        src,dst=out/m.NAME,out/twin_name(m.NAME)
+        if dst.exists():shutil.rmtree(dst)
+        shutil.copytree(src,dst);(dst/(m.NAME+'.bascr')).unlink()
+        head,nodes,objects,meta=C.read_bascr(src,m.NAME)
+        fight={o['_uid'] for o in objects if o.get('_type')==3 and o['_dname'] in ('Alpha team','Bravo team')}
+        n=0
+        for o in objects:
+            if o.get('_type')==13 and o.get('ownTeam',{}).get('id') in fight:o['isBot']=True;n+=1
+        assert n>=2,(m.NAME,n)
+        assert all(not s.get('bot') for t in meta['teams'] for s in t['slots']),(m.NAME,'twin lobby slots must stay open for humans')
+        name=twin_name(m.NAME)
+        C.stamp(head,meta,name,str(uuid.uuid5(uuid.NAMESPACE_URL,name)),head.get('desc',''),meta.get('author','Freedom Arrow'),2,meta.get('public',True))
+        C.write(out,name,head,objects,nodes,meta)
+        print(f'{name}: {n} bot-capable player slots')
 def registry(out):
     """Lateralus 23 Nov 2026: map size from data, not from the [NvN] tag. Check every built map against maps.json and list the exact
     names and IDs for the game and the hub."""
@@ -21,6 +47,8 @@ def registry(out):
             meta=json.loads((out/name/'meta.json').read_text())
             assert meta['scenario']==name,(name,meta['scenario'])
             rows.append(dict(id=m.__name__,name=name,guid=meta['guid'],size=e['size'],base=e['base'],ranked=bool(e['ranked']) and not skirmish,skirmish=skirmish))
+        name=twin_name(m.NAME);meta=json.loads((out/name/'meta.json').read_text());assert meta['scenario']==name,(name,meta['scenario'])
+        rows.append(dict(id=m.__name__,name=name,guid=meta['guid'],size=e['size'],base=e['base'],ranked=False,skirmish=False,vsai=True))
     for name in pve.ALL_NAMES:
         meta=json.loads((out/name/'meta.json').read_text())
         rows.append(dict(id='pve',name=name,guid=meta['guid'],size='PvE',base='',ranked=False,skirmish='Skirmish' in name))
@@ -31,7 +59,7 @@ def registry(out):
     # that share a set must have the same zone values (the PvE copies share their base map's), so a new map cannot reuse another's IDs.
     W=json.loads((Path(__file__).resolve().parent.parent/'source/UserData/FAConquestPrototype/settings.json').read_text())['MapZoneWeights'];by={}
     for r in rows:
-        if not r['skirmish']:by.setdefault(frozenset(W[r['name']]),[]).append(r['name'])
+        if not r['skirmish']:assert r['name'] in W,(r['name'],'has no zone values in settings.json');by.setdefault(frozenset(W[r['name']]),[]).append(r['name'])
     for names in by.values():assert len({json.dumps(W[n],sort_keys=True) for n in names})==1,('online maps with the same zone IDs and different values',names)
     (out/REGISTRY_OUT).write_text(json.dumps(dict(version=1,maps=rows),indent=1,ensure_ascii=False)+'\n')
     print('maps.json:',len(rows),'scenarios;',{s:sorted(r['base'] for r in rows if r['ranked'] and r['size']==s) for s in SIZES})
@@ -40,5 +68,6 @@ def main():
     a=ap.parse_args()
     for mod in MAPS:mod.SPEC['plane_layout']=mod.__name__
     for mod in (*MAPS,pve):mod.build(a.game_dir,a.out)
+    twins(a.out)
     registry(a.out)
 if __name__=='__main__':main()

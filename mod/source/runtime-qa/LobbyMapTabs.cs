@@ -21,7 +21,7 @@ static class LobbyMapTabs
     // 1v1/2v2/3v3/4v4 map tabs". The PvE tab is gone and the [FA] PvE maps are hidden from every tab (kept installed until the C# AI replaces
     // them); a Player vs. AI lobby uses the regular maps with bots in its slots (VsAiLobby.cs).
     static readonly string[] BaseSizes={"1v1","2v2","3v3","4v4"},WithAll={"All","1v1","2v2","3v3","4v4"};
-    static bool Hidden(object m)=>MapSizes.SizeOf(NameOf(m))=="PvE"||NameOf(m).IndexOf("PvE",StringComparison.OrdinalIgnoreCase)>=0;
+    static bool Hidden(object m)=>MapSizes.SizeOf(NameOf(m))=="PvE"||NameOf(m).IndexOf("PvE",StringComparison.OrdinalIgnoreCase)>=0||VsAiLobby.IsTwin(NameOf(m));   // twins: picked through their base map
     // Osama 1 Dec 12:5x: the in-lobby map change (LobbyMapChange) uses this window with an "All" tab left of 1v1; All lists every map, including
     // the custom scenarios that only it shows (LobbyMapChange.AllOnly). Create a lobby keeps the five size tabs.
     static bool withAll;static string[] Sizes=>withAll?WithAll:BaseSizes;

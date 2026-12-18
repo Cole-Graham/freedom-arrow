@@ -22,13 +22,15 @@ static class ModLobbyNoGroup
     static bool hidden,showBox;static long boxLobby;static RectTransform privateButton;static GUIStyle boxStyle;
     static bool PrivateLobby()=>hidden;
     static int seatLogs;static bool seatOff;
+    // dev.7 test (Lateralus 17 Dec: "now it always moves me out of the wait list"): Game.Seat moves a wait-list player out when leaveList is
+    // TRUE; dev.7 forced it on. The host of a non-ranked lobby now gets leaveList=false, so a wait-list choice is kept.
     static void KeepHostList(ref bool leaveList)
     {
-        if(seatOff||leaveList)return;
+        if(seatOff||!leaveList)return;
         try
         {
             if(!B(pIsHost)||Ranked()||RankedMenu.InRankedLobby)return;
-            leaveList=true;
+            leaveList=false;
             if(seatLogs++<3)MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_SEAT: host of a non-ranked lobby: ArrowQueue leaves you where you are (wait list kept)");
         }
         catch(Exception e){seatOff=true;MelonLogger.Error("FREEDOM_ARROW_MOD_LOBBY_SEAT_FAILED: off for this session; ArrowQueue seating unchanged. "+e.Message);}
