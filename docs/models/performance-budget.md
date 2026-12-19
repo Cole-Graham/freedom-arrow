@@ -32,9 +32,9 @@ To check a game or package folder by hand:
 python tools/native-models/perf_gate.py <folder with UserData/FreedomArrow/Native>
 ```
 
-## Current exemptions (19 December 2026)
+## Current exemptions (19 December 2026, updated)
 
-- **USRU and USRU2 sets** (ROC, Korea, Japan and test units, dev builds only): never packed. 133 battle models, 35 with seats, XM30 with 73 pieces. Remove the exemption once `native_pack.py` covers these sets.
+- **XM30** (USRU2 test unit): packed from 73 to 40 pieces per level, still over the 35 limit. Temporary until Lateralus confirms or the model is reduced. (The USRU and USRU2 sets were packed on 19 December 2026 and are no longer exempt.)
 - **Three PLA models** (Y-8 family, GJ-11, JH-7A): `native_pack.py` had nothing to change, because they have one or two pieces per level.
 
 ## What the gate does not catch
@@ -45,3 +45,4 @@ python tools/native-models/perf_gate.py <folder with UserData/FreedomArrow/Nativ
 ## Document change log
 
 - 2026-12-19 12:55 PST (America/Los_Angeles) - First version, with the gate (Lateralus 19 Dec).
+- 2026-12-19 14:10 PST (America/Los_Angeles) - USRU and USRU2 sets packed; their set exemption replaced by a temporary XM30 pieces exemption.
