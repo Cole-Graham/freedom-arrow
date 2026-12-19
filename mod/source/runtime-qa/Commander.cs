@@ -229,14 +229,14 @@ internal static class Commander
                 // supply): role CargoTruck with supply cargo (HeavyLiftWeight), with or without seats
                 if (r == Role.Other && u.Type == UnitType.Vehicle && u.Role == UnitRole.CargoTruck && AiFacts.Lift(u.Id) > 0f) r = Role.Supply;
                 if (r == Role.Other) continue;
-                b.Cards.Add(new Card { U = u, R = r, Cost = u.Cost, StaticRadar = HasStaticRadar(u), Sead = r == Role.Air && AiFacts.Sead(u.Id), Strike = r == Role.Air && !AiFacts.Sead(u.Id) && AiFacts.GroundOrdnance(u.Id) });
+                b.Cards.Add(new Card { U = u, R = r, Cost = Price(u), StaticRadar = HasStaticRadar(u), Sead = r == Role.Air && AiFacts.Sead(u.Id), Strike = r == Role.Air && !AiFacts.Sead(u.Id) && AiFacts.GroundOrdnance(u.Id) });
             }
         var carriers = b.Cards.Where(c => c.U.Type == UnitType.Vehicle && c.U.InfantrySlots > 0).OrderBy(c => c.Cost).ToList();
         int walking = 0;
         foreach (var c in b.Cards.Where(c => c.U.Type == UnitType.Infantry))
         {
             int need = Men(c.U);
-            var t = carriers.FirstOrDefault(x => x.U.InfantrySlots >= need); if (t != null) { c.T = t.U; c.Cost += t.Cost; } else walking++;
+            var t = carriers.FirstOrDefault(x => x.U.InfantrySlots >= need); if (t != null) { c.T = t.U; c.Cost += Price(t.U); } else walking++;
         }
         // air assault (vanilla Skirmish loop): line infantry in the cheapest helicopter of the deck with enough seats
         var helis = new List<Units>();
@@ -247,12 +247,15 @@ internal static class Commander
         {
             int need = Men(c.U);
             var h = helis.FirstOrDefault(x => x.InfantrySlots >= need); if (h == null) continue;
-            b.Cards.Add(new Card { U = c.U, R = Role.AirAssault, T = h, Cost = c.U.Cost + h.Cost });
+            b.Cards.Add(new Card { U = c.U, R = Role.AirAssault, T = h, Cost = Price(c.U) + Price(h) });
         }
         Log($"bot {b.Uid}: deck roles: {b.Cards.Count(c => c.Sead)} SEAD / {b.Cards.Count(c => c.Strike)} strike / {b.Cards.Count(c => c.R == Role.Air && !c.Sead && !c.Strike)} fighter planes, {b.Cards.Count(c => c.R == Role.Supply)} supply, {walking} squad(s) with no vehicle that seats them (on foot){(AiFacts.Ready ? "" : "; unit facts off: card fields used")}");
     }
     // Men in a squad (seat rule, Lateralus 19 Dec: "they should not be able to spawn vehicles with infantry inside that have more men than seats"):
     // the game's squad table (AiFacts), else the card's own list. dev.16: the card list read empty, so every squad counted as 1 man.
+    // Card price of what the bot spawns (dev.16 log: an A-10C was charged 95, its chassis cost; its default loadout adds 250): the unit's own
+    // cost (OriginalCost when set, as on FA China rows) plus its default options, the loadout a spawn with no option items gets.
+    static int Price(Units u) => (u.OriginalCost > 0 ? u.OriginalCost : u.Cost) + AiFacts.DefaultOptionCost(u.Id);
     static int Men(Units u) { int n = AiFacts.SquadSize(u.Id); if (n <= 0) n = u.SquadMembers?.Count ?? 0; return Math.Max(1, n); }
     internal static IEnumerable<T> Each<T>(Il2CppSystem.Collections.Generic.IEnumerable<T> src)
     {

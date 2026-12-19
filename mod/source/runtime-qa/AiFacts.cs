@@ -23,7 +23,7 @@ internal static class AiFacts
     internal static readonly Dictionary<string, string> Source = new();
     const int GroundMask = 1 | 2 | 4 | 32, SeadSeeker = 200; const float StrongGunPen = 40f;
     static bool parsed, off;
-    static readonly Dictionary<int, int> squad = new(); static readonly Dictionary<int, float> lift = new();
+    static readonly Dictionary<int, int> squad = new(); static readonly Dictionary<int, float> lift = new(); static readonly Dictionary<int, int> optionCost = new();
     static readonly HashSet<int> sead = new(), ground = new(), strongGun = new(), supply = new();
 
     public static bool Ready { get { Parse(); return !off && parsed; } }
@@ -34,6 +34,8 @@ internal static class AiFacts
     public static bool Supply(int unit) { Parse(); return supply.Contains(unit); }
     // supply cargo a cargo vehicle carries (kg): HeavyLiftWeight of its mobility rows (unit propulsions and default options)
     public static float Lift(int unit) { Parse(); return lift.TryGetValue(unit, out var w) ? w : 0f; }
+    // summed Cost of the unit's default options (the loadout it spawns with); the card price is the unit's own cost plus this
+    public static int DefaultOptionCost(int unit) { Parse(); return optionCost.TryGetValue(unit, out var c) ? c : 0; }
 
     static IEnumerable<JsonElement> Rows(string table)
     {
@@ -61,6 +63,7 @@ internal static class AiFacts
             foreach (var r in Rows("OptionsJson"))
             {
                 if (!B(r, "IsDefault") || !modUnit.TryGetValue(I(r, "ModificationId"), out int u)) continue;
+                optionCost[u] = optionCost.GetValueOrDefault(u) + I(r, "Cost");
                 for (int k = 0; k <= 20; k++) { int t = I(r, $"Turret{k}Id"); if (t > 0) T(u).Add(t); }
                 for (int k = 1; k <= 3; k++) { int ab = I(r, $"Ability{k}Id"); if (ab > 0) A(u).Add(ab); }
             }
