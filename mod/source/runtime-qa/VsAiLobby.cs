@@ -80,7 +80,7 @@ static class VsAiLobby
                 else if(Time.unscaledTime-createAt>120f)createAt=-1f;
             }
             if(Current)Slots();
-            if(LobbyId()!=0)Names();
+            if(LobbyId()!=0){Names();BotCards();}
         }
         catch(Exception e){Err("tick",e);}
     }
@@ -100,19 +100,51 @@ static class VsAiLobby
     static void Names()
     {
         float now=Time.unscaledTime;if(now<nextNames)return;nextNames=now+1f;
-        // dev.10 test: the Tab list showed "Bot name" for every bot. In these lobbies the bot is drawn by the empty-slot view's bot block, and
-        // TeamPanelBotSlot._name only holds that placeholder. The name now comes from the lobby state (each bot slot's BotNameIdx) through
-        // the game's own AiConfig.GetAiNameByIdx, so every PC in the lobby gets the same names.
-        var l=Lobby(); var cfg=Il2CppBrokenArrow.Client.Ecs.Configs.GameConfig.Instance?.AiConfig; if(l==null||cfg==null)return;
+        // Bot names (Lateralus 19 Dec: "when adding bots to a player vs. AI lobby, all the bots have the same name"). The lobby server keeps
+        // every bot at name 0 whatever name we send (dev.11 log: "bot added: Alpha slot 2 (name 1)", then the slot read name 0 again), so
+        // names cannot travel through the lobby. Each PC works them out the same way instead: the bot's country (the players' country for
+        // bots on their team, the opponent's for the enemy, as the commander decides decks), then that country's name list (vanilla
+        // AiConfig.AiNames for Russia and USA, an FA list for China), starting at a place set by the lobby id so every lobby differs, one
+        // name per slot. BotCards() writes them onto the bot cards; the Tab list, end screen and logs use the same names.
+        var l=Lobby(); var cfg=Il2CppBrokenArrow.Client.Ecs.Configs.GameConfig.Instance?.AiConfig; if(l==null)return;
         try
         {
+            TeamSide human=TeamSide.Alpha; int country=2;
+            foreach(var side in new[]{TeamSide.Alpha,TeamSide.Bravo})
+                if(l.State.Teams.TryGetValue(side,out var td)&&td?.Slots!=null)
+                    foreach(var s in td.Slots) if(s!=null&&s.Status==LobbySlotStatus.Occupied&&!s.IsBot){human=side; if((int)s.Country>0)country=(int)s.Country; goto found;}
+            found:
+            long seed=Math.Abs(LobbyId()%997);
             foreach(var side in new[]{TeamSide.Alpha,TeamSide.Bravo})
             {
                 if(!l.State.Teams.TryGetValue(side,out var td)||td?.Slots==null)continue;
-                int i=0; foreach(var s in td.Slots){ if(s!=null&&s.Status==LobbySlotStatus.OccupiedByBot){ var n=cfg.GetAiNameByIdx(s.BotNameIdx); if(!string.IsNullOrWhiteSpace(n))BotNames[$"{side}|{i}"]=n.Trim(); } i++; }
+                int c=side==human?country:(country==2?1:2);
+                var list=NamesOf(cfg,c);
+                int i=0; foreach(var s in td.Slots){ if(s!=null&&s.Status==LobbySlotStatus.OccupiedByBot&&list.Length>0)BotNames[$"{side}|{i}"]=list[(int)((seed+i+(side==TeamSide.Bravo?5:0))%list.Length)]; i++; }
             }
         }
         catch(Exception e){Err("names",e);}
+    }
+    static readonly string[] ChinaNames={"Wang Wei","Li Jun","Zhang Lei","Liu Yang","Chen Hao","Yang Bo","Zhao Gang","Huang Tao","Zhou Qiang","Wu Feng","Xu Ming","Sun Jian"};
+    static string[] NamesOf(Il2CppBrokenArrow.Client.Ecs.AI.AiConfig cfg,int country)
+    {
+        if(country==4)return ChinaNames;
+        try{ if(cfg?.AiNames!=null&&cfg.AiNames.TryGetValue((Il2CppNetworkCommon.Enums.Country)country,out var arr)&&arr!=null&&arr.Length>0){var r=new string[arr.Length];for(int i=0;i<arr.Length;i++)r[i]=arr[i];return r;} }catch{}
+        return ChinaNames;
+    }
+    // writes the names onto the lobby's bot cards (the card's own name text is the bot block of the empty-slot view); the card list is
+    // refreshed twice a second, the text only when it differs, so no flicker and no scene search per frame
+    static readonly List<LobbySlotView> botViews=new(); static float nextViews;
+    static void BotCards()
+    {
+        float now=Time.unscaledTime;
+        if(now>=nextViews){nextViews=now+0.5f;botViews.Clear();foreach(var sv in UnityEngine.Object.FindObjectsOfType<LobbySlotView>())if(sv!=null&&sv.Status==LobbySlotStatus.OccupiedByBot)botViews.Add(sv);}
+        foreach(var sv in botViews)
+        {
+            if(sv==null||sv.WasCollected||sv.Status!=LobbySlotStatus.OccupiedByBot)continue;
+            var txt=sv.EmptySlot?._botName; var n=BotName(sv.TeamSide.ToString(),sv.Index,null);
+            if(txt!=null&&n!=null&&txt.text!=n)txt.text=n;
+        }
     }
     public static string BotName(string side,int slot,string fallback)=>BotNames.TryGetValue($"{side}|{slot}",out var n)?n:fallback;
     static void Record(NetworkLobbyService l)
@@ -128,7 +160,6 @@ static class VsAiLobby
         float now=Time.unscaledTime;if(now<nextSlots)return;nextSlots=now+0.2f;
         var l=Lobby();if(l==null||!l.IsHost)return;
         try{Record(l);}catch(Exception e){Err("record",e);}
-        try{UniqueNames(l);}catch(Exception e){Err("unique names",e);}
         foreach(var sv in UnityEngine.Object.FindObjectsOfType<LobbySlotView>())
         {
             if(sv==null||!sv.isActiveAndEnabled)continue;
@@ -211,29 +242,6 @@ static class VsAiLobby
         if(removes++<6)Say($"bot removed: {side} slot {idx} ({why})");
     }
     // a bot name index not used by another bot in this lobby (dev.7: every bot got name 0)
-    // dev.10 test: "in the lobby they are often all using identical names (... 8 "Ivan" bots and 1 "Vladimir")". The lobby fills a vs AI
-    // map's slots with bots that all have name 0. The host gives a bot whose name is already taken a free one (one change a pass).
-    static int renames;
-    static void UniqueNames(NetworkLobbyService l)
-    {
-        var seen=new HashSet<byte>();
-        foreach(var side in new[]{TeamSide.Alpha,TeamSide.Bravo})
-        {
-            if(!l.State.Teams.TryGetValue(side,out var td)||td?.Slots==null)continue;
-            byte i=0;
-            foreach(var s in td.Slots)
-            {
-                if(s!=null&&s.Status==LobbySlotStatus.OccupiedByBot&&!seen.Add(s.BotNameIdx))
-                {
-                    byte name=FreeBotName(l);
-                    l.ChangeSlotStatus(side,i,LobbySlotStatus.OccupiedByBot,0,name);
-                    if(renames++<6)Say($"bot renamed: {side} slot {i} name {s.BotNameIdx} -> {name} (name already used)");
-                    return;
-                }
-                i++;
-            }
-        }
-    }
     static byte FreeBotName(NetworkLobbyService l)
     {
         var used=new HashSet<byte>();
