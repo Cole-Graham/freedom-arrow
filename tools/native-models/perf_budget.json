@@ -1,0 +1,14 @@
+{
+ "_about": "Model performance budget (Lateralus 19 Dec 2026). Limits start at dev.16's packed Chinese models; a model over them fails the model build. Add an exemption only with Osama's or Lateralus's approval: {\"<bundle file>\": {\"<rule>\": \"reason - approved by X, date\"}}. Whole native sets can be exempted in exempt_sets the same way.",
+ "limits": {"seats": 0, "pieces": [35, 35, 35], "far_pieces": 2, "pivots": 60},
+ "per_model": {},
+ "exempt": {
+  "fa_pla_assets_fa_pla_caty8familysellerpackage.bundle": {"packed": "native_pack.py had nothing to change (no pieces on any level) - 19 Dec baseline", "levels": "same"},
+  "fa_pla_assets_fa_pla_gj11.bundle": {"packed": "native_pack.py had nothing to change (one piece per level) - 19 Dec baseline", "levels": "same"},
+  "fa_pla_assets_fa_pla_jh7a.bundle": {"packed": "native_pack.py had nothing to change (two pieces per level) - 19 Dec baseline", "levels": "same"}
+ },
+ "exempt_sets": {
+  "USRU": "ROC, Korea, Japan and test natives (dev builds only) were never packed: 126 battle bundles, 3 levels, 32 with seats. Remove this line once native_pack.py covers the set - 19 Dec baseline",
+  "USRU2": "same as USRU: 7 battle bundles, XM30 73 pieces, 3 with seats - 19 Dec baseline"
+ }
+}

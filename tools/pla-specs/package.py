@@ -419,6 +419,18 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
                 _packed = native_pack.package_delta(_na, override, drops, Path('/home/sam/tars/work/ba-dev/replicas/codex/work/build-inputs/pack-1218'))
                 override.update(_packed)
                 print('Native packed bundles:', len([k for k in _packed if k.endswith('.bundle')]), flush=True)
+            # 19 Dec 2026 (Lateralus: "we need a system that prevents anyone working on models or new units from re-introducing these
+            # performance problems"): every native battle model in this build must meet tools/native-models/perf_budget.json.
+            if MODEL_BUILD:
+                import perf_gate
+                _nf = {n: (lambda n=n: (override[n].read_bytes() if isinstance(override[n], Path) else override[n]) if n in override else _na.read(n))
+                       for n in set(_na.namelist()) | set(override) if n.startswith(NATIVE) and n.endswith('.bundle') and n not in drops}
+                _problems, _report = perf_gate.gate(_nf)
+                print('Model performance gate:', len(_report), 'battle models checked,', len(_problems), 'problem(s)', flush=True)
+                if _problems:
+                    for _p in _problems: print('  PERF GATE', _p, flush=True)
+                    raise SystemExit('Model performance gate failed: fix the models above or add an exemption approved by Osama or Lateralus '
+                                     'to tools/native-models/perf_budget.json (see docs/models/performance-budget.md)')
     assert all(n.startswith(('UserData/FAModels/','UserData/FAMusic/Voice/',NATIVE,*((anim_hook.DLL,anim_hook.FIX_DLL) if MODEL_BUILD else ()))) and n in z.namelist() and n not in override for n in drops),'--drop-assets: FAModels or FAMusic voice files of the base package only'
     if a.famodels or a.asset or drops:
         fa=json.loads(z.read('UserData/FAAssets/manifest.json'))
