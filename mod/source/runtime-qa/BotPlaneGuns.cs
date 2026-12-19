@@ -44,8 +44,11 @@ internal static class BotPlaneGuns
                 {
                     var u = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(planeEntity);
                     var owner = u.Owner?.TryCast<Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo>(); int id = u.UnitData?.Id ?? 0;
-                    no = owner != null && owner.IsBot && Commander.Plays(owner.UID) && AiFacts.Ready && !AiFacts.GroundOrdnance(id) && !AiFacts.StrongGun(id);
-                    if (no && logs++ < 8) MelonLogger.Msg($"FA_BOT_PLANE_GUNS: {u.UnitData?.Name} of bot {owner.UID}: no ground weapon, weak gun; ground attacks skipped (air and helicopter targets only)");
+                    bool ground = AiFacts.GroundOrdnance(id);   // default loadout, unless the commander chose one (Commander.PlaneGround, by unit UID)
+                    if (NativeEcs.Compiled<Il2CppBrokenArrow.MissionEditor.Components.EditorObjectDataComponent>() && planeEntity.Has<Il2CppBrokenArrow.MissionEditor.Components.EditorObjectDataComponent>()
+                        && Commander.PlaneGround.TryGetValue(NativeEcs.Field<Il2CppBrokenArrow.MissionEditor.Components.EditorObjectDataComponent, int>(planeEntity, "UID"), out bool chosen)) ground = chosen;
+                    no = owner != null && owner.IsBot && Commander.Plays(owner.UID) && AiFacts.Ready && !ground && !AiFacts.StrongGun(id);
+                    if (no && logs++ < 8) MelonLogger.Msg($"FA_BOT_PLANE_GUNS: {u.UnitData?.Name} of bot {owner.UID}: no ground weapon in its loadout, weak gun; ground attacks skipped (air and helicopter targets only)");
                 }
                 skip[key] = no;
             }

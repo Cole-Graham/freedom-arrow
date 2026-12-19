@@ -21,6 +21,17 @@ internal static class AiFacts
     internal static readonly string[] Tables = { "SquadMembersJson", "OptionsJson", "ModificationsJson", "TurretUnitsJson", "TurretsJson", "TurretWeaponsJson",
         "WeaponsJson", "WeaponAmmunitionsJson", "AmmunitionsJson", "UnitAbilitiesJson", "AbilitiesJson", "MobilityJson", "UnitPropulsionsJson" };
     internal static readonly Dictionary<string, string> Source = new();
+    // Loadout slots (Lateralus 19 Dec, bot loadouts phase 1): every modification of a unit with its options. A weapon option carries the
+    // rounds of its turrets counted by kind (quantity of rounds from the unit's WeaponAmmunitions rows): SEAD (Seeker 200), anti-armour
+    // (hits vehicles, ground penetration >= 15; scored rounds x penetration), area (blast radius >= 10 m against ground or infantry; scored
+    // rounds x blast radius squared, so 4 Mk 84s beat 42 Hydras), air (hits aircraft or helicopters),
+    // ground (anything that hits ground targets). Guns (PlaneGun) are not counted.
+    internal sealed class Opt { public int Id, Mod, Cost, Replace; public bool Default; public string Name = ""; public int Sead, Air, Ground; public float AntiArmour, Area; }
+    internal sealed class Slot { public int Mod, Type; public string Name = ""; public readonly List<Opt> Options = new(); }
+    static readonly Dictionary<int, List<Slot>> slots = new(); static readonly HashSet<int> fixedGround = new();
+    public static List<Slot> Slots(int unit) { Parse(); return slots.TryGetValue(unit, out var l) ? l : new List<Slot>(); }
+    // ground weapons on the unit's fixed (non-option) default turrets
+    public static bool FixedGround(int unit) { Parse(); return fixedGround.Contains(unit); }
     const int GroundMask = 1 | 2 | 4 | 32, SeadSeeker = 200; const float StrongGunPen = 40f;
     static bool parsed, off;
     static readonly Dictionary<int, int> squad = new(); static readonly Dictionary<int, float> lift = new(); static readonly Dictionary<int, int> optionCost = new();
@@ -58,10 +69,24 @@ internal static class AiFacts
             foreach (var r in Rows("TurretsJson")) { turretDefault[I(r, "Id")] = B(r, "IsDefault"); turretParent[I(r, "Id")] = I(r, "ParentTurretId"); }
             var unitTurrets = new Dictionary<int, HashSet<int>>(); HashSet<int> T(int u) => unitTurrets.TryGetValue(u, out var h) ? h : unitTurrets[u] = new();
             foreach (var r in Rows("TurretUnitsJson")) if (turretDefault.GetValueOrDefault(I(r, "TurretId"))) T(I(r, "UnitId")).Add(I(r, "TurretId"));
-            var modUnit = new Dictionary<int, int>(); foreach (var r in Rows("ModificationsJson")) modUnit[I(r, "Id")] = I(r, "UnitId");
+            var fixedTurrets = unitTurrets.ToDictionary(kv => kv.Key, kv => new HashSet<int>(kv.Value));
+            var modUnit = new Dictionary<int, int>(); var modSlot = new Dictionary<int, Slot>();
+            foreach (var r in Rows("ModificationsJson"))
+            {
+                int id = I(r, "Id"), u = I(r, "UnitId"); modUnit[id] = u;
+                var sl = new Slot { Mod = id, Type = I(r, "Type"), Name = S(r, "Name") }; modSlot[id] = sl;
+                if (!slots.TryGetValue(u, out var list)) slots[u] = list = new(); list.Add(sl);
+            }
+            var optTurrets = new Dictionary<Opt, List<int>>();
             var unitAbilities = new Dictionary<int, HashSet<int>>(); HashSet<int> A(int u) => unitAbilities.TryGetValue(u, out var h) ? h : unitAbilities[u] = new();
             foreach (var r in Rows("OptionsJson"))
             {
+                if (modSlot.TryGetValue(I(r, "ModificationId"), out var sl))
+                {
+                    var o = new Opt { Id = I(r, "Id"), Mod = sl.Mod, Cost = I(r, "Cost"), Default = B(r, "IsDefault"), Name = S(r, "Name"), Replace = I(r, "ReplaceUnitId") };
+                    var ts = new List<int>(); for (int k = 0; k <= 20; k++) { int t = I(r, $"Turret{k}Id"); if (t > 0) ts.Add(t); }
+                    optTurrets[o] = ts; sl.Options.Add(o);
+                }
                 if (!B(r, "IsDefault") || !modUnit.TryGetValue(I(r, "ModificationId"), out int u)) continue;
                 optionCost[u] = optionCost.GetValueOrDefault(u) + I(r, "Cost");
                 for (int k = 0; k <= 20; k++) { int t = I(r, $"Turret{k}Id"); if (t > 0) T(u).Add(t); }
@@ -78,19 +103,47 @@ internal static class AiFacts
             foreach (var set in unitTurrets.Values) foreach (var kv in turretParent) if (kv.Value > 0 && set.Contains(kv.Value)) set.Add(kv.Key);
             var turretWeapons = new Dictionary<int, List<int>>(); foreach (var r in Rows("TurretWeaponsJson")) { int t = I(r, "TurretId"); if (!turretWeapons.TryGetValue(t, out var l)) turretWeapons[t] = l = new(); l.Add(I(r, "WeaponId")); }
             var gun = new HashSet<int>(); foreach (var r in Rows("WeaponsJson")) if (S(r, "Name").StartsWith("PlaneGun", StringComparison.Ordinal)) gun.Add(I(r, "Id"));
-            var ammo = new Dictionary<int, (int seeker, int target, float pen)>();
-            foreach (var r in Rows("AmmunitionsJson")) ammo[I(r, "Id")] = (I(r, "Seeker"), I(r, "TargetType"), F(r, "PenetrationAtGroundRange"));
+            var ammo = new Dictionary<int, (int seeker, int target, float pen, float blast)>();
+            foreach (var r in Rows("AmmunitionsJson")) ammo[I(r, "Id")] = (I(r, "Seeker"), I(r, "TargetType"), F(r, "PenetrationAtGroundRange"), F(r, "HealthAOERadius"));
+            var unitWeaponAmmo = new Dictionary<(int, int), List<(int ammo, int qty)>>();
             foreach (var r in Rows("WeaponAmmunitionsJson"))
             {
                 int u = I(r, "UnitId"), w = I(r, "WeaponId");
+                var key = (u, w); if (!unitWeaponAmmo.TryGetValue(key, out var wl)) unitWeaponAmmo[key] = wl = new(); wl.Add((I(r, "AmmunitionId"), Math.Max(1, I(r, "Quantity"))));
+                if (fixedTurrets.TryGetValue(u, out var ft) && !gun.Contains(w) && ammo.TryGetValue(I(r, "AmmunitionId"), out var fa) && (fa.target & GroundMask) != 0
+                    && ft.Any(t => turretWeapons.TryGetValue(t, out var fws) && fws.Contains(w))) fixedGround.Add(u);
                 if (!unitTurrets.TryGetValue(u, out var ts) || !ammo.TryGetValue(I(r, "AmmunitionId"), out var a)) continue;
                 if (!ts.Any(t => turretWeapons.TryGetValue(t, out var ws) && ws.Contains(w))) continue;   // not in the default loadout
                 if (a.seeker == SeadSeeker) sead.Add(u);
                 if (gun.Contains(w)) { if (a.pen >= StrongGunPen) strongGun.Add(u); }
                 else if ((a.target & GroundMask) != 0) ground.Add(u);
             }
+            // weapon option labels: the rounds of the option's turrets (and their children) for this unit
+            foreach (var (u, list) in slots)
+                foreach (var sl in list)
+                    foreach (var o in sl.Options)
+                    {
+                        var ts = new HashSet<int>(optTurrets[o]); foreach (var kv in turretParent) if (kv.Value > 0 && ts.Contains(kv.Value)) ts.Add(kv.Key);
+                        foreach (var t in ts)
+                        {
+                            if (!turretWeapons.TryGetValue(t, out var ws)) continue;
+                            foreach (var w in ws)
+                            {
+                                if (gun.Contains(w) || !unitWeaponAmmo.TryGetValue((u, w), out var rounds)) continue;
+                                foreach (var (am, q) in rounds)
+                                {
+                                    if (!ammo.TryGetValue(am, out var a)) continue;
+                                    if (a.seeker == SeadSeeker) o.Sead += q;
+                                    if ((a.target & 4) != 0 && a.pen >= 15f) o.AntiArmour += q * a.pen;                 // rounds x penetration
+                                    if ((a.target & (1 | 2)) != 0 && a.blast >= 10f) o.Area += q * a.blast * a.blast;   // rounds x blast area
+                                    if ((a.target & (8 | 16)) != 0) o.Air += q;
+                                    if ((a.target & GroundMask) != 0) o.Ground += q;
+                                }
+                            }
+                        }
+                    }
             parsed = true;
-            MelonLogger.Msg($"FA_AI_FACTS: {squad.Count} squads, {sead.Count} SEAD, {ground.Count} with ground weapons, {strongGun.Count} with an anti-tank gun, {supply.Count} with a resupply ability, {lift.Count(l => l.Value > 0)} with supply cargo (default loadouts)");
+            MelonLogger.Msg($"FA_AI_FACTS: {slots.Values.Sum(l => l.Count)} loadout slots, {slots.Values.Sum(l => l.Sum(x => x.Options.Count(o => o.Replace > 0)))} unit-swap options; {squad.Count} squads, {sead.Count} SEAD, {ground.Count} with ground weapons, {strongGun.Count} with an anti-tank gun, {supply.Count} with a resupply ability, {lift.Count(l => l.Value > 0)} with supply cargo (default loadouts)");
         }
         catch (Exception e) { off = true; MelonLogger.Warning("FA_AI_FACTS off: " + e.Message); }
         finally { Source.Clear(); }
