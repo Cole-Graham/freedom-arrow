@@ -517,8 +517,8 @@ internal static class Commander
             foreach (var (uid, box) in riders) aboard[uid] = uidOf.TryGetValue(box, out var c) ? c : 0;
             // Who is aiming at a loaded transport (Lateralus 19 Dec: "The ideal safeguard would be if the bot can detect when a weapon is being
             // aimed, but only if the tank/atgm is in range"): an enemy weapon whose TargetComponent.Target is the transport, that can aim at it
-            // now (CanAim: in range, in its arc), is aiming or has aimed (AimingComponent / AimedComponent), and whose selected round can hurt a
-            // vehicle (hits vehicles with >= 15 ground penetration, or a guided anti-vehicle missile).
+            // now (CanAim: in range, in its arc) and is aiming or has aimed (AimingComponent / AimedComponent). Any weapon (Lateralus 19 Dec:
+            // "it shouldn't just be tank guns/atgm, it should be for any weapon").
             if (weaponSet != null && !aimBroken && aboard.Count > 0)
             {
                 try
@@ -532,10 +532,8 @@ internal static class Commander
                         if (!carrierKey.TryGetValue(NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.TargetComponent, long>(we, "Target"), out int tu)) continue;
                         if (!NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.TargetComponent, bool>(we, "CanAim")) continue;
                         if (!we.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AimingComponent>() && !we.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AimedComponent>()) continue;
-                        var wc = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.WeaponComponent>(we); var am = wc?.SelectedAmmunition; if (am == null) continue;
-                        int tt = (int)am.TargetType; bool antiVehicle = (tt & 4) != 0 && (am.PenetrationAtGroundRange >= 15f || (int)am.Seeker > 0);
-                        if (!antiVehicle) continue;
-                        if (!aimedAt.ContainsKey(tu)) aimedAt[tu] = am.Name ?? "?";
+                        var am = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.WeaponComponent>(we)?.SelectedAmmunition;   // any weapon counts (Lateralus 19 Dec)
+                        if (!aimedAt.ContainsKey(tu)) aimedAt[tu] = am?.Name ?? "weapon";
                     }
                 }
                 catch (Exception e) { aimBroken = true; aimedAt.Clear(); Log("aim reader off (transports unload by distance and damage only): " + (e.InnerException ?? e).Message); }
