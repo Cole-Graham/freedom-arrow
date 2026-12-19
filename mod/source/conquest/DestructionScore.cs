@@ -21,10 +21,10 @@ public sealed partial class Prototype
     static DestructionInput destructionSnapshot;
     static int destructionTeamSize;
     static float destructionStart;
-    static bool destructionFailed, destructionSaid;
+    static bool destructionFailed, destructionSaid, destructionTallySaid;
     static IntPtr destructionSession;
     const float DefaultStartPoints = 1500f;
-    static void ResetDestruction() { destructionSnapshot = null; destructionTeamSize = 0; destructionStart = 0; destructionSaid = false; }
+    static void ResetDestruction() { destructionSnapshot = null; destructionTeamSize = 0; destructionStart = 0; destructionSaid = false; destructionTallySaid = false; }
     // Losses per team now, or null when there is nothing to read yet.
     static (double alpha, double bravo, string source)? ReadLosses()
     {
@@ -45,6 +45,18 @@ public sealed partial class Prototype
                 if (s == null) continue;
                 destroyed[p.TeamSide] = (destroyed.TryGetValue(p.TeamSide, out var d) ? d : 0) + s.DestructionScore;
                 lost[p.TeamSide] = (lost.TryGetValue(p.TeamSide, out var l) ? l : 0) + s.LossesScore;
+            }
+            // vs AI (dev.16 test, Lateralus 19 Dec 2026: "the destruction phase didn't seem to work in a vs. AI battle"): the server counts
+            // nothing there, for players or bots, so every window tick gave both teams 0 (log: TradeLead 0 from 35:00 to the end). Same
+            // fallback as the K/D bonus (KdIncome.cs, dev.9): the FA tally of each team's losses from the game's death records (FaTally.cs).
+            if (destroyed.Values.Sum() + lost.Values.Sum() <= 0)
+            {
+                var fa = FreedomArrow.FaTally.TeamLosses();
+                if (fa.Values.Sum() > 0f)
+                {
+                    source = "fa-tally"; destroyed.Clear(); lost.Clear(); foreach (var t in fa) lost[t.Key] = t.Value;
+                    if (!destructionTallySaid) { destructionTallySaid = true; Log("destruction_inputs", new { source, lostAlpha = lost.GetValueOrDefault(TeamSide.Alpha), lostBravo = lost.GetValueOrDefault(TeamSide.Bravo) }); }
+                }
             }
         }
         else

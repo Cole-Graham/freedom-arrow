@@ -52,7 +52,7 @@ internal static class Commander
     const float BuyEvery = 3f, OrderEvery = 6f;
 
     sealed class Card { public Units U; public Role R; public int Cost; public Units T; public bool StaticRadar; }
-    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Home; public Vector3 Spot; public readonly List<int> Riders = new(); public int Stage; public float StageAt; }
+    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Home; public Vector3 Spot; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public int Riding; }
     sealed class Bot
     {
         public PlayerInfo P; public int Uid, TeamUid; public string Side = ""; public int Country; public string Deck = "";
@@ -64,6 +64,8 @@ internal static class Commander
         public Card Next; public readonly Dictionary<int, float> Value = new(); public int SpawnTurn; public int PendingCost;
         public readonly List<(int uid, Vector3 pos, int weight)> Targets = new(); public int PendingZone = -1;
         public readonly HashSet<int> Infantry = new(), StaticRadar = new(); public bool PendingInfantry, PendingCarried, PendingStaticRadar;
+        // transports carrying this bot's riders: where they drop them (zone point or armour group), how near, and when unload was last ordered
+        public readonly Dictionary<int, (Vector3 at, float range)> DropAt = new(); public readonly Dictionary<int, float> UnloadAt = new(); public int Unloads, RadarOns;
     }
 
     static ScenarioController sc; static IntPtr scPtr; static float loadedAt; static bool active;
@@ -267,7 +269,12 @@ internal static class Commander
                     foreach (var u in got) if (cargo.Contains(u)) tf.Riders.Add(u);
                 }
                 if (b.PendingRole == Role.Arty) Autofire(bus, b, got);
-                if (b.PendingRole == Role.AA) { if (b.PendingStaticRadar) foreach (var u in got) b.StaticRadar.Add(u); else Radar(bus, b, got, true); }
+                if (b.PendingRole == Role.AA)
+                {   // static or not: the unit's RadarAbilityComponent.IsStatic (dev.16: the card check missed IRIS-T SLM, NASAMS and S-300V4); the card if unreadable
+                    ReadState(true); var mobile = new List<int>();
+                    foreach (var u in got) { bool st = radars.TryGetValue(u, out var rs) ? rs.stat : b.PendingStaticRadar; if (st) b.StaticRadar.Add(u); else mobile.Add(u); }
+                    if (mobile.Count > 0) Radar(bus, b, mobile, true);
+                }
                 // infantry of this buy: all of it when it came on foot, else the new units in the bot's cargo group (its transport is the rest)
                 if (b.PendingInfantry)
                 {
@@ -285,7 +292,7 @@ internal static class Commander
         }
         foreach (var u in b.Units.Keys.ToList()) if (!live.Contains(u))
             {   // lost or sold (FaTally counts the loss)
-                b.Units.Remove(u); b.Value.Remove(u); b.Infantry.Remove(u); b.StaticRadar.Remove(u);
+                b.Units.Remove(u); b.Value.Remove(u); b.Infantry.Remove(u); b.StaticRadar.Remove(u); b.DropAt.Remove(u); b.UnloadAt.Remove(u);
             }
         foreach (var tf in b.Forces) tf.Units.RemoveAll(u => !b.Units.ContainsKey(u));
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.AirAssault && f.Units.Count == 0).ToList())
@@ -326,7 +333,11 @@ internal static class Commander
     static int radarLogs;
     static void Radar(EcsEventBus bus, Bot b, Il2CppSystem.Collections.Generic.List<int> got, bool on)
     {
-        var ids = new List<int>(); foreach (var u in got) ids.Add(u);
+        var ids = new List<int>(); foreach (var u in got) ids.Add(u); Radar(bus, b, ids, on);
+    }
+    static void Radar(EcsEventBus bus, Bot b, List<int> ids, bool on)
+    {
+        if (ids.Count == 0) return;
         try
         {
             bus.Gameplay.UnitAbility.Invoke(Ints(ids), 0, "", NodeAbilityEnum.Radar, on, true);
@@ -347,6 +358,121 @@ internal static class Commander
         catch { }
         return false;
     }
+    // ---- what the game itself says about riders and radars (dev.16 test, Lateralus 19 Dec: "the AI still doesn't seem to want to unload
+    // infantry or turn radar AA on") ----
+    // CountUnits with IncludeCargo off still returns riders sitting in a vehicle: GameplayService.OnCountUnitsBuffer (0x203F60, build 27471703)
+    // only ADDS each container's UnitsInside when IncludeCargo is on; its base list already holds them. So in dev.16 every air assault
+    // "landed" 6 s after its order and its helicopter was sold, and the minute report showed riders as on foot. The game's components say it
+    // instead: LoadedComponent on a rider (ContainerEntity = its vehicle) and RadarAbilityComponent on a radar unit (Active, RequestedActive,
+    // IsStatic), matched to script UIDs by EditorObjectDataComponent.UID. One pass over the units, at most once a second; if a component
+    // cannot be read, this turns itself off with one log line and the old CountUnits checks are used.
+    static Il2CppDefaultEcs.EntitySet unitSet; static IntPtr unitSetWorld; static bool stateBroken; static float stateAt = -9f; static int stateLogs;
+    static readonly Dictionary<int, int> aboard = new();   // rider UID -> its vehicle's UID (0 = vehicle not found)
+    static readonly Dictionary<int, (bool on, bool asked, bool stat)> radars = new();
+    static void ReadState(bool force = false)
+    {
+        float now = Time.unscaledTime; if (stateBroken || (!force && now - stateAt < 1f)) return; stateAt = now;
+        aboard.Clear(); radars.Clear();
+        try
+        {
+            var world = Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext; if (world == null || world._isDisposed) return;
+            if (unitSetWorld != world.Pointer)
+            {
+                if (!NativeEcs.Compiled<Il2CppBrokenArrow.MissionEditor.Components.EditorObjectDataComponent>() || !NativeEcs.Compiled<Il2CppBrokenArrow.Client.Ecs.Transports.Components.LoadedComponent>()
+                    || !NativeEcs.Compiled<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Components.RadarAbilityComponent>())
+                { stateBroken = true; Log("unit state off: EditorObjectData / Loaded / RadarAbility component reader not compiled; riders and radars use CountUnits as before"); return; }
+                try { unitSet?.Dispose(); } catch { }
+                unitSet = world.GetEntities().With<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>().AsSet(); unitSetWorld = world.Pointer;
+                Log("unit state on: riders from LoadedComponent, radars from RadarAbilityComponent (Active, RequestedActive, IsStatic)");
+            }
+            var list = unitSet._entities; int n = Math.Min(unitSet.Count, list?.Length ?? 0);
+            var uidOf = new Dictionary<long, int>(); var riders = new List<(int uid, long box)>();
+            for (int i = 0; i < n; i++)
+            {
+                var e = list[i]; if (!e.IsAlive || !e.Has<Il2CppBrokenArrow.MissionEditor.Components.EditorObjectDataComponent>()) continue;
+                int uid = NativeEcs.Field<Il2CppBrokenArrow.MissionEditor.Components.EditorObjectDataComponent, int>(e, "UID");
+                uidOf[System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e)] = uid;
+                if (e.Has<Il2CppBrokenArrow.Client.Ecs.Transports.Components.LoadedComponent>())
+                    riders.Add((uid, NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.Transports.Components.LoadedComponent, long>(e, "ContainerEntity")));
+                if (e.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Components.RadarAbilityComponent>())
+                    radars[uid] = (NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Components.RadarAbilityComponent, bool>(e, "<Active>k__BackingField"),
+                        NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Components.RadarAbilityComponent, bool>(e, "RequestedActive"),
+                        NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Components.RadarAbilityComponent, bool>(e, "IsStatic"));
+            }
+            foreach (var (uid, box) in riders) aboard[uid] = uidOf.TryGetValue(box, out var c) ? c : 0;
+            if (stateLogs++ < 3) Log($"unit state: {n} units, {aboard.Count} aboard a vehicle, {radars.Count} with a radar ({radars.Count(r => r.Value.on)} on)");
+        }
+        catch (Exception e) { stateBroken = true; aboard.Clear(); radars.Clear(); Log("unit state off (riders and radars use CountUnits as before): " + (e.InnerException ?? e).Message); }
+    }
+    static bool Aboard(int uid) => aboard.ContainsKey(uid);
+
+    // Radar keeper: every order pass, each AA radar the game shows off (not Active, not RequestedActive) is switched on, a mobile one at once,
+    // a static one only once its move is done (Home). dev.16 measured (aa-targeting log): DT-30AA, Shilka,
+    // M-SHORAD and PAC-2 had the radar on 80-98 % of samples; IRIS-T SLM, NASAMS, Buk M2 and S-300V4 1 of ~2,900: their one switch-on came
+    // at spawn, the drive out turned it off and nothing switched it on again.
+    static int keepLogs;
+    static void KeepRadars(EcsEventBus bus, Bot b)
+    {
+        if (stateBroken) return;
+        var on = new List<int>();
+        foreach (var tf in b.Forces.Where(f => f.Kind == Role.AA))
+            foreach (var u in tf.Units)
+            {
+                if (!radars.TryGetValue(u, out var r)) continue;
+                if (r.stat) b.StaticRadar.Add(u);
+                if (r.on || r.asked) continue;
+                if (r.stat && !tf.Home) continue;   // a static radar waits for its move to finish (every support force moves first)
+                on.Add(u);
+            }
+        if (on.Count == 0) return;
+        b.RadarOns += on.Count;
+        if (keepLogs++ < 8) Log($"bot {b.Uid}: radar keeper: {on.Count} AA radar(s) were off, switched on [{string.Join(",", on)}]");
+        Radar(bus, b, on, true);
+    }
+    static string RadarState(Bot b)
+    {
+        if (stateBroken) return "?";
+        int all = 0, lit = 0; foreach (var kv in b.Units) if (kv.Value == Role.AA && radars.TryGetValue(kv.Key, out var r)) { all++; if (r.on) lit++; }
+        return $"{lit}/{all} on";
+    }
+
+    // Transports with riders (dev.16: riders never got out). The riders' own ride order and their transport's capture order went out in the
+    // same pass and cancelled each other (log: the ride "finished" 1.3 s later with 0 unloaded), and the transport then drove into the zone
+    // with its squad aboard. Now a loaded transport gets one order, a drive to the drop point, and the unload is ordered the vanilla Skirmish
+    // AI way (BrokenArrowAI: explicit unload 180-700 m from the target): when it is within the drop range or its drive finishes. Once out,
+    // the riders get the capture order like the rest of the task force. An unload is re-ordered at most every 20 s while riders stay aboard.
+    const float DropRange = 450f, AtDropRange = 650f;
+    static int dropLogs;
+    static void Ride(EcsEventBus bus, Bot b, List<int> carriers, Vector3 at, float range)
+    {
+        if (carriers.Count == 0) return;
+        foreach (var c in carriers) b.DropAt[c] = (at, range);
+        bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
+            TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 60f, LimitSpeed = false, UnitList = Ints(carriers), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9107 });
+    }
+    static void Unloads(EcsEventBus bus, Bot b, float now, HashSet<int> arrived = null)
+    {
+        if (stateBroken || b.DropAt.Count == 0) return;
+        var loaded = new HashSet<int>(aboard.Values);
+        foreach (var c in b.DropAt.Keys.ToList())
+        {
+            if (!loaded.Contains(c)) { b.DropAt.Remove(c); b.UnloadAt.Remove(c); continue; }   // empty: riders are out (or lost)
+            if (b.UnloadAt.TryGetValue(c, out var last) && now - last < 20f) continue;
+            var (at, range) = b.DropAt[c]; float d = -1f;
+            if (arrived == null || !arrived.Contains(c))
+            {
+                var one = new List<int> { c }; Vector3 pos;
+                try { pos = bus.Gameplay.GetUnitListPosition.Invoke(Ints(one), true); } catch (Exception e) { Err("transport position", e); continue; }
+                if (pos == Vector3.zero) continue;
+                d = Vector3.Distance(new Vector3(pos.x, 0, pos.z), new Vector3(at.x, 0, at.z)); if (d > range) continue;
+            }
+            b.UnloadAt[c] = now; b.Unloads++;
+            int riders = aboard.Count(kv => kv.Value == c);
+            bus.Commands.UnloadCommand.Invoke(new UnloadCommandData { UnitsList = Ints(new List<int> { c }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
+            if (dropLogs++ < 10) Log($"bot {b.Uid}: transport {c} unload ordered, {riders} rider(s), {(d < 0 ? "drive finished" : $"{d:0} m from the drop point")}");
+        }
+    }
+
     // The game's "move finished" event (EventsBus.MoveComplexCompleted(nodeID, allUnits, unloadedUnits), plain arguments: a C# listener,
     // no Harmony hook). Our support moves use node -9100: their static radars go on when the move is done. Infantry moves (-9106) log how
     // many got out. Subscribed once per match; first 8 events logged.
@@ -359,7 +485,7 @@ internal static class Commander
             moveDone = Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<EcsEventBus.EventsBus.ComplexMoveCompletedDel>(
                 new Action<int, Il2CppSystem.Collections.Generic.IReadOnlyList<int>, Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(OnMoveDone));
             bus.Events.MoveComplexCompleted = Il2CppSystem.Delegate.Combine(bus.Events.MoveComplexCompleted, moveDone).Cast<EcsEventBus.EventsBus.ComplexMoveCompletedDel>();
-            Log("listening: EventsBus.MoveComplexCompleted (static AA radars back on after a move; infantry unload counts)");
+            Log("listening: EventsBus.MoveComplexCompleted (static AA radars back on after a move; transports unload when their drive finishes)");
         }
         catch (Exception e) { Log("move-finished listener not installed: " + e.Message); }
     }
@@ -367,16 +493,17 @@ internal static class Commander
     {
         try
         {
-            if (!active || (node != -9100 && node != -9106) || all == null) return;
+            if (!active || (node != -9100 && node != -9107) || all == null) return;
             var units = new List<int>(); var l = all.TryCast<Il2CppSystem.Collections.Generic.List<int>>(); if (l != null) foreach (var u in l) units.Add(u);
             int off = 0; var ul = unloaded?.TryCast<Il2CppSystem.Collections.Generic.List<int>>(); if (ul != null) off = ul.Count;
             foreach (var b in bots)
             {
                 var mine = units.Where(u => b.Units.ContainsKey(u)).ToList(); if (mine.Count == 0) continue;
                 if (moveLogs++ < 8) Log($"bot {b.Uid}: move done (node {node}): {mine.Count} units, {off} unloaded");
-                var radars = mine.Where(u => b.StaticRadar.Contains(u)).ToList();
-                if (node == -9100 && radars.Count > 0 && sc?._eventBus is { } bus)
-                { var rl = new Il2CppSystem.Collections.Generic.List<int>(); foreach (var u in radars) rl.Add(u); Radar(bus, b, rl, true); }
+                var statics = mine.Where(u => b.StaticRadar.Contains(u)).ToList();
+                if (node == -9100 && statics.Count > 0 && sc?._eventBus is { } bus)
+                { b.Forces.Where(f => f.Support && f.Units.Any(statics.Contains)).ToList().ForEach(f => f.Home = true); Radar(bus, b, statics, true); }
+                if (node == -9107 && sc?._eventBus is { } bus2) { ReadState(true); Unloads(bus2, b, Time.unscaledTime, new HashSet<int>(mine)); }   // drive finished: unload there
             }
         }
         catch (Exception e) { Err("move done", e); }
@@ -385,6 +512,7 @@ internal static class Commander
     static string InfantryState(EcsEventBus bus, Bot b)
     {
         if (b.Infantry.Count == 0) return "-";
+        ReadState(); if (!stateBroken) { int f = b.Infantry.Count(u => !Aboard(u)); return $"{f} on foot / {b.Infantry.Count - f} aboard, {b.Unloads} unload orders"; }
         var q = new CountUnitsData { WithPlayerUID = b.Uid, WithGroup = "", CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None, IncludeCargo = false, IncludeHidden = true };
         int foot = 0; var r = bus.Gameplay.CountUnits.Invoke(ref q); if (r != null) foreach (var x in r) if (b.Infantry.Contains(x)) foot++;
         return $"{foot} on foot / {b.Infantry.Count - foot} aboard";
@@ -499,8 +627,13 @@ internal static class Commander
         for (int i = 0; i < Math.Min(3, ranked.Count); i++) { var z = ranked[(i + b.Index) % ranked.Count]; b.Targets.Add((z.Data.UID, z.transform.position, 3 - i)); }
         b.Goal = b.Targets[0].pos;
         var line = b.Forces.Where(f => !f.Support && f.Kind is not (Role.Heli or Role.Air or Role.AirAssault)).ToList();
+        ReadState(); Unloads(bus, b, now); KeepRadars(bus, b);
         foreach (var tf in line)
         {
+            // riders still in a vehicle, and the vehicles carrying them (empty when the unit state is off: then all infantry counts as on foot)
+            var riding = tf.Units.Where(u => b.Infantry.Contains(u) && Aboard(u)).ToList();
+            var carriers = riding.Select(u => aboard[u]).Where(c => c != 0 && b.Units.ContainsKey(c)).Distinct().ToList();
+            var free = tf.Units.Where(u => !riding.Contains(u) && !carriers.Contains(u)).ToList();
             int area = b.Targets.Any(t => t.uid == tf.Zone) ? tf.Zone : NeediestArea(b, line);
             var target = ranked.First(z => z.Data.UID == area);
             bool owned = target.CapturedBy != null && target.CapturedBy.UID == b.TeamUid;
@@ -510,26 +643,24 @@ internal static class Commander
                 if (tanks.Count > 0)
                 {
                     tf.Zone = -1; tf.OrderedAt = now;
-                    bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = tanks[0].at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
-                        TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 80f, LimitSpeed = false, UnitList = Ints(tf.Units), AggressiveRadius = new AggressiveRadiusData(500, 500, 0), NodeID = -9102 });
+                    if (free.Count > 0)
+                        bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = tanks[0].at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
+                            TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 80f, LimitSpeed = false, UnitList = Ints(free), AggressiveRadius = new AggressiveRadiusData(500, 500, 0), NodeID = -9102 });
+                    Ride(bus, b, carriers, tanks[0].at, AtDropRange);   // anti-tank riders get out ~650 m from the armour
                     if (b.Orders++ < 8) Log($"bot {b.Uid}: {tf.Units.Count} anti-tank -> armour group worth {tanks[0].cost}");
                     continue;
                 }
             }
-            if (tf.Zone == target.Data.UID && now - tf.OrderedAt < 90f) continue;
+            bool gotOut = tf.Riding > 0 && riding.Count < tf.Riding; tf.Riding = riding.Count;
+            if (tf.Zone == target.Data.UID && now - tf.OrderedAt < 90f && !gotOut) continue;   // riders just got out: their capture order now
             tf.Zone = target.Data.UID; tf.OrderedAt = now;
-            // dev.11 test: "Bots never seem to want to unload their infantry from their transports". The capture order has no transport
-            // options, so riders stayed aboard. Infantry now gets vanilla's infantry order (808 of them in Kadaga, Ruda and Airport Skirmish):
-            // move with LoadInTransport + UnloadWhenEngaged, attack-move, 500 m, to a point in the zone; it rides there and gets out on
-            // arrival or under fire. Vehicles (the transports included) keep the capture order.
-            var inf = tf.Units.Where(u => b.Infantry.Contains(u)).ToList(); var veh = tf.Units.Where(u => !b.Infantry.Contains(u)).ToList();
-            if (veh.Count > 0)
+            // dev.11 test: "Bots never seem to want to unload their infantry from their transports". dev.16 test: still not (see Ride above).
+            // Everything not riding (vehicles, empty transports, infantry on foot) gets the capture order (vanilla captureObj: 600 m); loaded
+            // transports drive to a point in the zone and unload within 450 m of it.
+            if (free.Count > 0)
                 bus.Commands.CaptureObjective.Invoke(new CaptureZoneData { ObjectiveZoneUID = tf.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
-                    UnitList = Ints(veh), AggressiveRadius = new AggressiveRadiusData(600, 600, 0) });   // vanilla captureObj: 600 m
-            if (inf.Count > 0)
-                bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = target.transform.position + new Vector3(rng.Next(-60, 60), 0, rng.Next(-60, 60)), PathfindingMethod = PathfindingMethod.Fast,
-                    RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.UnloadWhenEngaged,
-                    ErrorRadius = 60f, LimitSpeed = false, UnitList = Ints(inf), AggressiveRadius = new AggressiveRadiusData(500, 500, 0), NodeID = -9106 });
+                    UnitList = Ints(free), AggressiveRadius = new AggressiveRadiusData(600, 600, 0) });
+            Ride(bus, b, carriers, target.transform.position + new Vector3(rng.Next(-60, 60), 0, rng.Next(-60, 60)), DropRange);
             if (b.Orders++ < 6) Log($"bot {b.Uid}: {tf.Units.Count} units -> zone {target.Data.HUDText} ({(owned ? "defend" : "take")})");
         }
         // artillery and AA: behind the front task force, a third of the way from the spawn
@@ -548,14 +679,12 @@ internal static class Commander
             {   // fallback if the move-finished event never comes: static radars on 120 s after the move order
                 if (!tf.Home && tf.OrderedAt > 0 && now - tf.OrderedAt > 120f)
                 {
-                    tf.Home = true; var st = tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList();
-                    if (st.Count > 0) { var sl = new Il2CppSystem.Collections.Generic.List<int>(); foreach (var u in st) sl.Add(u); Radar(bus, b, sl, true); }
+                    tf.Home = true; Radar(bus, b, tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList(), true);
                 }
                 continue;
             }
             tf.OrderedAt = now; tf.Spot = behind; tf.Home = false;   // Home: static radars switched on after this move
-            var radars = tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList();
-            if (radars.Count > 0) { var rl = new Il2CppSystem.Collections.Generic.List<int>(); foreach (var u in radars) rl.Add(u); Radar(bus, b, rl, false); }
+            Radar(bus, b, tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList(), false);
             var mv = new MoveComplexData { TargetVector = behind + new Vector3(rng.Next(-150, 150), 0, rng.Next(-150, 150)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Defensive,
                 TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 60f, LimitSpeed = false, UnitList = Ints(tf.Units), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9100 };
             bus.Commands.MoveComplex.Invoke(mv);
@@ -655,8 +784,10 @@ internal static class Commander
                     if (aaLogs++ < 6) Log($"bot {b.Uid}: air assault: {tf.Riders.Count} infantry in {tf.Units.Count} helicopter(s) -> zone {z.Data.HUDText}");
                     continue;
                 }
-                var q = new CountUnitsData { WithPlayerUID = b.Uid, WithGroup = "", CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None, IncludeCargo = false, IncludeHidden = true };
-                var off = 0; var r = bus.Gameplay.CountUnits.Invoke(ref q); if (r != null) foreach (var x in r) if (tf.Riders.Contains(x)) off++;
+                var off = 0; ReadState();
+                if (!stateBroken) off = tf.Riders.Count(u => !Aboard(u));   // dev.16: CountUnits counted riders as landed 6 s after the order
+                else { var q = new CountUnitsData { WithPlayerUID = b.Uid, WithGroup = "", CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None, IncludeCargo = false, IncludeHidden = true };
+                    var r = bus.Gameplay.CountUnits.Invoke(ref q); if (r != null) foreach (var x in r) if (tf.Riders.Contains(x)) off++; }
                 if (off > 0)
                 {   // landed: riders take the zone (vanilla captureObj 400 m), helicopter sold
                     var line = new TaskForce { Kind = Role.Inf, Zone = tf.Zone, OrderedAt = now }; line.Units.AddRange(tf.Riders); b.Forces.Add(line);
@@ -758,6 +889,6 @@ internal static class Commander
     {
         int ownZones = zones?.Count(z => z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid) ?? 0;
         var roles = string.Join(" ", b.Units.Values.GroupBy(r => r).OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"));
-        Log($"bot {b.Uid} ({b.Side}): {b.Units.Count} units [{roles}], {b.Forces.Count} task forces, money {bus.Gameplay.GetMoney.Invoke(b.Uid):0}, spent {b.Spent} in {b.Buys} buys, losses {(FaTally.Losses(b.Uid, out var lost, out var lu) ? $"{lost:0} ({lu} units)" : "-")}, zones held {ownZones}/{zones?.Length ?? 0}, enemy groups seen {EnemyGroups(b).Count}, artillery ammo {ArtyAmmo(bus, b)}, infantry {InfantryState(bus, b)}");
+        Log($"bot {b.Uid} ({b.Side}): {b.Units.Count} units [{roles}], {b.Forces.Count} task forces, money {bus.Gameplay.GetMoney.Invoke(b.Uid):0}, spent {b.Spent} in {b.Buys} buys, losses {(FaTally.Losses(b.Uid, out var lost, out var lu) ? $"{lost:0} ({lu} units)" : "-")}, zones held {ownZones}/{zones?.Length ?? 0}, enemy groups seen {EnemyGroups(b).Count}, artillery ammo {ArtyAmmo(bus, b)}, infantry {InfantryState(bus, b)}, AA radars {RadarState(b)} (keeper switched on {b.RadarOns})");
     }
 }
