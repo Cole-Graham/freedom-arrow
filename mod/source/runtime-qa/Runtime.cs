@@ -412,7 +412,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MATCHMAKING_FAILED: "+e.Message); }
         try { ThirdPartyGuard.NameArrowQueue(HarmonyInstance,PackageVersion); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MATCHMAKING_FAILED: names "+e.Message); }
-        FaTally.Install(HarmonyInstance);   // Lateralus 17 Dec (dev.9 test): K/D in vs AI matches
+        FaTally.Install(HarmonyInstance);
+        BotPlaneGuns.Install(HarmonyInstance);   // Lateralus 19 Dec: bot fighters do not strafe ground targets with weak guns   // Lateralus 17 Dec (dev.9 test): K/D in vs AI matches
         try { MenuNav.Install(HarmonyInstance); }   // Lateralus 2 Dec 2026: menu overhaul (router, native Mod Lobbies page, health, walk test); replaces MultiplayerToModLobbies
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MENU_FAILED: "+e.Message); }
         try { ArsenalOnlySpecs.Install(HarmonyInstance); }   // 0.9.4 (Osama 21 Nov 2026): Blue Dragon in the Arsenal only, not in deck creation
@@ -732,6 +733,14 @@ public class Runtime : MelonMod
             // Commit only after every table, field, type and build precondition validates.
             foreach (var pair in ready) pair.Key.SetValue(__instance,pair.Value);
             count=receipt.Count;applied=true;
+            // FA Commander unit facts (Lateralus 19 Dec 2026): squad sizes, default loadouts and abilities, from the merged tables the game now
+            // runs on (AiFacts.cs). Plain JSON, read once by the commander and then dropped.
+            try
+            {
+                foreach (var key in AiFacts.Tables)
+                    AiFacts.Source[key]=prospective.TryGetValue(key,out var rows)?rows.ToJsonString():Encoding.UTF8.GetString(Decrypt((string)typeof(DataBaseCompiled).GetProperty(key).GetValue(__instance)));
+            }
+            catch (Exception e) { AiFacts.Source.Clear(); MelonLogger.Warning("FA_AI_FACTS off: tables not kept: "+e.Message); }
             File.WriteAllText(Path.Combine(Root,"runtime-receipt.json"),JsonSerializer.Serialize(new { package="freedomarrow.gameplay",version=PackageVersion,tables=ready.Count,fields=count,changes=receipt },new JsonSerializerOptions { WriteIndented=true }));
             MelonLogger.Msg($"FREEDOM_ARROW_APPLIED: {ready.Count} tables, {count} fields; receipt saved. This is a data-load result, not a behavior test.");
         }
