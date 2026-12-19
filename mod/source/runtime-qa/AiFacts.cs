@@ -123,7 +123,10 @@ internal static class AiFacts
                 foreach (var sl in list)
                     foreach (var o in sl.Options)
                     {
-                        var ts = new HashSet<int>(optTurrets[o]); foreach (var kv in turretParent) if (kv.Value > 0 && ts.Contains(kv.Value)) ts.Add(kv.Key);
+                        // one entry per mount: "4x HARM" lists the same pylon turret 4 times (Turret1-4Id = 554), so turrets are counted with their
+                        // repeats, and each mount's child turrets with it (Lateralus 19 Dec: "loadouts with the most number of SEAD missiles")
+                        var ts = new List<int>();
+                        foreach (var t0 in optTurrets[o]) { ts.Add(t0); foreach (var kv in turretParent) if (kv.Value == t0) ts.Add(kv.Key); }
                         foreach (var t in ts)
                         {
                             if (!turretWeapons.TryGetValue(t, out var ws)) continue;
