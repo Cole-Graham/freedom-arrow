@@ -84,7 +84,7 @@ internal static class BotRows
             if (tpl == null) return;
             foreach (var p in FaTally.Players)
             {
-                if (!p.Bot || !FaTally.Stats(p.Uid, out _, out _)) continue;
+                if (!p.Bot || !p.Played || !FaTally.Stats(p.Uid, out _, out _)) continue;   // empty slots of the twin map never played
                 var box = p.Side == FaTally.LocalSide ? fb : eb; string name = $"{CloneName}_{p.Uid}";
                 if (box.Find(name) != null) continue;
                 var go = UnityEngine.Object.Instantiate(tpl.gameObject, box, false); go.name = name; go.transform.SetAsLastSibling();

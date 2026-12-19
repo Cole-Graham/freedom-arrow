@@ -21,7 +21,7 @@ namespace FreedomArrow;
 
 internal static class FaTally
 {
-    internal sealed class P { public float Kills, Losses; public int UnitsKilled, UnitsLost; public TeamSide Side; public string Name = ""; public bool Bot; public int Uid; }
+    internal sealed class P { public float Kills, Losses; public int UnitsKilled, UnitsLost; public TeamSide Side; public string Name = ""; public bool Bot, Played; public int Uid; }
     static readonly Dictionary<int, P> players = new();
     static readonly HashSet<long> seen = new();
     static IntPtr session; static bool on, failed; static float nextReport; static int deathLogs;
@@ -41,7 +41,7 @@ internal static class FaTally
     }
 
     // once a second: which match, vs AI or not, and the minute summary
-    static float next;
+    static float next, nextPlayed;
     internal static void Tick()
     {
         if (failed || Time.unscaledTime < next) return; next = Time.unscaledTime + 1f;
@@ -56,6 +56,19 @@ internal static class FaTally
                 on = VsAiLobby.IsTwin(sc.ScenarioData?.FileName ?? "");
                 if (on) { LocalSide = s.CurrentPlayer?.TeamSide ?? TeamSide.Alpha; foreach (var kv in s._players) if (kv.Value != null) Get(kv.Value); }
                 if (on) Log($"vs AI match: counting kills and losses from the game's death records, {s._players.Count} players");
+            }
+            // which bots play (dev.17 test, Lateralus 19 Dec: "when playing a 3v3 the end game screen still shows 10 bots"): a vs AI twin map has
+            // 10 slots and its empty ones join as bots with no units; a bot counts once it has had units (checked every 10 s) or lost one
+            if (on && Time.unscaledTime >= nextPlayed && sc._eventBus is { } bus)
+            {
+                nextPlayed = Time.unscaledTime + 10f;
+                foreach (var p in players.Values)
+                {
+                    if (!p.Bot || p.Played) continue;
+                    if (Commander.Plays(p.Uid)) { p.Played = true; continue; }
+                    var q = new Il2CppBrokenArrow.Shared.Ecs.MissionEditor.CountUnitsData { WithPlayerUID = p.Uid, WithGroup = "", CategoryFilter = Il2CppNetworkCommon.Enums.Common.UnitCategoryType.None, UnitTypeFilter = Il2CppNetworkCommon.Enums.Common.UnitType.None, IncludeCargo = true, IncludeHidden = true };
+                    var r = bus.Gameplay.CountUnits.Invoke(ref q); if (r != null && r.Count > 0) p.Played = true;
+                }
             }
             if (on && Time.unscaledTime >= nextReport)
             {
@@ -79,7 +92,7 @@ internal static class FaTally
             var d = NativeEcs.Read<DeathComponent>(e);
             var owner = u?.Owner?.TryCast<PlayerInfo>(); var killer = d?.KillerData?.PlayerInfo?.TryCast<PlayerInfo>();
             float cost = u?.UnitData?.Cost ?? 0;
-            if (owner != null) { var o = Get(owner); o.Losses += cost; o.UnitsLost++; }
+            if (owner != null) { var o = Get(owner); o.Losses += cost; o.UnitsLost++; o.Played = true; }
             if (killer != null && (owner == null || killer.TeamSide != owner.TeamSide)) { var k = Get(killer); k.Kills += cost; k.UnitsKilled++; }
             if (deathLogs++ < 8) Log($"death: {u?.UnitData?.Name} ({cost:0}) of {owner?.PlayerName ?? "?"} killed by {killer?.PlayerName ?? "no player"}{(d != null && d.FuelRunOut ? " (fuel ran out)" : "")}");
         }
