@@ -603,20 +603,20 @@ internal static class Commander
             var cb = b.Cards.Where(c => c.Strike && c.Cost + sead.Cost <= money).OrderBy(c => c.Cost).FirstOrDefault();
             if (cb != null) { Log($"bot {b.Uid}: enemy artillery seen, buying a strike plane ({cb.U.Name}) for counter-battery, SEAD {sead.U.Name} next"); Spawn(bus, b, cb); b.Next = sead; return; }
         }
-        // supply for the rear (Lateralus 19 Dec: "bots never seem to buy supply for their anti-air and artillery in the backline", then "a single
-        // LR SAM unit can eat up thousands of kg of supply on its own"): by demand. RearNeed = the ammo the bot's artillery / AA vehicles are
-        // missing (kg of supply, from the game's ammo cost), OnHand = the supply on its cargo trucks. A truck is bought when the rear has
-        // units and no truck, or when RearNeed is more than OnHand: the cheapest truck whose cargo covers the gap, else the biggest. At most
-        // one every 45 s, before the normal mix.
+        // supply for the rear (Lateralus 19 Dec: "bots never seem to buy supply for their anti-air and artillery in the backline", "a single LR
+        // SAM unit can eat up thousands of kg of supply on its own", "It should buy enough supply to cover multiple refills of the unit it is
+        // re-arming"): by stock. RearNeed = 3 full loads of every artillery / AA vehicle under 80 % ammo, never less than 3 full loads of the
+        // biggest one (kg of supply, from the game's ammo cost; SupplyRun), OnHand = the supply on its cargo trucks. A truck is bought when
+        // RearNeed is more than OnHand: the cheapest truck whose cargo covers the gap, else the biggest. At most one every 45 s, before the mix.
         if (b.Next == null)
         {
             int rear = b.Units.Count(kv => kv.Value is Role.Arty or Role.AA && !b.Infantry.Contains(kv.Key)), trucks = b.Units.Count(kv => kv.Value == Role.Supply);
             var cargo = b.Cards.Where(c => c.R == Role.Supply).ToList(); float gap = b.RearNeed - b.OnHand;
-            if (cargo.Count > 0 && rear > 0 && (trucks == 0 || gap > 0f) && Time.unscaledTime - b.LastSupplyBuy > 45f)
+            if (cargo.Count > 0 && rear > 0 && gap > 0f && Time.unscaledTime - b.LastSupplyBuy > 45f)
             {
                 var pick = cargo.Where(c => AiFacts.Lift(c.U.Id) >= gap).OrderBy(c => c.Cost).FirstOrDefault() ?? cargo.OrderByDescending(c => AiFacts.Lift(c.U.Id)).First();
                 b.Next = pick; b.LastSupplyBuy = Time.unscaledTime;
-                if (supplyLogs++ < 12) Log($"bot {b.Uid}: buying supply {pick.U.Name} ({AiFacts.Lift(pick.U.Id):0} kg): rear needs {b.RearNeed:0} kg, {b.OnHand:0} kg on {trucks} truck(s)");
+                if (supplyLogs++ < 12) Log($"bot {b.Uid}: buying supply {pick.U.Name} ({AiFacts.Lift(pick.U.Id):0} kg): stock wanted {b.RearNeed:0} kg (3 loads), {b.OnHand:0} kg on {trucks} truck(s)");
             }
         }
         if (b.Next == null || !b.Cards.Contains(b.Next))
@@ -759,7 +759,7 @@ internal static class Commander
     // given one rear unit and parks beside it until that unit is back above 95 % of its ammo value or the truck is empty, then takes the next
     // unit missing the most. An empty truck goes back to base and is sold (the bot buys a fresh one by demand). With nothing to do a truck
     // waits behind the front. Orders at most every 20 s per truck; first lines logged.
-    static int supplyLogs;
+    static int supplyLogs; const float Refills = 3f;
     static void SupplyRun(EcsEventBus bus, Bot b, Vector3 behind, float now)
     {
         // rear demand: ammo value missing per artillery / AA vehicle (full = the highest value seen, so an empty unit still has a size)
@@ -774,8 +774,13 @@ internal static class Commander
             float full = a.AmmoCostPercents > 0 ? a.AmmoCost * 100f / a.AmmoCostPercents : 0f;
             if (full > b.AmmoFull.GetValueOrDefault(kv.Key)) b.AmmoFull[kv.Key] = full;
             float gap = Math.Max(0f, b.AmmoFull.GetValueOrDefault(kv.Key) - a.AmmoCost);
-            missing[kv.Key] = (gap, a.AmmoCostPercents); need += gap;
+            missing[kv.Key] = (gap, a.AmmoCostPercents);
         }
+        // stock to hold (Lateralus 19 Dec: "It should buy enough supply to cover multiple refills of the unit it is re-arming"): Refills full
+        // loads of every unit that needs re-arming (under 80 %), and at least Refills full loads of the biggest rear unit as a standby
+        float biggest = 0f;
+        foreach (var kv in missing) { float full = b.AmmoFull.GetValueOrDefault(kv.Key); biggest = Math.Max(biggest, full); if (kv.Value.pct < 80) need += Refills * full; }
+        need = Math.Max(need, Refills * biggest);
         var trucks = new List<int>(); foreach (var f in b.Forces) if (f.Kind == Role.Supply) foreach (var u in f.Units) if (!trucks.Contains(u)) trucks.Add(u);
         float onHand = 0f; bool known = !cargoBroken && cargoSet != null;
         if (known) foreach (var t in trucks) onHand += cargoKg.GetValueOrDefault(t);
