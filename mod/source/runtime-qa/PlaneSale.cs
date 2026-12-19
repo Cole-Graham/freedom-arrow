@@ -90,7 +90,7 @@ static class PlaneSale
             var p=u.Owner?.TryCast<PlayerInfo>();if(p==null)return;
             float before=p.Points.Value;p.Points=before-__result;
             payouts.Add(new Payout{Player=p,Ptr=p.Pointer,Session=CurrentSession(),Amount=__result,Start=Time.time,NextLog=Time.time+60,Unit=u.UnitData.Id});
-            if(logged<MaxLog){logged++;DiagnosticLog.Write("plane_sale",new{t=Time.time,unit=u.UnitData.Id,name=u.UnitData.Name,cost=u.UnitData.Cost,refund=__result,
+            if(logged<MaxLog){logged++;DiagnosticLog.Write("plane_sale",new{t=Time.time,unit=u.UnitData.Id,name=u.UnitData.Name,owner=p.PlayerName,ownerUid=p.UID,bot=p.IsBot,cost=u.UnitData.Cost,refund=__result,
                 pointsWithInstant=before,pointsAfterTakeBack=p.Points.Value,perMinute=__result/s.Seconds*60f,s.Seconds,active=payouts.Count});}
         }
         catch(Exception x){Fail(x);}
