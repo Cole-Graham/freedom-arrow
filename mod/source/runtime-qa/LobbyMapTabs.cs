@@ -26,7 +26,7 @@ static class LobbyMapTabs
     // the custom scenarios that only it shows (LobbyMapChange.AllOnly). Create a lobby keeps the five size tabs.
     static bool withAll;static string[] Sizes=>withAll?WithAll:BaseSizes;
     static string Label(string size)=>size=="4v4"?"4v4/5v5":size;
-    static float Width(string size)=>size=="4v4"?96f:64f;
+    static bool tabsSaid;
     static MethodInfo show,button;static FieldInfo win,openToSearch,orange,dim;static MethodInfo showOpen;
     // Thumbnails with a scroll bar (Lateralus 28 Nov 2026 18:1x: "the create a lobby menu removes the thumbnails and turns it into a list, can you
     // add a scroll bar instead so all maps can keep their thumbnail"). ShowMaps draws picture cards only up to 6 maps; above that it draws text
@@ -99,16 +99,24 @@ static class LobbyMapTabs
         try
         {
             if(win.GetValue(null) is not GameObject w||w==null)return;
-            float x=-82f;   // right edge of the last tab (4v4/5v5); tabs go right to left with an 8 px gap
+            // Lateralus 19 Dec 2026 ("change this menu so the 4v4/5v5 button has the same amount of spacing as the other buttons"): the tabs were
+            // 72 apart centre to centre, so the wider 4v4/5v5 label sat 18 px from 3v3 against ~50 px elsewhere. Now each tab is as wide as its
+            // label (+ padding) and the labels are the same distance apart, right to left from where the 4v4/5v5 label ends.
+            const float Gap=38f,Pad=8f;float right=-106f;   // right edge of the last label (4v4/5v5); the close button is at x -26, 40 wide
             for(int i=Sizes.Length-1;i>=0;i--)
             {
-                string size=Sizes[i];int n=Count(size);float wdt=Width(size);
+                string size=Sizes[i];int n=Count(size);
                 var color=size==tab?(Color)orange.GetValue(null)!:n>0?(Color)dim.GetValue(null)!:new Color(1f,1f,1f,0.25f);
                 Action click=()=>Switch(size);
-                // Right to left from the close button (x -26, 40 wide): 4v4/5v5 nearest it.
-                button.Invoke(null,new object[]{w.transform,"FaSize"+size,new Vector2(1f,1f),new Vector2(x-(wdt-64f)/2f,-28f),new Vector2(wdt,30f),
+                var made=button.Invoke(null,new object[]{w.transform,"FaSize"+size,new Vector2(1f,1f),new Vector2(right+Pad,-28f),new Vector2(64f,30f),
                     Label(size),18f,color,click,Enum.ToObject(button.GetParameters()[9].ParameterType,514)});   // 514 = centre, as ArrowQueue's default
-                x-=wdt+8f;
+                var go=made?.GetType().GetField("Item1")?.GetValue(made) as GameObject;
+                var lab=made?.GetType().GetField("Item2")?.GetValue(made) as Il2CppTMPro.TMP_Text;
+                float tw=lab!=null?Mathf.Ceil(lab.GetPreferredValues(Label(size)).x):Label(size).Length*11f;
+                var rt=go!=null?go.GetComponent<RectTransform>():null;
+                if(rt!=null){rt.sizeDelta=new Vector2(tw+2f*Pad,30f);rt.anchoredPosition=new Vector2(right+Pad,-28f);}
+                if(!tabsSaid){tabsSaid=size==Sizes[0];MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_TABS tab {Label(size)}: label {tw:0} wide, right edge {right:0}");}
+                right-=tw+Gap;
             }
             HideOpenBox(w);
             if(withAll){Retitle(w);Search(w);}
