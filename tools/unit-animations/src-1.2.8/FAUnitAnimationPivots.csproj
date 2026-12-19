@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="PivotDriver.cs" />
+    <Compile Include="LodGate.cs" />
     <Compile Include="BuilderHooks.cs" />
     <Compile Include="DoorMotion.cs" />
     <Compile Include="RotorMotion.cs" />

@@ -511,6 +511,7 @@ internal static class GunPivot
                 continue;
             }
             if (!s.Root.gameObject.activeInHierarchy) continue;
+            if (!binding && LodGate.Far(s.Root)) continue;   // 1.3.0: detail level 2 every 4th frame, 3+ not at all
             s.VisualYaw.localPosition=s.NativeYaw.localPosition+s.YawOffset;
             if(s.PtlRoof && !binding)s.VisualYaw.localPosition+=s.PtlSeatOffset;
             if(s.FixedHeading || s.Nlos)

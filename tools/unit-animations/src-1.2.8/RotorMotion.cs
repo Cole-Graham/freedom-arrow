@@ -275,6 +275,7 @@ internal static class RotorMotion
                 visual.AddComponent<MeshRenderer>().sharedMaterials=gunMaterials;c.Shown=true;
             }
             if(!c.Root.gameObject.activeInHierarchy)continue;
+            if(LodGate.Far(c.Root))continue;   // 1.3.0: detail level 2 every 4th frame, 3+ not at all
             if(c.Weapon==null && Time.unscaledTime>=c.NextLookup){
                 c.NextLookup=Time.unscaledTime+1;
                 try{
@@ -324,6 +325,7 @@ internal static class RotorMotion
             var r=kv.Value;
             if(!r.Root||!r.Source||!r.Target){if(r.Target)UnityEngine.Object.Destroy(r.Target.gameObject);Gone.Add(kv.Key);continue;}
             if(!r.Root.gameObject.activeInHierarchy)continue;
+            if(LodGate.Far(r.Root))continue;   // 1.3.0: detail level 2 every 4th frame, 3+ not at all
             if (r.VisualSpeed != 0)
             {
                 if(!InBattle(r)){r.Target.localRotation=r.VisualRest;continue;}
@@ -336,7 +338,7 @@ internal static class RotorMotion
             r.Target.localRotation=Quaternion.AngleAxis(angle,r.Axis)*r.VisualRest;
         }
         foreach(var key in Gone)Rotors.Remove(key);
-        UpdateTwins();
+        // 1.3.0: twin cabin doors are no longer animated (UpdateTwins removed); door guns still aim.
         UpdateCabins();
     }
 }

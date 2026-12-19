@@ -8,7 +8,7 @@ using Il2CppBrokenArrow.Client.Ecs.Spawn;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(FAUnitAnimations.PivotDriver), "FA Unit Animation Pivots", "1.2.10", "FA animation project")]
+[assembly: MelonInfo(typeof(FAUnitAnimations.PivotDriver), "FA Unit Animation Pivots", "1.3.0", "FA animation project")]
 
 namespace FAUnitAnimations;
 
@@ -27,6 +27,7 @@ public sealed class PivotDriver : MelonMod
         }
     }
     private static readonly List<Pivot> Active = new();
+    private static int removedLogs;
     private static readonly Dictionary<(int, string), Pivot> Known = new();
     private const string RigMarker = "FA animated overlay";
     private sealed class Preview
@@ -41,7 +42,7 @@ public sealed class PivotDriver : MelonMod
 
     public override void OnInitializeMelon()
     {
-        MelonLogger.Msg("FA_PIVOTS_FAST 1.2.10: pivots grouped by unit; a unit on detail level 3+ (far) is skipped, others written every frame as in 1.2.8 (OnLateUpdate); FA_PIVOTS_PERF every 60 s; first error turns it off");
+        MelonLogger.Msg("FA_PIVOTS 1.3.0: only turret stations, rotors and door-gun cabins move by script, every 4th frame on detail level 2 and not at all on 3+; tracks, wheels, doors, hinges, links and rounds stay fixed; FA_PIVOTS_PERF every 60 s; first error turns it off");
         var mod = AppDomain.CurrentDomain.GetAssemblies()
             .Select(a => a.GetType("FAModels.Mod", false)).FirstOrDefault(t => t != null);
         var find = mod?.GetMethod("Find", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
@@ -177,27 +178,15 @@ public sealed class PivotDriver : MelonMod
 
     private static bool Resolve(Transform __0, string __1, ref Transform __result)
     {
-        if(__1?.StartsWith("FAround|",StringComparison.Ordinal)==true){
-            __result=BallisticDisplay.Round(__0,__1);return false;
-        }
-        if(__1?.StartsWith("FAT|",StringComparison.Ordinal)==true){
-            PgzTracks.Bind(__0,__1,out __result);
-            return false;
-        }
-        if (__1?.StartsWith("FAW|", StringComparison.Ordinal) == true)
+        // 1.3.0 (Lateralus 19 Dec 2026): ballistic rounds (FAround), tracks (FAT), truck wheels (FAW), launcher links (FAV), hinges (FAH)
+        // and the FAA doors/wheels below are no longer animated by script. Their tags reach FAModels' plain bone lookup, which finds no
+        // bone of that name, so the part stays fixed on the model as authored.
+        if (__1 != null && (__1.StartsWith("FAround|", StringComparison.Ordinal) || __1.StartsWith("FAT|", StringComparison.Ordinal) ||
+            __1.StartsWith("FAW|", StringComparison.Ordinal) || __1.StartsWith("FAV|", StringComparison.Ordinal) ||
+            __1.StartsWith("FAH|", StringComparison.Ordinal) || __1.StartsWith("FAA|", StringComparison.Ordinal)))
         {
-            HqTruckPose.TryWheel(__0,__1,out __result);
-            return false;
-        }
-        if (__1?.StartsWith("FAV|", StringComparison.Ordinal) == true)
-        {
-            HqTransportLink.TryResolve(__0,__1,out __result);
-            return false;
-        }
-        if (__1?.StartsWith("FAH|", StringComparison.Ordinal) == true)
-        {
-            HingeLink.TryResolve(__0, __1, out __result);
-            return false;
+            if (removedLogs++ < 5) MelonLogger.Msg("FA_PIVOTS 1.3.0: " + __1.Substring(0, __1.IndexOf('|')) + " part left fixed on the model (no script animation): " + __1);
+            return true;
         }
         if (__1?.StartsWith("FAR|", StringComparison.Ordinal) == true ||
             __1?.StartsWith("FAE|", StringComparison.Ordinal) == true)
@@ -272,78 +261,29 @@ public sealed class PivotDriver : MelonMod
 
     public override void OnLateUpdate()
     {
-        PgzTracks.Tick();
-        HqTruckPose.TickWheels();
-        NativeStationResolver.RefreshPending();
-        GunPivot.Tick();
-        BallisticDisplay.Tick();
-        HingeLink.Tick();
-        HqTransportLink.Tick();
-        RotorMotion.Tick();
-        if (Previews.Count != 0 && Time.frameCount % 120 == 0)
-            foreach (var key in Previews.Where(pair => !pair.Value.Owner).Select(pair => pair.Key).ToArray())
-                Previews.Remove(key);
-        bool removed = false;
-        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); int written = 0, far = 0; int frame = Time.frameCount;
-        if (fastOff)
+        // 1.3.0: only turret/gun stations (GunPivot), helicopter rotors and door-gun cabins (RotorMotion) move by script, each moved every 4th frame
+        // while its unit is on detail level 2 and not at all on level 3+ (LodGate). Tracks, truck wheels, ballistic rounds, hinges, launcher links,
+        // ground contacts and the FAA door/wheel pivots were removed.
+        if (fastOff) return;
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        try
         {
-            for (int i = Active.Count - 1; i >= 0; --i)
-            {
-                var p = Active[i];
-                if (!p.Source || !p.Target) { if (p.Target) UnityEngine.Object.Destroy(p.Target.gameObject); Active.RemoveAt(i); removed = true; continue; }
-                if (!p.Target.gameObject.activeInHierarchy) continue;
-                WriteAll(p); written++;
-            }
+            LodGate.Frame = Time.frameCount;
+            NativeStationResolver.RefreshPending();
+            GunPivot.Tick();
+            RotorMotion.Tick();
         }
-        else
+        catch (Exception ex)
         {
-            for (int ui = UnitList.Count - 1; ui >= 0; --ui)
-            {
-                var u = UnitList[ui];
-                try
-                {
-                    // destroyed check: once every 30 frames per unit (staggered), and at once after an error
-                    if ((frame + ui) % 30 == 0 || u.Pivots.Count == 0)
-                    {
-                        for (int i = u.Pivots.Count - 1; i >= 0; --i)
-                        {
-                            var p = u.Pivots[i];
-                            if (!p.Source || !p.Target) { if (p.Target) UnityEngine.Object.Destroy(p.Target.gameObject); u.Pivots.RemoveAt(i); Active.Remove(p); removed = true; }
-                        }
-                        if (u.Pivots.Count == 0 || !u.Root) { UnitList.RemoveAt(ui); Units.Remove(Units.FirstOrDefault(kv => kv.Value == u).Key); continue; }
-                    }
-                    if (!u.LodSearched)
-                    {
-                        u.LodSearched = true;
-                        u.Lod = u.Root.GetComponentInParent<Il2CppBrokenArrow.Lods.BaLodGroup>(true) ?? u.Root.GetComponentInChildren<Il2CppBrokenArrow.Lods.BaLodGroup>(true);
-                    }
-                    if (u.Lod != null && (int)u.Lod._currentLodLevel >= 3) { far++; continue; }
-                    foreach (var p in u.Pivots) { WriteAll(p); written++; }
-                }
-                catch (Exception ex)
-                {
-                    // a part destroyed between checks: drop the unit's dead pivots now, keep the others
-                    bool dead = false;
-                    for (int i = u.Pivots.Count - 1; i >= 0; --i)
-                    {
-                        var p = u.Pivots[i];
-                        if (!p.Source || !p.Target) { if (p.Target) UnityEngine.Object.Destroy(p.Target.gameObject); u.Pivots.RemoveAt(i); Active.Remove(p); removed = dead = true; }
-                    }
-                    if (!dead) { fastOff = true; MelonLogger.Error("FA_PIVOTS_FAST first error, back to writing every pivot every frame (1.2.8 loop): " + ex); break; }
-                }
-            }
+            fastOff = true;
+            MelonLogger.Error("FA_PIVOTS first error in the per-frame update, scripted turrets and rotors now stop: " + ex);
         }
-        long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
-        perfMs += (t1 - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; perfFrames++; perfPivots += Active.Count; perfWritten += written; perfUnits += UnitList.Count; perfFar += far;
+        perfMs += (System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; perfFrames++;
         if (Time.realtimeSinceStartup >= perfAt)
         {
-            if (perfFrames > 0 && perfPivots > 0 && perfLogs++ < 30)
-                MelonLogger.Msg($"FA_PIVOTS_PERF 60 s: {perfPivots / perfFrames} pivots on {perfUnits / perfFrames} units ({(double)perfFar / perfFrames:F1} units on the far level), {(double)perfWritten / perfFrames:F1} pivots written per frame, {perfMs / perfFrames:F3} ms per frame{(fastOff ? " (fast path off)" : "")}");
-            perfAt = Time.realtimeSinceStartup + 60f; perfMs = 0; perfFrames = 0; perfPivots = 0; perfWritten = 0; perfUnits = 0; perfFar = 0;
+            if (perfFrames > 0 && LodGate.Checked > 0 && perfLogs++ < 30)
+                MelonLogger.Msg($"FA_PIVOTS_PERF 60 s: {perfMs / perfFrames:F3} ms per frame; unit checks {LodGate.Checked / perfFrames} per frame, {100.0 * LodGate.Skipped / LodGate.Checked:F0}% skipped (level 2: 3 of 4 frames, level 3+: all)");
+            perfAt = Time.realtimeSinceStartup + 60f; perfMs = 0; perfFrames = 0; LodGate.Checked = 0; LodGate.Skipped = 0;
         }
-        GunPivot.ApplyGroundContacts();
-        if (removed)
-            foreach (var key in Known.Where(pair => !pair.Value.Target || !pair.Value.Source)
-                                     .Select(pair => pair.Key).ToArray()) Known.Remove(key);
     }
 }
