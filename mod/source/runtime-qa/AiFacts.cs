@@ -32,6 +32,13 @@ internal static class AiFacts
     public static List<Slot> Slots(int unit) { Parse(); return slots.TryGetValue(unit, out var l) ? l : new List<Slot>(); }
     // ground weapons on the unit's fixed (non-option) default turrets
     public static bool FixedGround(int unit) { Parse(); return fixedGround.Contains(unit); }
+    // A squad's weapons (Lateralus 19 Dec: "Read the soldiers weapons"): every soldier's primary and special weapon (SquadMembers), with the
+    // squad's rounds for that weapon (WeaponAmmunitions of the squad's unit id), scored like the loadout options: anti-armour = rounds x
+    // ground penetration for rounds that hit vehicles (pen >= 15), anti-infantry = rounds x damage for rounds that hit infantry, air =
+    // rounds that hit aircraft (rifles reach helicopters, so helicopter-only rounds are left out).
+    internal readonly struct SquadArms { public readonly float AntiArmour, AntiInfantry, Air; public SquadArms(float a, float i, float r) { AntiArmour = a; AntiInfantry = i; Air = r; } }
+    static readonly Dictionary<int, SquadArms> squadArms = new();
+    public static SquadArms Squad(int unit) { Parse(); return squadArms.TryGetValue(unit, out var s) ? s : default; }
     const int GroundMask = 1 | 2 | 4 | 32, SeadSeeker = 200; const float StrongGunPen = 40f;
     static bool parsed, off;
     static readonly Dictionary<int, int> squad = new(); static readonly Dictionary<int, float> lift = new(); static readonly Dictionary<int, int> optionCost = new();
@@ -64,7 +71,8 @@ internal static class AiFacts
         try
         {
             if (Tables.Any(t => !Source.ContainsKey(t))) { off = true; MelonLogger.Warning("FA_AI_FACTS off: game tables were not kept (constants not applied?); the commander uses the card fields"); return; }
-            foreach (var r in Rows("SquadMembersJson")) { int u = I(r, "UnitId"); squad[u] = squad.GetValueOrDefault(u) + 1; }
+            var members = new List<(int unit, int w1, int w2)>();
+            foreach (var r in Rows("SquadMembersJson")) { int u = I(r, "UnitId"); squad[u] = squad.GetValueOrDefault(u) + 1; members.Add((u, I(r, "PrimaryWeaponId"), I(r, "SpecialWeaponId"))); }
             var turretDefault = new Dictionary<int, bool>(); var turretParent = new Dictionary<int, int>();
             foreach (var r in Rows("TurretsJson")) { turretDefault[I(r, "Id")] = B(r, "IsDefault"); turretParent[I(r, "Id")] = I(r, "ParentTurretId"); }
             var unitTurrets = new Dictionary<int, HashSet<int>>(); HashSet<int> T(int u) => unitTurrets.TryGetValue(u, out var h) ? h : unitTurrets[u] = new();
@@ -121,6 +129,23 @@ internal static class AiFacts
                 if (gun.Contains(w)) { if (a.pen >= StrongGunPen) strongGun.Add(u); }
                 else if ((a.target & GroundMask) != 0) ground.Add(u);
             }
+            var dmg = new Dictionary<int, float>(); foreach (var r in Rows("AmmunitionsJson")) dmg[I(r, "Id")] = F(r, "Damage");
+            var sq = new Dictionary<int, (float a, float i, float r)>();
+            foreach (var (u, w1, w2) in members)
+                foreach (var w in new[] { w1, w2 })
+                {
+                    if (w <= 0 || !unitWeaponAmmo.TryGetValue((u, w), out var rounds)) continue;
+                    var cur = sq.GetValueOrDefault(u);
+                    foreach (var (am, q) in rounds)
+                    {
+                        if (!ammo.TryGetValue(am, out var a)) continue;
+                        if ((a.target & 4) != 0 && a.pen >= 15f) cur.a += q * a.pen;
+                        if ((a.target & 2) != 0) cur.i += q * dmg.GetValueOrDefault(am);
+                        if ((a.target & 16) != 0) cur.r += q;
+                    }
+                    sq[u] = cur;
+                }
+            foreach (var kv in sq) squadArms[kv.Key] = new SquadArms(kv.Value.a, kv.Value.i, kv.Value.r);
             // weapon option labels: the rounds of the option's turrets (and their children) for this unit
             foreach (var (u, list) in slots)
                 foreach (var sl in list)
@@ -149,7 +174,7 @@ internal static class AiFacts
                         }
                     }
             parsed = true;
-            MelonLogger.Msg($"FA_AI_FACTS: {slots.Values.Sum(l => l.Count)} loadout slots, {slots.Values.Sum(l => l.Sum(x => x.Options.Count(o => o.Replace > 0)))} unit-swap options; {squad.Count} squads, {sead.Count} SEAD, {ground.Count} with ground weapons, {strongGun.Count} with an anti-tank gun, {supply.Count} with a resupply ability, {lift.Count(l => l.Value > 0)} with supply cargo (default loadouts)");
+            MelonLogger.Msg($"FA_AI_FACTS: {slots.Values.Sum(l => l.Count)} loadout slots, {slots.Values.Sum(l => l.Sum(x => x.Options.Count(o => o.Replace > 0)))} unit-swap options; {squad.Count} squads ({squadArms.Count} armed), {sead.Count} SEAD, {ground.Count} with ground weapons, {strongGun.Count} with an anti-tank gun, {supply.Count} with a resupply ability, {lift.Count(l => l.Value > 0)} with supply cargo (default loadouts)");
         }
         catch (Exception e) { off = true; MelonLogger.Warning("FA_AI_FACTS off: " + e.Message); }
         finally { Source.Clear(); }

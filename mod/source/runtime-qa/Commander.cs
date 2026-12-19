@@ -276,6 +276,7 @@ internal static class Commander
     {
         var list = new List<Card>(); var seen = new HashSet<string>(); var slots = AiFacts.Slots(u.Id);
         if (slots.Count == 0 || !Profiles.TryGetValue(role, out var profiles)) return list;
+        if (AiFacts.SquadSize(u.Id) > 0) return SquadVariants(u, role, profiles, slots);
         bool air = role is Role.Air or Role.Heli;
         // swap choices: stay (null) or each unit-swap option
         var swaps = new List<(AiFacts.Slot slot, AiFacts.Opt opt)> { (null, null) };
@@ -310,6 +311,28 @@ internal static class Commander
                 list.Add(new Card { U = u, R = role, Cost = cost, Items = items, Profile = profile, Loadout = string.Join(" + ", names), Sead = role == Role.Air && profile == "SEAD" && sead,
                     Strike = role == Role.Air && profile is "anti-armour" or "area" && role == Role.Air, Cover = air && profile == "air cover", Ground = ground, Swap = swap?.Replace ?? 0 });
             }
+        return list;
+    }
+    // Squads (Lateralus 19 Dec: "Read the soldiers weapons"): a squad's variants are its unit swaps (Squad Assaultmen SMAW / SRAW and the like).
+    // For each profile the variant whose soldiers' weapons score highest is taken (AiFacts.Squad: anti-armour = rounds x penetration,
+    // area = anti-infantry rounds x damage, air cover = rounds that hit aircraft); cheaper on a tie. Price = the squad's card price + the swap
+    // option's cost over the slot's default.
+    static List<Card> SquadVariants(Units u, Role role, string[] profiles, List<AiFacts.Slot> slots)
+    {
+        var list = new List<Card>(); var seen = new HashSet<int>();
+        var choices = new List<(AiFacts.Slot slot, AiFacts.Opt opt, int unit)> { (null, null, u.Id) };
+        foreach (var sl in slots) foreach (var o in sl.Options) if (o.Replace > 0 && o.Replace != u.Id) choices.Add((sl, o, o.Replace));
+        if (choices.Count == 1) return list;   // no variants: the plain card
+        int basePrice = Price(u);
+        foreach (var profile in profiles)
+        {
+            float Score(int unit) { var a = AiFacts.Squad(unit); return profile switch { "anti-armour" => a.AntiArmour, "area" => a.AntiInfantry, _ => a.Air }; }
+            int Cost((AiFacts.Slot slot, AiFacts.Opt opt, int unit) c) => c.opt == null ? basePrice : basePrice + c.opt.Cost - (c.slot.Options.FirstOrDefault(o => o.Default)?.Cost ?? 0);
+            var best = choices.Where(c => Score(c.unit) > 0).OrderByDescending(c => Score(c.unit)).ThenBy(Cost).FirstOrDefault();
+            if (best.unit == 0 || !seen.Add(best.unit)) continue;
+            list.Add(new Card { U = u, R = role, Cost = Cost(best), Items = best.opt == null ? new List<(int, int)>() : new List<(int, int)> { (best.slot.Mod, best.opt.Id) },
+                Profile = profile, Loadout = best.opt?.Name ?? "standard squad", Swap = best.opt == null ? 0 : best.unit });
+        }
         return list;
     }
     // Men in a squad (seat rule, Lateralus 19 Dec: "they should not be able to spawn vehicles with infantry inside that have more men than seats"):
