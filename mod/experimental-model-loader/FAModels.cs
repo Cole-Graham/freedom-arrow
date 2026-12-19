@@ -8,7 +8,7 @@ using Il2CppBrokenArrow.DataBase.Models;
 using System.Text.Json;
 using Il2CppBrokenArrow.Shared.Ecs.MemoryController;
 
-[assembly: MelonInfo(typeof(FAModels.Mod), "FAModels", "0.3.61", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FAModels.Mod), "FAModels", "0.3.62", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 namespace FAModels;
 
@@ -274,16 +274,19 @@ public partial class Mod : MelonMod
                 var game = GameLevelRenderers(root, out bool pending);
                 if (pending) continue;   // the game has not built its levels yet: check again on the next pass
                 var all = list.Distinct().ToArray();
-                famRenderers[k] = rs = all.Where(r => !game.Contains(r.GetInstanceID())).ToArray();
+                famRenderers[k] = rs = all.Where(r => !game.Contains(r.GetInstanceID()) && r.name != FarName).ToArray();
                 famManaged[k] = all.Where(r => game.Contains(r.GetInstanceID())).ToArray();
                 famRenderersT[k] = Time.realtimeSinceStartup;
                 if (famManaged[k].Length > 0 && lodSplitLogs++ < 5)
                     MelonLogger.Msg($"FAMODELS {unit}: {famManaged[k].Length} part(s) left to the game's detail levels, {rs.Length} synced to the stand-ins");
             }
-            foreach (var fr in rs) if (fr != null && fr.enabled != vis) fr.enabled = vis;
+            // 0.3.62 (FarLevel.cs): on the game's far levels a FAModels-built model shows one merged copy instead of its parts.
+            bool far = (!famManaged.TryGetValue(k, out var gm0) || gm0.Length == 0) && FarSwitch(root, k, unit, rs, vis);
+            bool on = vis && !far;
+            foreach (var fr in rs) if (fr != null && fr.enabled != on) fr.enabled = on;
             if (dead && famManaged.TryGetValue(k, out var gm)) foreach (var fr in gm) if (fr != null && fr.enabled) fr.enabled = false;
         }
-        if (famRenderers.Count > 2000) { famRenderers.Clear(); famRenderersT.Clear(); famManaged.Clear(); hubs.Clear(); }
+        if (famRenderers.Count > 2000) { famRenderers.Clear(); famRenderersT.Clear(); famManaged.Clear(); hubs.Clear(); farRenderers.Clear(); farGroups.Clear(); }
     }
     static float syncT, yawT; static int syncIdx;
     static readonly Dictionary<int, float> lastYaw = new(), lastTurn = new(), lastMove = new();
