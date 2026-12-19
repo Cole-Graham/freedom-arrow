@@ -1,0 +1,81 @@
+{
+  "skins": [
+    {
+      "unit": "ROC F-16A",
+      "all": true,
+      "prefix": "US_F16",
+      "exclude": [
+        "_Glass"
+      ],
+      "albedo": "FA_ROC_F16A_ALBEDO.png",
+      "floats": {},
+      "shader": ""
+    },
+    {
+      "unit": "ROC F-16V",
+      "all": true,
+      "prefix": "US_F16",
+      "exclude": [
+        "_Glass"
+      ],
+      "albedo": "FA_ROC_F16V_ALBEDO.png",
+      "floats": {},
+      "shader": ""
+    },
+    {
+      "unit": "ROC UH-60M",
+      "all": true,
+      "prefix": "US_UH60M",
+      "exclude": [
+        "_glass"
+      ],
+      "albedo": "FA_ROC_UH60M_ALBEDO.png",
+      "floats": {},
+      "shader": ""
+    },
+    {
+      "unit": "ROC AH-1W",
+      "all": true,
+      "prefix": "US_AH-1W",
+      "exclude": [
+        "_Glass"
+      ],
+      "albedo": "FA_ROC_AH1W_ALBEDO.png",
+      "floats": {},
+      "shader": ""
+    },
+    {
+      "unit": "ROC CH-47SD",
+      "all": true,
+      "prefix": "CH47 ",
+      "exclude": [
+        "GLASS"
+      ],
+      "albedo": "FA_ROC_CH47SD_ALBEDO.png",
+      "floats": {},
+      "shader": ""
+    },
+    {
+      "unit": "ROC OH-58D",
+      "all": true,
+      "prefix": "US_OH58Kiowa",
+      "exclude": [
+        "_glass"
+      ],
+      "albedo": "FA_ROC_OH58D_ALBEDO.png",
+      "floats": {},
+      "shader": ""
+    },
+    {
+      "unit": "ROC AH-64E",
+      "all": true,
+      "prefix": "US_AH_64",
+      "exclude": [
+        "_Glass"
+      ],
+      "albedo": "FA_ROC_AH64E_ALBEDO.png",
+      "floats": {},
+      "shader": ""
+    }
+  ]
+}

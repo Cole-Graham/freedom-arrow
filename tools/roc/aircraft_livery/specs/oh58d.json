@@ -1,0 +1,237 @@
+{
+ "mesh": "meshes/oh58d.npz",
+ "atlas": "vanilla/US_OH58Kiowa/tex/US_OH58Kiowa_1_BaseMap_86836.png",
+ "out": "out/FA_ROC_OH58D_ALBEDO.png",
+ "ref_boxes": [
+  [
+   -2,
+   2,
+   1.45,
+   1.85,
+   -4.6,
+   -3.6
+  ],
+  [
+   -2,
+   2,
+   1.3,
+   1.9,
+   -0.5,
+   0.5
+  ]
+ ],
+ "base": "#393A31",
+ "chroma_tol": 0.22,
+ "erase": [
+  {
+   "box": [
+    -2,
+    2,
+    1.1,
+    1.7,
+    -3.1,
+    -0.8
+   ]
+  },
+  {
+   "box": [
+    -2,
+    2,
+    1.75,
+    2.9,
+    -6.0,
+    -5.0
+   ]
+  }
+ ],
+ "decals": [
+  {
+   "name": "roundel L",
+   "art": "sun",
+   "disc": "#2D3F6A",
+   "sun": "#D8DADC",
+   "view": "L",
+   "zy": [
+    -2.25,
+    1.49
+   ],
+   "h": 0.16
+  },
+  {
+   "name": "roundel R",
+   "art": "sun",
+   "disc": "#2D3F6A",
+   "sun": "#D8DADC",
+   "view": "R",
+   "zy": [
+    -2.25,
+    1.49
+   ],
+   "h": 0.16
+  },
+  {
+   "name": "陸 L",
+   "art": "text",
+   "text": "陸",
+   "color": "#B4BCC2",
+   "view": "L",
+   "zy": [
+    -2.43,
+    1.49
+   ],
+   "h": 0.14,
+   "font": "fonts/arphic-ukai.ttc#UKai TW",
+   "vref": "陸軍"
+  },
+  {
+   "name": "軍 L",
+   "art": "text",
+   "text": "軍",
+   "color": "#B4BCC2",
+   "view": "L",
+   "zy": [
+    -2.59,
+    1.49
+   ],
+   "h": 0.14,
+   "font": "fonts/arphic-ukai.ttc#UKai TW",
+   "vref": "陸軍"
+  },
+  {
+   "name": "陸 R",
+   "art": "text",
+   "text": "陸",
+   "color": "#B4BCC2",
+   "view": "R",
+   "zy": [
+    -2.43,
+    1.49
+   ],
+   "h": 0.14,
+   "font": "fonts/arphic-ukai.ttc#UKai TW",
+   "vref": "陸軍"
+  },
+  {
+   "name": "軍 R",
+   "art": "text",
+   "text": "軍",
+   "color": "#B4BCC2",
+   "view": "R",
+   "zy": [
+    -2.59,
+    1.49
+   ],
+   "h": 0.14,
+   "font": "fonts/arphic-ukai.ttc#UKai TW",
+   "vref": "陸軍"
+  },
+  {
+   "name": "serial L",
+   "art": "text",
+   "text": "630",
+   "color": "#B4BCC2",
+   "view": "L",
+   "zy": [
+    -2.82,
+    1.49
+   ],
+   "h": 0.14,
+   "squeeze": 0.8,
+   "font": "fonts/Rajdhani-Bold.ttf"
+  },
+  {
+   "name": "serial R",
+   "art": "text",
+   "text": "630",
+   "color": "#B4BCC2",
+   "view": "R",
+   "zy": [
+    -2.82,
+    1.49
+   ],
+   "h": 0.14,
+   "squeeze": 0.8,
+   "font": "fonts/Rajdhani-Bold.ttf"
+  },
+  {
+   "name": "fin badge L",
+   "art": "badge2",
+   "white": "#E6E6E0",
+   "view": "L",
+   "zy": [
+    -5.52,
+    2.32
+   ],
+   "h": 0.26,
+   "facing": 0.25
+  },
+  {
+   "name": "fin text1 L",
+   "art": "text",
+   "text": "OH-58D",
+   "color": "#E6E6E0",
+   "bold": false,
+   "view": "L",
+   "zy": [
+    -5.45,
+    2.13
+   ],
+   "h": 0.055,
+   "facing": 0.25
+  },
+  {
+   "name": "fin text2 L",
+   "art": "text",
+   "text": "80061",
+   "color": "#E6E6E0",
+   "bold": false,
+   "view": "L",
+   "zy": [
+    -5.43,
+    2.06
+   ],
+   "h": 0.055,
+   "facing": 0.25
+  },
+  {
+   "name": "fin badge R",
+   "art": "badge2",
+   "white": "#E6E6E0",
+   "view": "R",
+   "zy": [
+    -5.52,
+    2.32
+   ],
+   "h": 0.26,
+   "facing": 0.25
+  },
+  {
+   "name": "fin text1 R",
+   "art": "text",
+   "text": "OH-58D",
+   "color": "#E6E6E0",
+   "bold": false,
+   "view": "R",
+   "zy": [
+    -5.45,
+    2.13
+   ],
+   "h": 0.055,
+   "facing": 0.25
+  },
+  {
+   "name": "fin text2 R",
+   "art": "text",
+   "text": "80061",
+   "color": "#E6E6E0",
+   "bold": false,
+   "view": "R",
+   "zy": [
+    -5.43,
+    2.06
+   ],
+   "h": 0.055,
+   "facing": 0.25
+  }
+ ]
+}

@@ -1,0 +1,272 @@
+[
+ {
+  "file": "m_roc_cheetah105_lo_static.fam",
+  "sha256": "87584f49a35c8f0734d1bcbcde5c2eef375ffcdd0c0f7e10179c6da5821442b7",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cheetah105_lo_static_l1.fam",
+  "sha256": "f8fb29001f20f0da49fb97b54dd9b5c2800657537a3ec9e9776ce6c677b6c59a",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cheetah105_lo_static_l2.fam",
+  "sha256": "dea9918cb55b817ac56d40f4ba7d517ec202b15a3a1771ea3905407b1c305ff0",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cheetah105_static.fam",
+  "sha256": "3e09c065cc1d52979dd3a178788e05d8506d03fb438419eb670f453530cbb975",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cm11_lo_static.fam",
+  "sha256": "39f1869436e2c01dca7c7dd2eba8000532557173abf7bd0ed976276b5f1efe5d",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cm11_lo_static_l1.fam",
+  "sha256": "676ef769d5bd6bf3f9fa3d801013f130216b07b9bd76435f3fe5db27073978dd",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cm11_lo_static_l2.fam",
+  "sha256": "94fa02160b359558ee8a149c13f06f8acf1802e4e7a75bb16387f64740725aae",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cm11_static.fam",
+  "sha256": "3fda47e94e95d6b9ce27afe74bbde5b5a249a23bce47f618f6e3aa259ca990c0",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cm11era_lo_static.fam",
+  "sha256": "d3ed0e904865bb28628def19672e8f87828728c7de1f6c3c314615690e6b4ab8",
+  "source_dir": "roc-20261125/cm11era"
+ },
+ {
+  "file": "m_roc_cm11era_lo_static_l1.fam",
+  "sha256": "0994fac12031e18b858166e692436cdb9908179a2c1fe2f68735b1f95a5ee30a",
+  "source_dir": "roc-20261125/cm11era"
+ },
+ {
+  "file": "m_roc_cm11era_lo_static_l2.fam",
+  "sha256": "d162d5a04718f992c8592a2e029b74d4a75fc982d96ca57f75feb5ba3d913413",
+  "source_dir": "roc-20261125/cm11era"
+ },
+ {
+  "file": "m_roc_cm11era_static.fam",
+  "sha256": "d09af0f93008963503d377e8d279e8503dcf7e147684e6d53f1a70639b323211",
+  "source_dir": "roc-20261125/cm11era"
+ },
+ {
+  "file": "m_roc_cm32_lo_static.fam",
+  "sha256": "519a5e26ced2b95703e26906afe8dd0b3a83515f96f3cd7ed78bb67edbe27d45",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cm32_lo_static_l1.fam",
+  "sha256": "357853b73406bd7eb403c07fa845a0c71a4d3ef4aa0e8fac7924916bc40f4f75",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cm32_lo_static_l2.fam",
+  "sha256": "5995222c36182862c682c3e9c27c4233e6a776b92edd589f777dbad413c835e7",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cm32_static.fam",
+  "sha256": "a7c56fc7f400e53c6172e6c121709d3135c8dcab22168e645b8a11edd3e32e2c",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cm33_lo_static.fam",
+  "sha256": "650ba7f2d20f96038dad09632b225c7d5162305809f8efcce5dc65e49f25435e",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cm33_lo_static_l1.fam",
+  "sha256": "0d4195328545bc16896bffdbff83c7628c34bf60e99f1ce656bee7aa029907fa",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cm33_lo_static_l2.fam",
+  "sha256": "6d8acac87c1bac1b097eb6e195b52cbdf4d394d97af05716f14cc9634bfc5724",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cm33_static.fam",
+  "sha256": "3fddbd7b3c080f9f2b369c108aba2078188fc59eb900caa96fc92e4b843ead48",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cm34_lo_static.fam",
+  "sha256": "38966a99122a6ea1e81c8456f99988f6834592b4c48413f5ac60ceaa80a2606f",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cm34_lo_static_l1.fam",
+  "sha256": "dc3abc70bf9ff302ad76a164bf773140dc95e81608bc03f76177b7dfb722a7be",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cm34_lo_static_l2.fam",
+  "sha256": "802daf5e1b7413418d19c410ec88665a0018b1b2881d90710dcfbe2fa1d76ca1",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_cm34_static.fam",
+  "sha256": "8a851ebb533575e3184a86f4690c7f9c9bd96da6c2de5f533630b6c7f8de6454",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_hf2e_lo_static.fam",
+  "sha256": "4e2a8c457b722e6aa9b450ee56c47e00c5f311ebd93e754b176e9fce85d6b077",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_hf2e_lo_static_l1.fam",
+  "sha256": "006db314efba3a4c6c0ef9d05fbad6f3d868a141d1ca92e3350f35d4c6f1b22e",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_hf2e_lo_static_l2.fam",
+  "sha256": "f7657c31930c4043d249abf77649e6da479d9da2ba8b4d83cde0625feca4685a",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_hf2ev2_static.fam",
+  "sha256": "227477ed751f5bc0c73abbd6fd8e48c84ceccd7716d63a695c83490842a17275",
+  "source_dir": "tw-models-1204/basic/fam"
+ },
+ {
+  "file": "m_roc_kf6_lo_static.fam",
+  "sha256": "119f9377cc272740c85dbc2a4516f4dccb6eb5af8dff9c2c769929e352283591",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_kf6_lo_static_l1.fam",
+  "sha256": "76e0a2567ddef88f623c51ca634fe96143d87a8534592527baa864983d18eda1",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_kf6_lo_static_l2.fam",
+  "sha256": "b7e2e2b30dae4de916ddc22dbfcd4cfd11a67d49891efa50e9b7cb3ac2617440",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_kf6_static.fam",
+  "sha256": "e2157671a32fbac1b4569d2219dffc7ea0685b459a5c4f58206a81a90816292f",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_kf6v2_static.fam",
+  "sha256": "5cf02a02ff0c384988d470c54fc06f790e8f3830a623cf3ad8f9bf53905fec84",
+  "source_dir": "tw-models-1204/basic/fam"
+ },
+ {
+  "file": "m_roc_lsw2_lo_static.fam",
+  "sha256": "56727a4188cc97204be91f4673efb59a51b18e70585b00527723829f3f465ef1",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_lsw2_lo_static_l1.fam",
+  "sha256": "93587c0138b6be91fe96e019cac12c97a8640d668edc22b37411e6ec27ca46e6",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_lsw2_lo_static_l2.fam",
+  "sha256": "9a06da46850eb5314394d4e674efe758288f16683a33fd233430d02f0ca30dc9",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_lsw2v2_static.fam",
+  "sha256": "615b137cd101076e991ef372e6cd621dcb55503fdd9d624faedf2ae0a500be63",
+  "source_dir": "tw-models-1204/basic/fam"
+ },
+ {
+  "file": "m_roc_m110a2_lo_static.fam",
+  "sha256": "a4503b94c153b5362000254e42d5266a98966f369bb07edd736788a8406908f0",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_m110a2_lo_static_l1.fam",
+  "sha256": "e560b04578f895e446d59f759b1cf08adc3abb2c52a810da67dbbbca248188ac",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_m110a2_lo_static_l2.fam",
+  "sha256": "7d1ce69ce5e38636f1f62aad8083f5137cc4b0e8f8e71f13232763112eef4dea",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_m110a2_static.fam",
+  "sha256": "d0c8b16ec395fbe9f653bd4bdc7c463ad74be01e81c0b92d44994a0726b2f432",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_mtwv_lo_static.fam",
+  "sha256": "94d1b44b56ad41c85a6eae3cd87d2fa8edbb64faa97dc9dd6614f5cfcb6ca474",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_mtwv_lo_static_l1.fam",
+  "sha256": "3cba01f004651e510c3f71a9c5b257be0dd08ba9a100efbcc729e97350463e9d",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_mtwv_lo_static_l2.fam",
+  "sha256": "51a69387571b6fde408d4231aa873b090dbc6b60a1bebe9fbc9f1e805f8dce83",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_mtwv_static.fam",
+  "sha256": "80072cecf8141777a59c158b43deab981d70250c8bf09cfe13e7ac6a102b0197",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_tb2000_lo_static.fam",
+  "sha256": "d144c73ba80d9b7956e16370aef03a13aeb967a33923f218a3a0b829191113a0",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_tb2000_lo_static_l1.fam",
+  "sha256": "1fa522aeb352c234bf659a33efc693c29b95804501f6525d8e74015c17269bec",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_tb2000_lo_static_l2.fam",
+  "sha256": "b2d002bedd913fc8cdb46f43fee95ca0d3f9fa19f3dc1ce72d3ef976927c99a8",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_tb2000_static.fam",
+  "sha256": "24646d19189453df83a956ccd755ddf6793b4f34445ebda60b6a5eaa39ba985d",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_tk3_lo_static.fam",
+  "sha256": "a35f735e826cf7c6c86f8ec10dcc67937585c8ef17cdffdc4140c1e1df9169bc",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_tk3_lo_static_l1.fam",
+  "sha256": "8e400d82878b0bf2988529cb89c34f138e127c3f40637b46eff196214b080987",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_tk3_lo_static_l2.fam",
+  "sha256": "a06cc71bc3578372730de250b6723706055ce71b6a5822fa34d74cd90be4d662",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_tk3_static.fam",
+  "sha256": "2bee65566bb4bf0968cee52ec0eef88abf6d5a41deafcfe66d5a413d0b662422",
+  "source_dir": "roc-20261125/veh/models"
+ },
+ {
+  "file": "m_roc_tk3v2_static.fam",
+  "sha256": "64d3212044cdf685a6951bf565bbe2dcc17ced8bec59ff856ea81e5907f76517",
+  "source_dir": "tw-models-1204/basic/fam"
+ }
+]
