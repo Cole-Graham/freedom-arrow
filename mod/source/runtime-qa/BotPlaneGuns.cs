@@ -29,37 +29,57 @@ internal static class BotPlaneGuns
             // the khinzal missiles and then sell them"): a bot plane with no air-to-air missiles in its loadout skips air and helicopter attacks
             foreach (var name in new[] { "VersusHelicopter", "VersusPlane" })
                 h.Patch(AccessTools.Method(t, name) ?? throw new MissingMethodException("AirCombatSystem." + name), prefix: new HarmonyMethod(typeof(BotPlaneGuns), nameof(BeforeAir)));
-            MelonLogger.Msg("FA_BOT_PLANE_GUNS installed: prefixes on AirCombatSystem.VersusGroundTarget, VersusHelicopter and VersusPlane (every plane with a target, all players; act only for FA Commander bot planes: ground attacks skipped with no ground weapon and a weak gun, air attacks skipped with no air-to-air missiles)");
+            MelonLogger.Msg("FA_BOT_PLANE_GUNS installed: prefixes on AirCombatSystem.VersusGroundTarget, VersusHelicopter and VersusPlane (every plane with a target, all players; act only for FA Commander bot planes: ground attacks skipped with no ground weapon and a weak gun, new air attacks skipped with no air-to-air missile left; an attack already started is never broken off)");
         }
         catch (Exception e) { off = true; MelonLogger.Warning("FA_BOT_PLANE_GUNS not installed (bot fighters may strafe ground targets): " + e.Message); }
     }
-    static readonly Dictionary<long, bool> skipAir = new(); static int airLogs;
-    public static bool BeforeAir(Entity planeEntity)
+    // Air targets, per attack (Lateralus 19 Dec: the rule should also cover planes that run out of air-to-air missiles, "but it shouldn't
+    // interrupt attacks if they run out of air to air ammo while on an attack run"): when a bot plane takes a new air or helicopter target, it
+    // may attack only if it still has an air-to-air missile aboard (a round with a seeker that hits aircraft or helicopters, quantity > 0, from
+    // its AmmunitionBoxComponent; guns have no seeker). The answer holds for that target until the plane changes target, so an attack that
+    // has started is never broken off. A plane with no missiles left keeps flying its patrol; the return rule sells it once its bombs and
+    // missiles are used.
+    static readonly Dictionary<long, bool> botPlane = new(); static readonly Dictionary<long, (long target, bool allow)> attack = new(); static int airLogs;
+    public static bool BeforeAir(Entity planeEntity, Entity targetEntity)
     {
         if (off || !Commander.Active) return true;
         try
         {
             var w = Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext;
-            if (w != null && w.Pointer != world) { world = w.Pointer; skip.Clear(); skipAir.Clear(); }
-            long key = System.Runtime.CompilerServices.Unsafe.As<Entity, long>(ref planeEntity);
-            if (!skipAir.TryGetValue(key, out bool no))
+            if (w != null && w.Pointer != world) { world = w.Pointer; skip.Clear(); botPlane.Clear(); attack.Clear(); }
+            long key = System.Runtime.CompilerServices.Unsafe.As<Entity, long>(ref planeEntity), tkey = System.Runtime.CompilerServices.Unsafe.As<Entity, long>(ref targetEntity);
+            if (!botPlane.TryGetValue(key, out bool bot))
             {
-                no = false;
+                bot = false;
                 if (planeEntity.IsAlive && planeEntity.Has<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>())
                 {
-                    var u = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(planeEntity);
-                    var owner = u.Owner?.TryCast<Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo>(); int id = u.UnitData?.Id ?? 0;
-                    bool air = AiFacts.AirWeapons(id);
-                    if (NativeEcs.Compiled<Il2CppBrokenArrow.MissionEditor.Components.EditorObjectDataComponent>() && planeEntity.Has<Il2CppBrokenArrow.MissionEditor.Components.EditorObjectDataComponent>()
-                        && Commander.PlaneAir.TryGetValue(NativeEcs.Field<Il2CppBrokenArrow.MissionEditor.Components.EditorObjectDataComponent, int>(planeEntity, "UID"), out bool chosen)) air = chosen;
-                    no = owner != null && owner.IsBot && Commander.Plays(owner.UID) && AiFacts.Ready && !air;
-                    if (no && airLogs++ < 8) MelonLogger.Msg($"FA_BOT_PLANE_GUNS: {u.UnitData?.Name} of bot {owner.UID}: no air-to-air missiles; air and helicopter attacks skipped (its gun is not risked)");
+                    var owner = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(planeEntity).Owner?.TryCast<Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo>();
+                    bot = owner != null && owner.IsBot && Commander.Plays(owner.UID);
                 }
-                skipAir[key] = no;
+                botPlane[key] = bot;
             }
-            return !no;
+            if (!bot) return true;
+            if (attack.TryGetValue(key, out var a) && a.target == tkey) return a.allow;   // same attack: keep the decision
+            bool allow = AirMissilesLeft(planeEntity);
+            attack[key] = (tkey, allow);
+            if (!allow && airLogs++ < 8)
+                MelonLogger.Msg($"FA_BOT_PLANE_GUNS: {NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(planeEntity).UnitData?.Name} of a bot: no air-to-air missile left; new air or helicopter target not attacked (its gun is not risked)");
+            return allow;
         }
         catch (Exception e) { off = true; MelonLogger.Warning("FA_BOT_PLANE_GUNS off after first error: " + (e.InnerException ?? e).Message); return true; }
+    }
+    static bool AirMissilesLeft(Entity plane)
+    {
+        if (!plane.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AmmunitionBoxComponent>()) return true;   // unknown: do not block
+        var box = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AmmunitionBoxComponent>(plane);
+        if (box.InfinityAmmo.Value) return true;
+        var ammo = box.AmmunitionBox; if (ammo == null) return true;
+        foreach (var kv in ammo)
+        {
+            var c = kv.Value; var info = c?.AmmunitionInfo; if (info == null) continue;
+            if ((int)info.Seeker > 0 && ((int)info.TargetType & (8 | 16)) != 0 && c.AmmoQuantity.Value > 0) return true;
+        }
+        return false;
     }
     public static bool Before(Entity planeEntity)
     {
@@ -67,7 +87,7 @@ internal static class BotPlaneGuns
         try
         {
             var w = Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext;
-            if (w != null && w.Pointer != world) { world = w.Pointer; skip.Clear(); skipAir.Clear(); }
+            if (w != null && w.Pointer != world) { world = w.Pointer; skip.Clear(); botPlane.Clear(); attack.Clear(); }
             long key = System.Runtime.CompilerServices.Unsafe.As<Entity, long>(ref planeEntity);
             if (!skip.TryGetValue(key, out bool no))
             {
