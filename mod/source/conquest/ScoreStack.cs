@@ -81,36 +81,46 @@ public sealed partial class Prototype
         return new StackRow { Go = go, Bg = bg, Icon = im, Pending = pending, Value = value };
     }
     // A chevron pointing right, drawn once (the left strip mirrors it).
-    static Sprite ChevronSprite()
+    // A chevron pointing left or right, drawn once each (no mirrored transforms: the 19 Dec dev.17 test showed a flipped chevron
+    // drawn outside the strip, because the flip turned around the wrong edge).
+    static Sprite chevSpriteR;
+    static Sprite ChevronSprite(bool pointLeft)
     {
-        if (chevSprite != null) return chevSprite;
-        const int N = 32; var tex = new Texture2D(N, N, TextureFormat.RGBA32, false);
+        if (pointLeft ? chevSprite != null : chevSpriteR != null) return pointLeft ? chevSprite : chevSpriteR;
+        const int N = 32; var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear };
         for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
         {
-            float u = (x + 0.5f) / N, v = (y + 0.5f) / N, left = 0.12f + 0.5f * (1f - Math.Abs(2f * v - 1f));
+            float u = (x + 0.5f) / N, v = (y + 0.5f) / N; if (pointLeft) u = 1f - u;   // drawn pointing right
+            float left = 0.12f + 0.5f * (1f - Math.Abs(2f * v - 1f));
             float a = Mathf.Clamp01(Math.Min(u - left, left + 0.34f - u) * N + 0.5f) * Mathf.Clamp01(Math.Min(v, 1f - v) * N * 2f);
             tex.SetPixel(x, y, new Color(1, 1, 1, a));
         }
         tex.Apply();
-        return chevSprite = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f));
+        var sp = Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f));
+        if (pointLeft) chevSprite = sp; else chevSpriteR = sp;
+        return sp;
     }
+    // Design A (Lateralus 19 Dec 2026, "queue A"; "make sure the red side also has good design"): the strip uses the skull row's own
+    // colour and fade, strong next to the row and lighter toward the outside; the chevrons sit evenly spaced at the inner end and point
+    // outward, toward the team ahead; the lead fills the rest without being cut off. The red strip is the exact mirror of the blue one.
     static LeadStrip LeadStripAt(Transform parent, Vector2 topLeft, Vector2 size, bool left, TextMeshProUGUI font)
     {
         var go = new GameObject(left ? "FA_TradeLeadL" : "FA_TradeLeadR"); var rt = go.AddComponent<RectTransform>(); rt.SetParent(parent, false);
         rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0, 1); rt.sizeDelta = size; rt.localPosition = new Vector3(topLeft.x, topLeft.y, 0);
-        var bg = go.AddComponent<Image>(); bg.sprite = SolidSprite(); bg.raycastTarget = false;
-        float h = size.y, pad = h * 0.18f, c = h * 0.5f, step = h * 0.42f;
+        var bg = go.AddComponent<Image>(); bg.sprite = left ? stackFadeLeft : stackFadeRight; bg.raycastTarget = false;
+        float h = size.y, pad = h * 0.2f, c = h * 0.5f, step = c * 0.82f;
         var chev = new Image[3];
         for (int i = 0; i < 3; i++)
-        {   // slot 0 sits next to the skull row; the chevrons point outward, toward the team ahead (as in the C3 mock-up)
+        {   // slot 0 is next to the skull row
             var cg = new GameObject("Chevron" + i); var crt = cg.AddComponent<RectTransform>(); crt.SetParent(rt, false);
             crt.anchorMin = crt.anchorMax = crt.pivot = new Vector2(left ? 1 : 0, 0.5f); crt.sizeDelta = new Vector2(c, c);
-            crt.anchoredPosition = new Vector2(left ? -pad - i * step : pad + i * step, 0); if (left) crt.localScale = new Vector3(-1, 1, 1);
-            var ci = cg.AddComponent<Image>(); ci.sprite = ChevronSprite(); ci.raycastTarget = false; chev[i] = ci;
+            crt.anchoredPosition = new Vector2(left ? -pad - i * step : pad + i * step, 0);
+            var ci = cg.AddComponent<Image>(); ci.sprite = ChevronSprite(left); ci.raycastTarget = false; chev[i] = ci;
         }
         var lead = StackText(font, rt, "Lead", h * 0.5f, left ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.MidlineRight, Color.white);
+        lead.enableWordWrapping = false; lead.overflowMode = TextOverflowModes.Overflow;   // dev.17 cut "+2.3k" to "+2...."
         var lrt = lead.rectTransform; lrt.anchorMin = new Vector2(0, 0); lrt.anchorMax = new Vector2(1, 1); lrt.pivot = new Vector2(0.5f, 0.5f);
-        float room = pad + 2 * step + c + pad;
+        float room = pad + 2 * step + c + pad * 0.5f;
         lrt.offsetMin = new Vector2(left ? pad : room, 0); lrt.offsetMax = new Vector2(left ? -room : -pad, 0);
         go.SetActive(false);
         return new LeadStrip { Go = go, Bg = bg, Lead = lead, Chev = chev };
@@ -134,9 +144,10 @@ public sealed partial class Prototype
             if (st.Go.activeSelf != on) st.Go.SetActive(on);
             if (!on) continue;
             bool blue = s == 0;   // the left half is the local team, drawn blue (as the rows)
-            st.Bg.color = !scoring ? new Color(0.12f, 0.13f, 0.14f, 0.92f) : blue ? new Color(0.09f, 0.24f, 0.37f, 0.92f) : new Color(0.35f, 0.11f, 0.09f, 0.92f);
-            Color lit = !scoring ? new Color(0.62f, 0.62f, 0.62f) : blue ? new Color(0.47f, 0.75f, 1f) : new Color(1f, 0.55f, 0.5f);
-            Color off = !scoring ? new Color(0.26f, 0.27f, 0.29f) : blue ? new Color(0.2f, 0.3f, 0.4f) : new Color(0.4f, 0.22f, 0.2f);
+            // the rows' own colours (BuildStack): blue 0.16/0.43/0.66, red 0.62/0.19/0.16, both at 0.92 under the same fade sprite
+            st.Bg.color = !scoring ? new Color(0.3f, 0.31f, 0.33f, 0.92f) : blue ? new Color(0.16f, 0.43f, 0.66f, 0.92f) : new Color(0.62f, 0.19f, 0.16f, 0.92f);
+            Color lit = !scoring ? new Color(0.85f, 0.85f, 0.85f) : blue ? new Color(0.62f, 0.83f, 1f) : new Color(1f, 0.72f, 0.64f);
+            Color off = !scoring ? new Color(0.2f, 0.21f, 0.22f) : blue ? new Color(0.09f, 0.26f, 0.41f) : new Color(0.38f, 0.11f, 0.09f);
             int n = Ledger.TradeTier(tenths);
             for (int i = 0; i < 3; i++) st.Chev[i].color = i < n ? lit : off;
             var t = known ? LeadText(lead) : ""; if (st.Lead.text != t) st.Lead.text = t;
