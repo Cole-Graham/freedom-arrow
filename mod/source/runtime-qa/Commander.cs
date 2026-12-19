@@ -52,7 +52,7 @@ internal static class Commander
     const float BuyEvery = 3f, OrderEvery = 6f;
 
     sealed class Card { public Units U; public Role R; public int Cost; public Units T; public bool StaticRadar, Sead, Strike; }
-    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Home; public Vector3 Spot; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public int Riding; }
+    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Home; public Vector3 Spot; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public int Riding; public float FuelFull; }
     sealed class Bot
     {
         public PlayerInfo P; public int Uid, TeamUid; public string Side = ""; public int Country; public string Deck = "";
@@ -64,7 +64,7 @@ internal static class Commander
         public Card Next; public readonly Dictionary<int, float> Value = new(); public int SpawnTurn; public int PendingCost;
         public readonly List<(int uid, Vector3 pos, int weight)> Targets = new(); public int PendingZone = -1;
         public readonly HashSet<int> Infantry = new(), StaticRadar = new(); public bool PendingInfantry, PendingCarried, PendingStaticRadar;
-        public readonly HashSet<int> SeadPlanes = new(), StrikePlanes = new(), RadarDry = new(); public bool PendingSead, PendingStrike; public float LastSupplyBuy = -999f;
+        public readonly HashSet<int> SeadPlanes = new(), StrikePlanes = new(), RadarDry = new(), GunPlanes = new(); public bool PendingSead, PendingStrike, PendingGun; public float LastSupplyBuy = -999f;
         // transports carrying this bot's riders: where they drop them (zone point or armour group), how near, and when unload was last ordered
         public readonly Dictionary<int, (Vector3 at, float range)> DropAt = new(); public readonly Dictionary<int, float> UnloadAt = new(); public int Unloads, RadarOns;
     }
@@ -270,7 +270,7 @@ internal static class Commander
             if (got != null && got.Count > 0)
             {
                 var tf = new TaskForce { Support = b.PendingRole is Role.Arty or Role.AA or Role.Supply, Kind = b.PendingRole, StageAt = Time.unscaledTime };
-                foreach (var u in got) { if (b.PendingSead) b.SeadPlanes.Add(u); if (b.PendingStrike) b.StrikePlanes.Add(u); }
+                foreach (var u in got) { if (b.PendingSead) b.SeadPlanes.Add(u); if (b.PendingStrike) b.StrikePlanes.Add(u); if (b.PendingGun) b.GunPlanes.Add(u); }
                 if (!tf.Support && b.PendingRole is not (Role.Heli or Role.Air or Role.AirAssault)) tf.Zone = b.PendingZone;   // sent to the area it spawned for
                 if (b.PendingRole == Role.AirAssault)
                 {   // riders = the new units in this bot's cargo group; the rest is the helicopter
@@ -302,7 +302,7 @@ internal static class Commander
         }
         foreach (var u in b.Units.Keys.ToList()) if (!live.Contains(u))
             {   // lost or sold (FaTally counts the loss)
-                b.Units.Remove(u); b.Value.Remove(u); b.Infantry.Remove(u); b.StaticRadar.Remove(u); b.DropAt.Remove(u); b.UnloadAt.Remove(u); b.SeadPlanes.Remove(u); b.StrikePlanes.Remove(u); b.RadarDry.Remove(u);
+                b.Units.Remove(u); b.Value.Remove(u); b.Infantry.Remove(u); b.StaticRadar.Remove(u); b.DropAt.Remove(u); b.UnloadAt.Remove(u); b.SeadPlanes.Remove(u); b.StrikePlanes.Remove(u); b.GunPlanes.Remove(u); b.RadarDry.Remove(u);
             }
         foreach (var tf in b.Forces) tf.Units.RemoveAll(u => !b.Units.ContainsKey(u));
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.AirAssault && f.Units.Count == 0).ToList())
@@ -610,7 +610,7 @@ internal static class Commander
         var unit = Make(card.U.Id, card.U.CategoryType);
         if (card.T != null) { var t = Make(card.T.Id, card.T.CategoryType); t.Cargo.Slots.Add(unit); unit = t; }
         var list = new Il2CppSystem.Collections.Generic.List<UnitModData>(); list.Add(unit);
-        b.Sink = new NodeSpawnMultiUnits(); b.Sink.Units = new Il2CppBrokenArrow.ScriptEngine.Editor.Properties.UnitObject(0); b.Sink.Assign = false; b.PendingRole = card.R; b.PendingCost = card.Cost; b.PendingInfantry = card.U.Type == UnitType.Infantry; b.PendingCarried = card.T != null; b.PendingStaticRadar = card.StaticRadar; b.PendingSead = card.Sead; b.PendingStrike = card.Strike;
+        b.Sink = new NodeSpawnMultiUnits(); b.Sink.Units = new Il2CppBrokenArrow.ScriptEngine.Editor.Properties.UnitObject(0); b.Sink.Assign = false; b.PendingRole = card.R; b.PendingCost = card.Cost; b.PendingInfantry = card.U.Type == UnitType.Infantry; b.PendingCarried = card.T != null; b.PendingStaticRadar = card.StaticRadar; b.PendingSead = card.Sead; b.PendingStrike = card.Strike; b.PendingGun = card.R == Role.Air && AiFacts.StrongGun(card.U.Id);
         b.SpawnPoint = PickSpawn(b, card.R);
         var data = new SpawnMultipleUnitsData { UnitsToSpawn = list, OwnerPlayerUID = b.Uid, SpawnPointUID = b.SpawnPoint, UnitGroup = "FACMD" + b.Uid, CargoUnitGroup = "FACMDC" + b.Uid, IsPartOfDeck = false, Spawned = Sink(b.Sink) };
         bus.Gameplay.SpawnMultiUnits.Invoke(data);
@@ -760,7 +760,9 @@ internal static class Commander
 
     // Helicopters: to the front zone every 60 s, low, free to engage (the engine's own target choice). Planes: vanilla patrol (below). First
     // air orders logged.
-    static int airLogs, fuelLogs;
+    static int airLogs, saleLogs;
+    // rounds that are not direct fire (guns, rockets): bombs, guided / laser-guided, cruise and ballistic missiles, smoke excluded
+    const NodeAmmoType OrdnanceTypes = NodeAmmoType.CruiseMissile | NodeAmmoType.BallisticMissile | NodeAmmoType.Bomb | NodeAmmoType.GuidedMissile | NodeAmmoType.LaserGuided;
     static void Air(EcsEventBus bus, Bot b, Vector3 front, float now)
     {
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.Heli))
@@ -775,21 +777,48 @@ internal static class Commander
         }
         // vanilla Skirmish habit (Kadaga_Skirmish: nGetFuel / nGetAmmo -> compare 30 -> refund2 "back to base"): a plane low on fuel or with its
         // main weapon empty is sold, so the bot gets the plane-sale points back as a player does (our PlaneSale rules apply)
-        foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home))
+        // dev.16 test (Lateralus 19 Dec: "I saw a MiG-31K (S) fire its nuke and then continue to run around trying to shoot things with its gun"):
+        // - "Main weapon empty" was the game's AmmunitionBoxComponent.MainWeaponAmmoIsEmpty. AmmunitionBoxComponent.IsMainAmmo (0x8F6D20,
+        //   build 27471703) counts EVERY round of a plane as main ammo (only artillery, SAMs, AA infantry and ATGM infantry have a narrower
+        //   main round), so the flag stayed false while the gun had a single shell. A plane is now done when its rounds other than direct
+        //   fire (guns and rockets) are gone: bombs, guided and laser-guided missiles, cruise and ballistic missiles. Planes with an anti-tank
+        //   gun (AiFacts: A-10, Su-25, Harrier, AC-130) keep the whole-ammo rule, since their gun is meant for ground targets.
+        // - Fuel: GetUnitsFuel reads an amount (2.6 on a full tank in dev.16), not a percent, so "< 30" was true for every plane. A plane is now
+        //   low on fuel under 30 % of its own first reading.
+        // - Every sale is logged (first 20), and a plane still alive 120 s after its return order gets the order once more, with a log line.
+        foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air))
         {
-            var ids = Ints(tf.Units); float fuel = 100f; bool empty = false;
+            var ids = Ints(tf.Units);
+            if (tf.Home)
+            {
+                if (tf.Stage == 0 && now - tf.OrderedAt > 120f)
+                {
+                    tf.Stage = 1; tf.OrderedAt = now;
+                    bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = ids, GroupName = "", BackToBase = true, Blocking = false, Queue = false });
+                    if (saleLogs++ < 20) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] still here 120 s after the return order; ordered again");
+                }
+                continue;
+            }
+            float fuel = -1f; bool spent = false; string why = "";
             try { fuel = bus.Gameplay.GetUnitsFuel.Invoke(ids).Item1; } catch { }
-            // GetUnitsFuel = GroupSystem.GetUnitsFuel: the average FuelComponent.CurrentFuel (an amount, not a percent) of the units; vanilla
-            // scripts compare it with 30. dev.10 test: a plane read -11,155,000,000 right after it was bought, the bot sold it, and the plane
-            // was removed (History: killed by its own player; the tally logged no "fuel ran out"). A negative reading or a plane bought less
-            // than 90 s ago is not a low-fuel signal. The first 8 readings are logged to show what the game reports.
-            if (fuelLogs++ < 8) Log($"bot {b.Uid}: plane fuel reading {fuel:0.#} ({now - tf.StageAt:0} s after purchase)");
-            if (fuel < 0f || now - tf.StageAt < 90f) fuel = 999f;
-            try { empty = bus.Gameplay.GetUnitsAmmo.Invoke(ids, new AmmoFilterData { Type = NodeAmmoType.Any, SpecificAmmoNameFilter = "" }).MainWeaponEmpty; } catch { }
-            if (fuel >= 30f && !empty) continue;
-            tf.Home = true;
+            if (fuel > 0f && tf.FuelFull <= 0f) tf.FuelFull = fuel;
+            bool lowFuel = now - tf.StageAt >= 90f && fuel >= 0f && tf.FuelFull > 0f && fuel < 0.3f * tf.FuelFull;
+            try
+            {
+                if (tf.Units.Any(b.GunPlanes.Contains))
+                    spent = bus.Gameplay.GetUnitsAmmo.Invoke(ids, new AmmoFilterData { Type = NodeAmmoType.Any, SpecificAmmoNameFilter = "" }).MainWeaponEmpty;
+                else
+                {
+                    var a = bus.Gameplay.GetUnitsAmmo.Invoke(ids, new AmmoFilterData { Type = OrdnanceTypes, SpecificAmmoNameFilter = "" });
+                    spent = !a.InfiniteAmmo && a.AmmoCount <= 0;
+                }
+            }
+            catch (Exception e) { Err("plane ammo", e); }
+            if (!lowFuel && !spent) continue;
+            why = lowFuel ? $"fuel {fuel:0.##} of {tf.FuelFull:0.##}" : tf.Units.Any(b.GunPlanes.Contains) ? "all ammo used" : "bombs and missiles used";
+            tf.Home = true; tf.Stage = 0; tf.OrderedAt = now;
             bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = ids, GroupName = "", BackToBase = true, Blocking = false, Queue = false });
-            if (airLogs++ < 8) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) back to base and sold (fuel {fuel:0}, main weapon empty {empty})");
+            if (saleLogs++ < 20) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] back to base and sold ({why})");
         }
         // planes: the vanilla Skirmish patrol (Kadaga_Skirmish A5AirBigBomb): attack-move to the front with an 8,000 m aggressive radius and
         // afterburner; the engine's AirCombatSystem picks and attacks targets. Re-issued every 90 s with the current front.
