@@ -24,7 +24,7 @@ static class SupplyBar
     const float RefHeight=35f,RefWidth=6f,RefGap=4f,RefOutline=1f;   // 1440p reference pixels (Lateralus's measurement)
     static readonly Color Fill=new(0.165f,0.749f,0.4f,1f);           // label crate green (42,191,102) from his screenshot
     static readonly Color Empty=new(0f,0f,0f,0.55f);
-    static bool broken,checkedTypes,sizeLogged;static float next;static int errors;
+    static bool broken,checkedTypes,sizeLogged,observerSaid;static float next;static int errors;
     static IntPtr world;static EntitySet units;
     sealed class Bar{public GameObject Root;public RectTransform Rt,Inner,FillRt;public Image FillImg;public IntPtr Label;
         public readonly List<RectTransform> Divs=new();public float DivMax=-1,InnerPx,PxPerUnit,Line,LastValue=-1,ActiveUntil;public Image Icon;public Color Tint;}
@@ -58,14 +58,19 @@ static class SupplyBar
                 MelonLogger.Msg("FREEDOM_ARROW_SUPPLY_BAR on: supply bar beside labels of friendly IFV-style supply vehicles");
             }
             var ctx=Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext;if(ctx==null||ctx._isDisposed)return;
-            var me=Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession?.CurrentPlayer;if(me==null)return;
+            // Lateralus 19 Dec 2026 ("in replays, the IFV-style supply gauges don't appear, and from the observer's perspective the supply icon is
+            // green"): bars and the four-colour crate were drawn only for the viewer's own team, so a replay or a live spectator (no team) got
+            // none and saw the game's own crate (green from 0.33 up, so a half-full pool showed green). Observers now get both teams.
+            bool all=ObserverRuler.Observer();
+            var me=Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession?.CurrentPlayer;if(me==null&&!all)return;
+            if(all&&!observerSaid){observerSaid=true;MelonLogger.Msg("FREEDOM_ARROW_SUPPLY_BAR observer view: bars and crate colours for both teams");}
             if(world!=ctx.Pointer){try{units?.Dispose();}catch{}units=ctx.GetEntities().With<UnitComponent>().AsSet();world=ctx.Pointer;Clear();errors=0;logged.Clear();levelLines=0;}
-            var side=me.TeamSide;seen.Clear();
+            var side=me?.TeamSide??Il2CppNetworkCommon.Enums.TeamSide.Spectators;seen.Clear();
             var list=units._entities;int n=Math.Min(units.Count,list?.Length??0);
             for(int i=0;i<n;i++)
             {
                 var e=list[i];if(!e.IsAlive||!e.Has<ResupplyAbilityComponent>()||!e.Has<SupplyDataComponent>()||!e.Has<UnitLabelComponent>())continue;
-                var owner=NativeEcs.Read<UnitComponent>(e).Owner;if(owner==null||owner.TeamSide!=side)continue;
+                var owner=NativeEcs.Read<UnitComponent>(e).Owner;if(owner==null||(!all&&owner.TeamSide!=side))continue;
                 if(!NativeEcs.Field<ResupplyAbilityComponent,bool>(e,"IsEnabled")||NativeEcs.Field<SupplyDataComponent,bool>(e,"InfinityPoints"))continue;
                 float max=NativeEcs.Field<ResupplyAbilityComponent,float>(e,"MaxSupplyPoints");if(!(max>0f))continue;
                 float cur=NativeEcs.Field<SupplyDataComponent,float>(e,"_currentPoints");

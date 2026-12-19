@@ -25,7 +25,7 @@ static class ObserverRuler
     static bool measuring;static Vector3 from,to;static float worldDist;
     static Texture2D px;static GUIStyle label;
 
-    static bool Observer()
+    internal static bool Observer()
     {
         if(Time.unscaledTime<nextCheck)return observer;
         nextCheck=Time.unscaledTime+1f;
