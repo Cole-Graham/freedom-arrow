@@ -34,7 +34,7 @@ python tools/native-models/perf_gate.py <folder with UserData/FreedomArrow/Nativ
 
 ## Current exemptions (19 December 2026, updated)
 
-- **XM30** (USRU2 test unit): packed from 73 to 40 pieces per level, still over the 35 limit. Temporary until Lateralus confirms or the model is reduced. (The USRU and USRU2 sets were packed on 19 December 2026 and are no longer exempt.)
+- **XM30** (USRU2 test unit): packed from 73 to 40 pieces per level, still over the 35 limit. Approved by Lateralus on 19 December 2026. (The USRU and USRU2 sets were packed on 19 December 2026 and are no longer exempt.)
 - **Three PLA models** (Y-8 family, GJ-11, JH-7A): `native_pack.py` had nothing to change, because they have one or two pieces per level.
 
 ## What the gate does not catch
@@ -46,3 +46,4 @@ python tools/native-models/perf_gate.py <folder with UserData/FreedomArrow/Nativ
 
 - 2026-12-19 12:55 PST (America/Los_Angeles) - First version, with the gate (Lateralus 19 Dec).
 - 2026-12-19 14:10 PST (America/Los_Angeles) - USRU and USRU2 sets packed; their set exemption replaced by a temporary XM30 pieces exemption.
+- 2026-12-19 13:47 PST (America/Los_Angeles) - XM30 exemption approved by Lateralus.
