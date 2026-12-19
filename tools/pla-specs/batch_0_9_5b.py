@@ -1239,7 +1239,8 @@ import roc_hook,uk_preview_1201
 import warno_test_units_1202   # TEST cards for the 20 WARNO-mod models; out of releases/RCs by release_content_1128 (Osama 2 Dec 02:0x)
 import uk_models_test_1204   # TEST cards for the 12 UK seller models with the 99B layers + glass (Osama 4 Dec 16:4x)
 import new_models_test_1204   # TEST cards for the 9 new seller models, as shipped (Osama 4 Dec 05:3x); out of releases/RCs like the WARNO set
-with g.scope('uk'):uk_preview_1201.apply(t,g,ok,rec);warno_test_units_1202.apply(t,g,ok,rec);new_models_test_1204.apply(t,g,ok,rec);uk_models_test_1204.apply(t,g,ok,rec)
+import osama_object195_1219   # TEST Object 195 (T-95), Russia, dev builds only, 4 Dec proposal stats (Osama 19 Dec 00:0x)
+with g.scope('uk'):uk_preview_1201.apply(t,g,ok,rec);warno_test_units_1202.apply(t,g,ok,rec);new_models_test_1204.apply(t,g,ok,rec);uk_models_test_1204.apply(t,g,ok,rec);osama_object195_1219.apply(t,g,ok,rec)
 import roc_hook;roc_hook.apply(t,g,ok,rec,recheck=lambda:(disposable_launchers_1123.check(t,ok,a.vanilla),weapon_coverage_check.check(t,patches,ok),unit_standards.check(t,ok,rec)),version=V)
 # Shawn1989 9 Dec 2026 (#roc): MICA EM helicopter range 1250 raw (2,500 m) below its 3000 raw low altitude (tools/roc/shawn_1209.py HELI_AMMO; dev builds only).
 _heli['ammo'].update(rec.get('roc_shawn_1209',{}).get('heli_ammo',{}))
