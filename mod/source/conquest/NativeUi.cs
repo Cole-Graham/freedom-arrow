@@ -511,6 +511,8 @@ public sealed partial class Prototype
             else SetNativeUi(!uiEnabled);
         }
         if(config.EnableDeveloperFixtures&&view!=null&&Guarded(view.Service)&&Input.GetKeyDown(KeyCode.F11))SetScoringOverlay(!config.ShowOverlay);
+        // Ctrl+F9: destruction round now (dev builds; offline or vs AI with one human; DestructionScore.cs DestructionTest)
+        if(view!=null&&Input.GetKeyDown(KeyCode.F9)&&(Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl))&&Guarded(view.Service))DestructionTest(view);
     }
     // The panel's "alpha" widgets show the local player's own team, as the native UpdateConquestPoints does
     // (it reads _session.CurrentPlayer.TeamSide). A Bravo player sees Bravo on the "alpha" bar.

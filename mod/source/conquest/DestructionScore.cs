@@ -69,6 +69,39 @@ public sealed partial class Prototype
             if (!lost.ContainsKey(a) && destroyed.TryGetValue(b, out var db)) lost[a] = db;
         return (lost.TryGetValue(TeamSide.Alpha, out var la) ? la : 0, lost.TryGetValue(TeamSide.Bravo, out var lb) ? lb : 0, source);
     }
+    // Destruction test (Lateralus 19 Dec 2026: "I need an easy way to test the destruction UI features, without having to play a game all the
+    // way to the 10 minute mark"). Ctrl+F9 in a dev build starts Round 3 now: the destruction window is stretched to cover the rest of the
+    // match from the next scoring tick (from the first tick after Round 1 if Round 1 is still on). Press again to put the window back.
+    // Only offline or in a vs AI match with one human (this PC's settings then score everything; never PvP). This process only: a new
+    // match always starts with the packaged window. Awards scale with the conquest points held, so the first awards are small.
+    static int? destructionTestWindow;
+    static bool DestructionTestAllowed(View v)
+    {
+        if (!FreedomArrow.Runtime.DevBuild || v == null || ledger == null) return false;
+        if (!v.Service._isOnline) return true;
+        var session = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession; if (session == null) return false;
+        int humans = 0; foreach (var pair in session._players) if (pair.Value != null && !pair.Value.IsBot) humans++;
+        return humans == 1 && FreedomArrow.VsAiLobby.IsTwin(MapName(v));
+    }
+    static void DestructionTest(View v)
+    {
+        if (destructionTestWindow != null) { EndDestructionTest("Ctrl+F9 again"); return; }
+        if (!DestructionTestAllowed(v)) { MelonLogger.Msg("FREEDOM_ARROW_DESTRUCTION_TEST refused: dev builds, offline or vs AI with one human only"); return; }
+        if (config.DestructionRate <= 0) { MelonLogger.Msg("FREEDOM_ARROW_DESTRUCTION_TEST refused: DestructionRate is 0"); return; }
+        double start = ledger.NextTick <= config.OpeningDelaySeconds ? config.OpeningDelaySeconds + config.TickSeconds : ledger.NextTick;
+        int window = (int)Math.Ceiling(ledger.Duration - start);
+        if (window <= 0 || window >= ledger.Duration) { MelonLogger.Msg($"FREEDOM_ARROW_DESTRUCTION_TEST refused: no scoring tick left (next tick {ledger.NextTick:0} s of {ledger.Duration:0} s)"); return; }
+        destructionTestWindow = config.DestructionWindowSeconds; config.DestructionWindowSeconds = window;
+        MelonLogger.Msg($"FREEDOM_ARROW_DESTRUCTION_TEST on: destruction window {destructionTestWindow} -> {window} s, Round 3 from {start:0} s of match time (next tick {ledger.NextTick:0} s)");
+        Log("destruction_test", new { on = true, packagedWindow = destructionTestWindow, window, start, ledger.NextTick, ledger.Duration });
+    }
+    static void EndDestructionTest(string why)
+    {
+        if (destructionTestWindow is not int packaged) return;
+        config.DestructionWindowSeconds = packaged; destructionTestWindow = null;
+        MelonLogger.Msg($"FREEDOM_ARROW_DESTRUCTION_TEST off ({why}): destruction window back to {packaged} s");
+        Log("destruction_test", new { on = false, why, window = packaged });
+    }
     static int DestructionTeamSize()
     {
         if (destructionTeamSize > 0) return destructionTeamSize;

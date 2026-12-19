@@ -253,7 +253,7 @@ public sealed partial class Prototype
         if (candidate.Service.Timers.TryGetValue(TimerType.DeploymentPhase, out float deployment) && deployment > 0) return false;
         if (view == null || view.Pointer != candidate.Pointer)
         {
-            DiscardModeFixture("new ledger");pendingEnding=null;terminalStarted=false;ledgerEpoch++;
+            DiscardModeFixture("new ledger");EndDestructionTest("new match");pendingEnding=null;terminalStarted=false;ledgerEpoch++;
             fixtureUsedThisMatch=false;nativePhaseCalls=0;continuousTimerCalls=0;lastModeSample=-1;lastTelemetry=-10;lastUiSecond=-1;
             uiEnabled=false;RestoreNativeUi();uiFault=false;
             var activeName = MapName(candidate);
