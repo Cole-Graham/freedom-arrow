@@ -65,6 +65,7 @@ internal static class Commander
         public readonly List<(int uid, Vector3 pos, int weight)> Targets = new(); public int PendingZone = -1;
         public readonly HashSet<int> Infantry = new(), StaticRadar = new(); public bool PendingInfantry, PendingCarried, PendingStaticRadar;
         public readonly HashSet<int> SeadPlanes = new(), StrikePlanes = new(), RadarDry = new(), GunPlanes = new(); public bool PendingSead, PendingStrike, PendingGun; public float LastSupplyBuy = -999f;
+        public readonly Dictionary<int, int> SupplyTo = new(); public readonly Dictionary<int, float> AmmoFull = new(); public float RearNeed, OnHand;
         // transports carrying this bot's riders: where they drop them (zone point or armour group), how near, and when unload was last ordered
         public readonly Dictionary<int, (Vector3 at, float range)> DropAt = new(); public readonly Dictionary<int, float> UnloadAt = new(); public int Unloads, RadarOns;
     }
@@ -224,7 +225,9 @@ internal static class Commander
             {
                 if (u == null || !u.DisplayInArmory || u.IsUnitModification || u.Cost <= 0 || !seen.Add(u.Id)) continue;
                 var r = RoleOf(u);
-                if (r == Role.Other && u.Type == UnitType.Vehicle && AiFacts.Supply(u.Id)) r = Role.Supply;   // supply trucks (resupply ability)
+                // supply = cargo vehicles only (Lateralus 19 Dec: "they should be using cargo vehicles and multi-purpose cargo vehicles", not IFV-style
+                // supply): role CargoTruck with supply cargo (HeavyLiftWeight), with or without seats
+                if (r == Role.Other && u.Type == UnitType.Vehicle && u.Role == UnitRole.CargoTruck && AiFacts.Lift(u.Id) > 0f) r = Role.Supply;
                 if (r == Role.Other) continue;
                 b.Cards.Add(new Card { U = u, R = r, Cost = u.Cost, StaticRadar = HasStaticRadar(u), Sead = r == Role.Air && AiFacts.Sead(u.Id), Strike = r == Role.Air && !AiFacts.Sead(u.Id) && AiFacts.GroundOrdnance(u.Id) });
             }
@@ -302,7 +305,7 @@ internal static class Commander
         }
         foreach (var u in b.Units.Keys.ToList()) if (!live.Contains(u))
             {   // lost or sold (FaTally counts the loss)
-                b.Units.Remove(u); b.Value.Remove(u); b.Infantry.Remove(u); b.StaticRadar.Remove(u); b.DropAt.Remove(u); b.UnloadAt.Remove(u); b.SeadPlanes.Remove(u); b.StrikePlanes.Remove(u); b.GunPlanes.Remove(u); b.RadarDry.Remove(u);
+                b.Units.Remove(u); b.Value.Remove(u); b.Infantry.Remove(u); b.StaticRadar.Remove(u); b.DropAt.Remove(u); b.UnloadAt.Remove(u); b.SeadPlanes.Remove(u); b.StrikePlanes.Remove(u); b.GunPlanes.Remove(u); b.SupplyTo.Remove(u); b.AmmoFull.Remove(u); b.RadarDry.Remove(u);
             }
         foreach (var tf in b.Forces) tf.Units.RemoveAll(u => !b.Units.ContainsKey(u));
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.AirAssault && f.Units.Count == 0).ToList())
@@ -379,10 +382,12 @@ internal static class Commander
     static Il2CppDefaultEcs.EntitySet unitSet; static IntPtr unitSetWorld; static bool stateBroken; static float stateAt = -9f; static int stateLogs;
     static readonly Dictionary<int, int> aboard = new();   // rider UID -> its vehicle's UID (0 = vehicle not found)
     static readonly Dictionary<int, (bool on, bool asked, bool stat)> radars = new();
+    static readonly Dictionary<int, float> cargoKg = new();   // cargo truck UID -> supply aboard (SupplyCargoComponent.CurrentWeight)
+    static Il2CppDefaultEcs.EntitySet cargoSet; static bool cargoBroken;
     static void ReadState(bool force = false)
     {
         float now = Time.unscaledTime; if (stateBroken || (!force && now - stateAt < 1f)) return; stateAt = now;
-        aboard.Clear(); radars.Clear();
+        aboard.Clear(); radars.Clear(); cargoKg.Clear();
         try
         {
             var world = Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext; if (world == null || world._isDisposed) return;
@@ -393,6 +398,10 @@ internal static class Commander
                 { stateBroken = true; Log("unit state off: EditorObjectData / Loaded / RadarAbility component reader not compiled; riders and radars use CountUnits as before"); return; }
                 try { unitSet?.Dispose(); } catch { }
                 unitSet = world.GetEntities().With<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>().AsSet(); unitSetWorld = world.Pointer;
+                try { cargoSet?.Dispose(); } catch { }
+                cargoSet = null;
+                try { if (!cargoBroken && NativeEcs.Compiled<Il2CppBrokenArrow.Client.Ecs.Transports.Components.SupplyCargoComponent>()) cargoSet = world.GetEntities().With<Il2CppBrokenArrow.Client.Ecs.Transports.Components.SupplyCargoComponent>().AsSet(); }
+                catch (Exception e) { cargoBroken = true; Log("supply cargo reader off (trucks' supply unknown; the player's total is used): " + e.Message); }
                 Log("unit state on: riders from LoadedComponent, radars from RadarAbilityComponent (Active, RequestedActive, IsStatic)");
             }
             var list = unitSet._entities; int n = Math.Min(unitSet.Count, list?.Length ?? 0);
@@ -410,6 +419,20 @@ internal static class Commander
                         NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Components.RadarAbilityComponent, bool>(e, "IsStatic"));
             }
             foreach (var (uid, box) in riders) aboard[uid] = uidOf.TryGetValue(box, out var c) ? c : 0;
+            if (cargoSet != null && !cargoBroken)
+            {
+                try
+                {
+                    var cl = cargoSet._entities; int cn = Math.Min(cargoSet.Count, cl?.Length ?? 0);
+                    for (int i = 0; i < cn; i++)
+                    {
+                        var e = cl[i]; if (!e.IsAlive) continue;
+                        long t = NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.Transports.Components.SupplyCargoComponent, long>(e, "_transportEntity");
+                        if (uidOf.TryGetValue(t, out int tu)) cargoKg[tu] = cargoKg.GetValueOrDefault(tu) + NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.Transports.Components.SupplyCargoComponent, float>(e, "_currentWeight");
+                    }
+                }
+                catch (Exception e) { cargoBroken = true; cargoKg.Clear(); Log("supply cargo reader off (trucks' supply unknown; the player's total is used): " + (e.InnerException ?? e).Message); }
+            }
             if (stateLogs++ < 3) Log($"unit state: {n} units, {aboard.Count} aboard a vehicle, {radars.Count} with a radar ({radars.Count(r => r.Value.on)} on)");
         }
         catch (Exception e) { stateBroken = true; aboard.Clear(); radars.Clear(); Log("unit state off (riders and radars use CountUnits as before): " + (e.InnerException ?? e).Message); }
@@ -580,17 +603,22 @@ internal static class Commander
             var cb = b.Cards.Where(c => c.Strike && c.Cost + sead.Cost <= money).OrderBy(c => c.Cost).FirstOrDefault();
             if (cb != null) { Log($"bot {b.Uid}: enemy artillery seen, buying a strike plane ({cb.U.Name}) for counter-battery, SEAD {sead.U.Name} next"); Spawn(bus, b, cb); b.Next = sead; return; }
         }
-        // supply for the rear (Lateralus 19 Dec: "bots never seem to buy supply for their anti-air and artillery in the backline"): one supply
-        // vehicle per 4 artillery / AA vehicles, at most one bought a minute, before the normal mix.
+        // supply for the rear (Lateralus 19 Dec: "bots never seem to buy supply for their anti-air and artillery in the backline", then "a single
+        // LR SAM unit can eat up thousands of kg of supply on its own"): by demand. RearNeed = the ammo the bot's artillery / AA vehicles are
+        // missing (kg of supply, from the game's ammo cost), OnHand = the supply on its cargo trucks. A truck is bought when the rear has
+        // units and no truck, or when RearNeed is more than OnHand: the cheapest truck whose cargo covers the gap, else the biggest. At most
+        // one every 45 s, before the normal mix.
         if (b.Next == null)
         {
             int rear = b.Units.Count(kv => kv.Value is Role.Arty or Role.AA && !b.Infantry.Contains(kv.Key)), trucks = b.Units.Count(kv => kv.Value == Role.Supply);
-            var truck = b.Cards.Where(c => c.R == Role.Supply).OrderBy(c => c.Cost).FirstOrDefault();
-            if (truck != null && rear >= 2 && trucks < (rear + 3) / 4 && Time.unscaledTime - b.LastSupplyBuy > 60f) { b.Next = truck; b.LastSupplyBuy = Time.unscaledTime; }
+            var cargo = b.Cards.Where(c => c.R == Role.Supply).ToList(); float gap = b.RearNeed - b.OnHand;
+            if (cargo.Count > 0 && rear > 0 && (trucks == 0 || gap > 0f) && Time.unscaledTime - b.LastSupplyBuy > 45f)
+            {
+                var pick = cargo.Where(c => AiFacts.Lift(c.U.Id) >= gap).OrderBy(c => c.Cost).FirstOrDefault() ?? cargo.OrderByDescending(c => AiFacts.Lift(c.U.Id)).First();
+                b.Next = pick; b.LastSupplyBuy = Time.unscaledTime;
+                if (supplyLogs++ < 12) Log($"bot {b.Uid}: buying supply {pick.U.Name} ({AiFacts.Lift(pick.U.Id):0} kg): rear needs {b.RearNeed:0} kg, {b.OnHand:0} kg on {trucks} truck(s)");
+            }
         }
-        // dev.10 test ("bots on my team didn't seem to ever want to buy any tanks"; one bot ended with 55 AT units, another with 36
-        // helicopters): the bot spent each income tick on whatever it could afford. Now it picks the role furthest under its share of the
-        // value of its living units, picks one card of that role, and saves up until it can pay for it.
         if (b.Next == null || !b.Cards.Contains(b.Next))
         {
             var have = new Dictionary<Role, float>(); float total = 1;
@@ -727,34 +755,56 @@ internal static class Commander
             bus.Commands.MoveComplex.Invoke(mv);
         }
     }
-    // Supply (Lateralus 19 Dec): a supply vehicle resupplies only within 50 m (ResupplyRadius of every supply ability), so it drives to the
-    // bot's artillery / AA vehicle lowest on ammo (under 60 % of its ammo value), one at a time, and waits behind the front when none needs
-    // it. Re-ordered at most every 20 s; first orders logged.
+    // Supply run (Lateralus 19 Dec). A cargo truck resupplies within 50 m (ResupplyRadius of the game's supply abilities), so each truck is
+    // given one rear unit and parks beside it until that unit is back above 95 % of its ammo value or the truck is empty, then takes the next
+    // unit missing the most. An empty truck goes back to base and is sold (the bot buys a fresh one by demand). With nothing to do a truck
+    // waits behind the front. Orders at most every 20 s per truck; first lines logged.
     static int supplyLogs;
     static void SupplyRun(EcsEventBus bus, Bot b, Vector3 behind, float now)
     {
-        var trucks = b.Forces.Where(f => f.Kind == Role.Supply && f.Units.Count > 0 && now - f.OrderedAt >= 20f).ToList(); if (trucks.Count == 0) return;
-        var needy = new List<(int uid, int pct)>();
+        // rear demand: ammo value missing per artillery / AA vehicle (full = the highest value seen, so an empty unit still has a size)
+        var missing = new Dictionary<int, (float kg, int pct)>(); float need = 0f;
         foreach (var kv in b.Units)
         {
             if (kv.Value is not (Role.Arty or Role.AA) || b.Infantry.Contains(kv.Key)) continue;
-            try { var a = bus.Gameplay.GetUnitsAmmo.Invoke(Ints(new List<int> { kv.Key }), new AmmoFilterData { Type = NodeAmmoType.Any, SpecificAmmoNameFilter = "" }); if (!a.InfiniteAmmo && a.AmmoCostPercents < 60) needy.Add((kv.Key, a.AmmoCostPercents)); }
+            NodeGetAmmoData a;
+            try { a = bus.Gameplay.GetUnitsAmmo.Invoke(Ints(new List<int> { kv.Key }), new AmmoFilterData { Type = NodeAmmoType.Any, SpecificAmmoNameFilter = "" }); }
             catch (Exception e) { Err("supply ammo", e); return; }
+            if (a.InfiniteAmmo) continue;
+            float full = a.AmmoCostPercents > 0 ? a.AmmoCost * 100f / a.AmmoCostPercents : 0f;
+            if (full > b.AmmoFull.GetValueOrDefault(kv.Key)) b.AmmoFull[kv.Key] = full;
+            float gap = Math.Max(0f, b.AmmoFull.GetValueOrDefault(kv.Key) - a.AmmoCost);
+            missing[kv.Key] = (gap, a.AmmoCostPercents); need += gap;
         }
-        needy = needy.OrderBy(n => n.pct).ToList(); int k = 0;
-        foreach (var tf in trucks)
+        var trucks = new List<int>(); foreach (var f in b.Forces) if (f.Kind == Role.Supply) foreach (var u in f.Units) if (!trucks.Contains(u)) trucks.Add(u);
+        float onHand = 0f; bool known = !cargoBroken && cargoSet != null;
+        if (known) foreach (var t in trucks) onHand += cargoKg.GetValueOrDefault(t);
+        else try { onHand = bus.Gameplay.GetSuppliesCount.Invoke(0, b.Uid, 0); } catch { }
+        b.RearNeed = need; b.OnHand = onHand;
+        foreach (var t in trucks)
         {
-            Vector3 to = behind; string why = "waits behind the front";
-            if (k < needy.Count)
-            {
-                var (uid, pct) = needy[k++];
-                try { var p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { uid }), true); if (p != Vector3.zero) { to = p; why = $"to unit {uid} at {pct}% ammo"; } } catch (Exception e) { Err("supply position", e); }
+            float kg = known ? cargoKg.GetValueOrDefault(t) : -1f;
+            if (known && kg < 1f)
+            {   // empty: home and sold
+                b.SupplyTo.Remove(t); b.Units[t] = Role.Other; foreach (var f in b.Forces) f.Units.Remove(t);
+                bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = Ints(new List<int> { t }), GroupName = "", BackToBase = true, Blocking = false, Queue = false });
+                if (supplyLogs++ < 12) Log($"bot {b.Uid}: supply truck {t} empty, back to base and sold");
+                continue;
             }
-            else if (tf.Home) continue;   // already parked
-            tf.OrderedAt = now; tf.Home = why.StartsWith("waits");
-            bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate,
+            if (b.SupplyTo.TryGetValue(t, out int to) && (!missing.TryGetValue(to, out var m0) || m0.pct >= 95)) { b.SupplyTo.Remove(t); to = 0; }
+            if (to == 0)
+            {
+                var busy = new HashSet<int>(b.SupplyTo.Values);
+                var next = missing.Where(m => m.Value.pct < 80 && m.Value.kg > 0f && !busy.Contains(m.Key)).OrderByDescending(m => m.Value.kg).Select(m => m.Key).FirstOrDefault();
+                if (next != 0) { b.SupplyTo[t] = to = next; if (supplyLogs++ < 12) Log($"bot {b.Uid}: supply truck {t} ({(kg < 0 ? "?" : kg.ToString("0"))} kg) -> unit {next} missing {missing[next].kg:0} kg ({missing[next].pct}%)"); }
+            }
+            var tf = b.Forces.FirstOrDefault(f => f.Kind == Role.Supply && f.Units.Contains(t)); if (tf == null || now - tf.OrderedAt < 20f) continue;
+            Vector3 dest = behind;
+            if (to != 0) try { var p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { to }), true); if (p != Vector3.zero) dest = p; } catch (Exception e) { Err("supply position", e); }
+            else if (tf.Home) continue;   // parked
+            tf.OrderedAt = now; tf.Home = to == 0;
+            bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = dest, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate,
                 TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 20f, LimitSpeed = false, UnitList = Ints(tf.Units), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9108 });
-            if (supplyLogs++ < 8) Log($"bot {b.Uid}: supply {string.Join(",", tf.Units)} {why}");
         }
     }
 

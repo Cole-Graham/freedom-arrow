@@ -9,7 +9,8 @@
 // - Ground ordnance: a default non-gun weapon whose round can hit ground targets (TargetType Ground|Infantry|Vehicle|Ship).
 // - Strong gun: a plane gun whose round has PenetrationAtGroundRange >= 40 (A-10 GAU-8 75, Harrier GAU-12 60, Su-25 GSh-30-2 40, AC-130 Bofors
 //   40; every other plane gun is 20-25).
-// - Supply: a unit ability or default option ability with IsResupplyAbility.
+// - Resupply ability: a unit ability or default option ability with IsResupplyAbility (IFV / APC style; the commander does not use it).
+// - Supply cargo: HeavyLiftWeight of the unit's mobility (cargo trucks: Ural-4320 4,000 kg ... DT-30PM 30,000 kg).
 // Logs: one line with the counts when parsed, or one line when off.
 using System.Text.Json;
 using MelonLoader;
@@ -18,11 +19,11 @@ namespace FreedomArrow;
 internal static class AiFacts
 {
     internal static readonly string[] Tables = { "SquadMembersJson", "OptionsJson", "ModificationsJson", "TurretUnitsJson", "TurretsJson", "TurretWeaponsJson",
-        "WeaponsJson", "WeaponAmmunitionsJson", "AmmunitionsJson", "UnitAbilitiesJson", "AbilitiesJson" };
+        "WeaponsJson", "WeaponAmmunitionsJson", "AmmunitionsJson", "UnitAbilitiesJson", "AbilitiesJson", "MobilityJson", "UnitPropulsionsJson" };
     internal static readonly Dictionary<string, string> Source = new();
     const int GroundMask = 1 | 2 | 4 | 32, SeadSeeker = 200; const float StrongGunPen = 40f;
     static bool parsed, off;
-    static readonly Dictionary<int, int> squad = new();
+    static readonly Dictionary<int, int> squad = new(); static readonly Dictionary<int, float> lift = new();
     static readonly HashSet<int> sead = new(), ground = new(), strongGun = new(), supply = new();
 
     public static bool Ready { get { Parse(); return !off && parsed; } }
@@ -31,6 +32,8 @@ internal static class AiFacts
     public static bool GroundOrdnance(int unit) { Parse(); return ground.Contains(unit); }
     public static bool StrongGun(int unit) { Parse(); return strongGun.Contains(unit); }
     public static bool Supply(int unit) { Parse(); return supply.Contains(unit); }
+    // supply cargo a cargo vehicle carries (kg): HeavyLiftWeight of its mobility rows (unit propulsions and default options)
+    public static float Lift(int unit) { Parse(); return lift.TryGetValue(unit, out var w) ? w : 0f; }
 
     static IEnumerable<JsonElement> Rows(string table)
     {
@@ -62,6 +65,10 @@ internal static class AiFacts
                 for (int k = 1; k <= 3; k++) { int ab = I(r, $"Ability{k}Id"); if (ab > 0) A(u).Add(ab); }
             }
             foreach (var r in Rows("UnitAbilitiesJson")) A(I(r, "UnitId")).Add(I(r, "AbilityId"));
+            var heavy = new Dictionary<int, float>(); foreach (var r in Rows("MobilityJson")) heavy[I(r, "Id")] = F(r, "HeavyLiftWeight");
+            void Lift(int u, int m) { if (heavy.TryGetValue(m, out var w) && w > lift.GetValueOrDefault(u)) lift[u] = w; }
+            foreach (var r in Rows("UnitPropulsionsJson")) Lift(I(r, "UnitId"), I(r, "MobilityId"));
+            foreach (var r in Rows("OptionsJson")) if (B(r, "IsDefault") && modUnit.TryGetValue(I(r, "ModificationId"), out int mu)) Lift(mu, I(r, "MobilityId"));
             var resupply = new HashSet<int>(); foreach (var r in Rows("AbilitiesJson")) if (B(r, "IsResupplyAbility")) resupply.Add(I(r, "Id"));
             foreach (var kv in unitAbilities) if (kv.Value.Overlaps(resupply)) supply.Add(kv.Key);
             // child turrets of a default turret
@@ -80,7 +87,7 @@ internal static class AiFacts
                 else if ((a.target & GroundMask) != 0) ground.Add(u);
             }
             parsed = true;
-            MelonLogger.Msg($"FA_AI_FACTS: {squad.Count} squads, {sead.Count} SEAD, {ground.Count} with ground weapons, {strongGun.Count} with an anti-tank gun, {supply.Count} supply units (default loadouts)");
+            MelonLogger.Msg($"FA_AI_FACTS: {squad.Count} squads, {sead.Count} SEAD, {ground.Count} with ground weapons, {strongGun.Count} with an anti-tank gun, {supply.Count} with a resupply ability, {lift.Count(l => l.Value > 0)} with supply cargo (default loadouts)");
         }
         catch (Exception e) { off = true; MelonLogger.Warning("FA_AI_FACTS off: " + e.Message); }
         finally { Source.Clear(); }
