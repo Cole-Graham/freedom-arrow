@@ -26,7 +26,7 @@ internal static class AiFacts
     // (hits vehicles, ground penetration >= 15; scored rounds x penetration), area (blast radius >= 10 m against ground or infantry; scored
     // rounds x blast radius squared, so 4 Mk 84s beat 42 Hydras), air (hits aircraft or helicopters),
     // ground (anything that hits ground targets). Guns (PlaneGun) are not counted.
-    internal sealed class Opt { public int Id, Mod, Cost, Replace; public bool Default; public string Name = ""; public int Sead, Air, Ground; public float AntiArmour, Area; }
+    internal sealed class Opt { public int Id, Mod, Cost, Replace; public bool Default, Aps; public string Name = ""; public int Sead, Air, Ground; public float AntiArmour, Area; public readonly List<int> Abilities = new(); }
     internal sealed class Slot { public int Mod, Type; public string Name = ""; public readonly List<Opt> Options = new(); }
     static readonly Dictionary<int, List<Slot>> slots = new(); static readonly HashSet<int> fixedGround = new();
     public static List<Slot> Slots(int unit) { Parse(); return slots.TryGetValue(unit, out var l) ? l : new List<Slot>(); }
@@ -85,6 +85,7 @@ internal static class AiFacts
                 {
                     var o = new Opt { Id = I(r, "Id"), Mod = sl.Mod, Cost = I(r, "Cost"), Default = B(r, "IsDefault"), Name = S(r, "Name"), Replace = I(r, "ReplaceUnitId") };
                     var ts = new List<int>(); for (int k = 0; k <= 20; k++) { int t = I(r, $"Turret{k}Id"); if (t > 0) ts.Add(t); }
+                    for (int k = 1; k <= 3; k++) { int ab = I(r, $"Ability{k}Id"); if (ab > 0) o.Abilities.Add(ab); }
                     optTurrets[o] = ts; sl.Options.Add(o);
                 }
                 if (!B(r, "IsDefault") || !modUnit.TryGetValue(I(r, "ModificationId"), out int u)) continue;
@@ -97,7 +98,9 @@ internal static class AiFacts
             void Lift(int u, int m) { if (heavy.TryGetValue(m, out var w) && w > lift.GetValueOrDefault(u)) lift[u] = w; }
             foreach (var r in Rows("UnitPropulsionsJson")) Lift(I(r, "UnitId"), I(r, "MobilityId"));
             foreach (var r in Rows("OptionsJson")) if (B(r, "IsDefault") && modUnit.TryGetValue(I(r, "ModificationId"), out int mu)) Lift(mu, I(r, "MobilityId"));
-            var resupply = new HashSet<int>(); foreach (var r in Rows("AbilitiesJson")) if (B(r, "IsResupplyAbility")) resupply.Add(I(r, "Id"));
+            var resupply = new HashSet<int>(); var aps = new HashSet<int>();
+            foreach (var r in Rows("AbilitiesJson")) { if (B(r, "IsResupplyAbility")) resupply.Add(I(r, "Id")); if (B(r, "IsAPS")) aps.Add(I(r, "Id")); }
+            foreach (var sl0 in slots.Values) foreach (var s0 in sl0) foreach (var o0 in s0.Options) o0.Aps = o0.Abilities.Any(aps.Contains);
             foreach (var kv in unitAbilities) if (kv.Value.Overlaps(resupply)) supply.Add(kv.Key);
             // child turrets of a default turret
             foreach (var set in unitTurrets.Values) foreach (var kv in turretParent) if (kv.Value > 0 && set.Contains(kv.Value)) set.Add(kv.Key);
