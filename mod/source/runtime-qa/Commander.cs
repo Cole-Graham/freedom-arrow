@@ -65,7 +65,7 @@ internal static class Commander
         public readonly List<(int uid, Vector3 pos, int weight)> Targets = new(); public int PendingZone = -1;
         public readonly HashSet<int> Infantry = new(), StaticRadar = new(); public bool PendingInfantry, PendingCarried, PendingStaticRadar;
         public readonly HashSet<int> SeadPlanes = new(), StrikePlanes = new(), RadarDry = new(), GunPlanes = new(); public bool PendingSead, PendingStrike, PendingGun, PendingCover; public bool? PendingGround, PendingAir; public readonly HashSet<int> CoverPlanes = new(), CoverHelis = new(); public int PendingSwap; public string PendingCardName = ""; public float LastSupplyBuy = -999f;
-        public readonly Dictionary<int, int> SupplyTo = new(); public readonly Dictionary<int, float> AmmoFull = new(); public float RearNeed, OnHand; public string DefendWhy = ""; public float BattleAt = -1f; public int SeadBought; public List<Card> NextExtra; public Card NextExtraFor; public readonly Dictionary<int, float> CarrierHp = new(); public readonly HashSet<int> TruckLoaded = new();
+        public readonly Dictionary<int, int> SupplyTo = new(); public readonly Dictionary<int, float> AmmoFull = new(); public float RearNeed, OnHand; public string DefendWhy = ""; public float BattleAt = -1f; public int SeadBought; public List<Card> NextExtra; public Card NextExtraFor; public readonly Dictionary<int, float> CarrierHp = new(); public readonly HashSet<int> TruckLoaded = new(); public float NextUnloadCheck;
         // transports carrying this bot's riders: where they drop them (zone point or armour group), how near, and when unload was last ordered
         public readonly Dictionary<int, (Vector3 at, float range)> DropAt = new(); public readonly Dictionary<int, float> UnloadAt = new(); public int Unloads, RadarOns;
     }
@@ -120,7 +120,7 @@ internal static class Commander
             if (paused) return;   // deployment pause: nothing is bought or ordered until the battle runs
             foreach (var bb in bots) if (bb.BattleAt < 0f) bb.BattleAt = now;   // first unpaused tick = end of deployment
             // dev.9 test: this was a scene-wide FindObjectsOfType every frame (125-256k objects); the zones are fixed for the match
-            if (!bots.Any(b => now >= b.NextBuy || now >= b.NextOrder || now >= b.NextReport)) return;
+            if (!bots.Any(b => now >= b.NextBuy || now >= b.NextOrder || now >= b.NextReport || (b.DropAt.Count > 0 && now >= b.NextUnloadCheck))) return;
             if (zones == null || zones.Length == 0 || zones.Any(z => z == null)) zones = UnityEngine.Object.FindObjectsOfType<ObjectiveZoneScript>();
             foreach (var b in bots)
             {
@@ -129,6 +129,7 @@ internal static class Commander
                     if (now >= b.NextBuy) { b.NextBuy = now + BuyEvery; Census(bus, b); Buy(bus, b); }
                     if (now >= b.NextOrder) { b.NextOrder = now + OrderEvery; Census(bus, b); Orders(bus, b, zones); }
                     if (now >= b.NextReport) { b.NextReport = now + 60f; Report(bus, b, zones); }
+                    if (b.DropAt.Count > 0 && now >= b.NextUnloadCheck) { b.NextUnloadCheck = now + 1f; ReadState(); Unloads(bus, b, now); }   // loaded transports: aim / damage check every second
                 }
                 catch (Exception e) { Err($"bot {b.Uid}", e); }
             }
@@ -474,10 +475,11 @@ internal static class Commander
     static readonly Dictionary<int, (bool on, bool asked, bool stat)> radars = new();
     static readonly Dictionary<int, float> cargoKg = new();   // cargo truck UID -> supply aboard (SupplyCargoComponent.CurrentWeight)
     static Il2CppDefaultEcs.EntitySet cargoSet; static bool cargoBroken;
+    static Il2CppDefaultEcs.EntitySet weaponSet; static bool aimBroken; static readonly Dictionary<int, string> aimedAt = new();   // loaded transport UID -> the enemy unit aiming at it
     static void ReadState(bool force = false)
     {
         float now = Time.unscaledTime; if (stateBroken || (!force && now - stateAt < 1f)) return; stateAt = now;
-        aboard.Clear(); radars.Clear(); cargoKg.Clear();
+        aboard.Clear(); radars.Clear(); cargoKg.Clear(); aimedAt.Clear();
         try
         {
             var world = Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext; if (world == null || world._isDisposed) return;
@@ -490,6 +492,10 @@ internal static class Commander
                 unitSet = world.GetEntities().With<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>().AsSet(); unitSetWorld = world.Pointer;
                 try { cargoSet?.Dispose(); } catch { }
                 cargoSet = null;
+                try { weaponSet?.Dispose(); } catch { }
+                weaponSet = null;
+                try { if (!aimBroken) weaponSet = world.GetEntities().With<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.WeaponComponent>().AsSet(); }
+                catch (Exception e) { aimBroken = true; Log("aim reader off (transports unload by distance and damage only): " + e.Message); }
                 try { if (!cargoBroken && NativeEcs.Compiled<Il2CppBrokenArrow.Client.Ecs.Transports.Components.SupplyCargoComponent>()) cargoSet = world.GetEntities().With<Il2CppBrokenArrow.Client.Ecs.Transports.Components.SupplyCargoComponent>().AsSet(); }
                 catch (Exception e) { cargoBroken = true; Log("supply cargo reader off (trucks' supply unknown; the player's total is used): " + e.Message); }
                 Log("unit state on: riders from LoadedComponent, radars from RadarAbilityComponent (Active, RequestedActive, IsStatic)");
@@ -509,6 +515,31 @@ internal static class Commander
                         NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Components.RadarAbilityComponent, bool>(e, "IsStatic"));
             }
             foreach (var (uid, box) in riders) aboard[uid] = uidOf.TryGetValue(box, out var c) ? c : 0;
+            // Who is aiming at a loaded transport (Lateralus 19 Dec: "The ideal safeguard would be if the bot can detect when a weapon is being
+            // aimed, but only if the tank/atgm is in range"): an enemy weapon whose TargetComponent.Target is the transport, that can aim at it
+            // now (CanAim: in range, in its arc), is aiming or has aimed (AimingComponent / AimedComponent), and whose selected round can hurt a
+            // vehicle (hits vehicles with >= 15 ground penetration, or a guided anti-vehicle missile).
+            if (weaponSet != null && !aimBroken && aboard.Count > 0)
+            {
+                try
+                {
+                    var carrierKey = new Dictionary<long, int>(); var loaded = new HashSet<int>(aboard.Values);
+                    foreach (var kv in uidOf) if (loaded.Contains(kv.Value)) carrierKey[kv.Key] = kv.Value;
+                    var wl = weaponSet._entities; int wn = Math.Min(weaponSet.Count, wl?.Length ?? 0);
+                    for (int i = 0; i < wn && carrierKey.Count > 0; i++)
+                    {
+                        var we = wl[i]; if (!we.IsAlive || !we.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.TargetComponent>()) continue;
+                        if (!carrierKey.TryGetValue(NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.TargetComponent, long>(we, "Target"), out int tu)) continue;
+                        if (!NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.TargetComponent, bool>(we, "CanAim")) continue;
+                        if (!we.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AimingComponent>() && !we.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AimedComponent>()) continue;
+                        var wc = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.WeaponComponent>(we); var am = wc?.SelectedAmmunition; if (am == null) continue;
+                        int tt = (int)am.TargetType; bool antiVehicle = (tt & 4) != 0 && (am.PenetrationAtGroundRange >= 15f || (int)am.Seeker > 0);
+                        if (!antiVehicle) continue;
+                        if (!aimedAt.ContainsKey(tu)) aimedAt[tu] = am.Name ?? "?";
+                    }
+                }
+                catch (Exception e) { aimBroken = true; aimedAt.Clear(); Log("aim reader off (transports unload by distance and damage only): " + (e.InnerException ?? e).Message); }
+            }
             if (cargoSet != null && !cargoBroken)
             {
                 try
@@ -590,7 +621,8 @@ internal static class Commander
             var (at, range) = b.DropAt[c]; float d = -1f; bool hit = false;
             // under fire: a transport that has lost 10 % of its health since its first reading unloads at once, wherever it is
             try { float hp = bus.Gameplay.GetAverageUnitsHP.Invoke(Ints(new List<int> { c })); if (hp > 0f) { if (!b.CarrierHp.TryGetValue(c, out var hp0) || hp > hp0) b.CarrierHp[c] = hp0 = Math.Max(hp, hp0); hit = hp < 0.9f * hp0; } } catch { }
-            if (!hit && (arrived == null || !arrived.Contains(c)))
+            bool aimed = aimedAt.TryGetValue(c, out string aimRound);
+            if (!hit && !aimed && (arrived == null || !arrived.Contains(c)))
             {
                 var one = new List<int> { c }; Vector3 pos;
                 try { pos = bus.Gameplay.GetUnitListPosition.Invoke(Ints(one), true); } catch (Exception e) { Err("transport position", e); continue; }
@@ -600,7 +632,7 @@ internal static class Commander
             b.UnloadAt[c] = now; b.Unloads++;
             int riders = aboard.Count(kv => kv.Value == c);
             bus.Commands.UnloadCommand.Invoke(new UnloadCommandData { UnitsList = Ints(new List<int> { c }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });   // the game writes the unloaded units into this list: null threw (dev.17)
-            if (dropLogs++ < 10) Log($"bot {b.Uid}: transport {c} unload ordered, {riders} rider(s), {(hit ? "under fire" : d < 0 ? "drive finished" : $"{d:0} m from the drop point")}");
+            if (dropLogs++ < 10) Log($"bot {b.Uid}: transport {c} unload ordered, {riders} rider(s), {(aimed ? $"enemy {aimRound} aiming at it in range" : hit ? "under fire" : d < 0 ? "drive finished" : $"{d:0} m from the drop point")}");
         }
     }
 
