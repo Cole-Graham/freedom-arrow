@@ -8,7 +8,7 @@ using Il2CppBrokenArrow.Client.Ecs.Spawn;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(FAUnitAnimations.PivotDriver), "FA Unit Animation Pivots", "1.2.8", "FA animation project")]
+[assembly: MelonInfo(typeof(FAUnitAnimations.PivotDriver), "FA Unit Animation Pivots", "1.2.9", "FA animation project")]
 
 namespace FAUnitAnimations;
 
@@ -19,6 +19,8 @@ public sealed class PivotDriver : MelonMod
         internal readonly Transform Source, Target;
         internal readonly Vector3 Offset;
         internal DoorMotion Door;
+        // 1.2.9: the part's renderer (found lazily) tells whether its detail level is drawn.
+        internal Renderer Vis; internal bool VisSearched, Suspect;
         internal Pivot(Transform source, Transform target, Vector3 offset)
         {
             Source = source;
@@ -41,6 +43,7 @@ public sealed class PivotDriver : MelonMod
 
     public override void OnInitializeMelon()
     {
+        MelonLogger.Msg("FA_PIVOTS_FAST 1.2.9: pivots of parts not drawn now are skipped (OnLateUpdate); FA_PIVOTS_PERF every 60 s; first error turns it off");
         var mod = AppDomain.CurrentDomain.GetAssemblies()
             .Select(a => a.GetType("FAModels.Mod", false)).FirstOrDefault(t => t != null);
         var find = mod?.GetMethod("Find", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
@@ -242,6 +245,14 @@ public sealed class PivotDriver : MelonMod
     private static bool Read(string value, out float number) =>
         float.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out number) && float.IsFinite(number);
 
+    static bool fastOff; static double perfMs; static int perfFrames, perfLogs; static long perfPivots, perfWritten, perfDrawn; static float perfAt;
+    private static void WriteAll(Pivot p)
+    {
+        p.Target.localPosition = p.Source.localPosition + p.Offset;
+        p.Target.localRotation = p.Door?.Rotation() ?? p.Source.localRotation;
+        p.Target.localScale = p.Source.localScale;
+    }
+
     public override void OnLateUpdate()
     {
         PgzTracks.Tick();
@@ -256,20 +267,50 @@ public sealed class PivotDriver : MelonMod
             foreach (var key in Previews.Where(pair => !pair.Value.Owner).Select(pair => pair.Key).ToArray())
                 Previews.Remove(key);
         bool removed = false;
+        long t0 = System.Diagnostics.Stopwatch.GetTimestamp(); int written = 0, drawn = 0; int frame = Time.frameCount;
         for (int i = Active.Count - 1; i >= 0; --i)
         {
             var p = Active[i];
-            if (!p.Source || !p.Target)
+            // 1.2.9: the destroyed check (two native calls) runs for each pivot every 30th frame, staggered; in between a destroyed part
+            // shows up as an exception in the fast path below and is checked at once.
+            if ((fastOff || (frame + i) % 30 == 0 || p.Suspect) && (!p.Source || !p.Target))
             {
                 if (p.Target) UnityEngine.Object.Destroy(p.Target.gameObject);
                 Active.RemoveAt(i);
                 removed = true;
                 continue;
             }
-            if (!p.Target.gameObject.activeInHierarchy) continue;
-            p.Target.localPosition = p.Source.localPosition + p.Offset;
-            p.Target.localRotation = p.Door?.Rotation() ?? p.Source.localRotation;
-            p.Target.localScale = p.Source.localScale;
+            p.Suspect = false;
+            if (fastOff) { if (!p.Target.gameObject.activeInHierarchy) continue; WriteAll(p); written++; continue; }
+            try
+            {
+                // 1.2.9 (Lateralus 18 Dec "go", China FPS): 1,296 pivots cost 1.7 ms per frame in the 162-unit Airbase test (all three
+                // detail levels of every wheel, door and gun, every frame). A pivot whose part is not drawn now (another detail level, the far
+                // level, a dead or hidden unit) is skipped; it is written again in the frame its part is drawn, before rendering. Drawn parts are written
+                // every frame as before.
+                if (!p.VisSearched || p.Vis == null && frame % 60 == i % 60)
+                {
+                    p.VisSearched = true; p.Vis = p.Target.GetComponentInChildren<Renderer>(true);
+                }
+                if (p.Vis != null && !p.Vis.enabled) continue;
+                drawn++;
+                if (p.Vis == null && !p.Target.gameObject.activeInHierarchy) continue;
+                WriteAll(p); written++;   // a drawn part is written every frame, exactly as before 1.2.9
+            }
+            catch (Exception ex)
+            {
+                if (!p.Source || !p.Target) { p.Suspect = true; continue; }   // destroyed between checks: removed next frame
+                fastOff = true;
+                MelonLogger.Error("FA_PIVOTS_FAST first error, back to writing every pivot every frame: " + ex);
+            }
+        }
+        long t1 = System.Diagnostics.Stopwatch.GetTimestamp();
+        perfMs += (t1 - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency; perfFrames++; perfPivots += Active.Count; perfWritten += written; perfDrawn += drawn;
+        if (Time.realtimeSinceStartup >= perfAt)
+        {
+            if (perfFrames > 0 && perfPivots > 0 && perfLogs++ < 30)
+                MelonLogger.Msg($"FA_PIVOTS_PERF 60 s: {perfPivots / perfFrames} pivots, {(double)perfDrawn / perfFrames:F1} on a drawn level and {(double)perfWritten / perfFrames:F1} written per frame ({perfWritten} writes in all), {perfMs / perfFrames:F3} ms per frame{(fastOff ? " (fast path off)" : "")}");
+            perfAt = Time.realtimeSinceStartup + 60f; perfMs = 0; perfFrames = 0; perfPivots = 0; perfWritten = 0; perfDrawn = 0;
         }
         GunPivot.ApplyGroundContacts();
         if (removed)
