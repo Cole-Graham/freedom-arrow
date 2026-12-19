@@ -1,0 +1,790 @@
+﻿hud,inside_name,status,category,势力,real_id,hud_Chi_Local,note
+Abrams X,Abrams X,未有,unit,USA,964,,
+AH-1Z Viper Recon,FA AH-1Z Viper Recon,未有,unit,USA,745,,
+AS-365 Dauphin Recon,FA AS-365 Dauphin Recon,未有,unit,USA,738,,
+Assaultmen SRAW A,Assaultmen SRAW A,未有,unit,USA,1442,,
+B-21 Raider,B-21 Raider,未有,unit,USA,965,,
+EA-18G Growler,FA EA-18G Growler,未有,unit,USA,742,,
+F-111F Aardvark,F-111F Aardvark,未有,unit,USA,6027,,
+F-15SE Silent Eagle,F-15SE Silent Eagle,未有,unit,USA,6026,,
+F-16C Block 50 ASF,FA F-16C Block 50 ASF,未有,unit,USA,740,,
+F-21 Super Tomcat,F-21 Super Tomcat,未有,unit,USA,981,,
+F-22 Target Dummy,F-22 Target Dummy,未有,unit,USA,971,,
+F-2A,F-2A,未有,unit,USA,1289,,
+F-35A TR3,F-35A TR3,未有,unit,USA,6025,,
+F-35B (ROKN),F-35B (ROKN),未有,unit,USA,1292,,
+F-35C,FA F-35C,未有,unit,USA,741,,
+Japanese Riflemen,BD Japanese Riflemen,未有,unit,USA,1401,,
+K2 Black Panther,K2 Black Panther,未有,unit,USA,1278,,
+K200 KIFV,K200 KIFV,未有,unit,USA,1298,,
+K21 KNIFV,K21 KNIFV,未有,unit,USA,1311,,
+K263 Vulcan,K263 Vulcan,未有,unit,USA,1297,,
+KF-21 Block 1,KF-21 Block 1,未有,unit,USA,1306,,
+KF-21 Boramae,KF-21 Boramae,未有,unit,USA,1290,,
+Korean Riflemen,BD Korean Riflemen,未有,unit,USA,1400,,
+LRHW Dark Eagle,US LRHW Dark Eagle,未有,unit,USA,1305,,
+M-ATV Javelin,M-ATV Javelin,未有,unit,USA,714,,
+M10 Booker XM913,M10 Booker XM913,未有,unit,USA,720,,
+M1299 Iron Thunder,FA M1299 Iron Thunder,未有,unit,USA,749,,
+M48A5K,M48A5K,未有,unit,USA,1281,,
+M728 CEV,M728 CEV,未有,unit,USA,788,,
+M8 Thunderbolt,M8 Thunderbolt,未有,unit,USA,789,,
+MaxxPro MRAP,US MaxxPro MRAP,未有,unit,USA,1430,,
+MGM-166 LOSAT,MGM-166 LOSAT,未有,unit,USA,984,,
+MH-6 Little Bird Recon,FA MH-6 Little Bird Recon,未有,unit,USA,736,,
+MH-60M SOAR Recon,FA MH-60M SOAR Recon,未有,unit,USA,735,,
+OH-58D Recon,FA OH-58D Recon,未有,unit,USA,734,,
+RAH-66 Comanche Recon,FA RAH-66 Comanche Recon,未有,unit,USA,737,,
+Scouts,FA Scouts,未有,unit,USA,726,,
+T-80U (ROK),T-80U (ROK),未有,unit,USA,1283,,
+TEST AS21 Redback,TEST KR AS21 Redback,未有,unit,USA,7032,,
+TEST K21 105,TEST KR K21 105,未有,unit,USA,7033,,
+TEST RCV (P),TEST JP RCV (P),未有,unit,USA,7030,,
+TEST Type 87 RCV,TEST JP Type 87 RCV,未有,unit,USA,7029,,
+TGB-1111,DLC2 TGB-1111 RBS,未有,unit,USA,724,,
+Type 10,Type 10,未有,unit,USA,1276,,
+Type 16 MCV,Type 16 MCV,未有,unit,USA,1284,,
+Type 74 (G),Type 74 (G),未有,unit,USA,1285,,
+Type 74 STB-2,Type 74 STB-2,未有,unit,USA,1282,,
+Type 87 AW,Type 87 AW,未有,unit,USA,1287,,
+Type 89 FV,Type 89 FV,未有,unit,USA,1286,,
+Type 90,Type 90,未有,unit,USA,1277,,
+Type 93 Kin-SAM,Type 93 Kin-SAM,未有,unit,USA,1288,,
+UH-1Y Venom Recon,FA UH-1Y Venom Recon,未有,unit,USA,732,,
+X-47B,X-47B,未有,unit,USA,969,,
+XM30,XM30,未有,unit,USA,983,,
+XQ-58A Valkyrie,US XQ-58A Valkyrie,未有,unit,USA,1307,,
+YF-23 Black Widow II,YF-23 Black Widow II,未有,unit,USA,982,,
+105mm L7,MainGun 105 Type 74 STB-2 loading aid,未有,weapon,USA,2019548,,被 [id1282] Type 74 STB-2 引用
+120mm CN08,MainGun 120 K2 CN08 L55 autoloader,未有,weapon,USA,2019547,,被 [id1278] K2 Black Panther 引用
+120mm Type 10,MainGun 120 Type 10 TKG autoloader,未有,weapon,USA,2019499,,被 [id1276] Type 10 引用
+120mm Type 90,MainGun 120 Type 90 L44 autoloader,未有,weapon,USA,2019521,,被 [id1277] Type 90 引用
+35mm KDE,Autocannon 35 Type 89 KDE BlueDragon,未有,weapon,USA,2019713,,被 [id1286] Type 89 FV 引用
+AGM-88 HARM,AGM-88 HARM EA-18G x2,未有,weapon,USA,2019306,,被 [id742] EA-18G Growler 引用
+AIM-174,AAM AIM174 x1 Plane F21 pylon,未有,weapon,USA,2001983,,被 [id981] F-21 Super Tomcat 引用
+AMRAAM,AAM AMRAAM x2 Plane F21 pylon,未有,weapon,USA,2001980,,被 [id981] F-21 Super Tomcat 引用
+AMRAAM,US air XQ-58 AMRAAM x2,未有,weapon,USA,2020200,,被 [id1307] XQ-58A Valkyrie 引用
+AMRAAM,US air XQ-58 AMRAAM x2,未有,weapon,USA,2020208,,被 [id1307] XQ-58A Valkyrie 引用
+GBU-28 Deep Throat,Bomb GBU-28 x1,未有,weapon,USA,3000012,,被 [id6027] F-111F Aardvark 引用
+GBU-55 LJDAM,US air XQ-58 GBU-55 LJDAM 1000lb x2,未有,weapon,USA,2020204,,被 [id1307] XQ-58A Valkyrie 引用
+GBU-55 LJDAM,US air XQ-58 GBU-55 LJDAM 1000lb x2,未有,weapon,USA,2020206,,被 [id1307] XQ-58A Valkyrie 引用
+GBU-56 LJDAM,US air XQ-58 GBU-56 LJDAM 2000lb x2,未有,weapon,USA,2020212,,被 [id1307] XQ-58A Valkyrie 引用
+JATM,AAM JATM x24 B21 bay,未有,weapon,USA,2001659,,被 [id965] B-21 Raider 引用
+JATM,US air XQ-58 AIM-260 JATM x2,未有,weapon,USA,2020202,,被 [id1307] XQ-58A Valkyrie 引用
+JATM,US air XQ-58 AIM-260 JATM x3,未有,weapon,USA,2020210,,被 [id1307] XQ-58A Valkyrie 引用
+Javelin,XM30 2x Javelin,未有,weapon,USA,2001831,,被 [id983] XM30 引用
+LRHW Dark Eagle,US LRHW Dark Eagle launcher,未有,weapon,USA,2020149,,被 [id1305] LRHW Dark Eagle 引用
+M256 120mm,MainGun 120 Abrams X M256 autoloader,未有,weapon,USA,2001849,,被 [id964] Abrams X 引用
+M72A7 LAW,M72A7 LAW,未有,weapon,USA,1019,,被 [id726] Scouts 引用
+MAKO,Cruise MAKO,未有,weapon,USA,2002025,,被 [id6025] F-35A TR3 引用
+MGM-166 KEM,LOSAT KEM launcher,未有,weapon,USA,2002014,,被 [id984] MGM-166 LOSAT 引用
+Sidewinder,AAM AIM9 x1 Plane F21 pylon,未有,weapon,USA,2001977,,被 [id981] F-21 Super Tomcat 引用
+SRAW,RocketLauncher 140 SRAW HEAT Disposable,未有,weapon,USA,2021405,,被 [id1442] Assaultmen SRAW A 引用
+TOW M41,XM30 2x TOW-2B,未有,weapon,USA,2001823,,被 [id983] XM30 引用
+BARS Kornet,DLC3 BARS Kornet,未有,unit,RUAF,721,,
+Ka-29 Razvedchik,FA Ka-29 Razvedchik,未有,unit,RUAF,729,,
+Ka-60 Razvedchik,FA Ka-60 Razvedchik,未有,unit,RUAF,727,,
+KamAZ-6560 Cargo,FA KamAZ-6560 Cargo,未有,unit,RUAF,739,,
+Mi-24K Razvedchik,FA Mi-24K Razvedchik,未有,unit,RUAF,730,,
+Mi-28NM Razvedchik,FA Mi-28NM Razvedchik,未有,unit,RUAF,747,,
+Mi-8AMTSh Razvedchik,FA Mi-8AMTSh Razvedchik,未有,unit,RUAF,731,,
+MiG-29K Target Dummy,MiG-29K Target Dummy,未有,unit,RUAF,972,,
+MiG-29S,FA MiG-29S,未有,unit,RUAF,744,,
+MiG-31BSM,FA MiG-31BSM,未有,unit,RUAF,743,,
+Object 640 Black Eagle,Object 640 Black Eagle,未有,unit,RUAF,985,,
+Object 787 Gadyuka,Object 787 Gadyuka,未有,unit,RUAF,717,,
+PRP-5G,PRP-5G,未有,unit,RUAF,715,,
+Razvedka,FA Razvedka,未有,unit,RUAF,725,,
+Sprut-SDM,Sprut-SDM,未有,unit,RUAF,722,,
+Su-47 Berkut,Su-47 Berkut,未有,unit,RUAF,980,,
+Su-57D,Su-57D,未有,unit,RUAF,970,,
+Su-75 Checkmate,Su-75 Checkmate,未有,unit,RUAF,950,,
+T-80BVM,T-80BVM,未有,unit,RUAF,716,,
+Tigr Kornet 2x4,DLC3 Tigr Kornet 2x4,未有,unit,RUAF,723,,
+ZIL Karatel Punisher,ZIL Karatel Punisher,未有,unit,RUAF,973,,
+Kornet,ATGM Kornet x4,未有,weapon,RUAF,2000608,,被 [id723] Tigr Kornet 2x4 引用
+RPG-22,RocketLauncher  RPG22  Disposable,未有,weapon,RUAF,2001501,,被 [id725] Razvedka 引用
+AA Troopers 防空班,PLA AA Troopers（防空班）,已有中文,unit,PLA,1197,防空班,
+Air Defense Scouts 防空侦察,PLA Air Defense Scouts（防空侦察）,已有中文,unit,PLA,1206,防空侦察小组,
+Airborne 空降兵,PLA Airborne（空降兵）,已有中文,unit,PLA,1136,空降兵班,
+Ambush Team 伏击组,PLA Ambush Team（伏击组）,已有中文,unit,PLA,1173,伏击小组,
+AR-2000,PLA Catalogue AR-2000,未有,unit,PLA,1084,,
+Armored Scouts 装甲侦察,PLA Armored Scouts（装甲侦察）,已有中文,unit,PLA,1160,装步 侦察兵,
+Armored Sniper Pair 狙击组,PLA Armored Sniper Pair（狙击组）,已有中文,unit,PLA,1161,装步 狙击手,
+Assault Raiders 突击队,PLA Assault Raiders（突击队）,已有中文,unit,PLA,1146,空降突击队,
+AT Troopers 反坦克组,PLA AT Troopers（反坦克组）,已有中文,unit,PLA,1198,反坦克班,
+Blood Wolves 朱日和之狼,PLA Blood Wolves（朱日和之狼）,已有中文,unit,PLA,1183,朱日和之狼,
+Combat Engineers 工兵班,PLA Combat Engineers（工兵班）,已有中文,unit,PLA,1156,战斗工兵,
+Counter-Raid Team 反袭击队,PLA Counter-Raid Team（反袭击队）,已有中文,unit,PLA,1176,反袭击安保,
+CS/VN3C MG,PLA Catalogue CS/VN3C MG,未有,unit,PLA,1057,,
+CSK-131,PLA CSK-181 4x4,未有,unit,PLA,1266,,
+CSK-131 Recon,PLA Mengshi Recon,未有,unit,PLA,1265,,
+CSZ-181,PLA CSK-181 Transport,未有,unit,PLA,1230,,
+CTL-181 NLOS,PLA Catalogue CTL-181 loitering munition launcher,未有,unit,PLA,1054,,
+DF-15,PLA Catalogue DF-15,未有,unit,PLA,1029,,
+DF-17/ZF,PLA Catalogue DF-17,未有,unit,PLA,1028,,
+DF-21,PLA Catalogue DF-21,未有,unit,PLA,1030,,
+DF-31A Nuclear,PLA Catalogue DF-31A,未有,unit,PLA,1032,,
+Falcons 猎鹰,PLA Falcons（猎鹰）,已有中文,unit,PLA,1185,猎鹰突击队,
+FH-97A,PLA FH-97A,未有,unit,PLA,1253,,
+FK-2000,PLA FK-2000,未有,unit,PLA,935,,
+FK-3000,PLA FK-3000,未有,unit,PLA,1447,,
+Flying Tigers SDU 飞虎队,PLA Beijing Swords（蓝剑）,已有中文,unit,PLA,1187,SDU 飛虎隊,
+FN-6 Team,PLA FN-6 Team,未有,unit,PLA,1169,,
+Forward Observers 前观组,PLA Forward Observers（前观组）,已有中文,unit,PLA,1164,前观组,
+GJ-11,PLA GJ-11,未有,unit,PLA,967,,
+Godswords 东方神剑,PLA Godswords（东方神剑）,已有中文,unit,PLA,1181,东方神剑,
+H-6K,PLA H-6K,未有,unit,PLA,919,,
+HHQ-10,PLA HHQ-10,未有,unit,PLA,1273,,
+HJ-10,PLA HJ-10,未有,unit,PLA,936,HJ-10平台(04底盘),
+HJ-12 Team,PLA HJ-12 Team,未有,unit,PLA,1137,HJ-12小组,
+HJ-73D Team,PLA HJ-73D Team,未有,unit,PLA,1168,HJ-73D小组,
+HJ-8,PLA HJ-8,未有,unit,PLA,951,,
+HJ-8E Team,PLA HJ-8E Team,未有,unit,PLA,1152,HJ-8E小组,
+HJ-8H Team,PLA GAM-102LR Team,未有,unit,PLA,1221,HJ-8H小组,
+HQ-11,PLA Catalogue HQ-11,未有,unit,PLA,1046,,
+HQ-12,PLA Catalogue HQ-12 / KS-1,未有,unit,PLA,1047,,
+HQ-13 SHORAD,PLA HQ-13 SHORAD,未有,unit,PLA,6008,,
+HQ-16,PLA Catalogue HQ-16,未有,unit,PLA,1048,,
+HQ-17A,PLA Catalogue HQ-17A,未有,unit,PLA,1049,,
+HQ-22,PLA HQ-22,未有,unit,PLA,6000,,
+HQ-7B,PLA HQ-7B,未有,unit,PLA,925,,
+HQ-9A,PLA HQ-9B,未有,unit,PLA,1233,,
+HQ-9B,PLA HQ-9,未有,unit,PLA,911,,
+Infantry 步兵,PLA Infantry（步兵）,已有中文,unit,PLA,1175,,
+J-10B,PLA J-10A,未有,unit,PLA,1226,,
+J-10C,PLA J-10C,未有,unit,PLA,917,,
+J-11BHG,PLA J-11BHG,未有,unit,PLA,1241,,
+J-11BS,PLA J-11B,未有,unit,PLA,923,,
+J-11D,PLA J-11D,未有,unit,PLA,1242,,
+J-15,PLA J-15,未有,unit,PLA,943,,
+J-15D,PLA J-15D,未有,unit,PLA,974,,
+J-16,PLA J-16,未有,unit,PLA,916,,
+J-16D,PLA J-16D,未有,unit,PLA,977,,
+J-20,PLA J-20,未有,unit,PLA,915,,
+J-20S,PLA J-20S,未有,unit,PLA,966,,
+J-31,PLA J-31,未有,unit,PLA,1251,,
+J-35,PLA J-35,未有,unit,PLA,921,,
+J-36,PLA J-36,未有,unit,PLA,929,,
+J-5 Drone,PLA Catalogue J-5,未有,unit,PLA,1089,,
+J-50,PLA J-50,未有,unit,PLA,944,,
+J-6W Drone,PLA Catalogue J-6,未有,unit,PLA,1091,,
+J-7IIH,PLA Catalogue J-7,未有,unit,PLA,1092,,
+J-8D,PLA J-8,未有,unit,PLA,975,,
+Jiutian UAV,PLA Catalogue Jiutian UAV,未有,unit,PLA,1095,,
+JRVG-1,PLA JRVG-1,未有,unit,PLA,952,,
+KQ-200,PLA Catalogue KQ-200,未有,unit,PLA,1097,,
+Light Riflemen 轻步兵,PLA Light Riflemen（轻步兵）,已有中文,unit,PLA,1205,轻步兵班,
+LY-1,PLA LY-1,未有,unit,PLA,1275,,
+Lynx 120mm Mortar,PLA Lynx CS/VP17 120 mm Mortar,未有,unit,PLA,1435,山猫车 120迫,
+Lynx 81mm Mortar,PLA Lynx CS-SM8 81 mm Mortar,未有,unit,PLA,1434,山猫车 速射81迫,
+Lynx Cargo,PLA Lynx Cargo,未有,unit,PLA,1432,山猫货运车,
+Lynx Howitzer,PLA Lynx 66 120 mm Mortar-Howitzer,未有,unit,PLA,1436,山猫车 120榴,
+Lynx IFV,PLA Lynx CS/VP17 Rapid-Fire Gun,未有,unit,PLA,1433,山猫无人步战车,
+Lynx Laser,PLA Lynx 6x6 Laser Weapon,未有,unit,PLA,1446,山猫车 激光器,
+Lynx MRL,PLA Lynx 66 107 mm MRL,未有,unit,PLA,1437,山猫车 多管107,
+Lynx NLOS,PLA Lynx CS/VP17 Swarm Launcher,未有,unit,PLA,1441,山猫车 蜂群巡飞弹,
+Lynx Recon,PLA Lynx CS/VP16B Recon,未有,unit,PLA,1443,山猫侦察车,
+Lynx SPAAG,PLA Lynx 66 SPAAG,未有,unit,PLA,1439,山猫自行防空炮,
+Lynx Troop Carrier,PLA Lynx CS/VP16B,未有,unit,PLA,1431,山猫突击运兵车,
+Marine HJ-12 Team,PLA Marine HJ-8H Team,未有,unit,PLA,1193,陆战队HJ-12小队,
+Marine QW-2 Team,PLA Marine QW-2 Team,未有,unit,PLA,1194,陆战队QW-2小队,
+Marine Recon,PLA Marine Recon,未有,unit,PLA,1224,陆战队侦察班,
+Marine Scouts,PLA Marine Scouts,未有,unit,PLA,6003,陆战队观察手,
+Marines PF-98,PLA Marines PF-98,未有,unit,PLA,6005,陆战队重筒,
+Marines 陆战队,PLA Marines（陆战队）,已有中文,unit,PLA,1192,陆战队班,
+MD-22,PLA MD-22,未有,unit,PLA,976,,
+Mech. Rifles 机步班,PLA Mech. Rifles（机步班）,已有中文,unit,PLA,1163,机步班,
+Mi-8 Cargo,PLA Mi-8 Cargo,未有,unit,PLA,1227,,
+Mountain Leopards 高原雪豹,PLA Mountain Leopards（高原雪豹）,已有中文,unit,PLA,1186,,
+Mountaineers 高寒山地特战分队,PLA Moto. Riflemen（摩步班）,已有中文,unit,PLA,1196,山地步兵,
+PAP Snow Leopards 雪豹,PLA PAP Snow Leopards（雪豹）,已有中文,unit,PLA,1182,雪豹突击队,
+Pathfinders 先遣队,PLA Pathfinders（先遣队）,已有中文,unit,PLA,1142,伞降先遣队,
+PCL-09,PLA Catalogue PCL-09,未有,unit,PLA,1033,,
+PCL-181,PLA Catalogue PCL-181 / SH-15,未有,unit,PLA,1034,,
+PF-98 Tank Hunters,PLA PF-98 Tank Hunters,未有,unit,PLA,1155,,
+PF-98 Team,PLA PF-98 Team,未有,unit,PLA,1172,,
+PGL-625,PLA PGL-625,未有,unit,PLA,920,,
+PGZ-09,PLA PGZ-09,未有,unit,PLA,909,,
+PGZ-88,PLA Catalogue PGZ-88,未有,unit,PLA,1051,,
+PGZ-95,PLA Catalogue PGZ-95,未有,unit,PLA,1052,,
+PHL-03,PLA PHL-03,未有,unit,PLA,908,,
+PHL-16,PLA Catalogue PHL-16,未有,unit,PLA,1035,,
+PHL-191 Ballistic,PLA Catalogue PHL-191 / AR3,未有,unit,PLA,1036,,
+PHL-191 Cruise,PLA PHL-191 Cruise,未有,unit,PLA,1267,,
+PHZ-11,PLA PHZ-11,未有,unit,PLA,6024,,
+PLA Rifle Squad,PLA PLA Rifle Squad,未有,unit,PLA,901,,
+PLAN flight deck crew,PLA Catalogue PLAN flight deck crew,未有,unit,PLA,1108,,
+PLL-05,PLA PLL-05,未有,unit,PLA,926,,
+PLL-09,PLA Catalogue PLL-09,未有,unit,PLA,1037,,
+PLZ-05,PLA PLZ-05,未有,unit,PLA,907,,
+PLZ-07B,PLA PLZ-07B,未有,unit,PLA,931,,
+PLZ-10,PLA PLZ-10,未有,unit,PLA,1409,,
+PLZ-25,PLA PLZ-25,未有,unit,PLA,1408,,
+PLZ-45A4,PLA Catalogue PLZ-45A4,未有,unit,PLA,1039,,
+PLZ-83,PLA Catalogue PLZ-83,未有,unit,PLA,1041,,
+PLZ-85,PLA Catalogue PLZ-85,未有,unit,PLA,1042,,
+PLZ-89,PLA Catalogue PLZ-89,未有,unit,PLA,1043,,
+PTL-02,PLA Catalogue PTL-02,未有,unit,PLA,1059,,
+PTZ-89,PLA PTZ-89,未有,unit,PLA,947,,
+QJY-201,PLA Catalogue QJY-201,未有,unit,PLA,1109,,
+QJZ-89 Team,PLA QJZ-89 Team (1170),未有,unit,PLA,1170,,
+QLU-11 Team,PLA QLU-11 Team,未有,unit,PLA,1140,QLU-11小组,
+QLZ-04 Team,PLA QLZ-04 Team,未有,unit,PLA,1154,,
+QLZ-87 Team,PLA QLZ-87 Team,未有,unit,PLA,1171,,
+QN-506,PLA QN-506,未有,unit,PLA,937,,
+QW-12 Patrol 防空巡逻,PLA QW-12 Patrol（防空巡逻）,已有中文,unit,PLA,1145,QW-12巡逻防空班,
+QW-2 Team,PLA QW-2 Team,未有,unit,PLA,1153,QW-2小组,
+Recon Patrol 侦察班,PLA Recon Patrol（侦察班）,已有中文,unit,PLA,1201,侦察兵班,
+Recon 侦察组,PLA Recon（侦察组）,已有中文,unit,PLA,1149,空军侦察兵,
+Reservist Recon,PLA Conscript Recon,未有,unit,PLA,1213,预备役 侦察,
+Reservists 预备役,PLA Conscripts（义务兵）,已有中文,unit,PLA,1166,预备役 动员兵,
+Sea Dragons 蛟龙,PLA Sea Dragons（蛟龙）,已有中文,unit,PLA,1191,蛟龙突击队,
+SF assault desert,PLA test sf_assault_desert,未有,unit,PLA,996,,
+SF assault woodland,PLA test sf_assault_woodland,未有,unit,PLA,995,,
+SF carrier desert,PLA test sf_carrier_desert,未有,unit,PLA,991,,
+SF carrier woodland,PLA test sf_carrier_woodland,未有,unit,PLA,986,,
+SF condor desert,PLA test sf_condor_desert,未有,unit,PLA,992,,
+SF condor pouches B woodland,PLA test sf_condor_pouches_b_woodland,未有,unit,PLA,1009,,
+SF condor pouches desert,PLA test sf_condor_pouches_desert,未有,unit,PLA,1006,,
+SF condor pouches woodland,PLA test sf_condor_pouches_woodland,未有,unit,PLA,1005,,
+SF condor woodland,PLA test sf_condor_woodland,未有,unit,PLA,987,,
+SF goggles down desert,PLA test sf_goggles_down_desert,未有,unit,PLA,1004,,
+SF goggles down woodland,PLA test sf_goggles_down_woodland,未有,unit,PLA,1003,,
+SF goggles up desert,PLA test sf_goggles_up_desert,未有,unit,PLA,1002,,
+SF goggles up woodland,PLA test sf_goggles_up_woodland,未有,unit,PLA,1001,,
+SF grenadier desert,PLA test sf_grenadier_desert,未有,unit,PLA,1008,,
+SF grenadier woodland,PLA test sf_grenadier_woodland,未有,unit,PLA,1007,,
+SF heavy desert,PLA test sf_heavy_desert,未有,unit,PLA,994,,
+SF heavy woodland,PLA test sf_heavy_woodland,未有,unit,PLA,989,,
+SF light desert,PLA test sf_light_desert,未有,unit,PLA,993,,
+SF light woodland,PLA test sf_light_woodland,未有,unit,PLA,988,,
+SF night down desert,PLA test sf_night_down_desert,未有,unit,PLA,1000,,
+SF night down woodland,PLA test sf_night_down_woodland,未有,unit,PLA,999,,
+SF night up desert,PLA test sf_night_up_desert,未有,unit,PLA,998,,
+SF night up woodland,PLA test sf_night_up_woodland,未有,unit,PLA,997,,
+Shaanxi SX2121,PLA SX2190,未有,unit,PLA,1269,,
+Shaanxi SX2306,PLA Shaanxi HMV3,未有,unit,PLA,1235,,
+Shaanxi SX2306 Cargo,PLA Shaanxi HMV3 Cargo,未有,unit,PLA,1247,,
+Sharp Swords 利剑,PLA Sharp Swords（利剑）,已有中文,unit,PLA,1174,,
+Sky Wolf Commandos 天狼突击队,PLA Sky Wolf Commandos,未有,unit,PLA,6001,,
+Sky Wolf Commandos 天狼突击队,PLA Sky Wolf Commandos AT,未有,unit,PLA,6022,,
+Snipers 狙击组,PLA Snipers 狙击组 (1144),未有,unit,PLA,1144,,
+Snipers 狙击组,PLA Snipers 狙击组 (1202),未有,unit,PLA,1202,,
+SR-5,PLA SR-5,未有,unit,PLA,934,,
+Su-30MKK,PLA Su-30MKK,未有,unit,PLA,924,,
+Taishan Eagles 泰山雄鹰,PLA Taishan Eagles（泰山雄鹰）,已有中文,unit,PLA,1203,,
+Tank Hunters 坦克杀手,PLA Tank Hunters（坦克杀手）,已有中文,unit,PLA,1139,坦克杀手,
+Thermobaric Assault 温压突击,PLA Thermobaric Assault（温压突击）,已有中文,unit,PLA,1209,温压筒突击班,
+Thermobaric Breachers 温压工兵,PLA Thermobaric Breachers（温压工兵）,已有中文,unit,PLA,1162,,
+Thermobaric Team,PLA Thermobaric Team,未有,unit,PLA,1177,,
+Thunder Gods 雷神,PLA Thunder Gods（雷神）,已有中文,unit,PLA,1143,雷神突击队,
+Type 100 CSV,PLA ZBD-100,未有,unit,PLA,1294,,
+Type 100 CSV,PLA ZBD-100 CH-901,未有,unit,PLA,1295,,
+Type 100 CSV,PLA ZBD-100 APS,未有,unit,PLA,1414,,
+Type 100 CSV,PLA ZBD-100 CH-901 APS,未有,unit,PLA,1415,,
+Type 100 CSV,PLA ZBD-100 transport,未有,unit,PLA,1416,,
+Type 100 CSV,PLA ZBD-100 transport APS,未有,unit,PLA,1417,,
+Type 100 CSV,PLA ZBD-100 CH-901 transport,未有,unit,PLA,1418,,
+Type 100 CSV,PLA ZBD-100 CH-901 transport APS,未有,unit,PLA,1419,,
+Type21 desert,PLA test regular_desert,未有,unit,PLA,990,,
+Type21 woodland,PLA test regular_woodland,未有,unit,PLA,1254,,
+VN-3,PLA VN-3,未有,unit,PLA,1402,,
+VU-T10,PLA VU-T10,未有,unit,PLA,6010,,
+Weapons Squad 火力班,PLA Weapons Squad（火力班）,已有中文,unit,PLA,1199,火力班,
+Whistling Arrows 响箭,PLA Whistling Arrows（响箭）,已有中文,unit,PLA,1184,响箭 特战分队,
+Wing Loong,PLA Wing Loong,未有,unit,PLA,946,,
+WZ-550,PLA Catalogue AFT-09,未有,unit,PLA,1053,,
+WZ-7,PLA Catalogue WZ-7,未有,unit,PLA,1100,,
+WZ-8,PLA WZ-8,未有,unit,PLA,1252,,
+WZ1224,PLA WZ1224,未有,unit,PLA,1272,,
+Y-20,PLA Y-20,未有,unit,PLA,928,,
+Y-8,PLA Catalogue Y-8 family — seller package,未有,unit,PLA,1102,,
+Z-10K,PLA Z-10K,未有,unit,PLA,913,,
+Z-10U,PLA Z-10U,未有,unit,PLA,1270,,
+Z-11WB,PLA Z-11WB,未有,unit,PLA,942,,
+Z-18,PLA Z-18,未有,unit,PLA,1271,,
+Z-19,PLA Z-19E,未有,unit,PLA,940,,
+Z-19,PLA Catalogue Z-19,未有,unit,PLA,1103,,
+Z-19 Recon,PLA Recon Z-19,未有,unit,PLA,1134,,
+Z-20,PLA PLAGF Z-20,未有,unit,PLA,1244,,
+Z-20J,PLA SF Z-20,未有,unit,PLA,1238,,
+Z-20KA,PLA Z-20,未有,unit,PLA,914,,
+Z-20S,PLA Z-20S,未有,unit,PLA,1243,,
+Z-20T,PLA Z-20T,未有,unit,PLA,1245,,
+Z-21,PLA Catalogue Z-21,未有,unit,PLA,1104,,
+Z-21 Recon,PLA Recon Z-21,未有,unit,PLA,1135,,
+Z-6B UAV,PLA Catalogue Z-6B UAV,未有,unit,PLA,1105,,
+Z-8L,PLA Catalogue Z-8L,未有,unit,PLA,1106,,
+Z-9,PLA Catalogue Z-9,未有,unit,PLA,1107,,
+Z-9WA,PLA Z-9WA,未有,unit,PLA,941,,
+Z-9WA Recon,PLA Recon Z-9WA,未有,unit,PLA,1133,,
+ZBD-04A,PLA ZBD-04A,未有,unit,PLA,902,,
+ZBD-05,PLA Catalogue ZBD-05 (old),未有,unit,PLA,1076,,
+ZBD-05,PLA ZBD-05,未有,unit,PLA,1413,,
+ZBD-251,PLA Catalogue ZBD-251,未有,unit,PLA,1056,,
+ZBD-86 Recon,PLA Catalogue Type 86 — original turret,未有,unit,PLA,1258,,
+ZBD-86G,PLA Catalogue Type 86 — original turret,未有,unit,PLA,1063,,
+ZBL-08,PLA ZBL-08,未有,unit,PLA,903,,
+ZBL-191,PLA ZBL-191,未有,unit,PLA,979,,
+ZBL-191 HJ-10,PLA ZBL-191 HJ-10,未有,unit,PLA,6023,HJ-10平台(191底盘),
+ZFB-05,PLA ZFB-05,未有,unit,PLA,954,,
+ZRZ-100,PLA ZRZ-100,未有,unit,PLA,1410,,
+ZSD-05,PLA ZSD-05,未有,unit,PLA,1412,,
+ZSD-05 HJ-10,PLA ZSD-05 HJ-10,未有,unit,PLA,6006,HJ-10平台(05底盘),
+ZSD-251,PLA Airborne Tracked Carrier,未有,unit,PLA,6011,,
+ZSD-89A,PLA Catalogue Type 89A,未有,unit,PLA,1248,,
+ZSL-191,PLA ZSL-191,未有,unit,PLA,1403,,
+ZSL-92,PLA ZSL-92 MG,未有,unit,PLA,1232,,
+ZTD-05,PLA ZTD-05,未有,unit,PLA,1411,,
+ZTL-11,PLA ZTL-11,未有,unit,PLA,938,,
+ZTL-191,PLA Catalogue ZTL-191,未有,unit,PLA,1080,,
+ZTQ-15,PLA ZTQ-15,未有,unit,PLA,906,,
+ZTQ-15 Light,PLA ZTQ-15 Light,未有,unit,PLA,1268,,
+ZTQ-15 Recon,PLA ZTQ-15 Recon,未有,unit,PLA,1240,,
+ZTZ-100,PLA ZTZ-100,未有,unit,PLA,968,,
+ZTZ-59D,PLA ZTZ-59D,未有,unit,PLA,1296,,
+ZTZ-80,PLA Catalogue Type 59D,未有,unit,PLA,1061,,
+ZTZ-85-II,PLA ZTZ-85-II,未有,unit,PLA,1264,,
+ZTZ-96A,PLA Catalogue ZTZ-96A,未有,unit,PLA,1082,,
+ZTZ-96B,PLA ZTZ-96B,未有,unit,PLA,905,,
+ZTZ-98,PLA ZTZ-98,未有,unit,PLA,1309,,
+ZTZ-99-II,PLA Catalogue ZTZ-99,未有,unit,PLA,1083,,
+ZTZ-99A,PLA ZTZ-99A,未有,unit,PLA,904,,
+ZTZ-99G,PLA ZTZ-99G,未有,unit,PLA,948,,
+ZZC-05,PLA ZSD-05 ZZC,未有,unit,PLA,6007,,
+ZZC-06,PLA ZZC-06,未有,unit,PLA,1420,,
+ZZC-07,PLA ZBL-08 Recon,未有,unit,PLA,1407,,
+100 mm gun / HJ-9 launcher,PLA ZBD-04A 100 mm gun / HJ-9 launcher,未有,weapon,PLA,2009019,,被 [id902] ZBD-04A 引用
+100 mm rifled gun,PLA PTL-02 100 mm rifled gun,未有,weapon,PLA,2010789,,被 [id1059] PTL-02 引用
+1000 kg bomb,PLA air 1000 kg bomb x1,未有,weapon,PLA,2018684,,被 [id975] J-8D；[id1092] J-7IIH 引用
+105 mm high-pressure rifled gun,PLA ZTQ-15 105 mm rifled gun,未有,weapon,PLA,2009127,,被 [id906] ZTQ-15；[id1240] ZTQ-15 Recon；[id1268] ZTQ-15 Light 引用
+105 mm high-pressure rifled gun,PLA ZTL-191 105 mm high-pressure rifled gun,未有,weapon,PLA,2011297,,被 [id1080] ZTL-191 引用
+105 mm rifled gun,PLA ZTL-11 105 mm rifled gun,未有,weapon,PLA,2009665,,被 [id938] ZTL-11 引用
+105 mm rifled gun,PLA CN MainGun 105 M10Booker XM35,未有,weapon,PLA,2020748,,被 [id1411] ZTD-05 引用
+105 mm rifled tank gun,PLA Type 59D 100 mm rifled tank gun,未有,weapon,PLA,2010845,,被 [id1061] ZTZ-80；[id1296] ZTZ-59D 引用
+107 mm rockets,PLA Lynx 66 107 mm MRL 107 mm rockets,未有,weapon,PLA,2021358,,被 [id1437] Lynx MRL 引用
+107 mm rockets (smoke),PLA Lynx MRL 107 mm smoke rockets,未有,weapon,PLA,2021529,,被 [id1437] Lynx MRL 引用
+10x BRE3 300 mm,PLA PHL-16 10x BRE3 300 mm,未有,weapon,PLA,2017445,,被 [id1035] PHL-16 引用
+120 mm gun-mortar,PLA PLL-05 120 mm gun-mortar,未有,weapon,PLA,2009459,,被 [id926] PLL-05；[id1436] Lynx Howitzer 引用
+120 mm gun-mortar,PLA PLZ-25 120 mm gun-mortar,未有,weapon,PLA,2020593,,被 [id1408] PLZ-25；[id1409] PLZ-10 引用
+120 mm gun-mortar,PLA PLZ-25 120 mm gun-mortar (long),未有,weapon,PLA,2020594,,被 [id1408] PLZ-25；[id1409] PLZ-10 引用
+120 mm mortar,PLA Lynx CS/VP17 120 mm Mortar 120 mm mortar,未有,weapon,PLA,2021337,,被 [id1435] Lynx 120mm Mortar 引用
+120 mm smoothbore gun,PLA PTZ-89 120 mm smoothbore gun,未有,weapon,PLA,2009851,,被 [id947] PTZ-89 引用
+122 mm howitzer,PLA PLZ-07B 122 mm howitzer,未有,weapon,PLA,2009541,,被 [id931] PLZ-07B 引用
+122 mm howitzer,PLA PLL-09 122 mm howitzer,未有,weapon,PLA,2010461,,被 [id1037] PLL-09 引用
+122 mm howitzer,PLA PLZ-85 122 mm howitzer,未有,weapon,PLA,2010529,,被 [id1042] PLZ-85 引用
+122 mm howitzer,PLA PLZ-89 122 mm howitzer,未有,weapon,PLA,2010543,,被 [id1043] PLZ-89 引用
+122 mm truck howitzer,PLA PCL-09 122 mm truck howitzer,未有,weapon,PLA,2010409,,被 [id1033] PCL-09 引用
+125 mm tank gun,PLA ZTZ-96B 125 mm tank gun,未有,weapon,PLA,2009099,,被 [id905] ZTZ-96B 引用
+125 mm tank gun,PLA ZTZ-85-III 125 mm tank gun,未有,weapon,PLA,2010021,,被 [id1264] ZTZ-85-II 引用
+125 mm tank gun,PLA ZTZ-96A 125 mm tank gun,未有,weapon,PLA,2011353,,被 [id1082] ZTZ-96A 引用
+152 mm howitzer,PLA PLZ-83 152 mm howitzer,未有,weapon,PLA,2010515,,被 [id1041] PLZ-83 引用
+155 mm howitzer,PLA PLZ-45A4 155 mm howitzer,未有,weapon,PLA,2010487,,被 [id1039] PLZ-45A4 引用
+155 mm howitzer,PLA PCL-181 155 mm HE,未有,weapon,PLA,2018335,,被 [id1034] PCL-181 引用
+155 mm howitzer,PLA PCL-181 155 mm extended range,未有,weapon,PLA,2018336,,被 [id1034] PCL-181 引用
+155 mm L/54 howitzer,PLA PLZ-05 155 mm L/54 howitzer HE,未有,weapon,PLA,2018748,,被 [id907] PLZ-05 引用
+155 mm L/54 howitzer,PLA PLZ-05 155 mm L/54 howitzer ER,未有,weapon,PLA,2018749,,被 [id907] PLZ-05 引用
+23 mm aircraft cannon,PLA H-6K 23 mm aircraft cannon,未有,weapon,PLA,2009351,,被 [id919] H-6K 引用
+23 mm chin cannon,PLA Z-10K 23 mm chin cannon,未有,weapon,PLA,2009229,,被 [id913] Z-10K 引用
+23 mm chin cannon,PLA Z-10 23 mm chin cannon,未有,weapon,PLA,2010291,,被 [id1270] Z-10U 引用
+250 kg bomb,PLA air 250 kg bomb x4,未有,weapon,PLA,2016556,,被 [id916] J-16；[id917] J-10C；[id923] J-11BS；[id924] Su-30MKK；[id943] J-15；[id975] J-8D；[id1226] J-10B；[id1241] J-11BHG；[id1242] J-11D 引用
+250 kg bomb,PLA air 250 kg bomb x9,未有,weapon,PLA,2016940,,被 [id919] H-6K 引用
+250 kg bomb,PLA air 250 kg bomb x2,未有,weapon,PLA,2017002,,被 [id1091] J-6W Drone；[id1092] J-7IIH 引用
+250 kg bomb,PLA air 250 kg bomb x1,未有,weapon,PLA,2017824,,被 [id1089] J-5 Drone；[id1092] J-7IIH 引用
+2x 30 mm AA gun,PLA FK-2000 Twin 30 mm AA guns,未有,weapon,PLA,2009599,,被 [id935] FK-2000；[id1447] FK-3000 引用
+2x Type 30-1 30 mm cannon,PLA J-6W Type 30-1 30 mm cannon,未有,weapon,PLA,2018699,,被 [id1091] J-6W Drone 引用
+30 mm aircraft cannon,PLA J-16 30 mm aircraft cannon,未有,weapon,PLA,2009279,,被 [id916] J-16 引用
+30 mm aircraft cannon,PLA J-10C 30 mm aircraft cannon,未有,weapon,PLA,2009297,,被 [id917] J-10C；[id1226] J-10B 引用
+30 mm aircraft cannon,PLA J-11B 30 mm aircraft cannon,未有,weapon,PLA,2009399,,被 [id923] J-11BS；[id1241] J-11BHG 引用
+30 mm aircraft cannon,PLA J-15 30 mm aircraft cannon,未有,weapon,PLA,2009777,,被 [id943] J-15 引用
+30 mm autocannon,PLA ZBL-08 30 mm autocannon,未有,weapon,PLA,2009045,,被 [id903] ZBL-08；[id1407] ZZC-07 引用
+30 mm autocannon,PLA QN-506 30 mm autocannon,未有,weapon,PLA,2009633,,被 [id937] QN-506 引用
+30 mm autocannon,PLA ZBL-191 30 mm autocannon,未有,weapon,PLA,2010323,,被 [id979] ZBL-191 引用
+30 mm autocannon,PLA ZBD-05 30 mm autocannon,未有,weapon,PLA,2011193,,被 [id1076] ZBD-05 引用
+30 mm autocannon,PLA ZSL-92 family 30 mm autocannon,未有,weapon,PLA,2011271,,被 [id1063] ZBD-86G；[id1232] ZSL-92 引用
+30 mm autocannon,PLA CN Autocannon 30 Bushmaster2,未有,weapon,PLA,2020765,,被 [id1413] ZBD-05 引用
+30 mm autocannon,PLA CN Autocannon 30 2A72 T1,未有,weapon,PLA,2020778,,被 [id1402] VN-3 引用
+30 mm chin cannon,PLA Z-21 30 mm chin cannon,未有,weapon,PLA,2011579,,被 [id1104] Z-21 引用
+30 mm chin cannon,PLA Z-21 Recon 30 mm chin cannon,未有,weapon,PLA,2011801,,被 [id1135] Z-21 Recon 引用
+30 mm gun pod,PLA Z-20 30 mm gun pod 359,未有,weapon,PLA,2017487,,被 [id914] Z-20KA 引用
+30 mm gun pod,PLA Z-20 30 mm gun pod 359,未有,weapon,PLA,2017550,,被 [id1245] Z-20T 引用
+40 mm CT,PLA ZBD-100 40 mm,未有,weapon,PLA,2019882,,被 [id1056] ZBD-251；[id1294] Type 100 CSV；[id1295] Type 100 CSV；[id1414] Type 100 CSV；[id1415] Type 100 CSV；[id1416] Type 100 CSV；[id1417] Type 100 CSV；[id1418] Type 100 CSV；[id1419] Type 100 CSV；[id1433] Lynx IFV 引用
+50 kW laser,PLA Lynx 50 kW laser,未有,weapon,PLA,2021494,,被 [id1446] Lynx Laser 引用
+500 kg bomb,PLA air 500 kg bomb x1,未有,weapon,PLA,2016616,,被 [id1089] J-5 Drone；[id1091] J-6W Drone；[id1226] J-10B 引用
+500 kg bomb,PLA air 500 kg bomb x2,未有,weapon,PLA,2016656,,被 [id916] J-16；[id923] J-11BS；[id924] Su-30MKK；[id943] J-15；[id975] J-8D；[id1092] J-7IIH；[id1241] J-11BHG；[id1242] J-11D 引用
+500 kg bomb,PLA air 500 kg bomb x6,未有,weapon,PLA,2016943,,被 [id919] H-6K 引用
+57 mm rocket,PLA air 57 mm rocket x6,未有,weapon,PLA,2016605,,被 [id1226] J-10B 引用
+57 mm rocket,PLA air 57 mm rocket x12,未有,weapon,PLA,2016977,,被 [id975] J-8D 引用
+57 mm rocket,PLA air 57 mm rocket x18,未有,weapon,PLA,2016999,,被 [id1092] J-7IIH 引用
+57 mm rocket,PLA air 57 mm rocket x4,未有,weapon,PLA,2017022,,被 [id1091] J-6W Drone 引用
+57 mm rocket,PLA air 57 mm rocket x36,未有,weapon,PLA,2017081,,被 [id913] Z-10K；[id941] Z-9WA；[id1133] Z-9WA Recon 引用
+57 mm rocket,PLA air 57 mm rocket x18,未有,weapon,PLA,2017130,,被 [id1270] Z-10U 引用
+57 mm rocket,PLA air 57 mm rocket x8,未有,weapon,PLA,2017821,,被 [id1089] J-5 Drone 引用
+57 mm rocket,PLA air 57 mm rocket x4,未有,weapon,PLA,2017843,,被 [id1091] J-6W Drone 引用
+57 mm rocket,PLA air 57 mm rocket x9,未有,weapon,PLA,2017883,,被 [id1092] J-7IIH 引用
+57 mm rocket,PLA air 57 mm rocket x36,未有,weapon,PLA,2017920,,被 [id941] Z-9WA 引用
+57 mm rocket,PLA air 57 mm rocket x18,未有,weapon,PLA,2017933,,被 [id941] Z-9WA 引用
+625 six-barrel 25 mm gun,PLA PGL-625 625 six-barrel 25 mm gun,未有,weapon,PLA,2009365,,被 [id920] PGL-625；[id1439] Lynx SPAAG 引用
+7.62 mm cabin gun,PLA Z-11WB 7.62 mm cabin gun,未有,weapon,PLA,2009771,,被 [id942] Z-11WB 引用
+70 mm rocket,PLA air 70 mm rocket x7,未有,weapon,PLA,2017091,,被 [id1104] Z-21 引用
+70 mm rocket,PLA air 70 mm rocket x14,未有,weapon,PLA,2017134,,被 [id1270] Z-10U 引用
+70 mm rocket,PLA Z-20 70 mm rocket 15,未有,weapon,PLA,2017490,,被 [id914] Z-20KA 引用
+70 mm rocket,PLA Z-20 70 mm rocket 545,未有,weapon,PLA,2017493,,被 [id914] Z-20KA 引用
+70 mm rocket,PLA Z-20 70 mm rocket 109,未有,weapon,PLA,2017506,,被 [id914] Z-20KA 引用
+70 mm rocket,PLA Z-20 70 mm rocket 547,未有,weapon,PLA,2017509,,被 [id914] Z-20KA 引用
+70 mm rocket,PLA Z-20 70 mm rocket 15,未有,weapon,PLA,2017553,,被 [id1245] Z-20T 引用
+70 mm rocket,PLA Z-20 70 mm rocket 545,未有,weapon,PLA,2017556,,被 [id1245] Z-20T 引用
+70 mm rocket,PLA Z-20 70 mm rocket 109,未有,weapon,PLA,2017569,,被 [id1245] Z-20T 引用
+70 mm rocket,PLA Z-20 70 mm rocket 547,未有,weapon,PLA,2017572,,被 [id1245] Z-20T 引用
+73 mm low-pressure gun,PLA Type 86 — original turret 73 mm low-pressure gun,未有,weapon,PLA,2010887,,被 [id1258] ZBD-86 Recon 引用
+76 mm naval AA gun,PLA JRVG-1 76 mm radar-assisted AA gun,未有,weapon,PLA,2009947,,被 [id952] JRVG-1 引用
+81 mm rapid-fire mortar,PLA Lynx CS-SM8 81 mm Mortar 81 mm rapid-fire mortar,未有,weapon,PLA,2021324,,被 [id1434] Lynx 81mm Mortar 引用
+8x BRE6/BRE8 370 mm,PLA PHL-16 8x BRE6/BRE8 370 mm,未有,weapon,PLA,2017450,,被 [id1035] PHL-16 引用
+90 mm rocket,PLA air 90 mm rocket x4,未有,weapon,PLA,2016609,,被 [id1091] J-6W Drone；[id1226] J-10B 引用
+90 mm rocket,PLA air 90 mm rocket x3,未有,weapon,PLA,2016613,,被 [id1091] J-6W Drone；[id1226] J-10B 引用
+90 mm rocket,PLA air 90 mm rocket x7,未有,weapon,PLA,2016980,,被 [id975] J-8D；[id1092] J-7IIH 引用
+90 mm rocket,PLA air 90 mm rocket x14,未有,weapon,PLA,2017247,,被 [id940] Z-19；[id941] Z-9WA；[id1103] Z-19；[id1133] Z-9WA Recon 引用
+90 mm rocket,PLA air 90 mm rocket x4,未有,weapon,PLA,2017827,,被 [id1089] J-5 Drone 引用
+90 mm rocket,PLA air 90 mm rocket x3,未有,weapon,PLA,2017830,,被 [id1089] J-5 Drone 引用
+ABZ-13 anti-personnel,PLA ZBD-251 ABZ-13 anti-personnel,未有,weapon,PLA,2014659,,被 [id1056] ZBD-251；[id1410] ZRZ-100 引用
+AKD-10,PLA air AKD-10 x3,未有,weapon,PLA,2017051,,被 [id946] Wing Loong 引用
+AKD-10,PLA air AKD-10 x4,未有,weapon,PLA,2017062,,被 [id940] Z-19；[id1103] Z-19；[id1104] Z-21；[id1270] Z-10U 引用
+AKD-10,PLA air AKD-10 x2,未有,weapon,PLA,2017797,,被 [id946] Wing Loong 引用
+AKD-10,PLA air AKD-10 x8,未有,weapon,PLA,2017894,,被 [id1104] Z-21 引用
+AKD-10,PLA air AKD-10 x4,未有,weapon,PLA,2017899,,被 [id1104] Z-21 引用
+AKD-10,PLA air AKD-10 x4 (2 pylons),未有,weapon,PLA,2019178,,被 [id940] Z-19；[id1103] Z-19 引用
+AKD-11,PLA AR-2000 AKD-11 x4,未有,weapon,PLA,2019087,,被 [id1084] AR-2000 引用
+AKD-9,PLA air AKD-9 x4,未有,weapon,PLA,2017069,,被 [id913] Z-10K；[id940] Z-19；[id1103] Z-19；[id1270] Z-10U 引用
+AKD-9,PLA Z-20 AKD-9 611,未有,weapon,PLA,2017502,,被 [id914] Z-20KA 引用
+AKD-9,PLA Z-20 AKD-9 1028,未有,weapon,PLA,2017521,,被 [id914] Z-20KA 引用
+AKD-9,PLA Z-20 AKD-9 611,未有,weapon,PLA,2017565,,被 [id1245] Z-20T 引用
+AKD-9,PLA Z-20 AKD-9 1028,未有,weapon,PLA,2017584,,被 [id1245] Z-20T 引用
+AKD-9,PLA air AKD-9 x4,未有,weapon,PLA,2017802,,被 [id946] Wing Loong 引用
+AKD-9,PLA air AKD-9 x2,未有,weapon,PLA,2017931,,被 [id941] Z-9WA 引用
+AKD-9,PLA air AKD-9 x4 (2 pylons),未有,weapon,PLA,2019132,,被 [id940] Z-19；[id1103] Z-19 引用
+AKD-9,PLA air AKD-9 x2 (2 pylons),未有,weapon,PLA,2019168,,被 [id941] Z-9WA 引用
+AKF-98A,PLA air AKF-98A x1,未有,weapon,PLA,2016550,,被 [id917] J-10C；[id943] J-15 引用
+AKF-98A,PLA air AKF-98A x2,未有,weapon,PLA,2017708,,被 [id929] J-36 引用
+AKF-98A,PLA air AKF-98A x1,未有,weapon,PLA,2017769,,被 [id919] H-6K；[id967] GJ-11；[id977] J-16D 引用
+ARWEN 37,PLA infantry ARWEN 37,未有,weapon,PLA,3000003,,被 [id1187] Flying Tigers SDU 飞虎队 引用
+ARWEN 37 Smoke,PLA infantry ARWEN 37 Smoke,未有,weapon,PLA,3000006,,被 [id1187] Flying Tigers SDU 飞虎队 引用
+CH-901,PLA Blood Wolves NLOS launcher,未有,weapon,PLA,2018447,,被 [id1183] Blood Wolves 朱日和之狼 引用
+CH-901,PLA ZBD-100 CH-901 launcher,未有,weapon,PLA,2019885,,被 [id1295] Type 100 CSV；[id1415] Type 100 CSV；[id1418] Type 100 CSV；[id1419] Type 100 CSV 引用
+CJ-10K,PLA air CJ-10K x1,未有,weapon,PLA,2017850,,被 [id919] H-6K 引用
+CM-501GA,PLA air CM-501GA x4,未有,weapon,PLA,2017902,,被 [id1104] Z-21 引用
+CTL-181 NLOS launcher,PLA CTL-181 NLOS launcher,未有,weapon,PLA,2018322,,被 [id1054] CTL-181 NLOS；[id1441] Lynx NLOS 引用
+DF-15 conventional test missile,PLA DF-15 DF-15 conventional test missile,未有,weapon,PLA,2010359,,被 [id1029] DF-15 引用
+DF-17 conventional test missile,PLA DF-17 DF-17 conventional test missile,未有,weapon,PLA,2010347,,被 [id1028] DF-17/ZF 引用
+DF-21 conventional test missile,PLA DF-21 DF-21 conventional test missile,未有,weapon,PLA,2010371,,被 [id1030] DF-21 引用
+DF-31A conventional test missile,PLA DF-31A DF-31A conventional test missile,未有,weapon,PLA,2010395,,被 [id1032] DF-31A Nuclear 引用
+DZJ-08,PLA infantry DZJ-08,未有,weapon,PLA,2012024,,被 [id1156] Combat Engineers 工兵班；[id1182] PAP Snow Leopards 雪豹 引用
+FB-10,PLA PGL-625 FB-10,未有,weapon,PLA,2009371,,被 [id920] PGL-625 引用
+FHJ-02,PLA infantry FHJ-02,未有,weapon,PLA,2013057,,被 [id1143] Thunder Gods 雷神；[id1177] Thermobaric Team 引用
+Fire Dragon 280A,PLA PHL-191 Fire Dragon 280A x2,未有,weapon,PLA,2018672,,被 [id1036] PHL-191 Ballistic 引用
+Fire Dragon 300,PLA SR-5 Fire Dragon 300,未有,weapon,PLA,2018779,,被 [id934] SR-5 引用
+Fire Dragon 480,PLA PHL-191 Fire Dragon 480 x2,未有,weapon,PLA,2018667,,被 [id1036] PHL-191 Ballistic 引用
+Fire Dragon 70,PLA SR-5 Fire Dragon 70,未有,weapon,PLA,2018773,,被 [id934] SR-5 引用
+Fire Dragon 70 CLU,PLA SR-5 Fire Dragon 70 CLU,未有,weapon,PLA,2018776,,被 [id934] SR-5 引用
+FK-2000 SAM,PLA FK-2000 FK-2000 SAM,未有,weapon,PLA,2009605,,被 [id935] FK-2000；[id1447] FK-3000 引用
+FN-6,PLA infantry FN-6,未有,weapon,PLA,2016054,,被 [id1169] FN-6 Team 引用
+Four 25 mm AA guns,PLA PGZ-95 Four 25 mm AA guns,未有,weapon,PLA,2010673,,被 [id1052] PGZ-95 引用
+FS-70A,PLA air FS-70A x7,未有,weapon,PLA,2017195,,被 [id1104] Z-21；[id1135] Z-21 Recon 引用
+FS-70A,PLA air FS-70A x14,未有,weapon,PLA,2018822,,被 [id940] Z-19；[id1103] Z-19；[id1134] Z-19 Recon 引用
+FS-90A,PLA Z-20 FS-90 355,未有,weapon,PLA,2017496,,被 [id914] Z-20KA 引用
+FS-90A,PLA Z-20 FS-90 550,未有,weapon,PLA,2017499,,被 [id914] Z-20KA 引用
+FS-90A,PLA Z-20 FS-90 105,未有,weapon,PLA,2017512,,被 [id914] Z-20KA 引用
+FS-90A,PLA Z-20 FS-90 549,未有,weapon,PLA,2017515,,被 [id914] Z-20KA 引用
+FS-90A,PLA air FS-90 x7,未有,weapon,PLA,2018820,,被 [id1104] Z-21；[id1135] Z-21 Recon；[id1270] Z-10U 引用
+FS-90A,PLA air FS-90 x14,未有,weapon,PLA,2018821,,被 [id1134] Z-19 Recon 引用
+FS-90A,PLA Z-20 FS-90 355,未有,weapon,PLA,2019018,,被 [id1245] Z-20T 引用
+FS-90A,PLA Z-20 FS-90 550,未有,weapon,PLA,2019023,,被 [id1245] Z-20T 引用
+FS-90A,PLA Z-20 FS-90 105,未有,weapon,PLA,2019028,,被 [id1245] Z-20T 引用
+FS-90A,PLA Z-20 FS-90 549,未有,weapon,PLA,2019033,,被 [id1245] Z-20T 引用
+FS-90A,PLA air FS-90 x14,未有,weapon,PLA,2019323,,被 [id940] Z-19；[id1103] Z-19 引用
+GB-6,PLA air GB-6 x1,未有,weapon,PLA,2016570,,被 [id917] J-10C 引用
+GB-6,PLA air GB-6 x2,未有,weapon,PLA,2016799,,被 [id923] J-11BS 引用
+GB-6,PLA air GB-6 x2,未有,weapon,PLA,2017714,,被 [id929] J-36 引用
+GB-6,PLA air GB-6 x1,未有,weapon,PLA,2017782,,被 [id967] GJ-11 引用
+GSh-30-1,PLA Su-30MKK GSh-30-1,未有,weapon,PLA,2009417,,被 [id924] Su-30MKK 引用
+HAWK 97-2,PLA infantry HAWK 97-2,未有,weapon,PLA,2019292,,被 [id1156] Combat Engineers 工兵班；[id1162] Thermobaric Breachers 温压工兵 引用
+HHQ-10,PLA HHQ-10 x18,未有,weapon,PLA,2019357,,被 [id1273] HHQ-10 引用
+HJ-10 FNF,PLA HJ-10 HJ-10 FNF,未有,weapon,PLA,2019707,,被 [id936] HJ-10；[id6006] ZSD-05 HJ-10；[id6023] ZBL-191 HJ-10 引用
+HJ-10 NLOS,PLA HJ-10 HJ-10,未有,weapon,PLA,2009619,,被 [id936] HJ-10；[id6006] ZSD-05 HJ-10；[id6023] ZBL-191 HJ-10 引用
+HJ-12,PLA infantry HJ-12,未有,weapon,PLA,2011864,,被 [id1137] HJ-12 Team；[id1186] Mountain Leopards 高原雪豹；[id1193] Marine HJ-12 Team；[id1198] AT Troopers 反坦克组；[id6010] VU-T10 引用
+HJ-16,PLA ZBD-251 HJ-10,未有,weapon,PLA,2014655,,被 [id1056] ZBD-251；[id1410] ZRZ-100 引用
+HJ-16,PLA ZBD-20 HJ-16 launcher,未有,weapon,PLA,2018803,,被 [id979] ZBL-191 引用
+HJ-16 IIR,PLA HJ-16 IIR launcher,未有,weapon,PLA,2018866,,被 [id979] ZBL-191 引用
+HJ-73,PLA Type 86 — original turret HJ-73,未有,weapon,PLA,2010901,,被 [id1063] ZBD-86G；[id1258] ZBD-86 Recon 引用
+HJ-73D,PLA ZBD-03 / ZLC-2000 HJ-73D,未有,weapon,PLA,2011151,,被 [id903] ZBL-08；[id1232] ZSL-92；[id1402] VN-3；[id1413] ZBD-05 引用
+HJ-73D,PLA infantry HJ-73D,未有,weapon,PLA,2012643,,被 [id1168] HJ-73D Team；[id1173] Ambush Team 伏击组 引用
+HJ-8,PLA air HJ-8 x4,未有,weapon,PLA,2017075,,被 [id913] Z-10K；[id941] Z-9WA；[id1270] Z-10U 引用
+HJ-8,PLA air HJ-8 x8,未有,weapon,PLA,2017252,,被 [id940] Z-19；[id1103] Z-19 引用
+HJ-8,PLA air HJ-8 x2,未有,weapon,PLA,2017918,,被 [id941] Z-9WA 引用
+HJ-8,PLA air HJ-8 x2 (2 pylons),未有,weapon,PLA,2019158,,被 [id941] Z-9WA 引用
+HJ-8E,PLA HJ-8 HJ-8E,未有,weapon,PLA,2009933,,被 [id951] HJ-8 引用
+HJ-8E,PLA ZBD-05 HJ-8E,未有,weapon,PLA,2011207,,被 [id1076] ZBD-05 引用
+HJ-8E,PLA infantry HJ-8E,未有,weapon,PLA,2012264,,被 [id1152] HJ-8E Team 引用
+HJ-8H,PLA Marine HJ-8H,未有,weapon,PLA,2018801,,被 [id1221] HJ-8H Team 引用
+HJ-8H,PLA Lynx Rapid-Fire Gun HJ-8H,未有,weapon,PLA,2021477,,被 [id1433] Lynx IFV；[id6011] ZSD-251 引用
+HJ-9,PLA AFT-09 HJ-9,未有,weapon,PLA,2010691,,被 [id1053] WZ-550 引用
+HN-6,PLA infantry HN-6,未有,weapon,PLA,2012081,,被 [id1197] AA Troopers 防空班；[id1206] Air Defense Scouts 防空侦察 引用
+HQ-11,PLA HQ-11 HQ-11,未有,weapon,PLA,2010583,,被 [id1046] HQ-11 引用
+HQ-12 / KS-1,PLA HQ-12 / KS-1 HQ-12 / KS-1,未有,weapon,PLA,2010597,,被 [id1047] HQ-12 引用
+HQ-13,PLA HQ-13 SHORAD HQ-13,未有,weapon,PLA,3000008,,被 [id6008] HQ-13 SHORAD 引用
+HQ-16,PLA HQ-16 HQ-16,未有,weapon,PLA,2010611,,被 [id1048] HQ-16 引用
+HQ-17A,PLA HQ-17A,未有,weapon,PLA,2010625,,被 [id1049] HQ-17A 引用
+HQ-22 missile,PLA HQ-9B HQ-9B missile,未有,weapon,PLA,3000010,,被 [id6000] HQ-22 引用
+HQ-22 missile,PLA HQ-9A launcher x2,未有,weapon,PLA,3000011,,被 [id6000] HQ-22 引用
+HQ-7,PLA HQ-7B HQ-7,未有,weapon,PLA,2009445,,被 [id925] HQ-7B 引用
+HQ-9A missile,PLA HQ-9B HQ-9B missile,未有,weapon,PLA,2014534,,被 [id1233] HQ-9A 引用
+HQ-9A missile,PLA HQ-9A launcher x2,未有,weapon,PLA,2019963,,被 [id1233] HQ-9A 引用
+HQ-9B missile,PLA HQ-9C HQ-9C missile,未有,weapon,PLA,2014555,,被 [id911] HQ-9B 引用
+HQ-9C missile,PLA HQ-9C launcher x8,未有,weapon,PLA,2019954,,被 [id911] HQ-9B 引用
+Iskander-K,PLA PHL-191 CJ-10 x2,未有,weapon,PLA,2019100,,被 [id1267] PHL-191 Cruise 引用
+Iskander-K,PLA PHL-191 CJ-10 x4,未有,weapon,PLA,2019103,,被 [id1267] PHL-191 Cruise 引用
+KAB-500Kr,PLA air KAB-500Kr x2,未有,weapon,PLA,2016833,,被 [id924] Su-30MKK 引用
+KD-63,PLA air KD-63 x1,未有,weapon,PLA,2018450,,被 [id919] H-6K 引用
+KD-88,PLA air KD-88 x1,未有,weapon,PLA,2016659,,被 [id916] J-16；[id921] J-35；[id966] J-20S；[id1226] J-10B；[id1251] J-31 引用
+Kh-31A,PLA air Kh-31A x1,未有,weapon,PLA,2016829,,被 [id924] Su-30MKK 引用
+Kh-31P,PLA air Kh-31P x1,未有,weapon,PLA,2016699,,被 [id1242] J-11D 引用
+LD-8A,PLA air LD-8A x1,未有,weapon,PLA,2017962,,被 [id921] J-35；[id966] J-20S；[id1251] J-31 引用
+LD-8A,PLA air LD-8A x3,未有,weapon,PLA,2018029,,被 [id929] J-36 引用
+LG3 40 mm AGL,PLA ZTQ-15 LG3 40 mm AGL,未有,weapon,PLA,2018995,,被 [id906] ZTQ-15；[id1240] ZTQ-15 Recon；[id1268] ZTQ-15 Light 引用
+LG4,PLA infantry LG4,未有,weapon,PLA,2014177,,被 [id1174] Sharp Swords 利剑；[id1182] PAP Snow Leopards 雪豹 引用
+LS-6,PLA air LS-6 x2,未有,weapon,PLA,2018252,,被 [id976] MD-22 引用
+LS-6 1000kg,PLA air LS-6 1000kg x1,未有,weapon,PLA,2018465,,被 [id921] J-35；[id966] J-20S；[id1251] J-31 引用
+LS-6 1000kg,PLA air LS-6 1000kg x2,未有,weapon,PLA,2018483,,被 [id929] J-36；[id976] MD-22；[id1253] FH-97A 引用
+LS-6 250kg,PLA air LS-6 250kg x4,未有,weapon,PLA,2018206,,被 [id966] J-20S 引用
+LS-6 250kg,PLA air LS-6 250kg x8,未有,weapon,PLA,2018220,,被 [id916] J-16 引用
+LS-6 500kg,PLA air LS-6 x2,未有,weapon,PLA,2016542,,被 [id916] J-16；[id917] J-10C；[id943] J-15；[id1242] J-11D 引用
+LS-6 500kg,PLA air LT-2 x2,未有,weapon,PLA,2016560,,被 [id967] GJ-11；[id1226] J-10B 引用
+LS-6 500kg,PLA air LS-6 x1,未有,weapon,PLA,2017624,,被 [id946] Wing Loong；[id966] J-20S 引用
+LS-6 500kg,PLA air LT-2 x2,未有,weapon,PLA,2017629,,被 [id966] J-20S 引用
+LS-6 500kg,PLA air LT-2 x1,未有,weapon,PLA,2017668,,被 [id921] J-35；[id946] Wing Loong；[id1251] J-31 引用
+LS-6 500kg,PLA air LS-6 x2,未有,weapon,PLA,2017671,,被 [id921] J-35；[id929] J-36；[id946] Wing Loong；[id1251] J-31 引用
+LSDW,PLA LSDW laser self-defense weapon,未有,weapon,PLA,2019388,,被 [id904] ZTZ-99A；[id948] ZTZ-99G；[id1083] ZTZ-99-II；[id1309] ZTZ-98 引用
+LT-2,PLA air LT-2 x2,未有,weapon,PLA,2018243,,被 [id976] MD-22 引用
+LT-2,PLA air LT-2 x2,未有,weapon,PLA,2018516,,被 [id1253] FH-97A 引用
+LY-1 laser,PLA LY-1 laser weapon,未有,weapon,PLA,2019445,,被 [id1275] LY-1 引用
+PF-89,PLA infantry PF-89,未有,weapon,PLA,2011887,,被 [id1146] Assault Raiders 突击队；[id1160] Armored Scouts 装甲侦察；[id1163] Mech. Rifles 机步班；[id1175] Infantry 步兵；[id1183] Blood Wolves 朱日和之狼；[id1201] Recon Patrol 侦察班；[id1203] Taishan Eagles 泰山雄鹰；[id1224] Marine Recon 引用
+PF-89B,PLA infantry PF-89B (AT4CS HP copy),未有,weapon,PLA,3000009,,被 [id1136] Airborne 空降兵；[id1192] Marines 陆战队；[id1198] AT Troopers 反坦克组；[id1205] Light Riflemen 轻步兵 引用
+PF-97,PLA infantry PF-97,未有,weapon,PLA,2012515,,被 [id1162] Thermobaric Breachers 温压工兵；[id1191] Sea Dragons 蛟龙；[id1209] Thermobaric Assault 温压突击 引用
+PF-98,PLA infantry PF-98,未有,weapon,PLA,2011832,,被 [id1142] Pathfinders 先遣队；[id1155] PF-98 Tank Hunters；[id1185] Falcons 猎鹰；[id1196] Mountaineers 高寒山地特战分队；[id6005] Marines PF-98 引用
+PF-98 (tripod),PLA PF-98 tripod,未有,weapon,PLA,2016259,,被 [id1172] PF-98 Team 引用
+PF-98A,PLA infantry PF-98 long range,未有,weapon,PLA,3000004,,被 [id1139] Tank Hunters 坦克杀手；[id6001] Sky Wolf Commandos 天狼突击队；[id6022] Sky Wolf Commandos 天狼突击队 引用
+PG99 twin 35 mm guns,PLA PGZ-09 PG99 twin 35 mm guns,未有,weapon,PLA,2009181,,被 [id909] PGZ-09；[id1287] Type 87 AW 引用
+PL-10,PLA air PL-10 x2,未有,weapon,PLA,2016378,,被 [id915] J-20；[id944] J-50；[id966] J-20S；[id1104] Z-21 引用
+PL-10,PLA air PL-10 x1,未有,weapon,PLA,2016402,,被 [id915] J-20；[id916] J-16；[id917] J-10C；[id923] J-11BS；[id924] Su-30MKK；[id944] J-50；[id966] J-20S；[id1104] Z-21；[id1226] J-10B；[id1241] J-11BHG；[id1242] J-11D 引用
+PL-10,PLA air PL-10 x1,未有,weapon,PLA,2017621,,被 [id921] J-35；[id966] J-20S；[id974] J-15D；[id977] J-16D；[id1226] J-10B；[id1251] J-31 引用
+PL-10,PLA air PL-10 x2,未有,weapon,PLA,2017951,,被 [id915] J-20；[id929] J-36；[id944] J-50；[id966] J-20S 引用
+PL-10,PLA air PL-10 x1,未有,weapon,PLA,2017959,,被 [id966] J-20S 引用
+PL-10,PLA air PL-10 x1,未有,weapon,PLA,2018197,,被 [id915] J-20；[id916] J-16；[id966] J-20S 引用
+PL-10,PLA air PL-10 x1,未有,weapon,PLA,2018460,,被 [id966] J-20S 引用
+PL-12,PLA air PL-12 x1,未有,weapon,PLA,2016376,,被 [id915] J-20；[id916] J-16；[id917] J-10C；[id921] J-35；[id923] J-11BS；[id924] Su-30MKK；[id943] J-15；[id944] J-50；[id966] J-20S；[id1226] J-10B；[id1241] J-11BHG；[id1242] J-11D；[id1251] J-31 引用
+PL-12,PLA air PL-12 x1,未有,weapon,PLA,2017753,,被 [id974] J-15D；[id975] J-8D；[id977] J-16D；[id1226] J-10B 引用
+PL-12,PLA air PL-12 x2,未有,weapon,PLA,2018232,,被 [id976] MD-22 引用
+PL-12,PLA air PL-12 x2,未有,weapon,PLA,2018505,,被 [id1253] FH-97A 引用
+PL-15,PLA air PL-15C x1,未有,weapon,PLA,2016387,,被 [id929] J-36 引用
+PL-15,PLA air PL-15 x1,未有,weapon,PLA,2016396,,被 [id915] J-20；[id916] J-16；[id917] J-10C；[id921] J-35；[id923] J-11BS；[id944] J-50；[id966] J-20S；[id974] J-15D；[id977] J-16D；[id1241] J-11BHG；[id1242] J-11D；[id1251] J-31 引用
+PL-15,PLA air PL-15 x1,未有,weapon,PLA,2017618,,被 [id921] J-35；[id966] J-20S；[id974] J-15D；[id977] J-16D；[id1251] J-31 引用
+PL-15,PLA air PL-15C x1,未有,weapon,PLA,2017674,,被 [id921] J-35；[id929] J-36；[id1251] J-31 引用
+PL-15,PLA air PL-15 x1,未有,weapon,PLA,2017966,,被 [id921] J-35；[id966] J-20S；[id1251] J-31 引用
+PL-15,PLA air PL-15C x1,未有,weapon,PLA,2018024,,被 [id929] J-36 引用
+PL-15,PLA air PL-15 x1,未有,weapon,PLA,2018192,,被 [id915] J-20；[id916] J-16；[id976] MD-22 引用
+PL-15,PLA air PL-15 x2,未有,weapon,PLA,2018237,,被 [id976] MD-22 引用
+PL-15,PLA air PL-15C x2,未有,weapon,PLA,2018257,,被 [id976] MD-22 引用
+PL-15,PLA air PL-15 x1,未有,weapon,PLA,2018471,,被 [id921] J-35；[id1251] J-31 引用
+PL-15,PLA air PL-15C x1,未有,weapon,PLA,2018492,,被 [id929] J-36 引用
+PL-15,PLA air PL-15 x2,未有,weapon,PLA,2018510,,被 [id967] GJ-11；[id1253] FH-97A 引用
+PL-15,PLA air PL-15C x2,未有,weapon,PLA,2018528,,被 [id1253] FH-97A 引用
+PL-16,PLA air PL-16 x1,未有,weapon,PLA,2017949,,被 [id915] J-20；[id921] J-35；[id929] J-36；[id944] J-50；[id966] J-20S；[id967] GJ-11；[id1251] J-31；[id1253] FH-97A 引用
+PL-16,PLA air PL-16 x2,未有,weapon,PLA,2018018,,被 [id929] J-36 引用
+PL-16,PLA air PL-16 x3,未有,weapon,PLA,2018268,,被 [id976] MD-22 引用
+PL-16,PLA air PL-16 x3,未有,weapon,PLA,2018539,,被 [id1253] FH-97A 引用
+PL-16,PLA air PL-16 x2 x4,未有,weapon,PLA,2019295,,被 [id929] J-36 引用
+PL-17,PLA air PL-17 x8,未有,weapon,PLA,2016472,,被 [id929] J-36 引用
+PL-17,PLA air PL-17 x4,未有,weapon,PLA,2016482,,被 [id929] J-36 引用
+PL-17,PLA air PL-17 x1,未有,weapon,PLA,2016509,,被 [id916] J-16；[id917] J-10C；[id924] Su-30MKK；[id1241] J-11BHG 引用
+PL-21,PLA air PL-21 x1,未有,weapon,PLA,2016476,,被 [id929] J-36 引用
+PL-5E,PLA air PL-5E x1,未有,weapon,PLA,2017058,,被 [id1270] Z-10U 引用
+PL-5E,PLA air PL-5E x1,未有,weapon,PLA,2017818,,被 [id1089] J-5 Drone；[id1091] J-6W Drone 引用
+PL-7,PLA air PL-7 x1,未有,weapon,PLA,2017065,,被 [id913] Z-10K；[id1270] Z-10U 引用
+PL-8,PLA air PL-8 x1,未有,weapon,PLA,2016546,,被 [id916] J-16；[id917] J-10C；[id943] J-15；[id1092] J-7IIH 引用
+PL-8,PLA air PL-8 x1,未有,weapon,PLA,2017880,,被 [id1092] J-7IIH 引用
+PL-9,PLA air PL-9 x1,未有,weapon,PLA,2016973,,被 [id913] Z-10K；[id975] J-8D；[id1104] Z-21；[id1270] Z-10U 引用
+PL-9,PLA air PL-9 x1,未有,weapon,PLA,2017870,,被 [id975] J-8D 引用
+Prototype 105 mm gun,PLA ZTZ-100 Prototype 105 mm gun,未有,weapon,PLA,2010191,,被 [id968] ZTZ-100 引用
+QBB-95,PLA infantry QBB-95,未有,weapon,PLA,2012207,,被 [id1166] Reservists 预备役；[id1173] Ambush Team 伏击组；[id1175] Infantry 步兵；[id1177] Thermobaric Team 引用
+QBS-09,PLA infantry QBS-09,未有,weapon,PLA,2012131,,被 [id1174] Sharp Swords 利剑；[id1176] Counter-Raid Team 反袭击队；[id1182] PAP Snow Leopards 雪豹；[id1191] Sea Dragons 蛟龙；[id1209] Thermobaric Assault 温压突击 引用
+QBU-10,PLA infantry QBU-10,未有,weapon,PLA,2012054,,被 [id1144] Snipers 狙击组；[id1161] Armored Sniper Pair 狙击组；[id1183] Blood Wolves 朱日和之狼；[id1186] Mountain Leopards 高原雪豹；[id1199] Weapons Squad 火力班；[id1202] Snipers 狙击组 引用
+QBU-191,PLA Test DMR QBU191,未有,weapon,PLA,2004000,,被 [id901] PLA Rifle Squad；[id986] SF carrier woodland；[id987] SF condor woodland；[id988] SF light woodland；[id989] SF heavy woodland；[id990] Type21 desert；[id991] SF carrier desert；[id992] SF condor desert；[id993] SF light desert；[id994] SF heavy desert；[id995] SF assault woodland；[id996] SF assault desert；[id997] SF night up woodland；[id998] SF night up desert；[id999] SF night down woodland；[id1000] SF night down desert；[id1001] SF goggles up woodland；[id1002] SF goggles up desert；[id1003] SF goggles down woodland；[id1004] SF goggles down desert；[id1005] SF condor pouches woodland；[id1006] SF condor pouches desert；[id1007] SF grenadier woodland；[id1008] SF grenadier desert；[id1009] SF condor pouches B woodland；[id1136] Airborne 空降兵；[id1140] QLU-11 Team；[id1142] Pathfinders 先遣队；[id1144] Snipers 狙击组；[id1149] Recon 侦察组；[id1160] Armored Scouts 装甲侦察；[id1161] Armored Sniper Pair 狙击组；[id1164] Forward Observers 前观组；[id1201] Recon Patrol 侦察班；[id1202] Snipers 狙击组；[id1206] Air Defense Scouts 防空侦察；[id1224] Marine Recon；[id1254] Type21 woodland 引用
+QBU-202,PLA infantry QBU-202 T3,未有,weapon,PLA,2021558,,被 [id1136] Airborne 空降兵；[id6003] Marine Scouts 引用
+QBU-203,PLA infantry QBU-201,未有,weapon,PLA,2020834,,被 [id6003] Marine Scouts 引用
+QBU-88,PLA infantry QBU-88,未有,weapon,PLA,2012821,,被 [id1166] Reservists 预备役；[id1173] Ambush Team 伏击组；[id1175] Infantry 步兵；[id1213] Reservist Recon 引用
+QBZ URGI,PLA infantry QBZ URGI,未有,weapon,PLA,3000000,,被 [id1191] Sea Dragons 蛟龙 引用
+QBZ-191,PLA Test Rifle QBZ191,未有,weapon,PLA,2003998,,被 [id901] PLA Rifle Squad；[id986] SF carrier woodland；[id987] SF condor woodland；[id988] SF light woodland；[id989] SF heavy woodland；[id990] Type21 desert；[id991] SF carrier desert；[id992] SF condor desert；[id993] SF light desert；[id994] SF heavy desert；[id995] SF assault woodland；[id996] SF assault desert；[id997] SF night up woodland；[id998] SF night up desert；[id999] SF night down woodland；[id1000] SF night down desert；[id1001] SF goggles up woodland；[id1002] SF goggles up desert；[id1003] SF goggles down woodland；[id1004] SF goggles down desert；[id1005] SF condor pouches woodland；[id1006] SF condor pouches desert；[id1007] SF grenadier woodland；[id1008] SF grenadier desert；[id1009] SF condor pouches B woodland；[id1109] QJY-201；[id1137] HJ-12 Team；[id1145] QW-12 Patrol 防空巡逻；[id1152] HJ-8E Team；[id1153] QW-2 Team；[id1154] QLZ-04 Team；[id1155] PF-98 Tank Hunters；[id1156] Combat Engineers 工兵班；[id1160] Armored Scouts 装甲侦察；[id1162] Thermobaric Breachers 温压工兵；[id1163] Mech. Rifles 机步班；[id1193] Marine HJ-12 Team；[id1194] Marine QW-2 Team；[id1196] Mountaineers 高寒山地特战分队；[id1197] AA Troopers 防空班；[id1198] AT Troopers 反坦克组；[id1199] Weapons Squad 火力班；[id1201] Recon Patrol 侦察班；[id1205] Light Riflemen 轻步兵；[id1206] Air Defense Scouts 防空侦察；[id1209] Thermobaric Assault 温压突击；[id1221] HJ-8H Team；[id1254] Type21 woodland；[id6005] Marines PF-98 引用
+QBZ-191,PLA QBZ191 iron sights 2003998,未有,weapon,PLA,2014500,,被 [id1108] PLAN flight deck crew；[id1149] Recon 侦察组；[id1164] Forward Observers 前观组 引用
+QBZ-192,PLA infantry QBZ-192,未有,weapon,PLA,2013087,,被 [id1143] Thunder Gods 雷神；[id1183] Blood Wolves 朱日和之狼；[id1184] Whistling Arrows 响箭；[id1185] Falcons 猎鹰；[id1186] Mountain Leopards 高原雪豹；[id1203] Taishan Eagles 泰山雄鹰；[id1224] Marine Recon 引用
+QBZ-95,PLA infantry QBZ-03,未有,weapon,PLA,2019303,,被 [id1166] Reservists 预备役 引用
+QBZ-95-1,PLA infantry QBZ-95,未有,weapon,PLA,2012205,,被 [id1168] HJ-73D Team；[id1169] FN-6 Team；[id1170] QJZ-89 Team；[id1171] QLZ-87 Team；[id1172] PF-98 Team；[id1173] Ambush Team 伏击组；[id1175] Infantry 步兵；[id1176] Counter-Raid Team 反袭击队；[id1177] Thermobaric Team；[id1213] Reservist Recon 引用
+QCQ-05,PLA infantry QCQ-05,未有,weapon,PLA,2012924,,被 [id1191] Sea Dragons 蛟龙 引用
+QCQ-171,PLA infantry QCW-05,未有,weapon,PLA,2013349,,被 [id1143] Thunder Gods 雷神；[id1174] Sharp Swords 利剑；[id1176] Counter-Raid Team 反袭击队；[id1182] PAP Snow Leopards 雪豹 引用
+QJB-201,PLA infantry QJB-201,未有,weapon,PLA,2011834,,被 [id1156] Combat Engineers 工兵班；[id1163] Mech. Rifles 机步班；[id1205] Light Riflemen 轻步兵 引用
+QJC-88 12.7 mm,PLA ZTZ-99A QJC-88 12.7 mm,未有,weapon,PLA,2009085,,被 [id904] ZTZ-99A 引用
+QJC-88 12.7 mm,PLA ZTZ-96B QJC-88 12.7 mm,未有,weapon,PLA,2009113,,被 [id905] ZTZ-96B 引用
+QJC-88 12.7 mm,PLA ZTQ-15 QJC-88 12.7 mm,未有,weapon,PLA,2009141,,被 [id906] ZTQ-15；[id1240] ZTQ-15 Recon；[id1268] ZTQ-15 Light 引用
+QJC-88 12.7 mm,PLA ZTL-11 QJC-88 12.7 mm,未有,weapon,PLA,2009679,,被 [id938] ZTL-11 引用
+QJC-88 12.7 mm,PLA PTZ-89 QJC-88 12.7 mm,未有,weapon,PLA,2009865,,被 [id947] PTZ-89 引用
+QJC-88 12.7 mm,PLA ZTZ-96 QJC-88 12.7 mm,未有,weapon,PLA,2009921,,被 [id1272] WZ1224 引用
+QJC-88 12.7 mm,PLA ZTZ-85-III QJC-88 12.7 mm,未有,weapon,PLA,2010035,,被 [id1264] ZTZ-85-II 引用
+QJC-88 12.7 mm,PLA ZTZ-100 QJC-88 12.7 mm,未有,weapon,PLA,2010205,,被 [id968] ZTZ-100 引用
+QJC-88 12.7 mm,PLA PTL-02 QJC-88 12.7 mm,未有,weapon,PLA,2010805,,被 [id1059] PTL-02 引用
+QJC-88 12.7 mm,PLA Type 59D QJC-88 12.7 mm,未有,weapon,PLA,2010861,,被 [id1061] ZTZ-80；[id1296] ZTZ-59D 引用
+QJC-88 12.7 mm,PLA ZTL-191 QJC-88 12.7 mm,未有,weapon,PLA,2011311,,被 [id1080] ZTL-191 引用
+QJC-88 12.7 mm,PLA ZTZ-96A QJC-88 12.7 mm,未有,weapon,PLA,2011367,,被 [id1082] ZTZ-96A 引用
+QJC-88 12.7 mm,PLA ZTZ-99 QJC-88 12.7 mm,未有,weapon,PLA,2011395,,被 [id948] ZTZ-99G；[id1083] ZTZ-99-II；[id1309] ZTZ-98 引用
+QJC-88 12.7 mm,PLA ZSL-92 MG QJC-88 12.7 mm,未有,weapon,PLA,2014643,,被 [id1232] ZSL-92 引用
+QJC-88 12.7 mm,PLA PLZ-05 QJC-88 12.7 mm,未有,weapon,PLA,2018753,,被 [id907] PLZ-05 引用
+QJC-88 12.7 mm,PLA CN HMG M2 Browning 12.7 (vehicles),未有,weapon,PLA,2020753,,被 [id1411] ZTD-05；[id1412] ZSD-05；[id6011] ZSD-251 引用
+QJS-161,PLA infantry QJS-161,未有,weapon,PLA,2011922,,被 [id1136] Airborne 空降兵；[id1143] Thunder Gods 雷神；[id1145] QW-12 Patrol 防空巡逻；[id1146] Assault Raiders 突击队；[id1176] Counter-Raid Team 反袭击队；[id1192] Marines 陆战队；[id1203] Taishan Eagles 泰山雄鹰 引用
+QJY-201 7.62 mm,PLA VP4 QJY-201 7.62 mm,未有,weapon,PLA,2011045,,被 [id1410] ZRZ-100 引用
+QJY-201 door guns,PLA Z-20 QJY-201 door guns,未有,weapon,PLA,2009261,,被 [id914] Z-20KA；[id1243] Z-20S；[id1244] Z-20；[id1245] Z-20T 引用
+QJY-88,PLA infantry QJY-88 T1,未有,weapon,PLA,2021552,,被 [id1160] Armored Scouts 装甲侦察；[id1193] Marine HJ-12 Team；[id1194] Marine QW-2 Team；[id1196] Mountaineers 高寒山地特战分队；[id1197] AA Troopers 防空班；[id1198] AT Troopers 反坦克组；[id1201] Recon Patrol 侦察班；[id1206] Air Defense Scouts 防空侦察 引用
+QJZ-171,PLA Prototype QJZ-171,未有,weapon,PLA,2004997,,被 [id1109] QJY-201 引用
+QJZ-171,PLA Prototype QJZ-171,未有,weapon,PLA,2004998,,被 [id1109] QJY-201 引用
+QJZ-171,PLA infantry QJZ-171,未有,weapon,PLA,2011972,,被 [id1199] Weapons Squad 火力班 引用
+QJZ-89,PLA infantry QJZ-89,未有,weapon,PLA,2012387,,被 [id1170] QJZ-89 Team 引用
+QJZ-89 12.7 mm RWS,PLA CSK-131 Mengshi QJZ-89 12.7 mm RWS,未有,weapon,PLA,2009001,,被 [id1230] CSZ-181；[id1265] CSK-131 Recon；[id1266] CSK-131 引用
+QJZ-89 12.7 mm RWS,PLA ZFB-05 QJZ-89 12.7 mm RWS,未有,weapon,PLA,2009991,,被 [id954] ZFB-05 引用
+QJZ-89 12.7 mm RWS,PLA CS/VN3C MG QJZ-89 12.7 mm RWS,未有,weapon,PLA,2010761,,被 [id1057] CS/VN3C MG；[id1431] Lynx Troop Carrier 引用
+QLB-06,PLA infantry QLB-06,未有,weapon,PLA,2016050,,被 [id1146] Assault Raiders 突击队 引用
+QLG-10A,PLA infantry QLG-10A,未有,weapon,PLA,2011889,,被 [id1145] QW-12 Patrol 防空巡逻；[id1149] Recon 侦察组；[id1163] Mech. Rifles 机步班；[id1192] Marines 陆战队；[id1197] AA Troopers 防空班；[id1205] Light Riflemen 轻步兵；[id1224] Marine Recon 引用
+QLU-11,PLA Test Grenade Launcher QLU11,未有,weapon,PLA,2004002,,被 [id901] PLA Rifle Squad；[id986] SF carrier woodland；[id987] SF condor woodland；[id988] SF light woodland；[id989] SF heavy woodland；[id990] Type21 desert；[id991] SF carrier desert；[id992] SF condor desert；[id993] SF light desert；[id994] SF heavy desert；[id995] SF assault woodland；[id996] SF assault desert；[id997] SF night up woodland；[id998] SF night up desert；[id999] SF night down woodland；[id1000] SF night down desert；[id1001] SF goggles up woodland；[id1002] SF goggles up desert；[id1003] SF goggles down woodland；[id1004] SF goggles down desert；[id1005] SF condor pouches woodland；[id1006] SF condor pouches desert；[id1007] SF grenadier woodland；[id1008] SF grenadier desert；[id1009] SF condor pouches B woodland；[id1140] QLU-11 Team；[id1184] Whistling Arrows 响箭；[id1185] Falcons 猎鹰；[id1196] Mountaineers 高寒山地特战分队；[id1199] Weapons Squad 火力班；[id1254] Type21 woodland 引用
+QLZ-04,PLA infantry QLZ-04,未有,weapon,PLA,2012312,,被 [id1154] QLZ-04 Team 引用
+QLZ-87,PLA infantry QLZ-87 squad (QLU-11 model),未有,weapon,PLA,3000005,,被 [id1185] Falcons 猎鹰 引用
+QLZ-87 (tripod),PLA infantry QLZ-87,未有,weapon,PLA,2012157,,被 [id1171] QLZ-87 Team 引用
+QLZ-87 35 mm AGL,PLA Lynx QLZ-87 35 mm AGL,未有,weapon,PLA,2018609,,被 [id6011] ZSD-251 引用
+QLZ-87 35 mm AGL,PLA CN AGL 40  Mk19 (vehicles),未有,weapon,PLA,2020762,,被 [id1412] ZSD-05；[id1431] Lynx Troop Carrier 引用
+QMK,PLA infantry QMK,未有,weapon,PLA,2019300,,被 [id1136] Airborne 空降兵；[id1139] Tank Hunters 坦克杀手；[id1140] QLU-11 Team；[id1142] Pathfinders 先遣队；[id1144] Snipers 狙击组；[id1146] Assault Raiders 突击队；[id1192] Marines 陆战队；[id1202] Snipers 狙击组；[id6003] Marine Scouts 引用
+QN-201 guided support missile,PLA QN-506 QN-201 guided support missile,未有,weapon,PLA,2009653,,被 [id937] QN-506 引用
+QN-202,PLA infantry QN-202,未有,weapon,PLA,2014236,,被 [id1184] Whistling Arrows 响箭 引用
+QN-502 guided missile,PLA QN-506 QN-502 guided missile,未有,weapon,PLA,2009647,,被 [id937] QN-506 引用
+QTS-11,PLA Test Rifle QTS11,未有,weapon,PLA,2004004,,被 [id901] PLA Rifle Squad；[id986] SF carrier woodland；[id987] SF condor woodland；[id988] SF light woodland；[id989] SF heavy woodland；[id990] Type21 desert；[id991] SF carrier desert；[id992] SF condor desert；[id993] SF light desert；[id994] SF heavy desert；[id995] SF assault woodland；[id996] SF assault desert；[id997] SF night up woodland；[id998] SF night up desert；[id999] SF night down woodland；[id1000] SF night down desert；[id1001] SF goggles up woodland；[id1002] SF goggles up desert；[id1003] SF goggles down woodland；[id1004] SF goggles down desert；[id1005] SF condor pouches woodland；[id1006] SF condor pouches desert；[id1007] SF grenadier woodland；[id1008] SF grenadier desert；[id1009] SF condor pouches B woodland；[id1181] Godswords 东方神剑；[id1254] Type21 woodland 引用
+QTS-11 grenade launcher,PLA infantry QTS-11 grenade launcher,未有,weapon,PLA,2019270,,被 [id901] PLA Rifle Squad；[id986] SF carrier woodland；[id987] SF condor woodland；[id988] SF light woodland；[id989] SF heavy woodland；[id990] Type21 desert；[id991] SF carrier desert；[id992] SF condor desert；[id993] SF light desert；[id994] SF heavy desert；[id995] SF assault woodland；[id996] SF assault desert；[id997] SF night up woodland；[id998] SF night up desert；[id999] SF night down woodland；[id1000] SF night down desert；[id1001] SF goggles up woodland；[id1002] SF goggles up desert；[id1003] SF goggles down woodland；[id1004] SF goggles down desert；[id1005] SF condor pouches woodland；[id1006] SF condor pouches desert；[id1007] SF grenadier woodland；[id1008] SF grenadier desert；[id1009] SF condor pouches B woodland；[id1181] Godswords 东方神剑；[id1254] Type21 woodland 引用
+QW-12,PLA infantry QW-12,未有,weapon,PLA,2016056,,被 [id1145] QW-12 Patrol 防空巡逻；[id6001] Sky Wolf Commandos 天狼突击队；[id6022] Sky Wolf Commandos 天狼突击队 引用
+QW-2,PLA PGZ-04A QW-2,未有,weapon,PLA,2009561,,被 [id1439] Lynx SPAAG 引用
+QW-2,PLA PGZ-95 QW-2,未有,weapon,PLA,2010679,,被 [id1052] PGZ-95 引用
+QW-2,PLA infantry QW-2,未有,weapon,PLA,2012288,,被 [id1153] QW-2 Team；[id1194] Marine QW-2 Team 引用
+Rheinmetall Rh-120 L/44,PLA WZ1224 120 mm smoothbore,未有,weapon,PLA,2019338,,被 [id1272] WZ1224 引用
+S-13B,PLA air S-13B x5,未有,weapon,PLA,2016652,,被 [id916] J-16；[id923] J-11BS；[id924] Su-30MKK；[id943] J-15；[id1241] J-11BHG；[id1242] J-11D 引用
+S-8KO,PLA air S-8KO x20,未有,weapon,PLA,2016648,,被 [id916] J-16；[id923] J-11BS；[id924] Su-30MKK；[id943] J-15；[id1241] J-11BHG；[id1242] J-11D 引用
+SIG 516,PLA infantry SIG 516,未有,weapon,PLA,3000001,,被 [id1187] Flying Tigers SDU 飞虎队 引用
+SPAS-12,PLA infantry SPAS-12,未有,weapon,PLA,3000002,,被 [id1187] Flying Tigers SDU 飞虎队 引用
+Twin 37 mm AA guns,PLA PGZ-88 Twin 37 mm AA guns,未有,weapon,PLA,2010659,,被 [id1051] PGZ-88 引用
+TY-90,PLA air TY-90 x2,未有,weapon,PLA,2017079,,被 [id913] Z-10K；[id1270] Z-10U 引用
+TY-90,PLA air TY-90 x1,未有,weapon,PLA,2017088,,被 [id913] Z-10K；[id1270] Z-10U 引用
+TY-90,PLA air TY-90 x4,未有,weapon,PLA,2017250,,被 [id940] Z-19；[id941] Z-9WA；[id1103] Z-19 引用
+TY-90,PLA Z-20 TY-90 354,未有,weapon,PLA,2017518,,被 [id914] Z-20KA 引用
+TY-90,PLA Z-20 TY-90 354,未有,weapon,PLA,2017581,,被 [id1245] Z-20T 引用
+TY-90,PLA air TY-90 x1,未有,weapon,PLA,2017892,,被 [id1104] Z-21 引用
+TY-90,PLA air TY-90 x2,未有,weapon,PLA,2017925,,被 [id941] Z-9WA 引用
+TY-90,PLA air TY-90 x2 (2 pylons),未有,weapon,PLA,2019120,,被 [id913] Z-10K 引用
+TY-90,PLA air TY-90 x2 (2 pylons),未有,weapon,PLA,2019125,,被 [id1270] Z-10U 引用
+TY-90,PLA air TY-90 x4 (2 pylons),未有,weapon,PLA,2019141,,被 [id940] Z-19；[id1103] Z-19 引用
+TY-90,PLA air TY-90 x1 (2 pylons),未有,weapon,PLA,2019153,,被 [id1104] Z-21 引用
+TY-90,PLA air TY-90 x2 (2 pylons),未有,weapon,PLA,2019163,,被 [id941] Z-9WA 引用
+Type 23-1 23 mm cannon,PLA J-5 Type 23-1 23 mm cannon,未有,weapon,PLA,2018695,,被 [id1089] J-5 Drone 引用
+Type 23-2,Autocannon 30 Type 23-2 Pylon Z-9,未有,weapon,PLA,2021569,,被 [id1107] Z-9 引用
+Type 23-3 23 mm cannon,PLA J-8D Type 23-3 23 mm cannon,未有,weapon,PLA,2018708,,被 [id975] J-8D 引用
+Type 30-1 30 mm cannon,PLA J-7 Type 30-1 30 mm cannon,未有,weapon,PLA,2018704,,被 [id1092] J-7IIH 引用
+Type 86 7.62 mm,PLA ZBD-04A Type 86 7.62 mm,未有,weapon,PLA,2009033,,被 [id902] ZBD-04A；[id1420] ZZC-06；[id6007] ZZC-05 引用
+Type 86 7.62 mm,PLA ZBL-08 Type 86 7.62 mm,未有,weapon,PLA,2009053,,被 [id903] ZBL-08；[id1407] ZZC-07 引用
+Type 86 7.62 mm,PLA ZTZ-99A Type 86 7.62 mm,未有,weapon,PLA,2009081,,被 [id904] ZTZ-99A 引用
+Type 86 7.62 mm,PLA ZTZ-96B Type 86 7.62 mm,未有,weapon,PLA,2009109,,被 [id905] ZTZ-96B 引用
+Type 86 7.62 mm,PLA ZTQ-15 Type 86 7.62 mm,未有,weapon,PLA,2009135,,被 [id906] ZTQ-15；[id1240] ZTQ-15 Recon；[id1268] ZTQ-15 Light 引用
+Type 86 7.62 mm,PLA QN-506 Type 86 7.62 mm,未有,weapon,PLA,2009641,,被 [id937] QN-506 引用
+Type 86 7.62 mm,PLA ZTL-11 Type 86 7.62 mm,未有,weapon,PLA,2009673,,被 [id938] ZTL-11 引用
+Type 86 7.62 mm,PLA PTZ-89 Type 86 7.62 mm,未有,weapon,PLA,2009859,,被 [id947] PTZ-89 引用
+Type 86 7.62 mm,PLA ZTZ-96 Type 86 7.62 mm,未有,weapon,PLA,2009917,,被 [id1272] WZ1224 引用
+Type 86 7.62 mm,PLA ZTZ-85-III Type 86 7.62 mm,未有,weapon,PLA,2010031,,被 [id1264] ZTZ-85-II 引用
+Type 86 7.62 mm,PLA ZTZ-100 Type 86 7.62 mm,未有,weapon,PLA,2010201,,被 [id968] ZTZ-100 引用
+Type 86 7.62 mm,PLA ZBL-191 Type 86 7.62 mm,未有,weapon,PLA,2010331,,被 [id979] ZBL-191 引用
+Type 86 7.62 mm,PLA ZBD-251 Type 86 7.62 mm,未有,weapon,PLA,2010743,,被 [id1056] ZBD-251；[id6010] VU-T10 引用
+Type 86 7.62 mm,PLA PTL-02 Type 86 7.62 mm,未有,weapon,PLA,2010799,,被 [id1059] PTL-02 引用
+Type 86 7.62 mm,PLA Type 59D Type 86 7.62 mm,未有,weapon,PLA,2010855,,被 [id1061] ZTZ-80；[id1296] ZTZ-59D 引用
+Type 86 7.62 mm,PLA Type 86 — original turret Type 86 7.62 mm,未有,weapon,PLA,2010895,,被 [id1063] ZBD-86G；[id1258] ZBD-86 Recon 引用
+Type 86 7.62 mm,PLA ZBD-05 Type 86 7.62 mm,未有,weapon,PLA,2011201,,被 [id1076] ZBD-05 引用
+Type 86 7.62 mm,PLA ZSL-92 family Type 86 7.62 mm,未有,weapon,PLA,2011279,,被 [id1232] ZSL-92；[id1403] ZSL-191；[id1433] Lynx IFV 引用
+Type 86 7.62 mm,PLA ZTL-191 Type 86 7.62 mm,未有,weapon,PLA,2011305,,被 [id1080] ZTL-191 引用
+Type 86 7.62 mm,PLA ZTZ-96A Type 86 7.62 mm,未有,weapon,PLA,2011363,,被 [id1082] ZTZ-96A 引用
+Type 86 7.62 mm,PLA ZTZ-99 Type 86 7.62 mm,未有,weapon,PLA,2011391,,被 [id948] ZTZ-99G；[id1083] ZTZ-99-II；[id1309] ZTZ-98 引用
+Type 86 7.62 mm,PLA PLZ-25 Type 86 7.62 mm,未有,weapon,PLA,2020595,,被 [id1408] PLZ-25；[id1409] PLZ-10 引用
+Type 86 7.62 mm,PLA CN MMG 7.62 M240 (Vehicles),未有,weapon,PLA,2020750,,被 [id1411] ZTD-05；[id1413] ZBD-05 引用
+Type 86 7.62 mm,PLA CN MMG 7.62 PKT (vehicles),未有,weapon,PLA,2020780,,被 [id1402] VN-3 引用
+VQX191,PLA infantry QBZ-192 VQX191 T4,未有,weapon,PLA,2021556,,被 [id6001] Sky Wolf Commandos 天狼突击队；[id6022] Sky Wolf Commandos 天狼突击队 引用
+YJ-12,PLA air YJ-12 x1,未有,weapon,PLA,2016946,,被 [id919] H-6K 引用
+YJ-15,PLA air YJ-15 x1,未有,weapon,PLA,2016663,,被 [id916] J-16 引用
+YJ-21,PLA air YJ-21 x1,未有,weapon,PLA,2016950,,被 [id919] H-6K 引用
+YJ-83K,PLA air YJ-83K x1,未有,weapon,PLA,2016864,,被 [id943] J-15 引用
+YJ-83K,PLA air YJ-83K x1,未有,weapon,PLA,2017756,,被 [id919] H-6K；[id974] J-15D 引用
+YJ-91,PLA air YJ-91 x1,未有,weapon,PLA,2016727,,被 [id974] J-15D；[id977] J-16D 引用
+YJ-91,PLA air YJ-91 x1,未有,weapon,PLA,2017632,,被 [id974] J-15D；[id977] J-16D；[id1226] J-10B 引用
+YJ-91,PLA air YJ-91 x1,未有,weapon,PLA,2018455,,被 [id919] H-6K 引用
+ZPT-98 125 mm,PLA ZTZ-99A ZPT-98 125 mm,未有,weapon,PLA,2009071,,被 [id904] ZTZ-99A 引用
+ZPT-98 125 mm,PLA ZTZ-99 ZPT-98 125 mm,未有,weapon,PLA,2011381,,被 [id948] ZTZ-99G；[id1083] ZTZ-99-II；[id1309] ZTZ-98 引用
+ZPT-99 30 mm,PLA ZBD-04A ZPT-99 30 mm,未有,weapon,PLA,2009027,,被 [id902] ZBD-04A；[id1420] ZZC-06；[id6007] ZZC-05；[id6010] VU-T10 引用
+ZPT-99 30 mm,PLA ZBD-04 ZPT-99 30 mm,未有,weapon,PLA,2011175,,被 [id904] ZTZ-99A 引用
+Challenger 2,UK Challenger 2,未有,unit,EURO,7000,挑战者2,
+Eurofighter Typhoon,DE Eurofighter Typhoon,未有,unit,EURO,1405,欧洲台风战斗机,
+FV432 Bulldog,UK Bulldog,未有,unit,EURO,7002,FV432 斗牛犬,
+FV510 Warrior,UK Warrior,未有,unit,EURO,7001,FV510 武士,
+Leclerc XLR,FR Leclerc XLR,未有,unit,EURO,1299,勒克莱尔 XLR,
+Leopard 2A6,DE Leopard 2A6,未有,unit,EURO,1302,,
+Leopard 2A7,DE Leopard 2A7,未有,unit,EURO,1406,,
+Marder 1A3,DE Marder 1A3,未有,unit,EURO,1304,黄鼠狼1A3步兵战车,
+Mirage 2000D RMV,FR Mirage 2000D RMV,未有,unit,EURO,1301,幻影2000D RMV,
+Panhard GD,FR Panhard GD,未有,unit,EURO,1429,,
+Puma,DE Puma,未有,unit,EURO,1303,美洲狮步兵战车,
+PzH 2000,DE PzH 2000,未有,unit,EURO,1425,,
+Rafale C,FR Rafale C,未有,unit,EURO,1404,阵风C,
+TEST Ajax,TEST UK Ajax,未有,unit,EURO,7004,,
+TEST AMX-10P HOT,TEST FR AMX-10P HOT,未有,unit,EURO,7023,,
+TEST Archer FH77BW,TEST UK Archer,未有,unit,EURO,7009,,
+TEST Boxer MIV,TEST UK Boxer MIV,未有,unit,EURO,7005,,
+TEST CAESAR,TEST FR CAESAR,未有,unit,EURO,7019,,
+TEST Challenger 1,TEST UK Challenger 1,未有,unit,EURO,7034,,
+TEST Challenger 3,TEST UK Challenger 3,未有,unit,EURO,7003,,
+TEST Crotale NG,TEST FR Crotale NG,未有,unit,EURO,7014,,
+TEST EBRC Jaguar,TEST FR EBRC Jaguar,未有,unit,EURO,7018,,
+TEST Fennek MG3,TEST DE Fennek MG3,未有,unit,EURO,7012,,
+TEST Ferret,TEST UK Ferret,未有,unit,EURO,7040,,
+TEST FV101 Scorpion,TEST UK FV101 Scorpion,未有,unit,EURO,7024,,
+TEST FV120 Spartan MILAN,TEST UK FV120 Spartan MILAN,未有,unit,EURO,7025,,
+TEST FV438 Swingfire,TEST UK FV438 Swingfire,未有,unit,EURO,7035,,
+TEST FV601 Saladin,TEST UK FV601 Saladin,未有,unit,EURO,7038,,
+TEST FV622 Stalwart,TEST UK FV622 Stalwart,未有,unit,EURO,7041,,
+TEST FV721 Fox,TEST UK FV721 Fox,未有,unit,EURO,7039,,
+TEST GBC 180 Truck,TEST FR GBC 180,未有,unit,EURO,7022,,
+TEST IRIS-T SLM,TEST DE IRIS-T SLM,未有,unit,EURO,7013,,
+TEST Jackal 2 MWMIK,TEST UK Jackal 2 MWMIK,未有,unit,EURO,7007,,
+TEST Land Rover 101,TEST UK Land Rover 101,未有,unit,EURO,7042,,
+TEST LSV,TEST UK LSV,未有,unit,EURO,7043,,
+TEST Lynx AH,TEST UK Lynx AH,未有,unit,EURO,7044,,
+TEST MAN SV Truck,TEST UK MAN SV,未有,unit,EURO,7010,,
+TEST Mastiff PPV,TEST UK Mastiff PPV,未有,unit,EURO,7006,,
+TEST Ozelot,TEST DE Ozelot,未有,unit,EURO,7011,,
+TEST Saxon,TEST UK Saxon,未有,unit,EURO,7037,,
+TEST Scout AH.1,TEST UK Scout AH.1,未有,unit,EURO,7045,,
+TEST Stormer HVM,TEST UK Stormer HVM,未有,unit,EURO,7008,,
+TEST Tiger HAD,TEST FR Tiger HAD,未有,unit,EURO,7021,,
+TEST Tiger HAP,TEST FR Tiger HAP,未有,unit,EURO,7020,,
+TEST Tiger UHT,TEST DE Tiger UHT,未有,unit,EURO,7027,,
+TEST Tornado IDS,TEST DE Tornado IDS,未有,unit,EURO,7028,,
+TEST Tracked Rapier,TEST UK Tracked Rapier,未有,unit,EURO,7036,,
+TEST VBCI,TEST FR VBCI,未有,unit,EURO,7017,,
+TEST VBMR Griffon,TEST FR VBMR Griffon,未有,unit,EURO,7015,,
+TEST VBMR Griffon VOA,TEST FR VBMR Griffon VOA,未有,unit,EURO,7016,,
+TEST Wiesel 1 TOW,TEST DE Wiesel 1 TOW,未有,unit,EURO,7026,鼬鼠1A1 AWC,
+TPz Fuchs,DE TPz Fuchs,未有,unit,EURO,1424,狐式装甲车,
+Wiesel AWC,DE Wiesel AWC,未有,unit,EURO,1423,,
