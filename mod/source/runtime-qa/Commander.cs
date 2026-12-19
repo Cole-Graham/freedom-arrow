@@ -606,7 +606,7 @@ internal static class Commander
         // supply for the rear (Lateralus 19 Dec: "bots never seem to buy supply for their anti-air and artillery in the backline", "a single LR
         // SAM unit can eat up thousands of kg of supply on its own", "It should buy enough supply to cover multiple refills of the unit it is
         // re-arming"): by stock. RearNeed = 3 full loads of every artillery / AA vehicle under 80 % ammo, never less than 3 full loads of the
-        // biggest one (kg of supply, from the game's ammo cost; SupplyRun), OnHand = the supply on its cargo trucks. A truck is bought when
+        // biggest one nor 2,500 kg (kg of supply, from the game's ammo cost; SupplyRun), OnHand = the supply on its cargo trucks. A truck is bought when
         // RearNeed is more than OnHand: the cheapest truck whose cargo covers the gap, else the biggest. At most one every 45 s, before the mix.
         if (b.Next == null)
         {
@@ -759,7 +759,7 @@ internal static class Commander
     // given one rear unit and parks beside it until that unit is back above 95 % of its ammo value or the truck is empty, then takes the next
     // unit missing the most. An empty truck goes back to base and is sold (the bot buys a fresh one by demand). With nothing to do a truck
     // waits behind the front. Orders at most every 20 s per truck; first lines logged.
-    static int supplyLogs; const float Refills = 3f;
+    static int supplyLogs; const float Refills = 3f, MinStock = 2500f;
     static void SupplyRun(EcsEventBus bus, Bot b, Vector3 behind, float now)
     {
         // rear demand: ammo value missing per artillery / AA vehicle (full = the highest value seen, so an empty unit still has a size)
@@ -780,7 +780,7 @@ internal static class Commander
         // loads of every unit that needs re-arming (under 80 %), and at least Refills full loads of the biggest rear unit as a standby
         float biggest = 0f;
         foreach (var kv in missing) { float full = b.AmmoFull.GetValueOrDefault(kv.Key); biggest = Math.Max(biggest, full); if (kv.Value.pct < 80) need += Refills * full; }
-        need = Math.Max(need, Refills * biggest);
+        need = Math.Max(need, Math.Max(Refills * biggest, MinStock));   // never under 2,500 kg (Lateralus 19 Dec: "an absolute minimum supply of 2500kg")
         var trucks = new List<int>(); foreach (var f in b.Forces) if (f.Kind == Role.Supply) foreach (var u in f.Units) if (!trucks.Contains(u)) trucks.Add(u);
         float onHand = 0f; bool known = !cargoBroken && cargoSet != null;
         if (known) foreach (var t in trucks) onHand += cargoKg.GetValueOrDefault(t);
