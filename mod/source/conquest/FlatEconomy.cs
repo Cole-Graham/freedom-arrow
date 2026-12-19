@@ -8,6 +8,8 @@ public sealed partial class Prototype
 {
     static readonly EconomyWindow economyWindow = new();
     static readonly List<(PlayerInfo player, float rate)> economyRates = new();
+    // economy audit (EconomyAudit.cs): each player's points before the native income tick and the K/D share of the rate set for it
+    static readonly List<(PlayerInfo player, float before, float kdShare)> auditTick = new();
     static Func<bool> economyGuard, economyOnlineGuard, economyRuntime;
     static int economyThread;
     static int economyDepth;
@@ -181,6 +183,8 @@ public sealed partial class Prototype
                 float side = uneven.TryGetValue(entry.player.TeamSide, out var u) ? u : 1f;
                 float r = kdBonus.TryGetValue(entry.player.TeamSide, out var bonus) ? rate * side + Math.Max(0f, bonus) / 60f / divide : rate * side;
                 if (entry.player.PlayerIncome.Value != r) entry.player.PlayerIncome = r;
+                float kdPart = kdBonus.TryGetValue(entry.player.TeamSide, out var kb) ? Math.Max(0f, kb) / 60f / divide : 0f;
+                auditTick.Add((entry.player, entry.player.Points.Value, r > 0f ? kdPart / r : 0f));
             }
             int bucket = (int)UnityEngine.Time.unscaledTime / 10;
             if (bucket != economyLogBucket)
@@ -203,6 +207,7 @@ public sealed partial class Prototype
     public static void EconomyAfter(PlayerEconomyService __instance, bool __state)
     {
         if (!__state) return;
+        try { foreach (var (p, before, kd) in auditTick) FreedomArrow.EconomyAudit.Income(p, p.Points.Value - before, kd); } catch { } finally { auditTick.Clear(); }
         if (!economyWindow.Active && economyRates.Count == 0) return;
         try { CloseEconomy(__instance?._session?.Pointer ?? IntPtr.Zero, "normal postfix"); }
         catch (Exception e) { EconomyFault(e); }

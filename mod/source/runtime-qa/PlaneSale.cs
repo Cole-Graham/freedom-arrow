@@ -90,6 +90,7 @@ static class PlaneSale
             var p=u.Owner?.TryCast<PlayerInfo>();if(p==null)return;
             float before=p.Points.Value;p.Points=before-__result;
             payouts.Add(new Payout{Player=p,Ptr=p.Pointer,Session=CurrentSession(),Amount=__result,Start=Time.time,NextLog=Time.time+60,Unit=u.UnitData.Id});
+            EconomyAudit.PlaneSold(p,u.UnitData.Name,__result,s.Seconds);
             if(logged<MaxLog){logged++;DiagnosticLog.Write("plane_sale",new{t=Time.time,unit=u.UnitData.Id,name=u.UnitData.Name,owner=p.PlayerName,ownerUid=p.UID,bot=p.IsBot,cost=u.UnitData.Cost,refund=__result,
                 pointsWithInstant=before,pointsAfterTakeBack=p.Points.Value,perMinute=__result/s.Seconds*60f,s.Seconds,active=payouts.Count});}
         }
@@ -118,7 +119,7 @@ static class PlaneSale
                 var q=payouts[i];
                 if(q.Session!=cur){payouts.RemoveAt(i);if(logged<MaxLog){logged++;DiagnosticLog.Write("plane_sale_dropped",new{t=now,unit=q.Unit,q.Amount,q.Paid,reason="match ended"});}continue;}
                 float due=Math.Min(q.Amount,q.Amount*(now-q.Start)/s.Seconds),d=due-q.Paid;
-                if(d>0){q.Player.Points=q.Player.Points.Value+d;q.Paid=due;}
+                if(d>0){q.Player.Points=q.Player.Points.Value+d;q.Paid=due;EconomyAudit.PlanePayout(q.Player,d);}
                 if(now>=q.NextLog&&logged<MaxLog){logged++;q.NextLog=now+60;DiagnosticLog.Write("plane_sale_progress",new{t=now,unit=q.Unit,q.Amount,q.Paid,points=q.Player.Points.Value});}
                 if(q.Paid>=q.Amount-1e-4f){payouts.RemoveAt(i);if(logged<MaxLog){logged++;DiagnosticLog.Write("plane_sale_paid",new{t=now,unit=q.Unit,q.Amount,seconds=now-q.Start});}}
             }
