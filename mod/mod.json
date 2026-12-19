@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.15-dev.16",
+  "version": "0.9.15-dev.17",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.15-dev.16: 0.9.15-dev.15 plus Unit Animation Pivots 1.2.10 (fixes frozen wheels and doors at middle distance, less CPU per frame); ROC and TEST units (dev only). Needs Freedom Arrow — Models and Music 0.2.179.",
+  "description": "Freedom Arrow 0.9.15-dev.17: 0.9.15-dev.16 plus the vs AI Commander fixes, ROC scale fixes, liveries and faces, lighter battle infantry, fewer scripted animations, packed ROC/Korea/Japan models and the model performance gate; ROC and TEST units (dev only). Needs Freedom Arrow — Models and Music 0.2.180.",
   "repo": "Cole-Graham/freedom-arrow"
 }
