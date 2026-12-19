@@ -42,12 +42,14 @@ internal static class AiFacts
     const int GroundMask = 1 | 2 | 4 | 32, SeadSeeker = 200; const float StrongGunPen = 40f;
     static bool parsed, off;
     static readonly Dictionary<int, int> squad = new(); static readonly Dictionary<int, float> lift = new(); static readonly Dictionary<int, int> optionCost = new();
-    static readonly HashSet<int> sead = new(), ground = new(), strongGun = new(), supply = new();
+    static readonly HashSet<int> sead = new(), ground = new(), strongGun = new(), supply = new(), airDefault = new();
 
     public static bool Ready { get { Parse(); return !off && parsed; } }
     public static int SquadSize(int unit) { Parse(); return squad.TryGetValue(unit, out var n) ? n : 0; }
     public static bool Sead(int unit) { Parse(); return sead.Contains(unit); }
     public static bool GroundOrdnance(int unit) { Parse(); return ground.Contains(unit); }
+    // a default non-gun round that hits aircraft or helicopters (air-to-air missiles)
+    public static bool AirWeapons(int unit) { Parse(); return airDefault.Contains(unit); }
     public static bool StrongGun(int unit) { Parse(); return strongGun.Contains(unit); }
     public static bool Supply(int unit) { Parse(); return supply.Contains(unit); }
     // supply cargo a cargo vehicle carries (kg): HeavyLiftWeight of its mobility rows (unit propulsions and default options)
@@ -127,7 +129,7 @@ internal static class AiFacts
                 if (!ts.Any(t => turretWeapons.TryGetValue(t, out var ws) && ws.Contains(w))) continue;   // not in the default loadout
                 if (a.seeker == SeadSeeker) sead.Add(u);
                 if (gun.Contains(w)) { if (a.pen >= StrongGunPen) strongGun.Add(u); }
-                else if ((a.target & GroundMask) != 0) ground.Add(u);
+                else { if ((a.target & GroundMask) != 0) ground.Add(u); if ((a.target & (8 | 16)) != 0) airDefault.Add(u); }
             }
             var dmg = new Dictionary<int, float>(); foreach (var r in Rows("AmmunitionsJson")) dmg[I(r, "Id")] = F(r, "Damage");
             var sq = new Dictionary<int, (float a, float i, float r)>();
