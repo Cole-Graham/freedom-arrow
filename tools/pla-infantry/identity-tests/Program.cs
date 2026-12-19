@@ -15,3 +15,25 @@ Console.WriteLine("PASS: all 44 intended body IDs accepted; adjacent IDs rejecte
 
 foreach(int uid in new[]{1108,1109})Check(FAModels.InfantryBodyIdentity.IsSupported(uid));
 foreach(int uid in new[]{1107,1110})Check(!FAModels.InfantryBodyIdentity.IsSupported(uid));
+
+string bodyDir=Path.Combine(Path.GetTempPath(),"battle-body-test-"+Guid.NewGuid());
+Directory.CreateDirectory(bodyDir);
+try {
+    var selector=new FAModels.BattleBodies();
+    foreach(var prefix in new[]{"pla2_regular_woodland_", "PLA_lod_", "bd_jp_", "roc_"}) {
+        var files=Enumerable.Range(0,3).Select(i=>prefix+i+".fas").ToArray();
+        foreach(string file in files.Take(2)) File.WriteAllText(Path.Combine(bodyDir,"battle_"+file),"");
+        selector.Register(bodyDir,files);
+        foreach(string file in files) Check(selector.Select(file,true)==file);
+        File.WriteAllText(Path.Combine(bodyDir,"battle_"+files[2]),"");
+        selector.Register(bodyDir,files);
+        foreach(string file in files) {
+            Check(selector.Select(file,false)==file);
+            Check(selector.Select(file,true)==(prefix.StartsWith("pla",StringComparison.OrdinalIgnoreCase)?"battle_"+file:file));
+        }
+    }
+    Check(selector.Count==6);
+    selector.Clear();
+    Check(selector.Count==0);
+    Console.WriteLine($"PASS {checks} checks including Arsenal, battle, missing detail levels and other factions");
+} finally {Directory.Delete(bodyDir,true);}

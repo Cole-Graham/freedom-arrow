@@ -8,7 +8,7 @@ using Il2CppBrokenArrow.DataBase.Models;
 using System.Text.Json;
 using Il2CppBrokenArrow.Shared.Ecs.MemoryController;
 
-[assembly: MelonInfo(typeof(FAModels.Mod), "FAModels", "0.3.62", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FAModels.Mod), "FAModels", "0.3.63", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 namespace FAModels;
 
@@ -78,7 +78,7 @@ public partial class Mod : MelonMod
             if (seenViews.TryGetValue(vid, out var at) && now - at < 2f) return;
             if (seenViews.Count > 512) seenViews.Clear();
             seenViews[vid] = now;
-            QueueBodies(unitModel, unitData.Id, LowModels || scope?.TryCast<Il2CppBrokenArrow.Client.Ecs.Controllers.BattleLifetime>() != null);
+            QueueBodies(unitModel, unitData.Id, scope?.TryCast<Il2CppBrokenArrow.Client.Ecs.Controllers.BattleLifetime>() != null);
             QueueWeapons(unitModel, unitData.Id, scope?.TryCast<Il2CppBrokenArrow.Client.Ecs.Controllers.BattleLifetime>() != null);
             // 0.3.55-0.3.56 native models (Osama 9 Dec 2026: "load models natively like vanilla", "make all the paint options native", "process
             // all of PLA"): the game loaded our own prefab (FANative bundle). It carries the model under root/FAM_holder with one FAM_<bone> part
