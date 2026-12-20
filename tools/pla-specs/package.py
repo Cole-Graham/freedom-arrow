@@ -72,6 +72,9 @@ else: assert a.prev==newest[1],f'--prev {a.prev} is not the newest build before 
 # to 0.9.0-dev.2. The next build may start only after the previous one is on that post (work/build-install/devpost.py).
 _st=json.loads(Path('/home/sam/tars/work/ba-dev/replicas/codex/work/build-install/state.json').read_text()).get('dev_build',{}).get('version')
 if _st!=a.prev and not os.environ.get('BA_DEVPOST_SKIP'):raise SystemExit(f'The #build-install dev-build post shows {_st}, not {a.prev}. Upload {a.prev} (gameplay, assets) and run work/build-install/devpost.py first, or set BA_DEVPOST_SKIP=<reason>.')
+# Native-only rule (Lateralus 19 Dec 2026 22:0x, thread Lateralus2): every build stops when script-animation files changed or were added,
+# the held companion animation DLL was released, or FANative/FAModels grew FAModels-style code (tools/native-models/native_only_gate.py).
+sys.path.insert(0,str(ROOT/'tools/native-models'));import native_only_gate;print('Native-only gate:',json.dumps(native_only_gate.check(),ensure_ascii=False),flush=True)
 gameplay=out/f'FreedomArrow-{V}.bamod'
 import pkgview
 # A model build reads the previous gameplay and Models & music together (every file); a gameplay build reads the gameplay package only.

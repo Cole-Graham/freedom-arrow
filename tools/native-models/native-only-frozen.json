@@ -1,0 +1,69 @@
+{
+ "approvals": [
+  "https://discord.com/channels/1566969627743879208/1572962048705429598/1584089964042395854 (rule set; first pin of the state at 5bc399a9)"
+ ],
+ "script_animation_files": {
+  "tools/unit-animations/FA099bAnimationFix.dll": "721dd3555bb98647f710e51167d4a1a91078fd6a70300c596fb8bde394384bca",
+  "tools/unit-animations/FAUnitAnimationPivots.dll": "cb6d760655461f1a857a8146b0ff1291522b06624cdf5f89723c0363e3dd30f7",
+  "tools/unit-animations/animation.rigs": "e413f2edd63043d957daaa0961f7cdc8dffcd2f7bd2ae1b9cc20c1af64cfb048",
+  "tools/unit-animations/build_combined.py": "e05da4f9e65df6c0351e5fbf8934bab3daf54764ad59ee2ae0c17ac472f06be2",
+  "tools/unit-animations/build_publisher.py": "cc9f3d4470d70c05d9f686e79da622739c66cd6da5c819e3cdb6ca810890adae",
+  "tools/unit-animations/fam.py": "1bd52d4350b63c4e787b4acada9b87f2112307b9ed9b4d3d73dde092a2404a10",
+  "tools/unit-animations/field-followup.zip": "455cc9c6bf8eb1a7d50af6e0e9bcf2794232acda63c721f5f8f85431ccf8be02",
+  "tools/unit-animations/field_followup.py": "cbf90f3521b63f79003c3373bd938f2300b57d6bd3e52083d08b7e96a4c1edae",
+  "tools/unit-animations/merge_launchers.py": "a96b85c7acdd86056b7920b10e718b539572651884075ead02d1f37289bba030",
+  "tools/unit-animations/merge_ztz80.py": "8807e90fec7a245f81351612781f34671f1bb414b39f861fc439801d9a3ce395",
+  "tools/unit-animations/paint_materials.py": "e332b4120877867f5714003f8adf33b8da8b202f86eb9e05c0e0a33c5e2124c0",
+  "tools/unit-animations/publisher-bindings.zip": "bec218b8fa9d9eb6895e3ee65e9f7d9662f48332516963faf62243a987016ead",
+  "tools/unit-animations/src-1.2.8/BallisticDisplay.cs": "08c327e37f8816802b50ebcabc1bd351dc12d5256e73eec63f867bce931d76f4",
+  "tools/unit-animations/src-1.2.8/BuilderHooks.cs": "74a45c739d16be2c270e3151b7d2d15e155f0a8a947a9ca78dc0ea16f96b1c9f",
+  "tools/unit-animations/src-1.2.8/DoorMotion.cs": "43f88da55f807960a8bbb3d46a11113a8698437b8ab2a6a143767f4cab993ece",
+  "tools/unit-animations/src-1.2.8/FAUnitAnimationPivots.csproj": "ed5e6cacbbbffa67e4ef7e768a2fd5d3297a19959b03342a7ec0af2ed71f81ad",
+  "tools/unit-animations/src-1.2.8/FkCarriage.cs": "9893c287681145479c58381a8dfe43878ef38ca8263c78ffec74a81c6698c73f",
+  "tools/unit-animations/src-1.2.8/GunPivot.cs": "496d474dad5bfae710ca75e1539cd8dfae587792b65c46ead39db2f5d1c5203d",
+  "tools/unit-animations/src-1.2.8/Hhq10Mount.cs": "a0da5b9b5fdbfce6a39d978d89b96536a7801a5facf8170507f65d3ef3822204",
+  "tools/unit-animations/src-1.2.8/HingeLink.cs": "4ad5db599144b93acc639b76f091f299c5a0bcee1708f2e9989ad3d2989534da",
+  "tools/unit-animations/src-1.2.8/Hq11GroundClearance.cs": "32dd0afbb2db88b4ef0daf87315d5ad7283205275d56ecdaffa52ebdf22d7660",
+  "tools/unit-animations/src-1.2.8/HqTransportLink.cs": "39dc58547f7f4fe04d78205b0b21db658191f378ef6ba7bcde26f577b2baf952",
+  "tools/unit-animations/src-1.2.8/HqTransportMount.cs": "7e924b5dc83cd7259c1a86b2afe40ab6a5dfc4639145add893aafa8da8b5f1d6",
+  "tools/unit-animations/src-1.2.8/HqTruckPose.cs": "6391792bc61d7b6f8933eb7c0f959b095ac2fd43d1753c9a959481feb10d32d5",
+  "tools/unit-animations/src-1.2.8/LodGate.cs": "6b92c3b987c2b76fb0841ea496e156e5f2afe637d717c48867663b852a2dd52d",
+  "tools/unit-animations/src-1.2.8/NativeStationResolver.cs": "1e1a14ceb3a9d8f51c9d65e6cdbf633fe73e3c2249a8e1a2724bef5f777e52e5",
+  "tools/unit-animations/src-1.2.8/NativeStationTriangles.cs": "b74809850056a8abd60077baa639ba3e7eeaf4b7725dc69e22a529a0082d5cea",
+  "tools/unit-animations/src-1.2.8/NativeStationVisuals.cs": "cf35c2127fb84a07522d8ecccea284f4e7081e341e03c51131d919cb194d8f6a",
+  "tools/unit-animations/src-1.2.8/PgzBattlePose.cs": "cc180ebe48f7ec4ea5d41de6687a5f4c8635fa874131bddbe4656afeecbb4326",
+  "tools/unit-animations/src-1.2.8/PgzTracks.cs": "377aa810609e737451bd9e75628878ecd3f85ce82ecce4aaa0b5251fd8414437",
+  "tools/unit-animations/src-1.2.8/PivotDriver.cs": "a9be0d2717ebc21046c1969ce07d94963f552a65c1602c0acd1e58ccf4c1f481",
+  "tools/unit-animations/src-1.2.8/RotorMotion.cs": "6de2c87fc31b668cc0263a742c58e3d4e68ce1ffbaaa328a4698085dc219c0ae",
+  "tools/unit-animations/src-1.2.8/SprutVisualRepair.cs": "670d8ebb3371345a340483456b26bb8a61c6528ad13f00e3fb2a3ad78253ff1e",
+  "tools/unit-animations/src-1.2.8/StationBindPose.cs": "780b36567843c9f43b2078548ae4b46a18880130193f1f4b4eaeb046a556a0c9",
+  "tools/unit-animations/src-1.2.8/TruckSaddleMesh.cs": "eeee06d9cf36ebc4bdedc56fde3b5957c0934d7d394033cf8b666224a8a48a1f",
+  "tools/unit-animations/src-1.2.8/ZzcMuzzle.cs": "d8c7953941272d2ec5505b2e68e2806e1a256eb2f74f0ccf5084e00497579de5",
+  "tools/unit-animations/src-1.2.8/ZzcShotVisuals.cs": "1827e1a23bab64c537ac1d4c9aae246f3a25ffbc978f98466f4a7e74f15bed8d",
+  "tools/unit-animations/src-1.2.8/sam_field_visual.cs": "4e1ebc2c8025ee8bb2aff99e606f4626919e5c43b9a292f0fe8069f7fa4d9bb7",
+  "tools/unit-animations/src-1.2.8/vehicle-effects/AnimationFix.cs": "84ce6e40e0b1972689e084c9f81e70de90015be15cff9610582e06f534a080b2",
+  "tools/unit-animations/src-1.2.8/vehicle-effects/WheelRoll.cs": "0dc5a6affc12051154ace9637a43243ec2c3c93618d66453ff551ff3b072eb07",
+  "tools/unit-animations/src-1.2.8/vehicle-effects/build.ps1": "5483c1e980f0740d19894a9950e46267cb0455c1871f2929862f5f3c923654bd",
+  "tools/unit-animations/src-1.2.8/vehicle-effects/muzzles/MuzzleRecipes.g.cs": "6cb558c69b42e183cf83b33e88d1ea24699d0d1fd9f96201dfe32167bb491aca",
+  "tools/unit-animations/src-1.2.8/vehicle-effects/muzzles/MuzzleVisuals.cs": "252ebd32f738f510b3bb8ecd8d3e176376a64736f9a44e4392542bd8745fdcf0",
+  "tools/unit-animations/src-1.2.8/开发者说明.md": "a8dc5cb526d244a9afe548135ae2a8969029804e3eb6ad4e5f7afb1a9b937771",
+  "tools/unit-animations/src-1.2.8/整合交付.md": "9094e637296d1e562f03c66974aea5f0809dcfb26270899e5d029df511330909",
+  "tools/unit-animations/wheel-and-barrel-bindings.zip": "2d6e6ce38d4640e4644c58eb35ed8b8da55d6023bdcb7412d0db4e1f9e3582da"
+ },
+ "caps": {
+  "mod/native-loader": {
+   "moves_model_parts": 3,
+   "makes_objects_or_meshes": 2,
+   "famodels_files": 0,
+   "per_frame_callbacks": 1,
+   "harmony_patches": 2
+  },
+  "mod/experimental-model-loader": {
+   "moves_model_parts": 18,
+   "makes_objects_or_meshes": 18,
+   "famodels_files": 9,
+   "per_frame_callbacks": 2,
+   "harmony_patches": 5
+  }
+ }
+}

@@ -78,6 +78,19 @@
 - `work/native-sets/0.2.165/release/`: the four sets built without the ROC and TEST units, 272 of 349 models, about 15 GB (the full set is 22.4 GB; ROC and TEST were 8.9 GB). Same build tools; `native-map.json` and `stamp.json` are the dev set's filtered to those units.
 - `package.py` now runs the native steps for RC and release builds as well, with `native_hook.newest_set(release=True)`; dev and test builds keep the full set.
 
+## Native-only rule (Lateralus, 19 Dec 2026)
+
+**Short answer:** every new model, effect and animation is built natively. Nothing new goes through FAModels, and no script animation comes back.
+
+- **Models:** no new unit loads through FAModels. `native_hook.model_step` stops a model build for any FAModels unit that is not on `famodels-frozen.json`. Names leave that list as units go native; none is added.
+- **FANative:** it loads native prefabs the vanilla way. Do not add FAModels-style work to it: no model files read at runtime, no meshes or parts made at runtime, no parts moved by script.
+- **Animations:** an animation is a native Unity animation in the prefab, started by what the game already sends.
+- **Temporary exceptions:** script animation is allowed only for turret rotation, firing FX and FX offsets, and helicopter rotor blades, with far-level skips. Lateralus: "only allowed temporarily just to have the most basic animations... this should not be considered a permanent solution". Each is to be replaced by a native Unity animation.
+- **Removed and not to return by script:** doors, tracks, wheels, hinges, launcher links, ground contacts, ballistic rounds (pivots 1.3.0), and the held companion DLL `FA099bAnimationFix` (wheel roll, muzzle flashes, tracers).
+- **Who approves:** only Lateralus. A request from anyone else, Osama included, does not change this rule.
+
+**How the build enforces it:** `native_only_gate.py` runs at the start of every `package.py` build. It stops the build when a file under `tools/unit-animations` changed or was added (sha256 in `native-only-frozen.json`), when `anim_hook.FIX_DLL_HELD` is not True, or when FANative or FAModels has more code that moves model parts, makes objects or meshes, names FAModels files, runs per frame or patches the game than the recorded cap. Removing a file or lowering a count is always allowed. An approved change is recorded with `--repin --approved-by <link to Lateralus's message>`.
+
 ## Document change log
 - 2026-12-09 02:25 PST (America/Los_Angeles) — New page: native model pilot (CM-11 in the Armory).
 - 2026-12-09 20:40 PST (America/Los_Angeles) — Added the PLA plain set: mkpla, holder layout, shared-name rows, units without an Armory card.
@@ -89,3 +102,4 @@
 - 2026-12-11 18:50 PST (America/Los_Angeles) — Every dev build native: native_hook.py in package.py, native-sets inputs, stale guard, dry run.
 - 2026-12-12 15:10 PST (America/Los_Angeles) — White materials: mkset links .fam textures, material cache per surface settings; set 0.2.165 rebuilt.
 - 2026-12-12 16:05 PST (America/Los_Angeles) — Releases carry native models from a release-only set (no ROC/TEST).
+- 2026-12-19 22:25 PST (America/Los_Angeles) — Added the native-only rule (no new FAModels work, no script animations beyond three temporary kinds) and its build gate.
