@@ -68,6 +68,13 @@ def model_step(override, z, release=False):
     for f in sorted((s / 'Native').rglob('*')):
         if f.is_file(): override[PRE + f.relative_to(s / 'Native').as_posix()] = f
     for name in native: mj.pop(name, None)
+    # Lateralus 19 Dec 2026 21:5x: "no more new units are ever allowed to be implemented through FA Models". Every unit left in models.json
+    # (= drawn by FAModels) must be on the frozen list, an old native unit whose model changed since the set was built (stale), or vanilla.
+    frozen = set(json.loads(Path(__file__).with_name('famodels-frozen.json').read_text())['units'])
+    new = sorted(k for k, v in mj.items() if isinstance(v, dict) and k not in frozen and k not in m and k not in VANILLA_UNITS)
+    if new:
+        raise SystemExit(f'STOP: {len(new)} new unit(s) would load through FAModels, which is not allowed (Lateralus 19 Dec): {new}. '
+                         'Build them into the native sets (tools/native-models/mkset.py + build-sets.sh) so this set lists them.')
     override[MODELS] = json.dumps(mj, ensure_ascii=False, separators=(',', ':')).encode()
     return {'set': s.name, 'native': len(native), 'stale_kept_on_famodels': sorted(stale)}
 
