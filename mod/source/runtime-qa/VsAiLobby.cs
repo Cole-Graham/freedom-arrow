@@ -109,6 +109,7 @@ static class VsAiLobby
         var l=Lobby(); var cfg=Il2CppBrokenArrow.Client.Ecs.Configs.GameConfig.Instance?.AiConfig; if(l==null)return;
         try
         {
+            BotNames.Clear();   // this lobby's bots only (a bigger earlier lobby must not leave names behind)
             TeamSide human=TeamSide.Alpha; int country=2;
             foreach(var side in new[]{TeamSide.Alpha,TeamSide.Bravo})
                 if(l.State.Teams.TryGetValue(side,out var td)&&td?.Slots!=null)
@@ -131,6 +132,44 @@ static class VsAiLobby
         if(country==4)return ChinaNames;
         try{ if(cfg?.AiNames!=null&&cfg.AiNames.TryGetValue((Il2CppNetworkCommon.Enums.Country)country,out var arr)&&arr!=null&&arr.Length>0){var r=new string[arr.Length];for(int i=0;i<arr.Length;i++)r[i]=arr[i];return r;} }catch{}
         return ChinaNames;
+    }
+    // The "BATTLE STARTS IN" preview screen (Lateralus 19 Dec, dev.19: "the names in the battle start screen are not different either")
+    // is in the battle scene, where the lobby pass above does not run, so the game's own names showed there. This pass runs in the battle
+    // scene only before the battle starts (room status not InProcess), twice a second, and writes the same names onto the bot cards:
+    // through their LobbySlotView (side and slot) when the screen uses it, else onto each side's bot cards (TeamPanelEmptySlot bot
+    // blocks) in screen order against the side's bot slots in slot order. Nothing runs once the battle is in process.
+    static float nextPreview; static int previewLogs;
+    internal static void PreviewTick()
+    {
+        if(BotNames.Count==0)return;
+        float now=Time.unscaledTime;if(now<nextPreview)return;nextPreview=now+0.5f;
+        try
+        {
+            GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GameMode.GameModeService>(out var gm,false);
+            var st=gm?._networkRoomService?.State?.Status;
+            if(st==null||st==Il2CppNetworkCommon.Enums.RoomStatus.InProcess)return;
+            int done=0;
+            foreach(var sv in UnityEngine.Object.FindObjectsOfType<LobbySlotView>())
+            {
+                if(sv==null||sv.Status!=LobbySlotStatus.OccupiedByBot)continue;
+                var txt=sv.EmptySlot?._botName; var n=BotName(sv.TeamSide.ToString(),sv.Index,null);
+                if(txt!=null&&n!=null){if(txt.text!=n)txt.text=n;done++;}
+            }
+            string how="slot cards";
+            if(done==0)
+            {
+                how="bot blocks";
+                foreach(var side in new[]{TeamSide.Alpha,TeamSide.Bravo})
+                {
+                    var names=BotNames.Where(kv=>kv.Key.StartsWith(side+"|")).OrderBy(kv=>int.Parse(kv.Key.Split('|')[1])).Select(kv=>kv.Value).ToList();
+                    var cards=UnityEngine.Object.FindObjectsOfType<TeamPanelEmptySlot>().Where(e=>e!=null&&e._teamSide==side&&e._botBlock!=null&&e._botBlock.activeInHierarchy&&e._botName!=null)
+                        .OrderBy(e=>-e.transform.position.y).ToList();   // top to bottom = slot order on screen
+                    for(int i=0;i<cards.Count&&i<names.Count;i++){if(cards[i]._botName.text!=names[i])cards[i]._botName.text=names[i];done++;}
+                }
+            }
+            if(done>0&&previewLogs++<2)Say($"battle start screen: {done} bot names written ({how}, room status {st})");
+        }
+        catch(Exception e){Err("preview names",e);}
     }
     // writes the names onto the lobby's bot cards (the card's own name text is the bot block of the empty-slot view); the card list is
     // refreshed twice a second, the text only when it differs, so no flicker and no scene search per frame
