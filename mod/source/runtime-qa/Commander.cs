@@ -66,7 +66,7 @@ internal static class Commander
         public readonly HashSet<int> Infantry = new(), StaticRadar = new(); public bool PendingInfantry, PendingCarried, PendingStaticRadar;
         public readonly HashSet<int> SeadPlanes = new(), StrikePlanes = new(), RadarDry = new(), GunPlanes = new(); public bool PendingSead, PendingStrike, PendingGun, PendingCover; public bool? PendingGround, PendingAir; public readonly HashSet<int> CoverPlanes = new(), CoverHelis = new(); public int PendingSwap; public string PendingCardName = ""; public float LastSupplyBuy = -999f;
         public readonly Dictionary<int, int> SupplyTo = new(); public readonly Dictionary<int, float> AmmoFull = new(); public float RearNeed, OnHand; public string DefendWhy = ""; public float BattleAt = -1f; public int SeadBought; public List<Card> NextExtra; public Card NextExtraFor; public readonly Dictionary<int, float> CarrierHp = new(); public readonly HashSet<int> TruckLoaded = new(); public float NextUnloadCheck;
-        public Vector3 Depot, DepotAim, EnemySpawn; public bool DepotSet; public float DepotKg, PendingRange; public readonly Dictionary<int, (int t, float at, int stage, Vector3 goal)> Pickup = new(); public readonly Dictionary<int, float> PickupFollow = new(); public readonly Dictionary<int, float> Range = new(); public readonly Dictionary<int, float> DroppedAt = new(), MaxHp = new(), Retreating = new(), SmokeAt = new(), SprintAt = new();
+        public Vector3 Depot, DepotAim, EnemySpawn; public bool DepotSet; public float DepotKg, PendingRange; public readonly Dictionary<int, (int t, float at, int stage, Vector3 goal)> Pickup = new(); public readonly Dictionary<int, float> PickupFollow = new(); public readonly Dictionary<int, int> HomeT = new(); public readonly Dictionary<int, float> PullBack = new(); public readonly Dictionary<int, float> Range = new(); public readonly Dictionary<int, float> DroppedAt = new(), MaxHp = new(), Retreating = new(), SmokeAt = new(), SprintAt = new();
         public readonly HashSet<int> CargoTrucks = new(); public bool PendingCargoT; public readonly Dictionary<int, (int zone, Vector3 at)> Cover = new();
         // transports carrying this bot's riders: where they drop them (zone point or armour group), how near, and when unload was last ordered
         public readonly Dictionary<int, (Vector3 at, float range)> DropAt = new(); public readonly Dictionary<int, float> UnloadAt = new(); public int Unloads, RadarOns;
@@ -411,6 +411,7 @@ internal static class Commander
                     }
                 }
                 if (b.PendingCargoT) foreach (var u in got) if (!b.Infantry.Contains(u)) b.CargoTrucks.Add(u);   // a cargo truck used as a transport
+                if (b.PendingCarried) { int ht = 0; foreach (var u in got) if (!b.Infantry.Contains(u)) { ht = u; break; } if (ht != 0) foreach (var u in got) if (b.Infantry.Contains(u)) b.HomeT[u] = ht; }   // each squad's own transport (re-board)
                 foreach (var u in got) { b.Value[u] = b.PendingCost / (float)got.Count; if (tf.Riders.Contains(u)) { b.Units[u] = Role.Inf; continue; } b.Units[u] = b.PendingRole; tf.Units.Add(u); }
                 if (b.PendingSwap > 0 && swapLogs < 10)
                     foreach (var u in got) { try { if (bus.Gameplay.GetUnitInfo.Invoke(u, out string made, out _)) { swapLogs++; Log($"bot {b.Uid}: unit-swap {b.PendingCardName} -> unit {b.PendingSwap} requested; the game made '{made}'"); } } catch (Exception e) { Err("swap check", e); } }
@@ -419,7 +420,7 @@ internal static class Commander
         }
         foreach (var u in b.Units.Keys.ToList()) if (!live.Contains(u))
             {   // lost or sold (FaTally counts the loss)
-                b.Units.Remove(u); b.Value.Remove(u); b.Infantry.Remove(u); b.StaticRadar.Remove(u); b.DropAt.Remove(u); b.UnloadAt.Remove(u); b.SeadPlanes.Remove(u); b.StrikePlanes.Remove(u); b.GunPlanes.Remove(u); b.CoverPlanes.Remove(u); b.CoverHelis.Remove(u); PlaneGround.Remove(u); PlaneAir.Remove(u); b.SupplyTo.Remove(u); b.AmmoFull.Remove(u); b.CarrierHp.Remove(u); b.TruckLoaded.Remove(u); b.DroppedAt.Remove(u); b.MaxHp.Remove(u); b.Retreating.Remove(u); b.Range.Remove(u); b.SmokeAt.Remove(u); b.SprintAt.Remove(u); b.CargoTrucks.Remove(u); b.Cover.Remove(u); b.RadarDry.Remove(u); b.PickupFollow.Remove(u);
+                b.Units.Remove(u); b.Value.Remove(u); b.Infantry.Remove(u); b.StaticRadar.Remove(u); b.DropAt.Remove(u); b.UnloadAt.Remove(u); b.SeadPlanes.Remove(u); b.StrikePlanes.Remove(u); b.GunPlanes.Remove(u); b.CoverPlanes.Remove(u); b.CoverHelis.Remove(u); PlaneGround.Remove(u); PlaneAir.Remove(u); b.SupplyTo.Remove(u); b.AmmoFull.Remove(u); b.CarrierHp.Remove(u); b.TruckLoaded.Remove(u); b.DroppedAt.Remove(u); b.MaxHp.Remove(u); b.Retreating.Remove(u); b.Range.Remove(u); b.SmokeAt.Remove(u); b.SprintAt.Remove(u); b.CargoTrucks.Remove(u); b.Cover.Remove(u); b.RadarDry.Remove(u); b.PickupFollow.Remove(u); b.HomeT.Remove(u); b.PullBack.Remove(u);
             }
         foreach (var tf in b.Forces) tf.Units.RemoveAll(u => !b.Units.ContainsKey(u));
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.AirAssault && f.Units.Count == 0).ToList())
@@ -658,13 +659,18 @@ internal static class Commander
     // AI way (BrokenArrowAI: explicit unload 180-700 m from the target): when it is within the drop range or its drive finishes. Once out,
     // the riders get the capture order like the rest of the task force. An unload is re-ordered at most every 20 s while riders stay aboard.
     const float DropRange = 450f, AtDropRange = 650f;
-    static int dropLogs;
-    static void Ride(EcsEventBus bus, Bot b, List<int> carriers, Vector3 at, float range)
+    static int dropLogs, reboardLogs;
+    // Vanilla group order (Lateralus 19 Dec: "Lets take these"): the Kadaga Skirmish assault groups move transport and infantry as one group
+    // with TransportBehavior LoadInTransport and DuringRide UnloadWhenEngaged, so the riders get out by themselves when the group is engaged
+    // and get back in for the group's next move. The transports and their riders get that one order; the commander's own unload rules
+    // (drop range, damage, an enemy weapon in range aiming) still order the unload as before.
+    static void Ride(EcsEventBus bus, Bot b, List<int> carriers, Vector3 at, float range, List<int> riders = null)
     {
         if (carriers.Count == 0) return;
         foreach (var c in carriers) b.DropAt[c] = (at, range);
+        var units = new List<int>(carriers); if (riders != null) units.AddRange(riders.Where(r => !units.Contains(r)));
         bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
-            TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 60f, LimitSpeed = false, UnitList = Ints(carriers), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9107 });
+            TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.UnloadWhenEngaged, ErrorRadius = 60f, LimitSpeed = false, UnitList = Ints(units), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9107 });
     }
     static void Unloads(EcsEventBus bus, Bot b, float now, HashSet<int> arrived = null)
     {
@@ -974,13 +980,31 @@ internal static class Commander
             // Everything not riding (vehicles, empty transports, infantry on foot) gets the capture order (vanilla captureObj: 600 m); loaded
             // transports drive to a point in the zone and unload within 450 m of it.
             // infantry on foot moves through cover (CoverRoute); vehicles and empty transports get the capture order
-            var feet = free.Where(u => b.Infantry.Contains(u) && !b.Retreating.ContainsKey(u)).ToList(); var rest = free.Where(u => !b.Infantry.Contains(u)).ToList();
+            var feet = free.Where(u => b.Infantry.Contains(u) && !b.Retreating.ContainsKey(u) && !b.Pickup.ContainsKey(u)).ToList(); var rest = free.Where(u => !b.Infantry.Contains(u)).ToList();
+            // re-board (vanilla LoadInTransport): squads on foot more than 800 from the new zone whose own transport (the one they were bought
+            // with) is alive, empty and within 800 of them ride it there; the rest walk through cover
+            var reboard = new Dictionary<int, List<int>>();
+            foreach (var u in feet.ToList())
+            {
+                if (!b.HomeT.TryGetValue(u, out int ht) || !b.Units.ContainsKey(ht) || b.DropAt.ContainsKey(ht) || b.Retreating.ContainsKey(ht) || aboard.ContainsValue(ht) || b.Pickup.Values.Any(v => v.t == ht)) continue;
+                Vector3 pu, pt; try { pu = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); pt = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { ht }), true); } catch { continue; }
+                if (pu == Vector3.zero || pt == Vector3.zero || Vector3.Distance(pu, pt) > 800f || Vector3.Distance(pu, target.transform.position) <= 800f) continue;
+                if (!reboard.TryGetValue(ht, out var l)) reboard[ht] = l = new List<int>(); l.Add(u); feet.Remove(u);
+            }
+            foreach (var kv in reboard)
+            {
+                rest.Remove(kv.Key); if (!tf.Units.Contains(kv.Key)) tf.Units.Add(kv.Key);
+                bool ez = target.CapturedBy != null && target.CapturedBy.UID != b.TeamUid;
+                Ride(bus, b, new List<int> { kv.Key }, target.transform.position + new Vector3(rng.Next(-60, 60), 0, rng.Next(-60, 60)), ez ? AtDropRange : DropRange, kv.Value);
+                foreach (var u in kv.Value) b.Cover.Remove(u);
+                if (reboardLogs++ < 10) Log($"bot {b.Uid}: {kv.Value.Count} squad(s) re-board transport {kv.Key} for zone {target.Data.HUDText}");
+            }
             if (rest.Count > 0)
                 bus.Commands.CaptureObjective.Invoke(new CaptureZoneData { ObjectiveZoneUID = tf.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
                     UnitList = Ints(rest), AggressiveRadius = new AggressiveRadiusData(600, 600, 0) });
             foreach (var u in feet) CoverRoute(bus, b, u, tf.Zone, target.transform.position, now);
             bool enemyZone = target.CapturedBy != null && target.CapturedBy.UID != b.TeamUid;   // held by the enemy: get out earlier (dev.17: riders died aboard)
-            Ride(bus, b, carriers, target.transform.position + new Vector3(rng.Next(-60, 60), 0, rng.Next(-60, 60)), enemyZone ? AtDropRange : DropRange);
+            Ride(bus, b, carriers, target.transform.position + new Vector3(rng.Next(-60, 60), 0, rng.Next(-60, 60)), enemyZone ? AtDropRange : DropRange, riding);
             if (b.Orders++ < 6) Log($"bot {b.Uid}: {tf.Units.Count} units -> zone {target.Data.HUDText} ({(owned ? "defend" : "take")})");
         }
         var front = line.Count > 0 ? zones.FirstOrDefault(z => z.Data != null && z.Data.UID == line[0].Zone) : null;
@@ -1011,7 +1035,7 @@ internal static class Commander
         }
         SupplyRun(bus, b, b.Depot, now);
         Pickups(bus, b, zones, now);
-        Retreats(bus, b, now);
+        Retreats(bus, b, now, zones);
         // Artillery and AA parks (Lateralus 19 Dec: "They should not park on supply dumps that are close to the front. The distance from the
         // front they should favor should be their base range against high altitude, with some wiggle room. They should also try to sit at
         // least 300m away from tall buildings so their LoS isn't blocked"): each AA group parks 75-90 % of its longest range against
@@ -1301,9 +1325,15 @@ internal static class Commander
         for (int i = 1; i <= n; i++) { var q = Vector3.Lerp(p, goal, i / (float)(n + 1)); points.Add(FindCover(q, 70f, taken, out var c1, out _, true) ? c1 : q); }
         bool tall = b.Units.TryGetValue(u, out var role) && role is Role.AT or Role.Recon;   // infantry ATGM / recon: tall buildings
         var end = FindCover(goal, 200f, taken, out var c2, out string kind, true, tall: tall) ? c2 : goal; points.Add(end);
+        // into the building (Lateralus 19 Dec: "I don't think the AI is able to put infantry in buildings"): the vanilla Skirmish infantry move
+        // ends with AtDestination UnloadAndEnterRandomBuildings; the game's move system then runs its enter-building stage
+        // (MoveComplexSystem.EnterBuildingStage -> BuildingService.TryAddEnterBuildingCommand). A route that ends on a building cell asks for
+        // UnloadAndEnterSingleBuilding on its last point, so the squad goes into the building it was sent to.
+        bool intoBuilding = kind.Contains("building");
         for (int i = 0; i < points.Count; i++)
             bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = points[i], PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, Queue = i > 0,
-                UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(300, 300, 0), GroupName = "" });
+                UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(300, 300, 0), GroupName = "",
+                AtDestination = intoBuilding && i == points.Count - 1 ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
         b.Cover[u] = (zone, end);
         if (coverLogs++ < 10) Log($"bot {b.Uid}: squad {u} -> zone through {points.Count} cover point(s){(wet ? " (water on the way: no waypoints)" : "")}, ends in {(kind == "" ? "the open" : kind)}");
         if (dist > 300f && !Groups(b).Any(g => Vector3.Distance(g.at, p) < 800f) && !(b.SprintAt.TryGetValue(u, out var st) && now - st < 40f))
@@ -1321,7 +1351,8 @@ internal static class Commander
             Vector3 p; try { p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { continue; }
             if (p == Vector3.zero || !FindCover(p, 120f, new HashSet<long>(), out var spot, out string kind, true) || Vector3.Distance(p, spot) < 15f) continue;
             bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, Queue = false,
-                UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(300, 300, 0), GroupName = "" });
+                UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(300, 300, 0), GroupName = "",
+                AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
             try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }
             b.Cover[u] = (-1, spot);   // the dash replaces the route; the next order pass (within 90 s) routes the squad on to its zone again
             if (abilityLogs++ < 10) Log($"bot {b.Uid}: squad {u} under fire ({aimedAt[u]}): sprints into {kind} {Vector3.Distance(p, spot):0} m away");
@@ -1411,7 +1442,7 @@ internal static class Commander
     // helicopter under 35 % of the highest health it has had leaves its task force and drives to the supply depot (resupply and repair
     // happen there); it rejoins as a new task force at 90 % health or after 4 min. First lines logged.
     static int retreatLogs;
-    static void Retreats(EcsEventBus bus, Bot b, float now)
+    static void Retreats(EcsEventBus bus, Bot b, float now, ObjectiveZoneScript[] zones)
     {
         foreach (var kv in b.Units.ToList())
         {
@@ -1430,6 +1461,34 @@ internal static class Commander
                     if (retreatLogs++ < 12) Log($"bot {b.Uid}: unit {u} back in action ({hp / max:P0} health)");
                 }
                 continue;
+            }
+            // transport pull-back (Lateralus 19 Dec: "Lets take these"; vanilla Kadaga A#Assault: group health <= a random 40-70 % -> smoke,
+            // aggressive radius 0 for 20 s and a plain move to the nearest zone its team holds, then back to the attack): a transport (a vehicle
+            // with seats) between 35 % and that roll pops smoke and pulls back, at most once a minute; below 35 % it goes to the depot as below
+            if (!inf && seatsOf.ContainsKey(u) && role is not (Role.Arty or Role.AA))
+            {
+                if (b.PullBack.TryGetValue(u, out float pb))
+                {
+                    if (now - pb >= 20f && pb > 0f)
+                    {
+                        b.PullBack[u] = -now; var tf = new TaskForce { Kind = role, StageAt = now }; tf.Units.Add(u); b.Forces.Add(tf);   // negative = rejoined at that time
+                        if (retreatLogs++ < 12) Log($"bot {b.Uid}: transport {u} back to the attack after its 20 s pull-back");
+                    }
+                    if (pb > 0f || now + pb < 60f) { if (pb > 0f) continue; }
+                    else b.PullBack.Remove(u);
+                }
+                if (hp >= 0.35f * max && hp <= (0.40f + (float)rng.NextDouble() * 0.30f) * max && !b.PullBack.ContainsKey(u))
+                {
+                    b.PullBack[u] = now; foreach (var f in b.Forces) f.Units.Remove(u);
+                    Vector3 p = Vector3.zero; try { p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { }
+                    var own = zones?.Where(z => z != null && z.Data != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid).OrderBy(z => Vector3.Distance(z.transform.position, p)).FirstOrDefault();
+                    var to = own != null ? own.transform.position : b.Depot;
+                    try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Smoke, true, true); } catch (Exception e) { Err("pull-back smoke", e); }
+                    bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Retaliate,
+                        TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.UnloadWhenEngaged, ErrorRadius = 500f, LimitSpeed = true, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9112 });
+                    if (retreatLogs++ < 12) Log($"bot {b.Uid}: transport {u} ({role}) at {hp / max:P0} health: smoke, pulls back 20 s to {(own != null ? "zone " + own.Data.HUDText : "the depot")}");
+                    continue;
+                }
             }
             if (hp >= (inf ? 0.4f : 0.35f) * max) continue;
             b.Retreating[u] = now; foreach (var f in b.Forces) f.Units.Remove(u);
