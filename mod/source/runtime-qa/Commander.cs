@@ -501,6 +501,47 @@ internal static class Commander
     // plane fuel, 0..1 (FuelComponent CurrentFuel / MaxFuel; dev.19 test: the script fuel query GetUnitsFuel never fell, so no bot plane was ever
     // sent home for fuel and 14 ran dry in one match)
     static int outOfRangeLogs;
+    // Contacts (Lateralus 19 Dec: "just relying on zones seems insufficient to me"): what each side's units are fighting, from live combat
+    // state, every 2 s: every enemy unit a weapon of that side is targeting (its units see it), and every enemy shooter aiming at one of that
+    // side's units from within its round's range. Kept per 150-unit map cell for 60 s. Threats() adds them to the contested zones and the
+    // engine's groups (empty most of the time in dev.20).
+    static readonly Dictionary<string, Dictionary<long, (Vector3 at, float t)>> contacts = new(); static float contactAt; static bool contactBroken; static int contactLogs;
+    static void AddContact(string side, Vector3 at, float now)
+    {
+        if (!contacts.TryGetValue(side, out var d)) contacts[side] = d = new();
+        long k = ((long)Mathf.RoundToInt(at.x / 150f) << 32) ^ (uint)Mathf.RoundToInt(at.z / 150f); d[k] = (at, now);
+    }
+    static void Contacts(Dictionary<long, Il2CppDefaultEcs.Entity> entOf, float now)
+    {
+        if (contactBroken || weaponSet == null || now - contactAt < 2f) return; contactAt = now;
+        try
+        {
+            var wl = weaponSet._entities; int wn = Math.Min(weaponSet.Count, wl?.Length ?? 0); int added = 0;
+            for (int i = 0; i < wn; i++)
+            {
+                var we = wl[i]; if (!we.IsAlive || !we.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.TargetComponent>()) continue;
+                long tk = NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.TargetComponent, long>(we, "Target"); if (tk == 0 || !entOf.TryGetValue(tk, out var te)) continue;
+                var wc = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.WeaponComponent>(we); if (wc == null) continue;
+                var su = wc.GetUnitEntity(); if (!su.IsAlive || !su.Has<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>() || !te.Has<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>()) continue;
+                var suc = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su); var tuc = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(te);
+                // ground fighting only: aircraft, helicopters and missiles as shooter or target would mark the sky over the bot's own rear
+                bool Air(Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent uc) { var ty = (int)(uc?.UnitData?.Type ?? 0); return (ty & (8 | 16 | 128 | 256 | 512)) != 0; }
+                if (Air(suc) || Air(tuc)) continue;
+                var so = suc?.Owner?.TryCast<Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo>();
+                var to = tuc?.Owner?.TryCast<Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo>();
+                if (so == null || to == null || so.TeamSide == to.TeamSide) continue;
+                var sp = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(su, "Position");
+                var tp = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(te, "Position");
+                AddContact(so.TeamSide.ToString(), tp, now); added++;   // the shooter's side sees the target
+                var am = wc.SelectedAmmunition; float range = am == null ? 0f : am.GroundRange > 0f ? am.GroundRange : Math.Max(am.LowAltRange, am.HighAltRange);
+                if (range > 0f && Vector3.Distance(sp, tp) <= range && NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.TargetComponent, bool>(we, "CanAim"))
+                    AddContact(to.TeamSide.ToString(), sp, now);        // the target's side is being engaged from there
+            }
+            foreach (var d in contacts.Values) foreach (var k in d.Where(kv => now - kv.Value.t > 60f).Select(kv => kv.Key).ToList()) d.Remove(k);
+            if (contactLogs++ < 6 || contactLogs % 150 == 0) Log($"contacts: {added} targeted enemy units this pass; cells held: {string.Join(", ", contacts.Select(c => c.Key + " " + c.Value.Count))}");
+        }
+        catch (Exception e) { contactBroken = true; Log("contact reader off (threats use zones and engine groups only): " + (e.InnerException ?? e).Message); }
+    }
     static readonly Dictionary<int, float> fuelRatio = new(), fuelRed = new(); static bool fuelBroken; static int fuelLogs;
     static readonly Dictionary<int, float> cargoKg = new();
     static readonly Dictionary<int, int> seatsOf = new(), unitIdOf = new();   // bot units: infantry seats (UnitData.InfantrySlots), unit id   // cargo truck UID -> supply aboard (SupplyCargoComponent.CurrentWeight)
@@ -568,6 +609,7 @@ internal static class Commander
             // now (CanAim) and is aiming or has aimed (AimingComponent / AimedComponent), and whose unit is within the round's range (measured). Any weapon (Lateralus 19 Dec:
             // "it shouldn't just be tank guns/atgm, it should be for any weapon").
             var footInf = new HashSet<int>(); foreach (var bb in bots) foreach (var u in bb.Infantry) if (!aboard.ContainsKey(u)) footInf.Add(u);   // smoke: squads on foot too
+            Contacts(entOf, now);
             if (weaponSet != null && !aimBroken && (aboard.Count > 0 || footInf.Count > 0))
             {
                 try
@@ -1804,6 +1846,8 @@ internal static class Commander
     static List<Vector3> Threats(Bot b)
     {
         var l = EnemyGroups(b);
+        float tnow = Time.unscaledTime;
+        if (contacts.TryGetValue(b.Side, out var cd)) foreach (var c in cd.Values) if (tnow - c.t <= 60f) l.Add(c.at);
         if (lastZones != null)
             foreach (var z in lastZones)
             {
