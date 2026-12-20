@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.15-dev.19",
+  "version": "0.9.15-dev.20",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.15-dev.19: 0.9.15-dev.18 plus the vs AI Commander cover, sprint, smoke, transport, supply depot, AA park and vanilla artillery rules, and live-log fixes; ROC and TEST units (dev only). Needs Freedom Arrow — Models and Music 0.2.180.",
+  "description": "Freedom Arrow 0.9.15-dev.20: 0.9.15-dev.19 plus vs AI Commander plane fuel, bombing runs, front line, pickups, buildings and transport rules, and bot names on the battle start screen; ROC and TEST units (dev only). Needs Freedom Arrow — Models and Music 0.2.180.",
   "repo": "Cole-Graham/freedom-arrow"
 }
