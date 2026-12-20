@@ -6,7 +6,9 @@ CARDS = ['ROC Tien Kung III', 'ROC Kung Feng VI', 'ROC Land Sword II', 'ROC Hsiu
 # Shawn1989 6 Dec 16:3x (#roc): "Select the V2 model for Land Sword II, dump the previous version" / "Select the v2 model for HF-III, hide the original
 # version": those two cards show the v2 model themselves (roc-models.json), so their v2 copies get no deck card. The unit rows stay, so every later
 # ROC unit keeps its ID (Marine Frogmen Fire Support 5073 is pinned by FAModels body rules).
-NO_CARD = {'ROC Land Sword II', 'ROC Hsiung Feng IIE'}
+# Osama 20 Dec 2026 03:3x (blue dragons thread): "For ROC, we want to use the V2 of the Tien Kung III and Kung Feng VI": the same for these two,
+# so no v2 copy has a deck card any more.
+NO_CARD = {'ROC Land Sword II', 'ROC Hsiung Feng IIE', 'ROC Tien Kung III', 'ROC Kung Feng VI'}
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
 
 

@@ -203,7 +203,8 @@ for f in _v2f:shutil.copy(f,S)
 _rm=json.load(open(H+"/stage/roc-models.json"))
 # Shawn1989 6 Dec 16:3x (#roc): "Select the V2 model for Land Sword II, dump the previous version" / "Select the v2 model for HF-III, hide the
 # original version": these two cards show the v2 model in the Arsenal and have no separate v2 card (tools/roc/v2_cards_1204.py). Battle models unchanged.
-V2_MAIN={'lsw2','hf2e'}
+# Osama 20 Dec 2026 03:3x (blue dragons thread): "For ROC, we want to use the V2 of the Tien Kung III and Kung Feng VI": the same for these two.
+V2_MAIN={'lsw2','hf2e','tk3','kf6'}
 for s,card in {"tk3v2":"ROC Tien Kung III v2","kf6v2":"ROC Kung Feng VI v2","lsw2v2":"ROC Land Sword II v2","hf2ev2":"ROC Hsiung Feng IIE v2"}.items():
     b=s[:-2]
     if b in V2_MAIN:_rm[CARD[b]]['file']=f"m_roc_{s}_static.fam";_rm.pop(card,None)

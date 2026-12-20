@@ -963,9 +963,6 @@ FA_USRU_rochsiungfengiie	hub0/_deathState/0/_data[0]/Data[1]/Vfx	VFX_Explosion_M
 FA_USRU_rockungfengvi	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
 FA_USRU_rockungfengvi	hub0/_deathState/0/_data[0]/Data[1]/Vfx	VFX_Unit_Death_WHEEL_VEH_New1
 FA_USRU_rockungfengvi	hub0/_deathState/1/DeathVFXs[0]	Burn_Turret_Fly
-FA_USRU_rockungfengviv2	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
-FA_USRU_rockungfengviv2	hub0/_deathState/0/_data[0]/Data[1]/Vfx	VFX_Unit_Death_WHEEL_VEH_New1
-FA_USRU_rockungfengviv2	hub0/_deathState/1/DeathVFXs[0]	Burn_Turret_Fly
 FA_USRU_roclandswordii	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
 FA_USRU_roclandswordii	hub0/_deathState/0/_data[0]/Data[1]/Vfx	VFX_Unit_Death_WHEEL_VEH_New1
 FA_USRU_rocm110a2	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
@@ -992,8 +989,6 @@ FA_USRU_rocthunderbolt2000	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOK
 FA_USRU_rocthunderbolt2000	hub0/_deathState/0/_data[0]/Data[1]/Vfx	Ground_Unit_Death
 FA_USRU_roctienkungiii	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
 FA_USRU_roctienkungiii	hub0/_deathState/0/_data[0]/Data[1]/Vfx	VFX_Explosion_MediumPlus_500kg_HE_1
-FA_USRU_roctienkungiiiv2	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
-FA_USRU_roctienkungiiiv2	hub0/_deathState/0/_data[0]/Data[1]/Vfx	VFX_Explosion_MediumPlus_500kg_HE_1
 FA_USRU_rocuh60m	hub0/_preDeathState/3/_data[0]/Data[0]/Vfx	VFX_BurnSmokeHeli
 FA_USRU_rocuh60m	hub0/_preDeathState/3/_data[0]/Data[1]/Vfx	VFX_BurnSmokeHeli_1
 FA_USRU_rocuh60m	hub0/_deathState/0/_data[0]/Data[0]/Vfx	New_Explosion_Groung_Impact_Heli3

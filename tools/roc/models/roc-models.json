@@ -75,7 +75,7 @@
   "yaw": 180
  },
  "ROC Kung Feng VI": {
-  "file": "m_roc_kf6_static.fam",
+  "file": "m_roc_kf6v2_static.fam",
   "battle": "m_roc_kf6_lo_static.fam",
   "align": false,
   "lods": [
@@ -84,7 +84,7 @@
   ]
  },
  "ROC Tien Kung III": {
-  "file": "m_roc_tk3_static.fam",
+  "file": "m_roc_tk3v2_static.fam",
   "battle": "m_roc_tk3_lo_static.fam",
   "align": false,
   "lods": [
@@ -249,24 +249,6 @@
   "lods": [
    "m_roc_cm21_lo_static_l1.fam",
    "m_roc_cm21_lo_static_l2.fam"
-  ]
- },
- "ROC Tien Kung III v2": {
-  "file": "m_roc_tk3v2_static.fam",
-  "battle": "m_roc_tk3_lo_static.fam",
-  "align": false,
-  "lods": [
-   "m_roc_tk3_lo_static_l1.fam",
-   "m_roc_tk3_lo_static_l2.fam"
-  ]
- },
- "ROC Kung Feng VI v2": {
-  "file": "m_roc_kf6v2_static.fam",
-  "battle": "m_roc_kf6_lo_static.fam",
-  "align": false,
-  "lods": [
-   "m_roc_kf6_lo_static_l1.fam",
-   "m_roc_kf6_lo_static_l2.fam"
   ]
  },
  "ROC F-CK-1 A MLU": {
