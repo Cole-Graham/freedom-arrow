@@ -1,4 +1,4 @@
-Yongwu / M60A3 MLU turret finish, 20 Dec 2026: files to replace or add. Not applied: needs a yes from Osama or Lateralus.
+Yongwu / M60A3 MLU turret finish, 20 Dec 2026: files to replace or add. Approved by Lateralus 20 Dec 12:04 PST (#roc) within texture budgets; Arsenal turret set fitted by fit_turret.py.
 STAGE = work/build-inputs/roc-stage/UserData/FAModels   SOURCE = work/roc-20261125/<slug>   (bytes old -> new; battle sheets: top mip levels dropped in the stage)
 REPLACE m_roc_yongwu_lo_static.fam  STAGE 3198403 -> 3198403  SOURCE yongwu/ 3198403 -> 3198403
 REPLACE m_roc_yongwu_lo_static_l1.fam  STAGE 2343027 -> 2343027  SOURCE yongwu/ 2343027 -> 2343027
@@ -13,9 +13,9 @@ REPLACE m_roc_yongwu_static_tex1_n.fat  STAGE 5592428 -> 5592428  SOURCE yongwu/
 REPLACE m_roc_yongwu_static_tex2.fat  STAGE 1398124 -> 1398124  SOURCE yongwu/ 1398124 -> 1398124
 REPLACE m_roc_yongwu_static_tex2_mask.fat  STAGE 1398124 -> 1398124  SOURCE yongwu/ 1398124 -> 1398124
 REPLACE m_roc_yongwu_static_tex2_n.fat  STAGE 1398124 -> 1398124  SOURCE yongwu/ 1398124 -> 1398124
-REPLACE m_roc_yongwu_static_tex8.fat  STAGE 3145708 -> 3145708  SOURCE yongwu/ 3145708 -> 3145708
-ADD     m_roc_yongwu_static_tex8_mask.fat  STAGE 0 -> 3145708  SOURCE yongwu/ 0 -> 3145708
-ADD     m_roc_yongwu_static_tex8_n.fat  STAGE 0 -> 3145708  SOURCE yongwu/ 0 -> 3145708
+REPLACE m_roc_yongwu_static_tex8.fat  STAGE 3145708 -> 1769068  SOURCE yongwu/ 3145708 -> 1769068
+ADD     m_roc_yongwu_static_tex8_mask.fat  STAGE 0 -> 546028  SOURCE yongwu/ 0 -> 546028
+ADD     m_roc_yongwu_static_tex8_n.fat  STAGE 0 -> 786412  SOURCE yongwu/ 0 -> 786412
 REPLACE m_roc_yongwu_static_tex9.fat  STAGE 5592428 -> 5592428  SOURCE yongwu/ 5592428 -> 5592428
 REPLACE m_roc_yongwu_static_tex9_mask.fat  STAGE 5592428 -> 5592428  SOURCE yongwu/ 5592428 -> 5592428
 REPLACE m_roc_yongwu_static_tex9_n.fat  STAGE 5592428 -> 5592428  SOURCE yongwu/ 5592428 -> 5592428
@@ -36,9 +36,9 @@ REPLACE m_roc_yongwu2_static_tex0.fat  STAGE 1398108 -> 1398108  SOURCE yongwu2/
 REPLACE m_roc_yongwu2_static_tex0_mask.fat  STAGE 1398108 -> 1398108  SOURCE yongwu2/ 1398108 -> 1398108
 REPLACE m_roc_yongwu2_static_tex0_n.fat  STAGE 1398108 -> 1398108  SOURCE yongwu2/ 1398108 -> 1398108
 REPLACE m_roc_yongwu2_static_tex1.fat  STAGE 5592428 -> 5592428  SOURCE yongwu2/ 5592428 -> 5592428
-REPLACE m_roc_yongwu2_static_tex10.fat  STAGE 3145708 -> 3145708  SOURCE yongwu2/ 3145708 -> 3145708
-ADD     m_roc_yongwu2_static_tex10_mask.fat  STAGE 0 -> 3145708  SOURCE yongwu2/ 0 -> 3145708
-ADD     m_roc_yongwu2_static_tex10_n.fat  STAGE 0 -> 3145708  SOURCE yongwu2/ 0 -> 3145708
+REPLACE m_roc_yongwu2_static_tex10.fat  STAGE 3145708 -> 1769068  SOURCE yongwu2/ 3145708 -> 1769068
+ADD     m_roc_yongwu2_static_tex10_mask.fat  STAGE 0 -> 546028  SOURCE yongwu2/ 0 -> 546028
+ADD     m_roc_yongwu2_static_tex10_n.fat  STAGE 0 -> 786412  SOURCE yongwu2/ 0 -> 786412
 REPLACE m_roc_yongwu2_static_tex1_mask.fat  STAGE 5592428 -> 5592428  SOURCE yongwu2/ 5592428 -> 5592428
 REPLACE m_roc_yongwu2_static_tex1_n.fat  STAGE 5592428 -> 5592428  SOURCE yongwu2/ 5592428 -> 5592428
 REPLACE m_roc_yongwu2_static_tex2.fat  STAGE 1398124 -> 1398124  SOURCE yongwu2/ 1398124 -> 1398124

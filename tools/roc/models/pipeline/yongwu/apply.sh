@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Apply the Yongwu / M60A3 MLU turret finish. Run ONLY after a yes from Osama or Lateralus (it overwrites 62 staged and 62 source files).
+# Apply the Yongwu / M60A3 MLU turret finish (it overwrites 62 staged and 62 source files). Approved by Lateralus 20 Dec 2026 12:04 PST (#roc)
+# and run 20 Dec 12:10 PST. That yes covers these files only.
 # Old files are copied to backup-<time>/ first. Revert: cp -a backup-<time>/stage/. $ST/ ; cp -a backup-<time>/src/<slug>/. $R/<slug>/ ; and
 # delete the 4 added m_roc_yongwu*_static_tex{8,10}_{n,mask}.fat files in both places.
 set -euo pipefail

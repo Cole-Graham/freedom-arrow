@@ -39,7 +39,7 @@ Then Tim Gery 11 Dec 09:5x: "Revert to the previous version and provide me with 
 the models are `yw_v15` / `ywv2_v2` again (turret 95 %, 0.2 m rearward), LENGTH 9.723 (`finish_one.sh yongwu 9.723 91000 53000`,
 `finish_one.sh yongwu2 9.723 91000 53000`, merge_fams.py, stage_roc.py). Three-views tv15_yw / tv15_ywv2: 9.58 x 3.65 x 4.01 m.
 
-## Turret finish, both versions (Tim Gery 20 Dec 2026 04:4x-05:3x) - PREPARED, NOT STAGED
+## Turret finish, both versions (Tim Gery 20 Dec 2026 04:4x-05:3x) - STAGED 20 Dec 12:10 PST, not built
 
 "The turret on the Yongwu modification and the turret on the M60A3 MLU do not match the hull in terms of rendering ... For the style, please refer
 to the turret on the Cheetah 105"; then, on the Yongwu's front filler block: "I want to apply the same rendering to this piece of armor as well",
@@ -58,8 +58,23 @@ Recipe (work/yongwu-turret-1220, rigging-prep venv, Blender 5.2.3 for labels.py)
 3. `OLD=... PRE=src_ block_island.py`: an island for the block top on the Yongwu turret sheet (plate texels, bevelled edge as on the Cheetah).
 4. `block_uv.py STAGE fam_yongwu`: block top -> island, block walls and sight housing -> clean plate areas, block-top normals = the plate beside it.
 5. `mkstage.py`: final/src/<slug> (for roc-20261125/<slug>) and final/stage (battle sheets with the mip levels stage_roc.py drops).
-6. `apply.sh` copies both with a backup. It overwrites 62 staged and 62 source files and adds 4 (`turret-finish-files.txt`), so it needs a yes
-   from Osama or Lateralus first. Then a Models & music build. `preview_prep.py` decodes a model's sheets for the preview renders.
+6. `fit_turret.py` (after a copy of final/ to final-full/): the Arsenal turret set at colour 1152, normal 768, mask 640.
+7. `apply.sh` copies both with a backup. It overwrites 62 staged and 62 source files and adds 4 (`turret-finish-files.txt`). Then a Models &
+   music build. `preview_prep.py` decodes a model's sheets for the preview renders.
+
+Approval and checks (Lateralus 20 Dec 12:04 PST #roc: "Approved as long as its within normal texture budgets and performance checks"):
+- Battle textures: no file added, every file the same size. Each turret's own battle sheets are 3.958 MiB against the 4.0 MiB (+2 %) budget
+  in stage_roc.py (calculated with its rule on the new files).
+- Meshes (read from the .fam files): the same triangles and pieces before and after in all 4 Yongwu levels (89,013 / 50,487 / 33,411 / 26,575
+  triangles, 14 pieces; M60A3 MLU .fam files are not changed: 13 pieces). perf_gate.py does not check .fam models.
+- Arsenal textures: the finish adds a normal map and a mask to the Arsenal turret sheet. At 1536 px each that is +6.3 MB per Arsenal model, on
+  models that already are above the 1.5x-vanilla Arsenal rule (all sheets a model draws, colour + normal: Yongwu 61.1 Mpx, M60A3 MLU 69.5 Mpx,
+  rule 9.4 Mpx; this is the state since the 2 Dec ROC quality pass, the M60A3 hull sheets included). So `fit_turret.py` sizes the set to add
+  nothing: 3,101,508 bytes against the old 3,145,708-byte colour sheet (-44,200 bytes per model). Preview against the 1536 set: mean
+  difference 0.38 / 0.45 of 255 (post5.jpg). The 1536 set is kept in work/yongwu-turret-1220/final-full/ and needs a yes for its weight.
+- Applied 20 Dec 12:10 PST with the model-stage lock held: backup work/yongwu-turret-1220/backup-20261220-121022/ (62 stage + 62 source
+  files), 66 + 66 files compared equal after the copy. Not built, not seen in game.
+- Open, not part of this change: the Arsenal texture weight of the ROC quality-pass models against the 1.5x rule (Lateralus or Osama).
 
 ## Document change log
 
@@ -69,3 +84,4 @@ Recipe (work/yongwu-turret-1220, rigging-prep venv, Blender 5.2.3 for labels.py)
 - 2026-12-11 09:5x PST (America/Los_Angeles): turret 0.1 m forward on both versions (net 0.1 m rearward); three-view sheets.
 - 2026-12-11 09:5x PST (America/Los_Angeles): reverted the 0.1 m forward step (Tim Gery); models are turret 95 %, 0.2 m rearward.
 - 2026-12-20 05:4x PST (America/Los_Angeles): turret finish recipe for both versions (prepared, not staged).
+- 2026-12-20 12:1x PST (America/Los_Angeles): turret finish staged after Lateralus's approval; Arsenal turret set fitted to add no weight (fit_turret.py).
