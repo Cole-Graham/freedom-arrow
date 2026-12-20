@@ -10,16 +10,17 @@ namespace FaAudio;
 // Now every FA clip plays on the game's own FMOD core system, inside the game's own bus (voice lines in the Voice commands bus,
 // music in the Music bus), the way AlertSounds already plays the alarms. One file, compiled into both the runtime and FA Music.
 //
-// The game's sliders are FMOD global parameters (AudioSettings.VOLUME_*). Whether the mixer applies them to the bus or to each
-// event is not proven, so Scale() measures it at each play: the bus's audibility against the slider. Bus follows the slider ->
-// our channel plays at its base level; it does not -> we scale by the slider ourselves, as before. Both cases are logged.
+// The game's sliders are FMOD global parameters (AudioSettings.VOLUME_*), written as decibels (Param). The game's buses apply their
+// slider and Master themselves, times a fixed mix level (Scale): our channel plays at its base level, raised by that mix level, so
+// the loudness is base level x slider x Master, as it was on our own FMOD system (FA Music 1.5.8 and earlier).
 internal static class GameAudio
 {
     public const string VoiceBus = "bus:/Volume_Voice_Commands/BA_Commands", MusicBus = "bus:/Volume_Music/BA_Music";
     public static string Tag = "FA_AUDIO";
     static readonly Dictionary<string, IntPtr> groups = new();
     static readonly Dictionary<string, float> nextTry = new();
-    static readonly Dictionary<string, bool> follows = new();
+    static readonly Dictionary<string, float> mix = new();
+    static readonly Dictionary<string, int> mixLogs = new();
     static int warned, plays;
 
     static GameAudio()
@@ -95,25 +96,39 @@ internal static class GameAudio
 
     public static bool IsPlaying(IntPtr channel) => channel != IntPtr.Zero && FMOD_Channel_IsPlaying(channel, out int p) == 0 && p != 0;
 
+    // Osama 20 Dec 2026 (thread 1567745029781454889, "push the music fix"). On the master output (no bus) we apply the slider. Inside
+    // a game bus the bus already applies its slider and Master, times a fixed mix level: in the dev logs of 15-19 Dec the music bus
+    // measured 0.10 at Music 70% and 0.09 at 59-62% (Master 100%), the voice bus 0.02 at Voice 70% x Master 16%, so about 0.145 on
+    // both. FA Music 1.5.9 compared the bus level with the slider itself, never found them equal, applied the slider a second time
+    // and left the mix level in: music about 20 dB quieter than on 1.5.8. Now the mix level is measured (bus level / slider, the
+    // highest seen, so a moment of ducking does not count) and our channel is raised by it: loudness = base level x slider x Master
+    // as before, and the game's mute, pause, ducking and device changes still reach our sound through the bus.
     static float Scale(string bus, IntPtr g, float slider)
     {
         if (g == IntPtr.Zero || FMOD_ChannelGroup_GetAudibility(g, out float a) != 0) return slider;
-        bool f = Math.Abs(a - slider) <= 0.05f + 0.15f * slider;
-        if (!follows.TryGetValue(bus, out var was) || was != f)
+        if (slider > 0.05f && a > 0.0005f)
         {
-            follows[bus] = f;
-            MelonLogger.Msg($"{Tag} {bus}: bus level {a:0.00}, game slider {slider:0.00} -> {(f ? "the bus applies the slider" : "we apply the slider")}");
+            float r = Math.Clamp(a / slider, 1f / 12f, 2f);
+            if (!mix.TryGetValue(bus, out var was) || r > was * 1.1f)
+            {
+                mix[bus] = r;
+                mixLogs.TryGetValue(bus, out int n);
+                if (n < 3) { mixLogs[bus] = n + 1; MelonLogger.Msg($"{Tag} {bus}: bus level {a:0.000} at game slider {slider:0.00} -> mix level {r:0.000}, our sound x{1f / r:0.00} inside the bus"); }
+            }
         }
-        return f ? 1f : slider;
+        return mix.TryGetValue(bus, out var k) ? 1f / k : 1f;
     }
 
-    // A game slider (FMOD global parameter) as linear volume; null if it cannot be read.
+    // A game slider (FMOD global parameter) as linear volume; null if it cannot be read. The game writes decibels, 20*log10(slider):
+    // 70% = -3.098, 0% = -100, 100% = 0 (live logs 15-19 Dec 2026: 1,136 music values, none between 0 and 1). Until 20 Dec 2026 a
+    // value in 0..1 was taken as linear, so exactly 0 dB (the slider at 100%) became volume 0: with Master at 100% FA music, US and
+    // China voice lines were silent (FA Music 1.5.8 / 0.9.12 onward; 213 of 296 0.9.14b sessions; Osama's own PC, 20 Dec).
     public static float? Param(string name)
     {
         try
         {
             if (FMOD_Studio_System_GetParameterByName(Il2CppFMODUnity.RuntimeManager.StudioSystem.handle, Utf8(name), out _, out float v) == 0)
-                return v >= 0f && v <= 1f ? v : (float)Math.Pow(10, Math.Min(v, 0f) / 20);
+                return (float)Math.Pow(10, Math.Min(v, 0f) / 20);
         }
         catch { }
         return null;

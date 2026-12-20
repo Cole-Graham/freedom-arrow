@@ -65,7 +65,7 @@ public sealed partial class Prototype
             bool grouped=alarmType!=null&&(bool)(AccessTools.Field(alarmType,"_hasGroup")?.GetValue(null)??false);
             if(grouped)return AlarmScale;
             if(RuntimeManager.StudioSystem.getParameterByName("Volume_Main",out _,out float m)!=Il2CppFMOD.RESULT.OK)return AlarmScale;
-            float main=m>=0f&&m<=1f?m:Mathf.Pow(10f,Mathf.Min(m,0f)/20f);
+            float main=Mathf.Pow(10f,Mathf.Min(m,0f)/20f);   // decibels; 0 dB = Master at 100% (read as volume 0 until 20 Dec 2026, see GameAudio.Param)
             if(!masterLogged){masterLogged=true;MelonLogger.Msg($"FREEDOM_ARROW_ALERT_VOLUME: missile alarm on the master output, scaled by the Master slider {main:0.00}");}
             return AlarmScale*main;
         }

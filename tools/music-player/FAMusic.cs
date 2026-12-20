@@ -5,13 +5,16 @@ using MelonLoader.Utils;
 using Il2CppBrokenArrow.AudioSystem;
 using FaAudio;
 
-[assembly: MelonInfo(typeof(FAMusic.Player), "FA Music", "1.5.9", "Freedom Arrow development")]
+[assembly: MelonInfo(typeof(FAMusic.Player), "FA Music", "1.5.10", "Freedom Arrow development")]
 [assembly: MelonGame(null, null)]
 [assembly: HarmonyDontPatchAll]
 namespace FAMusic;
 
 // Plays audio files from UserData/FAMusic/Packs/<pack> instead of the game's music.
 // A button on the main menu picks the pack, or "Game music" for the original soundtrack.
+// 1.5.10 (Osama 20 Dec 2026, "push the music fix"): GameAudio.Param reads the game's sliders as decibels (Master at 100% = 0 dB was read
+// as volume 0: no music and no voice lines), and GameAudio.Scale raises our sound by the game bus's fixed mix level instead of applying
+// the slider a second time. No hook added or changed.
 // 1.5.9 (Lateralus 18 Dec 2026, "queue it", #ai-ops thread 1583495618754519063): music and voice lines play on the game's own FMOD
 // system, in the game's Music and Voice commands buses (GameAudio.cs, shared with the runtime), no longer on an own FMOD system.
 public sealed class Player : MelonMod
@@ -290,9 +293,8 @@ public sealed class Player : MelonMod
         playedOnce = false;
     }
 
-    // Parameters in 0..1 are linear; values outside that range are decibels (the game uses 20*log10 of the slider).
-
-    // Follows the game's Music and Master sliders twice a second.
+    // Follows the game's Music and Master sliders twice a second (decibels, read by GameAudio.Param). The level is set again on
+    // every read, so a later, better measurement of the bus's mix level (GameAudio.Scale) reaches the song that is playing.
     static void ReadSlider()
     {
         if (UnityEngine.Time.unscaledTime < nextSliderRead) return;
@@ -302,9 +304,11 @@ public sealed class Player : MelonMod
         float music = m.Value;
         float main = MainVolume();
         var v = music * main;
-        if (Math.Abs(v - slider) < 0.005f) return;
-        Melon<Player>.Logger.Msg($"FA_MUSIC game music slider {music:0.00} x master {main:0.00} -> {v:0.00}");
-        slider = v;
+        if (Math.Abs(v - slider) >= 0.005f)
+        {
+            Melon<Player>.Logger.Msg($"FA_MUSIC game music slider {music:0.00} x master {main:0.00} -> {v:0.00}");
+            slider = v;
+        }
         GameAudio.SetLevel(channel, GameAudio.MusicBus, volume, slider);
     }
 
