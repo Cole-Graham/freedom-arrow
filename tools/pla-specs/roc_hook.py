@@ -184,8 +184,8 @@ def apply(t,g,ok,rec,recheck,version):
             # Reserve Marine off the deck (Osama 20 Dec 03:5x, blue dragons thread): tools/roc/osama_infantry_1220.py, after every other ROC row.
             _oi=importlib.util.spec_from_file_location('roc_osama_infantry_1220',ROC.with_name('osama_infantry_1220.py'));oi=importlib.util.module_from_spec(_oi);_oi.loader.exec_module(oi)
             print('ROC OSAMA INFANTRY 1220',json.dumps(oi.apply(t,g,ok,rec),ensure_ascii=False))
-            # Reserve Marine without the FIM-92F, Combined Arms Team card name -> SMAW Team, TC113 Canister 12 damage (Tim Gery 20 Dec 04:04 #roc):
-            # tools/roc/tim_1220.py, last.
+            # Reserve Marine without the FIM-92F, Combined Arms Team card name -> SMAW Team, TC113 Canister 12 damage (Tim Gery 20 Dec 04:04 #roc);
+            # M60A3 TTS option "Yongwu v2" -> "M60A3 MLU" (Tim Gery 20 Dec 04:3x #roc): tools/roc/tim_1220.py, last.
             _tg=importlib.util.spec_from_file_location('roc_tim_1220',ROC.with_name('tim_1220.py'));tg=importlib.util.module_from_spec(_tg);_tg.loader.exec_module(tg)
             print('ROC TIM 1220',json.dumps(tg.apply(t,g,ok,rec),ensure_ascii=False))
         recheck()
