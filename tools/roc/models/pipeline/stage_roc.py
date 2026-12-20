@@ -218,3 +218,7 @@ subprocess.run([sys.executable,'-I',os.path.join(os.path.dirname(os.path.abspath
 # (work/cheetah-shadow-1211/fat) were copied into the stage by hand, so a restage dropped them (found 11 Dec 09:4x). Copy them here.
 _cs='/home/sam/tars/work/ba-dev/replicas/codex/work/cheetah-shadow-1211/fat';_cf=sorted(glob.glob(_cs+'/m_roc_cheetah105_static_tex9*.fat'))
 assert len(_cf)==4,_cf;[shutil.copy(f,S) for f in _cf];print('Cheetah 105 shadow-fix sheets',len(_cf))
+
+# Arsenal texture limit (Lateralus 20 Dec 2026: "hard limit of 4x vanilla budget for arsenal"): this script stages the full-size files.
+# Run tools/native-models/arsenal_budget.py fit <both stages> --scope frozen --apply afterwards; a model build stops on an Arsenal model over the limit.
+print("NEXT: arsenal_budget.py fit (Arsenal 4x limit) - the stage now holds full-size Arsenal textures")

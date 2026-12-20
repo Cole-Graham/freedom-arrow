@@ -402,6 +402,30 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
     if True:
         sys.path.insert(0,str(ROOT/'tools/native-models'));import native_hook;_rel=not roc_hook.dev_version(V)
         if MODEL_BUILD:print('Native models (Models & music):',json.dumps(native_hook.model_step(override,z,_rel),ensure_ascii=False),flush=True)
+        # 20 Dec 2026 (Lateralus, #roc: "I'm setting a hard limit of 4x vanilla budget for arsenal, cut them all down to that"): every Arsenal
+        # model that ships as FAModels files (the units of famodels-frozen.json) must be within tools/native-models/arsenal-budget.json.
+        # Native Arsenal bundles are built on Vengeance from files cut the same way (arsenal_budget.py fit --scope all).
+        if MODEL_BUILD:
+            import arsenal_budget
+            _fz=set(json.loads((ROOT/'tools/native-models/famodels-frozen.json').read_text())['units'])
+            _am={k:v for k,v in json.loads(native_hook._bytes(override,z,native_hook.MODELS)).items() if k in _fz}
+            _ur={int(u['Id']):dict(u) for u in json.load(open(os.path.join(VANILLA_DIR,'Units.json')))}
+            for _k,_o in json.loads(native_hook._bytes(override,z,native_hook.UNITS)).items():
+                if isinstance(_o,dict):_ur.setdefault(int(_k),{}).update(_o)
+            _zn=set(z.namelist())
+            def _ard(n):
+                n='UserData/FAModels/'+n;v=override.get(n)
+                if v is not None:return v.read_bytes() if isinstance(v,Path) else v
+                return z.read(n) if n in _zn and n not in drops else None
+            def _asz(n):
+                n='UserData/FAModels/'+n;v=override.get(n)
+                if v is not None:return v.stat().st_size if isinstance(v,Path) else len(v)
+                return z.getinfo(n).file_size if n in _zn and n not in drops else None
+            _ap=arsenal_budget.gate(_am,_ard,_asz,{u['Name']:u.get('Role') for u in _ur.values() if u.get('Name')})
+            print('Arsenal texture limit:',len(_am),'FAModels units checked,',len(_ap),'problem(s)',flush=True)
+            if _ap:
+                for _p in _ap:print('  ARSENAL LIMIT',_p,flush=True)
+                raise SystemExit('Arsenal texture limit failed (tools/native-models/arsenal-budget.json, Lateralus 20 Dec 2026): cut the models above with arsenal_budget.py fit')
         # 12 Dec: native files of the base Models & music that this build's set doesn't have (e.g. an RC built on a dev build: the dev set's
         # ROC/TEST bundles) are dropped, so Models & music holds exactly one set.
         if MODEL_BUILD:

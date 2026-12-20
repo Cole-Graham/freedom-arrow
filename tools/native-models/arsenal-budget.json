@@ -1,0 +1,30 @@
+{
+ "_about": "Arsenal texture limit. Lateralus 20 Dec 2026 12:25 PST (#roc): \"I'm setting a hard limit of 4x vanilla budget for arsenal, cut them all down to that\". The textures an Arsenal model draws (colour, normal and mask file of every sheet, default skin) may weigh at most factor x role_mib of the unit's Role. role_mib = the vanilla median texture MiB per Role from the 15 Nov 2026 audit of the vanilla units (the battle budget uses the same medians; a vanilla unit draws one texture set in the Arsenal and in battle). Tool and build check: arsenal_budget.py. Only Lateralus changes the factor.",
+ "factor": 4,
+ "role_mib": {
+  "10": 6.7,
+  "11": 7.3,
+  "12": 10.7,
+  "13": 10.7,
+  "14": 12.7,
+  "15": 9.35,
+  "16": 10.7,
+  "70": 9.3,
+  "71": 5.3,
+  "72": 9.5,
+  "73": 9.3,
+  "100": 4.0,
+  "130": 10.7,
+  "131": 13.3,
+  "132": 13.3,
+  "133": 9.0,
+  "162": 9.3,
+  "163": 9.3,
+  "164": 9.3
+ },
+ "native_pending": {
+  "_about": "Arsenal models of FAModels-drawn units whose files a native unit also uses (they are in the native set's stamp). They are cut together with the native sets (arsenal_budget.py fit --scope all + build-sets.sh); the build check skips them until then. Empty this list when native set 0.2.185 or later is built from cut files.",
+  "m_zsl92b_static.fam": "PLA ZSL-92 MG option model = Arsenal model of the native unit PLA Catalogue ZSL-92 family (112.0 MiB, limit 26.8)",
+  "m_315224_static.fam": "PLA Lynx CS/VP16B option model = Arsenal model of the native unit PLA Lynx ATV (64.0 MiB, limit 42.8)"
+ }
+}
