@@ -505,7 +505,7 @@ internal static class Commander
     // plane fuel, 0..1 (FuelComponent CurrentFuel / MaxFuel; dev.19 test: the script fuel query GetUnitsFuel never fell, so no bot plane was ever
     // sent home for fuel and 14 ran dry in one match)
     static int outOfRangeLogs;
-    static readonly Dictionary<int, float> fuelRatio = new(); static bool fuelBroken; static int fuelLogs;
+    static readonly Dictionary<int, float> fuelRatio = new(), fuelRed = new(); static bool fuelBroken; static int fuelLogs;
     static readonly Dictionary<int, float> cargoKg = new();
     static readonly Dictionary<int, int> seatsOf = new(), unitIdOf = new();   // bot units: infantry seats (UnitData.InfantrySlots), unit id   // cargo truck UID -> supply aboard (SupplyCargoComponent.CurrentWeight)
     static Il2CppDefaultEcs.EntitySet cargoSet; static bool cargoBroken;
@@ -513,7 +513,7 @@ internal static class Commander
     static void ReadState(bool force = false)
     {
         float now = Time.unscaledTime; if (stateBroken || (!force && now - stateAt < 1f)) return; stateAt = now;
-        aboard.Clear(); radars.Clear(); cargoKg.Clear(); aimedAt.Clear(); fuelRatio.Clear(); seatsOf.Clear(); unitIdOf.Clear();
+        aboard.Clear(); radars.Clear(); cargoKg.Clear(); aimedAt.Clear(); fuelRatio.Clear(); fuelRed.Clear(); seatsOf.Clear(); unitIdOf.Clear();
         try
         {
             var world = Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext; if (world == null || world._isDisposed) return;
@@ -556,7 +556,7 @@ internal static class Commander
                     {
                         var fc = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.FuelComponent>(e);
                         float max = fc.MaxFuel, cur = fc.CurrentFuel; bool inf = fc.InfiniteFuel.Value;
-                        if (!inf && max > 0f) fuelRatio[uid] = Mathf.Clamp01(cur / max);
+                        if (!inf && max > 0f) { fuelRatio[uid] = Mathf.Clamp01(cur / max); fuelRed[uid] = fc.RatioRed; }
                         if (fuelLogs++ < 6) Log($"fuel reader: plane {uid} {cur:0.##} of {max:0.##} (ratio field {fc.RatioCurrent:0.##}){(inf ? ", infinite" : "")}");
                     }
                     catch (Exception fe) { fuelBroken = true; Log("fuel reader off (planes return on ammo only): " + (fe.InnerException ?? fe).Message); }
@@ -1620,6 +1620,9 @@ internal static class Commander
         // and planes 8000 when it carries air-to-air weapons; SEAD groups 0 (their anti-radar missiles fire on their own, as vanilla).
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home && now - f.OrderedAt >= 90f))
         {
+            // the engine's PlaneAutoEvacSystem sends a plane home (BackToBaseCommand) once its fuel is in the red zone; a new patrol order would
+            // cancel that (dev.19: 14 bot planes ran dry while the patrol was re-issued every 90 s), so planes in the red zone get no orders
+            if (tf.Units.Any(InFuelRed)) { tf.Home = true; tf.Stage = 0; tf.OrderedAt = now; if (fuelRuleLogs++ < 12) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] in the fuel red zone: left to the game's own return home"); continue; }
             tf.OrderedAt = now; var ids = Ints(tf.Units);
             bool ground = tf.Units.Any(u => PlaneGround.TryGetValue(u, out var g) ? g : unitIdOf.TryGetValue(u, out int id) && AiFacts.GroundOrdnance(id));
             bool air = tf.Units.Any(u => unitIdOf.TryGetValue(u, out int id) ? AiFacts.AirWeapons(id) || (PlaneAir.TryGetValue(u, out var a) && a) : true);
@@ -1644,7 +1647,7 @@ internal static class Commander
     static void Bombing(EcsEventBus bus, Bot b, Vector3 defend, float now)
     {
         var groups = Groups(b); if (groups.Count == 0) return;
-        foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home && f.Units.Count > 0 && now - f.BombAt >= 60f))
+        foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home && f.Units.Count > 0 && now - f.BombAt >= 60f && !f.Units.Any(InFuelRed)))
         {
             var ids = Ints(tf.Units); int bombs = 0;
             try { var a = bus.Gameplay.GetUnitsAmmo.Invoke(ids, new AmmoFilterData { Type = NodeAmmoType.Bomb, SpecificAmmoNameFilter = "" }); if (!a.InfiniteAmmo) bombs = a.AmmoCount; }
@@ -1692,6 +1695,7 @@ internal static class Commander
         why = $"fuel {fuel:P0}, {dist:0} from its plane spawn (~{flight:0} s at {speed:0}/s), burn {tf.Burn * 100f:0.##} %/s";
         return true;
     }
+    static bool InFuelRed(int u) => fuelRatio.TryGetValue(u, out var f) && fuelRed.TryGetValue(u, out var r) && r > 0f && f <= r;
     static void Afterburner(EcsEventBus bus, TaskForce tf, bool on)
     {
         try { bus.Gameplay.UnitAbility.Invoke(Ints(tf.Units), 0, "", NodeAbilityEnum.Afterburner, on, true); } catch (Exception e) { Err("afterburner", e); }
