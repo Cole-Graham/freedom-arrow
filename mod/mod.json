@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.15-dev.21",
+  "version": "0.9.15-dev.22",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.15-dev.21: 0.9.15-dev.20 plus the vs AI Commander threat picture, plane patrol and fuel fixes, AI audit cleanup and AI match report; ROC and TEST units (dev only). Needs Freedom Arrow — Models and Music 0.2.180.",
+  "description": "Freedom Arrow 0.9.15-dev.22: 0.9.15-dev.21 plus the FA music and voice line volume fix, [3v3] Chernyakhovsky, the TEST Object 195 native model, 14 ROC models rebuilt natively and vs AI Commander fixes; ROC and TEST units (dev only). Needs Freedom Arrow — Models and Music 0.2.181.",
   "repo": "Cole-Graham/freedom-arrow"
 }
