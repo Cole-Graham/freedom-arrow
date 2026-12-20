@@ -1,7 +1,7 @@
 """ROC T74 machine gun 1.3 damage a second, rate of fire unchanged (Tim Gery 13 Dec 2026 18:13 UTC #roc: "Increase the damage of the T74
 machine gun to 1.3/s, without altering its rate of fire"). Same rule as rifle_damage_1209.py: DPS = damage x real rate / 60, real rate =
 60 x mag / ((mag - 1) x shot gap + reload). The T74 fires the shared round 153, so it gets its own ROC copy with only Damage changed.
-Applies to the infantry T74 (the ROC 'T74' that squad members carry: Riflemen, Riflemen T112, Combined Arms Team). The vehicle T74 mounts
+Applies to the infantry T74 (the ROC 'T74' that squad members carry: Riflemen, Riflemen T112, SMAW Team; Mobile AT Task Force since 20 Dec). The vehicle T74 mounts
 (CM-12, CM-32/33/34, CM-34 AACV: own rows on the vehicle MG round 27) are not changed; the Reserve Marine's 'T74 (Reserve)' (reserve_marine_t74_1213.py, split just
 before) keeps its stats. Runs after reserve_marine_t74_1213.py."""
 NAME, DPS = 'T74', 1.3

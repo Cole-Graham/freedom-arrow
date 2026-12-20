@@ -394,9 +394,10 @@ def apply(t, g, ok, rec):
     ok([U[res[c]['unit']]['Cost'] for c in ('ROC Marine', 'ROC Marine AT')] == [70, 75], ('Marine 70, Marine AT 75 (Tim 13 Dec)', [U[res[c]['unit']]['Cost'] for c in ('ROC Marine', 'ROC Marine AT')]))
     _W = t['WeaponsJson']; _tw = res['ROC TOW-2A Team']['unit']; _twm = sorted((_W[m['PrimaryWeaponId']]['HUDName'].strip(), m['ModelFileName']) for m in rows('SquadMembersJson', UnitId=_tw))
     _twq = {_W[r['WeaponId']]['HUDName'].strip(): r['Quantity'] for r in rows('WeaponAmmunitionsJson', UnitId=_tw)}
-    ok(U[_tw]['HUDName'] == 'Mobile AT Task Force' and U[_tw]['Cost'] == 75 and [w for w, _ in _twm] == ['Mk19 AGL'] * 2 + ['T75'] + ['T91'] * 3 + ['TOW-2A']
-       and [f for w, f in _twm if w == 'Mk19 AGL'] == ['US_Army_M2'] * 2 and _twq.get('Mk19 AGL') == 192 and _twq.get('TOW-2A') == 6,
-       ('Mobile AT Task Force 75: 3 T91, 1 T75, 1 TOW-2A, 2 Mk19 on tripods, 7 men (Tim 13 Dec)', U[_tw]['HUDName'], U[_tw]['Cost'], _twm, _twq))
+    ok(U[_tw]['HUDName'] == 'Mobile AT Task Force' and U[_tw]['Cost'] == 75 and [w for w, _ in _twm] == ['Mk19 AGL'] + ['T74'] + ['T91'] * 4 + ['TOW-2A']
+       and [f for w, f in _twm if w == 'Mk19 AGL'] == ['US_Army_M2'] and _twq.get('Mk19 AGL') == 192 and _twq.get('TOW-2A') == 6
+       and (_twq.get('T91'), _twq.get('T74')) == (267, 400),
+       ('Mobile AT Task Force 75: 4 T91, 1 T74, 1 TOW-2A, 1 Mk19 on its tripod, 7 men (Tim 20 Dec)', U[_tw]['HUDName'], U[_tw]['Cost'], _twm, _twq))
     _at = {c: sorted(_W[m['PrimaryWeaponId']]['HUDName'].strip() for m in rows('SquadMembersJson', UnitId=res[c]['unit'])) for c in ('ROC FGM-148 Team', 'ROC Kestrel ATGM Team')}
     ok(all(v == ['T91'] * 4 for v in _at.values()), ('FGM-148 / Kestrel ATGM Teams 4 T91, no M4A1 (Tim 13 Dec)', _at))
     print('ROC AT TEAMS T91', {c: res[c]['unit'] for c in _at})
@@ -991,7 +992,9 @@ SQUADS = {
     # Tim Gery 13 Dec 16:41 UTC (#roc) Mobile AT Task Force: 8 men, 4 T91, 1 T75, 1 TOW-2A, 1 MK19, then "B" for the 8th man (a 2nd Mk19 gunner,
     # as the vanilla Mk19 AGL team's 2 tripods). Rounds a man as before: T91 800 (the M4A1's), T75 1200 (ROC squads), TOW-2A 6; Mk19 the FA Mk19 AGL team's 192 a gunner (vanilla 96).
     # Tim Gery 13 Dec 17:5x UTC (#roc): one T91 fewer, 7 men (3 T91, 1 T75, 1 TOW-2A, 2 Mk19); T91 800 a man as before.
-    'ROC TOW-2A Team': (7, 8, [('T91', 3), ('T75', 1), ('TOW-2A', 1), ('Mk19 AGL', 2)], [], {'T91': 2400, 'T75': 1200, 'TOW-2A': 6}),
+    # Tim Gery 20 Dec 04:1x PST (#roc): "Mobile AT Task Force changed to 4x T91, 1x T74, 1x TOW-2A and 1x Mk19": still 7 men; the T75 gunner takes
+    # the infantry T74 (1200 a gunner, as the SMAW Team's), one Mk19 gunner takes a T91 (800 a man as before); Mk19 192 a gunner as before.
+    'ROC TOW-2A Team': (7, 8, [('T91', 4), ('T74', 1), ('TOW-2A', 1), ('Mk19 AGL', 1)], [], {'T91': 3200, 'T74': 1200, 'TOW-2A': 6}),
     # Lateralus 28 Nov 09:25: "SMAW is not a disposable launcher they should only get 1 launcher" (Shawn: "I will fix it"): one carrier again.
     # Tim Gery 2 Dec (#roc): 6-man squad, 4 M4A1 + 2 T75 + 1 SMAW (T75 1,200 rounds a gunner, as the Mech. Riflemen); SMAW 6 thermobaric + 6 anti-tank
     # (each SMAW ammo row gets the same count)
