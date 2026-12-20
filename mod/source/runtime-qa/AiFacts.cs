@@ -19,7 +19,7 @@ namespace FreedomArrow;
 internal static class AiFacts
 {
     internal static readonly string[] Tables = { "SquadMembersJson", "OptionsJson", "ModificationsJson", "TurretUnitsJson", "TurretsJson", "TurretWeaponsJson",
-        "WeaponsJson", "WeaponAmmunitionsJson", "AmmunitionsJson", "UnitAbilitiesJson", "AbilitiesJson", "MobilityJson", "UnitPropulsionsJson" };
+        "WeaponsJson", "WeaponAmmunitionsJson", "AmmunitionsJson", "UnitAbilitiesJson", "AbilitiesJson", "MobilityJson", "UnitPropulsionsJson", "SpecializationAvailabilitiesJson", "TransportAvailabilitiesJson" };
     internal static readonly Dictionary<string, string> Source = new();
     // Loadout slots (Lateralus 19 Dec, bot loadouts phase 1): every modification of a unit with its options. A weapon option carries the
     // rounds of its turrets counted by kind (quantity of rounds from the unit's WeaponAmmunitions rows): SEAD (Seeker 200), anti-armour
@@ -29,6 +29,9 @@ internal static class AiFacts
     internal sealed class Opt { public int Id, Mod, Cost, Replace; public bool Default, Aps; public string Name = ""; public int Sead, Air, AirLong, Ground; public float AntiArmour, Area; public readonly List<int> Abilities = new(); }
     internal sealed class Slot { public int Mod, Type; public string Name = ""; public readonly List<Opt> Options = new(); }
     static readonly Dictionary<int, List<Slot>> slots = new(); static readonly HashSet<int> fixedGround = new();
+    // the transports the game offers a unit in a spec (SpecializationAvailabilities x TransportAvailabilities), as the Arsenal does
+    static readonly Dictionary<(int spec, int unit), List<int>> transports = new();
+    public static List<int> Transports(int spec, int unit) { Parse(); return transports.TryGetValue((spec, unit), out var l) ? l : new List<int>(); }
     public static List<Slot> Slots(int unit) { Parse(); return slots.TryGetValue(unit, out var l) ? l : new List<Slot>(); }
     // ground weapons on the unit's fixed (non-option) default turrets
     public static bool FixedGround(int unit) { Parse(); return fixedGround.Contains(unit); }
@@ -108,6 +111,8 @@ internal static class AiFacts
             void Lift(int u, int m) { if (heavy.TryGetValue(m, out var w) && w > lift.GetValueOrDefault(u)) lift[u] = w; }
             foreach (var r in Rows("UnitPropulsionsJson")) Lift(I(r, "UnitId"), I(r, "MobilityId"));
             foreach (var r in Rows("OptionsJson")) if (B(r, "IsDefault") && modUnit.TryGetValue(I(r, "ModificationId"), out int mu)) Lift(mu, I(r, "MobilityId"));
+            var specAvail = new Dictionary<int, (int spec, int unit)>(); foreach (var r in Rows("SpecializationAvailabilitiesJson")) specAvail[I(r, "Id")] = (I(r, "SpecializationId"), I(r, "UnitId"));
+            foreach (var r in Rows("TransportAvailabilitiesJson")) if (specAvail.TryGetValue(I(r, "SpecializationAvailabilityId"), out var sa)) { if (!transports.TryGetValue(sa, out var tl)) transports[sa] = tl = new(); tl.Add(I(r, "UnitId")); }
             var resupply = new HashSet<int>(); var aps = new HashSet<int>();
             foreach (var r in Rows("AbilitiesJson")) { if (B(r, "IsResupplyAbility")) resupply.Add(I(r, "Id")); if (B(r, "IsAPS")) aps.Add(I(r, "Id")); }
             foreach (var sl0 in slots.Values) foreach (var s0 in sl0) foreach (var o0 in s0.Options) o0.Aps = o0.Abilities.Any(aps.Contains);
