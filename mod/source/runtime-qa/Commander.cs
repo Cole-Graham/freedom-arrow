@@ -1613,9 +1613,11 @@ internal static class Commander
         // (was the front, 8,000 m) and afterburner; the engine's AirCombatSystem picks and attacks targets. Re-issued every 90 s.
         // dev.20 test (Lateralus: "I still see planes with no ground attack weapons (other than their gun) being given attack orders against
         // ground units ... an F-15EX did it"): the patrol order's aggressive radius is (ground, helicopters, planes), and it was (3000, 0, 0) for
-        // every plane: an attack-move on ground units within 3 km, for fighters too, and none on aircraft. Now the ground radius is 3000 only
-        // for a group whose loadout has ground ordnance (the loadout card, else the unit's default loadout) and whose bombs / missiles are not
-        // used up; helicopters and planes get 3000 when it carries air-to-air weapons.
+        // every plane: an attack-move on ground units within 6 km (card), for fighters too, and none on aircraft. Now the vanilla Skirmish
+        // radii (Kadaga: A#AirFighterPatrol 0:0:8000, A#AirFighteReact 0:8000:8000, A#AirBomb / AirBigBomb / AirAT 8000:0:0, A#AirSEAD 0:0:0;
+        // table units, 16 km on the card, so longer than any air-to-air missile, Lateralus: "air to air weapons can go up to 11,000m"): ground
+        // 8000 only for a group whose loadout has ground ordnance (the loadout card, else the unit's default loadout) not used up; helicopters
+        // and planes 8000 when it carries air-to-air weapons; SEAD groups 0 (their anti-radar missiles fire on their own, as vanilla).
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home && now - f.OrderedAt >= 90f))
         {
             tf.OrderedAt = now; var ids = Ints(tf.Units);
@@ -1625,9 +1627,9 @@ internal static class Commander
                 try { var am = bus.Gameplay.GetUnitsAmmo.Invoke(ids, new AmmoFilterData { Type = NodeAmmoType.Bomb | NodeAmmoType.LaserGuided | NodeAmmoType.CruiseMissile | NodeAmmoType.BallisticMissile | NodeAmmoType.GuidedMissile, SpecificAmmoNameFilter = "" }); if (!am.InfiniteAmmo && am.AmmoCount <= 0) ground = false; } catch { }
             bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = front, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
                 TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 200f, LimitSpeed = false, UnitList = ids,
-                AggressiveRadius = new AggressiveRadiusData(ground ? 3000 : 0, air ? 3000 : 0, air ? 3000 : 0), NodeID = -9103 });
+                AggressiveRadius = tf.Units.Any(b.SeadPlanes.Contains) ? new AggressiveRadiusData(0, 0, 0) : new AggressiveRadiusData(ground ? 8000 : 0, air ? 8000 : 0, air ? 8000 : 0), NodeID = -9103 });
             Afterburner(bus, tf, !tf.AbOff);   // afterburner only while the tank is over half full
-            if (airLogs++ < 10) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) -> patrol over the defended zone (engage: ground {(ground ? "3 km" : "no")}, air {(air ? "3 km" : "no")}{(tf.AbOff ? "" : ", afterburner")})");
+            if (airLogs++ < 10) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) -> patrol over the defended zone (engage radius{(tf.Units.Any(b.SeadPlanes.Contains) ? " none (SEAD)" : $": ground {(ground ? "8000" : "0")}, air {(air ? "8000" : "0")}")}{(tf.AbOff ? "" : ", afterburner")})");
         }
     }
     // Bombing runs (Lateralus 19 Dec, dev.19 test: a bot Su-34 with 30 FAB-250 and 4 ODAB-500 "never dropped the bombs and just kept flying
