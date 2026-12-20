@@ -101,6 +101,9 @@ LAYOUTS = {
     }),
 }
 
+# Plane spawns kept as authored (Lateralus 20 Dec 2026, thread 1580640410185764885: "Don't touch the air spawns for this one").
+AS_AUTHORED = {'kronstadt_4v4'}
+
 
 def apply(layout, head, objects):
     width, height, approach, lanes = LAYOUTS[layout]

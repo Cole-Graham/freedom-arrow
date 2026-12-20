@@ -295,6 +295,9 @@ SPAWN_FACING_LIMIT=45   # degrees between a spawn's facing and the direction to 
 SPAWN_FACING_KEPT={'[FA] [2v2] Highway of Death','[FA] [2v2] Chkalovsk Airbase','[FA] [4v4] Airport','[FA] [4v4] Cold Harbor'}   # Lateralus's facings, 47-79 degrees
 ZONE_ICON_KEPT=set()   # Chkalovsk Foxtrot showed icon 8 (H) until 0.9.6 (fixed in chkalovsk_2v2, Lateralus 23 Nov 2026)
 WAYPOINTS_KEPT={'[FA] [2v2] Chkalovsk Airbase'}   # three native waypoints, no unit uses them
+# Maps whose zones lie on a long line, so the centre of the zones is not where a spawn should face (Kronstadt, Lateralus 20 Dec 2026: zones on
+# an 8 km line, each spawn faces the line). Still checked: every spawn must face within the limit of at least one zone (spawn_zone_offset).
+SPAWN_FACING_BY_ZONE={'[FA] [4v4] Kronstadt'}
 def base_name(name):return name.rsplit(' ',1)[0].replace(' Skirmish','')
 def letter_icon(zone):return ord((zone.get('hudText') or zone['_dname'])[0])-ord('A')+1
 def spawn_offset(spawn,centre):
@@ -302,6 +305,9 @@ def spawn_offset(spawn,centre):
     yaw=math.degrees(2*math.atan2(spawn['rotate']['Y'],spawn['rotate']['W']))
     want=math.degrees(math.atan2(centre[0]-spawn['pos']['X'],centre[1]-spawn['pos']['Z']))
     return (yaw-want+180)%360-180
+def spawn_zone_offset(spawn,objects):
+    """Degrees between a spawn's facing and the zone it faces most directly."""
+    return min(abs(spawn_offset(spawn,(o['pos']['X'],o['pos']['Z']))) for o in objects if o.get('_type')==15)
 def zone_centre(objects):
     zones=[o['pos'] for o in objects if o.get('_type')==15]
     return sum(p['X'] for p in zones)/len(zones),sum(p['Z'] for p in zones)/len(zones)
@@ -359,7 +365,10 @@ def check_layout(name,head,objects):
     wrong=[(o['_dname'],teams[o['team']['id']]) for o in sp if (((o['pos']['X']-mx)*(ax-mx)+(o['pos']['Z']-mz)*(az-mz))>0)!=(teams[o['team']['id']]=='Alpha team')]
     assert not wrong,(name,'spawns on the other team\'s side',wrong)
     # spawns face the zones
-    if base not in SPAWN_FACING_KEPT:
+    if base in SPAWN_FACING_BY_ZONE:
+        off=[(o['_dname'],round(spawn_zone_offset(o,objects))) for o in sp if spawn_zone_offset(o,objects)>SPAWN_FACING_LIMIT]
+        assert not off,(name,f'spawns facing more than {SPAWN_FACING_LIMIT} degrees away from every zone',off)
+    elif base not in SPAWN_FACING_KEPT:
         c=zone_centre(objects);off=[(o['_dname'],round(spawn_offset(o,c))) for o in sp if abs(spawn_offset(o,c))>SPAWN_FACING_LIMIT]
         assert not off,(name,f'spawns facing more than {SPAWN_FACING_LIMIT} degrees away from the zones (C.face_spawn_outliers turns them)',off)
 def write_flavor(out,spec,flavor,head,objects,nodes,meta):
