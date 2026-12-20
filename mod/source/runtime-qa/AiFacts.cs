@@ -65,6 +65,14 @@ internal static class AiFacts
     public static bool Supply(int unit) { Parse(); return supply.Contains(unit); }
     // supply cargo a cargo vehicle carries (kg): HeavyLiftWeight of its mobility rows (unit propulsions and default options)
     public static float Lift(int unit) { Parse(); return lift.TryGetValue(unit, out var w) ? w : 0f; }
+    // the supply cargo with these loadout options: an option with its own mobility row carries that row's load (Ural-4320 armoured 2,000 kg
+    // against 4,000 kg), else the unit's load
+    public static float Lift(int unit, IEnumerable<int> options)
+    {
+        Parse(); float w = 0f; if (options != null) foreach (int o in options) if (optLift.TryGetValue(o, out var ow)) w = Math.Max(w, ow);
+        return w > 0f ? w : Lift(unit);
+    }
+    static readonly Dictionary<int, float> optLift = new();
     // summed Cost of the unit's default options (the loadout it spawns with); the card price is the unit's own cost plus this
     public static int DefaultOptionCost(int unit) { Parse(); return optionCost.TryGetValue(unit, out var c) ? c : 0; }
 
@@ -119,6 +127,7 @@ internal static class AiFacts
             void Lift(int u, int m) { if (heavy.TryGetValue(m, out var w) && w > lift.GetValueOrDefault(u)) lift[u] = w; }
             foreach (var r in Rows("UnitPropulsionsJson")) Lift(I(r, "UnitId"), I(r, "MobilityId"));
             foreach (var r in Rows("OptionsJson")) if (B(r, "IsDefault") && modUnit.TryGetValue(I(r, "ModificationId"), out int mu)) Lift(mu, I(r, "MobilityId"));
+            foreach (var r in Rows("OptionsJson")) if (heavy.TryGetValue(I(r, "MobilityId"), out var ow) && ow > 0f) optLift[I(r, "Id")] = ow;
             var specAvail = new Dictionary<int, (int spec, int unit)>(); foreach (var r in Rows("SpecializationAvailabilitiesJson")) specAvail[I(r, "Id")] = (I(r, "SpecializationId"), I(r, "UnitId"));
             foreach (var r in Rows("TransportAvailabilitiesJson")) if (specAvail.TryGetValue(I(r, "SpecializationAvailabilityId"), out var sa)) { if (!transports.TryGetValue(sa, out var tl)) transports[sa] = tl = new(); tl.Add(I(r, "UnitId")); }
             var resupply = new HashSet<int>(); var aps = new HashSet<int>();

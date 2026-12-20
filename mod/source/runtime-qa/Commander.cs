@@ -51,7 +51,7 @@ internal static class Commander
     // like players (dev.9 log: each bot spent ~2,350 in its first ~4.5 min = 1,500 + 200/min).
     const float BuyEvery = 3f, OrderEvery = 6f;
 
-    sealed class Card { public Units U; public Role R; public int Cost; public Units T; public bool StaticRadar, Sead, Strike, Cover, Ground; public string Profile = ""; public List<(int mod, int opt)> Items; public string Loadout = ""; public int Swap; public bool AirMix; public int Spec; }
+    sealed class Card { public Units U; public Role R; public int Cost; public Units T; public bool StaticRadar, Sead, Strike, Cover, Ground; public string Profile = ""; public List<(int mod, int opt)> Items; public string Loadout = ""; public int Swap; public bool AirMix; public int Spec, SeadCount; }
     sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Home, Stocked; public Vector3 Spot, Aim; public float Wiggle, ArtyNext, ArtyAmmoAt; public int Side, ArtyMoves; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public int Riding; public float FuelFull, LastFuel = -1f, LastFuelAt, Burn, Speed; public Vector3 LastPos; public float LastPosAt; public bool AbOff; public float BombAt = -999f; }
     sealed class Bot
     {
@@ -66,7 +66,7 @@ internal static class Commander
         public readonly HashSet<int> Infantry = new(), StaticRadar = new(); public bool PendingInfantry, PendingCarried, PendingStaticRadar;
         public readonly HashSet<int> SeadPlanes = new(), StrikePlanes = new(), RadarDry = new(), GunPlanes = new(); public bool PendingSead, PendingStrike, PendingGun, PendingCover; public bool? PendingGround, PendingAir; public readonly HashSet<int> CoverPlanes = new(), CoverHelis = new(); public int PendingSwap; public string PendingCardName = ""; public float LastSupplyBuy = -999f;
         public readonly Dictionary<int, int> SupplyTo = new(); public readonly Dictionary<int, float> AmmoFull = new(); public float RearNeed, OnHand; public string DefendWhy = ""; public float BattleAt = -1f; public int SeadBought; public List<Card> NextExtra; public Card NextExtraFor; public readonly Dictionary<int, float> CarrierHp = new(); public readonly HashSet<int> TruckLoaded = new(); public float NextUnloadCheck;
-        public Vector3 Depot, DepotAim, EnemySpawn; public bool DepotSet; public float DepotKg, PendingRange; public readonly Dictionary<int, (int t, float at, int stage, Vector3 goal)> Pickup = new(); public readonly Dictionary<int, float> PickupFollow = new(); public readonly Dictionary<int, int> HomeT = new(); public readonly SortedDictionary<string, int> Stat = new(), SpentBy = new(), LostBy = new(); public readonly Dictionary<int, Vector3> LastPos = new(); public readonly Dictionary<int, float> TruckHold = new(); public readonly Dictionary<int, float> PullBack = new(); public readonly Dictionary<int, float> Range = new(); public readonly Dictionary<int, float> DroppedAt = new(), MaxHp = new(), Retreating = new(), SmokeAt = new(), SprintAt = new();
+        public Vector3 Depot, DepotAim, EnemySpawn; public bool DepotSet; public float DepotKg, PendingRange; public string StockLogged = ""; public readonly HashSet<int> CargoLogged = new(), Rearming = new(); public readonly Dictionary<int, float> AmmoCheck = new(); public readonly Dictionary<int, (int t, float at, int stage, Vector3 goal)> Pickup = new(); public readonly Dictionary<int, float> PickupFollow = new(); public readonly Dictionary<int, int> HomeT = new(); public readonly SortedDictionary<string, int> Stat = new(), SpentBy = new(), LostBy = new(); public readonly Dictionary<int, Vector3> LastPos = new(); public readonly Dictionary<int, float> TruckHold = new(); public readonly Dictionary<int, float> PullBack = new(); public readonly Dictionary<int, float> Range = new(); public readonly Dictionary<int, float> DroppedAt = new(), MaxHp = new(), Retreating = new(), SmokeAt = new(), SprintAt = new();
         public readonly HashSet<int> CargoTrucks = new(); public bool PendingCargoT; public readonly Dictionary<int, (int zone, Vector3 at)> Cover = new();
         // transports carrying this bot's riders: where they drop them (zone point or armour group), how near, and when unload was last ordered
         public readonly Dictionary<int, (Vector3 at, float range)> DropAt = new(); public readonly Dictionary<int, float> UnloadAt = new(); public int Unloads, RadarOns;
@@ -276,7 +276,7 @@ internal static class Commander
             var h = helis.FirstOrDefault(x => x.InfantrySlots >= need); if (h == null) continue;
             b.Cards.Add(new Card { U = c.U, R = Role.AirAssault, T = h, Cost = Price(c.U) + Price(h) });
         }
-        Log($"bot {b.Uid}: deck roles: plane loadouts {b.Cards.Count(c => c.Sead)} SEAD / {b.Cards.Count(c => c.Profile == "anti-armour")} anti-armour / {b.Cards.Count(c => c.Profile == "area")} area / {b.Cards.Count(c => c.Cover)} air cover / {b.Cards.Count(c => c.R == Role.Air && c.Profile == "")} default; helicopter loadouts {b.Cards.Count(c => c.R == Role.Heli && c.Items != null)}; ground loadouts {b.Cards.Count(c => c.Items != null && c.R is not (Role.Air or Role.Heli))} ({b.Cards.Count(c => c.Swap > 0)} unit-swap), {b.Cards.Count(c => c.R == Role.Supply)} supply, {walking} squad card(s) dropped: no vehicle seats them{(AiFacts.Ready ? "" : "; unit facts off: card fields used")}");
+        Log($"bot {b.Uid}: deck roles: plane loadouts {b.Cards.Count(c => c.Sead)} SEAD ({b.Cards.Count(c => c.SeadCount >= 4)} with 4+ missiles) / {b.Cards.Count(c => c.Profile == "anti-armour")} anti-armour / {b.Cards.Count(c => c.Profile == "area")} area / {b.Cards.Count(c => c.Cover)} air cover / {b.Cards.Count(c => c.R == Role.Air && c.Profile == "")} default; helicopter loadouts {b.Cards.Count(c => c.R == Role.Heli && c.Items != null)}; ground loadouts {b.Cards.Count(c => c.Items != null && c.R is not (Role.Air or Role.Heli))} ({b.Cards.Count(c => c.Swap > 0)} unit-swap), {b.Cards.Count(c => c.R == Role.Supply)} supply, {walking} squad card(s) dropped: no vehicle seats them{(AiFacts.Ready ? "" : "; unit facts off: card fields used")}");
     }
     // Bot loadouts (Lateralus 19 Dec: phase 1 planes "go for phase 1", no price cap, unit-swap variants allowed; then "queue up both phase 2
     // and 3 for the next dev build"). Each deck unit becomes one card per profile it can field:
@@ -309,9 +309,12 @@ internal static class Commander
             foreach (var profile in profiles.Concat(air ? Array.Empty<string>() : new[] { "protected" }))   // "protected": armour/APS or a unit swap with no weapon-slot match (squads arm through their members, not slots)
             {
                 if (profile == "air cover" && role == Role.Air && u.Role != UnitRole.MultiRolePlane) continue;   // no A-10 or Su-25 on air cover
-                float Score(AiFacts.Opt o) => profile switch { "SEAD" => o.Sead, "anti-armour" => o.AntiArmour, "area" => o.Area, "air cover" => o.Air, _ => 0f };
+                // air cover on planes (Lateralus 20 Dec, dev.22: a bot bought a Su-24MP with 4 R-60 as a fighter; "R-60, AIM-9, R-73, etc. are all
+                // short range infrared missiles... good for shooting at helicopters but terrible for fighting other planes"): long-range
+                // air-to-air missiles (5 km+ on the card) count first, and a plane loadout with none of them is not an air cover card
+                float Score(AiFacts.Opt o) => profile switch { "SEAD" => o.Sead, "anti-armour" => o.AntiArmour, "area" => o.Area, "air cover" => role == Role.Air ? o.AirLong * 100f + o.Air : o.Air, _ => 0f };
                 var items = new List<(int, int)>(); int cost = u.OriginalCost > 0 ? u.OriginalCost : u.Cost; var names = new List<string>();
-                bool sead = false, ground = AiFacts.FixedGround(u.Id), any = false, changed = swap != null, airMix = false;
+                bool sead = false, ground = AiFacts.FixedGround(u.Id), any = false, changed = swap != null, airMix = false; int seadCount = 0;
                 if (swap != null) { items.Add((swapSlot.Mod, swap.Id)); cost += swap.Cost; names.Add(swap.Name); }
                 foreach (var sl in slots)
                 {
@@ -328,11 +331,12 @@ internal static class Commander
                     else if (!air && sl.Type == 5) pick = opts.OrderByDescending(o => o.Cost).First();                                   // heaviest armour
                     else if (!air && sl.Type == 6) pick = opts.Where(o => o.Aps).OrderBy(o => o.Cost).FirstOrDefault() ?? def;            // APS when offered
                     if (pick != def) { changed = true; names.Add(pick.Name); } else if (sl.Type == 3) names.Add(pick.Name);
-                    items.Add((sl.Mod, pick.Id)); cost += pick.Cost; sead |= pick.Sead > 0; ground |= pick.Ground > 0; airMix |= pick.AirLong > 0;   // SEAD mix: only 5 km+ air-to-air missiles count (Lateralus 19 Dec)
+                    items.Add((sl.Mod, pick.Id)); cost += pick.Cost; sead |= pick.Sead > 0; seadCount += pick.Sead; ground |= pick.Ground > 0; airMix |= pick.AirLong > 0;   // SEAD mix: only 5 km+ air-to-air missiles count (Lateralus 19 Dec)
                 }
                 if (profile == "protected" ? !changed : !any) continue;   // cannot field that profile / nothing to upgrade
+                if (profile == "air cover" && role == Role.Air && !airMix) continue;   // no long-range air-to-air missile: not a fighter loadout
                 string key = string.Join(",", items.Select(i => i.Item2)); if (!seen.Add(key)) continue;
-                list.Add(new Card { U = u, R = role, Cost = cost, Items = items, Profile = profile, Loadout = string.Join(" + ", names), Sead = role == Role.Air && profile == "SEAD" && sead,
+                list.Add(new Card { U = u, R = role, Cost = cost, Items = items, Profile = profile, Loadout = string.Join(" + ", names), Sead = role == Role.Air && profile == "SEAD" && sead, SeadCount = profile == "SEAD" ? seadCount : 0,
                     Strike = role == Role.Air && profile is "anti-armour" or "area" && role == Role.Air, Cover = air && profile == "air cover", Ground = ground, Swap = swap?.Replace ?? 0, AirMix = airMix });
             }
         return list;
@@ -521,7 +525,7 @@ internal static class Commander
     // (UnloadCommandData) only unloads riders. The vanilla AI's own call for supply is LuaUnit.UnloadSupplyAtPoint(position, range): it gives the
     // unit an UnloadCommand built with supplyOnlyUnload = true at a random point within range of the position (read from GameAssembly,
     // 27387233 RVA 0x2652F0); the truck drives there and drops its cargo as a supply cache. Same call here, through a LuaUnit handle.
-    static Il2CppBrokenArrow.Client.Ecs.Utils.EntitiesHelper entHelper; static bool dropBroken; static int dropFails;
+    static Il2CppBrokenArrow.Client.Ecs.Utils.EntitiesHelper entHelper; static bool dropBroken; static int dropFails; static int supDropLogs;   // own log budget: in dev.22 the shared supply budget hid all but 3 drop lines
     static bool DropSupply(int uid, Vector3 at, int range)
     {
         if (dropBroken) return false;
@@ -581,6 +585,36 @@ internal static class Commander
     static readonly Dictionary<int, float> cargoKg = new();
     static readonly Dictionary<int, int> seatsOf = new(), unitIdOf = new();   // bot units: infantry seats (UnitData.InfantrySlots), unit id   // cargo truck UID -> supply aboard (SupplyCargoComponent.CurrentWeight)
     static Il2CppDefaultEcs.EntitySet cargoSet; static bool cargoBroken;
+    // Supply caches on the ground (SupplyDataComponent on an entity that is not a unit; the pools FREEDOM_ARROW_SUPPLY_WATCH logs): place and kg
+    // left. Offline test 20 Dec: after a 15,000 kg drop the bot bought the next truck 12 s later, because the stock came from the script
+    // query GetSuppliesCount, which did not return the kg in the caches. The stock is now read from the caches themselves.
+    static Il2CppDefaultEcs.EntitySet cacheSet; static bool cacheBroken; static readonly List<(Vector3 at, float kg)> caches = new(); static int cacheLogs;
+    static bool CachesKnown => !cacheBroken && cacheSet != null;
+    static float CacheKg(Vector3 at, float within, out int n)
+    {
+        float kg = 0f; n = 0;
+        foreach (var c in caches) if (Vector3.Distance(new Vector3(c.at.x, 0, c.at.z), new Vector3(at.x, 0, at.z)) < within) { kg += c.kg; n++; }
+        return kg;
+    }
+    // where a unit goes to repair or re-arm: the fullest cache within 300 of the depot (units are served only close to a cache). Offline
+    // test 2, 20 Dec: 7 of 11 retreats went to a depot with no supply yet. With none at the depot: the nearest cache with 500 kg or more
+    // within 3,000 of the unit that is on our side of the depot (not further from our spawn than the depot + 600) and has no threat within
+    // 800; else the depot point.
+    static Vector3 RepairSpot(Bot b, Vector3 from, out string what)
+    {
+        Vector3 best = b.Depot; float most = 0f; what = "the supply depot (no supply there yet)";
+        foreach (var c in caches) if (c.kg > most && Vector3.Distance(new Vector3(c.at.x, 0, c.at.z), new Vector3(b.Depot.x, 0, b.Depot.z)) < 300f) { most = c.kg; best = c.at; }
+        if (most > 0f) { what = $"the supply depot ({most:0} kg in its fullest cache)"; return best; }
+        if (from == Vector3.zero) return best;
+        float reach = Vector3.Distance(b.Depot, b.Spawn) + 600f, near = 3000f; var th = Threats(b);
+        foreach (var c in caches)
+        {
+            float d = Vector3.Distance(new Vector3(c.at.x, 0, c.at.z), new Vector3(from.x, 0, from.z));
+            if (c.kg < 500f || d >= near || Vector3.Distance(c.at, b.Spawn) > reach || th.Any(g => Vector3.Distance(g, c.at) < 800f)) continue;
+            near = d; best = c.at; what = $"a supply cache {d:0} away ({c.kg:0} kg; none at its depot)";
+        }
+        return best;
+    }
     static Il2CppDefaultEcs.EntitySet weaponSet; static bool aimBroken; static readonly Dictionary<int, string> aimedAt = new();   // loaded transport UID -> the enemy unit aiming at it
     static void ReadState(bool force = false)
     {
@@ -598,6 +632,10 @@ internal static class Commander
                 unitSet = world.GetEntities().With<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>().AsSet(); unitSetWorld = world.Pointer;
                 try { cargoSet?.Dispose(); } catch { }
                 cargoSet = null;
+                try { cacheSet?.Dispose(); } catch { }
+                cacheSet = null; caches.Clear();
+                try { if (!cacheBroken) cacheSet = world.GetEntities().With<Il2CppBrokenArrow.Client.Ecs.Transports.Components.SupplyDataComponent>().AsSet(); }
+                catch (Exception e) { cacheBroken = true; Log("supply cache reader off (the depot stock is what the trucks dropped): " + e.Message); }
                 try { weaponSet?.Dispose(); } catch { }
                 weaponSet = null;
                 try { if (!aimBroken) weaponSet = world.GetEntities().With<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.WeaponComponent>().AsSet(); }
@@ -688,6 +726,20 @@ internal static class Commander
                     }
                 }
                 catch (Exception e) { cargoBroken = true; cargoKg.Clear(); Log("supply cargo reader off (trucks' supply unknown; the player's total is used): " + (e.InnerException ?? e).Message); }
+            }
+            if (cacheSet != null && !cacheBroken)
+            {
+                try
+                {
+                    caches.Clear(); var sl = cacheSet._entities; int sn = Math.Min(cacheSet.Count, sl?.Length ?? 0);
+                    for (int i = 0; i < sn; i++)
+                    {
+                        var e = sl[i]; if (!e.IsAlive || e.Has<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>() || !e.Has<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent>()) continue;
+                        if (NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.Transports.Components.SupplyDataComponent, bool>(e, "InfinityPoints")) continue;
+                        caches.Add((NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"), NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.Transports.Components.SupplyDataComponent, float>(e, "_currentPoints")));
+                    }
+                }
+                catch (Exception e) { cacheBroken = true; caches.Clear(); Log("supply cache reader off (the depot stock is what the trucks dropped): " + (e.InnerException ?? e).Message); }
             }
             if (stateLogs++ < 3) Log($"unit state: {n} units, {aboard.Count} aboard a vehicle, {radars.Count} with a radar ({radars.Count(r => r.Value.on)} on)");
         }
@@ -865,7 +917,7 @@ internal static class Commander
     }
 
     // ---- buying ----
-    static int seadLogs, loadoutLogs, swapLogs, fillLogs, transportLogs;
+    static int seadLogs, loadoutLogs, swapLogs, fillLogs, transportLogs, planeLoadoutLogs;
     static int SquadPrice(Card c) => c.T != null ? c.Cost - Price(c.T) : c.Cost;
     static List<Card> FillSeats(Bot b, Card c)
     {
@@ -885,8 +937,13 @@ internal static class Commander
         float money = bus.Gameplay.GetMoney.Invoke(b.Uid);
         // SEAD (Lateralus 19 Dec, dev.17: "AI was buying a lot of SEAD at the start of the match"): at most one SEAD plane per bot in the first 3 min
         // after deployment, and SEAD loadouts that also carry air-to-air missiles first (cheapest of those)
+        // Lateralus 20 Dec (dev.22): "Bots should really favor SEAD loadouts with 4-6 SEAD missiles, and long range air-to-air missiles over
+        // short range": only the loadouts with 4 or more SEAD missiles are bought (a deck with none: its biggest SEAD loadouts), and of those
+        // the ones that also carry long-range air-to-air missiles
         bool seadCapped = b.BattleAt >= 0f && Time.unscaledTime - b.BattleAt < 180f && b.SeadBought >= 1;
-        var seadCards = b.Cards.Where(c => c.Sead).ToList(); if (seadCards.Any(c => c.AirMix)) seadCards = seadCards.Where(c => c.AirMix).ToList();
+        var seadCards = b.Cards.Where(c => c.Sead).ToList();
+        if (seadCards.Count > 0) { int most = Math.Min(4, seadCards.Max(c => c.SeadCount)); seadCards = seadCards.Where(c => c.SeadCount >= most).ToList(); }
+        if (seadCards.Any(c => c.AirMix)) seadCards = seadCards.Where(c => c.AirMix).ToList();
         var sead = seadCapped ? null : seadCards.OrderBy(c => c.Cost).FirstOrDefault();
         if (seadCapped && b.Next != null && b.Next.Sead) b.Next = null;
         // a strike plane always goes out with SEAD cover (Lateralus 19 Dec: "only ever buy bombers when they also have enough points to buy SEAD
@@ -959,7 +1016,8 @@ internal static class Commander
         if (b.Next.Cost + extraCost + (b.Next.Strike && sead != null ? sead.Cost : 0) > money) return;   // saving up (a strike plane: for its SEAD cover too)
         var card = b.Next; var extras = b.NextExtra; b.Next = null; b.NextExtra = null; b.NextExtraFor = null; Spawn(bus, b, card, extras);
         if (extras != null && extras.Count > 0 && fillLogs++ < 10) Log($"bot {b.Uid}: {card.T.Name} carries {card.U.Name} + {string.Join(" + ", extras.Select(e => e.U.Name))} ({Men(card.U) + extras.Sum(e => Men(e.U))}/{card.T.InfantrySlots} seats), {card.Cost + extraCost}");
-        if (card.Items != null && loadoutLogs++ < 12) Log($"bot {b.Uid}: {card.U.Name} {card.Profile} loadout: {card.Loadout}, {card.Cost}");
+        // plane loadouts have their own log budget (dev.22: the shared 12 lines were used up by ground units before the first plane)
+        if (card.Items != null && (card.R == Role.Air ? planeLoadoutLogs++ < 40 : loadoutLogs++ < 12)) Log($"bot {b.Uid}: {card.U.Name} {card.Profile} loadout: {card.Loadout}, {card.Cost}{(card.Sead ? $" ({card.SeadCount} SEAD missiles)" : "")}");
         if (card.Strike && sead != null) { b.Next = sead; if (seadLogs++ < 6) Log($"bot {b.Uid}: strike plane {card.U.Name} bought, SEAD cover {sead.U.Name} next"); }
     }
     static void Spawn(EcsEventBus bus, Bot b, Card card, List<Card> extras = null)
@@ -967,6 +1025,11 @@ internal static class Commander
         if (card.Sead) b.SeadBought++;
         var unit = Make(card.U.Id, card.U.CategoryType);
         if (card.Items != null) foreach (var (mod, opt) in card.Items) unit.Items.Add(new ModDataItem { ModID = mod, OptionID = opt });
+        // dev.22 test (Lateralus 20 Dec: "bots are still never unloading supplies"): every bot cargo truck spawned EMPTY. The script spawn
+        // takes a unit's supply load from UnitModData.Cargo.Supply (ScenarioSpawnService.SpawnMultipleUnits, 27387233 RVA 0x3936DD: new
+        // CargoData(cargo.Supply) -> SpawnData.SupplyWeight), and Make() left it 0. In the dev.22 log the trucks' cargo read 0 kg from the
+        // first second ("ordered to drop 0 kg"), and no supply pool of a bot truck ever appeared. The truck now gets its full load.
+        if (card.R == Role.Supply) unit.Cargo.Supply = Mathf.RoundToInt(AiFacts.Lift(card.U.Id, card.Items?.Select(i => i.opt)));
         if (card.T != null)
         {
             var t = Make(card.T.Id, card.T.CategoryType); t.Cargo.Slots.Add(unit);
@@ -1128,7 +1191,12 @@ internal static class Commander
         var depotWant = fp + toSpawn.normalized * Math.Min(500f, toSpawn.magnitude * 0.5f);
         for (int k = 0; k < 10 && enemyAt.Any(g => Vector3.Distance(g, depotWant) < 1000f); k++) depotWant += toSpawn.normalized * Math.Min(250f, Vector3.Distance(depotWant, b.Spawn) * 0.5f);
         bool threatened = b.DepotSet && enemyAt.Any(g => Vector3.Distance(g, b.Depot) < 800f);
-        if (!b.DepotSet || threatened || Vector3.Distance(depotWant, b.DepotAim) > 800f)   // dev.21 reports: re-placed 8-18 times in 11 min at 500; trucks never arrived
+        // Offline test 20 Dec: the depots still moved 3-10 times in 6 min (bot 3 jumped 1,000 sideways and back as its front zone changed),
+        // which cut drops short and left full caches behind. A depot that holds supply, or that a truck is unloading at, stays until the
+        // wanted point is more than 1,500 away (3 km on the card) or an enemy comes within 800.
+        // (test 4, plain 3v3 map: still 6-11 moves in 9 min while trucks were on the way, so a loaded truck on the road also holds it)
+        bool inUse = b.DepotSet && ((CachesKnown && CacheKg(b.Depot, 300f, out _) >= 100f) || b.Forces.Any(f => f.Kind == Role.Supply && f.Units.Any(u => b.DroppedAt.ContainsKey(u) || cargoKg.GetValueOrDefault(u) >= MinCargo)));
+        if (!b.DepotSet || threatened || Vector3.Distance(depotWant, b.DepotAim) > (inUse ? 1500f : 800f))   // dev.21 reports: re-placed 8-18 times in 11 min at 500; trucks never arrived
         {
             b.DepotAim = depotWant; b.Depot = DepotSpot(depotWant, b.Spawn, out string where); b.DepotSet = true; b.DepotKg = 0f;
             S(b, threatened ? "depot_moved_threat" : "depot_set"); if (supplyLogs++ < 16) Log($"bot {b.Uid}: supply depot at {b.Depot:F0} ({where}), {Vector3.Distance(b.Depot, fp):0} behind the front line ({frontShare:P0} of the way to the enemy spawn){(threatened ? "; moved: enemy near the old one" : "")}");
@@ -1285,30 +1353,42 @@ internal static class Commander
         var trucks = new List<int>(); foreach (var f in b.Forces) if (f.Kind == Role.Supply) foreach (var u in f.Units) if (!trucks.Contains(u)) trucks.Add(u);
         float onTrucks = 0f, total = 0f; bool known = !cargoBroken && cargoSet != null;
         if (known) foreach (var t in trucks) onTrucks += cargoKg.GetValueOrDefault(t);
-        try { total = bus.Gameplay.GetSuppliesCount.Invoke(0, b.Uid, 0); } catch { }   // the player's supply: trucks and dropped caches
-        // stock = supply on trucks + what they dropped at this depot, never more than the game's count (caches get used); caches left at an
-        // old depot do not count
+        try { total = bus.Gameplay.GetSuppliesCount.Invoke(0, b.Uid, 0); } catch { }   // only used when the cargo cannot be read
+        // stock = supply on trucks + what is left in the caches within 300 of this depot (read from the caches; if they cannot be read: what
+        // the trucks dropped here); caches left at an old depot do not count
+        bool cachesKnown = CachesKnown; float atDepot = 0f; int nCaches = 0;
+        if (cachesKnown && b.DepotSet) atDepot = CacheKg(b.Depot, 300f, out nCaches);
+        string stockKey = $"{nCaches}|{Mathf.RoundToInt(atDepot / 1000f)}|{trucks.Count}";   // one line when the stock changes by 1,000 kg or a cache or truck comes or goes
+        if (cachesKnown && b.DepotKg > 0f && stockKey != b.StockLogged && cacheLogs++ < 60 && (b.StockLogged = stockKey) != null) Log($"bot {b.Uid}: depot stock {atDepot:0} kg in {nCaches} cache(s) within 300 of the depot ({caches.Count} cache(s) on the map), {onTrucks:0} kg on {trucks.Count} truck(s); its trucks were ordered to drop {b.DepotKg:0} kg here");
         // an AA park whose units are under 80 % ammo and has had no drop since it moved gets the next drop; else the depot
         var rearTf = b.Forces.FirstOrDefault(f => f.Support && f.Kind == Role.AA && !f.Stocked && f.OrderedAt > 0 && f.Units.Any(u => missing.TryGetValue(u, out var m) && m.pct < 80));
         if (rearTf != null) behind = rearTf.Spot;
-        b.RearNeed = need; b.OnHand = known ? Math.Min(Math.Max(total, onTrucks), onTrucks + b.DepotKg) : Math.Max(total, onTrucks);
+        b.RearNeed = need; b.OnHand = known ? onTrucks + (cachesKnown ? atDepot : b.DepotKg) : Math.Max(total, onTrucks);
         foreach (var t in trucks)
         {
             float kg = known ? cargoKg.GetValueOrDefault(t) : -1f;
             if (known && kg >= MinCargo) b.TruckLoaded.Add(t);
+            // one line per truck: what it carries once the game has loaded it, or that it is empty 10 s after it joined
+            var ctf = b.Forces.FirstOrDefault(f => f.Kind == Role.Supply && f.Units.Contains(t));
+            if (known && ctf != null && (kg >= MinCargo || now - ctf.StageAt > 10f) && b.CargoLogged.Add(t))
+            {
+                if (kg < MinCargo) S(b, "truck_spawned_empty");
+                if (supDropLogs++ < 40) Log($"bot {b.Uid}: cargo truck {t} carries {kg:0} kg of supply{(kg < MinCargo ? " (EMPTY: it has nothing to drop)" : "")}");
+            }
             bool dropped = b.DroppedAt.TryGetValue(t, out float dropT);
             // empty: no supply left and no riders (seen loaded before, or dropped 45 s ago when the cargo cannot be read): back to base and sold
             if ((known && kg < MinCargo && (b.TruckLoaded.Contains(t) || dropped)) || (!known && dropped && now - dropT > 45f))
             {
                 b.Units[t] = Role.Other; foreach (var f in b.Forces) f.Units.Remove(t);
                 bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = Ints(new List<int> { t }), GroupName = "", BackToBase = true, Blocking = false, Queue = false });
-                if (supplyLogs++ < 12) Log($"bot {b.Uid}: cargo truck {t} empty (no supply, no riders), back to base and sold");
+                if (known && dropped && b.TruckLoaded.Contains(t)) S(b, "supply_drop_done");   // it held supply, a drop was ordered, now it is empty
+                if (supDropLogs++ < 40) Log($"bot {b.Uid}: cargo truck {t} empty{(known && dropped && b.TruckLoaded.Contains(t) ? $" {now - dropT:0} s after its drop order" : "")} (no supply, no riders), back to base and sold");
                 continue;
             }
             var tf = b.Forces.FirstOrDefault(f => f.Kind == Role.Supply && f.Units.Contains(t)); if (tf == null) continue;
             if (dropped)
-            {   // still loaded 60 s after the drop order: the drop did not happen; try again
-                if (known && kg >= MinCargo && now - dropT > 60f) { b.DroppedAt.Remove(t); S(b, "supply_drop_retry"); if (supplyLogs++ < 16) Log($"bot {b.Uid}: cargo truck {t} still holds {kg:0} kg 60 s after its drop order; trying again"); }
+            {   // still loaded 90 s after the drop order (60 until 20 Dec: slow trucks needed longer for the last 400): try again
+                if (known && kg >= MinCargo && now - dropT > 90f) { b.DroppedAt.Remove(t); S(b, "supply_drop_retry"); if (supDropLogs++ < 40) Log($"bot {b.Uid}: cargo truck {t} still holds {kg:0} kg 90 s after its drop order; trying again"); }
                 continue;   // unloading at the depot
             }
             float d = float.MaxValue; Vector3 tp = Vector3.zero;
@@ -1333,7 +1413,7 @@ internal static class Commander
                 bool ok = DropSupply(t, behind, 40);
                 if (!ok) bus.Commands.UnloadCommand.Invoke(new UnloadCommandData { UnitsList = Ints(new List<int> { t }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
                 b.DroppedAt[t] = now; if (kg > 0f) b.DepotKg += kg; if (rearTf != null) rearTf.Stocked = true; S(b, ok ? "supply_drop_ordered" : "supply_drop_fallback");
-                if (supplyLogs++ < 16) Log($"bot {b.Uid}: cargo truck {t} {(ok ? "ordered to drop" : "unload ordered (fallback) for")} {(kg < 0 ? "its" : kg.ToString("0") + " kg of")} supply at {(rearTf != null ? "the " + rearTf.Kind + " park" : "the depot")}");
+                if (supDropLogs++ < 40) Log($"bot {b.Uid}: cargo truck {t} {(ok ? "ordered to drop" : "unload ordered (fallback) for")} {(kg < 0 ? "its" : kg.ToString("0") + " kg of")} supply at {(rearTf != null ? "the " + rearTf.Kind + " park" : "the depot")}");
                 continue;
             }
             if (now - tf.OrderedAt < 20f) continue;
@@ -1561,7 +1641,13 @@ internal static class Commander
     // Retreat (Lateralus 19 Dec: "it never seems to want to repair its units or retreat them when they are low HP"): a ground vehicle or
     // helicopter under 35 % of the highest health it has had leaves its task force and drives to the supply depot (resupply and repair
     // happen there); it rejoins as a new task force at 90 % health or after 4 min. First lines logged.
-    static int retreatLogs;
+    static int retreatLogs, backLogs;
+    // a unit's ammo left, 0..100 by supply cost; -1 = unknown or unlimited
+    static float AmmoPct(EcsEventBus bus, int u)
+    {
+        try { var a = bus.Gameplay.GetUnitsAmmo.Invoke(Ints(new List<int> { u }), new AmmoFilterData { Type = NodeAmmoType.Any, SpecificAmmoNameFilter = "" }); return a.InfiniteAmmo ? -1f : a.AmmoCostPercents; }
+        catch { return -1f; }
+    }
     static void Retreats(EcsEventBus bus, Bot b, float now, ObjectiveZoneScript[] zones)
     {
         foreach (var kv in b.Units.ToList())
@@ -1575,10 +1661,12 @@ internal static class Commander
             if (hp > b.MaxHp.GetValueOrDefault(u)) b.MaxHp[u] = hp; float max = b.MaxHp[u];
             if (b.Retreating.TryGetValue(u, out float since))
             {
-                if (hp >= 0.9f * max || now - since > (inf ? 120f : 240f))
+                bool rearm = b.Rearming.Contains(u); float ap = rearm ? AmmoPct(bus, u) : 100f;
+                if ((hp >= 0.9f * max && (!rearm || ap < 0f || ap >= 90f)) || now - since > (inf ? 120f : 240f))
                 {
-                    b.Retreating.Remove(u); b.Cover.Remove(u); var tf = new TaskForce { Kind = role, Support = role is Role.Arty or Role.AA, StageAt = now }; tf.Units.Add(u); b.Forces.Add(tf);
-                    if (retreatLogs++ < 12) Log($"bot {b.Uid}: unit {u} back in action ({hp / max:P0} health)");
+                    b.Retreating.Remove(u); b.Rearming.Remove(u); b.Cover.Remove(u); var tf = new TaskForce { Kind = role, Support = role is Role.Arty or Role.AA, StageAt = now }; tf.Units.Add(u); b.Forces.Add(tf);
+                    S(b, hp >= 0.9f * max ? "back_in_action_repaired" : "back_in_action_timeout");
+                    if (backLogs++ < 30) Log($"bot {b.Uid}: unit {u} ({role}) back in action after {now - since:0} s at the depot ({hp / max:P0} health{(rearm ? $", {ap:0} % ammo" : "")})");
                 }
                 continue;
             }
@@ -1609,8 +1697,18 @@ internal static class Commander
                     continue;
                 }
             }
-            if (hp >= (inf ? 0.4f : 0.35f) * max) continue;
+            // Re-arm (Lateralus 20 Dec: "make sure units are refilling/repairing at the supply drops as well"): a ground vehicle (not AA or
+            // artillery, which have their own supply rules) at 30 % ammo or less goes to the depot when it holds at least 500 kg, and comes back
+            // at 90 % ammo or after 4 min. Checked every 18 s per vehicle.
+            bool lowAmmo = false;
+            if (!inf && hp >= 0.35f * max && role is not (Role.AA or Role.Arty or Role.Heli) && now >= b.AmmoCheck.GetValueOrDefault(u))
+            {
+                b.AmmoCheck[u] = now + 18f;
+                if (CachesKnown && b.DepotSet && CacheKg(b.Depot, 300f, out _) >= 500f) { float ap = AmmoPct(bus, u); lowAmmo = ap >= 0f && ap <= 30f; }
+            }
+            if (hp >= (inf ? 0.4f : 0.35f) * max && !lowAmmo) continue;
             b.Retreating[u] = now; foreach (var f in b.Forces) f.Units.Remove(u);
+            if (lowAmmo) b.Rearming.Add(u);
             if (inf)
             {   // a squad disengages (Lateralus 19 Dec: smoke only when running away): smoke, sprint, 300 m back toward its spawn into the best cover there
                 Vector3 p; try { p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { continue; }
@@ -1623,9 +1721,12 @@ internal static class Commander
                 S(b, "squad_disengage"); if (retreatLogs++ < 12) Log($"bot {b.Uid}: squad {u} at {hp / max:P0} health: sprints back 300 m into cover");
                 continue;
             }
-            bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = b.Depot + new Vector3(rng.Next(-60, 60), 0, rng.Next(-60, 60)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate,
-                TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 40f, LimitSpeed = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9109 });
-            S(b, "retreat_to_depot"); if (retreatLogs++ < 12) Log($"bot {b.Uid}: unit {u} ({role}) at {hp / max:P0} health: retreats to the supply depot");
+            // to the fullest cache at the depot, within 25 of it (it was the depot point +-60: a unit could stop outside the cache's reach)
+            Vector3 at = Vector3.zero; try { at = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { }
+            var repairAt = RepairSpot(b, at, out string where);
+            bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = repairAt + new Vector3(rng.Next(-25, 25), 0, rng.Next(-25, 25)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate,
+                TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 20f, LimitSpeed = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9109 });
+            S(b, lowAmmo ? "rearm_at_depot" : "retreat_to_depot"); if (retreatLogs++ < 24) Log($"bot {b.Uid}: unit {u} ({role}) {(lowAmmo ? "at 30 % ammo or less: goes to re-arm at" : $"at {hp / max:P0} health: retreats to")} {where}");
         }
     }
 
