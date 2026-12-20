@@ -571,7 +571,10 @@ internal static class Commander
                         if (!carrierKey.TryGetValue(NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.TargetComponent, long>(we, "Target"), out int tu)) continue;
                         if (!NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.TargetComponent, bool>(we, "CanAim")) continue;
                         if (!we.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AimingComponent>() && !we.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AimedComponent>()) continue;
-                        var am = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.WeaponComponent>(we)?.SelectedAmmunition;   // any weapon counts (Lateralus 19 Dec)
+                        var wc = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.WeaponComponent>(we);
+                        // a downed pilot's weapon does not count (units 322-327, as PilotKd; dev.19 test: bot 8 unloaded by the F/A-18 pilots and its squads stayed there)
+                        if (wc != null) { var su = wc.GetUnitEntity(); if (su.IsAlive && su.Has<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>()) { int sid = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su).UnitData?.Id ?? 0; if (sid >= 322 && sid <= 327) continue; } }
+                        var am = wc?.SelectedAmmunition;   // any weapon counts (Lateralus 19 Dec)
                         if (!aimedAt.ContainsKey(tu)) aimedAt[tu] = am?.Name ?? "weapon";
                     }
                 }
@@ -1194,6 +1197,10 @@ internal static class Commander
         if (p == Vector3.zero) return;
         var taken = new HashSet<long>(); foreach (var bb in bots) foreach (var c in bb.Cover.Values) taken.Add(Cell(c.at));
         var points = new List<Vector3>(); float dist = Vector3.Distance(p, goal); int n = Math.Max(0, (int)(dist / 150f) - 1);
+        // dev.19 test (Lateralus: squads "ran around that area and seemed to get confused by the river"): the waypoints sit on the straight
+        // line, so across a river each one was on a bank the squad had to walk round to. If the line crosses water, no waypoints: the
+        // game's pathfinding takes the squad to the end point by its own route (bridges).
+        bool wet = CrossesWater(p, goal); if (wet) n = 0;
         for (int i = 1; i <= n; i++) { var q = Vector3.Lerp(p, goal, i / (float)(n + 1)); points.Add(FindCover(q, 70f, taken, out var c1, out _, true) ? c1 : q); }
         bool tall = b.Units.TryGetValue(u, out var role) && role is Role.AT or Role.Recon;   // infantry ATGM / recon: tall buildings
         var end = FindCover(goal, 200f, taken, out var c2, out string kind, true, tall: tall) ? c2 : goal; points.Add(end);
@@ -1201,7 +1208,7 @@ internal static class Commander
             bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = points[i], PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, Queue = i > 0,
                 UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(300, 300, 0), GroupName = "" });
         b.Cover[u] = (zone, end);
-        if (coverLogs++ < 10) Log($"bot {b.Uid}: squad {u} -> zone through {points.Count} cover point(s), ends in {(kind == "" ? "the open" : kind)}");
+        if (coverLogs++ < 10) Log($"bot {b.Uid}: squad {u} -> zone through {points.Count} cover point(s){(wet ? " (water on the way: no waypoints)" : "")}, ends in {(kind == "" ? "the open" : kind)}");
         if (dist > 300f && !Groups(b).Any(g => Vector3.Distance(g.at, p) < 800f) && !(b.SprintAt.TryGetValue(u, out var st) && now - st < 40f))
         {
             b.SprintAt[u] = now;
@@ -1219,7 +1226,7 @@ internal static class Commander
             bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, Queue = false,
                 UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(300, 300, 0), GroupName = "" });
             try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }
-            if (b.Cover.TryGetValue(u, out var cv)) b.Cover[u] = (cv.zone, spot);
+            b.Cover[u] = (-1, spot);   // the dash replaces the route; the next order pass (within 90 s) routes the squad on to its zone again
             if (abilityLogs++ < 10) Log($"bot {b.Uid}: squad {u} under fire ({aimedAt[u]}): sprints into {kind} {Vector3.Distance(p, spot):0} m away");
         }
     }
@@ -1253,6 +1260,18 @@ internal static class Commander
             for (float dz = -20f; dz <= 20f; dz += 10f)
             { var px = Pixel(map, new Vector3(q.x + dx, 0f, q.z + dz)); if ((int)px.TerrainData != 3 && px.Height < g) g = px.Height; }
         return g;
+    }
+    static bool CrossesWater(Vector3 a, Vector3 b)
+    {
+        if (coverBroken) return false;
+        try
+        {
+            var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return false;
+            float d = Vector3.Distance(a, b); int n = Math.Max(1, (int)(d / 20f));
+            for (int i = 1; i < n; i++) if ((int)Pixel(map, Vector3.Lerp(a, b, i / (float)n)).TerrainData == 5) return true;   // TerrainType.Water
+            return false;
+        }
+        catch { return false; }
     }
     static long Cell(Vector3 v) => ((long)Mathf.RoundToInt(v.x / 20f) << 32) ^ (uint)Mathf.RoundToInt(v.z / 20f);
     static bool coverBroken;
