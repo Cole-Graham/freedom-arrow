@@ -26,7 +26,7 @@ internal static class AiFacts
     // (hits vehicles, ground penetration >= 15; scored rounds x penetration), area (blast radius >= 10 m against ground or infantry; scored
     // rounds x blast radius squared, so 4 Mk 84s beat 42 Hydras), air (hits aircraft or helicopters),
     // ground (anything that hits ground targets). Guns (PlaneGun) are not counted.
-    internal sealed class Opt { public int Id, Mod, Cost, Replace; public bool Default, Aps; public string Name = ""; public int Sead, Air, Ground; public float AntiArmour, Area; public readonly List<int> Abilities = new(); }
+    internal sealed class Opt { public int Id, Mod, Cost, Replace; public bool Default, Aps; public string Name = ""; public int Sead, Air, AirLong, Ground; public float AntiArmour, Area; public readonly List<int> Abilities = new(); }
     internal sealed class Slot { public int Mod, Type; public string Name = ""; public readonly List<Opt> Options = new(); }
     static readonly Dictionary<int, List<Slot>> slots = new(); static readonly HashSet<int> fixedGround = new();
     public static List<Slot> Slots(int unit) { Parse(); return slots.TryGetValue(unit, out var l) ? l : new List<Slot>(); }
@@ -116,8 +116,8 @@ internal static class AiFacts
             foreach (var set in unitTurrets.Values) foreach (var kv in turretParent) if (kv.Value > 0 && set.Contains(kv.Value)) set.Add(kv.Key);
             var turretWeapons = new Dictionary<int, List<int>>(); foreach (var r in Rows("TurretWeaponsJson")) { int t = I(r, "TurretId"); if (!turretWeapons.TryGetValue(t, out var l)) turretWeapons[t] = l = new(); l.Add(I(r, "WeaponId")); }
             var gun = new HashSet<int>(); foreach (var r in Rows("WeaponsJson")) if (S(r, "Name").StartsWith("PlaneGun", StringComparison.Ordinal)) gun.Add(I(r, "Id"));
-            var ammo = new Dictionary<int, (int seeker, int target, float pen, float blast)>();
-            foreach (var r in Rows("AmmunitionsJson")) ammo[I(r, "Id")] = (I(r, "Seeker"), I(r, "TargetType"), F(r, "PenetrationAtGroundRange"), F(r, "HealthAOERadius"));
+            var ammo = new Dictionary<int, (int seeker, int target, float pen, float blast)>(); var airRange = new Dictionary<int, float>();
+            foreach (var r in Rows("AmmunitionsJson")) { ammo[I(r, "Id")] = (I(r, "Seeker"), I(r, "TargetType"), F(r, "PenetrationAtGroundRange"), F(r, "HealthAOERadius")); airRange[I(r, "Id")] = Math.Max(F(r, "LowAltRange"), F(r, "HighAltRange")); }
             var unitWeaponAmmo = new Dictionary<(int, int), List<(int ammo, int qty)>>();
             foreach (var r in Rows("WeaponAmmunitionsJson"))
             {
@@ -170,6 +170,9 @@ internal static class AiFacts
                                     if ((a.target & 4) != 0 && a.pen >= 15f) o.AntiArmour += q * a.pen;                 // rounds x penetration
                                     if ((a.target & (1 | 2)) != 0 && a.blast >= 10f) o.Area += q * a.blast * a.blast;   // rounds x blast area
                                     if ((a.target & (8 | 16)) != 0) o.Air += q;
+                                    // long-range air-to-air (Lateralus 19 Dec: SEAD mixes count only AAMs with at least 5,000 m range): guided, hits aircraft,
+                                    // table range >= 2,500 (the game shows twice the table value: AMRAAM 3,500 = 7 km; AIM-7M 2,500 = 5 km; AIM-9 1,000 = 2 km)
+                                    if (a.seeker > 0 && (a.target & 16) != 0 && airRange.GetValueOrDefault(am) >= 2500f) o.AirLong += q;
                                     if ((a.target & GroundMask) != 0) o.Ground += q;
                                 }
                             }
