@@ -137,6 +137,12 @@ internal static class BotRows
             foreach (var g in new[] { line._toolsContent, line._addFriendPlayer, line._statusObj, line._awardsContainer, line._deserterContainer, line._kdStar })
                 if (g != null) g.SetActive(false);
             foreach (var t in new[] { line._zones, line._kills, line._deaths, line._kd, line._score }) if (t != null) t.text = "–";
+            // other columns the copy brought from the template row (dev.20 end screen: every bot showed the player's "4 SEAD 4" missiles
+            // intercepted): any text outside the player card and the columns above is cleared
+            var known = new HashSet<IntPtr>(); foreach (var t in new[] { line._zones, line._kills, line._deaths, line._kd, line._score }) if (t != null) known.Add(t.Pointer);
+            var cardRoot = card?.transform;
+            foreach (var t in go.GetComponentsInChildren<Il2CppTMPro.TextMeshProUGUI>(true))
+                if (t != null && !known.Contains(t.Pointer) && (cardRoot == null || !t.transform.IsChildOf(cardRoot))) t.text = "";
             Numbers(line, uid);
             if (line._localPlayerBackground != null) line._localPlayerBackground.enabled = false;
             if (line._nonLocalPlayerBackground != null) line._nonLocalPlayerBackground.enabled = true;
