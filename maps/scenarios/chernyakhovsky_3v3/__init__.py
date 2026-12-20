@@ -1,19 +1,20 @@
 """[FA] [3v3] Chernyakhovsky: Osama's 3v3 map on the Chernyakhovsk terrain (20 Dec 2026 01:00 PST, thread 1567745029781454889: "can you see my
 Cherny map? can you add our scenario on it? it's a 3v3 map"). Source: his editor save Scenarios/Cherny on Vengeance (18 Dec 23:35, BA 1.5.0.1
 editor, no DLC, no script, no cameras, no units, no waypoints, no play area).
-- PROPOSAL, not approved: Osama gave no zone letters and no values. The ten zones were "Objective zone 1-10" with no icon. Letters and values
-  below are mine, from straight-line distance to each team's ground spawns: A C E (Alpha's side) and B D F (Bravo's side) 2, the south and
-  north flank zones G H 4, the two middle zones I J 8. Change VALUES / ZONES and settings.json when he gives his own.
+- The ten zones were "Objective zone 1-10" with no icon. Letters are my proposal, which he answered with values by letter: A C E (Alpha's
+  side, by straight-line distance to each team's ground spawns), B D F (Bravo's side), G H the south and north flank zones, I J the two
+  middle zones. Values are his (20 Dec 01:1x PST: "G I J H are 2 pts, A C E B D F are 4").
 - The map had no play area (head spz 0), so the whole 9000 x 6000 terrain was playable. The build needs one active play area: one is added
   over the whole terrain (as vanilla Dam and FA Ruda Forest), which keeps what he made.
 - All eight spawns already face within 18 degrees of the zones: none is turned. 5 player slots per team as authored. One start camera per
   team between its two ground spawns. His zones had 5 s capture; write_flavor sets the standard 15 s. Time of day is the terrain's default,
-  "Night (Default)", as saved. Not in the ranked pool. Not checked in game."""
+  "Night (Default)", as saved. Zone sizes (175-200 across) are his: "I might need to make zones a bit bigger but it's fine for now".
+  Not in the ranked pool. Not checked in game."""
 import uuid
 import common as C
 NAME='[FA] [3v3] Chernyakhovsky 0.1'
 SKIRMISH_NAME='[FA] [3v3] Chernyakhovsky Skirmish 0.1'
-VALUES=dict(Alpha=2,Bravo=2,Charlie=2,Delta=2,Echo=2,Foxtrot=2,Golf=4,Hotel=4,India=8,Juliett=8)
+VALUES=dict(Alpha=4,Bravo=4,Charlie=4,Delta=4,Echo=4,Foxtrot=4,Golf=2,Hotel=2,India=2,Juliett=2)
 # authored zone -> letter. Pairs mirror through the centre of the zones: A/B, C/D, E/F, G/H, I/J.
 ZONES={'Objective zone 8':'Alpha','Objective zone 10':'Bravo','Objective zone 5':'Charlie','Objective zone 6':'Delta','Objective zone 9':'Echo',
        'Objective zone 7':'Foxtrot','Objective zone 3':'Golf','Objective zone 4':'Hotel','Objective zone 1':'India','Objective zone 2':'Juliett'}
