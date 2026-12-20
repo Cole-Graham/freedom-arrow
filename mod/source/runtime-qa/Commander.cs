@@ -52,7 +52,7 @@ internal static class Commander
     const float BuyEvery = 3f, OrderEvery = 6f;
 
     sealed class Card { public Units U; public Role R; public int Cost; public Units T; public bool StaticRadar, Sead, Strike, Cover, Ground; public string Profile = ""; public List<(int mod, int opt)> Items; public string Loadout = ""; public int Swap; public bool AirMix; public int Spec; }
-    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Home; public Vector3 Spot; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public int Riding; public float FuelFull; }
+    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Home, Stocked; public Vector3 Spot, Aim; public float Wiggle; public int Side; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public int Riding; public float FuelFull; }
     sealed class Bot
     {
         public PlayerInfo P; public int Uid, TeamUid; public string Side = ""; public int Country; public string Deck = "";
@@ -66,7 +66,7 @@ internal static class Commander
         public readonly HashSet<int> Infantry = new(), StaticRadar = new(); public bool PendingInfantry, PendingCarried, PendingStaticRadar;
         public readonly HashSet<int> SeadPlanes = new(), StrikePlanes = new(), RadarDry = new(), GunPlanes = new(); public bool PendingSead, PendingStrike, PendingGun, PendingCover; public bool? PendingGround, PendingAir; public readonly HashSet<int> CoverPlanes = new(), CoverHelis = new(); public int PendingSwap; public string PendingCardName = ""; public float LastSupplyBuy = -999f;
         public readonly Dictionary<int, int> SupplyTo = new(); public readonly Dictionary<int, float> AmmoFull = new(); public float RearNeed, OnHand; public string DefendWhy = ""; public float BattleAt = -1f; public int SeadBought; public List<Card> NextExtra; public Card NextExtraFor; public readonly Dictionary<int, float> CarrierHp = new(); public readonly HashSet<int> TruckLoaded = new(); public float NextUnloadCheck;
-        public Vector3 Depot, DepotAim; public bool DepotSet; public float DepotKg; public readonly Dictionary<int, float> DroppedAt = new(), MaxHp = new(), Retreating = new(), SmokeAt = new(), SprintAt = new();
+        public Vector3 Depot, DepotAim; public bool DepotSet; public float DepotKg, PendingRange; public readonly Dictionary<int, float> Range = new(); public readonly Dictionary<int, float> DroppedAt = new(), MaxHp = new(), Retreating = new(), SmokeAt = new(), SprintAt = new();
         public readonly HashSet<int> CargoTrucks = new(); public bool PendingCargoT; public readonly Dictionary<int, (int zone, Vector3 at)> Cover = new();
         // transports carrying this bot's riders: where they drop them (zone point or armour group), how near, and when unload was last ordered
         public readonly Dictionary<int, (Vector3 at, float range)> DropAt = new(); public readonly Dictionary<int, float> UnloadAt = new(); public int Unloads, RadarOns;
@@ -384,7 +384,7 @@ internal static class Commander
             if (got != null && got.Count > 0)
             {
                 var tf = new TaskForce { Support = b.PendingRole is Role.Arty or Role.AA or Role.Supply, Kind = b.PendingRole, StageAt = Time.unscaledTime };
-                foreach (var u in got) { if (b.PendingSead) b.SeadPlanes.Add(u); if (b.PendingStrike) b.StrikePlanes.Add(u); if (b.PendingGun) b.GunPlanes.Add(u); if (b.PendingCover) (b.PendingRole == Role.Heli ? b.CoverHelis : b.CoverPlanes).Add(u); if (b.PendingGround is bool pg) PlaneGround[u] = pg; if (b.PendingAir is bool pa) PlaneAir[u] = pa; }
+                foreach (var u in got) { if (b.PendingRange > 0f) b.Range[u] = b.PendingRange; if (b.PendingSead) b.SeadPlanes.Add(u); if (b.PendingStrike) b.StrikePlanes.Add(u); if (b.PendingGun) b.GunPlanes.Add(u); if (b.PendingCover) (b.PendingRole == Role.Heli ? b.CoverHelis : b.CoverPlanes).Add(u); if (b.PendingGround is bool pg) PlaneGround[u] = pg; if (b.PendingAir is bool pa) PlaneAir[u] = pa; }
                 if (!tf.Support && b.PendingRole is not (Role.Heli or Role.Air or Role.AirAssault)) tf.Zone = b.PendingZone;   // sent to the area it spawned for
                 if (b.PendingRole == Role.AirAssault)
                 {   // riders = the new units in this bot's cargo group; the rest is the helicopter
@@ -419,7 +419,7 @@ internal static class Commander
         }
         foreach (var u in b.Units.Keys.ToList()) if (!live.Contains(u))
             {   // lost or sold (FaTally counts the loss)
-                b.Units.Remove(u); b.Value.Remove(u); b.Infantry.Remove(u); b.StaticRadar.Remove(u); b.DropAt.Remove(u); b.UnloadAt.Remove(u); b.SeadPlanes.Remove(u); b.StrikePlanes.Remove(u); b.GunPlanes.Remove(u); b.CoverPlanes.Remove(u); b.CoverHelis.Remove(u); PlaneGround.Remove(u); PlaneAir.Remove(u); b.SupplyTo.Remove(u); b.AmmoFull.Remove(u); b.CarrierHp.Remove(u); b.TruckLoaded.Remove(u); b.DroppedAt.Remove(u); b.MaxHp.Remove(u); b.Retreating.Remove(u); b.SmokeAt.Remove(u); b.SprintAt.Remove(u); b.CargoTrucks.Remove(u); b.Cover.Remove(u); b.RadarDry.Remove(u);
+                b.Units.Remove(u); b.Value.Remove(u); b.Infantry.Remove(u); b.StaticRadar.Remove(u); b.DropAt.Remove(u); b.UnloadAt.Remove(u); b.SeadPlanes.Remove(u); b.StrikePlanes.Remove(u); b.GunPlanes.Remove(u); b.CoverPlanes.Remove(u); b.CoverHelis.Remove(u); PlaneGround.Remove(u); PlaneAir.Remove(u); b.SupplyTo.Remove(u); b.AmmoFull.Remove(u); b.CarrierHp.Remove(u); b.TruckLoaded.Remove(u); b.DroppedAt.Remove(u); b.MaxHp.Remove(u); b.Retreating.Remove(u); b.Range.Remove(u); b.SmokeAt.Remove(u); b.SprintAt.Remove(u); b.CargoTrucks.Remove(u); b.Cover.Remove(u); b.RadarDry.Remove(u);
             }
         foreach (var tf in b.Forces) tf.Units.RemoveAll(u => !b.Units.ContainsKey(u));
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.AirAssault && f.Units.Count == 0).ToList())
@@ -856,7 +856,7 @@ internal static class Commander
             unit = t;
         }
         var list = new Il2CppSystem.Collections.Generic.List<UnitModData>(); list.Add(unit);
-        b.Sink = new NodeSpawnMultiUnits(); b.Sink.Units = new Il2CppBrokenArrow.ScriptEngine.Editor.Properties.UnitObject(0); b.Sink.Assign = false; b.PendingRole = card.R; b.PendingCost = card.Cost + (extras?.Sum(SquadPrice) ?? 0); b.PendingInfantry = card.U.Type == UnitType.Infantry; b.PendingCarried = card.T != null; b.PendingStaticRadar = card.StaticRadar; b.PendingSead = card.Sead; b.PendingStrike = card.Strike; b.PendingGun = card.R == Role.Air && AiFacts.StrongGun(card.U.Id); b.PendingCover = card.Cover; b.PendingSwap = card.Swap; b.PendingCargoT = card.T != null && card.T.Role == UnitRole.CargoTruck; b.PendingCardName = card.U.Name; b.PendingGround = card.Items != null ? card.Ground : (bool?)null; b.PendingAir = card.Items != null && card.R == Role.Air ? card.AirMix : (bool?)null;
+        b.Sink = new NodeSpawnMultiUnits(); b.Sink.Units = new Il2CppBrokenArrow.ScriptEngine.Editor.Properties.UnitObject(0); b.Sink.Assign = false; b.PendingRole = card.R; b.PendingCost = card.Cost + (extras?.Sum(SquadPrice) ?? 0); b.PendingInfantry = card.U.Type == UnitType.Infantry; b.PendingCarried = card.T != null; b.PendingStaticRadar = card.StaticRadar; b.PendingSead = card.Sead; b.PendingStrike = card.Strike; b.PendingGun = card.R == Role.Air && AiFacts.StrongGun(card.U.Id); b.PendingCover = card.Cover; b.PendingSwap = card.Swap; { int rid = card.Swap > 0 ? card.Swap : card.U.Id; b.PendingRange = card.R == Role.AA ? AiFacts.HighRange(rid) : card.R == Role.Arty ? AiFacts.GroundRange(rid) : 0f; } b.PendingCargoT = card.T != null && card.T.Role == UnitRole.CargoTruck; b.PendingCardName = card.U.Name; b.PendingGround = card.Items != null ? card.Ground : (bool?)null; b.PendingAir = card.Items != null && card.R == Role.Air ? card.AirMix : (bool?)null;
         b.SpawnPoint = PickSpawn(b, card.R);
         var data = new SpawnMultipleUnitsData { UnitsToSpawn = list, OwnerPlayerUID = b.Uid, SpawnPointUID = b.SpawnPoint, UnitGroup = "FACMD" + b.Uid, CargoUnitGroup = "FACMDC" + b.Uid, IsPartOfDeck = false, Spawned = Sink(b.Sink) };
         bus.Gameplay.SpawnMultiUnits.Invoke(data);
@@ -949,10 +949,8 @@ internal static class Commander
             Ride(bus, b, carriers, target.transform.position + new Vector3(rng.Next(-60, 60), 0, rng.Next(-60, 60)), enemyZone ? AtDropRange : DropRange);
             if (b.Orders++ < 6) Log($"bot {b.Uid}: {tf.Units.Count} units -> zone {target.Data.HUDText} ({(owned ? "defend" : "take")})");
         }
-        // artillery and AA: behind the front task force, a third of the way from the spawn
         var front = line.Count > 0 ? zones.FirstOrDefault(z => z.Data != null && z.Data.UID == line[0].Zone) : null;
         if (front == null) return;
-        var behind = Vector3.Lerp(b.Spawn, front.transform.position, 0.45f);
         CounterBattery(bus, b, now);
         var defend = DefendSpot(b, zones, front.transform.position, out string defendWhy);
         if (defendWhy != b.DefendWhy) { b.DefendWhy = defendWhy; if (defendLogs++ < 12) Log($"bot {b.Uid}: aircraft defend {defendWhy}"); }
@@ -960,26 +958,34 @@ internal static class Commander
         AirAssault(bus, b, zones, front.transform.position, now);
         // Supply depot (Lateralus 19 Dec: "It should park LR-SAM on top of supply caches", "it should just drop the supply somewhere for the
         // artillery/anti-air and then be sold", then "bots should pro-actively buy supply and drop closed behind the front line, so they have
-        // somewhere to repair units. Ideally they should drop it in forest cover or behind buildings"): one depot 1 km behind the front task
-        // force's zone, toward the spawn (at most half way back), put in the nearest forest within 300 m, else on the spawn side of the
-        // nearest building; it moves only when that point has shifted by more than 1 km. Trucks drop their supply there, damaged units go there
-        // to repair (Retreats), artillery and AA park on it (static-radar SAMs within 15 m, the rest within 100 m).
+        // somewhere to repair units. Ideally they should drop it in forest cover or behind buildings"): one depot 500 (1 km on the card, which
+        // shows world distances doubled) behind the front task force's zone, toward the spawn (at most half way back), put in the nearest forest
+        // within 150, else 20 on the spawn side of the nearest building; it moves only when that point has shifted by more than 500. Trucks drop their supply there, damaged units go there
+        // to repair (Retreats). Artillery and AA do not park on it (Support below).
         var fp = front.transform.position; var toSpawn = b.Spawn - fp; toSpawn.y = 0f;
-        var depotWant = fp + toSpawn.normalized * Math.Min(1000f, toSpawn.magnitude * 0.5f);
-        if (!b.DepotSet || Vector3.Distance(depotWant, b.DepotAim) > 1000f)
+        var depotWant = fp + toSpawn.normalized * Math.Min(500f, toSpawn.magnitude * 0.5f);
+        if (!b.DepotSet || Vector3.Distance(depotWant, b.DepotAim) > 500f)
         {
             b.DepotAim = depotWant; b.Depot = DepotSpot(depotWant, b.Spawn, out string where); b.DepotSet = true; b.DepotKg = 0f;
-            if (supplyLogs++ < 12) Log($"bot {b.Uid}: supply depot at {b.Depot:F0} ({where}), {Vector3.Distance(b.Depot, fp):0} m behind zone {front.Data?.HUDText}");
+            if (supplyLogs++ < 12) Log($"bot {b.Uid}: supply depot at {b.Depot:F0} ({where}), {Vector3.Distance(b.Depot, fp):0} behind zone {front.Data?.HUDText}");
         }
-        behind = b.Depot;
-        SupplyRun(bus, b, behind, now);
+        SupplyRun(bus, b, b.Depot, now);
         Retreats(bus, b, now);
+        // Artillery and AA parks (Lateralus 19 Dec: "They should not park on supply dumps that are close to the front. The distance from the
+        // front they should favor should be their base range against high altitude, with some wiggle room. They should also try to sit at
+        // least 300m away from tall buildings so their LoS isn't blocked"): each support group parks 75-90 % of its longest range behind the
+        // front task force's zone, toward the spawn (AA: range against high-altitude aircraft; artillery: ground range; default loadouts, table
+        // units, which the card shows doubled), never past the spawn, 0-200 sideways; then on the nearest spot within 300 that has no
+        // building 8+ tall within 150 (the card's 300 m). A static radar is switched off before each move and back on when it arrives.
         foreach (var tf in b.Forces.Where(f => f.Support && f.Kind != Role.Supply))
         {
-            // dev.11 note (Lateralus: "Some units can't have their radar on when they're moving"): support units move only when their spot
-            // behind the front has shifted by more than 400 m (before: every 60 s), and a static radar is switched off before each move;
-            // it goes back on when the game reports the move done (MoveComplexCompleted, OnMoveDone).
-            if (now - tf.OrderedAt < 60f || (tf.OrderedAt > 0 && Vector3.Distance(tf.Spot, behind) < 400f))
+            float range = 0f; foreach (var u in tf.Units) range = Math.Max(range, b.Range.GetValueOrDefault(u));
+            if (range <= 0f) range = 1500f;   // unknown: 3 km on the card
+            if (tf.Wiggle == 0f) { tf.Wiggle = 0.75f + (float)rng.NextDouble() * 0.15f; tf.Side = rng.Next(-200, 200); }
+            var dir = toSpawn.normalized; var side = new Vector3(-dir.z, 0f, dir.x);
+            var want = fp + dir * Math.Min(range * tf.Wiggle, toSpawn.magnitude) + side * tf.Side;
+            // move only when the spot has shifted by more than 400 (dev.11: "Some units can't have their radar on when they're moving")
+            if (now - tf.OrderedAt < 60f || (tf.OrderedAt > 0 && Vector3.Distance(tf.Aim, want) < 400f))
             {   // fallback if the move-finished event never comes: static radars on 120 s after the move order
                 if (!tf.Home && tf.OrderedAt > 0 && now - tf.OrderedAt > 120f)
                 {
@@ -987,13 +993,43 @@ internal static class Commander
                 }
                 continue;
             }
-            tf.OrderedAt = now; tf.Spot = behind; tf.Home = false;   // Home: static radars switched on after this move
+            tf.Aim = want; tf.Spot = ClearOfTall(want, out int tries); tf.OrderedAt = now; tf.Home = false; tf.Stocked = false;   // Home: static radars switched on after this move
+            if (parkLogs++ < 12) Log($"bot {b.Uid}: {tf.Kind} group ({tf.Units.Count}) parks {Vector3.Distance(fp, tf.Spot):0} behind zone {front.Data?.HUDText} (range {range:0}, {tf.Wiggle:P0}){(tries < 0 ? ", no spot clear of tall buildings" : tries > 0 ? ", moved clear of tall buildings" : "")}");
             Radar(bus, b, tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList(), false);
-            int spread = tf.Units.Any(b.StaticRadar.Contains) ? 15 : 100;   // static-radar SAMs on top of the depot
-            var mv = new MoveComplexData { TargetVector = behind + new Vector3(rng.Next(-spread, spread), 0, rng.Next(-spread, spread)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Defensive,
+            var mv = new MoveComplexData { TargetVector = tf.Spot + new Vector3(rng.Next(-40, 40), 0, rng.Next(-40, 40)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Defensive,
                 TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 60f, LimitSpeed = false, UnitList = Ints(tf.Units), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9100 };
             bus.Commands.MoveComplex.Invoke(mv);
         }
+    }
+    static int parkLogs;
+    // the nearest spot to `at` (itself, then rings of 100, 200, 300 in 8 directions) with no building 8+ tall within 150; -1 if none
+    static Vector3 ClearOfTall(Vector3 at, out int tries)
+    {
+        tries = 0; if (!TallNear(at, 150f)) return at;
+        for (int ring = 1; ring <= 3; ring++)
+            for (int k = 0; k < 8; k++)
+            {
+                float a = k * Mathf.PI / 4f; var q = at + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * (100f * ring); tries++;
+                if (!TallNear(q, 150f)) return q;
+            }
+        tries = -1; return at;
+    }
+    static bool TallNear(Vector3 at, float radius)
+    {
+        if (coverBroken) return false;
+        try
+        {
+            var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return false;
+            for (float dx = -radius; dx <= radius; dx += 20f)
+                for (float dz = -radius; dz <= radius; dz += 20f)
+                {
+                    if (dx * dx + dz * dz > radius * radius) continue;
+                    var q = new Vector3(at.x + dx, 0f, at.z + dz); var px = Pixel(map, q);
+                    if ((int)px.TerrainData == 3 && px.Height - Ground(map, q, px.Height) >= 8f) return true;
+                }
+            return false;
+        }
+        catch { return false; }
     }
     // Supply run (Lateralus 19 Dec). A cargo truck resupplies within 50 m (ResupplyRadius of the game's supply abilities), so each truck is
     // given one rear unit and parks beside it until that unit is back above 95 % of its ammo value or the truck is empty, then takes the next
@@ -1027,6 +1063,9 @@ internal static class Commander
         try { total = bus.Gameplay.GetSuppliesCount.Invoke(0, b.Uid, 0); } catch { }   // the player's supply: trucks and dropped caches
         // stock = supply on trucks + what they dropped at this depot, never more than the game's count (caches get used); caches left at an
         // old depot do not count
+        // a park whose artillery / AA is under 80 % ammo and has had no drop since it moved gets the next drop; else the depot
+        var rearTf = b.Forces.FirstOrDefault(f => f.Support && f.Kind != Role.Supply && !f.Stocked && f.OrderedAt > 0 && f.Units.Any(u => missing.TryGetValue(u, out var m) && m.pct < 80));
+        if (rearTf != null) behind = rearTf.Spot;
         b.RearNeed = need; b.OnHand = known ? Math.Min(Math.Max(total, onTrucks), onTrucks + b.DepotKg) : Math.Max(total, onTrucks);
         foreach (var t in trucks)
         {
@@ -1047,9 +1086,9 @@ internal static class Commander
             try { var p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { t }), true); if (p != Vector3.zero) d = Vector3.Distance(new Vector3(p.x, 0, p.z), new Vector3(behind.x, 0, behind.z)); } catch (Exception e) { Err("supply position", e); }
             if (d < 60f)
             {   // at the depot: drop the supply (the game's unload order also unloads a truck's cargo)
-                b.DroppedAt[t] = now; if (kg > 0f) b.DepotKg += kg;
+                b.DroppedAt[t] = now; if (kg > 0f) b.DepotKg += kg; if (rearTf != null) rearTf.Stocked = true;
                 bus.Commands.UnloadCommand.Invoke(new UnloadCommandData { UnitsList = Ints(new List<int> { t }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
-                if (supplyLogs++ < 12) Log($"bot {b.Uid}: cargo truck {t} drops {(kg < 0 ? "its" : kg.ToString("0") + " kg of")} supply at the depot");
+                if (supplyLogs++ < 12) Log($"bot {b.Uid}: cargo truck {t} drops {(kg < 0 ? "its" : kg.ToString("0") + " kg of")} supply at {(rearTf != null ? "the " + rearTf.Kind + " park" : "the depot")}");
                 continue;
             }
             if (now - tf.OrderedAt < 20f) continue;
@@ -1105,15 +1144,15 @@ internal static class Commander
             if (abilityLogs++ < 10) Log($"bot {b.Uid}: squad {u} under fire ({aimedAt[u]}): sprints into {kind} {Vector3.Distance(p, spot):0} m away");
         }
     }
-    // depot spot: nearest forest cell within 300 m, else 30 m on the spawn side of the nearest building cell (when that is not a building
+    // depot spot: nearest forest cell within 150, else 20 on the spawn side of the nearest building cell (when that is not a building
     // too); else the point itself
     static Vector3 DepotSpot(Vector3 at, Vector3 spawn, out string where)
     {
         where = "open ground";
-        if (FindCover(at, 300f, new HashSet<long>(), out var f, out string kind, false, forestFirst: true))
+        if (FindCover(at, 150f, new HashSet<long>(), out var f, out string kind, false, forestFirst: true))
         {
             if (kind == "forest") { where = "forest"; return f; }
-            var away = spawn - f; away.y = 0f; var behind = f + away.normalized * 30f;
+            var away = spawn - f; away.y = 0f; var behind = f + away.normalized * 20f;
             if (Terrain(behind) != 3) { where = "behind a building"; return behind; }
         }
         return at;
