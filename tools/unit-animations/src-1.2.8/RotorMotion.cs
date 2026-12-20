@@ -28,18 +28,6 @@ internal static class RotorMotion
     }
     private static readonly Dictionary<(int,string),Rotor> Rotors=new();
     private static readonly List<(int,string)> Gone=new();
-    private sealed class Cabin
-    {
-        internal Transform Root,Yaw,Pitch;
-        internal EntityBinder Binder;
-        internal float NextLookup;
-        internal WeaponComponent Weapon;
-        internal Entity YawEntity;
-        internal Quaternion ClosedYaw;
-        internal bool Shown;
-    }
-    private static readonly Dictionary<int,Cabin> Cabins=new();
-    private static readonly List<int> GoneCabins=new();
     private sealed class DoorJoint
     {
         internal Transform Source,Target;
@@ -52,12 +40,6 @@ internal static class RotorMotion
     }
     private static readonly Dictionary<int,TwinDoor> Twins=new();
     private static readonly List<int> GoneTwins=new();
-    private static AsyncOperationHandle<GameObject> gunLoad;
-    private static bool requested,loadError;
-    private static Mesh gunMesh;
-    private static Material[] gunMaterials;
-    private static Vector3 gunPosition,gunScale;
-    private static Quaternion gunRotation;
     private static class Getter<T>
     {
         internal static readonly (IntPtr Method,IntPtr Entry) Binding=BindGetter<T>();
@@ -108,33 +90,9 @@ internal static class RotorMotion
         return true;
     }
 
-    // The Z-11WB payload specifies weapon 2009771 but the stock Ka-226 hull
-    // has no mounted gun or gun transform. Add only a rendered gun, leaving
-    // the native weapon, target selection and original fixed racks untouched.
-    internal static void RegisterCabin(GameObject root)
-    {
-        if(!root || Cabins.ContainsKey(root.GetInstanceID()))return;
-        var body=root.transform.Find("root/body");
-        if(!body)body=root.transform;
-        var yaw=new GameObject("FA cabin station").transform;
-        yaw.SetParent(body,false);
-        yaw.localPosition=body.InverseTransformPoint(root.transform.TransformPoint(new Vector3(.88f,1.31f,.35f)));
-        yaw.rotation=root.transform.rotation;
-        var pitch=new GameObject("FA cabin elevation").transform;
-        pitch.SetParent(yaw,false);pitch.localPosition=yaw.InverseTransformVector(root.transform.TransformVector(new Vector3(0,.17f,0)));
-        Cabins[root.GetInstanceID()]=new Cabin{Root=root.transform,Yaw=yaw,Pitch=pitch,ClosedYaw=yaw.localRotation};
-        if(!requested){
-            requested=true;
-            gunLoad=Addressables.LoadAssetAsync<GameObject>(new Il2CppSystem.Object(IL2CPP.ManagedStringToIl2Cpp("US_UH-60M/US_UH60M_M240")));
-        }
-    }
-
-    internal static void UnregisterCabin(GameObject root)
-    {
-        if(root && Cabins.Remove(root.GetInstanceID(),out var old) && old.Yaw)
-            UnityEngine.Object.Destroy(old.Yaw.gameObject);
-    }
-
+    // 1.3.1 (Lateralus 19 Dec 2026 22:2x, "Close these"): the Z-11WB cabin gun is gone. It was a gun mesh made at runtime from the UH-60's
+    // M240 and aimed by script every frame: not a turret of the model, so not one of the three temporary script animations. The weapon
+    // itself is the game's and still fires; a visible gun needs a native model with a native turret.
     private static DoorJoint Door(Transform root,Transform source,Transform target)
     {
         return new DoorJoint{Source=source,Target=target,SourceRest=source.localRotation,TargetRest=target.localRotation,
@@ -178,26 +136,6 @@ internal static class RotorMotion
         foreach(int key in GoneTwins)Twins.Remove(key);
     }
 
-    private static void PrepareGun()
-    {
-        if(!requested || loadError || gunMesh || !gunLoad.IsDone)return;
-        if(gunLoad.Status!=AsyncOperationStatus.Succeeded || !gunLoad.Result){loadError=true;MelonLogger.Warning("FA cabin gun donor unavailable");return;}
-        var source=gunLoad.Result.transform;
-        try{
-            var pivot=source.Find("root/body/turret_1/weapon_0");
-            var barrel=pivot?pivot.Find("m240_vech/M240C_box"):null;
-            var mesh=barrel?barrel.GetComponent<MeshFilter>()?.sharedMesh:null;
-            var renderer=barrel?barrel.GetComponent<MeshRenderer>():null;
-            if(!mesh || !renderer)throw new InvalidOperationException("missing starboard gun mesh");
-            // Despite the object name M240C_box, this rigid mesh contains the
-            // full 1.18 m receiver and barrel. The separate skin contains the mounts.
-            gunPosition=source.InverseTransformPoint(barrel.position)-source.InverseTransformPoint(pivot.position);
-            gunRotation=Quaternion.Inverse(source.rotation)*barrel.rotation;
-            var local=source.worldToLocalMatrix*barrel.localToWorldMatrix;
-            gunScale=local.lossyScale;
-            gunMaterials=renderer.sharedMaterials.ToArray();gunMesh=mesh;
-        }catch(Exception e){loadError=true;MelonLogger.Warning("FA cabin gun: "+e.Message);}
-    }
     private static unsafe (IntPtr Method,IntPtr Entry) BindGetter<T>()
     {
         var entityType=Il2CppSystem.Type.internal_from_handle(IL2CPP.il2cpp_class_get_type(Il2CppClassPointerStore<Entity>.NativeClassPtr));
@@ -224,16 +162,6 @@ internal static class RotorMotion
         return address==IntPtr.Zero?null:IL2CPP.PointerToValueGeneric<T>(address,isFieldPointer:true,valueTypeWouldBeBoxed:true);
     }
 
-    internal static void ApplyCabinPose(Transform yaw,Transform pitch,Quaternion closedYaw,float azimuth,float elevation)
-    {
-        // The imported starboard gun points along +X. Rotate about the 
-        // vertical hull axis, then about the local +Z transverse axis.
-        yaw.localRotation=closedYaw*Quaternion.AngleAxis(azimuth,Vector3.up);
-        pitch.localRotation=Quaternion.AngleAxis(elevation,Vector3.forward);
-    }
-
-    private static bool TryCabinEntity(Cabin c,out Entity entity)=>TryBattleEntity(c.Root,ref c.Binder,out entity);
-
     private static bool TryBattleEntity(Transform root,ref EntityBinder binder,out Entity entity)
     {
         entity=default;
@@ -256,53 +184,6 @@ internal static class RotorMotion
         try{r.Battle=TryBattleEntity(r.Root,ref r.Binder,out _);}
         catch(Exception error){MelonLogger.Warning("FA rotor battle lookup: "+error.Message);r.NextLookup=Time.unscaledTime+10f;}
         return r.Battle;
-    }
-
-    private static void UpdateCabins()
-    {
-        if(Cabins.Count==0)return;
-        PrepareGun();
-        GoneCabins.Clear();
-        foreach(var pair in Cabins){
-            var c=pair.Value;
-            if(!c.Root||!c.Pitch){GoneCabins.Add(pair.Key);continue;}
-            if(!c.Shown && gunMesh){
-                var visual=new GameObject("FA cabin gun");visual.transform.SetParent(c.Pitch,false);
-                visual.layer=c.Root.gameObject.layer;
-                visual.transform.localPosition=gunPosition;visual.transform.localRotation=gunRotation;
-                visual.transform.localScale=gunScale;
-                visual.AddComponent<MeshFilter>().sharedMesh=gunMesh;
-                visual.AddComponent<MeshRenderer>().sharedMaterials=gunMaterials;c.Shown=true;
-            }
-            if(!c.Root.gameObject.activeInHierarchy)continue;
-            if(LodGate.Far(c.Root))continue;   // 1.3.0: detail level 2 every 4th frame, 3+ not at all
-            if(c.Weapon==null && Time.unscaledTime>=c.NextLookup){
-                c.NextLookup=Time.unscaledTime+1;
-                try{
-                    if(!TryCabinEntity(c,out var entity))continue;
-                    var weapons=ReadComponent<UnitBattleInfoSetComponent>(entity);
-                    if(weapons==null)continue;
-                    foreach(var entry in weapons.Weapons.ToArray()){
-                        var w=entry.Weapon;
-                        if(w?.WeaponInfo?.Id!=2009771)continue;
-                        if(w.TurretParrent.IsAlive && w.TurretParrent.Has<TurretComponent>()){
-                            c.YawEntity=w.TurretParrent;c.Weapon=w;
-                        }
-                        break;
-                    }
-                }catch(Exception error){MelonLogger.Warning("FA cabin pose lookup: "+error.Message);c.NextLookup=Time.unscaledTime+10f;}
-            }
-            if(c.Weapon!=null){
-                // TurretComponent is an IL2CPP value type; keep the entity
-                // handle and obtain its current value for every displayed pose.
-                var turret=ReadComponent<TurretComponent>(c.YawEntity);
-                if(turret==null){c.Weapon=null;continue;}
-                float a=turret.CurrentHorizontalAngle-turret.IdleAngle;
-                float e=c.Weapon.CurrentVerticalAngle-c.Weapon.IdleAngle;
-                ApplyCabinPose(c.Yaw,c.Pitch,c.ClosedYaw,a,e);
-            }
-        }
-        foreach(var id in GoneCabins)Cabins.Remove(id);
     }
 
     // A second LOD can be built while a rotor is turning. FAModels needs
@@ -338,8 +219,7 @@ internal static class RotorMotion
             r.Target.localRotation=Quaternion.AngleAxis(angle,r.Axis)*r.VisualRest;
         }
         foreach(var key in Gone)Rotors.Remove(key);
-        // 1.3.0: twin cabin doors are no longer animated (UpdateTwins removed); door guns still aim.
-        UpdateCabins();
+        // 1.3.0: twin cabin doors are no longer animated (UpdateTwins removed). 1.3.1: no cabin gun (UpdateCabins removed).
     }
 }
 

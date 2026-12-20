@@ -65,18 +65,25 @@ def model_step(override, z, release=False):
         # stage's full models.json then compares against the stamp's own entry (only the files decide).
         ok = st is not None and mj.get(name, st['entry']) == st['entry'] and all(crc(p) == c for p, c in st['files'].items())
         (native if ok else stale).append(name)
+    # Lateralus 19 Dec 2026 22:2x (thread Lateralus2, "Close these"): a native unit whose model changed since the set was built used to stay
+    # in models.json and be drawn by FAModels until the next set (14 ROC units in Models & music 0.2.180). That was a way for new models to
+    # ship through FAModels, so a model build now stops here until the native sets are rebuilt with the changed models.
+    if stale:
+        raise SystemExit(f'STOP: {len(stale)} native unit(s) have a model that changed since native set {s.name} was built: {sorted(stale)}. '
+                         'They would be drawn by FAModels, which is not allowed (Lateralus 19 Dec). Rebuild the native sets with the new '
+                         'models (tools/native-models/mkset.py + build-sets.sh on Vengeance, new native-sets/<version>), then build again.')
     for f in sorted((s / 'Native').rglob('*')):
         if f.is_file(): override[PRE + f.relative_to(s / 'Native').as_posix()] = f
     for name in native: mj.pop(name, None)
     # Lateralus 19 Dec 2026 21:5x: "no more new units are ever allowed to be implemented through FA Models". Every unit left in models.json
-    # (= drawn by FAModels) must be on the frozen list, an old native unit whose model changed since the set was built (stale), or vanilla.
+    # (= drawn by FAModels) must be on the frozen list or vanilla (a native-set unit never gets here: it is native, or the build stopped above).
     frozen = set(json.loads(Path(__file__).with_name('famodels-frozen.json').read_text())['units'])
     new = sorted(k for k, v in mj.items() if isinstance(v, dict) and k not in frozen and k not in m and k not in VANILLA_UNITS)
     if new:
         raise SystemExit(f'STOP: {len(new)} new unit(s) would load through FAModels, which is not allowed (Lateralus 19 Dec): {new}. '
                          'Build them into the native sets (tools/native-models/mkset.py + build-sets.sh) so this set lists them.')
     override[MODELS] = json.dumps(mj, ensure_ascii=False, separators=(',', ':')).encode()
-    return {'set': s.name, 'native': len(native), 'stale_kept_on_famodels': sorted(stale)}
+    return {'set': s.name, 'native': len(native)}
 
 
 def data_step(override, z, assets, release=False):

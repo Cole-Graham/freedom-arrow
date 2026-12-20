@@ -8,7 +8,7 @@ using Il2CppBrokenArrow.Client.Ecs.Spawn;
 using MelonLoader;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(FAUnitAnimations.PivotDriver), "FA Unit Animation Pivots", "1.3.0", "FA animation project")]
+[assembly: MelonInfo(typeof(FAUnitAnimations.PivotDriver), "FA Unit Animation Pivots", "1.3.1", "FA animation project")]
 
 namespace FAUnitAnimations;
 
@@ -42,7 +42,7 @@ public sealed class PivotDriver : MelonMod
 
     public override void OnInitializeMelon()
     {
-        MelonLogger.Msg("FA_PIVOTS 1.3.0: only turret stations, rotors and door-gun cabins move by script, every 4th frame on detail level 2 and not at all on 3+; tracks, wheels, doors, hinges, links and rounds stay fixed; FA_PIVOTS_PERF every 60 s; first error turns it off");
+        MelonLogger.Msg("FA_PIVOTS 1.3.1: only turret stations and helicopter rotors move by script (temporary, until native Unity animations), every 4th frame on detail level 2 and not at all on 3+; tracks, wheels, doors, hinges, links, rounds and the Z-11WB cabin gun are not animated; FA_PIVOTS_PERF every 60 s; first error turns it off");
         var mod = AppDomain.CurrentDomain.GetAssemblies()
             .Select(a => a.GetType("FAModels.Mod", false)).FirstOrDefault(t => t != null);
         var find = mod?.GetMethod("Find", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public,
@@ -94,10 +94,6 @@ public sealed class PivotDriver : MelonMod
         if(isOverlay && !__0.transform.Find(RigMarker))
             new GameObject(RigMarker).transform.SetParent(__0.transform, false);
         if(!__3)return;
-        if (isOverlay && file.StartsWith("m_z11wb",StringComparison.OrdinalIgnoreCase))
-            RotorMotion.RegisterCabin(__0);
-        else
-            RotorMotion.UnregisterCabin(__0);
         if(!isOverlay)return;
         if (Previews.TryGetValue(__0.GetInstanceID(), out var preview) && preview.Owner == __0)
             KeepPreviewAnimating(preview);
@@ -261,7 +257,7 @@ public sealed class PivotDriver : MelonMod
 
     public override void OnLateUpdate()
     {
-        // 1.3.0: only turret/gun stations (GunPivot), helicopter rotors and door-gun cabins (RotorMotion) move by script, each moved every 4th frame
+        // 1.3.0: only turret/gun stations (GunPivot), helicopter rotors (RotorMotion; 1.3.1: no cabin gun) move by script, each moved every 4th frame
         // while its unit is on detail level 2 and not at all on level 3+ (LodGate). Tracks, truck wheels, ballistic rounds, hinges, launcher links,
         // ground contacts and the FAA door/wheel pivots were removed.
         if (fastOff) return;

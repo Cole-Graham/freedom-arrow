@@ -1,10 +1,11 @@
 {
  "approvals": [
-  "https://discord.com/channels/1566969627743879208/1572962048705429598/1584089964042395854 (rule set; first pin of the state at 5bc399a9)"
+  "https://discord.com/channels/1566969627743879208/1572962048705429598/1584089964042395854 (rule set; first pin of the state at 5bc399a9)",
+  "https://discord.com/channels/1566969627743879208/1572962048705429598/1584094425842188470 (Close these: pivots 1.3.1, Z-11WB cabin gun removed)"
  ],
  "script_animation_files": {
   "tools/unit-animations/FA099bAnimationFix.dll": "721dd3555bb98647f710e51167d4a1a91078fd6a70300c596fb8bde394384bca",
-  "tools/unit-animations/FAUnitAnimationPivots.dll": "cb6d760655461f1a857a8146b0ff1291522b06624cdf5f89723c0363e3dd30f7",
+  "tools/unit-animations/FAUnitAnimationPivots.dll": "d2692e21f4c3c65a55724bee505ee27d53b54d7d0a941a8f87d7c700c2e52d98",
   "tools/unit-animations/animation.rigs": "e413f2edd63043d957daaa0961f7cdc8dffcd2f7bd2ae1b9cc20c1af64cfb048",
   "tools/unit-animations/build_combined.py": "e05da4f9e65df6c0351e5fbf8934bab3daf54764ad59ee2ae0c17ac472f06be2",
   "tools/unit-animations/build_publisher.py": "cc9f3d4470d70c05d9f686e79da622739c66cd6da5c819e3cdb6ca810890adae",
@@ -33,8 +34,8 @@
   "tools/unit-animations/src-1.2.8/NativeStationVisuals.cs": "cf35c2127fb84a07522d8ecccea284f4e7081e341e03c51131d919cb194d8f6a",
   "tools/unit-animations/src-1.2.8/PgzBattlePose.cs": "cc180ebe48f7ec4ea5d41de6687a5f4c8635fa874131bddbe4656afeecbb4326",
   "tools/unit-animations/src-1.2.8/PgzTracks.cs": "377aa810609e737451bd9e75628878ecd3f85ce82ecce4aaa0b5251fd8414437",
-  "tools/unit-animations/src-1.2.8/PivotDriver.cs": "a9be0d2717ebc21046c1969ce07d94963f552a65c1602c0acd1e58ccf4c1f481",
-  "tools/unit-animations/src-1.2.8/RotorMotion.cs": "6de2c87fc31b668cc0263a742c58e3d4e68ce1ffbaaa328a4698085dc219c0ae",
+  "tools/unit-animations/src-1.2.8/PivotDriver.cs": "86bc12f3934cdbeaced3fc7daf09371a3af4c8c1d351f687c709767bdb409be0",
+  "tools/unit-animations/src-1.2.8/RotorMotion.cs": "f0e9d0c017c01c89afa078792d87ef3251eef7afb3e1ddc21480b307e806f0b7",
   "tools/unit-animations/src-1.2.8/SprutVisualRepair.cs": "670d8ebb3371345a340483456b26bb8a61c6528ad13f00e3fb2a3ad78253ff1e",
   "tools/unit-animations/src-1.2.8/StationBindPose.cs": "780b36567843c9f43b2078548ae4b46a18880130193f1f4b4eaeb046a556a0c9",
   "tools/unit-animations/src-1.2.8/TruckSaddleMesh.cs": "eeee06d9cf36ebc4bdedc56fde3b5957c0934d7d394033cf8b666224a8a48a1f",

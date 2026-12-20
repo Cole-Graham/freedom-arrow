@@ -1,5 +1,5 @@
 {
- "about": "Units that may still load through FAModels: the 31 in Models & music 0.2.180 (dev.17-21). Lateralus 19 Dec 2026 21:5x PST: \"no more new units are ever allowed to be implemented through FA Models, this contradicts the goal of having all models integrated natively in the long term\". native_hook.model_step stops a model build that leaves any other unit on FAModels. Remove a name once it is native; never add one.",
+ "about": "Units that may still load through FAModels: the 17 units of Models & music 0.2.180 (dev.17-21) that were never in a native set. Lateralus 19 Dec 2026 21:5x PST: \"no more new units are ever allowed to be implemented through FA Models, this contradicts the goal of having all models integrated natively in the long term\". native_hook.model_step stops a model build that leaves any other unit on FAModels. Remove a name once it is native; never add one. 19 Dec 22:3x (\"Close these\"): the 14 ROC units that were native and fell back to FAModels in 0.2.180 because their models changed are off this list; a model build now stops until the native sets are rebuilt with them.",
  "units": [
   "F-14 Tomcat",
   "PLA Airborne Tracked Carrier",
@@ -14,22 +14,8 @@
   "PLA ZTZ-96B",
   "PLA ZTZ-99A",
   "ROC CM-11",
-  "ROC CM-32",
-  "ROC CM-33",
-  "ROC CM-34",
-  "ROC CM-34 AACV",
-  "ROC Cheetah 105",
-  "ROC Hsiung Feng IIE",
-  "ROC Kung Feng VI",
-  "ROC Kung Feng VI v2",
-  "ROC Land Sword II",
-  "ROC M110A2",
   "ROC M60A3 TTS",
-  "ROC MTWV",
   "ROC ROCLT",
-  "ROC Thunderbolt-2000",
-  "ROC Tien Kung III",
-  "ROC Tien Kung III v2",
   "UK Ajax",
   "UK Warrior 2"
  ]
