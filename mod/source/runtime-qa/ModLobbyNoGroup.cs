@@ -21,6 +21,21 @@ static class ModLobbyNoGroup
     static bool Ranked()=>(fMode.GetValue(null) as string)?.StartsWith("r",StringComparison.Ordinal)==true;
     static bool hidden,showBox;static long boxLobby;static RectTransform privateButton;static GUIStyle boxStyle;
     static bool PrivateLobby()=>hidden;
+    static FieldInfo fSearchText;static bool rankedLabelOff;static int rankedLabelLogs;
+    static void RankedLabel()
+    {
+        if(rankedLabelOff)return;
+        try
+        {
+            if(fSearchText.GetValue(null) is not Il2CppTMPro.TMP_Text t||t==null||t.WasCollected)return;
+            string now=t.text??"";var m=System.Text.RegularExpressions.Regex.Match(now,@"\d[\d\s\u00a0\u202f.,]*\d|\d");if(!m.Success)return; // ArrowQueue writes thousands with a space ("1 234")
+            string want=FaUi.T("Searching ranked: ","排位匹配中：")+m.Value;
+            if(now==want)return;
+            t.enableWordWrapping=false;t.text=want;
+            if(rankedLabelLogs++<3)MelonLogger.Msg($"FREEDOM_ARROW_MOD_SERVER_CARD: '{now}' -> '{want}'");
+        }
+        catch(Exception e){rankedLabelOff=true;MelonLogger.Error("FREEDOM_ARROW_MOD_SERVER_CARD_FAILED: off for this session; the card keeps 'Searching'. "+e.Message);}
+    }
     static int seatLogs;static bool seatOff;
     // dev.7 test (Lateralus 17 Dec: "now it always moves me out of the wait list"): Game.Seat moves a wait-list player out when leaveList is
     // TRUE; dev.7 forced it on. The host of a non-ranked lobby now gets leaveList=false, so a wait-list choice is kept.
@@ -219,6 +234,13 @@ static class ModLobbyNoGroup
             var seat=AccessTools.Method(game,"Seat",new[]{typeof(int),typeof(bool),typeof(bool),typeof(string).MakeByRefType()});
             if(seat!=null){h.Patch(seat,prefix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(KeepHostList)));MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_SEAT installed: prefix on ArrowQueue.Game.Seat (runs only while ArrowQueue seats this player, 90 s after a listing); a non-ranked host keeps their wait-list choice");}
             else MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBY_SEAT: ArrowQueue Game.Seat not found; a host who moves to the wait list right after making a lobby can be moved back");
+            // Lateralus 20 Dec 2026 (thread Lateralus UI, on the home screen's Mod server card: "we don't use the lobby search anymore ... maybe
+            // this should show how many people are searching ranked instead?"; then "A"). The card's "Searching: N" is the game's own label with
+            // the number of players our lobby server holds as "searching", and the server sets that state only for the ranked queues (1v1 and
+            // team; Ranked.Enqueue). So the number is already right and only the label changes: "Searching ranked: N".
+            T(out var status,"ArrowQueue.ModStatus");var statusFill=status==null?null:AccessTools.Method(status,"Fill");fSearchText=status==null?null:AccessTools.Field(status,"_search");
+            if(statusFill!=null&&fSearchText!=null){h.Patch(statusFill,postfix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(RankedLabel)));MelonLogger.Msg("FREEDOM_ARROW_MOD_SERVER_CARD installed: postfix on ArrowQueue.ModStatus.Fill (home screen card refresh); 'Searching' reads 'Searching ranked'");}
+            else MelonLogger.Warning("FREEDOM_ARROW_MOD_SERVER_CARD: ArrowQueue ModStatus.Fill/_search not found; the card keeps the label 'Searching'");
             // Lateralus 9 Dec 2026 14:5x ("the 'pick the map screen' when creating lobby is still showing up sometimes, is that screen even necessary
             // anymore? Come up with a proper fix"): PICK THE MAP is ArrowQueue's Flow.Host -> PickMap -> Panels.ShowMaps, shown when the hub answers a
             // non-ranked FindMatch with "no open lobby, you host a new one". Flow.Begin is not the only way to a FindMatch: Signal.Resync searches

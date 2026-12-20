@@ -200,6 +200,21 @@ Basis: code (`LobbyCards.cs` `Fill`, hub `Ranked.Level` / `Ranked.Board`), not y
 - Placement: from the picture's bottom edge. FA picture (56 high bar): name at +8.5, author (11 pt) 23.5 lower. Full 16:9 picture (42 high bar): name at +2, author 19.5 lower. The picture's shape comes from the sprite when it is already set, else from the preview file's PNG header, else 180.
 - Log: `FREEDOM_ARROW_MAP_LABELS author line` for the first 3 cards; one error line, then author lines switch off (tags keep working).
 
+## Home screen: Mod server card says "Searching ranked" (20 Dec 2026)
+
+Lateralus, thread Lateralus UI: "we don't use the lobby search anymore and removed it from the mod... so maybe this should show how many people are searching ranked instead?", then "A".
+
+**Short answer:** the card's second number now reads `Searching ranked: N`. The number itself did not change, because it already counted only ranked players.
+
+**Details**
+
+- The card is ArrowQueue's copy of the game's "current online" box (`ArrowQueue.ModStatus`). Once per second `ModStatus.Fill` writes the game's own label with our lobby server's count.
+- The server marks a player "searching" only while the player is in a ranked queue (1v1 or team; `Ranked.Enqueue` in `mod/matchmaking-server/hub`). The lobby search of ArrowQueue is refused by the server and blocked in the client. Basis: read from the server and ArrowQueue code, not measured with a player in the queue.
+- `ModLobbyNoGroup.RankedLabel` is a postfix on `ArrowQueue.ModStatus.Fill`. It takes the number from the label and writes `Searching ranked: N` (Chinese clients: `排位匹配中：N`), with word wrap off so that the longer label stays on one line.
+- Log: `FREEDOM_ARROW_MOD_SERVER_CARD installed` (or a warning when the method is not found), the first three rewrites, and `FREEDOM_ARROW_MOD_SERVER_CARD_FAILED` once, after which the hook is off for the session.
+- Not seen in a game run yet: check that the longer label does not touch "In lobby".
+
 ## Document change log
 
 - 2026-12-20 12:3x PST (America/Los_Angeles) — Added the map card author line.
+- 2026-12-20 15:56 PST (America/Los_Angeles) — Mod server card label "Searching ranked".
