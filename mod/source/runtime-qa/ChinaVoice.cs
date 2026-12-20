@@ -136,7 +136,7 @@ internal static class ChinaVoice
         }
         var file=Next(map.set+"|"+map.unit+"|"+cmd+"|"+slot,clips);
         GameAudio.Stop(ref channel,ref sound);
-        channel=GameAudio.Play(file,GameAudio.VoiceBus,volume,Slider(),out sound);
+        channel=GameAudio.Play(file,GameAudio.VoiceBus,volume,out sound);
         if(channel==IntPtr.Zero)return false;
         if(played++<200)MelonLogger.Msg($"FREEDOM_ARROW_CHINA_VOICE unit {speakerId} command {cmd} -> {Path.GetRelativePath(dir,file)}");
         return true;
@@ -227,14 +227,11 @@ internal static class ChinaVoice
         {
             if(!File.Exists(file))return;
             GameAudio.Stop(ref annChannel,ref annSound);
-            annChannel=GameAudio.Play(file,GameAudio.VoiceBus,volume,Slider(),out annSound);
+            annChannel=GameAudio.Play(file,GameAudio.VoiceBus,volume,out annSound);
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_CHINA_VOICE announcement failed: "+e.Message);}
     }
 
-    // The game's Voice slider x Master (Lateralus 9 Dec 2026: "all our sound should respect master volume"). GameAudio uses it only
-    // when the voice bus does not apply the sliders itself.
-    static float Slider()=>(GameAudio.Param("Volume_Voice_Commands")??1f)*Main();
     // Master slider: also used by AlertSounds and NuclearLaunchWarning for sounds on the master output.
     internal static float Main()=>GameAudio.Param("Volume_Main")??1f;
 }

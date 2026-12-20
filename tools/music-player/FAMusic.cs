@@ -5,13 +5,15 @@ using MelonLoader.Utils;
 using Il2CppBrokenArrow.AudioSystem;
 using FaAudio;
 
-[assembly: MelonInfo(typeof(FAMusic.Player), "FA Music", "1.5.10", "Freedom Arrow development")]
+[assembly: MelonInfo(typeof(FAMusic.Player), "FA Music", "1.5.11", "Freedom Arrow development")]
 [assembly: MelonGame(null, null)]
 [assembly: HarmonyDontPatchAll]
 namespace FAMusic;
 
 // Plays audio files from UserData/FAMusic/Packs/<pack> instead of the game's music.
 // A button on the main menu picks the pack, or "Game music" for the original soundtrack.
+// 1.5.11 (Lateralus 20 Dec 2026, "Is there a better approach", "go"): inside the game's bus our sound plays at one fixed level
+// (GameAudio.BusGain, measured); the bus applies the sliders. The level measured while playing (1.5.10) and the slider follow are gone.
 // 1.5.10 (Osama 20 Dec 2026, "push the music fix"): GameAudio.Param reads the game's sliders as decibels (Master at 100% = 0 dB was read
 // as volume 0: no music and no voice lines), and GameAudio.Scale raises our sound by the game bus's fixed mix level instead of applying
 // the slider a second time. No hook added or changed.
@@ -56,7 +58,7 @@ public sealed class Player : MelonMod
     static IntPtr sound, channel;
     // Base level under the game's Music slider. Osama, 7 Nov 2026: slider 50% should sound like 12% did at 0.5.
     const float volume = 0.086f;   // Osama 7 Nov: old 50% level (0.12 x 0.5) now sits at 70%
-    static float slider = 1f, nextSliderRead;
+    static float nextSliderRead;
     // Silence between battle songs (Osama, 7 Nov 2026: 2 minutes). The first song starts at once.
     const float BattleGap = 120f;
     const float CalmGap = 10f;    // Osama 7 Nov: 10 s between calm (Round 1) songs
@@ -207,9 +209,9 @@ public sealed class Player : MelonMod
             var file = NextVoice(clips);
             GameAudio.Stop(ref voiceChannel, ref voiceSound);
             // 1.5.9: if our clip cannot play, the game's own line plays (__result untouched) instead of silence
-            voiceChannel = GameAudio.Play(file, GameAudio.VoiceBus, VoiceBase * VoiceGain(), VoiceSlider(), out voiceSound);
+            voiceChannel = GameAudio.Play(file, GameAudio.VoiceBus, VoiceBase * VoiceGain(), out voiceSound);
             if (voiceChannel == IntPtr.Zero) return;
-            Melon<Player>.Logger.Msg($"FA_MUSIC voice {parts[^2]}/{parts[^1]} command {cmd} unit {unit} slider {VoiceSlider():0.00} -> {Path.GetFileName(file)}");
+            Melon<Player>.Logger.Msg($"FA_MUSIC voice {parts[^2]}/{parts[^1]} command {cmd} unit {unit} -> {Path.GetFileName(file)}");
             __result = "";
         }
         catch (Exception e) { Melon<Player>.Logger.Warning("FA_MUSIC voice failed: " + e.Message); }
@@ -230,11 +232,6 @@ public sealed class Player : MelonMod
         lastVoice = Path.GetFileName(file);
         return file;
     }
-
-    // The game's Voice slider x Master, and Master (Lateralus 9 Dec 2026: "all our sound should respect master volume").
-    // GameAudio applies them only when the game's bus does not apply them itself.
-    static float VoiceSlider() => (GameAudio.Param("Volume_Voice_Commands") ?? 1f) * MainVolume();
-    static float MainVolume() => GameAudio.Param("Volume_Main") ?? 1f;
 
     public static void LogCall(System.Reflection.MethodBase __originalMethod, object[] __args)
     {
@@ -293,23 +290,12 @@ public sealed class Player : MelonMod
         playedOnce = false;
     }
 
-    // Follows the game's Music and Master sliders twice a second (decibels, read by GameAudio.Param). The level is set again on
-    // every read, so a later, better measurement of the bus's mix level (GameAudio.Scale) reaches the song that is playing.
+    // Twice a second: only when the song plays outside the game's Music bus (bus not found) does it follow the sliders itself.
     static void ReadSlider()
     {
         if (UnityEngine.Time.unscaledTime < nextSliderRead) return;
         nextSliderRead = UnityEngine.Time.unscaledTime + 0.5f;
-        var m = GameAudio.Param("Volume_Music");
-        if (m == null) return;
-        float music = m.Value;
-        float main = MainVolume();
-        var v = music * main;
-        if (Math.Abs(v - slider) >= 0.005f)
-        {
-            Melon<Player>.Logger.Msg($"FA_MUSIC game music slider {music:0.00} x master {main:0.00} -> {v:0.00}");
-            slider = v;
-        }
-        GameAudio.SetLevel(channel, GameAudio.MusicBus, volume, slider);
+        GameAudio.FollowSliders(channel, GameAudio.MusicBus, volume);
     }
 
     static List<string> Packs() => Directory.Exists(PacksDir)
@@ -449,7 +435,7 @@ public sealed class Player : MelonMod
         }
         var remaining = intro.Count > 0 ? menuSequence.Remaining : queue.Count;
         // FMOD_CREATESTREAM | FMOD_2D | FMOD_LOOP_OFF
-        channel = GameAudio.Play(file, GameAudio.MusicBus, volume, slider, out sound);
+        channel = GameAudio.Play(file, GameAudio.MusicBus, volume, out sound);
         if (channel == IntPtr.Zero)
         {
             Melon<Player>.Logger.Warning("FA_MUSIC cannot play " + file);

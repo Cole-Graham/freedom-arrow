@@ -10,17 +10,28 @@ namespace FaAudio;
 // Now every FA clip plays on the game's own FMOD core system, inside the game's own bus (voice lines in the Voice commands bus,
 // music in the Music bus), the way AlertSounds already plays the alarms. One file, compiled into both the runtime and FA Music.
 //
-// The game's sliders are FMOD global parameters (AudioSettings.VOLUME_*), written as decibels (Param). The game's buses apply their
-// slider and Master themselves, times a fixed mix level (Scale): our channel plays at its base level, raised by that mix level, so
-// the loudness is base level x slider x Master, as it was on our own FMOD system (FA Music 1.5.8 and earlier).
+// The game's buses apply the sliders, Master, mute, pause and ducking themselves, so inside a bus our channel plays at one fixed
+// level (BusGain) and nothing is read or measured. The game's sliders are FMOD global parameters (AudioSettings.VOLUME_*), written
+// as decibels (Param); we read them only for a sound outside a bus (master output) and for the "sound settings" log line.
 internal static class GameAudio
 {
     public const string VoiceBus = "bus:/Volume_Voice_Commands/BA_Commands", MusicBus = "bus:/Volume_Music/BA_Music";
+    // Lateralus 20 Dec 2026 (thread 1568104480459722894, "Is there a better approach", "go"): one fixed level inside a game bus, in
+    // place of a level measured while playing (FA Music 1.5.10). Measured on 0.9.15-dev.22 (game 27471703) with a test sound in each
+    // bus at 8 Master / slider settings, signal metered before and after:
+    // - BA_Music and BA_Commands both have a fixed volume of 0.1259 (-18 dB). BA_Commands also has an equalizer (-3 dB at 124 Hz,
+    //   -1.5 dB at 1.3 kHz), which the game's own voice lines pass through too.
+    // - The slider is applied by the parent bus (Volume_Music, Volume_Voice_Commands) on the game's own curve: 100% = 1.00,
+    //   70% = 0.811, 50% = 0.649, 25% = 0.420.
+    // - The master bus applies Master (70% = 0.716, 50% = 0.510, 25% = 0.271) and a limiter with +5 dB gain (x1.778), ceiling -1 dB.
+    // The old level on our own FMOD system (FA Music 1.5.8, live 0.9.14b) was base x slider x Master, with none of these. For the
+    // same loudness at the game's default slider (70%): base x 0.7 / (0.1259 x 0.811 x 1.778) = base x 3.86 (metered: x3.72).
+    // FA Music 1.5.10 measured about x6.8 at the default settings, 5 dB louder, because it did not know the limiter gain.
+    // At other settings our sound follows the game's curve, as the game's own music and voice lines do.
+    const float BusGain = 3.86f;
     public static string Tag = "FA_AUDIO";
     static readonly Dictionary<string, IntPtr> groups = new();
     static readonly Dictionary<string, float> nextTry = new();
-    static readonly Dictionary<string, float> mix = new();
-    static readonly Dictionary<string, int> mixLogs = new();
     static int warned, plays;
 
     static GameAudio()
@@ -37,7 +48,7 @@ internal static class GameAudio
     }
 
     // The core channel group of one of the game's buses. Zero = not available (try again in 5 s); the clip then plays on the
-    // game's master output and Scale() applies the slider itself.
+    // game's master output and Level() applies the slider itself.
     public static IntPtr Group(string bus)
     {
         if (groups.TryGetValue(bus, out var g)) return g;
@@ -60,9 +71,9 @@ internal static class GameAudio
         catch (Exception e) { Warn($"bus {bus}: {e.Message}"); return IntPtr.Zero; }
     }
 
-    // Plays a file as a 2D stream on the game's FMOD system, inside the bus. slider = the game's slider for this sound, linear
-    // and already x Master. Returns the channel, or zero if it could not play (the caller then falls back to the game's line).
-    public static IntPtr Play(string file, string bus, float level, float slider, out IntPtr sound)
+    // Plays a file as a 2D stream on the game's FMOD system, inside the bus. level = the base level of the sound.
+    // Returns the channel, or zero if it could not play (the caller then falls back to the game's line).
+    public static IntPtr Play(string file, string bus, float level, out IntPtr sound)
     {
         sound = IntPtr.Zero;
         var core = Core();
@@ -72,19 +83,19 @@ internal static class GameAudio
         if (r != 0) { sound = IntPtr.Zero; Warn($"cannot open {Path.GetFileName(file)} (FMOD {r})"); return IntPtr.Zero; }
         r = FMOD_System_PlaySound(core, sound, g, 1, out var ch);   // start paused, set the level, then unpause
         if (r != 0) { FMOD_Sound_Release(sound); sound = IntPtr.Zero; Warn($"cannot play {Path.GetFileName(file)} (FMOD {r})"); return IntPtr.Zero; }
-        float s = Scale(bus, g, slider);
+        float s = Level(bus, g);
         FMOD_Channel_SetVolume(ch, level * s);
         FMOD_Channel_SetPaused(ch, 0);
         if (plays++ < 3) MelonLogger.Msg($"{Tag} play {Path.GetFileName(file)} on {(g != IntPtr.Zero ? bus : "master output")}, level {level:0.000} x {s:0.00}");
         return ch;
     }
 
-    // Re-applies the level to a playing channel (music, when a slider moves).
-    public static void SetLevel(IntPtr channel, string bus, float level, float slider)
+    // Follows the game's sliders for a playing channel that is outside a bus (music on the master output). Inside a bus the bus
+    // follows them and this does nothing.
+    public static void FollowSliders(IntPtr channel, string bus, float level)
     {
-        if (channel == IntPtr.Zero) return;
-        groups.TryGetValue(bus, out var g);
-        FMOD_Channel_SetVolume(channel, level * Scale(bus, g, slider));
+        if (channel == IntPtr.Zero || groups.ContainsKey(bus)) return;
+        FMOD_Channel_SetVolume(channel, level * Level(bus, IntPtr.Zero));
     }
 
     public static void Stop(ref IntPtr channel, ref IntPtr sound)
@@ -96,28 +107,10 @@ internal static class GameAudio
 
     public static bool IsPlaying(IntPtr channel) => channel != IntPtr.Zero && FMOD_Channel_IsPlaying(channel, out int p) == 0 && p != 0;
 
-    // Osama 20 Dec 2026 (thread 1567745029781454889, "push the music fix"). On the master output (no bus) we apply the slider. Inside
-    // a game bus the bus already applies its slider and Master, times a fixed mix level: in the dev logs of 15-19 Dec the music bus
-    // measured 0.10 at Music 70% and 0.09 at 59-62% (Master 100%), the voice bus 0.02 at Voice 70% x Master 16%, so about 0.145 on
-    // both. FA Music 1.5.9 compared the bus level with the slider itself, never found them equal, applied the slider a second time
-    // and left the mix level in: music about 20 dB quieter than on 1.5.8. Now the mix level is measured (bus level / slider, the
-    // highest seen, so a moment of ducking does not count) and our channel is raised by it: loudness = base level x slider x Master
-    // as before, and the game's mute, pause, ducking and device changes still reach our sound through the bus.
-    static float Scale(string bus, IntPtr g, float slider)
-    {
-        if (g == IntPtr.Zero || FMOD_ChannelGroup_GetAudibility(g, out float a) != 0) return slider;
-        if (slider > 0.05f && a > 0.0005f)
-        {
-            float r = Math.Clamp(a / slider, 1f / 12f, 2f);
-            if (!mix.TryGetValue(bus, out var was) || r > was * 1.1f)
-            {
-                mix[bus] = r;
-                mixLogs.TryGetValue(bus, out int n);
-                if (n < 3) { mixLogs[bus] = n + 1; MelonLogger.Msg($"{Tag} {bus}: bus level {a:0.000} at game slider {slider:0.00} -> mix level {r:0.000}, our sound x{1f / r:0.00} inside the bus"); }
-            }
-        }
-        return mix.TryGetValue(bus, out var k) ? 1f / k : 1f;
-    }
+    // The channel level over the base level: BusGain inside a game bus; on the master output (no bus) the bus's slider x Master,
+    // linear, as on our own FMOD system (FA Music 1.5.8 and earlier).
+    static float Level(string bus, IntPtr g) => g != IntPtr.Zero ? BusGain
+        : (Param(bus == MusicBus ? "Volume_Music" : "Volume_Voice_Commands") ?? 1f) * (Param("Volume_Main") ?? 1f);
 
     // A game slider (FMOD global parameter) as linear volume; null if it cannot be read. The game writes decibels, 20*log10(slider):
     // 70% = -3.098, 0% = -100, 100% = 0 (live logs 15-19 Dec 2026: 1,136 music values, none between 0 and 1). Until 20 Dec 2026 a
@@ -182,7 +175,6 @@ internal static class GameAudio
     [DllImport(Dll)] static extern int FMOD_Channel_SetPaused(IntPtr channel, int paused);
     [DllImport(Dll)] static extern int FMOD_Channel_Stop(IntPtr channel);
     [DllImport(Dll)] static extern int FMOD_Channel_IsPlaying(IntPtr channel, out int playing);
-    [DllImport(Dll)] static extern int FMOD_ChannelGroup_GetAudibility(IntPtr group, out float audibility);
     [DllImport(Dll)] static extern int FMOD_Sound_Release(IntPtr sound);
     [DllImport(Dll)] static extern int FMOD_Studio_System_GetBus(IntPtr system, byte[] path, out IntPtr bus);
     [DllImport(Dll)] static extern int FMOD_Studio_System_FlushCommands(IntPtr system);
