@@ -11,7 +11,10 @@ DEV_ONLY = {1421: ('DE KF51 Panther', 25), 1422: ('DE KF41 Lynx', 25), 1426: ('D
 
 
 def apply(t, g, ok, rec, version=None):
-    import roc_hook
+    import roc_hook, release_content_1128
+    # Lateralus 20 Dec 2026: one list says which units are dev only (tools/pla-specs/dev-only-units.json). These four must be on it; this
+    # script only adds what is special to them (the card leaves its spec and the unit is hidden in a release Armory).
+    ok(all(release_content_1128.is_dev_only(n) for n, _ in DEV_ONLY.values()), ('the four dev-only German units are in dev-only-units.json', sorted(n for n, _ in DEV_ONLY.values())))
     U, SA, TA = t['Units'], t['SpecializationAvailabilitiesJson'], t['TransportAvailabilitiesJson']
     out = {}
     dev = bool(version) and roc_hook.dev_version(version)

@@ -10,7 +10,7 @@ Two checks stop a model build that skips a step:
 ## The steps
 
 1. **Deck: source to `.fam`.** GLB or FBX in, `famconv.py` with the real length, battle model plus two lighter levels, `.fat` textures. Stage the files and the `models.json` entry in the model stage (`work/build-inputs/model-stage`).
-2. **Deck: unit data.** An apply script in `tools/pla-specs` adds the unit rows. A HUD name that starts with `TEST ` keeps the unit out of releases and RCs.
+2. **Deck: unit data.** An apply script in `tools/pla-specs` adds the unit rows. A dev-only unit goes on the list `tools/pla-specs/dev-only-units.json` by its internal Name; that list, not the card name, keeps it out of releases and RCs (Lateralus, 20 December 2026).
 3. **PC: add the unit to its set and build the set.** Unity runs on Vengeance (`~/ba-native`).
 4. **Deck: new set folder.** `work/build-inputs/native-sets/<version>/` with the rebuilt set, `native-map.json` and `stamp.json`.
 5. **Deck: pack and pin.** `native_pack.py` on the new battle bundle, the packed copy into `work/build-inputs/pack-1218`, the pin into `pack_inputs.json`.
@@ -57,7 +57,7 @@ Read the result in `~/ba-native/build-sets.status` and `build-sets-dev-<set>.log
 - `FANATIVE <address>: N part(s) on their bones ... 0 left static`.
 - Compare every older bundle with the last set on the deck (`sha256sum -c` against its `bundles.sha256`). On 19 December all 14 older USRU2 bundles were byte-identical, so nothing had to be put back.
 
-A unit named `TEST ...` or `ROC ...` is not in the release config, so the release set does not change and needs no build.
+A unit on the dev-only list (`~/ba-native/dev-only-units.json`, a copy of the repo's list) or named `ROC ...` is not in the release config, so the release set does not change and needs no build.
 
 ## Step 4: the new set folder
 
@@ -118,3 +118,4 @@ Osama saw both in his game ("the fuel tanks and shovels move with the turret"). 
 
 - 2026-12-19 22:27 PST (America/Los_Angeles) - First version, from the Object 195 run (Osama 19 Dec: "add it according to the rule we have").
 - 2026-12-20 02:3x PST (America/Los_Angeles) - Object 195 model faults fixed (hull items off the turret mesh, ring on the turret bone); native set 0.2.183.
+- 2026-12-20 11:4x PST (America/Los_Angeles) - Dev-only units come from the list `tools/pla-specs/dev-only-units.json`, not from TEST in a name (Lateralus).

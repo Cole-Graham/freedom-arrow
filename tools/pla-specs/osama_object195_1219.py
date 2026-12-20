@@ -9,10 +9,12 @@ Everything the proposal does not name is the T-14 Armata's (unit 13): mobility, 
 Osama 20 Dec 2026 02:1x PST (same thread, after seeing it in his game): "it should not have a GLATGM" and "its HE shell should do 14 damage":
 no Sokol-V row (the T-14's 3 missiles are dropped, AP and HE counts unchanged), 152 mm HE Damage 14 (the T-14's 125 mm HE has 10.5 in FA; 13 in vanilla). Price: the proposal said only "above the T-14 (360)"; 380 is a placeholder for
 Osama to set. One fixed loadout (no T-14 weapon or armour options). Turrets: copies of the T-14 main turret (2A83 + PKT coax) and cupola
-(2A42 30 mm instead of the Kord). HUDName starts with 'TEST ', so lateralus/release_content_1128.py removes the card from releases and RCs and
-package.py leaves its model out of release/RC model builds. Spec: Guard Tank Brigade (8), 2 cards like the T-14. Runs in g.scope('uk')."""
+(2A42 30 mm instead of the Kord). Dev only by the list tools/pla-specs/dev-only-units.json (Lateralus 20 Dec 2026: "Forget putting 'TEST' in the
+names of units, we will just maintain a list of units that are dev only"): lateralus/release_content_1128.py removes the card from releases and RCs
+and package.py leaves its model out of release/RC model builds. The card reads "Object 195"; the internal Name keeps its old form because the
+native set's address is made from it. Spec: Guard Tank Brigade (8), 2 cards like the T-14. Runs in g.scope('uk')."""
 NAME = 'TEST RU Object 195'
-HUD = 'TEST Object 195'
+HUD = 'Object 195'
 PARENT, SPEC, CARDS, COST = 13, 8, 2, 380
 T14_TURRET, T14_CUPOLA = 11, 208
 GUN, PKT, KORD, AC30 = 78, 7, 97, 306

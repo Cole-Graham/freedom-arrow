@@ -5,7 +5,9 @@
 # so an unchanged model gives the same bundle and players download only changed models.
 # Usage: build-sets.sh --config dev|release SET...   (SET = PLA USRU PLA2 USRU2; configs from mkset.py: ~/ba-native/<set>-config.json)
 #   dev     = the whole config (ROC and TEST units included)
-#   release = without ROC/TEST units and the dev-only DE models (Osama 4 Dec: KF51/KF41/Gepard/MAN HX77)
+#   release = without ROC units, the units on the dev-only list ($N/dev-only-units.json, a copy of tools/pla-specs/dev-only-units.json;
+#             Lateralus 20 Dec 2026: "we will just maintain a list of units that are dev only"). The four dev-only DE models (Osama 4 Dec:
+#             KF51/KF41/Gepard/MAN HX77) are on that list.
 # Output: ~/ba-native/fa-native/ServerData/FA_<SET>/ (+ bundles.sha256); log ~/ba-native/build-sets.status.
 # Unchanged units keep their previous bundle file from ~/ba-native/last-<config>/FA_<SET> (the last output of that config; seed it with the
 # published set before the first build).
@@ -23,10 +25,11 @@ rc=0
 for set in "$@"; do low=$(echo $set | tr A-Z a-z); cfg=$N/$low-config.json
   [ -f $cfg ] || { log "$set: no $cfg (run mkset.py $set first)"; rc=1; continue; }
   if [ $CONF = release ]; then
-    python3 - $cfg $N/$low-release-config.json <<'P'
+    [ -f $N/dev-only-units.json ] || { log "$set: no $N/dev-only-units.json (copy tools/pla-specs/dev-only-units.json from the repo)"; rc=1; continue; }
+    python3 - $cfg $N/$low-release-config.json $N/dev-only-units.json <<'P'
 import json,sys
-ban={'DE Flakpanzer Gepard','DE KF41 Lynx','DE KF51 Panther','DE MAN HX77'}
-d=json.load(open(sys.argv[1]));keep=[u for u in d['units'] if not u['name'].startswith(('ROC ','TEST ')) and u['name'] not in ban]
+ban=set(json.load(open(sys.argv[3]))['units'])   # the four dev-only DE models (Osama 4 Dec) are on the list too
+d=json.load(open(sys.argv[1]));keep=[u for u in d['units'] if not u['name'].startswith('ROC ') and u['name'] not in ban]
 json.dump(dict(units=keep),open(sys.argv[2],'w'),indent=1);print(len(d['units']),'->',len(keep),'units (release)')
 P
     cfg=$N/$low-release-config.json

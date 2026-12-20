@@ -256,15 +256,15 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
                 _d=_jl(_k);_o=_f(_d);_n[_k.rsplit('/',1)[-1]]=len(_d)-len(_o);override[_k]=(json.dumps(_o,indent=1,ensure_ascii=False)+'\n').encode()
         print('ROC out of release/RC:',len(_rocstale),'files from the previous Assets,',_n)
     # Test units never ship in a release or a release candidate (Lateralus 28 Nov 2026 14:2x: "test units should never be in any release builds or RC
-    # builds"; their cards go in lateralus/release_content_1128.py). A release/RC model build leaves out every models.json entry whose name has the
-    # word TEST/Test, its paint scheme, and the Arsenal files only those entries use (e.g. the ol_* one-layer copies, file name + its _tex/.mat.json).
+    # builds"; their cards go in lateralus/release_content_1128.py). A release/RC model build leaves out every models.json entry of a unit on the
+    # dev-only list (tools/pla-specs/dev-only-units.json; Lateralus 20 Dec 2026: the list, not the word TEST in a name), its paint scheme, and the Arsenal files only those entries use (e.g. the ol_* one-layer copies, file name + its _tex/.mat.json).
     # Files another entry uses (the parents' battle models) stay. The release check at the end refuses a package that still has such an entry.
     _test_drop=set()
     if MODEL_BUILD and not roc_hook.dev_version(V):
-        from release_content_1128 import TEST_NAME as _TN
+        from release_content_1128 import is_dev_only as _dev_only   # the list tools/pla-specs/dev-only-units.json (Lateralus 20 Dec 2026), not the name
         def _jload(k):v=override.get(k);return json.loads(v.read_bytes() if isinstance(v,Path) else v if v is not None else z.read(k))
         _mk='UserData/FAModels/models.json';_mj=_jload(_mk)
-        _tk=[k for k in _mj if _TN.search(k)]
+        _tk=[k for k in _mj if _dev_only(k)]
         def _meshes(e):return {f for x in [e,*e.get('variants',[])] for f in [x.get('file'),x.get('battle'),*x.get('lods',[])] if f}
         _keep=set().union(*(_meshes(e) for k,e in _mj.items() if k not in _tk)) if len(_mj)>len(_tk) else set()
         _stems=sorted({f[:-4] for k in _tk for f in _meshes(_mj[k])-_keep if f.endswith('.fam')})
@@ -277,7 +277,7 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
         override[_mk]=(json.dumps(_mj,indent=1,ensure_ascii=False)+'\n').encode()
         _pk='UserData/FAModels/paint-schemes.json'
         if _pk in override or _pk in z.namelist():
-            _ps=_jload(_pk);override[_pk]=(json.dumps({k:v for k,v in _ps.items() if not _TN.search(k)},indent=1,ensure_ascii=False)+'\n').encode()
+            _ps=_jload(_pk);override[_pk]=(json.dumps({k:v for k,v in _ps.items() if not _dev_only(k)},indent=1,ensure_ascii=False)+'\n').encode()
         print('Test models out of release/RC:',len(_tk),'models.json entries,',len(_test_drop),'files')
     drops=sorted({l.strip() for l in Path(a.drop_assets).read_text().splitlines() if l.strip()}) if a.drop_assets else []
     drops=sorted(set(drops)|{n for n in _test_drop if n in z.namelist()})
@@ -548,9 +548,9 @@ if not roc_hook.dev_version(V):
     with zipfile.ZipFile(gameplay) as _gz:assert 'Mods/FATow.dll' not in _gz.namelist(),'release/RC contains the dev-only Tow mod (needs Lateralus)'
     print('Tow release check: no FATow.dll')
     # Test units (release_content_1128): no card and no Arsenal model entry in a release or RC.
-    from release_content_1128 import TEST_NAME as _TN
+    from release_content_1128 import is_dev_only as _dev_only
     with zipfile.ZipFile(assets) as _az:
-        _bad=[k for k in json.loads(_az.read('UserData/FAModels/models.json')) if _TN.search(k)] if 'UserData/FAModels/models.json' in _az.namelist() else []
+        _bad=[k for k in json.loads(_az.read('UserData/FAModels/models.json')) if _dev_only(k)] if 'UserData/FAModels/models.json' in _az.namelist() else []
     assert not _bad,('release/RC contains test unit models',_bad[:10])
     print('Test unit release check: no test models')
 # Every build (dev included) while Tow is out; placed after the release-only block so it does not end it early (dev.4 first run).
