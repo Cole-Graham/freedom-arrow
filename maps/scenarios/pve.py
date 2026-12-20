@@ -681,6 +681,20 @@ def ai_code(scene,aggr=None,side=None):
     a='local function stamp(field, x, z, r, amount)\n  if r <= 0 or amount <= 0 then return end\n  -- Bound the footprint. A 16km MLRS would otherwise stamp a 107x107 cell\n  -- square -- around 11,000 cell-writes for ONE unit, every rebuild, in\n  -- MoonSharp. Beyond this radius the falloff contribution is negligible and\n  -- indirect fire is already weighted down per-cell, so the cap costs accuracy\n  -- nothing and keeps a 90-unit board inside a few thousand writes.\n  if r > CFG.MAX_STAMP then r = CFG.MAX_STAMP end\n  local cr = math.ceil(r / CFG.CELL)\n  local cx, cz = F.cellOf(x, z)\n  for gz = cz - cr, cz + cr do\n    for gx = cx - cr, cx + cr do\n      local i = idx(gx, gz)\n      if i ~= nil then\n        local wx, wz = F.worldOf(gx, gz)\n        local dx, dz = wx - x, wz - z\n        local d = math.sqrt(dx * dx + dz * dz)\n        if d <= r then\n          local f = 1.0 - (d / r)\n          field[i] = field[i] + amount * f\n          F.stamped = F.stamped + 1\n        end\n      end\n    end\n  end\nend'
     assert code.count(a)==1,'BrokenArrowAI changed: field stamp';code=code.replace(a,"local function stamp(field, x, z, r, amount)\n  if r <= 0 or amount <= 0 then return end\n  if r > CFG.MAX_STAMP then r = CFG.MAX_STAMP end\n  -- Freedom Arrow (Lateralus 10 Dec 2026): same cells, same arithmetic, same order as before; the grid bounds are\n  -- clipped once and idx/worldOf are inlined (it was the AI's biggest cost: 40 % of its time in self-play).\n  local cell, w, h, x0, z0 = CFG.CELL, F.w, F.h, F.x0, F.z0\n  local cr = math.ceil(r / cell)\n  local cx, cz = F.cellOf(x, z)\n  local gx0, gx1, gz0, gz1 = cx - cr, cx + cr, cz - cr, cz + cr\n  if gx0 < 1 then gx0 = 1 end\n  if gx1 > w then gx1 = w end\n  if gz0 < 1 then gz0 = 1 end\n  if gz1 > h then gz1 = h end\n  local n = 0\n  for gz = gz0, gz1 do\n    local dz = (z0 + (gz - 0.5) * cell) - z\n    local row = (gz - 1) * w\n    for gx = gx0, gx1 do\n      local dx = (x0 + (gx - 0.5) * cell) - x\n      local d = math.sqrt(dx * dx + dz * dz)\n      if d <= r then\n        local i = row + gx\n        field[i] = field[i] + amount * (1.0 - (d / r))\n        n = n + 1\n      end\n    end\n  end\n  F.stamped = F.stamped + n\nend")
     code+='\n-- Freedom Arrow (Lateralus 10 Dec 2026, thread Lateralus4: "Making the work itself cheaper is the only viable option"): results cached,\n-- not changed. bestTargetCell scans the whole grid and gives the same answer until the fields are rebuilt; the role helpers are pure\n-- string matching on a unit\'s role and name.\ndo\n  local scan, best, builtAt = BA_FIELD.bestTargetCell, {}, -1\n  BA_FIELD.bestTargetCell = function(minValue, avoidAirThreat)\n    if not BA_FIELD.ready then return nil, 0 end\n    local b = BA_FIELD.built or 0\n    if b ~= builtAt then best, builtAt = {}, b end\n    local key = tostring(minValue) .. (avoidAirThreat and "|a" or "|g")\n    local c = best[key]\n    if c == nil then\n      local p, v = scan(minValue, avoidAirThreat)\n      c = { p ~= nil, p and p.x, p and p.z, v }\n      best[key] = c\n    end\n    if not c[1] then return nil, c[4] end\n    return { x = c[2], y = 100, z = c[3] }, c[4]\n  end\n  local function memo2(fn)\n    local m = {}\n    return function(a, b)\n      local k = tostring(a) .. "\\1" .. tostring(b)\n      local v = m[k]\n      if v == nil then v = fn(a, b); m[k] = v end\n      return v\n    end\n  end\n  BA_ROLE.classOf = memo2(BA_ROLE.classOf)\n  BA_ROLE.kindOf = memo2(BA_ROLE.kindOf)\n  local air, airM = BA_ROLE.isAirUnit, {}\n  BA_ROLE.isAirUnit = function(role, class, name)\n    local k = tostring(role) .. "\\1" .. tostring(class) .. "\\1" .. tostring(name)\n    local v = airM[k]\n    if v == nil then v = air(role, class, name); airM[k] = v end\n    return v\n  end\nend\n'
+    # Lateralus 19 Dec 2026 (thread 1583991972694196339, "go"): the LuaNode error -> own input link was refused by the game ("Self node
+    # connection!", 58 live sessions 15-19 Dec), so a Lua error ended the AI for the match. ba_brain's AiTick runs init() and the FA frame
+    # and field steps outside its own pcall; every AiTick now runs inside one more pcall and the node never sees an error.
+    code+=('\n-- Freedom Arrow: one error never ends the AI script (Lateralus 19 Dec 2026).\n'
+           'FA_AI_TICK = AiTick\nFA_TICK_ERRORS = 0\n'
+           'function AiTick()\n'
+           '  local ok, err = pcall(FA_AI_TICK)\n'
+           '  if not ok then\n'
+           '    FA_TICK_ERRORS = FA_TICK_ERRORS + 1\n'
+           '    if FA_TICK_ERRORS <= 5 or FA_TICK_ERRORS % 100 == 0 then\n'
+           '      pcall(function() API.Print("[AI] FA AiTick error " .. FA_TICK_ERRORS .. ": " .. tostring(err)) end)\n'
+           '    end\n'
+           '  end\n'
+           'end\n')
     return nil_locals(code)
 def pve_header(objects,players,budget=None,split=False):
     """split: this LuaNode buys for one Bravo bot (one of several), so the unit cap and the infantry extra are per bot (players = 1)."""
@@ -919,7 +933,7 @@ def bravo_owners(objects,players):
 
 def add_purchase(nodes,objects,scene,players,cards,after=None,doctrine=None,budget=None,split=False):
     """Two buying channels per buying Bravo slot (ba_purchase.lua Buy_BPn / Buy2_BPn), wired as tools/inject_purchase.py does: start -> looped
-    LuaNode, static payloads on input_1..5, output_1 -> spawn.UnitInfo, output_2 -> spawn.targetVec, out -> spawn.in, error -> self.
+    LuaNode, static payloads on input_1..5, output_1 -> spawn.UnitInfo, output_2 -> spawn.targetVec, out -> spawn.in (Buy_* catch their own errors; the error -> self link was refused by the game).
     split=False: one slot (Bravo Player 1) whose cards are x players (vs AI: the one AI bot). split=True (PvE, Step A of the AI plan, 12 Dec
     2026): every Bravo bot slot gets its own two channels, cards x 1 and its own unit cap, and its spawn nodes are owned by that slot's player,
     so each AI commands its own units. The Lua resolves the slot's owner from its mission storage (upstream ownerUID); a slot without a
@@ -954,7 +968,7 @@ def add_purchase(nodes,objects,scene,players,cards,after=None,doctrine=None,budg
                              '      BUY.slot[slot].burstLeft = BUY.slot[slot].burstLeft - 1\n      deploy(slot, p, d, t, true)\n')):
                     assert ccode.count(a)==1,('BrokenArrowAI ba_purchase changed: '+a[:40]);ccode=ccode.replace(a,b)
             lua=node('LuaNode',[p('EnterMethod',enter),p('Loop','True'),p('Code',ccode),p('hotreload','False')],-2600.0,y)
-            wire(lua,'in',*(after or (start,'flow')));wire(lua,'in',lua,'error')
+            wire(lua,'in',*(after or (start,'flow')))   # no error -> self link: the game refuses it (19 Dec); Buy_* pcall themselves
             for i,uid in enumerate(ids):
                 data=node('getSpMultUnData',[p('val',payload({uid:per(i)},mult))],-3000.0,y+100+i*60);wire(lua,f'input_{i+1}',data,'out')
             grp=f'FAPVEBUY{k+1}'+('' if j==1 else f'P{j}')
@@ -964,13 +978,12 @@ def add_purchase(nodes,objects,scene,players,cards,after=None,doctrine=None,budg
     return len(owners)
 
 def add_ai(nodes,objects,scene,aggr=None):
-    """start.flow -> LuaNode(AiTick, looped, code embedded so no file path is needed); its error output re-enters it."""
+    """start.flow -> LuaNode(AiTick, looped, code embedded so no file path is needed); errors are caught inside AiTick."""
     start=[b['id'] for b in nodes['b'] if b['nnKey']=='start'];assert len(start)==1,start
     nid=max(b['id'] for b in nodes['b'])+1
     nodes['b'].append({'v':0,'nnKey':'LuaNode','px':-3000.0,'py':3600.0,'id':nid,'rtpt':True,'props_v2':[
         p('EnterMethod','AiTick'),p('Loop','True'),p('Code',ai_code(scene,aggr,sides(objects))),p('hotreload','False')]})
     nodes['c'].append({'a':nid,'b':start[0],'c':'in','d':'flow','e':start[0]})
-    nodes['c'].append({'a':nid,'b':nid,'c':'in','d':'error','e':nid})
     return nid
 
 def _unit(uid,cargos=()):

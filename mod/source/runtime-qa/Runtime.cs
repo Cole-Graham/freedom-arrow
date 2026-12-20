@@ -260,8 +260,8 @@ public class Runtime : MelonMod
         AmmoTraitDisplay.Install(HarmonyInstance);
         LauncherClassCard.Install(HarmonyInstance);   // logs its own failure
         UnitLabels.Install(HarmonyInstance,Root);   // Osama 3 Dec 2026: yellow NEW tag on new units' cards (UnitLabels.cs); logs its own failure
-        try { HeliRangeReticle.Install(HarmonyInstance); }
-        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_RETICLE_FAILED: not installed. "+e.Message); }
+        // HeliRangeReticle removed 19 Dec 2026 (Lateralus, thread 1583991972694196339: "never actually necessary ... the game seems to correctly
+        // understand the range limitation"). Live logs 15-19 Dec: it never changed a range in 1,262 sessions and failed with an NRE in 27%.
         try { CardStatFit.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_CARD_STAT_FIT_FAILED: not installed; vanilla wrapping. "+e.Message); }
         try { PlaneReturnCurve.Install(HarmonyInstance,Root); }

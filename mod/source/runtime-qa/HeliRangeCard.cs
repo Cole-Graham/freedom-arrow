@@ -263,7 +263,8 @@ static class HeliRangeCard
                 // (Lateralus 21 Nov: tooltip only, not on the stat bar; test3 scaled from the ground value and showed 1778 m instead of 3200 m).
                 var tip=item.Tooltip;if(tip==null)continue;
                 var data=tip.Data;string text=data.TextLocKey;
-                if(string.IsNullOrEmpty(text)||text.Contains("Helicopter Range"))continue;
+                // The optics-bars tooltip (SpottingCap) already has the row, labelled "Heli" (19 Dec 2026: ~107 live sessions logged "no line" here).
+                if(string.IsNullOrEmpty(text)||text.Contains("Helicopter Range")||text.Contains(">Heli<pos="))continue;
                 var lines=text.Split('\n').ToList();int at=lines.FindIndex(x=>x.TrimStart().StartsWith(low));
                 if(at<0){Log($"optics tooltip {__0.HUDName}: no '{low}' line in '{text.Replace("\n"," | ")}'");continue;}
                 float shown=Number(lines[at]);float scale=shown>0?shown/l:2f;
