@@ -30,6 +30,75 @@ public sealed partial class Prototype
     sealed class LeadStrip { public GameObject Go; public Image Bg; public TextMeshProUGUI Lead; public Image[] Chev; }
     static LeadStrip[] leadStrips;   // 0 left (local team), 1 right
     static Sprite chevSprite; static bool leadSaid;
+    // Wider centre, one spacing, /300 bars as tall as the rows (Lateralus 20 Dec 2026, thread Lateralus UI: "A + Light green", "increase the
+    // font size of the pending ticks by one size up", "make the /300 bars the same height as the other bars, and make sure all the bars and
+    // central rectangles use the same spacing between them"). Native layout (HUD Canvas prefab, War Goals): Time 122 x 26, Phase 122 x 28 and
+    // Victory points 122 x 38 (two 60-wide halves, 2 apart) in the centre; team portraits and the goals bars (282 wide, 16-high bars) 2
+    // outside it. Every native piece FA resizes or moves is put back by RemoveStack (stackUndo).
+    const float HalfScale = 1.2f;                                         // 60 -> 72 units per half (proposal A)
+    static readonly Color PendingGreen = new(0.49f, 0.95f, 0.6f, 1f);     // light green: readable on the red rows too
+    static readonly List<Action> stackUndo = new();
+    static void SetSize(RectTransform rt, Vector2 size)
+    {
+        var old = rt.sizeDelta; if ((old - size).sqrMagnitude < 0.0001f) return;
+        rt.sizeDelta = size; stackUndo.Add(() => { if (rt != null && !rt.WasCollected) rt.sizeDelta = old; });
+    }
+    static void MoveBy(RectTransform rt, Vector3 delta)
+    {
+        if (delta.sqrMagnitude < 0.0001f) return;
+        var old = rt.localPosition; rt.localPosition = old + delta; stackUndo.Add(() => { if (rt != null && !rt.WasCollected) rt.localPosition = old; });
+    }
+    static bool PointX(RectTransform rt) => Mathf.Abs(rt.anchorMin.x - rt.anchorMax.x) < 0.001f;
+    // The centre column gets 2 * extra wider and everything beside it moves extra outward. Pieces are found by where they are, not by name:
+    // a direct child of the panel that is centred on the score box and as wide as it is a centre piece; one that lies wholly left or right
+    // of the box is a side piece. Returns what it did, for the log.
+    static List<string> WidenCentre(Transform space, RectTransform victory, float boxMinX, float boxMaxX, float extra)
+    {
+        var done = new List<string>(); float cx = (boxMinX + boxMaxX) / 2, w = boxMaxX - boxMinX;
+        for (int i = 0; i < space.childCount; i++)
+        {
+            var rt = space.GetChild(i).GetComponent<RectTransform>(); if (rt == null || rt.name.StartsWith("FA_", StringComparison.Ordinal) || !PointX(rt)) continue;
+            var (min, max) = RectIn(rt, space); float mid = (min.x + max.x) / 2, rw = max.x - min.x;
+            if (Mathf.Abs(mid - cx) < 1f && Mathf.Abs(rw - w) < 2.5f)
+            {
+                if (rt.GetComponent<LayoutGroup>() == null)   // no layout group: fixed-width parts that span it (phase label, phase progress strip) widen too
+                    for (int k = 0; k < rt.childCount; k++)
+                    {
+                        var c = rt.GetChild(k).GetComponent<RectTransform>(); if (c == null || !PointX(c)) continue;
+                        if (c.rect.width >= w * 0.9f && c.rect.width <= w + 0.5f) { SetSize(c, c.sizeDelta + new Vector2(2 * extra, 0)); done.Add("wide " + rt.name + "/" + c.name); }
+                    }
+                SetSize(rt, rt.sizeDelta + new Vector2(2 * extra, 0)); done.Add("wide " + rt.name);
+            }
+            else if (max.x <= boxMinX + 0.5f) { MoveBy(rt, new Vector3(-extra, 0, 0)); done.Add("left " + rt.name); }
+            else if (min.x >= boxMaxX - 0.5f) { MoveBy(rt, new Vector3(extra, 0, 0)); done.Add("right " + rt.name); }
+        }
+        LayoutRebuilder.ForceRebuildLayoutImmediate(victory);
+        return done;
+    }
+    // A conquest bar ("/300" box + progress bar): as tall as a row, its two parts `gap` apart, its top on the flag row's top and its inner
+    // end `gap` from the score box. The bar's own layout group (middle right, children keep their size) does the rest.
+    static string FitBar(GoalsBar bar, Transform space, float rowH, float gap, float top, float boxMinX, float boxMaxX)
+    {
+        var rt = bar.GetComponent<RectTransform>(); if (rt == null) return "no rect";
+        var hlg = rt.GetComponent<HorizontalLayoutGroup>();
+        if (hlg != null)
+        {
+            float sp = hlg.spacing; bool fe = hlg.childForceExpandWidth;
+            hlg.spacing = gap; hlg.childForceExpandWidth = false; stackUndo.Add(() => { if (hlg != null && !hlg.WasCollected) { hlg.spacing = sp; hlg.childForceExpandWidth = fe; } });
+        }
+        float content = 0; int parts = 0;
+        for (int k = 0; k < rt.childCount; k++)
+        {
+            var c = rt.GetChild(k).GetComponent<RectTransform>(); if (c == null || !c.gameObject.activeSelf || c.name.StartsWith("FA_", StringComparison.Ordinal)) continue;
+            if (Mathf.Abs(c.anchorMin.y - c.anchorMax.y) < 0.001f) SetSize(c, new Vector2(c.sizeDelta.x, rowH));
+            content += c.rect.width; parts++;
+        }
+        SetSize(rt, new Vector2(hlg != null && parts > 0 ? content + gap * (parts - 1) : rt.sizeDelta.x, rowH));
+        LayoutRebuilder.ForceRebuildLayoutImmediate(rt);
+        var (min, max) = RectIn(rt, space); bool left = (min.x + max.x) / 2 < (boxMinX + boxMaxX) / 2;
+        MoveBy(rt, new Vector3(left ? boxMinX - gap - max.x : boxMaxX + gap - min.x, top - max.y, 0));
+        return $"{rt.name}: {(left ? "left" : "right")}, {parts} parts, {max.x - min.x:0.#} x {rowH:0.#}";
+    }
     static Image stackGoldLeft, stackGoldRight, stackLineLeft, stackLineRight, stackTeamLeft, stackTeamRight;
     static Sprite stackFadeLeft, stackFadeRight;
     static float stackBannerDrop;
@@ -72,7 +141,7 @@ public sealed partial class Prototype
         var ig = new GameObject("Icon"); var irt = ig.AddComponent<RectTransform>(); irt.SetParent(rt, false);
         irt.anchorMin = irt.anchorMax = new Vector2(0, 0.5f); irt.pivot = new Vector2(0, 0.5f); irt.sizeDelta = new Vector2(h * 0.62f, h * 0.62f); irt.anchoredPosition = new Vector2(pad, 0);
         var im = ig.AddComponent<Image>(); im.sprite = icon; im.preserveAspect = true; im.raycastTarget = false;
-        var pending = StackText(font, rt, "Pending", h * 0.46f, TextAlignmentOptions.MidlineLeft, Color.white);
+        var pending = StackText(font, rt, "Pending", h * 0.52f, TextAlignmentOptions.MidlineLeft, PendingGreen);   // 0.46 until 20 Dec ("one size up"), light green
         var prt = pending.rectTransform; prt.anchorMin = new Vector2(0, 0); prt.anchorMax = new Vector2(1, 1); prt.pivot = new Vector2(0, 0.5f);
         prt.offsetMin = new Vector2(pad + h * 0.78f, 0); prt.offsetMax = new Vector2(-pad, 0);
         var value = StackText(font, rt, "Value", h * 0.64f, TextAlignmentOptions.MidlineRight, Color.white);
@@ -201,7 +270,21 @@ public sealed partial class Prototype
         else foreach (var z in new[] { panel._zonesAlphaContainer, panel._zonesNeutralContainer, panel._zonesBravoContainer }) if (z != null && z.GetComponent<RectTransform>() is RectTransform zr) zoneMoves.Add(zr);
         bool bravoLocal = LocalIsBravo(panel);
         var (aMin, aMax) = RectIn(aBox, space); var (bMin, bMax) = RectIn(bBox, space);
-        float boxH = aMax.y - aMin.y, rowH = boxH * 0.49f, gap = Math.Max(1f, boxH * 0.065f), shift = 2 * (rowH + gap);
+        float nativeHalf = aMax.x - aMin.x, nativeMinX = aMin.x, nativeMaxX = bMax.x, extra = Mathf.Round(nativeHalf * (HalfScale - 1f));
+        var shaped = new List<string>();
+        // the pieces right above the score box (round label, timer): the rows start one gap under the lowest of them
+        float above = float.NaN;
+        for (int i = 0; i < space.childCount; i++)
+        {
+            var rt = space.GetChild(i).GetComponent<RectTransform>(); if (rt == null || rt.Pointer == lca.Pointer || !PointX(rt)) continue;
+            var (min, max) = RectIn(rt, space);
+            if (Mathf.Abs((min.x + max.x) / 2 - (aMin.x + bMax.x) / 2) < 1f && Mathf.Abs(max.x - min.x - (bMax.x - aMin.x)) < 2.5f && min.y >= aMax.y - 0.5f) above = float.IsNaN(above) ? min.y : Mathf.Min(above, min.y);
+        }
+        if (extra >= 1f) { shaped = WidenCentre(space, lca, aMin.x, bMax.x, extra); (aMin, aMax) = RectIn(aBox, space); (bMin, bMax) = RectIn(bBox, space); }
+        float boxH = aMax.y - aMin.y, rowH = boxH * 0.49f, gap = bMin.x - aMax.x;
+        if (!(gap >= 1f && gap <= 4f)) gap = 2f;                                  // the native gap between the two halves: the one spacing used everywhere
+        float top = float.IsNaN(above) || above - gap < aMax.y || above - gap > aMax.y + 2 * gap ? aMax.y : above - gap;
+        float shift = 2 * (rowH + gap) - (top - aMax.y);
         stackFadeLeft ??= FadeSprite(true); stackFadeRight ??= FadeSprite(false);
         var font = panel._alphaConquestBar._progressText;
         // Vanilla's centre box colours (sampled from the score panel; the native box image is white and takes its colour from the sprite).
@@ -210,16 +293,18 @@ public sealed partial class Prototype
         // The left half is the local team (the panel swaps sides itself); fades run toward the outside.
         stackRows = new[]
         {
-            StackRowAt(space, new Vector2(aMin.x, aMax.y), new Vector2(aMax.x - aMin.x, rowH), blue, true, flagSprite, font, "FA_StackFlagL", true),
-            StackRowAt(space, new Vector2(aMin.x, aMax.y - rowH - gap), new Vector2(aMax.x - aMin.x, rowH), blue, true, skullSprite, font, "FA_StackSkullL", true),
-            StackRowAt(space, new Vector2(bMin.x, bMax.y), new Vector2(bMax.x - bMin.x, rowH), red, false, flagSprite, font, "FA_StackFlagR", false),
-            StackRowAt(space, new Vector2(bMin.x, bMax.y - rowH - gap), new Vector2(bMax.x - bMin.x, rowH), red, false, skullSprite, font, "FA_StackSkullR", false),
+            StackRowAt(space, new Vector2(aMin.x, top), new Vector2(aMax.x - aMin.x, rowH), blue, true, flagSprite, font, "FA_StackFlagL", true),
+            StackRowAt(space, new Vector2(aMin.x, top - rowH - gap), new Vector2(aMax.x - aMin.x, rowH), blue, true, skullSprite, font, "FA_StackSkullL", true),
+            StackRowAt(space, new Vector2(bMin.x, top), new Vector2(bMax.x - bMin.x, rowH), red, false, flagSprite, font, "FA_StackFlagR", false),
+            StackRowAt(space, new Vector2(bMin.x, top - rowH - gap), new Vector2(bMax.x - bMin.x, rowH), red, false, skullSprite, font, "FA_StackSkullR", false),
         };
-        {   // trade lead strips beside the skull rows, outside the box, same height
-            float w = aMax.x - aMin.x, gx = gap * 1.5f, ry = aMax.y - rowH - gap;
-            leadStrips = new[] { LeadStripAt(space, new Vector2(aMin.x - gx - w, ry), new Vector2(w, rowH), true, font),
-                                 LeadStripAt(space, new Vector2(bMax.x + gx, bMax.y - rowH - gap), new Vector2(w, rowH), false, font) };
+        {   // trade lead strips beside the skull rows, outside the box, same height; they keep the native half width
+            float w = nativeHalf, ry = top - rowH - gap;
+            leadStrips = new[] { LeadStripAt(space, new Vector2(aMin.x - gap - w, ry), new Vector2(w, rowH), true, font),
+                                 LeadStripAt(space, new Vector2(bMax.x + gap, ry), new Vector2(w, rowH), false, font) };
         }
+        foreach (var bar in new[] { panel._alphaConquestBar, panel._bravoConquestBar })
+            try { shaped.Add(FitBar(bar, space, rowH, gap, top, aMin.x, bMax.x)); } catch (Exception e) { shaped.Add("bar not fitted: " + e.Message); }
         stackMoved.Clear();
         foreach (var rt in move.Concat(zoneMoves)) { stackMoved.Add((rt, rt.localPosition)); rt.localPosition -= new Vector3(0, shift, 0); }
         stackBannerDrop = Math.Abs(space.TransformVector(new Vector3(0, shift, 0)).y);   // screen pixels: the FA round banner moves down with the dots
@@ -227,10 +312,11 @@ public sealed partial class Prototype
         // 11 Dec test: the native fill did not show under a copy, so both layers are ours: gold = total (behind), team colour = conquest (front).
         stackGoldLeft = StackFill(panel._alphaConquestBar, "FA_DestructionFill", StackGoldColor); stackGoldRight = StackFill(panel._bravoConquestBar, "FA_DestructionFill", StackGoldColor);
         stackTeamLeft = StackFill(panel._alphaConquestBar, "FA_ConquestFill", new Color(0.29f, 0.6f, 0.86f)); stackTeamRight = StackFill(panel._bravoConquestBar, "FA_ConquestFill", new Color(0.85f, 0.33f, 0.27f));
-        BuildRoundBanner(panel, space, aMin, bMax, boxH, shift);
+        BuildRoundBanner(panel, space, new Vector2(nativeMinX, aMin.y), new Vector2(nativeMaxX, bMax.y), boxH, shift);   // the banner keeps its size
         if (alphaNextTick != null) alphaNextTick.gameObject.SetActive(false);
         if (bravoNextTick != null) bravoNextTick.gameObject.SetActive(false);
         Log("score_stack_layout", new { root = lca.name, space = space.name, moved = stackMoved.Select(m => m.rt.name).ToArray(), boxH, rowH, gap, shift, bravoLocal,
+            half = aMax.x - aMin.x, nativeHalf, extra, top, boxTop = aMax.y, shaped,
             flag = flagSprite?.name, skull = skullSprite?.name, gold = stackGoldLeft != null });
     }
     // Round announcements as a HUD strip under the zone dots, in the game's font, on a dark band that fades out at both ends with thin light
@@ -299,7 +385,6 @@ public sealed partial class Prototype
             ShowStackRow(stackRows[1], ld, lnd > 0 ? Tenths1(lnd) : null, ld == 0 && lnd == 0);
             ShowStackRow(stackRows[2], rc, rnc > 0 ? Settings.NextTickLabel(rnc) : null, false);
             ShowStackRow(stackRows[3], rd, rnd > 0 ? Tenths1(rnd) : null, rd == 0 && rnd == 0);
-            stackRows[0].Pending.color = new Color(0.8f, 0.9f, 1f); stackRows[2].Pending.color = new Color(1f, 0.86f, 0.82f);
             var grey = panel._alphaDestructionBar._goalGraySprite; var skull = panel._alphaDestructionBar._goalSprite;
             // Lateralus 11 Dec: "make the skulls the same gold color as the flag icon": always the gold skull (the grey 0 shows it is not active yet).
             // The game's skull sprite is already the flag's gold; the grey one (no gold sprite) gets the gold tint. A gold tint on the gold sprite
@@ -330,6 +415,8 @@ public sealed partial class Prototype
     {
         foreach (var (rt, pos) in stackMoved) if (rt != null && !rt.WasCollected) rt.localPosition = pos;
         stackMoved.Clear();
+        for (int i = stackUndo.Count - 1; i >= 0; i--) try { stackUndo[i](); } catch { }
+        stackUndo.Clear();
         if (stackRows != null) foreach (var r in stackRows) if (r?.Go != null && !r.Go.WasCollected) UnityEngine.Object.Destroy(r.Go);
         foreach (var i in new[] { stackGoldLeft, stackGoldRight, stackLineLeft, stackLineRight, stackTeamLeft, stackTeamRight }) if (i != null && !i.WasCollected) UnityEngine.Object.Destroy(i.gameObject);
         if (leadStrips != null) foreach (var l in leadStrips) if (l?.Go != null && !l.Go.WasCollected) UnityEngine.Object.Destroy(l.Go);

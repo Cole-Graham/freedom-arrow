@@ -32,6 +32,14 @@ Code: `mod/source/conquest/Scoring.cs` (Ledger, host-tested in `mod/economy-test
 - Grey before the destruction window (Rounds 1-2: it shows the lead, which does not score yet); team colour from 10:00 left. No lead or match over: no strip. A replay with a match record shows the chevrons only.
 - Log: `trade_strip_first` once per score box.
 
+## Score box layout (20 Dec 2026)
+- Lateralus, thread Lateralus UI: proposal A (72 units per half, was 60), pending amounts light green (0.49, 0.95, 0.6) and one size bigger (0.52 x row height, was 0.46), "/300" bars as tall as the rows, one spacing between all bars and centre rectangles.
+- Native layout (HUD Canvas prefab `War Goals`, 7 Nov export): Time 122 x 26, Phase 122 x 28 at y -28, Victory points 122 x 38 at y -60 (two 60-wide halves 2 apart, layout group); team portraits and goals bars 282 wide at x +-204; a goals bar holds a 230-wide progress bar and a 50-wide score box, both 16 high.
+- `ScoreStack.WidenCentre`: every direct child of the panel that is centred on the score box and as wide as it gets 24 wider; every child wholly left or right of it moves 12 outward. Found by position, not by name.
+- One spacing = the native gap between the two halves (2 units): between the halves, between the rows, between the skull row and the totals, between the round label and the flag row, between the "/300" box and the score box, between the "/300" box and its progress bar, and between the trade strip and the skull row.
+- `ScoreStack.FitBar`: a conquest bar is as tall as a row (0.49 x box height, about 18.6), top on the flag row's top. The trade strip and the round banner keep their native-width sizes.
+- All native pieces are put back by `RemoveStack` (`stackUndo`). Log: `score_stack_layout` lists `shaped` (what was widened, moved and fitted).
+
 ## Round 3
 - The phase bar reads "ROUND 3: DESTRUCTION" for the destruction window; a strip announces "ROUND 3: DESTRUCTION + CONQUEST" for 8 s when it starts. Round texts (Lateralus 12 Dec): bar / banner = "ROUND 1: FIRST CONTACT" / same, "ROUND 2: CONQUEST" / same, "ROUND 3: DESTRUCTION" / "ROUND 3: DESTRUCTION + CONQUEST" (`Settings.RoundBar`, `Settings.RoundAnnouncement` in Scoring.cs). Round texts are a HUD strip under the zone dots (game font, dark band fading at both ends); the deployment countdown keeps the old banner.
 
@@ -44,3 +52,4 @@ Code: `mod/source/conquest/Scoring.cs` (Ledger, host-tested in `mod/economy-test
 - 2026-12-11 18:1x PST (America/Los_Angeles) — New page: destruction score rule, tick order, online ending, replays, score box.
 - 2026-12-11 19:5x PST (America/Los_Angeles) — Added Round 3 and the offline test results.
 - 2026-12-18 13:1x PST (America/Los_Angeles) — Added the C3 trade lead strip.
+- 2026-12-20 14:0x PST (America/Los_Angeles) — Added the wider score box layout (proposal A), green pending amounts and the single spacing.
