@@ -105,13 +105,16 @@ A control run against the previous set must stop on the new unit. That proves th
 - Effect rows copied from PLA ZTZ-20 (same stand-in). Not mapped in the game.
 - Not done: no dev build, no test in the game.
 
-## Open on Object 195
+## Object 195: the two model faults, fixed 20 December 2026
 
-Both come from the model files, not from the native build. They would show the same way through FAModels.
+Osama saw both in his game ("the fuel tanks and shovels move with the turret"). The fix is in the model, then steps 3 to 6 again for this one unit (native set 0.2.183).
 
-- **The turret part holds hull parts.** The seller's turret mesh includes the two rear fuel drums with their rack and a piece on the front hull. They will turn with the turret. Fix in the model: move those pieces to `root`.
-- **The turret ring is about 0.9 m behind the stand-in's turret bone.** The ring centre is near z = -1.05; the T-14's `turret_0` bone is at z = -0.17. The turret will swing off its ring when it turns. Fix in the model or with the entry's `offset`; both need a rebuild of this one unit (steps 3 to 6 again; the rest of the set stays as it is).
+- **Hull items in the turret mesh.** The seller's turret mesh held the two rear fuel drums with their rack, the tools on the front hull and a rod on the rear fender. `bake_dec.py` (work/object195-model-1218/tools) now moves every connected piece of the turret mesh that lies wholly below the turret to the hull mesh, except the turret ring disc: 10 pieces, 2,452 triangles.
+- **Turret ring off the stand-in's bone.** The `.fam` was centred on the overall length with the gun, so the ring was 0.90 m behind the T-14's `turret_0` bone (and the hull 1.27 m behind the unit's centre). `shift_fam.py` moves the whole model 0.901 m forward: the ring centre is on the bone (z -0.165) and the hull centre is 0.07 m from the T-14's `body` bone.
+- Rebuild: 14 prefabs kept, 2 built; only the catalog and the two Object 195 bundles changed. Gate: 4 levels, 2 / 2 / 2 / 1 pieces, 0 problems.
+- **Check a new model the same way before step 3:** list the connected pieces of each part with their height, and compare the ring centre with the stand-in's turret bone (read both from the built bundle).
 
 ## Document change log
 
 - 2026-12-19 22:27 PST (America/Los_Angeles) - First version, from the Object 195 run (Osama 19 Dec: "add it according to the rule we have").
+- 2026-12-20 02:3x PST (America/Los_Angeles) - Object 195 model faults fixed (hull items off the turret mesh, ring on the turret bone); native set 0.2.183.
