@@ -95,6 +95,7 @@ internal static class Commander
     // ground weapons of each bot plane's chosen loadout, by unit UID (BotPlaneGuns reads it; the default loadout when not listed)
     internal static readonly Dictionary<int, bool> PlaneGround = new(), PlaneAir = new();
     // Losses and kills: FaTally.cs (every player, every PC). The OnUnitDeath kill credit that was here never ran online (dev.9 test) and is gone.
+    static bool offlineTest;
     internal static void Tick()
     {
         try
@@ -106,9 +107,14 @@ internal static class Commander
                 if (s.Pointer == scPtr) return;
                 sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear();
                 string map = sc.ScenarioData?.FileName ?? "";
+                offlineTest = false;
+                try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
+                if (offlineTest) Log($"'{map}': OFFLINE TEST (flag file, no network): commander plays every bot of this local match");
+                else {
                 if (!VsAiLobby.IsTwin(map)) return;
                 if (VsAiLobby.LaunchAt < 0 || Time.unscaledTime - VsAiLobby.LaunchAt > 900f || VsAiLobby.LaunchBots.Count == 0)
                 { Log($"'{map}': this PC did not host the Player vs. AI lobby (or it kept no bots); the host's commander plays the bots"); return; }
+                }
                 active = true; AiConfig.IsBotAIEnabledInScenario = true;   // the engine groups detected enemies only with this on (Phase 0, run 5)
                 LogAiConfig();
                 Log($"'{map}': commander on for lobby bots [{string.Join(", ", VsAiLobby.LaunchBots)}]");
@@ -150,7 +156,7 @@ internal static class Commander
         {
             var p = kv.Value; if (p == null || !p.IsBot) continue;
             string side = p.TeamSide.ToString(); string slot = BotSlot(p.PlayerName, side);
-            if (slot == null || !VsAiLobby.LaunchBots.Contains(slot)) continue;   // a phantom bot (empty slot of the twin map): left alone
+            if (slot == null || (!offlineTest && !VsAiLobby.LaunchBots.Contains(slot))) continue;   // a phantom bot (empty slot of the twin map): left alone
             var b = new Bot { P = p, Uid = p.UID, TeamUid = p.TeamUid, Side = side };
             foreach (var o in session._players) if (o.Value != null && o.Value.TeamSide != p.TeamSide) { b.EnemyTeamUid = o.Value.TeamUid; break; }
             b.Country = side == (me?.TeamSide.ToString() ?? "Alpha") ? hostCountry : Opponent(hostCountry);
@@ -1821,17 +1827,22 @@ internal static class Commander
             // cancel that (dev.19: 14 bot planes ran dry while the patrol was re-issued every 90 s), so planes in the red zone get no orders
             if (tf.Units.Any(InFuelRed)) { S(b, "plane_fuel_red_home"); tf.Home = true; tf.Stage = 0; tf.OrderedAt = now; if (fuelRuleLogs++ < 12) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] in the fuel red zone: left to the game's own return home"); continue; }
             tf.OrderedAt = now; var ids = Ints(tf.Units);
-            bool ground = tf.Units.Any(u => PlaneGround.TryGetValue(u, out var g) ? g : unitIdOf.TryGetValue(u, out int id) && AiFacts.GroundOrdnance(id));
+            // ground radius per plane (20 Dec): only the planes of the group that may attack ground targets (Striker: anti-tank gun, rockets, bombs or a
+            // guided air-to-ground missile aboard now) get it; the others patrol with ground radius 0. Before, one plane's "ground round" (an
+            // anti-radar missile counted, and the ammo query counted air-to-air missiles) gave the whole group 8000.
+            var strikers = tf.Units.Any(b.SeadPlanes.Contains) ? new List<int>() : tf.Units.Where(Striker).ToList(); bool ground = strikers.Count > 0;
             bool air = tf.Units.Any(u => unitIdOf.TryGetValue(u, out int id) ? AiFacts.AirWeapons(id) || (PlaneAir.TryGetValue(u, out var a) && a) : true);
-            if (ground)
-                try { var am = bus.Gameplay.GetUnitsAmmo.Invoke(ids, new AmmoFilterData { Type = NodeAmmoType.Bomb | NodeAmmoType.LaserGuided | NodeAmmoType.CruiseMissile | NodeAmmoType.BallisticMissile | NodeAmmoType.GuidedMissile, SpecificAmmoNameFilter = "" }); if (!am.InfiniteAmmo && am.AmmoCount <= 0) ground = false; } catch { }
-            bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = front, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
-                TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 200f, LimitSpeed = false, UnitList = ids,
-                // SEAD groups: no ground radius (their anti-radar missiles fire by themselves, as vanilla A#AirSEAD 0:0:0), but the air radius when they carry
-                // air-to-air missiles (dev.21 test: a HARM + AMRAAM F-15 circled over Bravo while enemy fighters circled it, with radius 0 it never engaged)
-                AggressiveRadius = tf.Units.Any(b.SeadPlanes.Contains) ? new AggressiveRadiusData(0, air ? 8000 : 0, air ? 8000 : 0) : new AggressiveRadiusData(ground ? 8000 : 0, air ? 8000 : 0, air ? 8000 : 0), NodeID = -9103 });
+            foreach (var part in new[] { strikers, tf.Units.Where(u => !strikers.Contains(u)).ToList() })
+            {
+                if (part.Count == 0) continue;
+                bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = front, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
+                    TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 200f, LimitSpeed = false, UnitList = Ints(part),
+                    // SEAD groups: no ground radius (their anti-radar missiles fire by themselves, as vanilla A#AirSEAD 0:0:0), but the air radius when they carry
+                    // air-to-air missiles (dev.21 test: a HARM + AMRAAM F-15 circled over Bravo while enemy fighters circled it, with radius 0 it never engaged)
+                    AggressiveRadius = new AggressiveRadiusData(part == strikers ? 8000 : 0, air ? 8000 : 0, air ? 8000 : 0), NodeID = -9103 });
+            }
             Afterburner(bus, tf, !tf.AbOff);   // afterburner only while the tank is over half full
-            if (airLogs++ < 10) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) -> patrol over the defended zone (engage radius: ground {(ground && !tf.Units.Any(b.SeadPlanes.Contains) ? "8000" : "0")}, air {(air ? "8000" : "0")}{(tf.Units.Any(b.SeadPlanes.Contains) ? ", SEAD" : "")}{(tf.AbOff ? "" : ", afterburner")})");
+            if (airLogs++ < 10) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) -> patrol over the defended zone (engage radius: ground {(ground ? $"8000 for {strikers.Count} striker(s)" : "0")}, air {(air ? "8000" : "0")}{(tf.Units.Any(b.SeadPlanes.Contains) ? ", SEAD" : "")}{(tf.AbOff ? "" : ", afterburner")})");
         }
     }
     // Bombing runs (Lateralus 19 Dec, dev.19 test: a bot Su-34 with 30 FAB-250 and 4 ODAB-500 "never dropped the bombs and just kept flying
@@ -1843,12 +1854,26 @@ internal static class Commander
     // Bombing) on the most valuable detected enemy group within 2,500 of the spot it defends, at most every 60 s while bombs remain; the
     // afterburner follows the fuel rule. No hook.
     static int bombLogs;
+    // May this bot plane be sent at ground targets (Lateralus 20 Dec: "The only planes that should be diving ground targets are those with
+    // dumb rockets, or those with anti-tank guns. SEAD and other kinds of air-to-ground missiles can be fired just by flying over the
+    // target")? Read from what is aboard now (BotPlaneGuns.Striker): an anti-tank gun, or unguided rockets, bombs or a guided air-to-ground
+    // missile that is not anti-radar. Until 20 Dec the loadout card's "any ground round" was used, so an anti-radar missile made a plane a
+    // striker: the dev.22 Su-24MP (one Kh-31P) and SEAD escorts were sent on counter-battery and strafed with their guns.
+    static bool Striker(int u)
+    {
+        if (entByUid.TryGetValue(u, out var e) && e.IsAlive) { try { return BotPlaneGuns.Striker(e, unitIdOf.GetValueOrDefault(u)); } catch { } }
+        return PlaneGround.TryGetValue(u, out var g) ? g : unitIdOf.TryGetValue(u, out int id) && AiFacts.GroundOrdnance(id);
+    }
+    static bool HasBombs(int u) { if (entByUid.TryGetValue(u, out var e) && e.IsAlive) { try { return BotPlaneGuns.HasBombs(e); } catch { } } return true; }
     static void Bombing(EcsEventBus bus, Bot b, Vector3 defend, float now)
     {
         var groups = Groups(b); if (groups.Count == 0) return;
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home && f.Units.Count > 0 && now - f.BombAt >= 60f && !f.Units.Any(InFuelRed)))
         {
-            var ids = Ints(tf.Units); int bombs = 0;
+            // only the planes of the group that carry bombs get the order (20 Dec: the SEAD escort of a bomber was in the order too and,
+            // having no bombs, flew the run as a gun strafe)
+            var bombers = tf.Units.Where(HasBombs).ToList(); if (bombers.Count == 0) continue;
+            var ids = Ints(bombers); int bombs = 0;
             try { var a = bus.Gameplay.GetUnitsAmmo.Invoke(ids, new AmmoFilterData { Type = NodeAmmoType.Bomb, SpecificAmmoNameFilter = "" }); if (!a.InfiniteAmmo) bombs = a.AmmoCount; }
             catch (Exception e) { Err("bomb ammo", e); continue; }
             if (bombs <= 0) continue;
@@ -1860,7 +1885,7 @@ internal static class Commander
                 bus.Commands.AirstrikeCommand.Invoke(new NodeAirstrikeData { UnitList = ids, UnitUID = 0, GroupName = "", Blocking = false, TargetVector = target.at, StartTargetTagUID = 0, EndTargetTagUID = 0,
                     AttackType = Il2CppBrokenArrow.Shared.Ecs.Enums.AirAttackType.Bombing, GroupPositionType = Il2CppBrokenArrow.Shared.Ecs.Enums.GroupPositionType.Nearest, IgnoreFOW = false,
                     Afterburner = !tf.AbOff, Queue = false, IsSaveRestore = false, TargetUnitList = Ints(new List<int>()), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
-                S(b, "bombing_run"); if (bombLogs++ < 12) Log($"bot {b.Uid}: bombing run: plane(s) [{string.Join(",", tf.Units)}] with {bombs} bomb(s) -> enemy group worth {target.cost} at {target.at:F0}{(target.armour ? " (armour)" : "")}");
+                S(b, "bombing_run"); if (bombLogs++ < 12) Log($"bot {b.Uid}: bombing run: plane(s) [{string.Join(",", bombers)}] with {bombs} bomb(s) -> enemy group worth {target.cost} at {target.at:F0}{(target.armour ? " (armour)" : "")}");
             }
             catch (Exception e) { Err("bombing run", e); }
         }
@@ -1914,12 +1939,14 @@ internal static class Commander
             if (fresh == null) return;
             if (!b.SawEnemyArty) { b.SawEnemyArty = true; Log($"bot {b.Uid} ({b.Side}): enemy artillery spotted at {fresh.Position} ({fresh.ShotType})"); }
             if (now - b.LastCounterBattery < 60f) return;
-            var tf = b.Forces.FirstOrDefault(f => f.Kind == Role.Air && !f.Home && f.Units.Any(u => PlaneGround.TryGetValue(u, out var g) ? g : unitIdOf.TryGetValue(u, out int id) && AiFacts.GroundOrdnance(id))); if (tf == null) return;   // never a fighter (dev.20)
-            b.LastCounterBattery = now; tf.OrderedAt = now; var ids = Ints(tf.Units);
+            // only planes that may attack ground targets (Striker), and only those planes of the group: a fighter or a SEAD escort stays on patrol
+            var tf = b.Forces.FirstOrDefault(f => f.Kind == Role.Air && !f.Home && f.Units.Any(Striker)); if (tf == null) return;
+            var who = tf.Units.Where(Striker).ToList();
+            b.LastCounterBattery = now; if (who.Count == tf.Units.Count) tf.OrderedAt = now; var ids = Ints(who);
             bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = fresh.Position, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
                 TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 25f, LimitSpeed = false, UnitList = ids, AggressiveRadius = new AggressiveRadiusData(800, 0, 0), NodeID = -9104 });
             Afterburner(bus, tf, !tf.AbOff);
-            if (cbLogs++ < 6) Log($"bot {b.Uid}: counter-battery: {tf.Units.Count} plane(s) -> enemy artillery at {fresh.Position} (last shot {fresh.TimeSinceLastShot:0.0} s ago)");
+            if (cbLogs++ < 6) Log($"bot {b.Uid}: counter-battery: {who.Count} of {tf.Units.Count} plane(s) of the group -> enemy artillery at {fresh.Position} (last shot {fresh.TimeSinceLastShot:0.0} s ago)");
         }
         catch (Exception e) { Err("counter-battery", e); }
     }

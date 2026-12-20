@@ -3,7 +3,8 @@
 // The game's plane AI attacks a ground target in AirCombatSystem.VersusGroundTarget (helicopters and planes have their own methods,
 // VersusHelicopter and VersusPlane). A prefix skips that ground attack for a plane of an FA Commander bot when the plane's default loadout has
 // no ground weapon and its gun is weak (AiFacts: plane-gun ground penetration under 40; A-10, Harrier, Su-25 and AC-130 guns are 40-75 and keep
-// strafing). Since dev.20 the check is per attack on what is still aboard (see Before). Players' planes are never touched.
+// strafing). Since 20 Dec 2026 the rule is per target: anti-tank gun, rockets aboard, or a missile that reaches this target (see Before).
+// Players' planes are never touched.
 // Hook: prefix on AirCombatSystem.VersusGroundTarget(Entity, Entity, float, float), a private method called every frame for every plane that
 // has a ground target, for all players; it returns at once unless the commander runs (host of a vs AI match). Entity is a plain struct, no ref.
 // Per plane the decision is cached (one owner/unit read per plane per match). Logs: install line, the first 8 skipped planes, the first error
@@ -28,7 +29,12 @@ internal static class BotPlaneGuns
             // the khinzal missiles and then sell them"): a bot plane with no air-to-air missiles in its loadout skips air and helicopter attacks
             foreach (var name in new[] { "VersusHelicopter", "VersusPlane" })
                 h.Patch(AccessTools.Method(t, name) ?? throw new MissingMethodException("AirCombatSystem." + name), prefix: new HarmonyMethod(typeof(BotPlaneGuns), nameof(BeforeAir)));
-            MelonLogger.Msg("FA_BOT_PLANE_GUNS installed: prefixes on AirCombatSystem.VersusGroundTarget, VersusHelicopter and VersusPlane (every plane with a target, all players; act only for FA Commander bot planes: new ground attacks skipped once no bomb, rocket or air-to-ground missile is left (weak guns), new air attacks skipped with no air-to-air missile left; an attack already started is never broken off)");
+            // strafing runs (20 Dec): the game turns a plane's attack order on a ground unit into an AirstrikeCommand (MainCommandSystem.GetAttackCommand),
+            // which never reaches VersusGroundTarget; its PreActivate picks strafe or bombing from the usable weapon groups and returns false when none is
+            var at = AccessTools.TypeByName("Il2CppBrokenArrow.Client.Ecs.Commands.AirstrikeCommand") ?? throw new MissingMemberException("AirstrikeCommand");
+            h.Patch(AccessTools.Method(at, "PreActivate") ?? throw new MissingMethodException("AirstrikeCommand.PreActivate"), prefix: new HarmonyMethod(typeof(BotPlaneGuns), nameof(BeforeAirstrike)));
+            MelonLogger.Msg("FA_BOT_PLANE_GUNS installed: prefix on AirstrikeCommand.PreActivate (every airstrike order as it starts, all players; acts only for FA Commander bot planes: no strafing or bombing run without an anti-tank gun, unguided rockets or bombs aboard)");
+            MelonLogger.Msg("FA_BOT_PLANE_GUNS installed: prefixes on AirCombatSystem.VersusGroundTarget, VersusHelicopter and VersusPlane (every plane with a target, all players; act only for FA Commander bot planes: ground attacks only with an anti-tank gun, with unguided rockets aboard, or from range with a missile that can hit the target, new air attacks skipped with no air-to-air missile left; an attack already started is never broken off)");
         }
         catch (Exception e) { off = true; MelonLogger.Warning("FA_BOT_PLANE_GUNS not installed (bot fighters may strafe ground targets): " + e.Message); }
     }
@@ -80,55 +86,113 @@ internal static class BotPlaneGuns
         }
         return false;
     }
-    // Ground attacks (Lateralus 19 Dec, dev.19 test: "bots keep trying to shoot their guns at ground targets too often, the fix we made so this
-    // is only done with guns designed for anti-tank doesn't seem to work at all"). The first version only stopped planes whose default loadout
-    // had no ground weapon at all; a plane carrying any bomb or missile was let through, and in the dev.19 shot log MiG-35s (Kh-38), F-16CJs
-    // (HARM) and an F-16C (Mk 82) fired 13-43 gun rounds each. Now, per attack like the air rule: a bot plane with a weak gun (not A-10,
-    // Su-25, Harrier, AC-130 class) may start a ground attack only while it still has a non-gun round that hits ground targets aboard
-    // (AmmunitionBoxComponent, quantity > 0; gun rounds = the rounds of PlaneGun weapons). Once its bombs, rockets and air-to-ground
-    // missiles are gone it takes no new ground target; an attack already started is not broken off.
-    static readonly Dictionary<long, (long target, bool allow)> groundAttack = new(); static readonly Dictionary<long, bool> weakGunBot = new();
-    public static bool Before(Entity planeEntity, Entity targetEntity)
+    // Ground attacks. Lateralus 20 Dec 2026 (dev.22 test: a Su-24MP with one Kh-31P made gun runs): "The only planes that should be diving
+    // ground targets are those with dumb rockets, or those with anti-tank guns. SEAD and other kinds of air-to-ground missiles can be fired
+    // just by flying over the target, they don't need to gun run."
+    // How the game does it (GameAssembly 27387233): a plane's ground target is an AttackCommand; AttackCommand.HasValidTargetAmmo gives it the
+    // attack range of the rounds aboard that can hit THIS target, and AirCombatSystem.VersusGroundTarget(plane, target, minRange, maxRange)
+    // flies the plane in to that range. When the gun is the only round that can hit the target, the range is the gun's and the plane dives:
+    // the Kh-31P cannot be fired at anything but a radar, so every other target was a gun run. The dev.20 rule let any plane through while it
+    // had a ground round aboard, whatever the target.
+    // Rule now, checked for every ground attack of an FA Commander bot plane (decision kept 0.5 s per plane and target):
+    // - an anti-tank gun (A-10, Su-25, Harrier, AC-130 class: AiFacts.StrongGun): always allowed;
+    // - unguided rockets aboard (direct-fire round that is not a gun round, no seeker, not laser guided, quantity > 0): allowed;
+    // - else only when the game's attack range for this target is longer than every direct-fire round aboard (gun range + 50): a missile
+    //   that can hit this target sets the range, so the plane launches from range and does not dive. When that missile is used up the range
+    //   falls back to the gun's and the attack is skipped from then on.
+    // Unguided bombs are dropped by the commander's bombing runs (Commander.Bombing, AirstrikeCommand), not through this method.
+    static readonly Dictionary<long, (bool bot, bool strong)> groundPlane = new(); static readonly Dictionary<long, (long target, float until, bool allow)> groundAttack = new();
+    static int allowLogs; static long allowedStrong, allowedRockets, allowedMissile; static float nextTotals;
+    public static bool Before(Entity planeEntity, Entity targetEntity, float __3)
     {
         if (off || !Commander.Active) return true;
         try
         {
             var w = Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext;
-            if (w != null && w.Pointer != world) { world = w.Pointer; skip.Clear(); botPlane.Clear(); attack.Clear(); groundAttack.Clear(); weakGunBot.Clear(); }
+            if (w != null && w.Pointer != world) { world = w.Pointer; skip.Clear(); botPlane.Clear(); attack.Clear(); groundAttack.Clear(); groundPlane.Clear(); }
             long key = System.Runtime.CompilerServices.Unsafe.As<Entity, long>(ref planeEntity), tkey = System.Runtime.CompilerServices.Unsafe.As<Entity, long>(ref targetEntity);
-            if (!weakGunBot.TryGetValue(key, out bool weak))
+            if (!groundPlane.TryGetValue(key, out var gp))
             {
-                weak = false;
+                gp = (false, false);
                 if (planeEntity.IsAlive && planeEntity.Has<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>())
                 {
                     var u = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(planeEntity);
                     var owner = u.Owner?.TryCast<Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo>(); int id = u.UnitData?.Id ?? 0;
-                    weak = owner != null && owner.IsBot && Commander.Plays(owner.UID) && AiFacts.Ready && !AiFacts.StrongGun(id);
+                    gp = (owner != null && owner.IsBot && Commander.Plays(owner.UID) && AiFacts.Ready, AiFacts.StrongGun(id));
                 }
-                weakGunBot[key] = weak;
+                groundPlane[key] = gp;
             }
-            if (!weak) return true;
-            if (groundAttack.TryGetValue(key, out var a) && a.target == tkey) { if (!a.allow) skipped++; return a.allow; }   // same attack: keep the decision
-            bool allow = GroundOrdnanceLeft(planeEntity);
-            groundAttack[key] = (tkey, allow);
-            if (!allow && logs++ < 12)
-                MelonLogger.Msg($"FA_BOT_PLANE_GUNS: {NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(planeEntity).UnitData?.Name} of a bot: no bomb, rocket or air-to-ground missile left, weak gun; new ground target not attacked");
-            if (!allow) skipped++;
+            if (!gp.bot) return true;
+            float now = UnityEngine.Time.unscaledTime;
+            if (now >= nextTotals) { nextTotals = now + 120f; if (allowedStrong + allowedRockets + allowedMissile + skipped > 0) MelonLogger.Msg($"FA_BOT_PLANE_GUNS totals (ground attack frames of bot planes): anti-tank gun {allowedStrong}, rockets aboard {allowedRockets}, missile from range {allowedMissile}, skipped {skipped}"); }
+            if (gp.strong) { allowedStrong++; return true; }
+            if (groundAttack.TryGetValue(key, out var a) && a.target == tkey && now < a.until) { if (!a.allow) skipped++; return a.allow; }
+            bool rockets = Aboard(planeEntity, out float directRange);
+            bool allow = rockets || __3 > directRange + 50f;
+            groundAttack[key] = (tkey, now + 0.5f, allow);
+            if (!allow) skipped++; else if (rockets) allowedRockets++; else allowedMissile++;
+            bool first = !a.Equals(default((long, float, bool))) ? a.target != tkey || a.allow != allow : true;   // one line per new decision, not per 0.5 s
+            if (first && (allow ? allowLogs++ < 16 : logs++ < 16))
+            {
+                string name = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(planeEntity).UnitData?.Name ?? "?";
+                MelonLogger.Msg(allow
+                    ? $"FA_BOT_PLANE_GUNS: {name} of a bot: ground attack allowed, {(rockets ? "unguided rockets aboard" : $"a missile aboard reaches this target from {__3:0} (its direct-fire range is {directRange:0})")}"
+                    : $"FA_BOT_PLANE_GUNS: {name} of a bot: ground target not attacked: no anti-tank gun, no rockets aboard, and only its gun can hit this target (attack range {__3:0}, gun range {directRange:0})");
+            }
             return allow;
         }
         catch (Exception e) { off = true; MelonLogger.Warning("FA_BOT_PLANE_GUNS off after first error: " + (e.InnerException ?? e).Message); return true; }
     }
-    static bool GroundOrdnanceLeft(Entity plane)
+    // What is aboard for ground targets (AmmunitionBoxComponent, quantity > 0). rockets = unguided rockets (direct-fire round that is not a gun
+    // round, no seeker, not laser guided); bombs = any bomb (LowDragBomb 400 / HighDragBomb 410); missile = a guided round for ground targets
+    // that is not anti-radar (seeker 200) and not a bomb; directRange = the longest ground range of the direct-fire rounds left (guns and
+    // rockets). An unreadable ammo box gives known = false (unknown: do not block).
+    internal struct Load { public bool known, rockets, bombs, missile; public float directRange; }
+    internal static Load Read(Entity plane)
     {
-        if (!plane.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AmmunitionBoxComponent>()) return true;   // unknown: do not block
+        var l = new Load();
+        if (!plane.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AmmunitionBoxComponent>()) return l;
         var box = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AmmunitionBoxComponent>(plane);
-        if (box.InfinityAmmo.Value) return true;
-        var ammo = box.AmmunitionBox; if (ammo == null) return true;
+        var ammo = box.AmmunitionBox; if (ammo == null) return l;
+        l.known = true; bool unlimited = box.InfinityAmmo.Value;
         foreach (var kv in ammo)
         {
             var c = kv.Value; var info = c?.AmmunitionInfo; if (info == null) continue;
-            if (((int)info.TargetType & (1 | 2 | 4 | 32)) != 0 && !AiFacts.GunRound(info.Id) && c.AmmoQuantity.Value > 0) return true;
+            if (((int)info.TargetType & (1 | 2 | 4 | 32)) == 0 || (!unlimited && c.AmmoQuantity.Value <= 0)) continue;
+            int traj = (int)info.TrajectoryType; bool gun = AiFacts.GunRound(info.Id);
+            if (traj == 10) { l.directRange = Math.Max(l.directRange, info.GroundRange); if (!gun && (int)info.Seeker == 0 && !info.LaserGuided) l.rockets = true; }   // 10 = DirectShot
+            else if (traj == 400 || traj == 410) l.bombs = true;
+            else if ((int)info.Seeker != 200) l.missile = true;
         }
-        return false;
+        return l;
+    }
+    static bool Aboard(Entity plane, out float directRange) { var l = Read(plane); directRange = l.directRange; return !l.known || l.rockets; }
+    // For the commander's own orders (counter-battery, patrol radius): may this bot plane be sent at ground targets? Anti-tank gun, or
+    // unguided rockets, bombs or a guided air-to-ground missile (not anti-radar) still aboard.
+    internal static bool Striker(Entity plane, int unitId) { if (AiFacts.StrongGun(unitId)) return true; var l = Read(plane); return !l.known || l.rockets || l.bombs || l.missile; }
+    internal static bool HasBombs(Entity plane) { var l = Read(plane); return !l.known || l.bombs; }
+
+    // Airstrike orders. An airstrike is a strafing or bombing run: the plane dives on the point. For an FA Commander bot plane it starts only
+    // with an anti-tank gun, unguided rockets or bombs aboard; otherwise PreActivate answers false, as the game itself does when no weapon
+    // group is usable, and the order does not start. Runs once per airstrike order, for all players; players' planes pass untouched.
+    static int strikeLogs, strikeVetoLogs; static long strikeVetoes;
+    public static bool BeforeAirstrike(Entity entity, ref bool __result)
+    {
+        if (off || !Commander.Active) return true;
+        try
+        {
+            if (!entity.IsAlive || !entity.Has<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>()) return true;
+            var u = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(entity);
+            var owner = u.Owner?.TryCast<Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo>(); int id = u.UnitData?.Id ?? 0;
+            if (owner == null || !owner.IsBot || !Commander.Plays(owner.UID) || !AiFacts.Ready) return true;
+            if (u.UnitData == null || (int)u.UnitData.Type != 16) return true;   // planes only (helicopters keep the game's rules)
+            bool strong = AiFacts.StrongGun(id); var l = Read(entity);
+            bool allow = strong || !l.known || l.rockets || l.bombs;
+            if (allow) { if (strikeLogs++ < 12) MelonLogger.Msg($"FA_BOT_PLANE_GUNS: {u.UnitData.Name} of a bot: strafing / bombing run starts ({(strong ? "anti-tank gun" : l.rockets ? "unguided rockets aboard" : l.bombs ? "bombs aboard" : "ammo unknown")})"); return true; }
+            strikeVetoes++;
+            if (strikeVetoLogs++ < 16) MelonLogger.Msg($"FA_BOT_PLANE_GUNS: {u.UnitData.Name} of a bot: strafing run NOT started: no anti-tank gun, no rockets, no bombs aboard (its gun stays for aircraft); {strikeVetoes} so far");
+            __result = false; return false;
+        }
+        catch (Exception e) { off = true; MelonLogger.Warning("FA_BOT_PLANE_GUNS off after first error: " + (e.InnerException ?? e).Message); return true; }
     }
 }

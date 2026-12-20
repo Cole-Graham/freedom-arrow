@@ -137,7 +137,9 @@ internal static class AiFacts
             // child turrets of a default turret
             foreach (var set in unitTurrets.Values) foreach (var kv in turretParent) if (kv.Value > 0 && set.Contains(kv.Value)) set.Add(kv.Key);
             var turretWeapons = new Dictionary<int, List<int>>(); foreach (var r in Rows("TurretWeaponsJson")) { int t = I(r, "TurretId"); if (!turretWeapons.TryGetValue(t, out var l)) turretWeapons[t] = l = new(); l.Add(I(r, "WeaponId")); }
-            var gun = new HashSet<int>(); foreach (var r in Rows("WeaponsJson")) if (S(r, "Name").StartsWith("PlaneGun", StringComparison.Ordinal)) gun.Add(I(r, "Id"));
+            // plane guns: weapon type 116 (PlaneGun) or a "PlaneGun..." name (AC-130 guns are types 114 / 115). Until 20 Dec 2026 only the name counted, so the
+            // 20 Chinese aircraft cannons ("PLA J-10C 30 mm aircraft cannon", type 116) were taken for ground ordnance, not guns
+            var gun = new HashSet<int>(); foreach (var r in Rows("WeaponsJson")) if (S(r, "Name").StartsWith("PlaneGun", StringComparison.Ordinal) || I(r, "Type") == 116) gun.Add(I(r, "Id"));
             var ammo = new Dictionary<int, (int seeker, int target, float pen, float blast)>(); var airRange = new Dictionary<int, float>(); var hiR = new Dictionary<int, float>(); var gR = new Dictionary<int, float>();
             foreach (var r in Rows("AmmunitionsJson"))
             {
