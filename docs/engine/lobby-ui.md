@@ -190,3 +190,16 @@ Basis: code (`LobbyCards.cs` `Fill`, hub `Ranked.Level` / `Ranked.Board`), not y
 
 - **Card stayed in the observer style after moving from the wait list to a slot.** The style was chosen from the player's `ClientInfo.TeamSide`, which can still read Spectators when the slot card is filled, so the slot card got O1 and kept it (`Style` never showed the level again, and the rank font check let 10 pt through). The style now follows where the card is: a card under a `LobbySlotView` is a slot card, anything else is O1. A card that leaves O1 gets its level, spec emblems, rank column and pill row back (`UnObs`). `DeckGuard` runs only for players in team A or B.
 - **Host moved back to a slot a few seconds after making a lobby (first time only).** Listing the lobby in Mod Lobbies (`ModLobbyNoGroup` → ArrowQueue `Flow.BeginOpenExisting`) starts ArrowQueue's 90 s seating (`Flow.StartSeating`, `Game.Seat` every 1.5 s). `Game.Seat` keeps a player in the wait list only when they chose it after the seating started (`leaveList = ChoseListAt >= _seatSince`). A prefix on `ArrowQueue.Game.Seat` now forces `leaveList` for the host of a non-ranked lobby. Ranked seating is unchanged. Log: `FREEDOM_ARROW_MOD_LOBBY_SEAT`.
+
+## Map cards: author line (20 Dec 2026)
+
+- Lateralus picked proposal A: "by <author>" in grey under the map name, in the card's name bar. English only ("just keep it english").
+- Code: `MapLabels.Author` (`mod/source/runtime-qa/MapLabels.cs`), in the existing postfix on ArrowQueue's `Panels.Card`. It covers Create a lobby and the Map Selection grid inside a lobby (same card). Text rows have no author (the grid replaces them).
+- Author = the game's `ScenarioSource.MetaFile.Author` (meta.json `author`; FA maps get it from `SPEC['author']` in `maps/scenarios/*/__init__.py`). Empty author: no line, the name stays where it was.
+- Card geometry (ArrowQueue 0.10.31, decompiled): card 320 x 222; preview box 320 x 180 with `preserveAspect`, pivot at the top, so the picture hangs from the top and ends at 320 / aspect (the game's map pictures: about 166); name label at y 190, 15 pt.
+- Placement: from the picture's bottom edge. FA picture (56 high bar): name at +8.5, author (11 pt) 23.5 lower. Full 16:9 picture (42 high bar): name at +2, author 19.5 lower. The picture's shape comes from the sprite when it is already set, else from the preview file's PNG header, else 180.
+- Log: `FREEDOM_ARROW_MAP_LABELS author line` for the first 3 cards; one error line, then author lines switch off (tags keep working).
+
+## Document change log
+
+- 2026-12-20 12:3x PST (America/Los_Angeles) — Added the map card author line.

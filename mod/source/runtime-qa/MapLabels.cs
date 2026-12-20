@@ -35,7 +35,59 @@ static class MapLabels
         MelonLogger.Msg($"FREEDOM_ARROW_MAP_LABELS installed: {string.Join(", ",labels.Select(l=>l.Key+" = "+l.Value))}; ranked tags from maps.json");
     }
     static string NameOf(object m)=>(m?.GetType().GetProperty("Name")?.GetValue(m) as string)?.Trim();
-    static void AfterCard(object[] __args)=>Tag(__args,true);
+    static void AfterCard(object[] __args){Author(__args);Tag(__args,true);}
+    // Lateralus 20 Dec 2026 (thread Lateralus UI: "show me some proposals for putting the author tags on the map selection menu"; then "A",
+    // "just keep it english"): a second line in the card's name bar, "by <author>", grey, under the map name. The author is the game's own
+    // ScenarioSource.MetaFile.Author (meta.json "author"), so FA maps and Workshop maps both show theirs; no author, no line.
+    // ArrowQueue's card (Panels.Card, 320 x 222): the picture sits at the top of a 320 x 180 box, as tall as its own shape needs (FA map
+    // pictures: 166), and the name label is at y 190. The name moves up and the author goes under it, both placed from the picture's bottom
+    // edge, so the two lines sit in the middle of the bar on FA cards and never cover a full-height (16:9) picture.
+    static bool authorOff;static int authorLogs;
+    static void Author(object[] a)
+    {
+        if(authorOff||broken||a[0] is not Transform parent||parent.childCount==0)return;
+        try
+        {
+            var m=a[1] as Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenarioSource;
+            string author=m?.MetaFile?.Author?.Trim();if(string.IsNullOrEmpty(author))return;
+            var item=parent.GetChild(parent.childCount-1);
+            if(item.Find("Text") is not RectTransform name)return;   // the card's own name label (the others are inside Preview / Tag)
+            float bottom=PictureBottom(item,m),t=Mathf.Clamp((222f-bottom-42f)/14f,0f,1.5f);   // t 0 = 16:9 picture (42 high bar), 1 = FA picture (56)
+            float nameY=bottom+2f+6.5f*t,authorY=nameY+19.5f+4f*t;
+            name.anchoredPosition=new Vector2(name.anchoredPosition.x,-nameY);
+            var text=label.Invoke(null,new object[]{item,11f,12f,authorY,296f,16f,new Color(0.77f,0.78f,0.78f),false}) as Il2CppTMPro.TMP_Text;
+            if(text==null)return;
+            text.gameObject.name="FaMapAuthor";text.enableWordWrapping=false;text.overflowMode=Il2CppTMPro.TextOverflowModes.Ellipsis;text.raycastTarget=false;
+            text.text="<color=#969C9C>by</color> <b><noparse>"+author.Replace("</noparse>","")+"</noparse></b>";
+            if(authorLogs++<3)MelonLogger.Msg($"FREEDOM_ARROW_MAP_LABELS author line: '{NameOf(a[1])}' by '{author}', picture bottom {bottom:0}, name at {nameY:0.#}, author at {authorY:0.#}");
+        }
+        catch(Exception x){authorOff=true;MelonLogger.Error("FREEDOM_ARROW_MAP_LABELS author line failed: no author lines from now on (tags unaffected). "+x.Message);}
+    }
+    // Where the picture ends inside the 320 x 180 preview box (it is fitted to the width and hangs from the top): from the sprite when the
+    // card already has it (the game's own map pictures), else from the preview file's PNG header; unknown = 180, the full box.
+    static readonly Dictionary<string,float> previewBottom=new();
+    static float PictureBottom(Transform card,Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenarioSource m)
+    {
+        try
+        {
+            var sp=card.Find("Preview")?.GetComponent<UnityEngine.UI.Image>()?.sprite;
+            if(sp!=null&&sp.rect.width>1f)return Mathf.Min(180f,320f*sp.rect.height/sp.rect.width);
+            string path=m.PreviewPath;if(string.IsNullOrEmpty(path))return 180f;
+            if(previewBottom.TryGetValue(path,out float known))return known;
+            float b=180f;
+            if(File.Exists(path))
+            {
+                var h=new byte[24];int n;using(var f=File.OpenRead(path))n=f.Read(h,0,24);
+                if(n==24&&h[0]==0x89&&h[1]==0x50&&h[2]==0x4E&&h[3]==0x47)
+                {
+                    int w=(h[16]<<24)|(h[17]<<16)|(h[18]<<8)|h[19],ht=(h[20]<<24)|(h[21]<<16)|(h[22]<<8)|h[23];
+                    if(w>0&&ht>0)b=Mathf.Min(180f,320f*ht/w);
+                }
+            }
+            return previewBottom[path]=b;
+        }
+        catch{return 180f;}
+    }
     static void AfterRow(object[] __args)=>Tag(__args,false);
     static readonly Color NewFill=new(0.19f,0.46f,0.26f,0.95f),UpdatedFill=new(0.24f,0.46f,0.68f,0.95f),RankedFill=new(0.62f,0.45f,0.10f,0.95f);
     static void Tag(object[] a,bool card)
