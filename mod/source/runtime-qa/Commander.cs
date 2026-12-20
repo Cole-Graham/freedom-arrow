@@ -66,7 +66,7 @@ internal static class Commander
         public readonly HashSet<int> Infantry = new(), StaticRadar = new(); public bool PendingInfantry, PendingCarried, PendingStaticRadar;
         public readonly HashSet<int> SeadPlanes = new(), StrikePlanes = new(), RadarDry = new(), GunPlanes = new(); public bool PendingSead, PendingStrike, PendingGun, PendingCover; public bool? PendingGround, PendingAir; public readonly HashSet<int> CoverPlanes = new(), CoverHelis = new(); public int PendingSwap; public string PendingCardName = ""; public float LastSupplyBuy = -999f;
         public readonly Dictionary<int, int> SupplyTo = new(); public readonly Dictionary<int, float> AmmoFull = new(); public float RearNeed, OnHand; public string DefendWhy = ""; public float BattleAt = -1f; public int SeadBought; public List<Card> NextExtra; public Card NextExtraFor; public readonly Dictionary<int, float> CarrierHp = new(); public readonly HashSet<int> TruckLoaded = new(); public float NextUnloadCheck;
-        public Vector3 Depot; public bool DepotSet; public readonly Dictionary<int, float> DroppedAt = new(), MaxHp = new(), Retreating = new(), SmokeAt = new(), SprintAt = new();
+        public Vector3 Depot, DepotAim; public bool DepotSet; public float DepotKg; public readonly Dictionary<int, float> DroppedAt = new(), MaxHp = new(), Retreating = new(), SmokeAt = new(), SprintAt = new();
         public readonly HashSet<int> CargoTrucks = new(); public bool PendingCargoT; public readonly Dictionary<int, (int zone, Vector3 at)> Cover = new();
         // transports carrying this bot's riders: where they drop them (zone point or armour group), how near, and when unload was last ordered
         public readonly Dictionary<int, (Vector3 at, float range)> DropAt = new(); public readonly Dictionary<int, float> UnloadAt = new(); public int Unloads, RadarOns;
@@ -784,11 +784,14 @@ internal static class Commander
         // re-arming"): by stock. RearNeed = 3 full loads of every artillery / AA vehicle under 80 % ammo, never less than 3 full loads of the
         // biggest one nor 2,500 kg (kg of supply, from the game's ammo cost; SupplyRun), OnHand = the supply on its cargo trucks. A truck is bought when
         // RearNeed is more than OnHand: the cheapest truck whose cargo covers the gap, else the biggest. At most one every 45 s, before the mix.
+        // Lateralus 19 Dec: "bots should pro-actively buy supply and drop closed behind the front line, so they have somewhere to repair units":
+        // the depot stock is kept once the bot has 6 combat units, with or without artillery / AA.
         if (b.Next == null)
         {
             int rear = b.Units.Count(kv => kv.Value is Role.Arty or Role.AA && !b.Infantry.Contains(kv.Key)), trucks = b.Units.Count(kv => kv.Value == Role.Supply);
+            int fighting = b.Units.Count(kv => kv.Value is not (Role.Supply or Role.Transport or Role.Other));
             var cargo = b.Cards.Where(c => c.R == Role.Supply).ToList(); float gap = b.RearNeed - b.OnHand;
-            if (cargo.Count > 0 && rear > 0 && gap > 0f && Time.unscaledTime - b.LastSupplyBuy > 45f)
+            if (cargo.Count > 0 && (rear > 0 || fighting >= 6) && gap > 0f && Time.unscaledTime - b.LastSupplyBuy > 45f)
             {
                 var pick = cargo.Where(c => AiFacts.Lift(c.U.Id) >= gap).OrderBy(c => c.Cost).FirstOrDefault() ?? cargo.OrderByDescending(c => AiFacts.Lift(c.U.Id)).First();
                 b.Next = pick; b.LastSupplyBuy = Time.unscaledTime;
@@ -955,12 +958,19 @@ internal static class Commander
         if (defendWhy != b.DefendWhy) { b.DefendWhy = defendWhy; if (defendLogs++ < 12) Log($"bot {b.Uid}: aircraft defend {defendWhy}"); }
         Air(bus, b, defend, now);
         AirAssault(bus, b, zones, front.transform.position, now);
-        // Supply depot (Lateralus 19 Dec: "it moves LR-SAM around too much ... It should park LR-SAM on top of supply caches", "it should just
-        // drop the supply somewhere for the artillery/anti-air and then be sold"): one depot a third of the way from the spawn to the front;
-        // it moves only when the front has shifted by more than 2 km. Trucks drop their supply there; artillery and AA park on it (static-
-        // radar SAMs within 15 m, the rest within 100 m).
-        var depotWant = Vector3.Lerp(b.Spawn, front.transform.position, 0.35f);
-        if (!b.DepotSet || Vector3.Distance(depotWant, b.Depot) > 2000f) { b.Depot = depotWant; b.DepotSet = true; if (supplyLogs++ < 12) Log($"bot {b.Uid}: supply depot at {depotWant:F0}"); }
+        // Supply depot (Lateralus 19 Dec: "It should park LR-SAM on top of supply caches", "it should just drop the supply somewhere for the
+        // artillery/anti-air and then be sold", then "bots should pro-actively buy supply and drop closed behind the front line, so they have
+        // somewhere to repair units. Ideally they should drop it in forest cover or behind buildings"): one depot 1 km behind the front task
+        // force's zone, toward the spawn (at most half way back), put in the nearest forest within 300 m, else on the spawn side of the
+        // nearest building; it moves only when that point has shifted by more than 1 km. Trucks drop their supply there, damaged units go there
+        // to repair (Retreats), artillery and AA park on it (static-radar SAMs within 15 m, the rest within 100 m).
+        var fp = front.transform.position; var toSpawn = b.Spawn - fp; toSpawn.y = 0f;
+        var depotWant = fp + toSpawn.normalized * Math.Min(1000f, toSpawn.magnitude * 0.5f);
+        if (!b.DepotSet || Vector3.Distance(depotWant, b.DepotAim) > 1000f)
+        {
+            b.DepotAim = depotWant; b.Depot = DepotSpot(depotWant, b.Spawn, out string where); b.DepotSet = true; b.DepotKg = 0f;
+            if (supplyLogs++ < 12) Log($"bot {b.Uid}: supply depot at {b.Depot:F0} ({where}), {Vector3.Distance(b.Depot, fp):0} m behind zone {front.Data?.HUDText}");
+        }
         behind = b.Depot;
         SupplyRun(bus, b, behind, now);
         Retreats(bus, b, now);
@@ -1015,7 +1025,9 @@ internal static class Commander
         float onTrucks = 0f, total = 0f; bool known = !cargoBroken && cargoSet != null;
         if (known) foreach (var t in trucks) onTrucks += cargoKg.GetValueOrDefault(t);
         try { total = bus.Gameplay.GetSuppliesCount.Invoke(0, b.Uid, 0); } catch { }   // the player's supply: trucks and dropped caches
-        b.RearNeed = need; b.OnHand = Math.Max(total, onTrucks);
+        // stock = supply on trucks + what they dropped at this depot, never more than the game's count (caches get used); caches left at an
+        // old depot do not count
+        b.RearNeed = need; b.OnHand = known ? Math.Min(Math.Max(total, onTrucks), onTrucks + b.DepotKg) : Math.Max(total, onTrucks);
         foreach (var t in trucks)
         {
             float kg = known ? cargoKg.GetValueOrDefault(t) : -1f;
@@ -1035,7 +1047,7 @@ internal static class Commander
             try { var p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { t }), true); if (p != Vector3.zero) d = Vector3.Distance(new Vector3(p.x, 0, p.z), new Vector3(behind.x, 0, behind.z)); } catch (Exception e) { Err("supply position", e); }
             if (d < 60f)
             {   // at the depot: drop the supply (the game's unload order also unloads a truck's cargo)
-                b.DroppedAt[t] = now;
+                b.DroppedAt[t] = now; if (kg > 0f) b.DepotKg += kg;
                 bus.Commands.UnloadCommand.Invoke(new UnloadCommandData { UnitsList = Ints(new List<int> { t }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
                 if (supplyLogs++ < 12) Log($"bot {b.Uid}: cargo truck {t} drops {(kg < 0 ? "its" : kg.ToString("0") + " kg of")} supply at the depot");
                 continue;
@@ -1065,7 +1077,8 @@ internal static class Commander
         var taken = new HashSet<long>(); foreach (var bb in bots) foreach (var c in bb.Cover.Values) taken.Add(Cell(c.at));
         var points = new List<Vector3>(); float dist = Vector3.Distance(p, goal); int n = Math.Max(0, (int)(dist / 150f) - 1);
         for (int i = 1; i <= n; i++) { var q = Vector3.Lerp(p, goal, i / (float)(n + 1)); points.Add(FindCover(q, 70f, taken, out var c1, out _, true) ? c1 : q); }
-        var end = FindCover(goal, 200f, taken, out var c2, out string kind, true) ? c2 : goal; points.Add(end);
+        bool tall = b.Units.TryGetValue(u, out var role) && role is Role.AT or Role.Recon;   // infantry ATGM / recon: tall buildings
+        var end = FindCover(goal, 200f, taken, out var c2, out string kind, true, tall: tall) ? c2 : goal; points.Add(end);
         for (int i = 0; i < points.Count; i++)
             bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = points[i], PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, Queue = i > 0,
                 UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(300, 300, 0), GroupName = "" });
@@ -1092,10 +1105,44 @@ internal static class Commander
             if (abilityLogs++ < 10) Log($"bot {b.Uid}: squad {u} under fire ({aimedAt[u]}): sprints into {kind} {Vector3.Distance(p, spot):0} m away");
         }
     }
+    // depot spot: nearest forest cell within 300 m, else 30 m on the spawn side of the nearest building cell (when that is not a building
+    // too); else the point itself
+    static Vector3 DepotSpot(Vector3 at, Vector3 spawn, out string where)
+    {
+        where = "open ground";
+        if (FindCover(at, 300f, new HashSet<long>(), out var f, out string kind, false, forestFirst: true))
+        {
+            if (kind == "forest") { where = "forest"; return f; }
+            var away = spawn - f; away.y = 0f; var behind = f + away.normalized * 30f;
+            if (Terrain(behind) != 3) { where = "behind a building"; return behind; }
+        }
+        return at;
+    }
+    static int Terrain(Vector3 q)
+    {
+        try { var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return -1;
+              return (int)Pixel(map, q).TerrainData; } catch { return -1; }
+    }
+    static Il2CppBrokenArrow.Client.Ecs.Navigation.MapPixel Pixel(Il2CppBrokenArrow.Client.Ecs.Navigation.MapMetaData map, Vector3 q)
+    {
+        int x = Math.Clamp(map.WorldToPixelX(q.x), 0, map._maxX), z = Math.Clamp(map.WorldToPixelY(q.z), 0, map._maxY);
+        return map._pixels[checked(x * map._stride + z)];
+    }
+    static float Ground(Il2CppBrokenArrow.Client.Ecs.Navigation.MapMetaData map, Vector3 q, float roof)
+    {
+        float g = roof;
+        for (float dx = -20f; dx <= 20f; dx += 10f)
+            for (float dz = -20f; dz <= 20f; dz += 10f)
+            { var px = Pixel(map, new Vector3(q.x + dx, 0f, q.z + dz)); if ((int)px.TerrainData != 3 && px.Height < g) g = px.Height; }
+        return g;
+    }
     static long Cell(Vector3 v) => ((long)Mathf.RoundToInt(v.x / 20f) << 32) ^ (uint)Mathf.RoundToInt(v.z / 20f);
     static bool coverBroken;
-    // best cover near a point: building cells first, then forest, then (when asked) vegetation / hedgerows; nearest of the best kind
-    static bool FindCover(Vector3 at, float radius, HashSet<long> taken, out Vector3 spot, out string kind, bool hedges = false)
+    // best cover near a point: building cells first, then forest, then (when asked) vegetation / hedgerows; nearest of the best kind.
+    // forestFirst (supply depots): forest before buildings. tall (infantry ATGM and recon squads, Lateralus 19 Dec: "bots should favor putting
+    // ATGMs and Recon in tall buildings"): the tallest building at least 8 m high wins, less 1 m per 20 m of distance; else as usual. Height
+    // = the map cell's height (roof height on building cells) less the lowest non-building cell within 20 m.
+    static bool FindCover(Vector3 at, float radius, HashSet<long> taken, out Vector3 spot, out string kind, bool hedges = false, bool forestFirst = false, bool tall = false)
     {
         spot = at; kind = "";
         if (coverBroken) return false;
@@ -1103,17 +1150,24 @@ internal static class Commander
         {
             var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return false;
             var best = new float[] { float.MaxValue, float.MaxValue, float.MaxValue }; var at3 = new Vector3[] { at, at, at };   // building, forest, vegetation
+            float tallScore = float.MinValue, tallH = 0f; var tallAt = at;
             for (float dx = -radius; dx <= radius; dx += 10f)
                 for (float dz = -radius; dz <= radius; dz += 10f)
                 {
                     float d2 = dx * dx + dz * dz; if (d2 > radius * radius) continue;
                     var q = new Vector3(at.x + dx, at.y, at.z + dz); if (taken.Contains(Cell(q))) continue;
-                    int x = Math.Clamp(map.WorldToPixelX(q.x), 0, map._maxX), z = Math.Clamp(map.WorldToPixelY(q.z), 0, map._maxY);
-                    int t = (int)map._pixels[checked(x * map._stride + z)].TerrainData;
+                    var px = Pixel(map, q); int t = (int)px.TerrainData;
                     int k = t == 3 ? 0 : t == 2 ? 1 : t == 1 && hedges ? 2 : -1;
                     if (k >= 0 && d2 < best[k]) { best[k] = d2; at3[k] = q; }
+                    if (tall && k == 0)
+                    {
+                        float h = px.Height - Ground(map, q, px.Height), score = h - Mathf.Sqrt(d2) / 20f;
+                        if (h >= 8f && score > tallScore) { tallScore = score; tallH = h; tallAt = q; }
+                    }
                 }
-            for (int k = 0; k < 3; k++) if (best[k] < float.MaxValue) { spot = at3[k]; kind = k == 0 ? "a building" : k == 1 ? "forest" : "hedgerow cover"; return true; }
+            if (tallScore > float.MinValue) { spot = tallAt; kind = $"a tall building ({tallH:0} m)"; return true; }
+            foreach (int k in forestFirst ? new[] { 1, 0, 2 } : new[] { 0, 1, 2 })
+                if (best[k] < float.MaxValue) { spot = at3[k]; kind = k == 0 ? "a building" : k == 1 ? "forest" : "hedgerow cover"; return true; }
             return false;
         }
         catch (Exception e) { coverBroken = true; Log("cover search off (map cells unreadable): " + (e.InnerException ?? e).Message); return false; }
