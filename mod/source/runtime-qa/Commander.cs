@@ -1009,12 +1009,14 @@ internal static class Commander
             // FA zone points (Lateralus 17 Dec: value the higher point zones "a little more" but don't ignore the lower ones; the high ones are
             // usually deeper in enemy lines and harder to take): the value below, against -1.2 per km from our spawn and -1 per 300 points of
             // enemy groups near the zone.
-            // log scale, so 1-point zones (on some maps) are worth less but never pushed below a neutral zone: 1 -> 0, 2 -> +1.5, 3 -> +2.4,
-            // 4 -> +3, 8 -> +4.5 (Lateralus 17 Dec: "some maps will have 1 point zones, account for this")
+            // log scale, so 1-point zones (on some maps) are worth less (first version: 1 -> 0, 2 -> +1.5, 3 -> +2.4,
+            // 4 -> +3, 8 -> +4.5) (Lateralus 17 Dec: "some maps will have 1 point zones, account for this")
             // dev.21 test (Lateralus: "bots still value the deeper +8 zones too much, they will drive right past a +4 zone to get to the +8
             // zone"): the value weight is halved (8 -> +2.25, 4 -> +1.5, 2 -> +0.75), and a zone that lies behind another zone not held by the
             // bot's team, on roughly the same line from the spawn (within 35 degrees and closer to the spawn), loses 3: take the near one first
-            float value = 0.75f * Mathf.Log(Math.Max(1, ZoneValue(z)), 2f);
+            // dev.22 (Lateralus: "a +1 should not be worth 0"): log2(points + 1), so 1 -> +0.75, 2 -> +1.19, 3 -> +1.5, 4 -> +1.74,
+            // 6 -> +2.11, 8 -> +2.38; a 0-point zone stays 0
+            float value = 0.75f * Mathf.Log(Math.Max(0, ZoneValue(z)) + 1, 2f);
             if (!ours)
             {
                 var dz = z.transform.position - b.Spawn; dz.y = 0f;
