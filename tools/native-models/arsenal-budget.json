@@ -1,7 +1,7 @@
 {
- "_about": "Arsenal texture limit, counted in memory. Lateralus 20 Dec 2026 (#roc): 12:25 PST \"I'm setting a hard limit of 4x vanilla budget for arsenal, cut them all down to that\"; 13:12 PST, after the ZTZ-99B2 bolt test: \"Lets go with this as the in-memory limit (7x) but I still want crunch-compression for the download\". The textures an Arsenal model draws (colour, normal and mask file of every sheet, default skin) may take at most factor x role_mib of the unit's Role in memory. role_mib = the vanilla median texture MiB per Role from the 15 Nov 2026 audit of the vanilla units (the battle budget uses the same medians; a vanilla unit draws one texture set in the Arsenal and in battle). opaque_colour_format DXT1: a model over the limit gets its opaque colour sheets as DXT1 (half the memory per pixel; the tested recipe). Tool and build check: arsenal_budget.py. Only Lateralus changes the factor.",
+ "_about": "Arsenal texture limit, counted in memory. Lateralus 20 Dec 2026 (#roc): 12:25 PST \"I'm setting a hard limit of 4x vanilla budget for arsenal, cut them all down to that\"; 13:12 PST, after the ZTZ-99B2 bolt test: \"Lets go with this as the in-memory limit (7x) but I still want crunch-compression for the download\". The textures an Arsenal model draws (colour, normal and mask file of every sheet, default skin) may take at most factor x role_mib of the unit's Role in memory. role_mib = the vanilla median texture MiB per Role from the 15 Nov 2026 audit of the vanilla units (the battle budget uses the same medians; a vanilla unit draws one texture set in the Arsenal and in battle). crunch_quality: Arsenal sheets are crunched with Unity's compressor at this quality (opaque colour DXT1, the rest DXT5); memory is counted in those formats. Tool and build check: arsenal_budget.py. Only Lateralus changes the factor.",
  "factor": 7,
- "opaque_colour_format": "DXT1",
+ "crunch_quality": 100,
  "role_mib": {
   "10": 6.7,
   "11": 7.3,

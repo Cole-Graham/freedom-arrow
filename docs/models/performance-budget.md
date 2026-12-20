@@ -46,23 +46,27 @@ python tools/native-models/perf_gate.py <folder with UserData/FreedomArrow/Nativ
 - **Why:** before the limit a ROC or China tank drew 75 to 400 MiB in the Arsenal. A vanilla M1A1 HC draws about 13 MB.
 - **Why 7x:** on the ZTZ-99B2 the bolts on the turret front are fairly sharp again when the whole-tank sheet is 6144 px (about 4 mm per texel). With DXT1 colour that model weighs 6.8x. Test files: `work/arsenal-4x-1220/knee`.
 
-How a model over the limit is cut (`arsenal_budget.py fit`):
+Arsenal sheets end as crunched files, in the formats vanilla uses: opaque colour as DXT1 (half the memory per pixel of BC7), and colour that uses its alpha, masks and normal maps as DXT5. Memory is counted in those formats, read from each file's header.
+
+How a model over the limit is sized (`arsenal_budget.py fit`):
 
 1. The normal map and the mask go to half the colour sheet's size, as on the vanilla add-on armour sheets.
-2. An opaque colour sheet becomes DXT1, which takes half the memory per pixel of BC7. A colour sheet that uses its alpha stays BC7.
-3. If the model is still over, the sheet with the most colour pixels per square metre goes one size down. This repeats.
-4. A cut sheet goes one size up again where the model still stays within the limit.
+2. If the model is still over, the sheet with the most colour pixels per square metre goes one size down. This repeats.
+3. A cut sheet goes one size up again where the model still stays within the limit.
 
 The original files stay in the source folders and in `work/arsenal-4x-1220/orig/`. Always fit from the originals.
 
 ```
 python tools/native-models/arsenal_budget.py audit <stage>/UserData/FAModels ...
-python tools/native-models/arsenal_budget.py fit <stage>/UserData/FAModels ... --scope frozen --apply
+python tools/native-models/arsenal_budget.py fit <stage>/UserData/FAModels ... --scope frozen --apply --crunch-list LIST
+tools/native-models/crunch.sh LIST
 ```
 
-**Build check:** every model build stops when an Arsenal model that ships as FAModels files is over the limit. Run the `fit` command after a model stage is rebuilt (`stage.py`, `stage_roc.py`), because a rebuild brings the full-size files back.
+**Crunch (download size):** `crunch.sh` sends the listed files to Vengeance, where Unity's own compressor (`Editor/FACrunch.cs`) rewrites each `.fat` with crunched data (TextureFormat 28 or 29), and puts them back. Measured on 20 December 2026 at quality 100: a 4096 colour sheet goes from 22.4 MB to 2.5 MB, a 3072 mask from 12.6 to 1.8 MB, a 3072 normal map from 12.6 to 1.5 MB, in 1 to 3 seconds each. Crunch does not change the size in memory. Unity loads crunched bytes through the same `LoadRawTextureData` call FAModels and the native builder use; this was checked in the editor, not yet in the game.
 
-**Download size (crunch):** crunch compression is a step of the native bundle build. It does not change the size in memory. FAModels reads `.fat` files as raw graphics-card data, so the files of the units still drawn by FAModels cannot be crunched.
+**State on 20 December 2026:** the Arsenal models of the FAModels-drawn units are cut to the limit with plain DXT1 colour (first version of the tool). The crunch run and the native sets are open.
+
+**Build check:** every model build stops when an Arsenal model that ships as FAModels files is over the limit. Run the `fit` command after a model stage is rebuilt (`stage.py`, `stage_roc.py`), because a rebuild brings the full-size files back.
 
 **Native units (open on 20 December 2026):** their Arsenal models are bundles built on Vengeance. They are cut with `fit --scope all` on the build inputs, together with a rebuild of the native sets. Until then the two models under `native_pending` in the rule file are skipped by the build check, because a native unit uses the same files.
 
@@ -78,3 +82,4 @@ python tools/native-models/arsenal_budget.py fit <stage>/UserData/FAModels ... -
 - 2026-12-19 13:47 PST (America/Los_Angeles) - XM30 exemption approved by Lateralus.
 - 2026-12-20 12:5x PST (America/Los_Angeles) - Arsenal texture limit of 4x vanilla (Lateralus 20 Dec); tool, build check, FAModels-drawn models cut.
 - 2026-12-20 13:3x PST (America/Los_Angeles) - Arsenal limit raised to 7x in memory with DXT1 colour (Lateralus, after the ZTZ-99B2 bolt test); crunch noted as a native build step.
+- 2026-12-20 14:1x PST (America/Los_Angeles) - Crunch step (FACrunch.cs, crunch.sh) and memory read from file headers; crunch measured on Vengeance, not yet applied.

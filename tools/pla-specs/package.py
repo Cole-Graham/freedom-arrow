@@ -417,10 +417,11 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
                 n='UserData/FAModels/'+n;v=override.get(n)
                 if v is not None:return v.read_bytes() if isinstance(v,Path) else v
                 return z.read(n) if n in _zn and n not in drops else None
-            def _asz(n):
+            def _asz(n):   # the first 28 bytes of a .fat: size, format and mip levels give its size in memory (a crunched file is smaller on disk)
                 n='UserData/FAModels/'+n;v=override.get(n)
-                if v is not None:return v.stat().st_size if isinstance(v,Path) else len(v)
-                return z.getinfo(n).file_size if n in _zn and n not in drops else None
+                if v is not None:return open(v,'rb').read(28) if isinstance(v,Path) else v[:28]
+                if n not in _zn or n in drops:return None
+                with z.open(n) as _f:return _f.read(28)
             _ap=arsenal_budget.gate(_am,_ard,_asz,{u['Name']:u.get('Role') for u in _ur.values() if u.get('Name')})
             print('Arsenal texture limit:',len(_am),'FAModels units checked,',len(_ap),'problem(s)',flush=True)
             if _ap:
