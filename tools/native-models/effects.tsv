@@ -1202,6 +1202,8 @@ FA_USRU2_object640blackeagle	hub0/_deathState/0/_data[1]/Data[1]/Vfx	Death_Unit_
 FA_USRU2_object640blackeagle	hub0/_deathState/0/_data[1]/Data[2]/Vfx	Death_Unit_AMMO_Detonation_Fire_Horizontal_Z
 FA_USRU2_object640blackeagle	hub0/_deathState/0/_data[1]/Data[3]/Vfx	Ground_Unit_Death_Delay8sec
 FA_USRU2_object640blackeagle	hub0/_deathState/1/DeathVFXs[0]	Burn_Turret_Fly
+FA_USRU2_testruobject195	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
+FA_USRU2_testruobject195	hub0/_deathState/0/_data[0]/Data[1]/Vfx	Ground_Unit_Death
 FA_USRU2_type74g	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
 FA_USRU2_type74g	hub0/_deathState/0/_data[0]/Data[1]/Vfx	Ground_Unit_Death
 FA_USRU2_type74g	hub0/_deathState/0/_data[1]/Data[0]/Vfx	Ground_Unit_Death
