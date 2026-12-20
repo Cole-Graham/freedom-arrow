@@ -52,7 +52,7 @@ internal static class Commander
     const float BuyEvery = 3f, OrderEvery = 6f;
 
     sealed class Card { public Units U; public Role R; public int Cost; public Units T; public bool StaticRadar, Sead, Strike, Cover, Ground; public string Profile = ""; public List<(int mod, int opt)> Items; public string Loadout = ""; public int Swap; public bool AirMix; public int Spec; }
-    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Home, Stocked; public Vector3 Spot, Aim; public float Wiggle; public int Side; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public int Riding; public float FuelFull; }
+    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Home, Stocked; public Vector3 Spot, Aim; public float Wiggle, ArtyNext, ArtyAmmoAt; public int Side, ArtyMoves; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public int Riding; public float FuelFull; }
     sealed class Bot
     {
         public PlayerInfo P; public int Uid, TeamUid; public string Side = ""; public int Country; public string Deck = "";
@@ -66,7 +66,7 @@ internal static class Commander
         public readonly HashSet<int> Infantry = new(), StaticRadar = new(); public bool PendingInfantry, PendingCarried, PendingStaticRadar;
         public readonly HashSet<int> SeadPlanes = new(), StrikePlanes = new(), RadarDry = new(), GunPlanes = new(); public bool PendingSead, PendingStrike, PendingGun, PendingCover; public bool? PendingGround, PendingAir; public readonly HashSet<int> CoverPlanes = new(), CoverHelis = new(); public int PendingSwap; public string PendingCardName = ""; public float LastSupplyBuy = -999f;
         public readonly Dictionary<int, int> SupplyTo = new(); public readonly Dictionary<int, float> AmmoFull = new(); public float RearNeed, OnHand; public string DefendWhy = ""; public float BattleAt = -1f; public int SeadBought; public List<Card> NextExtra; public Card NextExtraFor; public readonly Dictionary<int, float> CarrierHp = new(); public readonly HashSet<int> TruckLoaded = new(); public float NextUnloadCheck;
-        public Vector3 Depot, DepotAim; public bool DepotSet; public float DepotKg, PendingRange; public readonly Dictionary<int, float> Range = new(); public readonly Dictionary<int, float> DroppedAt = new(), MaxHp = new(), Retreating = new(), SmokeAt = new(), SprintAt = new();
+        public Vector3 Depot, DepotAim, EnemySpawn; public bool DepotSet; public float DepotKg, PendingRange; public readonly Dictionary<int, float> Range = new(); public readonly Dictionary<int, float> DroppedAt = new(), MaxHp = new(), Retreating = new(), SmokeAt = new(), SprintAt = new();
         public readonly HashSet<int> CargoTrucks = new(); public bool PendingCargoT; public readonly Dictionary<int, (int zone, Vector3 at)> Cover = new();
         // transports carrying this bot's riders: where they drop them (zone point or armour group), how near, and when unload was last ordered
         public readonly Dictionary<int, (Vector3 at, float range)> DropAt = new(); public readonly Dictionary<int, float> UnloadAt = new(); public int Unloads, RadarOns;
@@ -155,7 +155,7 @@ internal static class Commander
             foreach (var o in session._players) if (o.Value != null && o.Value.TeamSide != p.TeamSide) { b.EnemyTeamUid = o.Value.TeamUid; break; }
             b.Country = side == (me?.TeamSide.ToString() ?? "Alpha") ? hostCountry : Opponent(hostCountry);
             BuildDeck(db, b);
-            b.SpawnPoint = SpawnPointFor(b.TeamUid, out b.Spawn); SpawnPoints(b); b.Index = bots.Count(x => x.Side == side); b.Goal = b.Spawn;
+            b.SpawnPoint = SpawnPointFor(b.TeamUid, out b.Spawn); SpawnPointFor(b.EnemyTeamUid, out b.EnemySpawn); SpawnPoints(b); b.Index = bots.Count(x => x.Side == side); b.Goal = b.Spawn;
             float t = Time.unscaledTime; b.NextBuy = t + 1f + bots.Count; b.NextOrder = t + 4f + bots.Count; b.NextReport = t + 60f;
             bots.Add(b);
             Log($"bot {VsAiLobby.BotName(side, int.Parse(slot.Split('|')[1]), p.PlayerName)} ({p.PlayerName}) uid {p.UID} {side}: country {b.Country}, deck '{b.Deck}' {b.Cards.Count} cards, {b.Spawns.Count} ground / {b.HeliSpawns.Count} helicopter / {b.PlaneSpawns.Count} plane spawn points of its team");
@@ -788,7 +788,7 @@ internal static class Commander
         // the depot stock is kept once the bot has 6 combat units, with or without artillery / AA.
         if (b.Next == null)
         {
-            int rear = b.Units.Count(kv => kv.Value is Role.Arty or Role.AA && !b.Infantry.Contains(kv.Key)), trucks = b.Units.Count(kv => kv.Value == Role.Supply);
+            int rear = b.Units.Count(kv => kv.Value == Role.AA && !b.Infantry.Contains(kv.Key)), trucks = b.Units.Count(kv => kv.Value == Role.Supply);
             int fighting = b.Units.Count(kv => kv.Value is not (Role.Supply or Role.Transport or Role.Other));
             var cargo = b.Cards.Where(c => c.R == Role.Supply).ToList(); float gap = b.RearNeed - b.OnHand;
             if (cargo.Count > 0 && (rear > 0 || fighting >= 6) && gap > 0f && Time.unscaledTime - b.LastSupplyBuy > 45f)
@@ -973,11 +973,11 @@ internal static class Commander
         Retreats(bus, b, now);
         // Artillery and AA parks (Lateralus 19 Dec: "They should not park on supply dumps that are close to the front. The distance from the
         // front they should favor should be their base range against high altitude, with some wiggle room. They should also try to sit at
-        // least 300m away from tall buildings so their LoS isn't blocked"): each support group parks 75-90 % of its longest range behind the
-        // front task force's zone, toward the spawn (AA: range against high-altitude aircraft; artillery: ground range; default loadouts, table
-        // units, which the card shows doubled), never past the spawn, 0-200 sideways; then on the nearest spot within 300 that has no
+        // least 300m away from tall buildings so their LoS isn't blocked"): each AA group parks 75-90 % of its longest range against
+        // high-altitude aircraft behind the front task force's zone, toward the spawn (default loadouts, table units, which the card shows doubled), never past the spawn, 0-200 sideways; then on the nearest spot within 300 that has no
         // building 8+ tall within 150 (the card's 300 m). A static radar is switched off before each move and back on when it arrives.
-        foreach (var tf in b.Forces.Where(f => f.Support && f.Kind != Role.Supply))
+        Artillery(bus, b, now);
+        foreach (var tf in b.Forces.Where(f => f.Support && f.Kind is not (Role.Supply or Role.Arty)))
         {
             float range = 0f; foreach (var u in tf.Units) range = Math.Max(range, b.Range.GetValueOrDefault(u));
             if (range <= 0f) range = 1500f;   // unknown: 3 km on the card
@@ -1002,6 +1002,47 @@ internal static class Commander
         }
     }
     static int parkLogs;
+    // Artillery (Lateralus 19 Dec: "of course artillery should be on a completely different rule, just make it follow the vanilla rules for
+    // artillery"). The vanilla Skirmish scripts run each bot's artillery as one group (A#ARTY, the same block on every vanilla Skirmish map; read
+    // from Kadaga_Skirmish): it drives to a random first-line lane point on its own side (L1/R1 tags, 21-38 % of the way from its spawn to the
+    // enemy spawn, about 1,400 apart left to right) without engaging (aggressive radius 0); then every 30 s it attack-moves to a random lane
+    // point of the first or second line (L1/L2/R1/R2, 21-47 %) with a ground aggressive radius of 3,000 (6 km on the card), error radius 200,
+    // speed limit on; every 10 s it reads the group's ammo and at 50 % or less it is sent back to base and sold. Our maps have no lane tags,
+    // so the points are made the same way: that share of the spawn-to-spawn line, 6-15 % of its length to the left or right. Firing stays
+    // with the vanilla artillery AI (auto-fire, Autofire above).
+    static int artyMoveLogs;
+    static void Artillery(EcsEventBus bus, Bot b, float now)
+    {
+        var line = b.EnemySpawn - b.Spawn; line.y = 0f; float len = line.magnitude; if (len < 100f) return;
+        var dir = line / len; var side = new Vector3(-dir.z, 0f, dir.x);
+        foreach (var tf in b.Forces.Where(f => f.Kind == Role.Arty && f.Units.Count > 0).ToList())
+        {
+            // 50 % ammo or less: back to base and sold (vanilla nGetAmmo <= 50 -> refund2 BackToBase)
+            if (now >= tf.ArtyAmmoAt)
+            {
+                tf.ArtyAmmoAt = now + 10f;
+                foreach (var u in tf.Units.ToList())
+                {
+                    NodeGetAmmoData a;
+                    try { a = bus.Gameplay.GetUnitsAmmo.Invoke(Ints(new List<int> { u }), new AmmoFilterData { Type = NodeAmmoType.Any, SpecificAmmoNameFilter = "" }); } catch { continue; }
+                    if (a.InfiniteAmmo || a.AmmoCostPercents > 50) continue;
+                    tf.Units.Remove(u); b.Units[u] = Role.Other;
+                    bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = Ints(new List<int> { u }), GroupName = "", BackToBase = true, Blocking = false, Queue = false });
+                    if (artyMoveLogs++ < 12) Log($"bot {b.Uid}: artillery {u} at {a.AmmoCostPercents} % ammo: back to base and sold (vanilla rule)");
+                }
+            }
+            if (tf.Units.Count == 0 || now < tf.ArtyNext) continue;
+            bool first = tf.ArtyMoves++ == 0;
+            float share = first ? 0.21f + (float)rng.NextDouble() * 0.17f : 0.21f + (float)rng.NextDouble() * 0.26f;
+            float off = (0.06f + (float)rng.NextDouble() * 0.09f) * len * (rng.Next(2) == 0 ? -1f : 1f);
+            var at = b.Spawn + dir * (share * len) + side * off;
+            bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
+                TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 200f, LimitSpeed = true, UnitList = Ints(tf.Units),
+                AggressiveRadius = first ? new AggressiveRadiusData(0, 0, 0) : new AggressiveRadiusData(3000, 0, 0), NodeID = -9101 });
+            tf.ArtyNext = now + (first ? 60f : 30f);   // the first move is a drive to the line; vanilla waits for it to finish
+            if (artyMoveLogs++ < 12) Log($"bot {b.Uid}: artillery group ({tf.Units.Count}) -> lane point {share:P0} of the way to the enemy spawn, {off:0} {(off < 0 ? "left" : "right")}{(first ? " (first line, no engaging)" : ", engage within 3000")}");
+        }
+    }
     // the nearest spot to `at` (itself, then rings of 100, 200, 300 in 8 directions) with no building 8+ tall within 150; -1 if none
     static Vector3 ClearOfTall(Vector3 at, out int tries)
     {
@@ -1042,7 +1083,7 @@ internal static class Commander
         var missing = new Dictionary<int, (float kg, int pct)>(); float need = 0f;
         foreach (var kv in b.Units)
         {
-            if (kv.Value is not (Role.Arty or Role.AA) || b.Infantry.Contains(kv.Key)) continue;
+            if (kv.Value != Role.AA || b.Infantry.Contains(kv.Key)) continue;   // artillery is sold at 50 % ammo (Artillery), not re-armed
             NodeGetAmmoData a;
             try { a = bus.Gameplay.GetUnitsAmmo.Invoke(Ints(new List<int> { kv.Key }), new AmmoFilterData { Type = NodeAmmoType.Any, SpecificAmmoNameFilter = "" }); }
             catch (Exception e) { Err("supply ammo", e); return; }
@@ -1063,8 +1104,8 @@ internal static class Commander
         try { total = bus.Gameplay.GetSuppliesCount.Invoke(0, b.Uid, 0); } catch { }   // the player's supply: trucks and dropped caches
         // stock = supply on trucks + what they dropped at this depot, never more than the game's count (caches get used); caches left at an
         // old depot do not count
-        // a park whose artillery / AA is under 80 % ammo and has had no drop since it moved gets the next drop; else the depot
-        var rearTf = b.Forces.FirstOrDefault(f => f.Support && f.Kind != Role.Supply && !f.Stocked && f.OrderedAt > 0 && f.Units.Any(u => missing.TryGetValue(u, out var m) && m.pct < 80));
+        // an AA park whose units are under 80 % ammo and has had no drop since it moved gets the next drop; else the depot
+        var rearTf = b.Forces.FirstOrDefault(f => f.Support && f.Kind == Role.AA && !f.Stocked && f.OrderedAt > 0 && f.Units.Any(u => missing.TryGetValue(u, out var m) && m.pct < 80));
         if (rearTf != null) behind = rearTf.Spot;
         b.RearNeed = need; b.OnHand = known ? Math.Min(Math.Max(total, onTrucks), onTrucks + b.DepotKg) : Math.Max(total, onTrucks);
         foreach (var t in trucks)
