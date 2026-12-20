@@ -515,7 +515,27 @@ internal static class Commander
     // sent home for fuel and 14 ran dry in one match)
     static int outOfRangeLogs;
     static void S(Bot b, string key, int n = 1) => b.Stat[key] = b.Stat.GetValueOrDefault(key) + n;   // AI match report counters
-    static readonly Dictionary<int, float> lastRide = new(), lastFuel = new();   // last time a unit was seen aboard, last fuel ratio (for loss causes)
+    static readonly Dictionary<int, float> lastRide = new(), lastFuel = new();
+    static readonly Dictionary<int, Il2CppDefaultEcs.Entity> entByUid = new();
+    // Supply drop (Lateralus 19 Dec: "I have yet to ever see a bot actually unload supplies from a cargo vehicle"). The script unload order
+    // (UnloadCommandData) only unloads riders. The vanilla AI's own call for supply is LuaUnit.UnloadSupplyAtPoint(position, range): it gives the
+    // unit an UnloadCommand built with supplyOnlyUnload = true at a random point within range of the position (read from GameAssembly,
+    // 27387233 RVA 0x2652F0); the truck drives there and drops its cargo as a supply cache. Same call here, through a LuaUnit handle.
+    static Il2CppBrokenArrow.Client.Ecs.Utils.EntitiesHelper entHelper; static bool dropBroken; static int dropFails;
+    static bool DropSupply(int uid, Vector3 at, int range)
+    {
+        if (dropBroken) return false;
+        try
+        {
+            if (!entByUid.TryGetValue(uid, out var e) || !e.IsAlive || !e.Has<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>()) return false;
+            if (entHelper == null || entHelper.WasCollected) GameServices.TryGetService(out entHelper, false);
+            if (entHelper == null) return false;
+            var ud = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(e)?.UnitData;
+            new Il2CppBrokenArrow.MissionEditor.LuaBridge.LuaUnit(uid, e, ud, entHelper).UnloadSupplyAtPoint(at, range);
+            return true;
+        }
+        catch (Exception ex) { if (dropFails++ >= 3) dropBroken = true; Log("supply drop order failed: " + (ex.InnerException ?? ex).Message); return false; }
+    }   // last time a unit was seen aboard, last fuel ratio (for loss causes)
     // Contacts (Lateralus 19 Dec: "just relying on zones seems insufficient to me"): what each side's units are fighting, from live combat
     // state, every 2 s: every enemy unit a weapon of that side is targeting (its units see it), and every enemy shooter aiming at one of that
     // side's units from within its round's range. Kept per 150-unit map cell for 60 s. Threats() adds them to the contested zones and the
@@ -565,7 +585,7 @@ internal static class Commander
     static void ReadState(bool force = false)
     {
         float now = Time.unscaledTime; if (stateBroken || (!force && now - stateAt < 1f)) return; stateAt = now;
-        aboard.Clear(); radars.Clear(); cargoKg.Clear(); aimedAt.Clear(); fuelRatio.Clear(); fuelRed.Clear(); seatsOf.Clear(); unitIdOf.Clear();
+        aboard.Clear(); entByUid.Clear(); radars.Clear(); cargoKg.Clear(); aimedAt.Clear(); fuelRatio.Clear(); fuelRed.Clear(); seatsOf.Clear(); unitIdOf.Clear();
         try
         {
             var world = Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext; if (world == null || world._isDisposed) return;
@@ -594,7 +614,7 @@ internal static class Commander
             {
                 var e = list[i]; if (!e.IsAlive || !e.Has<Il2CppBrokenArrow.MissionEditor.Components.EditorObjectDataComponent>()) continue;
                 int uid = NativeEcs.Field<Il2CppBrokenArrow.MissionEditor.Components.EditorObjectDataComponent, int>(e, "UID");
-                long ek = System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e); uidOf[ek] = uid; entOf[ek] = e;
+                long ek = System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e); uidOf[ek] = uid; entOf[ek] = e; entByUid[uid] = e;
                 if (e.Has<Il2CppBrokenArrow.Client.Ecs.Transports.Components.LoadedComponent>())
                     riders.Add((uid, NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.Transports.Components.LoadedComponent, long>(e, "ContainerEntity")));
                 if (botUids.Contains(uid))
@@ -991,7 +1011,20 @@ internal static class Commander
             // enemy groups near the zone.
             // log scale, so 1-point zones (on some maps) are worth less but never pushed below a neutral zone: 1 -> 0, 2 -> +1.5, 3 -> +2.4,
             // 4 -> +3, 8 -> +4.5 (Lateralus 17 Dec: "some maps will have 1 point zones, account for this")
-            float value = 1.5f * Mathf.Log(Math.Max(1, ZoneValue(z)), 2f);
+            // dev.21 test (Lateralus: "bots still value the deeper +8 zones too much, they will drive right past a +4 zone to get to the +8
+            // zone"): the value weight is halved (8 -> +2.25, 4 -> +1.5, 2 -> +0.75), and a zone that lies behind another zone not held by the
+            // bot's team, on roughly the same line from the spawn (within 35 degrees and closer to the spawn), loses 3: take the near one first
+            float value = 0.75f * Mathf.Log(Math.Max(1, ZoneValue(z)), 2f);
+            if (!ours)
+            {
+                var dz = z.transform.position - b.Spawn; dz.y = 0f;
+                foreach (var y in zones)
+                {
+                    if (y == null || y == z || y.Data == null || (y.CapturedBy != null && y.CapturedBy.UID == b.TeamUid)) continue;
+                    var dy = y.transform.position - b.Spawn; dy.y = 0f;
+                    if (dy.magnitude + 200f < dz.magnitude && Vector3.Angle(dy, dz) < 35f) { value -= 3f; break; }
+                }
+            }
             return ours ? (threat > 0 ? 6f - d * 0.5f + value : -10f) : 10f - d * 1.2f + value - threat + (z.CapturedBy == null ? 1f : 0f);
         }
         var ranked = zones.Where(z => z.Data != null).OrderByDescending(Score).ToList();
@@ -1093,7 +1126,7 @@ internal static class Commander
         var depotWant = fp + toSpawn.normalized * Math.Min(500f, toSpawn.magnitude * 0.5f);
         for (int k = 0; k < 10 && enemyAt.Any(g => Vector3.Distance(g, depotWant) < 1000f); k++) depotWant += toSpawn.normalized * Math.Min(250f, Vector3.Distance(depotWant, b.Spawn) * 0.5f);
         bool threatened = b.DepotSet && enemyAt.Any(g => Vector3.Distance(g, b.Depot) < 800f);
-        if (!b.DepotSet || threatened || Vector3.Distance(depotWant, b.DepotAim) > 500f)
+        if (!b.DepotSet || threatened || Vector3.Distance(depotWant, b.DepotAim) > 800f)   // dev.21 reports: re-placed 8-18 times in 11 min at 500; trucks never arrived
         {
             b.DepotAim = depotWant; b.Depot = DepotSpot(depotWant, b.Spawn, out string where); b.DepotSet = true; b.DepotKg = 0f;
             S(b, threatened ? "depot_moved_threat" : "depot_set"); if (supplyLogs++ < 16) Log($"bot {b.Uid}: supply depot at {b.Depot:F0} ({where}), {Vector3.Distance(b.Depot, fp):0} behind the front line ({frontShare:P0} of the way to the enemy spawn){(threatened ? "; moved: enemy near the old one" : "")}");
@@ -1271,7 +1304,11 @@ internal static class Commander
                 continue;
             }
             var tf = b.Forces.FirstOrDefault(f => f.Kind == Role.Supply && f.Units.Contains(t)); if (tf == null) continue;
-            if (dropped) continue;   // unloading at the depot
+            if (dropped)
+            {   // still loaded 60 s after the drop order: the drop did not happen; try again
+                if (known && kg >= MinCargo && now - dropT > 60f) { b.DroppedAt.Remove(t); S(b, "supply_drop_retry"); if (supplyLogs++ < 16) Log($"bot {b.Uid}: cargo truck {t} still holds {kg:0} kg 60 s after its drop order; trying again"); }
+                continue;   // unloading at the depot
+            }
             float d = float.MaxValue; Vector3 tp = Vector3.zero;
             try { var p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { t }), true); if (p != Vector3.zero) { tp = p; b.LastPos[t] = p; d = Vector3.Distance(new Vector3(p.x, 0, p.z), new Vector3(behind.x, 0, behind.z)); } } catch (Exception e) { Err("supply position", e); }
             // a threat (detected enemy group, or a zone the enemy is in or capturing) within 800 of the truck, of its destination or of the
@@ -1289,11 +1326,12 @@ internal static class Commander
                     continue;
                 }
             }
-            if (d < 60f)
-            {   // at the depot: drop the supply (the game's unload order also unloads a truck's cargo)
-                b.DroppedAt[t] = now; if (kg > 0f) b.DepotKg += kg; if (rearTf != null) rearTf.Stocked = true;
-                bus.Commands.UnloadCommand.Invoke(new UnloadCommandData { UnitsList = Ints(new List<int> { t }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
-                if (supplyLogs++ < 12) Log($"bot {b.Uid}: cargo truck {t} drops {(kg < 0 ? "its" : kg.ToString("0") + " kg of")} supply at {(rearTf != null ? "the " + rearTf.Kind + " park" : "the depot")}");
+            if (d < 400f)
+            {   // near the depot: the game's supply-only unload (DropSupply) drives the last stretch and drops the cargo there
+                bool ok = DropSupply(t, behind, 40);
+                if (!ok) bus.Commands.UnloadCommand.Invoke(new UnloadCommandData { UnitsList = Ints(new List<int> { t }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
+                b.DroppedAt[t] = now; if (kg > 0f) b.DepotKg += kg; if (rearTf != null) rearTf.Stocked = true; S(b, ok ? "supply_drop_ordered" : "supply_drop_fallback");
+                if (supplyLogs++ < 16) Log($"bot {b.Uid}: cargo truck {t} {(ok ? "ordered to drop" : "unload ordered (fallback) for")} {(kg < 0 ? "its" : kg.ToString("0") + " kg of")} supply at {(rearTf != null ? "the " + rearTf.Kind + " park" : "the depot")}");
                 continue;
             }
             if (now - tf.OrderedAt < 20f) continue;
