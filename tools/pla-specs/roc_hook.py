@@ -180,6 +180,10 @@ def apply(t,g,ok,rec,recheck,version):
             # unit panel (Tim Gery 18 Dec #roc: weapons overlap after a loadout switch): tools/roc/air_empty_pylons_1218.py, last.
             _ep=importlib.util.spec_from_file_location('roc_air_empty',ROC.with_name('air_empty_pylons_1218.py'));ep=importlib.util.module_from_spec(_ep);_ep.loader.exec_module(ep)
             print('ROC AIR EMPTY PYLONS 1218',ep.apply(t,g,ok,rec))
+            # Kestrel HEAT / HESH split, ASSC Stand-off 4 Kestrel ATGM for the Javelin, Combined Arms Team without the Stinger, Kestrel ATGM Team and
+            # Reserve Marine off the deck (Osama 20 Dec 03:5x, blue dragons thread): tools/roc/osama_infantry_1220.py, after every other ROC row.
+            _oi=importlib.util.spec_from_file_location('roc_osama_infantry_1220',ROC.with_name('osama_infantry_1220.py'));oi=importlib.util.module_from_spec(_oi);_oi.loader.exec_module(oi)
+            print('ROC OSAMA INFANTRY 1220',json.dumps(oi.apply(t,g,ok,rec),ensure_ascii=False))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
