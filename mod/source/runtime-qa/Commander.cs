@@ -1611,13 +1611,23 @@ internal static class Commander
         Bombing(bus, b, front, now);
         // planes: the vanilla Skirmish patrol (Kadaga_Skirmish A5AirBigBomb) over the defended zone (DefendSpot), 3,000 m aggressive radius
         // (was the front, 8,000 m) and afterburner; the engine's AirCombatSystem picks and attacks targets. Re-issued every 90 s.
+        // dev.20 test (Lateralus: "I still see planes with no ground attack weapons (other than their gun) being given attack orders against
+        // ground units ... an F-15EX did it"): the patrol order's aggressive radius is (ground, helicopters, planes), and it was (3000, 0, 0) for
+        // every plane: an attack-move on ground units within 3 km, for fighters too, and none on aircraft. Now the ground radius is 3000 only
+        // for a group whose loadout has ground ordnance (the loadout card, else the unit's default loadout) and whose bombs / missiles are not
+        // used up; helicopters and planes get 3000 when it carries air-to-air weapons.
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home && now - f.OrderedAt >= 90f))
         {
             tf.OrderedAt = now; var ids = Ints(tf.Units);
+            bool ground = tf.Units.Any(u => PlaneGround.TryGetValue(u, out var g) ? g : unitIdOf.TryGetValue(u, out int id) && AiFacts.GroundOrdnance(id));
+            bool air = tf.Units.Any(u => unitIdOf.TryGetValue(u, out int id) ? AiFacts.AirWeapons(id) || (PlaneAir.TryGetValue(u, out var a) && a) : true);
+            if (ground)
+                try { var am = bus.Gameplay.GetUnitsAmmo.Invoke(ids, new AmmoFilterData { Type = NodeAmmoType.Bomb | NodeAmmoType.LaserGuided | NodeAmmoType.CruiseMissile | NodeAmmoType.BallisticMissile | NodeAmmoType.GuidedMissile, SpecificAmmoNameFilter = "" }); if (!am.InfiniteAmmo && am.AmmoCount <= 0) ground = false; } catch { }
             bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = front, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
-                TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 200f, LimitSpeed = false, UnitList = ids, AggressiveRadius = new AggressiveRadiusData(3000, 0, 0), NodeID = -9103 });
+                TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 200f, LimitSpeed = false, UnitList = ids,
+                AggressiveRadius = new AggressiveRadiusData(ground ? 3000 : 0, air ? 3000 : 0, air ? 3000 : 0), NodeID = -9103 });
             Afterburner(bus, tf, !tf.AbOff);   // afterburner only while the tank is over half full
-            if (airLogs++ < 6) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) -> patrol over the defended zone (3 km{(tf.AbOff ? "" : ", afterburner")})");
+            if (airLogs++ < 10) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) -> patrol over the defended zone (engage: ground {(ground ? "3 km" : "no")}, air {(air ? "3 km" : "no")}{(tf.AbOff ? "" : ", afterburner")})");
         }
     }
     // Bombing runs (Lateralus 19 Dec, dev.19 test: a bot Su-34 with 30 FAB-250 and 4 ODAB-500 "never dropped the bombs and just kept flying
@@ -1699,7 +1709,7 @@ internal static class Commander
             if (fresh == null) return;
             if (!b.SawEnemyArty) { b.SawEnemyArty = true; Log($"bot {b.Uid} ({b.Side}): enemy artillery spotted at {fresh.Position} ({fresh.ShotType})"); }
             if (now - b.LastCounterBattery < 60f) return;
-            var tf = b.Forces.FirstOrDefault(f => f.Kind == Role.Air && !f.Home); if (tf == null) return;
+            var tf = b.Forces.FirstOrDefault(f => f.Kind == Role.Air && !f.Home && f.Units.Any(u => PlaneGround.TryGetValue(u, out var g) ? g : unitIdOf.TryGetValue(u, out int id) && AiFacts.GroundOrdnance(id))); if (tf == null) return;   // never a fighter (dev.20)
             b.LastCounterBattery = now; tf.OrderedAt = now; var ids = Ints(tf.Units);
             bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = fresh.Position, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
                 TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 25f, LimitSpeed = false, UnitList = ids, AggressiveRadius = new AggressiveRadiusData(800, 0, 0), NodeID = -9104 });
