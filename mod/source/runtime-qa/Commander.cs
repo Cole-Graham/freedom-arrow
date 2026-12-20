@@ -52,7 +52,7 @@ internal static class Commander
     const float BuyEvery = 3f, OrderEvery = 6f;
 
     sealed class Card { public Units U; public Role R; public int Cost; public Units T; public bool StaticRadar, Sead, Strike, Cover, Ground; public string Profile = ""; public List<(int mod, int opt)> Items; public string Loadout = ""; public int Swap; public bool AirMix; public int Spec; }
-    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Home, Stocked; public Vector3 Spot, Aim; public float Wiggle, ArtyNext, ArtyAmmoAt; public int Side, ArtyMoves; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public int Riding; public float FuelFull, LastFuel = -1f, LastFuelAt, Burn, Speed; public Vector3 LastPos; public float LastPosAt; public bool AbOff; }
+    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Home, Stocked; public Vector3 Spot, Aim; public float Wiggle, ArtyNext, ArtyAmmoAt; public int Side, ArtyMoves; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public int Riding; public float FuelFull, LastFuel = -1f, LastFuelAt, Burn, Speed; public Vector3 LastPos; public float LastPosAt; public bool AbOff; public float BombAt = -999f; }
     sealed class Bot
     {
         public PlayerInfo P; public int Uid, TeamUid; public string Side = ""; public int Country; public string Deck = "";
@@ -1408,6 +1408,7 @@ internal static class Commander
             bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = ids, GroupName = "", BackToBase = true, Blocking = false, Queue = false });
             if (saleLogs++ < 20) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] back to base and sold ({why})");
         }
+        Bombing(bus, b, front, now);
         // planes: the vanilla Skirmish patrol (Kadaga_Skirmish A5AirBigBomb) over the defended zone (DefendSpot), 3,000 m aggressive radius
         // (was the front, 8,000 m) and afterburner; the engine's AirCombatSystem picks and attacks targets. Re-issued every 90 s.
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home && now - f.OrderedAt >= 90f))
@@ -1417,6 +1418,37 @@ internal static class Commander
                 TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 200f, LimitSpeed = false, UnitList = ids, AggressiveRadius = new AggressiveRadiusData(3000, 0, 0), NodeID = -9103 });
             Afterburner(bus, tf, !tf.AbOff);   // afterburner only while the tank is over half full
             if (airLogs++ < 6) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) -> patrol over the defended zone (3 km{(tf.AbOff ? "" : ", afterburner")})");
+        }
+    }
+    // Bombing runs (Lateralus 19 Dec, dev.19 test: a bot Su-34 with 30 FAB-250 and 4 ODAB-500 "never dropped the bombs and just kept flying
+    // around shooting its gun at ground targets"; the shot log has 2 R-73 and 15 gun rounds from it, no bomb). Traced in GameAssembly
+    // (27387233 dump, matched to 27471703 at +0x90): the bombing and strafe flight paths (WaypointBombing / WaypointStrafe) are only built by
+    // AirstrikeCommand.OnActivate (and AirdropCommand); a patrolling plane's own ground attacks (AirCombatSystem.VersusGroundTarget) only steer
+    // it at the target, so dumb bombs are never dropped without an airstrike order. Vanilla Skirmish bombers patrol the same way.
+    // So: a bot plane group with bombs aboard (GetUnitsAmmo, Bomb type) gets the game's airstrike order (the script AirstrikeCommand, type
+    // Bombing) on the most valuable detected enemy group within 2,500 of the spot it defends, at most every 60 s while bombs remain; the
+    // afterburner follows the fuel rule. No hook.
+    static int bombLogs;
+    static void Bombing(EcsEventBus bus, Bot b, Vector3 defend, float now)
+    {
+        var groups = Groups(b); if (groups.Count == 0) return;
+        foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home && f.Units.Count > 0 && now - f.BombAt >= 60f))
+        {
+            var ids = Ints(tf.Units); int bombs = 0;
+            try { var a = bus.Gameplay.GetUnitsAmmo.Invoke(ids, new AmmoFilterData { Type = NodeAmmoType.Bomb, SpecificAmmoNameFilter = "" }); if (!a.InfiniteAmmo) bombs = a.AmmoCount; }
+            catch (Exception e) { Err("bomb ammo", e); continue; }
+            if (bombs <= 0) continue;
+            var target = groups.Where(g => Vector3.Distance(g.at, defend) < 2500f).OrderByDescending(g => g.cost).FirstOrDefault();
+            if (target.cost <= 0) continue;
+            tf.BombAt = now; tf.OrderedAt = now;   // the patrol order waits 90 s, so it does not replace the run
+            try
+            {
+                bus.Commands.AirstrikeCommand.Invoke(new NodeAirstrikeData { UnitList = ids, UnitUID = 0, GroupName = "", Blocking = false, TargetVector = target.at, StartTargetTagUID = 0, EndTargetTagUID = 0,
+                    AttackType = Il2CppBrokenArrow.Shared.Ecs.Enums.AirAttackType.Bombing, GroupPositionType = Il2CppBrokenArrow.Shared.Ecs.Enums.GroupPositionType.Nearest, IgnoreFOW = false,
+                    Afterburner = !tf.AbOff, Queue = false, IsSaveRestore = false, TargetUnitList = Ints(new List<int>()), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
+                if (bombLogs++ < 12) Log($"bot {b.Uid}: bombing run: plane(s) [{string.Join(",", tf.Units)}] with {bombs} bomb(s) -> enemy group worth {target.cost} at {target.at:F0}{(target.armour ? " (armour)" : "")}");
+            }
+            catch (Exception e) { Err("bombing run", e); }
         }
     }
     // Plane fuel (Lateralus 19 Dec, dev.19 test: "bots are losing planes because they doesn't turn afterburner off when its low on fuel", "bots
