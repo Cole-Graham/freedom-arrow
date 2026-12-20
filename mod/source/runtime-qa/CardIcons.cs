@@ -388,8 +388,22 @@ static class CardIcons
         using(var m=new MemoryStream()){st.CopyTo(m);bytes=m.ToArray();}
         var tex=new Texture2D(2,2,TextureFormat.RGB24,false){name=resource,wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
         if(!ImageConversion.LoadImage(tex,(Il2CppStructArray<byte>)bytes,false))throw new InvalidOperationException("card did not decode: "+resource);
+        int w=tex.width,h=tex.height;
+        // Lateralus 19 Dec 2026 (thread 1583991972694196339, "maintain aspect ratios"): the cards are 816x550 and Unity compresses only sizes that are
+        // multiples of 4 ("not multiples of 4. Compress will not work": 7,872 log lines 15-19 Dec, each card kept at ~1.8 MB). The picture is copied into
+        // the next multiple of 4 (816x552) with its edge pixels repeated, and the sprite shows only the original 816x550, so nothing is scaled or cut.
+        if((w&3)!=0||(h&3)!=0)
+        {
+            int pw=(w+3)&~3,ph=(h+3)&~3;
+            var src=tex.GetPixels32();var dst=new Color32[pw*ph];
+            for(int y=0;y<ph;y++){int sy=Math.Min(y,h-1);for(int x=0;x<pw;x++)dst[y*pw+x]=src[sy*w+Math.Min(x,w-1)];}
+            UnityEngine.Object.Destroy(tex);
+            tex=new Texture2D(pw,ph,TextureFormat.RGB24,false){name=resource,wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+            tex.SetPixels32(dst);tex.Apply(false);
+        }
         tex.Compress(true);tex.Apply(false,true);tex.hideFlags=HideFlags.HideAndDontSave;
-        var sprite=Sprite.Create(tex,new Rect(0,0,tex.width,tex.height),new Vector2(0.5f,0.5f),100f);
+        // Unity rows run bottom-up: rows 0..h-1 are the picture, the repeated rows sit above it.
+        var sprite=Sprite.Create(tex,new Rect(0,0,w,h),new Vector2(0.5f,0.5f),100f);
         sprite.name=resource.Substring("FreedomArrow.icons.".Length);sprite.hideFlags=HideFlags.HideAndDontSave;
         return sprite;
     }

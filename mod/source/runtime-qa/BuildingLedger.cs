@@ -58,12 +58,14 @@ internal static unsafe class BuildingLedger
         if(info==IntPtr.Zero||Marshal.ReadIntPtr(info)==IntPtr.Zero)throw new MissingMethodException("ShellHitSystem.DamageBuilding");
         if(IL2CPP.il2cpp_method_get_param_count(info)!=2)throw new InvalidOperationException("ShellHitSystem.DamageBuilding parameter count");
         var calc=AccessTools.Method(typeof(BattleSystemHelpers),"CalculateHitDamage")??throw new MissingMethodException("BattleSystemHelpers.CalculateHitDamage");
-        h.Patch(calc,postfix:new HarmonyMethod(typeof(BuildingLedger),nameof(AfterDamage)){priority=Priority.Last});
+        // Attach first, then the postfix (19 Dec 2026): a failed attach then leaves nothing patched, so AttachRetry can run Install again.
         hook=new NativeHook<DamageBuildingNative>(Marshal.ReadIntPtr(info),Marshal.GetFunctionPointerForDelegate(Callback));
         hook.Attach();
+        h.Patch(calc,postfix:new HarmonyMethod(typeof(BuildingLedger),nameof(AfterDamage)){priority=Priority.Last});
         MelonLogger.Msg("FREEDOM_ARROW_BUILDING_LEDGER installed: ShellHitSystem.DamageBuilding (native detour, every shell hitting a building, all units) + "
             +"BattleSystemHelpers.CalculateHitDamage (postfix, last; acts only inside the building loop); squads this PC already damaged count at the health it sent");
     }
+    internal static void Undo(){try{if(hook?.IsHooked==true)hook.Detach();}catch{}hook=null;}
     public static void SceneChanged(){lock(gate)ledger.Clear();}
     static float Health(Entity e)=>NativeEcs.Field<HealthComponent,float>(e,"_health");
 

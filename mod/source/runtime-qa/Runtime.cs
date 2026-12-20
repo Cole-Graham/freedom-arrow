@@ -74,6 +74,7 @@ public class Runtime : MelonMod
     // Each late-update module now runs in its own catch; its first error is logged once and turns only that module off.
     static readonly (string name,Action run)[] lateModules={
         ("InterceptLead.LateUpdate",InterceptLead.LateUpdate),
+        ("AttachRetry.Tick",AttachRetry.Tick),
         ("LosToolCap.Report",LosToolCap.Report),
         ("LosTooltipCap.Report",LosTooltipCap.Report),
         ("BuildingLedger.Report",BuildingLedger.Report),
@@ -235,11 +236,12 @@ public class Runtime : MelonMod
         try { SpottingCap.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SPOTTING_CAP_FAILED: not installed. "+e.Message); }
         // After SpottingCap: the LoS tool reads its cap table (Lateralus 28 Nov 2026, Proposal W).
-        try { LosToolCap.Install(HarmonyInstance); }
+        // Lateralus 19 Dec 2026: the three native-detour installs below retry a Windows snapshot error (AttachRetry); other errors as before.
+        try { AttachRetry.Run("FREEDOM_ARROW_LOS_TOOL_CAP","not installed; the LoS tool shows uncapped optics.",()=>LosToolCap.Install(HarmonyInstance),LosToolCap.Undo); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LOS_TOOL_CAP_FAILED: not installed; the LoS tool shows uncapped optics. "+e.Message); }
-        try { LosTooltipCap.Install(); }   // Lateralus 10 Dec 2026: LoS hover tooltip shows the capped optics
+        try { AttachRetry.Run("FREEDOM_ARROW_LOS_TOOLTIP_CAP","not installed; the tooltip shows uncapped optics.",LosTooltipCap.Install,LosTooltipCap.Undo); }   // Lateralus 10 Dec 2026: LoS hover tooltip shows the capped optics
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LOS_TOOLTIP_CAP_FAILED: not installed; the tooltip shows uncapped optics. " + e.Message); }
-        try { BuildingLedger.Install(HarmonyInstance); }   // Lateralus 10 Dec 2026: online building loop counts damage already sent
+        try { AttachRetry.Run("FREEDOM_ARROW_BUILDING_LEDGER","not installed; building damage is vanilla.",()=>BuildingLedger.Install(HarmonyInstance),BuildingLedger.Undo); }   // Lateralus 10 Dec 2026: online building loop counts damage already sent
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_BUILDING_LEDGER_FAILED: not installed; building damage is vanilla. "+e.Message); }
         try { LuaGuard.Install(HarmonyInstance); }   // Lateralus 10 Dec 2026: Lua calls on dead units no longer end the AI script; Lua call timing
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LUA_GUARD_FAILED: not installed; Lua calls are vanilla. "+e.Message); }

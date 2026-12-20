@@ -54,6 +54,8 @@ internal static unsafe class LosToolCap
         MelonLogger.Msg("FREEDOM_ARROW_LOS_TOOL_CAP: FOWToolService.StartVisualTools prefix installed (tool starts at the capped distance)");
         MelonLogger.Msg("FREEDOM_ARROW_LOS_TOOL_CAP installed; ground lines use the spotting cap (red = min(optics, cap), green = min(optics / stealth, cap))");
     }
+    // AttachRetry: a failed attach leaves the Harmony prefix unpatched (it is added after the attach); drop the hook object.
+    internal static void Undo(){try{if(hook?.IsHooked==true)hook.Detach();}catch{}hook=null;}
     static void Check(IntPtr klass,string name,int offset)
     {
         var field=IL2CPP.il2cpp_class_get_field_from_name(klass,name);
@@ -134,11 +136,12 @@ internal static unsafe class LosTooltipCap
         if(payload==IntPtr.Zero||!IL2CPP.il2cpp_class_is_valuetype(payload))throw new InvalidOperationException("TooltipFOWToolPayload missing");
         var f=IL2CPP.il2cpp_class_get_field_from_name(payload,"Optics");
         if(f==IntPtr.Zero||IL2CPP.il2cpp_field_get_offset(f)!=Optics+2*IntPtr.Size)throw new InvalidOperationException("TooltipFOWToolPayload.Optics offset");
-        copy=Marshal.AllocHGlobal(32);
+        if(copy==IntPtr.Zero)copy=Marshal.AllocHGlobal(32);   // kept across AttachRetry attempts
         hook=new NativeHook<HandleNative>(Marshal.ReadIntPtr(info),Marshal.GetFunctionPointerForDelegate(Callback));
         hook.Attach();
         MelonLogger.Msg("FREEDOM_ARROW_LOS_TOOLTIP_CAP installed: FOWTooltip.HandlePayload (native detour, LoS tool hover tooltip only); ground optics shown capped");
     }
+    internal static void Undo(){try{if(hook?.IsHooked==true)hook.Detach();}catch{}hook=null;}
     // Main thread (UI). No Unity calls or logging here; Report() logs.
     static void Thunk(IntPtr tooltip,IntPtr payload,IntPtr method)
     {
