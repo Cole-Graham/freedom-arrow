@@ -3,7 +3,7 @@
 Values read from ActualArrow-Full 1.2.2 (UserData/MLDatabaseMod/actual, 23 Nov 2026) and compared with vanilla 1.2.2.1 (REPORT.md). Existing rows
 are edited in place: no new rows, no id shifts.
 - Shared vanilla rows (every FA plane on them follows): fighter guns aim 0.1 s + IsLowAltDirectWeapon; M61 / GSh-6-23M rounds damage 1.25 -> 2.25;
-  fighter rounds low/high-alt range 700/500 -> 1000/1000 world (1400/1000 -> 2000/2000 m), LaunchMarginAngle 0 -> 7.5, SupplyCost -> 0;
+  fighter rounds low/high-alt range 700/500 -> 1000/1000 world (1400/1000 -> 2000/2000 m), LaunchMarginAngle 0 -> 7.5 (3.5 since 20 Dec, see AIR_A), SupplyCost -> 0;
   GSh-6-23M bursts 2-5 -> 8; light-jet GSh-23L aim 0.2 s; Su-25 and light-jet rounds SupplyCost -> 0; bomber tail guns aim 0.1 s, damage 2.6 -> 1.75;
   AC-130 aim 1.5 s, 40 mm 4 -> 8, 30 mm HEI-T 3 -> 6 / API 1.5 -> 1.95 with no spread, 30-shot bursts 0.5714286 s apart without pauses.
 - China rows by class: 30 mm cannons = GSh-30-1 (W241 / A90); "Type 23 cannon" = Yak-130 GSh-23L (W483 / A333); cannons that already fire A333
@@ -12,7 +12,9 @@ are edited in place: no new rows, no id shifts.
 FIGHTER_W = {'AimTimeMin': 0.1, 'AimTimeMax': 0.1, 'IsLowAltDirectWeapon': True}
 LIGHT_W = {'AimTimeMin': 0.2, 'AimTimeMax': 0.2, 'IsLowAltDirectWeapon': True}
 TAIL_W = {'AimTimeMin': 0.1, 'AimTimeMax': 0.1}
-AIR_A = {'LowAltRange': 1000.0, 'HighAltRange': 1000.0, 'LaunchMarginAngle': 7.5, 'SupplyCost': 0.0}
+# Lateralus 20 Dec 2026 12:1x PST (thread Lateralus3): "change it to 3.5 (4.0 effective)". ActualArrow's value is 7.5. The game adds
+# BattleSystemSettings.MAX_WEAPON_AIMING_IMPRECISION (0.5) to it (BattleSystemHelpers.GetAmmoLaunchMargin), so 3.5 = 4.0 degrees; vanilla 0 = 0.5.
+AIR_A = {'LowAltRange': 1000.0, 'HighAltRange': 1000.0, 'LaunchMarginAngle': 3.5, 'SupplyCost': 0.0}
 # id: (before, after) on the vanilla rows; before = vanilla 1.2.2.1, after = ActualArrow 1.2.2
 WEAPONS = {
     88: ({'AimTimeMin': 0.5, 'AimTimeMax': 0.5, 'IsLowAltDirectWeapon': False}, FIGHTER_W),                # M61 20mm
@@ -83,4 +85,8 @@ def apply(t, g, ok, rec):
     for i, ref in COPY_A.items():ok(all(A[i].get(k) == A[ref].get(k) for k in AMMO[ref][1]), ('China/preview round = class after', i))
     china = sorted({U[r['UnitId']]['HUDName'] for r in WA.values() if r and r['UnitId'] in planes and U[r['UnitId']].get('CountryId') == 4 and r['WeaponId'] in COPY_W})
     rec['plane_guns_aa_1125'] = {'weapons': len(WEAPONS) + len(COPY_W), 'rounds': len(AMMO) + len(COPY_A), 'china_planes': china}
+    # no plane gun round keeps ActualArrow's 7.5 (20 Dec)
+    wide = sorted(a for a in set(AMMO) | set(COPY_A) if A[a].get('LaunchMarginAngle') not in (0.0, 3.5))
+    ok(not wide, ('plane gun rounds with another launch margin', wide))
+    rec['plane_guns_aa_1125']['launch_margin'] = sorted(a for a in set(AMMO) | set(COPY_A) if A[a].get('LaunchMarginAngle') == 3.5)
     print('PLANE GUNS (ActualArrow 1.2.2)', rec['plane_guns_aa_1125'])
