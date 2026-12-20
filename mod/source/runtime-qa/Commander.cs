@@ -498,6 +498,7 @@ internal static class Commander
     static readonly Dictionary<int, (bool on, bool asked, bool stat)> radars = new();
     // plane fuel, 0..1 (FuelComponent CurrentFuel / MaxFuel; dev.19 test: the script fuel query GetUnitsFuel never fell, so no bot plane was ever
     // sent home for fuel and 14 ran dry in one match)
+    static int outOfRangeLogs;
     static readonly Dictionary<int, float> fuelRatio = new(); static bool fuelBroken; static int fuelLogs;
     static readonly Dictionary<int, float> cargoKg = new();   // cargo truck UID -> supply aboard (SupplyCargoComponent.CurrentWeight)
     static Il2CppDefaultEcs.EntitySet cargoSet; static bool cargoBroken;
@@ -528,12 +529,12 @@ internal static class Commander
             }
             var list = unitSet._entities; int n = Math.Min(unitSet.Count, list?.Length ?? 0);
             var planeUids = new HashSet<int>(); foreach (var bb in bots) foreach (var f in bb.Forces) if (f.Kind == Role.Air) foreach (var u in f.Units) planeUids.Add(u);
-            var uidOf = new Dictionary<long, int>(); var riders = new List<(int uid, long box)>();
+            var uidOf = new Dictionary<long, int>(); var entOf = new Dictionary<long, Il2CppDefaultEcs.Entity>(); var riders = new List<(int uid, long box)>();
             for (int i = 0; i < n; i++)
             {
                 var e = list[i]; if (!e.IsAlive || !e.Has<Il2CppBrokenArrow.MissionEditor.Components.EditorObjectDataComponent>()) continue;
                 int uid = NativeEcs.Field<Il2CppBrokenArrow.MissionEditor.Components.EditorObjectDataComponent, int>(e, "UID");
-                uidOf[System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e)] = uid;
+                long ek = System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e); uidOf[ek] = uid; entOf[ek] = e;
                 if (e.Has<Il2CppBrokenArrow.Client.Ecs.Transports.Components.LoadedComponent>())
                     riders.Add((uid, NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.Transports.Components.LoadedComponent, long>(e, "ContainerEntity")));
                 if (!fuelBroken && planeUids.Contains(uid) && e.Has<Il2CppBrokenArrow.Shared.Ecs.Components.FuelComponent>())
@@ -555,7 +556,7 @@ internal static class Commander
             foreach (var (uid, box) in riders) aboard[uid] = uidOf.TryGetValue(box, out var c) ? c : 0;
             // Who is aiming at a loaded transport (Lateralus 19 Dec: "The ideal safeguard would be if the bot can detect when a weapon is being
             // aimed, but only if the tank/atgm is in range"): an enemy weapon whose TargetComponent.Target is the transport, that can aim at it
-            // now (CanAim: in range, in its arc) and is aiming or has aimed (AimingComponent / AimedComponent). Any weapon (Lateralus 19 Dec:
+            // now (CanAim) and is aiming or has aimed (AimingComponent / AimedComponent), and whose unit is within the round's range (measured). Any weapon (Lateralus 19 Dec:
             // "it shouldn't just be tank guns/atgm, it should be for any weapon").
             var footInf = new HashSet<int>(); foreach (var bb in bots) foreach (var u in bb.Infantry) if (!aboard.ContainsKey(u)) footInf.Add(u);   // smoke: squads on foot too
             if (weaponSet != null && !aimBroken && (aboard.Count > 0 || footInf.Count > 0))
@@ -568,14 +569,22 @@ internal static class Commander
                     for (int i = 0; i < wn && carrierKey.Count > 0; i++)
                     {
                         var we = wl[i]; if (!we.IsAlive || !we.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.TargetComponent>()) continue;
-                        if (!carrierKey.TryGetValue(NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.TargetComponent, long>(we, "Target"), out int tu)) continue;
+                        long tk = NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.TargetComponent, long>(we, "Target");
+                        if (!carrierKey.TryGetValue(tk, out int tu)) continue;
                         if (!NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.TargetComponent, bool>(we, "CanAim")) continue;
                         if (!we.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AimingComponent>() && !we.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AimedComponent>()) continue;
                         var wc = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.WeaponComponent>(we);
-                        // a downed pilot's weapon does not count (units 322-327, as PilotKd; dev.19 test: bot 8 unloaded by the F/A-18 pilots and its squads stayed there)
-                        if (wc != null) { var su = wc.GetUnitEntity(); if (su.IsAlive && su.Has<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>()) { int sid = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su).UnitData?.Id ?? 0; if (sid >= 322 && sid <= 327) continue; } }
                         var am = wc?.SelectedAmmunition;   // any weapon counts (Lateralus 19 Dec)
-                        if (!aimedAt.ContainsKey(tu)) aimedAt[tu] = am?.Name ?? "weapon";
+                        // in range, measured (Lateralus 19 Dec, dev.19 test: "the pilots only have sub machine guns and there is no way those sub machine
+                        // guns were in range to fire. So the range check is not working"): CanAim and the aiming components alone do not prove range,
+                        // so the shooter unit must be within its selected round's ground range (table units = world units) of the target
+                        if (am == null || wc == null) continue;
+                        var su = wc.GetUnitEntity(); if (!su.IsAlive || !su.Has<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent>() || !entOf.TryGetValue(tk, out var te)) continue;
+                        float range = am.GroundRange > 0f ? am.GroundRange : Math.Max(am.LowAltRange, am.HighAltRange);
+                        float dist = Vector3.Distance(NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(su, "Position"),
+                            NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(te, "Position"));
+                        if (range <= 0f || dist > range) { if (outOfRangeLogs++ < 6) Log($"aim ignored: {am.Name} aiming at {tu} from {dist:0}, its range is {range:0}"); continue; }
+                        if (!aimedAt.ContainsKey(tu)) aimedAt[tu] = $"{am.Name} at {dist:0} of {range:0}";
                     }
                 }
                 catch (Exception e) { aimBroken = true; aimedAt.Clear(); Log("aim reader off (transports unload by distance and damage only): " + (e.InnerException ?? e).Message); }
