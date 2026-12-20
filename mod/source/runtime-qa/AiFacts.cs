@@ -58,6 +58,9 @@ internal static class AiFacts
     public static float HighRange(int unit) { Parse(); return highRange.GetValueOrDefault(unit); }
     public static float GroundRange(int unit) { Parse(); return groundRange.GetValueOrDefault(unit); }
     static readonly Dictionary<int, float> highRange = new(), groundRange = new();
+    // rounds fired by plane guns (WeaponAmmunitions rows of PlaneGun weapons)
+    public static bool GunRound(int ammo) { Parse(); return gunRounds.Contains(ammo); }
+    static readonly HashSet<int> gunRounds = new();
     public static bool StrongGun(int unit) { Parse(); return strongGun.Contains(unit); }
     public static bool Supply(int unit) { Parse(); return supply.Contains(unit); }
     // supply cargo a cargo vehicle carries (kg): HeavyLiftWeight of its mobility rows (unit propulsions and default options)
@@ -135,7 +138,7 @@ internal static class AiFacts
             var unitWeaponAmmo = new Dictionary<(int, int), List<(int ammo, int qty)>>();
             foreach (var r in Rows("WeaponAmmunitionsJson"))
             {
-                int u = I(r, "UnitId"), w = I(r, "WeaponId");
+                int u = I(r, "UnitId"), w = I(r, "WeaponId"); if (gun.Contains(w)) gunRounds.Add(I(r, "AmmunitionId"));
                 var key = (u, w); if (!unitWeaponAmmo.TryGetValue(key, out var wl)) unitWeaponAmmo[key] = wl = new(); wl.Add((I(r, "AmmunitionId"), Math.Max(1, I(r, "Quantity"))));
                 if (fixedTurrets.TryGetValue(u, out var ft) && !gun.Contains(w) && ammo.TryGetValue(I(r, "AmmunitionId"), out var fa) && (fa.target & GroundMask) != 0
                     && ft.Any(t => turretWeapons.TryGetValue(t, out var fws) && fws.Contains(w))) fixedGround.Add(u);

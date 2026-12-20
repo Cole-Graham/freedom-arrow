@@ -52,7 +52,7 @@ internal static class Commander
     const float BuyEvery = 3f, OrderEvery = 6f;
 
     sealed class Card { public Units U; public Role R; public int Cost; public Units T; public bool StaticRadar, Sead, Strike, Cover, Ground; public string Profile = ""; public List<(int mod, int opt)> Items; public string Loadout = ""; public int Swap; public bool AirMix; public int Spec; }
-    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Home, Stocked; public Vector3 Spot, Aim; public float Wiggle, ArtyNext, ArtyAmmoAt; public int Side, ArtyMoves; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public int Riding; public float FuelFull; }
+    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Home, Stocked; public Vector3 Spot, Aim; public float Wiggle, ArtyNext, ArtyAmmoAt; public int Side, ArtyMoves; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public int Riding; public float FuelFull, LastFuel = -1f, LastFuelAt, Burn, Speed; public Vector3 LastPos; public float LastPosAt; public bool AbOff; }
     sealed class Bot
     {
         public PlayerInfo P; public int Uid, TeamUid; public string Side = ""; public int Country; public string Deck = "";
@@ -496,13 +496,16 @@ internal static class Commander
     static Il2CppDefaultEcs.EntitySet unitSet; static IntPtr unitSetWorld; static bool stateBroken; static float stateAt = -9f; static int stateLogs;
     static readonly Dictionary<int, int> aboard = new();   // rider UID -> its vehicle's UID (0 = vehicle not found)
     static readonly Dictionary<int, (bool on, bool asked, bool stat)> radars = new();
+    // plane fuel, 0..1 (FuelComponent CurrentFuel / MaxFuel; dev.19 test: the script fuel query GetUnitsFuel never fell, so no bot plane was ever
+    // sent home for fuel and 14 ran dry in one match)
+    static readonly Dictionary<int, float> fuelRatio = new(); static bool fuelBroken; static int fuelLogs;
     static readonly Dictionary<int, float> cargoKg = new();   // cargo truck UID -> supply aboard (SupplyCargoComponent.CurrentWeight)
     static Il2CppDefaultEcs.EntitySet cargoSet; static bool cargoBroken;
     static Il2CppDefaultEcs.EntitySet weaponSet; static bool aimBroken; static readonly Dictionary<int, string> aimedAt = new();   // loaded transport UID -> the enemy unit aiming at it
     static void ReadState(bool force = false)
     {
         float now = Time.unscaledTime; if (stateBroken || (!force && now - stateAt < 1f)) return; stateAt = now;
-        aboard.Clear(); radars.Clear(); cargoKg.Clear(); aimedAt.Clear();
+        aboard.Clear(); radars.Clear(); cargoKg.Clear(); aimedAt.Clear(); fuelRatio.Clear();
         try
         {
             var world = Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext; if (world == null || world._isDisposed) return;
@@ -524,6 +527,7 @@ internal static class Commander
                 Log("unit state on: riders from LoadedComponent, radars from RadarAbilityComponent (Active, RequestedActive, IsStatic)");
             }
             var list = unitSet._entities; int n = Math.Min(unitSet.Count, list?.Length ?? 0);
+            var planeUids = new HashSet<int>(); foreach (var bb in bots) foreach (var f in bb.Forces) if (f.Kind == Role.Air) foreach (var u in f.Units) planeUids.Add(u);
             var uidOf = new Dictionary<long, int>(); var riders = new List<(int uid, long box)>();
             for (int i = 0; i < n; i++)
             {
@@ -532,6 +536,17 @@ internal static class Commander
                 uidOf[System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e)] = uid;
                 if (e.Has<Il2CppBrokenArrow.Client.Ecs.Transports.Components.LoadedComponent>())
                     riders.Add((uid, NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.Transports.Components.LoadedComponent, long>(e, "ContainerEntity")));
+                if (!fuelBroken && planeUids.Contains(uid) && e.Has<Il2CppBrokenArrow.Shared.Ecs.Components.FuelComponent>())
+                {
+                    try
+                    {
+                        var fc = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.FuelComponent>(e);
+                        float max = fc.MaxFuel, cur = fc.CurrentFuel; bool inf = fc.InfiniteFuel.Value;
+                        if (!inf && max > 0f) fuelRatio[uid] = Mathf.Clamp01(cur / max);
+                        if (fuelLogs++ < 6) Log($"fuel reader: plane {uid} {cur:0.##} of {max:0.##} (ratio field {fc.RatioCurrent:0.##}){(inf ? ", infinite" : "")}");
+                    }
+                    catch (Exception fe) { fuelBroken = true; Log("fuel reader off (planes return on ammo only): " + (fe.InnerException ?? fe).Message); }
+                }
                 if (e.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Components.RadarAbilityComponent>())
                     radars[uid] = (NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Components.RadarAbilityComponent, bool>(e, "<Active>k__BackingField"),
                         NativeEcs.Field<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Components.RadarAbilityComponent, bool>(e, "RequestedActive"),
@@ -959,15 +974,21 @@ internal static class Commander
         // Supply depot (Lateralus 19 Dec: "It should park LR-SAM on top of supply caches", "it should just drop the supply somewhere for the
         // artillery/anti-air and then be sold", then "bots should pro-actively buy supply and drop closed behind the front line, so they have
         // somewhere to repair units. Ideally they should drop it in forest cover or behind buildings"): one depot 500 (1 km on the card, which
-        // shows world distances doubled) behind the front task force's zone, toward the spawn (at most half way back), put in the nearest forest
-        // within 150, else 20 on the spawn side of the nearest building; it moves only when that point has shifted by more than 500. Trucks drop their supply there, damaged units go there
-        // to repair (Retreats). Artillery and AA do not park on it (Support below).
-        var fp = front.transform.position; var toSpawn = b.Spawn - fp; toSpawn.y = 0f;
+        // shows world distances doubled) behind the front line (FrontLine), toward the spawn, at least 500 from every detected enemy group, put in
+        // the nearest forest within 150, else 20 on the spawn side of the nearest building. It moves when that point shifts by more than 500 or an
+        // enemy group comes within 400 of it. Trucks drop their supply there, damaged units go there to repair (Retreats). Artillery and AA do
+        // not park on it (Support below).
+        // dev.19 test (Lateralus: "I see supply driving right into the enemy"): the depot was 500 behind the zone the oldest ground group was
+        // sent to, often an enemy-held zone; at 19:47 bots 3 and 4 both put theirs behind Foxtrot with no zone held.
+        var fp = FrontLine(b, zones, front.transform.position, out float frontShare); var toSpawn = b.Spawn - fp; toSpawn.y = 0f;
+        var enemyAt = EnemyGroups(b);
         var depotWant = fp + toSpawn.normalized * Math.Min(500f, toSpawn.magnitude * 0.5f);
-        if (!b.DepotSet || Vector3.Distance(depotWant, b.DepotAim) > 500f)
+        for (int k = 0; k < 8 && enemyAt.Any(g => Vector3.Distance(g, depotWant) < 500f); k++) depotWant += toSpawn.normalized * Math.Min(250f, Vector3.Distance(depotWant, b.Spawn) * 0.5f);
+        bool threatened = b.DepotSet && enemyAt.Any(g => Vector3.Distance(g, b.Depot) < 400f);
+        if (!b.DepotSet || threatened || Vector3.Distance(depotWant, b.DepotAim) > 500f)
         {
             b.DepotAim = depotWant; b.Depot = DepotSpot(depotWant, b.Spawn, out string where); b.DepotSet = true; b.DepotKg = 0f;
-            if (supplyLogs++ < 12) Log($"bot {b.Uid}: supply depot at {b.Depot:F0} ({where}), {Vector3.Distance(b.Depot, fp):0} behind zone {front.Data?.HUDText}");
+            if (supplyLogs++ < 16) Log($"bot {b.Uid}: supply depot at {b.Depot:F0} ({where}), {Vector3.Distance(b.Depot, fp):0} behind the front line ({frontShare:P0} of the way to the enemy spawn){(threatened ? "; moved: enemy near the old one" : "")}");
         }
         SupplyRun(bus, b, b.Depot, now);
         Retreats(bus, b, now);
@@ -994,7 +1015,7 @@ internal static class Commander
                 continue;
             }
             tf.Aim = want; tf.Spot = ClearOfTall(want, out int tries); tf.OrderedAt = now; tf.Home = false; tf.Stocked = false;   // Home: static radars switched on after this move
-            if (parkLogs++ < 12) Log($"bot {b.Uid}: {tf.Kind} group ({tf.Units.Count}) parks {Vector3.Distance(fp, tf.Spot):0} behind zone {front.Data?.HUDText} (range {range:0}, {tf.Wiggle:P0}){(tries < 0 ? ", no spot clear of tall buildings" : tries > 0 ? ", moved clear of tall buildings" : "")}");
+            if (parkLogs++ < 12) Log($"bot {b.Uid}: {tf.Kind} group ({tf.Units.Count}) parks {Vector3.Distance(fp, tf.Spot):0} behind the front line (range {range:0}, {tf.Wiggle:P0}){(tries < 0 ? ", no spot clear of tall buildings" : tries > 0 ? ", moved clear of tall buildings" : "")}");
             Radar(bus, b, tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList(), false);
             var mv = new MoveComplexData { TargetVector = tf.Spot + new Vector3(rng.Next(-40, 40), 0, rng.Next(-40, 40)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Defensive,
                 TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 60f, LimitSpeed = false, UnitList = Ints(tf.Units), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9100 };
@@ -1002,6 +1023,23 @@ internal static class Commander
         }
     }
     static int parkLogs;
+    // The front line (Lateralus 19 Dec: "Can you tell me how the 'frontline' is being defined by the game?" The game has none: no front-line
+    // type, field or system exists in its code; zones only have an owner). The commander's own: on the line from the bot's spawn to the enemy
+    // spawn, as far forward as the furthest zone its team holds (25 % of the way while it holds none), but never closer than 300 to the
+    // nearest detected enemy group; kept between 10 % and 60 % of the way. Sideways it follows the zone of the bot's front task force.
+    static Vector3 FrontLine(Bot b, ObjectiveZoneScript[] zones, Vector3 sideRef, out float share)
+    {
+        share = 0f; var axis = b.EnemySpawn - b.Spawn; axis.y = 0f; float len = axis.magnitude;
+        if (len < 100f) return sideRef;
+        var dir = axis / len; var side = new Vector3(-dir.z, 0f, dir.x);
+        float T(Vector3 v) => Vector3.Dot(v - b.Spawn, dir);
+        float t = 0.25f * len; bool held = false;
+        foreach (var z in zones) if (z != null && z.Data != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid) { float zt = T(z.transform.position); t = held ? Math.Max(t, zt) : zt; held = true; }
+        foreach (var g in EnemyGroups(b)) t = Math.Min(t, T(g) - 300f);
+        t = Mathf.Clamp(t, 0.1f * len, 0.6f * len); share = t / len;
+        float s = Vector3.Dot(sideRef - b.Spawn, side);
+        var at = b.Spawn + dir * t + side * s; at.y = sideRef.y; return at;
+    }
     // Artillery (Lateralus 19 Dec: "of course artillery should be on a completely different rule, just make it follow the vanilla rules for
     // artillery"). The vanilla Skirmish scripts run each bot's artillery as one group (A#ARTY, the same block on every vanilla Skirmish map; read
     // from Kadaga_Skirmish): it drives to a random first-line lane point on its own side (L1/R1 tags, 21-38 % of the way from its spawn to the
@@ -1350,10 +1388,8 @@ internal static class Commander
                 }
                 continue;
             }
-            float fuel = -1f; bool spent = false; string why = "";
-            try { fuel = bus.Gameplay.GetUnitsFuel.Invoke(ids).Item1; } catch { }
-            if (fuel > 0f && tf.FuelFull <= 0f) tf.FuelFull = fuel;
-            bool lowFuel = now - tf.StageAt >= 90f && fuel >= 0f && tf.FuelFull > 0f && fuel < 0.3f * tf.FuelFull;
+            bool spent = false; string why = "";
+            bool lowFuel = PlaneFuel(bus, b, tf, now, out float fuel, out string fuelWhy);
             try
             {
                 if (tf.Units.Any(b.GunPlanes.Contains))
@@ -1366,8 +1402,9 @@ internal static class Commander
             }
             catch (Exception e) { Err("plane ammo", e); }
             if (!lowFuel && !spent) continue;
-            why = lowFuel ? $"fuel {fuel:0.##} of {tf.FuelFull:0.##}" : tf.Units.Any(b.GunPlanes.Contains) ? "all ammo used" : "bombs and missiles used";
+            why = lowFuel ? fuelWhy : tf.Units.Any(b.GunPlanes.Contains) ? "all ammo used" : "bombs and missiles used";
             tf.Home = true; tf.Stage = 0; tf.OrderedAt = now;
+            Afterburner(bus, tf, false);   // home on normal thrust (Lateralus 19 Dec: "they doesn't turn afterburner off when its low on fuel")
             bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = ids, GroupName = "", BackToBase = true, Blocking = false, Queue = false });
             if (saleLogs++ < 20) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] back to base and sold ({why})");
         }
@@ -1378,9 +1415,42 @@ internal static class Commander
             tf.OrderedAt = now; var ids = Ints(tf.Units);
             bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = front, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
                 TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 200f, LimitSpeed = false, UnitList = ids, AggressiveRadius = new AggressiveRadiusData(3000, 0, 0), NodeID = -9103 });
-            try { bus.Gameplay.UnitAbility.Invoke(ids, 0, "", NodeAbilityEnum.Afterburner, true, true); } catch (Exception e) { Err("afterburner", e); }
-            if (airLogs++ < 6) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) -> patrol over the defended zone (3 km, afterburner)");
+            Afterburner(bus, tf, !tf.AbOff);   // afterburner only while the tank is over half full
+            if (airLogs++ < 6) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) -> patrol over the defended zone (3 km{(tf.AbOff ? "" : ", afterburner")})");
         }
+    }
+    // Plane fuel (Lateralus 19 Dec, dev.19 test: "bots are losing planes because they doesn't turn afterburner off when its low on fuel", "bots
+    // don't seem to take into account fuel at all, and just let their planes run out of fuel and die"). Fuel = the lowest tank of the group
+    // (FuelComponent, ReadState). The burn rate (share of the tank per second) and the speed are measured between passes. The group goes home
+    // when what is left would last less than 1.5 x the flight to its nearest plane spawn + 20 s, or under 15 % in any case (35 % until a burn
+    // rate is known). The afterburner is switched off once the tank is half empty and stays off.
+    static int fuelRuleLogs;
+    static bool PlaneFuel(EcsEventBus bus, Bot b, TaskForce tf, float now, out float fuel, out string why)
+    {
+        fuel = -1f; why = "";
+        foreach (var u in tf.Units) if (fuelRatio.TryGetValue(u, out var r) && (fuel < 0f || r < fuel)) fuel = r;
+        if (fuel < 0f) return false;
+        Vector3 p = Vector3.zero; try { p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(tf.Units), true); } catch { }
+        if (tf.LastFuel >= 0f && now - tf.LastFuelAt >= 3f)
+        {
+            float rate = (tf.LastFuel - fuel) / (now - tf.LastFuelAt);
+            if (rate > 0f) tf.Burn = tf.Burn > 0f ? tf.Burn * 0.6f + rate * 0.4f : rate;
+            if (p != Vector3.zero && tf.LastPos != Vector3.zero) { float v = Vector3.Distance(p, tf.LastPos) / (now - tf.LastPosAt); if (v > 5f) tf.Speed = tf.Speed > 0f ? tf.Speed * 0.6f + v * 0.4f : v; }
+            tf.LastFuel = fuel; tf.LastFuelAt = now; tf.LastPos = p; tf.LastPosAt = now;
+        }
+        else if (tf.LastFuel < 0f) { tf.LastFuel = fuel; tf.LastFuelAt = now; tf.LastPos = p; tf.LastPosAt = now; }
+        if (fuel <= 0.5f && !tf.AbOff) { tf.AbOff = true; Afterburner(bus, tf, false); if (fuelRuleLogs++ < 12) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] fuel {fuel:P0}: afterburner off"); }
+        var home = b.PlaneSpawns.Count > 0 ? b.PlaneSpawns.OrderBy(s => Vector3.Distance(s.pos, p)).First().pos : b.Spawn;
+        float dist = p == Vector3.zero ? 0f : Vector3.Distance(new Vector3(p.x, 0, p.z), new Vector3(home.x, 0, home.z));
+        float speed = tf.Speed > 0f ? tf.Speed : 150f, flight = dist / speed;
+        float need = tf.Burn > 0f ? tf.Burn * (1.5f * flight + 20f) : 0.35f;
+        if (fuel > Math.Max(0.15f, need)) return false;
+        why = $"fuel {fuel:P0}, {dist:0} from its plane spawn (~{flight:0} s at {speed:0}/s), burn {tf.Burn * 100f:0.##} %/s";
+        return true;
+    }
+    static void Afterburner(EcsEventBus bus, TaskForce tf, bool on)
+    {
+        try { bus.Gameplay.UnitAbility.Invoke(Ints(tf.Units), 0, "", NodeAbilityEnum.Afterburner, on, true); } catch (Exception e) { Err("afterburner", e); }
     }
     // Counter-battery, vanilla Skirmish style (onDetectAAS -> PrecisionStrike by the slot's counter-battery air group, afterburner, one at a
     // time; 440 of each over the 22 Skirmish maps). The engine's counter-battery spots (AiTargetDetectionSystem.CBTargets*, the shooters'
@@ -1401,7 +1471,7 @@ internal static class Commander
             b.LastCounterBattery = now; tf.OrderedAt = now; var ids = Ints(tf.Units);
             bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = fresh.Position, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
                 TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 25f, LimitSpeed = false, UnitList = ids, AggressiveRadius = new AggressiveRadiusData(800, 0, 0), NodeID = -9104 });
-            try { bus.Gameplay.UnitAbility.Invoke(ids, 0, "", NodeAbilityEnum.Afterburner, true, true); } catch { }
+            Afterburner(bus, tf, !tf.AbOff);
             if (cbLogs++ < 6) Log($"bot {b.Uid}: counter-battery: {tf.Units.Count} plane(s) -> enemy artillery at {fresh.Position} (last shot {fresh.TimeSinceLastShot:0.0} s ago)");
         }
         catch (Exception e) { Err("counter-battery", e); }
