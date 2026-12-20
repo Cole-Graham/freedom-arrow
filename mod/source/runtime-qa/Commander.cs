@@ -1686,9 +1686,11 @@ internal static class Commander
                 try { var am = bus.Gameplay.GetUnitsAmmo.Invoke(ids, new AmmoFilterData { Type = NodeAmmoType.Bomb | NodeAmmoType.LaserGuided | NodeAmmoType.CruiseMissile | NodeAmmoType.BallisticMissile | NodeAmmoType.GuidedMissile, SpecificAmmoNameFilter = "" }); if (!am.InfiniteAmmo && am.AmmoCount <= 0) ground = false; } catch { }
             bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = front, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
                 TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 200f, LimitSpeed = false, UnitList = ids,
-                AggressiveRadius = tf.Units.Any(b.SeadPlanes.Contains) ? new AggressiveRadiusData(0, 0, 0) : new AggressiveRadiusData(ground ? 8000 : 0, air ? 8000 : 0, air ? 8000 : 0), NodeID = -9103 });
+                // SEAD groups: no ground radius (their anti-radar missiles fire by themselves, as vanilla A#AirSEAD 0:0:0), but the air radius when they carry
+                // air-to-air missiles (dev.21 test: a HARM + AMRAAM F-15 circled over Bravo while enemy fighters circled it, with radius 0 it never engaged)
+                AggressiveRadius = tf.Units.Any(b.SeadPlanes.Contains) ? new AggressiveRadiusData(0, air ? 8000 : 0, air ? 8000 : 0) : new AggressiveRadiusData(ground ? 8000 : 0, air ? 8000 : 0, air ? 8000 : 0), NodeID = -9103 });
             Afterburner(bus, tf, !tf.AbOff);   // afterburner only while the tank is over half full
-            if (airLogs++ < 10) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) -> patrol over the defended zone (engage radius{(tf.Units.Any(b.SeadPlanes.Contains) ? " none (SEAD)" : $": ground {(ground ? "8000" : "0")}, air {(air ? "8000" : "0")}")}{(tf.AbOff ? "" : ", afterburner")})");
+            if (airLogs++ < 10) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) -> patrol over the defended zone (engage radius: ground {(ground && !tf.Units.Any(b.SeadPlanes.Contains) ? "8000" : "0")}, air {(air ? "8000" : "0")}{(tf.Units.Any(b.SeadPlanes.Contains) ? ", SEAD" : "")}{(tf.AbOff ? "" : ", afterburner")})");
         }
     }
     // Bombing runs (Lateralus 19 Dec, dev.19 test: a bot Su-34 with 30 FAB-250 and 4 ODAB-500 "never dropped the bombs and just kept flying
@@ -1804,9 +1806,8 @@ internal static class Commander
                          ?? zones.Where(x => x != null && x.Data != null && x.CapturedBy == null).OrderBy(x => Vector3.Distance(x.transform.position, front)).FirstOrDefault();
                     if (z == null) continue;
                     tf.Zone = z.Data.UID; tf.Stage = 1; tf.StageAt = now;
-                    var at = z.transform.position + new Vector3(rng.Next(-100, 100), 0, rng.Next(-100, 100));
-                    bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
-                        TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 60f, LimitSpeed = false, UnitList = Ints(tf.Riders), AggressiveRadius = new AggressiveRadiusData(400, 0, 0), NodeID = -9105 });
+                    var at = z.transform.position + new Vector3(rng.Next(-100, 100), 0, rng.Next(-100, 100)); tf.Spot = at;
+                    FlyAssault(bus, tf, at);
                     if (aaLogs++ < 6) Log($"bot {b.Uid}: air assault: {tf.Riders.Count} infantry in {tf.Units.Count} helicopter(s) -> zone {z.Data.HUDText}");
                     continue;
                 }
@@ -1820,16 +1821,36 @@ internal static class Commander
                     bus.Commands.CaptureObjective.Invoke(new CaptureZoneData { ObjectiveZoneUID = tf.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, UnitList = Ints(tf.Riders), AggressiveRadius = new AggressiveRadiusData(400, 400, 0) });
                     tf.Riders.Clear(); SellOrSupply(bus, b, tf, "riders landed", now);
                 }
-                else if (tf.Stage == 1 && now - tf.StageAt > 120f)
+                else if (tf.Stage >= 1)
                 {
-                    tf.Stage = 2; tf.StageAt = now;
-                    bus.Commands.UnloadCommand.Invoke(new UnloadCommandData { UnitsList = heli, Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });   // the game writes the unloaded units into this list: null threw (dev.17)
-                    if (aaLogs++ < 8) Log($"bot {b.Uid}: air assault: riders still aboard after 120 s, unload ordered");
+                    // dev.21 test (Lateralus: "a bot bought an Osprey full of infantry and it was just sitting at spawn forever"; squads "without
+                    // transports" at the spawn): the fly order went to the riders only, never to the helicopter, so it stayed at the spawn and the
+                    // 120 s fallback unloaded the squads there. Now the helicopter flies with them (FlyAssault) and the unload is ordered only within
+                    // 300 of the drop point; a helicopter not there after 90 s gets the fly order again
+                    Vector3 hp = Vector3.zero; try { hp = bus.Gameplay.GetUnitListPosition.Invoke(heli, true); } catch { }
+                    float dist = hp == Vector3.zero ? float.MaxValue : Vector3.Distance(new Vector3(hp.x, 0, hp.z), new Vector3(tf.Spot.x, 0, tf.Spot.z));
+                    if (dist < 300f && (tf.Stage == 1 || now - tf.StageAt > 30f))
+                    {
+                        tf.Stage = 2; tf.StageAt = now;
+                        bus.Commands.UnloadCommand.Invoke(new UnloadCommandData { UnitsList = heli, Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });   // the game writes the unloaded units into this list: null threw (dev.17)
+                        if (aaLogs++ < 8) Log($"bot {b.Uid}: air assault: at the drop point ({dist:0} away), unload ordered");
+                    }
+                    else if (dist >= 300f && now - tf.StageAt > 90f)
+                    {
+                        tf.Stage = 1; tf.StageAt = now; FlyAssault(bus, tf, tf.Spot);
+                        if (aaLogs++ < 8) Log($"bot {b.Uid}: air assault: helicopter still {dist:0} from the drop point after 90 s, fly order again");
+                    }
                 }
-                else if (tf.Stage == 2 && now - tf.StageAt > 60f) { tf.Stage = 1; tf.StageAt = now; tf.Stage = 0; }   // try the move again
             }
             catch (Exception e) { Err("air assault", e); }
         }
+    }
+    // helicopter and riders in one move (vanilla A#AirAssault moves the helicopter group with its cargo group), riders stay aboard
+    static void FlyAssault(EcsEventBus bus, TaskForce tf, Vector3 at)
+    {
+        var units = new List<int>(tf.Units); units.AddRange(tf.Riders.Where(r => !units.Contains(r)));
+        bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate,
+            TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 60f, LimitSpeed = false, UnitList = Ints(units), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9105 });
     }
     // an air-assault helicopter that still carries supply (0.1 kg or more) is not sold yet: it joins the supply run (depot, drop, then sold)
     static void SellOrSupply(EcsEventBus bus, Bot b, TaskForce tf, string why, float now)
