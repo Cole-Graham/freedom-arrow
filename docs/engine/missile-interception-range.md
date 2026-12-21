@@ -109,4 +109,4 @@ divide 5 (4.0 damage: 2 hits per missile, 7 rounds = 28 damage but 3 missiles). 
 - 2026-12-01 10:4x PST (America/Los_Angeles) — Section 6: missile lead read from code (type 110 = 0.64 lead, 120 = 1.0, speed ramp 0.4–0.9); all AA rounds are 110 (Lateralus asked).
 
 - 2026-12-01 11:1x PST (America/Los_Angeles) — Section 6: guidance heading = constant bearing with current speed, no time-to-go (corrects the time-to-go assumption in the 1 Dec sweep illustration).
-- 2026-12-20 23:2x PST (America/Los_Angeles) — Added section 7: the fire decision against a missile (intercept time against time to impact, straight-line prediction) and the measured Dark Eagle cut-off (Lateralus asked).
+- 2026-12-20 22:55 PST (America/Los_Angeles) — Added section 7: the fire decision against a missile (intercept time against time to impact, straight-line prediction) and the measured Dark Eagle cut-off (Lateralus asked).
