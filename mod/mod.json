@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.15-dev.25",
+  "version": "0.9.15-dev.26",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.15-dev.25: 0.9.15-dev.24 plus the 40/60 lead ramp of long-range SAMs against hypersonics, Acceleration and Burn Time on cruise and ballistic missile cards, and ROC Tien Kung III changes; ROC and dev-only units (dev only). Needs Freedom Arrow — Models and Music 0.2.182.",
+  "description": "Freedom Arrow 0.9.15-dev.26: 0.9.15-dev.25 plus DF-17 and Dark Eagle burn time 6 s, China vehicle weapon and transport fixes, missile picture fixes, the vs AI bot restart fix and J-36 fuel; ROC and dev-only units (dev only). Needs Freedom Arrow — Models and Music 0.2.182.",
   "repo": "Cole-Graham/freedom-arrow"
 }
