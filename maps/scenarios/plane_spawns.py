@@ -78,11 +78,6 @@ LAYOUTS = {
         35: (1, 8447.421875, -1760.987915, -36.421823),
         40: (7, 972.034302, 11000.0, 156.016028),
     }),
-    # Osama's 3v3 (20 Dec 2026), by the same rule: 2,000 behind the whole-terrain play area, equal approach, crossings kept; turns 9.6 / 9.9 degrees.
-    'chernyakhovsky_3v3': (9000, 6000, 2086, {
-        35: (1, -1454.162488, 7373.102858, 135.804747),
-        36: (7, 11000.0, 748.204464, -73.490528),
-    }),
     'airport_4v4': (9000, 9000, 2021, {
         24: (1, 9455.338867, -1947.476929, -15.502147),
         25: (4, -1837.522339, 9789.62793, 112.998764),
@@ -102,7 +97,11 @@ LAYOUTS = {
 }
 
 # Plane spawns kept as authored (Lateralus 20 Dec 2026, thread 1580640410185764885: "Don't touch the air spawns for this one").
-AS_AUTHORED = {'kronstadt_4v4'}
+# Osama's own 3v3 (20 Dec 2026 21:3x PST, thread 1567745029781454889: "why were the air spawns moved so far back on my cherny map?"): his two
+# plane spawns stay where he put them, inside the terrain. The matched lanes of 1092993a (2,000 outside the terrain: spawn 35 moved 3,070,
+# spawn 36 moved 2,170) were not asked for. To match them again: work/cherny-3v3-1220/tools/planes.py gives 2086 /
+# 35: (1, -1454.162488, 7373.102858, 135.804747), 36: (7, 11000.0, 748.204464, -73.490528).
+AS_AUTHORED = {'kronstadt_4v4', 'chernyakhovsky_3v3'}
 
 
 def apply(layout, head, objects):
