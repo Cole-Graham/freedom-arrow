@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.15-dev.22",
+  "version": "0.9.15-dev.23",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.15-dev.22: 0.9.15-dev.21 plus the FA music and voice line volume fix, [3v3] Chernyakhovsky, the TEST Object 195 native model, 14 ROC models rebuilt natively and vs AI Commander fixes; ROC and TEST units (dev only). Needs Freedom Arrow — Models and Music 0.2.181.",
+  "description": "Freedom Arrow 0.9.15-dev.23: 0.9.15-dev.22 plus the LR SAM shot log, Arsenal textures within 7x vanilla and crunched, [4v4] Kronstadt, the Player vs. AI card, ROC changes and vs AI Commander fixes; ROC and dev-only units (dev only). Needs Freedom Arrow — Models and Music 0.2.182.",
   "repo": "Cole-Graham/freedom-arrow"
 }
