@@ -7,6 +7,12 @@ from pathlib import Path
 from PIL import Image
 ICONS = Path(__file__).resolve().parents[3] / 'mod/source/runtime-qa/icons'
 SKIP = {'FA_PLA_OPT_MIRROR'}   # a paint-coating option picture, not a weapon
+# Pictures ChinaUi does not prepare (not infantry): the files carry the facing (Osama 20 Dec 2026, J-36 PL-17 / PL-21 screenshot).
+# The weapon list mirrors both states, so both files face left. The loadout button does not mirror a custom picture, so both face right.
+# Values: the first 16 hexadecimal characters of the SHA-256 of each alpha channel (fill, outline). Look at both states before changing one.
+LIST_LEFT = {'FA_PLA_PL17': ('27c324c6d1d1f642', '58423a3e157937b1'), 'FA_PLA_PL21': ('3accfa9e84caf3a1', 'b96b55557886c705'),
+             'FA_PLA_HJ10': ('b431d84d0d51dfd8', '6da84740709c1652')}
+LOADOUT_RIGHT = {'FA_PLA_LOADOUT_PL17': ('d882445efb07d4a6', '965fe5a19ae651da')}
 
 def _mask(im):
     a = im.getchannel('A').point(lambda v: 255 if v > 128 else 0)
@@ -50,6 +56,7 @@ def check(t, ok):
         mod = t['ModificationsJson'].get(option['ModificationId']) or {}
         if mod.get('UnitId') in units or option.get('ReplaceUnitId') in units:
             ok(option['OptionPicture'] == LOADOUT, ('unreviewed infantry loadout', option['Id']))
+    ok(not options.intersection(LIST_LEFT) and not hud.intersection(LOADOUT_RIGHT), 'weapon-list pictures on weapons only, loadout pictures on options only')
     used = sorted(a for a in hud | options if isinstance(a, str) and a.startswith('FA_') and a not in (SKIP | {LOADOUT}))
     for a in used:
         f, o = ICONS / f'{a}.png', ICONS / f'{a}_OUTLINE.png'
@@ -62,7 +69,12 @@ def check(t, ok):
             ok(shapes == reviewed[a], f'{a}: shape changed. Check both states facing right before updating InfantryIcons.txt')
         px = [p for p in fi.getdata() if p[3] > 200]
         ok(px and sum(p[0] + p[1] + p[2] for p in px) / (3 * len(px)) > 220, f'weapon icon {a}: fill is a solid pale silhouette')
+        same = {**LIST_LEFT, **LOADOUT_RIGHT}.get(a)
+        if same:
+            shapes = tuple(hashlib.sha256(im.getchannel('A').tobytes()).hexdigest()[:16] for im in (fi, oi))
+            ok(shapes == same, f'{a}: shape changed. Check both states (weapon list: both left; loadout: both right) before updating the value')
         if fi.size == oi.size:
             fm, _ = _mask(fi); om, omf = _mask(oi)
-            ok(_iou(fm, omf) > _iou(fm, om), f'weapon icon {a}: fill and outline face opposite ways (fill muzzle right, outline left)')
+            if same: ok(_iou(fm, om) > _iou(fm, omf), f'weapon icon {a}: fill and outline face the same way')
+            else: ok(_iou(fm, omf) > _iou(fm, om), f'weapon icon {a}: fill and outline face opposite ways (fill muzzle right, outline left)')
     return used

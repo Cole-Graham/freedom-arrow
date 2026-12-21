@@ -22,7 +22,20 @@ Keep FA infantry source fills solid pale and facing right. Keep their outlines f
 - The 10 Dec conversion of the other 29 FA weapon icons: `tools/icons-src/fix_weapon_icons_1210.py` (solid fill from the old fill's alpha,
   fill mirrored to muzzle right, both padded to 936x360). FA_US_WP_SPEAR_SHORTY renamed FA_PLA_WP_SPEAR_SHORTY: the old name never loaded.
 
+## Aircraft and vehicle weapon pictures (not infantry)
+
+**Short answer:** `ChinaUi` prepares only the infantry pairs in `InfantryIcons.txt`. For every other FA picture the files carry the facing. A weapon-list picture has both files nose-left, because the list mirrors both states. A loadout picture has both files nose-right, because the loadout button does not mirror a custom picture. One address cannot serve both lists.
+
+---
+**Details (Osama 20 Dec 2026, J-36 Arsenal screenshot: "PL-21 and PL-17 are poiting the wrong way in their icons and even loadout icons")**
+- Before: `FA_PLA_PL17`, `FA_PLA_PL21` and `FA_PLA_HJ10` had the fill nose-right and the outline nose-left. The weapon list showed the fill (weapon on) nose-left. The loadout list showed the outline (option not selected) nose-left.
+- Now: those three addresses are weapon-list pictures with both files nose-left. `FA_PLA_LOADOUT_PL17` is the loadout picture, both files nose-right; three options use it (J-36 Mixed CAP and Heavy CAP, J-10C Light CAP; `tools/pla-specs/osama_pl_icons_1220.py`).
+- `weapon_icons_1210.py` pins both groups (`LIST_LEFT`, `LOADOUT_RIGHT`) by alpha hash and checks that a weapon-list picture is on no option and a loadout picture on no weapon.
+- Not changed: `FA_PLA_WP_LSDW_DAZZLER` as the LSDW option picture has the old pair, so its outline faces left in the loadout list.
+- Basis: the 20 Dec screenshot and the prefab reading above. The corrected files have not been seen in a game.
+
 ## Document change log
 - 2026-12-10 15:5x PST (America/Los_Angeles) — First version (format, facing, FA_PLA_ registration).
 - 2026-12-10 16:2x PST (America/Los_Angeles) — Corrected facing (fill as drawn, outline mirrored), solid white fill requirement, build check, Spear Shorty rename (Lateralus).
 - 2026-12-14 17:54:38 PST (America/Los_Angeles) — Corrected the December 10 explanation of the two lists and documented the custom infantry sprite checks.
+- 2026-12-20 21:4x PST (America/Los_Angeles) — Added the rule for non-infantry pictures and the PL-17 / PL-21 / HJ-10 fix (Osama).

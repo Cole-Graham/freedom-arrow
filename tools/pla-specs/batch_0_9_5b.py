@@ -1565,6 +1565,9 @@ for _aid, _label, _uid, _burn in (
 # ---------- ZBD-251: 40 mm gun first on its turret, HJ-16 2, ABZ-13 3, as vanilla IFVs (Osama 20 Dec 20:5x: "the zbd-251 won't shoot its
 # autocannon if the HE atgm is being fired"). See osama_zbd251_priority_1220.py.
 import osama_zbd251_priority_1220;print('ZBD-251 PRIORITY 1220',json.dumps(osama_zbd251_priority_1220.apply(t,g,ok,rec)))
+# ---------- PL-17 / PL-21 / HJ-10 pictures face right in the weapon list and the loadout list (Osama 20 Dec 21:3x: "PL-21 and PL-17 are
+# poiting the wrong way in their icons and even loadout icons"). Files + a loadout address; see osama_pl_icons_1220.py.
+import osama_pl_icons_1220;print('PL ICONS 1220',json.dumps(osama_pl_icons_1220.apply(t,g,ok,rec)))
 # ---------- ZTQ-15: 40 mm AGL before the 12.7 mm HMG on the shared turret part (Osama 20 Dec 21:2x: "if we priority swap the hmg and agl it
 # should let us shoot the agl"). See osama_ztq15_agl_priority_1220.py.
 import osama_ztq15_agl_priority_1220;print('ZTQ-15 AGL PRIORITY 1220',json.dumps(osama_ztq15_agl_priority_1220.apply(t,g,ok,rec)))
