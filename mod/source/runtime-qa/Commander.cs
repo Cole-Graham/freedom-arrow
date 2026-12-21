@@ -100,10 +100,18 @@ internal static class Commander
     {
         try
         {
-            if (sc == null || sc.Pointer == IntPtr.Zero || !sc.Loaded)
+            // Osama 20 Dec 2026 (thread 1567745029781454889, dev.24: "the AI on the cherny map are bugged", the second Player vs. AI match of one
+            // game session): ScenarioController.Unload sets _unloaded and leaves Loaded true (GameAssembly 1.5.0, RVA 0x7DFE90), so the
+            // battle's controller looked loaded for ever. The commander never went off after a battle (it kept ticking the dead bots in the
+            // menu: "bot 8: Object reference not set") and never started for the next battle. An unloaded controller is no battle.
+            if (sc == null || sc.Pointer == IntPtr.Zero || !sc.Loaded || sc._unloaded)
             {
                 GameServices.TryGetService<ScenarioController>(out var s, false);
-                if (s == null || !s.Loaded) { if (active) Log("battle over: commander off"); sc = null; active = false; return; }
+                if (s == null || !s.Loaded || s._unloaded)
+                {
+                    if (active || sc != null) Log("battle over: commander off");
+                    sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
+                }
                 if (s.Pointer == scPtr) return;
                 sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear();
                 string map = sc.ScenarioData?.FileName ?? "";
