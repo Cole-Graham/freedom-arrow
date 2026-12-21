@@ -163,6 +163,7 @@ public partial class Mod
             if (__instance._skinMenuButton != null)
             {
                 __instance._skinMenuButton.gameObject.SetActive(true);
+                LinkSkinMenu(__instance);
                 // 0.3.55 (native ROC models, 9 Dec 2026): the game greys the paint button out when the unit's own prefab has no skins, which is
                 // the case for native models. FA schemes do not use game skins, so the button is enabled again here.
                 if (!__instance._skinMenuButton._interactable) { __instance._skinMenuButton._interactable = true; __instance._skinMenuButton.State = Il2CppBrokenArrow.Client.Ecs.UI.BaseElements.Utils.UiElementState.Base; }
@@ -172,6 +173,30 @@ public partial class Mod
             MelonLogger.Msg($"FAMODELS_PAINT card {name}: {schemes.Length} scheme button(s), current '{PaintLabel(cur)}'");
         }
         catch (Exception ex) { MelonLogger.Error("FAMODELS_PAINT card: " + ex); }
+    }
+    // 0.3.66 (dev.31 on Vengeance, 21 Dec 2026): the paint button of a unit drawn by our models lit up but never opened the scheme panel;
+    // vanilla M1A2 opened it. The game links the button (UiButtonSelectable, Selected/Deselected) to UnitInfoCard.OnToggleSkinMenu only for
+    // a unit with game skins, so for ours nothing ran. FAModels links it once per card; after the button changes, if the panel does not
+    // match the button, it calls the game's own OnToggleSkinMenu. When the game already toggled the panel (vanilla units) this does nothing.
+    static readonly HashSet<int> menuLinked = new();
+    static int menuLogs;
+    static void LinkSkinMenu(UnitInfoCard card)
+    {
+        var btn = card._skinMenuButton; if (btn == null || !menuLinked.Add(btn.GetInstanceID())) return;
+        System.Action<GameObject> sync = go =>
+        {
+            try
+            {
+                var unit = card._unit; if (unit == null || !paintSchemes.ContainsKey(unit.Name) || card._skinMenu == null) return;
+                bool want = btn.IsSelected();
+                if (card._skinMenu.activeSelf == want) return;
+                card.OnToggleSkinMenu(btn.gameObject);
+                if (menuLogs++ < 6) MelonLogger.Msg($"FAMODELS_PAINT menu {unit.Name}: scheme panel {(want ? "opened" : "closed")} (now {(card._skinMenu.activeSelf ? "open" : "closed")})");
+            }
+            catch (Exception ex) { MelonLogger.Warning("FAMODELS_PAINT menu: " + ex.Message); }
+        };
+        btn.add_SelectedEvent((Il2CppSystem.Action<GameObject>)sync);
+        btn.add_DeselectedEvent((Il2CppSystem.Action<GameObject>)sync);
     }
     static void PickPaint(UnitInfoCard card, string unit, string scheme)
     {
