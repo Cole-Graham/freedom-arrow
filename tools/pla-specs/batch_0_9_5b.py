@@ -1569,6 +1569,11 @@ if roc_hook.dev_version(V):
     import importlib.util as _iu;_s=_iu.spec_from_file_location('roc_osama_tk3_range_1220',ROOT/'tools/roc/osama_tk3_range_1220.py');_m=_iu.module_from_spec(_s);_s.loader.exec_module(_m)
     with g.scope('roc'):print('ROC OSAMA TK3 RANGE 1220',json.dumps(_m.apply(t,g,ok,rec)))
 
+# ---------- China transport options never seat fewer than the squad's men (Godswords lose the CSK-131 and ZSL-92), Sky Wolf Commandos lose the
+# ZSL-92, Ambush Team 40 -> 50 (Lateralus 20 Dec 20:48, thread Lateralus). Late: after every section that adds transports, squads or seats.
+# The seat rule is checked again on the final tables below. See lateralus/transport_seats_1220.py.
+import transport_seats_1220;print('TRANSPORT SEATS 1220',json.dumps(transport_seats_1220.apply(t,g,ok,rec),ensure_ascii=False))
+
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
 for _crew_id, _crew_name, _old_cost in (
@@ -1616,5 +1621,6 @@ else:
 # The groups are now taken from the final tables.
 _heli['sensors']=_HR.contract(t)['sensors']
 ok(any(6 in r['sensors'] and r['high']==t['SensorsJson'][6]['OpticsHighAltitude'] for r in _heli['sensors']),'helicopter-range sensor groups match the final sensor rows (sensor 6)')
+print('TRANSPORT SEATS CHECK',transport_seats_1220.check(t,ok))   # final tables, every country (Lateralus 20 Dec: "that should never happen")
 (SRC/_HR.FILE).write_text(json.dumps(_heli,indent=2)+'\n');save(f'UserData/FreedomArrow/pla-{V}.json',rec);(ROOT/f'tools/pla-specs/{V}-checks.json').write_text(json.dumps(rec,indent=2,ensure_ascii=False)+'\n')
 print('checks',checks)
