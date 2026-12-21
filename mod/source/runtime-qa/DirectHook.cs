@@ -14,6 +14,8 @@ namespace FreedomArrow;
 // This attaches through BootstrapInterop.NativeHookAttachDirect, the call MelonLoader itself makes after the check (and uses for its own
 // IL2CPP hooks). Only for a detour that is the function pointer of an [UnmanagedFunctionPointer] delegate, which is what the check would
 // confirm. When MelonLoader has no such method (another version), it falls back to NativeHook<T>.
+// Lateralus 21 Dec 2026 ("go"): InterceptLead, LosToolCap, LosTooltipCap and BuildingLedger use it too. Their own retries (AttachRetry,
+// InterceptLead.TryAttach) stay for the fallback path.
 internal sealed unsafe class DirectHook<T> where T:Delegate
 {
     static readonly Action<nint,nint> attach=Find("NativeHookAttachDirect"),detach=Find("NativeHookDetachDirect");

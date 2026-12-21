@@ -40,7 +40,7 @@ internal static unsafe class InterceptLead
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     delegate void AngleNative(IntPtr data,IntPtr method);
     static readonly LeadNative LeadCallback=LeadThunk;
-    static NativeHook<LeadNative> leadHook;
+    static DirectHook<LeadNative> leadHook;   // DirectHook (Lateralus 21 Dec 2026, "go"): no MelonLoader process snapshot, which Windows refuses once the game is large
     static AngleNative angleSolver;
     static IntPtr angleMethod;
     static HarmonyLib.Harmony harmony;
@@ -157,7 +157,7 @@ internal static unsafe class InterceptLead
         try
         {
             harmony.Patch(attachMuzzle,postfix:new HarmonyMethod(typeof(InterceptLead),nameof(MuzzleAfter)));
-            leadHook=new NativeHook<LeadNative>(attachTarget,Marshal.GetFunctionPointerForDelegate(LeadCallback));
+            leadHook=new DirectHook<LeadNative>(attachTarget,Marshal.GetFunctionPointerForDelegate(LeadCallback));
             leadHook.Attach();installed=true;retryAt=0;return true;
         }
         catch(Exception e)
@@ -178,7 +178,7 @@ internal static unsafe class InterceptLead
         DiagnosticLog.Write("intercept_lead_installed",new{scope="direct unguided missile-defence AA guns and radar-dependent autocannons; existing ammo masks",targetTypes=new[]{128,256,512,1024},nativeHooks=2,
             horizon=InterceptLeadPolicy.MaxHorizon,maxCorrection=InterceptLeadPolicy.MaxCorrection,
             maxFraction=InterceptLeadPolicy.MaxFraction,abi="x64 pointer lead detour;44-byte ballistic value",appliedCalls=0,attempts=attachAttempts});
-        MelonLogger.Msg("FREEDOM_ARROW_INTERCEPT_LEAD installed; invocation unproved until intercept_lead_applied; missile-defence guns; existing target masks");
+        MelonLogger.Msg($"FREEDOM_ARROW_INTERCEPT_LEAD installed ({leadHook.How}): BallisticsCalculationsHelper.CalculateLeadShot (native detour) + BattleSystemHelpers.GetShellMuzzleSpeed (postfix); invocation unproved until intercept_lead_applied; missile-defence guns; existing target masks");
     }
     static object ProxyShape<T>()=>new{type=typeof(T).FullName,valueType=typeof(T).IsValueType,
         managedSize=Unsafe.SizeOf<T>(),references=RuntimeHelpers.IsReferenceOrContainsReferences<T>()};

@@ -26,7 +26,7 @@ internal static unsafe class LosToolCap
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     delegate void FilterNative(IntPtr service,IntPtr task,IntPtr method);
     static readonly FilterNative Callback=Thunk;
-    static NativeHook<FilterNative> hook;
+    static DirectHook<FilterNative> hook;   // DirectHook (Lateralus 21 Dec 2026, "go"): no MelonLoader process snapshot, which Windows refuses once the game is large
     static volatile bool off;
     static long rays,capped;
     // Lateralus 10 Dec 2026 14:4x ("past the optics cap, there is a huge red shaded area ... As far they're concerned the 'optics' ends at
@@ -47,12 +47,12 @@ internal static unsafe class LosToolCap
         if(task==IntPtr.Zero||!IL2CPP.il2cpp_class_is_valuetype(task))throw new InvalidOperationException("FowToolTask missing");
         // Every offset the thunk touches is checked against the game's own metadata (value-type offsets include the 16-byte object header).
         Check(task,"MaxVisionDistance",MaxVision+2*IntPtr.Size);Check(task,"LosToolDefaultStealthMax",StealthMax+2*IntPtr.Size);
-        hook=new NativeHook<FilterNative>(Marshal.ReadIntPtr(info),Marshal.GetFunctionPointerForDelegate(Callback));
+        hook=new DirectHook<FilterNative>(Marshal.ReadIntPtr(info),Marshal.GetFunctionPointerForDelegate(Callback));
         hook.Attach();
         harmony.Patch(HarmonyLib.AccessTools.Method(typeof(FOWToolService),"StartVisualTools")??throw new MissingMethodException("FOWToolService.StartVisualTools"),
             prefix:new HarmonyLib.HarmonyMethod(typeof(LosToolCap),nameof(StartCapped)));
         MelonLogger.Msg("FREEDOM_ARROW_LOS_TOOL_CAP: FOWToolService.StartVisualTools prefix installed (tool starts at the capped distance)");
-        MelonLogger.Msg("FREEDOM_ARROW_LOS_TOOL_CAP installed; ground lines use the spotting cap (red = min(optics, cap), green = min(optics / stealth, cap))");
+        MelonLogger.Msg($"FREEDOM_ARROW_LOS_TOOL_CAP installed ({hook.How}): FOWToolService.Filter (native detour); ground lines use the spotting cap (red = min(optics, cap), green = min(optics / stealth, cap))");
     }
     // AttachRetry: a failed attach leaves the Harmony prefix unpatched (it is added after the attach); drop the hook object.
     internal static void Undo(){try{if(hook?.IsHooked==true)hook.Detach();}catch{}hook=null;}
@@ -121,7 +121,7 @@ internal static unsafe class LosTooltipCap
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     delegate void HandleNative(IntPtr tooltip,IntPtr payload,IntPtr method);
     static readonly HandleNative Callback=Thunk;
-    static NativeHook<HandleNative> hook;
+    static DirectHook<HandleNative> hook;   // DirectHook (Lateralus 21 Dec 2026, "go"): no MelonLoader process snapshot, which Windows refuses once the game is large
     static IntPtr copy;
     const int Size=0x14,Optics=0x4;
     static volatile bool off;
@@ -137,9 +137,9 @@ internal static unsafe class LosTooltipCap
         var f=IL2CPP.il2cpp_class_get_field_from_name(payload,"Optics");
         if(f==IntPtr.Zero||IL2CPP.il2cpp_field_get_offset(f)!=Optics+2*IntPtr.Size)throw new InvalidOperationException("TooltipFOWToolPayload.Optics offset");
         if(copy==IntPtr.Zero)copy=Marshal.AllocHGlobal(32);   // kept across AttachRetry attempts
-        hook=new NativeHook<HandleNative>(Marshal.ReadIntPtr(info),Marshal.GetFunctionPointerForDelegate(Callback));
+        hook=new DirectHook<HandleNative>(Marshal.ReadIntPtr(info),Marshal.GetFunctionPointerForDelegate(Callback));
         hook.Attach();
-        MelonLogger.Msg("FREEDOM_ARROW_LOS_TOOLTIP_CAP installed: FOWTooltip.HandlePayload (native detour, LoS tool hover tooltip only); ground optics shown capped");
+        MelonLogger.Msg($"FREEDOM_ARROW_LOS_TOOLTIP_CAP installed ({hook.How}): FOWTooltip.HandlePayload (native detour, LoS tool hover tooltip only); ground optics shown capped");
     }
     internal static void Undo(){try{if(hook?.IsHooked==true)hook.Detach();}catch{}hook=null;}
     // Main thread (UI). No Unity calls or logging here; Report() logs.

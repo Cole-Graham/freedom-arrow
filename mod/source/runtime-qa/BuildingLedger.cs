@@ -31,7 +31,7 @@ internal static unsafe class BuildingLedger
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     delegate void DamageBuildingNative(IntPtr damageInfo,IntPtr buffer,IntPtr method);
     static readonly DamageBuildingNative Callback=Thunk;
-    static NativeHook<DamageBuildingNative> hook;
+    static DirectHook<DamageBuildingNative> hook;   // DirectHook (Lateralus 21 Dec 2026, "go"): no MelonLoader process snapshot, which Windows refuses once the game is large
     sealed class Entry{public Entity Unit;public float Base,Sent;public long Until;}
     static readonly Dictionary<ulong,Entry> ledger=new();
     static readonly object gate=new();
@@ -59,10 +59,10 @@ internal static unsafe class BuildingLedger
         if(IL2CPP.il2cpp_method_get_param_count(info)!=2)throw new InvalidOperationException("ShellHitSystem.DamageBuilding parameter count");
         var calc=AccessTools.Method(typeof(BattleSystemHelpers),"CalculateHitDamage")??throw new MissingMethodException("BattleSystemHelpers.CalculateHitDamage");
         // Attach first, then the postfix (19 Dec 2026): a failed attach then leaves nothing patched, so AttachRetry can run Install again.
-        hook=new NativeHook<DamageBuildingNative>(Marshal.ReadIntPtr(info),Marshal.GetFunctionPointerForDelegate(Callback));
+        hook=new DirectHook<DamageBuildingNative>(Marshal.ReadIntPtr(info),Marshal.GetFunctionPointerForDelegate(Callback));
         hook.Attach();
         h.Patch(calc,postfix:new HarmonyMethod(typeof(BuildingLedger),nameof(AfterDamage)){priority=Priority.Last});
-        MelonLogger.Msg("FREEDOM_ARROW_BUILDING_LEDGER installed: ShellHitSystem.DamageBuilding (native detour, every shell hitting a building, all units) + "
+        MelonLogger.Msg($"FREEDOM_ARROW_BUILDING_LEDGER installed ({hook.How}): ShellHitSystem.DamageBuilding (native detour, every shell hitting a building, all units) + "
             +"BattleSystemHelpers.CalculateHitDamage (postfix, last; acts only inside the building loop); squads this PC already damaged count at the health it sent");
     }
     internal static void Undo(){try{if(hook?.IsHooked==true)hook.Detach();}catch{}hook=null;}
