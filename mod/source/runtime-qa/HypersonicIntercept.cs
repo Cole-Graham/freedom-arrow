@@ -25,9 +25,14 @@ namespace FreedomArrow;
 // For guided rounds aimed at those two rounds this returns the meeting point on the stored path instead (HypersonicInterceptPolicy.Solve).
 // Every other weapon and target keeps the game's result. The fire check itself is not changed: it still compares the returned time with
 // the target's time to impact and the returned distance with the weapon's range.
-// The spare time (DefaultSpare) is the one tuning number: it is added to the returned time, so the meeting must be that long before impact (0 = fire
-// whenever the round can just get there; more = more careful; less than 0 = more eager). Dev builds read it from
-// UserData/FreedomArrow/hypersonic-intercept.txt (one number) at each scene load.
+// The spare time is the tuning number: it is added to the returned time, so the meeting must be that long before impact (0 = fire
+// whenever the round can just get there; more = more careful; less than 0 = more eager).
+// Lateralus 20 Dec 2026 23:4x ("can you also add a seperate tunable value for the 1000 m/s hypersonics"): the 7 cruise-type hypersonic
+// rounds (LrSamPreset.Eligible type 200: Kinzhal, ARRW, MAKO, YJ-12, YJ-21; top speed 1000) have no stored path, so they keep the game's
+// straight-line prediction and get their own spare time added to its time. At 0 their result is not touched.
+// Release builds use DefaultPathSpare and DefaultCruiseSpare (Lateralus names the release values). Dev builds read both from
+// UserData/FreedomArrow/hypersonic-intercept.txt at each scene load (lines "1200 = seconds" and "1000 = seconds"; written with the
+// defaults when it is missing).
 // Native detour with an explicit pointer ABI, like InterceptLead (build 27471703: arguments in rcx, rdx, r8, r9d, the 8-byte
 // ValueTuple<float,float> comes back in rax; the function and the fire check are instruction-identical to 1.2.2.1).
 // GetPredictedShootParametersToTarget runs for every weapon-against-target time prediction (callers: the fire check and CalculateTimeToHit).
@@ -35,7 +40,9 @@ internal static unsafe class HypersonicIntercept
 {
     const string Log="FREEDOM_ARROW_HYPERSONIC_INTERCEPT";
     const int Df17=2010351,DarkEagle=2020150;
-    const float DefaultSpare=0f,MaxPathOffset=40f,LogEvery=0.25f;
+    const float DefaultPathSpare=0f,DefaultCruiseSpare=0f;   // the values of a release build
+    const float MaxPathOffset=40f,LogEvery=0.25f;
+    const string FileName="hypersonic-intercept.txt";
     const int MaxLines=3000;
     // TrajectoryShellComponent and TrajectoryStruct field offsets, checked against the game's metadata at install.
     const int InitialPosition=0x0,InitialAzimuth=0xC,CurrentDistance=0x18,HorizontalSpeed=0x1C,Trajectory=0x28,DistanceDelta=0x0,PointHeights=0x8;
@@ -46,12 +53,15 @@ internal static unsafe class HypersonicIntercept
     static bool installed;
     static volatile bool off;
     static int mainThread,lines;
-    static long calls,guided,changed,offThread,summaryCalls;
-    static float spare=DefaultSpare,nextSummary;
-    static string spareSource="default",pendingError;
+    static long calls,guided,changed,cruise,offThread,summaryCalls;
+    static float pathSpare=DefaultPathSpare,cruiseSpare=DefaultCruiseSpare,nextSummary;
+    static string spareSource="defaults",pendingError;
+    static string Spares=>$"spare time: DF-17 and Dark Eagle {pathSpare:0.###} s, 1000 m/s hypersonics {cruiseSpare:0.###} s ({spareSource})";
+    // Path: a DF-17 or Dark Eagle on a stored path. Not Path: one of the cruise-type hypersonic rounds. Id 0: neither.
+    readonly record struct Missile(int Id,string Name,bool Path);
     readonly record struct Round(bool Guided,int Id,string Name,HypersonicInterceptPolicy.Sam Sam);
     static readonly Dictionary<IntPtr,Round> rounds=new();
-    static readonly Dictionary<ulong,int> targets=new();       // target entity -> its round ID, 0 = not a DF-17 or Dark Eagle path
+    static readonly Dictionary<ulong,Missile> targets=new();
     static readonly Dictionary<(ulong,int),float> lastLine=new();
     static readonly Dictionary<string,long> fallbacks=new();
 
@@ -78,7 +88,7 @@ internal static unsafe class HypersonicIntercept
         hook.Attach();installed=true;
         MelonLogger.Msg($"{Log} installed: native detour on BattleSystemHelpers.GetPredictedShootParametersToTarget (runs for every weapon-against-target "+
             $"time prediction; the result changes only for guided rounds aimed at DF-17 {Df17} or Dark Eagle {DarkEagle}, which get the meeting point on the "+
-            $"missile's stored flight path). Spare time {spare:0.###} s ({spareSource}).");
+            $"missile's stored flight path, and for guided rounds aimed at the 1000 m/s cruise-type hypersonic rounds, whose time gets their spare time). {Spares}.");
     }
     // AttachRetry: a failed attach leaves nothing patched; drop the hook object.
     internal static void Undo(){try{if(hook?.IsHooked==true)hook.Detach();}catch{}hook=null;installed=false;}
@@ -88,25 +98,34 @@ internal static unsafe class HypersonicIntercept
         if(field==IntPtr.Zero||IL2CPP.il2cpp_field_get_offset(field)!=offset+2*IntPtr.Size)throw new InvalidOperationException("Ballistic path field mismatch: "+name);
         return field;
     }
-    // Dev builds only: one number in UserData/FreedomArrow/hypersonic-intercept.txt replaces the default spare time.
+    // Dev builds only: UserData/FreedomArrow/hypersonic-intercept.txt replaces the default spare times.
     static void ReadSpare()
     {
-        float value=DefaultSpare;string source="default";
+        float path=DefaultPathSpare,fast=DefaultCruiseSpare;string source="defaults";
         if(Runtime.DevBuild)
             try
             {
-                string file=Path.Combine(MelonEnvironment.GameRootDirectory,"UserData","FreedomArrow","hypersonic-intercept.txt");
-                if(File.Exists(file))
+                string file=Path.Combine(MelonEnvironment.GameRootDirectory,"UserData","FreedomArrow",FileName);
+                if(!File.Exists(file))
+                    File.WriteAllText(file,"# Freedom Arrow dev builds: SAM fire check against hypersonic missiles. Read at each match load.\n"+
+                        "# Spare time in seconds: the intercept must happen this long before the missile lands.\n"+
+                        "# 0 = fire whenever the SAM can just reach it, more = more careful, below 0 = more eager. From -5 to 10.\n"+
+                        "# 1200 = DF-17 and Dark Eagle. 1000 = Kinzhal, ARRW, MAKO, YJ-12, YJ-21.\n"+
+                        FormattableString.Invariant($"1200 = {DefaultPathSpare}\n1000 = {DefaultCruiseSpare}\n"));
+                foreach(string raw in File.ReadAllLines(file))
                 {
-                    string text=File.ReadAllText(file).Trim();
-                    if(float.TryParse(text,System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out float v)&&v>=-5f&&v<=10f)
-                    {value=v;source="hypersonic-intercept.txt";}
-                    else MelonLogger.Warning($"{Log} hypersonic-intercept.txt not used: \"{(text.Length>40?text[..40]:text)}\" is not one number from -5 to 10; spare time {DefaultSpare} s");
+                    string line=raw.Trim();if(line.Length==0||line[0]=='#')continue;
+                    string[] part=line.Split('=');
+                    if(part.Length==2&&(part[0].Trim() is "1200" or "1000")
+                        &&float.TryParse(part[1].Trim(),System.Globalization.NumberStyles.Float,System.Globalization.CultureInfo.InvariantCulture,out float v)&&v>=-5f&&v<=10f)
+                    {if(part[0].Trim()=="1200")path=v;else fast=v;source=FileName;}
+                    else MelonLogger.Warning($"{Log} {FileName}: line not used: \"{(line.Length>40?line[..40]:line)}\" (wanted \"1200 = seconds\" or \"1000 = seconds\", from -5 to 10)");
                 }
             }
-            catch(Exception e){MelonLogger.Warning($"{Log} hypersonic-intercept.txt not read: {e.Message}");}
-        if(installed&&(value!=spare||source!=spareSource))MelonLogger.Msg($"{Log} spare time {value:0.###} s ({source}), was {spare:0.###} s ({spareSource})");
-        spare=value;spareSource=source;
+            catch(Exception e){MelonLogger.Warning($"{Log} {FileName} not read: {e.Message}");}
+        bool differs=path!=pathSpare||fast!=cruiseSpare||source!=spareSource;
+        pathSpare=path;cruiseSpare=fast;spareSource=source;
+        if(installed&&differs)MelonLogger.Msg($"{Log} {Spares}");
     }
     static void Fallback(string reason)=>fallbacks[reason]=fallbacks.GetValueOrDefault(reason)+1;
 
@@ -132,18 +151,36 @@ internal static unsafe class HypersonicIntercept
             guided++;
             var target=Unsafe.ReadUnaligned<Entity>((void*)targetPointer);
             ulong key=Unsafe.As<Entity,ulong>(ref target);
-            if(!targets.TryGetValue(key,out int id))
+            if(!targets.TryGetValue(key,out var missile))
             {
-                id=0;
-                if(target.IsAlive&&target.Has<TrajectoryShellComponent>()&&target.Has<WarheadComponent>()&&target.Has<TransformComponent>())
+                missile=default;
+                if(target.IsAlive&&target.Has<WarheadComponent>()&&target.Has<TransformComponent>())
                 {
-                    int row=NativeEcs.Read<WarheadComponent>(target).AmmunitionInfo?.Id??0;
-                    if(row is Df17 or DarkEagle)id=row;
+                    var row=NativeEcs.Read<WarheadComponent>(target).AmmunitionInfo;
+                    int type=row==null?0:(int)row.TrajectoryType;
+                    if(type==300&&(row.Id is Df17 or DarkEagle)&&target.Has<TrajectoryShellComponent>())missile=new(row.Id,row.HUDName,true);
+                    else if(type==200&&LrSamPreset.Eligible(row.Id,200))missile=new(row.Id,row.HUDName,false);
                 }
                 if(targets.Count>=4096)targets.Clear();
-                targets[key]=id;
+                targets[key]=missile;
             }
-            if(id==0)return game;
+            if(missile.Id==0)return game;
+            float gameTime=BitConverter.UInt32BitsToSingle((uint)game),gameDist=BitConverter.UInt32BitsToSingle((uint)(game>>32));
+            if(!missile.Path)
+            {
+                // No stored path: the game's straight-line prediction stays, its time gets the spare time of these rounds.
+                if(!target.IsAlive){Fallback("target_gone");return game;}
+                cruise++;
+                float later=gameTime+cruiseSpare;
+                if(Due(key,round.Id))
+                {
+                    float remains=BattleSystemHelpers.GetProjectileTimeToTarget(target);
+                    Say(key,round,missile,$"time left {remains:0.00} s | game: meets in {gameTime:0.00} s at {gameDist:0} -> {(gameTime<=remains?"in time":"TOO LATE")}"+
+                        $" | spare {cruiseSpare:0.##} s -> {(later<=remains?"in time":"TOO LATE")}");
+                }
+                if(cruiseSpare==0f||!float.IsFinite(later))return game;
+                return BitConverter.SingleToUInt32Bits(later)|(game&0xFFFFFFFF00000000UL);
+            }
             if(!target.IsAlive||!target.Has<TrajectoryShellComponent>()||!target.Has<TransformComponent>()){Fallback("target_gone");return game;}
             byte* shell=(byte*)NativeEcs.Pointer<TrajectoryShellComponent>(target);
             var path=new HypersonicInterceptPolicy.Path(Unsafe.ReadUnaligned<NVector>(shell+InitialPosition),Unsafe.ReadUnaligned<NVector>(shell+InitialAzimuth),
@@ -158,16 +195,15 @@ internal static unsafe class HypersonicIntercept
             if(!(offset.Length()<=MaxPathOffset))
             {
                 Fallback("path_offset");
-                if(Due(key,round.Id))Say(key,round,id,$"the stored path does not pass the missile (off by {offset.Length():0}); game result kept");
+                if(Due(key,round.Id))Say(key,round,missile,$"the stored path does not pass the missile (off by {offset.Length():0}); game result kept");
                 return game;
             }
             if(!HypersonicInterceptPolicy.Solve(path,heights,offset,shooter,round.Sam,out float time,out float dist,out bool reachable)){Fallback("no_solution");return game;}
-            float gameTime=BitConverter.UInt32BitsToSingle((uint)game),gameDist=BitConverter.UInt32BitsToSingle((uint)(game>>32));
-            float left=HypersonicInterceptPolicy.TimeLeft(path,HypersonicInterceptPolicy.Points),result=time+spare;
+            float left=HypersonicInterceptPolicy.TimeLeft(path,HypersonicInterceptPolicy.Points),result=time+pathSpare;
             changed++;
             if(Due(key,round.Id))
-                Say(key,round,id,$"time left {left:0.00} s | game: meets in {gameTime:0.00} s at {gameDist:0} -> {(gameTime<=left?"in time":"TOO LATE")}"+
-                    $" | stored path: {(reachable?"meets":"reaches the end point")} in {time:0.00} s at {dist:0}, spare {spare:0.##} s -> {(result<=left?"in time":"TOO LATE")}"+
+                Say(key,round,missile,$"time left {left:0.00} s | game: meets in {gameTime:0.00} s at {gameDist:0} -> {(gameTime<=left?"in time":"TOO LATE")}"+
+                    $" | stored path: {(reachable?"meets":"reaches the end point")} in {time:0.00} s at {dist:0}, spare {pathSpare:0.##} s -> {(result<=left?"in time":"TOO LATE")}"+
                     $" | shooter to missile now {(new NVector(centre.x,centre.y,centre.z)-shooter).Length():0}, path offset {offset.Length():0.0}");
             return BitConverter.SingleToUInt32Bits(result)|((ulong)BitConverter.SingleToUInt32Bits(dist)<<32);
         }
@@ -183,9 +219,9 @@ internal static unsafe class HypersonicIntercept
         lastLine[(key,round)]=now;
         return true;
     }
-    static void Say(ulong key,Round round,int id,string text)
+    static void Say(ulong key,Round round,Missile missile,string text)
     {
-        MelonLogger.Msg($"{Log} t={Time.time:0.00} missile {key:X} ({(id==Df17?"DF-17":"Dark Eagle")}) round {round.Id} ({round.Name}): {text}");
+        MelonLogger.Msg($"{Log} t={Time.time:0.00} missile {key:X} ({missile.Id} {missile.Name}) round {round.Id} ({round.Name}): {text}");
         if(++lines==MaxLines)MelonLogger.Msg($"{Log} {MaxLines} lines logged, no more decision lines this session");
     }
     public static void SceneChanged()
@@ -205,9 +241,9 @@ internal static unsafe class HypersonicIntercept
         if(Runtime.DevBuild&&calls!=summaryCalls&&(Time.time>=nextSummary||Time.time<nextSummary-30))
         {
             nextSummary=Time.time+30;summaryCalls=calls;
-            MelonLogger.Msg($"{Log} summary: {calls} predictions seen, {guided} for guided rounds, {changed} changed (DF-17 or Dark Eagle target), "+
+            MelonLogger.Msg($"{Log} summary: {calls} predictions seen, {guided} for guided rounds, {changed} on a stored path (DF-17 or Dark Eagle target), {cruise} at a 1000 m/s hypersonic, "+
                 $"{Interlocked.Read(ref offThread)} off the main thread (not handled), kept the game result: "+
-                (fallbacks.Count==0?"never":string.Join(", ",fallbacks.Select(f=>f.Key+" "+f.Value)))+$"; spare time {spare:0.###} s ({spareSource}){(off?"; OFF":"")}");
+                (fallbacks.Count==0?"never":string.Join(", ",fallbacks.Select(f=>f.Key+" "+f.Value)))+$"; {Spares}{(off?"; OFF":"")}");
         }
     }
 }
