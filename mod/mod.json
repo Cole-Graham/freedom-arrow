@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.15-dev.27",
+  "version": "0.9.15-dev.28",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.15-dev.27: 0.9.15-dev.26 plus the Arsenal texture limit of 15x (native set 0.2.186: J-36, J-50, ZTZ-99B2 and others get their normal maps back), the ZSD-251 icon and the Cheetah 105 autoloader reload; ROC and dev-only units (dev only). Needs Freedom Arrow — Models and Music 0.2.183.",
+  "description": "Freedom Arrow 0.9.15-dev.28: 0.9.15-dev.27 plus the SAM fire check against DF-17 and Dark Eagle on their stored flight path, with tunable spare times for them and the 1000 m/s hypersonics; ROC and dev-only units (dev only). Needs Freedom Arrow — Models and Music 0.2.183.",
   "repo": "Cole-Graham/freedom-arrow"
 }
