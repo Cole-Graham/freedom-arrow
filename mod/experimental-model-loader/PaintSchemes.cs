@@ -76,18 +76,19 @@ public partial class Mod
         foreach (var (r, u) in live)
             if (r == root)
             {
-                ApplyPaint(root, u);
-                if (repaintLogs++ < 8) MelonLogger.Msg($"FAMODELS_PAINT {u}: Arsenal model swapped in by FANative, paint '{PaintLabel(CurrentPaint(u))}' applied again");
+                int n = ApplyPaint(root, u);
+                if (repaintLogs++ < 8) MelonLogger.Msg($"FAMODELS_PAINT {u}: Arsenal model swapped in by FANative, paint '{PaintLabel(CurrentPaint(u))}' applied again ({n} renderer(s) with a scheme sheet)");
                 return 1;
             }
         return 0;
     }
 
-    // Called after a model is built for a unit (Apply) and when the player picks a scheme.
-    static void ApplyPaint(GameObject root, string unit)
+    // Called after a model is built for a unit (Apply) and when the player picks a scheme. Returns the number of renderers that show a scheme
+    // sheet (0 for the default scheme).
+    static int ApplyPaint(GameObject root, string unit)
     {
-        if (root == null || !paintSchemes.ContainsKey(unit)) return;
-        var scheme = CurrentPaint(unit);
+        if (root == null || !paintSchemes.ContainsKey(unit)) return 0;
+        var scheme = CurrentPaint(unit); int painted = 0;
         foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
         {
             int id = r.GetInstanceID();
@@ -97,14 +98,19 @@ public partial class Mod
                 if (m0 == null || !m0.name.StartsWith("FAM_")) continue;
                 paintOrig[id] = orig = m0;
             }
-            r.sharedMaterial = scheme == "" ? orig : PaintMaterial(orig, scheme);
+            var m = scheme == "" ? orig : PaintMaterial(orig, scheme);
+            r.sharedMaterial = m; if (m != orig) painted++;
         }
+        return painted;
     }
     static Material PaintMaterial(Material orig, string scheme)
     {
         var t = orig.GetTexture("_BaseColorMap");
-        if (t == null || !t.name.StartsWith("FAM_")) return orig;
-        var png = t.name.Substring(4); var alt = Path.ChangeExtension(png, null) + "@" + scheme + ".png";
+        // 0.3.65 (Lateralus 21 Dec 2026, dev.30: "when I load dev.30 I don't see the missing paint jobs"): a texture FAModels loads is named
+        // FAM_<file>; the same sheet in a native set bundle keeps its file name without the prefix (m_f14d_static_tex0). 0.3.64 skipped those,
+        // so native Arsenal models still showed the base colours. Both names now lead to the <sheet>@<Scheme> file.
+        if (t == null || !(t.name.StartsWith("FAM_") || t.name.StartsWith("m_"))) return orig;
+        var png = t.name.StartsWith("FAM_") ? t.name.Substring(4) : t.name; var alt = Path.ChangeExtension(png, null) + "@" + scheme + ".png";
         if (!TexExists(alt)) return orig;                 // this part keeps its colours in that scheme
         string key = orig.GetInstanceID() + "@" + scheme;
         if (paintMats.TryGetValue(key, out var m) && m != null) return m;
