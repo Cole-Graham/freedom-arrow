@@ -5,25 +5,27 @@
 
 apply():
 - Seats: every China transport option (TransportAvailabilities row) whose vehicle has fewer seats (Units.InfantrySlots) than the squad has
-  men (SquadMembers rows; the biggest loadout variant of the squad against the smallest loadout variant of the vehicle) is removed. In
+  men (SquadMembers rows) in every one of its loadouts is removed (the smallest loadout variant of the squad against the smallest loadout
+  variant of the vehicle; Lateralus 21:50: an option that one loadout fits is allowed). In
   0.9.15-dev.25 that is the Godswords (12 men, PLAGF Light) in the CSK-131 (9 seats) and the ZSL-92 (8 seats); they keep the Z-20J (13) and
   the CSZ-181 (12). The rows are found by rule, not by id, and the found set is checked against EXPECTED so a new case is seen, not removed
   silently.
 - Sky Wolf Commandos (PLAGF Light): the ZSL-92 option is removed; Z-20J, CSZ-181 and CSK-131 stay.
 - Ambush Team (PLARF Rocket Conscript Force): Cost 40 -> 50.
 
-check(): run by batch_0_9_5b.py on the final tables. No transport option of any country may seat fewer than the squad's men. KNOWN lists the
-two Russian cases that exist today and wait for Lateralus (he named China): Ognemetchiki (7 men since FA; vanilla 4) in the BMO-1 (4 seats),
-and the 14-man Spetsnaz Alpha in the ZIL Karatel Punisher (10 seats). Any other case stops the build."""
+check(): run by batch_0_9_5b.py on the final tables, every country. A transport option that no loadout of the squad fits stops the build.
+Lateralus 20 Dec 21:50 PST: "This build check should not block a build if one of the loadouts of an infantry can fit". So these pass and are
+only printed: Ognemetchiki in the BMO-1 (4 seats; RPO-A loadout 4 men, Incendiary 7) and Spetsnaz Alpha in the ZIL Karatel Punisher (10
+seats; Close Quarters 10 men, Standoff 14). The game refuses the too-big loadout at the buy menu in battle (OrderValidator.NoSquadSlots)."""
 from collections import Counter, defaultdict
 
 CHINA = 4
 EXPECTED = {('Godswords 东方神剑', 'CSK-131'), ('Godswords 东方神剑', 'ZSL-92')}
-KNOWN = {('Ognemetchiki', 'BMO-1'), ('Spetsnaz Alpha', 'ZIL Karatel Punisher')}
 
 
-def short(t):
-    """[(transport row, squad unit, vehicle unit, men, seats)] for every transport option with fewer seats than men."""
+def short(t, every=True):
+    """[(transport row, squad unit, vehicle unit, men, seats)] for the transport options with fewer seats than men: every=True, no loadout of
+    the squad fits (men = its smallest loadout); every=False, at least one loadout does not fit (men = its biggest loadout)."""
     U, SA, TA = t['Units'], t['SpecializationAvailabilitiesJson'], t['TransportAvailabilitiesJson']
     men = Counter(r['UnitId'] for r in t['SquadMembersJson'].values() if r)
     swaps = defaultdict(set)   # unit -> the units its loadout options swap it for
@@ -40,7 +42,7 @@ def short(t):
     for r in sorted((r for r in TA.values() if r), key=lambda r: r['Id']):
         sa = SA.get(r['SpecializationAvailabilityId'])
         if not sa or not U.get(sa['UnitId']) or not U.get(r['UnitId']): continue
-        need = max(men[v] for v in family(sa['UnitId'])); seats = min(U[v].get('InfantrySlots') or 0 for v in family(r['UnitId']))
+        need = (min if every else max)(men[v] for v in family(sa['UnitId'])); seats = min(U[v].get('InfantrySlots') or 0 for v in family(r['UnitId']))
         if seats < need: out.append((r, U[sa['UnitId']], U[r['UnitId']], need, seats))
     return out
 
@@ -88,6 +90,6 @@ def apply(t, g, ok, rec):
 
 
 def check(t, ok):
-    bad = sorted({(s['HUDName'], v['HUDName']) for _, s, v, _, _ in short(t)} - KNOWN)
-    ok(not bad, ('transport options with fewer seats than the squad has men', bad))
-    return {'known': sorted(KNOWN & {(s['HUDName'], v['HUDName']) for _, s, v, _, _ in short(t)})}
+    bad = sorted({(s['HUDName'], v['HUDName']) for _, s, v, _, _ in short(t)})
+    ok(not bad, ('transport options that no loadout of the squad fits', bad))
+    return {'only some loadouts fit': sorted({(s['HUDName'], v['HUDName'], need, seats) for _, s, v, need, seats in short(t, every=False)})}
