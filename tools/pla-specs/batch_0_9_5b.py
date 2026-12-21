@@ -1585,6 +1585,9 @@ if roc_hook.dev_version(V):
 # ZSL-92, Ambush Team 40 -> 50 (Lateralus 20 Dec 20:48, thread Lateralus). Late: after every section that adds transports, squads or seats.
 # The seat rule is checked again on the final tables below. See lateralus/transport_seats_1220.py.
 import transport_seats_1220;print('TRANSPORT SEATS 1220',json.dumps(transport_seats_1220.apply(t,g,ok,rec),ensure_ascii=False))
+# ---------- DF-17/ZF and LRHW Dark Eagle: burn time 8 s -> 6 s (Lateralus 20 Dec 21:5x, thread Lateralus2: "lower the Dark Eagle and DF-17 burn
+# time from 8s -> 6s"). See lateralus/hypersonic_burn_1220.py.
+import hypersonic_burn_1220;print('HYPERSONIC BURN 1220',json.dumps(hypersonic_burn_1220.apply(t,g,ok,rec)))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
