@@ -64,6 +64,25 @@ public partial class Mod
         MelonLogger.Msg($"FAMODELS_PAINT ready: {paintSchemes.Count} unit(s) with pack paint schemes, {paintDefaults.Count} default(s), {paintChoices.Count} saved choice(s)");
     }
 
+    // 0.3.64 (Lateralus 21 Dec 2026: "I feel like we lost a lot of the custom paintjobs/skins when we moved to the native models, such as the
+    // skins on the F-21 Super Tomcat and F-15 Silent Eagle"). FANative 0.3.0 (13 Dec) puts a unit's Arsenal model in place of its battle levels
+    // after the unit is built, so the paint applied in AttachNative was on renderers that are then destroyed, and the Arsenal showed the base
+    // colours. FANative calls this (by reflection) right after that swap. Returns 1 when the unit has paint schemes and was painted again, 0 when
+    // the model is not one of ours with schemes.
+    static int repaintLogs;
+    public static int RepaintNative(GameObject root)
+    {
+        if (root == null) return 0;
+        foreach (var (r, u) in live)
+            if (r == root)
+            {
+                ApplyPaint(root, u);
+                if (repaintLogs++ < 8) MelonLogger.Msg($"FAMODELS_PAINT {u}: Arsenal model swapped in by FANative, paint '{PaintLabel(CurrentPaint(u))}' applied again");
+                return 1;
+            }
+        return 0;
+    }
+
     // Called after a model is built for a unit (Apply) and when the player picks a scheme.
     static void ApplyPaint(GameObject root, string unit)
     {

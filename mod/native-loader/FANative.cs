@@ -21,7 +21,7 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
-[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.3.7", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.3.8", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 
 namespace FANative;
@@ -444,6 +444,34 @@ public class Mod : MelonMod
         foreach (var c in t.GetComponentsInChildren<Transform>(true)) if (c.name.StartsWith("FAM_holder")) return c;
         return null;
     }
+    // 0.3.8 (Lateralus 21 Dec 2026: custom paint schemes lost since the native models, F-21 Super Tomcat and F-15 Silent Eagle): FAModels paints a
+    // native unit when it is built, before the swap below destroys those renderers. After the swap, FAModels.Mod.RepaintNative(root) paints the
+    // Arsenal model with the unit's current scheme. Found by reflection (FAModels is a separate mod; no reference between the two DLLs). Logs
+    // when found or missing, the first calls, the first error; turns itself off after an error. No game method is patched.
+    static System.Reflection.MethodInfo repaint; static bool repaintOff, repaintLooked; static int repaintActs;
+    static void Repaint(GameObject root)
+    {
+        if (repaintOff) return;
+        try
+        {
+            if (!repaintLooked)
+            {
+                repaintLooked = true;
+                foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+                {
+                    var t = asm.GetType("FAModels.Mod", false); if (t == null) continue;
+                    repaint = t.GetMethod("RepaintNative", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static, null, new[] { typeof(GameObject) }, null);
+                    break;
+                }
+                log.Msg(repaint != null ? "FANATIVE paint: FAModels.Mod.RepaintNative found; Arsenal models get the unit's paint scheme after the swap"
+                                        : "FANATIVE paint: FAModels.Mod.RepaintNative not found (old FAModels or none); Arsenal models keep base colours");
+            }
+            if (repaint == null) return;
+            int r = (int)repaint.Invoke(null, new object[] { root });
+            if (r > 0 && ++repaintActs <= 5) log.Msg($"FANATIVE paint: {root.name} painted again after the Armory swap");
+        }
+        catch (Exception ex) { repaintOff = true; log.Error($"FANATIVE paint: first error, turned off (Arsenal models keep base colours): {(ex.InnerException ?? ex).Message}"); }
+    }
     // Every frame: put the loaded Armory model in place of the battle levels (same holder transform), point the game's renderer list at it.
     static void SwapArmory()
     {
@@ -478,6 +506,7 @@ public class Mod : MelonMod
             var upr = root.GetComponent<Il2CppBrokenArrow.Client.Ecs.Spawn.UnitPrefabRoot>();
             if (upr != null && upr.Renderers != null) { upr.Renderers.Clear(); foreach (var r in rs) upr.Renderers.Add(r); }
             if (++armoryActs <= 5) log.Msg($"FANATIVE Armory swap: {root.name} -> {a}: {rs.Length} renderer(s), {mats} material(s) put on HDRP/Lit, {onBones} battle part(s) on bones removed, game renderer list {(upr != null ? "updated" : "not found")}");
+            Repaint(root);
         }
     }
 
