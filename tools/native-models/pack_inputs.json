@@ -1123,6 +1123,10 @@
   "8b8b45eacc1cf0a8ea7775bea4eeceeaa6e3963d64b0ac1dde688897045972c7",
   "8018b086284be3c9a4610709e6a84420cbb0ac5f53908ada0b847afc47098a66"
  ],
+ "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_frcrotale4x4.bundle": [
+  "bcd5e3716bffa0b5e2857953d3531c0b4e6b1e90e63e2292d3cb1b5fb9476434",
+  "6b1fa0c6049098ece2bc249c2cf80862c72f6db7d90a90ac1be80643e2f60b7d"
+ ],
  "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_frleclercxlr.bundle": [
   "707811a1fe006745222c028751605464f7b47285453487b08a935a979dc25cc6",
   "0c3e6f96579c4265dea7692c052ddbcfad1eeb0b36c1a640f7f06fc90fb3f851"
@@ -1162,6 +1166,10 @@
  "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_kf21boramae.bundle": [
   "44cb59af9ec4a7aa6ec5d4597b44b7cb0a1e4bfaa4cabac230f2bfb58f17ce24",
   "888bcbada2da15f7a502c6290370d9fd837d5f68446555d9186f323628146289"
+ ],
+ "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_krksamchunma.bundle": [
+  "f5311168b6721c252ace9063d5ad4e2002e57e0b47a636ce18926a875b93a69e",
+  "8f77a471e3616313adea43ef35fc501b705bd3923e86298924787099400f7bd6"
  ],
  "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_m48a5k.bundle": [
   "5b843c513d06c881ce848623dbe6559bd46a49d3f4038c886f66bb7f9b31a452",
@@ -1530,6 +1538,14 @@
  "UserData/FreedomArrow/Native/USRU/fa_usru_assets_fa_usru_yf23blackwidowii.bundle": [
   "5750e31c6653a96e0c4e1379f23430b706e64da471872775e439ab40adf1a3ac",
   "ef962499cdb83e81709cbb463767e57db3c3a33cc93b07b453fe4ff649ddd479"
+ ],
+ "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_frleclercxlrv2.bundle": [
+  "0ca6089d3779532a15707ebd9eabd67eb09e40159759370866b5c8f1c57031ad",
+  "68fba88695e633e6b91cec02f0eb974cb08c1a22c561c2ca07f2837e70ee8620"
+ ],
+ "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_m1e3abrams.bundle": [
+  "425c28bad3ffc21f6ca0ed7cfcc6fea9a925aea086e533a597e1b2ec79f9aec0",
+  "75a60574065a7e682ef80c008065a51214d5dbd98618f0d332ee61e80f22d1a5"
  ],
  "UserData/FreedomArrow/Native/USRU2/fa_usru2_assets_fa_usru2_mgm166losat.bundle": [
   "4f6cad8f37da29cc96e7f1957fa25effa3f97c5fff8ac8b188b231b1dc26bc06",

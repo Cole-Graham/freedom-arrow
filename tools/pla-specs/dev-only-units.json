@@ -73,6 +73,10 @@
   "DE KF51 Panther": "Osama 25 Nov / 4 Dec: dev builds only, the models are not for live (euro_held_1125.py also hides the unit in a release Armory)",
   "DE KF41 Lynx": "Osama 25 Nov / 4 Dec: dev builds only, the models are not for live (euro_held_1125.py also hides the unit in a release Armory)",
   "DE Flakpanzer Gepard": "Osama 25 Nov / 4 Dec: dev builds only, the models are not for live (euro_held_1125.py also hides the unit in a release Armory)",
-  "DE MAN HX77": "Osama 25 Nov / 4 Dec: dev builds only, the models are not for live (euro_held_1125.py also hides the unit in a release Armory)"
+  "DE MAN HX77": "Osama 25 Nov / 4 Dec: dev builds only, the models are not for live (euro_held_1125.py also hides the unit in a release Armory)",
+  "FR Leclerc XLR v2": "new-model dev copy (Osama 21 Dec 2026: \"make dev unit coppies\")",
+  "M1E3 Abrams": "new-model dev copy (Osama 21 Dec 2026: \"make dev unit coppies\")",
+  "KR K-SAM Chunma": "new-model dev copy (Osama 21 Dec 2026: \"make dev unit coppies\")",
+  "FR Crotale 4x4": "new-model dev copy (Osama 21 Dec 2026: \"make dev unit coppies\")"
  }
 }
