@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.15-dev.24",
+  "version": "0.9.15-dev.25",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.15-dev.24: 0.9.15-dev.23 plus the faster lead ramp of long-range SAMs against hypersonics, Max Speed on ballistic missile cards, the shot log for ballistic targets and ROC icon fixes; ROC and dev-only units (dev only). Needs Freedom Arrow — Models and Music 0.2.182.",
+  "description": "Freedom Arrow 0.9.15-dev.25: 0.9.15-dev.24 plus the 40/60 lead ramp of long-range SAMs against hypersonics, Acceleration and Burn Time on cruise and ballistic missile cards, and ROC Tien Kung III changes; ROC and dev-only units (dev only). Needs Freedom Arrow — Models and Music 0.2.182.",
   "repo": "Cole-Graham/freedom-arrow"
 }
