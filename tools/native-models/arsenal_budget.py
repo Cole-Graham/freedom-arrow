@@ -24,6 +24,8 @@ How a model over the limit is sized (the recipe of the bolt test, work/arsenal-4
   3. A cut sheet goes one size up again where the model still stays within the limit, least detailed sheet first.
 A sheet shared by several models is cut once, for the model that needs it most. Sheets a battle model also draws are not touched (battle
 bundles would change). Paint scheme sheets (<sheet>@<Scheme>) follow their sheet.
+Every skin follows the limit (Lateralus 20 Dec 2026 16:0x: "all skins should follow the new standards"): a paint scheme sheet has at most the
+size of its default sheet and is crunched when that sheet is. scheme_gate() checks it in every model build.
 fit --apply resizes (half sizes are the file's own mip levels; other sizes are decoded, resized and encoded in the file's format) and writes
 the crunch list. Crunching is done by Unity's own compressor on Vengeance (Editor/FACrunch.cs, crunch.sh): the .fat file then holds the
 crunched bytes with TextureFormat DXT1Crunched (28) or DXT5Crunched (29). FAModels and the native builder load them with the same
@@ -169,7 +171,8 @@ def collect(stages, models, role_of):
     battle = set(); rows = []; sheets = {}
     for u, e in models.items():
         for v in [e] + e.get('variants', []):
-            for f in [v.get('battle')] + v.get('lods', []):
+            # a model without a separate battle model is the battle model itself: its sheets are battle sheets
+            for f in [v.get('battle')] + v.get('lods', []) + ([] if v.get('battle') else [v.get('file')]):
                 if f and tex(f): battle |= set(tex(f))
     for u, e in models.items():
         for v in [e] + e.get('variants', []):
@@ -319,6 +322,23 @@ def gate(models, read, head, role_of):
     return problems
 
 
+def scheme_gate(names, head):
+    """package.py: every paint scheme sheet <sheet>@<Scheme>[_n|_mask].fat against its default sheet (Lateralus 20 Dec 2026 16:0x, #roc:
+    "all skins should follow the new standards"). A scheme sheet may not have more pixels than its default sheet, and it is crunched when
+    the default sheet is. names: the file names under UserData/FAModels of the package; head(name) -> the first 28 bytes or None."""
+    import re
+    problems = []; names = set(names)
+    for f in sorted(n for n in names if '@' in n and n.endswith('.fat')):
+        m = re.match(r'(.*)@[^_.]+((?:_n|_mask)?)\.fat$', f); b = m.group(1) + m.group(2) + '.fat' if m else None
+        if b not in names: continue
+        hs, hb = head(f), head(b)
+        if not hs or not hb: continue
+        s, d = unpack_hdr(hs), unpack_hdr(hb)
+        if s[0] * s[1] > d[0] * d[1]: problems.append(f'{f}: {s[0]}x{s[1]}, its default sheet {b} is {d[0]}x{d[1]} - size it like the default sheet')
+        elif d[2] in CRUNCHED and s[2] not in CRUNCHED: problems.append(f'{f}: not crunched, its default sheet {b} is - crunch it (crunch.sh)')
+    return problems
+
+
 def main():
     a = sys.argv[1:]; cmd = a[0]; apply = '--apply' in a; opt = lambda k, d: a[a.index(k) + 1] if k in a else d
     scope = opt('--scope', 'frozen'); backup = opt('--backup', W + 'arsenal-4x-1220/orig'); clist = opt('--crunch-list', None)
@@ -352,9 +372,11 @@ def main():
     for r in sorted(ok, key=lambda r: r['unit']):
         if sc is not None and r['unit'] not in sc: continue
         b, n = weight(r, sheets), weight(r, sheets, target)
-        big = max((t for t in r['area'] if 'c' in sheets[t]['files']), key=lambda t: memory(sheets[t]['files']['c']['hdr']))
+        have = [t for t in r['area'] if 'c' in sheets[t]['files']]   # none: every sheet of the model is outside these stages
+        big = max(have, key=lambda t: memory(sheets[t]['files']['c']['hdr'])) if have else None
         print(f"  {r['unit'][:28]:28} {r['fam'][:26]:26} memory {b / 2 ** 20:7.1f} -> {n / 2 ** 20:6.1f} MiB (limit {r['limit'] / 2 ** 20:.1f}); largest sheet "
-              f"{sheets[big]['files']['c']['hdr'][0]} -> {target.get((big, 'c'), sheets[big]['files']['c']['hdr'][:3])[0]}" + ('  STILL OVER' if n > r['limit'] else ''))
+              + (f"{sheets[big]['files']['c']['hdr'][0]} -> {target.get((big, 'c'), sheets[big]['files']['c']['hdr'][:3])[0]}" if big else 'not in these stages')
+              + ('  STILL OVER' if n > r['limit'] else ''))
     also = sorted({r['unit'] for r in ok if (sc is not None and r['unit'] not in sc) and weight(r, sheets) != weight(r, sheets, target)})
     if also: print('  other models that share a changed sheet:', also)
     print(f'  {len(resize)} files to resize, {len(crunch)} files to crunch ({sum(1 for c in crunch if c[1] == 28)} DXT1, {sum(1 for c in crunch if c[1] == 29)} DXT5), '

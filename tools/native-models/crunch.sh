@@ -1,16 +1,25 @@
 #!/usr/bin/env bash
 # crunch.sh LIST [QUALITY]: crunch the .fat files of a crunch list (arsenal_budget.py fit --crunch-list LIST) with Unity on Vengeance and put
 # them back in place. The PC must be up with Broken Arrow and Unity closed. Lateralus 20 Dec 2026: "crunch-compression for the download".
+# FA_CRUNCH_WITH_GAME=1: run while Broken Arrow is open on the PC (Unity runs at the lowest priority, no window).
 # The deck copies of the files are replaced only after every file came back crunched and read back with the same size and the right format.
 set -euo pipefail
 LIST=$1; Q=${2:-100}; R=sam@192.168.1.193; SSH="ssh -o ConnectTimeout=8 -o BatchMode=yes"; ID=crunch-$(date +%Y%m%d-%H%M%S); D=ba-native/$ID
 HERE=$(cd "$(dirname "$0")" && pwd); T=$(mktemp -d /tmp/$ID.XXXX)
 [ "$(cut -f1 "$LIST" | xargs -n1 basename | sort | uniq -d | wc -l)" = 0 ] || { echo "two listed files have the same name"; exit 2; }
-$SSH $R "pgrep -f '[E]ditor/Unity .*-batchmode' >/dev/null && { echo 'Unity is running on the PC'; exit 3; }; pgrep -f '[B]rokenArrow.exe' >/dev/null && { echo 'Broken Arrow is running on the PC'; exit 8; }; mkdir -p $D"
+# The PC's login shell is fish: every remote command goes through bash -s.
+$SSH $R bash -s <<EOF
+pgrep -f '[E]ditor/Unity .*-batchmode' >/dev/null && { echo 'Unity is running on the PC'; exit 3; }
+[ "${FA_CRUNCH_WITH_GAME:-0}" = 1 ] || { pgrep -f '[B]rokenArrow.exe' >/dev/null && { echo 'Broken Arrow is running on the PC (FA_CRUNCH_WITH_GAME=1 runs anyway, at low priority)'; exit 8; }; }
+mkdir -p \$HOME/$D
+EOF
 awk -F'\t' '{n=$1; sub(/.*\//,"",n); print n "\t" $2 "\t" $3}' "$LIST" > $T/list.txt
-cut -f1 "$LIST" | tar -cf - -T - --transform 's|.*/||' | $SSH $R "tar -xf - -C $D"
+cut -f1 "$LIST" | tar -chf - -P -T - --transform 's|.*/||' | $SSH $R "tar -xf - -C $D"
 scp -q -o BatchMode=yes $T/list.txt $R:$D/list.txt; scp -q -o BatchMode=yes "$HERE/Editor/FACrunch.cs" $R:ba-native/fa-native/Assets/Editor/FACrunch.cs
-$SSH $R "cd ~/ba-native && FA_CRUNCH_DIR=\$HOME/$D FA_CRUNCH_Q=$Q timeout 14400 \$HOME/Unity/Hub/Editor/6000.3.24f1/Editor/Unity -batchmode -nographics -quit -buildTarget StandaloneWindows64 -projectPath \$HOME/ba-native/fa-native -executeMethod FANative.FACrunch.Run -logFile \$HOME/$D/unity.log; echo unity rc=\$?; tail -1 \$HOME/$D/crunch.log; grep -c FAILED \$HOME/$D/crunch.log || true"
+$SSH $R bash -s <<EOF
+cd ~/ba-native && FA_CRUNCH_DIR=\$HOME/$D FA_CRUNCH_Q=$Q nice -n 19 timeout 14400 \$HOME/Unity/Hub/Editor/6000.3.24f1/Editor/Unity -batchmode -nographics -quit -buildTarget StandaloneWindows64 -projectPath \$HOME/ba-native/fa-native -executeMethod FANative.FACrunch.Run -logFile \$HOME/$D/unity.log
+echo unity rc=\$?; tail -1 \$HOME/$D/crunch.log; grep -c FAILED \$HOME/$D/crunch.log || true
+EOF
 mkdir -p $T/out; $SSH $R "cd $D && tar -cf - *.fat" | tar -xf - -C $T/out; scp -q -o BatchMode=yes $R:$D/crunch.log $T/crunch.log
 python3 - "$LIST" $T/out <<'P'
 import sys,struct,os,shutil

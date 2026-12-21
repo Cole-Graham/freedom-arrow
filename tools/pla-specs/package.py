@@ -47,7 +47,7 @@ MODEL_BUILD=bool(a.famodels or a.asset or a.drop_assets)
 assert not (prev.get('complete') and _bd==prev['complete']['sha256']),f'--base is the {a.prev} complete package; complete packages are retired: pass its gameplay package'
 assert _bd==prev['gameplay']['sha256'],f'--base is not the {a.prev} gameplay package'
 PREV_ASSETS=Path(a.assets or prev['assets'].get('path') or sys.exit(f'{a.prev} receipt names no assets path; pass --assets'))
-# Reapply the pinned battle fixes (dev.8 transport seats, HQ-11 mast) whenever native models are restaged, 0.9.14 and every later
+# Reapply the pinned battle fixes (dev.8 transport seats; the HQ-11 mast is in the native set itself since 0.2.185) whenever native models are restaged, 0.9.14 and every later
 # version: the native sets predate them (16 Dec 2026: 0.9.15-dev.1 first built without them). Gameplay-only builds inherit the paired assets.
 TRANSPORT_BATCH = V == '0.9.14-dev.8' or (MODEL_BUILD and tuple(int(x) for x in re.match(r'\d+\.\d+\.\d+',V)[0].split('.')) >= (0,9,14))
 GAMEPLAY_ONLY = not (MODEL_BUILD or TRANSPORT_BATCH)
@@ -427,6 +427,14 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
             if _ap:
                 for _p in _ap:print('  ARSENAL LIMIT',_p,flush=True)
                 raise SystemExit('Arsenal texture limit failed (tools/native-models/arsenal-budget.json, Lateralus 20 Dec 2026): cut the models above with arsenal_budget.py fit')
+            # Lateralus 20 Dec 2026 16:0x (#roc): "all skins should follow the new standards". A paint scheme sheet (<sheet>@<Scheme>.fat) may not be
+            # larger than its default sheet, and is crunched when the default sheet is (native units too: FAModels loads their scheme sheets).
+            _sn={n[18:] for n in (_zn|set(override)) if n.startswith('UserData/FAModels/') and n not in drops and '/' not in n[18:] and override.get(n,1) is not None}
+            _sp=arsenal_budget.scheme_gate(_sn,_asz)
+            print('Paint scheme sheets:',sum(1 for n in _sn if '@' in n and n.endswith('.fat')),'checked,',len(_sp),'problem(s)',flush=True)
+            if _sp:
+                for _p in _sp[:40]:print('  SCHEME SHEET',_p,flush=True)
+                raise SystemExit('Paint scheme sheets over their default sheet (Lateralus 20 Dec 2026): size and crunch them like the default sheet')
         # 12 Dec: native files of the base Models & music that this build's set doesn't have (e.g. an RC built on a dev build: the dev set's
         # ROC/TEST bundles) are dropped, so Models & music holds exactly one set.
         if MODEL_BUILD:

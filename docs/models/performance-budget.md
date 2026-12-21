@@ -64,7 +64,17 @@ tools/native-models/crunch.sh LIST
 
 **Crunch (download size):** `crunch.sh` sends the listed files to Vengeance, where Unity's own compressor (`Editor/FACrunch.cs`) rewrites each `.fat` with crunched data (TextureFormat 28 or 29), and puts them back. Measured on 20 December 2026 at quality 100: a 4096 colour sheet goes from 22.4 MB to 2.5 MB, a 3072 mask from 12.6 to 1.8 MB, a 3072 normal map from 12.6 to 1.5 MB, in 1 to 3 seconds each. Crunch does not change the size in memory. Unity loads crunched bytes through the same `LoadRawTextureData` call FAModels and the native builder use; this was checked in the editor, not yet in the game.
 
-**State on 20 December 2026:** the Arsenal models of the FAModels-drawn units are cut to the limit with plain DXT1 colour (first version of the tool). The crunch run and the native sets are open.
+**Every skin follows the limit** (Lateralus, 20 December 2026: "all skins should follow the new standards"). A paint scheme sheet (`<sheet>@<Scheme>.fat`) has at most the size of its default sheet, and it is crunched when the default sheet is. `arsenal_budget.py scheme_gate` checks this in every model build, for battle sheets too.
+
+**Native units:** their Arsenal models are bundles built on Vengeance, and the full inputs exist only there (`~/ba-native/in/<set>`). `native_arsenal_fit.sh` (with `native_arsenal_fit.py`) sizes and crunches them there, then `build-sets.sh` rebuilds the sets. The same files go into the deck stages, because a model build compares the stage files with the set's stamp.
+
+**After a stage rebuild** (`stage.py`, `stage_roc.py`) the stage holds full-size files again and a model build stops. Put the fitted files back from `work/arsenal-4x-1220/` (`final/install.py`, `native/sync_deck.py`, `schemes/install.py`, `fix2/install.py`, each with `--apply` under the stage lock). Fit and crunch again only for a model that changed.
+
+**The check reads the package, not only the stage.** A file that an earlier Models & music still holds counts when FAModels would load it. On 20 December this found an 8192 normal map of the ZTZ-99B2 that the stage did not have.
+
+**State on 20 December 2026 (native set 0.2.185):** every Arsenal model with a role limit is within 7x and crunched: 17 FAModels-drawn units (291 files, 2,678 to 203 MiB on disk) and 321 native Arsenal models (133 were over; 966 files resized, 3,151 crunched; Armory bundles 18,650 to 7,576 MiB). 481 paint scheme sheets are sized like their default sheet. Seen in game: ZTZ-99B2, M60A3 TTS (FAModels) and Object 640 Black Eagle (native bundle), each in a test copy of dev.22. Set 0.2.185 as a whole is not yet seen in game.
+
+**Open:** the Armory bundles also hold textures of the vanilla stand-in model (track, rust and stand-in body sheets, not crunched): 4,128 MiB in memory over 321 bundles, 12.9 MiB per bundle on average. They are not counted by the limit. With them, 80 Armory bundles are over 7x.
 
 **Build check:** every model build stops when an Arsenal model that ships as FAModels files is over the limit. Run the `fit` command after a model stage is rebuilt (`stage.py`, `stage_roc.py`), because a rebuild brings the full-size files back.
 
@@ -83,3 +93,4 @@ tools/native-models/crunch.sh LIST
 - 2026-12-20 12:5x PST (America/Los_Angeles) - Arsenal texture limit of 4x vanilla (Lateralus 20 Dec); tool, build check, FAModels-drawn models cut.
 - 2026-12-20 13:3x PST (America/Los_Angeles) - Arsenal limit raised to 7x in memory with DXT1 colour (Lateralus, after the ZTZ-99B2 bolt test); crunch noted as a native build step.
 - 2026-12-20 14:1x PST (America/Los_Angeles) - Crunch step (FACrunch.cs, crunch.sh) and memory read from file headers; crunch measured on Vengeance, not yet applied.
+- 2026-12-20 17:4x PST (America/Los_Angeles) - Crunch applied to all Arsenal models (FAModels-drawn and native, set 0.2.185); skins rule and scheme check; native fit scripts; check reads the package; stand-in textures in Armory bundles noted as open.

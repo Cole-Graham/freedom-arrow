@@ -24,8 +24,6 @@
   "164": 9.3
  },
  "native_pending": {
-  "_about": "Arsenal models of FAModels-drawn units whose files a native unit also uses (they are in the native set's stamp). They are cut together with the native sets (arsenal_budget.py fit --scope all + build-sets.sh); the build check skips them until then. Empty this list when native set 0.2.185 or later is built from cut files.",
-  "m_zsl92b_static.fam": "PLA ZSL-92 MG option model = Arsenal model of the native unit PLA Catalogue ZSL-92 family (112.0 MiB, limit 26.8)",
-  "m_315224_static.fam": "PLA Lynx CS/VP16B option model = Arsenal model of the native unit PLA Lynx ATV (64.0 MiB, limit 42.8)"
+  "_about": "Empty since native set 0.2.185 (20 Dec 2026): the native sets are built from cut and crunched files, so no Arsenal model is skipped by the build check. Do not add a model here to get a build through."
  }
 }
