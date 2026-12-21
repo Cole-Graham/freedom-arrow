@@ -195,12 +195,21 @@ static class ModLobbiesPage
     // The Player vs. AI button marks the lobby that is about to be made (VsAiLobby.BeginCreate). While CreateClicked runs (synchronous up to the
     // map picker), ArrowQueue's SupportedScenarios and DefaultMap leave out the hidden [FA] PvE maps.
     static int createKind=-1;
-    static void Create(bool pve)
+    static void Create(bool pve,bool unlisted=false)
     {
-        MenuNav.State("Mod Lobbies: CREATE "+(pve?"PLAYER vs. AI":"PvP")+" LOBBY");
-        createKind=pve?TabPve:TabPvp;VsAiLobby.BeginCreate(pve);
+        MenuNav.State("Mod Lobbies: CREATE "+(pve?"PLAYER vs. AI":"PvP")+" LOBBY"+(unlisted?" (from the Play tab card: starts out of the list)":""));
+        createKind=pve?TabPve:TabPvp;VsAiLobby.BeginCreate(pve);ModLobbyNoGroup.NextLobbyUnlisted(unlisted);
         try{mCreate.Invoke(null,null);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBIES create: "+(e.InnerException??e).Message);}
         finally{createKind=-1;}
+    }
+    // The Play tab's Player vs. AI card (Lateralus 20 Dec 2026, thread Lateralus UI, "go with A"): this page on its PLAYER vs. AI tab, then the
+    // same create flow as CREATE PLAYER vs. AI LOBBY (map picker, then the lobby on the map's vs AI twin). The lobby starts out of the Mod
+    // Lobbies list. A player who closes the map picker is on the PLAYER vs. AI tab, where co-op lobbies of other hosts are listed.
+    public static void OpenVsAi()
+    {
+        if(!Open("the Play tab's Player vs. AI card")){MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBIES Player vs. AI card: the Mod Lobbies page did not open (ArrowQueue missing or not ready); no lobby made");return;}
+        tab=TabPve;sig="";
+        Create(true,true);
     }
     static int filterSaid;
     static void SupportedPost(object __result)

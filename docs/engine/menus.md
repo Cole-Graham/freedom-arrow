@@ -13,7 +13,7 @@ Lateralus asked on 2 Dec 2026 to overhaul how FA menus work after the Skirmish l
 3. **One way to draw: uGUI from the game's font.**
    - **Full pages:** `FaPage` puts a page beside the main menu tabs' content, as the Ranked page does. It deselects the game's tabs, and a game tab click hides it. Only one full page is shown at a time; the Ranked page counts.
    - **Popups:** `FaUi.Overlay` gives a screen-space canvas at the game's 1920x1080 reference, used for the party-size warning.
-   - **Small controls:** made beside the game's own controls. The "Show in Mod Lobbies list" box sits next to the hidden Private button. It starts ticked, except for the 1-player vs AI lobby the Play tab's Skirmish button makes (a prefix on `PlayTabSkirmishButton.OnClick` marks the next lobby within 30 s; Lateralus 3 Dec 2026).
+   - **Small controls:** made beside the game's own controls. The "Show in Mod Lobbies list" box sits next to the hidden Private button. It starts ticked, except for a lobby made from the Play tab's Player vs. AI card (`ModLobbyNoGroup.NextLobbyUnlisted`, set by `ModLobbiesPage.Create` at every create click; Lateralus 3 Dec and 20 Dec 2026). Until 20 Dec the exception was the lobby the Skirmish button made.
    - **IMGUI:** only the Ranked overlay fallback and in-battle overlays still use it.
 4. **ArrowQueue is the data and network layer only.** The FA Mod Lobbies page uses these:
    - **Lobby list:** `Api.Lobbies`
@@ -60,3 +60,28 @@ The replay mod was renamed from Aurka's ArrowReplay to our fork `FreedomArrowRep
 - **The router** rewires the Multiplayer card and the lobby's LOBBY LIST button, and redirects ArrowQueue's `ModTab.Open`.
 - **No FA code closes the replay list or its screens.** Starting a replay hides an open FA page only because the menu scene is left.
 - **Read by name elsewhere:** only `ReplayLog.cs` and the build-code exclusion list look the replay mod up by name. Both were updated in 8f8c98cb.
+
+## Play tab: four cards (20 Dec 2026)
+
+Lateralus, thread Lateralus UI: "I want to make it clear to players there is a difference between Skirmish (playing against vanilla AI), and our new custom AI accessed by creating a Player vs. AI lobby", then mock-up A ("go with A", "i like the art you chose").
+
+**Short answer:** the Play tab row is Multiplayer, Player vs. AI, Skirmish, Ranked. Player vs. AI opens the online Player vs. AI lobbies with the Freedom Arrow AI. Skirmish is the offline mode against the vanilla AI and says so.
+
+**Details**
+
+- **Player vs. AI card:** a second copy of the Skirmish card (`RankedMenu.MakeCopy` in `RankedPlayTab.cs`, as the Ranked card), placed before Skirmish. Art `UserData/FreedomArrow/ranked/menu/playervsai.png` (loading screen FA_US_LOADING_38 with the FA badge and a FREEDOM ARROW AI tag). Texts: "Player vs. AI", "Fight the Freedom Arrow AI, solo or co-op" (Chinese when the game is in Chinese).
+- **Its click:** `ModLobbiesPage.OpenVsAi` opens the Mod Lobbies page on the PLAYER vs. AI LOBBIES tab and starts the same create flow as CREATE PLAYER vs. AI LOBBY (map picker, then the lobby on the map's vs AI twin). The lobby starts out of the Mod Lobbies list; the host ticks "Show in Mod Lobbies list" for co-op with strangers.
+- **Skirmish card:** description "Offline battles against the vanilla AI". The game's own localization component writes its text at start and at a language change, so `CardTexts` checks the texts at every opening, each frame of the first second and twice a second after that, and writes only a text that differs.
+- **Skirmish click:** always the offline setup panel (BA Local Skirmish). Osama's 27 Nov redirect to a private online lobby on the old vs AI map is removed from `LocalSkirmish.cs`; it looked for the 0.1 map name, and the maps are 0.2 since 11 Dec, so the click was already offline (log 20 Dec: "vs AI map '[FA] PvE AI Easy CN Dead Center 0.1' not installed; local setup instead").
+- **Layout:** `Place`, `Centre` and `Guard` count four cards. The row is centred from the layout values as before.
+
+**Test (measured, 20 Dec, test copy of 0.9.15-dev.22 on the PC with this runtime DLL and the art, 1080p window)**
+
+- Log: `row placed (4 cards): padding 0 -> 240`, cards at x 390 / 722 / 1054 / 1386 (card 300, spacing 32, parent 1920); two openings, each card flew to its resting x; "row starts at 624 px, centre 624 px".
+- Screenshots: the four cards with art and texts; the Player vs. AI click opened the Mod Lobbies page on the PLAYER vs. AI LOBBIES tab with the CREATE A LOBBY map picker (log: "create map list (Player vs. AI): 21 of 99 maps").
+- Not tested: making the lobby (no online lobby in tests), so "starts out of the list" is from the code only; the `LocalSkirmish.cs` change (the test copy kept the dev.22 DLL); other resolutions; Chinese.
+- Seen, not changed: after a click on Multiplayer or Player vs. AI and a return to the Play tab, that card stays in its hover state until the pointer crosses it. The Multiplayer card did this before this change.
+
+## Document change log
+
+- 2026-12-20 16:19 PST (America/Los_Angeles) — Added the Play tab's four cards (Player vs. AI card, offline Skirmish text, Skirmish redirect removed) and corrected the "Show in Mod Lobbies list" exception.

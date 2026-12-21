@@ -50,8 +50,12 @@ static class ModLobbyNoGroup
         }
         catch(Exception e){seatOff=true;MelonLogger.Error("FREEDOM_ARROW_MOD_LOBBY_SEAT_FAILED: off for this session; ArrowQueue seating unchanged. "+e.Message);}
     }
-    static float skirmishAt=-100f;
-    static void SkirmishClicked(){skirmishAt=Time.unscaledTime;}
+    // Lateralus 20 Dec 2026 (thread Lateralus UI, "go with A"): the lobby made from the Play tab's Player vs. AI card starts out of the Mod
+    // Lobbies list (a solo game by default; the host ticks the box for co-op). ModLobbiesPage.Create sets or clears the mark at every create
+    // click, so a lobby made with the page's own buttons starts listed. The mark holds for 10 minutes (time to pick a map). It replaces the
+    // 3 Dec mark on the Skirmish click: Skirmish makes no online lobby any more (LocalSkirmish.cs).
+    static float unlistedAt=-1000f;
+    internal static void NextLobbyUnlisted(bool on){unlistedAt=on?Time.unscaledTime:-1000f;}
     static void ForcePrivate(ref bool isPrivateLobby){if(!isPrivateLobby){isPrivateLobby=true;MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: lobby created private (mod lobbies stay out of the game's own list)");}}
     static void HidePrivate(Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.Lobby.LobbySettings __instance)
     {
@@ -124,13 +128,13 @@ static class ModLobbyNoGroup
             bool inLobby=B(pInLobby);
             if(!inLobby){listedByUs=false;showBox=false;return;}
             // Lateralus 3 Dec 2026 (thread Lateralus3): "for 1 player PvE lobbies created through skirmish button, the Show in Mod Lobbies
-            // checkbox should be unticked by default". A lobby that opens within 30 s of the Play tab's Skirmish click (LocalSkirmish turns that click
-            // into a private 1-player vs AI lobby) starts unticked; every other new lobby starts listed. The host can tick it.
+            // checkbox should be unticked by default". Since 20 Dec that lobby comes from the Play tab's Player vs. AI card (NextLobbyUnlisted);
+            // every other new lobby starts listed. The host can tick it.
             long id=LobbyId();
             if(id!=boxLobby&&id!=0)
             {
-                boxLobby=id;privateButton=null;hidden=Time.unscaledTime-skirmishAt<30f;skirmishAt=-100f;
-                if(hidden)MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: Skirmish lobby: Show in Mod Lobbies starts unticked");
+                boxLobby=id;privateButton=null;hidden=Time.unscaledTime-unlistedAt<600f;unlistedAt=-1000f;
+                if(hidden)MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: lobby from the Play tab's Player vs. AI card: Show in Mod Lobbies starts unticked");
             }
             var probe=new object[]{null};
             // Lateralus 29 Nov 2026: "make sure this tick box doesn't appear in ranked lobbies": a ranked lobby (RankedLobby.cs follows the hub's
@@ -214,9 +218,6 @@ static class ModLobbyNoGroup
             // made invisible and unclickable (it keeps its place, and our box is drawn there), and every lobby is created private.
             h.Patch(AccessTools.Method(typeof(Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.Lobby.LobbySettings),"Init"),postfix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(HidePrivate)));
             h.Patch(AccessTools.Method(typeof(Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyLauncher),"CreateLobby"),prefix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(ForcePrivate)));
-            var sk=AccessTools.Method(typeof(Il2CppBrokenArrow.BrokenArrow.Client.Ecs.UI.Menu.PlayTabSkirmishButton),"OnClick");
-            if(sk!=null)h.Patch(sk,prefix:new HarmonyMethod(typeof(ModLobbyNoGroup),nameof(SkirmishClicked)));
-            else MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBY_LIST: PlayTabSkirmishButton.OnClick not found; Skirmish lobbies start listed");
             if(autoOff)MelonLogger.Error("FREEDOM_ARROW_MOD_LOBBY_LIST: an ArrowQueue member was not found; lobbies are not listed by themselves");
             // Lateralus 3 Dec 2026 21:2x (screenshot: ArrowQueue's PICK THE MAP "No open lobby - you host a new 5x5 lobby" over his own lobby):
             // that is ArrowQueue's matchmaking search, which only Flow.Begin starts. FA hid its FIND button, but ArrowQueue still restarts a search

@@ -6,12 +6,17 @@ using UnityEngine.UI;
 using Il2CppBrokenArrow.Client.Ecs.UI;
 namespace FreedomArrow;
 // Play tab layout (Lateralus 22 Nov 2026, picked from the previews): Campaign and Scenarios hidden; the row (Multiplayer, Skirmish and
-// our Ranked card) centred; Multiplayer art = PLA flag raising (FA_CN_LOADING_33), Skirmish art = Russian assault troops
+// our Ranked card; since 20 Dec also Player vs. AI, see below) centred; Multiplayer art = PLA flag raising (FA_CN_LOADING_33), Skirmish art = Russian assault troops
 // (FA_RU_LOADING_09), both baked 600x1200 with the cards' top fade (UserData/FreedomArrow/ranked/menu/). ArrowQueue's 'Mod game'
 // header tab is hidden outside lobbies (the Multiplayer card opens the same page); ArrowQueue still shows it in a lobby.
+// Lateralus 20 Dec 2026 (thread Lateralus UI, mock-up A, "go with A"): a fourth card, Player vs. AI, between Multiplayer and Skirmish, so
+// players see that Skirmish (offline, vanilla AI) and the Freedom Arrow AI (Player vs. AI lobbies) are two things. It is a second copy of the
+// Skirmish card (as the Ranked card is); its click opens the Mod Lobbies page on the PLAYER vs. AI tab and starts the same create flow as
+// CREATE PLAYER vs. AI LOBBY (ModLobbiesPage.OpenVsAi). Art = Abrams column at dawn (FA_US_LOADING_38, "i like the art you chose") with the FA
+// badge, menu/playervsai.png. The Skirmish card's description now says "Offline battles against the vanilla AI".
 static partial class RankedMenu
 {
-    static Sprite artMp,artSk,artRk;static bool artLoaded;
+    static Sprite artMp,artSk,artRk,artAi;static bool artLoaded;
     // Native Ranked card (Lateralus 24 Nov 2026, thread 1568104480459722894: proposal A, "queue it"). It replaces the IMGUI card, which was drawn
     // over the menu and copied the vanilla cards' fade, position and hover: it showed up late (Play tab and Play button searches every 1-2 s, a
     // cover check cached for 0.25 s) and snapped to the hovered size when the pointer crossed from Multiplayer to Skirmish. Now the Ranked card
@@ -24,31 +29,44 @@ static partial class RankedMenu
     const string RankedCardName="Menu Picture Button - Ranked";
     // Home page Ranked card (HomeLinks.cs, Osama 29 Nov): the same click as the Play tab's Ranked card.
     internal static void OpenFromHome(){PlaySelected();Open();}
-    static readonly List<UnityEngine.Events.UnityAction> rankedClick=new();
-    static Transform MakeRanked(Transform sk)
+    const string AiCardName="Menu Picture Button - Player vs AI";
+    static readonly List<UnityEngine.Events.UnityAction> cardClicks=new();
+    // a copy of the Skirmish card with its own click, placed at the given sibling index of the row
+    static Transform MakeCopy(Transform sk,string name,string what,Action click,int sibling)
     {
         var content=sk.parent;
-        for(int i=0;i<content.childCount;i++)if(content.GetChild(i).name==RankedCardName)return content.GetChild(i);
-        var go=UnityEngine.Object.Instantiate(sk.gameObject,content,false);go.name=RankedCardName;
+        for(int i=0;i<content.childCount;i++)if(content.GetChild(i).name==name)return content.GetChild(i);
+        var go=UnityEngine.Object.Instantiate(sk.gameObject,content,false);go.name=name;
         var skb=go.GetComponent<Il2CppBrokenArrow.BrokenArrow.Client.Ecs.UI.Menu.PlayTabSkirmishButton>();if(skb!=null)UnityEngine.Object.DestroyImmediate(skb);
         foreach(var tt in go.GetComponentsInChildren<Il2CppBrokenArrow.Shared.Ecs.Localization.TextTarget>(true))UnityEngine.Object.DestroyImmediate(tt);
         var b=go.GetComponent<Button>();
         b.onClick=new Button.ButtonClickedEvent();
         var ua=Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<UnityEngine.Events.UnityAction>(new Action(()=>
         {
-            try{PlaySelected();Open();}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_PLAY_TAB Ranked click: "+e.Message);}
+            try{PlaySelected();click();}catch(Exception e){MelonLogger.Warning($"FREEDOM_ARROW_PLAY_TAB {what} click: "+e.Message);}
         }));
-        rankedClick.Add(ua);b.onClick.AddListener(ua);
-        go.transform.SetSiblingIndex(sk.GetSiblingIndex()+1);
-        MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB native Ranked card made from Skirmish: Skirmish click script {(skb!=null?"removed":"not found")}, text sources removed, sibling {go.transform.GetSiblingIndex()}");
+        cardClicks.Add(ua);b.onClick.AddListener(ua);
+        go.transform.SetSiblingIndex(sibling);
+        MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB native {what} card made from Skirmish: Skirmish click script {(skb!=null?"removed":"not found")}, text sources removed, sibling {go.transform.GetSiblingIndex()}");
         return go.transform;
     }
-    static void RankedTexts()
+    // The texts FA sets on the row (English, or Chinese when the game is in Chinese). The two copies have no text source of their own. The
+    // Skirmish card keeps the game's (its localization component writes "Battles against AI opponents" at its start and at a language
+    // change), so the texts are set at every opening, each frame of its first second and twice a second after that; a text is written only
+    // when it differs.
+    static int textSaid;
+    static void SetText(Transform card,string child,string text)
+    {
+        var t=card.Find(child)?.GetComponent<Il2CppTMPro.TextMeshProUGUI>();if(t==null)return;
+        string now=t.text;if(now==text)return;
+        t.text=text;if(textSaid++<6)MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB {card.name} {child}: '{now}' -> '{text}'");
+    }
+    static void CardTexts()
     {
         bool zh=HeliRangeCard.Chinese();
-        var title=cRk.Find("Title")?.GetComponent<Il2CppTMPro.TextMeshProUGUI>();var desc=cRk.Find("Description")?.GetComponent<Il2CppTMPro.TextMeshProUGUI>();
-        if(title!=null)title.text=zh?"排位赛":"Ranked";
-        if(desc!=null)desc.text=zh?"与其他玩家较量，检验你的实力":"Test your skill against other players";
+        SetText(cRk,"Title",zh?"排位赛":"Ranked");SetText(cRk,"Description",zh?"与其他玩家较量，检验你的实力":"Test your skill against other players");
+        SetText(cAi,"Title",zh?"玩家对战 AI":"Player vs. AI");SetText(cAi,"Description",zh?"单人或合作，对战 Freedom Arrow AI":"Fight the Freedom Arrow AI, solo or co-op");
+        SetText(cSk,"Description",zh?"离线对战原版 AI":"Offline battles against the vanilla AI");
     }
     static Sprite ArtSprite(string file)
     {
@@ -61,13 +79,13 @@ static partial class RankedMenu
     // Now: the Play tab is prepared while it is still closed (FindObjectsOfTypeAll) and checked every frame; Campaign and Scenarios move
     // into an inactive holder (the game can switch them on, they stay invisible and out of the layout); the centring padding is
     // computed from the layout values (card LayoutElement width, spacing, the Content's anchor/pivot/position), not from card positions.
-    static RectTransform cContent;static HorizontalLayoutGroup cHlg;static Transform cMp,cSk,cRk;static float nextLayoutScan,restL=-1f;static int origPad;
+    static RectTransform cContent;static HorizontalLayoutGroup cHlg;static Transform cMp,cSk,cRk,cAi;static float nextLayoutScan,restL=-1f;static int origPad;
     static bool loggedFormula;
     static void PlayLayoutTick(float now)
     {
         try
         {
-            if(cContent==null||cContent.WasCollected||cMp==null||cMp.WasCollected||cSk==null||cSk.WasCollected||cRk==null||cRk.WasCollected||cHlg==null||cHlg.WasCollected)
+            if(cContent==null||cContent.WasCollected||cMp==null||cMp.WasCollected||cSk==null||cSk.WasCollected||cRk==null||cRk.WasCollected||cAi==null||cAi.WasCollected||cHlg==null||cHlg.WasCollected)
             {
                 cContent=null;
                 if(now<nextLayoutScan)return;nextLayoutScan=now+0.25f;
@@ -87,13 +105,14 @@ static partial class RankedMenu
                 var holder=new GameObject("FA hidden play cards");holder.SetActive(false);holder.transform.SetParent(p.transform,false);
                 if(camp!=null)camp.SetParent(holder.transform,false);
                 if(scen!=null)scen.SetParent(holder.transform,false);
-                if(!artLoaded){artLoaded=true;artMp=ArtSprite("multiplayer.png");artSk=ArtSprite("skirmish.png");artRk=ArtSprite("ranked.png");}
-                var rk=MakeRanked(sk);
-                cContent=content;cHlg=hlg;cMp=mp;cSk=sk;cRk=rk;restL=-1f;origPad=hlg.padding.left;padL=float.NaN;placed=false;flyMp=flySk=flyRk=null;wasOpen=false;fixes=0;
-                RankedTexts();
-                MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB prepared ({(p.isActiveAndEnabled?"open":"closed")}): Campaign/Scenarios moved to a hidden holder ({camp!=null}/{scen!=null}), art {(artMp!=null?"MP ok":"MP missing")} {(artSk!=null?"Skirmish ok":"Skirmish missing")}");
+                if(!artLoaded){artLoaded=true;artMp=ArtSprite("multiplayer.png");artSk=ArtSprite("skirmish.png");artRk=ArtSprite("ranked.png");artAi=ArtSprite("playervsai.png");}
+                var rk=MakeCopy(sk,RankedCardName,"Ranked",Open,sk.GetSiblingIndex()+1);
+                var ai=MakeCopy(sk,AiCardName,"Player vs. AI",ModLobbiesPage.OpenVsAi,sk.GetSiblingIndex());   // before Skirmish: Multiplayer, Player vs. AI, Skirmish, Ranked
+                cContent=content;cHlg=hlg;cMp=mp;cSk=sk;cRk=rk;cAi=ai;restL=-1f;origPad=hlg.padding.left;padL=float.NaN;placed=false;flyMp=flySk=flyRk=flyAi=null;wasOpen=false;fixes=0;
+                CardTexts();
+                MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB prepared ({(p.isActiveAndEnabled?"open":"closed")}): Campaign/Scenarios moved to a hidden holder ({camp!=null}/{scen!=null}), art {(artMp!=null?"MP ok":"MP missing")} {(artSk!=null?"Skirmish ok":"Skirmish missing")} {(artAi!=null?"Player vs. AI ok":"Player vs. AI missing")}");
             }
-            SetArt(cMp,artMp);SetArt(cSk,artSk);SetArt(cRk,artRk);
+            SetArt(cMp,artMp);SetArt(cSk,artSk);SetArt(cRk,artRk);SetArt(cAi,artAi);
             Centre();
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_PLAY_TAB: "+e.Message);cContent=null;nextLayoutScan=now+10f;}
@@ -115,30 +134,30 @@ static partial class RankedMenu
     // Campaign/Scenarios gone, padding alone (dev.35/36) only moved the flight: the snap kept returning the cards to their prefab slots
     // (measured: padding 0 -> 406, cards still at x 1472 px of 3840). dev.37 moved the whole Content, dev.38 moved only the resting
     // position: in both the layout still said left, so the cards flew left and popped to the centre at the end.
-    // Now both agree, set while the Play tab is still closed: the layout padding puts the 3-card row (Multiplayer, Skirmish, our Ranked)
+    // Now both agree, set while the Play tab is still closed: the layout padding puts the row (Multiplayer, Skirmish, our Ranked; four cards since 20 Dec)
     // in the centre, and each card's resting anchoredPosition is set to the position that layout gives it. The fly-in then lands where
     // it started and there is nothing to snap. Each opening is checked once at rest (flight target vs resting position vs the screen
     // centre) and logged; if they still disagree the card is put on the layout position once (logged), so a wrong guess costs one pop,
     // not one per opening.
-    static List<Il2CppPlugins.GalaxyUI.Runtime.Animations.FlyFadeIn> flyMp,flySk,flyRk;static bool wasOpen,checkedOpen;static int openings,fixes;
+    static List<Il2CppPlugins.GalaxyUI.Runtime.Animations.FlyFadeIn> flyMp,flySk,flyRk,flyAi;static bool wasOpen,checkedOpen;static float openedAt,nextText;static int openings,fixes;
     static float padL=float.NaN;static bool placed;
     static void Place()
     {
         placed=true;
-        var mr=cMp.GetComponent<RectTransform>();var sr=cSk.GetComponent<RectTransform>();var kr=cRk.GetComponent<RectTransform>();var par=cContent.parent?.GetComponent<RectTransform>();
+        var mr=cMp.GetComponent<RectTransform>();var sr=cSk.GetComponent<RectTransform>();var kr=cRk.GetComponent<RectTransform>();var ar=cAi.GetComponent<RectTransform>();var par=cContent.parent?.GetComponent<RectTransform>();
         if(par==null)return;
         float w=LayoutWidth(cMp),sp=cHlg.spacing,W=par.rect.width;
         float ax=cContent.anchorMin.x;
         float left=Mathf.Abs(cContent.anchorMax.x-ax)<1e-4f?ax*W+cContent.anchoredPosition.x-cContent.pivot.x*cContent.rect.width:float.NaN;
         if(float.IsNaN(left)){MelonLogger.Warning($"FREEDOM_ARROW_PLAY_TAB Content has stretched anchors {cContent.anchorMin}-{cContent.anchorMax}: cards left where the game puts them");return;}
-        if(float.IsNaN(padL))padL=Mathf.Round((W-(3f*w+2f*sp))/2f-left);
+        if(float.IsNaN(padL))padL=Mathf.Round((W-(4f*w+3f*sp))/2f-left);
         cHlg.padding.left=(int)padL;
-        var order=new[]{cMp,cSk,cRk}.OrderBy(t=>t.GetSiblingIndex()).ToList();   // the layout's order: Multiplayer, Skirmish, Ranked
+        var order=new[]{cMp,cAi,cSk,cRk}.OrderBy(t=>t.GetSiblingIndex()).ToList();   // the layout's order: Multiplayer, Player vs. AI, Skirmish, Ranked
         foreach(var t in order)SetRest(t.GetComponent<RectTransform>(),padL+order.IndexOf(t)*(w+sp),w);
         LayoutRebuilder.MarkLayoutForRebuild(cContent);
-        flyMp=Flies(cMp,mr);flySk=Flies(cSk,sr);flyRk=Flies(cRk,kr);
+        flyMp=Flies(cMp,mr);flySk=Flies(cSk,sr);flyRk=Flies(cRk,kr);flyAi=Flies(cAi,ar);
         MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB Ranked card x {kr.anchoredPosition.x:0}, fly-ins on its own card: {flyRk.Count}");
-        MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB row placed: padding {origPad} -> {padL:0}, Multiplayer x {mr.anchoredPosition.x:0}, Skirmish x {sr.anchoredPosition.x:0} (card {w:0}, spacing {sp:0}, parent {W:0}, Content left {left:0}, align {cHlg.childAlignment}, fly-ins {flyMp.Count}/{flySk.Count})");
+        MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB row placed (4 cards): padding {origPad} -> {padL:0}, Multiplayer x {mr.anchoredPosition.x:0}, Player vs. AI x {ar.anchoredPosition.x:0} (fly-ins {flyAi.Count}), Skirmish x {sr.anchoredPosition.x:0} (card {w:0}, spacing {sp:0}, parent {W:0}, Content left {left:0}, align {cHlg.childAlignment}, fly-ins {flyMp.Count}/{flySk.Count})");
     }
     // the position HorizontalLayoutGroup gives a child at inset x from the Content's left edge (SetInsetAndSizeFromParentEdge, Left)
     static void SetRest(RectTransform rt,float x,float w)
@@ -171,27 +190,29 @@ static partial class RankedMenu
         if(!placed)Place();
         if(flyMp==null)return;
         bool open=cContent.gameObject.activeInHierarchy;
-        if(open&&!wasOpen){openings++;checkedOpen=false;RankedTexts();}
+        float now=Time.unscaledTime;
+        if(open&&!wasOpen){openings++;checkedOpen=false;openedAt=now;}
+        if(open&&(now-openedAt<1f||now>=nextText)){nextText=now+0.5f;CardTexts();}
         wasOpen=open;
         if(open&&checkedOpen)Guard();
         if(!open||checkedOpen)return;
-        if(!Done(flyMp)||!Done(flySk)||!Done(flyRk))return;
-        var mr=cMp.GetComponent<RectTransform>();var sr=cSk.GetComponent<RectTransform>();var kr=cRk.GetComponent<RectTransform>();
-        var rm=ScreenRect(mr);var rs=ScreenRect(sr);var rk=ScreenRect(kr);
-        if(rm.width<20f||Mathf.Abs(rs.width-rm.width)>1f||Mathf.Abs(rk.width-rm.width)>1f||mr.rect.width<1f)return;   // a card is hovered or not laid out
+        if(!Done(flyMp)||!Done(flySk)||!Done(flyRk)||!Done(flyAi))return;
+        var mr=cMp.GetComponent<RectTransform>();var sr=cSk.GetComponent<RectTransform>();var kr=cRk.GetComponent<RectTransform>();var ar=cAi.GetComponent<RectTransform>();
+        var rm=ScreenRect(mr);var rs=ScreenRect(sr);var rk=ScreenRect(kr);var ra=ScreenRect(ar);
+        if(rm.width<20f||Mathf.Abs(rs.width-rm.width)>1f||Mathf.Abs(rk.width-rm.width)>1f||Mathf.Abs(ra.width-rm.width)>1f||mr.rect.width<1f)return;   // a card is hovered or not laid out
         checkedOpen=true;
-        float flewMp=Target(flyMp,mr),flewSk=Target(flySk,sr),flewRk=Target(flyRk,kr);
-        float unitsPerPx=mr.rect.width/rm.width,rowWpx=3f*rm.width+2f*cHlg.spacing/unitsPerPx,want=(Screen.width-rowWpx)/2f;
-        string msg=$"opening {openings}: Multiplayer flew to x {flewMp:0} and rests at x {mr.anchoredPosition.x:0}, Skirmish flew to x {flewSk:0} and rests at x {sr.anchoredPosition.x:0}, Ranked flew to x {flewRk:0} and rests at x {kr.anchoredPosition.x:0}; row starts at {rm.x:0} px, centre {want:0} px, screen {Screen.width}";
-        restMp=mr.anchoredPosition;restSk=sr.anchoredPosition;restRk=kr.anchoredPosition;guardSaid=false;
-        if(!hoverLogged){hoverLogged=true;LogHover(cMp,"Multiplayer");LogHover(cSk,"Skirmish");LogHover(cRk,"Ranked");}
-        bool snap=Mathf.Abs(flewMp-mr.anchoredPosition.x)>1f||Mathf.Abs(flewSk-sr.anchoredPosition.x)>1f||Mathf.Abs(flewRk-kr.anchoredPosition.x)>1f;
+        float flewMp=Target(flyMp,mr),flewSk=Target(flySk,sr),flewRk=Target(flyRk,kr),flewAi=Target(flyAi,ar);
+        float unitsPerPx=mr.rect.width/rm.width,rowWpx=4f*rm.width+3f*cHlg.spacing/unitsPerPx,want=(Screen.width-rowWpx)/2f;
+        string msg=$"opening {openings}: Multiplayer flew to x {flewMp:0} and rests at x {mr.anchoredPosition.x:0}, Player vs. AI flew to x {flewAi:0} and rests at x {ar.anchoredPosition.x:0}, Skirmish flew to x {flewSk:0} and rests at x {sr.anchoredPosition.x:0}, Ranked flew to x {flewRk:0} and rests at x {kr.anchoredPosition.x:0}; row starts at {rm.x:0} px, centre {want:0} px, screen {Screen.width}";
+        restMp=mr.anchoredPosition;restSk=sr.anchoredPosition;restRk=kr.anchoredPosition;restAi=ar.anchoredPosition;guardSaid=false;
+        if(!hoverLogged){hoverLogged=true;LogHover(cMp,"Multiplayer");LogHover(cAi,"Player vs. AI");LogHover(cSk,"Skirmish");LogHover(cRk,"Ranked");}
+        bool snap=Mathf.Abs(flewMp-mr.anchoredPosition.x)>1f||Mathf.Abs(flewSk-sr.anchoredPosition.x)>1f||Mathf.Abs(flewRk-kr.anchoredPosition.x)>1f||Mathf.Abs(flewAi-ar.anchoredPosition.x)>1f;
         // dev.39 logs (Lateralus 22 Nov, 2560 px): the layout values put the row at 637 px, the exact centre, but the screen check measured the
         // centre as 626 and 607 px (a card still slightly scaled), moved the padding 6 and 15 units and so made a small jump. The screen check
         // now only logs; only a flight target / resting spot mismatch is corrected (once).
         if(fixes<1&&snap)
         {
-            fixes++;SetRestX(mr,flewMp);SetRestX(sr,flewSk);SetRestX(kr,flewRk);
+            fixes++;SetRestX(mr,flewMp);SetRestX(sr,flewSk);SetRestX(kr,flewRk);SetRestX(ar,flewAi);
             MelonLogger.Warning($"FREEDOM_ARROW_PLAY_TAB {msg}: corrected (rest put on the flight target)");
         }
         else MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB {msg}");
@@ -202,7 +223,7 @@ static partial class RankedMenu
     // before our layout. Guard: once an opening is at rest, a card that leaves its resting spot by more than 40 units (a hover lift is a few
     // units) is put back each frame, and the first time per opening it is logged with the positions. The hover animations of the three
     // cards are written to the log once, so the next build can replace the guard with a fix at the source.
-    static Vector2 restMp,restSk,restRk;static bool guardSaid,hoverLogged;
+    static Vector2 restMp,restSk,restRk,restAi;static bool guardSaid,hoverLogged;
     static void Guard()
     {
         void One(Transform c,Vector2 rest,string n)
@@ -212,7 +233,7 @@ static partial class RankedMenu
             if(!guardSaid){guardSaid=true;MelonLogger.Warning($"FREEDOM_ARROW_PLAY_TAB {n} card moved from {rest} to {rt.anchoredPosition} (hover?): put back");}
             rt.anchoredPosition=rest;
         }
-        try{One(cMp,restMp,"Multiplayer");One(cSk,restSk,"Skirmish");One(cRk,restRk,"Ranked");}catch{}
+        try{One(cMp,restMp,"Multiplayer");One(cAi,restAi,"Player vs. AI");One(cSk,restSk,"Skirmish");One(cRk,restRk,"Ranked");}catch{}
     }
     static void LogHover(Transform card,string n)
     {
