@@ -1565,6 +1565,9 @@ for _aid, _label, _uid, _burn in (
 # ---------- ZBD-251: 40 mm gun first on its turret, HJ-16 2, ABZ-13 3, as vanilla IFVs (Osama 20 Dec 20:5x: "the zbd-251 won't shoot its
 # autocannon if the HE atgm is being fired"). See osama_zbd251_priority_1220.py.
 import osama_zbd251_priority_1220;print('ZBD-251 PRIORITY 1220',json.dumps(osama_zbd251_priority_1220.apply(t,g,ok,rec)))
+# ---------- ZTQ-15: 40 mm AGL before the 12.7 mm HMG on the shared turret part (Osama 20 Dec 21:2x: "if we priority swap the hmg and agl it
+# should let us shoot the agl"). See osama_ztq15_agl_priority_1220.py.
+import osama_ztq15_agl_priority_1220;print('ZTQ-15 AGL PRIORITY 1220',json.dumps(osama_ztq15_agl_priority_1220.apply(t,g,ok,rec)))
 # ---------- Z-10 family PL-7 and PL-5E: helicopter timing, as the 13 Dec PL-9 / PL-10 fix (Osama 20 Dec 20:5x: "PL-7 on Z-10k reload seems
 # overly long too"). See osama_heli_aam_1220.py.
 import osama_heli_aam_1220;print('HELI AAM 1220',json.dumps(osama_heli_aam_1220.apply(t,g,ok,rec)))
