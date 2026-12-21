@@ -49,7 +49,7 @@ internal static unsafe class HypersonicIntercept
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     delegate ulong PredictNative(IntPtr shooterPosition,IntPtr ammo,IntPtr target,int cycles,IntPtr method);
     static readonly PredictNative Callback=Thunk;
-    static NativeHook<PredictNative> hook;
+    static DirectHook<PredictNative> hook;   // not NativeHook: its process snapshot fails on Windows once the game is large (DirectHook.cs)
     static bool installed;
     static volatile bool off;
     static int mainThread,lines;
@@ -84,9 +84,9 @@ internal static unsafe class HypersonicIntercept
         if(size<Trajectory+PointHeights+IntPtr.Size)throw new InvalidOperationException("TrajectoryShellComponent size "+size);
         mainThread=Environment.CurrentManagedThreadId;
         ReadSpare();
-        hook=new NativeHook<PredictNative>(Marshal.ReadIntPtr(info),Marshal.GetFunctionPointerForDelegate(Callback));
+        hook=new DirectHook<PredictNative>(Marshal.ReadIntPtr(info),Marshal.GetFunctionPointerForDelegate(Callback));
         hook.Attach();installed=true;
-        MelonLogger.Msg($"{Log} installed: native detour on BattleSystemHelpers.GetPredictedShootParametersToTarget (runs for every weapon-against-target "+
+        MelonLogger.Msg($"{Log} installed ({hook.How}): native detour on BattleSystemHelpers.GetPredictedShootParametersToTarget (runs for every weapon-against-target "+
             $"time prediction; the result changes only for guided rounds aimed at DF-17 {Df17} or Dark Eagle {DarkEagle}, which get the meeting point on the "+
             $"missile's stored flight path, and for guided rounds aimed at the 1000 m/s cruise-type hypersonic rounds, whose time gets their spare time). {Spares}.");
     }
