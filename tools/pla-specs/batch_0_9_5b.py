@@ -1562,6 +1562,12 @@ for _aid, _label, _uid, _burn in (
     g.put('AmmunitionsJson', _aid, {'BurnTime': _burn})
     ok(_row['BurnTime'] == _burn and _row['Acceleration'] == 300, ('LR card after', _label))
 
+# ---------- ZBD-251: 40 mm gun first on its turret, HJ-16 2, ABZ-13 3, as vanilla IFVs (Osama 20 Dec 20:5x: "the zbd-251 won't shoot its
+# autocannon if the HE atgm is being fired"). See osama_zbd251_priority_1220.py.
+import osama_zbd251_priority_1220;print('ZBD-251 PRIORITY 1220',json.dumps(osama_zbd251_priority_1220.apply(t,g,ok,rec)))
+# ---------- Z-10 family PL-7 and PL-5E: helicopter timing, as the 13 Dec PL-9 / PL-10 fix (Osama 20 Dec 20:5x: "PL-7 on Z-10k reload seems
+# overly long too"). See osama_heli_aam_1220.py.
+import osama_heli_aam_1220;print('HELI AAM 1220',json.dumps(osama_heli_aam_1220.apply(t,g,ok,rec)))
 # ---------- ROC Tien Kung III range 2,750 m and burn time 4.9 s, the 48N6P-01's, price 230 (Osama 20 Dec 19:51 PST: "Tien Kung III should have
 # 2750m range like the S-300PM2 with the 48N6P-01 missiles"; 20:2x: "it should get the increased burn time 4.9s, we should reprice it to 230").
 # After the range rework, the AA price pass and the block above, which set these rows. See tools/roc/osama_tk3_range_1220.py. ROC is dev only.
