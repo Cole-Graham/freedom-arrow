@@ -1565,6 +1565,9 @@ for _aid, _label, _uid, _burn in (
 # ---------- ZBD-251: 40 mm gun first on its turret, HJ-16 2, ABZ-13 3, as vanilla IFVs (Osama 20 Dec 20:5x: "the zbd-251 won't shoot its
 # autocannon if the HE atgm is being fired"). See osama_zbd251_priority_1220.py.
 import osama_zbd251_priority_1220;print('ZBD-251 PRIORITY 1220',json.dumps(osama_zbd251_priority_1220.apply(t,g,ok,rec)))
+# ---------- ZSD-251 gets its own unit icon (Osama 20 Dec 22:3x: "can you make a unit icon for the ZSD-251? right now it uses the ZBD"). See
+# osama_zsd251_icon_1220.py.
+import osama_zsd251_icon_1220;print('ZSD-251 ICON 1220',json.dumps(osama_zsd251_icon_1220.apply(t,g,ok,rec)))
 # ---------- J-36 fuel 360 / 120, the J-20's (Osama 20 Dec 22:1x: "J-36 should have extended fuel range ... the 360/120 level"). See
 # osama_j36_fuel_1220.py.
 import osama_j36_fuel_1220;print('J-36 FUEL 1220',json.dumps(osama_j36_fuel_1220.apply(t,g,ok,rec)))
