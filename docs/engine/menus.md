@@ -80,8 +80,20 @@ Lateralus, thread Lateralus UI: "I want to make it clear to players there is a d
 - Log: `row placed (4 cards): padding 0 -> 240`, cards at x 390 / 722 / 1054 / 1386 (card 300, spacing 32, parent 1920); two openings, each card flew to its resting x; "row starts at 624 px, centre 624 px".
 - Screenshots: the four cards with art and texts; the Player vs. AI click opened the Mod Lobbies page on the PLAYER vs. AI LOBBIES tab with the CREATE A LOBBY map picker (log: "create map list (Player vs. AI): 21 of 99 maps").
 - Not tested: making the lobby (no online lobby in tests), so "starts out of the list" is from the code only; the `LocalSkirmish.cs` change (the test copy kept the dev.22 DLL); other resolutions; Chinese.
-- Seen, not changed: after a click on Multiplayer or Player vs. AI and a return to the Play tab, that card stays in its hover state until the pointer crosses it. The Multiplayer card did this before this change.
+- Seen in this test: after a click on Multiplayer or Player vs. AI and a return to the Play tab, that card stayed in its hover state until the pointer crossed it. The Multiplayer card did this before this change. See the next section.
+
+### Clicked card stayed enlarged (20 Dec 2026)
+
+Lateralus: "Yes if its an easy fix".
+
+**Short answer:** at every opening of the Play tab, each card is put back on its resting size and its hover bar is hidden.
+
+- **Cause:** the click hides the Play tab under the pointer, so the card's `GalaxyUiBase` gets no pointer exit and its end-of-hover animation (`_onEndHover`: a `Scale` and an `AlphaFade`) never plays.
+- **Fix:** `RankedMenu.ResetHover` (in `Centre`, at the opening) sets the `Scale` target to its `_scale` and the `AlphaFade` canvas group to its `_endValue`, from the card's own `_onEndHover`. It leaves the card's own `CanvasGroup` alone, because the opening fade uses it.
+- **Log:** `FREEDOM_ARROW_PLAY_TAB <card> card was left in its hover state: reset at the opening (...)` for the first four resets; `FREEDOM_ARROW_PLAY_TAB_HOVER_RESET_FAILED` once, then the reset is off for the session.
+- **Basis:** read from the game's classes and the 16:15 hover log (`on [Scale, AlphaFade], end [Scale, AlphaFade]`). Compiled, not yet seen in a game run (the PC was in use).
 
 ## Document change log
 
 - 2026-12-20 16:19 PST (America/Los_Angeles) — Added the Play tab's four cards (Player vs. AI card, offline Skirmish text, Skirmish redirect removed) and corrected the "Show in Mod Lobbies list" exception.
+- 2026-12-20 18:21 PST (America/Los_Angeles) — Added the hover reset for a clicked Play tab card.

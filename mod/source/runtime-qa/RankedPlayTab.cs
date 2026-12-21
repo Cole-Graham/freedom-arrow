@@ -191,7 +191,7 @@ static partial class RankedMenu
         if(flyMp==null)return;
         bool open=cContent.gameObject.activeInHierarchy;
         float now=Time.unscaledTime;
-        if(open&&!wasOpen){openings++;checkedOpen=false;openedAt=now;}
+        if(open&&!wasOpen){openings++;checkedOpen=false;openedAt=now;ResetHover(cMp,"Multiplayer");ResetHover(cAi,"Player vs. AI");ResetHover(cSk,"Skirmish");ResetHover(cRk,"Ranked");}
         if(open&&(now-openedAt<1f||now>=nextText)){nextText=now+0.5f;CardTexts();}
         wasOpen=open;
         if(open&&checkedOpen)Guard();
@@ -254,6 +254,42 @@ static partial class RankedMenu
     static bool Done(List<Il2CppPlugins.GalaxyUI.Runtime.Animations.FlyFadeIn> l){foreach(var f in l)if(!f.Completed)return false;return true;}
     static float Target(List<Il2CppPlugins.GalaxyUI.Runtime.Animations.FlyFadeIn> l,RectTransform rt)=>l.Count>0?l[0]._currentPosition.x:rt.anchoredPosition.x;
     static void SetRestX(RectTransform rt,float x){var ap=rt.anchoredPosition;rt.anchoredPosition=new Vector2(x,ap.y);}
+    // Lateralus 20 Dec 2026 (thread Lateralus UI, "Yes if its an easy fix"): a card whose click opens a page (Multiplayer, Player vs. AI, Ranked)
+    // stayed in its hover state (enlarged, white bar) when the player came back to the Play tab, until the pointer crossed it. Cause: the click
+    // hides the Play tab under the pointer, so the card never gets a pointer exit and its end-of-hover animation never plays. At every opening
+    // each card is put on the end values of its own end-of-hover animation (the size of its Scale, the alpha of its AlphaFade). The card's own
+    // CanvasGroup is left alone: the opening fade owns it. A card the pointer is really over starts its hover again at the next pointer event.
+    static bool hoverResetOff;static int hoverResetSaid;
+    static void ResetHover(Transform card,string n)
+    {
+        if(hoverResetOff)return;
+        try
+        {
+            var gb=card.GetComponent<Il2CppBrokenArrow.Client.Ecs.UI.Galaxy.GalaxyUiBase>();var root=gb?._onEndHover?.Animation;if(root==null)return;
+            var own=card.GetComponent<CanvasGroup>();var did=new List<string>();
+            var stack=new List<Il2CppBrokenArrow.Client.Ecs.UI.Galaxy.GalaxyUiAnimation>{root};
+            while(stack.Count>0)
+            {
+                var a=stack[stack.Count-1];stack.RemoveAt(stack.Count-1);
+                var pc=a.TryCast<Il2CppPlugins.GalaxyUI.Runtime.Animations.ParallelCollection>();
+                if(pc?._collection!=null){foreach(var c in pc._collection)if(c!=null)stack.Add(c);continue;}
+                var sc=a.TryCast<Il2CppPlugins.GalaxyUI.Runtime.Animations.Scale>();
+                if(sc!=null)
+                {
+                    var t=sc._target;if(t==null||(t.localScale-sc._scale).sqrMagnitude<1e-6f)continue;
+                    did.Add($"scale of '{t.name}' {t.localScale.x:0.###} -> {sc._scale.x:0.###}");t.localScale=sc._scale;continue;
+                }
+                var af=a.TryCast<Il2CppPlugins.GalaxyUI.Runtime.Animations.AlphaFade>();
+                if(af!=null)
+                {
+                    var g=af._canvasGroup;if(g==null||(own!=null&&g.Pointer==own.Pointer)||Mathf.Abs(g.alpha-af._endValue)<0.001f)continue;
+                    did.Add($"alpha of '{g.name}' {g.alpha:0.##} -> {af._endValue:0.##}");g.alpha=af._endValue;
+                }
+            }
+            if(did.Count>0&&hoverResetSaid++<4)MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB {n} card was left in its hover state: reset at the opening ({string.Join(", ",did)})");
+        }
+        catch(Exception e){hoverResetOff=true;MelonLogger.Error("FREEDOM_ARROW_PLAY_TAB_HOVER_RESET_FAILED: off for this session; a clicked card can stay enlarged until the pointer crosses it. "+e.Message);}
+    }
     static void SetArt(Transform card,Sprite s)
     {
         if(s==null)return;
