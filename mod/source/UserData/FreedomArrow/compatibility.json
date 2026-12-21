@@ -1,5 +1,5 @@
 {
-  "game_assembly_sha256": "466975c457f8d320357200739f55aebb1c587aaae196b9531595aaee6fb9302c",
+  "game_assembly_sha256": "b0c539d983b6bdeaa7d12e037c836489f92e76d328e1c545af1cd5cd024c90e6",
   "source_plaintext_sha256": {
     "Units": "a9ce8930ecd1508c08d32e3a31e51f09ca07ab843c1eed7ab6ccb86bedda09c4",
     "AbilitiesJson": "89f841d235d86037519474e12766b4660ddf9c953a55d7393dd59708f6bc67d3",
@@ -27,5 +27,5 @@
     "TransportAvailabilitiesJson": "d090c5d42c4fcf36627f5724e665ac536a8387b3a914bb90cd13ad0279a76c62"
   },
   "allow_new_rows": true,
-  "source_build_id": "6000.3.24f1-0549ea3528b7cd58"
+  "source_build_id": "6000.3.24f1-a2676b60b8eb8097"
 }

@@ -1,7 +1,7 @@
 {
-  "GameAssembly.dll": "466975c457f8d320357200739f55aebb1c587aaae196b9531595aaee6fb9302c",
-  "MelonLoader/Il2CppAssemblies/Il2CppBrokenArrow.dll": "sha256-mvid-v1:577c420b95be152fc8d083e6eb2d7c039d7910d18bf4a9a30bc2fecfad4e6491",
-  "MelonLoader/Il2CppAssemblies/Il2CppNetworkCommon.dll": "sha256-mvid-v1:c3ed41b12e33fe67b798f4d17c3ac533c13c2cf00c5deb77b7014730e8449d50",
+  "GameAssembly.dll": "b0c539d983b6bdeaa7d12e037c836489f92e76d328e1c545af1cd5cd024c90e6",
+  "MelonLoader/Il2CppAssemblies/Il2CppBrokenArrow.dll": "sha256-mvid-v1:f249d51f7b5eb0c5685615042ab1edd73afd08ae20379d3f2b6d5ff33c209304",
+  "MelonLoader/Il2CppAssemblies/Il2CppNetworkCommon.dll": "sha256-mvid-v1:83bda8efc93e5432c460a3e371476d9fdca697b77ac6f03c20d1004c792640c1",
   "Mods/FABALocalSkirmish.dll": "498682ace56443cc964a8969fba755f2cfadd4188099f3ce5dd09962bdc266d2",
   "UserData/FAConquestPrototype/settings.json": "d553e9db6bab131c7a63eaadd175ceac7166e8704151f5bd71690a53b447e723"
 }
