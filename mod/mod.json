@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.15-dev.31",
+  "version": "0.9.15-dev.32",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.15-dev.31: 0.9.15-dev.30 with paint schemes shown on native Arsenal and battle models (FAModels 0.3.65); ROC and dev-only units (dev only). Needs Freedom Arrow — Models and Music 0.2.185.",
+  "description": "Freedom Arrow 0.9.15-dev.32: 0.9.15-dev.31 with the paint scheme panel on FA units (FAModels 0.3.66), long-range SAM prices, 40N6 supply 350 kg, Dark Eagle US voice and SAM fire-check prediction for regular ballistic missiles; ROC and dev-only units (dev only). Needs Freedom Arrow — Models and Music 0.2.186.",
   "repo": "Cole-Graham/freedom-arrow"
 }
