@@ -85,6 +85,18 @@ internal static unsafe class NativeEcs
         Il2CppInterop.Runtime.Il2CppException.RaiseExceptionIfNecessary(exception);
         return Unbox<TValue>(result);
     }
+    // A method without arguments on a value component, for example TrajectoryShellComponent.GetCurrentProjectileVector (same path as Property).
+    public static TValue Call<TComponent,TValue>(Entity entity,string name) where TValue:unmanaged
+    {
+        var c=Class<TComponent>();
+        if(!IL2CPP.il2cpp_class_is_valuetype(c))throw new InvalidOperationException("Method call expects a value component");
+        var method=IL2CPP.il2cpp_class_get_method_from_name(c,name,0);
+        if(method==IntPtr.Zero)throw new MissingMemberException(typeof(TComponent).Name,name);
+        IntPtr exception=IntPtr.Zero;
+        var result=IL2CPP.il2cpp_runtime_invoke(method,Data<TComponent>(entity),null,ref exception);
+        Il2CppInterop.Runtime.Il2CppException.RaiseExceptionIfNecessary(exception);
+        return Unbox<TValue>(result);
+    }
     // Use the live position setter so the game marks the transform dirty.
     public static void SetSpawnPosition(Entity entity, UnityEngine.Vector3 position)
     {

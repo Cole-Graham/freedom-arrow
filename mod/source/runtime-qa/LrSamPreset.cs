@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using HarmonyLib;
+using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Ballistics.Components;
 using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components;
 using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Components;
 using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Missiles.Components;
@@ -48,11 +49,15 @@ internal static class LrSamPreset
     // - the target's speed across the line of sight, the part of it the missile is asked to match (x factor), and the most it can match
     //   (its current speed x MaxLeadSin, the seeker limit); "CAPPED" when the first is above the second;
     // - the angle the missile flies off the line to the target, and the angle a full lead needs.
+    // A ballistic target (type 300) has no SpeedComponent: its speed comes from TrajectoryShellComponent.GetCurrentProjectileVector, the same
+    // call the game's BattleSystemHelpers.GetTargetSpeed makes (0.9.15-dev.23 logged "no position or speed" for every Dark Eagle and PrSM).
     // At most 400 shots a session. Its first error is logged once and turns the shot log off; the preset keeps working.
     sealed class Shot { public float First, Next; public int Lines; }
     static readonly Dictionary<ulong,Shot> shots=new();
     const int MaxShots=400, MaxLines=8; const float Every=0.5f, StartLead=0.4f, FullLeadAt=0.9f;
-    static int shotCount, logOff; static bool engineKnown; static float lastNow;
+    static int shotCount, logOff; static bool engineKnown, shellKnown; static float lastNow;
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    struct DirectionSpeed { public Vector3 Direction; public float Speed; }   // ValueTuple<Vector3, float>
 
     static void ShotLog(Entity shot,Entity target,Ammunitions ammo,Ammunitions row,string why)
     {
@@ -74,19 +79,24 @@ internal static class LrSamPreset
             if(now<s.Next || s.Lines>=MaxLines)return;
             s.Next=now+Every; s.Lines++;
             string head=$"{Log} lead shot {shot.GetHashCode()} t+{now-s.First:0.0}s";
-            if(!shot.Has<TransformComponent>() || !shot.Has<SpeedComponent>() || !target.Has<TransformComponent>() || !target.Has<SpeedComponent>())
-            { MelonLogger.Msg(head+": no position or speed on the missile or its target"); return; }
+            bool shell=!target.Has<SpeedComponent>() && shellKnown && target.Has<TrajectoryShellComponent>();
+            if(!shot.Has<TransformComponent>() || !shot.Has<SpeedComponent>() || !target.Has<TransformComponent>() || !(shell || target.Has<SpeedComponent>()))
+            {
+                MelonLogger.Msg(head+$": no lead values (missile position {shot.Has<TransformComponent>()} speed {shot.Has<SpeedComponent>()}, target position {target.Has<TransformComponent>()} speed {target.Has<SpeedComponent>()} ballistic path {shell})");
+                return;
+            }
             var los=NativeEcs.Field<TransformComponent,Vector3>(target,"_globalPositionCache")-NativeEcs.Field<TransformComponent,Vector3>(shot,"_globalPositionCache");
             float dist=los.magnitude; if(dist<0.01f)return; los/=dist;
             var heading=NativeEcs.Field<SpeedComponent,Vector3>(shot,"Direction"); float v=NativeEcs.Field<SpeedComponent,float>(shot,"Value");
-            float targetSpeed=NativeEcs.Field<SpeedComponent,float>(target,"Value");
-            var targetVelocity=NativeEcs.Field<SpeedComponent,Vector3>(target,"Direction")*targetSpeed;
+            float targetSpeed; Vector3 targetVelocity;
+            if(shell){ var path=NativeEcs.Call<TrajectoryShellComponent,DirectionSpeed>(target,"GetCurrentProjectileVector"); targetSpeed=path.Speed; targetVelocity=path.Direction*path.Speed; }
+            else{ targetSpeed=NativeEcs.Field<SpeedComponent,float>(target,"Value"); targetVelocity=NativeEcs.Field<SpeedComponent,Vector3>(target,"Direction")*targetSpeed; }
             float sideways=(targetVelocity-los*Vector3.Dot(targetVelocity,los)).magnitude;
             float max=ammo.MaxSpeed; bool motor=!engineKnown || shot.Has<RocketEngineComponent>();
             float ramp=!motor?1f:max<=0f?0f:Mathf.Clamp01((v-StartLead*max)/((FullLeadAt-StartLead)*max));
             float factor=(why==null?1f:0.64f)*ramp, asked=sideways*factor, can=v*NativeEcs.Field<MissileGuidanceInfoComponent,float>(shot,"MaxLeadSin");
             string need=sideways>v?"more than its speed allows":(Mathf.Asin(Mathf.Clamp01(v>0f?sideways/v:1f))*Mathf.Rad2Deg).ToString("0.#")+" deg";
-            MelonLogger.Msg(head+$" dist {dist:0} speed {v:0}/{max:0} ramp {ramp:0.00}{(motor?"":" (no motor)")} factor {factor:0.00} | target speed {targetSpeed:0} sideways {sideways:0}"+
+            MelonLogger.Msg(head+$" dist {dist:0} speed {v:0}/{max:0} ramp {ramp:0.00}{(motor?"":" (no motor)")} factor {factor:0.00} | target{(shell?" (ballistic path)":"")} speed {targetSpeed:0} sideways {sideways:0}"+
                 $" | asked to match {asked:0}, can match {can:0}{(asked>can?" CAPPED":"")} | flies {Vector3.Angle(heading,los):0.#} deg off the line to the target, full lead needs {need}");
         }
         catch(Exception e)
@@ -118,7 +128,7 @@ internal static class LrSamPreset
                 new[]{typeof(float),typeof(Entity).MakeByRefType()}) ?? throw new MissingMethodException(Log);
             harmony.Patch(method,prefix:new HarmonyMethod(typeof(LrSamPreset),nameof(Before)),
                 finalizer:new HarmonyMethod(typeof(LrSamPreset),nameof(After)));
-            engineKnown=NativeEcs.Compiled<RocketEngineComponent>();
+            engineKnown=NativeEcs.Compiled<RocketEngineComponent>(); shellKnown=NativeEcs.Compiled<TrajectoryShellComponent>();
             MelonLogger.Msg(Log+" installed (all local guided entities, LR cards vs listed ballistic and hypersonic targets)"+
                 (Runtime.DevBuild?"; shot log on (dev build: one line per LR missile fired at a missile, then lead values each 0.5 s)":"; shot log off (dev builds only)"));
         }
