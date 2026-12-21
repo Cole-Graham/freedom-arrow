@@ -61,6 +61,8 @@ internal static unsafe class NativeEcs
         if(data==IntPtr.Zero)throw new InvalidOperationException("Null component storage");
         return data;
     }
+    // The live component storage, for a caller that checked the native field offsets itself (HypersonicIntercept).
+    public static IntPtr Pointer<TComponent>(Entity entity)=>Data<TComponent>(entity);
     static TValue Unbox<TValue>(IntPtr boxed) where TValue:unmanaged
     {
         if(boxed==IntPtr.Zero)throw new InvalidOperationException("Null native property result");

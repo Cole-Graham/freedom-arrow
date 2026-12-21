@@ -75,6 +75,7 @@ public class Runtime : MelonMod
     static readonly (string name,Action run)[] lateModules={
         ("InterceptLead.LateUpdate",InterceptLead.LateUpdate),
         ("AttachRetry.Tick",AttachRetry.Tick),
+        ("HypersonicIntercept.LateUpdate",HypersonicIntercept.LateUpdate),
         ("LosToolCap.Report",LosToolCap.Report),
         ("LosTooltipCap.Report",LosTooltipCap.Report),
         ("BuildingLedger.Report",BuildingLedger.Report),
@@ -126,6 +127,7 @@ public class Runtime : MelonMod
         GroundAaLog.SceneChanged();
         ConnectionWatch.SceneChanged();
         InterceptLead.SceneChanged();
+        HypersonicIntercept.SceneChanged();
         SeadOverkill.SceneChanged();
         SeadRetarget.SceneChanged();
         AltitudeIntent.SceneChanged();
@@ -345,6 +347,9 @@ public class Runtime : MelonMod
             DiagnosticLog.Write("intercept_lead_install_failed",new{error=e.ToString(),fallback="native leading"});
             MelonLogger.Error("FREEDOM_ARROW_INTERCEPT_LEAD_FAILED: not installed; native leading. "+e);
         }
+        // Lateralus 20 Dec 2026 ("A"): SAM fire check against DF-17 and Dark Eagle predicts along the missile's stored flight path.
+        try { AttachRetry.Run("FREEDOM_ARROW_HYPERSONIC_INTERCEPT","not installed; SAMs use the game's straight-line prediction against DF-17 and Dark Eagle.",HypersonicIntercept.Install,HypersonicIntercept.Undo); }
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_HYPERSONIC_INTERCEPT_FAILED: not installed; SAMs use the game's straight-line prediction against DF-17 and Dark Eagle. "+e.Message); }
         try { AaCooldown.Install(HarmonyInstance,Root); }
         catch(Exception e)
         {
