@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.15-dev.29",
+  "version": "0.9.15-dev.30",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.15-dev.29: 0.9.15-dev.28 with the hypersonic SAM fire-check hook attached without the process snapshot of the mod loader, so it installs on Windows; ROC and dev-only units (dev only). Needs Freedom Arrow — Models and Music 0.2.183.",
+  "description": "Freedom Arrow 0.9.15-dev.30: 0.9.15-dev.29 on Broken Arrow 1.5.0.2 (Steam build 27569374), with paint schemes on native Arsenal models again, four new dev units (Leclerc XLR v2, M1E3 Abrams, K-SAM Chunma, Crotale 4x4) and direct hook attach for intercept lead, LoS tool and building ledger; ROC and dev-only units (dev only). Needs Freedom Arrow — Models and Music 0.2.184.",
   "repo": "Cole-Graham/freedom-arrow"
 }
