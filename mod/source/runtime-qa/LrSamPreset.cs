@@ -44,10 +44,12 @@ internal static class LrSamPreset
     // (but only against hypersonics)"). 0.9.15-dev.23 shot log: a 9M96M flew the full-lead angle against MAKO only from 1.0 s of a 2.4 s
     // flight. Before that the game's speed ramp held it back: no lead below 40 % of the missile's MaxSpeed, full lead from 90 %
     // (MissileGuidanceSystem._START_LEAD_MISSILE_SPEED_PROPORTION / _FULL_LEAD_MISSILE_SPEED_PROPORTION, one pair for every missile).
-    // For the update of an LR missile on full lead whose target is a hypersonic round, the pair is 0.15 / 0.45; the finalizer puts the
+    // For the update of an LR missile on full lead whose target is a hypersonic round, the pair is 0.40 / 0.60 (0.15 / 0.45 in
+    // 0.9.15-dev.24; Lateralus 20 Dec 20:3x: "The new lead ramping starts too early, causing missiles to take windy paths. I want to try
+    // 40% and 60%": lead starts where the game starts it and is full sooner); the finalizer puts the
     // game's values back, so regular ballistic targets, aircraft and every other missile keep the game's ramp. Guidance updates run one
     // after the other on the main thread (the shot log reads Time.time there), so no other missile sees the changed pair.
-    const float FastStart=0.15f, FastFull=0.45f;
+    const float FastStart=0.40f, FastFull=0.60f;
     static float gameStart=0.4f, gameFull=0.9f; static int rampLogs;
     // The air-launched group is the whole type 200 list; DF-17/ZF and Dark Eagle are the two hypersonic rounds on the ballistic list.
     internal static bool Hypersonic(int id,int type) => type==200 ? Eligible(id,200) : type==300 && id is 2010351 or 2020150;
@@ -185,7 +187,8 @@ internal static class LrSamPreset
             if(fast)
             {
                 float start=__instance._START_LEAD_MISSILE_SPEED_PROPORTION, full=__instance._FULL_LEAD_MISSILE_SPEED_PROPORTION;
-                if(start>FastStart && full>FastFull)   // only ever earlier than the game's own pair; also keeps gameStart/gameFull the game's values
+                // never later than the game's own pair, and only when the pair differs; this also keeps gameStart/gameFull the game's values
+                if(start>=FastStart && full>=FastFull && (start>FastStart || full>FastFull))
                 {
                     gameStart=start; gameFull=full;
                     __state=3;   // before the writes: the finalizer restores the pair whatever happens next
