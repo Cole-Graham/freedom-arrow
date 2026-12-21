@@ -13,7 +13,7 @@ static class WeaponFlightCard
     const string Tag = "FREEDOM_ARROW_WEAPON_FLIGHT_CARD";
     const string Target = "AmmoInfoExpansionPanel.Init";
     static bool disabled;
-    static int speedLogs, motorLogs;
+    static int speedLogs, motorLogs, ballisticLogs;
 
     public static void Install(HarmonyLib.Harmony h)
     {
@@ -63,10 +63,19 @@ static class WeaponFlightCard
             string title = InfoCardLocalization.TextAmmoMaxSpeed;
             if (string.IsNullOrEmpty(title) || __instance._activeStatisticItems == null) return;
             var speed = Find(__instance, title);
+            float max = __1.MaxSpeed;
+            // Lateralus 20 Dec 2026 (thread Lateralus2): "ballistic missiles did not show their speed on the unit card stats like I asked".
+            // Vanilla writes the Max Speed row only for trajectory types 100, 110, 120 and 200 (AmmoInfoExpansionPanel.Init, game code read),
+            // so a ballistic missile (type 300) had no row for the m/s change of 15 Dec to act on. It gets the row here, last on the list.
+            if (speed == null && __1.TrajectoryType == TrajectoryType.BallisticMissile && max > 0)
+            {
+                __instance.SetStatisticLine(title, Number(max) + " m/s", -1, title, Number(max * 3.6) + " km/h");
+                if (ballisticLogs++ < 5) MelonLogger.Msg($"{Tag} ammo {__1.Id} ballistic missile: Max Speed row added, {Number(max)} m/s");
+                return;
+            }
             if (speed?.ValueText == null) return;
 
             // Read the original value. Vanilla converts to km/h and rounds to a multiple of five.
-            float max = __1.MaxSpeed;
             speed.ValueText.text = Number(max) + " m/s";
             var tip = speed.Tooltip;
             if (tip != null)
