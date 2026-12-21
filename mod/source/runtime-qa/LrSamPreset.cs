@@ -40,6 +40,18 @@ internal static class LrSamPreset
 
     static int disabled, applied, controls, restored;
 
+    // Faster lead ramp against hypersonics (Lateralus 20 Dec 2026 19:3x, thread Lateralus2: "can we increase the rate at which lead ramps up
+    // (but only against hypersonics)"). 0.9.15-dev.23 shot log: a 9M96M flew the full-lead angle against MAKO only from 1.0 s of a 2.4 s
+    // flight. Before that the game's speed ramp held it back: no lead below 40 % of the missile's MaxSpeed, full lead from 90 %
+    // (MissileGuidanceSystem._START_LEAD_MISSILE_SPEED_PROPORTION / _FULL_LEAD_MISSILE_SPEED_PROPORTION, one pair for every missile).
+    // For the update of an LR missile on full lead whose target is a hypersonic round, the pair is 0.15 / 0.45; the finalizer puts the
+    // game's values back, so regular ballistic targets, aircraft and every other missile keep the game's ramp. Guidance updates run one
+    // after the other on the main thread (the shot log reads Time.time there), so no other missile sees the changed pair.
+    const float FastStart=0.15f, FastFull=0.45f;
+    static float gameStart=0.4f, gameFull=0.9f; static int rampLogs;
+    // The air-launched group is the whole type 200 list; DF-17/ZF and Dark Eagle are the two hypersonic rounds on the ballistic list.
+    internal static bool Hypersonic(int id,int type) => type==200 ? Eligible(id,200) : type==300 && id is 2010351 or 2020150;
+
     // Shot log (Lateralus 20 Dec 2026, thread Lateralus2: "go on the log"). Dev builds only, logging only, no new hook: it runs inside the
     // prefix below. The first-5 lines above cover a whole session, so a later test showed nothing for its own shots.
     // For each LR-card missile whose target is a missile: one line when it is first seen (full lead on, or why not), then at most 8 lines,
@@ -59,7 +71,7 @@ internal static class LrSamPreset
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
     struct DirectionSpeed { public Vector3 Direction; public float Speed; }   // ValueTuple<Vector3, float>
 
-    static void ShotLog(Entity shot,Entity target,Ammunitions ammo,Ammunitions row,string why)
+    static void ShotLog(Entity shot,Entity target,Ammunitions ammo,Ammunitions row,string why,bool fast)
     {
         if(!Runtime.DevBuild || Volatile.Read(ref logOff)!=0)return;
         try
@@ -73,7 +85,7 @@ internal static class LrSamPreset
                 if(shots.Count>=256)foreach(var k in shots.Where(x=>now-x.Value.First>120f).Select(x=>x.Key).ToList())shots.Remove(k);
                 shots[key]=s=new Shot{First=now,Next=now};
                 MelonLogger.Msg($"{Log} shot {shot.GetHashCode()} ammo {ammo.Id} ({ammo.HUDName}) vs targetAmmo {row?.Id ?? 0} ({row?.HUDName}, type {(row==null?0:(int)row.TrajectoryType)}): "+
-                    (why==null?"full lead ON (110 -> 120 in each update)":"full lead off: "+why));
+                    (why==null?"full lead ON (110 -> 120 in each update)"+(fast?$", fast lead ramp {FastStart}/{FastFull} (hypersonic target)":", game lead ramp"):"full lead off: "+why));
                 if(++shotCount==MaxShots)MelonLogger.Msg($"{Log} shot log: {MaxShots} shots logged, no more shot lines this session");
             }
             if(now<s.Next || s.Lines>=MaxLines)return;
@@ -93,7 +105,8 @@ internal static class LrSamPreset
             else{ targetSpeed=NativeEcs.Field<SpeedComponent,float>(target,"Value"); targetVelocity=NativeEcs.Field<SpeedComponent,Vector3>(target,"Direction")*targetSpeed; }
             float sideways=(targetVelocity-los*Vector3.Dot(targetVelocity,los)).magnitude;
             float max=ammo.MaxSpeed; bool motor=!engineKnown || shot.Has<RocketEngineComponent>();
-            float ramp=!motor?1f:max<=0f?0f:Mathf.Clamp01((v-StartLead*max)/((FullLeadAt-StartLead)*max));
+            float from=fast?FastStart:StartLead, to=fast?FastFull:FullLeadAt;
+            float ramp=!motor?1f:max<=0f?0f:Mathf.Clamp01((v-from*max)/((to-from)*max));
             float factor=(why==null?1f:0.64f)*ramp, asked=sideways*factor, can=v*NativeEcs.Field<MissileGuidanceInfoComponent,float>(shot,"MaxLeadSin");
             string need=sideways>v?"more than its speed allows":(Mathf.Asin(Mathf.Clamp01(v>0f?sideways/v:1f))*Mathf.Rad2Deg).ToString("0.#")+" deg";
             MelonLogger.Msg(head+$" dist {dist:0} speed {v:0}/{max:0} ramp {ramp:0.00}{(motor?"":" (no motor)")} factor {factor:0.00} | target{(shell?" (ballistic path)":"")} speed {targetSpeed:0} sideways {sideways:0}"+
@@ -129,7 +142,7 @@ internal static class LrSamPreset
             harmony.Patch(method,prefix:new HarmonyMethod(typeof(LrSamPreset),nameof(Before)),
                 finalizer:new HarmonyMethod(typeof(LrSamPreset),nameof(After)));
             engineKnown=NativeEcs.Compiled<RocketEngineComponent>(); shellKnown=NativeEcs.Compiled<TrajectoryShellComponent>();
-            MelonLogger.Msg(Log+" installed (all local guided entities, LR cards vs listed ballistic and hypersonic targets)"+
+            MelonLogger.Msg(Log+$" installed (all local guided entities, LR cards vs listed ballistic and hypersonic targets; lead ramp {FastStart}/{FastFull} vs hypersonic targets)"+
                 (Runtime.DevBuild?"; shot log on (dev build: one line per LR missile fired at a missile, then lead values each 0.5 s)":"; shot log off (dev builds only)"));
         }
         catch(Exception e){Fail("install",e);}
@@ -141,9 +154,10 @@ internal static class LrSamPreset
             MelonLogger.Error($"{Log} failed at {step}, off for session: {e.Message}");
     }
 
-    static void Before(in Entity __1,out bool __state)
+    // __state: 0 nothing changed, 1 guidance type switched, 3 guidance type switched and lead ramp changed
+    static void Before(MissileGuidanceSystem __instance,in Entity __1,out int __state)
     {
-        __state=false;
+        __state=0;
         if(Volatile.Read(ref disabled)!=0 || !Runtime.IsApplied)return;
         try
         {
@@ -158,7 +172,8 @@ internal static class LrSamPreset
             string why=row==null ? "the target has no round data" :
                 !Eligible(row.Id,(int)row.TrajectoryType) ? "the target round is not on the ballistic or hypersonic list" :
                 ammo.Id==SharedRow && !SharedLoadout(shot) ? "the shared AMRAAM round was not fired by the LR launcher" : null;
-            if(hasRow)ShotLog(shot,target,ammo,row,why);
+            bool fast=why==null && __instance!=null && Hypersonic(row.Id,(int)row.TrajectoryType);
+            if(hasRow)ShotLog(shot,target,ammo,row,why,fast);
             if(why!=null)
             {
                 if(Interlocked.Increment(ref controls)<=5)
@@ -166,7 +181,19 @@ internal static class LrSamPreset
                 return;
             }
             NativeEcs.WriteField<MissileGuidanceInfoComponent,int>(shot,"TrajectoryType",FullLead);
-            __state=true;
+            __state=1;
+            if(fast)
+            {
+                float start=__instance._START_LEAD_MISSILE_SPEED_PROPORTION, full=__instance._FULL_LEAD_MISSILE_SPEED_PROPORTION;
+                if(start>FastStart && full>FastFull)   // only ever earlier than the game's own pair; also keeps gameStart/gameFull the game's values
+                {
+                    gameStart=start; gameFull=full;
+                    __state=3;   // before the writes: the finalizer restores the pair whatever happens next
+                    __instance._START_LEAD_MISSILE_SPEED_PROPORTION=FastStart; __instance._FULL_LEAD_MISSILE_SPEED_PROPORTION=FastFull;
+                    if(Interlocked.Increment(ref rampLogs)<=5)
+                        MelonLogger.Msg($"{Log} lead ramp {start}/{full} -> {FastStart}/{FastFull} for this update: ammo {ammo.Id} shot {shot.GetHashCode()} targetAmmo {row.Id}");
+                }
+            }
             if(Interlocked.Increment(ref applied)<=5)
             {
                 if(NativeEcs.Field<MissileGuidanceInfoComponent,int>(shot,"TrajectoryType")!=FullLead)
@@ -177,11 +204,17 @@ internal static class LrSamPreset
         catch(Exception e){Fail("before",e);}
     }
 
-    static void After(in Entity __1,bool __state)
+    static void After(MissileGuidanceSystem __instance,in Entity __1,int __state)
     {
-        if(!__state)return;
+        if(__state==0)return;
         try
         {
+            if((__state&2)!=0)   // first, so the game's pair is back even when the rest fails
+            {
+                __instance._START_LEAD_MISSILE_SPEED_PROPORTION=gameStart; __instance._FULL_LEAD_MISSILE_SPEED_PROPORTION=gameFull;
+                if(Volatile.Read(ref rampLogs)<=5 && (__instance._START_LEAD_MISSILE_SPEED_PROPORTION!=gameStart || __instance._FULL_LEAD_MISSILE_SPEED_PROPORTION!=gameFull))
+                    throw new InvalidOperationException("lead ramp restore readback failed");
+            }
             var shot=__1;
             if(!shot.IsAlive || !shot.Has<MissileGuidanceInfoComponent>() ||
                NativeEcs.Field<MissileGuidanceInfoComponent,int>(shot,"TrajectoryType")!=FullLead)return;
