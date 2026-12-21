@@ -1535,6 +1535,9 @@ import pla_balance_1215;print('PLA BALANCE 1215',pla_balance_1215.apply(t,g,ok,r
 import supply_cards_1215;print('SUPPLY CARDS 1215',supply_cards_1215.apply(t,g,ok,rec))
 # Lateralus 19 Dec 2026: ARWEN 37 smoke round gets a smoke effect (live logs: 'Smoke collection is null'). See arwen_smoke_vfx_1219.py.
 import arwen_smoke_vfx_1219;print('ARWEN SMOKE VFX 1219',arwen_smoke_vfx_1219.apply(t,g,ok,rec))
+# ---------- ZTZ-99A: every protection option names its armour, so the ZTZ-99B2 package's 500 HEAT sides do not stay on the other loadouts
+# (Osama 20 Dec 17:01). Late: after shawn_ztz99b2_1204 and every other section that adds options. See option_armor_1220.py.
+import option_armor_1220;option_armor_1220.apply(t,g,ok,rec)
 # Lateralus, 16 Dec. Keep dev.9 settings across builds. Only development also has the ROC card.
 _pac2_expected = {163, 5050} if roc_hook.dev_version(V) else {163}
 _pac2 = t['AmmunitionsJson'][154]
