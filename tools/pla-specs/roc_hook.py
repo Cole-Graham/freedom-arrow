@@ -194,6 +194,9 @@ def apply(t,g,ok,rec,recheck,version):
             # ROC Patriot PAC-3 MSE and ROC M142 HIMARS off the ROC deck (Osama 20 Dec 19:4x 'hide Patriot Pac 3 and Himars ... from the ROC spec'): tools/roc/osama_hide_1220.py, last.
             _oh=importlib.util.spec_from_file_location('roc_osama_hide_1220',ROC.with_name('osama_hide_1220.py'));oh=importlib.util.module_from_spec(_oh);_oh.loader.exec_module(oh)
             print('ROC OSAMA HIDE 1220',json.dumps(oh.apply(t,g,ok,rec),ensure_ascii=False))
+            # Cheetah 105 autoloader reload 3-4 s (Osama 20 Dec 22:4x 'cheetah 105 autoloader reload is 3-4 seconds not 3 seconds'): tools/roc/osama_cheetah_reload_1220.py, last.
+            _oc=importlib.util.spec_from_file_location('roc_osama_cheetah_reload_1220',ROC.with_name('osama_cheetah_reload_1220.py'));oc=importlib.util.module_from_spec(_oc);_oc.loader.exec_module(oc)
+            print('ROC OSAMA CHEETAH RELOAD 1220',json.dumps(oc.apply(t,g,ok,rec),ensure_ascii=False))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
