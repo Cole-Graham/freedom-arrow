@@ -17,10 +17,11 @@ mip levels): a crunched file is small on disk and unpacks to DXT1 or DXT5 in mem
 Arsenal sheets end as crunched files, the formats vanilla uses: opaque colour DXT1 (half the memory per pixel of BC7), colour that uses its
 alpha, masks and normal maps DXT5 (normal maps with x in alpha and y in green, as the game's own). The memory is counted in those formats.
 How a model over the limit is sized (the recipe of the bolt test, work/arsenal-4x-1220/knee):
-  1. Vanilla's proportions: the normal map and the mask of a sheet go to half the colour sheet's size (the vanilla add-on armour sheets are
-     1024 colour with 512 normal and mask).
+  1. Masks first, and only as far as the limit needs it: one size down, then to half the colour sheet's size (the vanilla add-on armour
+     sheets are 1024 colour with a 512 mask); one sheet at a time, the sheet with the most pixels per square metre first.
   2. Still over: the sheet with the most colour pixels per square metre of surface it covers goes one size down (8192, 6144, 4096, 3072,
-     2048, 1536, 1024, 768, 512, 384, 256), its normal and mask follow at half. Repeat. No colour sheet goes below 256 px.
+     2048, 1536, 1024, 768, 512, 384, 256): colour and normal map together, the mask at half. Repeat. No colour sheet goes below 256 px.
+     The normal map is never cut before the colour sheet: it holds the bolts, panel lines and anti-slip surfaces.
   3. A cut sheet goes one size up again where the model still stays within the limit, least detailed sheet first.
 A sheet shared by several models is cut once, for the model that needs it most. Sheets a battle model also draws are not touched (battle
 bundles would change). Paint scheme sheets (<sheet>@<Scheme>) follow their sheet.
@@ -221,11 +222,23 @@ def plan(rows, sheets, scope=None):
             if k not in fs: continue
             w, h, f = cur(t, k); tw = max(cw // 2 // 4 * 4, min(w, MIN_NM)); th = max(ch // 2 // 4 * 4, min(h, MIN_NM))
             if tw < w or th < h: target[(t, k)] = (min(w, tw), min(h, th), f)
+    def nm_steps(t, k):
+        """Sizes the normal map or mask of a sheet may take, largest first: one ladder size below its own size, then half the colour sheet's."""
+        fs = sheets[t]['files']; w0, h0 = fs[k]['hdr'][:2]; cw, ch, _ = cur(t, 'c')
+        hw = min(w0, max(cw // 2 // 4 * 4, min(w0, MIN_NM))); hh = min(h0, max(ch // 2 // 4 * 4, min(h0, MIN_NM)))
+        if hw >= w0 and hh >= h0: return []
+        mid = [x for x in LADDER if hw < x < w0]
+        return ([(max(mid), max(hh, round(max(mid) * h0 / w0 / 4) * 4))] if mid else []) + [(hw, hh)]
     def step(t, nw):
-        fs = sheets[t]['files']; w0, h0 = fs['c']['hdr'][:2]; target[(t, 'c')] = (nw, max(4, round(nw * h0 / w0 / 4) * 4), cur(t, 'c')[2])
+        """Colour sheet to width nw. Its normal map keeps the proportion it has to the colour sheet in the original; its mask is at most
+        half the colour sheet's size."""
+        fs = sheets[t]['files']; w0, h0 = fs['c']['hdr'][:2]; nh = max(4, round(nw * h0 / w0 / 4) * 4); target[(t, 'c')] = (nw, nh, cur(t, 'c')[2])
         for k in 'nm':
-            if k in fs: target[(t, k)] = fs[k]['hdr'][:2] + (cur(t, k)[2],)
-        set_nm(t)
+            if k not in fs: continue
+            kw, kh = fs[k]['hdr'][:2]
+            if k == 'n': tw, th = max(4, round(kw * nw / w0 / 4) * 4), max(4, round(kh * nh / h0 / 4) * 4)
+            else: tw, th = nw // 2 // 4 * 4, nh // 2 // 4 * 4
+            target[(t, k)] = (min(kw, max(tw, min(kw, MIN_NM))), min(kh, max(th, min(kh, MIN_NM))), cur(t, k)[2])
     todo = [r for r in rows if not r.get('missing') and r['limit'] and (scope is None or r['unit'] in scope)]
     for r in todo:   # final formats first: they decide the memory
         for t in r['area']:
@@ -236,7 +249,19 @@ def plan(rows, sheets, scope=None):
     for r in sorted(todo, key=lambda r: -weight(r, sheets, target) / r['limit']):
         if weight(r, sheets, target) <= r['limit']: continue
         free = [t for t in r['area'] if not sheets[t]['battle'] and 'c' in sheets[t]['files']]
-        for t in free: set_nm(t)
+        # What goes first (20 Dec 2026, after dev.23: J-36 and ZTZ-99B2 looked bad). The fine detail of these models (bolts, panel lines,
+        # anti-slip surfaces) is in the normal map, so it is never cut before the colour sheet: on the ZTZ-99B2 a 6144 normal map with a
+        # 6144 colour sheet keeps 82 % of the detail at 13.6x, a 4096 normal map 65 % (work/arsenal-4x-1220/knee2).
+        # 1. masks one size down, 2. masks to half the colour sheet's size, each one sheet at a time with the most pixels per square
+        # metre first and only until the model is within the limit; 3. below: the colour sheet and its normal map together.
+        dens = sorted(free, key=lambda t: -cur(t, 'c')[0] * cur(t, 'c')[1] / max(r['area'][t], 1e-9))
+        for i in (0, 1):
+            for t in dens:
+                if weight(r, sheets, target) <= r['limit']: break
+                st = nm_steps(t, 'm') if 'm' in sheets[t]['files'] else []
+                if not st: continue
+                tw, th = st[min(i, len(st) - 1)]; w, h, f = cur(t, 'm')
+                if tw < w or th < h: target[(t, 'm')] = (min(w, tw), min(h, th), f)
         while weight(r, sheets, target) > r['limit']:
             c = [t for t in free if r['area'][t] > 0 and cur(t, 'c')[0] > MIN]
             if not c: stuck.append(r['fam']); break

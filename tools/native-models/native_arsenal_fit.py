@@ -5,9 +5,13 @@ Armory-only address of a unit holds its Arsenal model; the other address holds t
   link                  after FACrunch: check out/ and point every in/<set> entry of a changed file at out/<file> (old targets in links.json)
 Sheets a battle model draws are never touched. Uses tools/native-models/arsenal_budget.py (tool/)."""
 import sys, json, os, shutil, hashlib, struct, time
-N = os.path.expanduser('~/ba-native'); T = N + '/arsenal-fit-1220'; sys.path.insert(0, T + '/tool')
+N = os.path.expanduser('~/ba-native'); T = os.environ.get('FA_FIT_DIR') or N + '/arsenal-fit-1220'; sys.path.insert(0, T + '/tool')
 import arsenal_budget as ab
-SETS = ['pla', 'pla2', 'usru', 'usru2']; OUT = T + '/out/'; stages = [N + '/in/' + s for s in SETS]
+SETS = ['pla', 'pla2', 'usru', 'usru2']; OUT = T + '/out/'; real = [N + '/in/' + s for s in SETS]
+# FA_FIT_PLAN_IN: a copy of in/ whose entries point at the ORIGINAL files (a second fit always starts from the originals).
+# FA_FIT_REUSE: out folders of earlier runs (a:b); a file there with the wanted size and format is taken as it is.
+stages = [(os.environ.get('FA_FIT_PLAN_IN') or N + '/in') + '/' + s for s in SETS] if sys.argv[1] == 'plan' else real
+REUSE = [d for d in (os.environ.get('FA_FIT_REUSE') or '').split(':') if d]   # folders of files from earlier runs
 def md5(p): return hashlib.md5(open(p, 'rb').read()).hexdigest()
 cmd = sys.argv[1]
 if cmd == 'plan':
@@ -40,10 +44,17 @@ if cmd == 'plan':
         for s in stages:   # the same name in another set must be the same file
             q = os.path.join(s, n)
             if os.path.exists(q) and os.path.realpath(q) != src: assert md5(q) == md5(src), ('differs between sets', n)
-        if not os.path.exists(OUT + n): shutil.copyfile(src, OUT + n + '.tmp'); os.replace(OUT + n + '.tmp', OUT + n)
+    size2 = {os.path.basename(p): (tw, th) for p, tw, th in resize}; fmt2 = {os.path.basename(p): f for p, f in crunch}; reused = 0
+    for n, src in names.items():   # a file an earlier run made from the same original with the same size and format is taken as it is
+        if os.path.exists(OUT + n): continue
+        want = tuple(size2.get(n, ab.hdr(src)[:2])) + (fmt2.get(n),); take = src
+        for d in REUSE:
+            if os.path.exists(d + '/' + n) and tuple(ab.hdr(d + '/' + n)[:3]) == want: take = d + '/' + n; reused += 1; break
+        shutil.copyfile(take, OUT + n + '.tmp'); os.replace(OUT + n + '.tmp', OUT + n)
+    print('taken from the earlier run as they are:', reused, 'of', len(names))
     before = sum(os.path.getsize(v) for v in names.values())
     from multiprocessing import Pool
-    todo = [(OUT + os.path.basename(p), tw, th) for p, tw, th in resize if ab.hdr(OUT + os.path.basename(p))[:2] != (tw, th)]
+    todo = [(OUT + os.path.basename(p), tw, th) for p, tw, th in resize if ab.hdr(OUT + os.path.basename(p))[:2] != (tw, th)]; assert all(ab.hdr(j[0])[2] in (25, 27) for j in todo)
     import multiprocessing
     with multiprocessing.get_context("fork").Pool(10) as pool: res = pool.map(ab._resize, todo, chunksize=1)
     open(OUT + 'list.txt', 'w').write(''.join(f'{os.path.basename(p)}\t{f}\t{"n" if p.endswith("_n.fat") else "x"}\n' for p, f in crunch))
@@ -57,7 +68,7 @@ elif cmd == 'link':
         if os.path.getsize(OUT + n) != 28 + nb or fmt != want.get(n, fmt) or (w, h) != size.get(n, (ow, oh)): bad.append(n)
     assert not bad, ('not as planned', bad[:8])
     L = json.load(open(T + '/links.json')) if os.path.exists(T + '/links.json') else {}; k = 0
-    for s in stages:
+    for s in real:
         for n in pl['sources']:
             q = os.path.join(s, n)
             if not os.path.lexists(q): continue

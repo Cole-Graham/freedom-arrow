@@ -37,9 +37,9 @@ python tools/native-models/perf_gate.py <folder with UserData/FreedomArrow/Nativ
 - **XM30** (USRU2 test unit): packed from 73 to 40 pieces per level, still over the 35 limit. Approved by Lateralus on 19 December 2026. (The USRU and USRU2 sets were packed on 19 December 2026 and are no longer exempt.)
 - **Three PLA models** (Y-8 family, GJ-11, JH-7A): `native_pack.py` had nothing to change, because they have one or two pieces per level.
 
-## Arsenal texture limit: 7x vanilla, counted in memory
+## Arsenal texture limit: 15x vanilla, counted in memory
 
-**The textures an Arsenal model draws may take at most 7 times the vanilla texture median of the unit's role in memory.** Lateralus set the limit on 20 December 2026: first "a hard limit of 4x vanilla budget for arsenal", then, after the ZTZ-99B2 bolt test, "Lets go with this as the in-memory limit (7x) but I still want crunch-compression for the download". The rule and the medians are in `tools/native-models/arsenal-budget.json`. The tool is `tools/native-models/arsenal_budget.py`.
+**The textures an Arsenal model draws may take at most 15 times the vanilla texture median of the unit's role in memory.** Lateralus raised the limit from 7x to 15x on 20 December 2026 20:18 PST ("use a new limit of 15x for all models"), after the J-36, J-50 and ZTZ-99B2 looked bad in dev.23 at 7x. The history of the 4x and 7x steps follows. Lateralus set the limit on 20 December 2026: first "a hard limit of 4x vanilla budget for arsenal", then, after the ZTZ-99B2 bolt test, "Lets go with this as the in-memory limit (7x) but I still want crunch-compression for the download". The rule and the medians are in `tools/native-models/arsenal-budget.json`. The tool is `tools/native-models/arsenal_budget.py`.
 
 - **What counts:** the colour, normal and mask file of every sheet the Arsenal model names, default skin. A `.fat` file is the graphics card's own format, so its size is its size in memory.
 - **The medians:** the same vanilla medians the battle budget uses (15 November 2026 audit). Tanks 7.3 MiB, so a tank's Arsenal limit is 51.1 MiB. A vanilla unit draws one texture set in the Arsenal and in battle.
@@ -50,9 +50,13 @@ Arsenal sheets end as crunched files, in the formats vanilla uses: opaque colour
 
 How a model over the limit is sized (`arsenal_budget.py fit`):
 
-1. The normal map and the mask go to half the colour sheet's size, as on the vanilla add-on armour sheets.
-2. If the model is still over, the sheet with the most colour pixels per square metre goes one size down. This repeats.
+1. Masks first, and only as far as the limit needs it: one size down, then to half the colour sheet's size. One sheet at a time, small parts first.
+2. If the model is still over, the sheet with the most colour pixels per square metre goes one size down: colour sheet and normal map together, the mask at half. This repeats.
 3. A cut sheet goes one size up again where the model still stays within the limit.
+
+**A normal map is never cut before its colour sheet.** The bolts, panel lines and anti-slip surfaces of these models are in the normal maps. Measured on the ZTZ-99B2 on 20 December 2026 (`work/arsenal-4x-1220/knee2`, fine detail against the original): colour 4096 with a 2048 normal map 62%, colour 6144 with a 2048 normal map 67%, colour 4096 with a 6144 normal map 76%, colour and normal map 6144 82%, normal map 8192 94%. The first bolt test (which set 7x) was rendered without that tank's normal map and is void.
+
+**Check a fit before you report it:** render or look at the model with every map the game loads, and read each model's size against its limit. The first 7x fit halved every normal map and mask of a model over the limit in one step; the J-36 ended at 37 of its 65 MiB.
 
 The original files stay in the source folders and in `work/arsenal-4x-1220/orig/`. Always fit from the originals.
 
@@ -68,11 +72,13 @@ tools/native-models/crunch.sh LIST
 
 **Native units:** their Arsenal models are bundles built on Vengeance, and the full inputs exist only there (`~/ba-native/in/<set>`). `native_arsenal_fit.sh` (with `native_arsenal_fit.py`) sizes and crunches them there, then `build-sets.sh` rebuilds the sets. The same files go into the deck stages, because a model build compares the stage files with the set's stamp.
 
-**After a stage rebuild** (`stage.py`, `stage_roc.py`) the stage holds full-size files again and a model build stops. Put the fitted files back from `work/arsenal-4x-1220/` (`final/install.py`, `native/sync_deck.py`, `schemes/install.py`, `fix2/install.py`, each with `--apply` under the stage lock). Fit and crunch again only for a model that changed.
+**After a stage rebuild** (`stage.py`, `stage_roc.py`) the stage holds full-size files again and a model build stops. Put the fitted files back from `work/arsenal-4x-1220/` (`final3/install.py`, `native/finish3.py sync`, `schemes/install.py --apply`, `fix2/install.py`, under the stage lock). Fit and crunch again only for a model that changed.
 
 **The check reads the package, not only the stage.** A file that an earlier Models & music still holds counts when FAModels would load it. On 20 December this found an 8192 normal map of the ZTZ-99B2 that the stage did not have.
 
-**State on 20 December 2026 (native set 0.2.185):** every Arsenal model with a role limit is within 7x and crunched: 17 FAModels-drawn units (291 files, 2,678 to 203 MiB on disk) and 321 native Arsenal models (133 were over; 966 files resized, 3,151 crunched; Armory bundles 18,650 to 7,576 MiB). 481 paint scheme sheets are sized like their default sheet. Seen in game: ZTZ-99B2, M60A3 TTS (FAModels) and Object 640 Black Eagle (native bundle), each in a test copy of dev.22. Set 0.2.185 as a whole is not yet seen in game.
+**State on 20 December 2026 (native set 0.2.186, limit 15x):** every Arsenal model with a role limit is within 15x and crunched. Native: 321 models, 29 over 15x, 15,844 MiB in memory in total (20,172 before any limit); 127 files resized, 3,150 crunched. FAModels-drawn: 17 units, 292 files. The dry run of the model-build steps passes (343 native units, 0 performance, Arsenal or scheme problems). Set 0.2.186 is not yet seen in game. dev.23 and dev.24 carry the 7x set 0.2.185.
+
+**Originals:** a refit always starts from the original files. On Vengeance the native build inputs pointed into the installed game, and a dev.24 install overwrote them on 20 December. The originals of Models & music 0.2.181 are now kept in `~/ba-native/arsenal-originals-0.2.181` (checked by CRC); on the deck they are in `work/arsenal-4x-1220/orig/` and in the 0.2.181 package.
 
 **Open:** the Armory bundles also hold textures of the vanilla stand-in model (track, rust and stand-in body sheets, not crunched): 4,128 MiB in memory over 321 bundles, 12.9 MiB per bundle on average. They are not counted by the limit. With them, 80 Armory bundles are over 7x.
 
@@ -94,3 +100,4 @@ tools/native-models/crunch.sh LIST
 - 2026-12-20 13:3x PST (America/Los_Angeles) - Arsenal limit raised to 7x in memory with DXT1 colour (Lateralus, after the ZTZ-99B2 bolt test); crunch noted as a native build step.
 - 2026-12-20 14:1x PST (America/Los_Angeles) - Crunch step (FACrunch.cs, crunch.sh) and memory read from file headers; crunch measured on Vengeance, not yet applied.
 - 2026-12-20 17:4x PST (America/Los_Angeles) - Crunch applied to all Arsenal models (FAModels-drawn and native, set 0.2.185); skins rule and scheme check; native fit scripts; check reads the package; stand-in textures in Armory bundles noted as open.
+- 2026-12-20 22:3x PST (America/Los_Angeles) - Limit raised to 15x (Lateralus); fit order changed (masks first, normal map only with its colour sheet); ZTZ-99B2 measurements; native set 0.2.186; originals kept apart from the game install.
