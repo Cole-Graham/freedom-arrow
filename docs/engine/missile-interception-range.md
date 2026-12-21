@@ -73,6 +73,24 @@ Callers include the target evaluation, shell selection, missile spawn and `IsKin
 - **Levers (proposals, none built):** a terminal-phase speed hook (fast climb and cruise, slower final dive, as the real Kinzhal); per-round interception window for type 300; faster anti-ballistic interceptors (PAC-3, SM-6, HQ-9, S-300/400 class); or a different height profile. Each needs a Skirmish test with SAM engagement logging.
 - The game updated on 1 Dec 2026 (Steam build 27034064); re-check these settings and RVAs after the port.
 
+## 7. The fire decision against a missile, and the Dark Eagle cut-off (20 Dec 2026)
+
+**Short answer:** a SAM fires at a missile only when its predicted intercept time is no longer than the missile's remaining time to impact. The prediction assumes the missile keeps flying straight at its current velocity. A ballistic missile curves, so the check passes only in a short stretch just after the top of the arc. For a Dark Eagle that stretch is 0 to 0.8 s long with a margin of at most 0.13 s, so a small change in where the SAM stands decides fire or no fire. A regular ballistic on the same path has 1.5 times as long, and the check stays open much farther out.
+
+*Details. The check is read from game code (1.2.2.1); the Dark Eagle numbers are measured from player logs on game build 27471703; the regular ballistic numbers are calculated.*
+
+- **The check, `BattleSystemHelpers.IsKinematicallyAbleToInterceptTarget` (RVA `0x7D8DA0`).** For a target that is a missile (`Units.Type & 0x780`) it returns true only when all three hold:
+  1. `timeToIntercept <= GetProjectileTimeToTarget(target)`;
+  2. the predicted intercept distance `<= GetAmmoShootingDistance` (section 2);
+  3. the target is above the terrain.
+- **Predicted intercept, `GetPredictedShootParametersToTarget` (RVA `0x7D73F0`, 4 cycles).** Target velocity = `GetTargetSpeed` (a ballistic round: `TrajectoryShellComponent.GetCurrentProjectileVector`). First guess `t = (D - Vt*d) / (Vt + max(MuzzleVelocity, MaxSpeed)) + d`, `d = MainEngineIgnitionDelay`. Each cycle: predicted point `P = target + velocity * t` (a straight line), `dist = |P - shooter|`, SAM flight time over `dist` = `dist / vavg + d` while it still accelerates (`vavg = (MaxSpeed + MuzzleVelocity) / 2`, `tacc = (MaxSpeed - MuzzleVelocity) / Acceleration`), else `(dist - vavg*tacc) / MaxSpeed + tacc + d`; then `t = 0.3 t + 0.7 flight time`. `BurnTime` is not used.
+- **Remaining time of a ballistic round, `TrajectoryShellComponent.GetTimeToTrajectoryEnd` (RVA `0x82BBC0`):** (total ground distance - `CurrentDistance`) / `HorizontalSpeed`. A guided missile (cruise type) uses distance to its target point / closing speed instead.
+- **Measured Dark Eagle flight (14 tracks, 0.9.15-dev.23 and dev.24 test logs, launcher about 3,770 from the SAMs):** ground speed about 418 for the whole flight; path speed 421 at the top (2,624 high) and about 1,170 in the dive; flight 5.7 to 8.7 s.
+- **The check replayed on those tracks for the S-350 (9M96M: 100 / 800 / 800, delay 0.15):** it reproduces all 14 outcomes. The S-350 fired at the 5 Dark Eagles that landed 1,076 to 1,170 from it (margin +0.01 to +0.13 s, check open 0.2 to 0.8 s, about 2.5 to 2.9 s before impact). It did not fire at the 9 that landed 1,178 to 1,687 from it (margin 0.00 to -0.33 s). Before the top of the arc the straight line points up and away; in the dive (path speed over 1,000, steeply down) it points far below the ground, so the predicted time grows from about 1.8 s to over 4 s while the time left shrinks.
+- **Stand-off at which the check still passes (same 14 paths, SAM moved along its line from the impact point):** Dark Eagle, measured speeds: S-350 median 1,175 (2,350 m on the card scale), HQ-11 1,200, acceleration-400 rounds 925, acceleration-300 rounds 925. The same paths at a regular ballistic's speed (velocities x 800/1200, time left x 1.5; calculated): S-350 2,025, HQ-11 2,050, acceleration 400: 1,875, acceleration 300: 1,750.
+- **Not verified:** the check on the current game build by disassembly (only by the replay matching the logs); a regular ballistic's real path at this range (the 800 case reuses the Dark Eagle path); how often the SAM runs the check (a 0.2 s window can fall between two runs).
+- Scripts and listings: deck `work/s350-lead-1220` (`gate.py`, `scan.py`, `kin-1221.txt`, `pred-1221.txt`, `ptt-1221.txt`).
+
 ## Card: "Interceptions/Burst" (BurstDamageRow.cs, 0.9.12, Lateralus 8 Dec 2026; first queued as "Burst Damage")
 
 The card's "Damage per second" is `WeaponHelper.DamagePerSecond = RateOfFireSecond x Ammunitions.Damage` (called from
@@ -91,3 +109,4 @@ divide 5 (4.0 damage: 2 hits per missile, 7 rounds = 28 damage but 3 missiles). 
 - 2026-12-01 10:4x PST (America/Los_Angeles) — Section 6: missile lead read from code (type 110 = 0.64 lead, 120 = 1.0, speed ramp 0.4–0.9); all AA rounds are 110 (Lateralus asked).
 
 - 2026-12-01 11:1x PST (America/Los_Angeles) — Section 6: guidance heading = constant bearing with current speed, no time-to-go (corrects the time-to-go assumption in the 1 Dec sweep illustration).
+- 2026-12-20 22:55 PST (America/Los_Angeles) — Added section 7: the fire decision against a missile (intercept time against time to impact, straight-line prediction) and the measured Dark Eagle cut-off (Lateralus asked).
