@@ -1562,8 +1562,9 @@ for _aid, _label, _uid, _burn in (
     g.put('AmmunitionsJson', _aid, {'BurnTime': _burn})
     ok(_row['BurnTime'] == _burn and _row['Acceleration'] == 300, ('LR card after', _label))
 
-# ---------- ROC Tien Kung III range 2,750 m, the 48N6P-01's (Osama 20 Dec 19:51 PST: "Tien Kung III should have 2750m range like the S-300PM2
-# with the 48N6P-01 missiles"). After the range rework and the block above, which set both rounds. See tools/roc/osama_tk3_range_1220.py. ROC is dev only.
+# ---------- ROC Tien Kung III range 2,750 m and burn time 4.9 s, the 48N6P-01's, price 230 (Osama 20 Dec 19:51 PST: "Tien Kung III should have
+# 2750m range like the S-300PM2 with the 48N6P-01 missiles"; 20:2x: "it should get the increased burn time 4.9s, we should reprice it to 230").
+# After the range rework, the AA price pass and the block above, which set these rows. See tools/roc/osama_tk3_range_1220.py. ROC is dev only.
 if roc_hook.dev_version(V):
     import importlib.util as _iu;_s=_iu.spec_from_file_location('roc_osama_tk3_range_1220',ROOT/'tools/roc/osama_tk3_range_1220.py');_m=_iu.module_from_spec(_s);_s.loader.exec_module(_m)
     with g.scope('roc'):print('ROC OSAMA TK3 RANGE 1220',json.dumps(_m.apply(t,g,ok,rec)))
