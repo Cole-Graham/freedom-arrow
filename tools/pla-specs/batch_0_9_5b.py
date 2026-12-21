@@ -1595,6 +1595,8 @@ import transport_seats_1220;print('TRANSPORT SEATS 1220',json.dumps(transport_se
 # ---------- DF-17/ZF and LRHW Dark Eagle: burn time 8 s -> 6 s (Lateralus 20 Dec 21:5x, thread Lateralus2: "lower the Dark Eagle and DF-17 burn
 # time from 8s -> 6s"). See lateralus/hypersonic_burn_1220.py.
 import hypersonic_burn_1220;print('HYPERSONIC BURN 1220',json.dumps(hypersonic_burn_1220.apply(t,g,ok,rec)))
+# Long-range SAM prices, 40N6 supply 250 -> 350 kg, Dark Eagle US voice (Lateralus 21 Dec 15:2x, thread 1580640410185764885). See lateralus/sam_prices_1221.py.
+import sam_prices_1221;print('SAM PRICES 1221',json.dumps(sam_prices_1221.apply(t,g,ok,rec)))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
