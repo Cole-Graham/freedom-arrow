@@ -80,7 +80,7 @@ for i,u in U.items():
     if u.get('CountryId')==4 and (u.get('HUDName') or '').startswith('DF-31'):units[str(i)]={'set':'Special/DF31'}
 cfg={'note':'FreedomArrow ChinaVoice.cs (dev.34). set = ChinaVoice/<set>/<Trigger>; unit = extra ChinaVoice/Units/<unit>/<Trigger> lines. Unmapped China units use fallback by Type, or Type:CategoryType.',
      'units':units,'fallback':{'2':'Infantry/Regular','16':'Plane/Regular','8':'Helicopter/Regular','4:2':'Tank/Regular','4':'Vehicle/Regular'},
-     'volume':0.234,
+     'volume':0.371,   # Lateralus 21 Dec 2026: was 0.234, measured 4.0 dB under vanilla voice lines in the voice bus (work/voice-level-1221)
      # Drones say nothing (Osama 16 Nov 22:2x). Units with a Drone sound preset are found by the runtime; these drones use other presets.
      'silent':[1105,1253]}   # Z-6B UAV, FH-97A
 (OUT/'china-voices.json').write_text(json.dumps(cfg,indent=1,ensure_ascii=False)+'\n')

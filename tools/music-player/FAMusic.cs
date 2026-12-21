@@ -5,7 +5,7 @@ using MelonLoader.Utils;
 using Il2CppBrokenArrow.AudioSystem;
 using FaAudio;
 
-[assembly: MelonInfo(typeof(FAMusic.Player), "FA Music", "1.5.11", "Freedom Arrow development")]
+[assembly: MelonInfo(typeof(FAMusic.Player), "FA Music", "1.5.12", "Freedom Arrow development")]
 [assembly: MelonGame(null, null)]
 [assembly: HarmonyDontPatchAll]
 namespace FAMusic;
@@ -76,7 +76,10 @@ public sealed class Player : MelonMod
     static float VoiceGain()
     {
         if (voiceGain >= 0f) return voiceGain;
-        float db = -3.1f;   // Osama 13 Nov 11:22: 70% of the original level
+        // Osama 13 Nov 11:22: -3.1 dB (70% of the original level). Lateralus 21 Dec 2026 ("Mod voice lines are still a lot quieter than vanilla"):
+        // measured in the game's voice bus (work/voice-level-1221, FA Voice Probe on game 27569374): vanilla voice events median -36.4 dB RMS,
+        // FA US lines -42.6 at -3.1 dB, so +6.2 dB puts them level with vanilla.
+        float db = 3.1f;
         try { if (File.Exists(VoiceGainFile)) db = float.Parse(File.ReadAllText(VoiceGainFile).Trim(), System.Globalization.CultureInfo.InvariantCulture); } catch { }
         voiceGain = (float)Math.Pow(10.0, db / 20.0);
         Melon<Player>.Logger.Msg($"FA_MUSIC voice gain {db:0.0} dB (x{voiceGain:0.000}) from {(File.Exists(VoiceGainFile) ? "voice-gain-db.txt" : "default")}");
