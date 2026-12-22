@@ -16,7 +16,6 @@ POINTS=json.loads(Path(__file__).with_name('vanilla_ai_points.json').read_text()
 LETTERS='ABCDEFGHIJKL'
 MAX_PINS=8   # rndData has at least this many inputs in the vanilla script
 def base(name):return name.rsplit(' ',1)[0]
-def wants(name):return base(name) in POINTS
 def point(name):
     """vanilla point name -> (side, our point name)"""
     side='A' if name.endswith('A') or name.startswith(('Air Gate A','Check A')) else 'B'
@@ -128,6 +127,10 @@ def graft(game,name,head,objects,nodes,meta):
     for k in ('hasDiff','diff'):head[k]=C.read_native(game,HOST)[0][k]
     for k in ('hasDiff','meDiff'):meta[k]=vm[k]
     check(name,objects,nodes,own_modes)
+def add(game,out,names):
+    for name in names:
+        assert base(name) in POINTS,(name,'has no AI points: maps/README.md "Bots on every map"')
+        head,nodes,objects,meta=C.read_bascr(out/name,name);graft(game,name,head,objects,nodes,meta);C.write(out,name,head,objects,nodes,meta,plain_script=True)
 def check(name,objects,nodes,own_modes):
     ids={b['id'] for b in nodes['b']};assert len(ids)==len(nodes['b']),(name,'block number used twice')
     assert all(c['a'] in ids and c['b'] in ids for c in nodes['c']),(name,'wire to a missing block')

@@ -70,9 +70,8 @@ def main():
     assert plane_spawns.AS_AUTHORED.isdisjoint(plane_spawns.LAYOUTS),'a map is both matched and kept as authored'
     for mod in MAPS:
         if mod.__name__ not in plane_spawns.AS_AUTHORED:mod.SPEC['plane_layout']=mod.__name__
-    for mod in MAPS:mod.SPEC['game']=a.game_dir
     for mod in (*MAPS,pve):mod.build(a.game_dir,a.out)
-    for mod in MAPS:assert vanilla_ai.wants(mod.SKIRMISH_NAME),(mod.SKIRMISH_NAME,'has no AI points: README "Bots on every map"')
     twins(a.out)
+    vanilla_ai.add(a.game_dir,a.out,[mod.SKIRMISH_NAME for mod in MAPS])   # last: the PvE maps are built from the Skirmish maps without it
     registry(a.out)
 if __name__=='__main__':main()

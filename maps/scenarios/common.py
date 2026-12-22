@@ -18,7 +18,7 @@ SKIRMISH_HOST='Central_Village_Skirmish'
 KEEP={'_uid','_dname','_type'};PLAYER_KEEP=KEEP|{'isBot'};LAYOUT_TYPES={3,7,10,13,15,18}
 LAYOUT='layout'
 def dec(raw):
-    assert raw[:8]==MARKER
+    if raw[:8]!=MARKER:assert raw[:1]==b'{';return raw   # a plain part (vanilla_ai.py); the game reads both
     p=AES.new(AES_KEY,AES.MODE_CBC,raw[8:24]).decrypt(raw[24:]);return p[:-p[-1]]
 def enc(p):
     iv=hashlib.sha256(p).digest()[:16];n=16-len(p)%16
@@ -385,10 +385,7 @@ def write_flavor(out,spec,flavor,head,objects,nodes,meta):
     for o in objects:
         if o.get('_type')==15:o['capTime']=spec.get('cap_seconds',{}).get(o['_dname'],CAPTURE_SECONDS)   # per-zone exceptions: Daugavpils I J 5 s (Lateralus 6 Dec)
     stamp(head,meta,flavor['name'],flavor['guid'],spec['desc'],spec['author'],flavor['kind'],flavor['public'])
-    import vanilla_ai
-    ai=flavor['kind']==3 and vanilla_ai.wants(flavor['name'])
-    if ai:vanilla_ai.graft(spec['game'],flavor['name'],head,objects,nodes,meta)
-    write(out,flavor['name'],head,objects,nodes,meta,plain_script=ai)
+    write(out,flavor['name'],head,objects,nodes,meta)
 def build_host_flavor(game,out,spec,flavor,layout):
     head,nodes,objects,meta=read_native(game,flavor['host'])
     spec['patch_host'](head,nodes,objects,meta,flavor)
