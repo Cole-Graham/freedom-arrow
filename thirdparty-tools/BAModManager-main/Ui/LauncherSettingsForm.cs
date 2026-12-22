@@ -85,7 +85,7 @@ internal sealed class LauncherSettingsForm : Form
 
         // ── the mod ──
         stack.Controls.Add(Heading(T("MOD")));
-        stack.Controls.Add(Line(T("Removes the modpack, MelonLoader and all mods from the game. The launcher stays - PLAY installs them again.")));
+        stack.Controls.Add(Line(PinnedFreedomArrow.HasInstallButton ? T("Removes the modpack, MelonLoader and all mods from the game. The launcher stays - INSTALL installs them again.") : T("Removes the modpack, MelonLoader and all mods from the game. The launcher stays - PLAY installs them again.")));
         var removeMod = Theme.MakeButton(T("Uninstall mod…"), ButtonKind.Danger);
         removeMod.Margin = new Padding(0, 0, 0, 6);
         removeMod.Click += (_, _) => UninstallMod();
@@ -179,7 +179,8 @@ internal sealed class LauncherSettingsForm : Form
             return;
         }
         if (MessageBox.Show(this,
-                T("Remove the modpack, MelonLoader and all mods from {0}?\n\nThe game goes back to normal. The launcher stays - press PLAY to install the mod again.", _cfg.GameName),
+                PinnedFreedomArrow.HasInstallButton ? T("Remove the modpack, MelonLoader and all mods from {0}?\n\nThe game goes back to normal. The launcher stays - press INSTALL to install the mod again.", _cfg.GameName)
+                    : T("Remove the modpack, MelonLoader and all mods from {0}?\n\nThe game goes back to normal. The launcher stays - press PLAY to install the mod again.", _cfg.GameName),
                 T("Uninstall mod"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
 
         UseWaitCursor = true;

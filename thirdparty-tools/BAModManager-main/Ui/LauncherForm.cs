@@ -654,7 +654,11 @@ internal sealed class LauncherForm : Form
             var assets = manifest?.Packages.FirstOrDefault(p => p.Info?.Id == PinnedFreedomArrow.AssetsId)?.Info?.Version;
             _packVersion.Text = pack?.Info?.Version is string installed
                 ? T("Mod {0}", installed) + (assets != null ? "  ·  " + T("Models & music {0}", assets) : "")
+#if FA_DEVCHANNEL
                 : T("Downloads all mod content on PLAY");
+#else
+                : T("Downloads all mod content on INSTALL");
+#endif
 #if FA_DEVCHANNEL
             // the build PLAY will install, when it is not the installed one
             if (HostedDistribution.Verified is { } list && HostedDistribution.Select(list) is { } next && next.Version != pack?.Info?.Version)
@@ -989,6 +993,7 @@ internal sealed class LauncherForm : Form
         }
         if (dlg.GameDir != null) _gameDir = dlg.GameDir;
         RefreshCard();
+        RefreshGameUpdate();   // 1.1.25: after "Uninstall mod" or a new game folder the button says INSTALL, not PLAY
         if (_gameDir != null && _statusText.StartsWith(T("Broken Arrow wasn't found."), StringComparison.Ordinal)) SetStatus("");
         UpdateGameRunning();
     }
@@ -1020,6 +1025,8 @@ internal sealed class LauncherForm : Form
             try { pending = PinnedFreedomArrow.Pending(_gameDir, HostedDistribution.Select(list)); }
             catch (Exception ex) { Log("Update check skipped: " + ex.Message); }
         _gameUpdate = pending;
+        _panel.SetIdleHint(pending == "install" ? T("Press INSTALL: the launcher downloads Freedom Arrow and shows every step here. Then press PLAY to start the game.")
+            : pending == "update" ? T("An update is ready. Press UPDATE to install it, then press PLAY to start the game.") : null);
         SetPlayText();
 #endif
     }

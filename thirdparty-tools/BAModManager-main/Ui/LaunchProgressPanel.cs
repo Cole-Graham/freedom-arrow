@@ -113,6 +113,10 @@ internal sealed class LaunchProgressPanel : Control
         Invalidate();
     }
 
+    private string? _idleHint;
+    /// <summary>The idle text while the main button is INSTALL or UPDATE; null = the PLAY text (1.1.25).</summary>
+    public void SetIdleHint(string? text) { if (_idleHint == text) return; _idleHint = text; Invalidate(); }
+
     private void SetStage(LaunchStage stage)
     {
         _stage = stage;
@@ -137,7 +141,7 @@ internal sealed class LaunchProgressPanel : Control
         if (_mode == Mode.Idle)
         {
             using var f = Theme.Ui(9.5f);
-            var idle = _title.Length > 0 ? _title : T("Press PLAY: the launcher checks and updates Freedom Arrow, shows every step here, then starts the game.");
+            var idle = _title.Length > 0 ? _title : _idleHint ?? T("Press PLAY: the launcher checks and updates Freedom Arrow, shows every step here, then starts the game.");
             TextRenderer.DrawText(g, idle, f, new Rectangle(0, S(6), w, Height - S(6)), Theme.TextMuted,
                 TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.Left | TextFormatFlags.Top);
             return;
@@ -298,7 +302,7 @@ internal sealed class LaunchProgressPanel : Control
             if (quiet < QuietAfter) { dot = Theme.Good; text = T("Downloading: data is arriving."); }
             else if (quiet < WaitingAfter) { dot = Theme.Warn; text = T("No data for {0} s. Waiting for the server…", s); }
             else if (quiet < ProblemAfter) { dot = Theme.Warn; text = T("No data for {0} s. Still waiting; the download restarts by itself at 60 s.", s); }
-            else { dot = Theme.Bad; text = T("No data for {0} s. Check your internet or VPN. Closing and pressing PLAY again keeps finished files.", s); }
+            else { dot = Theme.Bad; text = T("No data for {0} s. Check your internet or VPN. If you close the launcher and start again, finished files are kept.", s); }
         }
         else
         {

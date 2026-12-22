@@ -33,7 +33,7 @@ public static class InstallDoctor
         var loaderLine = log.Split('\n').FirstOrDefault(l => l.Contains("MelonLoader v", StringComparison.Ordinal))?.Trim();
         found.Add(loader
             ? new(true, T("MelonLoader is installed."), loaderLine ?? "")
-            : new(false, T("MelonLoader isn't installed."), T("Press PLAY once in this launcher. It installs MelonLoader for you.")));
+            : new(false, T("MelonLoader isn't installed."), PinnedFreedomArrow.HasInstallButton ? T("Press INSTALL or UPDATE in this launcher. If the button says PLAY, press PLAY. It installs MelonLoader for you.") : T("Press PLAY once in this launcher. It installs MelonLoader for you.")));
 
         // The modpack: every file listed in its payload manifest, by SHA-256
         string? version = null;
@@ -42,7 +42,7 @@ public static class InstallDoctor
             ? Directory.GetFiles(Path.Combine(gameDir, "UserData"), "payload-manifest.json", SearchOption.AllDirectories)
             : Array.Empty<string>();
         if (manifests.Length == 0)
-            found.Add(new(false, T("The mod pack isn't installed."), T("Press PLAY in this launcher. It downloads and installs the mod pack.")));
+            found.Add(new(false, T("The mod pack isn't installed."), PinnedFreedomArrow.HasInstallButton ? T("Press INSTALL in this launcher. It downloads and installs the mod pack.") : T("Press PLAY in this launcher. It downloads and installs the mod pack.")));
         foreach (var path in manifests)
         {
             try

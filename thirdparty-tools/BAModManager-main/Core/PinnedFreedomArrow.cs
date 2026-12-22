@@ -13,6 +13,12 @@ public static class PinnedFreedomArrow
 #else
     public static bool Enabled => false;
 #endif
+    /// <summary>True for the public Freedom Arrow launcher: its main button is INSTALL or UPDATE before it is PLAY (1.1.24).</summary>
+#if FA_DEV45 && !FA_DEVCHANNEL
+    public static bool HasInstallButton => true;
+#else
+    public static bool HasInstallButton => false;
+#endif
     public const string Repo = "Cole-Graham/freedom-arrow";
     public const string Id = "freedomarrow.gameplay";
     public static string Version => HostedDistribution.Active.Gameplay.Version;
