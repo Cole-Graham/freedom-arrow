@@ -24,13 +24,19 @@ if op=='stage':
     swap={}
     for m in ('FreedomArrow.Runtime.dll','FABALocalSkirmish.dll'):
         if (p/m).exists(): old=sha(g/'Mods'/m); shutil.copy2(p/m,g/'Mods'/m); swap[old]=sha(g/'Mods'/m)
+    cfg=json.loads((p/'autorun.json').read_text())
+    for d in sorted((p/'maps').glob('*')) if (p/'maps').exists() else []:   # test maps over the packaged ones (the mod installs them into the copy itself)
+        q=U/'scenarios'/d.name;q.mkdir(parents=True,exist_ok=True)
+        for f in d.iterdir():
+            if (q/f.name).exists(): swap[sha(q/f.name)]=sha(f)
+            shutil.copy2(f,q/f.name)
     def fix(f):   # every file hash pinned in a json of the package
         t=f.read_text(); n=t
         for a,b in swap.items(): n=n.replace(a,b)
         if n!=t: old=sha(f); f.write_text(n); swap[old]=sha(f); print('pins',f.name,flush=True)
     for f in [*(g/'UserData/FAConquestPrototype').glob('*.json'),U/'payload-manifest.json',U/'pla-package-manifest.json']: fix(f)
     shutil.copy2(p/'autorun.json',g/'UserData/LocalSkirmish-autorun.json')
-    (g/'UserData/FACommander-offline-test.flag').write_text('AI test, country=%s\n'%json.loads((p/'autorun.json').read_text()).get('country',4))
+    if not cfg.get('vanilla'): (g/'UserData/FACommander-offline-test.flag').write_text('AI test, country=%s\n'%json.loads((p/'autorun.json').read_text()).get('country',4))
     lg=g/'MelonLoader/Latest.log'
     if lg.exists(): lg.rename(p/'old-Latest.log')
     rec.write_text(json.dumps(dict(game=ino(game),copy=ino(g),t=time.time())))

@@ -66,11 +66,13 @@ def registry(out):
 def main():
     ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--game-dir',required=True,type=Path);ap.add_argument('--out',required=True,type=Path)
     a=ap.parse_args()
-    import plane_spawns
+    import plane_spawns,vanilla_ai
     assert plane_spawns.AS_AUTHORED.isdisjoint(plane_spawns.LAYOUTS),'a map is both matched and kept as authored'
     for mod in MAPS:
         if mod.__name__ not in plane_spawns.AS_AUTHORED:mod.SPEC['plane_layout']=mod.__name__
+    for mod in MAPS:mod.SPEC['game']=a.game_dir
     for mod in (*MAPS,pve):mod.build(a.game_dir,a.out)
+    for mod in MAPS:assert vanilla_ai.wants(mod.SKIRMISH_NAME),(mod.SKIRMISH_NAME,'has no AI points: README "Bots on every map"')
     twins(a.out)
     registry(a.out)
 if __name__=='__main__':main()

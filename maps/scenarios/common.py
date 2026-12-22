@@ -92,7 +92,7 @@ def apply_layout(objects,layout):
             continue
         assert r in dest,r
         overlay(dest[r],src,PLAYER_KEEP if r[0]=='player' else KEEP)
-def write(out,name,head,objects,nodes,meta):
+def write(out,name,head,objects,nodes,meta,plain_script=False):
     native_goals_out_of_reach(name,nodes)
     # Osama 18 Nov 2026 15:1x (thread 1571014792016171120): "make sure on all maps, if someone contests a point, it neutralizes it". A zone's
     # forceNeutral flag does that; dev.43 had it off on all 12 Dam zones (Dam, Dam Skirmish, PvE Dam), on everywhere else (Lateralus 21:51 UTC:
@@ -105,7 +105,8 @@ def write(out,name,head,objects,nodes,meta):
     with zipfile.ZipFile(target/(name+'.bascr'),'w',zipfile.ZIP_DEFLATED) as w:
         for part,data in [('head.bam',dump(head)),('objects.bam',dump(objects)),('nodes.bam',dump(nodes))]:
             info=zipfile.ZipInfo(part,(2026,11,4,0,0,0));info.create_system=3;info.external_attr=0o600<<16
-            w.writestr(info,enc(data),zipfile.ZIP_DEFLATED,compresslevel=6)
+            plain=plain_script and part=='nodes.bam'   # vanilla_ai.py: 30,000 blocks, only small when not encrypted
+            w.writestr(info,json.dumps(nodes,separators=(',',':'),ensure_ascii=False).encode() if plain else enc(data),zipfile.ZIP_DEFLATED,compresslevel=9 if plain else 6)
     (target/'meta.json').write_bytes(dump(meta))
     print(target)
 def read_bascr(folder,name):
@@ -384,7 +385,10 @@ def write_flavor(out,spec,flavor,head,objects,nodes,meta):
     for o in objects:
         if o.get('_type')==15:o['capTime']=spec.get('cap_seconds',{}).get(o['_dname'],CAPTURE_SECONDS)   # per-zone exceptions: Daugavpils I J 5 s (Lateralus 6 Dec)
     stamp(head,meta,flavor['name'],flavor['guid'],spec['desc'],spec['author'],flavor['kind'],flavor['public'])
-    write(out,flavor['name'],head,objects,nodes,meta)
+    import vanilla_ai
+    ai=flavor['kind']==3 and vanilla_ai.wants(flavor['name'])
+    if ai:vanilla_ai.graft(spec['game'],flavor['name'],head,objects,nodes,meta)
+    write(out,flavor['name'],head,objects,nodes,meta,plain_script=ai)
 def build_host_flavor(game,out,spec,flavor,layout):
     head,nodes,objects,meta=read_native(game,flavor['host'])
     spec['patch_host'](head,nodes,objects,meta,flavor)
