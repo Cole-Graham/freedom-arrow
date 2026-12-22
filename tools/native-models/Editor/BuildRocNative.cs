@@ -505,10 +505,12 @@ public static class BuildRocNative {
         string stem = tex.EndsWith(".png") ? tex[..^4] : tex;
         var bc = Fat(dir, stem); if (bc) m.SetTexture("_BaseColorMap", bc);
         var nm = Fat(dir, stem + "_n"); if (nm) { m.SetTexture("_NormalMap", nm); m.EnableKeyword("_NORMALMAP"); m.EnableKeyword("_NORMALMAP_TANGENT_SPACE"); }
-        var mk = Fat(dir, stem + "_mask"); if (mk) { m.SetTexture("_MaskMap", mk); m.EnableKeyword("_MASKMAP"); }
+        // Clear glass (clearGlass / cockpitDonor) takes no seller mask (Osama 21 Dec 2026, "a lot of glass on units are frosted"): 85 of 125
+        // glass materials had one, and its metal and smoothness (Fennek: metallic 1, smoothness 0.31) overrode the clear-glass 0.95.
+        var mk = p.clearGlass ? null : Fat(dir, stem + "_mask"); if (mk) { m.SetTexture("_MaskMap", mk); m.EnableKeyword("_MASKMAP"); }
         m.SetFloat("_Metallic", p.metallic); m.SetFloat("_Smoothness", p.smoothness);
         if (p.alpha == "MASK") { m.SetFloat("_AlphaCutoffEnable", 1f); m.SetFloat("_AlphaCutoff", p.cutoff); }
-        if (p.clearGlass) { col = new Color(1, 1, 1, Mathf.Clamp01(p.opacity < 1 ? p.opacity : 0.025f)); m.SetColor("_BaseColor", col.gamma); m.SetTexture("_BaseColorMap", null); m.SetFloat("_Smoothness", 0.95f); }
+        if (p.clearGlass) { col = new Color(1, 1, 1, Mathf.Clamp01(p.opacity < 1 ? p.opacity : 0.025f)); m.SetColor("_BaseColor", col.gamma); m.SetTexture("_BaseColorMap", null); m.SetFloat("_Smoothness", 0.95f); m.SetFloat("_Metallic", 0f); }
         if (p.alpha == "BLEND" || col.a < 0.99f || p.clearGlass) {
             m.SetFloat("_SurfaceType", 1f); m.SetFloat("_BlendMode", 0f);
             m.SetFloat("_EnableBlendModePreserveSpecularLighting", p.preserveSpecular ? 1f : 0f);
