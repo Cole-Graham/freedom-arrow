@@ -1569,6 +1569,8 @@ import osama_zbd251_priority_1220;print('ZBD-251 PRIORITY 1220',json.dumps(osama
 # ---------- ZSD-251 gets its own unit icon (Osama 20 Dec 22:3x: "can you make a unit icon for the ZSD-251? right now it uses the ZBD"). See
 # osama_zsd251_icon_1220.py.
 import osama_zsd251_icon_1220;print('ZSD-251 ICON 1220',json.dumps(osama_zsd251_icon_1220.apply(t,g,ok,rec)))
+# Object 195 unit icon (Osama 21 Dec 17:4x: "make the object 195 icon"). See osama_object195_icon_1221.py.
+import osama_object195_icon_1221;print('OBJECT 195 ICON 1221',json.dumps(osama_object195_icon_1221.apply(t,g,ok,rec)))
 # ---------- J-36 fuel 360 / 120, the J-20's (Osama 20 Dec 22:1x: "J-36 should have extended fuel range ... the 360/120 level"). See
 # osama_j36_fuel_1220.py.
 import osama_j36_fuel_1220;print('J-36 FUEL 1220',json.dumps(osama_j36_fuel_1220.apply(t,g,ok,rec)))
