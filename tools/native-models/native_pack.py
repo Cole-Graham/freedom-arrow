@@ -318,11 +318,17 @@ if __name__ == '__main__':
 
 
 # ---------- packaging (package.py, model builds) ----------
-def package_delta(assets, override, drops, cache):
+def package_delta(assets, override, drops, cache, release=False):
     """Swap every pinned native bundle for its packed copy (pack_inputs.json: name -> [source sha256, target sha256, earlier packed sha256...]) and keep the
     sets' bundles.sha256 lists in step. A bundle whose current file is neither source nor target fails the build: re-run the packer."""
     from pathlib import Path
     pins = json.loads(Path(__file__).with_name('pack_inputs.json').read_text())
+    if release:
+        # 0.9.15-rc.1, the first release build with packing: a release set has no ROC and no dev-only units, and Unity wrote the animation controller of
+        # two of its units (MaxxPro, Type 89 FV) in another order than in the dev set, so those have their own packed copies
+        have = set(override) | set(assets.namelist())
+        pins = {n: p for n, p in pins.items() if n in have and n not in drops}
+        pins.update(json.loads(Path(__file__).with_name('pack_inputs_release.json').read_text()))
     changes = {}
     for name, (source, target, *earlier) in pins.items():
         if name in drops: raise ValueError('native pack: cannot drop ' + name)

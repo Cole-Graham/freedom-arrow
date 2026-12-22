@@ -452,7 +452,7 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
             # every native Chinese model (tools/native-models/native_pack.py; pins in pack_inputs.json, files in build-inputs/pack-1218).
             if MODEL_BUILD and Path(ROOT/'tools/native-models/pack_inputs.json').exists():
                 import native_pack
-                _packed = native_pack.package_delta(_na, override, drops, Path('/home/sam/tars/work/ba-dev/replicas/codex/work/build-inputs/pack-1218'))
+                _packed = native_pack.package_delta(_na, override, drops, Path('/home/sam/tars/work/ba-dev/replicas/codex/work/build-inputs/pack-1218'), _rel)
                 override.update(_packed)
                 print('Native packed bundles:', len([k for k in _packed if k.endswith('.bundle')]), flush=True)
             # 19 Dec 2026 (Lateralus: "we need a system that prevents anyone working on models or new units from re-introducing these
