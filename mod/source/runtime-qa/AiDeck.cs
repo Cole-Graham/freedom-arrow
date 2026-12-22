@@ -1,0 +1,210 @@
+// FA Commander: decks and loadouts of the bots, without any game type, so tools/ai-sim runs the same code on the deck (Lateralus 22 Dec 2026:
+// "I want you to go through everything I ever told you to do for our custom AI and make sure it actually works"). Moved out of Commander.cs;
+// Commander.cs gives it the units of the game's database, tools/ai-sim the units of the built package.
+namespace FreedomArrow;
+
+internal enum AiRole { Armor, Ifv, Inf, AT, AA, Arty, Recon, Transport, Heli, Air, AirAssault, Supply, Other }
+// game numbers: UnitType Infantry 2, Vehicle 4, Helicopter 8, Aircraft 16; UnitRole below
+internal sealed class AiUnit
+{
+    public int Id, Cost, OriginalCost, Type, Role, Category, Seats, Country; public string Name = ""; public bool Shown, IsMod, StaticRadar;
+    public bool Infantry => Type == 2; public bool Vehicle => Type == 4;
+    public const int IFV = 10, Tank = 11, APC = 12, LSV = 13, CargoTruck = 14, LRSAM = 15, SRSAM = 16, ReconInf = 32, Snipers = 33, AAInf = 34, ATGMInf = 35,
+        ReconHeli = 70, MultiRoleHeli = 71, AttackHeli = 73, MLRS = 130, Mortar = 131, LAM = 132, Artillery = 133, AssaultPlane = 160, Bomber = 161, MultiRolePlane = 164;
+}
+internal interface IAiDb { IEnumerable<AiUnit> Spec(int spec); IEnumerable<AiUnit> Country(int country); AiUnit Get(int id); }
+// T: the vehicle or helicopter that carries the squad (air assaults: set in the deck; ground squads: chosen at the purchase from Rides).
+// Strike = the plane carries something to attack ground units with (bombs, rockets, missiles; not anti-radar missiles alone).
+internal sealed class AiCard
+{
+    public AiUnit U, T; public AiRole R; public int Cost, Swap, Spec, SeadCount, FinalRole; public bool StaticRadar, Sead, Strike, Cover, Ground, AirMix;
+    public float AtRange, SoftRange, SeadRange;   // squads: anti-tank and anti-infantry range; planes: anti-radar missile range (table units)
+    public string Profile = "", Loadout = ""; public List<(int mod, int opt)> Items; public List<AiUnit> Rides;
+    public int UnitId => Swap > 0 ? Swap : U.Id;
+    // what the game really makes: a unit swap can change the role (2S4 Tulpan mortar -> 2S5 Giatsint artillery)
+    public bool LrSam => R == AiRole.AA && FinalRole == AiUnit.LRSAM;
+    public bool Mortar => R == AiRole.Arty && FinalRole == AiUnit.Mortar;
+    public bool Spaag => R == AiRole.AA && !LrSam && AiFacts.Spaag(UnitId);
+}
+
+internal static class AiDeck
+{
+    internal static AiRole RoleOf(AiUnit u)
+    {
+        if (u.Type == 2) return u.Role switch { AiUnit.ATGMInf => AiRole.AT, AiUnit.AAInf => AiRole.AA, AiUnit.ReconInf or AiUnit.Snipers => AiRole.Recon, _ => AiRole.Inf };
+        // armed air only: no heavy-transport helicopters, transport planes, strategic bombers or drones
+        if (u.Type == 8) return u.Role is AiUnit.AttackHeli or AiUnit.MultiRoleHeli or AiUnit.ReconHeli ? AiRole.Heli : AiRole.Other;
+        if (u.Type == 16) return u.Role is AiUnit.AssaultPlane or AiUnit.Bomber or AiUnit.MultiRolePlane ? AiRole.Air : AiRole.Other;
+        if (u.Type != 4) return AiRole.Other;
+        return u.Role switch
+        {
+            AiUnit.Tank => AiRole.Armor, AiUnit.IFV => AiRole.Ifv, AiUnit.APC => AiRole.Transport, AiUnit.LSV => u.Seats >= 4 ? AiRole.Transport : AiRole.AT,
+            AiUnit.LRSAM or AiUnit.SRSAM => AiRole.AA, AiUnit.MLRS or AiUnit.Mortar or AiUnit.Artillery or AiUnit.LAM => AiRole.Arty,
+            // supply = cargo vehicles only (Lateralus 19 Dec: "they should be using cargo vehicles and multi-purpose cargo vehicles")
+            AiUnit.CargoTruck => AiFacts.Lift(u.Id) > 0f ? AiRole.Supply : AiRole.Other, _ => AiRole.Other
+        };
+    }
+    static bool Usable(AiUnit u) => u != null && u.Shown && !u.IsMod && u.Cost > 0;
+    // Card price of what the bot spawns: the unit's own cost (OriginalCost when set, as on FA China rows) plus its default options.
+    internal static int Price(AiUnit u) => (u.OriginalCost > 0 ? u.OriginalCost : u.Cost) + AiFacts.DefaultOptionCost(u.Id);
+    internal static int Men(AiUnit u) => Math.Max(1, AiFacts.SquadSize(u.Id));
+    internal static int Men(AiCard c) => Math.Max(1, AiFacts.SquadSize(c.UnitId));   // a unit swap can change the squad's size (Ognemetchiki RPO-A)
+
+    // Specs still in development never go into a bot deck (Lateralus 17 Dec).
+    static readonly HashSet<int> DevSpecs = new() { 22, 23, 24, 25, 26, 27, 28, 60, 80 };
+    internal static bool InDevelopment(int id, string name) => DevSpecs.Contains(id) || name.Contains("ROC") || name.Contains("Test") || name.Contains("Preview");
+    // FA China bot profiles: pairs of live PLA specs (17 Air Force, 18 Heavy CAB, 19 Rocket/Reservist, 20 PLAN Naval/Special Forces, 21 Medium CAB, 70 Light CAB)
+    internal static readonly List<(string name, int a, int b)> ChinaProfiles = new()
+    {
+        ("CN Heavy CAB", 18, 19), ("CN Medium CAB", 21, 18), ("CN Light CAB", 70, 20), ("CN Air Assault", 17, 21),
+        ("CN Armored Air", 18, 17), ("CN Marines", 20, 21), ("CN Rocket Force", 19, 21), ("CN Light Air", 70, 17),
+    };
+    static bool HasLrSam(IAiDb db, int spec) => db.Spec(spec).Any(u => Usable(u) && u.Type == 4 && u.Role == AiUnit.LRSAM);
+    // The two specs of a bot: a bot profile (vanilla's for Russia / USA: one spec, FA's for China: a pair) and, for a single-spec profile, one more
+    // live spec. Lateralus 22 Dec 2026: "every bot should start with at least one long-range SAM aa": when neither spec has a long-range SAM
+    // (Airborne + SOF, PLA Light + Air Force), the second spec is replaced by a random live one that has.
+    internal static List<int> PickSpecs(IAiDb db, List<int> live, List<(string name, int a, int b)> profiles, System.Random rng, out string profile)
+    {
+        profile = "two random live specs"; var pick = live.OrderBy(_ => rng.Next()).Take(2).ToList();
+        var ok = profiles.Where(p => live.Contains(p.a) && (p.b == 0 || live.Contains(p.b))).ToList();
+        if (ok.Count > 0)
+        {
+            var p = ok[rng.Next(ok.Count)]; profile = p.name; pick = new List<int> { p.a };
+            if (p.b != 0) pick.Add(p.b); else { var rest = live.Where(s => s != p.a).ToList(); if (rest.Count > 0) pick.Add(rest[rng.Next(rest.Count)]); }
+        }
+        if (pick.Count > 0 && !pick.Any(s => HasLrSam(db, s)))
+        {
+            var lr = live.Where(s => s != pick[0] && HasLrSam(db, s)).ToList();
+            if (lr.Count > 0) { int to = lr[rng.Next(lr.Count)]; if (pick.Count > 1) pick[1] = to; else pick.Add(to); profile += $", second spec {to} for its long-range SAM"; }
+        }
+        return pick;
+    }
+
+    internal static List<AiCard> Build(IAiDb db, List<int> specs, int country, bool planes, out string log)
+    {
+        var cards = new List<AiCard>(); var seen = new HashSet<int>();
+        foreach (var s in specs)
+            foreach (var u in db.Spec(s))
+            {
+                if (!Usable(u) || !seen.Add(u.Id)) continue;
+                var r = RoleOf(u); if (r == AiRole.Other || (r == AiRole.Air && !planes)) continue;
+                var vs = AiFacts.Ready ? Variants(u, r) : new List<AiCard>();
+                if (vs.Count == 0)
+                {   // default loadout
+                    bool sead = r == AiRole.Air && AiFacts.Sead(u.Id), ground = r == AiRole.Air && AiFacts.GroundOrdnance(u.Id);
+                    vs.Add(new AiCard { U = u, R = r, Cost = Price(u), Sead = sead, SeadCount = sead ? 1 : 0, Strike = r == AiRole.Air && !sead && (ground || AiFacts.StrongGun(u.Id)), AirMix = AiFacts.AirWeapons(u.Id) });
+                }
+                foreach (var v in vs) { v.StaticRadar = u.StaticRadar; v.Spec = s; v.FinalRole = v.Swap > 0 ? db.Get(v.Swap)?.Role ?? u.Role : u.Role; Ranges(v); }
+                cards.AddRange(vs);
+            }
+        // Transports (Lateralus 19 Dec: "decks are made to always have transports with enough seats"): the vehicles the game offers the squad in its
+        // spec (TransportAvailabilities) that seat all its men; else the deck's, else its country's cheapest vehicle that does. Squads never go on foot.
+        var carriers = cards.Where(c => c.U.Vehicle && c.U.Seats > 0).Select(c => c.U).Distinct().OrderBy(Price).ToList(); List<AiUnit> all = null; int fromSpec = 0, fromDeck = 0, fromCountry = 0, none = 0;
+        foreach (var c in cards.Where(c => c.U.Infantry))
+        {
+            int need = Men(c);
+            c.Rides = AiFacts.Transports(c.Spec, c.U.Id).Select(db.Get).Where(t => t != null && t.Vehicle && t.Seats >= need).GroupBy(t => t.Id).Select(g => g.First()).OrderBy(Price).ToList();
+            if (c.Rides.Count > 0) { fromSpec++; continue; }
+            var t = carriers.FirstOrDefault(x => x.Seats >= need); if (t != null) fromDeck++;
+            else { all ??= db.Country(country).Where(x => Usable(x) && x.Vehicle && x.Seats > 0).OrderBy(Price).ToList(); t = all.FirstOrDefault(x => x.Seats >= need); if (t != null) fromCountry++; else none++; }
+            if (t != null) c.Rides.Add(t);
+        }
+        cards.RemoveAll(c => c.U.Infantry && c.Rides.Count == 0);
+        // air assault (vanilla Skirmish loop): line infantry in the cheapest helicopter of the deck with enough seats
+        var helis = specs.SelectMany(db.Spec).Where(u => Usable(u) && u.Type == 8 && u.Seats > 0).GroupBy(u => u.Id).Select(g => g.First()).OrderBy(Price).ToList();
+        foreach (var c in cards.Where(c => c.R == AiRole.Inf).GroupBy(c => c.U.Id).Select(g => g.First()).ToList())
+        {
+            var h = helis.FirstOrDefault(x => x.Seats >= Men(c.U)); if (h == null) continue;
+            cards.Add(new AiCard { U = c.U, R = AiRole.AirAssault, T = h, Cost = Price(c.U) + Price(h), FinalRole = c.U.Role });
+        }
+        log = $"plane loadouts {cards.Count(c => c.Sead)} SEAD ({cards.Count(c => c.SeadCount >= 4)} with 4+ missiles) / {cards.Count(c => c.Strike)} ground attack / {cards.Count(c => c.Cover && c.R == AiRole.Air)} air cover; helicopter loadouts {cards.Count(c => c.R == AiRole.Heli)}; {cards.Count(c => c.LrSam)} LR SAM, {cards.Count(c => c.Spaag)} intercept SPAAG, {cards.Count(c => c.Mortar)} mortar, {cards.Count(c => c.R == AiRole.Arty && !c.Mortar)} other artillery, {cards.Count(c => c.R == AiRole.Supply)} supply; squads: transports from the spec {fromSpec}, the deck {fromDeck}, the country {fromCountry}, none {none} (dropped); with an IFV ride {cards.Count(c => c.Rides != null && c.Rides.Any(r => r.Role == AiUnit.IFV))}{(AiFacts.Ready ? "" : "; unit facts off: default loadouts only")}";
+        return cards;
+    }
+
+    // a squad with a 450+ anti-tank weapon is an anti-tank team whatever the card says: SPG-9 teams and guided-missile riflemen are "infantry" there
+    // (Lateralus 22 Dec: "they should perform well with recoilless rifle teams like russian SPG-9 teams")
+    static void Ranges(AiCard v)
+    {
+        if (v.U.Infantry) { v.AtRange = AiFacts.AtRange(v.UnitId); v.SoftRange = AiFacts.SoftRange(v.UnitId); if (v.R == AiRole.Inf && v.AtRange >= 450f) v.R = AiRole.AT; }
+        else if (v.Sead && v.SeadRange <= 0f) v.SeadRange = AiFacts.SeadRange(v.U.Id);
+    }
+
+    // Loadouts (Lateralus 19 Dec: "go for phase 1 ... yes the bots can use the unit-swap variants", then phases 2 and 3). Each deck unit becomes one
+    // card per profile it can field: planes SEAD / anti-armour / area / air cover, helicopters anti-armour / area / air cover, ground units
+    // anti-armour / area, AA air cover, artillery area. Per weapon slot the option with the most of that kind (every mount counted, cheaper on a
+    // tie). Slots with none of it: planes and helicopters take long-range, else short-range air-to-air missiles, ground units their default.
+    // Ground units also take their heaviest armour and an APS option. Price = the Arsenal total. Identical loadouts merge.
+    // 22 Dec 2026: SEAD and air cover loadouts take no bombs, rockets or other ground ordnance in their free slots when the slot offers a way
+    // round it, so they are not bombers by accident (dev.34: a Su-25SM "SEAD" loadout with 4 rocket pods).
+    static readonly Dictionary<AiRole, string[]> Profiles = new()
+    {
+        [AiRole.Air] = new[] { "SEAD", "anti-armour", "area", "air cover" }, [AiRole.Heli] = new[] { "anti-armour", "area", "air cover" },
+        [AiRole.AA] = new[] { "air cover" }, [AiRole.Arty] = new[] { "area" }, [AiRole.Armor] = new[] { "anti-armour", "area" }, [AiRole.Ifv] = new[] { "anti-armour", "area" },
+        [AiRole.AT] = new[] { "anti-armour", "area" }, [AiRole.Recon] = new[] { "anti-armour", "area" }, [AiRole.Inf] = new[] { "anti-armour", "area" },
+    };
+    static List<AiCard> Variants(AiUnit u, AiRole role)
+    {
+        var list = new List<AiCard>(); var seen = new HashSet<string>(); var slots = AiFacts.Slots(u.Id);
+        if (slots.Count == 0 || !Profiles.TryGetValue(role, out var profiles)) return list;
+        if (AiFacts.SquadSize(u.Id) > 0) return SquadVariants(u, role, profiles, slots);
+        bool air = role is AiRole.Air or AiRole.Heli;
+        var swaps = new List<(AiFacts.Slot slot, AiFacts.Opt opt)> { (null, null) };
+        foreach (var sl in slots) foreach (var o in sl.Options) if (o.Replace > 0 && o.Replace != u.Id) swaps.Add((sl, o));
+        foreach (var (swapSlot, swap) in swaps)
+            foreach (var profile in profiles.Concat(air ? Array.Empty<string>() : new[] { "protected" }))
+            {
+                if (profile == "air cover" && role == AiRole.Air && u.Role != AiUnit.MultiRolePlane) continue;   // no A-10 or Su-25 on air cover
+                // air cover on planes: long-range air-to-air missiles (5 km+ on the card) count first, and a loadout with none is not a fighter
+                float Score(AiFacts.Opt o) => profile switch { "SEAD" => o.Sead, "anti-armour" => o.AntiArmour, "area" => o.Area, "air cover" => role == AiRole.Air ? o.AirLong * 100f + o.Air : o.Air, _ => 0f };
+                bool clean = role == AiRole.Air && profile is "SEAD" or "air cover";   // no ground ordnance in the free slots
+                var items = new List<(int, int)>(); int cost = u.OriginalCost > 0 ? u.OriginalCost : u.Cost; var names = new List<string>();
+                bool sead = false, ground = AiFacts.FixedGround(u.Id), any = false, changed = swap != null, airMix = false; int seadCount = 0, attack = 0; float seadRange = 0f;
+                if (swap != null) { items.Add((swapSlot.Mod, swap.Id)); cost += swap.Cost; names.Add(swap.Name); }
+                foreach (var sl in slots)
+                {
+                    if (sl == swapSlot) continue;
+                    var opts = sl.Options.Where(o => o.Replace == 0).ToList(); if (opts.Count == 0) continue;
+                    var def = opts.FirstOrDefault(o => o.Default) ?? opts[0]; var pick = def;
+                    if (sl.Type == 3)
+                    {
+                        var best = profile == "protected" ? null : opts.Where(o => Score(o) > 0).OrderByDescending(Score).ThenByDescending(o => o.AirLong > 0).ThenBy(o => o.Cost).FirstOrDefault();
+                        var free = clean ? opts.Where(o => o.Attack == 0).ToList() : opts; if (free.Count == 0) free = opts;
+                        if (best != null) { pick = best; any = true; }
+                        else if (air && profile == "air cover") pick = free.OrderBy(o => o.Cost).First();
+                        else if (air) pick = free.Where(o => o.AirLong > 0).OrderByDescending(o => o.AirLong).ThenBy(o => o.Cost).FirstOrDefault() ?? free.Where(o => o.Air > 0).OrderByDescending(o => o.Air).ThenBy(o => o.Cost).FirstOrDefault() ?? (free.Contains(def) ? def : free.OrderBy(o => o.Cost).First());
+                    }
+                    else if (!air && sl.Type == 5) pick = opts.OrderByDescending(o => o.Cost).First();                         // heaviest armour
+                    else if (!air && sl.Type == 6) pick = opts.Where(o => o.Aps).OrderBy(o => o.Cost).FirstOrDefault() ?? def;  // APS when offered
+                    if (pick != def) { changed = true; names.Add(pick.Name); } else if (sl.Type == 3) names.Add(pick.Name);
+                    items.Add((sl.Mod, pick.Id)); cost += pick.Cost; sead |= pick.Sead > 0; seadCount += pick.Sead; seadRange = Math.Max(seadRange, pick.SeadRange); ground |= pick.Ground > 0; airMix |= pick.AirLong > 0; attack += pick.Attack;
+                }
+                if (profile == "protected" ? !changed : !any) continue;
+                if (profile == "air cover" && role == AiRole.Air && !airMix) continue;
+                string key = string.Join(",", items.Select(i => i.Item2)); if (!seen.Add(key)) continue;
+                list.Add(new AiCard { U = u, R = role, Cost = cost, Items = items, Profile = profile, Loadout = string.Join(" + ", names), Sead = role == AiRole.Air && profile == "SEAD" && sead, SeadCount = profile == "SEAD" ? seadCount : 0, SeadRange = seadRange,
+                    Strike = role == AiRole.Air && (profile is "anti-armour" or "area" || attack > 0), Cover = air && profile == "air cover", Ground = ground, Swap = swap?.Replace ?? 0, AirMix = airMix });
+            }
+        // a SEAD or fighter loadout that cannot avoid ground ordnance stays a card, but counts as a ground-attack plane (Strike) for the buying rules
+        return list;
+    }
+    // Squads (Lateralus 19 Dec: "Read the soldiers weapons"): a squad's variants are its unit swaps; per profile the one whose soldiers' weapons
+    // score highest, cheaper on a tie. Price = the squad's card price + the swap option's cost over the slot's default.
+    static List<AiCard> SquadVariants(AiUnit u, AiRole role, string[] profiles, List<AiFacts.Slot> slots)
+    {
+        var list = new List<AiCard>(); var seen = new HashSet<int>();
+        var choices = new List<(AiFacts.Slot slot, AiFacts.Opt opt, int unit)> { (null, null, u.Id) };
+        foreach (var sl in slots) foreach (var o in sl.Options) if (o.Replace > 0 && o.Replace != u.Id) choices.Add((sl, o, o.Replace));
+        if (choices.Count == 1) return list;
+        int basePrice = Price(u);
+        foreach (var profile in profiles)
+        {
+            float Score(int unit) { var a = AiFacts.Squad(unit); return profile switch { "anti-armour" => a.AntiArmour * AiFacts.AtRange(unit), "area" => a.AntiInfantry * Math.Min(500f, AiFacts.SoftRange(unit)), _ => a.Air }; }
+            int Cost((AiFacts.Slot slot, AiFacts.Opt opt, int unit) c) => c.opt == null ? basePrice : basePrice + c.opt.Cost - (c.slot.Options.FirstOrDefault(o => o.Default)?.Cost ?? 0);
+            var best = choices.Where(c => Score(c.unit) > 0).OrderByDescending(c => Score(c.unit)).ThenBy(Cost).FirstOrDefault();
+            if (best.unit == 0 || !seen.Add(best.unit)) continue;
+            list.Add(new AiCard { U = u, R = role, Cost = Cost(best), Items = best.opt == null ? new List<(int, int)>() : new List<(int, int)> { (best.slot.Mod, best.opt.Id) },
+                Profile = profile, Loadout = best.opt?.Name ?? "standard squad", Swap = best.opt == null ? 0 : best.unit });
+        }
+        return list;
+    }
+}

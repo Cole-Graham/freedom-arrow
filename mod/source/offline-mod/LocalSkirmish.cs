@@ -186,6 +186,11 @@ namespace BALocalSkirmish
         }
 
         // ---------- data ----------
+        static bool IsLocal(ScenarioSource s)
+        {
+            return TypeOf(s) == ScenarioType.Skirmish || (NameOf(s).Contains(" vs AI ")
+                && System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")));
+        }
         static ScenarioType TypeOf(ScenarioSource s)
         { try { var m = s.MetaFile; if (m != null) return m.Type; } catch { } return ScenarioType.MultiplayerPVP; }
         static string NameOf(ScenarioSource s)
@@ -227,6 +232,9 @@ namespace BALocalSkirmish
                     // Dedicated skirmish scenarios have their own type and bot slots.
                     // Do not confuse them with MultiplayerPVP (*_network) scenarios.
                     if (t == ScenarioType.Skirmish) skirmish.Add(s);
+                    // commander tests (Lateralus 22 Dec 2026: "make sure offline tests are actually the same as our online freedom arrow ai multiplayer"): the
+                    // "vs AI" maps of the online Player vs. AI lobby, only with the commander's offline-test flag file
+                    else if (IsLocal(s)) skirmish.Add(s);
                     else if (t == ScenarioType.MultiplayerPVE) pve.Add(s);
                     else if (t == ScenarioType.Singleplayer) solo.Add(s);
                 }
@@ -282,7 +290,7 @@ namespace BALocalSkirmish
         bool IsSkirmishMap()
         {
             return _mapIdx >= 0 && _mapIdx < _maps.Count
-                && TypeOf(_maps[_mapIdx]) == ScenarioType.Skirmish;
+                && IsLocal(_maps[_mapIdx]);
         }
 
         string AiDeckText()
@@ -348,7 +356,7 @@ namespace BALocalSkirmish
         {
             var active = ScenariosService.ActiveScenario;
             return active != null && _battleScenario != null
-                && TypeOf(active) == ScenarioType.Skirmish
+                && IsLocal(active)
                 && string.Equals(active.Folder, _battleScenario.Folder, StringComparison.OrdinalIgnoreCase)
                 && string.Equals(active.Name, _battleScenario.Name, StringComparison.Ordinal);
         }
@@ -362,7 +370,7 @@ namespace BALocalSkirmish
             PreloadSharedPlayerDeck.ScenarioStartDeck = playerDeck;
             PreloadSharedPlayerDeck.Alpha = playerDeck;
             PreloadSharedPlayerDeck.Bravo = playerDeck;
-            if (TypeOf(scenario) != ScenarioType.Skirmish) return;
+            if (!IsLocal(scenario)) return;
             foreach (var slot in _aiSlots)
             {
                 if (slot.DeckIndex >= _decks.Count)

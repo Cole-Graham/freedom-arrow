@@ -1,0 +1,120 @@
+// FA Commander: overwatch (Lateralus 22 Dec 2026: "Bots should have a lot more success if they spam cheap ATGMs and learn to put them in tall buildings,
+// especially if we can get bots to learn to park vehicles with IFV-style supply immediately behind the building", "jump out and hide behind the building
+// when they reach panicked state, and jump back in when they are calm", "buy a lot of the cheap recon teams, and find tall buildings to put them in and
+// leave them there just to spot"). Anti-tank teams with 500 or more range and recon teams on foot near their group's zone take the best free tall building.
+// The tall buildings around each zone are found once per match from the map's cells.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using Il2CppBrokenArrow.Shared.Ecs;
+using Il2CppBrokenArrow.Shared.Ecs.MissionEditor;
+using Il2CppBrokenArrow.MissionEditor.Data.ObjectiveZone;
+using Il2CppBrokenArrow.MissionEditor.Data;
+using Il2CppNetworkCommon.Enums.Common;
+using Il2CppBrokenArrow.Shared.Ecs.Enums;
+using Il2CppBrokenArrow.ScriptEngine.Data;
+using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components;
+using Role = FreedomArrow.AiRole;
+namespace FreedomArrow;
+
+internal static partial class Commander
+{
+    internal sealed class Watcher { public Vector3 At, Face; public int Zone, Car, Tries; public bool Recon; public float Since, OrderedAt, HidAt = -1f, FarSince = -1f; }
+    static readonly Dictionary<int, List<(Vector3 at, float h)>> talls = new(); static int watchLogs; static bool stressBroken;
+    static List<(Vector3 at, float h)> Talls(int zone, Vector3 c)
+    {
+        if (talls.TryGetValue(zone, out var l)) return l; talls[zone] = l = new(); if (coverBroken) return l;
+        try
+        {
+            var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) { talls.Remove(zone); return l; }
+            var best = new Dictionary<(int, int), (Vector3 at, float h)>(); long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+            for (float dx = -700f; dx <= 700f; dx += 20f)
+                for (float dz = -700f; dz <= 700f; dz += 20f)
+                {
+                    if (dx * dx + dz * dz > 490000f) continue; var q = new Vector3(c.x + dx, c.y, c.z + dz); var px = Pixel(map, q); if ((int)px.TerrainData != 3) continue;
+                    float h = px.Height - Ground(map, q, px.Height); if (h < 8f) continue; var k = (Mathf.RoundToInt(q.x / 60f), Mathf.RoundToInt(q.z / 60f));
+                    if (!best.TryGetValue(k, out var o) || h > o.h) best[k] = (q, h);
+                }
+            l.AddRange(best.Values);
+            if (talls.Count <= 14) Log($"zone {zone}: {l.Count} tall buildings within 700 (highest {(l.Count > 0 ? l.Max(x => x.h) : 0f):0} m), {(System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0.0} ms");
+        }
+        catch (Exception e) { Err("tall buildings", e); }
+        return l;
+    }
+    // where the enemy is, seen from a zone: the nearest known enemy within 1,500, else the ground 400 beyond the zone
+    static Vector3 Facing(Bot b, Vector3 goal, float now)
+    {
+        float d = 1500f; Vector3 f = Vector3.zero; foreach (var e in Known2(b)) if (now - e.T < 60f && Flat(e.At, goal) < d) { d = Flat(e.At, goal); f = e.At; }
+        if (f != Vector3.zero) return f; var dir = b.EnemySpawn - goal; dir.y = 0f; return goal + dir.normalized * 400f;
+    }
+    static void EnterBuilding(EcsEventBus bus, int u, Vector3 at)
+    {
+        bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, Queue = false, UnitList = Ints(new List<int> { u }),
+            AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "", AtDestination = NodeAtDestinationAction.UnloadAndEnterSingleBuilding });
+        try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }
+    }
+    // every order pass: keep, release and post watchers. free = the bot's squads on foot that the group may order
+    static void Watch(EcsEventBus bus, Bot b, List<int> free, Dictionary<int, Vector3> at, Vector3 goal, float now)
+    {
+        foreach (var kv in b.Watch.ToList())
+        {
+            int u = kv.Key; var w = kv.Value; if (!b.Units.ContainsKey(u) || b.Retreating.ContainsKey(u) || Aboard(u)) { b.Watch.Remove(u); continue; }
+            if (w.Car != 0 && (!b.Units.ContainsKey(w.Car) || b.Retreating.ContainsKey(w.Car))) w.Car = 0;
+            // recon stays and spots; an anti-tank team goes on with its group once that fights more than 1,100 away for 45 s
+            if (!w.Recon && Flat(w.At, goal) > 1100f) { if (w.FarSince < 0f) w.FarSince = now; else if (now - w.FarSince > 45f) { b.Watch.Remove(u); b.Garrison.Remove(u); S(b, "watch_moves_on"); continue; } } else w.FarSince = -1f;
+            if (garrisoned.Contains(u)) S(b, w.Recon ? "watch_recon_in_building" : "watch_at_in_building");
+            else if (w.HidAt < 0f && now - w.OrderedAt > 40f) { if (w.Tries++ < 3) { w.OrderedAt = now; EnterBuilding(bus, u, w.At); } else { b.Watch.Remove(u); S(b, "watch_no_way_in"); } }
+        }
+        var none = new HashSet<long>();
+        foreach (var u in free)
+        {
+            if (b.Watch.ContainsKey(u) || !at.TryGetValue(u, out var p) || Flat(p, goal) > 1100f || !b.Units.TryGetValue(u, out var role) || role is not (Role.AT or Role.Recon)) continue;
+            bool recon = role == Role.Recon; float range = recon ? 550f : AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)); if (range < 450f) continue;
+            var face = Facing(b, goal, now); (Vector3 at, float h) best = default; float top = float.MinValue;
+            foreach (var c in Talls(b.Group.Zone, goal))
+            {
+                float walk = Flat(c.at, p), d = Flat(c.at, face); if (walk > 600f || d > range * 0.95f || d < range * 0.3f || Flat(c.at, b.Spawn) > Flat(face, b.Spawn)) continue;
+                if (bots.Any(o => o.TeamUid == b.TeamUid && o.Watch.Values.Any(w => Flat(w.At, c.at) < 40f)) || Known2(b).Any(e => now - e.T < 60f && Flat(e.At, c.at) < 220f)) continue;
+                float s = Math.Min(c.h, 30f) - Math.Abs(d - 0.7f * range) / 30f - walk / 60f; if (s > top) { top = s; best = c; }
+            }
+            if (top == float.MinValue) { S(b, "watch_no_building"); continue; }
+            var wa = new Watcher { At = best.at, Face = face, Zone = b.Group.Zone, Recon = recon, Since = now, OrderedAt = now }; b.Watch[u] = wa; b.Cover.Remove(u); b.Garrison.Remove(u); b.Group.Wave.Remove(u);
+            EnterBuilding(bus, u, best.at); Note(b, u, "Watch"); S(b, recon ? "watch_recon" : "watch_at");
+            // its vehicle with an infantry supply ability parks right behind the building, away from the enemy
+            if (b.HomeT.TryGetValue(u, out int car) && b.Units.ContainsKey(car) && !aboard.ContainsValue(car) && !b.Retreating.ContainsKey(car) && AiFacts.Supply(unitIdOf.GetValueOrDefault(car)) && !b.Watch.Values.Any(w => w.Car == car))
+            {
+                wa.Car = car; var behind = Behind(best.at, face, 40f); b.Group.Wave.Remove(car); Drive(bus, new List<int> { car }, new(), behind, 8f, -9130); Note(b, car, "WatchSupply"); S(b, "watch_supply_car");
+            }
+            if (watchLogs++ < 40) Log($"bot {b.Uid}: {(recon ? "recon" : "anti-tank")} squad {u} takes a {best.h:0} m building {Flat(best.at, goal):0} from its zone, {Flat(best.at, face):0} from the enemy side (range {range:0}){(wa.Car != 0 ? $", supply vehicle {wa.Car} behind it" : "")}");
+        }
+    }
+    // a spot on the far side of a building from the enemy, not in a building
+    static Vector3 Behind(Vector3 at, Vector3 face, float from)
+    {
+        var dir = at - face; dir.y = 0f; dir = dir.sqrMagnitude < 1f ? Vector3.right : dir.normalized;
+        for (float d = from; d <= from + 60f; d += 10f) { var q = at + dir * d; if (Terrain(q) != 3) return q; }
+        return at + dir * from;
+    }
+    // every second: panicked in the building -> out and behind it; calm again -> back in
+    static void Panic(EcsEventBus bus, Bot b, float now)
+    {
+        if (stressBroken || b.Watch.Count == 0) return;
+        foreach (var (u, w) in b.Watch)
+        {
+            if (!entByUid.TryGetValue(u, out var e) || !e.IsAlive) continue; int level;
+            try { if (!NativeEcs.Compiled<StressComponent>()) { stressBroken = true; Log("panic rule off: stress reader not compiled"); return; } if (!e.Has<StressComponent>()) continue; level = NativeEcs.Field<StressComponent, byte>(e, "CurrentStressLevel"); }
+            catch (Exception x) { stressBroken = true; Log("panic rule off: " + (x.InnerException ?? x).Message); return; }
+            if (level == 2 && w.HidAt < 0f && garrisoned.Contains(u))
+            {
+                w.HidAt = now; var hide = Behind(w.At, Facing(b, w.At, now), 25f); S(b, "watch_panic_hides");
+                bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = hide, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "" });
+                if (watchLogs++ < 60) Log($"bot {b.Uid}: squad {u} panicked: out of the building, hides behind it");
+            }
+            else if (w.HidAt >= 0f && level == 0 && now - w.HidAt > 6f) { w.HidAt = -1f; w.OrderedAt = now; w.Tries = 0; EnterBuilding(bus, u, w.At); S(b, "watch_calm_returns"); if (watchLogs++ < 60) Log($"bot {b.Uid}: squad {u} calm again: back into the building"); }
+        }
+    }
+    // planes that an enemy plane has targeted, by the time it was last seen
+    static readonly Dictionary<int, float> hunted = new();
+    static bool Hunted(TaskForce tf, float now) => tf.Units.Any(u => hunted.TryGetValue(u, out var t) && now - t < 5f);
+}

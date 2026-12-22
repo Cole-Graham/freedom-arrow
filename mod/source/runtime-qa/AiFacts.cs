@@ -26,7 +26,7 @@ internal static class AiFacts
     // (hits vehicles, ground penetration >= 15; scored rounds x penetration), area (blast radius >= 10 m against ground or infantry; scored
     // rounds x blast radius squared, so 4 Mk 84s beat 42 Hydras), air (hits aircraft or helicopters),
     // ground (anything that hits ground targets). Guns (PlaneGun) are not counted.
-    internal sealed class Opt { public int Id, Mod, Cost, Replace; public bool Default, Aps; public string Name = ""; public int Sead, Air, AirLong, Ground; public float AntiArmour, Area; public readonly List<int> Abilities = new(); }
+    internal sealed class Opt { public int Id, Mod, Cost, Replace; public bool Default, Aps; public string Name = ""; public int Sead, Air, AirLong, Ground, Attack; public float AntiArmour, Area, SeadRange; public readonly List<int> Abilities = new(); }
     internal sealed class Slot { public int Mod, Type; public string Name = ""; public readonly List<Opt> Options = new(); }
     static readonly Dictionary<int, List<Slot>> slots = new(); static readonly HashSet<int> fixedGround = new();
     // the transports the game offers a unit in a spec (SpecializationAvailabilities x TransportAvailabilities), as the Arsenal does
@@ -41,6 +41,11 @@ internal static class AiFacts
     // rounds that hit aircraft (rifles reach helicopters, so helicopter-only rounds are left out).
     internal readonly struct SquadArms { public readonly float AntiArmour, AntiInfantry, Air; public SquadArms(float a, float i, float r) { AntiArmour = a; AntiInfantry = i; Air = r; } }
     static readonly Dictionary<int, SquadArms> squadArms = new();
+    // longest range of a squad's real anti-tank rounds (penetration 100 or more) and of its rounds against infantry; table units, the card shows twice as much
+    static readonly Dictionary<int, float> atRange = new(), softRange = new(); static readonly Dictionary<int, float> seadRange = new();
+    public static float AtRange(int unit) { Parse(); return atRange.GetValueOrDefault(unit); }
+    public static float SoftRange(int unit) { Parse(); return softRange.GetValueOrDefault(unit); }
+    public static float SeadRange(int unit) { Parse(); return seadRange.GetValueOrDefault(unit); }
     public static SquadArms Squad(int unit) { Parse(); return squadArms.TryGetValue(unit, out var s) ? s : default; }
     const int GroundMask = 1 | 2 | 4 | 32, SeadSeeker = 200; const float StrongGunPen = 40f;
     static bool parsed, off;
@@ -159,7 +164,7 @@ internal static class AiFacts
                     && ft.Any(t => turretWeapons.TryGetValue(t, out var fws) && fws.Contains(w))) fixedGround.Add(u);
                 if (!unitTurrets.TryGetValue(u, out var ts) || !ammo.TryGetValue(I(r, "AmmunitionId"), out var a)) continue;
                 if (!ts.Any(t => turretWeapons.TryGetValue(t, out var ws) && ws.Contains(w))) continue;   // not in the default loadout
-                if (a.seeker == SeadSeeker) sead.Add(u);
+                if (a.seeker == SeadSeeker) { sead.Add(u); seadRange[u] = Math.Max(seadRange.GetValueOrDefault(u), gR.GetValueOrDefault(I(r, "AmmunitionId"))); }
                 if (SpaagWeapons.Listed(w)) spaag.Add(u);
                 if (gun.Contains(w)) { if (a.pen >= StrongGunPen) strongGun.Add(u); }
                 else { if ((a.target & GroundMask) != 0) ground.Add(u); if ((a.target & (8 | 16)) != 0) airDefault.Add(u); }
@@ -178,6 +183,8 @@ internal static class AiFacts
                     {
                         if (!ammo.TryGetValue(am, out var a)) continue;
                         if ((a.target & 4) != 0 && a.pen >= 15f) cur.a += q * a.pen;
+                        if ((a.target & 4) != 0 && a.pen >= 100f) atRange[u] = Math.Max(atRange.GetValueOrDefault(u), gR.GetValueOrDefault(am));
+                        if ((a.target & 2) != 0) softRange[u] = Math.Max(softRange.GetValueOrDefault(u), gR.GetValueOrDefault(am));
                         if ((a.target & 2) != 0) cur.i += q * dmg.GetValueOrDefault(am);
                         if ((a.target & 16) != 0) cur.r += q;
                     }
@@ -202,7 +209,7 @@ internal static class AiFacts
                                 foreach (var (am, q) in rounds)
                                 {
                                     if (!ammo.TryGetValue(am, out var a)) continue;
-                                    if (a.seeker == SeadSeeker) o.Sead += q;
+                                    if (a.seeker == SeadSeeker) { o.Sead += q; o.SeadRange = Math.Max(o.SeadRange, gR.GetValueOrDefault(am)); }
                                     if ((a.target & 4) != 0 && a.pen >= 15f) o.AntiArmour += q * a.pen;                 // rounds x penetration
                                     if ((a.target & (1 | 2)) != 0 && a.blast >= 10f) o.Area += q * a.blast * a.blast;   // rounds x blast area
                                     if ((a.target & (8 | 16)) != 0) o.Air += q;
@@ -210,6 +217,7 @@ internal static class AiFacts
                                     // table range >= 2,500 (the game shows twice the table value: AMRAAM 3,500 = 7 km; AIM-7M 2,500 = 5 km; AIM-9 1,000 = 2 km)
                                     if (a.seeker > 0 && (a.target & 16) != 0 && airRange.GetValueOrDefault(am) >= 2500f) o.AirLong += q;
                                     if ((a.target & GroundMask) != 0) o.Ground += q;
+                                    if ((a.target & GroundMask) != 0 && a.seeker != SeadSeeker) o.Attack += q;   // ground ordnance other than anti-radar missiles
                                 }
                             }
                         }

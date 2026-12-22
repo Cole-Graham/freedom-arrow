@@ -1,0 +1,49 @@
+#!/home/sam/tars/work/ba-dev/replicas/codex/.venv/bin/python
+"""ba-ai-rules LOG [...] - does the FA Commander do what Lateralus asked? (22 Dec 2026: "go through everything I ever told you to do for our custom AI and
+make sure it actually works"). Reads MelonLoader logs of vs AI matches (offline tests or real ones, .log or .log.gz) from builds with "buy t=" lines and
+report version 2, and prints one line per request: PASS, FAIL or n/a (it did not come up), with the numbers. Exit code 1 when a rule fails."""
+import sys,re,json,gzip,collections
+def text(p): return (gzip.open(p,'rt',errors='replace') if p.endswith('.gz') else open(p,errors='replace')).read()
+def check(L):
+    buys=[];last={}
+    for l in L:
+        m=re.search(r'FA_COMMANDER buy t=(-?\d+) bot=(\d+) role=(\w+) kind=(\S+) cost=(\d+) kg=(\d+) men=(\d+) seats=(\d+) \| (.*)',l)
+        if m: buys.append(dict(t=int(m[1]),bot=int(m[2]),role=m[3],kind=m[4],cost=int(m[5]),kg=int(m[6]),men=int(m[7]),seats=int(m[8]),what=m[9]))
+        i=l.find('FA_AI_MATCH_REPORT ')
+        if i>=0:
+            r=json.loads(l[i+19:]); last[r['bot']]=r
+    if not last or not any(r.get('v',1)>=2 for r in last.values()): return None
+    S=collections.Counter()
+    for r in last.values(): S.update(r.get('stats',{}))
+    bots=sorted(last); T=max(r['t'] for r in last.values()); by={b:[x for x in buys if x['bot']==b] for b in bots}; out=[]
+    def add(rule,ok,info): out.append(('n/a ' if ok is None else 'PASS' if ok else 'FAIL',rule,info))
+    def share(k,tot,want,rule,least=20):
+        n=S[tot]; v=S[k]/n if n else 0; add(rule,None if n<least else v>=want,f'{v:.0%} of {n} samples (wanted {want:.0%})' if n else 'never came up')
+    def never(xs,rule): add(rule,not xs,f'{len(xs)} times: '+'; '.join(f"t={x['t']} bot {x['bot']} {x['what'][:70]}" for x in xs[:3]) if xs else 'never')
+    never([x for b in bots for x in by[b] if x['kind']=='ARTILLERY' and x['t']<300],'no artillery in the first 5 min')
+    n=[sum(x['kind']=='MORTAR' and x['t']<300 for x in by[b]) for b in bots]; add('at most 1 mortar per bot in the first 5 min',max(n)<=1,f'per bot {n}')
+    never([x for b in bots for x in by[b] if 'BOMB' in x['kind'] and x['t']<180],'no bombers in the first 3 min')
+    n=[next((x['t'] for x in by[b] if x['kind']=='LRSAM'),None) for b in bots]; add('every bot starts with a long-range SAM',all(x is not None and x<=15 for x in n),f'first bought at {n} s')
+    n=[sum(x['kg'] for x in by[b] if x['t']<300) for b in bots]; add('at most 3,000 kg of supply per bot in the first 5 min',max(n)<=3000,f'per bot {n}')
+    never([x for x in buys if x['men']>x['seats'] or (x['seats']==0 and x['role'] in('Inf',))],'squads always have a ride with enough seats')
+    add('bots do not sit on their points',S['obs_rich']<=0.1*max(1,S['obs']),f"{S['obs_rich']/max(1,S['obs']):.0%} of the time over 700 points (dev.34: bot 3 all match)")
+    b_=[x for x in buys if x['kind']=='BOMBER']; add('every bomber has SEAD cover (up already or bought next)',None if not b_ else all(any(y['bot']==x['bot'] and y['kind'].startswith('SEAD') and x['t']-240<=y['t']<=x['t']+90 for y in buys) or x['t']>T-90 for x in b_),f'{len(b_)} bombers bought')
+    add('IFVs are bought',S['ifv_bought']>0,f"{S['ifv_bought']} bought")
+    share('obs_lrsam','obs',.7,'a long-range SAM is on the field'); share('obs_lrsam_escorted','obs_lrsam',.5,'long-range SAMs have an intercept SPAAG'); share('lrsam_radar_ok','lrsam_radar',.7,'long-range SAM radars are on'); share('aa_radar_ok','aa_radar',.7,'other AA radars are on'); share('radar_dry_ok','radar_dry',.7,'radars are off when the missiles are gone',5)
+    share('obs_enemy_known','obs',.5,'bots know where enemies are')
+    add('infantry gets out of its transports',S['squad_got_out']>=len(bots)*2,f"{S['squad_got_out']} squads got out, {S['reboard']} re-boardings"); n=S['inf_foot']+S['inf_aboard']; add('infantry fights on foot, not in its vehicles',None if n<50 else S['inf_foot']/n>=.5,f"{S['inf_foot']/max(1,n):.0%} of samples on foot")
+    share('inf_still_cover_ok','inf_still',.6,'infantry that stands still is in cover')
+    add('supply trucks unload',S['supply_drop_done']>0,f"{S['supply_drop_done']} drops done of {S['supply_drop_ordered']} ordered, {S['truck_lost_before_drop']} trucks lost before the drop")
+    n=S['back_in_action_repaired']+S['back_in_action_timeout']; add('units stay until they are repaired',None if n<3 else S['back_in_action_repaired']/n>=.7,f"{S['back_in_action_repaired']} repaired, {S['back_in_action_timeout']} left early, {S['lost_while_retreating']} lost on the way; {S['resupply_order']} resupply orders, {S['reversed_away']} reversed away")
+    add('artillery re-arms, not sold',None if S['arty_rearm']+S['arty_sold_no_supply']==0 else S['arty_rearm']>S['arty_sold_no_supply'],f"{S['arty_rearm']} re-armed, {S['arty_sold_no_supply']} sold"); share('arty_safe_ok','arty',.9,'artillery stays 800+ from known enemies')
+    add('planes do not run out of fuel',S['plane_lost_out_of_fuel']==0,f"{S['plane_lost_out_of_fuel']} lost with an empty tank, {S['plane_lost']} lost otherwise, {S['plane_sold_spent']} sent home")
+    add('bombers drop their bombs',None if not b_ else S['bombs_dropped']>0,f"{S['bombs_dropped']} bombs dropped, {S['bombing_run']} dumb and {S['guided_bomb_run']} guided runs ordered")
+    e=[l[:200] for l in L if re.search(r'FA_COMMANDER .*(Object reference|off:|off \(|failed|not possible|not readable)|FA_BOT_PLANE_GUNS off',l)]; add('no part of the bot switched itself off or failed',not e,'; '.join(e[:3]) or 'none')
+    return out,dict(bots=len(bots),seconds=T,buys=len(buys),killed=sum(r['valueKilled'] for r in last.values()),lost=sum(r['valueLost'] for r in last.values())),S
+bad=0
+for p in sys.argv[1:]:
+    r=check(text(p).splitlines()); print(f'== {p}')
+    if r is None: print('   no vs AI match, or a build before the rule log (22 Dec 2026)'); continue
+    out,info,S=r; print('  ',info)
+    for st,rule,i in out: print(f'  {st} {rule}: {i}'); bad+=st=='FAIL'
+sys.exit(1 if bad else 0)

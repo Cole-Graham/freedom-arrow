@@ -1,0 +1,82 @@
+// Offline test of the FA Commander's buying: plays every bot deck of the US, Russia and China for 20 minutes against the merged tables of a built
+// package and checks each of Lateralus's buying rules on every purchase. Exit code 1 when a rule fails. usage: ai-sim TABLES_DIR SPAAG_JSON [matches] [-v]
+using System.Text.Json;
+using FreedomArrow;
+namespace MelonLoader { internal static class MelonLogger { public static void Msg(string s) => Console.WriteLine(s); public static void Warning(string s) => Console.WriteLine("WARNING " + s); } }
+namespace FreedomArrow
+{
+    internal static class SpaagWeapons { internal static HashSet<int> Ids = new(); internal static bool Listed(int id) => Ids.Contains(id); }
+    internal static class Program
+    {
+        sealed class Db : IAiDb
+        {
+            readonly Dictionary<int, AiUnit> units = new(); readonly Dictionary<int, List<AiUnit>> specs = new();
+            public readonly List<(int id, int country, string name)> Specs = new();
+            static int I(JsonElement r, string f) => r.TryGetProperty(f, out var v) && v.ValueKind == JsonValueKind.Number ? (int)v.GetDouble() : 0;
+            static bool B(JsonElement r, string f) => r.TryGetProperty(f, out var v) && v.ValueKind == JsonValueKind.True;
+            public Db(string dir)
+            {
+                JsonElement T(string n) => JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, n + ".json"))).RootElement;
+                foreach (var r in T("Units").EnumerateArray()) units[I(r, "Id")] = new AiUnit { Id = I(r, "Id"), Name = r.GetProperty("Name").GetString() ?? "", Cost = I(r, "Cost"), OriginalCost = I(r, "OriginalCost"), Type = I(r, "Type"), Role = I(r, "Role"), Category = I(r, "CategoryType"), Seats = I(r, "InfantrySlots"), Country = I(r, "CountryId"), Shown = B(r, "DisplayInArmory"), IsMod = B(r, "IsUnitModification") };
+                foreach (var r in T("SpecializationAvailabilitiesJson").EnumerateArray()) { int s = I(r, "SpecializationId"); if (!specs.TryGetValue(s, out var l)) specs[s] = l = new(); if (units.TryGetValue(I(r, "UnitId"), out var u)) l.Add(u); }
+                foreach (var r in T("SpecializationsJson").EnumerateArray()) if (B(r, "ShowInHangar") && !AiDeck.InDevelopment(I(r, "Id"), r.GetProperty("Name").GetString() ?? "")) Specs.Add((I(r, "Id"), I(r, "CountryId"), r.GetProperty("Name").GetString()));
+            }
+            public IEnumerable<AiUnit> Spec(int s) => specs.TryGetValue(s, out var l) ? l : new List<AiUnit>();
+            public IEnumerable<AiUnit> Country(int c) => units.Values.Where(u => u.Country == c);
+            public AiUnit Get(int id) => units.TryGetValue(id, out var u) ? u : null;
+        }
+        // vanilla's bot profiles (Latest.log of a vs AI match: AiConfig bot profiles)
+        static readonly Dictionary<int, List<(string, int, int)>> Profiles = new() { [1] = new() { ("RU Tanks", 8, 0), ("RU VDV", 7, 0), ("RU Morskaya", 10, 0), ("RU Motostrelki", 9, 0), ("RU Mechanized", 15, 0), ("RU Defense", 12, 0) }, [2] = new() { ("US Armored", 4, 0), ("US Airborne", 5, 0), ("US Marines", 3, 0), ("US Stryker", 6, 0), ("US SOF", 13, 0), ("Baltic AI", 16, 0) }, [4] = AiDeck.ChinaProfiles };
+        sealed class Unit { public AiRole R; public float Value, Dies; public AiCard C; public bool Lr, Spaag; }
+
+        static int Main(string[] a)
+        {
+            if (a.Length > 0 && a[0] == "ground") return GroundSim.Run(a.Length > 1 && int.TryParse(a[1], out var gm) ? gm : 40, a.Contains("-v"));
+            var dir = a[0]; SpaagWeapons.Ids = JsonDocument.Parse(File.ReadAllText(a[1])).RootElement.GetProperty("weapons").EnumerateArray().Select(x => x.GetInt32()).ToHashSet();
+            int matches = a.Length > 2 && int.TryParse(a[2], out var mm) ? mm : 600; bool verbose = a.Contains("-v");
+            foreach (var t in AiFacts.Tables) AiFacts.Source[t] = File.ReadAllText(Path.Combine(dir, t + ".json"));
+            var db = new Db(dir); if (!AiFacts.Ready) return 2;
+            var fails = new SortedDictionary<string, (int n, string first)>(); void Fail(string rule, string what) { var f = fails.GetValueOrDefault(rule); fails[rule] = (f.n + 1, f.first ?? what); }
+            var stats = new Dictionary<int, Dictionary<string, double>>(); var decks = new HashSet<string>(); int bots = 0;
+            for (int m = 0; m < matches; m++)
+                foreach (int country in new[] { 1, 2, 4 })
+                {
+                    var rng = new System.Random(m * 10 + country); var live = db.Specs.Where(s => s.country == country).Select(s => s.id).ToList();
+                    var specs = AiDeck.PickSpecs(db, live, Profiles[country], rng, out var prof); var cards = AiDeck.Build(db, specs, country, true, out var log); bots++;
+                    string deck = string.Join("+", specs.OrderBy(x => x)); if (decks.Add(country + ":" + deck) && verbose) Console.WriteLine($"deck {deck} ({prof}): {log}");
+                    var buy = new AiBuy(cards, rng); var units = new List<Unit>(); float money = 1500f, stock = 0f, idle = 0f, worst = 0f; var pending = new List<(float t, float kg)>(); AiCard cover = null; float coverAt = 0f;
+                    double S(string k, double v) { if (!stats.TryGetValue(country, out var d)) stats[country] = d = new(); return d[k] = d.GetValueOrDefault(k) + v; }
+                    float supply = 0f; int arty = 0, seads = 0; bool lrDeck = cards.Any(c => c.LrSam), contact = false; float losses = new[] { 1f, 5f, 1000f }[m % 3];   // heavy, light and no losses: in dev.34 the bots with few losses were the ones that stopped buying
+                    string who = $"country {country} deck {deck} seed {m}";
+                    if (!lrDeck) Fail("3 a deck has a long-range SAM", who);
+                    for (float t = 0f; t < 1200f; t += 3f)
+                    {
+                        money += 10f; units.RemoveAll(u => u.Dies < t); foreach (var p in pending.Where(p => p.t < t).ToList()) { stock += p.kg; pending.Remove(p); } stock = Math.Max(0f, stock - 15f); contact |= t > 100f;
+                        var val = units.GroupBy(u => u.R).ToDictionary(g => g.Key, g => g.Sum(u => u.Value));
+                        var i = new AiBuy.In { Money = money, Age = t, RearNeed = 3000f, OnHand = stock + pending.Sum(p => p.kg), Value = val, LrSams = units.Count(u => u.Lr), Spaags = units.Count(u => u.Spaag), Strikes = units.Count(u => u.C.Strike && !u.C.Sead), Seads = units.Count(u => u.C.Sead), Covers = units.Count(u => u.C.Cover && u.R == AiRole.Air),
+                            Helis = units.Count(u => u.R == AiRole.Heli), CoverHelis = units.Count(u => u.R == AiRole.Heli && u.C.Cover), Fighting = units.Count(u => u.R is not (AiRole.Supply or AiRole.Transport)), Rear = units.Count(u => u.R == AiRole.AA && !u.C.U.Infantry), Enemies = contact ? 2 : 0, ArmourGroups = rng.Next(3), BigTarget = contact ? rng.Next(600) : 0, EnemyArtillery = t > 60f };
+                        var b = buy.Decide(i);
+                        if (b == null) { idle = money > 700f ? idle + 3f : 0f; worst = Math.Max(worst, idle); if (cover != null && t - coverAt > 90f) { Fail("2 a bomber's SEAD cover follows", $"{who} t {t}: {cover.U.Name}"); cover = null; } continue; }
+                        idle = 0f; var c = b.Card; money -= b.Cost; string line = $"{who} t {t}: {c.U.Name} [{c.Loadout}] {b.Cost}";
+                        if (verbose && m == 0) Console.WriteLine($"{t,5} {b.Cost,4} {c.R,-10} {c.U.Name} {c.Loadout}{(b.Ride != null ? $" in {b.Ride.Name}" : "")}{string.Concat(b.Extra.Select(e => " + " + e.U.Name))}{(b.SupplyKg > 0 ? $" {b.SupplyKg:0} kg" : "")} ({b.Why})");
+                        if (money < 0f) Fail("a bot pays for what it buys", line);
+                        if (t < 300f && c.R == AiRole.Arty) { arty++; if (!c.Mortar || arty > 1) Fail("1 no artillery for 5 min, one mortar at most", line); }
+                        if (t < 180f && c.Strike) Fail("2 no bombers for 3 min", line);
+                        if (c.Strike && !c.Sead) { cover = units.Any(u => u.C.Sead) ? null : c; coverAt = t; S("bombers", 1); } if (c.Sead) { cover = null; seads++; S("sead", 1); if (t < 180f && seads > 1) Fail("5 one SEAD plane in the first 3 min", line); }
+                        if (c.R == AiRole.Supply) { supply += b.SupplyKg; if (t < 300f && supply > 3000.5f) Fail("4 at most 3,000 kg of supply in 5 min", line + $" total {supply}"); if (b.SupplyKg <= 0f) Fail("4 trucks are loaded", line); pending.Add((t + 60f, b.SupplyKg)); if (t < 300f) S("supply5", b.SupplyKg); }
+                        if (b.Ride != null && AiDeck.Men(c) + b.Extra.Sum(e => AiDeck.Men(e)) > b.Ride.Seats) Fail("6 seats", line); if (c.U.Infantry && b.Ride == null) Fail("6 no squad on foot", line);
+                        if (t == 0f && lrDeck && !c.LrSam) Fail("3 the first buy is a long-range SAM", line);
+                        void Add(AiRole r, float v, AiCard k, bool lr = false, bool sp = false) => units.Add(new Unit { R = r, Value = v, C = k, Lr = lr, Spaag = sp, Dies = t + losses * (r is AiRole.AA or AiRole.Arty ? 400f : r is AiRole.Air or AiRole.Heli ? 90f : 150f) * (float)(0.4 - Math.Log(1.0 - rng.NextDouble())) });
+                        Add(c.R, c.R == AiRole.AirAssault ? b.Cost : c.Cost, c, c.LrSam, c.Spaag); foreach (var e in b.Extra) Add(e.R, e.Cost, e);
+                        if (b.Ride != null && c.R != AiRole.AirAssault) Add(b.Ride.Role == AiUnit.IFV ? AiRole.Ifv : AiRole.Transport, AiDeck.Price(b.Ride), c);
+                        if (b.Ride?.Role == AiUnit.IFV || c.R == AiRole.Ifv) S("ifv", 1); S("buys", 1); S("spent:" + c.R, b.Cost); if (c.LrSam) S("lr", 1); if (c.Spaag) S("spaag", 1); if (c.R == AiRole.Air && c.Cover) S("fighters", 1);
+                    }
+                    S("bots", 1); S("worstIdle", worst); if (worst > 60f) Fail("7 never over 60 s with 700+ points and no buy", $"{who}: {worst} s");
+                    if (lrDeck && buy.LrBought == 0) Fail("3 every bot gets a long-range SAM", who);
+                }
+            foreach (var (co, d) in stats) { double n = d["bots"]; Console.WriteLine($"country {co}: per bot in 20 min: {string.Join(", ", d.Where(k => k.Key != "bots").OrderBy(k => k.Key).Select(k => $"{k.Key} {k.Value / n:0.#}"))}"); }
+            Console.WriteLine($"{bots} bots, {decks.Count} different decks, {fails.Count} rule(s) failed"); foreach (var f in fails) Console.WriteLine($"FAIL rule {f.Key}: {f.Value.n} times, first: {f.Value.first}");
+            return fails.Count == 0 ? 0 : 1;
+        }
+    }
+}
