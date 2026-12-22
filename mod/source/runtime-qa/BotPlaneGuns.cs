@@ -27,14 +27,14 @@ internal static class BotPlaneGuns
             h.Patch(m, prefix: new HarmonyMethod(typeof(BotPlaneGuns), nameof(Before)));
             // air targets (Lateralus 19 Dec: "a MiG-31 with a khinzal ... was trying to use its gun against a helo or plane ... make them just fire
             // the khinzal missiles and then sell them"): a bot plane with no air-to-air missiles in its loadout skips air and helicopter attacks
-            foreach (var name in new[] { "VersusHelicopter", "VersusPlane" })
-                h.Patch(AccessTools.Method(t, name) ?? throw new MissingMethodException("AirCombatSystem." + name), prefix: new HarmonyMethod(typeof(BotPlaneGuns), nameof(BeforeAir)));
+            h.Patch(AccessTools.Method(t, "VersusPlane") ?? throw new MissingMethodException("AirCombatSystem.VersusPlane"), prefix: new HarmonyMethod(typeof(BotPlaneGuns), nameof(BeforeAir)));
+            h.Patch(AccessTools.Method(t, "VersusHelicopter") ?? throw new MissingMethodException("AirCombatSystem.VersusHelicopter"), prefix: new HarmonyMethod(typeof(BotPlaneGuns), nameof(BeforeHeli)));
             // strafing runs (20 Dec): the game turns a plane's attack order on a ground unit into an AirstrikeCommand (MainCommandSystem.GetAttackCommand),
             // which never reaches VersusGroundTarget; its PreActivate picks strafe or bombing from the usable weapon groups and returns false when none is
             var at = AccessTools.TypeByName("Il2CppBrokenArrow.Client.Ecs.Commands.AirstrikeCommand") ?? throw new MissingMemberException("AirstrikeCommand");
             h.Patch(AccessTools.Method(at, "PreActivate") ?? throw new MissingMethodException("AirstrikeCommand.PreActivate"), prefix: new HarmonyMethod(typeof(BotPlaneGuns), nameof(BeforeAirstrike)));
             MelonLogger.Msg("FA_BOT_PLANE_GUNS installed: prefix on AirstrikeCommand.PreActivate (every airstrike order as it starts, all players; acts only for FA Commander bot planes: no strafing or bombing run without an anti-tank gun, unguided rockets or bombs aboard)");
-            MelonLogger.Msg("FA_BOT_PLANE_GUNS installed: prefixes on AirCombatSystem.VersusGroundTarget, VersusHelicopter and VersusPlane (every plane with a target, all players; act only for FA Commander bot planes: ground attacks only with an anti-tank gun, with unguided rockets aboard, or from range with a missile that can hit the target, new air attacks skipped with no air-to-air missile left; an attack already started is never broken off)");
+            MelonLogger.Msg("FA_BOT_PLANE_GUNS installed: prefixes on AirCombatSystem.VersusGroundTarget, VersusHelicopter and VersusPlane (every plane with a target, all players; act only for FA Commander bot planes: ground attacks only with an anti-tank gun, with unguided rockets aboard, or from range with a missile that can hit the target; new plane attacks skipped with no air-to-air missile left; helicopter attacks only while a missile that can hit helicopters is aboard, checked every 0.5 s, so no gun runs on helicopters)");
         }
         catch (Exception e) { off = true; MelonLogger.Warning("FA_BOT_PLANE_GUNS not installed (bot fighters may strafe ground targets): " + e.Message); }
     }
@@ -72,6 +72,54 @@ internal static class BotPlaneGuns
             return allow;
         }
         catch (Exception e) { off = true; MelonLogger.Warning("FA_BOT_PLANE_GUNS off after first error: " + (e.InnerException ?? e).Message); return true; }
+    }
+    // Helicopter targets (Lateralus 21 Dec 2026: "bots are losing a lot of planes by gun running low altitude helicopters, they end up crashing
+    // into the ground/buildings"): a bot plane attacks a helicopter only while it has a missile aboard that can hit helicopters (seeker > 0,
+    // TargetType Helicopter = 8, quantity > 0). The answer is checked again every 0.5 s, so the attack is broken off once those missiles are
+    // used and the plane never makes a gun run on a helicopter. Logs: the first 8 refusals, a total every 2 min.
+    static readonly Dictionary<long, (long target, float until, bool allow)> heliAttack = new(); static int heliLogs; static long heliSkipped; static float heliTotalsAt;
+    public static bool BeforeHeli(Entity planeEntity, Entity targetEntity)
+    {
+        if (off || !Commander.Active) return true;
+        try
+        {
+            var w = Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext;
+            if (w != null && w.Pointer != world) { world = w.Pointer; skip.Clear(); botPlane.Clear(); attack.Clear(); heliAttack.Clear(); }
+            long key = System.Runtime.CompilerServices.Unsafe.As<Entity, long>(ref planeEntity), tkey = System.Runtime.CompilerServices.Unsafe.As<Entity, long>(ref targetEntity);
+            if (!botPlane.TryGetValue(key, out bool bot))
+            {
+                bot = false;
+                if (planeEntity.IsAlive && planeEntity.Has<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>())
+                {
+                    var owner = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(planeEntity).Owner?.TryCast<Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo>();
+                    bot = owner != null && owner.IsBot && Commander.Plays(owner.UID);
+                }
+                botPlane[key] = bot;
+            }
+            if (!bot) return true;
+            float now = UnityEngine.Time.unscaledTime;
+            if (now >= heliTotalsAt) { heliTotalsAt = now + 120f; if (heliSkipped > 0) MelonLogger.Msg($"FA_BOT_PLANE_GUNS totals: helicopter attack frames of bot planes skipped (no anti-helicopter missile aboard) {heliSkipped}"); }
+            if (heliAttack.TryGetValue(key, out var a) && a.target == tkey && now < a.until) { if (!a.allow) heliSkipped++; return a.allow; }
+            bool allow = MissileFor(planeEntity, 8);
+            bool changed = a.target != tkey || a.allow != allow;
+            heliAttack[key] = (tkey, now + 0.5f, allow);
+            if (!allow) { heliSkipped++; if (changed && heliLogs++ < 8) MelonLogger.Msg($"FA_BOT_PLANE_GUNS: {NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(planeEntity).UnitData?.Name} of a bot: no missile for helicopters aboard; helicopter not attacked (no gun run at low altitude)"); }
+            return allow;
+        }
+        catch (Exception e) { off = true; MelonLogger.Warning("FA_BOT_PLANE_GUNS off after first error: " + (e.InnerException ?? e).Message); return true; }
+    }
+    static bool MissileFor(Entity plane, int targetBit)
+    {
+        if (!plane.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AmmunitionBoxComponent>()) return true;   // unknown: do not block
+        var box = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AmmunitionBoxComponent>(plane);
+        if (box.InfinityAmmo.Value) return true;
+        var ammo = box.AmmunitionBox; if (ammo == null) return true;
+        foreach (var kv in ammo)
+        {
+            var c = kv.Value; var info = c?.AmmunitionInfo; if (info == null) continue;
+            if ((int)info.Seeker > 0 && ((int)info.TargetType & targetBit) != 0 && c.AmmoQuantity.Value > 0) return true;
+        }
+        return false;
     }
     static bool AirMissilesLeft(Entity plane)
     {
@@ -147,7 +195,7 @@ internal static class BotPlaneGuns
     // round, no seeker, not laser guided); bombs = any bomb (LowDragBomb 400 / HighDragBomb 410); missile = a guided round for ground targets
     // that is not anti-radar (seeker 200) and not a bomb; directRange = the longest ground range of the direct-fire rounds left (guns and
     // rockets). An unreadable ammo box gives known = false (unknown: do not block).
-    internal struct Load { public bool known, rockets, bombs, missile; public float directRange; }
+    internal struct Load { public bool known, rockets, bombs, missile, guidedBombs; public int bombCount; public float directRange; }
     internal static Load Read(Entity plane)
     {
         var l = new Load();
@@ -161,7 +209,7 @@ internal static class BotPlaneGuns
             if (((int)info.TargetType & (1 | 2 | 4 | 32)) == 0 || (!unlimited && c.AmmoQuantity.Value <= 0)) continue;
             int traj = (int)info.TrajectoryType; bool gun = AiFacts.GunRound(info.Id);
             if (traj == 10) { l.directRange = Math.Max(l.directRange, info.GroundRange); if (!gun && (int)info.Seeker == 0 && !info.LaserGuided) l.rockets = true; }   // 10 = DirectShot
-            else if (traj == 400 || traj == 410) l.bombs = true;
+            else if (traj == 400 || traj == 410) { l.bombs = true; l.bombCount += unlimited ? 1 : c.AmmoQuantity.Value; if (info.LaserGuided || (int)info.Seeker > 0) l.guidedBombs = true; }   // guided: laser-guided / seeker (GBU, KAB)
             else if ((int)info.Seeker != 200) l.missile = true;
         }
         return l;
@@ -171,6 +219,7 @@ internal static class BotPlaneGuns
     // unguided rockets, bombs or a guided air-to-ground missile (not anti-radar) still aboard.
     internal static bool Striker(Entity plane, int unitId) { if (AiFacts.StrongGun(unitId)) return true; var l = Read(plane); return !l.known || l.rockets || l.bombs || l.missile; }
     internal static bool HasBombs(Entity plane) { var l = Read(plane); return !l.known || l.bombs; }
+    internal static Load Bombs(Entity plane) => Read(plane);
 
     // Airstrike orders. An airstrike is a strafing or bombing run: the plane dives on the point. For an FA Commander bot plane it starts only
     // with an anti-tank gun, unguided rockets or bombs aboard; otherwise PreActivate answers false, as the game itself does when no weapon

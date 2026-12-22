@@ -50,6 +50,10 @@ internal static class AiFacts
     public static bool Ready { get { Parse(); return !off && parsed; } }
     public static int SquadSize(int unit) { Parse(); return squad.TryGetValue(unit, out var n) ? n : 0; }
     public static bool Sead(int unit) { Parse(); return sead.Contains(unit); }
+    // a gun of the intercept-capable SPAAG list (spaag-weapons.json, SpaagWeapons.Listed) in the default loadout (Lateralus 21 Dec 2026: LR SAM
+    // escorts against SEAD)
+    public static bool Spaag(int unit) { Parse(); return spaag.Contains(unit); }
+    static readonly HashSet<int> spaag = new();
     public static bool GroundOrdnance(int unit) { Parse(); return ground.Contains(unit); }
     // a default non-gun round that hits aircraft or helicopters (air-to-air missiles)
     public static bool AirWeapons(int unit) { Parse(); return airDefault.Contains(unit); }
@@ -156,6 +160,7 @@ internal static class AiFacts
                 if (!unitTurrets.TryGetValue(u, out var ts) || !ammo.TryGetValue(I(r, "AmmunitionId"), out var a)) continue;
                 if (!ts.Any(t => turretWeapons.TryGetValue(t, out var ws) && ws.Contains(w))) continue;   // not in the default loadout
                 if (a.seeker == SeadSeeker) sead.Add(u);
+                if (SpaagWeapons.Listed(w)) spaag.Add(u);
                 if (gun.Contains(w)) { if (a.pen >= StrongGunPen) strongGun.Add(u); }
                 else { if ((a.target & GroundMask) != 0) ground.Add(u); if ((a.target & (8 | 16)) != 0) airDefault.Add(u); }
                 int am0 = I(r, "AmmunitionId");
