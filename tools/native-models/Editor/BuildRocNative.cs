@@ -31,7 +31,7 @@ public static class BuildRocNative {
     static bool Seed => Environment.GetEnvironmentVariable("FA_SEED") == "1";
     static readonly Dictionary<string, string> fileMd5 = new();
 
-    [Serializable] class MatP { public string key; public float metallic, smoothness, cutoff = 0.5f, opacity = 1f; public string alpha = "OPAQUE"; public bool clearGlass, preserveSpecular; public float[] metallicRemap, smoothnessRemap, emissive; }
+    [Serializable] class MatP { public string key; public float metallic, smoothness, cutoff = 0.5f, opacity = 1f; public string alpha = "OPAQUE"; public bool clearGlass, preserveSpecular; public float[] metallicRemap, smoothnessRemap, emissive; public string donor; public bool sourceCanopy; }
     [Serializable] class MatList { public MatP[] items; }
     [Serializable] class MatEntry { public string key; public MatP val; }
 
@@ -497,6 +497,11 @@ public static class BuildRocNative {
         // (clear glass, no colour map) became another model's body.
         string ck = key + "|" + JsonUtility.ToJson(p);
         if (matCache.TryGetValue(ck, out var cached)) return cached;
+        // Vanilla canopy glass, built natively (Osama 21 Dec 2026: "please build the textures natively, lets start with the J-20"; 5th gen
+        // = F-35 glass, Su-57D/Su-75 = Su-57 glass, 4th gen = F-16 Viper glass). A cockpitDonor entry names a vanilla glass material;
+        // glass-donors/<name>.json holds every float, colour and texture of that material, read from the vanilla export. The copy is an
+        // HDRP/Lit material like the game's own (same shader), made here at build time: nothing is borrowed at runtime.
+        if (!string.IsNullOrEmpty(p.donor)) { var dm = DonorGlass(p.donor, ck); if (dm != null) { matCache[ck] = dm; return dm; } }
         // Name carries a hash of the key (Mono's string hash, stable between runs of this editor: the 0.9.13 assets keep their names; the no-change
         // test T1 checks it): one texture can serve two materials (F-CK-1 tex1 = body and canopy glass), and a shared name made the
         // second CreateAsset overwrite the first (9 Dec Armory test: whole F-CK-1 drawn with the glass material).
@@ -520,8 +525,36 @@ public static class BuildRocNative {
         if (mk) { var mr = p.metallicRemap is { Length: 2 } ? p.metallicRemap : new[] { 0f, 1f }; var sr = p.smoothnessRemap is { Length: 2 } ? p.smoothnessRemap : new[] { 0f, 1f };
                   m.SetFloat("_MetallicRemapMin", mr[0]); m.SetFloat("_MetallicRemapMax", mr[1]); m.SetFloat("_SmoothnessRemapMin", sr[0]); m.SetFloat("_SmoothnessRemapMax", sr[1]); }
         m.SetFloat("_DoubleSidedEnable", p.clearGlass ? 0f : 1f);
+        // sourceCanopy (seller canopy that keeps its own image and alpha): smooth dielectric glass, as FAModels CanopyFinish.cs does. The native
+        // builder skipped it, so these canopies were built as the entry's metallic 1 / smoothness 0: frosted metal (Osama 21 Dec, J-20).
+        if (p.sourceCanopy) { m.SetFloat("_EnableBlendModePreserveSpecularLighting", 1f); m.SetFloat("_Metallic", 0f); m.SetFloat("_Smoothness", 0.95f);
+            m.SetFloat("_MetallicRemapMin", 0f); m.SetFloat("_MetallicRemapMax", 0f); m.SetFloat("_SmoothnessRemapMin", 0.90f); m.SetFloat("_SmoothnessRemapMax", 0.98f);
+            m.SetFloat("_EnableFogOnTransparent", 0f); }
         UnityEditor.Rendering.HighDefinition.HDShaderUtils.ResetMaterialKeywords(m);
         m.name = "FAM_" + m.name; m = Put(m, $"{OUT}/{m.name}.mat"); matCache[ck] = m; return m;   // FAM_: FAModels paint swaps only these
+    }
+    [Serializable] class DonorTex { public string prop, file; }
+    [Serializable] class DonorCol { public string prop; public float[] v; }
+    [Serializable] class DonorFlt { public string prop; public float v; }
+    [Serializable] class DonorSpec { public string name; public DonorTex[] tex; public DonorCol[] col; public DonorFlt[] flt; }
+    static string DonorDir => Environment.GetEnvironmentVariable("FA_GLASS_DONORS") ?? "/home/sam/ba-native/glass-donors";
+    static Material DonorGlass(string donor, string ck) {
+        var f = Path.Combine(DonorDir, donor.Replace("!", "").Replace(" ", "_") + ".json");
+        if (!File.Exists(f)) { Debug.LogWarning($"FA glass donor {donor}: no spec {f}, clear glass used"); return null; }
+        var d = JsonUtility.FromJson<DonorSpec>(File.ReadAllText(f));
+        var m = new Material(Shader.Find("HDRP/Lit")) { name = "FAM_glass_" + donor.Replace("!", "").Replace(" ", "_") };
+        foreach (var x in d.flt) if (m.HasProperty(x.prop)) m.SetFloat(x.prop, x.v);
+        foreach (var x in d.col) if (m.HasProperty(x.prop) && x.v is { Length: 4 }) m.SetColor(x.prop, new Color(x.v[0], x.v[1], x.v[2], x.v[3]));
+        foreach (var x in d.tex) {
+            if (!m.HasProperty(x.prop)) continue;
+            var dst = $"{OUT}/glassdonor_{x.file}";
+            if (!File.Exists(dst) || FileMd5(dst) != FileMd5(Path.Combine(DonorDir, x.file))) { File.Copy(Path.Combine(DonorDir, x.file), dst, true); AssetDatabase.ImportAsset(dst); }
+            if (AssetImporter.GetAtPath(dst) is TextureImporter ti && ti.sRGBTexture) { ti.sRGBTexture = false; ti.SaveAndReimport(); }   // thickness map: linear data
+            m.SetTexture(x.prop, AssetDatabase.LoadAssetAtPath<Texture2D>(dst));
+        }
+        UnityEditor.Rendering.HighDefinition.HDShaderUtils.ResetMaterialKeywords(m);
+        Debug.Log($"FA glass donor {donor}: {d.flt.Length} floats, {d.col.Length} colours, {d.tex.Length} texture(s), material id {m.GetFloat("_MaterialID")}");
+        return Put(m, $"{OUT}/{m.name}.mat");   // one material per donor and set, shared by every canopy that names it
     }
     // .fat: "FAT1", int32 width, height, TextureFormat, mips, linear, data length, mip data (bottom row first, as Unity stores it).
     static Texture2D Fat(string dir, string stem) {

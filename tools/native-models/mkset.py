@@ -33,7 +33,7 @@ def flat(mjpath,out):
             fb=v.get('fallback') or {};v={**v,**fb};v.setdefault('clearGlass',True);v.setdefault('opacity',0.025)
         items.append(dict(key=k,metallic=v.get('metallic',0),smoothness=v.get('smoothness',0),cutoff=v.get('cutoff',0.5),alpha=v.get('alpha','OPAQUE'),
             clearGlass=bool(v.get('clearGlass')),opacity=v.get('opacity',1.0),preserveSpecular=bool(v.get('preserveSpecular')),emissive=v.get('emissive') or [0,0,0],
-            metallicRemap=v.get('metallicRemap') or [0,1],smoothnessRemap=v.get('smoothnessRemap') or [0,1]))
+            metallicRemap=v.get('metallicRemap') or [0,1],smoothnessRemap=v.get('smoothnessRemap') or [0,1],donor=v.get('cockpitDonor') or '',sourceCanopy=bool(v.get('sourceCanopy'))))   # donor: vanilla glass copied at build (glass-donors/)
     json.dump(dict(items=items),open(out,'w'))
 # 12 Dec (Lateralus: J-31 Armory model all white in dev.10): the textures a .fam's own sub-meshes name are linked too. Only the
 # .mat.json keys were linked, so a texture used by the mesh but not listed there (J-31 body, its borrowed J-35N wing sheet, Z-9 body,
