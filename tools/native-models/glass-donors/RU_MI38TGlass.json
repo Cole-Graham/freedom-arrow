@@ -1,0 +1,614 @@
+{
+ "name": "RU_MI38TGlass",
+ "source": "Assets/Models/RU/RU_MI38T/RU_MI38TGlass.mat (game units bundle 0b3f2674b82c04fa7872a761bd2142f4), read 21 Dec 2026",
+ "tex": [
+  {
+   "prop": "_IridescenceThicknessMap",
+   "file": "Soap_T_74100.png"
+  }
+ ],
+ "col": [
+  {
+   "prop": "_BaseColor",
+   "v": [
+    0.34251517057418823,
+    0.35355743765830994,
+    0.40566039085388184,
+    0.05098039284348488
+   ]
+  },
+  {
+   "prop": "_BaseColorMap_MipInfo",
+   "v": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "prop": "_Color",
+   "v": [
+    0.34251514077186584,
+    0.35355740785598755,
+    0.40566036105155945,
+    0.05098039284348488
+   ]
+  },
+  {
+   "prop": "_DiffusionProfileAsset",
+   "v": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "prop": "_DoubleSidedConstants",
+   "v": [
+    1.0,
+    1.0,
+    -1.0,
+    0.0
+   ]
+  },
+  {
+   "prop": "_EmissionColor",
+   "v": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "prop": "_EmissiveColor",
+   "v": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "prop": "_EmissiveColorLDR",
+   "v": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "prop": "_InvPrimScale",
+   "v": [
+    1.0,
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "prop": "_IridescenceThicknessRemap",
+   "v": [
+    0.6725671887397766,
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "prop": "_SpecularColor",
+   "v": [
+    0.8308823704719543,
+    0.8308823704719543,
+    0.8308823704719543,
+    1.0
+   ]
+  },
+  {
+   "prop": "_ThicknessRemap",
+   "v": [
+    0.0,
+    1.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "prop": "_TransmittanceColor",
+   "v": [
+    1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "prop": "_UVDetailsMappingMask",
+   "v": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "prop": "_UVMappingMask",
+   "v": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "prop": "_UVMappingMaskEmissive",
+   "v": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ ],
+ "flt": [
+  {
+   "prop": "_AORemapMax",
+   "v": 1.0
+  },
+  {
+   "prop": "_AORemapMin",
+   "v": 0.0
+  },
+  {
+   "prop": "_ATDistance",
+   "v": 0.004999999888241291
+  },
+  {
+   "prop": "_AddPrecomputedVelocity",
+   "v": 0.0
+  },
+  {
+   "prop": "_AlbedoAffectEmissive",
+   "v": 0.0
+  },
+  {
+   "prop": "_AlphaCutoff",
+   "v": 0.0
+  },
+  {
+   "prop": "_AlphaCutoffEnable",
+   "v": 0.0
+  },
+  {
+   "prop": "_AlphaCutoffPostpass",
+   "v": 0.5
+  },
+  {
+   "prop": "_AlphaCutoffPrepass",
+   "v": 0.5
+  },
+  {
+   "prop": "_AlphaCutoffShadow",
+   "v": 0.5
+  },
+  {
+   "prop": "_AlphaDstBlend",
+   "v": 10.0
+  },
+  {
+   "prop": "_AlphaRemapMax",
+   "v": 1.0
+  },
+  {
+   "prop": "_AlphaRemapMin",
+   "v": 0.0
+  },
+  {
+   "prop": "_AlphaSrcBlend",
+   "v": 1.0
+  },
+  {
+   "prop": "_Anisotropy",
+   "v": 0.0
+  },
+  {
+   "prop": "_BlendMode",
+   "v": 0.0
+  },
+  {
+   "prop": "_CoatMask",
+   "v": 1.0
+  },
+  {
+   "prop": "_CullMode",
+   "v": 0.0
+  },
+  {
+   "prop": "_CullModeForward",
+   "v": 0.0
+  },
+  {
+   "prop": "_Cutoff",
+   "v": 0.0
+  },
+  {
+   "prop": "_DepthOffsetEnable",
+   "v": 0.0
+  },
+  {
+   "prop": "_DetailAlbedoScale",
+   "v": 1.0
+  },
+  {
+   "prop": "_DetailNormalScale",
+   "v": 1.0
+  },
+  {
+   "prop": "_DetailSmoothnessScale",
+   "v": 1.0
+  },
+  {
+   "prop": "_DiffusionProfile",
+   "v": 0.0
+  },
+  {
+   "prop": "_DiffusionProfileHash",
+   "v": 0.0
+  },
+  {
+   "prop": "_DisplacementLockObjectScale",
+   "v": 1.0
+  },
+  {
+   "prop": "_DisplacementLockTilingScale",
+   "v": 1.0
+  },
+  {
+   "prop": "_DisplacementMode",
+   "v": 0.0
+  },
+  {
+   "prop": "_DoubleSidedEnable",
+   "v": 1.0
+  },
+  {
+   "prop": "_DoubleSidedGIMode",
+   "v": 0.0
+  },
+  {
+   "prop": "_DoubleSidedNormalMode",
+   "v": 1.0
+  },
+  {
+   "prop": "_DstBlend",
+   "v": 10.0
+  },
+  {
+   "prop": "_DstBlend2",
+   "v": 10.0
+  },
+  {
+   "prop": "_EmissiveColorMode",
+   "v": 1.0
+  },
+  {
+   "prop": "_EmissiveExposureWeight",
+   "v": 1.0
+  },
+  {
+   "prop": "_EmissiveIntensity",
+   "v": 1.0
+  },
+  {
+   "prop": "_EmissiveIntensityUnit",
+   "v": 0.0
+  },
+  {
+   "prop": "_EnableBlendModePreserveSpecularLighting",
+   "v": 1.0
+  },
+  {
+   "prop": "_EnableFogOnTransparent",
+   "v": 1.0
+  },
+  {
+   "prop": "_EnableGeometricSpecularAA",
+   "v": 0.0
+  },
+  {
+   "prop": "_EnergyConservingSpecularColor",
+   "v": 1.0
+  },
+  {
+   "prop": "_HeightAmplitude",
+   "v": 0.019999999552965164
+  },
+  {
+   "prop": "_HeightCenter",
+   "v": 1.0
+  },
+  {
+   "prop": "_HeightMapParametrization",
+   "v": 0.0
+  },
+  {
+   "prop": "_HeightMax",
+   "v": 1.0
+  },
+  {
+   "prop": "_HeightMin",
+   "v": -1.0
+  },
+  {
+   "prop": "_HeightOffset",
+   "v": -1.0
+  },
+  {
+   "prop": "_HeightPoMAmplitude",
+   "v": 2.0
+  },
+  {
+   "prop": "_HeightTessAmplitude",
+   "v": 2.0
+  },
+  {
+   "prop": "_HeightTessCenter",
+   "v": 0.0
+  },
+  {
+   "prop": "_InvTilingScale",
+   "v": 1.0
+  },
+  {
+   "prop": "_Ior",
+   "v": 1.0
+  },
+  {
+   "prop": "_IridescenceMask",
+   "v": 1.0
+  },
+  {
+   "prop": "_IridescenceThickness",
+   "v": 1.0
+  },
+  {
+   "prop": "_LinkDetailsWithBase",
+   "v": 1.0
+  },
+  {
+   "prop": "_MaterialID",
+   "v": 3.0
+  },
+  {
+   "prop": "_Metallic",
+   "v": 1.0
+  },
+  {
+   "prop": "_MetallicRemapMax",
+   "v": 0.0
+  },
+  {
+   "prop": "_MetallicRemapMin",
+   "v": 0.0
+  },
+  {
+   "prop": "_NormalMapSpace",
+   "v": 0.0
+  },
+  {
+   "prop": "_NormalScale",
+   "v": 0.0
+  },
+  {
+   "prop": "_ObjectSpaceUVMapping",
+   "v": 0.0
+  },
+  {
+   "prop": "_ObjectSpaceUVMappingEmissive",
+   "v": 0.0
+  },
+  {
+   "prop": "_OpaqueCullMode",
+   "v": 2.0
+  },
+  {
+   "prop": "_PPDLodThreshold",
+   "v": 5.0
+  },
+  {
+   "prop": "_PPDMaxSamples",
+   "v": 15.0
+  },
+  {
+   "prop": "_PPDMinSamples",
+   "v": 5.0
+  },
+  {
+   "prop": "_PPDPrimitiveLength",
+   "v": 1.0
+  },
+  {
+   "prop": "_PPDPrimitiveWidth",
+   "v": 1.0
+  },
+  {
+   "prop": "_PerPixelSorting",
+   "v": 0.0
+  },
+  {
+   "prop": "_RayTracing",
+   "v": 0.0
+  },
+  {
+   "prop": "_ReceivesSSR",
+   "v": 1.0
+  },
+  {
+   "prop": "_ReceivesSSRTransparent",
+   "v": 0.0
+  },
+  {
+   "prop": "_RefractionModel",
+   "v": 0.0
+  },
+  {
+   "prop": "_Smoothness",
+   "v": 0.8460000157356262
+  },
+  {
+   "prop": "_SmoothnessRemapMax",
+   "v": 1.0
+  },
+  {
+   "prop": "_SmoothnessRemapMin",
+   "v": 0.0
+  },
+  {
+   "prop": "_SpecularAAScreenSpaceVariance",
+   "v": 0.10000000149011612
+  },
+  {
+   "prop": "_SpecularAAThreshold",
+   "v": 0.20000000298023224
+  },
+  {
+   "prop": "_SpecularOcclusionMode",
+   "v": 1.0
+  },
+  {
+   "prop": "_SrcBlend",
+   "v": 1.0
+  },
+  {
+   "prop": "_StencilRef",
+   "v": 0.0
+  },
+  {
+   "prop": "_StencilRefDepth",
+   "v": 0.0
+  },
+  {
+   "prop": "_StencilRefGBuffer",
+   "v": 2.0
+  },
+  {
+   "prop": "_StencilRefMV",
+   "v": 32.0
+  },
+  {
+   "prop": "_StencilWriteMask",
+   "v": 6.0
+  },
+  {
+   "prop": "_StencilWriteMaskDepth",
+   "v": 9.0
+  },
+  {
+   "prop": "_StencilWriteMaskGBuffer",
+   "v": 15.0
+  },
+  {
+   "prop": "_StencilWriteMaskMV",
+   "v": 41.0
+  },
+  {
+   "prop": "_SubsurfaceMask",
+   "v": 1.0
+  },
+  {
+   "prop": "_SupportDecals",
+   "v": 1.0
+  },
+  {
+   "prop": "_SurfaceType",
+   "v": 1.0
+  },
+  {
+   "prop": "_TexWorldScale",
+   "v": 1.0
+  },
+  {
+   "prop": "_TexWorldScaleEmissive",
+   "v": 1.0
+  },
+  {
+   "prop": "_Thickness",
+   "v": 0.004999999888241291
+  },
+  {
+   "prop": "_TransmissionEnable",
+   "v": 1.0
+  },
+  {
+   "prop": "_TransmissionMask",
+   "v": 1.0
+  },
+  {
+   "prop": "_TransparentBackfaceEnable",
+   "v": 0.0
+  },
+  {
+   "prop": "_TransparentCullMode",
+   "v": 2.0
+  },
+  {
+   "prop": "_TransparentDepthPostpassEnable",
+   "v": 0.0
+  },
+  {
+   "prop": "_TransparentDepthPrepassEnable",
+   "v": 0.0
+  },
+  {
+   "prop": "_TransparentSortPriority",
+   "v": 0.0
+  },
+  {
+   "prop": "_TransparentWritingMotionVec",
+   "v": 0.0
+  },
+  {
+   "prop": "_TransparentZWrite",
+   "v": 0.0
+  },
+  {
+   "prop": "_UVBase",
+   "v": 0.0
+  },
+  {
+   "prop": "_UVDetail",
+   "v": 0.0
+  },
+  {
+   "prop": "_UVEmissive",
+   "v": 0.0
+  },
+  {
+   "prop": "_UseEmissiveIntensity",
+   "v": 0.0
+  },
+  {
+   "prop": "_UseShadowThreshold",
+   "v": 1.0
+  },
+  {
+   "prop": "_ZTestDepthEqualForOpaque",
+   "v": 4.0
+  },
+  {
+   "prop": "_ZTestGBuffer",
+   "v": 4.0
+  },
+  {
+   "prop": "_ZTestTransparent",
+   "v": 4.0
+  },
+  {
+   "prop": "_ZWrite",
+   "v": 0.0
+  }
+ ]
+}

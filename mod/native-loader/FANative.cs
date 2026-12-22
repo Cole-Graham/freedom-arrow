@@ -21,7 +21,7 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
-[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.3.8", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.3.9", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 
 namespace FANative;
@@ -78,7 +78,7 @@ public class Mod : MelonMod
         try
         {
             HarmonyInstance.Patch(m, postfix: new HarmonyMethod(typeof(Mod).GetMethod(nameof(AfterInject), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            log.Msg("FANATIVE installed 0.3.7 (native wreck materials): catalogs + effects by name at the menu; hook installed: postfix on " +
+            log.Msg("FANATIVE installed 0.3.9 (vanilla glass shader): catalogs + effects by name at the menu; hook installed: postfix on " +
                     "BrokenArrow.Client.Ecs.Spawn.UnitModelBuilder.InjectWeaponSettings(GameObject, SettingsService) (runs for every new unit model; acts only on FA native models)");
         }
         catch (Exception ex) { log.Error($"FANATIVE hook FAILED on UnitModelBuilder.InjectWeaponSettings: {ex.Message}"); }
@@ -170,9 +170,41 @@ public class Mod : MelonMod
         }
     }
 
+    // 0.3.9 (Osama 21 Dec 2026, white J-20 canopy: "please try to fix it"): the game ships several copies of HDRP/Lit, each with only the
+    // programs its own content uses. Shader.Find returns the main game file's copy: 32 see-through programs, none with the canopy film and
+    // coat, so the game drew our glass with the nearest wrong one (white inside). Vanilla unit glass uses the copy in the units bundle.
+    // Our see-through materials take that copy, read from a vanilla glass material; solid materials keep the shader they had.
+    static readonly string[] GlassKeys = { "Assets/Models/US/US_F16/US_F16_Glass.mat", "US_F16_Glass", "US_F16_Glass.mat" };
+    static AsyncOperationHandle<Material> glassLoad; static int glassKey = -1; static bool glassOff; static Shader glassLit; static int glassBound;
+    static readonly List<Material> glassWait = new();
+    static void PollGlass()
+    {
+        if (glassOff || glassLit != null) return;
+        try
+        {
+            if (glassKey >= 0)
+            {
+                if (!glassLoad.IsDone) return;
+                if (glassLoad.Status == AsyncOperationStatus.Succeeded && glassLoad.Result != null && glassLoad.Result.shader != null)
+                {
+                    glassLit = glassLoad.Result.shader;   // the handle is kept: it holds the units bundle's shader in memory
+                    log.Msg($"FANATIVE glass: vanilla glass shader ready from {GlassKeys[glassKey]} ({glassLit.name}, id {glassLit.GetInstanceID()}; Shader.Find copy id {Shader.Find("HDRP/Lit")?.GetInstanceID()}), {glassWait.Count} material(s) waiting");
+                    foreach (var m in glassWait) if (m != null) BindLit(m);
+                    glassWait.Clear(); return;
+                }
+            }
+            if (++glassKey >= GlassKeys.Length) { glassOff = true; glassWait.Clear(); log.Warning("FANATIVE glass: no vanilla glass material loaded; glass keeps the main file's shader"); return; }
+            glassLoad = Addressables.LoadAssetAsync<Material>(GlassKeys[glassKey]);
+        }
+        catch (Exception ex) { glassOff = true; glassWait.Clear(); log.Error($"FANATIVE glass: first error, turned off (glass keeps the main file's shader): {ex}"); }
+    }
+
     static void BindLit(Material material)
     {
-        material.shader = lit;
+        bool glass = !glassOff && material.HasProperty("_SurfaceType") && material.GetFloat("_SurfaceType") > 0.5f;
+        if (glass && glassLit == null) glassWait.Add(material);
+        if (glass && glassLit != null && ++glassBound <= 5) log.Msg($"FANATIVE glass: {material.name} on the vanilla glass shader");
+        material.shader = glass && glassLit != null ? glassLit : lit;
         material.shaderKeywords = new Il2CppStringArray(0);
         UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(material);
     }
@@ -201,7 +233,7 @@ public class Mod : MelonMod
                         {
                             if (material == null) continue;
                             var shader = material.shader;
-                            if (shader == null || shader == lit || shader.name != "HDRP/Lit") continue;
+                            if (shader == null || shader == lit || shader == glassLit || shader.name != "HDRP/Lit") continue;
                             BindLit(material);
                             if (++wreckRepairs <= 5)
                                 log.Msg($"FANATIVE wreck: {modelRoot.name} -> {wreck.name}/{material.name} bound to game HDRP/Lit");
@@ -499,7 +531,7 @@ public class Mod : MelonMod
                 foreach (var mt in r.sharedMaterials)
                 {
                     if (mt == null || !litDone.Add(mt.GetInstanceID())) continue;
-                    mt.shader = lit; mt.shaderKeywords = new Il2CppStringArray(0); UnityEngine.Rendering.HighDefinition.HDMaterial.ValidateMaterial(mt); mats++;
+                    BindLit(mt); mats++;
                 }
             }
             var lg = root.GetComponent<LODGroup>(); if (lg != null) lg.enabled = false;   // one level now: always drawn
@@ -515,6 +547,7 @@ public class Mod : MelonMod
         try
         {
             if (step == Step.Done) Diag();
+            if (step == Step.Effects || step == Step.Done) PollGlass();
             if (pendingGuns.Count > 0 && !attachOff) try { AttachPending(); } catch (Exception ex) { attachOff = true; pendingGuns.Clear(); log.Error($"FANATIVE gun attach first error, turned off (those turrets stay static): {ex}"); }
             if (watch.Count > 0) try { Probe(); } catch (Exception ex) { watch.Clear(); probe = false; log.Error($"FANATIVE probe first error, turned off: {ex}"); }
             if (armoryPending.Count > 0 && !armoryOff)

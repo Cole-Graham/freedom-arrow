@@ -31,7 +31,7 @@ public static class BuildRocNative {
     static bool Seed => Environment.GetEnvironmentVariable("FA_SEED") == "1";
     static readonly Dictionary<string, string> fileMd5 = new();
 
-    [Serializable] class MatP { public string key; public float metallic, smoothness, cutoff = 0.5f, opacity = 1f; public string alpha = "OPAQUE"; public bool clearGlass, preserveSpecular; public float[] metallicRemap, smoothnessRemap, emissive; public string donor; public bool sourceCanopy; }
+    [Serializable] class MatP { public string key; public float metallic, smoothness, cutoff = 0.5f, opacity = 1f; public string alpha = "OPAQUE"; public bool clearGlass, preserveSpecular; public float[] metallicRemap, smoothnessRemap, emissive; public string donor; public bool sourceCanopy, ownFilm; }
     [Serializable] class MatList { public MatP[] items; }
     [Serializable] class MatEntry { public string key; public MatP val; }
 
@@ -112,7 +112,14 @@ public static class BuildRocNative {
             var f = Path.Combine(IN, fam); var dir = Path.GetDirectoryName(f); var mj = f[..^4] + ".matflat.json";
             parts.Add(fam + "=" + FileMd5(f)); parts.Add(FileMd5(mj));
             var tex = new SortedSet<string>(FamTextures(f), StringComparer.Ordinal);
-            if (File.Exists(mj)) foreach (var k in ParseMatJson(File.ReadAllText(mj)).Keys) tex.Add(k.Split('|')[0]);
+            if (File.Exists(mj)) {
+                var mats = ParseMatJson(File.ReadAllText(mj)); foreach (var k in mats.Keys) tex.Add(k.Split('|')[0]);
+                // Only units with see-through materials are built again after a change of the glass code (GlassProgram, DonorGlass) or of a donor file.
+                if (mats.Any(m => m.Value.clearGlass || m.Value.alpha == "BLEND" || m.Value.sourceCanopy || !string.IsNullOrEmpty(m.Value.donor) || !m.Key.EndsWith(",1.0000"))) {
+                    parts.Add("glass-2");
+                    foreach (var g in mats.Values.Select(m => m.donor).Where(g => !string.IsNullOrEmpty(g)).Distinct().OrderBy(g => g, StringComparer.Ordinal)) parts.Add("donor " + g + "=" + FileMd5(DonorFile(g)));
+                }
+            }
             foreach (var t in tex) { string stem = t.EndsWith(".png") ? t[..^4] : t; foreach (var suf in new[] { "", "_n", "_mask" }) parts.Add(stem + suf + "=" + FileMd5(Path.Combine(dir, stem + suf + ".fat"))); }
         }
         return Md5(string.Join("\n", parts));
@@ -402,6 +409,7 @@ public static class BuildRocNative {
                 var uv = new Vector2[nv]; for (int k = 0; k < nv; k++) uv[k] = new Vector2(br.ReadSingle(), br.ReadSingle());
                 int ni = br.ReadInt32(); var idx = new int[ni]; for (int k = 0; k < ni; k++) idx[k] = br.ReadInt32();
                 var mesh = new Mesh { name = $"{tag}_{p}_{s}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                Film(mats, tex, col, pos, idx, uv, holder);
                 mesh.vertices = pos; mesh.uv = uv; mesh.triangles = idx;
                 if (nrm.Any(n => n != Vector3.zero)) mesh.normals = nrm; else mesh.RecalculateNormals();
                 var m = Mat(dir, tex, col, mats);
@@ -463,6 +471,7 @@ public static class BuildRocNative {
                 var uv = new Vector2[nv]; for (int k = 0; k < nv; k++) uv[k] = new Vector2(br.ReadSingle(), br.ReadSingle());
                 int ni = br.ReadInt32(); var idx = new int[ni]; for (int k = 0; k < ni; k++) idx[k] = br.ReadInt32();
                 var mesh = new Mesh { name = $"{tag}_{s}", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+                Film(mats, tex, col, pos, idx, uv, parent);
                 mesh.vertices = pos; mesh.uv = uv; mesh.triangles = idx;
                 if (nrm.Any(n => n != Vector3.zero)) mesh.normals = nrm; else mesh.RecalculateNormals();
                 var m = Mat(dir, tex, col, mats);
@@ -519,7 +528,7 @@ public static class BuildRocNative {
         if (p.alpha == "BLEND" || col.a < 0.99f || p.clearGlass) {
             m.SetFloat("_SurfaceType", 1f); m.SetFloat("_BlendMode", 0f);
             m.SetFloat("_EnableBlendModePreserveSpecularLighting", p.preserveSpecular ? 1f : 0f);
-            if (p.clearGlass) { m.SetFloat("_EnableFogOnTransparent", 0f); m.SetFloat("_TransparentBackfaceEnable", 0f); }
+            if (p.clearGlass) { m.SetFloat("_TransparentBackfaceEnable", 0f); }
         }
         if (p.emissive is { Length: 3 } em && em.Max() > 0) m.SetColor("_EmissiveColor", new Color(em[0], em[1], em[2]) * 1000f);
         if (mk) { var mr = p.metallicRemap is { Length: 2 } ? p.metallicRemap : new[] { 0f, 1f }; var sr = p.smoothnessRemap is { Length: 2 } ? p.smoothnessRemap : new[] { 0f, 1f };
@@ -528,18 +537,59 @@ public static class BuildRocNative {
         // sourceCanopy (seller canopy that keeps its own image and alpha): smooth dielectric glass, as FAModels CanopyFinish.cs does. The native
         // builder skipped it, so these canopies were built as the entry's metallic 1 / smoothness 0: frosted metal (Osama 21 Dec, J-20).
         if (p.sourceCanopy) { m.SetFloat("_EnableBlendModePreserveSpecularLighting", 1f); m.SetFloat("_Metallic", 0f); m.SetFloat("_Smoothness", 0.95f);
-            m.SetFloat("_MetallicRemapMin", 0f); m.SetFloat("_MetallicRemapMax", 0f); m.SetFloat("_SmoothnessRemapMin", 0.90f); m.SetFloat("_SmoothnessRemapMax", 0.98f);
-            m.SetFloat("_EnableFogOnTransparent", 0f); }
+            m.SetFloat("_MetallicRemapMin", 0f); m.SetFloat("_MetallicRemapMax", 0f); m.SetFloat("_SmoothnessRemapMin", 0.90f); m.SetFloat("_SmoothnessRemapMax", 0.98f); }
         UnityEditor.Rendering.HighDefinition.HDShaderUtils.ResetMaterialKeywords(m);
+        GlassProgram(m);
         m.name = "FAM_" + m.name; m = Put(m, $"{OUT}/{m.name}.mat"); matCache[ck] = m; return m;   // FAM_: FAModels paint swaps only these
+    }
+    // See-through materials must use a shader program the game ships (Osama 21 Dec 2026, white and frosted canopies). The game's units bundle has
+    // 13 see-through HDRP/Lit programs (listed here without the keywords every one has: _SURFACE_TYPE_TRANSPARENT, _NORMALMAP_TANGENT_SPACE,
+    // _ENABLE_FOG_ON_TRANSPARENT); for any other keyword set the game silently draws with the nearest one. All 13 have fog on, so fog stays on.
+    static readonly HashSet<string> GlassPrograms = new[] {
+        "_DISABLE_SSR_TRANSPARENT _DOUBLESIDED_ON _MASKMAP _MATERIAL_FEATURE_CLEAR_COAT _MATERIAL_FEATURE_IRIDESCENCE _NORMALMAP",
+        "_ALPHATEST_ON _DOUBLESIDED_ON _MASKMAP _NORMALMAP", "_ALPHATEST_ON _DISABLE_SSR_TRANSPARENT _MASKMAP _NORMALMAP",
+        "_DISABLE_SSR_TRANSPARENT _MASKMAP _NORMALMAP", "_DISABLE_SSR_TRANSPARENT _DOUBLESIDED_ON _MASKMAP", "_DISABLE_SSR_TRANSPARENT _MASKMAP",
+        "_DISABLE_SSR_TRANSPARENT _DOUBLESIDED_ON _IRIDESCENCE_THICKNESSMAP _MATERIAL_FEATURE_CLEAR_COAT _MATERIAL_FEATURE_IRIDESCENCE",
+        "_DISABLE_SSR_TRANSPARENT _DOUBLESIDED_ON _MATERIAL_FEATURE_IRIDESCENCE", "_DISABLE_SSR_TRANSPARENT _MATERIAL_FEATURE_TRANSMISSION",
+        "_DISABLE_SSR_TRANSPARENT _NORMALMAP", "_ALPHATEST_ON _DISABLE_SSR_TRANSPARENT", "_DISABLE_SSR_TRANSPARENT _DOUBLESIDED_ON", "_DISABLE_SSR_TRANSPARENT" }.ToHashSet();
+    static string GlassKeywords(Material m) => string.Join(" ", m.shaderKeywords.Where(k => k != "_SURFACE_TYPE_TRANSPARENT" && k != "_NORMALMAP_TANGENT_SPACE" && k != "_ENABLE_FOG_ON_TRANSPARENT").OrderBy(k => k, StringComparer.Ordinal));
+    static void GlassProgram(Material m) {
+        if (m.GetFloat("_SurfaceType") < 0.5f) return;
+        bool Ships() => m.IsKeywordEnabled("_ENABLE_FOG_ON_TRANSPARENT") && GlassPrograms.Contains(GlassKeywords(m));
+        if (Ships()) return;
+        var was = GlassKeywords(m) + (m.IsKeywordEnabled("_ENABLE_FOG_ON_TRANSPARENT") ? "" : " (fog off)");
+        m.SetFloat("_EnableFogOnTransparent", 1f); UnityEditor.Rendering.HighDefinition.HDShaderUtils.ResetMaterialKeywords(m);
+        if (!Ships()) { m.SetFloat("_DoubleSidedEnable", 0f); UnityEditor.Rendering.HighDefinition.HDShaderUtils.ResetMaterialKeywords(m); }
+        if (!Ships()) { m.SetFloat("_AlphaCutoffEnable", 0f); UnityEditor.Rendering.HighDefinition.HDShaderUtils.ResetMaterialKeywords(m); }   // cut-out on a see-through sheet (Shaanxi SX2220)
+        if (Ships()) Debug.Log($"FA glass program {m.name}: {was} -> {GlassKeywords(m)}");
+        else Debug.LogError($"FA glass program {m.name}: the game ships no see-through program for: {GlassKeywords(m)}");
     }
     [Serializable] class DonorTex { public string prop, file; }
     [Serializable] class DonorCol { public string prop; public float[] v; }
     [Serializable] class DonorFlt { public string prop; public float v; }
     [Serializable] class DonorSpec { public string name; public DonorTex[] tex; public DonorCol[] col; public DonorFlt[] flt; }
     static string DonorDir => Environment.GetEnvironmentVariable("FA_GLASS_DONORS") ?? "/home/sam/ba-native/glass-donors";
+    // The vanilla canopy film (Soap_T thickness map) is made for glass whose texture layout covers 0.05 to 0.12 of the image per metre. Our panes
+    // cover up to 0.5 (helicopter windows use a whole sheet), so the film showed as waves (Osama 21 Dec 2026: "Z-20 glass is too wavey", "same on
+    // the Z-10 and Z-19"). The layout of each pane is shrunk to the vanilla density, around the spot of the film the vanilla glass uses. Only the
+    // film reads it. ownFilm = the model keeps its layout (J-20, J-20S: look approved by Osama).
+    static readonly Dictionary<string, Vector3> FilmAt = new() { ["US_F35B_Glass"] = new(.61f, .81f, .054f), ["US_F16_Glass"] = new(.08f, .96f, .045f), ["RU_SU-57glass"] = new(.90f, .21f, .045f),
+        ["RU_MI28N_glass"] = new(.82f, .71f, .063f), ["US_AH_64_Glass"] = new(.58f, .73f, .065f), ["US_AH-1W_Glass"] = new(.50f, .70f, .080f), ["RU_MI38TGlass"] = new(.69f, .72f, .053f), ["US_AH_MH6_GLASS"] = new(.82f, .46f, .116f) };
+    static void Film(Dictionary<string, MatP> mats, string tex, Color col, Vector3[] pos, int[] idx, Vector2[] uv, Transform holder) {
+        if (!mats.TryGetValue($"{tex}|{col.r:F4},{col.g:F4},{col.b:F4},{col.a:F4}", out var p) || string.IsNullOrEmpty(p.donor) || p.ownFilm || !FilmAt.TryGetValue(p.donor, out var at)) return;
+        double area = 0, flat = 0; Vector2 mid = Vector2.zero; float scale = holder ? holder.lossyScale.x : 1f;
+        for (int i = 0; i + 2 < idx.Length; i += 3) {
+            int a = idx[i], b = idx[i + 1], c = idx[i + 2]; var e = uv[b] - uv[a]; var f = uv[c] - uv[a];
+            float w = Vector3.Cross(pos[b] - pos[a], pos[c] - pos[a]).magnitude / 2 * scale * scale; area += w; flat += Mathf.Abs(e.x * f.y - e.y * f.x) / 2; mid += (uv[a] + uv[b] + uv[c]) / 3 * w;
+        }
+        if (area < 1e-6) return;
+        float density = (float)Math.Sqrt(flat / area); if (density < at.z * 1.6f) return;
+        mid /= (float)area; float k = at.z / density; for (int i = 0; i < uv.Length; i++) uv[i] = new Vector2(at.x, at.y) + (uv[i] - mid) * k;
+        Debug.Log($"FA glass film {tex}: {density:0.000} -> {at.z:0.000} of the film image per metre ({p.donor})");
+    }
+    static string DonorFile(string donor) => Path.Combine(DonorDir, donor.Replace("!", "").Replace(" ", "_") + ".json");
     static Material DonorGlass(string donor, string ck) {
-        var f = Path.Combine(DonorDir, donor.Replace("!", "").Replace(" ", "_") + ".json");
+        var f = DonorFile(donor);
         if (!File.Exists(f)) { Debug.LogWarning($"FA glass donor {donor}: no spec {f}, clear glass used"); return null; }
         var d = JsonUtility.FromJson<DonorSpec>(File.ReadAllText(f));
         var m = new Material(Shader.Find("HDRP/Lit")) { name = "FAM_glass_" + donor.Replace("!", "").Replace(" ", "_") };
@@ -553,6 +603,7 @@ public static class BuildRocNative {
             m.SetTexture(x.prop, AssetDatabase.LoadAssetAtPath<Texture2D>(dst));
         }
         UnityEditor.Rendering.HighDefinition.HDShaderUtils.ResetMaterialKeywords(m);
+        GlassProgram(m);
         Debug.Log($"FA glass donor {donor}: {d.flt.Length} floats, {d.col.Length} colours, {d.tex.Length} texture(s), material id {m.GetFloat("_MaterialID")}");
         return Put(m, $"{OUT}/{m.name}.mat");   // one material per donor and set, shared by every canopy that names it
     }

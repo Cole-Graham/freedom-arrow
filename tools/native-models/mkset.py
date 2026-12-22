@@ -3,6 +3,7 @@
 (FA_SET=<SET>, holder layout) and <set>-templates.txt. Templates from ~/ba-native/rip-all.
 Usage: mkset.py SET   (PLA = the PLA units; USRU = every other non-ROC FA model; PLA2/USRU2 = their animated models, built static). Input: pla-units.json from survey.py."""
 import json,os,re,glob,sys
+import glass_map   # which vanilla glass each aircraft canopy gets
 SET=sys.argv[1].upper();low=SET.lower()
 H=os.environ.get('FA_NATIVE_HOME') or os.path.expanduser('~/ba-native');   # FA_NATIVE_HOME: a test copy (13 Dec Armory split test)
 S=os.path.expanduser('~/.steam/steam/steamapps/common/broken_arrow/UserData/FAModels/')
@@ -33,7 +34,11 @@ def flat(mjpath,out):
             fb=v.get('fallback') or {};v={**v,**fb};v.setdefault('clearGlass',True);v.setdefault('opacity',0.025)
         items.append(dict(key=k,metallic=v.get('metallic',0),smoothness=v.get('smoothness',0),cutoff=v.get('cutoff',0.5),alpha=v.get('alpha','OPAQUE'),
             clearGlass=bool(v.get('clearGlass')),opacity=v.get('opacity',1.0),preserveSpecular=bool(v.get('preserveSpecular')),emissive=v.get('emissive') or [0,0,0],
-            metallicRemap=v.get('metallicRemap') or [0,1],smoothnessRemap=v.get('smoothnessRemap') or [0,1],donor=v.get('cockpitDonor') or '',sourceCanopy=bool(v.get('sourceCanopy'))))   # donor: vanilla glass copied at build (glass-donors/)
+            metallicRemap=v.get('metallicRemap') or [0,1],smoothnessRemap=v.get('smoothnessRemap') or [0,1]))
+        if v.get('sourceCanopy'):items[-1]['sourceCanopy']=True   # optional keys only when set: a changed input file rebuilds the unit
+        g=glass_map.donor(os.path.basename(out)[:-13],k,bool(v.get('clearGlass') or v.get('sourceCanopy')))
+        if g and glass_map.own_film(os.path.basename(out)[:-13]):items[-1]['ownFilm']=True
+        if g:items[-1]['donor']=g   # vanilla glass copied at build (glass_map.py, glass-donors/)
     json.dump(dict(items=items),open(out,'w'))
 # 12 Dec (Lateralus: J-31 Armory model all white in dev.10): the textures a .fam's own sub-meshes name are linked too. Only the
 # .mat.json keys were linked, so a texture used by the mesh but not listed there (J-31 body, its borrowed J-35N wing sheet, Z-9 body,

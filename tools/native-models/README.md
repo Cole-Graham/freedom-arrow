@@ -95,6 +95,17 @@
 
 **How the build enforces it:** `native_only_gate.py` runs at the start of every `package.py` build. It stops the build when a file under `tools/unit-animations` changed or was added (sha256 in `native-only-frozen.json`), when `anim_hook.FIX_DLL_HELD` is not True, or when FANative or FAModels has more code that moves model parts, makes objects or meshes, names FAModels files, runs per frame or patches the game than the recorded cap. Removing a file or lowering a count is always allowed. An approved change is recorded with `--repin --approved-by <link to Lateralus's message>`.
 
+## Canopy and window glass (Osama, 21 Dec 2026)
+
+**Short answer:** see-through materials use the game's own glass shader copy and a vanilla glass material. Without that the inside of a canopy is white or frosted.
+
+- **Why it was white:** the game ships several copies of `HDRP/Lit`, each with only the shader programs its own content uses. `Shader.Find` returns the copy in `globalgamemanagers.assets`: 32 see-through forward programs, 0 with thin film and clear coat. The copy in `units_assets_all` has 104, with the exact vanilla canopy program. The game draws a missing program with the nearest one and logs nothing.
+- **Loader:** FANative 0.3.9 takes the shader of the vanilla material `US_F16_Glass.mat` for every see-through FA material (`PollGlass`, `BindLit`). Solid materials keep the shader they had. Log: `FANATIVE glass`.
+- **Builder:** `GlassProgram` checks every see-through material against the 13 keyword sets that copy ships, and corrects fog, double side and cut-out until one fits. It logs an error when none fits. All 13 have fog on; the old clear glass had fog off, so it was drawn with a wrong program (frosted windows).
+- **Which glass:** `glass_map.py` is the one list (5th gen = F-35B, Su-57D and Su-75 = Su-57, 4th gen = F-16, helicopters = vanilla helicopter glass). The values are in `glass-donors/`, read from the game's units bundle.
+- **Waves:** vanilla glass covers 0.05 to 0.12 of the film image per metre. `Film` shrinks the texture layout of denser panes to the vanilla value (Z-10 0.54, Z-20 0.37, Su-57D 0.24 before).
+- **No separate glass part:** H-6K, KJ-500, KQ-200, Y-8, Z-8L, Z-18, UK Lynx and UK Scout have painted windows; they cannot take glass without a model change.
+
 ## Document change log
 - 2026-12-09 02:25 PST (America/Los_Angeles) — New page: native model pilot (CM-11 in the Armory).
 - 2026-12-09 20:40 PST (America/Los_Angeles) — Added the PLA plain set: mkpla, holder layout, shared-name rows, units without an Armory card.
@@ -110,3 +121,4 @@
 - 2026-12-19 22:45 PST (America/Los_Angeles) — Changed native models stop the model build (no FAModels fallback); frozen list cut to the 17 never-native units; pivots 1.3.1 removes the Z-11WB cabin gun.
 - 2026-12-19 23:02 PST (America/Los_Angeles) — 14 changed ROC models rebuilt into native set 0.2.182 (USRU); packed copies pinned.
 - 2026-12-21 03:4x PST (America/Los_Angeles) — Four new-model dev copies built into native set 0.2.187 (Leclerc XLR v2, M1E3 Abrams, K-SAM Chunma, Crotale 4x4).
+- 2026-12-21 22:1x PST (America/Los_Angeles) — Canopy and window glass: shader copy, program check, glass map, film scale (FANative 0.3.9).
