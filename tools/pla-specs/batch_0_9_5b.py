@@ -1597,6 +1597,8 @@ import transport_seats_1220;print('TRANSPORT SEATS 1220',json.dumps(transport_se
 import hypersonic_burn_1220;print('HYPERSONIC BURN 1220',json.dumps(hypersonic_burn_1220.apply(t,g,ok,rec)))
 # Long-range SAM prices, 40N6 supply 250 -> 350 kg, Dark Eagle US voice (Lateralus 21 Dec 15:2x, thread 1580640410185764885). See lateralus/sam_prices_1221.py.
 import sam_prices_1221;print('SAM PRICES 1221',json.dumps(sam_prices_1221.apply(t,g,ok,rec)))
+# SAM prices, HQ-22 and HQ-9C missiles, radar guns 2 interceptions per burst (Lateralus 21 Dec 17:3x, thread 1572962048705429598). See lateralus/sam_prices_1221b.py.
+import sam_prices_1221b;print('SAM PRICES 1221B',json.dumps(sam_prices_1221b.apply(t,g,ok,rec)))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
