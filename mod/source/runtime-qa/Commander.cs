@@ -3,16 +3,12 @@
 // Plan: work/ai-brain-1217/PROPOSAL.md; the game calls it uses were checked offline in Phase 0 (work/ai-brain-1217/PHASE0.md).
 // Runs only on the PC that hosted the Player vs. AI lobby, only in a match on a "vs AI" twin map, and only for the bots the host kept in the
 // lobby (VsAiLobby.LaunchBots). No Harmony patches: it reads the game state and calls the game's own event-bus delegates.
-// v1 (ground war):
-// - Deck: each bot gets a deck of its faction: two random specializations of that country, every card of both (DataBaseService), the cards
-//   the game's own shop would show. Alpha bots take the host's country, Bravo bots the opposing one (US <-> Russia, China -> US).
-// - Buying (every 3 s): a target mix by role (armour, IFV/APC, infantry, anti-tank, anti-air, artillery, recon) and the next buy fills the role
-//   furthest under its share; infantry rides a transport of the same deck. Money: the bot's own (GetMoney / AddMoney), as a player's.
-// - Orders (every 6 s): units are grouped into task forces as they are bought; each task force takes the best zone it does not own
-//   (CaptureObjective, fast pathing, aggressive radius), weighted by zone value and distance from its spawn, with a guard left on owned zones
-//   that enemies come near (the engine's detected-enemy groups). Artillery and AA move behind the front task force.
-// - Logs: install state, the first buys / orders of each bot, the first error of each kind, one summary line per bot per minute.
-// Not yet in v1: aircraft and helicopters, withdrawal and refunds, smoke, counter-battery, adapting the mix to what the enemy fields.
+// Rebuilt 22 Dec 2026 (Lateralus: "Don't be afraid to tear up some or all of the foundations"). Parts:
+// - AiDeck.cs: a bot's deck and loadouts. AiBuy.cs: what it buys next, every buying rule. AiOps.cs: its battle group on the ground. None of them uses a
+//   game type, so tools/ai-sim tests them in seconds.
+// - This file: match setup, what the game says (units, riders, radars, fuel, supply, spotted enemies), spawning, supply, AA, artillery, aircraft, repair.
+// - CommanderGround.cs: the battle group's orders, detachments, the ai-track file of offline tests. CommanderWatch.cs: anti-tank and recon teams in buildings.
+// How to test a change: tools/ai-sim/README.md. No change is done before a tracked match shows it.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -115,7 +111,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -689,9 +685,18 @@ internal static partial class Commander
                 if (r.stat && !tf.Home) continue;   // a static radar waits for its move to finish (every support force moves first)
                 if (Time.unscaledTime - b.RadarAsk.GetValueOrDefault(u, -99f) < 20f) continue; b.RadarAsk[u] = Time.unscaledTime;   // one order every 20 s: ordered every second (217 times in the first tracked match) an HQ-9's radar never came on
                 if (r.stat)
-                {   // refused three times where it stands (tracked match 4: one Patriot asked for 9 min in one spot): park it somewhere else
-                    int no = b.RadarNo[u] = b.RadarNo.GetValueOrDefault(u) + 1; if (no > 2) { b.RadarNo[u] = 0; tf.Shift = new Vector3(rng.Next(-250, 250), 0f, rng.Next(-250, 250)); tf.Wiggle = 0f; tf.OrderedAt = -99f; tf.Home = false; S(b, "radar_moved"); continue; }
-                    Halt(u); S(b, "radar_halt");
+                {   // BaseMoveCommand.InitMovement switches a static radar off each time a move starts, and nothing else does (GameAssembly: callers of RadarAbilityComponent.
+                    // SwitchRadarState). The group move (MoveComplex) of our parking order starts again and again while the vehicle is not within 60 of its point, so a
+                    // SAM that could not quite get there never kept its radar (33-48 % of the time in tracked matches 1-8). First pass: that order is ended with one to
+                    // the spot it stands on; next pass: radar on. Still refused after two rounds: it parks somewhere else.
+                    int no = b.RadarNo[u] = b.RadarNo.GetValueOrDefault(u) + 1;
+                    if (no > 4) { b.RadarNo[u] = 0; tf.Shift = new Vector3(rng.Next(-250, 250), 0f, rng.Next(-250, 250)); tf.Wiggle = 0f; tf.OrderedAt = -99f; tf.Home = false; S(b, "radar_moved"); continue; }
+                    if (no % 2 == 1)
+                    {
+                        var here = PosOf(u); if (here != Vector3.zero) bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = here, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Defensive,
+                            TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 80f, LimitSpeed = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9131 });
+                        b.RadarAsk[u] = Time.unscaledTime - 14f; S(b, "radar_settle"); continue;   // the radar order follows in 6 s
+                    }
                 }
                 on.Add(u);
             }
@@ -1582,7 +1587,7 @@ internal static partial class Commander
                         }
                         else if (now - arrived > 420f) why = "7 min at the dump";
                     }
-                    else if (now - since > 300f) why = "did not reach the depot in 5 min";
+                    else if (now - since > 540f) why = "did not reach the depot in 9 min";   // 5 until 22 Dec: squads on foot need about 4-5 min for 1,400, and turned round just before they got there
                 }
                 else if (hp >= 0.9f * max) why = "repaired";
                 else if (now - since > (inf ? 120f : 240f)) why = "timeout";
@@ -1814,7 +1819,7 @@ internal static partial class Commander
                     TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 200f, LimitSpeed = false, UnitList = Ints(part),
                     // SEAD groups: no ground radius (their anti-radar missiles fire by themselves, as vanilla A#AirSEAD 0:0:0), but the air radius when they carry
                     // air-to-air missiles (dev.21 test: a HARM + AMRAAM F-15 circled over Bravo while enemy fighters circled it, with radius 0 it never engaged)
-                    AggressiveRadius = new AggressiveRadiusData(part == strikers ? 8000 : 0, air ? 8000 : 0, air ? 8000 : 0), NodeID = -9103 });
+                    AggressiveRadius = new AggressiveRadiusData(part == strikers ? 6000 : 0, air ? 4000 : 0, air ? 4000 : 0), NodeID = -9103 });   // air 8,000 until 22 Dec: fighters chased across the map into the enemy's SAMs
             }
             Afterburner(bus, tf, !tf.AbOff);   // afterburner only while the tank is over half full
             if (airLogs++ < 10) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) -> patrol over the defended zone (engage radius: ground {(ground ? $"8000 for {strikers.Count} striker(s)" : "0")}, air {(air ? "8000" : "0")}{(tf.Units.Any(b.SeadPlanes.Contains) ? ", SEAD" : "")}{(tf.AbOff ? "" : ", afterburner")})");
@@ -2156,7 +2161,8 @@ internal static partial class Commander
                 if (r == Role.AA && radars.TryGetValue(u, out var rd))
                 {
                     if (b.RadarDry.Contains(u)) { S(b, "radar_dry"); if (!rd.on) S(b, "radar_dry_ok"); }
-                    else if (b.LrSam.Contains(u)) { S(b, "lrsam_radar"); if (rd.on) S(b, "lrsam_radar_ok"); }
+                    else if (b.LrSam.Contains(u) && b.Forces.Any(f => f.Kind == Role.AA && f.Home && f.Units.Contains(u))) { S(b, "lrsam_radar"); if (rd.on) S(b, "lrsam_radar_ok"); }
+                    else if (b.LrSam.Contains(u)) { }   // still driving to its spot
                     else { S(b, "aa_radar"); if (rd.on) S(b, "aa_radar_ok"); }
                 }
                 if (r == Role.Arty) { var p = P(u); if (p != Vector3.zero) { S(b, "arty"); if (!groups.Any(g => g.cost >= 60 && Flat(g.at, p) < 800f)) S(b, "arty_safe_ok"); } }

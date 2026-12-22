@@ -17,7 +17,8 @@ internal interface IAiDb { IEnumerable<AiUnit> Spec(int spec); IEnumerable<AiUni
 // Strike = the plane carries something to attack ground units with (bombs, rockets, missiles; not anti-radar missiles alone).
 internal sealed class AiCard
 {
-    public AiUnit U, T; public AiRole R; public int Cost, Swap, Spec, SeadCount, FinalRole; public bool StaticRadar, Sead, Strike, Cover, Ground, AirMix;
+    public AiUnit U, T; public AiRole R; public int Cost, Swap, Spec, SeadCount, FinalRole, Standoff;   // Standoff: guided ground missiles and bombs of a plane's loadout
+    public bool StaticRadar, Sead, Strike, Cover, Ground, AirMix;
     public float AtRange, SoftRange, SeadRange;   // squads: anti-tank and anti-infantry range; planes: anti-radar missile range (table units)
     public string Profile = "", Loadout = ""; public List<(int mod, int opt)> Items; public List<AiUnit> Rides;
     public int UnitId => Swap > 0 ? Swap : U.Id;
@@ -158,7 +159,7 @@ internal static class AiDeck
                 float Score(AiFacts.Opt o) => profile switch { "SEAD" => o.Sead, "anti-armour" => o.AntiArmour, "area" => o.Area, "air cover" => role == AiRole.Air ? o.AirLong * 100f + o.Air : o.Air, _ => 0f };
                 bool clean = role == AiRole.Air && profile is "SEAD" or "air cover";   // no ground ordnance in the free slots
                 var items = new List<(int, int)>(); int cost = u.OriginalCost > 0 ? u.OriginalCost : u.Cost; var names = new List<string>();
-                bool sead = false, ground = AiFacts.FixedGround(u.Id), any = false, changed = swap != null, airMix = false; int seadCount = 0, attack = 0; float seadRange = 0f;
+                bool sead = false, ground = AiFacts.FixedGround(u.Id), any = false, changed = swap != null, airMix = false; int seadCount = 0, attack = 0, standoff = 0; float seadRange = 0f;
                 if (swap != null) { items.Add((swapSlot.Mod, swap.Id)); cost += swap.Cost; names.Add(swap.Name); }
                 foreach (var sl in slots)
                 {
@@ -176,12 +177,12 @@ internal static class AiDeck
                     else if (!air && sl.Type == 5) pick = opts.OrderByDescending(o => o.Cost).First();                         // heaviest armour
                     else if (!air && sl.Type == 6) pick = opts.Where(o => o.Aps).OrderBy(o => o.Cost).FirstOrDefault() ?? def;  // APS when offered
                     if (pick != def) { changed = true; names.Add(pick.Name); } else if (sl.Type == 3) names.Add(pick.Name);
-                    items.Add((sl.Mod, pick.Id)); cost += pick.Cost; sead |= pick.Sead > 0; seadCount += pick.Sead; seadRange = Math.Max(seadRange, pick.SeadRange); ground |= pick.Ground > 0; airMix |= pick.AirLong > 0; attack += pick.Attack;
+                    items.Add((sl.Mod, pick.Id)); cost += pick.Cost; sead |= pick.Sead > 0; seadCount += pick.Sead; seadRange = Math.Max(seadRange, pick.SeadRange); ground |= pick.Ground > 0; airMix |= pick.AirLong > 0; attack += pick.Attack; standoff += pick.Standoff;
                 }
                 if (profile == "protected" ? !changed : !any) continue;
                 if (profile == "air cover" && role == AiRole.Air && !airMix) continue;
                 string key = string.Join(",", items.Select(i => i.Item2)); if (!seen.Add(key)) continue;
-                list.Add(new AiCard { U = u, R = role, Cost = cost, Items = items, Profile = profile, Loadout = string.Join(" + ", names), Sead = role == AiRole.Air && profile == "SEAD" && sead, SeadCount = profile == "SEAD" ? seadCount : 0, SeadRange = seadRange,
+                list.Add(new AiCard { U = u, R = role, Cost = cost, Items = items, Profile = profile, Loadout = string.Join(" + ", names), Sead = role == AiRole.Air && profile == "SEAD" && sead, SeadCount = profile == "SEAD" ? seadCount : 0, SeadRange = seadRange, Standoff = standoff,
                     Strike = role == AiRole.Air && (profile is "anti-armour" or "area" || attack > 0), Cover = air && profile == "air cover", Ground = ground, Swap = swap?.Replace ?? 0, AirMix = airMix });
             }
         // a SEAD or fighter loadout that cannot avoid ground ordnance stays a card, but counts as a ground-attack plane (Strike) for the buying rules

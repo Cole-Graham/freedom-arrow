@@ -19,8 +19,8 @@ namespace FreedomArrow;
 
 internal sealed class AiBuy
 {
-    internal const float NoArtillery = 300f, NoBombers = 180f, SupplyCapTime = 300f, SupplyCapKg = 3000f, SeadCapTime = 180f, SaveFor = 45f;
-    static readonly Dictionary<AiRole, float> Mix = new() { [AiRole.Armor] = .18f, [AiRole.Ifv] = .14f, [AiRole.Inf] = .11f, [AiRole.AT] = .17f, [AiRole.AA] = .09f, [AiRole.Arty] = .08f, [AiRole.Recon] = .08f, [AiRole.Heli] = .05f, [AiRole.Air] = .06f, [AiRole.AirAssault] = .04f };
+    internal const float NoArtillery = 300f, NoBombers = 180f, NoPlanesYet = 120f, SupplyCapTime = 300f, SupplyCapKg = 3000f, SeadCapTime = 180f, SaveFor = 45f;
+    static readonly Dictionary<AiRole, float> Mix = new() { [AiRole.Armor] = .18f, [AiRole.Ifv] = .11f, [AiRole.Inf] = .11f, [AiRole.AT] = .20f, [AiRole.AA] = .09f, [AiRole.Arty] = .08f, [AiRole.Recon] = .08f, [AiRole.Heli] = .05f, [AiRole.Air] = .06f, [AiRole.AirAssault] = .04f };
     // what the bot has and knows now. Age: seconds of battle (deployment not counted). Value: points alive per role. Enemies: enemy ground groups it knows.
     internal struct In
     {
@@ -38,6 +38,7 @@ internal sealed class AiBuy
     bool SeadOk(In i) => i.Age >= SeadCapTime || EarlySeads == 0;
     internal bool Allowed(AiCard c, In i)
     {
+        if (c.R == AiRole.Air && i.Age < NoPlanesYet) return false;   // the opening points go to the ground (each bot had a 260-280 point SEAD plane at 0:33)
         if (i.NoPlanes && c.R == AiRole.Air && !(c.Sead && coverFor != null)) return false;   // tracked match 6: 5,440 points of planes lost one after another to the same SAMs for 2,600 killed
         if (c.R == AiRole.Arty && i.Age < NoArtillery && !(c.Mortar && EarlyMortars == 0)) return false;
         if (c.Strike && (i.Age < NoBombers || i.Enemies == 0)) return false;
@@ -132,6 +133,7 @@ internal sealed class AiBuy
         {
             var s = Sead(i); int cover = i.Seads > 0 ? 0 : s?.Cost ?? 9999;
             var st = s == null ? new List<AiCard>() : cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && Allowed(c, i) && c.Cost + cover <= max).ToList();
+            var far = st.Where(c => c.Standoff > 0).ToList(); if (far.Count > 0) st = far;   // guided missiles or bombs before rocket planes, which must fly over the target
             var fit = st.Where(c => c.Profile == (Armoured(i) ? "anti-armour" : "area")).ToList(); if (fit.Count > 0) st = fit;
             if (st.Count > 0) { int cheap = st.Min(c => c.Cost); return Make(Pick(st.Where(c => c.Cost <= cheap + 60)), $"strike on an enemy group worth {i.BigTarget}"); }
         }

@@ -21,36 +21,50 @@ internal static partial class Commander
     static int groupLogs, raidLogs;
     // A detachment (Lateralus 22 Dec 2026: "it looks like neither side tried to contest Delta?"): one loaded transport and its squads take a zone the team does not
     // hold, that no group is going for and where no enemy worth 100 or more is known. The squads stay there; the vehicle goes back to the group.
-    internal sealed class Raid { public int Zone, Car; public List<int> Men = new(); public float At, OrderedAt = -99f; }
+    // A zone where one failed is left alone by the whole team for 4 min per failure (tracked match 9: seven lone squads went to Golf one after another and died to the
+    // same defenders), and an enemy-held zone gets a tank or IFV with it.
+    static readonly Dictionary<(int team, int zone), (int n, float at)> raidFails = new();
+    internal sealed class Raid { public int Zone, Car, Escort; public List<int> Men = new(); public float At, OrderedAt = -99f; }
     static void Raids(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, Dictionary<int, List<int>> riders, float now)
     {
         var r = b.Raid;
         if (r != null)
         {
             var z = zones.FirstOrDefault(q => q != null && q.Data != null && q.Data.UID == r.Zone); r.Men.RemoveAll(u => !b.Units.ContainsKey(u) || b.Retreating.ContainsKey(u)); bool car = b.Units.ContainsKey(r.Car) && !b.Retreating.ContainsKey(r.Car);
-            bool ours = z != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid; float enemy = z == null ? 0f : AiOps.EnemyAt(Known(b, now), z.transform.position.x, z.transform.position.z, 900f), mine = r.Men.Sum(u => b.Value.GetValueOrDefault(u)) + b.Value.GetValueOrDefault(r.Car);
+            bool ours = z != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid; float enemy = z == null ? 0f : AiOps.EnemyAt(Known(b, now), z.transform.position.x, z.transform.position.z, 900f), mine = r.Men.Sum(u => b.Value.GetValueOrDefault(u)) + b.Value.GetValueOrDefault(r.Car) + b.Value.GetValueOrDefault(r.Escort);
             string end = z == null ? "zone gone" : r.Men.Count == 0 ? "squads lost" : ours && r.Men.All(u => !Aboard(u)) ? "taken" : enemy > 2f * mine ? "too strong" : now - r.At > 300f ? "5 min" : null;
             if (end != null)
             {
-                b.Raid = null; b.RaidAt = now; foreach (var u in r.Men) if (!Aboard(u)) b.Garrison[u] = now;
+                if (end is "squads lost" or "too strong") { var k = (b.TeamUid, r.Zone); raidFails[k] = (raidFails.GetValueOrDefault(k).n + 1, now); }
+                b.Raid = null; b.RaidAt = end == "taken" ? now : now + 120f;   // a failed one: not again for almost 3 min foreach (var u in r.Men) if (!Aboard(u)) b.Garrison[u] = now;
                 S(b, end == "taken" ? "raid_taken" : "raid_failed"); if (raidLogs++ < 60) Log($"bot {b.Uid} detachment t={now - b.BattleAt:0}: {(z == null ? "?" : z.Data.HUDText)} {end}, {r.Men.Count} squad(s) stay"); return;
             }
             if (now - r.OrderedAt < 45f && r.Men.Any(Aboard)) return; r.OrderedAt = now;
             if (car && r.Men.Any(Aboard)) Ride(bus, b, new List<int> { r.Car }, z.transform.position, 220f, r.Men);
             foreach (var u in r.Men) { Note(b, u, "Detachment"); if (!Aboard(u)) CoverRoute(bus, b, u, r.Zone, z.transform.position, now); }
+            if (r.Escort != 0 && b.Units.ContainsKey(r.Escort) && !b.Retreating.ContainsKey(r.Escort))
+            {   // the escort goes in with them
+                Note(b, r.Escort, "Detachment"); bus.Commands.CaptureObjective.Invoke(new CaptureZoneData { ObjectiveZoneUID = r.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, UnitList = Ints(new List<int> { r.Escort }), AggressiveRadius = new AggressiveRadiusData(300, 300, 0) });
+            }
             Note(b, r.Car, "Detachment"); return;
         }
         if (now - b.BattleAt < 200f || now - b.RaidAt < 45f || b.Group.Value < 500f || riders.Count == 0) return;
-        var es = Known(b, now); int bestCar = 0; ObjectiveZoneScript bestZone = null; float best = 4500f;
+        var es = Known(b, now); int bestCar = 0; ObjectiveZoneScript bestZone = null; float best = 6000f;
         foreach (var z in zones)
         {
             if (z == null || z.Data == null || (z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid)) continue; int id = z.Data.UID; var p = z.transform.position;
             if (bots.Any(o => o.TeamUid == b.TeamUid && (o.Group.Zone == id || o.Raid?.Zone == id || o.Cappers.ContainsKey(id))) || AiOps.EnemyAt(es, p.x, p.z, 900f) >= 100f || (z.CapturedBy != null && EnemyIn(b, z))) continue;
-            foreach (var c in riders.Keys) { if (b.Group.Wave.Contains(c) || b.Retreating.ContainsKey(c)) continue; float d = Flat(PosOf(c), p) - (z.CapturedBy == null ? 500f : 0f); if (d < best) { best = d; bestCar = c; bestZone = z; } }
+            if (raidFails.TryGetValue((b.TeamUid, id), out var rf) && now - rf.at < 240f * rf.n) continue;
+            foreach (var c in riders.Keys) { if (b.Group.Wave.Contains(c) || b.Retreating.ContainsKey(c)) continue; float d = Flat(PosOf(c), p) - (z.CapturedBy == null ? 500f : 0f) - 250f * ZoneValue(z); if (d < best) { best = d; bestCar = c; bestZone = z; } }
         }
         if (bestCar == 0) return;
-        b.Raid = new Raid { Zone = bestZone.Data.UID, Car = bestCar, Men = new List<int>(riders[bestCar]), At = now }; S(b, "raid_started");
-        if (raidLogs++ < 60) Log($"bot {b.Uid} detachment t={now - b.BattleAt:0}: transport {bestCar} with {riders[bestCar].Count} squad(s) goes for {bestZone.Data.HUDText}, {best:0} away, no enemy known there");
+        int escort = 0; if (bestZone.CapturedBy != null)
+        {   // held by the enemy: a tank or IFV of the group that is not in the wave and within 1,500 goes along; without one the detachment waits
+            float ed = 1500f; var cp = PosOf(bestCar); foreach (var kv in b.Units) if (kv.Value is Role.Armor or Role.Ifv && kv.Key != bestCar && !riders.ContainsKey(kv.Key) && !b.Group.Wave.Contains(kv.Key) && !b.Retreating.ContainsKey(kv.Key) && !b.Cappers.Values.Any(c => c.u == kv.Key) && !b.Watch.Values.Any(w => w.Car == kv.Key)) { float d = Flat(PosOf(kv.Key), cp); if (d < ed) { ed = d; escort = kv.Key; } }
+            if (escort == 0) return;
+        }
+        b.Raid = new Raid { Zone = bestZone.Data.UID, Car = bestCar, Escort = escort, Men = new List<int>(riders[bestCar]), At = now }; S(b, "raid_started");
+        if (raidLogs++ < 60) Log($"bot {b.Uid} detachment t={now - b.BattleAt:0}: transport {bestCar} with {riders[bestCar].Count} squad(s){(escort != 0 ? $" and {b.Units[escort]} {escort}" : "")} goes for {bestZone.Data.HUDText}, no enemy known there");
         Raids(bus, b, zones, riders, now);
     }
     static Vector3 PosOf(int u)
@@ -72,7 +86,7 @@ internal static partial class Commander
         var mine = all.Where(u => !b.Retreating.ContainsKey(u) && !b.Pickup.ContainsKey(u) && !b.Pickup.Values.Any(v => v.t == u)).ToList();
         foreach (var u in mine) if (aboard.TryGetValue(u, out int c) && c != 0 && b.Units.ContainsKey(c)) { if (!riders.TryGetValue(c, out var l)) riders[c] = l = new(); l.Add(u); }
         Raids(bus, b, zones, riders, now);
-        if (b.Raid != null) { var r = b.Raid; mine.RemoveAll(u => u == r.Car || r.Men.Contains(u)); }
+        if (b.Raid != null) { var r = b.Raid; mine.RemoveAll(u => u == r.Car || u == r.Escort || r.Men.Contains(u)); }
         // squads left behind on foot hold the nearest zone of ours; they come back when the group fights within 900 of them
         foreach (var u in b.Garrison.Keys.ToList()) if (!b.Units.ContainsKey(u) || Aboard(u) || (now - b.Garrison[u] > 30f && Near(zones, g.Zone, PosOf(u)))) b.Garrison.Remove(u);
         mine.RemoveAll(u => b.Garrison.ContainsKey(u) || b.Watch.ContainsKey(u) || b.Watch.Values.Any(w => w.Car == u));
@@ -129,20 +143,22 @@ internal static partial class Commander
         var asl = Of(OpsKind.Assault); var hold = Of(OpsKind.Hold);
         if (asl.Count > 0)
         {
-            bool armour = asl.Any(u => b.Units[u] is Role.Armor); var tanksAt = Groups(b).Where(x => x.armour && Flat(x.at, goal) < 1500f).OrderBy(x => Flat(x.at, goal)).Select(x => x.at).ToList();
-            var fight = asl.Where(u => !b.Infantry.Contains(u) && !riders.ContainsKey(u)).ToList(); var stand = fight.Where(u => b.Units[u] is Role.AT or Role.Recon).ToList(); fight.RemoveAll(stand.Contains);
+            // armour in the whole wave, not only among the units ordered in this pass
+            bool armour = g.Wave.Any(u => b.Units.TryGetValue(u, out var wr) && wr == Role.Armor); var tanksAt = Groups(b).Where(x => x.armour && Flat(x.at, goal) < 1500f).OrderBy(x => Flat(x.at, goal)).Select(x => x.at).ToList();
+            var fight = asl.Where(u => !b.Infantry.Contains(u) && !riders.ContainsKey(u)).ToList(); var stand = fight.Where(u => b.Units[u] is Role.AT or Role.Recon || (armour && b.Units[u] == Role.Ifv)).ToList();   // IFVs behind the tanks (tracked match 7: 960 points killed for 1,840 lost)
+            fight.RemoveAll(stand.Contains);
             if (fight.Count > 0) bus.Commands.CaptureObjective.Invoke(new CaptureZoneData { ObjectiveZoneUID = g.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, UnitList = Ints(fight), AggressiveRadius = new AggressiveRadiusData(400, 400, 0) });
             // missile and recon vehicles support from cover 350 short of the zone, they do not lead
             foreach (var u in stand) { var q = goal + (muster - goal).normalized * 350f + new Vector3(rng.Next(-150, 150), 0, rng.Next(-150, 150)); Drive(bus, new List<int> { u }, riders, FindCover(q, 100f, new HashSet<long>(), out var s, out _, true, forestFirst: true) ? s : q, 20f, -9122); }
             var car = asl.Where(u => riders.ContainsKey(u)).ToList();
             if (car.Count > 0 && armour && now - g.LaunchedAt < 5f && fight.Count > 0) { foreach (var u in car) g.Last.Remove(u); }   // given again on the next pass, so the tanks are in front
             else if (car.Count > 0) Ride(bus, b, car, goal + (muster - goal).normalized * 60f + new Vector3(rng.Next(-60, 60), 0, rng.Next(-60, 60)), zone.CapturedBy != null && zone.CapturedBy.UID != b.TeamUid ? AtDropRange : DropRange, RidersOf(car, riders));
-            foreach (var u in asl.Where(b.Infantry.Contains)) { if (Reboard(bus, b, u, at, muster, now)) { g.Wave.Add(b.HomeT[u]); continue; } if (Flat(at[u], goal) > 1200f) { StayBehind(bus, b, u, at[u], zones, now); continue; } if (b.Units[u] == Role.AT && tanksAt.Count > 0) AtCover(bus, b, u, tanksAt[0]); else CoverRoute(bus, b, u, g.Zone, goal, now); }
+            foreach (var u in asl.Where(b.Infantry.Contains)) { if (Reboard(bus, b, u, at, muster, now)) { g.Wave.Add(b.HomeT[u]); continue; } if (Flat(at[u], goal) > 1200f) { StayBehind(bus, b, u, at[u], zones, now); continue; } if (b.Units[u] == Role.AT && (tanksAt.Count > 0 || AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) >= 450f)) AtCover(bus, b, u, tanksAt.Count > 0 ? tanksAt[0] : Facing(b, goal, now)); else CoverRoute(bus, b, u, g.Zone, goal, now); }
         }
         if (hold.Count > 0)
         {   // hold: vehicles in cover on our side of the zone, squads in the zone's cover (get out if aboard)
             var car = hold.Where(u => riders.ContainsKey(u)).ToList(); if (car.Count > 0) Ride(bus, b, car, goal, DropRange, RidersOf(car, riders));
-            foreach (var u in hold.Where(b.Infantry.Contains)) CoverRoute(bus, b, u, g.Zone, goal, now);
+            foreach (var u in hold.Where(b.Infantry.Contains)) { if (b.Units[u] == Role.AT && AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) >= 450f) AtCover(bus, b, u, Facing(b, goal, now)); else CoverRoute(bus, b, u, g.Zone, goal, now); }
             foreach (var u in hold.Where(u => !b.Infantry.Contains(u) && !riders.ContainsKey(u))) { var q = goal + (b.Spawn - goal).normalized * 60f + new Vector3(rng.Next(-160, 160), 0, rng.Next(-160, 160)); Drive(bus, new List<int> { u }, riders, FindCover(q, 80f, new HashSet<long>(), out var s, out _, true, forestFirst: true) ? s : q, 20f, -9123); }
         }
         // empty transports wait at the muster point (until 22 Dec they drove into the zone with the tanks: 38 transports lost in the first tracked match)
@@ -163,14 +179,6 @@ internal static partial class Commander
         if (units.Count == 0) return; foreach (var b in bots) foreach (var u in units) b.DropAt.Remove(u);
         bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded,
             ErrorRadius = spread, LimitSpeed = false, UnitList = Ints(units), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = node });
-    }
-    // stops a unit: drops every order it still has. A parked SAM that cannot reach the exact spot keeps its move order, and the game refuses a static radar to
-    // a unit with one (tracked match 3: three SAMs stood still for minutes, the radar was asked for every 20 s and never came on)
-    static void Halt(int u)
-    {
-        if (resupplyBroken || !entByUid.TryGetValue(u, out var e) || !e.IsAlive || !e.Has<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>()) return;
-        try { var cc = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>(e); if (cc == null) return; var cur = cc._currentCommand; if (cur != null) cur.Cancel(ref e, false, true); cc.Commands.Clear(); cc._currentCommand = null; }
-        catch (Exception x) { Err("halt", x); }
     }
     static bool Reverse(int u, Vector3 to)
     {
@@ -211,7 +219,7 @@ internal static partial class Commander
                 foreach (var kv in b.Units)
                 {
                     int u = kv.Key; var p = PosOf(u); int h = entByUid.TryGetValue(u, out var e) ? e.GetHashCode() : 0;
-                    string f = Aboard(u) ? "aboard" : radars.TryGetValue(u, out var rd) ? (rd.on ? "radar on" : rd.asked ? "radar asked" : b.RadarDry.Contains(u) ? "radar off dry" : "radar off") : garrisoned.Contains(u) && !g.Wave.Contains(u) ? "building" : b.Retreating.ContainsKey(u) ? "repair" : b.Raid != null && (b.Raid.Car == u || b.Raid.Men.Contains(u)) ? "detachment" : b.Watch.ContainsKey(u) ? (garrisoned.Contains(u) ? "watch in building" : "watch") : b.Garrison.ContainsKey(u) ? "garrison" : b.Cappers.Values.Any(c => c.u == u) ? "capper" : g.Wave.Contains(u) ? "wave" : "";
+                    string f = Aboard(u) ? "aboard" : radars.TryGetValue(u, out var rd) ? (rd.on ? "radar on" : rd.asked ? "radar asked" : b.RadarDry.Contains(u) ? "radar off dry" : "radar off") : garrisoned.Contains(u) && !g.Wave.Contains(u) ? "building" : b.Retreating.ContainsKey(u) ? "repair" : b.Raid != null && (b.Raid.Car == u || b.Raid.Escort == u || b.Raid.Men.Contains(u)) ? "detachment" : b.Watch.ContainsKey(u) ? (garrisoned.Contains(u) ? "watch in building" : "watch") : b.Garrison.ContainsKey(u) ? "garrison" : b.Cappers.Values.Any(c => c.u == u) ? "capper" : g.Wave.Contains(u) ? "wave" : "";
                     if (!first) sb.Append(','); first = false; sb.Append(string.Create(ic, $"[{u},{h},{unitIdOf.GetValueOrDefault(u)},\"{kv.Value}\",{p.x:0},{p.z:0},\"{f}\",\"{notes.GetValueOrDefault(u)}\"]"));
                 }
                 track.WriteLine(sb.Append("]}").ToString());

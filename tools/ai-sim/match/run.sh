@@ -4,6 +4,7 @@
 set -u; cd /home/sam/tars/work/ba-dev/replicas/codex; N=$1 MAP=$2 MIN=$3 COUNTRY=${4:-4} PC=${VENGEANCE:?set VENGEANCE=user@host} D=ba-aitest-1222; OUT=work/ai-sim-1222/runs/$N; mkdir -p $OUT
 L='$HOME/.local/share/Steam/steamapps/common/broken_arrow/MelonLoader/Latest.log'
 [ "$(ssh $PC 'pgrep -fc BrokenArrow.ex[e]')" = 0 ] || { echo "PC busy: a game is running"; exit 3; }
+SRC=work/ai-unload-1219/repo/mod/source/runtime-qa; [ -z "$(find $SRC -maxdepth 1 -name "*.cs" -newer /tmp/cmd1222/FreedomArrow.Runtime.dll)" ] || { echo "STAGE FAILED: the test DLL is older than the source (build failed or not built)"; exit 6; }
 bin/ba-pc keep >/dev/null 2>&1; ssh $PC "mkdir -p $D"; echo "{\"map\": \"$MAP\", \"deck\": \"\", \"minutes\": $MIN, \"country\": $COUNTRY}" > /tmp/autorun1222.json
 cp /tmp/skir1222/BALocalSkirmish.dll /tmp/skir1222/FABALocalSkirmish.dll 2>/dev/null; rsync -a /tmp/skir1222/FABALocalSkirmish.dll /tmp/cmd1222/FreedomArrow.Runtime.dll work/ai-sim-1222/ai.py $PC:$D/; rsync -a /tmp/autorun1222.json $PC:$D/autorun.json
 S=$(ssh $PC 'bash -s' <<'R' 2>&1
