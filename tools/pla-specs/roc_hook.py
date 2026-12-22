@@ -197,6 +197,10 @@ def apply(t,g,ok,rec,recheck,version):
             # Cheetah 105 autoloader reload 3-4 s (Osama 20 Dec 22:4x 'cheetah 105 autoloader reload is 3-4 seconds not 3 seconds'): tools/roc/osama_cheetah_reload_1220.py, last.
             _oc=importlib.util.spec_from_file_location('roc_osama_cheetah_reload_1220',ROC.with_name('osama_cheetah_reload_1220.py'));oc=importlib.util.module_from_spec(_oc);_oc.loader.exec_module(oc)
             print('ROC OSAMA CHEETAH RELOAD 1220',json.dumps(oc.apply(t,g,ok,rec),ensure_ascii=False))
+            # M41D weapon-package options all name a unit (ROCLT switch-back), Mobile AT Task Force 4 T91 + TOW-2A + 2 Mk19, CM-12 two T74
+            # (Tim Gery 21 Dec 18:1x #roc): tools/roc/tim_1221.py, last.
+            _t2=importlib.util.spec_from_file_location('roc_tim_1221',ROC.with_name('tim_1221.py'));t2=importlib.util.module_from_spec(_t2);_t2.loader.exec_module(t2)
+            print('ROC TIM 1221',json.dumps(t2.apply(t,g,ok,rec),ensure_ascii=False))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
