@@ -43,7 +43,8 @@ internal static unsafe class HypersonicIntercept
 {
     const string Log="FREEDOM_ARROW_HYPERSONIC_INTERCEPT";
     const int Df17=2010351,DarkEagle=2020150;
-    const float DefaultPathSpare=0f,DefaultCruiseSpare=0f,DefaultBallisticSpare=0f;   // the values of a release build
+    // Release values, Lateralus 21 Dec 2026 16:22 PST ("i want to use these values for release"). Also the defaults a dev build writes to a new file.
+    const float DefaultPathSpare=0.1f,DefaultCruiseSpare=0.13f,DefaultBallisticSpare=0.1f;
     const float MaxPathOffset=40f,LogEvery=0.25f;
     const string FileName="hypersonic-intercept.txt";
     const int MaxLines=3000;
