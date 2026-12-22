@@ -7,7 +7,7 @@ row (ReplaceUnitId), like the vanilla Buk-M2 -> Buk-M3 option: the row is IsUnit
 M41D + option (swap-row rule, audit_swap_prices.py). Its stand-in is the vanilla M1A1 HC (US_M1A1HC), whose prefab has the main gun + coax
 (turret 111), the commander's M2 (112) and the loader's M240 (113); the M41D's M551 stand-in has no loader's mount. Own copies of 111/112/113
 carry the CM-11's M68E1 105 mm (2900040, reload 3.5-5 s) in place of the M256. Armour = M41D + the CM-11 ERA front step (KE +100, HEAT +400,
-draft; Tim did not change it). Optics Very Good (26). Own mobility copy of the M41D's: road 80, reverse 40, cross-country 55 kept.
+draft; Tim did not change it). Optics Good (1, the M41D's own row; Tim Gery 21 Dec 18:2x #roc: "its ROCLT is 'Good'", was Very Good 26). Own mobility copy of the M41D's: road 80, reverse 40, cross-country 55 kept.
 Abilities are the M41D's. Until a ROCLT model exists, the game shows the stand-in (an M1A1 HC). Runs last inside g.scope('roc')."""
 NAME, HUD, CARD, OPT = 'ROC ROCLT', 'ROCLT', 'ROC M41D', 40
 TURRETS = (111, 112, 113)   # M1A1 HC main (M256 + coax M240), commander M2 (parent 111), loader M240 (parent 111)
@@ -15,7 +15,7 @@ M256, M68E1 = 42, 2900040
 ROUNDS = {'M900A1 APFSDS': 16, 'M393A1 HESH': 20}
 ARMOR = {'KinArmorFront': 180, 'HeatArmorFront': 480}
 MOBILITY = {'MaxSpeedRoad': 80.0, 'MaxSpeedReverse': 40.0}
-SENSOR = 26   # Very Good Optics, as the M41D Fire Control and Optics Upgrade
+SENSOR = 1    # Good Optics, as the M41D default (Tim Gery 21 Dec 18:2x; was 26 Very Good, his 11 Dec value)
 
 
 def apply(t, g, ok, rec):
