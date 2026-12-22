@@ -122,3 +122,4 @@
 - 2026-12-19 23:02 PST (America/Los_Angeles) — 14 changed ROC models rebuilt into native set 0.2.182 (USRU); packed copies pinned.
 - 2026-12-21 03:4x PST (America/Los_Angeles) — Four new-model dev copies built into native set 0.2.187 (Leclerc XLR v2, M1E3 Abrams, K-SAM Chunma, Crotale 4x4).
 - 2026-12-21 22:1x PST (America/Los_Angeles) — Canopy and window glass: shader copy, program check, glass map, film scale (FANative 0.3.9).
+- 2026-12-21 22:4x PST (America/Los_Angeles) — Native set 0.2.188: canopy glass on every plane and helicopter, J-20 and J-20S canopies, German Arsenal textures; 157 battle bundles packed and pinned again.
