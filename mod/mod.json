@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.15-dev.34",
+  "version": "0.9.15-rc.1",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.15-dev.34: 0.9.15-dev.33 with vanilla canopy glass on every added plane and helicopter, the J-20 and J-20S canopies fixed, the KF41, KF51, Gepard and HX77 textures of the seller, an Object 195 icon, a VN-3 card picture and ROC changes; ROC and dev-only units (dev only). Needs Freedom Arrow — Models and Music 0.2.188.",
+  "description": "Freedom Arrow 0.9.15-rc.1: release candidate of 0.9.15. New AI for Player vs. AI lobbies, the vanilla AI on every Skirmish map, Broken Arrow 1.5.0.2 compatibility and every 0.9.15 change since 0.9.14b. Needs Freedom Arrow — Models and Music 0.2.189.",
   "repo": "Cole-Graham/freedom-arrow"
 }
