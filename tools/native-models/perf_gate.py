@@ -53,10 +53,11 @@ def check(name, m, budget, packed_ok):
     if not packed_ok: bad('packed', "not the packed copy pinned in pack_inputs.json - run native_pack.py and update the pins")
     return out
 
-def gate(files):
+def gate(files, release=False):
     """files: {name: bytes or a function returning bytes} of native battle .bundle files in the build. Returns (problems, report)."""
     budget = json.loads((HERE / 'perf_budget.json').read_text())
     pins = json.loads((HERE / 'pack_inputs.json').read_text())
+    if release: pins.update(json.loads((HERE / 'pack_inputs_release.json').read_text()))   # release sets: own packed copies, see native_pack.package_delta
     problems, report = [], {}
     for name, blob in sorted(files.items()):
         if 'armory' in name.rsplit('/', 1)[-1]: continue   # Armory-only models are never in a battle
@@ -70,10 +71,12 @@ def gate(files):
     return problems, report
 
 if __name__ == '__main__':
-    # python perf_gate.py <game or package root>   (reads UserData/FreedomArrow/Native/*/*.bundle)
+    # python perf_gate.py <game or package root> [report.json] [--release]   (reads UserData/FreedomArrow/Native/*/*.bundle)
+    release = '--release' in sys.argv
+    if release: sys.argv.remove('--release')
     root = Path(sys.argv[1])
     files = {str(p.relative_to(root)): p.read_bytes for p in sorted(root.glob('UserData/FreedomArrow/Native/*/*.bundle'))}
-    problems, report = gate(files)
+    problems, report = gate(files, release)
     if len(sys.argv) > 2: Path(sys.argv[2]).write_text(json.dumps(report, indent=1))
     print(f'checked {len(report)} model bundles, {len(problems)} problem(s)')
     for p in problems: print('  ' + p)

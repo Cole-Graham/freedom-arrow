@@ -10,7 +10,7 @@ The checker is `tools/native-models/perf_gate.py`. The limits and exemptions are
 - **Far level.** The last detail level has at most 2 pieces. `native_pack.py` adds a one-piece far level for every model.
 - **Pieces per detail level.** At most 35 separate pieces on each of levels 0, 1 and 2. The 0.9.14 ZBD-05 had 43, and 121 before the detail-level fix. Fix: merge parts in the model, or run `native_pack.py`.
 - **Animated parts.** At most 60 wheel, door and gun pivots per model (FAA parts). Unit Animation Pivots moves each one every frame while the unit is on a near detail level.
-- **Packed.** The bundle in the build must be the packed copy pinned in `pack_inputs.json`. A new or changed model that did not go through `native_pack.py` fails.
+- **Packed.** The bundle in the build must be the packed copy pinned in `pack_inputs.json`. A new or changed model that did not go through `native_pack.py` fails. A release or RC build also reads `pack_inputs_release.json`: units whose release bundle differs from the dev one.
 
 Armory-only models (`*armory*`) are not checked: they are never in a battle.
 
