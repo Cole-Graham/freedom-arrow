@@ -32,7 +32,7 @@ internal static partial class Commander
     static AiGeneral llm; static string llmSide = "", llmMatch = ""; static float llmAt; static int llmErrors; static HttpClient llmHttp; static bool llmOfficer;
     static void GeneralReset(string flag)
     {
-        llm = null; readyDone = false; llmErrors = 0; llmAt = 0f; var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = offlineTest && m.Success ? m.Groups[1].Value : ""; llmOfficer = (flag ?? "").Contains("officer");
+        llm = null; readyDone = false; autoReady = (flag ?? "").Contains("ready"); llmErrors = 0; llmAt = 0f; var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = offlineTest && m.Success ? m.Groups[1].Value : ""; llmOfficer = (flag ?? "").Contains("officer");
         if (llmSide == "") return; llmMatch = "game-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"); llmHttp ??= new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
         var http = llmHttp; string match = llmMatch;
         llm = new AiGeneral(async (level, state) =>
@@ -42,13 +42,13 @@ internal static partial class Commander
         }, s => MelonLoader.MelonLogger.Msg("FA_GENERAL " + s), llmOfficer);
         MelonLoader.MelonLogger.Msg($"FA_GENERAL on for {llmSide} (offline test), {(llmOfficer ? "general and officer" : "general only")}, match {llmMatch}");
     }
-    // Ready check (Osama 22 Dec 2026: "just add a ready check to skip deployment phase"): in a watched test match (LocalSkirmish autorun file) the deployment
+    // Ready check (Osama 22 Dec 2026: "just add a ready check to skip deployment phase"): in a watched test match (flag file with "ready") the deployment
     // ends as soon as the general has sent its opening orders, as the online READY button does it (DeployReady.cs: the session's pause is released; the script's
     // own unpause at 3:00 then does nothing). Offline LLM tests only.
-    static bool readyDone;
+    static bool readyDone, autoReady;
     static void ReadyCheck(GameSessionContext session)
     {
-        if (readyDone || llm == null || !offlineTest || !llm.Ready || !System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "LocalSkirmish-autorun.json"))) return;
+        if (readyDone || llm == null || !offlineTest || !llm.Ready || !autoReady) return;
         readyDone = true; Log("ready check: the general has its opening plan, deployment ends now"); session.IsPaused = false;
     }
     // age below 0: the deployment pause
