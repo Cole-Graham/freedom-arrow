@@ -111,7 +111,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); press.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); press.Clear(); helos.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -452,7 +452,7 @@ internal static partial class Commander
     // VisibleTo, the game's own spotting, no cheating), for 30 s after it was last seen. Units within 300 of each other form a group. Pilots and crews
     // cost 0 and are left out. The engine's groups are used only when the spotting state cannot be read.
     internal sealed class Seen { public Vector3 At, Vel; public float T; public int Cost, Role, Uid, Type; }
-    static readonly Dictionary<string, Dictionary<long, Seen>> seen = new(); static readonly Dictionary<long, (string side, int cost, int role, int type)> unitInfo = new();
+    static readonly Dictionary<string, Dictionary<long, Seen>> helos = new(); static readonly Dictionary<string, Dictionary<long, Seen>> seen = new(); static readonly Dictionary<long, (string side, int cost, int role, int type)> unitInfo = new();
     static readonly Dictionary<string, List<(Vector3 at, int cost, bool armour, int best)>> pictures = new(); static float pictureAt; static bool pictureBroken; static int pictureLogs;
     static void Picture(float now)
     {
@@ -463,16 +463,19 @@ internal static partial class Commander
             for (int i = 0; i < n; i++)
             {
                 var e = list[i]; if (!e.IsAlive) continue; long k = System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e);
-                var u = Info(e, k); if (u.cost <= 0 || u.type is not (2 or 4) || u.side == "") continue; ground++;
+                var u = Info(e, k); if (u.cost <= 0 || u.type is not (2 or 4 or 8) || u.side == "") continue; if (u.type != 8) ground++;
                 if (!e.Has<Il2CppBrokenArrow.Client.Ecs.FogOfWar.Components.FogOfWarComponent>()) continue;
                 var to = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.FogOfWar.Components.FogOfWarComponent>(e).VisibleTo; if (to == null || to.Count == 0) continue;
                 string by = ""; foreach (var o in to) { var oe = o; if (!oe.IsAlive) continue; var oi = Info(oe, System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref oe)); if (oi.side != "" && oi.side != u.side) { by = oi.side; break; } }
-                if (by == "") continue; spotted++;
+                if (by == "") continue;
+                if (u.type == 8) { if (!helos.TryGetValue(by, out var hd)) helos[by] = hd = new(); hd[k] = new Seen { At = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"), T = now, Cost = u.cost, Role = u.role, Type = 8 }; continue; }   // helicopters apart: only the LLM's team reads them
+                spotted++;
                 if (!seen.TryGetValue(by, out var d)) seen[by] = d = new();
                 var pos = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"); var vel = d.TryGetValue(k, out var was) && now - was.T is > 0.5f and < 7f ? (pos - was.At) / (now - was.T) * 0.6f + was.Vel * 0.4f : Vector3.zero;
                 d[k] = new Seen { At = pos, Vel = vel, T = now, Cost = u.cost, Role = u.role, Uid = uidByEnt.GetValueOrDefault(k), Type = u.type };
             }
             var alive = new HashSet<long>(); for (int i = 0; i < n; i++) { var e = list[i]; if (e.IsAlive) alive.Add(System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e)); }
+            foreach (var hd in helos.Values) foreach (var k in hd.Where(x => now - x.Value.T > 20f || !alive.Contains(x.Key)).Select(x => x.Key).ToList()) hd.Remove(k);
             foreach (var (side, d) in seen)
             {
                 foreach (var k in d.Where(x => now - x.Value.T > 75f || !alive.Contains(x.Key)).Select(x => x.Key).ToList()) d.Remove(k);
