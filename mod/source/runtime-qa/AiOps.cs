@@ -27,6 +27,9 @@ internal sealed class BattleGroup
     public int Bot, Zone = -1; public float ZoneSince, MusterX, MusterZ, LaunchedAt = -999f, WaitSince = -1f, QuietSince = -1f, Peak, Ready, Value; public string State = "", Why = "";
     public readonly HashSet<int> Wave = new(); public readonly Dictionary<int, float> Avoid = new(); public float WaveX, WaveZ, WaveValue; public int Launches, FallBacks; public bool Committed, Promised; public float Support;
     internal readonly Dictionary<int, (OpsKind kind, int zone, float at)> Last = new();
+    // Plus: a group of the team an LLM leads (Osama 22 Dec 2026: "we are not touching the non-llm AI we already have right?"). Every new rule of the LLM branch asks
+    // for it, here and in AiBuy and the Commander; without it the bots play as in 0.9.16-dev.1
+    internal bool Plus;
     // units left on a zone of ours when the group went on to another one (unit -> zone)
     internal readonly Dictionary<int, int> Post = new(); public int Camp = -1;   // Camp: the zone of ours the group gathers on, -1 = a point in the country
     internal OpsCommand Command;   // from the LLM general or officer (AiGeneral.cs); null in every normal match
@@ -66,7 +69,7 @@ internal static class AiOps
             if (ours && z.Home) s += 2f;                                  // a breakthrough: the nearest groups come back
             // the middle first; and a middle zone of ours in danger is reinforced before another one is taken (Osama 22 Dec 2026: "center points or contested
             // points should be reinforced since they're important"; until then holding it counted 2 and taking it 2.5)
-            if (z.Middle) s += ours ? 3.5f : 2.5f;
+            if (z.Middle && (!ours || g.Plus)) s += ours ? 3.5f : 2.5f;
             if (!ours && z.Far)
             {   // no push past the middle while the zones beside it are lost or in danger, and never with everybody
                 s -= 1.5f * zones.Count(y => y.Middle && y.Id != z.Id && (y.Owner == -1 || y.EnemyIn) && D(y.X, y.Z, z.X, z.Z) < 2500f);
@@ -101,7 +104,7 @@ internal static class AiOps
     // 36 % for the version before it against itself, a sixth 27 %, one unit about even).
     static void LeavePost(BattleGroup g, OpsZone z, List<OpsUnit> units, List<OpsZone> zones, List<BattleGroup> mates)
     {
-        if (z == null || !z.Middle || !Front(z, zones) || mates.Any(m => m.Zone == z.Id || m.Post.ContainsValue(z.Id))) return;
+        if (!g.Plus || z == null || !z.Middle || !Front(z, zones) || mates.Any(m => m.Zone == z.Id || m.Post.ContainsValue(z.Id))) return;
         var u = units.Where(u => !u.Busy && D(u.X, u.Z, z.X, z.Z) < 600f).OrderBy(u => u.Foot ? 0 : 1).ThenBy(u => u.Value).FirstOrDefault(); if (u != null) g.Post[u.Id] = z.Id;
     }
 
@@ -161,7 +164,7 @@ internal static class AiOps
         if ((g.MusterX == 0f && g.MusterZ == 0f) || (wave.Count == 0 && EnemyAt(es, g.MusterX, g.MusterZ, 500f) >= Math.Max(100f, g.Camp >= 0 ? 0.8f * g.Ready : 0f) && D(g.MusterX, g.MusterZ, sx, sz) > 500f))
         {
             // a zone of ours 600-1,900 from the objective, not further from the group than the objective itself, is where it gathers: it holds the front while it waits
-            bool first = g.MusterX == 0f && g.MusterZ == 0f; var camp = !first ? null : zones.Where(h => h.Owner == 1 && h.Id != cur.Id && D(h.X, h.Z, cur.X, cur.Z) is >= 600f and <= 1900f && D(cx, cz, h.X, h.Z) < D(cx, cz, cur.X, cur.Z) + 200f && EnemyAt(es, h.X, h.Z, 500f) < 0.5f * g.Value).OrderBy(h => D(h.X, h.Z, cur.X, cur.Z)).FirstOrDefault();
+            bool first = g.MusterX == 0f && g.MusterZ == 0f; var camp = !first || !g.Plus ? null : zones.Where(h => h.Owner == 1 && h.Id != cur.Id && D(h.X, h.Z, cur.X, cur.Z) is >= 600f and <= 1900f && D(cx, cz, h.X, h.Z) < D(cx, cz, cur.X, cur.Z) + 200f && EnemyAt(es, h.X, h.Z, 500f) < 0.5f * g.Value).OrderBy(h => D(h.X, h.Z, cur.X, cur.Z)).FirstOrDefault();
             float back = (g.MusterX == 0f && g.MusterZ == 0f) ? (ours && e < g.Value ? 250f : expect > 0f ? StandOff : StandOffQuiet) : D(g.MusterX, g.MusterZ, cur.X, cur.Z) + 350f; back = Math.Min(back, 0.7f * dm);
             float k = dm > 1f ? back / dm : 0f; g.Camp = camp?.Id ?? -1; (g.MusterX, g.MusterZ) = camp != null ? (camp.X, camp.Z) : cover(cur.X + (sx - cur.X) * k, cur.Z + (sz - cur.Z) * k);
         }

@@ -133,9 +133,10 @@ internal static partial class Commander
         // Loaded vehicles (Osama 22 Dec 2026, watching the first LLM match: "drive around with its vehicles while there are troops in the ifv's meaning they all
         // die together"; 8 of the 10 squads that died aboard were on their way to the muster point): the squads get out on contact, and at once when an enemy is
         // known within 1,000 of the vehicle or of the muster point.
-        var full = ms.Where(riders.ContainsKey).ToList();
+        if (!g.Plus) Drive(bus, ms.Where(u => !b.Infantry.Contains(u)).ToList(), riders, muster, 90f, -9120);
+        var full = g.Plus ? ms.Where(riders.ContainsKey).ToList() : none;
         foreach (var u in full) { bool near = AiOps.EnemyAt(Known(b, now), at[u].x, at[u].z, 1000f) > 0f, hot = AiOps.EnemyAt(Known(b, now), muster.x, muster.z, 1000f) > 0f; if (near || hot) { Ride(bus, b, new List<int> { u }, near ? at[u] : muster, near ? 9999f : 200f, riders[u]); S(b, "early_dismount"); } else RideOn(bus, b, u, muster, riders[u]); }
-        var msCars = ms.Where(u => !b.Infantry.Contains(u) && !riders.ContainsKey(u)).ToList(); if (camp != null) HoldLine(bus, b, msCars, camp, riders, now); else Drive(bus, msCars, riders, muster, 150f, -9120);
+        var msCars = !g.Plus ? none : ms.Where(u => !b.Infantry.Contains(u) && !riders.ContainsKey(u)).ToList(); if (camp != null) HoldLine(bus, b, msCars, camp, riders, now); else Drive(bus, msCars, riders, muster, 150f, -9120);
         foreach (var u in Of(OpsKind.FallBack))
         {
             if (b.Infantry.Contains(u)) { b.Cover.Remove(u); var p = at[u]; var back = p + (muster - p).normalized * Math.Min(200f, Flat(p, muster)); CoverRoute(bus, b, u, -200 - g.Zone, FindCover(back, 120f, new HashSet<long>(), out var s, out _, true) ? s : back, now); }
@@ -148,7 +149,7 @@ internal static partial class Commander
             var face = Facing(b, goal, now); if (Flat(face, goal) > 700f) face = goal; var dir = muster - face; dir.y = 0f; dir = dir.normalized; var side = new Vector3(-dir.z, 0f, dir.x); int n = 0;
             foreach (var u in so)
             {
-                float off = (n % 2 == 0 ? 1 : -1) * ((n + 1) / 2) * 100f; n++;
+                float off = (n % 2 == 0 ? 1 : -1) * ((n + 1) / 2) * (g.Plus ? 100f : 70f); n++;
                 if (riders.TryGetValue(u, out var rs)) { Ride(bus, b, new List<int> { u }, face + dir * 560f + side * off, 120f, rs); continue; }
                 if (b.Infantry.Contains(u)) { if (b.Units[u] == Role.AT && AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) >= 450f) AtCover(bus, b, u, face); else CoverRoute(bus, b, u, -400 - g.Zone, face + dir * 420f + side * off, now); continue; }
                 float r = Mathf.Clamp(0.8f * AiFacts.GroundRange(unitIdOf.GetValueOrDefault(u)), 350f, 640f); var q = face + dir * r + side * off;
@@ -167,7 +168,7 @@ internal static partial class Commander
             // within 700): with enemy squads known at the zone the tanks fire from 80 % of their range, in cover, and the squads go in first. The tanks follow
             // when a squad of ours is at the zone, or the enemy squads are gone, or the wave has no squad and has fired for 60 s.
             bool squadsThere = Known2(b).Any(e => e.Type == 2 && now - e.T < 60f && Flat(e.At, goal) < 500f), ourSquads = g.Wave.Any(u => b.Infantry.Contains(u)), first = g.Wave.Any(u => b.Infantry.Contains(u) && !Aboard(u) && Flat(PosOf(u), goal) < 250f);
-            if (fight.Count > 0 && squadsThere && !first && (ourSquads || now - g.LaunchedAt < 90f))
+            if (g.Plus && fight.Count > 0 && squadsThere && !first && (ourSquads || now - g.LaunchedAt < 90f))
             {
                 var face = Facing(b, goal, now); if (Flat(face, goal) > 700f) face = goal; var dir = muster - face; dir.y = 0f; dir = dir.normalized; var side = new Vector3(-dir.z, 0f, dir.x); int n = 0;
                 foreach (var u in fight)
@@ -187,7 +188,13 @@ internal static partial class Commander
         }
         if (hold.Count > 0)
         {   // hold: vehicles in cover on our side of the zone, squads in the zone's cover (get out if aboard)
-            HoldLine(bus, b, hold, zone, riders, now);
+            if (g.Plus) HoldLine(bus, b, hold, zone, riders, now);
+            else
+            {
+                var car = hold.Where(u => riders.ContainsKey(u)).ToList(); if (car.Count > 0) Ride(bus, b, car, goal, DropRange, RidersOf(car, riders));
+                foreach (var u in hold.Where(b.Infantry.Contains)) { if (b.Units[u] == Role.AT && AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) >= 450f) AtCover(bus, b, u, Facing(b, goal, now)); else CoverRoute(bus, b, u, g.Zone, goal, now); }
+                foreach (var u in hold.Where(u => !b.Infantry.Contains(u) && !riders.ContainsKey(u))) { var q = goal + (b.Spawn - goal).normalized * 60f + new Vector3(rng.Next(-160, 160), 0, rng.Next(-160, 160)); Drive(bus, new List<int> { u }, riders, FindCover(q, 80f, new HashSet<long>(), out var s, out _, true, forestFirst: true) ? s : q, 20f, -9123); }
+            }
         }
         // empty transports wait at the muster point (until 22 Dec they drove into the zone with the tanks: 38 transports lost in the first tracked match)
         var away = empties.Where(u => Flat(at[u], muster) > 300f && now - b.EmptyAt.GetValueOrDefault(u, -99f) > 45f).ToList(); foreach (var u in away) { b.EmptyAt[u] = now; Note(b, u, "WaitEmpty"); }

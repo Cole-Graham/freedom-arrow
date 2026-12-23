@@ -41,6 +41,7 @@ internal static partial class Commander
 
     static void Save(EcsEventBus bus, Bot b, float now)
     {
+        if (!b.Group.Plus) return;
         if (now - saveSecond >= 1f) { saveSecond = now; saveSearches = 0; }
         foreach (var u in saving.Keys.Where(u => b.Units.ContainsKey(u)).ToList())
         {

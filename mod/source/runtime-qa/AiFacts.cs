@@ -26,7 +26,7 @@ internal static class AiFacts
     // (hits vehicles, ground penetration >= 15; scored rounds x penetration), area (blast radius >= 10 m against ground or infantry; scored
     // rounds x blast radius squared, so 4 Mk 84s beat 42 Hydras), air (hits aircraft or helicopters),
     // ground (anything that hits ground targets). Guns (PlaneGun) are not counted.
-    internal sealed class Opt { public int Id, Mod, Cost, Replace; public bool Default, Aps; public string Name = ""; public int Sead, Air, AirLong, Ground, Attack, Standoff; public float AntiArmour, Area, SeadRange; public readonly List<int> Abilities = new(); }
+    internal sealed class Opt { public int Id, Mod, Cost, Replace; public bool Default, Aps; public string Name = ""; public int Sead, Air, AirLong, AirGuided, Ground, Attack, Standoff; public float AntiArmour, Area, SeadRange; public readonly List<int> Abilities = new(); }
     internal sealed class Slot { public int Mod, Type; public string Name = ""; public readonly List<Opt> Options = new(); }
     static readonly Dictionary<int, List<Slot>> slots = new(); static readonly HashSet<int> fixedGround = new();
     // the transports the game offers a unit in a spec (SpecializationAvailabilities x TransportAvailabilities), as the Arsenal does
@@ -215,7 +215,7 @@ internal static class AiFacts
                                     if (a.seeker == SeadSeeker) { o.Sead += q; o.SeadRange = Math.Max(o.SeadRange, gR.GetValueOrDefault(am)); }
                                     if ((a.target & 4) != 0 && a.pen >= 15f) o.AntiArmour += q * a.pen * (guided.Contains(am) ? 4f : rocket.Contains(am) ? 0.2f : 1f);   // rounds x penetration, guided ones first (Lateralus 22 Dec: longer range is easier to use)
                                     if ((a.target & (1 | 2)) != 0 && a.blast >= 10f) o.Area += q * a.blast * a.blast;   // rounds x blast area
-                                    if ((a.target & (8 | 16)) != 0) o.Air += q;
+                                    if ((a.target & (8 | 16)) != 0) { o.Air += q; if (a.seeker > 0 && (a.target & GroundMask) == 0) o.AirGuided += q; }
                                     // long-range air-to-air (Lateralus 19 Dec: SEAD mixes count only AAMs with at least 5,000 m range): guided, hits aircraft,
                                     // table range >= 2,500 (the game shows twice the table value: AMRAAM 3,500 = 7 km; AIM-7M 2,500 = 5 km; AIM-9 1,000 = 2 km)
                                     if (a.seeker > 0 && (a.target & 16) != 0 && airRange.GetValueOrDefault(am) >= 2500f) o.AirLong += q;
