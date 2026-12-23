@@ -291,7 +291,7 @@ internal static partial class Commander
                 {
                     int u = kv.Key; var p = PosOf(u); int h = entByUid.TryGetValue(u, out var e) ? e.GetHashCode() : 0;
                     string f = Aboard(u) ? "aboard" : radars.TryGetValue(u, out var rd) ? (rd.on ? "radar on" : rd.asked ? "radar asked" : b.RadarDry.Contains(u) ? "radar off dry" : "radar off") : garrisoned.Contains(u) && !g.Wave.Contains(u) ? "building" : b.Retreating.ContainsKey(u) ? "repair" : b.Raid != null && (b.Raid.Car == u || b.Raid.Escort == u || b.Raid.Men.Contains(u)) ? "detachment" : b.Watch.ContainsKey(u) ? (garrisoned.Contains(u) ? "watch in building" : "watch") : b.Garrison.ContainsKey(u) ? "garrison" : b.Cappers.Values.Any(c => c.u == u) ? "capper" : g.Wave.Contains(u) ? "wave" : "";
-                    if (!first) sb.Append(','); first = false; sb.Append(string.Create(ic, $"[{u},{h},{unitIdOf.GetValueOrDefault(u)},\"{kv.Value}\",{p.x:0},{p.z:0},\"{f}\",\"{notes.GetValueOrDefault(u)}\"]"));
+                    if (!first) sb.Append(','); first = false; sb.Append(string.Create(ic, $"[{u},{h},{unitIdOf.GetValueOrDefault(u)},\"{kv.Value}\",{p.x:0},{p.z:0},\"{f}\",\"{notes.GetValueOrDefault(u)}\",{(b.Infantry.Contains(u) && !Aboard(u) ? garrisoned.Contains(u) ? 9 : Terrain(p) : -1)}]"));   // last: what a squad on foot stands in: 9 inside a building, 3 building cell, 2 forest, 1 hedge, else open
                 }
                 track.WriteLine(sb.Append("]}").ToString());
             }

@@ -145,7 +145,7 @@ internal static partial class Commander
                     if (now >= b.NextBuy) { b.NextBuy = now + BuyEvery; Census(bus, b); Buy(bus, b); }
                     if (now >= b.NextOrder) { b.NextOrder = now + OrderEvery; Census(bus, b); Orders(bus, b, zones); }
                     if (now >= b.NextReport) { b.NextReport = now + 60f; Report(bus, b, zones); }
-                    if (now >= b.NextUnloadCheck) { b.NextUnloadCheck = now + 1f; ReadState(); if (b.DropAt.Count > 0) Unloads(bus, b, now); Engaged(bus, b, now); Save(bus, b, now); PlanesHome(bus, b, now); Panic(bus, b, now); KeepRadars(bus, b); Observe(bus, b, now); if (now >= b.NextRetreat) { b.NextRetreat = now + 2f; Retreats(bus, b, now, zones); } }   // every second: unload, squads under fire to cover, radar keeper
+                    if (now >= b.NextUnloadCheck) { b.NextUnloadCheck = now + 1f; ReadState(); if (b.DropAt.Count > 0) Unloads(bus, b, now); Engaged(bus, b, now); Hops(bus, b, now); Save(bus, b, now); PlanesHome(bus, b, now); Panic(bus, b, now); KeepRadars(bus, b); Observe(bus, b, now); if (now >= b.NextRetreat) { b.NextRetreat = now + 2f; Retreats(bus, b, now, zones); } }   // every second: unload, squads under fire to cover, radar keeper
                 }
                 catch (Exception e) { Err($"bot {b.Uid}", e); }
             }
@@ -743,7 +743,7 @@ internal static partial class Commander
     static void Ride(EcsEventBus bus, Bot b, List<int> carriers, Vector3 at, float range, List<int> riders = null)
     {
         if (carriers.Count == 0) return;
-        foreach (var c in carriers) b.DropAt[c] = (at, range);
+        foreach (var c in carriers) b.DropAt[c] = (at, range); if (riders != null) foreach (var r in riders) hops.Remove(r);
         var units = new List<int>(carriers); if (riders != null) units.AddRange(riders.Where(r => !units.Contains(r)));
         bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
             TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.UnloadWhenEngaged, ErrorRadius = 60f, LimitSpeed = false, UnitList = Ints(units), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9107 });
@@ -1371,7 +1371,7 @@ internal static partial class Commander
         // ends with AtDestination UnloadAndEnterRandomBuildings; the game's move system then runs its enter-building stage
         // (MoveComplexSystem.EnterBuildingStage -> BuildingService.TryAddEnterBuildingCommand). A route that ends on a building cell asks for
         // UnloadAndEnterSingleBuilding on its last point, so the squad goes into the building it was sent to.
-        bool intoBuilding = kind.Contains("building");
+        bool intoBuilding = kind.Contains("building"); if (HopTo(bus, b, u, zone, p, end, intoBuilding, now)) goto sprint;
         // Lateralus 21 Dec 2026 ("they are always standing out in the open and trying to fight in the open"): on the way the squad only returns
         // fire and does not chase (aggressive radius 0; under fire Engaged sends it into cover); it engages freely (150) from its last point
         for (int i = 0; i < points.Count; i++)
@@ -1380,6 +1380,7 @@ internal static partial class Commander
                 AtDestination = intoBuilding && i == points.Count - 1 ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
         b.Cover[u] = (zone, end);
         if (coverLogs++ < 10) Log($"bot {b.Uid}: squad {u} -> zone through {points.Count} cover point(s){(wet ? " (water on the way: no waypoints)" : "")}, ends in {(kind == "" ? "the open" : kind)}");
+        sprint:
         if (dist > 300f && !Groups(b).Any(g => Vector3.Distance(g.at, p) < 800f) && !(b.SprintAt.TryGetValue(u, out var st) && now - st < 40f))
         {
             b.SprintAt[u] = now;
@@ -1396,6 +1397,7 @@ internal static partial class Commander
         var want = armour + away.normalized * Math.Min(stand, away.magnitude);
         bool tall = b.Units.TryGetValue(u, out var role) && role is Role.AT;
         var spot = FindCover(want, 200f, new HashSet<long>(), out var c, out string kind, true, tall: tall) ? c : want;
+        if (b.Group.Plus) { if (hops.TryGetValue(u, out var on) && on.Zone == -1 && Flat(on.End, spot) < 80f) return; if (HopTo(bus, b, u, -1, p, spot, kind.Contains("building"), Time.unscaledTime)) { S(b, "at_squad_cover"); return; } }
         bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false,
             UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "", AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
         bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, Queue = true,
@@ -1467,6 +1469,7 @@ internal static partial class Commander
         foreach (var u in b.Infantry)
         {
             if (Aboard(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Watch.ContainsKey(u)) continue;
+            if (b.Group.Plus && garrisoned.Contains(u)) continue;   // it is in cover already
             bool fired = aimedAt.ContainsKey(u); float last = b.SmokeAt.TryGetValue(u, out var t) ? t : -999f;
             if (fired ? now - last < 15f : armour.Count == 0 || now - last < 45f) continue;
             Vector3 p; try { p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { continue; }
@@ -1477,6 +1480,7 @@ internal static partial class Commander
                 UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
                 AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
             try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }
+            if (hops.TryGetValue(u, out var hp)) { hp.At = spot; hp.In = kind.Contains("building"); hp.Last = false; hp.OrderedAt = now; hp.ArrivedAt = -1f; continue; }   // LLM's team: its next leg starts there
             b.Cover[u] = (-1, spot);   // the dash replaces the route; the next order pass (within 90 s) routes the squad on to its zone again
             if (abilityLogs++ < 16) Log($"bot {b.Uid}: squad {u} {(fired ? $"under fire ({aimedAt[u]})" : "in the open, enemy armour within 900")}: sprints into {kind} {Vector3.Distance(p, spot):0} m away");
         }
