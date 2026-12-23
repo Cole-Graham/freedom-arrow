@@ -28,7 +28,6 @@ static class VsAiLobby
     // lobby only. ChatGPT is the general of the side without players and that side has double income (FlatEconomy.cs). Dev builds only (make_scenario.py --gpt).
     public const float GptIncome=2f;
     public static bool IsGpt(string name)=>!string.IsNullOrEmpty(name)&&name.Contains(" vs AI ChatGPT ",StringComparison.Ordinal);
-    public static bool ShowGpt(string name)=>IsGpt(name)&&(Creating||Current);
     // the side ChatGPT plays: the one without players while the other side has some
     public static TeamSide? GptSide(Il2CppBrokenArrow.Client.Ecs.Configs.GameSessionContext s,string map)
     {
@@ -211,6 +210,7 @@ static class VsAiLobby
         float now=Time.unscaledTime;if(now<nextSlots)return;nextSlots=now+0.2f;
         var l=Lobby();if(l==null||!l.IsHost)return;
         try{Record(l);}catch(Exception e){Err("record",e);}
+        try{GptBots(l,now);}catch(Exception e){Err("chatgpt bots",e);}
         foreach(var sv in UnityEngine.Object.FindObjectsOfType<LobbySlotView>())
         {
             if(sv==null||!sv.isActiveAndEnabled)continue;
@@ -241,6 +241,22 @@ static class VsAiLobby
         }
     }
     static readonly HashSet<string> added=new(),cleared=new();
+    // "vs AI ChatGPT" map: its three bots join the side without players by themselves, once per lobby and map; the host can still remove them
+    static readonly HashSet<string> gptDone=new();static float nextGpt;static int gptTries;
+    static void GptBots(NetworkLobbyService l,float now)
+    {
+        string map=PollScenario();if(!IsGpt(map)||now<nextGpt||l.State?.Teams==null)return;string key=LobbyId()+"|"+map;if(gptDone.Contains(key))return;nextGpt=now+1f;
+        bool Humans(TeamSide s){if(l.State.Teams.TryGetValue(s,out var t)&&t?.Slots!=null)foreach(var x in t.Slots)if(x!=null&&x.Status==LobbySlotStatus.Occupied&&!x.IsBot)return true;return false;}
+        bool a=Humans(TeamSide.Alpha),b=Humans(TeamSide.Bravo);if(a==b)return;var side=a?TeamSide.Bravo:TeamSide.Alpha;
+        if(!l.State.Teams.TryGetValue(side,out var td)||td?.Slots==null)return;int n=Math.Min(3,td.Slots.Length),have=0;bool asked=false;
+        for(byte i=0;i<n;i++)
+        {
+            var s=td.Slots[i];if(s==null)continue;
+            if(s.Status==LobbySlotStatus.OccupiedByBot){added.Add($"{side}|{i}");have++;}
+            else if(s.Status==LobbySlotStatus.Free&&!asked){AddBot(side,i);asked=true;}   // one a second: each gets its own name
+        }
+        if(have==n||++gptTries>=12){gptDone.Add(key);gptTries=0;Say($"ChatGPT map '{map}': {have} of {n} bots on {side}");}
+    }
     // A slot view is reused when its state changes, so the click reads the slot's side and index when it fires.
     static readonly Dictionary<long,Action> act=new();
     static void Wire(Il2CppBrokenArrow.Client.Ecs.UI.BaseElements.UiButton b,Action a)

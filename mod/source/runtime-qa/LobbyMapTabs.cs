@@ -21,11 +21,13 @@ static class LobbyMapTabs
     // 1v1/2v2/3v3/4v4 map tabs". The PvE tab is gone and the [FA] PvE maps are hidden from every tab (kept installed until the C# AI replaces
     // them); a Player vs. AI lobby uses the regular maps with bots in its slots (VsAiLobby.cs).
     static readonly string[] BaseSizes={"1v1","2v2","3v3","4v4"},WithAll={"All","1v1","2v2","3v3","4v4"};
-    static bool Hidden(object m)=>MapSizes.SizeOf(NameOf(m))=="PvE"||NameOf(m).IndexOf("PvE",StringComparison.OrdinalIgnoreCase)>=0||VsAiLobby.IsTwin(NameOf(m))&&!VsAiLobby.ShowGpt(NameOf(m));   // twins: picked through their base map
+    static bool Hidden(object m)=>MapSizes.SizeOf(NameOf(m))=="PvE"||NameOf(m).IndexOf("PvE",StringComparison.OrdinalIgnoreCase)>=0||VsAiLobby.IsTwin(NameOf(m))&&!(gpt&&VsAiLobby.IsGpt(NameOf(m)));   // twins: picked through their base map
     // Osama 1 Dec 12:5x: the in-lobby map change (LobbyMapChange) uses this window with an "All" tab left of 1v1; All lists every map, including
     // the custom scenarios that only it shows (LobbyMapChange.AllOnly). Create a lobby keeps the five size tabs.
-    static bool withAll;static string[] Sizes=>withAll?WithAll:BaseSizes;
-    static string Label(string size)=>size=="4v4"?"4v4/5v5":size;
+    static bool withAll;static string[] Sizes{get{var s=withAll?WithAll:BaseSizes;return gpt?s.Append(Gpt).ToArray():s;}}
+    // Player vs. AI lobbies: the "vs AI ChatGPT" maps have their own section (Osama 23 Dec 2026: "just make it a section in the PVE map", "so we can just select it and play")
+    const string Gpt="ChatGPT";static bool gpt;
+    static string Label(string size)=>size=="4v4"?"4v4/5v5":size==Gpt?"vs ChatGPT":size;
     static bool tabsSaid;
     static MethodInfo show,button;static FieldInfo win,openToSearch,orange,dim;static MethodInfo showOpen;
     // Thumbnails with a scroll bar (Lateralus 28 Nov 2026 18:1x: "the create a lobby menu removes the thumbnails and turns it into a list, can you
@@ -57,6 +59,7 @@ static class LobbyMapTabs
     {
         var name=m?.GetType().GetProperty("Name")?.GetValue(m) as string??"";
         if(withAll&&LobbyMapChange.AllOnly.Contains(name))return "All";
+        if(VsAiLobby.IsGpt(name))return Gpt;
         return MapSizes.SizeOf(name) is string s&&BaseSizes.Contains(s)?s:null;   // a map that is not in the list is in every tab
     }
     static int Count(string size){int n=0;foreach(var m in full)if(In(m,size))n++;return n;}
@@ -70,6 +73,7 @@ static class LobbyMapTabs
             {
                 withAll=LobbyMapChange.Active;query="";
                 full=(IList)Activator.CreateInstance(maps.GetType())!;foreach(var m in maps)full.Add(m);
+                gpt=(VsAiLobby.Creating||VsAiLobby.Current)&&maps.Cast<object>().Any(m=>VsAiLobby.IsGpt(NameOf(m)));
                 def=__args[1];onPick=__args[2];onCancel=__args[3];mode=__args[4] as string;
                 if(!withAll&&full.Cast<object>().All(m=>SizeOf(m)==null)){full=null;return;}   // no size tags: ArrowQueue's own list
                 tab=SizeOf(def) is {} d&&d!="All"&&Count(d)>0?d:withAll?"All":Sizes.First(s=>Count(s)>0);
