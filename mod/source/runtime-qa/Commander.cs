@@ -111,7 +111,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); press.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); press.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -177,6 +177,9 @@ internal static partial class Commander
             bots.Add(b);
             Log($"bot {VsAiLobby.BotName(side, int.Parse(slot.Split('|')[1]), p.PlayerName)} ({p.PlayerName}) uid {p.UID} {side}: country {b.Country}, deck '{b.Deck}' {b.Cards.Count} cards, {b.Spawns.Count} ground / {b.HeliSpawns.Count} helicopter / {b.PlaneSpawns.Count} plane spawn points of its team");
         }
+        // the LLM plays 3v3 only (Osama 22 Dec 2026: "I want to lock it to 3v3 to make it worth the spend"): other maps get no general, and each side keeps three
+        if (llmSide != "" && !(Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? "").Contains("[3v3]")) { llm = null; foreach (var b in bots) { b.Group.Plus = false; b.Plan.Plus = false; } Log("the LLM plays 3v3 maps only: off in this match, no model is asked"); }
+        else if (llmSide != "") foreach (var x in bots.Where(q => bots.Count(y => y.Side == q.Side && y.Uid < q.Uid) >= 3).ToList()) { bots.Remove(x); Log($"bot {x.Uid} ({x.Side}) left idle: three a side"); }
         if (offlineTest)   // even teams (Lateralus 22 Dec 2026: "do 5v4 where you are the 5th player on the first team but not participating"): the bigger side leaves its last bots idle
             while (bots.Select(b => b.Side).Distinct().Count() == 2 && bots.GroupBy(b => b.Side).Max(x => x.Count()) > bots.GroupBy(b => b.Side).Min(x => x.Count()))
             { var x = bots.Last(b => b.Side == bots.GroupBy(q => q.Side).OrderByDescending(q => q.Count()).First().Key); bots.Remove(x); Log($"bot {x.Uid} ({x.Side}) left idle: even teams"); }
@@ -445,7 +448,7 @@ internal static partial class Commander
     // units within 60 of each other that cost 100 or more together. Now each side knows every enemy ground unit its units see (FogOfWarComponent.
     // VisibleTo, the game's own spotting, no cheating), for 30 s after it was last seen. Units within 300 of each other form a group. Pilots and crews
     // cost 0 and are left out. The engine's groups are used only when the spotting state cannot be read.
-    internal sealed class Seen { public Vector3 At; public float T; public int Cost, Role, Uid, Type; }
+    internal sealed class Seen { public Vector3 At, Vel; public float T; public int Cost, Role, Uid, Type; }
     static readonly Dictionary<string, Dictionary<long, Seen>> seen = new(); static readonly Dictionary<long, (string side, int cost, int role, int type)> unitInfo = new();
     static readonly Dictionary<string, List<(Vector3 at, int cost, bool armour, int best)>> pictures = new(); static float pictureAt; static bool pictureBroken; static int pictureLogs;
     static void Picture(float now)
@@ -463,7 +466,8 @@ internal static partial class Commander
                 string by = ""; foreach (var o in to) { var oe = o; if (!oe.IsAlive) continue; var oi = Info(oe, System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref oe)); if (oi.side != "" && oi.side != u.side) { by = oi.side; break; } }
                 if (by == "") continue; spotted++;
                 if (!seen.TryGetValue(by, out var d)) seen[by] = d = new();
-                d[k] = new Seen { At = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"), T = now, Cost = u.cost, Role = u.role, Uid = uidByEnt.GetValueOrDefault(k), Type = u.type };
+                var pos = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"); var vel = d.TryGetValue(k, out var was) && now - was.T is > 0.5f and < 7f ? (pos - was.At) / (now - was.T) * 0.6f + was.Vel * 0.4f : Vector3.zero;
+                d[k] = new Seen { At = pos, Vel = vel, T = now, Cost = u.cost, Role = u.role, Uid = uidByEnt.GetValueOrDefault(k), Type = u.type };
             }
             var alive = new HashSet<long>(); for (int i = 0; i < n; i++) { var e = list[i]; if (e.IsAlive) alive.Add(System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e)); }
             foreach (var (side, d) in seen)
@@ -1860,6 +1864,7 @@ internal static partial class Commander
     static bool HasBombs(int u) { if (entByUid.TryGetValue(u, out var e) && e.IsAlive) { try { return BotPlaneGuns.HasBombs(e); } catch { } } return true; }
     static void Bombing(EcsEventBus bus, Bot b, Vector3 defend, float now)
     {
+        if (b.Group.Plus) { Bombs(bus, b, now); return; }
         var groups = Groups(b); if (groups.Count == 0) return;
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home && f.Units.Count > 0 && now - f.BombAt >= 60f && !f.Units.Any(InFuelRed)))
         {
