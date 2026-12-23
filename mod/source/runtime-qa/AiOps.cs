@@ -63,7 +63,7 @@ internal static class AiOps
                 s -= 1.5f * zones.Count(y => y.Middle && y.Id != z.Id && (y.Owner == -1 || y.EnemyIn) && D(y.X, y.Z, z.X, z.Z) < 2500f);
                 if (pushing >= pushMax && z.Id != g.Zone) s -= 4f;
             }
-            if (!ours)   // the near zone before the one behind it (Lateralus: "they will drive right past a +4 zone to get to the +8 zone")
+            if (!ours && !(g.Promised && z.Id == g.Zone))   // the near zone before the one behind it (Lateralus: "they will drive right past a +4 zone to get to the +8 zone")
                 foreach (var y in zones)
                 {
                     if (y == z || y.Owner == 1 || y.Rear) continue; float dy = D(sx, sz, y.X, y.Z), dz = D(sx, sz, z.X, z.Z); if (dy + 200f >= dz || dy < 1f) continue;
@@ -75,7 +75,7 @@ internal static class AiOps
             // at most two groups on one zone, unless they cannot hold it against what is coming. Without this three or four of the bots were on the same zone two
             // thirds of the time (simulated), which wins but is no front
             if (mates.Count(m => m.Zone == z.Id) >= 2 && !(ours && e > help)) s -= 6f;
-            if (z.Id == g.Zone) s += g.Promised ? 4f : 2.5f;
+            if (z.Id == g.Zone) s += g.Promised ? (z.Far ? 7f : 4f) : 2.5f;   // a push needs more: every rule above speaks for the middle (first real match: both pushes were dropped after 12 s)
             if (g.Avoid.TryGetValue(z.Id, out float until) && now < until) s -= 5f;
             if (s > top) { top = s; best = z.Id; why = $"{(ours ? "defend" : z.Owner == 0 ? "take" : "attack")}, known enemy {e:0}, friends there {help:0}"; }
         }

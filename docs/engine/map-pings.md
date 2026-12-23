@@ -18,8 +18,8 @@ offline match (BA 1.5.0.2). Code: `mod/source/runtime-qa/BotMarks.cs`, rules in 
 
 - Only the host's commander plans, 3 s after the players' screens are up, and only for a team that has players.
 - Zones fall into home, middle and enemy side: way from our nearest ground spawn / (that + way from the enemy's nearest spawn), below 0.435, up to 0.565, above.
-- The opening is about the middle zones (`AiMarks.cs`): *spread out* (one bot each, an extra bot beside the most valuable home zone) or, with three or more bots and at
-  random, *push* (two bots on one valuable zone of the enemy's side, the others beside it). Home zones get one unit each on the way.
+- The opening is about the middle zones (`AiMarks.cs`): *spread out* (one bot each, an extra bot beside the most valuable home zone) or, with three or more bots, one
+  time in three, *push* (two bots on one valuable zone of the enemy's side, the others beside it). Home zones get one unit each on the way.
 - With players on the team the bots keep to their share of the middle zones by head count, in one piece; at least one zone stays for the players.
 - Each bot of a team with players places one Attack ping on its zone. A bot that changes its mind removes the ping and places a new one. The host is the bot for the one `SendMarker` call. Pings of the other team's bots are sent but not shown on
   the host's PC.

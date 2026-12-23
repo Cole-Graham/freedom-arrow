@@ -3,7 +3,7 @@
 // / "maybe we could randomize how bots spread themselves out, where sometimes they would double up to push high value zones like that, and other times they
 // would spread themselves out evenly".
 //  - spread: every bot a middle zone; a bot too many doubles up on the middle zone nearest our most valuable home zone, so it covers that one too.
-//  - push:   two bots go for one valuable zone on the enemy's side, the others take the middle zones beside it. Only with three or more bots.
+//  - push:   two bots go for one valuable zone on the enemy's side, the others take the middle zones beside it. Only with three or more bots, one time in three.
 // Same day, the deployment phase: "make bots mark the areas of the map they are going to attack ... account for the number of human players on their team, and
 // leave some parts of the map for the human players ... get the bots to move to other parts of the map, if human players mark the same areas the bot already
 // did ... Bots should not react to human pings after deployment phase though".

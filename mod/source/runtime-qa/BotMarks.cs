@@ -113,7 +113,7 @@ internal static partial class Commander
         var a = team[0]; var me = session.CurrentPlayer; int humans = 0, others = 0; var uids = new HashSet<int>();
         foreach (var kv in session._players) { var p = kv.Value; if (p == null || p.IsBot || p.TeamUid != a.TeamUid) continue; humans++; uids.Add(p.UID); if (me == null || p.UID != me.UID) others++; }
         if (offlineTest && !marksTest) humans = 0;   // offline bot matches: the one player only watches
-        if (!pushes.TryGetValue(a.TeamUid, out bool push)) pushes[a.TeamUid] = push = rng.Next(2) == 0;
+        if (!pushes.TryGetValue(a.TeamUid, out bool push)) pushes[a.TeamUid] = push = rng.Next(3) == 0;   // the riskier plan, so one time in three
         var groups = Groups(a); var oz = OpsZones(a, zones, zones.Where(z => RearZone(a, z, groups)).ToList());
         var taken = new HashSet<int>(); foreach (var c in claims.Values) if (uids.Contains(c.Uid)) { int z = AiMarks.ZoneOfPing(oz, c.At.x, c.At.z); if (z >= 0) taken.Add(z); }
         var before = team.Where(b => marked.ContainsKey(b.Uid)).ToDictionary(b => b.Uid, b => marked[b.Uid]);
