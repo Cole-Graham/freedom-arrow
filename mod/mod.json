@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.15",
+  "version": "0.9.16-dev.1",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.15: Player vs. AI lobbies with a new AI, the vanilla AI on every Skirmish map, lobby redesign, two new maps, performance and sound fixes, Broken Arrow 1.5.0.2 compatibility. Needs Freedom Arrow — Models and Music 0.2.189.",
+  "description": "Freedom Arrow 0.9.16-dev.1: 0.9.15 with bots that mark their targets in the deployment phase and spread over the middle zones, the same match record live and offline, and Combined Rate of Fire on launcher cards; ROC and dev-only units are back (dev only). Needs Freedom Arrow — Models and Music 0.2.190.",
   "repo": "Cole-Graham/freedom-arrow"
 }
