@@ -30,7 +30,7 @@ static class MatchLog
 {
     const float Every=5f;
     static string file="";static StreamWriter w;static bool broken;static float next;static int snaps;
-    static IntPtr world;static EntitySet units;static float battleStart;
+    static IntPtr world;static EntitySet units;static float battleStart;public static float BattleStart=>battleStart;
     static readonly Dictionary<int,Renderer> view=new();
     static readonly HashSet<IntPtr> players=new();
     static readonly System.Text.StringBuilder line=new(8192);

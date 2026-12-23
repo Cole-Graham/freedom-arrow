@@ -1,5 +1,5 @@
 // FA Commander, ground fighting (Lateralus 22 Dec 2026): hands AiOps (battle groups, no game types) what the bot's side knows and turns its orders into
-// the game's commands. In an offline test it also writes ai-track-*.jsonl (every unit, its order and its group's reason, every 5 s) so a match can be
+// the game's commands. It also writes ai-track-*.jsonl on the host of a Player vs. AI match and in an offline test (every unit, its order and its group's reason, every 5 s) so a match can be
 // followed afterwards (tools: work/ai-sim-1222/track).
 using System;
 using System.Collections.Generic;
@@ -201,15 +201,32 @@ internal static partial class Commander
         b.Cover.Remove(u); S(b, "reboard"); return true;
     }
 
-    // ---- what each unit was told, for the match tracker (offline tests only) ----
-    static readonly Dictionary<int, string> notes = new(); static StreamWriter track; static float trackAt;
-    static void Note(Bot b, int u, string what) { if (offlineTest) notes[u] = what; }
+    // ---- what each unit was told, for the match tracker ----
+    // Lateralus 22 Dec 2026: "we should probably make sure that your analytics for offline testing and the data coming from games played in live releases are
+    // congruent with each other". The same file in every match the commander plays, online or offline test; LogUpload sends it with the host's game log,
+    // together with the shots file. One file per game session, one "match" line at the start of each battle (tools/ai-sim/match/ba-ai-match reads it).
+    static readonly Dictionary<int, string> notes = new(); static StreamWriter track; static float trackAt, trackBattle = -2f; static int trackErrors;
+    internal static string TrackFile = "";
+    static void Note(Bot b, int u, string what) { notes[u] = what; }
+    static void TrackHead(float now)
+    {
+        trackBattle = bots[0].BattleAt; notes.Clear();
+        var players = new Dictionary<string, int>(); foreach (var b in bots) players[b.Side] = HumansOf(b.TeamUid);
+        track.WriteLine(System.Text.Json.JsonSerializer.Serialize(new
+        {
+            match = MatchLog.FightId, scenario = sc?.ScenarioData?.FileName ?? "", map = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, version = LogUpload.Version, offline = offlineTest,
+            utc = DateTime.UtcNow.ToString("u"), time = Math.Round(Time.time, 2), snap = Math.Round(Time.time - MatchLog.BattleStart, 1), battle = Math.Round(now - trackBattle, 1),
+            humans = players,
+            bots = bots.Select(b => new { uid = b.Uid, side = b.Side, country = b.Country, deck = b.Deck, marked = marked.GetValueOrDefault(b.Uid) }).ToList(),
+        }));
+    }
     static void Track(float now)
     {
-        if (!offlineTest || now - trackAt < 5f || stateBroken) return; trackAt = now;
+        if (now - trackAt < 5f || stateBroken || trackErrors > 3) return; trackAt = now;
         try
         {
-            if (track == null) { var dir = Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FreedomArrow", "diagnostics"); track = new StreamWriter(Path.Combine(dir, $"ai-track-{DateTime.Now:yyyyMMdd-HHmmss}.jsonl")) { AutoFlush = true }; }
+            if (track == null) { var dir = Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FreedomArrow", "diagnostics"); Directory.CreateDirectory(dir); TrackFile = Path.Combine(dir, $"ai-track-{(LogUpload.Session.Length > 0 ? LogUpload.Session : DateTime.Now.ToString("yyyyMMdd-HHmmss"))}.jsonl"); track = new StreamWriter(new FileStream(TrackFile, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete)) { AutoFlush = true }; }
+            if (bots.Count == 0 || bots[0].BattleAt < 0f) return; if (trackBattle != bots[0].BattleAt) TrackHead(now);
             var ic = System.Globalization.CultureInfo.InvariantCulture; string J(string s) => (s ?? "").Replace("\\", "/").Replace("\"", "'");
             foreach (var b in bots)
             {
@@ -226,6 +243,6 @@ internal static partial class Commander
             }
             if (zones != null) track.WriteLine("{\"t\":" + (now - bots[0].BattleAt).ToString("0", ic) + ",\"zones\":[" + string.Join(",", zones.Where(z => z != null && z.Data != null).Select(z => string.Create(ic, $"[\"{J(z.Data.HUDText)}\",{z.transform.position.x:0},{z.transform.position.z:0},{ZoneValue(z)},\"{(z.CapturedBy == null ? "" : z.CapturedBy.UID == bots[0].TeamUid ? bots[0].Side : bots.FirstOrDefault(o => o.TeamUid == z.CapturedBy.UID)?.Side ?? "?")}\"]"))) + "]}");
         }
-        catch (Exception e) { Err("track", e); }
+        catch (Exception e) { trackErrors++; Err("track", e); }
     }
 }

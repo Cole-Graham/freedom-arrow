@@ -18,7 +18,7 @@ public sealed partial class Prototype
     static readonly int[] cardLauncherTypes={62,63};
     [ThreadStatic] static Weapons cardWeapon;
     [ThreadStatic] static int cardRealType;
-    [ThreadStatic] static int cardCount;
+    [ThreadStatic] static int cardCount,cardLaunchers;   // cardCount is used up by the rate; cardLaunchers stays for the label
     static void InstallCardLauncherRof()
     {
         Patch(typeof(UnitInfoCard),"OnWeaponButtonSelected",nameof(CardLauncherBefore),nameof(CardLauncherAfter));
@@ -30,20 +30,33 @@ public sealed partial class Prototype
         var button=__0==null?null:__0.GetComponent<WeaponListButton>();
         var w=button?.Weapon;
         if(w==null||w.MagazineSize!=1||Array.IndexOf(cardLauncherTypes,(int)w.Type)<0)return;
-        cardWeapon=w;cardRealType=(int)w.Type;cardCount=Math.Max(1,button.WeaponsCount);w.Type=(WeaponType)60;
+        cardWeapon=w;cardRealType=(int)w.Type;cardCount=cardLaunchers=Math.Max(1,button.WeaponsCount);w.Type=(WeaponType)60;
     }
     public static void CardLauncherAfter(UnitInfoCard __instance)
     {
-        int real=cardRealType;bool swapped=cardWeapon!=null;
+        int real=cardRealType,launchers=cardLaunchers;bool swapped=cardWeapon!=null;
         RestoreCardType();
         if(!swapped||__instance==null)return;
         try
         {
             string shown=InfoCardLocalization.ToLocalizedString((WeaponType)60),name=InfoCardLocalization.ToLocalizedString((WeaponType)real);
             foreach(var t in __instance.GetComponentsInChildren<TextMeshProUGUI>(true))if(t.text==shown)t.text=name;
+            // Lateralus 22 Dec 2026: "for units like Shturmoviki with 2 reloadable launchers, can you make the "Rate of Fire" stat use the wording
+            // "Combined Rate of Fire"" / "use the wording for disposable launchers as well but keep "Rate of Fire" for units equipped with a single
+            // reloadable launcher". The game writes the row's title again for every weapon shown, so nothing has to be put back.
+            if((real==rofType||launchers>=2)&&__instance._activeStatisticItems!=null)
+            {
+                string rate=InfoCardLocalization.TextWeaponRateOfFire;
+                foreach(var row in __instance._activeStatisticItems)if(row?.TitleText!=null&&row.TitleText.text==rate)
+                {
+                    row.TitleText.text=FreedomArrow.HeliRangeCard.Chinese()?"合计射速":"Combined Rate of Fire";
+                    if(combinedLogs++<3)MelonLogger.Msg($"FREEDOM_ARROW_CARD_LAUNCHER_ROF combined rate label shown, {(real==rofType?"disposable":"reloadable")} x{launchers}");
+                }
+            }
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_CARD_LAUNCHER_ROF header: "+e.Message);}
     }
+    static int combinedLogs;
     static void RestoreCardType()
     {
         var w=cardWeapon;cardWeapon=null;cardCount=0;

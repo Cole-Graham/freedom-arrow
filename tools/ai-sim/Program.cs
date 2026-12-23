@@ -31,6 +31,7 @@ namespace FreedomArrow
 
         static int Main(string[] a)
         {
+            if (a.Length > 1 && a[0] == "marks") return MarksSim.Run(a[1], a.Contains("-v"));
             if (a.Length > 0 && a[0] == "ground") return GroundSim.Run(a.Length > 1 && int.TryParse(a[1], out var gm) ? gm : 40, a.Contains("-v"));
             var dir = a[0]; SpaagWeapons.Ids = JsonDocument.Parse(File.ReadAllText(a[1])).RootElement.GetProperty("weapons").EnumerateArray().Select(x => x.GetInt32()).ToHashSet();
             int matches = a.Length > 2 && int.TryParse(a[2], out var mm) ? mm : 600; bool verbose = a.Contains("-v");

@@ -18,7 +18,7 @@ internal struct OpsOrder { public int Unit, Zone; public OpsKind Kind; public fl
 internal sealed class BattleGroup
 {
     public int Bot, Zone = -1; public float ZoneSince, MusterX, MusterZ, LaunchedAt = -999f, WaitSince = -1f, QuietSince = -1f, Peak, Ready, Value; public string State = "", Why = "";
-    public readonly HashSet<int> Wave = new(); public readonly Dictionary<int, float> Avoid = new(); public float WaveX, WaveZ, WaveValue; public int Launches, FallBacks; public bool Committed; public float Support;
+    public readonly HashSet<int> Wave = new(); public readonly Dictionary<int, float> Avoid = new(); public float WaveX, WaveZ, WaveValue; public int Launches, FallBacks; public bool Committed, Promised; public float Support;
     internal readonly Dictionary<int, (OpsKind kind, int zone, float at)> Last = new();
 }
 internal static class AiOps
@@ -28,7 +28,7 @@ internal static class AiOps
     // known enemy value around a point: full for 30 s after it was last seen, then half
     internal static float EnemyAt(List<OpsEnemy> es, float x, float z, float r) => es.Where(e => D(e.X, e.Z, x, z) < r).Sum(e => e.Age <= 30f ? e.Value : e.Value * 0.5f);
 
-    static int Choose(BattleGroup g, List<OpsEnemy> es, List<OpsZone> zones, List<BattleGroup> mates, float cx, float cz, float sx, float sz, float now, out string why)
+    internal static int Choose(BattleGroup g, List<OpsEnemy> es, List<OpsZone> zones, List<BattleGroup> mates, float cx, float cz, float sx, float sz, float now, out string why)
     {
         int best = -1; float top = float.MinValue; why = "";
         foreach (var z in zones)
@@ -81,6 +81,9 @@ internal static class AiOps
         }
         else if (cur != null) { g.QuietSince = -1f; if (wave.Count == 0 && now - g.ZoneSince > 30f) pick = true; }   // still gathering: a better objective may have come up
         if (pick && cur != null && wave.Count > 0 && EnemyAt(es, cx, cz, 700f) >= 0.3f * g.WaveValue) pick = false;   // in a fight: no new objective until it is won or lost
+        // the zone a bot marked for its players in the deployment phase is where it goes first: until it is taken, a wave was beaten there, or 4 minutes
+        if (g.Promised && (cur == null || cur.Owner == 1 || g.FallBacks > 0 || age > 240f || g.Avoid.ContainsKey(cur.Id))) g.Promised = false;
+        if (g.Promised) pick = false;
         if (pick)
         {
             int z = Choose(g, es, zones, mates, cx, cz, sx, sz, now, out string why);

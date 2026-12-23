@@ -36,7 +36,7 @@ if op=='stage':
         if n!=t: old=sha(f); f.write_text(n); swap[old]=sha(f); print('pins',f.name,flush=True)
     for f in [*(g/'UserData/FAConquestPrototype').glob('*.json'),U/'payload-manifest.json',U/'pla-package-manifest.json']: fix(f)
     shutil.copy2(p/'autorun.json',g/'UserData/LocalSkirmish-autorun.json')
-    if not cfg.get('vanilla'): (g/'UserData/FACommander-offline-test.flag').write_text('AI test, country=%s\n'%json.loads((p/'autorun.json').read_text()).get('country',4))
+    if not cfg.get('vanilla'): (g/'UserData/FACommander-offline-test.flag').write_text('AI test, country=%s%s\n'%(cfg.get('country',4),', marks' if cfg.get('marks') else ''))
     lg=g/'MelonLoader/Latest.log'
     if lg.exists(): lg.rename(p/'old-Latest.log')
     rec.write_text(json.dumps(dict(game=ino(game),copy=ino(g),t=time.time())))

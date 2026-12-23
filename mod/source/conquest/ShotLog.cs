@@ -15,7 +15,7 @@ namespace FreedomArrow.Conquest;
 public sealed partial class Prototype
 {
     const int MaxShotLines=500000;
-    static StreamWriter shotFile;
+    static StreamWriter shotFile;internal static string ShotPath="";   // LogUpload sends it from the host of a Player vs. AI match
     static int shotLines;
     static bool shotOff,editorBound,shotRunActive;
     static int shotRun;
@@ -59,7 +59,8 @@ public sealed partial class Prototype
                 if(shotFile==null)
                 {
                     Directory.CreateDirectory(Root);shotLines=0;
-                    shotFile=new StreamWriter(Path.Combine(Root,$"shots-{DateTime.UtcNow:yyyyMMdd-HHmmssfffffff}-{Environment.ProcessId}.jsonl"));
+                    ShotPath=Path.Combine(Root,$"shots-{DateTime.UtcNow:yyyyMMdd-HHmmssfffffff}-{Environment.ProcessId}.jsonl");
+                    shotFile=new StreamWriter(ShotPath);
                 }
                 shotRun++;shotRunActive=true;shotRepeat.Clear();penTotals.Clear();
                 ShotLine("start",new{run=shotRun,editor=EditorTest(),packageVersion=Runtime.DiagnosticPackageVersion});

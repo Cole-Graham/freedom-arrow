@@ -1,0 +1,149 @@
+#!/home/sam/tars/work/ba-dev/replicas/codex/.venv/bin/python
+"""ba-ai-match - one bot match, the same way for a live game and an offline test (Lateralus 22 Dec 2026: "we should probably make sure that your
+analytics for offline testing and the data coming from games played in live releases are congruent with each other").
+
+  ba-ai-match list [DAY ...]            Player vs. AI matches in the uploaded game logs (default: today and yesterday, UTC)
+  ba-ai-match DAY/STEAMID/SESSION       a live session (path as printed by list), every bot match in it
+  ba-ai-match FILE.log.gz | RUNDIR      a downloaded log, or the folder of an offline run (match/run.sh)
+  ba-ai-match all [DAY ...] [--runs DIR ...]   rules kept per version, live and offline side by side
+
+Each match becomes one folder (work/ai-matches/<session>-<n>/) with the same four files, one clock (0 = end of the deployment phase) and the same sides
+(A = Alpha, whoever recorded it): Latest.log, match.log (unit snapshots), ai-track.jsonl (orders and reasons), shots.jsonl. Then ba-ai-rules, track.py and
+kd.py run on it. 0.9.15 and older live games have no orders and shots; those parts are left out. Reads only."""
+import sys,os,re,json,gzip,subprocess,datetime,collections,io
+from pathlib import Path
+ROOT=Path('/home/sam/tars/work/ba-dev/replicas/codex');HERE=Path(__file__).resolve().parent;OUT=ROOT/'work/ai-matches'
+RCLONE='/nix/store/42rnb5c0v5pjzhlcx46ww02jpa917f23-rclone-1.74.4/bin/rclone';CONF=str(Path.home()/'.config/ba-codex/r2-rclone.conf')
+SECTIONS={'MelonLoader/Latest.log':'log','match snapshots (MatchLog)':'snap','bot orders (ai-track)':'track','shots and hits (shots)':'shots'}
+def tool(n):
+    for d in (HERE,ROOT/'bin',ROOT/'work/ai-sim-1222/track'):
+        if (d/n).exists(): return str(d/n)
+    raise SystemExit(n+' not found')
+def rc(*a): return subprocess.run([RCLONE,'--config',CONF,*a],check=True,capture_output=True).stdout
+def split(text):
+    s=collections.defaultdict(list);cur='head'
+    for l in text.splitlines():
+        m=re.fullmatch(r'---- (.+?) ----',l)
+        if m: cur=SECTIONS.get(m[1],'other');continue
+        s[cur].append(l)
+    return s
+def load(src):
+    p=Path(src)
+    if p.is_dir():
+        f=lambda n:(p/n).read_text(errors='replace').splitlines() if (p/n).exists() else []
+        return dict(head=[],log=f('Latest.log'),snap=f('match.log'),track=f('ai-track.jsonl'),shots=f('shots.jsonl'))
+    raw=p.read_bytes() if p.exists() else rc('cat','r2:freedomarrow-private/logs/'+(src if src.endswith('.log.gz') else src+'.log.gz'))
+    t=(gzip.decompress(raw) if raw[:2]==b'\x1f\x8b' else raw).decode('utf-8','replace');s=split(t)
+    if not s['log']: s['log']=s['head']
+    return s
+def js(lines):
+    for l in lines:
+        try: yield json.loads(l)
+        except ValueError: pass   # a line cut off by a crash or an upload in mid-write
+def battles(s):
+    """every battle the commander played, with its part of each file"""
+    seg=[];cur=None
+    for l in s['log']:
+        if 'commander on for lobby bots' in l: cur=[l];seg.append(cur)
+        elif 'battle over: commander off' in l: cur=None
+        elif cur is not None: cur.append(l)
+    snaps=[];
+    for l in s['snap']:
+        if l.startswith('B '): snaps.append([l])
+        elif snaps: snaps[-1].append(l)
+    tracks=[]
+    for l in s['track']:
+        if l.startswith('{"match"') or not tracks: tracks.append([])
+        tracks[-1].append(l)
+    heads=[next(js(t[:1]),{}) if t and t[0].startswith('{"match"') else {} for t in tracks]
+    ver=next((m[1] for l in s['log'] for m in [re.search(r'Freedom Arrow v(\S+)',l)] if m),'?');out=[]
+    for i,log in enumerate(seg):
+        reps=[json.loads(m[1]) for l in log for m in [re.search(r'FA_AI_MATCH_REPORT (\{.*\})\s*$',l)] if m];last={r['bot']:r for r in reps}
+        fight=next((r['fight'] for r in reps),0) or 0
+        k=next((j for j,h in enumerate(heads) if fight and h.get('match')==fight),None)
+        if k is None: k=i if len(tracks)==len(seg) else None
+        tr=tracks[k] if k is not None else [];h=heads[k] if k is not None else {}
+        sn=next((b for b in snaps if fight and any(re.match(rf'H fight {fight}\b',l) for l in b[:4])),None)
+        if sn is None and not fight: off=[b for b in snaps if any(l.startswith('H offline') for l in b[:4])] or snaps; sn=off[min(i,len(off)-1)] if off else None
+        if h:   # one clock: 0 = the end of the deployment phase
+            t0=h['snap']-h['battle'];s0=h['time']-h['battle'];nxt=heads[k+1]['time']-heads[k+1]['battle'] if k+1<len(heads) and heads[k+1] else 1e12
+        else: t0=s0=None;nxt=None
+        shots=[]
+        for j in js(s['shots']):
+            if s0 is not None:
+                if not s0<=j['t']<nxt: continue
+                j['t']=round(j['t']-s0,2)
+            shots.append(json.dumps(j,separators=(',',':')))
+        flip=bool(sn) and sn[0].rstrip().endswith('Bravo');snap=[]
+        for l in sn or []:
+            if l.startswith('S '):
+                q=l.split();t=int(q[1])-(round(t0) if t0 is not None else 0)
+                if t<0: continue
+                q[1]=str(t)
+                if flip: q=q[:2]+[re.sub(r'^(-?\d+):([LAE]):',lambda m:f"{m[1]}:{'A' if m[2]=='E' else 'E'}:",x) for x in q[2:]]
+                l=' '.join(q)
+            snap.append(l)
+        pl=[l.split() for l in sn or [] if l.startswith('C ')];hum={sd:sum(x[2]==sd and x[4]=='human' for x in pl) for sd in ('Alpha','Bravo')} if pl else h.get('humans')
+        sc=re.search(r"'(\[FA\][^']*)'",log[0]);offline=bool(h.get('offline',any('OFFLINE TEST' in l for l in s['log'])))
+        out.append(dict(info=dict(kind='offline' if offline else 'live',version=ver,fight=fight,map=(sc[1] if sc else '?').strip(),seconds=max((r['t'] for r in last.values()),default=0),bots=len(last),players=hum,
+            deployment=round(t0) if t0 is not None else None,orders=len(tr),shots=len(shots)),log=[l for l in s['log'][:400] if 'Freedom Arrow v' in l][:1]+log,snap=snap,track=tr,shots=shots))
+    return out
+def write(b,name):
+    d=OUT/name;d.mkdir(parents=True,exist_ok=True)
+    for f,k in (('Latest.log','log'),('match.log','snap'),('ai-track.jsonl','track'),('shots.jsonl','shots')): (d/f).write_text('\n'.join(b[k])+('\n' if b[k] else ''))
+    (d/'info.json').write_text(json.dumps(b['info'],indent=1));return d
+def rules(log):
+    import importlib.machinery,importlib.util
+    global R
+    if 'R' not in globals():
+        ld=importlib.machinery.SourceFileLoader('rules',tool('ba-ai-rules'));sp=importlib.util.spec_from_loader('rules',ld);R=importlib.util.module_from_spec(sp);a=sys.argv;sys.argv=['x']
+        try: ld.exec_module(R)
+        except SystemExit: pass
+        sys.argv=a
+    return R.check(log)
+def show(b,name):
+    d=write(b,name);i=b['info'];print(f"== {name}: {i['kind']} {i['version']} {i['map']}, {i['seconds']//60} min, {i['bots']} bots, players {i['players']}\n   {d}")
+    subprocess.run([tool('ba-ai-rules'),str(d/'Latest.log')])
+    if any(l.startswith('S ') for l in b['snap']):
+        r=subprocess.run([tool('track.py'),str(d/'match.log'),str(d/'shots.jsonl'),str(d/'map')],capture_output=True,text=True);(d/'story.txt').write_text(r.stdout+r.stderr);print(r.stdout[:3500] or r.stderr[-600:])
+        if b['shots'] and b['track']:
+            r=subprocess.run([sys.executable,tool('kd.py'),str(d)],capture_output=True,text=True);(d/'kd.txt').write_text(r.stdout+r.stderr);print(r.stdout or r.stderr[-400:])
+        elif not b['shots']: print('   no shots and orders in this log (0.9.15 or older, or a cut-off upload): who killed what and why is not known')
+def live(days):
+    now=datetime.datetime.now(datetime.timezone.utc);days=days or [(now-datetime.timedelta(days=d)).strftime('%Y-%m-%d') for d in (1,0)]
+    for day in days:
+        try: rows=json.loads(rc('lsjson','-R','--metadata',f'r2:freedomarrow-private/logs/{day}/') or b'[]')
+        except subprocess.CalledProcessError: continue
+        for x in rows:
+            m=x.get('Metadata') or {};v=[int(q) for q in re.findall(r'\d+',m.get('version','0'))[:3]]
+            if x.get('IsDir') or x['Path'].startswith('selftest') or v<[0,9,15]: continue
+            try: s=load(f"{day}/{x['Path']}")
+            except Exception as e: print('unreadable',x['Path'],e);continue
+            if any('commander on for lobby bots' in l for l in s['log']): yield f"{day}/{x['Path'][:-7]}",m.get('player',''),s
+def main():
+    a=sys.argv[1:]
+    if not a: print(__doc__);return
+    if a[0]=='list':
+        for path,player,s in live(a[1:]):
+            for n,b in enumerate(battles(s)): i=b['info'];print(f"{path}  #{n+1} {i['version']} {i['map']} {i['seconds']//60} min, {i['bots']} bots, players {i['players']}, orders {'yes' if i['orders'] else 'no'}")
+        return
+    if a[0]=='all':
+        runs=a[a.index('--runs')+1:] if '--runs' in a else [];days=a[1:a.index('--runs')] if '--runs' in a else a[1:];T=collections.defaultdict(lambda:collections.defaultdict(collections.Counter));N=collections.Counter()
+        def add(b):
+            i=b['info'];k=(i['version'],i['kind']);r=rules(b['log'])
+            if r is None or i['seconds']<300: return
+            N[k]+=1
+            for st,rule,_ in r[0]: T[rule][k][st.strip()]+=1
+        for _,_,s in live(days):
+            for b in battles(s): add(b)
+        for r in runs:
+            for b in battles(load(r)): add(b)
+        ks=sorted(N)
+        print('matches of 5 minutes or more: '+', '.join(f'{v} {k} {N[(v,k)]}' for v,k in ks))
+        for rule,d in T.items(): print(f'- {rule}: '+'; '.join(f"{v} {k} {d[(v,k)]['PASS']}/{d[(v,k)]['PASS']+d[(v,k)]['FAIL']}" for v,k in ks if d[(v,k)]['PASS']+d[(v,k)]['FAIL']))
+        return
+    for src in a:
+        bs=battles(load(src));base=re.sub(r'\.log(\.gz)?$','',Path(src.rstrip('/')).name)
+        if not bs: print(src,'no battle with the FA Commander in it')
+        for n,b in enumerate(bs): show(b,f'{base}-{n+1}')
+main()

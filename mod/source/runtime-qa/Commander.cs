@@ -93,7 +93,7 @@ internal static partial class Commander
     // ground weapons of each bot plane's chosen loadout, by unit UID (BotPlaneGuns reads it; the default loadout when not listed)
     internal static readonly Dictionary<int, bool> PlaneGround = new(), PlaneAir = new();
     // Losses and kills: FaTally.cs (every player, every PC). The OnUnitDeath kill credit that was here never ran online (dev.9 test) and is gone.
-    static bool offlineTest;
+    static bool offlineTest, marksTest;   // marksTest: the flag file says "marks", the watching player counts as a team mate
     internal static void Tick()
     {
         try
@@ -111,7 +111,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -131,7 +131,8 @@ internal static partial class Commander
             float now = Time.unscaledTime;
             if (bots.Count == 0) { if (now - loadedAt > 10f) Setup(bus, session); return; }
             bool paused = true; try { paused = bus.Gameplay.GetGameOnPause.Invoke(); } catch { paused = session.IsPaused; }
-            if (paused) return;   // deployment pause: nothing is bought or ordered until the battle runs
+            if (paused) { if (bots[0].BattleAt < 0f) Deploy(session, now); return; }   // deployment pause: nothing is bought or ordered until the battle runs; the bots mark their targets
+            listening = false;   // pings do not count after the deployment
             foreach (var bb in bots) if (bb.BattleAt < 0f) bb.BattleAt = now;   // first unpaused tick = end of deployment
             // dev.9 test: this was a scene-wide FindObjectsOfType every frame (125-256k objects); the zones are fixed for the match
             if (!bots.Any(b => now >= b.NextBuy || now >= b.NextOrder || now >= b.NextReport || now >= b.NextUnloadCheck)) return;
@@ -160,7 +161,8 @@ internal static partial class Commander
         gameDb = null; int hostCountry = 2; var me = session.CurrentPlayer;
         try { if (me != null && SharedPlayerDeck.TryGetDeck(me.UID, out var hd) && hd != null) hostCountry = hd.CountryID; } catch { }
         // offline tests: "country=1" in the flag file sets the faction of the human's side (1 Russia, 2 USA, 4 China)
-        if (offlineTest) try { var m = System.Text.RegularExpressions.Regex.Match(System.IO.File.ReadAllText(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")), @"country=(\d)"); if (m.Success) hostCountry = int.Parse(m.Groups[1].Value); } catch { }
+        marksTest = false;
+        if (offlineTest) try { string flag = System.IO.File.ReadAllText(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")); marksTest = flag.Contains("marks"); var m = System.Text.RegularExpressions.Regex.Match(flag, @"country=(\d)"); if (m.Success) hostCountry = int.Parse(m.Groups[1].Value); } catch { }
         foreach (var kv in session._players)
         {
             var p = kv.Value; if (p == null || !p.IsBot) continue;
@@ -2180,6 +2182,8 @@ internal static partial class Commander
     // one line per bot with its cumulative numbers. It rides the normal log upload (LogUpload), so live vs AI matches reach the R2 log store
     // and bin/ba-ai-report can score each patch. The last line of a match is its final state; a crash keeps the line of the minute before.
     static int reportFails;
+    // players of a team, bots not counted; an offline bot match has one player who only watches
+    static int HumansOf(int teamUid) { int n = 0; try { foreach (var kv in sc._gameSession._players) if (kv.Value != null && !kv.Value.IsBot && kv.Value.TeamUid == teamUid) n++; } catch { } return offlineTest && !marksTest ? 0 : n; }
     static void MatchReport(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones)
     {
         try
@@ -2189,7 +2193,7 @@ internal static partial class Commander
             var alive = new SortedDictionary<string, int>(); foreach (var r in b.Units.Values) alive[r.ToString()] = alive.GetValueOrDefault(r.ToString()) + 1;
             var o = new Dictionary<string, object>
             {
-                ["v"] = 2, ["fight"] = MatchLog.FightId, ["map"] = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, ["t"] = b.BattleAt >= 0f ? (int)(now - b.BattleAt) : 0,
+                ["v"] = 3, ["fight"] = MatchLog.FightId, ["offline"] = offlineTest, ["humans"] = HumansOf(b.TeamUid), ["enemyHumans"] = HumansOf(b.EnemyTeamUid), ["bots"] = bots.Count(x => x.TeamUid == b.TeamUid), ["marked"] = marked.TryGetValue(b.Uid, out int mz) ? zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == mz)?.Data.HUDText ?? "" : "", ["map"] = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, ["t"] = b.BattleAt >= 0f ? (int)(now - b.BattleAt) : 0,
                 ["bot"] = b.Uid, ["side"] = b.Side, ["name"] = b.P?.PlayerName ?? "", ["country"] = b.Country, ["deck"] = b.Deck,
                 ["money"] = (int)bus.Gameplay.GetMoney.Invoke(b.Uid), ["spent"] = b.Spent, ["buys"] = b.Buys, ["valueKilled"] = (int)killed, ["valueLost"] = (int)lost,
                 ["zonesOwn"] = own, ["zonesEnemy"] = enemy, ["zonesTotal"] = zones?.Length ?? 0, ["enemyGroups"] = Groups(b).Count, ["threats"] = Threats(b).Count,

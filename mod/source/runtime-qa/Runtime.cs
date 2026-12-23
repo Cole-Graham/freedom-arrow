@@ -107,7 +107,7 @@ public class Runtime : MelonMod
     public override void OnLateUpdate()
     {
         DiagnosticLog.Heartbeat();
-        HookHealth.LateUpdate(); InfantryGuard.Repair(); try{MatchLog.Tick();}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MATCH_LOG tick: "+e.Message);} SupplyBar.Tick(); SupplyBar.Paint(); SupplyWatch.Tick(); ResupplyIconHold.Tick();
+        HookHealth.LateUpdate(); InfantryGuard.Repair(); try{MatchLog.Tick();}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MATCH_LOG tick: "+e.Message);} Commander.MarkNames(); SupplyBar.Tick(); SupplyBar.Paint(); SupplyWatch.Tick(); ResupplyIconHold.Tick();
         for(int i=0;i<lateModules.Length;i++)
         {
             if(lateOff[i])continue;
@@ -273,6 +273,7 @@ public class Runtime : MelonMod
         try { BurstDamageRow.Install(HarmonyInstance); }   // Lateralus 8 Dec 2026: 'Burst Damage' on SPAAG-list weapons
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_BURST_DAMAGE_FAILED: not installed. " + e.Message); }
         WeaponFlightCard.Install(HarmonyInstance);
+        Commander.InstallMarks(HarmonyInstance);
         try { ModLobbyNoGroup.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MOD_LOBBY_NO_GROUP_FAILED: not installed; the Mod Lobbies page keeps group and search. "+e.Message); }
         try { SmokeGroundFire.Install(HarmonyInstance); }

@@ -173,6 +173,14 @@ static class LogUpload
         Post(body.ToArray(),sid,ses,d,pl,ver,"crash report",st,map,match,120);
     }
 
+    static int botMinutes;
+    static void Section(Stream gz,string name,string file)
+    {
+        if(string.IsNullOrEmpty(file)||!File.Exists(file))return;
+        gz.Write(Encoding.UTF8.GetBytes($"\n---- {name} ----\n"));
+        using var s=new FileStream(file,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete);s.CopyTo(gz);
+    }
+
     static void Upload(string kind,bool quit)
     {
         if(session.Length==0)return;
@@ -196,6 +204,13 @@ static class LogUpload
                 gz.Write(Encoding.UTF8.GetBytes("\n---- match snapshots (MatchLog) ----\n"));
                 using var snap=new FileStream(MatchLog.File,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete);
                 snap.CopyTo(gz);
+            }
+            // Bots' orders and every shot and hit, from the host of a Player vs. AI match (Lateralus 22 Dec 2026: live and offline bot data the same).
+            // About 25 KB a minute of battle, compressed; in battle only with every fifth upload, because each upload sends the whole session again.
+            if(Commander.TrackFile.Length>0&&File.Exists(Commander.TrackFile)&&(kind!="every 1 min"||++botMinutes%5==0))
+            {
+                Section(gz,"bot orders (ai-track)",Commander.TrackFile);
+                if(body.Length<10*1024*1024)Section(gz,"shots and hits (shots)",FreedomArrow.Conquest.Prototype.ShotPath);
             }
             // Spawn failures from the game's own log (Osama 19 Nov 2026: keep an eye on QN-506 / Type 86): "CombatSystem initialization for
             // unit=... failed" is written only to GameLogs/Gamelog__*.log, not to MelonLoader's log.
