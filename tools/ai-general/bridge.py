@@ -26,7 +26,8 @@ forward past it. attack = the wave starts at 70 % of the enemy strength already 
 is weaker than what stands against it). gather = collect strength near the zone, do not go in. retreat = pull the wave back to the muster point.
 An order lasts 90 seconds unless repeated. Groups you give no order decide for themselves, and they are decent at it. Changing a group's zone costs it a minute or more of
 driving, and it goes in piecemeal, so do not change an order without a strong reason. After the deployment phase a group's opening zone
-stays its zone unless the enemy forces a change."""
+stays its zone unless the enemy forces a change. Never swing the whole team from one side of the map to the other: at every moment each half of the front keeps a group. A single
+squad or vehicle that slips onto a zone on our side is the business of ONE group, the nearest that holds no contested zone; the others stay where they are."""
 SYSTEM = {
  'general': "You are the general of a team in a battle. " + GAME + """
 You decide the plan: which zones matter, which group goes where, when to concentrate, and what to buy more of. Officers and soldiers below you do the rest.

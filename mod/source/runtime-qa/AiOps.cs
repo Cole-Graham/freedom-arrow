@@ -36,7 +36,7 @@ internal sealed class BattleGroup
 }
 // attack: the wave starts at 70 % of what is there; it still stops at firing range first. hold: takes or keeps the zone by the normal rules. gather: collects at the muster point.
 // retreat: the wave comes back to the muster point, then gathers.
-internal sealed class OpsCommand { public int Zone; public string Stance = "hold"; public float Until; public bool Done; }
+internal sealed class OpsCommand { public int Zone; public string Stance = "hold"; public float Until; public bool Done, Seen; }
 internal static class AiOps
 {
     internal const float HomeEnd = 0.435f, FarStart = 0.565f;
@@ -87,6 +87,8 @@ internal static class AiOps
             // at most two groups on one zone, unless they cannot hold it against what is coming. Without this three or four of the bots were on the same zone two
             // thirds of the time (simulated), which wins but is no front
             if (mates.Count(m => m.Zone == z.Id) >= 2 && !(ours && e > help)) s -= 6f;
+            // an intruder is dealt with once (Osama 22 Dec 2026, match g9: one squad on Foxtrot drew the groups off Charlie and Delta): no second group where one of twice the enemy's strength goes
+            if (g.Plus && !z.Far && e < 400f && z.Id != g.Zone && mates.Where(m => m.Zone == z.Id).Sum(m => m.Value) >= Math.Max(200f, 2f * e)) s -= 8f;
             if (z.Id == g.Zone) s += g.Promised ? (z.Far ? 7f : 4f) : 2.5f;   // a push needs more: every rule above speaks for the middle (first real match: both pushes were dropped after 12 s)
             if (g.Avoid.TryGetValue(z.Id, out float until) && now < until) s -= 5f;
             if (s > top) { top = s; best = z.Id; why = $"{(ours ? "defend" : z.Owner == 0 ? "take" : "attack")}, known enemy {e:0}, friends there {help:0}"; }
@@ -142,7 +144,9 @@ internal static class AiOps
         // the zone of the opening plan (AiMarks.cs), which the bot marked for its players, counts extra until it is taken, a wave was beaten there, or 5 1/2
         // minutes. A preference, not an order: with a fixed zone the bots lost 60 % of the simulated matches against 0.9.15 (tools/ai-sim, all maps)
         if (g.Promised && (cur == null || cur.Owner == 1 || g.FallBacks > 0 || age > 330f || g.Avoid.ContainsKey(cur.Id))) g.Promised = false;
-        var cmd = g.Command != null && now < g.Command.Until && zones.Any(z => z.Id == g.Command.Zone) ? g.Command : null;   // an order from above beats the group's own choice
+        // Until is battle time (age). It was compared with now, the game's clock since its start: in all real matches up to g9 every order had run out when it came in,
+        // and the groups decided for themselves; in the simulator both clocks are the same, so it did not show there
+        var cmd = g.Command != null && age < g.Command.Until && zones.Any(z => z.Id == g.Command.Zone) ? g.Command : null;   // an order from above beats the group's own choice
         // the last group on a middle zone of ours stays while the enemy is near it, whatever the order says (fifth test match: both groups were sent off Bravo, it was lost)
         if (cmd != null && cmd.Zone != g.Zone && cmd.Stance != "retreat" && cur != null && cur.Middle && cur.Owner == 1 && D(cx, cz, cur.X, cur.Z) < 900f && EnemyAt(es, cur.X, cur.Z, 1800f) >= 0.4f * g.Value && !mates.Any(m => m.Zone == cur.Id)) { g.Why = "stays: last group on this zone, enemy near"; cmd = null; pick = false; }
         if (cmd != null) { pick = cmd.Zone != g.Zone; g.Promised = false; g.Avoid.Remove(cmd.Zone); }

@@ -105,6 +105,7 @@ internal static partial class Commander
             bool loaded = riders.TryGetValue(u, out var rs); if (!loaded && b.Units[u] == Role.Transport) { empties.Add(u); continue; }   // an empty transport is no fighter
             units.Add(new OpsUnit { Id = u, Foot = b.Infantry.Contains(u) || loaded, Busy = saving.ContainsKey(u), X = p.x, Z = p.z, Value = b.Value.GetValueOrDefault(u) + (loaded ? rs.Sum(r => b.Value.GetValueOrDefault(r)) : 0f) });
         }
+        if (g.Command != null && !g.Command.Seen) { g.Command.Seen = true; Log($"bot {b.Uid} t={now - b.BattleAt:0}: order taken, {g.Command.Stance} zone {zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Command.Zone)?.Data.HUDText}, {(now - b.BattleAt < g.Command.Until ? "valid" : "RUN OUT")}"); }
         var zone0 = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone);
         if (zone0 != null) { Watch(bus, b, units.Where(u => b.Infantry.Contains(u.Id)).Select(u => u.Id).ToList(), at, zone0.transform.position, now); units.RemoveAll(u => b.Watch.ContainsKey(u.Id) || b.Watch.Values.Any(w => w.Car == u.Id)); empties.RemoveAll(u => b.Watch.Values.Any(w => w.Car == u));
             g.Support = 0f; foreach (var kv in b.Watch) if (Flat(kv.Value.At, zone0.transform.position) < 1000f) g.Support += b.Value.GetValueOrDefault(kv.Key); }

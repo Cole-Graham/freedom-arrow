@@ -36,7 +36,7 @@ internal static partial class Commander
         var g = b.Group; if (!press.TryGetValue(b.Uid, out var s)) press[b.Uid] = s = new(); var zone = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone);
         if (zone == null) return; if (s.Zone != g.Zone) { s.Zone = g.Zone; s.Ahead = s.Began = 0f; s.Units.Clear(); }
         var goal = zone.transform.position; var c = new Vector3(g.WaveX, goal.y, g.WaveZ); if (g.WaveValue <= 0f || Flat(c, goal) > 700f + s.Ahead) return;
-        bool push = g.Command != null && g.Command.Stance is "push" or "attack", ours = zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid, inside = EnemyIn(b, zone);
+        bool push = g.Command != null && now - b.BattleAt < g.Command.Until && g.Command.Stance is "push" or "attack", ours = zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid, inside = EnemyIn(b, zone);
         var units = g.Wave.Where(u => b.Units.ContainsKey(u) && !Aboard(u) && !saving.ContainsKey(u) && !b.Retreating.ContainsKey(u) && !b.Watch.ContainsKey(u) && !b.DropAt.ContainsKey(u) && b.Hp.GetValueOrDefault(u, 1f) >= 0.6f).ToList(); if (now < s.Pause || units.Count < 3 || g.WaveValue < 300f) return;
         if (s.Began < g.WaveValue) s.Began = g.WaveValue; if (g.WaveValue < 0.75f * s.Began) { s.Pause = now + 45f; s.Began = 0f; S(b, "press_paused"); if (pressLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: a quarter of the push at {zone.Data.HUDText} is lost, holds for 45 s"); return; }
         var near = Known2(b).Where(e => now - e.T < 45f && e.Type is not (8 or 16) && (Flat(e.At, goal) < 700f || Flat(e.At, c) < 700f)).ToList(); float enemy = near.Sum(e => e.Cost), mine = 0f;
