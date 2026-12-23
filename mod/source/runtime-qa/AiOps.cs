@@ -13,7 +13,13 @@ namespace FreedomArrow;
 internal enum OpsKind { None, Muster, Assault, Hold, FallBack, StandOff }
 internal sealed class OpsUnit { public int Id; public float X, Z, Value; }
 internal sealed class OpsEnemy { public float X, Z, Value, Age; }
-internal sealed class OpsZone { public int Id, Points, Owner; public float X, Z; public bool EnemyIn, Rear; }   // Owner 1 ours, -1 enemy, 0 nobody
+internal sealed class OpsZone
+{
+    public int Id, Points, Owner; public float X, Z; public bool EnemyIn, Rear;   // Owner 1 ours, -1 enemy, 0 nobody. Rear: one unit caps it on the way
+    // Lateralus 22 Dec 2026: "the bots should spread out across the zones that sit an equal distance between both teams spawns". Share = way from our nearest
+    // spawn / (that + way from the enemy's nearest spawn): 0 at home, 0.5 in the middle, 1 at the enemy's. On all 22 maps the zones fall into three groups.
+    public float Share = 0.5f; public bool Home => Share < AiOps.HomeEnd; public bool Far => Share > AiOps.FarStart; public bool Middle => !Home && !Far;
+}
 internal struct OpsOrder { public int Unit, Zone; public OpsKind Kind; public float X, Z; }
 internal sealed class BattleGroup
 {
@@ -23,7 +29,8 @@ internal sealed class BattleGroup
 }
 internal static class AiOps
 {
-    internal static float Guard = 3f; internal const float Near = 350f, Fight = 1000f, StandOff = 950f, StandOffQuiet = 350f;
+    internal const float HomeEnd = 0.435f, FarStart = 0.565f;
+    internal static float Guard = 1f; internal const float Near = 350f, Fight = 1000f, StandOff = 950f, StandOffQuiet = 350f;
     static float D(float ax, float az, float bx, float bz) { float x = ax - bx, z = az - bz; return MathF.Sqrt(x * x + z * z); }
     // known enemy value around a point: full for 30 s after it was last seen, then half
     internal static float EnemyAt(List<OpsEnemy> es, float x, float z, float r) => es.Where(e => D(e.X, e.Z, x, z) < r).Sum(e => e.Age <= 30f ? e.Value : e.Value * 0.5f);
@@ -31,6 +38,10 @@ internal static class AiOps
     internal static int Choose(BattleGroup g, List<OpsEnemy> es, List<OpsZone> zones, List<BattleGroup> mates, float cx, float cz, float sx, float sz, float now, out string why)
     {
         int best = -1; float top = float.MinValue; why = "";
+        // how many groups may be over on the enemy's side at once: half of the team (rounded up), all but one when we hold the whole middle and are stronger
+        int team = mates.Count + 1, pushing = mates.Count(m => zones.Any(y => y.Id == m.Zone && y.Far && y.Owner != 1));
+        bool ahead = zones.All(y => !y.Middle || y.Owner == 1) && es.Sum(x => x.Age <= 30f ? x.Value : x.Value * 0.5f) < 0.6f * (g.Value + mates.Sum(m => m.Value));
+        int pushMax = team <= 1 ? 1 : ahead ? team - 1 : (team + 1) / 2;
         foreach (var z in zones)
         {
             float e = EnemyAt(es, z.X, z.Z, 900f); bool ours = z.Owner == 1, threatened = z.EnemyIn || e >= 60f;
@@ -38,12 +49,20 @@ internal static class AiOps
             // defended well enough: known enemy near it under 60 % of what this group alone has, and nobody in it. Then the group goes over to the attack
             // (tracked match 3: 1,815 points stood on Echo for three minutes against 600)
             if (ours && (!threatened || (!z.EnemyIn && e < 0.6f * g.Value)))
-            {   // a quiet zone of ours on the front (a zone we do not hold within 1,500) is worth one group: it was left empty the moment it was taken
-                if (mates.Any(m => m.Zone == z.Id) || !zones.Any(y => y.Owner != 1 && !y.Rear && D(y.X, y.Z, z.X, z.Z) < 1500f)) continue;
+            {   // a quiet zone of ours on the front (a zone we do not hold within 1,500, 2,500 from a middle zone) is worth one group: it was left empty the
+                // moment it was taken. A quiet zone at home is not (Lateralus 22 Dec: "sitting on Foxtrot with a lot of units, even though it wasn't threatened")
+                if (z.Home || mates.Any(m => m.Zone == z.Id) || !zones.Any(y => y.Owner != 1 && !y.Rear && D(y.X, y.Z, z.X, z.Z) < (z.Middle ? 2500f : 1500f))) continue;
                 float q = Guard - 1.2f * D(cx, cz, z.X, z.Z) / 1000f + 0.75f * MathF.Log2(Math.Max(0, z.Points) + 1) + (z.Id == g.Zone ? 1f : 0f); if (q > top) { top = q; best = z.Id; why = "guard the front"; }
                 continue;
             }
             float s = 10f - 2f * D(cx, cz, z.X, z.Z) / 1000f - 0.5f * D(sx, sz, z.X, z.Z) / 1000f + 0.75f * MathF.Log2(Math.Max(0, z.Points) + 1) + (ours ? 2f : 0f) + (z.EnemyIn && ours ? 1f : 0f);
+            if (ours && z.Home) s += 2f;                                  // a breakthrough: the nearest groups come back
+            if (!ours && z.Middle) s += 2.5f;                             // the middle first
+            if (!ours && z.Far)
+            {   // no push past the middle while the zones beside it are lost or in danger, and never with everybody
+                s -= 1.5f * zones.Count(y => y.Middle && y.Id != z.Id && (y.Owner == -1 || y.EnemyIn) && D(y.X, y.Z, z.X, z.Z) < 2500f);
+                if (pushing >= pushMax && z.Id != g.Zone) s -= 4f;
+            }
             if (!ours)   // the near zone before the one behind it (Lateralus: "they will drive right past a +4 zone to get to the +8 zone")
                 foreach (var y in zones)
                 {
@@ -52,8 +71,11 @@ internal static class AiOps
                 }
             float help = mates.Where(m => m.Zone == z.Id).Sum(m => Math.Max(600f, m.Value)), mine = Math.Max(300f, g.Value);
             s -= 1.5f * Math.Clamp(e / (mine + help) - 0.5f, 0f, 3f);                                                    // hard for what we have there
-            s -= mates.Count(m => m.Zone == z.Id) * (help >= 1.2f * Math.Max(250f, e) ? 3f : 0.5f);              // enough friends already: elsewhere; too few: join them
-            if (z.Id == g.Zone) s += 2.5f;
+            s -= 0.5f * mates.Count(m => m.Zone == z.Id);                                                        // friends there: help them, but not everybody (below)
+            // at most two groups on one zone, unless they cannot hold it against what is coming. Without this three or four of the bots were on the same zone two
+            // thirds of the time (simulated), which wins but is no front
+            if (mates.Count(m => m.Zone == z.Id) >= 2 && !(ours && e > help)) s -= 6f;
+            if (z.Id == g.Zone) s += g.Promised ? 4f : 2.5f;
             if (g.Avoid.TryGetValue(z.Id, out float until) && now < until) s -= 5f;
             if (s > top) { top = s; best = z.Id; why = $"{(ours ? "defend" : z.Owner == 0 ? "take" : "attack")}, known enemy {e:0}, friends there {help:0}"; }
         }
@@ -81,9 +103,9 @@ internal static class AiOps
         }
         else if (cur != null) { g.QuietSince = -1f; if (wave.Count == 0 && now - g.ZoneSince > 30f) pick = true; }   // still gathering: a better objective may have come up
         if (pick && cur != null && wave.Count > 0 && EnemyAt(es, cx, cz, 700f) >= 0.3f * g.WaveValue) pick = false;   // in a fight: no new objective until it is won or lost
-        // the zone a bot marked for its players in the deployment phase is where it goes first: until it is taken, a wave was beaten there, or 4 minutes
-        if (g.Promised && (cur == null || cur.Owner == 1 || g.FallBacks > 0 || age > 240f || g.Avoid.ContainsKey(cur.Id))) g.Promised = false;
-        if (g.Promised) pick = false;
+        // the zone of the opening plan (AiMarks.cs), which the bot marked for its players, counts extra until it is taken, a wave was beaten there, or 5 1/2
+        // minutes. A preference, not an order: with a fixed zone the bots lost 60 % of the simulated matches against 0.9.15 (tools/ai-sim, all maps)
+        if (g.Promised && (cur == null || cur.Owner == 1 || g.FallBacks > 0 || age > 330f || g.Avoid.ContainsKey(cur.Id))) g.Promised = false;
         if (pick)
         {
             int z = Choose(g, es, zones, mates, cx, cz, sx, sz, now, out string why);

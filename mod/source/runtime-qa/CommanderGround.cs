@@ -76,7 +76,15 @@ internal static partial class Commander
     static List<OpsEnemy> Known(Bot b, float now) => seen.TryGetValue(b.Side, out var d) ? d.Values.Select(s => new OpsEnemy { X = s.At.x, Z = s.At.z, Value = s.Cost, Age = now - s.T }).ToList() : new();
     static IEnumerable<Seen> Known2(Bot b) => seen.TryGetValue(b.Side, out var d) ? d.Values.ToList() : new List<Seen>();
     static List<OpsZone> OpsZones(Bot b, ObjectiveZoneScript[] zones, List<ObjectiveZoneScript> rear) => zones.Where(z => z != null && z.Data != null).Select(z => new OpsZone { Id = z.Data.UID, X = z.transform.position.x, Z = z.transform.position.z, Points = ZoneValue(z),
-        Owner = z.CapturedBy == null ? 0 : z.CapturedBy.UID == b.TeamUid ? 1 : -1, EnemyIn = EnemyIn(b, z), Rear = rear.Contains(z) }).ToList();
+        Owner = z.CapturedBy == null ? 0 : z.CapturedBy.UID == b.TeamUid ? 1 : -1, EnemyIn = EnemyIn(b, z), Rear = rear.Contains(z), Share = ShareOf(b, z) }).ToList();
+    // 0 at our spawns, 0.5 in the middle, 1 at the enemy's (OpsZone.Share); spawns and zones do not move, so once per team and zone
+    static readonly Dictionary<(int, int), float> shares = new();
+    static float ShareOf(Bot b, ObjectiveZoneScript z)
+    {
+        var k = (b.TeamUid, z.Data.UID); if (shares.TryGetValue(k, out float s)) return s; var p = z.transform.position;
+        float own = b.Spawns.Count > 0 ? b.Spawns.Min(x => Flat(x.pos, p)) : Flat(b.Spawn, p), their = b.EnemySpawns.Count > 0 ? b.EnemySpawns.Min(x => Flat(x, p)) : Flat(b.EnemySpawn, p);
+        return shares[k] = own + their < 1f ? 0.5f : own / (own + their);
+    }
 
     static void Ground(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, List<ObjectiveZoneScript> rear, List<TaskForce> line, float now)
     {

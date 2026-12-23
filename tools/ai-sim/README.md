@@ -7,6 +7,8 @@ Three steps, fastest first. Do not report an AI change as working before step 3 
 2. **Ground logic, seconds:** `dotnet run -c Release -- ground [matches] [-v]`. Battle groups (`AiOps.cs`) against the old "every unit straight to a
    zone" behaviour on a plain map. It finds logic faults (never attacks, hops between zones). It says nothing about balance.
    **Deployment plan, seconds:** `dotnet run -c Release -- marks zones.json [-v]`. Which zones the bots mark on every map with 1 to 4 players (`AiMarks.cs`).
+   **Against an earlier version, 2 minutes:** `duel/duel.sh [GIT_REF]`. The new battle groups against the old ones on all 22 maps. Look at the spread too: groups that
+   clump on one zone win more of these, but it is not what Lateralus wants to see (22 Dec 2026).
 3. **A real match without players:** the online vs AI map, started offline on Vengeance (`match/run.sh NAME "MAP TEXT" MINUTES`). It needs the flag file
    `UserData/FACommander-offline-test.flag`, which `match/ai.py` puts in a copy of the game; the installed game is swapped back afterwards. The bigger
    team leaves its extra bot idle, so both sides have the same number of bots. The uneven-team bonus reads the online room and is not active offline.

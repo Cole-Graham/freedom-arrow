@@ -29,6 +29,7 @@ internal static partial class Commander
     static readonly Dictionary<ulong, Claim> claims = new();
     static readonly Dictionary<int, MapPingMarker> marks = new(); static readonly Dictionary<int, int> marked = new();
     static readonly HashSet<string> markWarn = new();
+    static readonly Dictionary<int, bool> pushes = new();   // team -> this battle's coin: push a zone on the enemy's side, or spread out (AiMarks.cs)
     static bool marksOff, listening, hookSeen, flip; static float markNext, marksAt, resendAt, namesNext; static int markLogs;
     static MapMarkerService markers; static NetworkMapPingMarkerService markNet;
 
@@ -42,7 +43,7 @@ internal static partial class Commander
         catch (Exception e) { MelonLogger.Error($"{MTag}_FAILED: RemoteMarker not hooked, bots do not see the other team's pings: {(e.InnerException ?? e).Message}"); }
     }
     static void MLog(string s) { if (markLogs++ < 120) MelonLogger.Msg(MTag + " " + s); }
-    static void MarksReset() { claims.Clear(); marks.Clear(); marked.Clear(); listening = false; markNext = marksAt = resendAt = 0f; markers = null; markNet = null; flip = rng.Next(2) == 0; }
+    static void MarksReset() { claims.Clear(); marks.Clear(); marked.Clear(); pushes.Clear(); listening = false; markNext = marksAt = resendAt = 0f; markers = null; markNet = null; flip = rng.Next(2) == 0; }
 
     static void RemotePing(Il2CppStructArray<byte> __0)
     {
@@ -112,21 +113,25 @@ internal static partial class Commander
         var a = team[0]; var me = session.CurrentPlayer; int humans = 0, others = 0; var uids = new HashSet<int>();
         foreach (var kv in session._players) { var p = kv.Value; if (p == null || p.IsBot || p.TeamUid != a.TeamUid) continue; humans++; uids.Add(p.UID); if (me == null || p.UID != me.UID) others++; }
         if (offlineTest && !marksTest) humans = 0;   // offline bot matches: the one player only watches
-        if (humans == 0) return;                     // nobody to tell and nobody to make room for: the groups choose at the start as before
+        if (!pushes.TryGetValue(a.TeamUid, out bool push)) pushes[a.TeamUid] = push = rng.Next(2) == 0;
         var groups = Groups(a); var oz = OpsZones(a, zones, zones.Where(z => RearZone(a, z, groups)).ToList());
         var taken = new HashSet<int>(); foreach (var c in claims.Values) if (uids.Contains(c.Uid)) { int z = AiMarks.ZoneOfPing(oz, c.At.x, c.At.z); if (z >= 0) taken.Add(z); }
         var before = team.Where(b => marked.ContainsKey(b.Uid)).ToDictionary(b => b.Uid, b => marked[b.Uid]);
-        var plan = AiMarks.Assign(team.Select(b => b.Uid).ToList(), humans, oz, taken, before, a.Spawn.x, a.Spawn.z, a.EnemySpawn.x, a.EnemySpawn.z, flip);
-        if (before.Count == 0) MLog($"{a.Side}: {team.Count} bots, {humans} players: bots take {AiMarks.Share(oz.Count(z => !z.Rear), team.Count, humans)} of {oz.Count(z => !z.Rear)} front zones");
+        var plan = AiMarks.Assign(team.Select(b => b.Uid).ToList(), humans, oz, taken, before, a.Spawn.x, a.Spawn.z, a.EnemySpawn.x, a.EnemySpawn.z, flip, push);
         string Name(int id) => zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == id)?.Data.HUDText ?? id.ToString();
+        if (before.Count == 0)
+        {
+            var line = AiMarks.Contested(oz); int goal = push && team.Count >= 3 ? AiMarks.PushZone(oz, taken) : -1;
+            MLog($"{a.Side}: {team.Count} bots, {humans} players; middle zones {string.Join(", ", line.Select(z => Name(z.Id)))}, bots take {AiMarks.Share(line.Count, team.Count, humans)}; plan: {(goal >= 0 ? "push " + Name(goal) : "spread out")}");
+        }
         foreach (var b in team)
         {
             if (!plan.TryGetValue(b.Uid, out int id) || (marked.TryGetValue(b.Uid, out int had) && had == id)) continue;
-            MLog($"bot {b.Uid} ({b.Side}) {(marked.ContainsKey(b.Uid) ? $"moves from {Name(had)} to" : "marks")} {Name(id)}{(taken.Count > 0 ? "; players marked " + string.Join(", ", taken.Select(Name)) : "")}");
-            marked[b.Uid] = id; b.Group.Zone = id; b.Group.Why = "marked in deployment"; b.Group.Promised = true; b.Group.ZoneSince = now;
+            MLog($"bot {b.Uid} ({b.Side}) {(marked.ContainsKey(b.Uid) ? $"moves from {Name(had)} to" : humans > 0 ? "marks" : "opens on")} {Name(id)}{(taken.Count > 0 ? "; players marked " + string.Join(", ", taken.Select(Name)) : "")}");
+            marked[b.Uid] = id; b.Group.Zone = id; b.Group.Why = "opening plan"; b.Group.Promised = true; b.Group.ZoneSince = now;
             var at = zones.First(z => z != null && z.Data != null && z.Data.UID == id).transform.position; int n = team.TakeWhile(x => x != b).Count(x => marked.TryGetValue(x.Uid, out int o) && o == id);
             if (n > 0) at += new Vector3(Mathf.Cos(n * 1.26f), 0f, Mathf.Sin(n * 1.26f)) * 90f;   // two bots, one zone: marks side by side
-            Put(b, at, me != null && me.TeamUid == b.TeamUid, others > 0);
+            if (humans > 0) Put(b, at, me != null && me.TeamUid == b.TeamUid, others > 0);
         }
     }
     static void Put(Bot b, Vector3 at, bool ours, bool send)

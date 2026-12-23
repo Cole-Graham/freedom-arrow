@@ -52,7 +52,7 @@ internal static partial class Commander
         public readonly BattleGroup Group = new(); public readonly Dictionary<int, float> EmptyAt = new(), RadarAsk = new(), RadarOnAt = new(); public readonly List<float> PlanesLost = new();
         public PlayerInfo P; public int Uid, TeamUid; public string Side = ""; public int Country; public string Deck = "";
         public readonly List<Card> Cards = new(); public Vector3 Spawn; public int SpawnPoint;
-        public readonly List<(int uid, Vector3 pos)> Spawns = new(), HeliSpawns = new(), PlaneSpawns = new(); public int Index; public Vector3 Goal; public int EnemyTeamUid;
+        public readonly List<(int uid, Vector3 pos)> Spawns = new(), HeliSpawns = new(), PlaneSpawns = new(); public readonly List<Vector3> EnemySpawns = new(); public int Index; public Vector3 Goal; public int EnemyTeamUid;
         public readonly Dictionary<int, Role> Units = new(); public readonly List<TaskForce> Forces = new();
         public float NextRetreat, RaidAt; public Raid Raid; public readonly Dictionary<int, Watcher> Watch = new(); public readonly Dictionary<int, float> Garrison = new(); public readonly Dictionary<int, int> RadarNo = new(); public float NextBuy, NextOrder, NextReport; public int Buys, Orders, Spent; public NodeSpawnMultiUnits Sink; public Role PendingRole; public float SinkAt;
         public bool SawEnemyArty; public float LastCounterBattery = -999f; public AiBuy Plan; public AiBuy.Buy Bought;
@@ -111,7 +111,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -1384,12 +1384,11 @@ internal static partial class Commander
         S(b, "at_squad_cover"); if (atCoverLogs++ < 12) Log($"bot {b.Uid}: anti-tank squad {u} -> {(kind == "" ? "open ground" : kind)} {Vector3.Distance(spot, armour):0} from the armour group (range {range:0})");
     }
     static int atCoverLogs, capLogs;
-    const float RearShare = 0.35f, CapSeconds = 180f;
+    const float CapSeconds = 240f;
     static bool RearZone(Bot b, ObjectiveZoneScript z, List<(Vector3 at, int cost, bool armour, int best)> groups)
     {
         if (z == null || z.Data == null || z.CapturedBy != null) return false;
-        var axis = b.EnemySpawn - b.Spawn; axis.y = 0f; float len = axis.magnitude; if (len < 100f) return false;
-        var d = z.transform.position - b.Spawn; d.y = 0f; if (Vector3.Dot(d, axis) / (len * len) >= RearShare) return false;
+        if (ShareOf(b, z) >= AiOps.HomeEnd) return false;   // until 22 Dec: the first 35 % of the way between the spawns; Foxtrot on Daugavpils (37 %) was a battle group's target
         if (groups.Any(g => Vector3.Distance(g.at, z.transform.position) < 900f)) return false;
         try
         {
@@ -2107,10 +2106,10 @@ internal static partial class Commander
         foreach (var o in sc.ScenarioData._allObjects.Values)
         {
             if (o == null || o.OwnType != MEObjectTypeEnum.SpawnPoint) continue;
-            var sp = o.TryCast<SpawnPointData>(); if (sp == null || sp.Team == null || sp.Team.DataUID != b.TeamUid) continue;
+            var sp = o.TryCast<SpawnPointData>(); if (sp == null || sp.Team == null) continue; bool theirs = sp.Team.DataUID == b.EnemyTeamUid; if (!theirs && sp.Team.DataUID != b.TeamUid) continue;
             bool ground = true, heli = false, plane = false;
             try { var lim = sp.SpawnerLimiter; if (lim != null && lim.Count > 0) { ground = lim.Contains(SpawnerTypeEnum.Ground); heli = lim.Contains(SpawnerTypeEnum.Helicopter); plane = lim.Contains(SpawnerTypeEnum.Planes); } } catch { }
-            var at = (o.UID, new Vector3(sp.Pos.X, sp.Pos.Y, sp.Pos.Z));
+            var at = (o.UID, new Vector3(sp.Pos.X, sp.Pos.Y, sp.Pos.Z)); if (theirs) { if (ground) b.EnemySpawns.Add(at.Item2); continue; }
             if (ground) b.Spawns.Add(at);
             if (heli) b.HeliSpawns.Add(at);
             if (plane) b.PlaneSpawns.Add(at);
