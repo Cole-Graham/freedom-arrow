@@ -32,12 +32,17 @@ internal sealed class AiBuy
     Buy next; float nextSince, lastSupply = -999f, lastStrike = -999f, lastSead = -999f; AiCard coverFor;
     public int EarlyMortars, EarlySeads, LrBought; public float EarlySupplyKg;
     public Buy Next => next;
+    // the LLM general's wishes (AiGeneral.cs): a factor on a role's share of the mix. Lateralus's buying rules (Allowed, the long-range SAM, supply and early
+    // caps) come before the mix and do not read this.
+    internal readonly Dictionary<AiRole, float> Lean = new(); internal bool NoAir;
+    float Want(AiRole r) => Mix[r] * Lean.GetValueOrDefault(r, 1f);
     internal AiBuy(List<AiCard> cards, System.Random rng) { this.cards = cards; this.rng = rng; }
 
     static bool Armoured(In i) => i.Enemies > 0 && i.ArmourGroups * 2 >= i.Enemies;
     bool SeadOk(In i) => i.Age >= SeadCapTime || EarlySeads == 0;
     internal bool Allowed(AiCard c, In i)
     {
+        if (c.R == AiRole.Air && NoAir && !(c.Sead && coverFor != null)) return false;
         if (c.R == AiRole.Air && i.Age < NoPlanesYet) return false;   // the opening points go to the ground (each bot had a 260-280 point SEAD plane at 0:33)
         if (i.NoPlanes && c.R == AiRole.Air && !(c.Sead && coverFor != null)) return false;   // tracked match 6: 5,440 points of planes lost one after another to the same SAMs for 2,600 killed
         if (c.R == AiRole.Arty && i.Age < NoArtillery && !(c.Mortar && EarlyMortars == 0)) return false;
@@ -140,7 +145,7 @@ internal sealed class AiBuy
         // the mix: the role furthest under its share among those with something the bot may buy
         float total = 1f + i.Value.Values.Sum();
         bool Has(AiRole r) => r == AiRole.Ifv ? cards.Any(c => c.R == r && Can(c)) || cards.Any(c => c.R == AiRole.Inf && Can(c) && c.Rides.Any(t => t.Role == AiUnit.IFV)) : cards.Any(c => c.R == r && Can(c));
-        foreach (var role in Mix.Keys.Where(Has).OrderByDescending(r => Mix[r] - i.Value.GetValueOrDefault(r) / total))
+        foreach (var role in Mix.Keys.Where(Has).OrderByDescending(r => Want(r) - i.Value.GetValueOrDefault(r) / total))
         {
             var o = cards.Where(c => c.R == role && Can(c)).ToList(); bool ride = false;
             if (role == AiRole.Ifv && o.Count == 0) { o = cards.Where(c => c.R == AiRole.Inf && Can(c) && c.Rides.Any(t => t.Role == AiUnit.IFV)).ToList(); ride = true; }
@@ -159,7 +164,7 @@ internal sealed class AiBuy
             if (role is AiRole.Inf or AiRole.AirAssault) o = StandOff(o); else if (role == AiRole.AT) o = Teams(o); else if (role == AiRole.Recon) o = Cheap(o);
             // LR SAMs are bought by the rule above, not by the mix (a second one at the start would take the AA share)
             if (role == AiRole.AA) { var p = o.Where(c => !c.LrSam).ToList(); if (p.Count > 0) o = p; else if (i.LrSams >= want) continue; }
-            var pick = Pick(o); if (pick != null) return Make(pick, $"{role} {i.Value.GetValueOrDefault(role) / total:P0} of {Mix[role]:P0}", ride);
+            var pick = Pick(o); if (pick != null) return Make(pick, $"{role} {i.Value.GetValueOrDefault(role) / total:P0} of {Want(role):P0}", ride);
         }
         return null;
     }

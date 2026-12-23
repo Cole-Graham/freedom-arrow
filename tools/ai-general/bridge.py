@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""The models behind the LLM chain of command (mod/source/runtime-qa/AiGeneral.cs). Listens on localhost only; no key ever goes into the mod.
+  bridge.py [--port 8977] [--general MODEL] [--officer MODEL] [--log FILE]
+MODEL: claude:<id>[@effort] = the Claude Code login of this machine; openai:<id> = an OpenAI-style API (OpenCode: --url, key in --key-file).
+POST /new {"match": "..."} starts fresh sessions; POST /general and /officer take the state and return the orders."""
+import argparse, json, os, re, subprocess, tempfile, threading, time, urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+GAME = """This is Broken Arrow, a real-time tactics game (modern combined arms). Your team holds zones on a map; every zone you own gives its points all the time, so the
+side that holds more zone points for longer wins. Each group is one player's battle group; "points" is the price of its living units, a measure of strength. Units bought
+appear at our spawn and drive to the group's muster point first. known_enemy is only what we have spotted in the last 75 seconds: 0 can mean nobody looked. "km" is the
+distance from each group to the zone; groups move about 1 km per minute. A group attacks as one wave. Two groups on one goal add up. Fights are decided by local strength: with twice the
+points you destroy the enemy and lose little, with equal points both are ruined, with less you lose everything for nothing. Both teams get the same money, so
+enemy_total_estimate is what he really has; whatever of it is not in known_enemy is somewhere unseen, most likely behind the zones he holds or moving up. In the first five
+minutes nearly all of it is unseen: a zone that looks empty then is not weak. Living units are worth more than a zone: lose no wave for 2 points. When you are ahead on zone
+points, hold and let him attack. When behind, do not rush either: join two or three groups, wait until they are together, and hit one zone where you are clearly stronger. "our side" zones that nobody owns are taken by a single vehicle on its own: never send a group there, only when the enemy is inside or near one. The opening is a
+race for the "middle" zones, which decide the match: send the groups straight there, spread over them. "enemy side" zones cost the most.
+Stances: attack = go in now, at 70 % of the enemy strength already, no waiting at firing range; only for a clear superiority or a last chance. hold = take or keep the zone by the careful standard rules (this is the normal
+stance, also for taking a zone). gather = collect strength near the zone, do not go in. retreat = pull the wave back to the muster point.
+An order lasts 90 seconds unless repeated. Groups you give no order decide for themselves, and they are decent at it. Changing a group's zone costs it a minute or more of
+driving, and it goes in piecemeal, so do not change an order without a strong reason."""
+SYSTEM = {
+ 'general': "You are the general of a team in a battle. " + GAME + """
+You decide the plan: which zones matter, which group goes where, when to concentrate, and what to buy more of. Officers and soldiers below you do the rest.
+Answer with one JSON object and nothing else:
+{"plan": "at most 30 words", "orders": [{"group": 1, "zone": "Alpha", "stance": "hold"}], "buy": {"AT": 1.5}, "no_planes": false}
+Give every group an order. buy: optional factors 0.25 to 3 on the usual share of Armor, Ifv, Inf, AT, AA, Arty, Recon, Heli, Air, AirAssault; leave a role out for the usual share.""",
+ 'officer': "You are the field officer of a team in a battle. The general made the plan; you carry it out. " + GAME + """
+You may change a group's stance, and move a group to another zone marked "goal" or to a zone of ours in danger. You may not choose a new goal: tell the general in the report instead.
+Most of the time nothing needs to change; then return an empty list. Answer with one JSON object and nothing else:
+{"orders": [{"group": 1, "zone": "Alpha", "stance": "retreat"}], "report": "at most 20 words for the general, or empty"}"""}
+
+class Claude:
+    """one Claude Code session per battle: it remembers its earlier states and orders"""
+    def __init__(self, model, system, reset=0):
+        self.reset, self.n = reset, 0; self.model, _, self.effort = model.partition('@'); self.system = system; self.p = None; self.lock = threading.Lock(); self.start()
+    def start(self):
+        self.n = 0
+        self.p = subprocess.Popen(['claude', '-p', '--model', self.model, *(['--effort', self.effort] if self.effort else []), '--tools', '', '--strict-mcp-config', '--setting-sources', '', '--no-session-persistence',
+            '--system-prompt', self.system, '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, cwd=tempfile.gettempdir())
+    def ask(self, text):
+        with self.lock:
+            if self.reset and self.n >= self.reset: self.close()   # an officer asked every 6 s: its session would grow for ever; the state holds the plan
+            if self.p.poll() is not None or self.n >= self.reset > 0: self.start()
+            self.n += 1
+            self.p.stdin.write(json.dumps({'type': 'user', 'message': {'role': 'user', 'content': text}}) + '\n'); self.p.stdin.flush()
+            for line in self.p.stdout:
+                d = json.loads(line)
+                if d.get('type') == 'result':
+                    if d.get('is_error'): raise RuntimeError(str(d.get('result'))[:300])
+                    u = d.get('usage', {}); return d['result'], {'in': sum(u.get(k, 0) for k in ('input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens')), 'out': u.get('output_tokens', 0)}
+            raise RuntimeError('session ended')
+    def close(self):
+        if self.p and self.p.poll() is None: self.p.stdin.close(); self.p.terminate()
+
+class OpenAI:
+    """OpenAI-style chat API, no memory: the state holds the plan"""
+    def __init__(self, model, system, url, key): self.model, self.system, self.url, self.key = model, system, url, key
+    def ask(self, text):
+        body = {'model': self.model, 'messages': [{'role': 'system', 'content': self.system}, {'role': 'user', 'content': text}], 'max_tokens': 1500, 'temperature': 0.3}
+        q = urllib.request.Request(self.url.rstrip('/') + '/chat/completions', json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key, 'User-Agent': 'freedom-arrow-ai-general'})
+        d = json.load(urllib.request.urlopen(q, timeout=20)); u = d.get('usage', {}); return d['choices'][0]['message']['content'], {'in': u.get('prompt_tokens', 0), 'out': u.get('completion_tokens', 0)}
+    def close(self): pass
+
+def make(spec, level, a):
+    kind, _, model = spec.partition(':')
+    if kind == 'claude': return Claude(model, SYSTEM[level], 12 if level == 'officer' else 0)
+    if kind == 'openai': return OpenAI(model, SYSTEM[level], a.url, open(os.path.expanduser(a.key_file)).read().strip())
+    raise SystemExit('unknown model ' + spec)
+
+def main():
+    p = argparse.ArgumentParser(); p.add_argument('--port', type=int, default=8977); p.add_argument('--general', default='claude:claude-opus-5-6@low'); p.add_argument('--officer', default='claude:claude-sonnet-5-5@low')
+    p.add_argument('--url', default='https://opencode.ai/zen/go/v1'); p.add_argument('--key-file', default='~/.config/ba-codex/opencode.key'); p.add_argument('--log', default='/tmp/ai-general.jsonl'); a = p.parse_args()
+    live, lock = {}, threading.Lock()
+    def model(match, level):
+        with lock:
+            if (match, level) not in live: live[match, level] = make(getattr(a, level), level, a)
+            return live[match, level]
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *x): pass
+        def do_POST(self):
+            path, _, match = self.path.strip('/').partition('/'); text = self.rfile.read(int(self.headers.get('Content-Length', 0))).decode(); t = time.time(); rec = dict(time=round(t, 1), match=match, level=path); code, out = 200, '{}'
+            try:
+                if path == 'end':
+                    with lock:
+                        for k in [k for k in live if k[0] == match]: live.pop(k).close()
+                else:
+                    raw, use = model(match, path).ask(text); m = re.search(r'\{.*\}', raw, re.S); out = json.dumps(json.loads(m.group(0))); rec.update(state=json.loads(text), answer=json.loads(out), **use)
+            except Exception as e: code, out = 502, json.dumps({'error': str(e)[:300]}); rec['error'] = str(e)[:300]
+            rec['seconds'] = round(time.time() - t, 2)
+            with lock, open(a.log, 'a') as f: f.write(json.dumps(rec) + '\n')
+            b = out.encode(); self.send_response(code); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
+    print(f'general {a.general}, officer {a.officer}, http://127.0.0.1:{a.port}', flush=True); ThreadingHTTPServer(('127.0.0.1', a.port), H).serve_forever()
+if __name__ == '__main__': main()

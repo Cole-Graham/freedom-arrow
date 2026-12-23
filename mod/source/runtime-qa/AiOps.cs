@@ -26,7 +26,11 @@ internal sealed class BattleGroup
     public int Bot, Zone = -1; public float ZoneSince, MusterX, MusterZ, LaunchedAt = -999f, WaitSince = -1f, QuietSince = -1f, Peak, Ready, Value; public string State = "", Why = "";
     public readonly HashSet<int> Wave = new(); public readonly Dictionary<int, float> Avoid = new(); public float WaveX, WaveZ, WaveValue; public int Launches, FallBacks; public bool Committed, Promised; public float Support;
     internal readonly Dictionary<int, (OpsKind kind, int zone, float at)> Last = new();
+    internal OpsCommand Command;   // from the LLM general or officer (AiGeneral.cs); null in every normal match
 }
+// attack: goes in at 70 % of what is there and does not stop at firing range. hold: takes or keeps the zone by the normal rules. gather: collects at the muster point.
+// retreat: the wave comes back to the muster point, then gathers.
+internal sealed class OpsCommand { public int Zone; public string Stance = "hold"; public float Until; public bool Done; }
 internal static class AiOps
 {
     internal const float HomeEnd = 0.435f, FarStart = 0.565f;
@@ -106,9 +110,11 @@ internal static class AiOps
         // the zone of the opening plan (AiMarks.cs), which the bot marked for its players, counts extra until it is taken, a wave was beaten there, or 5 1/2
         // minutes. A preference, not an order: with a fixed zone the bots lost 60 % of the simulated matches against 0.9.15 (tools/ai-sim, all maps)
         if (g.Promised && (cur == null || cur.Owner == 1 || g.FallBacks > 0 || age > 330f || g.Avoid.ContainsKey(cur.Id))) g.Promised = false;
+        var cmd = g.Command != null && now < g.Command.Until && zones.Any(z => z.Id == g.Command.Zone) ? g.Command : null;   // an order from above beats the group's own choice
+        if (cmd != null) { pick = cmd.Zone != g.Zone; g.Promised = false; g.Avoid.Remove(cmd.Zone); }
         if (pick)
         {
-            int z = Choose(g, es, zones, mates, cx, cz, sx, sz, now, out string why);
+            string why = "ordered"; int z = cmd != null ? cmd.Zone : Choose(g, es, zones, mates, cx, cz, sx, sz, now, out why);
             if (z >= 0 && z != g.Zone) { g.Zone = z; g.Why = why; g.ZoneSince = now; g.QuietSince = -1f; g.WaitSince = -1f; g.MusterX = g.MusterZ = 0f; g.Committed = false; cur = zones.First(q => q.Id == z); g.Peak = g.WaveValue;
                 // a wave that is still together and strong enough goes straight on to the next objective; otherwise it gathers again first
                 float en = EnemyAt(es, cur.X, cur.Z, Fight); if (en == 0f && cur.Owner == -1) en = 250f; float close = wave.Where(u => D(u.X, u.Z, cx, cz) < 500f).Sum(u => u.Value);
@@ -135,7 +141,8 @@ internal static class AiOps
         if (wave.Count > 0)
         {
             float local = EnemyAt(es, cx, cz, 800f), own = g.WaveValue + mates.Where(m => D(m.WaveX, m.WaveZ, cx, cz) < 700f).Sum(m => m.WaveValue);
-            if (g.WaveValue < 0.6f * g.Peak && local > 1.5f * own)
+            bool back = cmd?.Stance == "retreat" && !cmd.Done; if (back) cmd.Done = true;
+            if (back || (g.WaveValue < 0.6f * g.Peak && local > 1.5f * own))
             {
                 foreach (var u in wave) { o.Add(new OpsOrder { Unit = u.Id, Kind = OpsKind.FallBack, Zone = cur.Id, X = g.MusterX, Z = g.MusterZ }); g.Last[u.Id] = (OpsKind.FallBack, cur.Id, now); }
                 g.Wave.Clear(); g.Peak = 0f; g.WaitSince = now; g.FallBacks++; g.ZoneSince = now; g.Committed = false; g.State = $"falls back: wave {own:0} against {local:0}"; return o;
@@ -147,6 +154,7 @@ internal static class AiOps
         bool together = g.Ready >= Math.Min(500f, 0.6f * left), some = g.Ready >= Math.Min(300f, 0.5f * left);
         bool go = ready.Count > 0 && (
             (ours && some && power >= 0.8f * expect) || (expect == 0f && (some || (waited > 30f && g.Ready >= 150f) || waited > 60f)) || (together && power >= 1.0f * expect) || (g.WaveValue > 0f && some && power >= 0.9f * expect) || (waited > 60f && power >= expect) || (waited > 120f && power >= 0.75f * expect));
+        if (cmd != null) go = cmd.Stance is "gather" or "retreat" ? false : go || (cmd.Stance == "attack" && ready.Count > 0 && some && power >= 0.7f * expect);
         if (go)
         {
             foreach (var u in ready) g.Wave.Add(u.Id); g.WaveValue += g.Ready; g.Peak = wave.Count > 0 ? g.Peak + g.Ready : g.WaveValue; g.LaunchedAt = now; g.WaitSince = -1f; g.Launches++;
@@ -159,7 +167,7 @@ internal static class AiOps
         // stand-off: with a real enemy there the wave first stops at firing range and shoots; it goes in once it is clearly stronger (tracked match 5: most
         // vehicles died driving into the zone). Once it has gone in it stays in.
         float since0 = now - g.LaunchedAt, all = g.WaveValue + friends;
-        if (!g.Committed && (e <= 0.35f * all || (since0 > 30f && all >= 1.6f * e) || (since0 > 90f && all >= 1.2f * e))) g.Committed = g.Wave.Count > 0;
+        if (!g.Committed && (e <= 0.35f * all || (since0 > 30f && all >= 1.6f * e) || (since0 > 90f && all >= 1.2f * e) || (cmd?.Stance == "attack" && all >= 0.7f * e))) g.Committed = g.Wave.Count > 0;
         bool standoff = !ours && !g.Committed;
         foreach (var u in units)
         {

@@ -2,7 +2,7 @@
   <!-- Offline test of the FA Commander's buying (README.md). It compiles the same AiDeck.cs, AiBuy.cs and AiFacts.cs the game DLL has. -->
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><InvariantGlobalization>true</InvariantGlobalization></PropertyGroup>
   <ItemGroup>
-    <Compile Remove="duel/**" />
+    <Compile Remove="duel/**;general/**" />
     <Compile Include="../../mod/source/runtime-qa/AiDeck.cs" /><Compile Include="../../mod/source/runtime-qa/AiBuy.cs" /><Compile Include="../../mod/source/runtime-qa/AiFacts.cs" /><Compile Include="../../mod/source/runtime-qa/AiOps.cs" /><Compile Include="../../mod/source/runtime-qa/AiMarks.cs" />
   </ItemGroup>
 </Project>

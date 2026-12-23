@@ -121,7 +121,7 @@ internal static partial class Commander
                 if (VsAiLobby.LaunchAt < 0 || Time.unscaledTime - VsAiLobby.LaunchAt > 900f || VsAiLobby.LaunchBots.Count == 0)
                 { Log($"'{map}': this PC did not host the Player vs. AI lobby (or it kept no bots); the host's commander plays the bots"); return; }
                 }
-                active = true; AiConfig.IsBotAIEnabledInScenario = true;   // the engine groups detected enemies only with this on (Phase 0, run 5)
+                llm = null; active = true; AiConfig.IsBotAIEnabledInScenario = true;   // the engine groups detected enemies only with this on (Phase 0, run 5)
                 LogAiConfig();
                 Log($"'{map}': commander on for lobby bots [{string.Join(", ", VsAiLobby.LaunchBots)}]");
             }
@@ -131,13 +131,13 @@ internal static partial class Commander
             float now = Time.unscaledTime;
             if (bots.Count == 0) { if (now - loadedAt > 10f) Setup(bus, session); return; }
             bool paused = true; try { paused = bus.Gameplay.GetGameOnPause.Invoke(); } catch { paused = session.IsPaused; }
-            if (paused) { if (bots[0].BattleAt < 0f) Deploy(session, now); return; }   // deployment pause: nothing is bought or ordered until the battle runs; the bots mark their targets
+            if (paused) { if (bots[0].BattleAt < 0f) { Deploy(session, now); General(bus, now, -1f); } return; }   // deployment pause: nothing is bought or ordered until the battle runs; the bots mark their targets
             listening = false;   // pings do not count after the deployment
             foreach (var bb in bots) if (bb.BattleAt < 0f) { bb.BattleAt = now; bb.Group.ZoneSince = now; }   // first unpaused tick = end of deployment
             // dev.9 test: this was a scene-wide FindObjectsOfType every frame (125-256k objects); the zones are fixed for the match
             if (!bots.Any(b => now >= b.NextBuy || now >= b.NextOrder || now >= b.NextReport || now >= b.NextUnloadCheck)) return;
             if (zones == null || zones.Length == 0 || zones.Any(z => z == null)) zones = UnityEngine.Object.FindObjectsOfType<ObjectiveZoneScript>();
-            Track(now);
+            Track(now); General(bus, now, now - bots[0].BattleAt);
             foreach (var b in bots)
             {
                 try
@@ -162,13 +162,13 @@ internal static partial class Commander
         try { if (me != null && SharedPlayerDeck.TryGetDeck(me.UID, out var hd) && hd != null) hostCountry = hd.CountryID; } catch { }
         // offline tests: "country=1" in the flag file sets the faction of the human's side (1 Russia, 2 USA, 4 China)
         marksTest = false;
-        if (offlineTest) try { string flag = System.IO.File.ReadAllText(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")); marksTest = flag.Contains("marks"); var m = System.Text.RegularExpressions.Regex.Match(flag, @"country=(\d)"); if (m.Success) hostCountry = int.Parse(m.Groups[1].Value); } catch { }
+        if (offlineTest) try { string flag = System.IO.File.ReadAllText(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")); marksTest = flag.Contains("marks"); var m = System.Text.RegularExpressions.Regex.Match(flag, @"country=(\d)"); if (m.Success) hostCountry = int.Parse(m.Groups[1].Value); GeneralReset(flag); } catch { }
         foreach (var kv in session._players)
         {
             var p = kv.Value; if (p == null || !p.IsBot) continue;
             string side = p.TeamSide.ToString(); string slot = BotSlot(p.PlayerName, side);
             if (slot == null || (!offlineTest && !VsAiLobby.LaunchBots.Contains(slot))) continue;   // a phantom bot (empty slot of the twin map): left alone
-            var b = new Bot { P = p, Uid = p.UID, TeamUid = p.TeamUid, Side = side };
+            var b = new Bot { P = p, Uid = p.UID, TeamUid = p.TeamUid, Side = side }; b.Group.Bot = p.UID;
             foreach (var o in session._players) if (o.Value != null && o.Value.TeamSide != p.TeamSide) { b.EnemyTeamUid = o.Value.TeamUid; break; }
             b.Country = side == (me?.TeamSide.ToString() ?? "Alpha") ? hostCountry : Opponent(hostCountry);
             BuildDeck(db, b);
