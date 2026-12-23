@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """The models behind the LLM chain of command (mod/source/runtime-qa/AiGeneral.cs). Listens on localhost only; no key ever goes into the mod.
   bridge.py [--port 8977] [--general MODEL] [--officer MODEL] [--log FILE]
-MODEL: claude:<id>[@effort] = the Claude Code login of this machine; codex:<id>[@effort] = its ChatGPT login (Codex); openai:<id> = an OpenAI-style API (OpenCode: --url, key in --key-file).
+MODEL: claude:<id>[@effort] = the Claude Code login of this machine; codex:<id>[@effort] = its ChatGPT login (Codex);
+gpt:<id>[@effort] = OpenAI's API, paid per use, key in --gpt-key; openai:<id> = an OpenAI-style API (OpenCode: --url, key in --key-file).
 POST /new {"match": "..."} starts fresh sessions; POST /general and /officer take the state and return the orders."""
-import argparse, json, os, re, subprocess, tempfile, threading, time, urllib.request, uuid
+import argparse, json, os, re, subprocess, tempfile, threading, time, urllib.error, urllib.request, uuid
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -11,8 +12,8 @@ GAME = """This is Broken Arrow, a real-time tactics game (modern combined arms).
 side that holds more zone points for longer wins. Each group is one player's battle group; "points" is the price of its living units, a measure of strength. Units bought
 appear at our spawn and drive to the group's muster point first. known_enemy is only what we have spotted in the last 75 seconds: 0 can mean nobody looked. "km" is the
 distance from each group to the zone; groups move about 1 km per minute. A group attacks as one wave. Two groups on one goal add up. Fights are decided by local strength: with twice the
-points you destroy the enemy and lose little, with equal points both are ruined, with less you lose everything for nothing. Both teams get the same money, so
-enemy_total_estimate is what he really has; whatever of it is not in known_enemy is somewhere unseen, most likely behind the zones he holds or moving up. In the first five
+points you destroy the enemy and lose little, with equal points both are ruined, with less you lose everything for nothing. Both teams get the same money, or we get our_income_factor
+times his when the state has it; enemy_total_estimate counts that and is what he really has; whatever of it is not in known_enemy is somewhere unseen, most likely behind the zones he holds or moving up. In the first five
 minutes nearly all of it is unseen: a zone that looks empty then is not weak. Living units are worth more than a zone: lose no wave for 2 points.
 Take ground. The team that decides where the fight happens wins: when a group is stronger than what stands against it, it pushes: clears the enemy out of the zone and drives on
 behind it. A group that sits on a zone gives the enemy time. Zones with an enemy inside give nobody points: such a zone must be cleared at once, with a second group when one is not
@@ -107,6 +108,55 @@ class Codex:
     def close(self):
         if self.p and self.p.poll() is None: self.p.stdin.close(); self.p.terminate()
 
+class Gpt:
+    """OpenAI's API for matches of any host (Osama 23 Dec 2026: "I want anyone who plays the map to be able to use chatgpt", "No limits it's fine. Maybe the AI lives sever side?"). No
+    session: every question stands alone (the state holds the plan and the orders), which costs about a third of a growing one; the decks come only in the first state, so they are kept here"""
+    PRICE = (8.0, 0.4, 40.0)   # USD per million tokens: input, cached input, output (gpt-6.3-astra, Dec 2026, third-party price lists)
+    def __init__(self, model, system, key): self.model, _, self.effort = model.partition('@'); self.effort = self.effort or 'medium'; self.system, self.key, self.decks, self.usd = system, key, {}, 0.0
+    def ask(self, text):
+        st = json.loads(text)
+        for g in st['groups']:
+            if g.get('deck'): self.decks[g['group']] = g.pop('deck')
+        m = [{'role': 'system', 'content': self.system}] + ([{'role': 'system', 'content': 'What each group can buy: ' + json.dumps(self.decks)}] if self.decks else []) + [{'role': 'user', 'content': json.dumps(st)}]
+        q = urllib.request.Request('https://api.openai.com/v1/chat/completions', json.dumps({'model': self.model, 'messages': m, 'reasoning_effort': self.effort, 'max_completion_tokens': 4000, 'response_format': {'type': 'json_object'}}).encode(),
+            {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key})
+        try: d = json.load(urllib.request.urlopen(q, timeout=45))
+        except urllib.error.HTTPError as e: raise RuntimeError(f'OpenAI {e.code}: ' + e.read().decode(errors='replace')[:200])
+        u = d['usage']; c = (u.get('prompt_tokens_details') or {}).get('cached_tokens', 0); usd = ((u['prompt_tokens'] - c) * self.PRICE[0] + c * self.PRICE[1] + u['completion_tokens'] * self.PRICE[2]) / 1e6; self.usd += usd
+        return d['choices'][0]['message']['content'], {'in': u['prompt_tokens'], 'cached': c, 'out': u['completion_tokens'], 'model': d.get('model'), 'usd': round(usd, 5), 'match_usd': round(self.usd, 4)}
+    def close(self): pass
+
+class Gate:
+    """what a stranger's game may ask (--public): a real battle state, one question every 8 s for a match, two hours at most. Not a budget (Osama: "No limits"): it keeps others from using the key for
+    something else. The file STOP beside the log switches it off."""
+    TOP = {'t', 'phase', 'events', 'plan', 'report', 'zones', 'groups', 'our_points', 'our_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate', 'known_enemy_away_from_zones'}
+    ZONE = {'zone', 'points', 'owner', 'place', 'enemy_inside', 'known_enemy', 'goal', 'km'}; GROUP = {'group', 'points', 'in_wave', 'left_behind', 'quiet_seconds', 'going_for', 'state', 'order', 'money', 'army', 'deck'}
+    def __init__(self, stop, day_usd): self.stop, self.day_usd, self.seen, self.day, self.spent = stop, day_usd, {}, '', 0.0
+    def paid(self, usd):
+        d = time.strftime('%F')
+        if d != self.day: self.day, self.spent = d, 0.0
+        self.spent += usd
+    def check(self, match, text):
+        if os.path.exists(self.stop): raise PermissionError('switched off')
+        if self.day == time.strftime('%F') and self.spent >= self.day_usd: raise PermissionError('emergency stop: unusual use today')
+        if not re.fullmatch(r'game-[0-9a-f-]{20,60}', match): raise PermissionError('match id')
+        if len(text) > 24000: raise PermissionError('too long')
+        s = json.loads(text); word = lambda v, n: isinstance(v, str) and len(v) <= n
+        ok = (isinstance(s, dict) and set(s) <= self.TOP and isinstance(s.get('t'), int) and 1 <= len(s['zones']) <= 20 and 1 <= len(s['groups']) <= 5 and len(s['events']) <= 40 and all(word(e, 80) for e in s['events']) and word(s['plan'], 400) and word(s.get('report') or '', 400)
+              and all(isinstance(z, dict) and set(z) <= self.ZONE and word(z['zone'], 24) and z['owner'] in ('ours', 'nobody', 'enemy') and z['place'] in ('our side', 'enemy side', 'middle') for z in s['zones'])
+              and all(isinstance(g, dict) and set(g) <= self.GROUP and isinstance(g['group'], int) and word(g.get('state') or '', 160) and word(g.get('army') or '', 400) and word(g.get('deck') or '', 3000) and word(g.get('going_for') or '', 24) for g in s['groups']))
+        if not ok: raise PermissionError('not a battle state')
+        now = time.time(); self.seen = {k: v for k, v in self.seen.items() if now - v[1] < 7200}; first, last = self.seen.get(match, (now, 0))
+        if now - last < 8: raise PermissionError('too soon')
+        if now - first > 7200: raise PermissionError('match too long')
+        self.seen[match] = (first, now); return s
+    @staticmethod
+    def clean(s, a):
+        """only orders leave: known groups, zones and stances, factors, a short plan"""
+        zs, gs = {z['zone'] for z in s['zones']}, {g['group'] for g in s['groups']}
+        return {'plan': str(a.get('plan', ''))[:300], 'orders': [{'group': o['group'], 'zone': o['zone'], 'stance': o['stance']} for o in a.get('orders', []) if isinstance(o, dict) and o.get('group') in gs and o.get('zone') in zs and o.get('stance') in ('push', 'attack', 'hold', 'gather', 'retreat')][:5],
+                'buy': {k: v for k, v in (a.get('buy') or {}).items() if k in ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault') and isinstance(v, (int, float))}, 'no_planes': a.get('no_planes') is True}
+
 UA = 'freedom-arrow-ai-general/1.0'
 class OpenAI:
     """OpenAI-style chat API, no memory: the state holds the plan. OpenCode Go (Osama 23 Dec 2026: "just use the subscription"): it wants a client's own name and one
@@ -155,14 +205,16 @@ def make(spec, level, a):
     kind, _, model = spec.partition(':')
     if kind == 'claude': return Claude(model, SYSTEM[level], 12 if level == 'officer' else 0)
     if kind == 'codex': return Codex(model, SYSTEM[level])
+    if kind == 'gpt': return Gpt(model, SYSTEM[level], open(os.path.expanduser(a.gpt_key)).read().strip())
     if kind == 'openai':
         m = OpenAI(model, SYSTEM[level], a.url, open(os.path.expanduser(a.key_file)).read().strip()); return PerGroup(m) if level == 'officer' else m
     raise SystemExit('unknown model ' + spec)
 
 def main():
     p = argparse.ArgumentParser(); p.add_argument('--port', type=int, default=8977); p.add_argument('--general', default='claude:claude-opus-5-6@medium'); p.add_argument('--officer', default='claude:claude-sonnet-5-5@low')
-    p.add_argument('--url', default='https://opencode.ai/inference/go/openai/v1'); p.add_argument('--key-file', default='~/.config/ba-codex/opencode.key'); p.add_argument('--log', default='/tmp/ai-general.jsonl'); a = p.parse_args()
-    live, lock = {}, threading.Lock()
+    p.add_argument('--url', default='https://opencode.ai/inference/go/openai/v1'); p.add_argument('--key-file', default='~/.config/ba-codex/opencode.key'); p.add_argument('--log', default='/tmp/ai-general.jsonl');
+    p.add_argument('--gpt-key', default='~/.config/ba-codex/openai.key'); p.add_argument('--public', action='store_true', help='questions come from any host: Gate'); p.add_argument('--day-usd', type=float, default=150.0, help='emergency stop for abuse, not a budget'); a = p.parse_args()
+    live, lock = {}, threading.Lock(); gate = Gate(os.path.join(os.path.dirname(os.path.abspath(a.log)), 'STOP'), a.day_usd) if a.public else None
     def model(match, level):
         with lock:
             if (match, level) not in live: live[match, level] = make(getattr(a, level), level, a)
@@ -172,11 +224,20 @@ def main():
         def do_POST(self):
             path, _, match = self.path.strip('/').partition('/'); text = self.rfile.read(int(self.headers.get('Content-Length', 0))).decode(); t = time.time(); rec = dict(time=round(t, 1), match=match, level=path); code, out = 200, '{}'
             try:
+                if gate and path != 'general': raise PermissionError('only general')
                 if path == 'end':
                     with lock:
                         for k in [k for k in live if k[0] == match]: live.pop(k).close()
                 else:
-                    raw, use = model(match, path).ask(text); m = re.search(r'\{.*\}', raw, re.S); out = json.dumps(json.loads(m.group(0))); rec.update(state=json.loads(text), answer=json.loads(out), **use)
+                    if gate:
+                        with lock: gs = gate.check(match, text)
+                        with lock:
+                            for k in [k for k in live if k[0] not in gate.seen]: live.pop(k).close()
+                    raw, use = model(match, path).ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
+                    if gate:
+                        with lock: gate.paid(use.get('usd', 0))
+                    rec.update(state=json.loads(text), answer=json.loads(out), **use)
+            except PermissionError as e: code, out = 403, json.dumps({'error': str(e)}); rec['refused'] = str(e)
             except Exception as e: code, out = 502, json.dumps({'error': str(e)[:300]}); rec['error'] = str(e)[:300]
             rec['seconds'] = round(time.time() - t, 2)
             with lock, open(a.log, 'a') as f: f.write(json.dumps(rec) + '\n')

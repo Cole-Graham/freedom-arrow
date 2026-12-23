@@ -24,7 +24,7 @@ internal sealed class AiGeneral
     Call general, second; float nextGeneral = float.MinValue, nextOfficer = 15f;   // the first call is in the deployment phase
     internal bool Ready => plan != "";   // the opening plan is in
     string plan = "", report = ""; readonly HashSet<int> goals = new(); readonly List<string> events = new();
-    readonly Dictionary<int, int> owners = new(), falls = new(); float lost, destroyed, now; readonly Dictionary<int, int> seenOwner = new(); public int Calls, Failed, Bad, Late; public double Seconds;
+    readonly Dictionary<int, int> owners = new(), falls = new(); float lost, destroyed, now; readonly Dictionary<int, int> seenOwner = new(); public float Income = 1f; public int Calls, Failed, Bad, Late; public double Seconds;
     // wait: the simulator stops for the answer and applies it as many simulated seconds later as it took
     internal AiGeneral(Func<string, string, Task<string>> ask, Action<string> log, bool officer, bool wait = false) { this.ask = ask; this.log = log; this.officer = officer; this.wait = wait; }
 
@@ -97,8 +97,8 @@ internal sealed class AiGeneral
             groups = groups.Select(g => new { group = g.G.Bot, points = (int)g.G.Value, in_wave = (int)g.G.WaveValue, left_behind = g.G.Post.Values.Distinct().Select(name).ToArray(), quiet_seconds = g.G.QuietSince >= 0f && now >= g.G.QuietSince ? (int?)(int)(now - g.G.QuietSince) : null, going_for = zones.Any(z => z.Id == g.G.Zone) ? name(g.G.Zone) : "", state = g.G.State, order = g.G.Command != null && age < g.G.Command.Until ? g.G.Command.Stance : "own decision",
                 money = (int)g.Money, army = top && g.Army != "" ? g.Army : null, deck = top && age < 20f && g.Deck != "" ? g.Deck : null }),
             our_points = (int)groups.Sum(g => g.G.Value), known_enemy_total = (int)es.Sum(e => e.Value), we_lost = lost < 0f ? (int?)null : (int)lost, we_destroyed = destroyed < 0f ? (int?)null : (int)destroyed,
-            // both teams get the same money, so what the enemy has is about what we have plus our losses minus his: any player can work that out
-            enemy_total_estimate = lost < 0f ? (int?)null : Math.Max(0, (int)(groups.Sum(g => g.G.Value) + lost - destroyed)), known_enemy_away_from_zones = (int)far.Sum(e => e.Value),
+            // both teams start with 1,500 a player and get 200 a minute, we Income times that ("vs AI ChatGPT" maps: 2): what the enemy has is his share of what we have spent, less his losses
+            enemy_total_estimate = lost < 0f ? (int?)null : Math.Max(0, (int)((groups.Sum(g => g.G.Value) + lost) * (1500f + 200f * Math.Max(0f, age) / 60f) / (1500f + 200f * Income * Math.Max(0f, age) / 60f) - destroyed)), our_income_factor = Income == 1f ? (float?)null : Income, known_enemy_away_from_zones = (int)far.Sum(e => e.Value),
         }, Options);
     }
     static readonly JsonSerializerOptions Options = new() { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };

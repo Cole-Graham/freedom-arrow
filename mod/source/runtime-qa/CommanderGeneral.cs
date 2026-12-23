@@ -1,7 +1,8 @@
 // FA Commander: the LLM general and officer in a real match (Osama 22 Dec 2026). The brain: AiGeneral.cs. Only on a "vs AI ChatGPT" map (dev builds; the side
 // without players) or in an offline test match (flag file UserData/FACommander-offline-test.flag, no network) whose flag file names the side: "llm=Alpha", with "officer" when the
-// second model plays too. On a host PC without the tunnel nobody answers and the groups decide for themselves.
-// It talks to tools/ai-general/bridge.py through an SSH tunnel to this PC's own port 8977: no address, no key and no model is in the mod.
+// second model plays too. When the server does not answer, the groups decide for themselves.
+// Online it asks our matchmaking server (hub Program.cs /ai/general -> tools/ai-general/bridge.py --public); an offline test asks the bridge through an SSH tunnel on this
+// PC's port 8977. No key and no model is in the mod.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -35,13 +36,14 @@ internal static partial class Commander
     static void GeneralReset(string flag, string gptSide)
     {
         llm = null; readyDone = false; autoReady = (flag ?? "").Contains("ready"); llmErrors = 0; llmAt = 0f; var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = gptSide != "" ? gptSide : offlineTest && m.Success ? m.Groups[1].Value : ""; llmOfficer = (flag ?? "").Contains("officer");
-        if (llmSide == "") return; llmMatch = "game-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"); llmHttp ??= new HttpClient { Timeout = TimeSpan.FromSeconds(130) };
+        if (llmSide == "") return; llmMatch = "game-" + (offlineTest ? DateTime.Now.ToString("yyyyMMdd-HHmmss") : Guid.NewGuid().ToString()); llmHttp ??= new HttpClient { Timeout = TimeSpan.FromSeconds(130) };
         var http = llmHttp; string match = llmMatch;
+        string root = offlineTest ? "http://127.0.0.1:8977" : (RankedMenu.TestHub ? RankedMenu.TestHubRoot : "https://freedomarrow.app/hubs") + "/ai";   // Osama 23 Dec 2026: any host; the key stays on the server
         llm = new AiGeneral(async (level, state) =>
         {
-            var a = await http.PostAsync($"http://127.0.0.1:8977/{level}/{match}", new StringContent(state)).ConfigureAwait(false); string t = await a.Content.ReadAsStringAsync().ConfigureAwait(false);
+            var a = await http.PostAsync($"{root}/{level}/{match}", new StringContent(state)).ConfigureAwait(false); string t = await a.Content.ReadAsStringAsync().ConfigureAwait(false);
             return a.IsSuccessStatusCode ? t : throw new Exception(t);
-        }, s => MelonLoader.MelonLogger.Msg("FA_GENERAL " + s), llmOfficer);
+        }, s => MelonLoader.MelonLogger.Msg("FA_GENERAL " + s), llmOfficer) { Income = gptSide != "" ? VsAiLobby.GptIncome : 1f };
         MelonLoader.MelonLogger.Msg($"FA_GENERAL on for {llmSide} ({(gptSide != "" ? "vs AI ChatGPT map" : "offline test")}), {(llmOfficer ? "general and officer" : "general only")}, match {llmMatch}");
     }
     // Ready check (Osama 22 Dec 2026: "just add a ready check to skip deployment phase"): in a watched test match (flag file with "ready") the deployment

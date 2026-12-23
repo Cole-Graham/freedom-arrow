@@ -32,6 +32,20 @@ Ranked.AllRanked = Environment.GetEnvironmentVariable("FAQUEUE_RANKED_ALL") == "
 app.MapGet(pre + "/ranked/leaderboard/{ladder}", (string ladder) => { lock (Store.Lock) return ladder is "1v1" or "team" ? Results.Json(Ranked.Board(ladder)) : Results.NotFound(); });
 // Public ranked profile (the same numbers the leaderboard shows) for the in-game Ranked menu and the website.
 app.MapGet(pre + "/ranked/player/{steamId}", (string steamId) => { lock (Store.Lock) return steamId.Length is > 0 and <= 20 && steamId.All(char.IsDigit) ? Results.Json(new { season = Ranked.Season, seasonName = Ranked.SeasonName, steamId, me = Ranked.Me(steamId), searching = Ranked.QueueInfo() }) : Results.NotFound(); });
+// "vs AI ChatGPT" maps (Osama 23 Dec 2026: "I want anyone who plays the map to be able to use chatgpt"): the host's game sends the battle state here, the general on this
+// machine (tools/ai-general/bridge.py --public, FAQUEUE_AI) checks it, asks OpenAI and returns the orders. The key stays there. Off when FAQUEUE_AI is not set.
+if (Environment.GetEnvironmentVariable("FAQUEUE_AI") is { Length: > 0 } ai)
+{
+    var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+    app.MapPost(pre + "/ai/general/{match}", async (string match, HttpRequest q) =>
+    {
+        if (match.Length > 60 || !match.All(c => char.IsAsciiLetterOrDigit(c) || c == '-')) return Results.BadRequest();
+        if (q.ContentLength is null or > 24000) return Results.StatusCode(413);
+        using var sr = new StreamReader(q.Body); var body = await sr.ReadToEndAsync();
+        try { var a = await http.PostAsync($"{ai}/general/{match}", new StringContent(body)); return Results.Content(await a.Content.ReadAsStringAsync(), "application/json", null, (int)a.StatusCode); }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { return Results.StatusCode(503); }
+    });
+}
 var url = Environment.GetEnvironmentVariable("FAQUEUE_URL") ?? "http://127.0.0.1:8651";
 app.Run(url);
 
