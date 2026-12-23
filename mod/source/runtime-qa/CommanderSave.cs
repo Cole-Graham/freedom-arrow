@@ -2,7 +2,7 @@
 //  - "does the AI have a sense of unit preservation? like when a unit is in trouble, will he try to move it and cover it so it doesn't just die?" Until now only
 //    health counted: of 210 vehicles that died in three test matches 116 went from over half health to dead in one hit, so the rule at 50 % never ran.
 //    Now, every second: an enemy weapon that aims at a vehicle, is in range and goes through its armour is a danger. The vehicle reverses to the nearest place
-//    within 240 that those weapons cannot see, waits there until nobody has aimed at it for 6 s (25 s at most), and goes on with its group.
+//    within 240 that those weapons cannot see (ground weapons only: nothing hides from a plane; match g7: AA reversed 30 from Kh-31s 3,500 away), waits there until nobody has aimed at it for 6 s (25 s at most), and goes on with its group.
 //  - "the AI likes to blob units ... instead of creating a sort of front line" -> HoldLine: squads in front, vehicles behind them, 90 apart, facing the enemy.
 using System;
 using System.Collections.Generic;

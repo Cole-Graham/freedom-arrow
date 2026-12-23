@@ -72,6 +72,8 @@ internal static partial class Commander
             foreach (var e in es) { var q = new Vector3(e.X, p.y, e.Z); if (Flat(q, p) < Math.Min(best, 1500f)) { best = Flat(q, p); to = q; id = 900; } }
             if (id == 0) continue; float there = AiOps.EnemyAt(es, to.x, to.z, 500f), mine = b.Garrison.Keys.Where(q => Flat(PosOf(q), p) < 400f).Sum(q => b.Value.GetValueOrDefault(q)) + (Flat(new Vector3(b.Group.WaveX, p.y, b.Group.WaveZ), to) < 900f ? b.Group.WaveValue : 0f);
             float stop = there > 1.2f * mine ? 450f : id == 900 ? 250f : 0f; if (best <= stop + 60f) continue; var goal = to + (p - to).normalized * stop;
+            // beside the others, not on the same spot (match g7: 28 apart)
+            var way = (p - to).normalized; goal += new Vector3(-way.z, 0f, way.x) * ((u % 2 == 0 ? 1 : -1) * (40f + u % 5 * 45f));
             b.Garrison[u] = now; b.Cover.Remove(u); CoverRoute(bus, b, u, -700 - id, goal, now); Note(b, u, "PushUp"); S(b, "push_up");
             if (scoutLogs++ < 60) Log($"bot {b.Uid}: squad {u} idle, pushes {best - stop:0} towards {(id == 900 ? "a known enemy" : zones.First(z => z != null && z.Data != null && z.Data.UID == id).Data.HUDText)} ({there:0} known there, {mine:0} with it)");
         }
