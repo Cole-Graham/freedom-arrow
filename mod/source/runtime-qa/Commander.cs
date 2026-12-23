@@ -111,7 +111,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); press.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); press.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -1096,7 +1096,7 @@ internal static partial class Commander
                     S(b, "arty_sold_no_supply"); if (artyMoveLogs++ < 24) Log($"bot {b.Uid}: artillery {u} at {a.AmmoCostPercents} % ammo and no supply at the depot for 4 min: back to base and sold");
                 }
             }
-            if (tf.Units.Count == 0 || now < tf.ArtyNext) continue;
+            if (tf.Units.Count == 0 || (b.Group.Plus && Guns(bus, b, tf, now)) || now < tf.ArtyNext) continue;
             bool first = tf.ArtyMoves++ == 0;
             float share = first ? 0.21f + (float)rng.NextDouble() * 0.17f : 0.21f + (float)rng.NextDouble() * 0.26f;
             // Lateralus 21 Dec 2026 ("I sometimes see them driving artillery right into the front line and dying suicidally"): the lane point

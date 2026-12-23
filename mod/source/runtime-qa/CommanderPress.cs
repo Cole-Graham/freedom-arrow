@@ -51,7 +51,8 @@ internal static partial class Commander
             float Ours(Vector3 at) => fighters.Where(f => Flat(f.at, at) < 650f).Sum(f => f.v); float Theirs(Vector3 at) => near.Where(e => Flat(e.At, at) < 300f).Sum(e => e.Cost);
             var t = near.Where(e => Flat(e.At, goal) < 380f).OrderBy(e => Theirs(e.At) / Math.Max(1f, Ours(e.At))).ThenBy(e => Flat(e.At, c)).FirstOrDefault() ?? near.OrderBy(e => Flat(e.At, goal)).First();
             float local = Ours(t.At), against = Theirs(t.At); if (enemy > 1.7f * mine || local < (push ? 1.1f : 1.25f) * against) { if (mine < 0.9f * enemy && s.Ahead > 0f) { s.Ahead = Math.Max(0f, s.Ahead - 200f); foreach (var u in units) b.Cover.Remove(u); HoldLine(bus, b, units, zone, new(), now); S(b, "press_line_back"); }
-                S(b, "press_too_weak"); return; }
+                Barrage(bus, b, t.At, against, now); S(b, "press_too_weak"); return; }
+            if (Barrage(bus, b, t.At, against, now)) { S(b, "press_waits_for_shells"); return; }
             var way = c - t.At; way.y = 0f; if (way.magnitude < 60f) { way = b.Spawn - t.At; way.y = 0f; } way = way.normalized; var side = new Vector3(-way.z, 0f, way.x); int n = 0, sent = 0; bool foot = near.Any(e => e.Type == 2 && Flat(e.At, t.At) < 250f);
             foreach (var u in units.OrderBy(u => u))
             {

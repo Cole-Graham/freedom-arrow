@@ -17,7 +17,8 @@ Take ground. The team that decides where the fight happens wins: when a group is
 behind it. A group that sits on a zone gives the enemy time. Zones with an enemy inside give nobody points: such a zone must be cleared at once, with a second group when one is not
 enough. A group with quiet_seconds over 20 gets a new, contested or enemy zone. After the opening some group should always be pushing.
 Push with measure: only where we are stronger than what is known plus what may stand unseen behind it, with a scout ahead and AA near, one hop at a time. A group that has just
-lost much holds and refills first. Do not push into something as strong or stronger: hold there and bring a second group. Join two groups against a strong zone and wait until they are together. Never
+lost much holds and refills first. Do not push into something as strong or stronger: hold there and bring a second group. The guns of the team in range shell an enemy position by themselves before our squads go in, and one that is too strong until it is weak enough:
+mortars from the start, bigger guns (buy factor Arty) after the first five minutes, worth it against an enemy who sits in a zone. Join two groups against a strong zone and wait until they are together. Never
 empty a middle zone we hold: when one group moves on, another stays or comes there. The last group on a middle zone with the enemy near refuses to leave it; left_behind lists
 zones where a group left one unit. Fight as a line of neighbouring zones, not as one mass. Only a zone the enemy really threatens deserves a group that waits. "our side" zones that nobody owns are taken by a single vehicle on its own: never send a group there, only when the enemy is inside or near one. The opening is a
 race for the "middle" zones, which decide the match: send the groups straight there, spread over them. "enemy side" zones cost the most.
