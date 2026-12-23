@@ -46,7 +46,7 @@ internal static partial class Commander
     // like players (dev.9 log: each bot spent ~2,350 in its first ~4.5 min = 1,500 + 200/min).
     const float BuyEvery = 3f, OrderEvery = 6f;
 
-    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Front, Home, Stocked, Hurt; public Vector3 Shift; public Vector3 Spot, Aim; public float Wiggle, ArtyNext, ArtyAmmoAt; public int Side, ArtyMoves; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public float FuelFull, LastFuel = -1f, LastFuelAt, Burn, Speed; public Vector3 LastPos; public float LastPosAt; public bool AbOff; public float BombAt = -999f; public TaskForce EscortOf; public float StillAt; public Vector3 StillPos; }
+    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Front, FrontSlot, Home, Stocked, Hurt; public readonly Dictionary<int, Role> Mates = new(); public Vector3 Shift; public Vector3 Spot, Aim; public float Wiggle, ArtyNext, ArtyAmmoAt; public int Side, ArtyMoves; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public float FuelFull, LastFuel = -1f, LastFuelAt, Burn, Speed; public Vector3 LastPos; public float LastPosAt; public bool AbOff; public float BombAt = -999f; public TaskForce EscortOf; public float StillAt; public Vector3 StillPos; }
     sealed class Bot
     {
         public readonly BattleGroup Group = new(); public readonly Dictionary<int, (float at, Vector3 to)> Scouts = new(); public readonly Dictionary<int, float> NoWatch = new(); public readonly Dictionary<int, float> EmptyAt = new(), RadarAsk = new(), RadarOnAt = new(); public readonly List<float> PlanesLost = new();
@@ -282,7 +282,7 @@ internal static partial class Commander
                 }
                 if (card.Swap > 0 && swapLogs < 10)
                     foreach (var u in got) { try { if (bus.Gameplay.GetUnitInfo.Invoke(u, out string name, out _)) { swapLogs++; Log($"bot {b.Uid}: unit-swap {card.U.Name} -> unit {card.Swap} requested; the game made '{name}'"); } } catch (Exception x) { Err("swap check", x); } }
-                if (buy.Scout) { foreach (var u in got) { b.Units[u] = card.U.Type == 8 ? Role.Heli : Role.Recon; b.Scouts[u] = (-99f, Vector3.zero); } } else { tf.Front = buy.FrontAa; if (!(b.Group.Plus && card.AaHeli)) b.Forces.Add(tf); }
+                if (buy.Scout) { foreach (var u in got) { b.Units[u] = card.U.Type == 8 ? Role.Heli : Role.Recon; b.Scouts[u] = (-99f, Vector3.zero); } } else { tf.Front = buy.FrontAa; if (buy.FrontAa) foreach (var x in buy.Extra) if (x.R != Role.AA && x.UnitId != card.UnitId) tf.Mates[x.UnitId] = x.R; if (!(b.Group.Plus && card.AaHeli)) b.Forces.Add(tf); }
                 b.Sink = null;
             }
         }
@@ -882,7 +882,7 @@ internal static partial class Commander
         if (b.Sink != null) { if (now - b.SinkAt < 20f) return; S(b, "spawn_lost"); if (sinkLogs++ < 10) Log($"bot {b.Uid}: the game returned no unit for {b.Bought?.Card.U.Name} in 20 s; buying goes on"); b.Sink = null; }
         if (b.Cards.Count == 0 || b.BattleAt < 0f) return;
         var i = new AiBuy.In { Money = bus.Gameplay.GetMoney.Invoke(b.Uid), Age = now - b.BattleAt, RearNeed = b.RearNeed > 0f ? b.RearNeed : MinStock, OnHand = b.OnHand, Value = new Dictionary<Role, float>(), LrSams = b.LrSam.Count, Spaags = b.Spaag.Count,
-            Scouts = b.Scouts.Count, AaHelis = b.AaHelis.Count, FrontAas = b.Forces.Where(f => f.Front).Count(f => f.Units.Count > 0), Strikes = b.StrikePlanes.Count, Seads = b.SeadPlanes.Count, Covers = b.CoverPlanes.Count, CoverHelis = b.CoverHelis.Count, EnemyArtillery = b.SawEnemyArty };
+            Scouts = b.Scouts.Count, AaHelis = b.AaHelis.Count, FrontAas = b.Forces.Where(f => f.Front || f.FrontSlot).Count(f => f.Units.Count > 0), Strikes = b.StrikePlanes.Count, Seads = b.SeadPlanes.Count, Covers = b.CoverPlanes.Count, CoverHelis = b.CoverHelis.Count, EnemyArtillery = b.SawEnemyArty };
         foreach (var (u, r) in b.Units)
         {
             i.Value[r] = i.Value.GetValueOrDefault(r) + b.Value.GetValueOrDefault(u, 50f);

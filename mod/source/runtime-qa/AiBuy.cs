@@ -128,6 +128,8 @@ internal sealed class AiBuy
         }
         // "there are no anti-helo AA, no manpads or SHORAD": a vehicle with the group from 20 s, MANPADS squads at 50 s, 2 1/2 and 5 min, a second vehicle at 9 (Osama 23 Dec: "not seeing enough manpads, there's like 1 for a whole player's worth of army")
         int aa = i.Age >= 540f ? 5 : i.Age >= 300f ? 4 : i.Age >= 150f ? 3 : i.Age >= 50f ? 2 : i.Age >= 20f ? 1 : 0;   // the 2nd, 3rd and 4th are MANPADS squads
+        // the 3rd and later ones only while all AA is under a fifth of the army (matches g17, g18: 27-30 % of the money, infantry down to 9 %); the general's wish for AA moves that share between 15 and 30 %
+        if (i.FrontAas >= 2 && i.Value.GetValueOrDefault(AiRole.AA) >= 0.20f * Math.Clamp(Lean.GetValueOrDefault(AiRole.AA, 1f), 0.75f, 1.5f) * i.Value.Values.Sum()) aa = 0;
         if (Plus && i.FrontAas < aa && i.Age - lastFront > 30f)
         {
             var o = cards.Where(c => c.FrontAa && Can(c)).ToList(); var v = o.Where(c => c.U.Vehicle).ToList(); if (v.Count > 0 && i.FrontAas % 4 == 0) o = v; else if (o.Any(c => c.U.Infantry)) o = o.Where(c => c.U.Infantry).ToList();

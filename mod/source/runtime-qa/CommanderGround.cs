@@ -197,6 +197,18 @@ internal static partial class Commander
                 foreach (var u in hold.Where(u => !b.Infantry.Contains(u) && !riders.ContainsKey(u))) { var q = goal + (b.Spawn - goal).normalized * 60f + new Vector3(rng.Next(-160, 160), 0, rng.Next(-160, 160)); Drive(bus, new List<int> { u }, riders, FindCover(q, 80f, new HashSet<long>(), out var s, out _, true, forestFirst: true) ? s : q, 20f, -9123); }
             }
         }
+        // LLM test AI: they stay 220 behind the wave and give its squads their supply, not parked where the squads got out (Osama 23 Dec 2026, match g18)
+        if (g.Plus)
+        {
+            var c = g.WaveValue > 0f ? new Vector3(g.WaveX, goal.y, g.WaveZ) : muster; var back = b.Spawn - c; back.y = 0f; back = back.normalized; var side = new Vector3(-back.z, 0f, back.x); var es = Known2(b).Where(e => now - e.T < 60f).ToList(); int n = 0;
+            foreach (var u in empties.OrderBy(u => u))
+            {
+                float off = (n % 2 == 0 ? 1 : -1) * ((n + 1) / 2) * 80f; n++; if (saving.ContainsKey(u)) continue; var q = c + back * 220f + side * off; for (int k = 0; k < 8 && es.Any(e => Flat(e.At, q) < 600f); k++) q += back * 100f;
+                if (Flat(at[u], q) < 200f || now - b.EmptyAt.GetValueOrDefault(u, -99f) < 25f) continue; b.EmptyAt[u] = now; Note(b, u, "FollowUp"); S(b, "ride_follows_wave");
+                Drive(bus, new List<int> { u }, riders, FindCover(q, 80f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3 ? s : q, 15f, -9124);
+            }
+            return;
+        }
         // empty transports wait at the muster point (until 22 Dec they drove into the zone with the tanks: 38 transports lost in the first tracked match)
         var away = empties.Where(u => Flat(at[u], muster) > 300f && now - b.EmptyAt.GetValueOrDefault(u, -99f) > 45f).ToList(); foreach (var u in away) { b.EmptyAt[u] = now; Note(b, u, "WaitEmpty"); }
         Drive(bus, away, riders, muster, 100f, -9124);

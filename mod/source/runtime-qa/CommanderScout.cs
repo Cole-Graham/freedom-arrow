@@ -62,12 +62,33 @@ internal static partial class Commander
         else { if (foot.Count > 0) { foreach (var u in foot) b.Cover.Remove(u); Go(bus, foot, want, 15f, -9143); foreach (var u in foot) try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { } } else Go(bus, cars, want, 20f, -9143); }
         foreach (var u in tf.Units) Note(b, u, "HuntHelo"); S(b, "hunt_helo"); if (scoutLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: AA {string.Join(",", tf.Units)} goes for an enemy helicopter {d:0} away"); return true;
     }
+    // Only the MANPADS squad stays short-range AA (Osama 23 Dec 2026: "look at all these wasteful units in the back"). Match g18: every unit of its purchase counted as AA, so the
+    // anti-tank squad in the spare seats and the empty ride stood behind the group (9 rides for 200-400 s). Once everybody is out they join the group's fighters.
+    static int freeLogs;
+    static void FreeRides(Bot b, TaskForce tf, float now)
+    {
+        foreach (var u in tf.Units) if (tf.Mates.TryGetValue(unitIdOf.GetValueOrDefault(u), out var r)) b.Units[u] = r;
+        var aa = tf.Units.Where(u => b.Units[u] == Role.AA).ToList(); var rest = tf.Units.Where(u => b.Units[u] != Role.AA).ToList(); if (rest.Count == 0) return;
+        if (aa.Count > 0 && (tf.OrderedAt < 0f || tf.Units.Any(Aboard) || (now - tf.OrderedAt < 45f && aa.Any(u => Flat(PosOf(u), tf.Aim) > 300f)))) return;
+        foreach (var u in rest) tf.Units.Remove(u); var f = new TaskForce { Kind = Role.Inf, StageAt = now }; f.Units.AddRange(rest); b.Forces.Add(f); S(b, "aa_ride_joins_group", rest.Count);
+        if (freeLogs++ < 40) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {string.Join(",", rest.Select(u => b.Units[u] + " " + u))} came with AA squad {string.Join(",", aa)}, joins the group");
+    }
+    // the ride comes back for its MANPADS squad when the group has moved on
+    static void CallRide(Bot b, TaskForce tf, Vector3 want)
+    {
+        if (tf.Units.Any(u => !b.Infantry.Contains(u))) return; var far = tf.Units.Where(u => !Aboard(u) && Flat(PosOf(u), want) > 700f).ToList(); if (far.Count == 0) return;
+        if (!b.HomeT.TryGetValue(far[0], out int car) || !b.Units.TryGetValue(car, out var r) || r is not (Role.Transport or Role.Ifv) || aboard.ContainsValue(car) || b.Retreating.ContainsKey(car) || b.Pickup.Values.Any(v => v.t == car) || b.Watch.Values.Any(w => w.Car == car) || Flat(PosOf(car), PosOf(far[0])) > 900f) return;
+        foreach (var f in b.Forces) f.Units.Remove(car); b.Group.Wave.Remove(car); tf.Units.Add(car); S(b, "aa_ride_called");
+    }
     static void FrontAa(EcsEventBus bus, Bot b, TaskForce tf, Vector3 front, float now)
     {
-        tf.Units.RemoveAll(u => !b.Units.ContainsKey(u)); if (tf.Units.Count == 0) return; var g = b.Group; var c = g.WaveValue > 0f ? new Vector3(g.WaveX, front.y, g.WaveZ) : g.MusterX != 0f ? new Vector3(g.MusterX, front.y, g.MusterZ) : front;
+        tf.Units.RemoveAll(u => !b.Units.ContainsKey(u)); if (tf.Units.Count == 0) return; var g = b.Group;
+        // SLAMRAAM: its radar works only when it stands (match g18: bought as front AA it never left the spawn, the radar keeper stopped each drive). It parks like the other standing radars
+        if (tf.Units.Any(b.StaticRadar.Contains)) { tf.Front = false; tf.FrontSlot = true; tf.Home = false; tf.OrderedAt = -99f; tf.Side = 0; S(b, "front_aa_static"); return; }
+        FreeRides(b, tf, now); if (tf.Units.Count == 0) return; var c = g.WaveValue > 0f ? new Vector3(g.WaveX, front.y, g.WaveZ) : g.MusterX != 0f ? new Vector3(g.MusterX, front.y, g.MusterZ) : front;
         if (HuntHelo(bus, b, tf, now)) return; bool manpads = tf.Units.Any(b.Infantry.Contains); int no = b.Forces.Where(f => f.Front && f.Units.Count > 0 && f.Units.Any(b.Infantry.Contains) == manpads).ToList().IndexOf(tf);
         if (tf.Side == 0) tf.Side = manpads ? (no % 3 == 0 ? 30 : no % 3 == 1 ? 260 : -260) : rng.Next(60, 160) * (rng.Next(2) == 0 ? 1 : -1); var dir = b.Spawn - c; dir.y = 0f; float len = dir.magnitude; dir = dir.normalized; var want = c + dir * Math.Min(manpads ? 120f : 250f, len * 0.5f) + new Vector3(-dir.z, 0f, dir.x) * tf.Side;
-        if (tf.OrderedAt > 0f && (now - tf.OrderedAt < 12f || Flat(tf.Aim, want) < 200f)) return; tf.Aim = want; tf.OrderedAt = now; tf.Home = true;
+        if (tf.OrderedAt > 0f && (now - tf.OrderedAt < 12f || Flat(tf.Aim, want) < 200f)) return; tf.Aim = want; tf.OrderedAt = now; tf.Home = true; CallRide(b, tf, want);
         var squads = tf.Units.Where(b.Infantry.Contains).ToList(); var cars = tf.Units.Where(u => !b.Infantry.Contains(u)).ToList();
         if (FindCover(want, 100f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3) want = s;
         if (squads.Count > 0 && cars.Count > 0 && squads.Any(u => Aboard(u) || Flat(PosOf(u), want) > 500f)) Ride(bus, b, cars, want, 120f, squads);
