@@ -30,6 +30,7 @@ internal sealed class AiBuy
     internal bool Plus;   // the LLM's team (BattleGroup.Plus)
 
     readonly List<AiCard> cards; readonly System.Random rng;
+    int openTanks, openSquads, ifvRides, apcRides;   // Plus: the opener
     Buy next; float nextSince, lastScout = -999f, lastFront = -999f, lastAaHeli = -999f, lastSupply = -999f, lastStrike = -999f, lastSead = -999f; AiCard coverFor;
     public int EarlyMortars, EarlySeads, LrBought; public float EarlySupplyKg;
     public Buy Next => next;
@@ -90,6 +91,8 @@ internal sealed class AiBuy
         if (c.R != AiRole.AirAssault && c.U.Infantry)
         {
             var ifvs = c.Rides.Where(r => r.Role == AiUnit.IFV).ToList(); b.Ride = ifv && ifvs.Count > 0 ? Any(ifvs) : c.Rides[0];
+            // the LLM's team: at least every second squad comes in an IFV when it can ride one (Osama 23 Dec 2026: "it bought a bunch of APC's while the enemy had tanks and ifv's")
+            if (Plus && !ifv && ifvs.Count > 0 && ifvRides <= apcRides) { b.Ride = ifvs.OrderBy(r => AiDeck.Price(r)).ElementAt(rng.Next(Math.Min(2, ifvs.Count))); ifv = true; }
             // anti-tank and recon teams ride a vehicle that can resupply infantry when one costs at most 25 more: it parks behind their building
             if (!ifv && c.R is AiRole.AT or AiRole.Recon) b.Ride = c.Rides.FirstOrDefault(r => AiFacts.Supply(r.Id) && AiDeck.Price(r) <= AiDeck.Price(c.Rides[0]) + 25) ?? b.Ride;
             b.Cost += AiDeck.Price(b.Ride);
@@ -125,6 +128,13 @@ internal sealed class AiBuy
         {
             var o = cards.Where(c => c.Scout && Can(c)).ToList(); if (i.Scouts == 1 && o.Any(c => c.U.Type == 8)) o = o.Where(c => c.U.Type == 8).ToList(); else if (o.Any(c => c.U.Vehicle)) o = o.Where(c => c.U.Vehicle).ToList();   // a vehicle and, when the deck has one, a helicopter
             if (o.Count > 0) { int cheap = o.Min(c => c.Cost); var s = Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "scout in front"); s.Scout = true; s.Extra.Clear(); s.Ride = null; s.Cost = s.Card.Cost; return s; }
+        }
+        // The opener meets tanks (Osama: "the opener it got mogged"; in match g13 7 tanks against 12 in the first two minutes): a gun tank before the second squad and one
+        // before the fourth, a real one (150-270 points) when the deck has it, no engineering vehicle
+        if (Plus && i.Age < 150f && openTanks < 2 && openSquads >= openTanks * 2)
+        {
+            var o = cards.Where(c => c.R == AiRole.Armor && c.U.Role == AiUnit.Tank && Can(c) && c.Cost <= 270 && AiFacts.GroundRange(c.U.Id) >= 550f && !c.U.Name.Contains("Breacher") && !c.U.Name.Contains("CEV")).ToList(); var real = o.Where(c => c.Cost >= 150).ToList(); if (real.Count > 0) o = real;
+            if (o.Count > 0) return Make(Pick(o), $"opener: tank {openTanks + 1} of 2");
         }
         // "there are no anti-helo AA, no manpads or SHORAD": one with the group from 20 s, two from 3 min, three from 9 min
         int aa = i.Age >= 540f ? 3 : i.Age >= 180f ? 2 : i.Age >= 20f ? 1 : 0;
@@ -201,6 +211,7 @@ internal sealed class AiBuy
         var b = next; next = null; var c = b.Card;
         if (i.Age < NoArtillery && c.R == AiRole.Arty) EarlyMortars++;
         if (i.Age < SeadCapTime && c.Sead) EarlySeads++;
+        if (c.R == AiRole.Armor && !b.Scout) openTanks++; if (c.U.Infantry && !b.Scout) { openSquads++; if (b.Ride?.Role == AiUnit.IFV) ifvRides++; else apcRides++; }
         if (c.LrSam) LrBought++; if (b.Scout) lastScout = i.Age; if (b.FrontAa) lastFront = i.Age; if (c.AaHeli) lastAaHeli = i.Age;
         if (c.R == AiRole.Supply) { lastSupply = i.Age; if (i.Age < SupplyCapTime) EarlySupplyKg += b.SupplyKg; }
         if (c.Sead) { coverFor = null; lastSead = i.Age; } else if (c.Strike && c.R == AiRole.Air) { lastStrike = i.Age; coverFor = i.Seads > 0 ? null : c; }
