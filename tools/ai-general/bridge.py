@@ -37,8 +37,10 @@ Answer with one JSON object and nothing else:
 Give every group an order. buy: optional factors 0.25 to 3 on the usual share of Armor, Ifv, Inf, AT, AA, Arty, Recon, Heli, Air, AirAssault; leave a role out for the usual share.""",
  'officer': "You are the field officer of a team in a battle. The general made the plan; you carry it out. " + GAME + """
 You may change a group's stance, and move a group to another zone marked "goal" or to a zone of ours in danger. You may not choose a new goal: tell the general in the report instead.
-Most of the time nothing needs to change; then return an empty list. Answer with one JSON object and nothing else:
-{"orders": [{"group": 1, "zone": "Alpha", "stance": "retreat"}], "report": "at most 20 words for the general, or empty"}"""}
+You are asked again as soon as you have answered, about once a minute, and your orders arrive 20-70 seconds after this state: do not react to the moment, find what the general
+missed. Compare strengths: which group is about to lose a fight, stands idle, attacks alone where two should, or could take a weak zone next to it? Give an order only when it
+clearly changes the outcome, with the reason in the report; otherwise return an empty list. Answer with one JSON object and nothing else:
+{"orders": [{"group": 1, "zone": "Alpha", "stance": "retreat"}], "report": "at most 30 words for the general: what he missed and why, or empty"}"""}
 
 class Claude:
     """one Claude Code session per battle: it remembers its earlier states and orders"""
@@ -67,7 +69,7 @@ UA = 'freedom-arrow-ai-general/1.0'
 class OpenAI:
     """OpenAI-style chat API, no memory: the state holds the plan. OpenCode Go (Osama 23 Dec 2026: "just use the subscription"): it wants a client's own name and one
     session id per conversation, here one per battle. The plan is shared with other work, so nothing is asked any more once a limit of it is 85 % used."""
-    def __init__(self, model, system, url, key): self.model, self.system, self.url, self.key, self.session, self.checked, self.full = model, system, url, key, str(uuid.uuid4()), 0, ''
+    def __init__(self, model, system, url, key): self.model, _, self.effort = model.partition('@'); self.effort = self.effort or 'high'; self.system, self.url, self.key, self.session, self.checked, self.full = system, url, key, str(uuid.uuid4()), 0, ''
     def limit(self):
         if 'opencode.ai/inference/go' not in self.url or time.time() - self.checked < 300: return
         self.checked = time.time(); q = urllib.request.Request('https://opencode.ai/inference/go/v1/usage', headers={'Authorization': 'Bearer ' + self.key, 'User-Agent': UA})
@@ -75,9 +77,9 @@ class OpenAI:
     def ask(self, text):
         self.limit()
         if self.full: raise RuntimeError('OpenCode plan nearly used up: ' + self.full)
-        body = {'model': self.model, 'messages': [{'role': 'system', 'content': self.system}, {'role': 'user', 'content': text}], 'max_tokens': 500, 'temperature': 0.3, 'thinking': {'type': 'disabled'}}   # with thinking DeepSeek Flash spent 3,000 tokens and 30 s without an answer; without it 2 s
+        body = {'model': self.model, 'messages': [{'role': 'system', 'content': self.system}, {'role': 'user', 'content': text}], 'max_tokens': 16000, 'reasoning_effort': self.effort}   # high: 22-114 s an answer; without thinking 2 s, but it only repeated the plan (Osama 23 Dec: high effort)
         q = urllib.request.Request(self.url.rstrip('/') + '/chat/completions', json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key, 'User-Agent': UA, 'x-opencode-session': self.session})
-        d = json.load(urllib.request.urlopen(q, timeout=20)); u = d.get('usage', {}); return d['choices'][0]['message']['content'], {'in': u.get('prompt_tokens', 0), 'out': u.get('completion_tokens', 0)}
+        d = json.load(urllib.request.urlopen(q, timeout=125)); u = d.get('usage', {}); return d['choices'][0]['message']['content'], {'in': u.get('prompt_tokens', 0), 'out': u.get('completion_tokens', 0)}
     def close(self): pass
 
 def make(spec, level, a):
@@ -87,7 +89,7 @@ def make(spec, level, a):
     raise SystemExit('unknown model ' + spec)
 
 def main():
-    p = argparse.ArgumentParser(); p.add_argument('--port', type=int, default=8977); p.add_argument('--general', default='claude:claude-opus-5-6@low'); p.add_argument('--officer', default='claude:claude-sonnet-5-5@low')
+    p = argparse.ArgumentParser(); p.add_argument('--port', type=int, default=8977); p.add_argument('--general', default='claude:claude-opus-5-6@medium'); p.add_argument('--officer', default='claude:claude-sonnet-5-5@low')
     p.add_argument('--url', default='https://opencode.ai/inference/go/openai/v1'); p.add_argument('--key-file', default='~/.config/ba-codex/opencode.key'); p.add_argument('--log', default='/tmp/ai-general.jsonl'); a = p.parse_args()
     live, lock = {}, threading.Lock()
     def model(match, level):

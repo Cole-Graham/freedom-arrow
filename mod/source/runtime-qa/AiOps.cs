@@ -36,7 +36,7 @@ internal sealed class BattleGroup
 }
 // attack: the wave starts at 70 % of what is there; it still stops at firing range first. hold: takes or keeps the zone by the normal rules. gather: collects at the muster point.
 // retreat: the wave comes back to the muster point, then gathers.
-internal sealed class OpsCommand { public int Zone; public string Stance = "hold"; public float Until; public bool Done, Seen; }
+internal sealed class OpsCommand { public int Zone; public string Stance = "hold"; public float Until, At; public bool Done, Seen; }
 internal static class AiOps
 {
     internal const float HomeEnd = 0.435f, FarStart = 0.565f;

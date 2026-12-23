@@ -33,7 +33,7 @@ internal static partial class Commander
     static void GeneralReset(string flag)
     {
         llm = null; readyDone = false; autoReady = (flag ?? "").Contains("ready"); llmErrors = 0; llmAt = 0f; var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = offlineTest && m.Success ? m.Groups[1].Value : ""; llmOfficer = (flag ?? "").Contains("officer");
-        if (llmSide == "") return; llmMatch = "game-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"); llmHttp ??= new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+        if (llmSide == "") return; llmMatch = "game-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"); llmHttp ??= new HttpClient { Timeout = TimeSpan.FromSeconds(130) };
         var http = llmHttp; string match = llmMatch;
         llm = new AiGeneral(async (level, state) =>
         {

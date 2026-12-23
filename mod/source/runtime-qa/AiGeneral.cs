@@ -2,7 +2,7 @@
 // level officer, and the commander AI is micro level"). TEST ONLY: it runs in an offline test match whose flag file asks for it, never in a player's match.
 //  - general: the plan, which zone each group goes for, what to buy more of. In the deployment phase, every 20 s for 5 minutes, then every 60 s, and at once
 //    when a zone is lost or a wave is beaten.
-//  - officer: every 6 s, may change how a group carries out its order, and move it to another of the general's goals. It cannot set a new goal.
+//  - officer: one question after the other (high effort, 20-115 s each), may change how a group carries out its order, and move it to another of the general's goals. It cannot set a new goal.
 //  - Commander: everything else. An order runs out after 90 s, so when a model is silent the groups decide for themselves as in every normal match.
 // Lateralus's buying rules stay in AiBuy; nothing here can break them. No game types: tools/ai-sim/general plays it in the simulator.
 // The models are asked by tools/ai-general/bridge.py on our side; this file only knows a function that takes and returns JSON.
@@ -23,7 +23,7 @@ internal sealed class AiGeneral
     Call general, second; float nextGeneral = float.MinValue, nextOfficer = 15f;   // the first call is in the deployment phase
     internal bool Ready => plan != "";   // the opening plan is in
     string plan = "", report = ""; readonly HashSet<int> goals = new(); readonly List<string> events = new();
-    readonly Dictionary<int, int> owners = new(), falls = new(); float lost, destroyed, now; public int Calls, Failed, Bad; public double Seconds;
+    readonly Dictionary<int, int> owners = new(), falls = new(); float lost, destroyed, now; readonly Dictionary<int, int> seenOwner = new(); public int Calls, Failed, Bad, Late; public double Seconds;
     // wait: the simulator stops for the answer and applies it as many simulated seconds later as it took
     internal AiGeneral(Func<string, string, Task<string>> ask, Action<string> log, bool officer, bool wait = false) { this.ask = ask; this.log = log; this.officer = officer; this.wait = wait; }
 
@@ -35,7 +35,7 @@ internal sealed class AiGeneral
         foreach (var g in groups) { if (falls.TryGetValue(g.G.Bot, out int f) && g.G.FallBacks > f) Event(age, $"group {g.G.Bot} was beaten at {name(g.G.Zone)} and fell back"); falls[g.G.Bot] = g.G.FallBacks; }
         Take(ref general, true, age, groups, zones, name); Take(ref second, false, age, groups, zones, name);
         if (general == null && age >= nextGeneral) { general = Ask("general", State(age, groups, zones, name, es, true), age); events.Clear(); report = ""; nextGeneral = age < 300f ? Math.Max(age, 0f) + 20f : age + 60f; }
-        else if (officer && second == null && general == null && plan != "" && age >= nextOfficer) { second = Ask("officer", State(age, groups, zones, name, es, false), age); nextOfficer = age + 6f; }
+        else if (officer && second == null && general == null && plan != "" && age >= nextOfficer) { seenOwner.Clear(); foreach (var z in zones) seenOwner[z.Id] = z.Owner; second = Ask("officer", State(age, groups, zones, name, es, false), age); nextOfficer = age + 6f; }
     }
     void Event(float age, string what) { events.Add(what); nextGeneral = Math.Min(nextGeneral, age + 3f); }
 
@@ -51,7 +51,7 @@ internal sealed class AiGeneral
         if (!done.Task.IsCompletedSuccessfully) { if (Failed++ < 10) log($"{who} gave no answer after {s:0.0} s: {done.Task.Exception?.GetBaseException().Message}"); return; }
         try
         {
-            using var j = JsonDocument.Parse(done.Task.Result); var r = j.RootElement; var ids = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); foreach (var z in zones) ids[name(z.Id)] = z.Id; var said = new List<string>();
+            using var j = JsonDocument.Parse(done.Task.Result); var r = j.RootElement; var ids = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); foreach (var z in zones) ids[name(z.Id)] = z.Id; var said = new List<string>(); var late = new List<string>();
             if (top && r.TryGetProperty("plan", out var p)) plan = p.GetString() ?? ""; if (!top && r.TryGetProperty("report", out var q) && !string.IsNullOrEmpty(q.GetString())) report = q.GetString();
             if (r.TryGetProperty("orders", out var os) && os.ValueKind == JsonValueKind.Array)
             {
@@ -60,10 +60,13 @@ internal sealed class AiGeneral
                 {
                     int bot = o.GetProperty("group").GetInt32(); string zn = o.TryGetProperty("zone", out var zq) ? zq.GetString() ?? "" : "", stance = o.TryGetProperty("stance", out var sq) ? sq.GetString() ?? "" : "";
                     var g = groups.FirstOrDefault(x => x.G.Bot == bot)?.G; if (g == null || !ids.TryGetValue(zn, out int id) || stance is not ("push" or "attack" or "hold" or "gather" or "retreat")) { Bad++; continue; }
+                    // the officer thinks for 20-115 s (high effort, Osama 23 Dec 2026: "I'd rather have more meaningful aI than a bunch of slop orders"): what the general ordered for this
+                    // group meanwhile stands, and so does what the officer saw when the zone has changed hands since
+                    if (!top && ((g.Command != null && g.Command.At > done.At) || (seenOwner.TryGetValue(id, out int then) && then != zones.First(z => z.Id == id).Owner))) { Late++; late.Add($"{bot} {stance} {zn}"); continue; }
                     // the officer moves groups between the general's goals and our own zones; a new goal is refused
                     if (top) goals.Add(id); else if (!goals.Contains(id) && zones.First(z => z.Id == id).Owner != 1) { Bad++; continue; }
                     var was = g.Command; if (was != null && was.Zone == id && was.Stance == stance) { was.Until = age + OrderLasts; continue; }
-                    g.Command = new OpsCommand { Zone = id, Stance = stance, Until = age + OrderLasts }; said.Add($"{bot} {stance} {zn}");
+                    g.Command = new OpsCommand { Zone = id, Stance = stance, Until = age + OrderLasts, At = age }; said.Add($"{bot} {stance} {zn}");
                 }
             }
             if (top && r.TryGetProperty("buy", out var bs) && bs.ValueKind == JsonValueKind.Object)
@@ -72,6 +75,7 @@ internal sealed class AiGeneral
                     g.Buy.Lean.Clear(); foreach (var kv in bs.EnumerateObject()) if (Enum.TryParse<AiRole>(kv.Name, true, out var role) && kv.Value.ValueKind == JsonValueKind.Number) g.Buy.Lean[role] = Math.Clamp((float)kv.Value.GetDouble(), 0.25f, 3f);
                     g.Buy.NoAir = r.TryGetProperty("no_planes", out var np) && np.ValueKind == JsonValueKind.True;
                 }
+            if (late.Count > 0) log($"{who} t={age:0} ({s:0.0} s): too late, dropped: {string.Join(", ", late)}");
             if (top || said.Count > 0) log($"{who} t={age:0} ({s:0.0} s): {(top ? plan + " | " : "")}{(said.Count == 0 ? "no change" : string.Join(", ", said))}");
         }
         catch (Exception e) { if (Bad++ < 10) log($"{who} answer not understood: {e.Message}"); }
