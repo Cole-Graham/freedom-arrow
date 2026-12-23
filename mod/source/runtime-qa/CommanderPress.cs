@@ -56,7 +56,7 @@ internal static partial class Commander
             foreach (var u in units.OrderBy(u => u))
             {
                 var p = PosOf(u); if (p == Vector3.zero || b.Units[u] is not (Role.Armor or Role.Ifv or Role.Inf or Role.AT)) continue; n++; if (Flat(p, t.At) > 1100f) continue;
-                if (s.Units.TryGetValue(u, out var last) && (now - last.at < 18f || (now - last.at < 45f && Flat(last.to, t.At) < 120f))) continue;
+                if (s.Units.TryGetValue(u, out var last) && (now - last.at < 18f || (now - last.at < 45f && Flat(last.to, t.At) < 120f && Flat(p, t.At) >= 220f))) continue;
                 bool inf = b.Infantry.Contains(u); float atr = inf ? AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) : 0f; float off = n % 3 == 0 ? 0f : (n % 3 == 1 ? 1 : -1) * (110f + n / 3 % 3 * 50f); bool close = Flat(p, t.At) < 220f;
                 if (inf && atr >= 450f && (!foot || MissileTeam(u))) AtCover(bus, b, u, t.At);
                 else if (inf) Storm(bus, b, u, p, close ? t.At + (p - t.At).normalized * 15f : t.At + way * 60f + side * off, now, close ? 45f : 90f);   // first beside it, then all the way in
