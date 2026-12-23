@@ -2,7 +2,7 @@
 // passive and focused on just capturing points. It needs to be pushing and taking ground ... its just sitting in buildings defending (often times not even
 // capturing the zone because the enemy is sitting in the opposite end)"). In that match both teams stood inside Bravo for 232 s and Alpha for 217 s.
 // Every order pass (6 s) for a group whose wave has reached its zone:
-//  - Clear: it is stronger there than what is known (1.3 times, 1.1 with the general's "push") -> squads go into cover beside the enemy nearest the zone, two
+//  - Clear: it is stronger there than what is known (1.25 times at that spot, 1.1 with the general's "push") -> squads go into cover beside the weakest enemy position in the zone, then right up to it, two
 //    thirds from the sides, tanks and IFVs to where they can fire at it, missile teams camp in high places and give fire (CommanderWatch.cs).
 //  - Sweep: the game says an enemy is inside but nobody sees it -> squads search the far half of the zone.
 //  - Advance: the zone is ours and nobody near -> the line goes forward in hops of 200 towards the next zone, up to 800, and back when the enemy is stronger.
@@ -43,16 +43,23 @@ internal static partial class Commander
         foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (u, r) in o.Units) if (r is Role.Armor or Role.Ifv or Role.Inf or Role.AT && !Aboard(u)) { var p = PosOf(u); if (p != Vector3.zero && (Flat(p, goal) < 800f || Flat(p, c) < 600f)) mine += o.Value.GetValueOrDefault(u); }
         if (near.Count > 0)
         {
-            if (mine < (push ? 1.1f : 1.3f) * enemy) { if (mine < 0.9f * enemy && s.Ahead > 0f) { s.Ahead = Math.Max(0f, s.Ahead - 200f); foreach (var u in units) b.Cover.Remove(u); HoldLine(bus, b, units, zone, new(), now); S(b, "press_line_back"); } return; }
-            // the enemy nearest the zone first, those inside it before all others
-            var t = near.OrderBy(e => Flat(e.At, goal)).First(); var way = c - t.At; way.y = 0f; if (way.magnitude < 60f) { way = b.Spawn - t.At; way.y = 0f; } way = way.normalized; var side = new Vector3(-way.z, 0f, way.x); int n = 0, sent = 0; bool foot = near.Any(e => e.Type == 2 && Flat(e.At, t.At) < 250f);
+            // One enemy position at a time: the weakest one in the zone, ours within 650 of it against what stands within 300 of it. Until match g9 all enemies within
+            // 700 of the zone counted, so with the defenders spread over the zone nobody went in ("the AI seems too scared to push infantry OFF the caps, it seems to
+            // just hit the edge of the cap and stop"; match g8: enemy squads on a zone, ours in 1.3 times the strength around it 27 % of the time). Against 1.7 times
+            // our strength in all it still waits for a second group.
+            var fighters = new List<(Vector3 at, float v)>(); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (u, r) in o.Units) if (r is Role.Armor or Role.Ifv or Role.Inf or Role.AT && !Aboard(u)) { var p = PosOf(u); if (p != Vector3.zero && Flat(p, goal) < 1200f) fighters.Add((p, o.Value.GetValueOrDefault(u))); }
+            float Ours(Vector3 at) => fighters.Where(f => Flat(f.at, at) < 650f).Sum(f => f.v); float Theirs(Vector3 at) => near.Where(e => Flat(e.At, at) < 300f).Sum(e => e.Cost);
+            var t = near.Where(e => Flat(e.At, goal) < 380f).OrderBy(e => Theirs(e.At) / Math.Max(1f, Ours(e.At))).ThenBy(e => Flat(e.At, c)).FirstOrDefault() ?? near.OrderBy(e => Flat(e.At, goal)).First();
+            float local = Ours(t.At), against = Theirs(t.At); if (enemy > 1.7f * mine || local < (push ? 1.1f : 1.25f) * against) { if (mine < 0.9f * enemy && s.Ahead > 0f) { s.Ahead = Math.Max(0f, s.Ahead - 200f); foreach (var u in units) b.Cover.Remove(u); HoldLine(bus, b, units, zone, new(), now); S(b, "press_line_back"); }
+                S(b, "press_too_weak"); return; }
+            var way = c - t.At; way.y = 0f; if (way.magnitude < 60f) { way = b.Spawn - t.At; way.y = 0f; } way = way.normalized; var side = new Vector3(-way.z, 0f, way.x); int n = 0, sent = 0; bool foot = near.Any(e => e.Type == 2 && Flat(e.At, t.At) < 250f);
             foreach (var u in units.OrderBy(u => u))
             {
                 var p = PosOf(u); if (p == Vector3.zero || b.Units[u] is not (Role.Armor or Role.Ifv or Role.Inf or Role.AT)) continue; n++; if (Flat(p, t.At) > 1100f) continue;
                 if (s.Units.TryGetValue(u, out var last) && (now - last.at < 18f || (now - last.at < 45f && Flat(last.to, t.At) < 120f))) continue;
-                bool inf = b.Infantry.Contains(u); float atr = inf ? AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) : 0f; float off = n % 3 == 0 ? 0f : (n % 3 == 1 ? 1 : -1) * (110f + n / 3 % 3 * 50f);
+                bool inf = b.Infantry.Contains(u); float atr = inf ? AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) : 0f; float off = n % 3 == 0 ? 0f : (n % 3 == 1 ? 1 : -1) * (110f + n / 3 % 3 * 50f); bool close = Flat(p, t.At) < 220f;
                 if (inf && atr >= 450f && (!foot || MissileTeam(u))) AtCover(bus, b, u, t.At);
-                else if (inf) Storm(bus, b, u, p, t.At + way * 60f + side * off, now);
+                else if (inf) Storm(bus, b, u, p, close ? t.At + (p - t.At).normalized * 15f : t.At + way * 60f + side * off, now, close ? 45f : 90f);   // first beside it, then all the way in
                 else
                 {   // against squads not closer than 350 (Osama: "they drive tanks into enemy infantry range")
                     float r = Mathf.Clamp((b.Units[u] == Role.AT ? 0.85f : 0.6f) * AiFacts.GroundRange(unitIdOf.GetValueOrDefault(u)), foot ? 350f : 220f, 600f); if (Flat(p, t.At) < r && !inside) continue;
@@ -60,7 +67,7 @@ internal static partial class Commander
                 }
                 Sent(b, g, s, u, t.At, now); sent++;
             }
-            if (sent > 0) { S(b, "press_clear", sent); if (pressLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: clears {zone.Data.HUDText}: {sent} unit(s) go for an enemy {Flat(t.At, goal):0} from it, {mine:0} against {enemy:0}{(push ? ", push" : "")}"); }
+            if (sent > 0) { S(b, "press_clear", sent); if (pressLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: clears {zone.Data.HUDText}: {sent} unit(s) go for an enemy {Flat(t.At, goal):0} from it, {local:0} against {against:0} there, {mine:0} against {enemy:0} in all{(push ? ", push" : "")}"); }
             return;
         }
         var next = zones.Where(z => z != null && z.Data != null && z != zone && (z.CapturedBy == null || z.CapturedBy.UID != b.TeamUid) && ShareOf(b, z) > ShareOf(b, zone) - 0.05f).OrderBy(z => Flat(z.transform.position, goal)).FirstOrDefault();
@@ -87,9 +94,9 @@ internal static partial class Commander
         s.Units[u] = (now, to); Note(b, u, "Press"); if (g.Last.TryGetValue(u, out var l)) g.Last[u] = (l.kind, l.zone, now);   // the plan does not send it back to the zone's middle
     }
     // a squad closes in: quickly to cover at or beside the point, and from there it attacks what it sees within 250
-    static void Storm(EcsEventBus bus, Bot b, int u, Vector3 p, Vector3 to, float now)
+    static void Storm(EcsEventBus bus, Bot b, int u, Vector3 p, Vector3 to, float now, float cover = 90f)
     {
-        var taken = new HashSet<long>(); foreach (var o in bots) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); var spot = FindCover(to, 90f, taken, out var s, out string kind, true) ? s : to; b.Cover[u] = (-800, spot);
+        var taken = new HashSet<long>(); foreach (var o in bots) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); var spot = FindCover(to, cover, taken, out var s, out string kind, true) ? s : to; b.Cover[u] = (-800, spot);
         bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, Queue = false, UnitList = Ints(new List<int> { u }),
             AggressiveRadius = new AggressiveRadiusData(250, 250, 0), GroupName = "", AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
         if (Flat(p, spot) > 60f) try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }
