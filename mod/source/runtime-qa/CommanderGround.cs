@@ -136,7 +136,7 @@ internal static partial class Commander
         // known within 1,000 of the vehicle or of the muster point.
         if (!g.Plus) Drive(bus, ms.Where(u => !b.Infantry.Contains(u)).ToList(), riders, muster, 90f, -9120);
         var full = g.Plus ? ms.Where(riders.ContainsKey).ToList() : none;
-        foreach (var u in full) { bool near = AiOps.EnemyAt(Known(b, now), at[u].x, at[u].z, 1000f) > 0f, hot = AiOps.EnemyAt(Known(b, now), muster.x, muster.z, 1000f) > 0f; if (near || hot) { Ride(bus, b, new List<int> { u }, near ? at[u] : muster, near ? 9999f : 200f, riders[u]); S(b, "early_dismount"); } else RideOn(bus, b, u, muster, riders[u]); }
+        foreach (var u in full) { bool near = AiOps.EnemyAt(Known(b, now), at[u].x, at[u].z, 1000f) > 0f, hot = AiOps.EnemyAt(Known(b, now), muster.x, muster.z, 1000f) > 0f; if (near || hot) { Ride(bus, b, new List<int> { u }, near ? at[u] : muster, near ? 9999f : 200f, riders[u]); S(b, "early_dismount"); } else Ride(bus, b, new List<int> { u }, muster, 150f, riders[u]); }
         var msCars = !g.Plus ? none : ms.Where(u => !b.Infantry.Contains(u) && !riders.ContainsKey(u)).ToList(); if (camp != null) HoldLine(bus, b, msCars, camp, riders, now); else Drive(bus, msCars, riders, muster, 150f, -9120);
         foreach (var u in Of(OpsKind.FallBack))
         {
@@ -227,13 +227,6 @@ internal static partial class Commander
         if (units.Count == 0) return; foreach (var b in bots) foreach (var u in units) b.DropAt.Remove(u);
         bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded,
             ErrorRadius = spread, LimitSpeed = false, UnitList = Ints(units), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = node });
-    }
-    // a loaded vehicle on its way, squads stay aboard until the first contact; they do not get out on arrival
-    static void RideOn(EcsEventBus bus, Bot b, int car, Vector3 to, List<int> riders)
-    {
-        b.DropAt.Remove(car); var l = new List<int>(riders) { car };
-        bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.UnloadWhenEngaged,
-            ErrorRadius = 90f, LimitSpeed = false, UnitList = Ints(l), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9120 });
     }
     // a damaged vehicle does not take its squads along to the repair (3 of the 10 squads that died aboard in the first LLM match)
     static void DropRiders(EcsEventBus bus, Bot b, int car)

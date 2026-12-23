@@ -62,25 +62,20 @@ internal static partial class Commander
         }
     }
 
-    // Osama 23 Dec 2026: "often times in the opener wheeled transports get there and just don't unload the infantry, they just stay there". Match g19: two Pandurs stood 50 s and
-    // 20 s at the gathering point with their squads aboard, one 673 from the enemy: they waited for the wave, and the rule to get out near an enemy only ran with a new order,
-    // which a parked ride does not get. Now a loaded ride that has stood 4 s near the gathering point, the zone or a known enemy lets its squads out; anywhere else after 20 s.
+    // Osama 23 Dec 2026: "often times in the opener wheeled transports get there and just don't unload the infantry", "why can't we just have it so it unloads the moment it gets to a
+    // spot?" Rides unload on arrival (Ride, CommanderGround.cs); this catches one that stops short of its spot: a loaded ride that stands 5 s lets its squads out.
     static readonly Dictionary<int, (Vector3 at, float since)> stood = new(); static int outLogs;
     static void GetOut(EcsEventBus bus, Bot b, float now)
     {
-        if (stateBroken || b.BattleAt < 0f) return; List<Seen> es = null; var g = b.Group;
+        if (stateBroken || b.BattleAt < 0f) return;
         foreach (var c in new HashSet<int>(aboard.Values))
         {
-            if (!b.Units.TryGetValue(c, out var role) || role is Role.Heli or Role.Air or Role.AirAssault or Role.Supply || b.Retreating.ContainsKey(c) || b.Raid?.Car == c || b.Pickup.Values.Any(v => v.t == c)) continue;
+            if (!b.Units.TryGetValue(c, out var role) || role is Role.Heli or Role.Air or Role.AirAssault or Role.Supply || b.Retreating.ContainsKey(c)) continue;
             var p = PosOf(c); if (p == Vector3.zero) continue; if (!stood.TryGetValue(c, out var s) || Flat(s.at, p) > 15f) { stood[c] = (p, now); continue; }
-            float still = now - s.since; if (still < 4f || Flat(p, b.Spawn) < 500f || (b.UnloadAt.TryGetValue(c, out float last) && now - last < 10f)) continue;
-            es ??= Known2(b).Where(e => now - e.T < 60f).ToList(); float enemy = es.Count > 0 ? es.Min(e => Flat(e.At, p)) : 9999f;
-            bool there = enemy < 1000f || (g.MusterX != 0f && Flat(new Vector3(g.MusterX, p.y, g.MusterZ), p) < 350f) || (b.Goal != Vector3.zero && Flat(b.Goal, p) < 700f);
-            bool waits = b.HomeT.Any(k => k.Value == c && b.Infantry.Contains(k.Key) && !Aboard(k.Key) && Flat(PosOf(k.Key), p) < 300f);   // its second squad is still boarding
-            if (still < 20f && (!there || waits)) continue;
-            b.UnloadAt[c] = now; b.Unloads++; S(b, "ride_stood_unload"); int n = aboard.Count(k => k.Value == c);
+            if (now - s.since < 5f || Flat(p, b.Spawn) < 500f || (b.UnloadAt.TryGetValue(c, out float last) && now - last < 10f)) continue;
+            b.UnloadAt[c] = now; b.Unloads++; S(b, "ride_stood_unload");
             bus.Commands.UnloadCommand.Invoke(new UnloadCommandData { UnitsList = Ints(new List<int> { c }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
-            if (outLogs++ < 80) Log($"bot {b.Uid} t={now - b.BattleAt:0}: ride {c} stands {still:0} s with {n} squad(s), nearest known enemy {enemy:0}, {Flat(b.Goal, p):0} from its zone: they get out");
+            if (outLogs++ < 80) Log($"bot {b.Uid} t={now - b.BattleAt:0}: loaded ride {c} stands, {Flat(b.Goal, p):0} from its zone: squads get out");
         }
     }
 
