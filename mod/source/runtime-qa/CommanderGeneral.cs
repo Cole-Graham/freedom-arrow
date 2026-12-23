@@ -48,8 +48,9 @@ internal static partial class Commander
     static bool readyDone, autoReady;
     static void ReadyCheck(GameSessionContext session)
     {
-        if (readyDone || llm == null || !offlineTest || !llm.Ready || !autoReady) return;
-        readyDone = true; Log("ready check: the general has its opening plan, deployment ends now"); session.IsPaused = false;
+        if (llm == null || !offlineTest || !llm.Ready || !autoReady) return;
+        if (!readyDone) { readyDone = true; Log("ready check: the general has its opening plan, deployment ends now"); }
+        FreedomArrow.Conquest.Prototype.SkipSetup(); session.IsPaused = false;   // every second until the battle runs
     }
     // age below 0: the deployment pause
     static void General(EcsEventBus bus, float now, float age)

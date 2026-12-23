@@ -378,6 +378,8 @@ public sealed partial class Prototype
         }
         catch(Exception e){setupEnds=-1;MelonLogger.Error("FREEDOM_ARROW_SETUP_FAILED: setup phase off. "+e.Message);}
     }
+    // offline LLM test (CommanderGeneral.ReadyCheck): ends the offline setup pause, which SetupFrame would otherwise put back every frame
+    internal static void SkipSetup(){EndSetup("ready check");}
     static void EndSetup(string reason)
     {
         if(setupEnds<0)return;
