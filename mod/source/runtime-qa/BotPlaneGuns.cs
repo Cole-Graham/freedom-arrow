@@ -121,7 +121,7 @@ internal static class BotPlaneGuns
         }
         return false;
     }
-    static bool AirMissilesLeft(Entity plane)
+    internal static bool AirMissilesLeft(Entity plane)
     {
         if (!plane.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AmmunitionBoxComponent>()) return true;   // unknown: do not block
         var box = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AmmunitionBoxComponent>(plane);

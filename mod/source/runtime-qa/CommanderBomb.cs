@@ -45,6 +45,26 @@ internal static partial class Commander
             void Begin(Seen e, Vector3 at, int worth) { bombRuns[lead] = new BombRun { Target = e.Uid, Aim = at, Start = now, At = now, Guided = guided }; S(b, "bomb_run"); if (runLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: bombing run of [{string.Join(",", planes)}] on {worth} points, {Flat(p, at):0} away, aimed {Flat(at, e.At):0} ahead{(guided ? ", guided" : "")}"); }
         }
     }
+    // Planes that come home alive (Osama 23 Dec 2026: "The AI needs to be more cagey with its aircraft, it needs more self preservation, planes that are out of AAM should
+    // evac, the only exception are CAS planes but once they take any bit of damage, they should prioritize returning to base to preserve the income"). Every second, plane by
+    // plane: a fighter or SEAD plane that came with air-to-air missiles goes home when the last one is gone; any plane goes home at the first damage and does not turn round
+    // again. Until now 70 % health was the limit and in match g16 ours were sold at 20 and 11 %. CAS planes without damage stay until their ground weapons are used up.
+    static readonly HashSet<int> hadAam = new(); static readonly Dictionary<int, float> planeHp = new(); static int homeLogs;
+    static void PlanesHome(EcsEventBus bus, Bot b, float now)
+    {
+        if (!b.Group.Plus) return;
+        foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home).ToList())
+            foreach (var u in tf.Units.ToList())
+            {
+                if (!entByUid.TryGetValue(u, out var e) || !e.IsAlive) continue; float hp = 0f; try { hp = bus.Gameplay.GetAverageUnitsHP.Invoke(Ints(new List<int> { u })); } catch { } if (hp > planeHp.GetValueOrDefault(u)) planeHp[u] = hp; float share = hp > 0f ? hp / planeHp[u] : 1f;
+                bool cas = b.StrikePlanes.Contains(u) || b.GunPlanes.Contains(u) || (b.SeadPlanes.Contains(u) && Striker(u)), aam = true; try { aam = BotPlaneGuns.AirMissilesLeft(e); } catch { } if (aam) hadAam.Add(u);
+                string why = share < 0.985f ? $"{share:P0} health" : !cas && !aam && hadAam.Contains(u) ? "no air-to-air missile left" : ""; if (why == "") continue;
+                var go = tf; if (tf.Units.Count > 1) { tf.Units.Remove(u); go = new TaskForce { Kind = Role.Air, StageAt = now, AbOff = tf.AbOff }; go.Units.Add(u); b.Forces.Add(go); }
+                go.Home = true; go.Hurt = false; go.Stage = 0; go.OrderedAt = now; bombRuns.Remove(u); Afterburner(bus, go, fuelRatio.GetValueOrDefault(u, 0f) > 0.45f);   // away quickly while there is fuel for it
+                bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = Ints(new List<int> { u }), GroupName = "", BackToBase = true, Blocking = false, Queue = false });
+                S(b, "plane_evac"); if (homeLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {(cas ? "CAS " : "")}plane {u} goes home: {why}");
+            }
+    }
     static bool Drop(EcsEventBus bus, Bot b, TaskForce tf, List<int> planes, int target, Vector3 at)
     {
         try
