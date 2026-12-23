@@ -216,6 +216,9 @@ internal static partial class Commander
         try { var all = Il2CppBrokenArrow.Client.Ecs.Configs.GameConfig.Instance?.AiConfig?.AiProfilePresets; if (all != null) foreach (var p in all) if (p != null && (int)p.Country == b.Country) profiles.Add((p.TechName, p.Spec2Id, 0)); }
         catch (Exception e) { Err("profile", e); }
         if (b.Country == 4) profiles.AddRange(AiDeck.ChinaProfiles);
+        // the LLM's team plays the US with its five own specs: USMC, Armored, Airborne, Stryker, SOF (Osama 23 Dec 2026: "make sure the AI never uses the baltic
+        // battalion when it is selected to play the US, only use the 5 US specs"). Baltic, Blue Dragon and ROC are USA in the game's data too
+        if (b.Group.Plus && b.Country == 2) foreach (var k in names.Keys.Where(k => k is not (3 or 4 or 5 or 6 or 13)).ToList()) names.Remove(k);
         var pick = AiDeck.PickSpecs(gameDb, names.Keys.ToList(), profiles, rng, out string profile);
         b.Deck = string.Join(" + ", pick.Select(s => names[s])); b.Cards.AddRange(AiDeck.Build(gameDb, pick, b.Country, true, out string log)); b.Plan = new AiBuy(b.Cards, rng) { Plus = b.Group.Plus };
         Log($"bot {b.Uid}: deck '{b.Deck}' (bot profile {profile}): {log}");
