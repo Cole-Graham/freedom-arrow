@@ -97,7 +97,7 @@ internal sealed class AiGeneral
             groups = groups.Select(g => new { group = g.G.Bot, points = (int)g.G.Value, in_wave = (int)g.G.WaveValue, left_behind = g.G.Post.Values.Distinct().Select(name).ToArray(), quiet_seconds = g.G.QuietSince >= 0f && now >= g.G.QuietSince ? (int?)(int)(now - g.G.QuietSince) : null, going_for = zones.Any(z => z.Id == g.G.Zone) ? name(g.G.Zone) : "", state = g.G.State, order = g.G.Command != null && age < g.G.Command.Until ? g.G.Command.Stance : "own decision",
                 money = (int)g.Money, army = top && g.Army != "" ? g.Army : null, deck = top && age < 20f && g.Deck != "" ? g.Deck : null }),
             our_points = (int)groups.Sum(g => g.G.Value), known_enemy_total = (int)es.Sum(e => e.Value), we_lost = lost < 0f ? (int?)null : (int)lost, we_destroyed = destroyed < 0f ? (int?)null : (int)destroyed,
-            // both teams start with 1,500 a player and get 200 a minute, we Income times that ("vs AI ChatGPT" maps: 2): what the enemy has is his share of what we have spent, less his losses
+            // both teams start with 1,500 a player and get 200 a minute, we Income times that ("vs AI ChatGPT" maps: VsAiLobby.GptIncome): what the enemy has is his share of what we have spent, less his losses
             enemy_total_estimate = lost < 0f ? (int?)null : Math.Max(0, (int)((groups.Sum(g => g.G.Value) + lost) * (1500f + 200f * Math.Max(0f, age) / 60f) / (1500f + 200f * Income * Math.Max(0f, age) / 60f) - destroyed)), our_income_factor = Income == 1f ? (float?)null : Income, known_enemy_away_from_zones = (int)far.Sum(e => e.Value),
         }, Options);
     }

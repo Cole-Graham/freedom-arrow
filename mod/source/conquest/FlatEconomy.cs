@@ -179,7 +179,7 @@ public sealed partial class Prototype
             }
             ApplyUnevenStart(__instance._session, "economy update");   // UnevenStart.cs: starting points, once per player
             if (anyUneven && unevenSaid++ < 3) Log("economy_uneven_teams", new { alpha = uneven[Il2CppNetworkCommon.Enums.TeamSide.Alpha], bravo = uneven[Il2CppNetworkCommon.Enums.TeamSide.Bravo], flatPerMinute = config.FixedIncomePerMinute });
-            // "vs AI ChatGPT" maps (Osama 23 Dec 2026: "give chatgpt 2x income"): the side without players; same rule on every PC
+            // "vs AI ChatGPT" maps (Osama 23 Dec 2026: "we should give it 1.5x income"): the side without players; same rule on every PC
             var gpt = FreedomArrow.VsAiLobby.GptSide(__instance._session, Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? "");
             if (gpt != null && __instance._session.Pointer != gptSaid) { gptSaid = __instance._session.Pointer; Log("economy_chatgpt", new { side = gpt.ToString(), factor = FreedomArrow.VsAiLobby.GptIncome, flatPerMinute = config.FixedIncomePerMinute }); }
             foreach (var entry in economyRates)

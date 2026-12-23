@@ -25,8 +25,8 @@ static class VsAiLobby
 {
     public static bool IsTwin(string name)=>!string.IsNullOrEmpty(name)&&name.Contains(" vs AI ",StringComparison.Ordinal);
     // "vs AI ChatGPT" maps (Osama 23 Dec 2026: "make a new dev version that has some ... vs Chatgpt", "lets make them 3v3"): their own twins, picked by name in a Player vs. AI
-    // lobby only. ChatGPT is the general of the side without players and that side has double income (FlatEconomy.cs). Dev builds only (make_scenario.py --gpt).
-    public const float GptIncome=2f;
+    // lobby only. ChatGPT is the general of the side without players and that side has 1.5 x income (FlatEconomy.cs; Osama 23 Dec 04:24: "we should give it 1.5x income not 2x"). Dev builds only (make_scenario.py --gpt).
+    public const float GptIncome=1.5f;
     public static bool IsGpt(string name)=>!string.IsNullOrEmpty(name)&&name.Contains(" vs AI ChatGPT ",StringComparison.Ordinal);
     // the side ChatGPT plays: the one without players while the other side has some
     public static TeamSide? GptSide(Il2CppBrokenArrow.Client.Ecs.Configs.GameSessionContext s,string map)
