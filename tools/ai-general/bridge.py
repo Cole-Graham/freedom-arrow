@@ -4,6 +4,7 @@
 MODEL: claude:<id>[@effort] = the Claude Code login of this machine; openai:<id> = an OpenAI-style API (OpenCode: --url, key in --key-file).
 POST /new {"match": "..."} starts fresh sessions; POST /general and /officer take the state and return the orders."""
 import argparse, json, os, re, subprocess, tempfile, threading, time, urllib.request, uuid
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 GAME = """This is Broken Arrow, a real-time tactics game (modern combined arms). Your team holds zones on a map; every zone you own gives its points all the time, so the
@@ -79,13 +80,41 @@ class OpenAI:
         if self.full: raise RuntimeError('OpenCode plan nearly used up: ' + self.full)
         body = {'model': self.model, 'messages': [{'role': 'system', 'content': self.system}, {'role': 'user', 'content': text}], 'max_tokens': 16000, 'reasoning_effort': self.effort}   # high: 22-114 s an answer; without thinking 2 s, but it only repeated the plan (Osama 23 Dec: high effort)
         q = urllib.request.Request(self.url.rstrip('/') + '/chat/completions', json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key, 'User-Agent': UA, 'x-opencode-session': self.session})
-        d = json.load(urllib.request.urlopen(q, timeout=125)); u = d.get('usage', {}); return d['choices'][0]['message']['content'], {'in': u.get('prompt_tokens', 0), 'out': u.get('completion_tokens', 0)}
+        d = json.load(urllib.request.urlopen(q, timeout=40)); u = d.get('usage', {}); return d['choices'][0]['message']['content'], {'in': u.get('prompt_tokens', 0), 'out': u.get('completion_tokens', 0)}
+    def close(self): pass
+
+ONE = """You are the officer of ONE battle group in a real-time tactics game (points = strength). Decide quickly, in a few sentences of thought. push = attack now, only with about 1.2 times
+the enemy at the goal or more. hold = defend or take it carefully. gather = wait for strength. retreat = leave a lost fight, when the enemy there is over 1.5 times you. Friends going to the
+same zone add up. order_age is how many seconds ago the general gave the order; a fresh one stands unless it is clearly wrong. Change the order only for a clear reason.
+Answer with JSON only: {"change": true or false, "stance": "push|hold|gather|retreat", "why": "at most 12 words"}"""
+class PerGroup:
+    """the officer: one short question for each group, all at once. Match g17: the whole team in one question took Flash 65-126 s in battle at high effort and every order came
+    too late; one group takes 3-5 s, still at high effort"""
+    def __init__(self, m): self.m = m; m.system = ONE; self.since = {}
+    def ask(self, text):
+        st = json.loads(text); gs = [g for g in st['groups'] if g.get('going_for') and g.get('points', 0) >= 100]; now = st['t']
+        for g in gs:
+            key = (g['going_for'], g.get('order'))
+            if self.since.get(g['group'], (None,))[0] != key: self.since[g['group']] = (key, now)
+        self.m.limit()
+        def one(g):
+            zone = next((z for z in st['zones'] if z['zone'] == g['going_for']), None); friends = sum(h.get('points', 0) for h in gs if h is not g and h['going_for'] == g['going_for'])
+            try: raw, u = self.m.ask(json.dumps({'t': now, 'plan': st.get('plan'), 'group': g, 'goal': zone, 'friends_going_there': friends, 'order_age': now - self.since[g['group']][1]})); return g, json.loads(re.search(r'\{.*\}', raw, re.S).group(0)), u
+            except Exception as e: return g, None, {'in': 0, 'out': 0, 'error': str(e)[:100]}
+        with ThreadPoolExecutor(4) as p: res = list(p.map(one, gs))
+        if res and all(a is None for _, a, _ in res): raise RuntimeError(res[0][2]['error'])
+        orders, why = [], []
+        for g, a, _ in res:
+            if a and a.get('change') and a.get('stance') in ('push', 'hold', 'gather', 'retreat') and a['stance'] != g.get('order'):
+                orders.append({'group': g['group'], 'zone': g['going_for'], 'stance': a['stance']}); why.append(f"{g['group']} {a['stance']} {g['going_for']}: {a.get('why', '')}")
+        return json.dumps({'orders': orders, 'report': '; '.join(why)}), {'in': sum(u['in'] for *_, u in res), 'out': sum(u['out'] for *_, u in res)}
     def close(self): pass
 
 def make(spec, level, a):
     kind, _, model = spec.partition(':')
     if kind == 'claude': return Claude(model, SYSTEM[level], 12 if level == 'officer' else 0)
-    if kind == 'openai': return OpenAI(model, SYSTEM[level], a.url, open(os.path.expanduser(a.key_file)).read().strip())
+    if kind == 'openai':
+        m = OpenAI(model, SYSTEM[level], a.url, open(os.path.expanduser(a.key_file)).read().strip()); return PerGroup(m) if level == 'officer' else m
     raise SystemExit('unknown model ' + spec)
 
 def main():
