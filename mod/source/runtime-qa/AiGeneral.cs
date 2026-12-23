@@ -1,7 +1,7 @@
 // FA Commander: the LLM chain of command above the bots (Osama 22 Dec 2026, thread 1567745029781454889: "frontier is the highest level, flash is like a mid
 // level officer, and the commander AI is micro level"). TEST ONLY: it runs in an offline test match whose flag file asks for it, never in a player's match.
-//  - general: the plan, which zone each group goes for, what to buy more of. In the deployment phase, every 20 s for 5 minutes, then every 28 s (60 until
-//    23 Dec 2026), and at once when a zone is lost or a wave is beaten.
+//  - general: the plan, which zone each group goes for, what to buy more of. In the deployment phase, then every 15 s (Osama 23 Dec 2026: "ok ask
+//    every 15 seconds"; until then 20 s for 5 minutes and 60 s after), and at once when a zone is lost or a wave is beaten.
 //  - officer: OFF since 23 Dec 2026 (Osama: "drop the flash model"): DeepSeek Flash was no faster than the general, saw less and its orders added nothing (matches g16-g18); it
 //    runs only when the flag file says "officer". One question after the other (high effort, 20-115 s each), may change how a group carries out its order, and move it to another of the general's goals. It cannot set a new goal.
 //  - Commander: everything else. An order runs out after 90 s, so when a model is silent the groups decide for themselves as in every normal match.
@@ -35,7 +35,7 @@ internal sealed class AiGeneral
         foreach (var z in zones) { if (owners.TryGetValue(z.Id, out int o) && o == 1 && z.Owner != 1) Event(age, $"zone {name(z.Id)} lost"); else if (owners.TryGetValue(z.Id, out o) && o != 1 && z.Owner == 1) events.Add($"zone {name(z.Id)} taken"); owners[z.Id] = z.Owner; }
         foreach (var g in groups) { if (falls.TryGetValue(g.G.Bot, out int f) && g.G.FallBacks > f) Event(age, $"group {g.G.Bot} was beaten at {name(g.G.Zone)} and fell back"); falls[g.G.Bot] = g.G.FallBacks; }
         Take(ref general, true, age, groups, zones, name); Take(ref second, false, age, groups, zones, name);
-        if (general == null && age >= nextGeneral) { general = Ask("general", State(age, groups, zones, name, es, true), age); events.Clear(); report = ""; nextGeneral = Math.Max(age, 0f) + (age < 300f ? 20f : 28f); }
+        if (general == null && age >= nextGeneral) { general = Ask("general", State(age, groups, zones, name, es, true), age); events.Clear(); report = ""; nextGeneral = Math.Max(age, 0f) + 15f; }
         else if (officer && second == null && general == null && plan != "" && age >= nextOfficer) { seenOwner.Clear(); foreach (var z in zones) seenOwner[z.Id] = z.Owner; second = Ask("officer", State(age, groups, zones, name, es, false), age); nextOfficer = age + 6f; }
     }
     void Event(float age, string what) { events.Add(what); nextGeneral = Math.Min(nextGeneral, age + 3f); }
