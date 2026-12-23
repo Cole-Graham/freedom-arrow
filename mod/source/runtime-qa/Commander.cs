@@ -980,9 +980,13 @@ internal static partial class Commander
             if (tf.Front) { FrontAa(bus, b, tf, frontZone, now); continue; }
             float range = 0f; foreach (var u in tf.Units) range = Math.Max(range, b.Range.GetValueOrDefault(u));
             if (range <= 0f) range = 1500f;   // unknown: 3 km on the card
-            if (tf.Wiggle == 0f) { tf.Wiggle = 0.75f + (float)rng.NextDouble() * 0.15f; tf.Side = rng.Next(-200, 200); }
+            // Osama 22 Dec 2026, third LLM test match: "the heavy AA is way too far back, it's not defending the front line against air attacks": 35-45 % of its range behind
+            // the front instead of 75-90 % (Lateralus's number of 19 Dec), so it reaches 55-65 % of its range past the front. Test branch only until both agree.
+            if (tf.Wiggle == 0f) { tf.Wiggle = 0.35f + (float)rng.NextDouble() * 0.10f; tf.Side = rng.Next(-200, 200); }
             var dir = toSpawn.normalized; var side = new Vector3(-dir.z, 0f, dir.x);
             var want = fp + dir * Math.Min(range * tf.Wiggle, toSpawn.magnitude) + side * tf.Side + tf.Shift;
+            // not next to a known enemy: at least 900 away
+            for (int k = 0; k < 12 && enemyAt.Any(g => Vector3.Distance(g, want) < 900f); k++) want += dir * Math.Min(150f, Vector3.Distance(want, b.Spawn) * 0.5f);
             // LR SAM escort (Lateralus 21 Dec 2026: "defend it from SEAD with intercept-capable SPAAGs"): an intercept-capable SPAAG group takes
             // an LR SAM group that has no escort yet and parks 60 from it, between it and the front, so it can shoot down anti-radar missiles
             if (tf.Kind == Role.AA && tf.Units.Any(b.Spaag.Contains) && !tf.Units.Any(b.LrSam.Contains))
@@ -996,10 +1000,11 @@ internal static partial class Commander
             }
             // move only when the spot has shifted by more than 400 (dev.11: "Some units can't have their radar on when they're moving"); a group with a long-range
             // SAM or a static radar only for 1,200 and at most every 4 min, unless a threat comes within 900 (19 Dec: "it moves LR-SAM around too much"; dev.34:
-            // the S-300V4's radar was off in 7 of 8 minute reports because it kept being sent to a new spot)
+            // the S-300V4's radar was off in 7 of 8 minute reports because it kept being sent to a new spot). 22 Dec, test branch: 600 and 2.5 min, because 1,200 is most
+            // of a long-range SAM's range (1,500), so it fell out of reach of the front it defends
             bool heavy = tf.Units.Any(u => b.LrSam.Contains(u) || b.StaticRadar.Contains(u)); Vector3 here = Vector3.zero; try { here = bus.Gameplay.GetUnitListPosition.Invoke(Ints(tf.Units), true); } catch { }
             bool danger = heavy && here != Vector3.zero && Groups(b).Any(g => g.cost >= 60 && Flat(g.at, here) < 900f);
-            if (tf.OrderedAt > 0 && !(danger && now - tf.OrderedAt > 30f) && (now - tf.OrderedAt < (heavy ? 240f : 60f) || Vector3.Distance(tf.Aim, want) < (heavy ? 1200f : 400f)))
+            if (tf.OrderedAt > 0 && !(danger && now - tf.OrderedAt > 30f) && (now - tf.OrderedAt < (heavy ? 150f : 60f) || Vector3.Distance(tf.Aim, want) < (heavy ? 600f : 400f)))
             {   // arrived = the group has stood still for 10 s (the game's move-finished event does not come when several groups use the same order number)
                 if (here != Vector3.zero && Flat(here, tf.StillPos) > 8f) { tf.StillPos = here; tf.StillAt = now; }
                 else if (!tf.Home && now - tf.OrderedAt > 12f && now - tf.StillAt >= 10f) { tf.Home = true; Radar(bus, b, tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList(), true); }

@@ -51,7 +51,7 @@ class Claude:
                 d = json.loads(line)
                 if d.get('type') == 'result':
                     if d.get('is_error'): raise RuntimeError(str(d.get('result'))[:300])
-                    u = d.get('usage', {}); return d['result'], {'in': sum(u.get(k, 0) for k in ('input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens')), 'out': u.get('output_tokens', 0)}
+                    u = d.get('usage', {}); return d['result'], {'in': sum(u.get(k, 0) for k in ('input_tokens', 'cache_creation_input_tokens', 'cache_read_input_tokens')), 'out': u.get('output_tokens', 0), 'session_usd': d.get('total_cost_usd')}
             raise RuntimeError('session ended')
     def close(self):
         if self.p and self.p.poll() is None: self.p.stdin.close(); self.p.terminate()
