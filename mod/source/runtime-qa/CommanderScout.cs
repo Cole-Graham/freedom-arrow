@@ -88,10 +88,14 @@ internal static partial class Commander
             if (!b.Units.ContainsKey(u)) { b.AaHelis.Remove(u); aaFlight.Remove(u); continue; } foreach (var f in b.Forces) f.Units.Remove(u); if (b.Retreating.ContainsKey(u)) { aaFlight.Remove(u); continue; }
             var p = PosOf(u); if (p == Vector3.zero) continue; var g = b.Group; var c = g.WaveValue > 0f ? new Vector3(g.WaveX, front.y, g.WaveZ) : g.MusterX != 0f ? new Vector3(g.MusterX, front.y, g.MusterZ) : front; var back = b.Spawn - c; back.y = 0f; back = back.normalized;
             var es = Known2(b).Where(e => now - e.T < 40f).ToList(); var prey = Helos(b).Where(e => Flat(e.At, c) < 1800f).OrderBy(e => Flat(e.At, p)).FirstOrDefault();
-            var want = prey != null ? prey.At + (p - prey.At).normalized * Math.Min(500f, Flat(p, prey.At)) : c + back * 200f + new Vector3(-back.z, 0f, back.x) * (u % 2 == 0 ? 120f : -120f); want.y = front.y;
-            for (int k = 0; k < 10 && es.Any(e => e.Role == AiUnit.SRSAM && Flat(e.At, want) < 900f); k++) want += back * 150f;
+            var want = prey != null ? prey.At + (p - prey.At).normalized * Math.Min(800f, Flat(p, prey.At)) : c + back * 200f + new Vector3(-back.z, 0f, back.x) * (u % 2 == 0 ? 120f : -120f); want.y = front.y;
+            for (int k = 0; k < 14 && es.Any(e => Flat(e.At, want) < (e.Role == AiUnit.SRSAM ? 900f : 700f)); k++) want += back * 150f;
+            // match g16: 12 lost, 7 of them to rifles, machine guns and autocannons over the front: 700 from every known ground enemy (their missiles reach 1,000), away at once when
+            // one is within 550, and to the repair at 85 % health
+            if (b.Hp.GetValueOrDefault(u, 1f) < 0.85f) { aaFlight.Remove(u); SendToDepot(bus, b, u, now, false); S(b, "aa_heli_hurt"); if (scoutLogs++ < 120) Log($"bot {b.Uid}: AA helicopter {u} at {b.Hp[u]:P0} health: to the repair"); continue; }
+            bool close = es.Any(e => Flat(e.At, p) < 550f);
             bool low = Flat(p, want) < 500f && es.Any(e => e.Role == AiUnit.LRSAM && Flat(e.At, p) < 1800f); bool known = aaFlight.TryGetValue(u, out var last);
-            if (known && low == last.low && (now - last.at < 8f || (now - last.at < 45f && Flat(last.to, want) < 200f))) continue; aaFlight[u] = (now, want, low); var ids = Ints(new List<int> { u });
+            if (known && low == last.low && (now - last.at < (close ? 5f : 8f) || (!close && (now - last.at < 45f && Flat(last.to, want) < 200f)))) continue; aaFlight[u] = (now, want, low); var ids = Ints(new List<int> { u });
             if (!known || low != last.low) try { bus.Commands.ChangeAltitudeCommand.Invoke(new AltitudeChangeData { UnitsUIDs = ids, Group = "", Filter = AltitudeChangeUnitFilter.All, SwitchMode = false, HelicoptersToHigh = !low, PlanesToHigh = true }); } catch (Exception e) { Err("aa helicopter altitude", e); }
             bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = want, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded,
                 ErrorRadius = 60f, LimitSpeed = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9142 });
