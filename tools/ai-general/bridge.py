@@ -67,7 +67,7 @@ class OpenAI:
     """OpenAI-style chat API, no memory: the state holds the plan"""
     def __init__(self, model, system, url, key): self.model, self.system, self.url, self.key = model, system, url, key
     def ask(self, text):
-        body = {'model': self.model, 'messages': [{'role': 'system', 'content': self.system}, {'role': 'user', 'content': text}], 'max_tokens': 1500, 'temperature': 0.3}
+        body = {'model': self.model, 'messages': [{'role': 'system', 'content': self.system}, {'role': 'user', 'content': text}], 'max_tokens': 3000, 'temperature': 0.3, 'reasoning_effort': 'low'}
         q = urllib.request.Request(self.url.rstrip('/') + '/chat/completions', json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key, 'User-Agent': 'freedom-arrow-ai-general'})
         d = json.load(urllib.request.urlopen(q, timeout=20)); u = d.get('usage', {}); return d['choices'][0]['message']['content'], {'in': u.get('prompt_tokens', 0), 'out': u.get('completion_tokens', 0)}
     def close(self): pass
@@ -80,7 +80,7 @@ def make(spec, level, a):
 
 def main():
     p = argparse.ArgumentParser(); p.add_argument('--port', type=int, default=8977); p.add_argument('--general', default='claude:claude-opus-5-6@low'); p.add_argument('--officer', default='claude:claude-sonnet-5-5@low')
-    p.add_argument('--url', default='https://opencode.ai/zen/go/v1'); p.add_argument('--key-file', default='~/.config/ba-codex/opencode.key'); p.add_argument('--log', default='/tmp/ai-general.jsonl'); a = p.parse_args()
+    p.add_argument('--url', default='https://opencode.ai/inference/go/openai/v1'); p.add_argument('--key-file', default='~/.config/ba-codex/opencode.key'); p.add_argument('--log', default='/tmp/ai-general.jsonl'); a = p.parse_args()
     live, lock = {}, threading.Lock()
     def model(match, level):
         with lock:
