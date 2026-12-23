@@ -21,6 +21,7 @@ internal sealed class AiGeneral
     readonly Func<string, string, Task<string>> ask; readonly Action<string> log; readonly bool wait, officer;
     sealed class Call { public Task<string> Task; public float At, Due = -1f; public Stopwatch Watch; }
     Call general, second; float nextGeneral = float.MinValue, nextOfficer = 15f;   // the first call is in the deployment phase
+    internal bool Ready => plan != "";   // the opening plan is in
     string plan = "", report = ""; readonly HashSet<int> goals = new(); readonly List<string> events = new();
     readonly Dictionary<int, int> owners = new(), falls = new(); float lost, destroyed, now; public int Calls, Failed, Bad; public double Seconds;
     // wait: the simulator stops for the answer and applies it as many simulated seconds later as it took

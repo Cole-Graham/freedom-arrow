@@ -115,16 +115,16 @@ internal sealed class AiBuy
         // long-range SAMs and their escorts
         int want = i.Age >= 1200f ? 3 : i.Age >= 600f ? 2 : 1;
         if (i.LrSams < want) { var lr = Pick(cards.Where(c => c.LrSam && Can(c))); if (lr != null) return Make(lr, $"long-range SAM {i.LrSams + 1} of {want}"); }
+        // "how come the AI never really opens with AA helos": one with air-to-air missiles right after the long-range SAM, the next 2 1/2 minutes after the last purchase when it is lost
+        if (Plus && i.AaHelis < 1 && i.Age - lastAaHeli > 150f)
+        {
+            var o = cards.Where(c => c.AaHeli && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "helicopter with air-to-air missiles"); }
+        }
         // Osama 22 Dec 2026, watching the bots: recon vehicle or helicopter first, to lead the columns; a new one two minutes after the last purchase when it is lost
         if (Plus && i.Scouts < (i.Age < 60f ? 2 : 1) && i.Age - lastScout > (i.Age < 60f ? 2f : 120f))
         {
             var o = cards.Where(c => c.Scout && Can(c)).ToList(); if (i.Scouts == 1 && o.Any(c => c.U.Type == 8)) o = o.Where(c => c.U.Type == 8).ToList(); else if (o.Any(c => c.U.Vehicle)) o = o.Where(c => c.U.Vehicle).ToList();   // a vehicle and, when the deck has one, a helicopter
             if (o.Count > 0) { int cheap = o.Min(c => c.Cost); var s = Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "scout in front"); s.Scout = true; s.Extra.Clear(); s.Ride = null; s.Cost = s.Card.Cost; return s; }
-        }
-        // "how come the AI never really opens with AA helos": one with air-to-air missiles right after the scouts, the next 2 1/2 minutes after the last purchase when it is lost
-        if (Plus && i.AaHelis < 1 && i.Age >= 6f && i.Age - lastAaHeli > 150f)
-        {
-            var o = cards.Where(c => c.AaHeli && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "helicopter with air-to-air missiles"); }
         }
         // "there are no anti-helo AA, no manpads or SHORAD": one with the group from 20 s, two from 3 min, three from 9 min
         int aa = i.Age >= 540f ? 3 : i.Age >= 180f ? 2 : i.Age >= 20f ? 1 : 0;

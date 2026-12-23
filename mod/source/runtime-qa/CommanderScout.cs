@@ -58,6 +58,29 @@ internal static partial class Commander
         foreach (var u in tf.Units) Note(b, u, "FrontAA"); S(b, "front_aa");
     }
 
+    // Helicopters with air-to-air missiles (Osama 22 Dec 2026: "AA helos should be bought at the start, for some reason the AI buys them later and then has them fly
+    // low so they never made it to the front line"). Match g8: bought at 9 s, but the common helicopter rule sent them low to the zone being defended, 2,500 behind
+    // the front, at a quarter of the scouts' speed. They fly high to 200 behind the group's front and meet enemy helicopters seen within 1,800 of it; back from
+    // known short-range AA; low only on station while a long-range SAM is known within 1,800.
+    static readonly Dictionary<int, (float at, Vector3 to, bool low)> aaFlight = new();
+    static void AaHelis(EcsEventBus bus, Bot b, Vector3 front, float now)
+    {
+        foreach (var u in b.AaHelis.ToList())
+        {
+            if (!b.Units.ContainsKey(u)) { b.AaHelis.Remove(u); aaFlight.Remove(u); continue; } foreach (var f in b.Forces) f.Units.Remove(u); if (b.Retreating.ContainsKey(u)) { aaFlight.Remove(u); continue; }
+            var p = PosOf(u); if (p == Vector3.zero) continue; var g = b.Group; var c = g.WaveValue > 0f ? new Vector3(g.WaveX, front.y, g.WaveZ) : g.MusterX != 0f ? new Vector3(g.MusterX, front.y, g.MusterZ) : front; var back = b.Spawn - c; back.y = 0f; back = back.normalized;
+            var es = Known2(b).Where(e => now - e.T < 40f).ToList(); var prey = es.Where(e => e.Type == 8 && Flat(e.At, c) < 1800f).OrderBy(e => Flat(e.At, p)).FirstOrDefault();
+            var want = prey != null ? prey.At + (p - prey.At).normalized * Math.Min(500f, Flat(p, prey.At)) : c + back * 200f + new Vector3(-back.z, 0f, back.x) * (u % 2 == 0 ? 120f : -120f); want.y = front.y;
+            for (int k = 0; k < 10 && es.Any(e => e.Role == AiUnit.SRSAM && Flat(e.At, want) < 900f); k++) want += back * 150f;
+            bool low = Flat(p, want) < 500f && es.Any(e => e.Role == AiUnit.LRSAM && Flat(e.At, p) < 1800f); bool known = aaFlight.TryGetValue(u, out var last);
+            if (known && low == last.low && (now - last.at < 8f || (now - last.at < 45f && Flat(last.to, want) < 200f))) continue; aaFlight[u] = (now, want, low); var ids = Ints(new List<int> { u });
+            if (!known || low != last.low) try { bus.Commands.ChangeAltitudeCommand.Invoke(new AltitudeChangeData { UnitsUIDs = ids, Group = "", Filter = AltitudeChangeUnitFilter.All, SwitchMode = false, HelicoptersToHigh = !low, PlanesToHigh = true }); } catch (Exception e) { Err("aa helicopter altitude", e); }
+            bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = want, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded,
+                ErrorRadius = 60f, LimitSpeed = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9142 });
+            Note(b, u, "AaHeli"); S(b, "aa_heli_order"); if (scoutLogs++ < 80) Log($"bot {b.Uid}: AA helicopter {u} t={now - b.BattleAt:0} {(low ? "low" : "high")} to {(prey != null ? "meet an enemy helicopter" : "the front")}, {Flat(p, want):0} away, {Flat(want, c):0} from its group");
+        }
+    }
+
     static void PushUp(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, float now)
     {
         var es = Known(b, now).Where(e => e.Age < 60f).ToList();
