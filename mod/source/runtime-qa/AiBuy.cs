@@ -24,12 +24,12 @@ internal sealed class AiBuy
     // what the bot has and knows now. Age: seconds of battle (deployment not counted). Value: points alive per role. Enemies: enemy ground groups it knows.
     internal struct In
     {
-        public float Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, BigTarget, Strikes, Seads, Covers, Helis, CoverHelis, Fighting, Rear, Enemies, ArmourGroups; public bool EnemyArtillery, NoPlanes;   // NoPlanes: the bot lost planes a short while ago
+        public float Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, FrontAas, BigTarget, Strikes, Seads, Covers, Helis, CoverHelis, Fighting, Rear, Enemies, ArmourGroups; public bool EnemyArtillery, NoPlanes;   // NoPlanes: the bot lost planes a short while ago
     }
-    internal sealed class Buy { public AiCard Card; public AiUnit Ride; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; }
+    internal sealed class Buy { public AiCard Card; public AiUnit Ride; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; }
 
     readonly List<AiCard> cards; readonly System.Random rng;
-    Buy next; float nextSince, lastSupply = -999f, lastStrike = -999f, lastSead = -999f; AiCard coverFor;
+    Buy next; float nextSince, lastScout = -999f, lastFront = -999f, lastSupply = -999f, lastStrike = -999f, lastSead = -999f; AiCard coverFor;
     public int EarlyMortars, EarlySeads, LrBought; public float EarlySupplyKg;
     public Buy Next => next;
     // the LLM general's wishes (AiGeneral.cs): a factor on a role's share of the mix. Lateralus's buying rules (Allowed, the long-range SAM, supply and early
@@ -113,6 +113,19 @@ internal sealed class AiBuy
         // long-range SAMs and their escorts
         int want = i.Age >= 1200f ? 3 : i.Age >= 600f ? 2 : 1;
         if (i.LrSams < want) { var lr = Pick(cards.Where(c => c.LrSam && Can(c))); if (lr != null) return Make(lr, $"long-range SAM {i.LrSams + 1} of {want}"); }
+        // Osama 22 Dec 2026, watching the bots: recon vehicle or helicopter first, to lead the columns; a new one two minutes after the last purchase when it is lost
+        if (i.Scouts < (i.Age < 60f ? 2 : 1) && i.Age - lastScout > (i.Age < 60f ? 2f : 120f))
+        {
+            var o = cards.Where(c => c.Scout && Can(c)).ToList(); if (i.Scouts == 1 && o.Any(c => c.U.Type == 8)) o = o.Where(c => c.U.Type == 8).ToList(); else if (o.Any(c => c.U.Vehicle)) o = o.Where(c => c.U.Vehicle).ToList();   // a vehicle and, when the deck has one, a helicopter
+            if (o.Count > 0) { int cheap = o.Min(c => c.Cost); var s = Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "scout in front"); s.Scout = true; s.Extra.Clear(); s.Ride = null; s.Cost = s.Card.Cost; return s; }
+        }
+        // "there are no anti-helo AA, no manpads or SHORAD": one with the group from 20 s, two from 3 min, three from 9 min
+        int aa = i.Age >= 540f ? 3 : i.Age >= 180f ? 2 : i.Age >= 20f ? 1 : 0;
+        if (i.FrontAas < aa && i.Age - lastFront > 30f)
+        {
+            var o = cards.Where(c => c.FrontAa && Can(c)).ToList(); var v = o.Where(c => c.U.Vehicle).ToList(); if (v.Count > 0 && i.FrontAas % 2 == 0) o = v; else if (o.Any(c => c.U.Infantry)) o = o.Where(c => c.U.Infantry).ToList();
+            if (o.Count > 0) { int cheap = o.Min(c => c.Cost); var s = Make(Pick(o.Where(c => c.Cost <= cheap + 50)), $"short-range AA {i.FrontAas + 1} of {aa} with the group"); s.FrontAa = true; return s; }
+        }
         if (i.Spaags < i.LrSams && i.Fighting >= 5) { var sp = Pick(cards.Where(c => c.Spaag && Can(c))); if (sp != null) return Make(sp, "escort of a long-range SAM against SEAD"); }
         // supply for repairs and the rear: by stock, at most one truck every 45 s
         float gap = i.RearNeed - i.OnHand;
@@ -181,7 +194,7 @@ internal sealed class AiBuy
         var b = next; next = null; var c = b.Card;
         if (i.Age < NoArtillery && c.R == AiRole.Arty) EarlyMortars++;
         if (i.Age < SeadCapTime && c.Sead) EarlySeads++;
-        if (c.LrSam) LrBought++;
+        if (c.LrSam) LrBought++; if (b.Scout) lastScout = i.Age; if (b.FrontAa) lastFront = i.Age;
         if (c.R == AiRole.Supply) { lastSupply = i.Age; if (i.Age < SupplyCapTime) EarlySupplyKg += b.SupplyKg; }
         if (c.Sead) { coverFor = null; lastSead = i.Age; } else if (c.Strike && c.R == AiRole.Air) { lastStrike = i.Age; coverFor = i.Seads > 0 ? null : c; }
         return b;

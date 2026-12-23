@@ -22,14 +22,14 @@ internal sealed class AiGeneral
     sealed class Call { public Task<string> Task; public float At, Due = -1f; public Stopwatch Watch; }
     Call general, second; float nextGeneral = float.MinValue, nextOfficer = 15f;   // the first call is in the deployment phase
     string plan = "", report = ""; readonly HashSet<int> goals = new(); readonly List<string> events = new();
-    readonly Dictionary<int, int> owners = new(), falls = new(); float lost, destroyed; public int Calls, Failed, Bad; public double Seconds;
+    readonly Dictionary<int, int> owners = new(), falls = new(); float lost, destroyed, now; public int Calls, Failed, Bad; public double Seconds;
     // wait: the simulator stops for the answer and applies it as many simulated seconds later as it took
     internal AiGeneral(Func<string, string, Task<string>> ask, Action<string> log, bool officer, bool wait = false) { this.ask = ask; this.log = log; this.officer = officer; this.wait = wait; }
 
     // called every second or so. age: seconds of battle, below 0 in the deployment phase
-    internal void Tick(float age, List<GeneralGroup> groups, List<OpsZone> zones, Func<int, string> name, List<OpsEnemy> es, float lost = -1f, float destroyed = -1f)
+    internal void Tick(float age, List<GeneralGroup> groups, List<OpsZone> zones, Func<int, string> name, List<OpsEnemy> es, float lost = -1f, float destroyed = -1f, float clock = float.NaN)
     {
-        this.lost = lost; this.destroyed = destroyed;
+        now = float.IsNaN(clock) ? age : clock; this.lost = lost; this.destroyed = destroyed;
         foreach (var z in zones) { if (owners.TryGetValue(z.Id, out int o) && o == 1 && z.Owner != 1) Event(age, $"zone {name(z.Id)} lost"); else if (owners.TryGetValue(z.Id, out o) && o != 1 && z.Owner == 1) events.Add($"zone {name(z.Id)} taken"); owners[z.Id] = z.Owner; }
         foreach (var g in groups) { if (falls.TryGetValue(g.G.Bot, out int f) && g.G.FallBacks > f) Event(age, $"group {g.G.Bot} was beaten at {name(g.G.Zone)} and fell back"); falls[g.G.Bot] = g.G.FallBacks; }
         Take(ref general, true, age, groups, zones, name); Take(ref second, false, age, groups, zones, name);
@@ -77,6 +77,7 @@ internal sealed class AiGeneral
     }
 
     // only what the team's players would know: own groups, zone owners, enemies the team has spotted
+    // now: the clock of BattleGroup (its QuietSince), the battle's age is not
     string State(float age, List<GeneralGroup> groups, List<OpsZone> zones, Func<int, string> name, List<OpsEnemy> es, bool top)
     {
         static double Km(float ax, float az, float bx, float bz) => Math.Round(Math.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz)) / 1000, 1);
@@ -87,7 +88,7 @@ internal sealed class AiGeneral
             t = (int)age, phase = age < 0f ? "deployment" : age < 300f ? "opening" : "battle", events, plan, report = top ? report : null,
             zones = zones.Select(z => new { zone = name(z.Id), points = z.Points, owner = z.Owner == 1 ? "ours" : z.Owner == 0 ? "nobody" : "enemy", place = z.Home ? "our side" : z.Far ? "enemy side" : "middle", enemy_inside = z.EnemyIn,
                 known_enemy = (int)AiOps.EnemyAt(es, z.X, z.Z, 900f), goal = !top && goals.Contains(z.Id) ? true : (bool?)null, km = Way(z) }),
-            groups = groups.Select(g => new { group = g.G.Bot, points = (int)g.G.Value, in_wave = (int)g.G.WaveValue, going_for = zones.Any(z => z.Id == g.G.Zone) ? name(g.G.Zone) : "", state = g.G.State, order = g.G.Command != null && age < g.G.Command.Until ? g.G.Command.Stance : "own decision",
+            groups = groups.Select(g => new { group = g.G.Bot, points = (int)g.G.Value, in_wave = (int)g.G.WaveValue, quiet_seconds = g.G.QuietSince >= 0f && now >= g.G.QuietSince ? (int?)(int)(now - g.G.QuietSince) : null, going_for = zones.Any(z => z.Id == g.G.Zone) ? name(g.G.Zone) : "", state = g.G.State, order = g.G.Command != null && age < g.G.Command.Until ? g.G.Command.Stance : "own decision",
                 money = (int)g.Money, army = top && g.Army != "" ? g.Army : null, deck = top && age < 20f && g.Deck != "" ? g.Deck : null }),
             our_points = (int)groups.Sum(g => g.G.Value), known_enemy_total = (int)es.Sum(e => e.Value), we_lost = lost < 0f ? (int?)null : (int)lost, we_destroyed = destroyed < 0f ? (int?)null : (int)destroyed,
             // both teams get the same money, so what the enemy has is about what we have plus our losses minus his: any player can work that out

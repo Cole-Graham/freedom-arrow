@@ -58,7 +58,7 @@ internal static partial class Commander
                     Deck = string.Join("; ", b.Cards.GroupBy(c => c.R).Select(g => $"{g.Key}: {string.Join(", ", g.Select(c => c.U.Name).Distinct().Take(5))}")) };
             }).ToList();
             float lost = -1f, killed = -1f; if (FaTally.Active) { lost = killed = 0f; foreach (var (side, v) in FaTally.TeamLosses()) if (side.ToString() == llmSide) lost += v; else killed += v; }
-            llm.Tick(age, l, oz, id => names.GetValueOrDefault(id, "?"), Known(a, now), lost, killed);
+            llm.Tick(age, l, oz, id => names.GetValueOrDefault(id, "?"), Known(a, now), lost, killed, now);
         }
         catch (Exception e) { llmErrors++; Err("general", e); }
     }

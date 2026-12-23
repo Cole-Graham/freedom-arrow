@@ -46,10 +46,10 @@ internal static partial class Commander
     // like players (dev.9 log: each bot spent ~2,350 in its first ~4.5 min = 1,500 + 200/min).
     const float BuyEvery = 3f, OrderEvery = 6f;
 
-    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Home, Stocked, Hurt; public Vector3 Shift; public Vector3 Spot, Aim; public float Wiggle, ArtyNext, ArtyAmmoAt; public int Side, ArtyMoves; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public float FuelFull, LastFuel = -1f, LastFuelAt, Burn, Speed; public Vector3 LastPos; public float LastPosAt; public bool AbOff; public float BombAt = -999f; public TaskForce EscortOf; public float StillAt; public Vector3 StillPos; }
+    sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Front, Home, Stocked, Hurt; public Vector3 Shift; public Vector3 Spot, Aim; public float Wiggle, ArtyNext, ArtyAmmoAt; public int Side, ArtyMoves; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public float FuelFull, LastFuel = -1f, LastFuelAt, Burn, Speed; public Vector3 LastPos; public float LastPosAt; public bool AbOff; public float BombAt = -999f; public TaskForce EscortOf; public float StillAt; public Vector3 StillPos; }
     sealed class Bot
     {
-        public readonly BattleGroup Group = new(); public readonly Dictionary<int, float> EmptyAt = new(), RadarAsk = new(), RadarOnAt = new(); public readonly List<float> PlanesLost = new();
+        public readonly BattleGroup Group = new(); public readonly Dictionary<int, (float at, Vector3 to)> Scouts = new(); public readonly Dictionary<int, float> NoWatch = new(); public readonly Dictionary<int, float> EmptyAt = new(), RadarAsk = new(), RadarOnAt = new(); public readonly List<float> PlanesLost = new();
         public PlayerInfo P; public int Uid, TeamUid; public string Side = ""; public int Country; public string Deck = "";
         public readonly List<Card> Cards = new(); public Vector3 Spawn; public int SpawnPoint;
         public readonly List<(int uid, Vector3 pos)> Spawns = new(), HeliSpawns = new(), PlaneSpawns = new(); public readonly List<Vector3> EnemySpawns = new(); public int Index; public Vector3 Goal; public int EnemyTeamUid;
@@ -241,7 +241,7 @@ internal static partial class Commander
                 foreach (var u in got)
                 {
                     if (range > 0f) b.Range[u] = range; if (card.Sead) b.SeadPlanes.Add(u); if (card.Strike && !card.Sead) b.StrikePlanes.Add(u); if (card.R == Role.Air && AiFacts.StrongGun(card.U.Id)) b.GunPlanes.Add(u);
-                    if (card.Cover) (card.R == Role.Heli ? b.CoverHelis : b.CoverPlanes).Add(u); if (card.LrSam) b.LrSam.Add(u); if (card.Spaag) b.Spaag.Add(u);
+                    if (card.Cover) (card.R == Role.Heli ? b.CoverHelis : b.CoverPlanes).Add(u); if (card.LrSam) b.LrSam.Add(u); if (card.Spaag && !buy.FrontAa) b.Spaag.Add(u);
                     if (card.Items != null && card.R == Role.Air) { PlaneGround[u] = card.Ground; PlaneAir[u] = card.AirMix; }
                 }
                 if (b.PendingRole == Role.AirAssault)
@@ -276,7 +276,8 @@ internal static partial class Commander
                 }
                 if (card.Swap > 0 && swapLogs < 10)
                     foreach (var u in got) { try { if (bus.Gameplay.GetUnitInfo.Invoke(u, out string name, out _)) { swapLogs++; Log($"bot {b.Uid}: unit-swap {card.U.Name} -> unit {card.Swap} requested; the game made '{name}'"); } } catch (Exception x) { Err("swap check", x); } }
-                b.Forces.Add(tf); b.Sink = null;
+                if (buy.Scout) { foreach (var u in got) { b.Units[u] = card.U.Type == 8 ? Role.Heli : Role.Recon; b.Scouts[u] = (-99f, Vector3.zero); } } else { tf.Front = buy.FrontAa; b.Forces.Add(tf); }
+                b.Sink = null;
             }
         }
         foreach (var u in b.Units.Keys.ToList()) if (!live.Contains(u))
@@ -444,7 +445,7 @@ internal static partial class Commander
     // units within 60 of each other that cost 100 or more together. Now each side knows every enemy ground unit its units see (FogOfWarComponent.
     // VisibleTo, the game's own spotting, no cheating), for 30 s after it was last seen. Units within 300 of each other form a group. Pilots and crews
     // cost 0 and are left out. The engine's groups are used only when the spotting state cannot be read.
-    internal sealed class Seen { public Vector3 At; public float T; public int Cost, Role, Uid; }
+    internal sealed class Seen { public Vector3 At; public float T; public int Cost, Role, Uid, Type; }
     static readonly Dictionary<string, Dictionary<long, Seen>> seen = new(); static readonly Dictionary<long, (string side, int cost, int role, int type)> unitInfo = new();
     static readonly Dictionary<string, List<(Vector3 at, int cost, bool armour, int best)>> pictures = new(); static float pictureAt; static bool pictureBroken; static int pictureLogs;
     static void Picture(float now)
@@ -462,7 +463,7 @@ internal static partial class Commander
                 string by = ""; foreach (var o in to) { var oe = o; if (!oe.IsAlive) continue; var oi = Info(oe, System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref oe)); if (oi.side != "" && oi.side != u.side) { by = oi.side; break; } }
                 if (by == "") continue; spotted++;
                 if (!seen.TryGetValue(by, out var d)) seen[by] = d = new();
-                d[k] = new Seen { At = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"), T = now, Cost = u.cost, Role = u.role, Uid = uidByEnt.GetValueOrDefault(k) };
+                d[k] = new Seen { At = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"), T = now, Cost = u.cost, Role = u.role, Uid = uidByEnt.GetValueOrDefault(k), Type = u.type };
             }
             var alive = new HashSet<long>(); for (int i = 0; i < n; i++) { var e = list[i]; if (e.IsAlive) alive.Add(System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e)); }
             foreach (var (side, d) in seen)
@@ -869,7 +870,7 @@ internal static partial class Commander
         if (b.Sink != null) { if (now - b.SinkAt < 20f) return; S(b, "spawn_lost"); if (sinkLogs++ < 10) Log($"bot {b.Uid}: the game returned no unit for {b.Bought?.Card.U.Name} in 20 s; buying goes on"); b.Sink = null; }
         if (b.Cards.Count == 0 || b.BattleAt < 0f) return;
         var i = new AiBuy.In { Money = bus.Gameplay.GetMoney.Invoke(b.Uid), Age = now - b.BattleAt, RearNeed = b.RearNeed > 0f ? b.RearNeed : MinStock, OnHand = b.OnHand, Value = new Dictionary<Role, float>(), LrSams = b.LrSam.Count, Spaags = b.Spaag.Count,
-            Strikes = b.StrikePlanes.Count, Seads = b.SeadPlanes.Count, Covers = b.CoverPlanes.Count, CoverHelis = b.CoverHelis.Count, EnemyArtillery = b.SawEnemyArty };
+            Scouts = b.Scouts.Count, FrontAas = b.Forces.Where(f => f.Front).Count(f => f.Units.Count > 0), Strikes = b.StrikePlanes.Count, Seads = b.SeadPlanes.Count, Covers = b.CoverPlanes.Count, CoverHelis = b.CoverHelis.Count, EnemyArtillery = b.SawEnemyArty };
         foreach (var (u, r) in b.Units)
         {
             i.Value[r] = i.Value.GetValueOrDefault(r) + b.Value.GetValueOrDefault(u, 50f);
@@ -973,8 +974,10 @@ internal static partial class Commander
         // high-altitude aircraft behind the front task force's zone, toward the spawn (default loadouts, table units, which the card shows doubled), never past the spawn, 0-200 sideways; then on the nearest spot within 300 that has no
         // building 8+ tall within 150 (the card's 300 m). A static radar is switched off before each move and back on when it arrives.
         Artillery(bus, b, now, fp);
+        Scouts(bus, b, zones, now); PushUp(bus, b, zones, now);
         foreach (var tf in b.Forces.Where(f => f.Support && f.Kind is not (Role.Supply or Role.Arty)))
         {
+            if (tf.Front) { FrontAa(bus, b, tf, frontZone, now); continue; }
             float range = 0f; foreach (var u in tf.Units) range = Math.Max(range, b.Range.GetValueOrDefault(u));
             if (range <= 0f) range = 1500f;   // unknown: 3 km on the card
             if (tf.Wiggle == 0f) { tf.Wiggle = 0.75f + (float)rng.NextDouble() * 0.15f; tf.Side = rng.Next(-200, 200); }
@@ -1639,6 +1642,7 @@ internal static partial class Commander
                 if (CachesKnown && Dumps(b).Sum(c => c.kg) >= 300f) { float ap = AmmoPct(bus, u); lowAmmo = ap >= 0f && ap <= 30f; }
             }
             if (hp >= (inf ? 0.4f : 0.5f) * max && !lowAmmo) continue;   // vehicles at 50 % (35 until 22 Dec: a third of the losses were damaged vehicles that left too late)
+            if (!inf && aboard.ContainsValue(u)) { float asked = now - b.UnloadAt.GetValueOrDefault(u, -99f); if (asked > 20f) { b.UnloadAt[u] = now; DropRiders(bus, b, u); continue; } if (asked < 6f) continue; }   // squads out first, then it leaves
             b.Retreating[u] = now; foreach (var f in b.Forces) f.Units.Remove(u);
             if (lowAmmo) b.Rearming.Add(u);
             if (inf && CachesKnown && Dumps(b).Count > 0)

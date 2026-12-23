@@ -20,7 +20,7 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    internal sealed class Watcher { public Vector3 At, Face; public int Zone, Car, Tries; public bool Recon; public float Since, OrderedAt, HidAt = -1f, FarSince = -1f; }
+    internal sealed class Watcher { public Vector3 At, Face; public int Zone, Car, Tries; public bool Recon; public float Since, OrderedAt, HidAt = -1f, FarSince = -1f, QuietSince = -1f; }
     static readonly Dictionary<int, List<(Vector3 at, float h)>> talls = new(); static int watchLogs; static bool stressBroken;
     static List<(Vector3 at, float h)> Talls(int zone, Vector3 c)
     {
@@ -69,7 +69,7 @@ internal static partial class Commander
         var none = new HashSet<long>();
         foreach (var u in free)
         {
-            if (b.Watch.ContainsKey(u) || !at.TryGetValue(u, out var p) || Flat(p, goal) > 1100f || !b.Units.TryGetValue(u, out var role) || role is not (Role.AT or Role.Recon)) continue;
+            if (b.Watch.ContainsKey(u) || b.NoWatch.GetValueOrDefault(u) > now || !at.TryGetValue(u, out var p) || Flat(p, goal) > 1100f || !b.Units.TryGetValue(u, out var role) || role is not (Role.AT or Role.Recon)) continue;
             bool recon = role == Role.Recon; float range = recon ? 550f : AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)); if (range < 450f) continue;
             var face = Facing(b, goal, now); (Vector3 at, float h) best = default; float top = float.MinValue;
             foreach (var c in Talls(b.Group.Zone, goal))

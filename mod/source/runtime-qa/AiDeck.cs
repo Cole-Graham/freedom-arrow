@@ -23,6 +23,8 @@ internal sealed class AiCard
     public string Profile = "", Loadout = ""; public List<(int mod, int opt)> Items; public List<AiUnit> Rides;
     public int UnitId => Swap > 0 ? Swap : U.Id;
     // what the game really makes: a unit swap can change the role (2S4 Tulpan mortar -> 2S5 Giatsint artillery)
+    // the recon tab's vehicles and helicopters: cheap eyes in front of the group. Short-range AA that can follow it: MANPADS squads and mobile SHORAD
+    public bool Scout => (U.Vehicle || U.Type == 8) && U.Category == 0 && R is not (AiRole.AA or AiRole.Arty or AiRole.Supply); public bool FrontAa => R == AiRole.AA && !LrSam && !StaticRadar;
     public bool LrSam => R == AiRole.AA && FinalRole == AiUnit.LRSAM;
     public bool Mortar => R == AiRole.Arty && FinalRole == AiUnit.Mortar;
     public bool Spaag => R == AiRole.AA && !LrSam && AiFacts.Spaag(UnitId);

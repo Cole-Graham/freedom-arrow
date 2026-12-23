@@ -127,7 +127,12 @@ internal static partial class Commander
             if (Flat(at[u], muster) > 1000f) StayBehind(bus, b, u, at[u], zones, now);   // no 2 km walks in the open (tracked match 4: most squads lost while gathering were on one)
             else CoverRoute(bus, b, u, -200 - g.Zone, muster, now);
         }
-        Drive(bus, ms.Where(u => !b.Infantry.Contains(u)).ToList(), riders, muster, 90f, -9120);
+        // Loaded vehicles (Osama 22 Dec 2026, watching the first LLM match: "drive around with its vehicles while there are troops in the ifv's meaning they all
+        // die together"; 8 of the 10 squads that died aboard were on their way to the muster point): the squads get out on contact, and at once when an enemy is
+        // known within 1,000 of the vehicle or of the muster point.
+        var full = ms.Where(riders.ContainsKey).ToList();
+        foreach (var u in full) { bool near = AiOps.EnemyAt(Known(b, now), at[u].x, at[u].z, 1000f) > 0f, hot = AiOps.EnemyAt(Known(b, now), muster.x, muster.z, 1000f) > 0f; if (near || hot) { Ride(bus, b, new List<int> { u }, near ? at[u] : muster, near ? 9999f : 200f, riders[u]); S(b, "early_dismount"); } else RideOn(bus, b, u, muster, riders[u]); }
+        Drive(bus, ms.Where(u => !b.Infantry.Contains(u) && !riders.ContainsKey(u)).ToList(), riders, muster, 90f, -9120);
         foreach (var u in Of(OpsKind.FallBack))
         {
             if (b.Infantry.Contains(u)) { b.Cover.Remove(u); var p = at[u]; var back = p + (muster - p).normalized * Math.Min(200f, Flat(p, muster)); CoverRoute(bus, b, u, -200 - g.Zone, FindCover(back, 120f, new HashSet<long>(), out var s, out _, true) ? s : back, now); }
@@ -155,6 +160,20 @@ internal static partial class Commander
             bool armour = g.Wave.Any(u => b.Units.TryGetValue(u, out var wr) && wr == Role.Armor); var tanksAt = Groups(b).Where(x => x.armour && Flat(x.at, goal) < 1500f).OrderBy(x => Flat(x.at, goal)).Select(x => x.at).ToList();
             var fight = asl.Where(u => !b.Infantry.Contains(u) && !riders.ContainsKey(u)).ToList(); var stand = fight.Where(u => b.Units[u] is Role.AT or Role.Recon || (armour && b.Units[u] == Role.Ifv)).ToList();   // IFVs behind the tanks (tracked match 7: 960 points killed for 1,840 lost)
             fight.RemoveAll(stand.Contains);
+            // Tanks against infantry (Osama 22 Dec 2026: "they drive tanks into enemy infantry range and they die too often"; 19 of 22 tanks died with an enemy squad
+            // within 700): with enemy squads known at the zone the tanks fire from 80 % of their range, in cover, and the squads go in first. The tanks follow
+            // when a squad of ours is at the zone, or the enemy squads are gone, or the wave has no squad and has fired for 60 s.
+            bool squadsThere = Known2(b).Any(e => e.Type == 2 && now - e.T < 60f && Flat(e.At, goal) < 500f), ourSquads = g.Wave.Any(u => b.Infantry.Contains(u)), first = g.Wave.Any(u => b.Infantry.Contains(u) && !Aboard(u) && Flat(PosOf(u), goal) < 250f);
+            if (fight.Count > 0 && squadsThere && !first && (ourSquads || now - g.LaunchedAt < 90f))
+            {
+                var face = Facing(b, goal, now); if (Flat(face, goal) > 700f) face = goal; var dir = muster - face; dir.y = 0f; dir = dir.normalized; var side = new Vector3(-dir.z, 0f, dir.x); int n = 0;
+                foreach (var u in fight)
+                {
+                    float off = (n % 2 == 0 ? 1 : -1) * ((n + 1) / 2) * 70f, r = Mathf.Clamp(0.8f * AiFacts.GroundRange(unitIdOf.GetValueOrDefault(u)), 350f, 640f); n++; var q = face + dir * r + side * off;
+                    Drive(bus, new List<int> { u }, riders, FindCover(q, 90f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3 ? s : q, 12f, -9127); g.Last[u] = (OpsKind.Assault, g.Zone, now - 45f);   // looked at again in 15 s
+                }
+                S(b, "tanks_wait_for_squads", fight.Count); fight.Clear();
+            }
             if (fight.Count > 0) bus.Commands.CaptureObjective.Invoke(new CaptureZoneData { ObjectiveZoneUID = g.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, UnitList = Ints(fight), AggressiveRadius = new AggressiveRadiusData(400, 400, 0) });
             // missile and recon vehicles support from cover 350 short of the zone, they do not lead
             foreach (var u in stand) { var q = goal + (muster - goal).normalized * 350f + new Vector3(rng.Next(-150, 150), 0, rng.Next(-150, 150)); Drive(bus, new List<int> { u }, riders, FindCover(q, 100f, new HashSet<long>(), out var s, out _, true, forestFirst: true) ? s : q, 20f, -9122); }
@@ -187,6 +206,19 @@ internal static partial class Commander
         if (units.Count == 0) return; foreach (var b in bots) foreach (var u in units) b.DropAt.Remove(u);
         bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded,
             ErrorRadius = spread, LimitSpeed = false, UnitList = Ints(units), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = node });
+    }
+    // a loaded vehicle on its way, squads stay aboard until the first contact; they do not get out on arrival
+    static void RideOn(EcsEventBus bus, Bot b, int car, Vector3 to, List<int> riders)
+    {
+        b.DropAt.Remove(car); var l = new List<int>(riders) { car };
+        bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.UnloadWhenEngaged,
+            ErrorRadius = 90f, LimitSpeed = false, UnitList = Ints(l), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9120 });
+    }
+    // a damaged vehicle does not take its squads along to the repair (3 of the 10 squads that died aboard in the first LLM match)
+    static void DropRiders(EcsEventBus bus, Bot b, int car)
+    {
+        if (!aboard.ContainsValue(car)) return; S(b, "drop_before_repair");
+        bus.Commands.UnloadCommand.Invoke(new UnloadCommandData { UnitsList = Ints(new List<int> { car }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
     }
     static bool Reverse(int u, Vector3 to)
     {

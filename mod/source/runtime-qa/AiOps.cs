@@ -28,7 +28,7 @@ internal sealed class BattleGroup
     internal readonly Dictionary<int, (OpsKind kind, int zone, float at)> Last = new();
     internal OpsCommand Command;   // from the LLM general or officer (AiGeneral.cs); null in every normal match
 }
-// attack: goes in at 70 % of what is there and does not stop at firing range. hold: takes or keeps the zone by the normal rules. gather: collects at the muster point.
+// attack: the wave starts at 70 % of what is there; it still stops at firing range first. hold: takes or keeps the zone by the normal rules. gather: collects at the muster point.
 // retreat: the wave comes back to the muster point, then gathers.
 internal sealed class OpsCommand { public int Zone; public string Stance = "hold"; public float Until; public bool Done; }
 internal static class AiOps
@@ -167,7 +167,7 @@ internal static class AiOps
         // stand-off: with a real enemy there the wave first stops at firing range and shoots; it goes in once it is clearly stronger (tracked match 5: most
         // vehicles died driving into the zone). Once it has gone in it stays in.
         float since0 = now - g.LaunchedAt, all = g.WaveValue + friends;
-        if (!g.Committed && (e <= 0.35f * all || (since0 > 30f && all >= 1.6f * e) || (since0 > 90f && all >= 1.2f * e) || (cmd?.Stance == "attack" && all >= 0.7f * e))) g.Committed = g.Wave.Count > 0;
+        if (!g.Committed && (e <= 0.35f * all || (since0 > 30f && all >= 1.6f * e) || (since0 > 90f && all >= 1.2f * e))) g.Committed = g.Wave.Count > 0;
         bool standoff = !ours && !g.Committed;
         foreach (var u in units)
         {

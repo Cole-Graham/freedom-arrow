@@ -12,13 +12,16 @@ appear at our spawn and drive to the group's muster point first. known_enemy is 
 distance from each group to the zone; groups move about 1 km per minute. A group attacks as one wave. Two groups on one goal add up. Fights are decided by local strength: with twice the
 points you destroy the enemy and lose little, with equal points both are ruined, with less you lose everything for nothing. Both teams get the same money, so
 enemy_total_estimate is what he really has; whatever of it is not in known_enemy is somewhere unseen, most likely behind the zones he holds or moving up. In the first five
-minutes nearly all of it is unseen: a zone that looks empty then is not weak. Living units are worth more than a zone: lose no wave for 2 points. When you are ahead on zone
-points, hold and let him attack. When behind, do not rush either: join two or three groups, wait until they are together, and hit one zone where you are clearly stronger. "our side" zones that nobody owns are taken by a single vehicle on its own: never send a group there, only when the enemy is inside or near one. The opening is a
+minutes nearly all of it is unseen: a zone that looks empty then is not weak. Living units are worth more than a zone: lose no wave for 2 points. This is
+conquest: a group that sits on a quiet zone (quiet_seconds over 40) wins nothing. Leave the small standing garrison to the soldiers and push that group on to the next contested or
+enemy zone, up to contact, so that we learn what is there; if it meets something stronger, hold there or pull back and bring a second group. Always have more groups pushing or
+fighting than standing. Join two groups against a strong zone and wait until they are together. Only a zone the enemy really threatens deserves a group that waits. "our side" zones that nobody owns are taken by a single vehicle on its own: never send a group there, only when the enemy is inside or near one. The opening is a
 race for the "middle" zones, which decide the match: send the groups straight there, spread over them. "enemy side" zones cost the most.
-Stances: attack = go in now, at 70 % of the enemy strength already, no waiting at firing range; only for a clear superiority or a last chance. hold = take or keep the zone by the careful standard rules (this is the normal
+Stances: attack = the wave starts at 70 % of the enemy strength already instead of waiting for equal strength; only for a last chance or when speed decides. hold = take or keep the zone by the careful standard rules (this is the normal
 stance, also for taking a zone). gather = collect strength near the zone, do not go in. retreat = pull the wave back to the muster point.
 An order lasts 90 seconds unless repeated. Groups you give no order decide for themselves, and they are decent at it. Changing a group's zone costs it a minute or more of
-driving, and it goes in piecemeal, so do not change an order without a strong reason."""
+driving, and it goes in piecemeal, so do not change an order without a strong reason. After the deployment phase a group's opening zone
+stays its zone unless the enemy forces a change."""
 SYSTEM = {
  'general': "You are the general of a team in a battle. " + GAME + """
 You decide the plan: which zones matter, which group goes where, when to concentrate, and what to buy more of. Officers and soldiers below you do the rest.
