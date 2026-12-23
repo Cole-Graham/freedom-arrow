@@ -15,7 +15,9 @@ enemy_total_estimate is what he really has; whatever of it is not in known_enemy
 minutes nearly all of it is unseen: a zone that looks empty then is not weak. Living units are worth more than a zone: lose no wave for 2 points. This is
 conquest: a group that sits on a quiet zone (quiet_seconds over 40) wins nothing. Leave the small standing garrison to the soldiers and push that group on to the next contested or
 enemy zone, up to contact, so that we learn what is there; if it meets something stronger, hold there or pull back and bring a second group. Always have more groups pushing or
-fighting than standing. Join two groups against a strong zone and wait until they are together. Only a zone the enemy really threatens deserves a group that waits. "our side" zones that nobody owns are taken by a single vehicle on its own: never send a group there, only when the enemy is inside or near one. The opening is a
+fighting than standing. Join two groups against a strong zone and wait until they are together. Never
+empty a middle zone we hold: when one group moves on, another stays or comes there. The last group on a middle zone with the enemy near refuses to leave it; left_behind lists
+zones where a group left one unit. Fight as a line of neighbouring zones, not as one mass. Only a zone the enemy really threatens deserves a group that waits. "our side" zones that nobody owns are taken by a single vehicle on its own: never send a group there, only when the enemy is inside or near one. The opening is a
 race for the "middle" zones, which decide the match: send the groups straight there, spread over them. "enemy side" zones cost the most.
 Stances: attack = the wave starts at 70 % of the enemy strength already instead of waiting for equal strength; only for a last chance or when speed decides. hold = take or keep the zone by the careful standard rules (this is the normal
 stance, also for taking a zone). gather = collect strength near the zone, do not go in. retreat = pull the wave back to the muster point.

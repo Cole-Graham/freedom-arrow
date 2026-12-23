@@ -1,0 +1,114 @@
+// FA Commander: vehicles that save themselves, and the line on a zone. TEST BRANCH ONLY (Osama 22 Dec 2026, thread 1567745029781454889):
+//  - "does the AI have a sense of unit preservation? like when a unit is in trouble, will he try to move it and cover it so it doesn't just die?" Until now only
+//    health counted: of 210 vehicles that died in three test matches 116 went from over half health to dead in one hit, so the rule at 50 % never ran.
+//    Now, every second: an enemy weapon that aims at a vehicle, is in range and goes through its armour is a danger. The vehicle reverses to the nearest place
+//    within 240 that those weapons cannot see, waits there until nobody has aimed at it for 6 s (25 s at most), and goes on with its group.
+//  - "the AI likes to blob units ... instead of creating a sort of front line" -> HoldLine: squads in front, vehicles behind them, 90 apart, facing the enemy.
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using Il2CppBrokenArrow.Shared.Ecs;
+using Il2CppBrokenArrow.Shared.Ecs.MissionEditor;
+using Il2CppBrokenArrow.MissionEditor.Data.ObjectiveZone;
+using Il2CppBrokenArrow.MissionEditor.Data;
+using Il2CppNetworkCommon.Enums.Common;
+using Il2CppBrokenArrow.Shared.Ecs.Enums;
+using Il2CppBrokenArrow.ScriptEngine.Data;
+using Role = FreedomArrow.AiRole;
+namespace FreedomArrow;
+
+internal static partial class Commander
+{
+    sealed class Aim { public Vector3 From; public float Dist, Range, Damage; public string Name; }
+    sealed class Saving { public float At, Until, LastAimed; public Vector3 Spot; }
+    static readonly Dictionary<int, List<Aim>> dangers = new();           // our vehicle -> weapons aiming at it that go through its armour
+    static readonly Dictionary<int, Saving> saving = new(); static readonly Dictionary<int, float> savedAt = new();
+    static readonly Dictionary<int, (float kin, float heat, float top, float kinTop, float hp)> armourOf = new(); static int saveLogs, saveSearches; static float saveSecond; static bool saveOff;
+
+    static void Danger(int uid, Il2CppBrokenArrow.DataBase.Models.Ammunitions am, Vector3 from, float dist, float range)
+    {
+        if (saveOff || !armourOf.TryGetValue(uid, out var a)) return;
+        try
+        {
+            float pen = Mathf.Lerp(am.PenetrationAtMinRange, am.PenetrationAtGroundRange, range > 0f ? dist / range : 1f); bool heat = am.ArmorTargeted.ToString().StartsWith("H", StringComparison.OrdinalIgnoreCase);
+            float arm = am.TopArmorAttack ? (heat ? a.top : a.kinTop) : heat ? a.heat : a.kin; if (pen <= arm || am.Damage < 0.25f * a.hp) return;
+            if (!dangers.TryGetValue(uid, out var l)) dangers[uid] = l = new(); l.Add(new Aim { From = from, Dist = dist, Range = range, Damage = am.Damage, Name = am.Name });
+        }
+        catch (Exception e) { saveOff = true; Log("vehicles do not save themselves: round or armour not readable: " + (e.InnerException ?? e).Message); }
+    }
+
+    static void Save(EcsEventBus bus, Bot b, float now)
+    {
+        if (now - saveSecond >= 1f) { saveSecond = now; saveSearches = 0; }
+        foreach (var u in saving.Keys.Where(u => b.Units.ContainsKey(u)).ToList())
+        {
+            var s = saving[u]; if (dangers.ContainsKey(u)) s.LastAimed = now;
+            if (!b.Retreating.ContainsKey(u) && now < s.Until && now - s.LastAimed < 6f) continue;
+            saving.Remove(u); savedAt[u] = now; b.Group.Last.Remove(u); foreach (var f in b.Forces) if (f.Support && f.Units.Contains(u)) f.OrderedAt = -99f; S(b, "saved_goes_on");
+        }
+        foreach (var (u, l) in dangers)
+        {
+            if (!b.Units.TryGetValue(u, out var role) || saving.ContainsKey(u) || b.Retreating.ContainsKey(u) || b.DropAt.ContainsKey(u) || now - savedAt.GetValueOrDefault(u, -99f) < 30f || saveSearches >= 4) continue;
+            var p = PosOf(u); if (p == Vector3.zero) continue; float hp = b.Hp.GetValueOrDefault(u, 1f), left = hp * armourOf[u].hp, mine = AiFacts.GroundRange(unitIdOf.GetValueOrDefault(u)); var near = l.OrderBy(x => x.Dist).First();
+            bool deadly = l.Sum(x => x.Damage) >= 0.9f * left, reply = mine >= near.Dist && role is Role.Armor or Role.Ifv or Role.AT, assault = notes.GetValueOrDefault(u) == "Assault";
+            // a healthy tank or IFV that can shoot back at a single opponent fights on, and a wave that goes in is not stopped by one gun
+            if (reply && !(deadly && (l.Count >= 2 || hp < 0.7f || role != Role.Armor)) || (assault && l.Count < 2 && hp >= 0.7f)) continue;
+            saveSearches++; if (!Hide(p, l, out var spot)) { if (l.All(x => x.Dist + 200f > x.Range)) spot = p + (p - near.From).normalized * 220f; else { S(b, "save_no_cover"); continue; } }
+            if (!Reverse(u, spot)) continue; saving[u] = new Saving { At = now, Until = now + 25f, LastAimed = now, Spot = spot }; Note(b, u, "Save"); S(b, "save_itself");
+            if (saveLogs++ < 60) Log($"bot {b.Uid}: {role} {u} ({hp:P0} health) aimed at by {l.Count}, first {near.Name} at {near.Dist:0} of {near.Range:0}{(reply ? "" : ", cannot shoot back")}: reverses {Flat(p, spot):0} out of sight");
+        }
+    }
+
+    // nearest place within 240 that none of the weapons can see: a building, a rise or 60 of forest between them (map cells, 10 per step)
+    static bool Hide(Vector3 p, List<Aim> l, out Vector3 spot)
+    {
+        spot = p; if (coverBroken) return false;
+        try
+        {
+            var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return false; var away = p - l[0].From; away.y = 0f; away = away.normalized;
+            for (float d = 30f; d <= 240f; d += 30f)
+                foreach (int deg in new[] { 0, 30, -30, 60, -60, 90, -90 })
+                {
+                    var q = p + Quaternion.Euler(0f, deg, 0f) * away * d; int t = (int)Pixel(map, q).TerrainData; if (t is 3 or 5 || CrossesWater(p, q)) continue;
+                    if (l.Take(3).All(x => !Sees(map, x.From, q))) { spot = q; return true; }
+                }
+        }
+        catch (Exception e) { Err("hide", e); }
+        return false;
+    }
+    static bool Sees(Il2CppBrokenArrow.Client.Ecs.Navigation.MapMetaData map, Vector3 a, Vector3 q)
+    {
+        float d = Flat(a, q), ha = Pixel(map, a).Height + 2.5f, hq = Pixel(map, q).Height + 2f; int wood = 0;
+        for (float s = 15f; s < d - 5f; s += 10f)
+        {
+            var px = Pixel(map, Vector3.Lerp(a, q, s / d)); if (px.Height > Mathf.Lerp(ha, hq, s / d)) return false;
+            if ((int)px.TerrainData == 2 && ++wood >= 6) return false;
+        }
+        return true;
+    }
+
+    // the line on a zone: every unit has its own place, kept until it dies or goes elsewhere; the groups of a team share the places
+    static readonly Dictionary<int, (int team, int zone, int slot)> line = new();
+    static Vector3 LinePlace(Bot b, int u, ObjectiveZoneScript z, float now)
+    {
+        bool foot = b.Infantry.Contains(u); var c = z.transform.position; int zone = z.Data.UID; if (!line.TryGetValue(u, out var at) || at.zone != zone)
+        {
+            foreach (var k in line.Keys.Where(k => !entByUid.ContainsKey(k)).ToList()) line.Remove(k); line.Remove(u);
+            var used = line.Where(k => k.Value.team == b.TeamUid && k.Value.zone == zone && bots.Any(o => o.Infantry.Contains(k.Key)) == foot).Select(k => k.Value.slot).ToHashSet(); int n = 0; while (used.Contains(n)) n++; line[u] = at = (b.TeamUid, zone, n);
+        }
+        var dir = Facing(b, c, now) - c; dir.y = 0f; if (dir.magnitude < 60f) dir = b.EnemySpawn - c; dir.y = 0f; dir = dir.normalized; var side = new Vector3(-dir.z, 0f, dir.x);
+        int col = at.slot % 7, row = at.slot / 7; float off = (col % 2 == 0 ? 1 : -1) * ((col + 1) / 2) * 90f + (row % 2) * 45f; return c + dir * ((foot ? 110f : 0f) - row * 80f) + side * off;
+    }
+    static void HoldLine(EcsEventBus bus, Bot b, List<int> units, ObjectiveZoneScript z, Dictionary<int, List<int>> riders, float now)
+    {
+        var goal = z.transform.position; var car = units.Where(riders.ContainsKey).ToList(); if (car.Count > 0) Ride(bus, b, car, goal, DropRange, RidersOf(car, riders));
+        foreach (var u in units.Where(u => !riders.ContainsKey(u)))
+        {
+            var q = LinePlace(b, u, z, now);
+            if (b.Infantry.Contains(u)) { if (b.Units[u] == Role.AT && AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) >= 450f) AtCover(bus, b, u, Facing(b, goal, now)); else CoverRoute(bus, b, u, z.Data.UID, q, now); }
+            else Drive(bus, new List<int> { u }, riders, FindCover(q, 60f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3 ? s : q, 15f, -9123);
+        }
+    }
+}
