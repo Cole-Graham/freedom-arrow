@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.16-dev.3",
+  "version": "0.9.16-dev.4",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.16-dev.3: 0.9.16-dev.2 plus a vs ChatGPT section in the Player vs. AI map window; its three bots join the lobby by themselves (dev only). Needs Freedom Arrow — Models and Music 0.2.190.",
+  "description": "Freedom Arrow 0.9.16-dev.4: 0.9.16-dev.3 with ChatGPT for every host (it runs on our server), its bots join by themselves in every lobby, and the PL-10 pair of the J-20, J-20S and J-50 fires at the same speed in every loadout (dev only). Needs Freedom Arrow — Models and Music 0.2.190.",
   "repo": "Cole-Graham/freedom-arrow"
 }
