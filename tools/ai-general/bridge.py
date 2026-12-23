@@ -3,7 +3,7 @@
   bridge.py [--port 8977] [--general MODEL] [--officer MODEL] [--log FILE]
 MODEL: claude:<id>[@effort] = the Claude Code login of this machine; openai:<id> = an OpenAI-style API (OpenCode: --url, key in --key-file).
 POST /new {"match": "..."} starts fresh sessions; POST /general and /officer take the state and return the orders."""
-import argparse, json, os, re, subprocess, tempfile, threading, time, urllib.request
+import argparse, json, os, re, subprocess, tempfile, threading, time, urllib.request, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 GAME = """This is Broken Arrow, a real-time tactics game (modern combined arms). Your team holds zones on a map; every zone you own gives its points all the time, so the
@@ -63,12 +63,20 @@ class Claude:
     def close(self):
         if self.p and self.p.poll() is None: self.p.stdin.close(); self.p.terminate()
 
+UA = 'freedom-arrow-ai-general/1.0'
 class OpenAI:
-    """OpenAI-style chat API, no memory: the state holds the plan"""
-    def __init__(self, model, system, url, key): self.model, self.system, self.url, self.key = model, system, url, key
+    """OpenAI-style chat API, no memory: the state holds the plan. OpenCode Go (Osama 23 Dec 2026: "just use the subscription"): it wants a client's own name and one
+    session id per conversation, here one per battle. The plan is shared with other work, so nothing is asked any more once a limit of it is 85 % used."""
+    def __init__(self, model, system, url, key): self.model, self.system, self.url, self.key, self.session, self.checked, self.full = model, system, url, key, str(uuid.uuid4()), 0, ''
+    def limit(self):
+        if 'opencode.ai/inference/go' not in self.url or time.time() - self.checked < 300: return
+        self.checked = time.time(); q = urllib.request.Request('https://opencode.ai/inference/go/v1/usage', headers={'Authorization': 'Bearer ' + self.key, 'User-Agent': UA})
+        used = json.load(urllib.request.urlopen(q, timeout=10))['usage']; self.full = ', '.join(f'{k} {v["percent"]} %' for k, v in used.items() if v['percent'] >= 85 or v['status'] != 'ok')
     def ask(self, text):
-        body = {'model': self.model, 'messages': [{'role': 'system', 'content': self.system}, {'role': 'user', 'content': text}], 'max_tokens': 3000, 'temperature': 0.3, 'reasoning_effort': 'low'}
-        q = urllib.request.Request(self.url.rstrip('/') + '/chat/completions', json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key, 'User-Agent': 'freedom-arrow-ai-general'})
+        self.limit()
+        if self.full: raise RuntimeError('OpenCode plan nearly used up: ' + self.full)
+        body = {'model': self.model, 'messages': [{'role': 'system', 'content': self.system}, {'role': 'user', 'content': text}], 'max_tokens': 500, 'temperature': 0.3, 'thinking': {'type': 'disabled'}}   # with thinking DeepSeek Flash spent 3,000 tokens and 30 s without an answer; without it 2 s
+        q = urllib.request.Request(self.url.rstrip('/') + '/chat/completions', json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key, 'User-Agent': UA, 'x-opencode-session': self.session})
         d = json.load(urllib.request.urlopen(q, timeout=20)); u = d.get('usage', {}); return d['choices'][0]['message']['content'], {'in': u.get('prompt_tokens', 0), 'out': u.get('completion_tokens', 0)}
     def close(self): pass
 
