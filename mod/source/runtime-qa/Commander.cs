@@ -111,7 +111,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); press.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -976,7 +976,7 @@ internal static partial class Commander
         // high-altitude aircraft behind the front task force's zone, toward the spawn (default loadouts, table units, which the card shows doubled), never past the spawn, 0-200 sideways; then on the nearest spot within 300 that has no
         // building 8+ tall within 150 (the card's 300 m). A static radar is switched off before each move and back on when it arrives.
         Artillery(bus, b, now, fp);
-        if (b.Group.Plus) { Scouts(bus, b, zones, now); PushUp(bus, b, zones, now); }
+        if (b.Group.Plus) { Scouts(bus, b, zones, now); PushUp(bus, b, zones, now); Press(bus, b, zones, now); }
         foreach (var tf in b.Forces.Where(f => f.Support && f.Kind is not (Role.Supply or Role.Arty)))
         {
             if (tf.Front) { FrontAa(bus, b, tf, frontZone, now); continue; }

@@ -58,7 +58,7 @@ internal sealed class AiGeneral
                 foreach (var o in os.EnumerateArray())
                 {
                     int bot = o.GetProperty("group").GetInt32(); string zn = o.TryGetProperty("zone", out var zq) ? zq.GetString() ?? "" : "", stance = o.TryGetProperty("stance", out var sq) ? sq.GetString() ?? "" : "";
-                    var g = groups.FirstOrDefault(x => x.G.Bot == bot)?.G; if (g == null || !ids.TryGetValue(zn, out int id) || stance is not ("attack" or "hold" or "gather" or "retreat")) { Bad++; continue; }
+                    var g = groups.FirstOrDefault(x => x.G.Bot == bot)?.G; if (g == null || !ids.TryGetValue(zn, out int id) || stance is not ("push" or "attack" or "hold" or "gather" or "retreat")) { Bad++; continue; }
                     // the officer moves groups between the general's goals and our own zones; a new goal is refused
                     if (top) goals.Add(id); else if (!goals.Contains(id) && zones.First(z => z.Id == id).Owner != 1) { Bad++; continue; }
                     var was = g.Command; if (was != null && was.Zone == id && was.Stance == stance) { was.Until = age + OrderLasts; continue; }

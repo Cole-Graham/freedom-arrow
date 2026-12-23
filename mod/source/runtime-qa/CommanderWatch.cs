@@ -54,6 +54,8 @@ internal static partial class Commander
             AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "", AtDestination = NodeAtDestinationAction.UnloadAndEnterSingleBuilding });
         try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }
     }
+    // a team whose job is the long-range launcher (ATGM or SPG-9), not a rifle squad that has one
+    static bool MissileTeam(int u) { int id = unitIdOf.GetValueOrDefault(u); return AiFacts.AtRange(id) >= 450f && ((gameDb?.Get(id)?.Role ?? 0) == AiUnit.ATGMInf || AiFacts.SquadSize(id) is > 0 and <= 5); }
     // every order pass: keep, release and post watchers. free = the bot's squads on foot that the group may order
     static void Watch(EcsEventBus bus, Bot b, List<int> free, Dictionary<int, Vector3> at, Vector3 goal, float now)
     {
@@ -62,7 +64,8 @@ internal static partial class Commander
             int u = kv.Key; var w = kv.Value; if (!b.Units.ContainsKey(u) || b.Retreating.ContainsKey(u) || Aboard(u)) { b.Watch.Remove(u); continue; }
             if (w.Car != 0 && (!b.Units.ContainsKey(w.Car) || b.Retreating.ContainsKey(w.Car))) w.Car = 0;
             // recon stays and spots; an anti-tank team goes on with its group once that fights more than 1,100 away for 45 s
-            if (!w.Recon && Flat(w.At, goal) > 1100f) { if (w.FarSince < 0f) w.FarSince = now; else if (now - w.FarSince > 45f) { b.Watch.Remove(u); b.Garrison.Remove(u); S(b, "watch_moves_on"); continue; } } else w.FarSince = -1f;
+            float reach = !b.Group.Plus ? 1100f : MissileTeam(u) ? 1.1f * AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) : 1100f; var front = b.Group.Plus ? press.TryGetValue(b.Uid, out var ps) ? goal + ps.Dir * ps.Ahead : goal : goal;   // a team follows the line to the next high place
+            if (!w.Recon && Flat(w.At, front) > reach) { if (w.FarSince < 0f) w.FarSince = now; else if (now - w.FarSince > 45f) { b.Watch.Remove(u); b.Garrison.Remove(u); S(b, "watch_moves_on"); continue; } } else w.FarSince = -1f;
             if (garrisoned.Contains(u)) S(b, w.Recon ? "watch_recon_in_building" : "watch_at_in_building");
             else if (w.HidAt < 0f && now - w.OrderedAt > 40f) { if (w.Tries++ < 3) { w.OrderedAt = now; EnterBuilding(bus, u, w.At); } else { b.Watch.Remove(u); S(b, "watch_no_way_in"); } }
         }
@@ -71,6 +74,9 @@ internal static partial class Commander
         {
             if (b.Watch.ContainsKey(u) || b.NoWatch.GetValueOrDefault(u) > now || !at.TryGetValue(u, out var p) || Flat(p, goal) > 1100f || !b.Units.TryGetValue(u, out var role) || role is not (Role.AT or Role.Recon)) continue;
             bool recon = role == Role.Recon; float range = recon ? 550f : AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)); if (range < 450f) continue;
+            // the LLM's team: missile teams camp in high places ("there are certain units that should be camping, like ATGM teams in high vantage points or
+            // buildings"); of the ordinary squads with a launcher one at most, the others go with the attack ("its just sitting in buildings") (Osama 22 Dec 2026)
+            if (b.Group.Plus && !recon && !MissileTeam(u) && b.Watch.Any(w => !w.Value.Recon)) continue;
             var face = Facing(b, goal, now); (Vector3 at, float h) best = default; float top = float.MinValue;
             foreach (var c in Talls(b.Group.Zone, goal))
             {

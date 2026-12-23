@@ -190,7 +190,7 @@ internal static class AiOps
         bool together = g.Ready >= Math.Min(500f, 0.6f * left), some = g.Ready >= Math.Min(300f, 0.5f * left);
         bool go = ready.Count > 0 && (
             (ours && some && power >= 0.8f * expect) || (expect == 0f && (some || (waited > 30f && g.Ready >= 150f) || waited > 60f)) || (together && power >= 1.0f * expect) || (g.WaveValue > 0f && some && power >= 0.9f * expect) || (waited > 60f && power >= expect) || (waited > 120f && power >= 0.75f * expect));
-        if (cmd != null) go = cmd.Stance is "gather" or "retreat" ? false : go || (cmd.Stance == "attack" && ready.Count > 0 && some && power >= 0.7f * expect);
+        if (cmd != null) go = cmd.Stance is "gather" or "retreat" ? false : go || (cmd.Stance is "attack" or "push" && ready.Count > 0 && some && power >= 0.7f * expect);
         if (go)
         {
             foreach (var u in ready) g.Wave.Add(u.Id); g.WaveValue += g.Ready; g.Peak = wave.Count > 0 ? g.Peak + g.Ready : g.WaveValue; g.LaunchedAt = now; g.WaitSince = -1f; g.Launches++;
@@ -204,6 +204,7 @@ internal static class AiOps
         // vehicles died driving into the zone). Once it has gone in it stays in.
         float since0 = now - g.LaunchedAt, all = g.WaveValue + friends;
         if (!g.Committed && (e <= 0.35f * all || (since0 > 30f && all >= 1.6f * e) || (since0 > 90f && all >= 1.2f * e))) g.Committed = g.Wave.Count > 0;
+        if (!g.Committed && cmd?.Stance == "push" && ((since0 > 20f && all >= 1.2f * e) || (since0 > 50f && all >= e))) g.Committed = g.Wave.Count > 0;
         bool standoff = !ours && !g.Committed;
         foreach (var u in units)
         {

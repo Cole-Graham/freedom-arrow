@@ -80,8 +80,8 @@ internal static partial class Commander
         // an anti-tank team in a building with nothing to shoot at for 90 s goes on with its group
         foreach (var (u, w) in b.Watch.ToList())
         {
-            if (w.Recon || w.HidAt >= 0f) continue; float r = 1.3f * AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)); if (es.Any(e => Flat(new Vector3(e.X, 0f, e.Z), w.At) < r)) { w.QuietSince = now; continue; }
-            if (w.QuietSince < 0f) w.QuietSince = now; if (now - w.QuietSince < 90f) continue; b.Watch.Remove(u); b.NoWatch[u] = now + 120f; S(b, "watch_quiet_moves_on");
+            if (w.Recon || w.HidAt >= 0f || MissileTeam(u)) continue; float r = 1.3f * AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)); if (es.Any(e => Flat(new Vector3(e.X, 0f, e.Z), w.At) < r)) { w.QuietSince = now; continue; }
+            if (w.QuietSince < 0f) w.QuietSince = now; if (now - w.QuietSince < 45f) continue; b.Watch.Remove(u); b.NoWatch[u] = now + 120f; S(b, "watch_quiet_moves_on");
         }
     }
 }

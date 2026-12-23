@@ -94,7 +94,7 @@ internal static partial class Commander
     static readonly Dictionary<int, (int team, int zone, int slot)> line = new();
     static Vector3 LinePlace(Bot b, int u, ObjectiveZoneScript z, float now)
     {
-        bool foot = b.Infantry.Contains(u); var c = z.transform.position; int zone = z.Data.UID; if (!line.TryGetValue(u, out var at) || at.zone != zone)
+        bool foot = b.Infantry.Contains(u); var c = LineCentre(b, z); int zone = z.Data.UID; if (!line.TryGetValue(u, out var at) || at.zone != zone)
         {
             foreach (var k in line.Keys.Where(k => !entByUid.ContainsKey(k)).ToList()) line.Remove(k); line.Remove(u);
             var used = line.Where(k => k.Value.team == b.TeamUid && k.Value.zone == zone && bots.Any(o => o.Infantry.Contains(k.Key)) == foot).Select(k => k.Value.slot).ToHashSet(); int n = 0; while (used.Contains(n)) n++; line[u] = at = (b.TeamUid, zone, n);
