@@ -218,7 +218,7 @@ static class ModLobbiesPage
         try
         {
             int before=list.Count;
-            for(int i=list.Count-1;i>=0;i--)if(IsPveName(ScenarioName(list[i]))||VsAiLobby.IsTwin(ScenarioName(list[i])))list.RemoveAt(i);
+            for(int i=list.Count-1;i>=0;i--){string n=ScenarioName(list[i]);if(IsPveName(n)||VsAiLobby.IsTwin(n)&&!(createKind==TabPve&&VsAiLobby.IsGpt(n)))list.RemoveAt(i);}
             if(filterSaid++<3)MelonLogger.Msg($"FREEDOM_ARROW_MOD_LOBBIES create map list ({(createKind==TabPve?"Player vs. AI":"PvP")}): {list.Count} of {before} maps (hidden PvE maps left out)");
         }
         catch(Exception e){if(filterSaid++<3)MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBIES map filter: "+e.Message);}

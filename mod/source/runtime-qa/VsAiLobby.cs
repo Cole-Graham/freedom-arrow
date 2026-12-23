@@ -24,6 +24,18 @@ namespace FreedomArrow;
 static class VsAiLobby
 {
     public static bool IsTwin(string name)=>!string.IsNullOrEmpty(name)&&name.Contains(" vs AI ",StringComparison.Ordinal);
+    // "vs AI ChatGPT" maps (Osama 23 Dec 2026: "make a new dev version that has some ... vs Chatgpt", "lets make them 3v3"): their own twins, picked by name in a Player vs. AI
+    // lobby only. ChatGPT is the general of the side without players and that side has double income (FlatEconomy.cs). Dev builds only (make_scenario.py --gpt).
+    public const float GptIncome=2f;
+    public static bool IsGpt(string name)=>!string.IsNullOrEmpty(name)&&name.Contains(" vs AI ChatGPT ",StringComparison.Ordinal);
+    public static bool ShowGpt(string name)=>IsGpt(name)&&(Creating||Current);
+    // the side ChatGPT plays: the one without players while the other side has some
+    public static TeamSide? GptSide(Il2CppBrokenArrow.Client.Ecs.Configs.GameSessionContext s,string map)
+    {
+        if(!IsGpt(map)||s?._players==null)return null;bool a=false,b=false;
+        foreach(var kv in s._players){var p=kv.Value;if(p==null||p.IsBot)continue;if(p.TeamSide==TeamSide.Alpha)a=true;else if(p.TeamSide==TeamSide.Bravo)b=true;}
+        return a==b?null:a?TeamSide.Bravo:TeamSide.Alpha;
+    }
     public static string TwinName(string name){if(string.IsNullOrEmpty(name)||IsTwin(name))return name;int i=name.LastIndexOf(' ');return i<0?name:name[..i]+" vs AI"+name[i..];}
     static long vsAiLobby;static float createAt=-1f;static bool createPve;
     public static bool Creating=>createPve&&createAt>0f&&Time.unscaledTime-createAt<120f;

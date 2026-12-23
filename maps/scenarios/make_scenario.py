@@ -16,10 +16,16 @@ REGISTRY_OUT='_maps.json'
 # are hidden from the map lists; zone values equal the base map's (settings.json).
 def twin_name(name):
     base,ver=name.rsplit(' ',1);return f'{base} vs AI {ver}'
-def twins(out):
+# "vs AI ChatGPT" twins (Osama 23 Dec 2026, thread 1567745029781454889: "make a new dev version that has some 2v2 vs Chatgpt? and give chatgpt 2x
+# income", then "lets make them 3v3"): a second twin of every 3v3 map. The runtime knows them by name (VsAiLobby.IsGpt): ChatGPT leads the side
+# without players, that side has double income. Dev builds only: written with --gpt, which package.py gives for dev versions.
+def gpt_name(name):
+    base,ver=name.rsplit(' ',1);return f'{base} vs AI ChatGPT {ver}'
+def gpt_maps():return [m for m in MAPS if m.__name__.endswith('_3v3')]
+def twins(out,gpt=False):
     import common as C,shutil,uuid
-    for m in MAPS:
-        src,dst=out/m.NAME,out/twin_name(m.NAME)
+    for m,twin in [(m,twin_name(m.NAME)) for m in MAPS]+[(m,gpt_name(m.NAME)) for m in gpt_maps() if gpt]:
+        src,dst=out/m.NAME,out/twin
         if dst.exists():shutil.rmtree(dst)
         shutil.copytree(src,dst);(dst/(m.NAME+'.bascr')).unlink()
         head,nodes,objects,meta=C.read_bascr(src,m.NAME)
@@ -29,11 +35,11 @@ def twins(out):
             if o.get('_type')==13 and o.get('ownTeam',{}).get('id') in fight:o['isBot']=True;n+=1
         assert n>=2,(m.NAME,n)
         assert all(not s.get('bot') for t in meta['teams'] for s in t['slots']),(m.NAME,'twin lobby slots must stay open for humans')
-        name=twin_name(m.NAME)
-        C.stamp(head,meta,name,str(uuid.uuid5(uuid.NAMESPACE_URL,name)),head.get('desc',''),meta.get('author','Freedom Arrow'),2,meta.get('public',True))
+        name=twin;desc=('ChatGPT leads the enemy team, which has double income. Only when the host is linked to it; else the bots decide for themselves. ' if name!=twin_name(m.NAME) else '')+head.get('desc','')
+        C.stamp(head,meta,name,str(uuid.uuid5(uuid.NAMESPACE_URL,name)),desc,meta.get('author','Freedom Arrow'),2,meta.get('public',True))
         C.write(out,name,head,objects,nodes,meta)
         print(f'{name}: {n} bot-capable player slots')
-def registry(out):
+def registry(out,gpt=False):
     """Lateralus 23 Nov 2026: map size from data, not from the [NvN] tag. Check every built map against maps.json and list the exact
     names and IDs for the game and the hub."""
     src=json.loads((Path(__file__).resolve().parent.parent/'maps.json').read_text())['maps']
@@ -47,8 +53,9 @@ def registry(out):
             meta=json.loads((out/name/'meta.json').read_text())
             assert meta['scenario']==name,(name,meta['scenario'])
             rows.append(dict(id=m.__name__,name=name,guid=meta['guid'],size=e['size'],base=e['base'],ranked=bool(e['ranked']) and not skirmish,skirmish=skirmish))
-        name=twin_name(m.NAME);meta=json.loads((out/name/'meta.json').read_text());assert meta['scenario']==name,(name,meta['scenario'])
-        rows.append(dict(id=m.__name__,name=name,guid=meta['guid'],size=e['size'],base=e['base'],ranked=False,skirmish=False,vsai=True))
+        for name in [twin_name(m.NAME)]+([gpt_name(m.NAME)] if gpt and m in gpt_maps() else []):
+            meta=json.loads((out/name/'meta.json').read_text());assert meta['scenario']==name,(name,meta['scenario'])
+            rows.append(dict(id=m.__name__,name=name,guid=meta['guid'],size=e['size'],base=e['base'],ranked=False,skirmish=False,vsai=True))
     for name in pve.ALL_NAMES:
         meta=json.loads((out/name/'meta.json').read_text())
         rows.append(dict(id='pve',name=name,guid=meta['guid'],size='PvE',base='',ranked=False,skirmish='Skirmish' in name))
@@ -64,14 +71,14 @@ def registry(out):
     (out/REGISTRY_OUT).write_text(json.dumps(dict(version=1,maps=rows),indent=1,ensure_ascii=False)+'\n')
     print('maps.json:',len(rows),'scenarios;',{s:sorted(r['base'] for r in rows if r['ranked'] and r['size']==s) for s in SIZES})
 def main():
-    ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--game-dir',required=True,type=Path);ap.add_argument('--out',required=True,type=Path)
+    ap=argparse.ArgumentParser(description=__doc__);ap.add_argument('--game-dir',required=True,type=Path);ap.add_argument('--out',required=True,type=Path);ap.add_argument('--gpt',action='store_true',help='also the 3v3 "vs AI ChatGPT" maps (dev builds)')
     a=ap.parse_args()
     import plane_spawns,vanilla_ai
     assert plane_spawns.AS_AUTHORED.isdisjoint(plane_spawns.LAYOUTS),'a map is both matched and kept as authored'
     for mod in MAPS:
         if mod.__name__ not in plane_spawns.AS_AUTHORED:mod.SPEC['plane_layout']=mod.__name__
     for mod in (*MAPS,pve):mod.build(a.game_dir,a.out)
-    twins(a.out)
+    twins(a.out,a.gpt)
     vanilla_ai.add(a.game_dir,a.out,[mod.SKIRMISH_NAME for mod in MAPS])   # last: the PvE maps are built from the Skirmish maps without it
-    registry(a.out)
+    registry(a.out,a.gpt)
 if __name__=='__main__':main()

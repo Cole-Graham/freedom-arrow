@@ -161,8 +161,9 @@ internal static partial class Commander
         gameDb = null; int hostCountry = 2; var me = session.CurrentPlayer;
         try { if (me != null && SharedPlayerDeck.TryGetDeck(me.UID, out var hd) && hd != null) hostCountry = hd.CountryID; } catch { }
         // offline tests: "country=1" in the flag file sets the faction of the human's side (1 Russia, 2 USA, 4 China)
-        marksTest = false;
-        if (offlineTest) try { string flag = System.IO.File.ReadAllText(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")); marksTest = flag.Contains("marks"); var m = System.Text.RegularExpressions.Regex.Match(flag, @"country=(\d)"); if (m.Success) hostCountry = int.Parse(m.Groups[1].Value); GeneralReset(flag); } catch { }
+        marksTest = false; string testFlag = "";
+        if (offlineTest) try { string flag = System.IO.File.ReadAllText(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")); marksTest = flag.Contains("marks"); var m = System.Text.RegularExpressions.Regex.Match(flag, @"country=(\d)"); if (m.Success) hostCountry = int.Parse(m.Groups[1].Value); testFlag = flag; } catch { }
+        GeneralReset(testFlag, VsAiLobby.GptSide(session, Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? "")?.ToString() ?? "");
         foreach (var kv in session._players)
         {
             var p = kv.Value; if (p == null || !p.IsBot) continue;

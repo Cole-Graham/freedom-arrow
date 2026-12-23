@@ -1,5 +1,6 @@
-// FA Commander: the LLM general and officer in a real match (Osama 22 Dec 2026). The brain: AiGeneral.cs. TEST ONLY: only in an offline test match (flag file
-// UserData/FACommander-offline-test.flag, no network) whose flag file names the side: "llm=Alpha", with "officer" when the second model plays too.
+// FA Commander: the LLM general and officer in a real match (Osama 22 Dec 2026). The brain: AiGeneral.cs. Only on a "vs AI ChatGPT" map (dev builds; the side
+// without players) or in an offline test match (flag file UserData/FACommander-offline-test.flag, no network) whose flag file names the side: "llm=Alpha", with "officer" when the
+// second model plays too. On a host PC without the tunnel nobody answers and the groups decide for themselves.
 // It talks to tools/ai-general/bridge.py through an SSH tunnel to this PC's own port 8977: no address, no key and no model is in the mod.
 using System;
 using System.Collections.Generic;
@@ -30,9 +31,10 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     static AiGeneral llm; static string llmSide = "", llmMatch = ""; static float llmAt; static int llmErrors; static HttpClient llmHttp; static bool llmOfficer;
-    static void GeneralReset(string flag)
+    // flag: the offline test's flag file; gptSide: the side ChatGPT plays on a "vs AI ChatGPT" map, "" on every other map
+    static void GeneralReset(string flag, string gptSide)
     {
-        llm = null; readyDone = false; autoReady = (flag ?? "").Contains("ready"); llmErrors = 0; llmAt = 0f; var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = offlineTest && m.Success ? m.Groups[1].Value : ""; llmOfficer = (flag ?? "").Contains("officer");
+        llm = null; readyDone = false; autoReady = (flag ?? "").Contains("ready"); llmErrors = 0; llmAt = 0f; var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = gptSide != "" ? gptSide : offlineTest && m.Success ? m.Groups[1].Value : ""; llmOfficer = (flag ?? "").Contains("officer");
         if (llmSide == "") return; llmMatch = "game-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"); llmHttp ??= new HttpClient { Timeout = TimeSpan.FromSeconds(130) };
         var http = llmHttp; string match = llmMatch;
         llm = new AiGeneral(async (level, state) =>
@@ -40,7 +42,7 @@ internal static partial class Commander
             var a = await http.PostAsync($"http://127.0.0.1:8977/{level}/{match}", new StringContent(state)).ConfigureAwait(false); string t = await a.Content.ReadAsStringAsync().ConfigureAwait(false);
             return a.IsSuccessStatusCode ? t : throw new Exception(t);
         }, s => MelonLoader.MelonLogger.Msg("FA_GENERAL " + s), llmOfficer);
-        MelonLoader.MelonLogger.Msg($"FA_GENERAL on for {llmSide} (offline test), {(llmOfficer ? "general and officer" : "general only")}, match {llmMatch}");
+        MelonLoader.MelonLogger.Msg($"FA_GENERAL on for {llmSide} ({(gptSide != "" ? "vs AI ChatGPT map" : "offline test")}), {(llmOfficer ? "general and officer" : "general only")}, match {llmMatch}");
     }
     // Ready check (Osama 22 Dec 2026: "just add a ready check to skip deployment phase"): in a watched test match (flag file with "ready") the deployment
     // ends as soon as the general has sent its opening orders, as the online READY button does it (DeployReady.cs: the session's pause is released; the script's
