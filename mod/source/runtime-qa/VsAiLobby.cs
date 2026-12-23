@@ -245,7 +245,8 @@ static class VsAiLobby
     static readonly HashSet<string> gptDone=new();static float nextGpt;static int gptTries;
     static void GptBots(NetworkLobbyService l,float now)
     {
-        string map=PollScenario();if(!IsGpt(map)||now<nextGpt||l.State?.Teams==null)return;string key=LobbyId()+"|"+map;if(gptDone.Contains(key))return;nextGpt=now+1f;
+        string map=l.State?.ScenarioMeta?.Name??"";if(!IsGpt(map)||now<nextGpt||l.State?.Teams==null)return;   // not PollScenario: it is empty while the lobby is not in the Mod Lobbies list (Osama, dev.3)
+        string key=LobbyId()+"|"+map;if(gptDone.Contains(key))return;nextGpt=now+1f;
         bool Humans(TeamSide s){if(l.State.Teams.TryGetValue(s,out var t)&&t?.Slots!=null)foreach(var x in t.Slots)if(x!=null&&x.Status==LobbySlotStatus.Occupied&&!x.IsBot)return true;return false;}
         bool a=Humans(TeamSide.Alpha),b=Humans(TeamSide.Bravo);if(a==b)return;var side=a?TeamSide.Bravo:TeamSide.Alpha;
         if(!l.State.Teams.TryGetValue(side,out var td)||td?.Slots==null)return;int n=Math.Min(3,td.Slots.Length),have=0;bool asked=false;
