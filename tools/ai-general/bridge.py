@@ -145,7 +145,15 @@ def reminders(s):
         if gap: z = min(gap, key=lambda z: min((abs(z['pos'][0] - g['pos'][0]) + abs(z['pos'][1] - g['pos'][1]) for g in s['groups']), default=0)); r.append(f"PROBE THE GAPS: {z['zone']} ({z['points']} points) has {z['known_enemy']} known enemies and nobody of ours goes there")
     return r
 
-class Claude:
+class Remind:
+    remind = True; told = None; now = ()
+    def lessons(self, st):
+        """puts the reminders into the state: two at most, each one once a minute: what is there every time is not read"""
+        self.told = self.told or {}; self.now = [x for x in reminders(st) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
+        for x in self.now: self.told[x.split(':')[0]] = st['t']
+        if self.now: st['lessons_that_apply_now'] = self.now
+
+class Claude(Remind):
     """one Claude Code session per battle: it remembers its earlier states and orders"""
     def __init__(self, model, system, reset=0):
         self.reset, self.n = reset, 0; self.model, _, self.effort = model.partition('@'); self.system = system; self.p = None; self.lock = threading.Lock(); self.start()
@@ -157,7 +165,7 @@ class Claude:
         with self.lock:
             if self.reset and self.n >= self.reset: self.close()   # an officer asked every 6 s: its session would grow for ever; the state holds the plan
             if self.p.poll() is not None or self.n >= self.reset > 0: self.start()
-            self.n += 1
+            self.n += 1; st = json.loads(text); self.lessons(st); text = json.dumps(st, ensure_ascii=False)
             self.p.stdin.write(json.dumps({'type': 'user', 'message': {'role': 'user', 'content': text}}) + '\n'); self.p.stdin.flush()
             for line in self.p.stdout:
                 d = json.loads(line)
@@ -209,17 +217,14 @@ class Codex:
     def close(self):
         if self.p and self.p.poll() is None: self.p.stdin.close(); self.p.terminate()
 
-class Decks:
+class Decks(Remind):
     """for models without a session: the decks come only in the first state of a match, they are kept and sent as an own message that stays the same (cached)"""
-    decks = None; remind = True; told = None; now = ()
+    decks = None
     def messages(self, text):
         self.decks = self.decks or {}; st = json.loads(text)
         for g in (st.get('bots') if st.get('v') == 2 else st.get('groups')) or []:
             if g.get('deck'): self.decks[g.get('bot', g.get('group'))] = g.pop('deck')
-        self.told = self.told or {}; now = [x for x in reminders(st) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []   # two at most, each one once a minute: what is there every time is not read
-        for x in now: self.told[x.split(':')[0]] = st['t']
-        self.now = now
-        if now: st['lessons_that_apply_now'] = now
+        self.lessons(st)
         return st, [{'role': 'system', 'content': self.system}] + ([{'role': 'system', 'content': 'What each can buy, with prices: ' + json.dumps(self.decks, ensure_ascii=False)}] if self.decks else []) + [{'role': 'user', 'content': json.dumps(st, ensure_ascii=False)}]
 
 class Gpt(Decks):
