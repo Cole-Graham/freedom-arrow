@@ -198,7 +198,7 @@ internal static class BotPlaneGuns
     // round, no seeker, not laser guided); bombs = any bomb (LowDragBomb 400 / HighDragBomb 410); missile = a guided round for ground targets
     // that is not anti-radar (seeker 200) and not a bomb; directRange = the longest ground range of the direct-fire rounds left (guns and
     // rockets). An unreadable ammo box gives known = false (unknown: do not block).
-    internal struct Load { public bool known, rockets, bombs, missile, guidedBombs; public bool sead; public int bombCount, rounds; public float directRange;   // rounds: all for ground targets, guns too; sead: an anti-radar missile
+    internal struct Load { public bool known, rockets, bombs, missile, guidedBombs; public bool sead; public int bombCount, rounds; public float directRange, reach;   // rounds: all for ground targets, guns too; sead: an anti-radar missile
     }
     internal static Load Read(Entity plane)
     {
@@ -211,7 +211,7 @@ internal static class BotPlaneGuns
         {
             var c = kv.Value; var info = c?.AmmunitionInfo; if (info == null) continue;
             if (((int)info.TargetType & (1 | 2 | 4 | 32)) == 0 || (!unlimited && c.AmmoQuantity.Value <= 0)) continue;
-            if (!unlimited) l.rounds += c.AmmoQuantity.Value; if ((int)info.Seeker == 200) l.sead = true; int traj = (int)info.TrajectoryType; bool gun = AiFacts.GunRound(info.Id);
+            if (!unlimited) l.rounds += c.AmmoQuantity.Value; if (!AiFacts.GunRound(info.Id)) l.reach = Math.Max(l.reach, info.GroundRange); if ((int)info.Seeker == 200) l.sead = true; int traj = (int)info.TrajectoryType; bool gun = AiFacts.GunRound(info.Id);
             if (traj == 10) { l.directRange = Math.Max(l.directRange, info.GroundRange); if (!gun && (int)info.Seeker == 0 && !info.LaserGuided) l.rockets = true; }   // 10 = DirectShot
             else if (traj == 400 || traj == 410) { l.bombs = true; l.bombCount += unlimited ? 1 : c.AmmoQuantity.Value; if (info.LaserGuided || (int)info.Seeker > 0) l.guidedBombs = true; }   // guided: laser-guided / seeker (GBU, KAB)
             else if ((int)info.Seeker != 200) l.missile = true;
