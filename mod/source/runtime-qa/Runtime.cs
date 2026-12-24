@@ -23,6 +23,8 @@ public class Runtime : MelonMod
     public static bool IsApplied => applied && !failed;
     static int count;
     static string PackageVersion="unknown";
+    // "commit=... dirty=0": the test tools write it before they compile (tools/ai-sim/match/testdll.sh), so the log of a match names the code that ran. Empty in packages: they have a version
+    internal const string BuildCommit="";
     // Dev builds only (x.y.z-dev.N): debug logs that cost frame time for every player (Lateralus 4 Dec 2026, logging audit: "go straight to the
     // cuts and cleanup"). Releases and RCs leave them off.
     internal static readonly bool DevBuild=(System.Reflection.CustomAttributeExtensions.GetCustomAttribute<MelonInfoAttribute>(typeof(Runtime).Assembly)?.Version??"").Contains("-dev.");

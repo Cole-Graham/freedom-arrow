@@ -202,5 +202,11 @@ air = stats['plane_low_seconds'] + stats['plane_high_seconds']
 say('planes flying low', 100 * stats['plane_low_seconds'] / air if air > 60 else None, lambda v: v >= 50, '50 % of the time or more', ' %')
 flown = stats['fighter_seconds'] + stats['sead_seconds']
 say('fighters and SEAD planes past the front', 100 * (stats['fighter_past_front_seconds'] + stats['sead_past_front_seconds']) / flown if flown > 30 else None, lambda v: v <= 10, '10 % of the time or less', ' %')
+# which code ran, and the general's orders and money (AiGeneral.Count)
+b = re.search(r'FA_BUILD (commit=\S+ dirty=\d)', log); print('code: ' + (b[1] if b else 'no FA_BUILD line (built before 24 Dec 05:10)'))
+n = re.findall(r'FA_GENERAL numbers t=(\d+) (free=\d): (orders given=\d+ done=\d+ refused=\d+ insisted=\d+), zone_changes=(\d+) stance_changes=(\d+) groups=([\d.]+), in_wave=(\S+), money after 60 s: all=(\d+) general=(\d+) from_his_fund=(\d+)', log)
+if n:
+    t, free, orders, zones, turns, groups, wave, paid, his, fund = n[-1]; per = 600 / int(t) / max(1.0, float(groups))
+    print(f"general at {t} s, {free}: {orders} | per group in 10 min: {int(zones) * per:.1f} changes of zone, {int(turns) * per:.1f} of stance | in a wave {wave} | his share of the money after 60 s: {100 * int(his) / max(1, int(paid)):.0f} % ({his} of {paid}, {fund} from his fund)")
 print(f'{lost} lost' if lost else 'all there')
 sys.exit(1 if lost else 0)

@@ -34,7 +34,7 @@ internal static partial class Commander
     // flag: the offline test's flag file; gptSide: the side ChatGPT plays on a "vs AI ChatGPT" map, "" on every other map
     static void GeneralReset(string flag, string gptSide)
     {
-        llm = null; readyDone = false; autoReady = (flag ?? "").Contains("ready"); llmErrors = 0; llmAt = 0f; var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = gptSide != "" ? gptSide : offlineTest && m.Success ? m.Groups[1].Value : "";
+        llm = null; readyDone = false; autoReady = (flag ?? "").Contains("ready"); llmErrors = 0; llmAt = 0f; if (Runtime.BuildCommit != "") MelonLoader.MelonLogger.Msg($"FA_BUILD {Runtime.BuildCommit}"); var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = gptSide != "" ? gptSide : offlineTest && m.Success ? m.Groups[1].Value : "";
         if (llmSide == "") return; llmMatch = "game-" + (offlineTest ? DateTime.Now.ToString("yyyyMMdd-HHmmss") : Guid.NewGuid().ToString()); llmHttp ??= new HttpClient { Timeout = TimeSpan.FromSeconds(130) };
         var http = llmHttp; string match = llmMatch;
         string root = offlineTest ? "http://127.0.0.1:8977" : (RankedMenu.TestHub ? RankedMenu.TestHubRoot : "https://freedomarrow.app/hubs") + "/ai";   // Osama 23 Dec 2026: any host; the key stays on the server
@@ -42,8 +42,8 @@ internal static partial class Commander
         {
             var a = await http.PostAsync($"{root}/{level}/{match}", new StringContent(state)).ConfigureAwait(false); string t = await a.Content.ReadAsStringAsync().ConfigureAwait(false);
             return a.IsSuccessStatusCode ? t : throw new Exception(t);
-        }, s => MelonLoader.MelonLogger.Msg("FA_GENERAL " + s)) { Income = gptSide != "" ? VsAiLobby.GptIncome : 1f, Start = gptSide != "" ? VsAiLobby.GptStart : 1f };
-        MelonLoader.MelonLogger.Msg($"FA_GENERAL on for {llmSide} ({(gptSide != "" ? "vs AI ChatGPT map" : "offline test")}), up to four groups per bot, match {llmMatch}");
+        }, s => MelonLoader.MelonLogger.Msg("FA_GENERAL " + s)) { Income = gptSide != "" ? VsAiLobby.GptIncome : 1f, Start = gptSide != "" ? VsAiLobby.GptStart : 1f, Free = offlineTest && (flag ?? "").Contains(", free") };
+        MelonLoader.MelonLogger.Msg($"FA_GENERAL on for {llmSide} ({(gptSide != "" ? "vs AI ChatGPT map" : "offline test")}), up to four groups per bot, {(llm.Free ? "the general decides" : "with the locks")}, match {llmMatch}");
     }
     // Ready check (Osama 22 Dec 2026: "just add a ready check to skip deployment phase"): in a watched test match (flag file with "ready") the deployment
     // ends as soon as the general has sent its opening orders, as the online READY button does it (DeployReady.cs: the session's pause is released; the script's

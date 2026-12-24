@@ -95,6 +95,28 @@ other planes with ground weapons in the first 3. An empty list is normal. "lean"
 
 ARTILLERY. The guns shell what stands in front of our attacks by themselves. "fires": [{"zone": "Bravo", "wait": true}] sends them to one zone first, at most 3, the most important first; with wait the groups that
 attack it start when the shells have landed, 60 seconds at most. Worth it against a known enemy who sits in a zone, with artillery in "support"."""
+# "free": true in the state (AiGeneral.Free; Osama 24 Dec 2026: "The llm should have more freedom to make choices and decision"): the code refuses an order once, with the reason, and half of the income is his. The sentences of GAME2
+# that say otherwise, and what they say then. When Osama has chosen one of the two ways, the other one goes
+FREE = [
+("""COMMIT: one group, one job. It goes to its zone, fights until the zone is ours and quiet
+for 30 seconds, and then goes FORWARD to a new one, never back to a zone it has just left. Only the groups in "free_to_move" can get another zone; the others are "committed" and keep theirs whatever you answer, so repeat them; plan with the others and with new units. "refused" = an order of yours the group did not do in the last 45 seconds, and why: do not give it again, plan with another group.""",
+"""COMMIT: one group, one job. It goes to its zone, fights until the zone is ours and quiet
+for 30 seconds, and then goes FORWARD to a new one. The decision is yours: our code says no to an order only once. "refused" (or an event "refused: ...") is an order of yours that was not done, and why. Read the reason; if you still want it, give the same order for the same group again in your next answer and it is carried out; if not, give another one. "committed" = the group is in the middle of a job, "free_to_move" = no rule of ours speaks against a new zone."""),
+("hold and gather there count only against 1.5 times our strength, else our code makes them push.", "hold and gather there against an enemy under 1.5 times our strength are refused once and the group pushes; repeat the order when you mean it."),
+("""What a bot must have it buys by itself, before your list: the long-range SAM and the AA vehicle that guards it, a supply truck when stock is low, scouts, one short-range AA, and tanks when they are under 22 % of the army. Your list gets the money that is left. The bots fill up a balanced army by themselves and sell machine-gun transports whose squad is dead. They also buy artillery, an attack helicopter or a bomber against a mass of enemies.""",
+"""After the first minute half of what each bot earns is yours: "your_fund". Your "buy" lines are paid from it as soon as it covers them, and while your list is empty the mix you set with "lean". Only the long-range SAM and the AA vehicle that guards it come before you. Money you do not ask anything for goes back to the staff after 45 seconds.
+The staff of each bot spends the rest: a quarter of the income on planes (bombers with their escort, a fighter), the other quarter on a supply truck when stock is low, scouts, one short-range AA, a mortar, squads and tanks when they are short, artillery or an attack helicopter against a mass of enemies. "staff_wants" is what it would buy next, with the price and the reason: buy it yourself when you agree and it is urgent, or put your money in something else."""),
+("""bought after what the bot must have, before the rest of the usual mix; at most 3 lines a
+bot; for a group it already has.""", """paid from your fund, the first line first; at most 3 lines a
+bot; for a group it already has."""),
+("""big artillery in the first 5 minutes, bombers and
+other planes with ground weapons in the first 3. An empty list is normal.""", """big artillery in the first 5 minutes, and planes (the staff buys them). AA, artillery or a helicopter while under 65 % of the army are tanks, IFVs, squads and anti-tank teams is refused once: ask again when you mean it. Money that is not spent wins nothing: keep on the list what the situation needs."""),
+]
+def freed(t):
+    for old, new in FREE:
+        if t.count(old) != 1: raise SystemExit('FREE: a sentence is not in GAME2 any more: ' + old[:60])
+        t = t.replace(old, new)
+    return t
 ANSWER = "\n\nAnswer with one JSON object and nothing else:"
 SYSTEM = {
  'general2': GAME2 + ANSWER + """
@@ -113,6 +135,8 @@ missed. Compare strengths: which group is about to lose a fight, stands idle, at
 clearly changes the outcome, with the reason in the report; otherwise return an empty list. Answer with one JSON object and nothing else:
 {"orders": [{"group": 1, "zone": "Alpha", "stance": "retreat"}], "report": "at most 30 words for the general: what he missed and why, or empty"}"""}
 
+SYSTEM['general2free'] = freed(GAME2) + SYSTEM['general2'][len(GAME2):]
+
 # What the general has been taught (Osama 23 Dec 2026: "maybe it should be learning things as skills as we teach it to play and as it learns?"): one short text file per lesson in skills/, all of
 # them follow the rules above. They are read at the start of each match, so a new lesson needs no new build. lessons.py writes drafts after a match; a draft counts only once it is moved here.
 # Every skill has a trigger (Osama 24 Dec 2026: "so every skill now must have a trigger from now on right"): 39 situations asked again gave the order the skill wants 20 times with the reminder that fits, 7 times with the text alone and
@@ -130,7 +154,7 @@ def skills(folder=None):
         except (ValueError, SyntaxError) as e: print(f'SKILL NOT USED {f}: {e}', flush=True)
     return l
 def system(level):
-    l = skills() if level == 'general2' else []; return SYSTEM[level].replace(ANSWER, '\n\nSKILLS, learned in earlier battles; use the ones that fit the situation.\n' + '\n'.join(k.text for k in l) + ANSWER) if l else SYSTEM[level]
+    l = skills() if level.startswith('general2') else []; return SYSTEM[level].replace(ANSWER, '\n\nSKILLS, learned in earlier battles; use the ones that fit the situation.\n' + '\n'.join(k.text for k in l) + ANSWER) if l else SYSTEM[level]
 
 class Row(dict):
     __getattr__ = dict.get
@@ -168,7 +192,7 @@ class Remind:
     remind = True; told = None; now = (); known = None
     def lessons(self, st):
         """puts the reminders into the state: two at most, each one once a minute: what is there every time is not read"""
-        self.told = self.told or {}; self.known = skills() if self.known is None else self.known; self.now = [x for x in reminders(st, self.known) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
+        st.pop('free', None); self.told = self.told or {}; self.known = skills() if self.known is None else self.known; self.now = [x for x in reminders(st, self.known) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
         for x in self.now: self.told[x.split(':')[0]] = st['t']
         if self.now: st['lessons_that_apply_now'] = self.now
 
@@ -287,11 +311,11 @@ class Gate:
         if now - last < 8: raise PermissionError('too soon')
         if now - first > 7200: raise PermissionError('match too long')
         self.seen[match] = (first, now); return s
-    TOP2 = {'v', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'free_to_move', 'enemies_elsewhere', 'even_share', 'our_points', 'our_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
-    ZONE2 = {'zone', 'points', 'owner', 'place', 'pos', 'forest', 'buildings', 'looked_seconds_ago', 'contested', 'our_points_going', 'enemy_inside', 'known_enemy', 'enemy_units'}; BOT2 = {'bot', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy'}
+    TOP2 = {'v', 'free', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'free_to_move', 'enemies_elsewhere', 'even_share', 'our_points', 'our_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
+    ZONE2 = {'zone', 'points', 'owner', 'place', 'pos', 'forest', 'buildings', 'looked_seconds_ago', 'contested', 'our_points_going', 'enemy_inside', 'known_enemy', 'enemy_units'}; BOT2 = {'bot', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy', 'your_fund', 'staff_wants'}
     GROUP2 = {'group', 'units', 'points', 'in_wave', 'pos', 'enemy_near', 'friends_near', 'left_behind', 'quiet_seconds', 'going_for', 'side', 'state', 'order', 'seconds_on_zone', 'committed', 'arrives_in', 'refused'}
     KINDS = ('Armor', 'Ifv', 'Inf', 'AT', 'Recon'); ROLES = ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault'); STANCES = ('push', 'attack', 'hold', 'gather', 'retreat')
-    TEXT = {'free_to_move', 'phase', 'plan', 'report', 'zone', 'owner', 'place', 'group', 'going_for', 'side', 'state', 'order', 'saving_for', 'deck', 'army', 'events', 'left_behind', 'requests', 'still_to_buy', 'refused'}
+    TEXT = {'free_to_move', 'phase', 'plan', 'report', 'zone', 'owner', 'place', 'group', 'going_for', 'side', 'state', 'order', 'saving_for', 'deck', 'army', 'events', 'left_behind', 'requests', 'still_to_buy', 'refused', 'staff_wants'}
     @classmethod
     def numbers(cls, v, key=''):
         """text only where the format has text: no long text in a number field"""
@@ -303,10 +327,10 @@ class Gate:
         """the state of the four-group version; every text in it is short"""
         num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool); pos = lambda v: isinstance(v, list) and len(v) == 2 and all(map(num, v)); count = lambda v: v is None or isinstance(v, dict) and len(v) <= 14 and all(word(k, 20) and num(n) for k, n in v.items())
         rows = lambda v, n, keys: isinstance(v, list) and len(v) <= n and all(isinstance(x, dict) and set(x) <= keys for x in v)
-        return (set(s) <= cls.TOP2 and isinstance(s.get('t'), int) and word(s['phase'], 12) and word(s['plan'], 400) and isinstance(s['events'], list) and len(s['events']) <= 60 and all(word(e, 120) for e in s['events']) and pos(s['our_spawn']) and pos(s['enemy_spawn'])
+        return (set(s) <= cls.TOP2 and isinstance(s.get('t'), int) and word(s['phase'], 12) and word(s['plan'], 400) and isinstance(s['events'], list) and len(s['events']) <= 60 and all(word(e, 180) for e in s['events']) and pos(s['our_spawn']) and pos(s['enemy_spawn'])
             and rows(s['zones'], 20, cls.ZONE2) and s['zones'] and all(word(z['zone'], 24) and z['owner'] in ('ours', 'nobody', 'enemy') and z['place'] in ('our side', 'enemy side', 'middle') and pos(z['pos']) and count(z.get('enemy_units')) for z in s['zones'])
             and rows(s['groups'], 20, cls.GROUP2) and s['groups'] and all(isinstance(g['group'], str) and re.fullmatch(r'\d{1,9}[A-D]', g['group']) and count(g['units']) and pos(g['pos']) and word(g.get('state') or '', 160) and word(g.get('going_for') or '', 24) and word(g.get('order') or '', 20) and word(g.get('side') or '', 8) and word(g.get('refused') or '', 140) and all(word(x, 24) for x in g.get('left_behind') or []) for g in s['groups'])
-            and rows(s['bots'], 5, cls.BOT2) and s['bots'] and all(isinstance(b['bot'], int) and word(b.get('saving_for') or '', 80) and count(b.get('support')) and word(b.get('deck') or '', 6000) and len(b.get('still_to_buy') or []) <= 20 and all(word(x, 160) for x in b.get('still_to_buy') or []) and len(b.get('requests') or []) <= 40 and all(word(x, 160) for x in b.get('requests') or []) for b in s['bots'])
+            and rows(s['bots'], 5, cls.BOT2) and s['bots'] and all(isinstance(b['bot'], int) and word(b.get('saving_for') or '', 80) and word(b.get('staff_wants') or '', 200) and count(b.get('support')) and word(b.get('deck') or '', 6000) and len(b.get('still_to_buy') or []) <= 20 and all(word(x, 160) for x in b.get('still_to_buy') or []) and len(b.get('requests') or []) <= 40 and all(word(x, 160) for x in b.get('requests') or []) for b in s['bots'])
             and all(word(g, 12) for g in s.get('free_to_move') or []) and len(s.get('free_to_move') or []) <= 20 and rows(s.get('fires') or [], 3, {'zone', 'state'}) and all(word(x['zone'], 24) and word(x['state'], 60) for x in s.get('fires') or []) and rows(s['enemies_elsewhere'], 6, {'pos', 'points', 'units'}) and all(pos(x['pos']) and count(x.get('units')) for x in s['enemies_elsewhere']))
     @classmethod
     def clean2(cls, s, a):
@@ -410,7 +434,7 @@ def main():
     live, lock = {}, threading.Lock(); gate = Gate(os.path.join(os.path.dirname(os.path.abspath(a.log)), 'STOP'), a.day_usd) if a.public else None
     def model(match, level):
         with lock:
-            if (match, level) not in live: live[match, level] = make(getattr(a, level.rstrip('2')), level, a)
+            if (match, level) not in live: live[match, level] = make(getattr(a, level.split('2')[0]), level, a)
             return live[match, level]
     class H(BaseHTTPRequestHandler):
         def log_message(self, *x): pass
@@ -426,10 +450,11 @@ def main():
                         with lock: gs = gate.check(match, text)
                         with lock:
                             for k in [k for k in live if k[0] not in gate.seen]: live.pop(k).close()
-                    raw, use = model(match, 'general2' if path == 'general' and json.loads(text).get('v') == 2 else path).ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
+                    st = json.loads(text); level = ('general2free' if st.get('free') else 'general2') if path == 'general' and st.get('v') == 2 else path
+                    raw, use = model(match, level).ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))
-                    rec.update(state=json.loads(text), answer=json.loads(out), reminders=list(getattr(model(match, 'general2'), 'now', ())) if json.loads(text).get('v') == 2 else [], **use)
+                    rec.update(state=st, answer=json.loads(out), reminders=list(getattr(model(match, level), 'now', ())) if st.get('v') == 2 else [], **use)
             except PermissionError as e: code, out = 403, json.dumps({'error': str(e)}); rec['refused'] = str(e)
             except Exception as e: code, out = 502, json.dumps({'error': str(e)[:300]}); rec['error'] = str(e)[:300]
             rec['seconds'] = round(time.time() - t, 2)
