@@ -26,7 +26,7 @@ internal static class AiFacts
     // (hits vehicles, ground penetration >= 15; scored rounds x penetration), area (blast radius >= 10 m against ground or infantry; scored
     // rounds x blast radius squared, so 4 Mk 84s beat 42 Hydras), air (hits aircraft or helicopters),
     // ground (anything that hits ground targets). Guns (PlaneGun) are not counted.
-    internal sealed class Opt { public int Id, Mod, Cost, Replace; public bool Default, Aps; public string Name = ""; public int Sead, Air, AirLong, AirGuided, Ground, Attack, Standoff; public float AntiArmour, Area, SeadRange; public readonly List<int> Abilities = new(); }
+    internal sealed class Opt { public int Id, Mod, Cost, Replace; public bool Default, Aps, Cannon; public string Name = ""; public int Sead, Air, AirLong, AirGuided, Ground, Attack, Standoff; public float AntiArmour, Area, SeadRange; public readonly List<int> Abilities = new(); }
     internal sealed class Slot { public int Mod, Type; public string Name = ""; public readonly List<Opt> Options = new(); }
     static readonly Dictionary<int, List<Slot>> slots = new(); static readonly HashSet<int> fixedGround = new();
     // the transports the game offers a unit in a spec (SpecializationAvailabilities x TransportAvailabilities), as the Arsenal does
@@ -72,6 +72,14 @@ internal static class AiFacts
     static readonly HashSet<int> gunRounds = new();
     public static bool StrongGun(int unit) { Parse(); return strongGun.Contains(unit); }
     public static bool Supply(int unit) { Parse(); return supply.Contains(unit); }
+    // An autocannon or a bigger gun on a vehicle that carries squads (weapon types 114 and 110, penetration 40 or more): in its default loadout (mod 0), else by its cheapest option, with what that costs more.
+    // The ACV comes without a gun and the Stryker ICV with a .50; both have a 30 mm for 10 points
+    public static (bool has, int mod, int opt, int extra) Cannon(int unit)
+    {
+        Parse(); if (cannonDefault.Contains(unit)) return (true, 0, 0, 0); if (!slots.TryGetValue(unit, out var l)) return default;
+        return l.SelectMany(s => s.Options.Where(o => o.Cannon && o.Replace == 0).Select(o => (true, s.Mod, o.Id, extra: o.Cost - (s.Options.FirstOrDefault(d => d.Default)?.Cost ?? 0)))).OrderBy(x => x.extra).FirstOrDefault();
+    }
+    static readonly HashSet<int> cannonDefault = new();
     // supply cargo a cargo vehicle carries (kg): HeavyLiftWeight of its mobility rows (unit propulsions and default options)
     public static float Lift(int unit) { Parse(); return lift.TryGetValue(unit, out var w) ? w : 0f; }
     // the supply cargo with these loadout options: an option with its own mobility row carries that row's load (Ural-4320 armoured 2,000 kg
@@ -149,6 +157,7 @@ internal static class AiFacts
             // plane guns: weapon type 116 (PlaneGun) or a "PlaneGun..." name (AC-130 guns are types 114 / 115). Until 20 Dec 2026 only the name counted, so the
             // 20 Chinese aircraft cannons ("PLA J-10C 30 mm aircraft cannon", type 116) were taken for ground ordnance, not guns
             var gun = new HashSet<int>(); foreach (var r in Rows("WeaponsJson")) if (S(r, "Name").StartsWith("PlaneGun", StringComparison.Ordinal) || I(r, "Type") == 116) gun.Add(I(r, "Id"));
+            var cannon = new HashSet<int>(); foreach (var r in Rows("WeaponsJson")) if (I(r, "Type") is 110 or 114) cannon.Add(I(r, "Id"));
             var ammo = new Dictionary<int, (int seeker, int target, float pen, float blast)>(); var airRange = new Dictionary<int, float>(); var hiR = new Dictionary<int, float>(); var gR = new Dictionary<int, float>();
             foreach (var r in Rows("AmmunitionsJson"))
             {
@@ -166,6 +175,7 @@ internal static class AiFacts
                 if (!ts.Any(t => turretWeapons.TryGetValue(t, out var ws) && ws.Contains(w))) continue;   // not in the default loadout
                 if (a.seeker == SeadSeeker) { sead.Add(u); seadRange[u] = Math.Max(seadRange.GetValueOrDefault(u), gR.GetValueOrDefault(I(r, "AmmunitionId"))); }
                 if (SpaagWeapons.Listed(w)) spaag.Add(u);
+                if (cannon.Contains(w) && a.pen >= 40f) cannonDefault.Add(u);
                 if (gun.Contains(w)) { if (a.pen >= StrongGunPen) strongGun.Add(u); }
                 else { if ((a.target & GroundMask) != 0) ground.Add(u); if ((a.target & (8 | 16)) != 0) airDefault.Add(u); }
                 int am0 = I(r, "AmmunitionId");
@@ -212,6 +222,7 @@ internal static class AiFacts
                                 foreach (var (am, q) in rounds)
                                 {
                                     if (!ammo.TryGetValue(am, out var a)) continue;
+                                    if (cannon.Contains(w) && a.pen >= 40f) o.Cannon = true;
                                     if (a.seeker == SeadSeeker) { o.Sead += q; o.SeadRange = Math.Max(o.SeadRange, gR.GetValueOrDefault(am)); }
                                     if ((a.target & 4) != 0 && a.pen >= 15f) o.AntiArmour += q * a.pen * (guided.Contains(am) ? 4f : rocket.Contains(am) ? 0.2f : 1f);   // rounds x penetration, guided ones first (Lateralus 22 Dec: longer range is easier to use)
                                     if ((a.target & (1 | 2)) != 0 && a.blast >= 10f) o.Area += q * a.blast * a.blast;   // rounds x blast area

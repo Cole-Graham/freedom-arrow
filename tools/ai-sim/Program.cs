@@ -62,7 +62,7 @@ namespace FreedomArrow
                         var b = buy.Decide(i); if (b?.Req != null) { S("asked, bought", 1); if (!b.Card.U.Name.Contains(b.Req.Name.Trim()) && !b.Card.Loadout.Contains(b.Req.Name)) Fail("8 a request buys what was asked for", $"{b.Req.Name}: {b.Card.U.Name}"); }
                         if (b == null) { idle = money > 700f ? idle + 3f : 0f; worst = Math.Max(worst, idle); if (cover != null && t - coverAt > 90f) { Fail("2 a bomber's SEAD cover follows", $"{who} t {t}: {cover.U.Name}"); cover = null; } continue; }
                         idle = 0f; var c = b.Card; money -= b.Cost; string line = $"{who} t {t}: {c.U.Name} [{c.Loadout}] {b.Cost}";
-                        if (verbose && m == 0) Console.WriteLine($"{t,5} {b.Cost,4} {c.R,-10} {c.U.Name} {c.Loadout}{(b.Ride != null ? $" in {b.Ride.Name}" : "")}{string.Concat(b.Extra.Select(e => " + " + e.U.Name))}{(b.SupplyKg > 0 ? $" {b.SupplyKg:0} kg" : "")} ({b.Why})");
+                        if (verbose && m == 0) Console.WriteLine($"{t,5} {b.Cost,4} {c.R,-10} {c.U.Name} {c.Loadout}{(b.Ride != null ? $" in {b.Ride.Name}{(b.RideArmed ? " (cannon)" : "")}" : "")}{string.Concat(b.Extra.Select(e => " + " + e.U.Name))}{(b.SupplyKg > 0 ? $" {b.SupplyKg:0} kg" : "")} ({b.Why})");
                         if (money < 0f) Fail("a bot pays for what it buys", line);
                         if (t < 300f && c.R == AiRole.Arty) { arty++; if (!c.Mortar || arty > 1) Fail("1 no artillery for 5 min, one mortar at most", line); }
                         if (t < 180f && c.Strike) Fail("2 no bombers for 3 min", line);
@@ -73,7 +73,7 @@ namespace FreedomArrow
                         void Add(AiRole r, float v, AiCard k, bool lr = false, bool sp = false) => units.Add(new Unit { R = r, Value = v, C = k, Lr = lr, Spaag = sp, Dies = t + losses * (r is AiRole.AA or AiRole.Arty ? 400f : r is AiRole.Air or AiRole.Heli ? 90f : 150f) * (float)(0.4 - Math.Log(1.0 - rng.NextDouble())) });
                         Add(c.R, c.R == AiRole.AirAssault ? b.Cost : c.Cost, c, c.LrSam, c.Spaag); foreach (var e in b.Extra) Add(e.R, e.Cost, e);
                         if (b.Ride != null && c.R != AiRole.AirAssault) Add(b.Ride.Role == AiUnit.IFV ? AiRole.Ifv : AiRole.Transport, AiDeck.Price(b.Ride), c);
-                        if (b.Ride?.Role == AiUnit.IFV || c.R == AiRole.Ifv) S("ifv", 1); S("buys", 1); S("spent:" + c.R, b.Cost); if (c.LrSam) S("lr", 1); if (c.Spaag) S("spaag", 1); if (c.R == AiRole.Air && c.Cover) S("fighters", 1);
+                        if (b.Ride?.Role == AiUnit.IFV || c.R == AiRole.Ifv) S("ifv", 1); S("buys", 1); S("spent:" + c.R, b.Cost); if (requests && b.Ride != null && c.R is AiRole.Inf or AiRole.AT) { S("rides", 1); if (b.RideArmed) S("rides with a cannon", 1); } if (c.LrSam) S("lr", 1); if (c.Spaag) S("spaag", 1); if (c.R == AiRole.Air && c.Cover) S("fighters", 1);
                     }
                     if (requests) { S("asked, refused", buy.Answers.Count(a => a.what.Contains(": not"))); if (verbose && m == 0) foreach (var a0 in buy.Answers) Console.WriteLine($"   answer t={a0.at}: {a0.what}"); } S("bots", 1); S("worstIdle", worst); if (worst > 60f) Fail("7 never over 60 s with 700+ points and no buy", $"{who}: {worst} s");
                     if (lrDeck && buy.LrBought == 0) Fail("3 every bot gets a long-range SAM", who);

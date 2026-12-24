@@ -78,6 +78,7 @@ to be bought (one purchase about every 3 seconds, so the first ones are at the f
 - The race for the middle zones decides the opening: squads in fast rides first (wheels are faster than tracks, helicopters fastest), tanks right behind them. Count the price of the ride and of every squad.
 - Tanks: at least two real ones (100 points or more) for each bot, among the first six lines; about a quarter of the points of the army should be tanks all through the battle.
 - Each bot needs an army that can fight: tanks, IFVs, infantry, anti-tank teams, one short-range AA. Bots may differ: one heavy for the strongest zone, one fast.
+- Squads and anti-tank teams ride vehicles with an autocannon ("cannon" in the ride list), they fight on after the squads are out; one with only a machine gun is replaced by one with a cannon when there is one.
 - "ride": the vehicle for the squads, from "rides for squads"; it must have at least as many seats as the squad has men and fit the squad's own branch, else another one is taken; free seats are filled with the next squads of the same line (count 2 = two squads), else with other squads. IFVs that carry squads are asked for this way.
 - Give the groups B, C, D their "units" already and say in each buy line which group it is for. Usually 2 groups a bot in the opening, for different zones next to each other; a group needs 3 units.
 - No artillery but one mortar a bot, no planes. In the first answers after it "still_to_buy" shows what is left of the opening list; it goes on by itself, do not repeat it.

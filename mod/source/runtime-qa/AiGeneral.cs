@@ -130,9 +130,9 @@ internal sealed class AiGeneral
     // what a bot can buy, with prices: units by role, the vehicles its squads can ride in, and what it buys first by itself
     internal static string DeckText(List<AiCard> cards)
     {
-        var rides = cards.Where(c => c.Rides != null).SelectMany(c => c.Rides).GroupBy(r => r.Name.Trim()).Select(r => r.First()).OrderBy(r => AiDeck.Price(r)).ToList();
+        var rides = cards.Where(c => c.Rides != null).SelectMany(c => c.Rides).GroupBy(r => r.Name.Trim()).Select(r => r.First()).OrderBy(r => AiFacts.Cannon(r.Id).has ? 0 : 1).ThenBy(r => AiDeck.Price(r)).ToList();
         return string.Join("; ", cards.Where(c => c.R is not (AiRole.Supply or AiRole.Other)).GroupBy(c => c.R).Select(g => $"{g.Key}: {string.Join(", ", g.GroupBy(c => c.U.Name.Trim()).Select(c => $"{c.Key} {c.Min(x => x.Cost)}{(c.First().U.Infantry ? $" ({AiDeck.Men(c.First())} men)" : "")}").Take(12))}"))
-            + $"; rides for squads (price/seats): {string.Join(", ", rides.Where(r => r.Role != AiUnit.IFV).Take(12).Concat(rides.Where(r => r.Role == AiUnit.IFV).Take(8)).Select(r => $"{r.Name.Trim()} {AiDeck.Price(r)}/{r.Seats}{(r.Role == AiUnit.IFV ? " IFV" : "")}"))}" + $"; bought first by itself: {string.Join(", ", First(cards))}";
+            + $"; rides for squads (price/seats): {string.Join(", ", rides.Take(18).Select(r => $"{r.Name.Trim()} {AiDeck.Price(r) + AiFacts.Cannon(r.Id).extra}/{r.Seats}{(AiFacts.Cannon(r.Id).has ? " cannon" : "")}"))}" + $"; bought first by itself: {string.Join(", ", First(cards))}";
     }
     // Fires (every 3 s): does an attack on this zone wait. near: an enemy is known there; guns: the team has guns
     internal static bool Waits(FireOrder f, float age, bool near, bool guns, float shells) => f.Wait && near && guns && age - f.At < FireWait && (f.FiredAt < 0f || age - f.FiredAt < shells);

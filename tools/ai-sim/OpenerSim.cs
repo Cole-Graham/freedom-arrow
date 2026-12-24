@@ -19,7 +19,7 @@ internal static class OpenerSim
             for (float t = 0f, dt; t < 120f; t += dt)   // four purchases a second in the first 10 s, as the Commander does it
             {
                 dt = t < 10f ? 0.25f : 3f; money += 5f * dt; var i = new AiBuy.In { Money = money, Age = t, RearNeed = 3000f, OnHand = 0f, Value = val, LrSams = lr, FrontAas = front, Scouts = scouts, Fighting = units.Count }; var p = b.Buy.Decide(i); if (p == null) continue; money -= p.Cost; var c = p.Card; units.Add(c); val[c.R] = val.GetValueOrDefault(c.R) + p.Cost; if (c.LrSam) lr++; if (p.FrontAa) front++; if (p.Scout) scouts++;
-                Console.WriteLine($"   {t,4} s {p.Cost,4} {"ABCD"[p.For]} {c.U.Name}{(p.Ride != null ? " in " + p.Ride.Name : "")}{string.Concat(p.Extra.Select(e => " + " + e.U.Name))} | {p.Why}, {money:0} left");
+                Console.WriteLine($"   {t,4} s {p.Cost,4} {"ABCD"[p.For]} {c.U.Name}{(p.Ride != null ? " in " + p.Ride.Name + (p.RideArmed ? " (cannon)" : "") : "")}{string.Concat(p.Extra.Select(e => " + " + e.U.Name))} | {p.Why}, {money:0} left");
             }
             foreach (var x in b.Buy.Answers.Where(x => x.what.Contains(": "))) Console.WriteLine($"   refused: {x.what}");
         }

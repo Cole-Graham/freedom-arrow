@@ -26,7 +26,7 @@ internal sealed class AiBuy
     {
         public float Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, FrontAas, AaHelis, BigTarget, Strikes, Seads, Covers, Helis, CoverHelis, Fighting, Rear, Enemies, ArmourGroups; public bool EnemyArtillery, NoPlanes;   // NoPlanes: the bot lost planes a short while ago
     }
-    internal sealed class Buy { public AiCard Card; public AiUnit Ride; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; public int For, Got = 1; public Request Req; }   // Got: how many of the request it brings
+    internal sealed class Buy { public AiCard Card; public AiUnit Ride; public int RidePrice; public (int mod, int opt) RideItem; public bool RideArmed; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; public int For, Got = 1; public Request Req; }   // Got: how many of the request it brings
     // what the general asked for (Osama 23 Dec 2026: "he can request units to buy given the situation"). For: the group of the bot it joins. After the long-range SAM, the AA helicopter and the scouts; the
     // rules in Allowed hold for it too. Done and refused requests go back to him in the next state
     // Opening: the shopping list of the deployment phase (Osama 23 Dec 2026: "it should probably do the opening purchase and opener too that's the most important"); later answers add to it, they do
@@ -107,7 +107,16 @@ internal sealed class AiBuy
             // anti-tank and recon teams ride a vehicle that can resupply infantry when one costs at most 25 more: it parks behind their building
             if (!ifv && c.R is AiRole.AT or AiRole.Recon) b.Ride = c.Rides.FirstOrDefault(r => AiFacts.Supply(r.Id) && AiDeck.Price(r) <= AiDeck.Price(c.Rides[0]) + 25) ?? b.Ride;
             if (q != null) b.Ride = c.Rides.FirstOrDefault(r => string.Equals(r.Name.Trim(), q.Ride, StringComparison.OrdinalIgnoreCase)) ?? c.Rides.FirstOrDefault(r => Named(r.Name, q.Ride)) ?? b.Ride;
-            b.Cost += AiDeck.Price(b.Ride);
+            b.RidePrice = AiDeck.Price(b.Ride);
+            // The LLM's team: line squads and anti-tank teams ride something with an autocannon (Osama 23 Dec 2026: "the AI needs to buy less transports that only have HMGs and buy proper armed IFV's like ones with
+            // autocannons at the very least"), also when the general asked for one with a machine gun, as long as it costs at most 50 more than the cheapest ride. The gun may be a loadout option (AiFacts.Cannon)
+            if (Plus && c.R is AiRole.Inf or AiRole.AT)
+            {
+                (AiUnit ride, int price, (bool has, int mod, int opt, int extra) gun) With(AiUnit r) { var g = AiFacts.Cannon(r.Id); return (r, AiDeck.Price(r) + g.extra, g); }
+                var mine = With(b.Ride); if (!mine.gun.has) { var armed = c.Rides.Select(With).Where(x => x.gun.has && x.price <= AiDeck.Price(c.Rides[0]) + 50).OrderBy(x => x.price).ToList(); if (armed.Count > 0) mine = Any(armed.Where(x => x.price <= armed[0].price + 15).ToList()); }
+                if (mine.gun.has) { b.Ride = mine.ride; b.RidePrice = mine.price; b.RideArmed = true; if (mine.gun.mod > 0) b.RideItem = (mine.gun.mod, mine.gun.opt); }
+            }
+            b.Cost += b.RidePrice;
         }
         else b.Ride = c.T;
         if (b.Ride != null && b.Ride.Seats > 0)
@@ -214,6 +223,8 @@ internal sealed class AiBuy
                 else { o = o.Where(c => !c.Strike && !c.Sead).ToList(); if (o.Count == 0) continue; }
             }
             else { var p = o.Where(c => c.Profile == kind || c.Profile == "protected" || c.Items == null).ToList(); if (p.Count > 0) o = p; }
+            // the LLM's team: three of four times a squad that can ride something with an autocannon (Airborne and Special Operations have only trucks and light cars)
+            if (Plus && role == AiRole.Inf && rng.Next(4) != 0) { var arm = o.Where(c => c.Rides != null && c.Rides.Any(r => AiFacts.Cannon(r.Id).has)).ToList(); if (arm.Count > 0) o = arm; }
             if (role is AiRole.Inf or AiRole.AirAssault) o = StandOff(o); else if (role == AiRole.AT) o = Teams(o); else if (role == AiRole.Recon) o = Cheap(o);
             // LR SAMs are bought by the rule above, not by the mix (a second one at the start would take the AA share)
             if (role == AiRole.AA) { var p = o.Where(c => !c.LrSam).ToList(); if (p.Count > 0) o = p; else if (i.LrSams >= want) continue; }

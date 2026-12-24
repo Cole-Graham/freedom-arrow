@@ -274,13 +274,13 @@ internal static partial class Commander
                     foreach (var u in got) if (cargo.Contains(u)) b.Infantry.Add(u); else ride = u;
                     if (ride != 0) { if (buy.Ride.Role == AiUnit.CargoTruck) b.CargoTrucks.Add(ride); foreach (var u in got) if (b.Infantry.Contains(u)) b.HomeT[u] = ride; }   // each squad's own transport (re-board)
                 }
-                int squads = Math.Max(1, got.Count - (ride != 0 ? 1 : 0)); float ridePrice = ride != 0 ? AiDeck.Price(buy.Ride) : 0f;
+                int squads = Math.Max(1, got.Count - (ride != 0 ? 1 : 0)); float ridePrice = ride != 0 ? buy.RidePrice > 0 ? buy.RidePrice : AiDeck.Price(buy.Ride) : 0f;
                 foreach (var u in got)
                 {
                     b.Value[u] = u == ride ? ridePrice : (buy.Cost - ridePrice) / squads;
                     if (tf.Riders.Contains(u)) { b.Units[u] = Role.Inf; continue; }
                     // the vehicle counts as an IFV or a transport in the mix, not as its squad's role
-                    b.Units[u] = u == ride && b.PendingRole != Role.AirAssault ? (buy.Ride.Role == AiUnit.IFV ? Role.Ifv : Role.Transport) : b.PendingRole; tf.Units.Add(u);
+                    b.Units[u] = u == ride && b.PendingRole != Role.AirAssault ? (buy.Ride.Role == AiUnit.IFV || buy.RideArmed ? Role.Ifv : Role.Transport) : b.PendingRole; tf.Units.Add(u);
                 }
                 if (card.Swap > 0 && swapLogs < 10)
                     foreach (var u in got) { try { if (bus.Gameplay.GetUnitInfo.Invoke(u, out string name, out _)) { swapLogs++; Log($"bot {b.Uid}: unit-swap {card.U.Name} -> unit {card.Swap} requested; the game made '{name}'"); } } catch (Exception x) { Err("swap check", x); } }
@@ -905,7 +905,7 @@ internal static partial class Commander
         if (card.R == Role.Supply) unit.Cargo.Supply = Mathf.RoundToInt(buy.SupplyKg);
         if (buy.Ride != null)
         {
-            var t = Make(buy.Ride.Id, (UnitCategoryType)buy.Ride.Category); t.Cargo.Slots.Add(unit); foreach (var e in buy.Extra) t.Cargo.Slots.Add(Of(e)); unit = t;
+            var t = Make(buy.Ride.Id, (UnitCategoryType)buy.Ride.Category); if (buy.RideItem.mod > 0) t.Items.Add(new ModDataItem { ModID = buy.RideItem.mod, OptionID = buy.RideItem.opt }); t.Cargo.Slots.Add(unit); foreach (var e in buy.Extra) t.Cargo.Slots.Add(Of(e)); unit = t;
         }
         var list = new Il2CppSystem.Collections.Generic.List<UnitModData>(); list.Add(unit);
         b.Sink = new NodeSpawnMultiUnits(); b.Sink.Units = new Il2CppBrokenArrow.ScriptEngine.Editor.Properties.UnitObject(0); b.Sink.Assign = false; b.SinkAt = Time.unscaledTime; b.PendingRole = card.R; b.Bought = buy;
@@ -914,10 +914,10 @@ internal static partial class Commander
         bus.Gameplay.SpawnMultiUnits.Invoke(data);
         bus.Gameplay.SetMoney.Invoke(b.Uid, Math.Max(0f, bus.Gameplay.GetMoney.Invoke(b.Uid) - buy.Cost));   // the whole load, extra squads included   // dev.9: AddMoney(-cost) played the refund sound
         b.Buys++; b.Spent += buy.Cost; EconomyAudit.Spend(b.P, buy.Cost); b.SpentBy[card.R.ToString()] = b.SpentBy.GetValueOrDefault(card.R.ToString()) + buy.Cost;
-        if (buy.Ride?.Role == AiUnit.IFV || card.R == Role.Ifv) S(b, "ifv_bought");
+        if (buy.Ride?.Role == AiUnit.IFV || card.R == Role.Ifv) S(b, "ifv_bought"); if (buy.RideArmed) S(b, "ride_with_cannon");
         // every purchase, no log budget: bin/ba-ai-rules checks Lateralus's buying rules on these lines (until dev.34 only the first 5 per bot were logged)
         string kind = card.LrSam ? "LRSAM" : card.Spaag ? "SPAAG" : card.Mortar ? "MORTAR" : card.R == Role.Arty ? "ARTILLERY" : card.Sead ? (card.Strike ? "SEAD+BOMBS" : "SEAD") : card.Strike ? "BOMBER" : card.Cover && card.R == Role.Air ? "FIGHTER" : "-";
-        Log($"buy t={age:0} bot={b.Uid} role={card.R} kind={kind} cost={buy.Cost} kg={buy.SupplyKg:0} men={(buy.Ride == null ? 0 : AiDeck.Men(card) + buy.Extra.Sum(e => AiDeck.Men(e)))} seats={buy.Ride?.Seats ?? 0} | {card.U.Name}{(card.Loadout == "" ? "" : $" [{card.Loadout}]")}{(buy.Ride != null ? $" in {buy.Ride.Name}" : "")}{string.Concat(buy.Extra.Select(e => " + " + e.U.Name))} | {buy.Why}");
+        Log($"buy t={age:0} bot={b.Uid} role={card.R} kind={kind} cost={buy.Cost} kg={buy.SupplyKg:0} men={(buy.Ride == null ? 0 : AiDeck.Men(card) + buy.Extra.Sum(e => AiDeck.Men(e)))} seats={buy.Ride?.Seats ?? 0} | {card.U.Name}{(card.Loadout == "" ? "" : $" [{card.Loadout}]")}{(buy.Ride != null ? $" in {buy.Ride.Name}{(buy.RideArmed ? " (cannon)" : "")}" : "")}{string.Concat(buy.Extra.Select(e => " + " + e.U.Name))} | {buy.Why}");
     }
     static UnitModData Make(int id, UnitCategoryType cat) => new UnitModData { UnitID = id, Category = cat, SkinId = 0, Items = new Il2CppSystem.Collections.Generic.List<ModDataItem>(), Cargo = new CargoData { Slots = new Il2CppSystem.Collections.Generic.List<UnitModData>() } };
     // The spawn service calls data.Spawned with no null check; the callback is the game's own NodeSpawnMultiUnits.OnSpawned on a spare node
