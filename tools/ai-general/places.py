@@ -7,6 +7,8 @@ def main(run,times):
     L=open(W+f'runs/{run}/Latest.log',errors='replace').read(); picks={}
     for u,z,e,r in re.findall(r'anti-tank squad (\d+) takes a \d+ m building (\d+) from its zone, (\d+) from the enemy side \(range (\d+)',L): picks.setdefault(int(u),(int(z),int(e),int(r)))
     snap=load(run); T=sorted(snap); kind={x[0]:x[2] for s in snap.values() for x in s.get('Alpha',[])}; by={}
+    new={kind[u] for u in picks if kind.get(u) and kind[u] not in TEAMS}
+    if new: print(f'{run} WARNING unit types that got a post and are not in TEAMS of view.py: {new}')
     for u,(_,_,r) in picks.items():
         if kind.get(u) in TEAMS: by[kind[u]]=r
     for want in times:

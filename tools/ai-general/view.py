@@ -6,7 +6,7 @@
 import array,glob,json,sys,math,functools,re,collections,statistics as st
 from concurrent.futures import ProcessPoolExecutor
 W='/home/sam/tars/work/ba-dev/replicas/codex/work/llm-general-1222/'; N,M=4000,2000; A=array.array('f'); A.frombytes(open(W+'view/parnu.raw','rb').read()); K=bytes(min(255,max(0,round(x*30))) for x in A[N*M:])
-TEAMS={414,62,66,65}   # the unit types the officers' lists call "anti-tank team"
+TEAMS={414,62,66,65,408,343,147,320}   # our anti-tank teams: 414, 62, 66, 65 (Stryker, Armored, Airborne decks), 408, 343, 147, 320 (Special Operations, USMC; match g105). places.py says so when the log has another type
 def px(x,z):
     i=min(M-1,max(0,int(z/3)))*N+min(N-1,max(0,int(x/3))); return 1000*A[i]-100,K[i]
 def ground(x,z,roof): return min([roof]+[h for dx in range(-30,31,6) for dz in range(-30,31,6) for h,k in [px(x+dx,z+dz)] if k!=3])
