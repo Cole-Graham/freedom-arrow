@@ -65,7 +65,8 @@ internal static class AiOps
 
     // What stands against a group that goes for this zone: within 1,000 of it, but beyond 450 only who is not nearer to another zone. Osama 24 Dec 2026, match g73: "D should have easily been retaken with that armored force but they had
     // 2000 pts of tanks and infantry just sitting around". Charlie is 900 from Delta: its 1,300 to 1,700 points counted at Delta too, so group 3A stood off for 4 min against "793" while 317 were there
-    internal static float EnemyFor(List<OpsEnemy> es, OpsZone z, List<OpsZone> zones) => es.Where(e => D(e.X, e.Z, z.X, z.Z) is var d && d < Fight && (d < 450f || !zones.Any(q => q.Id != z.Id && D(e.X, e.Z, q.X, q.Z) < d))).Sum(e => e.Age <= 30f ? e.Value : e.Value * 0.5f);
+    internal static bool StandsAt(OpsEnemy e, OpsZone z, List<OpsZone> zones) => D(e.X, e.Z, z.X, z.Z) is var d && d < Fight && (d < 450f || !zones.Any(q => q.Id != z.Id && D(e.X, e.Z, q.X, q.Z) < d));
+    internal static float EnemyFor(List<OpsEnemy> es, OpsZone z, List<OpsZone> zones) => es.Where(e => StandsAt(e, z, zones)).Sum(e => e.Age <= 30f ? e.Value : e.Value * 0.5f);
 
     internal static int Choose(BattleGroup g, List<OpsEnemy> es, List<OpsZone> zones, List<BattleGroup> mates, float cx, float cz, float sx, float sz, float now, out string why)
     {
