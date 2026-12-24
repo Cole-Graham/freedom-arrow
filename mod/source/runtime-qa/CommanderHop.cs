@@ -58,7 +58,7 @@ internal static partial class Commander
     static readonly Dictionary<int, float> fightsSince = new(), shotAt = new();
     static bool Fights(Bot b, int u, Vector3 p, int zone, float now)
     {
-        if (aimedAt.ContainsKey(u) || StressOf(u) > 0) shotAt[u] = now; if (!garrisoned.Contains(u) && Terrain(p) != 2 || notes.GetValueOrDefault(u) == "FallBack") { fightsSince.Remove(u); return false; }   // trees are cover too
+        if (aimedAt.ContainsKey(u) || StressOf(u) > 0) shotAt[u] = now; if (!garrisoned.Contains(u) && !Trees(p) || notes.GetValueOrDefault(u) == "FallBack") { fightsSince.Remove(u); return false; }   // trees are cover too
         int id = unitIdOf.GetValueOrDefault(u); float reach = Mathf.Clamp(0.95f * Math.Max(AiFacts.SoftRange(id), AiFacts.AtRange(id)), 300f, 600f); bool near = false; foreach (var e in Known2(b)) if (now - e.T < 15f && Flat(e.At, p) < reach) { near = true; break; }
         if (!near) { fightsSince.Remove(u); return shotAt.TryGetValue(u, out float hit) && now - hit < 10f; }
         if (!fightsSince.TryGetValue(u, out float since)) fightsSince[u] = since = now; bool attack = zone == -800 || zone > 0 && b.Army.G[b.Army.Of(u)].Zone == zone;
@@ -123,10 +123,12 @@ internal static partial class Commander
         if (!b.Group.Plus || coverBroken) return; int sent = 0; HashSet<long> taken = null;
         foreach (var u in b.Infantry.ToList())
         {
-            if (!b.Units.ContainsKey(u) || Aboard(u) || garrisoned.Contains(u) || airUp.Contains(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Watch.ContainsKey(u) || (onWay.TryGetValue(u, out var way) && way.ride && now < way.until)) { stillAt.Remove(u); continue; }
-            var p = PosOf(u); if (p == Vector3.zero) continue; if (!stillAt.TryGetValue(u, out var s)) s = (p, now, -99f, default); if (Flat(p, s.at) > 4f) s = (p, now, s.sent, s.to); stillAt[u] = s; bool hot = HopEnemy(b, p, now) < 500f; if (now - s.since < (hot ? 1f : 3f) || now - s.sent < (hot ? 8f : 15f) || sent >= 3 || Terrain(p) == 2) continue;
+            if (!b.Units.ContainsKey(u) || Aboard(u) || garrisoned.Contains(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || (onWay.TryGetValue(u, out var way) && way.ride && now < way.until)) { stillAt.Remove(u); continue; }
+            var p = PosOf(u); if (p == Vector3.zero) continue; if (!stillAt.TryGetValue(u, out var s)) s = (p, now, -99f, default); if (Flat(p, s.at) > 4f) s = (p, now, s.sent, s.to); stillAt[u] = s; bool hot = HopEnemy(b, p, now) < 500f;
+            // in the trees it stays, unless a building it can enter is within 100. A watch post gets 8 s to settle
+            bool trees = Trees(p); if (now - s.since < (b.Watch.ContainsKey(u) ? 8f : hot ? 1f : 3f) || now - s.sent < (hot ? 8f : 15f) || sent >= 3 || Bound(u, p, now)) continue;
             if (s.to != Vector3.zero && Terrain(s.to) == 3 && Flat(p, s.to) < 45f) { S(b, "building_shut"); ShutAt(s.to, now); taken = null; }
-            if (taken == null) { taken = new(); Shut(taken, now); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); } stillAt[u] = (s.at, s.since, now, default); MenOf(u); if (!FindCover(p, 320f, taken, out var spot, out string kind)) { S(b, "no_cover_near"); continue; }
+            if (taken == null) { taken = new(); Shut(taken, now); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); } stillAt[u] = (s.at, s.since, now, default); MenOf(u); if (!FindCover(p, trees ? 100f : 320f, taken, out var spot, out string kind) || trees && !kind.Contains("building")) { if (!trees) S(b, "no_cover_near"); stillAt[u] = (s.at, s.since, now, default); continue; } if (b.Watch.Remove(u)) b.NoWatch[u] = now + 60f;
             stillAt[u] = (s.at, s.since, now, spot); sent++; taken.Add(Cell(spot)); hops.Remove(u); b.Cover[u] = (b.Cover.TryGetValue(u, out var cv) ? cv.zone : -1, spot);
             MoveS(bus, new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
                 AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
@@ -141,13 +143,13 @@ internal static partial class Commander
         {
             Ways();
             var taken = new HashSet<long>(); Shut(taken, now); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (k, q) in hops) if (k != u) taken.Add(Cell(q.At));
-            if (h.Legs > 0 && Terrain(p) == 2) WasIn(u, p, now); var left = leftAt.TryGetValue(u, out var lf) ? lf.Where(x => now - x.t < 90f && Flat(x.at, p) > 30f).ToList() : null;
+            if (h.Legs > 0 && Trees(p)) WasIn(u, p, now); var left = leftAt.TryGetValue(u, out var lf) ? lf.Where(x => now - x.t < 90f && Flat(x.at, p) > 30f).ToList() : null;
             var way = paths.Route(p.x, p.z, h.End.x, h.End.z, h.EndIn, (x, z) => { var q = new Vector3(x, 0f, z); if (taken.Contains(Cell(q)) || RealHouses && HouseAt(q) is { } hq && taken.Contains(Cell(hq.At))) return true; if (left != null) foreach (var o in left) if (Flat(o.at, q) < 45f) return true; return false; }); var s = way[0]; stops = way.Count; open = s.Open; foreach (var w in way) gap = Math.Max(gap, w.Open);
             h.Last = Flat(new Vector3(s.X, 0f, s.Z), h.End) < 5f; if (!h.Last) { to = new Vector3(s.X, h.End.y, s.Z); kind = s.Kind; if (kind == 3 && RealHouses && HouseAt(to) is { } hs) to = new Vector3(hs.At.x, h.End.y, hs.At.z); }
         }
         // Osama 23 Dec 2026, 23:17: "I still see infantry who just charge from buildings at enemies leaving their cover and attacking enemies while standing in the open". Match g50: 16 times in 5 min a squad left its building with an
         // enemy within 600, 10 times towards him: after 30 s a leg of up to 100 of open ground was allowed. With an enemy known within 700 it leaves its cover only for a building or trees behind at most 45 of open ground
-        if (enemy < 700f && !(kind is 2 or 3 && open <= 45f) && (garrisoned.Contains(u) || Terrain(p) == 2) && notes.GetValueOrDefault(u) != "FallBack") { h.At = p; h.In = garrisoned.Contains(u); h.Last = h.Bare = false; h.ArrivedAt = h.OrderedAt = now; S(b, "waits_too_open"); return; }
+        if (enemy < 700f && !(kind is 2 or 3 && open <= 45f) && (garrisoned.Contains(u) || Trees(p)) && notes.GetValueOrDefault(u) != "FallBack") { h.At = p; h.In = garrisoned.Contains(u); h.Last = h.Bare = false; h.ArrivedAt = h.OrderedAt = now; S(b, "waits_too_open"); return; }
         // into every building on the way; only in the first 100 s with nobody known within 2,000 it runs past them
         h.Bare = kind == 0 && !h.Last; h.At = to; h.In = kind == 3 && (h.Last || enemy < 2000f || now - b.BattleAt > 100f); h.OrderedAt = now; h.ArrivedAt = h.BesideAt = -1f; h.Again = false; h.Legs++; fightsSince.Remove(u);
         MoveS(bus, new MoveSimpleData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false,   // into a building without stopping to fight at its wall

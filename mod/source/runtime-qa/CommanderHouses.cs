@@ -24,7 +24,21 @@ internal static partial class Commander
     static House HouseAt(Vector3 q) { if (!houseAt.TryGetValue(HouseCell(q.x, q.z), out var h) || h.Room < menNow) return null; try { return h.E.IsAlive ? h : null; } catch { return null; } }
     static void MenOf(int u) => menNow = Math.Max(1, AiFacts.SquadSize(unitIdOf.GetValueOrDefault(u)));
     // the terrain for squads: a building nobody can enter is open ground
-    static int CoverType(Vector3 q) { int t = Terrain(q); return t == 3 && RealHouses && HouseAt(q) == null ? 1 : t; }
+    static int CoverType(Vector3 q) { int t = Terrain(q); return t == 3 && RealHouses && HouseAt(q) == null || t == 2 && plusNow && !Trees(q) ? 1 : t; }
+    // Osama 24 Dec 2026, Dam: "the fucking infantry keeps on standing in the middile of the open instead of seeking cover when there's a fucking building right next to it". Until then one map cell of forest (10 x 10) under the
+    // squad's middle was cover: squad 227 stood 101 s beside a few trees. In the trees = at least 5 of the 8 cells around are forest too
+    static bool Trees(Vector3 q)
+    {
+        if (Terrain(q) != 2) return false; int n = 0; for (int a = -10; a <= 10; a += 10) for (int c = -10; c <= 10; c += 10) if ((a != 0 || c != 0) && Terrain(new Vector3(q.x + a, q.y, q.z + c)) == 2) n++; return n >= 5;
+    }
+    // One cover at a time (same match): squad 250 was told every 5-8 s to run to a building 20-60 away, each time another one, by two rules in turn; it walked past them for 45 s and entered none. A squad outside cover that
+    // was sent to a building or trees keeps to it: no other order until it is there or its time is up; then that door counts as shut for 90 s and it takes the next
+    static readonly Dictionary<int, (Vector3 at, float until, bool house)> bound = new();
+    static bool Bound(int u, Vector3 p, float now)
+    {
+        if (!bound.TryGetValue(u, out var c)) return false; if (garrisoned.Contains(u) || !c.house && Flat(p, c.at) < 15f) { bound.Remove(u); return false; } if (now < c.until) return true;
+        bound.Remove(u); if (c.house) ShutAt(c.at, now); return false;
+    }
     static void Houses(float now)
     {
         if (housesOff || now < housesNext) return; housesNext = now + 2f;
@@ -68,7 +82,7 @@ internal static partial class Commander
     static int openLogs; static readonly HashSet<int> justOut = new();   // got out of a vehicle: the first thing is the nearest cover, not the rest of the way on foot
     static void NeverInTheOpen(EcsEventBus bus, Bot b, int u, float now)
     {
-        if (garrisoned.Contains(u) || coverBroken) { justOut.Remove(u); return; } var p = PosOf(u); if (p == Vector3.zero || Terrain(p) == 2) return;
+        if (garrisoned.Contains(u) || coverBroken) { justOut.Remove(u); return; } var p = PosOf(u); if (p == Vector3.zero || Trees(p) || Bound(u, p, now)) return;
         int id = unitIdOf.GetValueOrDefault(u); float reach = Mathf.Clamp(Math.Max(AiFacts.SoftRange(id), AiFacts.AtRange(id)), 300f, 600f); bool fired = aimedAt.ContainsKey(u) || StressOf(u) > 0, near = false; if (!fired) foreach (var e in Known2(b)) if (now - e.T < 40f && e.Type is not (8 or 16) && Flat(e.At, p) < reach) { near = true; break; }   // 40 s: with 15, squad 151 walked on for 35 s, 455 from an enemy seen 20 s before (match g53)
         bool got = justOut.Remove(u) && HopEnemy(b, p, now) < 1500f; if (!fired && !near && !got) return; shotAt[u] = now; S(b, "caught_in_the_open"); float last = b.SmokeAt.TryGetValue(u, out var t) ? t : -999f; if (now - last < 5f) return;
         MenOf(u); var taken = new HashSet<long>(); Shut(taken, now); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (k, c) in o.Cover) if (k != u) taken.Add(Cell(c.at));
@@ -76,7 +90,7 @@ internal static partial class Commander
         var from = p; var foe = Known2(b).Where(e => now - e.T < 60f && e.Type is not (8 or 16)).OrderBy(e => Flat(e.At, p)).Select(e => e.At).FirstOrDefault(); if (foe != Vector3.zero && Flat(foe, p) < 900f) { var off = p - foe; off.y = 0f; from = p + off.normalized * 40f; }
         bool house = FindCover(from, 300f, taken, out var h, out string hk) && hk.Contains("building"), trees = FindCover(from, 300f, new HashSet<long>(), out var f, out string fk, forestFirst: true) && fk == "forest";
         if (!house && !trees) { S(b, "no_cover_near"); return; } bool into = house && (!trees || Flat(p, h) < Flat(p, f) + 40f); var spot = into ? h : f; float d = Flat(p, spot);
-        if (hops.TryGetValue(u, out var hp) && hp.ArrivedAt < 0f && !hp.Bare && (hp.In || Terrain(hp.At) == 2) && now - hp.OrderedAt < 30f && Flat(p, hp.At) < d + 30f) return;   // it is nearly there
+        if (hops.TryGetValue(u, out var hp) && hp.ArrivedAt < 0f && !hp.Bare && (hp.In || Trees(hp.At)) && now - hp.OrderedAt < 30f && Flat(p, hp.At) < d + 30f) return;   // it is nearly there
         b.SmokeAt[u] = now; MoveS(bus, new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
             AtDestination = into ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
         if (d > 30f) try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }

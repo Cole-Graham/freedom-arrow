@@ -41,7 +41,7 @@ internal static partial class Commander
     {
         if (Refused(bus, d.UnitList, d.TargetVector, false, d.TransportBehavior == TransportBehaviorEnum.LoadInTransport, by)) return; bus.Commands.MoveComplex.Invoke(d);
     }
-    static bool InCover(int u, Vector3 p) => garrisoned.Contains(u) || Terrain(p) == 2;
+    static bool InCover(int u, Vector3 p) => garrisoned.Contains(u) || Trees(p);
     static bool Healing(Bot b, int u) => b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || notes.GetValueOrDefault(u) == "FallBack";
     static bool Refused(EcsEventBus bus, Il2CppSystem.Collections.Generic.IReadOnlyList<int> list, Vector3 to, bool enter, bool board, string by)
     {
@@ -52,9 +52,12 @@ internal static partial class Commander
             for (int i = 0; i < l.Count; i++)
             {
                 int u = l[i]; Bot b = null; foreach (var o in bots) if (o.Group.Plus && o.Infantry.Contains(u)) { b = o; break; } if (b == null || Aboard(u)) continue;
-                lastOrder[u] = (by, now, to); if (Healing(b, u) || coverBroken) continue; var p = PosOf(u); if (p == Vector3.zero || Flat(p, to) < 30f) continue;
+                if (Healing(b, u) || coverBroken) { bound.Remove(u); lastOrder[u] = (by, now, to); continue; } var p = PosOf(u); if (p == Vector3.zero) continue;
+                if (!board && by != nameof(EnterNow) && Bound(u, p, now)) { S(b, "keeps_to_its_cover"); if (l.Count == 1) return true; continue; }   // one cover at a time (CommanderHouses.cs)
+                lastOrder[u] = (by, now, to); if (Flat(p, to) < 30f && !enter) continue;
                 if (board) { bool beside = false; for (int k = 0; k < l.Count; k++) if (l[k] != u && Flat(PosOf(l[k]), p) < 60f) beside = true; if (beside) continue; }
-                float enemy = HopEnemy(b, p, now); if (enemy > 700f && !aimedAt.ContainsKey(u)) continue; bool cover = InCover(u, p); plusNow = true; MenOf(u); bool into = enter || CoverType(to) is 2 or 3;
+                plusNow = true; MenOf(u); bool cover = InCover(u, p), into = enter || CoverType(to) is 2 or 3; if (into && !cover && !board && l.Count == 1 && Flat(p, to) < 350f) bound[u] = (to, now + 8f + Flat(p, to) / 3f, enter);
+                float enemy = HopEnemy(b, p, now); if (enemy > 700f && !aimedAt.ContainsKey(u) || Flat(p, to) < 30f) continue;
                 if (cover) { if (into && OpenWay(p, to) <= 45f) continue; }
                 else { int id = unitIdOf.GetValueOrDefault(u); if (into || !aimedAt.ContainsKey(u) && enemy > Mathf.Clamp(Math.Max(AiFacts.SoftRange(id), AiFacts.AtRange(id)), 300f, 600f)) continue; }
                 S(b, "gate_refused"); if (gateLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: gate: {by} may not send squad {u} {Flat(p, to):0} {(into ? "to other cover" : "into the open")}, it is {(cover ? "in cover" : "in the open")}, enemy {enemy:0}");
