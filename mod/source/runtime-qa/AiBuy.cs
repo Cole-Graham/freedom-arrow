@@ -45,10 +45,10 @@ internal sealed class AiBuy
     // the LLM general's wishes (AiGeneral.cs): a factor on a role's share of the mix. Lateralus's buying rules (Allowed, the long-range SAM, supply and early
     // caps) come before the mix and do not read this.
     internal readonly Dictionary<AiRole, float> Lean = new(); internal bool NoAir;
-    // Forest: share of forest round the zones the bot's groups go to (Osama 23 Dec 2026: "in heavy forest, the AI needs to buy infantry, tanks and vehicles die very fast"). From 10 % on the
-    // infantry's share grows, up to 2 1/2 times at 40 % (Daugavpils: 32 % at Alpha, 24 % at Echo, 0-18 % elsewhere), and the vehicles' shrinks. 0 for the regular AI
+    // Forest: share of forest round the zones the bot's groups go to (Osama 23 Dec 2026: "in heavy forest, the AI needs to buy infantry, tanks and vehicles die very fast"). From 20 % on the
+    // infantry's share grows, up to 2 1/2 times at 50 % (Daugavpils: 32 % at Alpha, 24 % at Echo, 0-18 % elsewhere), and the vehicles' shrinks. 0 for the regular AI
     internal float Forest;
-    float Wood(AiRole r) { float f = Math.Clamp((Forest - 0.1f) / 0.3f, 0f, 1f); return r switch { AiRole.Inf => 1f + 1.5f * f, AiRole.AT => 1f + 0.5f * f, AiRole.Armor => 1f - 0.6f * f, AiRole.Ifv => 1f - 0.5f * f, _ => 1f }; }
+    float Wood(AiRole r) { float f = Math.Clamp((Forest - 0.2f) / 0.3f, 0f, 1f); return r switch { AiRole.Inf => 1f + 1.5f * f, AiRole.AT => 1f + 0.5f * f, AiRole.Armor => 1f - 0.4f * f, AiRole.Ifv => 1f - 0.5f * f, _ => 1f }; }
     float Want(AiRole r) => Mix[r] * Lean.GetValueOrDefault(r, 1f) * Wood(r);
     internal AiBuy(List<AiCard> cards, System.Random rng) { this.cards = cards; this.rng = rng; }
 
@@ -141,6 +141,12 @@ internal sealed class AiBuy
         {
             var o = cards.Where(c => c.Scout && Can(c)).ToList(); if (i.Scouts == 1 && o.Any(c => c.U.Type == 8)) o = o.Where(c => c.U.Type == 8).ToList(); else if (o.Any(c => c.U.Vehicle)) o = o.Where(c => c.U.Vehicle).ToList();   // a vehicle and, when the deck has one, a helicopter
             if (o.Count > 0) { int cheap = o.Min(c => c.Cost); var s = Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "scout in front"); s.Scout = true; s.Extra.Clear(); s.Ride = null; s.Cost = s.Card.Cost; return s; }
+        }
+        // Tanks (Osama 23 Dec 2026, match g28: "I think the AI needs more tanks"; DeepSeek had spent 8 % on them, 5 tanks in 9 minutes, ChatGPT 25-29 % and 18-20): under 22 % of the army (less in forest) the next
+        // purchase is one, whatever the list says; not the light ones under 100 points when the deck has better
+        float army = i.Value.Values.Sum(); if (Plus && army >= 700f && i.Value.GetValueOrDefault(AiRole.Armor) < 0.22f * Wood(AiRole.Armor) * army)
+        {
+            var o = cards.Where(c => c.R == AiRole.Armor && Can(c)).ToList(); if (o.Any(c => c.Cost >= 100)) o = o.Where(c => c.Cost >= 100).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 100)), $"tanks are {i.Value.GetValueOrDefault(AiRole.Armor) / army:P0} of the army, 22 % wanted"); }
         }
         // the general's list comes after the long-range SAM, the AA helicopter and the scouts (Osama 23 Dec 2026: "what happened to our recon and AA helos on opener?": his list came first and took all the money)
         if (Plus) foreach (var q in Requests.ToList())

@@ -76,14 +76,15 @@ to be bought (one purchase about every 3 seconds, so the first ones are at the f
 - First each bot buys by itself a long-range SAM, a helicopter with air-to-air missiles, a recon vehicle and a recon helicopter, as far as its deck has them ("bought first by itself" in the deck text has the prices).
   Plan the rest of the 1,500 completely, and one or two units more for the money that comes in: up to 12 "buy" lines a bot.
 - The race for the middle zones decides the opening: squads in fast rides first (wheels are faster than tracks, helicopters fastest), tanks right behind them. Count the price of the ride and of every squad.
-- Each bot needs an army that can fight: tanks or IFVs, infantry, anti-tank teams, one short-range AA. Bots may differ: one heavy for the strongest zone, one fast.
+- Tanks: at least two real ones (100 points or more) for each bot, among the first six lines; about a quarter of the points of the army should be tanks all through the battle.
+- Each bot needs an army that can fight: tanks, IFVs, infantry, anti-tank teams, one short-range AA. Bots may differ: one heavy for the strongest zone, one fast.
 - "ride": the vehicle for the squads, from "rides for squads"; it must have at least as many seats as the squad has men and fit the squad's own branch, else another one is taken; free seats are filled with the next squads of the same line (count 2 = two squads), else with other squads. IFVs that carry squads are asked for this way.
 - Give the groups B, C, D their "units" already and say in each buy line which group it is for. Usually 2 groups a bot in the opening, for different zones next to each other; a group needs 3 units.
 - No artillery but one mortar a bot, no planes. In the first answers after it "still_to_buy" shows what is left of the opening list; it goes on by itself, do not repeat it.
 
-GROUND. zones have "forest" and "buildings": per cent of the ground within 0.45 km. In heavy forest (over 20) tanks and vehicles die very fast: they see nothing and squads hit them from close by. Buy infantry and
+GROUND. zones have "forest" and "buildings": per cent of the ground within 0.45 km. In heavy forest (over 25) tanks and vehicles die very fast: they see nothing and squads hit them from close by. Buy infantry and
 anti-tank teams for such a zone and send groups of mostly squads; a tank or two stays outside and fires in. Towns (buildings over 7) are for infantry too, with a few vehicles behind. Open ground is for tanks, IFVs and
-long-range anti-tank teams. This goes for the opening purchase as well.
+long-range anti-tank teams. Most zones are open ground: do not leave the tanks out because one zone has forest.
 
 BUYING. The bots buy a balanced army by themselves, also AA, supply and a long-range SAM. Ask for a unit when the situation needs it: anti-tank teams against tanks, tanks or IFVs against infantry, artillery against an
 enemy who sits in a zone, AA against his helicopters. "buy": [{"bot": 8, "unit": "exact name from its deck", "ride": "vehicle, optional", "count": 1, "group": "B"}]: bought before anything else, as soon as the bot has the money; at most 3 lines a
