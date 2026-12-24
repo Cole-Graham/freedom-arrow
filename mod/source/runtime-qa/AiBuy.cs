@@ -24,7 +24,7 @@ internal sealed class AiBuy
     // what the bot has and knows now. Age: seconds of battle (deployment not counted). Value: points alive per role. Enemies: enemy ground groups it knows.
     internal struct In
     {
-        public float Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, FrontAas, AaHelis, BigTarget, DropTarget, EnemyPlanes, TeamStrikes, TeamGuns, TeamGunships, BigGuns, Gunships, Strikes, Seads, Covers, Helis, CoverHelis, Fighting, Rear, Enemies, ArmourGroups; public bool EnemyArtillery, NoPlanes;   // NoPlanes: the bot lost planes a short while ago
+        public bool FighterNow; public float Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, FrontAas, AaHelis, BigTarget, DropTarget, EnemyPlanes, TeamStrikes, TeamGuns, TeamGunships, BigGuns, Gunships, Strikes, Seads, Covers, Helis, CoverHelis, Fighting, Rear, Enemies, ArmourGroups; public bool EnemyArtillery, NoPlanes;   // NoPlanes: the bot lost planes a short while ago
     }
     internal sealed class Buy { public AiCard Card; public bool Must, Guard; public AiUnit Ride; public int RidePrice; public (int mod, int opt) RideItem; public bool RideArmed; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; public int For, Got = 1; public Request Req; }   // Got: how many of the request it brings
     // what the general asked for (Osama 23 Dec 2026: "he can request units to buy given the situation"). For: the group of the bot it joins. After the long-range SAM, the AA helicopter and the scouts; the
@@ -53,8 +53,9 @@ internal sealed class AiBuy
     internal AiBuy(List<AiCard> cards, System.Random rng) { this.cards = cards; this.rng = rng; }
 
     static bool Armoured(In i) => i.Enemies > 0 && i.ArmourGroups * 2 >= i.Enemies;
-    // off since 23 Dec 19:38 (Osama: "lets turn off the ASF openeer since it seems like AI can't really act on units beyond 6000 range"): g32: all three found nobody and went home; g33: they shot down two SEAD fighters for one F-15C lost
-    internal const bool OpeningFighter = false; bool fighterBought;   // the one of the opening
+    // one fighter per player at the start. Off from 23 Dec 19:38 (g32: all three found nobody and went home; g33: two SEAD fighters shot down for one F-15C) to 24 Dec 01:37 (Osama: "I want you to implement the 1 asf per player rule
+    // again ... it's more for clearing the mid field or trading with enemy fighters", "the planes should stay well behind the frontline, they can see far enough"): it holds behind the front (CommanderPlanes.cs)
+    internal const bool OpeningFighter = true; bool fighterBought;   // the one of the opening
     internal int Weak;   // the group at the poorest contested zone: ground units nobody asked for join it (AiGeneral.Even); 0 = A
     // short-range AA for the front: with missiles, guns only when there is nothing else (AiCard.GunAa)
     static List<AiCard> Missiles(List<AiCard> l) => l.Any(c => !c.GunAa) ? l.Where(c => !c.GunAa).ToList() : l;
@@ -189,6 +190,12 @@ internal sealed class AiBuy
         {
             var o = cards.Where(c => c.Asf && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "fighter to clear the skies"); }
         }
+        // after the opening one fighter for the whole team, at the front of the list, once an enemy plane was seen in the last minute (Osama 24 Dec 2026: "I like your 3 step plan for planes after the opener"). Until then a bot
+        // bought one only while it saw a plane over its side: 2 in all matches of the LLM's team
+        if (Plus && i.FighterNow && i.Age >= 60f)
+        {
+            var o = cards.Where(c => c.Asf && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "the team's fighter against enemy planes"); }
+        }
         // Against a mass of enemies (Osama 23 Dec 2026: "the AI never buys bombers, big artillery or helos to counter blobs of units or high priority targets"; in five matches 0 bombers and 4 big guns, with 600 or more
         // points of enemies at one zone most of the time: the general's list always came first). Lateralus's rules hold: no big gun for 5 min, no bomber for 3, never without SEAD cover
         if (Plus && i.BigTarget >= 300 && i.Age >= NoArtillery && i.BigGuns < (i.BigTarget >= 800 && i.Age >= 600f ? 2 : 1) && i.TeamGuns < 4 && i.Age - lastGun > 90f)
@@ -257,7 +264,7 @@ internal sealed class AiBuy
             if (role == AiRole.AA) kind = "air cover"; else if (role == AiRole.Arty) kind = "area";
             else if (role == AiRole.Heli && i.CoverHelis * 3 < i.Helis + 1 && o.Any(c => c.Cover)) kind = "air cover";
             // the LLM's team: a plane only for something it can go for at once (Osama 23 Dec 2026: "it can not loiter"): bombers above, SEAD with them, a fighter against enemy planes over our side
-            if (Plus && role == AiRole.Air) { o = i.EnemyPlanes == 0 || i.Covers > 0 ? new() : o.Where(c => c.Cover && !c.Strike && !c.Sead).ToList(); if (o.Count == 0) continue; }
+            if (Plus && role == AiRole.Air) continue;   // fighters: the team's one, above
             else if (role == AiRole.Air)
             {   // a fighter while there is under one per two bombers, or no bomber may be bought; SEAD when there is none; else a bomber
                 var s = Sead(i); if (i.Seads == 0 && s != null && s.Cost <= max && i.Age - lastSead > 150f) return Make(s, "SEAD plane");

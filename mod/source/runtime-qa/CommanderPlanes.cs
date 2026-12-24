@@ -4,7 +4,7 @@
 // health); SEAD planes circled for up to two minutes until the fuel was low. Every second, for each plane:
 //  - Bomber, CAS plane: one run at one target, worth 150 or more and without known short-range AA beside it; home once its rounds are away (missiles: 8 s after the last one, so it fires all it can on the way in), when there is no target, or after 75 s.
 //  - SEAD plane: 1,800 short of the target of a bomber, else 2,500 short of a known SAM; home with the bomber, or when neither is there.
-//  - Fighter: at an enemy plane seen on our side of the front; home when there is none. The one bought at the start sweeps to the front first. No plane is sent at a helicopter after the first 150 s (BotPlaneGuns.BeforeHeli refuses the attack too).
+//  - Fighter: one per bot at the start (AiBuy), then when an enemy plane is seen on our side; holds 3 km behind the front line and fires from there. No plane is sent at a helicopter after the first 150 s (BotPlaneGuns.BeforeHeli refuses the attack too).
 //  - Fighters do not run from enemy planes while they have missiles.
 //  - Any plane an enemy aims at, while its target is more than 1,200 away: home at once. Not for a long-range SAM while a SEAD plane with missiles is up, else no strike would ever arrive.
 //  - The afterburner is on all the way, out and home, until 25 % fuel.
@@ -23,7 +23,7 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     const float LeastDrop = 150f;   // points within one bombing run; a bomber is bought for 250 (AiBuy)
-    sealed class Sortie { public int First = -1, Rounds; public float FiredAt = -1f, IdleSince = -1f, OrderedAt = -99f, Start = -1f; public bool Swept, Heli; public Vector3 Aim; }
+    sealed class Sortie { public int First = -1, Rounds; public float FiredAt = -1f, IdleSince = -1f, OrderedAt = -99f, Start = -1f; public float SeenAt, BackAt = -99f; public bool Fights, Left; public Vector3 Aim; }
     static readonly Dictionary<int, Sortie> sorties = new(); static readonly Dictionary<int, (float at, int role, string by)> planeAimed = new(); static readonly Dictionary<string, Dictionary<long, Seen>> jets = new(); static int planeLogs;
     // the opening: a fighter may go for helicopters too, with missiles only ("during the opener, it can hunt for helos because AA isn't really set up, although the priority is enemy planes first", Osama 23 Dec 2026)
     const float HeliHunt = 150f; internal static bool Opener => bots.Count > 0 && bots[0].BattleAt >= 0f && Time.unscaledTime - bots[0].BattleAt < HeliHunt;
@@ -97,13 +97,19 @@ internal static partial class Commander
                 }
                 else
                 {
-                    var prey = Jets(b, now).OrderBy(x => Flat(x.At, p)).FirstOrDefault(); bool heli = prey == null && Opener; if (heli) prey = Helos(b).Where(x => now - x.T < 6f && Flat(x.At, b.Spawn) < Flat(b.Goal, b.Spawn) + 800f).OrderBy(x => Flat(x.At, p)).FirstOrDefault();
-                    if (prey == null && !s.Swept && now - b.BattleAt < HeliHunt)
-                    {   // the fighter of the opening: once to the front, 4,000 around it, and home when nobody is there
-                        if (Flat(b.Goal, p) < 600f) s.Swept = true; else if (now - s.OrderedAt > 8f) { s.OrderedAt = now; Fly(bus, tf, u, b.Goal, 0, 4000); if (s.Start < 0f) { s.Start = now; S(b, "fighter_sweep"); if (planeLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} sweeps to the front, {Flat(b.Goal, p):0} away"); } }
+                    // A fighter holds 1,500 (3 km) behind the front line, flying from side to side, and fires from there: it sees 7,250, its missiles reach 3,000-5,500. The engage radius is on only while an enemy plane is within
+                    // 4,000 (in the opening a helicopter too); a chase that takes it within 700 of the front line is broken off. So it never comes near the enemy's spawn or his SAMs. Home after 75 s without an enemy plane
+                    var axis = b.EnemySpawn - b.Spawn; axis.y = 0f; float len = Math.Max(1f, axis.magnitude); var dir = axis / len; var side = new Vector3(-dir.z, 0f, dir.x); float front = (b.FrontShare > 0f ? b.FrontShare : 0.25f) * len, hold = Mathf.Clamp(front - 1500f, 300f, 0.35f * len), line = Math.Max(hold + 400f, front - 700f), at = Vector3.Dot(p - b.Spawn, dir);
+                    if (s.Start < 0f) { s.Start = s.SeenAt = now; if (planeLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} holds {hold:0} from our spawn, {front - hold:0} behind the front line"); }
+                    var prey = jets.TryGetValue(b.Side, out var sky) ? sky.Values.Where(x => now - x.T < 4f).OrderBy(x => Flat(x.At, p)).FirstOrDefault() : null; if (prey != null) s.SeenAt = now; bool heli = prey == null && Opener; if (heli) prey = Helos(b).Where(x => now - x.T < 6f).OrderBy(x => Flat(x.At, p)).FirstOrDefault();
+                    var post = b.Spawn + dir * hold + side * (s.Left ? -700f : 700f); post.y = p.y; float far = prey == null ? 9999f : Flat(prey.At, p);
+                    if (at > line) { if (s.Fights || now - s.OrderedAt > 4f) { s.Fights = false; s.OrderedAt = now; s.BackAt = now; Fly(bus, tf, u, post, 0, 0); S(b, "fighter_turned_back"); if (planeLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} {front - at:0} from the front line: back behind it"); } }
+                    else if (far < 4000f && now - s.BackAt > 5f)
+                    {
+                        if (!s.Fights || now - s.OrderedAt > 6f) { if (!s.Fights && planeLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} engages an enemy {(heli ? "helicopter" : "plane")} {far:0} away"); s.Fights = true; s.OrderedAt = now; Fly(bus, tf, u, post, 0, 4000, Opener ? 4000 : 0); S(b, heli ? "fighter_heli" : "fighter_order"); }
                     }
-                    else if (prey == null) idle = "no enemy plane over our side";
-                    else if (now - s.OrderedAt > 5f) { s.OrderedAt = now; Fly(bus, tf, u, prey.At, 0, 4000, heli ? 1500 : 0); S(b, "fighter_order"); if (heli) S(b, "fighter_heli"); if (s.Start < 0f || s.Heli != heli) { if (s.Start < 0f) s.Start = now; s.Heli = heli; if (planeLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} goes for an enemy {(heli ? "helicopter" : "plane")} {Flat(prey.At, p):0} away"); } }
+                    else if (s.Fights || now - s.OrderedAt > 12f || Flat(p, post) < 300f) { if (Flat(p, post) < 300f) { s.Left = !s.Left; post = b.Spawn + dir * hold + side * (s.Left ? -700f : 700f); post.y = p.y; } s.Fights = false; s.OrderedAt = now; Fly(bus, tf, u, post, 0, 0); S(b, "fighter_holds"); }
+                    S(b, "fighter_seconds"); if (at > front) S(b, "fighter_past_front_seconds"); if (now - s.SeenAt > 75f) idle = "no enemy plane for 75 s";
                 }
                 if (planeAimed.TryGetValue(u, out var aim) && now - aim.at < 1.5f && (left > 1200f || !strike) && !(aim.role == AiUnit.LRSAM && bots.Any(o => o.TeamUid == b.TeamUid && o.Forces.Any(f => f.Kind == Role.Air && !f.Home && f.Units.Any(o.SeadPlanes.Contains)))) && !(sead && load.sead) && !(!strike && !sead && aim.role >= AiUnit.AssaultPlane)) { GoHome(bus, b, tf, u, $"{aim.by} aims at it", now); continue; }
                 // new planes get 6 s (a SEAD plane is up before or after its bomber), others 3 s: one picture of the enemy is 2 s old
