@@ -67,6 +67,23 @@ internal static partial class Commander
         }
         catch (Exception e) { hopOff = true; hops.Clear(); Log("cover to cover off, queued routes again: " + (e.InnerException ?? e)); }
     }
+    // Osama 23 Dec 2026: "infantry should never be hanging out in the open, there is a massive cover bonus between buildings vs open, infantry should either be in cover or moving to cover". Every second: a squad
+    // on foot that has stood for 3 s outside a building and forest goes to the nearest building within 320, else the nearest forest (g28: 27 % of the time standing was outside)
+    static readonly Dictionary<int, (Vector3 at, float since, float sent)> stillAt = new(); static int shelterLogs;
+    static void Shelter(EcsEventBus bus, Bot b, float now)
+    {
+        if (!b.Group.Plus || coverBroken) return; int sent = 0; HashSet<long> taken = null;
+        foreach (var u in b.Infantry.ToList())
+        {
+            if (!b.Units.ContainsKey(u) || Aboard(u) || garrisoned.Contains(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Watch.ContainsKey(u) || (onWay.TryGetValue(u, out var way) && way.ride && now < way.until)) { stillAt.Remove(u); continue; }
+            var p = PosOf(u); if (p == Vector3.zero) continue; if (!stillAt.TryGetValue(u, out var s)) s = (p, now, -99f); if (Flat(p, s.at) > 4f) s = (p, now, s.sent); stillAt[u] = s; if (now - s.since < 3f || now - s.sent < 15f || sent >= 3 || Terrain(p) == 2) continue;
+            if (taken == null) { taken = new(); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); } stillAt[u] = (s.at, s.since, now); if (!FindCover(p, 320f, taken, out var spot, out string kind)) { S(b, "no_cover_near"); continue; }
+            sent++; taken.Add(Cell(spot)); hops.Remove(u); b.Cover[u] = (b.Cover.TryGetValue(u, out var cv) ? cv.zone : -1, spot);
+            bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
+                AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
+            S(b, "out_of_the_open"); if (shelterLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} stood in the open, goes to {kind} {Flat(p, spot):0} away");
+        }
+    }
     static void Leg(EcsEventBus bus, Bot b, int u, Hop h, Vector3 p, float enemy, float now)
     {
         bool near = enemy < HopNear; float left = Flat(p, h.End); var to = h.End; int kind = h.EndIn ? 3 : 0; h.Last = true;

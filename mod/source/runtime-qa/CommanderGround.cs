@@ -125,7 +125,7 @@ internal static partial class Commander
         var zone = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone); if (zone == null) return;
         var goal = zone.transform.position; var muster = new Vector3(g.MusterX, goal.y, g.MusterZ); if (g.Part == 0) { b.Goal = goal; foreach (var f in line) f.Zone = g.Zone; }
         if ((before != g.Zone || (was != g.State && (g.State.StartsWith("wave") || g.State.StartsWith("falls")))) && groupLogs++ < 400) Log($"bot {b.Uid} group{(g.Part == 0 ? "" : " " + g.Id)} t={now - b.BattleAt:0}: zone {zone.Data.HUDText} ({g.Why}): {g.State}; {units.Count} units worth {g.Value:0}, muster {Flat(muster, goal):0} short of it");
-        if (orders.Count == 0 && empties.Count == 0) return;
+        if (orders.Count == 0 && empties.Count == 0 && !g.Plus) return;   // Plus: the squads that creep forward
 
         // muster / fall back: quiet moves; assault: tanks and IFVs first, loaded transports 10 s later behind them, squads on foot through cover
         var kinds = orders.GroupBy(o => o.Kind).ToDictionary(k => k.Key, k => k.Select(o => o.Unit).ToList()); var none = new List<int>();
@@ -134,7 +134,16 @@ internal static partial class Commander
         var ms = Of(OpsKind.Muster); var camp = g.Camp < 0 ? null : zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Camp);
         foreach (var p in orders.Where(o => o.Kind == OpsKind.Post).GroupBy(o => o.Zone)) { var pz = zones.First(z => z != null && z.Data != null && z.Data.UID == p.Key); var l = p.Select(o => o.Unit).ToList(); HoldLine(bus, b, l, pz, riders, now); S(b, "left_on_zone", l.Count); if (postLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {l.Count} unit(s) ({string.Join(", ", l.Select(u => b.Units[u]))}) stay on {pz.Data.HUDText}, the group goes for {zone.Data.HUDText}"); }
         var places = orders.Where(o => o.Kind == OpsKind.Muster).ToDictionary(o => o.Unit, o => new Vector3(o.X, goal.y, o.Z));   // Plus: a place for each unit (AiOps.Place); else all the same
-        foreach (var u in ms.Where(b.Infantry.Contains))
+        // Osama 23 Dec 2026: "Infantry should be creeping up cover to cover to help scout and tanks and ifvs should be supporting from a range". While the group gathers for a zone that is not ours, its two squads
+        // nearest to it go from cover to cover to 450 short of it, not within 350 of a known enemy, and look
+        var creep = new HashSet<int>();
+        if (g.Plus && camp == null && !(zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid) && g.Command?.Stance is not ("retreat" or "gather"))
+            foreach (var u in units.Where(u => !g.Wave.Contains(u.Id) && b.Infantry.Contains(u.Id) && b.Units[u.Id] == Role.Inf && Flat(at[u.Id], muster) < 1000f && !(onWay.TryGetValue(u.Id, out var w) && now < w.until)).Select(u => u.Id).OrderBy(u => Flat(at[u], goal)).Take(2))
+            {
+                creep.Add(u); var back = muster - goal; back.y = 0f; float len = back.magnitude; back = back.normalized; var to = goal + back * Math.Min(450f, 0.6f * len) + new Vector3(-back.z, 0f, back.x) * (creep.Count == 1 ? 120f : -120f); var es = Known2(b).Where(e => now - e.T < 60f).ToList();
+                for (int k = 0; k < 8 && es.Any(e => Flat(e.At, to) < 350f); k++) to += back * 80f; if (Flat(to, goal) > len) continue; if (!b.Cover.TryGetValue(u, out var cv) || cv.zone != -1300 - g.Zone) S(b, "creep_forward"); CoverRoute(bus, b, u, -1300 - g.Zone, to, now); Note(b, u, "Creep");
+            }
+        foreach (var u in ms.Where(u => b.Infantry.Contains(u) && !creep.Contains(u)))
         {
             if (onWay.TryGetValue(u, out var way) && now < way.until) { if (!way.ride && Flat(at[u], muster) > 300f) { CoverRoute(bus, b, u, -200 - g.Zone, places[u], now); continue; } if (way.ride) continue; }
             if (Reboard(bus, b, u, at, muster, now)) continue;
@@ -163,7 +172,7 @@ internal static partial class Commander
             {
                 float off = (n % 2 == 0 ? 1 : -1) * ((n + 1) / 2) * (g.Plus ? 100f : 70f); n++;
                 if (riders.TryGetValue(u, out var rs)) { Ride(bus, b, new List<int> { u }, face + dir * 560f + side * off, 120f, rs); continue; }
-                if (b.Infantry.Contains(u)) { if (b.Units[u] == Role.AT && AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) >= 450f) AtCover(bus, b, u, face); else CoverRoute(bus, b, u, -400 - g.Zone, face + dir * 420f + side * off, now); continue; }
+                if (b.Infantry.Contains(u)) { if (b.Units[u] == Role.AT && AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) >= 450f) AtCover(bus, b, u, face); else CoverRoute(bus, b, u, -400 - g.Zone, face + dir * (g.Plus ? 300f : 420f) + side * off, now); continue; }
                 float r = Mathf.Clamp(0.8f * AiFacts.GroundRange(unitIdOf.GetValueOrDefault(u)), 350f, 640f); var q = face + dir * r + side * off;
                 Drive(bus, new List<int> { u }, riders, FindCover(q, 90f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3 ? s : q, 12f, -9126);
             }
@@ -180,7 +189,9 @@ internal static partial class Commander
             // within 700): with enemy squads known at the zone the tanks fire from 80 % of their range, in cover, and the squads go in first. The tanks follow
             // when a squad of ours is at the zone, or the enemy squads are gone, or the wave has no squad and has fired for 60 s.
             bool squadsThere = Known2(b).Any(e => e.Type == 2 && now - e.T < 60f && Flat(e.At, goal) < 500f), ourSquads = g.Wave.Any(u => b.Infantry.Contains(u)), first = g.Wave.Any(u => b.Infantry.Contains(u) && !Aboard(u) && Flat(PosOf(u), goal) < 250f);
-            if (g.Plus && fight.Count > 0 && squadsThere && !first && (ourSquads || now - g.LaunchedAt < 90f))
+            // Since 23 Dec evening at every zone the enemy holds or is known at ("tanks and ifvs should be supporting from a range"): 150 s at most while squads are on their way
+            bool held = zone.CapturedBy != null && zone.CapturedBy.UID != b.TeamUid || AiOps.EnemyAt(Known(b, now), goal.x, goal.z, 700f) > 0f;
+            if (g.Plus && fight.Count > 0 && !first && (squadsThere && !ourSquads ? now - g.LaunchedAt < 90f : ourSquads && (squadsThere || held && now - g.LaunchedAt < 150f)))
             {
                 var face = Facing(b, goal, now); if (Flat(face, goal) > 700f) face = goal; var dir = muster - face; dir.y = 0f; dir = dir.normalized; var side = new Vector3(-dir.z, 0f, dir.x); int n = 0;
                 foreach (var u in fight)

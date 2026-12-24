@@ -24,7 +24,7 @@ internal sealed class AiBuy
     // what the bot has and knows now. Age: seconds of battle (deployment not counted). Value: points alive per role. Enemies: enemy ground groups it knows.
     internal struct In
     {
-        public float Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, FrontAas, AaHelis, BigTarget, TeamStrikes, TeamGuns, TeamGunships, BigGuns, Gunships, Strikes, Seads, Covers, Helis, CoverHelis, Fighting, Rear, Enemies, ArmourGroups; public bool EnemyArtillery, NoPlanes;   // NoPlanes: the bot lost planes a short while ago
+        public float Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, FrontAas, AaHelis, BigTarget, DropTarget, EnemyPlanes, TeamStrikes, TeamGuns, TeamGunships, BigGuns, Gunships, Strikes, Seads, Covers, Helis, CoverHelis, Fighting, Rear, Enemies, ArmourGroups; public bool EnemyArtillery, NoPlanes;   // NoPlanes: the bot lost planes a short while ago
     }
     internal sealed class Buy { public AiCard Card; public AiUnit Ride; public int RidePrice; public (int mod, int opt) RideItem; public bool RideArmed; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; public int For, Got = 1; public Request Req; }   // Got: how many of the request it brings
     // what the general asked for (Osama 23 Dec 2026: "he can request units to buy given the situation"). For: the group of the bot it joins. After the long-range SAM, the AA helicopter and the scouts; the
@@ -157,10 +157,10 @@ internal sealed class AiBuy
         {
             var o = cards.Where(c => c.R == AiRole.Arty && !c.Mortar && Can(c) && AiFacts.GroundRange(c.UnitId) >= 900f).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 100)), $"artillery against an enemy mass worth {i.BigTarget}"); }
         }
-        if (Plus && i.BigTarget >= 400 && i.Age >= NoBombers && i.Strikes == 0 && i.TeamStrikes < 2 && i.Age - lastStrike > 100f)
+        if (Plus && i.DropTarget >= 250 && i.Age >= NoBombers && i.Strikes == 0 && i.TeamStrikes < 2 && i.Age - lastStrike > 100f)
         {
             var s = Sead(i); int cover = i.Seads > 0 ? 0 : s?.Cost ?? 9999; var st = s == null ? new List<AiCard>() : cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && Allowed(c, i) && c.Cost + cover <= max).ToList();
-            var fit = st.Where(c => c.Profile == (Armoured(i) ? "anti-armour" : "area")).ToList(); if (fit.Count > 0) st = fit; if (st.Count > 0) { int cheap = st.Min(c => c.Cost); return Make(Pick(st.Where(c => c.Cost <= cheap + 40)), $"bomber against an enemy mass worth {i.BigTarget}"); }
+            var fit = st.Where(c => c.Profile == (Armoured(i) ? "anti-armour" : "area")).ToList(); if (fit.Count > 0) st = fit; if (st.Count > 0) { int cheap = st.Min(c => c.Cost); return Make(Pick(st.Where(c => c.Cost <= cheap + 40)), $"bomber against {i.DropTarget} points close together"); }
         }
         if (Plus && i.BigTarget >= 300 && Armoured(i) && i.Age >= 120f && i.Gunships == 0 && i.TeamGunships < 2 && i.Age - lastGunship > 150f)
         {
@@ -204,14 +204,14 @@ internal sealed class AiBuy
             }
         }
         // enemy artillery seen and no plane up: a bomber with its SEAD cover (vanilla's counter-battery air group), under the bomber rules
-        if (i.EnemyArtillery && i.Strikes == 0)
+        if (!Plus && i.EnemyArtillery && i.Strikes == 0)
         {
             var s = Sead(i); var cb = s == null ? null : cards.Where(c => c.Strike && !c.Sead && Allowed(c, i) && c.Cost + s.Cost <= max).OrderBy(c => c.Cost).FirstOrDefault();
             if (cb != null) return Make(cb, "counter-battery plane");
         }
         // a strike: a known enemy ground group worth 300 or more and no bomber up, at most one every 100 s. The mix alone never bought one: the first plane is
         // SEAD, the second a fighter, and that is the whole air share (0 bombers in the first two tracked matches, 22 Dec)
-        if (i.BigTarget >= 300 && i.Strikes == 0 && i.Age >= NoBombers && i.Age - lastStrike > 100f)
+        if (!Plus && i.BigTarget >= 300 && i.Strikes == 0 && i.Age >= NoBombers && i.Age - lastStrike > 100f)
         {
             var s = Sead(i); int cover = i.Seads > 0 ? 0 : s?.Cost ?? 9999;
             var st = s == null ? new List<AiCard>() : cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && Allowed(c, i) && c.Cost + cover <= max).ToList();
@@ -229,7 +229,9 @@ internal sealed class AiBuy
             string kind = Armoured(i) ? "anti-armour" : "area";
             if (role == AiRole.AA) kind = "air cover"; else if (role == AiRole.Arty) kind = "area";
             else if (role == AiRole.Heli && i.CoverHelis * 3 < i.Helis + 1 && o.Any(c => c.Cover)) kind = "air cover";
-            if (role == AiRole.Air)
+            // the LLM's team: a plane only for something it can go for at once (Osama 23 Dec 2026: "it can not loiter"): bombers above, SEAD with them, a fighter against enemy planes over our side
+            if (Plus && role == AiRole.Air) { o = i.EnemyPlanes == 0 || i.Covers > 0 ? new() : o.Where(c => c.Cover && !c.Strike && !c.Sead).ToList(); if (o.Count == 0) continue; }
+            else if (role == AiRole.Air)
             {   // a fighter while there is under one per two bombers, or no bomber may be bought; SEAD when there is none; else a bomber
                 var s = Sead(i); if (i.Seads == 0 && s != null && s.Cost <= max && i.Age - lastSead > 150f) return Make(s, "SEAD plane");
                 var fighters = o.Where(c => c.Cover && !c.Strike).ToList(); var bombers = o.Where(c => c.Strike && !c.Sead && s != null && c.Cost + s.Cost <= max).ToList();

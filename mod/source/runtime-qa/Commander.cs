@@ -112,7 +112,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); helos.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); stillAt.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -146,7 +146,7 @@ internal static partial class Commander
                     if (now >= b.NextBuy) { b.NextBuy = now + (b.Group.Plus && now - b.BattleAt < 10f ? 0.25f : BuyEvery); Census(bus, b); Buy(bus, b); }   // the general's opening list at once (Osama 23 Dec 2026: "it didn't buy a full opener"; one every 3 s took 33 s)
                     if (now >= b.NextOrder || (b.Group.Plus && now - b.BattleAt < 20f && now >= b.NextOrder - OrderEvery + 1.5f)) { b.NextOrder = now + OrderEvery; Census(bus, b); Orders(bus, b, zones); }
                     if (now >= b.NextReport) { b.NextReport = now + 60f; Report(bus, b, zones); }
-                    if (now >= b.NextUnloadCheck) { b.NextUnloadCheck = now + 1f; ReadState(); if (b.DropAt.Count > 0) Unloads(bus, b, now); Engaged(bus, b, now); Hops(bus, b, now); Save(bus, b, now); PlanesHome(bus, b, now); Panic(bus, b, now); KeepRadars(bus, b); Observe(bus, b, now); if (now >= b.NextRetreat) { b.NextRetreat = now + 2f; Retreats(bus, b, now, zones); } }   // every second: unload, squads under fire to cover, radar keeper
+                    if (now >= b.NextUnloadCheck) { b.NextUnloadCheck = now + 1f; ReadState(); if (b.DropAt.Count > 0) Unloads(bus, b, now); Engaged(bus, b, now); Hops(bus, b, now); Shelter(bus, b, now); Save(bus, b, now); PlanesHome(bus, b, now); Planes(bus, b, now); Panic(bus, b, now); KeepRadars(bus, b); Observe(bus, b, now); if (now >= b.NextRetreat) { b.NextRetreat = now + 2f; Retreats(bus, b, now, zones); } }   // every second: unload, squads under fire to cover, radar keeper
                 }
                 catch (Exception e) { Err($"bot {b.Uid}", e); }
             }
@@ -465,19 +465,19 @@ internal static partial class Commander
             for (int i = 0; i < n; i++)
             {
                 var e = list[i]; if (!e.IsAlive) continue; long k = System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e);
-                var u = Info(e, k); if (u.cost <= 0 || u.type is not (2 or 4 or 8) || u.side == "") continue; if (u.type != 8) ground++;
+                var u = Info(e, k); if (u.cost <= 0 || u.type is not (2 or 4 or 8 or 16) || u.side == "") continue; if (u.type < 8) ground++;
                 if (!e.Has<Il2CppBrokenArrow.Client.Ecs.FogOfWar.Components.FogOfWarComponent>()) continue;
                 var to = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.FogOfWar.Components.FogOfWarComponent>(e).VisibleTo; if (to == null || to.Count == 0) continue;
                 string by = ""; foreach (var o in to) { var oe = o; if (!oe.IsAlive) continue; var oi = Info(oe, System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref oe)); if (oi.side != "" && oi.side != u.side) { by = oi.side; break; } }
                 if (by == "") continue;
-                if (u.type == 8) { if (!helos.TryGetValue(by, out var hd)) helos[by] = hd = new(); hd[k] = new Seen { At = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"), T = now, Cost = u.cost, Role = u.role, Type = 8 }; continue; }   // helicopters apart: only the LLM's team reads them
+                if (u.type >= 8) { var sky = u.type == 8 ? helos : jets; if (!sky.TryGetValue(by, out var hd)) sky[by] = hd = new(); hd[k] = new Seen { At = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"), T = now, Cost = u.cost, Role = u.role, Type = u.type }; continue; }   // helicopters and planes apart: only the LLM's team reads them
                 spotted++;
                 if (!seen.TryGetValue(by, out var d)) seen[by] = d = new();
                 var pos = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"); var vel = d.TryGetValue(k, out var was) && now - was.T is > 0.5f and < 7f ? (pos - was.At) / (now - was.T) * 0.6f + was.Vel * 0.4f : Vector3.zero;
                 d[k] = new Seen { At = pos, Vel = vel, T = now, Cost = u.cost, Role = u.role, Uid = uidByEnt.GetValueOrDefault(k), Type = u.type };
             }
             var alive = new HashSet<long>(); for (int i = 0; i < n; i++) { var e = list[i]; if (e.IsAlive) alive.Add(System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e)); }
-            foreach (var hd in helos.Values) foreach (var k in hd.Where(x => now - x.Value.T > 20f || !alive.Contains(x.Key)).Select(x => x.Key).ToList()) hd.Remove(k);
+            foreach (var hd in helos.Values.Concat(jets.Values)) foreach (var k in hd.Where(x => now - x.Value.T > 20f || !alive.Contains(x.Key)).Select(x => x.Key).ToList()) hd.Remove(k);
             foreach (var (side, d) in seen)
             {
                 foreach (var k in d.Where(x => now - x.Value.T > 75f || !alive.Contains(x.Key)).Select(x => x.Key).ToList()) d.Remove(k);
@@ -612,7 +612,8 @@ internal static partial class Commander
                 try
                 {
                     var carrierKey = new Dictionary<long, int>(); var loaded = new HashSet<int>(aboard.Values); var cars = new HashSet<int>(); foreach (var bb in bots) foreach (var (u, r) in bb.Units) if (!bb.Infantry.Contains(u) && r is not (Role.Air or Role.Heli or Role.AirAssault or Role.Other)) cars.Add(u);
-                    foreach (var kv in uidOf) if (loaded.Contains(kv.Value) || footInf.Contains(kv.Value) || cars.Contains(kv.Value)) carrierKey[kv.Key] = kv.Value;
+                    var plusPlanes = new HashSet<int>(); foreach (var bb in bots) if (bb.Group.Plus) foreach (var (u, r) in bb.Units) if (r == Role.Air) plusPlanes.Add(u);
+                    foreach (var kv in uidOf) if (loaded.Contains(kv.Value) || footInf.Contains(kv.Value) || cars.Contains(kv.Value) || plusPlanes.Contains(kv.Value)) carrierKey[kv.Key] = kv.Value;
                     var wl = weaponSet._entities; int wn = Math.Min(weaponSet.Count, wl?.Length ?? 0);
                     for (int i = 0; i < wn && carrierKey.Count > 0; i++)
                     {
@@ -628,11 +629,12 @@ internal static partial class Commander
                         // so the shooter unit must be within its selected round's ground range (table units = world units) of the target
                         if (am == null || wc == null) continue;
                         var su = wc.GetUnitEntity(); if (!su.IsAlive || !su.Has<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent>() || !entOf.TryGetValue(tk, out var te)) continue;
-                        float range = am.GroundRange > 0f ? am.GroundRange : Math.Max(am.LowAltRange, am.HighAltRange);
+                        float range = plusPlanes.Contains(tu) ? Math.Max(am.LowAltRange, am.HighAltRange) : am.GroundRange > 0f ? am.GroundRange : Math.Max(am.LowAltRange, am.HighAltRange);
                         var from = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(su, "Position");
                         float dist = Vector3.Distance(from,
                             NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(te, "Position"));
                         if (range <= 0f || dist > range) { if (outOfRangeLogs++ < 6) Log($"aim ignored: {am.Name} aiming at {tu} from {dist:0}, its range is {range:0}"); continue; }
+                        if (plusPlanes.Contains(tu)) { planeAimed[tu] = (now, (int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Role ?? 0), $"{am.Name} at {dist:0} of {range:0}"); continue; }
                         if (cars.Contains(tu)) { if ((int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Type ?? 0) is not (8 or 16)) Danger(tu, am, from, dist, range); if (!loaded.Contains(tu)) continue; }
                         if (!aimedAt.ContainsKey(tu)) aimedAt[tu] = $"{am.Name} at {dist:0} of {range:0}";
                     }
@@ -900,7 +902,7 @@ internal static partial class Commander
             int guns = o.Units.Count(k => k.Value == Role.Arty && AiFacts.GroundRange(unitIdOf.GetValueOrDefault(k.Key)) >= 900f), ships = o.Units.Count(k => k.Value == Role.Heli && !o.Scouts.ContainsKey(k.Key) && !o.AaHelis.Contains(k.Key));
             i.TeamGuns += guns; i.TeamGunships += ships; i.TeamStrikes += o.StrikePlanes.Count; if (o == b) { i.BigGuns = guns; i.Gunships = ships; }
         }
-        if (b.Group.Plus) i.BigTarget = Math.Max(i.BigTarget, BigMass(b, now));
+        if (b.Group.Plus) { i.BigTarget = Math.Max(i.BigTarget, BigMass(b, now)); i.DropTarget = BestDrop(b, now); i.EnemyPlanes = Jets(b, now).Count; }
         var buy = b.Plan.Decide(i); if (buy != null) Spawn(bus, b, buy, i.Age);
         else if (i.Money > 700f && now - b.IdleLog > 60f) { b.IdleLog = now; Log($"bot {b.Uid}: {i.Money:0} points, saving for {(b.Plan.Next == null ? "nothing (no card it may buy)" : $"{b.Plan.Next.Card.U.Name} ({b.Plan.Next.Cost})")}"); }
     }
@@ -1376,7 +1378,7 @@ internal static partial class Commander
         bool wet = CrossesWater(p, goal); if (wet) n = 0;
         for (int i = 1; i <= n; i++) { var q = Vector3.Lerp(p, goal, i / (float)(n + 1)); points.Add(FindCover(q, 70f, taken, out var c1, out _, true) ? c1 : q); }
         bool tall = b.Units.TryGetValue(u, out var role) && role is Role.AT or Role.Recon;   // infantry ATGM / recon: tall buildings
-        var end = FindCover(goal, 200f, taken, out var c2, out string kind, true, tall: tall) ? c2 : goal; points.Add(end);
+        var end = FindCover(goal, b.Group.Plus ? 320f : 200f, taken, out var c2, out string kind, !b.Group.Plus, tall: tall) ? c2 : goal; points.Add(end);
         // into the building (Lateralus 19 Dec: "I don't think the AI is able to put infantry in buildings"): the vanilla Skirmish infantry move
         // ends with AtDestination UnloadAndEnterRandomBuildings; the game's move system then runs its enter-building stage
         // (MoveComplexSystem.EnterBuildingStage -> BuildingService.TryAddEnterBuildingCommand). A route that ends on a building cell asks for
@@ -1841,10 +1843,11 @@ internal static partial class Commander
             if (!lowFuel && !spent && !hurt) continue; tf.Hurt = hurt && !lowFuel && !spent;
             why = tf.Hurt ? $"{php / b.MaxHp.GetValueOrDefault(pu0):P0} health and no attack order" : lowFuel ? fuelWhy : tf.Units.Any(b.GunPlanes.Contains) ? "all ammo used" : "bombs and missiles used";
             tf.Home = true; tf.Stage = 0; tf.OrderedAt = now;
-            Afterburner(bus, tf, false);   // home on normal thrust (Lateralus 19 Dec: "they doesn't turn afterburner off when its low on fuel")
+            if (!b.Group.Plus) Afterburner(bus, tf, false);   // home on normal thrust (Lateralus 19 Dec: "they doesn't turn afterburner off when its low on fuel")
             bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = ids, GroupName = "", BackToBase = true, Blocking = false, Queue = false });
             S(b, "plane_sold_spent"); if (saleLogs++ < 20) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] back to base and sold ({why})");
         }
+        if (b.Group.Plus) return;   // the LLM's team: CommanderPlanes.cs
         Bombing(bus, b, front, now);
         // planes: the vanilla Skirmish patrol (Kadaga_Skirmish A5AirBigBomb) over the defended zone (DefendSpot), 3,000 m aggressive radius
         // (was the front, 8,000 m) and afterburner; the engine's AirCombatSystem picks and attacks targets. Re-issued every 90 s.
@@ -1903,7 +1906,6 @@ internal static partial class Commander
     static bool HasBombs(int u) { if (entByUid.TryGetValue(u, out var e) && e.IsAlive) { try { return BotPlaneGuns.HasBombs(e); } catch { } } return true; }
     static void Bombing(EcsEventBus bus, Bot b, Vector3 defend, float now)
     {
-        if (b.Group.Plus) { Bombs(bus, b, now); return; }
         var groups = Groups(b); if (groups.Count == 0) return;
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home && f.Units.Count > 0 && now - f.BombAt >= 60f && !f.Units.Any(InFuelRed)))
         {
@@ -1978,6 +1980,10 @@ internal static partial class Commander
             tf.LastFuel = fuel; tf.LastFuelAt = now; tf.LastPos = p; tf.LastPosAt = now;
         }
         else if (tf.LastFuel < 0f) { tf.LastFuel = fuel; tf.LastFuelAt = now; tf.LastPos = p; tf.LastPosAt = now; }
+        if (b.Group.Plus)
+        {   // the LLM's team: the afterburner stays on (CommanderPlanes.Burners); home with what a flight without it needs, 180 a second at 0.8 % of the tank, a third more and 10 %
+            float way = p == Vector3.zero || b.PlaneSpawns.Count == 0 ? 0f : b.PlaneSpawns.Min(s => Flat(s.pos, p)); if (fuel > 0.1f + 0.0107f * way / 180f) return false; why = $"fuel {fuel:P0}, {way:0} from its plane spawn"; return true;
+        }
         if (fuel <= 0.6f && !tf.AbOff) { tf.AbOff = true; Afterburner(bus, tf, false); if (fuelRuleLogs++ < 12) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] fuel {fuel:P0}: afterburner off"); }
         var home = b.PlaneSpawns.Count > 0 ? b.PlaneSpawns.OrderBy(s => Vector3.Distance(s.pos, p)).First().pos : b.Spawn;
         float dist = p == Vector3.zero ? 0f : Vector3.Distance(new Vector3(p.x, 0, p.z), new Vector3(home.x, 0, home.z));
@@ -2008,7 +2014,7 @@ internal static partial class Commander
             DetectedFireSpot fresh = null; foreach (var s in l) if (s != null && s.TimeSinceLastShot < 15f && (fresh == null || s.TimeSinceLastShot < fresh.TimeSinceLastShot)) fresh = s;
             if (fresh == null) return;
             if (!b.SawEnemyArty) { b.SawEnemyArty = true; Log($"bot {b.Uid} ({b.Side}): enemy artillery spotted at {fresh.Position} ({fresh.ShotType})"); }
-            if (now - b.LastCounterBattery < 60f) return;
+            if (now - b.LastCounterBattery < 60f || b.Group.Plus) return;
             // only planes that may attack ground targets (Striker), and only those planes of the group: a fighter or a SEAD escort stays on patrol
             var tf = b.Forces.FirstOrDefault(f => f.Kind == Role.Air && !f.Home && f.Units.Any(Striker)); if (tf == null) return;
             var who = tf.Units.Where(Striker).ToList();

@@ -44,7 +44,7 @@ internal static class BotPlaneGuns
     // its AmmunitionBoxComponent; guns have no seeker). The answer holds for that target until the plane changes target, so an attack that
     // has started is never broken off. A plane with no missiles left keeps flying its patrol; the return rule sells it once its bombs and
     // missiles are used.
-    static readonly Dictionary<long, bool> botPlane = new(); static readonly Dictionary<long, (long target, bool allow)> attack = new(); static int airLogs;
+    static readonly Dictionary<long, bool> botPlane = new(), plusPlane = new(); static readonly Dictionary<long, (long target, bool allow)> attack = new(); static int airLogs;
     public static bool BeforeAir(Entity planeEntity, Entity targetEntity)
     {
         if (off || !Commander.Active) return true;
@@ -84,7 +84,7 @@ internal static class BotPlaneGuns
         try
         {
             var w = Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext;
-            if (w != null && w.Pointer != world) { world = w.Pointer; skip.Clear(); botPlane.Clear(); attack.Clear(); heliAttack.Clear(); }
+            if (w != null && w.Pointer != world) { world = w.Pointer; skip.Clear(); botPlane.Clear(); attack.Clear(); heliAttack.Clear(); plusPlane.Clear(); }
             long key = System.Runtime.CompilerServices.Unsafe.As<Entity, long>(ref planeEntity), tkey = System.Runtime.CompilerServices.Unsafe.As<Entity, long>(ref targetEntity);
             if (!botPlane.TryGetValue(key, out bool bot))
             {
@@ -97,6 +97,9 @@ internal static class BotPlaneGuns
                 botPlane[key] = bot;
             }
             if (!bot) return true;
+            // the LLM's team: never (Osama 23 Dec 2026: "diving for helos using planes is never a good idea")
+            if (!plusPlane.TryGetValue(key, out bool plus)) plusPlane[key] = plus = Commander.PlusBot(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(planeEntity).Owner?.TryCast<Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo>()?.UID ?? -1);
+            if (plus) { heliSkipped++; return false; }
             float now = UnityEngine.Time.unscaledTime;
             if (now >= heliTotalsAt) { heliTotalsAt = now + 120f; if (heliSkipped > 0) MelonLogger.Msg($"FA_BOT_PLANE_GUNS totals: helicopter attack frames of bot planes skipped (no anti-helicopter missile aboard) {heliSkipped}"); }
             if (heliAttack.TryGetValue(key, out var a) && a.target == tkey && now < a.until) { if (!a.allow) heliSkipped++; return a.allow; }
@@ -195,7 +198,8 @@ internal static class BotPlaneGuns
     // round, no seeker, not laser guided); bombs = any bomb (LowDragBomb 400 / HighDragBomb 410); missile = a guided round for ground targets
     // that is not anti-radar (seeker 200) and not a bomb; directRange = the longest ground range of the direct-fire rounds left (guns and
     // rockets). An unreadable ammo box gives known = false (unknown: do not block).
-    internal struct Load { public bool known, rockets, bombs, missile, guidedBombs; public int bombCount; public float directRange; }
+    internal struct Load { public bool known, rockets, bombs, missile, guidedBombs; public bool sead; public int bombCount, rounds; public float directRange;   // rounds: all for ground targets, guns too; sead: an anti-radar missile
+    }
     internal static Load Read(Entity plane)
     {
         var l = new Load();
@@ -207,7 +211,7 @@ internal static class BotPlaneGuns
         {
             var c = kv.Value; var info = c?.AmmunitionInfo; if (info == null) continue;
             if (((int)info.TargetType & (1 | 2 | 4 | 32)) == 0 || (!unlimited && c.AmmoQuantity.Value <= 0)) continue;
-            int traj = (int)info.TrajectoryType; bool gun = AiFacts.GunRound(info.Id);
+            if (!unlimited) l.rounds += c.AmmoQuantity.Value; if ((int)info.Seeker == 200) l.sead = true; int traj = (int)info.TrajectoryType; bool gun = AiFacts.GunRound(info.Id);
             if (traj == 10) { l.directRange = Math.Max(l.directRange, info.GroundRange); if (!gun && (int)info.Seeker == 0 && !info.LaserGuided) l.rockets = true; }   // 10 = DirectShot
             else if (traj == 400 || traj == 410) { l.bombs = true; l.bombCount += unlimited ? 1 : c.AmmoQuantity.Value; if (info.LaserGuided || (int)info.Seeker > 0) l.guidedBombs = true; }   // guided: laser-guided / seeker (GBU, KAB)
             else if ((int)info.Seeker != 200) l.missile = true;
