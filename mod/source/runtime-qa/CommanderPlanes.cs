@@ -3,7 +3,7 @@
 // get the full value back nearly", "diving for helos using planes is never a good idea"). Match g30: a 355 point F-16 flew at 115 points; two bombers turned round only after the missile had hit (40 and 15 %
 // health); SEAD planes circled for up to two minutes until the fuel was low. Every second, for each plane:
 //  - Bomber, CAS plane: one run at one target, worth 150 or more and without known short-range AA beside it; behind a SEAD plane only; home once its rounds are away (missiles: 4 s after the last one), when there is no target, or after 75 s.
-//  - SEAD plane: 1,800 short of the target of a bomber, else 2,500 short of a known SAM; home with the bomber, or when neither is there.
+//  - SEAD plane: escorts a strike, else 2,500 short of a known SAM; never past our front line or the middle of the map; home with the strike, or when neither is there.
 //  - Fighter: one per bot at the start (AiBuy), then when an enemy plane is seen on our side; holds 3 km behind the front line and fires from there. No plane is sent at a helicopter after the first 150 s (BotPlaneGuns.BeforeHeli refuses the attack too).
 //  - Fighters do not run from enemy planes while they have missiles.
 //  - Any plane an enemy aims at, while its target is more than 1,200 away: home at once. Not for a long-range SAM while a SEAD plane with missiles is up, else no strike would ever arrive.
@@ -23,7 +23,7 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     const float LeastDrop = 150f;   // points within one bombing run; a bomber is bought for 250 (AiBuy)
-    sealed class Sortie { public int First = -1, Rounds; public float FiredAt = -1f, IdleSince = -1f, OrderedAt = -99f, Start = -1f; public float SeenAt, BackAt = -99f; public float WaitAt = -1f; public bool Fights, Left, Strike, Go; public Vector3 Aim; }
+    sealed class Sortie { public int First = -1, Rounds; public float FiredAt = -1f, IdleSince = -1f, OrderedAt = -99f, Start = -1f; public float SeenAt, BackAt = -99f; public float WaitAt = -1f; public bool Fights, Left, Strike, Go, AtPost; public Vector3 Aim; }
     static readonly Dictionary<int, Sortie> sorties = new(); static readonly Dictionary<int, (float at, int role, string by)> planeAimed = new(); static readonly Dictionary<string, Dictionary<long, Seen>> jets = new(); static int planeLogs;
     // the opening: a fighter may go for helicopters too, with missiles only ("during the opener, it can hunt for helos because AA isn't really set up, although the priority is enemy planes first", Osama 23 Dec 2026)
     const float HeliHunt = 150f; internal static bool Opener => bots.Count > 0 && bots[0].BattleAt >= 0f && Time.unscaledTime - bots[0].BattleAt < HeliHunt;
@@ -76,11 +76,11 @@ internal static partial class Commander
                 // plane with missiles flew in alone
                 if (strike && s.FiredAt < 0f)
                 {
-                    s.Strike = true; int mate = 0; float ahead = 9999f; if (!s.Go || s.Aim == Vector3.zero) { var t = DropTargets(b, p, tf.Speed > 60f ? tf.Speed : 150f, now).OrderByDescending(x => x.worth).FirstOrDefault(); if (t.e != null) s.Aim = t.at; }
-                    foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var f in o.Forces) if (f.Kind == Role.Air && !f.Home) foreach (var q in f.Units) if (q != u && o.SeadPlanes.Contains(q) && !(sorties.TryGetValue(q, out var qs) && qs.Strike)) { var v = PosOf(q); if (v != Vector3.zero && Flat(v, s.Aim) < ahead) { mate = q; ahead = Flat(v, s.Aim); } }
+                    s.Strike = true; bool atPost = false; int mate = 0; float ahead = 9999f; if (!s.Go || s.Aim == Vector3.zero) { var t = DropTargets(b, p, tf.Speed > 60f ? tf.Speed : 150f, now).OrderByDescending(x => x.worth).FirstOrDefault(); if (t.e != null) s.Aim = t.at; }
+                    foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var f in o.Forces) if (f.Kind == Role.Air && !f.Home) foreach (var q in f.Units) if (q != u && o.SeadPlanes.Contains(q) && (!sorties.TryGetValue(q, out var qs) || !qs.Strike)) { var v = PosOf(q); if (v != Vector3.zero && Flat(v, s.Aim) < ahead) { mate = q; ahead = Flat(v, s.Aim); atPost = qs != null && qs.AtPost; } }
                     if (!s.Go)
                     {
-                        if (s.WaitAt < 0f) s.WaitAt = now; if (s.Aim != Vector3.zero && mate != 0 && (ahead < Flat(p, s.Aim) - 400f || ahead < 2200f)) { s.Go = true; s.OrderedAt = -99f; S(b, "strike_with_sead"); if (planeLogs++ < 160) Log($"bot {b.Uid} t={now - b.BattleAt:0}: strike plane {u} goes in behind SEAD plane {mate}, {Flat(p, s.Aim):0} to go"); }
+                        if (s.WaitAt < 0f) s.WaitAt = now; if (s.Aim != Vector3.zero && mate != 0 && (ahead < Flat(p, s.Aim) - 400f || ahead < 2200f || atPost)) { s.Go = true; s.OrderedAt = -99f; S(b, "strike_with_sead"); if (planeLogs++ < 160) Log($"bot {b.Uid} t={now - b.BattleAt:0}: strike plane {u} goes in behind SEAD plane {mate}, {Flat(p, s.Aim):0} to go"); }
                         else if (now - s.WaitAt > 40f) { GoHome(bus, b, tf, u, mate == 0 ? "no SEAD plane came to escort it" : "no target worth a run", now); continue; }
                         else { if (now - s.OrderedAt > 8f) { s.OrderedAt = now; s.Left = !s.Left; var ax = b.EnemySpawn - b.Spawn; ax.y = 0f; ax = ax.normalized; var post = b.Spawn + ax * 300f + new Vector3(-ax.z, 0f, ax.x) * (s.Left ? -600f : 600f); post.y = p.y; Fly(bus, tf, u, post, 0, 0); S(b, "strike_waits_for_sead"); } continue; }
                     }
@@ -103,11 +103,15 @@ internal static partial class Commander
                 {
                     Sortie run = null; foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var f in o.Forces) if (f.Kind == Role.Air && !f.Home) foreach (var q in f.Units) if (q != u && sorties.TryGetValue(q, out var r2) && r2.Strike && r2.Aim != Vector3.zero && (run == null || o == b)) run = r2;
                     var sam = run != null ? null : Known2(b).Where(x => x.Role is AiUnit.LRSAM or AiUnit.SRSAM && now - x.T < 60f).OrderBy(x => x.Role == AiUnit.LRSAM ? 0 : 1).ThenBy(x => Flat(x.At, p)).FirstOrDefault();
-                    if (run == null && sam == null) idle = "no bomber to cover and no SAM known";
-                    else if (now - s.OrderedAt > 6f)
+                    // Osama 24 Dec 2026: "the escorting SEAD plane should never pass the median central frontline": at most 300 short of our front line and of the middle between the spawns, beside the strike's way. Its missiles reach 3,000 and more
+                    var ax = b.EnemySpawn - b.Spawn; ax.y = 0f; float len = Math.Max(1f, ax.magnitude); ax /= len; float limit = Math.Max(300f, Math.Min(b.FrontShare > 0f ? b.FrontShare : 0.25f, 0.5f) * len - 300f), at = Vector3.Dot(p - b.Spawn, ax);
+                    if (run == null && sam == null) idle = "no strike to escort and no SAM known";
+                    else if (now - s.OrderedAt > 6f || at > limit + 200f && now - s.OrderedAt > 2f)
                     {
-                        s.OrderedAt = now; var at = run?.Aim ?? sam.At; var way = b.Spawn - at; way.y = 0f; Fly(bus, tf, u, at + way.normalized * (run != null ? 1800f : 2500f), 0, 0); S(b, "sead_order"); if (s.Start < 0f) { s.Start = now; if (planeLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: SEAD plane {u} {(run != null ? "escorts a strike" : "goes for a SAM")}, {Flat(at, p):0} away"); }
+                        s.OrderedAt = now; var goal = run?.Aim ?? sam.At; var way = b.Spawn - goal; way.y = 0f; var to = goal + way.normalized * (run != null ? 1800f : 2500f); float over = Vector3.Dot(to - b.Spawn, ax) - (at > limit ? limit - 900f : limit); if (over > 0f) to -= ax * over; to.y = p.y;
+                        Fly(bus, tf, u, to, 0, 0); S(b, at > limit + 200f ? "sead_turned_back" : "sead_order"); if (s.Start < 0f) { s.Start = now; if (planeLogs++ < 160) Log($"bot {b.Uid} t={now - b.BattleAt:0}: SEAD plane {u} {(run != null ? "escorts a strike" : "goes for a SAM")}, {Flat(goal, p):0} away, stays {limit:0} from our spawn at most"); }
                     }
+                    s.AtPost = at > limit - 700f; S(b, "sead_seconds"); if (at > limit + 300f) S(b, "sead_past_front_seconds");
                     if (s.Start >= 0f && now - s.Start > 90f) { GoHome(bus, b, tf, u, "90 s of SEAD", now); continue; }
                 }
                 else
