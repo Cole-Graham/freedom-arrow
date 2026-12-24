@@ -114,44 +114,59 @@ clearly changes the outcome, with the reason in the report; otherwise return an 
 {"orders": [{"group": 1, "zone": "Alpha", "stance": "retreat"}], "report": "at most 30 words for the general: what he missed and why, or empty"}"""}
 
 # What the general has been taught (Osama 23 Dec 2026: "maybe it should be learning things as skills as we teach it to play and as it learns?"): one short text file per lesson in skills/, all of
-# them follow the rules above. They are read at the start of each match, so a new lesson needs no new build. lessons.py writes drafts after a match; a draft counts only once it is moved here
-def skills():
-    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skills'); return [open(os.path.join(d, f)).read().strip() for f in sorted(os.listdir(d)) if f.endswith('.md')] if os.path.isdir(d) else []
+# them follow the rules above. They are read at the start of each match, so a new lesson needs no new build. lessons.py writes drafts after a match; a draft counts only once it is moved here.
+# Every skill has a trigger (Osama 24 Dec 2026: "so every skill now must have a trigger from now on right"): 39 situations asked again gave the order the skill wants 20 times with the reminder that fits, 7 times with the text alone and
+# 4 times with neither (skill_test.py). The head of the file says when it applies and what to tell him then; a file without one is not used. What a trigger can use: facts() below
+class Skill:
+    def __init__(self, path):
+        head = re.match(r'---\n(.*?)\n---\n(.*)', open(path).read(), re.S); h = dict(l.split(': ', 1) for l in head[1].split('\n') if ': ' in l) if head else {}
+        if not (h.get('when') and h.get('say') and h.get('each') in ('zone', 'group', 'match')): raise ValueError('no trigger: its head needs each (zone, group or match), when and say')
+        self.text, self.each, self.say, self.rank = head[2].strip(), h['each'], h['say'], int(h.get('rank', 50)); self.when = compile(h['when'], path, 'eval'); self.name = re.split(r'\. |, from ', self.text, maxsplit=1)[0]
+def skills(folder=None):
+    d = folder or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skills'); l = []
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if not f.endswith('.md'): continue
+        try: l.append(Skill(os.path.join(d, f)))
+        except (ValueError, SyntaxError) as e: print(f'SKILL NOT USED {f}: {e}', flush=True)
+    return l
 def system(level):
-    l = skills() if level == 'general2' else []; return SYSTEM[level].replace(ANSWER, '\n\nSKILLS, learned in earlier battles; use the ones that fit the situation.\n' + '\n'.join(l) + ANSWER) if l else SYSTEM[level]
+    l = skills() if level == 'general2' else []; return SYSTEM[level].replace(ANSWER, '\n\nSKILLS, learned in earlier battles; use the ones that fit the situation.\n' + '\n'.join(k.text for k in l) + ANSWER) if l else SYSTEM[level]
 
-def reminders(s):
+class Row(dict):
+    __getattr__ = dict.get
+def facts(s):
+    """what a trigger can use. match: t, even, contested (how many), lo and hi (the contested zones with the fewest and most points of ours), mass (the zone with most known enemies), mass_shelled, guns, recon, blind (a group goes to a
+    zone nobody has seen for 90 s), gap (a zone of 4 or more points without known enemy or a group of ours). zone, for each zone a group goes to: z, pts, vehicles, squads, need (2.5 times the known enemy), beaten, gathering (the
+    biggest group that gathers for it), going_in (the biggest that attacks). group: g, gathers and what its zone has"""
+    Z = {z['zone']: Row(z) for z in s['zones']}; G = [Row(g) for g in s['groups']]; going = {}
+    for g in G: going.setdefault(g.going_for, []).append(g)
+    c = [z for z in Z.values() if z.contested]; one = lambda f, l, k: f(l, key=k) if l else Row(); state = lambda g: str(g.state or ''); has = lambda k: any((b.get('support') or {}).get(k) for b in s['bots']); mass = one(max, list(Z.values()), lambda z: z.known_enemy)
+    gaps = [z for z in Z.values() if z.points >= 4 and z.owner != 'ours' and z.place != 'our side' and z.known_enemy < 100 and not going.get(z.zone)]
+    m = dict(t=s['t'], even=s.get('even_share', 0), contested=len(c), lo=one(min, c, lambda z: z.our_points_going), hi=one(max, c, lambda z: z.our_points_going), mass=mass, mass_shelled=any(f['zone'] == mass.zone for f in s.get('fires') or []), guns=has('Arty'), recon=has('Recon'),
+             blind=any(not 0 <= (z.looked_seconds_ago or 0) <= 90 and going.get(z.zone) for z in Z.values()), gap=one(min, gaps, lambda z: min((abs(z.pos[0] - g.pos[0]) + abs(z.pos[1] - g.pos[1]) for g in G), default=0)))
+    zones, groups = [], []
+    for name, gs in going.items():
+        if not (z := Z.get(name)): continue
+        n = lambda ks: sum(g.units.get(k, 0) for g in gs for k in ks)
+        f = dict(m, z=z, pts=sum(g.points for g in gs), vehicles=n(('Armor', 'Ifv')), squads=n(('Inf', 'AT')), need=int(2.5 * z.known_enemy), beaten=any('beaten at ' + name in e for e in s['events']),
+                 gathering=one(max, [g for g in gs if state(g).startswith('gathers') and g.points >= 150], lambda g: g.points), going_in=one(max, [g for g in gs if g.in_wave and state(g).startswith(('wave', 'fights'))], lambda g: g.points)); zones.append(f)
+        groups += [dict(f, g=g, gathers=state(g).startswith('gathers')) for g in gs]
+    return {'match': [m], 'zone': zones, 'group': groups}
+def reminders(s, known=None):
     """the lessons that fit this moment, by name, with the place (Osama 23 Dec 2026: "is the AI actually actively using its lessons or skills?"). Match g32: of 6 warnings that the points were uneven one changed his
     orders; a rule in the long text at the top is easily passed over"""
     if s.get('v') != 2 or s.get('phase') == 'deployment': return []
-    Z = {z['zone']: z for z in s['zones']}; r = []; going = {}
-    for g in s['groups']: going.setdefault(g.get('going_for'), []).append(g)
-    even = s.get('even_share', 0); c = [z for z in s['zones'] if z.get('contested')]
-    if len(c) > 1 and even and s['t'] >= 300:
-        lo, hi = min(c, key=lambda z: z['our_points_going']), max(c, key=lambda z: z['our_points_going'])
-        if lo['our_points_going'] < 0.6 * even and hi['our_points_going'] > 1.3 * even and lo['known_enemy'] < 2 * even: r.append(f"EVEN INVESTMENT: {hi['zone']} gets {hi['our_points_going']}, {lo['zone']} {lo['our_points_going']}, even is {even}: which group or units go from {hi['zone']} to {lo['zone']}?")
-    for name, gs in going.items():
-        z = Z.get(name); pts = sum(g['points'] for g in gs)
-        if not z: continue
-        for g in gs:
-            if g.get('in_wave') == 0 and g['points'] >= 150 and str(g.get('state', '')).startswith('gathers') and (g.get('seconds_on_zone') or 0) > 90 and s['t'] > 200 and z['owner'] != 'ours' and z['known_enemy'] < pts: r.append(f"HELP A STUCK GROUP: {g['group']} gathers for {name} since {g['seconds_on_zone']} s against {z['known_enemy']}: who helps, or who takes the zone instead?")
-        if 0 < z['known_enemy'] <= 75 and pts >= 500 and z['owner'] != 'enemy': r.append(f"SMALL INTRUDER, SMALL ANSWER: {pts} points at {name} against {z['known_enemy']}: which group is free for something better?")
-        if z['known_enemy'] >= 300 and z['owner'] == 'enemy' and pts < 2.5 * z['known_enemy'] and any('beaten at ' + name in e for e in s['events']): r.append(f"NO BOTTOMLESS ZONE: beaten at {name}, {z['known_enemy']} known there, 2.5 times is {int(2.5 * z['known_enemy'])}: hold in front of it or build that up?")
-        veh = sum(g['units'].get(k, 0) for g in gs for k in ('Armor', 'Ifv')); foot = sum(g['units'].get(k, 0) for g in gs for k in ('Inf', 'AT'))
-        if z.get('forest', 0) > 25 and veh > foot and z['owner'] != 'ours': r.append(f"FOREST AND TOWNS: {name} is {z['forest']} % forest, {veh} vehicles and {foot} squads go there: buy squads for it")
-    mass = max(s['zones'], key=lambda z: z['known_enemy'])
-    if mass['known_enemy'] >= 400 and not any(f['zone'] == mass['zone'] for f in s.get('fires') or []) and any((b.get('support') or {}).get('Arty') for b in s['bots']): r.append(f"BIG GUNS AGAINST MASSES: {mass['known_enemy']} at {mass['zone']} and no shells ordered there")
-    if not any((b.get('support') or {}).get('Recon') for b in s['bots']) and any((z['looked_seconds_ago'] < 0 or z['looked_seconds_ago'] > 90) and going.get(z['zone']) for z in s['zones']): r.append('LOOK FIRST: no scout is left and a group goes to a zone nobody has seen for 90 s: buy a recon vehicle')
-    if 200 < s['t']: 
-        gap = [z for z in s['zones'] if z['points'] >= 4 and z['owner'] != 'ours' and z['place'] != 'our side' and z['known_enemy'] < 100 and not going.get(z['zone'])]
-        if gap: z = min(gap, key=lambda z: min((abs(z['pos'][0] - g['pos'][0]) + abs(z['pos'][1] - g['pos'][1]) for g in s['groups']), default=0)); r.append(f"PROBE THE GAPS: {z['zone']} ({z['points']} points) has {z['known_enemy']} known enemies and nobody of ours goes there")
+    F, r = facts(s), []
+    for k in sorted(skills() if known is None else known, key=lambda k: k.rank):
+        try: r += [f'{k.name}: ' + k.say.format(**f) for f in F[k.each] if eval(k.when, {'__builtins__': {}}, f)]
+        except Exception as e: print(f'SKILL {k.name}: its trigger failed: {e!r}', flush=True)
     return r
 
 class Remind:
-    remind = True; told = None; now = ()
+    remind = True; told = None; now = (); known = None
     def lessons(self, st):
         """puts the reminders into the state: two at most, each one once a minute: what is there every time is not read"""
-        self.told = self.told or {}; self.now = [x for x in reminders(st) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
+        self.told = self.told or {}; self.known = skills() if self.known is None else self.known; self.now = [x for x in reminders(st, self.known) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
         for x in self.now: self.told[x.split(':')[0]] = st['t']
         if self.now: st['lessons_that_apply_now'] = self.now
 

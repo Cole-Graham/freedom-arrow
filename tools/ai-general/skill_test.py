@@ -8,12 +8,13 @@ SW=bridge.system('general2'); keep=bridge.skills; bridge.skills=lambda:[]; SO=br
 L=[json.loads(l) for l in open('/home/sam/tars/work/ba-dev/replicas/codex/work/llm-general-1222/ai-general.jsonl')]
 M=collections.OrderedDict()
 for r in L: M.setdefault(r['match'],[]).append(r)
-C=collections.defaultdict(list)
+C=collections.defaultdict(list); K=keep(); ONLY=sys.argv[1].upper() if len(sys.argv)>1 else ''; EACH=int(sys.argv[2]) if len(sys.argv)>2 else 5   # skill_test.py [START OF A SKILL'S NAME] [situations per skill]
 for m in list(M)[-10:]:
     for r in M[m]:
         if 'muse' not in str(r.get('model')) or not isinstance(r.get('state'),dict): continue
-        for x in r.get('reminders') or []: C[x.split(':')[0]].append((r['state'],x))
-cases=[(k,)+c for k,v in C.items() for c in v[::max(1,len(v)//5)][:5]]
+        for x in bridge.reminders(r['state'],K):
+            if x.startswith(ONLY): C[x.split(':')[0]].append((r['state'],x))
+cases=[(k,)+c for k,v in C.items() for c in v[::max(1,len(v)//EACH)][:EACH]]
 def ok(k,x,s,a):
     zs=[z['zone'] for z in s['zones']]; body=x.split(':',1)[1]; named=[z for z in zs if re.search(r'\b'+re.escape(z)+r'\b',body)]; G=a.get('groups') or []; was={g['group']:g.get('going_for') for g in s['groups']}; new=lambda z:[g for g in G if g.get('zone')==z and was.get(g.get('group'))!=z]
     buys=a.get('buy') or []
@@ -23,6 +24,7 @@ def ok(k,x,s,a):
     if k.startswith('BIG'): z=re.search(r'at (\w+) and no',body)[1]; return any(f.get('zone')==z for f in a.get('fires') or [])
     if k.startswith('SMALL'): z=re.search(r'at (\w+) against',body)[1]; return any(was.get(g.get('group'))==z and g.get('zone')!=z for g in G)
     if k.startswith('NO BOTT'): z=re.search(r'beaten at (\w+)',body)[1]; return any(was.get(g.get('group'))==z and (g.get('zone')!=z or g.get('stance') in('hold','gather','retreat')) for g in G)
+    if k.startswith('WAIT'): g0=body.split()[0]; return any(g.get('group')==g0 and (g.get('stance') in('hold','gather','retreat') or g.get('zone')!=was.get(g0)) for g in G)
     if k.startswith('LOOK'): return any(w in (b.get('unit','')).lower() for b in buys for w in('recon','lras','scout','brdm','fistv','1v14','guardian','ifav','rws','comanche'))
     if k.startswith('FOREST'): return len([b for b in buys if not re.search(r'abrams|m1a|m60|m10|m8|t-\d|lav-|stryker (m|a)|bradley|avenger|paladin|m109|m1064|patriot',b.get('unit',''),re.I)])>0
 def run(c,mode):

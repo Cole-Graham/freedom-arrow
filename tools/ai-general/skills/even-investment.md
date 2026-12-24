@@ -1,3 +1,9 @@
+---
+each: match
+rank: 1
+when: t >= 300 and contested > 1 and even and lo.our_points_going < 0.6 * even and hi.our_points_going > 1.3 * even and lo.known_enemy < 2 * even
+say: {hi.zone} gets {hi.our_points_going}, {lo.zone} {lo.our_points_going}, even is {even}: which group or units go from {hi.zone} to {lo.zone}?
+---
 EVEN INVESTMENT, from 5 minutes on. In the opening spread the groups over the middle zones once, then stay with it: moving to a zone and arriving there is worth more than an even share. After 5 minutes every contested zone gets about
 the same points. Zones with "contested" show in "our_points_going" what your groups bring there; "even_share" is what each of them should have. Keep every contested
 zone between 0.7 and 1.4 times that. In earlier battles one zone had 2,900 points and its neighbour 0: one mass beats a defender it was stronger than anyway, while the enemy takes the rest.

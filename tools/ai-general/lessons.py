@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""After a match: what should the general have done better? Drafts for skills/, never used until a person moves them there (Osama 23 Dec 2026: "maybe it should be learning things as skills as we teach it
+"""After a match: what should the general have done better? Drafts for skills/, never used until a person fills in the trigger (bridge.py, facts) and moves them there (Osama 23 Dec 2026: "maybe it should be learning things as skills as we teach it
 to play and as it learns?"). lessons.py MATCH-ID [--general openai:deepseek-v4.1-flash-fast@high]; prints the drafts and keeps them in drafts/."""
 import argparse, json, os, re, types, bridge
 ASK = """You review a battle that you, the general, have just fought in Broken Arrow. You get your rules and skills, then the course of the battle: about every 30 seconds the zones, the groups, what both sides have lost, and
@@ -18,5 +18,5 @@ if not rows: raise SystemExit('no such match in ' + a.log)
 m = bridge.make(a.general, 'general2', a); rules = m.system; m.system = ASK; m.messages = types.MethodType(lambda self, text: (None, [{'role': 'system', 'content': self.system}, {'role': 'user', 'content': text}]), m)
 raw, use = m.ask('YOUR RULES AND SKILLS:\n' + rules + '\n\nTHE BATTLE:\n' + '\n'.join(json.dumps(r, ensure_ascii=False) for r in rows)); d = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'drafts'); os.makedirs(d, exist_ok=True)
 for l in json.loads(re.search(r'\{.*\}', raw, re.S).group(0)).get('lessons', [])[:3]:
-    f = os.path.join(d, re.sub(r'[^a-z0-9]+', '-', l['title'].lower()).strip('-') + '.md'); open(f, 'w').write(f"{l['title'].upper()}. {l['text']}\n"); print(f"{f}\n  {l['title']}: {l['text']}\n  evidence: {l['evidence']}")
+    f = os.path.join(d, re.sub(r'[^a-z0-9]+', '-', l['title'].lower()).strip('-') + '.md'); open(f, 'w').write(f"---\neach: \nwhen: \nsay: \n---\n{l['title'].upper()}. {l['text']}\n"); print(f"{f}\n  {l['title']}: {l['text']}\n  evidence: {l['evidence']}")
 print(use)
