@@ -75,7 +75,7 @@ internal sealed class AiBuy
     AiCard Sead(In i)
     {
         if (!SeadOk(i)) return null;
-        var l = cards.Where(c => c.Sead && (!c.Strike || i.Age >= NoBombers)).ToList(); if (l.Count == 0) return null;
+        var l = cards.Where(c => c.Sead && (!c.Strike || !Plus && i.Age >= NoBombers)).ToList();   // the LLM's team: a SEAD plane with bombs flies strikes itself, it is no escort if (l.Count == 0) return null;
         if (l.Any(c => c.SeadRange >= 3000f && c.SeadCount >= 2)) l = l.Where(c => c.SeadRange >= 3000f).ToList();
         int most = Math.Min(4, l.Max(c => c.SeadCount)); l = l.Where(c => c.SeadCount >= most).ToList();
         if (l.Any(c => c.SeadRange >= 3000f)) l = l.Where(c => c.SeadRange >= 3000f).ToList();   // not the short Sidearm (2,750) when there is a longer one (Lateralus 22 Dec)
