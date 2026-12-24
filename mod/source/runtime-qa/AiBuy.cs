@@ -224,11 +224,8 @@ internal sealed class AiBuy
         if (next?.Req != null ? !Requests.Contains(next.Req) : next != null && Requests.Count > 0 && !next.Card.LrSam && coverFor == null) next = null;
         if (next == null) { next = Choose(i, float.MaxValue); nextSince = i.Age; }
         // rule 7: not longer than 45 s for one unit, then the best buy the money covers (a bomber's cover stays due: coverFor)
-        // the opening (the LLM's team, first 30 s) saves for nothing: what the money covers is bought at once (Osama 23 Dec 2026: "it should be spending all its money at the start of the game", "the opener is
-        // extremely important"); a dear item stays on the list
-        bool opening = Plus && i.Age < 30f;
-        if (next != null && Need(next) > i.Money && (opening || i.Age - nextSince > SaveFor))
-        { for (int k = 0; k < (opening ? 30 : 8); k++) { var alt = Choose(i, i.Money); if (alt == null) break; if (Need(alt) <= i.Money) { next = alt; nextSince = i.Age; break; } } }
+        if (next != null && Need(next) > i.Money && i.Age - nextSince > SaveFor)
+        { for (int k = 0; k < 8; k++) { var alt = Choose(i, i.Money); if (alt == null) break; if (Need(alt) <= i.Money) { next = alt; nextSince = i.Age; break; } } }
         if (next == null || Need(next) > i.Money) return null;
         var b = next; next = null; var c = b.Card; if (b.Req != null) { b.Req.Count -= b.Got; Answers.Add((i.Age, $"{b.Got} {c.U.Name}{(b.Ride != null ? " in " + b.Ride.Name : "")} bought for {"ABCD"[b.For]}")); if (b.Req.Count <= 0) Requests.Remove(b.Req); }
         if (i.Age < NoArtillery && c.R == AiRole.Arty) EarlyMortars++;
