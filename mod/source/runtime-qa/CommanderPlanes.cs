@@ -78,6 +78,14 @@ internal static partial class Commander
             if (!same && planeLogs++ < 160) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} {(high ? "climbs to fire" : "goes low")}");
         }
     }
+    // "fighters need to space, they are like literally stacked together" (Osama 24 Dec 2026, match g61): all three flew to the same two points. Each bot of the team has its own lane: the width of the zones, seen from the spawn, divided
+    // by the bots. The answer is the middle of the lane, sideways from the spawn; half: how far from it a plane flies to each side, so two lanes stay at least a third of a lane apart
+    static float Lane(Bot b, Vector3 dir, out float half)
+    {
+        var side = new Vector3(-dir.z, 0f, dir.x); var team = bots.Where(o => o.TeamUid == b.TeamUid).OrderBy(o => o.Uid).ToList(); int k = Math.Max(0, team.IndexOf(b)), n = Math.Max(1, team.Count);
+        var at = new List<float>(); if (zones != null) foreach (var z in zones) if (z != null) at.Add(Vector3.Dot(z.transform.position - b.Spawn, side)); float lo = at.Count > 0 ? at.Min() : -1500f, hi = at.Count > 0 ? at.Max() : 1500f;
+        if (hi - lo < 1000f * n) { float mid = (lo + hi) / 2f; lo = mid - 500f * n; hi = mid + 500f * n; } float width = (hi - lo) / n; half = Math.Min(700f, width / 3f); return lo + (k + 0.5f) * width;
+    }
     static void Planes(EcsEventBus bus, Bot b, float now)
     {
         if (!b.Group.Plus) return; Burners(bus, b, now); Heights(bus, b, now);
@@ -106,7 +114,7 @@ internal static partial class Commander
                     {
                         if (s.WaitAt < 0f) s.WaitAt = now; if (s.Aim != Vector3.zero && mate != 0 && (ahead < Flat(p, s.Aim) - 400f || ahead < 2200f || atPost)) { s.Go = true; s.OrderedAt = -99f; S(b, "strike_with_sead"); if (planeLogs++ < 160) Log($"bot {b.Uid} t={now - b.BattleAt:0}: strike plane {u} goes in behind SEAD plane {mate}, {Flat(p, s.Aim):0} to go"); }
                         else if (now - s.WaitAt > 40f) { GoHome(bus, b, tf, u, mate == 0 ? "no SEAD plane came to escort it" : "no target worth a run", now); continue; }
-                        else { if (now - s.OrderedAt > 8f) { s.OrderedAt = now; s.Left = !s.Left; var ax = b.EnemySpawn - b.Spawn; ax.y = 0f; ax = ax.normalized; var post = b.Spawn + ax * 300f + new Vector3(-ax.z, 0f, ax.x) * (s.Left ? -600f : 600f); post.y = p.y; Fly(bus, tf, u, post, 0, 0); S(b, "strike_waits_for_sead"); } continue; }
+                        else { if (now - s.OrderedAt > 8f) { s.OrderedAt = now; s.Left = !s.Left; var ax = b.EnemySpawn - b.Spawn; ax.y = 0f; ax = ax.normalized; float lane = Lane(b, ax, out float half); var post = b.Spawn + ax * 300f + new Vector3(-ax.z, 0f, ax.x) * (lane + (s.Left ? -half : half)); post.y = p.y; Fly(bus, tf, u, post, 0, 0); S(b, "strike_waits_for_sead"); } continue; }
                     }
                     else if (mate == 0 && Flat(p, s.Aim) > 2500f) { GoHome(bus, b, tf, u, "its SEAD escort is gone", now); continue; }
                 }
@@ -146,13 +154,13 @@ internal static partial class Commander
                     var axis = b.EnemySpawn - b.Spawn; axis.y = 0f; float len = Math.Max(1f, axis.magnitude); var dir = axis / len; var side = new Vector3(-dir.z, 0f, dir.x); float front = (b.FrontShare > 0f ? b.FrontShare : 0.25f) * len, hold = Mathf.Clamp(front - 1500f, 300f, 0.35f * len), line = Math.Max(hold + 400f, front - 700f), at = Vector3.Dot(p - b.Spawn, dir);
                     if (s.Start < 0f) { s.Start = s.SeenAt = now; if (planeLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} holds {hold:0} from our spawn, {front - hold:0} behind the front line"); }
                     var prey = jets.TryGetValue(b.Side, out var sky) ? sky.Values.Where(x => now - x.T < 4f).OrderBy(x => Flat(x.At, p)).FirstOrDefault() : null; if (prey != null) s.SeenAt = now; bool heli = prey == null && Opener; if (heli) prey = Helos(b).Where(x => now - x.T < 6f).OrderBy(x => Flat(x.At, p)).FirstOrDefault();
-                    var post = b.Spawn + dir * hold + side * (s.Left ? -700f : 700f); post.y = p.y; float far = prey == null ? 9999f : Flat(prey.At, p); if (far < 5000f) climb.Add(u); else climb.Remove(u);
+                    float lane = Lane(b, dir, out float half); var post = b.Spawn + dir * hold + side * (lane + (s.Left ? -half : half)); post.y = p.y; float far = prey == null ? 9999f : Flat(prey.At, p); if (far < 5000f) climb.Add(u); else climb.Remove(u);
                     if (at > line) { if (s.Fights || now - s.OrderedAt > 4f) { s.Fights = false; s.OrderedAt = now; s.BackAt = now; Fly(bus, tf, u, post, 0, 0); S(b, "fighter_turned_back"); if (planeLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} {front - at:0} from the front line: back behind it"); } }
                     else if (far < 4000f && now - s.BackAt > 5f)
                     {
                         if (!s.Fights || now - s.OrderedAt > 6f) { if (!s.Fights && planeLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} engages an enemy {(heli ? "helicopter" : "plane")} {far:0} away"); s.Fights = true; s.OrderedAt = now; Fly(bus, tf, u, post, 0, 4000, Opener ? 4000 : 0); S(b, heli ? "fighter_heli" : "fighter_order"); }
                     }
-                    else if (s.Fights || now - s.OrderedAt > 12f || Flat(p, post) < 300f) { if (Flat(p, post) < 300f) { s.Left = !s.Left; post = b.Spawn + dir * hold + side * (s.Left ? -700f : 700f); post.y = p.y; } s.Fights = false; s.OrderedAt = now; Fly(bus, tf, u, post, 0, 0); S(b, "fighter_holds"); }
+                    else if (s.Fights || now - s.OrderedAt > 12f || Flat(p, post) < 300f) { if (Flat(p, post) < 300f) { s.Left = !s.Left; post = b.Spawn + dir * hold + side * (lane + (s.Left ? -half : half)); post.y = p.y; } s.Fights = false; s.OrderedAt = now; Fly(bus, tf, u, post, 0, 0); S(b, "fighter_holds"); }
                     S(b, "fighter_seconds"); if (at > front) S(b, "fighter_past_front_seconds"); if (now - s.SeenAt > 75f) idle = "no enemy plane for 75 s";
                 }
                 if (planeAimed.TryGetValue(u, out var aim) && now - aim.at < 1.5f && (left > 1200f || !strike) && !(aim.role == AiUnit.LRSAM && bots.Any(o => o.TeamUid == b.TeamUid && o.Forces.Any(f => f.Kind == Role.Air && !f.Home && f.Units.Any(o.SeadPlanes.Contains)))) && !(sead && load.sead) && !(!strike && !sead && aim.role >= AiUnit.AssaultPlane)) { GoHome(bus, b, tf, u, $"{aim.by} aims at it", now); continue; }
