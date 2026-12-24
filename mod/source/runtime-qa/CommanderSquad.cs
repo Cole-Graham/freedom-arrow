@@ -15,11 +15,11 @@ internal static partial class Commander
 {
     static readonly Dictionary<int, SquadMind> minds = new(); static readonly Dictionary<int, SquadIntent> intents = new(); static readonly Dictionary<int, float> hpWas = new(), r1At = new(); static readonly Dictionary<int, (float at, bool ok)> armed = new(); static int squadLogs;
     // what a planner wants. The same again changes nothing; a squad on a leg finishes it first (Decide)
-    static void SetIntent(Bot b, int u, Vector3 goal, SquadPurpose want, bool house, string by, bool hurry = false)
+    static bool SetIntent(Bot b, int u, Vector3 goal, SquadPurpose want, bool house, string by, bool hurry = false)
     {
-        if (GoalStandsAgainst(b, u, want, by)) return; if (!intents.TryGetValue(u, out var i)) intents[u] = i = new(); float now = Time.unscaledTime; if (i.Purpose == want && i.House == house && AiSquad.D(i.X, i.Z, goal.x, goal.z) < 40f) { i.At = now; return; }
+        if (GoalStandsAgainst(b, u, want, by)) return false; if (!intents.TryGetValue(u, out var i)) intents[u] = i = new(); float now = Time.unscaledTime; if (i.Purpose == want && i.House == house && AiSquad.D(i.X, i.Z, goal.x, goal.z) < 40f) { i.At = now; return true; }
         S(b, "intent_changes"); if (now - i.WasAt < 30f && i.Was == want && AiSquad.D(i.WasX, i.WasZ, goal.x, goal.z) < 40f) { S(b, "intent_flips"); if (Few(squadLogs++, 1500)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} intent back to {want} by {by}, {i.Purpose} by {i.By} in between"); } i.WasX = i.X; i.WasZ = i.Z; i.Was = i.Purpose; i.WasAt = now;
-        i.X = goal.x; i.Z = goal.z; i.Purpose = want; i.House = house; i.Hurry = hurry; i.By = by; i.At = now; S(b, "intent_" + want.ToString().ToLowerInvariant());
+        i.X = goal.x; i.Z = goal.z; i.Purpose = want; i.House = house; i.Hurry = hurry; i.By = by; i.At = now; S(b, "intent_" + want.ToString().ToLowerInvariant()); return true;
     }
     // the game's own order to take a zone, for vehicles; a squad on foot of the LLM's team gets the zone as its goal (this order does not pass the gate)
     static void Capture(EcsEventBus bus, Bot b, CaptureZoneData d)

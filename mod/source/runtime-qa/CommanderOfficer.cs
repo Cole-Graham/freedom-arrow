@@ -21,7 +21,7 @@ internal static partial class Commander
     sealed class OfficerGoal { public OfficerPlace Place; public string Task; public int Zone, Bot; public float Since, ArrivedAt = -1f, StuckAt = -1f, AskedAt = -1f, StaySince = -1f; public string Why = ""; }
     sealed class OfficerDesk
     {
-        public readonly Dictionary<long, OfficerPlace> Known = new(); public int Buildings, Forests; public List<OfficerPlace> List = new(); public float AskedAt = -999f; public Task<string> Call; public float CallAt; public readonly HashSet<int> Asked = new();
+        public readonly Dictionary<long, OfficerPlace> Known = new(); public int Buildings, Forests; public List<OfficerPlace> List = new(); public float AskedAt = -999f; public Task<string> Call; public float CallAt; public float AnsweredAt = -999f; public readonly HashSet<int> Asked = new();
         public readonly Dictionary<int, (string why, float at)> Open = new(); public readonly List<string> News = new(); public string Plan = "";
         // a place keeps its name for the whole match: he can only keep a plan when B7 stays B7
         public OfficerPlace Of(Vector3 at, bool house, int room, float high) { long id = Cell(at) * 2 + (house ? 1 : 0); if (!Known.TryGetValue(id, out var p)) Known[id] = p = new() { Name = house ? "B" + ++Buildings : "T" + ++Forests, At = at, House = house, Id = Cell(at) }; p.Room = room; p.High = high; return p; }
@@ -33,12 +33,15 @@ internal static partial class Commander
     // a planner wants something else of a squad that has a goal. true: the goal stands. Falling back, healing and boarding end it
     static bool GoalStandsAgainst(Bot b, int u, SquadPurpose want, string by)
     {
-        if (!officers || by == "Officer" || !goals.TryGetValue(u, out _)) return false; if (want is SquadPurpose.FallBack or SquadPurpose.Heal or SquadPurpose.Board) { EndGoal(b, u, want.ToString().ToLowerInvariant()); return false; }
-        S(b, "planner_held_off"); return true;
+        if (!officers || by == "Officer" || !goals.TryGetValue(u, out var o)) return false; if (want is SquadPurpose.FallBack or SquadPurpose.Heal or SquadPurpose.Board || want == SquadPurpose.Muster && !Keeps(u, o)) { EndGoal(b, u, want.ToString().ToLowerInvariant()); return false; }
+        S(b, "planner_held_off"); S(b, $"held_off_{want.ToString().ToLowerInvariant()}_{(by == "" ? "none" : by)}"); return true;
     }
+    static bool There(int u, OfficerPlace p) => p.House ? garrisoned.Contains(u) && Flat(PosOf(u), p.At) < 45f : Flat(PosOf(u), p.At) < 60f;
+    // while its group gathers a squad keeps its goal only when that is to stay where it is ("stay in the building and fight"), or to fall back. A push would send it ahead of the wave, alone (Virgil's review of 1af87ec1)
+    static bool Keeps(int u, OfficerGoal o) => o.Task == "fall_back" || o.Task != "push" && There(u, o.Place);
     static void EndGoal(Bot b, int u, string why)
     {
-        if (!goals.Remove(u)) return; S(b, "goal_ended_" + why); foreach (var d in desks.Values) d.Open.Remove(u); if (intents.TryGetValue(u, out var i) && i.By == "Officer") intents.Remove(u);
+        if (!goals.Remove(u)) return; S(b, "goal_ended_" + why); foreach (var d in desks.Values) d.Open.Remove(u); if (intents.TryGetValue(u, out var i) && i.By == "Officer") { intents.Remove(u); b.Cover.Remove(u); }   // Cover: so the planners give it something to do again
     }
     static int MenIn(Bot b, long id, int but)
     {
@@ -72,8 +75,9 @@ internal static partial class Commander
         foreach (var u in near)
         {
             if (!goals.TryGetValue(u, out var o)) { if (may) { if (d.Open.TryAdd(u, ("no goal", now))) S(b, "goal_open_none"); } else d.Open.Remove(u); continue; }
-            if (d.Open.TryGetValue(u, out var open)) { if (now - open.at > OfficerSilent && d.Call == null) { S(b, "officer_silent"); EndGoal(b, u, "silent"); } continue; }
-            var p = PosOf(u); var m = minds[u]; MenOf(u); string why = "", key = ""; bool there = o.Place.House ? garrisoned.Contains(u) && Flat(p, o.Place.At) < 45f : Flat(p, o.Place.At) < 60f;
+            if (!may) { d.Open.Remove(u); if (!Keeps(u, o)) EndGoal(b, u, "group_gathers"); continue; }
+            if (d.Open.TryGetValue(u, out var open)) { if (now - open.at > OfficerSilent && d.Call == null) { string how = d.AnsweredAt > open.at ? "skipped" : "silent"; S(b, "officer_" + how); EndGoal(b, u, how); } continue; }   // skipped: he answered, but not for this squad
+            var p = PosOf(u); var m = minds[u]; MenOf(u); string why = "", key = ""; bool there = There(u, o.Place);
             if (!there) o.ArrivedAt = -1f; else if (o.ArrivedAt < 0f) o.ArrivedAt = now; if (there || m.Why is not ("too open ahead" or "no way on")) o.StuckAt = -1f; else if (o.StuckAt < 0f) o.StuckAt = now;
             if (!PlaceLeft(o.Place)) (why, key) = ($"{o.Place.Name} is destroyed", "place_gone");
             else if (!there && o.Place.House && o.Place.Room - MenIn(b, o.Place.Id, u) < menNow) (why, key) = ($"{o.Place.Name} is full", "place_full");
@@ -128,18 +132,18 @@ internal static partial class Commander
     static void Answer(Bot b, BattleGroup g, OfficerDesk d, Vector3 goal, float now)
     {
         var call = d.Call; d.Call = null; if (!call.IsCompletedSuccessfully) { S(b, "officer_failed"); if (Few(officerLogs++, 100)) Log($"officer {g.Id}: no answer after {now - d.CallAt:0.0} s: {call.Exception?.GetBaseException().Message}"); return; }
-        S(b, "officer_answers"); S(b, "officer_ms", (int)(1000f * (now - d.CallAt))); var said = new List<string>();
+        d.AnsweredAt = now; S(b, "officer_answers"); S(b, "officer_ms", (int)(1000f * (now - d.CallAt))); var said = new List<string>();
         try
         {
             using var j = JsonDocument.Parse(call.Result); var r = j.RootElement; string T(JsonElement o, string k) => o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString().Trim() : ""; if (T(r, "plan") is { Length: > 0 } plan) d.Plan = plan.Length > 160 ? plan[..160] : plan;
             if (r.TryGetProperty("goals", out var l) && l.ValueKind == JsonValueKind.Array) foreach (var o in l.EnumerateArray())
             {
                 if (o.ValueKind != JsonValueKind.Object || !o.TryGetProperty("squad", out var id) || !(id.ValueKind == JsonValueKind.Number && id.TryGetInt32(out int u) || id.ValueKind == JsonValueKind.String && int.TryParse(id.GetString(), out u))) { S(b, "officer_bad"); continue; }
-                string task = T(o, "task"), name = T(o, "place").ToUpperInvariant(), no = null; var place = d.List.FirstOrDefault(q => q.Name == name);
+                string task = T(o, "task"), name = T(o, "place").ToUpperInvariant(), no = null, kind = ""; var place = d.List.FirstOrDefault(q => q.Name == name);
                 if (!d.Asked.Contains(u)) { S(b, "officer_not_asked"); continue; } if (!d.Open.TryGetValue(u, out var open) || !b.Units.ContainsKey(u) || Aboard(u) || b.Retreating.ContainsKey(u) || b.Army.Of(u) != g.Part) continue; var p = PosOf(u); MenOf(u); goals.TryGetValue(u, out var was);
-                if (task is not ("push" or "hold" or "anchor" or "fall_back")) no = $"there is no task {task}"; else if (place == null) no = $"there is no place {name}"; else if (task == "push" && MissileTeam(u)) no = "an anti-tank team gets a post (anchor), it never pushes"; else if (!PlaceLeft(place)) no = $"{name} is destroyed";
-                else if (place.House && was?.Place != place && place.Room - MenIn(b, place.Id, u) < menNow) no = $"{name} has no room for {menNow} men"; else if (Flat(p, place.At) > 900f) no = $"{name} is {Flat(p, place.At):0} away, too far for one goal";
-                if (no != null) { S(b, "officer_refused"); d.News.Add($"squad {u} to {name}: {no}"); said.Add($"squad {u}: {no}"); continue; }
+                if (task is not ("push" or "hold" or "anchor" or "fall_back")) (no, kind) = ($"there is no task {task}", "task"); else if (place == null) (no, kind) = ($"there is no place {name}", "place"); else if (task == "push" && MissileTeam(u)) (no, kind) = ("an anti-tank team gets a post (anchor), it never pushes", "anti_tank_push"); else if (!PlaceLeft(place)) (no, kind) = ($"{name} is destroyed", "destroyed");
+                else if (place.House && was?.Place != place && place.Room - MenIn(b, place.Id, u) < menNow) (no, kind) = ($"{name} has no room for {menNow} men", "full"); else if (Flat(p, place.At) > 900f) (no, kind) = ($"{name} is {Flat(p, place.At):0} away, too far for one goal", "far");
+                if (no != null) { S(b, "officer_refused"); S(b, "officer_no_" + kind); d.News.Add($"squad {u} to {name}: {no}"); said.Add($"squad {u}: {no}"); continue; }
                 d.Open.Remove(u); bool same = was != null && was.Place == place && was.Task == task; var next = same ? was : goals[u] = new OfficerGoal { Place = place, Task = task, Zone = g.Zone, Bot = b.Uid, Since = now }; if (same) { was.StaySince = now; was.StuckAt = -1f; if (was.ArrivedAt < 0f) was.Since = now; } S(b, same ? "officer_same" : "officer_goals"); S(b, "goal_" + task);
                 SetIntent(b, u, new Vector3(place.At.x, p.y, place.At.z), task switch { "push" => SquadPurpose.Advance, "anchor" => SquadPurpose.Anchor, "fall_back" => SquadPurpose.FallBack, _ => SquadPurpose.Hold }, place.House, "Officer"); if (intents.TryGetValue(u, out var set)) set.By = "Officer"; said.Add($"squad {u} {(same ? "stays: " : "")}{task} {name} {Flat(p, place.At):0} away [{open.why}]");
             }

@@ -1484,7 +1484,7 @@ internal static partial class Commander
         // UnloadAndEnterSingleBuilding on its last point, so the squad goes into the building it was sent to.
         // never to a place without cover: a wider search, else it stays where it is covered
         if (b.Group.Plus && kind == "") { if (FindCover(goal, 600f, taken, out var far, out kind)) end = far; else if (garrisoned.Contains(u) || Terrain(p) == 2) { S(b, "stays_no_cover_there"); return; } }
-        bool intoBuilding = kind.Contains("building"); if (b.Group.Plus) { b.Cover[u] = (zone, end); SetIntent(b, u, end, want, intoBuilding, notes.GetValueOrDefault(u) ?? ""); return; }
+        bool intoBuilding = kind.Contains("building"); if (b.Group.Plus) { if (SetIntent(b, u, end, want, intoBuilding, notes.GetValueOrDefault(u) ?? "")) b.Cover[u] = (zone, end); return; }
         // Lateralus 21 Dec 2026 ("they are always standing out in the open and trying to fight in the open"): on the way the squad only returns
         // fire and does not chase (aggressive radius 0; under fire Engaged sends it into cover); it engages freely (150) from its last point
         for (int i = 0; i < points.Count; i++)
@@ -1510,7 +1510,7 @@ internal static partial class Commander
         bool tall = b.Units.TryGetValue(u, out var role) && role is Role.AT;
         var spot = FindCover(want, 200f, new HashSet<long>(), out var c, out string kind, true, tall: tall) ? c : want;
         if (b.Group.Plus && garrisoned.Contains(u) && Flat(p, armour) < range && Flat(p, armour) > 120f) { S(b, "stays_and_fights"); return; }   // it can fire from the building it is in
-        if (b.Group.Plus) { b.Cover[u] = (-1, spot); SetIntent(b, u, spot, SquadPurpose.Hold, kind.Contains("building"), "AtCover"); S(b, "at_squad_cover"); return; }
+        if (b.Group.Plus) { if (SetIntent(b, u, spot, SquadPurpose.Hold, kind.Contains("building"), "AtCover")) b.Cover[u] = (-1, spot); S(b, "at_squad_cover"); return; }
         MoveS(bus, new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false,
             UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "", AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
         MoveS(bus, new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, Queue = true,
