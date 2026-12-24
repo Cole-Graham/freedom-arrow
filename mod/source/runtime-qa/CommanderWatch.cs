@@ -42,26 +42,28 @@ internal static partial class Commander
         catch (Exception e) { Err("tall buildings", e); }
         return l;
     }
-    // where the enemy is, seen from a zone: the nearest known enemy within 1,500, else the ground 400 beyond the zone
+    // where the enemy is, seen from a zone: the nearest known enemy on the ground within 1,500, else the ground 400 beyond the zone
     static Vector3 Facing(Bot b, Vector3 goal, float now)
     {
-        float d = 1500f; Vector3 f = Vector3.zero; foreach (var e in Known2(b)) if (now - e.T < 60f && Flat(e.At, goal) < d) { d = Flat(e.At, goal); f = e.At; }
+        float d = 1500f; Vector3 f = Vector3.zero; foreach (var e in Known2(b)) if (now - e.T < 60f && e.Type is not (8 or 16) && Flat(e.At, goal) < d) { d = Flat(e.At, goal); f = e.At; }
         if (f != Vector3.zero) return f; var dir = b.EnemySpawn - goal; dir.y = 0f; return goal + dir.normalized * 400f;
     }
-    // "atgm teams need to prioritize taller buildings that are facing the enemy, oftentimes they take buildings that can't see much" (Osama 24 Dec 2026): the share of the ground a squad under the roof of this building sees within
-    // its range, 45 degrees to each side of the way to the enemy. The map's cells give the height of ground and roofs; a forest counts as 15 high, like the game's own forest layer (docs/engine/low-altitude-and-air-sight.md)
+    // "atgm teams need to prioritize taller buildings that are facing the enemy, oftentimes they take buildings that can't see much" (Osama 24 Dec 2026): the share of the ground a squad in this building sees within
+    // its range, 45 degrees to each side of the way to the enemy. By the game's own rules: a squad in a building shoots from its middle, at 80 % of its height (ShootPosition); ground and houses block, trees do not as a wall, only after some
+    // 60 of woods on the line (docs/engine/low-altitude-and-air-sight.md, 3b to 3d). Until 24 Dec 2026 one row of trees was a wall and the first 40 did not count, so a higher house next door did not either
     static readonly Dictionary<(int, int, int, int), float> views = new();
     static float View(Vector3 at, Vector3 face, float range)
     {
-        float to = Mathf.Atan2(face.z - at.z, face.x - at.x); var key = (Mathf.RoundToInt(at.x / 10f), Mathf.RoundToInt(at.z / 10f), Mathf.RoundToInt(to * 8f / Mathf.PI), Mathf.RoundToInt(range / 100f)); if (views.TryGetValue(key, out float v)) return v;
-        var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return 1f; float eye = Pixel(map, at).Height - 2f; int seen = 0, all = 0;
+        float to = Mathf.Atan2(face.z - at.z, face.x - at.x); int dir = Mathf.RoundToInt(to * 8f / Mathf.PI); to = dir * Mathf.PI / 8f; var key = (Mathf.RoundToInt(at.x / 10f), Mathf.RoundToInt(at.z / 10f), dir, Mathf.RoundToInt(range / 100f)); if (views.TryGetValue(key, out float v)) return v;
+        var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return 1f; float roof = Pixel(map, at).Height, low = Ground(map, at, roof), eye = low + 0.8f * (roof - low); int seen = 0, all = 0; var woods = new List<(float d, float top)>();
         for (int k = -4; k <= 4; k++)
         {
-            float a = to + k * Mathf.PI / 16f, steep = float.MinValue, x = Mathf.Cos(a), z = Mathf.Sin(a);
-            for (float d = 40f; d <= range; d += 20f)
+            float a = to + k * Mathf.PI / 16f, steep = float.MinValue, x = Mathf.Cos(a), z = Mathf.Sin(a); woods.Clear();
+            for (int i = 2; i * 10f <= range; i++)
             {
-                var px = Pixel(map, new Vector3(at.x + x * d, 0f, at.z + z * d)); int kind = (int)px.TerrainData; float top = px.Height + (kind == 2 ? 15f : 0f);
-                if (kind is not (2 or 3 or 5)) { all++; if ((px.Height + 2f - eye) / d >= steep) seen++; } steep = Math.Max(steep, (top - eye) / d);
+                float d = i * 10f; var px = Pixel(map, new Vector3(at.x + x * d, 0f, at.z + z * d)); int kind = (int)px.TerrainData;
+                if (i % 2 == 0 && kind is not (2 or 3 or 5)) { all++; float t = (px.Height + 2f - eye) / d; if (t >= steep) { int n = 0; foreach (var w in woods) if (eye + t * w.d < w.top) n++; if (n <= 6) seen++; } }
+                if (kind == 2) woods.Add((d, px.Height + 15f)); else steep = Math.Max(steep, (px.Height - eye) / d);
             }
         }
         return views[key] = all == 0 ? 0f : seen / (float)all;
