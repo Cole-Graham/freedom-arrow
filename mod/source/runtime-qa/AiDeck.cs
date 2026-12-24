@@ -31,6 +31,9 @@ internal sealed class AiCard
     public bool Asf => R == AiRole.Air && Cover && !Strike && !Sead && AirMissiles >= 6;   // a real fighter: the X-47B and XQ-58A drones carry 4 and were always the cheapest
     public bool LrSam => R == AiRole.AA && FinalRole == AiUnit.LRSAM;
     public bool Mortar => R == AiRole.Arty && FinalRole == AiUnit.Mortar;
+    // Lateralus 23 Dec 2026: "SHORAD units that only have guns are extremely suboptimal for use on the front line. It should try to buy SHORAD units that have missiles or a mix of guns and missiles"; "SHORAD units that only
+    // have a gun (C-RAM, PIVADS, etc.) are more optimal for defending LR-SAM from SEAD missiles, because they are less expensive"
+    public bool GunAa => FrontAa && !U.Infantry && AirMissiles == 0 && !AiFacts.AirMissile(UnitId);
     public bool Spaag => R == AiRole.AA && !LrSam && AiFacts.Spaag(UnitId);
 }
 

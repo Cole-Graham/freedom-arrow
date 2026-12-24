@@ -55,6 +55,8 @@ internal sealed class AiBuy
     static bool Armoured(In i) => i.Enemies > 0 && i.ArmourGroups * 2 >= i.Enemies;
     bool fighterBought;   // the one of the opening
     internal int Weak;   // the group at the poorest contested zone: ground units nobody asked for join it (AiGeneral.Even); 0 = A
+    // short-range AA for the front: with missiles, guns only when there is nothing else (AiCard.GunAa)
+    static List<AiCard> Missiles(List<AiCard> l) => l.Any(c => !c.GunAa) ? l.Where(c => !c.GunAa).ToList() : l;
     bool SeadOk(In i) => i.Age >= SeadCapTime || EarlySeads == 0;
     internal bool Allowed(AiCard c, In i)
     {
@@ -187,7 +189,7 @@ internal sealed class AiBuy
             if (o.Count == 0) { o = StandOff(cards.Where(c => c.R == AiRole.Inf && c.Rides != null && c.Rides.Any(r => Named(r.Name, q.Name))).ToList()); if (o.Count > 0) q.Ride = q.Name; }
             string no = o.Count == 0 ? "not in the deck" : !o.Any(c => Allowed(c, i)) ? "not allowed now (planes, artillery and bombers have a waiting time)" : o.All(c => c.R == AiRole.Supply) ? "supply is bought by itself" : q.Count <= 0 || i.Age - q.At > (q.Opening ? 150f : 90f) ? "" : null;
             if (no != null) { Requests.Remove(q); if (no != "") Answers.Add((i.Age, $"{q.Name}: {no}")); continue; }
-            o = o.Where(c => Can(c) && c.R != AiRole.Supply).ToList(); if (o.Count == 0) continue; int cheap = o.Min(c => c.Cost); var b = Make(Pick(o.Where(c => c.Cost <= cheap + 25)), $"asked for by the general, group {"ABCD"[q.For]}", q: q); b.For = q.For; b.Req = q; b.FrontAa = b.Card.FrontAa; b.Scout = b.Card.Scout && i.Scouts < 3; if (b.Cost > max) continue; return b;   // max: the money there is; a list item that is too dear must not block the ones after it (match g28: a bot sat on 220 points for a minute)
+            o = o.Where(c => Can(c) && c.R != AiRole.Supply).ToList(); if (o.Count == 0) continue; int cheap = o.Min(c => c.Cost); var b = Make(Pick(o.Where(c => c.Cost <= cheap + 25)), $"asked for by the general, group {"ABCD"[q.For]}", q: q); b.For = q.For; b.Req = q; b.FrontAa = b.Card.FrontAa && !b.Card.GunAa; b.Scout = b.Card.Scout && i.Scouts < 3; if (b.Cost > max) continue; return b;   // max: the money there is; a list item that is too dear must not block the ones after it (match g28: a bot sat on 220 points for a minute)
         }
         // "there are no anti-helo AA, no manpads or SHORAD": a vehicle with the group from 20 s, MANPADS squads at 50 s, 2 1/2 and 5 min, a second vehicle at 9 (Osama 23 Dec: "not seeing enough manpads, there's like 1 for a whole player's worth of army")
         int aa = i.Age >= 540f ? 5 : i.Age >= 300f ? 4 : i.Age >= 150f ? 3 : i.Age >= 50f ? 2 : i.Age >= 20f ? 1 : 0;   // the 2nd, 3rd and 4th are MANPADS squads
@@ -195,10 +197,11 @@ internal sealed class AiBuy
         if (i.FrontAas >= 2 && i.Value.GetValueOrDefault(AiRole.AA) >= 0.20f * Math.Clamp(Lean.GetValueOrDefault(AiRole.AA, 1f), 0.75f, 1.5f) * i.Value.Values.Sum()) aa = 0;
         if (Plus && i.FrontAas < aa && i.Age - lastFront > 30f)
         {
-            var o = cards.Where(c => c.FrontAa && Can(c)).ToList(); var v = o.Where(c => c.U.Vehicle).ToList(); if (v.Count > 0 && i.FrontAas % 4 == 0) o = v; else if (o.Any(c => c.U.Infantry)) o = o.Where(c => c.U.Infantry).ToList();
+            var o = Missiles(cards.Where(c => c.FrontAa && Can(c)).ToList()); var v = o.Where(c => c.U.Vehicle).ToList(); if (v.Count > 0 && i.FrontAas % 4 == 0) o = v; else if (o.Any(c => c.U.Infantry)) o = o.Where(c => c.U.Infantry).ToList();
             if (o.Count > 0) { int cheap = o.Min(c => c.Cost); var s = Make(Pick(o.Where(c => c.Cost <= cheap + 50)), $"short-range AA {i.FrontAas + 1} of {aa} with the group"); s.FrontAa = true; return s; }
         }
-        if (i.Spaags < i.LrSams && i.Fighting >= 5) { var sp = Pick(cards.Where(c => c.Spaag && Can(c))); if (sp != null) return Make(sp, "escort of a long-range SAM against SEAD"); }
+        // guns only first: cheaper, and enough against anti-radar missiles
+        if (i.Spaags < i.LrSams && i.Fighting >= 5) { var es = cards.Where(c => c.Spaag && Can(c)).ToList(); if (es.Any(c => c.GunAa)) es = es.Where(c => c.GunAa).ToList(); var sp = Pick(es); if (sp != null) return Make(sp, "escort of a long-range SAM against SEAD"); }
         // supply for repairs and the rear: by stock, at most one truck every 45 s
         float gap = i.RearNeed - i.OnHand;
         if (gap > 0f && (i.Rear > 0 || i.Fighting >= 6) && i.Age - lastSupply > 45f)
@@ -252,7 +255,7 @@ internal sealed class AiBuy
             if (Plus && role == AiRole.Inf && rng.Next(4) != 0) { var arm = o.Where(c => c.Rides != null && c.Rides.Any(r => AiFacts.Cannon(r.Id).has)).ToList(); if (arm.Count > 0) o = arm; }
             if (role is AiRole.Inf or AiRole.AirAssault) o = StandOff(o); else if (role == AiRole.AT) o = Teams(o); else if (role == AiRole.Recon) o = Cheap(o);
             // LR SAMs are bought by the rule above, not by the mix (a second one at the start would take the AA share)
-            if (role == AiRole.AA) { var p = o.Where(c => !c.LrSam).ToList(); if (p.Count > 0) o = p; else if (i.LrSams >= want) continue; }
+            if (role == AiRole.AA) { var p = o.Where(c => !c.LrSam).ToList(); if (p.Count > 0) o = Missiles(p); else if (i.LrSams >= want) continue; }
             var pick = Pick(o); if (pick != null) return Make(pick, $"{role} {i.Value.GetValueOrDefault(role) / total:P0} of {Want(role):P0}", ride);
         }
         return null;

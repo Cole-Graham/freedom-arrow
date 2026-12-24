@@ -50,7 +50,7 @@ internal static class AiFacts
     const int GroundMask = 1 | 2 | 4 | 32, SeadSeeker = 200; const float StrongGunPen = 40f;
     static bool parsed, off;
     static readonly Dictionary<int, int> squad = new(); static readonly Dictionary<int, float> lift = new(); static readonly Dictionary<int, int> optionCost = new();
-    static readonly HashSet<int> sead = new(), ground = new(), strongGun = new(), supply = new(), airDefault = new();
+    static readonly HashSet<int> sead = new(), ground = new(), strongGun = new(), supply = new(), airDefault = new(), airMissile = new();
 
     public static bool Ready { get { Parse(); return !off && parsed; } }
     public static int SquadSize(int unit) { Parse(); return squad.TryGetValue(unit, out var n) ? n : 0; }
@@ -61,6 +61,8 @@ internal static class AiFacts
     static readonly HashSet<int> spaag = new();
     public static bool GroundOrdnance(int unit) { Parse(); return ground.Contains(unit); }
     // a default non-gun round that hits aircraft or helicopters (air-to-air missiles)
+    // a default round with a seeker against aircraft or helicopters; AirWeapons counts the shells of guns as well (C-RAM, PIVADS)
+    public static bool AirMissile(int unit) { Parse(); return airMissile.Contains(unit); }
     public static bool AirWeapons(int unit) { Parse(); return airDefault.Contains(unit); }
     // longest default-loadout range (table units = world units; the card shows twice): against high-altitude aircraft (HighAltRange, the
     // game uses GroundRange when it is 0) for rounds that hit aircraft, and against ground (GroundRange) for rounds that hit ground targets
@@ -177,7 +179,7 @@ internal static class AiFacts
                 if (SpaagWeapons.Listed(w)) spaag.Add(u);
                 if (cannon.Contains(w) && a.pen >= 40f) cannonDefault.Add(u);
                 if (gun.Contains(w)) { if (a.pen >= StrongGunPen) strongGun.Add(u); }
-                else { if ((a.target & GroundMask) != 0) ground.Add(u); if ((a.target & (8 | 16)) != 0) airDefault.Add(u); }
+                else { if ((a.target & GroundMask) != 0) ground.Add(u); if ((a.target & (8 | 16)) != 0) { airDefault.Add(u); if (a.seeker > 0 && a.seeker != SeadSeeker) airMissile.Add(u); } }
                 int am0 = I(r, "AmmunitionId");
                 if ((a.target & 16) != 0) highRange[u] = Math.Max(highRange.GetValueOrDefault(u), hiR.GetValueOrDefault(am0));
                 if ((a.target & GroundMask) != 0) groundRange[u] = Math.Max(groundRange.GetValueOrDefault(u), gR.GetValueOrDefault(am0));
