@@ -25,6 +25,7 @@ def ok(k,x,s,a):
     if k.startswith('SMALL'): z=re.search(r'at (\w+) against',body)[1]; return any(was.get(g.get('group'))==z and g.get('zone')!=z for g in G)
     if k.startswith('NO BOTT'): z=re.search(r'beaten at (\w+)',body)[1]; return any(was.get(g.get('group'))==z and (g.get('zone')!=z or g.get('stance') in('hold','gather','retreat')) for g in G)
     if k.startswith('WAIT'): g0=body.split()[0]; return any(g.get('group')==g0 and (g.get('stance') in('hold','gather','retreat') or g.get('zone')!=was.get(g0)) for g in G)
+    if k.startswith('MORTARS'): return any(re.search(r'mortar|m1064|lav-m\b|stryker mc|2s9|2s23|2s31|nona|tyulpan|2s4|podnos|pll-05|m120|81 ?mm|120 ?mm',b.get('unit',''),re.I) for b in buys)
     if k.startswith('LOOK'): return any(w in (b.get('unit','')).lower() for b in buys for w in('recon','lras','scout','brdm','fistv','1v14','guardian','ifav','rws','comanche'))
     if k.startswith('FOREST'): return len([b for b in buys if not re.search(r'abrams|m1a|m60|m10|m8|t-\d|lav-|stryker (m|a)|bradley|avenger|paladin|m109|m1064|patriot',b.get('unit',''),re.I)])>0
 def run(c,mode):

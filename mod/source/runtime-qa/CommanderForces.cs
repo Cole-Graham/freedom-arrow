@@ -135,6 +135,7 @@ internal static partial class Commander
             foreach (var t in near.OrderByDescending(e => Round(e.At)).Take(3)) if (Barrage(bus, a, t.At, Math.Max(80f, Round(t.At)), now)) { if (f.FiredAt < 0f) { f.FiredAt = age; if (fireLogs++ < 60) Log($"t={age:0}: shells on {zone.Data.HUDText} as ordered, an enemy position worth {Round(t.At):0}"); } break; }
             if (AiGeneral.Waits(f, age, near.Count > 0, guns, ShellWait)) foreach (var g in TeamGroups(a)) if (g.Zone == f.Zone) g.WaitFire = true;
         }
+        MortarInfantry(bus, team, now);
         // Osama 24 Dec 2026: "I never see the AI LLM use arty or bombing with planes": without an order the guns and mortars that are loaded shell the dearest enemy position in their range by themselves
         foreach (var m in Masses(a, now)) if (Barrage(bus, a, m.at, m.worth, now)) { S(a, "shells_unordered"); break; }
     }

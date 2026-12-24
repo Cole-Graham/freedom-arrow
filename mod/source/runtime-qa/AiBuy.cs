@@ -24,7 +24,7 @@ internal sealed class AiBuy
     // what the bot has and knows now. Age: seconds of battle (deployment not counted). Value: points alive per role. Enemies: enemy ground groups it knows.
     internal struct In
     {
-        public bool FighterNow; public int NeedAt; public float Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, FrontAas, AaHelis, BigTarget, DropTarget, MissileTarget, EnemyPlanes, TeamStrikes, TeamGuns, TeamGunships, BigGuns, Mortars, Gunships, Strikes, Seads, Covers, Helis, CoverHelis, Tanks, Squads, Fighting, Rear, Enemies, ArmourGroups; public bool EnemyArtillery, NoPlanes;   // NoPlanes: the bot lost planes a short while ago
+        public bool FighterNow; public int NeedAt; public float PlanePaid, Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, FrontAas, AaHelis, BigTarget, DropTarget, MissileTarget, EnemyPlanes, TeamStrikes, TeamGuns, TeamGunships, BigGuns, Mortars, Gunships, Strikes, Seads, Covers, Helis, CoverHelis, Tanks, Squads, Fighting, Rear, Enemies, ArmourGroups; public bool EnemyArtillery, NoPlanes;   // NoPlanes: the bot lost planes a short while ago
     }
     internal sealed class Buy { public AiCard Card; public bool Must, Guard, Sent; public AiUnit Ride; public int RidePrice; public (int mod, int opt) RideItem; public bool RideArmed; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; public int For, Got = 1; public Request Req; }   // Got: how many of the request it brings
     // what the general asked for (Osama 23 Dec 2026: "he can request units to buy given the situation"). For: the group of the bot it joins. After the long-range SAM, the AA helicopter and the scouts; the
@@ -59,6 +59,9 @@ internal sealed class AiBuy
     internal int Weak;   // the group at the poorest contested zone: ground units nobody asked for join it (AiGeneral.Even); 0 = A
     // short-range AA for the front: with missiles, guns only when there is nothing else (AiCard.GunAa)
     static bool TeamCard(AiCard c) => c.R == AiRole.AT && c.U.Infantry && c.AtRange >= 450f && (c.U.Role == AiUnit.ATGMInf || AiFacts.SquadSize(c.U.Id) is > 0 and <= 5);   // the same units as Commander.MissileTeam
+    // against a big cluster the big ones ("the AI only uses small planes like harrier, and it never uses big artillery pieces", "whenever the AI sees a big cluster of units it should be calling in artillery and bombers", Osama
+    // 24 Dec 2026; until then the cheapest and what cost at most 40 or 100 more: AV-8B, Hawkeye). Those up to this price whose load covers at least 60 % of what the best of them covers (Punch: rounds x blast area)
+    static List<AiCard> Heavy(List<AiCard> l, int price) { l = l.Where(c => c.Cost <= price && c.Punch > 0f).ToList(); float top = l.Count == 0 ? 0f : l.Max(c => c.Punch); return l.Where(c => c.Punch >= 0.6f * top).ToList(); }
     static List<AiCard> Missiles(List<AiCard> l) => l.Any(c => !c.GunAa) ? l.Where(c => !c.GunAa).ToList() : l;
     bool SeadOk(In i) => i.Age >= SeadCapTime || EarlySeads == 0;
     internal bool Allowed(AiCard c, In i)
@@ -66,6 +69,7 @@ internal sealed class AiBuy
         if (c.PlusOnly && !Plus) return false;
         if (i.NoPlanes && c.R == AiRole.Air && !(c.Sead && coverFor != null)) return false;   // tracked match 6: 5,440 points of planes lost one after another to the same SAMs for 2,600 killed
         if (Plus && c.Asf && !c.Sead && !c.Strike && i.Age >= 60f && !i.FighterNow) return false;
+        if (c.R == AiRole.Air && Fund(i) && !planeTurn) return false;   // planes only from their own budget
         if (c.R == AiRole.Arty && i.Age < NoArtillery && !(c.Mortar && EarlyMortars == 0)) return false;
         if (c.Strike && (i.Age < NoBombers || i.Enemies == 0)) return false;
         if (c.Sead && !SeadOk(i)) return false;
@@ -139,6 +143,42 @@ internal sealed class AiBuy
         return b;
     }
 
+    // Planes have their own money from 60 s on (Osama 24 Dec 2026: "the AI can have a separate plane budget", "75 points of that income [300 a minute] goes to a plane budget that is only used for planes, at least in that ratio,
+    // plane point refunds go back to the plane budget"): a quarter of what comes in, and all that sold planes pay back, the fighters of the opening too. Nothing else may touch it. What is bought: the biggest the budget covers now,
+    // a strike plane together with its SEAD plane
+    const float PlaneShare = 0.25f; internal float PlaneFund; float hadMoney = -1f, hadPaid = -1f; bool planeTurn; float? fundCap;
+    bool Fund(In i) => Plus && i.Age >= 60f;
+    void Budget(In i)
+    {
+        float paid = hadPaid < 0f ? 0f : Math.Max(0f, i.PlanePaid - hadPaid), came = hadMoney < 0f ? 0f : Math.Max(0f, i.Money - hadMoney - paid); hadPaid = i.PlanePaid; hadMoney = i.Money;
+        if (!Plus) return; fundCap ??= cards.Any(c => c.Sead && !c.Strike) && cards.Any(c => c.R == AiRole.Air && c.Strike && !c.Sead) ? 900f : 400f;   // 400: a deck without a strike plane or its SEAD plane, for fighters
+        PlaneFund = Math.Clamp(PlaneFund + paid + (i.Age >= 60f ? PlaneShare * came : 0f), 0f, Math.Min(fundCap.Value, Math.Max(0f, i.Money)));
+    }
+    Buy Planes(In i, float max)
+    {
+        bool Can(AiCard c) => Allowed(c, i) && c.Cost <= max;
+        // the SEAD cover of the bomber just bought
+        if (coverFor != null) { var s = Sead(i); if (s == null) coverFor = null; else if (s.Cost <= max) return Make(s, $"SEAD cover for {coverFor.U.Name}"); }
+        // after the opening one fighter for the whole team, at most every 4 min and only once an enemy plane was seen in the last minute (Osama 24 Dec 2026: "I like your 3 step plan for planes after the opener", "the AI
+        // shouldn't bother with ASF's too much after the opener"): the 3 fighters of match g60 cost 950 points, 8 squads were bought instead of 16. The general cannot ask for more (Allowed)
+        if (i.FighterNow)
+        {
+            var o = cards.Where(c => c.Asf && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "the team's fighter against enemy planes"); }
+        }
+        if ((i.DropTarget >= 180 || i.MissileTarget >= 120) && i.Age >= NoBombers && i.Strikes == 0 && i.TeamStrikes < 2 && i.Age - lastStrike > 100f)
+        {
+            var s = Sead(i); int cover = i.Seads > 0 ? 0 : s?.Cost ?? 9999; var st = s == null ? new List<AiCard>() : cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && Allowed(c, i) && c.Cost + cover <= max).ToList();
+            if (i.DropTarget < 180) st = st.Where(c => c.Standoff > 0).ToList();   // only something for a guided missile or bomb
+            bool big = i.DropTarget >= 300; if (big)
+            {   // the biggest the budget covers now; it waits while that is less than half of the best the deck has up to 400 points
+                float best = Heavy(cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && c.Profile == "area" && Allowed(c, i)).ToList(), 400).Select(c => c.Punch).DefaultIfEmpty(0f).Max(); st = Heavy(st.Where(c => c.Profile == "area").ToList(), 9999); if (st.Count > 0 && st.Max(c => c.Punch) < 0.5f * best) return null;
+            }
+            else { var fit = st.Where(c => c.Profile == (Armoured(i) ? "anti-armour" : "area")).ToList(); if (fit.Count > 0) st = fit; }
+            if (st.Count > 0) { int cheap = st.Min(c => c.Cost); return Make(Pick(big ? st : st.Where(c => c.Cost <= cheap + 40)), i.DropTarget >= 180 ? $"bomber against {i.DropTarget} points close together" : $"plane with guided weapons against a target worth {i.MissileTarget}"); }
+        }
+        return null;
+    }
+
     Buy Choose(In i, float max, bool must = false)
     {
         bool Can(AiCard c) => Allowed(c, i) && c.Cost <= max;
@@ -175,7 +215,7 @@ internal sealed class AiBuy
             return null;
         }
         // the SEAD cover of the bomber just bought
-        if (coverFor != null) { var s = Sead(i); if (s == null) coverFor = null; else if (s.Cost <= max) return Make(s, $"SEAD cover for {coverFor.U.Name}"); }
+        if (!Fund(i) && coverFor != null) { var s = Sead(i); if (s == null) coverFor = null; else if (s.Cost <= max) return Make(s, $"SEAD cover for {coverFor.U.Name}"); }
         // Osama 24 Dec 2026, match g60: "how did the patriots make it to the zones before the wheeled infantry?" The SAM was bought first and drove off at 100 km/h, the squads on fast wheels came after the tanks and sat behind
         // them in the column at 60. So the first two of those he asked for are the first units of all, as long as the money for the SAM, the AA helicopter, the scouts and the fighter stays
         if (Plus && i.Age < 10f && fastFirst < 2)
@@ -222,24 +262,13 @@ internal sealed class AiBuy
         {
             var o = cards.Where(c => c.Asf && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "fighter to clear the skies"); }
         }
-        // after the opening one fighter for the whole team, at most every 4 min and only once an enemy plane was seen in the last minute (Osama 24 Dec 2026: "I like your 3 step plan for planes after the opener", "the AI
-        // shouldn't bother with ASF's too much after the opener"): the 3 fighters of match g60 cost 950 points, 8 squads were bought instead of 16. The general cannot ask for more (Allowed)
-        if (Plus && i.FighterNow && i.Age >= 60f)
-        {
-            var o = cards.Where(c => c.Asf && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "the team's fighter against enemy planes"); }
-        }
         // Against a mass of enemies (Osama 23 Dec 2026: "the AI never buys bombers, big artillery or helos to counter blobs of units or high priority targets"; in five matches 0 bombers and 4 big guns, with 600 or more
         // points of enemies at one zone most of the time: the general's list always came first). Lateralus's rules hold: no big gun for 5 min, no bomber for 3, never without SEAD cover
         // 24 Dec 2026 ("I never see the AI LLM use arty or bombing with planes"; match g66: one gun and no bomber in 7 1/2 min): both now before the infantry share, from 150 and 180 points on; a mortar for every bot after the opener is above
         if (Plus && i.BigTarget >= 150 && i.Age >= NoArtillery && i.BigGuns < (i.BigTarget >= 800 && i.Age >= 600f ? 2 : 1) && i.TeamGuns < 4 && i.Age - lastGun > 90f)
         {
-            var o = cards.Where(c => c.R == AiRole.Arty && !c.Mortar && Can(c) && AiFacts.GroundRange(c.UnitId) >= 900f).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 100)), $"artillery against an enemy mass worth {i.BigTarget}"); }
-        }
-        if (Plus && (i.DropTarget >= 180 || i.MissileTarget >= 120) && i.Age >= NoBombers && i.Strikes == 0 && i.TeamStrikes < 2 && i.Age - lastStrike > 100f)
-        {
-            var s = Sead(i); int cover = i.Seads > 0 ? 0 : s?.Cost ?? 9999; var st = s == null ? new List<AiCard>() : cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && Allowed(c, i) && c.Cost + cover <= max).ToList();
-            if (i.DropTarget < 180) st = st.Where(c => c.Standoff > 0).ToList();   // only something for a guided missile or bomb
-            var fit = st.Where(c => c.Profile == (Armoured(i) ? "anti-armour" : "area")).ToList(); if (fit.Count > 0) st = fit; if (st.Count > 0) { int cheap = st.Min(c => c.Cost); return Make(Pick(st.Where(c => c.Cost <= cheap + 40)), i.DropTarget >= 180 ? $"bomber against {i.DropTarget} points close together" : $"plane with guided weapons against a target worth {i.MissileTarget}"); }
+            var o = cards.Where(c => c.R == AiRole.Arty && !c.Mortar && Can(c) && c.Punch > 0f && AiFacts.GroundRange(c.UnitId) is not (> 0f and < 900f)).ToList(); if (i.BigTarget >= 300) o = Heavy(o, 350);
+            if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(i.BigTarget >= 300 ? o : o.Where(c => c.Cost <= cheap + 100)), $"artillery against an enemy mass worth {i.BigTarget}"); }
         }
         // "each zone should have at least 1 atgm team" (Osama 24 Dec 2026): NeedAt has a bit for each group of this bot whose zone has none of the team's (Commander.NeedsTeam); one the general asked for when there is one
         int part; for (part = 0; part < 4 && !((i.NeedAt >> part & 1) == 1 && i.Age - lastTeam[part] > 20f); part++) { }
@@ -335,6 +364,13 @@ internal sealed class AiBuy
     // the next purchase the bot can pay now, or null (saving up)
     internal Buy Decide(In i)
     {
+        Budget(i);
+        if (Fund(i))
+        {
+            planeTurn = true; var p = Planes(i, PlaneFund); planeTurn = false;
+            if (p != null) { Bought(i, p); hadMoney = i.Money - p.Cost; PlaneFund -= p.Cost; p.Must = true; return p; }
+            i.Money -= PlaneFund;
+        }
         float Need(Buy b) => b.Cost + (b.Card.Strike && !b.Card.Sead && i.Seads == 0 ? Sead(i)?.Cost ?? 0 : 0);
         if (next != null && !Allowed(next.Card, i)) next = null;
         // a request goes before what the bot was saving for, except the long-range SAM and a bomber's cover; one the general took back is dropped
@@ -343,11 +379,16 @@ internal sealed class AiBuy
         if (Plus && next?.Must != true && Choose(i, float.MaxValue, true) is { } first) { first.Must = true; next = first; nextSince = i.Age; }
         if (next == null) { next = Choose(i, float.MaxValue); nextSince = i.Age; }
         // rule 7: not longer than 45 s for one unit, then the best buy the money covers (a bomber's cover stays due: coverFor)
-        // a bomber with its SEAD plane costs 400-600: the LLM's team may save 100 s for one, and for the long-range SAM
-        if (next != null && Need(next) > i.Money && i.Age - nextSince > (Plus && (next.Must && next.Card.LrSam || next.Card.Strike) ? 100f : SaveFor))
+        // the LLM's team may save 100 s for a big gun and the long-range SAM; planes have their own budget
+        if (next != null && Need(next) > i.Money && i.Age - nextSince > (Plus && next.Must && (next.Card.LrSam || next.Card.R == AiRole.Arty && !next.Card.Mortar) ? 100f : SaveFor))
         { for (int k = 0; k < 8; k++) { var alt = Choose(i, i.Money); if (alt == null) break; if (Need(alt) <= i.Money) { next = alt; nextSince = i.Age; break; } } }
         if (next == null || Need(next) > i.Money) return null;
         var b = next; next = null; var c = b.Card; if (b.Req != null) { if (i.Age < 10f && b.Ride != null && AiFacts.Fast(b.Ride.Id)) fastFirst++; b.Req.Count -= b.Got; Answers.Add((i.Age, $"{b.Got} {c.U.Name}{(b.Ride != null ? " in " + b.Ride.Name : "")} bought for {"ABCD"[b.For]}")); if (b.Req.Count <= 0) Requests.Remove(b.Req); }
+        hadMoney = i.Money + (Fund(i) ? PlaneFund : 0f) - b.Cost; Bought(i, b); return b;
+    }
+    void Bought(In i, Buy b)
+    {
+        var c = b.Card;
         if (i.Age < NoArtillery && c.R == AiRole.Arty) EarlyMortars++; if (c.Mortar) lastMortar = i.Age;
         if (i.Age < SeadCapTime && c.Sead) EarlySeads++; if (c.Asf) fighterBought = true;
         if (Plus && b.Sent) lastTeam[b.For] = i.Age; if (c.U.Infantry) foreach (var q in b.Extra.Append(c)) { squadsBought[q.U.Id] = squadsBought.GetValueOrDefault(q.U.Id) + 1; footBought[q.R] = footBought.GetValueOrDefault(q.R) + 1; }
@@ -355,6 +396,5 @@ internal sealed class AiBuy
         if (c.LrSam) LrBought++; if (b.Scout) lastScout = i.Age; if (b.FrontAa) lastFront = i.Age; if (c.AaHeli) lastAaHeli = i.Age; if (c.R == AiRole.Arty && !c.Mortar) lastGun = i.Age; if (c.R == AiRole.Heli && !c.AaHeli && !b.Scout) lastGunship = i.Age;
         if (c.R == AiRole.Supply) { lastSupply = i.Age; if (i.Age < SupplyCapTime) EarlySupplyKg += b.SupplyKg; }
         if (c.Sead) { coverFor = null; lastSead = i.Age; } else if (c.Strike && c.R == AiRole.Air) { lastStrike = i.Age; coverFor = i.Seads > 0 ? null : c; }
-        return b;
     }
 }

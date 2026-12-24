@@ -136,13 +136,15 @@ class Row(dict):
     __getattr__ = dict.get
 def facts(s):
     """what a trigger can use. match: t, even, contested (how many), lo and hi (the contested zones with the fewest and most points of ours), mass (the zone with most known enemies), mass_shelled, guns, recon, blind (a group goes to a
-    zone nobody has seen for 90 s), gap (a zone of 4 or more points without known enemy or a group of ours). zone, for each zone a group goes to: z, pts, vehicles, squads, need (2.5 times the known enemy), beaten, gathering (the
+    zone nobody has seen for 90 s), gap (a zone of 4 or more points without known enemy or a group of ours), foot (the zone with most known enemy squads) and
+    foot_n (how many). zone, for each zone a group goes to: z, pts, vehicles, squads, need (2.5 times the known enemy), beaten, gathering (the
     biggest group that gathers for it), going_in (the biggest that attacks). group: g, gathers and what its zone has"""
     Z = {z['zone']: Row(z) for z in s['zones']}; G = [Row(g) for g in s['groups']]; going = {}
     for g in G: going.setdefault(g.going_for, []).append(g)
     c = [z for z in Z.values() if z.contested]; one = lambda f, l, k: f(l, key=k) if l else Row(); state = lambda g: str(g.state or ''); has = lambda k: any((b.get('support') or {}).get(k) for b in s['bots']); mass = one(max, list(Z.values()), lambda z: z.known_enemy)
     gaps = [z for z in Z.values() if z.points >= 4 and z.owner != 'ours' and z.place != 'our side' and z.known_enemy < 100 and not going.get(z.zone)]
-    m = dict(t=s['t'], even=s.get('even_share', 0), contested=len(c), lo=one(min, c, lambda z: z.our_points_going), hi=one(max, c, lambda z: z.our_points_going), mass=mass, mass_shelled=any(f['zone'] == mass.zone for f in s.get('fires') or []), guns=has('Arty'), recon=has('Recon'),
+    squads_at = lambda z: (z.enemy_units or {}).get('infantry', 0) + (z.enemy_units or {}).get('anti-tank team', 0); foot = one(max, list(Z.values()), squads_at)
+    m = dict(foot=foot, foot_n=squads_at(foot), t=s['t'], even=s.get('even_share', 0), contested=len(c), lo=one(min, c, lambda z: z.our_points_going), hi=one(max, c, lambda z: z.our_points_going), mass=mass, mass_shelled=any(f['zone'] == mass.zone for f in s.get('fires') or []), guns=has('Arty'), recon=has('Recon'),
              blind=any(not 0 <= (z.looked_seconds_ago or 0) <= 90 and going.get(z.zone) for z in Z.values()), gap=one(min, gaps, lambda z: min((abs(z.pos[0] - g.pos[0]) + abs(z.pos[1] - g.pos[1]) for g in G), default=0)))
     zones, groups = [], []
     for name, gs in going.items():

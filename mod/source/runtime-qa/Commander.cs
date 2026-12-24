@@ -68,7 +68,7 @@ internal static partial class Commander
         public readonly Dictionary<int, (Vector3 at, float range)> DropAt = new(); public readonly Dictionary<int, float> UnloadAt = new(), OutAt = new(); public readonly HashSet<int> WasAboard = new(); public int Unloads, RadarOns;
         // Lateralus 21 Dec 2026 (thread Lateralus4, 15 AI fixes): early supply kg, mortars bought early, LR SAM / SPAAG units, rear-zone cappers,
         // repair arrival and progress
-        public readonly HashSet<int> LrSam = new(), Spaag = new(), Bombers = new();
+        public readonly HashSet<int> Mortars = new(), LrSam = new(), Spaag = new(), Bombers = new();
         public readonly Dictionary<int, (int u, float at)> Cappers = new(); public readonly Dictionary<int, float> ArtyDry = new(); public readonly Dictionary<int, Vector3> RepairAt = new(); public readonly Dictionary<int, float> RepairArrive = new(), RepairBestHp = new(), RepairProgressAt = new();
     }
 
@@ -277,7 +277,7 @@ internal static partial class Commander
                 foreach (var u in got)
                 {
                     if (range > 0f) b.Range[u] = range; if (card.Sead) b.SeadPlanes.Add(u); if (card.Strike && !card.Sead) b.StrikePlanes.Add(u); if (card.R == Role.Air && AiFacts.StrongGun(card.U.Id)) b.GunPlanes.Add(u);
-                    if (card.Cover) (card.R == Role.Heli ? b.CoverHelis : b.CoverPlanes).Add(u); if (card.AaHeli) b.AaHelis.Add(u); if (card.LrSam) b.LrSam.Add(u); if ((card.Spaag || buy.Guard) && !buy.FrontAa) b.Spaag.Add(u);
+                    if (card.Cover) (card.R == Role.Heli ? b.CoverHelis : b.CoverPlanes).Add(u); if (card.AaHeli) b.AaHelis.Add(u); if (card.LrSam) b.LrSam.Add(u); if (card.Mortar) b.Mortars.Add(u); if ((card.Spaag || buy.Guard) && !buy.FrontAa) b.Spaag.Add(u);
                     if (card.Items != null && card.R == Role.Air) { PlaneGround[u] = card.Ground; PlaneAir[u] = card.AirMix; }
                 }
                 if (b.PendingRole == Role.AirAssault)
@@ -933,13 +933,13 @@ internal static partial class Commander
         var g = Groups(b); i.Enemies = g.Count; i.ArmourGroups = g.Count(x => x.armour); foreach (var x in g) i.BigTarget = Math.Max(i.BigTarget, x.cost);
         if (b.Group.Plus) foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid))
         {
-            int guns = o.Units.Count(k => k.Value == Role.Arty && AiFacts.GroundRange(unitIdOf.GetValueOrDefault(k.Key)) >= 900f), ships = o.Units.Count(k => k.Value == Role.Heli && !o.Scouts.ContainsKey(k.Key) && !o.AaHelis.Contains(k.Key));
-            if (o == b) i.Mortars = o.Units.Count(k => k.Value == Role.Arty) - guns; i.TeamGuns += guns; i.TeamGunships += ships; i.TeamStrikes += o.StrikePlanes.Count; if (o == b) { i.BigGuns = guns; i.Gunships = ships; }
+            int guns = o.Units.Count(k => k.Value == Role.Arty && !o.Mortars.Contains(k.Key) && AiFacts.GroundRange(unitIdOf.GetValueOrDefault(k.Key)) is not (> 0f and < 900f)), ships = o.Units.Count(k => k.Value == Role.Heli && !o.Scouts.ContainsKey(k.Key) && !o.AaHelis.Contains(k.Key));
+            if (o == b) i.Mortars = o.Units.Keys.Count(o.Mortars.Contains); i.TeamGuns += guns; i.TeamGunships += ships; i.TeamStrikes += o.StrikePlanes.Count; if (o == b) { i.BigGuns = guns; i.Gunships = ships; }
         }
-        if (b.Group.Plus) { i.NeedAt = NeedsTeam(b); i.BigTarget = Math.Max(i.BigTarget, BigMass(b, now)); i.DropTarget = BestDrop(b, now); i.MissileTarget = BestDrop(b, now, true); if (i.Age >= 180f) { S(b, "strike_looks"); if (i.DropTarget >= 180) S(b, "strike_bomb_target"); if (i.MissileTarget >= 120) S(b, "strike_missile_target"); } i.EnemyPlanes = Jets(b, now).Count;
+        if (b.Group.Plus) { i.NeedAt = NeedsTeam(b); i.PlanePaid = PlaneSale.PaidTo.GetValueOrDefault(b.Uid);
             // after the opening one fighter for the team: a plane seen in the last minute, none of ours up, none bought in the last 4 min, and this bot has the most money
             var team = bots.Where(o => o.TeamUid == b.TeamUid).ToList(); i.FighterNow = now - planeSeenAt.GetValueOrDefault(b.Side, -999f) < 60f && team.All(o => now - o.FighterAt > 240f && o.CoverPlanes.Count == 0) && team.All(o => o == b || Money(bus, o) <= Money(bus, b)); }
-        var buy = b.Plan.Decide(i); if (buy != null) Spawn(bus, b, buy, i.Age);
+        var buy = b.Plan.Decide(i); if (buy != null) { Spawn(bus, b, buy, i.Age); if (buy.Card.R == Role.Air && b.Group.Plus) Log($"bot {b.Uid} t={i.Age:0}: plane budget {b.Plan.PlaneFund:0} left after {buy.Card.U.Name} ({buy.Cost})"); }
         else if (i.Money > 700f && now - b.IdleLog > 60f) { b.IdleLog = now; Log($"bot {b.Uid}: {i.Money:0} points, saving for {(b.Plan.Next == null ? "nothing (no card it may buy)" : $"{b.Plan.Next.Card.U.Name} ({b.Plan.Next.Cost})")}"); }
     }
     static void Spawn(EcsEventBus bus, Bot b, AiBuy.Buy buy, float age)

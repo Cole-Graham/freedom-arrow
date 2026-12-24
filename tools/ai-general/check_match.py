@@ -140,6 +140,7 @@ say('long-range SAMs', sum(k == 'LRSAM' for *_, k in buys), lambda v: v >= len(b
 if end > 420:
     say('mortars and guns bought', sum(role == 'Arty' for *_, role, _ in buys), lambda v: v >= len(bots), f'{len(bots)} or more')
     say('bombers and attack planes bought', sum(k in ('BOMBER', 'SEAD+BOMBS') for *_, k in buys), lambda v: v >= 1, '1 or more')
+    say('mortar fire on infantry', stats['mortar_on_infantry'], lambda v: v >= 5, '5 or more')
     say('fire missions', stats['fire_mission'], lambda v: v >= 3, '3 or more')
 air = stats['plane_low_seconds'] + stats['plane_high_seconds']
 say('planes flying low', 100 * stats['plane_low_seconds'] / air if air > 60 else None, lambda v: v >= 50, '50 % of the time or more', ' %')
