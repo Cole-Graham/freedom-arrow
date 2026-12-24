@@ -1,0 +1,77 @@
+// FA Commander, the LLM's team only: the buildings a squad can really go into (Osama 23 Dec 2026, 22:28, Dam: "why ... are the infantry just still running around the open not using buildings").
+// Until then every map cell of the type "building" counted. Match g45: 9 of 22 tries on Dam ended outside, squad 274 was sent to buildings 10-40 away five times in a minute and never got in; 5-8 % on other maps.
+// The game's own list (BuildingService.Buildings, as BuildingHealth.cs reads it) has each segment's bounds, and its CargoContainerComponent how many soldiers fit. No hook, read once per map.
+using System.Collections.Generic;
+using System.Linq;
+using System;
+using Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems;
+using Il2CppBrokenArrow.Client.Ecs.Transports.Components;
+using Il2CppBrokenArrow.ScriptEngine.Data;
+using Il2CppBrokenArrow.Shared.Ecs.Enums;
+using Il2CppBrokenArrow.Shared.Ecs.MissionEditor;
+using Il2CppBrokenArrow.Shared.Ecs;
+using Il2CppNetworkCommon.Enums.Common;
+using UnityEngine;
+namespace FreedomArrow;
+
+internal static partial class Commander
+{
+    sealed class House { public Vector3 At; public int Room; public Il2CppDefaultEcs.Entity E; }
+    static readonly Dictionary<long, House> houseAt = new(); static IntPtr housesOf; static bool housesOff; static float housesNext; static int houseCount;
+    static bool plusNow; static int menNow;   // whose turn it is (Commander.Tick), and how many men the squad has that looks for a building
+    static long HouseCell(float x, float z) => ((long)Mathf.FloorToInt(x / 10f) << 32) ^ (uint)Mathf.FloorToInt(z / 10f);
+    static bool RealHouses => plusNow && !housesOff && houseCount > 0;
+    static House HouseAt(Vector3 q) { if (!houseAt.TryGetValue(HouseCell(q.x, q.z), out var h) || h.Room < menNow) return null; try { return h.E.IsAlive ? h : null; } catch { return null; } }
+    static void MenOf(int u) => menNow = Math.Max(1, AiFacts.SquadSize(unitIdOf.GetValueOrDefault(u)));
+    // the terrain for squads: a building nobody can enter is open ground
+    static int CoverType(Vector3 q) { int t = Terrain(q); return t == 3 && RealHouses && HouseAt(q) == null ? 1 : t; }
+    static void Houses(float now)
+    {
+        if (housesOff || now < housesNext) return; housesNext = now + 2f;
+        try
+        {
+            var world = ShootingSystem._gameContext; var svc = ShellHitSystem._buildingService; if (world == null || world._isDisposed || world.Pointer == housesOf || svc == null || !svc.IsInitialized || svc.Buildings == null) return;
+            houseAt.Clear(); paths = null; int n = 0, none = 0, cells = 0, marked = 0; var rooms = new List<int>();
+            foreach (var kv in svc.Buildings)
+            {
+                var seg = kv.Value; if (seg == null || !svc.TryGetBuildingEntityById(kv.Key, out var e) || !e.IsAlive) { none++; continue; }
+                int room = e.Has<CargoContainerComponent>() ? (int)NativeEcs.Field<CargoContainerComponent, uint>(e, "MaxCapacity") : 0; if (room <= 0) { none++; continue; }
+                var box = seg.ColliderBounds; var c = box.center; var x = box.extents; var h = new House { At = new Vector3(c.x, 0f, c.z), Room = room, E = e }; n++; rooms.Add(room);
+                houseAt[HouseCell(c.x, c.z)] = h;
+                for (float a = c.x - x.x; a <= c.x + x.x; a += 5f) for (float d = c.z - x.z; d <= c.z + x.z; d += 5f) { cells++; if (Terrain(new Vector3(a, 0f, d)) != 3) continue; marked++; houseAt.TryAdd(HouseCell(a, d), h); }
+            }
+            housesOf = world.Pointer; houseCount = n; rooms.Sort();
+            // the bounds must lie on the map's building cells, else the two do not use the same coordinates
+            if (n > 0 && marked < 0.25f * cells) { housesOff = true; Log($"houses off: only {marked} of {cells} cells of {n} buildings are building ground on the map, the map's cells count again"); return; }
+            Log($"houses: {n} buildings a squad can enter ({none} it cannot), room for {(n > 0 ? rooms[0] : 0)}-{(n > 0 ? rooms[^1] : 0)} men, half of them {(n > 0 ? rooms[n / 2] : 0)} or more; {marked} of {cells} cells on building ground");
+        }
+        catch (Exception e) { housesOff = true; Log("houses off (the map's building cells count again): " + (e.InnerException ?? e)); }
+    }
+    // One squad moves while the others stay in their buildings (bounding): with an enemy within 1,200, at most a third of the bot's squads nearby are outside at once
+    static bool OthersOut(Bot b, int u, Vector3 p, float now)
+    {
+        if (HopEnemy(b, p, now) > 1200f) return false; int near = 1, outside = 0;
+        foreach (var o in b.Infantry) { if (o == u || Aboard(o) || !b.Units.ContainsKey(o)) continue; var q = PosOf(o); if (q == Vector3.zero || Flat(p, q) > 700f) continue; near++; if (!garrisoned.Contains(o)) outside++; }
+        return outside >= Math.Max(1, near / 3);
+    }
+    // Osama 23 Dec 2026, 22:30: "the moment infantry are fighting, they must seek the nearest building or treeline for cover, they NEVER fight while in the open". Fighting = somebody aims at it, it is under stress, or an enemy
+    // seen in the last 15 s is within its own range (300-600). Every second: such a squad outside a building and trees runs to the nearest of the two (a building may be 40 further), unless it is already closer to the cover it
+    // is running to. Until then only when aimed at, once in 15 s, and to a building 200 away before the trees beside it
+    static int openLogs;
+    static void NeverInTheOpen(EcsEventBus bus, Bot b, int u, float now)
+    {
+        if (garrisoned.Contains(u) || coverBroken) return; var p = PosOf(u); if (p == Vector3.zero || Terrain(p) == 2) return;
+        int id = unitIdOf.GetValueOrDefault(u); float reach = Mathf.Clamp(Math.Max(AiFacts.SoftRange(id), AiFacts.AtRange(id)), 300f, 600f); bool fired = aimedAt.ContainsKey(u) || StressOf(u) > 0, near = false; if (!fired) foreach (var e in Known2(b)) if (now - e.T < 15f && e.Type is not (8 or 16) && Flat(e.At, p) < reach) { near = true; break; }
+        if (!fired && !near) return; shotAt[u] = now; S(b, "caught_in_the_open"); float last = b.SmokeAt.TryGetValue(u, out var t) ? t : -999f; if (now - last < 5f) return;
+        MenOf(u); var taken = new HashSet<long>(); Shut(taken, now); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (k, c) in o.Cover) if (k != u) taken.Add(Cell(c.at));
+        bool house = FindCover(p, 300f, taken, out var h, out string hk) && hk.Contains("building"), trees = FindCover(p, 300f, new HashSet<long>(), out var f, out string fk, forestFirst: true) && fk == "forest";
+        if (!house && !trees) { S(b, "no_cover_near"); return; } bool into = house && (!trees || Flat(p, h) < Flat(p, f) + 40f); var spot = into ? h : f; float d = Flat(p, spot);
+        if (hops.TryGetValue(u, out var hp) && hp.ArrivedAt < 0f && !hp.Bare && (hp.In || Terrain(hp.At) == 2) && now - hp.OrderedAt < 30f && Flat(p, hp.At) < d + 30f) return;   // it is nearly there
+        b.SmokeAt[u] = now; bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
+            AtDestination = into ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
+        if (d > 30f) try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }
+        if (hp == null) { var c = b.Cover.TryGetValue(u, out var cv) ? cv : (zone: -1, at: spot); hops[u] = hp = new Hop { Zone = c.zone, End = c.at, EndIn = into }; b.Cover[u] = (c.zone, c.at); }
+        hp.At = spot; hp.In = into; hp.BesideAt = -1f; hp.Again = hp.Last = hp.Bare = false; hp.OrderedAt = now; hp.ArrivedAt = -1f; S(b, into ? "fight_to_building" : "fight_to_trees");
+        if (openLogs++ < 80) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} fights in the open ({(fired ? "aimed at" : "enemy in range")}), runs to {(into ? "a building" : "trees")} {d:0} away");
+    }
+}

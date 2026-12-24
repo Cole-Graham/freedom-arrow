@@ -139,9 +139,10 @@ internal static partial class Commander
             // dev.9 test: this was a scene-wide FindObjectsOfType every frame (125-256k objects); the zones are fixed for the match
             if (!bots.Any(b => now >= b.NextBuy || now >= b.NextOrder || now >= b.NextReport || now >= b.NextUnloadCheck)) return;
             if (zones == null || zones.Length == 0 || zones.Any(z => z == null)) zones = UnityEngine.Object.FindObjectsOfType<ObjectiveZoneScript>();
-            Track(now); LookAround(zones, now); General(bus, now, now - bots[0].BattleAt); Fires(bus, now, now - bots[0].BattleAt);
+            Houses(now); Track(now); LookAround(zones, now); General(bus, now, now - bots[0].BattleAt); Fires(bus, now, now - bots[0].BattleAt);
             foreach (var b in bots)
             {
+                plusNow = b.Army.G[0].Plus; menNow = 0;
                 try
                 {
                     if (now >= b.NextBuy) { b.NextBuy = now + (b.Group.Plus && now - b.BattleAt < 10f ? 0.25f : BuyEvery); Census(bus, b); Buy(bus, b); }   // the general's opening list at once (Osama 23 Dec 2026: "it didn't buy a full opener"; one every 3 s took 33 s)
@@ -176,7 +177,11 @@ internal static partial class Commander
             foreach (var o in session._players) if (o.Value != null && o.Value.TeamSide != p.TeamSide) { b.EnemyTeamUid = o.Value.TeamUid; break; }
             b.Country = side == (me?.TeamSide.ToString() ?? "Alpha") ? hostCountry : Opponent(hostCountry);
             BuildDeck(db, b);
-            b.SpawnPoint = SpawnPointFor(b.TeamUid, out b.Spawn); SpawnPointFor(b.EnemyTeamUid, out b.EnemySpawn); SpawnPoints(b); b.Index = bots.Count(x => x.Side == side); b.Goal = b.Spawn;
+            b.SpawnPoint = SpawnPointFor(b.TeamUid, out b.Spawn); SpawnPointFor(b.EnemyTeamUid, out b.EnemySpawn); SpawnPoints(b); b.Index = bots.Count(x => x.Side == side);
+            // Home is a ground spawn (Osama 23 Dec 2026, Dam: "they did buy them but sent them the wrong way?"). SpawnPointFor takes the team's first spawn point in the file, on Dam for Alpha the one for planes, thousands off the map:
+            // the front line, the depots and all three long-range SAMs were placed on the way there. The normal AI still has it, until Osama or Lateralus want it changed
+            if (b.Army.G[0].Plus) { if (b.Spawns.Count > 0 && !b.Spawns.Any(x => x.uid == b.SpawnPoint)) { Log($"bot {b.Uid}: home was {b.Spawn:F0}, not a ground spawn; now {b.Spawns[0].pos:F0}"); (b.SpawnPoint, b.Spawn) = b.Spawns[0]; } if (b.EnemySpawns.Count > 0 && !b.EnemySpawns.Any(x => Flat(x, b.EnemySpawn) < 5f)) b.EnemySpawn = b.EnemySpawns[0]; }
+            b.Goal = b.Spawn;
             float t = Time.unscaledTime; b.NextBuy = t + 1f + bots.Count; b.NextOrder = t + 4f + bots.Count; b.NextReport = t + 60f;
             bots.Add(b);
             Log($"bot {VsAiLobby.BotName(side, int.Parse(slot.Split('|')[1]), p.PlayerName)} ({p.PlayerName}) uid {p.UID} {side}: country {b.Country}, deck '{b.Deck}' {b.Cards.Count} cards, {b.Spawns.Count} ground / {b.HeliSpawns.Count} helicopter / {b.PlaneSpawns.Count} plane spawn points of its team");
@@ -1414,7 +1419,7 @@ internal static partial class Commander
     {
         if (Aboard(u) || (b.Cover.TryGetValue(u, out var cv) && cv.zone == zone)) return;   // already routed to this zone
         Vector3 p; try { p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { return; }
-        if (p == Vector3.zero) return;
+        if (p == Vector3.zero) return; MenOf(u);
         var taken = new HashSet<long>(); foreach (var bb in bots) foreach (var c in bb.Cover.Values) taken.Add(Cell(c.at)); if (b.Group.Plus) Shut(taken, now);
         var points = new List<Vector3>(); float dist = Vector3.Distance(p, goal); int n = Math.Max(0, (int)(dist / 150f) - 1);
         // dev.19 test (Lateralus: squads "ran around that area and seemed to get confused by the river"): the waypoints sit on the straight
@@ -1428,6 +1433,8 @@ internal static partial class Commander
         // ends with AtDestination UnloadAndEnterRandomBuildings; the game's move system then runs its enter-building stage
         // (MoveComplexSystem.EnterBuildingStage -> BuildingService.TryAddEnterBuildingCommand). A route that ends on a building cell asks for
         // UnloadAndEnterSingleBuilding on its last point, so the squad goes into the building it was sent to.
+        // never to a place without cover: a wider search, else it stays where it is covered
+        if (b.Group.Plus && kind == "") { if (FindCover(goal, 600f, taken, out var far, out kind)) end = far; else if (garrisoned.Contains(u) || Terrain(p) == 2) { S(b, "stays_no_cover_there"); return; } }
         bool intoBuilding = kind.Contains("building"); if (HopTo(bus, b, u, zone, p, end, intoBuilding, now)) goto sprint;
         // Lateralus 21 Dec 2026 ("they are always standing out in the open and trying to fight in the open"): on the way the squad only returns
         // fire and does not chase (aggressive radius 0; under fire Engaged sends it into cover); it engages freely (150) from its last point
@@ -1449,7 +1456,7 @@ internal static partial class Commander
     {
         Vector3 p; try { p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { return; }
         if (p == Vector3.zero) return;
-        float range = unitIdOf.TryGetValue(u, out int id) ? AiFacts.GroundRange(id) : 0f; float stand = Mathf.Clamp(range * 0.8f, 150f, 600f);
+        MenOf(u); float range = unitIdOf.TryGetValue(u, out int id) ? AiFacts.GroundRange(id) : 0f; float stand = Mathf.Clamp(range * 0.8f, 150f, 600f);
         var away = p - armour; away.y = 0f; if (away.sqrMagnitude < 1f) away = b.Spawn - armour; away.y = 0f;
         var want = armour + away.normalized * Math.Min(stand, away.magnitude);
         bool tall = b.Units.TryGetValue(u, out var role) && role is Role.AT;
@@ -1539,12 +1546,12 @@ internal static partial class Commander
         foreach (var u in b.Infantry)
         {
             if (Aboard(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Watch.ContainsKey(u)) continue;
-            if (b.Group.Plus && garrisoned.Contains(u)) continue;   // it is in cover already
+            if (b.Group.Plus) { NeverInTheOpen(bus, b, u, now); continue; }
             bool fired = aimedAt.ContainsKey(u); float last = b.SmokeAt.TryGetValue(u, out var t) ? t : -999f;
             if (fired ? now - last < 15f : armour.Count == 0 || now - last < 45f) continue;
             Vector3 p; try { p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { continue; }
             if (p == Vector3.zero || (!fired && !armour.Any(g => Vector3.Distance(g, p) < 900f))) continue;
-            b.SmokeAt[u] = now;   // (re-used as the "moved to cover under fire" timer)
+            MenOf(u); b.SmokeAt[u] = now;   // (re-used as the "moved to cover under fire" timer)
             if (!FindCover(p, b.Group.Plus ? 200f : fired ? 120f : 150f, new HashSet<long>(), out var spot, out string kind, !b.Group.Plus) || Vector3.Distance(p, spot) < 15f) continue;
             bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = b.Group.Plus && kind.Contains("building") ? RulesOfEngagementEnum.Retaliate : RulesOfEngagementEnum.Aggressive, Queue = false,
                 UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
@@ -1619,7 +1626,7 @@ internal static partial class Commander
                     float d2 = dx * dx + dz * dz; if (d2 > radius * radius) continue;
                     var q = new Vector3(at.x + dx, at.y, at.z + dz); if (taken.Contains(Cell(q))) continue;
                     var px = Pixel(map, q); int t = (int)px.TerrainData;
-                    int k = t == 3 ? 0 : t == 2 ? 1 : t == 1 && hedges ? 2 : -1;
+                    int k = t == 3 ? 0 : t == 2 ? 1 : t == 1 && hedges ? 2 : -1; if (k == 0 && RealHouses && (HouseAt(q) is not { } real || taken.Contains(Cell(real.At)))) continue;
                     if (k >= 0 && d2 < best[k]) { best[k] = d2; at3[k] = q; }
                     if (tall && k == 0)
                     {
@@ -1627,9 +1634,9 @@ internal static partial class Commander
                         if (h >= 8f && score > tallScore) { tallScore = score; tallH = h; tallAt = q; }
                     }
                 }
-            if (tallScore > float.MinValue) { spot = tallAt; kind = $"a tall building ({tallH:0} m)"; return true; }
+            if (tallScore > float.MinValue) { spot = RealHouses && HouseAt(tallAt) is { } th ? new Vector3(th.At.x, at.y, th.At.z) : tallAt; kind = $"a tall building ({tallH:0} m)"; return true; }
             foreach (int k in forestFirst ? new[] { 1, 0, 2 } : new[] { 0, 1, 2 })
-                if (best[k] < float.MaxValue) { spot = at3[k]; kind = k == 0 ? "a building" : k == 1 ? "forest" : "hedgerow cover"; return true; }
+                if (best[k] < float.MaxValue) { spot = k == 0 && RealHouses && HouseAt(at3[k]) is { } hh ? new Vector3(hh.At.x, at.y, hh.At.z) : at3[k]; kind = k == 0 ? "a building" : k == 1 ? "forest" : "hedgerow cover"; return true; }
             return false;
         }
         catch (Exception e) { coverBroken = true; Log("cover search off (map cells unreadable): " + (e.InnerException ?? e).Message); return false; }

@@ -102,7 +102,8 @@ internal static partial class Commander
     {
         if (Fights(b, u, p, -800, now)) { S(b, "stays_and_fights"); return false; } if (Settled(b, u, p, to, 0f, now)) { S(b, "settled_first"); return false; }
         if (hops.TryGetValue(u, out var on) && on.ArrivedAt < 0f && now - on.OrderedAt < 60f) { S(b, "hop_leg_finished_first"); return false; }
-        var taken = new HashSet<long>(); Shut(taken, now); foreach (var o in bots) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); var spot = FindCover(to, cover + 60f, taken, out var s, out string kind) ? s : to;
+        MenOf(u); var taken = new HashSet<long>(); Shut(taken, now); foreach (var o in bots) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); var spot = FindCover(to, cover + 60f, taken, out var s, out string kind) ? s : to;
+        if (kind == "") { S(b, "storm_no_cover_there"); return false; }   // it fires from where it is covered; tanks and IFVs go in over open ground
         if (Flat(p, spot) > 220f && HopTo(bus, b, u, -800, p, spot, kind.Contains("building"), now)) { S(b, "storm_through_cover"); return true; }   // from building to building until the last run
         hops.Remove(u); b.Cover[u] = (-800, spot);
         bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = kind.Contains("building") ? RulesOfEngagementEnum.Retaliate : RulesOfEngagementEnum.Aggressive, Queue = false, UnitList = Ints(new List<int> { u }),

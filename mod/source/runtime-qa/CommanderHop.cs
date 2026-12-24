@@ -38,7 +38,7 @@ internal static partial class Commander
         // on a leg that still leads there: only the end changes. Every new order began the route again from where the squad was, mostly in the open (g29: nearly all legs were "leg 1")
         if (hops.TryGetValue(u, out var on) && !on.Last && (on.ArrivedAt >= 0f ? Flat(p, end) > 90f : Flat(on.At, end) < Flat(p, end) - 20f)) { on.Zone = zone; on.End = end; on.EndIn = endIn; b.Cover[u] = (zone, end); S(b, "hop_route_kept"); return true; }
         var h = new Hop { Zone = zone, End = end, EndIn = endIn, OrderedAt = now }; hops[u] = h; b.Cover[u] = (zone, end); S(b, "hop_route");
-        if (Fights(b, u, p, zone, now)) { h.At = p; h.In = true; h.ArrivedAt = now; S(b, "stays_and_fights"); return true; }   // it is in a building with an enemy in range: the new order waits
+        if (Fights(b, u, p, zone, now)) { h.At = p; h.In = garrisoned.Contains(u); h.ArrivedAt = now; S(b, "stays_and_fights"); return true; }   // it is in a building with an enemy in range: the new order waits
         if (zone != WatchHop && Settled(b, u, p, end, 150f, now)) { h.At = p; h.In = true; h.ArrivedAt = now; h.Last = Flat(p, end) < 150f; S(b, h.Last ? "settled_here" : "settled_first"); return true; }
         Leg(bus, b, u, h, p, HopEnemy(b, p, now), now); return true;
     }
@@ -48,7 +48,7 @@ internal static partial class Commander
     static readonly Dictionary<int, (Vector3 at, float since)> insideAt = new(); static readonly Dictionary<int, List<(Vector3 at, float t)>> leftAt = new();
     static bool Settled(Bot b, int u, Vector3 p, Vector3 to, float near, float now)
     {
-        if (!garrisoned.Contains(u) || notes.GetValueOrDefault(u) == "FallBack") return false; float since = insideAt.TryGetValue(u, out var i) && Flat(i.at, p) < 60f ? i.since : now; return now - since < 20f || Flat(p, to) < near;
+        if (!garrisoned.Contains(u) || notes.GetValueOrDefault(u) == "FallBack") return false; float since = insideAt.TryGetValue(u, out var i) && Flat(i.at, p) < 60f ? i.since : now; return now - since < 20f || Flat(p, to) < near || now - since < 60f && OthersOut(b, u, p, now);
     }
     static void WasIn(int u, Vector3 at, float now) { if (!leftAt.TryGetValue(u, out var l)) leftAt[u] = l = new(); l.RemoveAll(x => now - x.t > 90f || Flat(x.at, at) < 30f); l.Add((at, now)); }
     // Osama 23 Dec 2026: "infantry are standing next to buildings and fighting rather than using them, this is the priority to fix". Match g35: with an enemy within 450 our squads were outside half of the time. One went
@@ -58,7 +58,7 @@ internal static partial class Commander
     static readonly Dictionary<int, float> fightsSince = new(), shotAt = new();
     static bool Fights(Bot b, int u, Vector3 p, int zone, float now)
     {
-        if (aimedAt.ContainsKey(u) || StressOf(u) > 0) shotAt[u] = now; if (!garrisoned.Contains(u) || notes.GetValueOrDefault(u) == "FallBack") { fightsSince.Remove(u); return false; }
+        if (aimedAt.ContainsKey(u) || StressOf(u) > 0) shotAt[u] = now; if (!garrisoned.Contains(u) && Terrain(p) != 2 || notes.GetValueOrDefault(u) == "FallBack") { fightsSince.Remove(u); return false; }   // trees are cover too
         int id = unitIdOf.GetValueOrDefault(u); float reach = Mathf.Clamp(0.95f * Math.Max(AiFacts.SoftRange(id), AiFacts.AtRange(id)), 300f, 600f); bool near = false; foreach (var e in Known2(b)) if (now - e.T < 15f && Flat(e.At, p) < reach) { near = true; break; }
         if (!near) { fightsSince.Remove(u); return shotAt.TryGetValue(u, out float hit) && now - hit < 10f; }
         if (!fightsSince.TryGetValue(u, out float since)) fightsSince[u] = since = now; bool attack = zone == -800 || zone > 0 && b.Army.G[b.Army.Of(u)].Zone == zone;
@@ -99,9 +99,10 @@ internal static partial class Commander
                 }
                 if (h.ArrivedAt < 0f) h.ArrivedAt = now;
                 if (h.Last) { hops.Remove(u); S(b, inside ? "hop_done_in_building" : "hop_done"); continue; }   // stays there; b.Cover holds its place
-                if (inside && Fights(b, u, p, h.Zone, now)) { S(b, "fights_from_building"); continue; }
+                if (Fights(b, u, p, h.Zone, now)) { S(b, "fights_from_building"); continue; }
                 float enemy = HopEnemy(b, p, now), waited = now - h.ArrivedAt; bool aimed = aimedAt.ContainsKey(u);
                 if (!h.Bare && (waited < (inside ? enemy < HopNear ? 12f : 3f : enemy < HopNear ? 4f : 1f) || (aimed || StressOf(u) > 0) && waited < 20f)) continue;   // no stop in the open
+                if (inside && waited < 45f && OthersOut(b, u, p, now)) { S(b, "covers_the_others"); continue; }
                 if (legs++ >= 3) continue; Leg(bus, b, u, h, p, enemy, now);
             }
         }
@@ -121,7 +122,7 @@ internal static partial class Commander
             if (!b.Units.ContainsKey(u) || Aboard(u) || garrisoned.Contains(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Watch.ContainsKey(u) || (onWay.TryGetValue(u, out var way) && way.ride && now < way.until)) { stillAt.Remove(u); continue; }
             var p = PosOf(u); if (p == Vector3.zero) continue; if (!stillAt.TryGetValue(u, out var s)) s = (p, now, -99f, default); if (Flat(p, s.at) > 4f) s = (p, now, s.sent, s.to); stillAt[u] = s; bool hot = HopEnemy(b, p, now) < 500f; if (now - s.since < (hot ? 1f : 3f) || now - s.sent < (hot ? 8f : 15f) || sent >= 3 || Terrain(p) == 2) continue;
             if (s.to != Vector3.zero && Terrain(s.to) == 3 && Flat(p, s.to) < 45f) { S(b, "building_shut"); ShutAt(s.to, now); taken = null; }
-            if (taken == null) { taken = new(); Shut(taken, now); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); } stillAt[u] = (s.at, s.since, now, default); if (!FindCover(p, 320f, taken, out var spot, out string kind)) { S(b, "no_cover_near"); continue; }
+            if (taken == null) { taken = new(); Shut(taken, now); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); } stillAt[u] = (s.at, s.since, now, default); MenOf(u); if (!FindCover(p, 320f, taken, out var spot, out string kind)) { S(b, "no_cover_near"); continue; }
             stillAt[u] = (s.at, s.since, now, spot); sent++; taken.Add(Cell(spot)); hops.Remove(u); b.Cover[u] = (b.Cover.TryGetValue(u, out var cv) ? cv.zone : -1, spot);
             bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
                 AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
@@ -131,14 +132,14 @@ internal static partial class Commander
     static CoverPath paths; static IntPtr pathsMap;
     static void Leg(EcsEventBus bus, Bot b, int u, Hop h, Vector3 p, float enemy, float now)
     {
-        var to = h.End; int kind = h.EndIn ? 3 : 0; h.Last = true; float open = 0f, gap = 0f; int stops = 1; var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData;
+        MenOf(u); var to = h.End; int kind = h.EndIn ? 3 : 0; h.Last = true; float open = 0f, gap = 0f; int stops = 1; var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData;
         if (map != null && Flat(p, h.End) > 60f)
         {
-            if (paths == null || pathsMap != map.Pointer) { pathsMap = map.Pointer; paths = new CoverPath((x, z) => Terrain(new Vector3(x, 0f, z))); }
+            if (paths == null || pathsMap != map.Pointer) { pathsMap = map.Pointer; paths = new CoverPath((x, z) => CoverType(new Vector3(x, 0f, z))); }
             var taken = new HashSet<long>(); Shut(taken, now); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (k, q) in hops) if (k != u) taken.Add(Cell(q.At));
             if (h.Legs > 0 && Terrain(p) == 2) WasIn(u, p, now); var left = leftAt.TryGetValue(u, out var lf) ? lf.Where(x => now - x.t < 90f && Flat(x.at, p) > 30f).ToList() : null;
-            var way = paths.Route(p.x, p.z, h.End.x, h.End.z, h.EndIn, (x, z) => { var q = new Vector3(x, 0f, z); if (taken.Contains(Cell(q))) return true; if (left != null) foreach (var o in left) if (Flat(o.at, q) < 45f) return true; return false; }); var s = way[0]; stops = way.Count; open = s.Open; foreach (var w in way) gap = Math.Max(gap, w.Open);
-            h.Last = Flat(new Vector3(s.X, 0f, s.Z), h.End) < 5f; if (!h.Last) { to = new Vector3(s.X, h.End.y, s.Z); kind = s.Kind; }
+            var way = paths.Route(p.x, p.z, h.End.x, h.End.z, h.EndIn, (x, z) => { var q = new Vector3(x, 0f, z); if (taken.Contains(Cell(q)) || RealHouses && HouseAt(q) is { } hq && taken.Contains(Cell(hq.At))) return true; if (left != null) foreach (var o in left) if (Flat(o.at, q) < 45f) return true; return false; }); var s = way[0]; stops = way.Count; open = s.Open; foreach (var w in way) gap = Math.Max(gap, w.Open);
+            h.Last = Flat(new Vector3(s.X, 0f, s.Z), h.End) < 5f; if (!h.Last) { to = new Vector3(s.X, h.End.y, s.Z); kind = s.Kind; if (kind == 3 && RealHouses && HouseAt(to) is { } hs) to = new Vector3(hs.At.x, h.End.y, hs.At.z); }
         }
         // into every building on the way; only in the first 100 s with nobody known within 2,000 it runs past them
         h.Bare = kind == 0 && !h.Last; h.At = to; h.In = kind == 3 && (h.Last || enemy < 2000f || now - b.BattleAt > 100f); h.OrderedAt = now; h.ArrivedAt = h.BesideAt = -1f; h.Again = false; h.Legs++; fightsSince.Remove(u);
