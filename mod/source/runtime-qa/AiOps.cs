@@ -231,7 +231,10 @@ internal static class AiOps
         {
             float local = EnemyAt(es, cx, cz, 800f), own = g.WaveValue + mates.Where(m => D(m.WaveX, m.WaveZ, cx, cz) < 700f).Sum(m => m.WaveValue);
             bool back = cmd?.Stance == "retreat" && !cmd.Done; if (back) cmd.Done = true;
-            if (back || (g.WaveValue < 0.6f * g.Peak && local > 1.5f * own))
+            // Nobody attacks alone (Osama 24 Dec 2026, match g74: "I just watched a tank wander through a forest himself"): tank 206 went on for Golf for 90 s after the other three of its group were gone, since no enemy was known near it. The last one of a
+            // wave goes back to the gathering point, unless others of ours are at that zone
+            bool alone = g.Plus && !ours && wave.Count == 1 && expect > 0f && friends < 150f && now - g.LaunchedAt > 12f;
+            if (back || alone || (g.WaveValue < 0.6f * g.Peak && local > 1.5f * own))
             {
                 foreach (var u in wave) { o.Add(new OpsOrder { Unit = u.Id, Kind = OpsKind.FallBack, Zone = cur.Id, X = g.MusterX, Z = g.MusterZ }); g.Last[u.Id] = (OpsKind.FallBack, cur.Id, now); }
                 g.Wave.Clear(); g.Peak = 0f; g.WaitSince = now; g.FallBacks++; g.ZoneSince = now; g.Committed = false; g.State = $"falls back: wave {own:0} against {local:0}"; return o;
@@ -257,6 +260,7 @@ internal static class AiOps
         }
         // tanks wait up to a minute for the squads of their group before they go at an enemy (Osama 24 Dec 2026, match g60: "there's no infantry screaning for the tanks"). Foot: squads and loaded rides
         if (g.Plus && go && !race && !ours && expect > 0f && waited < 60f && g.WaveValue <= 0f && !ready.Any(u => u.Foot) && waiting.Any(u => u.Foot && !ready.Contains(u))) { go = false; g.WaitFoot = true; } else g.WaitFoot = false;
+        if (g.Plus && go && !race && !ours && expect > 0f && ready.Count + wave.Count < 2 && friends < 150f) go = false;   // and none sets out alone (g74: "wave of 1 worth 165 goes in against 450")
         if (g.WaitFire && !ours && g.WaveValue <= 0f) go = false;
         if (go)
         {
