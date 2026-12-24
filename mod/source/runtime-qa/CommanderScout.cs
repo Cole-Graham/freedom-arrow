@@ -70,6 +70,7 @@ internal static partial class Commander
     static int freeLogs;
     static void FreeRides(Bot b, TaskForce tf, float now)
     {
+        if (now - tf.AirEnd < 30f && tf.Units.Any(u => b.Infantry.Contains(u) && b.Units[u] == Role.AA)) return;   // it got out only for a plane: the ride takes it on
         foreach (var u in tf.Units) if (tf.Mates.TryGetValue(unitIdOf.GetValueOrDefault(u), out var r)) b.Units[u] = r;
         var aa = tf.Units.Where(u => b.Units[u] == Role.AA).ToList(); var rest = tf.Units.Where(u => b.Units[u] != Role.AA).ToList(); if (rest.Count == 0) return;
         if (aa.Count > 0 && (tf.OrderedAt < 0f || tf.Units.Any(Aboard) || (now - tf.OrderedAt < 45f && aa.Any(u => Flat(PosOf(u), tf.Aim) > 300f)))) return;
