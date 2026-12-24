@@ -24,3 +24,9 @@ test (unit snapshots, orders with their reasons every 5 s, shots and hits) and u
 Live matches on 0.9.15 and older have snapshots and counters, but no orders and shots.
 
 Not covered offline: the network layer (server money, orders sent to the server) and a human opponent.
+
+## ChatGPT general (test branch, 23 Dec 2026)
+
+- `general/general.sh N MAPS general|script|one PAR SEED -v`: the general with up to four groups per bot (AiForces.cs) against the plain groups. `script` and `one` need no model: the same dumb orders with split armies and with one army.
+- `PLUS=2 ai-sim TABLES SPAAG 20`: a request for a random unit every minute; every buying rule must still hold.
+- `ai-sim TABLES SPAAG opener MAP COUNTRY SEED` (`PORT` = a running `tools/ai-general/bridge.py`): the opening purchase and groups with real decks, and what each bot then really buys.

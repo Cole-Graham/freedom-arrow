@@ -26,14 +26,16 @@ internal sealed class AiBuy
     {
         public float Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, FrontAas, AaHelis, BigTarget, Strikes, Seads, Covers, Helis, CoverHelis, Fighting, Rear, Enemies, ArmourGroups; public bool EnemyArtillery, NoPlanes;   // NoPlanes: the bot lost planes a short while ago
     }
-    internal sealed class Buy { public AiCard Card; public AiUnit Ride; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; public int For; public Request Req; }
+    internal sealed class Buy { public AiCard Card; public AiUnit Ride; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; public int For, Got = 1; public Request Req; }   // Got: how many of the request it brings
     // what the general asked for (Osama 23 Dec 2026: "he can request units to buy given the situation"). For: the group of the bot it joins. After the long-range SAM, before everything else; the
     // rules in Allowed hold for it too. Done and refused requests go back to him in the next state
-    internal sealed class Request { public string Name = ""; public int Count, For; public float At; }
+    // Opening: the shopping list of the deployment phase (Osama 23 Dec 2026: "it should probably do the opening purchase and opener too that's the most important"); later answers add to it, they do
+    // not replace it. Ride: the vehicle he wants the squad in; a vehicle that only comes with a squad (the US and Russian IFVs) can be asked for by its own name
+    internal sealed class Request { public string Name = "", Ride = ""; public int Count, For; public float At; public bool Opening; public string Text => $"{Count} {Name}{(Ride != "" ? " in " + Ride : "")} for {"ABCD"[For]}"; }
     internal readonly List<Request> Requests = new(); internal readonly List<(float at, string what)> Answers = new();
     internal string Saving => next == null ? null : $"{next.Card.U.Name} ({next.Cost})";
     // the general's list replaces the last one; a request that is still on it keeps its place
-    internal void Ask(IEnumerable<Request> l) { var old = Requests.ToList(); Requests.Clear(); foreach (var q in l) { var o = old.FirstOrDefault(o => o.Name == q.Name && o.For == q.For); if (o == null) Requests.Add(q); else { old.Remove(o); o.Count = q.Count; o.At = q.At; Requests.Add(o); } } }
+    internal void Ask(IEnumerable<Request> l) { var old = Requests.Where(q => !q.Opening).ToList(); Requests.RemoveAll(q => !q.Opening); foreach (var q in l) { if (Requests.Any(o => o.Opening && o.Name == q.Name && o.For == q.For)) continue; var o = old.FirstOrDefault(o => o.Name == q.Name && o.For == q.For && o.Ride == q.Ride); if (o == null) Requests.Add(q); else { old.Remove(o); o.Count = q.Count; o.At = q.At; Requests.Add(o); } } }
     internal bool Plus;   // the LLM's team (BattleGroup.Plus)
 
     readonly List<AiCard> cards; readonly System.Random rng;
@@ -91,7 +93,8 @@ internal sealed class AiBuy
     // a unit first, then one of its loadouts, so a unit with many loadouts is not picked more often
     AiCard Pick(IEnumerable<AiCard> l) { var g = l.GroupBy(c => c.U.Id).ToList(); return g.Count == 0 ? null : Any(Any(g).ToList()); }
 
-    Buy Make(AiCard c, string why, bool ifv = false)
+    static bool Named(string name, string asked) => asked != "" && name.Contains(asked, StringComparison.OrdinalIgnoreCase);
+    Buy Make(AiCard c, string why, bool ifv = false, Request q = null)
     {
         var b = new Buy { Card = c, Cost = c.Cost, Why = why };
         if (c.R != AiRole.AirAssault && c.U.Infantry)
@@ -99,6 +102,7 @@ internal sealed class AiBuy
             var ifvs = c.Rides.Where(r => r.Role == AiUnit.IFV).ToList(); b.Ride = ifv && ifvs.Count > 0 ? Any(ifvs) : c.Rides[0];
             // anti-tank and recon teams ride a vehicle that can resupply infantry when one costs at most 25 more: it parks behind their building
             if (!ifv && c.R is AiRole.AT or AiRole.Recon) b.Ride = c.Rides.FirstOrDefault(r => AiFacts.Supply(r.Id) && AiDeck.Price(r) <= AiDeck.Price(c.Rides[0]) + 25) ?? b.Ride;
+            if (q != null) b.Ride = c.Rides.FirstOrDefault(r => string.Equals(r.Name.Trim(), q.Ride, StringComparison.OrdinalIgnoreCase)) ?? c.Rides.FirstOrDefault(r => Named(r.Name, q.Ride)) ?? b.Ride;
             b.Cost += AiDeck.Price(b.Ride);
         }
         else b.Ride = c.T;
@@ -107,6 +111,7 @@ internal sealed class AiBuy
             int seats = b.Ride.Seats - AiDeck.Men(c); var pool = cards.Where(x => x.U.Infantry && x.R is AiRole.Inf or AiRole.AT or AiRole.Recon or AiRole.AA && x.Rides != null).GroupBy(x => x.U.Id).Select(g => g.First()).ToList();
             while (seats > 0)
             {
+                if (q != null && b.Got < q.Count && AiDeck.Men(c) <= seats) { b.Got++; b.Extra.Add(c); b.Cost += c.Cost; seats -= AiDeck.Men(c); continue; }   // the next squads he asked for
                 var fit = pool.Where(x => AiDeck.Men(x) <= seats).ToList(); if (fit.Count == 0) break; var good = fit.Where(x => x.AtRange >= 250f || x.R == AiRole.Recon).ToList(); if (good.Count > 0) fit = good;
                 int most = fit.Max(x => AiDeck.Men(x)); var e = Any(fit.Where(x => AiDeck.Men(x) == most).ToList()); b.Extra.Add(e); b.Cost += e.Cost; seats -= AiDeck.Men(e);
             }
@@ -125,9 +130,10 @@ internal sealed class AiBuy
         if (Plus) foreach (var q in Requests.ToList())
         {
             var o = cards.Where(c => string.Equals(c.U.Name.Trim(), q.Name, StringComparison.OrdinalIgnoreCase)).ToList(); if (o.Count == 0) o = cards.Where(c => c.U.Name.Contains(q.Name, StringComparison.OrdinalIgnoreCase) || c.Loadout.Contains(q.Name, StringComparison.OrdinalIgnoreCase)).ToList();
-            string no = o.Count == 0 ? "not in the deck" : !o.Any(c => Allowed(c, i)) ? "not allowed now (planes, artillery and bombers have a waiting time)" : o.All(c => c.R == AiRole.Supply) ? "supply is bought by itself" : q.Count <= 0 || i.Age - q.At > 90f ? "" : null;
+            if (o.Count == 0) { o = StandOff(cards.Where(c => c.R == AiRole.Inf && c.Rides != null && c.Rides.Any(r => Named(r.Name, q.Name))).ToList()); if (o.Count > 0) q.Ride = q.Name; }
+            string no = o.Count == 0 ? "not in the deck" : !o.Any(c => Allowed(c, i)) ? "not allowed now (planes, artillery and bombers have a waiting time)" : o.All(c => c.R == AiRole.Supply) ? "supply is bought by itself" : q.Count <= 0 || i.Age - q.At > (q.Opening ? 150f : 90f) ? "" : null;
             if (no != null) { Requests.Remove(q); if (no != "") Answers.Add((i.Age, $"{q.Name}: {no}")); continue; }
-            o = o.Where(c => Can(c) && c.R != AiRole.Supply).ToList(); if (o.Count == 0) continue; int cheap = o.Min(c => c.Cost); var b = Make(Pick(o.Where(c => c.Cost <= cheap + 25)), $"asked for by the general, group {"ABCD"[q.For]}"); b.For = q.For; b.Req = q; b.FrontAa = b.Card.FrontAa; return b;
+            o = o.Where(c => Can(c) && c.R != AiRole.Supply).ToList(); if (o.Count == 0) continue; int cheap = o.Min(c => c.Cost); var b = Make(Pick(o.Where(c => c.Cost <= cheap + 25)), $"asked for by the general, group {"ABCD"[q.For]}", q: q); b.For = q.For; b.Req = q; b.FrontAa = b.Card.FrontAa; b.Scout = b.Card.Scout && i.Scouts < 3; return b;
         }
         // "how come the AI never really opens with AA helos": one with air-to-air missiles right after the long-range SAM, the next 2 1/2 minutes after the last purchase when it is lost
         if (Plus && i.AaHelis < 1 && i.Age - lastAaHeli > 150f)
@@ -216,7 +222,7 @@ internal sealed class AiBuy
         if (next != null && Need(next) > i.Money && i.Age - nextSince > SaveFor)
         { for (int k = 0; k < 8; k++) { var alt = Choose(i, i.Money); if (alt == null) break; if (Need(alt) <= i.Money) { next = alt; nextSince = i.Age; break; } } }
         if (next == null || Need(next) > i.Money) return null;
-        var b = next; next = null; var c = b.Card; if (b.Req != null) { b.Req.Count--; Answers.Add((i.Age, $"{c.U.Name} bought for {"ABCD"[b.For]}")); }
+        var b = next; next = null; var c = b.Card; if (b.Req != null) { b.Req.Count -= b.Got; Answers.Add((i.Age, $"{b.Got} {c.U.Name}{(b.Ride != null ? " in " + b.Ride.Name : "")} bought for {"ABCD"[b.For]}")); if (b.Req.Count <= 0) Requests.Remove(b.Req); }
         if (i.Age < NoArtillery && c.R == AiRole.Arty) EarlyMortars++;
         if (i.Age < SeadCapTime && c.Sead) EarlySeads++;
         if (c.LrSam) LrBought++; if (b.Scout) lastScout = i.Age; if (b.FrontAa) lastFront = i.Age; if (c.AaHeli) lastAaHeli = i.Age;

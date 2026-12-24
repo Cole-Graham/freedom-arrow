@@ -284,7 +284,7 @@ internal static partial class Commander
                 }
                 if (card.Swap > 0 && swapLogs < 10)
                     foreach (var u in got) { try { if (bus.Gameplay.GetUnitInfo.Invoke(u, out string name, out _)) { swapLogs++; Log($"bot {b.Uid}: unit-swap {card.U.Name} -> unit {card.Swap} requested; the game made '{name}'"); } } catch (Exception x) { Err("swap check", x); } }
-                if (buy.Scout) { foreach (var u in got) { b.Units[u] = card.U.Type == 8 ? Role.Heli : Role.Recon; b.Scouts[u] = (-99f, Vector3.zero); } } else { tf.Front = buy.FrontAa; if (buy.For > 0 && !buy.FrontAa) foreach (var u in tf.Units) b.Army.Join(u, buy.For, b.Units[u]); if (buy.FrontAa) foreach (var x in buy.Extra) if (x.R != Role.AA && x.UnitId != card.UnitId) tf.Mates[x.UnitId] = x.R; if (!(b.Group.Plus && card.AaHeli)) b.Forces.Add(tf); }
+                if (buy.Scout) { foreach (var u in got) { b.Units[u] = card.U.Type == 8 ? Role.Heli : Role.Recon; b.Scouts[u] = (-99f, Vector3.zero); } } else { tf.Front = buy.FrontAa; if (buy.For > 0 && !buy.FrontAa) foreach (var u in tf.Units) b.Army.Join(u, buy.For); if (buy.FrontAa) foreach (var x in buy.Extra) if (x.R != Role.AA && x.UnitId != card.UnitId) tf.Mates[x.UnitId] = x.R; if (!(b.Group.Plus && card.AaHeli)) b.Forces.Add(tf); }
                 b.Sink = null;
             }
         }

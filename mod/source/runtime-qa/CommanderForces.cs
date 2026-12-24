@@ -37,7 +37,7 @@ internal static partial class Commander
             pieces.Add(piece);
         }
         (float, float) Where(int n) { int id = b.Army.G[n].Command?.Zone ?? b.Army.G[n].Zone; var z = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == id); var p = z != null ? z.transform.position : b.Spawn; return (p.x, p.z); }
-        var moved = b.Army.Assign(pieces, Where); foreach (var u in moved.Keys) b.Garrison.Remove(u);
+        var moved = b.Army.Assign(pieces, Where, n => b.Plan.Requests.Any(q => q.For == n) || (b.Sink != null && b.Bought?.For == n)); foreach (var u in moved.Keys) b.Garrison.Remove(u);
         foreach (var u in l.Where(u => !Aboard(u) && b.Units[u] == Role.Transport && !riders.ContainsKey(u))) { var own = b.HomeT.Where(k => k.Value == u && b.Units.ContainsKey(k.Key)).Select(k => k.Key).ToList(); b.Army.Set(u, own.Count > 0 ? b.Army.Of(own[0]) : 0); }
         if (moved.Count > 0) { S(b, "group_moves", moved.Count); if (forceLogs++ < 150) Log($"bot {b.Uid} t={now - b.BattleAt:0}: groups {string.Join(", ", b.Army.Groups().Select(g => $"{g.Id} {pieces.Where(p => b.Army.Of(p.Id) == g.Part).Sum(p => p.Size)}"))} ({moved.Count} piece(s) changed: {string.Join(", ", moved.GroupBy(m => m.Value).Select(m => $"{m.Count()} to {"ABCD"[m.Key]}"))})"); }
     }

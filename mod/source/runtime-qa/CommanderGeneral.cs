@@ -66,7 +66,7 @@ internal static partial class Commander
             var names = zones.Where(z => z != null && z.Data != null).ToDictionary(z => z.Data.UID, z => z.Data.HUDText ?? z.Data.UID.ToString());
             var l = team.Select(b =>
             {
-                var g = new GeneralBot { Bot = b.Uid, Army = b.Army, Money = bus.Gameplay.GetMoney.Invoke(b.Uid), Buy = b.Plan, Deck = string.Join("; ", b.Cards.Where(c => c.R is not (Role.Supply or Role.Other)).GroupBy(c => c.R).Select(g => $"{g.Key}: {string.Join(", ", g.GroupBy(c => c.U.Name.Trim()).Select(c => $"{c.Key} {c.Min(x => x.Cost)}").Take(8))}")) };
+                var g = new GeneralBot { Bot = b.Uid, Army = b.Army, Money = bus.Gameplay.GetMoney.Invoke(b.Uid), Buy = b.Plan, Deck = age < 20f ? AiGeneral.DeckText(b.Cards) : "" };
                 var ground = b.Forces.Where(f => !f.Support && f.Kind is not (Role.Heli or Role.Air or Role.AirAssault)).SelectMany(f => f.Units).ToHashSet();
                 foreach (var (u, r) in b.Units) { if (r is Role.Transport or Role.Supply or Role.Other) continue; var p = b.LastPos.GetValueOrDefault(Aboard(u) && aboard.TryGetValue(u, out int c) && c != 0 ? c : u, b.Spawn); g.Units.Add(new GeneralUnit { Group = b.Army.Of(u), Kind = r, X = p.x, Z = p.z, Value = b.Value.GetValueOrDefault(u), Fights = ground.Contains(u) }); }
                 return g;

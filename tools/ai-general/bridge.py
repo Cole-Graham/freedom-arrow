@@ -66,8 +66,17 @@ decides. hold = take or keep the zone carefully (a guard, or a group that is wea
 repeated. Take ground: the team that decides where the fight happens wins. A group with quiet_seconds over 20 needs a new zone or the job to guard. After the opening some group should always be pushing, with measure:
 only where we are stronger than what is known plus what may stand unseen behind it. A group that has just lost much holds and refills first.
 
+THE OPENING is your most important answer: phase "deployment", before the battle. Each bot has its "money" (1,500) and then about 200 to 300 a minute. You write the whole opening purchase of every bot, in the order it is
+to be bought (one purchase about every 3 seconds, so the first ones are at the front first), and the groups with their zones, so each unit drives straight to its group's zone from the start.
+- First each bot buys a long-range SAM by itself (its price is in the deck text). Plan the rest of the 1,500 completely, and one or two units more for the money that comes in: up to 12 "buy" lines a bot.
+- The race for the middle zones decides the opening: squads in fast rides first (wheels are faster than tracks, helicopters fastest), tanks right behind them. Count the price of the ride and of every squad.
+- Each bot needs an army that can fight: tanks or IFVs, infantry, anti-tank teams, one recon unit (it scouts ahead by itself), one short-range AA. Bots may differ: one heavy for the strongest zone, one fast.
+- "ride": the vehicle for the squads, from "rides for squads"; it must have at least as many seats as the squad has men and fit the squad's own branch, else another one is taken; free seats are filled with the next squads of the same line (count 2 = two squads), else with other squads. IFVs that carry squads are asked for this way.
+- Give the groups B, C, D their "units" already and say in each buy line which group it is for. Usually 2 groups a bot in the opening, for different zones next to each other; a group needs 3 units.
+- No artillery but one mortar a bot, no planes. In the first answers after it "still_to_buy" shows what is left of the opening list; it goes on by itself, do not repeat it.
+
 BUYING. The bots buy a balanced army by themselves, also AA, supply and a long-range SAM. Ask for a unit when the situation needs it: anti-tank teams against tanks, tanks or IFVs against infantry, artillery against an
-enemy who sits in a zone, AA against his helicopters. "buy": [{"bot": 8, "unit": "exact name from its deck", "count": 1, "group": "B"}]: bought before anything else, as soon as the bot has the money; at most 3 lines a
+enemy who sits in a zone, AA against his helicopters. "buy": [{"bot": 8, "unit": "exact name from its deck", "ride": "vehicle, optional", "count": 1, "group": "B"}]: bought before anything else, as soon as the bot has the money; at most 3 lines a
 bot; for a group it already has. The list replaces the last one: name what you still want NOW, leave out what "requests" says was bought. Refused: big artillery in the first 5 minutes, bombers in the first 3,
 planes in the first 2. An empty list is normal. "lean" (optional) shifts the usual mix: factors 0.25 to 3 for Armor, Ifv, Inf, AT, AA, Arty, Recon, Heli, Air, AirAssault.
 
@@ -159,15 +168,17 @@ class Gpt:
     """OpenAI's API for matches of any host (Osama 23 Dec 2026: "I want anyone who plays the map to be able to use chatgpt", "No limits it's fine. Maybe the AI lives sever side?"). No
     session: every question stands alone (the state holds the plan and the orders), which costs about a third of a growing one; the decks come only in the first state, so they are kept here"""
     PRICE = (8.0, 0.4, 40.0)   # USD per million tokens: input, cached input, output (gpt-6.3-astra, Dec 2026, third-party price lists)
-    def __init__(self, model, system, key): self.model, _, self.effort = model.partition('@'); self.effort = self.effort or 'medium'; self.system, self.key, self.decks, self.usd = system, key, {}, 0.0
+    def __init__(self, model, system, key): self.model, _, self.effort = model.partition('@'); self.effort = self.effort or 'medium'; self.system, self.key, self.decks, self.usd = system, key, {}, 0.0; self.tried = False
     def ask(self, text):
         st = json.loads(text)
         for g in st['bots'] if st.get('v') == 2 else st['groups']:
             if g.get('deck'): self.decks[g.get('bot', g.get('group'))] = g.pop('deck')
         m = [{'role': 'system', 'content': self.system}] + ([{'role': 'system', 'content': 'What each can buy, with prices: ' + json.dumps(self.decks)}] if self.decks else []) + [{'role': 'user', 'content': json.dumps(st)}]
-        q = urllib.request.Request('https://api.openai.com/v1/chat/completions', json.dumps({'model': self.model, 'messages': m, 'reasoning_effort': self.effort, 'max_completion_tokens': 4000, 'response_format': {'type': 'json_object'}}).encode(),
+        # the opening purchase and moves are the most important answer (Osama 23 Dec 2026): it may think longer; the game waits 60 s for it, a second try goes at the usual effort
+        first = st.get('v') == 2 and st.get('phase') == 'deployment' and not self.tried; self.tried = True
+        q = urllib.request.Request('https://api.openai.com/v1/chat/completions', json.dumps({'model': self.model, 'messages': m, 'reasoning_effort': 'high' if first else self.effort, 'max_completion_tokens': 16000 if st.get('phase') == 'deployment' else 4000, 'response_format': {'type': 'json_object'}}).encode(),
             {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key})
-        try: d = json.load(urllib.request.urlopen(q, timeout=45))
+        try: d = json.load(urllib.request.urlopen(q, timeout=55 if st.get('phase') == 'deployment' else 45))
         except urllib.error.HTTPError as e: raise RuntimeError(f'OpenAI {e.code}: ' + e.read().decode(errors='replace')[:200])
         u = d['usage']; c = (u.get('prompt_tokens_details') or {}).get('cached_tokens', 0); usd = ((u['prompt_tokens'] - c) * self.PRICE[0] + c * self.PRICE[1] + u['completion_tokens'] * self.PRICE[2]) / 1e6; self.usd += usd
         return d['choices'][0]['message']['content'], {'in': u['prompt_tokens'], 'cached': c, 'out': u['completion_tokens'], 'model': d.get('model'), 'usd': round(usd, 5), 'match_usd': round(self.usd, 4)}
@@ -198,10 +209,10 @@ class Gate:
         if now - first > 7200: raise PermissionError('match too long')
         self.seen[match] = (first, now); return s
     TOP2 = {'v', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'enemies_elsewhere', 'our_points', 'our_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
-    ZONE2 = {'zone', 'points', 'owner', 'place', 'pos', 'enemy_inside', 'known_enemy', 'enemy_units'}; BOT2 = {'bot', 'money', 'saving_for', 'requests', 'support', 'deck'}
+    ZONE2 = {'zone', 'points', 'owner', 'place', 'pos', 'enemy_inside', 'known_enemy', 'enemy_units'}; BOT2 = {'bot', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy'}
     GROUP2 = {'group', 'units', 'points', 'in_wave', 'pos', 'enemy_near', 'friends_near', 'left_behind', 'quiet_seconds', 'going_for', 'side', 'state', 'order'}
     KINDS = ('Armor', 'Ifv', 'Inf', 'AT', 'Recon'); ROLES = ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault'); STANCES = ('push', 'attack', 'hold', 'gather', 'retreat')
-    TEXT = {'phase', 'plan', 'report', 'zone', 'owner', 'place', 'group', 'going_for', 'side', 'state', 'order', 'saving_for', 'deck', 'army', 'events', 'left_behind', 'requests'}
+    TEXT = {'phase', 'plan', 'report', 'zone', 'owner', 'place', 'group', 'going_for', 'side', 'state', 'order', 'saving_for', 'deck', 'army', 'events', 'left_behind', 'requests', 'still_to_buy'}
     @classmethod
     def numbers(cls, v, key=''):
         """text only where the format has text: no long text in a number field"""
@@ -216,7 +227,7 @@ class Gate:
         return (set(s) <= cls.TOP2 and isinstance(s.get('t'), int) and word(s['phase'], 12) and word(s['plan'], 400) and isinstance(s['events'], list) and len(s['events']) <= 60 and all(word(e, 120) for e in s['events']) and pos(s['our_spawn']) and pos(s['enemy_spawn'])
             and rows(s['zones'], 20, cls.ZONE2) and s['zones'] and all(word(z['zone'], 24) and z['owner'] in ('ours', 'nobody', 'enemy') and z['place'] in ('our side', 'enemy side', 'middle') and pos(z['pos']) and count(z.get('enemy_units')) for z in s['zones'])
             and rows(s['groups'], 20, cls.GROUP2) and s['groups'] and all(isinstance(g['group'], str) and re.fullmatch(r'\d{1,9}[A-D]', g['group']) and count(g['units']) and pos(g['pos']) and word(g.get('state') or '', 160) and word(g.get('going_for') or '', 24) and word(g.get('order') or '', 20) and word(g.get('side') or '', 8) and all(word(x, 24) for x in g.get('left_behind') or []) for g in s['groups'])
-            and rows(s['bots'], 5, cls.BOT2) and s['bots'] and all(isinstance(b['bot'], int) and word(b.get('saving_for') or '', 80) and count(b.get('support')) and word(b.get('deck') or '', 4000) and len(b.get('requests') or []) <= 40 and all(word(x, 160) for x in b.get('requests') or []) for b in s['bots'])
+            and rows(s['bots'], 5, cls.BOT2) and s['bots'] and all(isinstance(b['bot'], int) and word(b.get('saving_for') or '', 80) and count(b.get('support')) and word(b.get('deck') or '', 6000) and len(b.get('still_to_buy') or []) <= 20 and all(word(x, 160) for x in b.get('still_to_buy') or []) and len(b.get('requests') or []) <= 40 and all(word(x, 160) for x in b.get('requests') or []) for b in s['bots'])
             and rows(s.get('fires') or [], 3, {'zone', 'state'}) and all(word(x['zone'], 24) and word(x['state'], 60) for x in s.get('fires') or []) and rows(s['enemies_elsewhere'], 6, {'pos', 'points', 'units'}) and all(pos(x['pos']) and count(x.get('units')) for x in s['enemies_elsewhere']))
     @classmethod
     def clean2(cls, s, a):
@@ -230,8 +241,8 @@ class Gate:
             if g.get('side') in ('front', 'left', 'right'): o['side'] = g['side']
             if isinstance(g.get('units'), dict): o['units'] = {k: int(v) for k, v in g['units'].items() if k in cls.KINDS and num(v)}
             out['groups'].append(o)
-        for b in rows('buy')[:15]:
-            if b.get('bot') in bs and isinstance(b.get('unit'), str): out['buy'].append({'bot': b['bot'], 'unit': b['unit'][:60], 'count': int(b['count']) if num(b.get('count')) else 1, 'group': str(b.get('group', 'A'))[-1:].upper() or 'A'})
+        for b in rows('buy')[:60 if s['phase'] == 'deployment' else 15]:
+            if b.get('bot') in bs and isinstance(b.get('unit'), str): out['buy'].append({'bot': b['bot'], 'unit': b['unit'][:60], 'ride': str(b.get('ride') or '')[:60], 'count': int(b['count']) if num(b.get('count')) else 1, 'group': str(b.get('group', 'A'))[-1:].upper() or 'A'})
         return out
     @staticmethod
     def clean(s, a):

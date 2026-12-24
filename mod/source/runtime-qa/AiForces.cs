@@ -23,11 +23,12 @@ internal sealed class BotForces
     internal void Set(int unit, int group) { if (group == 0) of.Remove(unit); else of[unit] = group; }
     internal bool Live(int n) => n == 0 || of.ContainsValue(n);
     internal IEnumerable<BattleGroup> Groups() { for (int i = 0; i < Max; i++) if (Live(i)) yield return G[i]; }
-    // units bought for a group join it; what the general wants there grows with them
-    internal void Join(int unit, int group, AiRole kind) { if (group <= 0 || !Want.TryGetValue(group, out var w)) return; Set(unit, group); if (Array.IndexOf(Kinds, kind) >= 0) w[kind] = w.GetValueOrDefault(kind) + 1; }
+    // units bought for a group join it; when it has more than the general wanted there, he gets what he bought (Assign)
+    internal void Join(int unit, int group) { if (group <= 0 || !Want.ContainsKey(group)) return; Set(unit, group); joined.Add(group); } readonly HashSet<int> joined = new();
 
-    // brings the groups to what the general wants. where: the place a group is going to. Returns the pieces that changed group
-    internal Dictionary<int, int> Assign(List<ForcePiece> pieces, Func<int, (float x, float z)> where)
+    // brings the groups to what the general wants. where: the place a group is going to. coming: units for it are on the shopping list, so it is neither filled from A nor given up
+    // while it is small (the opener: its first unit drives to the group's own zone). Returns the pieces that changed group
+    internal Dictionary<int, int> Assign(List<ForcePiece> pieces, Func<int, (float x, float z)> where, Func<int, bool> coming = null)
     {
         var moved = new Dictionary<int, int>(); var live = pieces.SelectMany(p => p.With.Append(p.Id)).ToHashSet(); foreach (var k in of.Keys.Where(k => !live.Contains(k)).ToList()) of.Remove(k);
         foreach (var p in pieces) foreach (var u in p.With) Set(u, Of(p.Id));
@@ -38,8 +39,9 @@ internal sealed class BotForces
         {
             Want.TryGetValue(n, out var want); if (want == null || want.Values.Sum() < Least) { foreach (var p in pieces.Where(p => Of(p.Id) == n && p.Free)) Move(p, 0); continue; }
             var place = where(n); int Has(AiRole k) => pieces.Where(p => Of(p.Id) == n).Sum(p => p.Count.GetValueOrDefault(k)); int Need(AiRole k) => want.GetValueOrDefault(k);
+            if (joined.Remove(n)) foreach (var k in Kinds) if (Has(k) > Need(k)) want[k] = Has(k);
             foreach (var p in pieces.Where(p => Of(p.Id) == n && p.Free).OrderByDescending(p => D(p, place)).ToList()) if (p.Count.All(c => Has(c.Key) - c.Value >= Need(c.Key))) Move(p, 0);
-            var picks = new List<ForcePiece>(); int spare = Size(0) - Least; int Now(AiRole k) => Has(k) + picks.Sum(p => p.Count.GetValueOrDefault(k));
+            if (coming?.Invoke(n) == true) continue; var picks = new List<ForcePiece>(); int spare = Size(0) - Least; int Now(AiRole k) => Has(k) + picks.Sum(p => p.Count.GetValueOrDefault(k));
             foreach (var k in Kinds)
                 foreach (var p in pieces.Where(p => Of(p.Id) == 0 && p.Free && !moved.ContainsKey(p.Id) && p.Count.ContainsKey(k) && D(p, place) <= p.Reach).OrderBy(p => D(p, place)))
                 {
