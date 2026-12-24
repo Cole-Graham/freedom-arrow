@@ -280,13 +280,14 @@ class OpenAI(Decks):
         self.limit()
         if self.full: raise RuntimeError('OpenCode plan nearly used up: ' + self.full)
         if self.model.startswith('gpt-'): return self.responses(self.messages(text)[1], text)
-        body = {'model': self.model, 'messages': self.messages(text)[1], 'max_tokens': 16000, 'reasoning_effort': self.effort, 'response_format': {'type': 'json_object'}}   # high: 22-114 s an answer; without thinking 2 s, but it only repeated the plan (Osama 23 Dec: high effort)
+        body = {'model': self.model, 'messages': self.messages(text)[1], 'max_tokens': 60000,   # thinking counts: DeepSeek needs up to 27,000 for the opening; at 16,000 it was cut off without an answer (match g24)
+             'reasoning_effort': self.effort, 'response_format': {'type': 'json_object'}}   # high: 22-114 s an answer; without thinking 2 s, but it only repeated the plan (Osama 23 Dec: high effort)
         q = urllib.request.Request(self.url.rstrip('/') + '/chat/completions', json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key, 'User-Agent': UA, 'x-opencode-session': self.session})
         d = json.load(urllib.request.urlopen(q, timeout=110 if '"deployment"' in text else 57)); u = d.get('usage', {})   # DeepSeek V4.1 Flash Fast at high effort: 51 s for the opening, 5-19 s in battle; the plain one 215 and 10-111 s (23 Dec 2026)
         return d['choices'][0]['message']['content'], {'in': u.get('prompt_tokens', 0), 'cached': (u.get('prompt_tokens_details') or {}).get('cached_tokens', 0), 'out': u.get('completion_tokens', 0), 'model': d.get('model')}
     def responses(self, m, text):
         """OpenCode serves the GPT models (gpt-6-luna: 4-7 s an answer at low or medium effort, opening 11 s at low, 45 s at medium) through OpenAI's Responses API"""
-        body = {'model': self.model, 'instructions': m[0]['content'], 'input': [{'role': 'developer', 'content': x['content']} for x in m[1:-1]] + [{'role': 'user', 'content': 'Answer with JSON. ' + m[-1]['content']}], 'max_output_tokens': 16000, 'reasoning': {'effort': self.effort}, 'text': {'format': {'type': 'json_object'}}, 'store': False}
+        body = {'model': self.model, 'instructions': m[0]['content'], 'input': [{'role': 'developer', 'content': x['content']} for x in m[1:-1]] + [{'role': 'user', 'content': 'Answer with JSON. ' + m[-1]['content']}], 'max_output_tokens': 60000, 'reasoning': {'effort': self.effort}, 'text': {'format': {'type': 'json_object'}}, 'store': False}
         q = urllib.request.Request(self.url.rstrip('/') + '/responses', json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key, 'User-Agent': UA, 'x-opencode-session': self.session})
         d = json.load(urllib.request.urlopen(q, timeout=110 if '"deployment"' in text else 57)); u = d.get('usage', {})
         return ''.join(c.get('text', '') for o in d['output'] if o['type'] == 'message' for c in o['content']), {'in': u.get('input_tokens', 0), 'cached': (u.get('input_tokens_details') or {}).get('cached_tokens', 0), 'out': u.get('output_tokens', 0), 'model': d.get('model')}
