@@ -125,7 +125,7 @@ def reminders(s):
     Z = {z['zone']: z for z in s['zones']}; r = []; going = {}
     for g in s['groups']: going.setdefault(g.get('going_for'), []).append(g)
     even = s.get('even_share', 0); c = [z for z in s['zones'] if z.get('contested')]
-    if len(c) > 1 and even:
+    if len(c) > 1 and even and s['t'] >= 300:
         lo, hi = min(c, key=lambda z: z['our_points_going']), max(c, key=lambda z: z['our_points_going'])
         if lo['our_points_going'] < 0.6 * even and hi['our_points_going'] > 1.3 * even and lo['known_enemy'] < 2 * even: r.append(f"EVEN INVESTMENT: {hi['zone']} gets {hi['our_points_going']}, {lo['zone']} {lo['our_points_going']}, even is {even}: which group or units go from {hi['zone']} to {lo['zone']}?")
     for name, gs in going.items():

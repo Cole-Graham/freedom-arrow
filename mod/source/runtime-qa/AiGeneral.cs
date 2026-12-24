@@ -18,7 +18,8 @@ internal sealed class GeneralUnit { public int Group; public AiRole Kind; public
 internal sealed class GeneralBot { public int Bot; public BotForces Army; public float Money; public string Deck = ""; public AiBuy Buy; public List<GeneralUnit> Units = new(); }
 internal sealed class AiGeneral
 {
-    internal const float OrderLasts = 90f; const float FireWait = 60f;
+    internal const float OrderLasts = 90f, EvenFrom = 300f;   // no evening out before 5 min (Osama 23 Dec 2026: "commiting to moving to a point is a lot more important")
+    const float FireWait = 60f;
     readonly Func<string, string, Task<string>> ask; readonly Action<string> log; readonly bool wait;
     sealed class Call { public Task<string> Task; public float At, Due = -1f; public Stopwatch Watch; }
     Call call; float next = float.MinValue;   // the first call is in the deployment phase
@@ -116,7 +117,7 @@ internal sealed class AiGeneral
             foreach (var b in bots.Where(b => b.Buy != null)) { b.Buy.Ask(buys.Where(q => q.bot == b.Bot).Take(done.At < 0f ? 16 : 3).Select(q => q.q)); if (b.Buy.Requests.Count > 0) said.Add($"{b.Bot} buys {string.Join(", ", b.Buy.Requests.Select(q => q.Text))}"); }
             // a fire order that is repeated keeps its clock (an attack waits once, 60 s at most); after 3 min it is a new one
             var fires = new List<FireOrder>(); foreach (var q in List(r, "fires").Take(3)) if (ids.TryGetValue(Text(q, "zone"), out int fz) && !fires.Any(f => f.Zone == fz)) { var f = Fires.FirstOrDefault(f => f.Zone == fz && age - f.At < 180f); if (f == null) { f = new FireOrder { Zone = fz, At = age }; said.Add($"shells on {name(fz)}"); } f.Until = age + OrderLasts; f.Wait = q.TryGetProperty("wait", out var w) && w.ValueKind == JsonValueKind.True; fires.Add(f); }
-            Fires.Clear(); Fires.AddRange(fires); if (done.At >= 60f) Even(age, bots, zones, name, es, said);
+            Fires.Clear(); Fires.AddRange(fires); if (age >= EvenFrom) Even(age, bots, zones, name, es, said);
             log($"t={age:0} ({s:0.0} s): {plan} | {(said.Count == 0 ? "no change" : string.Join(", ", said))}{(kept > 0 ? $" ({kept} change(s) of zone not taken: committed)" : "")}");
         }
         catch (Exception e) { if (Bad++ < 10) log($"answer not understood: {e.Message}"); }
@@ -136,7 +137,7 @@ internal sealed class AiGeneral
         // the same points on every contested zone (Osama 23 Dec 2026: "the llm needs to do a better job of making sure there's an even number of points being invested on each contested point"). Matches g28-g30: 50-58 % of the
         // groups' points went to one zone, a third of the contested ones had less than half an even share, often nothing
         var going = zones.ToDictionary(z => z.Id, z => groups.Where(q => q.g.Zone == z.Id).Sum(q => q.v)); var contested = Contested(zones, es, going); float even = Share(contested, going);
-        if (age >= 60f && contested.Count > 1 && even > 0f && now - unevenAt > 40f)
+        if (age >= EvenFrom && contested.Count > 1 && even > 0f && now - unevenAt > 40f)
         {
             int low = contested.OrderBy(z => going[z]).First(), high = contested.OrderByDescending(z => going[z]).First();
             if (going[low] < 0.5f * even && going[high] > 1.4f * even) { unevenAt = now; events.Add($"uneven: {going[high]:0} points go to {name(high)}, {going[low]:0} to {name(low)}, an even share is {even:0}"); }
