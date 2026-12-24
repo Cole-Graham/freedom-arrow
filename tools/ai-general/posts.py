@@ -39,9 +39,16 @@ for run in [a for a in sys.argv[1:] if a!='-v']:
             if k==-1 or t<180: continue
             for q in goals[u]:
                 if q[0]<=t: cur=q
-            tm['post' if cur and cur[1]=='anchor' and k==9 and math.dist(pos,cur[3])<45 else {9:'other building',2:'trees',3:'trees'}.get(k,'open')]+=1
+            tm[{'anchor':'anchor post','hold':'hold post'}[cur[1]] if cur and cur[1] in('anchor','hold') and k==9 and math.dist(pos,cur[3])<45 else {9:'other building',2:'trees',3:'trees'}.get(k,'open')]+=1
     n=sum(tm.values()) or 1; h=[g[3] for g in got]
     print(run,f'{len(teams)} teams, anchor goals for a team that was not there yet {len(got)+len(never)} (and {there} for one that was): reached {len(got)}, median {st.median(h) if h else "-"} s (from {st.median(g[4] for g in got) if got else "-"} away), never {len(never)}; time after 3 min:',', '.join(f'{k} {100*x/n:.0f}%' for k,x in tm.most_common()))
+    print('   anchor goals per team %.1f, for how many different places %.1f; over 300 away %d; the officer was refused: %d for a post too far, %d full'%(sum(q[1]=='anchor' and not q[4] for l in goals.values() for q in l)/max(1,len(teams)),sum(len({q[2] for q in l if q[1]=='anchor'}) for l in goals.values())/max(1,len(teams)),sum(g[4]>300 for g in got+never),len(re.findall(r'a post is at most',L)),len(re.findall(r'has no room for',L))))
+    last={}
+    for x in re.findall(r'FA_AI_MATCH_REPORT (\{.*)',L):
+        b=re.search(r'"bot":(\d+),"side":"Alpha"',x)
+        if b: last[b[1]]=x
+    tl,no,nt=[sum(int((re.search(r'"%s":(\d+)'%k,x) or [0,0])[1]) for x in last.values()) for k in('tall_looks','tall_none','tall_none_teams')]
+    if tl: print(f'   a tall building within 300 of the team: looked {tl} times, none there at all {no} times, {nt} different teams')
     # what the walk costs: legs to a post with an enemy in range, fire (R1, or R3 in the post) within 30 s after one, the team gone from the map within 30 s after one
     legs=[(int(t),int(u),w) for t,u,w in re.findall(r't=(\d+): squad (\d+) R5 to its post, (sees nobody from this house|nobody shoots at it)',L)]; fire=[(int(t),int(u)) for t,u in re.findall(r't=(\d+): squad (\d+) (?:R1 takes fire|R3 shot at)',L)]; end=max(r['t'] for r in rows)
     lost=[u for t,u,w in legs if at[u] and at[u][-1][0]<=t+30 and at[u][-1][0]<end-12]
