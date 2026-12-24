@@ -1,0 +1,43 @@
+"""Do the skills change what the model orders? (Osama 24 Dec 2026: "is the AI really using skills?"). Asks the same recorded situations three times: skills and the reminder that fits, skills only, neither; counts the
+answers that do what the skill says. Costs about 120 requests. 24 Dec 2026, Muse Ember low, 39 situations: 20, 7 and 4."""
+import sys,json,re,os,collections,copy
+from concurrent.futures import ThreadPoolExecutor
+sys.path.insert(0,'/home/sam/tars/work/ba-dev/replicas/codex/work/llm-general-wt/tools/ai-general'); import bridge
+key=open(os.path.expanduser('~/.config/ba-codex/opencode.key')).read().strip(); URL='https://opencode.ai/inference/go/openai/v1'
+SW=bridge.system('general2'); keep=bridge.skills; bridge.skills=lambda:[]; SO=bridge.system('general2'); bridge.skills=keep
+L=[json.loads(l) for l in open('/home/sam/tars/work/ba-dev/replicas/codex/work/llm-general-1222/ai-general.jsonl')]
+M=collections.OrderedDict()
+for r in L: M.setdefault(r['match'],[]).append(r)
+C=collections.defaultdict(list); K=keep(); ONLY=sys.argv[1].upper() if len(sys.argv)>1 else ''; EACH=int(sys.argv[2]) if len(sys.argv)>2 else 5   # skill_test.py [START OF A SKILL'S NAME] [situations per skill]
+for m in list(M)[-10:]:
+    for r in M[m]:
+        if 'muse' not in str(r.get('model')) or not isinstance(r.get('state'),dict): continue
+        for x in bridge.reminders(r['state'],K):
+            if x.startswith(ONLY): C[x.split(':')[0]].append((r['state'],x))
+cases=[(k,)+c for k,v in C.items() for c in v[::max(1,len(v)//EACH)][:EACH]]
+def ok(k,x,s,a):
+    zs=[z['zone'] for z in s['zones']]; body=x.split(':',1)[1]; named=[z for z in zs if re.search(r'\b'+re.escape(z)+r'\b',body)]; G=a.get('groups') or []; was={g['group']:g.get('going_for') for g in s['groups']}; new=lambda z:[g for g in G if g.get('zone')==z and was.get(g.get('group'))!=z]
+    buys=a.get('buy') or []
+    if k.startswith('PROBE'): return bool(new(named[0]))
+    if k.startswith('EVEN'): lo=re.search(r', (\w+) \d+, even',body)[1]; ids={g for g,z in was.items() if z==lo}; return bool(new(lo)) or any(str(b.get('bot'))+str(b.get('group'))[-1:] in ids for b in buys)
+    if k.startswith('HELP'): z=re.search(r'gathers for (\w+)',body)[1]; g0=body.split()[0]; return bool(new(z)) or any(g.get('group')==g0 and g.get('zone')!=z for g in G)
+    if k.startswith('BIG'): z=re.search(r'at (\w+) and no',body)[1]; return any(f.get('zone')==z for f in a.get('fires') or [])
+    if k.startswith('SMALL'): z=re.search(r'at (\w+) against',body)[1]; return any(was.get(g.get('group'))==z and g.get('zone')!=z for g in G)
+    if k.startswith('NO BOTT'): z=re.search(r'beaten at (\w+)',body)[1]; return any(was.get(g.get('group'))==z and (g.get('zone')!=z or g.get('stance') in('hold','gather','retreat')) for g in G)
+    if k.startswith('WAIT'): g0=body.split()[0]; return any(g.get('group')==g0 and (g.get('stance') in('hold','gather','retreat') or g.get('zone')!=was.get(g0)) for g in G)
+    if k.startswith('MORTARS'): return any(re.search(r'mortar|m1064|lav-m\b|stryker mc|2s9|2s23|2s31|nona|tyulpan|2s4|podnos|pll-05|m120|81 ?mm|120 ?mm',b.get('unit',''),re.I) for b in buys)
+    if k.startswith('LOOK'): return any(w in (b.get('unit','')).lower() for b in buys for w in('recon','lras','scout','brdm','fistv','1v14','guardian','ifav','rws','comanche'))
+    if k.startswith('FOREST'): return len([b for b in buys if not re.search(r'abrams|m1a|m60|m10|m8|t-\d|lav-|stryker (m|a)|bradley|avenger|paladin|m109|m1064|patriot',b.get('unit',''),re.I)])>0
+def run(c,mode):
+    k,s,x=c; st=copy.deepcopy(s); st.pop('lessons_that_apply_now',None)
+    if mode=='all': st['lessons_that_apply_now']=[x]
+    g=bridge.OpenAI('muse-ember-1.1@low',SW if mode!='none' else SO,URL,key); g.remind=False
+    try: raw,_=g.ask(json.dumps(st,ensure_ascii=False)); return ok(k,x,s,json.loads(re.search(r'\{.*\}',raw,re.S)[0]))
+    except Exception as e: return 'ERR '+str(e)[:80]
+print('prompt with',len(SW),'without',len(SO),'cases',len(cases),{k:len(v) for k,v in C.items()},flush=True)
+with ThreadPoolExecutor(8) as ex: R=list(ex.map(lambda j:(j[0][0],j[1],run(*j)),[(c,m) for c in cases for m in('all','text','none')]))
+T=collections.defaultdict(lambda:[0,0]); E=[r for r in R if isinstance(r[2],str)]
+for k,m,v in R:
+    if not isinstance(v,str): T[k,m][1]+=1;T[k,m][0]+=bool(v);T['TOTAL',m][1]+=1;T['TOTAL',m][0]+=bool(v)
+for k in list(C)+['TOTAL']: print(f'{k:32}',*(f'{m}: {T[k,m][0]}/{T[k,m][1]}' for m in('all','text','none')))
+print('errors',len(E),E[:2]); print('ABEND')

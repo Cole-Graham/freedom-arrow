@@ -1,0 +1,1 @@
+WEIGHT SHARES BY ZONE POINTS. When spreading points across contested zones, weight each by its zone value: do not let a 2-point zone carry three shares while a 4-point zone has zero, because the 4-point zone pays double and intruders there go unchecked; shift a group or buy for the high-value zone first.

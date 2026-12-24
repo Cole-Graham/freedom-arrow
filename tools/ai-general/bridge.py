@@ -31,7 +31,121 @@ An order lasts 90 seconds unless repeated. Groups you give no order decide for t
 driving, and it goes in piecemeal, so do not change an order without a strong reason. After the deployment phase a group's opening zone
 stays its zone unless the enemy forces a change. Never swing the whole team from one side of the map to the other: at every moment each half of the front keeps a group. A single
 squad or vehicle that slips onto a zone on our side is the business of ONE group, the nearest that holds no contested zone; the others stay where they are."""
+# since 23 Dec 2026 (state "v": 2; dev.4 and older send none and get SYSTEM['general']): up to four groups per bot, units by name, fire orders (Osama: "this is basically almost no control over
+# the battlefield?", "he should be able to split armies into groups more than just 2 even", "he can request units to buy given the situation")
+GAME2 = """This is Broken Arrow, a real-time tactics game (modern combined arms). You are the general of a team of bots in a battle. Your team holds zones on a map; every zone you own gives its points
+all the time, so the side that holds more zone points for longer wins. Zones with an enemy inside give nobody points. "points" of a unit or group is its price, a measure of strength.
+
+THE STATE. Every 15 seconds you get the battle as JSON. Places "pos" are [x, z] in km; ground units move about 1 km a minute. groups: the battle groups you command: "8A" is group A of bot 8; units = living
+units by kind (Armor tanks, Ifv, Inf squads, AT anti-tank teams and vehicles, Recon), points, in_wave = the part that is attacking, enemy_near / friends_near = points within 0.9 km of it, order = your stance or
+"own decision", state = what it does now. bots: money, what it saves for, what became of your requests, support = its units that no group has (artillery, AA, aircraft, scouts: they work by themselves), deck = what
+it can buy with prices (only in the first states). known_enemy and enemy_units are only what we have spotted in the last 75 seconds: 0 can mean nobody looked. looked_seconds_ago says when one of ours last had
+a zone in sight, -1 never. Both teams get the same money, or we get our_income_factor times
+his; enemy_total_estimate counts that and is what he really has; what of it is not in known_enemy is somewhere unseen, most likely behind the zones he holds or moving up. In the first five minutes nearly all is unseen.
+
+HOW FIGHTS GO. Local strength decides: with twice the points you destroy the enemy and lose little, with equal points both are ruined, with less you lose everything for nothing. Two groups on one zone add up.
+Living units are worth more than a zone: lose no group for 2 points. Zones: "middle" zones decide the match, race for them in the opening; "our side" zones that nobody owns are taken by single vehicles on their
+own; "enemy side" zones cost the most.
+
+GROUPS. Each bot has one army; you may split it in up to four groups, A to D. A always exists and is everything you do not give to B, C or D; units you buy join A unless you say otherwise.
+To make a group, name it with the units it gets: {"group": "8B", "units": {"Armor": 2, "Inf": 2, "AT": 1}, ...}. At least 3 units, better 5 to 8 with tanks or IFVs and infantry together, worth 500 points or more (less is too weak to
+attack alone); leave at least as much in A.
+A group is filled up to these numbers from A after losses. Leave "units" out to keep a group as it is; give new numbers to change it. A group you do not name joins A again.
+Units in a fight change group only when it is over. The game pays for groups in two ways: more zones held at once, and attacks from two sides; it punishes them in one: small groups that meet a big one die.
+- Split when: two zones next to each other can both be fought for; a strong zone can be attacked from the front and a side at the same time; the enemy threatens a second place and one group is enough there.
+- No guards. A group that stands on a quiet zone (enemy_near 0, known_enemy 0) is lost for the battle: when a group moves on, one unit stays on a middle zone by itself (left_behind) and warns you, and the next
+  group is a minute away. Give such a group the next zone or let it join again. Points that fight decide: most of your points should be in_wave or on the way to a fight they win.
+- A group of more than about 10 units is a clump: its units block each other, one barrage hits them all, and one flank attack beats them. From about 10 units on, split it: give the new group its own zone next to the
+  first, or the side of the same zone.
+- Do not split: under about 800 points a bot, or when the enemy comes in one mass (known enemy at one place over 1.5 times your strongest group there).
+- Merge or bring them together: when a group is outnumbered (enemy_near over 1.5 times its points plus friends_near) it retreats, or a second group reaches it within a minute; never let it fight alone. Leave a group
+  out when it has done its job, or is down to 3 units.
+- Two groups for one attack go to the same zone in the same answer, one "side": "front", one "left" or "right" (as seen by the attacker). Do not keep the whole team on one spot, and do not scatter it: usually
+  4 to 6 groups for the team, about the same points on every contested zone, a line of neighbouring zones, not one mass. Our code places the units of a group beside each other and brings them in as one wave.
+- Changing a group's zone costs it a minute or more of driving and it arrives piecemeal: a group whose in_wave is 0 is still on the way or gathering, so keep its order, its zone AND its side, until it has fought, unless the zone is lost to
+  something it cannot beat. COMMIT: one group, one job. It goes to its zone, fights until the zone is ours and quiet
+for 30 seconds, and then goes FORWARD to a new one, never back to a zone it has just left. Only the groups in "free_to_move" can get another zone; the others are "committed" and keep theirs whatever you answer, so repeat them; plan with the others and with new units. "refused" = an order of yours the group did not do in the last 45 seconds, and why: do not give it again, plan with another group. "arrives_in" = seconds until a group on the road is at its zone: a zone is not lost or empty because nobody is there yet, wait for those who are coming. Swapping the zones of two
+  groups is always wrong. Your first thought each time: which orders are still right? Repeat them word for word; change one or two groups at most. The main groups (A) hardly ever change. Do not chase every zone that flips. Never leave a middle zone with the enemy near it. Never swing
+  the whole team from one side of the map to the other. One squad or vehicle that slips onto our side is the business of ONE group.
+
+STANCES. Decide and push. For a zone that is not ours the order is push, and it stays push until the zone is ours or the group is beaten: a push gathers its whole wave in front of the zone by itself, so do not switch to
+hold or gather to wait for somebody. hold and gather there count only against 1.5 times our strength, else our code makes them push. Do not move groups around between zones: every group on the road is points that do not fight.
+push = the normal one for a group as strong as what it meets, or stronger: go in, clear the enemy out of the zone, then move the line past it. attack = go in at 70 % of the enemy's strength already; only when speed
+decides. hold = take or keep the zone carefully (a guard, or a group that is weaker). gather = collect strength near the zone, do not go in. retreat = come back to the muster point. An order lasts 90 seconds unless
+repeated. Take ground: the team that decides where the fight happens wins. A group with quiet_seconds over 20 needs a new zone. After the opening some group should always be pushing, with measure:
+only where we are stronger than what is known plus what may stand unseen behind it. A group that has just lost much holds and refills first.
+
+THE OPENING is your most important answer: phase "deployment", before the battle. Each bot has its "money" (1,500, or 2,250 against players) and then about 200 to 300 a minute. You write the whole opening purchase of every bot, in the order it is
+to be bought (one purchase about every 3 seconds, so the first ones are at the front first), and the groups with their zones, so each unit drives straight to its group's zone from the start.
+- First each bot buys by itself a long-range SAM, a helicopter with air-to-air missiles, a recon vehicle and a recon helicopter, as far as its deck has them ("bought first by itself" in the deck text has the prices). A minute later come an AA vehicle that guards the SAM, a supply truck and one short-range AA.
+  Plan the rest of that money completely, and one or two units more for the money that comes in: up to 16 "buy" lines a bot.
+- The race for the middle zones decides the opening: squads in rides marked "fast" first (wheels, up to twice as fast as tracks), tanks right behind them. No squad marked "slow rides only" and no slow ride for a middle zone far away. Count the price of the ride and of every squad.
+- Tanks: at least two real ones (100 points or more) for each bot, among the first six lines; about a quarter of the points of the army should be tanks all through the battle.
+- Each bot needs an army that can fight: tanks, IFVs, infantry, anti-tank teams, one short-range AA. Bots may differ: one heavy for the strongest zone, one fast.
+- Squads and anti-tank teams ride vehicles with an autocannon ("cannon" in the ride list), they fight on after the squads are out; one with only a machine gun is replaced by one with a cannon when there is one.
+- "ride": the vehicle for the squads, from "rides for squads"; it must have at least as many seats as the squad has men and fit the squad's own branch, else another one is taken; free seats are filled with the next squads of the same line (count 2 = two squads), else with other squads. IFVs that carry squads are asked for this way.
+- Give the groups B, C, D their "units" already and say in each buy line which group it is for. Usually 2 groups a bot in the opening, for different zones next to each other; a group needs 3 units.
+- No artillery but one mortar a bot, no planes. In the first answers after it "still_to_buy" shows what is left of the opening list; it goes on by itself, do not repeat it.
+
+BUYING. What a bot must have it buys by itself, before your list: the long-range SAM and the AA vehicle that guards it, a supply truck when stock is low, scouts, one short-range AA, and tanks when they are under 22 % of the army. Your list gets the money that is left. The bots fill up a balanced army by themselves and sell machine-gun transports whose squad is dead. They also buy artillery, an attack helicopter or a bomber against a mass of enemies.
+Ask for a unit when the situation needs it: anti-tank teams against tanks, tanks or IFVs against infantry, artillery against an
+enemy who sits in a zone, AA against his helicopters. "buy": [{"bot": 8, "unit": "exact name from its deck", "ride": "vehicle, optional", "count": 1, "group": "B"}]: bought after what the bot must have, before the rest of the usual mix; at most 3 lines a
+bot; for a group it already has. The list replaces the last one: name what you still want NOW, leave out what "requests" says was bought. Refused: big artillery in the first 5 minutes, bombers and
+other planes with ground weapons in the first 3. An empty list is normal. "lean" (optional) shifts the usual mix: factors 0.25 to 3 for Armor, Ifv, Inf, AT, AA, Arty, Recon, Heli, Air, AirAssault.
+
+ARTILLERY. The guns shell what stands in front of our attacks by themselves. "fires": [{"zone": "Bravo", "wait": true}] sends them to one zone first, at most 3, the most important first; with wait the groups that
+attack it start when the shells have landed, 60 seconds at most. Worth it against a known enemy who sits in a zone, with artillery in "support"."""
+# "free": true in the state (AiGeneral.Free; Osama 24 Dec 2026: "The llm should have more freedom to make choices and decision", "Is there a solution to our llm backtracking on itself so often making it not decesive?"): an order is a
+# job that stands until something needs a decision, he answers for those groups only, and half of the income is his. The parts of GAME2 that say otherwise, and what they say then. When Osama has chosen one of the two ways, the other goes
+FREE = [
+("""order = your stance or
+"own decision", state = what it does now.""", """order = the job
+you gave it or "own decision", state = what it does now."""),
+("""give new numbers to change it. A group you do not name joins A again.""", """give new numbers with a new job to change it. A group you do not name keeps its job; the task "join" ends a group, its units go back to A."""),
+("""Give such a group the next zone or let it join again.""", """Such a group comes into "decide": give it the next zone or let it join."""),
+("""Leave a group
+  out when it has done its job, or is down to 3 units.""", """A group
+  that has done its job or is down to 3 units joins A."""),
+("""- Changing a group's zone costs it a minute or more of driving and it arrives piecemeal: a group whose in_wave is 0 is still on the way or gathering, so keep its order, its zone AND its side, until it has fought, unless the zone is lost to
+  something it cannot beat. COMMIT: one group, one job. It goes to its zone, fights until the zone is ours and quiet
+for 30 seconds, and then goes FORWARD to a new one, never back to a zone it has just left. Only the groups in "free_to_move" can get another zone; the others are "committed" and keep theirs whatever you answer, so repeat them; plan with the others and with new units. "refused" = an order of yours the group did not do in the last 45 seconds, and why: do not give it again, plan with another group. "arrives_in" = seconds until a group on the road is at its zone: a zone is not lost or empty because nobody is there yet, wait for those who are coming. Swapping the zones of two
+  groups is always wrong. Your first thought each time: which orders are still right? Repeat them word for word; change one or two groups at most. The main groups (A) hardly ever change. Do not chase every zone that flips. Never leave a middle zone with the enemy near it. Never swing
+  the whole team from one side of the map to the other. One squad or vehicle that slips onto our side is the business of ONE group.""", """- JOBS. An order is a job: a group, a zone, a task and a side. It stands by itself until something happens that needs you; you do not repeat it. Changing a zone costs a group a minute or more of driving, and it arrives piecemeal.
+  "decide" lists the groups that need a decision now and what happened: no job yet, its zone is ours and quiet, it was beaten, its zone was lost, the enemy there is over twice as strong, it cannot gather enough, or a zone of ours calls for
+  help and nobody goes there. Give each of them ONE job in "jobs". All other groups are at work: leave them out, an order for them in "jobs" is not read. "decide" is empty: "jobs" is empty, that is the normal answer.
+  "override" changes the job of one group that is not in "decide", one an answer, with the reason in "because". It is for a real mistake or a real chance, not for second thoughts: most answers have none.
+  A decision is meant to last: the group fights for it until the next decision point. When it was beaten, the same job again is often right (it gathers and refills by itself, new units come to it); change it when the zone cannot be won.
+  When its zone is ours and quiet it goes FORWARD to a new one, not back to a zone it has just left. Our code may refuse a job once, with the reason in "decide" or an event; give the same job again when you mean it.
+  "arrives_in" = seconds until a group on the road is at its zone: a zone is not lost or empty because nobody is there yet. Never leave a middle zone with the enemy near it. Never swing the whole team from one side of the map to the
+  other. One squad or vehicle that slips onto our side is the business of ONE group."""),
+("""STANCES. Decide and push. For a zone that is not ours the order is push, and it stays push until the zone is ours or the group is beaten: a push gathers its whole wave in front of the zone by itself, so do not switch to
+hold or gather to wait for somebody. hold and gather there count only against 1.5 times our strength, else our code makes them push. Do not move groups around between zones: every group on the road is points that do not fight.
+push = the normal one for a group as strong as what it meets, or stronger: go in, clear the enemy out of the zone, then move the line past it. attack = go in at 70 % of the enemy's strength already; only when speed
+decides. hold = take or keep the zone carefully (a guard, or a group that is weaker). gather = collect strength near the zone, do not go in. retreat = come back to the muster point. An order lasts 90 seconds unless
+repeated. Take ground: the team that decides where the fight happens wins. A group with quiet_seconds over 20 needs a new zone. After the opening some group should always be pushing, with measure:
+only where we are stronger than what is known plus what may stand unseen behind it. A group that has just lost much holds and refills first.""", """TASKS. take = go for the zone and win it: the group gathers its wave in front of it, attacks when it is strong enough, refills after a loss and tries again, clears the enemy out and drives on behind the zone. The normal task. hold = keep a
+zone of ours where the enemy is or comes; a group that is weaker than what it meets. fall_back = bring the wave back to its gathering point, only when it would be destroyed; you are asked again 30 seconds later. Take ground: the team that
+decides where the fight happens wins, and after the opening some group should always be taking a zone, with measure: only where we are stronger than what is known plus what may stand unseen behind it."""),
+("""What a bot must have it buys by itself, before your list: the long-range SAM and the AA vehicle that guards it, a supply truck when stock is low, scouts, one short-range AA, and tanks when they are under 22 % of the army. Your list gets the money that is left. The bots fill up a balanced army by themselves and sell machine-gun transports whose squad is dead. They also buy artillery, an attack helicopter or a bomber against a mass of enemies.""",
+"""After the first minute half of what each bot earns is yours: "your_fund". Your "buy" lines are paid from it as soon as it covers them, and while your list is empty the mix you set with "lean". Only the long-range SAM and the AA vehicle that guards it come before you. Money you do not ask anything for goes back to the staff after 45 seconds.
+The staff of each bot spends the rest: a quarter of the income on planes (bombers with their escort, a fighter), the other quarter on a supply truck when stock is low, scouts, one short-range AA, a mortar, squads and tanks when they are short, artillery or an attack helicopter against a mass of enemies. "staff_wants" is what it would buy next, with the price and the reason: buy it yourself when you agree and it is urgent, or put your money in something else."""),
+("""bought after what the bot must have, before the rest of the usual mix; at most 3 lines a
+bot; for a group it already has.""", """paid from your fund, the first line first; at most 3 lines a
+bot; for a group it already has."""),
+("""big artillery in the first 5 minutes, bombers and
+other planes with ground weapons in the first 3. An empty list is normal.""", """big artillery in the first 5 minutes, and planes (the staff buys them). AA, artillery or a helicopter while under 65 % of the army are tanks, IFVs, squads and anti-tank teams is refused once: ask again when you mean it. Money that is not spent wins nothing: keep on the list what the situation needs."""),
+]
+def freed(t):
+    for old, new in FREE:
+        if t.count(old) != 1: raise SystemExit('FREE: a sentence is not in GAME2 any more: ' + old[:60])
+        t = t.replace(old, new)
+    return t
+ANSWER = "\n\nAnswer with one JSON object and nothing else:"
 SYSTEM = {
+ 'general2': GAME2 + ANSWER + """
+{"plan": "at most 30 words", "groups": [{"group": "8A", "zone": "Alpha", "stance": "push", "side": "front"}, {"group": "8B", "units": {"Armor": 1, "Inf": 2, "AT": 1}, "zone": "Bravo", "stance": "hold"}], "buy": [], "lean": {}, "fires": []}
+"lessons_that_apply_now" in the state names the skills that fit this moment and where: answer each one with an order, a purchase or a word in the plan why not.
+Name every group you want to exist, A of every bot included. side is optional. Use only zone names, bots and unit names from the state.""",
  'general': "You are the general of a team in a battle. " + GAME + """
 You decide the plan: which zones matter, which group goes where, when to concentrate, and what to buy more of. Officers and soldiers below you do the rest.
 Answer with one JSON object and nothing else:
@@ -44,7 +158,92 @@ missed. Compare strengths: which group is about to lose a fight, stands idle, at
 clearly changes the outcome, with the reason in the report; otherwise return an empty list. Answer with one JSON object and nothing else:
 {"orders": [{"group": 1, "zone": "Alpha", "stance": "retreat"}], "report": "at most 30 words for the general: what he missed and why, or empty"}"""}
 
-class Claude:
+SYSTEM['general2free'] = freed(GAME2) + ANSWER + """
+{"plan": "at most 30 words", "jobs": [{"group": "8A", "zone": "Alpha", "task": "take", "side": "front"}, {"group": "8B", "units": {"Armor": 1, "Inf": 2, "AT": 1}, "zone": "Bravo", "task": "hold"}], "override": null, "buy": [], "lean": {}, "fires": []}
+override, when you need it: {"group": "9A", "zone": "Echo", "task": "take", "because": "at most 12 words"}. In the deployment phase no group has a job: give one to A of every bot and to every group you want to make.
+"lessons_that_apply_now" in the state names the skills that fit this moment and where: use them for the groups in "decide" and for what you buy. side is optional. Use only zone names, bots and unit names from the state."""
+
+# the officer of one battle group (CommanderOfficer.cs; Osama 24 Dec 2026: "muse can get more granular control right?"): goals for the squads on foot he is asked about. One question stands alone: the state holds the plan and the goals
+SYSTEM['officer2'] = """You are the officer of ONE battle group in Broken Arrow, a real-time tactics game. The general gave the group its job, a zone. You give its squads on foot their goals: a place and a task. The tanks and IFVs are led by the staff.
+
+THE STATE. Positions "pos" are [x, z] in metres from the middle of the zone; "enemy_is_towards" is a point in the direction of the enemy. places: the only places you may name; a name means the same place for the whole battle. room_left = men that
+still fit in. height and view (percent of the ground towards the enemy that is seen from it) are there for each building. nearest_enemy = metres to the nearest known enemy. squads: health in percent, range against squads and against vehicles, "in"
+= where it is, goal = what you told it before, "decide" = why you are asked about it now, "near" = places near it with the distance, "posts" = the best posts for this anti-tank team: name, metres to it, percent of the ground towards the enemy it sees, known enemies in its range that it sees from there (4 = 4 or more), "rule" = what the code made it do a moment ago. enemies: only what was spotted in the last 75 seconds.
+
+WHAT THE CODE DOES BY ITSELF, every second, and you cannot change: a squad that takes fire outside runs into the nearest building; a squad in a building with an enemy in its range stays and fights; a squad in the open looks for cover; hurt squads
+go back to heal. On its way to your place a squad goes from building to building, slowly.
+
+YOUR ANSWER. One goal for each squad that has "decide", none for the others: they are at work. A goal stands for at least a minute and until something happens to the squad, so choose a place where it will still be right in two minutes.
+Tasks: push = go forward to this place, the next building towards the enemy or into the zone, and fight from it; for riflemen and scouts in good health. hold = stay in this place. anchor = a post for a long time with a wide view, for
+  anti-tank teams: one of its "posts", not in front of the riflemen. When you name a place that sees clearly less, the code sends the team to the best post instead. Two teams never get the same building; an anti-tank team never gets push. fall_back = leave a place that cannot be held.
+- The zone is not ours: riflemen push into the buildings in it and on the side of the enemy, side by side, each squad its own building, not all in one. The zone is ours: push to the buildings 100 to 300 metres beyond its middle towards the enemy
+  and hold there; nobody sits in the back.
+- One step at a time: a place within about 300 metres of the squad that is nearer to the enemy than it is now, not one behind the enemy.
+- A squad that fights well from its building stays: the same place again. A squad that cannot get to its place gets another one that it can reach through cover. A squad that was driven out of a place does not go straight back to it.
+- Buildings before forest; a squad needs room_left for all its men.
+Answer with one JSON object and nothing else:
+{"plan": "at most 15 words", "goals": [{"squad": 231, "place": "B7", "task": "push"}]}"""
+
+# What the general has been taught (Osama 23 Dec 2026: "maybe it should be learning things as skills as we teach it to play and as it learns?"): one short text file per lesson in skills/, all of
+# them follow the rules above. They are read at the start of each match, so a new lesson needs no new build. lessons.py writes drafts after a match; a draft counts only once it is moved here.
+# Every skill has a trigger (Osama 24 Dec 2026: "so every skill now must have a trigger from now on right"): 39 situations asked again gave the order the skill wants 20 times with the reminder that fits, 7 times with the text alone and
+# 4 times with neither (skill_test.py). The head of the file says when it applies and what to tell him then; a file without one is not used. What a trigger can use: facts() below
+class Skill:
+    def __init__(self, path):
+        head = re.match(r'---\n(.*?)\n---\n(.*)', open(path).read(), re.S); h = dict(l.split(': ', 1) for l in head[1].split('\n') if ': ' in l) if head else {}
+        if not (h.get('when') and h.get('say') and h.get('each') in ('zone', 'group', 'match')): raise ValueError('no trigger: its head needs each (zone, group or match), when and say')
+        self.text, self.each, self.say, self.rank = head[2].strip(), h['each'], h['say'], int(h.get('rank', 50)); self.when = compile(h['when'], path, 'eval'); self.name = re.split(r'\. |, from ', self.text, maxsplit=1)[0]
+def skills(folder=None):
+    d = folder or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skills'); l = []
+    for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if not f.endswith('.md'): continue
+        try: l.append(Skill(os.path.join(d, f)))
+        except (ValueError, SyntaxError) as e: print(f'SKILL NOT USED {f}: {e}', flush=True)
+    return l
+def system(level):
+    l = skills() if level.startswith('general2') else []; return SYSTEM[level].replace(ANSWER, '\n\nSKILLS, learned in earlier battles; use the ones that fit the situation.\n' + '\n'.join(k.text for k in l) + ANSWER) if l else SYSTEM[level]
+
+class Row(dict):
+    __getattr__ = dict.get
+def facts(s):
+    """what a trigger can use. match: t, even, contested (how many), lo and hi (the contested zones with the fewest and most points of ours), mass (the zone with most known enemies), mass_shelled, guns, recon, blind (a group goes to a
+    zone nobody has seen for 90 s), gap (a zone of 4 or more points without known enemy or a group of ours), foot (the zone with most known enemy squads) and
+    foot_n (how many). zone, for each zone a group goes to: z, pts, vehicles, squads, need (2.5 times the known enemy), beaten, gathering (the
+    biggest group that gathers for it), going_in (the biggest that attacks). group: g, gathers and what its zone has"""
+    Z = {z['zone']: Row(z) for z in s['zones']}; G = [Row(g) for g in s['groups']]; going = {}
+    for g in G: going.setdefault(g.going_for, []).append(g)
+    c = [z for z in Z.values() if z.contested]; one = lambda f, l, k: f(l, key=k) if l else Row(); state = lambda g: str(g.state or ''); has = lambda k: any((b.get('support') or {}).get(k) for b in s['bots']); mass = one(max, list(Z.values()), lambda z: z.known_enemy)
+    gaps = [z for z in Z.values() if z.points >= 4 and z.owner != 'ours' and z.place != 'our side' and z.known_enemy < 100 and not going.get(z.zone)]
+    squads_at = lambda z: (z.enemy_units or {}).get('infantry', 0) + (z.enemy_units or {}).get('anti-tank team', 0); foot = one(max, list(Z.values()), squads_at)
+    m = dict(foot=foot, foot_n=squads_at(foot), t=s['t'], even=s.get('even_share', 0), contested=len(c), lo=one(min, c, lambda z: z.our_points_going), hi=one(max, c, lambda z: z.our_points_going), mass=mass, mass_shelled=any(f['zone'] == mass.zone for f in s.get('fires') or []), guns=has('Arty'), recon=has('Recon'),
+             blind=any(not 0 <= (z.looked_seconds_ago or 0) <= 90 and going.get(z.zone) for z in Z.values()), gap=one(min, gaps, lambda z: min((abs(z.pos[0] - g.pos[0]) + abs(z.pos[1] - g.pos[1]) for g in G), default=0)))
+    zones, groups = [], []
+    for name, gs in going.items():
+        if not (z := Z.get(name)): continue
+        n = lambda ks: sum(g.units.get(k, 0) for g in gs for k in ks)
+        f = dict(m, z=z, pts=sum(g.points for g in gs), vehicles=n(('Armor', 'Ifv')), squads=n(('Inf', 'AT')), need=int(2.5 * z.known_enemy), beaten=any('beaten at ' + name in e for e in s['events']),
+                 gathering=one(max, [g for g in gs if state(g).startswith('gathers') and g.points >= 150], lambda g: g.points), going_in=one(max, [g for g in gs if g.in_wave and state(g).startswith(('wave', 'fights'))], lambda g: g.points)); zones.append(f)
+        groups += [dict(f, g=g, gathers=state(g).startswith('gathers')) for g in gs]
+    return {'match': [m], 'zone': zones, 'group': groups}
+def reminders(s, known=None):
+    """the lessons that fit this moment, by name, with the place (Osama 23 Dec 2026: "is the AI actually actively using its lessons or skills?"). Match g32: of 6 warnings that the points were uneven one changed his
+    orders; a rule in the long text at the top is easily passed over"""
+    if s.get('v') != 2 or s.get('phase') == 'deployment': return []
+    F, r = facts(s), []
+    for k in sorted(skills() if known is None else known, key=lambda k: k.rank):
+        try: r += [f'{k.name}: ' + k.say.format(**f) for f in F[k.each] if eval(k.when, {'__builtins__': {}}, f)]
+        except Exception as e: print(f'SKILL {k.name}: its trigger failed: {e!r}', flush=True)
+    return r
+
+class Remind:
+    remind = True; told = None; now = (); known = None
+    def lessons(self, st):
+        """puts the reminders into the state: two at most, each one once a minute: what is there every time is not read"""
+        st.pop('free', None); self.told = self.told or {}; self.known = skills() if self.known is None else self.known; self.now = [x for x in reminders(st, self.known) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
+        for x in self.now: self.told[x.split(':')[0]] = st['t']
+        if self.now: st['lessons_that_apply_now'] = self.now
+
+class Claude(Remind):
     """one Claude Code session per battle: it remembers its earlier states and orders"""
     def __init__(self, model, system, reset=0):
         self.reset, self.n = reset, 0; self.model, _, self.effort = model.partition('@'); self.system = system; self.p = None; self.lock = threading.Lock(); self.start()
@@ -56,7 +255,7 @@ class Claude:
         with self.lock:
             if self.reset and self.n >= self.reset: self.close()   # an officer asked every 6 s: its session would grow for ever; the state holds the plan
             if self.p.poll() is not None or self.n >= self.reset > 0: self.start()
-            self.n += 1
+            self.n += 1; st = json.loads(text); self.lessons(st); text = json.dumps(st, ensure_ascii=False)
             self.p.stdin.write(json.dumps({'type': 'user', 'message': {'role': 'user', 'content': text}}) + '\n'); self.p.stdin.flush()
             for line in self.p.stdout:
                 d = json.loads(line)
@@ -108,19 +307,28 @@ class Codex:
     def close(self):
         if self.p and self.p.poll() is None: self.p.stdin.close(); self.p.terminate()
 
-class Gpt:
+class Decks(Remind):
+    """for models without a session: the decks come only in the first state of a match, they are kept and sent as an own message that stays the same (cached)"""
+    decks = None
+    def messages(self, text):
+        self.decks = self.decks or {}; st = json.loads(text)
+        for g in (st.get('bots') if st.get('v') == 2 else st.get('groups')) or []:
+            if g.get('deck'): self.decks[g.get('bot', g.get('group'))] = g.pop('deck')
+        self.lessons(st)
+        return st, [{'role': 'system', 'content': self.system}] + ([{'role': 'system', 'content': 'What each can buy, with prices: ' + json.dumps(self.decks, ensure_ascii=False)}] if self.decks else []) + [{'role': 'user', 'content': json.dumps(st, ensure_ascii=False)}]
+
+class Gpt(Decks):
     """OpenAI's API for matches of any host (Osama 23 Dec 2026: "I want anyone who plays the map to be able to use chatgpt", "No limits it's fine. Maybe the AI lives sever side?"). No
     session: every question stands alone (the state holds the plan and the orders), which costs about a third of a growing one; the decks come only in the first state, so they are kept here"""
     PRICE = (8.0, 0.4, 40.0)   # USD per million tokens: input, cached input, output (gpt-6.3-astra, Dec 2026, third-party price lists)
-    def __init__(self, model, system, key): self.model, _, self.effort = model.partition('@'); self.effort = self.effort or 'medium'; self.system, self.key, self.decks, self.usd = system, key, {}, 0.0
+    def __init__(self, model, system, key): self.model, _, self.effort = model.partition('@'); self.effort = self.effort or 'medium'; self.system, self.key, self.usd = system, key, 0.0; self.tried = False
     def ask(self, text):
-        st = json.loads(text)
-        for g in st['groups']:
-            if g.get('deck'): self.decks[g['group']] = g.pop('deck')
-        m = [{'role': 'system', 'content': self.system}] + ([{'role': 'system', 'content': 'What each group can buy: ' + json.dumps(self.decks)}] if self.decks else []) + [{'role': 'user', 'content': json.dumps(st)}]
-        q = urllib.request.Request('https://api.openai.com/v1/chat/completions', json.dumps({'model': self.model, 'messages': m, 'reasoning_effort': self.effort, 'max_completion_tokens': 4000, 'response_format': {'type': 'json_object'}}).encode(),
+        st, m = self.messages(text)
+        # the opening purchase and moves are the most important answer (Osama 23 Dec 2026): it may think longer; the game waits 60 s for it, a second try goes at the usual effort
+        first = st.get('v') == 2 and st.get('phase') == 'deployment' and not self.tried; self.tried = True
+        q = urllib.request.Request('https://api.openai.com/v1/chat/completions', json.dumps({'model': self.model, 'messages': m, 'reasoning_effort': 'high' if first else self.effort, 'max_completion_tokens': 16000 if st.get('phase') == 'deployment' else 4000, 'response_format': {'type': 'json_object'}}).encode(),
             {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key})
-        try: d = json.load(urllib.request.urlopen(q, timeout=45))
+        try: d = json.load(urllib.request.urlopen(q, timeout=55 if st.get('phase') == 'deployment' else 45))
         except urllib.error.HTTPError as e: raise RuntimeError(f'OpenAI {e.code}: ' + e.read().decode(errors='replace')[:200])
         u = d['usage']; c = (u.get('prompt_tokens_details') or {}).get('cached_tokens', 0); usd = ((u['prompt_tokens'] - c) * self.PRICE[0] + c * self.PRICE[1] + u['completion_tokens'] * self.PRICE[2]) / 1e6; self.usd += usd
         return d['choices'][0]['message']['content'], {'in': u['prompt_tokens'], 'cached': c, 'out': u['completion_tokens'], 'model': d.get('model'), 'usd': round(usd, 5), 'match_usd': round(self.usd, 4)}
@@ -140,28 +348,66 @@ class Gate:
         if os.path.exists(self.stop): raise PermissionError('switched off')
         if self.day == time.strftime('%F') and self.spent >= self.day_usd: raise PermissionError('emergency stop: unusual use today')
         if not re.fullmatch(r'game-[0-9a-f-]{20,60}', match): raise PermissionError('match id')
-        if len(text) > 24000: raise PermissionError('too long')
+        if len(text) > 40000: raise PermissionError('too long')
         s = json.loads(text); word = lambda v, n: isinstance(v, str) and len(v) <= n
-        ok = (isinstance(s, dict) and set(s) <= self.TOP and isinstance(s.get('t'), int) and 1 <= len(s['zones']) <= 20 and 1 <= len(s['groups']) <= 5 and len(s['events']) <= 40 and all(word(e, 80) for e in s['events']) and word(s['plan'], 400) and word(s.get('report') or '', 400)
+        ok = isinstance(s, dict) and self.state2(s, word) if isinstance(s, dict) and s.get('v') == 2 else (isinstance(s, dict) and set(s) <= self.TOP and isinstance(s.get('t'), int) and 1 <= len(s['zones']) <= 20 and 1 <= len(s['groups']) <= 5 and len(s['events']) <= 40 and all(word(e, 80) for e in s['events']) and word(s['plan'], 400) and word(s.get('report') or '', 400)
               and all(isinstance(z, dict) and set(z) <= self.ZONE and word(z['zone'], 24) and z['owner'] in ('ours', 'nobody', 'enemy') and z['place'] in ('our side', 'enemy side', 'middle') for z in s['zones'])
               and all(isinstance(g, dict) and set(g) <= self.GROUP and isinstance(g['group'], int) and word(g.get('state') or '', 160) and word(g.get('army') or '', 400) and word(g.get('deck') or '', 3000) and word(g.get('going_for') or '', 24) for g in s['groups']))
-        if not ok: raise PermissionError('not a battle state')
+        if not ok or not self.numbers(s): raise PermissionError('not a battle state')
         now = time.time(); self.seen = {k: v for k, v in self.seen.items() if now - v[1] < 7200}; first, last = self.seen.get(match, (now, 0))
         if now - last < 8: raise PermissionError('too soon')
         if now - first > 7200: raise PermissionError('match too long')
         self.seen[match] = (first, now); return s
+    TOP2 = {'v', 'free', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'free_to_move', 'enemies_elsewhere', 'even_share', 'our_points', 'our_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
+    ZONE2 = {'zone', 'points', 'owner', 'place', 'pos', 'forest', 'buildings', 'looked_seconds_ago', 'contested', 'our_points_going', 'enemy_inside', 'known_enemy', 'enemy_units'}; BOT2 = {'bot', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy', 'your_fund', 'staff_wants'}
+    GROUP2 = {'group', 'units', 'points', 'in_wave', 'pos', 'enemy_near', 'friends_near', 'left_behind', 'quiet_seconds', 'going_for', 'side', 'state', 'order', 'seconds_on_zone', 'committed', 'arrives_in', 'refused'}
+    KINDS = ('Armor', 'Ifv', 'Inf', 'AT', 'Recon'); ROLES = ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault'); STANCES = ('push', 'attack', 'hold', 'gather', 'retreat')
+    TEXT = {'free_to_move', 'phase', 'plan', 'report', 'zone', 'owner', 'place', 'group', 'going_for', 'side', 'state', 'order', 'saving_for', 'deck', 'army', 'events', 'left_behind', 'requests', 'still_to_buy', 'refused', 'staff_wants'}
+    @classmethod
+    def numbers(cls, v, key=''):
+        """text only where the format has text: no long text in a number field"""
+        if isinstance(v, dict): return all(cls.numbers(x, k) for k, x in v.items())
+        if isinstance(v, list): return all(cls.numbers(x, key) for x in v)
+        return key in cls.TEXT or not isinstance(v, str)
+    @classmethod
+    def state2(cls, s, word):
+        """the state of the four-group version; every text in it is short"""
+        num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool); pos = lambda v: isinstance(v, list) and len(v) == 2 and all(map(num, v)); count = lambda v: v is None or isinstance(v, dict) and len(v) <= 14 and all(word(k, 20) and num(n) for k, n in v.items())
+        rows = lambda v, n, keys: isinstance(v, list) and len(v) <= n and all(isinstance(x, dict) and set(x) <= keys for x in v)
+        return (set(s) <= cls.TOP2 and isinstance(s.get('t'), int) and word(s['phase'], 12) and word(s['plan'], 400) and isinstance(s['events'], list) and len(s['events']) <= 60 and all(word(e, 180) for e in s['events']) and pos(s['our_spawn']) and pos(s['enemy_spawn'])
+            and rows(s['zones'], 20, cls.ZONE2) and s['zones'] and all(word(z['zone'], 24) and z['owner'] in ('ours', 'nobody', 'enemy') and z['place'] in ('our side', 'enemy side', 'middle') and pos(z['pos']) and count(z.get('enemy_units')) for z in s['zones'])
+            and rows(s['groups'], 20, cls.GROUP2) and s['groups'] and all(isinstance(g['group'], str) and re.fullmatch(r'\d{1,9}[A-D]', g['group']) and count(g['units']) and pos(g['pos']) and word(g.get('state') or '', 160) and word(g.get('going_for') or '', 24) and word(g.get('order') or '', 20) and word(g.get('side') or '', 8) and word(g.get('refused') or '', 140) and all(word(x, 24) for x in g.get('left_behind') or []) for g in s['groups'])
+            and rows(s['bots'], 5, cls.BOT2) and s['bots'] and all(isinstance(b['bot'], int) and word(b.get('saving_for') or '', 80) and word(b.get('staff_wants') or '', 200) and count(b.get('support')) and word(b.get('deck') or '', 6000) and len(b.get('still_to_buy') or []) <= 20 and all(word(x, 160) for x in b.get('still_to_buy') or []) and len(b.get('requests') or []) <= 40 and all(word(x, 160) for x in b.get('requests') or []) for b in s['bots'])
+            and all(word(g, 12) for g in s.get('free_to_move') or []) and len(s.get('free_to_move') or []) <= 20 and rows(s.get('fires') or [], 3, {'zone', 'state'}) and all(word(x['zone'], 24) and word(x['state'], 60) for x in s.get('fires') or []) and rows(s['enemies_elsewhere'], 6, {'pos', 'points', 'units'}) and all(pos(x['pos']) and count(x.get('units')) for x in s['enemies_elsewhere']))
+    @classmethod
+    def clean2(cls, s, a):
+        zs, bs = {z['zone'] for z in s['zones']}, {b['bot'] for b in s['bots']}; rows = lambda k: [x for x in a.get(k) or [] if isinstance(x, dict)] if isinstance(a.get(k) or [], list) else []; num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
+        out = {'plan': str(a.get('plan', ''))[:300], 'groups': [], 'buy': [], 'fires': [{'zone': f['zone'], 'wait': f.get('wait') is True} for f in rows('fires') if f.get('zone') in zs][:3], 'no_planes': a.get('no_planes') is True}
+        if isinstance(a.get('lean'), dict): out['lean'] = {k: v for k, v in a['lean'].items() if k in cls.ROLES and num(v)}
+        for g in rows('groups')[:20]:
+            m = re.fullmatch(r'(\d{1,9})([A-Da-d])', str(g.get('group', '')))
+            if not m or int(m[1]) not in bs or g.get('zone') not in zs or g.get('stance') not in cls.STANCES: continue
+            o = {'group': m[0].upper(), 'zone': g['zone'], 'stance': g['stance']}
+            if g.get('side') in ('front', 'left', 'right'): o['side'] = g['side']
+            if isinstance(g.get('units'), dict): o['units'] = {k: int(v) for k, v in g['units'].items() if k in cls.KINDS and num(v)}
+            out['groups'].append(o)
+        for b in rows('buy')[:60 if s['phase'] == 'deployment' else 15]:
+            if b.get('bot') in bs and isinstance(b.get('unit'), str): out['buy'].append({'bot': b['bot'], 'unit': b['unit'][:60], 'ride': str(b.get('ride') or '')[:60], 'count': int(b['count']) if num(b.get('count')) else 1, 'group': str(b.get('group', 'A'))[-1:].upper() or 'A'})
+        return out
     @staticmethod
     def clean(s, a):
         """only orders leave: known groups, zones and stances, factors, a short plan"""
+        if s.get('v') == 2: return Gate.clean2(s, a)
         zs, gs = {z['zone'] for z in s['zones']}, {g['group'] for g in s['groups']}
         return {'plan': str(a.get('plan', ''))[:300], 'orders': [{'group': o['group'], 'zone': o['zone'], 'stance': o['stance']} for o in a.get('orders', []) if isinstance(o, dict) and o.get('group') in gs and o.get('zone') in zs and o.get('stance') in ('push', 'attack', 'hold', 'gather', 'retreat')][:5],
                 'buy': {k: v for k, v in (a.get('buy') or {}).items() if k in ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault') and isinstance(v, (int, float))}, 'no_planes': a.get('no_planes') is True}
 
 UA = 'freedom-arrow-ai-general/1.0'
-class OpenAI:
+class OpenAI(Decks):
     """OpenAI-style chat API, no memory: the state holds the plan. OpenCode Go (Osama 23 Dec 2026: "just use the subscription"): it wants a client's own name and one
     session id per conversation, here one per battle. The plan is shared with other work, so nothing is asked any more once a limit of it is 85 % used."""
-    def __init__(self, model, system, url, key): self.model, _, self.effort = model.partition('@'); self.effort = self.effort or 'high'; self.system, self.url, self.key, self.session, self.checked, self.full = system, url, key, str(uuid.uuid4()), 0, ''
+    alone = False   # True: every question stands alone (the officers)
+    def __init__(self, model, system, url, key): self.model, _, self.effort = model.partition('@'); self.effort = self.effort or 'high'; self.system, self.url, self.key, self.session, self.checked, self.full = system, url, key, str(uuid.uuid4()), 0, ''; self.talk, self.lock = [], threading.Lock()
     def limit(self):
         if 'opencode.ai/inference/go' not in self.url or time.time() - self.checked < 300: return
         self.checked = time.time(); q = urllib.request.Request('https://opencode.ai/inference/go/v1/usage', headers={'Authorization': 'Bearer ' + self.key, 'User-Agent': UA})
@@ -169,9 +415,28 @@ class OpenAI:
     def ask(self, text):
         self.limit()
         if self.full: raise RuntimeError('OpenCode plan nearly used up: ' + self.full)
-        body = {'model': self.model, 'messages': [{'role': 'system', 'content': self.system}, {'role': 'user', 'content': text}], 'max_tokens': 16000, 'reasoning_effort': self.effort}   # high: 22-114 s an answer; without thinking 2 s, but it only repeated the plan (Osama 23 Dec: high effort)
-        q = urllib.request.Request(self.url.rstrip('/') + '/chat/completions', json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key, 'User-Agent': UA, 'x-opencode-session': self.session})
-        d = json.load(urllib.request.urlopen(q, timeout=40)); u = d.get('usage', {}); return d['choices'][0]['message']['content'], {'in': u.get('prompt_tokens', 0), 'out': u.get('completion_tokens', 0)}
+        if self.model.startswith('gpt-'): return self.responses(self.messages(text)[1], text)
+        # One conversation per match (Osama 23 Dec 2026: "deepseek should absolutely have a speed advantage, I think we're doing something wrong here?"). With a new conversation for every order it worked out the rules
+        # and the situation from nothing each time: eight orders in a row took 14.3 s and 7,000 tokens each at low effort; in one conversation that holds its own thinking 3.2 s and 1,700. The old part is
+        # cached and nearly free. After about 500,000 letters the older half goes
+        with self.lock:
+            m = self.messages(text)[1]; head, user = m[:-1], m[-1]; talk = ([] if self.alone else self.talk) + [user]
+            body = {'model': self.model, 'messages': head + talk, 'max_tokens': 60000, 'reasoning_effort': self.level(text), 'response_format': {'type': 'json_object'}}
+            q = urllib.request.Request(self.url.rstrip('/') + '/chat/completions', json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key, 'User-Agent': UA, 'x-opencode-session': self.session})
+            d = json.load(urllib.request.urlopen(q, timeout=110 if '"deployment"' in text else 57)); u = d.get('usage', {}); x = d['choices'][0]['message']
+            if not x.get('content'): raise RuntimeError('no answer, ' + str(d['choices'][0].get('finish_reason')))
+            self.talk = talk + [{'role': 'assistant', 'content': x['content'], **({'reasoning_content': x['reasoning_content']} if x.get('reasoning_content') else {})}]
+            if sum(len(y['content']) + len(y.get('reasoning_content', '')) for y in self.talk) > 500000: self.talk = self.talk[len(self.talk) // 4 * 2:]
+        return x['content'], {'in': u.get('prompt_tokens', 0), 'cached': (u.get('prompt_tokens_details') or {}).get('cached_tokens', 0), 'out': u.get('completion_tokens', 0), 'model': d.get('model')}
+    # MODEL@low,none: the effort of the opening, then of the battle. DeepSeek V4.1 Flash Fast on the same three battle states (23 Dec 2026): none 0.8-6.5 s and 250 tokens, low 1-14 s and 2,500, high 4-28 s and
+    # 7,400; medium and no setting at all behave as high (DeepSeek's own default)
+    def level(self, text): first, _, then = self.effort.partition(','); return then if then and '"deployment"' not in text else first
+    def responses(self, m, text):
+        """OpenCode serves the GPT models (gpt-6-luna: 4-7 s an answer at low or medium effort, opening 11 s at low, 45 s at medium) through OpenAI's Responses API"""
+        body = {'model': self.model, 'instructions': m[0]['content'], 'input': [{'role': 'developer', 'content': x['content']} for x in m[1:-1]] + [{'role': 'user', 'content': 'Answer with JSON. ' + m[-1]['content']}], 'max_output_tokens': 60000, 'reasoning': {'effort': self.level(text)}, 'text': {'format': {'type': 'json_object'}}, 'store': False}
+        q = urllib.request.Request(self.url.rstrip('/') + '/responses', json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key, 'User-Agent': UA, 'x-opencode-session': self.session})
+        d = json.load(urllib.request.urlopen(q, timeout=110 if '"deployment"' in text else 57)); u = d.get('usage', {})
+        return ''.join(c.get('text', '') for o in d['output'] if o['type'] == 'message' for c in o['content']), {'in': u.get('input_tokens', 0), 'cached': (u.get('input_tokens_details') or {}).get('cached_tokens', 0), 'out': u.get('output_tokens', 0), 'model': d.get('model')}
     def close(self): pass
 
 ONE = """You are the officer of ONE battle group in a real-time tactics game (points = strength). Decide quickly, in a few sentences of thought. push = attack now, only with about 1.2 times
@@ -203,11 +468,11 @@ class PerGroup:
 
 def make(spec, level, a):
     kind, _, model = spec.partition(':')
-    if kind == 'claude': return Claude(model, SYSTEM[level], 12 if level == 'officer' else 0)
-    if kind == 'codex': return Codex(model, SYSTEM[level])
-    if kind == 'gpt': return Gpt(model, SYSTEM[level], open(os.path.expanduser(a.gpt_key)).read().strip())
+    if kind == 'claude': return Claude(model, system(level), 12 if level == 'officer' else 0)
+    if kind == 'codex': return Codex(model, system(level))
+    if kind == 'gpt': return Gpt(model, system(level), open(os.path.expanduser(a.gpt_key)).read().strip())
     if kind == 'openai':
-        m = OpenAI(model, SYSTEM[level], a.url, open(os.path.expanduser(a.key_file)).read().strip()); return PerGroup(m) if level == 'officer' else m
+        m = OpenAI(model, system(level), a.url, open(os.path.expanduser(a.key_file)).read().strip()); m.alone = level == 'officer2'; return PerGroup(m) if level == 'officer' else m
     raise SystemExit('unknown model ' + spec)
 
 def main():
@@ -215,10 +480,11 @@ def main():
     p.add_argument('--url', default='https://opencode.ai/inference/go/openai/v1'); p.add_argument('--key-file', default='~/.config/ba-codex/opencode.key'); p.add_argument('--log', default='/tmp/ai-general.jsonl');
     p.add_argument('--gpt-key', default='~/.config/ba-codex/openai.key'); p.add_argument('--public', action='store_true', help='questions come from any host: Gate'); p.add_argument('--day-usd', type=float, default=150.0, help='emergency stop for abuse, not a budget'); a = p.parse_args()
     live, lock = {}, threading.Lock(); gate = Gate(os.path.join(os.path.dirname(os.path.abspath(a.log)), 'STOP'), a.day_usd) if a.public else None
-    def model(match, level):
+    def model(match, level, group=''):
         with lock:
-            if (match, level) not in live: live[match, level] = make(getattr(a, level), level, a)
-            return live[match, level]
+            k = match, level + group   # each group has an officer of its own, so they answer side by side
+            if k not in live: live[k] = make(a.general if level == 'officer2' else getattr(a, level.split('2')[0]), level, a)
+            return live[k]
     class H(BaseHTTPRequestHandler):
         def log_message(self, *x): pass
         def do_POST(self):
@@ -233,10 +499,11 @@ def main():
                         with lock: gs = gate.check(match, text)
                         with lock:
                             for k in [k for k in live if k[0] not in gate.seen]: live.pop(k).close()
-                    raw, use = model(match, path).ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
+                    st = json.loads(text); level = ('general2free' if st.get('free') else 'general2') if path == 'general' and st.get('v') == 2 else path
+                    raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))
-                    rec.update(state=json.loads(text), answer=json.loads(out), **use)
+                    rec.update(state=st, answer=json.loads(out), reminders=list(getattr(model(match, level), 'now', ())) if st.get('v') == 2 else [], **use)
             except PermissionError as e: code, out = 403, json.dumps({'error': str(e)}); rec['refused'] = str(e)
             except Exception as e: code, out = 502, json.dumps({'error': str(e)[:300]}); rec['error'] = str(e)[:300]
             rec['seconds'] = round(time.time() - t, 2)

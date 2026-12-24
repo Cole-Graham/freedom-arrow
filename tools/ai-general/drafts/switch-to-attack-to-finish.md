@@ -1,0 +1,1 @@
+SWITCH TO ATTACK TO FINISH. When two co-located groups outnumber a zone's known enemy several-fold but 'fights' persists over a minute without owner change, switch push to attack to force entry, because prolonged push lets reinforcements return. Do not use attack unless clearly stronger.

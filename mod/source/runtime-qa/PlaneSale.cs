@@ -27,6 +27,7 @@ static class PlaneSale
     sealed class Settings{public int Category=6;public float Max=100,Min=20,Health=0,Supply=0,Multiplier=1,Seconds=300;public string Icon="US_F15C-Label";}
     sealed class Saved{public bool Swapped;public GameConfig Cfg;public float Max,Min,Health,Multiplier,Supply;}
     sealed class Payout{public PlayerInfo Player;public IntPtr Ptr,Session;public float Amount,Paid,Start,NextLog;public int Unit;}
+    internal static readonly Dictionary<int,float> PaidTo=new();   // player -> points paid out for sold planes, all matches of the session (AiBuy.Budget reads the difference)
     static Settings s=new();
     static bool on,broken;
     static int logged;
@@ -119,7 +120,7 @@ static class PlaneSale
                 var q=payouts[i];
                 if(q.Session!=cur){payouts.RemoveAt(i);if(logged<MaxLog){logged++;DiagnosticLog.Write("plane_sale_dropped",new{t=now,unit=q.Unit,q.Amount,q.Paid,reason="match ended"});}continue;}
                 float due=Math.Min(q.Amount,q.Amount*(now-q.Start)/s.Seconds),d=due-q.Paid;
-                if(d>0){q.Player.Points=q.Player.Points.Value+d;q.Paid=due;EconomyAudit.PlanePayout(q.Player,d);}
+                if(d>0){q.Player.Points=q.Player.Points.Value+d;q.Paid=due;int pu=q.Player.UID;PaidTo[pu]=PaidTo.GetValueOrDefault(pu)+d;EconomyAudit.PlanePayout(q.Player,d);}
                 if(now>=q.NextLog&&logged<MaxLog){logged++;q.NextLog=now+60;DiagnosticLog.Write("plane_sale_progress",new{t=now,unit=q.Unit,q.Amount,q.Paid,points=q.Player.Points.Value});}
                 if(q.Paid>=q.Amount-1e-4f){payouts.RemoveAt(i);if(logged<MaxLog){logged++;DiagnosticLog.Write("plane_sale_paid",new{t=now,unit=q.Unit,q.Amount,seconds=now-q.Start});}}
             }

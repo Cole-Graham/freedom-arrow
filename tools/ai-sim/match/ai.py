@@ -3,7 +3,7 @@
 # Usage: ai.py stage|restore|watch   (pattern of bench1218/bench.py and ba-ldtest-1219/ld.py)
 import sys,os,json,hashlib,shutil,subprocess,ctypes,time
 from pathlib import Path
-H=Path.home(); game=H/'.local/share/Steam/steamapps/common/broken_arrow'; p=H/'ba-aitest-1222'; g=p/'copy'; rec=p/'before.json'
+H=Path.home(); game=H/'.local/share/Steam/steamapps/common/broken_arrow'; p=H/'ba-aitest-llm'; g=p/'copy'; rec=p/'before.json'
 def sha(f):return hashlib.sha256(Path(f).read_bytes()).hexdigest()
 def ino(a):return os.stat(a).st_ino
 def busy():return subprocess.run(['pgrep','-f','BrokenArrow.ex[e]'],stdout=subprocess.DEVNULL).returncode==0
@@ -30,13 +30,18 @@ if op=='stage':
         for f in d.iterdir():
             if (q/f.name).exists(): swap[sha(q/f.name)]=sha(f)
             shutil.copy2(f,q/f.name)
+    for f in sorted((p/'files').rglob('*')) if (p/'files').exists() else []:   # other test files, same paths as in the game folder
+        if f.is_file():
+            q=g/f.relative_to(p/'files')
+            if q.exists(): swap[sha(q)]=sha(f)
+            shutil.copy2(f,q)
     def fix(f):   # every file hash pinned in a json of the package
         t=f.read_text(); n=t
         for a,b in swap.items(): n=n.replace(a,b)
         if n!=t: old=sha(f); f.write_text(n); swap[old]=sha(f); print('pins',f.name,flush=True)
     for f in [*(g/'UserData/FAConquestPrototype').glob('*.json'),U/'payload-manifest.json',U/'pla-package-manifest.json']: fix(f)
     shutil.copy2(p/'autorun.json',g/'UserData/LocalSkirmish-autorun.json')
-    if not cfg.get('vanilla'): (g/'UserData/FACommander-offline-test.flag').write_text('AI test, country=%s%s%s\n'%(cfg.get('country',4),', marks' if cfg.get('marks') else '',', ready, llm='+cfg['llm'] if cfg.get('llm') else ''))
+    if not cfg.get('vanilla'): (g/'UserData/FACommander-offline-test.flag').write_text('AI test, country=%s%s%s\n'%(cfg.get('country',4),', marks' if cfg.get('marks') else '',', ready, llm='+cfg['llm'] if cfg.get('llm') else '')+(', free' if cfg.get('free') else '')+(', officers' if cfg.get('officers') else '')+(', decks='+cfg['decks'] if cfg.get('decks') else ''))
     lg=g/'MelonLoader/Latest.log'
     if lg.exists(): lg.rename(p/'old-Latest.log')
     rec.write_text(json.dumps(dict(game=ino(game),copy=ino(g),t=time.time())))

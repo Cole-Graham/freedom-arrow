@@ -1,0 +1,1 @@
+SPEND MONEY AFTER HEAVY LOSSES. When a bot's money sits above 300 for two checks after heavy losses, issue buy lines for its weakest groups instead of leaving the list empty, because worn groups keep fighting shorthanded while cash idles.

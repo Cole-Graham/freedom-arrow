@@ -28,7 +28,16 @@ offline match (BA 1.5.0.2). Code: `mod/source/runtime-qa/BotMarks.cs`, rules in 
 - Checks: `dotnet run -- marks zones.json` in `tools/ai-sim` (every map, 2,640 openings).
 - Not tested yet: the pings in an online lobby, on another player's PC.
 
+## The LLM's orders in battle (Osama, 24 Dec 2026)
+
+- "I want the LLM to use pings to say what it wants to do, so commands are turned into pings". Code: `mod/source/runtime-qa/CommanderOrderPings.cs`. The model is not asked for anything more, so it costs no tokens.
+- One ping per group on the zone of its order: Attack for push and attack, Defense for hold, Attention for gather, retreat and shells. It stays while the order stands (`MapPingMarker.TimeLeft` is refilled); a repeated order gives no new ping. At most one new ping a second.
+- The text on the ping says what the group does now ("4A gathers for Charlie 385/595"). It replaces the player name on the marker (`_playerName`), on the host's PC only: the network message has no text field. On other PCs of the team the ping carries the bot's name and runs out by itself.
+- Only the LLM's own team sees them. Nothing is sent when that team has no other player, so an online replay does not hold them; offline matches are not recorded.
+- Not seen in a match yet.
+
 ## Document change log
 
 - 2026-12-22 16:15 PST (America/Los_Angeles) — Page created.
 - 2026-12-22 17:55 PST (America/Los_Angeles) — Home, middle and enemy-side zones; spread and push openings (Lateralus).
+- 2026-12-24 02:23 PST (America/Los_Angeles) — Order pings of the LLM in battle (Osama).

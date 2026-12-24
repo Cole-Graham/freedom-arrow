@@ -47,7 +47,7 @@ internal static partial class Commander
         {
             var s = saving[u]; if (dangers.ContainsKey(u)) s.LastAimed = now;
             if (!b.Retreating.ContainsKey(u) && now < s.Until && now - s.LastAimed < 6f) continue;
-            saving.Remove(u); savedAt[u] = now; b.Group.Last.Remove(u); foreach (var f in b.Forces) if (f.Support && f.Units.Contains(u)) f.OrderedAt = -99f; S(b, "saved_goes_on");
+            saving.Remove(u); savedAt[u] = now; foreach (var g in b.Army.G) g.Last.Remove(u); foreach (var f in b.Forces) if (f.Support && f.Units.Contains(u)) f.OrderedAt = -99f; S(b, "saved_goes_on");
         }
         foreach (var (u, l) in dangers)
         {
@@ -58,13 +58,13 @@ internal static partial class Commander
             if (reply && !(deadly && (l.Count >= 2 || hp < 0.7f || role != Role.Armor)) || (assault && l.Count < 2 && hp >= 0.7f)) continue;
             saveSearches++; if (!Hide(p, l, out var spot)) { if (l.All(x => x.Dist + 200f > x.Range)) spot = p + (p - near.From).normalized * 220f; else { S(b, "save_no_cover"); continue; } }
             if (!Reverse(u, spot)) continue; saving[u] = new Saving { At = now, Until = now + 25f, LastAimed = now, Spot = spot }; Note(b, u, "Save"); S(b, "save_itself");
-            if (saveLogs++ < 60) Log($"bot {b.Uid}: {role} {u} ({hp:P0} health) aimed at by {l.Count}, first {near.Name} at {near.Dist:0} of {near.Range:0}{(reply ? "" : ", cannot shoot back")}: reverses {Flat(p, spot):0} out of sight");
+            if (Few(saveLogs++, 60)) Log($"bot {b.Uid}: {role} {u} ({hp:P0} health) aimed at by {l.Count}, first {near.Name} at {near.Dist:0} of {near.Range:0}{(reply ? "" : ", cannot shoot back")}: reverses {Flat(p, spot):0} out of sight");
         }
     }
 
     // Osama 23 Dec 2026: "often times in the opener wheeled transports get there and just don't unload the infantry", "why can't we just have it so it unloads the moment it gets to a
     // spot?" Rides unload on arrival (Ride, CommanderGround.cs); this catches one that stops short of its spot: a loaded ride that stands 5 s lets its squads out.
-    static readonly Dictionary<int, (Vector3 at, float since)> stood = new(); static int outLogs;
+    static readonly Dictionary<int, (Vector3 at, float since)> stood = new(); static readonly Dictionary<int, int> droveOn = new(); static int outLogs;
     static void GetOut(EcsEventBus bus, Bot b, float now)
     {
         if (stateBroken || b.BattleAt < 0f) return;
@@ -72,10 +72,13 @@ internal static partial class Commander
         {
             if (!b.Units.TryGetValue(c, out var role) || role is Role.Heli or Role.Air or Role.AirAssault or Role.Supply || b.Retreating.ContainsKey(c)) continue;
             var p = PosOf(c); if (p == Vector3.zero) continue; if (!stood.TryGetValue(c, out var s) || Flat(s.at, p) > 15f) { stood[c] = (p, now); continue; }
-            if (now - s.since < 5f || Flat(p, b.Spawn) < 500f || (b.UnloadAt.TryGetValue(c, out float last) && now - last < 10f)) continue;
+            if (now - s.since < 5f || Flat(p, b.Spawn) < 500f || b.Spawns.Any(x => Flat(x.pos, p) < 500f) || (b.UnloadAt.TryGetValue(c, out float last) && now - last < 10f)) continue;
+            // Osama 23 Dec 2026, match g22: "why are there troops in the far back line?" Three squads got out at the team's second spawn point (only the first was known here), one on the road 3,900 from
+            // its zone. Far from where it goes and with nobody near, the ride gets its order again, three times at most
+            float left = b.DropAt.TryGetValue(c, out var drop) ? Flat(p, drop.at) : Flat(p, b.Goal); if (left > 600f && !aimedAt.ContainsKey(c) && HopEnemy(b, p, now) > 1000f && droveOn.GetValueOrDefault(c) < 3) { droveOn[c] = droveOn.GetValueOrDefault(c) + 1; stood[c] = (p, now); foreach (var g in b.Army.G) g.Last.Remove(c); S(b, "ride_drives_on"); continue; }
             b.UnloadAt[c] = now; b.Unloads++; S(b, "ride_stood_unload");
             bus.Commands.UnloadCommand.Invoke(new UnloadCommandData { UnitsList = Ints(new List<int> { c }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
-            if (outLogs++ < 80) Log($"bot {b.Uid} t={now - b.BattleAt:0}: loaded ride {c} stands, {Flat(b.Goal, p):0} from its zone: squads get out");
+            if (Few(outLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: loaded ride {c} stands, {left:0} from where it goes: squads get out");
         }
     }
 
@@ -121,7 +124,7 @@ internal static partial class Commander
     }
     static void HoldLine(EcsEventBus bus, Bot b, List<int> units, ObjectiveZoneScript z, Dictionary<int, List<int>> riders, float now)
     {
-        var goal = z.transform.position; var car = units.Where(riders.ContainsKey).ToList(); if (car.Count > 0) Ride(bus, b, car, goal, DropRange, RidersOf(car, riders));
+        var goal = z.transform.position; var car = units.Where(riders.ContainsKey).ToList(); if (car.Count > 0) { bool quiet = AiOps.EnemyAt(Known(b, now), goal.x, goal.z, 800f) <= 0f && FindCover(goal, 250f, new HashSet<long>(), out _, out _); FindCover(goal, 250f, new HashSet<long>(), out var door, out _); Ride(bus, b, car, quiet ? door : goal, quiet ? 110f : DropRange, RidersOf(car, riders)); }   // beside a building
         foreach (var u in units.Where(u => !riders.ContainsKey(u)))
         {
             var q = LinePlace(b, u, z, now);

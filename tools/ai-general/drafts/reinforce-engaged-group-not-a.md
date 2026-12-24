@@ -1,0 +1,1 @@
+REINFORCE ENGAGED GROUP, NOT A. When buying a specialist, assign it to the group actually facing that threat, not the bot's default or richest group. Check current group points, loads and enemy_near before naming it; otherwise specialists accumulate on a quiet group while the engaged one lacks them.

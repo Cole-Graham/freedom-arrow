@@ -24,24 +24,27 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     static int scoutLogs;
-    static void Go(EcsEventBus bus, List<int> units, Vector3 to, float spread, int node) => bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate,
+    static void Go(EcsEventBus bus, List<int> units, Vector3 to, float spread, int node) => MoveC(bus, new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate,
         TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = spread, LimitSpeed = false, UnitList = Ints(units), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = node });
 
     static void Scouts(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, float now)
     {
         foreach (var u in b.Scouts.Keys.ToList()) if (!b.Units.ContainsKey(u)) b.Scouts.Remove(u);
-        var zone = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == b.Group.Zone); if (zone == null || b.Scouts.Count == 0) return;
-        var goal = zone.transform.position; bool ours = zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid; var ahead = b.EnemySpawn - goal; ahead.y = 0f; ahead = ahead.normalized; var side = new Vector3(-ahead.z, 0f, ahead.x);
+        // the scouts go ahead of different groups, the strongest first
+        // first where a group goes and nobody has looked for 30 s, and not where a scout of another bot already is
+        bool Dark(int id) => !looked.TryGetValue((b.Side, id), out float t) || now - t > 30f;
+        var goals = b.Army.Groups().Where(g => !bots.Any(o => o != b && o.TeamUid == b.TeamUid && o.Scouts.Values.Any(s => now - s.at < 60f && zones.Any(z => z != null && z.Data != null && z.Data.UID == g.Zone && Flat(s.to, z.transform.position) < 500f)))).DefaultIfEmpty(b.Group).OrderByDescending(g => Dark(g.Zone)).ThenByDescending(g => g.Value).Select(g => zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone)).Where(z => z != null).Distinct().ToList(); if (goals.Count == 0 || b.Scouts.Count == 0) return;
         var es = Known2(b).Where(e => now - e.T < 40f).ToList(); int n = 0;
         foreach (var u in b.Scouts.Keys.ToList())
         {
+            var zone = goals[n % goals.Count]; var goal = zone.transform.position; bool ours = zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid; var ahead = b.EnemySpawn - goal; ahead.y = 0f; ahead = ahead.normalized; var side = new Vector3(-ahead.z, 0f, ahead.x);
             var (last, at) = b.Scouts[u]; bool heli = b.Units[u] == Role.Heli; float keep = heli ? 950f : 750f; n++; if (b.Retreating.ContainsKey(u)) continue;
             // past an open zone, further past one of ours; back along the way to our spawn until no known enemy is near
             var want = goal + ahead * (ours ? 800f : 300f) + side * ((n % 2 == 0 ? -1 : 1) * 200f); var back = (b.Spawn - want); back.y = 0f; float len = back.magnitude; back = back.normalized;
             for (float d = 0f; d < len - 200f && es.Any(e => Flat(e.At, want) < keep); d += 100f) want += back * 100f;
             var p = PosOf(u); bool tooNear = p != Vector3.zero && es.Any(e => Flat(e.At, p) < keep * 0.75f); if (now - last < (tooNear ? 5f : 18f) || (!tooNear && Flat(want, at) < 200f && now - last < 90f)) continue;
             b.Scouts[u] = (now, want); if (!heli && FindCover(want, 120f, new HashSet<long>(), out var c, out _, true, forestFirst: true) && Terrain(c) != 3) want = c;
-            Go(bus, new List<int> { u }, want, 20f, -9140); Note(b, u, "Scout"); S(b, "scout_order"); if (scoutLogs++ < 24) Log($"bot {b.Uid}: scout {u} t={now - b.BattleAt:0} to {Flat(want, goal):0} from {zone.Data.HUDText}{(tooNear ? ", enemy near" : "")}");
+            Go(bus, new List<int> { u }, want, 20f, -9140); Note(b, u, "Scout"); S(b, "scout_order"); if (Few(scoutLogs++, 24)) Log($"bot {b.Uid}: scout {u} t={now - b.BattleAt:0} to {Flat(want, goal):0} from {zone.Data.HUDText}{(tooNear ? ", enemy near" : "")}");
         }
     }
 
@@ -53,42 +56,45 @@ internal static partial class Commander
     static bool HuntHelo(EcsEventBus bus, Bot b, TaskForce tf, float now)
     {
         var p = Vector3.zero; foreach (var u in tf.Units) if (!Aboard(u)) { p = PosOf(u); if (p != Vector3.zero) break; } if (p == Vector3.zero) return false;
-        var h = Helos(b).Where(e => now - e.T < 12f && Flat(e.At, p) < 1900f && bots.Any(o => o.TeamUid == b.TeamUid && o.Group.WaveValue > 0f && Flat(new Vector3(o.Group.WaveX, 0f, o.Group.WaveZ), e.At) < 1300f)).OrderBy(e => Flat(e.At, p)).FirstOrDefault(); if (h == null) return false; float d = Flat(h.At, p);
+        var h = Helos(b).Where(e => now - e.T < 12f && Flat(e.At, p) < 1900f && TeamGroups(b).Any(o => o.WaveValue > 0f && Flat(new Vector3(o.WaveX, 0f, o.WaveZ), e.At) < 1300f)).OrderBy(e => Flat(e.At, p)).FirstOrDefault(); if (h == null) return false; float d = Flat(h.At, p);
         int nearer = 0; foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var f in o.Forces) if (f != tf && f.Front && f.Units.Count > 0) { var q = PosOf(f.Units[0]); if (q != Vector3.zero && Flat(q, h.At) < d) nearer++; } if (nearer >= 3) return false;
         int id = tf.Units[0]; if (now - huntAt.GetValueOrDefault(id, -99f) < 9f) return true; huntAt[id] = now; tf.OrderedAt = now; if (d < 650f) return true;
         var back = b.Spawn - h.At; back.y = 0f; var mix = ((p - h.At).normalized * 2f + back.normalized); mix.y = 0f; var want = h.At + mix.normalized * 600f; want.y = p.y; if (FindCover(want, 80f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3) want = s;
         var foot = tf.Units.Where(b.Infantry.Contains).ToList(); var cars = tf.Units.Where(u => !b.Infantry.Contains(u)).ToList(); tf.Aim = want;
         if (foot.Count > 0 && cars.Count > 0 && foot.Any(Aboard)) Ride(bus, b, cars, p + (want - p).normalized * Math.Min(Flat(p, want), 150f), 120f, foot);
-        else { if (foot.Count > 0) { foreach (var u in foot) b.Cover.Remove(u); Go(bus, foot, want, 15f, -9143); foreach (var u in foot) try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { } } else Go(bus, cars, want, 20f, -9143); }
-        foreach (var u in tf.Units) Note(b, u, "HuntHelo"); S(b, "hunt_helo"); if (scoutLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: AA {string.Join(",", tf.Units)} goes for an enemy helicopter {d:0} away"); return true;
+        else { if (foot.Count > 0) foreach (var u in foot) { b.Cover.Remove(u); SetIntent(b, u, want, SquadPurpose.Advance, false, "HuntHelo", true); } else Go(bus, cars, want, 20f, -9143); }
+        foreach (var u in tf.Units) Note(b, u, "HuntHelo"); S(b, "hunt_helo"); if (Few(scoutLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: AA {string.Join(",", tf.Units)} goes for an enemy helicopter {d:0} away"); return true;
     }
     // Only the MANPADS squad stays short-range AA (Osama 23 Dec 2026: "look at all these wasteful units in the back"). Match g18: every unit of its purchase counted as AA, so the
     // anti-tank squad in the spare seats and the empty ride stood behind the group (9 rides for 200-400 s). Once everybody is out they join the group's fighters.
     static int freeLogs;
     static void FreeRides(Bot b, TaskForce tf, float now)
     {
+        if (now - tf.AirEnd < 30f && tf.Units.Any(u => b.Infantry.Contains(u) && b.Units[u] == Role.AA)) return;   // it got out only for a plane: the ride takes it on
         foreach (var u in tf.Units) if (tf.Mates.TryGetValue(unitIdOf.GetValueOrDefault(u), out var r)) b.Units[u] = r;
         var aa = tf.Units.Where(u => b.Units[u] == Role.AA).ToList(); var rest = tf.Units.Where(u => b.Units[u] != Role.AA).ToList(); if (rest.Count == 0) return;
         if (aa.Count > 0 && (tf.OrderedAt < 0f || tf.Units.Any(Aboard) || (now - tf.OrderedAt < 45f && aa.Any(u => Flat(PosOf(u), tf.Aim) > 300f)))) return;
         foreach (var u in rest) tf.Units.Remove(u); var f = new TaskForce { Kind = Role.Inf, StageAt = now }; f.Units.AddRange(rest); b.Forces.Add(f); S(b, "aa_ride_joins_group", rest.Count);
-        if (freeLogs++ < 40) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {string.Join(",", rest.Select(u => b.Units[u] + " " + u))} came with AA squad {string.Join(",", aa)}, joins the group");
+        if (Few(freeLogs++, 40)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {string.Join(",", rest.Select(u => b.Units[u] + " " + u))} came with AA squad {string.Join(",", aa)}, joins the group");
     }
     // the ride comes back for its MANPADS squad when the group has moved on
     static void CallRide(Bot b, TaskForce tf, Vector3 want)
     {
         if (tf.Units.Any(u => !b.Infantry.Contains(u))) return; var far = tf.Units.Where(u => !Aboard(u) && Flat(PosOf(u), want) > 700f).ToList(); if (far.Count == 0) return;
-        if (!b.HomeT.TryGetValue(far[0], out int car) || !b.Units.TryGetValue(car, out var r) || r is not (Role.Transport or Role.Ifv) || aboard.ContainsValue(car) || b.Retreating.ContainsKey(car) || b.Pickup.Values.Any(v => v.t == car) || b.Watch.Values.Any(w => w.Car == car) || Flat(PosOf(car), PosOf(far[0])) > 900f) return;
-        foreach (var f in b.Forces) f.Units.Remove(car); b.Group.Wave.Remove(car); tf.Units.Add(car); S(b, "aa_ride_called");
+        if (!b.HomeT.TryGetValue(far[0], out int car) || !b.Units.TryGetValue(car, out var r) || r is not (Role.Transport or Role.Ifv) || aboard.ContainsValue(car) || b.Retreating.ContainsKey(car) || b.Pickup.Values.Any(v => v.t == car) || Posted(b, car) || Flat(PosOf(car), PosOf(far[0])) > 900f) return;
+        foreach (var f in b.Forces) f.Units.Remove(car); Leave(b, car); tf.Units.Add(car); S(b, "aa_ride_called");
     }
     static void FrontAa(EcsEventBus bus, Bot b, TaskForce tf, Vector3 front, float now)
     {
-        tf.Units.RemoveAll(u => !b.Units.ContainsKey(u)); if (tf.Units.Count == 0) return; var g = b.Group;
+        tf.Units.RemoveAll(u => !b.Units.ContainsKey(u)); if (tf.Units.Count == 0) return;
         // SLAMRAAM: its radar works only when it stands (match g18: bought as front AA it never left the spawn, the radar keeper stopped each drive). It parks like the other standing radars
         if (tf.Units.Any(b.StaticRadar.Contains)) { tf.Front = false; tf.FrontSlot = true; tf.Home = false; tf.OrderedAt = -99f; tf.Side = 0; S(b, "front_aa_static"); return; }
-        FreeRides(b, tf, now); if (tf.Units.Count == 0) return; var c = g.WaveValue > 0f ? new Vector3(g.WaveX, front.y, g.WaveZ) : g.MusterX != 0f ? new Vector3(g.MusterX, front.y, g.MusterZ) : front;
+        FreeRides(b, tf, now); if (tf.Units.Count == 0) return;
+        // the AA is shared out over the groups, the strongest first
+        var gs = b.Army.Groups().Where(g => g.Value > 0f).OrderByDescending(g => g.Value).ToList(); var g = gs.Count == 0 ? b.Group : gs[Math.Max(0, b.Forces.Where(f => f.Front && f.Units.Count > 0).ToList().IndexOf(tf)) % gs.Count]; var c = g.WaveValue > 0f ? new Vector3(g.WaveX, front.y, g.WaveZ) : g.MusterX != 0f ? new Vector3(g.MusterX, front.y, g.MusterZ) : front;
         if (HuntHelo(bus, b, tf, now)) return; bool manpads = tf.Units.Any(b.Infantry.Contains); int no = b.Forces.Where(f => f.Front && f.Units.Count > 0 && f.Units.Any(b.Infantry.Contains) == manpads).ToList().IndexOf(tf);
         if (tf.Side == 0) tf.Side = manpads ? (no % 3 == 0 ? 30 : no % 3 == 1 ? 260 : -260) : rng.Next(60, 160) * (rng.Next(2) == 0 ? 1 : -1); var dir = b.Spawn - c; dir.y = 0f; float len = dir.magnitude; dir = dir.normalized; var want = c + dir * Math.Min(manpads ? 120f : 250f, len * 0.5f) + new Vector3(-dir.z, 0f, dir.x) * tf.Side;
-        if (tf.OrderedAt > 0f && (now - tf.OrderedAt < 12f || Flat(tf.Aim, want) < 200f)) return; tf.Aim = want; tf.OrderedAt = now; tf.Home = true; CallRide(b, tf, want);
+        if (tf.OrderedAt > 0f && (now - tf.OrderedAt < (manpads ? 45f : 12f) || Flat(tf.Aim, want) < (manpads ? 350f : 200f))) return; tf.Aim = want; tf.OrderedAt = now; tf.Home = true; CallRide(b, tf, want);
         var squads = tf.Units.Where(b.Infantry.Contains).ToList(); var cars = tf.Units.Where(u => !b.Infantry.Contains(u)).ToList();
         if (FindCover(want, 100f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3) want = s;
         if (squads.Count > 0 && cars.Count > 0 && squads.Any(u => Aboard(u) || Flat(PosOf(u), want) > 500f)) Ride(bus, b, cars, want, 120f, squads);
@@ -107,47 +113,39 @@ internal static partial class Commander
         foreach (var u in b.AaHelis.ToList())
         {
             if (!b.Units.ContainsKey(u)) { b.AaHelis.Remove(u); aaFlight.Remove(u); continue; } foreach (var f in b.Forces) f.Units.Remove(u); if (b.Retreating.ContainsKey(u)) { aaFlight.Remove(u); continue; }
-            var p = PosOf(u); if (p == Vector3.zero) continue; var g = b.Group; var c = g.WaveValue > 0f ? new Vector3(g.WaveX, front.y, g.WaveZ) : g.MusterX != 0f ? new Vector3(g.MusterX, front.y, g.MusterZ) : front; var back = b.Spawn - c; back.y = 0f; back = back.normalized;
+            var p = PosOf(u); if (p == Vector3.zero) continue; var g = Lead(b); var c = g.WaveValue > 0f ? new Vector3(g.WaveX, front.y, g.WaveZ) : g.MusterX != 0f ? new Vector3(g.MusterX, front.y, g.MusterZ) : front; var back = b.Spawn - c; back.y = 0f; back = back.normalized;
             var es = Known2(b).Where(e => now - e.T < 40f).ToList(); var prey = Helos(b).Where(e => Flat(e.At, c) < 1800f).OrderBy(e => Flat(e.At, p)).FirstOrDefault();
             var want = prey != null ? prey.At + (p - prey.At).normalized * Math.Min(800f, Flat(p, prey.At)) : c + back * 200f + new Vector3(-back.z, 0f, back.x) * (u % 2 == 0 ? 120f : -120f); want.y = front.y;
             for (int k = 0; k < 14 && es.Any(e => Flat(e.At, want) < (e.Role == AiUnit.SRSAM ? 900f : 700f)); k++) want += back * 150f;
             // match g16: 12 lost, 7 of them to rifles, machine guns and autocannons over the front: 700 from every known ground enemy (their missiles reach 1,000), away at once when
             // one is within 550, and to the repair at 85 % health
-            if (b.Hp.GetValueOrDefault(u, 1f) < 0.85f) { aaFlight.Remove(u); SendToDepot(bus, b, u, now, false); S(b, "aa_heli_hurt"); if (scoutLogs++ < 120) Log($"bot {b.Uid}: AA helicopter {u} at {b.Hp[u]:P0} health: to the repair"); continue; }
+            if (b.Hp.GetValueOrDefault(u, 1f) < 0.85f) { aaFlight.Remove(u); SendToDepot(bus, b, u, now, false); S(b, "aa_heli_hurt"); if (Few(scoutLogs++, 120)) Log($"bot {b.Uid}: AA helicopter {u} at {b.Hp[u]:P0} health: to the repair"); continue; }
             bool close = es.Any(e => Flat(e.At, p) < 550f);
             bool low = Flat(p, want) < 500f && es.Any(e => e.Role == AiUnit.LRSAM && Flat(e.At, p) < 1800f); bool known = aaFlight.TryGetValue(u, out var last);
             if (known && low == last.low && (now - last.at < (close ? 5f : 8f) || (!close && (now - last.at < 45f && Flat(last.to, want) < 200f)))) continue; aaFlight[u] = (now, want, low); var ids = Ints(new List<int> { u });
             if (!known || low != last.low) try { bus.Commands.ChangeAltitudeCommand.Invoke(new AltitudeChangeData { UnitsUIDs = ids, Group = "", Filter = AltitudeChangeUnitFilter.All, SwitchMode = false, HelicoptersToHigh = !low, PlanesToHigh = true }); } catch (Exception e) { Err("aa helicopter altitude", e); }
-            bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = want, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded,
+            MoveC(bus, new MoveComplexData { TargetVector = want, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded,
                 ErrorRadius = 60f, LimitSpeed = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9142 });
-            Note(b, u, "AaHeli"); S(b, "aa_heli_order"); if (scoutLogs++ < 80) Log($"bot {b.Uid}: AA helicopter {u} t={now - b.BattleAt:0} {(low ? "low" : "high")} to {(prey != null ? "meet an enemy helicopter" : "the front")}, {Flat(p, want):0} away, {Flat(want, c):0} from its group");
+            Note(b, u, "AaHeli"); S(b, "aa_heli_order"); if (Few(scoutLogs++, 80)) Log($"bot {b.Uid}: AA helicopter {u} t={now - b.BattleAt:0} {(low ? "low" : "high")} to {(prey != null ? "meet an enemy helicopter" : "the front")}, {Flat(p, want):0} away, {Flat(want, c):0} from its group");
         }
     }
 
-    static void PushUp(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, float now)
+    static float Reach(int u) { int id = unitIdOf.GetValueOrDefault(u); float r = AiFacts.SoftRange(id); if (r <= 0f) r = AiFacts.AtRange(id); return r <= 0f ? 250f : Mathf.Clamp(r, 200f, 450f); }
+    // No squad idles (Osama 24 Dec 2026: "the ones that aren't at the front lines just sit in the back, they should be pushing up and filling out the front line or pushing the enemy"). A squad that has stood for 12 s without contact and is where
+    // it was sent goes to its place at what the general ordered its GROUP: on the line of the zone when it is ours, else to the zone. Until 24 Dec 2026 it went for the nearest enemy, out of its group: 58 to 80 % of all ways on foot, so the
+    // general led the vehicles only. Not when the group gathers or falls back; one squad stays on a middle zone of ours; missile teams are anchors
+    static void PushUp(Bot b, ObjectiveZoneScript[] zones, float now)
     {
-        var es = Known(b, now).Where(e => e.Age < 60f).ToList();
-        foreach (var u in b.Garrison.Keys.ToList())
+        foreach (var u in b.Infantry.ToList())
         {
-            if (now - b.Garrison[u] < 60f || Aboard(u) || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u)) continue; var p = PosOf(u); if (p == Vector3.zero) continue;
-            // one squad stays in each zone of ours
-            var home = zones.FirstOrDefault(z => z != null && z.Data != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && Flat(z.transform.position, p) < 300f);
-            if (home != null && !bots.Any(o => o.TeamUid == b.TeamUid && o.Infantry.Any(q => q != u && !Aboard(q) && Flat(PosOf(q), home.transform.position) < 300f))) continue;
-            Vector3 to = Vector3.zero; float best = 1800f; int id = 0;
-            foreach (var z in zones) if (z != null && z.Data != null && (z.CapturedBy == null || z.CapturedBy.UID != b.TeamUid) && Flat(z.transform.position, p) < best) { best = Flat(z.transform.position, p); to = z.transform.position; id = z.Data.UID; }
-            foreach (var e in es) { var q = new Vector3(e.X, p.y, e.Z); if (Flat(q, p) < Math.Min(best, 1500f)) { best = Flat(q, p); to = q; id = 900; } }
-            if (id == 0) continue; float there = AiOps.EnemyAt(es, to.x, to.z, 500f), mine = b.Garrison.Keys.Where(q => Flat(PosOf(q), p) < 400f).Sum(q => b.Value.GetValueOrDefault(q)) + (Flat(new Vector3(b.Group.WaveX, p.y, b.Group.WaveZ), to) < 900f ? b.Group.WaveValue : 0f);
-            float stop = there > 1.2f * mine ? 450f : id == 900 ? 250f : 0f; if (best <= stop + 60f) continue; var goal = to + (p - to).normalized * stop;
-            // beside the others, not on the same spot (match g7: 28 apart)
-            var way = (p - to).normalized; goal += new Vector3(-way.z, 0f, way.x) * ((u % 2 == 0 ? 1 : -1) * (40f + u % 5 * 45f));
-            b.Garrison[u] = now; b.Cover.Remove(u); CoverRoute(bus, b, u, -700 - id, goal, now); Note(b, u, "PushUp"); S(b, "push_up");
-            if (scoutLogs++ < 60) Log($"bot {b.Uid}: squad {u} idle, pushes {best - stop:0} towards {(id == 900 ? "a known enemy" : zones.First(z => z != null && z.Data != null && z.Data.UID == id).Data.HUDText)} ({there:0} known there, {mine:0} with it)");
-        }
-        // an anti-tank team in a building with nothing to shoot at for 90 s goes on with its group
-        foreach (var (u, w) in b.Watch.ToList())
-        {
-            if (w.Recon || w.HidAt >= 0f || MissileTeam(u)) continue; float r = 1.3f * AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)); if (es.Any(e => Flat(new Vector3(e.X, 0f, e.Z), w.At) < r)) { w.QuietSince = now; continue; }
-            if (w.QuietSince < 0f) w.QuietSince = now; if (now - w.QuietSince < 45f) continue; b.Watch.Remove(u); b.NoWatch[u] = now + 120f; S(b, "watch_quiet_moves_on");
+            if (Aboard(u) || MissileTeam(u) || !b.Units.TryGetValue(u, out var role) || role is not (Role.Inf or Role.AT or Role.Recon) || b.Watch.ContainsKey(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Raid?.Men.Contains(u) == true || !minds.TryGetValue(u, out var m)) continue;
+            var p = PosOf(u); if (p == Vector3.zero || onWay.TryGetValue(u, out var way) && way.ride && now < way.until) continue;
+            var g = b.Army.G[b.Army.Of(u)]; if (intents.TryGetValue(u, out var i) && i.Purpose != SquadPurpose.None && Flat(p, new Vector3(i.X, p.y, i.Z)) > 90f) continue;   // it has somewhere to go
+            var zone = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone); if (zone == null) continue; bool ours = zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid;
+            if (!AiSquad.MayPush(ours, g.Wave.Count > 0, g.Command != null && now - b.BattleAt < g.Command.Until ? g.Command.Stance : "", now - m.StillSince, now - m.ContactAt)) continue;
+            var home = zones.FirstOrDefault(z => z != null && z.Data != null && z != zone && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && ShareOf(b, z) >= AiOps.HomeEnd && Flat(z.transform.position, p) < 300f); if (home != null && !bots.Any(o => o.TeamUid == b.TeamUid && o.Infantry.Any(q => q != u && !Aboard(q) && Flat(PosOf(q), home.transform.position) < 300f))) continue;
+            var to = ours ? LinePlace(b, u, zone, now) : zone.transform.position; if (Flat(p, to) <= 90f) continue; MenOf(u); bool found = FindCover(to, 200f, new HashSet<long>(), out var s, out string kind); if (found && Flat(p, s) <= 60f) continue;
+            b.Garrison.Remove(u); SetIntent(b, u, found ? s : to, SquadPurpose.Advance, found && kind.Contains("building"), "PushUp"); S(b, "push_up");
         }
     }
 }

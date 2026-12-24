@@ -1,0 +1,1 @@
+RESERVE ONE PROBE GROUP. When every group is a 400–900 point main group and a high-value enemy zone remains unscouted, keep or form one fast 3–4 unit probe group rather than repeatedly noting none is free; without it, an 8-point flank stays unlooked and its owner collects for the whole battle.

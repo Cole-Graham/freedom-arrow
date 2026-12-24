@@ -1,0 +1,1 @@
+PROBE STALE HIGH-VALUE ZONES. When an enemy-held 4-point zone has not been looked at for more than two minutes, send one small group to probe or take it rather than leaving it; stale intel is not strength, and 4-point zones pay continuously while our groups grind on 2-point ones.

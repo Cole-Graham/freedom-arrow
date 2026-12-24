@@ -1,0 +1,1 @@
+PARTIAL WAVES STALL THE ATTACK. When a group's state stays 'fights' while its in_wave is under half its points for two checks, it is feeding units piecemeal; pull it back and send it whole with a partner, because a partial attack stalled for minutes and the group withered.

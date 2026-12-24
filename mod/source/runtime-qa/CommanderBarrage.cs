@@ -39,19 +39,41 @@ internal static partial class Commander
     // true = the group's own placement was used (rocket line chargers and flame launchers with under 900 of range keep the common rule)
     static bool Guns(EcsEventBus bus, Bot b, TaskForce tf, float now)
     {
-        var zone = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == b.Group.Zone); if (zone == null) return false; var goal = zone.transform.position; var back = b.Spawn - goal; back.y = 0f; float len = back.magnitude; back = back.normalized; var side = new Vector3(-back.z, 0f, back.x); bool all = true;
+        var zone = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == GunZone(b)); if (zone == null) return false; var goal = zone.transform.position; var back = b.Spawn - goal; back.y = 0f; float len = back.magnitude; back = back.normalized; var side = new Vector3(-back.z, 0f, back.x); bool all = true;
         foreach (var u in tf.Units)
         {
             var (_, max) = GunRange(b, u); if (max < 900f) { all = false; continue; } var p = PosOf(u); if (p == Vector3.zero) continue;
-            bool hunted = Threats(b).Any(g => Flat(g, p) < 700f); float d = Flat(p, goal); if (!hunted && d < 0.95f * max && d > 600f) continue;
+            bool busy = Masses(b, now).Any(m => Flat(m.at, p) < 0.95f * max && Flat(m.at, p) > 300f) || b.Mortars.Contains(u) && Known2(b).Any(e => now - e.T < 40f && e.Type == 2 && Flat(e.At, p) < 0.95f * max && Flat(e.At, p) > 200f); bool hunted = Threats(b).Any(g => Flat(g, p) < 700f); float d = Flat(p, goal); if (!hunted && (d < 0.95f * max && d > 600f || busy)) continue;   // busy: it has something to shoot at from here. Match g66: a Paladin with 2,025 range drove after every new target of the general and had not fired after 90 s
             if (now - gunFired.GetValueOrDefault(u, -99f) < 25f && !hunted || now - gunMoved.GetValueOrDefault(u, -99f) < 40f) continue; gunMoved[u] = now;
             var q = goal + back * Math.Min(len, Math.Max(0.65f * max, Math.Min(900f, 0.8f * max))) + side * ((u % 2 == 0 ? 1 : -1) * (120f + u % 4 * 80f)); if (hunted) q += back * 300f;
             for (int k = 0; k < 6 && Flat(q, goal) < 0.8f * max && Threats(b).Any(g => Flat(g, q) < 700f); k++) q += back * 100f;   // away from the enemy, but never out of range (match g12: 1,400 from the zone with a range of 1,275, and a new order every 42 s)
             if (!hunted && Flat(p, q) < 220f) continue;
-            Go(bus, new List<int> { u }, q, 40f, -9101); Note(b, u, "Guns"); S(b, "guns_placed"); if (gunLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: gun {u} (range {max:0}) goes to {Flat(q, goal):0} from {zone.Data.HUDText}");
+            Go(bus, new List<int> { u }, q, 40f, -9101); Note(b, u, "Guns"); S(b, "guns_placed"); if (Few(gunLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: gun {u} (range {max:0}) goes to {Flat(q, goal):0} from {zone.Data.HUDText}");
         }
         return all;
     }
+    // Mortars on infantry (Osama 24 Dec 2026, 02:56: "mortars are good, the AI should be using them whenever they see infantry or spot an infantry position and mortar it, this should be always happening"). Every mortar that is loaded
+    // shells, every 25 s, the infantry position seen in the last 40 s that is worth most and in its range, a single squad too; not within 120 of ours, and two mortars on one place only when 150 points or more stand there
+    const float MortarEvery = 25f; static readonly List<(Vector3 at, float t, string side)> mortared = new();
+    static void MortarInfantry(EcsEventBus bus, List<Bot> team, float now)
+    {
+        if (gunsBroken || team.Count == 0) return; mortared.RemoveAll(m => now - m.t > 20f); var foot = Known2(team[0]).Where(e => now - e.T < 40f && e.Type == 2).ToList(); if (foot.Count == 0) return;
+        var spots = foot.Select(e => (at: e.At, worth: foot.Where(o => Flat(o.At, e.At) < 80f).Sum(o => o.Cost))).OrderByDescending(x => x.worth).ToList(); List<Vector3> ours = null;
+        foreach (var b in team) foreach (var u in b.Mortars.Where(b.Units.ContainsKey).ToList())
+        {
+            S(b, "mortar_looks"); if (b.Retreating.ContainsKey(u) || now - gunFired.GetValueOrDefault(u, -99f) < MortarEvery) continue; var p = PosOf(u); if (p == Vector3.zero) continue; var (min, max) = GunRange(b, u);
+            ours ??= team.SelectMany(o => o.Units.Keys).Where(k => !Aboard(k)).Select(PosOf).Where(v => v != Vector3.zero).ToList();
+            var t = spots.FirstOrDefault(x => Flat(x.at, p) > min + 20f && Flat(x.at, p) < 0.97f * max && !ours.Any(v => Flat(v, x.at) < 120f) && (x.worth >= 150 || !mortared.Any(m => m.side == b.Side && Flat(m.at, x.at) < 80f))); if (t.worth <= 0) continue;
+            try
+            {
+                bus.Commands.FireMissionPointTarget.Invoke(new FireMissionPointData { UnitsList = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(), GroupName = "", TargetGroupName = "", TargetVector = t.at, AmmoType = AmmoTypeEnum.Basic, Duration = DurationEnum.Short, Dispersion = 40f, ErrorRadius = 0f, Blocking = false, Queue = false }, out _);
+                gunFired[u] = now; mortared.Add((t.at, now, b.Side)); float pct = GunAmmo(bus, u); gunChecks.Add((b.Uid, u, now, pct)); S(b, "fire_mission"); S(b, "mortar_on_infantry"); if (Few(gunLogs++, 90)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: mortar {u} ({pct:0} % ammo) shells infantry worth {t.worth}, {Flat(p, t.at):0} away (range {min:0}-{max:0})");
+            }
+            catch (Exception e) { gunsBroken = true; Err("mortar", e); return; }
+        }
+    }
+    // enemy positions worth 150 or more within 200 of a unit seen in the last 40 s, the dearest first
+    static List<(Vector3 at, int worth)> Masses(Bot b, float now) { var l = Known2(b).Where(e => now - e.T < 40f && e.Type is not (8 or 16)).ToList(); return l.Select(e => (at: e.At, worth: l.Where(o => Flat(o.At, e.At) < 200f).Sum(o => o.Cost))).Where(x => x.worth >= 150).OrderByDescending(x => x.worth).Take(6).ToList(); }
     // shells on an enemy position; true = the squads should wait, shells are on the way
     static bool Barrage(EcsEventBus bus, Bot b, Vector3 at, float worth, float now)
     {
@@ -60,11 +82,11 @@ internal static partial class Commander
         foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid && o.Group.Plus))
             foreach (var u in o.Units.Where(k => k.Value == Role.Arty).Select(k => k.Key).ToList())
             {
-                if (n >= 3 || o.Retreating.ContainsKey(u) || now - gunFired.GetValueOrDefault(u, -99f) < GunEvery) continue; var p = PosOf(u); if (p == Vector3.zero) continue; var (min, max) = GunRange(o, u); float d = Flat(p, at); if (d < min || d > 0.97f * max || max < 900f) continue;
+                if (n >= (worth >= 400f ? 6 : 3) || o.Retreating.ContainsKey(u) || now - gunFired.GetValueOrDefault(u, -99f) < GunEvery) continue; var p = PosOf(u); if (p == Vector3.zero) continue; var (min, max) = GunRange(o, u); float d = Flat(p, at); if (d < min || d > 0.97f * max || max < 500f) continue;
                 try
                 {
                     bus.Commands.FireMissionPointTarget.Invoke(new FireMissionPointData { UnitsList = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(), GroupName = "", TargetGroupName = "", TargetVector = at, AmmoType = AmmoTypeEnum.Basic, Duration = DurationEnum.Short, Dispersion = 60f, ErrorRadius = 0f, Blocking = false, Queue = false }, out _);
-                    gunFired[u] = now; n++; float pct = GunAmmo(bus, u); gunChecks.Add((o.Uid, u, now, pct)); S(o, "fire_mission"); if (gunLogs++ < 60) Log($"bot {o.Uid} t={now - o.BattleAt:0}: gun {u} ({pct:0} % ammo) fires at an enemy position worth {worth:0}, {d:0} away (range {min:0}-{max:0})");
+                    gunFired[u] = now; n++; float pct = GunAmmo(bus, u); gunChecks.Add((o.Uid, u, now, pct)); S(o, "fire_mission"); if (Few(gunLogs++, 60)) Log($"bot {o.Uid} t={now - o.BattleAt:0}: gun {u} ({pct:0} % ammo) fires at an enemy position worth {worth:0}, {d:0} away (range {min:0}-{max:0})");
                 }
                 catch (Exception e) { gunsBroken = true; Err("fire mission", e); return false; }
             }
@@ -74,6 +96,6 @@ internal static partial class Commander
     // did it really fire: the ammunition 30 s after the order
     static void CheckGuns(EcsEventBus bus, float now)
     {
-        foreach (var c in gunChecks.Where(c => now - c.t > 30f).ToList()) { gunChecks.Remove(c); var b = bots.FirstOrDefault(o => o.Uid == c.bot); if (b == null || !b.Units.ContainsKey(c.gun)) continue; float pct = GunAmmo(bus, c.gun); S(b, pct < c.pct ? "fire_mission_fired" : "fire_mission_silent"); if (gunLogs++ < 90) Log($"bot {c.bot}: gun {c.gun} {(pct < c.pct ? "fired" : "DID NOT FIRE")}: {c.pct:0} -> {pct:0} % ammo"); }
+        foreach (var c in gunChecks.Where(c => now - c.t > 30f).ToList()) { gunChecks.Remove(c); var b = bots.FirstOrDefault(o => o.Uid == c.bot); if (b == null || !b.Units.ContainsKey(c.gun)) continue; float pct = GunAmmo(bus, c.gun); S(b, pct < c.pct ? "fire_mission_fired" : "fire_mission_silent"); if (Few(gunLogs++, 90)) Log($"bot {c.bot}: gun {c.gun} {(pct < c.pct ? "fired" : "DID NOT FIRE")}: {c.pct:0} -> {pct:0} % ammo"); }
     }
 }
