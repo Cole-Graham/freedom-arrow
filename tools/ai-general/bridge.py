@@ -175,7 +175,8 @@ go back to heal. On its way to your place a squad goes from building to building
 
 YOUR ANSWER. One goal for each squad that has "decide", none for the others: they are at work. A goal stands for at least a minute and until something happens to the squad, so choose a place where it will still be right in two minutes.
 Tasks: push = go forward to this place, the next building towards the enemy or into the zone, and fight from it; for riflemen and scouts in good health. hold = stay in this place. anchor = a post for a long time with a wide view, for
-anti-tank teams: a tall building that sees much, not in front of the riflemen; an anti-tank team never gets push. fall_back = leave a place that cannot be held.
+anti-tank teams: a tall building that sees much, not in front of the riflemen, at most 300 metres from
+  the team ("near" gives the distance; a farther one is refused); an anti-tank team never gets push. fall_back = leave a place that cannot be held.
 - The zone is not ours: riflemen push into the buildings in it and on the side of the enemy, side by side, each squad its own building, not all in one. The zone is ours: push to the buildings 100 to 300 metres beyond its middle towards the enemy
   and hold there; nobody sits in the back.
 - One step at a time: a place within about 300 metres of the squad that is nearer to the enemy than it is now, not one behind the enemy.
