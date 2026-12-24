@@ -222,6 +222,14 @@ internal static class AiOps
         bool go = ready.Count > 0 && (
             (ours && some && power >= 0.8f * expect) || (expect == 0f && (some || (waited > 30f && g.Ready >= 150f) || waited > 60f)) || (together && power >= 1.0f * expect) || (g.WaveValue > 0f && some && power >= 0.9f * expect) || (waited > 60f && power >= expect) || (waited > 120f && power >= 0.75f * expect));
         if (cmd != null) go = cmd.Stance is "gather" or "retreat" ? false : go || (cmd.Stance is "attack" or "push" && ready.Count > 0 && some && power >= 0.7f * expect);
+        // Two groups of the LLM's team on one enemy zone go in together (match g22, 23 Dec 2026: at Bravo one attacked while the other gathered, then the other way round): one that is ready waits
+        // for one that is on the last kilometre, 60 s at most, and goes with one that went in less than 40 s ago
+        if (g.Plus && !ours && g.WaveValue <= 0f && cmd != null && cmd.Stance is "push" or "attack")
+        {
+            var pair = mates.Where(m => m.Plus && m.Zone == cur.Id && m.Value >= 150f && m.Command?.Stance is "push" or "attack").ToList();
+            if (go && waited < 60f && pair.Any(m => m.WaveValue <= 0f && m.Ready < 0.5f * m.Value && D(m.WaveX, m.WaveZ, m.MusterX, m.MusterZ) < 1000f)) go = false;
+            else if (!go && some && ready.Count > 0 && power >= 0.6f * expect && pair.Any(m => m.WaveValue > 0f && now - m.LaunchedAt < 40f)) go = true;
+        }
         if (g.WaitFire && !ours && g.WaveValue <= 0f) go = false;
         if (go)
         {
