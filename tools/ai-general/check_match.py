@@ -214,6 +214,10 @@ say('artillery before 5 min other than one mortar a bot', sum(k != 'MORTAR' for 
 say('attack planes bought before 3 min', sum(k in ('BOMBER', 'SEAD+BOMBS') and t < 180 for t, _, _, k in buys), lambda v: v == 0, '0')
 bombed = [int(x) for b, x in re.findall(r'FA_COMMANDER buy t=\d+ bot=(\d+) role=Air kind=BOMBER[^\r\n]*?(?:worth |against )(\d+)', log) if int(b) in bots]
 say('smallest target a bomber was bought for', min(bombed) if bombed else None, lambda v: v >= 150, '150 points or more; ' + ', '.join(map(str, bombed)))
+shot = {}
+for b, u, x in re.findall(r'bot (\d+) t=\d+: plane (\d+) attacks (\d+) points', log):
+    if int(b) in bots: shot[u] = int(x)   # the last target it was sent at, the one it fires at
+say('smallest target an attack plane with missiles went for', min(shot.values()) if shot else None, lambda v: v >= 150, '150 points or more; ' + ', '.join(map(str, shot.values())))
 say('orders to squads that went round their one decision', stats['rule_bypass'], lambda v: v == 0, '0')
 sec = stats['rule_seconds']
 if sec:
