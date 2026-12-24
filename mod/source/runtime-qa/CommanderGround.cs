@@ -106,7 +106,7 @@ internal static partial class Commander
         if (b.Raid != null) { var r = b.Raid; mine.RemoveAll(u => u == r.Car || u == r.Escort || r.Men.Contains(u)); }
         // squads left behind on foot hold the nearest zone of ours; they come back when the group fights within 900 of them
         foreach (var u in b.Garrison.Keys.ToList()) if (!b.Units.ContainsKey(u) || Aboard(u) || (b.Army.Of(u) == g.Part && now - b.Garrison[u] > 30f && Near(zones, g.Zone, PosOf(u)))) b.Garrison.Remove(u);
-        mine.RemoveAll(u => b.Garrison.ContainsKey(u) || b.Watch.ContainsKey(u) || Posted(b, u));
+        mine.RemoveAll(u => b.Garrison.ContainsKey(u) || b.Watch.ContainsKey(u) || Posted(b, u) || !b.Infantry.Contains(u) && onWay.TryGetValue(u, out var gone) && gone.ride && now < gone.until);   // onWay: a ride that fetches a squad
         foreach (var u in mine)
         {
             if (Aboard(u)) continue; var p = PosOf(u); if (p == Vector3.zero) continue; at[u] = p; b.LastPos[u] = p;

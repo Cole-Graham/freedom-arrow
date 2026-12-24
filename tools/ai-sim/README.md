@@ -13,6 +13,7 @@ Three steps, fastest first. Do not report an AI change as working before step 3 
    `UserData/FACommander-offline-test.flag`, which `match/ai.py` puts in a copy of the game; the installed game is swapped back afterwards. The bigger
    team leaves its extra bot idle, so both sides have the same number of bots. The uneven-team bonus reads the online room and is not active offline.
    - `MARKS=1` before `run.sh`: the watching player counts as a team mate, so the bots of that team mark their zones in the deployment phase.
+   - `../ai-general/check_match.py RUN_DIR`: OK / LOST for each thing Osama asked of the LLM's team (infantry count, rides behind buildings, cover, fighters, altitude). Run it after every match; add a line with every new feature.
    - `match/ba-ai-rules LOG`: PASS / FAIL for each thing Lateralus asked for. It also reads the log of a real online match.
    - `match/track.py`: follows the match from the 5 s unit snapshots, the shots and `ai-track-*.jsonl` (each unit's order and its group's reason): how
      units died, what they were doing, zones over time, group decisions, and map pictures every 30 s.

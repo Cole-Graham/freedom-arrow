@@ -45,7 +45,9 @@ internal static partial class Commander
     }
 
     // ---- squads left far behind (Osama 23 Dec 2026: "why are there troops in the far back line?") ----
-    // A calm squad that has sat for 45 s more than 1,200 from its group, and is not the only one on a zone of ours: the nearest empty ride with seats for it fetches it; without one it walks,
+    // 24 Dec 2026, match g61 ("there's fucking infantry just [...] in the backlines"): only empty transports came for them, but since the rule for rides with an autocannon most rides are IFVs, which had driven on with the tanks.
+    // Now its own ride comes back whatever it is, else the nearest empty transport, else an empty IFV within 1,200; after 25 s, from 700 behind the group, with no known enemy within 600 (before: 45 s, 1,200 and 1,200)
+    // A calm squad that has sat for 25 s more than 700 from its group, and is not the only one on a zone of ours: the nearest empty ride with seats for it fetches it; without one it walks,
     // from cover to cover. onWay: until when nobody orders it otherwise, and whether it rides
     static readonly Dictionary<int, (float until, bool ride)> onWay = new(); static int fetchLogs;
     static void Fetch(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, float now)
@@ -53,15 +55,18 @@ internal static partial class Commander
         var used = new HashSet<int>();
         foreach (var u in b.Garrison.Keys.ToList())
         {
-            if (now - b.Garrison[u] < 45f || !b.Units.ContainsKey(u) || Aboard(u) || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u)) continue; var p = PosOf(u); var g = b.Army.G[b.Army.Of(u)]; if (p == Vector3.zero || (g.MusterX == 0f && g.MusterZ == 0f)) continue;
-            var to = new Vector3(g.MusterX, p.y, g.MusterZ); if (Flat(p, to) < 1200f || HopEnemy(b, p, now) < 1200f) continue;
+            if (now - b.Garrison[u] < 25f || !b.Units.ContainsKey(u) || Aboard(u) || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u)) continue; var p = PosOf(u); var g = b.Army.G[b.Army.Of(u)]; if (p == Vector3.zero || (g.MusterX == 0f && g.MusterZ == 0f)) continue;
+            var to = new Vector3(g.MusterX, p.y, g.MusterZ); if (Flat(p, to) < 700f || HopEnemy(b, p, now) < 600f) continue;
             var home = zones.FirstOrDefault(z => z != null && z.Data != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && Flat(z.transform.position, p) < 300f); if (home != null && !bots.Any(o => o.TeamUid == b.TeamUid && o.Infantry.Any(q => q != u && !Aboard(q) && Flat(PosOf(q), home.transform.position) < 300f))) continue;
-            int men = Math.Max(1, AiFacts.SquadSize(unitIdOf.GetValueOrDefault(u))), car = b.Units.Where(k => k.Value == Role.Transport && !used.Contains(k.Key) && !aboard.ContainsValue(k.Key) && !b.Retreating.ContainsKey(k.Key) && !saving.ContainsKey(k.Key) && !b.DropAt.ContainsKey(k.Key) && !b.CargoTrucks.Contains(k.Key) && !Posted(b, k.Key) && !b.Pickup.Values.Any(v => v.t == k.Key) && seatsOf.GetValueOrDefault(k.Key) >= men).Select(k => k.Key).OrderBy(c => Flat(PosOf(c), p)).FirstOrDefault();
+            int men = Math.Max(1, AiFacts.SquadSize(unitIdOf.GetValueOrDefault(u))), own = b.HomeT.GetValueOrDefault(u);
+            bool Free(int c) => b.Units.TryGetValue(c, out var r) && r is Role.Transport or Role.Ifv && !used.Contains(c) && !aboard.ContainsValue(c) && !b.Retreating.ContainsKey(c) && !saving.ContainsKey(c) && !b.DropAt.ContainsKey(c) && !b.CargoTrucks.Contains(c) && !b.Cappers.Values.Any(k => k.u == c) && b.Raid?.Car != c && !b.Pickup.Values.Any(v => v.t == c) && seatsOf.GetValueOrDefault(c) >= men;
+            int car = own != 0 && Free(own) ? own : b.Units.Keys.Where(c => Free(c) && !Posted(b, c) && (b.Units[c] == Role.Transport || Flat(PosOf(c), p) < 1200f)).OrderBy(c => b.Units[c] == Role.Transport ? 0 : 1).ThenBy(c => Flat(PosOf(c), p)).FirstOrDefault();
+            if (car != 0) { parked.Remove(car); foreach (var w0 in b.Watch.Values) if (w0.Car == car) w0.Car = 0; foreach (var g0 in b.Army.G) g0.Wave.Remove(car); LeaveWay(bus, car); }
             if (car == 0 && Flat(p, to) > 1800f) { S(b, "left_behind_stays"); continue; }   // too far on foot: it keeps its building until a ride is free
             if (car == 0) { b.Garrison.Remove(u); onWay[u] = (now + 400f, false); S(b, "left_behind_walks"); if (fetchLogs++ < 40) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u}, {Flat(p, to):0} behind its group, walks to it"); continue; }
             used.Add(car); b.EmptyAt[car] = now; float d = Flat(PosOf(car), p);
             if (d > 200f) { if (!onWay.TryGetValue(car, out var w) || now > w.until) { onWay[car] = (now + 20f, true); Drive(bus, new List<int> { car }, new(), p, 20f, -9129); Note(b, car, "Fetch"); S(b, "ride_fetches_squad"); if (fetchLogs++ < 40) Log($"bot {b.Uid} t={now - b.BattleAt:0}: ride {car} fetches squad {u}, {d:0} away, {Flat(p, to):0} behind its group"); } continue; }
-            b.Garrison.Remove(u); b.Cover.Remove(u); hops.Remove(u); b.HomeT[u] = car; onWay[u] = (now + 30f, true);
+            b.Garrison.Remove(u); b.Cover.Remove(u); hops.Remove(u); b.HomeT[u] = car; onWay[u] = onWay[car] = (now + 30f, true);
             MoveC(bus, new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.UnloadWhenEngaged, ErrorRadius = 90f, LimitSpeed = false, UnitList = Ints(new List<int> { u, car }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9125 });
             S(b, "left_behind_picked_up");
         }
