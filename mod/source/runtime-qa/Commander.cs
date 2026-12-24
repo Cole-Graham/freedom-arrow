@@ -909,7 +909,7 @@ internal static partial class Commander
         }
         var list = new Il2CppSystem.Collections.Generic.List<UnitModData>(); list.Add(unit);
         b.Sink = new NodeSpawnMultiUnits(); b.Sink.Units = new Il2CppBrokenArrow.ScriptEngine.Editor.Properties.UnitObject(0); b.Sink.Assign = false; b.SinkAt = Time.unscaledTime; b.PendingRole = card.R; b.Bought = buy;
-        b.SpawnPoint = PickSpawn(b, card.R);
+        b.SpawnPoint = PickSpawn(b, card.R, buy.For);
         var data = new SpawnMultipleUnitsData { UnitsToSpawn = list, OwnerPlayerUID = b.Uid, SpawnPointUID = b.SpawnPoint, UnitGroup = "FACMD" + b.Uid, CargoUnitGroup = "FACMDC" + b.Uid, IsPartOfDeck = false, Spawned = Sink(b.Sink) };
         bus.Gameplay.SpawnMultiUnits.Invoke(data);
         bus.Gameplay.SetMoney.Invoke(b.Uid, Math.Max(0f, bus.Gameplay.GetMoney.Invoke(b.Uid) - buy.Cost));   // the whole load, extra squads included   // dev.9: AddMoney(-cost) played the refund sound
@@ -988,7 +988,7 @@ internal static partial class Commander
         // high-altitude aircraft behind the front task force's zone, toward the spawn (default loadouts, table units, which the card shows doubled), never past the spawn, 0-200 sideways; then on the nearest spot within 300 that has no
         // building 8+ tall within 150 (the card's 300 m). A static radar is switched off before each move and back on when it arrives.
         Artillery(bus, b, now, fp);
-        if (b.Group.Plus) { Scouts(bus, b, zones, now); AaHelis(bus, b, frontZone, now); PushUp(bus, b, zones, now); foreach (var g in b.Army.Groups().ToList()) { b.Group = g; try { Press(bus, b, zones, now); } finally { b.Group = b.Army.G[0]; } } }
+        if (b.Group.Plus) { Scouts(bus, b, zones, now); AaHelis(bus, b, frontZone, now); PushUp(bus, b, zones, now); Fetch(bus, b, zones, now); foreach (var g in b.Army.Groups().ToList()) { b.Group = g; try { Press(bus, b, zones, now); } finally { b.Group = b.Army.G[0]; } } }
         foreach (var tf in b.Forces.Where(f => f.Support && f.Kind is not (Role.Supply or Role.Arty)).ToList())   // a copy: FrontAa adds the freed ride as a new force (match 23 Dec 02:35: "Collection was modified", the rest of the pass was lost)
         {
             if (tf.Front) { FrontAa(bus, b, tf, frontZone, now); continue; }
@@ -2146,13 +2146,15 @@ internal static partial class Commander
         if (b.HeliSpawns.Count == 0) b.HeliSpawns.AddRange(b.Spawns);   // no helicopter point: helicopters start at the ground points
         if (b.PlaneSpawns.Count == 0) { int n = b.Cards.RemoveAll(c => c.R == Role.Air); if (n > 0) Log($"bot {b.Uid}: no plane spawn point for its team; {n} plane cards left out"); }
     }
-    static int PickSpawn(Bot b, Role r)
+    // group: the LLM's team, the group it was bought for spawns nearest that group's zone
+    static int PickSpawn(Bot b, Role r, int group = 0)
     {
+        var goal = b.Goal; if (group > 0) { var q = b.Army.G[group]; int id = q.Command?.Zone ?? q.Zone; var z = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == id); if (z != null) goal = z.transform.position; }
         var list = r == Role.Air ? b.PlaneSpawns : r is Role.Heli or Role.AirAssault ? b.HeliSpawns : b.Spawns;
         if (r is Role.Air or Role.Heli or Role.AirAssault) return list.OrderBy(s => Vector3.Distance(s.pos, b.Goal)).First().uid;   // nearest the front
         // ground: the team spawn nearest the area this unit will reinforce, as a player calls units in near where they are needed
         // (dev.10 test: "they don't seem to use all ground spawns evenly"; Lateralus: spawn "from the closest spawn point just like players")
-        return b.Spawns.OrderBy(s => Vector3.Distance(s.pos, b.Goal)).First().uid;   // Goal: the battle group's objective
+        return b.Spawns.OrderBy(s => Vector3.Distance(s.pos, goal)).First().uid;   // Goal: the battle group's objective
     }
     static int SpawnPointFor(int teamUid, out Vector3 pos)
     {

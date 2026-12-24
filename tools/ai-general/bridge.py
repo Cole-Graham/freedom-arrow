@@ -47,23 +47,28 @@ Living units are worth more than a zone: lose no group for 2 points. Zones: "mid
 own; "enemy side" zones cost the most.
 
 GROUPS. Each bot has one army; you may split it in up to four groups, A to D. A always exists and is everything you do not give to B, C or D; units you buy join A unless you say otherwise.
-To make a group, name it with the units it gets: {"group": "8B", "units": {"Armor": 2, "Inf": 2, "AT": 1}, ...}. At least 3 units, better 4 to 8 with tanks or IFVs and infantry together; leave at least 3 in A.
+To make a group, name it with the units it gets: {"group": "8B", "units": {"Armor": 2, "Inf": 2, "AT": 1}, ...}. At least 3 units, better 5 to 8 with tanks or IFVs and infantry together, worth 500 points or more (less is too weak to
+attack alone); leave at least as much in A.
 A group is filled up to these numbers from A after losses. Leave "units" out to keep a group as it is; give new numbers to change it. A group you do not name joins A again.
 Units in a fight change group only when it is over. The game pays for groups in two ways: more zones held at once, and attacks from two sides; it punishes them in one: small groups that meet a big one die.
-- Split when: more zones need troops than there are groups; a quiet zone needs a guard of 3 or 4 units and the rest should attack; a strong zone can be attacked from the front and a side at the same time.
+- Split when: two zones next to each other can both be fought for; a strong zone can be attacked from the front and a side at the same time; the enemy threatens a second place and one group is enough there.
+- No guards. A group that stands on a quiet zone (enemy_near 0, known_enemy 0) is lost for the battle: when a group moves on, one unit stays on a middle zone by itself (left_behind) and warns you, and the next
+  group is a minute away. Give such a group the next zone or let it join again. Points that fight decide: most of your points should be in_wave or on the way to a fight they win.
 - A group of more than about 10 units is a clump: its units block each other, one barrage hits them all, and one flank attack beats them. From about 10 units on, split it: give the new group its own zone next to the
   first, or the side of the same zone.
 - Do not split: under about 800 points a bot, or when the enemy comes in one mass (known enemy at one place over 1.5 times your strongest group there).
 - Merge or bring them together: when a group is outnumbered (enemy_near over 1.5 times its points plus friends_near) it retreats, or a second group reaches it within a minute; never let it fight alone. Leave a group
   out when it has done its job, or is down to 3 units.
 - Two groups for one attack go to the same zone in the same answer, one "side": "front", one "left" or "right" (as seen by the attacker). Do not keep the whole team on one spot, and do not scatter it: usually
-  4 to 8 groups for the team, the strongest where the match is decided, a line of neighbouring zones, not one mass. Our code places the units of a group beside each other and brings them in as one wave.
-- Changing a group's zone costs it a minute or more of driving and it arrives piecemeal: do not change an order without a strong reason. Never empty a middle zone we hold: another group stays or comes there. Never swing
+  4 to 6 groups for the team, each at least as strong as what it meets, the strongest where the match is decided, a line of neighbouring zones, not one mass. Our code places the units of a group beside each other and brings them in as one wave.
+- Changing a group's zone costs it a minute or more of driving and it arrives piecemeal: a group whose in_wave is 0 is still on the way or gathering, so keep its order, its zone AND its side, until it has fought, unless the zone is lost to
+  something it cannot beat. The bots ignore a new zone until the group has attacked the last one (seconds_on_zone; 3 minutes at most), and a new side for 2 minutes. Swapping the zones of two
+  groups is always wrong. Your first thought each time: which orders are still right? Repeat them word for word; change one or two groups at most. The main groups (A) hardly ever change. Do not chase every zone that flips. Never leave a middle zone with the enemy near it. Never swing
   the whole team from one side of the map to the other. One squad or vehicle that slips onto our side is the business of ONE group.
 
 STANCES. push = the normal one for a group as strong as what it meets, or stronger: go in, clear the enemy out of the zone, then move the line past it. attack = go in at 70 % of the enemy's strength already; only when speed
 decides. hold = take or keep the zone carefully (a guard, or a group that is weaker). gather = collect strength near the zone, do not go in. retreat = come back to the muster point. An order lasts 90 seconds unless
-repeated. Take ground: the team that decides where the fight happens wins. A group with quiet_seconds over 20 needs a new zone or the job to guard. After the opening some group should always be pushing, with measure:
+repeated. Take ground: the team that decides where the fight happens wins. A group with quiet_seconds over 20 needs a new zone. After the opening some group should always be pushing, with measure:
 only where we are stronger than what is known plus what may stand unseen behind it. A group that has just lost much holds and refills first.
 
 THE OPENING is your most important answer: phase "deployment", before the battle. Each bot has its "money" (1,500) and then about 200 to 300 a minute. You write the whole opening purchase of every bot, in the order it is
@@ -74,6 +79,10 @@ to be bought (one purchase about every 3 seconds, so the first ones are at the f
 - "ride": the vehicle for the squads, from "rides for squads"; it must have at least as many seats as the squad has men and fit the squad's own branch, else another one is taken; free seats are filled with the next squads of the same line (count 2 = two squads), else with other squads. IFVs that carry squads are asked for this way.
 - Give the groups B, C, D their "units" already and say in each buy line which group it is for. Usually 2 groups a bot in the opening, for different zones next to each other; a group needs 3 units.
 - No artillery but one mortar a bot, no planes. In the first answers after it "still_to_buy" shows what is left of the opening list; it goes on by itself, do not repeat it.
+
+GROUND. zones have "forest" and "buildings": per cent of the ground within 0.45 km. In heavy forest (over 35) tanks and vehicles die very fast: they see nothing and squads hit them from close by. Buy infantry and
+anti-tank teams for such a zone and send groups of mostly squads; a tank or two stays outside and fires in. Towns (buildings over 15) are for infantry too, with a few vehicles behind. Open ground is for tanks, IFVs and
+long-range anti-tank teams. This goes for the opening purchase as well.
 
 BUYING. The bots buy a balanced army by themselves, also AA, supply and a long-range SAM. Ask for a unit when the situation needs it: anti-tank teams against tanks, tanks or IFVs against infantry, artillery against an
 enemy who sits in a zone, AA against his helicopters. "buy": [{"bot": 8, "unit": "exact name from its deck", "ride": "vehicle, optional", "count": 1, "group": "B"}]: bought before anything else, as soon as the bot has the money; at most 3 lines a
@@ -209,8 +218,8 @@ class Gate:
         if now - first > 7200: raise PermissionError('match too long')
         self.seen[match] = (first, now); return s
     TOP2 = {'v', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'enemies_elsewhere', 'our_points', 'our_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
-    ZONE2 = {'zone', 'points', 'owner', 'place', 'pos', 'enemy_inside', 'known_enemy', 'enemy_units'}; BOT2 = {'bot', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy'}
-    GROUP2 = {'group', 'units', 'points', 'in_wave', 'pos', 'enemy_near', 'friends_near', 'left_behind', 'quiet_seconds', 'going_for', 'side', 'state', 'order'}
+    ZONE2 = {'zone', 'points', 'owner', 'place', 'pos', 'forest', 'buildings', 'enemy_inside', 'known_enemy', 'enemy_units'}; BOT2 = {'bot', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy'}
+    GROUP2 = {'group', 'units', 'points', 'in_wave', 'pos', 'enemy_near', 'friends_near', 'left_behind', 'quiet_seconds', 'going_for', 'side', 'state', 'order', 'seconds_on_zone'}
     KINDS = ('Armor', 'Ifv', 'Inf', 'AT', 'Recon'); ROLES = ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault'); STANCES = ('push', 'attack', 'hold', 'gather', 'retreat')
     TEXT = {'phase', 'plan', 'report', 'zone', 'owner', 'place', 'group', 'going_for', 'side', 'state', 'order', 'saving_for', 'deck', 'army', 'events', 'left_behind', 'requests', 'still_to_buy'}
     @classmethod

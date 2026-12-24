@@ -63,6 +63,7 @@ internal static partial class Commander
         try
         {
             var team = bots.Where(b => b.Side == llmSide).ToList(); if (team.Count == 0) return; var a = team[0]; var groups = Groups(a); var oz = OpsZones(a, zones, zones.Where(z => RearZone(a, z, groups)).ToList());
+            foreach (var z in oz) { var o = zones.First(q => q != null && q.Data != null && q.Data.UID == z.Id); (z.Forest, z.Town) = GroundOf(o); }
             var names = zones.Where(z => z != null && z.Data != null).ToDictionary(z => z.Data.UID, z => z.Data.HUDText ?? z.Data.UID.ToString());
             var l = team.Select(b =>
             {

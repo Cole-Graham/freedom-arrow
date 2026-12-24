@@ -2,7 +2,7 @@
 // we have now is armies blob, so he should be able to split armies into groups more than just 2 even", "he can request units to buy given the situation"; proposal v2: "ok this is fine").
 // The general names groups B, C and D with what each gets ("2 tanks, 2 squads, 1 anti-tank"); A is the rest. A piece is a vehicle with the squads in it, or a squad on foot; it counts for
 // every kind in it, so a group's count does not change when its squads get out. Only free pieces change group: not in a fight, in repair, saving themselves or on a post. A group is made
-// with three units or more, is filled up from A after losses, and joins A again when it is under three and A has none to spare, or when the general leaves it out.
+// with three units or more, is filled up after losses from the units of A that are not attacking, and joins A again when it is under three and A has none to spare, or when the general leaves it out.
 // AiOps plans each group as it planned a bot's whole army before. No game types here: tools/ai-sim/general plays it.
 using System;
 using System.Collections.Generic;
@@ -43,14 +43,14 @@ internal sealed class BotForces
             foreach (var p in pieces.Where(p => Of(p.Id) == n && p.Free).OrderByDescending(p => D(p, place)).ToList()) if (p.Count.All(c => Has(c.Key) - c.Value >= Need(c.Key))) Move(p, 0);
             if (coming?.Invoke(n) == true) continue; var picks = new List<ForcePiece>(); int spare = Size(0) - Least; int Now(AiRole k) => Has(k) + picks.Sum(p => p.Count.GetValueOrDefault(k));
             foreach (var k in Kinds)
-                foreach (var p in pieces.Where(p => Of(p.Id) == 0 && p.Free && !moved.ContainsKey(p.Id) && p.Count.ContainsKey(k) && D(p, place) <= p.Reach).OrderBy(p => D(p, place)))
+                foreach (var p in pieces.Where(p => Of(p.Id) == 0 && p.Free && !moved.ContainsKey(p.Id) && !(Live(n) && G[0].Wave.Contains(p.Id)) && p.Count.ContainsKey(k) && D(p, place) <= p.Reach).OrderBy(p => D(p, place)))
                 {
                     if (Now(k) >= Need(k)) break; if (picks.Contains(p) || picks.Sum(q => q.Size) + p.Size > spare || p.Count.Any(c => Now(c.Key) + c.Value > Need(c.Key) + 1)) continue; picks.Add(p);
                 }
             if (Live(n) || picks.Sum(p => p.Size) >= Least) foreach (var p in picks) Move(p, n);
             if (Live(n) && Size(n) < Least) foreach (var p in pieces.Where(p => Of(p.Id) == n && p.Free)) Move(p, 0);
         }
-        for (int n = 1; n < Max; n++) if (!Live(n) && G[n].Zone != -1) { var g = G[n]; g.Zone = g.Camp = -1; g.Command = null; g.Wave.Clear(); g.Last.Clear(); g.Post.Clear(); g.Slot.Clear(); g.Avoid.Clear(); g.Value = g.Ready = g.WaveValue = g.Peak = g.MusterX = g.MusterZ = 0f; g.QuietSince = g.WaitSince = -1f; g.Committed = g.Promised = g.WaitFire = false; g.Side = 0; g.State = ""; }
+        for (int n = 1; n < Max; n++) if (!Live(n) && G[n].Zone != -1) { var g = G[n]; g.Zone = g.Camp = -1; g.Command = null; g.Wave.Clear(); g.Last.Clear(); g.Post.Clear(); g.Slot.Clear(); g.Avoid.Clear(); g.Value = g.Ready = g.WaveValue = g.Peak = g.MusterX = g.MusterZ = 0f; g.QuietSince = g.WaitSince = -1f; g.Committed = g.Promised = g.WaitFire = false; g.Side = 0; g.OrderAt = g.SideAt = -999f; g.State = ""; }
         return moved;
     }
 }

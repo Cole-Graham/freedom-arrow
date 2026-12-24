@@ -90,7 +90,9 @@ internal static partial class Commander
     static void Ground(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, List<ObjectiveZoneScript> rear, List<TaskForce> line, float now)
     {
         if (!b.Group.Plus) { GroundGroup(bus, b, zones, rear, line, now); return; }
-        Regroup(b, line, now); foreach (var g in b.Army.Groups().ToList()) { b.Group = g; try { GroundGroup(bus, b, zones, rear, line, now); } finally { b.Group = b.Army.G[0]; } }
+        Regroup(b, line, now);
+        float all = 0f, wood = 0f; foreach (var g in b.Army.Groups()) { var z = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == (g.Command?.Zone ?? g.Zone)); if (z == null) continue; float v = Math.Max(100f, g.Value); all += v; wood += v * GroundOf(z).forest / 100f; } b.Plan.Forest = all > 0f ? wood / all : 0f;
+        foreach (var g in b.Army.Groups().ToList()) { b.Group = g; try { GroundGroup(bus, b, zones, rear, line, now); } finally { b.Group = b.Army.G[0]; } }
     }
     static int Beside(int n) { n %= 7; return (n % 2 == 0 ? 1 : -1) * ((n + 1) / 2); }   // 0, -1, 1, -2, 2, -3, 3
     static void GroundGroup(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, List<ObjectiveZoneScript> rear, List<TaskForce> line, float now)
@@ -133,6 +135,7 @@ internal static partial class Commander
         var places = orders.Where(o => o.Kind == OpsKind.Muster).ToDictionary(o => o.Unit, o => new Vector3(o.X, goal.y, o.Z));   // Plus: a place for each unit (AiOps.Place); else all the same
         foreach (var u in ms.Where(b.Infantry.Contains))
         {
+            if (onWay.TryGetValue(u, out var way) && now < way.until) { if (!way.ride && Flat(at[u], muster) > 300f) { CoverRoute(bus, b, u, -200 - g.Zone, places[u], now); continue; } if (way.ride) continue; }
             if (Reboard(bus, b, u, at, muster, now)) continue;
             if (camp != null && Flat(at[u], muster) <= 1000f) { HoldLine(bus, b, new List<int> { u }, camp, riders, now); continue; }
             if (Flat(at[u], muster) > 1000f) StayBehind(bus, b, u, at[u], zones, now);   // no 2 km walks in the open (tracked match 4: most squads lost while gathering were on one)
