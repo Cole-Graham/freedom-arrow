@@ -936,7 +936,7 @@ internal static partial class Commander
             int guns = o.Units.Count(k => k.Value == Role.Arty && AiFacts.GroundRange(unitIdOf.GetValueOrDefault(k.Key)) >= 900f), ships = o.Units.Count(k => k.Value == Role.Heli && !o.Scouts.ContainsKey(k.Key) && !o.AaHelis.Contains(k.Key));
             if (o == b) i.Mortars = o.Units.Count(k => k.Value == Role.Arty) - guns; i.TeamGuns += guns; i.TeamGunships += ships; i.TeamStrikes += o.StrikePlanes.Count; if (o == b) { i.BigGuns = guns; i.Gunships = ships; }
         }
-        if (b.Group.Plus) { i.NeedAt = NeedsTeam(b); i.BigTarget = Math.Max(i.BigTarget, BigMass(b, now)); i.DropTarget = BestDrop(b, now); i.EnemyPlanes = Jets(b, now).Count;
+        if (b.Group.Plus) { i.NeedAt = NeedsTeam(b); i.BigTarget = Math.Max(i.BigTarget, BigMass(b, now)); i.DropTarget = BestDrop(b, now); i.MissileTarget = BestDrop(b, now, true); if (i.Age >= 180f) { S(b, "strike_looks"); if (i.DropTarget >= 180) S(b, "strike_bomb_target"); if (i.MissileTarget >= 120) S(b, "strike_missile_target"); } i.EnemyPlanes = Jets(b, now).Count;
             // after the opening one fighter for the team: a plane seen in the last minute, none of ours up, none bought in the last 4 min, and this bot has the most money
             var team = bots.Where(o => o.TeamUid == b.TeamUid).ToList(); i.FighterNow = now - planeSeenAt.GetValueOrDefault(b.Side, -999f) < 60f && team.All(o => now - o.FighterAt > 240f && o.CoverPlanes.Count == 0) && team.All(o => o == b || Money(bus, o) <= Money(bus, b)); }
         var buy = b.Plan.Decide(i); if (buy != null) Spawn(bus, b, buy, i.Age);

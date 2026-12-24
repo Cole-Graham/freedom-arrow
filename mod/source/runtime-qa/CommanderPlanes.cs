@@ -31,14 +31,17 @@ internal static partial class Commander
     internal static bool PlusBot(int uid) => bots.Any(b => b.Uid == uid && b.Group.Plus);
 
     // the points one run can hit at this target: enemies seen in the last 12 s within 130 of it. 0 with known short-range AA within 800 or one of ours within 230
-    static List<(Seen e, Vector3 at, int worth)> DropTargets(Bot b, Vector3 from, float speed, float now)
+    // missile: a plane with guided missiles fires from 1,000 and more, so AA beside the target and our own squads near it matter less, and one vehicle worth 120 is a target ("I still don't see artillery or bombers", Osama 24 Dec 2026,
+    // match g68: from 180 s on bombers were allowed and none was bought, since no target passed: seen in the last 12 s, 180 points within 130, none of ours within 230, no AA within 800; the counters strike_* say how often one does)
+    static List<(Seen e, Vector3 at, int worth)> DropTargets(Bot b, Vector3 from, float speed, float now, bool missile = false)
     {
+        float aaFar = missile ? 350f : 800f, oursFar = missile ? 90f : 230f, seen = missile ? 25f : 12f;
         var all = Known2(b).Where(e => e.Type is 2 or 4 && e.Uid > 0).ToList(); var aa = all.Where(e => e.Role is AiUnit.SRSAM or AiUnit.AAInf).Select(e => e.At).ToList(); var ours = new List<Vector3>();
         foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (u, r) in o.Units) if (r != Role.Air && !Aboard(u)) { var v = PosOf(u); if (v != Vector3.zero) ours.Add(v); }
-        var there = all.Where(e => now - e.T < 12f).Select(e => (e, at: Ahead(e, from, speed, now))).ToList();
-        return there.Where(x => !aa.Any(p => Flat(p, x.at) < 800f) && !ours.Any(p => Flat(p, x.at) < 230f)).Select(x => (x.e, x.at, there.Where(y => Flat(y.at, x.at) < 130f).Sum(y => y.e.Cost))).ToList();
+        var there = all.Where(e => now - e.T < seen).Select(e => (e, at: Ahead(e, from, speed, now))).ToList();
+        return there.Where(x => !aa.Any(p => Flat(p, x.at) < aaFar) && !ours.Any(p => Flat(p, x.at) < oursFar)).Select(x => (x.e, x.at, there.Where(y => Flat(y.at, x.at) < 130f).Sum(y => y.e.Cost))).ToList();
     }
-    static int BestDrop(Bot b, float now) => DropTargets(b, b.PlaneSpawns.Count > 0 ? b.PlaneSpawns[0].pos : b.Spawn, 150f, now).Select(x => x.worth).DefaultIfEmpty(0).Max();
+    static int BestDrop(Bot b, float now, bool missile = false) => DropTargets(b, b.PlaneSpawns.Count > 0 ? b.PlaneSpawns[0].pos : b.Spawn, 150f, now, missile).Select(x => x.worth).DefaultIfEmpty(0).Max();
     // enemy planes on our side of the front, seen in the last 4 s
     static List<Seen> Jets(Bot b, float now) => !jets.TryGetValue(b.Side, out var d) ? new() : d.Values.Where(e => now - e.T < 4f && Flat(e.At, b.Spawn) < Flat(b.Goal, b.Spawn) + 800f).ToList();
 
@@ -108,7 +111,7 @@ internal static partial class Commander
                 // plane with missiles flew in alone
                 if (strike && s.FiredAt < 0f)
                 {
-                    s.Strike = true; bool atPost = false; int mate = 0; float ahead = 9999f; if (!s.Go || s.Aim == Vector3.zero) { var t = DropTargets(b, p, tf.Speed > 60f ? tf.Speed : 150f, now).OrderByDescending(x => x.worth).FirstOrDefault(); if (t.e != null) s.Aim = t.at; }
+                    s.Strike = true; bool atPost = false; int mate = 0; float ahead = 9999f; if (!s.Go || s.Aim == Vector3.zero) { var t = DropTargets(b, p, tf.Speed > 60f ? tf.Speed : 150f, now, load.missile && !load.bombs).OrderByDescending(x => x.worth).FirstOrDefault(); if (t.e != null) s.Aim = t.at; }
                     foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var f in o.Forces) if (f.Kind == Role.Air && !f.Home) foreach (var q in f.Units) if (q != u && o.SeadPlanes.Contains(q) && (!sorties.TryGetValue(q, out var qs) || !qs.Strike)) { var v = PosOf(q); if (v != Vector3.zero && Flat(v, s.Aim) < ahead) { mate = q; ahead = Flat(v, s.Aim); atPost = qs != null && qs.AtPost; } }
                     if (!s.Go)
                     {
@@ -125,7 +128,7 @@ internal static partial class Commander
                     if (load.bombs) { if (!bombRuns.ContainsKey(u) || s.FiredAt < 0f) Bomb(bus, b, tf, u, p, now); if (bombRuns.TryGetValue(u, out var run)) { s.Aim = run.Aim; if (s.Start < 0f) s.Start = now; } else idle = "no target worth a run"; }
                     else
                     {   // rockets, missiles, a tank gun: at the best target within its reach, one attack
-                        var t = DropTargets(b, p, tf.Speed > 60f ? tf.Speed : 150f, now).Where(x => x.worth >= 80).OrderByDescending(x => x.worth - Flat(x.at, p) / 50f).FirstOrDefault();
+                        var t = DropTargets(b, p, tf.Speed > 60f ? tf.Speed : 150f, now, load.missile).Where(x => x.worth >= 80).OrderByDescending(x => x.worth - Flat(x.at, p) / 50f).FirstOrDefault();
                         if (t.e == null) { if (s.Start < 0f || now - s.OrderedAt > 15f) idle = "no target"; }
                         else if (now - s.OrderedAt > 8f && s.FiredAt < 0f) { s.OrderedAt = now; s.Aim = t.at; if (s.Start < 0f) s.Start = now; Fly(bus, tf, u, t.at, 800, 0); S(b, "plane_attack"); if (planeLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} attacks {t.worth} points, {Flat(t.at, p):0} away"); }
                     }
