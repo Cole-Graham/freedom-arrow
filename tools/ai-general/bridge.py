@@ -173,7 +173,7 @@ class Gpt:
         st = json.loads(text)
         for g in st['bots'] if st.get('v') == 2 else st['groups']:
             if g.get('deck'): self.decks[g.get('bot', g.get('group'))] = g.pop('deck')
-        m = [{'role': 'system', 'content': self.system}] + ([{'role': 'system', 'content': 'What each can buy, with prices: ' + json.dumps(self.decks)}] if self.decks else []) + [{'role': 'user', 'content': json.dumps(st)}]
+        m = [{'role': 'system', 'content': self.system}] + ([{'role': 'system', 'content': 'What each can buy, with prices: ' + json.dumps(self.decks, ensure_ascii=False)}] if self.decks else []) + [{'role': 'user', 'content': json.dumps(st, ensure_ascii=False)}]
         # the opening purchase and moves are the most important answer (Osama 23 Dec 2026): it may think longer; the game waits 60 s for it, a second try goes at the usual effort
         first = st.get('v') == 2 and st.get('phase') == 'deployment' and not self.tried; self.tried = True
         q = urllib.request.Request('https://api.openai.com/v1/chat/completions', json.dumps({'model': self.model, 'messages': m, 'reasoning_effort': 'high' if first else self.effort, 'max_completion_tokens': 16000 if st.get('phase') == 'deployment' else 4000, 'response_format': {'type': 'json_object'}}).encode(),
