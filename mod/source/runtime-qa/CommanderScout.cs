@@ -134,13 +134,13 @@ internal static partial class Commander
         var es = Known(b, now).Where(e => e.Age < 60f).ToList();
         foreach (var u in b.Garrison.Keys.ToList())
         {
-            if (now - b.Garrison[u] < 60f || Aboard(u) || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u)) continue; var p = PosOf(u); if (p == Vector3.zero) continue;
+            if (now - b.Garrison[u] < (garrisoned.Contains(u) ? 120f : 180f) || Aboard(u) || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u)) continue; var p = PosOf(u); if (p == Vector3.zero) continue;
             // one squad stays in each zone of ours
             var home = zones.FirstOrDefault(z => z != null && z.Data != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && Flat(z.transform.position, p) < 300f);
             if (home != null && !bots.Any(o => o.TeamUid == b.TeamUid && o.Infantry.Any(q => q != u && !Aboard(q) && Flat(PosOf(q), home.transform.position) < 300f))) continue;
-            Vector3 to = Vector3.zero; float best = 1800f; int id = 0;
+            Vector3 to = Vector3.zero; float best = 900f; int id = 0;   // on foot: 1,800 was a walk of six minutes
             foreach (var z in zones) if (z != null && z.Data != null && (z.CapturedBy == null || z.CapturedBy.UID != b.TeamUid) && Flat(z.transform.position, p) < best) { best = Flat(z.transform.position, p); to = z.transform.position; id = z.Data.UID; }
-            foreach (var e in es) { var q = new Vector3(e.X, p.y, e.Z); if (Flat(q, p) < Math.Min(best, 1500f)) { best = Flat(q, p); to = q; id = 900; } }
+            foreach (var e in es) { var q = new Vector3(e.X, p.y, e.Z); if (Flat(q, p) < best) { best = Flat(q, p); to = q; id = 900; } }
             if (id == 0) continue; float there = AiOps.EnemyAt(es, to.x, to.z, 500f), mine = b.Garrison.Keys.Where(q => Flat(PosOf(q), p) < 400f).Sum(q => b.Value.GetValueOrDefault(q)) + b.Army.Groups().Where(g => Flat(new Vector3(g.WaveX, p.y, g.WaveZ), to) < 900f).Sum(g => g.WaveValue);
             float stop = there > 1.2f * mine ? 450f : id == 900 ? 250f : 0f; if (best <= stop + 60f) continue; var goal = to + (p - to).normalized * stop;
             // beside the others, not on the same spot (match g7: 28 apart)

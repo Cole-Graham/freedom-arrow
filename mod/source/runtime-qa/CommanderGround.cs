@@ -249,6 +249,9 @@ internal static partial class Commander
     static bool Near(ObjectiveZoneScript[] zones, int zone, Vector3 p) { foreach (var z in zones) if (z != null && z.Data != null && z.Data.UID == zone) return Flat(z.transform.position, p) < 900f; return false; }
     static void StayBehind(EcsEventBus bus, Bot b, int u, Vector3 p, ObjectiveZoneScript[] zones, float now)
     {
+        // Osama 23 Dec 2026, 22:18: "I see 3 marines near alpha just walking around". Match g44: three squads whose group had driven off to Golf walked 950-1,300 in 4 min and got 120-350 away: this order sent them back to
+        // Alpha, PushUp away from it, and both began again every time. A squad left behind keeps its building, or the way it is on, for 3 min
+        if (b.Group.Plus && b.Garrison.TryGetValue(u, out float stays) && now - stays < 180f && (garrisoned.Contains(u) || b.Cover.ContainsKey(u))) { b.Group.Wave.Remove(u); return; }
         b.Garrison[u] = now; b.Group.Wave.Remove(u); Note(b, u, "Garrison"); S(b, "garrison"); ObjectiveZoneScript best = null; float d = 900f;
         foreach (var z in zones) if (z != null && z.Data != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && Flat(z.transform.position, p) < d) { d = Flat(z.transform.position, p); best = z; }
         if (best != null) CoverRoute(bus, b, u, best.Data.UID, best.transform.position, now); else CoverRoute(bus, b, u, -300, p, now);
