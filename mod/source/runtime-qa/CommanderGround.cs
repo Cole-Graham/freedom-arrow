@@ -119,7 +119,7 @@ internal static partial class Commander
             g.Support = 0f; foreach (var kv in b.Watch) if (Flat(kv.Value.At, zone0.transform.position) < 1000f) g.Support += b.Value.GetValueOrDefault(kv.Key); }
         // a squad that just got out of its vehicle stays in the wave the vehicle was in
         foreach (var u in units) if (b.HomeT.TryGetValue(u.Id, out int ht) && g.Wave.Contains(ht) && b.OutAt.TryGetValue(u.Id, out float o) && now - o < 15f) g.Wave.Add(u.Id);
-        var oz = OpsZones(b, zones, rear); if (g.Plus) Hidden(b, oz, now);
+        var oz = OpsZones(b, zones, rear);
         var mates = TeamGroups(b).Where(o => o != g).ToList(); int before = g.Zone; string was = g.State;
         var orders = AiOps.Plan(g, units, Known(b, now), oz, mates, b.Spawn.x, b.Spawn.z, now, now - b.BattleAt, (x, z) => { var q = new Vector3(x, b.Spawn.y, z); return FindCover(q, 150f, new HashSet<long>(), out var s, out _, true, forestFirst: true) ? (s.x, s.z) : (x, z); });
         var zone = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone); if (zone == null) return;

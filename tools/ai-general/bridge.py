@@ -40,7 +40,7 @@ THE STATE. Every 15 seconds you get the battle as JSON. Places "pos" are [x, z] 
 units by kind (Armor tanks, Ifv, Inf squads, AT anti-tank teams and vehicles, Recon), points, in_wave = the part that is attacking, enemy_near / friends_near = points within 0.9 km of it, order = your stance or
 "own decision", state = what it does now. bots: money, what it saves for, what became of your requests, support = its units that no group has (artillery, AA, aircraft, scouts: they work by themselves), deck = what
 it can buy with prices (only in the first states). known_enemy and enemy_units are only what we have spotted in the last 75 seconds: 0 can mean nobody looked. looked_seconds_ago says when one of ours last had
-a zone in sight (-1 never); over 60, may_hide is what may stand there unseen: count it like known_enemy. An unseen zone is not an empty zone, most of all in forest: groups that drove into one were ambushed. Both teams get the same money, or we get our_income_factor times
+a zone in sight, -1 never. Both teams get the same money, or we get our_income_factor times
 his; enemy_total_estimate counts that and is what he really has; what of it is not in known_enemy is somewhere unseen, most likely behind the zones he holds or moving up. In the first five minutes nearly all is unseen.
 
 HOW FIGHTS GO. Local strength decides: with twice the points you destroy the enemy and lose little, with equal points both are ruined, with less you lose everything for nothing. Two groups on one zone add up.
@@ -84,11 +84,7 @@ to be bought (one purchase about every 3 seconds, so the first ones are at the f
 - Give the groups B, C, D their "units" already and say in each buy line which group it is for. Usually 2 groups a bot in the opening, for different zones next to each other; a group needs 3 units.
 - No artillery but one mortar a bot, no planes. In the first answers after it "still_to_buy" shows what is left of the opening list; it goes on by itself, do not repeat it.
 
-GROUND. zones have "forest" and "buildings": per cent of the ground within 0.45 km. In heavy forest (over 25) tanks and vehicles die very fast: they see nothing and squads hit them from close by. Buy infantry and
-anti-tank teams for such a zone and send groups of mostly squads; a tank or two stays outside and fires in. Towns (buildings over 7) are for infantry too, with a few vehicles behind. Open ground is for tanks, IFVs and
-long-range anti-tank teams. Most zones are open ground: do not leave the tanks out because one zone has forest.
-
-BUYING. The bots buy a balanced army by themselves, also AA, supply and a long-range SAM. They also buy artillery, an attack helicopter or a bomber against a mass of enemies.
+BUYING. The bots buy a balanced army by themselves, also AA, supply and a long-range SAM, and sell machine-gun transports whose squad is dead. They also buy artillery, an attack helicopter or a bomber against a mass of enemies.
 Ask for a unit when the situation needs it: anti-tank teams against tanks, tanks or IFVs against infantry, artillery against an
 enemy who sits in a zone, AA against his helicopters. "buy": [{"bot": 8, "unit": "exact name from its deck", "ride": "vehicle, optional", "count": 1, "group": "B"}]: bought before anything else, as soon as the bot has the money; at most 3 lines a
 bot; for a group it already has. The list replaces the last one: name what you still want NOW, leave out what "requests" says was bought. Refused: big artillery in the first 5 minutes, bombers in the first 3,
@@ -96,10 +92,9 @@ planes in the first 2. An empty list is normal. "lean" (optional) shifts the usu
 
 ARTILLERY. The guns shell what stands in front of our attacks by themselves. "fires": [{"zone": "Bravo", "wait": true}] sends them to one zone first, at most 3, the most important first; with wait the groups that
 attack it start when the shells have landed, 60 seconds at most. Worth it against a known enemy who sits in a zone, with artillery in "support"."""
+ANSWER = "\n\nAnswer with one JSON object and nothing else:"
 SYSTEM = {
- 'general2': GAME2 + """
-
-Answer with one JSON object and nothing else:
+ 'general2': GAME2 + ANSWER + """
 {"plan": "at most 30 words", "groups": [{"group": "8A", "zone": "Alpha", "stance": "push", "side": "front"}, {"group": "8B", "units": {"Armor": 1, "Inf": 2, "AT": 1}, "zone": "Bravo", "stance": "hold"}], "buy": [], "lean": {}, "fires": [], "no_planes": false}
 Name every group you want to exist, A of every bot included. side is optional. Use only zone names, bots and unit names from the state.""",
  'general': "You are the general of a team in a battle. " + GAME + """
@@ -113,6 +108,13 @@ You are asked again as soon as you have answered, about once a minute, and your 
 missed. Compare strengths: which group is about to lose a fight, stands idle, attacks alone where two should, or could take a weak zone next to it? Give an order only when it
 clearly changes the outcome, with the reason in the report; otherwise return an empty list. Answer with one JSON object and nothing else:
 {"orders": [{"group": 1, "zone": "Alpha", "stance": "retreat"}], "report": "at most 30 words for the general: what he missed and why, or empty"}"""}
+
+# What the general has been taught (Osama 23 Dec 2026: "maybe it should be learning things as skills as we teach it to play and as it learns?"): one short text file per lesson in skills/, all of
+# them follow the rules above. They are read at the start of each match, so a new lesson needs no new build. lessons.py writes drafts after a match; a draft counts only once it is moved here
+def skills():
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skills'); return [open(os.path.join(d, f)).read().strip() for f in sorted(os.listdir(d)) if f.endswith('.md')] if os.path.isdir(d) else []
+def system(level):
+    l = skills() if level == 'general2' else []; return SYSTEM[level].replace(ANSWER, '\n\nSKILLS, learned in earlier battles; use the ones that fit the situation.\n' + '\n'.join(l) + ANSWER) if l else SYSTEM[level]
 
 class Claude:
     """one Claude Code session per battle: it remembers its earlier states and orders"""
@@ -229,7 +231,7 @@ class Gate:
         if now - first > 7200: raise PermissionError('match too long')
         self.seen[match] = (first, now); return s
     TOP2 = {'v', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'enemies_elsewhere', 'our_points', 'our_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
-    ZONE2 = {'zone', 'points', 'owner', 'place', 'pos', 'forest', 'buildings', 'looked_seconds_ago', 'may_hide', 'enemy_inside', 'known_enemy', 'enemy_units'}; BOT2 = {'bot', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy'}
+    ZONE2 = {'zone', 'points', 'owner', 'place', 'pos', 'forest', 'buildings', 'looked_seconds_ago', 'enemy_inside', 'known_enemy', 'enemy_units'}; BOT2 = {'bot', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy'}
     GROUP2 = {'group', 'units', 'points', 'in_wave', 'pos', 'enemy_near', 'friends_near', 'left_behind', 'quiet_seconds', 'going_for', 'side', 'state', 'order', 'seconds_on_zone'}
     KINDS = ('Armor', 'Ifv', 'Inf', 'AT', 'Recon'); ROLES = ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault'); STANCES = ('push', 'attack', 'hold', 'gather', 'retreat')
     TEXT = {'phase', 'plan', 'report', 'zone', 'owner', 'place', 'group', 'going_for', 'side', 'state', 'order', 'saving_for', 'deck', 'army', 'events', 'left_behind', 'requests', 'still_to_buy'}
@@ -337,11 +339,11 @@ class PerGroup:
 
 def make(spec, level, a):
     kind, _, model = spec.partition(':')
-    if kind == 'claude': return Claude(model, SYSTEM[level], 12 if level == 'officer' else 0)
-    if kind == 'codex': return Codex(model, SYSTEM[level])
-    if kind == 'gpt': return Gpt(model, SYSTEM[level], open(os.path.expanduser(a.gpt_key)).read().strip())
+    if kind == 'claude': return Claude(model, system(level), 12 if level == 'officer' else 0)
+    if kind == 'codex': return Codex(model, system(level))
+    if kind == 'gpt': return Gpt(model, system(level), open(os.path.expanduser(a.gpt_key)).read().strip())
     if kind == 'openai':
-        m = OpenAI(model, SYSTEM[level], a.url, open(os.path.expanduser(a.key_file)).read().strip()); return PerGroup(m) if level == 'officer' else m
+        m = OpenAI(model, system(level), a.url, open(os.path.expanduser(a.key_file)).read().strip()); return PerGroup(m) if level == 'officer' else m
     raise SystemExit('unknown model ' + spec)
 
 def main():

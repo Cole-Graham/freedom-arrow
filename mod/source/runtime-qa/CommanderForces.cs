@@ -80,9 +80,9 @@ internal static partial class Commander
     static int BigMass(Bot b, float now) { var l = Known2(b).Where(e => now - e.T < 60f && e.Type is not (8 or 16)).ToList(); int m = 0; foreach (var e in l) m = Math.Max(m, l.Where(o => Flat(o.At, e.At) < 300f).Sum(o => o.Cost)); return m; }
 
     // ---- ground nobody has looked at (Osama 23 Dec 2026: "the AI doesn't use recon to cover ground it can't see") ----
-    // A zone counts as looked at when one of ours was within 700 of it, less in forest (at 32 % 430), a recon helicopter 900. What may hide in one nobody has looked at for 60 s: the enemy's strength we have not
-    // found, shared out over all such zones that are not ours, 600 at most; from 3 min on, before that nobody can be there
-    static readonly Dictionary<(string side, int zone), float> looked = new(); static readonly Dictionary<string, float> unseen = new(); static float lookAt;
+    // A zone counts as looked at when one of ours was within 700 of it, less in forest (at 32 % 430), a recon helicopter 900. The scouts go first where nobody has looked, the general is told how long ago it was.
+    // No guess of what may stand there: a number that comes and goes with every look would turn the groups round (Osama 23 Dec 2026: "doesn't that make the AI schizo?")
+    static readonly Dictionary<(string side, int zone), float> looked = new(); static float lookAt;
     static void LookAround(ObjectiveZoneScript[] zones, float now)
     {
         if (now - lookAt < 2f || zones == null) return; lookAt = now;
@@ -92,10 +92,28 @@ internal static partial class Commander
             foreach (var z in zones) if (z != null && z.Data != null && Flat(p, z.transform.position) < (eye ? 900f : 700f) * Math.Max(0.4f, 1f - 1.2f * GroundOf(z).forest / 100f)) looked[(o.Side, z.Data.UID)] = now;
         }
     }
-    static void Hidden(Bot b, List<OpsZone> zones, float now)
+    static void Looked(Bot b, List<OpsZone> zones, float now) { foreach (var z in zones) z.Looked = looked.TryGetValue((b.Side, z.Id), out float t) && t >= b.BattleAt ? (int)(now - t) : -1; }
+
+    // ---- one ride for each squad, the spare ones are sold ----
+    // Osama 23 Dec 2026: "the AI should know it can sell transports especially the lightly armed ones like humvees", "maybe it should be pairing a transport with an infantry squad and if it starts to have more
+    // transports than infantry it starts selling?". A squad keeps the ride it came in. A ride without a living squad for 20 s goes to the nearest squad without one that fits in, else it is sold (the game pays
+    // back up to 90 % of the price). Rides with an autocannon are Role.Ifv: they fight on. A sold ride still carries supply for squads, so this departs from Lateralus's rule of 19 Dec (sold only when that is
+    // used up): the general's bots only
+    static readonly Dictionary<int, float> spareAt = new(); static int sellLogs;
+    static void SpareRides(EcsEventBus bus, Bot b, float now)
     {
-        foreach (var z in zones) z.Looked = looked.TryGetValue((b.Side, z.Id), out float t) && t >= b.BattleAt ? (int)(now - t) : -1; if (now - b.BattleAt < 180f) return;
-        var dark = zones.Where(z => z.Owner != 1 && (z.Looked < 0 || z.Looked > 60)).ToList(); foreach (var z in dark) z.Hidden = Math.Min(600f, unseen.GetValueOrDefault(b.Side) / dark.Count);
+        var line = b.Forces.Where(f => !f.Support && f.Kind is not (Role.Heli or Role.Air or Role.AirAssault)).SelectMany(f => f.Units).ToHashSet(); var paired = b.HomeT.Where(h => b.Units.ContainsKey(h.Key)).Select(h => h.Value).ToHashSet(); float age = now - b.BattleAt;
+        foreach (var car in b.Units.Where(k => k.Value == Role.Transport).Select(k => k.Key).ToList())
+        {
+            if (paired.Contains(car) || !line.Contains(car) || aboard.ContainsValue(car) || b.CargoTrucks.Contains(car) || b.Retreating.ContainsKey(car) || saving.ContainsKey(car) || b.DropAt.ContainsKey(car) || b.Watch.Values.Any(w => w.Car == car) || b.Pickup.Values.Any(v => v.t == car)
+                || b.Cappers.Values.Any(c => c.u == car) || b.Raid?.Car == car || (onWay.TryGetValue(car, out var w) && now < w.until)) { spareAt.Remove(car); continue; }
+            if (!spareAt.TryGetValue(car, out float since)) { spareAt[car] = now; continue; } if (now - since < 20f) continue; spareAt.Remove(car); var p = PosOf(car);
+            int squad = b.Infantry.Where(u => b.Units.ContainsKey(u) && !Aboard(u) && !(b.HomeT.TryGetValue(u, out int own) && b.Units.ContainsKey(own)) && AiFacts.SquadSize(unitIdOf.GetValueOrDefault(u)) <= seatsOf.GetValueOrDefault(car)).OrderBy(u => Flat(PosOf(u), p)).FirstOrDefault();
+            if (squad != 0) { b.HomeT[squad] = car; S(b, "ride_new_squad"); if (sellLogs++ < 80) Log($"bot {b.Uid} t={age:0}: ride {car} lost its squads, it now belongs to squad {squad}"); continue; }
+            b.Units[car] = Role.Other; foreach (var f in b.Forces) f.Units.Remove(car); Leave(b, car); Note(b, car, "Sold");
+            bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = Ints(new List<int> { car }), GroupName = "", BackToBase = true, Blocking = false, Queue = false });
+            S(b, "spare_ride_sold"); if (sellLogs++ < 80) Log($"bot {b.Uid} t={age:0}: ride {car} has no squad left, back to base and sold ({b.Units.Count(k => k.Value == Role.Transport)} ride(s), {b.Infantry.Count(b.Units.ContainsKey)} squad(s) stay)");
+        }
     }
 
     // ---- the general's fire orders ----

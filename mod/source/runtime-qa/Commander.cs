@@ -996,7 +996,7 @@ internal static partial class Commander
         // high-altitude aircraft behind the front task force's zone, toward the spawn (default loadouts, table units, which the card shows doubled), never past the spawn, 0-200 sideways; then on the nearest spot within 300 that has no
         // building 8+ tall within 150 (the card's 300 m). A static radar is switched off before each move and back on when it arrives.
         Artillery(bus, b, now, fp);
-        if (b.Group.Plus) { Scouts(bus, b, zones, now); AaHelis(bus, b, frontZone, now); PushUp(bus, b, zones, now); Fetch(bus, b, zones, now); foreach (var g in b.Army.Groups().ToList()) { b.Group = g; try { Press(bus, b, zones, now); } finally { b.Group = b.Army.G[0]; } } }
+        if (b.Group.Plus) { Scouts(bus, b, zones, now); AaHelis(bus, b, frontZone, now); PushUp(bus, b, zones, now); Fetch(bus, b, zones, now); SpareRides(bus, b, now); foreach (var g in b.Army.Groups().ToList()) { b.Group = g; try { Press(bus, b, zones, now); } finally { b.Group = b.Army.G[0]; } } }
         foreach (var tf in b.Forces.Where(f => f.Support && f.Kind is not (Role.Supply or Role.Arty)).ToList())   // a copy: FrontAa adds the freed ride as a new force (match 23 Dec 02:35: "Collection was modified", the rest of the pass was lost)
         {
             if (tf.Front) { FrontAa(bus, b, tf, frontZone, now); continue; }

@@ -16,7 +16,7 @@ internal sealed class OpsUnit { public int Id; public float X, Z, Value; public 
 internal sealed class OpsEnemy { public float X, Z, Value, Age; public string Kind = ""; }
 internal sealed class OpsZone
 {
-    public int Id, Points, Owner, Forest, Town, Looked = -1; public float X, Z, Hidden;   // Looked: seconds since one of ours was near enough to see it, -1 never; Hidden: what may stand there unseen (CommanderForces.cs)
+    public int Id, Points, Owner, Forest, Town, Looked = -1; public float X, Z;   // Looked: seconds since one of ours was near enough to see it, -1 never (CommanderForces.cs)
     public bool EnemyIn, Rear;   // Owner 1 ours, -1 enemy, 0 nobody. Rear: one unit caps it on the way
     // Lateralus 22 Dec 2026: "the bots should spread out across the zones that sit an equal distance between both teams spawns". Share = way from our nearest
     // spawn / (that + way from the enemy's nearest spawn): 0 at home, 0.5 in the middle, 1 at the enemy's. On all 22 maps the zones fall into three groups.
@@ -189,9 +189,6 @@ internal static class AiOps
 
         // muster point: on the way from the objective to our spawn, out of tank and missile range (700-800) when an enemy is known or holds it
         float e = EnemyAt(es, cur.X, cur.Z, Fight); bool ours = cur.Owner == 1; float expect = e > 0f ? e : cur.Owner == -1 ? 250f : 0f;
-        // nobody has looked: it is not empty (Osama 23 Dec 2026: "it just assumes if it doesn't see anything, there's nothing there and this often leads to it getting ambushed"). The group comes as strong as for
-        // what may be there and stops at firing range first; from there it sees the zone
-        if (g.Plus && !ours && cur.Hidden > e) { e = cur.Hidden; expect = Math.Max(expect, e); }
         float dm = D(sx, sz, cur.X, cur.Z);
         if ((g.MusterX == 0f && g.MusterZ == 0f) || (wave.Count == 0 && EnemyAt(es, g.MusterX, g.MusterZ, 500f) >= Math.Max(100f, g.Camp >= 0 ? 0.8f * g.Ready : 0f) && D(g.MusterX, g.MusterZ, sx, sz) > 500f))
         {
