@@ -62,7 +62,7 @@ internal static partial class Commander
         var back = b.Spawn - h.At; back.y = 0f; var mix = ((p - h.At).normalized * 2f + back.normalized); mix.y = 0f; var want = h.At + mix.normalized * 600f; want.y = p.y; if (FindCover(want, 80f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3) want = s;
         var foot = tf.Units.Where(b.Infantry.Contains).ToList(); var cars = tf.Units.Where(u => !b.Infantry.Contains(u)).ToList(); tf.Aim = want;
         if (foot.Count > 0 && cars.Count > 0 && foot.Any(Aboard)) Ride(bus, b, cars, p + (want - p).normalized * Math.Min(Flat(p, want), 150f), 120f, foot);
-        else { if (foot.Count > 0) { foreach (var u in foot) { b.Cover.Remove(u); var at = PosOf(u); if (Flat(at, want) < 200f || !HopTo(bus, b, u, -9143, at, want, false, now)) Go(bus, new List<int> { u }, want, 15f, -9143); } foreach (var u in foot) try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { } } else Go(bus, cars, want, 20f, -9143); }
+        else { if (foot.Count > 0) foreach (var u in foot) { b.Cover.Remove(u); SetIntent(b, u, want, SquadPurpose.Advance, false, "HuntHelo", true); } else Go(bus, cars, want, 20f, -9143); }
         foreach (var u in tf.Units) Note(b, u, "HuntHelo"); S(b, "hunt_helo"); if (scoutLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: AA {string.Join(",", tf.Units)} goes for an enemy helicopter {d:0} away"); return true;
     }
     // Only the MANPADS squad stays short-range AA (Osama 23 Dec 2026: "look at all these wasteful units in the back"). Match g18: every unit of its purchase counted as AA, so the
@@ -130,63 +130,21 @@ internal static partial class Commander
         }
     }
 
-    // No squad idles (Osama 24 Dec 2026: "the infantry are stagnant, the ones that aren't at the front lines just sit in the back, they should be pushing up and filling out the front line or pushing the enemy"). Until then only a squad
-    // left behind by its group pushed on, after 2 to 3 minutes. Now every rifle and launcher squad on foot that has stood for 12 s with no known enemy in its own range: towards the nearest enemy or zone that is not ours, however far,
-    // from cover to cover. His rule at 02:35: "if they are full health and not going back to rearm or repair, they must slowly move BUILDING TO BUILDING to push until contact, SLOWLY": one building at a time, 12 s in each, no sprint
-    // but over an open gap; not under 85 % health or 25 % ammunition. Contact = a known enemy in its own range, somebody aims at it, or stress. Where the enemy is stronger it stops at 80 % of its range and fires from there. Rifles reach 250, machine guns 300 to 400 (table values): a squad that stops 330 or 450 short, as until now, never fires. One squad stays in a middle zone of ours, none in those at home; missile teams keep their high places (Watch) until 60 s without a target
-    // Match g66, squad by squad: 232 stood in one building for 140 s and 231 for 150 s, 580 from the enemy (45 of open ground allowed), 240, 244 and 236 for 40 to 55 s after each order: a squad waits 20 s in a building, up to 60 s for
-    // the others to get into cover, keeps the end of its old route, and 30 s after the order its group called it back. None of that holds for a squad that pushes (pushing)
-    static readonly Dictionary<int, (Vector3 at, float since)> idleAt = new(); static readonly Dictionary<int, float> pushing = new(); static int pushLogs;
-    static bool Pushes(int u, float now) => pushing.TryGetValue(u, out float t) && now - t < 90f;
-    // the next building on the way: up to 340 ahead, at least 35 nearer to the target, with little open ground before it; trees when there is none
-    static bool NextCover(Bot b, int u, Vector3 p, Vector3 to, float keep, bool near, out Vector3 spot, out bool house, float now)
-    {
-        spot = p; house = false; MenOf(u); var taken = new HashSet<long>(); Shut(taken, now); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (k, c) in o.Cover) if (k != u) taken.Add(Cell(c.at)); float far = Flat(p, to), top = float.MaxValue; var dir = to - p; dir.y = 0f; dir = dir.normalized;
-        foreach (bool trees in new[] { false, true })
-        {
-            foreach (float step in new[] { 90f, 150f, 210f, 270f, 340f })
-            {
-                foreach (float turn in new[] { 0f, 0.6f, -0.6f })
-                {
-                    if (step > far + 40f) continue; var q = p + new Vector3(dir.x * Mathf.Cos(turn) - dir.z * Mathf.Sin(turn), 0f, dir.x * Mathf.Sin(turn) + dir.z * Mathf.Cos(turn)) * step;
-                    if (!FindCover(q, 60f, taken, out var s, out string kind, false, forestFirst: trees) || kind.Contains("building") == trees) continue; float left = Flat(s, to), open = OpenWay(p, s); if (left > far - 35f || left < keep || Flat(p, s) < 30f || near && open > (trees ? 60f : 160f)) continue;
-                    float cost = open + 0.3f * Flat(p, s); if (cost < top) { top = cost; spot = s; house = !trees; }
-                }
-                if (top < float.MaxValue) return true;
-            }
-        }
-        return false;
-    }
     static float Reach(int u) { int id = unitIdOf.GetValueOrDefault(u); float r = AiFacts.SoftRange(id); if (r <= 0f) r = AiFacts.AtRange(id); return r <= 0f ? 250f : Mathf.Clamp(r, 200f, 450f); }
-    static void PushUp(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, float now)
+    // No squad idles (Osama 24 Dec 2026: "the ones that aren't at the front lines just sit in the back, they should be pushing up and filling out the front line or pushing the enemy"). A squad that has stood for 12 s without contact and is where
+    // it was sent goes to its place at what the general ordered its GROUP: on the line of the zone when it is ours, else to the zone. Until 24 Dec 2026 it went for the nearest enemy, out of its group: 58 to 80 % of all ways on foot, so the
+    // general led the vehicles only. Not when the group gathers or falls back; one squad stays on a middle zone of ours; missile teams are anchors
+    static void PushUp(Bot b, ObjectiveZoneScript[] zones, float now)
     {
-        var es = Known(b, now).Where(e => e.Age < 60f).ToList(); foreach (var u in idleAt.Keys.Where(u => b.Infantry.Contains(u) && Aboard(u)).ToList()) { idleAt.Remove(u); pushing.Remove(u); } int sent = 0;
         foreach (var u in b.Infantry.ToList())
         {
-            if (Aboard(u) || !b.Units.TryGetValue(u, out var role) || role is not (Role.Inf or Role.AT or Role.Recon)) continue; var p = PosOf(u); if (p == Vector3.zero) continue;
-            if (MissileTeam(u)) continue;   // the anchors: they hold a high building (CommanderWatch.cs)
-            if (!idleAt.TryGetValue(u, out var idle) || Flat(idle.at, p) > 40f) { idleAt[u] = (p, now); continue; }
-            float reach = Reach(u); if (now - idle.since < 12f || pushing.TryGetValue(u, out float told) && now - told < 12f || sent >= 4 || runIn.ContainsKey(u) || now - fled.GetValueOrDefault(u, -99f) < 40f || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u) || b.Watch.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Raid?.Men.Contains(u) == true || (onWay.TryGetValue(u, out var way0) && now < way0.until) || Contact(b, u, p, now)) continue;
-            if (b.Hp.GetValueOrDefault(u, 1f) < 0.85f || StressOf(u) > 0) { S(b, "push_waits_hurt"); continue; }
-            var home = zones.FirstOrDefault(z => z != null && z.Data != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && ShareOf(b, z) >= AiOps.HomeEnd && Flat(z.transform.position, p) < 300f);
-            if (home != null && !bots.Any(o => o.TeamUid == b.TeamUid && o.Infantry.Any(q => q != u && !Aboard(q) && Flat(PosOf(q), home.transform.position) < 300f))) continue;
-            float ammo = AmmoPct(bus, u); if (ammo >= 0f && ammo < 25f) { S(b, "push_waits_ammo"); continue; }
-            Vector3 to = Vector3.zero; float best = 99999f; int id = 0;
-            foreach (var z in zones) if (z != null && z.Data != null && (z.CapturedBy == null || z.CapturedBy.UID != b.TeamUid) && Flat(z.transform.position, p) < best) { best = Flat(z.transform.position, p); to = z.transform.position; id = z.Data.UID; }
-            foreach (var e in es) { var q = new Vector3(e.X, p.y, e.Z); if (Flat(q, p) < best) { best = Flat(q, p); to = q; id = 900; } }
-            if (id == 0) continue; float there = AiOps.EnemyAt(es, to.x, to.z, 500f), mine = b.Garrison.Keys.Where(q => Flat(PosOf(q), p) < 400f).Sum(q => b.Value.GetValueOrDefault(q)) + b.Army.Groups().Where(g => Flat(new Vector3(g.WaveX, p.y, g.WaveZ), to) < 900f).Sum(g => g.WaveValue);
-            float stop = there > 1.2f * mine ? 0.8f * reach : id == 900 ? 0.55f * reach : 0f; if (best <= stop + 60f) continue; var goal = to + (p - to).normalized * stop;
-            // beside the others, not on the same spot (match g7: 28 apart)
-            var way = (p - to).normalized; goal += new Vector3(-way.z, 0f, way.x) * ((u % 2 == 0 ? 1 : -1) * (40f + u % 5 * 45f));
-            sent++; b.Garrison[u] = pushing[u] = now; b.Cover.Remove(u); hops.Remove(u); foreach (var g in b.Army.G) if (g.Wave.Remove(u)) g.Peak = Math.Max(0f, g.Peak - b.Value.GetValueOrDefault(u)); idleAt[u] = (p, now); S(b, "push_up");
-            bool next = NextCover(b, u, p, to, 0.9f * stop, HopEnemy(b, p, now) < 700f, out var spot, out bool house, now) && HopTo(bus, b, u, -700 - id, p, spot, house, now); if (!next) { S(b, "push_no_next_cover"); CoverRoute(bus, b, u, -700 - id, goal, now); } Note(b, u, "PushUp");
-            if (pushLogs++ < 150) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} pushes towards {(id == 900 ? "a known enemy" : zones.First(z => z != null && z.Data != null && z.Data.UID == id).Data.HUDText)}, {best:0} away: {(next ? $"next {(house ? "building" : "trees")} {Flat(p, spot):0}" : "no cover ahead, by route")} ({there:0} known there, {mine:0} with it)");
-        }
-        // a squad with a launcher in a building with nothing to shoot at for 45 s goes on with its group; a missile team stays, it only moves when the front has left its range (Watch)
-        foreach (var (u, w) in b.Watch.ToList())
-        {
-            if (w.Recon || w.HidAt >= 0f || MissileTeam(u)) continue; float r = 1.3f * AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)); if (es.Any(e => Flat(new Vector3(e.X, 0f, e.Z), w.At) < r)) { w.QuietSince = now; continue; }
-            if (w.QuietSince < 0f) w.QuietSince = now; if (now - w.QuietSince < 45f) continue; b.Watch.Remove(u); b.NoWatch[u] = now + 120f; S(b, "watch_quiet_moves_on");
+            if (Aboard(u) || MissileTeam(u) || !b.Units.TryGetValue(u, out var role) || role is not (Role.Inf or Role.AT or Role.Recon) || b.Watch.ContainsKey(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Raid?.Men.Contains(u) == true || !minds.TryGetValue(u, out var m)) continue;
+            var p = PosOf(u); if (p == Vector3.zero || now - m.StillSince < AiSquad.Calm || now - m.ContactAt < AiSquad.Calm || onWay.TryGetValue(u, out var way) && way.ride && now < way.until) continue;
+            var g = b.Army.G[b.Army.Of(u)]; if (g.Command != null && now - b.BattleAt < g.Command.Until && g.Command.Stance is "gather" or "retreat") continue; if (intents.TryGetValue(u, out var i) && i.Purpose != SquadPurpose.None && Flat(p, new Vector3(i.X, p.y, i.Z)) > 90f) continue;   // it has somewhere to go
+            var zone = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone); if (zone == null) continue; bool ours = zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid;
+            var home = zones.FirstOrDefault(z => z != null && z.Data != null && z != zone && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && ShareOf(b, z) >= AiOps.HomeEnd && Flat(z.transform.position, p) < 300f); if (home != null && !bots.Any(o => o.TeamUid == b.TeamUid && o.Infantry.Any(q => q != u && !Aboard(q) && Flat(PosOf(q), home.transform.position) < 300f))) continue;
+            var to = ours ? LinePlace(b, u, zone, now) : zone.transform.position; if (Flat(p, to) <= 90f) continue; MenOf(u); bool found = FindCover(to, 200f, new HashSet<long>(), out var s, out string kind); if (found && Flat(p, s) <= 60f) continue;
+            b.Garrison.Remove(u); SetIntent(b, u, found ? s : to, SquadPurpose.Advance, found && kind.Contains("building"), "PushUp"); S(b, "push_up");
         }
     }
 }

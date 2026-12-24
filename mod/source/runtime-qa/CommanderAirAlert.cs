@@ -71,7 +71,7 @@ internal static partial class Commander
                 S(b, "air_alert_get_out"); continue;
             }
             var p = PosOf(u); if (p == Vector3.zero) continue; bool foot = b.Infantry.Contains(u); if (foot && (role != Role.AA || HopEnemy(b, p, now) < 500f)) continue;
-            if (foot) { if (!InCover(u, p) && !Bound(u, p, now) && stillAt.TryGetValue(u, out var st)) stillAt[u] = (st.at, now - 9f, st.sent, st.to); continue; }   // a squad on foot fires from the nearest cover (Shelter)
+            if (foot) continue;   // a squad on foot fires from the nearest cover (AiSquad.cs, R7)
             bool moves = !airPos.TryGetValue(u, out var was) || Flat(was, p) > 3f; airPos[u] = p; if (moves && !(tf.Home && !tf.Front)) { if (now - airHalt.GetValueOrDefault(u, -99f) > 3f) { airHalt[u] = now; Halt(bus, u, p); S(b, "air_alert_halt"); } }
             if (!foot && radars.TryGetValue(u, out var r) && !r.on && !r.asked && !moves && !b.RadarDry.Contains(u) && now - tf.AirAsk > 8f) radar.Add(u);
             if (!foot && role == Role.AA) { S(b, "air_alert_vehicle_seconds"); if (!radars.TryGetValue(u, out var q) || q.on) S(b, "air_alert_vehicle_ready"); }

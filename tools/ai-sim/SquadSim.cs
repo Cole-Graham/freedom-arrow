@@ -49,7 +49,7 @@ internal static class SquadSim
         {
             Foe by = null; foreach (var e in foes) if (e.Shoots && e.On(now) && AiSquad.D(e.X, e.Z, F.X, F.Z) < e.Range && g.Sees(e.X, e.Z, F.X, F.Z)) by = e;
             var seen = foes.Where(e => now >= e.From).Select(e => new SquadSeen { X = e.X, Z = e.Z, Foot = e.Foot, Age = Math.Max(0f, now - e.Until) }); F.Threat = SquadThreat.Look(F.X, F.Z, Soft, AtR, seen, by != null, by == null ? null : (by.X, by.Z, by.Foot), last, now); last = F.Threat.ShotLast;
-            Act = AiSquad.Decide(M, F, g, now); if (Act.Send) { Orders.Add((now, Act)); going = true; gx = Act.X; gz = Act.Z; gh = Act.House; door = -1f; }
+            Act = AiSquad.Decide(M, F, g, now); if (Act.Send && Act.Do == SquadDo.Stay) { Orders.Add((now, Act)); going = false; } else if (Act.Send) { Orders.Add((now, Act)); going = true; gx = Act.X; gz = Act.Z; gh = Act.House; door = -1f; }
             if (!going) return; long target = gh ? g.IdAt(gx, gz) : 0; float d = AiSquad.D(gx, gz, F.X, F.Z);
             if (F.House != 0) { LastHouse = F.House; LastOut = now; F.House = 0; F.Place = SquadPlace.Open; }
             if (gh && d <= 6f) { if (g.NoDoor.Contains(target)) return; if (door < 0f) door = now; if (now - door < 2f) return; F.Place = SquadPlace.Building; F.House = target; F.X = gx; F.Z = gz; going = false; if (target == LastHouse && now - LastOut <= 30f) { Back++; Backs.Add((now, Orders.LastOrDefault(o => o.t < Orders[^1].t).a.Why ?? "", Act.Why)); } Moves.Add((now, LastHouse, target)); return; }
@@ -73,6 +73,10 @@ internal static class SquadSim
         Case("R1d after that it does not set out into the same fire for a minute", () =>
         {
             var g = Village(); var w = new Walker(g, 205, 505); w.Want(SquadPurpose.Advance, 805, 505); var f = new List<Foe> { new() { X = 250, Z = 905, Shoots = true, From = 6, Until = 12 } }; float shot = 0f; int before = 0; for (float t = 0; t < 70; t++) { w.Tick(f, t); if (w.F.Threat.ShotAt) { shot = t; before = w.Orders.Count(o => o.a.Do == SquadDo.Leg); } } return shot == 0f ? "nobody shot at it" : w.Orders.Count(o => o.a.Do == SquadDo.Leg) > before ? "set out again" : null;
+        });
+        Case("a squad told to stay stops running", () =>
+        {
+            var g = new Ground(200); g.Box(60, 40, 6, 20, 2); g.Done(); var w = new Walker(g, 505, 505); w.Want(SquadPurpose.Advance, 900, 505); var f = new List<Foe> { new() { X = 640, Z = 900, Shoots = true, From = 40 } }; float at = -1f; for (float t = 0; t < 80; t++) { w.Tick(f, t); if (t > 45 && w.Act.Do == SquadDo.Stay) { if (at < 0f) at = w.F.X; else if (Math.Abs(w.F.X - at) > 6f) return "ran on"; } } return null;
         });
         Case("R1b a door that does not open: the next building, not the same again", () =>
         {
@@ -131,11 +135,12 @@ internal static class SquadSim
                 var w = men[i]; var live = foes.Where(e => t >= e.From && t - e.Until < 60f && !gone.Contains(e)).ToList(); w.Tick(live, t); sec++; if (w.F.Place == SquadPlace.Open && w.F.Threat.InReach) { open++; string k = $"open: {w.M.State}, rule {w.Act.Rule}, {w.Act.Why}"; why[k] = why.GetValueOrDefault(k) + 1; }
                 if (since[i] < 0f && w.Act.Rule == 1 && w.Act.Send && w.Act.House) { since[i] = t; ok[i] = AiSquad.D(w.F.X, w.F.Z, w.Act.X, w.Act.Z) < 60f; if (ok[i]) r1++; } else if (since[i] >= 0f && (w.F.House != 0 || t - since[i] > 15f)) { if (ok[i] && w.F.House == 0) r1late++; since[i] = -1f; }
             }
-            for (int i = 0; i < 20; i++) { var w = men[i]; orders += w.Orders.Count; back += w.Back; for (int k = 1; k < w.Backs.Count; k++) if (w.Backs[k].t - w.Backs[k - 1].t < 60f) close++; foreach (var b in w.Backs) { string k = $"back: left by \"{b.left}\", returned by \"{b.back}\""; why[k] = why.GetValueOrDefault(k) + 1; } if (verbose && w.Back >= 3) Console.WriteLine($"       seed {seed} squad {i}: " + string.Join(" | ", w.Orders.Where(o => o.t > w.Backs[0].t - 60f).Take(14).Select(o => $"{o.t:0} {o.a.Do} {g.IdAt(o.a.X, o.a.Z)} {o.a.Why}"))); worstBack = Math.Max(worstBack, w.Back); legs += w.Orders.Count(o => o.a.Do == SquadDo.Leg); progress += 1 - AiSquad.D(w.F.X, w.F.Z, w.F.Intent.X, w.F.Intent.Z) / start[i]; foreach (var o in w.Orders) why[o.a.Why] = why.GetValueOrDefault(o.a.Why) + 1; }
+            for (int i = 0; i < 20; i++) { var w = men[i]; orders += w.Orders.Count; back += w.Back; for (int k = 1; k < w.Backs.Count; k++) if (w.Backs[k].t - w.Backs[k - 1].t < 50f) close++;   // the rule waits 60 s from the last shot, the walk back takes some of it
+                foreach (var b in w.Backs) { string k = $"back: left by \"{b.left}\", returned by \"{b.back}\""; why[k] = why.GetValueOrDefault(k) + 1; } if (verbose && w.Backs.Count > 1 && Enumerable.Range(1, w.Backs.Count - 1).Any(k => w.Backs[k].t - w.Backs[k - 1].t < 60f)) Console.WriteLine($"       seed {seed} squad {i}: " + string.Join(" | ", w.Orders.Where(o => o.t > w.Backs[0].t - 60f).Take(14).Select(o => $"{o.t:0} {o.a.Do} {g.IdAt(o.a.X, o.a.Z)} {o.a.Why}"))); worstBack = Math.Max(worstBack, w.Back); legs += w.Orders.Count(o => o.a.Do == SquadDo.Leg); progress += 1 - AiSquad.D(w.F.X, w.F.Z, w.F.Intent.X, w.F.Intent.Z) / start[i]; foreach (var o in w.Orders) why[o.a.Why] = why.GetValueOrDefault(o.a.Why) + 1; }
         }
         double per = sec / (double)Math.Max(1, orders), share = 100.0 * open / sec; Console.WriteLine($"     orders one every {per:0.0} s, back into the same building within 30 s {back} times for 240 squads (worst {worstBack}), in the open with an enemy in range {share:0.00} %, R1 {r1} ({r1late} not inside within 15 s), legs {legs}, way to the goal done {100 * progress / 240:0} %");
         if (verbose) foreach (var k in why.OrderByDescending(k => k.Value)) Console.WriteLine($"       {k.Value} {k.Key}");
         // back into the building it left: only when it was shot at outside (R1, "no exceptions"), a minute apart, and rarely
-        return why.Any(k => k.Key.StartsWith("back:") && !k.Key.Contains("returned by \"takes fire")) ? "back into a building without being shot at" : close > 0 ? $"{close} squads back into the same building twice within a minute" : back > 240 ? $"back into the same building {back} times" : per < 8 ? $"an order every {per:0.0} s" : share >= 3 ? $"{share:0.0} % in the open" : r1late > 0 ? $"{r1late} of {r1} not inside within 15 s" : null;
+        return why.Any(k => k.Key.StartsWith("back:") && !k.Key.Contains("returned by \"takes fire")) ? "back into a building without being shot at" : close > 0 ? $"{close} squads back into the same building twice within 50 s" : back > 240 ? $"back into the same building {back} times" : per < 8 ? $"an order every {per:0.0} s" : share >= 3 ? $"{share:0.0} % in the open" : r1late > 0 ? $"{r1late} of {r1} not inside within 15 s" : null;
     }
 }

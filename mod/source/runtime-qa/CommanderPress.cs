@@ -100,12 +100,7 @@ internal static partial class Commander
     // a squad closes in: from cover to cover to the one nearest the point
     static bool Storm(EcsEventBus bus, Bot b, int u, Vector3 p, Vector3 to, float now, float cover = 90f)
     {
-        if (Fights(b, u, p, -800, now)) { S(b, "stays_and_fights"); return false; } if (Settled(b, u, p, to, 0f, now)) { S(b, "settled_first"); return false; }
-        if (hops.TryGetValue(u, out var on) && on.ArrivedAt < 0f && now - on.OrderedAt < 60f) { S(b, "hop_leg_finished_first"); return false; }
-        MenOf(u); var taken = new HashSet<long>(); Shut(taken, now); foreach (var o in bots) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); var spot = FindCover(to, cover + 60f, taken, out var s, out string kind) ? s : to;
-        if (kind == "") { S(b, "storm_no_cover_there"); return false; }   // it fires from where it is covered; tanks and IFVs go in over open ground
-        // no last run at the enemy: it goes on from cover to cover like everywhere, and shoots from there; tanks and IFVs clear what stands in the open
-        if (Flat(p, spot) < 25f || !HopTo(bus, b, u, -800, p, spot, kind.Contains("building"), now)) return false; S(b, "storm_through_cover");
-        return true;
+        MenOf(u); var taken = new HashSet<long>(); foreach (var o in bots) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); if (!FindCover(to, cover + 60f, taken, out var spot, out string kind)) { S(b, "storm_no_cover_there"); return false; }   // it fires from where it is covered; tanks and IFVs go in over open ground
+        if (Flat(p, spot) < 25f) return false; SetIntent(b, u, spot, SquadPurpose.Advance, kind.Contains("building"), "Press"); S(b, "storm_through_cover"); return true;
     }
 }

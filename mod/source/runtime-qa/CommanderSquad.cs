@@ -1,0 +1,86 @@
+// The LLM's team: the game side of AiSquad.cs. Every second each squad on foot gets its facts (FactsOf), one decision (AiSquad.Decide) and, when that is new, one order (Send). Send is the only place that moves such a squad; the
+// planners (GroundGroup, Press, Watch, PushUp, Raids, FrontAa, Retreats) only say what they want of it (SetIntent). The gate drops and counts any other order (rule_bypass).
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using Il2CppBrokenArrow.Shared.Ecs.MissionEditor;
+using Il2CppBrokenArrow.MissionEditor.Data;
+using Il2CppBrokenArrow.ScriptEngine.Data;
+using Il2CppBrokenArrow.Shared.Ecs.Enums;
+using Role = FreedomArrow.AiRole;
+namespace FreedomArrow;
+
+internal static partial class Commander
+{
+    static readonly Dictionary<int, SquadMind> minds = new(); static readonly Dictionary<int, SquadIntent> intents = new(); static readonly Dictionary<int, float> hpWas = new(), r1At = new(); static readonly Dictionary<int, (float at, bool ok)> armed = new(); static int squadLogs;
+    // what a planner wants. The same again changes nothing; a squad on a leg finishes it first (Decide)
+    static void SetIntent(Bot b, int u, Vector3 goal, SquadPurpose want, bool house, string by, bool hurry = false)
+    {
+        if (!intents.TryGetValue(u, out var i)) intents[u] = i = new(); float now = Time.unscaledTime; if (i.Purpose == want && i.House == house && AiSquad.D(i.X, i.Z, goal.x, goal.z) < 40f) { i.At = now; return; }
+        i.X = goal.x; i.Z = goal.z; i.Purpose = want; i.House = house; i.Hurry = hurry; i.By = by; i.At = now; S(b, "intent_" + want.ToString().ToLowerInvariant());
+    }
+    static bool OnFoot(Bot b, int u) => b.Army.G[0].Plus && b.Infantry.Contains(u) && !Aboard(u);
+    static void Squads(EcsEventBus bus, Bot b, float now)
+    {
+        if (stateBroken || coverBroken) return; var seen = Known2(b).Select(e => (e.At, now - e.T, e.Type)).ToList(); var ground = new GameGround { B = b, Now = now };
+        foreach (var u in b.Infantry.ToList())
+        {
+            if (!b.Units.ContainsKey(u)) { minds.Remove(u); intents.Remove(u); continue; } var p = PosOf(u); if (p == Vector3.zero) continue; if (!minds.TryGetValue(u, out var m)) minds[u] = m = new(); var f = FactsOf(bus, b, u, p, m, seen, now); ground.U = u; ground.Y = p.y; MenOf(u);
+            if (f.Place == SquadPlace.Building && r1At.Remove(u, out float since)) { S(b, "under_fire_inside"); S(b, now - since <= 15f ? "under_fire_inside_15s" : "under_fire_inside_late"); }
+            var act = AiSquad.Decide(m, f, ground, now); S(b, "squad_seconds"); if (act.Why is "too open ahead") S(b, "waits_too_open"); if (act.Send) Send(bus, b, u, p, act, now);
+        }
+    }
+    static SquadFacts FactsOf(EcsEventBus bus, Bot b, int u, Vector3 p, SquadMind m, List<(Vector3 at, float age, int type)> seen, float now)
+    {
+        bool board = Aboard(u); float hp = b.Hp.GetValueOrDefault(u, 1f); bool hurt = hpWas.TryGetValue(u, out float was) && hp < was - 0.01f; hpWas[u] = hp; var (soft, at) = Reaches(u); bool inside = garrisoned.Contains(u), shot = !board && (hurt || aimedAt.ContainsKey(u) || StressOf(u) > 0);
+        (float, float, bool)? from = aimFrom.TryGetValue(u, out var a) ? (a.from.x, a.from.z, false) : null; float last = m.LastShot;
+        var f = new SquadFacts { X = p.x, Z = p.z, Aboard = board, Place = inside ? SquadPlace.Building : Trees(p) ? SquadPlace.Trees : SquadPlace.Open, House = !inside ? 0 : m.WasIn && m.Was != 0 ? m.Was : m.To.House && Flat(p, new Vector3(m.To.X, p.y, m.To.Z)) < 45f ? m.To.Id : houseAt.TryGetValue(HouseCell(p.x, p.z), out var h) ? Cell(h.At) : Cell(p) };
+        f.Threat = SquadThreat.Look(p.x, p.z, soft, at, seen.Select(e => new SquadSeen { X = e.at.x, Z = e.at.z, Age = e.age, Foot = e.type == 2, Air = e.type is 8 or 16 }), shot, from, last, now); m.LastShot = f.Threat.ShotLast;
+        f.Kind = MissileTeam(u) ? SquadKind.Missile : b.Units[u] == Role.Recon ? SquadKind.Recon : b.Units[u] == Role.AA ? SquadKind.Manpads : SquadKind.Rifle;
+        if (!armed.TryGetValue(u, out var am) || now - am.at > 10f) { float ammo = AmmoPct(bus, u); armed[u] = am = (now, ammo < 0f || ammo >= 25f); } f.Fit = hp >= 0.85f && am.ok;
+        intents.TryGetValue(u, out var i); if (b.Pickup.ContainsKey(u) || onWay.TryGetValue(u, out var w) && w.ride && now < w.until) i = new SquadIntent { Purpose = SquadPurpose.Board, By = "Board" }; else if (i is { Purpose: SquadPurpose.Heal } && !b.Retreating.ContainsKey(u)) { intents.Remove(u); i = null; }
+        f.Intent = i; return f;
+    }
+    // the only order to a squad on foot of the LLM's team
+    static void Send(EcsEventBus bus, Bot b, int u, Vector3 p, SquadAct act, float now)
+    {
+        var to = new Vector3(act.X, p.y, act.Z); float open = OpenWay(p, to); bool run = act.Rule is 1 or 3 or 4;
+        MoveS(bus, new MoveSimpleData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
+            AtDestination = act.House ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
+        if (run || open > 45f && !(b.SprintAt.TryGetValue(u, out var st) && now - st < 20f)) { b.SprintAt[u] = now; try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { } }
+        string by = act.Rule switch { 1 => "UnderFire", 3 => "Flee", 4 => "InTheOpen", 7 => "Shelter", _ => intents.TryGetValue(u, out var i) ? i.By : "" }; Note(b, u, by); lastOrder[u] = ("R" + act.Rule, now, to); S(b, "squad_orders"); S(b, "squad_rule_" + act.Rule); if (act.Rule is 5 or 6) S(b, "leg_" + by);
+        if (act.Rule == 1 && act.House && !r1At.ContainsKey(u)) { r1At[u] = now; S(b, "under_fire"); } if (act.Rule == 3) S(b, "leaves_by_the_far_side");
+        if (squadLogs++ < 1500) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} R{act.Rule} {act.Why} ({by}): {(act.House ? "building" : act.Do == SquadDo.Stay ? "stop" : act.Do == SquadDo.Trees ? "trees" : "leg")} {Flat(p, to):0} away, {open:0} open");
+    }
+    // the ground as Decide asks for it
+    sealed class GameGround : ISquadGround
+    {
+        internal Bot B; internal int U; internal float Now, Y;
+        SquadSpot Spot(Vector3 p, Vector3 q, bool house) => new() { Ok = true, House = house, X = q.x, Z = q.z, Dist = Flat(p, q), Open = OpenWay(p, q), Id = house ? Cell(q) : 0 };
+        // men of ours in each building near, and those on their way to one
+        Dictionary<long, int> Full(Vector3 p, float within)
+        {
+            var full = new Dictionary<long, int>(); foreach (var o in bots) if (o.TeamUid == B.TeamUid) foreach (var k in o.Infantry)
+            {
+                if (k == U || !minds.TryGetValue(k, out var m)) continue; long id = garrisoned.Contains(k) ? m.Was : m.To.House && m.State is SquadState.RunsToCover or SquadState.LeavesFarSide or SquadState.Moves ? m.To.Id : 0; if (id != 0) full[id] = full.GetValueOrDefault(id) + Math.Max(1, AiFacts.SquadSize(unitIdOf.GetValueOrDefault(k)));
+            }
+            return full;
+        }
+        public SquadSpot House(float x, float z, float within, Func<long, bool> skip)
+        {
+            if (!RealHouses) return default; var p = new Vector3(x, Y, z); var full = Full(p, within); int men = menNow; var foes = Known2(B).Where(e => Now - e.T < 40f && e.Type is not (8 or 16) && Flat(e.At, p) < within + 40f).Select(e => e.At).ToList(); House best = null; float top = within;
+            foreach (var h in houseList) { float d = Flat(h.At, p); if (d >= top || h.Room - full.GetValueOrDefault(Cell(h.At)) < men || skip(Cell(h.At)) || foes.Any(f => Flat(f, h.At) < 25f)) continue; try { if (!h.E.IsAlive) continue; } catch { continue; } best = h; top = d; }
+            return best == null ? default : Spot(p, new Vector3(best.At.x, Y, best.At.z), true);
+        }
+        public SquadSpot Trees(float x, float z, float within) { var p = new Vector3(x, Y, z); return FindCover(p, within, new HashSet<long>(), out var s, out string kind, forestFirst: true) && kind == "forest" ? Spot(p, s, false) : default; }
+        public SquadSpot FarSide(float x, float z, float sx, float sz, Func<long, bool> skip) { var p = new Vector3(x, Y, z); if (!Commander.FarSide(B, U, p, new Vector3(sx, Y, sz), out var s, out bool house)) return default; if (house && HouseAt(s) is { } h) s = new Vector3(h.At.x, Y, h.At.z); return house && skip(Cell(s)) ? default : Spot(p, s, house); }
+        public SquadSpot Next(float x, float z, float gx, float gz, bool house, Func<long, bool> skip)
+        {
+            var p = new Vector3(x, Y, z); var end = new Vector3(gx, Y, gz); if (Ways() == null) return default; var full = Full(p, 1300f); int men = menNow;
+            SquadSpot At(Vector3 q, int kind, float open) { bool home = kind == 3; if (home && RealHouses) { if (HouseAt(q) is not { } h) return default; q = new Vector3(h.At.x, Y, h.At.z); } var s = Spot(p, q, home); s.Open = open; return s; }
+            if (Flat(p, end) <= 60f) return At(end, house ? 3 : 0, OpenWay(p, end));
+            var way = paths.Route(x, z, gx, gz, house, (a, c) => { if (!RealHouses) return false; var q = new Vector3(a, 0f, c); return Terrain(q) == 3 && (HouseAt(q) is not { } h || skip(Cell(h.At)) || h.Room - full.GetValueOrDefault(Cell(h.At)) < men); }); var s = way[0]; return At(new Vector3(s.X, Y, s.Z), s.Kind, s.Open);
+        }
+    }
+}

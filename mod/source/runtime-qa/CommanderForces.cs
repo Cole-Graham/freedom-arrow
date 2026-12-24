@@ -67,7 +67,7 @@ internal static partial class Commander
             if (car == 0) { b.Garrison.Remove(u); onWay[u] = (now + 400f, false); S(b, "left_behind_walks"); if (fetchLogs++ < 40) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u}, {Flat(p, to):0} behind its group, walks to it"); continue; }
             used.Add(car); b.EmptyAt[car] = now; float d = Flat(PosOf(car), p);
             if (d > 200f) { if (!onWay.TryGetValue(car, out var w) || now > w.until) { onWay[car] = (now + 20f, true); Drive(bus, new List<int> { car }, new(), p, 20f, -9129); Note(b, car, "Fetch"); S(b, "ride_fetches_squad"); if (fetchLogs++ < 40) Log($"bot {b.Uid} t={now - b.BattleAt:0}: ride {car} fetches squad {u}, {d:0} away, {Flat(p, to):0} behind its group"); } continue; }
-            b.Garrison.Remove(u); b.Cover.Remove(u); hops.Remove(u); b.HomeT[u] = car; onWay[u] = onWay[car] = (now + 30f, true);
+            b.Garrison.Remove(u); b.Cover.Remove(u); b.HomeT[u] = car; onWay[u] = onWay[car] = (now + 30f, true);
             MoveC(bus, new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.UnloadWhenEngaged, ErrorRadius = 90f, LimitSpeed = false, UnitList = Ints(new List<int> { u, car }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9125 });
             S(b, "left_behind_picked_up");
         }

@@ -66,9 +66,10 @@ internal static partial class Commander
         }
         return views[key] = all == 0 ? 0f : seen / (float)all;
     }
-    static void EnterBuilding(EcsEventBus bus, int u, Vector3 at)
+    static void EnterBuilding(EcsEventBus bus, Bot b, int u, Vector3 at)
     {
-        MoveS(bus, new MoveSimpleData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = bots.Any(b => b.Group.Plus && b.Infantry.Contains(u)) ? RulesOfEngagementEnum.Retaliate : RulesOfEngagementEnum.Aggressive, Queue = false, UnitList = Ints(new List<int> { u }),
+        if (b.Group.Plus) { SetIntent(b, u, at, SquadPurpose.Anchor, true, "Watch"); return; }
+        MoveS(bus, new MoveSimpleData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, Queue = false, UnitList = Ints(new List<int> { u }),
             AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "", AtDestination = NodeAtDestinationAction.UnloadAndEnterSingleBuilding });
         try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }
     }
@@ -103,8 +104,8 @@ internal static partial class Commander
             if (!w.Recon && Flat(w.At, front) > reach && b.Group.Plus && zones.Any(q => q != null && q.Data != null && q.Data.UID == w.Zone && q.CapturedBy != null && q.CapturedBy.UID == b.TeamUid) && !HasTeam(b, w.Zone, u)) { w.FarSince = -1f; S(b, "watch_keeps_zone"); }   // the last team of a zone of ours stays
             else if (!w.Recon && Flat(w.At, front) > reach) { if (w.FarSince < 0f) w.FarSince = now; else if (now - w.FarSince > (anchor ? 90f : 45f)) { b.Watch.Remove(u); b.Garrison.Remove(u); S(b, "watch_moves_on"); continue; } } else w.FarSince = -1f;
             if (garrisoned.Contains(u)) S(b, w.Recon ? "watch_recon_in_building" : "watch_at_in_building");
-            else if (hops.TryGetValue(u, out var hop) && hop.Zone == WatchHop) w.OrderedAt = now;   // still on its way, from cover to cover
-            else if (w.HidAt < 0f && now - w.OrderedAt > 40f) { if (w.Tries++ < 3) { w.OrderedAt = now; EnterBuilding(bus, u, w.At); } else { b.Watch.Remove(u); S(b, "watch_no_way_in"); } }
+            else if (b.Group.Plus && minds.TryGetValue(u, out var mind) && (mind.State != SquadState.Waits && mind.State != SquadState.Idle || now - mind.ContactAt < 60f)) w.OrderedAt = now;   // on its way, or held up by the enemy
+            else if (w.HidAt < 0f && now - w.OrderedAt > 40f) { if (w.Tries++ < 3) { w.OrderedAt = now; EnterBuilding(bus, b, u, w.At); } else { b.Watch.Remove(u); S(b, "watch_no_way_in"); } }
         }
         var none = new HashSet<long>();
         foreach (var u in free)
@@ -128,7 +129,7 @@ internal static partial class Commander
             if (fits.Count > 0 && top == float.MinValue) S(b, "watch_no_view");
             if (top == float.MinValue) { S(b, "watch_no_building"); continue; }
             var wa = new Watcher { At = best.at, Face = face, Zone = b.Group.Zone, Recon = recon, Since = now, OrderedAt = now }; b.Watch[u] = wa; b.Cover.Remove(u); b.Garrison.Remove(u); b.Group.Wave.Remove(u);
-            if (Flat(p, best.at) < (b.Group.Plus ? 25f : 120f) || !HopTo(bus, b, u, WatchHop, p, best.at, true, now)) EnterBuilding(bus, u, best.at); Note(b, u, "Watch"); S(b, recon ? "watch_recon" : "watch_at");
+            EnterBuilding(bus, b, u, best.at); Note(b, u, "Watch"); S(b, recon ? "watch_recon" : "watch_at");
             // its vehicle with an infantry supply ability parks right behind the building, away from the enemy
             if (b.HomeT.TryGetValue(u, out int car) && b.Units.ContainsKey(car) && !aboard.ContainsValue(car) && !b.Retreating.ContainsKey(car) && AiFacts.Supply(unitIdOf.GetValueOrDefault(car)) && !Posted(b, car))
             {
@@ -159,11 +160,11 @@ internal static partial class Commander
             if (w.Car == 0 && b.HomeT.TryGetValue(u, out int car) && Fit(car) && !Posted(b, car)) { w.Car = car; S(b, "watch_supply_car"); }
             if (w.Car != 0) { var p = garrisoned.Contains(u) ? PosOf(u) : Vector3.zero; Hold(w.Car, p != Vector3.zero && Flat(p, w.At) > 80f ? p : w.At, u); }   // the building it is in now, on its way to a better one
         }
-        foreach (var (car, k) in parked.Where(k => k.Value.bot == b.Uid).ToList()) if (!garrisoned.Contains(k.squad) || !b.Units.ContainsKey(k.squad) || hops.ContainsKey(k.squad) || b.Watch.ContainsKey(k.squad) || !Fit(car)) { parked.Remove(car); S(b, "ride_behind_free"); }
+        foreach (var (car, k) in parked.Where(k => k.Value.bot == b.Uid).ToList()) if (!garrisoned.Contains(k.squad) || !b.Units.ContainsKey(k.squad) || b.Watch.ContainsKey(k.squad) || !Fit(car)) { parked.Remove(car); S(b, "ride_behind_free"); }
         var posts = bots.Where(o => o.TeamUid == b.TeamUid).SelectMany(o => o.Watch.Values.Where(w => w.Car != 0).Select(w => w.At)).Concat(parked.Values.Select(k => k.at)).ToList();
         foreach (var u in b.Infantry)
         {
-            if (!garrisoned.Contains(u) || hops.ContainsKey(u) || b.Watch.ContainsKey(u) || !b.HomeT.TryGetValue(u, out int car) || Posted(b, car) || !Fit(car)) continue; var p = PosOf(u); if (p == Vector3.zero || Flat(PosOf(car), p) > 700f || posts.Any(q => Flat(q, p) < 100f)) continue;
+            if (!garrisoned.Contains(u) || b.Watch.ContainsKey(u) || !b.HomeT.TryGetValue(u, out int car) || Posted(b, car) || !Fit(car)) continue; var p = PosOf(u); if (p == Vector3.zero || Flat(PosOf(car), p) > 700f || posts.Any(q => Flat(q, p) < 100f)) continue;
             parked[car] = (b.Uid, u, p, now); posts.Add(p); S(b, "ride_behind_building");
         }
         foreach (var (car, k) in parked) if (k.bot == b.Uid) Hold(car, k.at, k.squad);
@@ -190,7 +191,7 @@ internal static partial class Commander
                 MoveS(bus, new MoveSimpleData { TargetVector = hide, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "" });
                 if (watchLogs++ < 60) Log($"bot {b.Uid}: squad {u} panicked: out of the building, hides behind it");
             }
-            else if (w.HidAt >= 0f && level == 0 && now - w.HidAt > 6f) { w.HidAt = -1f; w.OrderedAt = now; w.Tries = 0; EnterBuilding(bus, u, w.At); S(b, "watch_calm_returns"); if (watchLogs++ < 60) Log($"bot {b.Uid}: squad {u} calm again: back into the building"); }
+            else if (w.HidAt >= 0f && level == 0 && now - w.HidAt > 6f) { w.HidAt = -1f; w.OrderedAt = now; w.Tries = 0; EnterBuilding(bus, b, u, w.At); S(b, "watch_calm_returns"); if (watchLogs++ < 60) Log($"bot {b.Uid}: squad {u} calm again: back into the building"); }
         }
     }
     // planes that an enemy plane has targeted, by the time it was last seen
