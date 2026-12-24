@@ -26,7 +26,7 @@ internal static class AiFacts
     // (hits vehicles, ground penetration >= 15; scored rounds x penetration), area (blast radius >= 10 m against ground or infantry; scored
     // rounds x blast radius squared, so 4 Mk 84s beat 42 Hydras), air (hits aircraft or helicopters),
     // ground (anything that hits ground targets). Guns (PlaneGun) are not counted.
-    internal sealed class Opt { public int Id, Mod, Cost, Replace; public bool Default, Aps, Cannon; public string Name = ""; public int Sead, Air, AirLong, AirGuided, Ground, Attack, Standoff, Kinds; public float AntiArmour, Area, SeadRange;   // Kinds: ground weapons on it: 1 guided missiles, 2 rockets, 4 bombs, 8 guided bombs, 16 anti-radar missiles
+    internal sealed class Opt { public int Id, Mod, Cost, Replace; public bool Default, Aps, Cannon; public string Name = ""; public int Sead, Air, AirLong, AirGuided, Ground, Attack, Standoff, Kinds; public float AntiArmour, Area, SeadRange, Bomb;   // Kinds: ground weapons on it: 1 guided missiles, 2 rockets, 4 bombs, 8 guided bombs, 16 anti-radar missiles
         public readonly List<int> Abilities = new(); }
     internal sealed class Slot { public int Mod, Type; public string Name = ""; public readonly List<Opt> Options = new(); }
     static readonly Dictionary<int, List<Slot>> slots = new(); static readonly HashSet<int> fixedGround = new();
@@ -239,6 +239,7 @@ internal static class AiFacts
                                     if (!ammo.TryGetValue(am, out var a)) continue;
                                     if (cannon.Contains(w) && a.pen >= 40f) o.Cannon = true;
                                     if ((a.target & GroundMask) != 0 && !barrel.Contains(w)) o.Kinds |= kindOf.GetValueOrDefault(am);
+                                    if (kindOf.GetValueOrDefault(am) == 8) o.Bomb = Math.Max(o.Bomb, dmg.GetValueOrDefault(am));   // the biggest guided bomb: 56 = 2,000 lb, 36 = 1,000, 26 = 500, 17 = 250
                                     if (a.seeker == SeadSeeker) { o.Sead += q; o.SeadRange = Math.Max(o.SeadRange, gR.GetValueOrDefault(am)); }
                                     if ((a.target & 4) != 0 && a.pen >= 15f) o.AntiArmour += q * a.pen * (guided.Contains(am) ? 4f : rocket.Contains(am) ? 0.2f : 1f);   // rounds x penetration, guided ones first (Lateralus 22 Dec: longer range is easier to use)
                                     if ((a.target & (1 | 2)) != 0 && a.blast >= 10f) o.Area += q * a.blast * a.blast;   // rounds x blast area

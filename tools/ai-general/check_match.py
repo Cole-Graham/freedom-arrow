@@ -94,7 +94,7 @@ except (OSError, ValueError): pass
 
 # "stop using cheap planes", "do not have the AI use the A-10 for anything"
 bought = [(int(c), n.strip()) for b, c, n in re.findall(r'buy t=\d+ bot=(\d+) role=Air kind=BOMBER cost=(\d+) [^|\n]*\| ([^\[|\n]*)', log) if int(b) in bots]
-if bought: say('cheapest attack plane bought', min(c for c, _ in bought), lambda v: v >= 300, f'300 or more: {", ".join(f"{n} {c}" for c, n in bought[:8])}'); say('A-10s bought', sum('A-10' in n for _, n in bought), lambda v: v == 0, '0')
+if bought: say('cheapest attack plane bought', min(c for c, _ in bought), lambda v: v >= 240, f'240 or more, under 300 only F-117 and X-47B: {", ".join(f"{n} {c}" for c, n in bought[:8])}'); say('A-10s bought', sum('A-10' in n for _, n in bought), lambda v: v == 0, '0')
 
 # "LGB's should be split so 1 is fired at each target"
 lgb = [(int(n), int(k)) for n, k in re.findall(r'with (\d+) guided bomb\(s\) on (\d+) target', log)]

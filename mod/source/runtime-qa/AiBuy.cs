@@ -70,9 +70,9 @@ internal sealed class AiBuy
     {
         if (c.PlusOnly && !Plus) return false;
         // "for the love of god please do not have the AI use the A-10 for anything", "please use higher end planes, the AI has access to them", "stop using cheap planes" (Osama 24 Dec 2026, match g72: it bought what was at most 40 to 60 above
-        // the cheapest: A-10C, F-16C with Mk 82). Attack planes from 300 points with their load on, or the deck's best when it has none; bought is the best the budget covers
+        // the cheapest: A-10C, F-16C with Mk 82). Attack planes from 300 points with their load on, any with 2,000 lb guided bombs (F-117, X-47B), or the deck's best when it has none; bought is the best the budget covers
         if (Plus && c.R == AiRole.Air && c.U.Name.Contains("A-10")) return false;
-        if (Plus && c.R == AiRole.Air && c.Strike && !c.Sead && c.Cost < (strikeFloor ??= Math.Min(300, cards.Where(x => x.R == AiRole.Air && x.Strike && !x.Sead && x.Cost <= 600 && !x.U.Name.Contains("A-10")).Select(x => x.Cost).DefaultIfEmpty(0).Max()))) return false;
+        if (Plus && c.R == AiRole.Air && c.Strike && !c.Sead && !(c.Lgb >= 2 && c.Bomb >= Big) && c.Cost < (strikeFloor ??= Math.Min(300, cards.Where(x => x.R == AiRole.Air && x.Strike && !x.Sead && x.Cost <= 600 && !x.U.Name.Contains("A-10")).Select(x => x.Cost).DefaultIfEmpty(0).Max()))) return false;
         if (i.NoPlanes && c.R == AiRole.Air && !(c.Sead && coverFor != null)) return false;   // tracked match 6: 5,440 points of planes lost one after another to the same SAMs for 2,600 killed
         if (Plus && c.Asf && !c.Sead && !c.Strike && i.Age >= 60f && !i.FighterNow) return false;
         if (Fund(i) && Support(c, i) && Direct(i) < DirectShare) return false;
@@ -161,7 +161,9 @@ internal sealed class AiBuy
     // a strike plane together with its SEAD plane
     const float PlaneShare = 0.25f; internal float PlaneFund; float hadMoney = -1f, hadPaid = -1f; bool planeTurn; float? fundCap;
     // the budgets of the team work together: one bot buys the strike plane, another one with the money for it the SEAD plane (each alone had both only after 6 minutes). SeadAsk: this bot has just bought a strike plane without its own
-    int? strikeFloor; int strikes; internal bool SeadAsk; int seadPrice; internal bool CanSead => seadPrice > 0 && PlaneFund >= seadPrice;   // the price of the one it would really buy: match g72, an A-10 waited 40 s for a SEAD plane a mate could not pay
+    int? strikeFloor; float? floorOfBombs; const float Big = 50f; float bombFloor => floorOfBombs ??= FloorOfBombs();
+    float FloorOfBombs() { var l = cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && c.Lgb >= 2 && c.Cost <= 600 && !c.U.Name.Contains("A-10")).ToList(); float top = l.Count == 0 ? 0f : l.Max(c => c.Bomb); return top >= Big ? Big : top; }
+    int strikes; internal bool SeadAsk; int seadPrice; internal bool CanSead => seadPrice > 0 && PlaneFund >= seadPrice;   // the price of the one it would really buy: match g72, an A-10 waited 40 s for a SEAD plane a mate could not pay
     bool Fund(In i) => Plus && i.Age >= 60f;
     void Budget(In i)
     {
@@ -178,11 +180,12 @@ internal sealed class AiBuy
         if ((i.DropTarget >= 180 || i.MissileTarget >= 120 || i.GuidedTarget >= 120) && i.Age >= NoBombers && i.Strikes == 0 && i.TeamStrikes < 2 && i.Age - lastStrike > 100f)
         {
             var s = Sead(i); int cover = i.Seads > 0 || i.MateSead ? 0 : s?.Cost ?? 9999; var st = s == null ? new List<AiCard>() : cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && Allowed(c, i) && c.Cost + cover <= max).ToList();
-            // guided bombs first, one for each target (GuidedTarget: what four of them would hit): always against armour, else two strikes of three; planes with their own laser before others, then the most bombs
-            var lgb = i.GuidedTarget >= 120 && (Armoured(i) || strikes % 3 != 2) ? st.Where(c => c.Lgb >= 2).ToList() : new List<AiCard>();
-            if (lgb.Count > 0)
+            // Guided bombs first, one for each target (GuidedTarget: what four of them would hit), and the 2,000 lb ones: "when I say JDAM's I meant the 2000lb JDAMs, the AI is still trying to buy the cheapest shit", "the AI is buying the
+            // 500lb jdams and it's nearly useless" (Osama 24 Dec 2026, match g73: F-35C with 250 lb bombs, F/A-18D with 500 lb). A deck that has them waits until the budget covers them; one without takes the biggest it has
+            if (i.GuidedTarget >= 120 && bombFloor > 0f)
             {
-                if (lgb.Any(c => AiFacts.Laser(c.UnitId))) lgb = lgb.Where(c => AiFacts.Laser(c.UnitId)).ToList(); int most = Math.Min(4, lgb.Max(c => c.Lgb)); lgb = lgb.Where(c => c.Lgb >= most).ToList(); int dear = lgb.Max(c => c.Cost);
+                var lgb = st.Where(c => c.Lgb >= 2 && c.Bomb >= bombFloor).ToList(); if (lgb.Count == 0) return null;
+                if (lgb.Any(c => AiFacts.Laser(c.UnitId))) lgb = lgb.Where(c => AiFacts.Laser(c.UnitId)).ToList(); int dear = lgb.Max(c => c.Cost);
                 return Make(Pick(lgb.Where(c => c.Cost >= dear - 60)), $"guided bombs against targets worth {i.GuidedTarget}");
             }
             if (i.DropTarget < 180) st = st.Where(c => c.Standoff > 0).ToList();   // only something for a guided missile or bomb
