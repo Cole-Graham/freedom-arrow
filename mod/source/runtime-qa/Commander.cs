@@ -74,7 +74,7 @@ internal static partial class Commander
 
     static ScenarioController sc; static IntPtr scPtr; static float loadedAt; static bool active;
     static readonly List<Bot> bots = new();
-    static readonly System.Random rng = new();
+    static readonly System.Random rng = new(); static string testFlag = "";
 
     static ObjectiveZoneScript[] zones;
     static string zoneMap; static readonly Dictionary<int, int> zoneValues = new();
@@ -163,7 +163,7 @@ internal static partial class Commander
         gameDb = null; int hostCountry = 2; var me = session.CurrentPlayer;
         try { if (me != null && SharedPlayerDeck.TryGetDeck(me.UID, out var hd) && hd != null) hostCountry = hd.CountryID; } catch { }
         // offline tests: "country=1" in the flag file sets the faction of the human's side (1 Russia, 2 USA, 4 China)
-        marksTest = false; string testFlag = "";
+        marksTest = false; testFlag = "";
         if (offlineTest) try { string flag = System.IO.File.ReadAllText(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")); marksTest = flag.Contains("marks"); var m = System.Text.RegularExpressions.Regex.Match(flag, @"country=(\d)"); if (m.Success) hostCountry = int.Parse(m.Groups[1].Value); testFlag = flag; } catch { }
         FreedomArrow.Conquest.Prototype.ApplyGptStart(session, "commander start");
         GeneralReset(testFlag, VsAiLobby.GptSide(session, Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? "")?.ToString() ?? "");
@@ -224,8 +224,14 @@ internal static partial class Commander
         // battalion when it is selected to play the US, only use the 5 US specs"). Baltic, Blue Dragon and ROC are USA in the game's data too
         if (b.Group.Plus && b.Country == 2) foreach (var k in names.Keys.Where(k => k is not (3 or 4 or 5 or 6 or 13)).ToList()) names.Remove(k);
         var pick = AiDeck.PickSpecs(gameDb, names.Keys.ToList(), profiles, rng, out string profile);
+        // an offline test match again with the same decks: "decks=3:17+21,4:20+21" in the flag file (Osama 23 Dec 2026: "can we watch deepseek play that same match?", "map and spec")
+        if (offlineTest && System.Text.RegularExpressions.Regex.Match(testFlag ?? "", $@"[=,]{b.Uid}:(\d+)\+(\d+)") is { Success: true } fixedDeck)
+        {
+            var same = new List<int> { int.Parse(fixedDeck.Groups[1].Value), int.Parse(fixedDeck.Groups[2].Value) };
+            if (same.All(names.ContainsKey)) { pick = same; profile = "fixed by the test"; } else Log($"bot {b.Uid}: test deck {string.Join("+", same)} is not possible for country {b.Country}, a random one instead");
+        }
         b.Deck = string.Join(" + ", pick.Select(s => names[s])); b.Cards.AddRange(AiDeck.Build(gameDb, pick, b.Country, true, out string log)); b.Plan = new AiBuy(b.Cards, rng) { Plus = b.Group.Plus };
-        Log($"bot {b.Uid}: deck '{b.Deck}' (bot profile {profile}): {log}");
+        Log($"bot {b.Uid}: deck '{b.Deck}' (bot profile {profile}, specs {string.Join("+", pick)}): {log}");
     }
     internal static IEnumerable<T> Each<T>(Il2CppSystem.Collections.Generic.IEnumerable<T> src)
     {
