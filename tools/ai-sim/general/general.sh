@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# general.sh [matches per map] [map text, comma list] [none|general|both] [parallel] [first seed] [-v]: start tools/ai-general/bridge.py first
-set -e; H=$(cd "$(dirname "$0")" && pwd); R=$(cd "$H/../../.." && pwd); T=$(mktemp -d /tmp/ai-general-XXXX); trap 'rm -rf "$T"' EXIT; cp "$H/GeneralSim.cs" "$H/../zones.json" "$R"/mod/source/runtime-qa/{AiOps,AiMarks,AiGeneral,AiBuy,AiDeck,AiFacts}.cs "$T/"
+# general.sh [matches per map] [map text, comma list] [none|general|script] [parallel] [first seed] [-v]: start tools/ai-general/bridge.py first
+set -e; H=$(cd "$(dirname "$0")" && pwd); R=$(cd "$H/../../.." && pwd); T=$(mktemp -d /tmp/ai-general-XXXX); trap 'rm -rf "$T"' EXIT; cp "$H/GeneralSim.cs" "$H/../zones.json" "$R"/mod/source/runtime-qa/{AiOps,AiForces,AiMarks,AiGeneral,AiBuy,AiDeck,AiFacts}.cs "$T/"
 cat > "$T/Stubs.cs" <<'S'
 namespace MelonLoader { internal static class MelonLogger { public static void Msg(string s) { } public static void Warning(string s) { } } }
 namespace FreedomArrow { internal static class SpaagWeapons { internal static bool Listed(int id) => false; } }

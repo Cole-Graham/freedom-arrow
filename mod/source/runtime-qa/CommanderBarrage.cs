@@ -39,7 +39,7 @@ internal static partial class Commander
     // true = the group's own placement was used (rocket line chargers and flame launchers with under 900 of range keep the common rule)
     static bool Guns(EcsEventBus bus, Bot b, TaskForce tf, float now)
     {
-        var zone = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == b.Group.Zone); if (zone == null) return false; var goal = zone.transform.position; var back = b.Spawn - goal; back.y = 0f; float len = back.magnitude; back = back.normalized; var side = new Vector3(-back.z, 0f, back.x); bool all = true;
+        var zone = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == GunZone(b)); if (zone == null) return false; var goal = zone.transform.position; var back = b.Spawn - goal; back.y = 0f; float len = back.magnitude; back = back.normalized; var side = new Vector3(-back.z, 0f, back.x); bool all = true;
         foreach (var u in tf.Units)
         {
             var (_, max) = GunRange(b, u); if (max < 900f) { all = false; continue; } var p = PosOf(u); if (p == Vector3.zero) continue;

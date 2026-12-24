@@ -26,7 +26,14 @@ internal sealed class AiBuy
     {
         public float Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, FrontAas, AaHelis, BigTarget, Strikes, Seads, Covers, Helis, CoverHelis, Fighting, Rear, Enemies, ArmourGroups; public bool EnemyArtillery, NoPlanes;   // NoPlanes: the bot lost planes a short while ago
     }
-    internal sealed class Buy { public AiCard Card; public AiUnit Ride; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; }
+    internal sealed class Buy { public AiCard Card; public AiUnit Ride; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; public int For; public Request Req; }
+    // what the general asked for (Osama 23 Dec 2026: "he can request units to buy given the situation"). For: the group of the bot it joins. After the long-range SAM, before everything else; the
+    // rules in Allowed hold for it too. Done and refused requests go back to him in the next state
+    internal sealed class Request { public string Name = ""; public int Count, For; public float At; }
+    internal readonly List<Request> Requests = new(); internal readonly List<(float at, string what)> Answers = new();
+    internal string Saving => next == null ? null : $"{next.Card.U.Name} ({next.Cost})";
+    // the general's list replaces the last one; a request that is still on it keeps its place
+    internal void Ask(IEnumerable<Request> l) { var old = Requests.ToList(); Requests.Clear(); foreach (var q in l) { var o = old.FirstOrDefault(o => o.Name == q.Name && o.For == q.For); if (o == null) Requests.Add(q); else { old.Remove(o); o.Count = q.Count; o.At = q.At; Requests.Add(o); } } }
     internal bool Plus;   // the LLM's team (BattleGroup.Plus)
 
     readonly List<AiCard> cards; readonly System.Random rng;
@@ -115,6 +122,13 @@ internal sealed class AiBuy
         // long-range SAMs and their escorts
         int want = i.Age >= 1200f ? 3 : i.Age >= 600f ? 2 : 1;
         if (i.LrSams < want) { var lr = Pick(cards.Where(c => c.LrSam && Can(c))); if (lr != null) return Make(lr, $"long-range SAM {i.LrSams + 1} of {want}"); }
+        if (Plus) foreach (var q in Requests.ToList())
+        {
+            var o = cards.Where(c => string.Equals(c.U.Name.Trim(), q.Name, StringComparison.OrdinalIgnoreCase)).ToList(); if (o.Count == 0) o = cards.Where(c => c.U.Name.Contains(q.Name, StringComparison.OrdinalIgnoreCase) || c.Loadout.Contains(q.Name, StringComparison.OrdinalIgnoreCase)).ToList();
+            string no = o.Count == 0 ? "not in the deck" : !o.Any(c => Allowed(c, i)) ? "not allowed now (planes, artillery and bombers have a waiting time)" : o.All(c => c.R == AiRole.Supply) ? "supply is bought by itself" : q.Count <= 0 || i.Age - q.At > 90f ? "" : null;
+            if (no != null) { Requests.Remove(q); if (no != "") Answers.Add((i.Age, $"{q.Name}: {no}")); continue; }
+            o = o.Where(c => Can(c) && c.R != AiRole.Supply).ToList(); if (o.Count == 0) continue; int cheap = o.Min(c => c.Cost); var b = Make(Pick(o.Where(c => c.Cost <= cheap + 25)), $"asked for by the general, group {"ABCD"[q.For]}"); b.For = q.For; b.Req = q; b.FrontAa = b.Card.FrontAa; return b;
+        }
         // "how come the AI never really opens with AA helos": one with air-to-air missiles right after the long-range SAM, the next 2 1/2 minutes after the last purchase when it is lost
         if (Plus && i.AaHelis < 1 && i.Age - lastAaHeli > 150f)
         {
@@ -195,12 +209,14 @@ internal sealed class AiBuy
     {
         float Need(Buy b) => b.Cost + (b.Card.Strike && !b.Card.Sead && i.Seads == 0 ? Sead(i)?.Cost ?? 0 : 0);
         if (next != null && !Allowed(next.Card, i)) next = null;
+        // a request goes before what the bot was saving for, except the long-range SAM and a bomber's cover; one the general took back is dropped
+        if (next?.Req != null ? !Requests.Contains(next.Req) : next != null && Requests.Count > 0 && !next.Card.LrSam && coverFor == null) next = null;
         if (next == null) { next = Choose(i, float.MaxValue); nextSince = i.Age; }
         // rule 7: not longer than 45 s for one unit, then the best buy the money covers (a bomber's cover stays due: coverFor)
         if (next != null && Need(next) > i.Money && i.Age - nextSince > SaveFor)
         { for (int k = 0; k < 8; k++) { var alt = Choose(i, i.Money); if (alt == null) break; if (Need(alt) <= i.Money) { next = alt; nextSince = i.Age; break; } } }
         if (next == null || Need(next) > i.Money) return null;
-        var b = next; next = null; var c = b.Card;
+        var b = next; next = null; var c = b.Card; if (b.Req != null) { b.Req.Count--; Answers.Add((i.Age, $"{c.U.Name} bought for {"ABCD"[b.For]}")); }
         if (i.Age < NoArtillery && c.R == AiRole.Arty) EarlyMortars++;
         if (i.Age < SeadCapTime && c.Sead) EarlySeads++;
         if (c.LrSam) LrBought++; if (b.Scout) lastScout = i.Age; if (b.FrontAa) lastFront = i.Age; if (c.AaHeli) lastAaHeli = i.Age;

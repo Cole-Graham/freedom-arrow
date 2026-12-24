@@ -49,7 +49,8 @@ internal static partial class Commander
     sealed class TaskForce { public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Front, FrontSlot, Home, Stocked, Hurt; public readonly Dictionary<int, Role> Mates = new(); public Vector3 Shift; public Vector3 Spot, Aim; public float Wiggle, ArtyNext, ArtyAmmoAt; public int Side, ArtyMoves; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public float FuelFull, LastFuel = -1f, LastFuelAt, Burn, Speed; public Vector3 LastPos; public float LastPosAt; public bool AbOff; public float BombAt = -999f; public TaskForce EscortOf; public float StillAt; public Vector3 StillPos; }
     sealed class Bot
     {
-        public readonly BattleGroup Group = new(); public readonly Dictionary<int, (float at, Vector3 to)> Scouts = new(); public readonly Dictionary<int, float> NoWatch = new(); public readonly Dictionary<int, float> EmptyAt = new(), RadarAsk = new(), RadarOnAt = new(); public readonly List<float> PlanesLost = new();
+        public readonly BotForces Army = new(); public BattleGroup Group; public Bot() { Group = Army.G[0]; }   // Group: A, or the group being planned (CommanderForces.cs)
+        public readonly Dictionary<int, (float at, Vector3 to)> Scouts = new(); public readonly Dictionary<int, float> NoWatch = new(); public readonly Dictionary<int, float> EmptyAt = new(), RadarAsk = new(), RadarOnAt = new(); public readonly List<float> PlanesLost = new();
         public PlayerInfo P; public int Uid, TeamUid; public string Side = ""; public int Country; public string Deck = "";
         public readonly List<Card> Cards = new(); public Vector3 Spawn; public int SpawnPoint;
         public readonly List<(int uid, Vector3 pos)> Spawns = new(), HeliSpawns = new(), PlaneSpawns = new(); public readonly List<Vector3> EnemySpawns = new(); public int Index; public Vector3 Goal; public int EnemyTeamUid;
@@ -137,7 +138,7 @@ internal static partial class Commander
             // dev.9 test: this was a scene-wide FindObjectsOfType every frame (125-256k objects); the zones are fixed for the match
             if (!bots.Any(b => now >= b.NextBuy || now >= b.NextOrder || now >= b.NextReport || now >= b.NextUnloadCheck)) return;
             if (zones == null || zones.Length == 0 || zones.Any(z => z == null)) zones = UnityEngine.Object.FindObjectsOfType<ObjectiveZoneScript>();
-            Track(now); General(bus, now, now - bots[0].BattleAt);
+            Track(now); General(bus, now, now - bots[0].BattleAt); Fires(bus, now, now - bots[0].BattleAt);
             foreach (var b in bots)
             {
                 try
@@ -169,7 +170,7 @@ internal static partial class Commander
             var p = kv.Value; if (p == null || !p.IsBot) continue;
             string side = p.TeamSide.ToString(); string slot = BotSlot(p.PlayerName, side);
             if (slot == null || (!offlineTest && !VsAiLobby.LaunchBots.Contains(slot))) continue;   // a phantom bot (empty slot of the twin map): left alone
-            var b = new Bot { P = p, Uid = p.UID, TeamUid = p.TeamUid, Side = side }; b.Group.Bot = p.UID; b.Group.Plus = llmSide != "" && side == llmSide;
+            var b = new Bot { P = p, Uid = p.UID, TeamUid = p.TeamUid, Side = side }; b.Army.Init(p.UID, llmSide != "" && side == llmSide);
             foreach (var o in session._players) if (o.Value != null && o.Value.TeamSide != p.TeamSide) { b.EnemyTeamUid = o.Value.TeamUid; break; }
             b.Country = side == (me?.TeamSide.ToString() ?? "Alpha") ? hostCountry : Opponent(hostCountry);
             BuildDeck(db, b);
@@ -179,7 +180,7 @@ internal static partial class Commander
             Log($"bot {VsAiLobby.BotName(side, int.Parse(slot.Split('|')[1]), p.PlayerName)} ({p.PlayerName}) uid {p.UID} {side}: country {b.Country}, deck '{b.Deck}' {b.Cards.Count} cards, {b.Spawns.Count} ground / {b.HeliSpawns.Count} helicopter / {b.PlaneSpawns.Count} plane spawn points of its team");
         }
         // the LLM plays 3v3 only (Osama 22 Dec 2026: "I want to lock it to 3v3 to make it worth the spend"): other maps get no general, and each side keeps three
-        if (llmSide != "" && !(Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? "").Contains("[3v3]")) { llm = null; foreach (var b in bots) { b.Group.Plus = false; b.Plan.Plus = false; } Log("the LLM plays 3v3 maps only: off in this match, no model is asked"); }
+        if (llmSide != "" && !(Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? "").Contains("[3v3]")) { llm = null; foreach (var b in bots) { b.Army.Init(b.Uid, false); b.Plan.Plus = false; } Log("the LLM plays 3v3 maps only: off in this match, no model is asked"); }
         else if (llmSide != "") foreach (var x in bots.Where(q => bots.Count(y => y.Side == q.Side && y.Uid < q.Uid) >= 3).ToList()) { bots.Remove(x); Log($"bot {x.Uid} ({x.Side}) left idle: three a side"); }
         if (offlineTest)   // even teams (Lateralus 22 Dec 2026: "do 5v4 where you are the 5th player on the first team but not participating"): the bigger side leaves its last bots idle
             while (bots.Select(b => b.Side).Distinct().Count() == 2 && bots.GroupBy(b => b.Side).Max(x => x.Count()) > bots.GroupBy(b => b.Side).Min(x => x.Count()))
@@ -283,7 +284,7 @@ internal static partial class Commander
                 }
                 if (card.Swap > 0 && swapLogs < 10)
                     foreach (var u in got) { try { if (bus.Gameplay.GetUnitInfo.Invoke(u, out string name, out _)) { swapLogs++; Log($"bot {b.Uid}: unit-swap {card.U.Name} -> unit {card.Swap} requested; the game made '{name}'"); } } catch (Exception x) { Err("swap check", x); } }
-                if (buy.Scout) { foreach (var u in got) { b.Units[u] = card.U.Type == 8 ? Role.Heli : Role.Recon; b.Scouts[u] = (-99f, Vector3.zero); } } else { tf.Front = buy.FrontAa; if (buy.FrontAa) foreach (var x in buy.Extra) if (x.R != Role.AA && x.UnitId != card.UnitId) tf.Mates[x.UnitId] = x.R; if (!(b.Group.Plus && card.AaHeli)) b.Forces.Add(tf); }
+                if (buy.Scout) { foreach (var u in got) { b.Units[u] = card.U.Type == 8 ? Role.Heli : Role.Recon; b.Scouts[u] = (-99f, Vector3.zero); } } else { tf.Front = buy.FrontAa; if (buy.For > 0 && !buy.FrontAa) foreach (var u in tf.Units) b.Army.Join(u, buy.For, b.Units[u]); if (buy.FrontAa) foreach (var x in buy.Extra) if (x.R != Role.AA && x.UnitId != card.UnitId) tf.Mates[x.UnitId] = x.R; if (!(b.Group.Plus && card.AaHeli)) b.Forces.Add(tf); }
                 b.Sink = null;
             }
         }
@@ -987,7 +988,7 @@ internal static partial class Commander
         // high-altitude aircraft behind the front task force's zone, toward the spawn (default loadouts, table units, which the card shows doubled), never past the spawn, 0-200 sideways; then on the nearest spot within 300 that has no
         // building 8+ tall within 150 (the card's 300 m). A static radar is switched off before each move and back on when it arrives.
         Artillery(bus, b, now, fp);
-        if (b.Group.Plus) { Scouts(bus, b, zones, now); AaHelis(bus, b, frontZone, now); PushUp(bus, b, zones, now); Press(bus, b, zones, now); }
+        if (b.Group.Plus) { Scouts(bus, b, zones, now); AaHelis(bus, b, frontZone, now); PushUp(bus, b, zones, now); foreach (var g in b.Army.Groups().ToList()) { b.Group = g; try { Press(bus, b, zones, now); } finally { b.Group = b.Army.G[0]; } } }
         foreach (var tf in b.Forces.Where(f => f.Support && f.Kind is not (Role.Supply or Role.Arty)).ToList())   // a copy: FrontAa adds the freed ride as a new force (match 23 Dec 02:35: "Collection was modified", the rest of the pass was lost)
         {
             if (tf.Front) { FrontAa(bus, b, tf, frontZone, now); continue; }

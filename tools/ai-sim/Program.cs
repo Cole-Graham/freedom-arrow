@@ -38,14 +38,14 @@ namespace FreedomArrow
             foreach (var t in AiFacts.Tables) AiFacts.Source[t] = File.ReadAllText(Path.Combine(dir, t + ".json"));
             var db = new Db(dir); if (!AiFacts.Ready) return 2;
             var fails = new SortedDictionary<string, (int n, string first)>(); void Fail(string rule, string what) { var f = fails.GetValueOrDefault(rule); fails[rule] = (f.n + 1, f.first ?? what); }
-            var stats = new Dictionary<int, Dictionary<string, double>>(); var decks = new HashSet<string>(); int bots = 0;
+            var stats = new Dictionary<int, Dictionary<string, double>>(); var decks = new HashSet<string>(); int bots = 0; bool requests = Environment.GetEnvironmentVariable("PLUS") == "2";   // PLUS=2: the LLM's team with a request for a random unit every minute
             for (int m = 0; m < matches; m++)
                 foreach (int country in new[] { 1, 2, 4 })
                 {
                     var rng = new System.Random(m * 10 + country); var live = db.Specs.Where(s => s.country == country).Select(s => s.id).ToList();
                     var specs = AiDeck.PickSpecs(db, live, Profiles[country], rng, out var prof); var cards = AiDeck.Build(db, specs, country, true, out var log); bots++;
                     string deck = string.Join("+", specs.OrderBy(x => x)); if (decks.Add(country + ":" + deck) && verbose) Console.WriteLine($"deck {deck} ({prof}): {log}");
-                    var buy = new AiBuy(cards, rng) { Plus = Environment.GetEnvironmentVariable("PLUS") == "1" }; var units = new List<Unit>(); float money = 1500f, stock = 0f, idle = 0f, worst = 0f; var pending = new List<(float t, float kg)>(); AiCard cover = null; float coverAt = 0f;
+                    var buy = new AiBuy(cards, rng) { Plus = Environment.GetEnvironmentVariable("PLUS") is "1" or "2" }; var units = new List<Unit>(); float money = 1500f, stock = 0f, idle = 0f, worst = 0f; var pending = new List<(float t, float kg)>(); AiCard cover = null; float coverAt = 0f;
                     double S(string k, double v) { if (!stats.TryGetValue(country, out var d)) stats[country] = d = new(); return d[k] = d.GetValueOrDefault(k) + v; }
                     float supply = 0f; int arty = 0, seads = 0; bool lrDeck = cards.Any(c => c.LrSam), contact = false; float losses = new[] { 1f, 5f, 1000f }[m % 3];   // heavy, light and no losses: in dev.34 the bots with few losses were the ones that stopped buying
                     string who = $"country {country} deck {deck} seed {m}";
@@ -56,7 +56,8 @@ namespace FreedomArrow
                         var val = units.GroupBy(u => u.R).ToDictionary(g => g.Key, g => g.Sum(u => u.Value));
                         var i = new AiBuy.In { Money = money, Age = t, RearNeed = 3000f, OnHand = stock + pending.Sum(p => p.kg), Value = val, LrSams = units.Count(u => u.Lr), Scouts = units.Count(u => u.C?.Scout == true), AaHelis = units.Count(u => u.C?.AaHeli == true), FrontAas = units.Count(u => u.C?.FrontAa == true), Spaags = units.Count(u => u.Spaag), Strikes = units.Count(u => u.C.Strike && !u.C.Sead), Seads = units.Count(u => u.C.Sead), Covers = units.Count(u => u.C.Cover && u.R == AiRole.Air),
                             Helis = units.Count(u => u.R == AiRole.Heli), CoverHelis = units.Count(u => u.R == AiRole.Heli && u.C.Cover), Fighting = units.Count(u => u.R is not (AiRole.Supply or AiRole.Transport)), Rear = units.Count(u => u.R == AiRole.AA && !u.C.U.Infantry), Enemies = contact ? 2 : 0, ArmourGroups = rng.Next(3), BigTarget = contact ? rng.Next(600) : 0, EnemyArtillery = t > 60f };
-                        var b = buy.Decide(i);
+                        if (requests && t % 60f == 0f) { var q = cards[rng.Next(cards.Count)]; buy.Ask(new[] { new AiBuy.Request { Name = q.U.Name, Count = 1 + rng.Next(2), For = rng.Next(4), At = t } }); S("asked", 1); }
+                        var b = buy.Decide(i); if (b?.Req != null) { S("asked, bought", 1); if (!b.Card.U.Name.Contains(b.Req.Name.Trim()) && !b.Card.Loadout.Contains(b.Req.Name)) Fail("8 a request buys what was asked for", $"{b.Req.Name}: {b.Card.U.Name}"); }
                         if (b == null) { idle = money > 700f ? idle + 3f : 0f; worst = Math.Max(worst, idle); if (cover != null && t - coverAt > 90f) { Fail("2 a bomber's SEAD cover follows", $"{who} t {t}: {cover.U.Name}"); cover = null; } continue; }
                         idle = 0f; var c = b.Card; money -= b.Cost; string line = $"{who} t {t}: {c.U.Name} [{c.Loadout}] {b.Cost}";
                         if (verbose && m == 0) Console.WriteLine($"{t,5} {b.Cost,4} {c.R,-10} {c.U.Name} {c.Loadout}{(b.Ride != null ? $" in {b.Ride.Name}" : "")}{string.Concat(b.Extra.Select(e => " + " + e.U.Name))}{(b.SupplyKg > 0 ? $" {b.SupplyKg:0} kg" : "")} ({b.Why})");
@@ -72,7 +73,7 @@ namespace FreedomArrow
                         if (b.Ride != null && c.R != AiRole.AirAssault) Add(b.Ride.Role == AiUnit.IFV ? AiRole.Ifv : AiRole.Transport, AiDeck.Price(b.Ride), c);
                         if (b.Ride?.Role == AiUnit.IFV || c.R == AiRole.Ifv) S("ifv", 1); S("buys", 1); S("spent:" + c.R, b.Cost); if (c.LrSam) S("lr", 1); if (c.Spaag) S("spaag", 1); if (c.R == AiRole.Air && c.Cover) S("fighters", 1);
                     }
-                    S("bots", 1); S("worstIdle", worst); if (worst > 60f) Fail("7 never over 60 s with 700+ points and no buy", $"{who}: {worst} s");
+                    if (requests) { S("asked, refused", buy.Answers.Count(a => a.what.Contains(": not"))); if (verbose && m == 0) foreach (var a0 in buy.Answers) Console.WriteLine($"   answer t={a0.at}: {a0.what}"); } S("bots", 1); S("worstIdle", worst); if (worst > 60f) Fail("7 never over 60 s with 700+ points and no buy", $"{who}: {worst} s");
                     if (lrDeck && buy.LrBought == 0) Fail("3 every bot gets a long-range SAM", who);
                 }
             foreach (var (co, d) in stats) { double n = d["bots"]; Console.WriteLine($"country {co}: per bot in 20 min: {string.Join(", ", d.Where(k => k.Key != "bots").OrderBy(k => k.Key).Select(k => $"{k.Key} {k.Value / n:0.#}"))}"); }

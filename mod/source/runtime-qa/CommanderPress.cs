@@ -28,12 +28,12 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     sealed class PressState { public int Zone = -1; public float Ahead, Began, Pause; public Vector3 Dir; public readonly Dictionary<int, (float at, Vector3 to)> Units = new(); }
-    static readonly Dictionary<int, PressState> press = new(); static int pressLogs;
-    static Vector3 LineCentre(Bot b, ObjectiveZoneScript z) => press.TryGetValue(b.Uid, out var s) && s.Zone == z.Data.UID ? z.transform.position + s.Dir * s.Ahead : z.transform.position;
+    static readonly Dictionary<BattleGroup, PressState> press = new(); static int pressLogs;
+    static Vector3 LineCentre(Bot b, ObjectiveZoneScript z) => (press.TryGetValue(b.Group, out var s) && s.Zone == z.Data.UID) || b.Army.Groups().Any(g => press.TryGetValue(g, out s) && s.Zone == z.Data.UID) ? z.transform.position + s.Dir * s.Ahead : z.transform.position;
 
     static void Press(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, float now)
     {
-        var g = b.Group; if (!press.TryGetValue(b.Uid, out var s)) press[b.Uid] = s = new(); var zone = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone);
+        var g = b.Group; if (!press.TryGetValue(g, out var s)) press[g] = s = new(); var zone = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone);
         if (zone == null) return; if (s.Zone != g.Zone) { s.Zone = g.Zone; s.Ahead = s.Began = 0f; s.Units.Clear(); }
         var goal = zone.transform.position; var c = new Vector3(g.WaveX, goal.y, g.WaveZ); if (g.WaveValue <= 0f || Flat(c, goal) > 700f + s.Ahead) return;
         bool push = g.Command != null && now - b.BattleAt < g.Command.Until && g.Command.Stance is "push" or "attack", ours = zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid, inside = EnemyIn(b, zone);

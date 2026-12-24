@@ -34,7 +34,7 @@ internal static partial class Commander
                 bombRuns.Remove(lead);   // lost on the way: another target
             }
             else if (run != null && now - run.Start < 90f) continue;
-            var fight = bots.Where(o => o.TeamUid == b.TeamUid).Select(o => zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == o.Group.Zone)).Where(z => z != null).Select(z => z.transform.position).ToList();
+            var fight = TeamGroups(b).Select(o => zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == o.Zone)).Where(z => z != null).Select(z => z.transform.position).ToList();
             var ours = new List<Vector3>(); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (u, r) in o.Units) if (r != Role.Air && !Aboard(u)) { var v = PosOf(u); if (v != Vector3.zero) ours.Add(v); }
             var there = all.Where(e => now - e.T < 12f).Select(e => (e, at: Ahead(e, p, speed, now))).ToList();
             var picks = there.Select(x => (x.e, x.at, worth: there.Where(y => Flat(y.at, x.at) < 130f).Sum(y => y.e.Cost), score: there.Where(y => Flat(y.at, x.at) < 130f).Sum(y => (float)y.e.Cost) * (x.e.Vel.magnitude < 3f ? 1.4f : 1f) * (fight.Any(z => Flat(z, x.at) < 600f) ? 1.5f : 1f)))

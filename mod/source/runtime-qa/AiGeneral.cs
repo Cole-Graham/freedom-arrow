@@ -1,12 +1,11 @@
-// FA Commander: the LLM chain of command above the bots (Osama 22 Dec 2026, thread 1567745029781454889: "frontier is the highest level, flash is like a mid
-// level officer, and the commander AI is micro level"). TEST ONLY: it runs in an offline test match whose flag file asks for it, never in a player's match.
-//  - general: the plan, which zone each group goes for, what to buy more of. In the deployment phase, then every 15 s (Osama 23 Dec 2026: "ok ask
-//    every 15 seconds"; until then 20 s for 5 minutes and 60 s after), and at once when a zone is lost or a wave is beaten.
-//  - officer: OFF since 23 Dec 2026 (Osama: "drop the flash model"): DeepSeek Flash was no faster than the general, saw less and its orders added nothing (matches g16-g18); it
-//    runs only when the flag file says "officer". One question after the other (high effort, 20-115 s each), may change how a group carries out its order, and move it to another of the general's goals. It cannot set a new goal.
-//  - Commander: everything else. An order runs out after 90 s, so when a model is silent the groups decide for themselves as in every normal match.
+// FA Commander: the LLM general above the bots (Osama 22 Dec 2026, thread 1567745029781454889: "frontier is the highest level ... and the commander AI is micro level"). Only on a "vs AI ChatGPT"
+// map or in an offline test match whose flag file asks for it.
+//  - He is asked in the deployment phase, then every 15 s (Osama 23 Dec 2026: "ok ask every 15 seconds"), and at once when a zone is lost or a wave is beaten.
+//  - Since 23 Dec 2026 (proposal v2, "ok this is fine") he leads up to four groups per bot (AiForces.cs): what is in each, its zone, stance and side; he asks for units by name (AiBuy.Requests)
+//    and says which zone the guns shell and whether an attack waits for it. Before, he gave each bot one zone and one stance ("this is basically almost no control over the battlefield?").
+//  - Commander: everything else. An order runs out after 90 s, so when the model is silent the groups decide for themselves as in every normal match.
 // Lateralus's buying rules stay in AiBuy; nothing here can break them. No game types: tools/ai-sim/general plays it in the simulator.
-// The models are asked by tools/ai-general/bridge.py on our side; this file only knows a function that takes and returns JSON.
+// The model is asked by tools/ai-general/bridge.py on our side; this file only knows a function that takes and returns JSON. "v": 2 tells it the format; dev.4 sends none.
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -15,91 +14,114 @@ using System.Text.Json;
 using System.Threading.Tasks;
 namespace FreedomArrow;
 
-internal sealed class GeneralGroup { public BattleGroup G; public float X, Z, Money; public string Deck = "", Army = ""; public AiBuy Buy; }
+internal sealed class GeneralUnit { public int Group; public AiRole Kind; public float X, Z, Value; public bool Fights; }   // Fights: in one of the groups; the rest is artillery, AA, aircraft, scouts
+internal sealed class GeneralBot { public int Bot; public BotForces Army; public float Money; public string Deck = ""; public AiBuy Buy; public List<GeneralUnit> Units = new(); }
 internal sealed class AiGeneral
 {
-    internal const float OrderLasts = 90f;
-    readonly Func<string, string, Task<string>> ask; readonly Action<string> log; readonly bool wait, officer;
+    internal const float OrderLasts = 90f; const float FireWait = 60f;
+    readonly Func<string, string, Task<string>> ask; readonly Action<string> log; readonly bool wait;
     sealed class Call { public Task<string> Task; public float At, Due = -1f; public Stopwatch Watch; }
-    Call general, second; float nextGeneral = float.MinValue, nextOfficer = 15f;   // the first call is in the deployment phase
+    Call call; float next = float.MinValue;   // the first call is in the deployment phase
     internal bool Ready => plan != "";   // the opening plan is in
-    string plan = "", report = ""; readonly HashSet<int> goals = new(); readonly List<string> events = new();
-    readonly Dictionary<int, int> owners = new(), falls = new(); float lost, destroyed, now; readonly Dictionary<int, int> seenOwner = new(); public float Income = 1f; public int Calls, Failed, Bad, Late; public double Seconds;
+    string plan = ""; readonly List<string> events = new(); readonly HashSet<string> weak = new(); internal readonly List<FireOrder> Fires = new();
+    readonly Dictionary<int, int> owners = new(); readonly Dictionary<string, int> falls = new(); float lost, destroyed, now; public float Income = 1f; public (float x, float z) Spawn, EnemySpawn; public int Calls, Failed, Bad; public double Seconds;
     // wait: the simulator stops for the answer and applies it as many simulated seconds later as it took
-    internal AiGeneral(Func<string, string, Task<string>> ask, Action<string> log, bool officer, bool wait = false) { this.ask = ask; this.log = log; this.officer = officer; this.wait = wait; }
+    internal AiGeneral(Func<string, string, Task<string>> ask, Action<string> log, bool wait = false) { this.ask = ask; this.log = log; this.wait = wait; }
 
     // called every second or so. age: seconds of battle, below 0 in the deployment phase
-    internal void Tick(float age, List<GeneralGroup> groups, List<OpsZone> zones, Func<int, string> name, List<OpsEnemy> es, float lost = -1f, float destroyed = -1f, float clock = float.NaN)
+    internal void Tick(float age, List<GeneralBot> bots, List<OpsZone> zones, Func<int, string> name, List<OpsEnemy> es, float lost = -1f, float destroyed = -1f, float clock = float.NaN)
     {
         now = float.IsNaN(clock) ? age : clock; this.lost = lost; this.destroyed = destroyed;
         foreach (var z in zones) { if (owners.TryGetValue(z.Id, out int o) && o == 1 && z.Owner != 1) Event(age, $"zone {name(z.Id)} lost"); else if (owners.TryGetValue(z.Id, out o) && o != 1 && z.Owner == 1) events.Add($"zone {name(z.Id)} taken"); owners[z.Id] = z.Owner; }
-        foreach (var g in groups) { if (falls.TryGetValue(g.G.Bot, out int f) && g.G.FallBacks > f) Event(age, $"group {g.G.Bot} was beaten at {name(g.G.Zone)} and fell back"); falls[g.G.Bot] = g.G.FallBacks; }
-        Take(ref general, true, age, groups, zones, name); Take(ref second, false, age, groups, zones, name);
-        if (general == null && age >= nextGeneral) { general = Ask("general", State(age, groups, zones, name, es, true), age); events.Clear(); report = ""; nextGeneral = Math.Max(age, 0f) + 15f; }
-        else if (officer && second == null && general == null && plan != "" && age >= nextOfficer) { seenOwner.Clear(); foreach (var z in zones) seenOwner[z.Id] = z.Owner; second = Ask("officer", State(age, groups, zones, name, es, false), age); nextOfficer = age + 6f; }
+        foreach (var g in bots.SelectMany(b => b.Army.Groups())) { if (falls.TryGetValue(g.Id, out int f) && g.FallBacks > f) Event(age, $"group {g.Id} was beaten at {name(g.Zone)} and fell back"); falls[g.Id] = g.FallBacks; }
+        Take(age, bots, zones, name);
+        if (call == null && age >= next) { call = Ask(State(age, bots, zones, name, es), age); events.Clear(); next = Math.Max(age, 0f) + 15f; }
+        Fires.RemoveAll(f => age >= f.Until);
     }
-    void Event(float age, string what) { events.Add(what); nextGeneral = Math.Min(nextGeneral, age + 3f); }
+    void Event(float age, string what) { events.Add(what); next = Math.Min(next, age + 3f); }
 
-    Call Ask(string level, string state, float age)
+    Call Ask(string state, float age)
     {
-        Calls++; var c = new Call { At = age, Watch = Stopwatch.StartNew() }; try { c.Task = ask(level, state); } catch (Exception e) { c.Task = Task.FromException<string>(e); }
+        Calls++; var c = new Call { At = age, Watch = Stopwatch.StartNew() }; try { c.Task = ask("general", state); } catch (Exception e) { c.Task = Task.FromException<string>(e); }
         if (wait) { try { c.Task.Wait(); } catch { } c.Due = age + (float)c.Watch.Elapsed.TotalSeconds; }
         return c;
     }
-    void Take(ref Call c, bool top, float age, List<GeneralGroup> groups, List<OpsZone> zones, Func<int, string> name)
+    static string Text(JsonElement o, string k) => o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString().Trim() : "";
+    static int Num(JsonElement o, string k, int none) => o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? (int)v.GetDouble() : none;
+    static IEnumerable<JsonElement> List(JsonElement o, string k) => o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Array ? v.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Object) : Enumerable.Empty<JsonElement>();
+    void Take(float age, List<GeneralBot> bots, List<OpsZone> zones, Func<int, string> name)
     {
-        if (c == null || !c.Task.IsCompleted || age < c.Due) return; var done = c; c = null; double s = wait ? done.Due - done.At : done.Watch.Elapsed.TotalSeconds; Seconds += s; string who = top ? "general" : "officer";
-        if (!done.Task.IsCompletedSuccessfully) { if (Failed++ < 10) log($"{who} gave no answer after {s:0.0} s: {done.Task.Exception?.GetBaseException().Message}"); return; }
+        if (call == null || !call.Task.IsCompleted || age < call.Due) return; var done = call; call = null; double s = wait ? done.Due - done.At : done.Watch.Elapsed.TotalSeconds; Seconds += s;
+        if (!done.Task.IsCompletedSuccessfully) { if (Failed++ < 10) log($"no answer after {s:0.0} s: {done.Task.Exception?.GetBaseException().Message}"); return; }
         try
         {
-            using var j = JsonDocument.Parse(done.Task.Result); var r = j.RootElement; var ids = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); foreach (var z in zones) ids[name(z.Id)] = z.Id; var said = new List<string>(); var late = new List<string>();
-            if (top && r.TryGetProperty("plan", out var p)) plan = p.GetString() ?? ""; if (!top && r.TryGetProperty("report", out var q) && !string.IsNullOrEmpty(q.GetString())) report = q.GetString();
-            if (r.TryGetProperty("orders", out var os) && os.ValueKind == JsonValueKind.Array)
+            using var j = JsonDocument.Parse(done.Task.Result); var r = j.RootElement; var ids = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); foreach (var z in zones) ids[name(z.Id)] = z.Id; var said = new List<string>(); string p = Text(r, "plan"); if (p != "") plan = p;
+            var named = new HashSet<string>();
+            foreach (var o in List(r, "groups"))
             {
-                if (top) goals.Clear();
-                foreach (var o in os.EnumerateArray())
+                string id = Text(o, "group").ToUpperInvariant(), stance = Text(o, "stance"), side = Text(o, "side"); int part = id.Length > 1 ? "ABCD".IndexOf(id[^1]) : -1; var b = part < 0 || !int.TryParse(id[..^1], out int uid) ? null : bots.FirstOrDefault(x => x.Bot == uid);
+                if (b == null || !ids.TryGetValue(Text(o, "zone"), out int zone) || stance is not ("push" or "attack" or "hold" or "gather" or "retreat")) { Bad++; continue; }
+                var g = b.Army.G[part]; string units = "";
+                if (part > 0)
                 {
-                    int bot = o.GetProperty("group").GetInt32(); string zn = o.TryGetProperty("zone", out var zq) ? zq.GetString() ?? "" : "", stance = o.TryGetProperty("stance", out var sq) ? sq.GetString() ?? "" : "";
-                    var g = groups.FirstOrDefault(x => x.G.Bot == bot)?.G; if (g == null || !ids.TryGetValue(zn, out int id) || stance is not ("push" or "attack" or "hold" or "gather" or "retreat")) { Bad++; continue; }
-                    // the officer thinks for 20-115 s (high effort, Osama 23 Dec 2026: "I'd rather have more meaningful aI than a bunch of slop orders"): what the general ordered for this
-                    // group meanwhile stands, and so does what the officer saw when the zone has changed hands since
-                    if (!top && ((g.Command != null && g.Command.At > done.At) || (seenOwner.TryGetValue(id, out int then) && then != zones.First(z => z.Id == id).Owner))) { Late++; late.Add($"{bot} {stance} {zn}"); continue; }
-                    // the officer moves groups between the general's goals and our own zones; a new goal is refused
-                    if (top) goals.Add(id); else if (!goals.Contains(id) && zones.First(z => z.Id == id).Owner != 1) { Bad++; continue; }
-                    var was = g.Command; if (was != null && was.Zone == id && was.Stance == stance) { was.Until = age + OrderLasts; continue; }
-                    g.Command = new OpsCommand { Zone = id, Stance = stance, Until = age + OrderLasts, At = age }; said.Add($"{bot} {stance} {zn}");
+                    if (o.TryGetProperty("units", out var us) && us.ValueKind == JsonValueKind.Object)
+                    {
+                        var w = new Dictionary<AiRole, int>(); foreach (var kv in us.EnumerateObject()) if (Enum.TryParse<AiRole>(kv.Name, true, out var k) && Array.IndexOf(BotForces.Kinds, k) >= 0 && kv.Value.ValueKind == JsonValueKind.Number) w[k] = Math.Clamp((int)kv.Value.GetDouble(), 0, 20);
+                        if (w.Values.Sum() < BotForces.Least) { Bad++; continue; }   // no group: it joins A
+                        if (!b.Army.Want.TryGetValue(part, out var was) || BotForces.Kinds.Any(k => was.GetValueOrDefault(k) != w.GetValueOrDefault(k))) units = $" ({string.Join(", ", w.Where(x => x.Value > 0).Select(x => $"{x.Value} {x.Key}"))})"; b.Army.Want[part] = w;
+                    }
+                    else if (!b.Army.Want.ContainsKey(part)) { Bad++; continue; }
                 }
+                named.Add(g.Id); int? turn = side switch { "left" => -1, "right" => 1, "front" => 0, _ => null }; var c = g.Command;
+                if (c != null && c.Zone == zone && c.Stance == stance && c.Side == turn) { c.Until = age + OrderLasts; if (units != "") said.Add(g.Id + units); continue; }
+                g.Command = new OpsCommand { Zone = zone, Stance = stance, Side = turn, Until = age + OrderLasts, At = age }; said.Add($"{g.Id}{units} {stance} {name(zone)}{(turn is null or 0 ? "" : " " + side)}");
             }
-            if (top && r.TryGetProperty("buy", out var bs) && bs.ValueKind == JsonValueKind.Object)
-                foreach (var g in groups.Where(g => g.Buy != null))
+            if (named.Count > 0) foreach (var b in bots) for (int n = 1; n < BotForces.Max; n++) if (!named.Contains(b.Army.G[n].Id) && b.Army.Want.Remove(n)) said.Add($"{b.Army.G[n].Id} joins {b.Army.G[0].Id}");
+            if (r.TryGetProperty("lean", out var lean) && lean.ValueKind == JsonValueKind.Object)
+                foreach (var b in bots.Where(b => b.Buy != null))
                 {
-                    g.Buy.Lean.Clear(); foreach (var kv in bs.EnumerateObject()) if (Enum.TryParse<AiRole>(kv.Name, true, out var role) && kv.Value.ValueKind == JsonValueKind.Number) g.Buy.Lean[role] = Math.Clamp((float)kv.Value.GetDouble(), 0.25f, 3f);
-                    g.Buy.NoAir = r.TryGetProperty("no_planes", out var np) && np.ValueKind == JsonValueKind.True;
+                    b.Buy.Lean.Clear(); foreach (var kv in lean.EnumerateObject()) if (Enum.TryParse<AiRole>(kv.Name, true, out var role) && kv.Value.ValueKind == JsonValueKind.Number) b.Buy.Lean[role] = Math.Clamp((float)kv.Value.GetDouble(), 0.25f, 3f);
+                    b.Buy.NoAir = r.TryGetProperty("no_planes", out var np) && np.ValueKind == JsonValueKind.True;
                 }
-            if (late.Count > 0) log($"{who} t={age:0} ({s:0.0} s): too late, dropped: {string.Join(", ", late)}");
-            if (top || said.Count > 0) log($"{who} t={age:0} ({s:0.0} s): {(top ? plan + " | " : "")}{(said.Count == 0 ? "no change" : string.Join(", ", said))}");
+            var buys = List(r, "buy").Select(q => (bot: Num(q, "bot", 0), q: new AiBuy.Request { Name = Text(q, "unit"), Count = Math.Clamp(Num(q, "count", 1), 1, 4), For = Math.Max(0, "ABCD".IndexOf((Text(q, "group") + "A").ToUpperInvariant()[0])), At = age })).Where(q => q.q.Name != "").ToList();
+            foreach (var b in bots.Where(b => b.Buy != null)) { b.Buy.Ask(buys.Where(q => q.bot == b.Bot).Take(3).Select(q => q.q)); if (b.Buy.Requests.Count > 0) said.Add($"{b.Bot} buys {string.Join(", ", b.Buy.Requests.Select(q => $"{q.Count} {q.Name} for {"ABCD"[q.For]}"))}"); }
+            // a fire order that is repeated keeps its clock (an attack waits once, 60 s at most); after 3 min it is a new one
+            var fires = new List<FireOrder>(); foreach (var q in List(r, "fires").Take(3)) if (ids.TryGetValue(Text(q, "zone"), out int fz) && !fires.Any(f => f.Zone == fz)) { var f = Fires.FirstOrDefault(f => f.Zone == fz && age - f.At < 180f); if (f == null) { f = new FireOrder { Zone = fz, At = age }; said.Add($"shells on {name(fz)}"); } f.Until = age + OrderLasts; f.Wait = q.TryGetProperty("wait", out var w) && w.ValueKind == JsonValueKind.True; fires.Add(f); }
+            Fires.Clear(); Fires.AddRange(fires);
+            log($"t={age:0} ({s:0.0} s): {plan} | {(said.Count == 0 ? "no change" : string.Join(", ", said))}");
         }
-        catch (Exception e) { if (Bad++ < 10) log($"{who} answer not understood: {e.Message}"); }
+        catch (Exception e) { if (Bad++ < 10) log($"answer not understood: {e.Message}"); }
     }
 
-    // only what the team's players would know: own groups, zone owners, enemies the team has spotted
-    // now: the clock of BattleGroup (its QuietSince), the battle's age is not
-    string State(float age, List<GeneralGroup> groups, List<OpsZone> zones, Func<int, string> name, List<OpsEnemy> es, bool top)
+    // only what the team's players would know: own groups, zone owners, enemies the team has spotted. Places are [x, z] in km
+    string State(float age, List<GeneralBot> bots, List<OpsZone> zones, Func<int, string> name, List<OpsEnemy> es)
     {
-        static double Km(float ax, float az, float bx, float bz) => Math.Round(Math.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz)) / 1000, 1);
-        Dictionary<string, double> Way(OpsZone z) { var d = new Dictionary<string, double>(); foreach (var g in groups) d[g.G.Bot.ToString()] = Km(g.X, g.Z, z.X, z.Z); return d; }
-        var far = es.Where(e => zones.All(z => Km(e.X, e.Z, z.X, z.Z) > 0.9)).ToList();
+        static double[] Km(float x, float z) => new[] { Math.Round(x / 1000.0, 1), Math.Round(z / 1000.0, 1) }; static float D(float ax, float az, float bx, float bz) => MathF.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
+        static Dictionary<string, int> Kinds(IEnumerable<OpsEnemy> l) { var d = l.GroupBy(e => e.Kind).Where(k => k.Key != "").ToDictionary(k => k.Key, k => k.Count()); return d.Count > 0 ? d : null; }
+        var groups = bots.SelectMany(b => b.Army.Groups().Select(g => { var l = b.Units.Where(u => u.Fights && u.Group == g.Part).ToList(); float v = l.Sum(u => u.Value), w = Math.Max(1f, v); return (b, g, l, v, x: l.Count == 0 ? Spawn.x : l.Sum(u => u.X * u.Value) / w, z: l.Count == 0 ? Spawn.z : l.Sum(u => u.Z * u.Value) / w); })).ToList(); var strong = new Dictionary<string, (float enemy, float friends)>();
+        foreach (var q in groups)
+        {
+            float e = AiOps.EnemyAt(es, q.x, q.z, 900f), f = groups.Where(o => o.g != q.g && D(o.x, o.z, q.x, q.z) < 900f).Sum(o => o.v); strong[q.g.Id] = (e, f);
+            if (q.l.Count > 0 && e > 1.5f * (q.v + f)) { if (weak.Add(q.g.Id)) events.Add($"group {q.g.Id} is outnumbered: {q.v:0} and {f:0} of friends near it against {e:0}"); } else weak.Remove(q.g.Id);
+        }
+        // enemies that stand at no zone, gathered in heaps of 700 radius, the biggest six
+        var far = es.Where(e => zones.All(z => D(e.X, e.Z, z.X, z.Z) > 900f)).ToList(); var heaps = new List<object>(); while (far.Count > 0 && heaps.Count < 6) { var c = far.OrderByDescending(e => far.Where(o => D(o.X, o.Z, e.X, e.Z) < 700f).Sum(o => o.Value)).First(); var h = far.Where(o => D(o.X, o.Z, c.X, c.Z) < 700f).ToList(); heaps.Add(new { pos = Km(h.Average(e => e.X), h.Average(e => e.Z)), points = (int)h.Sum(e => e.Value), units = Kinds(h) }); far.RemoveAll(h.Contains); }
+        float ours = bots.Sum(b => b.Units.Sum(u => u.Value));
         return JsonSerializer.Serialize(new
         {
-            t = (int)age, phase = age < 0f ? "deployment" : age < 300f ? "opening" : "battle", events, plan, report = top ? report : null,
-            zones = zones.Select(z => new { zone = name(z.Id), points = z.Points, owner = z.Owner == 1 ? "ours" : z.Owner == 0 ? "nobody" : "enemy", place = z.Home ? "our side" : z.Far ? "enemy side" : "middle", enemy_inside = z.EnemyIn,
-                known_enemy = (int)AiOps.EnemyAt(es, z.X, z.Z, 900f), goal = !top && goals.Contains(z.Id) ? true : (bool?)null, km = Way(z) }),
-            groups = groups.Select(g => new { group = g.G.Bot, points = (int)g.G.Value, in_wave = (int)g.G.WaveValue, left_behind = g.G.Post.Values.Distinct().Select(name).ToArray(), quiet_seconds = g.G.QuietSince >= 0f && now >= g.G.QuietSince ? (int?)(int)(now - g.G.QuietSince) : null, going_for = zones.Any(z => z.Id == g.G.Zone) ? name(g.G.Zone) : "", state = g.G.State, order = g.G.Command != null && age < g.G.Command.Until ? g.G.Command.Stance : "own decision",
-                money = (int)g.Money, army = top && g.Army != "" ? g.Army : null, deck = top && age < 20f && g.Deck != "" ? g.Deck : null }),
-            our_points = (int)groups.Sum(g => g.G.Value), known_enemy_total = (int)es.Sum(e => e.Value), we_lost = lost < 0f ? (int?)null : (int)lost, we_destroyed = destroyed < 0f ? (int?)null : (int)destroyed,
+            v = 2, t = (int)age, phase = age < 0f ? "deployment" : age < 300f ? "opening" : "battle", events, plan, our_spawn = Km(Spawn.x, Spawn.z), enemy_spawn = Km(EnemySpawn.x, EnemySpawn.z),
+            zones = zones.Select(z => new { zone = name(z.Id), points = z.Points, owner = z.Owner == 1 ? "ours" : z.Owner == 0 ? "nobody" : "enemy", place = z.Home ? "our side" : z.Far ? "enemy side" : "middle", pos = Km(z.X, z.Z), enemy_inside = z.EnemyIn, known_enemy = (int)AiOps.EnemyAt(es, z.X, z.Z, 900f), enemy_units = Kinds(es.Where(e => D(e.X, e.Z, z.X, z.Z) < 900f)) }),
+            groups = groups.Select(q => new { group = q.g.Id, units = BotForces.Kinds.Select(k => (k, n: q.l.Count(u => u.Kind == k))).Where(k => k.n > 0).ToDictionary(k => k.k.ToString(), k => k.n), points = (int)q.v, in_wave = (int)q.g.WaveValue, pos = Km(q.x, q.z), enemy_near = (int)strong[q.g.Id].enemy, friends_near = (int)strong[q.g.Id].friends,
+                left_behind = q.g.Post.Count == 0 ? null : q.g.Post.Values.Distinct().Select(name).ToArray(), quiet_seconds = q.g.QuietSince >= 0f && now >= q.g.QuietSince ? (int?)(int)(now - q.g.QuietSince) : null, going_for = zones.Any(z => z.Id == q.g.Zone) ? name(q.g.Zone) : "", side = q.g.Side == 0 ? null : q.g.Side < 0 ? "left" : "right", state = q.g.WaitFire ? "waits for the shells" : q.g.State, order = q.g.Command != null && age < q.g.Command.Until ? q.g.Command.Stance : "own decision" }),
+            bots = bots.Select(b => new { bot = b.Bot, money = (int)b.Money, saving_for = b.Buy?.Saving, requests = b.Buy == null ? null : b.Buy.Answers.Where(a => age - a.at < 45f).Select(a => a.what).ToArray(),
+                support = b.Units.Where(u => !u.Fights).GroupBy(u => u.Kind).ToDictionary(k => k.Key.ToString(), k => k.Count()), deck = age < 20f && b.Deck != "" ? b.Deck : null }),
+            fires = Fires.Count == 0 ? null : Fires.Select(f => new { zone = name(f.Zone), state = f.Note }), enemies_elsewhere = heaps,
+            our_points = (int)ours, known_enemy_total = (int)es.Sum(e => e.Value), we_lost = lost < 0f ? (int?)null : (int)lost, we_destroyed = destroyed < 0f ? (int?)null : (int)destroyed,
             // both teams start with 1,500 a player and get 200 a minute, we Income times that ("vs AI ChatGPT" maps: VsAiLobby.GptIncome): what the enemy has is his share of what we have spent, less his losses
-            enemy_total_estimate = lost < 0f ? (int?)null : Math.Max(0, (int)((groups.Sum(g => g.G.Value) + lost) * (1500f + 200f * Math.Max(0f, age) / 60f) / (1500f + 200f * Income * Math.Max(0f, age) / 60f) - destroyed)), our_income_factor = Income == 1f ? (float?)null : Income, known_enemy_away_from_zones = (int)far.Sum(e => e.Value),
+            enemy_total_estimate = lost < 0f ? (int?)null : Math.Max(0, (int)((ours + lost) * (1500f + 200f * Math.Max(0f, age) / 60f) / (1500f + 200f * Income * Math.Max(0f, age) / 60f) - destroyed)), our_income_factor = Income == 1f ? (float?)null : Income,
         }, Options);
     }
+    // Fires (every 3 s): does an attack on this zone wait. near: an enemy is known there; guns: the team has guns
+    internal static bool Waits(FireOrder f, float age, bool near, bool guns, float shells) => f.Wait && near && guns && age - f.At < FireWait && (f.FiredAt < 0f || age - f.FiredAt < shells);
     static readonly JsonSerializerOptions Options = new() { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
 }

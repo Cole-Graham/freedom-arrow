@@ -13,7 +13,7 @@ namespace FreedomArrow;
 internal enum OpsKind { None, Muster, Assault, Hold, FallBack, StandOff, Post }
 // Busy: saves itself behind cover right now (CommanderSave.cs); it stays in the wave and gets no order
 internal sealed class OpsUnit { public int Id; public float X, Z, Value; public bool Foot, Busy; }
-internal sealed class OpsEnemy { public float X, Z, Value, Age; }
+internal sealed class OpsEnemy { public float X, Z, Value, Age; public string Kind = ""; }
 internal sealed class OpsZone
 {
     public int Id, Points, Owner; public float X, Z; public bool EnemyIn, Rear;   // Owner 1 ours, -1 enemy, 0 nobody. Rear: one unit caps it on the way
@@ -32,11 +32,15 @@ internal sealed class BattleGroup
     internal bool Plus;
     // units left on a zone of ours when the group went on to another one (unit -> zone)
     internal readonly Dictionary<int, int> Post = new(); public int Camp = -1;   // Camp: the zone of ours the group gathers on, -1 = a point in the country
-    internal OpsCommand Command;   // from the LLM general or officer (AiGeneral.cs); null in every normal match
+    // one of up to four groups of a bot (AiForces.cs), 0 = the only one or the first. Side: -1 the wave comes round the left of its zone, 1 the right, 0 straight. WaitFire: it does not go in
+    // before the shells the general ordered there
+    public int Part, Side; public bool WaitFire; internal readonly Dictionary<int, int> Slot = new();   // Slot: a unit's place at the muster point (Place)
+     internal string Id => Bot + (Part == 0 ? "A" : Part == 1 ? "B" : Part == 2 ? "C" : "D");
+    internal OpsCommand Command;   // from the LLM general (AiGeneral.cs); null in every normal match
 }
 // attack: the wave starts at 70 % of what is there; it still stops at firing range first. hold: takes or keeps the zone by the normal rules. gather: collects at the muster point.
 // retreat: the wave comes back to the muster point, then gathers.
-internal sealed class OpsCommand { public int Zone; public string Stance = "hold"; public float Until, At; public bool Done, Seen; }
+internal sealed class OpsCommand { public int Zone; public string Stance = "hold"; public float Until, At; public bool Done, Seen; public int? Side; }   // Side: null = the group finds its own
 internal static class AiOps
 {
     internal const float HomeEnd = 0.435f, FarStart = 0.565f;
@@ -110,11 +114,26 @@ internal static class AiOps
         var u = units.Where(u => !u.Busy && D(u.X, u.Z, z.X, z.Z) < 600f).OrderBy(u => u.Foot ? 0 : 1).ThenBy(u => u.Value).FirstOrDefault(); if (u != null) g.Post[u.Id] = z.Id;
     }
 
+    // two groups of the LLM's team on one zone come from different sides (Osama 23 Dec 2026: "the issue we have now is armies blob"): straight, right, left; the first one there keeps its side
+    static int OwnSide(BattleGroup g, List<BattleGroup> mates)
+    {
+        if (!g.Plus) return 0; var there = mates.Where(m => m.Zone == g.Zone && m.Zone >= 0 && m.Value > 0f).ToList(); if (there.Count == 0) return 0;
+        bool First(BattleGroup m) => m.ZoneSince < g.ZoneSince || (m.ZoneSince == g.ZoneSince && (m.Bot, m.Part).CompareTo((g.Bot, g.Part)) < 0); if (!there.Any(m => m.Side == g.Side && First(m))) return g.Side;
+        foreach (int s in new[] { 0, 1, -1 }) if (!there.Any(m => m.Side == s)) return s; return g.Side;
+    }
+    // each unit has a place of its own at the muster point, seven beside each other 90 apart, rows 80 behind: until now all of them drove to the same point
+    static (float, float) Place(BattleGroup g, int u, OpsZone cur)
+    {
+        if (!g.Slot.TryGetValue(u, out int n)) { while (g.Slot.ContainsValue(n)) n++; g.Slot[u] = n; }
+        float dx = cur.X - g.MusterX, dz = cur.Z - g.MusterZ, d = MathF.Sqrt(dx * dx + dz * dz); if (d < 1f) return (g.MusterX, g.MusterZ); dx /= d; dz /= d; int c = n % 7; float off = (c % 2 == 0 ? -1 : 1) * ((c + 1) / 2) * 90f, row = n / 7 % 3 * 80f;
+        return (g.MusterX - dz * off - dx * row, g.MusterZ + dx * off - dz * row);
+    }
+
     // one pass (every 6 s) for one bot. units = its ground fighters that are free to be ordered; spawn = its team's spawn; cover = best cover near a point
     internal static List<OpsOrder> Plan(BattleGroup g, List<OpsUnit> units, List<OpsEnemy> es, List<OpsZone> zones, List<BattleGroup> mates, float sx, float sz, float now, float age, Func<float, float, (float, float)> cover)
     {
         var o = new List<OpsOrder>(); var live = units.ToDictionary(u => u.Id);
-        g.Wave.RemoveWhere(u => !live.ContainsKey(u)); foreach (var k in g.Last.Keys.Where(k => !live.ContainsKey(k)).ToList()) g.Last.Remove(k);
+        g.Wave.RemoveWhere(u => !live.ContainsKey(u)); foreach (var k in g.Last.Keys.Where(k => !live.ContainsKey(k)).ToList()) g.Last.Remove(k); foreach (var k in g.Slot.Keys.Where(k => !live.ContainsKey(k) || g.Wave.Contains(k)).ToList()) g.Slot.Remove(k);
         // the units left on a zone hold it until it is lost, no longer at the front, the group comes back to it, or three times their strength is there
         var every = units; foreach (var p in g.Post.GroupBy(p => p.Value).ToList())
         {
@@ -150,6 +169,7 @@ internal static class AiOps
         // the last group on a middle zone of ours stays while the enemy is near it, whatever the order says (fifth test match: both groups were sent off Bravo, it was lost)
         if (cmd != null && cmd.Zone != g.Zone && cmd.Stance != "retreat" && cur != null && cur.Middle && cur.Owner == 1 && D(cx, cz, cur.X, cur.Z) < 900f && EnemyAt(es, cur.X, cur.Z, 1800f) >= 0.4f * g.Value && !mates.Any(m => m.Zone == cur.Id)) { g.Why = "stays: last group on this zone, enemy near"; cmd = null; pick = false; }
         if (cmd != null) { pick = cmd.Zone != g.Zone; g.Promised = false; g.Avoid.Remove(cmd.Zone); }
+        int turn = cmd?.Side ?? OwnSide(g, mates); if (turn != g.Side) { g.Side = turn; if (wave.Count == 0) g.MusterX = g.MusterZ = 0f; }   // another side: it gathers there; a wave under way is not turned round
         if (pick)
         {
             string why = "ordered"; int z = cmd != null ? cmd.Zone : Choose(g, es, zones, mates, cx, cz, sx, sz, now, out why);
@@ -168,9 +188,12 @@ internal static class AiOps
         if ((g.MusterX == 0f && g.MusterZ == 0f) || (wave.Count == 0 && EnemyAt(es, g.MusterX, g.MusterZ, 500f) >= Math.Max(100f, g.Camp >= 0 ? 0.8f * g.Ready : 0f) && D(g.MusterX, g.MusterZ, sx, sz) > 500f))
         {
             // a zone of ours 600-1,900 from the objective, not further from the group than the objective itself, is where it gathers: it holds the front while it waits
-            bool first = g.MusterX == 0f && g.MusterZ == 0f; var camp = !first || !g.Plus ? null : zones.Where(h => h.Owner == 1 && h.Id != cur.Id && D(h.X, h.Z, cur.X, cur.Z) is >= 600f and <= 1900f && D(cx, cz, h.X, h.Z) < D(cx, cz, cur.X, cur.Z) + 200f && EnemyAt(es, h.X, h.Z, 500f) < 0.5f * g.Value).OrderBy(h => D(h.X, h.Z, cur.X, cur.Z)).FirstOrDefault();
+            bool first = g.MusterX == 0f && g.MusterZ == 0f; var camp = !first || !g.Plus || g.Side != 0 ? null : zones.Where(h => h.Owner == 1 && h.Id != cur.Id && D(h.X, h.Z, cur.X, cur.Z) is >= 600f and <= 1900f && D(cx, cz, h.X, h.Z) < D(cx, cz, cur.X, cur.Z) + 200f && EnemyAt(es, h.X, h.Z, 500f) < 0.5f * g.Value).OrderBy(h => D(h.X, h.Z, cur.X, cur.Z)).FirstOrDefault();
             float back = (g.MusterX == 0f && g.MusterZ == 0f) ? (ours && e < g.Value ? 250f : expect > 0f ? StandOff : StandOffQuiet) : D(g.MusterX, g.MusterZ, cur.X, cur.Z) + 350f; back = Math.Min(back, 0.7f * dm);
-            float k = dm > 1f ? back / dm : 0f; g.Camp = camp?.Id ?? -1; (g.MusterX, g.MusterZ) = camp != null ? (camp.X, camp.Z) : cover(cur.X + (sx - cur.X) * k, cur.Z + (sz - cur.Z) * k);
+            float k = dm > 1f ? back / dm : 0f; g.Camp = camp?.Id ?? -1; float vx = (sx - cur.X) * k, vz = (sz - cur.Z) * k;
+            // round the side: 60 degrees off the direct way, 35 when the enemy is known there, else straight. Left and right as the attacker sees them
+            if (g.Side != 0 && !ours) foreach (float deg in new[] { 60f, 35f }) { float a = g.Side * deg * MathF.PI / 180f, rx = vx * MathF.Cos(a) - vz * MathF.Sin(a), rz = vx * MathF.Sin(a) + vz * MathF.Cos(a); if (EnemyAt(es, cur.X + rx, cur.Z + rz, 500f) >= 100f || zones.Any(q => q.Owner == -1 && q.Id != cur.Id && D(q.X, q.Z, cur.X + rx, cur.Z + rz) < 500f)) continue; vx = rx; vz = rz; break; }
+            (g.MusterX, g.MusterZ) = camp != null ? (camp.X, camp.Z) : cover(cur.X + vx, cur.Z + vz);
         }
         float dMuster = D(g.MusterX, g.MusterZ, cur.X, cur.Z);
         var waiting = units.Where(u => !g.Wave.Contains(u.Id)).ToList();
@@ -195,6 +218,7 @@ internal static class AiOps
         bool go = ready.Count > 0 && (
             (ours && some && power >= 0.8f * expect) || (expect == 0f && (some || (waited > 30f && g.Ready >= 150f) || waited > 60f)) || (together && power >= 1.0f * expect) || (g.WaveValue > 0f && some && power >= 0.9f * expect) || (waited > 60f && power >= expect) || (waited > 120f && power >= 0.75f * expect));
         if (cmd != null) go = cmd.Stance is "gather" or "retreat" ? false : go || (cmd.Stance is "attack" or "push" && ready.Count > 0 && some && power >= 0.7f * expect);
+        if (g.WaitFire && !ours && g.WaveValue <= 0f) go = false;
         if (go)
         {
             foreach (var u in ready) g.Wave.Add(u.Id); g.WaveValue += g.Ready; g.Peak = wave.Count > 0 ? g.Peak + g.Ready : g.WaveValue; g.LaunchedAt = now; g.WaitSince = -1f; g.Launches++;
@@ -218,7 +242,7 @@ internal static class AiOps
             bool same = last.kind == kind && last.zone == cur.Id;
             if (same && (kind is OpsKind.Hold or OpsKind.StandOff || since < (kind == OpsKind.Muster ? 45f : 60f) || (kind == OpsKind.Muster && D(u.X, u.Z, g.MusterX, g.MusterZ) < Near))) continue;
             g.Last[u.Id] = (kind, cur.Id, now);
-            o.Add(new OpsOrder { Unit = u.Id, Kind = kind, Zone = cur.Id, X = kind == OpsKind.Muster ? g.MusterX : cur.X, Z = kind == OpsKind.Muster ? g.MusterZ : cur.Z });
+            var (mx, mz) = g.Plus && kind == OpsKind.Muster ? Place(g, u.Id, cur) : (g.MusterX, g.MusterZ); o.Add(new OpsOrder { Unit = u.Id, Kind = kind, Zone = cur.Id, X = kind == OpsKind.Muster ? mx : cur.X, Z = kind == OpsKind.Muster ? mz : cur.Z });
         }
         return o;
     }

@@ -61,10 +61,10 @@ internal static partial class Commander
     {
         foreach (var kv in b.Watch.ToList())
         {
-            int u = kv.Key; var w = kv.Value; if (!b.Units.ContainsKey(u) || b.Retreating.ContainsKey(u) || Aboard(u)) { b.Watch.Remove(u); continue; }
+            int u = kv.Key; var w = kv.Value; if (!b.Units.ContainsKey(u) || b.Retreating.ContainsKey(u) || Aboard(u)) { b.Watch.Remove(u); continue; } if (b.Army.Of(u) != b.Group.Part) continue;
             if (w.Car != 0 && (!b.Units.ContainsKey(w.Car) || b.Retreating.ContainsKey(w.Car))) w.Car = 0;
             // recon stays and spots; an anti-tank team goes on with its group once that fights more than 1,100 away for 45 s
-            float reach = !b.Group.Plus ? 1100f : MissileTeam(u) ? 1.1f * AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) : 1100f; var front = b.Group.Plus ? press.TryGetValue(b.Uid, out var ps) ? goal + ps.Dir * ps.Ahead : goal : goal;   // a team follows the line to the next high place
+            float reach = !b.Group.Plus ? 1100f : MissileTeam(u) ? 1.1f * AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) : 1100f; var front = b.Group.Plus ? press.TryGetValue(b.Group, out var ps) ? goal + ps.Dir * ps.Ahead : goal : goal;   // a team follows the line to the next high place
             if (!w.Recon && Flat(w.At, front) > reach) { if (w.FarSince < 0f) w.FarSince = now; else if (now - w.FarSince > 45f) { b.Watch.Remove(u); b.Garrison.Remove(u); S(b, "watch_moves_on"); continue; } } else w.FarSince = -1f;
             if (garrisoned.Contains(u)) S(b, w.Recon ? "watch_recon_in_building" : "watch_at_in_building");
             else if (w.HidAt < 0f && now - w.OrderedAt > 40f) { if (w.Tries++ < 3) { w.OrderedAt = now; EnterBuilding(bus, u, w.At); } else { b.Watch.Remove(u); S(b, "watch_no_way_in"); } }
@@ -76,7 +76,7 @@ internal static partial class Commander
             bool recon = role == Role.Recon; float range = recon ? 550f : AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)); if (range < 450f) continue;
             // the LLM's team: missile teams camp in high places ("there are certain units that should be camping, like ATGM teams in high vantage points or
             // buildings"); of the ordinary squads with a launcher one at most, the others go with the attack ("its just sitting in buildings") (Osama 22 Dec 2026)
-            if (b.Group.Plus && !recon && !MissileTeam(u) && b.Watch.Any(w => !w.Value.Recon)) continue;
+            if (b.Group.Plus && !recon && !MissileTeam(u) && b.Watch.Any(w => !w.Value.Recon && b.Army.Of(w.Key) == b.Group.Part)) continue;
             var face = Facing(b, goal, now); (Vector3 at, float h) best = default; float top = float.MinValue;
             foreach (var c in Talls(b.Group.Zone, goal))
             {

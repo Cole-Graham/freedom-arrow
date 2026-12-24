@@ -47,7 +47,7 @@ internal static partial class Commander
         {
             var s = saving[u]; if (dangers.ContainsKey(u)) s.LastAimed = now;
             if (!b.Retreating.ContainsKey(u) && now < s.Until && now - s.LastAimed < 6f) continue;
-            saving.Remove(u); savedAt[u] = now; b.Group.Last.Remove(u); foreach (var f in b.Forces) if (f.Support && f.Units.Contains(u)) f.OrderedAt = -99f; S(b, "saved_goes_on");
+            saving.Remove(u); savedAt[u] = now; foreach (var g in b.Army.G) g.Last.Remove(u); foreach (var f in b.Forces) if (f.Support && f.Units.Contains(u)) f.OrderedAt = -99f; S(b, "saved_goes_on");
         }
         foreach (var (u, l) in dangers)
         {

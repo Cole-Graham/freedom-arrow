@@ -30,11 +30,12 @@ internal static partial class Commander
     static void Scouts(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, float now)
     {
         foreach (var u in b.Scouts.Keys.ToList()) if (!b.Units.ContainsKey(u)) b.Scouts.Remove(u);
-        var zone = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == b.Group.Zone); if (zone == null || b.Scouts.Count == 0) return;
-        var goal = zone.transform.position; bool ours = zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid; var ahead = b.EnemySpawn - goal; ahead.y = 0f; ahead = ahead.normalized; var side = new Vector3(-ahead.z, 0f, ahead.x);
+        // the scouts go ahead of different groups, the strongest first
+        var goals = b.Army.Groups().OrderByDescending(g => g.Value).Select(g => zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone)).Where(z => z != null).Distinct().ToList(); if (goals.Count == 0 || b.Scouts.Count == 0) return;
         var es = Known2(b).Where(e => now - e.T < 40f).ToList(); int n = 0;
         foreach (var u in b.Scouts.Keys.ToList())
         {
+            var zone = goals[n % goals.Count]; var goal = zone.transform.position; bool ours = zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid; var ahead = b.EnemySpawn - goal; ahead.y = 0f; ahead = ahead.normalized; var side = new Vector3(-ahead.z, 0f, ahead.x);
             var (last, at) = b.Scouts[u]; bool heli = b.Units[u] == Role.Heli; float keep = heli ? 950f : 750f; n++; if (b.Retreating.ContainsKey(u)) continue;
             // past an open zone, further past one of ours; back along the way to our spawn until no known enemy is near
             var want = goal + ahead * (ours ? 800f : 300f) + side * ((n % 2 == 0 ? -1 : 1) * 200f); var back = (b.Spawn - want); back.y = 0f; float len = back.magnitude; back = back.normalized;
@@ -53,7 +54,7 @@ internal static partial class Commander
     static bool HuntHelo(EcsEventBus bus, Bot b, TaskForce tf, float now)
     {
         var p = Vector3.zero; foreach (var u in tf.Units) if (!Aboard(u)) { p = PosOf(u); if (p != Vector3.zero) break; } if (p == Vector3.zero) return false;
-        var h = Helos(b).Where(e => now - e.T < 12f && Flat(e.At, p) < 1900f && bots.Any(o => o.TeamUid == b.TeamUid && o.Group.WaveValue > 0f && Flat(new Vector3(o.Group.WaveX, 0f, o.Group.WaveZ), e.At) < 1300f)).OrderBy(e => Flat(e.At, p)).FirstOrDefault(); if (h == null) return false; float d = Flat(h.At, p);
+        var h = Helos(b).Where(e => now - e.T < 12f && Flat(e.At, p) < 1900f && TeamGroups(b).Any(o => o.WaveValue > 0f && Flat(new Vector3(o.WaveX, 0f, o.WaveZ), e.At) < 1300f)).OrderBy(e => Flat(e.At, p)).FirstOrDefault(); if (h == null) return false; float d = Flat(h.At, p);
         int nearer = 0; foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var f in o.Forces) if (f != tf && f.Front && f.Units.Count > 0) { var q = PosOf(f.Units[0]); if (q != Vector3.zero && Flat(q, h.At) < d) nearer++; } if (nearer >= 3) return false;
         int id = tf.Units[0]; if (now - huntAt.GetValueOrDefault(id, -99f) < 9f) return true; huntAt[id] = now; tf.OrderedAt = now; if (d < 650f) return true;
         var back = b.Spawn - h.At; back.y = 0f; var mix = ((p - h.At).normalized * 2f + back.normalized); mix.y = 0f; var want = h.At + mix.normalized * 600f; want.y = p.y; if (FindCover(want, 80f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3) want = s;
@@ -78,14 +79,16 @@ internal static partial class Commander
     {
         if (tf.Units.Any(u => !b.Infantry.Contains(u))) return; var far = tf.Units.Where(u => !Aboard(u) && Flat(PosOf(u), want) > 700f).ToList(); if (far.Count == 0) return;
         if (!b.HomeT.TryGetValue(far[0], out int car) || !b.Units.TryGetValue(car, out var r) || r is not (Role.Transport or Role.Ifv) || aboard.ContainsValue(car) || b.Retreating.ContainsKey(car) || b.Pickup.Values.Any(v => v.t == car) || b.Watch.Values.Any(w => w.Car == car) || Flat(PosOf(car), PosOf(far[0])) > 900f) return;
-        foreach (var f in b.Forces) f.Units.Remove(car); b.Group.Wave.Remove(car); tf.Units.Add(car); S(b, "aa_ride_called");
+        foreach (var f in b.Forces) f.Units.Remove(car); Leave(b, car); tf.Units.Add(car); S(b, "aa_ride_called");
     }
     static void FrontAa(EcsEventBus bus, Bot b, TaskForce tf, Vector3 front, float now)
     {
-        tf.Units.RemoveAll(u => !b.Units.ContainsKey(u)); if (tf.Units.Count == 0) return; var g = b.Group;
+        tf.Units.RemoveAll(u => !b.Units.ContainsKey(u)); if (tf.Units.Count == 0) return;
         // SLAMRAAM: its radar works only when it stands (match g18: bought as front AA it never left the spawn, the radar keeper stopped each drive). It parks like the other standing radars
         if (tf.Units.Any(b.StaticRadar.Contains)) { tf.Front = false; tf.FrontSlot = true; tf.Home = false; tf.OrderedAt = -99f; tf.Side = 0; S(b, "front_aa_static"); return; }
-        FreeRides(b, tf, now); if (tf.Units.Count == 0) return; var c = g.WaveValue > 0f ? new Vector3(g.WaveX, front.y, g.WaveZ) : g.MusterX != 0f ? new Vector3(g.MusterX, front.y, g.MusterZ) : front;
+        FreeRides(b, tf, now); if (tf.Units.Count == 0) return;
+        // the AA is shared out over the groups, the strongest first
+        var gs = b.Army.Groups().Where(g => g.Value > 0f).OrderByDescending(g => g.Value).ToList(); var g = gs.Count == 0 ? b.Group : gs[Math.Max(0, b.Forces.Where(f => f.Front && f.Units.Count > 0).ToList().IndexOf(tf)) % gs.Count]; var c = g.WaveValue > 0f ? new Vector3(g.WaveX, front.y, g.WaveZ) : g.MusterX != 0f ? new Vector3(g.MusterX, front.y, g.MusterZ) : front;
         if (HuntHelo(bus, b, tf, now)) return; bool manpads = tf.Units.Any(b.Infantry.Contains); int no = b.Forces.Where(f => f.Front && f.Units.Count > 0 && f.Units.Any(b.Infantry.Contains) == manpads).ToList().IndexOf(tf);
         if (tf.Side == 0) tf.Side = manpads ? (no % 3 == 0 ? 30 : no % 3 == 1 ? 260 : -260) : rng.Next(60, 160) * (rng.Next(2) == 0 ? 1 : -1); var dir = b.Spawn - c; dir.y = 0f; float len = dir.magnitude; dir = dir.normalized; var want = c + dir * Math.Min(manpads ? 120f : 250f, len * 0.5f) + new Vector3(-dir.z, 0f, dir.x) * tf.Side;
         if (tf.OrderedAt > 0f && (now - tf.OrderedAt < 12f || Flat(tf.Aim, want) < 200f)) return; tf.Aim = want; tf.OrderedAt = now; tf.Home = true; CallRide(b, tf, want);
@@ -107,7 +110,7 @@ internal static partial class Commander
         foreach (var u in b.AaHelis.ToList())
         {
             if (!b.Units.ContainsKey(u)) { b.AaHelis.Remove(u); aaFlight.Remove(u); continue; } foreach (var f in b.Forces) f.Units.Remove(u); if (b.Retreating.ContainsKey(u)) { aaFlight.Remove(u); continue; }
-            var p = PosOf(u); if (p == Vector3.zero) continue; var g = b.Group; var c = g.WaveValue > 0f ? new Vector3(g.WaveX, front.y, g.WaveZ) : g.MusterX != 0f ? new Vector3(g.MusterX, front.y, g.MusterZ) : front; var back = b.Spawn - c; back.y = 0f; back = back.normalized;
+            var p = PosOf(u); if (p == Vector3.zero) continue; var g = Lead(b); var c = g.WaveValue > 0f ? new Vector3(g.WaveX, front.y, g.WaveZ) : g.MusterX != 0f ? new Vector3(g.MusterX, front.y, g.MusterZ) : front; var back = b.Spawn - c; back.y = 0f; back = back.normalized;
             var es = Known2(b).Where(e => now - e.T < 40f).ToList(); var prey = Helos(b).Where(e => Flat(e.At, c) < 1800f).OrderBy(e => Flat(e.At, p)).FirstOrDefault();
             var want = prey != null ? prey.At + (p - prey.At).normalized * Math.Min(800f, Flat(p, prey.At)) : c + back * 200f + new Vector3(-back.z, 0f, back.x) * (u % 2 == 0 ? 120f : -120f); want.y = front.y;
             for (int k = 0; k < 14 && es.Any(e => Flat(e.At, want) < (e.Role == AiUnit.SRSAM ? 900f : 700f)); k++) want += back * 150f;
@@ -136,7 +139,7 @@ internal static partial class Commander
             Vector3 to = Vector3.zero; float best = 1800f; int id = 0;
             foreach (var z in zones) if (z != null && z.Data != null && (z.CapturedBy == null || z.CapturedBy.UID != b.TeamUid) && Flat(z.transform.position, p) < best) { best = Flat(z.transform.position, p); to = z.transform.position; id = z.Data.UID; }
             foreach (var e in es) { var q = new Vector3(e.X, p.y, e.Z); if (Flat(q, p) < Math.Min(best, 1500f)) { best = Flat(q, p); to = q; id = 900; } }
-            if (id == 0) continue; float there = AiOps.EnemyAt(es, to.x, to.z, 500f), mine = b.Garrison.Keys.Where(q => Flat(PosOf(q), p) < 400f).Sum(q => b.Value.GetValueOrDefault(q)) + (Flat(new Vector3(b.Group.WaveX, p.y, b.Group.WaveZ), to) < 900f ? b.Group.WaveValue : 0f);
+            if (id == 0) continue; float there = AiOps.EnemyAt(es, to.x, to.z, 500f), mine = b.Garrison.Keys.Where(q => Flat(PosOf(q), p) < 400f).Sum(q => b.Value.GetValueOrDefault(q)) + b.Army.Groups().Where(g => Flat(new Vector3(g.WaveX, p.y, g.WaveZ), to) < 900f).Sum(g => g.WaveValue);
             float stop = there > 1.2f * mine ? 450f : id == 900 ? 250f : 0f; if (best <= stop + 60f) continue; var goal = to + (p - to).normalized * stop;
             // beside the others, not on the same spot (match g7: 28 apart)
             var way = (p - to).normalized; goal += new Vector3(-way.z, 0f, way.x) * ((u % 2 == 0 ? 1 : -1) * (40f + u % 5 * 45f));

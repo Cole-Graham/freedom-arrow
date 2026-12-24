@@ -1,6 +1,5 @@
-// FA Commander: the LLM general and officer in a real match (Osama 22 Dec 2026). The brain: AiGeneral.cs. Only on a "vs AI ChatGPT" map (dev builds; the side
-// without players) or in an offline test match (flag file UserData/FACommander-offline-test.flag, no network) whose flag file names the side: "llm=Alpha", with "officer" when the
-// second model plays too. When the server does not answer, the groups decide for themselves.
+// FA Commander: the LLM general in a real match (Osama 22 Dec 2026). The brain: AiGeneral.cs. Only on a "vs AI ChatGPT" map (dev builds; the side
+// without players) or in an offline test match (flag file UserData/FACommander-offline-test.flag, no network) whose flag file names the side: "llm=Alpha". When the server does not answer, the groups decide for themselves.
 // Online it asks our matchmaking server (hub Program.cs /ai/general -> tools/ai-general/bridge.py --public); an offline test asks the bridge through an SSH tunnel on this
 // PC's port 8977. No key and no model is in the mod.
 using System;
@@ -31,11 +30,11 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    static AiGeneral llm; static string llmSide = "", llmMatch = ""; static float llmAt; static int llmErrors; static HttpClient llmHttp; static bool llmOfficer;
+    static AiGeneral llm; static string llmSide = "", llmMatch = ""; static float llmAt; static int llmErrors; static HttpClient llmHttp;
     // flag: the offline test's flag file; gptSide: the side ChatGPT plays on a "vs AI ChatGPT" map, "" on every other map
     static void GeneralReset(string flag, string gptSide)
     {
-        llm = null; readyDone = false; autoReady = (flag ?? "").Contains("ready"); llmErrors = 0; llmAt = 0f; var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = gptSide != "" ? gptSide : offlineTest && m.Success ? m.Groups[1].Value : ""; llmOfficer = (flag ?? "").Contains("officer");
+        llm = null; readyDone = false; autoReady = (flag ?? "").Contains("ready"); llmErrors = 0; llmAt = 0f; var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = gptSide != "" ? gptSide : offlineTest && m.Success ? m.Groups[1].Value : "";
         if (llmSide == "") return; llmMatch = "game-" + (offlineTest ? DateTime.Now.ToString("yyyyMMdd-HHmmss") : Guid.NewGuid().ToString()); llmHttp ??= new HttpClient { Timeout = TimeSpan.FromSeconds(130) };
         var http = llmHttp; string match = llmMatch;
         string root = offlineTest ? "http://127.0.0.1:8977" : (RankedMenu.TestHub ? RankedMenu.TestHubRoot : "https://freedomarrow.app/hubs") + "/ai";   // Osama 23 Dec 2026: any host; the key stays on the server
@@ -43,8 +42,8 @@ internal static partial class Commander
         {
             var a = await http.PostAsync($"{root}/{level}/{match}", new StringContent(state)).ConfigureAwait(false); string t = await a.Content.ReadAsStringAsync().ConfigureAwait(false);
             return a.IsSuccessStatusCode ? t : throw new Exception(t);
-        }, s => MelonLoader.MelonLogger.Msg("FA_GENERAL " + s), llmOfficer) { Income = gptSide != "" ? VsAiLobby.GptIncome : 1f };
-        MelonLoader.MelonLogger.Msg($"FA_GENERAL on for {llmSide} ({(gptSide != "" ? "vs AI ChatGPT map" : "offline test")}), {(llmOfficer ? "general and officer" : "general only")}, match {llmMatch}");
+        }, s => MelonLoader.MelonLogger.Msg("FA_GENERAL " + s)) { Income = gptSide != "" ? VsAiLobby.GptIncome : 1f };
+        MelonLoader.MelonLogger.Msg($"FA_GENERAL on for {llmSide} ({(gptSide != "" ? "vs AI ChatGPT map" : "offline test")}), up to four groups per bot, match {llmMatch}");
     }
     // Ready check (Osama 22 Dec 2026: "just add a ready check to skip deployment phase"): in a watched test match (flag file with "ready") the deployment
     // ends as soon as the general has sent its opening orders, as the online READY button does it (DeployReady.cs: the session's pause is released; the script's
@@ -56,6 +55,7 @@ internal static partial class Commander
         if (!readyDone) { readyDone = true; Log("ready check: the general has its opening plan, deployment ends now"); }
         FreedomArrow.Conquest.Prototype.SkipSetup(); session.IsPaused = false;   // every second until the battle runs
     }
+    static string KindName(Seen e) => e.Role switch { AiUnit.Tank => "tank", AiUnit.IFV => "IFV", AiUnit.APC or AiUnit.LSV or AiUnit.CargoTruck => "transport", AiUnit.LRSAM => "long-range SAM", AiUnit.SRSAM or AiUnit.AAInf => "AA", AiUnit.ATGMInf => "anti-tank team", AiUnit.MLRS or AiUnit.Mortar or AiUnit.Artillery => "artillery", _ => e.Type == 2 ? "infantry" : e.Type == 8 ? "helicopter" : "vehicle" };
     // age below 0: the deployment pause
     static void General(EcsEventBus bus, float now, float age)
     {
@@ -66,13 +66,14 @@ internal static partial class Commander
             var names = zones.Where(z => z != null && z.Data != null).ToDictionary(z => z.Data.UID, z => z.Data.HUDText ?? z.Data.UID.ToString());
             var l = team.Select(b =>
             {
-                float v = 0f, x = 0f, z = 0f; foreach (var u in b.Units.Keys) if (b.LastPos.TryGetValue(u, out var p)) { float w = Math.Max(1f, b.Value.GetValueOrDefault(u)); v += w; x += p.x * w; z += p.z * w; }
-                return new GeneralGroup { G = b.Group, X = v > 0f ? x / v : b.Spawn.x, Z = v > 0f ? z / v : b.Spawn.z, Money = bus.Gameplay.GetMoney.Invoke(b.Uid), Buy = b.Plan,
-                    Army = string.Join(", ", b.Units.GroupBy(k => k.Value).Select(g => $"{g.Key} {g.Sum(k => b.Value.GetValueOrDefault(k.Key)):0}")),
-                    Deck = string.Join("; ", b.Cards.GroupBy(c => c.R).Select(g => $"{g.Key}: {string.Join(", ", g.Select(c => c.U.Name).Distinct().Take(5))}")) };
+                var g = new GeneralBot { Bot = b.Uid, Army = b.Army, Money = bus.Gameplay.GetMoney.Invoke(b.Uid), Buy = b.Plan, Deck = string.Join("; ", b.Cards.Where(c => c.R is not (Role.Supply or Role.Other)).GroupBy(c => c.R).Select(g => $"{g.Key}: {string.Join(", ", g.GroupBy(c => c.U.Name.Trim()).Select(c => $"{c.Key} {c.Min(x => x.Cost)}").Take(8))}")) };
+                var ground = b.Forces.Where(f => !f.Support && f.Kind is not (Role.Heli or Role.Air or Role.AirAssault)).SelectMany(f => f.Units).ToHashSet();
+                foreach (var (u, r) in b.Units) { if (r is Role.Transport or Role.Supply or Role.Other) continue; var p = b.LastPos.GetValueOrDefault(Aboard(u) && aboard.TryGetValue(u, out int c) && c != 0 ? c : u, b.Spawn); g.Units.Add(new GeneralUnit { Group = b.Army.Of(u), Kind = r, X = p.x, Z = p.z, Value = b.Value.GetValueOrDefault(u), Fights = ground.Contains(u) }); }
+                return g;
             }).ToList();
+            llm.Spawn = (a.Spawn.x, a.Spawn.z); llm.EnemySpawn = (a.EnemySpawn.x, a.EnemySpawn.z);
             float lost = -1f, killed = -1f; if (FaTally.Active) { lost = killed = 0f; foreach (var (side, v) in FaTally.TeamLosses()) if (side.ToString() == llmSide) lost += v; else killed += v; }
-            llm.Tick(age, l, oz, id => names.GetValueOrDefault(id, "?"), Known(a, now), lost, killed, now);
+            llm.Tick(age, l, oz, id => names.GetValueOrDefault(id, "?"), Known2(a).Select(e => new OpsEnemy { X = e.At.x, Z = e.At.z, Value = e.Cost, Age = now - e.T, Kind = KindName(e) }).ToList(), lost, killed, now);
         }
         catch (Exception e) { llmErrors++; Err("general", e); }
     }
