@@ -97,9 +97,9 @@ internal static class BotPlaneGuns
                 botPlane[key] = bot;
             }
             if (!bot) return true;
-            // the LLM's team: never (Osama 23 Dec 2026: "diving for helos using planes is never a good idea")
+            // the LLM's team: never (Osama 23 Dec 2026: "diving for helos using planes is never a good idea") after the opening
             if (!plusPlane.TryGetValue(key, out bool plus)) plusPlane[key] = plus = Commander.PlusBot(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(planeEntity).Owner?.TryCast<Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo>()?.UID ?? -1);
-            if (plus) { heliSkipped++; return false; }
+            if (plus && !Commander.Opener) { heliSkipped++; return false; }   // in the opening by the missile rule below
             float now = UnityEngine.Time.unscaledTime;
             if (now >= heliTotalsAt) { heliTotalsAt = now + 120f; if (heliSkipped > 0) MelonLogger.Msg($"FA_BOT_PLANE_GUNS totals: helicopter attack frames of bot planes skipped (no anti-helicopter missile aboard) {heliSkipped}"); }
             if (heliAttack.TryGetValue(key, out var a) && a.target == tkey && now < a.until) { if (!a.allow) heliSkipped++; return a.allow; }

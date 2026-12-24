@@ -53,12 +53,13 @@ internal sealed class AiBuy
     internal AiBuy(List<AiCard> cards, System.Random rng) { this.cards = cards; this.rng = rng; }
 
     static bool Armoured(In i) => i.Enemies > 0 && i.ArmourGroups * 2 >= i.Enemies;
+    bool fighterBought;   // the one of the opening
     bool SeadOk(In i) => i.Age >= SeadCapTime || EarlySeads == 0;
     internal bool Allowed(AiCard c, In i)
     {
         if (c.PlusOnly && !Plus) return false;
         if (c.R == AiRole.Air && NoAir && !(c.Sead && coverFor != null)) return false;
-        if (c.R == AiRole.Air && i.Age < NoPlanesYet) return false;   // the opening points go to the ground (each bot had a 260-280 point SEAD plane at 0:33)
+        if (c.R == AiRole.Air && i.Age < NoPlanesYet && !(Plus && c.Asf && !fighterBought)) return false;   // the opening points go to the ground (each bot had a 260-280 point SEAD plane at 0:33)
         if (i.NoPlanes && c.R == AiRole.Air && !(c.Sead && coverFor != null)) return false;   // tracked match 6: 5,440 points of planes lost one after another to the same SAMs for 2,600 killed
         if (c.R == AiRole.Arty && i.Age < NoArtillery && !(c.Mortar && EarlyMortars == 0)) return false;
         if (c.Strike && (i.Age < NoBombers || i.Enemies == 0)) return false;
@@ -150,6 +151,12 @@ internal sealed class AiBuy
         {
             var o = cards.Where(c => c.Scout && Can(c)).ToList(); if (i.Scouts == 1 && o.Any(c => c.U.Type == 8)) o = o.Where(c => c.U.Type == 8).ToList(); else if (o.Any(c => c.U.Vehicle)) o = o.Where(c => c.U.Vehicle).ToList();   // a vehicle and, when the deck has one, a helicopter
             if (o.Count > 0) { int cheap = o.Min(c => c.Cost); var s = Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "scout in front"); s.Scout = true; s.Extra.Clear(); s.Ride = null; s.Cost = s.Card.Cost; return s; }
+        }
+        // one fighter for each bot at the start (Osama 23 Dec 2026: "at the start of the game, each AI should buy 1 ASF At least to clear the skies", "1 per player"); it flies one sweep to the front (CommanderPlanes.cs). For the
+        // general's bots this goes before Lateralus's "no planes in the first 2 minutes"
+        if (Plus && !fighterBought && i.Age < 60f)
+        {
+            var o = cards.Where(c => c.Asf && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "fighter to clear the skies"); }
         }
         // Against a mass of enemies (Osama 23 Dec 2026: "the AI never buys bombers, big artillery or helos to counter blobs of units or high priority targets"; in five matches 0 bombers and 4 big guns, with 600 or more
         // points of enemies at one zone most of the time: the general's list always came first). Lateralus's rules hold: no big gun for 5 min, no bomber for 3, never without SEAD cover
@@ -264,7 +271,7 @@ internal sealed class AiBuy
         if (next == null || Need(next) > i.Money) return null;
         var b = next; next = null; var c = b.Card; if (b.Req != null) { b.Req.Count -= b.Got; Answers.Add((i.Age, $"{b.Got} {c.U.Name}{(b.Ride != null ? " in " + b.Ride.Name : "")} bought for {"ABCD"[b.For]}")); if (b.Req.Count <= 0) Requests.Remove(b.Req); }
         if (i.Age < NoArtillery && c.R == AiRole.Arty) EarlyMortars++;
-        if (i.Age < SeadCapTime && c.Sead) EarlySeads++;
+        if (i.Age < SeadCapTime && c.Sead) EarlySeads++; if (c.Asf) fighterBought = true;
         if (c.LrSam) LrBought++; if (b.Scout) lastScout = i.Age; if (b.FrontAa) lastFront = i.Age; if (c.AaHeli) lastAaHeli = i.Age; if (c.R == AiRole.Arty && !c.Mortar) lastGun = i.Age; if (c.R == AiRole.Heli && !c.AaHeli && !b.Scout) lastGunship = i.Age;
         if (c.R == AiRole.Supply) { lastSupply = i.Age; if (i.Age < SupplyCapTime) EarlySupplyKg += b.SupplyKg; }
         if (c.Sead) { coverFor = null; lastSead = i.Age; } else if (c.Strike && c.R == AiRole.Air) { lastStrike = i.Age; coverFor = i.Seads > 0 ? null : c; }

@@ -18,7 +18,7 @@ def twin_name(name):
     base,ver=name.rsplit(' ',1);return f'{base} vs AI {ver}'
 # "vs AI ChatGPT" twins (Osama 23 Dec 2026, thread 1567745029781454889: "make a new dev version that has some 2v2 vs Chatgpt? and give chatgpt 2x
 # income", then "lets make them 3v3"): a second twin of every 3v3 map. The runtime knows them by name (VsAiLobby.IsGpt): ChatGPT leads the side
-# without players, that side has 1.5 x income (2 x until dev.4). Dev builds only: written with --gpt, which package.py gives for dev versions.
+# without players, that side has 1.5 x starting points and income (2 x income until dev.4). Dev builds only: written with --gpt, which package.py gives for dev versions.
 def gpt_name(name):
     base,ver=name.rsplit(' ',1);return f'{base} vs AI ChatGPT {ver}'
 def gpt_maps():return [m for m in MAPS if m.__name__.endswith('_3v3')]
@@ -35,7 +35,7 @@ def twins(out,gpt=False):
             if o.get('_type')==13 and o.get('ownTeam',{}).get('id') in fight:o['isBot']=True;n+=1
         assert n>=2,(m.NAME,n)
         assert all(not s.get('bot') for t in meta['teams'] for s in t['slots']),(m.NAME,'twin lobby slots must stay open for humans')
-        name=twin;desc=('ChatGPT leads the enemy team, which has 1.5 x income. ' if name!=twin_name(m.NAME) else '')+head.get('desc','')
+        name=twin;desc=('ChatGPT leads the enemy team, which has 1.5 x starting points and income. ' if name!=twin_name(m.NAME) else '')+head.get('desc','')
         C.stamp(head,meta,name,str(uuid.uuid5(uuid.NAMESPACE_URL,name)),desc,meta.get('author','Freedom Arrow'),2,meta.get('public',True))
         C.write(out,name,head,objects,nodes,meta)
         print(f'{name}: {n} bot-capable player slots')

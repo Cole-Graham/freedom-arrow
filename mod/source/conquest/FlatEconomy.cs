@@ -177,7 +177,7 @@ public sealed partial class Prototype
                 uneven[side] = Roster(__instance._netRoomService, side, out int own, out int enemy, out _, out _) && enemy > own ? (float)enemy / own : 1f;
                 anyUneven |= uneven[side] > 1.001f;
             }
-            ApplyUnevenStart(__instance._session, "economy update");   // UnevenStart.cs: starting points, once per player
+            ApplyGptStart(__instance._session, "economy update"); ApplyUnevenStart(__instance._session, "economy update");   // UnevenStart.cs: starting points, once per player
             if (anyUneven && unevenSaid++ < 3) Log("economy_uneven_teams", new { alpha = uneven[Il2CppNetworkCommon.Enums.TeamSide.Alpha], bravo = uneven[Il2CppNetworkCommon.Enums.TeamSide.Bravo], flatPerMinute = config.FixedIncomePerMinute });
             // "vs AI ChatGPT" maps (Osama 23 Dec 2026: "we should give it 1.5x income"): the side without players; same rule on every PC
             var gpt = FreedomArrow.VsAiLobby.GptSide(__instance._session, Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? "");

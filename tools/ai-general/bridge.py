@@ -72,10 +72,10 @@ decides. hold = take or keep the zone carefully (a guard, or a group that is wea
 repeated. Take ground: the team that decides where the fight happens wins. A group with quiet_seconds over 20 needs a new zone. After the opening some group should always be pushing, with measure:
 only where we are stronger than what is known plus what may stand unseen behind it. A group that has just lost much holds and refills first.
 
-THE OPENING is your most important answer: phase "deployment", before the battle. Each bot has its "money" (1,500) and then about 200 to 300 a minute. You write the whole opening purchase of every bot, in the order it is
+THE OPENING is your most important answer: phase "deployment", before the battle. Each bot has its "money" (1,500, or 2,250 against players) and then about 200 to 300 a minute. You write the whole opening purchase of every bot, in the order it is
 to be bought (one purchase about every 3 seconds, so the first ones are at the front first), and the groups with their zones, so each unit drives straight to its group's zone from the start.
-- First each bot buys by itself a long-range SAM, a helicopter with air-to-air missiles, a recon vehicle and a recon helicopter, as far as its deck has them ("bought first by itself" in the deck text has the prices).
-  Plan the rest of the 1,500 completely, and one or two units more for the money that comes in: up to 12 "buy" lines a bot.
+- First each bot buys by itself a long-range SAM, a helicopter with air-to-air missiles, a recon vehicle, a recon helicopter and one fighter, as far as its deck has them ("bought first by itself" in the deck text has the prices).
+  Plan the rest of that money completely, and one or two units more for the money that comes in: up to 16 "buy" lines a bot.
 - The race for the middle zones decides the opening: squads in fast rides first (wheels are faster than tracks, helicopters fastest), tanks right behind them. Count the price of the ride and of every squad.
 - Tanks: at least two real ones (100 points or more) for each bot, among the first six lines; about a quarter of the points of the army should be tanks all through the battle.
 - Each bot needs an army that can fight: tanks, IFVs, infantry, anti-tank teams, one short-range AA. Bots may differ: one heavy for the strongest zone, one fast.
