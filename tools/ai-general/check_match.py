@@ -2,7 +2,7 @@
 """Feature check of a tracked match of the LLM's team (Osama 24 Dec 2026: "why are we regressing and just forgetting certain features?").
 Reads Latest.log and ai-track.jsonl of a run and prints one line per behaviour he asked for: OK, LOST or "not seen", with the number and the limit.
 usage: check_match.py RUN_DIR [UNITS_TABLE]     exit code 1 when something is LOST"""
-import collections, json, math, re, statistics, sys
+import collections, json, math, os, re, statistics, sys
 
 run = sys.argv[1].rstrip('/')
 units = {u['Id']: u for u in json.load(open(sys.argv[2] if len(sys.argv) > 2 else '/home/sam/tars/work/ba-dev/replicas/codex/work/ai-sim-1222/tables/Units.json'))}
@@ -59,6 +59,16 @@ for r in rows:
         if was and math.dist(was, x[4:6]) < 8: still += 1; open_ += x[8] not in (9, 2, 3)
 say('standing squads out of cover', 100 * open_ / still if still else None, lambda v: v <= 10, '10 % or less', ' %')
 
+# squads that fired at least once, from the shot log (it is a sample, so only the two sides against each other count)
+if os.path.exists(run + '/shots.jsonl'):
+    fired = collections.defaultdict(set)
+    for line in open(run + '/shots.jsonl', errors='replace'):
+        try: r = json.loads(line)
+        except ValueError: continue
+        s = r.get('kind') == 'shot' and r['data'].get('shooter') or {}
+        if s.get('infantry') and s.get('unitType') == 2: fired[s['team'] == side].add(s['identity'])
+    if len(fired[False]) >= 5: say('squads that fired, against the other side', 100 * len(fired[True]) / len(fired[False]), lambda v: v >= 90, f'90 % or more; {len(fired[True])} and {len(fired[False])} squads', ' %')
+
 kinds = {}
 for r in rows:
     if r['side'] == side:
@@ -67,7 +77,7 @@ for r in rows:
 if len(kinds) >= 12: say('share of the most common squad', 100 * collections.Counter(kinds.values()).most_common(1)[0][1] / len(kinds), lambda v: v <= 25, f'25 % or less, {len(set(kinds.values()))} kinds', ' %')
 if stats: say('order pings on the map', stats['order_ping'], lambda v: v >= 4, '4 or more')
 
-# squads on foot that stood for a minute with no enemy within 450 (missile teams on their post do not count)
+# squads on foot that stood for a minute with no enemy within 300, the range of a rifle squad (missile teams on their post do not count)
 idle = foot_time = 0
 where = {}
 for r in rows:
@@ -76,7 +86,7 @@ for r in rows:
     for x in r['units']:
         if not squad(x) or x[8] == -1: where.pop(x[0], None); continue
         if x[0] not in where or math.dist(where[x[0]][0], x[4:6]) > 40: where[x[0]] = (x[4:6], r['t'])
-        foot_time += 1; idle += r['t'] - where[x[0]][1] >= 60 and x[7] != 'Watch' and all(math.dist(f, x[4:6]) > 450 for f in foes)
+        foot_time += 1; idle += r['t'] - where[x[0]][1] >= 60 and x[7] != 'Watch' and all(math.dist(f, x[4:6]) > 300 for f in foes)
 say('squads idle in the back', 100 * idle / foot_time if foot_time else None, lambda v: v <= 15, '15 % of the time or less', ' %')
 
 # rides behind the building of a team that was given one

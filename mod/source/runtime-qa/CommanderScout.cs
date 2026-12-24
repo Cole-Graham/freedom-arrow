@@ -131,9 +131,10 @@ internal static partial class Commander
     }
 
     // No squad idles (Osama 24 Dec 2026: "the infantry are stagnant, the ones that aren't at the front lines just sit in the back, they should be pushing up and filling out the front line or pushing the enemy"). Until then only a squad
-    // left behind by its group pushed on, after 2 to 3 minutes. Now every rifle and launcher squad on foot that has stood for 30 s without a known enemy within 450: towards the nearest enemy or zone that is not ours, up to 1,400 away,
-    // from cover to cover. Where the enemy is stronger it stops 330 short and fires from there. One squad stays in a zone of ours, two while an enemy is within 1,200 of it; missile teams keep their high places (Watch)
+    // left behind by its group pushed on, after 2 to 3 minutes. Now every rifle and launcher squad on foot that has stood for 15 s with no known enemy in its own range: towards the nearest enemy or zone that is not ours, up to 1,400
+    // away, from cover to cover. Where the enemy is stronger it stops at 80 % of its range and fires from there. Rifles reach 250, machine guns 300 to 400 (table values): a squad that stops 330 or 450 short, as until now, never fires. One squad stays in a zone of ours, two while an enemy is within 1,200 of it; missile teams keep their high places (Watch)
     static readonly Dictionary<int, (Vector3 at, float since)> idleAt = new();
+    static float Reach(int u) { int id = unitIdOf.GetValueOrDefault(u); float r = AiFacts.SoftRange(id); if (r <= 0f) r = AiFacts.AtRange(id); return r <= 0f ? 250f : Mathf.Clamp(r, 200f, 450f); }
     static void PushUp(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, float now)
     {
         var es = Known(b, now).Where(e => e.Age < 60f).ToList(); foreach (var u in idleAt.Keys.Where(u => b.Infantry.Contains(u) && Aboard(u)).ToList()) idleAt.Remove(u);
@@ -141,7 +142,7 @@ internal static partial class Commander
         {
             if (Aboard(u) || !b.Units.TryGetValue(u, out var role) || role is not (Role.Inf or Role.AT)) continue; var p = PosOf(u); if (p == Vector3.zero) continue;
             if (!idleAt.TryGetValue(u, out var idle) || Flat(idle.at, p) > 40f) { idleAt[u] = (p, now); continue; }
-            if (now - idle.since < 30f || b.Garrison.TryGetValue(u, out float told) && now - told < 30f || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u) || b.Watch.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Raid?.Men.Contains(u) == true || (onWay.TryGetValue(u, out var way0) && now < way0.until) || AiOps.EnemyAt(es, p.x, p.z, 450f) > 0f) continue;
+            float reach = Reach(u); if (now - idle.since < 15f || b.Garrison.TryGetValue(u, out float told) && now - told < 15f || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u) || b.Watch.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Raid?.Men.Contains(u) == true || (onWay.TryGetValue(u, out var way0) && now < way0.until) || AiOps.EnemyAt(es, p.x, p.z, 0.95f * reach) > 0f) continue;
             // one squad stays in each zone of ours
             var home = zones.FirstOrDefault(z => z != null && z.Data != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && Flat(z.transform.position, p) < 300f);
             if (home != null && !bots.Any(o => o.TeamUid == b.TeamUid && o.Infantry.Any(q => q != u && !Aboard(q) && Flat(PosOf(q), home.transform.position) < 300f))) continue;
@@ -150,7 +151,7 @@ internal static partial class Commander
             foreach (var z in zones) if (z != null && z.Data != null && (z.CapturedBy == null || z.CapturedBy.UID != b.TeamUid) && Flat(z.transform.position, p) < best) { best = Flat(z.transform.position, p); to = z.transform.position; id = z.Data.UID; }
             foreach (var e in es) { var q = new Vector3(e.X, p.y, e.Z); if (Flat(q, p) < best) { best = Flat(q, p); to = q; id = 900; } }
             if (id == 0) continue; float there = AiOps.EnemyAt(es, to.x, to.z, 500f), mine = b.Garrison.Keys.Where(q => Flat(PosOf(q), p) < 400f).Sum(q => b.Value.GetValueOrDefault(q)) + b.Army.Groups().Where(g => Flat(new Vector3(g.WaveX, p.y, g.WaveZ), to) < 900f).Sum(g => g.WaveValue);
-            float stop = there > 1.2f * mine ? 330f : id == 900 ? 200f : 0f; if (best <= stop + 60f) continue; var goal = to + (p - to).normalized * stop;
+            float stop = there > 1.2f * mine ? 0.8f * reach : id == 900 ? 0.55f * reach : 0f; if (best <= stop + 60f) continue; var goal = to + (p - to).normalized * stop;
             // beside the others, not on the same spot (match g7: 28 apart)
             var way = (p - to).normalized; goal += new Vector3(-way.z, 0f, way.x) * ((u % 2 == 0 ? 1 : -1) * (40f + u % 5 * 45f));
             b.Garrison[u] = now; b.Cover.Remove(u); foreach (var g in b.Army.G) g.Wave.Remove(u); idleAt[u] = (p, now); CoverRoute(bus, b, u, -700 - id, goal, now); Note(b, u, "PushUp"); S(b, "push_up");
