@@ -24,7 +24,7 @@ internal sealed class AiBuy
     // what the bot has and knows now. Age: seconds of battle (deployment not counted). Value: points alive per role. Enemies: enemy ground groups it knows.
     internal struct In
     {
-        public float Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, FrontAas, AaHelis, BigTarget, Strikes, Seads, Covers, Helis, CoverHelis, Fighting, Rear, Enemies, ArmourGroups; public bool EnemyArtillery, NoPlanes;   // NoPlanes: the bot lost planes a short while ago
+        public float Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, FrontAas, AaHelis, BigTarget, TeamStrikes, TeamGuns, TeamGunships, BigGuns, Gunships, Strikes, Seads, Covers, Helis, CoverHelis, Fighting, Rear, Enemies, ArmourGroups; public bool EnemyArtillery, NoPlanes;   // NoPlanes: the bot lost planes a short while ago
     }
     internal sealed class Buy { public AiCard Card; public AiUnit Ride; public int RidePrice; public (int mod, int opt) RideItem; public bool RideArmed; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; public int For, Got = 1; public Request Req; }   // Got: how many of the request it brings
     // what the general asked for (Osama 23 Dec 2026: "he can request units to buy given the situation"). For: the group of the bot it joins. After the long-range SAM, the AA helicopter and the scouts; the
@@ -39,7 +39,7 @@ internal sealed class AiBuy
     internal bool Plus;   // the LLM's team (BattleGroup.Plus)
 
     readonly List<AiCard> cards; readonly System.Random rng;
-    Buy next; float nextSince, lastScout = -999f, lastFront = -999f, lastAaHeli = -999f, lastSupply = -999f, lastStrike = -999f, lastSead = -999f; AiCard coverFor;
+    Buy next; float nextSince, lastScout = -999f, lastFront = -999f, lastAaHeli = -999f, lastSupply = -999f, lastStrike = -999f, lastSead = -999f, lastGun = -999f, lastGunship = -999f; AiCard coverFor;
     public int EarlyMortars, EarlySeads, LrBought; public float EarlySupplyKg;
     public Buy Next => next;
     // the LLM general's wishes (AiGeneral.cs): a factor on a role's share of the mix. Lateralus's buying rules (Allowed, the long-range SAM, supply and early
@@ -146,10 +146,25 @@ internal sealed class AiBuy
             var o = cards.Where(c => c.AaHeli && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "helicopter with air-to-air missiles"); }
         }
         // Osama 22 Dec 2026, watching the bots: recon vehicle or helicopter first, to lead the columns; a new one two minutes after the last purchase when it is lost
-        if (Plus && i.Scouts < (i.Age < 60f ? 2 : 1) && i.Age - lastScout > (i.Age < 60f ? 2f : 120f))
+        if (Plus && i.Scouts < 2 && i.Age - lastScout > (i.Age < 60f ? 2f : 75f))
         {
             var o = cards.Where(c => c.Scout && Can(c)).ToList(); if (i.Scouts == 1 && o.Any(c => c.U.Type == 8)) o = o.Where(c => c.U.Type == 8).ToList(); else if (o.Any(c => c.U.Vehicle)) o = o.Where(c => c.U.Vehicle).ToList();   // a vehicle and, when the deck has one, a helicopter
             if (o.Count > 0) { int cheap = o.Min(c => c.Cost); var s = Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "scout in front"); s.Scout = true; s.Extra.Clear(); s.Ride = null; s.Cost = s.Card.Cost; return s; }
+        }
+        // Against a mass of enemies (Osama 23 Dec 2026: "the AI never buys bombers, big artillery or helos to counter blobs of units or high priority targets"; in five matches 0 bombers and 4 big guns, with 600 or more
+        // points of enemies at one zone most of the time: the general's list always came first). Lateralus's rules hold: no big gun for 5 min, no bomber for 3, never without SEAD cover
+        if (Plus && i.BigTarget >= 300 && i.Age >= NoArtillery && i.BigGuns < (i.BigTarget >= 800 && i.Age >= 600f ? 2 : 1) && i.TeamGuns < 4 && i.Age - lastGun > 90f)
+        {
+            var o = cards.Where(c => c.R == AiRole.Arty && !c.Mortar && Can(c) && AiFacts.GroundRange(c.UnitId) >= 900f).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 100)), $"artillery against an enemy mass worth {i.BigTarget}"); }
+        }
+        if (Plus && i.BigTarget >= 400 && i.Age >= NoBombers && i.Strikes == 0 && i.TeamStrikes < 2 && i.Age - lastStrike > 100f)
+        {
+            var s = Sead(i); int cover = i.Seads > 0 ? 0 : s?.Cost ?? 9999; var st = s == null ? new List<AiCard>() : cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && Allowed(c, i) && c.Cost + cover <= max).ToList();
+            var fit = st.Where(c => c.Profile == (Armoured(i) ? "anti-armour" : "area")).ToList(); if (fit.Count > 0) st = fit; if (st.Count > 0) { int cheap = st.Min(c => c.Cost); return Make(Pick(st.Where(c => c.Cost <= cheap + 40)), $"bomber against an enemy mass worth {i.BigTarget}"); }
+        }
+        if (Plus && i.BigTarget >= 300 && Armoured(i) && i.Age >= 120f && i.Gunships == 0 && i.TeamGunships < 2 && i.Age - lastGunship > 150f)
+        {
+            var o = cards.Where(c => c.R == AiRole.Heli && !c.Scout && !c.PlusOnly && c.Profile == "anti-armour" && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 60)), $"attack helicopter against armour worth {i.BigTarget}"); }
         }
         // Tanks (Osama 23 Dec 2026, match g28: "I think the AI needs more tanks"; DeepSeek had spent 8 % on them, 5 tanks in 9 minutes, ChatGPT 25-29 % and 18-20): under 22 % of the army (less in forest) the next
         // purchase is one, whatever the list says; not the light ones under 100 points when the deck has better
@@ -241,13 +256,14 @@ internal sealed class AiBuy
         if (next?.Req != null ? !Requests.Contains(next.Req) : next != null && Requests.Count > 0 && !next.Card.LrSam && coverFor == null) next = null;
         if (next == null) { next = Choose(i, float.MaxValue); nextSince = i.Age; }
         // rule 7: not longer than 45 s for one unit, then the best buy the money covers (a bomber's cover stays due: coverFor)
-        if (next != null && Need(next) > i.Money && i.Age - nextSince > SaveFor)
+        // a bomber with its SEAD plane costs 400-600: the LLM's team may save 100 s for one
+        if (next != null && Need(next) > i.Money && i.Age - nextSince > (Plus && next.Card.Strike ? 100f : SaveFor))
         { for (int k = 0; k < 8; k++) { var alt = Choose(i, i.Money); if (alt == null) break; if (Need(alt) <= i.Money) { next = alt; nextSince = i.Age; break; } } }
         if (next == null || Need(next) > i.Money) return null;
         var b = next; next = null; var c = b.Card; if (b.Req != null) { b.Req.Count -= b.Got; Answers.Add((i.Age, $"{b.Got} {c.U.Name}{(b.Ride != null ? " in " + b.Ride.Name : "")} bought for {"ABCD"[b.For]}")); if (b.Req.Count <= 0) Requests.Remove(b.Req); }
         if (i.Age < NoArtillery && c.R == AiRole.Arty) EarlyMortars++;
         if (i.Age < SeadCapTime && c.Sead) EarlySeads++;
-        if (c.LrSam) LrBought++; if (b.Scout) lastScout = i.Age; if (b.FrontAa) lastFront = i.Age; if (c.AaHeli) lastAaHeli = i.Age;
+        if (c.LrSam) LrBought++; if (b.Scout) lastScout = i.Age; if (b.FrontAa) lastFront = i.Age; if (c.AaHeli) lastAaHeli = i.Age; if (c.R == AiRole.Arty && !c.Mortar) lastGun = i.Age; if (c.R == AiRole.Heli && !c.AaHeli && !b.Scout) lastGunship = i.Age;
         if (c.R == AiRole.Supply) { lastSupply = i.Age; if (i.Age < SupplyCapTime) EarlySupplyKg += b.SupplyKg; }
         if (c.Sead) { coverFor = null; lastSead = i.Age; } else if (c.Strike && c.R == AiRole.Air) { lastStrike = i.Age; coverFor = i.Seads > 0 ? null : c; }
         return b;

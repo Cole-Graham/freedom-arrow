@@ -74,7 +74,9 @@ internal static partial class Commander
             }).ToList();
             llm.Spawn = (a.Spawn.x, a.Spawn.z); llm.EnemySpawn = (a.EnemySpawn.x, a.EnemySpawn.z);
             float lost = -1f, killed = -1f; if (FaTally.Active) { lost = killed = 0f; foreach (var (side, v) in FaTally.TeamLosses()) if (side.ToString() == llmSide) lost += v; else killed += v; }
-            llm.Tick(age, l, oz, id => names.GetValueOrDefault(id, "?"), Known2(a).Select(e => new OpsEnemy { X = e.At.x, Z = e.At.z, Value = e.Cost, Age = now - e.T, Kind = KindName(e) }).ToList(), lost, killed, now);
+            // the enemy's strength we have not found: his share of what we have spent, less his losses and what we know of (as in AiGeneral.State)
+            float has = l.Sum(b => b.Units.Sum(u => u.Value)), min = Math.Max(0f, age) / 60f; if (lost >= 0f) unseen[llmSide] = Math.Max(0f, (has + lost) * (1500f + 200f * min) / (1500f + 200f * llm.Income * min) - killed - Known(a, now).Sum(e => e.Value));
+            Hidden(a, oz, now); llm.Tick(age, l, oz, id => names.GetValueOrDefault(id, "?"), Known2(a).Select(e => new OpsEnemy { X = e.At.x, Z = e.At.z, Value = e.Cost, Age = now - e.T, Kind = KindName(e) }).ToList(), lost, killed, now);
         }
         catch (Exception e) { llmErrors++; Err("general", e); }
     }

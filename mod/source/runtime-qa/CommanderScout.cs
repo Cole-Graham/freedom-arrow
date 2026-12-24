@@ -31,7 +31,9 @@ internal static partial class Commander
     {
         foreach (var u in b.Scouts.Keys.ToList()) if (!b.Units.ContainsKey(u)) b.Scouts.Remove(u);
         // the scouts go ahead of different groups, the strongest first
-        var goals = b.Army.Groups().OrderByDescending(g => g.Value).Select(g => zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone)).Where(z => z != null).Distinct().ToList(); if (goals.Count == 0 || b.Scouts.Count == 0) return;
+        // first where a group goes and nobody has looked for 30 s, and not where a scout of another bot already is
+        bool Dark(int id) => !looked.TryGetValue((b.Side, id), out float t) || now - t > 30f;
+        var goals = b.Army.Groups().Where(g => !bots.Any(o => o != b && o.TeamUid == b.TeamUid && o.Scouts.Values.Any(s => now - s.at < 60f && zones.Any(z => z != null && z.Data != null && z.Data.UID == g.Zone && Flat(s.to, z.transform.position) < 500f)))).DefaultIfEmpty(b.Group).OrderByDescending(g => Dark(g.Zone)).ThenByDescending(g => g.Value).Select(g => zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone)).Where(z => z != null).Distinct().ToList(); if (goals.Count == 0 || b.Scouts.Count == 0) return;
         var es = Known2(b).Where(e => now - e.T < 40f).ToList(); int n = 0;
         foreach (var u in b.Scouts.Keys.ToList())
         {

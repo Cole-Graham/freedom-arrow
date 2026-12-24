@@ -138,7 +138,7 @@ internal static partial class Commander
             // dev.9 test: this was a scene-wide FindObjectsOfType every frame (125-256k objects); the zones are fixed for the match
             if (!bots.Any(b => now >= b.NextBuy || now >= b.NextOrder || now >= b.NextReport || now >= b.NextUnloadCheck)) return;
             if (zones == null || zones.Length == 0 || zones.Any(z => z == null)) zones = UnityEngine.Object.FindObjectsOfType<ObjectiveZoneScript>();
-            Track(now); General(bus, now, now - bots[0].BattleAt); Fires(bus, now, now - bots[0].BattleAt);
+            Track(now); LookAround(zones, now); General(bus, now, now - bots[0].BattleAt); Fires(bus, now, now - bots[0].BattleAt);
             foreach (var b in bots)
             {
                 try
@@ -529,9 +529,11 @@ internal static partial class Commander
         return caches.Where(c => c.kg >= 50f && Vector3.Dot(c.at - b.Spawn, dir) <= front && !th.Any(g => Flat(g, c.at) < 700f)).ToList();
     }
     // where a unit goes to repair or re-arm: the nearest dump with 300 kg or more, else the nearest one; none: the depot, where the next truck drops
-    static Vector3 RepairSpot(Bot b, Vector3 from, out string what, out Il2CppDefaultEcs.Entity dump)
+    // need: kg of ammunition the unit is short of (the LLM's team, 0 = repair). Osama 23 Dec 2026, match g29: "AA is not getting rearmed": all three Patriots went to the nearest dump, it had 313 kg, a full load is 1,000-2,000
+    static Vector3 RepairSpot(Bot b, Vector3 from, out string what, out Il2CppDefaultEcs.Entity dump, float need = 0f)
     {
         dump = default; var l = Dumps(b); var big = l.Where(c => c.kg >= 300f).ToList(); if (big.Count > 0) l = big;
+        if (need > 0f && l.Count > 0) { var full = l.Where(c => c.kg >= Math.Min(need, 2000f)).ToList(); l = full.Count > 0 ? full : new() { l.OrderByDescending(c => c.kg).First() }; }
         if (l.Count == 0) { what = "the depot (no supply dump yet: waits for the next truck)"; return b.Depot; }
         var best = l.OrderBy(c => Flat(c.at, from == Vector3.zero ? b.Depot : from)).First(); dump = best.e; what = $"a supply dump {Flat(best.at, from):0} away ({best.kg:0} kg)"; return best.at;
     }
@@ -893,6 +895,12 @@ internal static partial class Commander
         // planes lost in the last 5 min: no new one for 100 s after the last loss per plane lost (100, 200, 300 s)
         b.PlanesLost.RemoveAll(t => now - t > 300f); i.NoPlanes = b.PlanesLost.Count > 0 && now - b.PlanesLost[^1] < Math.Min(300f, 100f * b.PlanesLost.Count);
         var g = Groups(b); i.Enemies = g.Count; i.ArmourGroups = g.Count(x => x.armour); foreach (var x in g) i.BigTarget = Math.Max(i.BigTarget, x.cost);
+        if (b.Group.Plus) foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid))
+        {
+            int guns = o.Units.Count(k => k.Value == Role.Arty && AiFacts.GroundRange(unitIdOf.GetValueOrDefault(k.Key)) >= 900f), ships = o.Units.Count(k => k.Value == Role.Heli && !o.Scouts.ContainsKey(k.Key) && !o.AaHelis.Contains(k.Key));
+            i.TeamGuns += guns; i.TeamGunships += ships; i.TeamStrikes += o.StrikePlanes.Count; if (o == b) { i.BigGuns = guns; i.Gunships = ships; }
+        }
+        if (b.Group.Plus) i.BigTarget = Math.Max(i.BigTarget, BigMass(b, now));
         var buy = b.Plan.Decide(i); if (buy != null) Spawn(bus, b, buy, i.Age);
         else if (i.Money > 700f && now - b.IdleLog > 60f) { b.IdleLog = now; Log($"bot {b.Uid}: {i.Money:0} points, saving for {(b.Plan.Next == null ? "nothing (no card it may buy)" : $"{b.Plan.Next.Card.U.Name} ({b.Plan.Next.Cost})")}"); }
     }
@@ -1583,6 +1591,12 @@ internal static partial class Commander
         try { var a = bus.Gameplay.GetUnitsAmmo.Invoke(Ints(new List<int> { u }), new AmmoFilterData { Type = NodeAmmoType.Any, SpecificAmmoNameFilter = "" }); return a.InfiniteAmmo ? -1f : a.AmmoCostPercents; }
         catch { return -1f; }
     }
+    // kg of ammunition missing (AmmoFull: the most it was ever seen with); 300 when its full load is not known
+    static float AmmoGap(EcsEventBus bus, Bot b, int u)
+    {
+        try { var a = bus.Gameplay.GetUnitsAmmo.Invoke(Ints(new List<int> { u }), new AmmoFilterData { Type = NodeAmmoType.Any, SpecificAmmoNameFilter = "" }); if (a.InfiniteAmmo) return 0f; float full = Math.Max(b.AmmoFull.GetValueOrDefault(u), a.AmmoCostPercents > 0 ? a.AmmoCost * 100f / a.AmmoCostPercents : 0f); return full > 0f ? Math.Max(1f, full - a.AmmoCost) : 300f; }
+        catch { return 300f; }
+    }
     static void Retreats(EcsEventBus bus, Bot b, float now, ObjectiveZoneScript[] zones)
     {
         foreach (var kv in b.Units.ToList())
@@ -1612,6 +1626,8 @@ internal static partial class Commander
                     {
                         if (progress > b.RepairBestHp.GetValueOrDefault(u) + 0.5f) { b.RepairBestHp[u] = progress; b.RepairProgressAt[u] = now; }
                         if (hp >= 0.95f * max && (!rearm || ap >= 90f || (ap < 0f && now - arrived > 60f))) why = "repaired";
+                        else if (b.Group.Plus && rearm && now - b.RepairProgressAt.GetValueOrDefault(u) > 25f && Dumps(b).Where(c => Flat(c.at, rat) < 120f).Sum(c => c.kg) < 200f && Dumps(b).Any(c => c.kg >= 500f && Flat(c.at, rat) >= 120f))
+                        { SendToDepot(bus, b, u, since, true); S(b, "rearm_next_dump"); continue; }   // this dump is used up and there is a full one
                         else if (now - b.RepairProgressAt.GetValueOrDefault(u) > 60f)
                         {   // nothing repaired for a minute: the dump is empty or gone; go to the next one, or wait up to 5 min for a truck
                             bool here = Dumps(b).Any(c => Flat(c.at, rat) < 120f); var next = RepairSpot(b, pos, out _, out var nd);
@@ -1628,7 +1644,7 @@ internal static partial class Commander
                 {
                     float at0 = b.RepairArrive.TryGetValue(u, out float ar0) ? ar0 : -1f;
                     b.Retreating.Remove(u); b.Rearming.Remove(u); b.Cover.Remove(u); b.RepairAt.Remove(u); b.RepairArrive.Remove(u); b.RepairBestHp.Remove(u); b.RepairProgressAt.Remove(u);
-                    var tf = new TaskForce { Kind = role, Support = role is Role.Arty or Role.AA, StageAt = now }; tf.Units.Add(u); b.Forces.Add(tf);
+                    var tf = new TaskForce { Kind = role, Support = role is Role.Arty or Role.AA, StageAt = now, Front = b.Group.Plus && role == Role.AA && !b.LrSam.Contains(u) && !b.StaticRadar.Contains(u) && !b.Spaag.Contains(u) }; tf.Units.Add(u); b.Forces.Add(tf);   // Front: MANPADS and SHORAD go back to their group, not to the rear park
                     S(b, why == "repaired" ? "back_in_action_repaired" : "back_in_action_timeout");
                     if (backLogs++ < 40) Log($"bot {b.Uid}: unit {u} ({role}) back in action ({why}) {now - since:0} s after the order{(at0 >= 0f ? $", {now - at0:0} s at the depot" : "")} ({hp / max:P0} health{(rearm ? $", {ap:0} % ammo" : "")})");
                 }
@@ -1665,6 +1681,11 @@ internal static partial class Commander
             // artillery, which have their own supply rules) at 30 % ammo or less goes to the depot when it holds at least 500 kg, and comes back
             // at 90 % ammo or after 4 min. Checked every 18 s per vehicle.
             bool lowAmmo = false;
+            // the LLM's team: MANPADS squads and AA without a radar of its own too (KeepRadars sees to the others); the missiles are nearly all of their ammunition's worth
+            if (b.Group.Plus && role == Role.AA && !radars.ContainsKey(u) && now >= b.AmmoCheck.GetValueOrDefault(u))
+            {
+                b.AmmoCheck[u] = now + 18f; if (CachesKnown && Dumps(b).Sum(c => c.kg) >= 300f) { float ap = AmmoPct(bus, u); if (ap >= 0f && ap <= 25f && !aimedAt.ContainsKey(u)) { string to = SendToDepot(bus, b, u, now, true); S(b, "manpads_rearm"); if (keepLogs++ < 90) Log($"bot {b.Uid}: AA {u} at {ap:0} % ammunition: re-arms at {to}"); continue; } }
+            }
             if (!inf && hp >= 0.35f * max && role is not (Role.AA or Role.Arty or Role.Heli) && now >= b.AmmoCheck.GetValueOrDefault(u))
             {
                 b.AmmoCheck[u] = now + 18f;
@@ -1710,7 +1731,7 @@ internal static partial class Commander
         b.Retreating[u] = now; foreach (var f in b.Forces) f.Units.Remove(u); if (rearm) b.Rearming.Add(u);
         b.RepairArrive.Remove(u); b.RepairBestHp.Remove(u); b.RepairProgressAt.Remove(u); b.Cover.Remove(u);
         Vector3 at = Vector3.zero; try { at = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { }
-        var repairAt = RepairSpot(b, at, out string where, out var dump); b.RepairAt[u] = repairAt;
+        var repairAt = RepairSpot(b, at, out string where, out var dump, rearm && b.Group.Plus ? AmmoGap(bus, b, u) : 0f); b.RepairAt[u] = repairAt;
         bool inf = b.Infantry.Contains(u), heli = b.Units.TryGetValue(u, out var r) && r == Role.Heli; var near = Threats(b).Where(g => Flat(g, at) < 1200f).OrderBy(g => Flat(g, at)).ToList(); Vector3 back = Vector3.zero;
         if (!inf && !heli && at != Vector3.zero && near.Count > 0) { var away = at - near[0]; away.y = 0f; if (away.sqrMagnitude > 1f) back = at + away.normalized * 350f; }
         if (!inf && dump.IsAlive && Resupply(u, dump, back)) { S(b, "resupply_order"); if (back != Vector3.zero) S(b, "reversed_away"); return where + (back != Vector3.zero ? ", reversing 350 away from the enemy first" : "") + ", resupply order"; }

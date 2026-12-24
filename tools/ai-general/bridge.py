@@ -39,7 +39,8 @@ all the time, so the side that holds more zone points for longer wins. Zones wit
 THE STATE. Every 15 seconds you get the battle as JSON. Places "pos" are [x, z] in km; ground units move about 1 km a minute. groups: the battle groups you command: "8A" is group A of bot 8; units = living
 units by kind (Armor tanks, Ifv, Inf squads, AT anti-tank teams and vehicles, Recon), points, in_wave = the part that is attacking, enemy_near / friends_near = points within 0.9 km of it, order = your stance or
 "own decision", state = what it does now. bots: money, what it saves for, what became of your requests, support = its units that no group has (artillery, AA, aircraft, scouts: they work by themselves), deck = what
-it can buy with prices (only in the first states). known_enemy and enemy_units are only what we have spotted in the last 75 seconds: 0 can mean nobody looked. Both teams get the same money, or we get our_income_factor times
+it can buy with prices (only in the first states). known_enemy and enemy_units are only what we have spotted in the last 75 seconds: 0 can mean nobody looked. looked_seconds_ago says when one of ours last had
+a zone in sight (-1 never); over 60, may_hide is what may stand there unseen: count it like known_enemy. An unseen zone is not an empty zone, most of all in forest: groups that drove into one were ambushed. Both teams get the same money, or we get our_income_factor times
 his; enemy_total_estimate counts that and is what he really has; what of it is not in known_enemy is somewhere unseen, most likely behind the zones he holds or moving up. In the first five minutes nearly all is unseen.
 
 HOW FIGHTS GO. Local strength decides: with twice the points you destroy the enemy and lose little, with equal points both are ruined, with less you lose everything for nothing. Two groups on one zone add up.
@@ -87,7 +88,8 @@ GROUND. zones have "forest" and "buildings": per cent of the ground within 0.45 
 anti-tank teams for such a zone and send groups of mostly squads; a tank or two stays outside and fires in. Towns (buildings over 7) are for infantry too, with a few vehicles behind. Open ground is for tanks, IFVs and
 long-range anti-tank teams. Most zones are open ground: do not leave the tanks out because one zone has forest.
 
-BUYING. The bots buy a balanced army by themselves, also AA, supply and a long-range SAM. Ask for a unit when the situation needs it: anti-tank teams against tanks, tanks or IFVs against infantry, artillery against an
+BUYING. The bots buy a balanced army by themselves, also AA, supply and a long-range SAM. They also buy artillery, an attack helicopter or a bomber against a mass of enemies.
+Ask for a unit when the situation needs it: anti-tank teams against tanks, tanks or IFVs against infantry, artillery against an
 enemy who sits in a zone, AA against his helicopters. "buy": [{"bot": 8, "unit": "exact name from its deck", "ride": "vehicle, optional", "count": 1, "group": "B"}]: bought before anything else, as soon as the bot has the money; at most 3 lines a
 bot; for a group it already has. The list replaces the last one: name what you still want NOW, leave out what "requests" says was bought. Refused: big artillery in the first 5 minutes, bombers in the first 3,
 planes in the first 2. An empty list is normal. "lean" (optional) shifts the usual mix: factors 0.25 to 3 for Armor, Ifv, Inf, AT, AA, Arty, Recon, Heli, Air, AirAssault.
@@ -227,7 +229,7 @@ class Gate:
         if now - first > 7200: raise PermissionError('match too long')
         self.seen[match] = (first, now); return s
     TOP2 = {'v', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'enemies_elsewhere', 'our_points', 'our_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
-    ZONE2 = {'zone', 'points', 'owner', 'place', 'pos', 'forest', 'buildings', 'enemy_inside', 'known_enemy', 'enemy_units'}; BOT2 = {'bot', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy'}
+    ZONE2 = {'zone', 'points', 'owner', 'place', 'pos', 'forest', 'buildings', 'looked_seconds_ago', 'may_hide', 'enemy_inside', 'known_enemy', 'enemy_units'}; BOT2 = {'bot', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy'}
     GROUP2 = {'group', 'units', 'points', 'in_wave', 'pos', 'enemy_near', 'friends_near', 'left_behind', 'quiet_seconds', 'going_for', 'side', 'state', 'order', 'seconds_on_zone'}
     KINDS = ('Armor', 'Ifv', 'Inf', 'AT', 'Recon'); ROLES = ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault'); STANCES = ('push', 'attack', 'hold', 'gather', 'retreat')
     TEXT = {'phase', 'plan', 'report', 'zone', 'owner', 'place', 'group', 'going_for', 'side', 'state', 'order', 'saving_for', 'deck', 'army', 'events', 'left_behind', 'requests', 'still_to_buy'}

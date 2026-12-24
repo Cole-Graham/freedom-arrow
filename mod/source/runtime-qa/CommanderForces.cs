@@ -76,6 +76,28 @@ internal static partial class Commander
         g = grounds[k] = (100 * f / n, 100 * t / n); if (groundLogs++ < 40) Log($"zone {z.Data.HUDText}: {g.forest} % forest, {g.town} % buildings within 450"); return g;
     }
 
+    // the most enemy points known within 300 of one of them, seen in the last 60 s
+    static int BigMass(Bot b, float now) { var l = Known2(b).Where(e => now - e.T < 60f && e.Type is not (8 or 16)).ToList(); int m = 0; foreach (var e in l) m = Math.Max(m, l.Where(o => Flat(o.At, e.At) < 300f).Sum(o => o.Cost)); return m; }
+
+    // ---- ground nobody has looked at (Osama 23 Dec 2026: "the AI doesn't use recon to cover ground it can't see") ----
+    // A zone counts as looked at when one of ours was within 700 of it, less in forest (at 32 % 430), a recon helicopter 900. What may hide in one nobody has looked at for 60 s: the enemy's strength we have not
+    // found, shared out over all such zones that are not ours, 600 at most; from 3 min on, before that nobody can be there
+    static readonly Dictionary<(string side, int zone), float> looked = new(); static readonly Dictionary<string, float> unseen = new(); static float lookAt;
+    static void LookAround(ObjectiveZoneScript[] zones, float now)
+    {
+        if (now - lookAt < 2f || zones == null) return; lookAt = now;
+        foreach (var o in bots.Where(o => o.Group.Plus)) foreach (var u in o.Units.Keys)
+        {
+            if (Aboard(u)) continue; var p = o.Scouts.ContainsKey(u) || !o.LastPos.TryGetValue(u, out var lp) ? PosOf(u) : lp; if (p == Vector3.zero) continue; bool eye = o.Scouts.ContainsKey(u) && o.Units[u] == Role.Heli;
+            foreach (var z in zones) if (z != null && z.Data != null && Flat(p, z.transform.position) < (eye ? 900f : 700f) * Math.Max(0.4f, 1f - 1.2f * GroundOf(z).forest / 100f)) looked[(o.Side, z.Data.UID)] = now;
+        }
+    }
+    static void Hidden(Bot b, List<OpsZone> zones, float now)
+    {
+        foreach (var z in zones) z.Looked = looked.TryGetValue((b.Side, z.Id), out float t) && t >= b.BattleAt ? (int)(now - t) : -1; if (now - b.BattleAt < 180f) return;
+        var dark = zones.Where(z => z.Owner != 1 && (z.Looked < 0 || z.Looked > 60)).ToList(); foreach (var z in dark) z.Hidden = Math.Min(600f, unseen.GetValueOrDefault(b.Side) / dark.Count);
+    }
+
     // ---- the general's fire orders ----
     static float fireAt; static int fireLogs;
     static void Fires(EcsEventBus bus, float now, float age)
