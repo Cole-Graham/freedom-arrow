@@ -54,7 +54,7 @@ static class DeepSeekLobby
     {
         float now=Time.unscaledTime;if(moving||createAt>0f&&now-createAt<15f)return;
         if(!Ready()){MelonLogger.Error("FREEDOM_ARROW_DEEPSEEK: ArrowQueue Flow.CreateOwn / Game.SupportedScenarios / Game.Join not found; no lobby made");return;}
-        var maps=((IEnumerable)mMaps.Invoke(null,null)).Cast<ScenarioSource>().Where(s=>s!=null&&VsAiLobby.IsGpt(s.Name)).ToList();
+        var maps=((IEnumerable)mMaps.Invoke(null,null)).Cast<ScenarioSource>().Where(s=>s!=null&&VsAiLobby.IsGpt(s.Name)&&!s.Name.Contains("Baltiisk")).ToList();   // Osama 24 Dec 2026: "lets remove baltisk from the pool"
         if(maps.Count==0){MelonLogger.Error("FREEDOM_ARROW_DEEPSEEK: no map with an LLM general is installed; no lobby made");return;}
         var pick=maps.Count>1?maps.Where(s=>s.Name!=lastMap).ToList():maps;var map=pick[new System.Random().Next(pick.Count)];lastMap=map.Name;
         mStop.Invoke(null,new object[]{true,false});   // a ranked search of this player ends
