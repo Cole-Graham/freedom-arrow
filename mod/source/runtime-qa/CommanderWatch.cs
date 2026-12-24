@@ -48,6 +48,24 @@ internal static partial class Commander
         float d = 1500f; Vector3 f = Vector3.zero; foreach (var e in Known2(b)) if (now - e.T < 60f && Flat(e.At, goal) < d) { d = Flat(e.At, goal); f = e.At; }
         if (f != Vector3.zero) return f; var dir = b.EnemySpawn - goal; dir.y = 0f; return goal + dir.normalized * 400f;
     }
+    // "atgm teams need to prioritize taller buildings that are facing the enemy, oftentimes they take buildings that can't see much" (Osama 24 Dec 2026): the share of the ground a squad under the roof of this building sees within
+    // its range, 45 degrees to each side of the way to the enemy. The map's cells give the height of ground and roofs; a forest counts as 15 high, like the game's own forest layer (docs/engine/low-altitude-and-air-sight.md)
+    static readonly Dictionary<(int, int, int, int), float> views = new();
+    static float View(Vector3 at, Vector3 face, float range)
+    {
+        float to = Mathf.Atan2(face.z - at.z, face.x - at.x); var key = (Mathf.RoundToInt(at.x / 10f), Mathf.RoundToInt(at.z / 10f), Mathf.RoundToInt(to * 8f / Mathf.PI), Mathf.RoundToInt(range / 100f)); if (views.TryGetValue(key, out float v)) return v;
+        var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return 1f; float eye = Pixel(map, at).Height - 2f; int seen = 0, all = 0;
+        for (int k = -4; k <= 4; k++)
+        {
+            float a = to + k * Mathf.PI / 16f, steep = float.MinValue, x = Mathf.Cos(a), z = Mathf.Sin(a);
+            for (float d = 40f; d <= range; d += 20f)
+            {
+                var px = Pixel(map, new Vector3(at.x + x * d, 0f, at.z + z * d)); int kind = (int)px.TerrainData; float top = px.Height + (kind == 2 ? 15f : 0f);
+                if (kind is not (2 or 3 or 5)) { all++; if ((px.Height + 2f - eye) / d >= steep) seen++; } steep = Math.Max(steep, (top - eye) / d);
+            }
+        }
+        return views[key] = all == 0 ? 0f : seen / (float)all;
+    }
     static void EnterBuilding(EcsEventBus bus, int u, Vector3 at)
     {
         MoveS(bus, new MoveSimpleData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = bots.Any(b => b.Group.Plus && b.Infantry.Contains(u)) ? RulesOfEngagementEnum.Retaliate : RulesOfEngagementEnum.Aggressive, Queue = false, UnitList = Ints(new List<int> { u }),
@@ -78,13 +96,16 @@ internal static partial class Commander
             // the LLM's team: missile teams camp in high places ("there are certain units that should be camping, like ATGM teams in high vantage points or
             // buildings"); of the ordinary squads with a launcher one at most, the others go with the attack ("its just sitting in buildings") (Osama 22 Dec 2026)
             if (b.Group.Plus && !recon && !MissileTeam(u) && b.Watch.Any(w => !w.Value.Recon && b.Army.Of(w.Key) == b.Group.Part)) continue;
-            var face = Facing(b, goal, now); (Vector3 at, float h) best = default; float top = float.MinValue;
+            var face = Facing(b, goal, now); (Vector3 at, float h) best = default; float top = float.MinValue, sees = 0f; var fits = new List<((Vector3 at, float h) c, float s)>();
             foreach (var c in Talls(b.Group.Zone, goal))
             {
                 float walk = Flat(c.at, p), d = Flat(c.at, face); if (walk > 600f || d > range * 0.95f || d < range * 0.3f || Flat(c.at, b.Spawn) > Flat(face, b.Spawn)) continue;
                 if (bots.Any(o => o.TeamUid == b.TeamUid && o.Watch.Values.Any(w => Flat(w.At, c.at) < 40f)) || Known2(b).Any(e => now - e.T < 60f && Flat(e.At, c.at) < 220f)) continue;
-                float s = Math.Min(c.h, 30f) - Math.Abs(d - 0.7f * range) / 30f - walk / 60f; if (s > top) { top = s; best = c; }
+                float s = Math.Min(c.h, 30f) - Math.Abs(d - 0.7f * range) / 30f - walk / 60f; if (b.Group.Plus) fits.Add((c, s + Math.Clamp(c.h - 30f, 0f, 30f) * 0.5f)); else if (s > top) { top = s; best = c; }
             }
+            // the LLM's team: of the 15 best by height and way, the one with the best view; nothing that sees less than a fifth of the ground in front of it
+            foreach (var (c, s) in fits.OrderByDescending(x => x.s).Take(15)) { float v = View(c.at, face, range); if (v >= 0.2f && s + 60f * v > top) { top = s + 60f * v; best = c; sees = v; } }
+            if (fits.Count > 0 && top == float.MinValue) S(b, "watch_no_view");
             if (top == float.MinValue) { S(b, "watch_no_building"); continue; }
             var wa = new Watcher { At = best.at, Face = face, Zone = b.Group.Zone, Recon = recon, Since = now, OrderedAt = now }; b.Watch[u] = wa; b.Cover.Remove(u); b.Garrison.Remove(u); b.Group.Wave.Remove(u);
             if (Flat(p, best.at) < (b.Group.Plus ? 25f : 120f) || !HopTo(bus, b, u, WatchHop, p, best.at, true, now)) EnterBuilding(bus, u, best.at); Note(b, u, "Watch"); S(b, recon ? "watch_recon" : "watch_at");
@@ -93,7 +114,7 @@ internal static partial class Commander
             {
                 wa.Car = car; var behind = Behind(best.at, face, 40f); b.Group.Wave.Remove(car); Drive(bus, new List<int> { car }, new(), behind, 8f, -9130); Note(b, car, "WatchSupply"); S(b, "watch_supply_car");
             }
-            if (watchLogs++ < 40) Log($"bot {b.Uid}: {(recon ? "recon" : "anti-tank")} squad {u} takes a {best.h:0} m building {Flat(best.at, goal):0} from its zone, {Flat(best.at, face):0} from the enemy side (range {range:0}){(wa.Car != 0 ? $", supply vehicle {wa.Car} behind it" : "")}");
+            if (watchLogs++ < 40) Log($"bot {b.Uid}: {(recon ? "recon" : "anti-tank")} squad {u} takes a {best.h:0} m building {Flat(best.at, goal):0} from its zone, {Flat(best.at, face):0} from the enemy side (range {range:0}{(b.Group.Plus ? $", sees {sees:P0} of the ground there" : "")}){(wa.Car != 0 ? $", supply vehicle {wa.Car} behind it" : "")}");
         }
     }
     // a spot on the far side of a building from the enemy, not in a building
