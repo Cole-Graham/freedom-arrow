@@ -170,7 +170,7 @@ internal sealed class AiGeneral
     internal static string DeckText(List<AiCard> cards)
     {
         var rides = cards.Where(c => c.Rides != null).SelectMany(c => c.Rides).GroupBy(r => r.Name.Trim()).Select(r => r.First()).OrderBy(r => AiFacts.Cannon(r.Id).has ? 0 : 1).ThenBy(r => AiDeck.Price(r)).ToList();
-        return string.Join("; ", cards.Where(c => c.R is not (AiRole.Supply or AiRole.Other)).GroupBy(c => c.R).Select(g => $"{g.Key}: {string.Join(", ", g.GroupBy(c => c.U.Name.Trim()).Select(c => $"{c.Key} {c.Min(x => x.Cost)}{(c.First().U.Infantry ? $" ({AiDeck.Men(c.First())} men{(c.First().Rides.Any(r => AiFacts.Fast(r.Id)) ? "" : ", slow rides only")})" : c.All(x => x.GunAa) ? " (guns only: guards a long-range SAM, not for the front)" : "")}").Take(12))}"))
+        return string.Join("; ", cards.Where(c => c.R is not (AiRole.Supply or AiRole.Other)).GroupBy(c => c.R).Select(g => $"{g.Key}: {string.Join(", ", g.GroupBy(c => c.U.Name.Trim()).Select(c => $"{c.Key} {c.Min(x => x.Cost)}{(c.First().U.Infantry ? $" ({AiDeck.Men(c.First())} men{(c.First().Rides?.Any(r => AiFacts.Fast(r.Id)) != false ? "" : ", slow rides only")})" : c.All(x => x.GunAa) ? " (guns only: guards a long-range SAM, not for the front)" : "")}").Take(12))}"))
             + $"; rides for squads (price/seats): {string.Join(", ", rides.Take(18).Select(r => $"{r.Name.Trim()} {AiDeck.Price(r) + AiFacts.Cannon(r.Id).extra}/{r.Seats}{(AiFacts.Cannon(r.Id).has ? " cannon" : "")}{(AiFacts.Fast(r.Id) ? " fast" : "")}"))}" + $"; bought first by itself: {string.Join(", ", First(cards))}";
     }
     // Fires (every 3 s): does an attack on this zone wait. near: an enemy is known there; guns: the team has guns

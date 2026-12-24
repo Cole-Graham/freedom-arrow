@@ -73,6 +73,7 @@ namespace FreedomArrow
                         if (verbose && m == 0) Console.WriteLine($"{t,5} {b.Cost,4} {c.R,-10} {c.U.Name} {c.Loadout}{(b.Ride != null ? $" in {b.Ride.Name}{(b.RideArmed ? " (cannon)" : "")}" : "")}{string.Concat(b.Extra.Select(e => " + " + e.U.Name))}{(b.SupplyKg > 0 ? $" {b.SupplyKg:0} kg" : "")} ({b.Why})");
                         if (money < 0f) Fail("a bot pays for what it buys", line);
                         if (t < 300f && c.R == AiRole.Arty) { arty++; if (!c.Mortar || arty > 1) Fail("1 no artillery for 5 min, one mortar at most", line); }
+                        if (buy.Plus && t < 60f && c.R == AiRole.Supply) Fail("9 no supply in the opener", line);
                         if (t < 180f && c.Strike) Fail("2 no bombers for 3 min", line);
                         if (c.Strike && !c.Sead) { cover = units.Any(u => u.C.Sead) ? null : c; coverAt = t; S("bombers", 1); } if (c.Sead) { cover = null; seads++; S("sead", 1); if (t < 180f && seads > 1) Fail("5 one SEAD plane in the first 3 min", line); }
                         if (c.R == AiRole.Supply) { supply += b.SupplyKg; if (t < 300f && supply > 3000.5f) Fail("4 at most 3,000 kg of supply in 5 min", line + $" total {supply}"); if (b.SupplyKg <= 0f) Fail("4 trucks are loaded", line); pending.Add((t + 60f, b.SupplyKg)); if (t < 300f) S("supply5", b.SupplyKg); }

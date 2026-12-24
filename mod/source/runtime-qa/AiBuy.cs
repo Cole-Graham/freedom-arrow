@@ -220,9 +220,9 @@ internal sealed class AiBuy
         if (i.FrontAas >= 2 && i.Value.GetValueOrDefault(AiRole.AA) >= 0.20f * Math.Clamp(Lean.GetValueOrDefault(AiRole.AA, 1f), 0.75f, 1.5f) * i.Value.Values.Sum()) aa = 0;
         if (Plus && i.FrontAas < aa && i.Age - lastFront > 30f) { var fa = Front(aa); if (fa != null) return fa; }
         // guns only first: cheaper, and enough against anti-radar missiles
-        if (i.Spaags < i.LrSams && i.Fighting >= 5) { var sp = Escort(); if (sp != null) return sp; }
+        if (i.Spaags < i.LrSams && i.Fighting >= 5 && (!Plus || i.Age >= Opener)) { var sp = Escort(); if (sp != null) return sp; }
         // supply for repairs and the rear: by stock, at most one truck every 45 s
-        if (i.RearNeed - i.OnHand > 0f && (i.Rear > 0 || i.Fighting >= 6) && i.Age - lastSupply > 45f) { var tr = Truck(); if (tr != null) return tr; }
+        if (i.RearNeed - i.OnHand > 0f && (!Plus || i.Age >= Opener) && (i.Rear > 0 || i.Fighting >= 6) && i.Age - lastSupply > 45f) { var tr = Truck(); if (tr != null) return tr; }
         // enemy artillery seen and no plane up: a bomber with its SEAD cover (vanilla's counter-battery air group), under the bomber rules
         if (!Plus && i.EnemyArtillery && i.Strikes == 0)
         {
