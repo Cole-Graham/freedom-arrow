@@ -62,7 +62,7 @@ internal static partial class Commander
         var back = b.Spawn - h.At; back.y = 0f; var mix = ((p - h.At).normalized * 2f + back.normalized); mix.y = 0f; var want = h.At + mix.normalized * 600f; want.y = p.y; if (FindCover(want, 80f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3) want = s;
         var foot = tf.Units.Where(b.Infantry.Contains).ToList(); var cars = tf.Units.Where(u => !b.Infantry.Contains(u)).ToList(); tf.Aim = want;
         if (foot.Count > 0 && cars.Count > 0 && foot.Any(Aboard)) Ride(bus, b, cars, p + (want - p).normalized * Math.Min(Flat(p, want), 150f), 120f, foot);
-        else { if (foot.Count > 0) { foreach (var u in foot) b.Cover.Remove(u); Go(bus, foot, want, 15f, -9143); foreach (var u in foot) try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { } } else Go(bus, cars, want, 20f, -9143); }
+        else { if (foot.Count > 0) { foreach (var u in foot) { b.Cover.Remove(u); var at = PosOf(u); if (Flat(at, want) < 200f || !HopTo(bus, b, u, -9143, at, want, false, now)) Go(bus, new List<int> { u }, want, 15f, -9143); } foreach (var u in foot) try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { } } else Go(bus, cars, want, 20f, -9143); }
         foreach (var u in tf.Units) Note(b, u, "HuntHelo"); S(b, "hunt_helo"); if (scoutLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: AA {string.Join(",", tf.Units)} goes for an enemy helicopter {d:0} away"); return true;
     }
     // Only the MANPADS squad stays short-range AA (Osama 23 Dec 2026: "look at all these wasteful units in the back"). Match g18: every unit of its purchase counted as AA, so the

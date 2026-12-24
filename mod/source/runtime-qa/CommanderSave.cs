@@ -124,7 +124,7 @@ internal static partial class Commander
     }
     static void HoldLine(EcsEventBus bus, Bot b, List<int> units, ObjectiveZoneScript z, Dictionary<int, List<int>> riders, float now)
     {
-        var goal = z.transform.position; var car = units.Where(riders.ContainsKey).ToList(); if (car.Count > 0) Ride(bus, b, car, goal, DropRange, RidersOf(car, riders));
+        var goal = z.transform.position; var car = units.Where(riders.ContainsKey).ToList(); if (car.Count > 0) { bool quiet = AiOps.EnemyAt(Known(b, now), goal.x, goal.z, 800f) <= 0f && FindCover(goal, 250f, new HashSet<long>(), out _, out _); FindCover(goal, 250f, new HashSet<long>(), out var door, out _); Ride(bus, b, car, quiet ? door : goal, quiet ? 110f : DropRange, RidersOf(car, riders)); }   // beside a building
         foreach (var u in units.Where(u => !riders.ContainsKey(u)))
         {
             var q = LinePlace(b, u, z, now);

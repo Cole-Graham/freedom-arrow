@@ -67,6 +67,7 @@ internal static partial class Commander
             float reach = !b.Group.Plus ? 1100f : MissileTeam(u) ? 1.1f * AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) : 1100f; var front = b.Group.Plus ? press.TryGetValue(b.Group, out var ps) ? goal + ps.Dir * ps.Ahead : goal : goal;   // a team follows the line to the next high place
             if (!w.Recon && Flat(w.At, front) > reach) { if (w.FarSince < 0f) w.FarSince = now; else if (now - w.FarSince > 45f) { b.Watch.Remove(u); b.Garrison.Remove(u); S(b, "watch_moves_on"); continue; } } else w.FarSince = -1f;
             if (garrisoned.Contains(u)) S(b, w.Recon ? "watch_recon_in_building" : "watch_at_in_building");
+            else if (hops.TryGetValue(u, out var hop) && hop.Zone == WatchHop) w.OrderedAt = now;   // still on its way, from cover to cover
             else if (w.HidAt < 0f && now - w.OrderedAt > 40f) { if (w.Tries++ < 3) { w.OrderedAt = now; EnterBuilding(bus, u, w.At); } else { b.Watch.Remove(u); S(b, "watch_no_way_in"); } }
         }
         var none = new HashSet<long>();
@@ -86,7 +87,7 @@ internal static partial class Commander
             }
             if (top == float.MinValue) { S(b, "watch_no_building"); continue; }
             var wa = new Watcher { At = best.at, Face = face, Zone = b.Group.Zone, Recon = recon, Since = now, OrderedAt = now }; b.Watch[u] = wa; b.Cover.Remove(u); b.Garrison.Remove(u); b.Group.Wave.Remove(u);
-            EnterBuilding(bus, u, best.at); Note(b, u, "Watch"); S(b, recon ? "watch_recon" : "watch_at");
+            if (Flat(p, best.at) < 120f || !HopTo(bus, b, u, WatchHop, p, best.at, true, now)) EnterBuilding(bus, u, best.at); Note(b, u, "Watch"); S(b, recon ? "watch_recon" : "watch_at");
             // its vehicle with an infantry supply ability parks right behind the building, away from the enemy
             if (b.HomeT.TryGetValue(u, out int car) && b.Units.ContainsKey(car) && !aboard.ContainsValue(car) && !b.Retreating.ContainsKey(car) && AiFacts.Supply(unitIdOf.GetValueOrDefault(car)) && !b.Watch.Values.Any(w => w.Car == car))
             {

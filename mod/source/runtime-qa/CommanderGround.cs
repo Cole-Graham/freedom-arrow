@@ -212,8 +212,11 @@ internal static partial class Commander
             // missile and recon vehicles support from cover 350 short of the zone, they do not lead
             foreach (var u in stand) { var q = goal + (muster - goal).normalized * 350f + new Vector3(rng.Next(-150, 150), 0, rng.Next(-150, 150)); Drive(bus, new List<int> { u }, riders, FindCover(q, 100f, new HashSet<long>(), out var s, out _, true, forestFirst: true) ? s : q, 20f, -9122); }
             var car = asl.Where(u => riders.ContainsKey(u)).ToList();
+            // the squads get out beside a building or forest: in the zone when nobody holds it and no enemy is known, else 430 short of it (before: anywhere within 450-650, mostly in a field)
+            void Drop(int u, float off) { var q = goal - into * (held ? 430f : 40f) + beside * off; bool near = FindCover(q, 200f, new HashSet<long>(), out var s, out _); Ride(bus, b, new List<int> { u }, near ? s : q, near ? 110f : held ? 220f : DropRange, riders[u]); }
             if (car.Count > 0 && armour && now - g.LaunchedAt < 5f && fight.Count > 0) { foreach (var u in car) g.Last.Remove(u); }   // given again on the next pass, so the tanks are in front
-            else if (g.Plus && car.Count > 1) { int n = 0; foreach (var u in car) { float off = Beside(n) * 70f; n++; Ride(bus, b, new List<int> { u }, goal - into * 60f + beside * off, zone.CapturedBy != null && zone.CapturedBy.UID != b.TeamUid ? AtDropRange : DropRange, riders[u]); } }
+            else if (g.Plus && car.Count > 1) { int n = 0; foreach (var u in car) { float off = Beside(n) * 70f; n++; Drop(u, off); } }
+            else if (g.Plus && car.Count > 0) Drop(car[0], 0f);
             else if (car.Count > 0) Ride(bus, b, car, goal + (muster - goal).normalized * 60f + new Vector3(rng.Next(-60, 60), 0, rng.Next(-60, 60)), zone.CapturedBy != null && zone.CapturedBy.UID != b.TeamUid ? AtDropRange : DropRange, RidersOf(car, riders));
             foreach (var u in asl.Where(b.Infantry.Contains)) { if (Reboard(bus, b, u, at, muster, now)) { g.Wave.Add(b.HomeT[u]); continue; } if (Flat(at[u], goal) > 1200f) { StayBehind(bus, b, u, at[u], zones, now); continue; } if (b.Units[u] == Role.AT && (tanksAt.Count > 0 || AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) >= 450f)) AtCover(bus, b, u, tanksAt.Count > 0 ? tanksAt[0] : Facing(b, goal, now)); else CoverRoute(bus, b, u, g.Zone, goal, now); }
         }
@@ -278,7 +281,7 @@ internal static partial class Commander
     // a squad on foot more than 1,500 from where it must go, out of contact, whose own empty transport is within 800, rides there
     static bool Reboard(EcsEventBus bus, Bot b, int u, Dictionary<int, Vector3> at, Vector3 to, float now)
     {
-        if (!b.HomeT.TryGetValue(u, out int ht) || !at.TryGetValue(ht, out var pt) || b.DropAt.ContainsKey(ht) || aboard.ContainsValue(ht) || Flat(at[u], to) <= 1000f || Flat(at[u], pt) > 800f) return false;
+        if (!b.HomeT.TryGetValue(u, out int ht) || !at.TryGetValue(ht, out var pt) || b.DropAt.ContainsKey(ht) || aboard.ContainsValue(ht) || Flat(at[u], to) <= (b.Group.Plus ? 600f : 1000f) || Flat(at[u], pt) > 800f) return false;
         if (aimedAt.ContainsKey(u) || aimedAt.ContainsKey(ht) || Threats(b).Any(g => Flat(g, at[u]) < 900f) || (b.OutAt.TryGetValue(u, out float o) && now - o < 60f)) return false;
         bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.UnloadWhenEngaged,
             ErrorRadius = 90f, LimitSpeed = false, UnitList = Ints(new List<int> { u, ht }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9125 });
