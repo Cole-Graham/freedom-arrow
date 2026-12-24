@@ -110,12 +110,43 @@ internal static partial class Commander
             var wa = new Watcher { At = best.at, Face = face, Zone = b.Group.Zone, Recon = recon, Since = now, OrderedAt = now }; b.Watch[u] = wa; b.Cover.Remove(u); b.Garrison.Remove(u); b.Group.Wave.Remove(u);
             if (Flat(p, best.at) < (b.Group.Plus ? 25f : 120f) || !HopTo(bus, b, u, WatchHop, p, best.at, true, now)) EnterBuilding(bus, u, best.at); Note(b, u, "Watch"); S(b, recon ? "watch_recon" : "watch_at");
             // its vehicle with an infantry supply ability parks right behind the building, away from the enemy
-            if (b.HomeT.TryGetValue(u, out int car) && b.Units.ContainsKey(car) && !aboard.ContainsValue(car) && !b.Retreating.ContainsKey(car) && AiFacts.Supply(unitIdOf.GetValueOrDefault(car)) && !b.Watch.Values.Any(w => w.Car == car))
+            if (b.HomeT.TryGetValue(u, out int car) && b.Units.ContainsKey(car) && !aboard.ContainsValue(car) && !b.Retreating.ContainsKey(car) && AiFacts.Supply(unitIdOf.GetValueOrDefault(car)) && !Posted(b, car))
             {
                 wa.Car = car; var behind = Behind(best.at, face, 40f); b.Group.Wave.Remove(car); Drive(bus, new List<int> { car }, new(), behind, 8f, -9130); Note(b, car, "WatchSupply"); S(b, "watch_supply_car");
             }
             if (watchLogs++ < 40) Log($"bot {b.Uid}: {(recon ? "recon" : "anti-tank")} squad {u} takes a {best.h:0} m building {Flat(best.at, goal):0} from its zone, {Flat(best.at, face):0} from the enemy side (range {range:0}{(b.Group.Plus ? $", sees {sees:P0} of the ground there" : "")}){(wa.Car != 0 ? $", supply vehicle {wa.Car} behind it" : "")}");
         }
+    }
+    // The ride behind the building (Osama 24 Dec 2026: "what happened to the transports staying behind the buildings with the infantry teams to resupply?"). It was sent there once, 40 behind an anti-tank team's building, but the
+    // game's group drive that brought the squad kept running and took it on into the zone (match g61: ride 108 was ordered behind its building and drove 540 past it), and one that had backed away under fire never came back. For
+    // the LLM's team now: it leaves that drive, every 12 s it is sent back when it stands more than 45 off, and the ordinary squads in buildings get one too: one ride with supply for the buildings within 100 of each other, the
+    // others stay with the tanks. It goes with its squad again when that leaves the building
+    static readonly Dictionary<int, (int bot, int squad, Vector3 at, float sent)> parked = new(); static readonly Dictionary<int, float> parkSent = new(); static int parkedLogs;
+    static bool Posted(Bot b, int u) => parked.ContainsKey(u) || b.Watch.Values.Any(w => w.Car == u);
+    static void Park(EcsEventBus bus, Bot b, float now)
+    {
+        if (!b.Group.Plus || now < b.NextPark) return; b.NextPark = now + 2.5f;
+        bool Fit(int car) => b.Units.TryGetValue(car, out var r) && r is Role.Transport or Role.Ifv && !aboard.ContainsValue(car) && !b.Retreating.ContainsKey(car) && !b.DropAt.ContainsKey(car) && !b.CargoTrucks.Contains(car) && AiFacts.Supply(unitIdOf.GetValueOrDefault(car))
+            && !b.Cappers.Values.Any(c => c.u == car) && b.Raid?.Car != car && !b.Pickup.Values.Any(x => x.t == car);
+        void Hold(int car, Vector3 at, int squad)
+        {
+            S(b, "ride_behind_seconds"); var p = PosOf(car); if (p == Vector3.zero || saving.ContainsKey(car)) return; var spot = Behind(at, Facing(b, at, now), 40f); if (Flat(p, spot) <= 45f) { S(b, "ride_behind_there"); return; }
+            if (now - parkSent.GetValueOrDefault(car, -99f) < 12f) return; parkSent[car] = now; bool drove = LeaveWay(bus, car); b.Army.G.ToList().ForEach(g => g.Wave.Remove(car)); Drive(bus, new List<int> { car }, new(), spot, 8f, -9130); Note(b, car, "WatchSupply"); S(b, "ride_behind_sent");
+            if (parkedLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: ride {car} goes behind the building of squad {squad}, {Flat(p, spot):0} away{(drove ? ", taken out of the old drive" : "")}");
+        }
+        foreach (var (u, w) in b.Watch)
+        {
+            if (w.Car == 0 && b.HomeT.TryGetValue(u, out int car) && Fit(car) && !Posted(b, car)) { w.Car = car; S(b, "watch_supply_car"); }
+            if (w.Car != 0) Hold(w.Car, w.At, u);
+        }
+        foreach (var (car, k) in parked.Where(k => k.Value.bot == b.Uid).ToList()) if (!garrisoned.Contains(k.squad) || !b.Units.ContainsKey(k.squad) || hops.ContainsKey(k.squad) || b.Watch.ContainsKey(k.squad) || !Fit(car)) { parked.Remove(car); S(b, "ride_behind_free"); }
+        var posts = bots.Where(o => o.TeamUid == b.TeamUid).SelectMany(o => o.Watch.Values.Where(w => w.Car != 0).Select(w => w.At)).Concat(parked.Values.Select(k => k.at)).ToList();
+        foreach (var u in b.Infantry)
+        {
+            if (!garrisoned.Contains(u) || hops.ContainsKey(u) || b.Watch.ContainsKey(u) || !b.HomeT.TryGetValue(u, out int car) || Posted(b, car) || !Fit(car)) continue; var p = PosOf(u); if (p == Vector3.zero || Flat(PosOf(car), p) > 700f || posts.Any(q => Flat(q, p) < 100f)) continue;
+            parked[car] = (b.Uid, u, p, now); posts.Add(p); S(b, "ride_behind_building");
+        }
+        foreach (var (car, k) in parked) if (k.bot == b.Uid) Hold(car, k.at, k.squad);
     }
     // a spot on the far side of a building from the enemy, not in a building
     static Vector3 Behind(Vector3 at, Vector3 face, float from)

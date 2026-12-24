@@ -60,7 +60,7 @@ internal static partial class Commander
                     int car = 0; float best = 2000f; bool Clear(Vector3 a) { for (int k = 1; k < 8; k++) if (Enemy(Vector3.Lerp(a, p, k / 8f)) < 700f) return false; return true; }
                     foreach (var (t, r) in b.Units)
                     {
-                        if (r != Role.Transport || aboard.ContainsValue(t) || b.CargoTrucks.Contains(t) || b.Retreating.ContainsKey(t) || saving.ContainsKey(t) || b.DropAt.ContainsKey(t) || b.Watch.Values.Any(w => w.Car == t) || b.Pickup.Values.Any(v => v.t == t) || b.Cappers.Values.Any(c => c.u == t) || b.Raid?.Car == t || seatsOf.GetValueOrDefault(t) < 1) continue;
+                        if (r != Role.Transport || aboard.ContainsValue(t) || b.CargoTrucks.Contains(t) || b.Retreating.ContainsKey(t) || saving.ContainsKey(t) || b.DropAt.ContainsKey(t) || Posted(b, t) || b.Pickup.Values.Any(v => v.t == t) || b.Cappers.Values.Any(c => c.u == t) || b.Raid?.Car == t || seatsOf.GetValueOrDefault(t) < 1) continue;
                         var mine = b.HomeT.Where(h => h.Value == t && b.Units.ContainsKey(h.Key)).Select(h => h.Key).ToList(); if (mine.Any(q => Aboard(q) || !b.OutAt.TryGetValue(q, out float o) || now - o < 20f)) continue;
                         var at = PosOf(t); float d = Flat(at, p) + (mine.Count > 0 ? 600f : 0f); if (at == Vector3.zero || d >= best || !Clear(at)) continue; best = d; car = t;
                     }

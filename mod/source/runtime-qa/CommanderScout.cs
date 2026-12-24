@@ -81,7 +81,7 @@ internal static partial class Commander
     static void CallRide(Bot b, TaskForce tf, Vector3 want)
     {
         if (tf.Units.Any(u => !b.Infantry.Contains(u))) return; var far = tf.Units.Where(u => !Aboard(u) && Flat(PosOf(u), want) > 700f).ToList(); if (far.Count == 0) return;
-        if (!b.HomeT.TryGetValue(far[0], out int car) || !b.Units.TryGetValue(car, out var r) || r is not (Role.Transport or Role.Ifv) || aboard.ContainsValue(car) || b.Retreating.ContainsKey(car) || b.Pickup.Values.Any(v => v.t == car) || b.Watch.Values.Any(w => w.Car == car) || Flat(PosOf(car), PosOf(far[0])) > 900f) return;
+        if (!b.HomeT.TryGetValue(far[0], out int car) || !b.Units.TryGetValue(car, out var r) || r is not (Role.Transport or Role.Ifv) || aboard.ContainsValue(car) || b.Retreating.ContainsKey(car) || b.Pickup.Values.Any(v => v.t == car) || Posted(b, car) || Flat(PosOf(car), PosOf(far[0])) > 900f) return;
         foreach (var f in b.Forces) f.Units.Remove(car); Leave(b, car); tf.Units.Add(car); S(b, "aa_ride_called");
     }
     static void FrontAa(EcsEventBus bus, Bot b, TaskForce tf, Vector3 front, float now)

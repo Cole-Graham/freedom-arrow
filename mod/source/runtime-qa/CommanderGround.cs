@@ -60,7 +60,7 @@ internal static partial class Commander
         if (bestCar == 0) return;
         int escort = 0; if (bestZone.CapturedBy != null)
         {   // held by the enemy: a tank or IFV of the group that is not in the wave and within 1,500 goes along; without one the detachment waits
-            float ed = 1500f; var cp = PosOf(bestCar); foreach (var kv in b.Units) if (kv.Value is Role.Armor or Role.Ifv && kv.Key != bestCar && !riders.ContainsKey(kv.Key) && !b.Group.Wave.Contains(kv.Key) && !b.Retreating.ContainsKey(kv.Key) && !b.Cappers.Values.Any(c => c.u == kv.Key) && !b.Watch.Values.Any(w => w.Car == kv.Key)) { float d = Flat(PosOf(kv.Key), cp); if (d < ed) { ed = d; escort = kv.Key; } }
+            float ed = 1500f; var cp = PosOf(bestCar); foreach (var kv in b.Units) if (kv.Value is Role.Armor or Role.Ifv && kv.Key != bestCar && !riders.ContainsKey(kv.Key) && !b.Group.Wave.Contains(kv.Key) && !b.Retreating.ContainsKey(kv.Key) && !b.Cappers.Values.Any(c => c.u == kv.Key) && !Posted(b, kv.Key)) { float d = Flat(PosOf(kv.Key), cp); if (d < ed) { ed = d; escort = kv.Key; } }
             if (escort == 0) return;
         }
         b.Raid = new Raid { Zone = bestZone.Data.UID, Car = bestCar, Escort = escort, Men = new List<int>(riders[bestCar]), At = now }; S(b, "raid_started");
@@ -106,7 +106,7 @@ internal static partial class Commander
         if (b.Raid != null) { var r = b.Raid; mine.RemoveAll(u => u == r.Car || u == r.Escort || r.Men.Contains(u)); }
         // squads left behind on foot hold the nearest zone of ours; they come back when the group fights within 900 of them
         foreach (var u in b.Garrison.Keys.ToList()) if (!b.Units.ContainsKey(u) || Aboard(u) || (b.Army.Of(u) == g.Part && now - b.Garrison[u] > 30f && Near(zones, g.Zone, PosOf(u)))) b.Garrison.Remove(u);
-        mine.RemoveAll(u => b.Garrison.ContainsKey(u) || b.Watch.ContainsKey(u) || b.Watch.Values.Any(w => w.Car == u));
+        mine.RemoveAll(u => b.Garrison.ContainsKey(u) || b.Watch.ContainsKey(u) || Posted(b, u));
         foreach (var u in mine)
         {
             if (Aboard(u)) continue; var p = PosOf(u); if (p == Vector3.zero) continue; at[u] = p; b.LastPos[u] = p;
@@ -115,7 +115,7 @@ internal static partial class Commander
         }
         if (g.Command != null && !g.Command.Seen) { g.Command.Seen = true; Log($"bot {b.Uid} t={now - b.BattleAt:0}: {g.Id} order taken, {g.Command.Stance} zone {zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Command.Zone)?.Data.HUDText}, {(now - b.BattleAt < g.Command.Until ? "valid" : "RUN OUT")}"); }
         var zone0 = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone);
-        if (zone0 != null) { Watch(bus, b, units.Where(u => b.Infantry.Contains(u.Id)).Select(u => u.Id).ToList(), at, zone0.transform.position, now); units.RemoveAll(u => b.Watch.ContainsKey(u.Id) || b.Watch.Values.Any(w => w.Car == u.Id)); empties.RemoveAll(u => b.Watch.Values.Any(w => w.Car == u));
+        Park(bus, b, now); if (zone0 != null) { Watch(bus, b, units.Where(u => b.Infantry.Contains(u.Id)).Select(u => u.Id).ToList(), at, zone0.transform.position, now); units.RemoveAll(u => b.Watch.ContainsKey(u.Id) || Posted(b, u.Id)); empties.RemoveAll(u => Posted(b, u));
             g.Support = 0f; foreach (var kv in b.Watch) if (Flat(kv.Value.At, zone0.transform.position) < 1000f) g.Support += b.Value.GetValueOrDefault(kv.Key); }
         // a squad that just got out of its vehicle stays in the wave the vehicle was in
         foreach (var u in units) if (b.HomeT.TryGetValue(u.Id, out int ht) && g.Wave.Contains(ht) && b.OutAt.TryGetValue(u.Id, out float o) && now - o < 15f) g.Wave.Add(u.Id);

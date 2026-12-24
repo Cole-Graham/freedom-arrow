@@ -223,12 +223,13 @@ internal sealed class AiBuy
         {
             var o = cards.Where(c => c.Asf && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "the team's fighter against enemy planes"); }
         }
-        // A tank does not go without infantry (Osama 24 Dec 2026, match g60: "the infantry is in the backline this game, it's just tanks pushing up", "there's no infantry screaning for the tanks"): three squads for two tanks,
-        // before more tanks and before the list; one he asked for when there is one. In g60 fighters and the tank share came first, his 19 squads last: 8 were bought, two of three main groups were tanks only
-        if (Plus && 2 * i.Squads < 3 * i.Tanks)
+        // A tank does not go without infantry (Osama 24 Dec 2026, match g60: "the infantry is in the backline this game, it's just tanks pushing up", "there's no infantry screaning for the tanks"): two squads for a tank,
+        // before more tanks and before the list; one he asked for when there is one. In g60 fighters and the tank share came first, his 19 squads last: 8 were bought, two of three main groups were tanks only.
+        // Match g61 with three for two: 13 squads in the opener and 18 after 4 min, the normal AI had 23 and 27 ("there's like barely any infantry"). So also 7 squads a bot from the start, one more every minute, up to 13
+        if (Plus && i.Squads < Math.Max(2 * i.Tanks, Math.Min(13, 7 + (int)(i.Age / 60f))))
         {
             if (Asked(true) is { } squad) return squad;
-            var o = cards.Where(c => c.R == AiRole.Inf && c.U.Infantry && Can(c)).ToList(); if (o.Count > 0) { o = StandOff(o); int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), $"{i.Squads} squads for {i.Tanks} tanks"); }
+            var o = cards.Where(c => c.R == AiRole.Inf && c.U.Infantry && Can(c)).ToList(); if (o.Count > 0) { o = StandOff(o); int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), $"{i.Squads} squads, {i.Tanks} tanks"); }
         }
         // Against a mass of enemies (Osama 23 Dec 2026: "the AI never buys bombers, big artillery or helos to counter blobs of units or high priority targets"; in five matches 0 bombers and 4 big guns, with 600 or more
         // points of enemies at one zone most of the time: the general's list always came first). Lateralus's rules hold: no big gun for 5 min, no bomber for 3, never without SEAD cover

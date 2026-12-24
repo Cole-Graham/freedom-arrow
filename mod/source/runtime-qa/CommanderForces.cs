@@ -34,7 +34,7 @@ internal static partial class Commander
             var piece = new ForcePiece { Id = u, X = p.x, Z = p.z }; if (r != Role.Transport) piece.Add(r); if (riders.TryGetValue(u, out var rs)) foreach (var x in rs) { piece.With.Add(x); piece.Add(b.Units[x]); }
             // a squad on foot without its ride does not walk to another group across the map
             if (foot && !(b.HomeT.TryGetValue(u, out int car) && b.Units.ContainsKey(car) && Flat(PosOf(car), p) < 800f)) piece.Reach = 1200f;
-            piece.Free = !saving.ContainsKey(u) && !aimedAt.ContainsKey(u) && !b.Retreating.ContainsKey(u) && !b.Pickup.ContainsKey(u) && !b.Watch.ContainsKey(u) && !b.Watch.Values.Any(w => w.Car == u) && !b.Cappers.Values.Any(c => c.u == u) && !b.Army.G.Any(g => g.Post.ContainsKey(u))
+            piece.Free = !saving.ContainsKey(u) && !aimedAt.ContainsKey(u) && !b.Retreating.ContainsKey(u) && !b.Pickup.ContainsKey(u) && !b.Watch.ContainsKey(u) && !Posted(b, u) && !b.Cappers.Values.Any(c => c.u == u) && !b.Army.G.Any(g => g.Post.ContainsKey(u))
                 && !(b.Raid != null && (b.Raid.Car == u || b.Raid.Escort == u || b.Raid.Men.Contains(u) || piece.With.Any(b.Raid.Men.Contains))) && AiOps.EnemyAt(es, p.x, p.z, 700f) < 60f;
             pieces.Add(piece);
         }
@@ -56,7 +56,7 @@ internal static partial class Commander
             if (now - b.Garrison[u] < 45f || !b.Units.ContainsKey(u) || Aboard(u) || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u)) continue; var p = PosOf(u); var g = b.Army.G[b.Army.Of(u)]; if (p == Vector3.zero || (g.MusterX == 0f && g.MusterZ == 0f)) continue;
             var to = new Vector3(g.MusterX, p.y, g.MusterZ); if (Flat(p, to) < 1200f || HopEnemy(b, p, now) < 1200f) continue;
             var home = zones.FirstOrDefault(z => z != null && z.Data != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && Flat(z.transform.position, p) < 300f); if (home != null && !bots.Any(o => o.TeamUid == b.TeamUid && o.Infantry.Any(q => q != u && !Aboard(q) && Flat(PosOf(q), home.transform.position) < 300f))) continue;
-            int men = Math.Max(1, AiFacts.SquadSize(unitIdOf.GetValueOrDefault(u))), car = b.Units.Where(k => k.Value == Role.Transport && !used.Contains(k.Key) && !aboard.ContainsValue(k.Key) && !b.Retreating.ContainsKey(k.Key) && !saving.ContainsKey(k.Key) && !b.DropAt.ContainsKey(k.Key) && !b.CargoTrucks.Contains(k.Key) && !b.Watch.Values.Any(w => w.Car == k.Key) && !b.Pickup.Values.Any(v => v.t == k.Key) && seatsOf.GetValueOrDefault(k.Key) >= men).Select(k => k.Key).OrderBy(c => Flat(PosOf(c), p)).FirstOrDefault();
+            int men = Math.Max(1, AiFacts.SquadSize(unitIdOf.GetValueOrDefault(u))), car = b.Units.Where(k => k.Value == Role.Transport && !used.Contains(k.Key) && !aboard.ContainsValue(k.Key) && !b.Retreating.ContainsKey(k.Key) && !saving.ContainsKey(k.Key) && !b.DropAt.ContainsKey(k.Key) && !b.CargoTrucks.Contains(k.Key) && !Posted(b, k.Key) && !b.Pickup.Values.Any(v => v.t == k.Key) && seatsOf.GetValueOrDefault(k.Key) >= men).Select(k => k.Key).OrderBy(c => Flat(PosOf(c), p)).FirstOrDefault();
             if (car == 0 && Flat(p, to) > 1800f) { S(b, "left_behind_stays"); continue; }   // too far on foot: it keeps its building until a ride is free
             if (car == 0) { b.Garrison.Remove(u); onWay[u] = (now + 400f, false); S(b, "left_behind_walks"); if (fetchLogs++ < 40) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u}, {Flat(p, to):0} behind its group, walks to it"); continue; }
             used.Add(car); b.EmptyAt[car] = now; float d = Flat(PosOf(car), p);
@@ -106,7 +106,7 @@ internal static partial class Commander
         var line = b.Forces.Where(f => !f.Support && f.Kind is not (Role.Heli or Role.Air or Role.AirAssault)).SelectMany(f => f.Units).ToHashSet(); var paired = b.HomeT.Where(h => b.Units.ContainsKey(h.Key)).Select(h => h.Value).ToHashSet(); float age = now - b.BattleAt;
         foreach (var car in b.Units.Where(k => k.Value == Role.Transport).Select(k => k.Key).ToList())
         {
-            if (paired.Contains(car) || !line.Contains(car) || aboard.ContainsValue(car) || b.CargoTrucks.Contains(car) || b.Retreating.ContainsKey(car) || saving.ContainsKey(car) || b.DropAt.ContainsKey(car) || b.Watch.Values.Any(w => w.Car == car) || b.Pickup.Values.Any(v => v.t == car)
+            if (paired.Contains(car) || !line.Contains(car) || aboard.ContainsValue(car) || b.CargoTrucks.Contains(car) || b.Retreating.ContainsKey(car) || saving.ContainsKey(car) || b.DropAt.ContainsKey(car) || Posted(b, car) || b.Pickup.Values.Any(v => v.t == car)
                 || b.Cappers.Values.Any(c => c.u == car) || b.Raid?.Car == car || (onWay.TryGetValue(car, out var w) && now < w.until)) { spareAt.Remove(car); continue; }
             if (!spareAt.TryGetValue(car, out float since)) { spareAt[car] = now; continue; } if (now - since < 20f) continue; spareAt.Remove(car); var p = PosOf(car);
             int squad = b.Infantry.Where(u => b.Units.ContainsKey(u) && !Aboard(u) && !(b.HomeT.TryGetValue(u, out int own) && b.Units.ContainsKey(own)) && AiFacts.SquadSize(unitIdOf.GetValueOrDefault(u)) <= seatsOf.GetValueOrDefault(car)).OrderBy(u => Flat(PosOf(u), p)).FirstOrDefault();
