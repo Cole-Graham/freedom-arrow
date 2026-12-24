@@ -25,6 +25,7 @@ internal static partial class Commander
     // radar off. An order to the spot it stands on ends that drive (as the radar keeper does)
     static void Halt(EcsEventBus bus, int u, Vector3 at)
     {
+        if (LeaveWay(bus, u)) return;   // it left the drive and has no order: it stands. Still moving 3 s later: the order below
         MoveC(bus, new MoveComplexData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Defensive, TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded,
             ErrorRadius = 80f, LimitSpeed = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9131 });
     }

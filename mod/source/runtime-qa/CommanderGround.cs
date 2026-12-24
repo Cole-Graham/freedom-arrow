@@ -276,6 +276,7 @@ internal static partial class Commander
         if (resupplyBroken || !entByUid.TryGetValue(u, out var e) || !e.IsAlive || !e.Has<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>()) return false;
         try
         {
+            if (plusNow) LeaveWay(theBus, u);
             var cc = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>(e); if (cc == null) return false;
             var cur = cc._currentCommand; if (cur != null) cur.Cancel(ref e, false, true); cc.Commands.Clear(); cc._currentCommand = null;
             cc.Commands.Enqueue(new Il2CppBrokenArrow.Client.Ecs.Commands.ReverseMoveCommand(to, new Il2CppSystem.Nullable<float>()).Cast<Il2CppBrokenArrow.Shared.Ecs.Commands.ICommand>()); return true;

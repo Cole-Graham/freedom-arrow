@@ -35,11 +35,33 @@ internal static partial class Commander
     static readonly Dictionary<int, (string by, float at, Vector3 to)> lastOrder = new(); static int gateLogs, ruleLogs; static bool gateOff;
     static void MoveS(EcsEventBus bus, MoveSimpleData d, [CallerMemberName] string by = "")
     {
-        if (Refused(bus, d.UnitList, d.TargetVector, d.AtDestination == NodeAtDestinationAction.UnloadAndEnterSingleBuilding, false, by)) return; bus.Commands.MoveSimple.Invoke(d);
+        if (Refused(bus, d.UnitList, d.TargetVector, d.AtDestination == NodeAtDestinationAction.UnloadAndEnterSingleBuilding, false, by)) return; LeaveWays(bus, d.UnitList); bus.Commands.MoveSimple.Invoke(d);
     }
     static void MoveC(EcsEventBus bus, MoveComplexData d, [CallerMemberName] string by = "")
     {
         if (Refused(bus, d.UnitList, d.TargetVector, false, d.TransportBehavior == TransportBehaviorEnum.LoadInTransport, by)) return; bus.Commands.MoveComplex.Invoke(d);
+    }
+    // Osama 24 Dec 2026: "so why is it failing? is it because there's another command that overrides it?" Yes. A group drive (MoveComplex: rides with their squads, SAMs) is kept by the game's MoveComplexSystem, which sends each of its
+    // units to the drive's target again whenever that unit has no order left (UnitGroupHasNoCommands, ForceMoveToTarget). A squad that got out stayed in it: match g56, squad 276 was sent to a building 41 away, walked on 100 to where
+    // its ride had been going and only then turned round. So before a single order (MoveSimple), a stop, a reverse or a resupply the unit leaves the drive
+    static bool wayOff; static int wayLogs;
+    static bool LeaveWay(EcsEventBus bus, int u)
+    {
+        if (wayOff || !entByUid.TryGetValue(u, out var e) || !e.IsAlive) return false;
+        try
+        {
+            if (!NativeEcs.Compiled<Il2CppBrokenArrow.MissionEditor.Components.MoveComplexComponent>()) { wayOff = true; Log("group drives cannot be read: units stay in them"); return false; }
+            if (!e.Has<Il2CppBrokenArrow.MissionEditor.Components.MoveComplexComponent>()) return false;
+            var way = NativeEcs.Read<Il2CppBrokenArrow.MissionEditor.Components.MoveComplexComponent>(e).WayData; var l = way?.Units; int n = l?.Count ?? -1, left = n;
+            bus.Commands.CancelUnitCommands.Invoke(Ints(new List<int> { u }), true); bool still = e.Has<Il2CppBrokenArrow.MissionEditor.Components.MoveComplexComponent>();
+            if (l != null) { long me = Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e); for (int i = l.Count - 1; i >= 0; i--) { var o = l[i]; if (Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref o) == me) l.RemoveAt(i); } left = l.Count; }
+            if (wayLogs++ < 12) Log($"unit {u} leaves group drive {way?.WayID}: {n} units in it, {left} after; in a drive after the cancel order: {still}"); return true;
+        }
+        catch (Exception x) { wayOff = true; Log("units cannot be taken out of a group drive: " + (x.InnerException ?? x)); return false; }
+    }
+    static void LeaveWays(EcsEventBus bus, Il2CppSystem.Collections.Generic.IReadOnlyList<int> list)
+    {
+        if (!plusNow || wayOff) return; var l = list?.TryCast<Il2CppSystem.Collections.Generic.List<int>>(); if (l != null) for (int i = 0; i < l.Count; i++) if (!Aboard(l[i])) LeaveWay(bus, l[i]);
     }
     static bool InCover(int u, Vector3 p) => garrisoned.Contains(u) || Trees(p);
     static bool Healing(Bot b, int u) => b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || notes.GetValueOrDefault(u) == "FallBack";

@@ -142,7 +142,7 @@ internal static partial class Commander
             Houses(now); Track(now); LookAround(zones, now); General(bus, now, now - bots[0].BattleAt); Fires(bus, now, now - bots[0].BattleAt);
             foreach (var b in bots)
             {
-                plusNow = b.Army.G[0].Plus; menNow = 0;
+                plusNow = b.Army.G[0].Plus; menNow = 0; theBus = bus;
                 try
                 {
                     if (now >= b.NextBuy) { b.NextBuy = now + (b.Group.Plus && now - b.BattleAt < 10f ? 0.25f : BuyEvery); Census(bus, b); Buy(bus, b); }   // the general's opening list at once (Osama 23 Dec 2026: "it didn't buy a full opener"; one every 3 s took 33 s)
@@ -1835,6 +1835,7 @@ internal static partial class Commander
     // reverse away"). Squads walk or ride there and heal beside it; anything the order cannot be given to gets the move order as before.
     static bool resupplyBroken;
     static readonly Dictionary<int, (Vector3 at, float since, int tries)> depotStill = new(); static readonly HashSet<int> depotGo = new(), depotPlain = new(); static int depotLogs;
+    static EcsEventBus theBus;
     static string SendToDepot(EcsEventBus bus, Bot b, int u, float now, bool rearm)
     {
         b.Retreating[u] = now; foreach (var f in b.Forces) f.Units.Remove(u); if (rearm) b.Rearming.Add(u);
@@ -1854,6 +1855,7 @@ internal static partial class Commander
         if (resupplyBroken || !entByUid.TryGetValue(u, out var e) || !e.IsAlive || !e.Has<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>()) return false;
         try
         {
+            if (plusNow) LeaveWay(theBus, u);
             var cc = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>(e); if (cc == null) return false;
             var cur = cc._currentCommand; if (cur != null) cur.Cancel(ref e, false, true); cc.Commands.Clear(); cc._currentCommand = null;
             if (back != Vector3.zero) cc.Commands.Enqueue(new Il2CppBrokenArrow.Client.Ecs.Commands.ReverseMoveCommand(back, new Il2CppSystem.Nullable<float>()).Cast<Il2CppBrokenArrow.Shared.Ecs.Commands.ICommand>());
