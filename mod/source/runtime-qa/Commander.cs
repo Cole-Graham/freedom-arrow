@@ -113,7 +113,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airUp.Clear(); airPos.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); stillAt.Clear(); noEntry.Clear(); fightsSince.Clear(); shotAt.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airUp.Clear(); airPos.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); stillAt.Clear(); noEntry.Clear(); fightsSince.Clear(); shotAt.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -1733,6 +1733,17 @@ internal static partial class Commander
                         }
                         else if (now - arrived > 420f) why = "7 min at the dump";
                     }
+                    // Osama 24 Dec 2026, match g54: "an S-350 just sat with no ammo for the longest time", "never rearmed". Sent to a dump 1,911 away it reversed its 350 from the enemy, then the resupply order behind that never began: it stood there
+                    // for the last 7 min, empty. A vehicle that stands 20 s on its way is sent again, at once and without the reverse; every second time as a plain drive to the nearest dump that has enough
+                    else if (b.Group.Plus && !inf && pos != Vector3.zero && now - since < 540f)
+                    {
+                        if (!depotStill.TryGetValue(u, out var ds) || Flat(ds.at, pos) > 12f) depotStill[u] = (pos, now, ds.tries);
+                        else if (now - ds.since > 20f)
+                        {
+                            depotStill[u] = (pos, now, ds.tries + 1); depotGo.Add(u); if (ds.tries % 2 == 1) depotPlain.Add(u); string to; try { to = SendToDepot(bus, b, u, since, rearm); } finally { depotGo.Remove(u); depotPlain.Remove(u); }
+                            S(b, "depot_sent_again"); if (depotLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {role} {u} stood 20 s on its way{(rearm ? $" to re-arm ({ap:0} % ammunition)" : " to the repair")}: sent again to {to}{(ds.tries % 2 == 1 ? ", plain drive" : "")}"); continue;
+                        }
+                    }
                     else if (now - since > 540f) why = "did not reach the depot in 9 min";   // 5 until 22 Dec: squads on foot need about 4-5 min for 1,400, and turned round just before they got there
                 }
                 else if (hp >= 0.9f * max) why = "repaired";
@@ -1740,7 +1751,7 @@ internal static partial class Commander
                 if (why != null)
                 {
                     float at0 = b.RepairArrive.TryGetValue(u, out float ar0) ? ar0 : -1f;
-                    b.Retreating.Remove(u); b.Rearming.Remove(u); b.Cover.Remove(u); b.RepairAt.Remove(u); b.RepairArrive.Remove(u); b.RepairBestHp.Remove(u); b.RepairProgressAt.Remove(u);
+                    b.Retreating.Remove(u); b.Rearming.Remove(u); depotStill.Remove(u); b.Cover.Remove(u); b.RepairAt.Remove(u); b.RepairArrive.Remove(u); b.RepairBestHp.Remove(u); b.RepairProgressAt.Remove(u);
                     var tf = new TaskForce { Kind = role, Support = role is Role.Arty or Role.AA, StageAt = now, Front = b.Group.Plus && role == Role.AA && !b.LrSam.Contains(u) && !b.StaticRadar.Contains(u) && !b.Spaag.Contains(u) }; tf.Units.Add(u); b.Forces.Add(tf);   // Front: MANPADS and SHORAD go back to their group, not to the rear park
                     S(b, why == "repaired" ? "back_in_action_repaired" : "back_in_action_timeout");
                     if (backLogs++ < 40) Log($"bot {b.Uid}: unit {u} ({role}) back in action ({why}) {now - since:0} s after the order{(at0 >= 0f ? $", {now - at0:0} s at the depot" : "")} ({hp / max:P0} health{(rearm ? $", {ap:0} % ammo" : "")})");
@@ -1823,6 +1834,7 @@ internal static partial class Commander
     // 1,200 first reverses 350 away from it, so its front armour stays towards the enemy (Lateralus 19 Dec: "If its a ground vehicle they should
     // reverse away"). Squads walk or ride there and heal beside it; anything the order cannot be given to gets the move order as before.
     static bool resupplyBroken;
+    static readonly Dictionary<int, (Vector3 at, float since, int tries)> depotStill = new(); static readonly HashSet<int> depotGo = new(), depotPlain = new(); static int depotLogs;
     static string SendToDepot(EcsEventBus bus, Bot b, int u, float now, bool rearm)
     {
         b.Retreating[u] = now; foreach (var f in b.Forces) f.Units.Remove(u); if (rearm) b.Rearming.Add(u);
@@ -1830,8 +1842,8 @@ internal static partial class Commander
         Vector3 at = Vector3.zero; try { at = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { }
         var repairAt = RepairSpot(b, at, out string where, out var dump, rearm && b.Group.Plus ? AmmoGap(bus, b, u) : 0f); b.RepairAt[u] = repairAt;
         bool inf = b.Infantry.Contains(u), heli = b.Units.TryGetValue(u, out var r) && r == Role.Heli; var near = Threats(b).Where(g => Flat(g, at) < 1200f).OrderBy(g => Flat(g, at)).ToList(); Vector3 back = Vector3.zero;
-        if (!inf && !heli && at != Vector3.zero && near.Count > 0) { var away = at - near[0]; away.y = 0f; if (away.sqrMagnitude > 1f) back = at + away.normalized * 350f; }
-        if (!inf && dump.IsAlive && Resupply(u, dump, back)) { S(b, "resupply_order"); if (back != Vector3.zero) S(b, "reversed_away"); return where + (back != Vector3.zero ? ", reversing 350 away from the enemy first" : "") + ", resupply order"; }
+        if (!inf && !heli && at != Vector3.zero && near.Count > 0 && !depotGo.Contains(u)) { var away = at - near[0]; away.y = 0f; if (away.sqrMagnitude > 1f) back = at + away.normalized * 350f; }
+        if (!inf && !depotPlain.Contains(u) && dump.IsAlive && Resupply(u, dump, back)) { S(b, "resupply_order"); if (back != Vector3.zero) S(b, "reversed_away"); return where + (back != Vector3.zero ? ", reversing 350 away from the enemy first" : "") + ", resupply order"; }
         MoveC(bus, new MoveComplexData { TargetVector = repairAt + new Vector3(rng.Next(-12, 12), 0, rng.Next(-12, 12)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate,
             TransportBehavior = inf ? TransportBehaviorEnum.LoadInTransport : TransportBehaviorEnum.Nothing, DuringRide = inf ? DuringRideEnum.UnloadWhenEngaged : DuringRideEnum.StayLoaded, ErrorRadius = 15f, LimitSpeed = false,
             UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9109 });
