@@ -33,7 +33,8 @@ static class DeepSeekLobby
     public static readonly bool Available=Version.Contains('-')&&!Version.Contains("-rc");
     static MethodInfo mCreateOwn,mMaps,mStop,mJoin;static Type tInvite;
     static long here;static float createAt=-1f;static string lastMap="";
-    public static bool Here=>here!=0;
+    public static bool Here=>here!=0;static float leftAt=-100f;
+    public static bool JustLeft=>here!=0||moving||Time.unscaledTime-leftAt<4f;
     static int said,errs;
     static void Say(string s){if(said++<60)MelonLogger.Msg("FREEDOM_ARROW_DEEPSEEK "+s);}
     static void Err(string what,Exception e){if(errs++<8)MelonLogger.Warning($"FREEDOM_ARROW_DEEPSEEK {what}: {(e.InnerException??e).Message}");}
@@ -85,7 +86,7 @@ static class DeepSeekLobby
     static float goodbyeUntil=-1f;
     static void Left(float now)
     {
-        Say($"left lobby {here}");here=0;search=play=false;startAt=-1f;goodbyeUntil=now+10f;   // a host who was moved closes his lobby: his guests still ask where to go
+        Say($"left lobby {here}");here=0;leftAt=now;search=play=false;startAt=-1f;goodbyeUntil=now+10f;   // a host who was moved closes his lobby: his guests still ask where to go
         if(FaUi.Alive(settings)&&settings._lobbyName!=null)settings._lobbyName.enableAutoSizing=false;settings=null;
         RankedMenu.ShowManual();foreach(var g in hiddenUi)if(FaUi.Alive(g))g.SetActive(true);hiddenUi.Clear();
     }
@@ -137,7 +138,7 @@ static class DeepSeekLobby
     }
     static void MoveStep(NetworkLobbyService l,long id,float now)
     {
-        if(now-moveAt>45f){moving=false;try{l?.ExitLobby();}catch(Exception e){Err("end the failed join",e);}note=FaUi.T("Could not join the team that was found. Try again.","无法加入找到的队伍，请重试。");noteUntil=now+12f;Say("the move failed: not in the new lobby after 45 s");if(here!=0&&id!=here)Left(now);goodbyeUntil=-1f;return;}
+        if(now-moveAt>45f){moving=false;try{l?.ExitLobby();if(GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.UI.BaseElements.Popup.PopupService>(out var pop,false))pop?.ClosePopup();}catch(Exception e){Err("end the failed join",e);}   // the game's "Loading..." boxnote=FaUi.T("Could not join the team that was found. Try again.","无法加入找到的队伍，请重试。");noteUntil=now+12f;Say("the move failed: not in the new lobby after 45 s");if(here!=0&&id!=here)Left(now);goodbyeUntil=-1f;return;}
         if(id!=0&&id==moveFrom)
         {   // the guests ask once a second, so the host closes his lobby a little later
             if(now-moveAt>=(wasHost?2.5f:0f)&&now>=nextMove){nextMove=now+4f;Say($"leaving lobby {id}");l.ExitLobby();}

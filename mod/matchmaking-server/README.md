@@ -21,6 +21,12 @@ dotnet run --project protocol-test -c Release -- ws://127.0.0.1:8651/hubs/game
 
 Expect `ALL PASS` (18 checks).
 
+## DeepSeek lobbies (24 Dec 2026, Osama)
+
+`hub/DeepSeek.cs`, one call: `DeepSeekSync`. Every player in a DeepSeek lobby sends it once a second. The hub puts searching parties together until a team is full and gives the start time. What the player sees: `docs/engine/menus.md`.
+
+Test: start a private hub (`FAQUEUE_URL=http://127.0.0.1:8653 FAQUEUE_PREFIX=/hubs/test/hubs`), then `python ranked-test/ds1.py`. Expect `ALL OK` (18 checks).
+
 ## Undo on the deck
 
 ```

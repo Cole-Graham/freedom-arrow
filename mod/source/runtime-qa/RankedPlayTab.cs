@@ -61,6 +61,7 @@ static partial class RankedMenu
     static void SetText(Transform card,string child,string text)
     {
         var t=card.Find(child)?.GetComponent<Il2CppTMPro.TextMeshProUGUI>();if(t==null)return;
+        if(child=="Title"&&!t.enableAutoSizing){t.enableWordWrapping=false;t.fontSizeMax=t.fontSize;t.fontSizeMin=18f;t.enableAutoSizing=true;}   // "Multiplayer PvP" on one line
         string now=t.text;if(now==text)return;
         t.text=text;if(textSaid++<6)MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB {card.name} {child}: '{now}' -> '{text}'");
     }
