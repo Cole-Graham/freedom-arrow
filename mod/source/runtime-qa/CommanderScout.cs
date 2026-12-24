@@ -93,7 +93,7 @@ internal static partial class Commander
         var gs = b.Army.Groups().Where(g => g.Value > 0f).OrderByDescending(g => g.Value).ToList(); var g = gs.Count == 0 ? b.Group : gs[Math.Max(0, b.Forces.Where(f => f.Front && f.Units.Count > 0).ToList().IndexOf(tf)) % gs.Count]; var c = g.WaveValue > 0f ? new Vector3(g.WaveX, front.y, g.WaveZ) : g.MusterX != 0f ? new Vector3(g.MusterX, front.y, g.MusterZ) : front;
         if (HuntHelo(bus, b, tf, now)) return; bool manpads = tf.Units.Any(b.Infantry.Contains); int no = b.Forces.Where(f => f.Front && f.Units.Count > 0 && f.Units.Any(b.Infantry.Contains) == manpads).ToList().IndexOf(tf);
         if (tf.Side == 0) tf.Side = manpads ? (no % 3 == 0 ? 30 : no % 3 == 1 ? 260 : -260) : rng.Next(60, 160) * (rng.Next(2) == 0 ? 1 : -1); var dir = b.Spawn - c; dir.y = 0f; float len = dir.magnitude; dir = dir.normalized; var want = c + dir * Math.Min(manpads ? 120f : 250f, len * 0.5f) + new Vector3(-dir.z, 0f, dir.x) * tf.Side;
-        if (tf.OrderedAt > 0f && (now - tf.OrderedAt < 12f || Flat(tf.Aim, want) < 200f)) return; tf.Aim = want; tf.OrderedAt = now; tf.Home = true; CallRide(b, tf, want);
+        if (tf.OrderedAt > 0f && (now - tf.OrderedAt < (manpads ? 45f : 12f) || Flat(tf.Aim, want) < (manpads ? 350f : 200f))) return; tf.Aim = want; tf.OrderedAt = now; tf.Home = true; CallRide(b, tf, want);
         var squads = tf.Units.Where(b.Infantry.Contains).ToList(); var cars = tf.Units.Where(u => !b.Infantry.Contains(u)).ToList();
         if (FindCover(want, 100f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3) want = s;
         if (squads.Count > 0 && cars.Count > 0 && squads.Any(u => Aboard(u) || Flat(PosOf(u), want) > 500f)) Ride(bus, b, cars, want, 120f, squads);

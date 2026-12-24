@@ -32,12 +32,25 @@ internal static partial class Commander
     static bool HopTo(EcsEventBus bus, Bot b, int u, int zone, Vector3 p, Vector3 end, bool endIn, float now)
     {
         if (hopOff || !b.Group.Plus || coverBroken) return false;
+        if (hops.TryGetValue(u, out var cur) && Flat(cur.End, end) < 250f && !cur.Last) { end = cur.End; endIn = cur.EndIn; }   // about the same place: no new way
+        // never turned round between two covers: it finishes the leg, then goes for the new place
+        if (cur != null && cur.ArrivedAt < 0f && now - cur.OrderedAt < 60f && notes.GetValueOrDefault(u) != "FallBack") { if (Flat(cur.End, end) > 5f) cur.Last = false; cur.Zone = zone; cur.End = end; cur.EndIn = endIn; b.Cover[u] = (zone, end); S(b, "hop_leg_finished_first"); return true; }
         // on a leg that still leads there: only the end changes. Every new order began the route again from where the squad was, mostly in the open (g29: nearly all legs were "leg 1")
         if (hops.TryGetValue(u, out var on) && !on.Last && (on.ArrivedAt >= 0f ? Flat(p, end) > 90f : Flat(on.At, end) < Flat(p, end) - 20f)) { on.Zone = zone; on.End = end; on.EndIn = endIn; b.Cover[u] = (zone, end); S(b, "hop_route_kept"); return true; }
         var h = new Hop { Zone = zone, End = end, EndIn = endIn, OrderedAt = now }; hops[u] = h; b.Cover[u] = (zone, end); S(b, "hop_route");
         if (Fights(b, u, p, zone, now)) { h.At = p; h.In = true; h.ArrivedAt = now; S(b, "stays_and_fights"); return true; }   // it is in a building with an enemy in range: the new order waits
+        if (zone != WatchHop && Settled(b, u, p, end, 150f, now)) { h.At = p; h.In = true; h.ArrivedAt = now; h.Last = Flat(p, end) < 150f; S(b, h.Last ? "settled_here" : "settled_first"); return true; }
         Leg(bus, b, u, h, p, HopEnemy(b, p, now), now); return true;
     }
+    // Osama 23 Dec 2026, 22:13: "infantry still don't use buildings or at least move building to building". Matches g42 and g44: every squad hopped, but none settled. 41-49 % of the time in a building, 42 % walking in the open;
+    // squad 94 made 12 hops in 3 1/2 min between a building and a forest 100 away, because the attack's target changed every few seconds. So a squad stays 20 s at least in a building it has entered, does not leave it
+    // for a place within 150, finishes each leg, waits 12 s in each building with an enemy near (4 before), and does not go back to a cover it left in the last 90 s
+    static readonly Dictionary<int, (Vector3 at, float since)> insideAt = new(); static readonly Dictionary<int, List<(Vector3 at, float t)>> leftAt = new();
+    static bool Settled(Bot b, int u, Vector3 p, Vector3 to, float near, float now)
+    {
+        if (!garrisoned.Contains(u) || notes.GetValueOrDefault(u) == "FallBack") return false; float since = insideAt.TryGetValue(u, out var i) && Flat(i.at, p) < 60f ? i.since : now; return now - since < 20f || Flat(p, to) < near;
+    }
+    static void WasIn(int u, Vector3 at, float now) { if (!leftAt.TryGetValue(u, out var l)) leftAt[u] = l = new(); l.RemoveAll(x => now - x.t > 90f || Flat(x.at, at) < 30f); l.Add((at, now)); }
     // Osama 23 Dec 2026: "infantry are standing next to buildings and fighting rather than using them, this is the priority to fix". Match g35: with an enemy within 450 our squads were outside half of the time. One went
     // 13 times out of the same building and back in 110 s: 4 s inside, out for the next leg with the enemy 430 away, shot at, back in.
     // A squad in a building with an enemy seen in the last 15 s within its range stays and fires from there: 30 s when it attacks (Press, or its group's zone), 90 s else; and 30 s after somebody aimed at it. Then it
@@ -64,6 +77,7 @@ internal static partial class Commander
         {
             foreach (var u in b.Infantry.ToList())
             {
+                if (garrisoned.Contains(u)) { var ip = PosOf(u); if (ip != Vector3.zero && (!insideAt.TryGetValue(u, out var ia) || Flat(ia.at, ip) > 60f)) insideAt[u] = (ip, now); } else if (insideAt.Remove(u, out var gone)) WasIn(u, gone.at, now);
                 if (!hops.TryGetValue(u, out var h)) continue;
                 // another order took over (rides, watch posts, repair, helicopter hunt, anti-tank positions)
                 if (!b.Units.ContainsKey(u) || Aboard(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Watch.ContainsKey(u) && h.Zone != WatchHop || !b.Cover.TryGetValue(u, out var c) || c.zone != h.Zone || c.at != h.End) { hops.Remove(u); continue; }
@@ -87,7 +101,7 @@ internal static partial class Commander
                 if (h.Last) { hops.Remove(u); S(b, inside ? "hop_done_in_building" : "hop_done"); continue; }   // stays there; b.Cover holds its place
                 if (inside && Fights(b, u, p, h.Zone, now)) { S(b, "fights_from_building"); continue; }
                 float enemy = HopEnemy(b, p, now), waited = now - h.ArrivedAt; bool aimed = aimedAt.ContainsKey(u);
-                if (!h.Bare && (waited < (enemy < HopNear ? 4f : 1f) || (aimed || StressOf(u) > 0) && waited < 20f)) continue;   // no stop in the open
+                if (!h.Bare && (waited < (inside ? enemy < HopNear ? 12f : 3f : enemy < HopNear ? 4f : 1f) || (aimed || StressOf(u) > 0) && waited < 20f)) continue;   // no stop in the open
                 if (legs++ >= 3) continue; Leg(bus, b, u, h, p, enemy, now);
             }
         }
@@ -122,7 +136,8 @@ internal static partial class Commander
         {
             if (paths == null || pathsMap != map.Pointer) { pathsMap = map.Pointer; paths = new CoverPath((x, z) => Terrain(new Vector3(x, 0f, z))); }
             var taken = new HashSet<long>(); Shut(taken, now); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (k, q) in hops) if (k != u) taken.Add(Cell(q.At));
-            var way = paths.Route(p.x, p.z, h.End.x, h.End.z, h.EndIn, (x, z) => taken.Contains(Cell(new Vector3(x, 0f, z)))); var s = way[0]; stops = way.Count; open = s.Open; foreach (var w in way) gap = Math.Max(gap, w.Open);
+            if (h.Legs > 0 && Terrain(p) == 2) WasIn(u, p, now); var left = leftAt.TryGetValue(u, out var lf) ? lf.Where(x => now - x.t < 90f && Flat(x.at, p) > 30f).ToList() : null;
+            var way = paths.Route(p.x, p.z, h.End.x, h.End.z, h.EndIn, (x, z) => { var q = new Vector3(x, 0f, z); if (taken.Contains(Cell(q))) return true; if (left != null) foreach (var o in left) if (Flat(o.at, q) < 45f) return true; return false; }); var s = way[0]; stops = way.Count; open = s.Open; foreach (var w in way) gap = Math.Max(gap, w.Open);
             h.Last = Flat(new Vector3(s.X, 0f, s.Z), h.End) < 5f; if (!h.Last) { to = new Vector3(s.X, h.End.y, s.Z); kind = s.Kind; }
         }
         // into every building on the way; only in the first 100 s with nobody known within 2,000 it runs past them

@@ -57,16 +57,19 @@ internal static partial class Commander
             foreach (var u in units.OrderBy(u => u))
             {
                 var p = PosOf(u); if (p == Vector3.zero || b.Units[u] is not (Role.Armor or Role.Ifv or Role.Inf or Role.AT)) continue; n++; if (Flat(p, t.At) > 1100f) continue;
-                if (s.Units.TryGetValue(u, out var last) && (now - last.at < 18f || (now - last.at < 45f && Flat(last.to, t.At) < 120f && Flat(p, t.At) >= 220f))) continue;
-                bool inf = b.Infantry.Contains(u); float atr = inf ? AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) : 0f; float off = n % 3 == 0 ? 0f : (n % 3 == 1 ? 1 : -1) * (110f + n / 3 % 3 * 50f); bool close = Flat(p, t.At) < 220f;
-                if (inf && atr >= 450f && (!foot || MissileTeam(u))) AtCover(bus, b, u, t.At);
-                else if (inf) Storm(bus, b, u, p, close ? t.At + (p - t.At).normalized * 15f : t.At + way * 60f + side * off, now, close ? 45f : 90f);   // first beside it, then all the way in
+                bool inf = b.Infantry.Contains(u); var tu = t; var wu = way;
+                // a squad keeps its own target while somebody is known there: the weakest one changed with every pass, and the squads went to and fro (match g44)
+                if (inf && s.Units.TryGetValue(u, out var was) && now - was.at < 120f && near.Where(e => Flat(e.At, was.to) < 200f).OrderBy(e => Flat(e.At, was.to)).FirstOrDefault() is { } same) { tu = same; wu = c - tu.At; wu.y = 0f; wu = wu.magnitude < 60f ? way : wu.normalized; }
+                if (s.Units.TryGetValue(u, out var last) && (now - last.at < 18f || (now - last.at < (inf ? 60f : 45f) && Flat(last.to, tu.At) < 120f && Flat(p, tu.At) >= 220f))) continue;
+                float atr = inf ? AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) : 0f; float off = n % 3 == 0 ? 0f : (n % 3 == 1 ? 1 : -1) * (110f + n / 3 % 3 * 50f); bool close = Flat(p, tu.At) < 220f;
+                if (inf && atr >= 450f && (!foot || MissileTeam(u))) AtCover(bus, b, u, tu.At);
+                else if (inf) { if (!Storm(bus, b, u, p, close ? tu.At + (p - tu.At).normalized * 15f : tu.At + wu * 60f + side * off, now, close ? 45f : 90f)) { s.Units[u] = (now - 40f, tu.At); Note(b, u, "Press"); continue; } }   // first beside it, then all the way in
                 else
                 {   // against squads not closer than 350 (Osama: "they drive tanks into enemy infantry range")
                     float r = Mathf.Clamp((b.Units[u] == Role.AT ? 0.85f : 0.6f) * AiFacts.GroundRange(unitIdOf.GetValueOrDefault(u)), foot ? 350f : 220f, 600f); if (Flat(p, t.At) < r && !inside) continue;
                     var q = t.At + way * r + side * off * 1.3f; Drive(bus, new List<int> { u }, new(), FindCover(q, 60f, new HashSet<long>(), out var cv, out _, true, forestFirst: true) && Terrain(cv) != 3 ? cv : q, 15f, -9150);
                 }
-                Sent(b, g, s, u, t.At, now); sent++;
+                Sent(b, g, s, u, tu.At, now); sent++;
             }
             if (sent > 0) { S(b, "press_clear", sent); if (pressLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: clears {zone.Data.HUDText}: {sent} unit(s) go for an enemy {Flat(t.At, goal):0} from it, {local:0} against {against:0} there, {mine:0} against {enemy:0} in all{(push ? ", push" : "")}"); }
             return;
@@ -77,7 +80,7 @@ internal static partial class Commander
         {   // nobody to be seen: search the far half
             int n = 0, sent = 0; foreach (var u in units.Where(b.Infantry.Contains).OrderBy(u => u))
             {
-                n++; if (s.Units.TryGetValue(u, out var last) && now - last.at < 30f) continue; var p = PosOf(u); if (p == Vector3.zero || Flat(p, goal) > 900f) continue;
+                n++; if (s.Units.TryGetValue(u, out var last) && now - last.at < 60f) continue; var p = PosOf(u); if (p == Vector3.zero || Flat(p, goal) > 900f) continue;
                 var q = goal + dir * (80f + n % 3 * 70f) + across * ((n % 2 == 0 ? 1 : -1) * (40f + n / 2 % 3 * 70f)); Storm(bus, b, u, p, q, now); Sent(b, g, s, u, q, now); sent++;
             }
             if (sent > 0) { S(b, "press_sweep", sent); if (pressLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {sent} squad(s) search the far half of {zone.Data.HUDText}"); }
@@ -95,14 +98,16 @@ internal static partial class Commander
         s.Units[u] = (now, to); Note(b, u, "Press"); if (g.Last.TryGetValue(u, out var l)) g.Last[u] = (l.kind, l.zone, now);   // the plan does not send it back to the zone's middle
     }
     // a squad closes in: quickly to cover at or beside the point, and from there it attacks what it sees within 250
-    static void Storm(EcsEventBus bus, Bot b, int u, Vector3 p, Vector3 to, float now, float cover = 90f)
+    static bool Storm(EcsEventBus bus, Bot b, int u, Vector3 p, Vector3 to, float now, float cover = 90f)
     {
-        if (Fights(b, u, p, -800, now)) { S(b, "stays_and_fights"); return; }
+        if (Fights(b, u, p, -800, now)) { S(b, "stays_and_fights"); return false; } if (Settled(b, u, p, to, 0f, now)) { S(b, "settled_first"); return false; }
+        if (hops.TryGetValue(u, out var on) && on.ArrivedAt < 0f && now - on.OrderedAt < 60f) { S(b, "hop_leg_finished_first"); return false; }
         var taken = new HashSet<long>(); Shut(taken, now); foreach (var o in bots) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); var spot = FindCover(to, cover + 60f, taken, out var s, out string kind) ? s : to;
-        if (Flat(p, spot) > 220f && HopTo(bus, b, u, -800, p, spot, kind.Contains("building"), now)) { S(b, "storm_through_cover"); return; }   // from building to building until the last run
+        if (Flat(p, spot) > 220f && HopTo(bus, b, u, -800, p, spot, kind.Contains("building"), now)) { S(b, "storm_through_cover"); return true; }   // from building to building until the last run
         hops.Remove(u); b.Cover[u] = (-800, spot);
         bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = kind.Contains("building") ? RulesOfEngagementEnum.Retaliate : RulesOfEngagementEnum.Aggressive, Queue = false, UnitList = Ints(new List<int> { u }),
             AggressiveRadius = kind.Contains("building") ? new AggressiveRadiusData(0, 0, 0) : new AggressiveRadiusData(250, 250, 0), GroupName = "", AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
         if (Flat(p, spot) > 60f) try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }
+        return true;
     }
 }

@@ -40,7 +40,7 @@ internal sealed class CoverPath
                 for (int v = 1; v < n; v++)
                 {
                     if (done[v]) continue; float d = D(p[u].x, p[u].z, p[v].x, p[v].z); if (d > reach || d < 1f) continue; float low = cost[u] + 0.3f * d + 15f; if (low >= cost[v]) continue;
-                    float o = Open(p[u].x, p[u].z, p[v].x, p[v].z), c = low + o + o * o / 60f + (p[v].kind == 2 ? 8f : 0f); if (c < cost[v]) { cost[v] = c; from[v] = u; }
+                    float o = Open(p[u].x, p[u].z, p[v].x, p[v].z), c = low + o + o * o / 60f + (p[v].kind == 2 ? 25f : 0f); if (c < cost[v]) { cost[v] = c; from[v] = u; }
                 }
             }
             if (cost[1] == float.MaxValue) continue; var way = new List<Stop>(); for (int i = 1; i > 0; i = from[i]) way.Add(new Stop { X = p[i].x, Z = p[i].z, Kind = p[i].kind, Open = Open(p[from[i]].x, p[from[i]].z, p[i].x, p[i].z) }); way.Reverse(); if (cut) way.RemoveAt(way.Count - 1); if (way.Count > 0) return way;
