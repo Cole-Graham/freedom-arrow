@@ -2,7 +2,7 @@
 # The rule of SeesFrom() and View() in CommanderWatch.cs: the eye at 80 % of the house's height, ground and houses block, woods after 60 m of them (docs/engine/low-altitude-and-air-sight.md, 3b to 3d). Heights: the game's own baked map
 # (bundle mapsettings_assets_mapsettings<map>, 3 m a point), kept in work/llm-general-1222/view/<map>.raw as heights, then ground types; vanilla data, not for the repository. A house destroyed during the match still stands here.
 # Tested on 20 matches (22,000 looks): a team that sees none by this rule fired in the next 8 s in 5.9 % of the looks, one that sees some in 9 to 11 %. usage: view.py RUN...
-import array,json,sys,math,functools,statistics as st
+import array,json,sys,math,functools,re,collections,statistics as st
 from concurrent.futures import ProcessPoolExecutor
 W='/home/sam/tars/work/ba-dev/replicas/codex/work/llm-general-1222/'; N,M=4000,2000; A=array.array('f'); A.frombytes(open(W+'view/parnu.raw','rb').read()); K=bytes(min(255,max(0,round(x*30))) for x in A[N*M:])
 TEAMS={414,62,66,65}   # the unit types the officers' lists call "anti-tank team"
@@ -39,7 +39,30 @@ def one(run):
             if x[8]==9 and x[2] in TEAMS:
                 near=[f for f in foe if 40<math.dist(f,x[4:6])<=700]; l.append((x[0],len(near),sum(sees(*x[4:6],*f) for f in near)))
     near=[r for r in l if r[1]]; n=max(1,len(l)); return run,len({r[0] for r in l}),len(l)//12,sum(r[2]>0 for r in l)/n,1-len(near)/n,sum(r[2]==0 for r in near)/max(1,len(near))
+def split(run):
+    """the same by where the team is: in the place of its last goal, in another house, outside, no goal from the officer yet; and 90 s or more in its place with nobody in range (Virgil's review of g98 and g99). Only with officers"""
+    L=open(W+f'runs/{run}/Latest.log',errors='replace').read(); match=re.search(r'match (game-\S+?)[\s\r\n]',L)[1]; zone={}; place={}; goals=collections.defaultdict(list); T=collections.defaultdict(lambda:[0,0,0]); since={}; idle=collections.Counter()
+    for l in open(W+f'runs/{run}/ai-track.jsonl'):
+        if '"zones"' in l: zone.update({z[0]:z[1:3] for z in json.loads(l)['zones']})
+        if len(zone)>3: break
+    for l in open(W+'ai-general.jsonl'):
+        if match in l and (d:=json.loads(l))['level']=='officer2' and d.get('state') and (c:=zone.get(d['state']['zone']['name'])):
+            for q in d['state']['places']: place[d['state']['group'],q['name']]=(c[0]+q['pos'][0],c[1]+q['pos'][1])
+    for g,t,rest in re.findall(r'officer (\d+[A-D]) t=(\d+) \([^|]*\| ([^\r\n]*)',L):
+        for u,p in re.findall(r'squad (\d+) (?:stays: )?(?:push|hold|anchor|fall_back) ([BT]\d+)',rest):
+            if (g,p) in place: goals[int(u)].append((int(t),place[g,p]))
+    if not goals: return ''
+    for t,s in sorted(load(run).items()):
+        if t<120: continue
+        foe=[(x[4],x[5]) for x in s.get('Bravo',[]) if x[6]!='aboard' and x[3] not in('Heli','Plane') and x[4]]
+        for x in s.get('Alpha',[]):
+            if x[2] not in TEAMS or x[8]==-1: continue
+            now=[g for g in goals[x[0]] if g[0]<=t]; k='no goal yet' if not now else 'outside' if x[8]!=9 else 'in its place' if math.dist(x[4:6],now[-1][1])<45 else 'another house'
+            near=[f for f in foe if 40<math.dist(f,x[4:6])<=700]; q=T[k]; q[0]+=1; q[1]+=x[8]==9 and any(sees(*x[4:6],*f) for f in near); q[2]+=not near
+            if k=='in its place' and not near: idle[x[0]]=max(idle[x[0]],t-since.setdefault(x[0],t))
+            else: since.pop(x[0],None)
+    n=sum(q[0] for q in T.values()); return '   '+'; '.join(f'{k} {100*T[k][0]/n:.0f} % of the time (sees one {100*T[k][1]/T[k][0]:.0f} %, nobody in range {100*T[k][2]/T[k][0]:.0f} %)' for k in('in its place','another house','no goal yet','outside') if T[k][0])+f'; teams 90 s or more in their place with nobody in range: {sum(v>=90 for v in idle.values())}'
 if __name__=='__main__':
     with ProcessPoolExecutor(4) as ex: Z=list(ex.map(one,sys.argv[1:]))
-    for run,teams,mins,see,far,none in Z: print(f'{run} anti-tank teams in buildings ({teams} teams, {mins} min): see an enemy in range {100*see:.0f} % of the time; nobody in range {100*far:.0f} %; somebody in range, they see none {100*none:.0f} %')
+    for run,teams,mins,see,far,none in Z: print(f'{run} anti-tank teams in buildings ({teams} teams, {mins} min): see an enemy in range {100*see:.0f} % of the time; nobody in range {100*far:.0f} %; somebody in range, they see none {100*none:.0f} %'); (q:=split(run)) and print(q)
     print(f'mean: {100*st.mean(z[3] for z in Z):.0f} %, lowest {100*min(z[3] for z in Z):.0f}, highest {100*max(z[3] for z in Z):.0f}; nobody in range {100*st.mean(z[4] for z in Z):.0f} %; see none {100*st.mean(z[5] for z in Z):.0f} %')
