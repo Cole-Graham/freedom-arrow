@@ -55,7 +55,7 @@ internal interface ISquadGround
 internal sealed class SquadMind
 {
     public SquadState State; public float Since = -999f, EnteredAt = -999f, ContactAt = -999f, LeftAt = -999f, FledAt = -999f, SentAt = -999f; public SquadSpot To; public long Left, Was; public float LastShot = -999f, DrivenAt = -999f, DrivenX, DrivenZ; public int Drives; internal readonly Dictionary<long, float> Avoid = new(); public bool ToPost, Again, WasIn, Driven, Going; public float TryAt = -999f; public string TryWhy = "";
-    public float StillX, StillZ, StillSince = -999f; public string Why = ""; public int Rule, Sent; internal readonly Dictionary<long, float> Shut = new();
+    public float OutOfX = float.NaN, OutOfZ, StillX, StillZ, StillSince = -999f; public string Why = ""; public int Rule, Sent; internal readonly Dictionary<long, float> Shut = new();
 }
 // Send: the order is new and has to be given to the game; else the squad is still doing it
 internal struct SquadAct { public SquadDo Do; public float X, Z; public bool House, Send; public int Rule; public string Why; }
@@ -96,7 +96,7 @@ internal static class AiSquad
         {
             if (t.ShotAt && t.Outranged && now - m.FledAt > 40f)
             {
-                var s = g.FarSide(f.X, f.Z, t.ShooterX, t.ShooterZ, id => id == f.House || Closed(id)); if (s.Ok) { m.FledAt = now; Drive(); return Start(SquadState.LeavesFarSide, s, 3, "shot at from beyond its range"); }
+                var s = g.FarSide(f.X, f.Z, t.ShooterX, t.ShooterZ, id => id == f.House || Closed(id)); if (s.Ok) { m.FledAt = now; m.OutOfX = f.X; m.OutOfZ = f.Z; Drive(); return Start(SquadState.LeavesFarSide, s, 3, "shot at from beyond its range"); }
             }
             if (!away && t.InReach && now - m.EnteredAt >= Dwell && Post(out var up)) return up;
             if (away ? now - t.ShotLast < 10f : t.InReach || t.ShotAt) return Stay(SquadState.Fights, 2, "fights from its building");
@@ -127,6 +127,7 @@ internal static class AiSquad
             bool hurry = go.Hurry || want is SquadPurpose.FallBack or SquadPurpose.Heal;
             if (want == SquadPurpose.Advance && !f.Fit) wait = "hurt or short of ammunition";
             else if (want == SquadPurpose.Advance && m.Driven && !Free()) wait = "driven out a moment ago";
+            else if (post && go.House && ShotOutOf(go.X, go.Z)) wait = "shot out of its post a moment ago";
             else if (!hurry && calm < Calm) wait = "contact a moment ago";
             else if (!hurry && inside && now - m.EnteredAt < Dwell) wait = "settles in";
             else if (now < m.TryAt) wait = m.TryWhy;   // looking for a way costs time: every 5 s
@@ -155,10 +156,12 @@ internal static class AiSquad
         // g84 squads 87 and 88 stood in the trees for nine minutes, 109 and 125 from the tall buildings they were sent to ("they are the anchors", Osama). R4 kept them there; on the way neither calls them back, R1 does
         bool Post(out SquadAct act)
         {
-            act = default; if (f.Kind != SquadKind.Missile || f.Intent is not { Purpose: SquadPurpose.Anchor, House: true } p || t.ShotAt || now - t.ShotLast < 30f || now - f.FiredAt < 30f || now < m.TryAt || inside && D(f.X, f.Z, p.X, p.Z) is < 45f or > 300f) return false;   // out of a house only for a post near by: the way to one 755 away (g84) would lead from cover to cover with an enemy in range
+            act = default; if (f.Kind != SquadKind.Missile || f.Intent is not { Purpose: SquadPurpose.Anchor, House: true } p || t.ShotAt || now - t.ShotLast < 30f || now - f.FiredAt < 30f || now < m.TryAt || ShotOutOf(p.X, p.Z) || inside && D(f.X, f.Z, p.X, p.Z) is < 45f or > 300f) return false;   // out of a house only for a post near by: the way to one 755 away (g84) would lead from cover to cover with an enemy in range
             var s = g.Next(f.X, f.Z, p.X, p.Z, true, id => Closed(id) || Left(id) || id != 0 && id == f.House); if (!s.Ok || s.Dist <= 10f || s.Dist > 150f || !s.House && !s.Wood) { m.TryAt = now + 5f; m.TryWhy = "no way to its post"; return false; }
             act = Start(SquadState.Moves, s, 5, inside ? "to its post, sees nobody from this house" : "to its post, nobody shoots at it"); m.ToPost = true; return true;
         }
+        // the house it was shot out of (R3): not back into it for 3 min, or until nobody has been seen at the shooter's place for a minute, as for an advance (Free). Match g88: 111 fled from its post at 425 s and was sent into it again at 519
+        bool ShotOutOf(float x, float z) => !float.IsNaN(m.OutOfX) && D(x, z, m.OutOfX, m.OutOfZ) < 45f && !Free();
         // a building before trees: it may be 150 further away. moving: on a leg, so not the building it came from
         SquadSpot Cover(bool moving)
         {

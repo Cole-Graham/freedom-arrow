@@ -25,12 +25,13 @@ for run in [a for a in sys.argv[1:] if a!='-v']:
     for r in rows:
         for x in r['units']:
             if x[0] in teams: at[x[0]].append((r['t'],x[4:6],x[8]))
-    got=[]; never=[]; tm=collections.Counter()
+    there=0; got=[]; never=[]; tm=collections.Counter()
     for u,l in goals.items():
         for i,(t,task,p,c,stays) in enumerate(l):
             if task!='anchor' or stays: continue
             end=l[i+1][0] if i+1<len(l) and l[i+1][2]!=p else 99999; tr=[q for q in at[u] if t<=q[0]<end]; hit=next((q[0]-t for q in tr if q[2]==9 and math.dist(q[1],c)<45),None); start=min((math.dist(q[1],c) for q in tr[:1]),default=None)
             if not tr: continue
+            if tr[0][2]==9 and math.dist(tr[0][1],c)<45: there+=1; continue   # it was in the place already: shows nothing
             (got if hit is not None else never).append((u,p,t,hit if hit is not None else tr[-1][0]-t,round(start)))
     for u in teams:
         cur=None
@@ -40,9 +41,9 @@ for run in [a for a in sys.argv[1:] if a!='-v']:
                 if q[0]<=t: cur=q
             tm['post' if cur and cur[1]=='anchor' and k==9 and math.dist(pos,cur[3])<45 else {9:'other building',2:'trees',3:'trees'}.get(k,'open')]+=1
     n=sum(tm.values()) or 1; h=[g[3] for g in got]
-    print(run,f'{len(teams)} teams, anchor goals {len(got)+len(never)}: reached {len(got)}, median {st.median(h) if h else "-"} s (from {st.median(g[4] for g in got) if got else "-"} away), never {len(never)}; time after 3 min:',', '.join(f'{k} {100*x/n:.0f}%' for k,x in tm.most_common()))
-    # what the walk costs: legs to a post with an enemy in range, fire (R1) within 20 s after one, the team gone from the map within 30 s after one
-    legs=[(int(t),int(u),w) for t,u,w in re.findall(r't=(\d+): squad (\d+) R5 to its post, (sees nobody from this house|nobody shoots at it)',L)]; fire=[(int(t),int(u)) for t,u in re.findall(r't=(\d+): squad (\d+) R1 takes fire',L)]; end=max(r['t'] for r in rows)
+    print(run,f'{len(teams)} teams, anchor goals for a team that was not there yet {len(got)+len(never)} (and {there} for one that was): reached {len(got)}, median {st.median(h) if h else "-"} s (from {st.median(g[4] for g in got) if got else "-"} away), never {len(never)}; time after 3 min:',', '.join(f'{k} {100*x/n:.0f}%' for k,x in tm.most_common()))
+    # what the walk costs: legs to a post with an enemy in range, fire (R1, or R3 in the post) within 30 s after one, the team gone from the map within 30 s after one
+    legs=[(int(t),int(u),w) for t,u,w in re.findall(r't=(\d+): squad (\d+) R5 to its post, (sees nobody from this house|nobody shoots at it)',L)]; fire=[(int(t),int(u)) for t,u in re.findall(r't=(\d+): squad (\d+) (?:R1 takes fire|R3 shot at)',L)]; end=max(r['t'] for r in rows)
     lost=[u for t,u,w in legs if at[u] and at[u][-1][0]<=t+30 and at[u][-1][0]<end-12]
-    print('   post legs: out of a house',sum('house' in w for *_,w in legs),', out of the trees',sum('shoots' in w for *_,w in legs),'| fire within 20 s:',sum(any(q==u and t<=x<=t+20 for x,q in fire) for t,u,w in legs),'| lost within 30 s:',len(lost))
+    print('   post legs: out of a house',sum('house' in w for *_,w in legs),', out of the trees',sum('shoots' in w for *_,w in legs),'| fire (R1 or R3) within 30 s:',sum(any(q==u and t<=x<=t+30 for x,q in fire) for t,u,w in legs),'| lost within 30 s:',len(lost))
     if v: print('  reached',got); print('  never (squad, place, given at, seconds watched, distance)',never)
