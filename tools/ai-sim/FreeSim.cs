@@ -106,6 +106,7 @@ internal static class FreeSim
         {   // a unit the staff would not buy now: refused once with the reason, bought when he asks again
             var aa = cards.Where(c => c.R == AiRole.AA && !c.LrSam && c.U.Vehicle).OrderBy(c => c.Cost).First(); var b = New(); float money = 600f; AiBuy.Buy got = null; string why = null; for (float t = 60f; t < 200f && got?.Req == null; t += 3f) { if ((int)t % 15 == 0) { Ask(b, aa, t); b.Told(t); } money += 10f; got = b.Decide(In(money, t, 1500f, 1500f)); if (got != null) money -= got.Cost; why ??= b.Answers.Select(a => a.what).FirstOrDefault(a => a.Contains("ask again")); }
             Check("G5 refused once", why != null && got?.Req != null, $"\"{why}\", then {got?.Card.U.Name}");
+            b = New(); int noes = 0; for (float t = 60f; t < 300f; t += 3f) { if ((int)t % 15 == 0) { Ask(b, aa, t); b.Told(t); } b.Decide(In(60f, t, 1500f, 1500f)); noes = b.Answers.Count(a => a.what.Contains("ask again")); } Check("G5 one no", noes is 1 or 2, $"asked for 4 minutes without the money for it: refused {noes} times (a repeat before he has read it may count)");
             b = New(); got = null; for (float t = 60f; t < 200f && got?.Req == null; t += 3f) { if ((int)t % 15 == 0) Ask(b, aa, t); money = 900f; got = b.Decide(In(money, t, 1500f, 1500f)); } Check("G5 read first", got?.Req == null, "is not bought while he has not been told");
         }
         {   // the time bans of Osama and Lateralus stay

@@ -31,7 +31,7 @@ internal sealed class AiBuy
     // rules in Allowed hold for it too. Done and refused requests go back to him in the next state
     // Opening: the shopping list of the deployment phase (Osama 23 Dec 2026: "it should probably do the opening purchase and opener too that's the most important"); later answers add to it, they do
     // not replace it. Ride: the vehicle he wants the squad in; a vehicle that only comes with a squad (the US and Russian IFVs) can be asked for by its own name
-    internal sealed class Request { public string Name = "", Ride = ""; public int Count, For; public float At; public bool Opening; public string Text => $"{Count} {Name}{(Ride != "" ? " in " + Ride : "")} for {"ABCD"[For]}"; }
+    internal sealed class Request { public string Name = "", Ride = ""; public int Count, For; public float At; public bool Opening, Sure; public string Text => $"{Count} {Name}{(Ride != "" ? " in " + Ride : "")} for {"ABCD"[For]}"; }
     internal readonly List<Request> Requests = new(); internal readonly List<(float at, string what)> Answers = new();
     internal string Saving => next == null ? null : $"{next.Card.U.Name} ({next.Cost})";
     // the general's list replaces the last one; a request that is still on it keeps its place
@@ -44,7 +44,7 @@ internal sealed class AiBuy
     internal string StaffWants => next?.Must != true ? null : $"{next.Card.U.Name.Trim()} ({next.Cost}): {next.Why}"; internal float PaidAll, PaidGeneral, PaidFund;   // money after 60 s: all, for what he asked for, from his fund
     // he read why a unit was refused (the state shows it) and asks for it again
     internal void Told(float age) { foreach (var k in warned.Keys.ToList()) if (age - warned[k].at < 45f) warned[k] = (warned[k].at, true); }
-    bool Meant(Request q) => Free && q != null && warned.TryGetValue(q.Name, out var w) && w.told && q.At > w.at && q.At - w.at < 75f;
+    bool Meant(Request q) { if (!Free || q == null) return false; if (!q.Sure && warned.TryGetValue(q.Name, out var w)) q.Sure = w.told && q.At > w.at && q.At - w.at < 75f; return q.Sure; }   // Sure: stays so until it is bought
 
     readonly List<AiCard> cards; readonly System.Random rng;
     Buy next; float nextSince, lastScout = -999f, lastFront = -999f, lastAaHeli = -999f, lastSupply = -999f, lastStrike = -999f, lastSead = -999f, lastGun = -999f, lastGunship = -999f; AiCard coverFor;
