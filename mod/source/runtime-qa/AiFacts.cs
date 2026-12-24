@@ -26,7 +26,8 @@ internal static class AiFacts
     // (hits vehicles, ground penetration >= 15; scored rounds x penetration), area (blast radius >= 10 m against ground or infantry; scored
     // rounds x blast radius squared, so 4 Mk 84s beat 42 Hydras), air (hits aircraft or helicopters),
     // ground (anything that hits ground targets). Guns (PlaneGun) are not counted.
-    internal sealed class Opt { public int Id, Mod, Cost, Replace; public bool Default, Aps, Cannon; public string Name = ""; public int Sead, Air, AirLong, AirGuided, Ground, Attack, Standoff; public float AntiArmour, Area, SeadRange; public readonly List<int> Abilities = new(); }
+    internal sealed class Opt { public int Id, Mod, Cost, Replace; public bool Default, Aps, Cannon; public string Name = ""; public int Sead, Air, AirLong, AirGuided, Ground, Attack, Standoff, Kinds; public float AntiArmour, Area, SeadRange;   // Kinds: ground weapons on it: 1 guided missiles, 2 rockets, 4 bombs, 8 guided bombs, 16 anti-radar missiles
+        public readonly List<int> Abilities = new(); }
     internal sealed class Slot { public int Mod, Type; public string Name = ""; public readonly List<Opt> Options = new(); }
     static readonly Dictionary<int, List<Slot>> slots = new(); static readonly HashSet<int> fixedGround = new();
     // the transports the game offers a unit in a spec (SpecializationAvailabilities x TransportAvailabilities), as the Arsenal does
@@ -159,6 +160,7 @@ internal static class AiFacts
             // plane guns: weapon type 116 (PlaneGun) or a "PlaneGun..." name (AC-130 guns are types 114 / 115). Until 20 Dec 2026 only the name counted, so the
             // 20 Chinese aircraft cannons ("PLA J-10C 30 mm aircraft cannon", type 116) were taken for ground ordnance, not guns
             var gun = new HashSet<int>(); foreach (var r in Rows("WeaponsJson")) if (S(r, "Name").StartsWith("PlaneGun", StringComparison.Ordinal) || I(r, "Type") == 116) gun.Add(I(r, "Id"));
+            var barrel = new HashSet<int>(); foreach (var r in Rows("WeaponsJson")) if (I(r, "Type") is 110 or 114 or 115 or 116) barrel.Add(I(r, "Id"));   // guns, the AC-130's too
             var cannon = new HashSet<int>(); foreach (var r in Rows("WeaponsJson")) if (I(r, "Type") is 110 or 114) cannon.Add(I(r, "Id"));
             var ammo = new Dictionary<int, (int seeker, int target, float pen, float blast)>(); var airRange = new Dictionary<int, float>(); var hiR = new Dictionary<int, float>(); var gR = new Dictionary<int, float>();
             foreach (var r in Rows("AmmunitionsJson"))
@@ -185,8 +187,9 @@ internal static class AiFacts
                 if ((a.target & GroundMask) != 0) groundRange[u] = Math.Max(groundRange.GetValueOrDefault(u), gR.GetValueOrDefault(am0));
             }
             // how a round reaches a ground target from a plane: guided from a distance, a bomb, or an unguided rocket that needs a close pass
-            var guided = new HashSet<int>(); var bomb = new HashSet<int>(); var rocket = new HashSet<int>();
+            var guided = new HashSet<int>(); var bomb = new HashSet<int>(); var rocket = new HashSet<int>(); var kindOf = new Dictionary<int, int>();
             foreach (var r in Rows("AmmunitionsJson")) { int id = I(r, "Id"); string n = S(r, "Name"); if (n.Contains("Bomb", StringComparison.OrdinalIgnoreCase)) bomb.Add(id); else if (I(r, "Seeker") > 0 || B(r, "LaserGuided")) guided.Add(id); else if (n.StartsWith("Rocket", StringComparison.Ordinal)) rocket.Add(id); }
+            foreach (var r in Rows("AmmunitionsJson")) { bool lead = I(r, "Seeker") > 0 || B(r, "LaserGuided"); kindOf[I(r, "Id")] = I(r, "Seeker") == SeadSeeker ? 16 : I(r, "TrajectoryType") is 400 or 410 ? lead ? 8 : 4 : lead ? 1 : 2; }   // by how it flies: the GBU-54 has no "Bomb" in its name
             var dmg = new Dictionary<int, float>(); foreach (var r in Rows("AmmunitionsJson")) dmg[I(r, "Id")] = F(r, "Damage");
             var sq = new Dictionary<int, (float a, float i, float r)>();
             foreach (var (u, w1, w2) in members)
@@ -225,6 +228,7 @@ internal static class AiFacts
                                 {
                                     if (!ammo.TryGetValue(am, out var a)) continue;
                                     if (cannon.Contains(w) && a.pen >= 40f) o.Cannon = true;
+                                    if ((a.target & GroundMask) != 0 && !barrel.Contains(w)) o.Kinds |= kindOf.GetValueOrDefault(am);
                                     if (a.seeker == SeadSeeker) { o.Sead += q; o.SeadRange = Math.Max(o.SeadRange, gR.GetValueOrDefault(am)); }
                                     if ((a.target & 4) != 0 && a.pen >= 15f) o.AntiArmour += q * a.pen * (guided.Contains(am) ? 4f : rocket.Contains(am) ? 0.2f : 1f);   // rounds x penetration, guided ones first (Lateralus 22 Dec: longer range is easier to use)
                                     if ((a.target & (1 | 2)) != 0 && a.blast >= 10f) o.Area += q * a.blast * a.blast;   // rounds x blast area
@@ -238,6 +242,8 @@ internal static class AiFacts
                             }
                         }
                     }
+            // what every option of a slot carries is on the plane anyway (Su-24MP: a Kh-31 on each)
+            foreach (var list in slots.Values) foreach (var sl in list) { int all = sl.Options.Aggregate(-1, (k, o) => k & o.Kinds); if (all > 0) foreach (var o in sl.Options) o.Kinds &= ~all; }
             parsed = true;
             MelonLogger.Msg($"FA_AI_FACTS: {slots.Values.Sum(l => l.Count)} loadout slots, {slots.Values.Sum(l => l.Sum(x => x.Options.Count(o => o.Replace > 0)))} unit-swap options; {squad.Count} squads ({squadArms.Count} armed), {sead.Count} SEAD, {ground.Count} with ground weapons, {strongGun.Count} with an anti-tank gun, {supply.Count} with a resupply ability, {lift.Count(l => l.Value > 0)} with supply cargo (default loadouts)");
         }

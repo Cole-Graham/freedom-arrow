@@ -2,7 +2,7 @@
 // moment its done with its bombing run or whatever and get out", "it can not loiter, it either needs to be moving to engaging or rtb", "plane survivability is more important than anything else, because you
 // get the full value back nearly", "diving for helos using planes is never a good idea"). Match g30: a 355 point F-16 flew at 115 points; two bombers turned round only after the missile had hit (40 and 15 %
 // health); SEAD planes circled for up to two minutes until the fuel was low. Every second, for each plane:
-//  - Bomber, CAS plane: one run at one target, worth 150 or more and without known short-range AA beside it; home once its rounds are away, when there is no target, or after 75 s.
+//  - Bomber, CAS plane: one run at one target, worth 150 or more and without known short-range AA beside it; home once its rounds are away (missiles: 8 s after the last one, so it fires all it can on the way in), when there is no target, or after 75 s.
 //  - SEAD plane: 1,800 short of the target of a bomber, else 2,500 short of a known SAM; home with the bomber, or when neither is there.
 //  - Fighter: at an enemy plane seen on our side of the front; home when there is none. The one bought at the start sweeps to the front first. No plane is sent at a helicopter after the first 150 s (BotPlaneGuns.BeforeHeli refuses the attack too).
 //  - Fighters do not run from enemy planes while they have missiles.
@@ -74,7 +74,7 @@ internal static partial class Commander
                 if (strike)
                 {
                     if (load.known) { if (s.First < 0) s.First = s.Rounds = load.rounds; if (load.rounds < s.Rounds) { s.Rounds = load.rounds; s.FiredAt = now; } }
-                    if (s.FiredAt >= 0f && now - s.FiredAt > (load.guidedBombs || load.missile ? 2.5f : 1.2f)) { GoHome(bus, b, tf, u, "its run is done", now); continue; }
+                    if (s.FiredAt >= 0f && now - s.FiredAt > (load.missile && !load.bombs ? 8f : load.guidedBombs ? 2.5f : 1.2f)) { GoHome(bus, b, tf, u, "its run is done", now); continue; }
                     if (load.bombs) { if (!bombRuns.ContainsKey(u) || s.FiredAt < 0f) Bomb(bus, b, tf, u, p, now); if (bombRuns.TryGetValue(u, out var run)) { s.Aim = run.Aim; if (s.Start < 0f) s.Start = now; } else idle = "no target worth a run"; }
                     else
                     {   // rockets, missiles, a tank gun: at the best target within its reach, one attack

@@ -166,6 +166,15 @@ internal static class AiDeck
                 if (profile == "air cover" && role == AiRole.Air && u.Role != AiUnit.MultiRolePlane) continue;   // no A-10 or Su-25 on air cover
                 // air cover on planes: long-range air-to-air missiles (5 km+ on the card) count first, and a loadout with none is not a fighter
                 float Score(AiFacts.Opt o) => profile switch { "SEAD" => o.Sead, "anti-armour" => o.AntiArmour, "area" => o.Area, "air cover" => role == AiRole.Air ? o.AirLong * 100f + o.Air : o.Air, "air missiles" => o.AirGuided, _ => 0f };
+                // One kind of ground weapon on a plane (Osama 23 Dec 2026: "there are atgm planes with bombs but instead of strafing tanks its dropping bombs, there almost never a reason to mix ground attack loadouts"):
+                // each pylon took its own best, so the AV-8B had Mk 82 with its Mavericks, the A-10 Hydras or Mk 82, the F-16C and F-15E cluster bombs. The kind with the most value over all pylons; the others carry
+                // air-to-air missiles or nothing
+                int kind = 0; bool Has(AiFacts.Opt o, int k) => (o.Kinds & k) != 0; bool Pure(AiFacts.Opt o, int k) => o.Kinds == k;
+                if (role == AiRole.Air && profile is "anti-armour" or "area")
+                {
+                    float top = 0f; foreach (int k in new[] { 1, 8, 4, 2 })
+                    { float v = slots.Where(sl => sl != swapSlot && sl.Type == 3).Sum(sl => sl.Options.Where(o => o.Replace == 0 && Has(o, k) && (o.Kinds & 16) == 0).Select(Score).DefaultIfEmpty(0f).Max()); if (v > top) { top = v; kind = k; } if (k == 1 && v > 0f && profile == "anti-armour") break; }   // against armour guided missiles whenever it has them
+                }
                 bool clean = role == AiRole.Air && profile is "SEAD" or "air cover";   // no ground ordnance in the free slots
                 var items = new List<(int, int)>(); int cost = u.OriginalCost > 0 ? u.OriginalCost : u.Cost; var names = new List<string>();
                 bool sead = false, ground = AiFacts.FixedGround(u.Id), any = false, changed = swap != null, airMix = false; int seadCount = 0, attack = 0, standoff = 0, missiles = 0; float seadRange = 0f;
@@ -177,8 +186,9 @@ internal static class AiDeck
                     var def = opts.FirstOrDefault(o => o.Default) ?? opts[0]; var pick = def;
                     if (sl.Type == 3)
                     {
-                        var best = profile == "protected" ? null : opts.Where(o => Score(o) > 0).OrderByDescending(Score).ThenByDescending(o => o.AirLong > 0).ThenBy(o => o.Cost).FirstOrDefault();
-                        var free = clean ? opts.Where(o => o.Attack == 0).ToList() : opts; if (free.Count == 0) free = opts;
+                        var may = kind == 0 ? opts : opts.Any(o => Pure(o, kind) && Score(o) > 0) ? opts.Where(o => Pure(o, kind)).ToList() : opts.Where(o => Has(o, kind) && (o.Kinds & 16) == 0).ToList();
+                        var best = profile == "protected" ? null : may.Where(o => Score(o) > 0).OrderByDescending(Score).ThenByDescending(o => o.AirLong > 0).ThenBy(o => o.Cost).FirstOrDefault();
+                        var free = clean ? opts.Where(o => o.Attack == 0).ToList() : kind != 0 ? opts.Where(o => o.Kinds == 0).ToList() : opts; if (free.Count == 0) free = kind != 0 ? opts.OrderBy(o => (o.Kinds & 12) != 0 ? 1 : 0).ThenBy(o => o.Attack + o.Sead).Take(1).ToList() : opts;   // no pylon without a weapon (A-10): rockets rather than bombs
                         if (best != null) { pick = best; any = true; }
                         else if (air && profile is "air cover" or "air missiles") pick = free.OrderBy(o => o.Cost).First();
                         else if (air) pick = free.Where(o => o.AirLong > 0).OrderByDescending(o => o.AirLong).ThenBy(o => o.Cost).FirstOrDefault() ?? free.Where(o => o.Air > 0).OrderByDescending(o => o.Air).ThenBy(o => o.Cost).FirstOrDefault() ?? (free.Contains(def) ? def : free.OrderBy(o => o.Cost).First());
