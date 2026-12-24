@@ -70,7 +70,12 @@ internal static partial class Commander
         var mine = b.Infantry.Where(u => b.Army.Of(u) == g.Part && b.Units.TryGetValue(u, out var r) && r is Role.Inf or Role.AT or Role.Recon && !b.Scouts.ContainsKey(u) && !g.Post.ContainsKey(u) && !(b.Raid?.Men.Contains(u) == true) && minds.ContainsKey(u)).ToList();
         bool Away(int u) => Aboard(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || onWay.TryGetValue(u, out var w) && w.ride && now < w.until;
         foreach (var u in mine) if (goals.ContainsKey(u) && Away(u)) EndGoal(b, u, "board_or_heal");
-        foreach (var u in b.Infantry) if (goals.TryGetValue(u, out var o) && b.Army.Of(u) == g.Part && o.Zone != g.Zone) { d.News.Add($"squad {u}: the group goes to another zone, its goal {o.Task} {o.Place.Name} is over"); EndGoal(b, u, "group_zone"); }
+        // an anti-tank team in its post stays when the new zone is within its range: in g84 35 of 44 goals ended because the group got another zone, in g87 21 of 35 (Virgil's review of g84)
+        foreach (var u in b.Infantry) if (goals.TryGetValue(u, out var o) && b.Army.Of(u) == g.Part && o.Zone != g.Zone)
+        {
+            if (o.Task == "anchor" && MissileTeam(u) && There(u, o.Place) && Flat(o.Place.At, goal) <= Reaches(u).at) { o.Zone = g.Zone; S(b, "anchor_stands"); d.News.Add($"squad {u} stays in its post {o.Place.Name}: the new zone is within its range"); continue; }
+            d.News.Add($"squad {u}: the group goes to another zone, its goal {o.Task} {o.Place.Name} is over"); EndGoal(b, u, "group_zone"); if (o.Task == "anchor") S(b, "anchor_ended_by_zone");
+        }
         // like PushUp: while the group gathers or falls back its squads stay with it
         bool may = (ours || g.Wave.Count > 0) && !(g.Command != null && age < g.Command.Until && g.Command.Stance is "gather" or "retreat");
         var near = mine.Where(u => !Away(u) && PosOf(u) is var p && p != Vector3.zero && Flat(p, goal) < 1000f).ToList(); foreach (var u in d.Open.Keys.Where(u => !near.Contains(u)).ToList()) d.Open.Remove(u);
