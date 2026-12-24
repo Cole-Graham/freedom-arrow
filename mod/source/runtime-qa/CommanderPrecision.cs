@@ -38,11 +38,11 @@ internal static partial class Commander
         bombRuns[u] = run; S(b, "bomb_run"); if (preciseLogs++ < 80) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} with {bombs} guided bomb(s) on {points.Select(x => x.uid).Distinct().Count()} target(s), {Flat(p, run.Aim):0} away"); return true;
     }
     // "calling in a bomber for one infantry squad is just not allowed, lgb planes are meant to take out blobs or high value targets, I just watched him use it for a 30 point spg squad" (Osama 24 Dec 2026, match g74: an X-47B bought for two
-    // targets worth 155 together, one a BMP-3F for 50). A bomb is only for a point where 100 points or more stand within its blast (75): a tank, a SAM, a gun, or a cluster. The plane comes for 250 points in all, or for one unit worth 150
-    const float BombWorth = 100f, RunWorth = 250f, HighValue = 150f;
+    // targets worth 155 together, one a BMP-3F for 50). "nothing under 150 gets a bomb" (04:28): a bomb is only for a point where 150 points or more stand within its blast (75): a tank, a SAM, a gun, or a cluster. The plane comes for 250 points in all, or for one unit worth 150
+    const float BombWorth = 150f, RunWorth = 250f, HighValue = 150f;
     static (List<(int uid, Vector3 at)> points, float worth) Aims(List<(Seen e, Vector3 at, int worth)> all, int n, bool under)
     {
-        var none = (new List<(int uid, Vector3 at)>(), 0f); var spots = all.Select(x => (x.e, x.at, v: (float)all.Where(y => Flat(y.at, x.at) < 75f).Sum(y => y.e.Cost))).Where(x => x.v >= BombWorth || under && x.v >= 60f).OrderByDescending(x => x.v * (x.e.Vel.magnitude < 3f ? 1.4f : 1f)).ToList();
+        var none = (new List<(int uid, Vector3 at)>(), 0f); var spots = all.Select(x => (x.e, x.at, v: (float)all.Where(y => Flat(y.at, x.at) < 75f).Sum(y => y.e.Cost))).Where(x => x.v >= BombWorth).OrderByDescending(x => x.v * (x.e.Vel.magnitude < 3f ? 1.4f : 1f)).ToList();
         var best = none; foreach (var x in spots)
         {
             var set = new List<(Seen e, Vector3 at, float v)>(); foreach (var y in spots) if (set.Count < n && Flat(y.at, x.at) < 700f && !set.Any(z => Flat(z.at, y.at) < 75f)) set.Add(y);
@@ -70,7 +70,7 @@ internal static partial class Commander
         catch (Exception x) { laserOff = true; Log("laser for guided bombs off: " + (x.InnerException ?? x).Message); }
     }
     static Vector3 Middle(List<(int uid, Vector3 at)> l) { var m = Vector3.zero; foreach (var x in l) m += x.at; return m / l.Count; }
-    // one target for each bomb; near: only round the place the plane already flies to (it is on its way: 60 points are enough for a new place)
+    // one target for each bomb; near: only round the place the plane already flies to (when nothing there is worth 150 any more it keeps its last places)
     static List<(int uid, Vector3 at)> Spread(Bot b, Vector3 p, float speed, int n, float now, Vector3? near)
     {
         var all = DropTargets(b, p, speed, now); if (near is { } c) all = all.Where(x => Flat(x.at, c) < 900f).ToList(); return Aims(all, n, near != null).points;
