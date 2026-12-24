@@ -20,7 +20,7 @@ def main(run,times):
     first={}; post={}
     for t in T:
         for x in snap[t].get('Alpha',[]):
-            if x[2] in TEAMS and x[8]!=-1: first.setdefault(x[0],t); x[6].startswith('watch') and post.setdefault(x[0],t)
+            if x[2] in TEAMS and x[8]!=-1: first.setdefault(x[0],t); (x[6].startswith('watch') or x[7]=='Watch') and post.setdefault(x[0],t)
     wait={u:post[u]-first[u] for u in post}; ours={u:p for u,p in picks.items() if u in first}
     print(f'{run} first posts: {len(post)} of {len(first)} teams on foot; with their group before it: median {st.median(wait.values()) if wait else "-"} s, longest {max(wait.values(),default="-")} s; without a post, seconds on foot:',{u:max(t for t in T if any(x[0]==u for x in snap[t].get('Alpha',[])))-first[u] for u in first if u not in post})
     # the posts each team was given (log: "takes a ... building", "goes ... on to ...") against the game's own counters, and from the track the houses it stayed in for 30 s or more, with the returns to one it had left (Virgil 24 Dec 2026:
