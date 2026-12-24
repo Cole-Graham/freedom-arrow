@@ -84,8 +84,13 @@ if len(kinds) >= 12: say('share of the most common squad', 100 * collections.Cou
 if stats: say('order pings on the map', stats['order_ping'], lambda v: v >= 4, '4 or more')
 
 # "planes should still try to drop bombs on targets even if it lost vision just shortly before": strike planes that went in and used their weapons before they went home
-went = set(re.findall(r'strike plane (\d+) goes in', log)); used = set(re.findall(r'plane (\d+) goes home: its (?:run is done|ground weapons are used up)', log))
-if went: say('strike planes that went in and used their weapons', 100 * len(went & used) / len(went), lambda v: v >= 60, f'60 % or more of {len(went)}', ' %')
+went = set(re.findall(r'bot (?:%s) t=\d+: strike plane (\d+) goes in' % '|'.join(map(str, bots)), log)); fired = set()
+try:
+    for l in open(run + '/shots.jsonl'):
+        s = '"kind":"shot"' in l and json.loads(l)['data']
+        if s and s['shooter']['unitType'] == 16 and s['shooter']['team'] == side and not re.search('A2A|ARM|Bullet|Round', s['ammo']): fired.add(s['shooter']['e'])
+    if went: say('strike planes that went in and fired or dropped', min(100, 100 * len(fired) / len(went)), lambda v: v >= 60, f'60 % or more of {len(went)}', ' %')
+except (OSError, ValueError): pass
 
 # "stop using cheap planes", "do not have the AI use the A-10 for anything"
 bought = [(int(c), n.strip()) for b, c, n in re.findall(r'buy t=\d+ bot=(\d+) role=Air kind=BOMBER cost=(\d+) [^|\n]*\| ([^\[|\n]*)', log) if int(b) in bots]

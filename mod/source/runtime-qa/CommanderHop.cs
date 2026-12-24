@@ -118,6 +118,8 @@ internal static partial class Commander
     static readonly Dictionary<long, float> noEntry = new();
     static void Shut(HashSet<long> taken, float now) { foreach (var (k, t) in noEntry) if (t > now) taken.Add(k); }
     static readonly Dictionary<int, (Vector3 at, float since, float sent, Vector3 to)> stillAt = new(); static int shelterLogs;
+    // has an order to go to other cover, under 30 s old: it stands for a moment while its men come out of the door. Match g73: squad 101 was called back four times 3 to 5 s after it set out ("stood in the open")
+    static bool Running(int u, float now) => hops.TryGetValue(u, out var h) && h.ArrivedAt < 0f && now - h.OrderedAt < 30f;
     static void Shelter(EcsEventBus bus, Bot b, float now)
     {
         if (!b.Group.Plus || coverBroken) return; int sent = 0; HashSet<long> taken = null;
@@ -126,7 +128,7 @@ internal static partial class Commander
             if (!b.Units.ContainsKey(u) || Aboard(u) || garrisoned.Contains(u) || runIn.ContainsKey(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || (onWay.TryGetValue(u, out var way) && way.ride && now < way.until)) { stillAt.Remove(u); continue; }
             var p = PosOf(u); if (p == Vector3.zero) continue; if (!stillAt.TryGetValue(u, out var s)) s = (p, now, -99f, default); if (Flat(p, s.at) > 4f) s = (p, now, s.sent, s.to); stillAt[u] = s; bool hot = HopEnemy(b, p, now) < 500f;
             // in the trees it stays, unless a building it can enter is within 220 (120 with an enemy near); on its way from cover to cover it first gets 12 s. A watch post gets 8 s to settle
-            bool trees = Trees(p); if (now - s.since < (b.Watch.ContainsKey(u) ? 8f : hot ? 1f : 3f) || now - s.sent < (hot ? 8f : 15f) || sent >= 3 || Bound(u, p, now) || trees && now - s.since < 12f && hops.TryGetValue(u, out var route) && !route.Last) continue;
+            bool trees = Trees(p); if (now - s.since < (b.Watch.ContainsKey(u) || Running(u, now) ? 8f : hot ? 1f : 3f) || now - s.sent < (hot ? 8f : 15f) || sent >= 3 || Bound(u, p, now) || trees && now - s.since < 12f && hops.TryGetValue(u, out var route) && !route.Last) continue;
             if (s.to != Vector3.zero && Terrain(s.to) == 3 && Flat(p, s.to) < 45f) { S(b, "building_shut"); ShutAt(s.to, now); taken = null; }
             if (taken == null) { taken = new(); Shut(taken, now); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); } stillAt[u] = (s.at, s.since, now, default); MenOf(u); if (!FindCover(p, trees ? hot ? 120f : 220f : 320f, taken, out var spot, out string kind) || trees && !kind.Contains("building")) { if (!trees) S(b, "no_cover_near"); stillAt[u] = (s.at, s.since, now, default); continue; } if (b.Watch.Remove(u)) b.NoWatch[u] = now + 60f;
             stillAt[u] = (s.at, s.since, now, spot); sent++; taken.Add(Cell(spot)); hops.Remove(u); b.Cover[u] = (b.Cover.TryGetValue(u, out var cv) ? cv.zone : -1, spot);

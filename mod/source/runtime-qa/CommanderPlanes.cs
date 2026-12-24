@@ -136,7 +136,8 @@ internal static partial class Commander
                     {   // rockets, missiles, a tank gun: at the best target within its reach, one attack
                         var t = DropTargets(b, p, tf.Speed > 60f ? tf.Speed : 150f, now, load.missile).Where(x => x.worth >= 80).OrderByDescending(x => x.worth - Flat(x.at, p) / 50f).FirstOrDefault();
                         if (t.e == null) { if (s.Start < 0f || now - s.OrderedAt > 15f) idle = "no target"; }
-                        else if (now - s.OrderedAt > 8f && s.FiredAt < 0f) { s.OrderedAt = now; s.Aim = t.at; if (s.Start < 0f) s.Start = now; Fly(bus, tf, u, t.at, 800, 0); S(b, "plane_attack"); if (planeLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} attacks {t.worth} points, {Flat(t.at, p):0} away"); }
+                        else if (now - s.OrderedAt > 8f && s.FiredAt < 0f) { s.OrderedAt = now; s.Aim = t.at; if (s.Start < 0f) s.Start = now; Fly(bus, tf, u, t.at, (int)Math.Clamp(load.reach + 500f, 800f, 4000f), 0); S(b, "plane_attack");   // the radius it may engage in. With 800 none of 6 planes in g68, g71 and g73 fired a missile: it was over its target before it was allowed to
+                            if (planeLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} attacks {t.worth} points, {Flat(t.at, p):0} away"); }
                     }
                     left = Flat(p, s.Aim); if (s.Start >= 0f && s.Aim != Vector3.zero && left < (load.bombs ? 3000f : Math.Max(load.reach, 800f) + 1200f)) climb.Add(u); else climb.Remove(u);   // the climb takes about 1,000
                     if (s.Start >= 0f && now - s.Start > (tf.Speed is > 1f and < 200f ? 120f : 75f)) { GoHome(bus, b, tf, u, "too long on one attack", now); continue; }   // an A-10 needs 72 s for 9,000
