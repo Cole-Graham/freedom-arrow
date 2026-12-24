@@ -1,0 +1,1 @@
+STOP SHELLING STALE SIGHTINGS. When a fire mission targets a zone whose sighting is more than about two minutes old and no friendly wave is attacking it, cancel that mission until recon or a real assault is ready; otherwise shells are aimed at stale positions and the enemy mass persists.

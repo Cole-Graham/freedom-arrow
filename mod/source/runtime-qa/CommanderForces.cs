@@ -49,14 +49,14 @@ internal static partial class Commander
     // Now its own ride comes back whatever it is, else the nearest empty transport, else an empty IFV within 1,200; after 25 s, from 700 behind the group, with no known enemy within 600 (before: 45 s, 1,200 and 1,200)
     // A calm squad that has sat for 25 s more than 700 from its group, and is not the only one on a zone of ours: the nearest empty ride with seats for it fetches it; without one it walks,
     // from cover to cover. onWay: until when nobody orders it otherwise, and whether it rides
-    static readonly Dictionary<int, (float until, bool ride)> onWay = new(); static int fetchLogs;
+    static readonly Dictionary<int, (float until, bool ride)> onWay = new(); static int fetchLogs; static readonly Dictionary<int, float> leftSince = new();
     static void Fetch(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, float now)
     {
         var used = new HashSet<int>();
         foreach (var u in b.Garrison.Keys.ToList())
         {
-            if (now - b.Garrison[u] < 25f || !b.Units.ContainsKey(u) || Aboard(u) || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u)) continue; var p = PosOf(u); var g = b.Army.G[b.Army.Of(u)]; if (p == Vector3.zero || (g.MusterX == 0f && g.MusterZ == 0f)) continue;
-            var to = new Vector3(g.MusterX, p.y, g.MusterZ); if (Flat(p, to) < 700f || HopEnemy(b, p, now) < 600f) continue;
+            if (!b.Units.ContainsKey(u) || Aboard(u) || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u)) continue; var p = PosOf(u); var g = b.Army.G[b.Army.Of(u)]; if (p == Vector3.zero || (g.MusterX == 0f && g.MusterZ == 0f)) continue;
+            var to = new Vector3(g.MusterX, p.y, g.MusterZ); if (Flat(p, to) < 700f || HopEnemy(b, p, now) < 600f) { leftSince.Remove(u); continue; } if (!leftSince.TryGetValue(u, out float since)) { leftSince[u] = now; continue; } if (now - since < 25f) continue;
             var home = zones.FirstOrDefault(z => z != null && z.Data != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && Flat(z.transform.position, p) < 300f); if (home != null && !bots.Any(o => o.TeamUid == b.TeamUid && o.Infantry.Any(q => q != u && !Aboard(q) && Flat(PosOf(q), home.transform.position) < 300f))) continue;
             int men = Math.Max(1, AiFacts.SquadSize(unitIdOf.GetValueOrDefault(u))), own = b.HomeT.GetValueOrDefault(u);
             bool Free(int c) => b.Units.TryGetValue(c, out var r) && r is Role.Transport or Role.Ifv && !used.Contains(c) && !aboard.ContainsValue(c) && !b.Retreating.ContainsKey(c) && !saving.ContainsKey(c) && !b.DropAt.ContainsKey(c) && !b.CargoTrucks.Contains(c) && !b.Cappers.Values.Any(k => k.u == c) && b.Raid?.Car != c && !b.Pickup.Values.Any(v => v.t == c) && seatsOf.GetValueOrDefault(c) >= men;
@@ -135,6 +135,8 @@ internal static partial class Commander
             foreach (var t in near.OrderByDescending(e => Round(e.At)).Take(3)) if (Barrage(bus, a, t.At, Math.Max(80f, Round(t.At)), now)) { if (f.FiredAt < 0f) { f.FiredAt = age; if (fireLogs++ < 60) Log($"t={age:0}: shells on {zone.Data.HUDText} as ordered, an enemy position worth {Round(t.At):0}"); } break; }
             if (AiGeneral.Waits(f, age, near.Count > 0, guns, ShellWait)) foreach (var g in TeamGroups(a)) if (g.Zone == f.Zone) g.WaitFire = true;
         }
+        // Osama 24 Dec 2026: "I never see the AI LLM use arty or bombing with planes": without an order the guns and mortars that are loaded shell the dearest enemy position in their range by themselves
+        foreach (var m in Masses(a, now)) if (Barrage(bus, a, m.at, m.worth, now)) { S(a, "shells_unordered"); break; }
     }
     // where the guns of a bot are placed: at the zone to be shelled when one of its groups goes there, else at the first one of the list, else at its strongest group's zone
     static int GunZone(Bot b)

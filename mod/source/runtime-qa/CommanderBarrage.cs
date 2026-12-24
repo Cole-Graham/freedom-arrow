@@ -43,7 +43,7 @@ internal static partial class Commander
         foreach (var u in tf.Units)
         {
             var (_, max) = GunRange(b, u); if (max < 900f) { all = false; continue; } var p = PosOf(u); if (p == Vector3.zero) continue;
-            bool hunted = Threats(b).Any(g => Flat(g, p) < 700f); float d = Flat(p, goal); if (!hunted && d < 0.95f * max && d > 600f) continue;
+            bool busy = Masses(b, now).Any(m => Flat(m.at, p) < 0.95f * max && Flat(m.at, p) > 300f); bool hunted = Threats(b).Any(g => Flat(g, p) < 700f); float d = Flat(p, goal); if (!hunted && (d < 0.95f * max && d > 600f || busy)) continue;   // busy: it has something to shoot at from here. Match g66: a Paladin with 2,025 range drove after every new target of the general and had not fired after 90 s
             if (now - gunFired.GetValueOrDefault(u, -99f) < 25f && !hunted || now - gunMoved.GetValueOrDefault(u, -99f) < 40f) continue; gunMoved[u] = now;
             var q = goal + back * Math.Min(len, Math.Max(0.65f * max, Math.Min(900f, 0.8f * max))) + side * ((u % 2 == 0 ? 1 : -1) * (120f + u % 4 * 80f)); if (hunted) q += back * 300f;
             for (int k = 0; k < 6 && Flat(q, goal) < 0.8f * max && Threats(b).Any(g => Flat(g, q) < 700f); k++) q += back * 100f;   // away from the enemy, but never out of range (match g12: 1,400 from the zone with a range of 1,275, and a new order every 42 s)
@@ -52,6 +52,8 @@ internal static partial class Commander
         }
         return all;
     }
+    // enemy positions worth 150 or more within 200 of a unit seen in the last 40 s, the dearest first
+    static List<(Vector3 at, int worth)> Masses(Bot b, float now) { var l = Known2(b).Where(e => now - e.T < 40f && e.Type is not (8 or 16)).ToList(); return l.Select(e => (at: e.At, worth: l.Where(o => Flat(o.At, e.At) < 200f).Sum(o => o.Cost))).Where(x => x.worth >= 150).OrderByDescending(x => x.worth).Take(6).ToList(); }
     // shells on an enemy position; true = the squads should wait, shells are on the way
     static bool Barrage(EcsEventBus bus, Bot b, Vector3 at, float worth, float now)
     {
@@ -60,7 +62,7 @@ internal static partial class Commander
         foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid && o.Group.Plus))
             foreach (var u in o.Units.Where(k => k.Value == Role.Arty).Select(k => k.Key).ToList())
             {
-                if (n >= 3 || o.Retreating.ContainsKey(u) || now - gunFired.GetValueOrDefault(u, -99f) < GunEvery) continue; var p = PosOf(u); if (p == Vector3.zero) continue; var (min, max) = GunRange(o, u); float d = Flat(p, at); if (d < min || d > 0.97f * max || max < 900f) continue;
+                if (n >= 3 || o.Retreating.ContainsKey(u) || now - gunFired.GetValueOrDefault(u, -99f) < GunEvery) continue; var p = PosOf(u); if (p == Vector3.zero) continue; var (min, max) = GunRange(o, u); float d = Flat(p, at); if (d < min || d > 0.97f * max || max < 500f) continue;
                 try
                 {
                     bus.Commands.FireMissionPointTarget.Invoke(new FireMissionPointData { UnitsList = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(), GroupName = "", TargetGroupName = "", TargetVector = at, AmmoType = AmmoTypeEnum.Basic, Duration = DurationEnum.Short, Dispersion = 60f, ErrorRadius = 0f, Blocking = false, Queue = false }, out _);

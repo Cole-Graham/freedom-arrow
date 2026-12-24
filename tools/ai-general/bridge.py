@@ -98,7 +98,7 @@ attack it start when the shells have landed, 60 seconds at most. Worth it agains
 ANSWER = "\n\nAnswer with one JSON object and nothing else:"
 SYSTEM = {
  'general2': GAME2 + ANSWER + """
-{"plan": "at most 30 words", "groups": [{"group": "8A", "zone": "Alpha", "stance": "push", "side": "front"}, {"group": "8B", "units": {"Armor": 1, "Inf": 2, "AT": 1}, "zone": "Bravo", "stance": "hold"}], "buy": [], "lean": {}, "fires": [], "no_planes": false}
+{"plan": "at most 30 words", "groups": [{"group": "8A", "zone": "Alpha", "stance": "push", "side": "front"}, {"group": "8B", "units": {"Armor": 1, "Inf": 2, "AT": 1}, "zone": "Bravo", "stance": "hold"}], "buy": [], "lean": {}, "fires": []}
 "lessons_that_apply_now" in the state names the skills that fit this moment and where: answer each one with an order, a purchase or a word in the plan why not.
 Name every group you want to exist, A of every bot included. side is optional. Use only zone names, bots and unit names from the state.""",
  'general': "You are the general of a team in a battle. " + GAME + """

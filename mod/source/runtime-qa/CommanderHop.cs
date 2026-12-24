@@ -105,7 +105,7 @@ internal static partial class Commander
                 if (h.Last) { hops.Remove(u); S(b, inside ? "hop_done_in_building" : "hop_done"); continue; }   // stays there; b.Cover holds its place
                 if (Fights(b, u, p, h.Zone, now)) { S(b, "fights_from_building"); continue; }
                 float enemy = HopEnemy(b, p, now), waited = now - h.ArrivedAt; bool aimed = aimedAt.ContainsKey(u);
-                if (!h.Bare && (waited < (inside ? enemy < HopNear ? 12f : 3f : enemy < HopNear ? 4f : 1f) || (aimed || StressOf(u) > 0) && waited < 20f)) continue;   // no stop in the open
+                if (!h.Bare && (waited < (inside ? enemy < HopNear || h.Zone <= -700 ? 12f : 3f : enemy < HopNear ? 4f : 1f) || (aimed || StressOf(u) > 0) && waited < 20f)) continue;   // no stop in the open
                 if (inside && waited < 45f && OthersOut(b, u, p, now)) { S(b, "covers_the_others"); continue; }
                 if (legs++ >= 3) continue; Leg(bus, b, u, h, p, enemy, now);
             }
@@ -148,8 +148,9 @@ internal static partial class Commander
             h.Last = Flat(new Vector3(s.X, 0f, s.Z), h.End) < 5f; if (!h.Last) { to = new Vector3(s.X, h.End.y, s.Z); kind = s.Kind; if (kind == 3 && RealHouses && HouseAt(to) is { } hs) to = new Vector3(hs.At.x, h.End.y, hs.At.z); }
         }
         // Osama 23 Dec 2026, 23:17: "I still see infantry who just charge from buildings at enemies leaving their cover and attacking enemies while standing in the open". Match g50: 16 times in 5 min a squad left its building with an
-        // enemy within 600, 10 times towards him: after 30 s a leg of up to 100 of open ground was allowed. With an enemy known within 700 it leaves its cover only for a building or trees behind at most 45 of open ground, from the trees into a building 90
-        if (enemy < 700f && !(kind is 2 or 3 && open <= (kind == 3 && !garrisoned.Contains(u) ? 90f : 45f)) && (garrisoned.Contains(u) || Trees(p)) && notes.GetValueOrDefault(u) != "FallBack") { h.At = p; h.In = garrisoned.Contains(u); h.Last = h.Bare = false; h.ArrivedAt = h.OrderedAt = now; S(b, "waits_too_open"); return; }
+        // enemy within 600, 10 times towards him: after 30 s a leg of up to 100 of open ground was allowed. With an enemy known within 700 it leaves its cover only for a building or trees behind at most 45 of open ground
+        // 24 Dec 2026 ("they must slowly move BUILDING TO BUILDING to push until contact"): with that limit squads waited for minutes in their building (match g66). With nobody in its own range up to 160 to a building, 60 to trees
+        if (enemy < 700f && !(kind is 2 or 3 && open <= (enemy <= Reach(u) ? 45f : kind == 3 ? 160f : 60f)) && (garrisoned.Contains(u) || Trees(p)) && notes.GetValueOrDefault(u) != "FallBack") { h.At = p; h.In = garrisoned.Contains(u); h.Last = h.Bare = false; h.ArrivedAt = h.OrderedAt = now; S(b, "waits_too_open"); return; }
         // into every building on the way; only in the first 100 s with nobody known within 2,000 it runs past them
         h.Bare = kind == 0 && !h.Last; h.At = to; h.In = kind == 3 && (h.Last || enemy < 2000f || now - b.BattleAt > 100f); h.OrderedAt = now; h.ArrivedAt = h.BesideAt = -1f; h.Again = false; h.Legs++; fightsSince.Remove(u);
         MoveS(bus, new MoveSimpleData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false,   // into a building without stopping to fight at its wall

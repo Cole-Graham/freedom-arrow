@@ -1,0 +1,1 @@
+RELIEVE GROUPS STUCK IN COMBAT. When a committed group's state stays 'fights' at one zone for over two minutes and the zone stays enemy, rotate it out or reinforce it to 2.5x; repeated shells and a stalled 2-point grind tie up a strong group without taking ground.

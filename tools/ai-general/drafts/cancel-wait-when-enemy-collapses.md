@@ -1,0 +1,1 @@
+CANCEL WAIT WHEN ENEMY COLLAPSES. When a zone under a wait-for-shells order falls well below the gathered force, cancel the wait and attack; otherwise the barrage is wasted and the enemy rebuilds. Also avoid wait when the guns cannot reach the zone.

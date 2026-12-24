@@ -1,0 +1,1 @@
+DO NOT QUEUE SLOW AIR. When an expensive aircraft request is unfilled at the next state, stop repeating it and redirect buying to ground replacements, because the bot leaves the price idle while attacking groups shrink. Re-request only when a fresh mass appears.

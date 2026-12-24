@@ -107,6 +107,10 @@ say('fighters in the opener', sum(k == 'FIGHTER' and t < 60 for t, _, _, k in bu
 say('fighters after the opener per 10 min', 600 * sum(k == 'FIGHTER' and t >= 60 for t, _, _, k in buys) / end if end > 240 else None, lambda v: v <= 3, '3 or less')
 say('supply trucks in the opener', sum(role == 'Supply' and t < 60 for t, _, role, _ in buys), lambda v: v == 0, '0')
 say('long-range SAMs', sum(k == 'LRSAM' for *_, k in buys), lambda v: v >= len(bots), f'{len(bots)} or more')
+if end > 420:
+    say('mortars and guns bought', sum(role == 'Arty' for *_, role, _ in buys), lambda v: v >= len(bots), f'{len(bots)} or more')
+    say('bombers and attack planes bought', sum(k in ('BOMBER', 'SEAD+BOMBS') for *_, k in buys), lambda v: v >= 1, '1 or more')
+    say('fire missions', stats['fire_mission'], lambda v: v >= 3, '3 or more')
 air = stats['plane_low_seconds'] + stats['plane_high_seconds']
 say('planes flying low', 100 * stats['plane_low_seconds'] / air if air > 60 else None, lambda v: v >= 50, '50 % of the time or more', ' %')
 flown = stats['fighter_seconds'] + stats['sead_seconds']

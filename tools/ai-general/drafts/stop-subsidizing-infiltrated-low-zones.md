@@ -1,0 +1,1 @@
+STOP SUBSIDIZING INFILTRATED LOW ZONES. When a low-value zone stays ours but occupied by enemy for many minutes, stop parking two groups there: clear it in one short attack or contain/abandon it, because it pays nothing while occupied and repeated losses drain stronger zones.

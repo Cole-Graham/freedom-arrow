@@ -24,7 +24,7 @@ internal sealed class AiBuy
     // what the bot has and knows now. Age: seconds of battle (deployment not counted). Value: points alive per role. Enemies: enemy ground groups it knows.
     internal struct In
     {
-        public bool FighterNow; public int NeedAt; public float Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, FrontAas, AaHelis, BigTarget, DropTarget, EnemyPlanes, TeamStrikes, TeamGuns, TeamGunships, BigGuns, Gunships, Strikes, Seads, Covers, Helis, CoverHelis, Tanks, Squads, Fighting, Rear, Enemies, ArmourGroups; public bool EnemyArtillery, NoPlanes;   // NoPlanes: the bot lost planes a short while ago
+        public bool FighterNow; public int NeedAt; public float Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, FrontAas, AaHelis, BigTarget, DropTarget, EnemyPlanes, TeamStrikes, TeamGuns, TeamGunships, BigGuns, Mortars, Gunships, Strikes, Seads, Covers, Helis, CoverHelis, Tanks, Squads, Fighting, Rear, Enemies, ArmourGroups; public bool EnemyArtillery, NoPlanes;   // NoPlanes: the bot lost planes a short while ago
     }
     internal sealed class Buy { public AiCard Card; public bool Must, Guard, Sent; public AiUnit Ride; public int RidePrice; public (int mod, int opt) RideItem; public bool RideArmed; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; public int For, Got = 1; public Request Req; }   // Got: how many of the request it brings
     // what the general asked for (Osama 23 Dec 2026: "he can request units to buy given the situation"). For: the group of the bot it joins. After the long-range SAM, the AA helicopter and the scouts; the
@@ -44,7 +44,7 @@ internal sealed class AiBuy
     public Buy Next => next;
     // the LLM general's wishes (AiGeneral.cs): a factor on a role's share of the mix. Lateralus's buying rules (Allowed, the long-range SAM, supply and early
     // caps) come before the mix and do not read this.
-    internal readonly Dictionary<AiRole, float> Lean = new(); internal bool NoAir;
+    internal readonly Dictionary<AiRole, float> Lean = new();
     // Forest: share of forest round the zones the bot's groups go to (Osama 23 Dec 2026: "in heavy forest, the AI needs to buy infantry, tanks and vehicles die very fast"). From 20 % on the
     // infantry's share grows, up to 2 1/2 times at 50 % (Daugavpils: 32 % at Alpha, 24 % at Echo, 0-18 % elsewhere), and the vehicles' shrinks. 0 for the regular AI
     internal float Forest;
@@ -55,7 +55,7 @@ internal sealed class AiBuy
     static bool Armoured(In i) => i.Enemies > 0 && i.ArmourGroups * 2 >= i.Enemies;
     // one fighter per player at the start. Off from 23 Dec 19:38 (g32: all three found nobody and went home; g33: two SEAD fighters shot down for one F-15C) to 24 Dec 01:37 (Osama: "I want you to implement the 1 asf per player rule
     // again ... it's more for clearing the mid field or trading with enemy fighters", "the planes should stay well behind the frontline, they can see far enough"): it holds behind the front (CommanderPlanes.cs)
-    internal const bool OpeningFighter = true; bool fighterBought; int fastFirst; readonly float[] lastTeam = { -99f, -99f, -99f, -99f }; readonly Dictionary<int, int> squadsBought = new(); readonly Dictionary<AiRole, int> footBought = new();   // the one of the opening; squads on fast wheels bought before the rest
+    internal const bool OpeningFighter = true; bool fighterBought; int fastFirst; float lastMortar = -999f; readonly float[] lastTeam = { -99f, -99f, -99f, -99f }; readonly Dictionary<int, int> squadsBought = new(); readonly Dictionary<AiRole, int> footBought = new();   // the one of the opening; squads on fast wheels bought before the rest
     internal int Weak;   // the group at the poorest contested zone: ground units nobody asked for join it (AiGeneral.Even); 0 = A
     // short-range AA for the front: with missiles, guns only when there is nothing else (AiCard.GunAa)
     static bool TeamCard(AiCard c) => c.R == AiRole.AT && c.U.Infantry && c.AtRange >= 450f && (c.U.Role == AiUnit.ATGMInf || AiFacts.SquadSize(c.U.Id) is > 0 and <= 5);   // the same units as Commander.MissileTeam
@@ -64,7 +64,6 @@ internal sealed class AiBuy
     internal bool Allowed(AiCard c, In i)
     {
         if (c.PlusOnly && !Plus) return false;
-        if (c.R == AiRole.Air && NoAir && !(c.Sead && coverFor != null) && !(Plus && c.Asf && (i.Age < 60f ? OpeningFighter && !fighterBought : i.FighterNow))) return false;   // the general's "no planes" does not touch the fighter Osama wants (match g63: none in the opener)
         if (i.NoPlanes && c.R == AiRole.Air && !(c.Sead && coverFor != null)) return false;   // tracked match 6: 5,440 points of planes lost one after another to the same SAMs for 2,600 killed
         if (Plus && c.Asf && !c.Sead && !c.Strike && i.Age >= 60f && !i.FighterNow) return false;
         if (c.R == AiRole.Arty && i.Age < NoArtillery && !(c.Mortar && EarlyMortars == 0)) return false;
@@ -224,6 +223,22 @@ internal sealed class AiBuy
         {
             var o = cards.Where(c => c.Asf && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "the team's fighter against enemy planes"); }
         }
+        // Against a mass of enemies (Osama 23 Dec 2026: "the AI never buys bombers, big artillery or helos to counter blobs of units or high priority targets"; in five matches 0 bombers and 4 big guns, with 600 or more
+        // points of enemies at one zone most of the time: the general's list always came first). Lateralus's rules hold: no big gun for 5 min, no bomber for 3, never without SEAD cover
+        // 24 Dec 2026 ("I never see the AI LLM use arty or bombing with planes"; match g66: one gun and no bomber in 7 1/2 min): both now before the infantry share, from 150 and 180 points on, and a mortar for every bot after the opener
+        if (Plus && i.Mortars < 1 && i.Age >= 75f && EarlyMortars < (i.Age < NoArtillery ? 1 : 99) && i.Age - lastMortar > 120f)
+        {
+            var o = cards.Where(c => c.R == AiRole.Arty && c.Mortar && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "a mortar for the group"); }
+        }
+        if (Plus && i.BigTarget >= 150 && i.Age >= NoArtillery && i.BigGuns < (i.BigTarget >= 800 && i.Age >= 600f ? 2 : 1) && i.TeamGuns < 4 && i.Age - lastGun > 90f)
+        {
+            var o = cards.Where(c => c.R == AiRole.Arty && !c.Mortar && Can(c) && AiFacts.GroundRange(c.UnitId) >= 900f).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 100)), $"artillery against an enemy mass worth {i.BigTarget}"); }
+        }
+        if (Plus && i.DropTarget >= 180 && i.Age >= NoBombers && i.Strikes == 0 && i.TeamStrikes < 2 && i.Age - lastStrike > 100f)
+        {
+            var s = Sead(i); int cover = i.Seads > 0 ? 0 : s?.Cost ?? 9999; var st = s == null ? new List<AiCard>() : cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && Allowed(c, i) && c.Cost + cover <= max).ToList();
+            var fit = st.Where(c => c.Profile == (Armoured(i) ? "anti-armour" : "area")).ToList(); if (fit.Count > 0) st = fit; if (st.Count > 0) { int cheap = st.Min(c => c.Cost); return Make(Pick(st.Where(c => c.Cost <= cheap + 40)), $"bomber against {i.DropTarget} points close together"); }
+        }
         // "each zone should have at least 1 atgm team" (Osama 24 Dec 2026): NeedAt has a bit for each group of this bot whose zone has none of the team's (Commander.NeedsTeam); one the general asked for when there is one
         int part; for (part = 0; part < 4 && !((i.NeedAt >> part & 1) == 1 && i.Age - lastTeam[part] > 20f); part++) { }
         if (Plus && part < 4)
@@ -245,17 +260,6 @@ internal sealed class AiBuy
                 var o = cards.Where(c => c.R == role && c.U.Infantry && !c.Scout && Can(c)).ToList(); if (o.Count == 0) continue; int cheap = o.Min(c => c.Cost); o = o.Where(c => c.Cost <= cheap + 70).ToList(); int least = o.Min(c => squadsBought.GetValueOrDefault(c.U.Id));
                 return Make(Pick(o.Where(c => squadsBought.GetValueOrDefault(c.U.Id) == least)), $"{i.Squads} squads, {i.Tanks} tanks, {role} is short");
             }
-        }
-        // Against a mass of enemies (Osama 23 Dec 2026: "the AI never buys bombers, big artillery or helos to counter blobs of units or high priority targets"; in five matches 0 bombers and 4 big guns, with 600 or more
-        // points of enemies at one zone most of the time: the general's list always came first). Lateralus's rules hold: no big gun for 5 min, no bomber for 3, never without SEAD cover
-        if (Plus && i.BigTarget >= 300 && i.Age >= NoArtillery && i.BigGuns < (i.BigTarget >= 800 && i.Age >= 600f ? 2 : 1) && i.TeamGuns < 4 && i.Age - lastGun > 90f)
-        {
-            var o = cards.Where(c => c.R == AiRole.Arty && !c.Mortar && Can(c) && AiFacts.GroundRange(c.UnitId) >= 900f).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 100)), $"artillery against an enemy mass worth {i.BigTarget}"); }
-        }
-        if (Plus && i.DropTarget >= 250 && i.Age >= NoBombers && i.Strikes == 0 && i.TeamStrikes < 2 && i.Age - lastStrike > 100f)
-        {
-            var s = Sead(i); int cover = i.Seads > 0 ? 0 : s?.Cost ?? 9999; var st = s == null ? new List<AiCard>() : cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && Allowed(c, i) && c.Cost + cover <= max).ToList();
-            var fit = st.Where(c => c.Profile == (Armoured(i) ? "anti-armour" : "area")).ToList(); if (fit.Count > 0) st = fit; if (st.Count > 0) { int cheap = st.Min(c => c.Cost); return Make(Pick(st.Where(c => c.Cost <= cheap + 40)), $"bomber against {i.DropTarget} points close together"); }
         }
         if (Plus && i.BigTarget >= 300 && Armoured(i) && i.Age >= 120f && i.Gunships == 0 && i.TeamGunships < 2 && i.Age - lastGunship > 150f)
         {
@@ -342,7 +346,7 @@ internal sealed class AiBuy
         { for (int k = 0; k < 8; k++) { var alt = Choose(i, i.Money); if (alt == null) break; if (Need(alt) <= i.Money) { next = alt; nextSince = i.Age; break; } } }
         if (next == null || Need(next) > i.Money) return null;
         var b = next; next = null; var c = b.Card; if (b.Req != null) { if (i.Age < 10f && b.Ride != null && AiFacts.Fast(b.Ride.Id)) fastFirst++; b.Req.Count -= b.Got; Answers.Add((i.Age, $"{b.Got} {c.U.Name}{(b.Ride != null ? " in " + b.Ride.Name : "")} bought for {"ABCD"[b.For]}")); if (b.Req.Count <= 0) Requests.Remove(b.Req); }
-        if (i.Age < NoArtillery && c.R == AiRole.Arty) EarlyMortars++;
+        if (i.Age < NoArtillery && c.R == AiRole.Arty) EarlyMortars++; if (c.Mortar) lastMortar = i.Age;
         if (i.Age < SeadCapTime && c.Sead) EarlySeads++; if (c.Asf) fighterBought = true;
         if (Plus && b.Sent) lastTeam[b.For] = i.Age; if (c.U.Infantry) foreach (var q in b.Extra.Append(c)) { squadsBought[q.U.Id] = squadsBought.GetValueOrDefault(q.U.Id) + 1; footBought[q.R] = footBought.GetValueOrDefault(q.R) + 1; }
         if (Plus && !b.Sent && b.Req == null && Weak > 0 && !b.Scout && c.R is (AiRole.Armor or AiRole.Ifv or AiRole.Inf or AiRole.AT)) b.For = Weak;
