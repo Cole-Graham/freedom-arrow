@@ -113,7 +113,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); planeSeenAt.Clear(); depotStill.Clear(); bound.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); stillAt.Clear(); noEntry.Clear(); fightsSince.Clear(); shotAt.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); parked.Clear(); idleAt.Clear(); pushing.Clear(); leftSince.Clear(); contactOf.Clear(); outRanged.Clear(); fled.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); planeSeenAt.Clear(); depotStill.Clear(); bound.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); stillAt.Clear(); noEntry.Clear(); fightsSince.Clear(); shotAt.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); parked.Clear(); idleAt.Clear(); runIn.Clear(); shutDoor.Clear(); hpWas.Clear(); pushing.Clear(); leftSince.Clear(); contactOf.Clear(); outRanged.Clear(); fled.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -1591,6 +1591,7 @@ internal static partial class Commander
         if (!stateBroken) foreach (var u in b.Infantry) { if (Aboard(u)) b.WasAboard.Add(u); else if (b.WasAboard.Remove(u)) { b.OutAt[u] = now; S(b, "squad_got_out"); if (b.Group.Plus) justOut.Add(u); } }
         foreach (var u in b.Infantry)
         {
+            if (b.Group.Plus && UnderFire(bus, b, u, now)) continue;   // before everything else (CommanderUnderFire.cs)
             if (Aboard(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Watch.ContainsKey(u) && !b.Group.Plus) continue;
             if (b.Group.Plus) { NeverInTheOpen(bus, b, u, now); continue; }
             bool fired = aimedAt.ContainsKey(u); float last = b.SmokeAt.TryGetValue(u, out var t) ? t : -999f;

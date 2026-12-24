@@ -165,7 +165,7 @@ internal static partial class Commander
         {
             if (Aboard(u) || !b.Units.TryGetValue(u, out var role) || role is not (Role.Inf or Role.AT or Role.Recon)) continue; var p = PosOf(u); if (p == Vector3.zero) continue;
             if (!idleAt.TryGetValue(u, out var idle) || Flat(idle.at, p) > 40f) { idleAt[u] = (p, now); continue; }
-            float reach = Reach(u); if (now - idle.since < 12f || pushing.TryGetValue(u, out float told) && now - told < 12f || sent >= 4 || now - fled.GetValueOrDefault(u, -99f) < 40f || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u) || b.Watch.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Raid?.Men.Contains(u) == true || (onWay.TryGetValue(u, out var way0) && now < way0.until) || Contact(b, u, p, now)) continue;
+            float reach = Reach(u); if (now - idle.since < 12f || pushing.TryGetValue(u, out float told) && now - told < 12f || sent >= 4 || runIn.ContainsKey(u) || now - fled.GetValueOrDefault(u, -99f) < 40f || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u) || b.Watch.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Raid?.Men.Contains(u) == true || (onWay.TryGetValue(u, out var way0) && now < way0.until) || Contact(b, u, p, now)) continue;
             if (b.Hp.GetValueOrDefault(u, 1f) < 0.85f || StressOf(u) > 0) { S(b, "push_waits_hurt"); continue; }
             var home = zones.FirstOrDefault(z => z != null && z.Data != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && ShareOf(b, z) >= AiOps.HomeEnd && Flat(z.transform.position, p) < 300f);
             if (home != null && !bots.Any(o => o.TeamUid == b.TeamUid && o.Infantry.Any(q => q != u && !Aboard(q) && Flat(PosOf(q), home.transform.position) < 300f))) continue;

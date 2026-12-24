@@ -3,6 +3,7 @@
 //  0. "I also again watched infantry run OUT of a building when fighting a vehicle instead of staying in the building and fighting" (24 Dec 2026, 02:38): a squad in a building with an enemy in its weapon range, or that somebody
 //     shoots at, stays there, whoever sends it (Contact). It may go on when nobody has shot at it for 30 s and the enemy has stood in its range for 90 s: then they cannot see each other.
 //     Shot at from beyond its own range it leaves by the far side (Flee, CommanderFlee.cs).
+//     Takes fire outside a building: only into the nearest one (CommanderUnderFire.cs), no other order until it is inside.
 //  1. "leaving their cover": from a building or trees, with an enemy known within 700, only into a building or trees behind at most 45 of open ground; while no enemy is in its range up to 160 to a building and 60 to trees.
 //  2. "they NEVER fight while in the open": outside, with an enemy within its own range (300-600) or somebody aiming at it, only to a building or trees; else it is sent to the nearest one at once.
 // Not held back: a squad that falls back or goes to be healed, one that gets into a vehicle beside it, and squads aboard. Rules(): once a second, what is broken all the same, with the order it came from.
@@ -87,7 +88,8 @@ internal static partial class Commander
             for (int i = 0; i < l.Count; i++)
             {
                 int u = l[i]; Bot b = null; foreach (var o in bots) if (o.Group.Plus && o.Infantry.Contains(u)) { b = o; break; } if (b == null || Aboard(u)) continue;
-                if (Healing(b, u) || by == nameof(Flee) || coverBroken) { bound.Remove(u); lastOrder[u] = (by, now, to); continue; } var p = PosOf(u); if (p == Vector3.zero) continue;
+                if (runIn.ContainsKey(u) && by != nameof(GoIn)) { S(b, "under_fire_other_order"); if (l.Count == 1) return true; continue; }
+                if (Healing(b, u) || by is nameof(Flee) or nameof(GoIn) || coverBroken) { bound.Remove(u); lastOrder[u] = (by, now, to); continue; } var p = PosOf(u); if (p == Vector3.zero) continue;
                 if (!board && by != nameof(EnterNow) && Bound(u, p, now)) { S(b, "keeps_to_its_cover"); if (l.Count == 1) return true; continue; }   // one cover at a time (CommanderHouses.cs)
                 lastOrder[u] = (by, now, to); if (Flat(p, to) < 30f && !enter) continue;
                 if (garrisoned.Contains(u) && !(enter && Flat(p, to) < 40f) && Contact(b, u, p, now)) { S(b, "stays_in_its_building"); if (gateLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} stays in its building and fights, {by} wanted it {Flat(p, to):0} away"); if (l.Count == 1) return true; continue; }

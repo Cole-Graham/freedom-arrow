@@ -72,6 +72,9 @@ if os.path.exists(run + '/shots.jsonl'):
         if s.get('infantry') and s.get('unitType') == 2: fired[s['team'] == side].add(s['identity'])
     if len(fired[False]) >= 5: say('squads that fired, against the other side', 100 * len(fired[True]) / len(fired[False]), lambda v: v >= 90, f'90 % or more; {len(fired[True])} and {len(fired[False])} squads', ' %')
 
+hit = stats['under_fire']
+say('squads under fire that were in a building within 15 s', 100 * stats['under_fire_inside_15s'] / hit if hit >= 5 else None, lambda v: v >= 75, f'75 % or more of {hit}; no building near {stats["under_fire_no_building"]}', ' %')
+
 kinds = {}
 for r in rows:
     if r['side'] == side:
