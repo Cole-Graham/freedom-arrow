@@ -113,7 +113,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); planeSeenAt.Clear(); depotStill.Clear(); bound.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); stillAt.Clear(); noEntry.Clear(); fightsSince.Clear(); shotAt.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); parked.Clear(); idleAt.Clear(); runIn.Clear(); shutDoor.Clear(); hpWas.Clear(); pushing.Clear(); leftSince.Clear(); contactOf.Clear(); outRanged.Clear(); fled.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); planeSeenAt.Clear(); depotStill.Clear(); bound.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); stillAt.Clear(); noEntry.Clear(); fightsSince.Clear(); shotAt.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); parked.Clear(); idleAt.Clear(); fuelTime.Clear(); runIn.Clear(); shutDoor.Clear(); hpWas.Clear(); pushing.Clear(); leftSince.Clear(); contactOf.Clear(); outRanged.Clear(); fled.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -276,7 +276,7 @@ internal static partial class Commander
                 float range = card.R == Role.AA ? AiFacts.HighRange(made) : card.R == Role.Arty ? AiFacts.GroundRange(made) : 0f;
                 foreach (var u in got)
                 {
-                    if (range > 0f) b.Range[u] = range; if (card.Sead) b.SeadPlanes.Add(u); if (card.Strike && !card.Sead) b.StrikePlanes.Add(u); if (card.R == Role.Air && AiFacts.StrongGun(card.U.Id)) b.GunPlanes.Add(u);
+                    if (range > 0f) b.Range[u] = range; if (card.Sead) b.SeadPlanes.Add(u); if (card.R == Role.Air && card.Burn > 0f) fuelTime[u] = card.Burn; if (card.Strike && !card.Sead) b.StrikePlanes.Add(u); if (card.R == Role.Air && AiFacts.StrongGun(card.U.Id)) b.GunPlanes.Add(u);
                     if (card.Cover) (card.R == Role.Heli ? b.CoverHelis : b.CoverPlanes).Add(u); if (card.AaHeli) b.AaHelis.Add(u); if (card.LrSam) b.LrSam.Add(u); if (card.Mortar) b.Mortars.Add(u); if ((card.Spaag || buy.Guard) && !buy.FrontAa) b.Spaag.Add(u);
                     if (card.Items != null && card.R == Role.Air) { PlaneGround[u] = card.Ground; PlaneAir[u] = card.AirMix; }
                 }
@@ -2088,6 +2088,9 @@ internal static partial class Commander
     // when what is left would last less than 1.5 x the flight to its nearest plane spawn + 20 s, or under 15 % in any case (35 % until a burn
     // rate is known). The afterburner is switched off once the tank is half empty and stays off.
     static int fuelRuleLogs;
+    // the share of the tank a plane needs for this way without afterburner: 180 a second, half of what it burns with it (measured in tracked match 4: 0.37-0.84 % a second against 1.6-1.8). fuelTime: seconds with it on, from its card
+    static readonly Dictionary<int, float> fuelTime = new();
+    static float FuelHome(int u, float way) => way / 180f * 0.5f / fuelTime.GetValueOrDefault(u, 60f);
     static bool PlaneFuel(EcsEventBus bus, Bot b, TaskForce tf, float now, out float fuel, out string why)
     {
         fuel = -1f; why = "";
@@ -2103,8 +2106,10 @@ internal static partial class Commander
         }
         else if (tf.LastFuel < 0f) { tf.LastFuel = fuel; tf.LastFuelAt = now; tf.LastPos = p; tf.LastPosAt = now; }
         if (b.Group.Plus)
-        {   // the LLM's team: the afterburner stays on (CommanderPlanes.Burners); home with what a flight without it needs, 180 a second at 0.8 % of the tank, a third more and 10 %
-            float way = p == Vector3.zero || b.PlaneSpawns.Count == 0 ? 0f : b.PlaneSpawns.Min(s => Flat(s.pos, p)); if (fuel > 0.1f + 0.0107f * way / 180f) return false; why = $"fuel {fuel:P0}, {way:0} from its plane spawn"; return true;
+        {   // the LLM's team: home when the tank is in the red (the game's own limit, FuelComponent.RatioRed), or when what is left just covers the way home without afterburner. Osama 24 Dec 2026: "the AI is evaccing ASF's even though
+            // they're not red on fuel yet": it kept 1.07 % of the tank for every 180 of way whatever the tank held, so all three of an opening went home at 34 to 45 %, 34 to 76 s after the start, the ones with drop tanks too
+            float way = p == Vector3.zero || b.PlaneSpawns.Count == 0 ? 0f : b.PlaneSpawns.Min(s => Flat(s.pos, p)), red = tf.Units.Max(u => fuelRed.GetValueOrDefault(u)), least = tf.Units.Max(u => FuelHome(u, way)) + 0.05f; if (fuel > Math.Max(red + 0.01f, least)) return false;
+            why = $"fuel {fuel:P0}, red at {red:P0}, {least:P0} needed for the {way:0} to its plane spawn"; return true;
         }
         if (fuel <= 0.6f && !tf.AbOff) { tf.AbOff = true; Afterburner(bus, tf, false); if (fuelRuleLogs++ < 12) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] fuel {fuel:P0}: afterburner off"); }
         var home = b.PlaneSpawns.Count > 0 ? b.PlaneSpawns.OrderBy(s => Vector3.Distance(s.pos, p)).First().pos : b.Spawn;

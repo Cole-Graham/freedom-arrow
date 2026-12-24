@@ -62,7 +62,7 @@ internal static partial class Commander
     {
         foreach (var (u, r) in b.Units)
         {
-            if (r != Role.Air || !fuelRatio.TryGetValue(u, out float fuel)) continue; bool on = fuel > 0.25f; if (burnAt.TryGetValue(u, out var l) && l.on == on && now - l.at < 10f) continue; burnAt[u] = (now, on);
+            if (r != Role.Air || !fuelRatio.TryGetValue(u, out float fuel)) continue; var at = PosOf(u); float way = at == Vector3.zero || b.PlaneSpawns.Count == 0 ? 0f : b.PlaneSpawns.Min(s => Flat(s.pos, at)); bool on = fuel > Math.Max(0.25f, FuelHome(u, way) + 0.08f);   // the rest is for the way home if (burnAt.TryGetValue(u, out var l) && l.on == on && now - l.at < 10f) continue; burnAt[u] = (now, on);
             try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Afterburner, on, true); } catch (Exception e) { Err("afterburner", e); }
             if (!on) S(b, "afterburner_off_low_fuel");
         }

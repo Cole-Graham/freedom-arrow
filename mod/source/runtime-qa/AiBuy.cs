@@ -62,6 +62,8 @@ internal sealed class AiBuy
     // against a big cluster the big ones ("the AI only uses small planes like harrier, and it never uses big artillery pieces", "whenever the AI sees a big cluster of units it should be calling in artillery and bombers", Osama
     // 24 Dec 2026; until then the cheapest and what cost at most 40 or 100 more: AV-8B, Hawkeye). Those up to this price whose load covers at least 60 % of what the best of them covers (Punch: rounds x blast area)
     static List<AiCard> Heavy(List<AiCard> l, int price) { l = l.Where(c => c.Cost <= price && c.Punch > 0f).ToList(); float top = l.Count == 0 ? 0f : l.Max(c => c.Punch); return l.Where(c => c.Punch >= 0.6f * top).ToList(); }
+    // fighters that can stay: at least three quarters of the longest fuel in the deck
+    static List<AiCard> Enduring(List<AiCard> l) { float top = l.Count == 0 ? 0f : l.Max(c => c.Burn); return l.Where(c => c.Burn >= 0.75f * top).ToList(); }
     static List<AiCard> Missiles(List<AiCard> l) => l.Any(c => !c.GunAa) ? l.Where(c => !c.GunAa).ToList() : l;
     bool SeadOk(In i) => i.Age >= SeadCapTime || EarlySeads == 0;
     internal bool Allowed(AiCard c, In i)
@@ -163,7 +165,7 @@ internal sealed class AiBuy
         // shouldn't bother with ASF's too much after the opener"): the 3 fighters of match g60 cost 950 points, 8 squads were bought instead of 16. The general cannot ask for more (Allowed)
         if (i.FighterNow)
         {
-            var o = cards.Where(c => c.Asf && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "the team's fighter against enemy planes"); }
+            var o = Enduring(cards.Where(c => c.Asf && Can(c)).ToList()); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "the team's fighter against enemy planes"); }
         }
         if ((i.DropTarget >= 180 || i.MissileTarget >= 120) && i.Age >= NoBombers && i.Strikes == 0 && i.TeamStrikes < 2 && i.Age - lastStrike > 100f)
         {
@@ -260,7 +262,7 @@ internal sealed class AiBuy
         // one fighter for each bot at the start (Osama 23 Dec 2026: "at the start of the game, each AI should buy 1 ASF At least to clear the skies", "1 per player"); it flies one sweep to the front (CommanderPlanes.cs).
         if (OpeningFighter && Plus && !fighterBought && i.Age < 60f)
         {
-            var o = cards.Where(c => c.Asf && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "fighter to clear the skies"); }
+            var o = Enduring(cards.Where(c => c.Asf && Can(c)).ToList()); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "fighter to clear the skies"); }
         }
         // Against a mass of enemies (Osama 23 Dec 2026: "the AI never buys bombers, big artillery or helos to counter blobs of units or high priority targets"; in five matches 0 bombers and 4 big guns, with 600 or more
         // points of enemies at one zone most of the time: the general's list always came first). Lateralus's rules hold: no big gun for 5 min, no bomber for 3, never without SEAD cover

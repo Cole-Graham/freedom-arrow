@@ -137,6 +137,9 @@ say('anti-tank teams posted in buildings', stats['watch_at'] if end > 240 else N
 
 buys = [(int(t), int(b), role, kind) for t, b, role, kind in re.findall(r'FA_COMMANDER buy t=(\d+) bot=(\d+) role=(\w+) kind=(\S+)', log) if int(b) in bots]
 say('fighters in the opener', sum(k == 'FIGHTER' and t < 60 for t, _, _, k in buys), lambda v: v == len(bots), f'{len(bots)}, one per player')
+first = {u: (int(t0), int(b)) for b, t0, u in re.findall(r'bot (\d+) t=(\d+): fighter (\d+) holds', log) if int(b) in bots and int(t0) < 60}
+gone = [max((r['t'] for r in rows for x in r['units'] if x[0] == int(u)), default=0) - t0 for u, (t0, b) in first.items()]
+say('opening fighters in the air, shortest', min(gone) if gone and end > 240 else None, lambda v: v >= 90, '90 s or more', ' s')
 say('fighters after the opener per 10 min', 600 * sum(k == 'FIGHTER' and t >= 60 for t, _, _, k in buys) / end if end > 240 else None, lambda v: v <= 3, '3 or less')
 say('supply trucks in the opener', sum(role == 'Supply' and t < 60 for t, _, role, _ in buys), lambda v: v == 0, '0')
 say('long-range SAMs', sum(k == 'LRSAM' for *_, k in buys), lambda v: v >= len(bots), f'{len(bots)} or more')

@@ -21,7 +21,8 @@ internal sealed class AiCard
     public bool StaticRadar, Sead, Strike, Cover, Ground, AirMix;
     // AirMissiles: guided rounds against aircraft on a helicopter. The "air cover" loadout counts rounds, so a gun pod always beat the missiles (Osama 22 Dec 2026:
     // "how come the AI never really opens with AA helos?"; 2 of 25 helicopters had any). "air missiles" is a card of its own, for the LLM's team only (PlusOnly)
-    public int AirMissiles; public bool PlusOnly => Profile == "air missiles"; public bool AaHeli => R == AiRole.Heli && AirMissiles >= 2;
+    public int AirMissiles; public bool Tanks; public float Burn; public bool PlusOnly => Profile == "air missiles" || Tanks;   // Tanks: a fighter with drop tanks; Burn: seconds of fuel with the afterburner on
+    public bool AaHeli => R == AiRole.Heli && AirMissiles >= 2;
     public float AtRange, SoftRange, SeadRange, Punch;   // squads: anti-tank and anti-infantry range; planes: anti-radar missile range (table units)
     public string Profile = "", Loadout = ""; public List<(int mod, int opt)> Items; public List<AiUnit> Rides;
     public int UnitId => Swap > 0 ? Swap : U.Id;
@@ -161,8 +162,10 @@ internal static class AiDeck
         var swaps = new List<(AiFacts.Slot slot, AiFacts.Opt opt)> { (null, null) };
         foreach (var sl in slots) foreach (var o in sl.Options) if (o.Replace > 0 && o.Replace != u.Id) swaps.Add((sl, o));
         foreach (var (swapSlot, swap) in swaps)
-            foreach (var profile in profiles.Concat(air ? Array.Empty<string>() : new[] { "protected" }))
+            foreach (var profile0 in profiles.Concat(!air ? new[] { "protected" } : role == AiRole.Air ? new[] { "air cover, tanks" } : Array.Empty<string>()))
             {
+                // the LLM's team: air cover with drop tanks where the plane has them (Osama 24 Dec 2026: "the AI is evaccing ASF's even though they're not red on fuel yet"): 60 s of fuel with the afterburner on are gone when it is at the front
+                bool tanks = profile0 == "air cover, tanks"; string profile = tanks ? "air cover" : profile0; if (tanks && !slots.Any(s => s != swapSlot && s.Options.Any(o => AiFacts.OptBurn(o.Id) >= 120f))) continue; float fuel = AiFacts.UnitBurn(u.Id);
                 if (profile == "air cover" && role == AiRole.Air && u.Role != AiUnit.MultiRolePlane) continue;   // no A-10 or Su-25 on air cover
                 // air cover on planes: long-range air-to-air missiles (5 km+ on the card) count first, and a loadout with none is not a fighter
                 float Score(AiFacts.Opt o) => profile switch { "SEAD" => o.Sead, "anti-armour" => o.AntiArmour, "area" => o.Area, "air cover" => role == AiRole.Air ? o.AirLong * 100f + o.Air : o.Air, "air missiles" => o.AirGuided, _ => 0f };
@@ -184,7 +187,9 @@ internal static class AiDeck
                     if (sl == swapSlot) continue;
                     var opts = sl.Options.Where(o => o.Replace == 0).ToList(); if (opts.Count == 0) continue;
                     var def = opts.FirstOrDefault(o => o.Default) ?? opts[0]; var pick = def;
-                    if (sl.Type == 3)
+                    var tank = !tanks ? null : opts.Where(o => AiFacts.OptBurn(o.Id) >= 120f).OrderByDescending(o => AiFacts.OptBurn(o.Id)).FirstOrDefault();
+                    if (tank != null) pick = tank;
+                    else if (sl.Type == 3)
                     {
                         var may = kind == 0 ? opts : opts.Any(o => Pure(o, kind) && Score(o) > 0) ? opts.Where(o => Pure(o, kind)).ToList() : opts.Where(o => Has(o, kind) && (o.Kinds & 16) == 0).ToList();
                         var best = profile == "protected" ? null : may.Where(o => Score(o) > 0).OrderByDescending(Score).ThenByDescending(o => o.AirLong > 0).ThenBy(o => o.Cost).FirstOrDefault();
@@ -196,13 +201,13 @@ internal static class AiDeck
                     else if (!air && sl.Type == 5) pick = opts.OrderByDescending(o => o.Cost).First();                         // heaviest armour
                     else if (!air && sl.Type == 6) pick = opts.Where(o => o.Aps).OrderBy(o => o.Cost).FirstOrDefault() ?? def;  // APS when offered
                     if (pick != def) { changed = true; names.Add(pick.Name); } else if (sl.Type == 3) names.Add(pick.Name);
-                    items.Add((sl.Mod, pick.Id)); cost += pick.Cost; punch += Math.Max(pick.Area, pick.AntiArmour); sead |= pick.Sead > 0; seadCount += pick.Sead; seadRange = Math.Max(seadRange, pick.SeadRange); ground |= pick.Ground > 0; airMix |= pick.AirLong > 0; attack += pick.Attack; missiles += pick.AirGuided; standoff += pick.Standoff;
+                    items.Add((sl.Mod, pick.Id)); cost += pick.Cost; if (AiFacts.OptBurn(pick.Id) > 0f) fuel = AiFacts.OptBurn(pick.Id); punch += Math.Max(pick.Area, pick.AntiArmour); sead |= pick.Sead > 0; seadCount += pick.Sead; seadRange = Math.Max(seadRange, pick.SeadRange); ground |= pick.Ground > 0; airMix |= pick.AirLong > 0; attack += pick.Attack; missiles += pick.AirGuided; standoff += pick.Standoff;
                 }
                 if (profile == "protected" ? !changed : !any) continue;
                 if (profile == "air cover" && role == AiRole.Air && !airMix) continue;
                 string key = string.Join(",", items.Select(i => i.Item2)); if (!seen.Add(key)) continue;
                 list.Add(new AiCard { U = u, R = role, Cost = cost, Items = items, Profile = profile, Loadout = string.Join(" + ", names), Sead = role == AiRole.Air && profile == "SEAD" && sead, SeadCount = profile == "SEAD" ? seadCount : 0, SeadRange = seadRange, Standoff = standoff,
-                    Strike = role == AiRole.Air && (profile is "anti-armour" or "area" || attack > 0), Cover = air && profile == "air cover", AirMissiles = missiles, Ground = ground, Swap = swap?.Replace ?? 0, AirMix = airMix, Punch = punch });
+                    Strike = role == AiRole.Air && (profile is "anti-armour" or "area" || attack > 0), Cover = air && profile == "air cover", AirMissiles = missiles, Ground = ground, Swap = swap?.Replace ?? 0, AirMix = airMix, Punch = punch, Tanks = tanks, Burn = fuel });
             }
         // a SEAD or fighter loadout that cannot avoid ground ordnance stays a card, but counts as a ground-attack plane (Strike) for the buying rules
         return list;
