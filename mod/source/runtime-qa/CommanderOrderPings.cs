@@ -58,9 +58,9 @@ internal static partial class Commander
         if (orderPing.Remove(who, out ulong old)) { pingText.Remove(old); if (markers._mapPingMarkers.TryGetValue(old, out var m0) && m0 != null) { if (send) SendAs(b, m0, false); markers.DestroyPingMarkerById(old, true); } }
         var at = z.transform.position + new Vector3(Mathf.Cos(slot * 0.52f), 0f, Mathf.Sin(slot * 0.52f)) * 90f;   // twelve places round the zone, so two groups' pings do not cover each other
         // the game keeps a list of each player's pings and throws when it is empty at the wrong moment (match g72, 5:05: one such error ended all order pings of the match): the ping is made all the same
-        try { markers.AssignPingMarkerForPlayer(b.Uid); } catch (Exception e) { S(b, "order_ping_no_slot"); if (orderPingLogs++ < 80) MLog($"order ping of {who}: no free slot ({(e.InnerException ?? e).Message.Split('\n')[0]}), made without"); }
+        try { markers.AssignPingMarkerForPlayer(b.Uid); } catch (Exception e) { S(b, "order_ping_no_slot"); if (Few(orderPingLogs++, 80)) MLog($"order ping of {who}: no free slot ({(e.InnerException ?? e).Message.Split('\n')[0]}), made without"); }
         var m = markers.CreatePingMarker(type, ref at, b.P.Cast<IPlayerInfo>(), 0UL); if (m == null) { MLog($"order ping of {who}: no marker made"); return false; }
         orderPing[who] = m.Id; pingText[m.Id] = text; if (ours) { m.CreateMinimapMarker(); m.SpawnAnimate(); } else m.gameObject.SetActive(false); if (send) SendAs(b, m, true);
-        S(b, "order_ping"); if (orderPingLogs++ < 80) MelonLogger.Msg($"{MTag} order ping: {pingText[m.Id]} ({type})"); return true;
+        S(b, "order_ping"); if (Few(orderPingLogs++, 80)) MelonLogger.Msg($"{MTag} order ping: {pingText[m.Id]} ({type})"); return true;
     }
 }

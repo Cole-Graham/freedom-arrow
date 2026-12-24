@@ -18,7 +18,7 @@ internal static partial class Commander
     static void SetIntent(Bot b, int u, Vector3 goal, SquadPurpose want, bool house, string by, bool hurry = false)
     {
         if (!intents.TryGetValue(u, out var i)) intents[u] = i = new(); float now = Time.unscaledTime; if (i.Purpose == want && i.House == house && AiSquad.D(i.X, i.Z, goal.x, goal.z) < 40f) { i.At = now; return; }
-        S(b, "intent_changes"); if (now - i.WasAt < 30f && i.Was == want && AiSquad.D(i.WasX, i.WasZ, goal.x, goal.z) < 40f) { S(b, "intent_flips"); if (squadLogs++ < 1500) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} intent back to {want} by {by}, {i.Purpose} by {i.By} in between"); } i.WasX = i.X; i.WasZ = i.Z; i.Was = i.Purpose; i.WasAt = now;
+        S(b, "intent_changes"); if (now - i.WasAt < 30f && i.Was == want && AiSquad.D(i.WasX, i.WasZ, goal.x, goal.z) < 40f) { S(b, "intent_flips"); if (Few(squadLogs++, 1500)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} intent back to {want} by {by}, {i.Purpose} by {i.By} in between"); } i.WasX = i.X; i.WasZ = i.Z; i.Was = i.Purpose; i.WasAt = now;
         i.X = goal.x; i.Z = goal.z; i.Purpose = want; i.House = house; i.Hurry = hurry; i.By = by; i.At = now; S(b, "intent_" + want.ToString().ToLowerInvariant());
     }
     // the game's own order to take a zone, for vehicles; a squad on foot of the LLM's team gets the zone as its goal (this order does not pass the gate)
@@ -59,7 +59,7 @@ internal static partial class Commander
         if (run || open > 45f && !(b.SprintAt.TryGetValue(u, out var st) && now - st < 20f)) { b.SprintAt[u] = now; try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { } }
         string by = act.Rule switch { 1 => "UnderFire", 3 => "Flee", 4 => "InTheOpen", 7 => "Shelter", _ => intents.TryGetValue(u, out var i) ? i.By : "" }; Note(b, u, by); lastOrder[u] = ("R" + act.Rule, now, to); S(b, "squad_orders"); S(b, "squad_rule_" + act.Rule); if (act.Rule is 5 or 6) S(b, "leg_" + by);
         if (act.Rule == 1 && act.House && !r1At.ContainsKey(u)) { r1At[u] = now; S(b, "under_fire"); } if (act.Rule == 3) { S(b, "leaves_by_the_far_side"); if (!act.House && !Trees(to)) S(b, "far_side_ends_open"); }
-        if (squadLogs++ < 1500) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} R{act.Rule} {act.Why} ({by}): {(act.House ? "building" : act.Do == SquadDo.Stay ? "stop" : act.Do == SquadDo.Trees ? "trees" : "leg")} {Flat(p, to):0} away, {open:0} open");
+        if (Few(squadLogs++, 1500)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} R{act.Rule} {act.Why} ({by}): {(act.House ? "building" : act.Do == SquadDo.Stay ? "stop" : act.Do == SquadDo.Trees ? "trees" : "leg")} {Flat(p, to):0} away, {open:0} open");
     }
     // the ground as Decide asks for it
     sealed class GameGround : ISquadGround

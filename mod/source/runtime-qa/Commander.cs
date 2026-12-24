@@ -38,6 +38,8 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     static void Log(string s) => MelonLogger.Msg("FA_COMMANDER " + s);
+    // the limit of a kind of log line in a player's game; an offline test match is read to its end (Osama 24 Dec 2026: changes are proven in real matches), so there it is 3,000
+    static bool Few(int n, int most) => n < (offlineTest ? 3000 : most);
     static int errs; static void Err(string what, Exception e) { if (errs++ < 8) MelonLogger.Warning($"FA_COMMANDER {what}: {(e.InnerException ?? e).Message}"); }
 
     // Decks and loadouts: AiDeck.cs. What to buy next and Lateralus's buying rules: AiBuy.cs. Both are tested offline on every deck (tools/ai-sim).
@@ -256,7 +258,7 @@ internal static partial class Commander
         foreach (var u in r)
         {
             if (b.Units.ContainsKey(u) || !live.Contains(u)) { strays.Remove(u); continue; } if (!strays.TryGetValue(u, out float since)) { strays[u] = now; continue; } if (now - since < 5f) continue;
-            strays.Remove(u); b.Units[u] = Role.Inf; b.Infantry.Add(u); b.Value[u] = 50f; var tf = new TaskForce { Kind = Role.Inf, StageAt = now }; tf.Units.Add(u); b.Forces.Add(tf); S(b, "stray_squad"); if (strayLogs++ < 40) Log($"bot {b.Uid}: squad {u} was not known to the bot, taken in");
+            strays.Remove(u); b.Units[u] = Role.Inf; b.Infantry.Add(u); b.Value[u] = 50f; var tf = new TaskForce { Kind = Role.Inf, StageAt = now }; tf.Units.Add(u); b.Forces.Add(tf); S(b, "stray_squad"); if (Few(strayLogs++, 40)) Log($"bot {b.Uid}: squad {u} was not known to the bot, taken in");
         }
     }
     static void Census(EcsEventBus bus, Bot b)
@@ -757,7 +759,7 @@ internal static partial class Commander
                 on.Add(u);
             }
         if (off.Count > 0) { Radar(bus, b, off, false); if (keepLogs++ < 8) Log($"bot {b.Uid}: radar keeper: {off.Count} AA out of ammo, radar off [{string.Join(",", off)}]"); }
-        foreach (var u in rearm) { string to = SendToDepot(bus, b, u, Time.unscaledTime, true); S(b, "aa_rearm"); if (keepLogs++ < 60) Log($"bot {b.Uid}: AA {u} out of missiles: re-arms at {to}"); }
+        foreach (var u in rearm) { string to = SendToDepot(bus, b, u, Time.unscaledTime, true); S(b, "aa_rearm"); if (Few(keepLogs++, 60)) Log($"bot {b.Uid}: AA {u} out of missiles: re-arms at {to}"); }
         if (on.Count == 0) return;
         b.RadarOns += on.Count;
         if (keepLogs++ < 8) Log($"bot {b.Uid}: radar keeper: {on.Count} AA radar(s) were off, switched on [{string.Join(",", on)}]");
@@ -804,7 +806,7 @@ internal static partial class Commander
                 {
                     foreach (var f in b.Forces) f.Units.Remove(c);
                     b.Units[c] = Role.Supply; b.TruckLoaded.Add(c); var stf = new TaskForce { Kind = Role.Supply, Support = true, StageAt = now }; stf.Units.Add(c); b.Forces.Add(stf);
-                    if (supplyLogs++ < 12) Log($"bot {b.Uid}: cargo truck {c} unloaded its riders: to the depot to drop its supply, then sold");
+                    if (Few(supplyLogs++, 12)) Log($"bot {b.Uid}: cargo truck {c} unloaded its riders: to the depot to drop its supply, then sold");
                 }
                 continue;
             }
@@ -999,7 +1001,7 @@ internal static partial class Commander
         var fz = line.Count > 0 ? zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == line[0].Zone) : null; var frontZone = fz != null ? fz.transform.position : b.Goal;
         CounterBattery(bus, b, now);
         var defend = DefendSpot(b, zones, frontZone, out string defendWhy);
-        if (defendWhy != b.DefendWhy) { b.DefendWhy = defendWhy; if (defendLogs++ < 12) Log($"bot {b.Uid}: aircraft defend {defendWhy}"); }
+        if (defendWhy != b.DefendWhy) { b.DefendWhy = defendWhy; if (Few(defendLogs++, 12)) Log($"bot {b.Uid}: aircraft defend {defendWhy}"); }
         Air(bus, b, defend, now);
         AirAssault(bus, b, zones, frontZone, now);
         // Supply depot (Lateralus 19 Dec: "It should park LR-SAM on top of supply caches", "it should just drop the supply somewhere for the
@@ -1031,7 +1033,7 @@ internal static partial class Commander
         if (!samSoon && (!b.DepotSet || threatened || (!inUse && Vector3.Distance(depotWant, b.DepotAim) > (samAt != null ? 500f : 1000f))))
         {
             b.DepotAim = depotWant; b.Depot = DepotSpot(depotWant, b.Spawn, out string where); b.DepotSet = true; b.DepotKg = 0f;
-            S(b, threatened ? "depot_moved_threat" : "depot_set"); if (supplyLogs++ < 16) Log($"bot {b.Uid}: supply depot at {b.Depot:F0} ({where}), {Vector3.Distance(b.Depot, fp):0} behind the front line ({frontShare:P0} of the way to the enemy spawn){(threatened ? "; moved: enemy near the old one" : "")}");
+            S(b, threatened ? "depot_moved_threat" : "depot_set"); if (Few(supplyLogs++, 16)) Log($"bot {b.Uid}: supply depot at {b.Depot:F0} ({where}), {Vector3.Distance(b.Depot, fp):0} behind the front line ({frontShare:P0} of the way to the enemy spawn){(threatened ? "; moved: enemy near the old one" : "")}");
         }
         if (b.DepotSet) SupplyRun(bus, b, b.Depot, now);
         Pickups(bus, b, zones, now);
@@ -1085,7 +1087,7 @@ internal static partial class Commander
                 if (tf.EscortOf == null || !b.Forces.Contains(tf.EscortOf) || tf.EscortOf.Units.Count == 0)
                 {
                     tf.EscortOf = b.Forces.FirstOrDefault(f => f.Kind == Role.AA && f.Units.Any(b.LrSam.Contains) && !b.Forces.Any(o => o != tf && o.EscortOf == f));
-                    if (tf.EscortOf != null && escortLogs++ < 12) Log($"bot {b.Uid}: SPAAG group ({string.Join(",", tf.Units)}) escorts LR SAM group ({string.Join(",", tf.EscortOf.Units)}) against SEAD");
+                    if (tf.EscortOf != null && Few(escortLogs++, 12)) Log($"bot {b.Uid}: SPAAG group ({string.Join(",", tf.Units)}) escorts LR SAM group ({string.Join(",", tf.EscortOf.Units)}) against SEAD");
                 }
                 if (tf.EscortOf != null && tf.EscortOf.OrderedAt > 0) want = tf.EscortOf.Spot - dir * 60f + side * 30f;   // where the SAM really stands, not the planned spot
             }
@@ -1106,7 +1108,7 @@ internal static partial class Commander
             }
             if (danger) S(b, "lrsam_moved_threat");
             tf.Followed = follows; tf.Aim = want; int tries = 0; string sky = ""; tf.Spot = heavy ? ClearSky(want, b.EnemySpawn - want, enemyAt, out sky) : ClearOfTall(want, out tries); tf.OrderedAt = now; tf.Home = false; tf.Stocked = false;   // Home: static radars switched on after this move
-            if (parkLogs++ < 30) Log($"bot {b.Uid}: {tf.Kind} group ({tf.Units.Count}) parks {(follows ? $"{Flat(tf.Spot, army):0} behind group {tf.Ward.Id}" : $"{Vector3.Distance(fp, tf.Spot):0} behind the front line")} (range {range:0}, {tf.Wiggle:P0}){(tries < 0 ? ", no spot clear of tall buildings" : tries > 0 ? ", moved clear of tall buildings" : "")}{sky}");
+            if (Few(parkLogs++, 30)) Log($"bot {b.Uid}: {tf.Kind} group ({tf.Units.Count}) parks {(follows ? $"{Flat(tf.Spot, army):0} behind group {tf.Ward.Id}" : $"{Vector3.Distance(fp, tf.Spot):0} behind the front line")} (range {range:0}, {tf.Wiggle:P0}){(tries < 0 ? ", no spot clear of tall buildings" : tries > 0 ? ", moved clear of tall buildings" : "")}{sky}");
             Radar(bus, b, tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList(), false);
             var mv = new MoveComplexData { TargetVector = heavy ? tf.Spot : tf.Spot + new Vector3(rng.Next(-40, 40), 0, rng.Next(-40, 40)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Defensive,
                 TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = heavy ? 12f : 60f, LimitSpeed = false, UnitList = Ints(tf.Units.Where(u => !OnFoot(b, u)).ToList()), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9100 };
@@ -1178,14 +1180,14 @@ internal static partial class Commander
                     if (kg >= 300f)
                     {
                         tf.Units.Remove(u); b.ArtyDry.Remove(u); SendToDepot(bus, b, u, now, true);
-                        S(b, "arty_rearm"); if (artyMoveLogs++ < 24) Log($"bot {b.Uid}: artillery {u} at {a.AmmoCostPercents} % ammo: re-arms at a supply dump ({kg:0} kg on hand)");
+                        S(b, "arty_rearm"); if (Few(artyMoveLogs++, 24)) Log($"bot {b.Uid}: artillery {u} at {a.AmmoCostPercents} % ammo: re-arms at a supply dump ({kg:0} kg on hand)");
                         continue;
                     }
-                    if (!b.ArtyDry.ContainsKey(u)) { b.ArtyDry[u] = now; if (artyMoveLogs++ < 24) Log($"bot {b.Uid}: artillery {u} at {a.AmmoCostPercents} % ammo, no supply dump: waits for a supply drop"); }
+                    if (!b.ArtyDry.ContainsKey(u)) { b.ArtyDry[u] = now; if (Few(artyMoveLogs++, 24)) Log($"bot {b.Uid}: artillery {u} at {a.AmmoCostPercents} % ammo, no supply dump: waits for a supply drop"); }
                     if (now - b.ArtyDry[u] < 240f) continue;
                     tf.Units.Remove(u); b.Units[u] = Role.Other; b.ArtyDry.Remove(u);
                     bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = Ints(new List<int> { u }), GroupName = "", BackToBase = true, Blocking = false, Queue = false });
-                    S(b, "arty_sold_no_supply"); if (artyMoveLogs++ < 24) Log($"bot {b.Uid}: artillery {u} at {a.AmmoCostPercents} % ammo and no supply at the depot for 4 min: back to base and sold");
+                    S(b, "arty_sold_no_supply"); if (Few(artyMoveLogs++, 24)) Log($"bot {b.Uid}: artillery {u} at {a.AmmoCostPercents} % ammo and no supply at the depot for 4 min: back to base and sold");
                 }
             }
             if (tf.Units.Count == 0 || (b.Group.Plus && Guns(bus, b, tf, now)) || now < tf.ArtyNext) continue;
@@ -1207,7 +1209,7 @@ internal static partial class Commander
                 TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 200f, LimitSpeed = true, UnitList = Ints(tf.Units),
                 AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9101 });
             tf.ArtyNext = now + (first ? 60f : 30f);   // the first move is a drive to the line; vanilla waits for it to finish
-            if (artyMoveLogs++ < 24) Log($"bot {b.Uid}: artillery group ({tf.Units.Count}) -> lane point {share:P0} of the way to the enemy spawn, {off:0} {(off < 0 ? "left" : "right")}, at least {back:0} behind the front line ({frontShare:P0}), no engaging");
+            if (Few(artyMoveLogs++, 24)) Log($"bot {b.Uid}: artillery group ({tf.Units.Count}) -> lane point {share:P0} of the way to the enemy spawn, {off:0} {(off < 0 ? "left" : "right")}, at least {back:0} behind the front line ({frontShare:P0}), no engaging");
         }
     }
     // Long-range SAMs and standing radars: the spot within 400 of `at` with the freest view (Lateralus 23 Dec 2026: "we need the AI to try to avoid parking LR SAM near buildings because buildings block line of sight... especially
@@ -1303,7 +1305,7 @@ internal static partial class Commander
         bool cachesKnown = CachesKnown; float atDepot = 0f; int nCaches = 0;
         if (cachesKnown && b.DepotSet) atDepot = CacheKg(b.Depot, 300f, out nCaches);
         string stockKey = $"{nCaches}|{Mathf.RoundToInt(atDepot / 1000f)}|{trucks.Count}";   // one line when the stock changes by 1,000 kg or a cache or truck comes or goes
-        if (cachesKnown && b.DepotKg > 0f && stockKey != b.StockLogged && cacheLogs++ < 60 && (b.StockLogged = stockKey) != null) Log($"bot {b.Uid}: depot stock {atDepot:0} kg in {nCaches} cache(s) within 300 of the depot ({caches.Count} cache(s) on the map), {onTrucks:0} kg on {trucks.Count} truck(s); its trucks were ordered to drop {b.DepotKg:0} kg here");
+        if (cachesKnown && b.DepotKg > 0f && stockKey != b.StockLogged && Few(cacheLogs++, 60) && (b.StockLogged = stockKey) != null) Log($"bot {b.Uid}: depot stock {atDepot:0} kg in {nCaches} cache(s) within 300 of the depot ({caches.Count} cache(s) on the map), {onTrucks:0} kg on {trucks.Count} truck(s); its trucks were ordered to drop {b.DepotKg:0} kg here");
         // an AA park whose units are under 80 % ammo and has had no drop since it moved gets the next drop; else the depot
         var rearTf = b.Forces.FirstOrDefault(f => f.Support && f.Kind == Role.AA && !f.Stocked && f.OrderedAt > 0 && f.Units.Any(u => missing.TryGetValue(u, out var m) && m.pct < 80));
         if (rearTf != null) behind = rearTf.Spot;
@@ -1321,7 +1323,7 @@ internal static partial class Commander
             if (known && ctf != null && (kg >= MinCargo || now - ctf.StageAt > 10f) && b.CargoLogged.Add(t))
             {
                 if (kg < MinCargo) S(b, "truck_spawned_empty");
-                if (supDropLogs++ < 40) Log($"bot {b.Uid}: cargo truck {t} carries {kg:0} kg of supply{(kg < MinCargo ? " (EMPTY: it has nothing to drop)" : "")}");
+                if (Few(supDropLogs++, 40)) Log($"bot {b.Uid}: cargo truck {t} carries {kg:0} kg of supply{(kg < MinCargo ? " (EMPTY: it has nothing to drop)" : "")}");
             }
             bool dropped = b.DroppedAt.TryGetValue(t, out float dropT);
             // empty: no supply left and no riders (seen loaded before, or dropped 45 s ago when the cargo cannot be read): back to base and sold
@@ -1330,13 +1332,13 @@ internal static partial class Commander
                 b.Units[t] = Role.Other; foreach (var f in b.Forces) f.Units.Remove(t);
                 bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = Ints(new List<int> { t }), GroupName = "", BackToBase = true, Blocking = false, Queue = false });
                 if (known && dropped && b.TruckLoaded.Contains(t)) S(b, "supply_drop_done");   // it held supply, a drop was ordered, now it is empty
-                if (supDropLogs++ < 40) Log($"bot {b.Uid}: cargo truck {t} empty{(known && dropped && b.TruckLoaded.Contains(t) ? $" {now - dropT:0} s after its drop order" : "")} (no supply, no riders), back to base and sold");
+                if (Few(supDropLogs++, 40)) Log($"bot {b.Uid}: cargo truck {t} empty{(known && dropped && b.TruckLoaded.Contains(t) ? $" {now - dropT:0} s after its drop order" : "")} (no supply, no riders), back to base and sold");
                 continue;
             }
             var tf = b.Forces.FirstOrDefault(f => f.Kind == Role.Supply && f.Units.Contains(t)); if (tf == null) continue;
             if (dropped)
             {   // still loaded 90 s after the drop order (60 until 20 Dec: slow trucks needed longer for the last 400): try again
-                if (known && kg >= MinCargo && now - dropT > 90f) { b.DroppedAt.Remove(t); S(b, "supply_drop_retry"); if (supDropLogs++ < 40) Log($"bot {b.Uid}: cargo truck {t} still holds {kg:0} kg 90 s after its drop order; trying again"); }
+                if (known && kg >= MinCargo && now - dropT > 90f) { b.DroppedAt.Remove(t); S(b, "supply_drop_retry"); if (Few(supDropLogs++, 40)) Log($"bot {b.Uid}: cargo truck {t} still holds {kg:0} kg 90 s after its drop order; trying again"); }
                 continue;   // unloading at the depot
             }
             float d = float.MaxValue; Vector3 tp = Vector3.zero;
@@ -1352,10 +1354,10 @@ internal static partial class Commander
                     int holds = b.TruckHolds[t] = b.TruckHolds.GetValueOrDefault(t) + 1; b.TruckHold[t] = now; var back = tp + (b.Spawn - tp).normalized * 500f;
                     // held three times: the supply is dropped where the truck stands (any dump is a repair spot), at least 500 from the spawn and clear of enemies
                     if (holds >= 3 && Flat(tp, b.Spawn) > 500f && !th.Any(g => Flat(g, tp) < 800f) && DropSupply(t, tp, 40))
-                    { b.DroppedAt[t] = now; S(b, "supply_drop_ordered"); S(b, "supply_drop_on_the_way"); if (supDropLogs++ < 40) Log($"bot {b.Uid}: cargo truck {t} held {holds} times by enemies near its way: drops its {kg:0} kg where it stands"); continue; }
+                    { b.DroppedAt[t] = now; S(b, "supply_drop_ordered"); S(b, "supply_drop_on_the_way"); if (Few(supDropLogs++, 40)) Log($"bot {b.Uid}: cargo truck {t} held {holds} times by enemies near its way: drops its {kg:0} kg where it stands"); continue; }
                     MoveC(bus, new MoveComplexData { TargetVector = back, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate,
                         TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 60f, LimitSpeed = false, UnitList = Ints(new List<int> { t }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9113 });
-                    S(b, "truck_held_threat"); if (supplyLogs++ < 24) Log($"bot {b.Uid}: truck {t}: enemy near its way to {(rearTf != null ? "the AA park" : "the depot")}; pulls back 500 and waits 30 s");
+                    S(b, "truck_held_threat"); if (Few(supplyLogs++, 24)) Log($"bot {b.Uid}: truck {t}: enemy near its way to {(rearTf != null ? "the AA park" : "the depot")}; pulls back 500 and waits 30 s");
                     continue;
                 }
             }
@@ -1364,7 +1366,7 @@ internal static partial class Commander
                 bool ok = DropSupply(t, behind, 40);
                 if (!ok) bus.Commands.UnloadCommand.Invoke(new UnloadCommandData { UnitsList = Ints(new List<int> { t }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
                 b.DroppedAt[t] = now; if (kg > 0f) b.DepotKg += kg; if (rearTf != null) rearTf.Stocked = true; S(b, ok ? "supply_drop_ordered" : "supply_drop_fallback");
-                if (supDropLogs++ < 40) Log($"bot {b.Uid}: cargo truck {t} {(ok ? "ordered to drop" : "unload ordered (fallback) for")} {(kg < 0 ? "its" : kg.ToString("0") + " kg of")} supply at {(rearTf != null ? "the " + rearTf.Kind + " park" : "the depot")}");
+                if (Few(supDropLogs++, 40)) Log($"bot {b.Uid}: cargo truck {t} {(ok ? "ordered to drop" : "unload ordered (fallback) for")} {(kg < 0 ? "its" : kg.ToString("0") + " kg of")} supply at {(rearTf != null ? "the " + rearTf.Kind + " park" : "the depot")}");
                 continue;
             }
             if (now - tf.OrderedAt < 20f) continue;
@@ -1398,13 +1400,13 @@ internal static partial class Commander
             if (aboard.TryGetValue(u, out int box) && box == t)
             {
                 b.Pickup.Remove(u); Back(t, u); if (b.Cover.TryGetValue(u, out var cv)) b.Cover[u] = (-1, cv.at);
-                S(b, "pickup_aboard"); if (pickupLogs++ < 12) Log($"bot {b.Uid}: pickup: squad {u} aboard transport {t}, on to its zone");
+                S(b, "pickup_aboard"); if (Few(pickupLogs++, 12)) Log($"bot {b.Uid}: pickup: squad {u} aboard transport {t}, on to its zone");
                 continue;
             }
             if ((stage == 0 && now - at > 180f) || (stage == 1 && now - at > 90f))
             {
                 b.Pickup.Remove(u); Back(t, u); if (b.Cover.TryGetValue(u, out var cv)) b.Cover[u] = (-1, cv.at);
-                S(b, "pickup_gave_up"); if (pickupLogs++ < 12) Log($"bot {b.Uid}: pickup: squad {u} and transport {t} gave up ({(stage == 0 ? "did not meet in 180 s" : "not aboard 90 s after the load order")})");
+                S(b, "pickup_gave_up"); if (Few(pickupLogs++, 12)) Log($"bot {b.Uid}: pickup: squad {u} and transport {t} gave up ({(stage == 0 ? "did not meet in 180 s" : "not aboard 90 s after the load order")})");
                 continue;
             }
             if (stage == 0)
@@ -1415,7 +1417,7 @@ internal static partial class Commander
                     b.Pickup[u] = (t, now, 1, goal);
                     MoveC(bus, new MoveComplexData { TargetVector = goal, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate,
                         TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 100f, LimitSpeed = false, UnitList = Ints(new List<int> { u, t }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9110 });
-                    if (pickupLogs++ < 12) Log($"bot {b.Uid}: pickup: squad {u} and transport {t} met ({Vector3.Distance(pu, pt):0} apart): load order");
+                    if (Few(pickupLogs++, 12)) Log($"bot {b.Uid}: pickup: squad {u} and transport {t} met ({Vector3.Distance(pu, pt):0} apart): load order");
                 }
                 else if (!b.PickupFollow.TryGetValue(u, out float fl) || now - fl >= 20f)   // follow the squad as it walks, every 20 s
                 {
@@ -1448,7 +1450,7 @@ internal static partial class Commander
             busy.Add(best); b.PickupFollow[u] = now; b.Pickup[u] = (best, now, 0, zone.transform.position + new Vector3(rng.Next(-60, 60), 0, rng.Next(-60, 60)));
             MoveC(bus, new MoveComplexData { TargetVector = pu, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate,
                 TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 50f, LimitSpeed = false, UnitList = Ints(new List<int> { best }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9111 });
-            S(b, "pickup_started"); if (pickupLogs++ < 12) Log($"bot {b.Uid}: pickup: squad {u} ({men} men) {Vector3.Distance(pu, zone.transform.position):0} from zone {zone.Data.HUDText} -> transport {best}, {bestD:0} away");
+            S(b, "pickup_started"); if (Few(pickupLogs++, 12)) Log($"bot {b.Uid}: pickup: squad {u} ({men} men) {Vector3.Distance(pu, zone.transform.position):0} from zone {zone.Data.HUDText} -> transport {best}, {bestD:0} away");
         }
     }
 
@@ -1514,7 +1516,7 @@ internal static partial class Commander
         MoveS(bus, new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, Queue = true,
             UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "" });
         b.Cover[u] = (-1, spot);
-        S(b, "at_squad_cover"); if (atCoverLogs++ < 12) Log($"bot {b.Uid}: anti-tank squad {u} -> {(kind == "" ? "open ground" : kind)} {Vector3.Distance(spot, armour):0} from the armour group (range {range:0})");
+        S(b, "at_squad_cover"); if (Few(atCoverLogs++, 12)) Log($"bot {b.Uid}: anti-tank squad {u} -> {(kind == "" ? "open ground" : kind)} {Vector3.Distance(spot, armour):0} from the armour group (range {range:0})");
     }
     static int atCoverLogs, capLogs;
     const float CapSeconds = 240f; static readonly Dictionary<int, (Vector3 p, float at)> capCheck = new();
@@ -1548,7 +1550,7 @@ internal static partial class Commander
             if (alive && !done) continue;
             b.Cappers.Remove(zu);
             if (alive && b.Units[u] is not Role.Other && !b.Retreating.ContainsKey(u)) { var tf = new TaskForce { Kind = b.Units[u], StageAt = now }; tf.Units.Add(u); b.Forces.Add(tf); }
-            if (capLogs++ < 16) Log($"bot {b.Uid}: rear-zone capper {u} {(alive ? "rejoins" : "lost")} ({(z == null ? "zone gone" : z.CapturedBy != null ? "zone " + z.Data.HUDText + " taken" : now - kv.Value.at > CapSeconds ? "3 min" : "zone " + z.Data.HUDText + " no longer a rear zone")})");
+            if (Few(capLogs++, 16)) Log($"bot {b.Uid}: rear-zone capper {u} {(alive ? "rejoins" : "lost")} ({(z == null ? "zone gone" : z.CapturedBy != null ? "zone " + z.Data.HUDText + " taken" : now - kv.Value.at > CapSeconds ? "3 min" : "zone " + z.Data.HUDText + " no longer a rear zone")})");
         }
         // in the first 2 minutes a ride with its squad does not stop for a zone at home, a tank behind it does (match g61, 24 Dec 2026: the four squads on fast wheels led the column and all four were given such a zone)
         bool race = b.Group.Plus && now - b.BattleAt < 120f;
@@ -1583,7 +1585,7 @@ internal static partial class Commander
             b.Cappers[zu] = (pick, now);
             Capture(bus, b, new CaptureZoneData { ObjectiveZoneUID = zu, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
                 UnitList = Ints(new List<int> { pick }), AggressiveRadius = new AggressiveRadiusData(300, 300, 0) });
-            S(b, "rear_zone_capper"); if (capLogs++ < 16) Log($"bot {b.Uid}: unit {pick} ({b.Units[pick]}) caps rear zone {z.Data.HUDText} on the way ({best:0} away); the rest go to the zones further forward");
+            S(b, "rear_zone_capper"); if (Few(capLogs++, 16)) Log($"bot {b.Uid}: unit {pick} ({b.Units[pick]}) caps rear zone {z.Data.HUDText} on the way ({best:0} away); the rest go to the zones further forward");
         }
     }
     static void Engaged(EcsEventBus bus, Bot b, float now)
@@ -1606,7 +1608,7 @@ internal static partial class Commander
                 AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
             try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }
             b.Cover[u] = (-1, spot);   // the dash replaces the route; the next order pass (within 90 s) routes the squad on to its zone again
-            if (abilityLogs++ < 16) Log($"bot {b.Uid}: squad {u} {(fired ? $"under fire ({aimedAt[u]})" : "in the open, enemy armour within 900")}: sprints into {kind} {Vector3.Distance(p, spot):0} m away");
+            if (Few(abilityLogs++, 16)) Log($"bot {b.Uid}: squad {u} {(fired ? $"under fire ({aimedAt[u]})" : "in the open, enemy armour within 900")}: sprints into {kind} {Vector3.Distance(p, spot):0} m away");
         }
     }
     // depot spot: nearest forest cell within 150, else 20 on the spawn side of the nearest building cell (when that is not a building
@@ -1754,7 +1756,7 @@ internal static partial class Commander
                         else if (now - ds.since > 20f)
                         {
                             depotStill[u] = (pos, now, ds.tries + 1); depotGo.Add(u); if (ds.tries % 2 == 1) depotPlain.Add(u); string to; try { to = SendToDepot(bus, b, u, since, rearm); } finally { depotGo.Remove(u); depotPlain.Remove(u); }
-                            S(b, "depot_sent_again"); if (depotLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {role} {u} stood 20 s on its way{(rearm ? $" to re-arm ({ap:0} % ammunition)" : " to the repair")}: sent again to {to}{(ds.tries % 2 == 1 ? ", plain drive" : "")}"); continue;
+                            S(b, "depot_sent_again"); if (Few(depotLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {role} {u} stood 20 s on its way{(rearm ? $" to re-arm ({ap:0} % ammunition)" : " to the repair")}: sent again to {to}{(ds.tries % 2 == 1 ? ", plain drive" : "")}"); continue;
                         }
                     }
                     else if (now - since > 540f) why = "did not reach the depot in 9 min";   // 5 until 22 Dec: squads on foot need about 4-5 min for 1,400, and turned round just before they got there
@@ -1767,7 +1769,7 @@ internal static partial class Commander
                     b.Retreating.Remove(u); b.Rearming.Remove(u); depotStill.Remove(u); b.Cover.Remove(u); b.RepairAt.Remove(u); b.RepairArrive.Remove(u); b.RepairBestHp.Remove(u); b.RepairProgressAt.Remove(u);
                     var tf = new TaskForce { Kind = role, Support = role is Role.Arty or Role.AA, StageAt = now, Front = b.Group.Plus && role == Role.AA && !b.LrSam.Contains(u) && !b.StaticRadar.Contains(u) && !b.Spaag.Contains(u) }; tf.Units.Add(u); b.Forces.Add(tf);   // Front: MANPADS and SHORAD go back to their group, not to the rear park
                     S(b, why == "repaired" ? "back_in_action_repaired" : "back_in_action_timeout");
-                    if (backLogs++ < 40) Log($"bot {b.Uid}: unit {u} ({role}) back in action ({why}) {now - since:0} s after the order{(at0 >= 0f ? $", {now - at0:0} s at the depot" : "")} ({hp / max:P0} health{(rearm ? $", {ap:0} % ammo" : "")})");
+                    if (Few(backLogs++, 40)) Log($"bot {b.Uid}: unit {u} ({role}) back in action ({why}) {now - since:0} s after the order{(at0 >= 0f ? $", {now - at0:0} s at the depot" : "")} ({hp / max:P0} health{(rearm ? $", {ap:0} % ammo" : "")})");
                 }
                 continue;
             }
@@ -1781,7 +1783,7 @@ internal static partial class Commander
                     if (now - pb >= 20f && pb > 0f)
                     {
                         b.PullBack[u] = -now; var tf = new TaskForce { Kind = role, StageAt = now }; tf.Units.Add(u); b.Forces.Add(tf);   // negative = rejoined at that time
-                        if (retreatLogs++ < 12) Log($"bot {b.Uid}: transport {u} back to the attack after its 20 s pull-back");
+                        if (Few(retreatLogs++, 12)) Log($"bot {b.Uid}: transport {u} back to the attack after its 20 s pull-back");
                     }
                     if (pb > 0f || now + pb < 60f) { if (pb > 0f) continue; }
                     else b.PullBack.Remove(u);
@@ -1794,7 +1796,7 @@ internal static partial class Commander
                     var to = own != null ? own.transform.position : b.Depot;
                     MoveC(bus, new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Retaliate,
                         TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.UnloadWhenEngaged, ErrorRadius = 500f, LimitSpeed = true, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9112 });
-                    S(b, "transport_pullback"); if (retreatLogs++ < 12) Log($"bot {b.Uid}: transport {u} ({role}) at {hp / max:P0} health: pulls back 20 s to {(own != null ? "zone " + own.Data.HUDText : "the depot")}");
+                    S(b, "transport_pullback"); if (Few(retreatLogs++, 12)) Log($"bot {b.Uid}: transport {u} ({role}) at {hp / max:P0} health: pulls back 20 s to {(own != null ? "zone " + own.Data.HUDText : "the depot")}");
                     continue;
                 }
             }
@@ -1805,7 +1807,7 @@ internal static partial class Commander
             // the LLM's team: MANPADS squads and AA without a radar of its own too (KeepRadars sees to the others); the missiles are nearly all of their ammunition's worth
             if (b.Group.Plus && role == Role.AA && !radars.ContainsKey(u) && now >= b.AmmoCheck.GetValueOrDefault(u))
             {
-                b.AmmoCheck[u] = now + 18f; if (CachesKnown && Dumps(b).Sum(c => c.kg) >= 300f) { float ap = AmmoPct(bus, u); if (ap >= 0f && ap <= 25f && !aimedAt.ContainsKey(u)) { string to = SendToDepot(bus, b, u, now, true); S(b, "manpads_rearm"); if (keepLogs++ < 90) Log($"bot {b.Uid}: AA {u} at {ap:0} % ammunition: re-arms at {to}"); continue; } }
+                b.AmmoCheck[u] = now + 18f; if (CachesKnown && Dumps(b).Sum(c => c.kg) >= 300f) { float ap = AmmoPct(bus, u); if (ap >= 0f && ap <= 25f && !aimedAt.ContainsKey(u)) { string to = SendToDepot(bus, b, u, now, true); S(b, "manpads_rearm"); if (Few(keepLogs++, 90)) Log($"bot {b.Uid}: AA {u} at {ap:0} % ammunition: re-arms at {to}"); continue; } }
             }
             if (!inf && hp >= 0.35f * max && role is not (Role.AA or Role.Arty or Role.Heli) && now >= b.AmmoCheck.GetValueOrDefault(u))
             {
@@ -1820,7 +1822,7 @@ internal static partial class Commander
             {   // squads heal at supply dumps too (Lateralus 21 Dec 2026): sprint, then walk (or ride a transport) to the depot
                 try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }
                 b.Retreating.Remove(u); SendToDepot(bus, b, u, now, false);
-                S(b, "squad_to_depot"); if (retreatLogs++ < 24) Log($"bot {b.Uid}: squad {u} at {hp / max:P0} health: goes to heal at the depot");
+                S(b, "squad_to_depot"); if (Few(retreatLogs++, 24)) Log($"bot {b.Uid}: squad {u} at {hp / max:P0} health: goes to heal at the depot");
                 continue;
             }
             if (inf)
@@ -1833,12 +1835,12 @@ internal static partial class Commander
                 try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch (Exception e) { Err("disengage", e); }
                 MoveS(bus, new MoveSimpleData { TargetVector = back, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false,
                     UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "" });
-                S(b, "squad_disengage"); if (retreatLogs++ < 12) Log($"bot {b.Uid}: squad {u} at {hp / max:P0} health: sprints back 300 m into cover");
+                S(b, "squad_disengage"); if (Few(retreatLogs++, 12)) Log($"bot {b.Uid}: squad {u} at {hp / max:P0} health: sprints back 300 m into cover");
                 continue;
             }
             b.Retreating.Remove(u);
             string where = SendToDepot(bus, b, u, now, lowAmmo);
-            S(b, lowAmmo ? "rearm_at_depot" : "retreat_to_depot"); if (retreatLogs++ < 24) Log($"bot {b.Uid}: unit {u} ({role}) {(lowAmmo ? "at 30 % ammo or less: goes to re-arm at" : $"at {hp / max:P0} health: retreats to")} {where}");
+            S(b, lowAmmo ? "rearm_at_depot" : "retreat_to_depot"); if (Few(retreatLogs++, 24)) Log($"bot {b.Uid}: unit {u} ({role}) {(lowAmmo ? "at 30 % ammo or less: goes to re-arm at" : $"at {hp / max:P0} health: retreats to")} {where}");
         }
     }
     // to the fullest cache at the depot, within 25 of it (it was the depot point +-60: a unit could stop outside the cache's reach); Retreats
@@ -1933,13 +1935,13 @@ internal static partial class Commander
             {
                 if (tf.Hurt && Hunted(tf, now) && tf.Units.Any(u => PlaneAir.TryGetValue(u, out var am) && am))
                 {   // on its way home damaged, and an enemy plane has it in its sights: turn and fight
-                    tf.Hurt = false; tf.Home = false; tf.OrderedAt = -99f; S(b, "plane_turns_to_fight"); if (saleLogs++ < 40) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] damaged, but an enemy plane is on them: return cancelled, fights"); continue;
+                    tf.Hurt = false; tf.Home = false; tf.OrderedAt = -99f; S(b, "plane_turns_to_fight"); if (Few(saleLogs++, 40)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] damaged, but an enemy plane is on them: return cancelled, fights"); continue;
                 }
                 if (tf.Stage == 0 && now - tf.OrderedAt > 120f)
                 {
                     tf.Stage = 1; tf.OrderedAt = now;
                     bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = ids, GroupName = "", BackToBase = true, Blocking = false, Queue = false });
-                    if (saleLogs++ < 20) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] still here 120 s after the return order; ordered again");
+                    if (Few(saleLogs++, 20)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] still here 120 s after the return order; ordered again");
                 }
                 continue;
             }
@@ -1969,7 +1971,7 @@ internal static partial class Commander
             tf.Home = true; tf.Stage = 0; tf.OrderedAt = now;
             if (!b.Group.Plus) Afterburner(bus, tf, false);   // home on normal thrust (Lateralus 19 Dec: "they doesn't turn afterburner off when its low on fuel")
             bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = ids, GroupName = "", BackToBase = true, Blocking = false, Queue = false });
-            S(b, "plane_sold_spent"); if (saleLogs++ < 20) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] back to base and sold ({why})");
+            S(b, "plane_sold_spent"); if (Few(saleLogs++, 20)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] back to base and sold ({why})");
         }
         if (b.Group.Plus) return;   // the LLM's team: CommanderPlanes.cs
         Bombing(bus, b, front, now);
@@ -1986,7 +1988,7 @@ internal static partial class Commander
         {
             // the engine's PlaneAutoEvacSystem sends a plane home (BackToBaseCommand) once its fuel is in the red zone; a new patrol order would
             // cancel that (dev.19: 14 bot planes ran dry while the patrol was re-issued every 90 s), so planes in the red zone get no orders
-            if (tf.Units.Any(InFuelRed)) { S(b, "plane_fuel_red_home"); tf.Home = true; tf.Stage = 0; tf.OrderedAt = now; if (fuelRuleLogs++ < 12) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] in the fuel red zone: left to the game's own return home"); continue; }
+            if (tf.Units.Any(InFuelRed)) { S(b, "plane_fuel_red_home"); tf.Home = true; tf.Stage = 0; tf.OrderedAt = now; if (Few(fuelRuleLogs++, 12)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] in the fuel red zone: left to the game's own return home"); continue; }
             tf.OrderedAt = now; var ids = Ints(tf.Units);
             // ground radius per plane (20 Dec): only the planes of the group that may attack ground targets (Striker: anti-tank gun, rockets, bombs or a
             // guided air-to-ground missile aboard now) get it; the others patrol with ground radius 0. Before, one plane's "ground round" (an
@@ -2060,7 +2062,7 @@ internal static partial class Commander
                 bus.Commands.AirstrikeCommand.Invoke(new NodeAirstrikeData { UnitList = ids, UnitUID = 0, GroupName = "", Blocking = false, TargetVector = target.at, StartTargetTagUID = 0, EndTargetTagUID = 0,
                     AttackType = Il2CppBrokenArrow.Shared.Ecs.Enums.AirAttackType.Bombing, GroupPositionType = Il2CppBrokenArrow.Shared.Ecs.Enums.GroupPositionType.Nearest, IgnoreFOW = false,
                     Afterburner = !tf.AbOff, Queue = false, IsSaveRestore = false, TargetUnitList = Ints(new List<int>()), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
-                S(b, "bombing_run"); if (bombLogs++ < 12) Log($"bot {b.Uid}: bombing run: plane(s) [{string.Join(",", bombers)}] with {bombs} bomb(s) -> enemy group worth {target.cost} at {target.at:F0}{(target.armour ? " (armour)" : "")}");
+                S(b, "bombing_run"); if (Few(bombLogs++, 12)) Log($"bot {b.Uid}: bombing run: plane(s) [{string.Join(",", bombers)}] with {bombs} bomb(s) -> enemy group worth {target.cost} at {target.at:F0}{(target.armour ? " (armour)" : "")}");
             }
             catch (Exception e) { Err("bombing run", e); }
         }
@@ -2079,7 +2081,7 @@ internal static partial class Commander
             bus.Commands.AirstrikeCommand.Invoke(new NodeAirstrikeData { UnitList = Ints(planes), UnitUID = 0, GroupName = "", Blocking = false, TargetVector = at, StartTargetTagUID = 0, EndTargetTagUID = 0,
                 AttackType = Il2CppBrokenArrow.Shared.Ecs.Enums.AirAttackType.Bombing, GroupPositionType = Il2CppBrokenArrow.Shared.Ecs.Enums.GroupPositionType.Nearest, IgnoreFOW = false,
                 Afterburner = !tf.AbOff, Queue = false, IsSaveRestore = false, TargetUnitList = Ints(new List<int> { target }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
-            S(b, "guided_bomb_run"); if (guidedLogs++ < 16) Log($"bot {b.Uid}: guided-bomb attack: plane(s) [{string.Join(",", planes)}] -> enemy unit {target} in a group worth {groupCost} at {at:F0}");
+            S(b, "guided_bomb_run"); if (Few(guidedLogs++, 16)) Log($"bot {b.Uid}: guided-bomb attack: plane(s) [{string.Join(",", planes)}] -> enemy unit {target} in a group worth {groupCost} at {at:F0}");
             return true;
         }
         catch (Exception e) { Err("guided bomb run", e); return false; }
@@ -2113,7 +2115,7 @@ internal static partial class Commander
             float way = p == Vector3.zero || b.PlaneSpawns.Count == 0 ? 0f : b.PlaneSpawns.Min(s => Flat(s.pos, p)), red = tf.Units.Max(u => fuelRed.GetValueOrDefault(u)), least = tf.Units.Max(u => FuelHome(u, way)) + 0.05f; bool run = tf.Units.All(u => sorties.TryGetValue(u, out var s) && s.Strike && s.Go && s.FiredAt < 0f); if (fuel > (run ? least - 0.05f : Math.Max(red + 0.01f, least))) return false;   // run: a bomber on its way in drops first, as long as the rest covers the way home
             why = $"fuel {fuel:P0}, red at {red:P0}, {least:P0} needed for the {way:0} to its plane spawn"; return true;
         }
-        if (fuel <= 0.6f && !tf.AbOff) { tf.AbOff = true; Afterburner(bus, tf, false); if (fuelRuleLogs++ < 12) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] fuel {fuel:P0}: afterburner off"); }
+        if (fuel <= 0.6f && !tf.AbOff) { tf.AbOff = true; Afterburner(bus, tf, false); if (Few(fuelRuleLogs++, 12)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] fuel {fuel:P0}: afterburner off"); }
         var home = b.PlaneSpawns.Count > 0 ? b.PlaneSpawns.OrderBy(s => Vector3.Distance(s.pos, p)).First().pos : b.Spawn;
         float dist = p == Vector3.zero ? 0f : Vector3.Distance(new Vector3(p.x, 0, p.z), new Vector3(home.x, 0, home.z));
         // the way home is flown without afterburner (about a quarter of its fuel use: 0.37-0.84 %/s against 1.6-1.8 in tracked match 4). Counted at the afterburner's
@@ -2235,7 +2237,7 @@ internal static partial class Commander
         {
             tf.Units.Remove(h); b.Units[h] = Role.Supply; b.TruckLoaded.Add(h);
             var stf = new TaskForce { Kind = Role.Supply, Support = true, StageAt = now }; stf.Units.Add(h); b.Forces.Add(stf);
-            if (supplyLogs++ < 16) Log($"bot {b.Uid}: air assault helicopter {h} ({why}) still carries {cargoKg[h]:0.##} kg of supply: to the depot to drop it, then sold");
+            if (Few(supplyLogs++, 16)) Log($"bot {b.Uid}: air assault helicopter {h} ({why}) still carries {cargoKg[h]:0.##} kg of supply: to the depot to drop it, then sold");
         }
         Sell(bus, b, tf, why);
     }

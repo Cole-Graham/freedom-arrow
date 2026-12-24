@@ -42,7 +42,7 @@ internal static partial class Commander
         }
         catch (Exception e) { MelonLogger.Error($"{MTag}_FAILED: RemoteMarker not hooked, bots do not see the other team's pings: {(e.InnerException ?? e).Message}"); }
     }
-    static void MLog(string s) { if (markLogs++ < 120) MelonLogger.Msg(MTag + " " + s); }
+    static void MLog(string s) { if (Few(markLogs++, 120)) MelonLogger.Msg(MTag + " " + s); }
     static void MarksReset() { OrderPingsReset(); claims.Clear(); marks.Clear(); marked.Clear(); pushes.Clear(); listening = false; markNext = marksAt = resendAt = 0f; markers = null; markNet = null; flip = rng.Next(2) == 0; }
 
     static void RemotePing(Il2CppStructArray<byte> __0)

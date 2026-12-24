@@ -135,7 +135,7 @@ internal static partial class Commander
             {
                 wa.Car = car; var behind = Behind(best.at, face, 40f); b.Group.Wave.Remove(car); Drive(bus, new List<int> { car }, new(), behind, 8f, -9130); Note(b, car, "WatchSupply"); S(b, "watch_supply_car");
             }
-            if (watchLogs++ < 40) Log($"bot {b.Uid}: {(recon ? "recon" : "anti-tank")} squad {u} takes a {best.h:0} m building {Flat(best.at, goal):0} from its zone, {Flat(best.at, face):0} from the enemy side (range {range:0}{(b.Group.Plus ? $", sees {sees:P0} of the ground there" : "")}){(wa.Car != 0 ? $", supply vehicle {wa.Car} behind it" : "")}");
+            if (Few(watchLogs++, 40)) Log($"bot {b.Uid}: {(recon ? "recon" : "anti-tank")} squad {u} takes a {best.h:0} m building {Flat(best.at, goal):0} from its zone, {Flat(best.at, face):0} from the enemy side (range {range:0}{(b.Group.Plus ? $", sees {sees:P0} of the ground there" : "")}){(wa.Car != 0 ? $", supply vehicle {wa.Car} behind it" : "")}");
         }
     }
     // The ride behind the building (Osama 24 Dec 2026: "what happened to the transports staying behind the buildings with the infantry teams to resupply?"). It was sent there once, 40 behind an anti-tank team's building, but the
@@ -153,7 +153,7 @@ internal static partial class Commander
         {
             S(b, "ride_behind_seconds"); var p = PosOf(car); if (p == Vector3.zero || saving.ContainsKey(car)) return; var spot = Behind(at, Facing(b, at, now), 40f); if (Flat(p, spot) <= 45f) { S(b, "ride_behind_there"); return; }
             if (now - parkSent.GetValueOrDefault(car, -99f) < 12f) return; parkSent[car] = now; bool drove = LeaveWay(bus, car); b.Army.G.ToList().ForEach(g => g.Wave.Remove(car)); Drive(bus, new List<int> { car }, new(), spot, 8f, -9130); Note(b, car, "WatchSupply"); S(b, "ride_behind_sent");
-            if (parkedLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: ride {car} goes behind the building of squad {squad}, {Flat(p, spot):0} away{(drove ? ", taken out of the old drive" : "")}");
+            if (Few(parkedLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: ride {car} goes behind the building of squad {squad}, {Flat(p, spot):0} away{(drove ? ", taken out of the old drive" : "")}");
         }
         foreach (var (u, w) in b.Watch)
         {
@@ -189,9 +189,9 @@ internal static partial class Commander
             {
                 w.HidAt = now; var hide = Behind(w.At, Facing(b, w.At, now), 25f); S(b, "watch_panic_hides");
                 MoveS(bus, new MoveSimpleData { TargetVector = hide, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "" });
-                if (watchLogs++ < 60) Log($"bot {b.Uid}: squad {u} panicked: out of the building, hides behind it");
+                if (Few(watchLogs++, 60)) Log($"bot {b.Uid}: squad {u} panicked: out of the building, hides behind it");
             }
-            else if (w.HidAt >= 0f && level == 0 && now - w.HidAt > 6f) { w.HidAt = -1f; w.OrderedAt = now; w.Tries = 0; EnterBuilding(bus, b, u, w.At); S(b, "watch_calm_returns"); if (watchLogs++ < 60) Log($"bot {b.Uid}: squad {u} calm again: back into the building"); }
+            else if (w.HidAt >= 0f && level == 0 && now - w.HidAt > 6f) { w.HidAt = -1f; w.OrderedAt = now; w.Tries = 0; EnterBuilding(bus, b, u, w.At); S(b, "watch_calm_returns"); if (Few(watchLogs++, 60)) Log($"bot {b.Uid}: squad {u} calm again: back into the building"); }
         }
     }
     // planes that an enemy plane has targeted, by the time it was last seen

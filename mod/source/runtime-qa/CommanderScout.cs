@@ -44,7 +44,7 @@ internal static partial class Commander
             for (float d = 0f; d < len - 200f && es.Any(e => Flat(e.At, want) < keep); d += 100f) want += back * 100f;
             var p = PosOf(u); bool tooNear = p != Vector3.zero && es.Any(e => Flat(e.At, p) < keep * 0.75f); if (now - last < (tooNear ? 5f : 18f) || (!tooNear && Flat(want, at) < 200f && now - last < 90f)) continue;
             b.Scouts[u] = (now, want); if (!heli && FindCover(want, 120f, new HashSet<long>(), out var c, out _, true, forestFirst: true) && Terrain(c) != 3) want = c;
-            Go(bus, new List<int> { u }, want, 20f, -9140); Note(b, u, "Scout"); S(b, "scout_order"); if (scoutLogs++ < 24) Log($"bot {b.Uid}: scout {u} t={now - b.BattleAt:0} to {Flat(want, goal):0} from {zone.Data.HUDText}{(tooNear ? ", enemy near" : "")}");
+            Go(bus, new List<int> { u }, want, 20f, -9140); Note(b, u, "Scout"); S(b, "scout_order"); if (Few(scoutLogs++, 24)) Log($"bot {b.Uid}: scout {u} t={now - b.BattleAt:0} to {Flat(want, goal):0} from {zone.Data.HUDText}{(tooNear ? ", enemy near" : "")}");
         }
     }
 
@@ -63,7 +63,7 @@ internal static partial class Commander
         var foot = tf.Units.Where(b.Infantry.Contains).ToList(); var cars = tf.Units.Where(u => !b.Infantry.Contains(u)).ToList(); tf.Aim = want;
         if (foot.Count > 0 && cars.Count > 0 && foot.Any(Aboard)) Ride(bus, b, cars, p + (want - p).normalized * Math.Min(Flat(p, want), 150f), 120f, foot);
         else { if (foot.Count > 0) foreach (var u in foot) { b.Cover.Remove(u); SetIntent(b, u, want, SquadPurpose.Advance, false, "HuntHelo", true); } else Go(bus, cars, want, 20f, -9143); }
-        foreach (var u in tf.Units) Note(b, u, "HuntHelo"); S(b, "hunt_helo"); if (scoutLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: AA {string.Join(",", tf.Units)} goes for an enemy helicopter {d:0} away"); return true;
+        foreach (var u in tf.Units) Note(b, u, "HuntHelo"); S(b, "hunt_helo"); if (Few(scoutLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: AA {string.Join(",", tf.Units)} goes for an enemy helicopter {d:0} away"); return true;
     }
     // Only the MANPADS squad stays short-range AA (Osama 23 Dec 2026: "look at all these wasteful units in the back"). Match g18: every unit of its purchase counted as AA, so the
     // anti-tank squad in the spare seats and the empty ride stood behind the group (9 rides for 200-400 s). Once everybody is out they join the group's fighters.
@@ -75,7 +75,7 @@ internal static partial class Commander
         var aa = tf.Units.Where(u => b.Units[u] == Role.AA).ToList(); var rest = tf.Units.Where(u => b.Units[u] != Role.AA).ToList(); if (rest.Count == 0) return;
         if (aa.Count > 0 && (tf.OrderedAt < 0f || tf.Units.Any(Aboard) || (now - tf.OrderedAt < 45f && aa.Any(u => Flat(PosOf(u), tf.Aim) > 300f)))) return;
         foreach (var u in rest) tf.Units.Remove(u); var f = new TaskForce { Kind = Role.Inf, StageAt = now }; f.Units.AddRange(rest); b.Forces.Add(f); S(b, "aa_ride_joins_group", rest.Count);
-        if (freeLogs++ < 40) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {string.Join(",", rest.Select(u => b.Units[u] + " " + u))} came with AA squad {string.Join(",", aa)}, joins the group");
+        if (Few(freeLogs++, 40)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {string.Join(",", rest.Select(u => b.Units[u] + " " + u))} came with AA squad {string.Join(",", aa)}, joins the group");
     }
     // the ride comes back for its MANPADS squad when the group has moved on
     static void CallRide(Bot b, TaskForce tf, Vector3 want)
@@ -119,14 +119,14 @@ internal static partial class Commander
             for (int k = 0; k < 14 && es.Any(e => Flat(e.At, want) < (e.Role == AiUnit.SRSAM ? 900f : 700f)); k++) want += back * 150f;
             // match g16: 12 lost, 7 of them to rifles, machine guns and autocannons over the front: 700 from every known ground enemy (their missiles reach 1,000), away at once when
             // one is within 550, and to the repair at 85 % health
-            if (b.Hp.GetValueOrDefault(u, 1f) < 0.85f) { aaFlight.Remove(u); SendToDepot(bus, b, u, now, false); S(b, "aa_heli_hurt"); if (scoutLogs++ < 120) Log($"bot {b.Uid}: AA helicopter {u} at {b.Hp[u]:P0} health: to the repair"); continue; }
+            if (b.Hp.GetValueOrDefault(u, 1f) < 0.85f) { aaFlight.Remove(u); SendToDepot(bus, b, u, now, false); S(b, "aa_heli_hurt"); if (Few(scoutLogs++, 120)) Log($"bot {b.Uid}: AA helicopter {u} at {b.Hp[u]:P0} health: to the repair"); continue; }
             bool close = es.Any(e => Flat(e.At, p) < 550f);
             bool low = Flat(p, want) < 500f && es.Any(e => e.Role == AiUnit.LRSAM && Flat(e.At, p) < 1800f); bool known = aaFlight.TryGetValue(u, out var last);
             if (known && low == last.low && (now - last.at < (close ? 5f : 8f) || (!close && (now - last.at < 45f && Flat(last.to, want) < 200f)))) continue; aaFlight[u] = (now, want, low); var ids = Ints(new List<int> { u });
             if (!known || low != last.low) try { bus.Commands.ChangeAltitudeCommand.Invoke(new AltitudeChangeData { UnitsUIDs = ids, Group = "", Filter = AltitudeChangeUnitFilter.All, SwitchMode = false, HelicoptersToHigh = !low, PlanesToHigh = true }); } catch (Exception e) { Err("aa helicopter altitude", e); }
             MoveC(bus, new MoveComplexData { TargetVector = want, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded,
                 ErrorRadius = 60f, LimitSpeed = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9142 });
-            Note(b, u, "AaHeli"); S(b, "aa_heli_order"); if (scoutLogs++ < 80) Log($"bot {b.Uid}: AA helicopter {u} t={now - b.BattleAt:0} {(low ? "low" : "high")} to {(prey != null ? "meet an enemy helicopter" : "the front")}, {Flat(p, want):0} away, {Flat(want, c):0} from its group");
+            Note(b, u, "AaHeli"); S(b, "aa_heli_order"); if (Few(scoutLogs++, 80)) Log($"bot {b.Uid}: AA helicopter {u} t={now - b.BattleAt:0} {(low ? "low" : "high")} to {(prey != null ? "meet an enemy helicopter" : "the front")}, {Flat(p, want):0} away, {Flat(want, c):0} from its group");
         }
     }
 

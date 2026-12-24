@@ -48,7 +48,7 @@ internal static partial class Commander
             var q = goal + back * Math.Min(len, Math.Max(0.65f * max, Math.Min(900f, 0.8f * max))) + side * ((u % 2 == 0 ? 1 : -1) * (120f + u % 4 * 80f)); if (hunted) q += back * 300f;
             for (int k = 0; k < 6 && Flat(q, goal) < 0.8f * max && Threats(b).Any(g => Flat(g, q) < 700f); k++) q += back * 100f;   // away from the enemy, but never out of range (match g12: 1,400 from the zone with a range of 1,275, and a new order every 42 s)
             if (!hunted && Flat(p, q) < 220f) continue;
-            Go(bus, new List<int> { u }, q, 40f, -9101); Note(b, u, "Guns"); S(b, "guns_placed"); if (gunLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: gun {u} (range {max:0}) goes to {Flat(q, goal):0} from {zone.Data.HUDText}");
+            Go(bus, new List<int> { u }, q, 40f, -9101); Note(b, u, "Guns"); S(b, "guns_placed"); if (Few(gunLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: gun {u} (range {max:0}) goes to {Flat(q, goal):0} from {zone.Data.HUDText}");
         }
         return all;
     }
@@ -67,7 +67,7 @@ internal static partial class Commander
             try
             {
                 bus.Commands.FireMissionPointTarget.Invoke(new FireMissionPointData { UnitsList = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(), GroupName = "", TargetGroupName = "", TargetVector = t.at, AmmoType = AmmoTypeEnum.Basic, Duration = DurationEnum.Short, Dispersion = 40f, ErrorRadius = 0f, Blocking = false, Queue = false }, out _);
-                gunFired[u] = now; mortared.Add((t.at, now, b.Side)); float pct = GunAmmo(bus, u); gunChecks.Add((b.Uid, u, now, pct)); S(b, "fire_mission"); S(b, "mortar_on_infantry"); if (gunLogs++ < 90) Log($"bot {b.Uid} t={now - b.BattleAt:0}: mortar {u} ({pct:0} % ammo) shells infantry worth {t.worth}, {Flat(p, t.at):0} away (range {min:0}-{max:0})");
+                gunFired[u] = now; mortared.Add((t.at, now, b.Side)); float pct = GunAmmo(bus, u); gunChecks.Add((b.Uid, u, now, pct)); S(b, "fire_mission"); S(b, "mortar_on_infantry"); if (Few(gunLogs++, 90)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: mortar {u} ({pct:0} % ammo) shells infantry worth {t.worth}, {Flat(p, t.at):0} away (range {min:0}-{max:0})");
             }
             catch (Exception e) { gunsBroken = true; Err("mortar", e); return; }
         }
@@ -86,7 +86,7 @@ internal static partial class Commander
                 try
                 {
                     bus.Commands.FireMissionPointTarget.Invoke(new FireMissionPointData { UnitsList = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(), GroupName = "", TargetGroupName = "", TargetVector = at, AmmoType = AmmoTypeEnum.Basic, Duration = DurationEnum.Short, Dispersion = 60f, ErrorRadius = 0f, Blocking = false, Queue = false }, out _);
-                    gunFired[u] = now; n++; float pct = GunAmmo(bus, u); gunChecks.Add((o.Uid, u, now, pct)); S(o, "fire_mission"); if (gunLogs++ < 60) Log($"bot {o.Uid} t={now - o.BattleAt:0}: gun {u} ({pct:0} % ammo) fires at an enemy position worth {worth:0}, {d:0} away (range {min:0}-{max:0})");
+                    gunFired[u] = now; n++; float pct = GunAmmo(bus, u); gunChecks.Add((o.Uid, u, now, pct)); S(o, "fire_mission"); if (Few(gunLogs++, 60)) Log($"bot {o.Uid} t={now - o.BattleAt:0}: gun {u} ({pct:0} % ammo) fires at an enemy position worth {worth:0}, {d:0} away (range {min:0}-{max:0})");
                 }
                 catch (Exception e) { gunsBroken = true; Err("fire mission", e); return false; }
             }
@@ -96,6 +96,6 @@ internal static partial class Commander
     // did it really fire: the ammunition 30 s after the order
     static void CheckGuns(EcsEventBus bus, float now)
     {
-        foreach (var c in gunChecks.Where(c => now - c.t > 30f).ToList()) { gunChecks.Remove(c); var b = bots.FirstOrDefault(o => o.Uid == c.bot); if (b == null || !b.Units.ContainsKey(c.gun)) continue; float pct = GunAmmo(bus, c.gun); S(b, pct < c.pct ? "fire_mission_fired" : "fire_mission_silent"); if (gunLogs++ < 90) Log($"bot {c.bot}: gun {c.gun} {(pct < c.pct ? "fired" : "DID NOT FIRE")}: {c.pct:0} -> {pct:0} % ammo"); }
+        foreach (var c in gunChecks.Where(c => now - c.t > 30f).ToList()) { gunChecks.Remove(c); var b = bots.FirstOrDefault(o => o.Uid == c.bot); if (b == null || !b.Units.ContainsKey(c.gun)) continue; float pct = GunAmmo(bus, c.gun); S(b, pct < c.pct ? "fire_mission_fired" : "fire_mission_silent"); if (Few(gunLogs++, 90)) Log($"bot {c.bot}: gun {c.gun} {(pct < c.pct ? "fired" : "DID NOT FIRE")}: {c.pct:0} -> {pct:0} % ammo"); }
     }
 }

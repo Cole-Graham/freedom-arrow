@@ -87,5 +87,5 @@ internal static partial class Commander
         }
         catch (Exception e) { pilotsOff = true; Log("pilots are left alone from here: " + (e.InnerException ?? e)); }
     }
-    static void PLog(Bot b, float now, string s) { if (pilotLogs++ < 80) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {s}"); }
+    static void PLog(Bot b, float now, string s) { if (Few(pilotLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {s}"); }
 }

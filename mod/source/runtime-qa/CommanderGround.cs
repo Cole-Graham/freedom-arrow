@@ -37,7 +37,7 @@ internal static partial class Commander
             {
                 if (end is "squads lost" or "too strong") { var k = (b.TeamUid, r.Zone); raidFails[k] = (raidFails.GetValueOrDefault(k).n + 1, now); }
                 if (b.Group.Plus) foreach (var u in r.Men) if (!Aboard(u)) b.Garrison[u] = now; b.Raid = null; b.RaidAt = end == "taken" ? now : now + 120f;   // a failed one: not again for almost 3 min
-                S(b, end == "taken" ? "raid_taken" : "raid_failed"); if (raidLogs++ < 60) Log($"bot {b.Uid} detachment t={now - b.BattleAt:0}: {(z == null ? "?" : z.Data.HUDText)} {end}, {r.Men.Count} squad(s) stay"); return;
+                S(b, end == "taken" ? "raid_taken" : "raid_failed"); if (Few(raidLogs++, 60)) Log($"bot {b.Uid} detachment t={now - b.BattleAt:0}: {(z == null ? "?" : z.Data.HUDText)} {end}, {r.Men.Count} squad(s) stay"); return;
             }
             if (now - r.OrderedAt < 45f && r.Men.Any(Aboard)) return; r.OrderedAt = now;
             if (car && r.Men.Any(Aboard)) Ride(bus, b, new List<int> { r.Car }, z.transform.position, 220f, r.Men);
@@ -64,7 +64,7 @@ internal static partial class Commander
             if (escort == 0) return;
         }
         b.Raid = new Raid { Zone = bestZone.Data.UID, Car = bestCar, Escort = escort, Men = new List<int>(riders[bestCar]), At = now }; S(b, "raid_started");
-        if (raidLogs++ < 60) Log($"bot {b.Uid} detachment t={now - b.BattleAt:0}: transport {bestCar} with {riders[bestCar].Count} squad(s){(escort != 0 ? $" and {b.Units[escort]} {escort}" : "")} goes for {bestZone.Data.HUDText}, no enemy known there");
+        if (Few(raidLogs++, 60)) Log($"bot {b.Uid} detachment t={now - b.BattleAt:0}: transport {bestCar} with {riders[bestCar].Count} squad(s){(escort != 0 ? $" and {b.Units[escort]} {escort}" : "")} goes for {bestZone.Data.HUDText}, no enemy known there");
         Raids(bus, b, zones, riders, now);
     }
     static int postLogs;
@@ -133,7 +133,7 @@ internal static partial class Commander
         if (g.Refused != null && g.RefusedAt >= now - b.BattleAt - 0.01f && refusedLog.GetValueOrDefault(g.Id) != (g.RefusedZone, g.Refused)) { refusedLog[g.Id] = (g.RefusedZone, g.Refused); S(b, "order_refused"); Log($"bot {b.Uid} t={now - b.BattleAt:0}: {g.Id} does not do the order for {zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.RefusedZone)?.Data.HUDText}: {g.Refused}"); }
         var zone = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone); if (zone == null) return;
         var goal = zone.transform.position; var muster = new Vector3(g.MusterX, goal.y, g.MusterZ); if (g.Part == 0) { b.Goal = goal; foreach (var f in line) f.Zone = g.Zone; }
-        if ((before != g.Zone || (was != g.State && (g.State.StartsWith("wave") || g.State.StartsWith("falls")))) && groupLogs++ < 400) Log($"bot {b.Uid} group{(g.Part == 0 ? "" : " " + g.Id)} t={now - b.BattleAt:0}: zone {zone.Data.HUDText} ({g.Why}): {g.State}; {units.Count} units worth {g.Value:0}, muster {Flat(muster, goal):0} short of it");
+        if ((before != g.Zone || (was != g.State && (g.State.StartsWith("wave") || g.State.StartsWith("falls")))) && Few(groupLogs++, 400)) Log($"bot {b.Uid} group{(g.Part == 0 ? "" : " " + g.Id)} t={now - b.BattleAt:0}: zone {zone.Data.HUDText} ({g.Why}): {g.State}; {units.Count} units worth {g.Value:0}, muster {Flat(muster, goal):0} short of it");
         if (orders.Count == 0 && empties.Count == 0 && !g.Plus) return;   // Plus: the squads that creep forward
 
         // muster / fall back: quiet moves; assault: tanks and IFVs first, loaded transports 10 s later behind them, squads on foot through cover
@@ -141,7 +141,7 @@ internal static partial class Commander
         List<int> Of(OpsKind k) => kinds.TryGetValue(k, out var l) ? l : none;
         foreach (var o in orders) Note(b, o.Unit, o.Kind.ToString());
         var ms = Of(OpsKind.Muster); var camp = g.Camp < 0 ? null : zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Camp);
-        foreach (var p in orders.Where(o => o.Kind == OpsKind.Post).GroupBy(o => o.Zone)) { var pz = zones.First(z => z != null && z.Data != null && z.Data.UID == p.Key); var l = p.Select(o => o.Unit).ToList(); HoldLine(bus, b, l, pz, riders, now); S(b, "left_on_zone", l.Count); if (postLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {l.Count} unit(s) ({string.Join(", ", l.Select(u => b.Units[u]))}) stay on {pz.Data.HUDText}, the group goes for {zone.Data.HUDText}"); }
+        foreach (var p in orders.Where(o => o.Kind == OpsKind.Post).GroupBy(o => o.Zone)) { var pz = zones.First(z => z != null && z.Data != null && z.Data.UID == p.Key); var l = p.Select(o => o.Unit).ToList(); HoldLine(bus, b, l, pz, riders, now); S(b, "left_on_zone", l.Count); if (Few(postLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {l.Count} unit(s) ({string.Join(", ", l.Select(u => b.Units[u]))}) stay on {pz.Data.HUDText}, the group goes for {zone.Data.HUDText}"); }
         var places = orders.Where(o => o.Kind == OpsKind.Muster).ToDictionary(o => o.Unit, o => new Vector3(o.X, goal.y, o.Z));   // Plus: a place for each unit (AiOps.Place); else all the same
         // Osama 23 Dec 2026: "Infantry should be creeping up cover to cover to help scout and tanks and ifvs should be supporting from a range". While the group gathers for a zone that is not ours, its two squads
         // nearest to it go from cover to cover to 450 short of it and look. Since 24 Dec 2026 all its squads do ("it still has infantry sitting in the back": match g63, 13 squads sat for one to two

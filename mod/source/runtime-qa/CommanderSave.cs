@@ -58,7 +58,7 @@ internal static partial class Commander
             if (reply && !(deadly && (l.Count >= 2 || hp < 0.7f || role != Role.Armor)) || (assault && l.Count < 2 && hp >= 0.7f)) continue;
             saveSearches++; if (!Hide(p, l, out var spot)) { if (l.All(x => x.Dist + 200f > x.Range)) spot = p + (p - near.From).normalized * 220f; else { S(b, "save_no_cover"); continue; } }
             if (!Reverse(u, spot)) continue; saving[u] = new Saving { At = now, Until = now + 25f, LastAimed = now, Spot = spot }; Note(b, u, "Save"); S(b, "save_itself");
-            if (saveLogs++ < 60) Log($"bot {b.Uid}: {role} {u} ({hp:P0} health) aimed at by {l.Count}, first {near.Name} at {near.Dist:0} of {near.Range:0}{(reply ? "" : ", cannot shoot back")}: reverses {Flat(p, spot):0} out of sight");
+            if (Few(saveLogs++, 60)) Log($"bot {b.Uid}: {role} {u} ({hp:P0} health) aimed at by {l.Count}, first {near.Name} at {near.Dist:0} of {near.Range:0}{(reply ? "" : ", cannot shoot back")}: reverses {Flat(p, spot):0} out of sight");
         }
     }
 
@@ -78,7 +78,7 @@ internal static partial class Commander
             float left = b.DropAt.TryGetValue(c, out var drop) ? Flat(p, drop.at) : Flat(p, b.Goal); if (left > 600f && !aimedAt.ContainsKey(c) && HopEnemy(b, p, now) > 1000f && droveOn.GetValueOrDefault(c) < 3) { droveOn[c] = droveOn.GetValueOrDefault(c) + 1; stood[c] = (p, now); foreach (var g in b.Army.G) g.Last.Remove(c); S(b, "ride_drives_on"); continue; }
             b.UnloadAt[c] = now; b.Unloads++; S(b, "ride_stood_unload");
             bus.Commands.UnloadCommand.Invoke(new UnloadCommandData { UnitsList = Ints(new List<int> { c }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
-            if (outLogs++ < 80) Log($"bot {b.Uid} t={now - b.BattleAt:0}: loaded ride {c} stands, {left:0} from where it goes: squads get out");
+            if (Few(outLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: loaded ride {c} stands, {left:0} from where it goes: squads get out");
         }
     }
 

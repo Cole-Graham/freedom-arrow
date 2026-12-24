@@ -53,7 +53,7 @@ internal static partial class Commander
                     tf.AirPause = now - tf.AirSeen < 8f ? 20f : 0f; tf.AirSince = -99f; tf.AirEnd = now; if (tf.Front) tf.OrderedAt = -99f; else if (!tf.Home) { if (tf.Units.Any(b.LrSam.Contains)) { tf.Home = true; tf.OrderedAt = now - 60f; } else tf.OrderedAt = -99f; } foreach (var u in tf.Units) { airPos.Remove(u); } S(b, "air_alert_over"); continue;
                 }
                 if (near >= PlaneNear || now - tf.AirEnd < tf.AirPause || Flat(p, b.Spawn) < 100f) continue;
-                tf.AirSince = now; S(b, "air_alert"); if (alertLogs++ < 80) Log($"bot {b.Uid} t={now - b.BattleAt:0}: enemy plane {near:0} away: AA {string.Join(",", tf.Units)} sets up{(tf.Units.Any(Aboard) ? ", squads get out" : "")}"); SetUp(bus, b, tf, now);
+                tf.AirSince = now; S(b, "air_alert"); if (Few(alertLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: enemy plane {near:0} away: AA {string.Join(",", tf.Units)} sets up{(tf.Units.Any(Aboard) ? ", squads get out" : "")}"); SetUp(bus, b, tf, now);
             }
         }
         catch (Exception e) { airOff = true; foreach (var tf in b.Forces) tf.AirSince = -99f; Log("AA does not set up for planes any more: " + (e.InnerException ?? e)); }

@@ -29,11 +29,11 @@ internal static partial class Commander
         if (run != null)
         {
             var t = Known2(b).FirstOrDefault(e => e.Uid == run.Target); float far = Flat(p, run.Aim); if (far < 1300f || now - run.At < 6f) return;
-            if (t != null && now - t.T < 20f) { var aim = Ahead(t, p, speed, now); if (Flat(aim, run.Aim) < 90f) return; if (Drop(bus, b, tf, planes, run.Guided ? t.Uid : 0, aim)) { if (runLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: bombing run of {u} corrected by {Flat(aim, run.Aim):0}, {far:0} to go"); run.Aim = aim; run.At = now; } return; }
+            if (t != null && now - t.T < 20f) { var aim = Ahead(t, p, speed, now); if (Flat(aim, run.Aim) < 90f) return; if (Drop(bus, b, tf, planes, run.Guided ? t.Uid : 0, aim)) { if (Few(runLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: bombing run of {u} corrected by {Flat(aim, run.Aim):0}, {far:0} to go"); run.Aim = aim; run.At = now; } return; }
             // out of sight, not destroyed: the bombs go to where it should be (its place at the last correction). A guided bomb gets the place instead of the unit, once. Until 24 Dec 2026 the run was given up after 20 s without sight
             if (t != null)
             {
-                if (!run.Blind) { run.Blind = true; S(b, "bomb_run_blind"); if (runLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: bombing run of {u} goes on, its target was last seen {now - t.T:0} s ago, {far:0} to go"); if (run.Guided && Drop(bus, b, tf, planes, 0, run.Aim)) { run.Guided = false; run.At = now; } }
+                if (!run.Blind) { run.Blind = true; S(b, "bomb_run_blind"); if (Few(runLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: bombing run of {u} goes on, its target was last seen {now - t.T:0} s ago, {far:0} to go"); if (run.Guided && Drop(bus, b, tf, planes, 0, run.Aim)) { run.Guided = false; run.At = now; } }
                 return;
             }
             // destroyed, or not seen for 75 s: go on while enough of the others are known there
@@ -45,7 +45,7 @@ internal static partial class Commander
         bool guided = entByUid.TryGetValue(u, out var pe) && pe.IsAlive && BotPlaneGuns.Bombs(pe).guidedBombs;
         foreach (var x in picks) if (Drop(bus, b, tf, planes, guided ? x.e.Uid : 0, x.at)) { Begin(x); return; }
         if (guided && Drop(bus, b, tf, planes, 0, picks[0].at)) Begin(picks[0]);
-        void Begin((Seen e, Vector3 at, int worth) x) { bombRuns[u] = new BombRun { Target = x.e.Uid, Aim = x.at, At = now, Guided = guided }; S(b, "bomb_run"); if (runLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: bombing run of {u} on {x.worth} points, {Flat(p, x.at):0} away, aimed {Flat(x.at, x.e.At):0} ahead{(guided ? ", guided" : "")}"); }
+        void Begin((Seen e, Vector3 at, int worth) x) { bombRuns[u] = new BombRun { Target = x.e.Uid, Aim = x.at, At = now, Guided = guided }; S(b, "bomb_run"); if (Few(runLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: bombing run of {u} on {x.worth} points, {Flat(p, x.at):0} away, aimed {Flat(x.at, x.e.At):0} ahead{(guided ? ", guided" : "")}"); }
     }
     // Planes that come home alive (Osama 23 Dec 2026: "The AI needs to be more cagey with its aircraft, it needs more self preservation, planes that are out of AAM should
     // evac, the only exception are CAS planes but once they take any bit of damage, they should prioritize returning to base to preserve the income"). Every second, plane by
@@ -72,6 +72,6 @@ internal static partial class Commander
                 IgnoreFOW = false, Afterburner = true, Queue = false, IsSaveRestore = false, TargetUnitList = Ints(target > 0 ? new List<int> { target } : new List<int>()), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
             tf.BombAt = tf.OrderedAt = Time.unscaledTime; return true;
         }
-        catch (Exception e) { S(b, "bomb_order_failed"); if (runLogs++ < 60) Log($"bot {b.Uid}: bombing order on {(target > 0 ? "unit " + target : "a point")} not taken: {(e.InnerException ?? e).Message.Split('\n')[0]}"); return false; }
+        catch (Exception e) { S(b, "bomb_order_failed"); if (Few(runLogs++, 60)) Log($"bot {b.Uid}: bombing order on {(target > 0 ? "unit " + target : "a point")} not taken: {(e.InnerException ?? e).Message.Split('\n')[0]}"); return false; }
     }
 }

@@ -38,7 +38,7 @@ internal static partial class Commander
         var goal = zone.transform.position; var c = new Vector3(g.WaveX, goal.y, g.WaveZ); if (g.WaveValue <= 0f || Flat(c, goal) > 700f + s.Ahead) return;
         bool push = g.Command != null && now - b.BattleAt < g.Command.Until && g.Command.Stance is "push" or "attack", ours = zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid, inside = EnemyIn(b, zone);
         var units = g.Wave.Where(u => b.Units.ContainsKey(u) && !Aboard(u) && !saving.ContainsKey(u) && !b.Retreating.ContainsKey(u) && !b.Watch.ContainsKey(u) && !b.DropAt.ContainsKey(u) && b.Hp.GetValueOrDefault(u, 1f) >= 0.6f).ToList(); if (now < s.Pause || units.Count < 3 || g.WaveValue < 300f) return;
-        if (s.Began < g.WaveValue) s.Began = g.WaveValue; if (g.WaveValue < 0.75f * s.Began) { s.Pause = now + 45f; s.Began = 0f; S(b, "press_paused"); if (pressLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: a quarter of the push at {zone.Data.HUDText} is lost, holds for 45 s"); return; }
+        if (s.Began < g.WaveValue) s.Began = g.WaveValue; if (g.WaveValue < 0.75f * s.Began) { s.Pause = now + 45f; s.Began = 0f; S(b, "press_paused"); if (Few(pressLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: a quarter of the push at {zone.Data.HUDText} is lost, holds for 45 s"); return; }
         var near = Known2(b).Where(e => now - e.T < 45f && e.Type is not (8 or 16) && (Flat(e.At, goal) < 700f || Flat(e.At, c) < 700f)).ToList(); float enemy = near.Sum(e => e.Cost), mine = 0f;
         foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (u, r) in o.Units) if (r is Role.Armor or Role.Ifv or Role.Inf or Role.AT && !Aboard(u)) { var p = PosOf(u); if (p != Vector3.zero && (Flat(p, goal) < 800f || Flat(p, c) < 600f)) mine += o.Value.GetValueOrDefault(u); }
         if (near.Count > 0)
@@ -71,7 +71,7 @@ internal static partial class Commander
                 }
                 Sent(b, g, s, u, tu.At, now); sent++;
             }
-            if (sent > 0) { S(b, "press_clear", sent); if (pressLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: clears {zone.Data.HUDText}: {sent} unit(s) go for an enemy {Flat(t.At, goal):0} from it, {local:0} against {against:0} there, {mine:0} against {enemy:0} in all{(push ? ", push" : "")}"); }
+            if (sent > 0) { S(b, "press_clear", sent); if (Few(pressLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: clears {zone.Data.HUDText}: {sent} unit(s) go for an enemy {Flat(t.At, goal):0} from it, {local:0} against {against:0} there, {mine:0} against {enemy:0} in all{(push ? ", push" : "")}"); }
             return;
         }
         var next = zones.Where(z => z != null && z.Data != null && z != zone && (z.CapturedBy == null || z.CapturedBy.UID != b.TeamUid) && ShareOf(b, z) > ShareOf(b, zone) - 0.05f).OrderBy(z => Flat(z.transform.position, goal)).FirstOrDefault();
@@ -83,7 +83,7 @@ internal static partial class Commander
                 n++; if (s.Units.TryGetValue(u, out var last) && now - last.at < 60f) continue; var p = PosOf(u); if (p == Vector3.zero || Flat(p, goal) > 900f) continue;
                 var q = goal + dir * (80f + n % 3 * 70f) + across * ((n % 2 == 0 ? 1 : -1) * (40f + n / 2 % 3 * 70f)); Storm(bus, b, u, p, q, now); Sent(b, g, s, u, q, now); sent++;
             }
-            if (sent > 0) { S(b, "press_sweep", sent); if (pressLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {sent} squad(s) search the far half of {zone.Data.HUDText}"); }
+            if (sent > 0) { S(b, "press_sweep", sent); if (Few(pressLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {sent} squad(s) search the far half of {zone.Data.HUDText}"); }
             return;
         }
         // ours and quiet: the line goes forward; the squad nearest the zone stays on it
@@ -91,7 +91,7 @@ internal static partial class Commander
         s.Dir = dir; s.Ahead += 200f;
         int keep = units.Where(b.Infantry.Contains).OrderBy(u => Flat(PosOf(u), goal)).FirstOrDefault(); var go = units.Where(u => u != keep && !MissileTeam(u)).ToList(); foreach (var u in go) { b.Cover.Remove(u); Sent(b, g, s, u, goal + dir * s.Ahead, now); }
         if (go.Count == 0) return; HoldLine(bus, b, go, zone, new(), now); S(b, "press_advance", go.Count);
-        if (pressLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {zone.Data.HUDText} is quiet, the line of {go.Count} goes {s.Ahead:0} forward{(next != null ? " towards " + next.Data.HUDText : "")}");
+        if (Few(pressLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {zone.Data.HUDText} is quiet, the line of {go.Count} goes {s.Ahead:0} forward{(next != null ? " towards " + next.Data.HUDText : "")}");
     }
     static void Sent(Bot b, BattleGroup g, PressState s, int u, Vector3 to, float now)
     {

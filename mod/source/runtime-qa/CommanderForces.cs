@@ -41,7 +41,7 @@ internal static partial class Commander
         (float, float) Where(int n) { int id = b.Army.G[n].Command?.Zone ?? b.Army.G[n].Zone; var z = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == id); var p = z != null ? z.transform.position : b.Spawn; return (p.x, p.z); }
         var moved = b.Army.Assign(pieces, Where, n => b.Plan.Requests.Any(q => q.For == n) || (b.Sink != null && b.Bought?.For == n)); foreach (var u in moved.Keys) b.Garrison.Remove(u);
         foreach (var u in l.Where(u => !Aboard(u) && b.Units[u] == Role.Transport && !riders.ContainsKey(u))) { var own = b.HomeT.Where(k => k.Value == u && b.Units.ContainsKey(k.Key)).Select(k => k.Key).ToList(); b.Army.Set(u, own.Count > 0 ? b.Army.Of(own[0]) : 0); }
-        if (moved.Count > 0) { S(b, "group_moves", moved.Count); if (forceLogs++ < 150) Log($"bot {b.Uid} t={now - b.BattleAt:0}: groups {string.Join(", ", b.Army.Groups().Select(g => $"{g.Id} {pieces.Where(p => b.Army.Of(p.Id) == g.Part).Sum(p => p.Size)}"))} ({moved.Count} piece(s) changed: {string.Join(", ", moved.GroupBy(m => m.Value).Select(m => $"{m.Count()} to {"ABCD"[m.Key]}"))})"); }
+        if (moved.Count > 0) { S(b, "group_moves", moved.Count); if (Few(forceLogs++, 150)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: groups {string.Join(", ", b.Army.Groups().Select(g => $"{g.Id} {pieces.Where(p => b.Army.Of(p.Id) == g.Part).Sum(p => p.Size)}"))} ({moved.Count} piece(s) changed: {string.Join(", ", moved.GroupBy(m => m.Value).Select(m => $"{m.Count()} to {"ABCD"[m.Key]}"))})"); }
     }
 
     // ---- squads left far behind (Osama 23 Dec 2026: "why are there troops in the far back line?") ----
@@ -64,9 +64,9 @@ internal static partial class Commander
             int car = own != 0 && Free(own) ? own : b.Units.Keys.Where(c => Free(c) && !Posted(b, c) && (b.Units[c] == Role.Transport || Flat(PosOf(c), p) < 1200f)).OrderBy(c => b.Units[c] == Role.Transport ? 0 : 1).ThenBy(c => Flat(PosOf(c), p)).FirstOrDefault();
             if (car != 0) { parked.Remove(car); foreach (var w0 in b.Watch.Values) if (w0.Car == car) w0.Car = 0; foreach (var g0 in b.Army.G) g0.Wave.Remove(car); LeaveWay(bus, car); }
             if (car == 0 && Flat(p, to) > 1800f) { S(b, "left_behind_stays"); continue; }   // too far on foot: it keeps its building until a ride is free
-            if (car == 0) { b.Garrison.Remove(u); onWay[u] = (now + 400f, false); S(b, "left_behind_walks"); if (fetchLogs++ < 40) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u}, {Flat(p, to):0} behind its group, walks to it"); continue; }
+            if (car == 0) { b.Garrison.Remove(u); onWay[u] = (now + 400f, false); S(b, "left_behind_walks"); if (Few(fetchLogs++, 40)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u}, {Flat(p, to):0} behind its group, walks to it"); continue; }
             used.Add(car); b.EmptyAt[car] = now; float d = Flat(PosOf(car), p);
-            if (d > 200f) { if (!onWay.TryGetValue(car, out var w) || now > w.until) { onWay[car] = (now + 20f, true); Drive(bus, new List<int> { car }, new(), p, 20f, -9129); Note(b, car, "Fetch"); S(b, "ride_fetches_squad"); if (fetchLogs++ < 40) Log($"bot {b.Uid} t={now - b.BattleAt:0}: ride {car} fetches squad {u}, {d:0} away, {Flat(p, to):0} behind its group"); } continue; }
+            if (d > 200f) { if (!onWay.TryGetValue(car, out var w) || now > w.until) { onWay[car] = (now + 20f, true); Drive(bus, new List<int> { car }, new(), p, 20f, -9129); Note(b, car, "Fetch"); S(b, "ride_fetches_squad"); if (Few(fetchLogs++, 40)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: ride {car} fetches squad {u}, {d:0} away, {Flat(p, to):0} behind its group"); } continue; }
             b.Garrison.Remove(u); b.Cover.Remove(u); b.HomeT[u] = car; onWay[u] = onWay[car] = (now + 30f, true);
             MoveC(bus, new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.UnloadWhenEngaged, ErrorRadius = 90f, LimitSpeed = false, UnitList = Ints(new List<int> { u, car }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9125 });
             S(b, "left_behind_picked_up");
@@ -80,7 +80,7 @@ internal static partial class Commander
     {
         var p = z.transform.position; var k = (z.Data.UID, p.x); if (grounds.TryGetValue(k, out var g)) return g; int n = 0, f = 0, t = 0;
         for (float x = -450f; x <= 450f; x += 30f) for (float y = -450f; y <= 450f; y += 30f) { if (x * x + y * y > 450f * 450f) continue; int c = Terrain(new Vector3(p.x + x, p.y, p.z + y)); if (c < 0) return (0, 0); n++; if (c == 2) f++; else if (c == 3) t++; }
-        g = grounds[k] = (100 * f / n, 100 * t / n); if (groundLogs++ < 40) Log($"zone {z.Data.HUDText}: {g.forest} % forest, {g.town} % buildings within 450"); return g;
+        g = grounds[k] = (100 * f / n, 100 * t / n); if (Few(groundLogs++, 40)) Log($"zone {z.Data.HUDText}: {g.forest} % forest, {g.town} % buildings within 450"); return g;
     }
 
     // the most enemy points known within 300 of one of them, seen in the last 60 s
@@ -116,10 +116,10 @@ internal static partial class Commander
                 || b.Cappers.Values.Any(c => c.u == car) || b.Raid?.Car == car || (onWay.TryGetValue(car, out var w) && now < w.until)) { spareAt.Remove(car); continue; }
             if (!spareAt.TryGetValue(car, out float since)) { spareAt[car] = now; continue; } if (now - since < 20f) continue; spareAt.Remove(car); var p = PosOf(car);
             int squad = b.Infantry.Where(u => b.Units.ContainsKey(u) && !Aboard(u) && !(b.HomeT.TryGetValue(u, out int own) && b.Units.ContainsKey(own)) && AiFacts.SquadSize(unitIdOf.GetValueOrDefault(u)) <= seatsOf.GetValueOrDefault(car)).OrderBy(u => Flat(PosOf(u), p)).FirstOrDefault();
-            if (squad != 0) { b.HomeT[squad] = car; S(b, "ride_new_squad"); if (sellLogs++ < 80) Log($"bot {b.Uid} t={age:0}: ride {car} lost its squads, it now belongs to squad {squad}"); continue; }
+            if (squad != 0) { b.HomeT[squad] = car; S(b, "ride_new_squad"); if (Few(sellLogs++, 80)) Log($"bot {b.Uid} t={age:0}: ride {car} lost its squads, it now belongs to squad {squad}"); continue; }
             b.Units[car] = Role.Other; foreach (var f in b.Forces) f.Units.Remove(car); Leave(b, car); Note(b, car, "Sold");
             bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = Ints(new List<int> { car }), GroupName = "", BackToBase = true, Blocking = false, Queue = false });
-            S(b, "spare_ride_sold"); if (sellLogs++ < 80) Log($"bot {b.Uid} t={age:0}: ride {car} has no squad left, back to base and sold ({b.Units.Count(k => k.Value == Role.Transport)} ride(s), {b.Infantry.Count(b.Units.ContainsKey)} squad(s) stay)");
+            S(b, "spare_ride_sold"); if (Few(sellLogs++, 80)) Log($"bot {b.Uid} t={age:0}: ride {car} has no squad left, back to base and sold ({b.Units.Count(k => k.Value == Role.Transport)} ride(s), {b.Infantry.Count(b.Units.ContainsKey)} squad(s) stay)");
         }
     }
 
@@ -133,7 +133,7 @@ internal static partial class Commander
         {
             var zone = age >= f.Until ? null : zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == f.Zone); if (zone == null) continue; var goal = zone.transform.position; var near = Known2(a).Where(e => now - e.T < 75f && e.Type is not (8 or 16) && Flat(e.At, goal) < 600f).ToList();
             float Round(Vector3 at) => near.Where(e => Flat(e.At, at) < 200f).Sum(e => e.Cost); f.Note = !guns ? "no guns" : near.Count == 0 ? "no known enemy there" : f.FiredAt >= 0f ? "fired" : "no gun in range or loaded yet";
-            foreach (var t in near.OrderByDescending(e => Round(e.At)).Take(3)) if (Barrage(bus, a, t.At, Math.Max(80f, Round(t.At)), now)) { if (f.FiredAt < 0f) { f.FiredAt = age; if (fireLogs++ < 60) Log($"t={age:0}: shells on {zone.Data.HUDText} as ordered, an enemy position worth {Round(t.At):0}"); } break; }
+            foreach (var t in near.OrderByDescending(e => Round(e.At)).Take(3)) if (Barrage(bus, a, t.At, Math.Max(80f, Round(t.At)), now)) { if (f.FiredAt < 0f) { f.FiredAt = age; if (Few(fireLogs++, 60)) Log($"t={age:0}: shells on {zone.Data.HUDText} as ordered, an enemy position worth {Round(t.At):0}"); } break; }
             if (AiGeneral.Waits(f, age, near.Count > 0, guns, ShellWait)) foreach (var g in TeamGroups(a)) if (g.Zone == f.Zone) g.WaitFire = true;
         }
         MortarInfantry(bus, team, now);

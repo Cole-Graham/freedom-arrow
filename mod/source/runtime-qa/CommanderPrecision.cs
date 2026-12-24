@@ -25,9 +25,9 @@ internal static partial class Commander
             if (!run.Taken)
             {
                 if (now - run.At < 1f) return true;
-                if (Striking(u)) { run.Taken = true; S(b, "precision_strike"); if (preciseLogs++ < 80) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} taken by the game ({(run.Form == 0 ? "places" : "units")})"); return true; }
+                if (Striking(u)) { run.Taken = true; S(b, "precision_strike"); if (Few(preciseLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} taken by the game ({(run.Form == 0 ? "places" : "units")})"); return true; }
                 if (run.Form == 0) { run.Form = 1; if (Strike(bus, b, tf, u, run)) { run.At = now; return true; } }
-                noPrecision.Add(u); bombRuns.Remove(u); S(b, "precision_not_taken"); if (preciseLogs++ < 80) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} not taken by the game, a bombing run instead"); return false;
+                noPrecision.Add(u); bombRuns.Remove(u); S(b, "precision_not_taken"); if (Few(preciseLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} not taken by the game, a bombing run instead"); return false;
             }
             if (Flat(p, run.Aim) < 2600f || now - run.At < 6f) return true;
             var next = Spread(b, p, speed, n, now, run.Aim); if (next.Count == 0 || next.Count == run.Points.Count && next.All(x => run.Points.Any(y => y.uid == x.uid && Flat(x.at, y.at) < 60f))) return true;
@@ -35,7 +35,7 @@ internal static partial class Commander
         }
         var points = Spread(b, p, speed, n, now, null); if (points.Count == 0) return true;   // nothing worth it: Planes() sends it home after a while, as with a bombing run
         run = new BombRun { Points = points, Aim = Middle(points), At = now, Guided = true }; if (!Strike(bus, b, tf, u, run)) { run.Form = 1; if (!Strike(bus, b, tf, u, run)) { noPrecision.Add(u); S(b, "precision_not_taken"); return false; } }
-        bombRuns[u] = run; S(b, "bomb_run"); if (preciseLogs++ < 80) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} with {bombs} guided bomb(s) on {points.Select(x => x.uid).Distinct().Count()} target(s), {Flat(p, run.Aim):0} away"); return true;
+        bombRuns[u] = run; S(b, "bomb_run"); if (Few(preciseLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} with {bombs} guided bomb(s) on {points.Select(x => x.uid).Distinct().Count()} target(s), {Flat(p, run.Aim):0} away"); return true;
     }
     // "calling in a bomber for one infantry squad is just not allowed, lgb planes are meant to take out blobs or high value targets, I just watched him use it for a 30 point spg squad" (Osama 24 Dec 2026, match g74: an X-47B bought for two
     // targets worth 155 together, one a BMP-3F for 50). "nothing under 150 gets a bomb" (04:28): a bomb is only for a point where 150 points or more stand within its blast (75): a tank, a SAM, a gun, or a cluster. The plane comes for 250 points in all, or for one unit worth 150
@@ -65,7 +65,7 @@ internal static partial class Commander
             // the game takes the points in the order of their distance from the plane: the same order here, fixed at the first drop
             if (run.Drops.Count == 0) run.Points = run.Points.OrderBy(x => Flat(x.at, p)).ToList();
             int k = run.Drops.FindIndex(t => now - t < 5f); if (k < 0) k = run.Drops.Count; if (k >= run.Points.Count || Flat(p, run.Points[k].at) > 2000f) return; int uid = run.Points[k].uid; if (run.Lit == uid || !entByUid.TryGetValue(uid, out var target) || !target.IsAlive) return;
-            Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Systems.LaserDesignatorSystem.StartDesignating(ref e, ref target, false); run.Lit = uid; S(b, "bomb_lased"); if (preciseLogs++ < 80) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} lases unit {uid} for bomb {k + 1}, {Flat(p, run.Points[k].at):0} away");
+            Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Systems.LaserDesignatorSystem.StartDesignating(ref e, ref target, false); run.Lit = uid; S(b, "bomb_lased"); if (Few(preciseLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} lases unit {uid} for bomb {k + 1}, {Flat(p, run.Points[k].at):0} away");
         }
         catch (Exception x) { laserOff = true; Log("laser for guided bombs off: " + (x.InnerException ?? x).Message); }
     }
@@ -85,7 +85,7 @@ internal static partial class Commander
                 RandomSpreadPositions = new Il2CppSystem.Collections.Generic.HashSet<Vector3>(), Queue = false, IsSaveRestore = false });
             tf.BombAt = tf.OrderedAt = Time.unscaledTime; return true;
         }
-        catch (Exception e) { S(b, "precision_order_failed"); if (preciseLogs++ < 80) Log($"bot {b.Uid}: precision strike order ({(run.Form == 0 ? "places" : "units")}) failed: {(e.InnerException ?? e).Message.Split('\n')[0]}"); return false; }
+        catch (Exception e) { S(b, "precision_order_failed"); if (Few(preciseLogs++, 80)) Log($"bot {b.Uid}: precision strike order ({(run.Form == 0 ? "places" : "units")}) failed: {(e.InnerException ?? e).Message.Split('\n')[0]}"); return false; }
     }
     // is a precision strike what this plane does now, or next
     static bool Striking(int u)

@@ -202,6 +202,24 @@ air = stats['plane_low_seconds'] + stats['plane_high_seconds']
 say('planes flying low', 100 * stats['plane_low_seconds'] / air if air > 60 else None, lambda v: v >= 50, '50 % of the time or more', ' %')
 flown = stats['fighter_seconds'] + stats['sead_seconds']
 say('fighters and SEAD planes past the front', 100 * (stats['fighter_past_front_seconds'] + stats['sead_past_front_seconds']) / flown if flown > 30 else None, lambda v: v <= 10, '10 % of the time or less', ' %')
+# the buying rules, from the real purchases (Osama 24 Dec 2026: "We are never using a simulator, you have the pc to test yourself")
+def first(role, kinds=None): return [min((t for t, b, r, k in buys if b == q and r == role and (kinds is None or k in kinds)), default=9999) for q in sorted(bots)]
+trucks = first('Supply'); sams = first('AA', ('LRSAM',)); guards = first('AA', ('SPAAG', '-'))
+if end > 300:
+    say('latest first supply truck', max(trucks), lambda v: v <= 180, f'180 s or earlier; {", ".join(map(str, trucks))}', ' s')
+    say('latest first AA beside the long-range SAM', max(guards), lambda v: v <= 180, f'180 s or earlier; {", ".join(map(str, guards))}', ' s')
+say('latest first long-range SAM', max(sams), lambda v: v <= 15, f'15 s or earlier, after the first two fast squads; {", ".join(map(str, sams))}', ' s')
+early = [(t, b, k) for t, b, r, k in buys if r == 'Arty' and t < 300]
+say('artillery before 5 min other than one mortar a bot', sum(k != 'MORTAR' for *_, k in early) + sum(max(0, sum(b == q and k == 'MORTAR' for _, b, k in early) - 1) for q in bots), lambda v: v == 0, '0')
+say('attack planes bought before 3 min', sum(k in ('BOMBER', 'SEAD+BOMBS') and t < 180 for t, _, _, k in buys), lambda v: v == 0, '0')
+bombed = [int(x) for b, x in re.findall(r'FA_COMMANDER buy t=\d+ bot=(\d+) role=Air kind=BOMBER[^\r\n]*?(?:worth |against )(\d+)', log) if int(b) in bots]
+say('smallest target a bomber was bought for', min(bombed) if bombed else None, lambda v: v >= 150, '150 points or more; ' + ', '.join(map(str, bombed)))
+say('orders to squads that went round their one decision', stats['rule_bypass'], lambda v: v == 0, '0')
+sec = stats['rule_seconds']
+if sec:
+    say('squads in the open with an enemy in range', 100 * stats['rule_exposed_seconds'] / sec, lambda v: v <= 5, f'5 % of the time or less; 30 s and longer {stats["rule_broken"]} times', ' %')
+    say('squads that wait since the way is too open', 100 * stats['waits_too_open'] / sec, lambda v: v <= 3, '3 % of the time or less', ' %')
+
 # which code ran, and the general's orders and money (AiGeneral.Count)
 b = re.search(r'FA_BUILD (commit=\S+ dirty=\d)', log); print('code: ' + (b[1] if b else 'no FA_BUILD line (built before 24 Dec 05:10)'))
 n = re.findall(r'FA_GENERAL numbers t=(\d+) (free=\d): (orders given=\d+ done=\d+ refused=\d+ insisted=\d+), zone_changes=(\d+) stance_changes=(\d+) groups=([\d.]+), in_wave=(\S+), money after 60 s: all=(\d+) general=(\d+) from_his_fund=(\d+)', log)

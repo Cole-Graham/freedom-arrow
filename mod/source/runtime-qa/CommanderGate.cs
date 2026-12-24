@@ -52,7 +52,7 @@ internal static partial class Commander
             var way = NativeEcs.Read<Il2CppBrokenArrow.MissionEditor.Components.MoveComplexComponent>(e).WayData; var l = way?.Units; int n = l?.Count ?? 0, left = n;
             // only out of the list. The game's cancel order (CancelUnitCommands) as well was wrong: match g57, squad 246 got the same leg 8 times in 95 s and never left its building; the likely cause is that it took the new order away too
             if (l != null) { long me = Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e); for (int i = l.Count - 1; i >= 0; i--) { var o = l[i]; if (Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref o) == me) l.RemoveAt(i); } left = l.Count; }
-            if (left == n) return false; if (wayLogs++ < 12) Log($"unit {u} leaves group drive {way.WayID}: {n} units in it, {left} after"); return true;
+            if (left == n) return false; if (Few(wayLogs++, 12)) Log($"unit {u} leaves group drive {way.WayID}: {n} units in it, {left} after"); return true;
         }
         catch (Exception x) { wayOff = true; Log("units cannot be taken out of a group drive: " + (x.InnerException ?? x)); return false; }
     }
@@ -72,7 +72,7 @@ internal static partial class Commander
             var l = list.TryCast<Il2CppSystem.Collections.Generic.List<int>>(); if (l == null || l.Count == 0) return false;
             for (int i = l.Count - 1; i >= 0; i--)
             {
-                int u = l[i]; Bot b = null; foreach (var o in bots) if (OnFoot(o, u)) { b = o; break; } if (b == null) continue; if (board) { onWay[u] = (Time.unscaledTime + 30f, true); continue; } l.RemoveAt(i); S(b, "rule_bypass"); if (gateLogs++ < 200) Log($"bot {b.Uid} t={Time.unscaledTime - b.BattleAt:0}: BYPASS {by} moved squad {u} without a decision, dropped");
+                int u = l[i]; Bot b = null; foreach (var o in bots) if (OnFoot(o, u)) { b = o; break; } if (b == null) continue; if (board) { onWay[u] = (Time.unscaledTime + 30f, true); continue; } l.RemoveAt(i); S(b, "rule_bypass"); if (Few(gateLogs++, 200)) Log($"bot {b.Uid} t={Time.unscaledTime - b.BattleAt:0}: BYPASS {by} moved squad {u} without a decision, dropped");
             }
             return l.Count == 0;
         }
@@ -94,7 +94,7 @@ internal static partial class Commander
         {
             if (!b.Units.ContainsKey(u) || Aboard(u)) { exposed.Remove(u); continue; } var p = PosOf(u); if (p == Vector3.zero) continue; S(b, "rule_seconds"); float enemy;
             if (InCover(u, p) || Healing(b, u) || (enemy = HopEnemy(b, p, now)) > 500f) { exposed.Remove(u); continue; } S(b, "rule_exposed_seconds");
-            if (!exposed.TryGetValue(u, out var x)) exposed[u] = (now, false); else if (!x.told && now - x.since > 10f) { exposed[u] = (x.since, true); S(b, "rule_broken"); if (ruleLogs++ < 150) { var o = lastOrder.GetValueOrDefault(u); Log($"bot {b.Uid} t={now - b.BattleAt:0}: RULE broken: squad {u} 10 s in the open, enemy {enemy:0}, task {notes.GetValueOrDefault(u)}, last order {o.by ?? "none"} {(o.by == null ? "" : $"{now - o.at:0} s ago, {Flat(o.to, p):0} to go")}"); } }
+            if (!exposed.TryGetValue(u, out var x)) exposed[u] = (now, false); else if (!x.told && now - x.since > 10f) { exposed[u] = (x.since, true); S(b, "rule_broken"); if (Few(ruleLogs++, 150)) { var o = lastOrder.GetValueOrDefault(u); Log($"bot {b.Uid} t={now - b.BattleAt:0}: RULE broken: squad {u} 10 s in the open, enemy {enemy:0}, task {notes.GetValueOrDefault(u)}, last order {o.by ?? "none"} {(o.by == null ? "" : $"{now - o.at:0} s ago, {Flat(o.to, p):0} to go")}"); } }
         }
     }
 }
