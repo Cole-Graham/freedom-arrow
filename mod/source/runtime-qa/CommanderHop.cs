@@ -83,7 +83,7 @@ internal static partial class Commander
                 if (!b.Units.ContainsKey(u) || Aboard(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Watch.ContainsKey(u) && h.Zone != WatchHop || !b.Cover.TryGetValue(u, out var c) || c.zone != h.Zone || c.at != h.End) { hops.Remove(u); continue; }
                 var p = PosOf(u); if (p == Vector3.zero) continue; bool inside = garrisoned.Contains(u), there = inside && Flat(p, h.At) < 110f || !h.In && Flat(p, h.At) < 30f;
                 // beside the building and not in it: told once more after 6 s, then that building is left out
-                if (h.ArrivedAt < 0f && h.In && !inside && Flat(p, h.At) < 45f)
+                if (h.ArrivedAt < 0f && h.In && !inside && Flat(p, h.At) < 45f && StoodFor(u, p, now) >= 2f)   // standing: until match g70 a squad with 40 still to run counted as beside it and was sent to the next building
                 {
                     if (h.BesideAt < 0f) h.BesideAt = now;
                     else if (now - h.BesideAt > 6f)

@@ -83,6 +83,12 @@ for r in rows:
 if len(kinds) >= 12: say('share of the most common squad', 100 * collections.Counter(kinds.values()).most_common(1)[0][1] / len(kinds), lambda v: v <= 25, f'25 % or less, {len(set(kinds.values()))} kinds', ' %')
 if stats: say('order pings on the map', stats['order_ping'], lambda v: v >= 4, '4 or more')
 
+# "the AI needs to maintain its force composition"
+def direct(minute, team):
+    l = at(minute, team, lambda x: x[3] in ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Heli')); return 100 * sum(x[3] in ('Armor', 'Ifv', 'Inf', 'AT') for x in l) / len(l) if l else 0
+for minute in (6, int(end // 60)):
+    if end >= 360 and (minute == 6 or minute > 8): say(f'tanks, IFVs and squads of all ground units and helicopters at {minute} min', direct(minute, True), lambda v: v >= 75, f'75 % or more, the other side has {direct(minute, False):.0f} %', ' %')
+
 # squads on foot that stood for a minute with no enemy within 300, the range of a rifle squad (missile teams on their post do not count)
 idle = foot_time = 0
 where = {}
