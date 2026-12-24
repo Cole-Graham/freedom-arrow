@@ -53,7 +53,8 @@ internal sealed class AiBuy
     internal AiBuy(List<AiCard> cards, System.Random rng) { this.cards = cards; this.rng = rng; }
 
     static bool Armoured(In i) => i.Enemies > 0 && i.ArmourGroups * 2 >= i.Enemies;
-    bool fighterBought;   // the one of the opening
+    // off since 23 Dec 19:38 (Osama: "lets turn off the ASF openeer since it seems like AI can't really act on units beyond 6000 range"): g32: all three found nobody and went home; g33: they shot down two SEAD fighters for one F-15C lost
+    internal const bool OpeningFighter = false; bool fighterBought;   // the one of the opening
     internal int Weak;   // the group at the poorest contested zone: ground units nobody asked for join it (AiGeneral.Even); 0 = A
     // short-range AA for the front: with missiles, guns only when there is nothing else (AiCard.GunAa)
     static List<AiCard> Missiles(List<AiCard> l) => l.Any(c => !c.GunAa) ? l.Where(c => !c.GunAa).ToList() : l;
@@ -155,7 +156,7 @@ internal sealed class AiBuy
             if (o.Count > 0) { int cheap = o.Min(c => c.Cost); var s = Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "scout in front"); s.Scout = true; s.Extra.Clear(); s.Ride = null; s.Cost = s.Card.Cost; return s; }
         }
         // one fighter for each bot at the start (Osama 23 Dec 2026: "at the start of the game, each AI should buy 1 ASF At least to clear the skies", "1 per player"); it flies one sweep to the front (CommanderPlanes.cs).
-        if (Plus && !fighterBought && i.Age < 60f)
+        if (OpeningFighter && Plus && !fighterBought && i.Age < 60f)
         {
             var o = cards.Where(c => c.Asf && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "fighter to clear the skies"); }
         }
