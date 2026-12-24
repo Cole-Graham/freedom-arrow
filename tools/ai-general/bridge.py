@@ -271,7 +271,7 @@ UA = 'freedom-arrow-ai-general/1.0'
 class OpenAI(Decks):
     """OpenAI-style chat API, no memory: the state holds the plan. OpenCode Go (Osama 23 Dec 2026: "just use the subscription"): it wants a client's own name and one
     session id per conversation, here one per battle. The plan is shared with other work, so nothing is asked any more once a limit of it is 85 % used."""
-    def __init__(self, model, system, url, key): self.model, _, self.effort = model.partition('@'); self.effort = self.effort or 'high'; self.system, self.url, self.key, self.session, self.checked, self.full = system, url, key, str(uuid.uuid4()), 0, ''
+    def __init__(self, model, system, url, key): self.model, _, self.effort = model.partition('@'); self.effort = self.effort or 'high'; self.system, self.url, self.key, self.session, self.checked, self.full = system, url, key, str(uuid.uuid4()), 0, ''; self.talk, self.lock = [], threading.Lock()
     def limit(self):
         if 'opencode.ai/inference/go' not in self.url or time.time() - self.checked < 300: return
         self.checked = time.time(); q = urllib.request.Request('https://opencode.ai/inference/go/v1/usage', headers={'Authorization': 'Bearer ' + self.key, 'User-Agent': UA})
@@ -280,11 +280,18 @@ class OpenAI(Decks):
         self.limit()
         if self.full: raise RuntimeError('OpenCode plan nearly used up: ' + self.full)
         if self.model.startswith('gpt-'): return self.responses(self.messages(text)[1], text)
-        body = {'model': self.model, 'messages': self.messages(text)[1], 'max_tokens': 60000,   # thinking counts: DeepSeek needs up to 27,000 for the opening; at 16,000 it was cut off without an answer (match g24)
-             'reasoning_effort': self.level(text), 'response_format': {'type': 'json_object'}}   # high: 22-114 s an answer; without thinking 2 s, but it only repeated the plan (Osama 23 Dec: high effort)
-        q = urllib.request.Request(self.url.rstrip('/') + '/chat/completions', json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key, 'User-Agent': UA, 'x-opencode-session': self.session})
-        d = json.load(urllib.request.urlopen(q, timeout=110 if '"deployment"' in text else 57)); u = d.get('usage', {})   # DeepSeek V4.1 Flash Fast at high effort: 51 s for the opening, 5-19 s in battle; the plain one 215 and 10-111 s (23 Dec 2026)
-        return d['choices'][0]['message']['content'], {'in': u.get('prompt_tokens', 0), 'cached': (u.get('prompt_tokens_details') or {}).get('cached_tokens', 0), 'out': u.get('completion_tokens', 0), 'model': d.get('model')}
+        # One conversation per match (Osama 23 Dec 2026: "deepseek should absolutely have a speed advantage, I think we're doing something wrong here?"). With a new conversation for every order it worked out the rules
+        # and the situation from nothing each time: eight orders in a row took 14.3 s and 7,000 tokens each at low effort; in one conversation that holds its own thinking 3.2 s and 1,700. The old part is
+        # cached and nearly free. After about 500,000 letters the older half goes
+        with self.lock:
+            m = self.messages(text)[1]; head, user = m[:-1], m[-1]; talk = self.talk + [user]
+            body = {'model': self.model, 'messages': head + talk, 'max_tokens': 60000, 'reasoning_effort': self.level(text), 'response_format': {'type': 'json_object'}}
+            q = urllib.request.Request(self.url.rstrip('/') + '/chat/completions', json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key, 'User-Agent': UA, 'x-opencode-session': self.session})
+            d = json.load(urllib.request.urlopen(q, timeout=110 if '"deployment"' in text else 57)); u = d.get('usage', {}); x = d['choices'][0]['message']
+            if not x.get('content'): raise RuntimeError('no answer, ' + str(d['choices'][0].get('finish_reason')))
+            self.talk = talk + [{'role': 'assistant', 'content': x['content'], **({'reasoning_content': x['reasoning_content']} if x.get('reasoning_content') else {})}]
+            if sum(len(y['content']) + len(y.get('reasoning_content', '')) for y in self.talk) > 500000: self.talk = self.talk[len(self.talk) // 4 * 2:]
+        return x['content'], {'in': u.get('prompt_tokens', 0), 'cached': (u.get('prompt_tokens_details') or {}).get('cached_tokens', 0), 'out': u.get('completion_tokens', 0), 'model': d.get('model')}
     # MODEL@low,none: the effort of the opening, then of the battle. DeepSeek V4.1 Flash Fast on the same three battle states (23 Dec 2026): none 0.8-6.5 s and 250 tokens, low 1-14 s and 2,500, high 4-28 s and
     # 7,400; medium and no setting at all behave as high (DeepSeek's own default)
     def level(self, text): first, _, then = self.effort.partition(','); return then if then and '"deployment"' not in text else first
