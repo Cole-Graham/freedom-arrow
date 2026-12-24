@@ -103,7 +103,7 @@ internal sealed class AiGeneral
     // ---- jobs (Virgil's audit, part 11; Osama 24 Dec 2026, watching match g78: "Is there a solution to our llm backtracking on itself so often making it not decesive?"). He was asked for an order for every group every 15 s, about 340
     // chances a match to change his mind, and chose push or hold anew each time. Now an order is a job: a zone, a task (take, hold, fall_back) and a side. It stands until something has happened that needs a decision; he is asked about
     // those groups only. One "override" an answer changes any other job, with a reason ----
-    static string JobOf(string stance) => stance switch { "hold" => "hold", "retreat" => "fall_back", _ => "take" };
+    internal static string JobOf(string stance) => stance switch { "hold" => "hold", "retreat" => "fall_back", _ => "take" };
     readonly Dictionary<int, bool> calls = new(); int asked, released, overrides, habits;
     void Points(float age, List<GeneralBot> bots, List<OpsZone> zones, Func<int, string> name, List<OpsEnemy> es)
     {

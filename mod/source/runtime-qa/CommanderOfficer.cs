@@ -1,0 +1,150 @@
+// The LLM's team: an officer for each battle group, who gives its squads on foot their goals (Osama 24 Dec 2026, 04:21: "muse is so cheap I think it needs to be allowed to have more granular control of units", 04:22: "yes I like that, and
+// muse can get more granular control right?"; Virgil's audit, part 6, and his six points of 07:05). Only in an offline test match whose flag file has "officers".
+// A goal is a job: a named place (B7 a building, T2 a piece of forest) and a task (push, hold, anchor, fall_back). It stands for 60 s at least and until something happens to the squad (Open below); the officer is asked at most every 25 s,
+// when a squad of his group is at such a point or has no goal, and answers for those squads only. No answer for 45 s: the squad goes on as without him.
+// It gives no orders: a goal goes in through SetIntent, and AiSquad.Decide follows it at rank R6 (R5 for an anchor). Taking fire, an enemy in range and standing in the open (R1 to R4, R7) stay the code's. While a goal stands no planner
+// changes it, but for getting into a vehicle, healing and falling back.
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+using System.Threading.Tasks;
+using UnityEngine;
+using Il2CppBrokenArrow.MissionEditor.Data.ObjectiveZone;
+using Il2CppBrokenArrow.Shared.Ecs.MissionEditor;
+using Role = FreedomArrow.AiRole;
+namespace FreedomArrow;
+
+internal static partial class Commander
+{
+    sealed class OfficerPlace { public string Name; public Vector3 At; public bool House; public int Room; public float High; public long Id; }
+    sealed class OfficerGoal { public OfficerPlace Place; public string Task; public int Zone, Bot; public float Since, ArrivedAt = -1f, StuckAt = -1f, AskedAt = -1f, StaySince = -1f; public string Why = ""; }
+    sealed class OfficerDesk
+    {
+        public readonly Dictionary<long, OfficerPlace> Known = new(); public int Buildings, Forests; public List<OfficerPlace> List = new(); public float AskedAt = -999f; public Task<string> Call; public float CallAt; public readonly HashSet<int> Asked = new();
+        public readonly Dictionary<int, (string why, float at)> Open = new(); public readonly List<string> News = new(); public string Plan = "";
+        // a place keeps its name for the whole match: he can only keep a plan when B7 stays B7
+        public OfficerPlace Of(Vector3 at, bool house, int room, float high) { long id = Cell(at) * 2 + (house ? 1 : 0); if (!Known.TryGetValue(id, out var p)) Known[id] = p = new() { Name = house ? "B" + ++Buildings : "T" + ++Forests, At = at, House = house, Id = Cell(at) }; p.Room = room; p.High = high; return p; }
+    }
+    static bool officers; static int officerFails, officerLogs; static readonly Dictionary<string, OfficerDesk> desks = new(); static readonly Dictionary<int, OfficerGoal> goals = new(); static readonly Dictionary<int, List<Vector3>> forests = new(); static Func<string, string, Task<string>> askAi;
+    static void OfficersReset(string flag) { officers = offlineTest && (flag ?? "").Contains(", officers"); officerFails = officerLogs = 0; desks.Clear(); goals.Clear(); forests.Clear(); if (officers) Log("officers on: each group has one, he gives its squads their goals"); }
+    const float GoalStands = 60f, OfficerEvery = 25f, OfficerSilent = 45f;
+
+    // a planner wants something else of a squad that has a goal. true: the goal stands. Falling back, healing and boarding end it
+    static bool GoalStandsAgainst(Bot b, int u, SquadPurpose want, string by)
+    {
+        if (!officers || by == "Officer" || !goals.TryGetValue(u, out _)) return false; if (want is SquadPurpose.FallBack or SquadPurpose.Heal or SquadPurpose.Board) { EndGoal(b, u, want.ToString().ToLowerInvariant()); return false; }
+        S(b, "planner_held_off"); return true;
+    }
+    static void EndGoal(Bot b, int u, string why)
+    {
+        if (!goals.Remove(u)) return; S(b, "goal_ended_" + why); foreach (var d in desks.Values) d.Open.Remove(u); if (intents.TryGetValue(u, out var i) && i.By == "Officer") intents.Remove(u);
+    }
+    static int MenIn(Bot b, long id, int but)
+    {
+        int n = 0; foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var k in o.Infantry) if (k != but && minds.TryGetValue(k, out var m) && (garrisoned.Contains(k) ? m.Was : m.To.House && m.State is SquadState.RunsToCover or SquadState.LeavesFarSide or SquadState.Moves ? m.To.Id : 0) == id) n += Math.Max(1, AiFacts.SquadSize(unitIdOf.GetValueOrDefault(k)));
+        return n;
+    }
+    static bool Stands(House h) { try { return h.E.IsAlive; } catch { return false; } }
+    static bool PlaceLeft(OfficerPlace p) => !p.House || houseAt.TryGetValue(HouseCell(p.At.x, p.At.z), out var h) && Stands(h);
+
+    // once a second for each bot of the LLM's team, before its squads decide
+    static void Officers(Bot b, float now)
+    {
+        if (!officers || officerFails > 20 || askAi == null || b.BattleAt < 0f || zones == null) return;
+        try
+        {
+            foreach (var u in goals.Where(g => g.Value.Bot == b.Uid && (!b.Units.ContainsKey(g.Key) || !b.Infantry.Contains(g.Key))).Select(g => g.Key).ToList()) EndGoal(b, u, "lost");
+            foreach (var g in b.Army.Groups().ToList()) if (zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone) is { } zone) Officer(b, g, zone, now);
+        }
+        catch (Exception e) { officerFails++; Err("officer", e); }
+    }
+    static void Officer(Bot b, BattleGroup g, ObjectiveZoneScript zone, float now)
+    {
+        if (!desks.TryGetValue(g.Id, out var d)) desks[g.Id] = d = new(); var goal = zone.transform.position; bool ours = zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid; float age = now - b.BattleAt;
+        var mine = b.Infantry.Where(u => b.Army.Of(u) == g.Part && b.Units.TryGetValue(u, out var r) && r is Role.Inf or Role.AT or Role.Recon && !b.Scouts.ContainsKey(u) && !g.Post.ContainsKey(u) && !(b.Raid?.Men.Contains(u) == true) && minds.ContainsKey(u)).ToList();
+        bool Away(int u) => Aboard(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || onWay.TryGetValue(u, out var w) && w.ride && now < w.until;
+        foreach (var u in mine) if (goals.ContainsKey(u) && Away(u)) EndGoal(b, u, "board_or_heal");
+        foreach (var u in b.Infantry) if (goals.TryGetValue(u, out var o) && b.Army.Of(u) == g.Part && o.Zone != g.Zone) { d.News.Add($"squad {u}: the group goes to another zone, its goal {o.Task} {o.Place.Name} is over"); EndGoal(b, u, "group_zone"); }
+        // like PushUp: while the group gathers or falls back its squads stay with it
+        bool may = (ours || g.Wave.Count > 0) && !(g.Command != null && age < g.Command.Until && g.Command.Stance is "gather" or "retreat");
+        var near = mine.Where(u => !Away(u) && PosOf(u) is var p && p != Vector3.zero && Flat(p, goal) < 1000f).ToList(); foreach (var u in d.Open.Keys.Where(u => !near.Contains(u)).ToList()) d.Open.Remove(u);
+        foreach (var u in near)
+        {
+            if (!goals.TryGetValue(u, out var o)) { if (may) { if (d.Open.TryAdd(u, ("no goal", now))) S(b, "goal_open_none"); } else d.Open.Remove(u); continue; }
+            if (d.Open.TryGetValue(u, out var open)) { if (now - open.at > OfficerSilent && d.Call == null) { S(b, "officer_silent"); EndGoal(b, u, "silent"); } continue; }
+            var p = PosOf(u); var m = minds[u]; MenOf(u); string why = "", key = ""; bool there = o.Place.House ? garrisoned.Contains(u) && Flat(p, o.Place.At) < 45f : Flat(p, o.Place.At) < 60f;
+            if (!there) o.ArrivedAt = -1f; else if (o.ArrivedAt < 0f) o.ArrivedAt = now; if (there || m.Why is not ("too open ahead" or "no way on")) o.StuckAt = -1f; else if (o.StuckAt < 0f) o.StuckAt = now;
+            if (!PlaceLeft(o.Place)) (why, key) = ($"{o.Place.Name} is destroyed", "place_gone");
+            else if (!there && o.Place.House && o.Place.Room - MenIn(b, o.Place.Id, u) < menNow) (why, key) = ($"{o.Place.Name} is full", "place_full");
+            else if (now - o.Since < GoalStands) continue;
+            else if (m.DrivenAt > o.Since && m.DrivenAt > o.AskedAt) (why, key) = ($"fire drove it from its way or place {now - m.DrivenAt:0} s ago", "driven");
+            else if (o.StuckAt >= 0f && now - o.StuckAt >= 30f) (why, key) = ($"it cannot get to {o.Place.Name}: {(m.Why == "no way on" ? "no way from cover to cover" : "the way is too open")}", "stuck");
+            else if (o.Task != "fall_back" && o.AskedAt < 0f && (b.Hp.GetValueOrDefault(u, 1f) < 0.85f || armed.TryGetValue(u, out var am) && !am.ok)) (why, key) = ("it is hurt or short of ammunition", "unfit");
+            else if (there && now - o.ArrivedAt >= 20f && now - Math.Max(o.StaySince, o.ArrivedAt) >= (o.StaySince < 0f ? 20f : 120f)) (why, key) = ($"it is in {o.Place.Name}, {(m.State == SquadState.Fights ? "fights from it" : "no contact there")}", "arrived");
+            if (why == "") continue; o.AskedAt = now; d.Open[u] = (why, now); S(b, "goal_open_" + key);
+        }
+        if (d.Call != null) { if (d.Call.IsCompleted) Answer(b, g, d, goal, now); return; }
+        if (d.Open.Count == 0 || now - d.AskedAt < OfficerEvery) return;
+        d.AskedAt = d.CallAt = now; d.Asked.Clear(); foreach (var u in d.Open.Keys) d.Asked.Add(u); string state = OfficerState(b, g, d, zone, goal, ours, near, now); d.News.Clear(); S(b, "officer_calls"); S(b, "officer_squads_asked", d.Asked.Count);
+        try { d.Call = askAi("officer2", state); } catch (Exception e) { d.Call = Task.FromException<string>(e); }
+    }
+
+    // up to 12 buildings and 4 pieces of forest: where his squads are or go, the middle of the zone, its side towards the enemy, high ones with a view, and what is near the squads he is asked about
+    static void Places(Bot b, OfficerDesk d, int zone, Vector3 goal, Vector3 face, List<int> near, float now)
+    {
+        var foes = Known2(b).Where(e => now - e.T < 40f && e.Type is not (8 or 16)).Select(e => e.At).ToList(); var list = new List<OfficerPlace>(); var high = new Dictionary<long, float>();
+        foreach (var (at, h) in Talls(zone, goal)) if (houseAt.TryGetValue(HouseCell(at.x, at.z), out var t)) high[Cell(t.At)] = Math.Max(h, high.GetValueOrDefault(Cell(t.At)));
+        bool Good(Vector3 at, float apart) => !list.Any(q => Flat(q.At, at) < apart) && !foes.Any(f => Flat(f, at) < 40f);
+        void Add(House h, float apart) { if (h != null && Stands(h) && Good(h.At, apart)) list.Add(d.Of(h.At, true, h.Room, high.GetValueOrDefault(Cell(h.At)))); }
+        foreach (var u in near) { if (goals.TryGetValue(u, out var o) && PlaceLeft(o.Place) && !list.Contains(o.Place)) list.Add(o.Place); if (garrisoned.Contains(u) && houseAt.TryGetValue(HouseCell(PosOf(u).x, PosOf(u).z), out var h) && !list.Any(q => q.Id == Cell(h.At))) list.Add(d.Of(h.At, true, h.Room, high.GetValueOrDefault(Cell(h.At)))); }
+        var way = face - goal; way.y = 0f; way = way.normalized; var around = houseList.Where(h => Flat(h.At, goal) < 550f).ToList(); int Cap(int n) => Math.Min(12, list.Count + n); void Take(IEnumerable<House> l, int n) { int cap = Cap(n); foreach (var h in l) { if (list.Count >= cap) return; Add(h, 60f); } }
+        Take(around.OrderBy(h => Flat(h.At, goal)).Take(12), 3); Take(around.OrderBy(h => Flat(h.At, goal + way * 250f)).Take(20), 3); Take(around.Where(h => high.ContainsKey(Cell(h.At))).OrderByDescending(h => View(h.At, face, 900f) * Math.Min(1f, high[Cell(h.At)] / 15f)).Take(12), 3);
+        foreach (var u in d.Asked.Where(near.Contains).OrderBy(u => u).Take(4)) { var p = PosOf(u); Take(houseList.Where(h => Flat(h.At, p) < 300f).OrderBy(h => Flat(h.At, p + way * 100f)).Take(8), 1); }
+        if (!forests.TryGetValue(zone, out var trees)) { forests[zone] = trees = new(); for (int k = 0; k < 9; k++) { var at = k == 0 ? goal : goal + new Vector3(Mathf.Cos(k * Mathf.PI / 4f), 0f, Mathf.Sin(k * Mathf.PI / 4f)) * 280f; if (FindCover(at, 100f, new HashSet<long>(), out var s, out string kind, forestFirst: true) && kind == "forest" && Trees(s) && !trees.Any(q => Flat(q, s) < 80f)) trees.Add(s); } }
+        foreach (var s in trees.Where(s => Good(s, 60f)).OrderBy(s => Flat(s, goal + way * 150f)).Take(Math.Max(0, 4 - list.Count(q => !q.House)))) list.Add(d.Of(s, false, 0, 0f));
+        d.List = list;
+    }
+    static string OfficerState(Bot b, BattleGroup g, OfficerDesk d, ObjectiveZoneScript zone, Vector3 goal, bool ours, List<int> near, float now)
+    {
+        var face = Facing(b, goal, now); Places(b, d, g.Zone, goal, face, near, now); int[] Pos(Vector3 v) => new[] { Mathf.RoundToInt((v.x - goal.x) / 10f) * 10, Mathf.RoundToInt((v.z - goal.z) / 10f) * 10 };
+        var foes = Known2(b).Where(e => now - e.T < 75f && e.Type is not (8 or 16) && (Flat(e.At, goal) < 900f || near.Any(u => Flat(PosOf(u), e.At) < 700f))).OrderBy(e => Flat(e.At, goal)).Take(14).ToList();
+        object Squad(int u)
+        {
+            var p = PosOf(u); goals.TryGetValue(u, out var o); d.Open.TryGetValue(u, out var open); var (soft, at) = Reaches(u); bool missile = MissileTeam(u), asked = d.Asked.Contains(u); lastOrder.TryGetValue(u, out var last); var m = minds[u];
+            return new { squad = u, kind = missile ? "anti-tank team" : b.Units[u] == Role.Recon ? "scouts" : "riflemen", men = Math.Max(1, AiFacts.SquadSize(unitIdOf.GetValueOrDefault(u))), health = (int)(100f * b.Hp.GetValueOrDefault(u, 1f)), range = (int)soft, range_vehicles = (int)at, pos = Pos(p),
+                @in = d.List.Where(q => q.House ? garrisoned.Contains(u) && Flat(q.At, p) < 45f : Flat(q.At, p) < 60f).Select(q => q.Name).FirstOrDefault() ?? (garrisoned.Contains(u) ? "a building" : Trees(p) ? "trees" : "the open"), goal = o == null ? null : $"{o.Task} {o.Place.Name}", decide = asked ? open.why : null,
+                rule = last.by is "R1" or "R2" or "R3" or "R4" or "R7" && now - last.at < 90f ? $"{last.by} {now - last.at:0} s ago: {m.Why}" : null, near = asked ? d.List.Select(q => (q, far: Flat(q.At, p))).Where(x => x.far < 700f).OrderBy(x => x.far).Take(7).Select(x => $"{x.q.Name} {x.far:0}").ToArray() : null };
+        }
+        return JsonSerializer.Serialize(new
+        {
+            t = (int)(now - b.BattleAt), group = g.Id, job = g.Command == null || now - b.BattleAt >= g.Command.Until ? "own decision" : $"{AiGeneral.JobOf(g.Command.Stance)} {ZoneName(g.Command.Zone)}", wave = g.State, plan = d.Plan == "" ? null : d.Plan, news = d.News.Count == 0 ? null : d.News.TakeLast(8).ToArray(),
+            zone = new { name = zone.Data.HUDText, owner = ours ? "ours" : zone.CapturedBy == null ? "nobody" : "enemy", enemy_inside = EnemyIn(b, zone), enemy_is_towards = Pos(goal + (face - goal).normalized * 300f) },
+            places = d.List.Select(q => new { name = q.Name, kind = q.House ? "building" : "forest", pos = Pos(q.At), room_left = q.House ? (int?)Math.Max(0, q.Room - MenIn(b, q.Id, 0)) : null, height = q.High >= 8f ? (int?)(int)q.High : null, view = q.High >= 8f ? (int?)(int)(100f * View(q.At, face, 900f)) : null, nearest_enemy = foes.Count == 0 ? null : (int?)(int)foes.Min(e => Flat(e.At, q.At)) }),
+            squads = near.OrderBy(u => u).Take(14).Select(Squad), vehicles = b.Units.Where(k => k.Value is Role.Armor or Role.Ifv && b.Army.Of(k.Key) == g.Part && !Aboard(k.Key)).Select(k => (k.Value, p: PosOf(k.Key))).Where(k => k.p != Vector3.zero && Flat(k.p, goal) < 1000f).Take(8).Select(k => new { kind = k.Value == Role.Armor ? "tank" : "IFV", pos = Pos(k.p) }),
+            enemies = foes.Select(e => new { kind = KindName(e), points = e.Cost, pos = Pos(e.At), seen_seconds_ago = (int)(now - e.T) }),
+        }, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
+    }
+    static void Answer(Bot b, BattleGroup g, OfficerDesk d, Vector3 goal, float now)
+    {
+        var call = d.Call; d.Call = null; if (!call.IsCompletedSuccessfully) { S(b, "officer_failed"); if (Few(officerLogs++, 100)) Log($"officer {g.Id}: no answer after {now - d.CallAt:0.0} s: {call.Exception?.GetBaseException().Message}"); return; }
+        S(b, "officer_answers"); S(b, "officer_ms", (int)(1000f * (now - d.CallAt))); var said = new List<string>();
+        try
+        {
+            using var j = JsonDocument.Parse(call.Result); var r = j.RootElement; string T(JsonElement o, string k) => o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString().Trim() : ""; if (T(r, "plan") is { Length: > 0 } plan) d.Plan = plan.Length > 160 ? plan[..160] : plan;
+            if (r.TryGetProperty("goals", out var l) && l.ValueKind == JsonValueKind.Array) foreach (var o in l.EnumerateArray())
+            {
+                if (o.ValueKind != JsonValueKind.Object || !o.TryGetProperty("squad", out var id) || !(id.ValueKind == JsonValueKind.Number && id.TryGetInt32(out int u) || id.ValueKind == JsonValueKind.String && int.TryParse(id.GetString(), out u))) { S(b, "officer_bad"); continue; }
+                string task = T(o, "task"), name = T(o, "place").ToUpperInvariant(), no = null; var place = d.List.FirstOrDefault(q => q.Name == name);
+                if (!d.Asked.Contains(u)) { S(b, "officer_not_asked"); continue; } if (!d.Open.TryGetValue(u, out var open) || !b.Units.ContainsKey(u) || Aboard(u) || b.Retreating.ContainsKey(u) || b.Army.Of(u) != g.Part) continue; var p = PosOf(u); MenOf(u); goals.TryGetValue(u, out var was);
+                if (task is not ("push" or "hold" or "anchor" or "fall_back")) no = $"there is no task {task}"; else if (place == null) no = $"there is no place {name}"; else if (task == "push" && MissileTeam(u)) no = "an anti-tank team gets a post (anchor), it never pushes"; else if (!PlaceLeft(place)) no = $"{name} is destroyed";
+                else if (place.House && was?.Place != place && place.Room - MenIn(b, place.Id, u) < menNow) no = $"{name} has no room for {menNow} men"; else if (Flat(p, place.At) > 900f) no = $"{name} is {Flat(p, place.At):0} away, too far for one goal";
+                if (no != null) { S(b, "officer_refused"); d.News.Add($"squad {u} to {name}: {no}"); said.Add($"squad {u}: {no}"); continue; }
+                d.Open.Remove(u); bool same = was != null && was.Place == place && was.Task == task; var next = same ? was : goals[u] = new OfficerGoal { Place = place, Task = task, Zone = g.Zone, Bot = b.Uid, Since = now }; if (same) { was.StaySince = now; was.StuckAt = -1f; if (was.ArrivedAt < 0f) was.Since = now; } S(b, same ? "officer_same" : "officer_goals"); S(b, "goal_" + task);
+                SetIntent(b, u, new Vector3(place.At.x, p.y, place.At.z), task switch { "push" => SquadPurpose.Advance, "anchor" => SquadPurpose.Anchor, "fall_back" => SquadPurpose.FallBack, _ => SquadPurpose.Hold }, place.House, "Officer"); if (intents.TryGetValue(u, out var set)) set.By = "Officer"; said.Add($"squad {u} {(same ? "stays: " : "")}{task} {name} {Flat(p, place.At):0} away [{open.why}]");
+            }
+        }
+        catch (Exception e) { S(b, "officer_bad"); said.Add("not understood: " + e.Message); }
+        if (Few(officerLogs++, 100)) Log($"officer {g.Id} t={now - b.BattleAt:0} ({now - d.CallAt:0.0} s, {d.Asked.Count} asked): {d.Plan} | {(said.Count == 0 ? "nothing" : string.Join("; ", said))}");
+    }
+}

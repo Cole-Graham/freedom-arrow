@@ -163,6 +163,27 @@ SYSTEM['general2free'] = freed(GAME2) + ANSWER + """
 override, when you need it: {"group": "9A", "zone": "Echo", "task": "take", "because": "at most 12 words"}. In the deployment phase no group has a job: give one to A of every bot and to every group you want to make.
 "lessons_that_apply_now" in the state names the skills that fit this moment and where: use them for the groups in "decide" and for what you buy. side is optional. Use only zone names, bots and unit names from the state."""
 
+# the officer of one battle group (CommanderOfficer.cs; Osama 24 Dec 2026: "muse can get more granular control right?"): goals for the squads on foot he is asked about. One question stands alone: the state holds the plan and the goals
+SYSTEM['officer2'] = """You are the officer of ONE battle group in Broken Arrow, a real-time tactics game. The general gave the group its job, a zone. You give its squads on foot their goals: a place and a task. The tanks and IFVs are led by the staff.
+
+THE STATE. Positions "pos" are [x, z] in metres from the middle of the zone; "enemy_is_towards" is a point in the direction of the enemy. places: the only places you may name; a name means the same place for the whole battle. room_left = men that
+still fit in. height and view (percent of the ground towards the enemy that is seen from it) are there for tall buildings. nearest_enemy = metres to the nearest known enemy. squads: health in percent, range against squads and against vehicles, "in"
+= where it is, goal = what you told it before, "decide" = why you are asked about it now, "near" = places near it with the distance, "rule" = what the code made it do a moment ago. enemies: only what was spotted in the last 75 seconds.
+
+WHAT THE CODE DOES BY ITSELF, every second, and you cannot change: a squad that takes fire outside runs into the nearest building; a squad in a building with an enemy in its range stays and fights; a squad in the open looks for cover; hurt squads
+go back to heal. On its way to your place a squad goes from building to building, slowly.
+
+YOUR ANSWER. One goal for each squad that has "decide", none for the others: they are at work. A goal stands for at least a minute and until something happens to the squad, so choose a place where it will still be right in two minutes.
+Tasks: push = go forward to this place, the next building towards the enemy or into the zone, and fight from it; for riflemen and scouts in good health. hold = stay in this place. anchor = a post for a long time with a wide view, for
+anti-tank teams: a tall building that sees much, not in front of the riflemen; an anti-tank team never gets push. fall_back = leave a place that cannot be held.
+- The zone is not ours: riflemen push into the buildings in it and on the side of the enemy, side by side, each squad its own building, not all in one. The zone is ours: push to the buildings 100 to 300 metres beyond its middle towards the enemy
+  and hold there; nobody sits in the back.
+- One step at a time: a place within about 300 metres of the squad that is nearer to the enemy than it is now, not one behind the enemy.
+- A squad that fights well from its building stays: the same place again. A squad that cannot get to its place gets another one that it can reach through cover. A squad that was driven out of a place does not go straight back to it.
+- Buildings before forest; a squad needs room_left for all its men.
+Answer with one JSON object and nothing else:
+{"plan": "at most 15 words", "goals": [{"squad": 231, "place": "B7", "task": "push"}]}"""
+
 # What the general has been taught (Osama 23 Dec 2026: "maybe it should be learning things as skills as we teach it to play and as it learns?"): one short text file per lesson in skills/, all of
 # them follow the rules above. They are read at the start of each match, so a new lesson needs no new build. lessons.py writes drafts after a match; a draft counts only once it is moved here.
 # Every skill has a trigger (Osama 24 Dec 2026: "so every skill now must have a trigger from now on right"): 39 situations asked again gave the order the skill wants 20 times with the reminder that fits, 7 times with the text alone and
@@ -385,6 +406,7 @@ UA = 'freedom-arrow-ai-general/1.0'
 class OpenAI(Decks):
     """OpenAI-style chat API, no memory: the state holds the plan. OpenCode Go (Osama 23 Dec 2026: "just use the subscription"): it wants a client's own name and one
     session id per conversation, here one per battle. The plan is shared with other work, so nothing is asked any more once a limit of it is 85 % used."""
+    alone = False   # True: every question stands alone (the officers)
     def __init__(self, model, system, url, key): self.model, _, self.effort = model.partition('@'); self.effort = self.effort or 'high'; self.system, self.url, self.key, self.session, self.checked, self.full = system, url, key, str(uuid.uuid4()), 0, ''; self.talk, self.lock = [], threading.Lock()
     def limit(self):
         if 'opencode.ai/inference/go' not in self.url or time.time() - self.checked < 300: return
@@ -398,7 +420,7 @@ class OpenAI(Decks):
         # and the situation from nothing each time: eight orders in a row took 14.3 s and 7,000 tokens each at low effort; in one conversation that holds its own thinking 3.2 s and 1,700. The old part is
         # cached and nearly free. After about 500,000 letters the older half goes
         with self.lock:
-            m = self.messages(text)[1]; head, user = m[:-1], m[-1]; talk = self.talk + [user]
+            m = self.messages(text)[1]; head, user = m[:-1], m[-1]; talk = ([] if self.alone else self.talk) + [user]
             body = {'model': self.model, 'messages': head + talk, 'max_tokens': 60000, 'reasoning_effort': self.level(text), 'response_format': {'type': 'json_object'}}
             q = urllib.request.Request(self.url.rstrip('/') + '/chat/completions', json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key, 'User-Agent': UA, 'x-opencode-session': self.session})
             d = json.load(urllib.request.urlopen(q, timeout=110 if '"deployment"' in text else 57)); u = d.get('usage', {}); x = d['choices'][0]['message']
@@ -450,7 +472,7 @@ def make(spec, level, a):
     if kind == 'codex': return Codex(model, system(level))
     if kind == 'gpt': return Gpt(model, system(level), open(os.path.expanduser(a.gpt_key)).read().strip())
     if kind == 'openai':
-        m = OpenAI(model, system(level), a.url, open(os.path.expanduser(a.key_file)).read().strip()); return PerGroup(m) if level == 'officer' else m
+        m = OpenAI(model, system(level), a.url, open(os.path.expanduser(a.key_file)).read().strip()); m.alone = level == 'officer2'; return PerGroup(m) if level == 'officer' else m
     raise SystemExit('unknown model ' + spec)
 
 def main():
@@ -458,10 +480,11 @@ def main():
     p.add_argument('--url', default='https://opencode.ai/inference/go/openai/v1'); p.add_argument('--key-file', default='~/.config/ba-codex/opencode.key'); p.add_argument('--log', default='/tmp/ai-general.jsonl');
     p.add_argument('--gpt-key', default='~/.config/ba-codex/openai.key'); p.add_argument('--public', action='store_true', help='questions come from any host: Gate'); p.add_argument('--day-usd', type=float, default=150.0, help='emergency stop for abuse, not a budget'); a = p.parse_args()
     live, lock = {}, threading.Lock(); gate = Gate(os.path.join(os.path.dirname(os.path.abspath(a.log)), 'STOP'), a.day_usd) if a.public else None
-    def model(match, level):
+    def model(match, level, group=''):
         with lock:
-            if (match, level) not in live: live[match, level] = make(getattr(a, level.split('2')[0]), level, a)
-            return live[match, level]
+            k = match, level + group   # each group has an officer of its own, so they answer side by side
+            if k not in live: live[k] = make(a.general if level == 'officer2' else getattr(a, level.split('2')[0]), level, a)
+            return live[k]
     class H(BaseHTTPRequestHandler):
         def log_message(self, *x): pass
         def do_POST(self):
@@ -477,7 +500,7 @@ def main():
                         with lock:
                             for k in [k for k in live if k[0] not in gate.seen]: live.pop(k).close()
                     st = json.loads(text); level = ('general2free' if st.get('free') else 'general2') if path == 'general' and st.get('v') == 2 else path
-                    raw, use = model(match, level).ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
+                    raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))
                     rec.update(state=st, answer=json.loads(out), reminders=list(getattr(model(match, level), 'now', ())) if st.get('v') == 2 else [], **use)

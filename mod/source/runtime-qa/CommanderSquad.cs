@@ -17,7 +17,7 @@ internal static partial class Commander
     // what a planner wants. The same again changes nothing; a squad on a leg finishes it first (Decide)
     static void SetIntent(Bot b, int u, Vector3 goal, SquadPurpose want, bool house, string by, bool hurry = false)
     {
-        if (!intents.TryGetValue(u, out var i)) intents[u] = i = new(); float now = Time.unscaledTime; if (i.Purpose == want && i.House == house && AiSquad.D(i.X, i.Z, goal.x, goal.z) < 40f) { i.At = now; return; }
+        if (GoalStandsAgainst(b, u, want, by)) return; if (!intents.TryGetValue(u, out var i)) intents[u] = i = new(); float now = Time.unscaledTime; if (i.Purpose == want && i.House == house && AiSquad.D(i.X, i.Z, goal.x, goal.z) < 40f) { i.At = now; return; }
         S(b, "intent_changes"); if (now - i.WasAt < 30f && i.Was == want && AiSquad.D(i.WasX, i.WasZ, goal.x, goal.z) < 40f) { S(b, "intent_flips"); if (Few(squadLogs++, 1500)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} intent back to {want} by {by}, {i.Purpose} by {i.By} in between"); } i.WasX = i.X; i.WasZ = i.Z; i.Was = i.Purpose; i.WasAt = now;
         i.X = goal.x; i.Z = goal.z; i.Purpose = want; i.House = house; i.Hurry = hurry; i.By = by; i.At = now; S(b, "intent_" + want.ToString().ToLowerInvariant());
     }
@@ -31,12 +31,12 @@ internal static partial class Commander
     static bool OnFoot(Bot b, int u) => b.Army.G[0].Plus && b.Infantry.Contains(u) && !Aboard(u);
     static void Squads(EcsEventBus bus, Bot b, float now)
     {
-        if (stateBroken || coverBroken) return; var seen = Known2(b).Select(e => new SquadSeen { X = e.At.x, Z = e.At.z, Age = now - e.T, Foot = e.Type == 2, Air = e.Type is 8 or 16 }).ToList(); var ground = new GameGround { B = b, Now = now };
+        if (stateBroken || coverBroken) return; Officers(b, now); var seen = Known2(b).Select(e => new SquadSeen { X = e.At.x, Z = e.At.z, Age = now - e.T, Foot = e.Type == 2, Air = e.Type is 8 or 16 }).ToList(); var ground = new GameGround { B = b, Now = now };
         foreach (var u in b.Infantry.ToList())
         {
             if (!b.Units.ContainsKey(u)) { minds.Remove(u); intents.Remove(u); continue; } var p = PosOf(u); if (p == Vector3.zero) continue; if (!minds.TryGetValue(u, out var m)) minds[u] = m = new(); var f = FactsOf(bus, b, u, p, m, seen, now); ground.U = u; ground.Y = p.y; MenOf(u);
             if (f.Place == SquadPlace.Building && r1At.Remove(u, out float since)) { S(b, "under_fire_inside"); S(b, now - since <= 15f ? "under_fire_inside_15s" : "under_fire_inside_late"); }
-            var act = AiSquad.Decide(m, f, ground, now); S(b, "squad_seconds"); if (act.Why is "too open ahead") S(b, "waits_too_open"); if (act.Rule == 2 && f.Intent?.Purpose is SquadPurpose.FallBack or SquadPurpose.Muster) S(b, "intent_held_by_contact"); if (act.Send) Send(bus, b, u, p, act, now);
+            var act = AiSquad.Decide(m, f, ground, now); S(b, "squad_seconds"); if (act.Why is "too open ahead") S(b, "waits_too_open"); if (act.Rule == 2 && f.Intent?.Purpose is SquadPurpose.FallBack or SquadPurpose.Muster) S(b, "intent_held_by_contact"); if (act.Send && act.Rule is 1 or 3 or 4 or 7 && goals.ContainsKey(u)) S(b, "goal_overridden_r" + act.Rule); if (act.Send) Send(bus, b, u, p, act, now);
         }
     }
     static SquadFacts FactsOf(EcsEventBus bus, Bot b, int u, Vector3 p, SquadMind m, List<SquadSeen> seen, float now)

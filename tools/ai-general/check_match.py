@@ -224,6 +224,14 @@ if sec:
     say('squads in the open with an enemy in range', 100 * stats['rule_exposed_seconds'] / sec, lambda v: v <= 5, f'5 % of the time or less; 30 s and longer {stats["rule_broken"]} times', ' %')
     say('squads that wait since the way is too open', 100 * stats['waits_too_open'] / sec, lambda v: v <= 3, '3 % of the time or less', ' %')
 
+# the officers (CommanderOfficer.cs)
+if stats['officer_calls']:
+    legs = sum(v for k, v in stats.items() if k.startswith('leg_')); pick = lambda p: ', '.join(f'{k[len(p):]} {v}' for k, v in sorted(stats.items(), key=lambda x: -x[1]) if k.startswith(p)) or 'none'
+    tasks = ', '.join('%s %d' % (k, stats['goal_' + k]) for k in ('push', 'hold', 'anchor', 'fall_back'))
+    print(f"officers: {stats['officer_calls']} calls for {stats['officer_squads_asked']} squads, {stats['officer_answers']} answers, {stats['officer_ms'] / max(1, stats['officer_answers']) / 1000:.1f} s each, {stats['officer_failed']} failed, {stats['officer_silent']} goals given up after 45 s without an answer")
+    print(f"goals: {stats['officer_goals']} new, {stats['officer_same']} the same again ({tasks}); refused {stats['officer_refused']}, for squads he was not asked about {stats['officer_not_asked']}, not understood {stats['officer_bad']}")
+    print(f"legs of squads that come from an officer's goal: {100 * stats['leg_Officer'] / max(1, legs):.0f} % of {legs}; planner wishes held off {stats['planner_held_off']}")
+    print(f"asked because: {pick('goal_open_')} | goals ended by: {pick('goal_ended_')} | overridden for a while by rank: {pick('goal_overridden_')}")
 # which code ran, and the general's orders and money (AiGeneral.Count)
 b = re.search(r'FA_BUILD (commit=\S+ dirty=\d)', log); print('code: ' + (b[1] if b else 'no FA_BUILD line (built before 24 Dec 05:10)'))
 n = re.findall(r'FA_GENERAL numbers t=(\d+) free=(\d): ([^\r\n]*)', log)
