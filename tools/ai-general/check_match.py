@@ -40,6 +40,9 @@ def at(minute, team, pick):
                 if pick(x): seen[x[0]] = x
     return list(seen.values())
 
+rows_at = collections.defaultdict(list)
+for r in rows:
+    if r['side'] != side: rows_at[r['t'] // 6].append(r)
 squad = lambda x: foot(x) and x[3] in ('Inf', 'AT')
 for minute, least in ((2, 18), (5, 24)):
     if end >= minute * 60: say(f'squads at {minute} min, all bots', len(at(minute, True, squad)), lambda v, least=least: v >= least, f'{least} or more, the other side has {len(at(minute, False, squad))}')
@@ -56,13 +59,33 @@ for r in rows:
         if was and math.dist(was, x[4:6]) < 8: still += 1; open_ += x[8] not in (9, 2, 3)
 say('standing squads out of cover', 100 * open_ / still if still else None, lambda v: v <= 10, '10 % or less', ' %')
 
+kinds = {}
+for r in rows:
+    if r['side'] == side:
+        for x in r['units']:
+            if squad(x) or foot(x) and x[3] == 'Recon': kinds[x[0]] = x[2]
+if len(kinds) >= 12: say('share of the most common squad', 100 * collections.Counter(kinds.values()).most_common(1)[0][1] / len(kinds), lambda v: v <= 25, f'25 % or less, {len(set(kinds.values()))} kinds', ' %')
+if stats: say('order pings on the map', stats['order_ping'], lambda v: v >= 4, '4 or more')
+
+# squads on foot that stood for a minute with no enemy within 450 (missile teams on their post do not count)
+idle = foot_time = 0
+where = {}
+for r in rows:
+    if r['side'] != side: continue
+    foes = [x[4:6] for q in rows_at.get(r['t'] // 6, []) for x in q['units'] if x[3] not in ('Air', 'Heli')]
+    for x in r['units']:
+        if not squad(x) or x[8] == -1: where.pop(x[0], None); continue
+        if x[0] not in where or math.dist(where[x[0]][0], x[4:6]) > 40: where[x[0]] = (x[4:6], r['t'])
+        foot_time += 1; idle += r['t'] - where[x[0]][1] >= 60 and x[7] != 'Watch' and all(math.dist(f, x[4:6]) > 450 for f in foes)
+say('squads idle in the back', 100 * idle / foot_time if foot_time else None, lambda v: v <= 15, '15 % of the time or less', ' %')
+
 # rides behind the building of a team that was given one
 pairs = {(int(s), int(c)) for s, c in re.findall(r'squad (\d+) takes a \d+ m building .*?supply vehicle (\d+)', log)} | {(int(s), int(c)) for c, s in re.findall(r'ride (\d+) goes behind the building of squad (\d+)', log)}
 for r in rows:
     if r['side'] != side: continue
     d = {x[0]: x for x in r['units']}
     for s, c in pairs:
-        if s in d and c in d and d[s][8] == 9 and d[c][6] != 'repair': inside += 1; near += math.dist(d[s][4:6], d[c][4:6]) < 80
+        if s in d and c in d and d[s][8] == 9 and d[c][6] != 'repair' and d[c][7] == 'WatchSupply': inside += 1; near += math.dist(d[s][4:6], d[c][4:6]) < 80
 say('rides behind their squad\'s building', 100 * near / inside if inside else None, lambda v: v >= 60, '60 % of the time or more', ' %')
 say('anti-tank teams posted in buildings', stats['watch_at'] if end > 240 else None, lambda v: v >= 2, '2 or more')
 

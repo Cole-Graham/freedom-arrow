@@ -74,6 +74,19 @@ internal static partial class Commander
     }
     // a team whose job is the long-range launcher (ATGM or SPG-9), not a rifle squad that has one
     static bool MissileTeam(int u) { int id = unitIdOf.GetValueOrDefault(u); return AiFacts.AtRange(id) >= 450f && ((gameDb?.Get(id)?.Role ?? 0) == AiUnit.ATGMInf || AiFacts.SquadSize(id) is > 0 and <= 5); }
+    // "each zone should have at least 1 atgm team" (Osama 24 Dec 2026). A zone has one when a missile team stands within 700 of it or belongs to a group that goes there and is not posted somewhere else
+    static bool HasTeam(Bot b, int zone, int but = 0)
+    {
+        var z = zones?.FirstOrDefault(q => q != null && q.Data != null && q.Data.UID == zone); if (z == null) return true; var at = z.transform.position;
+        foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var u in o.Infantry)
+        {
+            if (u == but || !o.Units.ContainsKey(u) || !MissileTeam(u)) continue; if (o.Watch.TryGetValue(u, out var w)) { if (w.Zone == zone) return true; continue; }
+            var g = o.Army.G[o.Army.Of(u)]; if ((g.Command?.Zone ?? g.Zone) == zone) return true; if (!Aboard(u)) { var p = PosOf(u); if (p != Vector3.zero && Flat(p, at) < 700f) return true; }
+        }
+        return false;
+    }
+    // a bit for each group of this bot whose zone has no missile team
+    static int NeedsTeam(Bot b) { int need = 0; for (int n = 0; n < BotForces.Max; n++) { var g = b.Army.G[n]; int z = g.Command?.Zone ?? g.Zone; if ((b.Army.Live(n) || g.Command != null) && z > 0 && !HasTeam(b, z)) need |= 1 << n; } return need; }
     // every order pass: keep, release and post watchers. free = the bot's squads on foot that the group may order
     static void Watch(EcsEventBus bus, Bot b, List<int> free, Dictionary<int, Vector3> at, Vector3 goal, float now)
     {
@@ -83,7 +96,8 @@ internal static partial class Commander
             if (w.Car != 0 && (!b.Units.ContainsKey(w.Car) || b.Retreating.ContainsKey(w.Car))) w.Car = 0;
             // recon stays and spots; an anti-tank team goes on with its group once that fights more than 1,100 away for 45 s
             float reach = !b.Group.Plus ? 1100f : MissileTeam(u) ? 1.1f * AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) : 1100f; var front = b.Group.Plus ? press.TryGetValue(b.Group, out var ps) ? goal + ps.Dir * ps.Ahead : goal : goal;   // a team follows the line to the next high place
-            if (!w.Recon && Flat(w.At, front) > reach) { if (w.FarSince < 0f) w.FarSince = now; else if (now - w.FarSince > 45f) { b.Watch.Remove(u); b.Garrison.Remove(u); S(b, "watch_moves_on"); continue; } } else w.FarSince = -1f;
+            if (!w.Recon && Flat(w.At, front) > reach && b.Group.Plus && zones.Any(q => q != null && q.Data != null && q.Data.UID == w.Zone && q.CapturedBy != null && q.CapturedBy.UID == b.TeamUid) && !HasTeam(b, w.Zone, u)) { w.FarSince = -1f; S(b, "watch_keeps_zone"); }   // the last team of a zone of ours stays
+            else if (!w.Recon && Flat(w.At, front) > reach) { if (w.FarSince < 0f) w.FarSince = now; else if (now - w.FarSince > 45f) { b.Watch.Remove(u); b.Garrison.Remove(u); S(b, "watch_moves_on"); continue; } } else w.FarSince = -1f;
             if (garrisoned.Contains(u)) S(b, w.Recon ? "watch_recon_in_building" : "watch_at_in_building");
             else if (hops.TryGetValue(u, out var hop) && hop.Zone == WatchHop) w.OrderedAt = now;   // still on its way, from cover to cover
             else if (w.HidAt < 0f && now - w.OrderedAt > 40f) { if (w.Tries++ < 3) { w.OrderedAt = now; EnterBuilding(bus, u, w.At); } else { b.Watch.Remove(u); S(b, "watch_no_way_in"); } }
@@ -137,7 +151,7 @@ internal static partial class Commander
         foreach (var (u, w) in b.Watch)
         {
             if (w.Car == 0 && b.HomeT.TryGetValue(u, out int car) && Fit(car) && !Posted(b, car)) { w.Car = car; S(b, "watch_supply_car"); }
-            if (w.Car != 0) Hold(w.Car, w.At, u);
+            if (w.Car != 0) { var p = garrisoned.Contains(u) ? PosOf(u) : Vector3.zero; Hold(w.Car, p != Vector3.zero && Flat(p, w.At) > 80f ? p : w.At, u); }   // the building it is in now, on its way to a better one
         }
         foreach (var (car, k) in parked.Where(k => k.Value.bot == b.Uid).ToList()) if (!garrisoned.Contains(k.squad) || !b.Units.ContainsKey(k.squad) || hops.ContainsKey(k.squad) || b.Watch.ContainsKey(k.squad) || !Fit(car)) { parked.Remove(car); S(b, "ride_behind_free"); }
         var posts = bots.Where(o => o.TeamUid == b.TeamUid).SelectMany(o => o.Watch.Values.Where(w => w.Car != 0).Select(w => w.At)).Concat(parked.Values.Select(k => k.at)).ToList();

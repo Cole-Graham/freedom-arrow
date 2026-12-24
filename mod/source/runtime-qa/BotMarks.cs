@@ -43,7 +43,7 @@ internal static partial class Commander
         catch (Exception e) { MelonLogger.Error($"{MTag}_FAILED: RemoteMarker not hooked, bots do not see the other team's pings: {(e.InnerException ?? e).Message}"); }
     }
     static void MLog(string s) { if (markLogs++ < 120) MelonLogger.Msg(MTag + " " + s); }
-    static void MarksReset() { claims.Clear(); marks.Clear(); marked.Clear(); pushes.Clear(); listening = false; markNext = marksAt = resendAt = 0f; markers = null; markNet = null; flip = rng.Next(2) == 0; }
+    static void MarksReset() { OrderPingsReset(); claims.Clear(); marks.Clear(); marked.Clear(); pushes.Clear(); listening = false; markNext = marksAt = resendAt = 0f; markers = null; markNet = null; flip = rng.Next(2) == 0; }
 
     static void RemotePing(Il2CppStructArray<byte> __0)
     {
@@ -164,6 +164,7 @@ internal static partial class Commander
                 var m = kv.Value; if (m == null || m.Owner == null || !m.Owner.IsBot || m._playerName == null) continue;
                 string pn = m.Owner.PlayerName ?? "", side = m.Owner.TeamSide.ToString(), n = "AI · " + pn.Replace(" Player ", " ");
                 if (pn.StartsWith(side + " Player ") && int.TryParse(pn[(side.Length + 8)..], out int i)) n = VsAiLobby.BotName(side, i - 1, n);
+                if (pingText.TryGetValue(kv.Key, out var order)) n = order;   // the general's order (CommanderOrderPings.cs)
                 if (m._playerName.text != n) m._playerName.text = n;
             }
         }

@@ -135,12 +135,13 @@ internal static partial class Commander
         foreach (var p in orders.Where(o => o.Kind == OpsKind.Post).GroupBy(o => o.Zone)) { var pz = zones.First(z => z != null && z.Data != null && z.Data.UID == p.Key); var l = p.Select(o => o.Unit).ToList(); HoldLine(bus, b, l, pz, riders, now); S(b, "left_on_zone", l.Count); if (postLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {l.Count} unit(s) ({string.Join(", ", l.Select(u => b.Units[u]))}) stay on {pz.Data.HUDText}, the group goes for {zone.Data.HUDText}"); }
         var places = orders.Where(o => o.Kind == OpsKind.Muster).ToDictionary(o => o.Unit, o => new Vector3(o.X, goal.y, o.Z));   // Plus: a place for each unit (AiOps.Place); else all the same
         // Osama 23 Dec 2026: "Infantry should be creeping up cover to cover to help scout and tanks and ifvs should be supporting from a range". While the group gathers for a zone that is not ours, its two squads
-        // nearest to it go from cover to cover to 450 short of it, not within 350 of a known enemy, and look
+        // nearest to it go from cover to cover to 450 short of it, not within 350 of a known enemy, and look. Since 24 Dec 2026 all its squads do ("it still has infantry sitting in the back": match g63, 13 squads sat for one to two
+        // minutes at the gathering points, 370-740 from the enemy, two crept): to 400 short, side by side 110 apart, so they stand in front of the tanks
         var creep = new HashSet<int>();
         if (g.Plus && camp == null && !(zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid) && g.Command?.Stance is not ("retreat" or "gather"))
-            foreach (var u in units.Where(u => !g.Wave.Contains(u.Id) && b.Infantry.Contains(u.Id) && b.Units[u.Id] == Role.Inf && Flat(at[u.Id], muster) < 1000f && !(onWay.TryGetValue(u.Id, out var w) && now < w.until)).Select(u => u.Id).OrderBy(u => Flat(at[u], goal)).Take(2))
+            foreach (var u in units.Where(u => !g.Wave.Contains(u.Id) && b.Infantry.Contains(u.Id) && b.Units[u.Id] is Role.Inf or Role.AT && Flat(at[u.Id], muster) < 1000f && !(onWay.TryGetValue(u.Id, out var w) && now < w.until)).Select(u => u.Id).OrderBy(u => Flat(at[u], goal)).Take(9))
             {
-                creep.Add(u); var back = muster - goal; back.y = 0f; float len = back.magnitude; back = back.normalized; var to = goal + back * Math.Min(450f, 0.6f * len) + new Vector3(-back.z, 0f, back.x) * (creep.Count == 1 ? 120f : -120f); var es = Known2(b).Where(e => now - e.T < 60f).ToList();
+                creep.Add(u); var back = muster - goal; back.y = 0f; float len = back.magnitude; back = back.normalized; var to = goal + back * Math.Min(400f, 0.6f * len) + new Vector3(-back.z, 0f, back.x) * (110f * Beside(creep.Count - 1)); var es = Known2(b).Where(e => now - e.T < 60f).ToList();
                 for (int k = 0; k < 8 && es.Any(e => Flat(e.At, to) < 350f); k++) to += back * 80f; if (Flat(to, goal) > len) continue; if (!b.Cover.TryGetValue(u, out var cv) || cv.zone != -1300 - g.Zone) S(b, "creep_forward"); CoverRoute(bus, b, u, -1300 - g.Zone, to, now); Note(b, u, "Creep");
             }
         foreach (var u in ms.Where(u => b.Infantry.Contains(u) && !creep.Contains(u)))
