@@ -20,7 +20,7 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    internal sealed class Watcher { public Vector3 At, Face; public int Zone, Car, Tries; public bool Recon; public bool Step; public float Since, OrderedAt, HidAt = -1f, FarSince = -1f, EmptySince = -1f; }   // Step: a stop on its way forward; EmptySince: no known enemy in its range and in sight since then
+    internal sealed class Watcher { public Vector3 At, Face; public int Zone, Car, Tries; public bool Recon; public float Since, OrderedAt, HidAt = -1f, FarSince = -1f, EmptySince = -1f, DoorSince = -1f; }   // EmptySince: no known enemy in its range and in sight since then; DoorSince: in front of its house since then
     static readonly Dictionary<int, List<(Vector3 at, float h)>> talls = new(); static int watchLogs; static bool stressBroken;
     static List<(Vector3 at, float h)> Talls(int zone, Vector3 c)
     {
@@ -81,37 +81,40 @@ internal static partial class Commander
     // 2 tow teams in buildings that face the wrong way" (Osama 24 Dec 2026, match g96). In 20 matches (g76 to g96) such a team saw none of the enemies in its range for half of the time (tools/ai-general/view.py). On their records the house
     // with the best worth saw an enemy one to two minutes later in 59 % of the looks, the one with the most ground in sight in 45 %, the tallest in 46 %, the one the team was in in 35 %.
     // worth: half the ground in sight towards the nearest known enemy on the ground within 1.2 of its range, else from the zone (Facing), one point for all houses, so they can be compared; half the known enemies in range and in sight, 4 are enough;
-    // less 0.2 for 300 of way. A house counts only with a known enemy or the edge of the zone in range (Virgil's review of g98 and g99). None within 300 counts: the houses at least 60 nearer to the zone (step), so the team comes forward
-    // from house to house
-    const float AnchorFar = 300f, ZoneEdge = 100f;   // 300: in g85 to g91 27 posts were farther, 2 of those were reached. 100: from the middle of a zone to its edge
+    // less 0.2 for 300 of way. A house counts only with the enemy's side in range: a known enemy, else the ground towards him (Facing). None within 300 counts: no post, the team stays with its group until one fits, as a human keeps it (Osama
+    // 24 Dec 2026, 13:34: "Playing human like can be worse vs AI"). In matches g102 and g103 a zone in range was enough: 11 of 22 first posts were out of reach of the enemy's side, and the teams came forward from house to house behind the fight
+    const float AnchorFar = 300f;   // in g85 to g91 27 posts were farther, 2 of those were reached
+    static readonly HashSet<long> noDoor = new();   // houses a team stood in front of for 40 s and did not get into (match g103: one team for five minutes)
     static List<Vector3> GroundFoes(Bot b, float now) => Known2(b).Where(e => now - e.T < 60f && e.Type is not (8 or 16)).Select(e => e.At).ToList();
-    static List<(House h, float sees, int foes, float worth, float far, bool step)> Posts(Bot b, int u, Vector3 goal, float now, out Vector3 face)
+    static List<(House h, float sees, int foes, float worth, float far)> Posts(Bot b, int u, Vector3 goal, float now, out Vector3 face)
     {
-        var l = new List<(House h, float sees, int foes, float worth, float far, bool step)>(); face = goal; var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return l; long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
-        var p = PosOf(u); float range = Reaches(u).at, at = 1.2f * range; MenOf(u); int men = menNow; var foes = GroundFoes(b, now); foes.RemoveAll(f => Flat(f, p) > range + AnchorFar); bool any = false; foreach (var f in foes) if (Flat(f, p) < at) { at = Flat(f, p); face = f; any = true; } if (!any) face = Facing(b, goal, now); var m = minds.GetValueOrDefault(u);
+        var l = new List<(House h, float sees, int foes, float worth, float far)>(); face = goal; var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return l; long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        var p = PosOf(u); float range = Reaches(u).at, at = 1.2f * range; MenOf(u); int men = menNow; var foes = GroundFoes(b, now); foes.RemoveAll(f => Flat(f, p) > range + AnchorFar); bool any = false; foreach (var f in foes) if (Flat(f, p) < at) { at = Flat(f, p); face = f; any = true; } var side = Facing(b, goal, now); if (!any) face = side; var m = minds.GetValueOrDefault(u);
         var taken = goals.Where(o => o.Key != u && o.Value.Place.House && MissileTeam(o.Key)).Select(o => o.Value.Place.At).Concat(bots.Where(o => o.TeamUid == b.TeamUid).SelectMany(o => o.Watch).Where(o => o.Key != u && MissileTeam(o.Key)).Select(o => o.Value.At)).ToList();
-        foreach (bool step in new[] { false, true })
+        foreach (var h in houseList)
         {
-            if (l.Count > 0) break;
-            foreach (var h in houseList)
-            {
-                float far = Flat(h.At, p), to = Flat(h.At, goal); if (far > AnchorFar || (step ? to > Flat(p, goal) - 60f : to > range + ZoneEdge && !foes.Any(f => Flat(f, h.At) <= range)) || foes.Any(f => Flat(f, h.At) < 150f) || !Stands(h)) continue;
-                if (h.Room - MenIn(b, Cell(h.At), u) < men || m != null && !float.IsNaN(m.OutOfX) && now - m.FledAt < 180f && Flat(h.At, new Vector3(m.OutOfX, 0f, m.OutOfZ)) < 45f || far > 45f && taken.Any(q => Flat(q, h.At) < 40f)) continue;   // one team to a house
-                float sees = View(h.At, face, range); int n = 0; foreach (var f in foes) if (n < 4 && Flat(f, h.At) <= range && SeesFrom(map, h.At, f)) n++; l.Add((h, sees, n, 0.5f * sees + n / 8f - far / 1500f + (step ? (Flat(p, goal) - to) / 600f : 0f), far, step));
-            }
+            float far = Flat(h.At, p); if (far > AnchorFar || Flat(h.At, side) > range && !foes.Any(f => Flat(f, h.At) <= range) || foes.Any(f => Flat(f, h.At) < 150f) || noDoor.Contains(Cell(h.At)) || !Stands(h)) continue;
+            if (h.Room - MenIn(b, Cell(h.At), u) < men || m != null && !float.IsNaN(m.OutOfX) && now - m.FledAt < 180f && Flat(h.At, new Vector3(m.OutOfX, 0f, m.OutOfZ)) < 45f || far > 45f && taken.Any(q => Flat(q, h.At) < 40f)) continue;   // one team to a house
+            float sees = View(h.At, face, range); int n = 0; foreach (var f in foes) if (n < 4 && Flat(f, h.At) <= range && SeesFrom(map, h.At, f)) n++; l.Add((h, sees, n, 0.5f * sees + n / 8f - far / 1500f, far));
         }
         l.Sort((x, y) => y.worth.CompareTo(x.worth)); S(b, "posts_looked"); S(b, "posts_us", (int)((System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000000.0 / System.Diagnostics.Stopwatch.Frequency)); return l;
     }
-    // A team in its house is looked at again when it has had no known enemy in its range and in sight for 90 s, and at each stop on its way forward. It stays when its house is worth half of the best one, with an enemy within 150 of it, and as
-    // the last team of a zone of ours ("each zone should have at least 1 atgm team")
-    static void Look(EcsEventBus bus, Bot b, int u, Watcher w, Vector3 goal, float now)
+    // A team in its house is looked at again when it has had no known enemy in its range and in sight for 90 s. It stays when its house is worth half of the best one, with an enemy within 150 of it, and as
+    // the last team of a zone of ours ("each zone should have at least 1 atgm team"). No house with the enemy's side in range, not its own either: the front has moved on, back to its group. true: it has left its post
+    static bool Look(EcsEventBus bus, Bot b, int u, Watcher w, Vector3 goal, float now)
     {
-        var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; float range = Reaches(u).at; var foes = GroundFoes(b, now); if (map == null || !garrisoned.Contains(u) || Flat(PosOf(u), w.At) > 45f || foes.Any(f => Flat(f, w.At) < 150f || Flat(f, w.At) <= range && SeesFrom(map, w.At, f))) { w.EmptySince = -1f; return; }
-        if (w.EmptySince < 0f) w.EmptySince = now; if (now - w.EmptySince < (w.Step ? AiSquad.Dwell : 90f)) return; w.EmptySince = now; S(b, "post_looks");
-        if (!w.Step && zones.Any(q => q != null && q.Data != null && q.Data.UID == w.Zone && q.CapturedBy != null && q.CapturedBy.UID == b.TeamUid) && !HasTeam(b, w.Zone, u)) { S(b, "watch_keeps_zone"); return; }
-        var l = Posts(b, u, goal, now, out var face); if (l.Count == 0) { S(b, "post_look_none"); return; } var top = l[0]; var his = l.FirstOrDefault(x => Flat(x.h.At, w.At) < 1f); if (his.h != null && his.worth >= 0.5f * top.worth) { w.Step = his.step; S(b, "post_look_stays"); return; }
-        S(b, top.step ? "post_look_steps" : "post_look_moves"); if (Few(lookLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: anti-tank squad {u} {(w.Step ? "at a stop" : "sees no enemy for 90 s")}, goes {top.far:0} on to {(top.step ? "the next stop" : "a post")} that sees {top.sees:P0} of the ground and {top.foes} enemies{(his.h != null ? $" (here {his.sees:P0} and {his.foes})" : "")}, {Flat(top.h.At, goal):0} from its zone");
-        w.At = top.h.At; w.Face = face; w.Zone = b.Group.Zone; w.Step = top.step; w.OrderedAt = now; w.Tries = 0; w.EmptySince = -1f; EnterBuilding(bus, b, u, w.At);
+        var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; float range = Reaches(u).at; var foes = GroundFoes(b, now); if (map == null || !garrisoned.Contains(u) || Flat(PosOf(u), w.At) > 45f || foes.Any(f => Flat(f, w.At) < 150f || Flat(f, w.At) <= range && SeesFrom(map, w.At, f))) { w.EmptySince = -1f; return false; }
+        if (w.EmptySince < 0f) w.EmptySince = now; if (now - w.EmptySince < 90f) return false; w.EmptySince = now; S(b, "post_looks");
+        if (zones.Any(q => q != null && q.Data != null && q.Data.UID == w.Zone && q.CapturedBy != null && q.CapturedBy.UID == b.TeamUid) && !HasTeam(b, w.Zone, u)) { S(b, "watch_keeps_zone"); return false; }
+        var l = Posts(b, u, goal, now, out var face); if (l.Count == 0) { S(b, "post_look_to_group"); if (Few(lookLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: anti-tank squad {u} has the enemy's side out of range, {Flat(w.At, face):0} away: back to its group"); b.Watch.Remove(u); b.Garrison.Remove(u); return true; } var top = l[0]; var his = l.FirstOrDefault(x => Flat(x.h.At, w.At) < 1f); if (his.h != null && his.worth >= 0.5f * top.worth) { S(b, "post_look_stays"); return false; }
+        S(b, "post_look_moves"); if (Few(lookLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: anti-tank squad {u} sees no enemy for 90 s, goes {top.far:0} on to a post that sees {top.sees:P0} of the ground and {top.foes} enemies{(his.h != null ? $" (here {his.sees:P0} and {his.foes})" : "")}, {Flat(top.h.At, goal):0} from its zone");
+        w.At = top.h.At; w.Face = face; w.Zone = b.Group.Zone; w.OrderedAt = now; w.Tries = 0; w.EmptySince = w.DoorSince = -1f; EnterBuilding(bus, b, u, w.At); return false;
+    }
+    // it stands in front of its house and does not get in: after 40 s that house is out for every team and it takes another one
+    static bool NoWayIn(Bot b, int u, Watcher w, float now)
+    {
+        if (garrisoned.Contains(u) || Flat(PosOf(u), w.At) > 45f || minds.TryGetValue(u, out var m) && now - m.LastShot < 10f) { w.DoorSince = -1f; return false; } if (w.DoorSince < 0f) w.DoorSince = now; if (now - w.DoorSince < 40f) return false;
+        noDoor.Add(Cell(w.At)); S(b, "post_no_way_in"); if (Few(lookLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: anti-tank squad {u} stands {Flat(PosOf(u), w.At):0} from its house for 40 s and does not get in, that house is out"); b.Watch.Remove(u); b.NoWatch.Remove(u); return true;
     }
     static int lookLogs;
     static void EnterBuilding(EcsEventBus bus, Bot b, int u, Vector3 at)
@@ -147,7 +150,7 @@ internal static partial class Commander
             // "ATGM teams should be prioritizing securing good buildings, that means one with elevation and can see a lot into the enemy's territory. they should NOT be the infantry that is advancing, it is important that they are the
             // anchors" (Osama 24 Dec 2026): a missile team of the LLM's team never pushes and leaves its building only for a better one (Look)
             bool anchor = b.Group.Plus && MissileTeam(u); var front = b.Group.Plus ? press.TryGetValue(b.Group, out var ps) ? goal + ps.Dir * ps.Ahead : goal : goal;
-            if (anchor) Look(bus, b, u, w, goal, now);
+            if (anchor) { if (NoWayIn(b, u, w, now) || Look(bus, b, u, w, goal, now)) continue; }
             else if (!w.Recon && Flat(w.At, front) > 1100f && b.Group.Plus && zones.Any(q => q != null && q.Data != null && q.Data.UID == w.Zone && q.CapturedBy != null && q.CapturedBy.UID == b.TeamUid) && !HasTeam(b, w.Zone, u)) { w.FarSince = -1f; S(b, "watch_keeps_zone"); }   // the last team of a zone of ours stays
             else if (!w.Recon && Flat(w.At, front) > 1100f) { if (w.FarSince < 0f) w.FarSince = now; else if (now - w.FarSince > 45f) { b.Watch.Remove(u); b.Garrison.Remove(u); S(b, "watch_moves_on"); continue; } } else w.FarSince = -1f;
             if (garrisoned.Contains(u)) S(b, w.Recon ? "watch_recon_in_building" : "watch_at_in_building");
@@ -163,11 +166,11 @@ internal static partial class Commander
             // buildings"); of the ordinary squads with a launcher one at most, the others go with the attack ("its just sitting in buildings") (Osama 22 Dec 2026)
             if (b.Group.Plus && !recon && !MissileTeam(u) && b.Watch.Any(w => !w.Value.Recon && b.Army.Of(w.Key) == b.Group.Part)) continue;
             var face = Facing(b, goal, now); (Vector3 at, float h) best = default; float top = float.MinValue, sees = 0f; var fits = new List<((Vector3 at, float h) c, float s)>();
-            bool anchors = b.Group.Plus && !recon && MissileTeam(u), step = false; int foes = 0;
+            bool anchors = b.Group.Plus && !recon && MissileTeam(u); int foes = 0;
             if (anchors)
             {
-                if (GroundFoes(b, now).Any(f => Flat(f, p) < 150f)) { S(b, "post_enemy_close"); continue; } b.NoWatch[u] = now + 10f; var l = Posts(b, u, goal, now, out face); if (l.Count == 0) { S(b, "watch_no_building"); continue; }
-                var pick = l[0]; if (garrisoned.Contains(u) && l.FirstOrDefault(x => x.far < 45f) is { h: not null } here && here.worth >= 0.5f * pick.worth) pick = here; best = (pick.h.At, Tall(pick.h)); top = pick.worth; sees = pick.sees; step = pick.step; foes = pick.foes; S(b, step ? "post_step" : "post_taken");
+                if (GroundFoes(b, now).Any(f => Flat(f, p) < 150f)) { S(b, "post_enemy_close"); continue; } b.NoWatch[u] = now + 10f; var l = Posts(b, u, goal, now, out face); if (l.Count == 0) { S(b, "post_waits_with_group"); continue; }
+                var pick = l[0]; if (garrisoned.Contains(u) && l.FirstOrDefault(x => x.far < 45f) is { h: not null } here && here.worth >= 0.5f * pick.worth) pick = here; best = (pick.h.At, Tall(pick.h)); top = pick.worth; sees = pick.sees; foes = pick.foes; S(b, "post_taken");
             }
             else foreach (var c in Talls(b.Group.Zone, goal))
             {
@@ -179,14 +182,14 @@ internal static partial class Commander
             foreach (var (c, s) in fits.OrderByDescending(x => x.s).Take(15)) { float v = View(c.at, face, range), all = s + 60f * v; if (v >= 0.2f && all > top) { top = all; best = c; sees = v; } }
             if (fits.Count > 0 && top == float.MinValue) S(b, "watch_no_view");
             if (top == float.MinValue) { S(b, "watch_no_building"); continue; }
-            var wa = new Watcher { At = best.at, Face = face, Zone = b.Group.Zone, Recon = recon, Step = step, Since = now, OrderedAt = now }; b.Watch[u] = wa; b.Cover.Remove(u); b.Garrison.Remove(u); b.Group.Wave.Remove(u);
+            var wa = new Watcher { At = best.at, Face = face, Zone = b.Group.Zone, Recon = recon, Since = now, OrderedAt = now }; b.Watch[u] = wa; b.Cover.Remove(u); b.Garrison.Remove(u); b.Group.Wave.Remove(u);
             EnterBuilding(bus, b, u, best.at); Note(b, u, "Watch"); S(b, recon ? "watch_recon" : "watch_at");
             // its vehicle with an infantry supply ability parks right behind the building, away from the enemy
             if (b.HomeT.TryGetValue(u, out int car) && b.Units.ContainsKey(car) && !aboard.ContainsValue(car) && !b.Retreating.ContainsKey(car) && AiFacts.Supply(unitIdOf.GetValueOrDefault(car)) && !Posted(b, car))
             {
                 wa.Car = car; var behind = Behind(best.at, face, 40f); b.Group.Wave.Remove(car); Drive(bus, new List<int> { car }, new(), behind, 8f, -9130); Note(b, car, "WatchSupply"); S(b, "watch_supply_car");
             }
-            if (Few(watchLogs++, 40)) Log($"bot {b.Uid}: {(recon ? "recon" : "anti-tank")} squad {u} takes a {best.h:0} m building {Flat(best.at, goal):0} from its zone, {Flat(best.at, face):0} from the enemy side (range {range:0}{(b.Group.Plus ? $", sees {sees:P0} of the ground there{(anchors ? $" and {foes} enemies" : "")}{(step ? ", a stop on its way" : "")}" : "")}){(wa.Car != 0 ? $", supply vehicle {wa.Car} behind it" : "")}");
+            if (Few(watchLogs++, 40)) Log($"bot {b.Uid}: {(recon ? "recon" : "anti-tank")} squad {u} takes a {best.h:0} m building {Flat(best.at, goal):0} from its zone, {Flat(best.at, face):0} from the enemy side (range {range:0}{(b.Group.Plus ? $", sees {sees:P0} of the ground there{(anchors ? $" and {foes} enemies" : "")}" : "")}){(wa.Car != 0 ? $", supply vehicle {wa.Car} behind it" : "")}");
         }
     }
     // The ride behind the building (Osama 24 Dec 2026: "what happened to the transports staying behind the buildings with the infantry teams to resupply?"). It was sent there once, 40 behind an anti-tank team's building, but the
