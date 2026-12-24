@@ -31,19 +31,27 @@ internal static partial class Commander
         try
         {
             var world = ShootingSystem._gameContext; var svc = ShellHitSystem._buildingService; if (world == null || world._isDisposed || world.Pointer == housesOf || svc == null || !svc.IsInitialized || svc.Buildings == null) return;
-            houseAt.Clear(); paths = null; int n = 0, none = 0, cells = 0, marked = 0; var rooms = new List<int>();
+            houseAt.Clear(); paths = null; int n = 0, none = 0, marked = 0; var rooms = new List<int>(); var all = new List<(Il2CppBrokenArrow.Client.Ecs.Building.BuildingSegmentComponent seg, int room, Il2CppDefaultEcs.Entity e)>();
             foreach (var kv in svc.Buildings)
             {
                 var seg = kv.Value; if (seg == null || !svc.TryGetBuildingEntityById(kv.Key, out var e) || !e.IsAlive) { none++; continue; }
-                int room = e.Has<CargoContainerComponent>() ? (int)NativeEcs.Field<CargoContainerComponent, uint>(e, "MaxCapacity") : 0; if (room <= 0) { none++; continue; }
-                var box = seg.ColliderBounds; var c = box.center; var x = box.extents; var h = new House { At = new Vector3(c.x, 0f, c.z), Room = room, E = e }; n++; rooms.Add(room);
-                houseAt[HouseCell(c.x, c.z)] = h;
-                for (float a = c.x - x.x; a <= c.x + x.x; a += 5f) for (float d = c.z - x.z; d <= c.z + x.z; d += 5f) { cells++; if (Terrain(new Vector3(a, 0f, d)) != 3) continue; marked++; houseAt.TryAdd(HouseCell(a, d), h); }
+                int room = e.Has<CargoContainerComponent>() ? (int)NativeEcs.Field<CargoContainerComponent, uint>(e, "MaxCapacity") : 0; if (room <= 0) { none++; continue; } all.Add((seg, room, e)); rooms.Add(room);
             }
-            housesOf = world.Pointer; houseCount = n; rooms.Sort();
-            // the bounds must lie on the map's building cells, else the two do not use the same coordinates
-            if (n > 0 && marked < 0.25f * cells) { housesOff = true; Log($"houses off: only {marked} of {cells} cells of {n} buildings are building ground on the map, the map's cells count again"); return; }
-            Log($"houses: {n} buildings a squad can enter ({none} it cannot), room for {(n > 0 ? rooms[0] : 0)}-{(n > 0 ? rooms[^1] : 0)} men, half of them {(n > 0 ? rooms[n / 2] : 0)} or more; {marked} of {cells} cells on building ground");
+            // which of its points lies on the map's building cells: the collider's bounds did not on Dam (2,402 of 109,345 cells)
+            var names = new[] { "collider", "root", "shoot", "mesh" }; var hits = new int[4]; string sample = "";
+            Vector3 Point(Il2CppBrokenArrow.Client.Ecs.Building.BuildingSegmentComponent s, int k) { try { return k == 0 ? s.ColliderBounds.center : k == 1 ? s.RootPosition : k == 2 ? s.ShootPosition : s.MeshRenderer != null ? s.MeshRenderer.bounds.center : Vector3.zero; } catch { return Vector3.zero; } }
+            bool Ground3(Vector3 c) { for (int a = -10; a <= 10; a += 10) for (int d = -10; d <= 10; d += 10) if (Terrain(new Vector3(c.x + a, 0f, c.z + d)) == 3) return true; return false; }
+            int step = Math.Max(1, all.Count / 300), tried = 0; for (int i = 0; i < all.Count; i += step) { tried++; for (int k = 0; k < 4; k++) { var c = Point(all[i].seg, k); if (c != Vector3.zero && Ground3(c)) hits[k]++; if (tried <= 3) sample += $" {names[k]} {c:F0}"; } if (tried <= 3) sample += $" size {all[i].seg.ColliderBounds.size:F0} room {all[i].room};"; }
+            int by = Array.IndexOf(hits, hits.Max()); Log($"houses: of {tried} tried on building ground: {string.Join(", ", names.Select((x, k) => $"{x} {hits[k]}"))};{sample}");
+            housesOf = world.Pointer; if (tried == 0 || hits[by] < 0.4f * tried) { housesOff = true; Log("houses off: no point of the buildings lies on the map's building ground, the map's cells count again"); return; }
+            foreach (var (seg, room, e) in all)
+            {
+                var c = Point(seg, by); if (c == Vector3.zero) continue; var h = new House { At = new Vector3(c.x, 0f, c.z), Room = room, E = e }; n++; houseAt[HouseCell(c.x, c.z)] = h;
+                // the building cells joined to its middle, 60 at most
+                var open = new Queue<(int x, int z)>(); var seen = new HashSet<(int, int)>(); for (int a = -1; a <= 1; a++) for (int d = -1; d <= 1; d++) open.Enqueue((a, d));
+                while (open.Count > 0 && seen.Count < 80) { var (a, d) = open.Dequeue(); if (Math.Abs(a) > 4 || Math.Abs(d) > 4 || !seen.Add((a, d))) continue; var q = new Vector3(c.x + a * 10f, 0f, c.z + d * 10f); if (Terrain(q) != 3) continue; if (houseAt.TryAdd(HouseCell(q.x, q.z), h)) marked++; open.Enqueue((a + 1, d)); open.Enqueue((a - 1, d)); open.Enqueue((a, d + 1)); open.Enqueue((a, d - 1)); }
+            }
+            houseCount = n; rooms.Sort(); Log($"houses: {n} buildings a squad can enter ({none} it cannot), by their {names[by]}, room for {rooms[0]}-{rooms[^1]} men, half of them {rooms[rooms.Count / 2]} or more; {marked} more map cells belong to them");
         }
         catch (Exception e) { housesOff = true; Log("houses off (the map's building cells count again): " + (e.InnerException ?? e)); }
     }

@@ -254,7 +254,8 @@ internal static partial class Commander
         if (b.Group.Plus && b.Garrison.TryGetValue(u, out float stays) && now - stays < 180f && (garrisoned.Contains(u) || b.Cover.ContainsKey(u))) { b.Group.Wave.Remove(u); return; }
         b.Garrison[u] = now; b.Group.Wave.Remove(u); Note(b, u, "Garrison"); S(b, "garrison"); ObjectiveZoneScript best = null; float d = 900f;
         foreach (var z in zones) if (z != null && z.Data != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && Flat(z.transform.position, p) < d) { d = Flat(z.transform.position, p); best = z; }
-        if (best != null) CoverRoute(bus, b, u, best.Data.UID, best.transform.position, now); else CoverRoute(bus, b, u, -300, p, now);
+        // the LLM's team: the cover beside it, unless it is at the zone already (match g48: 25 of 60 times in the open with an enemy within 450 it was on this walk)
+        if (best != null && !(b.Group.Plus && d > 300f)) CoverRoute(bus, b, u, best.Data.UID, best.transform.position, now); else CoverRoute(bus, b, u, -300, p, now);
     }
     static List<int> RidersOf(List<int> cars, Dictionary<int, List<int>> riders) { var l = new List<int>(); foreach (var c in cars) if (riders.TryGetValue(c, out var r)) l.AddRange(r); return l; }
     // a plain move that shoots back but does not chase; riders stay aboard

@@ -262,7 +262,7 @@ internal static partial class Commander
                 foreach (var u in got)
                 {
                     if (range > 0f) b.Range[u] = range; if (card.Sead) b.SeadPlanes.Add(u); if (card.Strike && !card.Sead) b.StrikePlanes.Add(u); if (card.R == Role.Air && AiFacts.StrongGun(card.U.Id)) b.GunPlanes.Add(u);
-                    if (card.Cover) (card.R == Role.Heli ? b.CoverHelis : b.CoverPlanes).Add(u); if (card.AaHeli) b.AaHelis.Add(u); if (card.LrSam) b.LrSam.Add(u); if (card.Spaag && !buy.FrontAa) b.Spaag.Add(u);
+                    if (card.Cover) (card.R == Role.Heli ? b.CoverHelis : b.CoverPlanes).Add(u); if (card.AaHeli) b.AaHelis.Add(u); if (card.LrSam) b.LrSam.Add(u); if ((card.Spaag || buy.Guard) && !buy.FrontAa) b.Spaag.Add(u);
                     if (card.Items != null && card.R == Role.Air) { PlaneGround[u] = card.Ground; PlaneAir[u] = card.AirMix; }
                 }
                 if (b.PendingRole == Role.AirAssault)
@@ -1545,7 +1545,7 @@ internal static partial class Commander
         if (!stateBroken) foreach (var u in b.Infantry) { if (Aboard(u)) b.WasAboard.Add(u); else if (b.WasAboard.Remove(u)) { b.OutAt[u] = now; S(b, "squad_got_out"); } }
         foreach (var u in b.Infantry)
         {
-            if (Aboard(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Watch.ContainsKey(u)) continue;
+            if (Aboard(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Watch.ContainsKey(u) && !b.Group.Plus) continue;
             if (b.Group.Plus) { NeverInTheOpen(bus, b, u, now); continue; }
             bool fired = aimedAt.ContainsKey(u); float last = b.SmokeAt.TryGetValue(u, out var t) ? t : -999f;
             if (fired ? now - last < 15f : armour.Count == 0 || now - last < 45f) continue;
@@ -1627,6 +1627,8 @@ internal static partial class Commander
                     var q = new Vector3(at.x + dx, at.y, at.z + dz); if (taken.Contains(Cell(q))) continue;
                     var px = Pixel(map, q); int t = (int)px.TerrainData;
                     int k = t == 3 ? 0 : t == 2 ? 1 : t == 1 && hedges ? 2 : -1; if (k == 0 && RealHouses && (HouseAt(q) is not { } real || taken.Contains(Cell(real.At)))) continue;
+                    // squads go into the trees, not to their edge: the nearest forest cell is always the outermost one, so half of the men stood in the field (match g48, squad 230 for 40 s). Each side without trees counts as 6 further
+                    if (k == 1 && plusNow && !hedges && d2 < best[1]) { int bare = 0; for (int a = -10; a <= 10; a += 10) for (int c = -10; c <= 10; c += 10) if ((a != 0 || c != 0) && (int)Pixel(map, new Vector3(q.x + a, q.y, q.z + c)).TerrainData != 2) bare++; float far = Mathf.Sqrt(d2) + 6f * bare; d2 = far * far; }
                     if (k >= 0 && d2 < best[k]) { best[k] = d2; at3[k] = q; }
                     if (tall && k == 0)
                     {

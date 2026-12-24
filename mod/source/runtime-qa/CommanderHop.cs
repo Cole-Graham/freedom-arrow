@@ -23,7 +23,7 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    sealed class Hop { public int Zone, Legs, Late; public Vector3 End, At; public bool EndIn, In, Last, Bare, Again; public float OrderedAt, ArrivedAt = -1f, BesideAt = -1f; }
+    sealed class Hop { public int Zone, Legs, Late, Waits; public Vector3 End, At; public bool EndIn, In, Last, Bare, Again; public float OrderedAt, ArrivedAt = -1f, BesideAt = -1f; }
     static readonly Dictionary<int, Hop> hops = new(); static int hopLogs; static bool hopOff;
     const int WatchHop = -77;   // on its way to a watch post
     const float HopNear = 1000f;   // table units; an enemy known closer than this: stop in each cover
@@ -141,6 +141,8 @@ internal static partial class Commander
             var way = paths.Route(p.x, p.z, h.End.x, h.End.z, h.EndIn, (x, z) => { var q = new Vector3(x, 0f, z); if (taken.Contains(Cell(q)) || RealHouses && HouseAt(q) is { } hq && taken.Contains(Cell(hq.At))) return true; if (left != null) foreach (var o in left) if (Flat(o.at, q) < 45f) return true; return false; }); var s = way[0]; stops = way.Count; open = s.Open; foreach (var w in way) gap = Math.Max(gap, w.Open);
             h.Last = Flat(new Vector3(s.X, 0f, s.Z), h.End) < 5f; if (!h.Last) { to = new Vector3(s.X, h.End.y, s.Z); kind = s.Kind; if (kind == 3 && RealHouses && HouseAt(to) is { } hs) to = new Vector3(hs.At.x, h.End.y, hs.At.z); }
         }
+        // over open ground only when no enemy is near: from cover it waits for another way, for the tanks, or until nobody is seen (Osama 23 Dec 2026: "infantry should either be in cover or moving to cover")
+        if (open > 100f && enemy < 700f && h.Waits < 6 && (garrisoned.Contains(u) || Terrain(p) == 2) && notes.GetValueOrDefault(u) != "FallBack") { h.At = p; h.In = garrisoned.Contains(u); h.Last = h.Bare = false; h.ArrivedAt = h.OrderedAt = now; h.Waits++; S(b, "waits_too_open"); return; }
         // into every building on the way; only in the first 100 s with nobody known within 2,000 it runs past them
         h.Bare = kind == 0 && !h.Last; h.At = to; h.In = kind == 3 && (h.Last || enemy < 2000f || now - b.BattleAt > 100f); h.OrderedAt = now; h.ArrivedAt = h.BesideAt = -1f; h.Again = false; h.Legs++; fightsSince.Remove(u);
         bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = h.Last && !h.In ? RulesOfEngagementEnum.Aggressive : RulesOfEngagementEnum.Retaliate, Queue = false,   // into a building without stopping to fight at its wall

@@ -28,7 +28,7 @@ internal sealed class CoverPath
             for (float gx = MathF.Floor((Math.Min(ax, bx) - pad) / Grid) * Grid; gx <= Math.Max(ax, bx) + pad; gx += Grid) for (float gz = MathF.Floor((Math.Min(az, bz) - pad) / Grid) * Grid; gz <= Math.Max(az, bz) + pad; gz += Grid)
             {
                 float mx = gx + 20f, mz = gz + 20f; if (D(ax, az, mx, mz) + D(mx, mz, bx, bz) > room) continue; int kind = 0; float best = 9999f, x = 0f, z = 0f;
-                for (float u = 5f; u < Grid; u += Step) for (float v = 5f; v < Grid; v += Step) { int t = At(gx + u, gz + v); if (t is not (2 or 3)) continue; float s = Math.Abs(u - 20f) + Math.Abs(v - 20f) + (t == 3 ? 0f : 100f); if (s < best && !taken(gx + u, gz + v)) { best = s; kind = t; x = gx + u; z = gz + v; } }
+                for (float u = 5f; u < Grid; u += Step) for (float v = 5f; v < Grid; v += Step) { int t = At(gx + u, gz + v); if (t is not (2 or 3)) continue; float s = Math.Abs(u - 20f) + Math.Abs(v - 20f) + (t == 3 ? 0f : 100f); if (t == 2 && s < best) for (int a = -1; a <= 1; a++) for (int b = -1; b <= 1; b++) if (At(gx + u + a * Step, gz + v + b * Step) != 2) s += 6f; if (s < best && !taken(gx + u, gz + v)) { best = s; kind = t; x = gx + u; z = gz + v; } }
                 if (kind != 0 && D(ax, az, x, z) > 35f && D(bx, bz, x, z) > 35f) p.Add((x, z, kind));
             }
         foreach (float reach in new[] { 300f, 650f, 99999f })

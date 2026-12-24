@@ -26,7 +26,7 @@ internal sealed class AiBuy
     {
         public float Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, FrontAas, AaHelis, BigTarget, DropTarget, EnemyPlanes, TeamStrikes, TeamGuns, TeamGunships, BigGuns, Gunships, Strikes, Seads, Covers, Helis, CoverHelis, Fighting, Rear, Enemies, ArmourGroups; public bool EnemyArtillery, NoPlanes;   // NoPlanes: the bot lost planes a short while ago
     }
-    internal sealed class Buy { public AiCard Card; public bool Must; public AiUnit Ride; public int RidePrice; public (int mod, int opt) RideItem; public bool RideArmed; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; public int For, Got = 1; public Request Req; }   // Got: how many of the request it brings
+    internal sealed class Buy { public AiCard Card; public bool Must, Guard; public AiUnit Ride; public int RidePrice; public (int mod, int opt) RideItem; public bool RideArmed; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; public int For, Got = 1; public Request Req; }   // Got: how many of the request it brings
     // what the general asked for (Osama 23 Dec 2026: "he can request units to buy given the situation"). For: the group of the bot it joins. After the long-range SAM, the AA helicopter and the scouts; the
     // rules in Allowed hold for it too. Done and refused requests go back to him in the next state
     // Opening: the shopping list of the deployment phase (Osama 23 Dec 2026: "it should probably do the opening purchase and opener too that's the most important"); later answers add to it, they do
@@ -139,7 +139,14 @@ internal sealed class AiBuy
     Buy Choose(In i, float max, bool must = false)
     {
         bool Can(AiCard c) => Allowed(c, i) && c.Cost <= max;
-        Buy Escort() { var es = cards.Where(c => c.Spaag && Can(c)).ToList(); if (es.Any(c => c.GunAa)) es = es.Where(c => c.GunAa).ToList(); if (Plus && es.Count > 0) { int cheap = es.Min(c => c.Cost); es = es.Where(c => c.Cost <= cheap + 30).ToList(); } var sp = Pick(es); return sp == null ? null : Make(sp, "escort of a long-range SAM against SEAD"); }
+        Buy Escort()
+        {
+            var es = cards.Where(c => c.Spaag && Can(c)).ToList(); if (es.Any(c => c.GunAa)) es = es.Where(c => c.GunAa).ToList();
+            // a deck without AA that can shoot down missiles (most Russian ones): any short-range AA vehicle, with missiles when there is one, against helicopters and planes (Osama 23 Dec 2026, Dam: "Russian AI doesn't protect its AA with shorad")
+            bool guard = Plus && es.Count == 0 && !cards.Any(c => c.Spaag); if (guard) es = Missiles(cards.Where(c => c.R == AiRole.AA && !c.LrSam && c.U.Vehicle && Can(c)).ToList());
+            if (Plus && es.Count > 0) { int cheap = es.Min(c => c.Cost); es = es.Where(c => c.Cost <= cheap + 30).ToList(); }
+            var sp = Pick(es); if (sp == null) return null; var b = Make(sp, guard ? "escort of a long-range SAM (no AA against missiles in the deck)" : "escort of a long-range SAM against SEAD"); b.Guard = guard; return b;
+        }
         Buy Truck()
         {
             float gap = i.RearNeed - i.OnHand, room = i.Age < SupplyCapTime ? SupplyCapKg - EarlySupplyKg : float.MaxValue; var tr = cards.Where(c => c.R == AiRole.Supply && Can(c)).ToList(); if (room < 500f || tr.Count == 0) return null;
