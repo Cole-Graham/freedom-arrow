@@ -1446,7 +1446,10 @@ internal static partial class Commander
                     foreach (var u in tf.Units)
                     {
                         bool inf = b.Infantry.Contains(u);
-                        if (inf != pass || Aboard(u) || aboard.ContainsValue(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.DropAt.ContainsKey(u) || !b.Units.TryGetValue(u, out var r) || r is Role.Supply or Role.Other) continue;
+                        // the LLM's team: a squad whose ride is beside it is in it or about to be, it goes where the ride goes (match g23: "he forgot to get his own +4": Golf was given to such a squad, then to a
+                        // tank 3,900 away); a ride with its squad may cap
+                        if (b.Group.Plus && inf && b.HomeT.TryGetValue(u, out int own) && b.Units.ContainsKey(own) && Flat(PosOf(own), PosOf(u)) < 60f) continue;
+                        if (inf != pass || Aboard(u) || (aboard.ContainsValue(u) && !b.Group.Plus) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.DropAt.ContainsKey(u) || !b.Units.TryGetValue(u, out var r) || r is Role.Supply or Role.Other) continue;
                         if (b.Cappers.Values.Any(c => c.u == u) || b.Watch.ContainsKey(u) || b.Garrison.ContainsKey(u) || b.Watch.Values.Any(w => w.Car == u) || b.Raid?.Car == u) continue;
                         Vector3 p = b.LastPos.TryGetValue(u, out var lp) ? lp : Vector3.zero;
                         if (p == Vector3.zero) { try { p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { continue; } }
@@ -1456,6 +1459,9 @@ internal static partial class Commander
                 if (pick != 0) break;
             }
             if (pick == 0) continue;
+            // the LLM's team: the bot with the nearest vehicle does it (it gets its turn within 6 s)
+            if (b.Group.Plus && bots.Any(o => o != b && o.TeamUid == b.TeamUid && o.Forces.Any(f => !f.Support && f.Kind is not (Role.Heli or Role.Air or Role.AirAssault) && f.Units.Any(u => !o.Infantry.Contains(u) && o.Units.TryGetValue(u, out var ro) && ro is Role.Armor or Role.Ifv or Role.Transport or Role.AT or Role.Recon
+                && !o.Retreating.ContainsKey(u) && !o.DropAt.ContainsKey(u) && !o.Pickup.ContainsKey(u) && !o.Watch.Values.Any(w => w.Car == u) && o.Raid?.Car != u && o.LastPos.TryGetValue(u, out var op) && Vector3.Distance(op, z.transform.position) < best - 300f)))) continue;
             foreach (var f in b.Forces) f.Units.Remove(pick);
             b.Cappers[zu] = (pick, now);
             bus.Commands.CaptureObjective.Invoke(new CaptureZoneData { ObjectiveZoneUID = zu, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
