@@ -50,7 +50,7 @@ for run in [a for a in sys.argv[1:] if a!='-v']:
     tl,no,nt=[sum(int((re.search(r'"%s":(\d+)'%k,x) or [0,0])[1]) for x in last.values()) for k in('tall_looks','tall_none','tall_none_teams')]
     if tl: print(f'   a tall building within 300 of the team: looked {tl} times, none there at all {no} times, {nt} different teams')
     # what the walk costs: legs to a post with an enemy in range, fire (R1, or R3 in the post) within 30 s after one, the team gone from the map within 30 s after one
-    legs=[(int(t),int(u),w) for t,u,w in re.findall(r't=(\d+): squad (\d+) R5 to its post, (sees nobody from this house|nobody shoots at it)',L)]; fire=[(int(t),int(u)) for t,u in re.findall(r't=(\d+): squad (\d+) (?:R1 takes fire|R3 shot at)',L)]; end=max(r['t'] for r in rows)
+    legs=[(int(t),int(u),w) for t,u,w in re.findall(r't=(\d+): squad (\d+) R5 to its post,? ?(sees nobody from this house|nobody shoots at it|out of a house|out of the trees)',L)]; fire=[(int(t),int(u)) for t,u in re.findall(r't=(\d+): squad (\d+) (?:R1 takes fire|R3 shot at)',L)]; end=max(r['t'] for r in rows)
     lost=[u for t,u,w in legs if at[u] and at[u][-1][0]<=t+30 and at[u][-1][0]<end-12]
-    print('   post legs: out of a house',sum('house' in w for *_,w in legs),', out of the trees',sum('shoots' in w for *_,w in legs),'| fire (R1 or R3) within 30 s:',sum(any(q==u and t<=x<=t+30 for x,q in fire) for t,u,w in legs),'| lost within 30 s:',len(lost))
+    print('   post legs: out of a house',sum('house' in w for *_,w in legs),', out of the trees',sum('shoots' in w or 'trees' in w for *_,w in legs),'| fire (R1 or R3) within 30 s:',sum(any(q==u and t<=x<=t+30 for x,q in fire) for t,u,w in legs),'| lost within 30 s:',len(lost))
     if v: print('  reached',got); print('  never (squad, place, given at, seconds watched, distance)',never)

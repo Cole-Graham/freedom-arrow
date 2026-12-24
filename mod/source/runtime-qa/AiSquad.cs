@@ -159,7 +159,7 @@ internal static class AiSquad
         {
             act = default; if (f.Kind != SquadKind.Missile || f.Intent is not { Purpose: SquadPurpose.Anchor, House: true } p || t.ShotAt || now - t.ShotLast < 30f || now - f.FiredAt < 30f || now < m.TryAt || ShotOutOf(p.X, p.Z) || inside && D(f.X, f.Z, p.X, p.Z) is < 45f or > 300f) return false;   // out of a house only for a post near by: the way to one 755 away (g84) would lead from cover to cover with an enemy in range
             var s = g.Next(f.X, f.Z, p.X, p.Z, true, id => Closed(id) || Left(id) || id != 0 && (id == f.House || m.Avoid.TryGetValue(id, out float no) && now < no)); if (!s.Ok || s.Dist <= 10f || s.Dist > 150f || s.Open > OpenLimit(t, s.House) || !s.House && !s.Wood) { m.TryAt = now + 5f; m.TryWhy = "no way to its post"; return false; }
-            act = Start(SquadState.Moves, s, 5, inside ? "to its post, sees nobody from this house" : "to its post, nobody shoots at it"); m.ToPost = true; return true;
+            act = Start(SquadState.Moves, s, 5, $"to its post out of {(inside ? "a house" : "the trees")}, nearest known enemy {t.Near:0}"); m.ToPost = true; return true;
         }
         // the house it was shot out of (R3): not back into it for 3 min, or until nobody has been seen at the shooter's place for a minute, as for an advance (Free). Match g88: 111 fled from its post at 425 s and was sent into it again at 519
         bool ShotOutOf(float x, float z) => !float.IsNaN(m.OutOfX) && D(x, z, m.OutOfX, m.OutOfZ) < 45f && !Free();
