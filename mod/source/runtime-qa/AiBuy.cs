@@ -290,9 +290,6 @@ internal sealed class AiBuy
         // long-range SAMs and their escorts
         if (i.LrSams < want) { var lr = Pick(cards.Where(c => c.LrSam && Can(c))); if (lr != null) return Make(lr, $"long-range SAM {i.LrSams + 1} of {want}"); }
         if (sam) return i.Spaags < i.LrSams ? Escort() : null;
-        // Nothing left to rearm with: the truck comes right after the SAM and its escort, before a lost scout, helicopter or mortar is replaced. It was the last of the must list: in the simulator 36 of 120 bots had their first truck
-        // after 3 min, the worst after 6 (Osama 23 Dec 2026: "the heavy AA was not being defended by shorad, and it wasn't being rearmed"; no truck in the opener, match g39)
-        if (Plus && i.Age >= Opener && i.Rear > 0 && i.OnHand <= 0f && i.Age - lastSupply > 90f) { if (i.Spaags < i.LrSams && Escort() is { } guard) return guard; if (Truck() is { } first) return first; }
         // "how come the AI never really opens with AA helos": one with air-to-air missiles right after the long-range SAM, the next 2 1/2 minutes after the last purchase when it is lost
         if (Plus && i.AaHelis < 1 && i.Age - lastAaHeli > 150f)
         {
