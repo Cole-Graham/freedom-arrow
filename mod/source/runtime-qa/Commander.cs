@@ -246,6 +246,18 @@ internal static partial class Commander
     }
 
     // ---- census: the bot's living units (CountUnits by player) ----
+    // squads the bot does not know, in its cargo group for 5 s: taken in, whatever way they were missed
+    static readonly Dictionary<int, float> strays = new(); static int strayLogs;
+    static void Strays(EcsEventBus bus, Bot b, HashSet<int> live)
+    {
+        if (!b.Group.Plus) return; float now = Time.unscaledTime; var cq = new CountUnitsData { WithPlayerUID = b.Uid, WithGroup = "FACMDC" + b.Uid, CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None, IncludeCargo = true, IncludeHidden = true };
+        var r = bus.Gameplay.CountUnits.Invoke(ref cq); if (r == null) return;
+        foreach (var u in r)
+        {
+            if (b.Units.ContainsKey(u) || !live.Contains(u)) { strays.Remove(u); continue; } if (!strays.TryGetValue(u, out float since)) { strays[u] = now; continue; } if (now - since < 5f) continue;
+            strays.Remove(u); b.Units[u] = Role.Inf; b.Infantry.Add(u); b.Value[u] = 50f; var tf = new TaskForce { Kind = Role.Inf, StageAt = now }; tf.Units.Add(u); b.Forces.Add(tf); S(b, "stray_squad"); if (strayLogs++ < 40) Log($"bot {b.Uid}: squad {u} was not known to the bot, taken in");
+        }
+    }
     static void Census(EcsEventBus bus, Bot b)
     {
         var live = new HashSet<int>(); var q = new CountUnitsData { WithPlayerUID = b.Uid, WithGroup = "", CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None, IncludeCargo = true, IncludeHidden = true };   // dev.9: riders were counted as lost
@@ -254,6 +266,9 @@ internal static partial class Commander
         if (b.Sink != null && b.Sink.Units != null)
         {
             var got = b.Sink.Units.GetList?.TryCast<Il2CppSystem.Collections.Generic.List<int>>();
+            // The LLM's team buys its opener at once, a unit every 0.25 s, and read this list when only the vehicle was in it: its squads were never known to the bot. They got out somewhere, had no orders and stood in the open
+            // (Osama 23 Dec 2026, Dam: "a bunch of infantry on A just sit in the open"; matches g42-g48: one or two vehicles of each bot's opener). Now it waits until the vehicle and all its squads are there, 3 s at most
+            if (b.Group.Plus && got != null && got.Count > 0 && b.Bought?.Ride != null && got.Count < 2 + b.Bought.Extra.Count && Time.unscaledTime - b.SinkAt < 3f) got = null;
             if (got != null && got.Count > 0)
             {
                 var tf = new TaskForce { Support = b.PendingRole is Role.Arty or Role.AA or Role.Supply, Kind = b.PendingRole, StageAt = Time.unscaledTime };
@@ -301,6 +316,7 @@ internal static partial class Commander
                 b.Sink = null;
             }
         }
+        if (b.Sink == null) Strays(bus, b, live);
         foreach (var u in b.Units.Keys.ToList()) if (!live.Contains(u))
             {   // lost or sold (FaTally counts the loss)
                 {   // AI match report: losses by role and cause (units sold or sent home are Role.Other or a plane group marked Home first)
