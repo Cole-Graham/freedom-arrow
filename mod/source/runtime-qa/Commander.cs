@@ -235,6 +235,7 @@ internal static partial class Commander
             var same = new List<int> { int.Parse(fixedDeck.Groups[1].Value), int.Parse(fixedDeck.Groups[2].Value) };
             if (same.All(names.ContainsKey)) { pick = same; profile = "fixed by the test"; } else Log($"bot {b.Uid}: test deck {string.Join("+", same)} is not possible for country {b.Country}, a random one instead");
         }
+        if (b.Group.Plus && profile != "fixed by the test") pick = AiDeck.WithBombs(gameDb, names.Keys.ToList(), pick, b.Country, rng, ref profile);
         b.Deck = string.Join(" + ", pick.Select(s => names[s])); b.Cards.AddRange(AiDeck.Build(gameDb, pick, b.Country, true, out string log)); b.Plan = new AiBuy(b.Cards, rng) { Plus = b.Group.Plus };
         Log($"bot {b.Uid}: deck '{b.Deck}' (bot profile {profile}, specs {string.Join("+", pick)}): {log}");
     }

@@ -21,7 +21,7 @@ internal sealed class AiCard
     public bool StaticRadar, Sead, Strike, Cover, Ground, AirMix;
     // AirMissiles: guided rounds against aircraft on a helicopter. The "air cover" loadout counts rounds, so a gun pod always beat the missiles (Osama 22 Dec 2026:
     // "how come the AI never really opens with AA helos?"; 2 of 25 helicopters had any). "air missiles" is a card of its own, for the LLM's team only (PlusOnly)
-    public int AirMissiles; public bool Tanks; public float Burn; public int Lgb; public float Bomb; public bool PlusOnly => Profile is "air missiles" or "guided bombs" || Tanks;   // Tanks: a fighter with drop tanks; Burn: seconds of fuel with the afterburner on
+    public int AirMissiles; public bool Tanks; public float Burn; public int Lgb, Agm; public float Bomb; public bool PlusOnly => Profile is "air missiles" or "guided bombs" || Tanks;   // Tanks: a fighter with drop tanks; Burn: seconds of fuel with the afterburner on
     public bool AaHeli => R == AiRole.Heli && AirMissiles >= 2;
     public float AtRange, SoftRange, SeadRange, Punch;   // squads: anti-tank and anti-infantry range; planes: anti-radar missile range (table units)
     public string Profile = "", Loadout = ""; public List<(int mod, int opt)> Items; public List<AiUnit> Rides;
@@ -89,6 +89,16 @@ internal static class AiDeck
             if (lr.Count > 0) { int to = lr[rng.Next(lr.Count)]; if (pick.Count > 1) pick[1] = to; else pick.Add(to); profile += $", second spec {to} for its long-range SAM"; }
         }
         return pick;
+    }
+
+    // The LLM's team: "every deck should have 2000lb bombs if it can get them, and mavericks for its plane tab" (Osama 24 Dec 2026). When the two specs have no plane with them, the second one is replaced by one that has, and a long-range SAM too
+    internal const float BigBomb = 50f; internal static bool Heavy(AiCard c) => c.R == AiRole.Air && c.Strike && !c.Sead && c.Lgb >= 2 && c.Bomb >= BigBomb && !c.U.Name.Contains("A-10"); internal static bool Missiles(AiCard c) => c.R == AiRole.Air && c.Strike && !c.Sead && c.Agm >= 2 && c.Cost >= 280 && !c.U.Name.Contains("A-10");
+    internal static List<int> WithBombs(IAiDb db, List<int> live, List<int> pick, int country, System.Random rng, ref string profile)
+    {
+        if (pick.Count == 0) return pick;
+        (int score, bool lr) Rate(List<int> l) { var cs = Build(db, l, country, true, out _); return ((cs.Any(Heavy) ? 2 : 0) + (cs.Any(Missiles) ? 1 : 0), l.Any(s => HasLrSam(db, s))); }
+        int now = Rate(pick).score; if (now == 3) return pick; var other = live.Where(s => !pick.Contains(s)).OrderBy(_ => rng.Next()).Select(s => (s, r: Rate(new List<int> { pick[0], s }))).Where(x => x.r.lr && x.r.score > now).OrderByDescending(x => x.r.score).ToList();
+        if (other.Count == 0) return pick; profile += $", second spec {other[0].s} for its bombs and missiles"; return new List<int> { pick[0], other[0].s };
     }
 
     internal static List<AiCard> Build(IAiDb db, List<int> specs, int country, bool planes, out string log)
@@ -183,7 +193,7 @@ internal static class AiDeck
                 if (profile == "guided bombs") kind = 8;
                 bool clean = role == AiRole.Air && profile is "SEAD" or "air cover";   // no ground ordnance in the free slots
                 var items = new List<(int, int)>(); int cost = u.OriginalCost > 0 ? u.OriginalCost : u.Cost; var names = new List<string>();
-                bool sead = false, ground = AiFacts.FixedGround(u.Id), any = false, changed = swap != null, airMix = false; int lgb = 0, seadCount = 0, attack = 0, standoff = 0, missiles = 0; float seadRange = 0f, punch = 0f, bomb = 0f;
+                bool sead = false, ground = AiFacts.FixedGround(u.Id), any = false, changed = swap != null, airMix = false; int lgb = 0, agm = 0, seadCount = 0, attack = 0, standoff = 0, missiles = 0; float seadRange = 0f, punch = 0f, bomb = 0f;
                 if (swap != null) { items.Add((swapSlot.Mod, swap.Id)); cost += swap.Cost; names.Add(swap.Name); }
                 foreach (var sl in slots)
                 {
@@ -204,13 +214,13 @@ internal static class AiDeck
                     else if (!air && sl.Type == 5) pick = opts.OrderByDescending(o => o.Cost).First();                         // heaviest armour
                     else if (!air && sl.Type == 6) pick = opts.Where(o => o.Aps).OrderBy(o => o.Cost).FirstOrDefault() ?? def;  // APS when offered
                     if (pick != def) { changed = true; names.Add(pick.Name); } else if (sl.Type == 3) names.Add(pick.Name);
-                    items.Add((sl.Mod, pick.Id)); cost += pick.Cost; if (AiFacts.OptBurn(pick.Id) > 0f) fuel = AiFacts.OptBurn(pick.Id); punch += Math.Max(pick.Area, pick.AntiArmour); sead |= pick.Sead > 0; seadCount += pick.Sead; seadRange = Math.Max(seadRange, pick.SeadRange); ground |= pick.Ground > 0; airMix |= pick.AirLong > 0; attack += pick.Attack; missiles += pick.AirGuided; standoff += pick.Standoff; if ((pick.Kinds & 13) == 8 && pick.Bomb > 0f) { if (pick.Bomb > bomb) { bomb = pick.Bomb; lgb = 0; } if (pick.Bomb == bomb) lgb += pick.Standoff; }   // only the biggest count
+                    items.Add((sl.Mod, pick.Id)); cost += pick.Cost; if (AiFacts.OptBurn(pick.Id) > 0f) fuel = AiFacts.OptBurn(pick.Id); punch += Math.Max(pick.Area, pick.AntiArmour); sead |= pick.Sead > 0; seadCount += pick.Sead; seadRange = Math.Max(seadRange, pick.SeadRange); ground |= pick.Ground > 0; airMix |= pick.AirLong > 0; attack += pick.Attack; missiles += pick.AirGuided; standoff += pick.Standoff; if ((pick.Kinds & 13) == 1) agm += pick.Standoff; if ((pick.Kinds & 13) == 8 && pick.Bomb > 0f) { if (pick.Bomb > bomb) { bomb = pick.Bomb; lgb = 0; } if (pick.Bomb == bomb) lgb += pick.Standoff; }   // only the biggest count
                 }
                 if (profile == "protected" ? !changed : !any) continue;
                 if (profile == "air cover" && role == AiRole.Air && !airMix) continue;
                 string key = string.Join(",", items.Select(i => i.Item2)); if (!seen.Add(key)) continue;
                 list.Add(new AiCard { U = u, R = role, Cost = cost, Items = items, Profile = profile, Loadout = string.Join(" + ", names), Sead = role == AiRole.Air && profile == "SEAD" && sead, SeadCount = profile == "SEAD" ? seadCount : 0, SeadRange = seadRange, Standoff = standoff,
-                    Strike = role == AiRole.Air && (profile is "anti-armour" or "area" || attack > 0), Cover = air && profile == "air cover", AirMissiles = missiles, Ground = ground, Swap = swap?.Replace ?? 0, AirMix = airMix, Punch = punch, Tanks = tanks, Burn = fuel, Lgb = lgb, Bomb = bomb });
+                    Strike = role == AiRole.Air && (profile is "anti-armour" or "area" || attack > 0), Cover = air && profile == "air cover", AirMissiles = missiles, Ground = ground, Swap = swap?.Replace ?? 0, AirMix = airMix, Punch = punch, Tanks = tanks, Burn = fuel, Lgb = lgb, Agm = agm, Bomb = bomb });
             }
         // a SEAD or fighter loadout that cannot avoid ground ordnance stays a card, but counts as a ground-attack plane (Strike) for the buying rules
         return list;
