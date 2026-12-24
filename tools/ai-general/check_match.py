@@ -50,13 +50,16 @@ if end >= 120:
     tanks = len(at(2, True, lambda x: x[3] == 'Armor')); say('squads for 10 tanks at 2 min', 10 * len(at(2, True, squad)) / max(1, tanks), lambda v: v >= 15, '15 or more')
 
 inside = near = still = open_ = 0
+in_ = collections.Counter()
 last = {}
 for r in rows:
     if r['side'] != side: continue
     for x in r['units']:
         if not squad(x) or x[8] == -1: last.pop(x[0], None); continue
+        in_[x[8]] += 1
         was = last.get(x[0]); last[x[0]] = x[4:6]
         if was and math.dist(was, x[4:6]) < 8: still += 1; open_ += x[8] not in (9, 2, 3)
+say('cover in buildings, not trees', 100 * in_[9] / (in_[9] + in_[2]) if in_[9] + in_[2] >= 40 else None, lambda v: v >= 75, '75 % or more', ' %')
 say('standing squads out of cover', 100 * open_ / still if still else None, lambda v: v <= 10, '10 % or less', ' %')
 
 # squads that fired at least once, from the shot log (it is a sample, so only the two sides against each other count)

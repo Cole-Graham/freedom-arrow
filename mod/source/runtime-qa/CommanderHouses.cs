@@ -77,7 +77,7 @@ internal static partial class Commander
         return outside >= Math.Max(1, near / 3);
     }
     // Osama 23 Dec 2026, 22:30: "the moment infantry are fighting, they must seek the nearest building or treeline for cover, they NEVER fight while in the open". Fighting = somebody aims at it, it is under stress, or an enemy
-    // seen in the last 15 s is within its own range (300-600). Every second: such a squad outside a building and trees runs to the nearest of the two (a building may be 40 further), unless it is already closer to the cover it
+    // seen in the last 15 s is within its own range (300-600). Every second: such a squad outside a building and trees runs to the nearest of the two (a building may be 150 further, 60 when it is being shot at: buildings before trees, Osama 24 Dec 2026), unless it is already closer to the cover it
     // is running to. Until then only when aimed at, once in 15 s, and to a building 200 away before the trees beside it
     static int openLogs; static readonly HashSet<int> justOut = new();   // got out of a vehicle: the first thing is the nearest cover, not the rest of the way on foot
     static void NeverInTheOpen(EcsEventBus bus, Bot b, int u, float now)
@@ -89,7 +89,7 @@ internal static partial class Commander
         // of two covers about as far the one away from the enemy
         var from = p; var foe = Known2(b).Where(e => now - e.T < 60f && e.Type is not (8 or 16)).OrderBy(e => Flat(e.At, p)).Select(e => e.At).FirstOrDefault(); if (foe != Vector3.zero && Flat(foe, p) < 900f) { var off = p - foe; off.y = 0f; from = p + off.normalized * 40f; }
         bool house = FindCover(from, 300f, taken, out var h, out string hk) && hk.Contains("building"), trees = FindCover(from, 300f, new HashSet<long>(), out var f, out string fk, forestFirst: true) && fk == "forest";
-        if (!house && !trees) { S(b, "no_cover_near"); return; } bool into = house && (!trees || Flat(p, h) < Flat(p, f) + 40f); var spot = into ? h : f; float d = Flat(p, spot);
+        if (!house && !trees) { S(b, "no_cover_near"); return; } bool into = house && (!trees || Flat(p, h) < Flat(p, f) + (fired ? 60f : 150f)); var spot = into ? h : f; float d = Flat(p, spot);
         if (hops.TryGetValue(u, out var hp) && hp.ArrivedAt < 0f && !hp.Bare && (hp.In || Trees(hp.At)) && now - hp.OrderedAt < 30f && Flat(p, hp.At) < d + 30f) return;   // it is nearly there
         b.SmokeAt[u] = now; MoveS(bus, new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
             AtDestination = into ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });

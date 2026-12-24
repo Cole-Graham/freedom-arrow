@@ -6,6 +6,8 @@ using System;
 using System.Collections.Generic;
 namespace FreedomArrow;
 
+// A stop in the trees costs as much as 120 of way more than one in a building (25 until 24 Dec 2026, Osama: "infantry should be prioritizing cover in buildings over trees"; the start of match g66: 46 % of the squads' time in
+// trees, 27 % in buildings)
 internal sealed class CoverPath
 {
     internal struct Stop { public float X, Z, Open; public int Kind; }   // Kind 3 building, 2 forest, 0 the goal itself. Open: open ground on the leg to it
@@ -40,7 +42,7 @@ internal sealed class CoverPath
                 for (int v = 1; v < n; v++)
                 {
                     if (done[v]) continue; float d = D(p[u].x, p[u].z, p[v].x, p[v].z); if (d > reach || d < 1f) continue; float low = cost[u] + 0.3f * d + 15f; if (low >= cost[v]) continue;
-                    float o = Open(p[u].x, p[u].z, p[v].x, p[v].z), c = low + o + o * o / 60f + (p[v].kind == 2 ? 25f : 0f); if (c < cost[v]) { cost[v] = c; from[v] = u; }
+                    float o = Open(p[u].x, p[u].z, p[v].x, p[v].z), c = low + o + o * o / 60f + (p[v].kind == 2 ? 120f : 0f); if (c < cost[v]) { cost[v] = c; from[v] = u; }
                 }
             }
             if (cost[1] == float.MaxValue) continue; var way = new List<Stop>(); for (int i = 1; i > 0; i = from[i]) way.Add(new Stop { X = p[i].x, Z = p[i].z, Kind = p[i].kind, Open = Open(p[from[i]].x, p[from[i]].z, p[i].x, p[i].z) }); way.Reverse(); if (cut) way.RemoveAt(way.Count - 1); if (way.Count > 0) return way;
