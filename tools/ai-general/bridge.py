@@ -91,6 +91,37 @@ planes in the first 2. An empty list is normal. "lean" (optional) shifts the usu
 
 ARTILLERY. The guns shell what stands in front of our attacks by themselves. "fires": [{"zone": "Bravo", "wait": true}] sends them to one zone first, at most 3, the most important first; with wait the groups that
 attack it start when the shells have landed, 60 seconds at most. Worth it against a known enemy who sits in a zone, with artillery in "support"."""
+# the battle, since match g25: DeepSeek at high effort wrote 2,000 to 12,700 tokens an order, most of them about what our rules mean ("does an anti-tank team need a ride?", "must I repeat this word for word?")
+# (Osama 23 Dec 2026: "is it something structural like how we're feeding it?"). Short rules, and he answers only what changes; GAME2 is the text for every other model
+OPEN2 = """You are the general of a team of bots in Broken Arrow, a real-time tactics game. The battle is about to start. Zones you own give their points all the time. Positions are km; ground units move about 1 km a minute.
+You get the zones and what each bot can buy, as JSON. Plan the opening: which groups go where, and what every bot buys.
+
+1. "middle" zones decide the match: race for them. "our side" zones are taken without you, "enemy side" ones come later.
+2. Each bot gets 2 groups, A and B, for zones next to each other; two groups of different bots may attack the best zone from two sides. Give B its "units" (Armor, Ifv, Inf, AT, Recon; at least 4). A is the rest.
+3. Shopping list for each bot: 10 to 12 lines in the order of importance. Do NOT add up prices: the bot buys down the list until its money is gone, then goes on as money comes in. It buys a long-range SAM and supply by itself.
+   Good order: 3 or 4 squads in fast wheeled rides, 1 anti-tank team, 2 tanks or IFVs, 1 recon, 1 short-range AA, then more of the same, 1 mortar. No planes, no other artillery.
+4. Zones with forest over 20 or buildings over 7: more squads and anti-tank teams, fewer tanks (they die fast there). Open zones: more tanks.
+5. ride: a vehicle from "rides for squads" with at least as many seats as the squad has men; a wrong one is replaced by itself, do not worry about it.
+
+ANSWER with one JSON object:
+{"plan": "at most 25 words", "groups": [{"group": "8A", "zone": "Bravo", "stance": "push"}, {"group": "8B", "units": {"Armor": 1, "Inf": 2, "AT": 1}, "zone": "Charlie", "stance": "push", "side": "left"}], "buy": [{"bot": 8, "unit": "exact name", "ride": "vehicle", "count": 1, "group": "B"}]}
+Decide quickly: any sensible army that leaves at once beats a perfect one. Do not check your answer again."""
+BATTLE2 = """You are the general of a team of bots in Broken Arrow, a real-time tactics game. Zones you own give their points all the time; a zone with an enemy inside gives nobody points. "points" of units = price = strength.
+You get the battle as JSON every 15 seconds. Positions are km, ground units move 1 km a minute. groups: "8A" = group A of bot 8; units by kind, in_wave = the part attacking, enemy_near / friends_near = strength within 0.9 km.
+known_enemy = spotted in the last 75 seconds; more may be unseen. support = artillery, AA, aircraft: they work by themselves.
+
+DECIDE
+1. Local strength decides fights: about 1.3 times the enemy wins, less loses the group for nothing. Two groups on one zone add up; send the second to its side (left or right).
+2. Orders stand until you change them. Change only what is wrong, usually nothing or one group. A group that is on its way, gathering or fighting well keeps its zone and side; never swap two groups.
+3. Outnumbered and alone (enemy_near over 1.5 times points + friends_near): retreat, or bring a second group. Quiet over 20 seconds: next zone, no guards. Middle zones matter most; free zones on our side are taken without you.
+   forest over 20 or buildings over 7: infantry and anti-tank teams, tanks die fast there. After the opening some group should always push.
+4. Stances: push (normal attack), attack (go in although weaker), hold (defend), gather (wait for strength), retreat.
+5. New group: a free letter B to D of a bot whose group has over 10 units, with "units" (5 to 8 of its Armor, Ifv, Inf, AT, Recon), zone and stance. drop: groups that join group A of their bot (down to 3 units, or done).
+6. buy: only for a clear need, a unit by its exact name; the bots buy the rest and all rides by themselves. No artillery in the first 5 minutes. fires: up to 3 zones the guns shell first, the new list replaces the old one; wait true =
+   the attack there waits for the shells.
+
+ANSWER with one JSON object, only with what CHANGES: {"plan": "at most 15 words", "groups": [{"group": "8B", "zone": "Bravo", "stance": "push", "side": "left"}], "drop": [], "buy": [{"bot": 8, "unit": "name", "group": "B"}], "fires": [{"zone": "Bravo", "wait": true}]}. No change: {"plan": "..."}.
+This is a quick decision, not a study: look at each group once, decide, answer. Do not check your answer again."""
 SYSTEM = {
  'general2': GAME2 + """
 
@@ -176,11 +207,13 @@ class Codex:
 class Decks:
     """for models without a session: the decks come only in the first state of a match, they are kept and sent as an own message that stays the same (cached)"""
     decks = None
+    # ChatGPT keeps the full text (it won match g23 2 to 1 with it; Osama 23 Dec 2026: "why are we cutting the instructions? this is a model issue, we had it fine with chatgpt")
+    def short(self, st): return st.get('v') == 2 and 'deepseek' in self.model
     def messages(self, text):
         self.decks = self.decks or {}; st = json.loads(text)
         for g in (st.get('bots') if st.get('v') == 2 else st.get('groups')) or []:
             if g.get('deck'): self.decks[g.get('bot', g.get('group'))] = g.pop('deck')
-        return st, [{'role': 'system', 'content': self.system}] + ([{'role': 'system', 'content': 'What each can buy, with prices: ' + json.dumps(self.decks, ensure_ascii=False)}] if self.decks else []) + [{'role': 'user', 'content': json.dumps(st, ensure_ascii=False)}]
+        return st, [{'role': 'system', 'content': (OPEN2 if st.get('phase') == 'deployment' else BATTLE2) if self.short(st) else self.system}] + ([{'role': 'system', 'content': 'What each can buy, with prices: ' + json.dumps(self.decks, ensure_ascii=False)}] if self.decks else []) + [{'role': 'user', 'content': json.dumps(st, ensure_ascii=False)}]
 
 class Gpt(Decks):
     """OpenAI's API for matches of any host (Osama 23 Dec 2026: "I want anyone who plays the map to be able to use chatgpt", "No limits it's fine. Maybe the AI lives sever side?"). No
@@ -247,12 +280,16 @@ class Gate:
     @classmethod
     def clean2(cls, s, a):
         zs, bs = {z['zone'] for z in s['zones']}, {b['bot'] for b in s['bots']}; rows = lambda k: [x for x in a.get(k) or [] if isinstance(x, dict)] if isinstance(a.get(k) or [], list) else []; num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
-        out = {'plan': str(a.get('plan', ''))[:300], 'groups': [], 'buy': [], 'fires': [{'zone': f['zone'], 'wait': f.get('wait') is True} for f in rows('fires') if f.get('zone') in zs][:3], 'no_planes': a.get('no_planes') is True}
+        out = {'plan': str(a.get('plan', ''))[:300], 'groups': [], 'drop': [str(x).upper() for x in a.get('drop') or [] if re.fullmatch(r'\d{1,9}[B-Db-d]', str(x))][:12] if isinstance(a.get('drop') or [], list) else []}   # what he leaves out stays as it is
+        out['changes'] = a.get('changes') is True
+        if 'fires' in a: out['fires'] = [{'zone': f['zone'], 'wait': f.get('wait') is True} for f in rows('fires') if f.get('zone') in zs][:3]
+        if 'no_planes' in a: out['no_planes'] = a['no_planes'] is True
+        if 'buy' in a: out['buy'] = []
         if isinstance(a.get('lean'), dict): out['lean'] = {k: v for k, v in a['lean'].items() if k in cls.ROLES and num(v)}
         for g in rows('groups')[:20]:
             m = re.fullmatch(r'(\d{1,9})([A-Da-d])', str(g.get('group', '')))
-            if not m or int(m[1]) not in bs or g.get('zone') not in zs or g.get('stance') not in cls.STANCES: continue
-            o = {'group': m[0].upper(), 'zone': g['zone'], 'stance': g['stance']}
+            if not m or int(m[1]) not in bs or g.get('zone') not in zs | {None, ''} or g.get('stance') not in (*cls.STANCES, None, ''): continue
+            o = {'group': m[0].upper(), **{k: g[k] for k in ('zone', 'stance') if g.get(k)}}
             if g.get('side') in ('front', 'left', 'right'): o['side'] = g['side']
             if isinstance(g.get('units'), dict): o['units'] = {k: int(v) for k, v in g['units'].items() if k in cls.KINDS and num(v)}
             out['groups'].append(o)
@@ -352,7 +389,8 @@ def main():
                         with lock: gs = gate.check(match, text)
                         with lock:
                             for k in [k for k in live if k[0] not in gate.seen]: live.pop(k).close()
-                    raw, use = model(match, 'general2' if path == 'general' and json.loads(text).get('v') == 2 else path).ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
+                    mo = model(match, 'general2' if path == 'general' and json.loads(text).get('v') == 2 else path); raw, use = mo.ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0))
+                    ans['changes'] = isinstance(mo, Decks) and mo.short(json.loads(text)) and json.loads(text).get('phase') != 'deployment'; out = json.dumps(Gate.clean(gs, ans) if gate else ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))
                     rec.update(state=json.loads(text), answer=json.loads(out), **use)
