@@ -83,11 +83,19 @@ for r in rows:
 if len(kinds) >= 12: say('share of the most common squad', 100 * collections.Counter(kinds.values()).most_common(1)[0][1] / len(kinds), lambda v: v <= 25, f'25 % or less, {len(set(kinds.values()))} kinds', ' %')
 if stats: say('order pings on the map', stats['order_ping'], lambda v: v >= 4, '4 or more')
 
+# "planes should still try to drop bombs on targets even if it lost vision just shortly before": strike planes that went in and used their weapons before they went home
+went = set(re.findall(r'strike plane (\d+) goes in', log)); used = set(re.findall(r'plane (\d+) goes home: its (?:run is done|ground weapons are used up)', log))
+if went: say('strike planes that went in and used their weapons', 100 * len(went & used) / len(went), lambda v: v >= 60, f'60 % or more of {len(went)}', ' %')
+
 # "the AI needs to maintain its force composition"
 def direct(minute, team):
     l = at(minute, team, lambda x: x[3] in ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Heli')); return 100 * sum(x[3] in ('Armor', 'Ifv', 'Inf', 'AT') for x in l) / len(l) if l else 0
 for minute in (6, int(end // 60)):
     if end >= 360 and (minute == 6 or minute > 8): say(f'tanks, IFVs and squads of all ground units and helicopters at {minute} min', direct(minute, True), lambda v: v >= 75, f'75 % or more, the other side has {direct(minute, False):.0f} %', ' %')
+
+# "there are not enough tanks in this force composition": money for tanks after the opener, of all that was not for planes
+late = [(role, int(c)) for t, b, role, c in re.findall(r'FA_COMMANDER buy t=(\d+) bot=(\d+) role=(\w+) kind=\S+ cost=(\d+)', log) if int(b) in bots and int(t) >= 60 and role != 'Air']
+if end >= 360 and late: say('money for tanks after the opener, planes not counted', 100 * sum(c for r, c in late if r == 'Armor') / sum(c for _, c in late), lambda v: v >= 18, f"18 % or more, {sum(r == 'Armor' for r, _ in late)} tanks", ' %')
 
 # squads on foot that stood for a minute with no enemy within 300, the range of a rifle squad (missile teams on their post do not count)
 idle = foot_time = 0

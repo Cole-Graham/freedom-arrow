@@ -1,7 +1,7 @@
 // FA Commander, the LLM's team only (BattleGroup.Plus, test branch): bombing runs that hit (Osama 22 Dec 2026: "bombing runs seem to be really late and hit behind
 // where enemies are"). Match g12: an X-47B was up at 8:34, its attack order failed twice ("Sequence contains no elements": the unit was no valid target any more) and
 // each failure cost 60 s, so it circled over our spawn until 10:40; then it flew 46 s to a point fixed at the order.
-//  - Target: enemies seen in the last 12 s, the most value within 130 of where they will be when the plane arrives; standing ones and those at the zones we fight for
+//  - Target: enemies seen a short while ago (DropTargets), the most value within 130 of where they will be when the plane arrives; standing ones and those at the zones we fight for
 //    count more; none of ours within 230.
 //  - A failed order goes to the next target at once; the last try is the point itself.
 //  - On the way the aim is corrected every 6 s while the plane is more than 1,300 away and the target has moved 90 or more.
@@ -18,7 +18,7 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    sealed class BombRun { public int Target; public Vector3 Aim; public float At; public bool Guided; }
+    sealed class BombRun { public int Target; public Vector3 Aim; public float At; public bool Guided, Blind; }
     static readonly Dictionary<int, BombRun> bombRuns = new(); static int runLogs;
     static Vector3 Ahead(Seen e, Vector3 from, float speed, float now) { float t = Flat(from, e.At) / Math.Max(120f, speed) + (now - e.T); var d = e.Vel * Math.Min(t, 45f); d.y = 0f; return e.At + (d.magnitude > 450f ? d.normalized * 450f : d); }
     static void Bomb(EcsEventBus bus, Bot b, TaskForce tf, int u, Vector3 p, float now)
@@ -28,7 +28,15 @@ internal static partial class Commander
         {
             var t = Known2(b).FirstOrDefault(e => e.Uid == run.Target); float far = Flat(p, run.Aim); if (far < 1300f || now - run.At < 6f) return;
             if (t != null && now - t.T < 20f) { var aim = Ahead(t, p, speed, now); if (Flat(aim, run.Aim) < 90f) return; if (Drop(bus, b, tf, planes, run.Guided ? t.Uid : 0, aim)) { if (runLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: bombing run of {u} corrected by {Flat(aim, run.Aim):0}, {far:0} to go"); run.Aim = aim; run.At = now; } return; }
-            bombRuns.Remove(u);   // lost on the way: another target, or home
+            // out of sight, not destroyed: the bombs go to where it should be (its place at the last correction). A guided bomb gets the place instead of the unit, once. Until 24 Dec 2026 the run was given up after 20 s without sight
+            if (t != null)
+            {
+                if (!run.Blind) { run.Blind = true; S(b, "bomb_run_blind"); if (runLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: bombing run of {u} goes on, its target was last seen {now - t.T:0} s ago, {far:0} to go"); if (run.Guided && Drop(bus, b, tf, planes, 0, run.Aim)) { run.Guided = false; run.At = now; } }
+                return;
+            }
+            // destroyed, or not seen for 75 s: go on while enough of the others are known there
+            if (Known2(b).Where(e => e.Type is 2 or 4 && Flat(e.At, run.Aim) < 130f).Sum(e => e.Cost) >= 80) return;
+            bombRuns.Remove(u);   // nothing left there: another target, or home
         }
         var fight = TeamGroups(b).Select(o => zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == o.Zone)).Where(z => z != null).Select(z => z.transform.position).ToList();
         var picks = DropTargets(b, p, speed, now).Where(x => x.worth >= LeastDrop).OrderByDescending(x => x.worth * (x.e.Vel.magnitude < 3f ? 1.4f : 1f) * (x.e.Role is AiUnit.LRSAM or AiUnit.MLRS or AiUnit.Artillery ? 1.8f : 1f) * (fight.Any(z => Flat(z, x.at) < 600f) ? 1.5f : 1f)).Take(5).ToList(); if (picks.Count == 0) return;

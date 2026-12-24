@@ -82,7 +82,7 @@ internal sealed class AiBuy
     // The force stays a fighting force (Osama 24 Dec 2026, 03:21: "once his infantry dies, he doesn't rebalance his force, this means near the end of the game most of his forces are artillery and AA rather than direct combat units",
     // "the AI needs to maintain its force composition"). Matches g68 and g70: tanks, IFVs, squads and anti-tank teams were 48 to 56 % of our units, 60 to 65 % of the normal AI's, and between 6 and 9 min 45 % of the money went to guns.
     // So while they are under 65 % of the ground army's value nothing else is bought, but for the first of each: long-range SAM and its escort, short-range AA, mortar. Supply, scouts and planes (their own budget) do not count
-    const float DirectShare = 0.65f;
+    const float DirectShare = 0.65f, TankShare = 0.25f;
     static float Direct(In i) { float d = 0f, s = 0f; foreach (var (r, v) in i.Value) if (r is AiRole.Armor or AiRole.Ifv or AiRole.Inf or AiRole.AT or AiRole.AirAssault) d += v; else if (r is AiRole.AA or AiRole.Arty or AiRole.Heli) s += v; return d + s < 1f ? 1f : d / (d + s); }
     static bool Support(AiCard c, In i) => c.R switch { AiRole.AA => c.LrSam ? i.LrSams > 0 : i.FrontAas > 0 && i.Spaags > 0, AiRole.Arty => !c.Mortar || i.Mortars > 0, AiRole.Heli => !c.Scout, _ => false };
     // the SEAD plane to buy: 4 or more anti-radar missiles (or the deck's most), with long-range air-to-air missiles when there is one, cheapest
@@ -289,8 +289,11 @@ internal sealed class AiBuy
             var b = Asked(TeamCard); if (b == null) { var o = cards.Where(c => TeamCard(c) && Can(c)).ToList(); if (o.Count > 0) b = Make(Pick(Teams(o)), $"no anti-tank team at the zone of group {"ABCD"[part]}"); }
             if (b != null) { b.For = part; b.Sent = true; return b; }
         }
-        // and one tank for four squads: in g70 the squads came first until 13 were there, which they never were, and the three bots had one or two tanks between them
-        bool tankDue = Plus && i.Age >= 60f && 4 * i.Tanks < i.Squads && cards.Any(c => c.R == AiRole.Armor && Can(c));
+        // Tanks and squads in turn (Osama 24 Dec 2026, 03:33, match g71: "there are not enough tanks in this force composition"). The tank share of 23 Dec worked in g29: 24 tanks, 26 % of the ground money. The rule "squads first" below came
+        // in front of it, up to 13 squads a bot, which were never there: 11, 12 and 3 % in g66, g68 and g70. Now a tank comes before the next squad while tanks are under a quarter of the ground army (planes not counted) and
+        // each tank, the new one too, has its two squads
+        float ground = i.Value.Where(x => x.Key != AiRole.Air).Sum(x => x.Value), tanks = ground < 1f ? 0f : i.Value.GetValueOrDefault(AiRole.Armor) / ground, tankWant = TankShare * Wood(AiRole.Armor);
+        bool tankDue = Plus && i.Age >= 60f && tanks < tankWant && i.Squads >= 2 * (i.Tanks + 1) && cards.Any(c => c.R == AiRole.Armor && Can(c));
         // A tank does not go without infantry (Osama 24 Dec 2026, match g60: "the infantry is in the backline this game, it's just tanks pushing up", "there's no infantry screaning for the tanks"): two squads for a tank,
         // before more tanks and before the list; one he asked for when there is one. In g60 fighters and the tank share came first, his 19 squads last: 8 were bought, two of three main groups were tanks only.
         // Match g61 with three for two: 13 squads in the opener and 18 after 4 min, the normal AI had 23 and 27 ("there's like barely any infantry"). So also 7 squads a bot from the start, one more every minute, up to 13
@@ -310,11 +313,11 @@ internal sealed class AiBuy
         {
             var o = cards.Where(c => c.R == AiRole.Heli && !c.Scout && !c.PlusOnly && c.Profile == "anti-armour" && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 60)), $"attack helicopter against armour worth {i.BigTarget}"); }
         }
-        // Tanks (Osama 23 Dec 2026, match g28: "I think the AI needs more tanks"; DeepSeek had spent 8 % on them, 5 tanks in 9 minutes, ChatGPT 25-29 % and 18-20): under 22 % of the army (less in forest) the next
+        // Tanks (Osama 23 Dec 2026, match g28: "I think the AI needs more tanks"; DeepSeek had spent 8 % on them, 5 tanks in 9 minutes, ChatGPT 25-29 % and 18-20): under a quarter of the ground army (less in forest) the next
         // purchase is one, whatever the list says; not the light ones under 100 points when the deck has better
-        float army = i.Value.Values.Sum(); if (Plus && (tankDue || army >= 700f && i.Value.GetValueOrDefault(AiRole.Armor) < 0.22f * Wood(AiRole.Armor) * army))
+        if (Plus && (tankDue || i.Value.Values.Sum() >= 700f && tanks < tankWant))
         {
-            var o = cards.Where(c => c.R == AiRole.Armor && Can(c)).ToList(); if (o.Any(c => c.Cost >= 100)) o = o.Where(c => c.Cost >= 100).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 100)), $"tanks are {i.Value.GetValueOrDefault(AiRole.Armor) / army:P0} of the army, 22 % wanted"); }
+            var o = cards.Where(c => c.R == AiRole.Armor && Can(c)).ToList(); if (o.Any(c => c.Cost >= 100)) o = o.Where(c => c.Cost >= 100).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 100)), $"tanks are {tanks:P0} of the ground army, {tankWant:P0} wanted"); }
         }
         // Everything above is what a bot must have; the general's list is for the money left after it (Osama 23 Dec 2026: "priorities like this go in front of the llm buy list, the llm buy list is a luxury after the required units are bought")
         if (must) return null;
@@ -393,8 +396,8 @@ internal sealed class AiBuy
         if (Plus && next?.Must != true && Choose(i, float.MaxValue, true) is { } first) { first.Must = true; next = first; nextSince = i.Age; }
         if (next == null) { next = Choose(i, float.MaxValue); nextSince = i.Age; }
         // rule 7: not longer than 45 s for one unit, then the best buy the money covers (a bomber's cover stays due: coverFor)
-        // the LLM's team may save 100 s for a big gun and the long-range SAM; planes have their own budget
-        if (next != null && Need(next) > i.Money && i.Age - nextSince > (Plus && next.Must && (next.Card.LrSam || next.Card.R == AiRole.Arty && !next.Card.Mortar) ? 100f : SaveFor))
+        // the LLM's team may save 100 s for a big gun, a tank and the long-range SAM; planes have their own budget
+        if (next != null && Need(next) > i.Money && i.Age - nextSince > (Plus && next.Must && (next.Card.LrSam || next.Card.R == AiRole.Armor || next.Card.R == AiRole.Arty && !next.Card.Mortar) ? 100f : SaveFor))
         { for (int k = 0; k < 8; k++) { var alt = Choose(i, i.Money); if (alt == null) break; if (Need(alt) <= i.Money) { next = alt; nextSince = i.Age; break; } } }
         if (next == null || Need(next) > i.Money) return null;
         var b = next; next = null; var c = b.Card; if (b.Req != null) { if (i.Age < 10f && b.Ride != null && AiFacts.Fast(b.Ride.Id)) fastFirst++; b.Req.Count -= b.Got; Answers.Add((i.Age, $"{b.Got} {c.U.Name}{(b.Ride != null ? " in " + b.Ride.Name : "")} bought for {"ABCD"[b.For]}")); if (b.Req.Count <= 0) Requests.Remove(b.Req); }

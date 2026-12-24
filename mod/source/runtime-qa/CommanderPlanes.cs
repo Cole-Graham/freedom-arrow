@@ -33,15 +33,17 @@ internal static partial class Commander
     // the points one run can hit at this target: enemies seen in the last 12 s within 130 of it. 0 with known short-range AA within 800 or one of ours within 230
     // missile: a plane with guided missiles fires from 1,000 and more, so AA beside the target and our own squads near it matter less, and one vehicle worth 120 is a target ("I still don't see artillery or bombers", Osama 24 Dec 2026,
     // match g68: from 180 s on bombers were allowed and none was bought, since no target passed: seen in the last 12 s, 180 points within 130, none of ours within 230, no AA within 800; the counters strike_* say how often one does)
-    static List<(Seen e, Vector3 at, int worth)> DropTargets(Bot b, Vector3 from, float speed, float now, bool missile = false)
+    // Bombs also go to a place where the enemy was out of sight for a short while (Osama 24 Dec 2026, 03:32: "planes should still try to drop bombs on targets even if it lost vision just shortly before"): 45 s for one that stood, 20 s for one
+    // that drove. fresh: for buying a plane, which needs a minute to get there, still 12 s. Missiles need a target in sight when they are fired: 25 s as before
+    static List<(Seen e, Vector3 at, int worth)> DropTargets(Bot b, Vector3 from, float speed, float now, bool missile = false, bool fresh = false)
     {
-        float aaFar = missile ? 350f : 800f, oursFar = missile ? 90f : 230f, seen = missile ? 25f : 12f;
+        float aaFar = missile ? 350f : 800f, oursFar = missile ? 90f : 230f; float Memory(Seen e) => missile ? 25f : fresh ? 12f : e.Vel.magnitude < 3f ? 45f : 20f;
         var all = Known2(b).Where(e => e.Type is 2 or 4 && e.Uid > 0).ToList(); var aa = all.Where(e => e.Role is AiUnit.SRSAM or AiUnit.AAInf).Select(e => e.At).ToList(); var ours = new List<Vector3>();
         foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (u, r) in o.Units) if (r != Role.Air && !Aboard(u)) { var v = PosOf(u); if (v != Vector3.zero) ours.Add(v); }
-        var there = all.Where(e => now - e.T < seen).Select(e => (e, at: Ahead(e, from, speed, now))).ToList();
+        var there = all.Where(e => now - e.T < Memory(e)).Select(e => (e, at: Ahead(e, from, speed, now))).ToList();
         return there.Where(x => !aa.Any(p => Flat(p, x.at) < aaFar) && !ours.Any(p => Flat(p, x.at) < oursFar)).Select(x => (x.e, x.at, there.Where(y => Flat(y.at, x.at) < 130f).Sum(y => y.e.Cost))).ToList();
     }
-    static int BestDrop(Bot b, float now, bool missile = false) => DropTargets(b, b.PlaneSpawns.Count > 0 ? b.PlaneSpawns[0].pos : b.Spawn, 150f, now, missile).Select(x => x.worth).DefaultIfEmpty(0).Max();
+    static int BestDrop(Bot b, float now, bool missile = false) => DropTargets(b, b.PlaneSpawns.Count > 0 ? b.PlaneSpawns[0].pos : b.Spawn, 150f, now, missile, true).Select(x => x.worth).DefaultIfEmpty(0).Max();
     // enemy planes on our side of the front, seen in the last 4 s
     static List<Seen> Jets(Bot b, float now) => !jets.TryGetValue(b.Side, out var d) ? new() : d.Values.Where(e => now - e.T < 4f && Flat(e.At, b.Spawn) < Flat(b.Goal, b.Spawn) + 800f).ToList();
 
