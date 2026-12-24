@@ -222,9 +222,15 @@ if sec:
 
 # which code ran, and the general's orders and money (AiGeneral.Count)
 b = re.search(r'FA_BUILD (commit=\S+ dirty=\d)', log); print('code: ' + (b[1] if b else 'no FA_BUILD line (built before 24 Dec 05:10)'))
-n = re.findall(r'FA_GENERAL numbers t=(\d+) (free=\d): (orders given=\d+ done=\d+ refused=\d+ insisted=\d+), zone_changes=(\d+) stance_changes=(\d+) groups=([\d.]+), in_wave=(\S+), money after 60 s: all=(\d+) general=(\d+) from_his_fund=(\d+)', log)
+n = re.findall(r'FA_GENERAL numbers t=(\d+) free=(\d): ([^\r\n]*)', log)
 if n:
-    t, free, orders, zones, turns, groups, wave, paid, his, fund = n[-1]; per = 600 / int(t) / max(1.0, float(groups))
-    print(f"general at {t} s, {free}: {orders} | per group in 10 min: {int(zones) * per:.1f} changes of zone, {int(turns) * per:.1f} of stance | in a wave {wave} | his share of the money after 60 s: {100 * int(his) / max(1, int(paid)):.0f} % ({his} of {paid}, {fund} from his fund)")
+    t, free, rest = n[-1]; v = {k: float(x) for k, x in re.findall(r'([a-z_0-9]+)=([\d.]+)', rest)}; per = 600 / int(t) / max(1.0, v['groups'])
+    print(f"general at {t} s, switch {'on' if free == '1' else 'off'}: orders given {v['given']:.0f}, done {v['done']:.0f}, refused {v['refused']:.0f}, insisted {v['insisted']:.0f} | in a wave {v['in_wave']:.0f} % | his share of the money after 60 s {100 * v['general'] / max(1, v['all']):.0f} % ({v['general']:.0f} of {v['all']:.0f}, {v['from_his_fund']:.0f} from his fund)")
+    say('changes of zone per group in 10 min', v['zone_changes'] * per, lambda x: x <= 3, '3 or less')
+    say('changes of task on the same zone per group in 10 min', v['stance_changes'] * per, lambda x: x <= 1, '1 or less')
+    if 'back_within_2min' in v:
+        say('back to an order dropped less than 2 min before', v['back_within_2min'], lambda x: x == 0, '0')
+        if free == '1':
+            print(f"decisions asked {v['asked']:.0f}, not answered in 45 s {v['released']:.0f}, orders for groups at work {v['not_asked']:.0f}"); say('overrides', v['overrides'], lambda x: x <= 5, '5 or less')
 print(f'{lost} lost' if lost else 'all there')
 sys.exit(1 if lost else 0)

@@ -95,14 +95,37 @@ other planes with ground weapons in the first 3. An empty list is normal. "lean"
 
 ARTILLERY. The guns shell what stands in front of our attacks by themselves. "fires": [{"zone": "Bravo", "wait": true}] sends them to one zone first, at most 3, the most important first; with wait the groups that
 attack it start when the shells have landed, 60 seconds at most. Worth it against a known enemy who sits in a zone, with artillery in "support"."""
-# "free": true in the state (AiGeneral.Free; Osama 24 Dec 2026: "The llm should have more freedom to make choices and decision"): the code refuses an order once, with the reason, and half of the income is his. The sentences of GAME2
-# that say otherwise, and what they say then. When Osama has chosen one of the two ways, the other one goes
+# "free": true in the state (AiGeneral.Free; Osama 24 Dec 2026: "The llm should have more freedom to make choices and decision", "Is there a solution to our llm backtracking on itself so often making it not decesive?"): an order is a
+# job that stands until something needs a decision, he answers for those groups only, and half of the income is his. The parts of GAME2 that say otherwise, and what they say then. When Osama has chosen one of the two ways, the other goes
 FREE = [
-("""COMMIT: one group, one job. It goes to its zone, fights until the zone is ours and quiet
-for 30 seconds, and then goes FORWARD to a new one, never back to a zone it has just left. Only the groups in "free_to_move" can get another zone; the others are "committed" and keep theirs whatever you answer, so repeat them; plan with the others and with new units. "refused" = an order of yours the group did not do in the last 45 seconds, and why: do not give it again, plan with another group.""",
-"""COMMIT: one group, one job. It goes to its zone, fights until the zone is ours and quiet
-for 30 seconds, and then goes FORWARD to a new one. The decision is yours: our code says no to an order only once. "refused" (or an event "refused: ...") is an order of yours that was not done, and why. Read the reason; if you still want it, give the same order for the same group again in your next answer and it is carried out; if not, give another one. "committed" = the group is in the middle of a job, "free_to_move" = no rule of ours speaks against a new zone."""),
-("hold and gather there count only against 1.5 times our strength, else our code makes them push.", "hold and gather there against an enemy under 1.5 times our strength are refused once and the group pushes; repeat the order when you mean it."),
+("""order = your stance or
+"own decision", state = what it does now.""", """order = the job
+you gave it or "own decision", state = what it does now."""),
+("""give new numbers to change it. A group you do not name joins A again.""", """give new numbers with a new job to change it. A group you do not name keeps its job; the task "join" ends a group, its units go back to A."""),
+("""Give such a group the next zone or let it join again.""", """Such a group comes into "decide": give it the next zone or let it join."""),
+("""Leave a group
+  out when it has done its job, or is down to 3 units.""", """A group
+  that has done its job or is down to 3 units joins A."""),
+("""- Changing a group's zone costs it a minute or more of driving and it arrives piecemeal: a group whose in_wave is 0 is still on the way or gathering, so keep its order, its zone AND its side, until it has fought, unless the zone is lost to
+  something it cannot beat. COMMIT: one group, one job. It goes to its zone, fights until the zone is ours and quiet
+for 30 seconds, and then goes FORWARD to a new one, never back to a zone it has just left. Only the groups in "free_to_move" can get another zone; the others are "committed" and keep theirs whatever you answer, so repeat them; plan with the others and with new units. "refused" = an order of yours the group did not do in the last 45 seconds, and why: do not give it again, plan with another group. "arrives_in" = seconds until a group on the road is at its zone: a zone is not lost or empty because nobody is there yet, wait for those who are coming. Swapping the zones of two
+  groups is always wrong. Your first thought each time: which orders are still right? Repeat them word for word; change one or two groups at most. The main groups (A) hardly ever change. Do not chase every zone that flips. Never leave a middle zone with the enemy near it. Never swing
+  the whole team from one side of the map to the other. One squad or vehicle that slips onto our side is the business of ONE group.""", """- JOBS. An order is a job: a group, a zone, a task and a side. It stands by itself until something happens that needs you; you do not repeat it. Changing a zone costs a group a minute or more of driving, and it arrives piecemeal.
+  "decide" lists the groups that need a decision now and what happened: no job yet, its zone is ours and quiet, it was beaten, its zone was lost, the enemy there is over twice as strong, it cannot gather enough, or a zone of ours calls for
+  help and nobody goes there. Give each of them ONE job in "jobs". All other groups are at work: leave them out, an order for them in "jobs" is not read. "decide" is empty: "jobs" is empty, that is the normal answer.
+  "override" changes the job of one group that is not in "decide", one an answer, with the reason in "because". It is for a real mistake or a real chance, not for second thoughts: most answers have none.
+  A decision is meant to last: the group fights for it until the next decision point. When it was beaten, the same job again is often right (it gathers and refills by itself, new units come to it); change it when the zone cannot be won.
+  When its zone is ours and quiet it goes FORWARD to a new one, not back to a zone it has just left. Our code may refuse a job once, with the reason in "decide" or an event; give the same job again when you mean it.
+  "arrives_in" = seconds until a group on the road is at its zone: a zone is not lost or empty because nobody is there yet. Never leave a middle zone with the enemy near it. Never swing the whole team from one side of the map to the
+  other. One squad or vehicle that slips onto our side is the business of ONE group."""),
+("""STANCES. Decide and push. For a zone that is not ours the order is push, and it stays push until the zone is ours or the group is beaten: a push gathers its whole wave in front of the zone by itself, so do not switch to
+hold or gather to wait for somebody. hold and gather there count only against 1.5 times our strength, else our code makes them push. Do not move groups around between zones: every group on the road is points that do not fight.
+push = the normal one for a group as strong as what it meets, or stronger: go in, clear the enemy out of the zone, then move the line past it. attack = go in at 70 % of the enemy's strength already; only when speed
+decides. hold = take or keep the zone carefully (a guard, or a group that is weaker). gather = collect strength near the zone, do not go in. retreat = come back to the muster point. An order lasts 90 seconds unless
+repeated. Take ground: the team that decides where the fight happens wins. A group with quiet_seconds over 20 needs a new zone. After the opening some group should always be pushing, with measure:
+only where we are stronger than what is known plus what may stand unseen behind it. A group that has just lost much holds and refills first.""", """TASKS. take = go for the zone and win it: the group gathers its wave in front of it, attacks when it is strong enough, refills after a loss and tries again, clears the enemy out and drives on behind the zone. The normal task. hold = keep a
+zone of ours where the enemy is or comes; a group that is weaker than what it meets. fall_back = bring the wave back to its gathering point, only when it would be destroyed; you are asked again 30 seconds later. Take ground: the team that
+decides where the fight happens wins, and after the opening some group should always be taking a zone, with measure: only where we are stronger than what is known plus what may stand unseen behind it."""),
 ("""What a bot must have it buys by itself, before your list: the long-range SAM and the AA vehicle that guards it, a supply truck when stock is low, scouts, one short-range AA, and tanks when they are under 22 % of the army. Your list gets the money that is left. The bots fill up a balanced army by themselves and sell machine-gun transports whose squad is dead. They also buy artillery, an attack helicopter or a bomber against a mass of enemies.""",
 """After the first minute half of what each bot earns is yours: "your_fund". Your "buy" lines are paid from it as soon as it covers them, and while your list is empty the mix you set with "lean". Only the long-range SAM and the AA vehicle that guards it come before you. Money you do not ask anything for goes back to the staff after 45 seconds.
 The staff of each bot spends the rest: a quarter of the income on planes (bombers with their escort, a fighter), the other quarter on a supply truck when stock is low, scouts, one short-range AA, a mortar, squads and tanks when they are short, artillery or an attack helicopter against a mass of enemies. "staff_wants" is what it would buy next, with the price and the reason: buy it yourself when you agree and it is urgent, or put your money in something else."""),
@@ -135,7 +158,10 @@ missed. Compare strengths: which group is about to lose a fight, stands idle, at
 clearly changes the outcome, with the reason in the report; otherwise return an empty list. Answer with one JSON object and nothing else:
 {"orders": [{"group": 1, "zone": "Alpha", "stance": "retreat"}], "report": "at most 30 words for the general: what he missed and why, or empty"}"""}
 
-SYSTEM['general2free'] = freed(GAME2) + SYSTEM['general2'][len(GAME2):]
+SYSTEM['general2free'] = freed(GAME2) + ANSWER + """
+{"plan": "at most 30 words", "jobs": [{"group": "8A", "zone": "Alpha", "task": "take", "side": "front"}, {"group": "8B", "units": {"Armor": 1, "Inf": 2, "AT": 1}, "zone": "Bravo", "task": "hold"}], "override": null, "buy": [], "lean": {}, "fires": []}
+override, when you need it: {"group": "9A", "zone": "Echo", "task": "take", "because": "at most 12 words"}. In the deployment phase no group has a job: give one to A of every bot and to every group you want to make.
+"lessons_that_apply_now" in the state names the skills that fit this moment and where: use them for the groups in "decide" and for what you buy. side is optional. Use only zone names, bots and unit names from the state."""
 
 # What the general has been taught (Osama 23 Dec 2026: "maybe it should be learning things as skills as we teach it to play and as it learns?"): one short text file per lesson in skills/, all of
 # them follow the rules above. They are read at the start of each match, so a new lesson needs no new build. lessons.py writes drafts after a match; a draft counts only once it is moved here.

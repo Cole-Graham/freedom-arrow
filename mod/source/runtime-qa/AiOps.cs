@@ -42,12 +42,13 @@ internal sealed class BattleGroup
     internal readonly Dictionary<int, float> Left = new(); internal bool WasAt(int zone, float now) => Plus && FallBacks == OrderFalls && Left.TryGetValue(zone, out float t) && now - t < 240f;
     // An order of the general that this group did not do, and why; in its state for 45 s, and logged (Virgil's audit, 24 Dec 2026: in match g71 5B was ordered to Juliett six times and never left Alpha, he was not told and the log said
     // "taken"). Pinned: the last group on a middle zone of ours with the enemy near, it takes no order for another zone. Only reports, the rules are the same
-    // Free (the general decides, Osama 24 Dec 2026: "The llm should have more freedom to make choices and decision"): the code says no to an order once, with the reason. When he gives the same order again after he has read the reason
-    // (RefusedSeen: it was in the state he answers), it is carried out (OpsCommand.Insisted). RefusedStance: the stance that was refused, "" when it was the zone. Off, the rules are as before
+    // Free (the general decides, Osama 24 Dec 2026: "The llm should have more freedom to make choices and decision"): his order is a job, which stands until a decision point (AiGeneral.Points): Ask is what happened, and he answers for the
+    // groups that have one. A job goes past the locks below (OpsCommand.Insisted). An empty zone at home in the opening is refused once with the reason; the same job again, after he has read it (RefusedSeen), is carried out
+    internal string Ask; internal float AskAt, QuietAsked, StrongAsked, StuckAsked; internal int FallsAsked; internal bool Had, Empty; internal readonly List<(int zone, string stance, float at)> Dropped = new();
     internal bool Free, Pinned, RefusedSeen; internal string Refused, RefusedStance = ""; internal int RefusedZone = -1; internal float RefusedAt = -999f;
     internal void Refuse(int zone, string why, float age, string stance = "") { if (Refused == null || RefusedZone != zone || age - RefusedAt >= 45f) { RefusedSeen = false; Refusals++; } Refused = why; RefusedZone = zone; RefusedAt = age; RefusedStance = stance; }
     internal bool Insists(int zone, string stance) => Free && RefusedSeen && Refused != null && RefusedZone == zone && (RefusedStance == "" || RefusedStance == stance);
-    internal int Given, Taken, Refusals, Insisted, Moves, Turns;   // counted for the match report: orders, those carried out as given, changes of zone and of stance
+    internal int Given, Taken, Refusals, Insisted, Moves, Turns, Backs;   // counted for the match report: orders, those carried out as given, changes of zone and of stance, back to an order dropped less than 2 min ago
     internal bool Held;   // committed to its zone: orders for another one are not taken (Plan)
     internal OpsCommand Command;   // from the LLM general (AiGeneral.cs); null in every normal match
 }
