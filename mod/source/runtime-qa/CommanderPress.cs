@@ -97,7 +97,9 @@ internal static partial class Commander
     // a squad closes in: quickly to cover at or beside the point, and from there it attacks what it sees within 250
     static void Storm(EcsEventBus bus, Bot b, int u, Vector3 p, Vector3 to, float now, float cover = 90f)
     {
-        var taken = new HashSet<long>(); foreach (var o in bots) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); var spot = FindCover(to, cover, taken, out var s, out string kind, true) ? s : to; b.Cover[u] = (-800, spot);
+        var taken = new HashSet<long>(); foreach (var o in bots) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); var spot = FindCover(to, cover, taken, out var s, out string kind, true) ? s : to;
+        if (Flat(p, spot) > 220f && HopTo(bus, b, u, -800, p, spot, kind.Contains("building"), now)) { S(b, "storm_through_cover"); return; }   // from building to building until the last run
+        hops.Remove(u); b.Cover[u] = (-800, spot);
         bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, Queue = false, UnitList = Ints(new List<int> { u }),
             AggressiveRadius = new AggressiveRadiusData(250, 250, 0), GroupName = "", AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
         if (Flat(p, spot) > 60f) try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }

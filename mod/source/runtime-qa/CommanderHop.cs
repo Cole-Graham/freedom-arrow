@@ -3,6 +3,8 @@
 // Seven matches: 145 squads lost, 66 % while they moved outside, 27 % while they stood outside, 4 % in a building. CoverRoute gave its points as one queue, so a squad ran past
 // each building without a stop. Now one leg at a time: the cover that brings it forward with the least open ground on the way. Near the enemy it goes into the building,
 // waits until it is calm and nobody aims at it, and takes the next leg; far from him it goes on at once.
+// 23 Dec 18:26 ("the AI really need to prioritize putting infantry in buildings and hopping from buidling (or forest) to building"): the map's type 1, taken for hedgerows until then, is Vegetation: it covers
+// most of the map and gives nothing (sight cost and damage as in the open). Match g29: 71 % of the way on foot led over it and 11 of 14 squads lost on foot stood on it. Only buildings and forest count now.
 using System.Collections.Generic;
 using System.Linq;
 using System;
@@ -21,14 +23,17 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    sealed class Hop { public int Zone, Legs, Late; public Vector3 End, At; public bool EndIn, In, Last; public float OrderedAt, ArrivedAt = -1f; }
+    sealed class Hop { public int Zone, Legs, Late; public Vector3 End, At; public bool EndIn, In, Last, Bare; public float OrderedAt, ArrivedAt = -1f; }
     static readonly Dictionary<int, Hop> hops = new(); static int hopLogs; static bool hopOff;
+    const float Reach = 260f;      // the longest leg
     const float HopNear = 1000f;   // table units; an enemy known closer than this: stop in each cover
 
     // from CoverRoute; false = the old queued route
     static bool HopTo(EcsEventBus bus, Bot b, int u, int zone, Vector3 p, Vector3 end, bool endIn, float now)
     {
         if (hopOff || !b.Group.Plus || coverBroken) return false;
+        // on a leg that still leads there: only the end changes. Every new order began the route again from where the squad was, mostly in the open (g29: nearly all legs were "leg 1")
+        if (hops.TryGetValue(u, out var on) && !on.Last && (on.ArrivedAt >= 0f ? Flat(p, end) > 90f : Flat(on.At, end) < Flat(p, end) - 20f)) { on.Zone = zone; on.End = end; on.EndIn = endIn; b.Cover[u] = (zone, end); S(b, "hop_route_kept"); return true; }
         var h = new Hop { Zone = zone, End = end, EndIn = endIn, OrderedAt = now }; hops[u] = h; b.Cover[u] = (zone, end); S(b, "hop_route"); Leg(bus, b, u, h, p, HopEnemy(b, p, now), now); return true;
     }
     static float HopEnemy(Bot b, Vector3 p, float now) { float d = 9999f; foreach (var e in Known2(b)) if (now - e.T < 60f) d = Math.Min(d, Flat(e.At, p)); return d; }
@@ -56,7 +61,7 @@ internal static partial class Commander
                 if (h.ArrivedAt < 0f) h.ArrivedAt = now;
                 if (h.Last) { hops.Remove(u); S(b, inside ? "hop_done_in_building" : "hop_done"); continue; }   // stays there; b.Cover holds its place
                 float enemy = HopEnemy(b, p, now), waited = now - h.ArrivedAt; bool aimed = aimedAt.ContainsKey(u);
-                if (enemy < HopNear && waited < 4f || (aimed || StressOf(u) > 0) && waited < 20f) continue;
+                if (!h.Bare && (enemy < HopNear && waited < 4f || (aimed || StressOf(u) > 0) && waited < 20f)) continue;   // no stop in the open
                 if (legs++ >= 3) continue; Leg(bus, b, u, h, p, enemy, now);
             }
         }
@@ -71,27 +76,27 @@ internal static partial class Commander
             // progress towards the end less the open ground on the way: in reach of the enemy 1 of open ground costs as much as 1 of progress
             float weight = near ? 1f : 0.4f, best = left <= 180f ? left - weight * Open(map, p, h.End) : float.MinValue; if (best == float.MinValue) h.Last = false; bool found = best > float.MinValue;
             var taken = new HashSet<long>(); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (k, q) in hops) if (k != u) taken.Add(Cell(q.At));
-            for (float dx = -170f; dx <= 170f; dx += 20f)
-                for (float dz = -170f; dz <= 170f; dz += 20f)
+            for (float dx = -Reach; dx <= Reach; dx += 20f)
+                for (float dz = -Reach; dz <= Reach; dz += 20f)
                 {
-                    var q = new Vector3(p.x + dx, p.y, p.z + dz); float d = Flat(p, q); if (d < 45f || d > 170f) continue; float gain = left - Flat(q, h.End); if (gain < 30f) continue;
-                    int t = (int)Pixel(map, q).TerrainData; if (t is not (1 or 2 or 3) || taken.Contains(Cell(q))) continue;
-                    float s = gain - (t == 3 ? 0f : t == 2 ? 10f : 45f); if (s <= best) continue; s -= weight * Open(map, p, q); if (s <= best) continue;
+                    var q = new Vector3(p.x + dx, p.y, p.z + dz); float d = Flat(p, q); if (d < 45f || d > Reach) continue; float gain = left - Flat(q, h.End); if (gain < 30f) continue;
+                    int t = (int)Pixel(map, q).TerrainData; if (t is not (2 or 3) || taken.Contains(Cell(q))) continue;
+                    float s = gain - (t == 3 ? 0f : 15f); if (s <= best) continue; s -= weight * Open(map, p, q); if (s <= best) continue;
                     best = s; to = q; kind = t; found = true; h.Last = false;
                 }
             if (!found) { to = p + (h.End - p).normalized * Math.Min(120f, left); kind = 0; S(b, "hop_no_cover"); if (CrossesWater(p, h.End)) { to = h.End; kind = h.EndIn ? 3 : 0; h.Last = true; } }
         }
-        h.At = to; h.In = kind == 3 && (near || h.Last); h.OrderedAt = now; h.ArrivedAt = -1f; h.Legs++;
+        h.Bare = kind == 0 && !h.Last; h.At = to; h.In = kind == 3 && (near || h.Last); h.OrderedAt = now; h.ArrivedAt = -1f; h.Legs++;
         bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = h.Last ? RulesOfEngagementEnum.Aggressive : RulesOfEngagementEnum.Retaliate, Queue = false,
             UnitList = Ints(new List<int> { u }), AggressiveRadius = h.Last && !h.In ? new AggressiveRadiusData(150, 150, 0) : new AggressiveRadiusData(0, 0, 0), GroupName = "",   // in a building: it shoots from there and does not run out after a target
             AtDestination = h.In ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
-        S(b, kind == 3 ? "hop_building" : kind == 2 ? "hop_forest" : kind == 1 ? "hop_hedge" : "hop_open");
-        if (hopLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} leg {h.Legs}: {Flat(p, to):0} to {(kind == 3 ? "a building" : kind == 2 ? "forest" : kind == 1 ? "a hedge" : "open ground")}, {Flat(to, h.End):0} left, nearest known enemy {enemy:0}");
+        S(b, kind == 3 ? "hop_building" : kind == 2 ? "hop_forest" : "hop_open");
+        if (hopLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} leg {h.Legs}: {Flat(p, to):0} to {(kind == 3 ? "a building" : kind == 2 ? "forest" : "open ground")}, {Flat(to, h.End):0} left, nearest known enemy {enemy:0}");
     }
     // open ground on the straight line; water counts four times
     static float Open(Il2CppBrokenArrow.Client.Ecs.Navigation.MapMetaData map, Vector3 a, Vector3 q)
     {
-        float d = Flat(a, q), o = 0f; for (float s = 10f; s < d; s += 15f) { int t = (int)Pixel(map, Vector3.Lerp(a, q, s / d)).TerrainData; if (t is not (1 or 2 or 3)) o += t == 5 ? 60f : 15f; }
+        float d = Flat(a, q), o = 0f; for (float s = 10f; s < d; s += 15f) { int t = (int)Pixel(map, Vector3.Lerp(a, q, s / d)).TerrainData; if (t is not (2 or 3)) o += t == 5 ? 60f : 15f; }
         return o;
     }
 }

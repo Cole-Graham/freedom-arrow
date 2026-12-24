@@ -1491,12 +1491,12 @@ internal static partial class Commander
             Vector3 p; try { p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { continue; }
             if (p == Vector3.zero || (!fired && !armour.Any(g => Vector3.Distance(g, p) < 900f))) continue;
             b.SmokeAt[u] = now;   // (re-used as the "moved to cover under fire" timer)
-            if (!FindCover(p, fired ? 120f : 150f, new HashSet<long>(), out var spot, out string kind, true) || Vector3.Distance(p, spot) < 15f) continue;
+            if (!FindCover(p, b.Group.Plus ? 200f : fired ? 120f : 150f, new HashSet<long>(), out var spot, out string kind, !b.Group.Plus) || Vector3.Distance(p, spot) < 15f) continue;
             bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, Queue = false,
                 UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
                 AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
             try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }
-            if (hops.TryGetValue(u, out var hp)) { hp.At = spot; hp.In = kind.Contains("building"); hp.Last = false; hp.OrderedAt = now; hp.ArrivedAt = -1f; continue; }   // LLM's team: its next leg starts there
+            if (hops.TryGetValue(u, out var hp)) { hp.At = spot; hp.In = kind.Contains("building"); hp.Last = hp.Bare = false; hp.OrderedAt = now; hp.ArrivedAt = -1f; continue; }   // LLM's team: its next leg starts there
             b.Cover[u] = (-1, spot);   // the dash replaces the route; the next order pass (within 90 s) routes the squad on to its zone again
             if (abilityLogs++ < 16) Log($"bot {b.Uid}: squad {u} {(fired ? $"under fire ({aimedAt[u]})" : "in the open, enemy armour within 900")}: sprints into {kind} {Vector3.Distance(p, spot):0} m away");
         }
@@ -2213,7 +2213,7 @@ internal static partial class Commander
                 {
                     if (Aboard(u)) { S(b, "inf_aboard"); continue; } S(b, "inf_foot");
                     var p = P(u); if (p == Vector3.zero) continue; bool moved = !b.LastPos.TryGetValue(u, out var lp) || Flat(lp, p) > 6f; b.LastPos[u] = p;
-                    if (!moved) { S(b, "inf_still"); if (Terrain(p) is 1 or 2 or 3 or 15) S(b, "inf_still_cover_ok"); }
+                    if (!moved) { S(b, "inf_still"); if (Terrain(p) is 2 or 3 or 15) S(b, "inf_still_cover_ok"); }
                     continue;
                 }
                 if (r == Role.AA && radars.TryGetValue(u, out var rd))
