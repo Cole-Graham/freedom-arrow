@@ -54,7 +54,7 @@ internal interface ISquadGround
 // all a squad remembers
 internal sealed class SquadMind
 {
-    public SquadState State; public float Since = -999f, EnteredAt = -999f, ContactAt = -999f, LeftAt = -999f, FledAt = -999f, SentAt = -999f; public SquadSpot To; public long Left, Was; public float LastShot = -999f, DrivenAt = -999f, DrivenX, DrivenZ; public int Drives; internal readonly Dictionary<long, float> Avoid = new(); public bool Again, WasIn, Driven, Going; public float TryAt = -999f; public string TryWhy = "";
+    public SquadState State; public float Since = -999f, EnteredAt = -999f, ContactAt = -999f, LeftAt = -999f, FledAt = -999f, SentAt = -999f; public SquadSpot To; public long Left, Was; public float LastShot = -999f, DrivenAt = -999f, DrivenX, DrivenZ; public int Drives; internal readonly Dictionary<long, float> Avoid = new(); public bool ToPost, Again, WasIn, Driven, Going; public float TryAt = -999f; public string TryWhy = "";
     public float StillX, StillZ, StillSince = -999f; public string Why = ""; public int Rule, Sent; internal readonly Dictionary<long, float> Shut = new();
 }
 // Send: the order is new and has to be given to the game; else the squad is still doing it
@@ -85,7 +85,7 @@ internal static class AiSquad
             bool there = m.To.House ? false : D(f.X, f.Z, m.To.X, m.To.Z) < 15f, late = now - m.Since > 8f + m.To.Dist / Pace;
             if (there || late) { if (there) m.Going = false; if (late && !there && m.To.House) m.Shut[m.To.Id] = now + NoReturn; m.State = SquadState.Idle; }
             else if (m.State == SquadState.Moves && t.ShotAt) { m.State = SquadState.Idle; if (m.To.House) m.Avoid[m.To.Id] = now + SameWay; }   // R1 takes over; the next time it takes another way
-            else if (m.State == SquadState.Moves && t.InReach && f.Place == SquadPlace.Open)
+            else if (m.State == SquadState.Moves && t.InReach && f.Place == SquadPlace.Open && !m.ToPost)
             {   // R4 on the way: at a run now, to the cover it goes to or to one that is nearer, never back to the one it came from
                 var c = Cover(true); float rest = D(f.X, f.Z, m.To.X, m.To.Z); if ((m.To.House || m.To.Wood) && (!c.Ok || rest <= c.Dist + 10f)) { c = m.To; c.Dist = rest; } if (c.Ok) return Start(SquadState.RunsToCover, c, 4, "enemy in range on its way"); return Go(false, m.Rule, m.Why);
             }
@@ -111,7 +111,7 @@ internal static class AiSquad
             }
             if (t.InReach && !away)
             {
-                if (f.Place == SquadPlace.Trees) return Stay(SquadState.Fights, 4, "fights from the trees"); var s = Cover(false); if (s.Ok) return Start(SquadState.RunsToCover, s, 4, "enemy in range");
+                if (f.Place == SquadPlace.Trees) return Post(out var leg) ? leg : Stay(SquadState.Fights, 4, "fights from the trees"); var s = Cover(false); if (s.Ok) return Start(SquadState.RunsToCover, s, 4, "enemy in range");
             }
         }
         if (want == SquadPurpose.Board) return new SquadAct { Why = "boards" };
@@ -149,6 +149,14 @@ internal static class AiSquad
             float since = now - m.DrivenAt; if (since >= (m.Drives > 1 ? DrivenTwice : DrivenLong)) return true; if (m.Drives > 1 || since < AfterDriven || now - t.ShotLast < AfterDriven || float.IsNaN(m.DrivenX)) return false;
             foreach (var e in f.Seen) if (!e.Air && e.Age < 60f && D(e.X, e.Z, m.DrivenX, m.DrivenZ) < 150f) return false; return true;
         }
+        // An anti-tank team in the trees goes on to its post in a building when nobody has shot at it for 30 s, also with an enemy in its range and over open ground, 150 at most. Its range is 650 to 1,200, so an enemy is nearly always in it: in match
+        // g84 squads 87 and 88 stood in the trees for nine minutes, 109 and 125 from the tall buildings they were sent to ("they are the anchors", Osama). R4 kept them there; on the way it does not call them back, R1 does
+        bool Post(out SquadAct act)
+        {
+            act = default; if (f.Kind != SquadKind.Missile || f.Intent is not { Purpose: SquadPurpose.Anchor, House: true } p || t.ShotAt || now - t.ShotLast < 30f || now < m.TryAt) return false;
+            var s = g.Next(f.X, f.Z, p.X, p.Z, true, id => Closed(id) || Left(id)); if (!s.Ok || s.Dist <= 10f || s.Dist > 150f || !s.House && !s.Wood) { m.TryAt = now + 5f; m.TryWhy = "no way to its post"; return false; }
+            act = Start(SquadState.Moves, s, 5, "to its post, nobody shoots at it"); m.ToPost = true; return true;
+        }
         // a building before trees: it may be 150 further away. moving: on a leg, so not the building it came from
         SquadSpot Cover(bool moving)
         {
@@ -156,7 +164,7 @@ internal static class AiSquad
         }
         SquadAct Start(SquadState state, SquadSpot s, int rule, string why)
         {
-            s.Dist = Math.Max(s.Dist, D(f.X, f.Z, s.X, s.Z)); if (inside) { m.Left = f.House; m.LeftAt = now; } m.State = state; m.Since = now; m.To = s; m.Again = false; m.Going = true; m.TryAt = -999f; m.Rule = rule; m.Why = why; m.StillSince = now; return Go(true, rule, why);
+            s.Dist = Math.Max(s.Dist, D(f.X, f.Z, s.X, s.Z)); if (inside) { m.Left = f.House; m.LeftAt = now; } m.State = state; m.Since = now; m.To = s; m.ToPost = m.Again = false; m.Going = true; m.TryAt = -999f; m.Rule = rule; m.Why = why; m.StillSince = now; return Go(true, rule, why);
         }
         SquadAct Go(bool send, int rule, string why) { if (send) { m.Sent++; m.SentAt = now; } return new SquadAct { Do = m.State == SquadState.Moves ? SquadDo.Leg : m.To.House ? SquadDo.Enter : SquadDo.Trees, X = m.To.X, Z = m.To.Z, House = m.To.House, Send = send, Rule = rule, Why = why }; }
         // it keeps its place. Nothing is sent, unless it is still running somewhere: then it is stopped

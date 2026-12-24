@@ -229,7 +229,8 @@ if stats['officer_calls']:
     legs = sum(v for k, v in stats.items() if k.startswith('leg_')); pick = lambda p: ', '.join(f'{k[len(p):]} {v}' for k, v in sorted(stats.items(), key=lambda x: -x[1]) if k.startswith(p)) or 'none'
     tasks = ', '.join('%s %d' % (k, stats['goal_' + k]) for k in ('push', 'hold', 'anchor', 'fall_back'))
     print(f"officers: {stats['officer_calls']} calls for {stats['officer_squads_asked']} squads, {stats['officer_answers']} answers, {stats['officer_ms'] / max(1, stats['officer_answers']) / 1000:.1f} s each, {stats['officer_failed']} failed, {stats['officer_silent']} goals given up after 45 s without an answer, {stats['officer_skipped']} he was asked about and left out")
-    print(f"goals: {stats['officer_goals']} new, {stats['officer_same']} the same again ({tasks}); refused {stats['officer_refused']} ({pick('officer_no_')}), for squads he was not asked about {stats['officer_not_asked']}, not understood {stats['officer_bad']}")
+    print(f"goals: {stats['officer_goals']} new, {stats['officer_same']} the same again ({tasks}); refused {stats['officer_refused']} ({pick('officer_no_')}), for squads he was not asked about {stats['officer_not_asked']}, not understood {stats['officer_bad']}, answers that came too late {stats['officer_late']} ({pick('officer_late_')})")
+    print(f"anti-tank teams that left the trees for their post with an enemy in range: {stats['post_legs']} legs")
     print(f"legs of squads that come from an officer's goal: {100 * stats['leg_Officer'] / max(1, legs):.0f} % of {legs}; planner wishes held off {stats['planner_held_off']} ({pick('held_off_')})")
     print(f"asked because: {pick('goal_open_')} | goals ended by: {pick('goal_ended_')} | overridden for a while by rank: {pick('goal_overridden_')}")
 # which code ran, and the general's orders and money (AiGeneral.Count)

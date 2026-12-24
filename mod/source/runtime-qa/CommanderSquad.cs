@@ -36,7 +36,7 @@ internal static partial class Commander
         {
             if (!b.Units.ContainsKey(u)) { minds.Remove(u); intents.Remove(u); continue; } var p = PosOf(u); if (p == Vector3.zero) continue; if (!minds.TryGetValue(u, out var m)) minds[u] = m = new(); var f = FactsOf(bus, b, u, p, m, seen, now); ground.U = u; ground.Y = p.y; MenOf(u);
             if (f.Place == SquadPlace.Building && r1At.Remove(u, out float since)) { S(b, "under_fire_inside"); S(b, now - since <= 15f ? "under_fire_inside_15s" : "under_fire_inside_late"); }
-            var act = AiSquad.Decide(m, f, ground, now); S(b, "squad_seconds"); if (act.Why is "too open ahead") S(b, "waits_too_open"); if (act.Rule == 2 && f.Intent?.Purpose is SquadPurpose.FallBack or SquadPurpose.Muster) S(b, "intent_held_by_contact"); if (act.Send && act.Rule is 1 or 3 or 4 or 7 && goals.ContainsKey(u)) S(b, "goal_overridden_r" + act.Rule); if (act.Send) Send(bus, b, u, p, act, now);
+            var act = AiSquad.Decide(m, f, ground, now); S(b, "squad_seconds"); if (act.Why is "too open ahead") S(b, "waits_too_open"); if (act.Rule == 2 && f.Intent?.Purpose is SquadPurpose.FallBack or SquadPurpose.Muster) S(b, "intent_held_by_contact"); if (act.Send && act.Why.StartsWith("to its post")) S(b, "post_legs"); if (act.Send && act.Rule is 1 or 3 or 4 or 7 && goals.ContainsKey(u)) S(b, "goal_overridden_r" + act.Rule); if (act.Send) Send(bus, b, u, p, act, now);
         }
     }
     static SquadFacts FactsOf(EcsEventBus bus, Bot b, int u, Vector3 p, SquadMind m, List<SquadSeen> seen, float now)
