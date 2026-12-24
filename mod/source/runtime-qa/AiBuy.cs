@@ -54,6 +54,7 @@ internal sealed class AiBuy
 
     static bool Armoured(In i) => i.Enemies > 0 && i.ArmourGroups * 2 >= i.Enemies;
     bool fighterBought;   // the one of the opening
+    internal int Weak;   // the group at the poorest contested zone: ground units nobody asked for join it (AiGeneral.Even); 0 = A
     bool SeadOk(In i) => i.Age >= SeadCapTime || EarlySeads == 0;
     internal bool Allowed(AiCard c, In i)
     {
@@ -272,6 +273,7 @@ internal sealed class AiBuy
         var b = next; next = null; var c = b.Card; if (b.Req != null) { b.Req.Count -= b.Got; Answers.Add((i.Age, $"{b.Got} {c.U.Name}{(b.Ride != null ? " in " + b.Ride.Name : "")} bought for {"ABCD"[b.For]}")); if (b.Req.Count <= 0) Requests.Remove(b.Req); }
         if (i.Age < NoArtillery && c.R == AiRole.Arty) EarlyMortars++;
         if (i.Age < SeadCapTime && c.Sead) EarlySeads++; if (c.Asf) fighterBought = true;
+        if (Plus && b.Req == null && Weak > 0 && !b.Scout && c.R is (AiRole.Armor or AiRole.Ifv or AiRole.Inf or AiRole.AT)) b.For = Weak;
         if (c.LrSam) LrBought++; if (b.Scout) lastScout = i.Age; if (b.FrontAa) lastFront = i.Age; if (c.AaHeli) lastAaHeli = i.Age; if (c.R == AiRole.Arty && !c.Mortar) lastGun = i.Age; if (c.R == AiRole.Heli && !c.AaHeli && !b.Scout) lastGunship = i.Age;
         if (c.R == AiRole.Supply) { lastSupply = i.Age; if (i.Age < SupplyCapTime) EarlySupplyKg += b.SupplyKg; }
         if (c.Sead) { coverFor = null; lastSead = i.Age; } else if (c.Strike && c.R == AiRole.Air) { lastStrike = i.Age; coverFor = i.Seads > 0 ? null : c; }

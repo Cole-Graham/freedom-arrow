@@ -34,7 +34,7 @@ internal sealed class AiGeneral
         now = float.IsNaN(clock) ? age : clock; this.lost = lost; this.destroyed = destroyed;
         foreach (var z in zones) { if (owners.TryGetValue(z.Id, out int o) && o == 1 && z.Owner != 1) Event(age, $"zone {name(z.Id)} lost"); else if (owners.TryGetValue(z.Id, out o) && o != 1 && z.Owner == 1) events.Add($"zone {name(z.Id)} taken"); owners[z.Id] = z.Owner; }
         foreach (var g in bots.SelectMany(b => b.Army.Groups())) { if (falls.TryGetValue(g.Id, out int f) && g.FallBacks > f) Event(age, $"group {g.Id} was beaten at {name(g.Zone)} and fell back"); falls[g.Id] = g.FallBacks; }
-        Take(age, bots, zones, name);
+        Take(age, bots, zones, name, es);
         if (call == null && age >= next) { call = Ask(State(age, bots, zones, name, es), age); events.Clear(); next = Math.Max(age, 0f) + 15f; }
         Fires.RemoveAll(f => age >= f.Until);
     }
@@ -49,7 +49,36 @@ internal sealed class AiGeneral
     static string Text(JsonElement o, string k) => o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString().Trim() : "";
     static int Num(JsonElement o, string k, int none) => o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? (int)v.GetDouble() : none;
     static IEnumerable<JsonElement> List(JsonElement o, string k) => o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Array ? v.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Object) : Enumerable.Empty<JsonElement>();
-    void Take(float age, List<GeneralBot> bots, List<OpsZone> zones, Func<int, string> name)
+    static HashSet<int> Contested(List<OpsZone> zones, List<OpsEnemy> es, Dictionary<int, float> going) => zones.Where(z => !z.Home && !z.Far || (z.Owner == 1 ? AiOps.EnemyAt(es, z.X, z.Z, 900f) > 0f || z.EnemyIn : going[z.Id] > 0f)).Select(z => z.Id).ToHashSet();
+    static float Share(HashSet<int> contested, Dictionary<int, float> going) => contested.Count == 0 ? 0f : contested.Sum(z => going[z]) / contested.Count;
+    // The code evens the points out when the general does not. On eight states of match g30 he read the numbers and the rule and repeated his orders: the biggest zone's share went from 51 to 49 %. After an answer, once in 40 s at
+    // most: the poorest contested zone (under half an even share) gets a group from the richest (over 1.3), one that is not in a fight; when that is one big group, half of it. Not where the enemy is too strong for what
+    // would stand there. The order stands for 90 s whatever he answers; new units he did not ask for join the group at the poorest zone
+    readonly Dictionary<string, (int zone, float until)> evened = new(); float evenAt = -999f;
+    void Even(float age, List<GeneralBot> bots, List<OpsZone> zones, Func<int, string> name, List<OpsEnemy> es, List<string> said)
+    {
+        int Goes(BattleGroup g) => g.Command != null && age < g.Command.Until ? g.Command.Zone : g.Zone; float X(List<GeneralUnit> l) => l.Average(u => u.X); float Z(List<GeneralUnit> l) => l.Average(u => u.Z);
+        var all = bots.SelectMany(b => b.Army.Groups().Select(g => (b, g, l: b.Units.Where(u => u.Fights && u.Group == g.Part).ToList()))).Where(q => q.l.Count > 0).Select(q => (q.b, q.g, q.l, v: q.l.Sum(u => u.Value), zone: Goes(q.g))).ToList();
+        var going = zones.ToDictionary(z => z.Id, z => all.Where(q => q.zone == z.Id).Sum(q => q.v)); var contested = Contested(zones, es, going); float even = Share(contested, going); if (contested.Count < 2 || even <= 0f) return;
+        foreach (var b in bots.Where(b => b.Buy != null)) { var w = all.Where(q => q.b == b && contested.Contains(q.zone)).OrderBy(q => going[q.zone]).FirstOrDefault(); b.Buy.Weak = w.g != null && going[w.zone] < 0.8f * even ? w.g.Part : 0; }
+        if (age - evenAt < 40f) return;
+        foreach (int low in contested.Where(z => going[z] < 0.5f * even).OrderBy(z => going[z]))
+            foreach (int high in contested.Where(z => going[z] > 1.3f * even).OrderByDescending(z => going[z]))
+            {
+                var to = zones.First(z => z.Id == low); float enemy = AiOps.EnemyAt(es, to.X, to.Z, 900f), least = Math.Max(200f, 0.8f * enemy - going[low]), most = going[high] - 0.6f * even;
+                var free = all.Where(q => q.zone == high && AiOps.EnemyAt(es, X(q.l), Z(q.l), 700f) < 60f).OrderBy(q => (X(q.l) - to.X) * (X(q.l) - to.X) + (Z(q.l) - to.Z) * (Z(q.l) - to.Z)).ToList();
+                var whole = free.FirstOrDefault(q => q.v >= least && q.v <= most);
+                if (whole.g != null) { Send(whole.g, low, $"{whole.g.Id} to {name(low)}"); return; }
+                foreach (var q in free.Where(q => q.v * 0.5f >= least && q.l.Count >= 2 * BotForces.Least + 1).OrderByDescending(q => q.v))
+                {
+                    int part = Enumerable.Range(1, BotForces.Max - 1).FirstOrDefault(n => !q.b.Army.Want.ContainsKey(n) && !q.b.Army.Live(n)); if (part == 0) continue;
+                    if (q.g.Part > 0) continue;   // a new group is filled from A
+                    var w = BotForces.Kinds.ToDictionary(k => k, k => q.l.Count(u => u.Kind == k) / 2); if (w.Values.Sum() < BotForces.Least) continue; q.b.Army.Want[part] = w; Send(q.b.Army.G[part], low, $"{q.b.Army.G[part].Id}, half of {q.g.Id}, to {name(low)}"); return;
+                }
+            }
+        void Send(BattleGroup g, int zone, string text) { evenAt = age; evened[g.Id] = (zone, age + OrderLasts); g.Command = new OpsCommand { Zone = zone, Stance = "push", Until = age + OrderLasts, At = age }; said.Add("EVENED OUT: " + text); events.Add($"your staff sent {text} to even out the points; keep it so"); }
+    }
+    void Take(float age, List<GeneralBot> bots, List<OpsZone> zones, Func<int, string> name, List<OpsEnemy> es)
     {
         if (call == null || !call.Task.IsCompleted || age < call.Due) return; var done = call; call = null; double s = wait ? done.Due - done.At : done.Watch.Elapsed.TotalSeconds; Seconds += s;
         if (!done.Task.IsCompletedSuccessfully) { if (Failed++ < 10) log($"no answer after {s:0.0} s: {done.Task.Exception?.GetBaseException().Message}"); if (done.At < 0f && age < 0f && Failed <= 3) next = age + (wait ? 1f : 0f); return; }   // the opening is asked for again
@@ -61,7 +90,7 @@ internal sealed class AiGeneral
             {
                 string id = Text(o, "group").ToUpperInvariant(), stance = Text(o, "stance"), side = Text(o, "side"); int part = id.Length > 1 ? "ABCD".IndexOf(id[^1]) : -1; var b = part < 0 || !int.TryParse(id[..^1], out int uid) ? null : bots.FirstOrDefault(x => x.Bot == uid);
                 if (b == null || !ids.TryGetValue(Text(o, "zone"), out int zone) || stance is not ("push" or "attack" or "hold" or "gather" or "retreat")) { Bad++; continue; }
-                var g = b.Army.G[part]; string units = "";
+                var g = b.Army.G[part]; string units = ""; if (evened.TryGetValue(g.Id, out var ev) && age < ev.until && ev.zone != zone) { named.Add(g.Id); continue; }
                 if (part > 0)
                 {
                     if (o.TryGetProperty("units", out var us) && us.ValueKind == JsonValueKind.Object)
@@ -76,7 +105,7 @@ internal sealed class AiGeneral
                 if (c != null && c.Zone == zone && c.Stance == stance && c.Side == turn) { c.Until = age + OrderLasts; if (units != "") said.Add(g.Id + units); continue; }
                 g.Command = new OpsCommand { Zone = zone, Stance = stance, Side = turn, Until = age + OrderLasts, At = age }; said.Add($"{g.Id}{units} {stance} {name(zone)}{(turn is null or 0 ? "" : " " + side)}");
             }
-            if (named.Count > 0) foreach (var b in bots) for (int n = 1; n < BotForces.Max; n++) if (!named.Contains(b.Army.G[n].Id) && b.Army.Want.Remove(n)) said.Add($"{b.Army.G[n].Id} joins {b.Army.G[0].Id}");
+            if (named.Count > 0) foreach (var b in bots) for (int n = 1; n < BotForces.Max; n++) if (!named.Contains(b.Army.G[n].Id) && !(evened.TryGetValue(b.Army.G[n].Id, out var ev) && age < ev.until) && b.Army.Want.Remove(n)) said.Add($"{b.Army.G[n].Id} joins {b.Army.G[0].Id}");
             if (r.TryGetProperty("lean", out var lean) && lean.ValueKind == JsonValueKind.Object)
                 foreach (var b in bots.Where(b => b.Buy != null))
                 {
@@ -87,7 +116,7 @@ internal sealed class AiGeneral
             foreach (var b in bots.Where(b => b.Buy != null)) { b.Buy.Ask(buys.Where(q => q.bot == b.Bot).Take(done.At < 0f ? 16 : 3).Select(q => q.q)); if (b.Buy.Requests.Count > 0) said.Add($"{b.Bot} buys {string.Join(", ", b.Buy.Requests.Select(q => q.Text))}"); }
             // a fire order that is repeated keeps its clock (an attack waits once, 60 s at most); after 3 min it is a new one
             var fires = new List<FireOrder>(); foreach (var q in List(r, "fires").Take(3)) if (ids.TryGetValue(Text(q, "zone"), out int fz) && !fires.Any(f => f.Zone == fz)) { var f = Fires.FirstOrDefault(f => f.Zone == fz && age - f.At < 180f); if (f == null) { f = new FireOrder { Zone = fz, At = age }; said.Add($"shells on {name(fz)}"); } f.Until = age + OrderLasts; f.Wait = q.TryGetProperty("wait", out var w) && w.ValueKind == JsonValueKind.True; fires.Add(f); }
-            Fires.Clear(); Fires.AddRange(fires);
+            Fires.Clear(); Fires.AddRange(fires); if (done.At >= 60f) Even(age, bots, zones, name, es, said);
             log($"t={age:0} ({s:0.0} s): {plan} | {(said.Count == 0 ? "no change" : string.Join(", ", said))}");
         }
         catch (Exception e) { if (Bad++ < 10) log($"answer not understood: {e.Message}"); }
@@ -106,8 +135,7 @@ internal sealed class AiGeneral
         }
         // the same points on every contested zone (Osama 23 Dec 2026: "the llm needs to do a better job of making sure there's an even number of points being invested on each contested point"). Matches g28-g30: 50-58 % of the
         // groups' points went to one zone, a third of the contested ones had less than half an even share, often nothing
-        var going = zones.ToDictionary(z => z.Id, z => groups.Where(q => q.g.Zone == z.Id).Sum(q => q.v)); var contested = zones.Where(z => !z.Home && !z.Far || (z.Owner == 1 ? AiOps.EnemyAt(es, z.X, z.Z, 900f) > 0f || z.EnemyIn : going[z.Id] > 0f)).Select(z => z.Id).ToHashSet();
-        float even = contested.Count == 0 ? 0f : contested.Sum(z => going[z]) / contested.Count;
+        var going = zones.ToDictionary(z => z.Id, z => groups.Where(q => q.g.Zone == z.Id).Sum(q => q.v)); var contested = Contested(zones, es, going); float even = Share(contested, going);
         if (age >= 60f && contested.Count > 1 && even > 0f && now - unevenAt > 40f)
         {
             int low = contested.OrderBy(z => going[z]).First(), high = contested.OrderByDescending(z => going[z]).First();
