@@ -163,7 +163,7 @@ internal sealed class AiGeneral
     // AiBuy.Choose buys these before the general's list: the long-range SAM (Lateralus), the helicopter with air-to-air missiles, a recon vehicle, a recon helicopter and a fighter (Osama)
     static IEnumerable<string> First(List<AiCard> cards)
     {
-        foreach (var (name, l) in new[] { ("long-range SAM", cards.Where(c => c.LrSam)), ("AA helicopter", cards.Where(c => c.AaHeli)), ("recon vehicle", cards.Where(c => c.Scout && c.U.Vehicle)), ("recon helicopter", cards.Where(c => c.Scout && c.U.Type == 8)), ("fighter", cards.Where(c => AiBuy.OpeningFighter && c.Asf)) })
+        foreach (var (name, l) in new[] { ("long-range SAM", cards.Where(c => c.LrSam)), ("AA helicopter", cards.Where(c => c.AaHeli)), ("recon vehicle", cards.Where(c => c.Scout && c.U.Vehicle)), ("recon helicopter", cards.Where(c => c.Scout && c.U.Type == 8)), ("fighter", cards.Where(c => AiBuy.OpeningFighter && c.Asf)), ("supply truck", cards.Where(c => c.R == AiRole.Supply)), ("AA vehicle that guards the SAM", cards.Where(c => c.Spaag)) })
         { var x = l.ToList(); if (x.Count > 0) yield return $"{name} about {x.Min(c => c.Cost)}"; }
     }
     // what a bot can buy, with prices: units by role, the vehicles its squads can ride in, and what it buys first by itself

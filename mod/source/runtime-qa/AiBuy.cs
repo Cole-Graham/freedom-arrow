@@ -139,6 +139,13 @@ internal sealed class AiBuy
     Buy Choose(In i, float max)
     {
         bool Can(AiCard c) => Allowed(c, i) && c.Cost <= max;
+        Buy Escort() { var es = cards.Where(c => c.Spaag && Can(c)).ToList(); if (es.Any(c => c.GunAa)) es = es.Where(c => c.GunAa).ToList(); if (Plus && es.Count > 0) { int cheap = es.Min(c => c.Cost); es = es.Where(c => c.Cost <= cheap + 30).ToList(); } var sp = Pick(es); return sp == null ? null : Make(sp, "escort of a long-range SAM against SEAD"); }
+        Buy Truck()
+        {
+            float gap = i.RearNeed - i.OnHand, room = i.Age < SupplyCapTime ? SupplyCapKg - EarlySupplyKg : float.MaxValue; var tr = cards.Where(c => c.R == AiRole.Supply && Can(c)).ToList(); if (room < 500f || tr.Count == 0) return null;
+            var c = tr.Where(x => AiFacts.Lift(x.U.Id) >= Math.Min(gap, room)).OrderBy(x => x.Cost).FirstOrDefault() ?? tr.OrderByDescending(x => AiFacts.Lift(x.U.Id)).First();
+            var b = Make(c, $"supply: {i.OnHand:0} of {i.RearNeed:0} kg"); b.SupplyKg = Math.Min(AiFacts.Lift(c.U.Id), room); return b;
+        }
         // the SEAD cover of the bomber just bought
         if (coverFor != null) { var s = Sead(i); if (s == null) coverFor = null; else if (s.Cost <= max) return Make(s, $"SEAD cover for {coverFor.U.Name}"); }
         // long-range SAMs and their escorts
@@ -155,6 +162,11 @@ internal sealed class AiBuy
             var o = cards.Where(c => c.Scout && Can(c)).ToList(); if (i.Scouts == 1 && o.Any(c => c.U.Type == 8)) o = o.Where(c => c.U.Type == 8).ToList(); else if (o.Any(c => c.U.Vehicle)) o = o.Where(c => c.U.Vehicle).ToList();   // a vehicle and, when the deck has one, a helicopter
             if (o.Count > 0) { int cheap = o.Min(c => c.Cost); var s = Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "scout in front"); s.Scout = true; s.Extra.Clear(); s.Ride = null; s.Cost = s.Card.Cost; return s; }
         }
+        // The supply truck and the escort of the long-range SAM come before the general's list (Osama 23 Dec 2026: "the heavy AA was not being defended by shorad, and it wasn't being rearmed", "it's not buying supplies").
+        // Match g38: Claude had something on his list all the time, so the rules below it never got their turn: no truck in 5 1/2 minutes, the first HQ-9 empty after 86 s. In g33-g37 the SAMs stood empty 10-33 % of the time,
+        // the normal AI's, which starts with a truck, 0-9 %. A truck at the start and whenever under 40 % of what the rear needs is there
+        if (Plus && i.LrSams > 0 && i.OnHand < 0.4f * i.RearNeed && i.Age - lastSupply > 45f) { var tr = Truck(); if (tr != null) return tr; }
+        if (Plus && i.Spaags < i.LrSams) { var sp = Escort(); if (sp != null) return sp; }
         // one fighter for each bot at the start (Osama 23 Dec 2026: "at the start of the game, each AI should buy 1 ASF At least to clear the skies", "1 per player"); it flies one sweep to the front (CommanderPlanes.cs).
         if (OpeningFighter && Plus && !fighterBought && i.Age < 60f)
         {
@@ -200,19 +212,9 @@ internal sealed class AiBuy
             if (o.Count > 0) { int cheap = o.Min(c => c.Cost); var s = Make(Pick(o.Where(c => c.Cost <= cheap + 50)), $"short-range AA {i.FrontAas + 1} of {aa} with the group"); s.FrontAa = true; return s; }
         }
         // guns only first: cheaper, and enough against anti-radar missiles
-        if (i.Spaags < i.LrSams && i.Fighting >= 5) { var es = cards.Where(c => c.Spaag && Can(c)).ToList(); if (es.Any(c => c.GunAa)) es = es.Where(c => c.GunAa).ToList(); var sp = Pick(es); if (sp != null) return Make(sp, "escort of a long-range SAM against SEAD"); }
+        if (i.Spaags < i.LrSams && i.Fighting >= 5) { var sp = Escort(); if (sp != null) return sp; }
         // supply for repairs and the rear: by stock, at most one truck every 45 s
-        float gap = i.RearNeed - i.OnHand;
-        if (gap > 0f && (i.Rear > 0 || i.Fighting >= 6) && i.Age - lastSupply > 45f)
-        {
-            float room = i.Age < SupplyCapTime ? SupplyCapKg - EarlySupplyKg : float.MaxValue;
-            var tr = cards.Where(c => c.R == AiRole.Supply && Can(c)).ToList();
-            if (room >= 500f && tr.Count > 0)
-            {
-                var c = tr.Where(x => AiFacts.Lift(x.U.Id) >= Math.Min(gap, room)).OrderBy(x => x.Cost).FirstOrDefault() ?? tr.OrderByDescending(x => AiFacts.Lift(x.U.Id)).First();
-                var b = Make(c, $"supply: {i.OnHand:0} of {i.RearNeed:0} kg"); b.SupplyKg = Math.Min(AiFacts.Lift(c.U.Id), room); return b;
-            }
-        }
+        if (i.RearNeed - i.OnHand > 0f && (i.Rear > 0 || i.Fighting >= 6) && i.Age - lastSupply > 45f) { var tr = Truck(); if (tr != null) return tr; }
         // enemy artillery seen and no plane up: a bomber with its SEAD cover (vanilla's counter-battery air group), under the bomber rules
         if (!Plus && i.EnemyArtillery && i.Strikes == 0)
         {
