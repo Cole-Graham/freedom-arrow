@@ -113,7 +113,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); pilots.Clear(); stillAt.Clear(); noEntry.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); stillAt.Clear(); noEntry.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -1449,7 +1449,7 @@ internal static partial class Commander
         S(b, "at_squad_cover"); if (atCoverLogs++ < 12) Log($"bot {b.Uid}: anti-tank squad {u} -> {(kind == "" ? "open ground" : kind)} {Vector3.Distance(spot, armour):0} from the armour group (range {range:0})");
     }
     static int atCoverLogs, capLogs;
-    const float CapSeconds = 240f;
+    const float CapSeconds = 240f; static readonly Dictionary<int, (Vector3 p, float at)> capCheck = new();
     static bool RearZone(Bot b, ObjectiveZoneScript z, List<(Vector3 at, int cost, bool armour, int best)> groups)
     {
         if (z == null || z.Data == null || z.CapturedBy != null) return false;
@@ -1469,6 +1469,12 @@ internal static partial class Commander
     {
         foreach (var kv in b.Cappers.ToList())
         {
+            // match g33: two IFVs told to cap a rear zone as they came in stood at the spawn for 90 and 250 s; still there after 12 s: told again
+            if (b.Group.Plus && b.Units.ContainsKey(kv.Value.u) && now - capCheck.GetValueOrDefault(kv.Value.u).at > 12f)
+            {
+                var at = PosOf(kv.Value.u); var was = capCheck.GetValueOrDefault(kv.Value.u); capCheck[kv.Value.u] = (at, now); var to = zones.FirstOrDefault(q => q != null && q.Data != null && q.Data.UID == kv.Key);
+                if (was.at > 0f && to != null && Flat(at, was.p) < 15f && Flat(at, to.transform.position) > 400f) { S(b, "capper_told_again"); Drive(bus, new List<int> { kv.Value.u }, new(), to.transform.position, 40f, -9170); }
+            }
             int zu = kv.Key, u = kv.Value.u; var z = zones.FirstOrDefault(q => q != null && q.Data != null && q.Data.UID == zu);
             bool alive = b.Units.ContainsKey(u); bool done = z == null || !rear.Contains(z) || now - kv.Value.at > CapSeconds;
             if (alive && !done) continue;
@@ -2213,7 +2219,8 @@ internal static partial class Commander
     // group: the LLM's team, the group it was bought for spawns nearest that group's zone
     static int PickSpawn(Bot b, Role r, int group = 0)
     {
-        var goal = b.Goal; if (group > 0) { var q = b.Army.G[group]; int id = q.Command?.Zone ?? q.Zone; var z = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == id); if (z != null) goal = z.transform.position; }
+        var goal = b.Goal; if (b.Group.Plus) { var q = b.Army.G[group];   // group A too: until match g33 its units came in at the spawn nearest an old goal, the ones for Alpha at the far one, 1,700 further to drive
+            int id = q.Command?.Zone ?? q.Zone; var z = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == id); if (z != null) goal = z.transform.position; }
         var list = r == Role.Air ? b.PlaneSpawns : r is Role.Heli or Role.AirAssault ? b.HeliSpawns : b.Spawns;
         if (r is Role.Air or Role.Heli or Role.AirAssault) return list.OrderBy(s => Vector3.Distance(s.pos, b.Goal)).First().uid;   // nearest the front
         // ground: the team spawn nearest the area this unit will reinforce, as a player calls units in near where they are needed

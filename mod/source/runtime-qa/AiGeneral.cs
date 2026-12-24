@@ -66,8 +66,8 @@ internal sealed class AiGeneral
             foreach (int high in contested.Where(z => going[z] > 1.3f * even).OrderByDescending(z => going[z]))
             {
                 var to = zones.First(z => z.Id == low); float enemy = AiOps.EnemyAt(es, to.X, to.Z, 900f), least = Math.Max(200f, (beaten.TryGetValue(low, out float bt) && age - bt < 240f ? 2.5f : 0.8f) * enemy - going[low]), most = going[high] - 0.6f * even;
-                var free = all.Where(q => q.zone == high && AiOps.EnemyAt(es, X(q.l), Z(q.l), 700f) < 60f).OrderBy(q => (X(q.l) - to.X) * (X(q.l) - to.X) + (Z(q.l) - to.Z) * (Z(q.l) - to.Z)).ToList();
-                var whole = free.FirstOrDefault(q => q.v >= least && q.v <= most);
+                var free = all.Where(q => q.zone == high && !q.g.Held && AiOps.EnemyAt(es, X(q.l), Z(q.l), 700f) < 60f).OrderBy(q => (X(q.l) - to.X) * (X(q.l) - to.X) + (Z(q.l) - to.Z) * (Z(q.l) - to.Z)).ToList();
+                var whole = free.FirstOrDefault(q => q.v >= least && q.v <= most && (zones.First(z => z.Id == high).Owner == 1 || going[high] - q.v >= 0.7f * even));   // never the last strength on a zone we do not hold yet
                 if (whole.g != null) { Send(whole.g, low, $"{whole.g.Id} to {name(low)}"); return; }
                 foreach (var q in free.Where(q => q.v * 0.5f >= least && q.l.Count >= 2 * BotForces.Least + 1).OrderByDescending(q => q.v))
                 {
@@ -85,12 +85,12 @@ internal sealed class AiGeneral
         try
         {
             using var j = JsonDocument.Parse(done.Task.Result); var r = j.RootElement; var ids = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); foreach (var z in zones) ids[name(z.Id)] = z.Id; var said = new List<string>(); string p = Text(r, "plan"); if (p != "") plan = p;
-            var named = new HashSet<string>();
+            var named = new HashSet<string>(); int kept = 0;
             foreach (var o in List(r, "groups"))
             {
                 string id = Text(o, "group").ToUpperInvariant(), stance = Text(o, "stance"), side = Text(o, "side"); int part = id.Length > 1 ? "ABCD".IndexOf(id[^1]) : -1; var b = part < 0 || !int.TryParse(id[..^1], out int uid) ? null : bots.FirstOrDefault(x => x.Bot == uid);
                 if (b == null || !ids.TryGetValue(Text(o, "zone"), out int zone) || stance is not ("push" or "attack" or "hold" or "gather" or "retreat")) { Bad++; continue; }
-                var g = b.Army.G[part]; string units = ""; if (evened.TryGetValue(g.Id, out var ev) && age < ev.until && ev.zone != zone) { named.Add(g.Id); continue; }
+                var g = b.Army.G[part]; string units = ""; if (evened.TryGetValue(g.Id, out var ev) && age < ev.until && ev.zone != zone || g.Held && g.Zone != zone && stance != "retreat" && bots.SelectMany(x => x.Army.Groups()).Contains(g)) { named.Add(g.Id); if (g.Command != null && g.Command.Zone == g.Zone) g.Command.Until = age + OrderLasts; kept++; continue; }
                 if (part > 0)
                 {
                     if (o.TryGetProperty("units", out var us) && us.ValueKind == JsonValueKind.Object)
@@ -117,7 +117,7 @@ internal sealed class AiGeneral
             // a fire order that is repeated keeps its clock (an attack waits once, 60 s at most); after 3 min it is a new one
             var fires = new List<FireOrder>(); foreach (var q in List(r, "fires").Take(3)) if (ids.TryGetValue(Text(q, "zone"), out int fz) && !fires.Any(f => f.Zone == fz)) { var f = Fires.FirstOrDefault(f => f.Zone == fz && age - f.At < 180f); if (f == null) { f = new FireOrder { Zone = fz, At = age }; said.Add($"shells on {name(fz)}"); } f.Until = age + OrderLasts; f.Wait = q.TryGetProperty("wait", out var w) && w.ValueKind == JsonValueKind.True; fires.Add(f); }
             Fires.Clear(); Fires.AddRange(fires); if (done.At >= 60f) Even(age, bots, zones, name, es, said);
-            log($"t={age:0} ({s:0.0} s): {plan} | {(said.Count == 0 ? "no change" : string.Join(", ", said))}");
+            log($"t={age:0} ({s:0.0} s): {plan} | {(said.Count == 0 ? "no change" : string.Join(", ", said))}{(kept > 0 ? $" ({kept} change(s) of zone not taken: committed)" : "")}");
         }
         catch (Exception e) { if (Bad++ < 10) log($"answer not understood: {e.Message}"); }
     }
@@ -149,7 +149,7 @@ internal sealed class AiGeneral
             v = 2, t = (int)age, phase = age < 0f ? "deployment" : age < 300f ? "opening" : "battle", events, plan, our_spawn = Km(Spawn.x, Spawn.z), enemy_spawn = Km(EnemySpawn.x, EnemySpawn.z),
             zones = zones.Select(z => new { zone = name(z.Id), points = z.Points, owner = z.Owner == 1 ? "ours" : z.Owner == 0 ? "nobody" : "enemy", place = z.Home ? "our side" : z.Far ? "enemy side" : "middle", pos = Km(z.X, z.Z), forest = z.Forest, buildings = z.Town, looked_seconds_ago = z.Looked, contested = contested.Contains(z.Id) ? (bool?)true : null, our_points_going = (int)going[z.Id], enemy_inside = z.EnemyIn, known_enemy = (int)AiOps.EnemyAt(es, z.X, z.Z, 900f), enemy_units = Kinds(es.Where(e => D(e.X, e.Z, z.X, z.Z) < 900f)) }),
             groups = groups.Select(q => new { group = q.g.Id, units = BotForces.Kinds.Select(k => (k, n: q.l.Count(u => u.Kind == k))).Where(k => k.n > 0).ToDictionary(k => k.k.ToString(), k => k.n), points = (int)q.v, in_wave = (int)q.g.WaveValue, pos = Km(q.x, q.z), enemy_near = (int)strong[q.g.Id].enemy, friends_near = (int)strong[q.g.Id].friends,
-                left_behind = q.g.Post.Count == 0 ? null : q.g.Post.Values.Distinct().Select(name).ToArray(), quiet_seconds = q.g.QuietSince >= 0f && now >= q.g.QuietSince ? (int?)(int)(now - q.g.QuietSince) : null, going_for = zones.Any(z => z.Id == q.g.Zone) ? name(q.g.Zone) : "", side = q.g.Side == 0 ? null : q.g.Side < 0 ? "left" : "right", seconds_on_zone = now >= q.g.ZoneSince ? (int?)(int)(now - q.g.ZoneSince) : null, state = q.g.WaitFire ? "waits for the shells" : q.g.State, order = q.g.Command != null && age < q.g.Command.Until ? q.g.Command.Stance : "own decision" }),
+                left_behind = q.g.Post.Count == 0 ? null : q.g.Post.Values.Distinct().Select(name).ToArray(), quiet_seconds = q.g.QuietSince >= 0f && now >= q.g.QuietSince ? (int?)(int)(now - q.g.QuietSince) : null, going_for = zones.Any(z => z.Id == q.g.Zone) ? name(q.g.Zone) : "", side = q.g.Side == 0 ? null : q.g.Side < 0 ? "left" : "right", committed = q.g.Held ? (bool?)true : null, arrives_in = q.l.Count > 0 && zones.FirstOrDefault(z => z.Id == q.g.Zone) is { } to && D(q.x, q.z, to.X, to.Z) > 900f ? (int?)(int)(D(q.x, q.z, to.X, to.Z) * 1.25f / 17f) : null, seconds_on_zone = now >= q.g.ZoneSince ? (int?)(int)(now - q.g.ZoneSince) : null, state = q.g.WaitFire ? "waits for the shells" : q.g.State, order = q.g.Command != null && age < q.g.Command.Until ? q.g.Command.Stance : "own decision" }),
             bots = bots.Select(b => new { bot = b.Bot, money = (int)b.Money, saving_for = b.Buy?.Saving, still_to_buy = b.Buy == null || b.Buy.Requests.Count == 0 ? null : b.Buy.Requests.Select(q => q.Text).ToArray(), requests = b.Buy == null ? null : b.Buy.Answers.Where(a => age - a.at < 45f).Select(a => a.what).ToArray(),
                 support = b.Units.Where(u => !u.Fights).GroupBy(u => u.Kind).ToDictionary(k => k.Key.ToString(), k => k.Count()), deck = age < 20f && b.Deck != "" ? b.Deck : null }),
             fires = Fires.Count == 0 ? null : Fires.Select(f => new { zone = name(f.Zone), state = f.Note }), enemies_elsewhere = heaps,

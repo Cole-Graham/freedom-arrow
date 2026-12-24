@@ -37,6 +37,7 @@ internal sealed class BattleGroup
     // before the shells the general ordered there
     public int Part, Side, OrderFalls, OrderWaves; public float OrderAt = -999f, SideAt = -999f; public bool WaitFire; internal readonly Dictionary<int, int> Slot = new();   // Slot: a unit's place at the muster point (Place)
      internal string Id => Bot + (Part == 0 ? "A" : Part == 1 ? "B" : Part == 2 ? "C" : "D");
+    internal bool Held;   // committed to its zone: orders for another one are not taken (Plan)
     internal OpsCommand Command;   // from the LLM general (AiGeneral.cs); null in every normal match
 }
 // attack: the wave starts at 70 % of what is there; it still stops at firing range first. hold: takes or keeps the zone by the normal rules. gather: collects at the muster point.
@@ -172,7 +173,11 @@ internal static class AiOps
         // The general is asked every 15 s and changed his mind too often: in the first simulated matches with groups he moved a group to another zone or side 110 times a match, each time it gathered
         // from the start, 21-39 % of the army was attacking (66 % before) and he held a third of the zone points instead of three quarters. An ordered zone stands until the group has attacked it, 180 s at most, and 60 s in any case (first match in the game: two groups swapped zones after 19 s, on the road), unless the group was beaten there,
         // the zone is ours and quiet, or a zone of ours has the enemy in it
-        if (cmd != null && cur != null && cmd.Zone != g.Zone && cmd.Stance != "retreat" && now - g.OrderAt < (g.Launches == g.OrderWaves ? 180f : 60f) && g.FallBacks == g.OrderFalls && !(cur.Owner == 1 && g.QuietSince >= 0f) && !zones.Any(z => z.Id == cmd.Zone && z.Owner == 1 && z.EnemyIn)) { cmd = null; pick = false; g.Why = "keeps its last order until it has attacked"; }
+        // 23 Dec 19:23 (Osama: "this game hte llm just seemed so confused, couldn't make up its mind where to go"; "it had units going to A and then diverted them off"). Match g33: 1,055 points drove 210 s to Alpha (4,800
+        // away) and were sent elsewhere 120 short of it; another group was sent Delta-Alpha-Delta-Alpha-Delta-Alpha. A group on its way or gathering keeps its zone for 330 s, one that has attacked for 90 s after its last wave, whoever wants
+        // it changed, unless it was beaten there, the zone is ours and quiet, or more than twice our strength is known there; and a zone of ours with the enemy in it and none of our groups may call it
+        g.Held = g.Plus && cur != null && g.OrderAt >= 0f && (g.Launches == g.OrderWaves ? now - g.OrderAt < 330f : now - g.LaunchedAt < 90f && now - g.OrderAt < 480f) && g.FallBacks == g.OrderFalls && !(cur.Owner == 1 && g.QuietSince >= 0f) && EnemyAt(es, cur.X, cur.Z, Fight) <= 2f * (units.Sum(u => u.Value) + mates.Where(m => m.Zone == cur.Id).Sum(m => m.Value));
+        if (cmd != null && cur != null && cmd.Zone != g.Zone && cmd.Stance != "retreat" && g.Held && !zones.Any(z => z.Id == cmd.Zone && z.Owner == 1 && z.EnemyIn && !mates.Any(m => m.Zone == z.Id))) { cmd = null; pick = false; g.Why = "keeps its last order until it has attacked"; }
         if (cmd != null) { pick = cmd.Zone != g.Zone; g.Promised = false; g.Avoid.Remove(cmd.Zone); if (pick) { g.OrderAt = now; g.OrderFalls = g.FallBacks; g.OrderWaves = g.Launches; } }
         bool moves = cmd != null && cmd.Zone != g.Zone; int turn = cmd?.Side ?? (moves ? 0 : OwnSide(g, mates)); if (moves || (turn != g.Side && now - g.SideAt >= 120f)) { g.SideAt = moves && cmd.Side == null ? -999f : now; g.Side = turn; if (wave.Count == 0) g.MusterX = g.MusterZ = 0f; }   // another side: it gathers there; a wave under way is not turned round
         if (pick)

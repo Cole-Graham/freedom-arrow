@@ -63,7 +63,8 @@ Units in a fight change group only when it is over. The game pays for groups in 
 - Two groups for one attack go to the same zone in the same answer, one "side": "front", one "left" or "right" (as seen by the attacker). Do not keep the whole team on one spot, and do not scatter it: usually
   4 to 6 groups for the team, about the same points on every contested zone, a line of neighbouring zones, not one mass. Our code places the units of a group beside each other and brings them in as one wave.
 - Changing a group's zone costs it a minute or more of driving and it arrives piecemeal: a group whose in_wave is 0 is still on the way or gathering, so keep its order, its zone AND its side, until it has fought, unless the zone is lost to
-  something it cannot beat. The bots ignore a new zone until the group has attacked the last one (seconds_on_zone; 3 minutes at most), and a new side for 2 minutes. Swapping the zones of two
+  something it cannot beat. A group with "committed": true keeps its zone whatever you answer, until it has arrived and fought
+there; plan with the others and with new units. "arrives_in" = seconds until a group on the road is at its zone: a zone is not lost or empty because nobody is there yet, wait for those who are coming. Swapping the zones of two
   groups is always wrong. Your first thought each time: which orders are still right? Repeat them word for word; change one or two groups at most. The main groups (A) hardly ever change. Do not chase every zone that flips. Never leave a middle zone with the enemy near it. Never swing
   the whole team from one side of the map to the other. One squad or vehicle that slips onto our side is the business of ONE group.
 
@@ -264,7 +265,7 @@ class Gate:
         self.seen[match] = (first, now); return s
     TOP2 = {'v', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'enemies_elsewhere', 'even_share', 'our_points', 'our_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
     ZONE2 = {'zone', 'points', 'owner', 'place', 'pos', 'forest', 'buildings', 'looked_seconds_ago', 'contested', 'our_points_going', 'enemy_inside', 'known_enemy', 'enemy_units'}; BOT2 = {'bot', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy'}
-    GROUP2 = {'group', 'units', 'points', 'in_wave', 'pos', 'enemy_near', 'friends_near', 'left_behind', 'quiet_seconds', 'going_for', 'side', 'state', 'order', 'seconds_on_zone'}
+    GROUP2 = {'group', 'units', 'points', 'in_wave', 'pos', 'enemy_near', 'friends_near', 'left_behind', 'quiet_seconds', 'going_for', 'side', 'state', 'order', 'seconds_on_zone', 'committed', 'arrives_in'}
     KINDS = ('Armor', 'Ifv', 'Inf', 'AT', 'Recon'); ROLES = ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault'); STANCES = ('push', 'attack', 'hold', 'gather', 'retreat')
     TEXT = {'phase', 'plan', 'report', 'zone', 'owner', 'place', 'group', 'going_for', 'side', 'state', 'order', 'saving_for', 'deck', 'army', 'events', 'left_behind', 'requests', 'still_to_buy'}
     @classmethod
