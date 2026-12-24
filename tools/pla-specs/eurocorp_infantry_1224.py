@@ -198,7 +198,10 @@ def apply(t, g, ok, rec, dev):
     ok(AB[109]['IsResupplyAbility'] and AB[109]['SupplyTargetsMask'] == 2, 'Supply Light row')
     supply = {k: AB[109][k] for k in ('IsResupplyAbility', 'ResupplyIconType', 'ResupplyRadius', 'CanHeal', 'CanResupply', 'CanSelfSupply', 'SupplyPointCost')}
     ability['recupero'] = g.add('AbilitiesJson', AB[11], {'Name': 'Sprint Smoke Repair team', **supply, 'CanRepair': True, 'CanWorkOnMove': False, 'ResupplyPoints': 1000, 'SupplyTargetsMask': 6})
-    ability['rrao'] = g.add('AbilitiesJson', AB[28], {'Name': 'Sprint Smoke Laser RRAO', 'LaserMaxRange': 1800.0})
+    # the 1,800 laser: an existing row has these values since the China work (Lateralus 19 Nov 2026: "only create new rows when we ask for a unique combination of abilities")
+    rrao = {**AB[28], 'LaserMaxRange': 1800.0}; plain = lambda r: {k: v for k, v in r.items() if k not in ('Id', 'Name')}
+    same = [i for i, r in AB.items() if plain(r) == plain(rrao)]
+    ability['rrao'] = same[0] if same else g.add('AbilitiesJson', AB[28], {'Name': 'Sprint Smoke Laser RRAO', 'LaserMaxRange': 1800.0})
     M = t['MobilityJson']
     ok(M[11]['MaxCrossCountrySpeed'] == 18.0, 'infantry speed row')
     fast = g.add('MobilityJson', M[11], {'Name': 'Infantry 24kmh Bersaglieri', 'MaxCrossCountrySpeed': 24.0, 'MaxSpeedRoad': 24.0})
