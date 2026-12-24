@@ -96,6 +96,7 @@ ANSWER = "\n\nAnswer with one JSON object and nothing else:"
 SYSTEM = {
  'general2': GAME2 + ANSWER + """
 {"plan": "at most 30 words", "groups": [{"group": "8A", "zone": "Alpha", "stance": "push", "side": "front"}, {"group": "8B", "units": {"Armor": 1, "Inf": 2, "AT": 1}, "zone": "Bravo", "stance": "hold"}], "buy": [], "lean": {}, "fires": [], "no_planes": false}
+"lessons_that_apply_now" in the state names the skills that fit this moment and where: answer each one with an order, a purchase or a word in the plan why not.
 Name every group you want to exist, A of every bot included. side is optional. Use only zone names, bots and unit names from the state.""",
  'general': "You are the general of a team in a battle. " + GAME + """
 You decide the plan: which zones matter, which group goes where, when to concentrate, and what to buy more of. Officers and soldiers below you do the rest.
@@ -115,6 +116,33 @@ def skills():
     d = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skills'); return [open(os.path.join(d, f)).read().strip() for f in sorted(os.listdir(d)) if f.endswith('.md')] if os.path.isdir(d) else []
 def system(level):
     l = skills() if level == 'general2' else []; return SYSTEM[level].replace(ANSWER, '\n\nSKILLS, learned in earlier battles; use the ones that fit the situation.\n' + '\n'.join(l) + ANSWER) if l else SYSTEM[level]
+
+def reminders(s):
+    """the lessons that fit this moment, by name, with the place (Osama 23 Dec 2026: "is the AI actually actively using its lessons or skills?"). Match g32: of 6 warnings that the points were uneven one changed his
+    orders; a rule in the long text at the top is easily passed over"""
+    if s.get('v') != 2 or s.get('phase') == 'deployment': return []
+    Z = {z['zone']: z for z in s['zones']}; r = []; going = {}
+    for g in s['groups']: going.setdefault(g.get('going_for'), []).append(g)
+    even = s.get('even_share', 0); c = [z for z in s['zones'] if z.get('contested')]
+    if len(c) > 1 and even:
+        lo, hi = min(c, key=lambda z: z['our_points_going']), max(c, key=lambda z: z['our_points_going'])
+        if lo['our_points_going'] < 0.6 * even and hi['our_points_going'] > 1.3 * even and lo['known_enemy'] < 2 * even: r.append(f"EVEN INVESTMENT: {hi['zone']} gets {hi['our_points_going']}, {lo['zone']} {lo['our_points_going']}, even is {even}: which group or units go from {hi['zone']} to {lo['zone']}?")
+    for name, gs in going.items():
+        z = Z.get(name); pts = sum(g['points'] for g in gs)
+        if not z: continue
+        for g in gs:
+            if g.get('in_wave') == 0 and g['points'] >= 150 and str(g.get('state', '')).startswith('gathers') and (g.get('seconds_on_zone') or 0) > 90 and s['t'] > 200 and z['owner'] != 'ours' and z['known_enemy'] < pts: r.append(f"HELP A STUCK GROUP: {g['group']} gathers for {name} since {g['seconds_on_zone']} s against {z['known_enemy']}: who helps, or who takes the zone instead?")
+        if 0 < z['known_enemy'] <= 75 and pts >= 500 and z['owner'] != 'enemy': r.append(f"SMALL INTRUDER, SMALL ANSWER: {pts} points at {name} against {z['known_enemy']}: which group is free for something better?")
+        if z['known_enemy'] >= 300 and z['owner'] == 'enemy' and pts < 2.5 * z['known_enemy'] and any('beaten at ' + name in e for e in s['events']): r.append(f"NO BOTTOMLESS ZONE: beaten at {name}, {z['known_enemy']} known there, 2.5 times is {int(2.5 * z['known_enemy'])}: hold in front of it or build that up?")
+        veh = sum(g['units'].get(k, 0) for g in gs for k in ('Armor', 'Ifv')); foot = sum(g['units'].get(k, 0) for g in gs for k in ('Inf', 'AT'))
+        if z.get('forest', 0) > 25 and veh > foot and z['owner'] != 'ours': r.append(f"FOREST AND TOWNS: {name} is {z['forest']} % forest, {veh} vehicles and {foot} squads go there: buy squads for it")
+    mass = max(s['zones'], key=lambda z: z['known_enemy'])
+    if mass['known_enemy'] >= 400 and not any(f['zone'] == mass['zone'] for f in s.get('fires') or []) and any((b.get('support') or {}).get('Arty') for b in s['bots']): r.append(f"BIG GUNS AGAINST MASSES: {mass['known_enemy']} at {mass['zone']} and no shells ordered there")
+    if not any((b.get('support') or {}).get('Recon') for b in s['bots']) and any((z['looked_seconds_ago'] < 0 or z['looked_seconds_ago'] > 90) and going.get(z['zone']) for z in s['zones']): r.append('LOOK FIRST: no scout is left and a group goes to a zone nobody has seen for 90 s: buy a recon vehicle')
+    if 200 < s['t']: 
+        gap = [z for z in s['zones'] if z['points'] >= 4 and z['owner'] != 'ours' and z['place'] != 'our side' and z['known_enemy'] < 100 and not going.get(z['zone'])]
+        if gap: z = min(gap, key=lambda z: min((abs(z['pos'][0] - g['pos'][0]) + abs(z['pos'][1] - g['pos'][1]) for g in s['groups']), default=0)); r.append(f"PROBE THE GAPS: {z['zone']} ({z['points']} points) has {z['known_enemy']} known enemies and nobody of ours goes there")
+    return r
 
 class Claude:
     """one Claude Code session per battle: it remembers its earlier states and orders"""
@@ -182,11 +210,15 @@ class Codex:
 
 class Decks:
     """for models without a session: the decks come only in the first state of a match, they are kept and sent as an own message that stays the same (cached)"""
-    decks = None
+    decks = None; remind = True; told = None; now = ()
     def messages(self, text):
         self.decks = self.decks or {}; st = json.loads(text)
         for g in (st.get('bots') if st.get('v') == 2 else st.get('groups')) or []:
             if g.get('deck'): self.decks[g.get('bot', g.get('group'))] = g.pop('deck')
+        self.told = self.told or {}; now = [x for x in reminders(st) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []   # two at most, each one once a minute: what is there every time is not read
+        for x in now: self.told[x.split(':')[0]] = st['t']
+        self.now = now
+        if now: st['lessons_that_apply_now'] = now
         return st, [{'role': 'system', 'content': self.system}] + ([{'role': 'system', 'content': 'What each can buy, with prices: ' + json.dumps(self.decks, ensure_ascii=False)}] if self.decks else []) + [{'role': 'user', 'content': json.dumps(st, ensure_ascii=False)}]
 
 class Gpt(Decks):
@@ -372,7 +404,7 @@ def main():
                     raw, use = model(match, 'general2' if path == 'general' and json.loads(text).get('v') == 2 else path).ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))
-                    rec.update(state=json.loads(text), answer=json.loads(out), **use)
+                    rec.update(state=json.loads(text), answer=json.loads(out), reminders=list(getattr(model(match, 'general2'), 'now', ())) if json.loads(text).get('v') == 2 else [], **use)
             except PermissionError as e: code, out = 403, json.dumps({'error': str(e)}); rec['refused'] = str(e)
             except Exception as e: code, out = 502, json.dumps({'error': str(e)[:300]}); rec['error'] = str(e)[:300]
             rec['seconds'] = round(time.time() - t, 2)
