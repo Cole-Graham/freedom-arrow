@@ -41,6 +41,7 @@ internal static partial class Commander
         var all = Known2(b).Where(e => e.Type is 2 or 4 && e.Uid > 0).ToList(); var aa = all.Where(e => e.Role is AiUnit.SRSAM or AiUnit.AAInf).Select(e => e.At).ToList(); var ours = new List<Vector3>();
         foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (u, r) in o.Units) if (r != Role.Air && !Aboard(u)) { var v = PosOf(u); if (v != Vector3.zero) ours.Add(v); }
         var there = all.Where(e => now - e.T < Memory(e)).Select(e => (e, at: Ahead(e, from, speed, now))).ToList();
+        if (missile) there = there.Where(x => x.e.Type == 4).ToList();   // a missile hits one vehicle, squads do not count
         return there.Where(x => !aa.Any(p => Flat(p, x.at) < aaFar) && !ours.Any(p => Flat(p, x.at) < oursFar)).Select(x => (x.e, x.at, there.Where(y => Flat(y.at, x.at) < 130f).Sum(y => y.e.Cost))).ToList();
     }
     static int BestDrop(Bot b, float now, bool missile = false) => DropTargets(b, b.PlaneSpawns.Count > 0 ? b.PlaneSpawns[0].pos : b.Spawn, 150f, now, missile, true).Select(x => x.worth).DefaultIfEmpty(0).Max();
@@ -134,7 +135,7 @@ internal static partial class Commander
                     if (load.bombs) { if (!bombRuns.ContainsKey(u) || s.FiredAt < 0f) Bomb(bus, b, tf, u, p, now); if (bombRuns.TryGetValue(u, out var run)) { s.Aim = run.Aim; if (s.Start < 0f) s.Start = now; } else idle = "no target worth a run"; }
                     else
                     {   // rockets, missiles, a tank gun: at the best target within its reach, one attack
-                        var t = DropTargets(b, p, tf.Speed > 60f ? tf.Speed : 150f, now, load.missile).Where(x => x.worth >= 80).OrderByDescending(x => x.worth - Flat(x.at, p) / 50f).FirstOrDefault();
+                        var t = DropTargets(b, p, tf.Speed > 60f ? tf.Speed : 150f, now, load.missile).Where(x => x.worth >= (load.missile ? 120 : 80)).OrderByDescending(x => x.worth - Flat(x.at, p) / 50f).FirstOrDefault();
                         if (t.e == null) { if (s.Start < 0f || now - s.OrderedAt > 15f) idle = "no target"; }
                         else if (now - s.OrderedAt > 8f && s.FiredAt < 0f) { s.OrderedAt = now; s.Aim = t.at; if (s.Start < 0f) s.Start = now; Fly(bus, tf, u, t.at, (int)Math.Clamp(load.reach + 500f, 800f, 4000f), 0); S(b, "plane_attack");   // the radius it may engage in. With 800 none of 6 planes in g68, g71 and g73 fired a missile: it was over its target before it was allowed to
                             if (planeLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} attacks {t.worth} points, {Flat(t.at, p):0} away"); }

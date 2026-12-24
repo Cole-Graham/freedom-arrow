@@ -1,6 +1,6 @@
 // FA Commander, the LLM's team only: laser-guided bombs are dropped with the game's precision strike, one bomb for each target (Osama 24 Dec 2026, 03:40: "the AI needs to use precision strike for the lgb's",
 // "right now its just bombing run with the LGB's, LGB's should be split so 1 is fired at each target, for example 4 lgb's are split among 4 targets"). Until then AirstrikeCommand dropped all of them on one point.
-//  - Targets: as many as the plane has guided bombs, the most value within 700 of one another, under the rules of DropTargets (no short-range AA within 800, none of ours within 230). Fewer targets than bombs: the best get a second one.
+//  - Targets: as many as the plane has guided bombs, the most value within 700 of one another, under the rules of DropTargets (no short-range AA within 800, none of ours within 230) and Aims. Fewer targets than bombs: the best get a second one.
 //  - The order holds a list of points (NodePrecisionStrikeData). Whether the game took it is read from the plane's current command one second later: first the places, then the units themselves, then the old bombing run.
 //  - While the plane is more than 2,600 away the places are corrected every 6 s for targets that drive; a target out of sight keeps its last place.
 using System;
@@ -37,11 +37,21 @@ internal static partial class Commander
         run = new BombRun { Points = points, Aim = Middle(points), At = now, Guided = true }; if (!Strike(bus, b, tf, u, run)) { run.Form = 1; if (!Strike(bus, b, tf, u, run)) { noPrecision.Add(u); S(b, "precision_not_taken"); return false; } }
         bombRuns[u] = run; S(b, "bomb_run"); if (preciseLogs++ < 80) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} with {bombs} guided bomb(s) on {points.Select(x => x.uid).Distinct().Count()} target(s), {Flat(p, run.Aim):0} away"); return true;
     }
-    // what four guided bombs would hit now, for buying the plane
-    static int GuidedWorth(Bot b, float now)
+    // "calling in a bomber for one infantry squad is just not allowed, lgb planes are meant to take out blobs or high value targets, I just watched him use it for a 30 point spg squad" (Osama 24 Dec 2026, match g74: an X-47B bought for two
+    // targets worth 155 together, one a BMP-3F for 50). A bomb is only for a point where 100 points or more stand within its blast (75): a tank, a SAM, a gun, or a cluster. The plane comes for 250 points in all, or for one unit worth 150
+    const float BombWorth = 100f, RunWorth = 250f, HighValue = 150f;
+    static (List<(int uid, Vector3 at)> points, float worth) Aims(List<(Seen e, Vector3 at, int worth)> all, int n, bool under)
     {
-        var all = DropTargets(b, b.PlaneSpawns.Count > 0 ? b.PlaneSpawns[0].pos : b.Spawn, 150f, now, false, true); return all.Select(x => all.Where(y => Flat(y.at, x.at) < 700f).OrderByDescending(y => y.e.Cost).Take(4).Sum(y => y.e.Cost)).DefaultIfEmpty(0).Max();
+        var none = (new List<(int uid, Vector3 at)>(), 0f); var spots = all.Select(x => (x.e, x.at, v: (float)all.Where(y => Flat(y.at, x.at) < 75f).Sum(y => y.e.Cost))).Where(x => x.v >= BombWorth || under && x.v >= 60f).OrderByDescending(x => x.v * (x.e.Vel.magnitude < 3f ? 1.4f : 1f)).ToList();
+        var best = none; foreach (var x in spots)
+        {
+            var set = new List<(Seen e, Vector3 at, float v)>(); foreach (var y in spots) if (set.Count < n && Flat(y.at, x.at) < 700f && !set.Any(z => Flat(z.at, y.at) < 75f)) set.Add(y);
+            float worth = set.Sum(y => y.v); if (worth > best.Item2 && (under || worth >= RunWorth || set.Any(y => y.e.Cost >= HighValue))) best = (Enumerable.Range(0, n).Select(k => set[k % set.Count]).Select(y => (y.e.Uid, y.at)).ToList(), worth);
+        }
+        return best;
     }
+    // what four guided bombs would hit now, for buying the plane; 0 when it is not worth one
+    static int GuidedWorth(Bot b, float now) => (int)Aims(DropTargets(b, b.PlaneSpawns.Count > 0 ? b.PlaneSpawns[0].pos : b.Spawn, 150f, now, false, true), 4, false).worth;
     // "it should laser to guide the lgb if the plane has a laser" (Osama 24 Dec 2026). A guided bomb falls within 25 of its point; it homes on a laser spot of its side up to 300 ahead of it (Ammunitions: SeekerAngle 90, MaxSeekerDistance 300).
     // A plane has one laser, so it lights the target of the bomb that lands next: the oldest one still falling (5 s each), before the first drop the first target. Every second
     static bool laserOff;
@@ -60,15 +70,10 @@ internal static partial class Commander
         catch (Exception x) { laserOff = true; Log("laser for guided bombs off: " + (x.InnerException ?? x).Message); }
     }
     static Vector3 Middle(List<(int uid, Vector3 at)> l) { var m = Vector3.zero; foreach (var x in l) m += x.at; return m / l.Count; }
-    // one target for each bomb; near: only round the place the plane already flies to
+    // one target for each bomb; near: only round the place the plane already flies to (it is on its way: 60 points are enough for a new place)
     static List<(int uid, Vector3 at)> Spread(Bot b, Vector3 p, float speed, int n, float now, Vector3? near)
     {
-        var all = DropTargets(b, p, speed, now); if (near is { } c) all = all.Where(x => Flat(x.at, c) < 900f).ToList(); var best = new List<(Seen e, Vector3 at, int worth)>(); float most = near == null ? 120f : 1f;
-        foreach (var x in all)
-        {
-            var set = all.Where(y => Flat(y.at, x.at) < 700f).OrderByDescending(y => y.e.Cost * (y.e.Vel.magnitude < 3f ? 1.4f : 1f)).Take(n).ToList(); float worth = set.Sum(y => y.e.Cost); if (worth >= most && (best.Count == 0 || worth > most)) { most = worth; best = set; }
-        }
-        return best.Count == 0 ? new() : Enumerable.Range(0, n).Select(i => best[i % best.Count]).Select(x => (x.e.Uid, x.at)).ToList();
+        var all = DropTargets(b, p, speed, now); if (near is { } c) all = all.Where(x => Flat(x.at, c) < 900f).ToList(); return Aims(all, n, near != null).points;
     }
     static bool Strike(EcsEventBus bus, Bot b, TaskForce tf, int u, BombRun run)
     {
