@@ -139,9 +139,10 @@ internal static partial class Commander
         foreach (var u in b.Infantry.ToList())
         {
             if (Aboard(u) || MissileTeam(u) || !b.Units.TryGetValue(u, out var role) || role is not (Role.Inf or Role.AT or Role.Recon) || b.Watch.ContainsKey(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Raid?.Men.Contains(u) == true || !minds.TryGetValue(u, out var m)) continue;
-            var p = PosOf(u); if (p == Vector3.zero || now - m.StillSince < AiSquad.Calm || now - m.ContactAt < AiSquad.Calm || onWay.TryGetValue(u, out var way) && way.ride && now < way.until) continue;
-            var g = b.Army.G[b.Army.Of(u)]; if (g.Command != null && now - b.BattleAt < g.Command.Until && g.Command.Stance is "gather" or "retreat") continue; if (intents.TryGetValue(u, out var i) && i.Purpose != SquadPurpose.None && Flat(p, new Vector3(i.X, p.y, i.Z)) > 90f) continue;   // it has somewhere to go
+            var p = PosOf(u); if (p == Vector3.zero || onWay.TryGetValue(u, out var way) && way.ride && now < way.until) continue;
+            var g = b.Army.G[b.Army.Of(u)]; if (intents.TryGetValue(u, out var i) && i.Purpose != SquadPurpose.None && Flat(p, new Vector3(i.X, p.y, i.Z)) > 90f) continue;   // it has somewhere to go
             var zone = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone); if (zone == null) continue; bool ours = zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid;
+            if (!AiSquad.MayPush(ours, g.Wave.Count > 0, g.Command != null && now - b.BattleAt < g.Command.Until ? g.Command.Stance : "", now - m.StillSince, now - m.ContactAt)) continue;
             var home = zones.FirstOrDefault(z => z != null && z.Data != null && z != zone && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && ShareOf(b, z) >= AiOps.HomeEnd && Flat(z.transform.position, p) < 300f); if (home != null && !bots.Any(o => o.TeamUid == b.TeamUid && o.Infantry.Any(q => q != u && !Aboard(q) && Flat(PosOf(q), home.transform.position) < 300f))) continue;
             var to = ours ? LinePlace(b, u, zone, now) : zone.transform.position; if (Flat(p, to) <= 90f) continue; MenOf(u); bool found = FindCover(to, 200f, new HashSet<long>(), out var s, out string kind); if (found && Flat(p, s) <= 60f) continue;
             b.Garrison.Remove(u); SetIntent(b, u, found ? s : to, SquadPurpose.Advance, found && kind.Contains("building"), "PushUp"); S(b, "push_up");

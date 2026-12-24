@@ -14,7 +14,7 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    static readonly Dictionary<int, (Vector3 from, float dist, float range, string by)> aimFrom = new();   // squad -> the nearest ground weapon that aims at it now (ReadState)
+    static readonly Dictionary<int, (Vector3 from, float dist, float range, string by, bool foot)> aimFrom = new();   // squad -> the nearest ground weapon that aims at it now (ReadState)
     // a building the shooter cannot see, else any spot he cannot see: within 60 degrees of straight away from him, the nearest first
     static bool FarSide(Bot b, int u, Vector3 p, Vector3 from, out Vector3 spot, out bool house)
     {

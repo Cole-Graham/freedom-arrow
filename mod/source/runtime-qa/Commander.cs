@@ -670,7 +670,7 @@ internal static partial class Commander
                         if (range <= 0f || dist > range) { if (outOfRangeLogs++ < 6) Log($"aim ignored: {am.Name} aiming at {tu} from {dist:0}, its range is {range:0}"); continue; }
                         if (plusPlanes.Contains(tu)) { planeAimed[tu] = (now, (int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Role ?? 0), $"{am.Name} at {dist:0} of {range:0}"); continue; }
                         if (cars.Contains(tu)) { if ((int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Type ?? 0) is not (8 or 16)) Danger(tu, am, from, dist, range); if (!loaded.Contains(tu)) continue; }
-                        if (footInf.Contains(tu) && (!aimFrom.TryGetValue(tu, out var af) || dist < af.dist) && (int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Type ?? 0) is not (8 or 16)) aimFrom[tu] = (from, dist, range, $"{am.Name} at {dist:0} of {range:0}");
+                        if (footInf.Contains(tu) && (!aimFrom.TryGetValue(tu, out var af) || dist < af.dist) && (int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Type ?? 0) is not (8 or 16)) aimFrom[tu] = (from, dist, range, $"{am.Name} at {dist:0} of {range:0}", (int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Type ?? 0) == 2);
                         if (!aimedAt.ContainsKey(tu)) aimedAt[tu] = $"{am.Name} at {dist:0} of {range:0}";
                     }
                 }
@@ -1109,8 +1109,8 @@ internal static partial class Commander
             if (parkLogs++ < 30) Log($"bot {b.Uid}: {tf.Kind} group ({tf.Units.Count}) parks {(follows ? $"{Flat(tf.Spot, army):0} behind group {tf.Ward.Id}" : $"{Vector3.Distance(fp, tf.Spot):0} behind the front line")} (range {range:0}, {tf.Wiggle:P0}){(tries < 0 ? ", no spot clear of tall buildings" : tries > 0 ? ", moved clear of tall buildings" : "")}{sky}");
             Radar(bus, b, tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList(), false);
             var mv = new MoveComplexData { TargetVector = heavy ? tf.Spot : tf.Spot + new Vector3(rng.Next(-40, 40), 0, rng.Next(-40, 40)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Defensive,
-                TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = heavy ? 12f : 60f, LimitSpeed = false, UnitList = Ints(tf.Units), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9100 };
-            MoveC(bus, mv);
+                TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = heavy ? 12f : 60f, LimitSpeed = false, UnitList = Ints(tf.Units.Where(u => !OnFoot(b, u)).ToList()), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9100 };
+            foreach (var u in tf.Units) if (OnFoot(b, u)) SetIntent(b, u, mv.TargetVector, SquadPurpose.Hold, false, "Park"); if (tf.Units.Any(u => !OnFoot(b, u))) MoveC(bus, mv);
         }
     }
     static int parkLogs, escortLogs;
@@ -1581,7 +1581,7 @@ internal static partial class Commander
                 && !o.Retreating.ContainsKey(u) && !o.DropAt.ContainsKey(u) && !o.Pickup.ContainsKey(u) && !Posted(o, u) && o.Raid?.Car != u && o.LastPos.TryGetValue(u, out var op) && Vector3.Distance(op, z.transform.position) < best - 300f)))) continue;
             foreach (var f in b.Forces) f.Units.Remove(pick);
             b.Cappers[zu] = (pick, now);
-            bus.Commands.CaptureObjective.Invoke(new CaptureZoneData { ObjectiveZoneUID = zu, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
+            Capture(bus, b, new CaptureZoneData { ObjectiveZoneUID = zu, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
                 UnitList = Ints(new List<int> { pick }), AggressiveRadius = new AggressiveRadiusData(300, 300, 0) });
             S(b, "rear_zone_capper"); if (capLogs++ < 16) Log($"bot {b.Uid}: unit {pick} ({b.Units[pick]}) caps rear zone {z.Data.HUDText} on the way ({best:0} away); the rest go to the zones further forward");
         }
@@ -2192,7 +2192,7 @@ internal static partial class Commander
                 if (off > 0)
                 {   // landed: riders take the zone (vanilla captureObj 400 m), helicopter sold
                     var line = new TaskForce { Kind = Role.Inf, Zone = tf.Zone, OrderedAt = now }; line.Units.AddRange(tf.Riders); b.Forces.Add(line);
-                    bus.Commands.CaptureObjective.Invoke(new CaptureZoneData { ObjectiveZoneUID = tf.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, UnitList = Ints(tf.Riders), AggressiveRadius = new AggressiveRadiusData(400, 400, 0) });
+                    Capture(bus, b, new CaptureZoneData { ObjectiveZoneUID = tf.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, UnitList = Ints(tf.Riders), AggressiveRadius = new AggressiveRadiusData(400, 400, 0) });
                     tf.Riders.Clear(); SellOrSupply(bus, b, tf, "riders landed", now);
                 }
                 else if (tf.Stage >= 1)

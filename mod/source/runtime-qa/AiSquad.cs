@@ -19,10 +19,10 @@ internal enum SquadPurpose { None, Advance, Hold, Muster, FallBack, Anchor, Heal
 internal enum SquadState { Idle, Aboard, RunsToCover, Fights, LeavesFarSide, Moves, Waits, Posted }
 internal enum SquadDo { None, Stay, Enter, Trees, Leg }
 
-// a place to go to. Id: the building (0: none). Open: open ground on the way to it
-internal struct SquadSpot { public bool Ok, House; public float X, Z, Dist, Open; public long Id; }
+// a place to go to. House, Wood: it is cover. Id: the building (0: none). Open: open ground on the way to it
+internal struct SquadSpot { public bool Ok, House, Wood; public float X, Z, Dist, Open; public long Id; }
 internal struct SquadSeen { public float X, Z, Age; public bool Foot, Air; }
-internal sealed class SquadIntent { public float X, Z, At = -999f; public SquadPurpose Purpose; public string By = ""; public bool House, Hurry; }   // Hurry: without the waits in between
+internal sealed class SquadIntent { public float X, Z, At = -999f; public SquadPurpose Purpose; public string By = ""; public bool House, Hurry; public float WasX, WasZ, WasAt = -999f; public SquadPurpose Was; }   // Hurry: without the waits in between
 
 // The only meaning of "enemy near" for squads. Aircraft never count
 internal struct SquadThreat
@@ -40,7 +40,7 @@ internal struct SquadThreat
         return t;
     }
 }
-internal sealed class SquadFacts { public float X, Z; public SquadPlace Place; public long House; public bool Aboard, Fit = true; public SquadKind Kind; public SquadThreat Threat; public SquadIntent Intent; }   // Fit: healthy and with ammunition enough to go forward
+internal sealed class SquadFacts { public float X, Z; public SquadPlace Place; public long House; public bool Aboard, Fit = true; public SquadKind Kind; public SquadThreat Threat; public SquadIntent Intent; public IReadOnlyList<SquadSeen> Seen = Array.Empty<SquadSeen>(); }   // Fit: healthy and with ammunition enough to go forward
 // the ground as the rules ask for it; the game and the simulator each have one. skip: buildings to leave out
 internal interface ISquadGround
 {
@@ -54,7 +54,7 @@ internal interface ISquadGround
 // all a squad remembers
 internal sealed class SquadMind
 {
-    public SquadState State; public float Since = -999f, EnteredAt = -999f, ContactAt = -999f, LeftAt = -999f, FledAt = -999f, SentAt = -999f; public SquadSpot To; public long Left, Was, Avoid; public float AvoidUntil, LastShot = -999f; public bool Again, WasIn, Driven, Going; public float TryAt = -999f; public string TryWhy = "";
+    public SquadState State; public float Since = -999f, EnteredAt = -999f, ContactAt = -999f, LeftAt = -999f, FledAt = -999f, SentAt = -999f; public SquadSpot To; public long Left, Was; public float LastShot = -999f, DrivenAt = -999f, DrivenX, DrivenZ; public int Drives; internal readonly Dictionary<long, float> Avoid = new(); public bool Again, WasIn, Driven, Going; public float TryAt = -999f; public string TryWhy = "";
     public float StillX, StillZ, StillSince = -999f; public string Why = ""; public int Rule, Sent; internal readonly Dictionary<long, float> Shut = new();
 }
 // Send: the order is new and has to be given to the game; else the squad is still doing it
@@ -62,10 +62,13 @@ internal struct SquadAct { public SquadDo Do; public float X, Z; public bool Hou
 
 internal static class AiSquad
 {
-    internal const float Calm = 12f, Dwell = 20f, NoReturn = 90f, AfterDriven = 60f, HouseReach = 600f, TreeReach = 300f, AtGoal = 60f, Pace = 3f;
+    internal const float Calm = 12f, Dwell = 20f, NoReturn = 90f, AfterDriven = 60f, DrivenLong = 180f, DrivenTwice = 300f, SameWay = 600f, HouseReach = 600f, TreeReach = 300f, AtGoal = 60f, Pace = 3f;
     internal static float D(float ax, float az, float bx, float bz) { float x = ax - bx, z = az - bz; return MathF.Sqrt(x * x + z * z); }
     // the open ground a leg may cross. The only table of it
     internal static float OpenLimit(in SquadThreat t, bool house) => t.InReach ? 45f : t.Near < 700f ? house ? 160f : 60f : 9999f;
+
+    // may an idle squad go on to its group's zone by itself? Not while the group gathers or falls back, by order or by its own plan: only when the wave is in, or on the line of a zone of ours
+    internal static bool MayPush(bool ours, bool waveIn, string stance, float still, float calm) => still >= Calm && calm >= Calm && stance is not ("gather" or "retreat") && (ours || waveIn);
 
     internal static SquadAct Decide(SquadMind m, SquadFacts f, ISquadGround g, float now)
     {
@@ -81,10 +84,10 @@ internal static class AiSquad
         {
             bool there = m.To.House ? false : D(f.X, f.Z, m.To.X, m.To.Z) < 15f, late = now - m.Since > 8f + m.To.Dist / Pace;
             if (there || late) { if (there) m.Going = false; if (late && !there && m.To.House) m.Shut[m.To.Id] = now + NoReturn; m.State = SquadState.Idle; }
-            else if (m.State == SquadState.Moves && t.ShotAt) { m.State = SquadState.Idle; m.Avoid = m.To.Id; m.AvoidUntil = now + 2f * NoReturn; }   // R1 takes over; the next time it takes another way
+            else if (m.State == SquadState.Moves && t.ShotAt) { m.State = SquadState.Idle; if (m.To.House) m.Avoid[m.To.Id] = now + SameWay; }   // R1 takes over; the next time it takes another way
             else if (m.State == SquadState.Moves && t.InReach && f.Place == SquadPlace.Open)
-            {   // R4 on the way: another cover only when it is clearly nearer than the one it goes to, and never the one it came from
-                var c = Cover(true); if (!c.Ok || D(f.X, f.Z, m.To.X, m.To.Z) <= c.Dist + 30f) return Go(false, m.Rule, m.Why); return Start(SquadState.RunsToCover, c, 4, "enemy in range, nearer cover");
+            {   // R4 on the way: at a run now, to the cover it goes to or to one that is nearer, never back to the one it came from
+                var c = Cover(true); float rest = D(f.X, f.Z, m.To.X, m.To.Z); if ((m.To.House || m.To.Wood) && (!c.Ok || rest <= c.Dist + 10f)) { c = m.To; c.Dist = rest; } if (c.Ok) return Start(SquadState.RunsToCover, c, 4, "enemy in range on its way"); return Go(false, m.Rule, m.Why);
             }
             else { bool again = still > 4f && now - m.Since > 4f && !m.Again; if (again) m.Again = true; return Go(again, m.Rule, m.Why); }
         }
@@ -93,7 +96,7 @@ internal static class AiSquad
         {
             if (t.ShotAt && t.Outranged && now - m.FledAt > 40f)
             {
-                var s = g.FarSide(f.X, f.Z, t.ShooterX, t.ShooterZ, id => id == f.House || Closed(id)); if (s.Ok) { m.FledAt = now; m.Driven = true; return Start(SquadState.LeavesFarSide, s, 3, "shot at from beyond its range"); }
+                var s = g.FarSide(f.X, f.Z, t.ShooterX, t.ShooterZ, id => id == f.House || Closed(id)); if (s.Ok) { m.FledAt = now; Drive(); return Start(SquadState.LeavesFarSide, s, 3, "shot at from beyond its range"); }
             }
             if (away ? now - t.ShotLast < 10f : t.InReach || t.ShotAt) return Stay(SquadState.Fights, 2, "fights from its building");
         }
@@ -101,7 +104,7 @@ internal static class AiSquad
         {
             if (t.ShotAt)
             {
-                m.Driven = true;   // it does not set out again until nobody has shot at it for a minute
+                Drive();
                 var s = g.House(f.X, f.Z, HouseReach, id => Closed(id) || id == m.Left && now - m.FledAt < AfterDriven); if (s.Ok) return Start(SquadState.RunsToCover, s, 1, "takes fire");
                 if (f.Place == SquadPlace.Trees) return Stay(SquadState.Fights, 1, "takes fire, no building near, fights from the trees");
                 s = g.Trees(f.X, f.Z, TreeReach); if (s.Ok) return Start(SquadState.RunsToCover, s, 1, "takes fire, no building near");
@@ -122,19 +125,30 @@ internal static class AiSquad
             bool post = want == SquadPurpose.Anchor; if (there) return Stay(post ? SquadState.Posted : SquadState.Waits, post ? 5 : 6, post ? "holds its post" : "is there");
             bool hurry = go.Hurry || want is SquadPurpose.FallBack or SquadPurpose.Heal;
             if (want == SquadPurpose.Advance && !f.Fit) wait = "hurt or short of ammunition";
-            else if (want == SquadPurpose.Advance && m.Driven && now - t.ShotLast < AfterDriven) wait = "driven out a moment ago";
+            else if (want == SquadPurpose.Advance && m.Driven && !Free()) wait = "driven out a moment ago";
             else if (!hurry && calm < Calm) wait = "contact a moment ago";
             else if (!hurry && inside && now - m.EnteredAt < Dwell) wait = "settles in";
             else if (now < m.TryAt) wait = m.TryWhy;   // looking for a way costs time: every 5 s
             else
             {
-                m.Driven = false; var s = g.Next(f.X, f.Z, go.X, go.Z, go.House, id => Closed(id) || Left(id) || id != 0 && (id == f.House || id == m.Avoid && now < m.AvoidUntil)); if (s.Ok && s.Dist > 10f && s.Open <= OpenLimit(t, s.House)) return Start(SquadState.Moves, s, post ? 5 : 6, "on to its goal");
+                m.Driven = false; var s = g.Next(f.X, f.Z, go.X, go.Z, go.House, id => Closed(id) || Left(id) || id != 0 && (id == f.House || m.Avoid.TryGetValue(id, out float no) && now < no)); if (s.Ok && s.Dist > 10f && s.Open <= OpenLimit(t, s.House)) return Start(SquadState.Moves, s, post ? 5 : 6, "on to its goal");
                 m.TryWhy = wait = s.Ok ? "too open ahead" : "no way on"; m.TryAt = now + 5f;
             }
         }
         if (f.Place == SquadPlace.Open && still >= 3f) { var s = Cover(false); if (s.Ok) return Start(SquadState.RunsToCover, s, 7, "stands in the open"); }
         return Stay(SquadState.Waits, 0, wait == "" ? "nothing to do" : wait);
 
+        // Shot at outside, or out of its building: the next try when no enemy has been seen at the shooter's place for a minute, or after 3 min; after a second time within 5 min, after 5 min. And another way (Avoid). With "a minute without fire" a squad
+        // stepped into the same fire once a minute, since nobody shoots at it inside
+        void Drive()
+        {
+            if (!m.Driven || now - m.DrivenAt > 20f) { m.Drives = now - m.DrivenAt < DrivenTwice ? m.Drives + 1 : 1; m.DrivenAt = now; } m.Driven = true; if (t.ShooterDist >= 0f) { m.DrivenX = t.ShooterX; m.DrivenZ = t.ShooterZ; } else m.DrivenX = m.DrivenZ = float.NaN;
+        }
+        bool Free()
+        {
+            float since = now - m.DrivenAt; if (since >= (m.Drives > 1 ? DrivenTwice : DrivenLong)) return true; if (m.Drives > 1 || since < AfterDriven || now - t.ShotLast < AfterDriven || float.IsNaN(m.DrivenX)) return false;
+            foreach (var e in f.Seen) if (!e.Air && e.Age < 60f && D(e.X, e.Z, m.DrivenX, m.DrivenZ) < 150f) return false; return true;
+        }
         // a building before trees: it may be 150 further away. moving: on a leg, so not the building it came from
         SquadSpot Cover(bool moving)
         {

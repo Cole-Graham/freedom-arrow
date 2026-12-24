@@ -66,13 +66,13 @@ internal static partial class Commander
     // the tripwire: a squad on foot of the LLM's team moves by Send alone (CommanderSquad.cs), or gets into a vehicle. Anything else is taken out of the order and counted; the count has to be 0. true: nobody is left in the order
     static bool Refused(Il2CppSystem.Collections.Generic.IReadOnlyList<int> list, bool board, string by)
     {
-        if (gateOff || list == null || board || by == nameof(Send)) return false;
+        if (gateOff || list == null || by == nameof(Send)) return false;
         try
         {
             var l = list.TryCast<Il2CppSystem.Collections.Generic.List<int>>(); if (l == null || l.Count == 0) return false;
             for (int i = l.Count - 1; i >= 0; i--)
             {
-                int u = l[i]; Bot b = null; foreach (var o in bots) if (OnFoot(o, u)) { b = o; break; } if (b == null) continue; l.RemoveAt(i); S(b, "rule_bypass"); if (gateLogs++ < 200) Log($"bot {b.Uid} t={Time.unscaledTime - b.BattleAt:0}: BYPASS {by} moved squad {u} without a decision, dropped");
+                int u = l[i]; Bot b = null; foreach (var o in bots) if (OnFoot(o, u)) { b = o; break; } if (b == null) continue; if (board) { onWay[u] = (Time.unscaledTime + 30f, true); continue; } l.RemoveAt(i); S(b, "rule_bypass"); if (gateLogs++ < 200) Log($"bot {b.Uid} t={Time.unscaledTime - b.BattleAt:0}: BYPASS {by} moved squad {u} without a decision, dropped");
             }
             return l.Count == 0;
         }

@@ -179,7 +179,7 @@ internal static partial class Commander
     // every second: panicked in the building -> out and behind it; calm again -> back in
     static void Panic(EcsEventBus bus, Bot b, float now)
     {
-        if (stressBroken || b.Watch.Count == 0 || b.Group.Plus) return;   // the LLM's team stays in the building and fights (Osama 24 Dec 2026), see CommanderGate.cs
+        if (b.Group.Plus || stressBroken || b.Watch.Count == 0) return;   // the LLM's team: AiSquad.cs, R2 and R3
         foreach (var (u, w) in b.Watch)
         {
             if (!entByUid.TryGetValue(u, out var e) || !e.IsAlive) continue; int level;

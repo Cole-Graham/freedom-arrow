@@ -44,7 +44,7 @@ internal static partial class Commander
             foreach (var u in r.Men) { Note(b, u, "Detachment"); if (!Aboard(u)) CoverRoute(bus, b, u, r.Zone, z.transform.position, now, SquadPurpose.Advance); }
             if (r.Escort != 0 && b.Units.ContainsKey(r.Escort) && !b.Retreating.ContainsKey(r.Escort))
             {   // the escort goes in with them
-                Note(b, r.Escort, "Detachment"); bus.Commands.CaptureObjective.Invoke(new CaptureZoneData { ObjectiveZoneUID = r.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, UnitList = Ints(new List<int> { r.Escort }), AggressiveRadius = new AggressiveRadiusData(300, 300, 0) });
+                Note(b, r.Escort, "Detachment"); Capture(bus, b, new CaptureZoneData { ObjectiveZoneUID = r.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, UnitList = Ints(new List<int> { r.Escort }), AggressiveRadius = new AggressiveRadiusData(300, 300, 0) });
             }
             Note(b, r.Car, "Detachment"); return;
         }
@@ -220,7 +220,7 @@ internal static partial class Commander
                 int n = 0; foreach (var u in fight.OrderBy(u => u)) { float off = Beside(n) * 70f, deep = n / 7 * 70f; n++; MoveC(bus, new MoveComplexData { TargetVector = goal + beside * off - into * deep, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 15f, LimitSpeed = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(400, 400, 0), NodeID = -9128 }); }
                 S(b, "assault_line", fight.Count);
             }
-            else if (fight.Count > 0) bus.Commands.CaptureObjective.Invoke(new CaptureZoneData { ObjectiveZoneUID = g.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, UnitList = Ints(fight), AggressiveRadius = new AggressiveRadiusData(400, 400, 0) });
+            else if (fight.Count > 0) Capture(bus, b, new CaptureZoneData { ObjectiveZoneUID = g.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, UnitList = Ints(fight), AggressiveRadius = new AggressiveRadiusData(400, 400, 0) });
             // missile and recon vehicles support from cover 350 short of the zone, they do not lead
             foreach (var u in stand) { var q = goal + (muster - goal).normalized * 350f + new Vector3(rng.Next(-150, 150), 0, rng.Next(-150, 150)); Drive(bus, new List<int> { u }, riders, FindCover(q, 100f, new HashSet<long>(), out var s, out _, true, forestFirst: true) ? s : q, 20f, -9122); }
             var car = asl.Where(u => riders.ContainsKey(u)).ToList();
