@@ -52,10 +52,10 @@ internal static partial class Commander
         {
             if (!NativeEcs.Compiled<Il2CppBrokenArrow.MissionEditor.Components.MoveComplexComponent>()) { wayOff = true; Log("group drives cannot be read: units stay in them"); return false; }
             if (!e.Has<Il2CppBrokenArrow.MissionEditor.Components.MoveComplexComponent>()) return false;
-            var way = NativeEcs.Read<Il2CppBrokenArrow.MissionEditor.Components.MoveComplexComponent>(e).WayData; var l = way?.Units; int n = l?.Count ?? -1, left = n;
-            bus.Commands.CancelUnitCommands.Invoke(Ints(new List<int> { u }), true); bool still = e.Has<Il2CppBrokenArrow.MissionEditor.Components.MoveComplexComponent>();
+            var way = NativeEcs.Read<Il2CppBrokenArrow.MissionEditor.Components.MoveComplexComponent>(e).WayData; var l = way?.Units; int n = l?.Count ?? 0, left = n;
+            // only out of the list. The game's cancel order (CancelUnitCommands) as well was wrong: match g57, squad 246 got the same leg 8 times in 95 s and never left its building; the likely cause is that it took the new order away too
             if (l != null) { long me = Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e); for (int i = l.Count - 1; i >= 0; i--) { var o = l[i]; if (Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref o) == me) l.RemoveAt(i); } left = l.Count; }
-            if (wayLogs++ < 12) Log($"unit {u} leaves group drive {way?.WayID}: {n} units in it, {left} after; in a drive after the cancel order: {still}"); return true;
+            if (left == n) return false; if (wayLogs++ < 12) Log($"unit {u} leaves group drive {way.WayID}: {n} units in it, {left} after"); return true;
         }
         catch (Exception x) { wayOff = true; Log("units cannot be taken out of a group drive: " + (x.InnerException ?? x)); return false; }
     }

@@ -21,11 +21,17 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     const float PlaneNear = 2500f; static readonly Dictionary<int, Vector3> airPos = new(); static readonly Dictionary<int, float> airHalt = new(); static int alertLogs; static bool airOff;
+    static bool Cut(int u)
+    {
+        if (!entByUid.TryGetValue(u, out var e) || !e.IsAlive || !e.Has<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>()) return false;
+        var cc = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>(e); if (cc == null) return false;
+        var cur = cc._currentCommand; if (cur != null) cur.Cancel(ref e, false, true); cc.Commands.Clear(); cc._currentCommand = null; return true;
+    }
     // Match g55 (Osama: "the AA seem to aim but never fire?"): with only its command cancelled an S-400 rolled on for 30 s, because the group's drive (MoveComplex) starts again until it is at its point, and each start switches a static
     // radar off. An order to the spot it stands on ends that drive (as the radar keeper does)
     static void Halt(EcsEventBus bus, int u, Vector3 at)
     {
-        if (LeaveWay(bus, u)) return;   // it left the drive and has no order: it stands. Still moving 3 s later: the order below
+        if (LeaveWay(bus, u) && Cut(u)) return;   // it left the drive and has no order: it stands. Still moving 3 s later: the order below
         MoveC(bus, new MoveComplexData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Defensive, TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded,
             ErrorRadius = 80f, LimitSpeed = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9131 });
     }
