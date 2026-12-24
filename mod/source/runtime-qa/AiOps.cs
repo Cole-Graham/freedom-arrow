@@ -225,7 +225,10 @@ internal static class AiOps
         if (cmd != null) go = cmd.Stance is "gather" or "retreat" ? false : go || (cmd.Stance is "attack" or "push" && ready.Count > 0 && some && power >= 0.7f * expect);
         // Two groups of the LLM's team on one enemy zone go in together (match g22, 23 Dec 2026: at Bravo one attacked while the other gathered, then the other way round): one that is ready waits
         // for one that is on the last kilometre, 60 s at most, and goes with one that went in less than 40 s ago
-        if (g.Plus && !ours && g.WaveValue <= 0f && cmd != null && cmd.Stance is "push" or "attack")
+        // Lateralus 23 Dec 2026: "in the opening stages of a game its important for motorized (fast wheeled forces) to take advantage of their speed and not wait for mechanized units to catch up": to a zone nobody holds, with no enemy
+        // known, whoever arrives in the first 3 minutes goes in at once, and no group waits for another one
+        bool race = g.Plus && age < 180f && cur.Owner == 0 && e <= 0f; if (race && ready.Count > 0 && cmd?.Stance is not ("gather" or "retreat")) go = true;
+        if (g.Plus && !race && !ours && g.WaveValue <= 0f && cmd != null && cmd.Stance is "push" or "attack")
         {
             var pair = mates.Where(m => m.Plus && m.Zone == cur.Id && m.Value >= 150f && m.Command?.Stance is "push" or "attack").ToList();
             if (go && waited < 60f && pair.Any(m => m.WaveValue <= 0f && m.Ready < 0.5f * m.Value && D(m.WaveX, m.WaveZ, m.MusterX, m.MusterZ) < 1000f)) go = false;
