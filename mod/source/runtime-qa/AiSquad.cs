@@ -151,13 +151,14 @@ internal static class AiSquad
             float since = now - m.DrivenAt; if (since >= (m.Drives > 1 ? DrivenTwice : DrivenLong)) return true; if (m.Drives > 1 || since < AfterDriven || now - t.ShotLast < AfterDriven || float.IsNaN(m.DrivenX)) return false;
             foreach (var e in f.Seen) if (!e.Air && e.Age < 60f && D(e.X, e.Z, m.DrivenX, m.DrivenZ) < 150f) return false; return true;
         }
-        // An anti-tank team in the trees or in another building goes on to its post in a building when nobody has shot at it and it has not fired itself for 30 s, also with an enemy in its range and over open ground, 150 at most. Its range is 650 to 1,200, so
+        // An anti-tank team in the trees or in another building goes on to its post in a building when nobody has shot at it and it has not fired itself for 30 s, also with an enemy in its range, 150 at most and over no more open ground than any leg (OpenLimit: 45). Of 16 legs in g88 and g89, 4 of the 9 over 60 to 105 of it drew fire on the way, none of the 7 over 0 to 30; a way it was shot at on is not taken again for
+        // 10 min (Avoid), 80 and 85 had set off again after 45 s. Its range is 650 to 1,200, so
         // an enemy is nearly always in it, most of them behind something: it sees nobody from there. In matches g85 and g86 15 of 45 anchor goals were never reached; the two teams looked at (g86, 100 and 101) were held by "fights from its building" (R2) in a house 144 and 88 from their posts. In match
         // g84 squads 87 and 88 stood in the trees for nine minutes, 109 and 125 from the tall buildings they were sent to ("they are the anchors", Osama). R4 kept them there; on the way neither calls them back, R1 does
         bool Post(out SquadAct act)
         {
             act = default; if (f.Kind != SquadKind.Missile || f.Intent is not { Purpose: SquadPurpose.Anchor, House: true } p || t.ShotAt || now - t.ShotLast < 30f || now - f.FiredAt < 30f || now < m.TryAt || ShotOutOf(p.X, p.Z) || inside && D(f.X, f.Z, p.X, p.Z) is < 45f or > 300f) return false;   // out of a house only for a post near by: the way to one 755 away (g84) would lead from cover to cover with an enemy in range
-            var s = g.Next(f.X, f.Z, p.X, p.Z, true, id => Closed(id) || Left(id) || id != 0 && id == f.House); if (!s.Ok || s.Dist <= 10f || s.Dist > 150f || !s.House && !s.Wood) { m.TryAt = now + 5f; m.TryWhy = "no way to its post"; return false; }
+            var s = g.Next(f.X, f.Z, p.X, p.Z, true, id => Closed(id) || Left(id) || id != 0 && (id == f.House || m.Avoid.TryGetValue(id, out float no) && now < no)); if (!s.Ok || s.Dist <= 10f || s.Dist > 150f || s.Open > OpenLimit(t, s.House) || !s.House && !s.Wood) { m.TryAt = now + 5f; m.TryWhy = "no way to its post"; return false; }
             act = Start(SquadState.Moves, s, 5, inside ? "to its post, sees nobody from this house" : "to its post, nobody shoots at it"); m.ToPost = true; return true;
         }
         // the house it was shot out of (R3): not back into it for 3 min, or until nobody has been seen at the shooter's place for a minute, as for an advance (Free). Match g88: 111 fled from its post at 425 s and was sent into it again at 519
