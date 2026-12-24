@@ -69,16 +69,20 @@ internal static partial class Commander
     }
     // Osama 23 Dec 2026: "infantry should never be hanging out in the open, there is a massive cover bonus between buildings vs open, infantry should either be in cover or moving to cover". Every second: a squad
     // on foot that has stood for 3 s outside a building and forest goes to the nearest building within 320, else the nearest forest (g28: 27 % of the time standing was outside)
-    static readonly Dictionary<int, (Vector3 at, float since, float sent)> stillAt = new(); static int shelterLogs;
+    // A squad that was sent into a building and stands beside it 15 s later could not get in (full or destroyed): nobody is sent there for 90 s (match g31: one squad was sent to the building next to it 11 times)
+    static readonly Dictionary<long, float> noEntry = new();
+    static void Shut(HashSet<long> taken, float now) { foreach (var (k, t) in noEntry) if (t > now) taken.Add(k); }
+    static readonly Dictionary<int, (Vector3 at, float since, float sent, Vector3 to)> stillAt = new(); static int shelterLogs;
     static void Shelter(EcsEventBus bus, Bot b, float now)
     {
         if (!b.Group.Plus || coverBroken) return; int sent = 0; HashSet<long> taken = null;
         foreach (var u in b.Infantry.ToList())
         {
             if (!b.Units.ContainsKey(u) || Aboard(u) || garrisoned.Contains(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Watch.ContainsKey(u) || (onWay.TryGetValue(u, out var way) && way.ride && now < way.until)) { stillAt.Remove(u); continue; }
-            var p = PosOf(u); if (p == Vector3.zero) continue; if (!stillAt.TryGetValue(u, out var s)) s = (p, now, -99f); if (Flat(p, s.at) > 4f) s = (p, now, s.sent); stillAt[u] = s; if (now - s.since < 3f || now - s.sent < 15f || sent >= 3 || Terrain(p) == 2) continue;
-            if (taken == null) { taken = new(); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); } stillAt[u] = (s.at, s.since, now); if (!FindCover(p, 320f, taken, out var spot, out string kind)) { S(b, "no_cover_near"); continue; }
-            sent++; taken.Add(Cell(spot)); hops.Remove(u); b.Cover[u] = (b.Cover.TryGetValue(u, out var cv) ? cv.zone : -1, spot);
+            var p = PosOf(u); if (p == Vector3.zero) continue; if (!stillAt.TryGetValue(u, out var s)) s = (p, now, -99f, default); if (Flat(p, s.at) > 4f) s = (p, now, s.sent, s.to); stillAt[u] = s; if (now - s.since < 3f || now - s.sent < 15f || sent >= 3 || Terrain(p) == 2) continue;
+            if (s.to != Vector3.zero && Terrain(s.to) == 3 && Flat(p, s.to) < 45f) { S(b, "building_shut"); for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) noEntry[Cell(s.to + new Vector3(20f * x, 0f, 20f * z))] = now + 90f; taken = null; }
+            if (taken == null) { taken = new(); Shut(taken, now); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); } stillAt[u] = (s.at, s.since, now, default); if (!FindCover(p, 320f, taken, out var spot, out string kind)) { S(b, "no_cover_near"); continue; }
+            stillAt[u] = (s.at, s.since, now, spot); sent++; taken.Add(Cell(spot)); hops.Remove(u); b.Cover[u] = (b.Cover.TryGetValue(u, out var cv) ? cv.zone : -1, spot);
             bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
                 AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
             S(b, "out_of_the_open"); if (shelterLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} stood in the open, goes to {kind} {Flat(p, spot):0} away");
@@ -92,7 +96,7 @@ internal static partial class Commander
         {
             // progress towards the end less the open ground on the way: in reach of the enemy 1 of open ground costs as much as 1 of progress
             float weight = near ? 1f : 0.4f, best = left <= 180f ? left - weight * Open(map, p, h.End) : float.MinValue; if (best == float.MinValue) h.Last = false; bool found = best > float.MinValue;
-            var taken = new HashSet<long>(); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (k, q) in hops) if (k != u) taken.Add(Cell(q.At));
+            var taken = new HashSet<long>(); Shut(taken, now); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (k, q) in hops) if (k != u) taken.Add(Cell(q.At));
             for (float dx = -Reach; dx <= Reach; dx += 20f)
                 for (float dz = -Reach; dz <= Reach; dz += 20f)
                 {

@@ -5,7 +5,7 @@
 //     2S4 mortar's unit swap to the 2S5 gun is artillery.
 //  2. No bombers (any plane with bombs, rockets or ground missiles, or an anti-tank gun plane) in the first 3 min (22 Dec), for no reason, enemy
 //     artillery included; later only when the bot knows of an enemy to attack and can pay for its SEAD cover too, and the SEAD plane is up
-//     already or the next buy (19 Dec). A deck without SEAD planes buys no bombers.
+//     already or the next buy (19 Dec). Fighters and SEAD fighters may come at once (23 Dec: "they can buy fighters and fighters with SEAD missiles"). A deck without SEAD planes buys no bombers.
 //  3. Every bot starts with a long-range SAM: its first buy (22 Dec). It keeps one, two from 10 min, three from 20 min (21 Dec: "they don't
 //     seem to buy enough LR SAM"), each with an intercept-capable SPAAG (21 Dec), the first one once the bot has 5 fighting units.
 //  4. At most 3,000 kg of supply in the first 5 min (21 Dec). Most trucks carry 4,000 to 15,000 kg, so the truck is loaded with what the cap leaves.
@@ -19,7 +19,7 @@ namespace FreedomArrow;
 
 internal sealed class AiBuy
 {
-    internal const float NoArtillery = 300f, NoBombers = 180f, NoPlanesYet = 120f, SupplyCapTime = 300f, SupplyCapKg = 3000f, SeadCapTime = 180f, SaveFor = 45f;
+    internal const float NoArtillery = 300f, NoBombers = 180f, SupplyCapTime = 300f, SupplyCapKg = 3000f, SeadCapTime = 180f, SaveFor = 45f;
     static readonly Dictionary<AiRole, float> Mix = new() { [AiRole.Armor] = .18f, [AiRole.Ifv] = .11f, [AiRole.Inf] = .11f, [AiRole.AT] = .20f, [AiRole.AA] = .09f, [AiRole.Arty] = .08f, [AiRole.Recon] = .08f, [AiRole.Heli] = .05f, [AiRole.Air] = .06f, [AiRole.AirAssault] = .04f };
     // what the bot has and knows now. Age: seconds of battle (deployment not counted). Value: points alive per role. Enemies: enemy ground groups it knows.
     internal struct In
@@ -62,7 +62,6 @@ internal sealed class AiBuy
     {
         if (c.PlusOnly && !Plus) return false;
         if (c.R == AiRole.Air && NoAir && !(c.Sead && coverFor != null)) return false;
-        if (c.R == AiRole.Air && i.Age < NoPlanesYet && !(Plus && c.Asf && !fighterBought)) return false;   // the opening points go to the ground (each bot had a 260-280 point SEAD plane at 0:33)
         if (i.NoPlanes && c.R == AiRole.Air && !(c.Sead && coverFor != null)) return false;   // tracked match 6: 5,440 points of planes lost one after another to the same SAMs for 2,600 killed
         if (c.R == AiRole.Arty && i.Age < NoArtillery && !(c.Mortar && EarlyMortars == 0)) return false;
         if (c.Strike && (i.Age < NoBombers || i.Enemies == 0)) return false;
@@ -155,8 +154,7 @@ internal sealed class AiBuy
             var o = cards.Where(c => c.Scout && Can(c)).ToList(); if (i.Scouts == 1 && o.Any(c => c.U.Type == 8)) o = o.Where(c => c.U.Type == 8).ToList(); else if (o.Any(c => c.U.Vehicle)) o = o.Where(c => c.U.Vehicle).ToList();   // a vehicle and, when the deck has one, a helicopter
             if (o.Count > 0) { int cheap = o.Min(c => c.Cost); var s = Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "scout in front"); s.Scout = true; s.Extra.Clear(); s.Ride = null; s.Cost = s.Card.Cost; return s; }
         }
-        // one fighter for each bot at the start (Osama 23 Dec 2026: "at the start of the game, each AI should buy 1 ASF At least to clear the skies", "1 per player"); it flies one sweep to the front (CommanderPlanes.cs). For the
-        // general's bots this goes before Lateralus's "no planes in the first 2 minutes"
+        // one fighter for each bot at the start (Osama 23 Dec 2026: "at the start of the game, each AI should buy 1 ASF At least to clear the skies", "1 per player"); it flies one sweep to the front (CommanderPlanes.cs).
         if (Plus && !fighterBought && i.Age < 60f)
         {
             var o = cards.Where(c => c.Asf && Can(c)).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "fighter to clear the skies"); }

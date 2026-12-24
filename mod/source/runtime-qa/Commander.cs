@@ -61,6 +61,7 @@ internal static partial class Commander
         public readonly HashSet<int> Infantry = new(), StaticRadar = new(); 
         public readonly HashSet<int> SeadPlanes = new(), StrikePlanes = new(), RadarDry = new(), GunPlanes = new(); public readonly HashSet<int> CoverPlanes = new(), CoverHelis = new(), AaHelis = new(); 
         public readonly Dictionary<int, int> SupplyTo = new(); public readonly Dictionary<int, float> AmmoFull = new(); public float RearNeed, OnHand; public string DefendWhy = ""; public float IdleLog, ObservedAt; public readonly Dictionary<int, int> Bombs = new(); public float BattleAt = -1f; public readonly Dictionary<int, float> CarrierHp = new(); public readonly HashSet<int> TruckLoaded = new(); public float NextUnloadCheck;
+        public HashSet<int> Live = new(); public readonly HashSet<int> NoPilot = new(), PilotIds = new(); public float NextPilots;   // CommanderPilots.cs
         public float FrontShare = -1f, FrontSide, FrontAt; public Vector3 Depot, DepotAim, EnemySpawn; public bool DepotSet; public float DepotKg; public string StockLogged = ""; public readonly HashSet<int> CargoLogged = new(), Rearming = new(); public readonly Dictionary<int, float> AmmoCheck = new(); public readonly Dictionary<int, (int t, float at, int stage, Vector3 goal)> Pickup = new(); public readonly Dictionary<int, float> PickupFollow = new(); public readonly Dictionary<int, int> HomeT = new(); public readonly SortedDictionary<string, int> Stat = new(), SpentBy = new(), LostBy = new(); public readonly Dictionary<int, Vector3> LastPos = new(); public readonly Dictionary<int, float> TruckHold = new(); public readonly Dictionary<int, int> TruckHolds = new(); public readonly Dictionary<int, float> PullBack = new(); public readonly Dictionary<int, float> Range = new(); public readonly Dictionary<int, float> DroppedAt = new(), MaxHp = new(), Retreating = new(), SmokeAt = new(), SprintAt = new(), Hp = new();
         public readonly HashSet<int> CargoTrucks = new(); public readonly Dictionary<int, (int zone, Vector3 at)> Cover = new();
         // transports carrying this bot's riders: where they drop them (zone point or armour group), how near, and when unload was last ordered
@@ -112,7 +113,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); stillAt.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); pilots.Clear(); stillAt.Clear(); noEntry.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -146,7 +147,7 @@ internal static partial class Commander
                     if (now >= b.NextBuy) { b.NextBuy = now + (b.Group.Plus && now - b.BattleAt < 10f ? 0.25f : BuyEvery); Census(bus, b); Buy(bus, b); }   // the general's opening list at once (Osama 23 Dec 2026: "it didn't buy a full opener"; one every 3 s took 33 s)
                     if (now >= b.NextOrder || (b.Group.Plus && now - b.BattleAt < 20f && now >= b.NextOrder - OrderEvery + 1.5f)) { b.NextOrder = now + OrderEvery; Census(bus, b); Orders(bus, b, zones); }
                     if (now >= b.NextReport) { b.NextReport = now + 60f; Report(bus, b, zones); }
-                    if (now >= b.NextUnloadCheck) { b.NextUnloadCheck = now + 1f; ReadState(); if (b.DropAt.Count > 0) Unloads(bus, b, now); Engaged(bus, b, now); Hops(bus, b, now); Shelter(bus, b, now); Save(bus, b, now); PlanesHome(bus, b, now); Planes(bus, b, now); Panic(bus, b, now); KeepRadars(bus, b); Observe(bus, b, now); if (now >= b.NextRetreat) { b.NextRetreat = now + 2f; Retreats(bus, b, now, zones); } }   // every second: unload, squads under fire to cover, radar keeper
+                    if (now >= b.NextUnloadCheck) { b.NextUnloadCheck = now + 1f; ReadState(); if (b.DropAt.Count > 0) Unloads(bus, b, now); Engaged(bus, b, now); Hops(bus, b, now); Shelter(bus, b, now); Save(bus, b, now); PlanesHome(bus, b, now); Planes(bus, b, now); Pilots(bus, b, now); Panic(bus, b, now); KeepRadars(bus, b); Observe(bus, b, now); if (now >= b.NextRetreat) { b.NextRetreat = now + 2f; Retreats(bus, b, now, zones); } }   // every second: unload, squads under fire to cover, radar keeper
                 }
                 catch (Exception e) { Err($"bot {b.Uid}", e); }
             }
@@ -237,7 +238,7 @@ internal static partial class Commander
     static void Census(EcsEventBus bus, Bot b)
     {
         var live = new HashSet<int>(); var q = new CountUnitsData { WithPlayerUID = b.Uid, WithGroup = "", CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None, IncludeCargo = true, IncludeHidden = true };   // dev.9: riders were counted as lost
-        var r = bus.Gameplay.CountUnits.Invoke(ref q); if (r != null) foreach (var x in r) live.Add(x);
+        var r = bus.Gameplay.CountUnits.Invoke(ref q); if (r != null) foreach (var x in r) live.Add(x); b.Live = live;
         // units from the last buy: the spawn callback put their UIDs in the sink node
         if (b.Sink != null && b.Sink.Units != null)
         {
@@ -503,7 +504,9 @@ internal static partial class Commander
         if (e.Has<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>())
         {
             var u = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(e); var o = u.Owner; var d = u.UnitData;
-            if (o != null && d != null) i = (o.TeamSide.ToString(), d.Cost, (int)d.Role, (int)d.Type); else return i;   // not set up yet: asked again next time
+            if (o != null && d != null) i = (o.TeamSide.ToString(), IsPilot(d.Id) ? 0 : d.Cost, (int)d.Role, (int)d.Type); else return i;
+            // test only: do units shoot at pilots by themselves when a pilot is worth something? (cost 0 since 16 Dec 2026; the game drops targets whose value, cost x damage, is not above 0)
+            if (offlineTest && IsPilot(d.Id) && d.Cost == 0) { d.Cost = 10; Log($"test: pilot unit {d.Id} costs 10"); }   // not set up yet: asked again next time
         }
         return unitInfo[k] = i;
     }
@@ -860,14 +863,14 @@ internal static partial class Commander
             Log("AiConfig targeting default: " + P(c.TargetingDefaultPreset));
             try { foreach (var kv in c.TargetingPresetOverrides) Log($"AiConfig targeting {kv.Key}: {P(kv.Value)}"); } catch (Exception e) { Log("AiConfig targeting overrides not readable: " + e.Message); }
             // Lateralus 21 Dec 2026 ("they should never fire MLRS at enemy pilots"): pilots and crews cost 0, and the AI artillery's minimum group
-            // cost was 0, so a group of only pilots was still a fire-mission target. Minimum 1 for the default and every role preset: a group whose
+            // cost was 0, so a group of only pilots was still a fire-mission target. Minimum 31 (three pilots at 10) for the default and every role preset: a group whose
             // targetable units cost nothing is ignored. AiConfig only steers AI-player artillery (AiArtillerySystem); players' guns are untouched.
             try
             {
-                var d = c.TargetingDefaultPreset; if (d.MinGroupCost < 1) { d.MinGroupCost = 1; c.TargetingDefaultPreset = d; }
+                var d = c.TargetingDefaultPreset; if (d.MinGroupCost < 31) { d.MinGroupCost = 31; c.TargetingDefaultPreset = d; }
                 var keys = new List<UnitRole>(); foreach (var kv in c.TargetingPresetOverrides) keys.Add(kv.Key);
-                foreach (var k in keys) { var o = c.TargetingPresetOverrides[k]; if (o.MinGroupCost < 1) { o.MinGroupCost = 1; c.TargetingPresetOverrides[k] = o; } }
-                Log($"AiConfig targeting: min group cost now {c.TargetingDefaultPreset.MinGroupCost} (default) and at least 1 for {keys.Count} role preset(s): AI artillery ignores pilot-only groups");
+                foreach (var k in keys) { var o = c.TargetingPresetOverrides[k]; if (o.MinGroupCost < 31) { o.MinGroupCost = 31; c.TargetingPresetOverrides[k] = o; } }
+                Log($"AiConfig targeting: min group cost now {c.TargetingDefaultPreset.MinGroupCost} (default) and at least 31 for {keys.Count} role preset(s): AI artillery ignores pilot-only groups");
             }
             catch (Exception e) { Log("AiConfig min group cost not set (AI artillery may fire at pilots): " + e.Message); }
             try
@@ -1398,7 +1401,7 @@ internal static partial class Commander
         if (Aboard(u) || (b.Cover.TryGetValue(u, out var cv) && cv.zone == zone)) return;   // already routed to this zone
         Vector3 p; try { p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { return; }
         if (p == Vector3.zero) return;
-        var taken = new HashSet<long>(); foreach (var bb in bots) foreach (var c in bb.Cover.Values) taken.Add(Cell(c.at));
+        var taken = new HashSet<long>(); foreach (var bb in bots) foreach (var c in bb.Cover.Values) taken.Add(Cell(c.at)); if (b.Group.Plus) Shut(taken, now);
         var points = new List<Vector3>(); float dist = Vector3.Distance(p, goal); int n = Math.Max(0, (int)(dist / 150f) - 1);
         // dev.19 test (Lateralus: squads "ran around that area and seemed to get confused by the river"): the waypoints sit on the straight
         // line, so across a river each one was on a bank the squad had to walk round to. If the line crosses water, no waypoints: the
