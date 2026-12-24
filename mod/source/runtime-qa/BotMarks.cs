@@ -28,7 +28,7 @@ internal static partial class Commander
     sealed class Claim { public int Uid; public Vector3 At; }
     static readonly Dictionary<ulong, Claim> claims = new();
     static readonly Dictionary<int, MapPingMarker> marks = new(); static readonly Dictionary<int, int> marked = new();
-    static readonly HashSet<string> markWarn = new();
+    static readonly HashSet<string> markWarn = new(); static int orderWide;
     static readonly Dictionary<int, bool> pushes = new();   // team -> this battle's coin: push a zone on the enemy's side, or spread out (AiMarks.cs)
     static bool marksOff, listening, hookSeen, flip; static float markNext, marksAt, resendAt, namesNext; static int markLogs;
     static MapMarkerService markers; static NetworkMapPingMarkerService markNet;
@@ -164,7 +164,10 @@ internal static partial class Commander
                 var m = kv.Value; if (m == null || m.Owner == null || !m.Owner.IsBot || m._playerName == null) continue;
                 string pn = m.Owner.PlayerName ?? "", side = m.Owner.TeamSide.ToString(), n = "AI · " + pn.Replace(" Player ", " ");
                 if (pn.StartsWith(side + " Player ") && int.TryParse(pn[(side.Length + 8)..], out int i)) n = VsAiLobby.BotName(side, i - 1, n);
-                if (pingText.TryGetValue(kv.Key, out var order)) n = order;   // the general's order (CommanderOrderPings.cs)
+                if (pingText.TryGetValue(kv.Key, out var order))
+                {   // the general's order (CommanderOrderPings.cs). The field is made for a player name and cut the longer ones ("the pings are getting cut off", Osama 24 Dec 2026): one line, as wide as the text
+                    n = order; var t = m._playerName; if (t.enableWordWrapping || t.overflowMode != Il2CppTMPro.TextOverflowModes.Overflow) { if (orderWide++ < 1) MLog($"ping text field: {t.rectTransform.rect.width:0.#} wide, \"{order}\" needs {t.GetPreferredValues(order).x:0.#}, {t.overflowMode}, wrap {t.enableWordWrapping}"); t.enableWordWrapping = false; t.enableAutoSizing = false; t.overflowMode = Il2CppTMPro.TextOverflowModes.Overflow; }
+                }
                 if (m._playerName.text != n) m._playerName.text = n;
             }
         }

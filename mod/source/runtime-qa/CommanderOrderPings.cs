@@ -1,6 +1,6 @@
 // FA Commander, the LLM's team only: its orders as map pings (Osama 24 Dec 2026: "I want the LLM to use pings to say what it wants to do, so commands are turned into pings"). The orders come anyway, so the model is not asked for
 // anything more. A new order for a group puts one ping on its zone, a new fire order one too: attack and push = Attack, hold = Defense, gather, retreat and shells = Attention. An order that is only repeated gives no new ping.
-// "the AI should use the custom pings to write what it's doing on the map": the ping stays on the map as long as the order stands and its text follows what the group does now ("4A gathers for Charlie 385/595").
+// "the AI should use the custom pings to write what it's doing on the map": the ping stays on the map as long as the order stands and its text follows what the group does now ("4A gathers: Charlie 65 %").
 // The ping belongs to the group's bot and only its own team sees it (docs/engine/map-pings.md). The text is written on the host's PC; the game sends no text, so on other PCs the ping carries the bot's name and runs out by itself.
 using System;
 using System.Collections.Generic;
@@ -50,7 +50,7 @@ internal static partial class Commander
     static string Doing(BattleGroup g)
     {
         string z = ZoneName(g.Zone), s = g.State ?? "", to = ZoneName(g.Command?.Zone ?? g.Zone); if (g.Command != null && g.Command.Zone != g.Zone) return $"{g.Id} {g.Command.Told ?? g.Command.Stance} {to}";
-        return $"{g.Id} " + (s.StartsWith("gathers") ? $"gathers for {z} {g.Ready:0}/{g.Value:0}" : s.StartsWith("falls") ? $"falls back from {z}" : s.StartsWith("waits") ? $"waits for shells on {z}" : s.StartsWith("holds") ? $"holds {z}" : s.StartsWith("wave") || s.StartsWith("fights") ? $"attacks {z}" : $"on the way to {z}");
+        return $"{g.Id} " + (s.StartsWith("gathers") ? $"gathers: {z} {100f * g.Ready / Math.Max(1f, g.Value):0} %" : s.StartsWith("falls") ? $"back from {z}" : s.StartsWith("waits") ? $"shells first: {z}" : s.StartsWith("holds") ? $"holds {z}" : s.StartsWith("wave") || s.StartsWith("fights") ? $"attacks {z}" : $"to {z}");
     }
     static bool PingAt(Bot b, string who, string text, int zone, MapMarkerType type, int slot, bool ours, bool send)
     {
