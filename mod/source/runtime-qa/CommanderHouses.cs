@@ -69,7 +69,7 @@ internal static partial class Commander
     static void NeverInTheOpen(EcsEventBus bus, Bot b, int u, float now)
     {
         if (garrisoned.Contains(u) || coverBroken) { justOut.Remove(u); return; } var p = PosOf(u); if (p == Vector3.zero || Terrain(p) == 2) return;
-        int id = unitIdOf.GetValueOrDefault(u); float reach = Mathf.Clamp(Math.Max(AiFacts.SoftRange(id), AiFacts.AtRange(id)), 300f, 600f); bool fired = aimedAt.ContainsKey(u) || StressOf(u) > 0, near = false; if (!fired) foreach (var e in Known2(b)) if (now - e.T < 15f && e.Type is not (8 or 16) && Flat(e.At, p) < reach) { near = true; break; }
+        int id = unitIdOf.GetValueOrDefault(u); float reach = Mathf.Clamp(Math.Max(AiFacts.SoftRange(id), AiFacts.AtRange(id)), 300f, 600f); bool fired = aimedAt.ContainsKey(u) || StressOf(u) > 0, near = false; if (!fired) foreach (var e in Known2(b)) if (now - e.T < 40f && e.Type is not (8 or 16) && Flat(e.At, p) < reach) { near = true; break; }   // 40 s: with 15, squad 151 walked on for 35 s, 455 from an enemy seen 20 s before (match g53)
         bool got = justOut.Remove(u) && HopEnemy(b, p, now) < 1500f; if (!fired && !near && !got) return; shotAt[u] = now; S(b, "caught_in_the_open"); float last = b.SmokeAt.TryGetValue(u, out var t) ? t : -999f; if (now - last < 5f) return;
         MenOf(u); var taken = new HashSet<long>(); Shut(taken, now); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (k, c) in o.Cover) if (k != u) taken.Add(Cell(c.at));
         // of two covers about as far the one away from the enemy
