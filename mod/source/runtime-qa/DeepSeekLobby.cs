@@ -138,7 +138,7 @@ static class DeepSeekLobby
     }
     static void MoveStep(NetworkLobbyService l,long id,float now)
     {
-        if(now-moveAt>45f){moving=false;try{l?.ExitLobby();if(GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.UI.BaseElements.Popup.PopupService>(out var pop,false))pop?.ClosePopup();}catch(Exception e){Err("end the failed join",e);}   // the game's "Loading..." boxnote=FaUi.T("Could not join the team that was found. Try again.","无法加入找到的队伍，请重试。");noteUntil=now+12f;Say("the move failed: not in the new lobby after 45 s");if(here!=0&&id!=here)Left(now);goodbyeUntil=-1f;return;}
+        if(now-moveAt>45f){moving=false;try{l?.ExitLobby();if(GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.UI.BaseElements.Popup.PopupService>(out var pop,false))pop?.ClosePopup();}catch(Exception e){Err("end the failed join",e);} /* and the game's "Loading..." box */ note=FaUi.T("Could not join the team that was found. Try again.","无法加入找到的队伍，请重试。");noteUntil=now+12f;Say("the move failed: not in the new lobby after 45 s");if(here!=0&&id!=here)Left(now);goodbyeUntil=-1f;return;}
         if(id!=0&&id==moveFrom)
         {   // the guests ask once a second, so the host closes his lobby a little later
             if(now-moveAt>=(wasHost?2.5f:0f)&&now>=nextMove){nextMove=now+4f;Say($"leaving lobby {id}");l.ExitLobby();}
