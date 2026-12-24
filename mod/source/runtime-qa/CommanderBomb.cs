@@ -18,12 +18,14 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    sealed class BombRun { public int Target; public Vector3 Aim; public float At; public bool Guided, Blind; }
+    sealed class BombRun { public int Target; public Vector3 Aim; public float At; public bool Guided, Blind, Taken; public int Form; public List<(int uid, Vector3 at)> Points; }   // Points: a precision strike (CommanderPrecision.cs)
     static readonly Dictionary<int, BombRun> bombRuns = new(); static int runLogs;
     static Vector3 Ahead(Seen e, Vector3 from, float speed, float now) { float t = Flat(from, e.At) / Math.Max(120f, speed) + (now - e.T); var d = e.Vel * Math.Min(t, 45f); d.y = 0f; return e.At + (d.magnitude > 450f ? d.normalized * 450f : d); }
     static void Bomb(EcsEventBus bus, Bot b, TaskForce tf, int u, Vector3 p, float now)
     {
-        float speed = tf.Speed > 60f ? tf.Speed : 150f; var planes = new List<int> { u }; bombRuns.TryGetValue(u, out var run);
+        float speed = tf.Speed > 60f ? tf.Speed : 150f; var planes = new List<int> { u };
+        if (entByUid.TryGetValue(u, out var me) && me.IsAlive && BotPlaneGuns.Bombs(me) is { guidedBombs: true } load && Precise(bus, b, tf, u, p, speed, load.bombCount, now)) return;
+        bombRuns.TryGetValue(u, out var run);
         if (run != null)
         {
             var t = Known2(b).FirstOrDefault(e => e.Uid == run.Target); float far = Flat(p, run.Aim); if (far < 1300f || now - run.At < 6f) return;

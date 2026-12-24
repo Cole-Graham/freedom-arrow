@@ -87,6 +87,10 @@ if stats: say('order pings on the map', stats['order_ping'], lambda v: v >= 4, '
 went = set(re.findall(r'strike plane (\d+) goes in', log)); used = set(re.findall(r'plane (\d+) goes home: its (?:run is done|ground weapons are used up)', log))
 if went: say('strike planes that went in and used their weapons', 100 * len(went & used) / len(went), lambda v: v >= 60, f'60 % or more of {len(went)}', ' %')
 
+# "LGB's should be split so 1 is fired at each target"
+lgb = [(int(n), int(k)) for n, k in re.findall(r'with (\d+) guided bomb\(s\) on (\d+) target', log)]
+if lgb: say('precision strikes the game took', 100 * stats['precision_strike'] / max(1, stats['precision_strike'] + stats['precision_not_taken']), lambda v: v >= 90, f"90 % or more; bombs and targets: {', '.join(f'{n} on {k}' for n, k in lgb[:8])}", ' %')
+
 # "the AI needs to maintain its force composition"
 def direct(minute, team):
     l = at(minute, team, lambda x: x[3] in ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Heli')); return 100 * sum(x[3] in ('Armor', 'Ifv', 'Inf', 'AT') for x in l) / len(l) if l else 0
