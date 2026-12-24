@@ -122,7 +122,7 @@ static class ModLobbiesPage
         // Lateralus 17 Dec: CREATE YOUR OWN LOBBY becomes CREATE PvP LOBBY and CREATE PLAYER vs. AI LOBBY. Both use ArrowQueue's own create flow
         // (search / group checks, map picker, private Scenario lobby); the map picker lists only that kind of map (CreateKind, see Install).
         CreateButton(90,T("CREATE PvP LOBBY","创建 PvP 大厅"),false);
-        CreateButton(150,T("CREATE PLAYER vs. AI LOBBY","创建玩家对战 AI 大厅"),true);
+        CreateButton(150,T("CREATE PvE LOBBY","创建 PvE 大厅"),true);
         var ol=Online();
         FaUi.Txt(0,230,LeftW,26,T("ONLINE WITH THE MOD","在线模组玩家"),18,FaUi.Main,true);
         FaUi.Txt(0,256,140,60,ol==null?"—":I(ol,"total").ToString(),50,FaUi.Green,true);
@@ -136,7 +136,7 @@ static class ModLobbiesPage
         FaUi.TextButton(0,420,LeftW,46,T("BACK","返回"),17,FaUi.Main,true,()=>{Page.Hide("back");MenuNav.SelectPlay("Mod Lobbies BACK");},"back");
         // right column: tabs, status, refresh
         FaUi.Tab(RX,0,180,40,T("PvP LOBBIES","PvP 大厅"),tab==TabPvp,()=>{tab=TabPvp;scroll=0;nextFetch=0;sig="";},"tab pvp lobbies",new Color(0.93f,0.27f,0.25f));   // red (Lateralus 17 Dec)
-        FaUi.Tab(RX+200,0,290,40,T("PLAYER vs. AI LOBBIES","玩家对战 AI 大厅"),tab==TabPve,()=>{tab=TabPve;scroll=0;nextFetch=0;sig="";},"tab player vs ai lobbies",new Color(0.33f,0.6f,1f));   // blue
+        FaUi.Tab(RX+200,0,290,40,T("PvE LOBBIES","PvE 大厅"),tab==TabPve,()=>{tab=TabPve;scroll=0;nextFetch=0;sig="";},"tab player vs ai lobbies",new Color(0.33f,0.6f,1f));   // blue
         FaUi.Tab(RX+510,0,200,40,T("WHO IS ONLINE","在线玩家"),people,()=>{tab=TabPeople;scroll=0;nextFetch=0;sig="";},"tab people");
         float at=Get(fLobbiesAt) is float f?f:0;
         string status=Get(fLobbiesError)!=null?T("no connection to the queue server","无法连接匹配服务器"):Is(pLive)?T("live","实时"):T("updated ","更新于 ")+(int)Mathf.Max(0,now-at)+T(" s ago"," 秒前");
@@ -202,6 +202,7 @@ static class ModLobbiesPage
         try{mCreate.Invoke(null,null);}catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_MOD_LOBBIES create: "+(e.InnerException??e).Message);}
         finally{createKind=-1;}
     }
+    // "PvE" on the screen since 24 Dec 2026 (Osama: "Maybe instead of Player vs AI we call it PVE").
     // The Play tab's Player vs. AI card (Lateralus 20 Dec 2026, thread Lateralus UI, "go with A"): this page on its PLAYER vs. AI tab, then the
     // same create flow as CREATE PLAYER vs. AI LOBBY (map picker, then the lobby on the map's vs AI twin). The lobby starts out of the Mod
     // Lobbies list. A player who closes the map picker is on the PLAYER vs. AI tab, where co-op lobbies of other hosts are listed.
@@ -245,7 +246,7 @@ static class ModLobbiesPage
         string T(string en,string cn)=>zh?cn:en;
         bool pve=tab==TabPve;
         var rows=Arr(Get(fLobbies)).Where(r=>IsPve(r)==pve).ToArray();
-        if(rows.Length==0){FaUi.Txt(RX,200,RW,60,pve?T("No Player vs. AI lobbies yet. Create one and you will be the first host.","还没有玩家对战 AI 大厅。创建一个，成为第一个房主。")
+        if(rows.Length==0){FaUi.Txt(RX,200,RW,60,pve?T("No PvE lobbies yet. Create one and you will be the first host.","还没有 PvE 大厅。创建一个，成为第一个房主。")
             :T("No PvP lobbies yet. Create one and you will be the first host.","还没有 PvP 大厅。创建一个，成为第一个房主。"),20,FaUi.Main,false,TextAlignmentOptions.Center);return;}
         bool inGroup=Is(pInGroup),following=Is(pFollowing);
         scroll=Math.Min(scroll,Math.Max(0,(rows.Length-1)/RowsShown*RowsShown));

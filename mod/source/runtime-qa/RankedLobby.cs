@@ -26,7 +26,7 @@ static partial class RankedMenu
     static TeamSide myTeam=TeamSide.Alpha;
     static bool wasInLobby;static DateTime lobbyEnteredUtc=DateTime.MinValue;static readonly HashSet<string> launchedMatches=new();
     static PropertyInfo pGameMe;
-    static int MyClientId(){try{pGameMe??=AccessTools.Property(tGame,"Me");var me=pGameMe?.GetValue(null);return me==null?-1:Traverse.Create(me).Property("Id").GetValue<int>();}catch{return -1;}}
+    internal static int MyClientId(){try{pGameMe??=AccessTools.Property(tGame,"Me");var me=pGameMe?.GetValue(null);return me==null?-1:Traverse.Create(me).Property("Id").GetValue<int>();}catch{return -1;}}
     public static void InstallLobby(HarmonyLib.Harmony h)
     {
         h.Patch(AccessTools.Method(typeof(TeamPanelPlayerInfo),nameof(TeamPanelPlayerInfo.ToggleDeckInfo)),prefix:new HarmonyMethod(typeof(RankedMenu),nameof(DeckInfoShown)));
@@ -62,7 +62,7 @@ static partial class RankedMenu
         if(lockLogs++<10)MelonLogger.Msg($"FREEDOM_ARROW_RANKED_LOBBY_LOCK {what} refused: ranked lobby {lobbyMatch}, phase {phase}");
         return true;
     }
-    static bool SettingsLocked(MethodBase __originalMethod){try{return !RankedRefuses(__originalMethod.DeclaringType?.Name+"."+__originalMethod.Name);}catch{return true;}}
+    static bool SettingsLocked(MethodBase __originalMethod){try{string n=__originalMethod.DeclaringType?.Name+"."+__originalMethod.Name;return !RankedRefuses(n)&&!DeepSeekLobby.Refuses(n);}catch{return true;}}
     static bool RankedBlocks(){if(!InRankedLobby)return true;MelonLogger.Msg("FREEDOM_ARROW_RANKED_LOBBY launch/ready button ignored: automatic in ranked");return false;}
     // Lateralus 9 Dec 2026: "we wanted to hide the arrowqueue card because its useless for most lobbies, we should just design our own UI
     // for the countdown" - RankedPanel.cs draws the ranked status; the card is hidden in ranked unless it shows a map download (MapDownload.Text).
@@ -82,7 +82,7 @@ static partial class RankedMenu
     static string rankedFormat="1v1";
     // the vanilla top panel (LAUNCH / ready, "Players ready n/n") and the per-player ready toggles are hidden in a ranked lobby
     static readonly List<GameObject> hiddenUi=new();
-    static void HideManual()
+    internal static void HideManual()
     {
         try
         {
@@ -98,7 +98,7 @@ static partial class RankedMenu
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_RANKED_LOBBY hide buttons: "+e.Message);}
     }
     static readonly List<CanvasGroup> fadedUi=new();
-    static void ShowManual()
+    internal static void ShowManual()
     {
         foreach(var g in hiddenUi)try{if(g!=null&&!g.WasCollected)g.SetActive(true);}catch{}hiddenUi.Clear();
         foreach(var cg in fadedUi)try{if(cg!=null&&!cg.WasCollected){cg.alpha=1f;cg.blocksRaycasts=true;cg.interactable=true;}}catch{}fadedUi.Clear();
