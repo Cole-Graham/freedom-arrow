@@ -63,11 +63,11 @@ def apply(t, g, ok, rec):
         n.pop('type100_ch901', None)
         NLOS.write_text(json.dumps(n, indent=2, ensure_ascii=False) + '\n')
     n = json.loads(NLOS.read_text())
-    if sorted(n.get('laser_hold', [])) != sorted(ROUNDS):
+    if not set(ROUNDS) <= set(n.get('laser_hold', [])):   # eurocorp_infantry_1224 adds the Hero-30 round
         n['laser_hold'] = sorted(ROUNDS)
         n['note'] += ' 21:3x: laser_hold = these rounds (LaserGuided; NlosTrait.LaserHoldAfter keeps the cruise path when no laser target is locked).'
         NLOS.write_text(json.dumps(n, indent=2, ensure_ascii=False) + '\n')
     n = json.loads(NLOS.read_text())
-    ok(n['ammunition'] == [] and n['fire_units'] == [] and sorted(n['laser_hold']) == sorted(ROUNDS), 'nlos.json: no NLOS rounds, laser_hold = the 5 rounds')
+    ok(n['ammunition'] == [] and n['fire_units'] == [] and set(ROUNDS) <= set(n['laser_hold']), 'nlos.json: no NLOS rounds, laser_hold has the 5 rounds')
     rec['nlos_cruise_1124'] = {'rounds': ROUNDS, 'before': before, 'guidance': want}
     print('NLOS ISKANDER-K CRUISE', {r: before[r] for r in ROUNDS})
