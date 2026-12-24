@@ -152,7 +152,7 @@ internal static class AiSquad
             foreach (var e in f.Seen) if (!e.Air && e.Age < 60f && D(e.X, e.Z, m.DrivenX, m.DrivenZ) < 150f) return false; return true;
         }
         // An anti-tank team in the trees or in another building goes on to its post in a building when nobody has shot at it and it has not fired itself for 30 s, also with an enemy in its range and over open ground, 150 at most. Its range is 650 to 1,200, so
-        // an enemy is nearly always in it, most of them behind something: it sees nobody from there. In matches g85 and g86 15 of 45 anchor goals were never reached, nearly all of them "fights from its building" (R2) in a house 56 to 150 from the post. In match
+        // an enemy is nearly always in it, most of them behind something: it sees nobody from there. In matches g85 and g86 15 of 45 anchor goals were never reached; the two teams looked at (g86, 100 and 101) were held by "fights from its building" (R2) in a house 144 and 88 from their posts. In match
         // g84 squads 87 and 88 stood in the trees for nine minutes, 109 and 125 from the tall buildings they were sent to ("they are the anchors", Osama). R4 kept them there; on the way neither calls them back, R1 does
         bool Post(out SquadAct act)
         {
