@@ -121,12 +121,18 @@ internal sealed class AiGeneral
             enemy_total_estimate = lost < 0f ? (int?)null : Math.Max(0, (int)((ours + lost) * (1500f + 200f * Math.Max(0f, age) / 60f) / (1500f + 200f * Income * Math.Max(0f, age) / 60f) - destroyed)), our_income_factor = Income == 1f ? (float?)null : Income,
         }, Options);
     }
-    // what a bot can buy, with prices: units by role, the vehicles its squads can ride in, and the long-range SAM it buys first by itself (Lateralus's rule)
+    // AiBuy.Choose buys these before the general's list: the long-range SAM (Lateralus), the helicopter with air-to-air missiles, a recon vehicle and a recon helicopter (Osama)
+    static IEnumerable<string> First(List<AiCard> cards)
+    {
+        foreach (var (name, l) in new[] { ("long-range SAM", cards.Where(c => c.LrSam)), ("AA helicopter", cards.Where(c => c.AaHeli)), ("recon vehicle", cards.Where(c => c.Scout && c.U.Vehicle)), ("recon helicopter", cards.Where(c => c.Scout && c.U.Type == 8)) })
+        { var x = l.ToList(); if (x.Count > 0) yield return $"{name} about {x.Min(c => c.Cost)}"; }
+    }
+    // what a bot can buy, with prices: units by role, the vehicles its squads can ride in, and what it buys first by itself
     internal static string DeckText(List<AiCard> cards)
     {
-        var sams = cards.Where(c => c.LrSam).ToList(); var rides = cards.Where(c => c.Rides != null).SelectMany(c => c.Rides).GroupBy(r => r.Name.Trim()).Select(r => r.First()).OrderBy(r => AiDeck.Price(r)).ToList();
+        var rides = cards.Where(c => c.Rides != null).SelectMany(c => c.Rides).GroupBy(r => r.Name.Trim()).Select(r => r.First()).OrderBy(r => AiDeck.Price(r)).ToList();
         return string.Join("; ", cards.Where(c => c.R is not (AiRole.Supply or AiRole.Other)).GroupBy(c => c.R).Select(g => $"{g.Key}: {string.Join(", ", g.GroupBy(c => c.U.Name.Trim()).Select(c => $"{c.Key} {c.Min(x => x.Cost)}{(c.First().U.Infantry ? $" ({AiDeck.Men(c.First())} men)" : "")}").Take(12))}"))
-            + $"; rides for squads (price/seats): {string.Join(", ", rides.Where(r => r.Role != AiUnit.IFV).Take(12).Concat(rides.Where(r => r.Role == AiUnit.IFV).Take(8)).Select(r => $"{r.Name.Trim()} {AiDeck.Price(r)}/{r.Seats}{(r.Role == AiUnit.IFV ? " IFV" : "")}"))}" + (sams.Count > 0 ? $"; bought first by itself: long-range SAM, about {sams.Average(c => c.Cost):0}" : "");
+            + $"; rides for squads (price/seats): {string.Join(", ", rides.Where(r => r.Role != AiUnit.IFV).Take(12).Concat(rides.Where(r => r.Role == AiUnit.IFV).Take(8)).Select(r => $"{r.Name.Trim()} {AiDeck.Price(r)}/{r.Seats}{(r.Role == AiUnit.IFV ? " IFV" : "")}"))}" + $"; bought first by itself: {string.Join(", ", First(cards))}";
     }
     // Fires (every 3 s): does an attack on this zone wait. near: an enemy is known there; guns: the team has guns
     internal static bool Waits(FireOrder f, float age, bool near, bool guns, float shells) => f.Wait && near && guns && age - f.At < FireWait && (f.FiredAt < 0f || age - f.FiredAt < shells);
