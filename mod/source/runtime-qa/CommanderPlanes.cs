@@ -31,7 +31,7 @@ internal static partial class Commander
     internal static bool PlusBot(int uid) => bots.Any(b => b.Uid == uid && b.Group.Plus);
 
     // the points one run can hit at this target: enemies seen in the last 12 s within 130 of it. 0 with known short-range AA within 800 or one of ours within 230
-    // missile: a plane with guided missiles fires from 1,000 and more, so AA beside the target and our own squads near it matter less, and one vehicle worth 120 is a target ("I still don't see artillery or bombers", Osama 24 Dec 2026,
+    // missile: a plane with guided missiles fires from 1,000 and more, so AA beside the target and our own squads near it matter less, and one vehicle worth 150 is a target ("I still don't see artillery or bombers", Osama 24 Dec 2026,
     // match g68: from 180 s on bombers were allowed and none was bought, since no target passed: seen in the last 12 s, 180 points within 130, none of ours within 230, no AA within 800; the counters strike_* say how often one does)
     // Bombs also go to a place where the enemy was out of sight for a short while (Osama 24 Dec 2026, 03:32: "planes should still try to drop bombs on targets even if it lost vision just shortly before"): 45 s for one that stood, 20 s for one
     // that drove. fresh: for buying a plane, which needs a minute to get there, still 12 s. Missiles need a target in sight when they are fired: 25 s as before
@@ -135,7 +135,7 @@ internal static partial class Commander
                     if (load.bombs) { if (!bombRuns.ContainsKey(u) || s.FiredAt < 0f) Bomb(bus, b, tf, u, p, now); if (bombRuns.TryGetValue(u, out var run)) { s.Aim = run.Aim; if (s.Start < 0f) s.Start = now; } else idle = "no target worth a run"; }
                     else
                     {   // rockets, missiles, a tank gun: at the best target within its reach, one attack
-                        var t = DropTargets(b, p, tf.Speed > 60f ? tf.Speed : 150f, now, load.missile).Where(x => x.worth >= (load.missile ? 120 : 80)).OrderByDescending(x => x.worth - Flat(x.at, p) / 50f).FirstOrDefault();
+                        var t = DropTargets(b, p, tf.Speed > 60f ? tf.Speed : 150f, now, load.missile).Where(x => x.worth >= LeastDrop).OrderByDescending(x => x.worth - Flat(x.at, p) / 50f).FirstOrDefault();
                         if (t.e == null) { if (s.Start < 0f || now - s.OrderedAt > 15f) idle = "no target"; }
                         else if (now - s.OrderedAt > 8f && s.FiredAt < 0f) { s.OrderedAt = now; s.Aim = t.at; if (s.Start < 0f) s.Start = now; Fly(bus, tf, u, t.at, (int)Math.Clamp(load.reach + 500f, 800f, 4000f), 0); S(b, "plane_attack");   // the radius it may engage in. With 800 none of 6 planes in g68, g71 and g73 fired a missile: it was over its target before it was allowed to
                             if (Few(planeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} attacks {t.worth} points, {Flat(t.at, p):0} away"); }

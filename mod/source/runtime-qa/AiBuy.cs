@@ -198,21 +198,21 @@ internal sealed class AiBuy
         // the SEAD cover of the bomber just bought
         seadPrice = Sead(i)?.Cost ?? 0; if (coverFor != null) { var s = Sead(i); if (s == null) coverFor = null; else if (s.Cost <= max) return Make(s, $"SEAD cover for {coverFor.U.Name}"); }
         if (i.SeadWanted && Sead(i) is { } forMate && forMate.Cost <= max) return Make(forMate, "SEAD cover for a strike plane of the team");
-        if ((i.DropTarget >= 180 || i.MissileTarget >= 120 || i.GuidedTarget >= 120) && i.Age >= NoBombers && i.Strikes == 0 && i.TeamStrikes < 2 && i.Age - lastStrike > 100f)
+        if ((i.DropTarget >= 180 || i.MissileTarget >= 150 || i.GuidedTarget >= 150) && i.Age >= NoBombers && i.Strikes == 0 && i.TeamStrikes < 2 && i.Age - lastStrike > 100f)
         {
             var s = Sead(i); int cover = i.Seads > 0 || i.MateSead ? 0 : s?.Cost ?? 9999; var st = s == null ? new List<AiCard>() : cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && Allowed(c, i) && c.Cost + cover <= max).ToList();
             // Guided bombs first, one for each target (GuidedTarget: what four of them would hit), and the 2,000 lb ones: "when I say JDAM's I meant the 2000lb JDAMs, the AI is still trying to buy the cheapest shit", "the AI is buying the
             // 500lb jdams and it's nearly useless" (Osama 24 Dec 2026, match g73: F-35C with 250 lb bombs, F/A-18D with 500 lb). A deck that has them waits until the budget covers them; one without takes the biggest it has
             // every third strike with guided missiles (Maverick, Kh-29), the most the budget covers
-            if (i.MissileTarget >= 120 && strikes % 3 == 2 && st.Any(AiDeck.Missiles)) { var agm = st.Where(AiDeck.Missiles).ToList(); int dear = agm.Max(c => c.Cost); return Make(Pick(agm.Where(c => c.Cost >= dear - 60)), $"guided missiles against a target worth {i.MissileTarget}"); }
-            if (i.GuidedTarget >= 120 && bombFloor > 0f)
+            if (i.MissileTarget >= 150 && strikes % 3 == 2 && st.Any(AiDeck.Missiles)) { var agm = st.Where(AiDeck.Missiles).ToList(); int dear = agm.Max(c => c.Cost); return Make(Pick(agm.Where(c => c.Cost >= dear - 60)), $"guided missiles against a target worth {i.MissileTarget}"); }
+            if (i.GuidedTarget >= 150 && bombFloor > 0f)
             {
                 var lgb = st.Where(c => c.Lgb >= 2 && c.Bomb >= bombFloor).ToList(); if (lgb.Count == 0) return null;
                 if (lgb.Any(c => AiFacts.Laser(c.UnitId))) lgb = lgb.Where(c => AiFacts.Laser(c.UnitId)).ToList(); int dear = lgb.Max(c => c.Cost);
                 return Make(Pick(lgb.Where(c => c.Cost >= dear - 60)), $"guided bombs against targets worth {i.GuidedTarget}");
             }
             if (i.DropTarget < 180) st = st.Where(c => c.Standoff > 0).ToList();   // only something for a guided missile or bomb
-            if (st.Count == 0 || i.DropTarget < 180 && i.MissileTarget < 120) return null;
+            if (st.Count == 0 || i.DropTarget < 180 && i.MissileTarget < 150) return null;
             bool big = i.DropTarget >= 300; if (big)
             {   // the biggest the budget covers now; it waits while that is less than half of the best the deck has up to 400 points
                 float best = Heavy(cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && c.Profile == "area" && Allowed(c, i)).ToList(), 400).Select(c => c.Punch).DefaultIfEmpty(0f).Max(); st = Heavy(st.Where(c => c.Profile == "area").ToList(), 9999); if (st.Count > 0 && st.Max(c => c.Punch) < 0.5f * best) return null;
