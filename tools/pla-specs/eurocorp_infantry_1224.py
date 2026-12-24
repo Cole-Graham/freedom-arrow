@@ -10,13 +10,19 @@ has mechanics the other three do not have, and a gap its vehicles or allies must
 - United Kingdom ambushes: NLAW top attack, better concealment for the Rangers and recon, Gurkha kukri in close combat. Few heavy support weapons.
 - Italy keeps vehicles fighting: faster Bersaglieri (24 instead of 18), a repair team, Folgore recoilless gun, flamethrower, swimmers, Hero-30. No infantry ATGM.
 
+Marked as dev items (Osama 24 Dec 03:24 "make sure you mark these units as dev items"): the names start with DEV and the cards carry a DEV tab. Card art: the
+real unit insignia (03:2x "unit cards for them based on real life patches"), tools/icons-src/euro_patch_cards.py, credits in docs/credits/euro-insignia.md.
 Dev builds only: every unit is in dev-only-units.json; the cards leave a release with release_content_1128. Specs 24, 25 and 80 exist; Italy is new
 (spec 90, shown in dev builds only). The battlegroup size of the Euro specs stays 0 (euro_bg_zero_1124). Rows come from the 'euroinf' reserved block.
 Soldier bodies and weapon models are base-game stand-ins (no DLC content), so a weapon can look like its nearest relative (see MODEL below)."""
 import collections
 import json
 
+from pathlib import Path
+
 import nlos_cruise_1124
+
+ICONS = Path(__file__).resolve().parents[2] / 'mod/source/runtime-qa/icons'
 
 EURO, ITALY = 5, 90
 HP_PER_MAN = 5
@@ -211,7 +217,9 @@ def apply(t, g, ok, rec, dev):
     for name, (spec, hud, parent, cost, cards, tier, abil, body, squad) in CARDS.items():
         ok(name not in byname and U[parent]['Type'] == 2, (name, 'free; infantry parent'))
         d = dict(U[parent]); d.pop('Id')
-        d.update({'Name': name, 'HUDName': hud, 'Cost': cost, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': EURO, 'ContentMembership': -1,
+        art = 'FA_FOC_' + name.replace(' ', '_').replace('-', '_') + '-Portrait'
+        ok((ICONS / (art + '.jpg')).is_file() and (ICONS / (art + '.mask.png')).is_file(), (name, 'card art and cut-out mask'))
+        d.update({'Name': name, 'HUDName': 'DEV ' + hud, 'PortraitFileName': art, 'Cost': cost, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': EURO, 'ContentMembership': -1,
                   **({'Stealth': STEALTH[name], 'CurrentStealth': STEALTH[name]} if name in STEALTH else {})})
         uid = g.add('Units', d)
         men = sum(n for n, _, _ in squad)
