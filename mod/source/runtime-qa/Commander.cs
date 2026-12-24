@@ -113,7 +113,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); planeSeenAt.Clear(); depotStill.Clear(); bound.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); stillAt.Clear(); noEntry.Clear(); fightsSince.Clear(); shotAt.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); parked.Clear(); idleAt.Clear(); pushing.Clear(); leftSince.Clear(); contactOf.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); planeSeenAt.Clear(); depotStill.Clear(); bound.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); stillAt.Clear(); noEntry.Clear(); fightsSince.Clear(); shotAt.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); parked.Clear(); idleAt.Clear(); pushing.Clear(); leftSince.Clear(); contactOf.Clear(); outRanged.Clear(); fled.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -148,7 +148,7 @@ internal static partial class Commander
                     if (now >= b.NextBuy) { b.NextBuy = now + (b.Group.Plus && now - b.BattleAt < 10f ? 0.25f : BuyEvery); Census(bus, b); Buy(bus, b); }   // the general's opening list at once (Osama 23 Dec 2026: "it didn't buy a full opener"; one every 3 s took 33 s)
                     if (now >= b.NextOrder || (b.Group.Plus && now - b.BattleAt < 20f && now >= b.NextOrder - OrderEvery + 1.5f)) { b.NextOrder = now + OrderEvery; Census(bus, b); Orders(bus, b, zones); }
                     if (now >= b.NextReport) { b.NextReport = now + 60f; Report(bus, b, zones); }
-                    if (now >= b.NextUnloadCheck) { b.NextUnloadCheck = now + 1f; ReadState(); if (b.DropAt.Count > 0) Unloads(bus, b, now); Engaged(bus, b, now); AirAlert(bus, b, now); Hops(bus, b, now); Shelter(bus, b, now); Rules(b, now); Save(bus, b, now); PlanesHome(bus, b, now); Planes(bus, b, now); Pilots(bus, b, now); Panic(bus, b, now); KeepRadars(bus, b); Observe(bus, b, now); if (now >= b.NextRetreat) { b.NextRetreat = now + 2f; Retreats(bus, b, now, zones); } }   // every second: unload, squads under fire to cover, radar keeper
+                    if (now >= b.NextUnloadCheck) { b.NextUnloadCheck = now + 1f; ReadState(); if (b.DropAt.Count > 0) Unloads(bus, b, now); Engaged(bus, b, now); AirAlert(bus, b, now); Flee(bus, b, now); Hops(bus, b, now); Shelter(bus, b, now); Rules(b, now); Save(bus, b, now); PlanesHome(bus, b, now); Planes(bus, b, now); Pilots(bus, b, now); Panic(bus, b, now); KeepRadars(bus, b); Observe(bus, b, now); if (now >= b.NextRetreat) { b.NextRetreat = now + 2f; Retreats(bus, b, now, zones); } }   // every second: unload, squads under fire to cover, radar keeper
                 }
                 catch (Exception e) { Err($"bot {b.Uid}", e); }
             }
@@ -574,7 +574,7 @@ internal static partial class Commander
     static void ReadState(bool force = false)
     {
         float now = Time.unscaledTime; if (stateBroken || (!force && now - stateAt < 1f)) return; stateAt = now;
-        aboard.Clear(); entByUid.Clear(); radars.Clear(); cargoKg.Clear(); aimedAt.Clear(); dangers.Clear(); fuelRatio.Clear(); fuelRed.Clear(); seatsOf.Clear(); unitIdOf.Clear();
+        aboard.Clear(); entByUid.Clear(); radars.Clear(); cargoKg.Clear(); aimedAt.Clear(); aimFrom.Clear(); dangers.Clear(); fuelRatio.Clear(); fuelRed.Clear(); seatsOf.Clear(); unitIdOf.Clear();
         try
         {
             var world = Il2CppBrokenArrow.Client.Ecs.BattleSystem.Systems.ShootingSystem._gameContext; if (world == null || world._isDisposed) return;
@@ -669,6 +669,7 @@ internal static partial class Commander
                         if (range <= 0f || dist > range) { if (outOfRangeLogs++ < 6) Log($"aim ignored: {am.Name} aiming at {tu} from {dist:0}, its range is {range:0}"); continue; }
                         if (plusPlanes.Contains(tu)) { planeAimed[tu] = (now, (int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Role ?? 0), $"{am.Name} at {dist:0} of {range:0}"); continue; }
                         if (cars.Contains(tu)) { if ((int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Type ?? 0) is not (8 or 16)) Danger(tu, am, from, dist, range); if (!loaded.Contains(tu)) continue; }
+                        if (footInf.Contains(tu) && (!aimFrom.TryGetValue(tu, out var af) || dist < af.dist) && (int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Type ?? 0) is not (8 or 16)) aimFrom[tu] = (from, dist, range, $"{am.Name} at {dist:0} of {range:0}");
                         if (!aimedAt.ContainsKey(tu)) aimedAt[tu] = $"{am.Name} at {dist:0} of {range:0}";
                     }
                 }

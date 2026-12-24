@@ -106,6 +106,22 @@ for r in rows:
 say('squads standing 1,400 m or more from the enemy', 100 * back / alltime if alltime else None, lambda v: v <= 5, '5 % of the time or less', ' %')
 if stand: say('squads that stood over a minute out of contact', 100 * sum(v > 60 for v in stand.values()) / len(stand), lambda v: v <= 15, f'15 % or less, the longest {max(stand.values())} s', ' %')
 
+# "I saw them running out front": left a building with an enemy within 600 and came at least 40 nearer to him in the next minute
+prev, runs, out = {}, 0, {}
+for r in rows:
+    if r['side'] != side: continue
+    foes = [x[4:6] for q in (-1, 0, 1) for f in rows_at.get(r['t'] // 6 + q, []) for x in f['units'] if x[3] not in ('Air', 'Heli')]
+    for x in r['units']:
+        if not foot(x) or x[8] == -1: prev.pop(x[0], None); out.pop(x[0], None); continue
+        d = min((math.dist(f, x[4:6]) for f in foes), default=9999)
+        if x[8] != 9 and prev.get(x[0], (0, 9999))[0] == 9 and prev[x[0]][1] < 600: out[x[0]] = (r['t'], prev[x[0]][1])
+        if x[0] in out:
+            t0, d0 = out[x[0]]
+            if d < d0 - 40: runs += 1; out.pop(x[0])
+            elif x[8] == 9 or r['t'] - t0 > 60: out.pop(x[0])
+        prev[x[0]] = (x[8], d)
+say('squads that ran out of a building towards an enemy, per 10 min', 600 * runs / end if end > 240 else None, lambda v: v <= 2, '2 or less')
+
 # rides behind the building of a team that was given one
 pairs = {(int(s), int(c)) for s, c in re.findall(r'squad (\d+) takes a \d+ m building .*?supply vehicle (\d+)', log)} | {(int(s), int(c)) for c, s in re.findall(r'ride (\d+) goes behind the building of squad (\d+)', log)}
 for r in rows:
