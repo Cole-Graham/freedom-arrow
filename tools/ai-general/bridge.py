@@ -80,8 +80,8 @@ to be bought (one purchase about every 3 seconds, so the first ones are at the f
 - Give the groups B, C, D their "units" already and say in each buy line which group it is for. Usually 2 groups a bot in the opening, for different zones next to each other; a group needs 3 units.
 - No artillery but one mortar a bot, no planes. In the first answers after it "still_to_buy" shows what is left of the opening list; it goes on by itself, do not repeat it.
 
-GROUND. zones have "forest" and "buildings": per cent of the ground within 0.45 km. In heavy forest (over 35) tanks and vehicles die very fast: they see nothing and squads hit them from close by. Buy infantry and
-anti-tank teams for such a zone and send groups of mostly squads; a tank or two stays outside and fires in. Towns (buildings over 15) are for infantry too, with a few vehicles behind. Open ground is for tanks, IFVs and
+GROUND. zones have "forest" and "buildings": per cent of the ground within 0.45 km. In heavy forest (over 20) tanks and vehicles die very fast: they see nothing and squads hit them from close by. Buy infantry and
+anti-tank teams for such a zone and send groups of mostly squads; a tank or two stays outside and fires in. Towns (buildings over 7) are for infantry too, with a few vehicles behind. Open ground is for tanks, IFVs and
 long-range anti-tank teams. This goes for the opening purchase as well.
 
 BUYING. The bots buy a balanced army by themselves, also AA, supply and a long-range SAM. Ask for a unit when the situation needs it: anti-tank teams against tanks, tanks or IFVs against infantry, artillery against an
@@ -173,16 +173,22 @@ class Codex:
     def close(self):
         if self.p and self.p.poll() is None: self.p.stdin.close(); self.p.terminate()
 
-class Gpt:
+class Decks:
+    """for models without a session: the decks come only in the first state of a match, they are kept and sent as an own message that stays the same (cached)"""
+    decks = None
+    def messages(self, text):
+        self.decks = self.decks or {}; st = json.loads(text)
+        for g in (st.get('bots') if st.get('v') == 2 else st.get('groups')) or []:
+            if g.get('deck'): self.decks[g.get('bot', g.get('group'))] = g.pop('deck')
+        return st, [{'role': 'system', 'content': self.system}] + ([{'role': 'system', 'content': 'What each can buy, with prices: ' + json.dumps(self.decks, ensure_ascii=False)}] if self.decks else []) + [{'role': 'user', 'content': json.dumps(st, ensure_ascii=False)}]
+
+class Gpt(Decks):
     """OpenAI's API for matches of any host (Osama 23 Dec 2026: "I want anyone who plays the map to be able to use chatgpt", "No limits it's fine. Maybe the AI lives sever side?"). No
     session: every question stands alone (the state holds the plan and the orders), which costs about a third of a growing one; the decks come only in the first state, so they are kept here"""
     PRICE = (8.0, 0.4, 40.0)   # USD per million tokens: input, cached input, output (gpt-6.3-astra, Dec 2026, third-party price lists)
-    def __init__(self, model, system, key): self.model, _, self.effort = model.partition('@'); self.effort = self.effort or 'medium'; self.system, self.key, self.decks, self.usd = system, key, {}, 0.0; self.tried = False
+    def __init__(self, model, system, key): self.model, _, self.effort = model.partition('@'); self.effort = self.effort or 'medium'; self.system, self.key, self.usd = system, key, 0.0; self.tried = False
     def ask(self, text):
-        st = json.loads(text)
-        for g in st['bots'] if st.get('v') == 2 else st['groups']:
-            if g.get('deck'): self.decks[g.get('bot', g.get('group'))] = g.pop('deck')
-        m = [{'role': 'system', 'content': self.system}] + ([{'role': 'system', 'content': 'What each can buy, with prices: ' + json.dumps(self.decks, ensure_ascii=False)}] if self.decks else []) + [{'role': 'user', 'content': json.dumps(st, ensure_ascii=False)}]
+        st, m = self.messages(text)
         # the opening purchase and moves are the most important answer (Osama 23 Dec 2026): it may think longer; the game waits 60 s for it, a second try goes at the usual effort
         first = st.get('v') == 2 and st.get('phase') == 'deployment' and not self.tried; self.tried = True
         q = urllib.request.Request('https://api.openai.com/v1/chat/completions', json.dumps({'model': self.model, 'messages': m, 'reasoning_effort': 'high' if first else self.effort, 'max_completion_tokens': 16000 if st.get('phase') == 'deployment' else 4000, 'response_format': {'type': 'json_object'}}).encode(),
@@ -262,7 +268,7 @@ class Gate:
                 'buy': {k: v for k, v in (a.get('buy') or {}).items() if k in ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault') and isinstance(v, (int, float))}, 'no_planes': a.get('no_planes') is True}
 
 UA = 'freedom-arrow-ai-general/1.0'
-class OpenAI:
+class OpenAI(Decks):
     """OpenAI-style chat API, no memory: the state holds the plan. OpenCode Go (Osama 23 Dec 2026: "just use the subscription"): it wants a client's own name and one
     session id per conversation, here one per battle. The plan is shared with other work, so nothing is asked any more once a limit of it is 85 % used."""
     def __init__(self, model, system, url, key): self.model, _, self.effort = model.partition('@'); self.effort = self.effort or 'high'; self.system, self.url, self.key, self.session, self.checked, self.full = system, url, key, str(uuid.uuid4()), 0, ''
@@ -273,9 +279,10 @@ class OpenAI:
     def ask(self, text):
         self.limit()
         if self.full: raise RuntimeError('OpenCode plan nearly used up: ' + self.full)
-        body = {'model': self.model, 'messages': [{'role': 'system', 'content': self.system}, {'role': 'user', 'content': text}], 'max_tokens': 16000, 'reasoning_effort': self.effort}   # high: 22-114 s an answer; without thinking 2 s, but it only repeated the plan (Osama 23 Dec: high effort)
+        body = {'model': self.model, 'messages': self.messages(text)[1], 'max_tokens': 16000, 'reasoning_effort': self.effort, 'response_format': {'type': 'json_object'}}   # high: 22-114 s an answer; without thinking 2 s, but it only repeated the plan (Osama 23 Dec: high effort)
         q = urllib.request.Request(self.url.rstrip('/') + '/chat/completions', json.dumps(body).encode(), {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + self.key, 'User-Agent': UA, 'x-opencode-session': self.session})
-        d = json.load(urllib.request.urlopen(q, timeout=40)); u = d.get('usage', {}); return d['choices'][0]['message']['content'], {'in': u.get('prompt_tokens', 0), 'out': u.get('completion_tokens', 0)}
+        d = json.load(urllib.request.urlopen(q, timeout=110 if '"deployment"' in text else 57)); u = d.get('usage', {})   # DeepSeek V4.1 Flash Fast at high effort: 51 s for the opening, 5-19 s in battle; the plain one 215 and 10-111 s (23 Dec 2026)
+        return d['choices'][0]['message']['content'], {'in': u.get('prompt_tokens', 0), 'cached': (u.get('prompt_tokens_details') or {}).get('cached_tokens', 0), 'out': u.get('completion_tokens', 0), 'model': d.get('model')}
     def close(self): pass
 
 ONE = """You are the officer of ONE battle group in a real-time tactics game (points = strength). Decide quickly, in a few sentences of thought. push = attack now, only with about 1.2 times

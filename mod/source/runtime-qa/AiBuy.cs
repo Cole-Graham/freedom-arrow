@@ -45,10 +45,10 @@ internal sealed class AiBuy
     // the LLM general's wishes (AiGeneral.cs): a factor on a role's share of the mix. Lateralus's buying rules (Allowed, the long-range SAM, supply and early
     // caps) come before the mix and do not read this.
     internal readonly Dictionary<AiRole, float> Lean = new(); internal bool NoAir;
-    // Forest: share of forest round the zones the bot's groups go to (Osama 23 Dec 2026: "in heavy forest, the AI needs to buy infantry, tanks and vehicles die very fast"). From 20 % on the
-    // infantry's share grows, up to 2 1/2 times at 70 %, and the vehicles' shrinks. 0 for the regular AI
+    // Forest: share of forest round the zones the bot's groups go to (Osama 23 Dec 2026: "in heavy forest, the AI needs to buy infantry, tanks and vehicles die very fast"). From 10 % on the
+    // infantry's share grows, up to 2 1/2 times at 40 % (Daugavpils: 32 % at Alpha, 24 % at Echo, 0-18 % elsewhere), and the vehicles' shrinks. 0 for the regular AI
     internal float Forest;
-    float Wood(AiRole r) { float f = Math.Clamp((Forest - 0.2f) / 0.5f, 0f, 1f); return r switch { AiRole.Inf => 1f + 1.5f * f, AiRole.AT => 1f + 0.5f * f, AiRole.Armor => 1f - 0.6f * f, AiRole.Ifv => 1f - 0.5f * f, _ => 1f }; }
+    float Wood(AiRole r) { float f = Math.Clamp((Forest - 0.1f) / 0.3f, 0f, 1f); return r switch { AiRole.Inf => 1f + 1.5f * f, AiRole.AT => 1f + 0.5f * f, AiRole.Armor => 1f - 0.6f * f, AiRole.Ifv => 1f - 0.5f * f, _ => 1f }; }
     float Want(AiRole r) => Mix[r] * Lean.GetValueOrDefault(r, 1f) * Wood(r);
     internal AiBuy(List<AiCard> cards, System.Random rng) { this.cards = cards; this.rng = rng; }
 
