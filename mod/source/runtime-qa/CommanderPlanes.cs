@@ -64,7 +64,8 @@ internal static partial class Commander
     {
         foreach (var (u, r) in b.Units)
         {
-            if (r != Role.Air || !fuelRatio.TryGetValue(u, out float fuel)) continue; var at = PosOf(u); float way = at == Vector3.zero || b.PlaneSpawns.Count == 0 ? 0f : b.PlaneSpawns.Min(s => Flat(s.pos, at)); bool on = fuel > Math.Max(0.25f, FuelHome(u, way) + 0.08f);   // the rest is for the way home if (burnAt.TryGetValue(u, out var l) && l.on == on && now - l.at < 10f) continue; burnAt[u] = (now, on);
+            if (r != Role.Air || !fuelRatio.TryGetValue(u, out float fuel)) continue; var at = PosOf(u); float way = at == Vector3.zero || b.PlaneSpawns.Count == 0 ? 0f : b.PlaneSpawns.Min(s => Flat(s.pos, at)); bool on = fuel > Math.Max(0.25f, FuelHome(u, way) + 0.08f);   // the rest is for the way home
+            if (burnAt.TryGetValue(u, out var l) && l.on == on && now - l.at < 10f) continue; burnAt[u] = (now, on);
             try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Afterburner, on, true); } catch (Exception e) { Err("afterburner", e); }
             if (!on) S(b, "afterburner_off_low_fuel");
         }
@@ -109,7 +110,8 @@ internal static partial class Commander
                     if (s.OutAt >= 0f && now - s.OutAt >= (sead ? 1f : 6f)) { S(b, sead ? "sead_home_empty" : "fighter_home_empty"); GoHome(bus, b, tf, u, sead ? "no anti-radar missile left" : "no long-range missile left", now); continue; }
                 }
                 // Osama 24 Dec 2026: "on plane strikes, it must always be escorted by SEAD, planes should be afterburner in, drop or fire munitions and leave". The strike waits behind the front until a SEAD plane of the team is up and
-                // ahead of it (40 s, else home), and turns back when that one is gone while the target is still 2,500 away. Until then the SEAD plane knew only planes with bombs: 22 times it went home 9 s after the start while the
+                // with it (40 s, else home). From then on it is committed (Osama 24 Dec 2026, 03:37, match g71: "for bombers they should just drop the bombs", "there needs to be a lot more leeway because the SEAD actually did clear the way for the bombers"):
+                // it no longer turns back because the SEAD plane went home or the fuel gets red (PlaneFuel), only when it is hit, or aimed at with more than 2,500 to go. Until then the SEAD plane knew only planes with bombs: 22 times it went home 9 s after the start while the
                 // plane with missiles flew in alone
                 if (strike && s.FiredAt < 0f)
                 {
@@ -117,11 +119,10 @@ internal static partial class Commander
                     foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var f in o.Forces) if (f.Kind == Role.Air && !f.Home) foreach (var q in f.Units) if (q != u && o.SeadPlanes.Contains(q) && (!sorties.TryGetValue(q, out var qs) || !qs.Strike)) { var v = PosOf(q); if (v != Vector3.zero && Flat(v, s.Aim) < ahead) { mate = q; ahead = Flat(v, s.Aim); atPost = qs != null && qs.AtPost; } }
                     if (!s.Go)
                     {
-                        if (s.WaitAt < 0f) s.WaitAt = now; if (s.Aim != Vector3.zero && mate != 0 && (ahead < Flat(p, s.Aim) - 400f || ahead < 2200f || atPost)) { s.Go = true; s.OrderedAt = -99f; S(b, "strike_with_sead"); if (planeLogs++ < 160) Log($"bot {b.Uid} t={now - b.BattleAt:0}: strike plane {u} goes in behind SEAD plane {mate}, {Flat(p, s.Aim):0} to go"); }
+                        if (s.WaitAt < 0f) s.WaitAt = now; if (s.Aim != Vector3.zero && mate != 0 && (ahead < Flat(p, s.Aim) + 600f || ahead < 2200f || atPost)) { s.Go = true; s.OrderedAt = -99f; S(b, "strike_with_sead"); if (planeLogs++ < 160) Log($"bot {b.Uid} t={now - b.BattleAt:0}: strike plane {u} goes in behind SEAD plane {mate}, {Flat(p, s.Aim):0} to go"); }
                         else if (now - s.WaitAt > 40f) { GoHome(bus, b, tf, u, mate == 0 ? "no SEAD plane came to escort it" : "no target worth a run", now); continue; }
                         else { if (now - s.OrderedAt > 8f) { s.OrderedAt = now; s.Left = !s.Left; var ax = b.EnemySpawn - b.Spawn; ax.y = 0f; ax = ax.normalized; float lane = Lane(b, ax, out float half); var post = b.Spawn + ax * 300f + new Vector3(-ax.z, 0f, ax.x) * (lane + (s.Left ? -half : half)); post.y = p.y; Fly(bus, tf, u, post, 0, 0); S(b, "strike_waits_for_sead"); } continue; }
                     }
-                    else if (mate == 0 && Flat(p, s.Aim) > 2500f) { GoHome(bus, b, tf, u, "its SEAD escort is gone", now); continue; }
                 }
                 if (strike)
                 {
@@ -135,7 +136,7 @@ internal static partial class Commander
                         else if (now - s.OrderedAt > 8f && s.FiredAt < 0f) { s.OrderedAt = now; s.Aim = t.at; if (s.Start < 0f) s.Start = now; Fly(bus, tf, u, t.at, 800, 0); S(b, "plane_attack"); if (planeLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} attacks {t.worth} points, {Flat(t.at, p):0} away"); }
                     }
                     left = Flat(p, s.Aim); if (s.Start >= 0f && s.Aim != Vector3.zero && left < (load.bombs ? 3000f : Math.Max(load.reach, 800f) + 1200f)) climb.Add(u); else climb.Remove(u);   // the climb takes about 1,000
-                    if (s.Start >= 0f && now - s.Start > 75f) { GoHome(bus, b, tf, u, "75 s on one attack", now); continue; }
+                    if (s.Start >= 0f && now - s.Start > (tf.Speed is > 1f and < 200f ? 120f : 75f)) { GoHome(bus, b, tf, u, "too long on one attack", now); continue; }   // an A-10 needs 72 s for 9,000
                 }
                 else if (sead)
                 {
@@ -168,7 +169,7 @@ internal static partial class Commander
                     else if (s.Fights || now - s.OrderedAt > 12f || Flat(p, post) < 300f) { if (Flat(p, post) < 300f) { s.Left = !s.Left; post = b.Spawn + dir * hold + side * (lane + (s.Left ? -half : half)); post.y = p.y; } s.Fights = false; s.OrderedAt = now; Fly(bus, tf, u, post, 0, 0); S(b, "fighter_holds"); }
                     S(b, "fighter_seconds"); if (at > front) S(b, "fighter_past_front_seconds"); if (now - s.SeenAt > 75f) idle = "no enemy plane for 75 s";
                 }
-                if (planeAimed.TryGetValue(u, out var aim) && now - aim.at < 1.5f && (left > 1200f || !strike) && !(aim.role == AiUnit.LRSAM && bots.Any(o => o.TeamUid == b.TeamUid && o.Forces.Any(f => f.Kind == Role.Air && !f.Home && f.Units.Any(o.SeadPlanes.Contains)))) && !(sead && load.sead) && !(!strike && !sead && aim.role >= AiUnit.AssaultPlane)) { GoHome(bus, b, tf, u, $"{aim.by} aims at it", now); continue; }
+                if (planeAimed.TryGetValue(u, out var aim) && now - aim.at < 1.5f && (left > 2500f || !strike) && !(aim.role == AiUnit.LRSAM && bots.Any(o => o.TeamUid == b.TeamUid && o.Forces.Any(f => f.Kind == Role.Air && !f.Home && f.Units.Any(o.SeadPlanes.Contains)))) && !(sead && load.sead) && !(!strike && !sead && aim.role >= AiUnit.AssaultPlane)) { GoHome(bus, b, tf, u, $"{aim.by} aims at it", now); continue; }
                 // new planes get 6 s (a SEAD plane is up before or after its bomber), others 3 s: one picture of the enemy is 2 s old
                 if (idle == "") s.IdleSince = -1f; else if (s.IdleSince < 0f) s.IdleSince = now; else if (now - s.IdleSince > (s.Start < 0f ? 6f : 3f)) GoHome(bus, b, tf, u, idle, now);
             }

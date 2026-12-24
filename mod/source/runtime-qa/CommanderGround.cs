@@ -36,7 +36,7 @@ internal static partial class Commander
             if (end != null)
             {
                 if (end is "squads lost" or "too strong") { var k = (b.TeamUid, r.Zone); raidFails[k] = (raidFails.GetValueOrDefault(k).n + 1, now); }
-                if (b.Group.Plus) foreach (var u in r.Men) if (!Aboard(u)) b.Garrison[u] = now; b.Raid = null; b.RaidAt = end == "taken" ? now : now + 120f;   // a failed one: not again for almost 3 min foreach (var u in r.Men) if (!Aboard(u)) b.Garrison[u] = now;
+                if (b.Group.Plus) foreach (var u in r.Men) if (!Aboard(u)) b.Garrison[u] = now; b.Raid = null; b.RaidAt = end == "taken" ? now : now + 120f;   // a failed one: not again for almost 3 min
                 S(b, end == "taken" ? "raid_taken" : "raid_failed"); if (raidLogs++ < 60) Log($"bot {b.Uid} detachment t={now - b.BattleAt:0}: {(z == null ? "?" : z.Data.HUDText)} {end}, {r.Men.Count} squad(s) stay"); return;
             }
             if (now - r.OrderedAt < 45f && r.Men.Any(Aboard)) return; r.OrderedAt = now;

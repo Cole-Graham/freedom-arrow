@@ -23,7 +23,7 @@ internal static partial class Commander
     static Vector3 Ahead(Seen e, Vector3 from, float speed, float now) { float t = Flat(from, e.At) / Math.Max(120f, speed) + (now - e.T); var d = e.Vel * Math.Min(t, 45f); d.y = 0f; return e.At + (d.magnitude > 450f ? d.normalized * 450f : d); }
     static void Bomb(EcsEventBus bus, Bot b, TaskForce tf, int u, Vector3 p, float now)
     {
-        if (InFuelRed(u)) return; float speed = tf.Speed > 60f ? tf.Speed : 150f; var planes = new List<int> { u }; bombRuns.TryGetValue(u, out var run);
+        float speed = tf.Speed > 60f ? tf.Speed : 150f; var planes = new List<int> { u }; bombRuns.TryGetValue(u, out var run);
         if (run != null)
         {
             var t = Known2(b).FirstOrDefault(e => e.Uid == run.Target); float far = Flat(p, run.Aim); if (far < 1300f || now - run.At < 6f) return;
