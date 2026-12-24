@@ -37,7 +37,7 @@ WEAPONS = {
     'RGW90': (200, 'RGW 90', {}, [(128, {'HUDName': '90mm HEDP'})]),
     'GMW': (75, 'GMW', {}, [(279, {'HUDName': '40x53mm airburst'})]),
     # MG3 on the field mount: the M2 tripod body and crew, MG3 sound and fire rate; cannot fire on the move.
-    'MG3L': (206, 'MG3 Feldlafette', {'HUDIcon': 'INF_MG3', 'AudioPreset': 'WEAPON_SOUND_PRESET_INF_MACHINEGUN_Medium_Caliber_MG3', 'FlashPerShot': 0.9, 'MagazineSize': 60, 'MagazineReloadTimeMin': 4.0,
+    'MG3L': (206, 'MG3 Feldlafette', {'AudioPreset': 'WEAPON_SOUND_PRESET_INF_MACHINEGUN_Medium_Caliber_MG3', 'FlashPerShot': 0.9, 'MagazineSize': 60, 'MagazineReloadTimeMin': 4.0,
               'MagazineReloadTimeMax': 4.0, 'ShotsPerBurstMin': 1, 'ShotsPerBurstMax': 1, 'TimeBetweenBurstsMin': 1.0, 'TimeBetweenBurstsMax': 1.0, 'TimeBetweenShotsInBurst': 0.0},
              [(153, {'HUDName': '7.62x51mm tripod', 'GroundRange': 450.0, 'DispersionHorizontalRadius': 3.0, 'DispersionVerticalRadius': 1.5})]),
     'G22': (764, 'G22A2', {}, [(389, {'HUDName': '.300 WM', 'GroundRange': 525.0})]),
@@ -51,7 +51,7 @@ WEAPONS = {
         (132, {'HUDName': '51mm smoke', 'MinimalRange': 50.0, 'GroundRange': 340.0, 'MuzzleVelocity': 150.0, 'DispersionHorizontalRadius': 14.0, 'DispersionVerticalRadius': 14.0,
                'SmokeRadius': 25.0, 'SmokeDuration': 30.0, 'SupplyCost': 5.0, 'ResupplyTime': 1.0})]),
     # Rifle grenade: direct lob, light armour and cover; every carrier has six.
-    'APAV40': (533, 'APAV40', {'HUDIcon': 'INF_M203', 'MagazineReloadTimeMin': 8.0, 'MagazineReloadTimeMax': 8.0}, [
+    'APAV40': (533, 'APAV40', {'MagazineReloadTimeMin': 8.0, 'MagazineReloadTimeMax': 8.0}, [
         (29, {'HUDName': 'APAV40 rifle grenade', 'Damage': 4.0, 'StressDamage': 80.0, 'PenetrationAtMinRange': 100.0, 'PenetrationAtGroundRange': 100.0, 'HealthAOERadius': 7.0, 'GroundRange': 160.0,
               'MinimalRange': 20.0, 'SupplyCost': 5.0, 'ResupplyTime': 1.0})]),
     'M3T': (756, 'Benelli M3T', {}, [(359, None)]),
@@ -79,11 +79,16 @@ WEAPONS = {
         (2000453, {'HUDName': '80mm HEAT', 'PenetrationAtMinRange': 450.0, 'PenetrationAtGroundRange': 450.0, 'GroundRange': 450.0, 'MuzzleVelocity': 450.0})]),
     'T148': (698, 'T-148/B', {}, [(550, {'HUDName': 'Flame', 'GroundRange': 75.0, 'MinimalRange': 5.0, 'HealthAOERadius': 12.0, 'StressAOERadius': 20.0, 'StressDamage': 300.0})]),
     'HERO30': (2018447, 'Hero-30', {}, [(2018448, {'HUDName': 'Hero-30', 'SupplyCost': 100.0})]),
-    'ARX': (50, 'ARX160 A3', {'ModelFileName': 'SCAR-H', 'HUDIcon': 'INF_SCARH_LR'}, [(16, None)]),
+    'ARX': (50, 'ARX160 A3', {'ModelFileName': 'SCAR-H'}, [(16, None)]),
     'GLX': (533, 'GLX160', {}, [(29, None)]),
     'MG4259': (642, 'MG 42/59', {}, [(76, None)]),
     'TRG42': (764, 'TRG-42', {}, [(389, None)]),
 }
+# Weapon pictures (Osama 24 Dec 13:11: "make weapon icons of the new weapons. Look up imagery of a side profile"): key K -> FA_PLA_WP_EU_K, drawn from side photos of
+# the real weapon (tools/icons-src/euro_weapons, docs/credits/euro-weapon-icons.md). The rest keep the game's own picture, because it shows the same gun:
+# G36A3, MG3 KWS and MG 42/59 (INF_MG3), G82 (M107), MAG 58 and L7A2 (INF_FN_MAG), SCAR-H PR, Hécate II, L128A1 (Benelli M4 = M1014).
+ICON = ('PZF3', 'RGW90', 'GMW', 'MG3L', 'G22', 'HK416F', 'HK269F', 'LGI', 'APAV40', 'M3T', 'AKERON', 'MISTRAL', 'L85', 'L123', 'KS1', 'L129', 'L115', 'NLAW', 'ASM', 'HVM', 'KUKRI',
+        'FOLGORE', 'T148', 'HERO30', 'ARX', 'GLX', 'TRG42')
 # Existing weapons, used as they are: key -> (weapon, HUDName, round).
 REUSE = {'AG36': (639, 'AG36', 29), 'G3': (641, 'G3', 274), 'MG3': (642, 'MG3', 153), 'M590': (199, 'M590A1', 43), 'SPIKE': (697, 'Spike LR', 2000177),
          'STINGER': (65, 'FIM-92F Stinger', 462), 'MINIMI': (739, 'Minimi', 51), 'AT4': (59, 'AT4CS-RS', 2000131), 'AT4HP': (631, 'AT4CS HP', 2000139), 'JAVELIN': (62, 'Javelin', 2000149),
@@ -181,6 +186,9 @@ def apply(t, g, ok, rec, dev):
     wid, rounds, names = {}, {}, {w['HUDName'] for w in W.values() if w}
     for key, (parent, hud, fields, ammo) in WEAPONS.items():
         ok(parent in W and hud not in names - {'SCAR-H PR'}, ('new weapon name', key, hud))
+        if key in ICON:
+            fields = {**fields, 'HUDIcon': f'FA_PLA_WP_EU_{key}'}
+            ok(all((ICONS / f'FA_PLA_WP_EU_{key}{x}.png').is_file() for x in ('', '_OUTLINE')), (key, 'weapon picture'))
         wid[key] = g.add('WeaponsJson', W[parent], {'Name': f'EU {hud}', 'HUDName': hud, **fields})
         rounds[key] = []
         for aid, af in ammo:

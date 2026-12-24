@@ -1,0 +1,39 @@
+# Euro infantry weapon icons: picture sources
+
+The 27 weapon icons `mod/source/runtime-qa/icons/FA_PLA_WP_EU_*` (Osama 24 Dec 2026 13:11: "make weapon icons of the new weapons. Look up imagery of a side profile") are
+one-colour silhouettes made by `tools/icons-src/euro_weapons/icons.py`: cut out of, or drawn by hand over, a side picture of the real weapon, part lines placed by hand.
+No picture itself is in the repo, only the black and white cut-outs (`m/`). The MG3 on its mount uses the game's own MG3 icon for the gun.
+Most sources are maker, dealer or press pictures without a free licence: check that before any public release, or redraw the shape from a free picture.
+Drawn by hand over the picture: Akeron MP, Mistral 3, Starstreak, T-148/B, LGI, kukri, APAV40, L2A1 ASM. The Mistral mast is a little shorter than the real one so the launcher fits the slot.
+Not seen in the game yet.
+
+- **PZF3** Panzerfaust 3-IT: <https://www.imfdb.org/wiki/Panzerfaust_3>
+- **RGW90** RGW 90: <https://legionofsensei.de/forum/thread/89539-einheitsbeitrag-der-pioniere/>
+- **GMW** GMW (HK GMG): <https://hk-usa.com/product/gmg/>
+- **MG3L** MG3 on field mount: <https://www.invaluable.com/auction-lot/clean-yugoslavian-lafette-42-mg-42-machine-gun-tr-3294-c-6f44609a8b>
+- **G22** G22A2: <https://esut.de/2019/03/fachbeitraege/ruestung/11002/harmonisierung-bei-den-handwaffen-der-bundeswehr/>
+- **HK416F** HK416F: <https://www.patrolbase.co.uk/umarex-heckler-and-koch-hk416-f-s-aeg>
+- **HK269F** HK269F: <https://firearmcentral.fandom.com/wiki/HK269>
+- **LGI** LGI Mle F1: <http://ofrp.free.fr/doc/fichiers/LGI/lgi.htm>, <https://www.armyrecognition.com/archives/archives-land-defense/land-defense-2014/rheinmetall-mortar-systems-eurosatory-2014-news-uk>
+- **APAV40** APAV40: <https://fr.wikipedia.org/wiki/Grenade_à_fusil_APAV_40>, <https://www.patrolbase.co.uk/umarex-heckler-and-koch-hk416-f-s-aeg>
+- **M3T** Benelli M3T: <https://www.imfdb.org/wiki/Benelli_M_Series_Super_90_Shotguns>
+- **AKERON** Akeron MP: <https://www.edrmagazine.eu/mbda-akeron-family-grows-ground-warden-blos-for-the-mp-missile-and-soon-new-loitering-munitions>, <https://foreignlegion.info/equipment/>
+- **MISTRAL** Mistral 3: <https://www.imfdb.org/wiki/Mistral>
+- **L85** L85A3: <https://www.deviantart.com/rt0rres/art/Royal-Small-Arms-Factory-RSAF-SA80-A3-UK-Mod-1075589291>
+- **L123** L123A3 UGL: <http://pewpewpew.work/britain/sa80/l85a3.htm>
+- **KS1** L403A1 (KS-1): <https://presampledepot.com/shop/cerakote-ks1-l403a1/>
+- **L129** L129A1: <https://joker-hadi.blogspot.com/2011/11/l129a1-sharpshooter-rifle-lmt-lw308mws.html>
+- **L115** L115A3: <https://sr.wikipedia.org/wiki/Accuracy_International_AWM>
+- **NLAW** NLAW: <https://soff.se/en/medlemsnyhet/saab-receives-order-for-nlaw-from-sweden/>
+- **ASM** L2A1 ASM (drawn from the RGW 90 ASM): <https://dn-defence.com/rgw-90/rgw-90-as/>
+- **HVM** Starstreak: <https://www.eliteukforces.info/weapons/starstreak-hvm/>
+- **KUKRI** Kukri: <https://www.kukrismanufacturer.com/product/13-inch-mark-mk-iii-3-reproduction-khukri-kukri-british-indian-military-standard-pattern-army-issue-kukri-handmade-by-egkh-in-nepal-mk3/>
+- **FOLGORE** Folgore: <https://forum.warthunder.com/t/oto-r3-capraia-breda-folgore/3221>
+- **T148** T-148/B: <https://armsunlimited.com/tirrena-model-t148-military-flamethrower/>, <https://www.imfdb.org/wiki/T-148_Flamethrower>
+- **HERO30** Hero-30: <https://defenceredefined.com.cy/ausa-2021-signing-of-uvision-rheinmetall-cooperation-and-presentation-of-new-multi-canister-launcher/>
+- **ARX** ARX160 A3 (photo: ARX160): <https://www.kindpng.com/imgv/wiixob_beretta-arx160-a3-assault-rifle-with-16-in/>
+- **GLX** GLX160: <https://www.imfdb.org/wiki/Beretta_GLX160>, <https://www.kindpng.com/imgv/wiixob_beretta-arx160-a3-assault-rifle-with-16-in/>
+- **TRG42** TRG-42: <https://simple.wikipedia.org/wiki/Bipod>
+
+## Document change log
+- 2026-12-24 13:26 PST (America/Los_Angeles) — First version (Virgil, for Osama).
