@@ -79,7 +79,8 @@ internal static partial class Commander
             AtDestination = into ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
         if (d > 30f) try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }
         if (hp == null) { var c = b.Cover.TryGetValue(u, out var cv) ? cv : (zone: -1, at: spot); hops[u] = hp = new Hop { Zone = c.zone, End = c.at, EndIn = into }; b.Cover[u] = (c.zone, c.at); }
-        hp.At = spot; hp.In = into; hp.BesideAt = -1f; hp.Again = hp.Last = hp.Bare = false; hp.OrderedAt = now; hp.ArrivedAt = -1f; S(b, into ? "fight_to_building" : "fight_to_trees");
+        if (Flat(hp.At, spot) > 5f) { hp.BesideAt = -1f; hp.Again = false; }   // the same door again: its clock runs on, so it is shut in the end
+        hp.At = spot; hp.In = into; hp.Last = hp.Bare = false; hp.OrderedAt = now; hp.ArrivedAt = -1f; S(b, into ? "fight_to_building" : "fight_to_trees");
         if (openLogs++ < 80) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} fights in the open ({(fired ? "aimed at" : "enemy in range")}), runs to {(into ? "a building" : "trees")} {d:0} away");
     }
 }

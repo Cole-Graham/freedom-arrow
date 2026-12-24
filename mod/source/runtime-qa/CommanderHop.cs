@@ -88,7 +88,11 @@ internal static partial class Commander
                     if (h.BesideAt < 0f) h.BesideAt = now;
                     else if (now - h.BesideAt > 6f)
                     {
-                        S(b, h.Again ? "hop_door_shut" : "hop_enter_again"); if (h.Again) { ShutAt(h.At, now); Leg(bus, b, u, h, p, HopEnemy(b, p, now), now); continue; }
+                        S(b, h.Again ? "hop_door_shut" : "hop_enter_again"); if (h.Again)
+                        {   // the door of the building it was sent to: that order is over, it takes the next cover. Match g49: two anti-tank teams were sent to the same shut door every 13 s and stood in the open beside it for 2 and 8 1/2 min
+                            ShutAt(h.At, now); if (Flat(h.At, h.End) < 60f) { hops.Remove(u); b.Cover.Remove(u); if (b.Watch.Remove(u)) b.NoWatch[u] = now + 120f; stillAt[u] = (p, now - 10f, -99f, default); S(b, "hop_end_shut"); if (hopLogs++ < 260) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} cannot get into its building, looks for another"); continue; }
+                        }
+                        if (h.Again) { Leg(bus, b, u, h, p, HopEnemy(b, p, now), now); continue; }
                         h.Again = true; h.BesideAt = now; EnterNow(bus, u, h.At); continue;
                     }
                 }

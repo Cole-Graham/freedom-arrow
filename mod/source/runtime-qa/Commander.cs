@@ -1042,7 +1042,22 @@ internal static partial class Commander
             var want = fp + dir * Math.Min(range * tf.Wiggle, toSpawn.magnitude) + side * tf.Side + tf.Shift;
             // The LLM's team: behind the army, not behind the front line (Osama 23 Dec 2026: "the AA is too far back again"). The line starts a quarter of the way to the enemy and moves 3 % every 6 s: in match g39 the HQ-16s
             // (range 1,075) stood 1,600 from Juliett and Hotel while both were fought over. It covers the sky from there for the first 75 s, then it stands 35-45 % of its range behind the place where the bot's strongest group gathers or attacks; at most two of a team drive at a time
-            bool follows = false; var army = Vector3.zero; if (b.Group.Plus && tf.Units.Any(b.LrSam.Contains)) { if (tf.Ward == null || tf.Ward.Value < 150f || !b.Army.Groups().Contains(tf.Ward)) tf.Ward = Lead(b); var g = tf.Ward; if (g.WaveValue > 0f || g.MusterX != 0f && now - b.BattleAt > 75f) { var c = g.WaveValue > 0f ? new Vector3(g.WaveX, fp.y, g.WaveZ) : new Vector3(g.MusterX, fp.y, g.MusterZ); var home = b.Spawn - c; home.y = 0f; if (home.magnitude > 300f) { want = c + home.normalized * Math.Min(range * tf.Wiggle, home.magnitude) + tf.Shift; follows = true; army = c; } } }
+            bool follows = false, covers = false; var army = Vector3.zero;
+            if (b.Group.Plus && tf.Units.Any(b.LrSam.Contains))
+            {
+                // It stays while any group of the team is within 85 % of its range. Match g49: each kept to one group, which crossed the map every 3 min, so the SAMs drove 70 % of the time, 1,500 and more a trip. When none is,
+                // it goes behind the nearest group that no other long-range SAM of the team covers. From the start straight to its place, without a stop at a quarter of the way
+                Vector3 Of(BattleGroup g) => g.WaveValue > 0f ? new Vector3(g.WaveX, fp.y, g.WaveZ) : g.MusterX != 0f ? new Vector3(g.MusterX, fp.y, g.MusterZ) : Vector3.zero;
+                var team = bots.Where(o => o.TeamUid == b.TeamUid).ToList(); var armies = team.SelectMany(o => o.Army.Groups()).Where(g => g.Value >= 200f && Of(g) != Vector3.zero).ToList(); var stands = Vector3.zero; try { stands = bus.Gameplay.GetUnitListPosition.Invoke(Ints(tf.Units), true); } catch { }
+                covers = tf.Followed && stands != Vector3.zero && armies.Any(g => Flat(Of(g), stands) < 0.85f * range) || tf.Followed && !tf.Home && now - tf.OrderedAt < 150f;   // on the road it finishes its way
+                if (!covers && armies.Count > 0)
+                {
+                    var others = team.SelectMany(o => o.Forces.Where(f => f != tf && f.OrderedAt > 0f && f.Units.Any(o.LrSam.Contains)).Select(f => f.Spot)).ToList(); var from = stands != Vector3.zero ? stands : b.Spawn;
+                    tf.Ward = armies.OrderBy(g => others.Any(q => Flat(q, Of(g)) < 0.7f * range) ? 1 : 0).ThenBy(g => Flat(Of(g), from)).First();
+                }
+                if (tf.Ward != null && Of(tf.Ward) != Vector3.zero) { var c = Of(tf.Ward); var home = b.Spawn - c; home.y = 0f; if (home.magnitude > 300f) { want = c + home.normalized * Math.Min(range * tf.Wiggle, home.magnitude) + tf.Shift; follows = true; army = c; } }
+                if (!follows && tf.OrderedAt <= 0f && now - b.BattleAt < 15f) continue;   // the groups get their zones in the first seconds
+            }
             // not next to a known enemy: at least 900 away
             float near = follows ? Math.Min(900f, 0.5f * range) : 900f;
             for (int k = 0; b.Group.Plus && k < 12 && enemyAt.Any(g => Vector3.Distance(g, want) < near); k++) want += dir * Math.Min(150f, Vector3.Distance(want, b.Spawn) * 0.5f);
@@ -1066,8 +1081,7 @@ internal static partial class Commander
             // It follows only when the army has left its cover. Match g41, the first with "behind the army": moved for every 400 the group went, forward or back, the SAMs drove 48 % of the time and were ready to fire 24 % (g39: 29 and 58).
             // So once it stands behind the army it stays while that group is within 80 % of its range, 3 min at least, and gives way to an enemy within half its range once a minute
             // One group for good (Ward): match g42 followed the strongest, which was 4B, 4A, 4C, 4B in turn, and drove 68 % of the time
-            bool covers = follows && tf.Followed && here != Vector3.zero && Flat(here, army) < 0.8f * range;
-            if (tf.OrderedAt > 0 && !(danger && now - tf.OrderedAt > (follows ? 60f : 30f)) && (covers || follows && tf.Followed && now - tf.OrderedAt < 180f || now - tf.OrderedAt < (!heavy ? 60f : follows ? 75f : b.Group.Plus ? 150f : 240f) || Vector3.Distance(tf.Aim, want) < (!heavy ? 400f : follows ? 400f : b.Group.Plus ? 600f : 1200f) || follows && bots.Where(o => o.TeamUid == b.TeamUid).SelectMany(o => o.Forces.Where(f => f != tf && f.Units.Any(o.LrSam.Contains))).Count(f => !f.Home && f.OrderedAt > 0f && now - f.OrderedAt < 60f) >= 2))
+            if (tf.OrderedAt > 0 && !(danger && now - tf.OrderedAt > (follows ? 60f : 30f)) && (covers || now - tf.OrderedAt < (!heavy ? 60f : follows ? 75f : b.Group.Plus ? 150f : 240f) || Vector3.Distance(tf.Aim, want) < (!heavy ? 400f : follows ? 400f : b.Group.Plus ? 600f : 1200f) || follows && bots.Where(o => o.TeamUid == b.TeamUid).SelectMany(o => o.Forces.Where(f => f != tf && f.Units.Any(o.LrSam.Contains))).Count(f => !f.Home && f.OrderedAt > 0f && now - f.OrderedAt < 60f) >= 2))
             {   // arrived = the group has stood still for 10 s (the game's move-finished event does not come when several groups use the same order number)
                 if (here != Vector3.zero && Flat(here, tf.StillPos) > 8f) { tf.StillPos = here; tf.StillAt = now; }
                 else if (!tf.Home && now - tf.OrderedAt > 12f && now - tf.StillAt >= 10f) { tf.Home = true; Radar(bus, b, tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList(), true); }
