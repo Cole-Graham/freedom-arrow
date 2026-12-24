@@ -225,9 +225,9 @@ internal static partial class Commander
         try { var all = Il2CppBrokenArrow.Client.Ecs.Configs.GameConfig.Instance?.AiConfig?.AiProfilePresets; if (all != null) foreach (var p in all) if (p != null && (int)p.Country == b.Country) profiles.Add((p.TechName, p.Spec2Id, 0)); }
         catch (Exception e) { Err("profile", e); }
         if (b.Country == 4) profiles.AddRange(AiDeck.ChinaProfiles);
-        // the LLM's team plays the US with its five own specs: USMC, Armored, Airborne, Stryker, SOF (Osama 23 Dec 2026: "make sure the AI never uses the baltic
+        // Both AIs (until 23 Dec 23:04 only the LLM's team; Osama then: "what did I say about Baltic spec?"). The US with its five own specs: USMC, Armored, Airborne, Stryker, SOF (Osama 23 Dec 2026: "make sure the AI never uses the baltic
         // battalion when it is selected to play the US, only use the 5 US specs"). Baltic, Blue Dragon and ROC are USA in the game's data too
-        if (b.Group.Plus && b.Country == 2) foreach (var k in names.Keys.Where(k => k is not (3 or 4 or 5 or 6 or 13)).ToList()) names.Remove(k);
+        if (b.Country == 2) foreach (var k in names.Keys.Where(k => k is not (3 or 4 or 5 or 6 or 13)).ToList()) names.Remove(k);
         var pick = AiDeck.PickSpecs(gameDb, names.Keys.ToList(), profiles, rng, out string profile);
         // an offline test match again with the same decks: "decks=3:17+21,4:20+21" in the flag file (Osama 23 Dec 2026: "can we watch deepseek play that same match?", "map and spec")
         if (offlineTest && System.Text.RegularExpressions.Regex.Match(testFlag ?? "", $@"[=,]{b.Uid}:(\d+)\+(\d+)") is { Success: true } fixedDeck)
