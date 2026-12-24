@@ -40,7 +40,7 @@ internal struct SquadThreat
         return t;
     }
 }
-internal sealed class SquadFacts { public float X, Z; public SquadPlace Place; public long House; public bool Aboard, Fit = true; public SquadKind Kind; public SquadThreat Threat; public SquadIntent Intent; public IReadOnlyList<SquadSeen> Seen = Array.Empty<SquadSeen>(); }   // Fit: healthy and with ammunition enough to go forward
+internal sealed class SquadFacts { public float X, Z, FiredAt = -999f; public SquadPlace Place; public long House; public bool Aboard, Fit = true; public SquadKind Kind; public SquadThreat Threat; public SquadIntent Intent; public IReadOnlyList<SquadSeen> Seen = Array.Empty<SquadSeen>(); }   // Fit: healthy and with ammunition enough to go forward
 // the ground as the rules ask for it; the game and the simulator each have one. skip: buildings to leave out
 internal interface ISquadGround
 {
@@ -98,6 +98,7 @@ internal static class AiSquad
             {
                 var s = g.FarSide(f.X, f.Z, t.ShooterX, t.ShooterZ, id => id == f.House || Closed(id)); if (s.Ok) { m.FledAt = now; Drive(); return Start(SquadState.LeavesFarSide, s, 3, "shot at from beyond its range"); }
             }
+            if (!away && t.InReach && now - m.EnteredAt >= Dwell && Post(out var up)) return up;
             if (away ? now - t.ShotLast < 10f : t.InReach || t.ShotAt) return Stay(SquadState.Fights, 2, "fights from its building");
         }
         else
@@ -149,13 +150,14 @@ internal static class AiSquad
             float since = now - m.DrivenAt; if (since >= (m.Drives > 1 ? DrivenTwice : DrivenLong)) return true; if (m.Drives > 1 || since < AfterDriven || now - t.ShotLast < AfterDriven || float.IsNaN(m.DrivenX)) return false;
             foreach (var e in f.Seen) if (!e.Air && e.Age < 60f && D(e.X, e.Z, m.DrivenX, m.DrivenZ) < 150f) return false; return true;
         }
-        // An anti-tank team in the trees goes on to its post in a building when nobody has shot at it for 30 s, also with an enemy in its range and over open ground, 150 at most. Its range is 650 to 1,200, so an enemy is nearly always in it: in match
-        // g84 squads 87 and 88 stood in the trees for nine minutes, 109 and 125 from the tall buildings they were sent to ("they are the anchors", Osama). R4 kept them there; on the way it does not call them back, R1 does
+        // An anti-tank team in the trees or in another building goes on to its post in a building when nobody has shot at it and it has not fired itself for 30 s, also with an enemy in its range and over open ground, 150 at most. Its range is 650 to 1,200, so
+        // an enemy is nearly always in it, most of them behind something: it sees nobody from there. In matches g85 and g86 15 of 45 anchor goals were never reached, nearly all of them "fights from its building" (R2) in a house 56 to 150 from the post. In match
+        // g84 squads 87 and 88 stood in the trees for nine minutes, 109 and 125 from the tall buildings they were sent to ("they are the anchors", Osama). R4 kept them there; on the way neither calls them back, R1 does
         bool Post(out SquadAct act)
         {
-            act = default; if (f.Kind != SquadKind.Missile || f.Intent is not { Purpose: SquadPurpose.Anchor, House: true } p || t.ShotAt || now - t.ShotLast < 30f || now < m.TryAt) return false;
-            var s = g.Next(f.X, f.Z, p.X, p.Z, true, id => Closed(id) || Left(id)); if (!s.Ok || s.Dist <= 10f || s.Dist > 150f || !s.House && !s.Wood) { m.TryAt = now + 5f; m.TryWhy = "no way to its post"; return false; }
-            act = Start(SquadState.Moves, s, 5, "to its post, nobody shoots at it"); m.ToPost = true; return true;
+            act = default; if (f.Kind != SquadKind.Missile || f.Intent is not { Purpose: SquadPurpose.Anchor, House: true } p || t.ShotAt || now - t.ShotLast < 30f || now - f.FiredAt < 30f || now < m.TryAt || inside && D(f.X, f.Z, p.X, p.Z) < 45f) return false;
+            var s = g.Next(f.X, f.Z, p.X, p.Z, true, id => Closed(id) || Left(id) || id != 0 && id == f.House); if (!s.Ok || s.Dist <= 10f || s.Dist > 150f || !s.House && !s.Wood) { m.TryAt = now + 5f; m.TryWhy = "no way to its post"; return false; }
+            act = Start(SquadState.Moves, s, 5, inside ? "to its post, sees nobody from this house" : "to its post, nobody shoots at it"); m.ToPost = true; return true;
         }
         // a building before trees: it may be 150 further away. moving: on a leg, so not the building it came from
         SquadSpot Cover(bool moving)

@@ -27,7 +27,7 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    sealed class PressState { public int Zone = -1; public float Ahead, Began, Pause; public Vector3 Dir; public readonly Dictionary<int, (float at, Vector3 to)> Units = new(); }
+    sealed class PressState { public int Zone = -1; public float Ahead, Began, Pause, On = -999f; public Vector3 At; public Vector3 Dir; public readonly Dictionary<int, (float at, Vector3 to)> Units = new(); }
     static readonly Dictionary<BattleGroup, PressState> press = new(); static int pressLogs;
     static Vector3 LineCentre(Bot b, ObjectiveZoneScript z) => (press.TryGetValue(b.Group, out var s) && s.Zone == z.Data.UID) || b.Army.Groups().Any(g => press.TryGetValue(g, out s) && s.Zone == z.Data.UID) ? z.transform.position + s.Dir * s.Ahead : z.transform.position;
 
@@ -54,7 +54,7 @@ internal static partial class Commander
                 Barrage(bus, b, t.At, against, now); S(b, "press_too_weak"); return; }
             if (Barrage(bus, b, t.At, against, now)) { S(b, "press_waits_for_shells"); return; }
             var way = c - t.At; way.y = 0f; if (way.magnitude < 60f) { way = b.Spawn - t.At; way.y = 0f; } way = way.normalized; var side = new Vector3(-way.z, 0f, way.x); int n = 0, sent = 0; bool foot = near.Any(e => e.Type == 2 && Flat(e.At, t.At) < 250f);
-            foreach (var u in units.OrderBy(u => u))
+            s.On = now; s.At = t.At; foreach (var u in units.OrderBy(u => u))
             {
                 var p = PosOf(u); if (p == Vector3.zero || b.Units[u] is not (Role.Armor or Role.Ifv or Role.Inf or Role.AT)) continue; n++; if (Flat(p, t.At) > 1100f) continue;
                 bool inf = b.Infantry.Contains(u); var tu = t; var wu = way;

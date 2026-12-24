@@ -13,7 +13,7 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    static readonly Dictionary<int, SquadMind> minds = new(); static readonly Dictionary<int, SquadIntent> intents = new(); static readonly Dictionary<int, float> hpWas = new(), r1At = new(); static readonly Dictionary<int, (float at, bool ok)> armed = new(); static int squadLogs;
+    static readonly Dictionary<int, SquadMind> minds = new(); static readonly Dictionary<int, SquadIntent> intents = new(); static readonly Dictionary<int, float> hpWas = new(), r1At = new(); static readonly Dictionary<int, (float at, bool ok)> armed = new(); static readonly Dictionary<int, float> rounds = new(), firedAt = new(); static int squadLogs;
     // what a planner wants. The same again changes nothing; a squad on a leg finishes it first (Decide)
     static bool SetIntent(Bot b, int u, Vector3 goal, SquadPurpose want, bool house, string by, bool hurry = false)
     {
@@ -36,8 +36,14 @@ internal static partial class Commander
         {
             if (!b.Units.ContainsKey(u)) { minds.Remove(u); intents.Remove(u); continue; } var p = PosOf(u); if (p == Vector3.zero) continue; if (!minds.TryGetValue(u, out var m)) minds[u] = m = new(); var f = FactsOf(bus, b, u, p, m, seen, now); ground.U = u; ground.Y = p.y; MenOf(u);
             if (f.Place == SquadPlace.Building && r1At.Remove(u, out float since)) { S(b, "under_fire_inside"); S(b, now - since <= 15f ? "under_fire_inside_15s" : "under_fire_inside_late"); }
-            var act = AiSquad.Decide(m, f, ground, now); S(b, "squad_seconds"); if (act.Why is "too open ahead") S(b, "waits_too_open"); if (act.Rule == 2 && f.Intent?.Purpose is SquadPurpose.FallBack or SquadPurpose.Muster) S(b, "intent_held_by_contact"); if (act.Send && act.Why.StartsWith("to its post")) S(b, "post_legs"); if (act.Send && act.Rule is 1 or 3 or 4 or 7 && goals.ContainsKey(u)) S(b, "goal_overridden_r" + act.Rule); if (act.Send) Send(bus, b, u, p, act, now);
+            var act = AiSquad.Decide(m, f, ground, now); S(b, "squad_seconds"); if (act.Why is "too open ahead") S(b, "waits_too_open"); if (act.Rule == 2 && f.Intent?.Purpose is SquadPurpose.FallBack or SquadPurpose.Muster) S(b, "intent_held_by_contact"); if (act.Send && act.Why.StartsWith("to its post")) S(b, act.Why.Contains("house") ? "post_legs_house" : "post_legs_trees"); if (act.Send && act.Rule is 1 or 3 or 4 or 7 && goals.ContainsKey(u)) S(b, "goal_overridden_r" + act.Rule); if (act.Send) Send(bus, b, u, p, act, now);
         }
+    }
+    // while a group attacks an enemy position (Press): does a squad of it within 700 of the zone fire, with a goal of its officer and without. Every 10 s; only counted
+    static void PressLooks(Bot b, int u, float now)
+    {
+        var g = b.Army.G[b.Army.Of(u)]; if (Aboard(u) || MissileTeam(u) || !b.Units.TryGetValue(u, out var r) || r is not (Role.Inf or Role.AT) || !press.TryGetValue(g, out var s) || now - s.On > 30f || Flat(PosOf(u), s.At) > 700f) return;
+        string who = goals.ContainsKey(u) ? "goal" : "none"; S(b, "press_looks_" + who); if (now - firedAt.GetValueOrDefault(u, -999f) < 60f) S(b, "press_fired_" + who);
     }
     static SquadFacts FactsOf(EcsEventBus bus, Bot b, int u, Vector3 p, SquadMind m, List<SquadSeen> seen, float now)
     {
@@ -46,7 +52,7 @@ internal static partial class Commander
         var f = new SquadFacts { X = p.x, Z = p.z, Aboard = board, Place = inside ? SquadPlace.Building : Trees(p) ? SquadPlace.Trees : SquadPlace.Open, House = !inside ? 0 : m.WasIn && m.Was != 0 ? m.Was : m.To.House && Flat(p, new Vector3(m.To.X, p.y, m.To.Z)) < 45f ? m.To.Id : houseAt.TryGetValue(HouseCell(p.x, p.z), out var h) ? Cell(h.At) : Cell(p) };
         f.Seen = seen; f.Threat = SquadThreat.Look(p.x, p.z, soft, at, seen, shot, from, last, now); m.LastShot = f.Threat.ShotLast;
         f.Kind = MissileTeam(u) ? SquadKind.Missile : b.Units[u] == Role.Recon ? SquadKind.Recon : b.Units[u] == Role.AA ? SquadKind.Manpads : SquadKind.Rifle;
-        if (!armed.TryGetValue(u, out var am) || now - am.at > 10f) { float ammo = AmmoPct(bus, u); armed[u] = am = (now, ammo < 0f || ammo >= 25f); } f.Fit = hp >= 0.85f && am.ok;
+        if (!armed.TryGetValue(u, out var am) || now - am.at > 10f) { float ammo = AmmoPct(bus, u); armed[u] = am = (now, ammo < 0f || ammo >= 25f); if (ammo >= 0f) { if (rounds.TryGetValue(u, out float had) && ammo < had - 0.01f) firedAt[u] = now; rounds[u] = ammo; } PressLooks(b, u, now); } f.FiredAt = firedAt.GetValueOrDefault(u, -999f); f.Fit = hp >= 0.85f && am.ok;
         intents.TryGetValue(u, out var i); if (b.Pickup.ContainsKey(u) || onWay.TryGetValue(u, out var w) && w.ride && now < w.until) i = new SquadIntent { Purpose = SquadPurpose.Board, By = "Board" }; else if (i is { Purpose: SquadPurpose.Heal } && !b.Retreating.ContainsKey(u)) { intents.Remove(u); i = null; }
         f.Intent = i; return f;
     }
