@@ -80,6 +80,7 @@ internal static partial class Commander
         Owner = z.CapturedBy == null ? 0 : z.CapturedBy.UID == b.TeamUid ? 1 : -1, EnemyIn = EnemyIn(b, z), LostAgo = LostAgo(b, z), Rear = rear.Contains(z), Share = ShareOf(b, z) }).ToList();
     // 0 at our spawns, 0.5 in the middle, 1 at the enemy's (OpsZone.Share); spawns and zones do not move, so once per team and zone
     static readonly Dictionary<(int, int), float> shares = new();
+    static readonly Dictionary<string, (int zone, string why)> refusedLog = new();
     // seconds since the team lost this zone
     static readonly Dictionary<(int team, int zone), (bool ours, float lost)> heldZone = new();
     static float LostAgo(Bot b, ObjectiveZoneScript z)
@@ -129,6 +130,7 @@ internal static partial class Commander
         var oz = OpsZones(b, zones, rear);
         var mates = TeamGroups(b).Where(o => o != g).ToList(); int before = g.Zone; string was = g.State;
         var orders = AiOps.Plan(g, units, Known(b, now), oz, mates, b.Spawn.x, b.Spawn.z, now, now - b.BattleAt, (x, z) => { var q = new Vector3(x, b.Spawn.y, z); return FindCover(q, 150f, new HashSet<long>(), out var s, out _, true, forestFirst: true) ? (s.x, s.z) : (x, z); });
+        if (g.Refused != null && g.RefusedAt >= now - b.BattleAt - 0.01f && refusedLog.GetValueOrDefault(g.Id) != (g.RefusedZone, g.Refused)) { refusedLog[g.Id] = (g.RefusedZone, g.Refused); S(b, "order_refused"); Log($"bot {b.Uid} t={now - b.BattleAt:0}: {g.Id} does not do the order for {zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.RefusedZone)?.Data.HUDText}: {g.Refused}"); }
         var zone = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone); if (zone == null) return;
         var goal = zone.transform.position; var muster = new Vector3(g.MusterX, goal.y, g.MusterZ); if (g.Part == 0) { b.Goal = goal; foreach (var f in line) f.Zone = g.Zone; }
         if ((before != g.Zone || (was != g.State && (g.State.StartsWith("wave") || g.State.StartsWith("falls")))) && groupLogs++ < 400) Log($"bot {b.Uid} group{(g.Part == 0 ? "" : " " + g.Id)} t={now - b.BattleAt:0}: zone {zone.Data.HUDText} ({g.Why}): {g.State}; {units.Count} units worth {g.Value:0}, muster {Flat(muster, goal):0} short of it");
