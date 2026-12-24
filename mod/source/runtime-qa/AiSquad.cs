@@ -155,7 +155,7 @@ internal static class AiSquad
         // g84 squads 87 and 88 stood in the trees for nine minutes, 109 and 125 from the tall buildings they were sent to ("they are the anchors", Osama). R4 kept them there; on the way neither calls them back, R1 does
         bool Post(out SquadAct act)
         {
-            act = default; if (f.Kind != SquadKind.Missile || f.Intent is not { Purpose: SquadPurpose.Anchor, House: true } p || t.ShotAt || now - t.ShotLast < 30f || now - f.FiredAt < 30f || now < m.TryAt || inside && D(f.X, f.Z, p.X, p.Z) < 45f) return false;
+            act = default; if (f.Kind != SquadKind.Missile || f.Intent is not { Purpose: SquadPurpose.Anchor, House: true } p || t.ShotAt || now - t.ShotLast < 30f || now - f.FiredAt < 30f || now < m.TryAt || inside && D(f.X, f.Z, p.X, p.Z) is < 45f or > 300f) return false;   // out of a house only for a post near by: the way to one 755 away (g84) would lead from cover to cover with an enemy in range
             var s = g.Next(f.X, f.Z, p.X, p.Z, true, id => Closed(id) || Left(id) || id != 0 && id == f.House); if (!s.Ok || s.Dist <= 10f || s.Dist > 150f || !s.House && !s.Wood) { m.TryAt = now + 5f; m.TryWhy = "no way to its post"; return false; }
             act = Start(SquadState.Moves, s, 5, inside ? "to its post, sees nobody from this house" : "to its post, nobody shoots at it"); m.ToPost = true; return true;
         }

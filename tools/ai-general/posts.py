@@ -1,0 +1,48 @@
+# anti-tank teams and their posts, from the logs: seconds from an anchor goal of the officer to being in it, and the share of the teams' time spent in it, in another building, trees, the open. usage: posts.py [-v] RUN...
+import json,sys,re,math,collections,statistics as st
+W='/home/sam/tars/work/ba-dev/replicas/codex/work/llm-general-1222/'; v='-v' in sys.argv; AI=None
+for run in [a for a in sys.argv[1:] if a!='-v']:
+    L=open(W+f'runs/{run}/Latest.log',errors='replace').read(); m=re.search(r'match (game-\S+?)[\s\r\n]',L)[1]; rows=[]; zone={}
+    for l in open(W+f'runs/{run}/ai-track.jsonl'):
+        try:r=json.loads(l)
+        except: continue
+        if 'zones' in r: zone.update({z[0]:z[1:3] for z in r['zones']})
+        if isinstance(r.get('units'),list) and r['side']=='Alpha': rows.append(r)
+    place={}; teams=set()
+    for l in open(W+'ai-general.jsonl'):
+        if m not in l: continue
+        d=json.loads(l)
+        if d['level']!='officer2' or not d.get('state'): continue
+        s=d['state']; c=zone.get(s['zone']['name'])
+        if c:
+            for p in s['places']: place[s['group'],p['name']]=(c[0]+p['pos'][0],c[1]+p['pos'][1])
+        teams|={q['squad'] for q in s['squads'] if q['kind']=='anti-tank team'}
+    goals=collections.defaultdict(list)
+    for g,t,rest in re.findall(r'officer (\d+[A-D]) t=(\d+) \([^|]*\| ([^\r\n]*)',L):
+        for u,stays,task,p in re.findall(r'squad (\d+) (stays: )?(push|hold|anchor|fall_back) ([BT]\d+)',rest):
+            if int(u) in teams and (g,p) in place: goals[int(u)].append((int(t),task,p,place[g,p],bool(stays)))
+    at=collections.defaultdict(list)
+    for r in rows:
+        for x in r['units']:
+            if x[0] in teams: at[x[0]].append((r['t'],x[4:6],x[8]))
+    got=[]; never=[]; tm=collections.Counter()
+    for u,l in goals.items():
+        for i,(t,task,p,c,stays) in enumerate(l):
+            if task!='anchor' or stays: continue
+            end=l[i+1][0] if i+1<len(l) and l[i+1][2]!=p else 99999; tr=[q for q in at[u] if t<=q[0]<end]; hit=next((q[0]-t for q in tr if q[2]==9 and math.dist(q[1],c)<45),None); start=min((math.dist(q[1],c) for q in tr[:1]),default=None)
+            if not tr: continue
+            (got if hit is not None else never).append((u,p,t,hit if hit is not None else tr[-1][0]-t,round(start)))
+    for u in teams:
+        cur=None
+        for t,pos,k in at[u]:
+            if k==-1 or t<180: continue
+            for q in goals[u]:
+                if q[0]<=t: cur=q
+            tm['post' if cur and cur[1]=='anchor' and k==9 and math.dist(pos,cur[3])<45 else {9:'other building',2:'trees',3:'trees'}.get(k,'open')]+=1
+    n=sum(tm.values()) or 1; h=[g[3] for g in got]
+    print(run,f'{len(teams)} teams, anchor goals {len(got)+len(never)}: reached {len(got)}, median {st.median(h) if h else "-"} s (from {st.median(g[4] for g in got) if got else "-"} away), never {len(never)}; time after 3 min:',', '.join(f'{k} {100*x/n:.0f}%' for k,x in tm.most_common()))
+    # what the walk costs: legs to a post with an enemy in range, fire (R1) within 20 s after one, the team gone from the map within 30 s after one
+    legs=[(int(t),int(u),w) for t,u,w in re.findall(r't=(\d+): squad (\d+) R5 to its post, (sees nobody from this house|nobody shoots at it)',L)]; fire=[(int(t),int(u)) for t,u in re.findall(r't=(\d+): squad (\d+) R1 takes fire',L)]; end=max(r['t'] for r in rows)
+    lost=[u for t,u,w in legs if at[u] and at[u][-1][0]<=t+30 and at[u][-1][0]<end-12]
+    print('   post legs: out of a house',sum('house' in w for *_,w in legs),', out of the trees',sum('shoots' in w for *_,w in legs),'| fire within 20 s:',sum(any(q==u and t<=x<=t+20 for x,q in fire) for t,u,w in legs),'| lost within 30 s:',len(lost))
+    if v: print('  reached',got); print('  never (squad, place, given at, seconds watched, distance)',never)
