@@ -7,7 +7,7 @@ Second pass (Osama 24 Dec 03:16: "don't worry about cost ... just focus on buidl
 has mechanics the other three do not have, and a gap its vehicles or allies must cover. Tiers = the game's own (ArmorValue 6 line, 8 shock, 10 elite).
 - Germany pins and spots, the tanks kill: MG3 KWS, MG3 on a tripod (450), airburst GMW, ALADIN drone team with 2500 optics. Average men, no elite rifle squad.
 - France lobs: LGI Mle F1 51 mm mortar (680 m on the card) and APAV40 rifle grenades. Smoke at range. Short reach against tanks outside the Akeron team.
-- United Kingdom ambushes: NLAW top attack, better concealment for the Rangers and recon, Gurkha kukri in close combat. Few heavy support weapons.
+- United Kingdom ambushes: NLAW top attack, better concealment for the Rangers and recon. No knife weapon (Osama 13:3x: "Why is there a fucking knife weapon"). Few heavy support weapons.
 - Italy keeps vehicles fighting: faster Bersaglieri (24 instead of 18), a repair team, Folgore recoilless gun, flamethrower, swimmers, Hero-30. No infantry ATGM.
 
 Marked as dev items (Osama 24 Dec 03:24 "make sure you mark these units as dev items"): the names start with DEV.
@@ -71,9 +71,6 @@ WEAPONS = {
     'NLAW': (2021405, 'NLAW', {}, [(2021404, {'HUDName': '150mm top attack'})]),
     'ASM': (200, 'L2A1 ASM', {}, [(128, {'HUDName': '90mm ASM', 'PenetrationAtMinRange': 60.0, 'PenetrationAtGroundRange': 60.0, 'Damage': 9.5, 'HealthAOERadius': 10.0})]),
     'HVM': (630, 'Starstreak', {}, [(599, {'HUDName': 'Starstreak HVM', 'MaxSpeed': 900.0, 'Acceleration': 600.0})]),
-    # Kukri: close combat only (12 raw = 24 m on the card); the flashbang's empty-hand weapon, so buildings count it.
-    'KUKRI': (590, 'Kukri', {'MagazineReloadTimeMin': 3.0, 'MagazineReloadTimeMax': 3.0}, [
-        (442, {'HUDName': 'Kukri', 'Damage': 8.0, 'StressDamage': 250.0, 'PenetrationAtMinRange': 12.0, 'PenetrationAtGroundRange': 12.0, 'GroundRange': 12.0, 'SupplyCost': 0.1, 'ResupplyTime': 0.1})]),
     # Italy
     'FOLGORE': (202, 'Folgore', {'CanShootOnTheMove': False, 'AimTimeMin': 2.0, 'AimTimeMax': 3.0}, [
         (2000453, {'HUDName': '80mm HEAT', 'PenetrationAtMinRange': 450.0, 'PenetrationAtGroundRange': 450.0, 'GroundRange': 450.0, 'MuzzleVelocity': 450.0})]),
@@ -87,7 +84,7 @@ WEAPONS = {
 # Weapon pictures (Osama 24 Dec 13:11: "make weapon icons of the new weapons. Look up imagery of a side profile"): key K -> FA_PLA_WP_EU_K, drawn from side photos of
 # the real weapon (tools/icons-src/euro_weapons, docs/credits/euro-weapon-icons.md). The rest keep the game's own picture, because it shows the same gun:
 # G36A3, MG3 KWS and MG 42/59 (INF_MG3), G82 (M107), MAG 58 and L7A2 (INF_FN_MAG), SCAR-H PR, Hécate II, L128A1 (Benelli M4 = M1014).
-ICON = ('PZF3', 'RGW90', 'GMW', 'MG3L', 'G22', 'HK416F', 'HK269F', 'LGI', 'APAV40', 'M3T', 'AKERON', 'MISTRAL', 'L85', 'L123', 'KS1', 'L129', 'L115', 'NLAW', 'ASM', 'HVM', 'KUKRI',
+ICON = ('PZF3', 'RGW90', 'GMW', 'MG3L', 'G22', 'HK416F', 'HK269F', 'LGI', 'APAV40', 'M3T', 'AKERON', 'MISTRAL', 'L85', 'L123', 'KS1', 'L129', 'L115', 'NLAW', 'ASM', 'HVM',
         'FOLGORE', 'T148', 'HERO30', 'ARX', 'GLX', 'TRG42')
 # Existing weapons, used as they are: key -> (weapon, HUDName, round).
 REUSE = {'AG36': (639, 'AG36', 29), 'G3': (641, 'G3', 274), 'MG3': (642, 'MG3', 153), 'M590': (199, 'M590A1', 43), 'SPIKE': (697, 'Spike LR', 2000177),
@@ -96,7 +93,7 @@ REUSE = {'AG36': (639, 'AG36', 29), 'G3': (641, 'G3', 274), 'MG3': (642, 'MG3', 
 # Rounds per carrier.
 QTY = {'G36': 160, 'G3': 160, 'HK416F': 160, 'L85': 160, 'ARX': 160, 'KS1': 240, 'AG36': 48, 'HK269F': 48, 'L123': 48, 'GLX': 48, 'MG3KWS': 400, 'MG3': 400, 'MG4259': 400, 'MAG58': 400, 'L7': 400,
        'MINIMI': 400, 'PZF3': 1, 'RGW90': 1, 'ASM': 1, 'NLAW': 1, 'AT4': 1, 'AT4HP': 1, 'M590': 96, 'BENELLI': 96, 'L128': 96, 'GMW': 192, 'G22': 40, 'L115': 40, 'TRG42': 40, 'G82': 30, 'HECATE': 30,
-       'M107': 30, 'SCARPR': 100, 'L129': 100, 'SPIKE': 4, 'AKERON': 4, 'JAVELIN': 4, 'STINGER': 4, 'MISTRAL': 4, 'HVM': 4, 'LGI': (10, 3), 'MG3L': 600, 'APAV40': 6, 'M3T': 96, 'KUKRI': 60, 'FOLGORE': 6, 'T148': 16, 'HERO30': 6}
+       'M107': 30, 'SCARPR': 100, 'L129': 100, 'SPIKE': 4, 'AKERON': 4, 'JAVELIN': 4, 'STINGER': 4, 'MISTRAL': 4, 'HVM': 4, 'LGI': (10, 3), 'MG3L': 600, 'APAV40': 6, 'M3T': 96, 'FOLGORE': 6, 'T148': 16, 'HERO30': 6}
 # Casualty order: highest dies first (infantry_order_1122).
 FIRST, LATE, LAST = 4, 2, 1
 KEY = {'MG3KWS': LATE, 'MG3': LATE, 'MG4259': LATE, 'MAG58': LATE, 'L7': LATE, 'SCARPR': LATE, 'L129': LATE, 'LGI': LAST, 'SPIKE': LAST, 'AKERON': LAST, 'JAVELIN': LAST, 'STINGER': LAST,
@@ -136,7 +133,7 @@ CARDS = {
     'EU FR Tireurs': (S24, "Tireurs d'élite Hécate II", 278, 75, 4, LINE, None, BSNIPER, [(1, 'HK416F', None), (1, 'SCARPR', None), (1, 'HECATE', None)]),
     # ---- United Kingdom: The Iron Division
     'EU UK Armoured Infantry': (S80, 'Armoured Infantry', 57, 65, 8, SHOCK, None, ARMY, [(2, 'L85', 'L123'), (2, 'L85', 'NLAW'), (2, 'L85', None), (1, 'L7', None), (1, 'L129', None)]),
-    'EU UK Gurkhas': (S80, 'Royal Gurkha Rifles', 64, 75, 3, ELITE, 'smoke4', ARMY, [(1, 'L85', 'L123'), (2, 'L85', 'NLAW'), (4, 'L85', 'KUKRI'), (1, 'L7', None)]),
+    'EU UK Gurkhas': (S80, 'Royal Gurkha Rifles', 64, 75, 3, ELITE, 'smoke4', ARMY, [(1, 'L85', 'L123'), (2, 'L85', 'NLAW'), (4, 'L85', None), (1, 'L7', None)]),
     'EU UK Rangers': (S80, 'Ranger Regiment', 72, 90, 2, ELITE, None, RANGER, [(2, 'KS1', 'L123'), (3, 'KS1', 'NLAW'), (1, 'KS1', None), (1, 'L7', None), (1, 'L129', None)]),
     'EU UK NLAW Section': (S80, 'NLAW Tank Hunters', 707, 70, 4, SHOCK, None, ARMY, [(5, 'L85', 'NLAW'), (1, 'L7', None)]),
     'EU UK Assault Pioneers': (S80, 'Assault Pioneers', 146, 65, 4, ELITE, 'smoke4', ENGINEER, [(4, 'L85', 'ASM'), (2, 'L128', 'ASM'), (1, 'L7', None)]),

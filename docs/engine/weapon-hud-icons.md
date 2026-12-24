@@ -24,8 +24,8 @@ Keep FA infantry source fills solid pale and facing right. Keep their outlines f
 
 ## Eurocorp infantry icons (24 Dec 2026)
 
-27 icons `FA_PLA_WP_EU_*`, generator `tools/icons-src/euro_weapons/icons.py` (needs numpy, scipy, pillow, opencv), sources in `docs/credits/euro-weapon-icons.md`.
-Part lines are 6 px gaps between solid parts, as in INF_SMAW. A launcher on a rifle follows INF_M4A1_M203: rifle at alpha 155 in the fill and 25 in the outline.
+26 icons `FA_PLA_WP_EU_*`, generator `tools/icons-src/euro_weapons/icons.py` (needs numpy, scipy, pillow, opencv), sources in `docs/credits/euro-weapon-icons.md`.
+Part lines are 5 px gaps between solid parts, as in INF_SMAW; rifles also have 3 px detail lines (gaps in the fill, pale lines in the outline). A launcher on a rifle follows INF_M4A1_M203: rifle at alpha 155 in the fill and 25 in the outline.
 The facing check therefore compares only the solid part (alpha above 200). Not seen in a game yet.
 
 ## Aircraft and vehicle weapon pictures (not infantry)
