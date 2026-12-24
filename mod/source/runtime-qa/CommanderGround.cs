@@ -77,9 +77,16 @@ internal static partial class Commander
     static List<OpsEnemy> Known(Bot b, float now) => seen.TryGetValue(b.Side, out var d) ? d.Values.Select(s => new OpsEnemy { X = s.At.x, Z = s.At.z, Value = s.Cost, Age = now - s.T }).ToList() : new();
     static IEnumerable<Seen> Known2(Bot b) => seen.TryGetValue(b.Side, out var d) ? d.Values.ToList() : new List<Seen>();
     static List<OpsZone> OpsZones(Bot b, ObjectiveZoneScript[] zones, List<ObjectiveZoneScript> rear) => zones.Where(z => z != null && z.Data != null).Select(z => new OpsZone { Id = z.Data.UID, X = z.transform.position.x, Z = z.transform.position.z, Points = ZoneValue(z),
-        Owner = z.CapturedBy == null ? 0 : z.CapturedBy.UID == b.TeamUid ? 1 : -1, EnemyIn = EnemyIn(b, z), Rear = rear.Contains(z), Share = ShareOf(b, z) }).ToList();
+        Owner = z.CapturedBy == null ? 0 : z.CapturedBy.UID == b.TeamUid ? 1 : -1, EnemyIn = EnemyIn(b, z), LostAgo = LostAgo(b, z), Rear = rear.Contains(z), Share = ShareOf(b, z) }).ToList();
     // 0 at our spawns, 0.5 in the middle, 1 at the enemy's (OpsZone.Share); spawns and zones do not move, so once per team and zone
     static readonly Dictionary<(int, int), float> shares = new();
+    // seconds since the team lost this zone
+    static readonly Dictionary<(int team, int zone), (bool ours, float lost)> heldZone = new();
+    static float LostAgo(Bot b, ObjectiveZoneScript z)
+    {
+        var k = (b.TeamUid, z.Data.UID); float now = Time.unscaledTime; bool ours = z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid; var was = heldZone.TryGetValue(k, out var w) ? w : (ours: false, lost: -9999f);
+        if (was.ours && !ours) was.lost = now; heldZone[k] = (ours, was.lost); return now - was.lost;
+    }
     static float ShareOf(Bot b, ObjectiveZoneScript z)
     {
         var k = (b.TeamUid, z.Data.UID); if (shares.TryGetValue(k, out float s)) return s; var p = z.transform.position;

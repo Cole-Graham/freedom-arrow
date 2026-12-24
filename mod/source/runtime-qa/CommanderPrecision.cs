@@ -37,11 +37,33 @@ internal static partial class Commander
         run = new BombRun { Points = points, Aim = Middle(points), At = now, Guided = true }; if (!Strike(bus, b, tf, u, run)) { run.Form = 1; if (!Strike(bus, b, tf, u, run)) { noPrecision.Add(u); S(b, "precision_not_taken"); return false; } }
         bombRuns[u] = run; S(b, "bomb_run"); if (preciseLogs++ < 80) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} with {bombs} guided bomb(s) on {points.Select(x => x.uid).Distinct().Count()} target(s), {Flat(p, run.Aim):0} away"); return true;
     }
+    // what four guided bombs would hit now, for buying the plane
+    static int GuidedWorth(Bot b, float now)
+    {
+        var all = DropTargets(b, b.PlaneSpawns.Count > 0 ? b.PlaneSpawns[0].pos : b.Spawn, 150f, now, false, true); return all.Select(x => all.Where(y => Flat(y.at, x.at) < 700f).OrderByDescending(y => y.e.Cost).Take(4).Sum(y => y.e.Cost)).DefaultIfEmpty(0).Max();
+    }
+    // "it should laser to guide the lgb if the plane has a laser" (Osama 24 Dec 2026). A guided bomb falls within 25 of its point; it homes on a laser spot of its side up to 300 ahead of it (Ammunitions: SeekerAngle 90, MaxSeekerDistance 300).
+    // A plane has one laser, so it lights the target of the bomb that lands next: the oldest one still falling (5 s each), before the first drop the first target. Every second
+    static bool laserOff;
+    static void Lase(Bot b, int u, Vector3 p, int rounds, float now)
+    {
+        if (laserOff || !bombRuns.TryGetValue(u, out var run) || run.Points == null || !run.Taken || !entByUid.TryGetValue(u, out var e) || !e.IsAlive) return;
+        try
+        {
+            if (!e.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Components.LaserAbilityComponent>()) return;
+            if (run.Rounds < 0) run.Rounds = rounds; for (; rounds < run.Rounds && run.Drops.Count < run.Points.Count; run.Rounds--) run.Drops.Add(now);
+            // the game takes the points in the order of their distance from the plane: the same order here, fixed at the first drop
+            if (run.Drops.Count == 0) run.Points = run.Points.OrderBy(x => Flat(x.at, p)).ToList();
+            int k = run.Drops.FindIndex(t => now - t < 5f); if (k < 0) k = run.Drops.Count; if (k >= run.Points.Count || Flat(p, run.Points[k].at) > 2000f) return; int uid = run.Points[k].uid; if (run.Lit == uid || !entByUid.TryGetValue(uid, out var target) || !target.IsAlive) return;
+            Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Systems.LaserDesignatorSystem.StartDesignating(ref e, ref target, false); run.Lit = uid; S(b, "bomb_lased"); if (preciseLogs++ < 80) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} lases unit {uid} for bomb {k + 1}, {Flat(p, run.Points[k].at):0} away");
+        }
+        catch (Exception x) { laserOff = true; Log("laser for guided bombs off: " + (x.InnerException ?? x).Message); }
+    }
     static Vector3 Middle(List<(int uid, Vector3 at)> l) { var m = Vector3.zero; foreach (var x in l) m += x.at; return m / l.Count; }
     // one target for each bomb; near: only round the place the plane already flies to
     static List<(int uid, Vector3 at)> Spread(Bot b, Vector3 p, float speed, int n, float now, Vector3? near)
     {
-        var all = DropTargets(b, p, speed, now); if (near is { } c) all = all.Where(x => Flat(x.at, c) < 900f).ToList(); var best = new List<(Seen e, Vector3 at, int worth)>(); float most = near == null ? LeastDrop : 1f;
+        var all = DropTargets(b, p, speed, now); if (near is { } c) all = all.Where(x => Flat(x.at, c) < 900f).ToList(); var best = new List<(Seen e, Vector3 at, int worth)>(); float most = near == null ? 120f : 1f;
         foreach (var x in all)
         {
             var set = all.Where(y => Flat(y.at, x.at) < 700f).OrderByDescending(y => y.e.Cost * (y.e.Vel.magnitude < 3f ? 1.4f : 1f)).Take(n).ToList(); float worth = set.Sum(y => y.e.Cost); if (worth >= most && (best.Count == 0 || worth > most)) { most = worth; best = set; }

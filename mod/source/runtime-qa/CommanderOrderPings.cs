@@ -18,7 +18,7 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     static readonly Dictionary<string, (int zone, string stance)> pingedOrder = new(); static readonly Dictionary<string, ulong> orderPing = new(); static readonly Dictionary<ulong, string> pingText = new();
-    static readonly HashSet<FireOrder> pingedFires = new(); static bool orderPingsOff; static float orderPingNext; static int orderPingLogs;
+    static readonly HashSet<FireOrder> pingedFires = new(); static bool orderPingsOff; static float orderPingNext; static int orderPingLogs, orderPingErrors;
     static void OrderPingsReset() { pingedOrder.Clear(); orderPing.Clear(); pingText.Clear(); pingedFires.Clear(); orderPingNext = 0f; }
 
     // once a second at most one ping: a player hears each of them
@@ -44,7 +44,7 @@ internal static partial class Commander
             }
             foreach (var f in llm.Fires) if (pingedFires.Add(f) && PingAt(team[0], "Shells " + f.Zone, "Shells on " + ZoneName(f.Zone), f.Zone, MapMarkerType.Attention, 11, ours, others)) return;
         }
-        catch (Exception e) { orderPingsOff = true; MelonLogger.Error($"{MTag} order pings off for this session: {e}"); }
+        catch (Exception e) { orderPingNext = now + 5f; orderPingsOff = ++orderPingErrors >= 20; if (orderPingErrors <= 3 || orderPingsOff) MelonLogger.Error($"{MTag} order pings, error {orderPingErrors}{(orderPingsOff ? ", off for this session" : "")}: {e}"); }
     }
     static string ZoneName(int zone) => zones?.FirstOrDefault(q => q != null && q.Data != null && q.Data.UID == zone)?.Data.HUDText ?? zone.ToString();
     static string Doing(BattleGroup g)
@@ -57,7 +57,9 @@ internal static partial class Commander
         var z = zones.FirstOrDefault(q => q != null && q.Data != null && q.Data.UID == zone); if (z == null) return false;
         if (orderPing.Remove(who, out ulong old)) { pingText.Remove(old); if (markers._mapPingMarkers.TryGetValue(old, out var m0) && m0 != null) { if (send) SendAs(b, m0, false); markers.DestroyPingMarkerById(old, true); } }
         var at = z.transform.position + new Vector3(Mathf.Cos(slot * 0.52f), 0f, Mathf.Sin(slot * 0.52f)) * 90f;   // twelve places round the zone, so two groups' pings do not cover each other
-        markers.AssignPingMarkerForPlayer(b.Uid); var m = markers.CreatePingMarker(type, ref at, b.P.Cast<IPlayerInfo>(), 0UL); if (m == null) { MLog($"order ping of {who}: no marker made"); return false; }
+        // the game keeps a list of each player's pings and throws when it is empty at the wrong moment (match g72, 5:05: one such error ended all order pings of the match): the ping is made all the same
+        try { markers.AssignPingMarkerForPlayer(b.Uid); } catch (Exception e) { S(b, "order_ping_no_slot"); if (orderPingLogs++ < 80) MLog($"order ping of {who}: no free slot ({(e.InnerException ?? e).Message.Split('\n')[0]}), made without"); }
+        var m = markers.CreatePingMarker(type, ref at, b.P.Cast<IPlayerInfo>(), 0UL); if (m == null) { MLog($"order ping of {who}: no marker made"); return false; }
         orderPing[who] = m.Id; pingText[m.Id] = text; if (ours) { m.CreateMinimapMarker(); m.SpawnAnimate(); } else m.gameObject.SetActive(false); if (send) SendAs(b, m, true);
         S(b, "order_ping"); if (orderPingLogs++ < 80) MelonLogger.Msg($"{MTag} order ping: {pingText[m.Id]} ({type})"); return true;
     }

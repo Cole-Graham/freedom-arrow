@@ -88,6 +88,7 @@ internal static class AiFacts
     static readonly Dictionary<int, float> road = new();
     public static bool Fast(int unit) { Parse(); return road.GetValueOrDefault(unit) >= 80f; }
     // seconds of fuel with the afterburner on: 60 for most fighters, 120 to 180 with drop tanks (MobilityJson.AfterBurningLoiteringTime; an option with tanks has its own mobility row)
+    static readonly HashSet<int> laser = new(), lasers = new(); public static bool Laser(int unit) { Parse(); return lasers.Contains(unit); }   // has a laser designator, or can take one
     static readonly Dictionary<int, float> burn = new(), optBurn = new(), unitBurn = new();
     public static float OptBurn(int option) { Parse(); return optBurn.GetValueOrDefault(option); }
     public static float UnitBurn(int unit) { Parse(); return unitBurn.GetValueOrDefault(unit); }
@@ -160,9 +161,9 @@ internal static class AiFacts
             var specAvail = new Dictionary<int, (int spec, int unit)>(); foreach (var r in Rows("SpecializationAvailabilitiesJson")) specAvail[I(r, "Id")] = (I(r, "SpecializationId"), I(r, "UnitId"));
             foreach (var r in Rows("TransportAvailabilitiesJson")) if (specAvail.TryGetValue(I(r, "SpecializationAvailabilityId"), out var sa)) { if (!transports.TryGetValue(sa, out var tl)) transports[sa] = tl = new(); tl.Add(I(r, "UnitId")); }
             var resupply = new HashSet<int>(); var aps = new HashSet<int>();
-            foreach (var r in Rows("AbilitiesJson")) { if (B(r, "IsResupplyAbility")) resupply.Add(I(r, "Id")); if (B(r, "IsAPS")) aps.Add(I(r, "Id")); }
+            foreach (var r in Rows("AbilitiesJson")) { if (B(r, "IsResupplyAbility")) resupply.Add(I(r, "Id")); if (B(r, "IsAPS")) aps.Add(I(r, "Id")); if (B(r, "IsLaserDesignator")) laser.Add(I(r, "Id")); }
             foreach (var sl0 in slots.Values) foreach (var s0 in sl0) foreach (var o0 in s0.Options) o0.Aps = o0.Abilities.Any(aps.Contains);
-            foreach (var kv in unitAbilities) if (kv.Value.Overlaps(resupply)) supply.Add(kv.Key);
+            foreach (var kv in unitAbilities) { if (kv.Value.Overlaps(resupply)) supply.Add(kv.Key); if (kv.Value.Overlaps(laser)) lasers.Add(kv.Key); }
             // child turrets of a default turret
             foreach (var set in unitTurrets.Values) foreach (var kv in turretParent) if (kv.Value > 0 && set.Contains(kv.Value)) set.Add(kv.Key);
             var turretWeapons = new Dictionary<int, List<int>>(); foreach (var r in Rows("TurretWeaponsJson")) { int t = I(r, "TurretId"); if (!turretWeapons.TryGetValue(t, out var l)) turretWeapons[t] = l = new(); l.Add(I(r, "WeaponId")); }

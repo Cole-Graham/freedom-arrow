@@ -98,7 +98,10 @@ internal sealed class AiGeneral
                 if (age < 300f && stance != "retreat" && zones.First(z => z.Id == zone) is { Home: true, EnemyIn: false } back && back.Owner != -1 && AiOps.EnemyAt(es, back.X, back.Z, 900f) < 100f
                     && zones.Where(z => !z.Home && !z.Far).OrderBy(z => z.Id == g.Zone ? 0 : 1).ThenBy(z => sent[z.Id]).ThenBy(z => (z.X - back.X) * (z.X - back.X) + (z.Z - back.Z) * (z.Z - back.Z)).FirstOrDefault() is { } mid)
                 { said.Add($"{g.Id}: {name(zone)} is empty and on our side, sent to {name(mid.Id)}"); zone = mid.Id; sent[zone]++; }
-                if (evened.TryGetValue(g.Id, out var ev) && age < ev.until && ev.zone != zone || (g.Held || g.WasAt(zone, now)) && g.Zone != zone && stance != "retreat" && bots.SelectMany(x => x.Army.Groups()).Contains(g)) { named.Add(g.Id); if (g.Command != null && g.Command.Zone == g.Zone) g.Command.Until = age + OrderLasts; kept++; continue; }
+                // a zone that calls for help and that no group goes for may have a committed group too. Match g72 ("the AI should recognize D is in trouble but I'm not seeing any marks"): he sent 5A back to Delta 20 s after it was lost, this
+                // line refused it twice before AiOps, which knew the exception, was asked: 33 s
+                if (zones.First(z => z.Id == zone).Calls && !bots.SelectMany(x => x.Army.Groups()).Any(q => q != g && q.Zone == zone)) evened.Remove(g.Id);
+                else if (evened.TryGetValue(g.Id, out var ev) && age < ev.until && ev.zone != zone || (g.Held || g.WasAt(zone, now)) && g.Zone != zone && stance != "retreat" && bots.SelectMany(x => x.Army.Groups()).Contains(g)) { named.Add(g.Id); if (g.Command != null && g.Command.Zone == g.Zone) g.Command.Until = age + OrderLasts; kept++; continue; }
                 if (part > 0)
                 {
                     if (o.TryGetProperty("units", out var us) && us.ValueKind == JsonValueKind.Object)
@@ -177,7 +180,7 @@ internal sealed class AiGeneral
     internal static string DeckText(List<AiCard> cards)
     {
         var rides = cards.Where(c => c.Rides != null).SelectMany(c => c.Rides).GroupBy(r => r.Name.Trim()).Select(r => r.First()).OrderBy(r => AiFacts.Cannon(r.Id).has ? 0 : 1).ThenBy(r => AiDeck.Price(r)).ToList();
-        return string.Join("; ", cards.Where(c => c.R is not (AiRole.Supply or AiRole.Other)).GroupBy(c => c.R).Select(g => $"{g.Key}: {string.Join(", ", g.GroupBy(c => c.U.Name.Trim()).Select(c => $"{c.Key} {c.Min(x => x.Cost)}{(c.First().U.Infantry ? $" ({AiDeck.Men(c.First())} men{(c.First().Rides?.Any(r => AiFacts.Fast(r.Id)) != false ? "" : ", slow rides only")})" : c.All(x => x.GunAa) ? " (guns only: guards a long-range SAM, not for the front)" : "")}").Take(12))}"))
+        return string.Join("; ", cards.Where(c => c.R is not (AiRole.Supply or AiRole.Other) && !c.U.Name.Contains("A-10")).GroupBy(c => c.R).Select(g => $"{g.Key}: {string.Join(", ", g.GroupBy(c => c.U.Name.Trim()).Select(c => $"{c.Key} {c.Min(x => x.Cost)}{(c.First().U.Infantry ? $" ({AiDeck.Men(c.First())} men{(c.First().Rides?.Any(r => AiFacts.Fast(r.Id)) != false ? "" : ", slow rides only")})" : c.All(x => x.GunAa) ? " (guns only: guards a long-range SAM, not for the front)" : "")}").Take(12))}"))
             + $"; rides for squads (price/seats): {string.Join(", ", rides.Take(18).Select(r => $"{r.Name.Trim()} {AiDeck.Price(r) + AiFacts.Cannon(r.Id).extra}/{r.Seats}{(AiFacts.Cannon(r.Id).has ? " cannon" : "")}{(AiFacts.Fast(r.Id) ? " fast" : "")}"))}" + $"; bought first by itself: {string.Join(", ", First(cards))}";
     }
     // Fires (every 3 s): does an attack on this zone wait. near: an enemy is known there; guns: the team has guns

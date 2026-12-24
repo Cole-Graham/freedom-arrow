@@ -17,6 +17,8 @@ internal sealed class OpsEnemy { public float X, Z, Value, Age; public string Ki
 internal sealed class OpsZone
 {
     public int Id, Points, Owner, Forest, Town, Looked = -1; public float X, Z;   // Looked: seconds since one of ours was near enough to see it, -1 never (CommanderForces.cs)
+    // calls for help: ours with the enemy in it, or lost less than 2 min ago
+    public float LostAgo = 9999f; public bool Calls => Owner == 1 ? EnemyIn : LostAgo < 120f;
     public bool EnemyIn, Rear;   // Owner 1 ours, -1 enemy, 0 nobody. Rear: one unit caps it on the way
     // Lateralus 22 Dec 2026: "the bots should spread out across the zones that sit an equal distance between both teams spawns". Share = way from our nearest
     // spawn / (that + way from the enemy's nearest spawn): 0 at home, 0.5 in the middle, 1 at the enemy's. On all 22 maps the zones fall into three groups.
@@ -183,7 +185,7 @@ internal static class AiOps
         // Osama 23 Dec 2026, 21:06: "the AI really needs to stop being so indecisive, it keeps rotating units, just push instead". Match g39: 18 changes of zone and 33 of stance in 8 1/2 min, most of them push-hold-gather-push
         // in front of a zone that was not ours. There, hold and gather count only against 1.5 times our strength; else the group pushes (a push gathers its wave first by itself). So the 2 above became 3, and never in the first 120 s
         if (cmd != null && g.Plus && (cmd.Told ?? cmd.Stance) is "hold" or "gather") { cmd.Told ??= cmd.Stance; var at = zones.First(z => z.Id == cmd.Zone); cmd.Stance = at.Owner != 1 && EnemyAt(es, at.X, at.Z, Fight) < 1.5f * (units.Sum(u => u.Value) + mates.Where(m => m.Zone == at.Id).Sum(m => m.Value)) ? "push" : cmd.Told; }
-        if (cmd != null && cur != null && cmd.Zone != g.Zone && cmd.Stance != "retreat" && (g.Held || g.WasAt(cmd.Zone, now)) && !zones.Any(z => z.Id == cmd.Zone && z.Owner == 1 && z.EnemyIn && D(cx, cz, z.X, z.Z) < 1800f && !mates.Any(m => m.Zone == z.Id))) { cmd = null; pick = false; g.Why = "keeps its last order until it has attacked"; }
+        if (cmd != null && cur != null && cmd.Zone != g.Zone && cmd.Stance != "retreat" && (g.Held || g.WasAt(cmd.Zone, now)) && !zones.Any(z => z.Id == cmd.Zone && z.Calls && D(cx, cz, z.X, z.Z) < 2500f && !mates.Any(m => m.Zone == z.Id))) { cmd = null; pick = false; g.Why = "keeps its last order until it has attacked"; }
         if (cmd != null) { pick = cmd.Zone != g.Zone; g.Promised = false; g.Avoid.Remove(cmd.Zone); if (pick || g.Plus && g.OrderAt < 0f) { g.OrderAt = now; g.OrderFalls = g.FallBacks; g.OrderWaves = g.Launches; } }
         bool moves = cmd != null && cmd.Zone != g.Zone; int turn = cmd?.Side ?? (moves ? 0 : OwnSide(g, mates)); if (moves || (turn != g.Side && now - g.SideAt >= 120f)) { g.SideAt = moves && cmd.Side == null ? -999f : now; g.Side = turn; if (wave.Count == 0) g.MusterX = g.MusterZ = 0f; }   // another side: it gathers there; a wave under way is not turned round
         if (pick)

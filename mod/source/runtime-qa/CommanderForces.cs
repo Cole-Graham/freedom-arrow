@@ -49,6 +49,7 @@ internal static partial class Commander
     // Now its own ride comes back whatever it is, else the nearest empty transport, else an empty IFV within 1,200; after 25 s, from 700 behind the group, with no known enemy within 600 (before: 45 s, 1,200 and 1,200)
     // A calm squad that has sat for 25 s more than 700 from its group, and is not the only one on a zone of ours: the nearest empty ride with seats for it fetches it; without one it walks,
     // from cover to cover. onWay: until when nobody orders it otherwise, and whether it rides
+    // Behind = 300 or more further from the enemy's spawn than the group's place: in match g71 rides fetched squads that had pushed ahead, 350 to 650 from the enemy, 14 times
     static readonly Dictionary<int, (float until, bool ride)> onWay = new(); static int fetchLogs; static readonly Dictionary<int, float> leftSince = new();
     static void Fetch(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, float now)
     {
@@ -56,7 +57,7 @@ internal static partial class Commander
         foreach (var u in b.Garrison.Keys.ToList())
         {
             if (!b.Units.ContainsKey(u) || Aboard(u) || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u)) continue; var p = PosOf(u); var g = b.Army.G[b.Army.Of(u)]; if (p == Vector3.zero || (g.MusterX == 0f && g.MusterZ == 0f)) continue;
-            var to = new Vector3(g.MusterX, p.y, g.MusterZ); if (Flat(p, to) < 700f || HopEnemy(b, p, now) < 600f) { leftSince.Remove(u); continue; } if (!leftSince.TryGetValue(u, out float since)) { leftSince[u] = now; continue; } if (now - since < 25f) continue;
+            var to = new Vector3(g.MusterX, p.y, g.MusterZ); if (Flat(p, to) < 700f || HopEnemy(b, p, now) < 600f || Flat(p, b.EnemySpawn) < Flat(to, b.EnemySpawn) + 300f) { leftSince.Remove(u); continue; } if (!leftSince.TryGetValue(u, out float since)) { leftSince[u] = now; continue; } if (now - since < 25f) continue;
             var home = zones.FirstOrDefault(z => z != null && z.Data != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && Flat(z.transform.position, p) < 300f); if (home != null && !bots.Any(o => o.TeamUid == b.TeamUid && o.Infantry.Any(q => q != u && !Aboard(q) && Flat(PosOf(q), home.transform.position) < 300f))) continue;
             int men = Math.Max(1, AiFacts.SquadSize(unitIdOf.GetValueOrDefault(u))), own = b.HomeT.GetValueOrDefault(u);
             bool Free(int c) => b.Units.TryGetValue(c, out var r) && r is Role.Transport or Role.Ifv && !used.Contains(c) && !aboard.ContainsValue(c) && !b.Retreating.ContainsKey(c) && !saving.ContainsKey(c) && !b.DropAt.ContainsKey(c) && !b.CargoTrucks.Contains(c) && !b.Cappers.Values.Any(k => k.u == c) && b.Raid?.Car != c && !b.Pickup.Values.Any(v => v.t == c) && seatsOf.GetValueOrDefault(c) >= men;

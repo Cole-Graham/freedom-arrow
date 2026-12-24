@@ -18,7 +18,7 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    sealed class BombRun { public int Target; public Vector3 Aim; public float At; public bool Guided, Blind, Taken; public int Form; public List<(int uid, Vector3 at)> Points; }   // Points: a precision strike (CommanderPrecision.cs)
+    sealed class BombRun { public int Target; public Vector3 Aim; public float At; public bool Guided, Blind, Taken; public int Form, Rounds = -1, Lit; public readonly List<float> Drops = new(); public List<(int uid, Vector3 at)> Points; }   // Points: a precision strike (CommanderPrecision.cs)
     static readonly Dictionary<int, BombRun> bombRuns = new(); static int runLogs;
     static Vector3 Ahead(Seen e, Vector3 from, float speed, float now) { float t = Flat(from, e.At) / Math.Max(120f, speed) + (now - e.T); var d = e.Vel * Math.Min(t, 45f); d.y = 0f; return e.At + (d.magnitude > 450f ? d.normalized * 450f : d); }
     static void Bomb(EcsEventBus bus, Bot b, TaskForce tf, int u, Vector3 p, float now)

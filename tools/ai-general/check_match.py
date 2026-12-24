@@ -87,6 +87,10 @@ if stats: say('order pings on the map', stats['order_ping'], lambda v: v >= 4, '
 went = set(re.findall(r'strike plane (\d+) goes in', log)); used = set(re.findall(r'plane (\d+) goes home: its (?:run is done|ground weapons are used up)', log))
 if went: say('strike planes that went in and used their weapons', 100 * len(went & used) / len(went), lambda v: v >= 60, f'60 % or more of {len(went)}', ' %')
 
+# "stop using cheap planes", "do not have the AI use the A-10 for anything"
+bought = [(int(c), n.strip()) for b, c, n in re.findall(r'buy t=\d+ bot=(\d+) role=Air kind=BOMBER cost=(\d+) [^|\n]*\| ([^\[|\n]*)', log) if int(b) in bots]
+if bought: say('cheapest attack plane bought', min(c for c, _ in bought), lambda v: v >= 300, f'300 or more: {", ".join(f"{n} {c}" for c, n in bought[:8])}'); say('A-10s bought', sum('A-10' in n for _, n in bought), lambda v: v == 0, '0')
+
 # "LGB's should be split so 1 is fired at each target"
 lgb = [(int(n), int(k)) for n, k in re.findall(r'with (\d+) guided bomb\(s\) on (\d+) target', log)]
 if lgb: say('precision strikes the game took', 100 * stats['precision_strike'] / max(1, stats['precision_strike'] + stats['precision_not_taken']), lambda v: v >= 90, f"90 % or more; bombs and targets: {', '.join(f'{n} on {k}' for n, k in lgb[:8])}", ' %')
@@ -100,6 +104,18 @@ for minute in (6, int(end // 60)):
 # "there are not enough tanks in this force composition": money for tanks after the opener, of all that was not for planes
 late = [(role, int(c)) for t, b, role, c in re.findall(r'FA_COMMANDER buy t=(\d+) bot=(\d+) role=(\w+) kind=\S+ cost=(\d+)', log) if int(b) in bots and int(t) >= 60 and role != 'Air']
 if end >= 360 and late: say('money for tanks after the opener, planes not counted', 100 * sum(c for r, c in late if r == 'Armor') / sum(c for _, c in late), lambda v: v >= 18, f"18 % or more, {sum(r == 'Armor' for r, _ in late)} tanks", ' %')
+
+# "watching an infantry squad dance around a building": out of a building and back into the same one within 20 s
+inn, back = {}, 0
+for r in rows:
+    if r['side'] != side: continue
+    for x in r['units']:
+        if not foot(x): continue
+        if x[8] == 9:
+            if x[0] in inn and inn[x[0]][2] and r['t'] - inn[x[0]][0] <= 20 and math.dist(inn[x[0]][1], x[4:6]) < 40: back += 1
+            inn[x[0]] = (r['t'], x[4:6], False)
+        elif x[0] in inn: inn[x[0]] = (*inn[x[0]][:2], True)
+say('squads out of a building and back into it, per 10 min', 600 * back / end, lambda v: v <= 10, '10 or less')
 
 # squads on foot that stood for a minute with no enemy within 300, the range of a rifle squad (missile teams on their post do not count)
 idle = foot_time = 0
