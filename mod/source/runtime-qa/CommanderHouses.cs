@@ -77,7 +77,7 @@ internal static partial class Commander
         bool house = FindCover(from, 300f, taken, out var h, out string hk) && hk.Contains("building"), trees = FindCover(from, 300f, new HashSet<long>(), out var f, out string fk, forestFirst: true) && fk == "forest";
         if (!house && !trees) { S(b, "no_cover_near"); return; } bool into = house && (!trees || Flat(p, h) < Flat(p, f) + 40f); var spot = into ? h : f; float d = Flat(p, spot);
         if (hops.TryGetValue(u, out var hp) && hp.ArrivedAt < 0f && !hp.Bare && (hp.In || Terrain(hp.At) == 2) && now - hp.OrderedAt < 30f && Flat(p, hp.At) < d + 30f) return;   // it is nearly there
-        b.SmokeAt[u] = now; bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
+        b.SmokeAt[u] = now; MoveS(bus, new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
             AtDestination = into ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
         if (d > 30f) try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }
         if (hp == null) { var c = b.Cover.TryGetValue(u, out var cv) ? cv : (zone: -1, at: spot); hops[u] = hp = new Hop { Zone = c.zone, End = c.at, EndIn = into }; b.Cover[u] = (c.zone, c.at); }

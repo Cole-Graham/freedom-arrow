@@ -205,7 +205,7 @@ internal static partial class Commander
             var into = goal - muster; into.y = 0f; into = into.normalized; var beside = new Vector3(-into.z, 0f, into.x);
             if (g.Plus && fight.Count >= 3)
             {
-                int n = 0; foreach (var u in fight.OrderBy(u => u)) { float off = Beside(n) * 70f, deep = n / 7 * 70f; n++; bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = goal + beside * off - into * deep, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 15f, LimitSpeed = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(400, 400, 0), NodeID = -9128 }); }
+                int n = 0; foreach (var u in fight.OrderBy(u => u)) { float off = Beside(n) * 70f, deep = n / 7 * 70f; n++; MoveC(bus, new MoveComplexData { TargetVector = goal + beside * off - into * deep, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 15f, LimitSpeed = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(400, 400, 0), NodeID = -9128 }); }
                 S(b, "assault_line", fight.Count);
             }
             else if (fight.Count > 0) bus.Commands.CaptureObjective.Invoke(new CaptureZoneData { ObjectiveZoneUID = g.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, UnitList = Ints(fight), AggressiveRadius = new AggressiveRadiusData(400, 400, 0) });
@@ -262,7 +262,7 @@ internal static partial class Commander
     static void Drive(EcsEventBus bus, List<int> units, Dictionary<int, List<int>> riders, Vector3 to, float spread, int node)
     {
         if (units.Count == 0) return; foreach (var b in bots) foreach (var u in units) b.DropAt.Remove(u);
-        bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded,
+        MoveC(bus, new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded,
             ErrorRadius = spread, LimitSpeed = false, UnitList = Ints(units), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = node });
     }
     // a damaged vehicle does not take its squads along to the repair (3 of the 10 squads that died aboard in the first LLM match)
@@ -287,7 +287,7 @@ internal static partial class Commander
     {
         if (!b.HomeT.TryGetValue(u, out int ht) || !at.TryGetValue(ht, out var pt) || b.DropAt.ContainsKey(ht) || aboard.ContainsValue(ht) || Flat(at[u], to) <= (b.Group.Plus ? 600f : 1000f) || Flat(at[u], pt) > 800f) return false;
         if (aimedAt.ContainsKey(u) || aimedAt.ContainsKey(ht) || Threats(b).Any(g => Flat(g, at[u]) < 900f) || (b.OutAt.TryGetValue(u, out float o) && now - o < 60f)) return false;
-        bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.UnloadWhenEngaged,
+        MoveC(bus, new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.UnloadWhenEngaged,
             ErrorRadius = 90f, LimitSpeed = false, UnitList = Ints(new List<int> { u, ht }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9125 });
         b.Cover.Remove(u); S(b, "reboard"); return true;
     }

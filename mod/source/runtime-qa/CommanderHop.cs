@@ -128,7 +128,7 @@ internal static partial class Commander
             if (s.to != Vector3.zero && Terrain(s.to) == 3 && Flat(p, s.to) < 45f) { S(b, "building_shut"); ShutAt(s.to, now); taken = null; }
             if (taken == null) { taken = new(); Shut(taken, now); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); } stillAt[u] = (s.at, s.since, now, default); MenOf(u); if (!FindCover(p, 320f, taken, out var spot, out string kind)) { S(b, "no_cover_near"); continue; }
             stillAt[u] = (s.at, s.since, now, spot); sent++; taken.Add(Cell(spot)); hops.Remove(u); b.Cover[u] = (b.Cover.TryGetValue(u, out var cv) ? cv.zone : -1, spot);
-            bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
+            MoveS(bus, new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
                 AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
             S(b, "out_of_the_open"); if (shelterLogs++ < 60) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} stood in the open, goes to {kind} {Flat(p, spot):0} away");
         }
@@ -139,7 +139,7 @@ internal static partial class Commander
         MenOf(u); var to = h.End; int kind = h.EndIn ? 3 : 0; h.Last = true; float open = 0f, gap = 0f; int stops = 1; var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData;
         if (map != null && Flat(p, h.End) > 60f)
         {
-            if (paths == null || pathsMap != map.Pointer) { pathsMap = map.Pointer; paths = new CoverPath((x, z) => CoverType(new Vector3(x, 0f, z))); }
+            Ways();
             var taken = new HashSet<long>(); Shut(taken, now); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (k, q) in hops) if (k != u) taken.Add(Cell(q.At));
             if (h.Legs > 0 && Terrain(p) == 2) WasIn(u, p, now); var left = leftAt.TryGetValue(u, out var lf) ? lf.Where(x => now - x.t < 90f && Flat(x.at, p) > 30f).ToList() : null;
             var way = paths.Route(p.x, p.z, h.End.x, h.End.z, h.EndIn, (x, z) => { var q = new Vector3(x, 0f, z); if (taken.Contains(Cell(q)) || RealHouses && HouseAt(q) is { } hq && taken.Contains(Cell(hq.At))) return true; if (left != null) foreach (var o in left) if (Flat(o.at, q) < 45f) return true; return false; }); var s = way[0]; stops = way.Count; open = s.Open; foreach (var w in way) gap = Math.Max(gap, w.Open);
@@ -150,14 +150,14 @@ internal static partial class Commander
         if (enemy < 700f && !(kind is 2 or 3 && open <= 45f) && (garrisoned.Contains(u) || Terrain(p) == 2) && notes.GetValueOrDefault(u) != "FallBack") { h.At = p; h.In = garrisoned.Contains(u); h.Last = h.Bare = false; h.ArrivedAt = h.OrderedAt = now; S(b, "waits_too_open"); return; }
         // into every building on the way; only in the first 100 s with nobody known within 2,000 it runs past them
         h.Bare = kind == 0 && !h.Last; h.At = to; h.In = kind == 3 && (h.Last || enemy < 2000f || now - b.BattleAt > 100f); h.OrderedAt = now; h.ArrivedAt = h.BesideAt = -1f; h.Again = false; h.Legs++; fightsSince.Remove(u);
-        bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false,   // into a building without stopping to fight at its wall
+        MoveS(bus, new MoveSimpleData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false,   // into a building without stopping to fight at its wall
             UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",   // in a building: it shoots from there and does not run out after a target
             AtDestination = h.In ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
         if (open > 45f && !(b.SprintAt.TryGetValue(u, out var st) && now - st < 20f)) { b.SprintAt[u] = now; try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { } }   // quickly over the gap
         S(b, kind == 3 ? "hop_building" : kind == 2 ? "hop_forest" : "hop_open"); if (open > 150f) S(b, "hop_long_gap");
         if (hopLogs++ < 200) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} leg {h.Legs}: {Flat(p, to):0} to {(kind == 3 ? "a building" : kind == 2 ? "forest" : "open ground")}, {open:0} of it open; {Flat(to, h.End):0} left, {stops} leg(s) to go, longest gap {gap:0}; nearest known enemy {enemy:0}");
     }
-    static void EnterNow(EcsEventBus bus, int u, Vector3 at) => bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }),
+    static void EnterNow(EcsEventBus bus, int u, Vector3 at) => MoveS(bus, new MoveSimpleData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }),
         AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "", AtDestination = NodeAtDestinationAction.UnloadAndEnterSingleBuilding });
     static void ShutAt(Vector3 at, float now) { for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) noEntry[Cell(at + new Vector3(20f * x, 0f, 20f * z))] = now + 90f; }
 }

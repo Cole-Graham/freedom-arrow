@@ -1,0 +1,86 @@
+// FA Commander, the LLM's team only: one gate for every order that moves a squad (Osama 23 Dec 2026, 23:24: "how are you enforcing these rules? are these guidelines?"). Ten parts of the commander move squads (attack, hold,
+// watch, left behind, out of a vehicle, AA ...). Each had the cover rules on its own, and one was always forgotten: matches g45-g51. Now all of them give their order here, and one that breaks a rule is not sent:
+//  1. "leaving their cover": from a building or trees, with an enemy known within 700, only into a building or trees behind at most 45 of open ground.
+//  2. "they NEVER fight while in the open": outside, with an enemy within its own range (300-600) or somebody aiming at it, only to a building or trees; else it is sent to the nearest one at once.
+// Not held back: a squad that falls back or goes to be healed, one that gets into a vehicle beside it, and squads aboard. Rules(): once a second, what is broken all the same, with the order it came from.
+using Card = FreedomArrow.AiCard;
+using Il2CppBrokenArrow.Client.Ecs.AI.Systems;
+using Il2CppBrokenArrow.Client.Ecs.AI;
+using Il2CppBrokenArrow.Client.Ecs.Configs;
+using Il2CppBrokenArrow.Client.Ecs.Controllers;
+using Il2CppBrokenArrow.Client.Ecs.Decks_v2;
+using Il2CppBrokenArrow.Client.Ecs.Utils;
+using Il2CppBrokenArrow.DataBase.Models;
+using Il2CppBrokenArrow.MissionEditor.Data.ObjectiveZone;
+using Il2CppBrokenArrow.MissionEditor.Data.SpawnPoint;
+using Il2CppBrokenArrow.MissionEditor.Data;
+using Il2CppBrokenArrow.MissionEditor.Inspector;
+using Il2CppBrokenArrow.ScriptEngine.Data;
+using Il2CppBrokenArrow.ScriptEngine.Nodes.Spawn;
+using Il2CppBrokenArrow.Shared.Ecs.Enums;
+using Il2CppBrokenArrow.Shared.Ecs.MissionEditor;
+using Il2CppBrokenArrow.Shared.Ecs;
+using Il2CppNetworkCommon.Enums.Common;
+using MelonLoader;
+using Role = FreedomArrow.AiRole;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.CompilerServices;
+using System;
+using UnityEngine;
+namespace FreedomArrow;
+
+internal static partial class Commander
+{
+    static readonly Dictionary<int, (string by, float at, Vector3 to)> lastOrder = new(); static int gateLogs, ruleLogs; static bool gateOff;
+    static void MoveS(EcsEventBus bus, MoveSimpleData d, [CallerMemberName] string by = "")
+    {
+        if (Refused(bus, d.UnitList, d.TargetVector, d.AtDestination == NodeAtDestinationAction.UnloadAndEnterSingleBuilding, false, by)) return; bus.Commands.MoveSimple.Invoke(d);
+    }
+    static void MoveC(EcsEventBus bus, MoveComplexData d, [CallerMemberName] string by = "")
+    {
+        if (Refused(bus, d.UnitList, d.TargetVector, false, d.TransportBehavior == TransportBehaviorEnum.LoadInTransport, by)) return; bus.Commands.MoveComplex.Invoke(d);
+    }
+    static bool InCover(int u, Vector3 p) => garrisoned.Contains(u) || Terrain(p) == 2;
+    static bool Healing(Bot b, int u) => b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || notes.GetValueOrDefault(u) == "FallBack";
+    static bool Refused(EcsEventBus bus, Il2CppSystem.Collections.Generic.IReadOnlyList<int> list, Vector3 to, bool enter, bool board, string by)
+    {
+        if (gateOff || list == null) return false;
+        try
+        {
+            var l = list.TryCast<Il2CppSystem.Collections.Generic.List<int>>(); if (l == null || l.Count == 0) return false; float now = Time.unscaledTime;
+            for (int i = 0; i < l.Count; i++)
+            {
+                int u = l[i]; Bot b = null; foreach (var o in bots) if (o.Group.Plus && o.Infantry.Contains(u)) { b = o; break; } if (b == null || Aboard(u)) continue;
+                lastOrder[u] = (by, now, to); if (Healing(b, u) || coverBroken) continue; var p = PosOf(u); if (p == Vector3.zero || Flat(p, to) < 30f) continue;
+                if (board) { bool beside = false; for (int k = 0; k < l.Count; k++) if (l[k] != u && Flat(PosOf(l[k]), p) < 60f) beside = true; if (beside) continue; }
+                float enemy = HopEnemy(b, p, now); if (enemy > 700f && !aimedAt.ContainsKey(u)) continue; bool cover = InCover(u, p); plusNow = true; MenOf(u); bool into = enter || CoverType(to) is 2 or 3;
+                if (cover) { if (into && OpenWay(p, to) <= 45f) continue; }
+                else { int id = unitIdOf.GetValueOrDefault(u); if (into || !aimedAt.ContainsKey(u) && enemy > Mathf.Clamp(Math.Max(AiFacts.SoftRange(id), AiFacts.AtRange(id)), 300f, 600f)) continue; }
+                S(b, "gate_refused"); if (gateLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: gate: {by} may not send squad {u} {Flat(p, to):0} {(into ? "to other cover" : "into the open")}, it is {(cover ? "in cover" : "in the open")}, enemy {enemy:0}");
+                if (!cover) { justOut.Add(u); if (by != nameof(NeverInTheOpen)) NeverInTheOpen(bus, b, u, now); } if (l.Count == 1) return true;
+            }
+        }
+        catch (Exception e) { gateOff = true; Log("gate off: " + (e.InnerException ?? e)); }
+        return false;
+    }
+    static CoverPath Ways()
+    {
+        var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return null;
+        if (paths == null || pathsMap != map.Pointer) { pathsMap = map.Pointer; paths = new CoverPath((x, z) => CoverType(new Vector3(x, 0f, z))); } return paths;
+    }
+    static float OpenWay(Vector3 a, Vector3 b) => Ways()?.Open(a.x, a.z, b.x, b.z) ?? 0f;
+
+    // the check: a squad outside cover with an enemy known within 500 for more than 10 s, logged once per case with the last order it had
+    static readonly Dictionary<int, (float since, bool told)> exposed = new();
+    static void Rules(Bot b, float now)
+    {
+        if (!b.Group.Plus) return;
+        foreach (var u in b.Infantry)
+        {
+            if (!b.Units.ContainsKey(u) || Aboard(u)) { exposed.Remove(u); continue; } var p = PosOf(u); if (p == Vector3.zero) continue; S(b, "rule_seconds"); float enemy;
+            if (InCover(u, p) || Healing(b, u) || (enemy = HopEnemy(b, p, now)) > 500f) { exposed.Remove(u); continue; } S(b, "rule_exposed_seconds");
+            if (!exposed.TryGetValue(u, out var x)) exposed[u] = (now, false); else if (!x.told && now - x.since > 10f) { exposed[u] = (x.since, true); S(b, "rule_broken"); if (ruleLogs++ < 150) { var o = lastOrder.GetValueOrDefault(u); Log($"bot {b.Uid} t={now - b.BattleAt:0}: RULE broken: squad {u} 10 s in the open, enemy {enemy:0}, task {notes.GetValueOrDefault(u)}, last order {o.by ?? "none"} {(o.by == null ? "" : $"{now - o.at:0} s ago, {Flat(o.to, p):0} to go")}"); } }
+        }
+    }
+}

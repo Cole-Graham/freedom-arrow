@@ -50,7 +50,7 @@ internal static partial class Commander
     }
     static void EnterBuilding(EcsEventBus bus, int u, Vector3 at)
     {
-        bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = bots.Any(b => b.Group.Plus && b.Infantry.Contains(u)) ? RulesOfEngagementEnum.Retaliate : RulesOfEngagementEnum.Aggressive, Queue = false, UnitList = Ints(new List<int> { u }),
+        MoveS(bus, new MoveSimpleData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = bots.Any(b => b.Group.Plus && b.Infantry.Contains(u)) ? RulesOfEngagementEnum.Retaliate : RulesOfEngagementEnum.Aggressive, Queue = false, UnitList = Ints(new List<int> { u }),
             AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "", AtDestination = NodeAtDestinationAction.UnloadAndEnterSingleBuilding });
         try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }
     }
@@ -115,7 +115,7 @@ internal static partial class Commander
             if (level == 2 && w.HidAt < 0f && garrisoned.Contains(u))
             {
                 w.HidAt = now; var hide = Behind(w.At, Facing(b, w.At, now), 25f); S(b, "watch_panic_hides");
-                bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = hide, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "" });
+                MoveS(bus, new MoveSimpleData { TargetVector = hide, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "" });
                 if (watchLogs++ < 60) Log($"bot {b.Uid}: squad {u} panicked: out of the building, hides behind it");
             }
             else if (w.HidAt >= 0f && level == 0 && now - w.HidAt > 6f) { w.HidAt = -1f; w.OrderedAt = now; w.Tries = 0; EnterBuilding(bus, u, w.At); S(b, "watch_calm_returns"); if (watchLogs++ < 60) Log($"bot {b.Uid}: squad {u} calm again: back into the building"); }

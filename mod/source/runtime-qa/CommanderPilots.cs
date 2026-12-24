@@ -50,7 +50,7 @@ internal static partial class Commander
                     {
                         float far = Flat(PosOf(s.Ride), p); if (now - s.OrderedAt < 8f) continue; s.OrderedAt = now;
                         if (far > 120f) Drive(bus, new List<int> { s.Ride }, new(), p, 15f, -9160);
-                        else bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = b.Spawn, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 90f, LimitSpeed = false, UnitList = Ints(new List<int> { u, s.Ride }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9161 });
+                        else MoveC(bus, new MoveComplexData { TargetVector = b.Spawn, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, TransportBehavior = TransportBehaviorEnum.LoadInTransport, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 90f, LimitSpeed = false, UnitList = Ints(new List<int> { u, s.Ride }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9161 });
                         continue;
                     }
                 }
@@ -80,7 +80,7 @@ internal static partial class Commander
                     if (v > score) { score = v; want = q; }
                 }
                 MoveTo(FindCover(want, 80f, new HashSet<long>(), out var spot, out _) ? spot : want); S(b, "pilot_runs");
-                void MoveTo(Vector3 to) { s.To = to; bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "", AtDestination = NodeAtDestinationAction.Nothing }); }
+                void MoveTo(Vector3 to) { s.To = to; MoveS(bus, new MoveSimpleData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "", AtDestination = NodeAtDestinationAction.Nothing }); }
             }
             void Sell(int x) => bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = Ints(new List<int> { x }), GroupName = "", BackToBase = true, Blocking = false, Queue = false });
             void Release(Pilot s) { if (!b.Live.Contains(s.Ride)) return; b.Units[s.Ride] = Role.Transport; var f = new TaskForce { Kind = Role.Inf, StageAt = now }; f.Units.Add(s.Ride); b.Forces.Add(f); Drive(bus, new List<int> { s.Ride }, new(), PosOf(s.Ride) + (b.Spawn - PosOf(s.Ride)).normalized * 400f, 40f, -9162); }
