@@ -37,6 +37,7 @@ internal sealed class BattleGroup
     // before the shells the general ordered there
     public int Part, Side, OrderFalls, OrderWaves; public float OrderAt = -999f, SideAt = -999f; public bool WaitFire; internal readonly Dictionary<int, int> Slot = new();   // Slot: a unit's place at the muster point (Place)
      internal string Id => Bot + (Part == 0 ? "A" : Part == 1 ? "B" : Part == 2 ? "C" : "D");
+    internal readonly Dictionary<int, float> Left = new(); internal bool WasAt(int zone, float now) => Plus && FallBacks == OrderFalls && Left.TryGetValue(zone, out float t) && now - t < 240f;
     internal bool Held;   // committed to its zone: orders for another one are not taken (Plan)
     internal OpsCommand Command;   // from the LLM general (AiGeneral.cs); null in every normal match
 }
@@ -174,16 +175,18 @@ internal static class AiOps
         // from the start, 21-39 % of the army was attacking (66 % before) and he held a third of the zone points instead of three quarters. An ordered zone stands until the group has attacked it, 180 s at most, and 60 s in any case (first match in the game: two groups swapped zones after 19 s, on the road), unless the group was beaten there,
         // the zone is ours and quiet, or a zone of ours has the enemy in it
         // 23 Dec 19:23 (Osama: "this game hte llm just seemed so confused, couldn't make up its mind where to go"; "it had units going to A and then diverted them off"). Match g33: 1,055 points drove 210 s to Alpha (4,800
-        // away) and were sent elsewhere 120 short of it; another group was sent Delta-Alpha-Delta-Alpha-Delta-Alpha. A group on its way or gathering keeps its zone for 330 s, one that has attacked for 90 s after its last wave, whoever wants
-        // it changed, unless it was beaten there, the zone is ours and quiet, or more than twice our strength is known there; and a zone of ours with the enemy in it and none of our groups may call it
-        g.Held = g.Plus && cur != null && g.OrderAt >= 0f && (g.Launches == g.OrderWaves ? now - g.OrderAt < 330f : now - g.LaunchedAt < 90f && now - g.OrderAt < 480f) && g.FallBacks == g.OrderFalls && !(cur.Owner == 1 && g.QuietSince >= 0f) && EnemyAt(es, cur.X, cur.Z, Fight) <= 2f * (units.Sum(u => u.Value) + mates.Where(m => m.Zone == cur.Id).Sum(m => m.Value));
-        if (cmd != null && cur != null && cmd.Zone != g.Zone && cmd.Stance != "retreat" && g.Held && !zones.Any(z => z.Id == cmd.Zone && z.Owner == 1 && z.EnemyIn && !mates.Any(m => m.Zone == z.Id))) { cmd = null; pick = false; g.Why = "keeps its last order until it has attacked"; }
+        // away) and were sent elsewhere 120 short of it; another group was sent Delta-Alpha-Delta-Alpha-Delta-Alpha. A group on its way or gathering keeps its zone for 420 s, one that has attacked for 150 s after its last wave, whoever wants
+        // it changed, unless it was beaten there, the zone is ours and quiet for 30 s, or more than twice our strength is known there; and a zone of ours with the enemy in it and none of our groups may call it, when it is within 1,800.
+        // And no way back (20:05, "AI needs to be more committed"): a zone it left stays closed to a group for 4 min, unless it was beaten or that zone calls for help. Match g35: 25 changes of zone, 17 of them the moment
+        // the zone was ours, one group Alpha-Echo-Alpha-Echo-Alpha
+        g.Held = g.Plus && cur != null && g.OrderAt >= 0f && (g.Launches == g.OrderWaves ? now - g.OrderAt < 420f : now - g.LaunchedAt < 150f && now - g.OrderAt < 600f) && g.FallBacks == g.OrderFalls && !(cur.Owner == 1 && g.QuietSince >= 0f && now - g.QuietSince >= 30f) && EnemyAt(es, cur.X, cur.Z, Fight) <= 2f * (units.Sum(u => u.Value) + mates.Where(m => m.Zone == cur.Id).Sum(m => m.Value));
+        if (cmd != null && cur != null && cmd.Zone != g.Zone && cmd.Stance != "retreat" && (g.Held || g.WasAt(cmd.Zone, now)) && !zones.Any(z => z.Id == cmd.Zone && z.Owner == 1 && z.EnemyIn && D(cx, cz, z.X, z.Z) < 1800f && !mates.Any(m => m.Zone == z.Id))) { cmd = null; pick = false; g.Why = "keeps its last order until it has attacked"; }
         if (cmd != null) { pick = cmd.Zone != g.Zone; g.Promised = false; g.Avoid.Remove(cmd.Zone); if (pick) { g.OrderAt = now; g.OrderFalls = g.FallBacks; g.OrderWaves = g.Launches; } }
         bool moves = cmd != null && cmd.Zone != g.Zone; int turn = cmd?.Side ?? (moves ? 0 : OwnSide(g, mates)); if (moves || (turn != g.Side && now - g.SideAt >= 120f)) { g.SideAt = moves && cmd.Side == null ? -999f : now; g.Side = turn; if (wave.Count == 0) g.MusterX = g.MusterZ = 0f; }   // another side: it gathers there; a wave under way is not turned round
         if (pick)
         {
             string why = "ordered"; int z = cmd != null ? cmd.Zone : Choose(g, es, zones, mates, cx, cz, sx, sz, now, out why);
-            if (z >= 0 && z != g.Zone) { if (cur != null) { LeavePost(g, cur, units, zones, mates); Posted(); wave.RemoveAll(u => g.Post.ContainsKey(u.Id)); g.Value = units.Sum(u => u.Value); g.WaveValue = wave.Sum(u => u.Value); if (units.Count == 0) { g.Zone = z; g.State = "no units"; return o; } } g.Zone = z; g.Why = why; g.ZoneSince = now; g.QuietSince = -1f; g.WaitSince = -1f; g.MusterX = g.MusterZ = 0f; g.Committed = false; cur = zones.First(q => q.Id == z); g.Peak = g.WaveValue;
+            if (z >= 0 && z != g.Zone) { if (cur != null) { LeavePost(g, cur, units, zones, mates); Posted(); wave.RemoveAll(u => g.Post.ContainsKey(u.Id)); g.Value = units.Sum(u => u.Value); g.WaveValue = wave.Sum(u => u.Value); if (units.Count == 0) { g.Zone = z; g.State = "no units"; return o; } } if (cur != null) g.Left[cur.Id] = now; g.Zone = z; g.Why = why; g.ZoneSince = now; g.QuietSince = -1f; g.WaitSince = -1f; g.MusterX = g.MusterZ = 0f; g.Committed = false; cur = zones.First(q => q.Id == z); g.Peak = g.WaveValue;
                 // a wave that is still together and strong enough goes straight on to the next objective; otherwise it gathers again first
                 float en = EnemyAt(es, cur.X, cur.Z, Fight); if (en == 0f && cur.Owner == -1) en = 250f; float close = wave.Where(u => D(u.X, u.Z, cx, cz) < 500f).Sum(u => u.Value);
                 float pals = mates.Where(m => m.Zone == z && D(m.WaveX, m.WaveZ, cur.X, cur.Z) < 1200f).Sum(m => m.WaveValue);

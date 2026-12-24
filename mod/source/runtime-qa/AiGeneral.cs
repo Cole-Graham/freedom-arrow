@@ -68,7 +68,7 @@ internal sealed class AiGeneral
             {
                 var to = zones.First(z => z.Id == low); float enemy = AiOps.EnemyAt(es, to.X, to.Z, 900f), least = Math.Max(200f, (beaten.TryGetValue(low, out float bt) && age - bt < 240f ? 2.5f : 0.8f) * enemy - going[low]), most = going[high] - 0.6f * even;
                 var free = all.Where(q => q.zone == high && !q.g.Held && AiOps.EnemyAt(es, X(q.l), Z(q.l), 700f) < 60f).OrderBy(q => (X(q.l) - to.X) * (X(q.l) - to.X) + (Z(q.l) - to.Z) * (Z(q.l) - to.Z)).ToList();
-                var whole = free.FirstOrDefault(q => q.v >= least && q.v <= most && (zones.First(z => z.Id == high).Owner == 1 || going[high] - q.v >= 0.7f * even));   // never the last strength on a zone we do not hold yet
+                var whole = free.FirstOrDefault(q => !q.g.WasAt(low, now) && q.v >= least && q.v <= most && (zones.First(z => z.Id == high).Owner == 1 || going[high] - q.v >= 0.7f * even));   // never the last strength on a zone we do not hold yet
                 if (whole.g != null) { Send(whole.g, low, $"{whole.g.Id} to {name(low)}"); return; }
                 foreach (var q in free.Where(q => q.v * 0.5f >= least && q.l.Count >= 2 * BotForces.Least + 1).OrderByDescending(q => q.v))
                 {
@@ -91,7 +91,7 @@ internal sealed class AiGeneral
             {
                 string id = Text(o, "group").ToUpperInvariant(), stance = Text(o, "stance"), side = Text(o, "side"); int part = id.Length > 1 ? "ABCD".IndexOf(id[^1]) : -1; var b = part < 0 || !int.TryParse(id[..^1], out int uid) ? null : bots.FirstOrDefault(x => x.Bot == uid);
                 if (b == null || !ids.TryGetValue(Text(o, "zone"), out int zone) || stance is not ("push" or "attack" or "hold" or "gather" or "retreat")) { Bad++; continue; }
-                var g = b.Army.G[part]; string units = ""; if (evened.TryGetValue(g.Id, out var ev) && age < ev.until && ev.zone != zone || g.Held && g.Zone != zone && stance != "retreat" && bots.SelectMany(x => x.Army.Groups()).Contains(g)) { named.Add(g.Id); if (g.Command != null && g.Command.Zone == g.Zone) g.Command.Until = age + OrderLasts; kept++; continue; }
+                var g = b.Army.G[part]; string units = ""; if (evened.TryGetValue(g.Id, out var ev) && age < ev.until && ev.zone != zone || (g.Held || g.WasAt(zone, now)) && g.Zone != zone && stance != "retreat" && bots.SelectMany(x => x.Army.Groups()).Contains(g)) { named.Add(g.Id); if (g.Command != null && g.Command.Zone == g.Zone) g.Command.Until = age + OrderLasts; kept++; continue; }
                 if (part > 0)
                 {
                     if (o.TryGetProperty("units", out var us) && us.ValueKind == JsonValueKind.Object)
@@ -153,6 +153,7 @@ internal sealed class AiGeneral
                 left_behind = q.g.Post.Count == 0 ? null : q.g.Post.Values.Distinct().Select(name).ToArray(), quiet_seconds = q.g.QuietSince >= 0f && now >= q.g.QuietSince ? (int?)(int)(now - q.g.QuietSince) : null, going_for = zones.Any(z => z.Id == q.g.Zone) ? name(q.g.Zone) : "", side = q.g.Side == 0 ? null : q.g.Side < 0 ? "left" : "right", committed = q.g.Held ? (bool?)true : null, arrives_in = q.l.Count > 0 && zones.FirstOrDefault(z => z.Id == q.g.Zone) is { } to && D(q.x, q.z, to.X, to.Z) > 900f ? (int?)(int)(D(q.x, q.z, to.X, to.Z) * 1.25f / 17f) : null, seconds_on_zone = now >= q.g.ZoneSince ? (int?)(int)(now - q.g.ZoneSince) : null, state = q.g.WaitFire ? "waits for the shells" : q.g.State, order = q.g.Command != null && age < q.g.Command.Until ? q.g.Command.Stance : "own decision" }),
             bots = bots.Select(b => new { bot = b.Bot, money = (int)b.Money, saving_for = b.Buy?.Saving, still_to_buy = b.Buy == null || b.Buy.Requests.Count == 0 ? null : b.Buy.Requests.Select(q => q.Text).ToArray(), requests = b.Buy == null ? null : b.Buy.Answers.Where(a => age - a.at < 45f).Select(a => a.what).ToArray(),
                 support = b.Units.Where(u => !u.Fights).GroupBy(u => u.Kind).ToDictionary(k => k.Key.ToString(), k => k.Count()), deck = age < 20f && b.Deck != "" ? b.Deck : null }),
+            free_to_move = groups.Where(q => !q.g.Held && q.g.Zone >= 0).Select(q => q.g.Id).ToArray(),
             fires = Fires.Count == 0 ? null : Fires.Select(f => new { zone = name(f.Zone), state = f.Note }), enemies_elsewhere = heaps,
             even_share = (int)even, our_points = (int)ours, known_enemy_total = (int)es.Sum(e => e.Value), we_lost = lost < 0f ? (int?)null : (int)lost, we_destroyed = destroyed < 0f ? (int?)null : (int)destroyed,
             // both teams start with 1,500 a player and get 200 a minute, we Start and Income times that ("vs AI ChatGPT" maps: VsAiLobby.GptStart, GptIncome): what the enemy has is his share of what we have spent, less his losses

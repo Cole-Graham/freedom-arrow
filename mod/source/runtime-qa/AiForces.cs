@@ -50,7 +50,7 @@ internal sealed class BotForces
             if (Live(n) || picks.Sum(p => p.Size) >= Least) foreach (var p in picks) Move(p, n);
             if (Live(n) && Size(n) < Least) foreach (var p in pieces.Where(p => Of(p.Id) == n && p.Free)) Move(p, 0);
         }
-        for (int n = 1; n < Max; n++) if (!Live(n) && G[n].Zone != -1) { var g = G[n]; g.Zone = g.Camp = -1; g.Command = null; g.Wave.Clear(); g.Last.Clear(); g.Post.Clear(); g.Slot.Clear(); g.Avoid.Clear(); g.Value = g.Ready = g.WaveValue = g.Peak = g.MusterX = g.MusterZ = 0f; g.QuietSince = g.WaitSince = -1f; g.Committed = g.Promised = g.WaitFire = false; g.Side = 0; g.OrderAt = g.SideAt = -999f; g.State = ""; }
+        for (int n = 1; n < Max; n++) if (!Live(n) && G[n].Zone != -1) { var g = G[n]; g.Zone = g.Camp = -1; g.Command = null; g.Wave.Clear(); g.Last.Clear(); g.Post.Clear(); g.Slot.Clear(); g.Avoid.Clear(); g.Left.Clear(); g.Value = g.Ready = g.WaveValue = g.Peak = g.MusterX = g.MusterZ = 0f; g.QuietSince = g.WaitSince = -1f; g.Committed = g.Promised = g.WaitFire = false; g.Side = 0; g.OrderAt = g.SideAt = -999f; g.State = ""; }
         return moved;
     }
 }
