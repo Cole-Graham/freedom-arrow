@@ -23,7 +23,7 @@ namespace FreedomArrow;
 // - Every PC in it calls the hub's DeepSeekSync once a second (hub/DeepSeek.cs). FIND MATCH: the hub looks for another searching party that fits; the smaller one gets the invite of the
 //   other lobby, leaves its own and joins. No open slot left: the hub gives a start time (45 s to pick decks with strangers, 5 s without), everyone gets ready and the host launches.
 //   A player alone with both other slots locked needs no hub.
-// - Our panel stands where the game's READY UP panel is (as in ranked lobbies). Map button and settings do nothing.
+// - Our panel stands where the game's READY UP panel is in our lobbies: the left column under the flag rows (LobbyFrame.cs). Map button and settings do nothing.
 // No Harmony patch of its own. Logs: FREEDOM_ARROW_DEEPSEEK, state changes and the first errors.
 static class DeepSeekLobby
 {
@@ -86,6 +86,7 @@ static class DeepSeekLobby
     static void Left(float now)
     {
         Say($"left lobby {here}");here=0;search=play=false;startAt=-1f;goodbyeUntil=now+10f;   // a host who was moved closes his lobby: his guests still ask where to go
+        if(FaUi.Alive(settings)&&settings._lobbyName!=null)settings._lobbyName.enableAutoSizing=false;settings=null;
         RankedMenu.ShowManual();foreach(var g in hiddenUi)if(FaUi.Alive(g))g.SetActive(true);hiddenUi.Clear();
     }
 
@@ -124,19 +125,19 @@ static class DeepSeekLobby
     }
 
     // ---------- moving to the lobby the matchmaker found ----------
-    static bool moving,wasHost;static float moveAt,nextMove;static long moveFrom;static object moveInvite;static string moveHost="";static int joins;
+    static bool moving,wasHost;static float moveAt,nextMove;static long moveFrom;static object moveInvite;static string moveHost="";static bool joined;
     static void BeginMove(JsonElement mv,string host,NetworkLobbyService l,long id,float now)
     {
         if(!Ready())return;
         var inv=Activator.CreateInstance(tInvite,true);
         foreach(var f in tInvite.GetFields(BindingFlags.Instance|BindingFlags.Public|BindingFlags.NonPublic))
             if(mv.TryGetProperty(f.Name,out var v))f.SetValue(inv,f.FieldType==typeof(string)?v.GetString():v.GetInt32());
-        moveInvite=inv;moveHost=host;moveFrom=id;moveAt=now;nextMove=0f;joins=0;wasHost=l!=null&&id!=0&&l.IsHost;moving=true;search=play=false;startAt=-1f;goodbyeUntil=-1f;
+        moveInvite=inv;moveHost=host;moveFrom=id;moveAt=now;nextMove=0f;joined=false;wasHost=l!=null&&id!=0&&l.IsHost;moving=true;search=play=false;startAt=-1f;goodbyeUntil=-1f;
         Say($"match found: moving from lobby {id} to {host}'s lobby{(wasHost?" (host: the guests go first)":"")}");
     }
     static void MoveStep(NetworkLobbyService l,long id,float now)
     {
-        if(now-moveAt>60f){moving=false;note=FaUi.T("Could not join the team that was found. Try again.","无法加入找到的队伍，请重试。");noteUntil=now+12f;Say("the move failed: not in the new lobby after 60 s");if(here!=0&&id!=here)Left(now);goodbyeUntil=-1f;return;}
+        if(now-moveAt>45f){moving=false;try{l?.ExitLobby();}catch(Exception e){Err("end the failed join",e);}note=FaUi.T("Could not join the team that was found. Try again.","无法加入找到的队伍，请重试。");noteUntil=now+12f;Say("the move failed: not in the new lobby after 45 s");if(here!=0&&id!=here)Left(now);goodbyeUntil=-1f;return;}
         if(id!=0&&id==moveFrom)
         {   // the guests ask once a second, so the host closes his lobby a little later
             if(now-moveAt>=(wasHost?2.5f:0f)&&now>=nextMove){nextMove=now+4f;Say($"leaving lobby {id}");l.ExitLobby();}
@@ -144,7 +145,7 @@ static class DeepSeekLobby
         }
         if(id!=0){moving=false;here=0;Say($"joined lobby {id} of {moveHost}");Enter(id,"found by the matchmaker");return;}
         if(here!=0){Left(now);goodbyeUntil=-1f;nextMove=now+1.5f;return;}   // the game closes the old lobby screen first
-        if(now>=nextMove&&joins<3){joins++;nextMove=now+18f;Say($"joining {moveHost}'s lobby (try {joins})");mJoin.Invoke(null,new[]{moveInvite});}
+        if(now>=nextMove&&!joined){joined=true;Say($"joining {moveHost}'s lobby");mJoin.Invoke(null,new[]{moveInvite});}   // once: a second try while the first still connects opens the game's "already in a lobby" warning
     }
 
     // ---------- the slots ----------
@@ -180,7 +181,7 @@ static class DeepSeekLobby
             return;
         }
         bool Try(string what,int most){tries.TryGetValue(what,out int n);if(n>=most)return false;tries[what]=n+1;if(n==most-1)Say($"{what}: gave up after {most} tries");return true;}
-        void Set(TeamSide s,int i,LobbySlotStatus to){if(Try($"{s} {i} -> {to}",40))l.ChangeSlotStatus(s,(byte)i,to,0,0);}
+        void Set(TeamSide s,int i,LobbySlotStatus to){if(!Try($"{s} {i} -> {to}",40))return;if(tries[$"{s} {i} -> {to}"]<=3)Say($"slot {s} {i} -> {to}");l.ChangeSlotStatus(s,(byte)i,to,0,0);}
         int size=0;
         for(int i=0;i<ours.Length;i++)
         {
@@ -193,7 +194,8 @@ static class DeepSeekLobby
         {
             var s=theirs[i];if(s==null||s.Status==LobbySlotStatus.Inaccessible)continue;
             if(i<size){if(s.Status is LobbySlotStatus.Free or LobbySlotStatus.Locked&&Try($"bot {i}",40))VsAiLobby.AddBot(Other(mine),(byte)i);}
-            else if(s.Status is LobbySlotStatus.Free or LobbySlotStatus.OccupiedByBot)Set(Other(mine),i,LobbySlotStatus.Locked);
+            else if(s.Status==LobbySlotStatus.Free)Set(Other(mine),i,LobbySlotStatus.Locked);
+            else if(s.Status==LobbySlotStatus.OccupiedByBot)Set(Other(mine),i,tries.TryGetValue($"{Other(mine)} {i} -> Locked",out int n)&&n%4>=2?LobbySlotStatus.Free:LobbySlotStatus.Locked);   // a slot that keeps its bot is freed first
         }
     }
 
@@ -205,17 +207,22 @@ static class DeepSeekLobby
     static LobbySettings settings;static float nextLabels;
     static void Labels(NetworkLobbyService l)
     {
-        float now=Time.unscaledTime;if(now<nextLabels)return;nextLabels=now+0.5f;
+        float now=Time.unscaledTime;if(now<nextLabels)return;nextLabels=now+0.25f;
         if(!FaUi.Alive(settings))settings=UnityEngine.Object.FindObjectOfType<LobbySettings>();
         void Hide(GameObject g){if(g!=null&&g.activeSelf){g.SetActive(false);hiddenUi.Add(g);}}
         void Put(TextMeshProUGUI t,string s){if(t!=null&&t.text!=s)t.text=s;}
         if(FaUi.Alive(settings))
         {
-            Put(settings._lobbyName,Title(l));Put(settings._selectedMapScenario,MapLabel(l.State?.ScenarioMeta?.Name));
+            var name=settings._lobbyName;if(name!=null&&!name.enableAutoSizing){name.fontSizeMax=name.fontSize;name.fontSizeMin=9f;name.enableAutoSizing=true;}
+            Put(name,Title(l));Put(settings._selectedMapScenario,MapLabel(l.State?.ScenarioMeta?.Name));
             Put(settings._scenarioDescription,FaUi.T("DeepSeek leads the enemy team. It has 1.5 x starting points and income.","DeepSeek 指挥敌方队伍，拥有 1.5 倍初始点数和收入。"));
             Hide(settings._publicOptionsButton?.gameObject);
         }
-        foreach(var v in UnityEngine.Object.FindObjectsOfType<LobbySlotView>())if(v!=null&&v.Index>=Slots3)Hide(v.gameObject);   // three a side
+        foreach(var v in UnityEngine.Object.FindObjectsOfType<LobbySlotView>()){
+            if(v==null)continue;if(v.Index>=Slots3){Hide(v.gameObject);continue;}   // three a side
+            if(v.EmptySlot is not {} es)continue;
+            foreach(var b in v.TeamSide==side?new[]{es._botButton}:new[]{es._botButton,es._lockButton,es._unlockButton})if(b!=null&&b.gameObject.activeSelf)b.gameObject.SetActive(false);   // no bots in the players' team, no locks on the other side
+        }
     }
     // the lobby's settings do nothing here (RankedLobby.SettingsLocked, LobbyMapChange); locking a slot stays
     public static bool Refuses(string what){if(!Here||what.EndsWith("OnLockSlotButtonClick"))return false;Say(what+" refused: a DeepSeek lobby has no settings");return true;}
@@ -243,7 +250,7 @@ static class DeepSeekLobby
 
     // ---------- our panel, in the place of the game's READY UP panel ----------
     static Canvas canvas;static string built="";static bool panelOff;static TextMeshProUGUI clock;static string note="";static float noteUntil;
-    const float PW=560,PH=150;static readonly Color Blue=new(0.3f,0.42f,1f),Bg=new(0.055f,0.063f,0.075f,1f);
+    const float PW=360,PH=186;static readonly Color Blue=new(0.3f,0.42f,1f),Bg=new(0.055f,0.063f,0.075f,1f);
     static string Clock(float s){int n=Mathf.Max(0,Mathf.CeilToInt(s));return $"{n/60}:{n%60:00}";}
     static void Panel(float now)
     {
@@ -268,12 +275,13 @@ static class DeepSeekLobby
         var prev=FaUi.Cur;FaUi.Cur=canvas.transform;
         try
         {
-            var root=FaUi.Node("Panel",0,0,PW,PH);root.anchorMin=root.anchorMax=new Vector2(0.5f,1f);root.pivot=new Vector2(0.5f,1f);root.anchoredPosition=new Vector2(0,-10);FaUi.Cur=root;
+            var root=FaUi.Node("Panel",0,0,PW,PH);bool inLobby=here!=0&&state!="move";   // on the way to another lobby: the middle of the top edge
+            var at=inLobby?new Vector2(0f,1f):new Vector2(0.5f,1f);root.anchorMin=root.anchorMax=root.pivot=at;root.anchoredPosition=inLobby?new Vector2(20f,-602f):new Vector2(0f,-10f);FaUi.Cur=root;
             FaUi.Img(0,0,PW,PH,Bg,true);FaUi.Frm(0,0,PW,PH,new Color(0.24f,0.25f,0.27f),1.5f);FaUi.Img(0,0,5,PH,Blue);
             const float L=20;float w=PW-2*L;
             string title=state=="move"?FaUi.T($"JOINING {moveHost.ToUpperInvariant()}'S TEAM",$"正在加入 {moveHost} 的队伍"):l==null?"DEEPSEEK":Title(l);
-            FaUi.Txt(L,8,w-110,28,title,19,FaUi.Main,true);
-            if(here!=0&&state!="move")FaUi.Txt(PW-L-110,8,110,28,FaUi.T($"{players} of {players+free}",$"{players} / {players+free}"),17,FaUi.Dim,true,TextAlignmentOptions.MidlineRight);
+            var head=FaUi.Txt(L,8,w,26,title,19,FaUi.Main,true);head.fontSizeMax=19;head.fontSizeMin=10;head.enableAutoSizing=true;
+            if(inLobby)FaUi.Txt(L,34,w,22,FaUi.T($"{players} of {players+free} players",$"{players} / {players+free} 名玩家"),15,FaUi.Green,true);
             string tip=state switch
             {
                 "move"=>FaUi.T("A team was found. You leave this lobby and join theirs.","已找到队伍，你将离开此大厅并加入他们。"),
@@ -286,13 +294,13 @@ static class DeepSeekLobby
                 "start"=>FaUi.T("Pick your deck. The match starts by itself.","选择你的卡组，比赛将自动开始。"),
                 _=>FaUi.T("The match is starting.","比赛即将开始。"),
             };
-            FaUi.Txt(L,36,w,38,tip,14.5f,FaUi.Dim,false,TextAlignmentOptions.MidlineLeft,true);
+            FaUi.Txt(L,58,w,56,tip,14.5f,FaUi.Dim,false,TextAlignmentOptions.TopLeft,true);
             void Big(string text,Color c,Action a)
             {
-                var b=FaUi.Img(L,84,w,50,a==null?new Color(0.18f,0.19f,0.21f):c,a!=null);
-                bool timed=state is "search" or "start";var t=FaUi.Txt(L,84,w,50,text,22,Color.white,true,timed?TextAlignmentOptions.MidlineLeft:TextAlignmentOptions.Center);if(timed)t.rectTransform.anchoredPosition=new Vector2(L+16,-84);
-                if(timed)clock=FaUi.Txt(L+w-116,84,100,50,"",24,Color.white,true,TextAlignmentOptions.MidlineRight);
-                if(a!=null)FaUi.Click(L,84,w,50,a,b,"deepseek "+state);
+                var b=FaUi.Img(L,122,w,50,a==null?new Color(0.18f,0.19f,0.21f):c,a!=null);
+                bool timed=state is "search" or "start";var t=FaUi.Txt(L,122,w,50,text,20,Color.white,true,timed?TextAlignmentOptions.MidlineLeft:TextAlignmentOptions.Center);if(timed)t.rectTransform.anchoredPosition=new Vector2(L+16,-122);
+                if(timed)clock=FaUi.Txt(L+w-96,122,80,50,"",24,Color.white,true,TextAlignmentOptions.MidlineRight);
+                if(a!=null)FaUi.Click(L,122,w,50,a,b,"deepseek "+state);
             }
             switch(state)
             {
