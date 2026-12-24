@@ -18,12 +18,12 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     sealed class RunIn { public Vector3 At, Was, From; public float Start, First, Told, Beside = -1f; public int Tries = 1; }
-    static readonly Dictionary<int, RunIn> runIn = new(); static readonly Dictionary<int, float> hpWas = new(); static readonly Dictionary<long, float> shutDoor = new(); static int underLogs;
+    static readonly Dictionary<int, RunIn> runIn = new(); static readonly Dictionary<int, float> hpWas = new(), lastFire = new(); static readonly Dictionary<long, float> shutDoor = new(); static int underLogs;
     // true = this rule has the squad, no other one may move it
     static bool UnderFire(EcsEventBus bus, Bot b, int u, float now)
     {
         if (coverBroken || !b.Units.ContainsKey(u) || Aboard(u)) { runIn.Remove(u); return false; }
-        float hp = b.Hp.GetValueOrDefault(u, 1f); bool hurt = hpWas.TryGetValue(u, out float before) && hp < before - 0.01f; hpWas[u] = hp; bool fired = hurt || aimedAt.ContainsKey(u) || StressOf(u) > 0, runs = runIn.TryGetValue(u, out var r);
+        float hp = b.Hp.GetValueOrDefault(u, 1f); bool hurt = hpWas.TryGetValue(u, out float before) && hp < before - 0.01f; hpWas[u] = hp; bool fired = hurt || aimedAt.ContainsKey(u) || StressOf(u) > 0, runs = runIn.TryGetValue(u, out var r); if (fired) lastFire[u] = now;
         if (garrisoned.Contains(u))
         {
             if (runs) { runIn.Remove(u); S(b, "under_fire_inside"); S(b, now - r.First <= 15f ? "under_fire_inside_15s" : "under_fire_inside_late"); if (underLogs++ < 120) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} is in a building {now - r.First:0} s after it took fire{(r.Tries > 1 ? $", building {r.Tries}" : "")}"); }

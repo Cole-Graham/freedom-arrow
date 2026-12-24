@@ -6,7 +6,7 @@
 //     Takes fire outside a building: only into the nearest one (CommanderUnderFire.cs), no other order until it is inside.
 //  1. "leaving their cover": from a building or trees, with an enemy known within 700, only into a building or trees behind at most 45 of open ground; while no enemy is in its range up to 160 to a building and 60 to trees.
 //  2. "they NEVER fight while in the open": outside, with an enemy within its own range (300-600) or somebody aiming at it, only to a building or trees; else it is sent to the nearest one at once.
-// Not held back: a squad that falls back or goes to be healed, one that gets into a vehicle beside it, and squads aboard. Rules(): once a second, what is broken all the same, with the order it came from.
+// Not held back: a squad that falls back or goes to be healed (from a building only when nobody shoots at it), one that gets into a vehicle beside it, and squads aboard. Rules(): once a second, what is broken all the same, with the order it came from.
 using Card = FreedomArrow.AiCard;
 using Il2CppBrokenArrow.Client.Ecs.AI.Systems;
 using Il2CppBrokenArrow.Client.Ecs.AI;
@@ -72,7 +72,8 @@ internal static partial class Commander
     static readonly Dictionary<int, (float since, float hit)> contactOf = new();
     static bool Contact(Bot b, int u, Vector3 p, float now)
     {
-        var (soft, at) = Reaches(u); bool near = false;
+        var (soft, at) = Reaches(u); if (now - lastFire.GetValueOrDefault(u, -99f) < 30f) return true;   // match g70: squad 108 was sent over 120 of open ground 5 s after a tank had shot at it, because the tank stood outside the squad's own range
+        bool near = false;
         foreach (var e in Known2(b)) if (now - e.T < 20f && e.Type is not (8 or 16)) { float d = Flat(e.At, p); if (d < (e.Type == 2 ? soft : at)) near = true; }
         bool hit = aimedAt.ContainsKey(u) || StressOf(u) > 0; bool known = contactOf.TryGetValue(u, out var c); if (!near && !hit) { if (known && now - c.hit < 10f) return true; contactOf.Remove(u); return false; }
         contactOf[u] = c = (known ? c.since : now, hit ? now : known ? c.hit : -99f); return now - c.hit < 30f || now - c.since < 90f;
@@ -89,6 +90,8 @@ internal static partial class Commander
             {
                 int u = l[i]; Bot b = null; foreach (var o in bots) if (o.Group.Plus && o.Infantry.Contains(u)) { b = o; break; } if (b == null || Aboard(u)) continue;
                 if (runIn.ContainsKey(u) && by != nameof(GoIn)) { S(b, "under_fire_other_order"); if (l.Count == 1) return true; continue; }
+                // hurt and shot at: it stays in its building until nobody has shot at it for 10 s, then it goes to be healed. Match g70: squad 115 left its building for the depot while a BMP-3 shot at it
+                if (garrisoned.Contains(u) && by is not (nameof(Flee) or nameof(GoIn)) && Healing(b, u)) { if (now - lastFire.GetValueOrDefault(u, -99f) < 10f) { S(b, "heals_later"); if (l.Count == 1) return true; continue; } }
                 if (Healing(b, u) || by is nameof(Flee) or nameof(GoIn) || coverBroken) { bound.Remove(u); lastOrder[u] = (by, now, to); continue; } var p = PosOf(u); if (p == Vector3.zero) continue;
                 if (!board && by != nameof(EnterNow) && Bound(u, p, now)) { S(b, "keeps_to_its_cover"); if (l.Count == 1) return true; continue; }   // one cover at a time (CommanderHouses.cs)
                 lastOrder[u] = (by, now, to); if (Flat(p, to) < 30f && !enter) continue;

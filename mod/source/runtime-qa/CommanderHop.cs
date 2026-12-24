@@ -123,7 +123,7 @@ internal static partial class Commander
         if (!b.Group.Plus || coverBroken) return; int sent = 0; HashSet<long> taken = null;
         foreach (var u in b.Infantry.ToList())
         {
-            if (!b.Units.ContainsKey(u) || Aboard(u) || garrisoned.Contains(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || (onWay.TryGetValue(u, out var way) && way.ride && now < way.until)) { stillAt.Remove(u); continue; }
+            if (!b.Units.ContainsKey(u) || Aboard(u) || garrisoned.Contains(u) || runIn.ContainsKey(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || (onWay.TryGetValue(u, out var way) && way.ride && now < way.until)) { stillAt.Remove(u); continue; }
             var p = PosOf(u); if (p == Vector3.zero) continue; if (!stillAt.TryGetValue(u, out var s)) s = (p, now, -99f, default); if (Flat(p, s.at) > 4f) s = (p, now, s.sent, s.to); stillAt[u] = s; bool hot = HopEnemy(b, p, now) < 500f;
             // in the trees it stays, unless a building it can enter is within 220 (120 with an enemy near); on its way from cover to cover it first gets 12 s. A watch post gets 8 s to settle
             bool trees = Trees(p); if (now - s.since < (b.Watch.ContainsKey(u) ? 8f : hot ? 1f : 3f) || now - s.sent < (hot ? 8f : 15f) || sent >= 3 || Bound(u, p, now) || trees && now - s.since < 12f && hops.TryGetValue(u, out var route) && !route.Last) continue;
