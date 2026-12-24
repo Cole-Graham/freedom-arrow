@@ -39,7 +39,7 @@ internal static partial class Commander
         if (hops.TryGetValue(u, out var on) && !on.Last && (on.ArrivedAt >= 0f ? Flat(p, end) > 90f : Flat(on.At, end) < Flat(p, end) - 20f)) { on.Zone = zone; on.End = end; on.EndIn = endIn; b.Cover[u] = (zone, end); S(b, "hop_route_kept"); return true; }
         var h = new Hop { Zone = zone, End = end, EndIn = endIn, OrderedAt = now }; hops[u] = h; b.Cover[u] = (zone, end); S(b, "hop_route");
         if (Fights(b, u, p, zone, now)) { h.At = p; h.In = garrisoned.Contains(u); h.ArrivedAt = now; S(b, "stays_and_fights"); return true; }   // it is in a building with an enemy in range: the new order waits
-        if (zone != WatchHop && Settled(b, u, p, end, 150f, now)) { h.At = p; h.In = true; h.ArrivedAt = now; h.Last = Flat(p, end) < 150f; S(b, h.Last ? "settled_here" : "settled_first"); return true; }
+        if (zone != WatchHop && !Pushes(u, now) && Settled(b, u, p, end, 150f, now)) { h.At = p; h.In = true; h.ArrivedAt = now; h.Last = Flat(p, end) < 150f; S(b, h.Last ? "settled_here" : "settled_first"); return true; }
         Leg(bus, b, u, h, p, HopEnemy(b, p, now), now); return true;
     }
     // Osama 23 Dec 2026, 22:13: "infantry still don't use buildings or at least move building to building". Matches g42 and g44: every squad hopped, but none settled. 41-49 % of the time in a building, 42 % walking in the open;
@@ -58,7 +58,7 @@ internal static partial class Commander
     static readonly Dictionary<int, float> fightsSince = new(), shotAt = new();
     static bool Fights(Bot b, int u, Vector3 p, int zone, float now)
     {
-        if (aimedAt.ContainsKey(u) || StressOf(u) > 0) shotAt[u] = now; if (!garrisoned.Contains(u) && !Trees(p) || notes.GetValueOrDefault(u) == "FallBack") { fightsSince.Remove(u); return false; }   // trees are cover too
+        if (aimedAt.ContainsKey(u) || StressOf(u) > 0) shotAt[u] = now; if (garrisoned.Contains(u) && notes.GetValueOrDefault(u) != "FallBack") return Contact(b, u, p, now); if (!garrisoned.Contains(u) && !Trees(p) || notes.GetValueOrDefault(u) == "FallBack") { fightsSince.Remove(u); return false; }   // trees are cover too
         int id = unitIdOf.GetValueOrDefault(u); float reach = Mathf.Clamp(0.95f * Math.Max(AiFacts.SoftRange(id), AiFacts.AtRange(id)), 300f, 600f); bool near = false; foreach (var e in Known2(b)) if (now - e.T < 15f && Flat(e.At, p) < reach) { near = true; break; }
         if (!near) { fightsSince.Remove(u); return shotAt.TryGetValue(u, out float hit) && now - hit < 10f; }
         if (!fightsSince.TryGetValue(u, out float since)) fightsSince[u] = since = now; bool attack = zone == -800 || zone > 0 && b.Army.G[b.Army.Of(u)].Zone == zone;
@@ -106,7 +106,7 @@ internal static partial class Commander
                 if (Fights(b, u, p, h.Zone, now)) { S(b, "fights_from_building"); continue; }
                 float enemy = HopEnemy(b, p, now), waited = now - h.ArrivedAt; bool aimed = aimedAt.ContainsKey(u);
                 if (!h.Bare && (waited < (inside ? enemy < HopNear || h.Zone <= -700 ? 12f : 3f : enemy < HopNear ? 4f : 1f) || (aimed || StressOf(u) > 0) && waited < 20f)) continue;   // no stop in the open
-                if (inside && waited < 45f && OthersOut(b, u, p, now)) { S(b, "covers_the_others"); continue; }
+                if (inside && !Pushes(u, now) && waited < 45f && OthersOut(b, u, p, now)) { S(b, "covers_the_others"); continue; }
                 if (legs++ >= 3) continue; Leg(bus, b, u, h, p, enemy, now);
             }
         }

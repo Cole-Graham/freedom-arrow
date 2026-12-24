@@ -92,6 +92,20 @@ for r in rows:
         foot_time += 1; idle += r['t'] - where[x[0]][1] >= 60 and x[7] != 'Watch' and all(math.dist(f, x[4:6]) > 300 for f in foes)
 say('squads idle in the back', 100 * idle / foot_time if foot_time else None, lambda v: v <= 15, '15 % of the time or less', ' %')
 
+# "I never want to see so many infantry in the back line again": squads on foot that have stood for 30 s with the nearest enemy 700 (1,400 m on the card) or more away, share of all time on foot after 3 min; and the longest stand
+since, back, alltime, stand = {}, 0, 0, {}
+for r in rows:
+    if r['side'] != side or r['t'] < 180: continue
+    foes = [x[4:6] for q in (-1, 0, 1) for f in rows_at.get(r['t'] // 6 + q, []) for x in f['units'] if x[3] not in ('Air', 'Heli')]
+    for x in r['units']:
+        if not foot(x) or x[3] not in ('Inf', 'AT') or x[8] == -1: since.pop(x[0], None); continue
+        if x[0] not in since or math.dist(since[x[0]][0], x[4:6]) > 40: since[x[0]] = (x[4:6], r['t'])
+        alltime += 1; near_ = min((math.dist(f, x[4:6]) for f in foes), default=9999); t_ = r['t'] - since[x[0]][1]
+        if near_ > 700 and t_ >= 30: back += 1
+        if near_ > 450 and x[6] != 'repair': stand[x[0]] = max(stand.get(x[0], 0), t_)
+say('squads standing 1,400 m or more from the enemy', 100 * back / alltime if alltime else None, lambda v: v <= 5, '5 % of the time or less', ' %')
+if stand: say('squads that stood over a minute out of contact', 100 * sum(v > 60 for v in stand.values()) / len(stand), lambda v: v <= 15, f'15 % or less, the longest {max(stand.values())} s', ' %')
+
 # rides behind the building of a team that was given one
 pairs = {(int(s), int(c)) for s, c in re.findall(r'squad (\d+) takes a \d+ m building .*?supply vehicle (\d+)', log)} | {(int(s), int(c)) for c, s in re.findall(r'ride (\d+) goes behind the building of squad (\d+)', log)}
 for r in rows:
