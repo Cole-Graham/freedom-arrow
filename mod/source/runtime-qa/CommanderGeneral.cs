@@ -43,7 +43,7 @@ internal static partial class Commander
             var a = await http.PostAsync($"{root}/{level}/{match}", new StringContent(state)).ConfigureAwait(false); string t = await a.Content.ReadAsStringAsync().ConfigureAwait(false);
             return a.IsSuccessStatusCode ? t : throw new Exception(t);
         };
-        llm = new AiGeneral(askAi, s => MelonLoader.MelonLogger.Msg("FA_GENERAL " + s)) { Income = gptSide != "" ? VsAiLobby.GptIncome : 1f, Start = gptSide != "" ? VsAiLobby.GptStart : 1f, Free = offlineTest && (flag ?? "").Contains(", free") };
+        llm = new AiGeneral(askAi, s => MelonLoader.MelonLogger.Msg("FA_GENERAL " + s)) { Income = gptSide != "" ? VsAiLobby.GptIncome : 1f, Start = gptSide != "" ? VsAiLobby.GptStart : 1f, Free = !(offlineTest && (flag ?? "").Contains(", locks")) };   // the general decides, in every match; the locks only when an offline test asks for them (Osama's dev build of 24 Dec 2026; played in 25 test matches since g78, the locks once)
         MelonLoader.MelonLogger.Msg($"FA_GENERAL on for {llmSide} ({(gptSide != "" ? "vs AI ChatGPT map" : "offline test")}), up to four groups per bot, {(llm.Free ? "the general decides" : "with the locks")}, match {llmMatch}");
     }
     // Ready check (Osama 22 Dec 2026: "just add a ready check to skip deployment phase"): in a watched test match (flag file with "ready") the deployment

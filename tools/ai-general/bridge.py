@@ -335,7 +335,7 @@ class Gpt(Decks):
     def close(self): pass
 
 class Gate:
-    """what a stranger's game may ask (--public): a real battle state, one question every 8 s for a match, two hours at most. Not a budget (Osama: "No limits"): it keeps others from using the key for
+    """what a stranger's game may ask (--public): a real battle state, 14 questions a minute for a match, two hours at most. Not a budget (Osama: "No limits"): it keeps others from using the key for
     something else. The file STOP beside the log switches it off."""
     TOP = {'t', 'phase', 'events', 'plan', 'report', 'zones', 'groups', 'our_points', 'our_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate', 'known_enemy_away_from_zones'}
     ZONE = {'zone', 'points', 'owner', 'place', 'enemy_inside', 'known_enemy', 'goal', 'km'}; GROUP = {'group', 'points', 'in_wave', 'left_behind', 'quiet_seconds', 'going_for', 'state', 'order', 'money', 'army', 'deck'}
@@ -354,15 +354,16 @@ class Gate:
               and all(isinstance(z, dict) and set(z) <= self.ZONE and word(z['zone'], 24) and z['owner'] in ('ours', 'nobody', 'enemy') and z['place'] in ('our side', 'enemy side', 'middle') for z in s['zones'])
               and all(isinstance(g, dict) and set(g) <= self.GROUP and isinstance(g['group'], int) and word(g.get('state') or '', 160) and word(g.get('army') or '', 400) and word(g.get('deck') or '', 3000) and word(g.get('going_for') or '', 24) for g in s['groups']))
         if not ok or not self.numbers(s): raise PermissionError('not a battle state')
-        now = time.time(); self.seen = {k: v for k, v in self.seen.items() if now - v[1] < 7200}; first, last = self.seen.get(match, (now, 0))
-        if now - last < 8: raise PermissionError('too soon')
+        now = time.time(); self.seen = {k: v for k, v in self.seen.items() if now - v[1][-1] < 7200}; first, asked = self.seen.get(match, (now, [])); asked = [t for t in asked if now - t < 60]
+        # the general decides: he is asked at once when something happens, 3 s after the last question at times, 8 a minute at most in 25 test matches
+        if asked and now - asked[-1] < (1.5 if s.get('free') else 8) or len(asked) >= 14: raise PermissionError('too soon')
         if now - first > 7200: raise PermissionError('match too long')
-        self.seen[match] = (first, now); return s
-    TOP2 = {'v', 'free', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'free_to_move', 'enemies_elsewhere', 'even_share', 'our_points', 'our_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
+        self.seen[match] = (first, asked + [now]); return s
+    TOP2 = {'v', 'free', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'free_to_move', 'decide', 'enemies_elsewhere', 'even_share', 'our_points', 'our_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
     ZONE2 = {'zone', 'points', 'owner', 'place', 'pos', 'forest', 'buildings', 'looked_seconds_ago', 'contested', 'our_points_going', 'enemy_inside', 'known_enemy', 'enemy_units'}; BOT2 = {'bot', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy', 'your_fund', 'staff_wants'}
     GROUP2 = {'group', 'units', 'points', 'in_wave', 'pos', 'enemy_near', 'friends_near', 'left_behind', 'quiet_seconds', 'going_for', 'side', 'state', 'order', 'seconds_on_zone', 'committed', 'arrives_in', 'refused'}
     KINDS = ('Armor', 'Ifv', 'Inf', 'AT', 'Recon'); ROLES = ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault'); STANCES = ('push', 'attack', 'hold', 'gather', 'retreat')
-    TEXT = {'free_to_move', 'phase', 'plan', 'report', 'zone', 'owner', 'place', 'group', 'going_for', 'side', 'state', 'order', 'saving_for', 'deck', 'army', 'events', 'left_behind', 'requests', 'still_to_buy', 'refused', 'staff_wants'}
+    TEXT = {'free_to_move', 'phase', 'plan', 'report', 'zone', 'owner', 'place', 'group', 'going_for', 'side', 'state', 'order', 'saving_for', 'deck', 'army', 'events', 'left_behind', 'requests', 'still_to_buy', 'refused', 'staff_wants', 'what'}; TASKS = ('take', 'hold', 'fall_back', 'join')
     @classmethod
     def numbers(cls, v, key=''):
         """text only where the format has text: no long text in a number field"""
@@ -378,6 +379,7 @@ class Gate:
             and rows(s['zones'], 20, cls.ZONE2) and s['zones'] and all(word(z['zone'], 24) and z['owner'] in ('ours', 'nobody', 'enemy') and z['place'] in ('our side', 'enemy side', 'middle') and pos(z['pos']) and count(z.get('enemy_units')) for z in s['zones'])
             and rows(s['groups'], 20, cls.GROUP2) and s['groups'] and all(isinstance(g['group'], str) and re.fullmatch(r'\d{1,9}[A-D]', g['group']) and count(g['units']) and pos(g['pos']) and word(g.get('state') or '', 160) and word(g.get('going_for') or '', 24) and word(g.get('order') or '', 20) and word(g.get('side') or '', 8) and word(g.get('refused') or '', 140) and all(word(x, 24) for x in g.get('left_behind') or []) for g in s['groups'])
             and rows(s['bots'], 5, cls.BOT2) and s['bots'] and all(isinstance(b['bot'], int) and word(b.get('saving_for') or '', 80) and word(b.get('staff_wants') or '', 200) and count(b.get('support')) and word(b.get('deck') or '', 6000) and len(b.get('still_to_buy') or []) <= 20 and all(word(x, 160) for x in b.get('still_to_buy') or []) and len(b.get('requests') or []) <= 40 and all(word(x, 160) for x in b.get('requests') or []) for b in s['bots'])
+            and s.get('free') in (None, True) and rows(s.get('decide') or [], 20, {'group', 'what'}) and all(word(x['group'], 12) and word(x['what'], 400) for x in s.get('decide') or [])
             and all(word(g, 12) for g in s.get('free_to_move') or []) and len(s.get('free_to_move') or []) <= 20 and rows(s.get('fires') or [], 3, {'zone', 'state'}) and all(word(x['zone'], 24) and word(x['state'], 60) for x in s.get('fires') or []) and rows(s['enemies_elsewhere'], 6, {'pos', 'points', 'units'}) and all(pos(x['pos']) and count(x.get('units')) for x in s['enemies_elsewhere']))
     @classmethod
     def clean2(cls, s, a):
@@ -391,6 +393,16 @@ class Gate:
             if g.get('side') in ('front', 'left', 'right'): o['side'] = g['side']
             if isinstance(g.get('units'), dict): o['units'] = {k: int(v) for k, v in g['units'].items() if k in cls.KINDS and num(v)}
             out['groups'].append(o)
+        # the general decides (state "free"): one job for each group that asks, and one override with its reason
+        def job(g, tasks):
+            m = re.fullmatch(r'(\d{1,9})([A-Da-d])', str(g.get('group', '')))
+            if not m or int(m[1]) not in bs or g.get('zone') not in zs or g.get('task') not in tasks: return None
+            o = {'group': m[0].upper(), 'zone': g['zone'], 'task': g['task']}
+            if g.get('side') in ('front', 'left', 'right'): o['side'] = g['side']
+            if isinstance(g.get('units'), dict): o['units'] = {k: int(v) for k, v in g['units'].items() if k in cls.KINDS and num(v)}
+            return o
+        if s.get('free'):
+            out['jobs'] = [o for o in (job(g, cls.TASKS) for g in rows('jobs')[:20]) if o]; ov = a.get('override'); ov = ov if isinstance(ov, dict) else {}; o = job(ov, cls.TASKS); out['override'] = {**o, 'because': str(ov.get('because') or '')[:200]} if o else None
         for b in rows('buy')[:60 if s['phase'] == 'deployment' else 15]:
             if b.get('bot') in bs and isinstance(b.get('unit'), str): out['buy'].append({'bot': b['bot'], 'unit': b['unit'][:60], 'ride': str(b.get('ride') or '')[:60], 'count': int(b['count']) if num(b.get('count')) else 1, 'group': str(b.get('group', 'A'))[-1:].upper() or 'A'})
         return out
