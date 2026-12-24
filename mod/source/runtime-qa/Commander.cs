@@ -113,7 +113,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); stillAt.Clear(); noEntry.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); stillAt.Clear(); noEntry.Clear(); fightsSince.Clear(); shotAt.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -1440,6 +1440,7 @@ internal static partial class Commander
         var want = armour + away.normalized * Math.Min(stand, away.magnitude);
         bool tall = b.Units.TryGetValue(u, out var role) && role is Role.AT;
         var spot = FindCover(want, 200f, new HashSet<long>(), out var c, out string kind, true, tall: tall) ? c : want;
+        if (b.Group.Plus && garrisoned.Contains(u) && Flat(p, armour) < range && Flat(p, armour) > 120f) { S(b, "stays_and_fights"); return; }   // it can fire from the building it is in
         if (b.Group.Plus) { if (hops.TryGetValue(u, out var on) && on.Zone == -1 && Flat(on.End, spot) < 80f) return; if (HopTo(bus, b, u, -1, p, spot, kind.Contains("building"), Time.unscaledTime)) { S(b, "at_squad_cover"); return; } }
         bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false,
             UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "", AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
@@ -1531,11 +1532,11 @@ internal static partial class Commander
             if (p == Vector3.zero || (!fired && !armour.Any(g => Vector3.Distance(g, p) < 900f))) continue;
             b.SmokeAt[u] = now;   // (re-used as the "moved to cover under fire" timer)
             if (!FindCover(p, b.Group.Plus ? 200f : fired ? 120f : 150f, new HashSet<long>(), out var spot, out string kind, !b.Group.Plus) || Vector3.Distance(p, spot) < 15f) continue;
-            bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, Queue = false,
+            bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = b.Group.Plus && kind.Contains("building") ? RulesOfEngagementEnum.Retaliate : RulesOfEngagementEnum.Aggressive, Queue = false,
                 UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
                 AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
             try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }
-            if (hops.TryGetValue(u, out var hp)) { hp.At = spot; hp.In = kind.Contains("building"); hp.Last = hp.Bare = false; hp.OrderedAt = now; hp.ArrivedAt = -1f; continue; }   // LLM's team: its next leg starts there
+            if (b.Group.Plus) shotAt[u] = now; if (hops.TryGetValue(u, out var hp)) { hp.At = spot; hp.BesideAt = -1f; hp.Again = false; hp.In = kind.Contains("building"); hp.Last = hp.Bare = false; hp.OrderedAt = now; hp.ArrivedAt = -1f; continue; }   // LLM's team: its next leg starts there
             b.Cover[u] = (-1, spot);   // the dash replaces the route; the next order pass (within 90 s) routes the squad on to its zone again
             if (abilityLogs++ < 16) Log($"bot {b.Uid}: squad {u} {(fired ? $"under fire ({aimedAt[u]})" : "in the open, enemy armour within 900")}: sprints into {kind} {Vector3.Distance(p, spot):0} m away");
         }

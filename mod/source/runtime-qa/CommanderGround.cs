@@ -32,11 +32,11 @@ internal static partial class Commander
         {
             var z = zones.FirstOrDefault(q => q != null && q.Data != null && q.Data.UID == r.Zone); r.Men.RemoveAll(u => !b.Units.ContainsKey(u) || b.Retreating.ContainsKey(u)); bool car = b.Units.ContainsKey(r.Car) && !b.Retreating.ContainsKey(r.Car);
             bool ours = z != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid; float enemy = z == null ? 0f : AiOps.EnemyAt(Known(b, now), z.transform.position.x, z.transform.position.z, 900f), mine = r.Men.Sum(u => b.Value.GetValueOrDefault(u)) + b.Value.GetValueOrDefault(r.Car) + b.Value.GetValueOrDefault(r.Escort);
-            string end = z == null ? "zone gone" : r.Men.Count == 0 ? "squads lost" : ours && r.Men.All(u => !Aboard(u)) ? "taken" : enemy > 2f * mine ? "too strong" : now - r.At > 300f ? "5 min" : null;
+            string end = z == null ? "zone gone" : r.Men.Count == 0 ? "squads lost" : ours && r.Men.All(u => !Aboard(u)) ? "taken" : enemy > 2f * mine ? "too strong" : now - r.At > 300f ? "5 min" : b.Group.Plus && !car && r.Men.All(u => !Aboard(u)) && r.Men.Min(u => Flat(PosOf(u), z.transform.position)) > 900f ? "no ride, too far to walk" : null;
             if (end != null)
             {
                 if (end is "squads lost" or "too strong") { var k = (b.TeamUid, r.Zone); raidFails[k] = (raidFails.GetValueOrDefault(k).n + 1, now); }
-                b.Raid = null; b.RaidAt = end == "taken" ? now : now + 120f;   // a failed one: not again for almost 3 min foreach (var u in r.Men) if (!Aboard(u)) b.Garrison[u] = now;
+                if (b.Group.Plus) foreach (var u in r.Men) if (!Aboard(u)) b.Garrison[u] = now; b.Raid = null; b.RaidAt = end == "taken" ? now : now + 120f;   // a failed one: not again for almost 3 min foreach (var u in r.Men) if (!Aboard(u)) b.Garrison[u] = now;
                 S(b, end == "taken" ? "raid_taken" : "raid_failed"); if (raidLogs++ < 60) Log($"bot {b.Uid} detachment t={now - b.BattleAt:0}: {(z == null ? "?" : z.Data.HUDText)} {end}, {r.Men.Count} squad(s) stay"); return;
             }
             if (now - r.OrderedAt < 45f && r.Men.Any(Aboard)) return; r.OrderedAt = now;
