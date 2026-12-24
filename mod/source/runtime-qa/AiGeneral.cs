@@ -103,7 +103,7 @@ internal sealed class AiGeneral
                     else if (!b.Army.Want.ContainsKey(part)) { Bad++; continue; }
                 }
                 named.Add(g.Id); int? turn = side switch { "left" => -1, "right" => 1, "front" => 0, _ => null }; var c = g.Command;
-                if (c != null && c.Zone == zone && c.Stance == stance && c.Side == turn) { c.Until = age + OrderLasts; if (units != "") said.Add(g.Id + units); continue; }
+                if (c != null && c.Zone == zone && (c.Told ?? c.Stance) == stance && c.Side == turn) { c.Until = age + OrderLasts; if (units != "") said.Add(g.Id + units); continue; }
                 g.Command = new OpsCommand { Zone = zone, Stance = stance, Side = turn, Until = age + OrderLasts, At = age }; said.Add($"{g.Id}{units} {stance} {name(zone)}{(turn is null or 0 ? "" : " " + side)}");
             }
             if (named.Count > 0) foreach (var b in bots) for (int n = 1; n < BotForces.Max; n++) if (!named.Contains(b.Army.G[n].Id) && !(evened.TryGetValue(b.Army.G[n].Id, out var ev) && age < ev.until) && b.Army.Want.Remove(n)) said.Add($"{b.Army.G[n].Id} joins {b.Army.G[0].Id}");
@@ -163,15 +163,15 @@ internal sealed class AiGeneral
     // AiBuy.Choose buys these before the general's list: the long-range SAM (Lateralus), the helicopter with air-to-air missiles, a recon vehicle, a recon helicopter and a fighter (Osama)
     static IEnumerable<string> First(List<AiCard> cards)
     {
-        foreach (var (name, l) in new[] { ("long-range SAM", cards.Where(c => c.LrSam)), ("AA helicopter", cards.Where(c => c.AaHeli)), ("recon vehicle", cards.Where(c => c.Scout && c.U.Vehicle)), ("recon helicopter", cards.Where(c => c.Scout && c.U.Type == 8)), ("fighter", cards.Where(c => AiBuy.OpeningFighter && c.Asf)), ("supply truck", cards.Where(c => c.R == AiRole.Supply)), ("AA vehicle that guards the SAM", cards.Where(c => c.Spaag)) })
+        foreach (var (name, l) in new[] { ("long-range SAM", cards.Where(c => c.LrSam)), ("AA helicopter", cards.Where(c => c.AaHeli)), ("recon vehicle", cards.Where(c => c.Scout && c.U.Vehicle)), ("recon helicopter", cards.Where(c => c.Scout && c.U.Type == 8)), ("fighter", cards.Where(c => AiBuy.OpeningFighter && c.Asf)) })
         { var x = l.ToList(); if (x.Count > 0) yield return $"{name} about {x.Min(c => c.Cost)}"; }
     }
     // what a bot can buy, with prices: units by role, the vehicles its squads can ride in, and what it buys first by itself
     internal static string DeckText(List<AiCard> cards)
     {
         var rides = cards.Where(c => c.Rides != null).SelectMany(c => c.Rides).GroupBy(r => r.Name.Trim()).Select(r => r.First()).OrderBy(r => AiFacts.Cannon(r.Id).has ? 0 : 1).ThenBy(r => AiDeck.Price(r)).ToList();
-        return string.Join("; ", cards.Where(c => c.R is not (AiRole.Supply or AiRole.Other)).GroupBy(c => c.R).Select(g => $"{g.Key}: {string.Join(", ", g.GroupBy(c => c.U.Name.Trim()).Select(c => $"{c.Key} {c.Min(x => x.Cost)}{(c.First().U.Infantry ? $" ({AiDeck.Men(c.First())} men)" : c.All(x => x.GunAa) ? " (guns only: guards a long-range SAM, not for the front)" : "")}").Take(12))}"))
-            + $"; rides for squads (price/seats): {string.Join(", ", rides.Take(18).Select(r => $"{r.Name.Trim()} {AiDeck.Price(r) + AiFacts.Cannon(r.Id).extra}/{r.Seats}{(AiFacts.Cannon(r.Id).has ? " cannon" : "")}"))}" + $"; bought first by itself: {string.Join(", ", First(cards))}";
+        return string.Join("; ", cards.Where(c => c.R is not (AiRole.Supply or AiRole.Other)).GroupBy(c => c.R).Select(g => $"{g.Key}: {string.Join(", ", g.GroupBy(c => c.U.Name.Trim()).Select(c => $"{c.Key} {c.Min(x => x.Cost)}{(c.First().U.Infantry ? $" ({AiDeck.Men(c.First())} men{(c.First().Rides.Any(r => AiFacts.Fast(r.Id)) ? "" : ", slow rides only")})" : c.All(x => x.GunAa) ? " (guns only: guards a long-range SAM, not for the front)" : "")}").Take(12))}"))
+            + $"; rides for squads (price/seats): {string.Join(", ", rides.Take(18).Select(r => $"{r.Name.Trim()} {AiDeck.Price(r) + AiFacts.Cannon(r.Id).extra}/{r.Seats}{(AiFacts.Cannon(r.Id).has ? " cannon" : "")}{(AiFacts.Fast(r.Id) ? " fast" : "")}"))}" + $"; bought first by itself: {string.Join(", ", First(cards))}";
     }
     // Fires (every 3 s): does an attack on this zone wait. near: an enemy is known there; guns: the team has guns
     internal static bool Waits(FireOrder f, float age, bool near, bool guns, float shells) => f.Wait && near && guns && age - f.At < FireWait && (f.FiredAt < 0f || age - f.FiredAt < shells);

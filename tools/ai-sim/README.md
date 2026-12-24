@@ -29,5 +29,5 @@ Not covered offline: the network layer (server money, orders sent to the server)
 
 - `general/general.sh N MAPS general|script|one PAR SEED -v`: the general with up to four groups per bot (AiForces.cs) against the plain groups. `script` and `one` need no model: the same dumb orders with split armies and with one army.
 - `PLUS=2 ai-sim TABLES SPAAG 20`: a request for a random unit every minute; every buying rule must still hold.
-- `PLUS=3 ai-sim TABLES SPAAG 20`: a list that is never empty (match g38); the supply truck, the SAM's escort and the first short-range AA must still come in the first minute, and the money split is printed.
+- `PLUS=3 ai-sim TABLES SPAAG 20`: a list that is never empty (match g38); the supply truck, the SAM's escort and the first short-range AA must still come in the first 3 minutes, no supply in the first one, and the money split is printed.
 - `ai-sim TABLES SPAAG opener MAP COUNTRY SEED` (`PORT` = a running `tools/ai-general/bridge.py`): the opening purchase and groups with real decks, and what each bot then really buys.

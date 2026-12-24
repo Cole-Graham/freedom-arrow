@@ -1019,8 +1019,12 @@ internal static partial class Commander
             if (tf.Wiggle == 0f) { tf.Wiggle = b.Group.Plus ? 0.35f + (float)rng.NextDouble() * 0.10f : 0.75f + (float)rng.NextDouble() * 0.15f; tf.Side = rng.Next(-200, 200); }
             var dir = toSpawn.normalized; var side = new Vector3(-dir.z, 0f, dir.x);
             var want = fp + dir * Math.Min(range * tf.Wiggle, toSpawn.magnitude) + side * tf.Side + tf.Shift;
+            // The LLM's team: behind the army, not behind the front line (Osama 23 Dec 2026: "the AA is too far back again"). The line starts a quarter of the way to the enemy and moves 3 % every 6 s: in match g39 the HQ-16s
+            // (range 1,075) stood 1,600 from Juliett and Hotel while both were fought over. It covers the sky from there for the first 75 s, then it stands 35-45 % of its range behind the place where the bot's strongest group gathers or attacks; at most two of a team drive at a time
+            bool follows = false; if (b.Group.Plus && tf.Units.Any(b.LrSam.Contains)) { var g = Lead(b); if (g.WaveValue > 0f || g.MusterX != 0f && now - b.BattleAt > 75f) { var c = g.WaveValue > 0f ? new Vector3(g.WaveX, fp.y, g.WaveZ) : new Vector3(g.MusterX, fp.y, g.MusterZ); var home = b.Spawn - c; home.y = 0f; if (home.magnitude > 300f) { want = c + home.normalized * Math.Min(range * tf.Wiggle, home.magnitude) + tf.Shift; follows = true; } } }
             // not next to a known enemy: at least 900 away
-            for (int k = 0; b.Group.Plus && k < 12 && enemyAt.Any(g => Vector3.Distance(g, want) < 900f); k++) want += dir * Math.Min(150f, Vector3.Distance(want, b.Spawn) * 0.5f);
+            float near = follows ? Math.Min(900f, 0.65f * range) : 900f;
+            for (int k = 0; b.Group.Plus && k < 12 && enemyAt.Any(g => Vector3.Distance(g, want) < near); k++) want += dir * Math.Min(150f, Vector3.Distance(want, b.Spawn) * 0.5f);
             // LR SAM escort (Lateralus 21 Dec 2026: "defend it from SEAD with intercept-capable SPAAGs"): an intercept-capable SPAAG group takes
             // an LR SAM group that has no escort yet and parks 60 from it, between it and the front, so it can shoot down anti-radar missiles
             if (tf.Kind == Role.AA && tf.Units.Any(b.Spaag.Contains) && !tf.Units.Any(b.LrSam.Contains))
@@ -1037,8 +1041,8 @@ internal static partial class Commander
             // the S-300V4's radar was off in 7 of 8 minute reports because it kept being sent to a new spot). 22 Dec, test branch: 600 and 2.5 min, because 1,200 is most
             // of a long-range SAM's range (1,500), so it fell out of reach of the front it defends
             bool heavy = tf.Units.Any(u => b.LrSam.Contains(u) || b.StaticRadar.Contains(u)); Vector3 here = Vector3.zero; try { here = bus.Gameplay.GetUnitListPosition.Invoke(Ints(tf.Units), true); } catch { }
-            bool danger = heavy && here != Vector3.zero && Groups(b).Any(g => g.cost >= 60 && Flat(g.at, here) < 900f);
-            if (tf.OrderedAt > 0 && !(danger && now - tf.OrderedAt > 30f) && (now - tf.OrderedAt < (!heavy ? 60f : b.Group.Plus ? 150f : 240f) || Vector3.Distance(tf.Aim, want) < (!heavy ? 400f : b.Group.Plus ? 600f : 1200f)))
+            bool danger = heavy && here != Vector3.zero && Groups(b).Any(g => g.cost >= 60 && Flat(g.at, here) < near);
+            if (tf.OrderedAt > 0 && !(danger && now - tf.OrderedAt > 30f) && (now - tf.OrderedAt < (!heavy ? 60f : follows ? 75f : b.Group.Plus ? 150f : 240f) || Vector3.Distance(tf.Aim, want) < (!heavy ? 400f : follows ? 400f : b.Group.Plus ? 600f : 1200f) || follows && bots.Where(o => o.TeamUid == b.TeamUid).SelectMany(o => o.Forces.Where(f => f != tf && f.Units.Any(o.LrSam.Contains))).Count(f => !f.Home && f.OrderedAt > 0f && now - f.OrderedAt < 60f) >= 2))
             {   // arrived = the group has stood still for 10 s (the game's move-finished event does not come when several groups use the same order number)
                 if (here != Vector3.zero && Flat(here, tf.StillPos) > 8f) { tf.StillPos = here; tf.StillAt = now; }
                 else if (!tf.Home && now - tf.OrderedAt > 12f && now - tf.StillAt >= 10f) { tf.Home = true; Radar(bus, b, tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList(), true); }
@@ -1046,7 +1050,7 @@ internal static partial class Commander
             }
             if (danger) S(b, "lrsam_moved_threat");
             tf.Aim = want; int tries = 0; string sky = ""; tf.Spot = heavy ? ClearSky(want, b.EnemySpawn - want, enemyAt, out sky) : ClearOfTall(want, out tries); tf.OrderedAt = now; tf.Home = false; tf.Stocked = false;   // Home: static radars switched on after this move
-            if (parkLogs++ < 30) Log($"bot {b.Uid}: {tf.Kind} group ({tf.Units.Count}) parks {Vector3.Distance(fp, tf.Spot):0} behind the front line (range {range:0}, {tf.Wiggle:P0}){(tries < 0 ? ", no spot clear of tall buildings" : tries > 0 ? ", moved clear of tall buildings" : "")}{sky}");
+            if (parkLogs++ < 30) Log($"bot {b.Uid}: {tf.Kind} group ({tf.Units.Count}) parks {(follows ? $"{Flat(tf.Spot, new Vector3(Lead(b).WaveValue > 0f ? Lead(b).WaveX : Lead(b).MusterX, 0f, Lead(b).WaveValue > 0f ? Lead(b).WaveZ : Lead(b).MusterZ)):0} behind group {Lead(b).Id}" : $"{Vector3.Distance(fp, tf.Spot):0} behind the front line")} (range {range:0}, {tf.Wiggle:P0}){(tries < 0 ? ", no spot clear of tall buildings" : tries > 0 ? ", moved clear of tall buildings" : "")}{sky}");
             Radar(bus, b, tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList(), false);
             var mv = new MoveComplexData { TargetVector = heavy ? tf.Spot : tf.Spot + new Vector3(rng.Next(-40, 40), 0, rng.Next(-40, 40)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Defensive,
                 TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = heavy ? 12f : 60f, LimitSpeed = false, UnitList = Ints(tf.Units), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9100 };

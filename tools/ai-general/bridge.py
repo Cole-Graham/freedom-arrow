@@ -68,16 +68,18 @@ for 30 seconds, and then goes FORWARD to a new one, never back to a zone it has 
   groups is always wrong. Your first thought each time: which orders are still right? Repeat them word for word; change one or two groups at most. The main groups (A) hardly ever change. Do not chase every zone that flips. Never leave a middle zone with the enemy near it. Never swing
   the whole team from one side of the map to the other. One squad or vehicle that slips onto our side is the business of ONE group.
 
-STANCES. push = the normal one for a group as strong as what it meets, or stronger: go in, clear the enemy out of the zone, then move the line past it. attack = go in at 70 % of the enemy's strength already; only when speed
+STANCES. Decide and push. For a zone that is not ours the order is push, and it stays push until the zone is ours or the group is beaten: a push gathers its whole wave in front of the zone by itself, so do not switch to
+hold or gather to wait for somebody. hold and gather there count only against 1.5 times our strength, else our code makes them push. Do not move groups around between zones: every group on the road is points that do not fight.
+push = the normal one for a group as strong as what it meets, or stronger: go in, clear the enemy out of the zone, then move the line past it. attack = go in at 70 % of the enemy's strength already; only when speed
 decides. hold = take or keep the zone carefully (a guard, or a group that is weaker). gather = collect strength near the zone, do not go in. retreat = come back to the muster point. An order lasts 90 seconds unless
 repeated. Take ground: the team that decides where the fight happens wins. A group with quiet_seconds over 20 needs a new zone. After the opening some group should always be pushing, with measure:
 only where we are stronger than what is known plus what may stand unseen behind it. A group that has just lost much holds and refills first.
 
 THE OPENING is your most important answer: phase "deployment", before the battle. Each bot has its "money" (1,500, or 2,250 against players) and then about 200 to 300 a minute. You write the whole opening purchase of every bot, in the order it is
 to be bought (one purchase about every 3 seconds, so the first ones are at the front first), and the groups with their zones, so each unit drives straight to its group's zone from the start.
-- First each bot buys by itself a long-range SAM, a helicopter with air-to-air missiles, a recon vehicle, a recon helicopter, a supply truck and an AA vehicle that guards the SAM, as far as its deck has them ("bought first by itself" in the deck text has the prices).
+- First each bot buys by itself a long-range SAM, a helicopter with air-to-air missiles, a recon vehicle and a recon helicopter, as far as its deck has them ("bought first by itself" in the deck text has the prices). A minute later come an AA vehicle that guards the SAM, a supply truck and one short-range AA.
   Plan the rest of that money completely, and one or two units more for the money that comes in: up to 16 "buy" lines a bot.
-- The race for the middle zones decides the opening: squads in fast rides first (wheels are faster than tracks, helicopters fastest), tanks right behind them. Count the price of the ride and of every squad.
+- The race for the middle zones decides the opening: squads in rides marked "fast" first (wheels, up to twice as fast as tracks), tanks right behind them. No squad marked "slow rides only" and no slow ride for a middle zone far away. Count the price of the ride and of every squad.
 - Tanks: at least two real ones (100 points or more) for each bot, among the first six lines; about a quarter of the points of the army should be tanks all through the battle.
 - Each bot needs an army that can fight: tanks, IFVs, infantry, anti-tank teams, one short-range AA. Bots may differ: one heavy for the strongest zone, one fast.
 - Squads and anti-tank teams ride vehicles with an autocannon ("cannon" in the ride list), they fight on after the squads are out; one with only a machine gun is replaced by one with a cannon when there is one.
@@ -85,7 +87,7 @@ to be bought (one purchase about every 3 seconds, so the first ones are at the f
 - Give the groups B, C, D their "units" already and say in each buy line which group it is for. Usually 2 groups a bot in the opening, for different zones next to each other; a group needs 3 units.
 - No artillery but one mortar a bot, no planes. In the first answers after it "still_to_buy" shows what is left of the opening list; it goes on by itself, do not repeat it.
 
-BUYING. What a bot must have it buys by itself, before your list: the long-range SAM and the AA vehicle that guards it, supply trucks, scouts, short-range AA with the army, and tanks when they are under 22 % of it. Your list gets the money that is left. The bots fill up a balanced army by themselves and sell machine-gun transports whose squad is dead. They also buy artillery, an attack helicopter or a bomber against a mass of enemies.
+BUYING. What a bot must have it buys by itself, before your list: the long-range SAM and the AA vehicle that guards it, a supply truck when stock is low, scouts, one short-range AA, and tanks when they are under 22 % of the army. Your list gets the money that is left. The bots fill up a balanced army by themselves and sell machine-gun transports whose squad is dead. They also buy artillery, an attack helicopter or a bomber against a mass of enemies.
 Ask for a unit when the situation needs it: anti-tank teams against tanks, tanks or IFVs against infantry, artillery against an
 enemy who sits in a zone, AA against his helicopters. "buy": [{"bot": 8, "unit": "exact name from its deck", "ride": "vehicle, optional", "count": 1, "group": "B"}]: bought after what the bot must have, before the rest of the usual mix; at most 3 lines a
 bot; for a group it already has. The list replaces the last one: name what you still want NOW, leave out what "requests" says was bought. Refused: big artillery in the first 5 minutes, bombers and

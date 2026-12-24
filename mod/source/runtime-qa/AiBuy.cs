@@ -19,7 +19,7 @@ namespace FreedomArrow;
 
 internal sealed class AiBuy
 {
-    internal const float NoArtillery = 300f, NoBombers = 180f, SupplyCapTime = 300f, SupplyCapKg = 3000f, SeadCapTime = 180f, SaveFor = 45f;
+    internal const float NoArtillery = 300f, NoBombers = 180f, SupplyCapTime = 300f, SupplyCapKg = 3000f, SeadCapTime = 180f, SaveFor = 45f, Opener = 60f;
     static readonly Dictionary<AiRole, float> Mix = new() { [AiRole.Armor] = .18f, [AiRole.Ifv] = .11f, [AiRole.Inf] = .11f, [AiRole.AT] = .20f, [AiRole.AA] = .09f, [AiRole.Arty] = .08f, [AiRole.Recon] = .08f, [AiRole.Heli] = .05f, [AiRole.Air] = .06f, [AiRole.AirAssault] = .04f };
     // what the bot has and knows now. Age: seconds of battle (deployment not counted). Value: points alive per role. Enemies: enemy ground groups it knows.
     internal struct In
@@ -110,7 +110,7 @@ internal sealed class AiBuy
             var ifvs = c.Rides.Where(r => r.Role == AiUnit.IFV).ToList(); b.Ride = ifv && ifvs.Count > 0 ? Any(ifvs) : c.Rides[0];
             // anti-tank and recon teams ride a vehicle that can resupply infantry when one costs at most 25 more: it parks behind their building
             if (!ifv && c.R is AiRole.AT or AiRole.Recon) b.Ride = c.Rides.FirstOrDefault(r => AiFacts.Supply(r.Id) && AiDeck.Price(r) <= AiDeck.Price(c.Rides[0]) + 25) ?? b.Ride;
-            if (q != null) b.Ride = c.Rides.FirstOrDefault(r => string.Equals(r.Name.Trim(), q.Ride, StringComparison.OrdinalIgnoreCase)) ?? c.Rides.FirstOrDefault(r => Named(r.Name, q.Ride)) ?? b.Ride;
+            if (q != null) b.Ride = c.Rides.FirstOrDefault(r => string.Equals(r.Name.Trim(), q.Ride, StringComparison.OrdinalIgnoreCase)) ?? c.Rides.FirstOrDefault(r => Named(r.Name, q.Ride)) ?? c.Rides.Where(r => AiDeck.Price(r) <= AiDeck.Price(c.Rides[0]) + 50).OrderByDescending(r => AiFacts.Fast(r.Id)).ThenByDescending(r => AiFacts.Cannon(r.Id).has).First();   // his ride does not take this squad: a fast one before a tracked one (match g39: ZBL-08 asked for, ZBD-04A came, 45 s later at the zones)
             b.RidePrice = AiDeck.Price(b.Ride);
             // The LLM's team: line squads and anti-tank teams ride something with an autocannon (Osama 23 Dec 2026: "the AI needs to buy less transports that only have HMGs and buy proper armed IFV's like ones with
             // autocannons at the very least"), also when the general asked for one with a machine gun, as long as it costs at most 50 more than the cheapest ride. The gun may be a loadout option (AiFacts.Cannon)
@@ -146,6 +146,11 @@ internal sealed class AiBuy
             var c = tr.Where(x => AiFacts.Lift(x.U.Id) >= Math.Min(gap, room)).OrderBy(x => x.Cost).FirstOrDefault() ?? tr.OrderByDescending(x => AiFacts.Lift(x.U.Id)).First();
             var b = Make(c, $"supply: {i.OnHand:0} of {i.RearNeed:0} kg"); b.SupplyKg = Math.Min(AiFacts.Lift(c.U.Id), room); return b;
         }
+        Buy Front(int aa)
+        {
+            var o = Missiles(cards.Where(c => c.FrontAa && Can(c)).ToList()); var v = o.Where(c => c.U.Vehicle).ToList(); if (v.Count > 0 && i.FrontAas % 4 == 0) o = v; else if (o.Any(c => c.U.Infantry)) o = o.Where(c => c.U.Infantry).ToList();
+            if (o.Count == 0) return null; int cheap = o.Min(c => c.Cost); var s = Make(Pick(o.Where(c => c.Cost <= cheap + 50)), $"short-range AA {i.FrontAas + 1} of {aa} with the group"); s.FrontAa = true; return s;
+        }
         // the SEAD cover of the bomber just bought
         if (coverFor != null) { var s = Sead(i); if (s == null) coverFor = null; else if (s.Cost <= max) return Make(s, $"SEAD cover for {coverFor.U.Name}"); }
         // long-range SAMs and their escorts
@@ -162,11 +167,16 @@ internal sealed class AiBuy
             var o = cards.Where(c => c.Scout && Can(c)).ToList(); if (i.Scouts == 1 && o.Any(c => c.U.Type == 8)) o = o.Where(c => c.U.Type == 8).ToList(); else if (o.Any(c => c.U.Vehicle)) o = o.Where(c => c.U.Vehicle).ToList();   // a vehicle and, when the deck has one, a helicopter
             if (o.Count > 0) { int cheap = o.Min(c => c.Cost); var s = Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "scout in front"); s.Scout = true; s.Extra.Clear(); s.Ride = null; s.Cost = s.Card.Cost; return s; }
         }
-        // The supply truck and the escort of the long-range SAM come before the general's list (Osama 23 Dec 2026: "the heavy AA was not being defended by shorad, and it wasn't being rearmed", "it's not buying supplies").
-        // Match g38: Claude had something on his list all the time, so the rules below it never got their turn: no truck in 5 1/2 minutes, the first HQ-9 empty after 86 s. In g33-g37 the SAMs stood empty 10-33 % of the time,
-        // the normal AI's, which starts with a truck, 0-9 %. A truck at the start and whenever less than the rear needs is there
-        if (Plus && i.OnHand < i.RearNeed && (i.Rear > 0 || i.Fighting >= 6) && i.Age - lastSupply > 45f) { var tr = Truck(); if (tr != null) return tr; }
-        if (Plus && i.Spaags < i.LrSams) { var sp = Escort(); if (sp != null) return sp; }
+        // The escort of the long-range SAM, a supply truck and one short-range AA with the group come before the general's list, but not in the opener (Osama 23 Dec 2026: "the heavy AA was not being defended by shorad, and
+        // it wasn't being rearmed"; "it's not buying supplies"; then, match g39: "you should never buy supplies on the opener, there's no point, you can buy it after the opener", "it's buying so much AA and supplies now").
+        // Match g38: he had something on his list all the time, so nothing below it got a turn: no truck, SAMs empty 57 % of the time. Match g39, all of it before his list: 700 points of short-range AA between 28 and 103 s,
+        // while the middle zones were fought over. So: one of each, a truck when less than 40 % of what the rear needs is there, the rest of the AA after his list
+        if (Plus && i.Age >= Opener)
+        {
+            if (i.Spaags < i.LrSams) { var sp = Escort(); if (sp != null) return sp; }
+            if (i.Rear > 0 && i.OnHand < 0.4f * i.RearNeed && i.Age - lastSupply > 90f) { var tr = Truck(); if (tr != null) return tr; }
+            if (i.FrontAas < 1 && i.Age - lastFront > 60f) { var fa = Front(1); if (fa != null) return fa; }
+        }
         // one fighter for each bot at the start (Osama 23 Dec 2026: "at the start of the game, each AI should buy 1 ASF At least to clear the skies", "1 per player"); it flies one sweep to the front (CommanderPlanes.cs).
         if (OpeningFighter && Plus && !fighterBought && i.Age < 60f)
         {
@@ -193,15 +203,6 @@ internal sealed class AiBuy
         {
             var o = cards.Where(c => c.R == AiRole.Armor && Can(c)).ToList(); if (o.Any(c => c.Cost >= 100)) o = o.Where(c => c.Cost >= 100).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 100)), $"tanks are {i.Value.GetValueOrDefault(AiRole.Armor) / army:P0} of the army, 22 % wanted"); }
         }
-        // "there are no anti-helo AA, no manpads or SHORAD": a vehicle with the group from 20 s, MANPADS squads at 50 s, 2 1/2 and 5 min, a second vehicle at 9 (Osama 23 Dec: "not seeing enough manpads, there's like 1 for a whole player's worth of army")
-        int aa = i.Age >= 540f ? 5 : i.Age >= 300f ? 4 : i.Age >= 150f ? 3 : i.Age >= 50f ? 2 : i.Age >= 20f ? 1 : 0;   // the 2nd, 3rd and 4th are MANPADS squads
-        // the 3rd and later ones only while all AA is under a fifth of the army (matches g17, g18: 27-30 % of the money, infantry down to 9 %); the general's wish for AA moves that share between 15 and 30 %
-        if (i.FrontAas >= 2 && i.Value.GetValueOrDefault(AiRole.AA) >= 0.20f * Math.Clamp(Lean.GetValueOrDefault(AiRole.AA, 1f), 0.75f, 1.5f) * i.Value.Values.Sum()) aa = 0;
-        if (Plus && i.FrontAas < aa && i.Age - lastFront > 30f)
-        {
-            var o = Missiles(cards.Where(c => c.FrontAa && Can(c)).ToList()); var v = o.Where(c => c.U.Vehicle).ToList(); if (v.Count > 0 && i.FrontAas % 4 == 0) o = v; else if (o.Any(c => c.U.Infantry)) o = o.Where(c => c.U.Infantry).ToList();
-            if (o.Count > 0) { int cheap = o.Min(c => c.Cost); var s = Make(Pick(o.Where(c => c.Cost <= cheap + 50)), $"short-range AA {i.FrontAas + 1} of {aa} with the group"); s.FrontAa = true; return s; }
-        }
         // Everything above is what a bot must have; the general's list is for the money left after it (Osama 23 Dec 2026: "priorities like this go in front of the llm buy list, the llm buy list is a luxury after the required units are bought")
         if (must) return null;
         // the general's list comes after the long-range SAM, the AA helicopter and the scouts (Osama 23 Dec 2026: "what happened to our recon and AA helos on opener?": his list came first and took all the money)
@@ -213,6 +214,11 @@ internal sealed class AiBuy
             if (no != null) { Requests.Remove(q); if (no != "") Answers.Add((i.Age, $"{q.Name}: {no}")); continue; }
             o = o.Where(c => Can(c) && c.R != AiRole.Supply).ToList(); if (o.Count == 0) continue; int cheap = o.Min(c => c.Cost); var b = Make(Pick(o.Where(c => c.Cost <= cheap + 25)), $"asked for by the general, group {"ABCD"[q.For]}", q: q); b.For = q.For; b.Req = q; b.FrontAa = b.Card.FrontAa && !b.Card.GunAa; b.Scout = b.Card.Scout && i.Scouts < 3; if (b.Cost > max) continue; return b;   // max: the money there is; a list item that is too dear must not block the ones after it (match g28: a bot sat on 220 points for a minute)
         }
+        // "there are no anti-helo AA, no manpads or SHORAD": a vehicle with the group from 20 s, MANPADS squads at 50 s, 2 1/2 and 5 min, a second vehicle at 9 (Osama 23 Dec: "not seeing enough manpads, there's like 1 for a whole player's worth of army")
+        int aa = i.Age >= 540f ? 5 : i.Age >= 300f ? 4 : i.Age >= 150f ? 3 : i.Age >= 50f ? 2 : i.Age >= 20f ? 1 : 0;   // the 2nd, 3rd and 4th are MANPADS squads
+        // the 3rd and later ones only while all AA is under a fifth of the army (matches g17, g18: 27-30 % of the money, infantry down to 9 %); the general's wish for AA moves that share between 15 and 30 %
+        if (i.FrontAas >= 2 && i.Value.GetValueOrDefault(AiRole.AA) >= 0.20f * Math.Clamp(Lean.GetValueOrDefault(AiRole.AA, 1f), 0.75f, 1.5f) * i.Value.Values.Sum()) aa = 0;
+        if (Plus && i.FrontAas < aa && i.Age - lastFront > 30f) { var fa = Front(aa); if (fa != null) return fa; }
         // guns only first: cheaper, and enough against anti-radar missiles
         if (i.Spaags < i.LrSams && i.Fighting >= 5) { var sp = Escort(); if (sp != null) return sp; }
         // supply for repairs and the rear: by stock, at most one truck every 45 s
@@ -274,8 +280,8 @@ internal sealed class AiBuy
         if (Plus && next?.Must != true && Choose(i, float.MaxValue, true) is { } first) { first.Must = true; next = first; nextSince = i.Age; }
         if (next == null) { next = Choose(i, float.MaxValue); nextSince = i.Age; }
         // rule 7: not longer than 45 s for one unit, then the best buy the money covers (a bomber's cover stays due: coverFor)
-        // a bomber with its SEAD plane costs 400-600: the LLM's team may save 100 s for one, and for a unit it must have
-        if (next != null && Need(next) > i.Money && i.Age - nextSince > (Plus && (next.Must || next.Card.Strike) ? 100f : SaveFor))
+        // a bomber with its SEAD plane costs 400-600: the LLM's team may save 100 s for one, and for the long-range SAM
+        if (next != null && Need(next) > i.Money && i.Age - nextSince > (Plus && (next.Must && next.Card.LrSam || next.Card.Strike) ? 100f : SaveFor))
         { for (int k = 0; k < 8; k++) { var alt = Choose(i, i.Money); if (alt == null) break; if (Need(alt) <= i.Money) { next = alt; nextSince = i.Age; break; } } }
         if (next == null || Need(next) > i.Money) return null;
         var b = next; next = null; var c = b.Card; if (b.Req != null) { b.Req.Count -= b.Got; Answers.Add((i.Age, $"{b.Got} {c.U.Name}{(b.Ride != null ? " in " + b.Ride.Name : "")} bought for {"ABCD"[b.For]}")); if (b.Req.Count <= 0) Requests.Remove(b.Req); }

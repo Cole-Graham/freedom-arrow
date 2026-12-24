@@ -43,7 +43,7 @@ internal sealed class BattleGroup
 }
 // attack: the wave starts at 70 % of what is there; it still stops at firing range first. hold: takes or keeps the zone by the normal rules. gather: collects at the muster point.
 // retreat: the wave comes back to the muster point, then gathers.
-internal sealed class OpsCommand { public int Zone; public string Stance = "hold"; public float Until, At; public bool Done, Seen; public int? Side; }   // Side: null = the group finds its own
+internal sealed class OpsCommand { public int Zone; public string Stance = "hold", Told; public float Until, At; public bool Done, Seen; public int? Side; }   // Side: null = the group finds its own; Told: the general's own word when Stance is another one
 internal static class AiOps
 {
     internal const float HomeEnd = 0.435f, FarStart = 0.565f;
@@ -179,9 +179,12 @@ internal static class AiOps
         // it changed, unless it was beaten there, the zone is ours and quiet for 30 s, or more than twice our strength is known there; and a zone of ours with the enemy in it and none of our groups may call it, when it is within 1,800.
         // And no way back (20:05, "AI needs to be more committed"): a zone it left stays closed to a group for 4 min, unless it was beaten or that zone calls for help. Match g35: 25 changes of zone, 17 of them the moment
         // the zone was ours, one group Alpha-Echo-Alpha-Echo-Alpha
-        g.Held = g.Plus && cur != null && g.OrderAt >= 0f && (g.Launches == g.OrderWaves ? now - g.OrderAt < 420f : now - g.LaunchedAt < 150f && now - g.OrderAt < 600f) && g.FallBacks == g.OrderFalls && !(cur.Owner == 1 && g.QuietSince >= 0f && now - g.QuietSince >= 30f) && EnemyAt(es, cur.X, cur.Z, Fight) <= 2f * (units.Sum(u => u.Value) + mates.Where(m => m.Zone == cur.Id).Sum(m => m.Value));
+        g.Held = g.Plus && cur != null && g.OrderAt >= 0f && (g.Launches == g.OrderWaves ? now - g.OrderAt < 420f : now - g.LaunchedAt < 150f && now - g.OrderAt < 600f) && g.FallBacks == g.OrderFalls && !(cur.Owner == 1 && g.QuietSince >= 0f && now - g.QuietSince >= 30f) && (now - g.OrderAt < 120f || EnemyAt(es, cur.X, cur.Z, Fight) <= 3f * (units.Sum(u => u.Value) + mates.Where(m => m.Zone == cur.Id).Sum(m => m.Value)));
+        // Osama 23 Dec 2026, 21:06: "the AI really needs to stop being so indecisive, it keeps rotating units, just push instead". Match g39: 18 changes of zone and 33 of stance in 8 1/2 min, most of them push-hold-gather-push
+        // in front of a zone that was not ours. There, hold and gather count only against 1.5 times our strength; else the group pushes (a push gathers its wave first by itself). So the 2 above became 3, and never in the first 120 s
+        if (cmd != null && g.Plus && (cmd.Told ?? cmd.Stance) is "hold" or "gather") { cmd.Told ??= cmd.Stance; var at = zones.First(z => z.Id == cmd.Zone); cmd.Stance = at.Owner != 1 && EnemyAt(es, at.X, at.Z, Fight) < 1.5f * (units.Sum(u => u.Value) + mates.Where(m => m.Zone == at.Id).Sum(m => m.Value)) ? "push" : cmd.Told; }
         if (cmd != null && cur != null && cmd.Zone != g.Zone && cmd.Stance != "retreat" && (g.Held || g.WasAt(cmd.Zone, now)) && !zones.Any(z => z.Id == cmd.Zone && z.Owner == 1 && z.EnemyIn && D(cx, cz, z.X, z.Z) < 1800f && !mates.Any(m => m.Zone == z.Id))) { cmd = null; pick = false; g.Why = "keeps its last order until it has attacked"; }
-        if (cmd != null) { pick = cmd.Zone != g.Zone; g.Promised = false; g.Avoid.Remove(cmd.Zone); if (pick) { g.OrderAt = now; g.OrderFalls = g.FallBacks; g.OrderWaves = g.Launches; } }
+        if (cmd != null) { pick = cmd.Zone != g.Zone; g.Promised = false; g.Avoid.Remove(cmd.Zone); if (pick || g.Plus && g.OrderAt < 0f) { g.OrderAt = now; g.OrderFalls = g.FallBacks; g.OrderWaves = g.Launches; } }
         bool moves = cmd != null && cmd.Zone != g.Zone; int turn = cmd?.Side ?? (moves ? 0 : OwnSide(g, mates)); if (moves || (turn != g.Side && now - g.SideAt >= 120f)) { g.SideAt = moves && cmd.Side == null ? -999f : now; g.Side = turn; if (wave.Count == 0) g.MusterX = g.MusterZ = 0f; }   // another side: it gathers there; a wave under way is not turned round
         if (pick)
         {

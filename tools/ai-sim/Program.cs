@@ -66,7 +66,8 @@ namespace FreedomArrow
                         if (b == null) { idle = money > 700f ? idle + 3f : 0f; worst = Math.Max(worst, idle); if (cover != null && t - coverAt > 90f) { Fail("2 a bomber's SEAD cover follows", $"{who} t {t}: {cover.U.Name}"); cover = null; } continue; }
                         if (full)
                         {
-                            S(b.Must ? "money: must have" : b.Req != null ? "money: the general's list" : "money: mix", b.Cost); if (b.Card.R == AiRole.Supply) first.TryAdd("truck", t); if (b.Card.Spaag && b.Why.StartsWith("escort")) first.TryAdd("escort", t); if (i.FrontAas > 0 || b.FrontAa) first.TryAdd("front AA", t);
+                            string line0 = $"{who} t {t}: {b.Card.U.Name}"; S("money: AA and supply", b.Card.R is AiRole.AA or AiRole.Supply ? b.Cost : 0f);
+                            S(b.Must ? "money: must have" : b.Req != null ? "money: the general's list" : "money: mix", b.Cost); if (b.Card.R == AiRole.Supply) { first.TryAdd("truck", t); if (t < 60f) Fail("9 no supply in the opener", line0); } if (b.Card.Spaag && b.Why.StartsWith("escort")) first.TryAdd("escort", t); if (i.FrontAas > 0 || b.FrontAa) first.TryAdd("front AA", t);
                         }
                         idle = 0f; var c = b.Card; money -= b.Cost; string line = $"{who} t {t}: {c.U.Name} [{c.Loadout}] {b.Cost}";
                         if (verbose && m == 0) Console.WriteLine($"{t,5} {b.Cost,4} {c.R,-10} {c.U.Name} {c.Loadout}{(b.Ride != null ? $" in {b.Ride.Name}{(b.RideArmed ? " (cannon)" : "")}" : "")}{string.Concat(b.Extra.Select(e => " + " + e.U.Name))}{(b.SupplyKg > 0 ? $" {b.SupplyKg:0} kg" : "")} ({b.Why})");
@@ -84,7 +85,7 @@ namespace FreedomArrow
                     }
                     if (requests) { S("asked, refused", buy.Answers.Count(a => a.what.Contains(": not"))); if (verbose && m == 0) foreach (var a0 in buy.Answers) Console.WriteLine($"   answer t={a0.at}: {a0.what}"); } S("bots", 1); S("worstIdle", worst); if (worst > 60f) Fail("7 never over 60 s with 700+ points and no buy", $"{who}: {worst} s");
                     if (full) foreach (var (k, has) in new[] { ("truck", cards.Any(c => c.R == AiRole.Supply)), ("escort", lrDeck && cards.Any(c => c.Spaag)), ("front AA", cards.Any(c => c.FrontAa)) })
-                        if (has) { float at = first.GetValueOrDefault(k, 9999f); S("first " + k, at); if (at > 60f) Fail($"9 {k} in the first minute with a list that is never empty", $"{who}: {at}"); }
+                        if (has) { float at = first.GetValueOrDefault(k, 9999f); S("first " + k, at); if (at > 180f) Fail($"9 {k} in the first 3 min with a list that is never empty", $"{who}: {at}"); }
                     if (lrDeck && buy.LrBought == 0) Fail("3 every bot gets a long-range SAM", who);
                 }
             foreach (var (co, d) in stats) { double n = d["bots"]; Console.WriteLine($"country {co}: per bot in 20 min: {string.Join(", ", d.Where(k => k.Key != "bots").OrderBy(k => k.Key).Select(k => $"{k.Key} {k.Value / n:0.#}"))}"); }
