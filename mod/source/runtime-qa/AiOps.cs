@@ -57,6 +57,10 @@ internal static class AiOps
     // known enemy value around a point: full for 30 s after it was last seen, then half
     internal static float EnemyAt(List<OpsEnemy> es, float x, float z, float r) => es.Where(e => D(e.X, e.Z, x, z) < r).Sum(e => e.Age <= 30f ? e.Value : e.Value * 0.5f);
 
+    // What stands against a group that goes for this zone: within 1,000 of it, but beyond 450 only who is not nearer to another zone. Osama 24 Dec 2026, match g73: "D should have easily been retaken with that armored force but they had
+    // 2000 pts of tanks and infantry just sitting around". Charlie is 900 from Delta: its 1,300 to 1,700 points counted at Delta too, so group 3A stood off for 4 min against "793" while 317 were there
+    internal static float EnemyFor(List<OpsEnemy> es, OpsZone z, List<OpsZone> zones) => es.Where(e => D(e.X, e.Z, z.X, z.Z) is var d && d < Fight && (d < 450f || !zones.Any(q => q.Id != z.Id && D(e.X, e.Z, q.X, q.Z) < d))).Sum(e => e.Age <= 30f ? e.Value : e.Value * 0.5f);
+
     internal static int Choose(BattleGroup g, List<OpsEnemy> es, List<OpsZone> zones, List<BattleGroup> mates, float cx, float cz, float sx, float sz, float now, out string why)
     {
         int best = -1; float top = float.MinValue; why = "";
@@ -205,7 +209,7 @@ internal static class AiOps
         cur = zones.FirstOrDefault(z => z.Id == g.Zone); if (cur == null) { g.State = "no zone"; return o; }
 
         // muster point: on the way from the objective to our spawn, out of tank and missile range (700-800) when an enemy is known or holds it
-        float e = EnemyAt(es, cur.X, cur.Z, Fight); bool ours = cur.Owner == 1; float expect = e > 0f ? e : cur.Owner == -1 ? 250f : 0f;
+        float e = g.Plus ? EnemyFor(es, cur, zones) : EnemyAt(es, cur.X, cur.Z, Fight); bool ours = cur.Owner == 1; float expect = e > 0f ? e : cur.Owner == -1 ? 250f : 0f;
         float dm = D(sx, sz, cur.X, cur.Z);
         if ((g.MusterX == 0f && g.MusterZ == 0f) || (wave.Count == 0 && EnemyAt(es, g.MusterX, g.MusterZ, 500f) >= Math.Max(100f, g.Camp >= 0 ? 0.8f * g.Ready : 0f) && D(g.MusterX, g.MusterZ, sx, sz) > 500f))
         {
