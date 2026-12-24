@@ -130,6 +130,7 @@ static class MenuNav
         if(l==null||!l.isActiveAndEnabled)return;
         exitUntil=-1;
         try{l._backToPlayTabButton?.onClick.Invoke();}catch{}
+        if(DeepSeekLobby.JustLeft){State("left a DeepSeek lobby: back on the Play tab");return;}   // it was opened there, not on the Mod Lobbies page (Osama 24 Dec 2026)
         State("left the lobby: game lobby list closed, FA Mod Lobbies opens");
         ModLobbiesPage.Open("left a lobby");
     }

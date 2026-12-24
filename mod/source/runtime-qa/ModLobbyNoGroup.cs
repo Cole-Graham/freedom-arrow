@@ -139,7 +139,7 @@ static class ModLobbyNoGroup
             var probe=new object[]{null};
             // Lateralus 29 Nov 2026: "make sure this tick box doesn't appear in ranked lobbies": a ranked lobby (RankedLobby.cs follows the hub's
             // match) never shows it, whether or not a search is active
-            showBox=B(pIsHost)&&!(B(pActive)&&Ranked())&&!RankedMenu.InRankedLobby&&mInvite.Invoke(null,probe) is true&&probe[0]!=null&&(fLobbyType??=AccessTools.Field(probe[0].GetType(),"lobbyType"))?.GetValue(probe[0]) is 2;
+            showBox=B(pIsHost)&&!(B(pActive)&&Ranked())&&!RankedMenu.InRankedLobby&&!DeepSeekLobby.Here&&mInvite.Invoke(null,probe) is true&&probe[0]!=null&&(fLobbyType??=AccessTools.Field(probe[0].GetType(),"lobbyType"))?.GetValue(probe[0]) is 2;
             if(showBox&&(privateButton==null||privateButton.WasCollected))
             {
                 var ls=UnityEngine.Object.FindObjectOfType<Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.Lobby.LobbySettings>();
@@ -155,7 +155,7 @@ static class ModLobbyNoGroup
                 return;
             }
             listedByUs=false;
-            if(!B(pIsHost)||B(pWatching)||PrivateLobby())return;
+            if(!B(pIsHost)||B(pWatching)||PrivateLobby()||DeepSeekLobby.Here)return;
             var a=new object[]{null};
             if(mInvite.Invoke(null,a) is not true||a[0]==null)return;
             fLobbyType??=AccessTools.Field(a[0].GetType(),"lobbyType");

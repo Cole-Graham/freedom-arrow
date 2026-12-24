@@ -61,6 +61,18 @@ The replay mod was renamed from Aurka's ArrowReplay to our fork `FreedomArrowRep
 - **No FA code closes the replay list or its screens.** Starting a replay hides an open FA page only because the menu scene is left.
 - **Read by name elsewhere:** only `ReplayLog.cs` and the build-code exclusion list look the replay mod up by name. Both were updated in 8f8c98cb.
 
+## Play tab: five cards and the DeepSeek lobby (24 Dec 2026)
+
+Osama: "so it's Multiplayer PVP, then ranked, then Deepseek (new button), then PVE, then Skirmish"; "Maybe instead of Player vs AI we call it PVE"; "Player vs Deepseek should open to a lobby except there's only 3 people ... the matchmaker puts you into a queue to find another player to fill the party to 3 ... If players want to queue as 1 or 2, they need to lock the slots".
+
+**Short answer:** the row is Multiplayer PvP, Ranked, DeepSeek, PvE, Skirmish. The DeepSeek card opens a private game lobby with three slots, on a random 3v3 map with an LLM general. FIND MATCH fills the open slots; locked slots stay out.
+
+- **The row:** one list in that order (`RankedMenu.row`, `RankedPlayTab.cs`). The DeepSeek card is only in dev builds, because its maps are only in dev builds (`package.py --gpt`); without it the row has four cards. "Player vs. AI" is "PvE" on the screen; the code keeps the old names.
+- **The lobby:** `DeepSeekLobby.cs`. It is not in the Mod Lobbies list, has no map choice and no settings, and the enemy team has one bot for each slot of the players' team that is not locked. Its name is "<host>'s Deepseek Lobby".
+- **The matchmaker:** each PC in the lobby calls the hub's `DeepSeekSync` once a second (`mod/matchmaking-server/hub/DeepSeek.cs`). Two searching lobbies of the same build and the same team size are put together when the players of the one fit in the open slots of the other. The smaller party gets the invite of the other lobby, leaves its own and joins; its guests go before its host.
+- **The start:** a full team that the matchmaker made starts after 45 s, a team that came complete after 5 s. A player alone needs no hub.
+- **Test of the hub:** `mod/matchmaking-server/ranked-test/ds1.py`, 18 checks.
+
 ## Play tab: four cards (20 Dec 2026)
 
 Lateralus, thread Lateralus UI: "I want to make it clear to players there is a difference between Skirmish (playing against vanilla AI), and our new custom AI accessed by creating a Player vs. AI lobby", then mock-up A ("go with A", "i like the art you chose").
@@ -97,3 +109,4 @@ Lateralus: "Yes if its an easy fix".
 
 - 2026-12-20 16:19 PST (America/Los_Angeles) — Added the Play tab's four cards (Player vs. AI card, offline Skirmish text, Skirmish redirect removed) and corrected the "Show in Mod Lobbies list" exception.
 - 2026-12-20 18:21 PST (America/Los_Angeles) — Added the hover reset for a clicked Play tab card.
+- 2026-12-24 00:35 PST (America/Los_Angeles) — Added the five-card Play tab, the DeepSeek lobby and its matchmaker.

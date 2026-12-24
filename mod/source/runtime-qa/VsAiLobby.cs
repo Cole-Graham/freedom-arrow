@@ -211,6 +211,7 @@ static class VsAiLobby
         float now=Time.unscaledTime;if(now<nextSlots)return;nextSlots=now+0.2f;
         var l=Lobby();if(l==null||!l.IsHost)return;
         try{Record(l);}catch(Exception e){Err("record",e);}
+        if(DeepSeekLobby.Here)return;   // its slots are its own (DeepSeekLobby.Seats)
         try{GptBots(l,now);}catch(Exception e){Err("chatgpt bots",e);}
         foreach(var sv in UnityEngine.Object.FindObjectsOfType<LobbySlotView>())
         {
@@ -296,7 +297,7 @@ static class VsAiLobby
         finally{FaUi.Cur=prev;}
     }
 
-    static void AddBot(TeamSide side,byte idx)
+    internal static void AddBot(TeamSide side,byte idx)
     {
         var l=Lobby();if(l==null||!l.IsHost)return;
         byte name=FreeBotName(l);

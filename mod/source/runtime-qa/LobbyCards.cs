@@ -78,7 +78,7 @@ static partial class RankedMenu
         mLobbyClients=AccessTools.Method(tGame,"LobbyClients");mSteamOfClient=AccessTools.Method(tGame,"SteamIdOfClient");mRatingOfClient=AccessTools.Method(tGame,"RatingOfClient");
         MelonLogger.Msg($"FREEDOM_ARROW_LOBBY_CARDS installed: lobby clients {mLobbyClients!=null}, steam ids {mSteamOfClient!=null}, vanilla Elo {mRatingOfClient!=null}");
     }
-    static string SteamOf(ClientInfo c){try{var id=(ulong)mSteamOfClient.Invoke(null,new object[]{c.Id});return id==0?"":id.ToString(CultureInfo.InvariantCulture);}catch{return "";}}
+    internal static string SteamOf(ClientInfo c){try{var id=(ulong)mSteamOfClient.Invoke(null,new object[]{c.Id});return id==0?"":id.ToString(CultureInfo.InvariantCulture);}catch{return "";}}
     static double BaOf(ClientInfo c){try{return (float)mRatingOfClient.Invoke(null,new object[]{c.Id});}catch{return 0;}}
     static double? FaOf(Dictionary<string,double> d,string steam)=>steam.Length>0&&d.TryGetValue(steam,out var r)?r:null;
     static string Num(double? v)=>v is double d&&d>0?d.ToString("0",CultureInfo.InvariantCulture):"–";

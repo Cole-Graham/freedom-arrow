@@ -349,6 +349,9 @@ sealed class GameHub : Hub
         groupDecks = Ranked.GroupDecks(p), extra = Ranked.Extra(p.SteamId), search = Ranked.SearchInfo(p.SteamId) }; } }
     public object GetRankedLeaderboard(string ladder) { lock (Store.Lock) return ladder is "1v1" or "team" ? Ranked.Board(ladder) : throw new HubException("bad_ladder"); }
 
+    // DeepSeek lobbies (DeepSeek.cs, Osama 24 Dec 2026)
+    public object DeepSeekSync(JsonElement report) { lock (Store.Lock) { DeepSeek.Log ??= _log; return DeepSeek.Sync(Me(), report, DateTime.UtcNow); } }
+
     public object GetOnlinePlayers() { lock (Store.Lock) return Store.BySteam.Values.Select(p => p.Online()).ToArray(); }
 
     public object GetLobbyList(string compat)
