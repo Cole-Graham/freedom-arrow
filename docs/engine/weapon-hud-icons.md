@@ -22,6 +22,12 @@ Keep FA infantry source fills solid pale and facing right. Keep their outlines f
 - The 10 Dec conversion of the other 29 FA weapon icons: `tools/icons-src/fix_weapon_icons_1210.py` (solid fill from the old fill's alpha,
   fill mirrored to muzzle right, both padded to 936x360). FA_US_WP_SPEAR_SHORTY renamed FA_PLA_WP_SPEAR_SHORTY: the old name never loaded.
 
+## Eurocorp infantry icons (24 Dec 2026)
+
+26 icons `FA_PLA_WP_EU_*`, generator `tools/icons-src/euro_weapons/icons.py` (needs numpy, scipy, pillow, opencv), sources in `docs/credits/euro-weapon-icons.md`.
+Part lines are 5 px gaps between solid parts, as in INF_SMAW; rifles also have 3 px detail lines (gaps in the fill, pale lines in the outline). A launcher on a rifle follows INF_M4A1_M203: rifle at alpha 155 in the fill and 25 in the outline.
+The facing check therefore compares only the solid part (alpha above 200). Not seen in a game yet.
+
 ## Aircraft and vehicle weapon pictures (not infantry)
 
 **Short answer:** `ChinaUi` prepares only the infantry pairs in `InfantryIcons.txt`. For every other FA picture the files carry the facing. A weapon-list picture has both files nose-left, because the list mirrors both states. A loadout picture has both files nose-right, because the loadout button does not mirror a custom picture. One address cannot serve both lists.
@@ -39,3 +45,4 @@ Keep FA infantry source fills solid pale and facing right. Keep their outlines f
 - 2026-12-10 16:2x PST (America/Los_Angeles) — Corrected facing (fill as drawn, outline mirrored), solid white fill requirement, build check, Spear Shorty rename (Lateralus).
 - 2026-12-14 17:54:38 PST (America/Los_Angeles) — Corrected the December 10 explanation of the two lists and documented the custom infantry sprite checks.
 - 2026-12-20 21:4x PST (America/Los_Angeles) — Added the rule for non-infantry pictures and the PL-17 / PL-21 / HJ-10 fix (Osama).
+- 2026-12-24 13:27:00 PST (America/Los_Angeles) — Added the Eurocorp infantry icons (Osama).

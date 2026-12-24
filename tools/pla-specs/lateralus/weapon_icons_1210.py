@@ -15,7 +15,8 @@ LIST_LEFT = {'FA_PLA_PL17': ('27c324c6d1d1f642', '58423a3e157937b1'), 'FA_PLA_PL
 LOADOUT_RIGHT = {'FA_PLA_LOADOUT_PL17': ('d882445efb07d4a6', '965fe5a19ae651da')}
 
 def _mask(im):
-    a = im.getchannel('A').point(lambda v: 255 if v > 128 else 0)
+    # solid part only: a launcher on a rifle shows the rifle at alpha 155 in the fill and 25 in the outline, as INF_M4A1_M203
+    a = im.getchannel('A').point(lambda v: 255 if v > 200 else 0)
     return a, a.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
 
 def _iou(x, y):
