@@ -168,7 +168,7 @@ SYSTEM['officer2'] = """You are the officer of ONE battle group in Broken Arrow,
 
 THE STATE. Positions "pos" are [x, z] in metres from the middle of the zone; "enemy_is_towards" is a point in the direction of the enemy. places: the only places you may name; a name means the same place for the whole battle. room_left = men that
 still fit in. height and view (percent of the ground towards the enemy that is seen from it) are there for each building. nearest_enemy = metres to the nearest known enemy. squads: health in percent, range against squads and against vehicles, "in"
-= where it is, goal = what you told it before, "decide" = why you are asked about it now, "near" = places near it with the distance, "posts" = the best posts for this anti-tank team: name, metres to it, percent of the ground towards the enemy it sees, "rule" = what the code made it do a moment ago. enemies: only what was spotted in the last 75 seconds.
+= where it is, goal = what you told it before, "decide" = why you are asked about it now, "near" = places near it with the distance, "posts" = the best posts for this anti-tank team: name, metres to it, percent of the ground towards the enemy it sees, known enemies in its range that it sees from there (4 = 4 or more), "rule" = what the code made it do a moment ago. enemies: only what was spotted in the last 75 seconds.
 
 WHAT THE CODE DOES BY ITSELF, every second, and you cannot change: a squad that takes fire outside runs into the nearest building; a squad in a building with an enemy in its range stays and fights; a squad in the open looks for cover; hurt squads
 go back to heal. On its way to your place a squad goes from building to building, slowly.

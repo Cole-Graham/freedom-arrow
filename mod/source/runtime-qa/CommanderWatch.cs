@@ -55,7 +55,7 @@ internal static partial class Commander
     static float View(Vector3 at, Vector3 face, float range)
     {
         float to = Mathf.Atan2(face.z - at.z, face.x - at.x); int dir = Mathf.RoundToInt(to * 8f / Mathf.PI); to = dir * Mathf.PI / 8f; var key = (Mathf.RoundToInt(at.x / 10f), Mathf.RoundToInt(at.z / 10f), dir, Mathf.RoundToInt(range / 100f)); if (views.TryGetValue(key, out float v)) return v;
-        var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return 1f; float roof = Pixel(map, at).Height, low = Ground(map, at, roof), eye = low + 0.8f * (roof - low); int seen = 0, all = 0; var woods = new List<(float d, float top)>();
+        var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return 1f; float eye = Eye(map, at); int seen = 0, all = 0; var woods = new List<(float d, float top)>();
         for (int k = -4; k <= 4; k++)
         {
             float a = to + k * Mathf.PI / 16f, steep = float.MinValue, x = Mathf.Cos(a), z = Mathf.Sin(a); woods.Clear();
@@ -67,6 +67,15 @@ internal static partial class Commander
             }
         }
         return views[key] = all == 0 ? 0f : seen / (float)all;
+    }
+    static float Eye(Il2CppBrokenArrow.Client.Ecs.Navigation.MapMetaData map, Vector3 at) { var key = (Mathf.RoundToInt(at.x), Mathf.RoundToInt(at.z)); if (eyes.TryGetValue(key, out float e)) return e; float roof = Pixel(map, at).Height, low = Ground(map, at, roof); return eyes[key] = low + 0.8f * (roof - low); }
+    static readonly Dictionary<(int, int), float> eyes = new();
+    // does a squad in the house at "at" see an enemy at q? The same rules as View
+    static bool SeesFrom(Il2CppBrokenArrow.Client.Ecs.Navigation.MapMetaData map, Vector3 at, Vector3 q)
+    {
+        float d = Flat(at, q), eye = Eye(map, at); var there = Pixel(map, q); bool inside = (int)there.TerrainData == 3; float top = inside ? Eye(map, q) : there.Height + 2f, end = d - (inside ? 28f : 10f); int woods = 0;
+        for (float s = 20f; s < end; s += 10f) { var px = Pixel(map, new Vector3(at.x + (q.x - at.x) * s / d, 0f, at.z + (q.z - at.z) * s / d)); float line = eye + (top - eye) * s / d; if ((int)px.TerrainData == 2) { if (line < px.Height + 15f && ++woods > 6) return false; } else if (px.Height > line) return false; }
+        return true;
     }
     static void EnterBuilding(EcsEventBus bus, Bot b, int u, Vector3 at)
     {

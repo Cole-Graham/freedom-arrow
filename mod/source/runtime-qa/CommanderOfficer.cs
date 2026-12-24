@@ -22,7 +22,7 @@ internal static partial class Commander
     sealed class OfficerDesk
     {
         public readonly Dictionary<long, OfficerPlace> Known = new(); public int Buildings, Forests; public List<OfficerPlace> List = new(); public float AskedAt = -999f; public Task<string> Call; public float CallAt; public float AnsweredAt = -999f; public readonly HashSet<int> Asked = new();
-        public readonly Dictionary<int, (string why, float at)> Open = new(); public readonly List<string> News = new(); public string Plan = ""; public readonly Dictionary<int, List<(OfficerPlace at, float sees)>> Posts = new();
+        public readonly Dictionary<int, (string why, float at)> Open = new(); public readonly List<string> News = new(); public string Plan = ""; public readonly Dictionary<int, List<(OfficerPlace at, float sees, int foes)>> Posts = new();
         // a place keeps its name for the whole match: he can only keep a plan when B7 stays B7
         public OfficerPlace Of(Vector3 at, bool house, int room, float high) { long id = Cell(at) * 2 + (house ? 1 : 0); if (!Known.TryGetValue(id, out var p)) Known[id] = p = new() { Name = house ? "B" + ++Buildings : "T" + ++Forests, At = at, House = house, Id = Cell(at) }; p.Room = room; p.High = high; return p; }
     }
@@ -30,21 +30,23 @@ internal static partial class Commander
     static void OfficersReset(string flag) { officers = offlineTest && (flag ?? "").Contains(", officers"); officerFails = officerLogs = 0; desks.Clear(); goals.Clear(); forests.Clear(); if (officers) Log("officers on: each group has one, he gives its squads their goals"); }
     // a post at most this far from the team (Virgil's review of g88 and g89): in g85 to g91 27 were farther, 2 of those were reached
     const float AnchorFar = 300f;
-    // The posts of an anti-tank team, the best first: the code ranks, the officer picks among the good ones. "Right now I see 2 tow teams in buildings that face the wrong way" (Osama 24 Dec 2026, match g96). In the 19 matches before, a team in a
-    // building saw 36 % of the ground towards the nearest enemy, 21 % of its time under 20 %, and always with a house of 35 % or more within 300 (tools/ai-general/view.py).
-    // sees: towards the nearest known enemy on the ground within 1.2 of its range, else from the zone (Facing), one point for all houses, so they can be compared. worth: sees, less 0.2 for 300 of way; while the zone is out of its range and no
-    // enemy is near, 0.5 more for 300 nearer to it, so it comes forward from house to house
-    static List<(House h, float sees, float worth, float far)> Posts(Bot b, int u, Vector3 goal, float now)
+    // The posts of an anti-tank team, the best first: the code ranks, the officer picks among the good ones. "Right now I see 2 tow teams in buildings that face the wrong way" (Osama 24 Dec 2026, match g96). In 20 matches (g76 to g96) such a team
+    // saw none of the enemies in its range for half of the time (tools/ai-general/view.py). On their records the house with the best worth below saw an enemy one to two minutes later in 59 % of the looks, the one with the most ground in sight in
+    // 45 %, the tallest in 46 %, the one the team was in in 35 %.
+    // worth: half the ground in sight towards the nearest known enemy on the ground within 1.2 of its range, else from the zone (Facing), one point for all houses, so they can be compared; half the known enemies in range and in sight, 4 are enough;
+    // less 0.2 for 300 of way. While the zone is out of its range and no enemy is near, 0.5 more for 300 nearer to it, so it comes forward from house to house
+    static List<(House h, float sees, int foes, float worth, float far)> Posts(Bot b, int u, Vector3 goal, float now)
     {
-        var p = PosOf(u); float range = Reaches(u).at, at = 1.2f * range; Vector3 face = Vector3.zero; MenOf(u); int men = menNow; var foes = Known2(b).Where(e => now - e.T < 60f && e.Type is not (8 or 16)).Select(e => e.At).ToList();
-        foreach (var f in foes) if (Flat(f, p) < at) { at = Flat(f, p); face = f; } bool behind = face == Vector3.zero && Flat(p, goal) > range; if (face == Vector3.zero) face = Facing(b, goal, now); var m = minds.GetValueOrDefault(u); var l = new List<(House, float, float, float)>();
+        var l = new List<(House h, float sees, int foes, float worth, float far)>(); var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return l; long t0 = System.Diagnostics.Stopwatch.GetTimestamp();
+        var p = PosOf(u); float range = Reaches(u).at, at = 1.2f * range; Vector3 face = Vector3.zero; MenOf(u); int men = menNow; var foes = Known2(b).Where(e => now - e.T < 60f && e.Type is not (8 or 16) && Flat(e.At, p) < range + AnchorFar).Select(e => e.At).ToList();
+        foreach (var f in foes) if (Flat(f, p) < at) { at = Flat(f, p); face = f; } bool behind = face == Vector3.zero && Flat(p, goal) > range; if (face == Vector3.zero) face = Facing(b, goal, now); var m = minds.GetValueOrDefault(u);
         foreach (var h in houseList)
         {
             float far = Flat(h.At, p); if (far > AnchorFar || foes.Any(f => Flat(f, h.At) < 150f) || !Stands(h)) continue; long id = Cell(h.At); if (h.Room - MenIn(b, id, u) < men || m != null && !float.IsNaN(m.OutOfX) && now - m.FledAt < 180f && Flat(h.At, new Vector3(m.OutOfX, 0f, m.OutOfZ)) < 45f) continue;
             if (far > 45f && goals.Any(o => o.Key != u && o.Value.Place.Id == id && o.Value.Place.House && MissileTeam(o.Key))) continue;   // one team to a house
-            float sees = View(h.At, face, range); l.Add((h, sees, sees - far / 1500f + (behind ? (Flat(p, goal) - Flat(h.At, goal)) / 600f : 0f), far));
+            float sees = View(h.At, face, range); int n = 0; foreach (var f in foes) if (n < 4 && Flat(f, h.At) <= range && SeesFrom(map, h.At, f)) n++; l.Add((h, sees, n, 0.5f * sees + n / 8f - far / 1500f + (behind ? (Flat(p, goal) - Flat(h.At, goal)) / 600f : 0f), far));
         }
-        l.Sort((x, y) => y.Item3.CompareTo(x.Item3)); return l;
+        l.Sort((x, y) => y.worth.CompareTo(x.worth)); S(b, "posts_looked"); S(b, "posts_us", (int)((System.Diagnostics.Stopwatch.GetTimestamp() - t0) * 1000000.0 / System.Diagnostics.Stopwatch.Frequency)); return l;
     }
     // his pick for an anti-tank team stands when it is worth 70 % of the best post in reach (half, when the team is in it already); else the best one. null: keep his
     static OfficerPlace Better(Bot b, OfficerDesk d, int u, OfficerPlace his, Vector3 goal, float now, out string why)
@@ -52,7 +54,7 @@ internal static partial class Commander
         why = ""; var p = PosOf(u); if (Known2(b).Any(e => now - e.T < 60f && e.Type is not (8 or 16) && Flat(e.At, p) < 150f)) { S(b, "post_enemy_close"); return null; }   // no walk with an enemy that near
         var l = Posts(b, u, goal, now); if (l.Count == 0) { S(b, "post_none"); return null; } var top = l[0]; var pick = his is { House: true } ? l.FirstOrDefault(x => Cell(x.h.At) == his.Id) : default;
         if (pick.h != null && pick.worth >= (There(u, his) ? 0.5f : 0.7f) * top.worth) { S(b, "post_kept"); return null; }
-        S(b, "post_changed"); why = $"{(his == null ? "that place" : his.Name)} {(pick.h == null ? "is no post for it" : $"sees {100f * pick.sees:0} %")}"; var place = d.Of(top.h.At, true, top.h.Room, Tall(top.h)); why += $", the code sends it to {place.Name}: {100f * top.sees:0} %, {top.far:0} away"; return place;
+        S(b, "post_changed"); why = $"{(his == null ? "that place" : his.Name)} {(pick.h == null ? "is no post for it" : $"sees {100f * pick.sees:0} % and {pick.foes} enemies")}"; var place = d.Of(top.h.At, true, top.h.Room, Tall(top.h)); why += $", the code sends it to {place.Name}: {100f * top.sees:0} % and {top.foes} enemies, {top.far:0} away"; return place;
     }
     static float Tall(House h) { var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return 0f; float roof = Pixel(map, h.At).Height; return roof - Ground(map, h.At, roof); }
     const float GoalStands = 60f, OfficerEvery = 25f, OfficerSilent = 45f;
@@ -137,7 +139,7 @@ internal static partial class Commander
         var way = face - goal; way.y = 0f; way = way.normalized; var around = houseList.Where(h => Flat(h.At, goal) < 550f).ToList(); int most = 14; int Cap(int n) => Math.Min(most, list.Count + n); void Take(IEnumerable<House> l, int n) { int cap = Cap(n); foreach (var h in l) { if (list.Count >= cap) return; Add(h, 60f); } }
         d.Posts.Clear(); foreach (var u in d.Asked.Where(u => near.Contains(u) && MissileTeam(u)).OrderBy(u => u))
         {
-            var mine = d.Posts[u] = new(); foreach (var x in Posts(b, u, goal, now)) { if (mine.Count >= 3) break; if (mine.Any(q => Flat(q.at.At, x.h.At) < 30f)) continue; var q = d.Of(x.h.At, true, x.h.Room, Tall(x.h)); mine.Add((q, x.sees)); if (!list.Contains(q)) list.Add(q); }
+            var mine = d.Posts[u] = new(); foreach (var x in Posts(b, u, goal, now)) { if (mine.Count >= 3) break; if (mine.Any(q => Flat(q.at.At, x.h.At) < 30f)) continue; var q = d.Of(x.h.At, true, x.h.Room, Tall(x.h)); mine.Add((q, x.sees, x.foes)); if (!list.Contains(q)) list.Add(q); }
         }
         most = Math.Max(14, list.Count + 9);   // the posts take no place away from the riflemen
         Take(around.OrderBy(h => Flat(h.At, goal)).Take(12), 3); Take(around.OrderBy(h => Flat(h.At, goal + way * 250f)).Take(20), 3); Take(around.Where(h => high.ContainsKey(Cell(h.At))).OrderByDescending(h => View(h.At, face, 900f) * Math.Min(1f, high[Cell(h.At)] / 15f)).Take(12), 3);
@@ -156,7 +158,7 @@ internal static partial class Commander
             return new { squad = u, kind = missile ? "anti-tank team" : b.Units[u] == Role.Recon ? "scouts" : "riflemen", men = Math.Max(1, AiFacts.SquadSize(unitIdOf.GetValueOrDefault(u))), health = (int)(100f * b.Hp.GetValueOrDefault(u, 1f)), range = (int)soft, range_vehicles = (int)at, pos = Pos(p),
                 @in = d.List.Where(q => q.House ? garrisoned.Contains(u) && Flat(q.At, p) < 45f : Flat(q.At, p) < 60f).Select(q => q.Name).FirstOrDefault() ?? (garrisoned.Contains(u) ? "a building" : Trees(p) ? "trees" : "the open"), goal = o == null ? null : $"{o.Task} {o.Place.Name}", decide = asked ? open.why : null,
                 rule = last.by is "R1" or "R2" or "R3" or "R4" or "R7" && now - last.at < 90f ? $"{last.by} {now - last.at:0} s ago: {m.Why}" : null, near = asked ? d.List.Select(q => (q, far: Flat(q.At, p))).Where(x => x.far < 700f).OrderBy(x => x.far).Take(7).Select(x => $"{x.q.Name} {x.far:0}").ToArray() : null,
-                posts = d.Posts.TryGetValue(u, out var ps) ? ps.Select(x => $"{x.at.Name} {Flat(x.at.At, p):0}, sees {100f * x.sees:0}").ToArray() : null };
+                posts = d.Posts.TryGetValue(u, out var ps) ? ps.Select(x => $"{x.at.Name} {Flat(x.at.At, p):0}, sees {100f * x.sees:0}, enemies in sight {x.foes}").ToArray() : null };
         }
         return JsonSerializer.Serialize(new
         {
