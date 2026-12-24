@@ -164,6 +164,7 @@ internal static partial class Commander
         foreach (var u in b.Infantry.ToList())
         {
             if (Aboard(u) || !b.Units.TryGetValue(u, out var role) || role is not (Role.Inf or Role.AT or Role.Recon)) continue; var p = PosOf(u); if (p == Vector3.zero) continue;
+            if (MissileTeam(u)) continue;   // the anchors: they hold a high building (CommanderWatch.cs)
             if (!idleAt.TryGetValue(u, out var idle) || Flat(idle.at, p) > 40f) { idleAt[u] = (p, now); continue; }
             float reach = Reach(u); if (now - idle.since < 12f || pushing.TryGetValue(u, out float told) && now - told < 12f || sent >= 4 || runIn.ContainsKey(u) || now - fled.GetValueOrDefault(u, -99f) < 40f || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u) || b.Watch.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Raid?.Men.Contains(u) == true || (onWay.TryGetValue(u, out var way0) && now < way0.until) || Contact(b, u, p, now)) continue;
             if (b.Hp.GetValueOrDefault(u, 1f) < 0.85f || StressOf(u) > 0) { S(b, "push_waits_hurt"); continue; }
@@ -181,11 +182,11 @@ internal static partial class Commander
             bool next = NextCover(b, u, p, to, 0.9f * stop, HopEnemy(b, p, now) < 700f, out var spot, out bool house, now) && HopTo(bus, b, u, -700 - id, p, spot, house, now); if (!next) { S(b, "push_no_next_cover"); CoverRoute(bus, b, u, -700 - id, goal, now); } Note(b, u, "PushUp");
             if (pushLogs++ < 150) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} pushes towards {(id == 900 ? "a known enemy" : zones.First(z => z != null && z.Data != null && z.Data.UID == id).Data.HUDText)}, {best:0} away: {(next ? $"next {(house ? "building" : "trees")} {Flat(p, spot):0}" : "no cover ahead, by route")} ({there:0} known there, {mine:0} with it)");
         }
-        // an anti-tank team in a building with nothing to shoot at for 90 s goes on with its group
+        // a squad with a launcher in a building with nothing to shoot at for 45 s goes on with its group; a missile team stays, it only moves when the front has left its range (Watch)
         foreach (var (u, w) in b.Watch.ToList())
         {
-            bool team = MissileTeam(u); if (w.Recon || w.HidAt >= 0f || team && !HasTeam(b, w.Zone, u) && zones.Any(z => z != null && z.Data != null && z.Data.UID == w.Zone && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && ShareOf(b, z) >= AiOps.HomeEnd)) continue; float r = (team ? 1.05f : 1.3f) * AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)); if (es.Any(e => Flat(new Vector3(e.X, 0f, e.Z), w.At) < r)) { w.QuietSince = now; continue; }
-            if (w.QuietSince < 0f) w.QuietSince = now; if (now - w.QuietSince < (team ? 60f : 45f)) continue; b.Watch.Remove(u); b.NoWatch[u] = now + 120f; S(b, "watch_quiet_moves_on");
+            if (w.Recon || w.HidAt >= 0f || MissileTeam(u)) continue; float r = 1.3f * AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)); if (es.Any(e => Flat(new Vector3(e.X, 0f, e.Z), w.At) < r)) { w.QuietSince = now; continue; }
+            if (w.QuietSince < 0f) w.QuietSince = now; if (now - w.QuietSince < 45f) continue; b.Watch.Remove(u); b.NoWatch[u] = now + 120f; S(b, "watch_quiet_moves_on");
         }
     }
 }

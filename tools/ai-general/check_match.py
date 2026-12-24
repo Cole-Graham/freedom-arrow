@@ -110,6 +110,17 @@ for minute in (6, int(end // 60)):
 late = [(role, int(c)) for t, b, role, c in re.findall(r'FA_COMMANDER buy t=(\d+) bot=(\d+) role=(\w+) kind=\S+ cost=(\d+)', log) if int(b) in bots and int(t) >= 60 and role != 'Air']
 if end >= 360 and late: say('money for tanks after the opener, planes not counted', 100 * sum(c for r, c in late if r == 'Armor') / sum(c for _, c in late), lambda v: v >= 18, f"18 % or more, {sum(r == 'Armor' for r, _ in late)} tanks", ' %')
 
+# "ATGM teams ... should NOT be the infantry that is advancing, it is important that they are the anchors"
+at_time, at_push, homes = 0, 0, {}
+for r in rows:
+    if r['side'] != side or r['t'] < 120: continue
+    for x in r['units']:
+        if x[3] != 'AT': continue
+        at_time += 1; at_push += x[7] == 'PushUp'
+        if x[8] == 9 and (x[0] not in homes or math.dist(homes[x[0]][-1], x[4:6]) > 40): homes.setdefault(x[0], []).append(x[4:6])
+if at_time: say('anti-tank teams that advance', 100 * at_push / at_time, lambda v: v <= 10, '10 % of the time or less', ' %')
+if homes: say('buildings an anti-tank team has used, most', max(map(len, homes.values())), lambda v: v <= 4, f'4 or less; {", ".join(str(len(v)) for v in homes.values())}')
+
 # "watching an infantry squad dance around a building": out of a building and back into the same one within 20 s
 inn, back = {}, 0
 for r in rows:

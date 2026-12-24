@@ -95,9 +95,13 @@ internal static partial class Commander
             int u = kv.Key; var w = kv.Value; if (!b.Units.ContainsKey(u) || b.Retreating.ContainsKey(u) || Aboard(u)) { b.Watch.Remove(u); continue; } if (b.Army.Of(u) != b.Group.Part) continue;
             if (w.Car != 0 && (!b.Units.ContainsKey(w.Car) || b.Retreating.ContainsKey(w.Car))) w.Car = 0;
             // recon stays and spots; an anti-tank team goes on with its group once that fights more than 1,100 away for 45 s
-            float reach = !b.Group.Plus ? 1100f : MissileTeam(u) ? 1.1f * AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) : 1100f; var front = b.Group.Plus ? press.TryGetValue(b.Group, out var ps) ? goal + ps.Dir * ps.Ahead : goal : goal;   // a team follows the line to the next high place
+            // "ATGM teams should be prioritizing securing good buildings, that means one with elevation and can see a lot into the enemy's territory. they should NOT be the infantry that is advancing, it is important that they are the
+            // anchors" (Osama 24 Dec 2026). In match g73 they spent 43 % of their time pushing and 38 % on a post, one was in 11 buildings in 6 min. Now a team never pushes and keeps its building until the front has been 1.5 times its range
+            // away for 90 s with no enemy known within its range; then it takes the next good one
+            bool anchor = b.Group.Plus && MissileTeam(u); float mine = AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)); if (anchor && Known2(b).Any(e => now - e.T < 60f && e.Type is not (8 or 16) && Flat(e.At, w.At) < 1.2f * mine)) w.FarSince = -1f;
+            float reach = anchor ? 1.5f * mine : 1100f; var front = b.Group.Plus ? press.TryGetValue(b.Group, out var ps) ? goal + ps.Dir * ps.Ahead : goal : goal;   // a team follows the line to the next high place
             if (!w.Recon && Flat(w.At, front) > reach && b.Group.Plus && zones.Any(q => q != null && q.Data != null && q.Data.UID == w.Zone && q.CapturedBy != null && q.CapturedBy.UID == b.TeamUid) && !HasTeam(b, w.Zone, u)) { w.FarSince = -1f; S(b, "watch_keeps_zone"); }   // the last team of a zone of ours stays
-            else if (!w.Recon && Flat(w.At, front) > reach) { if (w.FarSince < 0f) w.FarSince = now; else if (now - w.FarSince > 45f) { b.Watch.Remove(u); b.Garrison.Remove(u); S(b, "watch_moves_on"); continue; } } else w.FarSince = -1f;
+            else if (!w.Recon && Flat(w.At, front) > reach) { if (w.FarSince < 0f) w.FarSince = now; else if (now - w.FarSince > (anchor ? 90f : 45f)) { b.Watch.Remove(u); b.Garrison.Remove(u); S(b, "watch_moves_on"); continue; } } else w.FarSince = -1f;
             if (garrisoned.Contains(u)) S(b, w.Recon ? "watch_recon_in_building" : "watch_at_in_building");
             else if (hops.TryGetValue(u, out var hop) && hop.Zone == WatchHop) w.OrderedAt = now;   // still on its way, from cover to cover
             else if (w.HidAt < 0f && now - w.OrderedAt > 40f) { if (w.Tries++ < 3) { w.OrderedAt = now; EnterBuilding(bus, u, w.At); } else { b.Watch.Remove(u); S(b, "watch_no_way_in"); } }
@@ -111,14 +115,16 @@ internal static partial class Commander
             // buildings"); of the ordinary squads with a launcher one at most, the others go with the attack ("its just sitting in buildings") (Osama 22 Dec 2026)
             if (b.Group.Plus && !recon && !MissileTeam(u) && b.Watch.Any(w => !w.Value.Recon && b.Army.Of(w.Key) == b.Group.Part)) continue;
             var face = Facing(b, goal, now); (Vector3 at, float h) best = default; float top = float.MinValue, sees = 0f; var fits = new List<((Vector3 at, float h) c, float s)>();
+            bool anchors = b.Group.Plus && !recon && MissileTeam(u);
             foreach (var c in Talls(b.Group.Zone, goal))
             {
-                float walk = Flat(c.at, p), d = Flat(c.at, face); if (walk > 600f || d > range * 0.95f || d < range * 0.3f || Flat(c.at, b.Spawn) > Flat(face, b.Spawn)) continue;
+                float walk = Flat(c.at, p), d = Flat(c.at, face); if (walk > (anchors ? 900f : 600f) || d > range * 0.95f || d < range * 0.3f || Flat(c.at, b.Spawn) > Flat(face, b.Spawn)) continue;
                 if (bots.Any(o => o.TeamUid == b.TeamUid && o.Watch.Values.Any(w => Flat(w.At, c.at) < 40f)) || Known2(b).Any(e => now - e.T < 60f && Flat(e.At, c.at) < 220f)) continue;
                 float s = Math.Min(c.h, 30f) - Math.Abs(d - 0.7f * range) / 30f - walk / 60f; if (b.Group.Plus) fits.Add((c, s + Math.Clamp(c.h - 30f, 0f, 30f) * 0.5f)); else if (s > top) { top = s; best = c; }
             }
             // the LLM's team: of the 15 best by height and way, the one with the best view; nothing that sees less than a fifth of the ground in front of it
-            foreach (var (c, s) in fits.OrderByDescending(x => x.s).Take(15)) { float v = View(c.at, face, range); if (v >= 0.2f && s + 60f * v > top) { top = s + 60f * v; best = c; sees = v; } }
+            // Missile teams: of the 30 best, the view counts twice as much, and one that sees a third of the ground goes before any that sees less
+            foreach (var (c, s) in fits.OrderByDescending(x => x.s).Take(anchors ? 30 : 15)) { float v = View(c.at, face, range), all = s + (anchors ? 120f * v + (v >= 0.33f ? 100f : 0f) : 60f * v); if (v >= 0.2f && all > top) { top = all; best = c; sees = v; } }
             if (fits.Count > 0 && top == float.MinValue) S(b, "watch_no_view");
             if (top == float.MinValue) { S(b, "watch_no_building"); continue; }
             var wa = new Watcher { At = best.at, Face = face, Zone = b.Group.Zone, Recon = recon, Since = now, OrderedAt = now }; b.Watch[u] = wa; b.Cover.Remove(u); b.Garrison.Remove(u); b.Group.Wave.Remove(u);
