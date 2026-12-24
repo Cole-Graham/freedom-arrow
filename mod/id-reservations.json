@@ -79,6 +79,31 @@
      3199999
     ]
    }
+  },
+  {
+   "owner": "euroinf",
+   "what": "Eurocorp infantry and recon infantry (Germany, France, UK, Italy), dev builds only (Osama)",
+   "branch": "codex/batch/osama/eurocorp-infantry",
+   "requested": "Osama, 24 Dec 2026 02:33 PST, in Virgil's channel (private, no link)",
+   "reserved": "2026-12-24",
+   "tables": {
+    "Units": [
+     7100,
+     7199
+    ],
+    "OptionsJson": [
+     32000,
+     32099
+    ],
+    "SpecializationsJson": [
+     90,
+     99
+    ],
+    "*": [
+     3200000,
+     3299999
+    ]
+   }
   }
  ]
 }

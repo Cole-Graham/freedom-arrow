@@ -1242,6 +1242,10 @@ import new_models_test_1204   # TEST cards for the 9 new seller models, as shipp
 import osama_object195_1219   # TEST Object 195 (T-95), Russia, dev builds only, 4 Dec proposal stats (Osama 19 Dec 00:0x)
 import osama_new_assets_1221   # dev unit copies for the 21 Dec model downloads: Leclerc XLR v2, M1E3 Abrams, K-SAM Chunma, Crotale 4x4 (Osama 21 Dec 03:1x)
 with g.scope('uk'):uk_preview_1201.apply(t,g,ok,rec);warno_test_units_1202.apply(t,g,ok,rec);new_models_test_1204.apply(t,g,ok,rec);uk_models_test_1204.apply(t,g,ok,rec);osama_object195_1219.apply(t,g,ok,rec);osama_new_assets_1221.apply(t,g,ok,rec)
+# ---------- Eurocorp infantry + recon infantry for Germany, France, the UK and Italy, spec 90 Italy (Osama 24 Dec 2026 02:33 / 02:3x). Dev builds only
+# (dev-only-units.json). Rows from the euroinf reserved block. See eurocorp_infantry_1224.py.
+import eurocorp_infantry_1224
+with g.scope('euroinf'):print('EUROCORP INFANTRY 1224',json.dumps(eurocorp_infantry_1224.apply(t,g,ok,rec,roc_hook.dev_version(V))))
 import roc_hook;roc_hook.apply(t,g,ok,rec,recheck=lambda:(disposable_launchers_1123.check(t,ok,a.vanilla),weapon_coverage_check.check(t,patches,ok),unit_standards.check(t,ok,rec)),version=V)
 # Shawn1989 9 Dec 2026 (#roc): MICA EM helicopter range 1250 raw (2,500 m) below its 3000 raw low altitude (tools/roc/shawn_1209.py HELI_AMMO; dev builds only).
 _heli['ammo'].update(rec.get('roc_shawn_1209',{}).get('heli_ammo',{}))
