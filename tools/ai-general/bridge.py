@@ -355,7 +355,7 @@ class Gate:
               and all(isinstance(g, dict) and set(g) <= self.GROUP and isinstance(g['group'], int) and word(g.get('state') or '', 160) and word(g.get('army') or '', 400) and word(g.get('deck') or '', 3000) and word(g.get('going_for') or '', 24) for g in s['groups']))
         if not ok or not self.numbers(s): raise PermissionError('not a battle state')
         now = time.time(); self.seen = {k: v for k, v in self.seen.items() if now - v[1][-1] < 7200}; first, asked = self.seen.get(match, (now, [])); asked = [t for t in asked if now - t < 60]
-        # the general decides: he is asked at once when something happens, 3 s after the last question at times, 8 a minute at most in 25 test matches
+        # the general decides: he is asked at once when something happens, 3 s after the last question at times, 9 a minute at most in 25 test matches
         if asked and now - asked[-1] < (1.5 if s.get('free') else 8) or len(asked) >= 14: raise PermissionError('too soon')
         if now - first > 7200: raise PermissionError('match too long')
         self.seen[match] = (first, asked + [now]); return s
