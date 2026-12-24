@@ -97,18 +97,15 @@ internal static partial class Commander
     {
         s.Units[u] = (now, to); Note(b, u, "Press"); if (g.Last.TryGetValue(u, out var l)) g.Last[u] = (l.kind, l.zone, now);   // the plan does not send it back to the zone's middle
     }
-    // a squad closes in: quickly to cover at or beside the point, and from there it attacks what it sees within 250
+    // a squad closes in: from cover to cover to the one nearest the point
     static bool Storm(EcsEventBus bus, Bot b, int u, Vector3 p, Vector3 to, float now, float cover = 90f)
     {
         if (Fights(b, u, p, -800, now)) { S(b, "stays_and_fights"); return false; } if (Settled(b, u, p, to, 0f, now)) { S(b, "settled_first"); return false; }
         if (hops.TryGetValue(u, out var on) && on.ArrivedAt < 0f && now - on.OrderedAt < 60f) { S(b, "hop_leg_finished_first"); return false; }
         MenOf(u); var taken = new HashSet<long>(); Shut(taken, now); foreach (var o in bots) foreach (var c in o.Cover.Values) taken.Add(Cell(c.at)); var spot = FindCover(to, cover + 60f, taken, out var s, out string kind) ? s : to;
         if (kind == "") { S(b, "storm_no_cover_there"); return false; }   // it fires from where it is covered; tanks and IFVs go in over open ground
-        if (Flat(p, spot) > 220f && HopTo(bus, b, u, -800, p, spot, kind.Contains("building"), now)) { S(b, "storm_through_cover"); return true; }   // from building to building until the last run
-        hops.Remove(u); b.Cover[u] = (-800, spot);
-        bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = kind.Contains("building") ? RulesOfEngagementEnum.Retaliate : RulesOfEngagementEnum.Aggressive, Queue = false, UnitList = Ints(new List<int> { u }),
-            AggressiveRadius = kind.Contains("building") ? new AggressiveRadiusData(0, 0, 0) : new AggressiveRadiusData(250, 250, 0), GroupName = "", AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
-        if (Flat(p, spot) > 60f) try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }
+        // no last run at the enemy: it goes on from cover to cover like everywhere, and shoots from there; tanks and IFVs clear what stands in the open
+        if (Flat(p, spot) < 25f || !HopTo(bus, b, u, -800, p, spot, kind.Contains("building"), now)) return false; S(b, "storm_through_cover");
         return true;
     }
 }

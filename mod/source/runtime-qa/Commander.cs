@@ -1572,7 +1572,7 @@ internal static partial class Commander
     {
         // Lateralus 21 Dec 2026: also a squad in the open with an enemy armour group within 900 (not more than every 45 s), into cover within 150
         var armour = Groups(b).Where(g => g.armour).Select(g => g.at).ToList();
-        if (!stateBroken) foreach (var u in b.Infantry) { if (Aboard(u)) b.WasAboard.Add(u); else if (b.WasAboard.Remove(u)) { b.OutAt[u] = now; S(b, "squad_got_out"); } }
+        if (!stateBroken) foreach (var u in b.Infantry) { if (Aboard(u)) b.WasAboard.Add(u); else if (b.WasAboard.Remove(u)) { b.OutAt[u] = now; S(b, "squad_got_out"); if (b.Group.Plus) justOut.Add(u); } }
         foreach (var u in b.Infantry)
         {
             if (Aboard(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Watch.ContainsKey(u) && !b.Group.Plus) continue;

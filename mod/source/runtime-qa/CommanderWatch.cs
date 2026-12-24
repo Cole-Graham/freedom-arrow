@@ -87,7 +87,7 @@ internal static partial class Commander
             }
             if (top == float.MinValue) { S(b, "watch_no_building"); continue; }
             var wa = new Watcher { At = best.at, Face = face, Zone = b.Group.Zone, Recon = recon, Since = now, OrderedAt = now }; b.Watch[u] = wa; b.Cover.Remove(u); b.Garrison.Remove(u); b.Group.Wave.Remove(u);
-            if (Flat(p, best.at) < 120f || !HopTo(bus, b, u, WatchHop, p, best.at, true, now)) EnterBuilding(bus, u, best.at); Note(b, u, "Watch"); S(b, recon ? "watch_recon" : "watch_at");
+            if (Flat(p, best.at) < (b.Group.Plus ? 25f : 120f) || !HopTo(bus, b, u, WatchHop, p, best.at, true, now)) EnterBuilding(bus, u, best.at); Note(b, u, "Watch"); S(b, recon ? "watch_recon" : "watch_at");
             // its vehicle with an infantry supply ability parks right behind the building, away from the enemy
             if (b.HomeT.TryGetValue(u, out int car) && b.Units.ContainsKey(car) && !aboard.ContainsValue(car) && !b.Retreating.ContainsKey(car) && AiFacts.Supply(unitIdOf.GetValueOrDefault(car)) && !b.Watch.Values.Any(w => w.Car == car))
             {

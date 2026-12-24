@@ -65,14 +65,16 @@ internal static partial class Commander
     // Osama 23 Dec 2026, 22:30: "the moment infantry are fighting, they must seek the nearest building or treeline for cover, they NEVER fight while in the open". Fighting = somebody aims at it, it is under stress, or an enemy
     // seen in the last 15 s is within its own range (300-600). Every second: such a squad outside a building and trees runs to the nearest of the two (a building may be 40 further), unless it is already closer to the cover it
     // is running to. Until then only when aimed at, once in 15 s, and to a building 200 away before the trees beside it
-    static int openLogs;
+    static int openLogs; static readonly HashSet<int> justOut = new();   // got out of a vehicle: the first thing is the nearest cover, not the rest of the way on foot
     static void NeverInTheOpen(EcsEventBus bus, Bot b, int u, float now)
     {
-        if (garrisoned.Contains(u) || coverBroken) return; var p = PosOf(u); if (p == Vector3.zero || Terrain(p) == 2) return;
+        if (garrisoned.Contains(u) || coverBroken) { justOut.Remove(u); return; } var p = PosOf(u); if (p == Vector3.zero || Terrain(p) == 2) return;
         int id = unitIdOf.GetValueOrDefault(u); float reach = Mathf.Clamp(Math.Max(AiFacts.SoftRange(id), AiFacts.AtRange(id)), 300f, 600f); bool fired = aimedAt.ContainsKey(u) || StressOf(u) > 0, near = false; if (!fired) foreach (var e in Known2(b)) if (now - e.T < 15f && e.Type is not (8 or 16) && Flat(e.At, p) < reach) { near = true; break; }
-        if (!fired && !near) return; shotAt[u] = now; S(b, "caught_in_the_open"); float last = b.SmokeAt.TryGetValue(u, out var t) ? t : -999f; if (now - last < 5f) return;
+        bool got = justOut.Remove(u) && HopEnemy(b, p, now) < 1500f; if (!fired && !near && !got) return; shotAt[u] = now; S(b, "caught_in_the_open"); float last = b.SmokeAt.TryGetValue(u, out var t) ? t : -999f; if (now - last < 5f) return;
         MenOf(u); var taken = new HashSet<long>(); Shut(taken, now); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (k, c) in o.Cover) if (k != u) taken.Add(Cell(c.at));
-        bool house = FindCover(p, 300f, taken, out var h, out string hk) && hk.Contains("building"), trees = FindCover(p, 300f, new HashSet<long>(), out var f, out string fk, forestFirst: true) && fk == "forest";
+        // of two covers about as far the one away from the enemy
+        var from = p; var foe = Known2(b).Where(e => now - e.T < 60f && e.Type is not (8 or 16)).OrderBy(e => Flat(e.At, p)).Select(e => e.At).FirstOrDefault(); if (foe != Vector3.zero && Flat(foe, p) < 900f) { var off = p - foe; off.y = 0f; from = p + off.normalized * 40f; }
+        bool house = FindCover(from, 300f, taken, out var h, out string hk) && hk.Contains("building"), trees = FindCover(from, 300f, new HashSet<long>(), out var f, out string fk, forestFirst: true) && fk == "forest";
         if (!house && !trees) { S(b, "no_cover_near"); return; } bool into = house && (!trees || Flat(p, h) < Flat(p, f) + 40f); var spot = into ? h : f; float d = Flat(p, spot);
         if (hops.TryGetValue(u, out var hp) && hp.ArrivedAt < 0f && !hp.Bare && (hp.In || Terrain(hp.At) == 2) && now - hp.OrderedAt < 30f && Flat(p, hp.At) < d + 30f) return;   // it is nearly there
         b.SmokeAt[u] = now; bus.Commands.MoveSimple.Invoke(new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
@@ -81,6 +83,6 @@ internal static partial class Commander
         if (hp == null) { var c = b.Cover.TryGetValue(u, out var cv) ? cv : (zone: -1, at: spot); hops[u] = hp = new Hop { Zone = c.zone, End = c.at, EndIn = into }; b.Cover[u] = (c.zone, c.at); }
         if (Flat(hp.At, spot) > 5f) { hp.BesideAt = -1f; hp.Again = false; }   // the same door again: its clock runs on, so it is shut in the end
         hp.At = spot; hp.In = into; hp.Last = hp.Bare = false; hp.OrderedAt = now; hp.ArrivedAt = -1f; S(b, into ? "fight_to_building" : "fight_to_trees");
-        if (openLogs++ < 80) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} fights in the open ({(fired ? "aimed at" : "enemy in range")}), runs to {(into ? "a building" : "trees")} {d:0} away");
+        if (openLogs++ < 80) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} fights in the open ({(fired ? "aimed at" : near ? "enemy in range" : "just got out")}), runs to {(into ? "a building" : "trees")} {d:0} away");
     }
 }
