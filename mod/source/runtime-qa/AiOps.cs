@@ -35,7 +35,7 @@ internal sealed class BattleGroup
     internal readonly Dictionary<int, int> Post = new(); public int Camp = -1;   // Camp: the zone of ours the group gathers on, -1 = a point in the country
     // one of up to four groups of a bot (AiForces.cs), 0 = the only one or the first. Side: -1 the wave comes round the left of its zone, 1 the right, 0 straight. WaitFire: it does not go in
     // before the shells the general ordered there
-    public int Part, Side, OrderFalls, OrderWaves; public float OrderAt = -999f, SideAt = -999f; public bool WaitFire; internal readonly Dictionary<int, int> Slot = new();   // Slot: a unit's place at the muster point (Place)
+    public int Part, Side, OrderFalls, OrderWaves; public float OrderAt = -999f, SideAt = -999f; public bool WaitFire, WaitFoot; internal readonly Dictionary<int, int> Slot = new();   // Slot: a unit's place at the muster point (Place)
      internal string Id => Bot + (Part == 0 ? "A" : Part == 1 ? "B" : Part == 2 ? "C" : "D");
     internal readonly Dictionary<int, float> Left = new(); internal bool WasAt(int zone, float now) => Plus && FallBacks == OrderFalls && Left.TryGetValue(zone, out float t) && now - t < 240f;
     internal bool Held;   // committed to its zone: orders for another one are not taken (Plan)
@@ -245,6 +245,8 @@ internal static class AiOps
             if (go && waited < 60f && pair.Any(m => m.WaveValue <= 0f && m.Ready < 0.5f * m.Value && D(m.WaveX, m.WaveZ, m.MusterX, m.MusterZ) < 1000f)) go = false;
             else if (!go && some && ready.Count > 0 && power >= 0.6f * expect && pair.Any(m => m.WaveValue > 0f && now - m.LaunchedAt < 40f)) go = true;
         }
+        // tanks wait up to a minute for the squads of their group before they go at an enemy (Osama 24 Dec 2026, match g60: "there's no infantry screaning for the tanks"). Foot: squads and loaded rides
+        if (g.Plus && go && !race && !ours && expect > 0f && waited < 60f && g.WaveValue <= 0f && !ready.Any(u => u.Foot) && waiting.Any(u => u.Foot && !ready.Contains(u))) { go = false; g.WaitFoot = true; } else g.WaitFoot = false;
         if (g.WaitFire && !ours && g.WaveValue <= 0f) go = false;
         if (go)
         {
@@ -252,7 +254,7 @@ internal static class AiOps
             g.State = $"wave of {g.Wave.Count} worth {g.WaveValue:0} goes in against {expect:0}{(friends > 0 ? $", friends {friends:0}" : "")}"; g.Ready = 0f;
         }
         else if (waited > 150f) { g.Avoid[cur.Id] = now + 150f; g.WaitSince = -1f; g.ZoneSince = -999f; }   // too strong for us: look for another objective
-        if (!go) g.State = g.Wave.Count > 0 ? (ours ? "holds" : "fights") : $"gathers {g.Ready:0} of {g.Value:0} against {expect:0}";
+        if (!go) g.State = g.Wave.Count > 0 ? (ours ? "holds" : "fights") : $"gathers {g.Ready:0} of {g.Value:0} against {expect:0}{(g.WaitFoot ? ", waits for its squads" : "")}";
 
         bool hold = ours && !cur.EnemyIn;
         // stand-off: with a real enemy there the wave first stops at firing range and shoots; it goes in once it is clearly stronger (tracked match 5: most

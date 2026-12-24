@@ -3,8 +3,8 @@
 // get the full value back nearly", "diving for helos using planes is never a good idea"). Match g30: a 355 point F-16 flew at 115 points; two bombers turned round only after the missile had hit (40 and 15 %
 // health); SEAD planes circled for up to two minutes until the fuel was low. Every second, for each plane:
 //  - Bomber, CAS plane: one run at one target, worth 150 or more and without known short-range AA beside it; behind a SEAD plane only; home once its rounds are away (missiles: 4 s after the last one), when there is no target, or after 75 s.
-//  - SEAD plane: escorts a strike, else 2,500 short of a known SAM; never past our front line or the middle of the map; home with the strike, or when neither is there.
-//  - Fighter: one per bot at the start (AiBuy), then when an enemy plane is seen on our side; holds 3 km behind the front line and fires from there. No plane is sent at a helicopter after the first 150 s (BotPlaneGuns.BeforeHeli refuses the attack too).
+//  - SEAD plane: escorts a strike, else 2,500 short of a known SAM; never past our front line or the middle of the map; home the moment its anti-radar missiles are gone, with the strike, or when neither is there.
+//  - Fighter: one per bot at the start (AiBuy), later one for the team, at most every 4 min, after an enemy plane was seen; holds 3 km behind the front line and fires from there; home when its long-range missiles are gone. No plane is sent at a helicopter after the first 150 s (BotPlaneGuns.BeforeHeli refuses the attack too).
 //  - Fighters do not run from enemy planes while they have missiles.
 //  - Any plane an enemy aims at, while its target is more than 1,200 away: home at once. Not for a long-range SAM while a SEAD plane with missiles is up, else no strike would ever arrive.
 //  - The afterburner is on all the way, out and home, until 25 % fuel.
@@ -23,7 +23,7 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     const float LeastDrop = 150f;   // points within one bombing run; a bomber is bought for 250 (AiBuy)
-    sealed class Sortie { public int First = -1, Rounds; public float FiredAt = -1f, IdleSince = -1f, OrderedAt = -99f, Start = -1f; public float SeenAt, BackAt = -99f; public float WaitAt = -1f; public bool Fights, Left, Strike, Go, AtPost; public Vector3 Aim; }
+    sealed class Sortie { public int First = -1, Rounds; public float FiredAt = -1f, IdleSince = -1f, OrderedAt = -99f, Start = -1f; public float SeenAt, BackAt = -99f; public float WaitAt = -1f; public float OutAt = -1f; public bool Fights, Left, Strike, Go, AtPost, Main; public Vector3 Aim; }
     static readonly Dictionary<int, Sortie> sorties = new(); static readonly Dictionary<int, (float at, int role, string by)> planeAimed = new(); static readonly Dictionary<string, Dictionary<long, Seen>> jets = new(); static int planeLogs;
     // the opening: a fighter may go for helicopters too, with missiles only ("during the opener, it can hunt for helos because AA isn't really set up, although the priority is enemy planes first", Osama 23 Dec 2026)
     const float HeliHunt = 150f; internal static bool Opener => bots.Count > 0 && bots[0].BattleAt >= 0f && Time.unscaledTime - bots[0].BattleAt < HeliHunt;
@@ -71,6 +71,15 @@ internal static partial class Commander
             {
                 if (tf.Home || !entByUid.TryGetValue(u, out var e) || !e.IsAlive) continue; var p = PosOf(u); if (p == Vector3.zero) continue; if (!sorties.TryGetValue(u, out var s)) { sorties[u] = s = new(); }
                 var load = BotPlaneGuns.Read(e); bool sead = b.SeadPlanes.Contains(u) && !(load.known && (load.bombs || load.rockets)), strike = !sead && BotPlaneGuns.Striker(e, unitIdOf.GetValueOrDefault(u)); float left = 0f; string idle = "";
+                // Osama 24 Dec 2026, watching a Growler: "they're just circling because they have other munitions, once the PRIMARY munitions are used up, it should go home". SEAD plane: its anti-radar missiles, whatever else it has;
+                // fighter: its long-range missiles, 6 s after the last one because some need the plane's radar until they hit; a strike plane goes after its first attack (below)
+                // A strike plane whose last ground round is away is no strike plane any more: in match g60 one with air-to-air missiles left stayed as a fighter
+                if (!strike && s.Strike) { S(b, "strike_home_empty"); GoHome(bus, b, tf, u, "its ground weapons are used up", now); continue; }
+                if (!strike)
+                {
+                    bool main = sead ? !load.known || load.sead : BotPlaneGuns.AirMissilesLeft(e, 2000f); if (main) { s.Main = true; s.OutAt = -1f; } else if (s.Main && s.OutAt < 0f) s.OutAt = now;
+                    if (s.OutAt >= 0f && now - s.OutAt >= (sead ? 1f : 6f)) { S(b, sead ? "sead_home_empty" : "fighter_home_empty"); GoHome(bus, b, tf, u, sead ? "no anti-radar missile left" : "no long-range missile left", now); continue; }
+                }
                 // Osama 24 Dec 2026: "on plane strikes, it must always be escorted by SEAD, planes should be afterburner in, drop or fire munitions and leave". The strike waits behind the front until a SEAD plane of the team is up and
                 // ahead of it (40 s, else home), and turns back when that one is gone while the target is still 2,500 away. Until then the SEAD plane knew only planes with bombs: 22 times it went home 9 s after the start while the
                 // plane with missiles flew in alone

@@ -87,11 +87,18 @@ internal sealed class AiGeneral
         {
             using var j = JsonDocument.Parse(done.Task.Result); var r = j.RootElement; var ids = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); foreach (var z in zones) ids[name(z.Id)] = z.Id; var said = new List<string>(); string p = Text(r, "plan"); if (p != "") plan = p;
             var named = new HashSet<string>(); int kept = 0;
+            var sent = zones.ToDictionary(z => z.Id, z => List(r, "groups").Count(o => Text(o, "zone").Equals(name(z.Id), StringComparison.OrdinalIgnoreCase)));
             foreach (var o in List(r, "groups"))
             {
                 string id = Text(o, "group").ToUpperInvariant(), stance = Text(o, "stance"), side = Text(o, "side"); int part = id.Length > 1 ? "ABCD".IndexOf(id[^1]) : -1; var b = part < 0 || !int.TryParse(id[..^1], out int uid) ? null : bots.FirstOrDefault(x => x.Bot == uid);
                 if (b == null || !ids.TryGetValue(Text(o, "zone"), out int zone) || stance is not ("push" or "attack" or "hold" or "gather" or "retreat")) { Bad++; continue; }
-                var g = b.Army.G[part]; string units = ""; if (evened.TryGetValue(g.Id, out var ev) && age < ev.until && ev.zone != zone || (g.Held || g.WasAt(zone, now)) && g.Zone != zone && stance != "retreat" && bots.SelectMany(x => x.Army.Groups()).Contains(g)) { named.Add(g.Id); if (g.Command != null && g.Command.Zone == g.Zone) g.Command.Until = age + OrderLasts; kept++; continue; }
+                var g = b.Army.G[part]; string units = "";
+                // Osama 24 Dec 2026, match g60: "what the fuck is the AI doing with infantry in H on the opener?" The model sent a group to an empty zone on our own side, which one vehicle takes on its way (Cappers), although its
+                // rules forbid it; asked again with more reasoning it did the same. In the opening such a group goes to the middle zone it is already going for, else to the one with the fewest groups, the nearest of those
+                if (age < 300f && stance != "retreat" && zones.First(z => z.Id == zone) is { Home: true, EnemyIn: false } back && back.Owner != -1 && AiOps.EnemyAt(es, back.X, back.Z, 900f) < 100f
+                    && zones.Where(z => !z.Home && !z.Far).OrderBy(z => z.Id == g.Zone ? 0 : 1).ThenBy(z => sent[z.Id]).ThenBy(z => (z.X - back.X) * (z.X - back.X) + (z.Z - back.Z) * (z.Z - back.Z)).FirstOrDefault() is { } mid)
+                { said.Add($"{g.Id}: {name(zone)} is empty and on our side, sent to {name(mid.Id)}"); zone = mid.Id; sent[zone]++; }
+                if (evened.TryGetValue(g.Id, out var ev) && age < ev.until && ev.zone != zone || (g.Held || g.WasAt(zone, now)) && g.Zone != zone && stance != "retreat" && bots.SelectMany(x => x.Army.Groups()).Contains(g)) { named.Add(g.Id); if (g.Command != null && g.Command.Zone == g.Zone) g.Command.Until = age + OrderLasts; kept++; continue; }
                 if (part > 0)
                 {
                     if (o.TryGetProperty("units", out var us) && us.ValueKind == JsonValueKind.Object)
@@ -113,7 +120,7 @@ internal sealed class AiGeneral
                     b.Buy.Lean.Clear(); foreach (var kv in lean.EnumerateObject()) if (Enum.TryParse<AiRole>(kv.Name, true, out var role) && kv.Value.ValueKind == JsonValueKind.Number) b.Buy.Lean[role] = Math.Clamp((float)kv.Value.GetDouble(), 0.25f, 3f);
                     b.Buy.NoAir = r.TryGetProperty("no_planes", out var np) && np.ValueKind == JsonValueKind.True;
                 }
-            var buys = List(r, "buy").Select(q => (bot: Num(q, "bot", 0), q: new AiBuy.Request { Name = Text(q, "unit"), Ride = Text(q, "ride"), Opening = done.At < 0f, Count = Math.Clamp(Num(q, "count", 1), 1, 4), For = Math.Max(0, "ABCD".IndexOf((Text(q, "group") + "A").ToUpperInvariant()[0])), At = age })).Where(q => q.q.Name != "").ToList();
+            var buys = List(r, "buy").Select(q => (bot: Num(q, "bot", 0), q: new AiBuy.Request { Name = Text(q, "unit"), Ride = Text(q, "ride"), Opening = done.At < 0f, Count = Math.Clamp(Num(q, "count", 1), 1, 4), For = Math.Max(0, "ABCD".IndexOf(("A" + Text(q, "group")).ToUpperInvariant()[^1])), At = age })).Where(q => q.q.Name != "").ToList();
             foreach (var b in bots.Where(b => b.Buy != null)) { b.Buy.Ask(buys.Where(q => q.bot == b.Bot).Take(done.At < 0f ? 16 : 3).Select(q => q.q)); if (b.Buy.Requests.Count > 0) said.Add($"{b.Bot} buys {string.Join(", ", b.Buy.Requests.Select(q => q.Text))}"); }
             // a fire order that is repeated keeps its clock (an attack waits once, 60 s at most); after 3 min it is a new one
             var fires = new List<FireOrder>(); foreach (var q in List(r, "fires").Take(3)) if (ids.TryGetValue(Text(q, "zone"), out int fz) && !fires.Any(f => f.Zone == fz)) { var f = Fires.FirstOrDefault(f => f.Zone == fz && age - f.At < 180f); if (f == null) { f = new FireOrder { Zone = fz, At = age }; said.Add($"shells on {name(fz)}"); } f.Until = age + OrderLasts; f.Wait = q.TryGetProperty("wait", out var w) && w.ValueKind == JsonValueKind.True; fires.Add(f); }

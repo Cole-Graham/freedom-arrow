@@ -124,7 +124,7 @@ internal static class BotPlaneGuns
         }
         return false;
     }
-    internal static bool AirMissilesLeft(Entity plane)
+    internal static bool AirMissilesLeft(Entity plane, float reach = 0f)   // reach: only missiles that go that far (2,000: AIM-7, AMRAAM and the like, not AIM-9)
     {
         if (!plane.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AmmunitionBoxComponent>()) return true;   // unknown: do not block
         var box = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AmmunitionBoxComponent>(plane);
@@ -133,7 +133,7 @@ internal static class BotPlaneGuns
         foreach (var kv in ammo)
         {
             var c = kv.Value; var info = c?.AmmunitionInfo; if (info == null) continue;
-            if ((int)info.Seeker > 0 && ((int)info.TargetType & (8 | 16)) != 0 && c.AmmoQuantity.Value > 0) return true;
+            if ((int)info.Seeker > 0 && ((int)info.TargetType & (8 | 16)) != 0 && c.AmmoQuantity.Value > 0 && Math.Max(info.LowAltRange, info.HighAltRange) >= reach) return true;
         }
         return false;
     }

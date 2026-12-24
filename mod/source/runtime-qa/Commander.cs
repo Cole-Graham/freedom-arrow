@@ -59,7 +59,7 @@ internal static partial class Commander
         public bool SawEnemyArty; public float LastCounterBattery = -999f; public AiBuy Plan; public AiBuy.Buy Bought;
         public readonly Dictionary<int, float> Value = new();
         public readonly HashSet<int> Infantry = new(), StaticRadar = new(); 
-        public readonly HashSet<int> SeadPlanes = new(), StrikePlanes = new(), RadarDry = new(), GunPlanes = new(); public readonly HashSet<int> CoverPlanes = new(), CoverHelis = new(), AaHelis = new(); 
+        public readonly HashSet<int> SeadPlanes = new(), StrikePlanes = new(), RadarDry = new(), GunPlanes = new(); public float FighterAt = -999f; public readonly HashSet<int> CoverPlanes = new(), CoverHelis = new(), AaHelis = new(); 
         public readonly Dictionary<int, int> SupplyTo = new(); public readonly Dictionary<int, float> AmmoFull = new(); public float RearNeed, OnHand; public string DefendWhy = ""; public float IdleLog, ObservedAt; public readonly Dictionary<int, int> Bombs = new(); public float BattleAt = -1f; public readonly Dictionary<int, float> CarrierHp = new(); public readonly HashSet<int> TruckLoaded = new(); public float NextUnloadCheck;
         public HashSet<int> Live = new(); public readonly HashSet<int> NoPilot = new(), PilotIds = new(); public float NextPilots;   // CommanderPilots.cs
         public float FrontShare = -1f, FrontSide, FrontAt; public Vector3 Depot, DepotAim, EnemySpawn; public bool DepotSet; public float DepotKg; public string StockLogged = ""; public readonly HashSet<int> CargoLogged = new(), Rearming = new(); public readonly Dictionary<int, float> AmmoCheck = new(); public readonly Dictionary<int, (int t, float at, int stage, Vector3 goal)> Pickup = new(); public readonly Dictionary<int, float> PickupFollow = new(); public readonly Dictionary<int, int> HomeT = new(); public readonly SortedDictionary<string, int> Stat = new(), SpentBy = new(), LostBy = new(); public readonly Dictionary<int, Vector3> LastPos = new(); public readonly Dictionary<int, float> TruckHold = new(); public readonly Dictionary<int, int> TruckHolds = new(); public readonly Dictionary<int, float> PullBack = new(); public readonly Dictionary<int, float> Range = new(); public readonly Dictionary<int, float> DroppedAt = new(), MaxHp = new(), Retreating = new(), SmokeAt = new(), SprintAt = new(), Hp = new();
@@ -113,7 +113,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); planeSeenAt.Clear(); fighterAt.Clear(); depotStill.Clear(); bound.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); stillAt.Clear(); noEntry.Clear(); fightsSince.Clear(); shotAt.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); planeSeenAt.Clear(); depotStill.Clear(); bound.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); stillAt.Clear(); noEntry.Clear(); fightsSince.Clear(); shotAt.Clear(); bombRuns.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -482,7 +482,7 @@ internal static partial class Commander
     // units within 60 of each other that cost 100 or more together. Now each side knows every enemy ground unit its units see (FogOfWarComponent.
     // VisibleTo, the game's own spotting, no cheating), for 30 s after it was last seen. Units within 300 of each other form a group. Pilots and crews
     // cost 0 and are left out. The engine's groups are used only when the spotting state cannot be read.
-    static readonly Dictionary<string, float> planeSeenAt = new(), fighterAt = new();   // by side: an enemy plane last seen, our last fighter bought
+    static readonly Dictionary<string, float> planeSeenAt = new();   // by side: an enemy plane last seen
     static float Money(EcsEventBus bus, Bot o) { try { return bus.Gameplay.GetMoney.Invoke(o.Uid); } catch { return 0f; } }
     internal sealed class Seen { public Vector3 At, Vel; public float T; public int Cost, Role, Uid, Type; }
     static readonly Dictionary<string, Dictionary<long, Seen>> helos = new(); static readonly Dictionary<string, Dictionary<long, Seen>> seen = new(); static readonly Dictionary<long, (string side, int cost, int role, int type)> unitInfo = new();
@@ -925,7 +925,7 @@ internal static partial class Commander
         foreach (var (u, r) in b.Units)
         {
             i.Value[r] = i.Value.GetValueOrDefault(r) + b.Value.GetValueOrDefault(u, 50f);
-            if (r == Role.Heli) i.Helis++; if (r is not (Role.Supply or Role.Transport or Role.Other)) i.Fighting++; if (r is Role.AA or Role.Arty && !b.Infantry.Contains(u)) i.Rear++;
+            if (r == Role.Heli) i.Helis++; if (r == Role.Armor) i.Tanks++; else if (r is Role.Inf or Role.AT && b.Infantry.Contains(u)) i.Squads++; if (r is not (Role.Supply or Role.Transport or Role.Other)) i.Fighting++; if (r is Role.AA or Role.Arty && !b.Infantry.Contains(u)) i.Rear++;
         }
         // planes lost in the last 5 min: no new one for 100 s after the last loss per plane lost (100, 200, 300 s)
         b.PlanesLost.RemoveAll(t => now - t > 300f); i.NoPlanes = b.PlanesLost.Count > 0 && now - b.PlanesLost[^1] < Math.Min(300f, 100f * b.PlanesLost.Count);
@@ -936,8 +936,8 @@ internal static partial class Commander
             i.TeamGuns += guns; i.TeamGunships += ships; i.TeamStrikes += o.StrikePlanes.Count; if (o == b) { i.BigGuns = guns; i.Gunships = ships; }
         }
         if (b.Group.Plus) { i.BigTarget = Math.Max(i.BigTarget, BigMass(b, now)); i.DropTarget = BestDrop(b, now); i.EnemyPlanes = Jets(b, now).Count;
-            // the team's fighter: a plane seen in the last minute, none of ours up or bought in the last 40 s, and this bot has the most money
-            var team = bots.Where(o => o.TeamUid == b.TeamUid).ToList(); i.FighterNow = now - planeSeenAt.GetValueOrDefault(b.Side, -999f) < 60f && now - fighterAt.GetValueOrDefault(b.Side, -999f) > 40f && team.All(o => o.CoverPlanes.Count == 0) && team.All(o => o == b || Money(bus, o) <= Money(bus, b)); }
+            // after the opening one fighter for the team: a plane seen in the last minute, none of ours up, none bought in the last 4 min, and this bot has the most money
+            var team = bots.Where(o => o.TeamUid == b.TeamUid).ToList(); i.FighterNow = now - planeSeenAt.GetValueOrDefault(b.Side, -999f) < 60f && team.All(o => now - o.FighterAt > 240f && o.CoverPlanes.Count == 0) && team.All(o => o == b || Money(bus, o) <= Money(bus, b)); }
         var buy = b.Plan.Decide(i); if (buy != null) Spawn(bus, b, buy, i.Age);
         else if (i.Money > 700f && now - b.IdleLog > 60f) { b.IdleLog = now; Log($"bot {b.Uid}: {i.Money:0} points, saving for {(b.Plan.Next == null ? "nothing (no card it may buy)" : $"{b.Plan.Next.Card.U.Name} ({b.Plan.Next.Cost})")}"); }
     }
@@ -959,7 +959,7 @@ internal static partial class Commander
         bus.Gameplay.SpawnMultiUnits.Invoke(data);
         bus.Gameplay.SetMoney.Invoke(b.Uid, Math.Max(0f, bus.Gameplay.GetMoney.Invoke(b.Uid) - buy.Cost));   // the whole load, extra squads included   // dev.9: AddMoney(-cost) played the refund sound
         b.Buys++; b.Spent += buy.Cost; EconomyAudit.Spend(b.P, buy.Cost); b.SpentBy[card.R.ToString()] = b.SpentBy.GetValueOrDefault(card.R.ToString()) + buy.Cost;
-        if (card.Asf) { fighterAt[b.Side] = Time.unscaledTime; S(b, "fighter_bought"); }
+        if (card.Asf) { b.FighterAt = Time.unscaledTime; S(b, "fighter_bought"); }
         if (buy.Ride?.Role == AiUnit.IFV || card.R == Role.Ifv) S(b, "ifv_bought"); if (buy.RideArmed) S(b, "ride_with_cannon");
         // every purchase, no log budget: bin/ba-ai-rules checks Lateralus's buying rules on these lines (until dev.34 only the first 5 per bot were logged)
         string kind = card.LrSam ? "LRSAM" : card.Spaag ? "SPAAG" : card.Mortar ? "MORTAR" : card.R == Role.Arty ? "ARTILLERY" : card.Sead ? (card.Strike ? "SEAD+BOMBS" : "SEAD") : card.Strike ? "BOMBER" : card.Cover && card.R == Role.Air ? "FIGHTER" : "-";
@@ -1013,7 +1013,7 @@ internal static partial class Commander
         var enemyAt = Threats(b);
         var depotWant = fp + toSpawn.normalized * Math.Min(500f, toSpawn.magnitude * 0.5f);
         // The LLM's team: the dump right behind its long-range SAM. Match g51 (Dam): all three SAMs were empty after 6 1/2 min, the dump was 880-1,590 away, they were gone for 5 min each
-        var samAt = b.Group.Plus ? b.Forces.FirstOrDefault(f => f.Followed && f.OrderedAt > 0f && f.Units.Any(b.LrSam.Contains)) : null; bool samSoon = b.Group.Plus && samAt == null && !b.DepotSet && now - b.BattleAt < 25f && b.LrSam.Count > 0;
+        var samAt = b.Group.Plus ? b.Forces.FirstOrDefault(f => f.Followed && f.OrderedAt > 0f && f.Units.Any(b.LrSam.Contains)) : null; bool samSoon = b.Group.Plus && samAt == null && !b.DepotSet && now - b.BattleAt < 95f && b.LrSam.Count > 0;
         if (samAt != null) { var hb = b.Spawn - samAt.Spot; hb.y = 0f; depotWant = samAt.Spot + hb.normalized * Math.Min(90f, hb.magnitude * 0.5f); }
         for (int k = 0; k < 10 && enemyAt.Any(g => Vector3.Distance(g, depotWant) < 1000f); k++) depotWant += toSpawn.normalized * Math.Min(250f, Vector3.Distance(depotWant, b.Spawn) * 0.5f);
         bool threatened = b.DepotSet && enemyAt.Any(g => Vector3.Distance(g, b.Depot) < 800f);
@@ -1066,6 +1066,10 @@ internal static partial class Commander
                 }
                 if (tf.Ward != null && Of(tf.Ward) != Vector3.zero) { var c = Of(tf.Ward); var home = b.Spawn - c; home.y = 0f; if (home.magnitude > 300f) { want = c + home.normalized * Math.Min(range * tf.Wiggle, home.magnitude) + tf.Shift; follows = true; army = c; } }
                 if (!follows && tf.OrderedAt <= 0f && now - b.BattleAt < 15f) continue;   // the groups get their zones in the first seconds
+                // It does not lead the army (Osama 24 Dec 2026, match g60: "how did the patriots make it to the zones before the wheeled infantry?"): it waits at the spawn, where its radar already covers the column, until two ground
+                // units of the team are half way to its place, 90 s at most
+                if (follows && tf.OrderedAt <= 0f && now - b.BattleAt < 90f && stands != Vector3.zero
+                    && team.Sum(o => o.Units.Count(k => k.Value is Role.Armor or Role.Ifv or Role.Transport or Role.Inf or Role.AT && !o.Scouts.ContainsKey(k.Key) && PosOf(k.Key) is var at && at != Vector3.zero && Flat(at, want) < 0.5f * Flat(stands, want))) < 2) continue;
             }
             // not next to a known enemy: at least 900 away
             float near = follows ? Math.Min(900f, 0.5f * range) : 900f;
