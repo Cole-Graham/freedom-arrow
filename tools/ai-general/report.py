@@ -1,7 +1,7 @@
 # one match for Virgil's NOTE42 (25 Dec 2026): minute by minute the zone points each side holds and the money each side gets and spends; destroyed and lost by kind; every zone the general's side lost, with what stood there. usage: report.py RUN...
 # money: the FA_ECONOMY_AUDIT lines of the log (bots only). Losses: the unit whose last hit took its last health (shots.jsonl), at its card price from the game's tables (default loadout), so the sum differs a little from the game's own (we_lost, we_destroyed)
 import json,re,sys,math,collections
-import teams
+import teams,missiles
 from view import W,load
 K={'Armor':'tanks','Ifv':'IFVs','Inf':'squads','AT':'anti-tank','Recon':'recon','AA':'AA','Arty':'artillery','Transport':'transports','Supply':'supply','Heli':'helicopters','Air':'planes'}
 def prices():
@@ -31,7 +31,7 @@ def main(run,me='Alpha'):
         if z: print(f"{m:3} | {sum(a for a,_ in z)/len(z):4.0f}:{sum(b for _,b in z)/len(z):<4.0f} | {c[me,'in']}:{c[foe,'in']} | {c[me,'out']}:{c[foe,'out']}")
     a,b=(sum(sum(q[3] for q in zs if q[4]==s) for _,zs in Z) for s in (me,foe)); e=[sum(q[3] for q in Z[-1][1] if q[4]==s) for s in (me,foe)]
     print(f'zone share {100*a/max(1,a+b):.0f} %, end {e[0]}:{e[1]}, received {tot[me,"in"]}:{tot[foe,"in"]}, spent {tot[me,"out"]}:{tot[foe,"out"]}')
-    # "Kills and zones" (Osama 25 Dec 2026 11:58, on what "beat" means): both, by the game's own count of destroyed and lost points in the general's last state
+    # "Kills and zones" (Osama 25 Dec 2026 11:58, on what "beat" means): both, by the game's own count of destroyed and lost points in the general's last state, less the missiles in it (missiles.py)
     g=re.search(r'match (game-\S+)',L); D=[]
     if g:
         for l in open(W+'ai-general.jsonl'):
@@ -45,13 +45,15 @@ def main(run,me='Alpha'):
     def at(T,what):
         zs=[q for t,q in Z if t<=T]; a,b=(sum(sum(q[3] for q in x if q[4]==s) for x in zs) for s in (me,foe)); e=[sum(q[3] for q in zs[-1] if q[4]==s) for s in (me,foe)]; n=[sum(1 for q in zs[-1] if q[4]==s) for s in (me,foe)]
         st=min(S,key=lambda x:abs(x['t']-T),default=None); v=[x for x in V if x['Scheduled']<=T+5]; r=f"{what}: zone share {100*a/max(1,a+b):.0f} %, zones held {n[0]}:{n[1]} ({e[0]}:{e[1]} points)"
-        if st: r+=f", destroyed {st['we_destroyed']} : lost {st['we_lost']} ({st['we_destroyed']/max(1,st['we_lost']):.2f}, at {st['t']} s)"
+        if st:
+            m=missiles.at(run,st['t']); d,l=st['we_destroyed']-100*m[foe],st['we_lost']-100*m[me]; st=dict(st,real=(d,l))
+            r+=f", destroyed {d} : lost {l} ({d/max(1,l):.2f}, at {st['t']} s; the game's count {st['we_destroyed']} : {st['we_lost']} takes each missile shot down for 100 points, {m[foe]} of theirs, {m[me]} of ours)"
         if v: r+=f", game score {v[-1]['Total'+me]}:{v[-1]['Total'+foe]} (at {v[-1]['Scheduled']} s)"
         print(r); return st,a>b,e[0]>e[1]
     if Z[-1][0]>=900: at(840,'at minute 14')
-    # "Kills and zones" (Osama 25 Dec 2026 11:58, on what "beat" means): both, by the game's own count of destroyed and lost points in the general's last state
+    # "Kills and zones" (Osama 25 Dec 2026 11:58, on what "beat" means): both, by the game's own count of destroyed and lost points in the general's last state, less the missiles in it (missiles.py)
     st,share,held=at(Z[-1][0],f'at the end ({Z[-1][0]} s)')
-    if st: kills=st['we_destroyed']>st['we_lost']; print(f"{'WON' if share and held and kills else 'NOT WON'}: zones {'yes' if share and held else 'no'}, kills {'yes' if kills else 'no'}")
+    if st: kills=st['real'][0]>st['real'][1]; print(f"{'WON' if share and held and kills else 'NOT WON'}: zones {'yes' if share and held else 'no'}, kills {'yes' if kills else 'no'}")
     G=[d for d in D if d.get('level')=='general']; print(f"general: {len(G)} questions, tokens in {sum(d.get('in') or 0 for d in G)} (cached {sum(d.get('cached') or 0 for d in G)}), out {sum(d.get('out') or 0 for d in G)}")
     # the audit's minute starts with the match object, the track's with the battle: up to a minute apart
     unit={}; dead={}
