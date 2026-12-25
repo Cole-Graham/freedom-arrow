@@ -1,8 +1,10 @@
 """ROC aircraft loadout names in the China scheme (Osama 24 Dec 2026 20:38 PST, thread 1573418243715113213: "proof read the Roc aircraft loadout so
 they're consistent with China's naming scheme"). China: "Role (main weapon)", only the first word with a capital, roles Light / Heavy CAP, CAS,
-Light / Heavy / Standoff strike, Heavy SEAD, Anti-armor; self-defence missiles and drop tanks are not in the name; a count only where two loadouts
-differ by it. The old names listed every store ("Heavy CAP: 2x AIM-9, 4x AIM-120, 2x Drop Tank"). UIName only: stores, prices and order stay.
+Light / Heavy / Standoff strike, Heavy SEAD, Anti-armor; self-defence missiles and drop tanks are not in the name. No quantities (Osama 20:45 PST:
+"We don't even need the quantities"); the F-16V and Mirage 2000-5 have three loads of one missile, so they read Light CAP / CAP / Heavy CAP. The old names listed every store ("Heavy CAP: 2x AIM-9, 4x AIM-120, 2x Drop Tank"). UIName only: stores, prices and order stay.
 Runs last in the ROC scope."""
+import re
+QTY = re.compile(r'\(.*\d+x ')   # a quantity inside the brackets
 NAMES = {   # unit Name: {old UIName: new UIName}
     'ROC MQ-9B': {
         'Unarmed': 'Custom_Option_Empty',   # the game's own translated "Empty", as on the China and other ROC cards
@@ -12,9 +14,9 @@ NAMES = {   # unit Name: {old UIName: new UIName}
         'CAP: 2x TC-1, 4x TC-2C, 2x Drop Tank': 'Heavy CAP (TC-2C)',
         'Super Air Superiority: 2x TC-1, 4x TC-3, 2x Drop Tank': 'Heavy CAP (TC-3)'},
     'ROC F-CK-1 A MLU': {
-        'CAP: 4x TC-1, 2x TC-2C': 'Heavy CAP (4x TC-1, 2x TC-2C)',
+        'CAP: 4x TC-1, 2x TC-2C': 'Heavy CAP (TC-2C)',
         'SEAD: 2x TC-1, 6x TC-2A': 'Heavy SEAD (TC-2A)',
-        'Standoff Strike: 2x TC-1, 2x Wan Chien, 4x TC-2A': 'Standoff strike (2x Wan Chien, 4x TC-2A)',
+        'Standoff Strike: 2x TC-1, 2x Wan Chien, 4x TC-2A': 'Standoff strike (Wan Chien)',
         'CAS: 2x TC-1, 2x Qingyun FAE': 'Light strike (Qingyun FAE)'},   # China: CAS = rockets, bombs = strike
     'ROC F-5F': {
         'Light CAP: 4x AIM-9': 'Light CAP (AIM-9)',
@@ -24,9 +26,9 @@ NAMES = {   # unit Name: {old UIName: new UIName}
         'Anti Armor: 2x AIM-9, 4x AGM-65': 'Anti-armor (AGM-65)',
         'Strike: 2x AIM-9, 4x Mk82 Snakeye': 'Light strike (Mk82 Snakeye)'},
     'ROC F-16V': {
-        'Light CAP: 2x AIM-9, 2x AIM-120': 'Light CAP (2x AIM-120)',
-        'Heavy CAP: 2x AIM-9, 4x AIM-120, 2x Drop Tank': 'Heavy CAP (4x AIM-120)',
-        'Super Air Superiority: 2x AIM-9, 8x AIM-120, 2x Drop Tank': 'Heavy CAP (8x AIM-120)',
+        'Light CAP: 2x AIM-9, 2x AIM-120': 'Light CAP (AIM-120)',
+        'Heavy CAP: 2x AIM-9, 4x AIM-120, 2x Drop Tank': 'CAP (AIM-120)',
+        'Super Air Superiority: 2x AIM-9, 8x AIM-120, 2x Drop Tank': 'Heavy CAP (AIM-120)',
         'Light Strike: 2x AIM-9, 8x GBU-54': 'Light strike (GBU-54)',
         'Heavy Strike: 2x AIM-9, 4x GBU-56': 'Heavy strike (GBU-56)',
         'Anti Armor: 2x AIM-9, 4x AGM-154': 'Anti-armor (AGM-154)',
@@ -34,15 +36,15 @@ NAMES = {   # unit Name: {old UIName: new UIName}
         'Missile Strike: 2x AIM-9, 4x AGM-84K': 'Standoff strike (AGM-84K)'},
     'ROC F-16A': {
         'Light CAP: 6x AIM-9': 'Light CAP (AIM-9)',
-        'Heavy CAP: 4x AIM-9, 2x AIM-7, 2x Drop Tank': 'Heavy CAP (4x AIM-9, 2x AIM-7)',
+        'Heavy CAP: 4x AIM-9, 2x AIM-7, 2x Drop Tank': 'Heavy CAP (AIM-7)',
         'Low Altitude Strike: 2x AIM-9, 12x Mk82 Snakeye': 'Heavy strike (Mk82 Snakeye)',
         'Heavy Strike: 2x AIM-9, 4x Mk84': 'Heavy strike (Mk84)',
         'Anti Armor: 2x AIM-9, 10x CBU-78': 'Anti-armor (CBU-78)',
         'Heavy Anti Armor: 2x AIM-9, 6x AGM-65': 'Anti-armor (AGM-65)'},
     'ROC Mirage 2000-5': {
-        'Light CAP: 2x Magic II, 2x MICA EM': 'Light CAP (2x MICA EM)',
-        'CAP: 2x Magic II, 4x MICA EM': 'Heavy CAP (4x MICA EM)',
-        'Heavy CAP: 2x Magic II, 6x MICA EM': 'Heavy CAP (6x MICA EM)'}}
+        'Light CAP: 2x Magic II, 2x MICA EM': 'Light CAP (MICA EM)',
+        'CAP: 2x Magic II, 4x MICA EM': 'CAP (MICA EM)',
+        'Heavy CAP: 2x Magic II, 6x MICA EM': 'Heavy CAP (MICA EM)'}}
 
 
 def apply(t, g, ok, rec):
@@ -60,7 +62,7 @@ def apply(t, g, ok, rec):
         # no loadout list of this aircraft keeps the old scheme, and no two loadouts of one list share a name
         for m in mods:
             left = [O[i]['UIName'] for i in rows if O[i]['ModificationId'] == m]
-            ok(len(set(left)) == len(left) and not [n for n in left if n and ': ' in n], (name, 'loadout names', left))
+            ok(len(set(left)) == len(left) and not [n for n in left if n and (': ' in n or QTY.search(n))], (name, 'loadout names', left))
         out[U[u]['HUDName']] = len(names)
     # every ROC aircraft (helicopters, planes, drones) follows the scheme
     air = {i for i, x in U.items() if x and str(x.get('Name')).startswith('ROC ') and (x['CategoryType'] in (5, 6) or x['Role'] == 100)}
