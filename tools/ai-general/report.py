@@ -14,8 +14,10 @@ def main(run,me='Alpha'):
     for k in ('FA_BUILD ','FA_TEST_INCOME '):
         m=re.search(k+r'[^\r\n]*',L); print(m[0] if m else k+'NOT IN THE LOG')
     money=collections.defaultdict(lambda:collections.Counter())
-    for mi,kind,side,flat,kd,pl,sp in re.findall(r'FA_ECONOMY_AUDIT minute (\d+): (bot|player) .*?\(uid \d+, (\w+)\):.*?flat \+(-?\d+), K/D \+(-?\d+)\); plane-sale payouts \+(-?\d+).*?commander spent (-?\d+)',L):
-        if kind=='bot' : c=money[int(mi)]; c[side,'n']+=1; c[side,'flat']+=int(flat); c[side,'in']+=int(flat)+int(kd)+int(pl); c[side,'out']+=int(sp)
+    # the map has five slots a side, a test match three playing bots: the empty slots get income as well and never buy
+    A=re.findall(r'FA_ECONOMY_AUDIT minute (\d+): (?:bot|player) .*?\(uid (\d+), (\w+)\):.*?flat \+(-?\d+), K/D \+(-?\d+)\); plane-sale payouts \+(-?\d+).*?commander spent (-?\d+)',L); plays={x[1] for x in A if int(x[6])>0}
+    for mi,uid,side,flat,kd,pl,sp in A:
+        if uid in plays: c=money[int(mi)]; c[side,'n']+=1; c[side,'flat']+=int(flat); c[side,'in']+=int(flat)+int(kd)+int(pl); c[side,'out']+=int(sp)
     Z=[]; snap=load(run)
     for l in open(W+f'runs/{run}/ai-track.jsonl'):
         try: r=json.loads(l)
