@@ -40,10 +40,11 @@ NEW = {
     'BRIMG': ('Brimstone 3', 936, {**BRIM, 'GroundRange': 1000.0}),   # from the ground: the same missile, less range
 }
 # key: (weapon row to copy instead of the swapped one, weapon fields); rounds per rack; price of a loadout option by a part of its name
-WSRC = {'SPEAR': (655, {'MagazineSize': 4, 'HUDIcon': 'GBU53'}), 'SPEARX3': (655, {'MagazineSize': 3, 'HUDIcon': 'GBU53'}), 'MARTLET': (None, {'MagazineSize': 5})}
-QTY = {'SPEAR': 4, 'SPEARX3': 3, 'MARTLET': 5}
+WSRC = {'SPEAR': (655, {'MagazineSize': 4, 'HUDIcon': 'GBU53'}), 'SPEARX3': (655, {'MagazineSize': 3, 'HUDIcon': 'GBU53'}),
+        'SPEARX6': (655, {'MagazineSize': 6, 'HUDIcon': 'GBU53'}), 'MARTLET': (None, {'MagazineSize': 5})}
+QTY = {'SPEAR': 4, 'SPEARX3': 3, 'SPEARX6': 6, 'MARTLET': 5}
 COST = {'SPEAR 3': 60}
-NEW['SPEARX3'] = NEW['SPEAR']
+NEW['SPEARX3'] = NEW['SPEARX6'] = NEW['SPEAR']
 AAM = {118: 'METEOR', 231: 'METEOR', 113: 'ASRAAM'}
 UI = (('3x GBU-53 StormBreaker', '4x SPEAR 3'), ('AIM-120 AMRAAM', 'Meteor'), ('AIM-120', 'Meteor'), ('AIM-9 Sidewinder', 'ASRAAM'), ('AIM-9', 'ASRAAM'), ('AGM-65 Maverick', 'Brimstone 3'), ('GBU-54 LJDAM 500lb', 'Paveway IV 500lb'),
       ('GBU-53 StormBreaker', 'SPEAR 3'), ('Custom_Option_8xJAGM', '8x Brimstone 3'), ('Custom_Option_14xAPKWS', '10x Martlet'), ('HJ-10 FNF', '8x Brimstone 3'))
@@ -53,9 +54,10 @@ UNITS = {
     'UK Typhoon FGR4': ('Typhoon FGR4', 1405, 'DE Eurofighter Typhoon', 190, 2, {**AAM, 387: 'BRIM'}, (230, 393, 394, 385, 389, 373), (), {'Middle': 'Brimstone', 'Inner': 'Storm Shadow'},
                         [('Inner', '2x Storm Shadow', 140, 297, 911, {655: 'STORM'}, ('Turret1Id', 'Turret2Id'), {'MobilityId': 136, 'OptionPicture': 'JSM'}),
                          ('Inner', '2x Paveway IV 500lb', 40, 295, 531, {375: 'PAVEWAY'}, ('Turret1Id', 'Turret2Id'), {'MobilityId': 136, 'OptionPicture': 'GBU54'}),
-                         ('Inner', '6x SPEAR 3', 90, 295, 550, {392: 'SPEARX3'}, ('Turret1Id', 'Turret2Id'), {'MobilityId': 136, 'OptionPicture': 'GBU53'}),
                          ('Middle', '2x Paveway IV 500lb', 40, 295, 531, {375: 'PAVEWAY'}, ('Turret3Id', 'Turret4Id'), {'OptionPicture': 'GBU54'}),
-                         ('Middle', '6x SPEAR 3', 90, 295, 550, {392: 'SPEARX3'}, ('Turret3Id', 'Turret4Id'), {'OptionPicture': 'GBU53'})], {}),
+                         # Osama 20:37: "For the typhoon it should be 6 SPEAR 3 then the 12": the two CMO loads as two options of one slot, in that order
+                         ('Middle', '6x SPEAR 3', 90, 295, 550, {392: 'SPEARX3'}, ('Turret3Id', 'Turret4Id'), {'OptionPicture': 'GBU53'}),
+                         ('Middle', '12x SPEAR 3', 180, 295, 550, {392: 'SPEARX6'}, ('Turret3Id', 'Turret4Id'), {'OptionPicture': 'GBU53'})], {}),
     # The United Kingdom is buying 12 F-35A (announced June 2025; Osama 20:3x "Oh they have F-35A" / "Or will get it"). Loadouts after CMO's British F-35A: Meteor,
     # Paveway IV, SPEAR 3 and Brimstone in the bays, ASRAAM on the wingtips. No nuclear bomb.
     'UK F-35A Lightning': ('F-35A Lightning', 294, 'F-35A', 265, 2, {**AAM, 375: 'PAVEWAY', 392: 'SPEAR'}, (377, 391, 376, 395, 655, 2002025), (), {'F35A': 'SPEAR 3'},
