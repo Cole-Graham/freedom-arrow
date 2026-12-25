@@ -1,7 +1,8 @@
-# do the anti-tank teams of our side fire more? Anti-tank missiles (weapon type 80) fired by the four unit types of view.py, from shots.jsonl; minutes on the ground of the same teams, and of those the minutes with an enemy on the ground within
+# do the anti-tank teams of our side fire more? Anti-tank missiles (weapon type 80) fired by the unit types of view.py, from shots.jsonl; minutes on the ground of the same teams, and of those the minutes with an enemy on the ground within
 # 700. After Virgil's scratch/llm-audit/atfire.py (24 Dec 2026), which counted the minutes of every squad with the role AT and the missiles of any squad. Missiles fired, not hits: a hit row does not say who fired. usage: atfire.py RUN...
 import json,sys,math,collections,statistics as st
-W='/home/sam/tars/work/ba-dev/replicas/codex/work/llm-general-1222/runs/'; TEAMS={414,62,66,65}
+import teams
+W='/home/sam/tars/work/ba-dev/replicas/codex/work/llm-general-1222/runs/'; TEAMS={k for k,q in teams.table().items() if q[3]}
 def count(run):
     ground=near=0; T=collections.defaultdict(dict); shots=collections.Counter(); who=collections.Counter()
     for l in open(W+run+'/ai-track.jsonl'):
