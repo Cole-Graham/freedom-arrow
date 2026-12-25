@@ -75,6 +75,9 @@ if _st!=a.prev and not os.environ.get('BA_DEVPOST_SKIP'):raise SystemExit(f'The 
 # Native-only rule (Lateralus 19 Dec 2026 22:0x, thread Lateralus2): every build stops when script-animation files changed or were added,
 # the held companion animation DLL was released, or FANative/FAModels grew FAModels-style code (tools/native-models/native_only_gate.py).
 sys.path.insert(0,str(ROOT/'tools/native-models'));import native_only_gate;print('Native-only gate:',json.dumps(native_only_gate.check(),ensure_ascii=False),flush=True)
+# The general's code is on this branch since 25 Dec 2026 (Osama: "keep everything on one branch", "On the dev branch"), and its live bridge is a copy of its own: with an old one ChatGPT is silent on every "vs AI ChatGPT" map, which only dev builds have.
+if roc_hook.dev_version(V) and not os.environ.get('BA_OLD_BRIDGE_OK'):
+    if subprocess.run([sys.executable,str(ROOT/'tools/ai-general/live_gate.py')]).returncode:raise SystemExit('The live ChatGPT bridge is older than the general in this build (above). Update it with the build; BA_OLD_BRIDGE_OK=<why> builds all the same')
 gameplay=out/f'FreedomArrow-{V}.bamod'
 import pkgview
 # A model build reads the previous gameplay and Models & music together (every file); a gameplay build reads the gameplay package only.
