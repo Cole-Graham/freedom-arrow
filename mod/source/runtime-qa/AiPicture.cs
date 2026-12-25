@@ -3,25 +3,74 @@
 // Until then he got the squads and vehicles of the last 75 s as a number for each zone: a median 24 % of the enemy that was there (match g111), and no helicopters or planes.
 //  - a unit stays until we know that it was destroyed. Its place counts for a while: squads, scouts, AA and artillery 5 min, other vehicles 2 min (four matches: after 5 min 70 % of the squads were alive and within 700 of the place, 24 % of
 //    the tanks and IFVs); then it is still in the list of the enemy army, for 10 and 5 min. A place one of ours stands at without seeing him any more does not count
+//  - a plane is no unit on the field: it is in the list for 60 s after it was last seen and never in a sum of points. It flies home and is sold without a trace, and the next sortie is a new unit (match g113: he was told five fighters, 1,270
+//    points, and none was there); how many were seen in the last 5 min is a number of its own
 //  - places are zones, no distances and directions (Osama: "Keeping it high level like this is probably good to not over load the AI right"); "coming" is who was seen moving toward a zone from outside of it
-// Short on purpose: a state is paid again with every later question of the match. No game types: CommanderSpotted.cs fills it.
+// Short on purpose: a state is paid again with every later question of the match. No game types: every rule is here, CommanderSpotted.cs only feeds it; "ai-sim ... picture-test" checks them.
 using System;
 using System.Collections.Generic;
 using System.Linq;
 namespace FreedomArrow;
 
-internal sealed class EnemyUnit { public string Class = ""; public float X, Z, Vx, Vz, Value, Age; public int From = -1; public bool Placed = true, Air; }   // From: the zone it was last seen at
+internal sealed class EnemyUnit { public string Class = ""; public float X, Z, Vx, Vz, Value, Age; public int From = -1; public bool Placed = true, Air, Plane; }   // From: the zone it was last seen at
+
+// what was spotted, and what became of it. A unit is known by its key; the time is in seconds and only runs forward
+internal sealed class EnemyMemory
+{
+    internal const float Fresh = 15f, PlaneStays = 60f, AirPlace = 30f, Sorties = 300f, Close = 120f; const int Foot = 2, Heli = 8, Plane = 16;
+    sealed class Spot { public float X, Z, Vx, Vz, T = -1f, Empty = -1f; public int Cost, Type, From = -1; public bool Placed = true; public string Class = ""; }
+    readonly Dictionary<long, Spot> spots = new(); readonly HashSet<long> ever = new(), dead = new(); readonly Dictionary<string, int> destroyed = new(); readonly List<(string kind, float t)> killers = new(); readonly Dictionary<long, (string kind, float t)> planes = new();
+    internal bool Dead(long k) => dead.Contains(k); internal bool Ever(long k) => ever.Contains(k); internal int Count => spots.Count;
+    // squads, scouts, AA and artillery stay where they are longer than tanks and carriers
+    static bool Stays(Spot s) => s.Type == Foot || s.Class is "long-range SAM" or "short-range SAM" or "AA gun" or "tube artillery" or "rocket artillery" or "recon vehicle";
+    static float Listed(Spot s) => s.Type == Plane ? PlaneStays : Stays(s) ? 600f : 300f; static float Here(Spot s) => s.Type >= Heli ? AirPlace : Stays(s) ? 300f : 120f;
+    // our side sees it now
+    internal void See(long k, int type, string kind, int cost, float x, float z, float now)
+    {
+        if (dead.Contains(k)) return; if (!spots.TryGetValue(k, out var s)) spots[k] = s = new Spot { Class = kind, Type = type }; ever.Add(k); if (type == Plane) planes[k] = (kind, now);
+        float dt = now - s.T; bool track = s.T >= 0f && dt is > 0.5f and < 7f; if (s.T < 0f || dt > 0.5f) { s.Vx = track ? (x - s.X) / dt * 0.6f + s.Vx * 0.4f : 0f; s.Vz = track ? (z - s.Z) / dt * 0.6f + s.Vz * 0.4f : 0f; }
+        s.X = x; s.Z = z; s.T = now; s.Cost = cost; s.Placed = true; s.Empty = -1f;
+    }
+    // the game's record of a dead unit of the enemy. We know of it when one of ours did it, or when we were looking; else it stays in the list until it is too old. Destroyed by us: only what we had spotted, once
+    internal void Died(long k, string kind, bool byUs, float now)
+    {
+        if (!dead.Add(k)) return; bool seen = spots.TryGetValue(k, out var s) && now - s.T < Fresh; if (byUs && ever.Contains(k)) destroyed[kind] = destroyed.GetValueOrDefault(kind) + 1; if (byUs || seen) spots.Remove(k);
+    }
+    // one of ours was killed by this kind of unit; k: the killer, only told when nobody sees it
+    internal void KilledUs(long k, string kind, float now) { if (!(spots.TryGetValue(k, out var s) && now - s.T < Fresh)) killers.Add((kind, now)); }
+    // every pass. there: does the unit still exist; records: the game's death records come (Died), without them a unit that is gone while we look at it was destroyed; ours: where our units are, planes left out
+    internal void Pass(float now, Func<long, bool> there, bool records, List<(float x, float z)> ours)
+    {
+        foreach (var (k, s) in spots.ToList())
+        {
+            float age = now - s.T; if (age > Listed(s)) { spots.Remove(k); continue; }
+            if (!records && age < Fresh && !there(k)) { spots.Remove(k); dead.Add(k); destroyed[s.Class] = destroyed.GetValueOrDefault(s.Class) + 1; continue; }
+            if (age > Here(s)) s.Placed = false; if (!s.Placed || age < 8f) continue;
+            // one of ours stands at that place for 6 s and does not see it: it has gone
+            if (!ours.Any(p => EnemyPicture.D(p.x, p.z, s.X, s.Z) < Close)) s.Empty = -1f; else if (s.Empty < 0f) s.Empty = now; else if (now - s.Empty > 6f) s.Placed = false;
+        }
+        killers.RemoveAll(q => now - q.t > 180f); foreach (var k in planes.Where(q => now - q.Value.t > Sorties).Select(q => q.Key).ToList()) planes.Remove(k);
+    }
+    internal EnemyPicture Picture(List<OpsZone> zones, float now, int players, float comeback)
+    {
+        foreach (var s in spots.Values) if (s.Type < Heli && now - s.T < Fresh && zones.OrderBy(z => EnemyPicture.D(z.X, z.Z, s.X, s.Z)).FirstOrDefault() is { } z && EnemyPicture.D(z.X, z.Z, s.X, s.Z) < Math.Max(450f, z.Radius)) s.From = z.Id;
+        return new EnemyPicture { Players = players, Comeback = comeback, Destroyed = new(destroyed), Killers = killers.Select(q => q.kind).ToList(), Sorties = planes.Values.GroupBy(q => q.kind).ToDictionary(g => g.Key, g => g.Count()),
+            Units = spots.Values.Select(s => new EnemyUnit { Class = s.Class, X = s.X, Z = s.Z, Vx = s.Vx, Vz = s.Vz, Value = s.Cost, Age = now - s.T, From = s.From, Placed = s.Placed, Air = s.Type >= Heli, Plane = s.Type == Plane }).ToList() };
+    }
+}
 internal sealed class EnemyPicture
 {
-    internal const float Fresh = 15f, Moves = 2.5f;   // Moves: units a second; a squad on foot walks 5
-    public List<EnemyUnit> Units = new(); public Dictionary<string, int> Destroyed = new(); public List<string> Killers = new();
+    const float Fresh = EnemyMemory.Fresh, Moves = 2.5f;   // Moves: units a second; a squad on foot walks 5
+    public List<EnemyUnit> Units = new(); public Dictionary<string, int> Destroyed = new(); public Dictionary<string, int> Sorties = new(); public List<string> Killers = new();
     public int Players; public float Comeback;   // the players on the enemy's side who play; the K/D bonus one of them has got so far (KdIncome.cs: the rule and the K/D are on everybody's screen)
-    static float D(float ax, float az, float bx, float bz) => MathF.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
+    internal static float D(float ax, float az, float bx, float bz) => MathF.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
     static OpsEnemy Of(EnemyUnit u) => new() { X = u.X, Z = u.Z, Value = u.Value, Age = u.Age, Kind = u.Class };
     // for the counts of the general's own code (enemy at a zone, near a group): every unit on the ground with a place, at its full price
     internal List<OpsEnemy> Known() => Units.Where(u => u.Placed && !u.Air).Select(Of).ToList();
     static Dictionary<string, int> Kinds(IEnumerable<EnemyUnit> l) { var d = l.GroupBy(u => u.Class).OrderByDescending(g => g.Sum(u => u.Value)).ToDictionary(g => g.Key, g => g.Count()); return d.Count > 0 ? d : null; }
-    IEnumerable<EnemyUnit> At(OpsZone z, List<OpsZone> zones) => Units.Where(u => u.Placed && !u.Air && AiOps.StandsAt(Of(u), z, zones));
+    // a unit stands at one zone, the nearest within 1,000. (AiOps.StandsAt, for the groups, takes every zone within 450 as well: the zones of Bay of Winds are 700 to 900 apart, so one squad was told at two, match g113)
+    internal static bool Stands(float x, float z, OpsZone zone, List<OpsZone> zones) => D(x, z, zone.X, zone.Z) < AiOps.Fight && zones.OrderBy(q => D(x, z, q.X, q.Z)).First() == zone;
+    IEnumerable<EnemyUnit> At(OpsZone z, List<OpsZone> zones) => Units.Where(u => u.Placed && !u.Air && Stands(u.X, u.Z, z, zones));
     internal Dictionary<string, int> SeenNow(OpsZone z, List<OpsZone> zones) => Kinds(At(z, zones).Where(u => u.Age <= Fresh));
     internal object Remembered(OpsZone z, List<OpsZone> zones) { var l = At(z, zones).Where(u => u.Age > Fresh).ToList(); return l.Count == 0 ? null : new { points = (int)l.Sum(u => u.Value), seconds_ago = (int)l.Min(u => u.Age), units = Kinds(l) }; }
     // the zone a unit goes for: the nearest within 25 degrees of its way, when it is outside of it
@@ -43,7 +92,8 @@ internal sealed class EnemyPicture
         foreach (var k in Destroyed.Keys) if (!d.ContainsKey(k)) d[k] = new[] { 0, Dead(k), -1 }; return d.Count > 0 ? d : null;
     }
     internal Dictionary<string, int> Unseen() { var d = Killers.GroupBy(k => k).ToDictionary(g => g.Key, g => g.Count()); return d.Count > 0 ? d : null; }
-    internal float Believed => Units.Sum(u => u.Value);
+    internal Dictionary<string, int> PlanesSeen() => Sorties.Count > 0 ? Sorties : null;
+    internal float Believed => Units.Where(u => !u.Plane).Sum(u => u.Value);
     // What the enemy can have: the start and the income of everybody who plays there, less what he has lost. A sold plane gives its price back, so it changes nothing. It counts his unspent money too: an upper bound
     internal int Total(float age, float income, float destroyed) => (int)Math.Max(Believed, Players * (1500f + 200f * income * Math.Max(0f, age) / 60f + Comeback) - destroyed);
 }

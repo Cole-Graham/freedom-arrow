@@ -30,7 +30,7 @@ internal sealed class AiGeneral
     internal AiGeneral(Func<string, string, Task<string>> ask, Action<string> log, bool wait = false) { this.ask = ask; this.log = log; this.wait = wait; }
 
     // the enemy at a zone and near a place, for his numbers and decision points. With the memory (Picture) every unit counts in full while its place counts; the 75 s list counts it half after 30 s, so a zone's number fell and came back
-    float Against(List<OpsEnemy> es, OpsZone z, List<OpsZone> zones) => Picture != null ? es.Where(e => AiOps.StandsAt(e, z, zones)).Sum(e => e.Value) : AiOps.EnemyFor(es, z, zones);
+    float Against(List<OpsEnemy> es, OpsZone z, List<OpsZone> zones) => Picture != null ? es.Where(e => EnemyPicture.Stands(e.X, e.Z, z, zones)).Sum(e => e.Value) : AiOps.EnemyFor(es, z, zones);
     float Near(List<OpsEnemy> es, float x, float z, float r) => Picture != null ? es.Where(e => (e.X - x) * (e.X - x) + (e.Z - z) * (e.Z - z) < r * r).Sum(e => e.Value) : AiOps.EnemyAt(es, x, z, r);
     // called every second or so. age: seconds of battle, below 0 in the deployment phase
     internal void Tick(float age, List<GeneralBot> bots, List<OpsZone> zones, Func<int, string> name, List<OpsEnemy> es, float lost = -1f, float destroyed = -1f, float clock = float.NaN)
@@ -43,6 +43,7 @@ internal sealed class AiGeneral
         if (call == null && age >= next) { call = Ask(State(age, bots, zones, name, es), age); events.Clear(); next = Math.Max(age, 0f) + 15f; }
         Fires.RemoveAll(f => age >= f.Until); Count(age, bots);
     }
+    internal void Tell(string what) => events.Add(what);
     void Event(float age, string what) { events.Add(what); next = Math.Min(next, age + 3f); }
 
     Call Ask(string state, float age)
@@ -270,7 +271,7 @@ internal sealed class AiGeneral
             free_to_move = Free ? null : groups.Where(q => !q.g.Held && !q.g.Pinned && q.g.Zone >= 0).Select(q => q.g.Id).ToArray(),
             fires = Fires.Count == 0 ? null : Fires.Select(f => new { zone = name(f.Zone), state = f.Note }), enemies_elsewhere = heaps,
             even_share = (int)even, our_points = (int)ours, known_enemy_total = (int)(Picture?.Believed ?? es.Sum(e => e.Value)), we_lost = lost < 0f ? (int?)null : (int)lost, we_destroyed = destroyed < 0f ? (int?)null : (int)destroyed,
-            enemy_army = Picture?.Army(), killed_us_unseen = Picture?.Unseen(), enemy_total_estimate = estimate, our_income_factor = Income == 1f ? (float?)null : Income, enemy_income_factor = EnemyIncome == 1f ? (float?)null : EnemyIncome,
+            enemy_army = Picture?.Army(), planes_seen_5min = Picture?.PlanesSeen(), killed_us_unseen = Picture?.Unseen(), enemy_total_estimate = estimate, our_income_factor = Income == 1f ? (float?)null : Income, enemy_income_factor = EnemyIncome == 1f ? (float?)null : EnemyIncome,
         }, Options);
     }
     // AiBuy.Choose buys these before the general's list: the long-range SAM (Lateralus), the helicopter with air-to-air missiles, a recon vehicle, a recon helicopter and a fighter (Osama)

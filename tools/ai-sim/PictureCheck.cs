@@ -1,4 +1,5 @@
 // The general's picture of the enemy (AiPicture.cs, AiClass.cs) over data of real matches: no battle is played here.
+// ai-sim TABLES_DIR SPAAG_JSON picture-test: the rules of the memory; exit code 1 when one fails
 // ai-sim TABLES_DIR SPAAG_JSON classes: "id class" of every unit, for tools/ai-general/classes.py --check
 // ai-sim TABLES_DIR SPAAG_JSON picture AI-TRACK.jsonl [SECOND]: what the new fields say at every 15 s of a recorded match, and how long they are. Who is spotted is not in the track: here an enemy within 700 of a unit of ours counts as seen
 using System.Text.Json;
@@ -6,28 +7,64 @@ using FreedomArrow;
 internal static class PictureCheck
 {
     internal static int Classes(IEnumerable<AiUnit> units) { foreach (var u in units.OrderBy(u => u.Id)) Console.WriteLine($"{u.Id} {AiClass.Of(u)}"); return 0; }
-    sealed class S { public float X, Z, Vx, Vz, T = -99f; public int From = -1; public string Class = ""; public float Value; public bool Air, Foot; }
+    // the rules of the memory, one by one (Virgil's NOTE53, 25 Dec 2026: the two faults of the first version sat where no test could reach)
+    internal static int Test()
+    {
+        int bad = 0, n = 0; void Is(string what, bool ok) { n++; if (!ok) { bad++; Console.WriteLine("FAIL " + what); } } const int Foot = 2, Car = 4, Heli = 8, Plane = 16;
+        // the zones of Bay of Winds, 700 to 900 apart
+        var zones = new[] { (5706f, 4307f), (5737f, 2970f), (6067f, 2291f), (6125f, 1378f), (6619f, 3517f), (4994f, 3403f), (7493f, 3348f), (4424f, 2606f), (6877f, 1646f), (5274f, 1725f), (7347f, 2293f), (4577f, 1615f) }.Select((z, i) => new OpsZone { Id = i, X = z.Item1, Z = z.Item2, Radius = 200f }).ToList(); string N(int i) => "ABCDEFGHIJKL"[i].ToString();
+        var nobody = new List<(float, float)>(); EnemyMemory M(params (long k, int type, string kind, int cost, float x, float z)[] l) { var m = new EnemyMemory(); foreach (var u in l) m.See(u.k, u.type, u.kind, u.cost, u.x, u.z, 1000f); return m; }
+        EnemyPicture At(EnemyMemory m, float after, bool there = true, bool records = true, List<(float, float)> ours = null) { for (float t = 2f; t <= after; t += 2f) m.Pass(1000f + t, _ => there, records, ours ?? nobody); return m.Picture(zones, 1000f + after, 3, 0f); }
+
+        // (a) planes: never a point on the field, gone from the army after 60 s, and still a flight for 5 min
+        var m = M((1, Plane, "fighter", 250, 6000, 2300)); var p = At(m, 0f); Is("a plane in sight is in the army", p.Army()?["fighter"][0] == 1); Is("a plane is no point on the field", p.Believed == 0f && p.Known().Count == 0 && p.Total(0f, 1f, 9000f) == 0);
+        Is("a plane is in the army for 58 s", At(M((1, Plane, "fighter", 250, 6000, 2300)), 58f).Army() != null); p = At(M((1, Plane, "fighter", 250, 6000, 2300)), 62f); Is("a plane is out of the army after 60 s", p.Army() == null); Is("and still a flight of the last 5 min", p.PlanesSeen()?["fighter"] == 1); Is("a flight is forgotten after 5 min", At(M((1, Plane, "fighter", 250, 6000, 2300)), 304f).PlanesSeen() == null);
+        m = new(); for (int i = 0; i < 6; i++) { m.See(i, Plane, "fighter", 250, 6000, 2300, 1000f + 40f * i); m.Pass(1000f + 40f * i, _ => false, true, nobody); } p = m.Picture(zones, 1200f, 3, 0f); Is("six flights in 200 s: two in the army at most, six flights", p.Army()["fighter"][0] <= 2 && p.PlanesSeen()["fighter"] == 6 && p.Believed == 0f);
+        Is("a helicopter stays and counts", At(M((1, Heli, "attack helicopter", 100, 6000, 2300)), 200f).Believed == 100f);
+
+        // (b) one unit, one zone: all over the map, the sum of the zones and of those far from all is what is placed
+        var rng = new System.Random(7); m = new(); for (int i = 0; i < 3000; i++) m.See(i, i % 2 == 0 ? Foot : Car, i % 2 == 0 ? "line infantry" : "heavy tank", 1 + i % 90, 3000f + 6400f * (float)rng.NextDouble(), 400f + 4600f * (float)rng.NextDouble(), 1000f); p = At(m, 0f); var known = p.Known(); int one = 0, none = 0;
+        foreach (var e in known) { int c = zones.Count(z => EnemyPicture.Stands(e.X, e.Z, z, zones)); if (c == 1) one++; else if (c == 0 && zones.All(z => EnemyPicture.D(e.X, e.Z, z.X, z.Z) >= 1000f)) none++; } Is($"every unit at one zone, or at none within 1,000 ({one}+{none} of {known.Count})", one + none == known.Count && known.Count == 3000 && none > 0);
+        Is("the zone lines have each of them once", zones.Sum(z => p.SeenNow(z, zones)?.Values.Sum() ?? 0) == one); Is("between two zones, within 450 of both", zones.Count(z => EnemyPicture.Stands((6877f + 6125f) / 2, (1646f + 1378f) / 2 + 1f, z, zones)) == 1);
+
+        // (c) coming
+        EnemyPicture March(int cost, float speed = 15f, float from = 2291f) { var q = new EnemyMemory(); for (int i = 0; i < 6; i++) q.See(1, Car, "heavy tank", cost, 6067f + 58f * i * speed * 2f / 915f, from - i * speed * 2f, 1000f + 2f * i); return q.Picture(zones, 1010f, 3, 0f); }
+        Is("99 points on the way are not told", March(99).Coming(zones[3], zones, N) == null && zones.All(z => March(99).Coming(z, zones, N) == null)); Is("from Charlie toward Delta", March(140, 40f).Coming(zones[3], zones, N) == "140 from C"); Is("who stands is not coming", zones.All(z => March(140, 0f).Coming(z, zones, N) == null)); Is("in the zone is not coming", March(140, 15f, 1530f).Coming(zones[3], zones, N) == null);
+
+        // ages: squads 5 min at their place and 10 in the list, tanks 2 and 5
+        foreach (var (type, kind, place, list) in new[] { (Foot, "line infantry", 300, 600), (Car, "heavy tank", 120, 300), (Car, "long-range SAM", 300, 600), (Car, "recon vehicle", 300, 600), (Heli, "attack helicopter", 30, 300) })
+        {
+            EnemyPicture After(float t) => At(M((1, type, kind, 80, 6000, 2300)), t); Is($"{kind} has its place for {place} s", After(place - 2).Units.Single().Placed && !After(place + 2).Units.Single().Placed); Is($"{kind} is in the list for {list} s", After(list - 2).Units.Count == 1 && After(list + 2).Units.Count == 0);
+        }
+        // the empty place: one of ours stands there for more than 6 s and does not see it
+        var here = new List<(float, float)> { (6050f, 2300f) }; Is("an empty place does not count", !At(M((1, Foot, "line infantry", 80, 6000, 2300)), 18f, ours: here).Units.Single().Placed); Is("but not at once", At(M((1, Foot, "line infantry", 80, 6000, 2300)), 12f, ours: here).Units.Single().Placed); Is("one of ours 150 away sees too little", At(M((1, Foot, "line infantry", 80, 6000, 2300)), 60f, ours: new() { (6150f, 2300f) }).Units.Single().Placed);
+        // who is dead
+        (long, int, string, int, float, float) tank = (1, Car, "heavy tank", 160, 6000f, 2300f); m = M(tank); m.Died(1, "heavy tank", true, 1002f); m.Died(1, "heavy tank", true, 1003f); p = At(m, 4f); Is("destroyed by us: gone and counted once", p.Units.Count == 0 && p.Destroyed["heavy tank"] == 1 && p.Army()["heavy tank"].SequenceEqual(new[] { 0, 1, -1 })); m.See(1, Car, "heavy tank", 160, 6000, 2300, 1005f); Is("a wreck is not seen again", m.Count == 0);
+        m = M(tank); m.Died(1, "heavy tank", false, 1010f); Is("dead before our eyes, not by us: gone, not counted", m.Count == 0 && At(m, 12f).Destroyed.Count == 0); m = M(tank); m.Died(1, "heavy tank", false, 1060f); Is("dead behind his lines: we cannot know", m.Count == 1); m = new(); m.Died(2, "heavy tank", true, 1000f); Is("destroyed but never spotted: not told", At(m, 2f).Destroyed.Count == 0);
+        Is("no death records: gone while we look is destroyed", At(M(tank), 4f, there: false, records: false).Destroyed.GetValueOrDefault("heavy tank") == 1); Is("with records a unit that is gone stays until it is too old", At(M(tank), 4f, there: false).Units.Count == 1);
+        // who killed ours without being seen
+        m = M(tank); m.KilledUs(1, "heavy tank", 1005f); m.KilledUs(2, "tube artillery", 1005f); p = At(m, 10f); Is("only the killer nobody saw", p.Unseen().Count == 1 && p.Unseen()["tube artillery"] == 1); Is("for 3 min", At(m, 190f).Unseen() == null);
+        Is("the most he can have: 3 players, 5 min at 1.5 x, less 2,000", new EnemyPicture { Players = 3 }.Total(300f, 1.5f, 2000f) == 7000);
+        Console.WriteLine($"picture-test: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
+    }
     internal static int Picture(IAiDb db, string track, int show)
     {
-        var spots = new Dictionary<(int, int), S>(); var units = new Dictionary<string, List<(int bot, JsonElement u)>>(); int at = -1; var zones = new List<OpsZone>(); var names = new List<string>(); var sizes = new List<int>(); int looks = 0, coming = 0;
+        var memory = new EnemyMemory(); var units = new Dictionary<string, List<(int bot, JsonElement u)>>(); int at = -1; var zones = new List<OpsZone>(); var names = new List<string>(); var sizes = new List<int>(); int looks = 0, coming = 0;
         foreach (var line in File.ReadLines(track))
         {
             JsonElement r; try { r = JsonDocument.Parse(line).RootElement; } catch (JsonException) { continue; }
             if (r.TryGetProperty("units", out var us)) { int t = r.GetProperty("t").GetInt32(); if (t != at) { units.Clear(); at = t; } string side = r.GetProperty("side").GetString()!; if (!units.TryGetValue(side, out var l)) units[side] = l = new(); l.AddRange(us.EnumerateArray().Select(u => (r.GetProperty("bot").GetInt32(), u))); continue; }
             if (!r.TryGetProperty("zones", out var zs)) continue;
             zones = zs.EnumerateArray().Select((z, i) => new OpsZone { Id = i, X = z[1].GetSingle(), Z = z[2].GetSingle(), Radius = 200f }).ToList(); names = zs.EnumerateArray().Select(z => z[0].GetString()!).ToList();
-            static float D(float a, float b, float c, float d) => MathF.Sqrt((a - c) * (a - c) + (b - d) * (b - d)); var ours = units.GetValueOrDefault("Alpha", new()).Where(q => q.u[4].GetInt32() != 0).Select(q => (x: q.u[4].GetSingle(), z: q.u[5].GetSingle())).ToList(); var alive = new HashSet<(int, int)>();
+            static float D(float a, float b, float c, float d) => MathF.Sqrt((a - c) * (a - c) + (b - d) * (b - d)); var ours = units.GetValueOrDefault("Alpha", new()).Where(q => q.u[4].GetInt32() != 0).Select(q => (x: q.u[4].GetSingle(), z: q.u[5].GetSingle())).ToList(); var alive = new HashSet<long>();
             foreach (var (bot, u) in units.GetValueOrDefault("Bravo", new()))
             {
-                var k = (bot, u[0].GetInt32()); alive.Add(k); float x = u[4].GetSingle(), z = u[5].GetSingle(); if (x == 0f || u[6].GetString() == "aboard" || !ours.Any(o => D(o.x, o.z, x, z) < 700f)) continue; var c = db.Get(u[2].GetInt32()); if (c == null) continue;
-                if (!spots.TryGetValue(k, out var s)) spots[k] = s = new S { Class = AiClass.Of(c), Value = AiDeck.Price(c), Air = c.Type >= 8, Foot = c.Type == 2 }; float dt = at - s.T; (s.Vx, s.Vz) = dt is > 0f and < 12f ? ((x - s.X) / dt, (z - s.Z) / dt) : (0f, 0f); (s.X, s.Z, s.T) = (x, z, at);
-                var near = zones.OrderBy(q => D(q.X, q.Z, x, z)).First(); if (D(near.X, near.Z, x, z) < 450f) s.From = near.Id;
+                long k = bot * 1000000L + u[0].GetInt32(); alive.Add(k); float x = u[4].GetSingle(), z = u[5].GetSingle(); if (x == 0f || u[6].GetString() == "aboard" || !ours.Any(o => D(o.x, o.z, x, z) < 700f) || db.Get(u[2].GetInt32()) is not { } c) continue; memory.See(k, c.Type, AiClass.Of(c), AiDeck.Price(c), x, z, at);
             }
-            foreach (var k in spots.Keys.Where(k => !alive.Contains(k) || at - spots[k].T > (spots[k].Foot ? 600f : 300f)).ToList()) spots.Remove(k); if (at % 15 > 4 || at < 60) continue;
-            var p = new EnemyPicture { Units = spots.Values.Select(s => new EnemyUnit { Class = s.Class, X = s.X, Z = s.Z, Vx = s.Vx, Vz = s.Vz, From = s.From, Value = s.Value, Age = at - s.T, Air = s.Air, Placed = at - s.T < (s.Air ? 30f : s.Foot ? 300f : 120f) }).ToList() }; var es = p.Known(); string N(int i) => names[i];
+            memory.Pass(at, alive.Contains, false, ours); if (at % 15 > 4 || at < 60) continue; var p = memory.Picture(zones, at, 3, 0f); var es = p.Known(); string N(int i) => names[i];
             string J(object o) => JsonSerializer.Serialize(o, new JsonSerializerOptions { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull });
-            var lines = zones.Select(z => (z, now: new { known_enemy = (int)es.Where(e => AiOps.StandsAt(e, z, zones)).Sum(e => e.Value), enemy_units = p.SeenNow(z, zones), remembered = p.Remembered(z, zones), coming = p.Coming(z, zones, N) }, old: new { known_enemy = 100, enemy_units = p.SeenNow(z, zones) })).ToList();
-            sizes.Add(lines.Sum(l => J(l.now).Length - J(l.old).Length) + J(new { enemy_army = p.Army() }).Length); looks++; if (lines.Any(l => l.now.coming != null)) coming++;
+            var lines = zones.Select(z => (z, now: new { known_enemy = (int)es.Where(e => EnemyPicture.Stands(e.X, e.Z, z, zones)).Sum(e => e.Value), enemy_units = p.SeenNow(z, zones), remembered = p.Remembered(z, zones), coming = p.Coming(z, zones, N) }, old: new { known_enemy = 100, enemy_units = p.SeenNow(z, zones) })).ToList();
+            sizes.Add(lines.Sum(l => J(l.now).Length - J(l.old).Length) + J(new { enemy_army = p.Army(), planes_seen_5min = p.PlanesSeen() }).Length); looks++; if (lines.Any(l => l.now.coming != null)) coming++;
             if (show >= 0 && Math.Abs(at - show) <= 8) { Console.WriteLine($"t={at} enemy_army {J(p.Army()!)}"); foreach (var l in lines) if (l.now.known_enemy > 0 || l.now.coming != null) Console.WriteLine($"   {N(l.z.Id)}: {J(l.now)}"); }
         }
         sizes.Sort(); Console.WriteLine($"{track}: {looks} looks, {coming} with somebody coming; the new fields are {sizes[sizes.Count / 2]} characters in the median, {sizes[^1]} at most"); return 0;
