@@ -34,6 +34,7 @@ NEW = {
     'SPEAR': ('SPEAR 3', 502, {'HUDName': 'SPEAR 3', 'Damage': 17.0, 'StressDamage': 300.0, 'PenetrationAtMinRange': 250.0, 'PenetrationAtGroundRange': 250.0, 'HealthAOERadius': 20.0,
                                'StressAOERadius': 30.0, 'GroundRange': 2500.0, 'MaxSpeed': 250.0, 'LaserGuided': True, 'MaxSeekerDistance': 1000.0, 'IsTopArmorArmorAttack': True, 'SupplyCost': 400.0}),
     'BRIM': ('Brimstone 3', 936, BRIM),
+    'CRV7': ('CRV-7', None, {'HUDName': 'CRV-7 70mm'}),   # the British Apache's rocket; the Hydra's numbers
     'SPEARX3': None,   # the same round on the Typhoon's three-round launcher (set below)
     'STORM': ('Storm Shadow', None, {'HUDName': 'Storm Shadow', 'Damage': 70.0, 'PenetrationAtMinRange': 250.0, 'PenetrationAtGroundRange': 250.0, 'SupplyCost': 1500.0}),
     'FCASW': ('FC/ASW', None, {'HUDName': 'FC/ASW', 'Damage': 70.0, 'PenetrationAtMinRange': 250.0, 'PenetrationAtGroundRange': 250.0, 'MaxSpeed': 600.0, 'SupplyCost': 2500.0}),
@@ -50,7 +51,7 @@ COST = {'SPEAR 3': 60}
 NEW['SPEARX3'] = NEW['SPEARX6'] = NEW['SPEAR']
 AAM = {118: 'METEOR', 231: 'METEOR', 113: 'ASRAAM'}
 UI = (('3x GBU-53 StormBreaker', '4x SPEAR 3'), ('AIM-120 AMRAAM', 'Meteor'), ('AIM-120', 'Meteor'), ('AIM-9 Sidewinder', 'ASRAAM'), ('AIM-9', 'ASRAAM'), ('AGM-65 Maverick', 'Brimstone 3'), ('GBU-54 LJDAM 500lb', 'Paveway IV 500lb'),
-      ('GBU-53 StormBreaker', 'SPEAR 3'), ('Custom_Option_8xJAGM', '8x Brimstone 3'), ('Custom_Option_14xAPKWS', '10x Martlet'), ('HJ-10 FNF', '8x Brimstone 3'))
+      ('GBU-53 StormBreaker', 'SPEAR 3'), ('Custom_Option_8xJAGM', '8x Brimstone 3'), ('Custom_Option_14xAPKWS', '10x Martlet'), ('Custom_Option_38xHydra', '38x CRV-7'), ('HJ-10 FNF', '8x Brimstone 3'))
 # Name: HUDName, parent unit, parent's Name, cost, cards, weapon swaps, weapons dropped, loadout slots dropped (part of the name), default option per slot (part of name: part of UIName),
 # extra options (slot, UIName, cost, donor unit, donor pylon, swaps, option fields to set), unit fields
 UNITS = {
@@ -71,6 +72,9 @@ UNITS = {
                    [('LeftBay', '1x FC/ASW', 90, 297, 911, {655: 'FCASW'}, ('Turret1Id',), {'OptionPicture': 'JSM'}), ('RightBay', '1x FC/ASW', 90, 297, 911, {655: 'FCASW'}, ('Turret2Id',), {'OptionPicture': 'JSM'})],
                    {'Stealth': 0.45, 'CurrentStealth': 0.45}),
     'UK A400M Atlas': ('A400M Atlas', 302, 'C-130J-30 Hercules', 100, 2, {}, (), (), {}, [], {}),
+    # Osama 24 Dec 20:45: "Is there an older apache we can give them": Apache AH.1 (WAH-64D), CMO 2044: laser Hellfire and CRV-7 rockets. The game's AH-64D Apache
+    # (the cheaper one, four to a card) without the guided rockets.
+    'UK Apache AH1': ('Apache AH1', 19, 'AH-64D Apache', 90, 4, {15: 'CRV7', 545: 'CRV7'}, (66, 546, 223, 548), (), {}, [], {}),
     'UK Apache AH-64E': ('Apache AH-64E', 270, 'AH-64E Guardian', 120, 2, {1029: 'BRIM'}, (), (), {}, [], {}),
     # CMO: the Martlet helicopter is the Navy's Wildcat HMA.2, 10 or 20 missiles (five to a launcher); the Army's AH.1 is a transport.
     'UK Wildcat HMA2': ('Wildcat HMA2', 7044, 'TEST UK Lynx AH', 80, 3, {223: 'MARTLET', 548: 'MARTLET'}, (12, 611, 15, 545, 85, 542), ('Wingtip',), {'Pylons': 'Martlet'}, [], {}),
