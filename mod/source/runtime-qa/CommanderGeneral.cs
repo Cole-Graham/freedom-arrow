@@ -30,11 +30,21 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
+    // "enemy_income=1.5" in the flag file of an offline test: every bot of the side the general does NOT play gets that many times the flat income (Osama 25 Dec 2026 11:52: "I want him to fight AI that has 1.5x income. He should be able
+    // to beat it"). Starting points and K/D income stay. Read by FlatEconomy.cs; 1 on every map and in every build for players
+    static float enemyIncome = 1f; static string enemyIncomeSide = "";
+    internal static float TestIncome(TeamSide side, bool bot) => enemyIncome != 1f && offlineTest && bot && side.ToString() == enemyIncomeSide ? enemyIncome : 1f;
     static AiGeneral llm; static string llmSide = "", llmMatch = ""; static float llmAt; static int llmErrors; static HttpClient llmHttp;
     // flag: the offline test's flag file; gptSide: the side ChatGPT plays on a "vs AI ChatGPT" map, "" on every other map
     static void GeneralReset(string flag, string gptSide)
     {
         llm = null; askAi = null; OfficersReset(flag); readyDone = false; autoReady = (flag ?? "").Contains("ready"); llmErrors = 0; llmAt = 0f; if (Runtime.BuildCommit != "") MelonLoader.MelonLogger.Msg($"FA_BUILD {Runtime.BuildCommit}"); var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = gptSide != "" ? gptSide : offlineTest && m.Success ? m.Groups[1].Value : "";
+        enemyIncome = 1f; enemyIncomeSide = ""; var income = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"enemy_income=(\d+(?:\.\d+)?)");
+        if (offlineTest && llmSide != "" && income.Success && float.TryParse(income.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float times) && times is >= 0.5f and <= 5f)
+        {
+            enemyIncome = times; enemyIncomeSide = llmSide == "Alpha" ? "Bravo" : "Alpha";
+            MelonLoader.MelonLogger.Msg(FormattableString.Invariant($"FA_TEST_INCOME offline test: every bot of {enemyIncomeSide} gets {enemyIncome} x the flat income, {llmSide} (the general) 1 x; starting points and K/D income as always"));
+        }
         if (llmSide == "") return; llmMatch = "game-" + (offlineTest ? DateTime.Now.ToString("yyyyMMdd-HHmmss") : Guid.NewGuid().ToString()); llmHttp ??= new HttpClient { Timeout = TimeSpan.FromSeconds(130) };
         var http = llmHttp; string match = llmMatch;
         string root = offlineTest ? "http://127.0.0.1:8977" : (RankedMenu.TestHub ? RankedMenu.TestHubRoot : "https://freedomarrow.app/hubs") + "/ai";   // Osama 23 Dec 2026: any host; the key stays on the server
@@ -43,7 +53,7 @@ internal static partial class Commander
             var a = await http.PostAsync($"{root}/{level}/{match}", new StringContent(state)).ConfigureAwait(false); string t = await a.Content.ReadAsStringAsync().ConfigureAwait(false);
             return a.IsSuccessStatusCode ? t : throw new Exception(t);
         };
-        llm = new AiGeneral(askAi, s => MelonLoader.MelonLogger.Msg("FA_GENERAL " + s)) { Income = gptSide != "" ? VsAiLobby.GptIncome : 1f, Start = gptSide != "" ? VsAiLobby.GptStart : 1f, Free = !(offlineTest && (flag ?? "").Contains(", locks")) };   // the general decides, in every match; the locks only when an offline test asks for them (Osama's dev build of 24 Dec 2026; played in 25 test matches since g78, the locks once)
+        llm = new AiGeneral(askAi, s => MelonLoader.MelonLogger.Msg("FA_GENERAL " + s)) { Income = gptSide != "" ? VsAiLobby.GptIncome : 1f, Start = gptSide != "" ? VsAiLobby.GptStart : 1f, EnemyIncome = enemyIncome, Free = !(offlineTest && (flag ?? "").Contains(", locks")) };   // the general decides, in every match; the locks only when an offline test asks for them (Osama's dev build of 24 Dec 2026; played in 25 test matches since g78, the locks once)
         MelonLoader.MelonLogger.Msg($"FA_GENERAL on for {llmSide} ({(gptSide != "" ? "vs AI ChatGPT map" : "offline test")}), up to four groups per bot, {(llm.Free ? "the general decides" : "with the locks")}, match {llmMatch}");
     }
     // Ready check (Osama 22 Dec 2026: "just add a ready check to skip deployment phase"): in a watched test match (flag file with "ready") the deployment

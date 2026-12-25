@@ -41,7 +41,7 @@ units by kind (Armor tanks, Ifv, Inf squads, AT anti-tank teams and vehicles, Re
 "own decision", state = what it does now. bots: money, what it saves for, what became of your requests, support = its units that no group has (artillery, AA, aircraft, scouts: they work by themselves), deck = what
 it can buy with prices (only in the first states). known_enemy and enemy_units are only what we have spotted in the last 75 seconds: 0 can mean nobody looked. looked_seconds_ago says when one of ours last had
 a zone in sight, -1 never. Both teams get the same money, or we get our_income_factor times
-his; enemy_total_estimate counts that and is what he really has; what of it is not in known_enemy is somewhere unseen, most likely behind the zones he holds or moving up. In the first five minutes nearly all is unseen.
+his, or he earns enemy_income_factor times what you earn: then an even trade of points is a loss for you, so win by trading better and by holding more zones, not by matching his numbers. enemy_total_estimate counts that and is what he really has; what of it is not in known_enemy is somewhere unseen, most likely behind the zones he holds or moving up. In the first five minutes nearly all is unseen.
 
 HOW FIGHTS GO. Local strength decides: with twice the points you destroy the enemy and lose little, with equal points both are ruined, with less you lose everything for nothing. Two groups on one zone add up.
 Living units are worth more than a zone: lose no group for 2 points. Zones: "middle" zones decide the match, race for them in the opening; "our side" zones that nobody owns are taken by single vehicles on their
@@ -359,7 +359,7 @@ class Gate:
         if asked and now - asked[-1] < (1.5 if s.get('free') else 8) or len(asked) >= 14: raise PermissionError('too soon')
         if now - first > 7200: raise PermissionError('match too long')
         self.seen[match] = (first, asked + [now]); return s
-    TOP2 = {'v', 'free', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'free_to_move', 'decide', 'enemies_elsewhere', 'even_share', 'our_points', 'our_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
+    TOP2 = {'v', 'free', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'free_to_move', 'decide', 'enemies_elsewhere', 'even_share', 'our_points', 'our_income_factor', 'enemy_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
     ZONE2 = {'zone', 'points', 'owner', 'place', 'pos', 'forest', 'buildings', 'looked_seconds_ago', 'contested', 'our_points_going', 'enemy_inside', 'known_enemy', 'enemy_units'}; BOT2 = {'bot', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy', 'your_fund', 'staff_wants'}
     GROUP2 = {'group', 'units', 'points', 'in_wave', 'pos', 'enemy_near', 'friends_near', 'left_behind', 'quiet_seconds', 'going_for', 'side', 'state', 'order', 'seconds_on_zone', 'committed', 'arrives_in', 'refused'}
     KINDS = ('Armor', 'Ifv', 'Inf', 'AT', 'Recon'); ROLES = ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault'); STANCES = ('push', 'attack', 'hold', 'gather', 'retreat')

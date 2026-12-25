@@ -127,7 +127,7 @@ public sealed partial class Prototype
         else if (CurrentEconomySession() != service._session.Pointer) reason = "economy session is not the current game";
         return reason.Length == 0;
     }
-    static IntPtr gptSaid;
+    static IntPtr gptSaid, testSaid;
     public static bool EconomyBefore(PlayerEconomyService __instance, out bool __state)
     {
         __state = false;
@@ -185,6 +185,9 @@ public sealed partial class Prototype
             foreach (var entry in economyRates)
             {
                 float side = uneven.TryGetValue(entry.player.TeamSide, out var u) ? u : 1f; if (gpt == entry.player.TeamSide) side *= FreedomArrow.VsAiLobby.GptIncome;
+                // an offline test match of the LLM general against a richer enemy (CommanderGeneral.cs TestIncome); never online
+                float test = __instance._netRoomService == null ? FreedomArrow.Commander.TestIncome(entry.player.TeamSide, entry.player.IsBot) : 1f; side *= test;
+                if (test != 1f && __instance._session.Pointer != testSaid) { testSaid = __instance._session.Pointer; Log("economy_test_income", new { side = entry.player.TeamSide.ToString(), factor = test, flatPerMinute = config.FixedIncomePerMinute * test }); }
                 float r = kdBonus.TryGetValue(entry.player.TeamSide, out var bonus) ? rate * side + Math.Max(0f, bonus) / 60f / divide : rate * side;
                 if (entry.player.PlayerIncome.Value != r) entry.player.PlayerIncome = r;
                 float kdPart = kdBonus.TryGetValue(entry.player.TeamSide, out var kb) ? Math.Max(0f, kb) / 60f / divide : 0f;

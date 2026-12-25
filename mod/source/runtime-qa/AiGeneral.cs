@@ -25,7 +25,7 @@ internal sealed class AiGeneral
     Call call; float next = float.MinValue;   // the first call is in the deployment phase
     internal bool Ready => plan != "";   // the opening plan is in
     string plan = ""; readonly List<string> events = new(); readonly HashSet<string> weak = new(); internal readonly List<FireOrder> Fires = new();
-    readonly Dictionary<int, int> owners = new(); readonly Dictionary<string, int> falls = new(); float lost, destroyed, now, unevenAt = -999f; public float Income = 1f, Start = 1f; public bool Free; public (float x, float z) Spawn, EnemySpawn; public int Calls, Failed, Bad; public double Seconds;
+    readonly Dictionary<int, int> owners = new(); readonly Dictionary<string, int> falls = new(); float lost, destroyed, now, unevenAt = -999f; public float Income = 1f, Start = 1f, EnemyIncome = 1f; public bool Free; public (float x, float z) Spawn, EnemySpawn; public int Calls, Failed, Bad; public double Seconds;
     // wait: the simulator stops for the answer and applies it as many simulated seconds later as it took
     internal AiGeneral(Func<string, string, Task<string>> ask, Action<string> log, bool wait = false) { this.ask = ask; this.log = log; this.wait = wait; }
 
@@ -265,8 +265,8 @@ internal sealed class AiGeneral
             free_to_move = Free ? null : groups.Where(q => !q.g.Held && !q.g.Pinned && q.g.Zone >= 0).Select(q => q.g.Id).ToArray(),
             fires = Fires.Count == 0 ? null : Fires.Select(f => new { zone = name(f.Zone), state = f.Note }), enemies_elsewhere = heaps,
             even_share = (int)even, our_points = (int)ours, known_enemy_total = (int)es.Sum(e => e.Value), we_lost = lost < 0f ? (int?)null : (int)lost, we_destroyed = destroyed < 0f ? (int?)null : (int)destroyed,
-            // both teams start with 1,500 a player and get 200 a minute, we Start and Income times that ("vs AI ChatGPT" maps: VsAiLobby.GptStart, GptIncome): what the enemy has is his share of what we have spent, less his losses
-            enemy_total_estimate = lost < 0f ? (int?)null : Math.Max(0, (int)((ours + lost) * (1500f + 200f * Math.Max(0f, age) / 60f) / (1500f * Start + 200f * Income * Math.Max(0f, age) / 60f) - destroyed)), our_income_factor = Income == 1f ? (float?)null : Income,
+            // both teams start with 1,500 a player and get 200 a minute, we Start and Income times that ("vs AI ChatGPT" maps: VsAiLobby.GptStart, GptIncome): what the enemy has is his share of what we have spent, less his losses. EnemyIncome: a test match in which he earns more
+            enemy_total_estimate = lost < 0f ? (int?)null : Math.Max(0, (int)((ours + lost) * (1500f + 200f * EnemyIncome * Math.Max(0f, age) / 60f) / (1500f * Start + 200f * Income * Math.Max(0f, age) / 60f) - destroyed)), our_income_factor = Income == 1f ? (float?)null : Income, enemy_income_factor = EnemyIncome == 1f ? (float?)null : EnemyIncome,
         }, Options);
     }
     // AiBuy.Choose buys these before the general's list: the long-range SAM (Lateralus), the helicopter with air-to-air missiles, a recon vehicle, a recon helicopter and a fighter (Osama)
