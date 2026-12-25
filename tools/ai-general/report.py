@@ -1,7 +1,7 @@
 # one match for Virgil's NOTE42 (25 Dec 2026): minute by minute the zone points each side holds and the money each side gets and spends; destroyed and lost by kind; every zone the general's side lost, with what stood there. usage: report.py RUN...
 # money: the FA_ECONOMY_AUDIT lines of the log (bots only). Losses: the unit whose last hit took its last health (shots.jsonl), at its card price from the game's tables (default loadout), so the sum differs a little from the game's own (we_lost, we_destroyed)
 import json,os,re,sys,math,collections,statistics
-import teams,missiles,use
+import teams,missiles
 from view import W,load
 K={'Armor':'tanks','Ifv':'IFVs','Inf':'squads','AT':'anti-tank','Recon':'recon','AA':'AA','Arty':'artillery','Transport':'transports','Supply':'supply','Heli':'helicopters','Air':'planes'}
 def prices():
@@ -117,7 +117,7 @@ def main(run,me='Alpha'):
                 n+=1; at=lambda t,s:collections.Counter(K.get(x[3],x[3]) for x in snap[min(snap,key=lambda k:abs(k-t))].get(s,[]) if ground(x) and math.dist(x[4:6],q[1:3])<450); val=lambda c:', '.join(f'{v} {k}' for k,v in c.most_common()) or 'nothing'
                 print(f"lost {q[0]} ({q[3]}) at {t1} s to {q[4] or 'nobody'}: they had {val(at(t1,foe))}; we had {val(at(t1,me))}, 60 s before {val(at(t1-60,me))}")
     print('zones lost:',n)
-    use.main(run)
+    import use; use.main(run)   # here: use.py needs classes.py, and that needs prices() of this file
     # how each side attacks (Virgil's NOTE56 and NOTE57, for the rule against small groups): every wave that went in, with what it was worth then, and every wave that fell back. The log says it once for each; the unit track gives the same numbers
     w=collections.defaultdict(list); back=collections.Counter(); lines=re.findall(r'FA_COMMANDER bot (\d+) group(?: \d+[A-D])? t=\d+: zone [^\n]*?\): ([^\n;]*)',L)
     for b,x in lines:
