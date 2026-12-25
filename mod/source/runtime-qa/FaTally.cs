@@ -24,7 +24,7 @@ internal static class FaTally
     internal sealed class P { public float Kills, Losses; public int UnitsKilled, UnitsLost; public TeamSide Side; public string Name = ""; public bool Bot, Played; public int Uid; }
     static readonly Dictionary<int, P> players = new();
     static readonly HashSet<long> seen = new();
-    static IntPtr session; static bool on, failed; static float nextReport; static int deathLogs;
+    static IntPtr session; static bool on, failed; static float nextReport; static int deathLogs, missiles; const int Missile = 256;
 
     static void Log(string s) => MelonLogger.Msg("FA_TALLY " + s);
 
@@ -89,6 +89,8 @@ internal static class FaTally
             if (seen.Contains(key) || !e.Has<DeathComponent>() || !e.Has<UnitComponent>()) return;
             seen.Add(key);
             var u = NativeEcs.Read<UnitComponent>(e);
+            // A missile that is shot down in flight dies as a unit of its own (id 9999, type 256, 100 points) and was a kill and a loss here until 25 Dec 2026: 86 missiles, 8,600 of 21,915 points in one test match (g111)
+            if ((int)(u?.UnitData?.Type ?? 0) == Missile) { if (missiles++ < 3) Log($"missile shot down ({u.UnitData.Cost} points): not counted"); return; }
             var d = NativeEcs.Read<DeathComponent>(e);
             var owner = u?.Owner?.TryCast<PlayerInfo>(); var killer = d?.KillerData?.PlayerInfo?.TryCast<PlayerInfo>();
             float cost = u?.UnitData?.Cost ?? 0;

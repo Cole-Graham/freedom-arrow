@@ -90,11 +90,14 @@ public sealed partial class Prototype
             else
             {
                 source = "local";
-                if (service._session.Pointer != kdSession) return result;
-                foreach (var t in offlineLosses)
+                // On a vs AI map the FA tally, as online: OnUnitDeath also comes for every missile shot down in flight, 100 points each, and does not say what died (test match g111, 25 Dec 2026: the side with 1.5 x the income got about 1,100 to
+                // 1,350 points too much of this bonus)
+                var tally = FreedomArrow.FaTally.TeamLosses(); if (tally.Values.Sum() > 0f) source = "fa-tally"; else if (service._session.Pointer != kdSession) return result;
+                var losses = tally.Values.Sum() > 0f ? tally : offlineLosses;
+                foreach (var t in losses)
                 {
                     lost[t.Key] = t.Value;
-                    foreach (var o in offlineLosses) if (o.Key != t.Key) destroyed[t.Key] = (destroyed.TryGetValue(t.Key, out var d) ? d : 0f) + o.Value;
+                    foreach (var o in losses) if (o.Key != t.Key) destroyed[t.Key] = (destroyed.TryGetValue(t.Key, out var d) ? d : 0f) + o.Value;
                 }
             }
             // Two-team games where one side has no stats under its players' IDs (AI bots in vs-AI games and replays, Lateralus 10 Dec 18:2x: the
