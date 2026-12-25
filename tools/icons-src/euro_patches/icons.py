@@ -16,7 +16,7 @@ def solid(path,mirror):
 wi=lambda n:solid(f'{WD}/{n}.png',True); lb=lambda n:solid(f'{VD}/{n}-Label.png',False)
 WEAP={'g36':lambda:wi('INF_G36'),'g3':lambda:wi('INF_G3'),'mg3':lambda:lb('BLT_RESERVISTS'),'hk416':lambda:plain(wi('INF_HK416_D10RS')),'m27':lambda:wi('INF_M27'),'shotgun':lambda:wi('INF_M1014'),'m107':lambda:wi('INF_M107'),'axmc':lambda:lb('BLT_SNIPER'),
 'at4':lambda:wi('INF_AT4'),'asm':lambda:wi('INF_M141'),'nlaw':lambda:wi('INF_SRAW'),'carl':lambda:wi('INF_Carl_M3'),'spike':lambda:lb('BLT_SPIKE'),'stinger':lambda:lb('US_STINGER_F'),'javelin':lambda:lb('US_JAVELIN'),'akeron':lambda:wi('JAVELIN'),
-'mk19':lambda:lb('US_MK19'),'mortar':lambda:wi('MORTAR_80'),'rbs':lambda:wi('RBS70'),'mag':lambda:wi('INF_FN_MAG')}
+'mk19':lambda:lb('US_MK19'),'mortar':lambda:wi('MORTAR_80'),'rbs':lambda:wi('RBS70'),'mag':lambda:wi('INF_FN_MAG'),'cqbr':lambda:plain(wi('INF_CQBR'))}
 def plain(im):   # fill the drawing's small inner holes
     m=np.pad(np.asarray(im)>127,6); f=nd.binary_closing(m,iterations=3); h=nd.binary_fill_holes(f)&~f; lab,n=nd.label(h); z=nd.sum(h,lab,range(1,n+1)); big=np.isin(lab,[i+1 for i,v in enumerate(z) if v>900]); return Image.fromarray(((nd.binary_fill_holes(f)&~big)[6:-6,6:-6]*255).astype('uint8'))
 def glyph(n):
@@ -52,6 +52,8 @@ def draw(kind,emb,x=None):
         g=WEAP[x](); a=fit(g,232,178,34,2.2); hw=a.width/2/K; c.put(a,6+hw,100,0); c.put(a.transpose(Image.Transpose.FLIP_LEFT_RIGHT),394-hw,100,0); c.put(fit(e,116,106),200,152,6)
     if kind=='W':
         g=WEAP[x](); r=0 if x in('spike','mk19','mortar','akeron','javelin','stinger') else 14; w=fit(g,{'spike':262,'akeron':270}.get(x,300),150,r,2.2); c.put(w,8+w.width/2/K,6+w.height/2/K,0); f=fit(e,130,122); c.put(f,394-f.width/2/K,205-f.height/2/K,6)
+    if kind=='B':   # tall badge at full height on the left, the squad's weapon on the right (Osama 24 Dec 19:4x: clearer)
+        f=fit(e,150,198); c.put(f,8+f.width/2/K,105,0); g=WEAP[x](); w=fit(g,392-f.width/K-22,{'javelin':120,'carl':110}.get(x,150),0 if x in('javelin','carl') else 12,2.2); c.put(w,394-w.width/2/K,105,0)
     if kind=='G':
         f=fit(e,230,196); c.put(f,150,105,0); q=fit(glyph(x),128,92); c.put(q,150+f.width/2/K+q.width/2/K-(70 if emb=='it_185' else 34),200-q.height/2/K,6)
     m=nd.binary_opening(c.m>.5,iterations=1); c.m=np.where(nd.binary_dilation(m,iterations=2),c.m,0)
@@ -63,9 +65,11 @@ U={'DE Panzergrenadiere':('X','de_122','g36'),'DE MG-Gruppe':('W','de_122','mg3'
 'UK Armoured Infantry':('E','uk_3div'),'UK Gurkhas':('E','uk_gurkha'),'UK Rangers':('E','uk_ranger'),'UK NLAW Section':('W','uk_3div','nlaw'),'UK Assault Pioneers':('W','uk_3div','asm'),'UK Javelin':('W','uk_3div','javelin'),'UK Starstreak':('W','uk_3div','rbs'),
 'UK Recce Patrol':('G','uk_3div','binos'),'UK FST':('E','uk_ra'),'UK Sniper Pair':('X','uk_3div','axmc'),
 'IT Bersaglieri':('E','it_garibaldi'),'IT Bersaglieri Assalto':('X','it_garibaldi','shotgun'),'IT Guastatori':('E','it_genio21'),'IT Lagunari':('E','it_lagunari'),'IT Folgore':('W','it_garibaldi','carl'),'IT Recupero':('G','it_garibaldi','gear'),
+'UK SAS Sabre':('B','uk_sas','cqbr'),'UK SAS Fire Team':('B','uk_sas','javelin'),'UK SAS Snipers':('B','uk_sas','axmc'),'UK SBS':('B','uk_sbs','cqbr'),'UK SRR':('G','uk_srr','binos'),'UK SFSG':('B','uk_sfsg','carl'),
+'UK Pathfinders':('G','uk_pf','binos'),'UK Paras':('E','uk_para'),
 'IT Stinger':('W','it_garibaldi','stinger'),'IT Esploratori':('G','it_garibaldi','binos'),'IT Acquisitori':('G','it_185','binos'),'IT Tiratori scelti':('X','it_garibaldi','axmc')}
 if __name__=='__main__':
-    n=6; S=Image.new('RGB',(n*300,7*180),(35,48,58)); D=ImageDraw.Draw(S)
+    n=6; S=Image.new('RGB',(n*300,9*180),(35,48,58)); D=ImageDraw.Draw(S)
     for i,(u,v) in enumerate(U.items()):
         im=draw(*v)
         for s in('','_OUTLINE'): im.save(f'{OUT}/FA_PLA_INF_EU_{u.replace(" ","_").replace("-","_")}{s}.png',optimize=True)

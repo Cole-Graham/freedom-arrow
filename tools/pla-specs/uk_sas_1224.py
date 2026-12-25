@@ -1,0 +1,168 @@
+"""United Kingdom: Special Air Service (Preview), spec 91: vehicles, helicopters and planes (Osama 24 Dec 2026 19:30 PST, Virgil's channel: "Can you make a UK
+special air services that focuses on all the high tech of UK? And elite infantry. OP infantry"; "And planes"; "Again we want to have novel and interesting maybe
+even hypothetical weapons"; "Drones aren't interesting"). The squads and the spec row are in eurocorp_infantry_1224.py; this module runs after it.
+
+Every new unit is a full copy of a unit of the game (stand-in model, its armour, mobility, sensors and abilities), with British weapons put in place of the
+American ones: the weapon, its round and the pylon are copied, renamed and retuned, the loadout options point at the copies. First proposal, nothing fired.
+- Planes: Typhoon FGR4 (Meteor, ASRAAM, Brimstone 3, Paveway IV, Storm Shadow), F-35B Lightning (Meteor, ASRAAM, Paveway IV, SPEAR 3), Tempest (hypothetical,
+  2035: the F-22 with Meteor, ASRAAM, SPEAR 3 and the FC/ASW cruise missile), A400M Atlas (transport).
+- Helicopters: Apache AH-64E with Brimstone 3 (hypothetical: the United Kingdom chose JAGM), Wildcat AH1 with Martlet, Chinook H-47ER (the special forces' order).
+- Vehicles: DragonFire (the 50 kW laser on a truck; hypothetical on land, the Navy fields it from 2027; the China laser unit as it is, so the laser code
+  applies), Wolfram (Brimstone 3 on a 6x6, fire and forget), M270B1. Not made yet: Boxer RCH 155 (the Stryker SPH
+  has a 105 mm gun; it needs a 155 mm gun row of its own first).
+- Helicopters go to this spec (Osama 19:4x "Helos go to SAS spec"): the Lynx AH and Scout AH.1 cards move here from the Iron Division.
+- Cards for units already in the Iron Division: Jackal 2, LSV, Challenger 3, Ajax, Boxer MIV, Stormer HVM, Sky Sabre, Archer, MAN SV.
+No drones. Dev builds only: every new unit is in dev-only-units.json. Rows from the 'uk' reserved block."""
+SPEC, EURO = 91, 5
+BRIM = {'HUDName': 'Brimstone 3', 'GroundRange': 1250.0, 'SupplyCost': 175.0}   # the JAGM-MR round (two-mode seeker, top attack), a quarter more range
+# key: (HUDName of the weapon, round to copy instead of the weapon's own or None, round fields)
+NEW = {
+    'METEOR': ('Meteor', None, {'HUDName': 'Meteor', 'LowAltRange': 5000.0, 'HighAltRange': 5000.0, 'BurnTime': 9.0, 'SupplyCost': 450.0}),   # ramjet: AMRAAM 4000, AIM-260 5500
+    'ASRAAM': ('ASRAAM', None, {'HUDName': 'ASRAAM', 'LowAltRange': 1500.0, 'HighAltRange': 1500.0, 'MaxSeekerDistance': 1500.0, 'MaxSpeed': 900.0, 'Acceleration': 300.0, 'SupplyCost': 300.0}),
+    'PAVEWAY': ('Paveway IV', None, {'HUDName': 'Paveway IV 500lb'}),
+    'SPEAR': ('SPEAR 3', None, {'HUDName': 'SPEAR 3', 'GroundRange': 3000.0, 'SupplyCost': 300.0}),   # powered: twice the glide bomb's reach
+    'BRIM': ('Brimstone 3', 936, BRIM),
+    'STORM': ('Storm Shadow', None, {'HUDName': 'Storm Shadow', 'Damage': 70.0, 'PenetrationAtMinRange': 250.0, 'PenetrationAtGroundRange': 250.0, 'SupplyCost': 1500.0}),
+    'FCASW': ('FC/ASW', None, {'HUDName': 'FC/ASW', 'Damage': 70.0, 'PenetrationAtMinRange': 250.0, 'PenetrationAtGroundRange': 250.0, 'MaxSpeed': 600.0, 'SupplyCost': 2500.0}),
+    'MARTLET': ('Martlet', None, {'HUDName': 'Martlet', 'Damage': 6.0, 'PenetrationAtMinRange': 80.0, 'PenetrationAtGroundRange': 80.0, 'HealthAOERadius': 5.0, 'GroundRange': 900.0, 'SupplyCost': 60.0}),
+    'BRIMG': ('Brimstone 3', 936, {**BRIM, 'GroundRange': 1000.0}),   # from the ground: the same missile, less range
+}
+AAM = {118: 'METEOR', 231: 'METEOR', 113: 'ASRAAM'}
+UI = (('AIM-120 AMRAAM', 'Meteor'), ('AIM-120', 'Meteor'), ('AIM-9 Sidewinder', 'ASRAAM'), ('AIM-9', 'ASRAAM'), ('AGM-65 Maverick', 'Brimstone 3'), ('GBU-54 LJDAM 500lb', 'Paveway IV 500lb'),
+      ('GBU-53 StormBreaker', 'SPEAR 3'), ('Custom_Option_8xJAGM', '8x Brimstone 3'), ('Custom_Option_14xAPKWS', '14x Martlet'), ('HJ-10 FNF', '8x Brimstone 3'))
+# Name: HUDName, parent unit, parent's Name, cost, cards, weapon swaps, weapons dropped, loadout slots dropped (part of the name), default option per slot (part of name: part of UIName),
+# extra options (slot, UIName, cost, donor unit, donor pylon, swaps, option fields to set), unit fields
+UNITS = {
+    'UK Typhoon FGR4': ('Typhoon FGR4', 1405, 'DE Eurofighter Typhoon', 190, 2, {**AAM, 387: 'BRIM'}, (230, 393, 394, 385, 389, 373), (), {'Middle': 'Brimstone', 'Inner': 'Storm Shadow'},
+                        [('Inner', '2x Storm Shadow', 140, 297, 911, {655: 'STORM'}, ('Turret1Id', 'Turret2Id')), ('Middle', '2x Paveway IV 500lb', 40, 295, 531, {375: 'PAVEWAY'}, ('Turret3Id', 'Turret4Id'))], {}),
+    'UK F-35B Lightning': ('F-35B Lightning', 295, 'F-35B', 265, 2, {**AAM, 375: 'PAVEWAY', 392: 'SPEAR'}, (376, 391), (), {'Bay': 'SPEAR 3'}, [], {}),
+    'UK Tempest': ('Tempest', 297, 'F-22 Raptor', 340, 1, {**AAM, 375: 'PAVEWAY', 392: 'SPEAR', 655: 'FCASW'}, (376, 391, 675, 2002025), ('stealth coating',), {'Bay': 'Meteor'},
+                   [('LeftBay', '1x FC/ASW', 90, 297, 911, {655: 'FCASW'}, ('Turret1Id',)), ('RightBay', '1x FC/ASW', 90, 297, 911, {655: 'FCASW'}, ('Turret2Id',))], {'Stealth': 0.45, 'CurrentStealth': 0.45}),
+    'UK A400M Atlas': ('A400M Atlas', 302, 'C-130J-30 Hercules', 100, 2, {}, (), (), {}, [], {}),
+    'UK Apache AH-64E': ('Apache AH-64E', 270, 'AH-64E Guardian', 120, 2, {1029: 'BRIM'}, (), (), {}, [], {}),
+    'UK Wildcat AH1': ('Wildcat AH1', 7044, 'TEST UK Lynx AH', 80, 3, {223: 'MARTLET', 548: 'MARTLET'}, (12, 611, 15, 545, 85, 542), ('Wingtip',), {'Pylons': 'Martlet'}, [], {}),
+    'UK Chinook H-47ER': ('Chinook H-47ER', 274, 'MH-47G SOAR', 120, 2, {}, (), (), {}, [], {}),
+    'UK DragonFire': ('DragonFire', 1446, 'PLA Lynx 6x6 Laser Weapon', 90, 2, {}, (), (), {}, [], {}),
+    'UK Wolfram': ('Wolfram', 936, 'PLA HJ-10', 160, 2, {2019707: 'BRIMG'}, (2009619,), (), {'loadout': 'Brimstone'}, [], {}),
+    'UK M270B1': ('M270B1 MLRS', 190, 'M270A2 GMLRS', 275, 1, {}, (), (), {}, [], {}),
+}
+SHARED = {'TEST UK Jackal 2 MWMIK': 4, 'TEST UK LSV': 4, 'TEST UK Challenger 3': 1, 'TEST UK Ajax': 3, 'TEST UK Boxer MIV': 4, 'TEST UK Stormer HVM': 2, 'TEST UK Sky Sabre': 2, 'TEST UK Archer': 2,
+          'TEST UK MAN SV': 6}
+# Osama 24 Dec 19:4x: "Helos go to SAS spec": the Iron Division's helicopter cards move to this spec.
+MOVED = ('TEST UK Lynx AH', 'TEST UK Scout AH.1')
+SLOTS = [f'Turret{i}Id' for i in range(12)]
+
+
+def apply(t, g, ok, rec):
+    U, W, A, T, S, SA = (t[k] for k in ('Units', 'WeaponsJson', 'AmmunitionsJson', 'TurretsJson', 'SpecializationsJson', 'SpecializationAvailabilitiesJson'))
+
+    def rows(tab, **kw):
+        return sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
+
+    ok(SPEC in S and S[SPEC]['Name'] == 'EU United Kingdom SAS Preview' and S[SPEC]['CountryId'] == EURO, 'spec 91 made by eurocorp_infantry_1224')
+    byname = {u['Name']: i for i, u in U.items() if u}
+    wnew, anew, tnew = {}, {}, {}
+
+    def weapon(wid, key):
+        if (wid, key) not in wnew:
+            wnew[(wid, key)] = g.add('WeaponsJson', W[wid], {'Name': f"UK {NEW[key][0]} ({W[wid]['Name'].strip()})", 'HUDName': NEW[key][0]})
+        return wnew[(wid, key)]
+
+    def round_(aid, key):
+        src = NEW[key][1] or aid
+        if (src, key) not in anew:
+            ok(src in A, ('round to copy', key, src))
+            anew[(src, key)] = g.add('AmmunitionsJson', A[src], {'Name': f"UK {NEW[key][0]} ({A[src]['Name'].strip()})", **NEW[key][2]})
+        return anew[(src, key)]
+
+    def pylon(tid, swap):
+        """The pylon itself when none of its weapons changes, else a copy that carries the new weapons."""
+        tw = rows('TurretWeaponsJson', TurretId=tid)
+        keys = tuple(sorted((r['WeaponId'], swap[r['WeaponId']]) for r in tw if r['WeaponId'] in swap))
+        if not keys: return tid
+        if (tid, keys) not in tnew:
+            ok(not T[tid].get('ParentTurretId') and not any(x and x.get('ParentTurretId') == tid for x in T.values()), ('pylon stands alone', tid))
+            new = g.add('TurretsJson', T[tid], {'Name': f"UK {T[tid]['Name'].strip()} {'+'.join(NEW[k][0] for _, k in keys)}"})
+            for r in tw: g.add('TurretWeaponsJson', r, {'TurretId': new, 'WeaponId': weapon(r['WeaponId'], swap[r['WeaponId']]) if r['WeaponId'] in swap else r['WeaponId']})
+            tnew[(tid, keys)] = new
+        return tnew[(tid, keys)]
+
+    on = {tid: set() for tid in T}   # weapons per pylon
+    for r in t['TurretWeaponsJson'].values():
+        if r: on.setdefault(r['TurretId'], set()).add(r['WeaponId'])
+    card = rows('SpecializationAvailabilitiesJson', UnitId=byname['DE Eurofighter Typhoon'])[0]
+    ride = rows('TransportAvailabilitiesJson')[0]
+    out = {}
+    for name, (hud, parent, pname, cost, cards, swap, drop, dropmods, default, extra, fields) in UNITS.items():
+        ok(U[parent]['Name'] == pname and name not in byname, (name, 'parent', U[parent]['Name']))
+        gone = lambda tid: bool(on.get(tid)) and on[tid] <= set(drop)
+        d = dict(U[parent]); d.pop('Id')
+        d.update({'Name': name, 'HUDName': 'DEV ' + hud, 'Cost': cost, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': EURO, 'ContentMembership': -1, **fields})
+        uid = g.add('Units', d)
+        for tab in ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson'):
+            for r in rows(tab, UnitId=parent): g.add(tab, r, {'UnitId': uid})
+        tu = rows('TurretUnitsJson', UnitId=parent)
+        have = set()
+        for r in tu:
+            if gone(r['TurretId']): continue
+            new = pylon(r['TurretId'], swap)
+            if new not in have: g.add('TurretUnitsJson', r, {'UnitId': uid, 'TurretId': new}); have.add(new)
+        loaded = set()
+
+        def ammo(src_unit, wid, sw):
+            for r in rows('WeaponAmmunitionsJson', UnitId=src_unit, WeaponId=wid):
+                w2, a2 = (weapon(wid, sw[wid]), round_(r['AmmunitionId'], sw[wid])) if wid in sw else (wid, r['AmmunitionId'])
+                if (w2, a2) not in loaded: g.add('WeaponAmmunitionsJson', r, {'UnitId': uid, 'WeaponId': w2, 'AmmunitionId': a2}); loaded.add((w2, a2))
+        for wid in sorted({r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=parent)} - set(drop)): ammo(parent, wid, swap)
+        nopt, mods = 0, {}
+        for m in rows('ModificationsJson', UnitId=parent):
+            if any(x.lower() in m['Name'].lower() for x in dropmods): continue
+            nm = g.add('ModificationsJson', m, {'UnitId': uid}); mods[m['Name']] = nm; kept = []
+            for o in rows('OptionsJson', ModificationId=m['Id']):
+                if any(o.get(k) and gone(o[k]) for k in SLOTS): continue
+                ui = o.get('UIName') or ''
+                for a, b in UI:
+                    if any(NEW[k][0] in b for k in set(swap.values())): ui = ui.replace(a, b)
+                kept.append(g.add('OptionsJson', o, {'ModificationId': nm, 'UIName': ui, 'IsDefault': bool(o.get('IsDefault')), **{k: pylon(o[k], swap) for k in SLOTS if o.get(k)}})); nopt += 1
+            ok(kept, (name, m['Name'], 'slot keeps an option'))
+            for part, uiname, ocost, donor, dtid, dsw, slots in extra:
+                if part.lower() not in m['Name'].lower(): continue
+                new = pylon(dtid, dsw)
+                if new not in have: g.add('TurretUnitsJson', tu[0], {'UnitId': uid, 'TurretId': new}); have.add(new)
+                for wid in on[dtid]: ammo(donor, wid, dsw)
+                tpl = t['OptionsJson'][kept[0]]
+                kept.append(g.add('OptionsJson', tpl, {'ModificationId': nm, 'Name': f'UK {name} {uiname}', 'UIName': uiname, 'Cost': ocost, 'IsDefault': False, 'Order': len(kept),
+                                                       **{k: new for k in slots}})); nopt += 1
+            want = next((v for k, v in default.items() if k.lower() in m['Name'].lower()), None)
+            opts = [t['OptionsJson'][i] for i in kept]
+            if want and any(want in (o.get('UIName') or '') for o in opts):
+                for o in opts: g.put('OptionsJson', o['Id'], {'IsDefault': want in (o.get('UIName') or '') and not any(x['Id'] < o['Id'] and want in (x.get('UIName') or '') for x in opts)})
+            elif not any(o.get('IsDefault') for o in opts): g.put('OptionsJson', kept[0], {'IsDefault': True})
+            ok(sum(bool(t['OptionsJson'][i].get('IsDefault')) for i in kept) == 1, (name, m['Name'], 'one default option'))
+        used = {t['OptionsJson'][o['Id']][k] for m in mods.values() for o in rows('OptionsJson', ModificationId=m) for k in SLOTS if o.get(k)}
+        ok(used <= have, (name, 'every pylon of an option is on the unit', sorted(used - have)))
+        g.add('SpecializationAvailabilitiesJson', card, {'UnitId': uid, 'SpecializationId': SPEC, 'MaxAvailabilityXp0': cards})
+        byname[name] = uid
+        out[name] = {'unit': uid, 'hud': hud, 'parent': pname, 'cost': cost, 'cards': cards, 'options': nopt,
+                     'weapons': sorted({W[r['WeaponId']]['HUDName'] for r in rows('WeaponAmmunitionsJson', UnitId=uid)})}
+    for name, n in SHARED.items():
+        ok(name in byname and rows('SpecializationAvailabilitiesJson', UnitId=byname[name], SpecializationId=80), (name, 'has an Iron Division card'))
+        g.add('SpecializationAvailabilitiesJson', rows('SpecializationAvailabilitiesJson', UnitId=byname[name], SpecializationId=80)[0], {'SpecializationId': SPEC, 'MaxAvailabilityXp0': n})
+    for name in MOVED:
+        c = rows('SpecializationAvailabilitiesJson', UnitId=byname[name], SpecializationId=80)
+        ok(len(c) == 1, (name, 'one Iron Division card to move'))
+        g.put('SpecializationAvailabilitiesJson', c[0]['Id'], {'SpecializationId': SPEC})
+    ok(not any(U[c['UnitId']]['Type'] == 8 for c in rows('SpecializationAvailabilitiesJson', SpecializationId=80)), 'no helicopter card left in the Iron Division')
+    # the squads of the spec ride in the Chinook and jump from the A400M
+    lifts = [byname[n] for n in ('UK Chinook H-47ER', 'UK A400M Atlas')]
+    rides = 0
+    for c in rows('SpecializationAvailabilitiesJson', SpecializationId=SPEC):
+        if U[c['UnitId']]['Type'] != 2: continue
+        men = len(rows('SquadMembersJson', UnitId=c['UnitId']))
+        for v in lifts:
+            if U[v]['InfantrySlots'] >= men: g.add('TransportAvailabilitiesJson', ride, {'SpecializationAvailabilityId': c['Id'], 'UnitId': v}); rides += 1
+    ok(rides >= 20, ('squads with an air ride', rides))
+    kinds = {}
+    for c in rows('SpecializationAvailabilitiesJson', SpecializationId=SPEC): kinds[U[c['UnitId']]['Type']] = kinds.get(U[c['UnitId']]['Type'], 0) + 1
+    rec['uk_sas'] = {'units': out, 'shared': SHARED, 'new_weapons': sorted({NEW[k][0] for _, k in wnew}), 'cards_by_type': kinds}
+    return {'new_units': len(out), 'cards': sum(kinds.values()), 'by_type': kinds, 'new_weapons': rec['uk_sas']['new_weapons']}
