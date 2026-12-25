@@ -4,7 +4,7 @@ even hypothetical weapons"; "Drones aren't interesting"). The squads and the spe
 
 Every new unit is a full copy of a unit of the game (stand-in model, its armour, mobility, sensors and abilities), with British weapons put in place of the
 American ones: the weapon, its round and the pylon are copied, renamed and retuned, the loadout options point at the copies. First proposal, nothing fired.
-- Planes: Typhoon FGR4 (Meteor, ASRAAM, Brimstone 3, Paveway IV, Storm Shadow), F-35B Lightning (Meteor, ASRAAM, Paveway IV, SPEAR 3), Tempest (hypothetical,
+- Planes: Typhoon FGR4 (Meteor, ASRAAM, Brimstone 3, Paveway IV, Storm Shadow), F-35B Lightning (Meteor, ASRAAM, Paveway IV, and SPEAR 3 as a small cruise missile, four to a bay), Tempest (hypothetical,
   2035: the F-22 with Meteor, ASRAAM, SPEAR 3 and the FC/ASW cruise missile), A400M Atlas (transport).
 - Helicopters: Apache AH-64E with Brimstone 3 (hypothetical: the United Kingdom chose JAGM), Wildcat AH1 with Martlet, Chinook H-47ER (the special forces' order).
 - Vehicles: DragonFire (the 50 kW laser on a truck; hypothetical on land, the Navy fields it from 2027; the China laser unit as it is, so the laser code
@@ -21,7 +21,11 @@ NEW = {
     'METEOR': ('Meteor', None, {'HUDName': 'Meteor', 'LowAltRange': 5000.0, 'HighAltRange': 5000.0, 'BurnTime': 9.0, 'SupplyCost': 450.0}),   # ramjet: AMRAAM 4000, AIM-260 5500
     'ASRAAM': ('ASRAAM', None, {'HUDName': 'ASRAAM', 'LowAltRange': 1500.0, 'HighAltRange': 1500.0, 'MaxSeekerDistance': 1500.0, 'MaxSpeed': 900.0, 'Acceleration': 300.0, 'SupplyCost': 300.0}),
     'PAVEWAY': ('Paveway IV', None, {'HUDName': 'Paveway IV 500lb'}),
-    'SPEAR': ('SPEAR 3', None, {'HUDName': 'SPEAR 3', 'GroundRange': 3000.0, 'SupplyCost': 300.0}),   # powered: twice the glide bomb's reach
+    # A small cruise missile, not a glide bomb (Osama 24 Dec 20:29: "It should be a cruise missile. How many does an F-35 carry?"): the game's JSM cruise weapon and round
+    # in the bomb's bay rack, four to a bay as on the real F-35B (eight inside). Half the reach of the big cruise missiles (real: 100-140 km against 280 and more), a
+    # small warhead that dives on the target, and it homes on a laser spot like the game's MAKO, so the squads' designators can put it on a moving vehicle.
+    'SPEAR': ('SPEAR 3', 502, {'HUDName': 'SPEAR 3', 'Damage': 17.0, 'StressDamage': 300.0, 'PenetrationAtMinRange': 250.0, 'PenetrationAtGroundRange': 250.0, 'HealthAOERadius': 20.0,
+                               'StressAOERadius': 30.0, 'GroundRange': 2500.0, 'LaserGuided': True, 'MaxSeekerDistance': 1000.0, 'IsTopArmorArmorAttack': True, 'SupplyCost': 400.0}),
     'BRIM': ('Brimstone 3', 936, BRIM),
     'STORM': ('Storm Shadow', None, {'HUDName': 'Storm Shadow', 'Damage': 70.0, 'PenetrationAtMinRange': 250.0, 'PenetrationAtGroundRange': 250.0, 'SupplyCost': 1500.0}),
     'FCASW': ('FC/ASW', None, {'HUDName': 'FC/ASW', 'Damage': 70.0, 'PenetrationAtMinRange': 250.0, 'PenetrationAtGroundRange': 250.0, 'MaxSpeed': 600.0, 'SupplyCost': 2500.0}),
@@ -30,8 +34,12 @@ NEW = {
                                   'TargetType': 47, 'SupplyCost': 60.0}),
     'BRIMG': ('Brimstone 3', 936, {**BRIM, 'GroundRange': 1000.0}),   # from the ground: the same missile, less range
 }
+# key: (weapon row to copy instead of the swapped one, weapon fields); rounds per rack; price of a loadout option by a part of its name
+WSRC = {'SPEAR': (655, {'MagazineSize': 4, 'HUDIcon': 'GBU53'})}
+QTY = {'SPEAR': 4}
+COST = {'SPEAR 3': 60}
 AAM = {118: 'METEOR', 231: 'METEOR', 113: 'ASRAAM'}
-UI = (('AIM-120 AMRAAM', 'Meteor'), ('AIM-120', 'Meteor'), ('AIM-9 Sidewinder', 'ASRAAM'), ('AIM-9', 'ASRAAM'), ('AGM-65 Maverick', 'Brimstone 3'), ('GBU-54 LJDAM 500lb', 'Paveway IV 500lb'),
+UI = (('3x GBU-53 StormBreaker', '4x SPEAR 3'), ('AIM-120 AMRAAM', 'Meteor'), ('AIM-120', 'Meteor'), ('AIM-9 Sidewinder', 'ASRAAM'), ('AIM-9', 'ASRAAM'), ('AGM-65 Maverick', 'Brimstone 3'), ('GBU-54 LJDAM 500lb', 'Paveway IV 500lb'),
       ('GBU-53 StormBreaker', 'SPEAR 3'), ('Custom_Option_8xJAGM', '8x Brimstone 3'), ('Custom_Option_14xAPKWS', '14x Martlet'), ('HJ-10 FNF', '8x Brimstone 3'))
 # Name: HUDName, parent unit, parent's Name, cost, cards, weapon swaps, weapons dropped, loadout slots dropped (part of the name), default option per slot (part of name: part of UIName),
 # extra options (slot, UIName, cost, donor unit, donor pylon, swaps, option fields to set), unit fields
@@ -72,7 +80,8 @@ def apply(t, g, ok, rec):
 
     def weapon(wid, key):
         if (wid, key) not in wnew:
-            wnew[(wid, key)] = g.add('WeaponsJson', W[wid], {'Name': f"UK {NEW[key][0]} ({W[wid]['Name'].strip()})", 'HUDName': NEW[key][0]})
+            base, wf = WSRC.get(key, (wid, {}))
+            wnew[(wid, key)] = g.add('WeaponsJson', W[base], {'Name': f"UK {NEW[key][0]} ({W[base]['Name'].strip()})", 'HUDName': NEW[key][0], **wf})
         return wnew[(wid, key)]
 
     def round_(aid, key):
@@ -119,7 +128,8 @@ def apply(t, g, ok, rec):
         def ammo(src_unit, wid, sw):
             for r in rows('WeaponAmmunitionsJson', UnitId=src_unit, WeaponId=wid):
                 w2, a2 = (weapon(wid, sw[wid]), round_(r['AmmunitionId'], sw[wid])) if wid in sw else (wid, r['AmmunitionId'])
-                if (w2, a2) not in loaded: g.add('WeaponAmmunitionsJson', r, {'UnitId': uid, 'WeaponId': w2, 'AmmunitionId': a2}); loaded.add((w2, a2))
+                q = {'Quantity': QTY[sw[wid]]} if wid in sw and sw[wid] in QTY else {}
+                if (w2, a2) not in loaded: g.add('WeaponAmmunitionsJson', r, {'UnitId': uid, 'WeaponId': w2, 'AmmunitionId': a2, **q}); loaded.add((w2, a2))
         for wid in sorted({r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=parent)} - set(drop)): ammo(parent, wid, swap)
         nopt, mods = 0, {}
         for m in rows('ModificationsJson', UnitId=parent):
@@ -130,7 +140,8 @@ def apply(t, g, ok, rec):
                 ui = o.get('UIName') or ''
                 for a, b in UI:
                     if any(NEW[k][0] in b for k in set(swap.values())): ui = ui.replace(a, b)
-                kept.append(g.add('OptionsJson', o, {'ModificationId': nm, 'UIName': ui, 'IsDefault': bool(o.get('IsDefault')), **{k: pylon(o[k], swap) for k in SLOTS if o.get(k)}})); nopt += 1
+                price = next(({'Cost': c} for part, c in COST.items() if part in ui), {})
+                kept.append(g.add('OptionsJson', o, {'ModificationId': nm, 'UIName': ui, 'IsDefault': bool(o.get('IsDefault')), **price, **{k: pylon(o[k], swap) for k in SLOTS if o.get(k)}})); nopt += 1
             ok(kept, (name, m['Name'], 'slot keeps an option'))
             for part, uiname, ocost, donor, dtid, dsw, slots in extra:
                 if part.lower() not in m['Name'].lower(): continue
