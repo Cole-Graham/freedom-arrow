@@ -195,6 +195,12 @@ for _l in ('general2', 'general2free'): SYSTEM[_l + '+memory'] = remembering(SYS
 for _l in ('general2free', 'general2free+memory'): SYSTEM[_l + '+one'] = one_group(SYSTEM[_l])
 
 # the officer of one battle group (CommanderOfficer.cs; Osama 24 Dec 2026: "muse can get more granular control right?"): goals for the squads on foot he is asked about. One question stands alone: the state holds the plan and the goals
+# the state with "unknown": true: a zone nobody of ours has looked at reads "unknown" and not 0 (AiGeneral.Unknown, Virgil 25 Dec 2026); without it the text above stands
+def unlooked(t):
+    old = '0 can mean nobody looked.'
+    if t.count(old) != 1: raise SystemExit('unlooked: the sentence is not in the text any more')
+    return t.replace(old, '"unknown": nobody of ours has looked at it, so it is neither empty nor held; a group goes there whole, never a small one.')
+for _l in [k for k in SYSTEM if k.startswith('general2free')]: SYSTEM[_l + '+unknown'] = unlooked(SYSTEM[_l])
 SYSTEM['officer2'] = """You are the officer of ONE battle group in Broken Arrow, a real-time tactics game. The general gave the group its job, a zone. You give its squads on foot their goals: a place and a task. The tanks and IFVs are led by the staff.
 
 THE STATE. Positions "pos" are [x, z] in metres from the middle of the zone; "enemy_is_towards" is a point in the direction of the enemy. places: the only places you may name; a name means the same place for the whole battle. room_left = men that
@@ -237,6 +243,9 @@ def skills(folder=None, whole=False):
 def system(level):
     l = skills(whole='+one' in level or '+unknown' in level) if level.startswith('general2') else []; return SYSTEM[level].replace(ANSWER, '\n\nSKILLS, learned in earlier battles; use the ones that fit the situation.\n' + '\n'.join(k.text for k in l) + ANSWER) if l else SYSTEM[level]
 
+class Unknown(int):
+    """known_enemy of a zone nobody has looked at: 0 for the triggers, as before, but a reminder says "unknown" and not 0"""
+    def __format__(self, f): return 'unknown'
 class Row(dict):
     __getattr__ = dict.get
 def facts(s):
@@ -244,7 +253,7 @@ def facts(s):
     zone nobody has seen for 90 s), gap (a zone of 4 or more points without known enemy or a group of ours), foot (the zone with most known enemy squads) and
     foot_n (how many). zone, for each zone a group goes to: z, pts, vehicles, squads, need (2.5 times the known enemy), beaten, gathering (the
     biggest group that gathers for it), going_in (the biggest that attacks). group: g, gathers and what its zone has"""
-    Z = {z['zone']: Row(z) for z in s['zones']}; G = [Row(g) for g in s['groups']]; going = {}
+    Z = {z['zone']: Row(z, known_enemy=Unknown(0)) if z['known_enemy'] == 'unknown' else Row(z) for z in s['zones']}; G = [Row(g) for g in s['groups']]; going = {}
     for g in G: going.setdefault(g.going_for, []).append(g)
     c = [z for z in Z.values() if z.contested]; one = lambda f, l, k: f(l, key=k) if l else Row(); state = lambda g: str(g.state or ''); has = lambda k: any((b.get('support') or {}).get(k) for b in s['bots']); mass = one(max, list(Z.values()), lambda z: z.known_enemy)
     gaps = [z for z in Z.values() if z.points >= 4 and z.owner != 'ours' and z.place != 'our side' and z.known_enemy < 100 and not going.get(z.zone)]
@@ -273,7 +282,7 @@ class Remind:
     remind = True; told = None; now = (); known = None
     def lessons(self, st):
         """puts the reminders into the state: two at most, each one once a minute: what is there every time is not read"""
-        self.known = skills(whole=whole(st)) if self.known is None else self.known; st.pop('free', None); st.pop('memory', None); st.pop('one_group', None); self.told = self.told or {}; self.now = [x for x in reminders(st, self.known) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
+        self.known = skills(whole=whole(st)) if self.known is None else self.known; st.pop('free', None); st.pop('unknown', None); st.pop('memory', None); st.pop('one_group', None); self.told = self.told or {}; self.now = [x for x in reminders(st, self.known) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
         for x in self.now: self.told[x.split(':')[0]] = st['t']
         if self.now: st['lessons_that_apply_now'] = self.now
 
@@ -393,7 +402,7 @@ class Gate:
         if asked and now - asked[-1] < (1.5 if s.get('free') else 8) or len(asked) >= 14: raise PermissionError('too soon')
         if now - first > 7200: raise PermissionError('match too long')
         self.seen[match] = (first, asked + [now]); return s
-    TOP2 = {'v', 'free', 'memory', 'one_group', 'enemy_army', 'planes_seen_5min', 'killed_us_unseen', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'free_to_move', 'decide', 'enemies_elsewhere', 'even_share', 'our_points', 'our_income_factor', 'enemy_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
+    TOP2 = {'v', 'unknown', 'free', 'memory', 'one_group', 'enemy_army', 'planes_seen_5min', 'killed_us_unseen', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'free_to_move', 'decide', 'enemies_elsewhere', 'even_share', 'our_points', 'our_income_factor', 'enemy_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
     ZONE2 = {'zone', 'points', 'owner', 'place', 'pos', 'forest', 'buildings', 'looked_seconds_ago', 'contested', 'our_points_going', 'enemy_inside', 'known_enemy', 'enemy_units', 'remembered', 'coming'}; BOT2 = {'bot', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy', 'your_fund', 'staff_wants'}
     GROUP2 = {'group', 'units', 'points', 'can_move', 'in_wave', 'pos', 'enemy_near', 'friends_near', 'left_behind', 'quiet_seconds', 'going_for', 'side', 'state', 'order', 'seconds_on_zone', 'committed', 'arrives_in', 'refused'}
     KINDS = ('Armor', 'Ifv', 'Inf', 'AT', 'Recon'); ROLES = ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault'); STANCES = ('push', 'attack', 'hold', 'gather', 'retreat')
@@ -403,7 +412,7 @@ class Gate:
         """text only where the format has text: no long text in a number field"""
         if isinstance(v, dict): return all(cls.numbers(x, k) for k, x in v.items())
         if isinstance(v, list): return all(cls.numbers(x, key) for x in v)
-        return key in cls.TEXT or not isinstance(v, str)
+        return key in cls.TEXT or not isinstance(v, str) or key == 'known_enemy' and v == 'unknown'
     @classmethod
     def state2(cls, s, word):
         """the state of the four-group version; every text in it is short"""
@@ -414,7 +423,7 @@ class Gate:
             and s.get('memory') in (None, True) and s.get('one_group') in (None, True) and count(s.get('killed_us_unseen')) and count(s.get('planes_seen_5min')) and (s.get('enemy_army') is None or isinstance(s['enemy_army'], dict) and len(s['enemy_army']) <= 24 and all(word(k, 24) and isinstance(v, list) and len(v) == 3 and all(map(num, v)) for k, v in s['enemy_army'].items()))
             and rows(s['groups'], 20, cls.GROUP2) and s['groups'] and all(isinstance(g['group'], str) and re.fullmatch(r'\d{1,9}[A-D]', g['group']) and count(g['units']) and pos(g['pos']) and word(g.get('state') or '', 160) and word(g.get('going_for') or '', 24) and word(g.get('order') or '', 20) and word(g.get('side') or '', 8) and word(g.get('refused') or '', 140) and all(word(x, 24) for x in g.get('left_behind') or []) for g in s['groups'])
             and rows(s['bots'], 5, cls.BOT2) and s['bots'] and all(isinstance(b['bot'], int) and word(b.get('saving_for') or '', 80) and word(b.get('staff_wants') or '', 200) and count(b.get('support')) and word(b.get('deck') or '', 6000) and len(b.get('still_to_buy') or []) <= 20 and all(word(x, 160) for x in b.get('still_to_buy') or []) and len(b.get('requests') or []) <= 40 and all(word(x, 160) for x in b.get('requests') or []) for b in s['bots'])
-            and s.get('free') in (None, True) and rows(s.get('decide') or [], 20, {'group', 'what'}) and all(word(x['group'], 12) and word(x['what'], 400) for x in s.get('decide') or [])
+            and s.get('free') in (None, True) and s.get('unknown') in (None, True) and rows(s.get('decide') or [], 20, {'group', 'what'}) and all(word(x['group'], 12) and word(x['what'], 400) for x in s.get('decide') or [])
             and all(word(g, 12) for g in s.get('free_to_move') or []) and len(s.get('free_to_move') or []) <= 20 and rows(s.get('fires') or [], 3, {'zone', 'state'}) and all(word(x['zone'], 24) and word(x['state'], 60) for x in s.get('fires') or []) and rows(s['enemies_elsewhere'], 6, {'pos', 'points', 'units'}) and all(pos(x['pos']) and count(x.get('units')) for x in s['enemies_elsewhere']))
     @classmethod
     def clean2(cls, s, a):
@@ -546,7 +555,7 @@ def main():
                         with lock: gs = gate.check(match, text)
                         with lock:
                             for k in [k for k in live if k[0] not in gate.seen]: live.pop(k).close()
-                    st = json.loads(text); level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '') + ('+one' if st.get('one_group') and st.get('free') else '') if path == 'general' and st.get('v') == 2 else path
+                    st = json.loads(text); level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') if path == 'general' and st.get('v') == 2 else path
                     raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))

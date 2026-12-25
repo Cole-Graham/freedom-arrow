@@ -82,7 +82,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); Unknown(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -92,6 +92,21 @@ internal static class FreeSim
     static string Split(string units) => Two(One("8A", "Bravo", "take"), One("8B", "Charlie", "take", units));
     static bool Only(List<(float t, string what)> l, string word) => l.Count > 0 && l.All(q => q.what.Contains(word));
     static string Say(List<(float t, string what)> l) => l.Count == 0 ? "not asked" : $"asked {l.Count} times, first at {l[0].t:0}: {l[0].what}";
+    // "unknown" for a zone nobody has looked at (AiGeneral.Unknown): each of its conditions with the side where it does not hold yet. The zone is Delta, 2000,1500; 8A stands at 800,-600
+    static void Unknown()
+    {
+        // what the state says about Delta after 12 s; looked: seconds, -1 never
+        string Told(bool on, int looked, Action<World> then = null, float t = 200f, bool free = true)
+        {
+            var w = new World(free, t, 800, -600); w.Gen.Unlooked = on; w.Zones[3].Looked = looked; then?.Invoke(w); w.Run(12, Nothing); var z = JsonDocument.Parse(w.State).RootElement.GetProperty("zones").EnumerateArray().First(q => q.GetProperty("zone").GetString() == "Delta");
+            return z.GetProperty("known_enemy").ToString() + (z.TryGetProperty("enemy_units", out _) ? " units" : "") + (w.State.Contains("\"unknown\":true") ? " on" : "");
+        }
+        void U(string what, string got, string want) => Check("U1 unknown", got == want, $"{what}: \"{got}\"" + (got == want ? "" : $", expected \"{want}\"")); void At(World w, float d) { var u = w.Units[0].u; u.X = 2000; u.Z = 1500 - d; }
+        U("nobody has looked for 90 s, nobody near, nothing spotted", Told(true, 90), "unknown on"); U("looked at 89 s ago", Told(true, 89), "0 on"); U("never looked at, 200 s into the battle", Told(true, -1), "unknown on"); U("never looked at, before 90 s", Told(true, -1, null, 60f), "0 on"); U("never looked at, in the deployment", Told(true, -1, null, -30f), "0 on");
+        U("ours", Told(true, 200, w => w.Zones[3].Owner = 1), "0 on"); U("the enemy's", Told(true, 200, w => w.Zones[3].Owner = 0), "unknown on"); U("a unit of ours 890 away", Told(true, 200, w => At(w, 890)), "0 on"); U("a unit of ours 910 away", Told(true, 200, w => At(w, 910)), "unknown on");
+        U("a helicopter of ours over it", Told(true, 200, w => w.Units.Add((new OpsUnit { Id = 50, X = 2000, Z = 1500, Value = 100 }, AiRole.Heli))), "unknown on"); U("one squad spotted there all the same", Told(true, 200, w => w.Es.Add(new OpsEnemy { X = 2000, Z = 1500, Value = 40, Kind = "infantry" })), "40 units on");
+        Check("U1 unknown", !new World(true, 200f, 800, -600).Gen.Unlooked, "off unless a match asks for it"); U("switched off", Told(false, 200), "0"); U("switched off, never looked at", Told(false, -1), "0"); U("with the locks", Told(true, 200, null, 200f, false), "0");
+    }
     static void Points()
     {
         {   // P1: no job; with one he is left alone
