@@ -25,6 +25,7 @@ internal sealed class LauncherForm : Form
     private readonly Button? _lang;
     private Action? _placeHeaderButtons;
     private readonly NewsPanel? _news;
+    private readonly Panel? _newsColumn;   // _news, or an empty column when it could not be made: news must never stop the launcher (25 Dec 2026)
     private readonly Label? _linuxState;
     private readonly Control? _header;
     private readonly Button _play;
@@ -78,7 +79,11 @@ internal sealed class LauncherForm : Form
         // a full-width 1440x320 header and a wide News column. On a smaller screen the window shrinks to fit: the header gives up
         // height first (FitScreen).
         // Osama 22 Nov 2026: "news and patch notes should be able to get more room", "no one is playing on steam deck"
-        _news = new NewsPanel { Dock = DockStyle.Right, Width = DesignNewsWidth };   // features and patch notes side by side
+        try { _news = new NewsPanel(); }   // features and patch notes side by side
+        catch (Exception ex) { NetDiagnostics.Append("News column off: " + ex); }
+        _newsColumn = _news ?? new Panel { BackColor = Theme.Panel };
+        _newsColumn.Dock = DockStyle.Right;
+        _newsColumn.Width = DesignNewsWidth;
         ClientSize = new Size(DesignWidth, DesignHeight);
         Padding = new Padding(0);
         var header = new FaBanner(MainForm.LoadEmbeddedImage("Assets.fa_banner.jpg")) { Dock = DockStyle.Top, Height = DesignHeaderHeight };
@@ -230,7 +235,7 @@ internal sealed class LauncherForm : Form
         body.Controls.Add(footer);
 #if FA_DEV45
         Controls.Add(body);
-        Controls.Add(_news);
+        Controls.Add(_newsColumn);
 #endif
         Controls.Add(header);   // added last so it docks first: the art spans the full width
 #if FA_DEV45
@@ -430,7 +435,7 @@ internal sealed class LauncherForm : Form
     private void ScaleForDpi()
     {
         float f = DeviceDpi / 96f;
-        if (f < 1.05f || _news == null || _news.Width >= LogicalToDeviceUnits(DesignNewsWidth) * 0.9f) return;
+        if (f < 1.05f || _newsColumn == null || _newsColumn.Width >= LogicalToDeviceUnits(DesignNewsWidth) * 0.9f) return;
         // Windows (SteelPlate, Windows 11, 2560x1440, 22 Nov 2026) scales the window itself but not the panels in it: the News column stayed
         // 960 px in a 2160 px window and the 100 % rows cut their 150 % text. Then only the panels are scaled; under Wine, the whole form.
         bool windowScaled = ClientSize.Width >= LogicalToDeviceUnits(DesignWidth) * 0.9f;
@@ -455,7 +460,7 @@ internal sealed class LauncherForm : Form
 
     private void FitScreen()
     {
-        if (_header == null || _news == null) return;
+        if (_header == null || _newsColumn == null) return;
         // Sizes as designed: Wine/Proton already clamps the window to the screen, so ClientSize may be smaller here.
         int want = LogicalToDeviceUnits(DesignHeight), header = LogicalToDeviceUnits(DesignHeaderHeight), minHeader = LogicalToDeviceUnits(190),
             minBody = LogicalToDeviceUnits(540), frameH = Height - ClientSize.Height, frameW = Width - ClientSize.Width;
@@ -468,7 +473,7 @@ internal sealed class LauncherForm : Form
         if (overW > 0)
         {
             var cutW = Math.Min(overW, LogicalToDeviceUnits(DesignNewsWidth - 520));
-            _news.Width = LogicalToDeviceUnits(DesignNewsWidth) - cutW;
+            _newsColumn.Width = LogicalToDeviceUnits(DesignNewsWidth) - cutW;
             width -= cutW;
         }
         if (over <= 0 && overW <= 0) return;

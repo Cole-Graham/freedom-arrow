@@ -17,7 +17,7 @@ internal sealed class NewsPanel : Panel
     private readonly ChartBox _chart = new() { Dock = DockStyle.Top, Height = 132 };
     /// <summary>The roadmap picture (downloaded once, cached) for the header (FaBanner), with the page a click opens.</summary>
     public event Action<Image?, string>? RoadmapLoaded;
-    private readonly RichTextBox _notes;
+    private readonly TextBoxBase _notes;   // a RichTextBox, or a plain TextBox where Windows cannot make one (MakeNotes)
     private readonly Button _more;
     private string _link = LauncherNews.Site;
     // NEW FEATURES next to PATCH NOTES (Osama 22 Nov 2026: "add the gif with changing the paint scheme in the launcher under a
@@ -32,20 +32,7 @@ internal sealed class NewsPanel : Panel
     {
         BackColor = Theme.Panel;
         Padding = new Padding(24, 18, 24, 16);
-        _notes = new RichTextBox
-        {
-            Dock = DockStyle.Fill,
-            ReadOnly = true,
-            BorderStyle = BorderStyle.None,
-            BackColor = Theme.Panel,
-            ForeColor = Theme.Text,
-            DetectUrls = false,
-            ScrollBars = RichTextBoxScrollBars.Vertical,
-            Font = Body(),
-            TabStop = false,
-            Cursor = Cursors.Default,
-            ShortcutsEnabled = false,
-        };
+        _notes = MakeNotes();
         // Windows 10/11 dark scroll bar, like the rest of the launcher (ignored where the theme doesn't exist)
         _notes.HandleCreated += (_, _) => { try { SetWindowTheme(_notes.Handle, "DarkMode_Explorer", null); } catch (Exception) { } };
         _more = Theme.MakeButton(T("Full notes →"), ButtonKind.Ghost);
@@ -98,6 +85,30 @@ internal sealed class NewsPanel : Panel
         // the site's card edge on the left, against the launcher column
         using var edge = new SolidBrush(Theme.Border);
         e.Graphics.FillRectangle(edge, 0, 0, Math.Max(1, LogicalToDeviceUnits(1)), Height);
+    }
+
+    /// <summary>Osama's Windows laptop, 13 and 25 Dec 2026: the launcher ended before its window was shown, with a NullReferenceException between the
+    /// chart and the first use of the notes font. That is where .NET makes the RichTextBox: it loads Windows' msftedit.dll and reads its version.
+    /// The notes are only news, so then they are shown without fonts and colours.</summary>
+    private static TextBoxBase MakeNotes()
+    {
+        TextBoxBase box;
+        try { box = new RichTextBox { DetectUrls = false, ScrollBars = RichTextBoxScrollBars.Vertical }; }
+        catch (Exception ex)
+        {
+            NetDiagnostics.Append("Patch notes in a plain text box, no RichTextBox on this PC: " + ex);
+            box = new TextBox { Multiline = true, ScrollBars = ScrollBars.Vertical };
+        }
+        box.Dock = DockStyle.Fill;
+        box.ReadOnly = true;
+        box.BorderStyle = BorderStyle.None;
+        box.BackColor = Theme.Panel;
+        box.ForeColor = Theme.Text;
+        box.Font = Body();
+        box.TabStop = false;
+        box.Cursor = Cursors.Default;
+        box.ShortcutsEnabled = false;
+        return box;
     }
 
     public async Task LoadAsync()
@@ -267,11 +278,12 @@ internal sealed class NewsPanel : Panel
 
     private void Append(string text, Font font, Color color)
     {
-        _notes.SelectionStart = _notes.TextLength;
-        _notes.SelectionLength = 0;
-        _notes.SelectionFont = font;
-        _notes.SelectionColor = color;
-        _notes.AppendText(text);
+        if (_notes is not RichTextBox rich) { _notes.AppendText(text.Replace("\n", "\r\n")); return; }
+        rich.SelectionStart = rich.TextLength;
+        rich.SelectionLength = 0;
+        rich.SelectionFont = font;
+        rich.SelectionColor = color;
+        rich.AppendText(text);
     }
 
     // One set of fonts for the whole text (the RichTextBox copies them into its runs)

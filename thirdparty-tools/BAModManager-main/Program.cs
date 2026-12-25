@@ -37,7 +37,13 @@ internal static class Program
         AppFonts.Load();
 #if LAUNCHER
         // Mod Launcher: one PLAY button for one modpack. .bamod files only open with it when the player turns that on.
-        Application.Run(new LauncherForm(ManagerConfig.Load(), files));
+        // An error while the window is made ended the launcher without a word (Osama's laptop, Dec 2026): log it and show it.
+        try { Application.Run(new LauncherForm(ManagerConfig.Load(), files)); }
+        catch (Exception ex)
+        {
+            NetDiagnostics.Append("The launcher could not start: " + ex);
+            MessageBox.Show($"{AppInfo.FullName} could not start:\n\n{ex.Message}\n\nDetails: {NetDiagnostics.LogPath}", AppInfo.FullName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
 #else
         FileAssociation.Register();
         Application.Run(new MainForm(ManagerConfig.Load(), files));
