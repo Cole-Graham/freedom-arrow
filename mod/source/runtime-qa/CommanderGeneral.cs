@@ -33,7 +33,7 @@ internal static partial class Commander
     // "enemy_income=1.5" in the flag file of an offline test: every bot of the side the general does NOT play gets that many times the flat income (Osama 25 Dec 2026 11:52: "I want him to fight AI that has 1.5x income. He should be able
     // to beat it"). Starting points and K/D income stay. Read by FlatEconomy.cs; 1 on every map and in every build for players
     static float enemyIncome = 1f; static string enemyIncomeSide = "";
-    internal static float TestIncome(TeamSide side, bool bot) => enemyIncome != 1f && offlineTest && bot && side.ToString() == enemyIncomeSide ? enemyIncome : 1f;
+    internal static float TestIncome(Il2CppNetworkCommon.Enums.TeamSide side, bool bot) => enemyIncome != 1f && offlineTest && bot && side.ToString() == enemyIncomeSide ? enemyIncome : 1f;
     static AiGeneral llm; static string llmSide = "", llmMatch = ""; static float llmAt; static int llmErrors; static HttpClient llmHttp;
     // flag: the offline test's flag file; gptSide: the side ChatGPT plays on a "vs AI ChatGPT" map, "" on every other map
     static void GeneralReset(string flag, string gptSide)
