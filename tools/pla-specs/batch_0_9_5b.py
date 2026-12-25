@@ -1246,6 +1246,10 @@ with g.scope('uk'):uk_preview_1201.apply(t,g,ok,rec);warno_test_units_1202.apply
 # (dev-only-units.json). Rows from the euroinf reserved block. See eurocorp_infantry_1224.py.
 import eurocorp_infantry_1224
 with g.scope('euroinf'):print('EUROCORP INFANTRY 1224',json.dumps(eurocorp_infantry_1224.apply(t,g,ok,rec,roc_hook.dev_version(V))))
+# ---------- United Kingdom: Special Air Service (Preview), spec 91: planes, helicopters and vehicles with British weapons, the Iron Division's helicopters move here
+# (Osama 24 Dec 2026 19:30 / 19:4x). After the squads above (the spec row is theirs). Rows from the uk reserved block. See uk_sas_1224.py.
+import uk_sas_1224
+with g.scope('uk'):print('UK SAS 1224',json.dumps(uk_sas_1224.apply(t,g,ok,rec)))
 import roc_hook;roc_hook.apply(t,g,ok,rec,recheck=lambda:(disposable_launchers_1123.check(t,ok,a.vanilla),weapon_coverage_check.check(t,patches,ok),unit_standards.check(t,ok,rec)),version=V)
 # Shawn1989 9 Dec 2026 (#roc): MICA EM helicopter range 1250 raw (2,500 m) below its 3000 raw low altitude (tools/roc/shawn_1209.py HELI_AMMO; dev builds only).
 _heli['ammo'].update(rec.get('roc_shawn_1209',{}).get('heli_ammo',{}))

@@ -2,6 +2,7 @@
 import os,numpy as np
 from PIL import Image,ImageDraw
 from scipy import ndimage as nd
+from emb_hi import hi,HI
 RAW=os.environ.get('RAW','raw')
 def load(k,crop=None,h=420):
     f=next(f'{RAW}/{k}.{e}' for e in('png','jpg') if os.path.exists(f'{RAW}/{k}.{e}')); im=Image.open(f).convert('RGBA')
@@ -15,8 +16,14 @@ def sil(al,rgb=None,white=False):
 def ring(s,out=10,gap=9): 
     s=np.pad(s,2); d=nd.distance_transform_edt(s)[2:-2,2:-2]; return (d>0)&(d<=out), d>out+gap
 clean=lambda m,n=40:(lambda l:np.isin(l[0],[i+1 for i,z in enumerate(nd.sum(m,l[0],range(1,l[1]+1))) if z>=n]))(nd.label(m))
+def bold(m,hole=260,speck=120,grow=1,soft=1.6):
+    """Readable at card size (Osama 24 Dec 19:4x "can you make sure it's more clear"): lettering and shading holes closed, specks gone, lines a little thicker, edges smooth."""
+    m=np.pad(m,8); inv=~m; lab,n=nd.label(inv); z=nd.sum(inv,lab,range(1,n+1)); m=m|np.isin(lab,[i+1 for i,v in enumerate(z) if v<hole])
+    lab,n=nd.label(m); z=nd.sum(m,lab,range(1,n+1)); m=np.isin(lab,[i+1 for i,v in enumerate(z) if v>=speck])
+    if grow: m=nd.binary_dilation(m,iterations=grow)
+    return (nd.gaussian_filter(m.astype(float),soft)>.5)[8:-8,8:-8]
 def emblem(k):
-    m=_emblem(k); return nd.gaussian_filter(np.pad(m,4).astype(float),1.3)>.5
+    m=_emblem(k); return np.pad(m,6) if k in HI else nd.gaussian_filter(np.pad(m,4).astype(float),1.3)>.5
 def _emblem(k):
     if k=='de_bw': r,g,b,a=load(k,(235,0,730,490)); return a>127
     if k=='uk_3div':
@@ -24,6 +31,7 @@ def _emblem(k):
     if k=='uk_gurkha': r,g,b,a=load(k,(100,90,860,640)); return (g<45)
     if k=='uk_ranger':
         r,g,b,a=load(k,h=420); L=(r+g+b)/3.; s=nd.binary_closing(sil(a,(r,g,b),True),iterations=2); loc=nd.gaussian_filter(np.where(s,L,L[s].mean()),16); return clean(s&(nd.gaussian_filter(L,1.2)>loc-13),60)
+    if k in HI: return hi(k)
     r,g,b,a=load(k,{'fr_40ra':None}.get(k)); mx=np.maximum(np.maximum(r,g),b); mn=np.minimum(np.minimum(r,g),b); L=(r+g+b)/3.; sat=mx-mn
     if k=='de_122': s=sil(a); o,i=ring(s,9,8); green=(g>r+30)&(g>b+20); return o|(i&green)
     if k=='de_45': s=sil(a); o,i=ring(s,9,8); sw=(sat<40)&(L>95); return o|clean(i&((L<60)|((r>150)&(g<90))|sw),30)
@@ -51,8 +59,8 @@ def _emblem(k):
     m[:4]=m[-3:]=False; m[:,:4]=m[:,-4:]=False
     return clean(m,120)
 if __name__=='__main__':
-    ks=['de_122','de_45','de_10pd','de_aufkl8','de_art131','de_bw','fr_2bb','fr_rmt','fr_13rg','fr_12rc','uk_3div','uk_gurkha','uk_ranger','uk_ra','it_garibaldi','it_lagunari','it_genio21','it_185']
-    S=Image.new('RGB',(6*260,3*270),(35,48,58)); D=ImageDraw.Draw(S)
+    ks=['de_122','de_45','de_10pd','de_aufkl8','de_art131','de_bw','fr_2bb','fr_rmt','fr_13rg','fr_12rc','uk_3div','uk_gurkha','uk_ranger','uk_ra','it_garibaldi','it_lagunari','it_genio21','it_185','uk_sas','uk_sbs','uk_sfsg','uk_pf','uk_para','uk_srr']
+    S=Image.new('RGB',(6*260,4*270),(35,48,58)); D=ImageDraw.Draw(S)
     for i,k in enumerate(ks):
         m=Image.fromarray((emblem(k)*255).astype('uint8')); m.thumbnail((250,240)); S.paste((255,255,255),((i%6)*260+5,(i//6)*270+5),m); D.text(((i%6)*260+5,(i//6)*270+252),k,fill='yellow')
     S.save('v/emb.png')
