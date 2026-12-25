@@ -60,6 +60,15 @@ Tim Gery, 5 December, #roc: "Add a new loadout for the F-5E: Strike, 2x AIM-9, 4
 - Price 75 pts, provisional: 2x AIM-9 25 (F-16C) + 4x Snakeye 50 (AV-8B 2x 25 twice; the game's 4x Snakeye price is also 50 on the AV-8B and F/A-18D). Snakeye price quotes now include the AV-8B, as Mk82 already did; the F-16A Low Altitude Strike (12 Snakeye) stays 120.
 - Made after every other ROC row (stage `after-aacv-1205`, called from `roc_hook.py`), so no ROC option ID moves.
 
+## Loadout names in the China scheme (24 December)
+
+Osama, 24 December: "proof read the Roc aircraft loadout so they're consistent with China's naming scheme". 32 names on 7 aircraft change; stores, prices and order do not. Code and full old → new list: `tools/roc/osama_loadout_names_1224.py`.
+
+- **Form:** "Role (main weapon)", only the first word with a capital: `Heavy strike (GBU-56)`. AIM-9 / Magic II / TC-1 self-defence missiles and drop tanks are not in the name. A count is given only where two loadouts differ by it: `Heavy CAP (4x AIM-120)` and `Heavy CAP (8x AIM-120)`.
+- **Roles:** Light CAP (up to 4 missiles), Heavy CAP, CAS (rockets), Light / Heavy / Standoff strike, Heavy SEAD, Anti-armor. "Super Air Superiority", "Low Altitude Strike", "Missile Strike", plain "CAP" and plain "Strike" are no longer used.
+- **Exception:** the F-16A Light CAP keeps 6 AIM-9 (Tim, 13 December).
+- This supersedes the "mission and full store counts" labels described above. New ROC aircraft loadouts use this form; the check stops on a name with ": ".
+
 ## Verification
 
 Basis: read from generated game data; theoretical, not yet proven in a game.
@@ -85,3 +94,4 @@ Basis: read from generated game data; theoretical, not yet proven in a game.
 - 2026-12-04 20:31:24 PST (America/Los_Angeles) — TC-2C MaxSpeed and Acceleration now 1.25x the AIM-120 (1437.5 / 250), at Tim’s 4 December request; was MaxSpeed +10%.
 - 2026-12-04 20:38:59 PST (America/Los_Angeles) — TC-2C range 3750 (7,500 m on the card, was 8,000 m) at Tim’s request.
 - 2026-12-04 21:35:52 PST (America/Los_Angeles) — F-CK-1 C and A MLU get separate packages from Tim’s load_out_1.pdf; new TC-3 (AIM-260 copy, 9,000 m card range, 30% faster than the AIM-120); provisional 165-point Super Air Superiority.
+- 2026-12-24 20:5x PST (America/Los_Angeles) — Loadout names in the China scheme (Osama): 32 names on 7 aircraft, names only.
