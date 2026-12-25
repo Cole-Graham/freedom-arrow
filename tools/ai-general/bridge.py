@@ -192,6 +192,15 @@ override, when you need it: {"group": "9A", "zone": "Echo", "task": "take", "bec
 "lessons_that_apply_now" in the state names the skills that fit this moment and where: use them for the groups in "decide" and for what you buy. side is optional. Use only zone names, bots and unit names from the state."""
 
 for _l in ('general2', 'general2free'): SYSTEM[_l + '+memory'] = remembering(SYSTEM[_l])
+# builds up to 0.9.16-dev.8 send no "memory", no can_move and no enemy_income_factor: on the public bridge (--public) such a state gets the text of that time. Our own old-picture matches come to the other bridge and send can_move
+DEV8 = [(", can_move = the part of its points that can be ordered now (the rest holds buildings, stands on watch or is in repair: only can_move attacks), in_wave", ", in_wave"),
+        ("his, or he earns enemy_income_factor times what you earn: then an even trade of points is a loss for you, so win by trading better and by holding more zones, not by matching his numbers. enemy_total", "his; enemy_total")]
+def dev8(t):
+    for new, old in DEV8:
+        if t.count(new) != 1: raise SystemExit('DEV8: a sentence is not in the text any more: ' + new[:60])
+        t = t.replace(new, old)
+    return t
+for _l in ('general2', 'general2free'): SYSTEM[_l + '+dev8'] = dev8(SYSTEM[_l])
 for _l in ('general2free', 'general2free+memory'): SYSTEM[_l + '+one'] = one_group(SYSTEM[_l])
 
 # the officer of one battle group (CommanderOfficer.cs; Osama 24 Dec 2026: "muse can get more granular control right?"): goals for the squads on foot he is asked about. One question stands alone: the state holds the plan and the goals
@@ -555,7 +564,7 @@ def main():
                         with lock: gs = gate.check(match, text)
                         with lock:
                             for k in [k for k in live if k[0] not in gate.seen]: live.pop(k).close()
-                    st = json.loads(text); level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') if path == 'general' and st.get('v') == 2 else path
+                    st = json.loads(text); level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '+dev8' if gate else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') if path == 'general' and st.get('v') == 2 else path
                     raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))
