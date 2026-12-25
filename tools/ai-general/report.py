@@ -117,6 +117,7 @@ def main(run,me='Alpha'):
                 n+=1; at=lambda t,s:collections.Counter(K.get(x[3],x[3]) for x in snap[min(snap,key=lambda k:abs(k-t))].get(s,[]) if ground(x) and math.dist(x[4:6],q[1:3])<450); val=lambda c:', '.join(f'{v} {k}' for k,v in c.most_common()) or 'nothing'
                 print(f"lost {q[0]} ({q[3]}) at {t1} s to {q[4] or 'nobody'}: they had {val(at(t1,foe))}; we had {val(at(t1,me))}, 60 s before {val(at(t1-60,me))}")
     print('zones lost:',n)
+    import unseen; unseen.main(run)
     import use; use.main(run)   # here: use.py needs classes.py, and that needs prices() of this file
     # the opening (NOTE62): the middle zones at 3 and 5 min, and who took each of ours first: the units within 300 of it then, with their group
     mid={z['zone'] for x in S for z in x['zones'] if z['place']=='middle'}
@@ -135,14 +136,18 @@ def main(run,me='Alpha'):
         for T in (180,300): u,f=held_at(T); print(f"middle zones at {T} s: ours {u}, theirs {f}")
         print('  first taken by us:','; '.join(f'{z} at {t} s ({w})' for z,(t,w) in sorted(first.items(),key=lambda x:x[1][0])) or 'none',f"; never in 10 min: {', '.join(sorted(mid-set(first))) or 'none'}")
     # how each side attacks (Virgil's NOTE56 and NOTE57, for the rule against small groups): every wave that went in, with what it was worth then, and every wave that fell back. The log says it once for each; the unit track gives the same numbers
-    w=collections.defaultdict(list); back=collections.Counter(); lines=re.findall(r'FA_COMMANDER bot (\d+) group(?: \d+[A-D])? t=\d+: zone [^\n]*?\): ([^\n;]*)',L)
-    for b,x in lines:
+    w=collections.defaultdict(list); back=collections.Counter(); main_waves=[]; lines=re.findall(r'FA_COMMANDER bot (\d+) group(?: \d+([A-D]))? t=\d+: zone [^\n]*?\): ([^\n;]*)',L)
+    for b,part,x in lines:
         side='Alpha' if int(b)<7 else 'Bravo'; q=re.match(r'wave of (\d+) worth (\d+) goes in',x)
         if q: w[side].append((int(q[1]),int(q[2])))
+        if q and side==me and part in ('','A'): main_waves.append(int(q[2]))
         elif x.startswith('falls back'): back[side]+=1
     for s,name in ((me,'the general'),(foe,'the normal AI')):
         l=w[s]
         if l: print(f"waves of {name}: {len(l)}, median {statistics.median(x[1] for x in l):.0f} points and {statistics.median(x[0] for x in l):.0f} units, {sum(x[0]<3 for x in l)} of 1 or 2 units, {sum(x[1]<300 for x in l)} under 300 points, {sum(x[1]>=500 for x in l)} of 500 and more; fell back {back[s]} times ({back[s]/len(l):.0%})")
+    # for the set of the rule against small groups (NOTE67)
+    events=[e for d in D if d.get('level')=='general' for e in d['state']['events']]; rule=any(d['state'].get('one_group') for d in D if d.get('level')=='general')
+    print(f"  waves of his groups A: {len(main_waves)}, {sum(x<300 for x in main_waves)} under 300 points; the rule of one group first is {'on' if rule else 'off'}: a second group refused {sum('no second group' in e for e in events)} times (told once in 45 s), sent back to A under 300 points {sum(bool(re.search(r'joined [0-9]+A: under 300',e)) for e in events)} times")
     if len(lines)>=400: print('  the log stops after 400 lines of groups: the last waves are missing')
     # his groups: what each has and what of it can move (can_move since 319ac669), from 300 s on
     q=[g for d in D if d.get('level')=='general' and d['state'].get('t',0)>=300 for g in d['state']['groups'] if g['points']>0]

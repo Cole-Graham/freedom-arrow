@@ -23,7 +23,9 @@ COMING=re.compile(r'\b(?:known|mass|enemy|enemies|wave|points?|force|column)\b[\
 MEMORY=re.compile(r'\b(?:remember\w*|last seen|seen (?:earlier|before)|was seen|\d+ ?s(?:ec\w*)? ago)\b',re.I); MOVES=re.compile(r"\b(?:can(?:not|'t)? move|can_move|movable|immobile|garrison\w*|pinned in buildings)\b",re.I)
 def told(run):
     g=re.search(r'match (game-[\w-]+)',open(W+f'runs/{run}/Latest.log',errors='replace').read())
-    return [d for d in map(json.loads,(l for l in open(W+'ai-general.jsonl') if g and g[1] in l)) if d.get('level')=='general' and isinstance(d.get('answer'),dict) and d['state'].get('t',-1)>=60]
+    D=[d for d in map(json.loads,(l for l in open(W+'ai-general.jsonl') if g and g[1] in l)) if d.get('level')=='general' and isinstance(d.get('answer'),dict) and d['state'].get('t',-1)>=60]
+    for z in (z for d in D for z in d['state']['zones'] if z['known_enemy']=='unknown'): z['known_enemy']=0   # the switch "unknown_zones"
+    return D
 def text(a): return ' | '.join(x for x in [a.get('plan'),(a.get('override') or {}).get('because')] if isinstance(x,str))
 def numbers(s): return {int(x) for x in re.findall(r'\b\d{2,5}\b',s.replace(',',''))}
 def main(run):
