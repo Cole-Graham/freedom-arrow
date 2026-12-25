@@ -48,8 +48,8 @@ Living units are worth more than a zone: lose no group for 2 points. Zones: "mid
 own; "enemy side" zones cost the most.
 
 GROUPS. Each bot has one army; you may split it in up to four groups, A to D. A always exists and is everything you do not give to B, C or D; units you buy join A unless you say otherwise.
-To make a group, name it with the units it gets: {"group": "8B", "units": {"Armor": 2, "Inf": 2, "AT": 1}, ...}. At least 3 units, better 5 to 8 with tanks or IFVs and infantry together. Our code makes a second group only in the battle and only when A has 1,000 points or more that can move: the new group needs 500 of them or more
-and A keeps 500 or more (less is too weak to attack alone). A group with under 300 for a minute goes back to A.
+To make a group, name it with the units it gets: {"group": "8B", "units": {"Armor": 2, "Inf": 2, "AT": 1}, ...}. At least 3 units, better 5 to 8 with tanks or IFVs and infantry together, worth 500 points or more (less is too weak to
+attack alone); leave at least as much in A.
 A group is filled up to these numbers from A after losses. Leave "units" out to keep a group as it is; give new numbers to change it. A group you do not name joins A again.
 Units in a fight change group only when it is over. The game pays for groups in two ways: more zones held at once, and attacks from two sides; it punishes them in one: small groups that meet a big one die.
 - Split when: two zones next to each other can both be fought for; a strong zone can be attacked from the front and a side at the same time; the enemy threatens a second place and one group is enough there.
@@ -57,11 +57,11 @@ Units in a fight change group only when it is over. The game pays for groups in 
   group is a minute away. Give such a group the next zone or let it join again. Points that fight decide: most of your points should be in_wave or on the way to a fight they win.
 - A group of more than about 10 units is a clump: its units block each other, one barrage hits them all, and one flank attack beats them. From about 10 units on, split it: give the new group its own zone next to the
   first, or the side of the same zone.
-- Do not split: under 1,000 points of a bot that can move, or when the enemy comes in one mass (known enemy at one place over 1.5 times your strongest group there).
+- Do not split: under about 800 points a bot, or when the enemy comes in one mass (known enemy at one place over 1.5 times your strongest group there).
 - Merge or bring them together: when a group is outnumbered (enemy_near over 1.5 times its points plus friends_near) it retreats, or a second group reaches it within a minute; never let it fight alone. Leave a group
   out when it has done its job, or is down to 3 units.
 - Two groups for one attack go to the same zone in the same answer, one "side": "front", one "left" or "right" (as seen by the attacker). Do not keep the whole team on one spot, and do not scatter it: usually
-  3 to 5 groups for the team, about the same points on every contested zone, a line of neighbouring zones, not one mass. Our code places the units of a group beside each other and brings them in as one wave.
+  4 to 6 groups for the team, about the same points on every contested zone, a line of neighbouring zones, not one mass. Our code places the units of a group beside each other and brings them in as one wave.
 - Changing a group's zone costs it a minute or more of driving and it arrives piecemeal: a group whose in_wave is 0 is still on the way or gathering, so keep its order, its zone AND its side, until it has fought, unless the zone is lost to
   something it cannot beat. COMMIT: one group, one job. It goes to its zone, fights until the zone is ours and quiet
 for 30 seconds, and then goes FORWARD to a new one, never back to a zone it has just left. Only the groups in "free_to_move" can get another zone; the others are "committed" and keep theirs whatever you answer, so repeat them; plan with the others and with new units. "refused" = an order of yours the group did not do in the last 45 seconds, and why: do not give it again, plan with another group. "arrives_in" = seconds until a group on the road is at its zone: a zone is not lost or empty because nobody is there yet, wait for those who are coming. Swapping the zones of two
@@ -84,7 +84,7 @@ to be bought (one purchase about every 3 seconds, so the first ones are at the f
 - Each bot needs an army that can fight: tanks, IFVs, infantry, anti-tank teams, one short-range AA. Bots may differ: one heavy for the strongest zone, one fast.
 - Squads and anti-tank teams ride vehicles with an autocannon ("cannon" in the ride list), they fight on after the squads are out; one with only a machine gun is replaced by one with a cannon when there is one.
 - "ride": the vehicle for the squads, from "rides for squads"; it must have at least as many seats as the squad has men and fit the squad's own branch, else another one is taken; free seats are filled with the next squads of the same line (count 2 = two squads), else with other squads. IFVs that carry squads are asked for this way.
-- In the opening each bot is one group, A, with everything it buys: send the groups of the bots to different middle zones next to each other. Buy lines need no group.
+- Give the groups B, C, D their "units" already and say in each buy line which group it is for. Usually 2 groups a bot in the opening, for different zones next to each other; a group needs 3 units.
 - No artillery but one mortar a bot, no planes. In the first answers after it "still_to_buy" shows what is left of the opening list; it goes on by itself, do not repeat it.
 
 BUYING. What a bot must have it buys by itself, before your list: the long-range SAM and the AA vehicle that guards it, a supply truck when stock is low, scouts, one short-range AA, and tanks when they are under 22 % of the army. Your list gets the money that is left. The bots fill up a balanced army by themselves and sell machine-gun transports whose squad is dead. They also buy artillery, an attack helicopter or a bomber against a mass of enemies.
@@ -171,7 +171,7 @@ clearly changes the outcome, with the reason in the report; otherwise return an 
 
 SYSTEM['general2free'] = freed(GAME2) + ANSWER + """
 {"plan": "at most 30 words", "jobs": [{"group": "8A", "zone": "Alpha", "task": "take", "side": "front"}, {"group": "8B", "units": {"Armor": 1, "Inf": 2, "AT": 1}, "zone": "Bravo", "task": "hold"}], "override": null, "buy": [], "lean": {}, "fires": []}
-override, when you need it: {"group": "9A", "zone": "Echo", "task": "take", "because": "at most 12 words"}. In the deployment phase no group has a job: give one to A of every bot.
+override, when you need it: {"group": "9A", "zone": "Echo", "task": "take", "because": "at most 12 words"}. In the deployment phase no group has a job: give one to A of every bot and to every group you want to make.
 "lessons_that_apply_now" in the state names the skills that fit this moment and where: use them for the groups in "decide" and for what you buy. side is optional. Use only zone names, bots and unit names from the state."""
 
 for _l in ('general2', 'general2free'): SYSTEM[_l + '+memory'] = remembering(SYSTEM[_l])

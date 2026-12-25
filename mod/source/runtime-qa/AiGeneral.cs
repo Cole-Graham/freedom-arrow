@@ -104,34 +104,6 @@ internal sealed class AiGeneral
         g.Given++; var c = g.Command; if (c == null) return; string was = c.Told ?? c.Stance; if (c.Zone == zone && was == stance) return; if (c.Zone == zone) g.Turns++;
         if (g.Dropped.Any(d => d.zone == zone && d.stance == stance && age - d.at < 120f)) g.Backs++; g.Dropped.Add((c.Zone, was, age));
     }
-    // ---- one group a bot until it is strong enough for two (Virgil, 25 Dec 2026) ----
-    // The rulebook Osama approved on 23 Dec says it: a group is worth 500 points or more, A keeps as much. The general did not hold it: two groups a bot of about 400 points from the deployment on, 38 to 62 % of his groups under 500, and
-    // his waves were 255 to 285 points and 2 to 3 units in the median, the normal AI's 685 to 860 and 9 to 12 (g109 to g114); 30 to 42 % of his fell back, 8 to 16 % of theirs. It counts what can move (BattleGroup.Value): squads that hold
-    // houses attack nobody. No insisting: this is strength, not a lock
-    internal const float GroupWorth = 500f, TooWeak = 300f, WeakFor = 60f; readonly Dictionary<int, float> splitTold = new(); readonly Dictionary<string, float> weakSince = new();
-    // the units he names for a group; null: none, or too few for one (Units says so)
-    static Dictionary<AiRole, int> Named(JsonElement o)
-    {
-        if (!o.TryGetProperty("units", out var us) || us.ValueKind != JsonValueKind.Object) return null; var w = new Dictionary<AiRole, int>();
-        foreach (var kv in us.EnumerateObject()) if (Enum.TryParse<AiRole>(kv.Name, true, out var k) && Array.IndexOf(BotForces.Kinds, k) >= 0 && kv.Value.ValueKind == JsonValueKind.Number) w[k] = Math.Clamp((int)kv.Value.GetDouble(), 0, 20);
-        return w.Values.Sum() < BotForces.Least ? null : w;
-    }
-    // may this bot make a second (third, fourth) group of these units now? They count at A's mean price for each kind, and only as many as A has
-    static bool Splits(GeneralBot b, Dictionary<AiRole, int> units, float age, out string no)
-    {
-        var a = b.Army.G[0]; no = $"no second group for bot {b.Bot} before the battle runs: all its units are {a.Id}"; if (age < 0f) return false; float worth = 0f;
-        foreach (var (k, n) in units) { var l = b.Units.Where(u => u.Fights && u.Group == 0 && u.Kind == k).ToList(); if (l.Count > 0) worth += Math.Min(n, l.Count) * l.Average(u => u.Value); }
-        no = $"no second group: {a.Id} can move {a.Value:0} points, a group needs {GroupWorth:0} (these units are {worth:0}) and {a.Id} must keep {GroupWorth:0}"; return worth >= GroupWorth && a.Value - worth >= GroupWorth;   // so A has 1,000 or more
-    }
-    // a group goes back to A when it, or A, has had under 300 points that can move for a minute; also one that was allowed and got no units in that time
-    void Rejoin(float age, List<GeneralBot> bots)
-    {
-        foreach (var b in bots) for (int n = 1; n < BotForces.Max; n++)
-        {
-            var g = b.Army.G[n]; var a = b.Army.G[0]; if (age < 0f || !b.Army.Want.ContainsKey(n) || (b.Army.Live(n) ? g.Value : 0f) >= TooWeak && a.Value >= TooWeak) { weakSince.Remove(g.Id); continue; }
-            if (!weakSince.TryGetValue(g.Id, out float since)) weakSince[g.Id] = since = age; if (age - since < WeakFor) continue; weakSince.Remove(g.Id); b.Army.Want.Remove(n); g.Ask = null; events.Add($"{g.Id} joined {a.Id}: under {TooWeak:0} points that can move");
-        }
-    }
     // ---- jobs (Virgil's audit, part 11; Osama 24 Dec 2026, watching match g78: "Is there a solution to our llm backtracking on itself so often making it not decesive?"). He was asked for an order for every group every 15 s, about 340
     // chances a match to change his mind, and chose push or hold anew each time. Now an order is a job: a zone, a task (take, hold, fall_back) and a side. It stands until something has happened that needs a decision; he is asked about
     // those groups only. One "override" an answer changes any other job, with a reason ----
@@ -142,13 +114,11 @@ internal sealed class AiGeneral
         if (!Free) return; static float D(float ax, float az, float bx, float bz) => MathF.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
         var all = bots.SelectMany(b => b.Army.Groups().Select(g => (b, g, l: b.Units.Where(u => u.Fights && u.Group == g.Part).ToList()))).Select(q => (q.b, q.g, v: q.l.Sum(u => u.Value), x: q.l.Count == 0 ? Spawn.x : q.l.Average(u => u.X), z: q.l.Count == 0 ? Spawn.z : q.l.Average(u => u.Z))).ToList();
         void Ask(BattleGroup g, string what) { if (g.Ask != null) return; g.Ask = what; g.AskAt = Math.Max(0f, age); asked++; if (age >= 0f) next = Math.Min(next, age + 2f); }
-        Rejoin(age, bots);
-        // a group B, C or D whose last unit is gone is not made again by itself; one that was sent back to A (join, Rejoin) has been told already
-        foreach (var b in bots) for (int n = 1; n < BotForces.Max; n++) if (b.Army.G[n].Had && !b.Army.Live(n)) { b.Army.G[n].Had = false; b.Army.G[n].Ask = null; if (b.Army.Want.Remove(n)) events.Add($"group {b.Army.G[n].Id} is gone: its units are lost or joined A"); }
+        // a group B, C or D whose last unit is gone is not made again by itself
+        foreach (var b in bots) for (int n = 1; n < BotForces.Max; n++) if (b.Army.G[n].Had && !b.Army.Live(n)) { b.Army.G[n].Had = false; b.Army.G[n].Ask = null; b.Army.Want.Remove(n); events.Add($"group {b.Army.G[n].Id} is gone: its units are lost or joined A"); }
         foreach (var (b, g, v, x, z) in all)
         {
-            if (g.Part > 0) g.Had = true; if (g.Part > 0 && !b.Army.Want.ContainsKey(g.Part)) { g.Ask = null; continue; }   // on its way back to A: units in a fight go when it is over
-            var c = g.Command != null && age < g.Command.Until ? g.Command : null; var to = c == null ? null : zones.FirstOrDefault(q => q.Id == c.Zone);
+            if (g.Part > 0) g.Had = true; var c = g.Command != null && age < g.Command.Until ? g.Command : null; var to = c == null ? null : zones.FirstOrDefault(q => q.Id == c.Zone);
             // no answer for 45 s: the group decides for itself until he does
             if (c != null && g.Ask != null && age - g.AskAt > 45f) { released++; events.Add($"no answer for {g.Id}: it decides for itself"); c.Until = age; c = null; }
             if (c == null || to == null) { Ask(g, "it has no job"); continue; }
@@ -181,11 +151,6 @@ internal sealed class AiGeneral
             var g = b.Army.G[part]; bool live = b.Army.Live(part), insists = g.Insists(zone, task); string stance = task switch { "take" => "push", "hold" => "hold", _ => "retreat" }, units = ""; var c = g.Command != null && age < g.Command.Until ? g.Command : null;
             if (!over && !insists && !(live ? open.Contains(g) : split.Contains(b) || g.Ask != null)) { if (c == null || c.Zone != zone || JobOf(c.Stance) != task) { habits++; refused.Add($"{g.Id} {task} {(zone < 0 ? "" : name(zone))}: not asked, it keeps its job"); } return; }
             if (task == "join") { if (part > 0 && b.Army.Want.Remove(part)) said.Add($"{g.Id} joins {b.Army.G[0].Id}"); g.Ask = null; g.Command = null; return; }
-            if (part > 0 && !b.Army.Want.ContainsKey(part) && Named(o) is { } wish && !Splits(b, wish, age, out string no))
-            {
-                refused.Add($"{g.Id} {task} {name(zone)}: {no}"); var a = b.Army.G[0]; if (a.Refused == null || a.RefusedStance == "split" || age - a.RefusedAt >= 45f) a.Refuse(zone, no, age, "split");   // "split": no stance, so the same order again is no insisting
-                if (!splitTold.TryGetValue(b.Bot, out float told) || age - told >= 45f) { splitTold[b.Bot] = age; events.Add($"refused: {no}"); } return;
-            }
             if (part > 0 && !Units(o, b, part, ref units)) return;
             if (!insists && age < 300f && task != "fall_back" && zones.First(z => z.Id == zone) is { Home: true, EnemyIn: false } back && back.Owner != -1 && AiOps.EnemyAt(es, back.X, back.Z, 900f) < 100f)
             { g.Refuse(zone, $"{name(zone)} is empty and on our side, one vehicle takes it on its way", age); refused.Add($"{g.Id} {task} {name(zone)}: {g.Refused}"); g.Ask = $"refused, give another job or the same again: {g.Refused}"; g.AskAt = Math.Max(0f, age); return; }
@@ -260,7 +225,6 @@ internal sealed class AiGeneral
                     // "no_planes" is not read any more: Muse answered it with true all through match g66, so no bomber was ever bought (Osama 24 Dec 2026). When a plane flies is decided by the target, the escort and the losses (AiBuy.Allowed)
                 }
             var buys = List(r, "buy").Select(q => (bot: Num(q, "bot", 0), q: new AiBuy.Request { Name = Text(q, "unit"), Ride = Text(q, "ride"), Opening = done.At < 0f, Count = Math.Clamp(Num(q, "count", 1), 1, 4), For = Math.Max(0, "ABCD".IndexOf(("A" + Text(q, "group")).ToUpperInvariant()[^1])), At = age })).Where(q => q.q.Name != "").ToList();
-            if (Free) foreach (var q in buys) if (bots.FirstOrDefault(b => b.Bot == q.bot) is { } o && !o.Army.Want.ContainsKey(q.q.For)) q.q.For = 0;   // for a group that does not exist: they are A's
             foreach (var b in bots.Where(b => b.Buy != null)) { b.Buy.Ask(buys.Where(q => q.bot == b.Bot).Take(done.At < 0f ? 16 : 3).Select(q => q.q)); if (b.Buy.Requests.Count > 0) said.Add($"{b.Bot} buys {string.Join(", ", b.Buy.Requests.Select(q => q.Text))}"); }
             // a fire order that is repeated keeps its clock (an attack waits once, 60 s at most); after 3 min it is a new one
             var fires = new List<FireOrder>(); foreach (var q in List(r, "fires").Take(3)) if (ids.TryGetValue(Text(q, "zone"), out int fz) && !fires.Any(f => f.Zone == fz)) { var f = Fires.FirstOrDefault(f => f.Zone == fz && age - f.At < 180f); if (f == null) { f = new FireOrder { Zone = fz, At = age }; said.Add($"shells on {name(fz)}"); } f.Until = age + OrderLasts; f.Wait = q.TryGetProperty("wait", out var w) && w.ValueKind == JsonValueKind.True; fires.Add(f); }
