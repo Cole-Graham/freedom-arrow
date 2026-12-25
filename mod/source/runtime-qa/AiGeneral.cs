@@ -162,12 +162,15 @@ internal sealed class AiGeneral
         foreach (var o in List(r, "jobs")) One(o, false); if (r.TryGetProperty("override", out var ov) && ov.ValueKind == JsonValueKind.Object && Text(ov, "group") != "") One(ov, true);
     }
     // numbers of the match so far, once a minute: how many orders were given, carried out as given, refused, and carried out because he insisted; changes of zone and stance; the share of our points in a wave; whose purchases the money after 60 s went to
-    float countedAt = -999f; double waveSum, valueSum, groupSum; int looks;
+    // and where the money of each bot lies: its plane fund, his fund, what the staff may spend (Virgil, 25 Dec 2026: 288 to 315 points a bot in the bank in the median, the normal AI 104 to 116; three purses that each save)
+    float countedAt = -999f; double waveSum, valueSum, groupSum; int looks; readonly Dictionary<int, (double planes, double his, double free)> purse = new(); string Purses() => string.Join(", ", purse.OrderBy(q => q.Key).Select(q => $"{q.Key} {q.Value.planes / Math.Max(1, looks):0}/{q.Value.his / Math.Max(1, looks):0}/{q.Value.free / Math.Max(1, looks):0}"));
     void Count(float age, List<GeneralBot> bots)
     {
-        if (age < 60f) return; foreach (var g in bots.SelectMany(b => b.Army.Groups())) { waveSum += g.WaveValue; valueSum += g.Value; groupSum++; } looks++; if (age - countedAt < 60f) return; countedAt = age;
+        if (age < 60f) return; foreach (var g in bots.SelectMany(b => b.Army.Groups())) { waveSum += g.WaveValue; valueSum += g.Value; groupSum++; } looks++;
+        foreach (var b in bots) { float planes = b.Buy?.PlaneFund ?? 0f, his0 = b.Buy?.WishFund ?? 0f; var q = purse.GetValueOrDefault(b.Bot); purse[b.Bot] = (q.planes + planes, q.his + his0, q.free + b.Money - planes - his0); }
+        if (age - countedAt < 60f) return; countedAt = age;
         int N(Func<BattleGroup, int> f) => bots.Sum(b => b.Army.G.Sum(f)); float paid = bots.Sum(b => b.Buy?.PaidAll ?? 0f), his = bots.Sum(b => b.Buy?.PaidGeneral ?? 0f), mine = bots.Sum(b => b.Buy?.PaidFund ?? 0f);
-        log($"numbers t={age:0} free={(Free ? 1 : 0)}: orders given={N(g => g.Given)} done={N(g => g.Taken)} refused={N(g => g.Refusals)} insisted={N(g => g.Insisted)}, zone_changes={N(g => g.Moves)} stance_changes={N(g => g.Turns)} back_within_2min={N(g => g.Backs)}, decisions asked={asked} released={released} overrides={overrides} not_asked={habits}, groups={groupSum / Math.Max(1, looks):0.0}, in_wave={(valueSum <= 0 ? 0 : waveSum / valueSum):P0}, money after 60 s: all={paid:0} general={his:0} from_his_fund={mine:0}");
+        log($"numbers t={age:0} free={(Free ? 1 : 0)}: orders given={N(g => g.Given)} done={N(g => g.Taken)} refused={N(g => g.Refusals)} insisted={N(g => g.Insisted)}, zone_changes={N(g => g.Moves)} stance_changes={N(g => g.Turns)} back_within_2min={N(g => g.Backs)}, decisions asked={asked} released={released} overrides={overrides} not_asked={habits}, groups={groupSum / Math.Max(1, looks):0.0}, in_wave={(valueSum <= 0 ? 0 : waveSum / valueSum):P0}, money after 60 s: all={paid:0} general={his:0} from_his_fund={mine:0}, in the bank on average (planes/his/free): {Purses()}");
     }
     void Take(float age, List<GeneralBot> bots, List<OpsZone> zones, Func<int, string> name, List<OpsEnemy> es)
     {
