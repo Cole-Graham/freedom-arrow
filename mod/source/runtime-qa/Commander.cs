@@ -495,15 +495,15 @@ internal static partial class Commander
         if (pictureBroken || unitSet == null || now - pictureAt < 2f) return; pictureAt = now;
         try
         {
-            var list = unitSet._entities; int n = Math.Min(unitSet.Count, list?.Length ?? 0); int spotted = 0, ground = 0;
+            var list = unitSet._entities; int n = Math.Min(unitSet.Count, list?.Length ?? 0); int spotted = 0, ground = 0; SpotsBegin();
             for (int i = 0; i < n; i++)
             {
                 var e = list[i]; if (!e.IsAlive) continue; long k = System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e);
-                var u = Info(e, k); if (u.cost <= 0 || u.type is not (2 or 4 or 8 or 16) || u.side == "") continue; if (u.type < 8) ground++;
+                var u = Info(e, k); if (u.cost <= 0 || u.type is not (2 or 4 or 8 or 16) || u.side == "") continue; if (u.type < 8) ground++; SpotsAlive(e, k, u);
                 if (!e.Has<Il2CppBrokenArrow.Client.Ecs.FogOfWar.Components.FogOfWarComponent>()) continue;
                 var to = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.FogOfWar.Components.FogOfWarComponent>(e).VisibleTo; if (to == null || to.Count == 0) continue;
                 string by = ""; foreach (var o in to) { var oe = o; if (!oe.IsAlive) continue; var oi = Info(oe, System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref oe)); if (oi.side != "" && oi.side != u.side) { by = oi.side; break; } }
-                if (by == "") continue;
+                if (by == "") continue; if (by == llmSide) Spotted(e, k, u, now);
                 if (u.type >= 8) { if (u.type == 16) planeSeenAt[by] = now; var sky = u.type == 8 ? helos : jets; if (!sky.TryGetValue(by, out var hd)) sky[by] = hd = new(); hd[k] = new Seen { At = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"), T = now, Cost = u.cost, Role = u.role, Type = u.type }; continue; }   // helicopters and planes apart: only the LLM's team reads them
                 spotted++;
                 if (!seen.TryGetValue(by, out var d)) seen[by] = d = new();
@@ -511,6 +511,7 @@ internal static partial class Commander
                 d[k] = new Seen { At = pos, Vel = vel, T = now, Cost = u.cost, Role = u.role, Uid = uidByEnt.GetValueOrDefault(k), Type = u.type };
             }
             var alive = new HashSet<long>(); for (int i = 0; i < n; i++) { var e = list[i]; if (e.IsAlive) alive.Add(System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e)); }
+            SpotsEnd(now, alive);
             foreach (var hd in helos.Values.Concat(jets.Values)) foreach (var k in hd.Where(x => now - x.Value.T > 20f || !alive.Contains(x.Key)).Select(x => x.Key).ToList()) hd.Remove(k);
             foreach (var (side, d) in seen)
             {

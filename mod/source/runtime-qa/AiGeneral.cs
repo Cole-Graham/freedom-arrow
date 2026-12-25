@@ -25,10 +25,13 @@ internal sealed class AiGeneral
     Call call; float next = float.MinValue;   // the first call is in the deployment phase
     internal bool Ready => plan != "";   // the opening plan is in
     string plan = ""; readonly List<string> events = new(); readonly HashSet<string> weak = new(); internal readonly List<FireOrder> Fires = new();
-    readonly Dictionary<int, int> owners = new(); readonly Dictionary<string, int> falls = new(); float lost, destroyed, now, unevenAt = -999f; public float Income = 1f, Start = 1f, EnemyIncome = 1f; public bool Free; public (float x, float z) Spawn, EnemySpawn; public int Calls, Failed, Bad; public double Seconds;
+    readonly Dictionary<int, int> owners = new(); readonly Dictionary<string, int> falls = new(); float lost, destroyed, now, unevenAt = -999f; public float Income = 1f, Start = 1f, EnemyIncome = 1f; public bool Free; public EnemyPicture Picture; public int Estimate; public (float x, float z) Spawn, EnemySpawn; public int Calls, Failed, Bad; public double Seconds;
     // wait: the simulator stops for the answer and applies it as many simulated seconds later as it took
     internal AiGeneral(Func<string, string, Task<string>> ask, Action<string> log, bool wait = false) { this.ask = ask; this.log = log; this.wait = wait; }
 
+    // the enemy at a zone and near a place, for his numbers and decision points. With the memory (Picture) every unit counts in full while its place counts; the 75 s list counts it half after 30 s, so a zone's number fell and came back
+    float Against(List<OpsEnemy> es, OpsZone z, List<OpsZone> zones) => Picture != null ? es.Where(e => AiOps.StandsAt(e, z, zones)).Sum(e => e.Value) : AiOps.EnemyFor(es, z, zones);
+    float Near(List<OpsEnemy> es, float x, float z, float r) => Picture != null ? es.Where(e => (e.X - x) * (e.X - x) + (e.Z - z) * (e.Z - z) < r * r).Sum(e => e.Value) : AiOps.EnemyAt(es, x, z, r);
     // called every second or so. age: seconds of battle, below 0 in the deployment phase
     internal void Tick(float age, List<GeneralBot> bots, List<OpsZone> zones, Func<int, string> name, List<OpsEnemy> es, float lost = -1f, float destroyed = -1f, float clock = float.NaN)
     {
@@ -53,7 +56,7 @@ internal sealed class AiGeneral
     static IEnumerable<JsonElement> List(JsonElement o, string k) => o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Array ? v.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Object) : Enumerable.Empty<JsonElement>();
     // With jobs a middle zone that is ours is contested only while an enemy is known there. Match g79: every middle zone was, so when a group had won one and went forward, the state said "0 points of an even share of 500" there, and he called
     // the group back: 12 of 19 overrides went to a quiet zone of ours, 37 changes of zone (11 in g78). A unit left behind holds it, and it calls when somebody comes (Points)
-    HashSet<int> Contested(List<OpsZone> zones, List<OpsEnemy> es, Dictionary<int, float> going) => Free ? zones.Where(z => z.Owner == 1 ? z.EnemyIn || AiOps.EnemyFor(es, z, zones) >= 100f : !z.Home && !z.Far || !z.Far && going[z.Id] > 0f).Select(z => z.Id).ToHashSet() : zones.Where(z => !z.Home && !z.Far || (z.Owner == 1 ? AiOps.EnemyAt(es, z.X, z.Z, 900f) > 0f || z.EnemyIn : !z.Far && going[z.Id] > 0f)).Select(z => z.Id).ToHashSet();   // a probe behind the enemy's line is no contested zone
+    HashSet<int> Contested(List<OpsZone> zones, List<OpsEnemy> es, Dictionary<int, float> going) => Free ? zones.Where(z => z.Owner == 1 ? z.EnemyIn || Against(es, z, zones) >= 100f : !z.Home && !z.Far || !z.Far && going[z.Id] > 0f).Select(z => z.Id).ToHashSet() : zones.Where(z => !z.Home && !z.Far || (z.Owner == 1 ? AiOps.EnemyAt(es, z.X, z.Z, 900f) > 0f || z.EnemyIn : !z.Far && going[z.Id] > 0f)).Select(z => z.Id).ToHashSet();   // a probe behind the enemy's line is no contested zone
     static float Share(HashSet<int> contested, Dictionary<int, float> going) => contested.Count == 0 ? 0f : contested.Sum(z => going[z]) / contested.Count;
     // The code evens the points out when the general does not. On eight states of match g30 he read the numbers and the rule and repeated his orders: the biggest zone's share went from 51 to 49 %. After an answer, once in 40 s at
     // most: the poorest contested zone (under half an even share) gets a group from the richest (over 1.3), one that is not in a fight; when that is one big group, half of it. Not where the enemy is too strong for what
@@ -119,7 +122,7 @@ internal sealed class AiGeneral
             if (c != null && g.Ask != null && age - g.AskAt > 45f) { released++; events.Add($"no answer for {g.Id}: it decides for itself"); c.Until = age; c = null; }
             if (c == null || to == null) { Ask(g, "it has no job"); continue; }
             if (v <= 0f) { if (!g.Empty && age > 60f) { g.Empty = true; Ask(g, $"no units left; new ones go to {name(to.Id)}"); } continue; } g.Empty = false;
-            float friends = all.Where(q => q.g != g && q.g.Zone == to.Id).Sum(q => q.v), enemy = AiOps.EnemyFor(es, to, zones); bool back = c.Stance == "retreat"; string job = $"{JobOf(c.Stance)} {name(to.Id)}";
+            float friends = all.Where(q => q.g != g && q.g.Zone == to.Id).Sum(q => q.v), enemy = Against(es, to, zones); bool back = c.Stance == "retreat"; string job = $"{JobOf(c.Stance)} {name(to.Id)}";
             if (back) { if (age - c.At > 30f) Ask(g, $"it has fallen back: {v:0} points, {enemy:0} known at {name(to.Id)}"); continue; }
             if (g.FallBacks > g.FallsAsked) { g.FallsAsked = g.FallBacks; Ask(g, $"beaten at {name(to.Id)}: {v:0} points left, {friends:0} of friends there, {enemy:0} known enemy; without an answer it gathers and tries again"); }
             if (g.Zone != to.Id) continue;   // not under way yet
@@ -133,7 +136,7 @@ internal sealed class AiGeneral
         {
             if (!q.Calls || age < 60f) { calls[q.Id] = false; continue; } if (calls.GetValueOrDefault(q.Id) || all.Any(o => (o.g.Command?.Zone ?? o.g.Zone) == q.Id && o.v > 0f)) continue;
             var near = all.Where(o => o.v > 0f && o.g.Ask == null && o.g.Command != null && D(o.x, o.z, q.X, q.Z) < 1800f).OrderBy(o => D(o.x, o.z, q.X, q.Z)).FirstOrDefault(); if (near.g == null) continue;
-            calls[q.Id] = true; Ask(near.g, $"{name(q.Id)} {(q.Owner == 1 ? "has the enemy in it" : "was lost")}, {AiOps.EnemyFor(es, q, zones):0} known there, {D(near.x, near.z, q.X, q.Z):0} m away, no group goes there; its job: {JobOf(near.g.Command.Stance)} {name(near.g.Command.Zone)}");
+            calls[q.Id] = true; Ask(near.g, $"{name(q.Id)} {(q.Owner == 1 ? "has the enemy in it" : "was lost")}, {Against(es, q, zones):0} known there, {D(near.x, near.z, q.X, q.Z):0} m away, no group goes there; its job: {JobOf(near.g.Command.Stance)} {name(near.g.Command.Zone)}");
         }
     }
     readonly HashSet<(string group, int zone)> held = new();
@@ -238,7 +241,7 @@ internal sealed class AiGeneral
         var groups = bots.SelectMany(b => b.Army.Groups().Select(g => { var l = b.Units.Where(u => u.Fights && u.Group == g.Part).ToList(); float v = l.Sum(u => u.Value), w = Math.Max(1f, v); return (b, g, l, v, x: l.Count == 0 ? Spawn.x : l.Sum(u => u.X * u.Value) / w, z: l.Count == 0 ? Spawn.z : l.Sum(u => u.Z * u.Value) / w); })).ToList(); var strong = new Dictionary<string, (float enemy, float friends)>();
         foreach (var q in groups)
         {
-            float e = AiOps.EnemyAt(es, q.x, q.z, 900f), f = groups.Where(o => o.g != q.g && D(o.x, o.z, q.x, q.z) < 900f).Sum(o => o.v); strong[q.g.Id] = (e, f);
+            float e = Near(es, q.x, q.z, 900f), f = groups.Where(o => o.g != q.g && D(o.x, o.z, q.x, q.z) < 900f).Sum(o => o.v); strong[q.g.Id] = (e, f);
             if (q.l.Count > 0 && e > 1.5f * (q.v + f)) { if (weak.Add(q.g.Id)) events.Add($"group {q.g.Id} is outnumbered: {q.v:0} and {f:0} of friends near it against {e:0}"); } else weak.Remove(q.g.Id);
         }
         // the same points on every contested zone (Osama 23 Dec 2026: "the llm needs to do a better job of making sure there's an even number of points being invested on each contested point"). Matches g28-g30: 50-58 % of the
@@ -252,11 +255,13 @@ internal sealed class AiGeneral
         // enemies that stand at no zone, gathered in heaps of 700 radius, the biggest six
         var far = es.Where(e => zones.All(z => Free ? !AiOps.StandsAt(e, z, zones) : D(e.X, e.Z, z.X, z.Z) > 900f)).ToList(); var heaps = new List<object>(); while (far.Count > 0 && heaps.Count < 6) { var c = far.OrderByDescending(e => far.Where(o => D(o.X, o.Z, e.X, e.Z) < 700f).Sum(o => o.Value)).First(); var h = far.Where(o => D(o.X, o.Z, c.X, c.Z) < 700f).ToList(); heaps.Add(new { pos = Km(h.Average(e => e.X), h.Average(e => e.Z)), points = (int)h.Sum(e => e.Value), units = Kinds(h) }); far.RemoveAll(h.Contains); }
         float ours = bots.Sum(b => b.Units.Sum(u => u.Value));
+        // Without the picture: both teams start with 1,500 a player and get 200 a minute, we Start and Income times that ("vs AI ChatGPT" maps: VsAiLobby.GptStart, GptIncome): what the enemy has is his share of what we have spent, less his losses. EnemyIncome: a test match in which he earns more
+        int? estimate = lost < 0f ? null : Picture != null ? Picture.Total(age, EnemyIncome, destroyed) : Math.Max(0, (int)((ours + lost) * (1500f + 200f * EnemyIncome * Math.Max(0f, age) / 60f) / (1500f * Start + 200f * Income * Math.Max(0f, age) / 60f) - destroyed)); Estimate = estimate ?? 0;
         // with the switch on an enemy counts at one zone, the nearest, as for the group that goes there; within 900 of each it was told at about two (audit, F9)
         return JsonSerializer.Serialize(new
         {
-            v = 2, free = Free ? (bool?)true : null, t = (int)age, phase = age < 0f ? "deployment" : age < 300f ? "opening" : "battle", events, plan, our_spawn = Km(Spawn.x, Spawn.z), enemy_spawn = Km(EnemySpawn.x, EnemySpawn.z),
-            zones = zones.Select(z => new { zone = name(z.Id), points = z.Points, owner = z.Owner == 1 ? "ours" : z.Owner == 0 ? "nobody" : "enemy", place = z.Home ? "our side" : z.Far ? "enemy side" : "middle", pos = Km(z.X, z.Z), forest = z.Forest, buildings = z.Town, looked_seconds_ago = z.Looked, contested = contested.Contains(z.Id) ? (bool?)true : null, our_points_going = (int)going[z.Id], enemy_inside = z.EnemyIn, known_enemy = (int)(Free ? AiOps.EnemyFor(es, z, zones) : AiOps.EnemyAt(es, z.X, z.Z, 900f)), enemy_units = Kinds(es.Where(e => Free ? AiOps.StandsAt(e, z, zones) : D(e.X, e.Z, z.X, z.Z) < 900f)) }),
+            v = 2, free = Free ? (bool?)true : null, memory = Picture != null ? (bool?)true : null, t = (int)age, phase = age < 0f ? "deployment" : age < 300f ? "opening" : "battle", events, plan, our_spawn = Km(Spawn.x, Spawn.z), enemy_spawn = Km(EnemySpawn.x, EnemySpawn.z),
+            zones = zones.Select(z => new { zone = name(z.Id), points = z.Points, owner = z.Owner == 1 ? "ours" : z.Owner == 0 ? "nobody" : "enemy", place = z.Home ? "our side" : z.Far ? "enemy side" : "middle", pos = Km(z.X, z.Z), forest = z.Forest, buildings = z.Town, looked_seconds_ago = z.Looked, contested = contested.Contains(z.Id) ? (bool?)true : null, our_points_going = (int)going[z.Id], enemy_inside = z.EnemyIn, known_enemy = (int)(Free ? Against(es, z, zones) : AiOps.EnemyAt(es, z.X, z.Z, 900f)), enemy_units = Picture != null ? Picture.SeenNow(z, zones) : Kinds(es.Where(e => Free ? AiOps.StandsAt(e, z, zones) : D(e.X, e.Z, z.X, z.Z) < 900f)), remembered = Picture?.Remembered(z, zones), coming = Picture?.Coming(z, zones, name) }),
             groups = groups.Select(q => new { group = q.g.Id, units = BotForces.Kinds.Select(k => (k, n: q.l.Count(u => u.Kind == k))).Where(k => k.n > 0).ToDictionary(k => k.k.ToString(), k => k.n), points = (int)q.v, in_wave = (int)q.g.WaveValue, pos = Km(q.x, q.z), enemy_near = (int)strong[q.g.Id].enemy, friends_near = (int)strong[q.g.Id].friends,
                 left_behind = q.g.Post.Count == 0 ? null : q.g.Post.Values.Distinct().Select(name).ToArray(), quiet_seconds = q.g.QuietSince >= 0f && now >= q.g.QuietSince ? (int?)(int)(now - q.g.QuietSince) : null, going_for = zones.Any(z => z.Id == q.g.Zone) ? name(q.g.Zone) : "", side = q.g.Side == 0 ? null : q.g.Side < 0 ? "left" : "right", committed = q.g.Held && !Free ? (bool?)true : null, refused = (q.g.RefusedSeen = q.g.Refused != null && age - q.g.RefusedAt < 45f && zones.Any(z => z.Id == q.g.RefusedZone)) ? $"{name(q.g.RefusedZone)}: {q.g.Refused}" : null, arrives_in = q.l.Count > 0 && zones.FirstOrDefault(z => z.Id == q.g.Zone) is { } to && D(q.x, q.z, to.X, to.Z) > 900f ? (int?)(int)(D(q.x, q.z, to.X, to.Z) * 1.25f / 17f) : null, seconds_on_zone = now >= q.g.ZoneSince ? (int?)(int)(now - q.g.ZoneSince) : null, state = q.g.WaitFire ? "waits for the shells" : q.g.State, order = q.g.Command == null || age >= q.g.Command.Until ? "own decision" : Free ? $"{JobOf(q.g.Command.Stance)} {name(q.g.Command.Zone)}" : q.g.Command.Stance }),
             decide = Free ? groups.Where(q => q.g.Ask != null).Select(q => new { group = q.g.Id, what = q.g.Ask }).ToArray() : null,
@@ -264,9 +269,8 @@ internal sealed class AiGeneral
                 support = b.Units.Where(u => !u.Fights).GroupBy(u => u.Kind).ToDictionary(k => k.Key.ToString(), k => k.Count()), deck = age < 20f && b.Deck != "" ? b.Deck : null }),
             free_to_move = Free ? null : groups.Where(q => !q.g.Held && !q.g.Pinned && q.g.Zone >= 0).Select(q => q.g.Id).ToArray(),
             fires = Fires.Count == 0 ? null : Fires.Select(f => new { zone = name(f.Zone), state = f.Note }), enemies_elsewhere = heaps,
-            even_share = (int)even, our_points = (int)ours, known_enemy_total = (int)es.Sum(e => e.Value), we_lost = lost < 0f ? (int?)null : (int)lost, we_destroyed = destroyed < 0f ? (int?)null : (int)destroyed,
-            // both teams start with 1,500 a player and get 200 a minute, we Start and Income times that ("vs AI ChatGPT" maps: VsAiLobby.GptStart, GptIncome): what the enemy has is his share of what we have spent, less his losses. EnemyIncome: a test match in which he earns more
-            enemy_total_estimate = lost < 0f ? (int?)null : Math.Max(0, (int)((ours + lost) * (1500f + 200f * EnemyIncome * Math.Max(0f, age) / 60f) / (1500f * Start + 200f * Income * Math.Max(0f, age) / 60f) - destroyed)), our_income_factor = Income == 1f ? (float?)null : Income, enemy_income_factor = EnemyIncome == 1f ? (float?)null : EnemyIncome,
+            even_share = (int)even, our_points = (int)ours, known_enemy_total = (int)(Picture?.Believed ?? es.Sum(e => e.Value)), we_lost = lost < 0f ? (int?)null : (int)lost, we_destroyed = destroyed < 0f ? (int?)null : (int)destroyed,
+            enemy_army = Picture?.Army(), killed_us_unseen = Picture?.Unseen(), enemy_total_estimate = estimate, our_income_factor = Income == 1f ? (float?)null : Income, enemy_income_factor = EnemyIncome == 1f ? (float?)null : EnemyIncome,
         }, Options);
     }
     // AiBuy.Choose buys these before the general's list: the long-range SAM (Lateralus), the helicopter with air-to-air missiles, a recon vehicle, a recon helicopter and a fighter (Osama)
@@ -276,10 +280,13 @@ internal sealed class AiGeneral
         { var x = l.ToList(); if (x.Count > 0) yield return $"{name} about {x.Min(c => c.Cost)}"; }
     }
     // what a bot can buy, with prices: units by role, the vehicles its squads can ride in, and what it buys first by itself
-    internal static string DeckText(List<AiCard> cards)
+    internal static string DeckText(List<AiCard> cards, bool classes = false)
     {
         var rides = cards.Where(c => c.Rides != null).SelectMany(c => c.Rides).GroupBy(r => r.Name.Trim()).Select(r => r.First()).OrderBy(r => AiFacts.Cannon(r.Id).has ? 0 : 1).ThenBy(r => AiDeck.Price(r)).ToList();
-        return string.Join("; ", cards.Where(c => c.R is not (AiRole.Supply or AiRole.Other) && !c.U.Name.Contains("A-10")).GroupBy(c => c.R).Select(g => $"{g.Key}: {string.Join(", ", g.GroupBy(c => c.U.Name.Trim()).Select(c => $"{c.Key} {c.Min(x => x.Cost)}{(c.First().U.Infantry ? $" ({AiDeck.Men(c.First())} men{(c.First().Rides?.Any(r => AiFacts.Fast(r.Id)) != false ? "" : ", slow rides only")})" : c.All(x => x.GunAa) ? " (guns only: guards a long-range SAM, not for the front)" : "")}").Take(12))}"))
+        string Card(IGrouping<string, AiCard> c) => $"{c.Key} {c.Min(x => x.Cost)}{(c.First().U.Infantry ? $" ({AiDeck.Men(c.First())} men{(c.First().Rides?.Any(r => AiFacts.Fast(r.Id)) != false ? "" : ", slow rides only")})" : c.All(x => x.GunAa) ? " (guns only: guards a long-range SAM, not for the front)" : "")}";
+        // classes: with the memory of the enemy (AiPicture.cs) the names stand behind the class the enemy's units are told with, so he can match class against class
+        string Names(IEnumerable<IGrouping<string, AiCard>> l) => classes ? string.Join(" | ", l.GroupBy(c => AiClass.Of(c.First().U)).Select(k => $"{k.Key} = {string.Join(", ", k.Select(Card))}")) : string.Join(", ", l.Select(Card));
+        return string.Join("; ", cards.Where(c => c.R is not (AiRole.Supply or AiRole.Other) && !c.U.Name.Contains("A-10")).GroupBy(c => c.R).Select(g => $"{g.Key}: {Names(g.GroupBy(c => c.U.Name.Trim()).Take(12))}"))
             + $"; rides for squads (price/seats): {string.Join(", ", rides.Take(18).Select(r => $"{r.Name.Trim()} {AiDeck.Price(r) + AiFacts.Cannon(r.Id).extra}/{r.Seats}{(AiFacts.Cannon(r.Id).has ? " cannon" : "")}{(AiFacts.Fast(r.Id) ? " fast" : "")}"))}" + $"; bought first by itself: {string.Join(", ", First(cards))}";
     }
     // Fires (every 3 s): does an attack on this zone wait. near: an enemy is known there; guns: the team has guns

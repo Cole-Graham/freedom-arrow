@@ -38,7 +38,7 @@ internal static partial class Commander
     // flag: the offline test's flag file; gptSide: the side ChatGPT plays on a "vs AI ChatGPT" map, "" on every other map
     static void GeneralReset(string flag, string gptSide)
     {
-        llm = null; askAi = null; OfficersReset(flag); readyDone = false; autoReady = (flag ?? "").Contains("ready"); llmErrors = 0; llmAt = 0f; if (Runtime.BuildCommit != "") MelonLoader.MelonLogger.Msg($"FA_BUILD {Runtime.BuildCommit}"); var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = gptSide != "" ? gptSide : offlineTest && m.Success ? m.Groups[1].Value : "";
+        llm = null; askAi = null; SpotsReset(); newPicture = !(offlineTest && (flag ?? "").Contains(", old picture")); OfficersReset(flag); readyDone = false; autoReady = (flag ?? "").Contains("ready"); llmErrors = 0; llmAt = 0f; if (Runtime.BuildCommit != "") MelonLoader.MelonLogger.Msg($"FA_BUILD {Runtime.BuildCommit}"); var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = gptSide != "" ? gptSide : offlineTest && m.Success ? m.Groups[1].Value : "";
         enemyIncome = 1f; enemyIncomeSide = ""; var income = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"enemy_income=(\d+(?:\.\d+)?)");
         if (offlineTest && llmSide != "" && income.Success && float.TryParse(income.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float times) && times is >= 0.5f and <= 5f)
         {
@@ -54,7 +54,7 @@ internal static partial class Commander
             return a.IsSuccessStatusCode ? t : throw new Exception(t);
         };
         llm = new AiGeneral(askAi, s => MelonLoader.MelonLogger.Msg("FA_GENERAL " + s)) { Income = gptSide != "" ? VsAiLobby.GptIncome : 1f, Start = gptSide != "" ? VsAiLobby.GptStart : 1f, EnemyIncome = enemyIncome, Free = !(offlineTest && (flag ?? "").Contains(", locks")) };   // the general decides, in every match; the locks only when an offline test asks for them (Osama's dev build of 24 Dec 2026; played in 25 test matches since g78, the locks once)
-        MelonLoader.MelonLogger.Msg($"FA_GENERAL on for {llmSide} ({(gptSide != "" ? "vs AI ChatGPT map" : "offline test")}), up to four groups per bot, {(llm.Free ? "the general decides" : "with the locks")}, match {llmMatch}");
+        MelonLoader.MelonLogger.Msg($"FA_GENERAL on for {llmSide} ({(gptSide != "" ? "vs AI ChatGPT map" : "offline test")}), up to four groups per bot, {(llm.Free ? "the general decides" : "with the locks")}, match {llmMatch}, {(newPicture ? "with the memory of what was spotted" : "old picture: the last 75 s")}");
     }
     // Ready check (Osama 22 Dec 2026: "just add a ready check to skip deployment phase"): in a watched test match (flag file with "ready") the deployment
     // ends as soon as the general has sent its opening orders, as the online READY button does it (DeployReady.cs: the session's pause is released; the script's
@@ -74,18 +74,22 @@ internal static partial class Commander
         try
         {
             var team = bots.Where(b => b.Side == llmSide).ToList(); if (team.Count == 0) return; var a = team[0]; var groups = Groups(a); var oz = OpsZones(a, zones, zones.Where(z => RearZone(a, z, groups)).ToList());
-            foreach (var z in oz) { var o = zones.First(q => q != null && q.Data != null && q.Data.UID == z.Id); (z.Forest, z.Town) = GroundOf(o); }
+            foreach (var z in oz) { var o = zones.First(q => q != null && q.Data != null && q.Data.UID == z.Id); (z.Forest, z.Town) = GroundOf(o); if (newPicture) z.Radius = RadiusOf(o); }
             var names = zones.Where(z => z != null && z.Data != null).ToDictionary(z => z.Data.UID, z => z.Data.HUDText ?? z.Data.UID.ToString());
             var l = team.Select(b =>
             {
-                var g = new GeneralBot { Bot = b.Uid, Army = b.Army, Money = bus.Gameplay.GetMoney.Invoke(b.Uid), Buy = b.Plan, Deck = age < 20f ? AiGeneral.DeckText(b.Cards) : "" };
+                var g = new GeneralBot { Bot = b.Uid, Army = b.Army, Money = bus.Gameplay.GetMoney.Invoke(b.Uid), Buy = b.Plan, Deck = age < 20f ? AiGeneral.DeckText(b.Cards, newPicture) : "" };
                 var ground = b.Forces.Where(f => !f.Support && f.Kind is not (Role.Heli or Role.Air or Role.AirAssault)).SelectMany(f => f.Units).ToHashSet();
                 foreach (var (u, r) in b.Units) { if (r is Role.Transport or Role.Supply or Role.Other) continue; var p = b.LastPos.GetValueOrDefault(Aboard(u) && aboard.TryGetValue(u, out int c) && c != 0 ? c : u, b.Spawn); g.Units.Add(new GeneralUnit { Group = b.Army.Of(u), Kind = r, X = p.x, Z = p.z, Value = b.Value.GetValueOrDefault(u), Fights = ground.Contains(u) }); }
                 return g;
             }).ToList();
             llm.Spawn = (a.Spawn.x, a.Spawn.z); llm.EnemySpawn = (a.EnemySpawn.x, a.EnemySpawn.z);
             float lost = -1f, killed = -1f; if (FaTally.Active) { lost = killed = 0f; foreach (var (side, v) in FaTally.TeamLosses()) if (side.ToString() == llmSide) lost += v; else killed += v; }
-            Looked(a, oz, now); llm.Tick(age, l, oz, id => names.GetValueOrDefault(id, "?"), Known2(a).Select(e => new OpsEnemy { X = e.At.x, Z = e.At.z, Value = e.Cost, Age = now - e.T, Kind = KindName(e) }).ToList(), lost, killed, now);
+            string Name(int id) => names.GetValueOrDefault(id, "?"); EnemyPicture pic = null; if (newPicture) try { pic = PictureFor(oz, now, age); } catch (Exception x) { SpotError("spots picture", x); }
+            if (pic != null && lost >= 0f) { lost -= FaTally.Shells(true, llmSide); killed -= FaTally.Shells(false, llmSide); }
+            var known = pic != null ? pic.Known() : Known2(a).Select(e => new OpsEnemy { X = e.At.x, Z = e.At.z, Value = e.Cost, Age = now - e.T, Kind = KindName(e) }).ToList(); int asked = llm.Calls; llm.Picture = pic;
+            Looked(a, oz, now); llm.Tick(age, l, oz, Name, known, lost, killed, now);
+            if (llm.Calls > asked && age > 0f && !spotsBroken) PictureLog(age, pic != null ? pic.Units.Select(u => (u.Class, u.Value)) : known.Select(e => (e.Kind, e.Value)), llm.Estimate);
         }
         catch (Exception e) { llmErrors++; Err("general", e); }
     }

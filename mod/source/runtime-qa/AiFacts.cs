@@ -19,7 +19,8 @@ namespace FreedomArrow;
 internal static class AiFacts
 {
     internal static readonly string[] Tables = { "SquadMembersJson", "OptionsJson", "ModificationsJson", "TurretUnitsJson", "TurretsJson", "TurretWeaponsJson",
-        "WeaponsJson", "WeaponAmmunitionsJson", "AmmunitionsJson", "UnitAbilitiesJson", "AbilitiesJson", "MobilityJson", "UnitPropulsionsJson", "SpecializationAvailabilitiesJson", "TransportAvailabilitiesJson" };
+        "WeaponsJson", "WeaponAmmunitionsJson", "AmmunitionsJson", "UnitAbilitiesJson", "AbilitiesJson", "MobilityJson", "UnitPropulsionsJson", "SpecializationAvailabilitiesJson", "TransportAvailabilitiesJson",
+        "ArmorsJson", "UnitArmorsJson" };
     internal static readonly Dictionary<string, string> Source = new();
     // Loadout slots (Lateralus 19 Dec, bot loadouts phase 1): every modification of a unit with its options. A weapon option carries the
     // rounds of its turrets counted by kind (quantity of rounds from the unit's WeaponAmmunitions rows): SEAD (Seeker 200), anti-armour
@@ -73,6 +74,8 @@ internal static class AiFacts
     // rounds fired by plane guns (WeaponAmmunitions rows of PlaneGun weapons)
     public static bool GunRound(int ammo) { Parse(); return gunRounds.Contains(ammo); }
     static readonly HashSet<int> gunRounds = new();
+    // front armour against kinetic rounds with the default loadout (AiClass)
+    static readonly Dictionary<int, int> front = new(); public static int Front(int unit) { Parse(); return front.GetValueOrDefault(unit); }
     public static bool StrongGun(int unit) { Parse(); return strongGun.Contains(unit); }
     public static bool Supply(int unit) { Parse(); return supply.Contains(unit); }
     // An autocannon or a bigger gun on a vehicle that carries squads (weapon types 114 and 110, penetration 40 or more): in its default loadout (mod 0), else by its cheapest option, with what that costs more.
@@ -150,6 +153,9 @@ internal static class AiFacts
                 for (int k = 0; k <= 20; k++) { int t = I(r, $"Turret{k}Id"); if (t > 0) T(u).Add(t); }
                 for (int k = 1; k <= 3; k++) { int ab = I(r, $"Ability{k}Id"); if (ab > 0) A(u).Add(ab); }
             }
+            var armour = new Dictionary<int, int>(); foreach (var r in Rows("ArmorsJson")) armour[I(r, "Id")] = I(r, "KinArmorFront");
+            foreach (var r in Rows("UnitArmorsJson")) if (armour.TryGetValue(I(r, "ArmorId"), out int plate)) front[I(r, "UnitId")] = plate;
+            foreach (var r in Rows("OptionsJson")) if (B(r, "IsDefault") && armour.TryGetValue(I(r, "ArmorId"), out int plate) && modUnit.TryGetValue(I(r, "ModificationId"), out int pu)) front[pu] = plate;
             foreach (var r in Rows("UnitAbilitiesJson")) A(I(r, "UnitId")).Add(I(r, "AbilityId"));
             var heavy = new Dictionary<int, float>(); var speed = new Dictionary<int, float>(); foreach (var r in Rows("MobilityJson")) { heavy[I(r, "Id")] = F(r, "HeavyLiftWeight"); speed[I(r, "Id")] = F(r, "MaxSpeedRoad"); burn[I(r, "Id")] = F(r, "AfterBurningLoiteringTime"); }
             void Lift(int u, int m) { if (heavy.TryGetValue(m, out var w) && w > lift.GetValueOrDefault(u)) lift[u] = w; }

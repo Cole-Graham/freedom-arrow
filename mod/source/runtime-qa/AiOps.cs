@@ -16,7 +16,7 @@ internal sealed class OpsUnit { public int Id; public float X, Z, Value; public 
 internal sealed class OpsEnemy { public float X, Z, Value, Age; public string Kind = ""; }
 internal sealed class OpsZone
 {
-    public int Id, Points, Owner, Forest, Town, Looked = -1; public float X, Z;   // Looked: seconds since one of ours was near enough to see it, -1 never (CommanderForces.cs)
+    public int Id, Points, Owner, Forest, Town, Looked = -1; public float X, Z, Radius = 250f;   // Looked: seconds since one of ours was near enough to see it, -1 never (CommanderForces.cs)
     // calls for help: ours with the enemy in it, or lost less than 2 min ago
     public float LostAgo = 9999f; public bool Calls => Owner == 1 ? EnemyIn : LostAgo < 120f;
     public bool EnemyIn, Rear;   // Owner 1 ours, -1 enemy, 0 nobody. Rear: one unit caps it on the way

@@ -1,6 +1,6 @@
 # one match for Virgil's NOTE42 (25 Dec 2026): minute by minute the zone points each side holds and the money each side gets and spends; destroyed and lost by kind; every zone the general's side lost, with what stood there. usage: report.py RUN...
 # money: the FA_ECONOMY_AUDIT lines of the log (bots only). Losses: the unit whose last hit took its last health (shots.jsonl), at its card price from the game's tables (default loadout), so the sum differs a little from the game's own (we_lost, we_destroyed)
-import json,re,sys,math,collections
+import json,re,sys,math,collections,statistics
 import teams,missiles
 from view import W,load
 K={'Armor':'tanks','Ifv':'IFVs','Inf':'squads','AT':'anti-tank','Recon':'recon','AA':'AA','Arty':'artillery','Transport':'transports','Supply':'supply','Heli':'helicopters','Air':'planes'}
@@ -46,15 +46,31 @@ def main(run,me='Alpha'):
         zs=[q for t,q in Z if t<=T]; a,b=(sum(sum(q[3] for q in x if q[4]==s) for x in zs) for s in (me,foe)); e=[sum(q[3] for q in zs[-1] if q[4]==s) for s in (me,foe)]; n=[sum(1 for q in zs[-1] if q[4]==s) for s in (me,foe)]
         st=min(S,key=lambda x:abs(x['t']-T),default=None); v=[x for x in V if x['Scheduled']<=T+5]; r=f"{what}: zone share {100*a/max(1,a+b):.0f} %, zones held {n[0]}:{n[1]} ({e[0]}:{e[1]} points)"
         if st:
-            m=missiles.at(run,st['t']); d,l=st['we_destroyed']-100*m[foe],st['we_lost']-100*m[me]; st=dict(st,real=(d,l))
-            r+=f", destroyed {d} : lost {l} ({d/max(1,l):.2f}, at {st['t']} s; the game's count {st['we_destroyed']} : {st['we_lost']} takes each missile shot down for 100 points, {m[foe]} of theirs, {m[me]} of ours)"
+            m=missiles.at(run,st['t']) if not st.get('memory') else collections.Counter(); d,l=st['we_destroyed']-100*m[foe],st['we_lost']-100*m[me]; st=dict(st,real=(d,l))
+            r+=f", destroyed {d} : lost {l} ({d/max(1,l):.2f}, at {st['t']} s{'; missiles shot down left out by the game code' if st.get('memory') else str()}"
+            if not st.get('memory'): r+=f"; the game's count {st['we_destroyed']} : {st['we_lost']} takes each missile shot down for 100 points, {m[foe]} of theirs, {m[me]} of ours"
+            r+=')'
         if v: r+=f", game score {v[-1]['Total'+me]}:{v[-1]['Total'+foe]} (at {v[-1]['Scheduled']} s)"
         print(r); return st,a>b,e[0]>e[1]
     if Z[-1][0]>=900: at(840,'at minute 14')
     # "Kills and zones" (Osama 25 Dec 2026 11:58, on what "beat" means): both, by the game's own count of destroyed and lost points in the general's last state, less the missiles in it (missiles.py)
     st,share,held=at(Z[-1][0],f'at the end ({Z[-1][0]} s)')
     if st: kills=st['real'][0]>st['real'][1]; print(f"{'WON' if share and held and kills else 'NOT WON'}: zones {'yes' if share and held else 'no'}, kills {'yes' if kills else 'no'}")
-    G=[d for d in D if d.get('level')=='general']; print(f"general: {len(G)} questions, tokens in {sum(d.get('in') or 0 for d in G)} (cached {sum(d.get('cached') or 0 for d in G)}), out {sum(d.get('out') or 0 for d in G)}")
+    # the picture of the enemy (Virgil's NOTE45 and NOTE49): what he was shown, what was ever spotted and is not known dead, what was there; how often somebody was "coming", and if the zone was lost within 60 s of it
+    seen=[tuple(map(float,x)) for x in re.findall(r'FA_GENERAL picture t=(\d+) new=(\d) shown=(\d+) ever=(\d+) alive=(\d+) estimate=(\d+)',L)]; B=[p for p in seen if p[0]>=300 and p[4]>0]
+    if B:
+        med=lambda f:statistics.median(f(p) for p in B); print(f"picture ({'new' if B[-1][1] else 'old'}), {len(B)} questions from 300 s on, median: shown {med(lambda p:p[2]/p[4]):.0%} of the enemy alive, ever spotted and alive {med(lambda p:p[3]/p[4]):.0%}, estimate {med(lambda p:p[5]/p[4]):.0%} of it")
+        k=collections.defaultdict(lambda:[0]*6); n=0
+        for t,row in re.findall(r'FA_GENERAL picture t=(\d+) [^|]*\| ([^\r\n]*)',L):
+            if int(t)<300: continue
+            n+=1
+            for c,*v in re.findall(r'([A-Za-z][A-Za-z -]*?) (\d+):(\d+)/(\d+):(\d+)/(\d+):(\d+)',row):
+                for i,x in enumerate(v): k[c][i]+=int(x)
+        print('  by class, mean number shown / ever spotted / alive:',', '.join(f'{c} {v[0]/n:.1f}/{v[2]/n:.1f}/{v[4]/n:.1f}' for c,v in sorted(k.items(),key=lambda q:-q[1][5])))
+        gone=[(t1,q[0]) for (t0,z0),(t1,z1) in zip(Z,Z[1:]) for q in z1 if q[4]!=me and dict((x[0],x[4]) for x in z0).get(q[0])==me]; C=[(s['t'],z['zone']) for s in S for z in s['zones'] if z.get('coming')]
+        said=sum(bool(re.search(r'coming|approach|on (?:its|the|their) way|toward|moving',json.dumps([(d.get('answer') or {}).get(x) for x in ('plan','jobs','override')]),re.I)) for d in D if d.get('level')=='general')
+        print(f"  coming: in {len({t for t,_ in C})} of {len(S)} states; {sum(any(0<=t1-t<=60 and z==y for t,y in C) for t1,z in gone)} of {len(gone)} zones lost had it in the 60 s before; {said} answers speak of an approach")
+    G=[d for d in D if d.get('level')=='general']; print(f"a state is {statistics.median(len(json.dumps(d['state'])) for d in G if d['state'].get('t',0)>=300):.0f} characters in the median from 300 s on"); print(f"general: {len(G)} questions, tokens in {sum(d.get('in') or 0 for d in G)} (cached {sum(d.get('cached') or 0 for d in G)}), out {sum(d.get('out') or 0 for d in G)}")
     # the audit's minute starts with the match object, the track's with the battle: up to a minute apart
     unit={}; dead={}
     for t in sorted(snap):
