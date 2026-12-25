@@ -30,7 +30,11 @@ def main(run,me='Alpha'):
         for k in ('in','out'): tot[me,k]+=c[me,k]; tot[foe,k]+=c[foe,k]
         if z: print(f"{m:3} | {sum(a for a,_ in z)/len(z):4.0f}:{sum(b for _,b in z)/len(z):<4.0f} | {c[me,'in']}:{c[foe,'in']} | {c[me,'out']}:{c[foe,'out']}")
     a,b=(sum(sum(q[3] for q in zs if q[4]==s) for _,zs in Z) for s in (me,foe)); e=[sum(q[3] for q in Z[-1][1] if q[4]==s) for s in (me,foe)]
-    print(f'zone share {100*a/max(1,a+b):.0f} %, end {e[0]}:{e[1]}, received {tot[me,"in"]}:{tot[foe,"in"]}, spent {tot[me,"out"]}:{tot[foe,"out"]}')
+    T=collections.Counter()
+    for mi,uid,side,flat,kd,pl,sp in A:
+        if uid in plays: T[side,'flat']+=int(flat); T[side,'kd']+=int(kd); T[side,'planes']+=int(pl)
+    new=[T[s,'flat']+T[s,'kd'] for s in (me,foe)]
+    print(f'zone share {100*a/max(1,a+b):.0f} %, end {e[0]}:{e[1]}, spent {tot[me,"out"]}:{tot[foe,"out"]}'); print(f'new income {new[0]}:{new[1]} = {new[1]/max(1,new[0]):.2f} x (K/D bonus in it {T[me,"kd"]}:{T[foe,"kd"]}); money back for sold planes {T[me,"planes"]}:{T[foe,"planes"]}')
     # "Kills and zones" (Osama 25 Dec 2026 11:58, on what "beat" means): both, by the game's own count of destroyed and lost points in the general's last state, less the missiles in it (missiles.py)
     g=re.search(r'match (game-\S+)',L); D=[]
     if g:
@@ -68,6 +72,9 @@ def main(run,me='Alpha'):
                 for i,x in enumerate(v): k[c][i]+=int(x)
         print('  by class, mean number shown / ever spotted / alive:',', '.join(f'{c} {v[0]/n:.1f}/{v[2]/n:.1f}/{v[4]/n:.1f}' for c,v in sorted(k.items(),key=lambda q:-q[1][5])))
         gone=[(t1,q[0]) for (t0,z0),(t1,z1) in zip(Z,Z[1:]) for q in z1 if q[4]!=me and dict((x[0],x[4]) for x in z0).get(q[0])==me]; C=[(s['t'],z['zone']) for s in S for z in s['zones'] if z.get('coming')]
+        q=[s for s in S if s['t']>=300 and s.get('enemy_total_estimate')]; live={int(p[0]):p[4] for p in seen}; near=lambda t:min(live,key=lambda k:abs(k-t)); err=[abs(s['enemy_total_estimate']-live[near(s['t'])])/live[near(s['t'])] for s in q if live[near(s['t'])]>0]
+        takes=lambda s:len({g['order'][5:] for g in s['groups'] if str(g.get('order')).startswith('take ')}); out=[s for s in q if s['enemy_total_estimate']>=2*s['our_points']]; rest=[s for s in q if s not in out]
+        print(f"  his estimate is off by {statistics.median(err):.0%} in the median; zones under 'take' at once: {statistics.mean(map(takes,out)) if out else 0:.1f} in the {len(out)} states with an enemy of 2 x his points or more, {statistics.mean(map(takes,rest)) if rest else 0:.1f} in the other {len(rest)}")
         said=sum(bool(re.search(r'coming|approach|on (?:its|the|their) way|toward|moving',json.dumps([(d.get('answer') or {}).get(x) for x in ('plan','jobs','override')]),re.I)) for d in D if d.get('level')=='general')
         print(f"  coming: in {len({t for t,_ in C})} of {len(S)} states; {sum(any(0<=t1-t<=60 and z==y for t,y in C) for t1,z in gone)} of {len(gone)} zones lost had it in the 60 s before; {said} answers speak of an approach")
     G=[d for d in D if d.get('level')=='general']; print(f"a state is {statistics.median(len(json.dumps(d['state'])) for d in G if d['state'].get('t',0)>=300):.0f} characters in the median from 300 s on"); print(f"general: {len(G)} questions, tokens in {sum(d.get('in') or 0 for d in G)} (cached {sum(d.get('cached') or 0 for d in G)}), out {sum(d.get('out') or 0 for d in G)}")

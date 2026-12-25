@@ -95,6 +95,7 @@ internal static class FaTally
             if (owner != null) { var o = Get(owner); o.Losses += cost; o.UnitsLost++; o.Played = true; if ((int)(u?.UnitData?.Type ?? 0) == 256) o.Shells += cost; }
             if (killer != null && (owner == null || killer.TeamSide != owner.TeamSide)) { var k = Get(killer); k.Kills += cost; k.UnitsKilled++; }
             if (owner != null && (int)(u?.UnitData?.Type ?? 0) != 256) { var by = d?.KillerData; Commander.UnitDied(e, owner.TeamSide.ToString(), killer?.TeamSide.ToString() ?? "", by?.UnitData?.Id ?? 0, by == null ? 0L : KeyOf(by.Entity)); }
+            if ((int)(u?.UnitData?.Type ?? 0) == 16) Commander.PlaneDied(e, u.UnitData.Name, owner?.TeamSide.ToString() ?? "?", d?.LastDamage ?? -1f, d != null && d.FuelRunOut, d?.KillerData?.UnitData?.Name ?? "nothing", killer?.PlayerName ?? "no player");
             if (deathLogs++ < 8) Log($"death: {u?.UnitData?.Name} ({cost:0}) of {owner?.PlayerName ?? "?"} killed by {killer?.PlayerName ?? "no player"}{(d != null && d.FuelRunOut ? " (fuel ran out)" : "")}");
         }
         catch (Exception ex) { Fail(ex); }

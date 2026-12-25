@@ -81,6 +81,18 @@ internal static partial class Commander
         }
         catch (Exception x) { SpotError("spots dead", x); }
     }
+    // Offline tests only, a log line and nothing else: how a plane died (Virgil, 25 Dec 2026). In 13 matches nine fighters the general's side had bought for the opening died 89 to 168 s into the battle over our own half with fuel left, without a
+    // killer and without a hit in shots.jsonl; every plane of ours that was lost later has a hit
+    internal static void PlaneDied(Il2CppDefaultEcs.Entity e, string name, string side, float lastDamage, bool noFuel, string killerUnit, string killerPlayer)
+    {
+        if (!offlineTest) return;
+        try
+        {
+            int uid = uidByEnt.GetValueOrDefault(System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref e)); var p = NativeEcs.Property<TransformComponent, Vector3>(e, "Position");
+            MelonLoader.MelonLogger.Msg(FormattableString.Invariant($"FA_PLANE_DEATH {name} uid {uid} of {side}: last damage {lastDamage:0.0} by {killerUnit} ({killerPlayer}), at ({p.x:0},{p.z:0}) height {p.y:0}, fuel {(lastFuel.TryGetValue(uid, out float f) ? $"{100f * f:0} %" : "not read")}{(noFuel ? ", ran out" : "")}, last order {notes.GetValueOrDefault(uid) ?? "none"}"));
+        }
+        catch (Exception x) { SpotError("plane death", x); }
+    }
     static float RadiusOf(ObjectiveZoneScript z)
     {
         int id = z.Data.UID; if (zoneRadius.TryGetValue(id, out float r)) return r; string how = "";
