@@ -29,7 +29,7 @@ internal static partial class Commander
     // the opening: a fighter may go for helicopters too, with missiles only ("during the opener, it can hunt for helos because AA isn't really set up, although the priority is enemy planes first", Osama 23 Dec 2026)
     // OFF in test builds since 25 Dec 2026 (BA Codex's count over 35 test matches with this rule, 105 opening fighters: of the 62 that were sent after a helicopter 26 died without a hit and 5 were shot down, of the 43 that were not sent
     // one was lost; all 105 together hit helicopters 4 times. Virgil in the logs of g109 to g113: 8 sent, 5 dead within a minute without a hit; 6 not sent, none dead). The rule above is Osama's own: whether it stays off is his word
-    static readonly bool HuntHelis = false;
+    internal static readonly bool HuntHelis = false;
     const float HeliHunt = 150f; internal static bool Opener => bots.Count > 0 && bots[0].BattleAt >= 0f && Time.unscaledTime - bots[0].BattleAt < HeliHunt;
     internal static bool PlusBot(int uid) => bots.Any(b => b.Uid == uid && b.Group.Plus);
 
