@@ -71,6 +71,8 @@ def main(run,me='Alpha'):
             for c,*v in re.findall(r'([A-Za-z][A-Za-z -]*?) (\d+):(\d+)/(\d+):(\d+)/(\d+):(\d+)',row):
                 for i,x in enumerate(v): k[c][i]+=int(x)
         print('  by class, mean number shown / ever spotted / alive:',', '.join(f'{c} {v[0]/n:.1f}/{v[2]/n:.1f}/{v[4]/n:.1f}' for c,v in sorted(k.items(),key=lambda q:-q[1][5])))
+        # fog: of those alive, how many had never been spotted by then (NOTE59); the picture cannot tell him about these
+        dark=sorted(((v[4]-v[2],v[4],v[5]-v[3],c) for c,v in k.items() if v[4]>0),key=lambda q:-q[2]); print(f"  never spotted, of those alive, mean from 300 s on ({sum(q[2] for q in dark)/max(1,sum(v[5] for v in k.values())):.0%} of the points):",', '.join(f'{c} {d/n:.1f} of {al/n:.1f} ({d/al:.0%})' for d,al,_,c in dark if d/n>=.05))
         gone=[(t1,q[0]) for (t0,z0),(t1,z1) in zip(Z,Z[1:]) for q in z1 if q[4]!=me and dict((x[0],x[4]) for x in z0).get(q[0])==me]; C=[(s['t'],z['zone']) for s in S for z in s['zones'] if z.get('coming')]
         q=[s for s in S if s['t']>=300 and s.get('enemy_total_estimate')]; live={int(p[0]):p[4] for p in seen}; near=lambda t:min(live,key=lambda k:abs(k-t)); err=[abs(s['enemy_total_estimate']-live[near(s['t'])])/live[near(s['t'])] for s in q if live[near(s['t'])]>0]
         takes=lambda s:len({g['order'][5:] for g in s['groups'] if str(g.get('order')).startswith('take ')}); out=[s for s in q if s['enemy_total_estimate']>=2*s['our_points']]; rest=[s for s in q if s not in out]
@@ -90,7 +92,10 @@ def main(run,me='Alpha'):
         if y: print(f"  zones not the enemy's and with nobody in them: with 'coming' {sum(y)} of {len(y)} were attacked within 90 s ({sum(y)/len(y):.0%}), without it {sum(n0)} of {len(n0)} ({sum(n0)/max(1,len(n0)):.0%})")
         said=sum(bool(re.search(r'coming|approach|on (?:its|the|their) way|toward|moving',json.dumps([(d.get('answer') or {}).get(x) for x in ('plan','jobs','override')]),re.I)) for d in D if d.get('level')=='general')
         print(f"  coming: in {len({t for t,_ in C})} of {len(S)} states; {sum(any(0<=t1-t<=60 and z==y for t,y in C) for t1,z in gone)} of {len(gone)} zones lost had it in the 60 s before; {said} answers speak of an approach")
-    G=[d for d in D if d.get('level')=='general']; print(f"a state is {statistics.median(len(json.dumps(d['state'])) for d in G if d['state'].get('t',0)>=300):.0f} characters in the median from 300 s on"); print(f"general: {len(G)} questions, tokens in {sum(d.get('in') or 0 for d in G)} (cached {sum(d.get('cached') or 0 for d in G)}), out {sum(d.get('out') or 0 for d in G)}")
+    # the size of a question as it is sent (no spaces), and of the parts the picture added; 5,498 and 5,471 characters with the old picture (g111, g112)
+    G=[d for d in D if d.get('level')=='general']; c=lambda o:len(json.dumps(o,separators=(',',':'),ensure_ascii=False)); Q=[d['state'] for d in G if d['state'].get('t',0)>=300]; size=statistics.median(map(c,Q)); part=lambda f:statistics.median(map(f,Q))
+    print(f"a state is {size:.0f} characters in the median from 300 s on, {size/5485-1:+.0%} against the old picture; remembered {part(lambda s:sum(c(z['remembered'])+13 for z in s['zones'] if z.get('remembered'))):.0f} (its classes {part(lambda s:sum(c(z['remembered']['units'])+9 for z in s['zones'] if z.get('remembered'))):.0f}), enemy_army {part(lambda s:c(s['enemy_army'])+14 if s.get('enemy_army') else 0):.0f}, coming {part(lambda s:sum(c(z['coming'])+10 for z in s['zones'] if z.get('coming'))):.0f}, can_move {part(lambda s:sum(c(g['can_move'])+12 for g in s['groups'] if g.get('can_move') is not None)):.0f}")
+    print(f"general: {len(G)} questions, tokens in {sum(d.get('in') or 0 for d in G)} (cached {sum(d.get('cached') or 0 for d in G)}), out {sum(d.get('out') or 0 for d in G)}")
     # the audit's minute starts with the match object, the track's with the battle: up to a minute apart
     unit={}; dead={}
     for t in sorted(snap):
