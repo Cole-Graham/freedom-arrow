@@ -29,6 +29,14 @@ def main(run,me='Alpha'):
         if z: print(f"{m:3} | {sum(a for a,_ in z)/len(z):4.0f}:{sum(b for _,b in z)/len(z):<4.0f} | {c[me,'in']}:{c[foe,'in']} | {c[me,'out']}:{c[foe,'out']}")
     a,b=(sum(sum(q[3] for q in zs if q[4]==s) for _,zs in Z) for s in (me,foe)); e=[sum(q[3] for q in Z[-1][1] if q[4]==s) for s in (me,foe)]
     print(f'zone share {100*a/max(1,a+b):.0f} %, end {e[0]}:{e[1]}, received {tot[me,"in"]}:{tot[foe,"in"]}, spent {tot[me,"out"]}:{tot[foe,"out"]}')
+    # "Kills and zones" (Osama 25 Dec 2026 11:58, on what "beat" means): both, by the game's own count of destroyed and lost points in the general's last state
+    g=re.search(r'match (game-\S+)',L); st=None
+    if g:
+        for l in open(W+'ai-general.jsonl'):
+            if g[1] in l and (d:=json.loads(l)).get('match')==g[1] and (d.get('state') or {}).get('we_lost') is not None: st=d['state']
+    if st:
+        zones=a>b and e[0]>e[1]; kills=st['we_destroyed']>st['we_lost']
+        print(f"{'WON' if zones and kills else 'NOT WON'}: zones {'yes' if zones else 'no'} (share {100*a/max(1,a+b):.0f} %, end {e[0]}:{e[1]}), kills {'yes' if kills else 'no'} (destroyed {st['we_destroyed']}, lost {st['we_lost']}, ratio {st['we_destroyed']/max(1,st['we_lost']):.2f}, at {st['t']} s)")
     # the audit's minute starts with the match object, the track's with the battle: up to a minute apart
     unit={}; dead={}
     for t in sorted(snap):
