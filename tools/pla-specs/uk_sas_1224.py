@@ -4,7 +4,9 @@ even hypothetical weapons"; "Drones aren't interesting"). The squads and the spe
 
 Every new unit is a full copy of a unit of the game (stand-in model, its armour, mobility, sensors and abilities), with British weapons put in place of the
 American ones: the weapon, its round and the pylon are copied, renamed and retuned, the loadout options point at the copies. First proposal, nothing fired.
-- Planes: Typhoon FGR4 (Meteor, ASRAAM, Brimstone 3, Paveway IV, Storm Shadow), F-35B Lightning (Meteor, ASRAAM, Paveway IV, and SPEAR 3 as a small cruise missile, four to a bay), Tempest (hypothetical,
+- Loadouts follow the CMO database (DB3K_519: Typhoon FGR.4 2026, F-35B Block 4, F-35A Meteor, Wildcat HMA.2; Osama 20:3x "did you do plane loadouts from CMO
+  database?") as far as the stand-in airframes have the stations.
+- Planes: Typhoon FGR4 (Meteor, ASRAAM, Brimstone 3, Paveway IV, SPEAR 3, Storm Shadow), F-35A Lightning, F-35B Lightning (Meteor, ASRAAM, Paveway IV, and SPEAR 3 as a small cruise missile, four to a bay), Tempest (hypothetical,
   2035: the F-22 with Meteor, ASRAAM, SPEAR 3 and the FC/ASW cruise missile), A400M Atlas (transport).
 - Helicopters: Apache AH-64E with Brimstone 3 (hypothetical: the United Kingdom chose JAGM), Wildcat AH1 with Martlet, Chinook H-47ER (the special forces' order).
 - Vehicles: DragonFire (the 50 kW laser on a truck; hypothetical on land, the Navy fields it from 2027; the China laser unit as it is, so the laser code
@@ -14,6 +16,8 @@ American ones: the weapon, its round and the pylon are copied, renamed and retun
 - Stormer HVM (both specs, the unit is one): its Stingers become the squads' Starstreak, 20 missiles; the Hellfire package is removed.
 - Cards for units already in the Iron Division: Jackal 2, LSV, Challenger 3, Ajax, Boxer MIV, Stormer HVM, Sky Sabre, Archer, MAN SV.
 No drones. Dev builds only: every new unit is in dev-only-units.json. Rows from the 'uk' reserved block."""
+import json
+
 SPEC, EURO = 91, 5
 BRIM = {'HUDName': 'Brimstone 3', 'GroundRange': 1250.0, 'SupplyCost': 175.0}   # the JAGM-MR round (two-mode seeker, top attack), a quarter more range
 # key: (HUDName of the weapon, round to copy instead of the weapon's own or None, round fields)
@@ -27,6 +31,7 @@ NEW = {
     'SPEAR': ('SPEAR 3', 502, {'HUDName': 'SPEAR 3', 'Damage': 17.0, 'StressDamage': 300.0, 'PenetrationAtMinRange': 250.0, 'PenetrationAtGroundRange': 250.0, 'HealthAOERadius': 20.0,
                                'StressAOERadius': 30.0, 'GroundRange': 2500.0, 'LaserGuided': True, 'MaxSeekerDistance': 1000.0, 'IsTopArmorArmorAttack': True, 'SupplyCost': 400.0}),
     'BRIM': ('Brimstone 3', 936, BRIM),
+    'SPEARX3': None,   # the same round on the Typhoon's three-round launcher (set below)
     'STORM': ('Storm Shadow', None, {'HUDName': 'Storm Shadow', 'Damage': 70.0, 'PenetrationAtMinRange': 250.0, 'PenetrationAtGroundRange': 250.0, 'SupplyCost': 1500.0}),
     'FCASW': ('FC/ASW', None, {'HUDName': 'FC/ASW', 'Damage': 70.0, 'PenetrationAtMinRange': 250.0, 'PenetrationAtGroundRange': 250.0, 'MaxSpeed': 600.0, 'SupplyCost': 2500.0}),
     # from the Wildcat: also against helicopters (TargetType + 8, as the laser round has it)
@@ -35,23 +40,35 @@ NEW = {
     'BRIMG': ('Brimstone 3', 936, {**BRIM, 'GroundRange': 1000.0}),   # from the ground: the same missile, less range
 }
 # key: (weapon row to copy instead of the swapped one, weapon fields); rounds per rack; price of a loadout option by a part of its name
-WSRC = {'SPEAR': (655, {'MagazineSize': 4, 'HUDIcon': 'GBU53'})}
-QTY = {'SPEAR': 4}
+WSRC = {'SPEAR': (655, {'MagazineSize': 4, 'HUDIcon': 'GBU53'}), 'SPEARX3': (655, {'MagazineSize': 3, 'HUDIcon': 'GBU53'}), 'MARTLET': (None, {'MagazineSize': 5})}
+QTY = {'SPEAR': 4, 'SPEARX3': 3, 'MARTLET': 5}
 COST = {'SPEAR 3': 60}
+NEW['SPEARX3'] = NEW['SPEAR']
 AAM = {118: 'METEOR', 231: 'METEOR', 113: 'ASRAAM'}
 UI = (('3x GBU-53 StormBreaker', '4x SPEAR 3'), ('AIM-120 AMRAAM', 'Meteor'), ('AIM-120', 'Meteor'), ('AIM-9 Sidewinder', 'ASRAAM'), ('AIM-9', 'ASRAAM'), ('AGM-65 Maverick', 'Brimstone 3'), ('GBU-54 LJDAM 500lb', 'Paveway IV 500lb'),
-      ('GBU-53 StormBreaker', 'SPEAR 3'), ('Custom_Option_8xJAGM', '8x Brimstone 3'), ('Custom_Option_14xAPKWS', '14x Martlet'), ('HJ-10 FNF', '8x Brimstone 3'))
+      ('GBU-53 StormBreaker', 'SPEAR 3'), ('Custom_Option_8xJAGM', '8x Brimstone 3'), ('Custom_Option_14xAPKWS', '10x Martlet'), ('HJ-10 FNF', '8x Brimstone 3'))
 # Name: HUDName, parent unit, parent's Name, cost, cards, weapon swaps, weapons dropped, loadout slots dropped (part of the name), default option per slot (part of name: part of UIName),
 # extra options (slot, UIName, cost, donor unit, donor pylon, swaps, option fields to set), unit fields
 UNITS = {
     'UK Typhoon FGR4': ('Typhoon FGR4', 1405, 'DE Eurofighter Typhoon', 190, 2, {**AAM, 387: 'BRIM'}, (230, 393, 394, 385, 389, 373), (), {'Middle': 'Brimstone', 'Inner': 'Storm Shadow'},
-                        [('Inner', '2x Storm Shadow', 140, 297, 911, {655: 'STORM'}, ('Turret1Id', 'Turret2Id')), ('Middle', '2x Paveway IV 500lb', 40, 295, 531, {375: 'PAVEWAY'}, ('Turret3Id', 'Turret4Id'))], {}),
+                        [('Inner', '2x Storm Shadow', 140, 297, 911, {655: 'STORM'}, ('Turret1Id', 'Turret2Id'), {'MobilityId': 136, 'OptionPicture': 'JSM'}),
+                         ('Inner', '2x Paveway IV 500lb', 40, 295, 531, {375: 'PAVEWAY'}, ('Turret1Id', 'Turret2Id'), {'MobilityId': 136, 'OptionPicture': 'GBU54'}),
+                         ('Inner', '6x SPEAR 3', 90, 295, 550, {392: 'SPEARX3'}, ('Turret1Id', 'Turret2Id'), {'MobilityId': 136, 'OptionPicture': 'GBU53'}),
+                         ('Middle', '2x Paveway IV 500lb', 40, 295, 531, {375: 'PAVEWAY'}, ('Turret3Id', 'Turret4Id'), {'OptionPicture': 'GBU54'}),
+                         ('Middle', '6x SPEAR 3', 90, 295, 550, {392: 'SPEARX3'}, ('Turret3Id', 'Turret4Id'), {'OptionPicture': 'GBU53'})], {}),
+    # The United Kingdom is buying 12 F-35A (announced June 2025; Osama 20:3x "Oh they have F-35A" / "Or will get it"). Loadouts after CMO's British F-35A: Meteor,
+    # Paveway IV, SPEAR 3 and Brimstone in the bays, ASRAAM on the wingtips. No nuclear bomb.
+    'UK F-35A Lightning': ('F-35A Lightning', 294, 'F-35A', 265, 2, {**AAM, 375: 'PAVEWAY', 392: 'SPEAR'}, (377, 391, 376, 395, 655, 2002025), (), {'F35A': 'SPEAR 3'},
+                           [('LeftBay', '3x Brimstone 3', 60, 1405, 542, {387: 'BRIM'}, ('Turret1Id',), {'OptionPicture': 'AGM_65_MISSILE'}),
+                            ('RightPylon', '3x Brimstone 3', 60, 1405, 542, {387: 'BRIM'}, ('Turret2Id',), {'OptionPicture': 'AGM_65_MISSILE'})], {}),
     'UK F-35B Lightning': ('F-35B Lightning', 295, 'F-35B', 265, 2, {**AAM, 375: 'PAVEWAY', 392: 'SPEAR'}, (376, 391), (), {'Bay': 'SPEAR 3'}, [], {}),
     'UK Tempest': ('Tempest', 297, 'F-22 Raptor', 340, 1, {**AAM, 375: 'PAVEWAY', 392: 'SPEAR', 655: 'FCASW'}, (376, 391, 675, 2002025), ('stealth coating',), {'Bay': 'Meteor'},
-                   [('LeftBay', '1x FC/ASW', 90, 297, 911, {655: 'FCASW'}, ('Turret1Id',)), ('RightBay', '1x FC/ASW', 90, 297, 911, {655: 'FCASW'}, ('Turret2Id',))], {'Stealth': 0.45, 'CurrentStealth': 0.45}),
+                   [('LeftBay', '1x FC/ASW', 90, 297, 911, {655: 'FCASW'}, ('Turret1Id',), {'OptionPicture': 'JSM'}), ('RightBay', '1x FC/ASW', 90, 297, 911, {655: 'FCASW'}, ('Turret2Id',), {'OptionPicture': 'JSM'})],
+                   {'Stealth': 0.45, 'CurrentStealth': 0.45}),
     'UK A400M Atlas': ('A400M Atlas', 302, 'C-130J-30 Hercules', 100, 2, {}, (), (), {}, [], {}),
     'UK Apache AH-64E': ('Apache AH-64E', 270, 'AH-64E Guardian', 120, 2, {1029: 'BRIM'}, (), (), {}, [], {}),
-    'UK Wildcat AH1': ('Wildcat AH1', 7044, 'TEST UK Lynx AH', 80, 3, {223: 'MARTLET', 548: 'MARTLET'}, (12, 611, 15, 545, 85, 542), ('Wingtip',), {'Pylons': 'Martlet'}, [], {}),
+    # CMO: the Martlet helicopter is the Navy's Wildcat HMA.2, 10 or 20 missiles (five to a launcher); the Army's AH.1 is a transport.
+    'UK Wildcat HMA2': ('Wildcat HMA2', 7044, 'TEST UK Lynx AH', 80, 3, {223: 'MARTLET', 548: 'MARTLET'}, (12, 611, 15, 545, 85, 542), ('Wingtip',), {'Pylons': 'Martlet'}, [], {}),
     'UK Chinook H-47ER': ('Chinook H-47ER', 274, 'MH-47G SOAR', 120, 2, {}, (), (), {}, [], {}),
     'UK DragonFire': ('DragonFire', 1446, 'PLA Lynx 6x6 Laser Weapon', 90, 2, {}, (), (), {}, [], {}),
     'UK Wolfram': ('Wolfram', 936, 'PLA HJ-10', 160, 2, {2019707: 'BRIMG'}, (2009619,), (), {'loadout': 'Brimstone'}, [], {}),
@@ -80,16 +97,17 @@ def apply(t, g, ok, rec):
 
     def weapon(wid, key):
         if (wid, key) not in wnew:
-            base, wf = WSRC.get(key, (wid, {}))
+            base, wf = WSRC.get(key, (wid, {})); base = base or wid
             wnew[(wid, key)] = g.add('WeaponsJson', W[base], {'Name': f"UK {NEW[key][0]} ({W[base]['Name'].strip()})", 'HUDName': NEW[key][0], **wf})
         return wnew[(wid, key)]
 
     def round_(aid, key):
         src = NEW[key][1] or aid
-        if (src, key) not in anew:
+        k2 = (src, json.dumps(NEW[key][2], sort_keys=True))   # two keys with one definition share the round (SPEAR 3 in fours and in threes)
+        if k2 not in anew:
             ok(src in A, ('round to copy', key, src))
-            anew[(src, key)] = g.add('AmmunitionsJson', A[src], {'Name': f"UK {NEW[key][0]} ({A[src]['Name'].strip()})", **NEW[key][2]})
-        return anew[(src, key)]
+            anew[k2] = g.add('AmmunitionsJson', A[src], {'Name': f"UK {NEW[key][0]} ({A[src]['Name'].strip()})", **NEW[key][2]})
+        return anew[k2]
 
     def pylon(tid, swap):
         """The pylon itself when none of its weapons changes, else a copy that carries the new weapons."""
@@ -143,14 +161,14 @@ def apply(t, g, ok, rec):
                 price = next(({'Cost': c} for part, c in COST.items() if part in ui), {})
                 kept.append(g.add('OptionsJson', o, {'ModificationId': nm, 'UIName': ui, 'IsDefault': bool(o.get('IsDefault')), **price, **{k: pylon(o[k], swap) for k in SLOTS if o.get(k)}})); nopt += 1
             ok(kept, (name, m['Name'], 'slot keeps an option'))
-            for part, uiname, ocost, donor, dtid, dsw, slots in extra:
+            for part, uiname, ocost, donor, dtid, dsw, slots, ofields in extra:
                 if part.lower() not in m['Name'].lower(): continue
                 new = pylon(dtid, dsw)
                 if new not in have: g.add('TurretUnitsJson', tu[0], {'UnitId': uid, 'TurretId': new}); have.add(new)
                 for wid in on[dtid]: ammo(donor, wid, dsw)
                 tpl = t['OptionsJson'][kept[0]]
                 kept.append(g.add('OptionsJson', tpl, {'ModificationId': nm, 'Name': f'UK {name} {uiname}', 'UIName': uiname, 'Cost': ocost, 'IsDefault': False, 'Order': len(kept),
-                                                       **{k: new for k in slots}})); nopt += 1
+                                                       **ofields, **{k: new for k in slots}})); nopt += 1
             want = next((v for k, v in default.items() if k.lower() in m['Name'].lower()), None)
             opts = [t['OptionsJson'][i] for i in kept]
             if want and any(want in (o.get('UIName') or '') for o in opts):
