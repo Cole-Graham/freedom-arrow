@@ -37,7 +37,7 @@ GAME2 = """This is Broken Arrow, a real-time tactics game (modern combined arms)
 all the time, so the side that holds more zone points for longer wins. Zones with an enemy inside give nobody points. "points" of a unit or group is its price, a measure of strength.
 
 THE STATE. Every 15 seconds you get the battle as JSON. Places "pos" are [x, z] in km; ground units move about 1 km a minute. groups: the battle groups you command: "8A" is group A of bot 8; units = living
-units by kind (Armor tanks, Ifv, Inf squads, AT anti-tank teams and vehicles, Recon), points, in_wave = the part that is attacking, enemy_near / friends_near = points within 0.9 km of it, order = your stance or
+units by kind (Armor tanks, Ifv, Inf squads, AT anti-tank teams and vehicles, Recon), points, can_move = the part of its points that can be ordered now (the rest holds buildings, stands on watch or is in repair: only can_move attacks), in_wave = the part that is attacking, enemy_near / friends_near = points within 0.9 km of it, order = your stance or
 "own decision", state = what it does now. bots: money, what it saves for, what became of your requests, support = its units that no group has (artillery, AA, aircraft, scouts: they work by themselves), deck = what
 it can buy with prices (only in the first states). known_enemy and enemy_units are only what we have spotted in the last 75 seconds: 0 can mean nobody looked. looked_seconds_ago says when one of ours last had
 a zone in sight, -1 never. Both teams get the same money, or we get our_income_factor times
@@ -374,7 +374,7 @@ class Gate:
         self.seen[match] = (first, asked + [now]); return s
     TOP2 = {'v', 'free', 'memory', 'enemy_army', 'planes_seen_5min', 'killed_us_unseen', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'free_to_move', 'decide', 'enemies_elsewhere', 'even_share', 'our_points', 'our_income_factor', 'enemy_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
     ZONE2 = {'zone', 'points', 'owner', 'place', 'pos', 'forest', 'buildings', 'looked_seconds_ago', 'contested', 'our_points_going', 'enemy_inside', 'known_enemy', 'enemy_units', 'remembered', 'coming'}; BOT2 = {'bot', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy', 'your_fund', 'staff_wants'}
-    GROUP2 = {'group', 'units', 'points', 'in_wave', 'pos', 'enemy_near', 'friends_near', 'left_behind', 'quiet_seconds', 'going_for', 'side', 'state', 'order', 'seconds_on_zone', 'committed', 'arrives_in', 'refused'}
+    GROUP2 = {'group', 'units', 'points', 'can_move', 'in_wave', 'pos', 'enemy_near', 'friends_near', 'left_behind', 'quiet_seconds', 'going_for', 'side', 'state', 'order', 'seconds_on_zone', 'committed', 'arrives_in', 'refused'}
     KINDS = ('Armor', 'Ifv', 'Inf', 'AT', 'Recon'); ROLES = ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault'); STANCES = ('push', 'attack', 'hold', 'gather', 'retreat')
     TEXT = {'coming', 'free_to_move', 'phase', 'plan', 'report', 'zone', 'owner', 'place', 'group', 'going_for', 'side', 'state', 'order', 'saving_for', 'deck', 'army', 'events', 'left_behind', 'requests', 'still_to_buy', 'refused', 'staff_wants', 'what'}; TASKS = ('take', 'hold', 'fall_back', 'join')
     @classmethod

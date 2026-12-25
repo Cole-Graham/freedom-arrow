@@ -12,7 +12,7 @@ internal static class FreeSim
     {
         internal float T; internal string Answer = "{}", State = ""; internal readonly List<string> Log = new(), States = new(); internal readonly BotForces Army = new(); internal readonly AiGeneral Gen; internal readonly List<OpsEnemy> Es = new();
         internal readonly List<OpsZone> Zones = new() { new() { Id = 1, X = 900, Z = 0, Points = 2, Share = 0.2f }, new() { Id = 2, X = 2000, Z = -1500, Points = 4 }, new() { Id = 3, X = 2000, Z = 0, Points = 4 }, new() { Id = 4, X = 2000, Z = 1500, Points = 4 } };
-        internal static readonly string[] Names = { "", "Hotel", "Bravo", "Charlie", "Delta" }; internal readonly List<(OpsUnit u, AiRole k)> Units = new(); internal BattleGroup A => Army.G[0]; internal BattleGroup B => Army.G[1];
+        internal static readonly string[] Names = { "", "Hotel", "Bravo", "Charlie", "Delta" }; internal readonly List<(OpsUnit u, AiRole k)> Units = new(); internal BattleGroup A => Army.G[0]; internal BattleGroup B => Army.G[1]; internal readonly HashSet<int> Out = new();   // units the planner does not get: they hold a building, stand on watch or are in repair (CommanderGround.cs); they count in the group's points all the same
         internal World(bool free, float t, float x, float z, int n = 5)
         {
             T = t; Army.Init(8, true); AiRole[] kinds = { AiRole.Armor, AiRole.Inf, AiRole.Inf, AiRole.AT, AiRole.Ifv }; for (int i = 0; i < n; i++) Units.Add((new OpsUnit { Id = i + 1, X = x + i * 20, Z = z, Value = 150, Foot = i % 5 is 1 or 2 or 3 }, kinds[i % 5]));
@@ -24,7 +24,7 @@ internal static class FreeSim
             for (float end = T + seconds; T < end; T++)
             {
                 Gen.Tick(T, new() { new GeneralBot { Bot = 8, Army = Army, Units = Units.Select(q => new GeneralUnit { Group = Army.Of(q.u.Id), Kind = q.k, X = q.u.X, Z = q.u.Z, Value = q.u.Value, Fights = true }).ToList() } }, Zones, i => Names[i], Es, clock: T);
-                if ((int)T % 6 == 0) foreach (var g in Army.Groups().ToList()) AiOps.Plan(g, Units.Where(q => Army.Of(q.u.Id) == g.Part).Select(q => q.u).ToList(), Es, Zones, Army.Groups().Where(m => m != g).ToList(), 0, 0, T, T, (x, z) => (x, z));
+                if ((int)T % 6 == 0) foreach (var g in Army.Groups().ToList()) AiOps.Plan(g, Units.Where(q => Army.Of(q.u.Id) == g.Part && !Out.Contains(q.u.Id)).Select(q => q.u).ToList(), Es, Zones, Army.Groups().Where(m => m != g).ToList(), 0, 0, T, T, (x, z) => (x, z));
             }
         }
         internal string Zone(BattleGroup g) => g.Zone < 0 ? "none" : Names[g.Zone];
@@ -78,6 +78,26 @@ internal static class FreeSim
                 bool staff = w.States.Any(s => s.Contains("your staff sent")) || w.Log.Any(l => l.Contains("EVENED OUT")), told = w.States.Any(s => s.Contains("uneven:")); Check("G4 uneven" + on, told && staff == !free, $"event {told}, order from the staff {staff}");
             }
         }
+    }
+
+    // Jobs (Virgil, 25 Dec 2026; "ai-sim TABLES SPAAG jobs-test"). Match g112: group 3A had two squads, both in buildings as a garrison, so the planner got no unit of it. It answered "no units" before it read the job: ordered to India it
+    // went on "going for Kilo" for 392 s, no decision point came (AiGeneral.Points waits for the zone), and the general spent 9 overrides on it. And he was told 85 points for a group that could move nothing
+    static string Job(string group, string zone, string task) => $"{{\"plan\":\"test\",\"jobs\":[{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"}}]}}";
+    static string Over(string group, string zone, string task) => $"{{\"plan\":\"test\",\"jobs\":[],\"override\":{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\",\"because\":\"test\"}}}}";
+    internal static int Jobs(bool v)
+    {
+        verbose = v; failed = passed = 0;
+        {   // a first job is taken, and all its points can move
+            var w = new World(true, 10, 800, -600); w.Run(20, Job("8A", "Bravo", "take")); Check("J0 first job", w.Zone(w.A) == "Bravo" && w.A.Command?.Zone == 2, $"8A goes for Bravo ({w.Zone(w.A)})");
+            w.Run(16); Check("J2 can_move", w.State.Contains("\"points\":750,\"can_move\":750"), "a group whose units can all be ordered: can_move = points = 750");
+            // all its units hold buildings now; an override sends it to Delta
+            foreach (var (u, _) in w.Units) w.Out.Add(u.Id); w.Run(40, Over("8A", "Delta", "take"));
+            Check("J1 job without units", w.A.Command?.Zone == 4 && w.Zone(w.A) == "Delta", $"a group that can move nothing takes the zone of its job all the same (order {(w.A.Command == null ? "none" : World.Names[w.A.Command.Zone])}, goes for {w.Zone(w.A)}, state {w.A.State})");
+            Check("J2 can_move", w.State.Contains("\"points\":750,\"can_move\":0"), "he is told that none of its 750 points can move");
+            // a unit comes back to it: it gathers for Delta, not for the old zone
+            w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
+        }
+        Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
 
     // G5, the general's half of the money

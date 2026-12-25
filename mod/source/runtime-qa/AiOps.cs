@@ -166,7 +166,21 @@ internal static class AiOps
             units = every.Where(u => !g.Post.ContainsKey(u.Id)).ToList();
         }
         Posted();
-        g.Value = units.Sum(u => u.Value); if (units.Count == 0) { g.State = "no units"; g.Ready = g.WaveValue = 0f; if (g.Zone < 0) g.Zone = Choose(g, es, zones, mates, sx, sz, sx, sz, now, out g.Why); return o; }
+        g.Value = units.Sum(u => u.Value);
+        if (units.Count == 0)
+        {
+            // A group that can move nothing takes the zone of its job all the same (Virgil, 25 Dec 2026). Match g112: 3A had two squads left, both in buildings as a garrison, so no unit came here. It was ordered to India and went on
+            // "going for Kilo, no units" for 392 s: this line returned before the job was read, the general's decision points wait for the zone, and he spent 9 overrides on it. Its squads come back when the group's zone is near them,
+            // and new units drive to the right zone. A job only (Insisted): the locks of the other way are further down
+            g.State = "no units"; g.Ready = g.WaveValue = 0f; var job = g.Command; var to = job != null && job.Insisted && age < job.Until ? zones.FirstOrDefault(z => z.Id == job.Zone) : null;
+            if (to != null && to.Id != g.Zone)
+            {
+                if (g.Zone >= 0) { g.Left[g.Zone] = now; g.Moves++; } g.Zone = to.Id; g.Why = "ordered"; g.ZoneSince = now; g.QuietSince = g.WaitSince = -1f; g.MusterX = g.MusterZ = 0f; g.Committed = g.Promised = false; g.Avoid.Remove(to.Id);
+                g.OrderAt = now; g.OrderFalls = g.FallBacks; g.OrderWaves = g.Launches; if (!job.Took) { job.Took = true; g.Taken++; }
+            }
+            else if (g.Zone < 0) g.Zone = Choose(g, es, zones, mates, sx, sz, sx, sz, now, out g.Why);
+            return o;
+        }
         var wave = units.Where(u => g.Wave.Contains(u.Id)).ToList(); g.WaveValue = wave.Sum(u => u.Value);
         var body = wave.Count > 0 ? wave : units; float w = Math.Max(1f, body.Sum(u => u.Value)); float cx = body.Sum(u => u.X * u.Value) / w, cz = body.Sum(u => u.Z * u.Value) / w; g.WaveX = cx; g.WaveZ = cz;
 
