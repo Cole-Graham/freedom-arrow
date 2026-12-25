@@ -26,9 +26,9 @@ internal static partial class Commander
     const float LeastDrop = 150f;   // points within one bombing run; a bomber is bought for 250 (AiBuy)
     sealed class Sortie { public int First = -1, Rounds; public float FiredAt = -1f, IdleSince = -1f, OrderedAt = -99f, Start = -1f; public float SeenAt, BackAt = -99f; public float WaitAt = -1f; public float OutAt = -1f; public float MetAt = -1f; public bool Fights, Left, Strike, Go, AtPost, Main; public Vector3 Aim; }
     static readonly Dictionary<int, Sortie> sorties = new(); static readonly Dictionary<int, (float at, int role, string by)> planeAimed = new(); static readonly Dictionary<string, Dictionary<long, Seen>> jets = new(); static int planeLogs;
-    // the opening: a fighter may go for helicopters too, with missiles only ("during the opener, it can hunt for helos because AA isn't really set up, although the priority is enemy planes first", Osama 23 Dec 2026)
-    // OFF in test builds since 25 Dec 2026 (BA Codex's count over 35 test matches with this rule, 105 opening fighters: of the 62 that were sent after a helicopter 26 died without a hit and 5 were shot down, of the 43 that were not sent
-    // one was lost; all 105 together hit helicopters 4 times. Virgil in the logs of g109 to g113: 8 sent, 5 dead within a minute without a hit; 6 not sent, none dead). The rule above is Osama's own: whether it stays off is his word
+    // The opening hunt: a fighter went for helicopters too in the first 150 s. OFF FOR GOOD since 25 Dec 2026, in every build: 9 opening fighters died without a hit in 14 matches (g98 to g114), 4 to 62 s after the order, and none of them
+    // had fired; g115 with it off lost none. Before that, 35 matches with the rule: of 62 fighters sent after a helicopter 26 died without a hit, of 43 not sent none. Osama had asked for it on 23 Dec ("during the opener, it can hunt for
+    // helos because AA isn't really set up"); he left it to Virgil on 25 Dec ("You decide"), and his other line of 23 Dec stands: "diving for helos using planes is never a good idea". The switch stays for a test, nothing turns it on
     internal static readonly bool HuntHelis = false;
     const float HeliHunt = 150f; internal static bool Opener => bots.Count > 0 && bots[0].BattleAt >= 0f && Time.unscaledTime - bots[0].BattleAt < HeliHunt;
     internal static bool PlusBot(int uid) => bots.Any(b => b.Uid == uid && b.Group.Plus);
