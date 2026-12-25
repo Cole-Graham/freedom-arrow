@@ -17,9 +17,9 @@ internal static class FreeSim
         internal float T; internal string Answer = "{}", State = ""; internal Func<string, string> Reply = null; internal readonly List<string> Log = new(), States = new(); internal readonly BotForces Army = new(); internal readonly AiGeneral Gen; internal readonly List<OpsEnemy> Es = new();
         internal readonly List<OpsZone> Zones = new() { new() { Id = 1, X = 900, Z = 0, Points = 2, Share = 0.2f }, new() { Id = 2, X = 2000, Z = -1500, Points = 4 }, new() { Id = 3, X = 2000, Z = 0, Points = 4 }, new() { Id = 4, X = 2000, Z = 1500, Points = 4 } };
         internal static readonly string[] Names = { "", "Hotel", "Bravo", "Charlie", "Delta" }; internal readonly List<(OpsUnit u, AiRole k)> Units = new(); internal BattleGroup A => Army.G[0]; internal BattleGroup B => Army.G[1]; internal readonly HashSet<int> Out = new();   // units the planner does not get: they hold a building, stand on watch or are in repair (CommanderGround.cs); they count in the group's points all the same
-        internal World(bool free, float t, float x, float z, int n = 5)
+        internal AiBuy Buy; internal World(bool free, float t, float x, float z, int n = 5, float value = 150f)
         {
-            T = t; Army.Init(8, true); AiRole[] kinds = { AiRole.Armor, AiRole.Inf, AiRole.Inf, AiRole.AT, AiRole.Ifv }; for (int i = 0; i < n; i++) Units.Add((new OpsUnit { Id = i + 1, X = x + i * 20, Z = z, Value = 150, Foot = i % 5 is 1 or 2 or 3 }, kinds[i % 5]));
+            T = t; Army.Init(8, true); AiRole[] kinds = { AiRole.Armor, AiRole.Inf, AiRole.Inf, AiRole.AT, AiRole.Ifv }; for (int i = 0; i < n; i++) Units.Add((new OpsUnit { Id = i + 1, X = x + i * 20, Z = z, Value = value, Foot = i % 5 is 1 or 2 or 3 }, kinds[i % 5]));
             Gen = new AiGeneral((_, s) => { State = s; States.Add(s); Heard.Add((T, s)); return Task.FromResult(Reply?.Invoke(s) ?? Answer); }, Log.Add, true) { Free = free, Spawn = (0, 0), EnemySpawn = (4000, 0) };
         }
         internal void Run(float seconds, string answer = null)
@@ -27,7 +27,7 @@ internal static class FreeSim
             if (answer != null) Answer = answer;
             for (float end = T + seconds; T < end; T++)
             {
-                Gen.Tick(T, new() { new GeneralBot { Bot = 8, Army = Army, Units = Units.Select(q => new GeneralUnit { Group = Army.Of(q.u.Id), Kind = q.k, X = q.u.X, Z = q.u.Z, Value = q.u.Value, Fights = true }).ToList() } }, Zones, i => Names[i], Es, clock: T);
+                Gen.Tick(T, new() { new GeneralBot { Bot = 8, Army = Army, Buy = Buy, Units = Units.Select(q => new GeneralUnit { Group = Army.Of(q.u.Id), Kind = q.k, X = q.u.X, Z = q.u.Z, Value = q.u.Value, Fights = true }).ToList() } }, Zones, i => Names[i], Es, clock: T);
                 if ((int)T % 6 == 0) foreach (var g in Army.Groups().ToList()) AiOps.Plan(g, Units.Where(q => Army.Of(q.u.Id) == g.Part && !Out.Contains(q.u.Id)).Select(q => q.u).ToList(), Es, Zones, Army.Groups().Where(m => m != g).ToList(), 0, 0, T, T, (x, z) => (x, z));
             }
         }
@@ -62,7 +62,7 @@ internal static class FreeSim
     // 8A with 11 units behind Charlie, 8B with three at Bravo
     static World Uneven(bool free)
     {
-        var w = new World(free, 310, 2000, 0, 14); foreach (var (u, _) in w.Units.Take(3)) { u.X = 2000; u.Z = -1500; w.Army.Set(u.Id, 1); } foreach (var (u, _) in w.Units.Skip(3)) { u.X = 700; u.Z = 0; } w.Zones[3].Owner = 1; w.A.Zone = 3; w.B.Zone = 2; return w;
+        var w = new World(free, 310, 2000, 0, 14); foreach (var (u, _) in w.Units.Take(3)) { u.X = 2000; u.Z = -1500; w.Army.Set(u.Id, 1); } foreach (var (u, _) in w.Units.Skip(3)) { u.X = 700; u.Z = 0; } w.Zones[3].Owner = 1; w.A.Zone = 3; w.B.Zone = 2; if (free) w.Army.Want[1] = new() { [AiRole.Armor] = 1, [AiRole.Inf] = 2 }; return w;
     }
 
     // Jobs (Virgil, 25 Dec 2026; "ai-sim TABLES SPAAG jobs-test"). Match g112: group 3A had two squads, both in buildings as a garrison, so the planner got no unit of it. It answered "no units" before it read the job: ordered to India it
@@ -86,7 +86,10 @@ internal static class FreeSim
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
-    static World With(string zone, float x, float z, float t = 60f, int n = 5) { var w = new World(true, t, x, z, n); w.Run(4, Job("8A", zone, "take")); w.Answer = Nothing; w.Run(16); return w; }
+    static World With(string zone, float x, float z, float t = 60f, int n = 5, float value = 150f) { var w = new World(true, t, x, z, n, value); w.Run(4, Job("8A", zone, "take")); w.Answer = Nothing; w.Run(16); return w; }
+    // 8A with n units, some of which can move nothing, has something to decide; Split: the answer that makes 8B of these units for Charlie
+    static World Rich(int n, float value, int stuck) { var w = With("Bravo", 800, -600, 60f, n, value); foreach (var (u, _) in w.Units.Take(stuck)) w.Out.Add(u.Id); w.Run(7); w.A.FallBacks++; w.Run(1); return w; }
+    static string Split(string units) => Two(One("8A", "Bravo", "take"), One("8B", "Charlie", "take", units));
     static bool Only(List<(float t, string what)> l, string word) => l.Count > 0 && l.All(q => q.what.Contains(word));
     static string Say(List<(float t, string what)> l) => l.Count == 0 ? "not asked" : $"asked {l.Count} times, first at {l[0].t:0}: {l[0].what}";
     static void Points()
@@ -127,17 +130,40 @@ internal static class FreeSim
         }
         {   // R1: an empty zone at home in the opening: one no with the reason, the same again is carried out
             var w = new World(true, -20, 100, 0); w.Run(3, Job("8A", "Hotel", "take")); Check("R1 refused once", w.A.Command == null && w.A.Refused?.Contains("one vehicle") == true && w.A.Refusals == 1, $"refused with the reason ({w.A.Refused})"); w.Run(40); Check("R1 refused once", Only(w.Asked("8A").Skip(1).ToList(), "refused, give another job or the same again") && w.A.Command?.Zone == 1 && w.A.Insisted == 1, $"the same again is carried out (order {World.Names[w.A.Command?.Zone ?? 0]}, insisted {w.A.Insisted})");
-            w = new World(true, -20, 100, 0); w.Run(40, Two(One("8A", "Bravo", "take"), One("8B", "Hotel", "take", Three))); Check("R1 new group", w.Event("refused: 8B to Hotel") && w.Army.Want.ContainsKey(1) && w.B.Insisted == 1 && w.B.Command?.Zone == 1, $"8B without units yet reads it as an event, and goes when he insists (insisted {w.B.Insisted}, order {World.Names[w.B.Command?.Zone ?? 0]})");
             w = new World(true, 310, 100, 0); w.Run(5, Job("8A", "Hotel", "take")); Check("R1 refused once", w.A.Command?.Zone == 1 && w.A.Refusals == 0, "after the opening it is taken at once"); w = new World(true, -20, 100, 0); w.Es.Add(new OpsEnemy { X = 900, Z = 0, Value = 200 }); w.Run(3, Job("8A", "Hotel", "take")); Check("R1 refused once", w.A.Command?.Zone == 1, "and in the opening with an enemy there");
             var g = new BattleGroup { Free = true }; g.Refuse(4, "x", 10f); bool blind = g.Insists(4, "take"); g.RefusedSeen = true; bool read = g.Insists(4, "hold"), other = g.Insists(3, "take"); g.Refuse(3, "y", 12f); Check("R1 read first", !blind && read && !other && !g.Insists(3, "take"), $"unread {blind}, read {read}, another zone {other}, a new refusal {g.Insists(3, "take")}");
         }
         {   // B1: a new group only for a bot at a decision point, with three units or more; join
-            var w = With("Bravo", 800, -600, 60f, 10); w.Run(20, "{\"plan\":\"test\",\"jobs\":[" + One("8B", "Charlie", "take", Three) + "]}"); Check("B1 new group", !w.Army.Want.ContainsKey(1) && w.B.Command == null, "not while the bot has nothing to decide"); w.Answer = Nothing; w.A.FallBacks++; w.Run(1); w.Run(4, Two(One("8A", "Bravo", "take"), One("8B", "Charlie", "take", ",\"units\":{\"Inf\":2}"))); Check("B1 new group", !w.Army.Want.ContainsKey(1), "two units are no group");
+            var w = With("Bravo", 800, -600, 60f, 10, 200f); w.Run(20, "{\"plan\":\"test\",\"jobs\":[" + One("8B", "Charlie", "take", Three) + "]}"); Check("B1 new group", !w.Army.Want.ContainsKey(1) && w.B.Command == null, "not while the bot has nothing to decide"); w.Answer = Nothing; w.A.FallBacks++; w.Run(1); w.Run(4, Two(One("8A", "Bravo", "take"), One("8B", "Charlie", "take", ",\"units\":{\"Inf\":2}"))); Check("B1 new group", !w.Army.Want.ContainsKey(1), "two units are no group");
             w.A.FallBacks++; w.Run(4, Two(One("8A", "Bravo", "take"), One("8B", "Charlie", "take", Three))); w.Answer = Nothing; Check("B1 new group", w.Army.Want.ContainsKey(1) && w.B.Command?.Zone == 3, $"then it is made (order {World.Names[w.B.Command?.Zone ?? 0]})");
             w.Assign(); Check("B1 new group", w.Units.Count(q => w.Army.Of(q.u.Id) == 1) == 3, $"and gets its three units ({w.Units.Count(q => w.Army.Of(q.u.Id) == 1)})"); w.Run(12); w.B.FallBacks++; w.Run(16, "{\"plan\":\"test\",\"jobs\":[{\"group\":\"8B\",\"task\":\"join\"}]}"); w.Answer = Nothing; w.Assign(); float t = w.T; w.Run(20); Check("B2 join", !w.Army.Want.ContainsKey(1) && w.B.Command == null && w.Units.All(q => w.Army.Of(q.u.Id) == 0) && w.Asked("8B", t).Count == 0, $"8B joins A: its units are in A, nobody is asked about it ({Say(w.Asked("8B", t))})");
         }
         {   // B3: a group whose last unit is gone is not made again by itself
-            var w = With("Bravo", 800, -600, 60f, 10); w.A.FallBacks++; w.Run(4, Two(One("8A", "Bravo", "take"), One("8B", "Charlie", "take", Three))); w.Answer = Nothing; foreach (var (u, _) in w.Units.Take(3)) w.Army.Set(u.Id, 1); w.Run(8); var gone = w.Units.Where(q => w.Army.Of(q.u.Id) == 1).ToList(); foreach (var q in gone) { w.Units.Remove(q); w.Army.Set(q.u.Id, 0); } w.Run(20); Check("B3 group gone", gone.Count == 3 && !w.Army.Want.ContainsKey(1) && w.Event("group 8B is gone"), $"{gone.Count} units lost, wanted again {w.Army.Want.ContainsKey(1)}");
+            var w = With("Bravo", 800, -600, 60f, 10, 200f); w.A.FallBacks++; w.Run(4, Two(One("8A", "Bravo", "take"), One("8B", "Charlie", "take", Three))); w.Answer = Nothing; foreach (var (u, _) in w.Units.Take(3)) w.Army.Set(u.Id, 1); w.Run(8); var gone = w.Units.Where(q => w.Army.Of(q.u.Id) == 1).ToList(); foreach (var q in gone) { w.Units.Remove(q); w.Army.Set(q.u.Id, 0); } w.Run(20); Check("B3 group gone", gone.Count == 3 && !w.Army.Want.ContainsKey(1) && w.Event("group 8B is gone"), $"{gone.Count} units lost, wanted again {w.Army.Want.ContainsKey(1)}");
+        }
+        {   // S1: one group a bot before the battle, whatever he asks; A keeps its job, he reads why, and the same again is no insisting
+            var w = new World(true, -20, 100, 0, 10, 200f); w.A.Value = 2000f; w.Run(5, Two(One("8A", "Bravo", "take"), One("8B", "Charlie", "take", Three))); Check("S1 deployment", !w.Army.Want.ContainsKey(1) && w.B.Command == null && w.A.Command?.Zone == 2 && w.Log.Any(l => l.Contains("not taken: 8B take Charlie: no second group")), $"no 8B, 8A goes for {World.Names[w.A.Command?.Zone ?? 0]}"); w.Run(12); Check("S1 deployment", w.T < 0f && !w.Army.Want.ContainsKey(1), "still none before the battle");
+        }
+        {   // S2: what can move counts, not the points
+            var w = Rich(10, 200f, 6); w.Run(6, Split(Three)); Check("S2 can move", !w.Army.Want.ContainsKey(1), $"2,000 points, {w.A.Value:0} can move: no 8B"); w.Answer = Nothing; w.Run(16); Check("S2 can move", w.Event("no second group: 8A can move 800 points, a group needs 500 (these units are 600) and 8A must keep 500"), "he is told as an event"); Check("S2 can move", w.States.Any(x => x.Contains("\"refused\":\"Charlie: no second group")), "and in the state of 8A");
+            int Told() => w.Heard.Count(h => h.state.Contains("refused: no second group")); for (int i = 0; i < 2; i++) { w.A.FallBacks++; w.Run(8, Split(Three)); } int soon = Told(); for (int i = 0; i < 4; i++) { w.A.FallBacks++; w.Run(16, Split(Three)); } Check("S2 told once", soon == 1 && Told() == 2 && !w.Army.Want.ContainsKey(1) && w.A.Insisted == 0, $"asked again and again: refused each time, an event once in 45 s ({soon}, then {Told()})");
+            w = Rich(10, 200f, 6); w.Run(6, Split(Three)); w.Run(20, Job("8A", "Charlie", "take")); Check("S2 no insisting", w.A.Command?.Zone == 2 && w.A.Insisted == 0, $"an order for 8A to the refused zone is not taken for insisting ({World.Names[w.A.Command?.Zone ?? 0]})");
+        }
+        {   // S3: the units he names are worth 500, at A's price and as far as A has them, and A keeps 500
+            bool Made(int n, float value, string units) { var w = Rich(n, value, 0); w.Run(6, Split($",\"units\":{{{units}}}")); return w.Army.Want.ContainsKey(1) && w.B.Command?.Zone == 3; }
+            Check("S3 worth", !Made(10, 160f, "\"Armor\":1,\"Inf\":2") && Made(10, 170f, "\"Armor\":1,\"Inf\":2"), "three units of 160 are too few, of 170 enough"); Check("S3 worth", !Made(10, 200f, "\"Armor\":4") && Made(15, 200f, "\"Armor\":4"), "four tanks count as the two A has: no; with three tanks in A: yes"); Check("S3 A keeps", Made(10, 110f, "\"Inf\":4,\"AT\":1") && !Made(10, 110f, "\"Inf\":4,\"AT\":2"), "of 1,100 A may give 550, not 660"); Check("S3 worth", !Made(10, 200f, "\"Recon\":5"), "units A does not have are worth nothing");
+        }
+        {   // S4: back to A after a minute under 300
+            World Two4() { var w = Rich(10, 200f, 0); w.Run(6, Split(Three)); w.Answer = Nothing; w.Assign(); w.Run(12); return w; } void Set(World w, int part, float value) { foreach (var (u, _) in w.Units) if (w.Army.Of(u.Id) == part) u.Value = value; } bool Has(World w) => w.Army.Want.ContainsKey(1);
+            { var w = Two4(); Check("S4 stays", Has(w) && w.B.Value == 600f && w.A.Value == 1400f, $"8B {w.B.Value:0}, 8A {w.A.Value:0}"); w.Run(150); Check("S4 stays", Has(w), "both strong: it stays"); }
+            { var w = Two4(); Set(w, 1, 90f); w.Run(50); Check("S4 8B weak", Has(w), "270 points for 50 s: it stays"); w.Run(24); Check("S4 8B weak", !Has(w) && w.B.Command != null, "after a minute it goes back, and keeps its job until its units go"); float t = w.T; w.B.FallBacks++; w.Run(20); Check("S4 8B weak", w.Event("8B joined 8A: under 300 points that can move") && w.Asked("8B", t).Count == 0, $"he is told, and not asked about it, beaten or not ({Say(w.Asked("8B", t))})"); w.Assign(); w.Run(20); Check("S4 8B weak", w.Units.All(q => w.Army.Of(q.u.Id) == 0) && !w.Event("8B is gone"), "its units are in 8A, and it is not reported lost"); }
+            { var w = Two4(); Set(w, 0, 40f); w.Run(74); Check("S4 8A weak", !Has(w), "8A with 280 takes the strong 8B back"); }
+            { var w = Two4(); Set(w, 1, 90f); w.Run(45); Set(w, 1, 200f); w.Run(12); Set(w, 1, 90f); w.Run(45); Check("S4 a minute on end", Has(w), "45 s, strong again, 45 s: it stays"); }
+            { var w = Rich(10, 200f, 0); w.Run(6, Split(Three)); w.Answer = Nothing; w.Run(40); Check("S4 no units", Has(w), "allowed, no unit free yet: it waits"); w.Run(40); Check("S4 no units", !Has(w), "after a minute without units it is given up"); }
+        }
+        {   // S5: what he buys for a group that was refused is A's
+            var w = Rich(10, 200f, 6); w.Buy = new AiBuy(new List<AiCard>(), new System.Random(1)) { Plus = true, Free = true }; string buy(string g) => $",\"buy\":[{{\"bot\":8,\"unit\":\"M1A2 Abrams\",\"count\":1,\"group\":\"{g}\"}}]}}"; w.Run(4, Split(Three)[..^1] + buy("B")); Check("S5 buys", w.Buy.Requests.Count == 1 && w.Buy.Requests[0].For == 0, $"the line for B is for A ({string.Join(", ", w.Buy.Requests.Select(q => q.Text))})"); w.Units.Add((new OpsUnit { Id = 77, Value = 190 }, AiRole.Armor)); w.Army.Join(77, 1); Check("S5 buys", w.Army.Of(77) == 0, "and a unit bought for B joins A");
+            w = Rich(10, 200f, 0); w.Buy = new AiBuy(new List<AiCard>(), new System.Random(1)) { Plus = true, Free = true }; w.Run(4, Split(Three)[..^1] + buy("B")); Check("S5 buys", w.Buy.Requests.Count == 1 && w.Buy.Requests[0].For == 1, "for a group that was made it stays B's");
         }
         {   // E1: uneven points are told, the staff sends nobody
             var w = Uneven(true); w.Run(5, Two(One("8A", "Charlie", "take"), One("8B", "Bravo", "take", Three))); w.Answer = Nothing; w.Run(85); Check("E1 uneven", w.Event("uneven:") && !w.Log.Any(l => l.Contains("EVENED OUT")), $"told {w.Event("uneven:")}, an order from the staff {w.Log.Any(l => l.Contains("EVENED OUT"))}");
