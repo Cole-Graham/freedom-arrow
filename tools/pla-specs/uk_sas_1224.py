@@ -11,6 +11,7 @@ American ones: the weapon, its round and the pylon are copied, renamed and retun
   applies), Wolfram (Brimstone 3 on a 6x6, fire and forget), M270B1. Not made yet: Boxer RCH 155 (the Stryker SPH
   has a 105 mm gun; it needs a 155 mm gun row of its own first).
 - Helicopters go to this spec (Osama 19:4x "Helos go to SAS spec"): the Lynx AH and Scout AH.1 cards move here from the Iron Division.
+- Stormer HVM (both specs, the unit is one): its Stingers become the Starstreak / Martlet launcher of the squads, the Hellfire package is removed.
 - Cards for units already in the Iron Division: Jackal 2, LSV, Challenger 3, Ajax, Boxer MIV, Stormer HVM, Sky Sabre, Archer, MAN SV.
 No drones. Dev builds only: every new unit is in dev-only-units.json. Rows from the 'uk' reserved block."""
 SPEC, EURO = 91, 5
@@ -24,7 +25,9 @@ NEW = {
     'BRIM': ('Brimstone 3', 936, BRIM),
     'STORM': ('Storm Shadow', None, {'HUDName': 'Storm Shadow', 'Damage': 70.0, 'PenetrationAtMinRange': 250.0, 'PenetrationAtGroundRange': 250.0, 'SupplyCost': 1500.0}),
     'FCASW': ('FC/ASW', None, {'HUDName': 'FC/ASW', 'Damage': 70.0, 'PenetrationAtMinRange': 250.0, 'PenetrationAtGroundRange': 250.0, 'MaxSpeed': 600.0, 'SupplyCost': 2500.0}),
-    'MARTLET': ('Martlet', None, {'HUDName': 'Martlet', 'Damage': 6.0, 'PenetrationAtMinRange': 80.0, 'PenetrationAtGroundRange': 80.0, 'HealthAOERadius': 5.0, 'GroundRange': 900.0, 'SupplyCost': 60.0}),
+    # from the Wildcat: also against helicopters (TargetType + 8, as the laser round has it)
+    'MARTLET': ('Martlet', None, {'HUDName': 'Martlet', 'Damage': 6.0, 'PenetrationAtMinRange': 80.0, 'PenetrationAtGroundRange': 80.0, 'HealthAOERadius': 5.0, 'GroundRange': 900.0, 'LowAltRange': 900.0,
+                                  'TargetType': 47, 'SupplyCost': 60.0}),
     'BRIMG': ('Brimstone 3', 936, {**BRIM, 'GroundRange': 1000.0}),   # from the ground: the same missile, less range
 }
 AAM = {118: 'METEOR', 231: 'METEOR', 113: 'ASRAAM'}
@@ -50,6 +53,9 @@ SHARED = {'TEST UK Jackal 2 MWMIK': 4, 'TEST UK LSV': 4, 'TEST UK Challenger 3':
           'TEST UK MAN SV': 6}
 # Osama 24 Dec 19:4x: "Helos go to SAS spec": the Iron Division's helicopter cards move to this spec.
 MOVED = ('TEST UK Lynx AH', 'TEST UK Scout AH.1')
+# Osama 20:02 "Do they have starstreak and marlets? They're unique weapons": the Stormer HVM was a Linebacker copy that fired Stingers. Its missile launchers become the
+# squads' Starstreak / Martlet launcher (same two rounds, one home for the numbers); the Hellfire package goes. unit: (weapons to turn, weapons dropped, Starstreak, Martlet)
+STORMER = ('TEST UK Stormer HVM', (26, 953), (616,), 12, 8)
 SLOTS = [f'Turret{i}Id' for i in range(12)]
 
 
@@ -148,6 +154,33 @@ def apply(t, g, ok, rec):
     for name, n in SHARED.items():
         ok(name in byname and rows('SpecializationAvailabilitiesJson', UnitId=byname[name], SpecializationId=80), (name, 'has an Iron Division card'))
         g.add('SpecializationAvailabilitiesJson', rows('SpecializationAvailabilitiesJson', UnitId=byname[name], SpecializationId=80)[0], {'SpecializationId': SPEC, 'MaxAvailabilityXp0': n})
+    name, turn, drop, n_hvm, n_lmm = STORMER
+    sid = byname[name]; hvm, lmm = rec['eurocorp_infantry']['rounds']['HVM']
+    ok(A[hvm]['HUDName'] == 'Starstreak HVM' and A[lmm]['HUDName'] == 'Martlet', 'the squads\' Starstreak and Martlet rounds')
+    new_w = {w: g.add('WeaponsJson', W[w], {'Name': f"UK Starstreak / Martlet ({W[w]['Name'].strip()})", 'HUDName': 'Starstreak / Martlet'}) for w in turn}
+    tmap = {}
+    for r in rows('TurretUnitsJson', UnitId=sid):
+        tid = r['TurretId']
+        if on.get(tid) and on[tid] & set(drop): g.remove('TurretUnitsJson', r['Id']); tmap[tid] = None; continue
+        if on.get(tid, set()) & set(turn):
+            nt = g.add('TurretsJson', T[tid], {'Name': f"UK {T[tid]['Name'].strip()} Starstreak"})
+            for x in rows('TurretWeaponsJson', TurretId=tid): g.add('TurretWeaponsJson', x, {'TurretId': nt, 'WeaponId': new_w.get(x['WeaponId'], x['WeaponId'])})
+            g.put('TurretUnitsJson', r['Id'], {'TurretId': nt}); tmap[tid] = nt
+    for r in rows('WeaponAmmunitionsJson', UnitId=sid):
+        if r['WeaponId'] in drop: g.remove('WeaponAmmunitionsJson', r['Id'])
+        elif r['WeaponId'] in turn:
+            nw = new_w[r['WeaponId']]
+            g.put('WeaponAmmunitionsJson', r['Id'], {'WeaponId': nw, 'AmmunitionId': hvm, 'Quantity': n_hvm, 'Order': 0})
+            g.add('WeaponAmmunitionsJson', t['WeaponAmmunitionsJson'][r['Id']], {'WeaponId': nw, 'AmmunitionId': lmm, 'Quantity': n_lmm, 'Order': 1})
+    left = 0
+    for mm in rows('ModificationsJson', UnitId=sid):
+        for o in rows('OptionsJson', ModificationId=mm['Id']):
+            ts = [o[k] for k in SLOTS if o.get(k)]
+            if any(tmap.get(x, x) is None for x in ts): g.remove('OptionsJson', o['Id']); continue
+            if any(x in tmap for x in ts):
+                gun = 'the 30 mm gun' if 'M-SHORAD' in (o.get('UIName') or '') else 'the 25 mm gun'
+                g.put('OptionsJson', o['Id'], {**{k: tmap.get(o[k], o[k]) for k in SLOTS if o.get(k)}, 'UIName': f'Starstreak and Martlet, {gun}', 'ConcatenateWithUnitName': None}); left += 1
+    ok(left == 2 and not any(W[r['WeaponId']]['HUDName'] in ('FIM-92 Stinger', 'Hellfire') for r in rows('WeaponAmmunitionsJson', UnitId=sid)), ('Stormer HVM fires Starstreak and Martlet only', left))
     for name in MOVED:
         c = rows('SpecializationAvailabilitiesJson', UnitId=byname[name], SpecializationId=80)
         ok(len(c) == 1, (name, 'one Iron Division card to move'))

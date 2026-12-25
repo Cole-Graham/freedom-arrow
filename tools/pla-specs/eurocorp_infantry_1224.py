@@ -27,7 +27,7 @@ United Kingdom: Special Air Service (Osama 24 Dec 19:27 "I want one uk spec to b
 focuses on all the high tech of UK? And elite infantry. OP infantry", "Again we want to have novel and interesting maybe even hypothetical weapons", "Drones aren't
 interesting"): spec 91 with eight new squads from the real units (22 SAS, SBS, Special Reconnaissance Regiment, Special Forces Support Group, Pathfinders, Parachute
 Regiment); the Rangers, Gurkhas, Javelin, Starstreak and fire support squads also get a card there. Elite squads fire the T3 rounds: L119A2 carbine (the special
-forces' rifle), L7A2, Minimi Para; new weapons Martlet (a fast light missile, 900 range, for light armour), Carl Gustaf M4, L121A1 (AW50). Vehicles, helicopters and
+forces' rifle), L7A2, Minimi Para; new weapons Carl Gustaf M4, L121A1 (AW50), and the Starstreak / Martlet launcher (two missiles, see HVM). Vehicles, helicopters and
 planes of the spec: uk_sas_1224.py.
 MG3 KWS (Osama 24 Dec 19:0x: "Can we make the Mg3 do normal dps but extremely high rate of fire?"): bursts of 5 to 7 shots 0.1 s apart, each shot 0.3 damage, so the
 damage per minute is the base game's MG3 (52) from six times as many shots; suppression per minute stays 39 % above the other machine guns."""
@@ -95,12 +95,14 @@ WEAPONS = {
     # Special forces carbine (Colt Canada C8), suppressed: the Mk18 row with the T3 close-quarter round.
     'L119': (67, 'L119A2', {}, [(469, None)]),
     'AW50': (56, 'L121A1', {}, [(275, None)]),   # Accuracy International AW50F, .50
-    # Lightweight Multirole Missile from the shoulder launcher: laser beam rider, Mach 1.5, a 3 kg warhead. Fast and far, for light armour and not for tanks.
-    'MARTLET': (62, 'Martlet LMM', {'MagazineReloadTimeMin': 6.0, 'MagazineReloadTimeMax': 6.0, 'AimTimeMin': 2.0, 'AimTimeMax': 2.0}, [
+    'ASM': (200, 'L2A1 ASM', {}, [(128, {'HUDName': '90mm ASM', 'PenetrationAtMinRange': 60.0, 'PenetrationAtGroundRange': 60.0, 'Damage': 9.5, 'HealthAOERadius': 10.0})]),
+    # One launcher, two missiles, as in service (Osama 24 Dec 20:02: "Do they have starstreak and marlets? They're unique weapons"). Starstreak: three darts at Mach 3.5 on a
+    # laser beam, the fastest missile in the game (AMRAAM 1150), more damage and penetration than a Stinger, against aircraft. Martlet: the Lightweight Multirole
+    # Missile on the same beam, Mach 1.5, a 3 kg warhead: fast and far against light armour, not against tanks. The game picks the round by the target.
+    'HVM': (630, 'Starstreak / Martlet', {}, [
+        (599, {'HUDName': 'Starstreak HVM', 'Damage': 9.0, 'MaxSpeed': 1200.0, 'Acceleration': 900.0, 'PenetrationAtMinRange': 120.0, 'PenetrationAtGroundRange': 120.0}),
         (2000181, {'HUDName': 'Martlet', 'Damage': 6.0, 'StressDamage': 180.0, 'PenetrationAtMinRange': 80.0, 'PenetrationAtGroundRange': 80.0, 'HealthAOERadius': 5.0, 'GroundRange': 900.0,
                    'MaxSeekerDistance': 900.0, 'MaxSpeed': 500.0, 'Acceleration': 250.0, 'RotationSpeed': 90.0, 'SupplyCost': 60.0, 'ModelFileName': 'Ammo\\Missle_FIM-92_LOD'})]),
-    'ASM': (200, 'L2A1 ASM', {}, [(128, {'HUDName': '90mm ASM', 'PenetrationAtMinRange': 60.0, 'PenetrationAtGroundRange': 60.0, 'Damage': 9.5, 'HealthAOERadius': 10.0})]),
-    'HVM': (630, 'Starstreak', {}, [(599, {'HUDName': 'Starstreak HVM', 'MaxSpeed': 900.0, 'Acceleration': 600.0})]),
     # Italy
     'FOLGORE': (202, 'Folgore', {'CanShootOnTheMove': False, 'AimTimeMin': 2.0, 'AimTimeMax': 3.0}, [
         (2000453, {'HUDName': '80mm HEAT', 'PenetrationAtMinRange': 450.0, 'PenetrationAtGroundRange': 450.0, 'GroundRange': 450.0, 'MuzzleVelocity': 450.0})]),
@@ -123,11 +125,11 @@ REUSE = {'AG36': (639, 'AG36', 29), 'MG3': (642, 'MG3', 153), 'MINIPARA': (755, 
 # Rounds per carrier.
 QTY = {'G36': 160, 'G95': 160, 'G95K': 160, 'HK416F': 160, 'HK416FC': 160, 'MINIPARA': 400, 'L85': 160, 'ARX': 160, 'KS1': 240, 'AG36': 48, 'HK269F': 48, 'L123': 48, 'GLX': 48, 'MG3KWS': 2400, 'MG3': 400, 'MG4259': 400, 'MAG58': 400, 'L7': 400,
        'MINIMI': 400, 'PZF3': 4, 'RGW90': 1, 'ASM': 1, 'NLAW': 1, 'AT4': 1, 'AT4HP': 1, 'M590': 96, 'BENELLI': 96, 'L128': 96, 'GMW': 192, 'G22': 40, 'L115': 40, 'TRG42': 40, 'G82': 30, 'HECATE': 30,
-       'M107': 30, 'SCARPR': 100, 'L129': 100, 'SPIKE': 4, 'AKERON': 4, 'JAVELIN': 4, 'STINGER': 4, 'MISTRAL': 4, 'HVM': 4, 'LGI': (10, 3), 'MG3L': 600, 'APAV40': 6, 'M3T': 96, 'FOLGORE': 6, 'T148': 16, 'HERO30': 6, 'L119': 240, 'AW50': 30, 'MARTLET': 6, 'CG4': 6}
+       'M107': 30, 'SCARPR': 100, 'L129': 100, 'SPIKE': 4, 'AKERON': 4, 'JAVELIN': 4, 'STINGER': 4, 'MISTRAL': 4, 'HVM': (4, 4), 'LGI': (10, 3), 'MG3L': 600, 'APAV40': 6, 'M3T': 96, 'FOLGORE': 6, 'T148': 16, 'HERO30': 6, 'L119': 240, 'AW50': 30, 'CG4': 6}
 # Casualty order: highest dies first (infantry_order_1122).
 FIRST, LATE, LAST = 4, 2, 1
 KEY = {'MG3KWS': LATE, 'MG3': LATE, 'MG4259': LATE, 'MAG58': LATE, 'L7': LATE, 'SCARPR': LATE, 'L129': LATE, 'LGI': LAST, 'SPIKE': LAST, 'AKERON': LAST, 'JAVELIN': LAST, 'STINGER': LAST,
-       'MISTRAL': LAST, 'HVM': LAST, 'GMW': LAST, 'G22': LAST, 'G82': LAST, 'HECATE': LAST, 'L115': LAST, 'TRG42': LAST, 'M107': LAST, 'NLAW': 3, 'PZF3': LAST, 'AT4': 3, 'AT4HP': 3, 'RGW90': 3, 'ASM': 3, 'MG3L': LAST, 'FOLGORE': LAST, 'HERO30': LAST, 'T148': LATE, 'AW50': LAST, 'MARTLET': LAST, 'CG4': LAST, 'MINIPARA': LATE}
+       'MISTRAL': LAST, 'HVM': LAST, 'GMW': LAST, 'G22': LAST, 'G82': LAST, 'HECATE': LAST, 'L115': LAST, 'TRG42': LAST, 'M107': LAST, 'NLAW': 3, 'PZF3': LAST, 'AT4': 3, 'AT4HP': 3, 'RGW90': 3, 'ASM': 3, 'MG3L': LAST, 'FOLGORE': LAST, 'HERO30': LAST, 'T148': LATE, 'AW50': LAST, 'CG4': LAST, 'MINIPARA': LATE}
 VILKAS, LATVIA, RESERVE, ESTONIA, BSNIPER = 'BALT_GelezinisVilkas', 'BALT_MehanizetieKajinieki', 'BALT_LithuanianReserve', 'BALT_EestiScouts', 'BALT_Sniper'
 ARMY, RANGER, SNIPER, ENGINEER, CREW = 'US_Army_rifle', 'US_Ranger_Rifle1', 'US_ArmySniper_Rifle1', 'US_Army_Engineer_rifle2', 'US_Army_M2'
 LAUNCH = 'US_Army_Weapon'
@@ -176,7 +178,7 @@ CARDS = {
     'EU UK Sniper Pair': (S80, 'Sniper Pair L115A3', 68, 60, 4, LINE, None, SNIPER, [(1, 'L129', None), (1, 'L115', None)]),
     # ---- United Kingdom: Special Air Service (spec 91). Elite squads on the T3 rounds; the Paras are the shock squad with the L85A3.
     'EU UK SAS Sabre': (S91, 'SAS Sabre Troop', 150, 120, 2, ELITE, 'smoke4', DELTA, [(2, 'L119', 'NLAW'), (4, 'L119', None), (1, 'L7', None), (1, 'L129', None)]),
-    'EU UK SAS Fire Team': (S91, 'SAS Martlet Team', 416, 110, 2, ELITE, None, DELTA, [(2, 'L119', 'MARTLET'), (1, 'L119', 'JAVELIN'), (1, 'L129', None)]),
+    'EU UK SAS Fire Team': (S91, 'SAS Starstreak Team', 416, 110, 2, ELITE, None, DELTA, [(2, 'L119', 'HVM'), (1, 'L119', 'JAVELIN'), (1, 'L129', None)]),
     'EU UK SAS Snipers': (S91, 'SAS Sniper Team', 76, 90, 2, ELITE, None, RSNIPER, [(1, 'L119', None), (1, 'L115', None), (1, 'AW50', None)]),
     'EU UK SBS': (S91, 'Special Boat Service', 336, 95, 2, ELITE, None, FRECON, [(2, 'L119', 'NLAW'), (3, 'L119', None), (1, 'MINIPARA', None)]),
     'EU UK SRR': (S91, 'Special Reconnaissance Regiment', 177, 75, 3, ELITE, None, GBERET, [(3, 'L119', None), (1, 'L129', None)]),
@@ -298,7 +300,7 @@ def apply(t, g, ok, rec, dev):
             for _ in range(n):
                 carried[prim] += 1
                 if spec_w: carried[spec_w] += 1
-                model = CREW if tripod else LAUNCH if spec_w in ('JAVELIN', 'HERO30', 'MARTLET') else body
+                model = CREW if tripod else LAUNCH if spec_w in ('JAVELIN', 'HERO30') else body
                 g.add('SquadMembersJson', member, {'UnitId': uid, 'ModelFileName': model, 'PrimaryWeaponId': wid[prim], 'SpecialWeaponId': wid[spec_w] if spec_w else 0,
                       'DeathPriority': min(KEY.get(prim, FIRST), KEY.get(spec_w, FIRST))})
         sw, wa = rows('SquadWeaponsJson', UnitId=57)[0], rows('WeaponAmmunitionsJson', UnitId=57)[0]
@@ -347,5 +349,5 @@ def apply(t, g, ok, rec, dev):
     if n['laser_hold'] != want:
         n['laser_hold'] = want
         nlos_cruise_1124.NLOS.write_text(json.dumps(n, indent=2, ensure_ascii=False) + '\n')
-    rec['eurocorp_infantry'] = {'weapons': {k: wid[k] for k in WEAPONS}, 'cards': out, 'tier_open': OPEN}
+    rec['eurocorp_infantry'] = {'weapons': {k: wid[k] for k in WEAPONS}, 'rounds': {k: rounds[k] for k in WEAPONS}, 'cards': out, 'tier_open': OPEN}
     return {'cards': len(out), 'weapons': len(WEAPONS), 'per_spec': dict(collections.Counter(v['spec'] for v in out.values()))}
