@@ -2,6 +2,7 @@
 import os,numpy as np
 from PIL import Image,ImageDraw
 from scipy import ndimage as nd
+from emb_hi import hi,HI
 RAW=os.environ.get('RAW','raw')
 def load(k,crop=None,h=420):
     f=next(f'{RAW}/{k}.{e}' for e in('png','jpg') if os.path.exists(f'{RAW}/{k}.{e}')); im=Image.open(f).convert('RGBA')
@@ -22,7 +23,7 @@ def bold(m,hole=260,speck=120,grow=1,soft=1.6):
     if grow: m=nd.binary_dilation(m,iterations=grow)
     return (nd.gaussian_filter(m.astype(float),soft)>.5)[8:-8,8:-8]
 def emblem(k):
-    m=_emblem(k); return nd.gaussian_filter(np.pad(m,4).astype(float),1.3)>.5
+    m=_emblem(k); return np.pad(m,6) if k in HI else nd.gaussian_filter(np.pad(m,4).astype(float),1.3)>.5
 def _emblem(k):
     if k=='de_bw': r,g,b,a=load(k,(235,0,730,490)); return a>127
     if k=='uk_3div':
@@ -30,15 +31,7 @@ def _emblem(k):
     if k=='uk_gurkha': r,g,b,a=load(k,(100,90,860,640)); return (g<45)
     if k=='uk_ranger':
         r,g,b,a=load(k,h=420); L=(r+g+b)/3.; s=nd.binary_closing(sil(a,(r,g,b),True),iterations=2); loc=nd.gaussian_filter(np.where(s,L,L[s].mean()),16); return clean(s&(nd.gaussian_filter(L,1.2)>loc-13),60)
-    if k=='uk_sas': r,g,b,a=load(k); L=(r+g+b)/3.; return bold(clean((L>95)&(a>127),40),hole=420)                      # wings, dagger and a plain scroll, without the black shield
-    if k=='uk_sbs':   # the dagger over the two waves; the scroll and the banner are left out (they read as an anchor at card size)
-        r,g,b,a=load(k); L=(r+g+b)/3.; gold=(r>180)&(g>120)&(b<110); m=clean((L>95)&(a>127)&~gold,40); h,w=m.shape; y,x=np.mgrid[:h,:w]; xs=np.where(m[:int(h*.2)].any(0))[0]; cx=(xs.min()+xs.max())/2; m&=(y<h*.40)|(np.abs(x-cx)<w*.075); m[int(h*.72):]=False; return bold(m,hole=420,grow=2)
-    if k=='uk_sfsg': r,g,b,a=load(k); green=(g>r+25)&(g>b+25); return bold(clean(nd.binary_opening(~green&(a>127),iterations=1),60),hole=2000,grow=1)   # dagger and lightning flash
-    if k=='uk_pf': r,g,b,a=load(k); L=(r+g+b)/3.; body=nd.binary_closing((a>127)&(L>105),iterations=3); tri=nd.binary_fill_holes((a>127)&(L<70)); o,i=ring(tri,10,0); return bold(body|(o&~nd.binary_dilation(body,iterations=6)),hole=900,speck=400,grow=1)
-    if k=='uk_para': r,g,b,a=load(k); return bold(nd.binary_closing(a>127,iterations=2),hole=900,speck=400,grow=0)   # the badge as one solid shape
-    if k=='uk_srr':   # the cap badge on the beret photo: the helmet as one solid shape with its eye and mouth opening, no scroll
-        r,g,b,a=load(k,(385,300,590,605)); L=(r+g+b)/3.; m=(L>70)&((r-b>24)|(L>190)); m=nd.binary_closing(m,iterations=5); m[int(m.shape[0]*.74):]=False; lab,n=nd.label(m); z=nd.sum(m,lab,range(1,n+1)); m=nd.binary_fill_holes(lab==1+int(np.argmax(z)))
-        slot=nd.binary_opening((L<58),iterations=4)&nd.binary_erosion(m,iterations=10); return bold(m&~nd.binary_dilation(slot,iterations=2),hole=60,speck=600,grow=0,soft=2.2)
+    if k in HI: return hi(k)
     r,g,b,a=load(k,{'fr_40ra':None}.get(k)); mx=np.maximum(np.maximum(r,g),b); mn=np.minimum(np.minimum(r,g),b); L=(r+g+b)/3.; sat=mx-mn
     if k=='de_122': s=sil(a); o,i=ring(s,9,8); green=(g>r+30)&(g>b+20); return o|(i&green)
     if k=='de_45': s=sil(a); o,i=ring(s,9,8); sw=(sat<40)&(L>95); return o|clean(i&((L<60)|((r>150)&(g<90))|sw),30)

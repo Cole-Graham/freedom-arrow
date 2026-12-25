@@ -23,10 +23,10 @@ restrict the use of military insignia apart from copyright: check that before an
 - **uk_ra**: "Badge of the Royal Artillery.svg", Dgp4004, CC BY-SA 4.0, <https://commons.wikimedia.org/wiki/File:Badge_of_the_Royal_Artillery.svg>
 - **uk_ranger**: "Ranger CapBadge.jpg", UK MOD, CC BY-SA 4.0, <https://commons.wikimedia.org/wiki/File:Ranger_CapBadge.jpg>
 
-United Kingdom: Special Air Service spec (24 Dec 19:4x; drawn bold, without lettering, after Osama's "can you make sure it's more clear"):
+United Kingdom: Special Air Service spec (24 Dec; third drawing 19:5x after Osama's "The icons are terrible.... You need to redo them": traced at full size from the 1600 px vector renders, emb_hi.py):
 - **uk_sas** Special Air Service (SAS squads): [UK SAS (badge).svg](<https://commons.wikimedia.org/wiki/File:UK_SAS_(badge).svg>), Public domain
 - **uk_sbs** Special Boat Service: [Insigne Special Boat Service (SBS).svg](<https://commons.wikimedia.org/wiki/File:Insigne_Special_Boat_Service_(SBS).svg>), Public domain
-- **uk_srr** Special Reconnaissance Regiment (cap badge on a beret, photo): [SRR Beret.jpg](<https://commons.wikimedia.org/wiki/File:SRR_Beret.jpg>), CC BY-SA 4.0
+- **uk_srr** Special Reconnaissance Regiment: [Special Reconnaissance Regiment badge.svg](<https://en.wikipedia.org/wiki/File:Special_Reconnaissance_Regiment_badge.svg>), **fair use on Wikipedia, not a free licence**: redraw from a free source (the beret photo [SRR Beret.jpg](<https://commons.wikimedia.org/wiki/File:SRR_Beret.jpg>), CC BY-SA 4.0) before any public release
 - **uk_sfsg** Special Forces Support Group: [Insigne du Special Forces Support Group (SFSG).svg](<https://commons.wikimedia.org/wiki/File:Insigne_du_Special_Forces_Support_Group_(SFSG).svg>), Public domain
 - **uk_pf** Pathfinder Platoon: [British Army Pathfinder Platoon Logo.svg](<https://commons.wikimedia.org/wiki/File:British_Army_Pathfinder_Platoon_Logo.svg>), CC BY-SA 4.0
 - **uk_para** Parachute Regiment: [Logo of the Parachute Regiment.png](<https://commons.wikimedia.org/wiki/File:Logo_of_the_Parachute_Regiment.png>), Public domain
@@ -35,3 +35,4 @@ United Kingdom: Special Air Service spec (24 Dec 19:4x; drawn bold, without lett
 - 2026-12-24 03:52 PST (America/Los_Angeles) — First version (Virgil, for Osama).
 - 2026-12-24 04:02 PST (America/Los_Angeles) — White patch icons replace the colour cards.
 - 2026-12-24 19:5x PST (America/Los_Angeles) — Six insignia for the Special Air Service spec added (Virgil, for Osama).
+- 2026-12-24 20:0x PST (America/Los_Angeles) — The six special forces badges redrawn from the vector renders; the SRR source is fair use only (Virgil, for Osama).
