@@ -7,7 +7,8 @@ American ones: the weapon, its round and the pylon are copied, renamed and retun
 - Loadouts follow the CMO database (DB3K_519: Typhoon FGR.4 2026, F-35B Block 4, F-35A Meteor, Wildcat HMA.2; Osama 20:3x "did you do plane loadouts from CMO
   database?") as far as the stand-in airframes have the stations.
 - Planes: Typhoon FGR4 (Meteor, ASRAAM, Brimstone 3, Paveway IV, SPEAR 3, Storm Shadow), F-35A Lightning, F-35B Lightning (Meteor, ASRAAM, Paveway IV, and SPEAR 3 as a small cruise missile, four to a bay), Tempest (hypothetical,
-  2035: the F-22 with Meteor, ASRAAM, SPEAR 3 and the FC/ASW cruise missile), A400M Atlas (transport).
+  2035: the F-22 with Meteor, ASRAAM, SPEAR 3 and the FC/ASW cruise missile), A400M Atlas and C-17 (transports), Shadow R1 (manned surveillance).
+- Transport and scout helicopters without a model of their own: Merlin HC4, AW149, Dauphin II, Wildcat AH1.
 - Helicopters: Apache AH-64E with Brimstone 3 (hypothetical: the United Kingdom chose JAGM), Wildcat AH1 with Martlet, Chinook H-47ER (the special forces' order).
 - Vehicles: DragonFire (the 50 kW laser on a truck; hypothetical on land, the Navy fields it from 2027; the China laser unit as it is, so the laser code
   applies), Wolfram (Brimstone 3 on a 6x6, fire and forget), M270B1. Not made yet: Boxer RCH 155 (the Stryker SPH
@@ -74,6 +75,14 @@ UNITS = {
     # CMO: the Martlet helicopter is the Navy's Wildcat HMA.2, 10 or 20 missiles (five to a launcher); the Army's AH.1 is a transport.
     'UK Wildcat HMA2': ('Wildcat HMA2', 7044, 'TEST UK Lynx AH', 80, 3, {223: 'MARTLET', 548: 'MARTLET'}, (12, 611, 15, 545, 85, 542), ('Wingtip',), {'Pylons': 'Martlet'}, [], {}),
     'UK Chinook H-47ER': ('Chinook H-47ER', 274, 'MH-47G SOAR', 120, 2, {}, (), (), {}, [], {}),
+    # Osama 24 Dec 20:41: "Are all the aircraft made? You can also make cards for units we don't have models for": the British aircraft CMO lists that were still
+    # missing, as plain copies of the nearest aircraft of the game (seats after CMO's troop loads). Manned only; no drones.
+    'UK Merlin HC4': ('Merlin HC4', 153, 'CH-53E Super Stallion', 100, 2, {}, (), (), {}, [], {'InfantrySlots': 24}),             # commando transport, CMO 4273: 24 troops
+    'UK AW149': ('AW149', 81, 'UH-60M Blackhawk', 80, 3, {}, (), (), {}, [], {'InfantrySlots': 16}),                         # New Medium Helicopter, CMO 8263 (2028): 16 troops
+    'UK Dauphin II': ('Dauphin II', 260, 'MH-60X Silent Hawk', 90, 2, {}, (), (), {}, [], {'InfantrySlots': 10}),              # the special forces' unmarked helicopter: quiet, unarmed
+    'UK Wildcat AH1': ('Wildcat AH1', 732, 'FA UH-1Y Venom Recon', 65, 3, {}, (), (), {}, [], {'InfantrySlots': 6}),             # Army reconnaissance, CMO 3373: 6 troops
+    'UK C-17 Globemaster': ('C-17 Globemaster III', 305, 'C-17 Globemaster', 150, 1, {}, (), (), {}, [], {}),               # CMO 4275
+    'UK Shadow R1': ('Shadow R1', 447, 'RQ-7 Shadow', 60, 2, {}, (), (), {}, [], {'Stealth': 1.0, 'CurrentStealth': 1.0}),   # manned King Air surveillance plane, CMO 5453; no drone's stealth
     'UK DragonFire': ('DragonFire', 1446, 'PLA Lynx 6x6 Laser Weapon', 90, 2, {}, (), (), {}, [], {}),
     'UK Wolfram': ('Wolfram', 936, 'PLA HJ-10', 160, 2, {2019707: 'BRIMG'}, (2009619,), (), {'loadout': 'Brimstone'}, [], {}),
     'UK M270B1': ('M270B1 MLRS', 190, 'M270A2 GMLRS', 275, 1, {}, (), (), {}, [], {}),
@@ -157,6 +166,7 @@ def apply(t, g, ok, rec):
         for m in rows('ModificationsJson', UnitId=parent):
             if any(x.lower() in m['Name'].lower() for x in dropmods): continue
             nm = g.add('ModificationsJson', m, {'UnitId': uid}); mods[m['Name']] = nm; kept = []
+            had = any(o.get('IsDefault') for o in rows('OptionsJson', ModificationId=m['Id']))   # some slots mark no option: the pylon rows carry the default
             for o in rows('OptionsJson', ModificationId=m['Id']):
                 if any(o.get(k) and gone(o[k]) for k in SLOTS): continue
                 ui = o.get('UIName') or ''
@@ -177,8 +187,8 @@ def apply(t, g, ok, rec):
             opts = [t['OptionsJson'][i] for i in kept]
             if want and any(want in (o.get('UIName') or '') for o in opts):
                 for o in opts: g.put('OptionsJson', o['Id'], {'IsDefault': want in (o.get('UIName') or '') and not any(x['Id'] < o['Id'] and want in (x.get('UIName') or '') for x in opts)})
-            elif not any(o.get('IsDefault') for o in opts): g.put('OptionsJson', kept[0], {'IsDefault': True})
-            ok(sum(bool(t['OptionsJson'][i].get('IsDefault')) for i in kept) == 1, (name, m['Name'], 'one default option'))
+            elif had and not any(o.get('IsDefault') for o in opts): g.put('OptionsJson', kept[0], {'IsDefault': True})   # its default option was dropped
+            ok(sum(bool(t['OptionsJson'][i].get('IsDefault')) for i in kept) == (1 if had or want else 0), (name, m['Name'], 'default option as on the parent'))
         used = {t['OptionsJson'][o['Id']][k] for m in mods.values() for o in rows('OptionsJson', ModificationId=m) for k in SLOTS if o.get(k)}
         ok(used <= have, (name, 'every pylon of an option is on the unit', sorted(used - have)))
         g.add('SpecializationAvailabilitiesJson', card, {'UnitId': uid, 'SpecializationId': SPEC, 'MaxAvailabilityXp0': cards})
@@ -220,14 +230,14 @@ def apply(t, g, ok, rec):
         g.put('SpecializationAvailabilitiesJson', c[0]['Id'], {'SpecializationId': SPEC})
     ok(not any(U[c['UnitId']]['Type'] == 8 for c in rows('SpecializationAvailabilitiesJson', SpecializationId=80)), 'no helicopter card left in the Iron Division')
     # the squads of the spec ride in the Chinook and jump from the A400M
-    lifts = [byname[n] for n in ('UK Chinook H-47ER', 'UK A400M Atlas')]
+    lifts = [byname[n] for n in UNITS if U[byname[n]].get('InfantrySlots')]
     rides = 0
     for c in rows('SpecializationAvailabilitiesJson', SpecializationId=SPEC):
         if U[c['UnitId']]['Type'] != 2: continue
         men = len(rows('SquadMembersJson', UnitId=c['UnitId']))
         for v in lifts:
             if U[v]['InfantrySlots'] >= men: g.add('TransportAvailabilitiesJson', ride, {'SpecializationAvailabilityId': c['Id'], 'UnitId': v}); rides += 1
-    ok(rides >= 20, ('squads with an air ride', rides))
+    ok(rides >= 60, ('squads with an air ride', rides))
     kinds = {}
     for c in rows('SpecializationAvailabilitiesJson', SpecializationId=SPEC): kinds[U[c['UnitId']]['Type']] = kinds.get(U[c['UnitId']]['Type'], 0) + 1
     rec['uk_sas'] = {'units': out, 'shared': SHARED, 'new_weapons': sorted({NEW[k][0] for _, k in wnew}), 'cards_by_type': kinds}
