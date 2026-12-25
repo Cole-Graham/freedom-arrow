@@ -1,0 +1,54 @@
+# one match for Virgil's NOTE42 (25 Dec 2026): minute by minute the zone points each side holds and the money each side gets and spends; destroyed and lost by kind; every zone the general's side lost, with what stood there. usage: report.py RUN...
+# money: the FA_ECONOMY_AUDIT lines of the log (bots only). Losses: the unit whose last hit took its last health (shots.jsonl), at its card price from the game's tables (default loadout), so the sum differs a little from the game's own (we_lost, we_destroyed)
+import json,re,sys,math,collections
+import teams
+from view import W,load
+K={'Armor':'tanks','Ifv':'IFVs','Inf':'squads','AT':'anti-tank','Recon':'recon','AA':'AA','Arty':'artillery','Transport':'transports','Supply':'supply','Heli':'helicopters','Air':'planes'}
+def prices():
+    r=lambda n:json.load(open(teams.D+n+'.json')); mod={m['Id']:m['UnitId'] for m in r('ModificationsJson')}; add=collections.Counter()
+    for o in r('OptionsJson'):
+        if o.get('IsDefault') and o['ModificationId'] in mod: add[mod[o['ModificationId']]]+=o.get('Cost') or 0
+    return {u['Id']:(u.get('OriginalCost') or u['Cost'])+add[u['Id']] for u in r('Units')}
+def main(run,me='Alpha'):
+    L=open(W+f'runs/{run}/Latest.log',errors='replace').read(); foe='Bravo' if me=='Alpha' else 'Alpha'; P=prices(); print(f'== {run}')
+    for k in ('FA_BUILD ','FA_TEST_INCOME '):
+        m=re.search(k+r'[^\r\n]*',L); print(m[0] if m else k+'NOT IN THE LOG')
+    money=collections.defaultdict(lambda:collections.Counter())
+    for mi,kind,side,flat,kd,pl,sp in re.findall(r'FA_ECONOMY_AUDIT minute (\d+): (bot|player) .*?\(uid \d+, (\w+)\):.*?flat \+(-?\d+), K/D \+(-?\d+)\); plane-sale payouts \+(-?\d+).*?commander spent (-?\d+)',L):
+        if kind=='bot' : c=money[int(mi)]; c[side,'n']+=1; c[side,'flat']+=int(flat); c[side,'in']+=int(flat)+int(kd)+int(pl); c[side,'out']+=int(sp)
+    Z=[]; snap=load(run)
+    for l in open(W+f'runs/{run}/ai-track.jsonl'):
+        try: r=json.loads(l)
+        except ValueError: continue
+        if 'zones' in r: Z.append((r['t'],r['zones']))
+    full=[m for m in money if money[m][me,'n']]; print('flat income a bot, minute by minute (us / them):',' '.join(f"{money[m][me,'flat']/max(1,money[m][me,'n']):.0f}/{money[m][foe,'flat']/max(1,money[m][foe,'n']):.0f}" for m in full))
+    print('min | zone points us:them (mean) | received us:them (with plane refunds and K/D) | spent us:them; what a side buys in the deployment is before minute 1'); tot=collections.Counter()
+    for m in range(1,int(Z[-1][0]//60)+2):
+        z=[(sum(q[3] for q in zs if q[4]==me),sum(q[3] for q in zs if q[4]==foe)) for t,zs in Z if (m-1)*60<=t<m*60]; c=money.get(m,collections.Counter())
+        for k in ('in','out'): tot[me,k]+=c[me,k]; tot[foe,k]+=c[foe,k]
+        if z: print(f"{m:3} | {sum(a for a,_ in z)/len(z):4.0f}:{sum(b for _,b in z)/len(z):<4.0f} | {c[me,'in']}:{c[foe,'in']} | {c[me,'out']}:{c[foe,'out']}")
+    a,b=(sum(sum(q[3] for q in zs if q[4]==s) for _,zs in Z) for s in (me,foe)); e=[sum(q[3] for q in Z[-1][1] if q[4]==s) for s in (me,foe)]
+    print(f'zone share {100*a/max(1,a+b):.0f} %, end {e[0]}:{e[1]}, received {tot[me,"in"]}:{tot[foe,"in"]}, spent {tot[me,"out"]}:{tot[foe,"out"]}')
+    # the audit's minute starts with the match object, the track's with the battle: up to a minute apart
+    unit={}; dead={}
+    for t in sorted(snap):
+        for s,us in snap[t].items():
+            for x in us: unit[x[1]]=(s,x[2] or unit.get(x[1],(0,0,0))[1],x[3])
+    for l in open(W+f'runs/{run}/shots.jsonl'):
+        try: r=json.loads(l)
+        except ValueError: continue
+        d=r['data']
+        if r['kind']=='hit' and d.get('targetHpBefore') is not None and d['targetHpBefore']-d['damage']<=0.001: dead[d['target']['e']]=(d['target']['team'],d['target']['id'],d['target']['name'])
+    C=collections.defaultdict(lambda:[0,0])
+    for e,(team,i,n) in dead.items(): q=C[team,K.get(unit.get(e,(0,0,'other'))[2],'other')]; q[0]+=1; q[1]+=P.get(i,0)
+    for s,w in ((foe,'destroyed'),(me,'lost')): l=sorted(((v[1],v[0],k[1]) for k,v in C.items() if k[0]==s),reverse=True); print(f'{w} (last hit): {sum(q[1] for q in l)} units, {sum(q[0] for q in l)} points: '+', '.join(f'{k} {n} ({v})' for v,n,k in l))
+    n=0; ground=lambda x:x[6]!='aboard' and x[3] not in ('Heli','Air','Plane') and x[4]
+    for (t0,z0),(t1,z1) in zip(Z,Z[1:]):
+        o={q[0]:q[4] for q in z0}
+        for q in z1:
+            if o.get(q[0])==me and q[4]!=me:
+                n+=1; at=lambda t,s:collections.Counter(K.get(x[3],x[3]) for x in snap[min(snap,key=lambda k:abs(k-t))].get(s,[]) if ground(x) and math.dist(x[4:6],q[1:3])<450); val=lambda c:', '.join(f'{v} {k}' for k,v in c.most_common()) or 'nothing'
+                print(f"lost {q[0]} ({q[3]}) at {t1} s to {q[4] or 'nobody'}: they had {val(at(t1,foe))}; we had {val(at(t1,me))}, 60 s before {val(at(t1-60,me))}")
+    print('zones lost:',n)
+if __name__=='__main__':
+    for r in sys.argv[1:]: main(r)

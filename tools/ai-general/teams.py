@@ -2,7 +2,7 @@
 # longest ground range of a round of the squad's own weapons that hits vehicles with a penetration of 100 or more; the unit of the map, the card shows twice as much. A squad of kind AT that is no team gets no post and goes with its group
 # table: python3 tools/ai-sim/merge.py PACKAGE VANILLA_DIR work/llm-general-1222/tables/VERSION (game data, never in the repository). usage: teams.py [UNIT TYPE ...]
 import json,sys,functools
-D='/home/sam/tars/work/ba-dev/replicas/codex/work/llm-general-1222/tables/0.9.16-dev.3/'; ATGM_INF=35
+D='/home/sam/tars/work/ba-dev/replicas/codex/work/llm-general-1222/tables/0.9.16-dev.8/'; ATGM_INF=35
 @functools.lru_cache(None)
 def table():
     rows=lambda n:json.load(open(D+n+'.json')); ammo={r['Id']:r for r in rows('AmmunitionsJson')}; rounds={}; men={}; reach={}
