@@ -1,6 +1,6 @@
 # one match for Virgil's NOTE42 (25 Dec 2026): minute by minute the zone points each side holds and the money each side gets and spends; destroyed and lost by kind; every zone the general's side lost, with what stood there. usage: report.py RUN...
 # money: the FA_ECONOMY_AUDIT lines of the log (bots only). Losses: the unit whose last hit took its last health (shots.jsonl), at its card price from the game's tables (default loadout), so the sum differs a little from the game's own (we_lost, we_destroyed)
-import json,re,sys,math,collections,statistics
+import json,os,re,sys,math,collections,statistics
 import teams,missiles
 from view import W,load
 K={'Armor':'tanks','Ifv':'IFVs','Inf':'squads','AT':'anti-tank','Recon':'recon','AA':'AA','Arty':'artillery','Transport':'transports','Supply':'supply','Heli':'helicopters','Air':'planes'}
@@ -41,7 +41,7 @@ def main(run,me='Alpha'):
         for l in open(W+'ai-general.jsonl'):
             if g[1] in l and (d:=json.loads(l)).get('match')==g[1]: D.append(d)
     S=[d['state'] for d in D if (d.get('state') or {}).get('we_lost') is not None]; V=[]
-    for l in open(W+f'runs/{run}/events.jsonl',errors='replace'):
+    for l in open(W+f'runs/{run}/events.jsonl',errors='replace') if os.path.exists(W+f'runs/{run}/events.jsonl') else ():
         if '"conquest_tick"' in l:
             try: V.append(json.loads(l)['data']['award'])
             except (ValueError,KeyError): pass
@@ -112,5 +112,21 @@ def main(run,me='Alpha'):
                 n+=1; at=lambda t,s:collections.Counter(K.get(x[3],x[3]) for x in snap[min(snap,key=lambda k:abs(k-t))].get(s,[]) if ground(x) and math.dist(x[4:6],q[1:3])<450); val=lambda c:', '.join(f'{v} {k}' for k,v in c.most_common()) or 'nothing'
                 print(f"lost {q[0]} ({q[3]}) at {t1} s to {q[4] or 'nobody'}: they had {val(at(t1,foe))}; we had {val(at(t1,me))}, 60 s before {val(at(t1-60,me))}")
     print('zones lost:',n)
+    # how each side attacks (Virgil's NOTE56 and NOTE57, for the rule against small groups): every wave that went in, with what it was worth then, and every wave that fell back. The log says it once for each; the unit track gives the same numbers
+    w=collections.defaultdict(list); back=collections.Counter(); lines=re.findall(r'FA_COMMANDER bot (\d+) group(?: \d+[A-D])? t=\d+: zone [^\n]*?\): ([^\n;]*)',L)
+    for b,x in lines:
+        side='Alpha' if int(b)<7 else 'Bravo'; q=re.match(r'wave of (\d+) worth (\d+) goes in',x)
+        if q: w[side].append((int(q[1]),int(q[2])))
+        elif x.startswith('falls back'): back[side]+=1
+    for s,name in ((me,'the general'),(foe,'the normal AI')):
+        l=w[s]
+        if l: print(f"waves of {name}: {len(l)}, median {statistics.median(x[1] for x in l):.0f} points and {statistics.median(x[0] for x in l):.0f} units, {sum(x[0]<3 for x in l)} of 1 or 2 units, {sum(x[1]<300 for x in l)} under 300 points, {sum(x[1]>=500 for x in l)} of 500 and more; fell back {back[s]} times ({back[s]/len(l):.0%})")
+    if len(lines)>=400: print('  the log stops after 400 lines of groups: the last waves are missing')
+    # his groups: what each has and what of it can move (can_move since 319ac669), from 300 s on
+    q=[g for d in D if d.get('level')=='general' and d['state'].get('t',0)>=300 for g in d['state']['groups'] if g['points']>0]
+    if q:
+        print(f"his groups from 300 s on: {len(q)/max(1,sum(d.get('level')=='general' and d['state'].get('t',0)>=300 for d in D)):.1f} at a time, median {statistics.median(g['points'] for g in q):.0f} points, {sum(g['points']<500 for g in q)/len(q):.0%} under 500")
+        m=[g for g in q if g.get('can_move') is not None]; gather=[g for g in m if str(g.get('state')).startswith('gathers')]
+        if m: print(f"  can move: {sum(g['can_move'] for g in m)/sum(g['points'] for g in m):.0%} of the points of all groups, {sum(g['can_move'] for g in gather)/max(1,sum(g['points'] for g in gather)):.0%} of those that gather; median {statistics.median(g['can_move'] for g in m):.0f} points a group; nothing at all in {sum(g['can_move']==0 for g in m)} of {len(m)}")
 if __name__=='__main__':
     for r in sys.argv[1:]: main(r)
