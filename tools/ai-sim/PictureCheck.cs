@@ -31,6 +31,16 @@ internal static class PictureCheck
         EnemyPicture March(int cost, float speed = 15f, float from = 2291f) { var q = new EnemyMemory(); for (int i = 0; i < 6; i++) q.See(1, Car, "heavy tank", cost, 6067f + 58f * i * speed * 2f / 915f, from - i * speed * 2f, 1000f + 2f * i); return q.Picture(zones, 1010f, 3, 0f); }
         Is("99 points on the way are not told", March(99).Coming(zones[3], zones, N) == null && zones.All(z => March(99).Coming(z, zones, N) == null)); Is("from Charlie toward Delta", March(140, 40f).Coming(zones[3], zones, N) == "140 from C"); Is("who stands is not coming", zones.All(z => March(140, 0f).Coming(z, zones, N) == null)); Is("in the zone is not coming", March(140, 15f, 1530f).Coming(zones[3], zones, N) == null);
 
+        // who is at a zone is not coming to it: no unit is in a zone's known_enemy and in its "coming" (Virgil: g113 told Delta 985 known and 145 coming, the same tanks)
+        p = March(140, 15f, 1900f); Is("372 from Delta and driving at it: at Delta, not coming to it", p.Coming(zones[3], zones, N) == null && p.SeenNow(zones[3], zones)?["heavy tank"] == 1 && zones.All(z => p.Coming(z, zones, N) == null));
+        int both = 0, told = 0; for (int i = 0; i < 4000; i++)
+        {
+            float x = 3000f + 6400f * (float)rng.NextDouble(), z0 = 400f + 4600f * (float)rng.NextDouble(), a = 6.2832f * (float)rng.NextDouble(), v = 5f + 30f * (float)rng.NextDouble(); var q = new EnemyMemory();
+            for (int s = 0; s < 6; s++) q.See(1, Car, "heavy tank", 140, x + MathF.Cos(a) * v * 2f * s, z0 + MathF.Sin(a) * v * 2f * s, 1000f + 2f * s); p = q.Picture(zones, 1010f, 3, 0f); var u = p.Units.Single();
+            foreach (var z in zones) if (p.Coming(z, zones, N) != null) { told++; if (EnemyPicture.Stands(u.X, u.Z, z, zones)) both++; }
+        }
+        Is($"4,000 tanks driving anywhere: none is at a zone and coming to it ({told} are coming somewhere)", both == 0 && told > 200);
+
         // ages: squads 5 min at their place and 10 in the list, tanks 2 and 5
         foreach (var (type, kind, place, list) in new[] { (Foot, "line infantry", 300, 600), (Car, "heavy tank", 120, 300), (Car, "long-range SAM", 300, 600), (Car, "recon vehicle", 300, 600), (Heli, "attack helicopter", 30, 300) })
         {

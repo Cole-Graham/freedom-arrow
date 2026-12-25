@@ -79,10 +79,11 @@ internal sealed class EnemyPicture
         float v = MathF.Sqrt(u.Vx * u.Vx + u.Vz * u.Vz); if (u.Air || !u.Placed || u.Age > Fresh || v < Moves) return null;
         return zones.Select(z => (z, d: D(u.X, u.Z, z.X, z.Z))).Where(q => q.d > q.z.Radius && q.d < 2500f && ((q.z.X - u.X) * u.Vx + (q.z.Z - u.Z) * u.Vz) / (v * q.d) > 0.906f).OrderBy(q => q.d).Select(q => q.z).FirstOrDefault();
     }
-    // "437 from Charlie": points seen on their way to this zone, 100 or more; the zone most of them were last seen at, when there is one
+    // "437 from Charlie": points seen on their way to this zone, 100 or more; the zone most of them were last seen at, when there is one. Who stands at this zone already (Stands: it is the nearest) is in its known_enemy and not coming to it:
+    // match g113, Delta "known_enemy 985, coming 145", and the 145 were three of the 985 (Virgil, 25 Dec 2026)
     internal string Coming(OpsZone z, List<OpsZone> zones, Func<int, string> name)
     {
-        var l = Units.Where(u => Goal(u, zones) == z).ToList(); if (l.Sum(u => u.Value) < 100f) return null;   // one squad on a walk is no attack
+        var l = Units.Where(u => Goal(u, zones) == z && !Stands(u.X, u.Z, z, zones)).ToList(); if (l.Sum(u => u.Value) < 100f) return null;   // one squad on a walk is no attack
         var from = l.Where(u => u.From >= 0 && u.From != z.Id).GroupBy(u => u.From).OrderByDescending(g => g.Sum(u => u.Value)).FirstOrDefault(); return $"{l.Sum(u => u.Value):0}{(from == null ? "" : $" from {name(from.Key)}")}";
     }
     // the enemy army as seen: class -> [believed alive, destroyed by us, seconds since one was last seen]
