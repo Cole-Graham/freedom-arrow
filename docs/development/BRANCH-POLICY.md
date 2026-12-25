@@ -25,7 +25,7 @@ Approval: https://discord.com/channels/1566969627743879208/1570305472982941727/1
 - **Release branch only for a fix to an old release while development moves on:** `codex/release/<version>`, created from that release's tag (for example `codex/release/0.9.4` for 0.9.4.1). Merge or cherry-pick the fix back into `codex/development`.
 - `codex/0.9.1-development`: **frozen** at `8e13eb31`. History only; the pre-push hook refuses it.
 - Batches keep `codex/batch/<person>/<topic>`, based on `codex/development`.
-- **The LLM general has no batch branch** (Osama, #virgil, 25 Dec 2026 14:36: "No different branches keep everything on one branch", "On the dev branch"). Its code goes straight to `codex/development`; a change that has not had its set of test matches is behind a switch that is off. Every dev build first asks `tools/ai-general/live_gate.py` whether the live bridge takes what the build sends.
+- **The LLM general has no batch branch** (Osama, #virgil, 25 Dec 2026 14:36: "No different branches keep everything on one branch", "On the dev branch"). Its code goes straight to `codex/development`; a change that has not had its set of test matches is behind a switch that is off. Every dev build first asks `tools/ai-general/live_gate.py` whether the live bridge takes what the build sends. This holds for the general's work only; all other batches keep the rule above.
 
 **Update, 19 November 2026 (Lateralus): 0.9.1 is the main development line; playtests get plain numbers.** Lateralus, 06:2x PST: "create a 0.9.1 development branch and move the latest dev build along with any queued changes into a 0.9.1-dev.1 build". Playtests are released as 0.9.1, 0.9.2, 0.9.3; the dev builds toward a playtest are 0.9.1-dev.N (order: 0.9.0-dev.44 < 0.9.1-dev.1 < 0.9.1 < 0.9.2-dev.1, `tools/pla-specs/fa_version.py`).
 
@@ -129,3 +129,4 @@ Work that is built on its own branch and merged later gets its own block of row 
 - 2026-11-26 15:5x PST (America/Los_Angeles) — Next dev build 0.9.8-dev.1; Osama and Lateralus share main dev builds, heavy asset work on its own branch; old dev builds pruned at every live release (Lateralus).
 - 2026-11-26 18:1x PST (America/Los_Angeles) — Merging batches: merge not rebase, direction, one home per fix, conflicts handled when they happen (Lateralus left it to BA Codex).
 - 2026-11-28 14:4x PST (America/Los_Angeles) — Release candidates are -rc.N; ROC and test units never ship in a release or RC (Lateralus).
+- 2026-12-25 15:10 PST (America/Los_Angeles) — No batch branch: for the LLM general's work only (Virgil, on Osama's "You decide", 25 Dec 15:08).
