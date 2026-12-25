@@ -9,6 +9,20 @@ def prices():
     for o in r('OptionsJson'):
         if o.get('IsDefault') and o['ModificationId'] in mod: add[mod[o['ModificationId']]]+=o.get('Cost') or 0
     return {u['Id']:(u.get('OriginalCost') or u['Cost'])+add[u['Id']] for u in r('Units')}
+def left_open(joined,run,snap,Z,me):
+    """NOTE68: a group sent back to A takes its squads out of their houses (CommanderForces.cs). For each (second, bot, letter): the zones of ours it had squads in (within 300) when it was last there, in the 60 s before, and those of them that were lost in the 120 s after"""
+    had={}; out=[]
+    for l in open(W+f'runs/{run}/ai-track.jsonl'):
+        try: r=json.loads(l)
+        except ValueError: continue
+        if r.get('side')==me:
+            for x in r.get('groups') or []: had.setdefault((r['bot'],x[0]),[]).append((r['t'],set(x[6])))
+    for t,bot,part in joined:
+        q=[x for x in had.get((bot,part),[]) if t-60<=x[0]<=t and x[1]]
+        if not q: out.append((t,f'{bot}{part}',None,[])); continue
+        t0,units=q[-1]; squads=[x for x in snap[min(snap,key=lambda k:abs(k-t0))].get(me,[]) if x[0] in units and x[3] in ('Inf','AT') and x[4] and x[6]!='aboard']; own=min(Z,key=lambda x:abs(x[0]-t0))[1]
+        held=[z[0] for z in own if z[4]==me and any(math.dist(x[4:6],z[1:3])<300 for x in squads)]; out.append((t,f'{bot}{part}',held,[z for z in held if any(t0<=t1<=t+120 and y[0]==z and y[4]!=me for t1,z1 in Z for y in z1)]))
+    return out
 def main(run,me='Alpha'):
     L=open(W+f'runs/{run}/Latest.log',errors='replace').read(); foe='Bravo' if me=='Alpha' else 'Alpha'; P=prices(); print(f'== {run}')
     for k in ('FA_BUILD ','FA_TEST_INCOME '):
@@ -148,6 +162,8 @@ def main(run,me='Alpha'):
     # for the set of the rule against small groups (NOTE67)
     events=[e for d in D if d.get('level')=='general' for e in d['state']['events']]; rule=any(d['state'].get('one_group') for d in D if d.get('level')=='general')
     print(f"  waves of his groups A: {len(main_waves)}, {sum(x<300 for x in main_waves)} under 300 points; the rule of one group first is {'on' if rule else 'off'}: a second group refused {sum('no second group' in e for e in events)} times (told once in 45 s), sent back to A under 300 points {sum(bool(re.search(r'joined [0-9]+A: under 300',e)) for e in events)} times")
+    J=left_open([(d['state']['t'],int(m[1]),m[2]) for d in D if d.get('level')=='general' for e in d['state']['events'] if (m:=re.match(r'(\d+)([B-D]) joined \d+A: under 300',e))],run,snap,Z,me)
+    if J: print(f"  sent back to A: {len(J)}, {sum(bool(h) for _,_,h,_ in J)} of them with squads in a zone of ours ({sum(len(h or []) for _,_,h,_ in J)} zones), lost within 120 s: {sum(len(x) for *_,x in J)}"+''.join(f'; {g} at {t} s left {", ".join(x)}' for t,g,_,x in J if x)+(f"; {sum(h is None for _,_,h,_ in J)} not in the track" if any(h is None for _,_,h,_ in J) else ''))
     if len(lines)>=400: print('  the log stops after 400 lines of groups: the last waves are missing')
     # his groups: what each has and what of it can move (can_move since 319ac669), from 300 s on
     q=[g for d in D if d.get('level')=='general' and d['state'].get('t',0)>=300 for g in d['state']['groups'] if g['points']>0]
