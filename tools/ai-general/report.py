@@ -118,6 +118,22 @@ def main(run,me='Alpha'):
                 print(f"lost {q[0]} ({q[3]}) at {t1} s to {q[4] or 'nobody'}: they had {val(at(t1,foe))}; we had {val(at(t1,me))}, 60 s before {val(at(t1-60,me))}")
     print('zones lost:',n)
     import use; use.main(run)   # here: use.py needs classes.py, and that needs prices() of this file
+    # the opening (NOTE62): the middle zones at 3 and 5 min, and who took each of ours first: the units within 300 of it then, with their group
+    mid={z['zone'] for x in S for z in x['zones'] if z['place']=='middle'}
+    if mid and Z[-1][0]>=300:
+        def held_at(T): q=min(Z,key=lambda x:abs(x[0]-T))[1]; return [f"{sum(x[3] for x in q if x[0] in mid and x[4]==s)} points ({', '.join(sorted(x[0] for x in q if x[0] in mid and x[4]==s)) or 'none'})" for s in (me,foe)]
+        part={}   # second -> unit -> group
+        for l in open(W+f'runs/{run}/ai-track.jsonl'):
+            try: r=json.loads(l)
+            except ValueError: continue
+            for x in (r.get('groups') or []) if r.get('side')==me and r['t']<=600 else []: part.setdefault(r['t'],{}).update({u:f"{r['bot']}{x[0]}" for u in x[6]})
+        first={}
+        for (t0,z0),(t1,z1) in zip(Z,Z[1:]):
+            for q in z1:
+                if t1<=600 and q[0] in mid and q[4]==me and q[0] not in first:
+                    near=[x for x in snap[min(snap,key=lambda k:abs(k-t1))].get(me,[]) if x[4] and x[3] not in ('Air','Heli') and math.dist(x[4:6],q[1:3])<300]; g=part.get(min(part,key=lambda k:abs(k-t1)),{}) if part else {}; first[q[0]]=(t1,', '.join(f"{K.get(x[3],x[3])[:-1] if K.get(x[3],'').endswith('s') else K.get(x[3],x[3])} {g.get(x[0],'of no group')}" for x in near[:4]) or 'nobody within 300')
+        for T in (180,300): u,f=held_at(T); print(f"middle zones at {T} s: ours {u}, theirs {f}")
+        print('  first taken by us:','; '.join(f'{z} at {t} s ({w})' for z,(t,w) in sorted(first.items(),key=lambda x:x[1][0])) or 'none',f"; never in 10 min: {', '.join(sorted(mid-set(first))) or 'none'}")
     # how each side attacks (Virgil's NOTE56 and NOTE57, for the rule against small groups): every wave that went in, with what it was worth then, and every wave that fell back. The log says it once for each; the unit track gives the same numbers
     w=collections.defaultdict(list); back=collections.Counter(); lines=re.findall(r'FA_COMMANDER bot (\d+) group(?: \d+[A-D])? t=\d+: zone [^\n]*?\): ([^\n;]*)',L)
     for b,x in lines:
