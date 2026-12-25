@@ -36,7 +36,7 @@ def main(run,me='Alpha'):
     new=[T[s,'flat']+T[s,'kd'] for s in (me,foe)]
     print(f'zone share {100*a/max(1,a+b):.0f} %, end {e[0]}:{e[1]}, spent {tot[me,"out"]}:{tot[foe,"out"]}'); print(f'new income {new[0]}:{new[1]} = {new[1]/max(1,new[0]):.2f} x (K/D bonus in it {T[me,"kd"]}:{T[foe,"kd"]}); money back for sold planes {T[me,"planes"]}:{T[foe,"planes"]}')
     # "Kills and zones" (Osama 25 Dec 2026 11:58, on what "beat" means): both, by the game's own count of destroyed and lost points in the general's last state, less the missiles in it (missiles.py)
-    g=re.search(r'match (game-\S+)',L); D=[]
+    g=re.search(r'match (game-[\w-]+)',L); D=[]
     if g:
         for l in open(W+'ai-general.jsonl'):
             if g[1] in l and (d:=json.loads(l)).get('match')==g[1]: D.append(d)

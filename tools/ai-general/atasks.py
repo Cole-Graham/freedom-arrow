@@ -2,7 +2,7 @@
 import json,sys,re,math,collections,statistics as st
 W='/home/sam/tars/work/ba-dev/replicas/codex/work/llm-general-1222/'
 for run in sys.argv[1:]:
-    L=open(W+f'runs/{run}/Latest.log',errors='replace').read(); m=re.search(r'match (game-\S+?)[\s\r\n]',L)[1]; c=collections.Counter(); asked=0; dist=collections.defaultdict(list); near=[]; high=[]; teams=set(); goals=collections.defaultdict(list); zone={}; rows=[]
+    L=open(W+f'runs/{run}/Latest.log',errors='replace').read(); m=re.search(r'match (game-[\w-]+?)[\s\r\n]',L)[1]; c=collections.Counter(); asked=0; dist=collections.defaultdict(list); near=[]; high=[]; teams=set(); goals=collections.defaultdict(list); zone={}; rows=[]
     for l in open(W+f'runs/{run}/ai-track.jsonl'):
         try:r=json.loads(l)
         except: continue

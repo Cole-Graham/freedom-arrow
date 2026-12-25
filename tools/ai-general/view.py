@@ -90,7 +90,7 @@ def best(a):
     return run,100*ninety/max(1,n),100*top/max(1,good),100*good/max(1,n)
 def split(run):
     """the same by where the team is: in the place of its last goal, in another house, outside, no goal from the officer yet; and 90 s or more in its place with nobody in range (Virgil's review of g98 and g99). Only with officers"""
-    L=open(W+f'runs/{run}/Latest.log',errors='replace').read(); match=re.search(r'match (game-\S+?)[\s\r\n]',L)[1]; zone={}; place={}; goals=collections.defaultdict(list); T=collections.defaultdict(lambda:[0,0,0]); since={}; idle=collections.Counter()
+    L=open(W+f'runs/{run}/Latest.log',errors='replace').read(); match=re.search(r'match (game-[\w-]+?)[\s\r\n]',L)[1]; zone={}; place={}; goals=collections.defaultdict(list); T=collections.defaultdict(lambda:[0,0,0]); since={}; idle=collections.Counter()
     for l in open(W+f'runs/{run}/ai-track.jsonl'):
         if '"zones"' in l: zone.update({z[0]:z[1:3] for z in json.loads(l)['zones']})
         if len(zone)>3: break

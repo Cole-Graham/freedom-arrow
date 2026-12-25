@@ -1,6 +1,6 @@
 # overrides of a match: where to, what the state said there, and why (share: points uneven or nobody goes there; number: the known enemy at the old or new zone changed by half or more since that group got its job). usage: overrides.py RUN_DIR
 import json,sys,re
-run=sys.argv[1]; L=open(run+'/Latest.log',errors='replace').read(); m=re.search(r'match (game-\S+?)[\s\r\n]',L)[1]; n=q=0; why={'share':0,'number':0,'other':0}; seen={}
+run=sys.argv[1]; L=open(run+'/Latest.log',errors='replace').read(); m=re.search(r'match (game-[\w-]+?)[\s\r\n]',L)[1]; n=q=0; why={'share':0,'number':0,'other':0}; seen={}
 for l in open('/home/sam/tars/work/ba-dev/replicas/codex/work/llm-general-1222/ai-general.jsonl'):
     if m not in l: continue
     d=json.loads(l); s=d.get('state'); o=(d.get('answer') or {}).get('override')
