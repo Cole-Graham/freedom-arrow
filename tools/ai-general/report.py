@@ -75,6 +75,15 @@ def main(run,me='Alpha'):
         q=[s for s in S if s['t']>=300 and s.get('enemy_total_estimate')]; live={int(p[0]):p[4] for p in seen}; near=lambda t:min(live,key=lambda k:abs(k-t)); err=[abs(s['enemy_total_estimate']-live[near(s['t'])])/live[near(s['t'])] for s in q if live[near(s['t'])]>0]
         takes=lambda s:len({g['order'][5:] for g in s['groups'] if str(g.get('order')).startswith('take ')}); out=[s for s in q if s['enemy_total_estimate']>=2*s['our_points']]; rest=[s for s in q if s not in out]
         print(f"  his estimate is off by {statistics.median(err):.0%} in the median; zones under 'take' at once: {statistics.mean(map(takes,out)) if out else 0:.1f} in the {len(out)} states with an enemy of 2 x his points or more, {statistics.mean(map(takes,rest)) if rest else 0:.1f} in the other {len(rest)}")
+        # planes and helicopters, question by question: how many he was told against how many were there (NOTE53: in g113 98 % of what he was told and was not there were fighters)
+        T3=[(int(t),{c:(int(n),int(pt),int(an),int(ap)) for c,n,pt,_,_,an,ap in re.findall(r'([A-Za-z][A-Za-z -]*?) (\d+):(\d+)/(\d+):(\d+)/(\d+):(\d+)',row)}) for t,row in re.findall(r'FA_GENERAL picture t=(\d+) [^|]*\| ([^\r\n]*)',L)]
+        for c in ('fighter','strike plane'):
+            q=[(t,d.get(c,(0,0,0,0))) for t,d in T3]; print(f"  {c}: told {statistics.mean(v[0] for _,v in q):.1f} against {statistics.mean(v[2] for _,v in q):.1f} there on average, more than were there in {sum(v[0]>v[2] for _,v in q)} of {len(q)} questions, at most {max((v[0]-v[2],t) for t,v in q)[0]} too many; second told/there: {' '.join(f'{t}:{v[0]}/{v[2]}' for t,v in q[::max(1,len(q)//12)])}")
+        over=collections.Counter()
+        for t,d in T3:
+            for c,v in d.items(): over[c]+=max(0,v[1]-v[3])
+        if sum(over.values()): print('  told but not there, share of the points over all questions:',', '.join(f'{c} {v/sum(over.values()):.0%}' for c,v in over.most_common(4) if v),f'({sum(over.values())} in all)')
+        lines=[z['coming'] for s in S for z in s['zones'] if z.get('coming')]; print(f"  coming lines: {len(lines)}, with 'from' {sum(' from ' in x for x in lines)}, without {sum(' from ' not in x for x in lines)}")
         # was the zone attacked within 90 s of "coming"? A zone that is not the enemy's and had no enemy in it: then one is in it, or it is lost. Beside it the same for zones without the word
         def hit(i,z): return any(y['zone']==z and (y['enemy_inside'] or y['owner']=='enemy') for s in S[i+1:] if s['t']<=S[i]['t']+90 for y in s['zones'])
         W2=[(bool(z.get('coming')),hit(i,z['zone'])) for i,s in enumerate(S) if s['t']>=60 for z in s['zones'] if z['owner']!='enemy' and not z['enemy_inside']]; y=[h for c,h in W2 if c]; n0=[h for c,h in W2 if not c]
