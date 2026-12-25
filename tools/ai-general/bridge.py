@@ -206,15 +206,18 @@ class Skill:
         head = re.match(r'---\n(.*?)\n---\n(.*)', open(path).read(), re.S); h = dict(l.split(': ', 1) for l in head[1].split('\n') if ': ' in l) if head else {}
         if not (h.get('when') and h.get('say') and h.get('each') in ('zone', 'group', 'match')): raise ValueError('no trigger: its head needs each (zone, group or match), when and say')
         self.text, self.each, self.say, self.rank = head[2].strip(), h['each'], h['say'], int(h.get('rank', 50)); self.when = compile(h['when'], path, 'eval'); self.name = re.split(r'\. |, from ', self.text, maxsplit=1)[0]
-def skills(folder=None):
+# whole(): the state says "one_group" or "unknown" (AiGeneral.cs, switches that are off): a lesson that has a file of the same name in skills/whole/ is read from there. PROBE THE GAPS sent a small group of 3 or 4 units through a gap, which these
+# rules refuse; Osama left the wording to Virgil (25 Dec 2026, 15:08: "You decide")
+def whole(s): return bool(s.get('one_group') or s.get('unknown'))
+def skills(folder=None, whole=False):
     d = folder or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'skills'); l = []
     for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
         if not f.endswith('.md'): continue
-        try: l.append(Skill(os.path.join(d, f)))
+        try: l.append(Skill(p if whole and os.path.exists(p := os.path.join(d, 'whole', f)) else os.path.join(d, f)))
         except (ValueError, SyntaxError) as e: print(f'SKILL NOT USED {f}: {e}', flush=True)
     return l
 def system(level):
-    l = skills() if level.startswith('general2') else []; return SYSTEM[level].replace(ANSWER, '\n\nSKILLS, learned in earlier battles; use the ones that fit the situation.\n' + '\n'.join(k.text for k in l) + ANSWER) if l else SYSTEM[level]
+    l = skills(whole='+one' in level or '+unknown' in level) if level.startswith('general2') else []; return SYSTEM[level].replace(ANSWER, '\n\nSKILLS, learned in earlier battles; use the ones that fit the situation.\n' + '\n'.join(k.text for k in l) + ANSWER) if l else SYSTEM[level]
 
 class Row(dict):
     __getattr__ = dict.get
@@ -243,7 +246,7 @@ def reminders(s, known=None):
     orders; a rule in the long text at the top is easily passed over"""
     if s.get('v') != 2 or s.get('phase') == 'deployment': return []
     F, r = facts(s), []
-    for k in sorted(skills() if known is None else known, key=lambda k: k.rank):
+    for k in sorted(skills(whole=whole(s)) if known is None else known, key=lambda k: k.rank):
         try: r += [f'{k.name}: ' + k.say.format(**f) for f in F[k.each] if eval(k.when, {'__builtins__': {}}, f)]
         except Exception as e: print(f'SKILL {k.name}: its trigger failed: {e!r}', flush=True)
     return r
@@ -252,7 +255,7 @@ class Remind:
     remind = True; told = None; now = (); known = None
     def lessons(self, st):
         """puts the reminders into the state: two at most, each one once a minute: what is there every time is not read"""
-        st.pop('free', None); st.pop('memory', None); self.told = self.told or {}; self.known = skills() if self.known is None else self.known; self.now = [x for x in reminders(st, self.known) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
+        self.known = skills(whole=whole(st)) if self.known is None else self.known; st.pop('free', None); st.pop('memory', None); self.told = self.told or {}; self.now = [x for x in reminders(st, self.known) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
         for x in self.now: self.told[x.split(':')[0]] = st['t']
         if self.now: st['lessons_that_apply_now'] = self.now
 
