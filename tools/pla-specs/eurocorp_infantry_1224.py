@@ -33,7 +33,9 @@ WEAPONS = {
     # Germany
     'G36': (638, 'G36A3', {}, [(16, None)]),
     'MG3KWS': (642, 'MG3 KWS', {'TimeBetweenBurstsMin': 1.4, 'TimeBetweenBurstsMax': 1.4}, [(153, None)]),
-    'PZF3': (631, 'Panzerfaust 3-IT', {}, [(2000139, {'HUDName': '110mm Tandem', 'PenetrationAtMinRange': 800.0, 'PenetrationAtGroundRange': 800.0, 'GroundRange': 250.0})]),
+    # Reusable (Osama 24 Dec 16:3x: "Pzf3 is a reusable launcher right? Units should only have 1 launcher per squad"): the firing unit stays, a round is a new tube.
+    # Carl Gustaf M3 row (Type 62, base game), one carrier per squad with PZF3 rounds each, 8 s to fit a new round (the game's RPG-7V2).
+    'PZF3': (36, 'Panzerfaust 3-IT', {'MagazineReloadTimeMin': 8.0, 'MagazineReloadTimeMax': 8.0}, [(2000139, {'HUDName': '110mm Tandem', 'PenetrationAtMinRange': 800.0, 'PenetrationAtGroundRange': 800.0, 'GroundRange': 250.0})]),
     'RGW90': (200, 'RGW 90', {}, [(128, {'HUDName': '90mm HEDP'})]),
     'GMW': (75, 'GMW', {}, [(279, {'HUDName': '40x53mm airburst'})]),
     # MG3 on the field mount: the M2 tripod body and crew, MG3 sound and fire rate; cannot fire on the move.
@@ -92,12 +94,12 @@ REUSE = {'AG36': (639, 'AG36', 29), 'G3': (641, 'G3', 274), 'MG3': (642, 'MG3', 
          'BENELLI': (756, 'Benelli M4', 359), 'M107': (56, 'M107', 275)}
 # Rounds per carrier.
 QTY = {'G36': 160, 'G3': 160, 'HK416F': 160, 'L85': 160, 'ARX': 160, 'KS1': 240, 'AG36': 48, 'HK269F': 48, 'L123': 48, 'GLX': 48, 'MG3KWS': 400, 'MG3': 400, 'MG4259': 400, 'MAG58': 400, 'L7': 400,
-       'MINIMI': 400, 'PZF3': 1, 'RGW90': 1, 'ASM': 1, 'NLAW': 1, 'AT4': 1, 'AT4HP': 1, 'M590': 96, 'BENELLI': 96, 'L128': 96, 'GMW': 192, 'G22': 40, 'L115': 40, 'TRG42': 40, 'G82': 30, 'HECATE': 30,
+       'MINIMI': 400, 'PZF3': 4, 'RGW90': 1, 'ASM': 1, 'NLAW': 1, 'AT4': 1, 'AT4HP': 1, 'M590': 96, 'BENELLI': 96, 'L128': 96, 'GMW': 192, 'G22': 40, 'L115': 40, 'TRG42': 40, 'G82': 30, 'HECATE': 30,
        'M107': 30, 'SCARPR': 100, 'L129': 100, 'SPIKE': 4, 'AKERON': 4, 'JAVELIN': 4, 'STINGER': 4, 'MISTRAL': 4, 'HVM': 4, 'LGI': (10, 3), 'MG3L': 600, 'APAV40': 6, 'M3T': 96, 'FOLGORE': 6, 'T148': 16, 'HERO30': 6}
 # Casualty order: highest dies first (infantry_order_1122).
 FIRST, LATE, LAST = 4, 2, 1
 KEY = {'MG3KWS': LATE, 'MG3': LATE, 'MG4259': LATE, 'MAG58': LATE, 'L7': LATE, 'SCARPR': LATE, 'L129': LATE, 'LGI': LAST, 'SPIKE': LAST, 'AKERON': LAST, 'JAVELIN': LAST, 'STINGER': LAST,
-       'MISTRAL': LAST, 'HVM': LAST, 'GMW': LAST, 'G22': LAST, 'G82': LAST, 'HECATE': LAST, 'L115': LAST, 'TRG42': LAST, 'M107': LAST, 'NLAW': 3, 'PZF3': 3, 'AT4': 3, 'AT4HP': 3, 'RGW90': 3, 'ASM': 3, 'MG3L': LAST, 'FOLGORE': LAST, 'HERO30': LAST, 'T148': LATE}
+       'MISTRAL': LAST, 'HVM': LAST, 'GMW': LAST, 'G22': LAST, 'G82': LAST, 'HECATE': LAST, 'L115': LAST, 'TRG42': LAST, 'M107': LAST, 'NLAW': 3, 'PZF3': LAST, 'AT4': 3, 'AT4HP': 3, 'RGW90': 3, 'ASM': 3, 'MG3L': LAST, 'FOLGORE': LAST, 'HERO30': LAST, 'T148': LATE}
 VILKAS, LATVIA, RESERVE, ESTONIA, BSNIPER = 'BALT_GelezinisVilkas', 'BALT_MehanizetieKajinieki', 'BALT_LithuanianReserve', 'BALT_EestiScouts', 'BALT_Sniper'
 ARMY, RANGER, SNIPER, ENGINEER, CREW = 'US_Army_rifle', 'US_Ranger_Rifle1', 'US_ArmySniper_Rifle1', 'US_Army_Engineer_rifle2', 'US_Army_M2'
 LAUNCH = 'US_Army_Weapon'
@@ -108,14 +110,14 @@ DE_T, FR_T, UK_T, IT_T = ('DE Puma', 'DE Marder 1A3', 'DE TPz Fuchs'), ('TEST FR
 S24, S25, S80, S90 = 24, 25, 80, ITALY
 CARDS = {
     # ---- Germany: Panzerbrigade 45 "Litauen"
-    'EU DE Panzergrenadiere': (S25, 'Panzergrenadiere', 57, 50, 8, LINE, None, VILKAS, [(1, 'G36', 'AG36'), (3, 'G36', 'PZF3'), (2, 'MG3KWS', None)]),
-    'EU DE MG-Gruppe': (S25, 'Panzergrenadiere MG3', 370, 60, 4, LINE, None, VILKAS, [(3, 'G36', 'PZF3'), (3, 'MG3KWS', None)]),
+    'EU DE Panzergrenadiere': (S25, 'Panzergrenadiere', 57, 50, 8, LINE, None, VILKAS, [(1, 'G36', 'AG36'), (1, 'G36', 'PZF3'), (2, 'G36', None), (2, 'MG3KWS', None)]),
+    'EU DE MG-Gruppe': (S25, 'Panzergrenadiere MG3', 370, 60, 4, LINE, None, VILKAS, [(1, 'G36', 'PZF3'), (2, 'G36', None), (3, 'MG3KWS', None)]),
     'EU DE sMG-Trupp': (S25, 'sMG-Trupp', 149, 50, 4, LINE, None, VILKAS, [(2, 'G36', None), (2, 'MG3L', None)]),
     'EU DE Panzerpioniere': (S25, 'Panzerpioniere', 146, 60, 4, SHOCK, 'smoke4', VILKAS, [(6, 'G36', 'RGW90'), (1, 'MG3KWS', None)]),
     'EU DE MELLS-Trupp': (S25, 'MELLS-Trupp', 438, 75, 4, LINE, None, VILKAS, [(3, 'G36', None), (1, 'G36', 'SPIKE')]),
     'EU DE Fliegerfaust-Trupp': (S25, 'Fliegerfaust 2 Trupp', 69, 50, 6, LINE, None, VILKAS, [(2, 'G36', None), (2, 'G36', 'STINGER')]),
     'EU DE GMW-Trupp': (S25, 'GMW-Trupp', 149, 40, 4, LINE, None, VILKAS, [(2, 'G36', None), (2, 'GMW', None)]),
-    'EU DE Heimatschutz': (S25, 'Heimatschutz', 57, 35, 8, LINE, None, RESERVE, [(5, 'G3', None), (2, 'G3', 'PZF3'), (1, 'MG3', None)]),
+    'EU DE Heimatschutz': (S25, 'Heimatschutz', 57, 35, 8, LINE, None, RESERVE, [(6, 'G3', None), (1, 'G3', 'PZF3'), (1, 'MG3', None)]),
     'EU DE Spaehtrupp': (S25, 'Spähtrupp', 726, 35, 8, LINE, None, VILKAS, [(2, 'G36', 'RGW90'), (1, 'G36', 'AG36')]),
     'EU DE ALADIN-Trupp': (S25, 'ALADIN-Trupp', 726, 60, 3, LINE, None, VILKAS, [(3, 'G36', None)]),
     'EU DE JFST': (S25, 'Joint Fire Support Team', 350, 50, 4, SHOCK, None, VILKAS, [(3, 'G36', None), (1, 'MG3KWS', None)]),
@@ -143,14 +145,14 @@ CARDS = {
     'EU UK FST': (S80, 'Fire Support Team', 350, 60, 4, SHOCK, None, ARMY, [(2, 'L85', None), (1, 'L85', 'NLAW'), (1, 'L129', None)]),
     'EU UK Sniper Pair': (S80, 'Sniper Pair L115A3', 68, 60, 4, LINE, None, SNIPER, [(1, 'L129', None), (1, 'L115', None)]),
     # ---- Italy: Brigata Bersaglieri "Garibaldi"
-    'EU IT Bersaglieri': (S90, 'Bersaglieri', 57, 45, 8, LINE, 'bersaglieri', ESTONIA, [(1, 'ARX', 'GLX'), (3, 'ARX', 'PZF3'), (1, 'MG4259', None), (1, 'MINIMI', None)]),
-    'EU IT Bersaglieri Assalto': (S90, "Bersaglieri d'assalto", 57, 70, 4, SHOCK, 'bersaglieri', ESTONIA, [(2, 'ARX', 'GLX'), (2, 'ARX', 'PZF3'), (3, 'BENELLI', None)]),
-    'EU IT Guastatori': (S90, 'Guastatori', 146, 60, 4, ELITE, 'smoke4', ESTONIA, [(4, 'ARX', 'PZF3'), (2, 'ARX', 'T148'), (1, 'MG4259', None)]),
-    'EU IT Lagunari': (S90, 'Lagunari', 57, 60, 3, SHOCK, None, ESTONIA, [(2, 'ARX', 'GLX'), (4, 'ARX', 'PZF3'), (2, 'MG4259', None)]),
+    'EU IT Bersaglieri': (S90, 'Bersaglieri', 57, 45, 8, LINE, 'bersaglieri', ESTONIA, [(1, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (2, 'ARX', None), (1, 'MG4259', None), (1, 'MINIMI', None)]),
+    'EU IT Bersaglieri Assalto': (S90, "Bersaglieri d'assalto", 57, 70, 4, SHOCK, 'bersaglieri', ESTONIA, [(2, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (1, 'ARX', None), (3, 'BENELLI', None)]),
+    'EU IT Guastatori': (S90, 'Guastatori', 146, 60, 4, ELITE, 'smoke4', ESTONIA, [(1, 'ARX', 'PZF3'), (3, 'ARX', None), (2, 'ARX', 'T148'), (1, 'MG4259', None)]),
+    'EU IT Lagunari': (S90, 'Lagunari', 57, 60, 3, SHOCK, None, ESTONIA, [(2, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (3, 'ARX', None), (2, 'MG4259', None)]),
     'EU IT Folgore': (S90, 'Squadra Folgore', 57, 55, 4, LINE, None, ESTONIA, [(2, 'ARX', None), (2, 'ARX', 'FOLGORE')]),
     'EU IT Recupero': (S90, 'Squadra recupero', 57, 60, 3, LINE, 'recupero', ESTONIA, [(3, 'ARX', None), (1, 'MINIMI', None)]),
     'EU IT Stinger': (S90, 'Squadra Stinger', 69, 50, 6, LINE, None, ESTONIA, [(2, 'ARX', None), (2, 'ARX', 'STINGER')]),
-    'EU IT Esploratori': (S90, 'Esploratori', 726, 35, 8, LINE, 'bersaglieri', ESTONIA, [(2, 'ARX', 'PZF3'), (1, 'ARX', 'GLX')]),
+    'EU IT Esploratori': (S90, 'Esploratori', 726, 35, 8, LINE, 'bersaglieri', ESTONIA, [(1, 'ARX', 'PZF3'), (1, 'ARX', None), (1, 'ARX', 'GLX')]),
     'EU IT Acquisitori': (S90, 'Acquisitori 185° RRAO', 350, 90, 2, ELITE, 'rrao', ESTONIA, [(1, 'ARX', 'HERO30'), (2, 'ARX', None), (1, 'MINIMI', None)]),
     'EU IT Tiratori scelti': (S90, 'Tiratori scelti', 278, 75, 4, LINE, None, BSNIPER, [(1, 'ARX', None), (1, 'TRG42', None), (1, 'M107', None)]),
 }
@@ -263,6 +265,7 @@ def apply(t, g, ok, rec, dev):
     # The LGI is the only infantry weapon that fires in an arc (81 mm mortar trajectory); its smoke round smokes.
     ok(all(A[a]['TrajectoryType'] == 30 for a in rounds['LGI']) and A[rounds['LGI'][1]]['GenerateSmoke'], 'LGI rounds')
     ok(A[rounds['NLAW'][0]]['TopArmorAttack'] and W[wid['NLAW']]['Type'] == 63, 'NLAW: top attack, disposable')
+    ok(W[wid['PZF3']]['Type'] == 62 and all(sum(n for n, _, sp in c[8] if sp == 'PZF3') <= 1 for c in CARDS.values()), 'Panzerfaust 3: reusable, one launcher per squad')
     # Hero-30 flies like the CH-901: Fire Position, and the custom laser lock needs the round in nlos.json laser_hold (nlos_cruise_1124.py).
     n = json.loads(nlos_cruise_1124.NLOS.read_text())
     want = sorted([*nlos_cruise_1124.ROUNDS, rounds['HERO30'][0]])
