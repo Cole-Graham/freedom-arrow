@@ -8,7 +8,7 @@ S={
 'tripod':dict(f='mg3l_24',t=40,flip=1),'g22':dict(f='g22x_1',t=45,flip=0),'hk416f':dict(f='hk416f_11',t=60,rot=0,flip=1,pca=1,drot=-2.8),'hk269f':dict(f='hk269f_3',t=40,flip=1),
 'm3t':dict(f='m3t_3',t=40,flip=0),'l85':dict(f='l85_24',t=75,flip=0),'l123':dict(f='l123_3',t=40,flip=0),'ks1':dict(f='ks1_5',t=35,flip=1),'l129':dict(f='l129x_12',t=45,flip=1),
 'l115':dict(f='l115_c',t=60,flip=1),'nlaw':dict(f='nlaw_16',t=75,flip=1),'folgore':dict(f='folgore_18',t=95,flip=1,crop=(45,70,985,520),pink=1,rot=21.8),'hero30':dict(f='hero30_23',t=9,flip=1,rot=9.5),
-'arx':dict(f='arxx_4',t=32,flip=1),'glx':dict(f='glx_22',t=45,flip=0),'trg':dict(f='trg_c',t=40,flip=0,rot=-9),'mistral':dict(f='misx_2',t=60,flip=1)}
+'arx':dict(f='arxx_4',t=32,flip=1),'glx':dict(f='glx_22',t=45,flip=0),'trg':dict(f='trg_c',t=40,flip=0,rot=-9),'g95':dict(f='g95_bmvg',t=30,flip=0,crop=(0,0,3200,1300)),'mistral':dict(f='misx_2',t=60,flip=1)}
 def run(k):
     s=S[k]; im=cv2.imread(f'ref/{s["f"]}.png').astype(np.int16); 
     if 'crop' in s: a,b,c,d_=s['crop']; im=im[b:d_,a:c]

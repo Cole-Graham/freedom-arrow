@@ -206,6 +206,41 @@ def GLX():
     return o.det(GLX_L,0,s,dx,dy).cutt(s,dx,dy,[(1640,120),(1640,290)],[(1050,180),(1062,300)],[(1050,180),(1640,180)],*[[(x,205),(x,270)] for x in(1190,1310,1430,1550)])
 @icon
 def TRG42(): return I().sharp(.8).photo('trg').rect((780,190,900,212)).det(TRG_D)
+
+# ---- 24 Dec 18:5x (Osama: "Ok let's apply it then"): G95KA1 from the German MoD cut-out of the production rifle (14 in barrel, stock in), G95A1 = the same
+# rifle with 64 mm more barrel (419 against 355 mm; 2.26 px per mm), HK416F-C = the HK416F-S photo with 89 mm less barrel and one handguard slot less (11 in).
+G95_D=([[(376,45),(376,125)],[(512,40),(512,115)],[(560,30),(560,150)],[(978,5),(978,140)],[(812,256),(962,232)],[(580,150),(612,172),(690,188)],
+        *hs(77,(1095,1158),(1178,1242),(1262,1325),(1345,1408),(1428,1492),(1512,1575),(1595,1658))],
+ [[(48,45),(48,295)],[(250,108),(300,108),(112,268),(62,268)],bx(68,130,178,152),[(565,103),(800,103),(820,128),(975,128)],bx(790,55,950,100),ci(672,152,8),ci(628,125,8),ci(803,155,10),
+  [(728,185),(735,225),(745,238)],[(850,300),(975,330)],[(866,378),(900,398),(882,450)],[(560,330),(640,345)],
+  *hs(22,(1010,1068),(1177,1232),(1260,1312),(1343,1397),(1545,1565),(1592,1648)),*hs(45,(1000,1030),(1053,1082),(1220,1275),(1305,1352),(1388,1440),(1630,1662)),
+  *hs(122,(1095,1148),(1178,1230),(1262,1315),(1510,1565),(1592,1648)),*hs(103,(1137,1192),(1220,1275),(1303,1360),(1472,1525),(1555,1610)),ci(1118,40,14)])
+MUZ=lambda dx:([[(1700+dx,50),(1700+dx,105)]],[*vs(1712+dx,1740+dx,4,58,98),[(1745+dx,70),(1795+dx,70)],[(1745+dx,88),(1795+dx,88)]])
+@icon
+def G95K(): return I().sharp().photo('g95').det(G95_D).det(MUZ(0))
+@icon
+def G95():
+    L=145; body=[(-9,-9),(1694,-9),(1694,700),(-9,700)]; muz=[(1694,-9),(1810,-9),(1810,700),(1694,700)]
+    return I().sharp().photo('g95',keep=body).photo('g95',dx=L,keep=muz).rect((1686,63,1700+L,93)).det(G95_D).det(MUZ(L))
+def _short(d,cuts):   # drop the x spans in cuts=[(a,b),...] from the lines of a rifle and close the gaps
+    def mx(x):
+        for a,b in cuts:
+            if a<=x<=b: return None
+        return x-sum(b-a for a,b in cuts if b<x)
+    out=[]
+    for part in d:
+        o=[]
+        for l in part:
+            q=[(mx(x),y) for x,y in l]
+            if all(x is not None for x,y in q): o.append(q)
+        out.append(o)
+    return tuple(out)
+@icon
+def HK416FC():
+    cuts=[(1200,1304),(1560,1628)]; o=I().sharp(); x0=-9; sh=0
+    for a,b in cuts+[(1810,1810)]:
+        o.photo('hk416f',dx=-sh,keep=[(x0,-9),(a,-9),(a,900),(x0,900)]); x0=b; sh+=b-a
+    return o.det(_short(HK416_D,cuts))
 # list ends
 if __name__=='__main__':
     out=sys.argv[1]; os.makedirs(out,exist_ok=True)

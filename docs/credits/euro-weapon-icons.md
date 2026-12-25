@@ -12,6 +12,8 @@ Not seen in the game yet.
 - **GMW** GMW (HK GMG): <https://hk-usa.com/product/gmg/>
 - **MG3L** MG3 on field mount: <https://www.invaluable.com/auction-lot/clean-yugoslavian-lafette-42-mg-42-machine-gun-tr-3294-c-6f44609a8b>
 - **G22** G22A2: <https://esut.de/2019/03/fachbeitraege/ruestung/11002/harmonisierung-bei-den-handwaffen-der-bundeswehr/>
+- **G95K** G95KA1, and **G95** G95A1 (the same cut-out with 64 mm more barrel): German Ministry of Defence, <https://www.bmvg.de/de/aktuelles/parlament-genehmigt-weitere-sturmgewehre-g95-6044676>
+- **HK416FC** HK416F-C: the HK416F cut-out with 89 mm less barrel and one handguard slot less
 - **HK416F** HK416F: <https://www.patrolbase.co.uk/umarex-heckler-and-koch-hk416-f-s-aeg>
 - **HK269F** HK269F: <https://firearmcentral.fandom.com/wiki/HK269>
 - **LGI** LGI Mle F1: <http://ofrp.free.fr/doc/fichiers/LGI/lgi.htm>, <https://www.armyrecognition.com/archives/archives-land-defense/land-defense-2014/rheinmetall-mortar-systems-eurosatory-2014-news-uk>
@@ -37,3 +39,4 @@ Not seen in the game yet.
 ## Document change log
 - 2026-12-24 13:26 PST (America/Los_Angeles) — First version (Virgil, for Osama).
 - 2026-12-24 13:43 PST (America/Los_Angeles) — Rifles redrawn with fine detail, larger L115A3 and TRG-42 photos, kukri removed (Osama).
+- 2026-12-24 19:1x PST (America/Los_Angeles) — G95A1, G95KA1 and HK416F-C added (Osama: "Ok let's apply it then").
