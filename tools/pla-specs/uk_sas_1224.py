@@ -28,8 +28,10 @@ NEW = {
     # A small cruise missile, not a glide bomb (Osama 24 Dec 20:29: "It should be a cruise missile. How many does an F-35 carry?"): the game's JSM cruise weapon and round
     # in the bomb's bay rack, four to a bay as on the real F-35B (eight inside). Half the reach of the big cruise missiles (real: 100-140 km against 280 and more), a
     # small warhead that dives on the target, and it homes on a laser spot like the game's MAKO, so the squads' designators can put it on a moving vehicle.
+    # Slower than the other cruise missiles, 250 against 300, so air defence has more time to shoot it down (Osama 20:39: "Spear 3 are a bit slower than normal
+    # cruise missiles so they're easier to shoot down").
     'SPEAR': ('SPEAR 3', 502, {'HUDName': 'SPEAR 3', 'Damage': 17.0, 'StressDamage': 300.0, 'PenetrationAtMinRange': 250.0, 'PenetrationAtGroundRange': 250.0, 'HealthAOERadius': 20.0,
-                               'StressAOERadius': 30.0, 'GroundRange': 2500.0, 'LaserGuided': True, 'MaxSeekerDistance': 1000.0, 'IsTopArmorArmorAttack': True, 'SupplyCost': 400.0}),
+                               'StressAOERadius': 30.0, 'GroundRange': 2500.0, 'MaxSpeed': 250.0, 'LaserGuided': True, 'MaxSeekerDistance': 1000.0, 'IsTopArmorArmorAttack': True, 'SupplyCost': 400.0}),
     'BRIM': ('Brimstone 3', 936, BRIM),
     'SPEARX3': None,   # the same round on the Typhoon's three-round launcher (set below)
     'STORM': ('Storm Shadow', None, {'HUDName': 'Storm Shadow', 'Damage': 70.0, 'PenetrationAtMinRange': 250.0, 'PenetrationAtGroundRange': 250.0, 'SupplyCost': 1500.0}),
