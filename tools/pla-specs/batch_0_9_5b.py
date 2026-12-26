@@ -1617,6 +1617,8 @@ import hypersonic_burn_1220;print('HYPERSONIC BURN 1220',json.dumps(hypersonic_b
 import sam_prices_1221;print('SAM PRICES 1221',json.dumps(sam_prices_1221.apply(t,g,ok,rec)))
 # SAM prices, HQ-22 and HQ-9C missiles, radar guns 2 interceptions per burst (Lateralus 21 Dec 17:3x, thread 1572962048705429598). See lateralus/sam_prices_1221b.py.
 import sam_prices_1221b;print('SAM PRICES 1221B',json.dumps(sam_prices_1221b.apply(t,g,ok,rec)))
+# Sea Dragons QCQ-05 ammunition 20 -> 160 per man (Lateralus 26 Dec 15:1x, thread 1568104480459722894). See lateralus/sea_dragons_ammo_1226.py.
+import sea_dragons_ammo_1226;print('SEA DRAGONS AMMO 1226',json.dumps(sea_dragons_ammo_1226.apply(t,g,ok,rec)))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
