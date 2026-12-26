@@ -82,7 +82,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); Unknown(); Planes(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); Unknown(); Own(); Planes(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -123,6 +123,24 @@ internal static class FreeSim
         N("a strike plane without air missiles", PlaneRules.Patrol(true, false, true), (6000, 0, 0)); N("a strike plane with an R-77", PlaneRules.Patrol(true, true, false), (6000, 0, 4000)); N("no weapon", PlaneRules.Patrol(false, false, false), (0, 0, 0));
         void H(string what, float then, float now, bool want) => Check("K4 home again", PlaneRules.Again(then, now) == want, what); H("circles 5,500 from home", 5500f, 5480f, true); H("closed 290", 5500f, 5210f, true); H("closed 310", 5500f, 5190f, false); H("flies on at the enemy", 5600f, 7500f, true);
         H("1,400 from home, still", 1450f, 1400f, false); H("1,600 from home, still", 1650f, 1600f, true); H("past its spawn and on, match g118 uid 502", 600f, 1900f, true); Check("K4 home again", PlaneRules.LookAgain == 12f, "the first look after two order passes of 6 s");
+    }
+    // what stands in a zone of ours, and that no group has a job there (AiGeneral.OwnZones). The zone is Bravo, 2000,-1500, ours; 8A is 5 units of 150
+    static void Own()
+    {
+        // what the state says about a zone after 20 s: "here no_group on"
+        string Told(bool on, float x, float z, string answer, Action<World> then = null, bool free = true, string zone = "Bravo")
+        {
+            var w = new World(free, 200f, x, z); w.Gen.OwnZones = on; w.Zones[1].Owner = 1; then?.Invoke(w); w.Run(20, answer); var q = JsonDocument.Parse(w.State).RootElement.GetProperty("zones").EnumerateArray().First(e => e.GetProperty("zone").GetString() == zone);
+            return ((q.TryGetProperty("our_points_here", out var h) ? h.ToString() : "-") + (q.TryGetProperty("no_group", out var n) ? " no_group=" + n.ToString().ToLower() : "") + (w.State.Contains("\"own_zones\":true") ? " on" : "")).Trim();
+        }
+        void O(string what, string got, string want) => Check("O1 own zones", got == want, $"{what}: \"{got}\"" + (got == want ? "" : $", expected \"{want}\""));
+        O("the group stands in it and has no job", Told(true, 2000, -1500, Nothing), "750 no_group=true on"); O("the group stands in it and holds it", Told(true, 2000, -1500, Job("8A", "Bravo", "hold")), "750 on");
+        O("the group is elsewhere and has no job", Told(true, 800, -600, Nothing), "0 no_group=true on"); O("the group is elsewhere and goes for another zone", Told(true, 800, -600, Job("8A", "Charlie", "take")), "0 no_group=true on");
+        O("the group is on the way to it", Told(true, 800, -600, Job("8A", "Bravo", "hold")), "0 on"); O("one unit of the group stayed in it", Told(true, 800, -600, Job("8A", "Charlie", "take"), w => { var u = w.Units[0].u; u.X = 2000; u.Z = -1500; }), "150 no_group=true on");
+        O("a unit 990 away, no other zone nearer", Told(true, 800, -600, Nothing, w => { var u = w.Units[0].u; u.X = 2000; u.Z = -2490; }), "150 no_group=true on"); O("a unit 1010 away", Told(true, 800, -600, Nothing, w => { var u = w.Units[0].u; u.X = 2000; u.Z = -2510; }), "0 no_group=true on");
+        O("a unit 700 away but nearer to Charlie", Told(true, 800, -600, Nothing, w => { var u = w.Units[0].u; u.X = 2000; u.Z = -700; }), "0 no_group=true on");
+        O("a zone that is not ours", Told(true, 2000, -1500, Nothing, w => w.Zones[1].Owner = 0), "- on"); O("the enemy's zone", Told(true, 2000, -1500, Nothing, w => w.Zones[1].Owner = 2), "- on"); O("another zone, not ours, in the same state", Told(true, 2000, -1500, Nothing, null, true, "Delta"), "- on");
+        Check("O1 own zones", !new World(true, 200f, 800, -600).Gen.OwnZones, "off unless a match asks for it"); O("switched off", Told(false, 2000, -1500, Nothing), "-"); O("with the locks", Told(true, 2000, -1500, Nothing, null, false), "-");
     }
     static void Points()
     {

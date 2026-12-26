@@ -22,8 +22,19 @@ for k in [k for k in b.SYSTEM if k.startswith('general2')]:
 for on in (dict(one_group=True), dict(unknown=True), {}):
     r = b.Remind(); r.lessons(state(0, False) | on); check(f'a match with {on}: the reminders of that lesson', ('known enemies and nobody' in [k.say for k in r.known if k.name == 'PROBE THE GAPS'][0]) == (not on))
 check('only the lessons that need it differ', [k.name for k in b.skills()] == [k.name for k in b.skills(whole=True)] and [x.name for x, y in zip(b.skills(), b.skills(whole=True)) if x.text != y.text] == ['PROBE THE GAPS'])
-for k in [k for k in b.SYSTEM if k.startswith('general2free') and not k.endswith('+unknown')]:
+for k in [k for k in b.SYSTEM if k.startswith('general2free') and '+unknown' not in k and '+own' not in k]:
     check(f'{k}: the text without the switch does not name it', '"unknown"' not in b.SYSTEM[k] and '0 can mean nobody looked.' in b.SYSTEM[k]); check(f'{k}: with it, it does', '"unknown": nobody' in b.SYSTEM[k + '+unknown'] and '0 can mean nobody looked.' not in b.SYSTEM[k + '+unknown'])
+# "own_zones": what stands in a zone of ours and that no group has a job there (AiGeneral.OwnZones)
+def mine(here=150, none=True, on=True):
+    s = state(0, False); s['zones'][0] |= dict(owner='ours') | ({} if here is None else dict(our_points_here=here)) | ({} if none is None else dict(no_group=none)); return s | (dict(own_zones=True) if on else {})
+check('the gate takes the two new facts of a zone', gate(mine())); check('the gate takes no text for the points', not gate(mine(here='many'))); check('no_group is true or not there', not gate(mine(none='yes')) and not gate(mine(none=False)) and gate(mine(none=None)))
+check('the switch for it is true or not there', not gate(mine() | dict(own_zones=7)) and not gate(mine() | dict(own_zones=False)))
+sent = mine(); r = b.Remind(); r.lessons(sent); check('own zones: the switch is not told, the facts are', 'own_zones' not in sent and sent['zones'][0]['our_points_here'] == 150 and sent['zones'][0]['no_group'] is True)
+check('own zones: the same lessons as without', [x.split(':')[0] for x in b.reminders(mine())] == [x.split(':')[0] for x in b.reminders(mine(None, None, False))])
+for k in [k for k in b.SYSTEM if k.startswith('general2')]:
+    t = b.system(k); check(f'{k}: the sentence about a zone of ours only with the switch, once', t.count('our_points_here') == ('+own' in k) and t.count('"no_group"') == ('+own' in k))
+check('the own-zones twin differs from its rulebook by that one sentence', all(b.SYSTEM[k] == b.SYSTEM[k[:-4]].replace('-1 never.', '-1 never.' + b.OWN) and b.SYSTEM[k] != b.SYSTEM[k[:-4]] for k in b.SYSTEM if k.endswith('+own')))
+check('every free rulebook has its own-zones twin', all(k + '+own' in b.SYSTEM for k in b.SYSTEM if k.startswith('general2free') and '+own' not in k) and not any('+own' in k for k in b.SYSTEM if not k.startswith('general2free')))
 import io; real = b.urllib.request.urlopen   # the plan is shared: the bridge stops itself at 85 % of a limit, a test bridge later (--stop-at)
 def full(used, stop):
     b.urllib.request.urlopen = lambda *x, **y: io.StringIO(json.dumps({'usage': {'weekly': {'percent': used, 'status': 'ok'}}})); m = b.OpenAI('m@low', '', 'https://opencode.ai/inference/go/openai/v1', 'k'); m.stop = stop; m.limit(); b.urllib.request.urlopen = real; return bool(m.full)
