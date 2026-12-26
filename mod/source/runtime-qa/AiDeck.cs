@@ -23,6 +23,7 @@ internal sealed class AiCard
     // "how come the AI never really opens with AA helos?"; 2 of 25 helicopters had any). "air missiles" is a card of its own, for the LLM's team only (PlusOnly)
     public int AirMissiles; public bool Tanks; public float Burn; public int Lgb, Agm; public float Bomb; public bool PlusOnly => Profile is "air missiles" or "guided bombs" || Tanks;   // Tanks: a fighter with drop tanks; Burn: seconds of fuel with the afterburner on
     public bool AaHeli => R == AiRole.Heli && AirMissiles >= 2;
+    public bool Engineer => AiClass.Engineers.Contains(U.Id);   // a specialist squad, not a rifle squad (AiClass.Engineers)
     public float AtRange, SoftRange, SeadRange, Punch;   // squads: anti-tank and anti-infantry range; planes: anti-radar missile range (table units)
     public string Profile = "", Loadout = ""; public List<(int mod, int opt)> Items; public List<AiUnit> Rides;
     public int UnitId => Swap > 0 ? Swap : U.Id;

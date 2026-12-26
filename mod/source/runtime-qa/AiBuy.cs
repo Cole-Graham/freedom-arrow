@@ -126,6 +126,13 @@ internal sealed class AiBuy
         var l = o.Where(c => c.U.Infantry).ToList(); if (l.Count == 0) return o; int min = l.Min(c => c.Cost); return l.Where(c => c.Cost <= min + 15).ToList();
     }
     T Any<T>(IReadOnlyList<T> l) => l[rng.Next(l.Count)];
+    // The staff of the general's team takes no engineer squad where it wants riflemen (Osama 25 Dec 2026: "engineers are specialist squads, not line infantry"): they cost what Troopers cost, so every "Inf is short" could be one
+    // (8 of 25 squads of the infantry role in g130). Only he asks for them, by name. A deck whose infantry role has nothing else keeps them. The normal AI is as it was
+    bool? rifles; bool Special(AiCard c) => Plus && c.Engineer && (rifles ??= cards.Any(x => x.R == AiRole.Inf && x.U.Infantry && !x.Engineer));
+    // More line infantry, for a test set (Osama 25 Dec 2026, 21:17: "maybe it needs more line infantry?"). In g126 to g130 the squads of the infantry role were 17 to 21 % of a bot's ground army (planes not counted) on the general's
+    // side, 4 to 6 squads, a quarter of them engineers; the normal AI with 1.5 times the income had 8 to 11. With the switch a bot of the general's team buys a rifle squad (class line infantry) before the rest of what it must have
+    // while that role is under 30 % of its ground army; a tank still comes first while tanks are short and each has its two squads. Off until it has had its set: "more_infantry" in the autorun.json of a test match
+    internal static bool MoreFoot; internal const float FootShare = 0.30f;
     // a unit first, then one of its loadouts, so a unit with many loadouts is not picked more often
     AiCard Pick(IEnumerable<AiCard> l) { var g = l.GroupBy(c => c.U.Id).ToList(); return g.Count == 0 ? null : Any(Any(g).ToList()); }
 
@@ -153,7 +160,7 @@ internal sealed class AiBuy
         else b.Ride = c.T;
         if (b.Ride != null && b.Ride.Seats > 0)
         {   // fill the spare seats, largest squad that fits first
-            int seats = b.Ride.Seats - AiDeck.Men(c); var pool = cards.Where(x => x.U.Infantry && x.R is AiRole.Inf or AiRole.AT or AiRole.Recon or AiRole.AA && x.Rides != null).GroupBy(x => x.U.Id).Select(g => g.First()).ToList();
+            int seats = b.Ride.Seats - AiDeck.Men(c); var pool = cards.Where(x => x.U.Infantry && x.R is AiRole.Inf or AiRole.AT or AiRole.Recon or AiRole.AA && x.Rides != null && !Special(x)).GroupBy(x => x.U.Id).Select(g => g.First()).ToList();
             while (seats > 0)
             {
                 if (q != null && b.Got < q.Count && AiDeck.Men(c) <= seats) { b.Got++; b.Extra.Add(c); b.Cost += c.Cost; seats -= AiDeck.Men(c); continue; }   // the next squads he asked for
@@ -355,9 +362,17 @@ internal sealed class AiBuy
             float had = 1f + footBought.Values.Sum();
             foreach (var (role, _) in new[] { (AiRole.Inf, 0.5f), (AiRole.AT, 0.3f), (AiRole.Recon, 0.2f) }.OrderByDescending(x => x.Item2 - footBought.GetValueOrDefault(x.Item1) / had))
             {
-                var o = cards.Where(c => c.R == role && c.U.Infantry && !c.Scout && Can(c)).ToList(); if (o.Count == 0) continue; int cheap = o.Min(c => c.Cost); o = o.Where(c => c.Cost <= cheap + 70).ToList(); int least = o.Min(c => squadsBought.GetValueOrDefault(c.U.Id));
+                var o = cards.Where(c => c.R == role && c.U.Infantry && !c.Scout && Can(c) && !Special(c)).ToList(); if (o.Count == 0) continue; int cheap = o.Min(c => c.Cost); o = o.Where(c => c.Cost <= cheap + 70).ToList(); int least = o.Min(c => squadsBought.GetValueOrDefault(c.U.Id));
                 return Make(Pick(o.Where(c => squadsBought.GetValueOrDefault(c.U.Id) == least)), $"{i.Squads} squads, {i.Tanks} tanks, {role} is short");
             }
+        }
+        float foot = ground < 1f ? 0f : i.Value.GetValueOrDefault(AiRole.Inf) / ground;
+        if (Plus && MoreFoot && i.Age >= 60f && foot < FootShare && !tankDue)
+        {
+            bool Line(AiCard c) => c.R == AiRole.Inf && c.U.Infantry && c.Rides != null && !c.Engineer && AiClass.Of(c.U) == "line infantry";
+            if (Asked(Line) is { } squad) return squad;
+            var o = cards.Where(c => Line(c) && Can(c)).ToList(); var whole = o.Where(c => AiFacts.SquadSize(c.U.Id) > 5).ToList(); if (whole.Count > 0) o = whole;   // a squad, not a machine gun or grenade launcher team of 2 to 5
+            if (o.Count > 0) { int least = o.Min(c => squadsBought.GetValueOrDefault(c.U.Id)); return Make(Pick(o.Where(c => squadsBought.GetValueOrDefault(c.U.Id) == least)), $"line infantry: the squads are {foot:P0} of the ground army, {FootShare:P0} wanted"); }
         }
         if (Plus && i.BigTarget >= 300 && Armoured(i) && i.Age >= 120f && i.Gunships == 0 && i.TeamGunships < 2 && i.Age - lastGunship > 150f)
         {
@@ -406,8 +421,8 @@ internal sealed class AiBuy
         bool Has(AiRole r) => r == AiRole.Ifv ? cards.Any(c => c.R == r && Can(c)) || cards.Any(c => c.R == AiRole.Inf && Can(c) && c.Rides.Any(t => t.Role == AiUnit.IFV)) : cards.Any(c => c.R == r && Can(c));
         foreach (var role in Mix.Keys.Where(Has).OrderByDescending(r => Want(r) - i.Value.GetValueOrDefault(r) / total))
         {
-            var o = cards.Where(c => c.R == role && Can(c)).ToList(); bool ride = false;
-            if (role == AiRole.Ifv && o.Count == 0) { o = cards.Where(c => c.R == AiRole.Inf && Can(c) && c.Rides.Any(t => t.Role == AiUnit.IFV)).ToList(); ride = true; }
+            var o = cards.Where(c => c.R == role && Can(c) && !Special(c)).ToList(); bool ride = false;
+            if (role == AiRole.Ifv && o.Count == 0) { o = cards.Where(c => c.R == AiRole.Inf && Can(c) && !Special(c) && c.Rides.Any(t => t.Role == AiUnit.IFV)).ToList(); ride = true; }
             string kind = Armoured(i) ? "anti-armour" : "area";
             if (role == AiRole.AA) kind = "air cover"; else if (role == AiRole.Arty) kind = "area";
             else if (role == AiRole.Heli && i.CoverHelis * 3 < i.Helis + 1 && o.Any(c => c.Cover)) kind = "air cover";

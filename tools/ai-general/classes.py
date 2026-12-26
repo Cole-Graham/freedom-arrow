@@ -46,6 +46,7 @@ def cls(i):
         n,men,at,team=teams.table().get(i,('',0,0,False))
         if o==34: return 'AA infantry'
         if o in(32,33) : return 'recon infantry'
+        if i in ENGINEERS: return 'engineer squad'
         if at>=450: return 'AT infantry'
         return 'elite infantry' if o==36 or p>=75 else 'line infantry'
     if t==4:
@@ -62,12 +63,15 @@ def cls(i):
     if t==16: return 'drone' if o==100 else 'transport plane' if o==163 else 'strike plane' if o in(160,161,162) or f['ground'] else 'fighter'
     return 'ship'
 RECON=0
+# AiClass.Engineers (Osama 25 Dec 2026: "engineers are specialist squads, not line infantry"); NAMED: what a squad that belongs on the list is called, so a new one cannot fall under line infantry unseen
+ENGINEERS={117,122,146,358,405,449,708,1018,1147,1156,1162,1195,1204,7103,7142}; NAMED=('ngineer','ionier','uastator','ngenery','gnemet','apper','reacher','\u5de5\u5175')
+def unlisted(U): return [(i,(u.get('HUDName') or u['Name']).strip()) for i,u in U.items() if u['Type']==2 and i not in ENGINEERS and any(k in (u.get('HUDName') or '')+' '+u['Name'] for k in NAMED)]
 def main():
     global RECON
     U,armor,_=facts(); c=collections.Counter((u['CategoryType'],u['Role']) for u in U.values()); RECON=max(set(u['CategoryType'] for u in U.values()),key=lambda k:sum(n for (a,b),n in c.items() if a==k and b in(32,33)))
     args=sys.argv[1:]
     if '--check' in args:
-        C=dict(l.rstrip('\n').split(' ',1) for l in open(args[-1]) if l[0].isdigit()); bad=[(i,U[i]['HUDName'],cls(i),C.get(str(i))) for i in U if cls(i)!=C.get(str(i))]; print(len(U)-len(bad),'of',len(U),'the same',bad[:20]); sys.exit(bool(bad))
+        C=dict(l.rstrip('\n').split(' ',1) for l in open(args[-1]) if l[0].isdigit()); bad=[(i,U[i]['HUDName'],cls(i),C.get(str(i))) for i in U if cls(i)!=C.get(str(i))]; print(len(U)-len(bad),'of',len(U),'the same',bad[:20]); new=unlisted(U); eng=sum(v=='engineer squad' for v in C.values()); print('engineer squads',eng,'of',len(ENGINEERS),'on the list; with an engineer\'s name and not on it:',new); sys.exit(bool(bad or new or eng!=len(ENGINEERS)))
     run=next((a for a in args if a[0]!='-'),None)
     if run:
         S=collections.defaultdict(set)

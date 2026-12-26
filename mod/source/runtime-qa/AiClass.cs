@@ -1,7 +1,7 @@
 // What a unit is called for the LLM general: a class, not a name (Osama 25 Dec 2026: "I'd generalize it like heavy tank, super heavy tank, light tank"; "AT infantry (for atgm), elite infantry, line infantry, etc"). One rule for each kind over
 // the game's own tables, so a new unit falls into a class by itself. tools/ai-general/classes.py has the same rule and prints who falls where.
 //  - tanks by the front armour of the default loadout against kinetic rounds: under 400 light, under 550 medium, then heavy; super heavy from 750 on when it costs 200 or more (the T-80BV has 750 for 85 points)
-//  - squads: with an anti-tank missile that reaches 450 or more AT infantry; the special forces' own role, or a price of 75 and more, elite; the rest line infantry
+//  - squads: the engineers' list first; with an anti-tank missile that reaches 450 or more AT infantry; the special forces' own role, or a price of 75 and more, elite; the rest line infantry
 //  - carriers with an autocannon: IFV, heavy from 50 points on. Short-range AA by its cheapest loadout: missiles or guns only
 using System.Linq;
 namespace FreedomArrow;
@@ -9,11 +9,16 @@ namespace FreedomArrow;
 internal static class AiClass
 {
     const int ReconTab = 0, SpecialForces = 36, Drone = 100, TransportPlane = 163, Strategic = 162;
+    // Engineer squads are a class of their own (Osama 25 Dec 2026: "engineers are specialist squads, not line infantry"; "the llm likes to buy combat engineers or engineer units, not line infantry"). They stood first under
+    // "line infantry" at the riflemen's price, and 14 of the 67 squads of the general's side in g124 to g126 were engineers. A list and not a rule: the game has them in its assault role 31 together with Marines, Rangers and
+    // grenade launcher teams, and no ability or weapon marks them (a shotgun on 14 squads of that role, not on Ingenery-Shturmoviki 405, Assault Engineers 1018, Panzerpioniere or Guastatori). The flamethrower squads
+    // (Ognemetchiki) are with them. classes.py has the same list, and its --check fails when a squad with an engineer's name is not on it
+    internal static readonly System.Collections.Generic.HashSet<int> Engineers = new() { 117, 122, 146, 358, 405, 449, 708, 1018, 1147, 1156, 1162, 1195, 1204, 7103, 7142 };
     internal static string Of(AiUnit u)
     {
         if (u == null) return "unknown"; int cost = AiDeck.Price(u), r = u.Role;
         if (u.Type == 2)
-            return r == AiUnit.AAInf ? "AA infantry" : r is AiUnit.ReconInf or AiUnit.Snipers ? "recon infantry" : AiFacts.AtRange(u.Id) >= 450f ? "AT infantry" : r == SpecialForces || cost >= 75 ? "elite infantry" : "line infantry";
+            return r == AiUnit.AAInf ? "AA infantry" : r is AiUnit.ReconInf or AiUnit.Snipers ? "recon infantry" : Engineers.Contains(u.Id) ? "engineer squad" : AiFacts.AtRange(u.Id) >= 450f ? "AT infantry" : r == SpecialForces || cost >= 75 ? "elite infantry" : "line infantry";
         if (u.Type == 8) return r == AiUnit.ReconHeli || u.Category == ReconTab ? "recon helicopter" : r == AiUnit.AttackHeli ? "attack helicopter" : "transport helicopter";
         if (u.Type == 16) return r == Drone ? "drone" : r == TransportPlane ? "transport plane" : r is AiUnit.AssaultPlane or AiUnit.Bomber or Strategic || AiFacts.GroundOrdnance(u.Id) ? "strike plane" : "fighter";
         if (u.Type != 4) return "ship";
