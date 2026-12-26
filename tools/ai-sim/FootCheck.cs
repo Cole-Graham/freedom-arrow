@@ -1,4 +1,4 @@
-// foot-test: the engineers' class and the staff that takes no engineer for a rifle squad (Osama 25 Dec 2026: "engineers are specialist squads, not line infantry"), and the switch "more line infantry" (AiBuy.MoreFoot).
+// foot-test: the engineers' class, the staff that takes no engineer for a rifle squad (Osama 25 Dec 2026: "engineers are specialist squads, not line infantry"), and what the general reads about a squad's reach against vehicles.
 // Over the decks of every spec that has an engineer squad beside rifle squads. usage: ai-sim TABLES SPAAG foot-test [-v]
 using System; using System.Collections.Generic; using System.Linq;
 namespace FreedomArrow;
@@ -25,7 +25,7 @@ internal static class FootCheck
     static IEnumerable<AiCard> All(AiBuy.Buy q) => q.Extra.Append(q.Card);
     internal static int Run(IEnumerable<AiUnit> all, List<(int id, int country, string name)> specs, Func<int, int, List<AiCard>> build, bool v)
     {
-        verbose = v; passed = failed = 0; AiBuy.MoreFoot = false;
+        verbose = v; passed = failed = 0;
         // E1: the list and the class
         var squads = all.Where(u => u.Type == 2).ToList(); var listed = squads.Where(u => AiClass.Engineers.Contains(u.Id)).ToList();
         Check("E1 the list is in the tables", listed.Count == AiClass.Engineers.Count, $"{listed.Count} of {AiClass.Engineers.Count} units of the list are squads of these tables");
@@ -48,21 +48,16 @@ internal static class FootCheck
             // E3: the general still gets one when he asks for it by name
             var asked = Play(deck, true, 0.30f, 1, eng[0]).FirstOrDefault(q => q.Req != null);
             Check("E3 his own wish", asked != null && asked.Card.Engineer, $"{d}: asked for {eng[0].U.Name.Trim()}, got {asked?.Card.U.Name.Trim() ?? "nothing"}");
-            // F: the switch. Squads at 10 % of the ground army, the bot has its 13 squads and its tanks
-            bool Foot(AiBuy.Buy q) => q.Why.StartsWith("line infantry:");
-            var off = Play(deck, true, 0.10f, 2); Check("F1 off: nothing changes", !off.Any(Foot), $"{d}: {off.Count(Foot)} such buys with the switch off");
-            AiBuy.MoreFoot = true;
-            var on = Play(deck, true, 0.10f, 2); var first = on.FirstOrDefault(q => q.Must) ?? on.FirstOrDefault();
-            bool whole = deck.Any(c => Line(c) && AiFacts.SquadSize(c.U.Id) > 5);
-            Check("F2 on: a rifle squad first", first != null && Foot(first) && Line(first.Card) && on.Where(Foot).All(q => Line(q.Card) && (!whole || AiFacts.SquadSize(q.Card.U.Id) > 5) && All(q).All(c => !c.Engineer)), $"{d}: first buy {first?.Card.U.Name.Trim()} ({first?.Why}); {on.Count(Foot)} of {on.Count} buys are rifle squads for this reason");
-            var full = Play(deck, true, 0.30f, 2); Check("F3 on: not above the share", !full.Any(Foot), $"{d}: {full.Count(Foot)} such buys with the squads at 30 %");
-            // in turn with the tanks (25 % wanted): the one that is further under its share first
-            var tank = Play(deck, true, 0.20f, 2, tanks: 2, squads: 13, armor: 0.10f); var t1 = tank.FirstOrDefault();
-            Check("F4 on: the tank first when tanks are further under their share", !deck.Any(c => c.R == AiRole.Armor) || t1 != null && t1.Card.R == AiRole.Armor, $"{d}: tanks 10 % of 25, squads 20 % of 30, first buy {t1?.Card.U.Name.Trim()} ({t1?.Why})");
-            var both = Play(deck, true, 0.10f, 2, tanks: 2, squads: 13, armor: 0.15f); var s1 = both.FirstOrDefault();
-            Check("F4 on: the squad first when squads are further under theirs", s1 != null && Foot(s1), $"{d}: tanks 15 % of 25, squads 10 % of 30, first buy {s1?.Card.U.Name.Trim()} ({s1?.Why})");   // the shares of this bot stand still, so it shows who is first, not the turns
-            var normal = Play(deck, false, 0.10f, 2); Check("F5 on: the normal AI as before", !normal.Any(Foot), $"{d}: {normal.Count(Foot)} such buys by a bot of the normal AI");
-            AiBuy.MoreFoot = false;
+            // E4: what he reads about each squad of the deck: its reach against vehicles in metres, or that it has none
+            string text = AiGeneral.DeckText(deck, true); int told = 0, wrong = 0; string first = "";
+            foreach (var g in deck.Where(c => c.U.Infantry && c.R != AiRole.AirAssault).GroupBy(c => c.U.Name.Trim()))
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(text, System.Text.RegularExpressions.Regex.Escape(g.Key) + @" \d+ \(\d+ men, (no anti-tank weapon|anti-tank (\d+) m)"); if (!m.Success) continue; told++;
+                float r = g.OrderBy(x => x.Cost).First().AtRange; bool ok = r > 0f ? m.Groups[2].Value == $"{2f * r:0}" : m.Groups[1].Value == "no anti-tank weapon"; if (!ok) { wrong++; if (first == "") first = $"{g.Key}: reach {2f * r:0}, text '{m.Groups[1].Value}'"; }
+            }
+            int bare = System.Text.RegularExpressions.Regex.Matches(text, @"\(\d+ men[,)]").Count - System.Text.RegularExpressions.Regex.Matches(text, @"\(\d+ men, (no anti-tank weapon|anti-tank \d+ m)").Count;
+            Check("E4 the reach against vehicles", told >= 5 && wrong == 0 && bare == 0, $"{d}: {told} squads in the deck text, {wrong} with the wrong reach {first}, {bare} without any");
+            if (verbose && s.id == 6) Console.WriteLine("     " + string.Join("\n     ", text.Split("; ").Where(x => x.StartsWith("Inf:") || x.StartsWith("AT:"))));
         }
         Check("decks", decks > 0, $"{decks} specs have an engineer squad beside rifle squads");
         Console.WriteLine($"foot-test: {passed} checks passed, {failed} failed"); return failed == 0 ? 0 : 1;
