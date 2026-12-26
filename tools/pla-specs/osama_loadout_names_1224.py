@@ -198,6 +198,12 @@ def check(t, ok):
         if not u or u.get('CategoryType') not in (0, 5, 6) or not o.get('UIName') or not ROLE.match(o['UIName']): continue
         n += 1; ok(GOOD.match(o['UIName']), (u['Name'], 'loadout name is "Role (main weapon)" without quantities', o['UIName']))
         key = (m['Id'], o['UIName']); ok(key not in seen, (u['Name'], 'two loadouts with one name', o['UIName'], seen.get(key), o['Id'])); seen[key] = o['Id']
+    # every package of an armed European aircraft is a role loadout (Osama 25 Dec 2026: "the Euro planes don't have the loadout system like China does"); Custom_Option_: the game's own word (Empty, door guns)
+    for m in M.values():
+        u = U.get(m['UnitId']) if m else None
+        if not u or u['CountryId'] != 5 or u['Type'] not in (8, 16) or m.get('UIName') != 'Custom_Slot_Weapon_package': continue
+        for o in O.values():
+            if o and o['ModificationId'] == m['Id']: ok(ROLE.match(o['UIName']) or o['UIName'].startswith('Custom_Option_'), (u['Name'], 'package without a role', o['UIName']))
     return n
 
 

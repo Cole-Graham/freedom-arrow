@@ -14,8 +14,8 @@ American ones: the weapon, its round and the pylon are copied, renamed and retun
   applies), Wolfram (Brimstone 3 on a 6x6, fire and forget), M270B1. Not made yet: Boxer RCH 155 (the Stryker SPH
   has a 105 mm gun; it needs a 155 mm gun row of its own first).
 - Helicopters go to this spec (Osama 19:4x "Helos go to SAS spec"): the Lynx AH and Scout AH.1 cards move here from the Iron Division.
-- Stormer HVM (both specs, the unit is one): its Stingers become the squads' Starstreak, 20 missiles; the Hellfire package is removed.
-- Cards for units already in the Iron Division: Jackal 2, LSV, Challenger 3, Ajax, Boxer MIV, Stormer HVM, Sky Sabre, Archer, MAN SV.
+- Stormer HVM (this spec only since 25 Dec): its Stingers become the squads' Starstreak, 20 missiles; the Hellfire package is removed.
+- From the Iron Division: Jackal 2, LSV and Stormer HVM move here (25 Dec); only the MAN SV truck stands in both.
 No drones. Dev builds only: every new unit is in dev-only-units.json. Rows from the 'uk' reserved block."""
 import json
 
@@ -91,10 +91,12 @@ UNITS = {
     'UK Wolfram': ('Wolfram', 936, 'PLA HJ-10', 160, 2, {2019707: 'BRIMG'}, (2009619,), (), {'loadout': 'Brimstone'}, [], {}),
     'UK M270B1': ('M270B1 MLRS', 190, 'M270A2 GMLRS', 275, 1, {}, (), (), {}, [], {}),
 }
-SHARED = {'TEST UK Jackal 2 MWMIK': 4, 'TEST UK LSV': 4, 'TEST UK Challenger 3': 1, 'TEST UK Ajax': 3, 'TEST UK Boxer MIV': 4, 'TEST UK Stormer HVM': 2, 'TEST UK Sky Sabre': 2, 'TEST UK Archer': 2,
-          'TEST UK MAN SV': 6}
-# Osama 24 Dec 19:4x: "Helos go to SAS spec": the Iron Division's helicopter cards move to this spec.
-MOVED = ('TEST UK Lynx AH', 'TEST UK Scout AH.1')
+# Osama 25 Dec 18:56: "we have so many shared units between SAS And the UK Mech spec, we never share unless its a logistic truck". Only the truck stands in both specs; the check for
+# every spec is in unit_standards.py (one_spec). The Iron Division keeps Challenger 3, Ajax, Boxer MIV, Archer and Sky Sabre
+SHARED = {'TEST UK MAN SV': 6}
+# Cards that move from the Iron Division to this spec, and how many (None: as many as it had). Helicopters: Osama 24 Dec 19:4x "Helos go to SAS spec"; Stormer HVM: 25 Dec 18:58
+# "star streak sup vehicle goes to SAS"; Jackal 2 and LSV: the special forces' vehicles
+MOVED = {'TEST UK Lynx AH': None, 'TEST UK Scout AH.1': None, 'TEST UK Stormer HVM': 2, 'TEST UK Jackal 2 MWMIK': 4, 'TEST UK LSV': 4}
 # Osama 20:02 "Do they have starstreak and marlets? They're unique weapons": the Stormer HVM was a Linebacker copy that fired Stingers. Its missile launchers become the
 # squads' Starstreak (the same round, one home for the numbers), 20 missiles as the real vehicle (8 ready, 12 inside); the Hellfire package goes. No Martlet on it
 # (Osama 20:20: "Let's not mix the star streak and martlet"). unit: (weapons to turn, weapons dropped, Starstreak missiles)
@@ -228,10 +230,10 @@ def apply(t, g, ok, rec):
                 gun = 'the 30 mm gun' if 'M-SHORAD' in (o.get('UIName') or '') else 'the 25 mm gun'
                 g.put('OptionsJson', o['Id'], {**{k: tmap.get(o[k], o[k]) for k in SLOTS if o.get(k)}, 'UIName': f'Starstreak, {gun}', 'ConcatenateWithUnitName': None}); left += 1
     ok(left == 2 and not any(W[r['WeaponId']]['HUDName'] in ('FIM-92 Stinger', 'Hellfire') for r in rows('WeaponAmmunitionsJson', UnitId=sid)), ('Stormer HVM fires Starstreak, no Stinger or Hellfire', left))
-    for name in MOVED:
+    for name, n in MOVED.items():
         c = rows('SpecializationAvailabilitiesJson', UnitId=byname[name], SpecializationId=80)
         ok(len(c) == 1, (name, 'one Iron Division card to move'))
-        g.put('SpecializationAvailabilitiesJson', c[0]['Id'], {'SpecializationId': SPEC})
+        g.put('SpecializationAvailabilitiesJson', c[0]['Id'], {'SpecializationId': SPEC, **({'MaxAvailabilityXp0': n} if n else {})})
     ok(not any(U[c['UnitId']]['Type'] == 8 for c in rows('SpecializationAvailabilitiesJson', SpecializationId=80)), 'no helicopter card left in the Iron Division')
     # the squads of the spec ride in the Chinook and jump from the A400M
     lifts = [byname[n] for n in UNITS if U[byname[n]].get('InfantrySlots')]

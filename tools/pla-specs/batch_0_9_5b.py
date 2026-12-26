@@ -1250,6 +1250,10 @@ with g.scope('euroinf'):print('EUROCORP INFANTRY 1224',json.dumps(eurocorp_infan
 # (Osama 24 Dec 2026 19:30 / 19:4x). After the squads above (the spec row is theirs). Rows from the uk reserved block. See uk_sas_1224.py.
 import uk_sas_1224
 with g.scope('uk'):print('UK SAS 1224',json.dumps(uk_sas_1224.apply(t,g,ok,rec)))
+# ---------- European aircraft: one Weapon package slot with role loadouts like the China aircraft, European weapons, loads from CMO; Tornado GR4 and Harrier GR9A for the
+# Special Air Service spec (Osama 25 Dec 2026 18:53-18:55). After uk_sas_1224, whose weapons it uses. See euro_packages_1225.py.
+import euro_packages_1225
+with g.scope('uk'):print('EURO PACKAGES 1225',json.dumps(euro_packages_1225.apply(t,g,ok,rec)))
 import roc_hook;roc_hook.apply(t,g,ok,rec,recheck=lambda:(disposable_launchers_1123.check(t,ok,a.vanilla),weapon_coverage_check.check(t,patches,ok),unit_standards.check(t,ok,rec)),version=V)
 # Shawn1989 9 Dec 2026 (#roc): MICA EM helicopter range 1250 raw (2,500 m) below its 3000 raw low altitude (tools/roc/shawn_1209.py HELI_AMMO; dev builds only).
 _heli['ammo'].update(rec.get('roc_shawn_1209',{}).get('heli_ammo',{}))
@@ -1632,6 +1636,8 @@ balance_150.verify(t,squad_reload,ok,dev=roc_hook.dev_version(V))
 import weapon_icons_1210;print('WEAPON ICONS',len(weapon_icons_1210.check(t,ok)))
 # Aircraft loadout names "Role (main weapon)", no quantities (Osama 24 Dec 21:02 'Clean up all the loadout names'): last, on the final tables.
 import osama_loadout_names_1224;print('LOADOUT NAMES 1224',osama_loadout_names_1224.apply(t,g,ok))
+# No unit with cards in two specs, except a supply truck (Osama 25 Dec 2026 18:56): on the final tables.
+print('ONE SPEC: units shared by two specs, all known before the rule:',unit_standards.one_spec(t,ok,rec))
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)
 rec.update(version=V,base=PREV,base_sha256=BASE,checks=checks,verified='data checks only')
 def save(n,d):f=SRC/n;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes((json.dumps(d,indent=2,ensure_ascii=z.read(n).isascii() if n in z.namelist() else False)+'\n').encode())

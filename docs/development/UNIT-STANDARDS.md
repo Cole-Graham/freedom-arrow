@@ -16,6 +16,14 @@ Every rule below is checked on each run of `tools/pla-specs/batch_0_9_5b.py`, in
 - **One name, one set of stats** (Lateralus 26 Nov). An infantry weapon fires the same round, at the same damage, on every squad. Do not make per-squad tier variants (the vanilla T1/T2/T3 pattern). Vehicle-mounted weapons may differ. Check: `unit_standards.check`, on every squad in a deck, with no exceptions. Squads in no deck are not checked; vanilla keeps hidden tier variants there.
 - **Reuse rows.** Link existing weapon, round and ability rows when the stats are the same. Copy a row only when the stats really differ, and say why in the commit. No `[TEST]` copies (Lateralus 26 Nov).
 
+## One unit, one spec
+
+- **No unit has a card in two specs of its country, except a supply truck** (Osama 25 Dec 2026: "we have so many shared units between SAS And the UK Mech spec, we never share unless its a logistic truck"). A second spec gets its own unit. Check: `unit_standards.one_spec`, on the final tables. 18 units that were shared before the rule (5 of the base game, 5 recon units of Russia and the USA, 8 of China) are on its list `FOUND_1225` until Osama decides; do not add to it.
+
+## Aircraft
+
+- **European combat aircraft and helicopters have one "Weapon package" slot with role loadouts, as the China aircraft have** (Osama 25 Dec 2026). A name is "Role (main weapon)" without quantities, the load comes from the CMO database, the weapons are the ones the aircraft carries in Europe. Checks: `euro_packages_1225`, `osama_loadout_names_1224.check`.
+
 ## Data the game needs
 
 - **Every weapon row on a unit needs an ammo row**, or the game drops all Freedom Arrow data. Check: `weapon_coverage_check`.
@@ -24,3 +32,4 @@ Every rule below is checked on each run of `tools/pla-specs/batch_0_9_5b.py`, in
 
 - 2026-11-26 17:3x PST (America/Los_Angeles) — Created: launcher and infantry weapon standards, enforced by the batch (`unit_standards.py`); the disposable squad rate table is now rebuilt from the data each build.
 - 2026-11-26 17:4x PST (America/Los_Angeles) — Removed the KNOWN exceptions: in decks, Ksp 58B (1.8) and M249 Para (2.4) already have one damage; the other values are on squads in no deck.
+- 2026-12-25 19:06 PST (America/Los_Angeles) — One unit, one spec; European aircraft with weapon packages (Osama).

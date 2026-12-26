@@ -86,6 +86,12 @@ def model_step(override, z, release=False):
     return {'set': s.name, 'native': len(native)}
 
 
+# Units without a model of their own that show another unit's native model: unit Name -> that unit's Name. No new model and no FAModels entry, the row only points at an address the
+# native set already has. Spec 91 (Osama 25 Dec 2026; tools/pla-specs/euro_packages_1225.py): the Tornado GR4 is the German
+# Tornado IDS, the Typhoon FGR4 the Eurofighter (it showed the F-16), the Wildcat the Lynx (it showed the AH-1Z)
+MODEL_OF = {'UK Tornado GR4': 'TEST DE Tornado IDS', 'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TEST UK Lynx AH'}
+
+
 def data_step(override, z, assets, release=False):
     """Every dev build: native units in units.json and skin-donors.json, plus FANative.dll. assets: the Models & music the build pairs with
     (zip or view with .read/.namelist), before this build's asset overrides."""
@@ -101,6 +107,7 @@ def data_step(override, z, assets, release=False):
             have |= {l.strip() for l in asset(n).decode().splitlines() if l.strip()}
     mj = json.loads(asset(MODELS))
     native = {name: a for name, a in m.items() if a in have and name not in mj and name not in VANILLA_UNITS}
+    native.update({name: native[of] for name, of in MODEL_OF.items() if of in native})
     units = json.loads(_bytes(override, z, UNITS)); donors = json.loads(_bytes(override, z, DONORS)); rows = 0
     for k, r in units.items():
         if isinstance(r, dict) and r.get('Name') in native:

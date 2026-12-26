@@ -77,3 +77,23 @@ def check(t, ok, rec):
     table = squad_reload_table(t)
     rec['unit_standards'] = {'deck_units': len(deck), 'disposable_squad_rates': len(table['squads']), 'tiered': tiered}
     return table
+
+
+# One unit, one spec (Osama 25 Dec 2026 18:56 PST: "we have so many shared units between SAS And the UK Mech spec, we never share unless its a logistic truck").
+TRUCK = 14   # Units.Role of a supply truck
+# Shared units the check found on its first day outside the United Kingdom: the base game's own and older ones. He has not said yet what happens to them; nothing may join this list
+FOUND_1225 = frozenset((
+    '2S19M1 Msta-S', 'Hawkeye MWS', 'M109A6 Paladin', 'SLAMRAAM', 'TOW-2A',                                                                          # the base game's
+    'FA Razvedka', 'FA Scouts', 'FA Ka-60 Razvedchik', 'FA Mi-8AMTSh Razvedchik', 'FA OH-58D Recon',                                                  # recon, Russia and USA
+    'PLA Z-11WB', 'PLA Catalogue Z-8L', 'PLA SF Z-20', 'PLA Z-20S', 'PLA PLAGF Z-20', 'PLA Z-20T', 'PLA Mengshi Recon', 'PLA Z-18'))                   # China
+
+
+def one_spec(t, ok, rec):
+    """No unit has a card in two specs of its country, except a supply truck. On the final tables."""
+    U, S, specs = t['Units'], t['SpecializationsJson'], {}
+    for r in _live(t, 'SpecializationAvailabilitiesJson'): specs.setdefault(r['UnitId'], set()).add(r['SpecializationId'])
+    shared = {U[u]['Name']: sorted(s) for u, s in specs.items() if U[u]['Role'] != TRUCK and any(a != b and S[a]['CountryId'] == S[b]['CountryId'] for a in s for b in s)}
+    new = {n: s for n, s in sorted(shared.items()) if n not in FOUND_1225}
+    ok(not new, ('a unit has a card in two specs; only a supply truck may (docs/development/UNIT-STANDARDS.md, One unit, one spec)', new))
+    rec['one_spec'] = {'waiting for Osama': {n: s for n, s in sorted(shared.items())}}
+    return len(shared)
