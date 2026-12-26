@@ -114,6 +114,11 @@ WEAPONS = {
     'GLX': (533, 'GLX160', {}, [(29, None)]),
     'MG4259': (642, 'MG 42/59', {}, [(76, None)]),
     'TRG42': (764, 'TRG-42', {}, [(389, None)]),
+    # Osama 25 Dec 2026 18:44, looking at the SAS cards: "we really couldnt come up with special weapons for the SAS forr their MG slot or DMR?". Last in the list, so that no id of an older row moves. Until then the SAS
+    # carried the line infantry's L7A2 and L129A1. L129A2: the Royal Marines' 6.5 mm Creedmoor Sharpshooter of 2023 (LMT MARS-H, 18 in barrel, suppressor), chosen for
+    # its reach past 800 m: the silenced M110 row with the T3 marksman round at 400 instead of 300. The machine gun is the game's own MG 338 (REUSE): .338 Norma Magnum,
+    # in service with US special operations, not with the United Kingdom: a what-if, as he asked for ("novel and interesting maybe even hypothetical weapons", 24 Dec).
+    'L129A2': (540, 'L129A2', {'HUDIcon': 'FA_PLA_WP_EU_L129'}, [(391, {'HUDName': '6.5mm Creedmoor', 'GroundRange': 400.0})]),
 }
 # Weapon pictures (Osama 24 Dec 13:11: "make weapon icons of the new weapons. Look up imagery of a side profile"): key K -> FA_PLA_WP_EU_K, drawn from side photos of
 # the real weapon (tools/icons-src/euro_weapons, docs/credits/euro-weapon-icons.md). The rest keep the game's own picture, because it shows the same gun:
@@ -123,15 +128,15 @@ ICON = ('G95', 'G95K', 'HK416FC', 'PZF3', 'RGW90', 'GMW', 'MG3L', 'G22', 'HK416F
 # Existing weapons, used as they are: key -> (weapon, HUDName, round).
 REUSE = {'AG36': (639, 'AG36', 29), 'MG3': (642, 'MG3', 153), 'MINIPARA': (755, 'Minimi Para', 471), 'M590': (199, 'M590A1', 43), 'SPIKE': (697, 'Spike LR', 2000177),
          'STINGER': (65, 'FIM-92F Stinger', 462), 'MINIMI': (739, 'Minimi', 51), 'AT4': (59, 'AT4CS-RS', 2000131), 'AT4HP': (631, 'AT4CS HP', 2000139), 'JAVELIN': (62, 'Javelin', 2000149),
-         'BENELLI': (756, 'Benelli M4', 359), 'M107': (56, 'M107', 275), 'CG4': (766, 'Carl Gustaf M4', 2000138)}
+         'BENELLI': (756, 'Benelli M4', 359), 'M107': (56, 'M107', 275), 'CG4': (766, 'Carl Gustaf M4', 2000138), 'MG338': (629, 'MG 338', 473)}
 # Rounds per carrier.
 QTY = {'G36': 160, 'G95': 160, 'G95K': 160, 'HK416F': 160, 'HK416FC': 160, 'MINIPARA': 400, 'L85': 160, 'ARX': 160, 'KS1': 240, 'AG36': 48, 'HK269F': 48, 'L123': 48, 'GLX': 48, 'MG3KWS': 2400, 'MG3': 400, 'MG4259': 400, 'MAG58': 400, 'L7': 400,
        'MINIMI': 400, 'PZF3': 4, 'RGW90': 1, 'ASM': 1, 'NLAW': 1, 'AT4': 1, 'AT4HP': 1, 'M590': 96, 'BENELLI': 96, 'L128': 96, 'GMW': 192, 'G22': 40, 'L115': 40, 'TRG42': 40, 'G82': 30, 'HECATE': 30,
-       'M107': 30, 'SCARPR': 100, 'L129': 100, 'SPIKE': 4, 'AKERON': 4, 'JAVELIN': 4, 'STINGER': 4, 'MISTRAL': 4, 'HVM': 4, 'LGI': (10, 3), 'MG3L': 600, 'APAV40': 6, 'M3T': 96, 'FOLGORE': 6, 'T148': 16, 'HERO30': 6, 'L119': 240, 'AW50': 30, 'CG4': 6, 'MARTLET': 6}
+       'M107': 30, 'SCARPR': 100, 'L129': 100, 'SPIKE': 4, 'AKERON': 4, 'JAVELIN': 4, 'STINGER': 4, 'MISTRAL': 4, 'HVM': 4, 'LGI': (10, 3), 'MG3L': 600, 'APAV40': 6, 'M3T': 96, 'FOLGORE': 6, 'T148': 16, 'HERO30': 6, 'L119': 240, 'AW50': 30, 'CG4': 6, 'MARTLET': 6, 'MG338': 400, 'L129A2': 100}
 # Casualty order: highest dies first (infantry_order_1122).
 FIRST, LATE, LAST = 4, 2, 1
 KEY = {'MG3KWS': LATE, 'MG3': LATE, 'MG4259': LATE, 'MAG58': LATE, 'L7': LATE, 'SCARPR': LATE, 'L129': LATE, 'LGI': LAST, 'SPIKE': LAST, 'AKERON': LAST, 'JAVELIN': LAST, 'STINGER': LAST,
-       'MISTRAL': LAST, 'HVM': LAST, 'GMW': LAST, 'G22': LAST, 'G82': LAST, 'HECATE': LAST, 'L115': LAST, 'TRG42': LAST, 'M107': LAST, 'NLAW': 3, 'PZF3': LAST, 'AT4': 3, 'AT4HP': 3, 'RGW90': 3, 'ASM': 3, 'MG3L': LAST, 'FOLGORE': LAST, 'HERO30': LAST, 'T148': LATE, 'AW50': LAST, 'CG4': LAST, 'MARTLET': LAST, 'MINIPARA': LATE}
+       'MISTRAL': LAST, 'HVM': LAST, 'GMW': LAST, 'G22': LAST, 'G82': LAST, 'HECATE': LAST, 'L115': LAST, 'TRG42': LAST, 'M107': LAST, 'NLAW': 3, 'PZF3': LAST, 'AT4': 3, 'AT4HP': 3, 'RGW90': 3, 'ASM': 3, 'MG3L': LAST, 'FOLGORE': LAST, 'HERO30': LAST, 'T148': LATE, 'AW50': LAST, 'CG4': LAST, 'MARTLET': LAST, 'MINIPARA': LATE, 'MG338': LATE, 'L129A2': LATE}
 VILKAS, LATVIA, RESERVE, ESTONIA, BSNIPER = 'BALT_GelezinisVilkas', 'BALT_MehanizetieKajinieki', 'BALT_LithuanianReserve', 'BALT_EestiScouts', 'BALT_Sniper'
 ARMY, RANGER, SNIPER, ENGINEER, CREW = 'US_Army_rifle', 'US_Ranger_Rifle1', 'US_ArmySniper_Rifle1', 'US_Army_Engineer_rifle2', 'US_Army_M2'
 LAUNCH = 'US_Army_Weapon'
@@ -179,11 +184,11 @@ CARDS = {
     'EU UK FST': (S80, 'Fire Support Team', 350, 60, 4, SHOCK, None, ARMY, [(2, 'L85', None), (1, 'L85', 'NLAW'), (1, 'L129', None)]),
     'EU UK Sniper Pair': (S80, 'Sniper Pair L115A3', 68, 60, 4, LINE, None, SNIPER, [(1, 'L129', None), (1, 'L115', None)]),
     # ---- United Kingdom: Special Air Service (spec 91). Elite squads on the T3 rounds; the Paras are the shock squad with the L85A3.
-    'EU UK SAS Sabre': (S91, 'SAS Sabre Troop', 150, 120, 2, ELITE, 'smoke4', DELTA, [(2, 'L119', 'NLAW'), (4, 'L119', None), (1, 'L7', None), (1, 'L129', None)]),
-    'EU UK SAS Fire Team': (S91, 'SAS Martlet Team', 416, 110, 2, ELITE, None, DELTA, [(2, 'L119', 'MARTLET'), (1, 'L119', 'JAVELIN'), (1, 'L129', None)]),
+    'EU UK SAS Sabre': (S91, 'SAS Sabre Troop', 150, 120, 2, ELITE, 'smoke4', DELTA, [(2, 'L119', 'NLAW'), (4, 'L119', None), (1, 'MG338', None), (1, 'L129A2', None)]),
+    'EU UK SAS Fire Team': (S91, 'SAS Martlet Team', 416, 110, 2, ELITE, None, DELTA, [(2, 'L119', 'MARTLET'), (1, 'L119', 'JAVELIN'), (1, 'L129A2', None)]),
     'EU UK SAS Snipers': (S91, 'SAS Sniper Team', 76, 90, 2, ELITE, None, RSNIPER, [(1, 'L119', None), (1, 'L115', None), (1, 'AW50', None)]),
     'EU UK SBS': (S91, 'Special Boat Service', 336, 95, 2, ELITE, None, FRECON, [(2, 'L119', 'NLAW'), (3, 'L119', None), (1, 'MINIPARA', None)]),
-    'EU UK SRR': (S91, 'Special Reconnaissance Regiment', 177, 75, 3, ELITE, None, GBERET, [(3, 'L119', None), (1, 'L129', None)]),
+    'EU UK SRR': (S91, 'Special Reconnaissance Regiment', 177, 75, 3, ELITE, None, GBERET, [(3, 'L119', None), (1, 'L129A2', None)]),
     'EU UK SFSG': (S91, 'Special Forces Support Group', 72, 110, 3, ELITE, 'smoke4', RANGER, [(1, 'L119', 'CG4'), (2, 'L119', 'NLAW'), (3, 'L119', None), (2, 'L7', None), (1, 'L129', None)]),
     'EU UK Pathfinders': (S91, 'Pathfinders', 350, 65, 4, ELITE, None, AIRBORNE, [(2, 'L119', None), (1, 'L119', 'NLAW'), (1, 'L129', None)]),
     'EU UK Paras': (S91, 'Parachute Regiment', 64, 70, 8, SHOCK, 'smoke4', AIRBORNE, [(2, 'L85', 'L123'), (2, 'L85', 'NLAW'), (2, 'L85', None), (2, 'L129', None)]),
