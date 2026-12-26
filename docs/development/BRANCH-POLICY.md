@@ -115,6 +115,7 @@ Work that is built on its own branch and merged later gets its own block of row 
 - **Owner rows** are made only inside `g.scope(owner)` with `g.add(...)`, which takes the next free ID in the owner's block. `g.put(table, max(U)+1, ...)` does not work there.
 - **Order:** the owner section runs after every live section and the final checks, then runs those checks again on its own rows. A section added after the hook fails the build. Live IDs therefore do not change when the owner's work is loaded.
 - **ROC** (Osama, 25 Nov 2026): branch `codex/batch/shawn/roc`, code in `tools/roc/`. Units 5000-5999, options 28000-28999, specializations 60-69, country 9, every other table 2900000-2999999. On `codex/development` there is no `tools/roc/roc.py`, so the hook adds nothing.
+- **Option numbers never move** (Virgil, 25 Dec 2026). A saved deck stores the number of each loadout option it picked. `mod/option-ids.json` holds the numbers of the European and preview units (owner `uk`); a new option takes a number after the last one. For a new package, run the batch once with `BA_PIN_OPTIONS=1` (it writes the new lines and stops), then as usual, and commit the changed file. If a package gets another name, edit its line and keep the number. If it goes, put `gone: ` before its name. `package.py` stops when an option of any country has another number than in the build before it. Code: `tools/pla-specs/option_ids.py`.
 
 ## Document change log
 
@@ -131,3 +132,4 @@ Work that is built on its own branch and merged later gets its own block of row 
 - 2026-11-28 14:4x PST (America/Los_Angeles) — Release candidates are -rc.N; ROC and test units never ship in a release or RC (Lateralus).
 - 2026-12-25 15:10 PST (America/Los_Angeles) — No batch branch: for the LLM general's work only (Virgil, on Osama's "You decide", 25 Dec 15:08).
 - 2026-12-25 15:19 PST (America/Los_Angeles) — No new branches for any thread (Osama, 25 Dec 15:09); replaces the entry of 15:10.
+- 2026-12-25 19:46 PST (America/Los_Angeles) — Option numbers never move: `mod/option-ids.json` and the check in `package.py` (Virgil, NOTE93).

@@ -608,6 +608,8 @@ subprocess.run([sys.executable,str(Path(__file__).parent/'check_slot_weapons.py'
 subprocess.run([sys.executable,str(Path(__file__).parent/'check_field_types.py'),str(gameplay),VANILLA_DIR],check=True,env={**os.environ,'PYTHONPATH':str(ROOT)+os.pathsep+os.environ.get('PYTHONPATH','')})
 subprocess.run([sys.executable,str(Path(__file__).parent/'audit_swap_prices.py'),str(gameplay),VANILLA_DIR],check=True)
 subprocess.run([sys.executable,str(Path(__file__).parent/'check_mount_weapons.py'),str(gameplay),VANILLA_DIR],check=True)
+# Virgil 25 Dec 2026: no loadout option of any country has another number than in the build before (saved decks store the numbers). BA_OPTIONS_MOVED=<reason> lets it pass.
+subprocess.run([sys.executable,str(Path(__file__).parent/'option_ids.py'),str(base),str(gameplay),VANILLA_DIR],check=True)
 # 0.9.2-dev.1 (Osama 19 Nov 2026, QQ bug FA-003): every infantry squad has 5 HP per soldier, like vanilla.
 subprocess.run([sys.executable,str(Path(__file__).parent/'check_squad_hp.py'),str(gameplay),VANILLA_DIR],check=True)
 # 0.9.2-dev.2 (Osama 19 Nov 2026): China airborne/marine/engineer/SF cards keep at least their vanilla counterparts' armour.

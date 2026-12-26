@@ -1254,6 +1254,7 @@ with g.scope('uk'):print('UK SAS 1224',json.dumps(uk_sas_1224.apply(t,g,ok,rec))
 # Special Air Service spec (Osama 25 Dec 2026 18:53-18:55). After uk_sas_1224, whose weapons it uses. See euro_packages_1225.py.
 import euro_packages_1225
 with g.scope('uk'):print('EURO PACKAGES 1225',json.dumps(euro_packages_1225.apply(t,g,ok,rec)))
+import option_ids;print('OPTION IDS',option_ids.check(g,ok))   # after the last section of 'uk': no number of a slot or option moves (saved decks; Virgil 25 Dec 2026)
 import roc_hook;roc_hook.apply(t,g,ok,rec,recheck=lambda:(disposable_launchers_1123.check(t,ok,a.vanilla),weapon_coverage_check.check(t,patches,ok),unit_standards.check(t,ok,rec)),version=V)
 # Shawn1989 9 Dec 2026 (#roc): MICA EM helicopter range 1250 raw (2,500 m) below its 3000 raw low altitude (tools/roc/shawn_1209.py HELI_AMMO; dev builds only).
 _heli['ammo'].update(rec.get('roc_shawn_1209',{}).get('heli_ammo',{}))
