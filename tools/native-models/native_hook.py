@@ -88,8 +88,10 @@ def model_step(override, z, release=False):
 
 # Units without a model of their own that show another unit's native model: unit Name -> that unit's Name. No new model and no FAModels entry, the row only points at an address the
 # native set already has. Spec 91 (Osama 25 Dec 2026; tools/pla-specs/euro_packages_1225.py): the Tornado GR4 is the German
-# Tornado IDS, the Typhoon FGR4 the Eurofighter (it showed the F-16), the Wildcat the Lynx (it showed the AH-1Z)
-MODEL_OF = {'UK Tornado GR4': 'TEST DE Tornado IDS', 'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TEST UK Lynx AH'}
+# Tornado IDS, the Typhoon FGR4 the Eurofighter (it showed the F-16), the Wildcat the Lynx (it showed the AH-1Z); the Typhoon F2 is the same aircraft. No model of ours
+# is a Hawk or a Jaguar: the Hawk shows the F-5F (a small two-seater), the Jaguar the F-CK-1 (small, two engines, long nose). All three have the F-16's pylon points, as their data has
+MODEL_OF = {'UK Tornado GR4': 'TEST DE Tornado IDS', 'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TEST UK Lynx AH',
+            'UK Typhoon F2': 'DE Eurofighter Typhoon', 'UK Hawk T2': 'ROC F-5F', 'UK Jaguar GR3A': 'ROC F-CK-1'}
 
 
 def data_step(override, z, assets, release=False):

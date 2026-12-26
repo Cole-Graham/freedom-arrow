@@ -12,7 +12,8 @@ planes for UK SAS?"; relayed by Virgil). Until now they had the pylon slots of t
   (Praetorian DASS) carry their jammer inside: the 25 % ECM of the pod is built in, at no price (Virgil, 25 Dec). The others keep their basic ECM; the Tornado carries its laser
   with every package.
 - New cards, spec 91, dev only: Tornado GR4 (copy of the Tornado IDS, its model by tools/native-models/native_hook.py MODEL_OF) and Harrier GR9A (copy of the base game's AV-8B
-  Night Attack, whose model it shows; the parent is not DLC).
+  Night Attack, whose model it shows; the parent is not DLC). Then three more (Osama 25 Dec 19:23: "Yes these are all good"): Hawk T2 and Jaguar GR3A (copies of the F-16C with a
+  30 mm ADEN gun; the Hawk flies like the Su-25: 540, no afterburner), Typhoon F2 (copy of the FGR4 for air defence: AMRAAM and ASRAAM, as Tranche 1 flew). Bodies: MODEL_OF.
 Runs after uk_sas_1224 in the uk ID block. Not tested in a game."""
 SPEC_SAS, EURO, EMPTY = 91, 5, 160
 # key: (round to copy, its name in the table, new HUDName, fields that differ)
@@ -25,10 +26,11 @@ ROUNDS = {
     'AASM': (288, 'GBU-54 LJDAM', 'AASM Hammer 250', {}), 'AASM1000': (291, 'GBU-56 LJDAM', 'AASM Hammer 1000', {}),
     'GBU49': (288, 'GBU-54 LJDAM', 'GBU-49', {}), 'GBU48': (290, 'GBU-55 LJDAM', 'GBU-48', {}), 'GBU50': (291, 'GBU-56 LJDAM', 'GBU-50', {}), 'GBU24': (291, 'GBU-56 LJDAM', 'GBU-24', {}),
     'T25': (61, 'Mk82 500lb', 'T.25 250 kg bomb', {}),
+    'PWII': (290, 'GBU-55 LJDAM', 'Paveway II 1000lb', {}), 'MK13': (283, 'Mk83 1000lb', 'Mk.13 1000lb', {}), 'BL755': (299, 'CBU-87 Rockeye', 'BL-755', {}),
     'AARGM': (298, 'AGM-88 HARM', 'AGM-88E AARGM', {}), 'ALARM': (298, 'AGM-88 HARM', 'ALARM', {}),
     'CRV7P': (294, 'Hydra', 'CRV-7', {}),                                                      # from a plane; the helicopters' CRV-7 is uk_sas_1224's
     'HOT': (2000454, 'TOW-2', 'HOT 3', {}), 'PARS': (456, 'JAGM', 'PARS 3 LR', {}), 'MISTRAL': (18, 'AIM-92 Stinger', 'Mistral', {}),
-    'SNEB': (17, 'Hydra', 'SNEB 68 mm', {}), 'AS11': (80, 'Kokon', 'AS.11', {}),              # AS.11: wire-guided, weaker than the TOW
+    'SNEB': (17, 'Hydra', 'SNEB 68 mm', {}), 'SNEBP': (294, 'Hydra', 'SNEB 68 mm', {}), 'AS11': (80, 'Kokon', 'AS.11', {}),              # AS.11: wire-guided, weaker than the TOW
 }
 # key: (turret to copy, its name, round, missiles or bombs on it)
 PYLONS = {
@@ -38,6 +40,7 @@ PYLONS = {
     'aasm3': (543, 'PylonTurret MK82 x3', 'AASM', 3), 'aasm1000': (533, 'PylonTurret GBU56 x1', 'AASM1000', 1),
     'gbu49': (531, 'PylonTurret GBU54 x1', 'GBU49', 1), 'gbu48': (532, 'PylonTurret GBU55 x1', 'GBU48', 1), 'gbu50': (533, 'PylonTurret GBU56 x1', 'GBU50', 1),
     'gbu24': (533, 'PylonTurret GBU56 x1', 'GBU24', 1), 't25x3': (543, 'PylonTurret MK82 x3', 'T25', 3),
+    'pwii': (532, 'PylonTurret GBU55 x1', 'PWII', 1), 'mk13': (562, 'PylonTurret Mk83 x1', 'MK13', 1), 'bl755': (557, 'PylonTurret CBU87 x1', 'BL755', 1), 'snebp': (728, 'PylonTurret Hydra Plane', 'SNEBP', 18),
     'aargm': (554, 'PylonTurret HARM', 'AARGM', 1), 'alarm': (554, 'PylonTurret HARM', 'ALARM', 1),
     'crv7p': (728, 'PylonTurret Hydra Plane', 'CRV7P', 19),
     'hot4': (835, 'PylonTurret TOW x4', 'HOT', 4), 'pars4': (14, 'PylonTurret Hellfire JAGM x4', 'PARS', 4), 'mistral2': (486, 'PylonTurret Stinger ATAS', 'MISTRAL', 2),
@@ -47,7 +50,7 @@ PYLONS = {
 }
 # pylons as the base game has them: key: (turret, name, weapon's HUDName, rounds)
 GAME = {
-    'aim9': (166, 'PylonTurret AIM9 x1', 'Sidewinder', 59), 'maverick': (235, 'PylonTurret AGM65 x1', 'Maverick', 147), 'mk82': (236, 'PylonTurret MK82 x1', 'Mk82 500lb', 61),
+    'aim9_tip': (300, 'PylonTurret AIM9 Wingtip', 'Sidewinder', 59), 'amraam': (173, 'PylonTurret AMRAAM x1', 'AMRAAM', 89), 'aim9': (166, 'PylonTurret AIM9 x1', 'Sidewinder', 59), 'maverick': (235, 'PylonTurret AGM65 x1', 'Maverick', 147), 'mk82': (236, 'PylonTurret MK82 x1', 'Mk82 500lb', 61),
     'mk82x2': (133, 'PylonTurret MK82 x2', 'Mk82 500lb', 61), 'gbu54': (531, 'PylonTurret GBU54 x1', 'GBU-54 LJDAM', 288), 'harm': (554, 'PylonTurret HARM', 'AGM-88 HARM', 298),
     'hellfire4': (118, 'PylonTurret Hellfire', 'Hellfire', 164), 'hellfire4v': (125, 'PylonTurret AH1W Hellfire', 'Hellfire', 164), 'tow4': (835, 'PylonTurret TOW x4', 'TOW-2', 2000454),
     'tow2': (834, 'PylonTurret TOW x2', 'TOW-2', 2000454), 'apkwsL': (213, 'LeftPylonTurret Hydra APKWS x7', 'Hydra APKWS', 45), 'apkwsR': (722, 'RightPylonTurret Hydra APKWS x7', 'Hydra APKWS', 45),
@@ -63,12 +66,12 @@ BRITISH = {
 }
 # weapon family: price of so many. A package costs the sum
 PRICE = {
-    'ir': {2: 25}, 'micaem': {2: 25, 4: 45}, 'meteor': {2: 50, 4: 90, 6: 125}, 'cruise': {1: 80, 2: 140}, 'fcasw': {2: 180}, 'lgb500': {2: 40, 4: 75, 6: 100}, 'lgb1000': {2: 90},
-    'lgb2000': {1: 60, 2: 100}, 'bomb500': {2: 25, 4: 40, 12: 70}, 'brim': {3: 60, 6: 100, 9: 140}, 'spear': {6: 90, 8: 120, 12: 180}, 'arm': {2: 45, 4: 80, 5: 95}, 'maverick': {2: 50}, 'crv7p': {38: 30},
+    'ir': {2: 25, 4: 40}, 'amraam': {4: 60, 6: 80}, 'bomb1000': {4: 80}, 'cluster': {2: 40}, 'micaem': {2: 25, 4: 45}, 'meteor': {2: 50, 4: 90, 6: 125}, 'cruise': {1: 80, 2: 140}, 'fcasw': {2: 180}, 'lgb500': {2: 40, 4: 75, 6: 100}, 'lgb1000': {2: 90},
+    'lgb2000': {1: 60, 2: 100}, 'bomb500': {2: 25, 4: 40, 12: 70}, 'brim': {3: 60, 6: 100, 9: 140}, 'spear': {6: 90, 8: 120, 12: 180}, 'arm': {2: 45, 4: 80, 5: 95}, 'maverick': {2: 50}, 'crv7p': {38: 30, 72: 55},
     'brimh': {8: 120, 16: 240}, 'hellfire': {8: 90, 16: 180}, 'pars': {8: 100}, 'wire': {4: 30, 8: 45}, 'as11': {4: 20}, 'aamh': {4: 50}, 'rockets': {14: 15, 24: 15, 38: 30, 44: 35, 68: 50, 76: 60},
     'martlet': {10: 15, 20: 30}, 'gun': {400: 10},
 }
-FAMILY = {'iris_tip': 'ir', 'micair_tip': 'ir', 'asraam': 'ir', 'asraam_tip': 'ir', 'aim9': 'ir', 'micaem': 'micaem', 'meteor': 'meteor', 'meteor_tip': 'meteor', 'meteor2': 'meteor', 'scalp': 'cruise',
+FAMILY = {'aim9_tip': 'ir', 'amraam': 'amraam', 'pwii': 'lgb1000', 'mk13': 'bomb1000', 'bl755': 'cluster', 'snebp': 'crv7p', 'iris_tip': 'ir', 'micair_tip': 'ir', 'asraam': 'ir', 'asraam_tip': 'ir', 'aim9': 'ir', 'micaem': 'micaem', 'meteor': 'meteor', 'meteor_tip': 'meteor', 'meteor2': 'meteor', 'scalp': 'cruise',
           'taurus': 'cruise', 'storm': 'cruise', 'fcasw': 'fcasw', 'aasm3': 'lgb500', 'gbu49': 'lgb500', 'gbu54': 'lgb500', 'paveway': 'lgb500', 'gbu48': 'lgb1000', 'aasm1000': 'lgb2000', 'gbu50': 'lgb2000',
           'gbu24': 'lgb2000', 't25x3': 'bomb500', 'mk82': 'bomb500', 'mk82x2': 'bomb500', 'brim3': 'brim', 'spear3': 'spear', 'spear4': 'spear', 'spear6': 'spear', 'harm': 'arm', 'aargm': 'arm', 'alarm': 'arm',
           'maverick': 'maverick', 'crv7p': 'crv7p', 'brim4': 'brimh', 'hellfire4': 'hellfire', 'hellfire4v': 'hellfire', 'pars4': 'pars', 'hot4': 'wire', 'tow4': 'wire', 'tow2': 'wire', 'as11': 'as11', 'mistral2': 'aamh',
@@ -166,6 +169,23 @@ AIRCRAFT = {
         ('Anti-armor (AGM-65 Maverick)', 'AGM_65_MISSILE', 1624, {'out': 'aim9', 'in': 'maverick'}),
         ('CAS (CRV-7)', 'HYDRA_x19_PYLON', 27336, {'mid': 'crv7p'}),
         ('CAS (CRV-7, Paveway IV)', 'HYDRA_x19_PYLON', 19243, {'mid': 'crv7p', 'in': 'paveway'})]),
+    # CMO 2910 Hawk T.1A, 1983 to 2022 (the Hawk T.2 of CMO, 2909, is an unarmed trainer). The Paveway IV is a what-if
+    'UK Hawk T2': (F16, range(1, 10), {}, {'MobilityId': 159}, (), [
+        ('CAS (SNEB 68 mm)', 'HYDRA_x19_PYLON', 33419, {'mid': 'snebp', 'in': 'snebp'}),
+        ('Light CAP (AIM-9)', 'AIM_9X_MISSILE', 15102, {'out': 'aim9'}),
+        ('Light strike (Paveway IV)', 'GBU54', 0, {'out': 'aim9', 'in': 'paveway'})]),
+    # CMO 1290 Jaguar GR.3A, 2000 to 2007. The Sidewinders sit over the wings, here on the tips
+    'UK Jaguar GR3A': (F16, range(1, 10), {}, {'MobilityId': 136}, (), [
+        ('Light strike (Paveway II 1000lb)', 'GBU55', 15174, {'tip': 'aim9_tip', 'in': 'pwii'}),
+        ('Heavy strike (GBU-24)', 'GBU56', 15176, {'tip': 'aim9_tip', 'in': 'gbu24'}),
+        ('Heavy strike (Mk.13 1000lb)', 'MK83_BOMB', 15177, {'tip': 'aim9_tip', 'mid': 'mk13', 'in': 'mk13'}),
+        ('Anti-armor (BL-755)', 'CBU_87', 15173, {'tip': 'aim9_tip', 'in': 'bl755'}),
+        ('CAS (CRV-7)', 'HYDRA_x19_PYLON', 15175, {'tip': 'aim9_tip', 'in': 'crv7p'})]),
+    # CMO 3626 Typhoon F.2, 2006, Tranche 1: air to air only, no Meteor
+    'UK Typhoon F2': (F16, range(1, 10), {}, {'MobilityId': 136}, (), [
+        ('Light CAP (AIM-120)', 'AMRAAM_MISSILE', 772, {'tip': 'asraam_tip', 'out': 'amraam', 'mid': 'amraam'}),
+        ('Heavy CAP (AIM-120)', 'AMRAAM_MISSILE', 773, {'tip': 'asraam_tip', 'out': 'amraam', 'mid': 'amraam', 'in': 'amraam'}),
+        ('Heavy CAP (AIM-120, ASRAAM)', 'AMRAAM_MISSILE', 13971, {'tip': 'asraam_tip', 'out': 'asraam', 'mid': 'amraam', 'in': 'amraam'})]),
     # CMO 359 Tigre HAD, 2014. Mistral on the wingtips
     'TEST FR Tiger HAD': (HELI, range(1, 7), {}, {}, (), [
         ('Heavy anti-armor (Hellfire, Mistral)', 'HELLFIRE_X4', 1960, {'in': 'hellfire4v', 'tip': 'mistral2'}),
@@ -213,12 +233,17 @@ AIRCRAFT = {
         ('Anti-armor (AS.11)', 'TOW_X2_PYLON', 1698, {'L': 'as11', 'R': 'as11'}),
         ('Fire support (12.7 mm gun pod)', 'GAU19', 0, {'L': 'gun19', 'R': 'gun19'})]),
 }
-# name: (HUDName, parent, cost, cards). Both parents belong to the base game's content (ContentMembership -1)
-NEW_UNITS = {'UK Tornado GR4': ('Tornado GR4', 'TEST DE Tornado IDS', 160, 2), 'UK Harrier GR9A': ('Harrier GR9A', 'AV-8B Night attack', 90, 2)}
+# name: (HUDName, parent, cost, cards, gun and flight). No parent is DLC (ContentMembership -1). 'aden': the 30 mm ADEN in place of the parent's gun; 'flies': the mobility row it links instead
+NEW_UNITS = {'UK Tornado GR4': ('Tornado GR4', 'TEST DE Tornado IDS', 160, 2, {}), 'UK Harrier GR9A': ('Harrier GR9A', 'AV-8B Night attack', 90, 2, {}),
+             'UK Hawk T2': ('Hawk T2', 'F-16C Fighting Falcon', 50, 2, {'aden': True, 'flies': 159, 'fields': {'Length': 12.0, 'Weight': 8000, 'AudioPreset': 'UNIT_SOUND_PRESET_AV-8B_HARRIER'}}),
+             'UK Jaguar GR3A': ('Jaguar GR3A', 'F-16C Fighting Falcon', 95, 2, {'aden': True}), 'UK Typhoon F2': ('Typhoon F2', 'UK Typhoon FGR4', 150, 2, {})}
+ADEN = (549, 'MainTurret F16', 241, 90)   # the F-16's gun mount with the base game's 30 mm GSh-30-1 (weapon, round) under the ADEN's name
 # the basic ECM, the ECM with the pod, and the row that has the pod's 25 % as a basic ECM (F-16CJ); only the multiplier differs
 ECM_BASE, ECM_POD, ECM_INSIDE = 2001409, 2001412, 2001426
-INSIDE = ('FR Rafale C', 'DE Eurofighter Typhoon', 'UK Typhoon FGR4')
-GUNS = ('M61 20mm', 'GAU-22', 'M197 20mm', 'M230 30mm', 'GAU-17', 'GAU-21', 'M240')   # what is not hung on a pylon stays
+INSIDE = ('FR Rafale C', 'DE Eurofighter Typhoon', 'UK Typhoon FGR4', 'UK Typhoon F2')
+# the American missiles and bombs an aircraft really carries
+AMERICAN = {'UK Harrier GR9A': {'Sidewinder'}, 'UK Hawk T2': {'Sidewinder'}, 'UK Jaguar GR3A': {'Sidewinder'}, 'UK Typhoon F2': {'AMRAAM'}}
+GUNS = ('ADEN 30 mm', 'M61 20mm', 'GAU-22', 'M197 20mm', 'M230 30mm', 'GAU-17', 'GAU-21', 'M240')   # what is not hung on a pylon stays
 FIELDS = [f'Turret{i}Id' for i in range(21)]
 
 
@@ -249,15 +274,28 @@ def apply(t, g, ok, rec):
         load[key] = (nt, nw, ammo[rnd], n)
 
     card = rows('SpecializationAvailabilitiesJson', UnitId=byname['UK Typhoon FGR4'], SpecializationId=SPEC_SAS)[0]
-    for name, (hud, parent, cost, cards) in NEW_UNITS.items():
+    aden = None
+    for name, (hud, parent, cost, cards, other) in NEW_UNITS.items():
         p = byname[parent]; ok(name not in byname and U[p]['ContentMembership'] == -1, (name, 'name free, parent not DLC', parent)); d = dict(U[p]); d.pop('Id')
-        d.update({'Name': name, 'HUDName': 'DEV ' + hud, 'Cost': cost, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': EURO})
+        d.update({'Name': name, 'HUDName': 'DEV ' + hud, 'Cost': cost, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': EURO, **other.get('fields', {})})
         uid = byname[name] = g.add('Units', d)
         for tab in ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson'):
             for r in rows(tab, UnitId=p): g.add(tab, r, {'UnitId': uid})
         for m in rows('ModificationsJson', UnitId=p):
             nm = g.add('ModificationsJson', m, {'UnitId': uid})
-            for o in rows('OptionsJson', ModificationId=m['Id']): g.add('OptionsJson', o, {'ModificationId': nm})
+            for o in rows('OptionsJson', ModificationId=m['Id']): g.add('OptionsJson', o, {'ModificationId': nm, **({'MobilityId': other['flies']} if other.get('flies') and o.get('MobilityId') else {})})
+        if other.get('flies'):
+            up = rows('UnitPropulsionsJson', UnitId=uid); ok(t['MobilityJson'][other['flies']]['IsDefault'], (name, 'basic mobility row')); g.put('UnitPropulsionsJson', up[0]['Id'], {'MobilityId': other['flies']})
+            for r in up[1:]: g.remove('UnitPropulsionsJson', r['Id'])
+        if other.get('aden'):
+            tid, tname, w, a = ADEN
+            if not aden:
+                ok(T[tid]['Name'] == tname and W[w]['HUDName'] == 'GSh-30-1' and rows('WeaponAmmunitionsJson', WeaponId=w, AmmunitionId=a), 'ADEN: gun mount, gun and round to copy')
+                aden = (g.add('TurretsJson', T[tid], {'Name': 'EU MainTurret F16 ADEN'}), g.add('WeaponsJson', W[w], {'Name': 'EU PlaneGun 30 ADEN', 'HUDName': 'ADEN 30 mm'}), g.add('AmmunitionsJson', A[a], {'Name': 'EU ADEN 30 mm', 'HUDName': 'ADEN 30 mm'}))
+                g.add('TurretWeaponsJson', rows('TurretWeaponsJson', TurretId=tid)[0], {'TurretId': aden[0], 'WeaponId': aden[1]})
+            gun, = weapons_on(tid)
+            g.put('TurretUnitsJson', rows('TurretUnitsJson', UnitId=uid, TurretId=tid)[0]['Id'], {'TurretId': aden[0]})
+            g.put('WeaponAmmunitionsJson', rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=gun)[0]['Id'], {'WeaponId': aden[1], 'AmmunitionId': aden[2], 'Quantity': W[aden[1]]['MagazineSize']})
         g.add('SpecializationAvailabilitiesJson', card, {'UnitId': uid, 'MaxAvailabilityXp0': cards})
 
     out = {}
@@ -292,7 +330,7 @@ def apply(t, g, ok, rec):
             g.add('OptionsJson', tmpl, {**{k: 0 for k in FIELDS}, **{f'Turret{i}Id': x for i, x in at.items()}, 'MobilityId': 0, **{f'Ability{i}Id': 0 for i in (1, 2, 3)}, **fields, 'ModificationId': nm, 'Name': f'EU {name} {ui}',
                                         'UIName': ui, 'Cost': cost, 'OptionPicture': picture, 'IsDefault': n == 0, 'Order': n})
             res[ui] = {'cost': cost, 'weapons': named, 'cmo_loadout': cmo}
-        ok(len(res) == len(packages) and all(not W[w]['HUDName'] in ('Sidewinder', 'AMRAAM', 'Mk84 2000lb', 'CBU-78 Rockeye') or (name == 'UK Harrier GR9A' and W[w]['HUDName'] == 'Sidewinder')
+        ok(len(res) == len(packages) and all(not W[w]['HUDName'] in ('Sidewinder', 'AMRAAM', 'Mk84 2000lb', 'CBU-78 Rockeye') or W[w]['HUDName'] in AMERICAN.get(name, ())
            for w in {r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=uid)}), (name, 'no American missile or bomb left', sorted({W[r['WeaponId']]['HUDName'] for r in rows('WeaponAmmunitionsJson', UnitId=uid)})))
         used = {o[k] for o in rows('OptionsJson', ModificationId=nm) for k in FIELDS if o.get(k)}; ok(used <= have, (name, 'every pylon of a package is on the unit'))
         out[name] = {'unit': uid, 'cost': U[uid]['Cost'], 'packages': res}
