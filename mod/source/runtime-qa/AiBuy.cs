@@ -131,7 +131,8 @@ internal sealed class AiBuy
     bool? rifles; bool Special(AiCard c) => Plus && c.Engineer && (rifles ??= cards.Any(x => x.R == AiRole.Inf && x.U.Infantry && !x.Engineer));
     // More line infantry, for a test set (Osama 25 Dec 2026, 21:17: "maybe it needs more line infantry?"). In g126 to g130 the squads of the infantry role were 17 to 21 % of a bot's ground army (planes not counted) on the general's
     // side, 4 to 6 squads, a quarter of them engineers; the normal AI with 1.5 times the income had 8 to 11. With the switch a bot of the general's team buys a rifle squad (class line infantry) before the rest of what it must have
-    // while that role is under 30 % of its ground army; a tank still comes first while tanks are short and each has its two squads. Off until it has had its set: "more_infantry" in the autorun.json of a test match
+    // while that role is under 30 % of its ground army. Tanks and rifle squads in turn: of the two the one that is further under its share comes first. The first build had the tank first whenever tanks were short, and they
+    // always are (12 to 19 % of 25 in g132): not one squad was bought by this rule in 9 minutes, the match was stopped. Off until it has had its set: "more_infantry" in the autorun.json of a test match
     internal static bool MoreFoot; internal const float FootShare = 0.30f;
     // a unit first, then one of its loadouts, so a unit with many loadouts is not picked more often
     AiCard Pick(IEnumerable<AiCard> l) { var g = l.GroupBy(c => c.U.Id).ToList(); return g.Count == 0 ? null : Any(Any(g).ToList()); }
@@ -367,7 +368,7 @@ internal sealed class AiBuy
             }
         }
         float foot = ground < 1f ? 0f : i.Value.GetValueOrDefault(AiRole.Inf) / ground;
-        if (Plus && MoreFoot && i.Age >= 60f && foot < FootShare && !tankDue)
+        if (Plus && MoreFoot && i.Age >= 60f && foot < FootShare && (!tankDue || foot / FootShare <= tanks / tankWant))
         {
             bool Line(AiCard c) => c.R == AiRole.Inf && c.U.Infantry && c.Rides != null && !c.Engineer && AiClass.Of(c.U) == "line infantry";
             if (Asked(Line) is { } squad) return squad;

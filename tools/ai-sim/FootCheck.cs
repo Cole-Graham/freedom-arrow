@@ -56,8 +56,11 @@ internal static class FootCheck
             bool whole = deck.Any(c => Line(c) && AiFacts.SquadSize(c.U.Id) > 5);
             Check("F2 on: a rifle squad first", first != null && Foot(first) && Line(first.Card) && on.Where(Foot).All(q => Line(q.Card) && (!whole || AiFacts.SquadSize(q.Card.U.Id) > 5) && All(q).All(c => !c.Engineer)), $"{d}: first buy {first?.Card.U.Name.Trim()} ({first?.Why}); {on.Count(Foot)} of {on.Count} buys are rifle squads for this reason");
             var full = Play(deck, true, 0.30f, 2); Check("F3 on: not above the share", !full.Any(Foot), $"{d}: {full.Count(Foot)} such buys with the squads at 30 %");
-            var tank = Play(deck, true, 0.10f, 2, tanks: 2, squads: 13, armor: 0.10f); var t1 = tank.FirstOrDefault();
-            Check("F4 on: the tank first when tanks are short", !deck.Any(c => c.R == AiRole.Armor) || t1 != null && t1.Card.R == AiRole.Armor, $"{d}: tanks 10 % of the army, first buy {t1?.Card.U.Name.Trim()} ({t1?.Why})");
+            // in turn with the tanks (25 % wanted): the one that is further under its share first
+            var tank = Play(deck, true, 0.20f, 2, tanks: 2, squads: 13, armor: 0.10f); var t1 = tank.FirstOrDefault();
+            Check("F4 on: the tank first when tanks are further under their share", !deck.Any(c => c.R == AiRole.Armor) || t1 != null && t1.Card.R == AiRole.Armor, $"{d}: tanks 10 % of 25, squads 20 % of 30, first buy {t1?.Card.U.Name.Trim()} ({t1?.Why})");
+            var both = Play(deck, true, 0.10f, 2, tanks: 2, squads: 13, armor: 0.15f); var s1 = both.FirstOrDefault();
+            Check("F4 on: the squad first when squads are further under theirs", s1 != null && Foot(s1), $"{d}: tanks 15 % of 25, squads 10 % of 30, first buy {s1?.Card.U.Name.Trim()} ({s1?.Why})");   // the shares of this bot stand still, so it shows who is first, not the turns
             var normal = Play(deck, false, 0.10f, 2); Check("F5 on: the normal AI as before", !normal.Any(Foot), $"{d}: {normal.Count(Foot)} such buys by a bot of the normal AI");
             AiBuy.MoreFoot = false;
         }
