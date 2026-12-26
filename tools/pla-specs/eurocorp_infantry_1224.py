@@ -21,7 +21,7 @@ Rifles of today and tiers (Osama 24 Dec 18:51: "Ok let's apply it then. Can you 
 Panzergrenadier squads carry the short G95KA1, the other regular German squads the G95A1 (HK416 A8, first delivered December 2025), the Heimatschutz the G36.
 A squad's tier decides the stat tier of its rifle, light machine gun, machine gun and shotgun (the game's T1 / T2 / T3 rounds; marksman and sniper rounds have the
 same numbers in every tier). One name has one set of stats (UNIT-STANDARDS.md), so a squad of another tier needs a gun with another name: Sapeurs d'assaut carry the
-real short HK416F-C and the Minimi Para, the Rangers' L403A1 fires the T3 round, the MAG 58 the T2 round. OPEN lists the squads that still carry a gun of another
+real short HK416F-C and the FN Evolys 7.62 (the Minimi Para until 25 Dec), the Rangers' L403A1 fires the T3 round, the MAG 58 the T2 round. OPEN lists the squads that still carry a gun of another
 tier because their country's regular squads carry the same gun; the check at the end fails on any mismatch that is not listed there.
 United Kingdom: Special Air Service (Osama 24 Dec 19:27 "I want one uk spec to be the airborne SF like an SAS spec", 19:30 "Can you make a UK special air services that
 focuses on all the high tech of UK? And elite infantry. OP infantry", "Again we want to have novel and interesting maybe even hypothetical weapons", "Drones aren't
@@ -126,6 +126,23 @@ WEAPONS = {
     # stood in OPEN with a T1 gun), and the aim time of an automatic rifle (1 s, as the M27 IAR; a Minimi takes 1 to 2): FN's own claim for it is a belt-fed gun
     # that handles like a rifle.
     'EVOLYS': (739, 'FN Evolys', {'AimTimeMin': 1.0, 'AimTimeMax': 1.0}, [(360, None)]),
+    # Osama 25 Dec 2026 19:23, on the rest of my list of new machine guns and marksman rifles for the Euro faction: "Yes these are all good". Every one is a real
+    # weapon of its army, and each fills a hole: Germany and Italy had no marksman rifle at all, Germany's shock squads carried the line infantry's MG3, its recon
+    # squads and the Parachute Regiment had no machine gun.
+    # FN Evolys 7.62 (the same French order, the 7.62 gun): the Sapeurs d'assaut, in place of the Minimi Para. The FN MAG row with the T3 round (the squad is
+    # elite) and the aim time of a light machine gun (1 to 2 s; a MAG takes 2 to 3): 6.2 kg against the MAG's 11.8. Another name than the 5.56 gun: one name, one set of stats.
+    'EVOLYS762': (643, 'FN Evolys 7.62', {'AimTimeMin': 1.0, 'AimTimeMax': 2.0, 'HUDIcon': 'INF_FN_MINIMI'}, [(390, None)]),
+    # MG5 (HK121, the Bundeswehr's standard machine gun since 2015): Panzerpioniere and the Joint Fire Support Team, both shock squads, in place of the MG3 KWS.
+    # The FN MAG row with the T2 round, so they leave OPEN for this gun. The Panzergrenadiere keep the MG3 KWS and its bursts: that gun is their spec's signature.
+    'MG5': (643, 'MG5', {'HUDIcon': 'INF_MG4'}, [(76, None)]),
+    # MG4A3 (5.56, the Bundeswehr's light machine gun): Spähtrupp and ALADIN-Trupp, which had rifles only. The game's MG4 row with the T1 round (line squads);
+    # the game's own "MG4" is a T3 gun of the KSK, hence the name of the army's current version.
+    'MG4A3': (753, 'MG4A3', {}, [(51, None)]),
+    # G28 (HK417, the Bundeswehr's marksman rifle since 2011): the spotter of the Scharfschützen and one man of the Joint Fire Support Team. The M110 row as it is,
+    # like the L129A1 and the SCAR-H PR.
+    'G28': (54, 'G28', {}, [(40, None)]),
+    # ARX200 (Beretta, 7.62, the Italian Army's marksman rifle since 2015): Bersaglieri d'assalto, Lagunari, Acquisitori and the spotter of the Tiratori scelti.
+    'ARX200': (54, 'ARX200', {'HUDIcon': 'INF_SCARH_DMR'}, [(40, None)]),
 }
 # Weapon pictures (Osama 24 Dec 13:11: "make weapon icons of the new weapons. Look up imagery of a side profile"): key K -> FA_PLA_WP_EU_K, drawn from side photos of
 # the real weapon (tools/icons-src/euro_weapons, docs/credits/euro-weapon-icons.md). The rest keep the game's own picture, because it shows the same gun:
@@ -139,11 +156,11 @@ REUSE = {'AG36': (639, 'AG36', 29), 'MG3': (642, 'MG3', 153), 'MINIPARA': (755, 
 # Rounds per carrier.
 QTY = {'G36': 160, 'G95': 160, 'G95K': 160, 'HK416F': 160, 'HK416FC': 160, 'MINIPARA': 400, 'L85': 160, 'ARX': 160, 'KS1': 240, 'AG36': 48, 'HK269F': 48, 'L123': 48, 'GLX': 48, 'MG3KWS': 2400, 'MG3': 400, 'MG4259': 400, 'MAG58': 400, 'L7': 400,
        'MINIMI': 400, 'PZF3': 4, 'RGW90': 1, 'ASM': 1, 'NLAW': 1, 'AT4': 1, 'AT4HP': 1, 'M590': 96, 'BENELLI': 96, 'L128': 96, 'GMW': 192, 'G22': 40, 'L115': 40, 'TRG42': 40, 'G82': 30, 'HECATE': 30,
-       'M107': 30, 'SCARPR': 100, 'L129': 100, 'SPIKE': 4, 'AKERON': 4, 'JAVELIN': 4, 'STINGER': 4, 'MISTRAL': 4, 'HVM': 4, 'LGI': (10, 3), 'MG3L': 600, 'APAV40': 6, 'M3T': 96, 'FOLGORE': 6, 'T148': 16, 'HERO30': 6, 'L119': 240, 'AW50': 30, 'CG4': 6, 'MARTLET': 6, 'L129A2': 100, 'RM338': 400, 'EVOLYS': 400}
+       'M107': 30, 'SCARPR': 100, 'L129': 100, 'SPIKE': 4, 'AKERON': 4, 'JAVELIN': 4, 'STINGER': 4, 'MISTRAL': 4, 'HVM': 4, 'LGI': (10, 3), 'MG3L': 600, 'APAV40': 6, 'M3T': 96, 'FOLGORE': 6, 'T148': 16, 'HERO30': 6, 'L119': 240, 'AW50': 30, 'CG4': 6, 'MARTLET': 6, 'L129A2': 100, 'RM338': 400, 'EVOLYS': 400, 'EVOLYS762': 400, 'MG5': 400, 'MG4A3': 400, 'G28': 100, 'ARX200': 100}
 # Casualty order: highest dies first (infantry_order_1122).
 FIRST, LATE, LAST = 4, 2, 1
 KEY = {'MG3KWS': LATE, 'MG3': LATE, 'MG4259': LATE, 'MAG58': LATE, 'L7': LATE, 'SCARPR': LATE, 'L129': LATE, 'LGI': LAST, 'SPIKE': LAST, 'AKERON': LAST, 'JAVELIN': LAST, 'STINGER': LAST,
-       'MISTRAL': LAST, 'HVM': LAST, 'GMW': LAST, 'G22': LAST, 'G82': LAST, 'HECATE': LAST, 'L115': LAST, 'TRG42': LAST, 'M107': LAST, 'NLAW': 3, 'PZF3': LAST, 'AT4': 3, 'AT4HP': 3, 'RGW90': 3, 'ASM': 3, 'MG3L': LAST, 'FOLGORE': LAST, 'HERO30': LAST, 'T148': LATE, 'AW50': LAST, 'CG4': LAST, 'MARTLET': LAST, 'MINIPARA': LATE, 'L129A2': LATE, 'RM338': LATE, 'EVOLYS': LATE}
+       'MISTRAL': LAST, 'HVM': LAST, 'GMW': LAST, 'G22': LAST, 'G82': LAST, 'HECATE': LAST, 'L115': LAST, 'TRG42': LAST, 'M107': LAST, 'NLAW': 3, 'PZF3': LAST, 'AT4': 3, 'AT4HP': 3, 'RGW90': 3, 'ASM': 3, 'MG3L': LAST, 'FOLGORE': LAST, 'HERO30': LAST, 'T148': LATE, 'AW50': LAST, 'CG4': LAST, 'MARTLET': LAST, 'MINIPARA': LATE, 'L129A2': LATE, 'RM338': LATE, 'EVOLYS': LATE, 'EVOLYS762': LATE, 'MG5': LATE, 'MG4A3': LATE, 'G28': LATE, 'ARX200': LATE}
 VILKAS, LATVIA, RESERVE, ESTONIA, BSNIPER = 'BALT_GelezinisVilkas', 'BALT_MehanizetieKajinieki', 'BALT_LithuanianReserve', 'BALT_EestiScouts', 'BALT_Sniper'
 ARMY, RANGER, SNIPER, ENGINEER, CREW = 'US_Army_rifle', 'US_Ranger_Rifle1', 'US_ArmySniper_Rifle1', 'US_Army_Engineer_rifle2', 'US_Army_M2'
 LAUNCH = 'US_Army_Weapon'
@@ -159,21 +176,21 @@ CARDS = {
     'EU DE Panzergrenadiere': (S25, 'Panzergrenadiere', 57, 50, 8, LINE, None, VILKAS, [(1, 'G95K', 'AG36'), (1, 'G95K', 'PZF3'), (2, 'G95K', None), (2, 'MG3KWS', None)]),
     'EU DE MG-Gruppe': (S25, 'Panzergrenadiere MG3', 370, 60, 4, LINE, None, VILKAS, [(1, 'G95K', 'PZF3'), (2, 'G95K', None), (3, 'MG3KWS', None)]),
     'EU DE sMG-Trupp': (S25, 'sMG-Trupp', 149, 50, 4, LINE, None, VILKAS, [(2, 'G95', None), (2, 'MG3L', None)]),
-    'EU DE Panzerpioniere': (S25, 'Panzerpioniere', 146, 60, 4, SHOCK, 'smoke4', VILKAS, [(6, 'G95', 'RGW90'), (1, 'MG3KWS', None)]),
+    'EU DE Panzerpioniere': (S25, 'Panzerpioniere', 146, 60, 4, SHOCK, 'smoke4', VILKAS, [(6, 'G95', 'RGW90'), (1, 'MG5', None)]),
     'EU DE MELLS-Trupp': (S25, 'MELLS-Trupp', 438, 75, 4, LINE, None, VILKAS, [(3, 'G95', None), (1, 'G95', 'SPIKE')]),
     'EU DE Fliegerfaust-Trupp': (S25, 'Fliegerfaust 2 Trupp', 69, 50, 6, LINE, None, VILKAS, [(2, 'G95', None), (2, 'G95', 'STINGER')]),
     'EU DE GMW-Trupp': (S25, 'GMW-Trupp', 149, 40, 4, LINE, None, VILKAS, [(2, 'G95', None), (2, 'GMW', None)]),
     'EU DE Heimatschutz': (S25, 'Heimatschutz', 57, 35, 8, LINE, None, RESERVE, [(6, 'G36', None), (1, 'G36', 'PZF3'), (1, 'MG3', None)]),
-    'EU DE Spaehtrupp': (S25, 'Spähtrupp', 726, 35, 8, LINE, None, VILKAS, [(2, 'G95', 'RGW90'), (1, 'G95', 'AG36')]),
-    'EU DE ALADIN-Trupp': (S25, 'ALADIN-Trupp', 726, 60, 3, LINE, None, VILKAS, [(3, 'G95', None)]),
-    'EU DE JFST': (S25, 'Joint Fire Support Team', 350, 50, 4, SHOCK, None, VILKAS, [(3, 'G95', None), (1, 'MG3KWS', None)]),
-    'EU DE Scharfschuetzen': (S25, 'Scharfschützen', 278, 75, 4, LINE, None, BSNIPER, [(1, 'G95', 'AG36'), (1, 'G22', None), (1, 'G82', None)]),
+    'EU DE Spaehtrupp': (S25, 'Spähtrupp', 726, 35, 8, LINE, None, VILKAS, [(1, 'G95', 'RGW90'), (1, 'G95', 'AG36'), (1, 'MG4A3', None)]),
+    'EU DE ALADIN-Trupp': (S25, 'ALADIN-Trupp', 726, 60, 3, LINE, None, VILKAS, [(2, 'G95', None), (1, 'MG4A3', None)]),
+    'EU DE JFST': (S25, 'Joint Fire Support Team', 350, 50, 4, SHOCK, None, VILKAS, [(2, 'G95', None), (1, 'G28', None), (1, 'MG5', None)]),
+    'EU DE Scharfschuetzen': (S25, 'Scharfschützen', 278, 75, 4, LINE, None, BSNIPER, [(1, 'G28', None), (1, 'G22', None), (1, 'G82', None)]),
     # ---- France: 2e Brigade Blindée
     'EU FR Fantassins': (S24, 'Fantassins SCORPION', 57, 55, 8, SHOCK, None, LATVIA, [(1, 'HK416F', 'LGI'), (1, 'HK416F', 'HK269F'), (3, 'HK416F', 'AT4'), (1, 'EVOLYS', None), (1, 'SCARPR', None)]),
     'EU FR Voltigeurs': (S24, 'Grenadiers-voltigeurs', 57, 60, 6, SHOCK, None, LATVIA, [(6, 'HK416F', 'APAV40'), (1, 'HK416F', 'LGI'), (1, 'EVOLYS', None)]),
     'EU FR Marsouins RMT': (S24, 'Marsouins du Tchad', 64, 80, 3, SHOCK, None, LATVIA, [(2, 'HK416F', 'LGI'), (1, 'HK416F', 'HK269F'), (3, 'HK416F', 'AT4HP'), (2, 'MAG58', None), (1, 'SCARPR', None)]),
     'EU FR Groupe LGI': (S24, "Groupe d'appui LGI", 57, 55, 4, SHOCK, None, LATVIA, [(3, 'HK416F', 'LGI'), (2, 'HK416F', 'AT4'), (1, 'MAG58', None)]),
-    'EU FR Sapeurs': (S24, "Sapeurs d'assaut", 146, 65, 4, ELITE, 'smoke4', LATVIA, [(3, 'HK416FC', 'AT4HP'), (2, 'M3T', 'AT4HP'), (1, 'HK416FC', 'LGI'), (1, 'MINIPARA', None)]),
+    'EU FR Sapeurs': (S24, "Sapeurs d'assaut", 146, 65, 4, ELITE, 'smoke4', LATVIA, [(3, 'HK416FC', 'AT4HP'), (2, 'M3T', 'AT4HP'), (1, 'HK416FC', 'LGI'), (1, 'EVOLYS762', None)]),
     'EU FR Akeron MP': (S24, 'Équipe Akeron MP', 438, 85, 4, SHOCK, None, LATVIA, [(3, 'HK416F', None), (1, 'HK416F', 'AKERON')]),
     'EU FR Mistral 3': (S24, 'Équipe Mistral 3', 69, 60, 6, SHOCK, None, LATVIA, [(2, 'HK416F', None), (2, 'HK416F', 'MISTRAL')]),
     'EU FR Patrouille': (S24, 'Patrouille de reconnaissance', 726, 35, 8, SHOCK, None, LATVIA, [(1, 'HK416F', None), (1, 'HK416F', 'AT4'), (1, 'HK416F', 'LGI')]),
@@ -198,18 +215,18 @@ CARDS = {
     'EU UK SRR': (S91, 'Special Reconnaissance Regiment', 177, 75, 3, ELITE, None, GBERET, [(3, 'L119', None), (1, 'L129A2', None)]),
     'EU UK SFSG': (S91, 'Special Forces Support Group', 72, 110, 3, ELITE, 'smoke4', RANGER, [(1, 'L119', 'CG4'), (2, 'L119', 'NLAW'), (3, 'L119', None), (2, 'L7', None), (1, 'L129', None)]),
     'EU UK Pathfinders': (S91, 'Pathfinders', 350, 65, 4, ELITE, None, AIRBORNE, [(2, 'L119', None), (1, 'L119', 'NLAW'), (1, 'L129', None)]),
-    'EU UK Paras': (S91, 'Parachute Regiment', 64, 70, 8, SHOCK, 'smoke4', AIRBORNE, [(2, 'L85', 'L123'), (2, 'L85', 'NLAW'), (2, 'L85', None), (2, 'L129', None)]),
+    'EU UK Paras': (S91, 'Parachute Regiment', 64, 70, 8, SHOCK, 'smoke4', AIRBORNE, [(2, 'L85', 'L123'), (2, 'L85', 'NLAW'), (1, 'L85', None), (1, 'EVOLYS', None), (2, 'L129', None)]),
     # ---- Italy: Brigata Bersaglieri "Garibaldi"
     'EU IT Bersaglieri': (S90, 'Bersaglieri', 57, 45, 8, LINE, 'bersaglieri', ESTONIA, [(1, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (2, 'ARX', None), (1, 'MG4259', None), (1, 'MINIMI', None)]),
-    'EU IT Bersaglieri Assalto': (S90, "Bersaglieri d'assalto", 57, 70, 4, SHOCK, 'bersaglieri', ESTONIA, [(2, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (1, 'ARX', None), (3, 'BENELLI', None)]),
+    'EU IT Bersaglieri Assalto': (S90, "Bersaglieri d'assalto", 57, 70, 4, SHOCK, 'bersaglieri', ESTONIA, [(2, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (1, 'ARX200', None), (3, 'BENELLI', None)]),
     'EU IT Guastatori': (S90, 'Guastatori', 146, 60, 4, ELITE, 'smoke4', ESTONIA, [(1, 'ARX', 'PZF3'), (3, 'ARX', None), (2, 'ARX', 'T148'), (1, 'MG4259', None)]),
-    'EU IT Lagunari': (S90, 'Lagunari', 57, 60, 3, SHOCK, None, ESTONIA, [(2, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (3, 'ARX', None), (2, 'MG4259', None)]),
+    'EU IT Lagunari': (S90, 'Lagunari', 57, 60, 3, SHOCK, None, ESTONIA, [(2, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (2, 'ARX', None), (1, 'ARX200', None), (2, 'MG4259', None)]),
     'EU IT Folgore': (S90, 'Squadra Folgore', 57, 55, 4, LINE, None, ESTONIA, [(2, 'ARX', None), (2, 'ARX', 'FOLGORE')]),
     'EU IT Recupero': (S90, 'Squadra recupero', 57, 60, 3, LINE, 'recupero', ESTONIA, [(3, 'ARX', None), (1, 'MINIMI', None)]),
     'EU IT Stinger': (S90, 'Squadra Stinger', 69, 50, 6, LINE, None, ESTONIA, [(2, 'ARX', None), (2, 'ARX', 'STINGER')]),
     'EU IT Esploratori': (S90, 'Esploratori', 726, 35, 8, LINE, 'bersaglieri', ESTONIA, [(1, 'ARX', 'PZF3'), (1, 'ARX', None), (1, 'ARX', 'GLX')]),
-    'EU IT Acquisitori': (S90, 'Acquisitori 185° RRAO', 350, 90, 2, ELITE, 'rrao', ESTONIA, [(1, 'ARX', 'HERO30'), (2, 'ARX', None), (1, 'MINIPARA', None)]),
-    'EU IT Tiratori scelti': (S90, 'Tiratori scelti', 278, 75, 4, LINE, None, BSNIPER, [(1, 'ARX', None), (1, 'TRG42', None), (1, 'M107', None)]),
+    'EU IT Acquisitori': (S90, 'Acquisitori 185° RRAO', 350, 90, 2, ELITE, 'rrao', ESTONIA, [(1, 'ARX', 'HERO30'), (1, 'ARX', None), (1, 'ARX200', None), (1, 'MINIPARA', None)]),
+    'EU IT Tiratori scelti': (S90, 'Tiratori scelti', 278, 75, 4, LINE, None, BSNIPER, [(1, 'ARX200', None), (1, 'TRG42', None), (1, 'M107', None)]),
 }
 # Stat tier of a round, by its parent row: rifles, light machine guns, machine guns, shotguns. The 12-gauge has no T3 round, so T2 is also the elite one.
 ROUND_TIER = {16: 1, 274: 1, 357: 2, 358: 3, 143: 2, 469: 3, 51: 1, 360: 2, 368: 3, 471: 3, 153: 1, 76: 2, 390: 3, 43: 1, 359: (2, 3)}
@@ -217,7 +234,7 @@ SQUAD_TIER = {LINE: 1, SHOCK: 2, ELITE: 3}
 # Not lined up yet (waiting for Osama, 24 Dec 19:1x): the squad is of another tier than its country's regular squads and carries the same gun as they do.
 # name: {gun: stat tier of the gun}. Two names for one gun, or the squad's tier, is his choice.
 OPEN = {
-    'EU DE Panzerpioniere': {'G95': 1, 'MG3KWS': 1}, 'EU DE JFST': {'G95': 1, 'MG3KWS': 1},
+    'EU DE Panzerpioniere': {'G95': 1}, 'EU DE JFST': {'G95': 1},
     'EU UK Armoured Infantry': {'L7': 3}, 'EU UK NLAW Section': {'L7': 3}, 'EU UK Gurkhas': {'L85': 2}, 'EU UK Assault Pioneers': {'L85': 2},
     'EU IT Bersaglieri': {'MG4259': 2}, 'EU IT Bersaglieri Assalto': {'ARX': 1}, 'EU IT Lagunari': {'ARX': 1}, 'EU IT Guastatori': {'ARX': 1, 'MG4259': 2},
     'EU IT Acquisitori': {'ARX': 1},
