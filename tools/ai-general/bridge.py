@@ -470,13 +470,14 @@ class Gate:
 UA = 'freedom-arrow-ai-general/1.0'
 class OpenAI(Decks):
     """OpenAI-style chat API, no memory: the state holds the plan. OpenCode Go (Osama 23 Dec 2026: "just use the subscription"): it wants a client's own name and one
-    session id per conversation, here one per battle. The plan is shared with other work, so nothing is asked any more once a limit of it is 85 % used."""
+    session id per conversation, here one per battle. The plan is shared with other work, so nothing is asked any more once a limit of it is `stop` % used (--stop-at)."""
+    stop = 85
     alone = False   # True: every question stands alone (the officers)
     def __init__(self, model, system, url, key): self.model, _, self.effort = model.partition('@'); self.effort = self.effort or 'high'; self.system, self.url, self.key, self.session, self.checked, self.full = system, url, key, str(uuid.uuid4()), 0, ''; self.talk, self.lock = [], threading.Lock()
     def limit(self):
         if 'opencode.ai/inference/go' not in self.url or time.time() - self.checked < 300: return
         self.checked = time.time(); q = urllib.request.Request('https://opencode.ai/inference/go/v1/usage', headers={'Authorization': 'Bearer ' + self.key, 'User-Agent': UA})
-        used = json.load(urllib.request.urlopen(q, timeout=10))['usage']; self.full = ', '.join(f'{k} {v["percent"]} %' for k, v in used.items() if v['percent'] >= 85 or v['status'] != 'ok')
+        used = json.load(urllib.request.urlopen(q, timeout=10))['usage']; self.full = ', '.join(f'{k} {v["percent"]} %' for k, v in used.items() if v['percent'] >= self.stop or v['status'] != 'ok')
     def ask(self, text):
         self.limit()
         if self.full: raise RuntimeError('OpenCode plan nearly used up: ' + self.full)
@@ -543,7 +544,7 @@ def make(spec, level, a):
 def main():
     p = argparse.ArgumentParser(); p.add_argument('--port', type=int, default=8977); p.add_argument('--general', default='claude:claude-opus-5-6@medium'); p.add_argument('--officer', default='claude:claude-sonnet-5-5@low')
     p.add_argument('--url', default='https://opencode.ai/inference/go/openai/v1'); p.add_argument('--key-file', default='~/.config/ba-codex/opencode.key'); p.add_argument('--log', default='/tmp/ai-general.jsonl');
-    p.add_argument('--gpt-key', default='~/.config/ba-codex/openai.key'); p.add_argument('--public', action='store_true', help='questions come from any host: Gate'); p.add_argument('--day-usd', type=float, default=150.0, help='emergency stop for abuse, not a budget'); a = p.parse_args()
+    p.add_argument('--gpt-key', default='~/.config/ba-codex/openai.key'); p.add_argument('--public', action='store_true', help='questions come from any host: Gate'); p.add_argument('--day-usd', type=float, default=150.0, help='emergency stop for abuse, not a budget'); p.add_argument('--stop-at', type=int, default=85, choices=range(50, 96), metavar='50-95', help='ask nothing once a limit of the OpenCode plan is this many %% used; other work runs on that plan'); a = p.parse_args(); OpenAI.stop = a.stop_at
     live, lock = {}, threading.Lock(); gate = Gate(os.path.join(os.path.dirname(os.path.abspath(a.log)), 'STOP'), a.day_usd) if a.public else None
     def model(match, level, group=''):
         with lock:

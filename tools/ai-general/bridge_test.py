@@ -24,4 +24,8 @@ for on in (dict(one_group=True), dict(unknown=True), {}):
 check('only the lessons that need it differ', [k.name for k in b.skills()] == [k.name for k in b.skills(whole=True)] and [x.name for x, y in zip(b.skills(), b.skills(whole=True)) if x.text != y.text] == ['PROBE THE GAPS'])
 for k in [k for k in b.SYSTEM if k.startswith('general2free') and not k.endswith('+unknown')]:
     check(f'{k}: the text without the switch does not name it', '"unknown"' not in b.SYSTEM[k] and '0 can mean nobody looked.' in b.SYSTEM[k]); check(f'{k}: with it, it does', '"unknown": nobody' in b.SYSTEM[k + '+unknown'] and '0 can mean nobody looked.' not in b.SYSTEM[k + '+unknown'])
+import io; real = b.urllib.request.urlopen   # the plan is shared: the bridge stops itself at 85 % of a limit, a test bridge later (--stop-at)
+def full(used, stop):
+    b.urllib.request.urlopen = lambda *x, **y: io.StringIO(json.dumps({'usage': {'weekly': {'percent': used, 'status': 'ok'}}})); m = b.OpenAI('m@low', '', 'https://opencode.ai/inference/go/openai/v1', 'k'); m.stop = stop; m.limit(); b.urllib.request.urlopen = real; return bool(m.full)
+check('stops at 85 % when nobody says otherwise', b.OpenAI.stop == 85); check('the stop holds', [full(84, 85), full(85, 85), full(94, 95), full(95, 95)] == [False, True, False, True])
 print(f"bridge-test: {'FAILED ' + str(bad) if bad else 'passed'}"); sys.exit(bool(bad))
