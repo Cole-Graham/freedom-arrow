@@ -27,7 +27,8 @@ public class Runtime : MelonMod
     internal const string BuildCommit="";
     // Dev builds only (x.y.z-dev.N): debug logs that cost frame time for every player (Lateralus 4 Dec 2026, logging audit: "go straight to the
     // cuts and cleanup"). Releases and RCs leave them off.
-    internal static readonly bool DevBuild=(System.Reflection.CustomAttributeExtensions.GetCustomAttribute<MelonInfoAttribute>(typeof(Runtime).Assembly)?.Version??"").Contains("-dev.");
+    internal static readonly string DllVersion=System.Reflection.CustomAttributeExtensions.GetCustomAttribute<MelonInfoAttribute>(typeof(Runtime).Assembly)?.Version??"";
+    internal static readonly bool DevBuild=TestSpec.Dev(DllVersion);
     public static string DisplayLabel { get; private set; } = "Freedom Arrow (not verified)";
     internal static string DiagnosticPackageVersion=>PackageVersion;
     static readonly DateTime DiagnosticSessionStart=DateTime.UtcNow;
@@ -428,7 +429,7 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MENU_FAILED: "+e.Message); }
         try { ArsenalOnlySpecs.Install(HarmonyInstance); }   // 0.9.4 (Osama 21 Nov 2026): Blue Dragon in the Arsenal only, not in deck creation
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_ARSENAL_ONLY_SPECS_FAILED: not installed; Blue Dragon can be picked in deck creation. "+e.Message); }
-        try { PreviewCards.Install(HarmonyInstance,Root); }   // 0.9.7 (Osama 24 Nov 2026): Blue Dragon / Eurocorp specs visible, stat cards hidden
+        try { PreviewCards.Install(HarmonyInstance,Root,DllVersion); }   // 0.9.7 (Osama 24 Nov 2026): Blue Dragon / Eurocorp specs visible, stat cards hidden (dev builds show them, 25 Dec)
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_PREVIEW_CARDS_FAILED: native card kept. "+e.Message); }
         try { WebsiteButton.Install(HarmonyInstance); }   // Osama 22 Nov 2026: Home tab banner that opens freedomarrow.app
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_WEBSITE_BUTTON_FAILED: no website button. "+e.Message); }
@@ -695,7 +696,7 @@ public class Runtime : MelonMod
                 var rows=RowPlanner.Apply(JsonNode.Parse(Encoding.UTF8.GetString(plain)).AsArray(),overrides,
                     compatibility["allow_new_rows"]?.GetValue<bool>()==true,
                     (id,field,before,after,added)=>receipt.Add(new {table=table.Key,id,field,before,after,action=added?"add_row":"edit"}));
-                if(table.Key=="Units")TestSpec.ApplyUnits(rows,Root);   // Osama 24 Nov 2026: test-spec units only in test mode
+                if(table.Key=="Units")TestSpec.ApplyUnits(rows,Root,DllVersion);   // Osama 24 Nov 2026: test-spec units only in test mode; 25 Dec 2026: and in dev builds
                 if(table.Key=="SpecializationsJson")TestSpec.Apply(rows,Root);   // Osama 23 Nov 2026: hidden test spec toggle
                 if(table.Key=="SpecializationsJson")SpecOrder(rows);   // Osama 26 Nov 2026: China spec order
                 if(table.Key=="SpecializationAvailabilitiesJson")PreviewCards.Collect(rows);   // Osama 24 Nov 2026: preview units (no stat card)

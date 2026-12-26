@@ -6,6 +6,23 @@ ammunition rows stay, so nothing that points to them breaks and it can come back
 
 Add every new hidden or removed card here in the same commit as the data change.
 
+## Dev builds show the hidden cards (Osama 25 Dec 2026)
+
+Osama 25 Dec 2026 18:15 PST (#virgil-fable, relayed by Virgil): "for the dev builds, we don't want the stat cards of the dev units hidden", then
+"or any units hidden". In a build with "-dev." in its version, without any file on the PC:
+
+- the stat cards of the preview specs 23, 24, 25, 80 and 90 show (125 units in 0.9.16-dev.8);
+- the 25 units of the test specs 26, 27 and 28 stand in the Armory under "Test: Hidden Units".
+
+Deck creation and the bots do not get these specs (`ShowInHangar` stays false). Releases and release candidates hide everything as before.
+Code: `runtime-qa/TestSpec.cs` (`Why`), `PreviewCards.cs`; check: `tools/ai-sim` `hidden-test`. Not yet seen in the game.
+
+Three of the 25 have no model in any package and show the vanilla body their row names: K9 Thunder the M109A6, K1 and K1A1 the Abrams TUA.
+The K9 model stays banned (`banned-models.txt`).
+
+Not shown, because they have no card in any spec: the list "Hidden without a test-spec card" below, and the old China Test spec 22.
+Osama decides whether they get cards in dev builds.
+
 ## Main development (`codex/development`) and the model build
 
 | Card | Unit | Was in | Section | Requested |
@@ -16,7 +33,7 @@ Add every new hidden or removed card here in the same commit as the data change.
 | VT-5 | 1261 | PLAGF Motorized 4, PLAN Special Forces 4 | `roster_1123b.py` | Osama 23 Nov 18:0x "hide VT-5" |
 | VT-5 Recon | 1262 | PLAGF Motorized, 2 cards | `roster_1123b.py` | same (hidden with the VT-5) |
 | ZTZ-59 | 1060 | PLARF Rocket Conscript Force, 6 cards | `roster_1123b.py` | Osama 23 Nov 18:1x "also hide ZTZ-98 and ZTZ-59" |
-| PCL-181 | 1034 | PLAGF Motorized, 3 cards | `roster_1123b.py` | Osama 23 Nov 18:1x "PCL-181 hide from armory" |
+| PCL-181 | 1034 | PLAGF Motorized, 3 cards | `roster_1123b.py` | Osama 23 Nov 18:1x "PCL-181 hide from armory"; **back: PLAGF Light CAB since 26 Nov (`pla_light_brigade_units_1126.py`)** |
 | HQ-6A | 1045 | PLAGF Motorized, 4 cards | `roster_1123b.py` | Osama 23 Nov 18:1x "HQ-6A hide from armory" |
 | ZSL-92 | 1079 | transport only, 10 transport links | `roster_1123b.py` | Osama 23 Nov 18:1x "ZSL-92 removed too" |
 | PLZ-70 | 1040 | PLAAF Air Force, 3 cards | `roster_1123b.py` | Osama 23 Nov 18:2x "PLZ-70 removed" |
@@ -29,22 +46,40 @@ Add every new hidden or removed card here in the same commit as the data change.
 | K9 Thunder | 1310 | Blue Dragon (Arsenal-only preview) | `preview_specs_1124.py` | Osama 24 Nov 23:5x "K-9 really does look like a War Thunder rip ... For now we hide it from the game (don't pack it in our live build and download that model ever)"; its model files are refused by `tools/pla-specs/banned-models.txt` |
 | QJZ-89 Team (Armored) | 1157 | PLAGF Armored Force, 4 cards (the PLARF QJZ-89 Team 1170 stays) | `qbz95_qjz89_1123.py` | Osama 23 Nov 18:3x "QJZ-89 PLAGF Armored Force ... hidden" |
 | OH-58D Recon Optronic | 733 | Air Naval, 4 cards | `recon_helis_us_1123.py` | Lateralus 23 Nov 18:3x "remove the OH-58D Recon Optronic from the mod (or just disable it/hide it from the menu)" |
-| MH-6 Little Bird Recon | 736 | Special Operations Forces, 4 cards | `recon_helis_us_1123.py` | Lateralus 23 Nov 18:3x "remove the MH-6 Little Bird Recon" |
+| MH-6 Little Bird Recon | 736 | Special Operations Forces, 4 cards | `recon_helis_us_1123.py` | Lateralus 23 Nov 18:3x "remove the MH-6 Little Bird Recon"; **back: Special Operations Forces since 4 Dec (`osama_mh6_recon_back_1204.py`)** |
 | AH-64D Longbow Recon | 746 | Air Naval, 4 cards | `recon_helis_us_1123.py` | Lateralus 23 Nov 18:3x "remove the AH-64D Longbow Recon" |
 | Ka-226T Razvedchik | 728 | Defense Forces, 4 cards | `recon_helis_ru_1123.py` | Lateralus 23 Nov 18:5x "Ka-226T, hide it from the mod" |
 | Ka-52K Razvedchik | 748 | Coastal Troops, 4 cards | `recon_helis_ru_1123.py` | Lateralus 23 Nov 18:5x "Ka-52K Razvedchik, hide it from the mod" |
-| KF51 Panther | 1421 | Germany (Preview), 2 cards; model held back (banned-models.txt, stage EU_HELD) | `euro_held_1125.py` | Osama 25 Nov 11:4x "hide ... I don't want people to have to download these models" |
-| KF41 Lynx | 1422 | Germany (Preview), 4 cards; model held back (banned-models.txt, stage EU_HELD) | `euro_held_1125.py` | Osama 25 Nov 11:4x "hide ... I don't want people to have to download these models" |
-| Flakpanzer Gepard | 1426 | Germany (Preview), 2 cards; model held back (banned-models.txt, stage EU_HELD) | `euro_held_1125.py` | Osama 25 Nov 11:4x "hide ... I don't want people to have to download these models" |
-| MAN HX77 | 1427 | Germany (Preview), 4 cards; model held back (banned-models.txt, stage EU_HELD) | `euro_held_1125.py` | Osama 25 Nov 11:4x "hide ... I don't want people to have to download these models" |
-| VAB | 1428 | France (Preview), 4 cards; model held back (banned-models.txt, stage EU_HELD) | `euro_held_1125.py` | Osama 25 Nov 11:4x "hide ... I don't want people to have to download these models" |
-| EBRC Jaguar | 1300 | France (Preview), 2 cards; model held back (banned-models.txt, stage EU_HELD; was in live Assets 0.2.94) | `euro_held_1125.py` | Osama 25 Nov 11:5x "and hide the EBRC Jaguar" |
+| KF51 Panther | 1421 | Germany (Preview), 2 cards; hidden in releases only: dev builds have card and model since 4 Dec (`release-banned-models.txt`) | `euro_held_1125.py` | Osama 25 Nov 11:4x "hide ... I don't want people to have to download these models" |
+| KF41 Lynx | 1422 | Germany (Preview), 4 cards; hidden in releases only: dev builds have card and model since 4 Dec (`release-banned-models.txt`) | `euro_held_1125.py` | Osama 25 Nov 11:4x "hide ... I don't want people to have to download these models" |
+| Flakpanzer Gepard | 1426 | Germany (Preview), 2 cards; hidden in releases only: dev builds have card and model since 4 Dec (`release-banned-models.txt`) | `euro_held_1125.py` | Osama 25 Nov 11:4x "hide ... I don't want people to have to download these models" |
+| MAN HX77 | 1427 | Germany (Preview), 4 cards; hidden in releases only: dev builds have card and model since 4 Dec (`release-banned-models.txt`) | `euro_held_1125.py` | Osama 25 Nov 11:4x "hide ... I don't want people to have to download these models" |
+| VAB | 1428 | France (Preview), 4 cards; model held back (banned-models.txt, stage EU_HELD) | `euro_held_1125.py` | Osama 25 Nov 11:4x "hide ... I don't want people to have to download these models"; no card in any spec |
+| EBRC Jaguar | 1300 | France (Preview), 2 cards; model held back (banned-models.txt, stage EU_HELD; was in live Assets 0.2.94) | `euro_held_1125.py` | Osama 25 Nov 11:5x "and hide the EBRC Jaguar"; this card has no spec. Dev builds have a second Jaguar (7018) with its own model in the France preview |
+| HQ-17 | 910 | PLAGF Armored Force, 4 cards | `hq17_removed_1124.py` | Osama 24 Nov 01:1x "Hq-17 remove(hide unit) NOT the HQ-17A" |
+| ZTL-191 Recon | 1263 | PLAGF Motorized, 2 cards | `ztl191_recon_removed_1124.py` | Osama 24 Nov 02:1x "remove ZTL-191 recon" |
+| ZTZ-96 | 949 | PLARF Rocket Conscript Force | `ztz96_removed_1124.py` | Osama 24 Nov 03:0x "ah ok we will not use it then, remove the unit"; the public build showed the ZTZ-96A model on it (24 Nov) |
+| ZBD-04 (Rocket Force) | 1308 | transport only, 12 transport links | `zbd04_rf_removed_1124.py` | Osama 24 Nov 03:1x "remove the ZBD-04 and ZTZ-96 from rocket force next patch" |
+
+### Hidden without a test-spec card (no switch shows them)
+
+| Card | Unit | Section | Requested |
+|---|---|---|---|
+| FK-3000 | 1447 | `pla_light_brigade_fk3000_out_1126.py` | Osama 26 Nov 20:1x "FK-3000 remove from the game" |
+| J-10S | 955 | `osama_hide_1127.py` | Osama 27 Nov 04:2x "J-10S hidden because of poor modal quiality" |
+| ZSD-89, ZSD-89A copies | 1064, 1065, 1246, 1249, 1250 | `osama_hide_1127.py` | Osama 27 Nov 04:2x "ZSD-89 removed from the game (hidden)"; the Heavy CAB ZSD-89A (1248) is back since 29 Nov |
+| CJ-10 | 6009 | `cj10_held_1127.py` | Osama 27 Nov 04:4x "cj-10 held off because of model quality" |
+| PAP AA Patrol | 6004 | `hidden_infantry_1127.py` | Osama 27 Nov 22:4x "PAP AA patrol hide" |
+| Tiger Brigade | 6002 | `hidden_infantry_1127.py` | Osama 27 Nov 23:4x "tiger brigade hidden" |
+| KJ-500 | 1096 | `hidden_infantry_1127.py` | Osama 2 Dec 08:0x "Next patch remove kj-500" |
+
+VAB, the first EBRC Jaguar (1300) and Type 19 have no card either. More than 100 old drafts, ships and test squads without a card are not listed here.
 
 ## Model build only (`codex/batch/osama/models-096`)
 
 | Card | Unit | Was in | Section | Requested |
 |---|---|---|---|---|
-| ZTZ-98 | 'PLA ZTZ-98' (1309 in 0.9.6-dev.12) | PLARF Rocket Conscript Force | `roster_1123b.py` | Osama 23 Nov 18:1x |
+| ZTZ-98 | 'PLA ZTZ-98' (1309 in 0.9.6-dev.12) | PLARF Rocket Conscript Force | `roster_1123b.py` | Osama 23 Nov 18:1x; **back: Rocket Force since 27 Nov with another model (`pla_light_brigade_ztz98_1127.py`)** |
 | Type 19 | see `type19_removed_1123.py` | Blue Dragon | `type19_removed_1123.py` | Osama 23 Nov 18:0x (blue dragons thread) ; 19:5x "I want the type 19 gone entirely": not in the test spec, models removed from the model stage |
 
 ## Test specs (specs 26 China, 27 USA, 28 Russia; off by default)
@@ -58,7 +93,7 @@ have `ShowInHangar` false, so the normal Armory and deck creation still do not s
 Since 24 Nov 23:4x (Osama: "if I don't have developer option on I shouldn't see this") the test-spec units also have `DisplayInArmory`
 false: with true, the Armory showed a "Test: Hidden Units" heading with their cards. Test mode sets it back to true for them.
 
-To switch them on for one PC, create `UserData/FreedomArrow/test-spec.json` with `{"show": true}` and restart the game (`runtime-qa/TestSpec.cs`).
+Dev builds show the units without this file (section above). To switch units and specs on in any build, also in deck creation, create `UserData/FreedomArrow/test-spec.json` with `{"show": true}` and restart the game (`runtime-qa/TestSpec.cs`).
 Delete the file or set `false` to switch them off. Section: `test_specs_1123.py`. A section that hides a card records its old rows in
 `rec['hidden_rows']`, and the card then goes into its nation's test spec automatically.
 
@@ -67,7 +102,7 @@ Delete the file or set `false` to switch them off. Section: `test_specs_1123.py`
 Osama 24 Nov 21:2x: "for the BD and Eurocorp preview factions. I want people to go in and see the spec and look around. But I don't want people to
 click on it and see the stats." Specs 23 Blue Dragon (Testing Preview), 24 France (Preview) and 25 Germany (Preview) and the Eurocorp flag stay in
 the Armory, but clicking one of their units shows no stat card (`runtime-qa/PreviewCards.cs` makes the Armory info card invisible for units of
-those specs). With `test-spec.json` `{"show": true}` the stat cards show. Deck creation still hides spec 23, and France and Germany keep
+those specs). With `test-spec.json` `{"show": true}`, and in every dev build since 25 Dec 2026, the stat cards show. Specs 80 United Kingdom (1 Dec) and 90 Italy (24 Dec) were added to this list later. Deck creation still hides spec 23, and France and Germany keep
 battlegroup size 0. (The first version, 21:0x, hid the specs completely; it was undone at 21:2x.)
 
 ## Moved (not hidden)
@@ -96,3 +131,4 @@ battlegroup size 0. (The first version, 21:0x, hid the specs completely; it was 
 
 - 2026-11-25 11:5x PST (America/Los_Angeles): KF51, KF41, Gepard, MAN HX77 and VAB preview cards hidden; their models held out of every package.
 - 2026-11-25 11:5x PST (America/Los_Angeles): EBRC Jaguar hidden and its model held back with the five Euro previews.
+- 2026-12-25 18:21 PST (America/Los_Angeles): Dev builds show the preview stat cards and the 25 test-spec units (Osama); list checked against the data of 0.9.16-dev.8: PCL-181, MH-6 Recon and ZTZ-98 are back, four German cards are hidden in releases only, HQ-17, ZTL-191 Recon, ZTZ-96 and ZBD-04 added, cards without a test spec listed.

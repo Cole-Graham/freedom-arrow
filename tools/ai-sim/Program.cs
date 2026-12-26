@@ -41,6 +41,7 @@ namespace FreedomArrow
             int matches = a.Length > 2 && int.TryParse(a[2], out var mm) ? mm : 600; bool verbose = a.Contains("-v");
             foreach (var t in AiFacts.Tables) AiFacts.Source[t] = File.ReadAllText(Path.Combine(dir, t + ".json"));
             var db = new Db(dir); if (!AiFacts.Ready) return 2;
+            if (a.Contains("hidden-test")) return HiddenCheck.Run(dir);
             if (a.Contains("picture-test")) return PictureCheck.Test();
             if (a.Contains("classes")) return PictureCheck.Classes(db.All); if (a.Length > 3 && a[2] == "picture") return PictureCheck.Picture(db, a[3], a.Length > 4 ? int.Parse(a[4]) : -1);
             if (opener) return OpenerSim.Run(db, (c, r) => { var live = db.Specs.Where(s => s.country == c).Select(s => s.id).Where(s => c != 2 || s is 3 or 4 or 5 or 6 or 13).ToList(); return AiDeck.Build(db, AiDeck.PickSpecs(db, live, Profiles[c], r, out _), c, true, out _); }, a);

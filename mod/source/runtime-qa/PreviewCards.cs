@@ -8,7 +8,7 @@ namespace FreedomArrow;
 // Preview factions (Osama 24 Nov 2026 21:2x PST, thread 1567745029781454889: "for the BD and Eurocorp preview factions. I want people to go in and
 // see the spec and look around. But I don't want people to click on it and see the stats"). Specs 23 Blue Dragon, 24 France and 25 Germany stay
 // in the Armory; for their units the Armory info card (UnitInfoCard: stats, weapons, armour, abilities) is made invisible and click-through after
-// it is filled (SetUnitStatistic, called by Init). Other units get the card back. test-spec.json {"show": true} (TestSpec) shows the cards. The unit set comes from the
+// it is filled (SetUnitStatistic, called by Init). Other units get the card back. test-spec.json {"show": true} and every dev build (Osama 25 Dec 2026, TestSpec.Why) show the cards. The unit set comes from the
 // SpecializationAvailabilities rows this game loads (Runtime.cs), so new preview cards need no code change.
 static class PreviewCards
 {
@@ -22,9 +22,9 @@ static class PreviewCards
             if (row?["SpecializationId"] is JsonNode s && System.Array.IndexOf(Specs, s.GetValue<int>()) >= 0 && row["UnitId"] is JsonNode u) units.Add(u.GetValue<int>());
         MelonLogger.Msg($"FREEDOM_ARROW_PREVIEW_CARDS: {units.Count} preview units in specs 23, 24, 25, 80, 90");
     }
-    public static void Install(HarmonyLib.Harmony h, string root)
+    public static void Install(HarmonyLib.Harmony h, string root, string version)
     {
-        if (TestSpec.Show(root)) { MelonLogger.Msg("FREEDOM_ARROW_PREVIEW_CARDS off: test-spec.json shows the preview stat cards"); return; }
+        if (TestSpec.Why(root, version) is string why) { MelonLogger.Msg($"FREEDOM_ARROW_PREVIEW_CARDS off: the preview stat cards show ({why})"); return; }
         var after = new HarmonyMethod(typeof(PreviewCards), nameof(After));
         // Not UnitInfoCard.Init (Osama 24 Nov 2026 21:5x, bugs thread 1573561286803980289: "why is every unit a KA-52 alligator"). Its first overload
         // takes Nullable<bool> isCompactMode by value; the Harmony trampoline for it threw NullReferenceException in Buffer.Memmove on every call
