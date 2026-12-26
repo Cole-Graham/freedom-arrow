@@ -14,4 +14,9 @@ internal static class PlaneRules
         if (fired) return Strike.Keep; if (left >= 0f && left < Close(reach)) return Strike.Home;
         if (offered < 0f || sinceOrder <= Every) return Strike.Keep; return left >= 0f && left < Keeps && offered < Fresh ? Strike.Keep : Strike.Order;
     }
+    // The ground guard, once a second. above: height over the ground; before: at the last look (below 0: not known); dt: the seconds between. Low flight is 100 over the ground. Under Lowest it acts. Soon: at this rate it is under Floor in
+    // Ahead seconds. That is only written down: a plane that is ordered from 400 to 100 comes down fast too (by the way a climb takes, about 75 a second), and no log has the heights yet. A dive of 20 degrees at 280 a second falls 95 a
+    // second, so Lowest alone can be too late for one; the lines will show it
+    internal const float Lowest = 60f, Floor = 40f, Ahead = 2.5f; internal enum Ground { Fine, Soon, Low }
+    internal static Ground Look(float above, float before, float dt) => above < Lowest ? Ground.Low : before >= 0f && dt > 0.2f && dt < 3f && above < before && above - (before - above) / dt * Ahead < Floor ? Ground.Soon : Ground.Fine;
 }

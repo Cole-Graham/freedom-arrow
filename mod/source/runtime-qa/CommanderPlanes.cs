@@ -82,11 +82,35 @@ internal static partial class Commander
     {
         foreach (var (u, r) in b.Units)
         {
-            if (r != Role.Air || !entByUid.TryGetValue(u, out var e) || !e.IsAlive) continue; bool high = climb.Contains(u) && !b.Forces.Any(f => f.Kind == Role.Air && f.Home && f.Units.Contains(u)); int level; try { level = NativeEcs.Field<Il2CppBrokenArrow.Shared.Ecs.AltitudeComponent, byte>(e, "GlobalAltitudeLevel"); } catch (Exception x) { Err("plane height", x); return; }
+            if (r != Role.Air || !entByUid.TryGetValue(u, out var e) || !e.IsAlive) continue; bool high = guardHigh.GetValueOrDefault(u) > now || climb.Contains(u) && !b.Forces.Any(f => f.Kind == Role.Air && f.Home && f.Units.Contains(u)); int level; try { level = NativeEcs.Field<Il2CppBrokenArrow.Shared.Ecs.AltitudeComponent, byte>(e, "GlobalAltitudeLevel"); } catch (Exception x) { Err("plane height", x); return; }
             S(b, level == 2 ? "plane_high_seconds" : "plane_low_seconds"); if (heightAt.TryGetValue(u, out var l) && l.high == high && (level == (high ? 2 : 1) || now - l.at < 3f)) continue; bool same = l.at > 0f && l.high == high; heightAt[u] = (now, high); if (level == (high ? 2 : 1)) continue;
             try { bus.Commands.ChangeAltitudeCommand.Invoke(new AltitudeChangeData { UnitsUIDs = Ints(new List<int> { u }), Group = "", Filter = AltitudeChangeUnitFilter.All, SwitchMode = false, HelicoptersToHigh = false, PlanesToHigh = high }); } catch (Exception x) { Err("plane altitude", x); }
             if (!same && Few(planeLogs++, 160)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} {(high ? "climbs to fire" : "goes low")}");
         }
+    }
+    // ---- the ground guard (Osama 25 Dec 2026: "Is there any way we can prevent the AI from suiciding it's planes?") ----
+    // Every plane the commander flies, the normal AI's too: matches g113 to g118, 7 planes lay on the ground with fuel left and no hit. Each second its height over the ground. The map's height is the roof where a house stands (low flight at 100 over a
+    // tower of 50 would read 50), so there the ground is the lowest open spot within 20 (Ground in Commander.cs); in the middle of a very wide house that is still the roof. The line has both. Under 60: home, if it was on a task, and high at once, for
+    // 6 s against "goes low" of Heights. But so far it only WRITES (acts=0; would=1 where it would act): no log has heights yet, and a wrong reading sends good planes home. "plane_guard": true in the autorun.json of a test match lets it act.
+    // Never acted on: a plane that comes down fast (PlaneRules.Look, Soon), and one that dives on purpose (unguided rockets, an anti-tank gun). Not for the first 5 s of a plane. No hook; one line each time, the first error switches it off
+    static readonly Dictionary<int, float> guardHigh = new(); static readonly Dictionary<int, (float at, float above, float first)> guardSeen = new(); static readonly Dictionary<(int u, bool low), float> guardAt = new(); static bool guardOff, guardOn; static int guardLogs;
+    static void PlaneGuard(EcsEventBus bus, Bot b, float now)
+    {
+        if (guardOff) return; bool may = testFlag.Contains(", plane guard"); var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return; if (!guardOn) { guardOn = true; Log($"FA_PLANE_GUARD on: every plane of the commander's bots, each second, {(may ? "acts" : "only writes")}"); }
+        try
+        {
+            foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air).ToList())
+                foreach (var u in tf.Units.ToList())
+                {
+                    var p = PosOf(u); if (p == Vector3.zero || !entByUid.TryGetValue(u, out var e)) continue; var px = Pixel(map, p); float roof = px.Height, ground = (int)px.TerrainData == 3 ? Ground(map, p, roof) : roof, above = p.y - ground; bool known = guardSeen.TryGetValue(u, out var l); guardSeen[u] = (now, above, known ? l.first : now);
+                    if (!known || now - l.first < 5f) continue; var look = PlaneRules.Look(above, l.above, now - l.at); bool low = look == PlaneRules.Ground.Low; if (look == PlaneRules.Ground.Fine || now - guardAt.GetValueOrDefault((u, low), -99f) < 4f) continue; guardAt[(u, low)] = now;
+                    var load = BotPlaneGuns.Read(e); bool dives = load.rockets || AiFacts.StrongGun(unitIdOf.GetValueOrDefault(u)), home = tf.Home; string doing = home ? "on its way home" : sorties.TryGetValue(u, out var s) ? s.Strike ? $"strike, {(s.Aim == Vector3.zero ? "no aim" : $"{Flat(p, s.Aim):0} to its aim")}" : "SEAD or fighter" : "patrol or bombing run";
+                    bool would = low && !dives, acts = would && may; S(b, acts ? "plane_guard" : would ? "plane_guard_would" : "plane_guard_seen"); if (Few(guardLogs++, 60)) Log($"FA_PLANE_GUARD bot {b.Uid} t={now - b.BattleAt:0}: {unitIdOf.GetValueOrDefault(u)} uid {u} height {p.y:0} ground {ground:0} roof {roof:0}, {(low ? "low" : "soon")}{(dives ? ", dives on purpose" : "")}, {(l.above - above) / Math.Max(0.1f, now - l.at):0} a second down, {doing}, would={(would ? 1 : 0)} acts={(acts ? 1 : 0)}");
+                    if (!acts) continue; if (!home) GoHome(bus, b, tf, u, "about to hit the ground", now); guardHigh[u] = now + 6f;
+                    bus.Commands.ChangeAltitudeCommand.Invoke(new AltitudeChangeData { UnitsUIDs = Ints(new List<int> { u }), Group = "", Filter = AltitudeChangeUnitFilter.All, SwitchMode = false, HelicoptersToHigh = false, PlanesToHigh = true });
+                }
+        }
+        catch (Exception x) { guardOff = true; Err("FA_PLANE_GUARD, off from here on", x); }
     }
     // "fighters need to space, they are like literally stacked together" (Osama 24 Dec 2026, match g61): all three flew to the same two points. Each bot of the team has its own lane: the width of the zones, seen from the spawn, divided
     // by the bots. The answer is the middle of the lane, sideways from the spawn; half: how far from it a plane flies to each side, so two lanes stay at least a third of a lane apart

@@ -116,6 +116,9 @@ internal static class FreeSim
         K("3,900 to go, another 2,900 away", 3900f, 2900f, 9f, 1250f, false, keep); K("3,900 to go, another 3,100 away", 3900f, 3100f, 9f, 1250f, false, order); K("the last order 8 s ago", 5000f, 4000f, 8f, 1250f, false, keep);
         K("no target any more", 2000f, -1f, 9f, 1250f, false, keep); K("630 to go, a missile that reaches 1,250", 630f, 630f, 9f, 1250f, false, keep); K("620 to go", 620f, 620f, 9f, 1250f, false, home); K("620 to go, another far away", 620f, 5000f, 9f, 1250f, false, home);
         K("620 to go, no target any more", 620f, -1f, 9f, 1250f, false, home); K("620 to go, it has fired", 620f, 620f, 9f, 1250f, true, keep); K("1,900 to go, a missile that reaches 3,850", 1900f, 1900f, 9f, 3850f, false, home); K("410 to go, a gun", 410f, 410f, 9f, 0f, false, keep); K("390 to go, a gun", 390f, 390f, 9f, 0f, false, home);
+        void G(string what, float above, float before, float dt, PlaneRules.Ground want) { var got = PlaneRules.Look(above, before, dt); Check("K2 ground guard", got == want, $"{what}: {got}"); } const PlaneRules.Ground fine = PlaneRules.Ground.Fine, soon = PlaneRules.Ground.Soon, low = PlaneRules.Ground.Low;
+        G("low flight at 100", 100f, 100f, 1f, fine); G("61 over the ground, level", 61f, 61f, 1f, fine); G("59", 59f, 59f, 1f, low); G("59, the first look", 59f, -1f, 1f, low); G("climbing out at 59", 59f, 50f, 1f, low); G("from 400 down to 305", 305f, 400f, 1f, fine); G("the next second, 210", 210f, 305f, 1f, soon);
+        G("30 a second at 130", 130f, 160f, 1f, fine); G("30 a second at 110", 110f, 140f, 1f, soon); G("climbing at 70", 70f, 60f, 1f, fine); G("a look 4 s ago does not count", 110f, 230f, 4f, fine); G("two looks in one moment", 110f, 116f, 0.1f, fine);
     }
     static void Points()
     {
