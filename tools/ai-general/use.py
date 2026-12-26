@@ -4,7 +4,7 @@ import json,re,sys,collections,functools
 import classes,teams
 from view import W
 classes.RECON=0
-AIR={'attack helicopter','transport helicopter','recon helicopter','strike plane','fighter'}; TANK={'medium tank','heavy tank','super heavy tank'}; FOOT={'line infantry','engineer squad','elite infantry','AT infantry','recon infantry','AA infantry'}
+AIR={'attack helicopter','transport helicopter','recon helicopter','strike plane','fighter'}; TANK={'medium tank','heavy tank','super heavy tank'}; FOOT={'line infantry','engineer squad','weapon team','elite infantry','AT infantry','recon infantry','AA infantry'}
 # what answers it, by the class of the unit he asks for
 ANSWER={'air':{'AA infantry','AA gun','short-range SAM','long-range SAM'},'tanks':{'AT infantry','AT vehicle','heavy tank','super heavy tank','attack helicopter'}}
 @functools.lru_cache(None)

@@ -128,7 +128,8 @@ internal sealed class AiBuy
     T Any<T>(IReadOnlyList<T> l) => l[rng.Next(l.Count)];
     // The staff of the general's team takes no engineer squad where it wants riflemen (Osama 25 Dec 2026: "engineers are specialist squads, not line infantry"): they cost what Troopers cost, so every "Inf is short" could be one
     // (8 of 25 squads of the infantry role in g130). Only he asks for them, by name. A deck whose infantry role has nothing else keeps them. The normal AI is as it was
-    bool? rifles; bool Special(AiCard c) => Plus && c.Engineer && (rifles ??= cards.Any(x => x.R == AiRole.Inf && x.U.Infantry && !x.Engineer));
+    // The same for the machine gun and grenade launcher teams of 4 men and fewer (AiCard.WeaponTeam): 8 of the staff's 21 "Inf is short" picks in g134 to g137
+    bool? rifles; bool Special(AiCard c) => Plus && (c.Engineer || c.WeaponTeam) && (rifles ??= cards.Any(x => x.R == AiRole.Inf && x.U.Infantry && !x.Engineer && !x.WeaponTeam));
     // a unit first, then one of its loadouts, so a unit with many loadouts is not picked more often
     AiCard Pick(IEnumerable<AiCard> l) { var g = l.GroupBy(c => c.U.Id).ToList(); return g.Count == 0 ? null : Any(Any(g).ToList()); }
 

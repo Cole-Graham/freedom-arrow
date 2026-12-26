@@ -48,7 +48,7 @@ def cls(i):
         if o in(32,33) : return 'recon infantry'
         if i in ENGINEERS: return 'engineer squad'
         if at>=450: return 'AT infantry'
-        return 'elite infantry' if o==36 or p>=75 else 'line infantry'
+        return 'elite infantry' if o==36 or p>=75 else 'weapon team' if 0<men<=4 else 'line infantry'
     if t==4:
         if o==15: return 'long-range SAM'
         if o==16: return 'short-range SAM' if f['missile'] else 'AA gun'
