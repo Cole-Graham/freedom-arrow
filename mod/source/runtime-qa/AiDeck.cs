@@ -55,7 +55,11 @@ internal static class AiDeck
             AiUnit.CargoTruck => AiFacts.Lift(u.Id) > 0f ? AiRole.Supply : AiRole.Other, _ => AiRole.Other
         };
     }
-    static bool Usable(AiUnit u) => u != null && u.Shown && !u.IsMod && u.Cost > 0;
+    // Units no bot buys, on Osama's word: neither the general nor the normal AI gets a card of them, so the staff cannot propose them and the general's list does not show them.
+    //  - M1150 Assault Breacher 457 (25 Dec 2026: "assault breacher honestly sucks as a unit, so don't buy it"; "the ai is banned from buying the breacher tanks, that's not a good unit"). The game has it in the tank
+    //    role, so it was a "heavy tank" for 185 beside the M1A2 Abrams for 190 and the staff proposed it when tanks were short: 11 bought in three matches (g124 to g126). It has no cannon: line charges, a grenade launcher, a machine gun
+    internal static readonly HashSet<int> NeverBought = new() { 457 };
+    static bool Usable(AiUnit u) => u != null && u.Shown && !u.IsMod && u.Cost > 0 && !NeverBought.Contains(u.Id);
     // Card price of what the bot spawns: the unit's own cost (OriginalCost when set, as on FA China rows) plus its default options.
     internal static int Price(AiUnit u) => (u.OriginalCost > 0 ? u.OriginalCost : u.Cost) + AiFacts.DefaultOptionCost(u.Id);
     internal static int Men(AiUnit u) => Math.Max(1, AiFacts.SquadSize(u.Id));

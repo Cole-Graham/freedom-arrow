@@ -42,6 +42,16 @@ namespace FreedomArrow
             foreach (var t in AiFacts.Tables) AiFacts.Source[t] = File.ReadAllText(Path.Combine(dir, t + ".json"));
             var db = new Db(dir); if (!AiFacts.Ready) return 2;
             if (a.Contains("hidden-test")) return HiddenCheck.Run(dir);
+            if (a.Contains("ban-test"))
+            {   // AiDeck.NeverBought: each unit of it is on a card of a spec the bots play (or this says nothing), and no deck built from such a spec has it; the deck still has its other tanks
+                int bad = 0, n = 0; void Check(string what, bool ok) { n++; if (!ok) { bad++; Console.WriteLine("FAIL " + what); } }
+                foreach (var id in AiDeck.NeverBought)
+                {
+                    var on = db.Specs.Where(s => db.Spec(s.id).Any(u => u.Id == id && u.Shown && !u.IsMod && u.Cost > 0)).ToList(); Check($"unit {id} is on a card of a spec the bots play", on.Count > 0);
+                    foreach (var s in on) { var deck = AiDeck.Build(db, new List<int> { s.id }, s.country, true, out _); Check($"unit {id} is in no deck of spec {s.id} {s.name}", deck.All(c => c.U.Id != id)); Check($"spec {s.id} {s.name} still has tanks", deck.Any(c => c.R == AiRole.Armor)); }
+                }
+                Console.WriteLine($"ban-test: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
+            }
             if (a.Contains("picture-test")) return PictureCheck.Test();
             if (a.Contains("classes")) return PictureCheck.Classes(db.All); if (a.Length > 3 && a[2] == "picture") return PictureCheck.Picture(db, a[3], a.Length > 4 ? int.Parse(a[4]) : -1);
             if (opener) return OpenerSim.Run(db, (c, r) => { var live = db.Specs.Where(s => s.country == c).Select(s => s.id).Where(s => c != 2 || s is 3 or 4 or 5 or 6 or 13).ToList(); return AiDeck.Build(db, AiDeck.PickSpecs(db, live, Profiles[c], r, out _), c, true, out _); }, a);
