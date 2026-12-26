@@ -115,7 +115,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeSeen.Clear(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -1938,13 +1938,7 @@ internal static partial class Commander
                 {   // on its way home damaged, and an enemy plane has it in its sights: turn and fight
                     tf.Hurt = false; tf.Home = false; tf.OrderedAt = -99f; S(b, "plane_turns_to_fight"); if (Few(saleLogs++, 40)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] damaged, but an enemy plane is on them: return cancelled, fights"); continue;
                 }
-                if (tf.Stage == 0 && now - tf.OrderedAt > 120f)
-                {
-                    tf.Stage = 1; tf.OrderedAt = now;
-                    bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = ids, GroupName = "", BackToBase = true, Blocking = false, Queue = false });
-                    if (Few(saleLogs++, 20)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] still here 120 s after the return order; ordered again");
-                }
-                continue;
+                HomeCheck(bus, b, tf, now); continue;   // until 25 Dec 2026 one look after 120 s: a tank with 47 % lasts about 85
             }
             bool spent = false; string why = "";
             // Lateralus 21 Dec 2026 ("bots are still not paying attention to the fuel on their planes and letting them die from running out of fuel"):
@@ -1971,7 +1965,7 @@ internal static partial class Commander
             why = tf.Hurt ? $"{php / b.MaxHp.GetValueOrDefault(pu0):P0} health and no attack order" : lowFuel ? fuelWhy : tf.Units.Any(b.GunPlanes.Contains) ? "all ammo used" : "bombs and missiles used";
             tf.Home = true; tf.Stage = 0; tf.OrderedAt = now;
             if (!b.Group.Plus) Afterburner(bus, tf, false);   // home on normal thrust (Lateralus 19 Dec: "they doesn't turn afterburner off when its low on fuel")
-            bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = ids, GroupName = "", BackToBase = true, Blocking = false, Queue = false });
+            if (b.Group.Plus) bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = ids, GroupName = "", BackToBase = true, Blocking = false, Queue = false }); else HomeOrder(bus, b, tf.Units, now);
             S(b, "plane_sold_spent"); if (Few(saleLogs++, 20)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] back to base and sold ({why})");
         }
         if (b.Group.Plus) return;   // the LLM's team: CommanderPlanes.cs
@@ -1989,7 +1983,7 @@ internal static partial class Commander
         {
             // the engine's PlaneAutoEvacSystem sends a plane home (BackToBaseCommand) once its fuel is in the red zone; a new patrol order would
             // cancel that (dev.19: 14 bot planes ran dry while the patrol was re-issued every 90 s), so planes in the red zone get no orders
-            if (tf.Units.Any(InFuelRed)) { S(b, "plane_fuel_red_home"); tf.Home = true; tf.Stage = 0; tf.OrderedAt = now; if (Few(fuelRuleLogs++, 12)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] in the fuel red zone: left to the game's own return home"); continue; }
+            if (tf.Units.Any(InFuelRed)) { S(b, "plane_fuel_red_home"); tf.Home = true; tf.Stage = 0; tf.OrderedAt = now; HomeOrder(bus, b, tf.Units, now); if (Few(fuelRuleLogs++, 12)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] in the fuel red zone: ordered home"); continue; }
             tf.OrderedAt = now; var ids = Ints(tf.Units);
             // ground radius per plane (20 Dec): only the planes of the group that may attack ground targets (Striker: anti-tank gun, rockets, bombs or a
             // guided air-to-ground missile aboard now) get it; the others patrol with ground radius 0. Before, one plane's "ground round" (an
@@ -1998,13 +1992,13 @@ internal static partial class Commander
             bool air = tf.Units.Any(u => unitIdOf.TryGetValue(u, out int id) ? AiFacts.AirWeapons(id) || (PlaneAir.TryGetValue(u, out var a) && a) : true);
             foreach (var part in new[] { strikers, tf.Units.Where(u => !strikers.Contains(u)).ToList() })
             {
-                if (part.Count == 0) continue;
+                if (part.Count == 0) continue; var radius = PlaneRules.Patrol(part == strikers, air, part.All(u => entByUid.TryGetValue(u, out var pe) && pe.IsAlive && BotPlaneGuns.HitsHelis(pe)));
                 // waits well behind the zone; the engage radius (8,000) sends it forward. Over the zone it circled inside the range of every enemy SAM (match 6: 24 planes lost)
                 MoveC(bus, new MoveComplexData { TargetVector = Vector3.Lerp(b.Spawn, front, 0.4f), PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
                     TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 200f, LimitSpeed = false, UnitList = Ints(part),
                     // SEAD groups: no ground radius (their anti-radar missiles fire by themselves, as vanilla A#AirSEAD 0:0:0), but the air radius when they carry
                     // air-to-air missiles (dev.21 test: a HARM + AMRAAM F-15 circled over Bravo while enemy fighters circled it, with radius 0 it never engaged)
-                    AggressiveRadius = new AggressiveRadiusData(part == strikers ? 6000 : 0, air ? 4000 : 0, air ? 4000 : 0), NodeID = -9103 });   // air 8,000 until 22 Dec: fighters chased across the map into the enemy's SAMs
+                    AggressiveRadius = new AggressiveRadiusData(radius.ground, radius.helis, radius.air), NodeID = -9103 });   // air 8,000 until 22 Dec: fighters chased across the map into the enemy's SAMs
             }
             Afterburner(bus, tf, !tf.AbOff);   // afterburner only while the tank is over half full
             if (airLogs++ < 10) Log($"bot {b.Uid}: {tf.Units.Count} plane(s) -> patrol over the defended zone (engage radius: ground {(ground ? $"8000 for {strikers.Count} striker(s)" : "0")}, air {(air ? "8000" : "0")}{(tf.Units.Any(b.SeadPlanes.Contains) ? ", SEAD" : "")}{(tf.AbOff ? "" : ", afterburner")})");

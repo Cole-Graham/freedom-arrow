@@ -55,8 +55,35 @@ internal static partial class Commander
     {
         var go = tf; if (tf.Units.Count > 1) { tf.Units.Remove(u); go = new TaskForce { Kind = Role.Air, StageAt = now, AbOff = tf.AbOff }; go.Units.Add(u); b.Forces.Add(go); }
         go.Home = true; go.Hurt = false; go.Stage = 0; go.OrderedAt = now; bombRuns.Remove(u); sorties.Remove(u); burnAt.Remove(u); climb.Remove(u); heightAt.Remove(u);
-        bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = Ints(new List<int> { u }), GroupName = "", BackToBase = true, Blocking = false, Queue = false });
+        if (!b.Group.Plus) HomeOrder(bus, b, new List<int> { u }, now);   // the ground guard sends the normal AI's planes home this way too
+        else { homeSeen[u] = (now, HomeFar(b, PosOf(u), out _)); bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = Ints(new List<int> { u }), GroupName = "", BackToBase = true, Blocking = false, Queue = false }); }
         Note(b, u, "PlaneHome"); S(b, "plane_home"); if (Few(planeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} goes home: {why}");
+    }
+    // The order home of the normal AI's planes. The game's return order (BackToBase) cancels what the plane does, but not the radius of its last move order (AggressiveRadiusSystem, read in GameAssembly 27085931): it goes on giving attacks, and an
+    // attack that ends sends the plane to its own position. So first a move home with radius 0, then the return. The general's planes do without: 114 orders, all obeyed (g101 to g119). homeSeen: when and how far from its plane spawn
+    static readonly Dictionary<int, (float at, float far)> homeSeen = new();
+    static float HomeFar(Bot b, Vector3 p, out Vector3 spawn) { spawn = b.PlaneSpawns.Count == 0 ? Vector3.zero : b.PlaneSpawns.OrderBy(s => Flat(s.pos, p)).First().pos; return spawn == Vector3.zero || p == Vector3.zero ? -1f : Flat(spawn, p); }
+    static void HomeOrder(EcsEventBus bus, Bot b, List<int> units, float now)
+    {
+        foreach (var u in units)
+        {
+            var one = Ints(new List<int> { u }); float far = HomeFar(b, PosOf(u), out var to); homeSeen[u] = (now, far);
+            if (far >= 0f) bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing,
+                DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 25f, LimitSpeed = false, UnitList = one, AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9106 });
+            bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = one, GroupName = "", BackToBase = true, Blocking = false, Queue = false });
+        }
+    }
+    // each order pass, for a group on its way home, the general's too: a plane that did not come nearer to its spawn is ordered again (PlaneRules.Again)
+    static int againLogs;
+    static void HomeCheck(EcsEventBus bus, Bot b, TaskForce tf, float now)
+    {
+        foreach (var u in tf.Units.ToList())
+        {
+            float far = HomeFar(b, PosOf(u), out _); if (far < 0f) continue; if (!homeSeen.TryGetValue(u, out var l) || l.far < 0f) { homeSeen[u] = (now, far); continue; }
+            if (now - l.at < PlaneRules.LookAgain) continue; if (!PlaneRules.Again(l.far, far)) { homeSeen[u] = (now, far); continue; }
+            S(b, "plane_home_again"); if (Few(againLogs++, 40)) Log($"FA_PLANE_HOME_AGAIN bot {b.Uid} t={now - b.BattleAt:0}: {unitIdOf.GetValueOrDefault(u)} uid {u} is {far:0} from its plane spawn, {l.far:0} {now - l.at:0} s ago (closed {l.far - far:0}): ordered home again");
+            HomeOrder(bus, b, new List<int> { u }, now);
+        }
     }
     static void Fly(EcsEventBus bus, TaskForce tf, int u, Vector3 to, int ground, int air, int helis = 0) { bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing,
         DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 25f, LimitSpeed = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(ground, helis, air), NodeID = -9105 }); tf.OrderedAt = Time.unscaledTime; }

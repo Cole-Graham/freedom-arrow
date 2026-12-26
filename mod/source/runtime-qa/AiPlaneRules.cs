@@ -19,4 +19,12 @@ internal static class PlaneRules
     // second, so Lowest alone can be too late for one; the lines will show it
     internal const float Lowest = 60f, Floor = 40f, Ahead = 2.5f; internal enum Ground { Fine, Soon, Low }
     internal static Ground Look(float above, float before, float dt) => above < Lowest ? Ground.Low : before >= 0f && dt > 0.2f && dt < 3f && above < before && above - (before - above) / dt * Ahead < Floor ? Ground.Soon : Ground.Fine;
+    // The radius of a patrol order: what the game attacks by itself, each second, within it. Helicopters only for planes whose missile can hit one. Until 25 Dec 2026 every plane with air weapons had 4,000 for them: the MiG-29S's R-77 cannot hit
+    // one, only its gun can, and BotPlaneGuns refuses a gun run, so it hung on an attack it did not fly. Matches g109 to g119: 39 of 295 orders home of the normal AI were not obeyed, 23 of these planes circled on the spot for about 80 s
+    // (8 of the 9 that ran dry in g113 to g118), the others, mostly Su-24MP with rockets left, flew on at the enemy
+    internal static (int ground, int helis, int air) Patrol(bool strikers, bool air, bool hitsHelis) => (strikers ? 6000 : 0, air && hitsHelis ? 4000 : 0, air ? 4000 : 0);
+    // On its way home: order it again? then: how far from its plane spawn at the last look, now: this time. The first look after 12 s, not 10: a plane that flies the other way first turns. Of the 272 that did not circle 52 were not nearer after
+    // 10 s, 23 after 12, and nearly all of these 23 never went home. Not within AtHome: there the game takes it off the map, and a new order starts that again
+    internal const float LookAgain = 12f, Closes = 300f, AtHome = 1500f;
+    internal static bool Again(float then, float now) => now > AtHome && then - now < Closes;
 }

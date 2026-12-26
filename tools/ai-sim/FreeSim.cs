@@ -119,6 +119,10 @@ internal static class FreeSim
         void G(string what, float above, float before, float dt, PlaneRules.Ground want) { var got = PlaneRules.Look(above, before, dt); Check("K2 ground guard", got == want, $"{what}: {got}"); } const PlaneRules.Ground fine = PlaneRules.Ground.Fine, soon = PlaneRules.Ground.Soon, low = PlaneRules.Ground.Low;
         G("low flight at 100", 100f, 100f, 1f, fine); G("61 over the ground, level", 61f, 61f, 1f, fine); G("59", 59f, 59f, 1f, low); G("59, the first look", 59f, -1f, 1f, low); G("climbing out at 59", 59f, 50f, 1f, low); G("from 400 down to 305", 305f, 400f, 1f, fine); G("the next second, 210", 210f, 305f, 1f, soon);
         G("30 a second at 130", 130f, 160f, 1f, fine); G("30 a second at 110", 110f, 140f, 1f, soon); G("climbing at 70", 70f, 60f, 1f, fine); G("a look 4 s ago does not count", 110f, 230f, 4f, fine); G("two looks in one moment", 110f, 116f, 0.1f, fine);
+        void N(string what, (int, int, int) got, (int, int, int) want) => Check("K3 patrol radius", got == want, $"{what}: {got}"); N("a fighter whose missile hits helicopters", PlaneRules.Patrol(false, true, true), (0, 4000, 4000)); N("a fighter whose missile does not", PlaneRules.Patrol(false, true, false), (0, 0, 4000));
+        N("a strike plane without air missiles", PlaneRules.Patrol(true, false, true), (6000, 0, 0)); N("a strike plane with an R-77", PlaneRules.Patrol(true, true, false), (6000, 0, 4000)); N("no weapon", PlaneRules.Patrol(false, false, false), (0, 0, 0));
+        void H(string what, float then, float now, bool want) => Check("K4 home again", PlaneRules.Again(then, now) == want, what); H("circles 5,500 from home", 5500f, 5480f, true); H("closed 290", 5500f, 5210f, true); H("closed 310", 5500f, 5190f, false); H("flies on at the enemy", 5600f, 7500f, true);
+        H("1,400 from home, still", 1450f, 1400f, false); H("1,600 from home, still", 1650f, 1600f, true); H("past its spawn and on, match g118 uid 502", 600f, 1900f, true); Check("K4 home again", PlaneRules.LookAgain == 12f, "the first look after two order passes of 6 s");
     }
     static void Points()
     {

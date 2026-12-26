@@ -111,6 +111,7 @@ internal static class BotPlaneGuns
         }
         catch (Exception e) { off = true; MelonLogger.Warning("FA_BOT_PLANE_GUNS off after first error: " + (e.InnerException ?? e).Message); return true; }
     }
+    internal static bool HitsHelis(Entity plane) => MissileFor(plane, 8);   // the same question as in BeforeHeli: a patrol order gives a radius for helicopters only when the attack is allowed
     static bool MissileFor(Entity plane, int targetBit)
     {
         if (!plane.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AmmunitionBoxComponent>()) return true;   // unknown: do not block
