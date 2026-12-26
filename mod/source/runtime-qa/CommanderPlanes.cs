@@ -139,8 +139,10 @@ internal static partial class Commander
                     else
                     {   // rockets, missiles, a tank gun: at the best target within its reach, one attack
                         var t = DropTargets(b, p, tf.Speed > 60f ? tf.Speed : 150f, now, load.missile).Where(x => x.worth >= LeastDrop).OrderByDescending(x => x.worth - Flat(x.at, p) / 50f).FirstOrDefault();
+                        var next = PlaneRules.Next(s.Start >= 0f && s.Aim != Vector3.zero ? Flat(p, s.Aim) : -1f, t.e == null ? -1f : Flat(t.at, p), now - s.OrderedAt, load.reach, s.FiredAt >= 0f);
+                        if (next == PlaneRules.Strike.Home) { S(b, "strike_too_close"); GoHome(bus, b, tf, u, $"too close to fire, {Flat(p, s.Aim):0} to its target, its weapon reaches {load.reach:0}", now); continue; }
                         if (t.e == null) { if (s.Start < 0f || now - s.OrderedAt > 15f) idle = "no target"; }
-                        else if (now - s.OrderedAt > 8f && s.FiredAt < 0f) { s.OrderedAt = now; s.Aim = t.at; if (s.Start < 0f) s.Start = now; Fly(bus, tf, u, t.at, (int)Math.Clamp(load.reach + 500f, 800f, 4000f), 0); S(b, "plane_attack");   // the radius it may engage in. With 800 none of 6 planes in g68, g71 and g73 fired a missile: it was over its target before it was allowed to
+                        else if (next == PlaneRules.Strike.Order) { s.OrderedAt = now; s.Aim = t.at; if (s.Start < 0f) s.Start = now; Fly(bus, tf, u, t.at, (int)Math.Clamp(load.reach + 500f, 800f, 4000f), 0); S(b, "plane_attack");   // the radius it may engage in. With 800 none of 6 planes in g68, g71 and g73 fired a missile: it was over its target before it was allowed to
                             if (Few(planeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} attacks {t.worth} points, {Flat(t.at, p):0} away"); }
                     }
                     left = Flat(p, s.Aim); if (s.Start >= 0f && s.Aim != Vector3.zero && left < (load.bombs ? 3000f : Math.Max(load.reach, 800f) + 1200f)) climb.Add(u); else climb.Remove(u);   // the climb takes about 1,000

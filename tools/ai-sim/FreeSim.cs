@@ -82,7 +82,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); Unknown(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); Unknown(); Planes(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -106,6 +106,16 @@ internal static class FreeSim
         U("ours", Told(true, 200, w => w.Zones[3].Owner = 1), "0 on"); U("the enemy's", Told(true, 200, w => w.Zones[3].Owner = 0), "unknown on"); U("a unit of ours 890 away", Told(true, 200, w => At(w, 890)), "0 on"); U("a unit of ours 910 away", Told(true, 200, w => At(w, 910)), "unknown on");
         U("a helicopter of ours over it", Told(true, 200, w => w.Units.Add((new OpsUnit { Id = 50, X = 2000, Z = 1500, Value = 100 }, AiRole.Heli))), "unknown on"); U("one squad spotted there all the same", Told(true, 200, w => w.Es.Add(new OpsEnemy { X = 2000, Z = 1500, Value = 40, Kind = "infantry" })), "40 units on");
         Check("U1 unknown", !new World(true, 200f, 800, -600).Gen.Unlooked, "off unless a match asks for it"); U("switched off", Told(false, 200), "0"); U("switched off, never looked at", Told(false, -1), "0"); U("with the locks", Told(true, 200, null, 200f, false), "0");
+    }
+    // the rules for planes (AiPlaneRules.cs), each with its "not yet" side
+    static void Planes()
+    {
+        void K(string what, float left, float offered, float since, float reach, bool fired, PlaneRules.Strike want) { var got = PlaneRules.Next(left, offered, since, reach, fired); Check("K1 strike", got == want, $"{what}: {got}"); }
+        const PlaneRules.Strike keep = PlaneRules.Strike.Keep, order = PlaneRules.Strike.Order, home = PlaneRules.Strike.Home;
+        K("no aim yet, a target 900 away", -1f, 900f, 99f, 1250f, false, order); K("4,100 to go, a nearer target", 4100f, 1200f, 9f, 1250f, false, order); K("3,900 to go, a nearer target", 3900f, 1200f, 9f, 1250f, false, keep);
+        K("3,900 to go, another 2,900 away", 3900f, 2900f, 9f, 1250f, false, keep); K("3,900 to go, another 3,100 away", 3900f, 3100f, 9f, 1250f, false, order); K("the last order 8 s ago", 5000f, 4000f, 8f, 1250f, false, keep);
+        K("no target any more", 2000f, -1f, 9f, 1250f, false, keep); K("630 to go, a missile that reaches 1,250", 630f, 630f, 9f, 1250f, false, keep); K("620 to go", 620f, 620f, 9f, 1250f, false, home); K("620 to go, another far away", 620f, 5000f, 9f, 1250f, false, home);
+        K("620 to go, no target any more", 620f, -1f, 9f, 1250f, false, home); K("620 to go, it has fired", 620f, 620f, 9f, 1250f, true, keep); K("1,900 to go, a missile that reaches 3,850", 1900f, 1900f, 9f, 3850f, false, home); K("410 to go, a gun", 410f, 410f, 9f, 0f, false, keep); K("390 to go, a gun", 390f, 390f, 9f, 0f, false, home);
     }
     static void Points()
     {

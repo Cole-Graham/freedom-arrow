@@ -1,0 +1,17 @@
+namespace FreedomArrow;
+// Rules for the planes the commander flies, as plain numbers in and out, so that ai-sim can test them (jobs-test, K1 and K2). Osama 25 Dec 2026: "Is there any way we can prevent the AI from suiciding it's planes?"
+internal static class PlaneRules
+{
+    // A strike plane with missiles or rockets that has not fired. Match g118, F-16C 294: it got the best target anew every 8 s, ranked by worth less distance / 50, so the nearer it came the nearer the target it was turned to; the last order was
+    // 1,172 away, 3 s after "climbs to fire", and 5 s later it lay in the hill with 75 % fuel and no hit. In 16 matches 25 of 79 strike planes got an order at under 1,500, most of them were shot down or badly hit seconds later.
+    // Keeps: from here on it keeps its aim. Fresh: another one must be this far from the plane, so it has room for a new run. Close: half its weapon's range and still not fired: home. Not a fixed 1,500: an AGM-65H reaches 1,250, and the
+    // first one left at about 1,390 from the aim in the median of 56 planes (counted from the order, 250 a second)
+    internal enum Strike { Keep, Order, Home } internal const float Keeps = 4000f, Fresh = 3000f, Every = 8f;
+    internal static float Close(float reach) => 0.5f * System.Math.Max(reach, 800f);
+    // left: to its aim, below 0 when it has none; offered: to the best target now, below 0 when there is none
+    internal static Strike Next(float left, float offered, float sinceOrder, float reach, bool fired)
+    {
+        if (fired) return Strike.Keep; if (left >= 0f && left < Close(reach)) return Strike.Home;
+        if (offered < 0f || sinceOrder <= Every) return Strike.Keep; return left >= 0f && left < Keeps && offered < Fresh ? Strike.Keep : Strike.Order;
+    }
+}
