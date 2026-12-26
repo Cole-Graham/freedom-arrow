@@ -89,11 +89,20 @@ FOUND_1225 = frozenset((
 
 
 def one_spec(t, ok, rec):
-    """No unit has a card in two specs of its country, except a supply truck. On the final tables."""
+    """No unit has a card in two specs of its country, except a supply truck, and no squad rides a vehicle whose card stands in another spec only. On the final tables."""
     U, S, specs = t['Units'], t['SpecializationsJson'], {}
     for r in _live(t, 'SpecializationAvailabilitiesJson'): specs.setdefault(r['UnitId'], set()).add(r['SpecializationId'])
     shared = {U[u]['Name']: sorted(s) for u, s in specs.items() if U[u]['Role'] != TRUCK and any(a != b and S[a]['CountryId'] == S[b]['CountryId'] for a in s for b in s)}
     new = {n: s for n, s in sorted(shared.items()) if n not in FOUND_1225}
     ok(not new, ('a unit has a card in two specs; only a supply truck may (docs/development/UNIT-STANDARDS.md, One unit, one spec)', new))
+    # A ride without any card is a transport of its squads, as most IFVs and APCs of the base game are; one with a card belongs to the spec of that card (25 Dec: the Special Air Service rode the
+    # Mastiff PPV and Land Rover 101 of the Iron Division)
+    cards = t['SpecializationAvailabilitiesJson']; lent = {}
+    for r in _live(t, 'TransportAvailabilitiesJson'):
+        a, u = cards.get(r['SpecializationAvailabilityId']), r.get('UnitId')
+        if not a or u not in U or U[u]['Role'] == TRUCK: continue
+        home = {s for s in specs.get(u, ()) if S[s]['CountryId'] == S[a['SpecializationId']]['CountryId']}
+        if home and a['SpecializationId'] not in home: lent.setdefault(U[u]['Name'], {'card in': sorted(home), 'ridden in': set()})['ridden in'].add(a['SpecializationId'])
+    ok(not lent, ('a squad rides a vehicle that has its card in another spec only (docs/development/UNIT-STANDARDS.md, One unit, one spec)', lent))
     rec['one_spec'] = {'waiting for Osama': {n: s for n, s in sorted(shared.items())}}
     return len(shared)

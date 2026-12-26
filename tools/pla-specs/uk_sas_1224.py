@@ -15,7 +15,7 @@ American ones: the weapon, its round and the pylon are copied, renamed and retun
   has a 105 mm gun; it needs a 155 mm gun row of its own first).
 - Helicopters go to this spec (Osama 19:4x "Helos go to SAS spec"): the Lynx AH and Scout AH.1 cards move here from the Iron Division.
 - Stormer HVM (this spec only since 25 Dec): its Stingers become the squads' Starstreak, 20 missiles; the Hellfire package is removed.
-- From the Iron Division: Jackal 2, LSV and Stormer HVM move here (25 Dec); only the MAN SV truck stands in both.
+- From the Iron Division: Jackal 2, LSV, Stormer HVM, Mastiff PPV and Land Rover 101 move here (25 Dec); only the MAN SV truck stands in both.
 No drones. Dev builds only: every new unit is in dev-only-units.json. Rows from the 'uk' reserved block."""
 import json
 
@@ -95,8 +95,9 @@ UNITS = {
 # every spec is in unit_standards.py (one_spec). The Iron Division keeps Challenger 3, Ajax, Boxer MIV, Archer and Sky Sabre
 SHARED = {'TEST UK MAN SV': 6}
 # Cards that move from the Iron Division to this spec, and how many (None: as many as it had). Helicopters: Osama 24 Dec 19:4x "Helos go to SAS spec"; Stormer HVM: 25 Dec 18:58
-# "star streak sup vehicle goes to SAS"; Jackal 2 and LSV: the special forces' vehicles
-MOVED = {'TEST UK Lynx AH': None, 'TEST UK Scout AH.1': None, 'TEST UK Stormer HVM': 2, 'TEST UK Jackal 2 MWMIK': 4, 'TEST UK LSV': 4}
+# "star streak sup vehicle goes to SAS"; Jackal 2 and LSV: the special forces' vehicles; Mastiff PPV and Land Rover 101: only squads of this spec ride them (Virgil, 25 Dec)
+MOVED = {'TEST UK Lynx AH': None, 'TEST UK Scout AH.1': None, 'TEST UK Stormer HVM': 2, 'TEST UK Jackal 2 MWMIK': 4, 'TEST UK LSV': 4,
+         'TEST UK Mastiff PPV': None, 'TEST UK Land Rover 101': None}
 # Osama 20:02 "Do they have starstreak and marlets? They're unique weapons": the Stormer HVM was a Linebacker copy that fired Stingers. Its missile launchers become the
 # squads' Starstreak (the same round, one home for the numbers), 20 missiles as the real vehicle (8 ready, 12 inside); the Hellfire package goes. No Martlet on it
 # (Osama 20:20: "Let's not mix the star streak and martlet"). unit: (weapons to turn, weapons dropped, Starstreak missiles)

@@ -19,6 +19,7 @@ Every rule below is checked on each run of `tools/pla-specs/batch_0_9_5b.py`, in
 ## One unit, one spec
 
 - **No unit has a card in two specs of its country, except a supply truck** (Osama 25 Dec 2026: "we have so many shared units between SAS And the UK Mech spec, we never share unless its a logistic truck"). A second spec gets its own unit. Check: `unit_standards.one_spec`, on the final tables. 18 units that were shared before the rule (5 of the base game, 5 recon units of Russia and the USA, 8 of China) are on its list `FOUND_1225` until Osama decides; do not add to it.
+- **A squad rides only vehicles of its own spec.** A ride that has a card must have it in the squad's spec, except a supply truck. A ride without any card is a transport only, as most IFVs and APCs of the base game are. Same check.
 
 ## Aircraft
 
@@ -33,3 +34,4 @@ Every rule below is checked on each run of `tools/pla-specs/batch_0_9_5b.py`, in
 - 2026-11-26 17:3x PST (America/Los_Angeles) — Created: launcher and infantry weapon standards, enforced by the batch (`unit_standards.py`); the disposable squad rate table is now rebuilt from the data each build.
 - 2026-11-26 17:4x PST (America/Los_Angeles) — Removed the KNOWN exceptions: in decks, Ksp 58B (1.8) and M249 Para (2.4) already have one damage; the other values are on squads in no deck.
 - 2026-12-25 19:06 PST (America/Los_Angeles) — One unit, one spec; European aircraft with weapon packages (Osama).
+- 2026-12-25 19:24 PST (America/Los_Angeles) — Rides belong to the squad's spec (Virgil, on Osama's one-spec rule).
