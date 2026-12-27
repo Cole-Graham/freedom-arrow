@@ -1,3 +1,11 @@
+// THE RULE (Osama 27 Dec 2026: "why are we counting his losses differently in this mode compared to a normal pvp mode? This is supposed to prep players for pvp"): a vs AI match counts what the game's server
+// counts in a player-vs-player match, nothing else. In 219 of 219 matches between two humans each side's lost points were exactly the other side's destroyed points, and no munition was in the kill history. So:
+//  - a loss is booked only together with an enemy's kill, the same value on both rows;
+//  - a munition is never a unit;
+//  - a death without an enemy killer (no killer, own side's fire, fuel ran out, crash) is a loss for nobody. NOT YET IN THE CODE: it is still its owner's loss, counted apart in the minute line. Offline a squad in a destroyed building has no killer in its
+//    record, so this would drop a real enemy kill; Virgil decides (NOTE114).
+// One difference Osama ordered himself: on a "vs AI ChatGPT" map the general's planes are not counted (below). Hold every change to the count against this rule.
+//
 // FA kill/loss tally for vs AI matches, from the game's own death records (Lateralus 17 Dec 2026, thread Lateralus2: "can't we just
 // borrow/reuse as many of the vanilla BA systems as possible?", then "Option A").
 // Why not the vanilla counter itself: online, ShellHitSystem counts nothing on any PC (CollectStatistic, inlined into DealUnitDamage, returns
@@ -14,7 +22,10 @@
 // shooting on other player harms don't get credit then why why would that happen with the AI"). In fight 10326369 they were 3,600 of his 8,060 points lost, in test match g111 8,600 of 21,915.
 // Every munition that can be shot down is a copy of one template unit (ProjectileSpawnerHelper, build 27569374): id 9999, 100 points, and type 256 when its seeker is anti-radiation, 512 for a cruise trajectory,
 // 1024 for a ballistic one, 128 (the template's own) for all others: Mavericks, laser and TV guided missiles, bombs, rockets. All four types are left out; no unit of the game's or our tables has one of them.
-// Logging: install line, first 8 deaths, the first 3 munitions of each type, a summary each minute, first error once and then off.
+// Units aboard a destroyed transport: online the game sends the transport's killer with their damage, offline it writes them an empty death record (UnitUnloadingSystem.UpdateDeadContainerSquad, build 27569374; 58 of
+// 802 deaths in the offline logs). The server would count them, so a transport's killer is kept for the units aboard (Aboard) and used when one of them dies without a killer. Squads in a destroyed building have the
+// same empty record offline: still a loss without a kill. A killer without a name on this PC is a killer: guests' names can stay blank all match.
+// Logging: install line, first 8 deaths, the first 8 of a match without an enemy killer, the first 3 munitions of each type, a summary each minute, first error once and then off.
 using HarmonyLib;
 using Il2CppBrokenArrow.Client.Ecs.Controllers;
 using Il2CppBrokenArrow.Client.Ecs.Utils;
@@ -28,10 +39,10 @@ namespace FreedomArrow;
 internal static class FaTally
 {
     internal sealed class P { public float Kills, Losses; public int UnitsKilled, UnitsLost; public TeamSide Side; public string Name = ""; public bool Bot, Played; public int Uid;
-        public int Net, Planes, Missiles; public float PlaneValue; }   // Net: the client id of a human (PlayerInfo.NetID = ClientInfo.Id), 0 for a bot. Planes, Missiles: left out of UnitsLost and Losses
+        public int Net, Planes, Missiles, NoKiller; public float PlaneValue, NoKillerValue; }   // Net: the client id of a human (PlayerInfo.NetID = ClientInfo.Id), 0 for a bot. Planes, Missiles: left out of UnitsLost and Losses. NoKiller: in them, but no enemy got the kill
     static readonly Dictionary<int, P> players = new();
-    static readonly HashSet<long> seen = new();
-    static IntPtr session; static bool on, failed; static float nextReport; static int deathLogs;
+    static readonly HashSet<long> seen = new(); static readonly Dictionary<long, PlayerInfo> aboard = new();   // a unit aboard a destroyed transport -> who destroyed it
+    static IntPtr session; static bool on, failed; static float nextReport; static int deathLogs, noKillerLogs; static bool aboardFailed;
 
     static bool gpt; static int planeLogs; static readonly Dictionary<int, int> missileLogs = new(); const int Plane = 16, Munitions = 128 | 256 | 512 | 1024;
     static void Log(string s) => MelonLogger.Msg("FA_TALLY " + s);
@@ -60,7 +71,7 @@ internal static class FaTally
             if (s == null) return;   // the last match's numbers stay for the end screen (BotRows.EndTick) until the next match starts
             if (s.Pointer != session)
             {
-                players.Clear(); seen.Clear(); session = s.Pointer; nextReport = Time.unscaledTime + 60f;
+                players.Clear(); seen.Clear(); aboard.Clear(); noKillerLogs = 0; session = s.Pointer; nextReport = Time.unscaledTime + 60f;
                 on = VsAiLobby.IsTwin(sc.ScenarioData?.FileName ?? ""); gpt = on && VsAiLobby.IsGpt(sc.ScenarioData?.FileName ?? "");
                 if (on) { LocalSide = s.CurrentPlayer?.TeamSide ?? TeamSide.Alpha; foreach (var kv in s._players) if (kv.Value != null) Get(kv.Value); }
                 if (on) Log($"vs AI match: counting kills and losses from the game's death records, {s._players.Count} players{(gpt ? "; planes of the general's bots are not counted" : "")}");
@@ -82,7 +93,7 @@ internal static class FaTally
             if (on && Time.unscaledTime >= nextReport)
             {
                 nextReport = Time.unscaledTime + 60f;
-                Log("minute: " + string.Join("; ", players.Select(x => $"{x.Value.Name} (uid {x.Key}) {x.Value.Side} kills {x.Value.Kills:0} ({x.Value.UnitsKilled}) / losses {x.Value.Losses:0} ({x.Value.UnitsLost}){(x.Value.Planes > 0 ? $" + planes not counted {x.Value.PlaneValue:0} ({x.Value.Planes})" : "")}{(x.Value.Missiles > 0 ? $" + missiles not counted {x.Value.Missiles}" : "")}")));
+                Log("minute: " + string.Join("; ", players.Select(x => $"{x.Value.Name} (uid {x.Key}) {x.Value.Side} kills {x.Value.Kills:0} ({x.Value.UnitsKilled}) / losses {x.Value.Losses:0} ({x.Value.UnitsLost}){(x.Value.Planes > 0 ? $" + planes not counted {x.Value.PlaneValue:0} ({x.Value.Planes})" : "")}{(x.Value.Missiles > 0 ? $" + missiles not counted {x.Value.Missiles}" : "")}{(x.Value.NoKiller > 0 ? $", of these without an enemy killer {x.Value.NoKillerValue:0} ({x.Value.NoKiller})" : "")}")));
             }
         }
         catch (Exception e) { Fail(e); }
@@ -94,7 +105,7 @@ internal static class FaTally
         try
         {
             var e = __0;
-            long key = ((long)(ushort)e.WorldId << 48) | ((long)(ushort)e.Version << 32) | (uint)e.EntityId;
+            long key = Key(e);
             if (seen.Contains(key) || !e.Has<DeathComponent>() || !e.Has<UnitComponent>()) return;
             seen.Add(key);
             var u = NativeEcs.Read<UnitComponent>(e);
@@ -109,15 +120,33 @@ internal static class FaTally
                 if (n <= 3) Log($"munition shot down, type {type} ({type switch { 128 => "guided missile, bomb or rocket", 256 => "anti-radiation", 512 => "cruise", 1024 => "ballistic", _ => "mixed" }}), id {u.UnitData.Id}, {cost:0} points: not counted");
                 return;
             }
-            bool leftOut = gpt && owner != null && type == Plane && Get(owner).Bot;
-            if (leftOut) { var o = Get(owner); o.Planes++; o.PlaneValue += cost; o.Played = true; if (planeLogs++ < 3) Log($"plane of the general not counted: {u.UnitData.Name} ({cost:0})"); }
-            else if (owner != null) { var o = Get(owner); o.Losses += cost; o.UnitsLost++; o.Played = true; }
-            if (!leftOut && killer != null && (owner == null || killer.TeamSide != owner.TeamSide)) { var k = Get(killer); k.Kills += cost; k.UnitsKilled++; }
+            var scorer = killer; bool viaTransport = false; if (scorer == null && aboard.TryGetValue(key, out var t)) { scorer = t; viaTransport = true; }
+            if (scorer != null) Aboard(e, scorer);
+            bool leftOut = gpt && owner != null && type == Plane && Get(owner).Bot, enemy = scorer != null && (owner == null || scorer.TeamSide != owner.TeamSide);
+            if (owner != null) Get(owner).Played = true;
+            if (leftOut) { var o = Get(owner); o.Planes++; o.PlaneValue += cost; if (planeLogs++ < 3) Log($"plane of the general not counted: {u.UnitData.Name} ({cost:0})"); }
+            else if (owner != null) { var o = Get(owner); o.Losses += cost; o.UnitsLost++; if (!enemy) { o.NoKiller++; o.NoKillerValue += cost; } }
+            if (!leftOut && enemy) { var k = Get(scorer); k.Kills += cost; k.UnitsKilled++; }
             if (owner != null) { var by = d?.KillerData; Commander.UnitDied(e, owner.TeamSide.ToString(), killer?.TeamSide.ToString() ?? "", by?.UnitData?.Id ?? 0, by == null ? 0L : KeyOf(by.Entity)); }
             if (type == Plane) Commander.PlaneDied(e, u.UnitData.Name, owner?.TeamSide.ToString() ?? "?", d?.LastDamage ?? -1f, d != null && d.FuelRunOut, d?.KillerData?.UnitData?.Name ?? "nothing", killer?.PlayerName ?? "no player");
-            if (deathLogs++ < 8) Log($"death: {u?.UnitData?.Name} ({cost:0}) of {owner?.PlayerName ?? "?"} killed by {killer?.PlayerName ?? "no player"}{(d != null && d.FuelRunOut ? " (fuel ran out)" : "")}");
+            if (deathLogs++ < 8 || (!enemy && noKillerLogs++ < 8))
+                Log($"death: {u?.UnitData?.Name} (type {type}, {cost:0}) of {Named(owner, "?")} killed by {Named(scorer, "no player")}{(viaTransport ? " (with its transport)" : "")}{(d != null && d.FuelRunOut ? " (fuel ran out)" : "")}{(enemy ? "" : ": no enemy killer")}");
         }
         catch (Exception ex) { Fail(ex); }
+    }
+    static long Key(Entity e) => ((long)(ushort)e.WorldId << 48) | ((long)(ushort)e.Version << 32) | (uint)e.EntityId;
+    static string Named(PlayerInfo p, string none) => p == null ? none : string.IsNullOrEmpty(p.PlayerName) ? $"client {p.NetID} (name not known)" : p.PlayerName;
+    // The dying transport still holds its units here: InternalUpdate only puts the unload order on it, UnitUnloadingSystem carries it out later. An error turns off this part alone.
+    static void Aboard(Entity transport, PlayerInfo killer)
+    {
+        if (aboardFailed) return;
+        try
+        {
+            if (!transport.Has<Il2CppBrokenArrow.Client.Ecs.Transports.Components.CargoContainerComponent>()) return;
+            var inside = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.Transports.Components.CargoContainerComponent>(transport)?.UnitsInside; var list = inside?._storage; if (list == null) return;
+            for (int i = 0; i < Math.Min(inside._count, list.Length); i++) aboard[Key(list[i])] = killer;
+        }
+        catch (Exception x) { aboardFailed = true; Log("units aboard a destroyed transport are not read, offline their deaths have no killer: " + x.Message); }
     }
     static long KeyOf(Entity e) => System.Runtime.CompilerServices.Unsafe.As<Entity, long>(ref e);
     static P Get(PlayerInfo pi)
