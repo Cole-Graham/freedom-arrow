@@ -208,7 +208,8 @@ internal sealed class AiBuy
             // Guided bombs first, one for each target (GuidedTarget: what four of them would hit), and the 2,000 lb ones: "when I say JDAM's I meant the 2000lb JDAMs, the AI is still trying to buy the cheapest shit", "the AI is buying the
             // 500lb jdams and it's nearly useless" (Osama 24 Dec 2026, match g73: F-35C with 250 lb bombs, F/A-18D with 500 lb). A deck that has them waits until the budget covers them; one without takes the biggest it has
             // every third strike with guided missiles (Maverick, Kh-29), the most the budget covers
-            if (i.MissileTarget >= 150 && strikes % 3 == 2 && st.Any(AiDeck.Missiles)) { var agm = st.Where(AiDeck.Missiles).ToList(); int dear = agm.Max(c => c.Cost); return Make(Pick(agm.Where(c => c.Cost >= dear - 60)), $"guided missiles against a target worth {i.MissileTarget}"); }
+            bool Fits(AiCard c) => PlaneRules.Fits(c.Lgb, c.Bomb > 0f, c.Agm, i.DropTarget, i.MissileTarget, i.GuidedTarget);   // only a plane whose own run takes this target
+            if (i.MissileTarget >= 150 && strikes % 3 == 2 && st.Any(c => AiDeck.Missiles(c) && Fits(c))) { var agm = st.Where(c => AiDeck.Missiles(c) && Fits(c)).ToList(); int dear = agm.Max(c => c.Cost); return Make(Pick(agm.Where(c => c.Cost >= dear - 60)), $"guided missiles against a target worth {i.MissileTarget}"); }
             if (i.GuidedTarget >= 150 && bombFloor > 0f)
             {
                 var lgb = st.Where(c => c.Lgb >= 2 && c.Bomb >= bombFloor).ToList(); if (lgb.Count == 0) return null;
@@ -217,6 +218,7 @@ internal sealed class AiBuy
             }
             if (i.DropTarget < 180) st = st.Where(c => c.Standoff > 0).ToList();   // only something for a guided missile or bomb
             if (st.Count == 0 || i.DropTarget < 180 && i.MissileTarget < 150) return null;
+            st = st.Where(Fits).ToList(); if (st.Count == 0) return null;   // PlaneRules.Fits: none bought that would turn back at once
             bool big = i.DropTarget >= 300; if (big)
             {   // the biggest the budget covers now; it waits while that is less than half of the best the deck has up to 400 points
                 float best = Heavy(cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && c.Profile == "area" && Allowed(c, i)).ToList(), 400).Select(c => c.Punch).DefaultIfEmpty(0f).Max(); st = Heavy(st.Where(c => c.Profile == "area").ToList(), 9999); if (st.Count > 0 && st.Max(c => c.Punch) < 0.5f * best) return null;

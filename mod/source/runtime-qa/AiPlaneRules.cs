@@ -40,4 +40,10 @@ internal static class PlaneRules
         return l;
     }
     internal const float Blast = 75f;
+    // A strike plane is bought only for a target its own weapon takes when it gets there. Osama's match of 26 Dec 2026 on rc.2 (game-01f2afbd): 9 strike planes bought in 32 minutes, 5 went home 12 to 26 s later with "no target
+    // (worth a run)", each with its SEAD escort, and each such purchase kept the next strike away for 100 s. Four of the five were bought for a target of another kind: an XQ-58A and an F-15EX with guided bombs and an F-15E with Mavericks
+    // "against 210 / 195 points close together", an F-111F with bombs for one vehicle worth 300. The run asks its own question: guided bombs drop by precision strike (150 points within one blast: guided), a plane with missiles and no
+    // bombs needs a vehicle (missile), every other one the points close together (drop). The same XQ-58A bought "for guided bombs against targets worth 150" flew and dropped both times
+    internal const int DropWorth = 180, AimWorth = 150;
+    internal static bool Fits(int guidedBombs, bool bombs, int missiles, int drop, int missile, int guided) => bombs && guidedBombs > 0 ? guided >= AimWorth : !bombs && missiles > 0 ? missile >= AimWorth : drop >= DropWorth;
 }
