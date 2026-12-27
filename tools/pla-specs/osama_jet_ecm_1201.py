@@ -2,6 +2,7 @@
 (thread 1567745029781454889: "apply all the new airframe prices according to my sheet" + "and stat changes of course" + "1. Yes").
 - Airframe price = Units.Cost (the sheet's "New airframe price": his override, else the rule price).
 - Base ECM = the sheet's New ECM, with his notes: F-21 40 %, Su-47 45 % (stealth untouched), J-16D 40 %, J-11D 40 % ("pods built in"),
+  J-15D 40 % (missed on 1 Dec; Osama 27 Dec 02:08 "it should have pods built in and get the ECM bonus"),
   EA-18G 40 %, EA-6B 25 % (every ECM option), F-22 unchanged (coating stays 50 %, Osama 13:29).
 - ECM pods (Su-34 note: "all pods cost should be 30 and +10% ecm"): pod ECM = base + 10 %; pure pod price = the sheet's pod-cost column; a bundle
   (missiles + pod) keeps its missiles' price (bundle - today's pure pod) plus the new pod price. Default loadouts unchanged.
@@ -15,7 +16,7 @@ JETS = {  # uid: (airframe, base ECM, pod ECM or None, pure pod price or None)
     917: (155, .30, None, None), 1242: (130, .40, None, None), 980: (220, .45, None, None), 168: (175, .30, .40, 30),
     743: (225, .15, .25, 30), 319: (140, .15, .25, 30), 169: (165, .30, .40, 30), 981: (215, .40, None, None),
     289: (150, .30, None, None), 284: (145, .30, .40, 30), 744: (125, .15, None, None), 308: (140, .15, None, None),
-    740: (100, .15, .25, 30), 977: (150, .40, None, None), 742: (230, .40, None, None), 377: (80, .25, None, None),
+    740: (100, .15, .25, 30), 977: (150, .40, None, None), 974: (150, .40, None, None), 742: (230, .40, None, None), 377: (80, .25, None, None),
     315: (220, .15, .25, 30), 465: (135, .15, .25, 30), 312: (135, .15, .25, 30), 285: (115, .15, .25, 30),
     314: (60, .15, .25, 20), 286: (170, .25, .35, 30)}
 NO_POD = {377, 742}            # EA-6B: every ECM option is its base ECM; EA-18G: centerline ability is its base ECM
