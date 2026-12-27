@@ -265,7 +265,7 @@ class Unknown(int):
 class Row(dict):
     __getattr__ = dict.get
 def facts(s):
-    """what a trigger can use. match: t, even, contested (how many), lo and hi (the contested zones with the fewest and most points of ours), mass (the zone with most known enemies), mass_shelled, guns, recon, blind (a group goes to a
+    """what a trigger can use. match: t, ours and his (points of the two armies; his is the estimate), zp_ours and zp_his (zone points held), even, contested (how many), lo and hi (the contested zones with the fewest and most points of ours), mass (the zone with most known enemies), mass_shelled, guns, recon, blind (a group goes to a
     zone nobody has seen for 90 s), gap (a zone of 4 or more points without known enemy or a group of ours), foot (the zone with most known enemy squads) and
     foot_n (how many). zone, for each zone a group goes to: z, pts, vehicles, squads, need (2.5 times the known enemy), beaten, gathering (the
     biggest group that gathers for it), going_in (the biggest that attacks). group: g, gathers and what its zone has"""
@@ -274,7 +274,8 @@ def facts(s):
     c = [z for z in Z.values() if z.contested]; one = lambda f, l, k: f(l, key=k) if l else Row(); state = lambda g: str(g.state or ''); has = lambda k: any((b.get('support') or {}).get(k) for b in s['bots']); mass = one(max, list(Z.values()), lambda z: z.known_enemy)
     gaps = [z for z in Z.values() if z.points >= 4 and z.owner != 'ours' and z.place != 'our side' and z.known_enemy < 100 and not going.get(z.zone)]
     squads_at = lambda z: sum(n for d in (z.enemy_units, (z.remembered or {}).get('units')) for k, n in (d or {}).items() if k.endswith('infantry') or k == 'anti-tank team'); foot = one(max, list(Z.values()), squads_at)
-    m = dict(foot=foot, foot_n=squads_at(foot), t=s['t'], even=s.get('even_share', 0), contested=len(c), lo=one(min, c, lambda z: z.our_points_going), hi=one(max, c, lambda z: z.our_points_going), mass=mass, mass_shelled=any(f['zone'] == mass.zone for f in s.get('fires') or []), guns=has('Arty'), recon=has('Recon'),
+    zp = lambda o: sum(z.points for z in Z.values() if z.owner == o)   # pushed back (Osama 26 Dec 2026: "If it's getting steam rolled, it should buy more infantry and tanks and ifvs"): ours, his (the estimate, else what is known), zp_ours, zp_his
+    m = dict(ours=int(s.get('our_points') or 0), his=int(s.get('enemy_total_estimate') or s.get('known_enemy_total') or 0), zp_ours=zp('ours'), zp_his=zp('enemy'), foot=foot, foot_n=squads_at(foot), t=s['t'], even=s.get('even_share', 0), contested=len(c), lo=one(min, c, lambda z: z.our_points_going), hi=one(max, c, lambda z: z.our_points_going), mass=mass, mass_shelled=any(f['zone'] == mass.zone for f in s.get('fires') or []), guns=has('Arty'), recon=has('Recon'),
              blind=any(not 0 <= (z.looked_seconds_ago or 0) <= 90 and going.get(z.zone) for z in Z.values()), gap=one(min, gaps, lambda z: min((abs(z.pos[0] - g.pos[0]) + abs(z.pos[1] - g.pos[1]) for g in G), default=0)))
     zones, groups = [], []
     for name, gs in going.items():
