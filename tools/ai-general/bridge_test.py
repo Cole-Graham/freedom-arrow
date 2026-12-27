@@ -1,5 +1,5 @@
 """The bridge with a state of the general (picture-test.sh runs it before every test DLL). "unknown": a zone nobody has looked at (AiGeneral.Unknown). usage: bridge_test.py; exit code 1 when a check fails"""
-import copy, json, sys
+import copy, json, os, sys
 import bridge as b
 bad = 0
 def check(what, ok):
@@ -35,6 +35,9 @@ for k in [k for k in b.SYSTEM if k.startswith('general2')]:
     t = b.system(k); check(f'{k}: the sentence about a zone of ours only with the switch, once', t.count('our_points_here') == ('+own' in k) and t.count('"no_group"') == ('+own' in k))
 check('the own-zones twin differs from its rulebook by that one sentence', all(b.SYSTEM[k] == b.SYSTEM[k[:-4]].replace('-1 never.', '-1 never.' + b.OWN) and b.SYSTEM[k] != b.SYSTEM[k[:-4]] for k in b.SYSTEM if k.endswith('+own')))
 check('every free rulebook has its own-zones twin', all(k + '+own' in b.SYSTEM for k in b.SYSTEM if k.startswith('general2free') and '+own' not in k) and not any('+own' in k for k in b.SYSTEM if not k.startswith('general2free')))
+import tempfile; _d = tempfile.mkdtemp(); _h = b.rules_id('general2free+memory+one', _d); _p = os.path.join(_d, 'rulebooks', _h + '.txt')
+check('the rulebook of a record is kept under its hash, with the lessons', os.path.exists(_p) and open(_p).read() == b.system('general2free+memory+one') and 'LINE UNITS WHEN PUSHED BACK' in open(_p).read())
+check('the same text gives the same hash, another level another', b.rules_id('general2free+memory+one', _d) == _h and b.rules_id('general2free+memory', _d) != _h and len(os.listdir(os.path.join(_d, 'rulebooks'))) == 2)
 import io; real = b.urllib.request.urlopen   # the plan is shared: the bridge stops itself at 85 % of a limit, a test bridge later (--stop-at)
 def full(used, stop):
     b.urllib.request.urlopen = lambda *x, **y: io.StringIO(json.dumps({'usage': {'weekly': {'percent': used, 'status': 'ok'}}})); m = b.OpenAI('m@low', '', 'https://opencode.ai/inference/go/openai/v1', 'k'); m.stop = stop; m.limit(); b.urllib.request.urlopen = real; return bool(m.full)

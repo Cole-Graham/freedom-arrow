@@ -4,7 +4,7 @@
 MODEL: claude:<id>[@effort] = the Claude Code login of this machine; codex:<id>[@effort] = its ChatGPT login (Codex);
 gpt:<id>[@effort] = OpenAI's API, paid per use, key in --gpt-key; openai:<id> = an OpenAI-style API (OpenCode: --url, key in --key-file).
 POST /new {"match": "..."} starts fresh sessions; POST /general and /officer take the state and return the orders."""
-import argparse, json, os, re, subprocess, tempfile, threading, time, urllib.error, urllib.request, uuid
+import argparse, hashlib, json, os, re, subprocess, tempfile, threading, time, urllib.error, urllib.request, uuid
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -259,6 +259,11 @@ def skills(folder=None, whole=False):
 def system(level):
     l = skills(whole='+one' in level or '+unknown' in level) if level.startswith('general2') else []; return SYSTEM[level].replace(ANSWER, '\n\nSKILLS, learned in earlier battles; use the ones that fit the situation.\n' + '\n'.join(k.text for k in l) + ANSWER) if l else SYSTEM[level]
 
+def rules_id(level, folder):
+    """the rulebook of a level as it is sent, kept once under its hash beside the log: a record names the text its answer was given under (Osama 26 Dec 2026: "we need detailed replay and logging so that AI can learn")"""
+    t = system(level); h = hashlib.sha256(t.encode()).hexdigest()[:12]; d = os.path.join(folder, 'rulebooks'); p = os.path.join(d, h + '.txt')
+    if not os.path.exists(p): os.makedirs(d, exist_ok=True); open(p + '.tmp', 'w').write(t); os.replace(p + '.tmp', p)
+    return h
 class Unknown(int):
     """known_enemy of a zone nobody has looked at: 0 for the triggers, as before, but a reminder says "unknown" and not 0"""
     def __format__(self, f): return 'unknown'
@@ -577,7 +582,7 @@ def main():
                     raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))
-                    rec.update(state=st, answer=json.loads(out), reminders=list(getattr(model(match, level), 'now', ())) if st.get('v') == 2 else [], **use)
+                    rec.update(rulebook=level, rules=rules_id(level, os.path.dirname(os.path.abspath(a.log))) if level in SYSTEM else None, state=st, answer=json.loads(out), reminders=list(getattr(model(match, level), 'now', ())) if st.get('v') == 2 else [], **use)
             except PermissionError as e: code, out = 403, json.dumps({'error': str(e)}); rec['refused'] = str(e)
             except Exception as e: code, out = 502, json.dumps({'error': str(e)[:300]}); rec['error'] = str(e)[:300]
             rec['seconds'] = round(time.time() - t, 2)

@@ -7,7 +7,7 @@ Two halves exist already and are only joined here:
   the bots' orders every 5 s (ai-track) and every shot and hit; ReplayUpload.cs: the game's own replay file of an online match);
 - the bridge writes every state the general was told and his answer (bridge.py --log), with the match id the game made ("game-<guid>").
 The game prints that id in its log (FA_GENERAL on for ... match game-...), and from the build after 0.9.16-dev.11 also in the head row of the
-ai-track and in the "start" row of the shots, which is what cuts a session with several battles exactly.
+ai-track, which is what cuts a session with several battles exactly; the shots of a battle are the run that began last before that head row.
 
 usage: live.py pull [DAY ...] [--out DIR] [--all-versions] [--tests]   fetch the sessions of these UTC days (default: today and yesterday) and write
                                                              DIR/runs/<id>/{Latest.log,ai-track.jsonl,shots.jsonl,general.jsonl,meta.json}
@@ -52,14 +52,15 @@ def cut(sec, found):
     """each general's match of the session with its rows of the track and of the shots. Exact when the game wrote the id into them; otherwise
     by order, and only when the session has as many battles as generals (one battle a session is the usual case)"""
     b = battles(sec.get('bot orders (ai-track)')); shots = list(rows(sec.get('shots and hits (shots)'))); runs = sorted({s.get('run') for s in shots if s.get('run') is not None})
-    byid = {r[0].get('general'): r for r in b if r[0].get('general')}; res = {}
+    byid = {r[0].get('general'): r for r in b if r[0].get('general')}; res = {}; starts = [s for s in shots if s.get('kind') == 'start' and isinstance(s.get('t'), (int, float))]
     for i, (side, mode, mid, rest) in enumerate(found):
-        if mid in byid:
-            t = byid[mid]; n = next((s.get('run') for s in shots if s.get('kind') == 'start' and (s.get('data') or {}).get('general') == mid), None); how = 'by id'
-        elif len(b) == len(found):
-            t = b[i]; n = runs[i] if len(runs) == len(found) else None; how = 'by order'
+        if mid in byid: t = byid[mid]; how = 'by id'
+        elif len(b) == len(found): t = b[i]; how = 'by order'
         else:
             t, n, how = None, None, f'not cut: {len(b)} battles in the track, {len(found)} with the general'
+        if t is not None:   # the shots of this battle: the run that began last before the track's head row (both carry the game's clock)
+            at = t[0].get('time'); n = max((s for s in starts if at is not None and s['t'] <= at + 5), key=lambda s: s['t'], default={}).get('run') if starts else None
+            if n is None and len(runs) == len(b): n = runs[b.index(t)]
         res[mid] = (t, [s for s in shots if s.get('run') == n] if n is not None else None, how)
     return res
 

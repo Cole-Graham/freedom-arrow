@@ -122,6 +122,7 @@ internal sealed class AiGeneral
     // his waves were 255 to 285 points and 2 to 3 units in the median, the normal AI's 685 to 860 and 9 to 12 (g109 to g114); 30 to 42 % of his fell back, 8 to 16 % of theirs. It counts what can move (BattleGroup.Value): squads that hold
     // houses attack nobody. No insisting: this is strength, not a lock. It holds where the general decides (Free, every match since 24 Dec): the evening out by the staff and the old order format make groups without asking it. Split: off until it has had its set of matches (Osama 25 Dec 2026: "slow and methodical with tuning"); a test match asks for it ("split_rule" in autorun.json), and the
     // state says so (one_group), which gives him the rulebook that fits
+    // Since the build after 0.9.16-dev.11 the rule is ON in every live match (set 2, g124 to g131: no difference in the result, groups of 640 to 1,030 points instead of 450 to 500; Virgil's decision of 25 Dec, Osama 26 Dec 16:24 "put the new AI on the next dev build"); an offline test still asks for it.
     internal bool Split; internal int SplitLooks;   // SplitLooks: how often the rule was asked, for the test that off means off
     internal const float GroupWorth = 500f, TooWeak = 300f, WeakFor = 60f; readonly Dictionary<int, float> splitTold = new(); readonly Dictionary<string, float> weakSince = new();
     // the units he names for a group; null: none, or too few for one (Units says so)

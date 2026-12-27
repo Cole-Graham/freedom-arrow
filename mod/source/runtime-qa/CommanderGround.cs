@@ -320,7 +320,7 @@ internal static partial class Commander
         {
             match = MatchLog.FightId, scenario = sc?.ScenarioData?.FileName ?? "", map = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, version = LogUpload.Version, offline = offlineTest,
             utc = DateTime.UtcNow.ToString("u"), time = Math.Round(Time.time, 2), snap = Math.Round(Time.time - MatchLog.BattleStart, 1), battle = Math.Round(now - trackBattle, 1),
-            humans = players,
+            humans = players, general = llmSide != "" ? llmMatch : null,   // the id of the LLM general's match, as his bridge has it: joins this file to what he was told and answered (tools/ai-general/live.py; Osama 26 Dec 2026: "we need detailed replay and logging so that AI can learn")
             bots = bots.Select(b => new { uid = b.Uid, side = b.Side, country = b.Country, deck = b.Deck, marked = marked.GetValueOrDefault(b.Uid) }).ToList(),
         }));
     }
