@@ -203,3 +203,4 @@ Equal values still die in random order, as in vanilla.
 ## Document change log
 
 - 2026-11-22 16:40 PST (America/Los_Angeles) — New doc: infantry casualty order (DeathPriority) and weapon order (SquadWeapons.Order) (Lateralus's request)
+- 2026-12-26 22:4x PST (America/Los_Angeles) — Member order seen in the game: in 0.9.16-rc.1 the Marine Raiders card (every Order 0) moved the M1014 to the top after the first men lost their rifles (Lateralus, screenshot). A squad whose members change needs its Order set.
