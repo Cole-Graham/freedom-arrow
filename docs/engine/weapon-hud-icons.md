@@ -40,9 +40,17 @@ The facing check therefore compares only the solid part (alpha above 200). Not s
 - Not changed: `FA_PLA_WP_LSDW_DAZZLER` as the LSDW option picture has the old pair, so its outline faces left in the loadout list.
 - Basis: the 20 Dec screenshot and the prefab reading above. The corrected files have not been seen in a game.
 
+## AIM-424 Malice (26 Dec 2026)
+
+- Addresses: `FA_PLA_AIM424` on the weapon (weapon list, both files nose-left) and `FA_PLA_LOADOUT_AIM424` on the F-35C's two bay options (both files nose-right). Both are pinned in `weapon_icons_1210.py`.
+- Generator: `tools/icons-src/make_aim424.py`. The shape is drawn to the US Navy's numbers (13.5 ft long, 13.5 in body, 26.2 in span) and to its two photos, not traced: four test rounds on an F/A-18E (DVIDS 9879419) and one round in an F-35C bay beside an AMRAAM on the bay door (DVIDS 9879420).
+- Read at: <https://theaviationist.com/2026/08/23/us-navy-reveals-aim-424-malice-lraam/>, <https://www.twz.com/air/aim-424-malice-very-long-range-air-to-air-missile-emerges-from-the-shadows>, <https://breakingdefense.com/2026/08/navy-reveals-new-long-range-air-to-air-missile-dubbed-malice/>. US Navy pictures are public domain.
+- Not seen in a game.
+
 ## Document change log
 - 2026-12-10 15:5x PST (America/Los_Angeles) — First version (format, facing, FA_PLA_ registration).
 - 2026-12-10 16:2x PST (America/Los_Angeles) — Corrected facing (fill as drawn, outline mirrored), solid white fill requirement, build check, Spear Shorty rename (Lateralus).
 - 2026-12-14 17:54:38 PST (America/Los_Angeles) — Corrected the December 10 explanation of the two lists and documented the custom infantry sprite checks.
 - 2026-12-20 21:4x PST (America/Los_Angeles) — Added the rule for non-infantry pictures and the PL-17 / PL-21 / HJ-10 fix (Osama).
 - 2026-12-24 13:27:00 PST (America/Los_Angeles) — Added the Eurocorp infantry icons (Osama).
+- 2026-12-26 21:52:00 PST (America/Los_Angeles) — Added the AIM-424 Malice pictures (Osama).

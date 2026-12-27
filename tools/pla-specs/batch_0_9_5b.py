@@ -1627,6 +1627,9 @@ import launcher_damage_1226;infantry_damage=launcher_damage_1226.apply(t,g,ok,re
 # Infantry rebalance 1 and 2: one main gun per soldier, half ammunition for two-gun men of small elite teams, buffed slugs 7.0 -> 5.5
 # (Lateralus 26 Dec 21:14 go, thread 1568104480459722894). See lateralus/infantry_main_guns_1226.py.
 import infantry_main_guns_1226;print('MAIN GUNS 1226',json.dumps(infantry_main_guns_1226.apply(t,g,ok,rec),ensure_ascii=False))
+# AIM-424 Malice on the F-35C: one to a bay beside the bay's AMRAAM, the R-37's numbers, 40 a bay (Osama 26 Dec 21:43: "I wanted it to be a r37 like
+# missile but it goes the f-35c ... add it to the game as a missile option"). New rows last in the plb block. See osama_malice_1226.py.
+import osama_malice_1226;print('MALICE 1226',json.dumps(osama_malice_1226.apply(t,g,ok,rec)))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
