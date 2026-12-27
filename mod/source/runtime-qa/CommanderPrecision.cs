@@ -1,6 +1,6 @@
 // FA Commander, the LLM's team only: laser-guided bombs are dropped with the game's precision strike, one bomb for each target (Osama 24 Dec 2026, 03:40: "the AI needs to use precision strike for the lgb's",
 // "right now its just bombing run with the LGB's, LGB's should be split so 1 is fired at each target, for example 4 lgb's are split among 4 targets"). Until then AirstrikeCommand dropped all of them on one point.
-//  - Targets: as many as the plane has guided bombs, the most value within 700 of one another, under the rules of DropTargets (no short-range AA within 800, none of ours within 230) and Aims. Fewer targets than bombs: the best get a second one, or with SplitBombs the bombs left over stay on the plane.
+//  - Targets: as many as the plane has guided bombs, the most value within 700 of one another, under the rules of DropTargets (no short-range AA within 800, none of ours within 230) and Aims. Fewer targets than bombs: the bombs left over stay on the plane (SplitBombs; the old way, where the best got a second one, only in a test match with ", stacked bombs").
 //  - The order holds a list of points (NodePrecisionStrikeData). Whether the game took it is read from the plane's current command one second later: first the places, then the units themselves, then the old bombing run.
 //  - While the plane is more than 2,600 away the places are corrected every 6 s for targets that drive; a target out of sight keeps its last place.
 using System;
@@ -16,8 +16,9 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     static readonly HashSet<int> noPrecision = new(); static int preciseLogs;
-    // one guided bomb for each target and never two on one (PlaneRules.Shares, Corrected). Off until it has had its set of matches: "split_bombs": true in the autorun.json of a test match (flag ", split bombs"). Off plays as before
-    static bool SplitBombs => testFlag.Contains(", split bombs");
+    // one guided bomb for each target and never two on one (PlaneRules.Shares, Corrected). On in every match: it is Osama's order, twice (24 Dec 2026 "LGB's should be split so 1 is fired at each target", 26 Dec "THE AI SHOULD BE
+    // SPLITTING JDAMS NOT STACKING IT ALL ONTO 1 TARGET"), not a trial of ours (Virgil, 26 Dec 23:5x). A test match can still play the old way for a comparison: ", stacked bombs" in its flag file
+    static bool SplitBombs => !testFlag.Contains(", stacked bombs");
     // true: this plane drops by precision strike, nothing else to order
     static bool Precise(EcsEventBus bus, Bot b, TaskForce tf, int u, Vector3 p, float speed, int bombs, float now)
     {
