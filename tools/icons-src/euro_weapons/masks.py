@@ -8,7 +8,9 @@ S={
 'tripod':dict(f='mg3l_24',t=40,flip=1),'g22':dict(f='g22x_1',t=45,flip=0),'hk416f':dict(f='hk416f_11',t=60,rot=0,flip=1,pca=1,drot=-2.8),'hk269f':dict(f='hk269f_3',t=40,flip=1),
 'm3t':dict(f='m3t_3',t=40,flip=0),'l85':dict(f='l85_24',t=75,flip=0),'l123':dict(f='l123_3',t=40,flip=0),'ks1':dict(f='ks1_5',t=35,flip=1),'l129':dict(f='l129x_12',t=45,flip=1),
 'l115':dict(f='l115_c',t=60,flip=1),'nlaw':dict(f='nlaw_16',t=75,flip=1),'folgore':dict(f='folgore_18',t=95,flip=1,crop=(45,70,985,520),pink=1,rot=21.8),'hero30':dict(f='hero30_23',t=9,flip=1,rot=9.5),
-'arx':dict(f='arxx_4',t=32,flip=1),'glx':dict(f='glx_22',t=45,flip=0),'trg':dict(f='trg_c',t=40,flip=0,rot=-9),'g95':dict(f='g95_bmvg',t=30,flip=0,crop=(0,0,3200,1300)),'mistral':dict(f='misx_2',t=60,flip=1)}
+'arx':dict(f='arxx_4',t=32,flip=1),'glx':dict(f='glx_22',t=45,flip=0),'trg':dict(f='trg_c',t=40,flip=0,rot=-9),'g95':dict(f='g95_bmvg',t=30,flip=0,crop=(0,0,3200,1300)),'mistral':dict(f='misx_2',t=60,flip=1),
+'rm338':dict(f='rm338_4',t=30,flip=1,rot=6.6),'evolys':dict(f='evolys_33',t=22,flip=1),'evolys762':dict(f='evolys762_22',t=22,flip=1),'mg5':dict(f='mg5_29',t=28,flip=0)}
+LEGS={'evolys':(1300,400,650),'evolys762':(1250,400,690)}   # bipod legs of the two Evolys photos drawn in (from x, from y, new bottom): the legs are telescopic, and the gun fills the slot
 def run(k):
     s=S[k]; im=cv2.imread(f'ref/{s["f"]}.png').astype(np.int16); 
     if 'crop' in s: a,b,c,d_=s['crop']; im=im[b:d_,a:c]
@@ -29,7 +31,12 @@ def run(k):
     if s['flip']: ims,mm=ims[:,::-1],mm[:,::-1]
     ys,xs=np.where(mm>127); y0,y1,x0,x1=ys.min(),ys.max()+1,xs.min(),xs.max()+1; ims,mm=ims[y0:y1,x0:x1],mm[y0:y1,x0:x1]
     q=1800/ims.shape[1]; sz=(1800,round(ims.shape[0]*q)); ip=cv2.INTER_CUBIC if q>1 else cv2.INTER_AREA
-    cv2.imwrite(f'm/{k}_p.png',cv2.resize(ims,sz,interpolation=ip)); cv2.imwrite(f'm/{k}_m.png',cv2.resize(mm,sz,interpolation=cv2.INTER_LINEAR if q>1 else cv2.INTER_AREA)); return sz
+    P,Mk=cv2.resize(ims,sz,interpolation=ip),cv2.resize(mm,sz,interpolation=cv2.INTER_LINEAR if q>1 else cv2.INTER_AREA)
+    if k in LEGS:
+        x0,y0,y1=LEGS[k]; out=[]
+        for a,bgv in((P,255),(Mk,0)): a=a.copy(); part=cv2.resize(a[y0:,x0:],(a.shape[1]-x0,y1-y0),interpolation=cv2.INTER_AREA); a[y0:,x0:]=bgv; a[y0:y1,x0:]=part; out.append(a)
+        bot=np.where(out[1]>127)[0].max()+1; P,Mk=out[0][:bot],out[1][:bot]; sz=(1800,bot)
+    cv2.imwrite(f'm/{k}_p.png',P); cv2.imwrite(f'm/{k}_m.png',Mk); return sz
 if __name__=='__main__':
     import os; os.makedirs('m',exist_ok=True)
     ks=sys.argv[1:] or list(S)

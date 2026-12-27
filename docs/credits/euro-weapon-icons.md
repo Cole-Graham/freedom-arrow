@@ -1,6 +1,6 @@
 # Euro infantry weapon icons: picture sources
 
-The 26 weapon icons `mod/source/runtime-qa/icons/FA_PLA_WP_EU_*` (Osama 24 Dec 2026 13:11: "make weapon icons of the new weapons. Look up imagery of a side profile") are
+The weapon icons `mod/source/runtime-qa/icons/FA_PLA_WP_EU_*` (Osama 24 Dec 2026 13:11: "make weapon icons of the new weapons. Look up imagery of a side profile") are
 one-colour silhouettes made by `tools/icons-src/euro_weapons/icons.py`: cut out of, or drawn by hand over, a side picture of the real weapon, part lines placed by hand.
 No picture itself is in the repo, only the black and white cut-outs (`m/`). The MG3 on its mount uses the game's own MG3 icon for the gun.
 Most sources are maker, dealer or press pictures without a free licence: check that before any public release, or redraw the shape from a free picture.
@@ -35,8 +35,13 @@ Not seen in the game yet.
 - **ARX** ARX160 A3 (photo: ARX160): <https://www.kindpng.com/imgv/wiixob_beretta-arx160-a3-assault-rifle-with-16-in/>
 - **GLX** GLX160: <https://www.imfdb.org/wiki/Beretta_GLX160>, <https://www.kindpng.com/imgv/wiixob_beretta-arx160-a3-assault-rifle-with-16-in/>
 - **TRG42** TRG-42: <https://commons.wikimedia.org/wiki/File:Sako_TRG_folding_stock_%2B_Zeiss_3-12x56_SSG_P.JPG>
+- **RM338** RM338 (the late True Velocity gun): <http://pewpewpew.work/usa/mg/lwmmg/lwmmg.htm>
+- **EVOLYS** FN Evolys 5.56: <https://www.armyrecognition.com/archives/archives-land-defense/land-defense-2021/fn-herstal-launches-its-new-fn-evolys-ultralight-machine-gun-5-56-7-62mm-caliber> (FN Herstal press picture; bipod legs shortened)
+- **EVOLYS762** FN Evolys 7.62, with sight, foregrip and belt pouch: <https://www.defensa.com/fidae-2024/las-novedades-fn-herstal-fidae> (bipod leg shortened)
+- **MG5** MG5 A2: <https://www.imfdb.org/images/8/86/MG5_A2.jpg>
 
 ## Document change log
 - 2026-12-24 13:26 PST (America/Los_Angeles) — First version (Virgil, for Osama).
 - 2026-12-24 13:43 PST (America/Los_Angeles) — Rifles redrawn with fine detail, larger L115A3 and TRG-42 photos, kukri removed (Osama).
 - 2026-12-24 19:1x PST (America/Los_Angeles) — G95A1, G95KA1 and HK416F-C added (Osama: "Ok let's apply it then").
+- 2026-12-26 18:2x PST (America/Los_Angeles) — RM338, FN Evolys, FN Evolys 7.62 and MG5 added (Osama: "you didn't make the icons for the new mg's").
