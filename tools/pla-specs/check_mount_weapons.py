@@ -52,6 +52,8 @@ def over(t,v):
 # so swapping back to Empty removes the Sidewinders (vanilla Empty options do the same, e.g. AH-1Z, Ka-52). Same slots, same exception.
 KNOWN={20162,20164,20166,20161,20163,20165}
 # 1 Dec 2026: the F-35A TR3 (osama_us_air_1201.py) copies the F-35A's options, so copies of these options (same Name) share the exception.
+# 27 Dec 2026: at the end of the batch osama_f35_sidewinders_1227.py moves these options onto a bay station the model has (Osama: "2 aim-120's in one bay");
+# from there on no F-35 option uses slots 5-6. The exception stays for the checks that run before it.
 def slots(t,v):
     def opts(tt):
         m={}
