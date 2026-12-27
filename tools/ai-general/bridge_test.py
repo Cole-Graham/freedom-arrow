@@ -38,8 +38,8 @@ check('every free rulebook has its own-zones twin', all(k + '+own' in b.SYSTEM f
 import tempfile; _d = tempfile.mkdtemp(); _h = b.rules_id('general2free+memory+one', _d); _p = os.path.join(_d, 'rulebooks', _h + '.txt')
 check('the rulebook of a record is kept under its hash, with the lessons', os.path.exists(_p) and open(_p).read() == b.system('general2free+memory+one') and 'LINE UNITS WHEN PUSHED BACK' in open(_p).read())
 check('the same text gives the same hash, another level another', b.rules_id('general2free+memory+one', _d) == _h and b.rules_id('general2free+memory', _d) != _h and len(os.listdir(os.path.join(_d, 'rulebooks'))) == 2)
-import io; real = b.urllib.request.urlopen   # the plan is shared: the bridge stops itself at 85 % of a limit, a test bridge later (--stop-at)
+import io; real = b.urllib.request.urlopen   # no stop of its own unless --stop-at says one (Osama 26 Dec 2026: "take off all limits"); before, it stopped itself at 85 % of a limit of the plan
 def full(used, stop):
     b.urllib.request.urlopen = lambda *x, **y: io.StringIO(json.dumps({'usage': {'weekly': {'percent': used, 'status': 'ok'}}})); m = b.OpenAI('m@low', '', 'https://opencode.ai/inference/go/openai/v1', 'k'); m.stop = stop; m.limit(); b.urllib.request.urlopen = real; return bool(m.full)
-check('stops at 85 % when nobody says otherwise', b.OpenAI.stop == 85); check('the stop holds', [full(84, 85), full(85, 85), full(94, 95), full(95, 95)] == [False, True, False, True])
+check('no stop of its own when nobody says otherwise', b.OpenAI.stop == 0 and [full(92, 0), full(100, 0)] == [False, False]); check('a stop that is asked for holds', [full(84, 85), full(85, 85), full(94, 95), full(95, 95)] == [False, True, False, True])
 print(f"bridge-test: {'FAILED ' + str(bad) if bad else 'passed'}"); sys.exit(bool(bad))
