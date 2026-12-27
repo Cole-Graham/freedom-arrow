@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.16-dev.11",
+  "version": "0.9.16-dev.12",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.16-dev.11: 0.9.16-dev.10 with three more jets for the Special Air Service preview (dev only) and new machine guns and marksman rifles for European infantry.",
+  "description": "Freedom Arrow 0.9.16-dev.12: 0.9.16-dev.11 with new aircraft prices and missile ranges for the European and ROC previews (dev only), new weapon pictures, and the plane-sale and K/D income lines back.",
   "repo": "Cole-Graham/freedom-arrow"
 }
