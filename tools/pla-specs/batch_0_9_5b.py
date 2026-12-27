@@ -1621,6 +1621,9 @@ import sam_prices_1221b;print('SAM PRICES 1221B',json.dumps(sam_prices_1221b.app
 import sea_dragons_ammo_1226;print('SEA DRAGONS AMMO 1226',json.dumps(sea_dragons_ammo_1226.apply(t,g,ok,rec)))
 # M72A7 LAW suppression 132 -> 33, as the M72A10 (Lateralus 26 Dec 19:06, thread 1568104480459722894). See lateralus/m72a7_stress_1226.py.
 import m72a7_stress_1226;print('M72A7 STRESS 1226',json.dumps(m72a7_stress_1226.apply(t,g,ok,rec)))
+# Infantry launchers: own damage against infantry (M72A7 4, C90 6, PG-9V 4, SRAW MPV 9), SRAW MPV 9 -> 15 against vehicles; Kestrel HESH suppression 33
+# (Lateralus 26 Dec 20:55 "go", thread 1568104480459722894). See lateralus/launcher_damage_1226.py.
+import launcher_damage_1226;infantry_damage=launcher_damage_1226.apply(t,g,ok,rec,crit_heat);print('LAUNCHER DAMAGE 1226',json.dumps(rec['launcher_damage_1226']))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
@@ -1650,6 +1653,7 @@ for tab,fn in FIELD_TO_FILE.items():save('UserData/FreedomArrow/constants/'+fn,p
 # squad-reload.json (SquadReload.cs disposable rate per squad): rebuilt from this build's data by unit_standards (Lateralus 26 Nov 2026); before,
 # it came unchanged from the 0.9.3 base. package.py takes it from mod/source when it differs from the base.
 (SRC/'UserData/FreedomArrow/crit-heat.json').write_text(json.dumps(crit_heat,indent=0)+'\n')
+(SRC/'UserData/FreedomArrow/infantry-damage.json').write_text(json.dumps(infantry_damage,indent=1)+'\n')   # InfantryDamage.cs (Lateralus 26 Dec)
 (SRC/'UserData/FreedomArrow/sniper-rof.json').write_text(sniper_rof)   # SniperRof.cs (Lateralus 7 Dec)
 (SRC/'UserData/FreedomArrow/squad-reload.json').write_text(json.dumps(squad_reload,indent=1,sort_keys=True)+'\n')
 # skin-donors.json (SkinDonors.cs): dev-only cards that show a vanilla model get their parent's vanilla paint schemes; empty in releases (roc_hook).

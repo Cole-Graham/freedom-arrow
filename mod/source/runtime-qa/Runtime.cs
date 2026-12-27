@@ -239,6 +239,8 @@ public class Runtime : MelonMod
         catch(Exception e) { LoggerInstance.Error("FREEDOM_ARROW_DETECTION_FAILED: config hook not installed. "+e.Message); }
         try { CoverDamage.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_COVER_DAMAGE_FAILED: not installed. "+e.Message); }
+        try { InfantryDamage.Install(HarmonyInstance,Root); }   // Lateralus 26 Dec 2026: own damage against infantry for listed launcher rounds
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_INFANTRY_DAMAGE_FAILED: not installed; infantry takes the normal damage. "+e.Message); }
         try { SpottingCap.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SPOTTING_CAP_FAILED: not installed. "+e.Message); }
         // After SpottingCap: the LoS tool reads its cap table (Lateralus 28 Nov 2026, Proposal W).
