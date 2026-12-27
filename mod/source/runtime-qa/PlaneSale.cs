@@ -20,7 +20,7 @@ namespace FreedomArrow;
 // category Aircrafts (UnitCategoryType 6) the values in plane-refund.json are swapped in for the call and restored after it (same method as the
 // unshipped 0.7 PlaneRefund.cs). For a real sale the instant payment is taken back and paid out evenly over PayoutSeconds (game time).
 // Helicopters (5), pilots and every other unit keep the native refund. Lost planes: RefundUnit is not called, so nothing is paid (vanilla too).
-// HUD: a line above the points in the shop button (MainShopButtonUI) shows the points per minute still coming from sold planes.
+// HUD (ShopHud.cs calls Hud): a line above the points in the shop button (MainShopButtonUI) shows the points per minute still coming from sold planes.
 static class PlaneSale
 {
     const int MaxLog=300;
@@ -50,8 +50,6 @@ static class PlaneSale
         harmony.Patch(m,prefix:new HarmonyMethod(typeof(PlaneSale),nameof(Before)){priority=Priority.First},
             postfix:new HarmonyMethod(typeof(PlaneSale),nameof(After)){priority=Priority.First},
             finalizer:new HarmonyMethod(typeof(PlaneSale),nameof(Finally)));
-        var ui=AccessTools.Method(typeof(MainShopButtonUI),"GameUpdate")??throw new MissingMethodException("MainShopButtonUI.GameUpdate");
-        harmony.Patch(ui,postfix:new HarmonyMethod(typeof(PlaneSale),nameof(HudAfter)));
         on=true;
         MelonLogger.Msg($"FREEDOM_ARROW_PLANE_SALE installed: category {s.Category} refunds use max {s.Max}% min {s.Min}% health x{s.Health} supply x{s.Supply} multiplier {s.Multiplier}, paid over {s.Seconds} s");
         DiagnosticLog.Write("plane_sale_installed",new{s.Category,s.Max,s.Min,s.Health,s.Supply,s.Multiplier,s.Seconds});
@@ -138,7 +136,7 @@ static class PlaneSale
     // A copy of the income text sits above the points; its gap to the points equals the points-to-income gap, measured from the rendered text
     // bounds. The F-15C map label sprite (IconsLoader address HudIcon, default US_F15C-Label) is scaled to the text height left of "+N".
     static UnityEngine.UI.Image icon;static string lastText;static bool hudLogged;
-    static void HudAfter(MainShopButtonUI __instance,PlayerInfo __0)
+    internal static void Hud(MainShopButtonUI __instance,PlayerInfo __0)   // called by ShopHud each frame
     {
         if(!on||broken||__0==null)return;
         try

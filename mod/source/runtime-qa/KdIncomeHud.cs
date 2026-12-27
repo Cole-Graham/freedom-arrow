@@ -14,7 +14,7 @@ namespace FreedomArrow;
 // A: an amber "+N" right of the shop button's income text while the player's team gets the bonus (KdIncome.cs), with a game tooltip on hover
 //    (title "Comeback income +N/min", text "Team K/D x · full +30 at 0.60 · none at 1.00", numbers from KdIncome.cs; Chinese when the game is in Chinese).
 // C: the Tab player list (PlayersListPanel) team titles get "K/D x" (grey, or amber with "+N/min" while that team gets the bonus).
-// Display only: reads Prototype.KdState, written by the economy update. Hooks: MainShopButtonUI.GameUpdate postfix (also used by PlaneSale),
+// Display only: reads Prototype.KdState, written by the economy update. The tag is drawn by ShopHud.cs. Hooks:
 // PlayersListPanel.Show and OnReceiveShortStatistic postfixes. One install line, the first shown tag and title, first error once, then off.
 static class KdIncomeHud
 {
@@ -24,18 +24,16 @@ static class KdIncomeHud
     static readonly Color Amber = new(1f, 0.65f, 0.19f), Grey = new(0.59f, 0.61f, 0.64f);
     public static void Install(HarmonyLib.Harmony h)
     {
-        h.Patch(AccessTools.Method(typeof(MainShopButtonUI), "GameUpdate") ?? throw new MissingMethodException("MainShopButtonUI.GameUpdate"),
-            postfix: new HarmonyMethod(typeof(KdIncomeHud), nameof(ShopAfter)));
         h.Patch(AccessTools.Method(typeof(PlayersListPanel), "Show") ?? throw new MissingMethodException("PlayersListPanel.Show"),
             postfix: new HarmonyMethod(typeof(KdIncomeHud), nameof(ListAfter)));
         h.Patch(AccessTools.Method(typeof(PlayersListPanel), "OnReceiveShortStatistic") ?? throw new MissingMethodException("PlayersListPanel.OnReceiveShortStatistic"),
             postfix: new HarmonyMethod(typeof(KdIncomeHud), nameof(ListAfter)));
-        MelonLogger.Msg("FREEDOM_ARROW_KD_HUD installed: shop button '+N' tag with tooltip (MainShopButtonUI.GameUpdate postfix), team K/D in the Tab list titles (PlayersListPanel.Show / OnReceiveShortStatistic postfixes)");
+        MelonLogger.Msg("FREEDOM_ARROW_KD_HUD installed: shop button '+N' tag with tooltip (drawn by ShopHud), team K/D in the Tab list titles (PlayersListPanel.Show / OnReceiveShortStatistic postfixes)");
     }
     public static void SceneChanged() { tag = null; tagOwner = null; tip = null; lastTag = null; titleBase.Clear(); titleTags.Clear(); }
     static bool Zh() => FaUi.Chinese();
     static string Hex(Color c) => "#" + ColorUtility.ToHtmlStringRGB(c);
-    static void ShopAfter(MainShopButtonUI __instance, PlayerInfo __0)
+    internal static void Shop(MainShopButtonUI __instance, PlayerInfo __0)   // called by ShopHud each frame
     {
         if (broken || __instance == null || __0 == null) return;
         try

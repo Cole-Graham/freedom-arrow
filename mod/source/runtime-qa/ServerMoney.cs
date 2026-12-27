@@ -19,13 +19,11 @@ static class ServerMoney
     {
         var m=AccessTools.Method(typeof(NetworkUserRoomStateHandler),"OnClientGetMoney")??throw new MissingMethodException("NetworkUserRoomStateHandler.OnClientGetMoney");
         harmony.Patch(m,prefix:new HarmonyMethod(typeof(ServerMoney),nameof(Before)),postfix:new HarmonyMethod(typeof(ServerMoney),nameof(After)));
-        var ui=AccessTools.Method(typeof(MainShopButtonUI),"GameUpdate")??throw new MissingMethodException("MainShopButtonUI.GameUpdate");
-        harmony.Patch(ui,postfix:new HarmonyMethod(typeof(ServerMoney),nameof(Hud)));
         on=true;
         MelonLogger.Msg("FREEDOM_ARROW_SERVER_MONEY installed: logs every server points overwrite (OnClientGetMoney)");
         DiagnosticLog.Write("server_money_installed",new{hook="NetworkUserRoomStateHandler.OnClientGetMoney"});
     }
-    static void Hud(PlayerInfo __0){if(__0!=null)me=__0;}
+    internal static void Hud(PlayerInfo __0){if(__0!=null)me=__0;}
     static float Points(){try{return me==null?float.NaN:me.Points.Value;}catch{return float.NaN;}}
     static void Before(){before=Points();}
     static void After()
