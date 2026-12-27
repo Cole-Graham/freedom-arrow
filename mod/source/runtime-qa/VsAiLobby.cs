@@ -91,7 +91,7 @@ static class VsAiLobby
                 }
                 else if(Time.unscaledTime-createAt>120f)createAt=-1f;
             }
-            if(Current)Slots();
+            Forget();if(Current)Slots();
             if(LobbyId()!=0){Names();BotCards();}
         }
         catch(Exception e){Err("tick",e);}
@@ -198,6 +198,15 @@ static class VsAiLobby
         }
     }
     public static string BotName(string side,int slot,string fallback)=>BotNames.TryGetValue($"{side}|{slot}",out var n)?n:fallback;
+    // Osama 27 Dec 2026 ("let's make sure ... that the commander is working"), first 3-player DeepSeek match, fight 10325681: the commander ran on all three PCs and spent the money of the same bots three times.
+    // FIND MATCH first makes every player a lobby of his own; the slots recorded there still counted 15 min later in the lobby he was moved to. In a lobby of somebody else they are forgotten.
+    static void Forget()
+    {
+        if(LaunchAt<0f)return;
+        var l=Lobby();if(l?.State==null||l.LobbyId==0||l.IsHost)return;
+        int me=RankedMenu.MyClientId();if(me<0||l.State.HostId==me||!l.State.TryGetClientById(me,out var ci)||ci==null||!l.State.TryGetClientById(l.State.HostId,out var host)||host==null)return;   // on the way out of his own lobby: keep them
+        LaunchBots.Clear();LaunchAt=-1f;MelonLogger.Msg($"FREEDOM_ARROW_VS_AI in lobby {l.LobbyId} of {host.Name}: the bots of this PC's own lobby are forgotten, the host's commander plays the bots");
+    }
     static void Record(NetworkLobbyService l)
     {
         LaunchBots.Clear();

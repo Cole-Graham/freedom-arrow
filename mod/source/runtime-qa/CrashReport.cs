@@ -31,6 +31,7 @@ static class CrashReport
     {
         try { if (File.Exists(Marker) && JsonSerializer.Deserialize<Session>(File.ReadAllText(Marker)) is { quit: false } p && p.session.Length > 0) crashed = p; }
         catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_CRASH_REPORT marker unreadable: " + e.Message); }
+        try { foreach (var f in Directory.GetFiles(Path.GetDirectoryName(Marker)!, "melonlog-*.log")) if (crashed == null || f != Kept(crashed.session)) File.Delete(f); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_CRASH_REPORT old log copies: " + e.Message); }
         now = new Session { session = session, day = day, started = started, version = version, startedUtc = DateTime.UtcNow.ToString("o"), melonLog = NewestMelonLog() };
         Save();
         if (crashed != null) MelonLogger.Msg($"FREEDOM_ARROW_CRASH_REPORT previous session {crashed.session} ({crashed.version}, map '{crashed.lastMap}') did not quit cleanly; its report is sent from the menu");
@@ -55,6 +56,21 @@ static class CrashReport
     {
         try { Directory.CreateDirectory(Path.GetDirectoryName(Marker)!); var tmp = Marker + ".tmp"; File.WriteAllText(tmp, JsonSerializer.Serialize(now)); File.Move(tmp, Marker, true); }
         catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_CRASH_REPORT marker not written: " + e.Message); }
+    }
+
+    // MelonLoader keeps ten files in Logs, and on Osama's PC it deleted the newest one at the next start: the report of his freeze of 27 Dec 2026 replaced the uploaded log and had no mod log in it.
+    // So a copy of Latest.log is kept with every upload and once the game has stood still for 15 s (CrashHandler.Watchdog); the report uses it when the file in Logs is gone.
+    static string Kept(string session) => Path.Combine(MelonEnvironment.UserDataDirectory, "FreedomArrow", "diagnostics", $"melonlog-{session}.log");
+    static bool keepFailed;
+    public static void KeepLog()
+    {
+        if (now == null) return;
+        try
+        {
+            using var from = new FileStream(Path.Combine(MelonEnvironment.GameRootDirectory, "MelonLoader", "Latest.log"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var to = new FileStream(Kept(now.session), FileMode.Create, FileAccess.Write, FileShare.Read); from.CopyTo(to);
+        }
+        catch (Exception e) { if (!keepFailed) { keepFailed = true; MelonLogger.Warning("FREEDOM_ARROW_CRASH_REPORT log copy: " + e.Message); } }
     }
 
     // MelonLoader writes Logs/<start time>.log next to Latest.log; the newest one at start is this session's.
@@ -83,7 +99,7 @@ static class CrashReport
           .Append("') did not quit cleanly; sent by session ").Append(now?.session).Append(" ----\n");
         string ml = c.melonLog.Length > 0 ? Path.Combine(MelonEnvironment.MelonLoaderLogsDirectory, c.melonLog) : "";
         sb.Append("---- MelonLoader/Latest.log ----\n");
-        sb.Append(ml.Length > 0 && File.Exists(ml) ? Read(ml) : "(MelonLoader/Logs/" + c.melonLog + " not found)\n");
+        sb.Append(ml.Length > 0 && File.Exists(ml) ? Read(ml) : File.Exists(Kept(c.session)) ? Read(Kept(c.session)) + "\n(the copy kept by CrashReport; MelonLoader/Logs/" + c.melonLog + " is gone)\n" : "(MelonLoader/Logs/" + c.melonLog + " not found)\n");
         string gl = c.gameLog.Length > 0 ? Path.Combine(MelonEnvironment.GameRootDirectory, "GameLogs", Path.GetFileName(c.gameLog)) : "";
         if (gl.Length > 0 && File.Exists(gl))
         {

@@ -186,7 +186,7 @@ static class LogUpload
         if(session.Length==0)return;
         string log=Path.Combine(MelonEnvironment.GameRootDirectory,"MelonLoader","Latest.log");
         if(!File.Exists(log))return;
-        long length=new FileInfo(log).Length;
+        long length=new FileInfo(log).Length;if(!quit)CrashReport.KeepLog();
         long snapLength=MatchLog.File.Length>0&&File.Exists(MatchLog.File)?new FileInfo(MatchLog.File).Length:0;
         if(kind.StartsWith("every ")&&length+snapLength==lastLength)return;
         var header=new{session,started,version,player,steamId,kind,lastMap,match=MatchLog.FightId,uploadedUtc=DateTime.UtcNow.ToString("u"),mods};

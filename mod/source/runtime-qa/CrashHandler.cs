@@ -111,11 +111,13 @@ static class CrashHandler
 
     static void Watchdog()
     {
+        bool kept=false;
         while(!quitting)
         {
             Thread.Sleep(5000);
             if(quitting||loading||hangFired!=0)continue;
             double age=(Environment.TickCount64-lastBeat)/1000.0;
+            if(age<15)kept=false;else if(!kept){kept=true;CrashReport.KeepLog();}   // the game's own handler ends a frozen game after 20 to 30 s, long before HangSeconds
             if(age<HangSeconds)continue;
             hangFired=1;
             try
