@@ -30,6 +30,14 @@ static partial class RankedMenu
         rt.GetWorldCorners(fc);var a=root.InverseTransformPoint(fc[0]);var b=root.InverseTransformPoint(fc[2]);var c=root.rect.center;
         r=Rect.MinMaxRect(a.x-c.x,a.y-c.y,b.x-c.x,b.y-c.y);return true;
     }
+    // the map card of the lobby on the screen now: x and y from the top left corner of the canvas, y down
+    internal static bool MapCard(out Rect r)
+    {
+        r=default;var ls=lobbyScreen;if(ls==null||ls.WasCollected||!ls.gameObject.activeInHierarchy)return false;
+        var canvas=ls.GetComponentInParent<Canvas>();if(canvas==null)return false;var root=canvas.rootCanvas.GetComponent<RectTransform>();
+        if(!FrameBox(ls._lobbySettings?._customGameMapPreview?.rectTransform,root,out var m)||m.width<50f)return false;
+        r=new Rect(m.xMin+root.rect.width/2f,root.rect.height/2f-m.yMax,m.width,m.height);return true;
+    }
     static void Shift(string what,RectTransform rt,RectTransform root,float dx,float dy,bool leaveLayout=false)
     {
         if(Mathf.Abs(dx)<1f&&Mathf.Abs(dy)<1f)return;

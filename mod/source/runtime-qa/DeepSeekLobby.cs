@@ -24,7 +24,9 @@ namespace FreedomArrow;
 //   Lobbies list. Friends come in with the game's own invites. The players' team has three slots, always open or taken; the other team has three bots.
 // - Every PC in it calls the hub's DeepSeekSync once a second (hub/DeepSeek.cs). FIND MATCH: the hub looks for another searching party that fits; the smaller one gets the invite of the
 //   other lobby, leaves its own and joins. No open slot left: the hub gives a start time (45 s to pick decks with strangers, 5 s without), everyone gets ready and the host launches.
-// - Our panel stands where the game's READY UP panel is in our lobbies: the left column under the flag rows (LobbyFrame.cs). Map button and settings do nothing.
+// - Our panel stands where the game's READY UP panel is in our lobbies: the left column under the flag rows (LobbyFrame.cs). The settings do nothing, and the map card
+//   with its button is under a plain box (Osama 27 Dec 2026: "take off the map selection, the matchmaker chooses the map right?"; he had clicked the dead button 21 times): the map is picked
+//   at random when the lobby is made, and its name stands there once the team is complete.
 // No Harmony patch of its own. Logs: FREEDOM_ARROW_DEEPSEEK, state changes and the first errors.
 static class DeepSeekLobby
 {
@@ -253,13 +255,19 @@ static class DeepSeekLobby
             if(here==0&&!moving&&now>=noteUntil){if(built.Length>0){built="";clock=null;if(FaUi.Alive(canvas))canvas.gameObject.SetActive(false);}return;}
             int players=0,free=0;if(here!=0&&l?.State!=null){var t=Team(l);players=t.seated.Count;free=t.free;}
             string state=moving?"move":here==0?"note":launched?"launch":startAt>0f?"start":hub.Known&&hub.Coming>0?"coming":(host?search:hub.Searching)&&free>0?"search":free>0?"idle":"full";
-            string key=$"{state}|{host}|{players}|{free}|{hub.Matched}|{hub.Others}|{Connected}|{(l==null?"":HostName(l))}|{moveHost}|{FaUi.Chinese()}|{(now<noteUntil?note:"")}";
+            string key=$"{state}|{host}|{players}|{free}|{hub.Matched}|{hub.Others}|{Connected}|{(l==null?"":HostName(l))}|{moveHost}|{FaUi.Chinese()}|{(now<noteUntil?note:"")}|{MapBox(l,free)}";
             if(key!=built||!FaUi.Alive(canvas)){Build(state,host,players,free,l);built=key;}
             if(clock!=null)clock.text=state switch{"start"=>Clock(startAt-now),"search"=>Clock(host?now-searchFrom:hub.Wait+now-hubAt),_=>""};
         }
         catch(Exception e){panelOff=true;MelonLogger.Error("FREEDOM_ARROW_DEEPSEEK panel failed, off for this session (the game's own ready panel is back): "+e);RankedMenu.ShowManual();if(FaUi.Alive(canvas))canvas.gameObject.SetActive(false);}
     }
-    static float searchFrom;
+    static float searchFrom;static Rect? mapBox;static string mapName="";
+    // where the map card stands now and the name of the map once nobody is missing; both rebuild the panel when they change
+    static string MapBox(NetworkLobbyService l,int free)
+    {
+        mapBox=here!=0&&RankedMenu.MapCard(out var r)?new Rect(Mathf.Round(r.x)-1f,Mathf.Round(r.y)-1f,Mathf.Round(r.width)+2f,Mathf.Round(r.height)+2f):null;
+        mapName=l?.State!=null&&free==0?MapLabel(l.State.ScenarioMeta?.Name).Replace("[3v3] ",""):"";return $"{mapBox}{mapName}";
+    }
     static void Build(string state,bool host,int players,int free,NetworkLobbyService l)
     {
         if(!FaUi.Alive(canvas))canvas=FaUi.Overlay("FA DeepSeek Lobby Panel",30000);
@@ -295,6 +303,14 @@ static class DeepSeekLobby
                 var b=FaUi.Img(L,ph-64,w,50,a==null?new Color(0.18f,0.19f,0.21f):c,a!=null);
                 FaUi.Txt(L,ph-64,w,50,text,20,Color.white,true,TextAlignmentOptions.Center);
                 if(a!=null)FaUi.Click(L,ph-64,w,50,a,b,"deepseek "+state);
+            }
+            if(inLobby&&mapBox is Rect mc)
+            {   // over the whole map card: no picture, no gear, and it takes the clicks
+                FaUi.Cur=canvas.transform;var box=FaUi.Node("Map",0,0,mc.width,mc.height);box.anchorMin=box.anchorMax=box.pivot=new Vector2(0f,1f);box.anchoredPosition=new Vector2(mc.x,-mc.y);FaUi.Cur=box;
+                FaUi.Img(0,0,mc.width,mc.height,Bg,true);FaUi.Frm(0,0,mc.width,mc.height,new Color(0.24f,0.25f,0.27f),1.5f);
+                FaUi.Txt(10,mc.height/2f-34,mc.width-20,24,FaUi.T("MAP","地图"),15,FaUi.Dim,true,TextAlignmentOptions.Center);
+                var mt=FaUi.Txt(10,mc.height/2f-8,mc.width-20,34,mapName.Length>0?mapName:FaUi.T("PICKED BY THE MATCHMAKER","由匹配系统选择"),20,FaUi.Main,true,TextAlignmentOptions.Center);mt.fontSizeMax=20;mt.fontSizeMin=11;mt.enableAutoSizing=true;
+                FaUi.Cur=root;
             }
             switch(state)
             {
