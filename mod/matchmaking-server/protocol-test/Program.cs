@@ -9,13 +9,14 @@ await b.Invoke("HelloUnverified", b.Id, b.Name, build, "0.10.31", "FA 0.6.0-dev.
 var snap = await a.Invoke("SubscribeDirectory", build); Check(snap.GetProperty("players").GetArrayLength() == 2, "directory snapshot has 2 players");
 var online = await b.Invoke("GetOnlinePlayers");
 var fb = online.EnumerateArray().First(x => x.GetProperty("player").GetProperty("steamId").GetString() == b.Id).GetProperty("player"); Check(fb.GetProperty("version").GetString() == "0.6.0-dev.11" && fb.GetProperty("pack").GetString() == "", "FA player shows FA version, no pack label"); Check(online.GetArrayLength() == 2 && online[0].GetProperty("player").GetProperty("name").GetString() != null, "GetOnlinePlayers 2 with names");
-await a.Invoke("FindMatch", "1v1");
-var mfa = await a.Wait("MatchFound"); var lobby = mfa.GetProperty("lobbyId").GetString()!; Check(lobby.Length > 0, "A MatchFound " + lobby);
+// mod lobbies have no search since 9 Dec 2026 (Program.cs FindMatch): the host opens his game lobby to the list, the others join from it
+try { await a.Invoke("FindMatch", "1v1"); Check(false, "a search outside ranked is refused"); } catch (Exception e) { Check(e.Message.Contains("no search"), "a search outside ranked is refused: " + e.Message); }
+var lobby = (await a.Invoke("OpenExistingLobby", "1v1", 0, JsonSerializer.SerializeToElement(new { scenario = "TestMap", playerCount = 1, slotsA = 0, slotsB = 1 }))).GetString()!; Check(lobby.Length > 0, "A opens lobby " + lobby);
 var ra = await a.Invoke("JoinLobby", lobby); Check(ra[0].GetProperty("isHost").GetBoolean(), "A is host in roster");
 var list = await b.Invoke("GetLobbyList", build); Check(list.GetArrayLength() == 1 && list[0].GetProperty("sameBuild").GetBoolean(), "B sees 1 same-build lobby");
 await a.Invoke("ReportGameLobby", lobby, JsonSerializer.SerializeToElement(new { invite = new { ip = "1.2.3.4", password = "pw", md5 = "m", port = 7777, proxyPort = 0, instanceId = 1, lobbyType = 3 }, scenario = "TestMap", playerCount = 1, slotsA = 0, slotsB = 1 }));
-await b.Invoke("FindMatch", "1v1");
-var mfb = await b.Wait("MatchFound"); Check(mfb.GetProperty("lobbyId").GetString() == lobby, "B matched into A's lobby");
+await b.Invoke("JoinOpenLobby", lobby);
+var mfb = await b.Wait("MatchFound"); Check(mfb.GetProperty("lobbyId").GetString() == lobby, "B joins A's lobby from the list");
 var rb = await b.Invoke("JoinLobby", lobby); Check(rb.GetArrayLength() == 2, "roster 2 players");
 var jg = await b.Wait("JoinGameServer"); Check(jg.GetProperty("invite").GetProperty("ip").GetString() == "1.2.3.4", "B got host invite");
 var pj = await a.WaitWhere("PlayerJoined", e => e.GetProperty("player").GetProperty("steamId").GetString() == b.Id); Check(pj.GetProperty("player").GetProperty("steamId").GetString() == b.Id, "A told B joined");
@@ -23,13 +24,16 @@ await b.Invoke("ConfirmJoined", lobby);
 await a.Invoke("ReportStarted", lobby);
 var ms = await b.Wait("MatchStarted"); Check(ms.GetProperty("lobbyId").GetString() == lobby, "B MatchStarted");
 var sess = await b.Invoke("GetSessionState"); Check(sess.GetProperty("status").GetString() == "battle", "B status battle");
+// deployment: the client asks for DeployReady3 and falls back to DeployReady2 on a hub without it
+var d3 = await a.Invoke("DeployReady3", "m1", 1, 2, "A"); Check(d3.GetProperty("ready").GetInt32() == 1 && d3.GetProperty("readyA").GetInt32() == 1 && d3.GetProperty("readyB").GetInt32() == 0, "DeployReady3: one ready, in team A");
+var d2 = await b.Invoke("DeployReady2", "m1", 1, 2); Check(d2.GetProperty("ready").GetInt32() == 2, "DeployReady2 in the same match: two ready");
 var upd = await a.Wait("DirectoryUpdated"); Check(upd.GetProperty("updates").GetArrayLength() >= 1, "directory updates arrive");
 var inv = await a.Invoke("PartyAction", "invite", b.Id, null); Check(inv.GetProperty("party").GetProperty("members").GetArrayLength() == 1, "party created");
 var bst = await b.Invoke("PartyAction", "state", null, null); var pid = bst.GetProperty("incoming")[0].GetProperty("partyId").GetString();
 var acc = await b.Invoke("PartyAction", "accept", null, pid); Check(acc.GetProperty("party").GetProperty("members").GetArrayLength() == 2, "party accept → 2 members");
 try { await a.Invoke("JoinOpenLobby", "nope"); Check(false, "error expected"); } catch (Exception e) { Check(e.Message.Contains("no_lobby"), "error code text: " + e.Message); }
-await b.Close();
-var gone = await a.WaitWhere("DirectoryUpdated", e => e.GetProperty("updates")[0].GetProperty("kind").GetString() == "player.removed"); Check(gone.ValueKind == JsonValueKind.Object, "player.removed on disconnect");
+await b.Close();   // the hub keeps a dropped player for ReconnectGraceSec
+var gone = await a.WaitWhere("DirectoryUpdated", e => e.GetProperty("updates").EnumerateArray().Any(u => u.GetProperty("kind").GetString() == "player.removed"), 60); Check(gone.ValueKind == JsonValueKind.Object, "player.removed on disconnect");
 Console.WriteLine(fails == 0 ? "ALL PASS" : $"{fails} FAILED"); return fails;
 
 sealed class C
@@ -70,9 +74,9 @@ sealed class C
         var done = await Task.WhenAny(tcs.Task, Task.Delay(5000)); if (done != tcs.Task) throw new Exception("timeout " + m); return await tcs.Task;
     }
     public Task<JsonElement> Wait(string t) => WaitWhere(t, _ => true);
-    public async Task<JsonElement> WaitWhere(string t, Func<JsonElement, bool> f)
+    public async Task<JsonElement> WaitWhere(string t, Func<JsonElement, bool> f, int seconds = 5)
     {
-        var until = DateTime.UtcNow.AddSeconds(5);
+        var until = DateTime.UtcNow.AddSeconds(seconds);
         while (DateTime.UtcNow < until)
         {
             lock (events) { var k = events.FindIndex(e => e.t == t && f(e.a)); if (k >= 0) { var e = events[k]; events.RemoveAt(k); return e.a; } }
