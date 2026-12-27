@@ -1,4 +1,4 @@
-// FA Commander: the LLM general in a real match (Osama 22 Dec 2026). The brain: AiGeneral.cs. Only on a "vs AI ChatGPT" map (dev builds; the side
+// FA Commander: the LLM general in a real match (Osama 22 Dec 2026). The brain: AiGeneral.cs. Only on a "vs AI ChatGPT" map (the side
 // without players) or in an offline test match (flag file UserData/FACommander-offline-test.flag, no network) whose flag file names the side: "llm=Alpha". When the server does not answer, the groups decide for themselves.
 // Online it asks our matchmaking server (hub Program.cs /ai/general -> tools/ai-general/bridge.py --public); an offline test asks the bridge through an SSH tunnel on this
 // PC's port 8977. No key and no model is in the mod.

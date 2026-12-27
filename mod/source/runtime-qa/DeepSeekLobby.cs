@@ -28,9 +28,6 @@ namespace FreedomArrow;
 static class DeepSeekLobby
 {
     const int Slots3=3;
-    static readonly string Version=System.Reflection.CustomAttributeExtensions.GetCustomAttribute<MelonInfoAttribute>(typeof(Runtime).Assembly)?.Version??"";
-    // its maps are in dev builds only (package.py --gpt, roc_hook.dev_version)
-    public static readonly bool Available=Version.Contains('-')&&!Version.Contains("-rc");
     static MethodInfo mCreateOwn,mMaps,mStop,mJoin;static Type tInvite;
     static long here;static float createAt=-1f;static string lastMap="";
     public static bool Here=>here!=0;static float leftAt=-100f;
@@ -67,7 +64,6 @@ static class DeepSeekLobby
     static float nextPass;
     public static void Tick()
     {
-        if(!Available)return;
         try
         {
             float now=Time.unscaledTime;Panel(now);if(now<nextPass)return;nextPass=now+0.25f;

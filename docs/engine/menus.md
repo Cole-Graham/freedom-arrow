@@ -67,7 +67,7 @@ Osama: "so it's Multiplayer PVP, then ranked, then Deepseek (new button), then P
 
 **Short answer:** the row is Multiplayer PvP, Ranked, DeepSeek, PvE, Skirmish. The DeepSeek card opens a private game lobby with three slots, on a random 3v3 map with an LLM general. FIND MATCH fills the open slots; locked slots stay out.
 
-- **The row:** one list in that order (`RankedMenu.row`, `RankedPlayTab.cs`). The DeepSeek card is only in dev builds, because its maps are only in dev builds (`package.py --gpt`); without it the row has four cards. "Player vs. AI" is "PvE" on the screen; the code keeps the old names.
+- **The row:** one list in that order (`RankedMenu.row`, `RankedPlayTab.cs`). The DeepSeek card and its maps are in every build since 0.9.16-rc.2 (before: dev builds only). "Player vs. AI" is "PvE" on the screen; the code keeps the old names.
 - **The lobby:** `DeepSeekLobby.cs`. It is not in the Mod Lobbies list, has no map choice and no settings, and the enemy team has one bot for each slot of the players' team that is not locked. Its name is "<host>'s Deepseek Lobby".
 - **The matchmaker:** each PC in the lobby calls the hub's `DeepSeekSync` once a second (`mod/matchmaking-server/hub/DeepSeek.cs`). Two searching lobbies of the same build and the same team size are put together when the players of the one fit in the open slots of the other. The smaller party gets the invite of the other lobby, leaves its own and joins; its guests go before its host.
 - **The start:** a full team that the matchmaker made starts after 45 s, a team that came complete after 5 s. A player alone needs no hub.
@@ -110,3 +110,4 @@ Lateralus: "Yes if its an easy fix".
 - 2026-12-20 16:19 PST (America/Los_Angeles) — Added the Play tab's four cards (Player vs. AI card, offline Skirmish text, Skirmish redirect removed) and corrected the "Show in Mod Lobbies list" exception.
 - 2026-12-20 18:21 PST (America/Los_Angeles) — Added the hover reset for a clicked Play tab card.
 - 2026-12-24 00:35 PST (America/Los_Angeles) — Added the five-card Play tab, the DeepSeek lobby and its matchmaker.
+- 2026-12-26 22:3x PST (America/Los_Angeles) — The DeepSeek card, lobby and maps are in every build, release and rc included (Osama: "That's the main point of the patch").

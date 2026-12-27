@@ -77,8 +77,8 @@ if _st!=a.prev and not os.environ.get('BA_DEVPOST_SKIP'):raise SystemExit(f'The 
 sys.path.insert(0,str(ROOT/'tools/native-models'));import native_only_gate;print('Native-only gate:',json.dumps(native_only_gate.check(),ensure_ascii=False),flush=True)
 # Lateralus 26 Dec 2026 ("make it standard to check everything whenever the vanilla game updates"): no build for a game version whose hooks were not swept.
 if subprocess.run([sys.executable,str(ROOT/'tools/game-update/hook_sweep.py'),'gate']).returncode:raise SystemExit('The hooks were not checked against this game version (above): docs/development/GAME-UPDATE.md')
-# The general's code is on this branch since 25 Dec 2026 (Osama: "keep everything on one branch", "On the dev branch"), and its live bridge is a copy of its own: with an old one ChatGPT is silent on every "vs AI ChatGPT" map, which only dev builds have.
-if roc_hook.dev_version(V) and not os.environ.get('BA_OLD_BRIDGE_OK'):
+# The general's code is on this branch since 25 Dec 2026 (Osama: "keep everything on one branch", "On the dev branch"), and its live bridge is a copy of its own: with an old one ChatGPT is silent on every "vs AI ChatGPT" map. Every build has those maps since 0.9.16-rc.2 (Osama 26 Dec 2026: "That's the main point of the patch"), so every build is checked.
+if not os.environ.get('BA_OLD_BRIDGE_OK'):
     if subprocess.run([sys.executable,str(ROOT/'tools/ai-general/live_gate.py')]).returncode:raise SystemExit('The live ChatGPT bridge is older than the general in this build (above). Update it with the build; BA_OLD_BRIDGE_OK=<why> builds all the same')
 gameplay=out/f'FreedomArrow-{V}.bamod'
 import pkgview
@@ -122,7 +122,7 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
     # Lateralus 13 Nov 2026: maps live in maps/scenarios (moved from the frozen 0.7 branch) and their zone values in
     # maps/source/UserData/FAConquestPrototype/settings.json. Rebuild every scenario from source on each build.
     with tempfile.TemporaryDirectory() as built_dir:
-        scenario_cmd=[sys.executable,str(ROOT/'maps/scenarios/make_scenario.py'),'--game-dir',a.game_dir,'--out',built_dir]+(['--gpt'] if roc_hook.dev_version(V) else [])   # "vs AI ChatGPT" maps: dev builds only
+        scenario_cmd=[sys.executable,str(ROOT/'maps/scenarios/make_scenario.py'),'--game-dir',a.game_dir,'--out',built_dir]
         subprocess.run(scenario_cmd,check=True)
         built={'UserData/FreedomArrow/scenarios/'+f.relative_to(built_dir).as_posix():f.read_bytes() for f in Path(built_dir).rglob('*') if f.is_file()}
     # Lateralus 23 Nov 2026 (0.9.6): the map list (exact names, IDs, size, ranked pool) from maps/maps.json, checked by make_scenario.py.

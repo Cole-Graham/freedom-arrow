@@ -16,7 +16,7 @@ namespace FreedomArrow;
 // badge, menu/playervsai.png. The Skirmish card's description now says "Offline battles against the vanilla AI".
 // Osama 24 Dec 2026 (thread 1567745029781454889): "so it's Multiplayer PVP, then ranked, then Deepseek (new button), then PVE, then Skirmish", "Maybe
 // instead of Player vs AI we call it PVE so that way we can make a player vs Deepseek lobby". The row is one list (row) in that order; the DeepSeek card
-// (menu/deepseek.png, DeepSeekLobby.cs) is only in builds that have its maps (dev builds), the row is four cards without it.
+// (menu/deepseek.png, DeepSeekLobby.cs) is in every build since 0.9.16-rc.2 (Osama 26 Dec 2026: "That's the main point of the patch").
 static partial class RankedMenu
 {
     sealed class PlayCard{public string Label,File;public Transform T;public Sprite Art;public List<Il2CppPlugins.GalaxyUI.Runtime.Animations.FlyFadeIn> Flies;public Vector2 Rest;public RectTransform Rt=>T.GetComponent<RectTransform>();}
@@ -122,7 +122,7 @@ static partial class RankedMenu
                 void Add(string label,string file,Transform t){if(!art.ContainsKey(file))art[file]=ArtSprite(file);t.SetSiblingIndex(first+row.Count);row.Add(new PlayCard{Label=label,File=file,T=t,Art=art[file]});}
                 Add("Multiplayer","multiplayer.png",mp);
                 Add("Ranked","ranked.png",MakeCopy(sk,RankedCardName,"Ranked",Open));
-                if(DeepSeekLobby.Available)Add("DeepSeek","deepseek.png",MakeCopy(sk,DsCardName,"DeepSeek",DeepSeekLobby.Open));
+                Add("DeepSeek","deepseek.png",MakeCopy(sk,DsCardName,"DeepSeek",DeepSeekLobby.Open));
                 Add("PvE","playervsai.png",MakeCopy(sk,AiCardName,"PvE",ModLobbiesPage.OpenVsAi));
                 Add("Skirmish","skirmish.png",sk);
                 cContent=content;cHlg=hlg;origPad=hlg.padding.left;padL=float.NaN;placed=false;wasOpen=false;fixes=0;
