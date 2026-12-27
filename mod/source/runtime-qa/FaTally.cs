@@ -8,6 +8,8 @@
 // record, so sales are not losses.
 // Hook: postfix on UnitDeathSystem.InternalUpdate(in Entity) (1 direct caller, not inlined; Entity is a plain struct). It runs for every dying
 // unit on this PC, every frame until the death finishes; each unit is counted once. Acts only on vs AI maps (twins); returns at once otherwise.
+// Osama 27 Dec 2026 (after fight 10326369): "it doesn't count planes that are killed or die so basically any of the planes that belong to the llm we don't count it we don't count it in player kills we don't
+// count it in llm deaths". On a "vs AI ChatGPT" map a bot's plane (type 16, drones too; helicopters still count) is no loss of its owner and no kill. Its number and value stay in Planes / PlaneValue: the general is told them.
 // Logging: install line, first 8 deaths, a summary each minute, first error once and then off.
 using HarmonyLib;
 using Il2CppBrokenArrow.Client.Ecs.Controllers;
@@ -21,11 +23,13 @@ namespace FreedomArrow;
 
 internal static class FaTally
 {
-    internal sealed class P { public float Kills, Losses, Shells; public int UnitsKilled, UnitsLost; public TeamSide Side; public string Name = ""; public bool Bot, Played; public int Uid; }
+    internal sealed class P { public float Kills, Losses, Shells; public int UnitsKilled, UnitsLost; public TeamSide Side; public string Name = ""; public bool Bot, Played; public int Uid;
+        public int Net, Planes; public float PlaneValue; }   // Net: the client id of a human (PlayerInfo.NetID = ClientInfo.Id), 0 for a bot. Planes: left out of UnitsLost and Losses
     static readonly Dictionary<int, P> players = new();
     static readonly HashSet<long> seen = new();
     static IntPtr session; static bool on, failed; static float nextReport; static int deathLogs;
 
+    static bool gpt; static int planeLogs; const int Plane = 16;
     static void Log(string s) => MelonLogger.Msg("FA_TALLY " + s);
 
     internal static void Install(HarmonyLib.Harmony h)
@@ -53,10 +57,11 @@ internal static class FaTally
             if (s.Pointer != session)
             {
                 players.Clear(); seen.Clear(); session = s.Pointer; nextReport = Time.unscaledTime + 60f;
-                on = VsAiLobby.IsTwin(sc.ScenarioData?.FileName ?? "");
+                on = VsAiLobby.IsTwin(sc.ScenarioData?.FileName ?? ""); gpt = on && VsAiLobby.IsGpt(sc.ScenarioData?.FileName ?? "");
                 if (on) { LocalSide = s.CurrentPlayer?.TeamSide ?? TeamSide.Alpha; foreach (var kv in s._players) if (kv.Value != null) Get(kv.Value); }
-                if (on) Log($"vs AI match: counting kills and losses from the game's death records, {s._players.Count} players");
+                if (on) Log($"vs AI match: counting kills and losses from the game's death records, {s._players.Count} players{(gpt ? "; planes of the general's bots are not counted" : "")}");
             }
+            if (on) foreach (var kv in s._players) if (kv.Value != null && players.ContainsKey(kv.Value.UID)) Get(kv.Value);   // a client id or a name can come in after the match has loaded
             // which bots play (dev.17 test, Lateralus 19 Dec: "when playing a 3v3 the end game screen still shows 10 bots"): a vs AI twin map has
             // 10 slots and its empty ones join as bots with no units; a bot counts once it has had units (checked every 10 s) or lost one
             if (on && Time.unscaledTime >= nextPlayed && sc._eventBus is { } bus)
@@ -73,7 +78,7 @@ internal static class FaTally
             if (on && Time.unscaledTime >= nextReport)
             {
                 nextReport = Time.unscaledTime + 60f;
-                Log("minute: " + string.Join("; ", players.Select(x => $"{x.Value.Name} {x.Value.Side} kills {x.Value.Kills:0} ({x.Value.UnitsKilled}) / losses {x.Value.Losses:0} ({x.Value.UnitsLost})")));
+                Log("minute: " + string.Join("; ", players.Select(x => $"{x.Value.Name} (uid {x.Key}) {x.Value.Side} kills {x.Value.Kills:0} ({x.Value.UnitsKilled}) / losses {x.Value.Losses:0} ({x.Value.UnitsLost}){(x.Value.Planes > 0 ? $" + planes not counted {x.Value.PlaneValue:0} ({x.Value.Planes})" : "")}")));
             }
         }
         catch (Exception e) { Fail(e); }
@@ -92,8 +97,10 @@ internal static class FaTally
             var d = NativeEcs.Read<DeathComponent>(e);
             var owner = u?.Owner?.TryCast<PlayerInfo>(); var killer = d?.KillerData?.PlayerInfo?.TryCast<PlayerInfo>();
             float cost = u?.UnitData?.Cost ?? 0;
-            if (owner != null) { var o = Get(owner); o.Losses += cost; o.UnitsLost++; o.Played = true; if ((int)(u?.UnitData?.Type ?? 0) == 256) o.Shells += cost; }
-            if (killer != null && (owner == null || killer.TeamSide != owner.TeamSide)) { var k = Get(killer); k.Kills += cost; k.UnitsKilled++; }
+            bool leftOut = gpt && owner != null && (int)(u?.UnitData?.Type ?? 0) == Plane && Get(owner).Bot;
+            if (leftOut) { var o = Get(owner); o.Planes++; o.PlaneValue += cost; o.Played = true; if (planeLogs++ < 3) Log($"plane of the general not counted: {u.UnitData.Name} ({cost:0})"); }
+            else if (owner != null) { var o = Get(owner); o.Losses += cost; o.UnitsLost++; o.Played = true; if ((int)(u?.UnitData?.Type ?? 0) == 256) o.Shells += cost; }
+            if (!leftOut && killer != null && (owner == null || killer.TeamSide != owner.TeamSide)) { var k = Get(killer); k.Kills += cost; k.UnitsKilled++; }
             if (owner != null && (int)(u?.UnitData?.Type ?? 0) != 256) { var by = d?.KillerData; Commander.UnitDied(e, owner.TeamSide.ToString(), killer?.TeamSide.ToString() ?? "", by?.UnitData?.Id ?? 0, by == null ? 0L : KeyOf(by.Entity)); }
             if ((int)(u?.UnitData?.Type ?? 0) == 16) Commander.PlaneDied(e, u.UnitData.Name, owner?.TeamSide.ToString() ?? "?", d?.LastDamage ?? -1f, d != null && d.FuelRunOut, d?.KillerData?.UnitData?.Name ?? "nothing", killer?.PlayerName ?? "no player");
             if (deathLogs++ < 8) Log($"death: {u?.UnitData?.Name} ({cost:0}) of {owner?.PlayerName ?? "?"} killed by {killer?.PlayerName ?? "no player"}{(d != null && d.FuelRunOut ? " (fuel ran out)" : "")}");
@@ -107,8 +114,15 @@ internal static class FaTally
     static P Get(PlayerInfo pi)
     {
         if (!players.TryGetValue(pi.UID, out var p)) players[pi.UID] = p = new P();
-        p.Side = pi.TeamSide; p.Name = pi.PlayerName ?? ""; p.Bot = pi.IsBot; p.Uid = pi.UID; return p;
+        // every slot of a vs AI map is a bot slot; the game calls it a bot while its NetID is 0. A human stays one here when he disconnects
+        if (pi.NetID != 0) p.Net = pi.NetID; if (!string.IsNullOrEmpty(pi.PlayerName) || p.Name == "") p.Name = pi.PlayerName ?? "";
+        p.Side = pi.TeamSide; p.Bot = pi.IsBot && p.Net == 0; p.Uid = pi.UID; return p;
     }
+    // the planes left out of the scoreboard, of one side or of the others: the general's own numbers have them (CommanderGeneral)
+    internal static float PlaneLosses(bool ofSide, string side) => players.Values.Where(p => p.Side.ToString() == side == ofSide).Sum(p => p.PlaneValue);
+    internal static (int planes, float value) PlaneLosses(int uid) => players.TryGetValue(uid, out var p) ? (p.Planes, p.PlaneValue) : (0, 0f);
+    // a human by his client id. Never by name: on a guest's PC the other players' names can stay blank all match (fight 10326369)
+    internal static P ByClient(int id) => id == 0 ? null : players.Values.FirstOrDefault(p => p.Net == id);
     static void Fail(Exception e) { if (failed) return; failed = true; MelonLogger.Error("FA_TALLY ERROR (tally off for this session): " + e); }
 
     // A player's kills and losses by value this match; false when nothing is counted for them.

@@ -85,6 +85,7 @@ internal static partial class Commander
             }).ToList();
             llm.Spawn = (a.Spawn.x, a.Spawn.z); llm.EnemySpawn = (a.EnemySpawn.x, a.EnemySpawn.z);
             float lost = -1f, killed = -1f; if (FaTally.Active) { lost = killed = 0f; foreach (var (side, v) in FaTally.TeamLosses()) if (side.ToString() == llmSide) lost += v; else killed += v; }
+            if (lost >= 0f) { lost += FaTally.PlaneLosses(true, llmSide); killed += FaTally.PlaneLosses(false, llmSide); }   // the scoreboard leaves out the bots' planes, the general must know what he lost
             string Name(int id) => names.GetValueOrDefault(id, "?"); EnemyPicture pic = null; if (newPicture) try { pic = PictureFor(oz, now, age); } catch (Exception x) { SpotError("spots picture", x); }
             if (pic != null && lost >= 0f) { lost -= FaTally.Shells(true, llmSide); killed -= FaTally.Shells(false, llmSide); }
             var known = pic != null ? pic.Known() : Known2(a).Select(e => new OpsEnemy { X = e.At.x, Z = e.At.z, Value = e.Cost, Age = now - e.T, Kind = KindName(e) }).ToList(); int asked = llm.Calls; llm.Picture = pic;

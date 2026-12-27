@@ -2382,14 +2382,14 @@ internal static partial class Commander
     {
         try
         {
-            float now = Time.unscaledTime; FaTally.Stats(b.Uid, out var killed, out var lost);
+            float now = Time.unscaledTime; FaTally.Stats(b.Uid, out var killed, out var lost); var (planes, planeValue) = FaTally.PlaneLosses(b.Uid);   // planes: those valueLost leaves out ("vs AI ChatGPT" maps only)
             int own = zones?.Count(z => z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid) ?? 0, enemy = zones?.Count(z => z.CapturedBy != null && z.CapturedBy.UID == b.EnemyTeamUid) ?? 0;
             var alive = new SortedDictionary<string, int>(); foreach (var r in b.Units.Values) alive[r.ToString()] = alive.GetValueOrDefault(r.ToString()) + 1;
             var o = new Dictionary<string, object>
             {
                 ["v"] = 3, ["fight"] = MatchLog.FightId, ["offline"] = offlineTest, ["humans"] = HumansOf(b.TeamUid), ["enemyHumans"] = HumansOf(b.EnemyTeamUid), ["bots"] = bots.Count(x => x.TeamUid == b.TeamUid), ["marked"] = marked.TryGetValue(b.Uid, out int mz) ? zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == mz)?.Data.HUDText ?? "" : "", ["map"] = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name, ["t"] = b.BattleAt >= 0f ? (int)(now - b.BattleAt) : 0,
                 ["bot"] = b.Uid, ["side"] = b.Side, ["name"] = b.P?.PlayerName ?? "", ["country"] = b.Country, ["deck"] = b.Deck,
-                ["money"] = (int)bus.Gameplay.GetMoney.Invoke(b.Uid), ["spent"] = b.Spent, ["buys"] = b.Buys, ["valueKilled"] = (int)killed, ["valueLost"] = (int)lost,
+                ["money"] = (int)bus.Gameplay.GetMoney.Invoke(b.Uid), ["spent"] = b.Spent, ["buys"] = b.Buys, ["valueKilled"] = (int)killed, ["valueLost"] = (int)lost, ["planesLost"] = planes, ["planeValueLost"] = (int)planeValue,
                 ["zonesOwn"] = own, ["zonesEnemy"] = enemy, ["zonesTotal"] = zones?.Length ?? 0, ["enemyGroups"] = Groups(b).Count, ["threats"] = Threats(b).Count,
                 ["spentBy"] = b.SpentBy, ["lostBy"] = b.LostBy, ["aliveBy"] = alive, ["stats"] = b.Stat,
             };

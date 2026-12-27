@@ -29,7 +29,7 @@ internal static class BotRows
             GameServices.TryGetService<ScenarioController>(out var sc, false);
             var session = sc?._gameSession; var bus = sc?._eventBus; var me = session?.CurrentPlayer;
             if (session == null || bus == null || me == null) return;
-            PlayerRows(session);
+            PlayerRows();
             foreach (var kv in session._players)
             {
                 var p = kv.Value; if (p == null || !p.IsBot) continue;
@@ -78,8 +78,7 @@ internal static class BotRows
                 {
                     if (line == null || line.gameObject.name.StartsWith(CloneName)) continue;
                     tpl ??= line;
-                    string n = line._playerCard?._playerName?.text; if (string.IsNullOrEmpty(n)) continue;
-                    foreach (var p in FaTally.Players) if (!p.Bot && p.Name == n) { Numbers(line, p.Uid); break; }
+                    HumanRow(line, "end screen");
                 }
             if (tpl == null) return;
             foreach (var p in FaTally.Players)
@@ -111,7 +110,21 @@ internal static class BotRows
         if (line._deaths != null) line._deaths.text = l.ToString("0");
         if (line._kd != null) line._kd.text = l > 0 ? (k / l).ToString("0.00") : k > 0 ? "∞" : "–";
     }
-    static void PlayerRows(Il2CppBrokenArrow.Client.Ecs.Configs.GameSessionContext session)
+    // Osama 27 Dec 2026: "Also could we fix the scoreboard so everyone can see their score", "nobody can see what's going on". The rows were matched to the tally by the shown name, and on a guest's PC the game can
+    // leave the other players' PlayerInfo without a name (it copies ClientInfo.Name once, when the match loads): their rows stayed 0 / 0 / 0.00. A row holds the client it was made for (PlayerLine.Init(ClientInfo));
+    // the game itself finds the player of a client with GetPlayerByNetID(ClientInfo.Id) (SpectatorPlayerInfo), and a client id belongs to one player, whatever the names are.
+    static readonly HashSet<(string, long, int)> rowsSaid = new(); static int rowLogs, rowWarnings, noClient;
+    static void HumanRow(PlayerLine line, string where)
+    {
+        var c = line._clientInfo; string by = "client id of the row"; if (c == null) { c = line._playerCard?._clientInfo; by = "client id of its player card"; }
+        if (c == null) { if (++noClient == 40) MelonLogger.Warning($"FREEDOM_ARROW_BOT_ROWS {where}: a row still has no client: it keeps the game's numbers"); return; }   // a new row gets its client a moment later (Init is async)
+        if (c.TeamSide is not (Il2CppNetworkCommon.Enums.TeamSide.Alpha or Il2CppNetworkCommon.Enums.TeamSide.Bravo)) return;   // an observer has no numbers
+        var p = FaTally.ByClient(c.Id); if (p != null) Numbers(line, p.Uid);
+        if (!rowsSaid.Add((where, MatchLog.FightId, c.Id))) return; string shown = line._playerCard?._playerName?.text ?? "";
+        if (p != null) { if (rowLogs++ < 8) MelonLogger.Msg($"FREEDOM_ARROW_BOT_ROWS {where}: row '{shown}' = uid {p.Uid} (matched by {by}, {c.Id})"); }
+        else if (rowWarnings++ < 8) MelonLogger.Warning($"FREEDOM_ARROW_BOT_ROWS {where}: row '{shown}' (client {c.Id}) has no player in the tally: its numbers stay the game's");
+    }
+    static void PlayerRows()
     {
         if (!FaTally.Active) return;
         foreach (var box in new[] { panel._friendlyPlayersContainer, panel._enemyPlayersContainer })
@@ -120,8 +133,7 @@ internal static class BotRows
             foreach (var line in box.GetComponentsInChildren<PlayerLine>(true))
             {
                 if (line == null || line.gameObject.name.StartsWith(CloneName)) continue;
-                string n = line._playerCard?._playerName?.text; if (string.IsNullOrEmpty(n)) continue;
-                foreach (var kv in session._players) if (kv.Value != null && !kv.Value.IsBot && kv.Value.PlayerName == n) { Numbers(line, kv.Value.UID); break; }
+                HumanRow(line, "Tab list");
             }
         }
     }
