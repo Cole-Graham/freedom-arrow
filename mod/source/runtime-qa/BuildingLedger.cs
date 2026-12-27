@@ -61,9 +61,24 @@ internal static unsafe class BuildingLedger
         // Attach first, then the postfix (19 Dec 2026): a failed attach then leaves nothing patched, so AttachRetry can run Install again.
         hook=new DirectHook<DamageBuildingNative>(Marshal.ReadIntPtr(info),Marshal.GetFunctionPointerForDelegate(Callback));
         hook.Attach();
+        tally=TallyOffsets();
         h.Patch(calc,postfix:new HarmonyMethod(typeof(BuildingLedger),nameof(AfterDamage)){priority=Priority.Last});
         MelonLogger.Msg($"FREEDOM_ARROW_BUILDING_LEDGER installed ({hook.How}): ShellHitSystem.DamageBuilding (native detour, every shell hitting a building, all units) + "
             +"BattleSystemHelpers.CalculateHitDamage (postfix, last; acts only inside the building loop); squads this PC already damaged count at the health it sent");
+    }
+    // vs AI tally (27 Dec 2026): FaTally.BuildingHit is told who hit which building, first thing in the same detour; it only reads. A moved field turns off this part alone.
+    static bool tally;
+    static bool TallyOffsets()
+    {
+        RuntimeHelpers.RunClassConstructor(typeof(HitDamageInfo).TypeHandle);
+        var c=Il2CppClassPointerStore<HitDamageInfo>.NativeClassPtr;
+        foreach(var (name,at) in new[]{("TargetBuildingSegment",0x10),("ShellOwner",0x30)})
+        {
+            var f=c==IntPtr.Zero?IntPtr.Zero:IL2CPP.il2cpp_class_get_field_from_name(c,name);
+            if(f!=IntPtr.Zero&&IL2CPP.il2cpp_field_get_offset(f)==at+2*IntPtr.Size)continue;
+            MelonLogger.Warning("FREEDOM_ARROW_BUILDING_LEDGER HitDamageInfo."+name+" moved: offline a squad in a destroyed building has no killer in the vs AI tally");return false;
+        }
+        return true;
     }
     internal static void Undo(){try{if(hook?.IsHooked==true)hook.Detach();}catch{}hook=null;}
     public static void SceneChanged(){lock(gate)ledger.Clear();}
@@ -88,6 +103,7 @@ internal static unsafe class BuildingLedger
 
     static void Thunk(IntPtr damageInfo,IntPtr buffer,IntPtr method)
     {
+        if(tally&&FaTally.Active&&Runtime.IsApplied&&damageInfo!=IntPtr.Zero)FaTally.BuildingHit(*(Entity*)(damageInfo+0x10),*(IntPtr*)(damageInfo+0x30));   // HitDamageInfo.TargetBuildingSegment, ShellOwner (TallyOffsets)
         if(off||!Runtime.IsApplied||inLoop){hook.Trampoline(damageInfo,buffer,method);return;}
         List<(Entity unit,float real,float set)> changed=null;
         try

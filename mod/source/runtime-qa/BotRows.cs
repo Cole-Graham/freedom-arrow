@@ -65,6 +65,7 @@ internal static class BotRows
     {
         if (!FaTally.Active) return;
         bool up = false; try { up = Il2CppBrokenArrow.Client.Ecs.UI.Menu.BattleEnd.BattleEndScreen.Active; } catch { }
+        FaTally.EndCheck(up);
         if (!up) { endTab = null; return; }   // only while the game's end screen is up: no scene search during the battle
         float now = Time.unscaledTime; if (now < nextEnd) return; nextEnd = now + 0.5f;
         try
