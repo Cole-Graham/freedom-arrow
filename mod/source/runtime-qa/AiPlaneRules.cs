@@ -27,4 +27,17 @@ internal static class PlaneRules
     // 10 s, 23 after 12, and nearly all of these 23 never went home. Not within AtHome: there the game takes it off the map, and a new order starts that again
     internal const float LookAgain = 12f, Closes = 300f, AtHome = 1500f;
     internal static bool Again(float then, float now) => now > AtHome && then - now < Closes;
+    // Guided bombs, one for each target ("THE AI SHOULD BE SPLITTING JDAMS NOT STACKING IT ALL ONTO 1 TARGET", Osama 26 Dec 2026). Until then a plane with more bombs than targets gave the best ones a second, third and fourth: in the test
+    // matches up to g123 108 of 259 strikes had all their bombs on one target. split: a bomb without a target of its own stays on the plane (the game ends a precision strike when its last point is used)
+    internal static int[] Shares(int targets, int bombs, bool split) { if (targets <= 0) return new int[0]; var l = new int[split ? System.Math.Min(targets, bombs) : bombs]; for (int k = 0; k < l.Length; k++) l[k] = k % targets; return l; }
+    // The correction on the way in: every target keeps its bomb, at its new place, or at its last one while it is only out of sight (stays); a free bomb goes to a new target apart from the others. Osama's match of 26 Dec: two bombs for two
+    // targets, 12 s later both on one tank, 0.8 s apart, because the other one was out of sight
+    internal static System.Collections.Generic.List<(int uid, T at)> Corrected<T>(System.Collections.Generic.List<(int uid, T at)> old, System.Collections.Generic.List<(int uid, T at)> now, int bombs, System.Func<(int uid, T at), bool> stays, System.Func<T, T, float> apart)
+    {
+        var l = new System.Collections.Generic.List<(int uid, T at)>();
+        foreach (var o in old) { if (l.Exists(x => x.uid == o.uid)) continue; int i = now.FindIndex(x => x.uid == o.uid); if (i >= 0) l.Add(now[i]); else if (stays(o)) l.Add(o); }
+        foreach (var n in now) if (l.Count < bombs && !l.Exists(x => x.uid == n.uid || apart(x.at, n.at) < Blast)) l.Add(n);
+        return l;
+    }
+    internal const float Blast = 75f;
 }

@@ -41,8 +41,7 @@ internal static partial class Commander
     static List<(Seen e, Vector3 at, int worth)> DropTargets(Bot b, Vector3 from, float speed, float now, bool missile = false, bool fresh = false)
     {
         float aaFar = missile ? 350f : 800f, oursFar = missile ? 90f : 230f; float Memory(Seen e) => missile ? 25f : fresh ? 12f : e.Vel.magnitude < 3f ? 45f : 20f;
-        var all = Known2(b).Where(e => e.Type is 2 or 4 && e.Uid > 0).ToList(); var aa = all.Where(e => e.Role is AiUnit.SRSAM or AiUnit.AAInf).Select(e => e.At).ToList(); var ours = new List<Vector3>();
-        foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (u, r) in o.Units) if (r != Role.Air && !Aboard(u)) { var v = PosOf(u); if (v != Vector3.zero) ours.Add(v); }
+        var all = Known2(b).Where(e => e.Type is 2 or 4 && e.Uid > 0).ToList(); var aa = all.Where(e => e.Role is AiUnit.SRSAM or AiUnit.AAInf).Select(e => e.At).ToList(); var ours = Ours(b);
         var there = all.Where(e => now - e.T < Memory(e)).Select(e => (e, at: Ahead(e, from, speed, now))).ToList();
         if (missile) there = there.Where(x => x.e.Type == 4).ToList();   // a missile hits one vehicle, squads do not count
         return there.Where(x => !aa.Any(p => Flat(p, x.at) < aaFar) && !ours.Any(p => Flat(p, x.at) < oursFar)).Select(x => (x.e, x.at, there.Where(y => Flat(y.at, x.at) < 130f).Sum(y => y.e.Cost))).ToList();

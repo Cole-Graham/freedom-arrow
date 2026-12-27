@@ -1,6 +1,6 @@
 // FA Commander, the LLM's team only: laser-guided bombs are dropped with the game's precision strike, one bomb for each target (Osama 24 Dec 2026, 03:40: "the AI needs to use precision strike for the lgb's",
 // "right now its just bombing run with the LGB's, LGB's should be split so 1 is fired at each target, for example 4 lgb's are split among 4 targets"). Until then AirstrikeCommand dropped all of them on one point.
-//  - Targets: as many as the plane has guided bombs, the most value within 700 of one another, under the rules of DropTargets (no short-range AA within 800, none of ours within 230) and Aims. Fewer targets than bombs: the best get a second one.
+//  - Targets: as many as the plane has guided bombs, the most value within 700 of one another, under the rules of DropTargets (no short-range AA within 800, none of ours within 230) and Aims. Fewer targets than bombs: the best get a second one, or with SplitBombs the bombs left over stay on the plane.
 //  - The order holds a list of points (NodePrecisionStrikeData). Whether the game took it is read from the plane's current command one second later: first the places, then the units themselves, then the old bombing run.
 //  - While the plane is more than 2,600 away the places are corrected every 6 s for targets that drive; a target out of sight keeps its last place.
 using System;
@@ -16,6 +16,8 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     static readonly HashSet<int> noPrecision = new(); static int preciseLogs;
+    // one guided bomb for each target and never two on one (PlaneRules.Shares, Corrected). Off until it has had its set of matches: "split_bombs": true in the autorun.json of a test match (flag ", split bombs"). Off plays as before
+    static bool SplitBombs => testFlag.Contains(", split bombs");
     // true: this plane drops by precision strike, nothing else to order
     static bool Precise(EcsEventBus bus, Bot b, TaskForce tf, int u, Vector3 p, float speed, int bombs, float now)
     {
@@ -30,8 +32,9 @@ internal static partial class Commander
                 noPrecision.Add(u); bombRuns.Remove(u); S(b, "precision_not_taken"); if (Few(preciseLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} not taken by the game, a bombing run instead"); return false;
             }
             if (Flat(p, run.Aim) < 2600f || now - run.At < 6f) return true;
-            var next = Spread(b, p, speed, n, now, run.Aim); if (next.Count == 0 || next.Count == run.Points.Count && next.All(x => run.Points.Any(y => y.uid == x.uid && Flat(x.at, y.at) < 60f))) return true;
-            run.Points = next; run.Aim = Middle(next); run.At = now; run.Taken = false; Strike(bus, b, tf, u, run); S(b, "precision_corrected"); return true;
+            var next = Spread(b, p, speed, n, now, run.Aim); if (SplitBombs && next.Count > 0) { var ours = Ours(b); var known = Known2(b).Select(e => e.Uid).ToHashSet(); next = PlaneRules.Corrected(run.Points, next, n, x => known.Contains(x.uid) && !ours.Any(o => Flat(o, x.at) < 230f), Flat); }
+            if (next.Count == 0 || next.Count == run.Points.Count && next.All(x => run.Points.Any(y => y.uid == x.uid && Flat(x.at, y.at) < 60f))) return true;
+            run.Points = next; run.Aim = Middle(next); run.At = now; run.Taken = false; Strike(bus, b, tf, u, run); S(b, "precision_corrected"); if (Few(preciseLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} corrected, {n} guided bomb(s) on {next.Select(x => x.uid).Distinct().Count()} target(s)"); return true;
         }
         var points = Spread(b, p, speed, n, now, null); if (points.Count == 0) return true;   // nothing worth it: Planes() sends it home after a while, as with a bombing run
         run = new BombRun { Points = points, Aim = Middle(points), At = now, Guided = true }; if (!Strike(bus, b, tf, u, run)) { run.Form = 1; if (!Strike(bus, b, tf, u, run)) { noPrecision.Add(u); S(b, "precision_not_taken"); return false; } }
@@ -46,7 +49,7 @@ internal static partial class Commander
         var best = none; foreach (var x in spots)
         {
             var set = new List<(Seen e, Vector3 at, float v)>(); foreach (var y in spots) if (set.Count < n && Flat(y.at, x.at) < 700f && !set.Any(z => Flat(z.at, y.at) < 75f)) set.Add(y);
-            float worth = set.Sum(y => y.v); if (worth > best.Item2 && (under || worth >= RunWorth || set.Any(y => y.e.Cost >= HighValue))) best = (Enumerable.Range(0, n).Select(k => set[k % set.Count]).Select(y => (y.e.Uid, y.at)).ToList(), worth);
+            float worth = set.Sum(y => y.v); if (worth > best.Item2 && (under || worth >= RunWorth || set.Any(y => y.e.Cost >= HighValue))) best = (PlaneRules.Shares(set.Count, n, SplitBombs).Select(k => set[k]).Select(y => (y.e.Uid, y.at)).ToList(), worth);
         }
         return best;
     }
@@ -68,6 +71,12 @@ internal static partial class Commander
             Il2CppBrokenArrow.Client.Ecs.BattleSystem.Guidance.Systems.LaserDesignatorSystem.StartDesignating(ref e, ref target, false); run.Lit = uid; S(b, "bomb_lased"); if (Few(preciseLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} lases unit {uid} for bomb {k + 1}, {Flat(p, run.Points[k].at):0} away");
         }
         catch (Exception x) { laserOff = true; Log("laser for guided bombs off: " + (x.InnerException ?? x).Message); }
+    }
+    // where our own ground units stand, the whole team
+    static List<Vector3> Ours(Bot b)
+    {
+        var l = new List<Vector3>(); foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var (u, r) in o.Units) if (r != AiRole.Air && !Aboard(u)) { var v = PosOf(u); if (v != Vector3.zero) l.Add(v); }
+        return l;
     }
     static Vector3 Middle(List<(int uid, Vector3 at)> l) { var m = Vector3.zero; foreach (var x in l) m += x.at; return m / l.Count; }
     // one target for each bomb; near: only round the place the plane already flies to (when nothing there is worth 150 any more it keeps its last places)
