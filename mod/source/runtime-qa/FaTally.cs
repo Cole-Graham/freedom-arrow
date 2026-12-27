@@ -10,6 +10,8 @@
 // unit on this PC, every frame until the death finishes; each unit is counted once. Acts only on vs AI maps (twins); returns at once otherwise.
 // Osama 27 Dec 2026 (after fight 10326369): "it doesn't count planes that are killed or die so basically any of the planes that belong to the llm we don't count it we don't count it in player kills we don't
 // count it in llm deaths". On a "vs AI ChatGPT" map a bot's plane (type 16, drones too; helicopters still count) is no loss of its owner and no kill. Its number and value stay in Planes / PlaneValue: the general is told them.
+// A missile shot down in flight dies as a unit of its own (id 9999, type 256, 100 points): no loss and no kill on any vs AI map, for players and bots (Osama 27 Dec 2026: "of course we don't want it because if players
+// shooting on other player harms don't get credit then why why would that happen with the AI"). In fight 10326369 they were 3,600 of his 8,060 points lost, in test match g111 8,600 of 21,915.
 // Logging: install line, first 8 deaths, a summary each minute, first error once and then off.
 using HarmonyLib;
 using Il2CppBrokenArrow.Client.Ecs.Controllers;
@@ -23,13 +25,13 @@ namespace FreedomArrow;
 
 internal static class FaTally
 {
-    internal sealed class P { public float Kills, Losses, Shells; public int UnitsKilled, UnitsLost; public TeamSide Side; public string Name = ""; public bool Bot, Played; public int Uid;
-        public int Net, Planes; public float PlaneValue; }   // Net: the client id of a human (PlayerInfo.NetID = ClientInfo.Id), 0 for a bot. Planes: left out of UnitsLost and Losses
+    internal sealed class P { public float Kills, Losses; public int UnitsKilled, UnitsLost; public TeamSide Side; public string Name = ""; public bool Bot, Played; public int Uid;
+        public int Net, Planes, Missiles; public float PlaneValue; }   // Net: the client id of a human (PlayerInfo.NetID = ClientInfo.Id), 0 for a bot. Planes, Missiles: left out of UnitsLost and Losses
     static readonly Dictionary<int, P> players = new();
     static readonly HashSet<long> seen = new();
     static IntPtr session; static bool on, failed; static float nextReport; static int deathLogs;
 
-    static bool gpt; static int planeLogs; const int Plane = 16;
+    static bool gpt; static int planeLogs, missileLogs; const int Plane = 16, Missile = 256;
     static void Log(string s) => MelonLogger.Msg("FA_TALLY " + s);
 
     internal static void Install(HarmonyLib.Harmony h)
@@ -78,7 +80,7 @@ internal static class FaTally
             if (on && Time.unscaledTime >= nextReport)
             {
                 nextReport = Time.unscaledTime + 60f;
-                Log("minute: " + string.Join("; ", players.Select(x => $"{x.Value.Name} (uid {x.Key}) {x.Value.Side} kills {x.Value.Kills:0} ({x.Value.UnitsKilled}) / losses {x.Value.Losses:0} ({x.Value.UnitsLost}){(x.Value.Planes > 0 ? $" + planes not counted {x.Value.PlaneValue:0} ({x.Value.Planes})" : "")}")));
+                Log("minute: " + string.Join("; ", players.Select(x => $"{x.Value.Name} (uid {x.Key}) {x.Value.Side} kills {x.Value.Kills:0} ({x.Value.UnitsKilled}) / losses {x.Value.Losses:0} ({x.Value.UnitsLost}){(x.Value.Planes > 0 ? $" + planes not counted {x.Value.PlaneValue:0} ({x.Value.Planes})" : "")}{(x.Value.Missiles > 0 ? $" + missiles not counted {x.Value.Missiles}" : "")}")));
             }
         }
         catch (Exception e) { Fail(e); }
@@ -97,20 +99,18 @@ internal static class FaTally
             var d = NativeEcs.Read<DeathComponent>(e);
             var owner = u?.Owner?.TryCast<PlayerInfo>(); var killer = d?.KillerData?.PlayerInfo?.TryCast<PlayerInfo>();
             float cost = u?.UnitData?.Cost ?? 0;
+            if ((int)(u?.UnitData?.Type ?? 0) == Missile) { if (owner != null) Get(owner).Missiles++; if (missileLogs++ < 3) Log($"missile shot down ({cost:0}): not counted"); return; }
             bool leftOut = gpt && owner != null && (int)(u?.UnitData?.Type ?? 0) == Plane && Get(owner).Bot;
             if (leftOut) { var o = Get(owner); o.Planes++; o.PlaneValue += cost; o.Played = true; if (planeLogs++ < 3) Log($"plane of the general not counted: {u.UnitData.Name} ({cost:0})"); }
-            else if (owner != null) { var o = Get(owner); o.Losses += cost; o.UnitsLost++; o.Played = true; if ((int)(u?.UnitData?.Type ?? 0) == 256) o.Shells += cost; }
+            else if (owner != null) { var o = Get(owner); o.Losses += cost; o.UnitsLost++; o.Played = true; }
             if (!leftOut && killer != null && (owner == null || killer.TeamSide != owner.TeamSide)) { var k = Get(killer); k.Kills += cost; k.UnitsKilled++; }
-            if (owner != null && (int)(u?.UnitData?.Type ?? 0) != 256) { var by = d?.KillerData; Commander.UnitDied(e, owner.TeamSide.ToString(), killer?.TeamSide.ToString() ?? "", by?.UnitData?.Id ?? 0, by == null ? 0L : KeyOf(by.Entity)); }
+            if (owner != null) { var by = d?.KillerData; Commander.UnitDied(e, owner.TeamSide.ToString(), killer?.TeamSide.ToString() ?? "", by?.UnitData?.Id ?? 0, by == null ? 0L : KeyOf(by.Entity)); }
             if ((int)(u?.UnitData?.Type ?? 0) == 16) Commander.PlaneDied(e, u.UnitData.Name, owner?.TeamSide.ToString() ?? "?", d?.LastDamage ?? -1f, d != null && d.FuelRunOut, d?.KillerData?.UnitData?.Name ?? "nothing", killer?.PlayerName ?? "no player");
             if (deathLogs++ < 8) Log($"death: {u?.UnitData?.Name} ({cost:0}) of {owner?.PlayerName ?? "?"} killed by {killer?.PlayerName ?? "no player"}{(d != null && d.FuelRunOut ? " (fuel ran out)" : "")}");
         }
         catch (Exception ex) { Fail(ex); }
     }
     static long KeyOf(Entity e) => System.Runtime.CompilerServices.Unsafe.As<Entity, long>(ref e);
-    // Of a side's losses, the missiles that were shot down in flight: the game makes a unit of each (type 256, 100 points), and Losses counts them (found 25 Dec 2026, match g111: 8,600 of 21,915 points). Only the LLM general's numbers
-    // leave them out so far; the scoreboard and the K/D income still have them
-    internal static float Shells(bool ofSide, string side) => players.Values.Where(p => p.Side.ToString() == side == ofSide).Sum(p => p.Shells);
     static P Get(PlayerInfo pi)
     {
         if (!players.TryGetValue(pi.UID, out var p)) players[pi.UID] = p = new P();
