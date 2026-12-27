@@ -65,12 +65,12 @@ The replay mod was renamed from Aurka's ArrowReplay to our fork `FreedomArrowRep
 
 Osama: "so it's Multiplayer PVP, then ranked, then Deepseek (new button), then PVE, then Skirmish"; "Maybe instead of Player vs AI we call it PVE"; "Player vs Deepseek should open to a lobby except there's only 3 people ... the matchmaker puts you into a queue to find another player to fill the party to 3 ... If players want to queue as 1 or 2, they need to lock the slots".
 
-**Short answer:** the row is Multiplayer PvP, Ranked, DeepSeek, PvE, Skirmish. The DeepSeek card opens a private game lobby with three slots, on a random 3v3 map with an LLM general. FIND MATCH fills the open slots; locked slots stay out.
+**Short answer:** the row is Multiplayer PvP, Ranked, DeepSeek, PvE, Skirmish. The DeepSeek card opens a private game lobby with three slots, on a random 3v3 map with an LLM general. FIND MATCH fills the open slots. It is always three players against three bots: no slot can be locked and nothing else starts (Osama, 26 December 2026: "I should never be able to play anything other than a 3v3").
 
 - **The row:** one list in that order (`RankedMenu.row`, `RankedPlayTab.cs`). The DeepSeek card and its maps are in every build since 0.9.16-rc.2 (before: dev builds only). "Player vs. AI" is "PvE" on the screen; the code keeps the old names.
-- **The lobby:** `DeepSeekLobby.cs`. It is not in the Mod Lobbies list, has no map choice and no settings, and the enemy team has one bot for each slot of the players' team that is not locked. Its name is "<host>'s Deepseek Lobby".
+- **The lobby:** `DeepSeekLobby.cs`. It is not in the Mod Lobbies list, has no map choice and no settings, and the enemy team has three bots. The PvE map list does not have the maps with the general, so this lobby is the only way to them. Its name is "<host>'s Deepseek Lobby".
 - **The matchmaker:** each PC in the lobby calls the hub's `DeepSeekSync` once a second (`mod/matchmaking-server/hub/DeepSeek.cs`). Two searching lobbies of the same build and the same team size are put together when the players of the one fit in the open slots of the other. The smaller party gets the invite of the other lobby, leaves its own and joins; its guests go before its host.
-- **The start:** a full team that the matchmaker made starts after 45 s, a team that came complete after 5 s. A player alone needs no hub.
+- **The start:** a full team that the matchmaker made starts after 45 s, a team that came complete after 5 s. Two players or fewer never start.
 - **Test of the hub:** `mod/matchmaking-server/ranked-test/ds1.py`, 18 checks.
 
 ## Play tab: four cards (20 Dec 2026)
@@ -111,3 +111,4 @@ Lateralus: "Yes if its an easy fix".
 - 2026-12-20 18:21 PST (America/Los_Angeles) — Added the hover reset for a clicked Play tab card.
 - 2026-12-24 00:35 PST (America/Los_Angeles) — Added the five-card Play tab, the DeepSeek lobby and its matchmaker.
 - 2026-12-26 22:3x PST (America/Los_Angeles) — The DeepSeek card, lobby and maps are in every build, release and rc included (Osama: "That's the main point of the patch").
+- 2026-12-26 23:0x PST (America/Los_Angeles) — DeepSeek lobby: always 3v3, no slot locks, no "vs ChatGPT" maps in the PvE list; SEARCHING and the timer in the panel, only CANCEL on the button (Osama).

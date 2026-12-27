@@ -24,8 +24,8 @@ namespace FreedomArrow;
 static class VsAiLobby
 {
     public static bool IsTwin(string name)=>!string.IsNullOrEmpty(name)&&name.Contains(" vs AI ",StringComparison.Ordinal);
-    // "vs AI ChatGPT" maps (Osama 23 Dec 2026: "make a new dev version that has some ... vs Chatgpt", "lets make them 3v3"): their own twins, picked by name in a Player vs. AI
-    // lobby only. ChatGPT is the general of the side without players and that side has 1.5 x income (FlatEconomy.cs; Osama 23 Dec 04:24: "we should give it 1.5x income not 2x"). In every build since 0.9.16-rc.2.
+    // "vs AI ChatGPT" maps (Osama 23 Dec 2026: "make a new dev version that has some ... vs Chatgpt", "lets make them 3v3"): their own twins, opened
+    // by the DeepSeek card only (DeepSeekLobby.cs; until 26 Dec also a section of the PvE map list). ChatGPT is the general of the side without players and that side has 1.5 x income (FlatEconomy.cs; Osama 23 Dec 04:24: "we should give it 1.5x income not 2x"). In every build since 0.9.16-rc.2.
     // GptStart: 1.5 x starting points as well ("1.5x starting points for llm in the dev and later live builds", Osama 23 Dec 18:39; UnevenStart.cs)
     public const float GptIncome=1.5f,GptStart=1.5f;
     public static bool IsGpt(string name)=>!string.IsNullOrEmpty(name)&&name.Contains(" vs AI ChatGPT ",StringComparison.Ordinal);

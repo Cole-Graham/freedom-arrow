@@ -18,11 +18,12 @@ namespace FreedomArrow;
 // party of 1 or 2 or 3. If you queue with anything smaller than 3, the matchmaker puts you into a queue to find another player to fill the party to 3 ... If players want to queue as
 // 1 or 2, they need to lock the slots before queueing up just like in vanilla, but obviuosly we're using our new lobby. We don't need to have a scenario selector, name should be
 // #PLAYERNAME's Deepseek Lobby".
+// Osama 26 Dec 2026: "you shouldn't be able to launch it by locking the slots, we want to HARD lock it to 3v3", "I should never be able to play anything other than a 3v3": three players
+// against three bots or no start. No slot can be locked, and the PvE map list has no maps with the general.
 // - The Play tab's DeepSeek card makes a normal private game lobby (ArrowQueue Flow.CreateOwn) on a random 3v3 map with an LLM general (VsAiLobby.IsGpt). It is never in the Mod
-//   Lobbies list. Friends come in with the game's own invites. The players' team has three slots, the host locks the ones he does not want filled; the other team has as many bots.
+//   Lobbies list. Friends come in with the game's own invites. The players' team has three slots, always open or taken; the other team has three bots.
 // - Every PC in it calls the hub's DeepSeekSync once a second (hub/DeepSeek.cs). FIND MATCH: the hub looks for another searching party that fits; the smaller one gets the invite of the
 //   other lobby, leaves its own and joins. No open slot left: the hub gives a start time (45 s to pick decks with strangers, 5 s without), everyone gets ready and the host launches.
-//   A player alone with both other slots locked needs no hub.
 // - Our panel stands where the game's READY UP panel is in our lobbies: the left column under the flag rows (LobbyFrame.cs). Map button and settings do nothing.
 // No Harmony patch of its own. Logs: FREEDOM_ARROW_DEEPSEEK, state changes and the first errors.
 static class DeepSeekLobby
@@ -115,7 +116,6 @@ static class DeepSeekLobby
         int I(string k)=>r.GetProperty(k).GetInt32();
         var was=hub;hub=new Hub{Known=true,Host=host.GetString()??"",Searching=r.GetProperty("searching").GetBoolean(),Matched=r.GetProperty("matched").GetBoolean(),Players=I("players"),Coming=I("coming"),Open=I("open"),Wait=I("waitSec"),Others=I("others")};
         if(was.Players!=hub.Players||was.Searching!=hub.Searching||was.Coming!=hub.Coming)Say($"hub: {hub.Players} players, {hub.Coming} on the way, {hub.Open} open, searching {hub.Searching}");
-        if(alone)return;
         int ms=I("startMs");
         if(ms<0){if(startAt>0f&&!launched)Say("start cancelled");startAt=-1f;}
         else{float at=now+ms/1000f;if(startAt<0f)Say($"team complete: start in {ms/1000f:0} s");startAt=startAt<0f?at:Mathf.Min(startAt,at);}
@@ -149,21 +149,19 @@ static class DeepSeekLobby
     static TeamSide side=TeamSide.Alpha;   // the players' team
     static TeamSide Other(TeamSide s)=>s==TeamSide.Alpha?TeamSide.Bravo:TeamSide.Alpha;
     static LobbySlot[] SlotsOf(NetworkLobbyService l,TeamSide s)=>l.State?.Teams!=null&&l.State.Teams.TryGetValue(s,out var t)&&t?.Slots!=null?t.Slots.ToArray():Array.Empty<LobbySlot>();
-    static bool Closed(LobbySlot s)=>s==null||s.Status is LobbySlotStatus.Locked or LobbySlotStatus.Inaccessible or LobbySlotStatus.None;
-    // the players' team, the Steam ids of the players in it and its free slots
+    // the players' team, the Steam ids of the players in it and how many are missing for three
     static (TeamSide side,List<string> seated,int free) Team(NetworkLobbyService l)
     {
         int Humans(TeamSide s)=>SlotsOf(l,s).Count(x=>x!=null&&x.Status==LobbySlotStatus.Occupied&&!x.IsBot);
         if(l.State.TryGetClientById(l.State.HostId,out var h)&&h!=null&&h.TeamSide is TeamSide.Alpha or TeamSide.Bravo)side=h.TeamSide;
         else if(Humans(side)==0&&Humans(Other(side))>0)side=Other(side);
-        var seated=new List<string>();int free=0;var slots=SlotsOf(l,side);
+        var seated=new List<string>();var slots=SlotsOf(l,side);
         for(int i=0;i<Math.Min(Slots3,slots.Length);i++)
         {
             var s=slots[i];if(s==null)continue;
-            if(s.Status==LobbySlotStatus.Free)free++;
-            else if(s.Status==LobbySlotStatus.Occupied&&!s.IsBot){string id="";if(l.State.TryGetClientById(s.ClientId,out var c)&&c!=null)id=RankedMenu.SteamOf(c);seated.Add(id.Length>0?id:"client"+s.ClientId);}
+            if(s.Status==LobbySlotStatus.Occupied&&!s.IsBot){string id="";if(l.State.TryGetClientById(s.ClientId,out var c)&&c!=null)id=RankedMenu.SteamOf(c);seated.Add(id.Length>0?id:"client"+s.ClientId);}
         }
-        return (side,seated,free);
+        return (side,seated,Math.Max(0,Slots3-seated.Count));   // every slot without a player is open, whatever the lobby has in it right now
     }
     static readonly Dictionary<string,int> tries=new();static float nextSeats;
     static void Seats(NetworkLobbyService l,float now)
@@ -179,18 +177,16 @@ static class DeepSeekLobby
         }
         bool Try(string what,int most){tries.TryGetValue(what,out int n);if(n>=most)return false;tries[what]=n+1;if(n==most-1)Say($"{what}: gave up after {most} tries");return true;}
         void Set(TeamSide s,int i,LobbySlotStatus to){if(!Try($"{s} {i} -> {to}",40))return;if(tries[$"{s} {i} -> {to}"]<=3)Say($"slot {s} {i} -> {to}");l.ChangeSlotStatus(s,(byte)i,to,0,0);}
-        int size=0;
         for(int i=0;i<ours.Length;i++)
         {
             var s=ours[i];if(s==null)continue;
             if(i>=Slots3){if(s.Status==LobbySlotStatus.Free||s.Status==LobbySlotStatus.OccupiedByBot)Set(mine,i,LobbySlotStatus.Locked);continue;}
-            if(s.Status==LobbySlotStatus.OccupiedByBot)Set(mine,i,LobbySlotStatus.Free);   // the lobby fills the bot slots of the map by itself
-            if(!Closed(s))size++;
+            if(s.Status is LobbySlotStatus.OccupiedByBot or LobbySlotStatus.Locked)Set(mine,i,LobbySlotStatus.Free);   // the lobby fills the bot slots of the map by itself; no slot stays locked
         }
         for(int i=0;i<theirs.Length;i++)
         {
             var s=theirs[i];if(s==null||s.Status==LobbySlotStatus.Inaccessible)continue;
-            if(i<size){if(s.Status is LobbySlotStatus.Free or LobbySlotStatus.Locked&&Try($"bot {i}",40))VsAiLobby.AddBot(Other(mine),(byte)i);}
+            if(i<Slots3){if(s.Status is LobbySlotStatus.Free or LobbySlotStatus.Locked&&Try($"bot {i}",40))VsAiLobby.AddBot(Other(mine),(byte)i);}
             else if(s.Status==LobbySlotStatus.Free)Set(Other(mine),i,LobbySlotStatus.Locked);
             else if(s.Status==LobbySlotStatus.OccupiedByBot)Set(Other(mine),i,tries.TryGetValue($"{Other(mine)} {i} -> Locked",out int n)&&n%4>=2?LobbySlotStatus.Free:LobbySlotStatus.Locked);   // a slot that keeps its bot is freed first
         }
@@ -218,20 +214,18 @@ static class DeepSeekLobby
         foreach(var v in UnityEngine.Object.FindObjectsOfType<LobbySlotView>()){
             if(v==null)continue;if(v.Index>=Slots3){Hide(v.gameObject);continue;}   // three a side
             if(v.EmptySlot is not {} es)continue;
-            foreach(var b in v.TeamSide==side?new[]{es._botButton}:new[]{es._botButton,es._lockButton,es._unlockButton})if(b!=null&&b.gameObject.activeSelf)b.gameObject.SetActive(false);   // no bots in the players' team, no locks on the other side
+            foreach(var b in new[]{es._botButton,es._lockButton,es._unlockButton})if(b!=null&&b.gameObject.activeSelf)b.gameObject.SetActive(false);   // no bots in the players' team, no locks: always 3v3
         }
     }
-    // the lobby's settings do nothing here (RankedLobby.SettingsLocked, LobbyMapChange); locking a slot stays
-    public static bool Refuses(string what){if(!Here||what.EndsWith("OnLockSlotButtonClick"))return false;Say(what+" refused: a DeepSeek lobby has no settings");return true;}
+    // the lobby's settings and the slot locks do nothing here (RankedLobby.SettingsLocked, LobbyMapChange)
+    public static bool Refuses(string what){if(!Here)return false;Say(what+" refused: a DeepSeek lobby has no settings");return true;}
 
     // ---------- start ----------
-    static bool launched,alone;static float readyTry,launchTry;
+    static bool launched;static float readyTry,launchTry,nextBots;
     static void Start(NetworkLobbyService l,float now)
     {
         var (_,seated,free)=Team(l);
-        alone=l.IsHost&&play&&free==0&&seated.Count==1;   // nobody else to wait for: no hub needed
-        if(alone&&startAt<0f)startAt=now+3f;
-        if(play&&free>0){play=false;if(startAt>0f)startAt=-1f;}   // a player left or a slot was opened: FIND MATCH again
+        if(l.IsHost&&free>0){play=false;if(!launched)startAt=-1f;}   // a player left: FIND MATCH again
         if(startAt<0f||launched)return;
         if(!l.IsHost)
         {
@@ -240,7 +234,8 @@ static class DeepSeekLobby
         }
         else if(now>=startAt&&now>=launchTry)
         {
-            launchTry=now+1f;
+            launchTry=now+1f;int bots=SlotsOf(l,Other(side)).Take(Slots3).Count(x=>x!=null&&(x.Status==LobbySlotStatus.OccupiedByBot||x.Status==LobbySlotStatus.Occupied&&x.IsBot));
+            if(seated.Count!=Slots3||bots!=Slots3){if(now>=nextBots){nextBots=now+10f;Say($"no launch: {seated.Count} players against {bots} bots, a DeepSeek match is 3v3");}return;}
             if(l.AllClientsReady()){launched=true;l.ChangeLobbyStatus(LobbyStatus.Launching);Say($"host launched the match: {seated.Count} players on {MapLabel(l.State?.ScenarioMeta?.Name)}");}
         }
     }
@@ -279,12 +274,15 @@ static class DeepSeekLobby
             string title=state=="move"?FaUi.T($"JOINING {moveHost.ToUpperInvariant()}'S TEAM",$"正在加入 {moveHost} 的队伍"):l==null?"DEEPSEEK":Title(l);
             var head=FaUi.Txt(L,8,w,26,title,19,FaUi.Main,true);head.fontSizeMax=19;head.fontSizeMin=10;head.enableAutoSizing=true;
             if(inLobby)FaUi.Txt(L,34,w,22,FaUi.T($"{players} of {players+free} players",$"{players} / {players+free} 名玩家"),15,FaUi.Green,true);
+            // Osama 26 Dec 2026: "Searching and the timer should be in that lobby box but not in the button": they stand right of the player count, the button only cancels
+            string wait=state switch{"search"=>FaUi.T("SEARCHING","匹配中"),"start"=>FaUi.T("STARTING","即将开始"),_=>null};
+            if(wait!=null){FaUi.Txt(L+w-196,34,136,22,wait,15,new Color(0.58f,0.68f,1f),true,TextAlignmentOptions.MidlineRight);clock=FaUi.Txt(L+w-56,34,56,22,"",17,Color.white,true,TextAlignmentOptions.MidlineRight);}
             string tip=state switch
             {
                 "move"=>FaUi.T("A team was found. You leave this lobby and join theirs.","已找到队伍，你将离开此大厅并加入他们。"),
                 "note"=>note,
-                "idle"=>!Connected?FaUi.T("Not connected to the Freedom Arrow server. Lock the open slots to play without a search.","未连接到 Freedom Arrow 服务器。锁定空位即可不匹配直接开始。")
-                    :host?FaUi.T("FIND MATCH fills the open slots. Lock a slot to play with fewer players.","「寻找比赛」会填满空位。锁定空位可用更少玩家开始。"):FaUi.T($"Waiting for {HostName(l)} to find a match.",$"等待 {HostName(l)} 开始匹配。"),
+                "idle"=>!Connected?FaUi.T("Not connected to the Freedom Arrow server. Trying again.","未连接到 Freedom Arrow 服务器，正在重试。")
+                    :host?FaUi.T("DeepSeek is always 3v3. Invite friends, or FIND MATCH fills the open slots.","DeepSeek 对战固定为 3v3。邀请好友，或用「寻找比赛」填满空位。"):FaUi.T($"Waiting for {HostName(l)} to find a match.",$"等待 {HostName(l)} 开始匹配。"),
                 "full"=>host?FaUi.T("The team is ready. Pick your decks, then start.","队伍已就绪。选择卡组后开始。"):FaUi.T($"Pick your deck. {HostName(l)} starts the match.",$"选择你的卡组。{HostName(l)} 将开始比赛。"),
                 "search"=>hub.Others>0?FaUi.T($"Looking for players. {hub.Others} more {(hub.Others==1?"is":"are")} searching.",$"正在寻找玩家，另有 {hub.Others} 人在匹配。"):FaUi.T("Looking for players. Nobody else is searching right now.","正在寻找玩家，目前没有其他人在匹配。"),
                 "coming"=>FaUi.T("Player found, joining your lobby.","已找到玩家，正在加入你的大厅。"),
@@ -295,22 +293,21 @@ static class DeepSeekLobby
             void Big(string text,Color c,Action a)
             {
                 var b=FaUi.Img(L,122,w,50,a==null?new Color(0.18f,0.19f,0.21f):c,a!=null);
-                bool timed=state is "search" or "start";var t=FaUi.Txt(L,122,w,50,text,20,Color.white,true,timed?TextAlignmentOptions.MidlineLeft:TextAlignmentOptions.Center);if(timed)t.rectTransform.anchoredPosition=new Vector2(L+16,-122);
-                if(timed)clock=FaUi.Txt(L+w-96,122,80,50,"",24,Color.white,true,TextAlignmentOptions.MidlineRight);
+                FaUi.Txt(L,122,w,50,text,20,Color.white,true,TextAlignmentOptions.Center);
                 if(a!=null)FaUi.Click(L,122,w,50,a,b,"deepseek "+state);
             }
             switch(state)
             {
                 case "idle":if(host)Big(FaUi.T("FIND MATCH","寻找比赛"),Blue,Connected?()=>{search=true;play=false;searchFrom=Time.unscaledTime;nextSync=0f;Say("FIND MATCH");}:null);else Big(FaUi.T("WAITING FOR THE HOST","等待房主"),Blue,null);break;
-                case "full":if(host)Big(FaUi.T("START","开始"),FaUi.Red,Connected||players==1?()=>{play=true;search=false;nextSync=0f;Say("START");}:null);else Big(FaUi.T("WAITING FOR THE HOST","等待房主"),Blue,null);break;
-                case "search":Big(host?FaUi.T("SEARCHING · CANCEL","匹配中 · 取消"):FaUi.T("SEARCHING","匹配中"),new Color(0.2f,0.26f,0.5f),host?Cancel:null);break;
+                case "full":if(host)Big(FaUi.T("START","开始"),FaUi.Red,Connected?()=>{play=true;search=false;nextSync=0f;Say("START");}:null);else Big(FaUi.T("WAITING FOR THE HOST","等待房主"),Blue,null);break;
+                case "search":Big(host?FaUi.T("CANCEL","取消"):FaUi.T("WAITING FOR PLAYERS","等待玩家"),new Color(0.2f,0.26f,0.5f),host?Cancel:null);break;
                 case "coming":Big(FaUi.T("PLAYER FOUND","已找到玩家"),Blue,null);break;
-                case "start":Big(host&&!hub.Matched?FaUi.T("STARTING · CANCEL","即将开始 · 取消"):FaUi.T("STARTING","即将开始"),new Color(0.45f,0.08f,0.1f),host&&!hub.Matched?Cancel:null);break;
+                case "start":Big(host&&!hub.Matched?FaUi.T("CANCEL","取消"):FaUi.T("PICK YOUR DECK","选择卡组"),new Color(0.45f,0.08f,0.1f),host&&!hub.Matched?Cancel:null);break;
                 case "launch":Big(FaUi.T("LAUNCHING","正在开始"),Blue,null);break;
                 case "move":Big(FaUi.T("JOINING","正在加入"),Blue,null);break;
             }
         }
         finally{FaUi.Cur=prev;}
     }
-    static void Cancel(){search=play=alone=false;startAt=-1f;nextSync=0f;Say("cancelled");}
+    static void Cancel(){search=play=false;startAt=-1f;nextSync=0f;Say("cancelled");}
 }
