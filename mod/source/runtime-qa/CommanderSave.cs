@@ -21,22 +21,27 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    sealed class Aim { public Vector3 From; public float Dist, Range, Damage; public string Name; }
-    sealed class Saving { public float At, Until, LastAimed; public Vector3 Spot; }
+    sealed class Aim { public Vector3 From; public float Dist, Range, Damage; public string Name; public bool Foot; }
+    sealed class Saving { public float At, Until, LastAimed; public Vector3 Spot, Was; public int Zone; public bool Held; }   // Was, Zone, Held: CommanderKeep.cs
     static readonly Dictionary<int, List<Aim>> dangers = new();           // our vehicle -> weapons aiming at it that go through its armour
     static readonly Dictionary<int, Saving> saving = new(); static readonly Dictionary<int, float> savedAt = new();
     static readonly Dictionary<int, (float kin, float heat, float top, float kinTop, float hp)> armourOf = new(); static int saveLogs, saveSearches; static float saveSecond; static bool saveOff;
 
-    static void Danger(int uid, Il2CppBrokenArrow.DataBase.Models.Ammunitions am, Vector3 from, float dist, float range)
+    // the round goes through this vehicle's armour from there and takes a quarter of its health
+    static bool Pierces(int uid, Il2CppBrokenArrow.DataBase.Models.Ammunitions am, float dist, float range)
     {
-        if (saveOff || !armourOf.TryGetValue(uid, out var a)) return;
+        var a = armourOf[uid]; float pen = Mathf.Lerp(am.PenetrationAtMinRange, am.PenetrationAtGroundRange, range > 0f ? dist / range : 1f); bool heat = am.ArmorTargeted.ToString().StartsWith("H", StringComparison.OrdinalIgnoreCase);
+            float arm = am.TopArmorAttack ? (heat ? a.top : a.kinTop) : heat ? a.heat : a.kin; return pen > arm && am.Damage >= 0.25f * a.hp;
+    }
+    static bool Danger(int uid, Il2CppBrokenArrow.DataBase.Models.Ammunitions am, Vector3 from, float dist, float range, bool foot)
+    {
+        if (saveOff || !armourOf.ContainsKey(uid)) return false;
         try
         {
-            float pen = Mathf.Lerp(am.PenetrationAtMinRange, am.PenetrationAtGroundRange, range > 0f ? dist / range : 1f); bool heat = am.ArmorTargeted.ToString().StartsWith("H", StringComparison.OrdinalIgnoreCase);
-            float arm = am.TopArmorAttack ? (heat ? a.top : a.kinTop) : heat ? a.heat : a.kin; if (pen <= arm || am.Damage < 0.25f * a.hp) return;
-            if (!dangers.TryGetValue(uid, out var l)) dangers[uid] = l = new(); l.Add(new Aim { From = from, Dist = dist, Range = range, Damage = am.Damage, Name = am.Name });
+            if (!Pierces(uid, am, dist, range)) return false;
+            if (!dangers.TryGetValue(uid, out var l)) dangers[uid] = l = new(); l.Add(new Aim { From = from, Dist = dist, Range = range, Damage = am.Damage, Name = am.Name, Foot = foot }); return true;
         }
-        catch (Exception e) { saveOff = true; Log("vehicles do not save themselves: round or armour not readable: " + (e.InnerException ?? e).Message); }
+        catch (Exception e) { saveOff = true; Log("vehicles do not save themselves: round or armour not readable: " + (e.InnerException ?? e).Message); return false; }
     }
 
     static void Save(EcsEventBus bus, Bot b, float now)
@@ -46,18 +51,19 @@ internal static partial class Commander
         foreach (var u in saving.Keys.Where(u => b.Units.ContainsKey(u)).ToList())
         {
             var s = saving[u]; if (dangers.ContainsKey(u)) s.LastAimed = now;
-            if (!b.Retreating.ContainsKey(u) && now < s.Until && now - s.LastAimed < 6f) continue;
+            if (!b.Retreating.ContainsKey(u) && now < s.Until && now - s.LastAimed < 6f) continue; if (StaysHidden(b, u, s, now)) continue;
             saving.Remove(u); savedAt[u] = now; foreach (var g in b.Army.G) g.Last.Remove(u); foreach (var f in b.Forces) if (f.Support && f.Units.Contains(u)) f.OrderedAt = -99f; S(b, "saved_goes_on");
         }
         foreach (var (u, l) in dangers)
         {
-            if (!b.Units.TryGetValue(u, out var role) || saving.ContainsKey(u) || b.Retreating.ContainsKey(u) || b.DropAt.ContainsKey(u) || now - savedAt.GetValueOrDefault(u, -99f) < 30f || saveSearches >= 4) continue;
+            bool keep = Keeps(b), team = keep && l.Any(x => x.Foot);   // keep_tanks: no pause between two saves, and no duel with an infantry weapon
+            if (!b.Units.TryGetValue(u, out var role) || saving.ContainsKey(u) || b.Retreating.ContainsKey(u) || b.DropAt.ContainsKey(u) || !(keep && (team || !keepFoot)) && now - savedAt.GetValueOrDefault(u, -99f) < 30f || saveSearches >= 4) continue;
             var p = PosOf(u); if (p == Vector3.zero) continue; float hp = b.Hp.GetValueOrDefault(u, 1f), left = hp * armourOf[u].hp, mine = AiFacts.GroundRange(unitIdOf.GetValueOrDefault(u)); var near = l.OrderBy(x => x.Dist).First();
             bool deadly = l.Sum(x => x.Damage) >= 0.9f * left, reply = mine >= near.Dist && role is Role.Armor or Role.Ifv or Role.AT, assault = notes.GetValueOrDefault(u) == "Assault";
             // a healthy tank or IFV that can shoot back at a single opponent fights on, and a wave that goes in is not stopped by one gun
-            if (reply && !(deadly && (l.Count >= 2 || hp < 0.7f || role != Role.Armor)) || (assault && l.Count < 2 && hp >= 0.7f)) continue;
+            if (!team && (reply && !(deadly && (l.Count >= 2 || hp < 0.7f || role != Role.Armor)) || (assault && l.Count < 2 && hp >= 0.7f))) continue;
             saveSearches++; if (!Hide(p, l, out var spot)) { if (l.All(x => x.Dist + 200f > x.Range)) spot = p + (p - near.From).normalized * 220f; else { S(b, "save_no_cover"); continue; } }
-            if (!Reverse(u, spot)) continue; saving[u] = new Saving { At = now, Until = now + 25f, LastAimed = now, Spot = spot }; Note(b, u, "Save"); S(b, "save_itself");
+            if (!Reverse(u, spot)) continue; saving[u] = new Saving { At = now, Until = now + 25f, LastAimed = now, Spot = spot, Was = p, Zone = b.Army.G[b.Army.Of(u)].Zone }; Note(b, u, "Save"); S(b, "save_itself");
             if (Few(saveLogs++, 60)) Log($"bot {b.Uid}: {role} {u} ({hp:P0} health) aimed at by {l.Count}, first {near.Name} at {near.Dist:0} of {near.Range:0}{(reply ? "" : ", cannot shoot back")}: reverses {Flat(p, spot):0} out of sight");
         }
     }
@@ -129,7 +135,7 @@ internal static partial class Commander
         {
             var q = LinePlace(b, u, z, now);
             if (b.Infantry.Contains(u)) { if (b.Units[u] == Role.AT && AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) >= 450f) AtCover(bus, b, u, Facing(b, goal, now)); else CoverRoute(bus, b, u, z.Data.UID, q, now); }
-            else Drive(bus, new List<int> { u }, riders, FindCover(q, 60f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3 ? s : q, 15f, -9123);
+            else Stand(bus, b, u, riders, FindCover(q, 60f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3 ? s : q, 15f, -9123);
         }
     }
 }
