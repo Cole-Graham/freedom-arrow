@@ -74,7 +74,7 @@
     "PerfProbe.cs",
     "SameUnitClaim.cs"
    ],
-   "verdict": "OPEN, told Lateralus 26 Dec 2026. WeaponOverkillParametersUpdate has it compiled in, so TargetComponent.IsTargetOverkilledByOthers is stored without AaCooldown, SameUnitClaim and SeadOverkill. The four fire and ammo decisions still go through the hook."
+   "verdict": "OK, no change needed. WeaponOverkillParametersUpdate has the check compiled in, as in the builds of October and November 2026 (1.2.2.1 included) on which Lateralus tested and approved the AA cooldown and same-unit rules. Only 27034064 and 27085931 (1 to 16 December) called it. The fire decisions go through the hook in every build."
   },
   {
    "method": "RenderTexture.Release",
