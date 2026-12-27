@@ -48,6 +48,7 @@ prints any page missing from this list (Lateralus, 10 Dec 2026). Run it yourself
 - [FA menus](menus.md): router, pages and checks.
 - [Missile interception range](missile-interception-range.md): ground air defence range against SEAD, cruise and ballistic missiles; Interceptions/Burst.
 - [Resupply icon](resupply-icon.md): why the unit label's ammo icon flashes and how FA holds it on.
+- [Plane return and refund](plane-return-and-refund.md): the return delay formula, how fuel is used, and what a refund can read from a plane.
 - [SEAD targeting](sead-targeting.md): why SEAD fires at radars nobody has spotted.
 - [Spectator stats](spectator-stats.md): observer/replay player rows and FA's values.
 - [Weapon and loadout icons](weapon-hud-icons.md): 936x360, fill = solid white muzzle right, outline muzzle left (the game mirrors it), FA_PLA_ names only; checked every build.
