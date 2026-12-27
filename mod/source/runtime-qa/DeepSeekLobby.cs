@@ -25,7 +25,7 @@ namespace FreedomArrow;
 // - Every PC in it calls the hub's DeepSeekSync once a second (hub/DeepSeek.cs). FIND MATCH: the hub looks for another searching party that fits; the smaller one gets the invite of the
 //   other lobby, leaves its own and joins. No open slot left: the hub gives a start time (45 s to pick decks with strangers, 5 s without), everyone gets ready and the host launches.
 // - Our panel stands where the game's READY UP panel is in our lobbies: the left column under the flag rows (LobbyFrame.cs). The settings do nothing, and the map card
-//   with its button is under a plain box (Osama 27 Dec 2026: "take off the map selection, the matchmaker chooses the map right?"; he had clicked the dead button 21 times): the map is picked
+//   with its button is under a plain box (Osama 27 Dec 2026: "take off the map selection, the matchmaker chooses the map right?"; he had clicked the dead button 21 times; "replace it with a random 3v3 map or something like that"): the map is picked
 //   at random when the lobby is made, and its name stands there once the team is complete.
 // No Harmony patch of its own. Logs: FREEDOM_ARROW_DEEPSEEK, state changes and the first errors.
 static class DeepSeekLobby
@@ -308,8 +308,8 @@ static class DeepSeekLobby
             {   // over the whole map card: no picture, no gear, and it takes the clicks
                 FaUi.Cur=canvas.transform;var box=FaUi.Node("Map",0,0,mc.width,mc.height);box.anchorMin=box.anchorMax=box.pivot=new Vector2(0f,1f);box.anchoredPosition=new Vector2(mc.x,-mc.y);FaUi.Cur=box;
                 FaUi.Img(0,0,mc.width,mc.height,Bg,true);FaUi.Frm(0,0,mc.width,mc.height,new Color(0.24f,0.25f,0.27f),1.5f);
-                FaUi.Txt(10,mc.height/2f-34,mc.width-20,24,FaUi.T("MAP","地图"),15,FaUi.Dim,true,TextAlignmentOptions.Center);
-                var mt=FaUi.Txt(10,mc.height/2f-8,mc.width-20,34,mapName.Length>0?mapName:FaUi.T("PICKED BY THE MATCHMAKER","由匹配系统选择"),20,FaUi.Main,true,TextAlignmentOptions.Center);mt.fontSizeMax=20;mt.fontSizeMin=11;mt.enableAutoSizing=true;
+                bool shown=mapName.Length>0;if(shown)FaUi.Txt(10,mc.height/2f-34,mc.width-20,24,FaUi.T("MAP","地图"),15,FaUi.Dim,true,TextAlignmentOptions.Center);
+                var mt=FaUi.Txt(10,mc.height/2f-(shown?8:17),mc.width-20,34,shown?mapName:FaUi.T("RANDOM 3v3 MAP","随机 3v3 地图"),24,FaUi.Main,true,TextAlignmentOptions.Center);mt.fontSizeMax=24;mt.fontSizeMin=11;mt.enableAutoSizing=true;
                 FaUi.Cur=root;
             }
             switch(state)
