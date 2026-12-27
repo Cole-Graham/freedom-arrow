@@ -252,19 +252,19 @@ static class ModLobbiesPage
         scroll=Math.Min(scroll,Math.Max(0,(rows.Length-1)/RowsShown*RowsShown));
         for(int i=0;i<RowsShown&&scroll+i<rows.Length;i++)
         {
-            var r=rows[scroll+i];float y=92+i*RowH;bool same=B(r,"sameBuild"),full=B(r,"full");
+            var r=rows[scroll+i];float y=92+i*RowH;bool ds=VsAiLobby.IsGpt(S(r,"scenario")),same=B(r,"sameBuild"),full=B(r,"full");
             FaUi.Img(RX,y,RW,RowH-6,new Color(1,1,1,same?0.06f:0.03f));
             string mode=S(r,"mode");try{mode=mMode?.Invoke(null,new object[]{mode}) as string??mode;}catch{}
             FaUi.Txt(RX,y,64,RowH-6,mode,14,same?FaUi.Main:FaUi.Dim,true,TextAlignmentOptions.Center);
-            FaUi.Txt(RX+78,y+4,RW-78-300,24,$"{S(r,"hostName")}   {I(r,"count")}/{I(r,"size")}",17,same?FaUi.Main:FaUi.Dim,true);
+            FaUi.Txt(RX+78,y+4,RW-78-300,24,$"{(ds?T(S(r,"hostName")+"'s Deepseek Lobby",S(r,"hostName")+" 的 Deepseek 大厅"):S(r,"hostName"))}   {I(r,"count")}/{I(r,"size")}",17,same?FaUi.Main:FaUi.Dim,true);
             string st=S(r,"state");
             string sub=st=="creating"?T("being created","正在创建"):full?T("full","已满"):T("gathering","招募中");
-            if(S(r,"scenario") is string sc&&sc.Length>0)sub+=" · "+sc;else if(st=="creating")sub+=T(" · the host is picking the map"," · 房主正在选择地图");
+            if(ds)sub+=T(" · 3v3 against DeepSeek · random map"," · 3v3 对战 DeepSeek · 随机地图");else if(S(r,"scenario") is string sc&&sc.Length>0)sub+=" · "+sc;else if(st=="creating")sub+=T(" · the host is picking the map"," · 房主正在选择地图");
             if(!same)sub+=T(" · another build"," · 其他版本");
             FaUi.Txt(RX+78,y+26,RW-78-300,20,sub,13,FaUi.Dim);
             var row=r;
             FaUi.TextButton(RX+RW-280,y+10,130,30,T("PLAY","加入"),14,FaUi.Green,same&&!full&&!inGroup,()=>{MenuNav.State($"Mod Lobbies: PLAY {S(row,"hostName")} {S(row,"lobbyId")}");mJoin.Invoke(null,new[]{row});},"play");
-            FaUi.TextButton(RX+RW-140,y+10,130,30,T("SPECTATE","观战"),14,FaUi.Main,same&&B(r,"watchable")&&!following,()=>{MenuNav.State($"Mod Lobbies: SPECTATE {S(row,"hostName")} {S(row,"lobbyId")}");mWatch.Invoke(null,new[]{row});},"spectate");
+            FaUi.TextButton(RX+RW-140,y+10,130,30,T("SPECTATE","观战"),14,FaUi.Main,same&&B(r,"watchable")&&!following&&!ds,()=>{MenuNav.State($"Mod Lobbies: SPECTATE {S(row,"hostName")} {S(row,"lobbyId")}");mWatch.Invoke(null,new[]{row});},"spectate");
         }
         Pager(rows.Length,zh);
     }

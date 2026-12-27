@@ -20,7 +20,7 @@ static class ModLobbyNoGroup
     static bool B(MethodInfo m)=>m.Invoke(null,null) is true;
     static bool Ranked()=>(fMode.GetValue(null) as string)?.StartsWith("r",StringComparison.Ordinal)==true;
     static bool hidden,showBox;static long boxLobby;static RectTransform privateButton;static GUIStyle boxStyle;
-    static bool PrivateLobby()=>hidden;
+    static bool PrivateLobby()=>hidden||DeepSeekLobby.Hold;   // a DeepSeek lobby is out of the list while players are on their way or the match starts
     static FieldInfo fSearchText;static bool rankedLabelOff;static int rankedLabelLogs;
     static void RankedLabel()
     {
@@ -139,7 +139,7 @@ static class ModLobbyNoGroup
             var probe=new object[]{null};
             // Lateralus 29 Nov 2026: "make sure this tick box doesn't appear in ranked lobbies": a ranked lobby (RankedLobby.cs follows the hub's
             // match) never shows it, whether or not a search is active
-            showBox=B(pIsHost)&&!(B(pActive)&&Ranked())&&!RankedMenu.InRankedLobby&&!DeepSeekLobby.Here&&mInvite.Invoke(null,probe) is true&&probe[0]!=null&&(fLobbyType??=AccessTools.Field(probe[0].GetType(),"lobbyType"))?.GetValue(probe[0]) is 2;
+            showBox=B(pIsHost)&&!(B(pActive)&&Ranked())&&!RankedMenu.InRankedLobby&&mInvite.Invoke(null,probe) is true&&probe[0]!=null&&(fLobbyType??=AccessTools.Field(probe[0].GetType(),"lobbyType"))?.GetValue(probe[0]) is 2;
             if(showBox&&(privateButton==null||privateButton.WasCollected))
             {
                 var ls=UnityEngine.Object.FindObjectOfType<Il2CppBrokenArrow.Client.Ecs.UI.Menu.Network.Lobby.LobbySettings>();
@@ -150,12 +150,12 @@ static class ModLobbyNoGroup
                 // Lateralus 29 Nov 2026 ("when unticking this box, it doesn't remove the lobby from the mod lobbies list"): the listing is
                 // asynchronous, so Api.Active was still false right after BeginOpenExisting and listedByUs stayed false; the untick then did
                 // nothing. Now any listing of a non-ranked lobby is taken down when the box is off.
-                if(PrivateLobby()&&!Ranked()){listedByUs=false;mStop.Invoke(null,new object[]{true,false});MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: box unticked, lobby taken out of the Mod Lobbies list");}
+                if(PrivateLobby()&&!Ranked()){listedByUs=false;mStop.Invoke(null,new object[]{true,false});MelonLogger.Msg("FREEDOM_ARROW_MOD_LOBBY_LIST: "+(hidden?"box unticked":"DeepSeek lobby fills up or starts")+", lobby taken out of the Mod Lobbies list");}
                 else listedByUs=true;
                 return;
             }
             listedByUs=false;
-            if(!B(pIsHost)||B(pWatching)||PrivateLobby()||DeepSeekLobby.Here)return;
+            if(!B(pIsHost)||B(pWatching)||PrivateLobby())return;
             var a=new object[]{null};
             if(mInvite.Invoke(null,a) is not true||a[0]==null)return;
             fLobbyType??=AccessTools.Field(a[0].GetType(),"lobbyType");

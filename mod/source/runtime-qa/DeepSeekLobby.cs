@@ -20,8 +20,9 @@ namespace FreedomArrow;
 // #PLAYERNAME's Deepseek Lobby".
 // Osama 26 Dec 2026: "you shouldn't be able to launch it by locking the slots, we want to HARD lock it to 3v3", "I should never be able to play anything other than a 3v3": three players
 // against three bots or no start. No slot can be locked, and the PvE map list has no maps with the general.
-// - The Play tab's DeepSeek card makes a normal private game lobby (ArrowQueue Flow.CreateOwn) on a random 3v3 map with an LLM general (VsAiLobby.IsGpt). It is never in the Mod
-//   Lobbies list. Friends come in with the game's own invites. The players' team has three slots, always open or taken; the other team has three bots.
+// - The Play tab's DeepSeek card makes a normal private game lobby (ArrowQueue Flow.CreateOwn) on a random 3v3 map with an LLM general (VsAiLobby.IsGpt). It has the box
+//   "Show in Mod Lobbies list" of a PvP lobby, on by default (Osama 27 Dec 2026: "they should have the same options as the mulitplayer pvp to add them to the game list", "or make the game public"):
+//   it stands under PvE LOBBIES, and PLAY there takes one of the three slots. Friends also come in with the game's own invites. The players' team has three slots, always open or taken; the other team has three bots.
 // - Every PC in it calls the hub's DeepSeekSync once a second (hub/DeepSeek.cs). FIND MATCH: the hub looks for another searching party that fits; the smaller one gets the invite of the
 //   other lobby, leaves its own and joins. No open slot left: the hub gives a start time (45 s to pick decks with strangers, 5 s without), everyone gets ready and the host launches.
 // - Our panel stands where the game's READY UP panel is in our lobbies: the left column under the flag rows (LobbyFrame.cs). The settings do nothing, and the map card
@@ -35,6 +36,8 @@ static class DeepSeekLobby
     static long here;static float createAt=-1f;static string lastMap="";
     public static bool Here=>here!=0;static float leftAt=-100f;
     public static bool JustLeft=>here!=0||moving||Time.unscaledTime-leftAt<4f;
+    // players are on their way here, or the match starts: nobody else comes in from the Mod Lobbies list
+    internal static bool Hold=>here!=0&&(hub.Known&&hub.Coming>0||startAt>0f||launched);
     static int said,errs;
     static void Say(string s){if(said++<60)MelonLogger.Msg("FREEDOM_ARROW_DEEPSEEK "+s);}
     static void Err(string what,Exception e){if(errs++<8)MelonLogger.Warning($"FREEDOM_ARROW_DEEPSEEK {what}: {(e.InnerException??e).Message}");}
@@ -58,7 +61,7 @@ static class DeepSeekLobby
         if(maps.Count==0){MelonLogger.Error("FREEDOM_ARROW_DEEPSEEK: no map with an LLM general is installed; no lobby made");return;}
         var pick=maps.Count>1?maps.Where(s=>s.Name!=lastMap).ToList():maps;var map=pick[new System.Random().Next(pick.Count)];lastMap=map.Name;
         mStop.Invoke(null,new object[]{true,false});   // a ranked search of this player ends
-        VsAiLobby.BeginCreate(true);ModLobbyNoGroup.NextLobbyUnlisted(true);createAt=now;
+        VsAiLobby.BeginCreate(true);ModLobbyNoGroup.NextLobbyUnlisted(false);createAt=now;
         Say($"card clicked: a lobby on '{map.Name}' (one of {maps.Count} maps)");
         mCreateOwn.Invoke(null,new object[]{map,false,now});
     }
@@ -259,6 +262,8 @@ static class DeepSeekLobby
             // Only a match that is about to start still shows, in the middle of the top edge
             if(shownHere!=Shown){shownHere=!shownHere;nextPass=0f;}   // the pass of this frame hides or shows the game's bar with it
             if(here!=0&&!moving&&!shownHere&&state!="start"&&state!="launch"){if(built.Length>0){built="";clock=null;if(FaUi.Alive(canvas))canvas.gameObject.SetActive(false);}return;}
+            float top=ModLobbyNoGroup.ShownBox!=null?666f:602f;   // the box pushes the flag rows, and the game's ready panel, 64 down (LobbyFrame)
+            if(top!=panelTop){panelTop=top;built="-";}
             string key=$"{shownHere}|{state}|{host}|{players}|{free}|{hub.Matched}|{hub.Others}|{Connected}|{(l==null?"":HostName(l))}|{moveHost}|{FaUi.Chinese()}|{(now<noteUntil?note:"")}|{MapBox(l,free)}";
             if(key!=built||!FaUi.Alive(canvas)){Build(state,host,players,free,l);built=key;}
             if(clock!=null)clock.text=state switch{"start"=>Clock(startAt-now),"search"=>Clock(host?now-searchFrom:hub.Wait+now-hubAt),_=>""};
@@ -266,7 +271,7 @@ static class DeepSeekLobby
         catch(Exception e){panelOff=true;MelonLogger.Error("FREEDOM_ARROW_DEEPSEEK panel failed, off for this session (the game's own ready panel is back): "+e);RankedMenu.ShowManual();if(FaUi.Alive(canvas))canvas.gameObject.SetActive(false);}
     }
     static bool Shown=>FaUi.Alive(settings)&&settings.gameObject.activeInHierarchy;   // the lobby screen is open
-    static bool shownHere;static float searchFrom;static Rect? mapBox;static string mapName="";static Sprite mapPic;
+    static bool shownHere;static float panelTop=602f,searchFrom;static Rect? mapBox;static string mapName="";static Sprite mapPic;
     // where the map card stands now and the name and the game's picture of the map once nobody is missing; all rebuild the panel when they change
     static string MapBox(NetworkLobbyService l,int free)
     {
@@ -283,7 +288,7 @@ static class DeepSeekLobby
             // Osama 26 Dec 2026: "Searching and the timer should be in that lobby box but not in the button", "should be much bigger", "starting should be a different color, like a more neon color": a line of their own across the box, which grows for it; the button only cancels
             string wait=state switch{"search"=>FaUi.T("SEARCHING","匹配中"),"start"=>FaUi.T("STARTING","即将开始"),_=>null};
             float ph=wait==null?PH:PH+46;var root=FaUi.Node("Panel",0,0,PW,ph);bool inLobby=here!=0&&state!="move",left=inLobby&&shownHere;   // on the way to another lobby, or on another page: the middle of the top edge
-            var at=left?new Vector2(0f,1f):new Vector2(0.5f,1f);root.anchorMin=root.anchorMax=root.pivot=at;root.anchoredPosition=left?new Vector2(20f,-602f):new Vector2(0f,-10f);FaUi.Cur=root;
+            var at=left?new Vector2(0f,1f):new Vector2(0.5f,1f);root.anchorMin=root.anchorMax=root.pivot=at;root.anchoredPosition=left?new Vector2(20f,-panelTop):new Vector2(0f,-10f);FaUi.Cur=root;
             FaUi.Img(0,0,PW,ph,Bg,true);FaUi.Frm(0,0,PW,ph,new Color(0.24f,0.25f,0.27f),1.5f);FaUi.Img(0,0,5,ph,Blue);
             const float L=20;float w=PW-2*L;
             string title=state=="move"?FaUi.T($"JOINING {moveHost.ToUpperInvariant()}'S TEAM",$"正在加入 {moveHost} 的队伍"):l==null?"DEEPSEEK":Title(l);
