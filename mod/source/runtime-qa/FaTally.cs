@@ -10,9 +10,11 @@
 // unit on this PC, every frame until the death finishes; each unit is counted once. Acts only on vs AI maps (twins); returns at once otherwise.
 // Osama 27 Dec 2026 (after fight 10326369): "it doesn't count planes that are killed or die so basically any of the planes that belong to the llm we don't count it we don't count it in player kills we don't
 // count it in llm deaths". On a "vs AI ChatGPT" map a bot's plane (type 16, drones too; helicopters still count) is no loss of its owner and no kill. Its number and value stay in Planes / PlaneValue: the general is told them.
-// A missile shot down in flight dies as a unit of its own (id 9999, type 256, 100 points): no loss and no kill on any vs AI map, for players and bots (Osama 27 Dec 2026: "of course we don't want it because if players
+// A munition shot down in flight dies as a unit of its own: no loss and no kill on any vs AI map, for players and bots (Osama 27 Dec 2026: "of course we don't want it because if players
 // shooting on other player harms don't get credit then why why would that happen with the AI"). In fight 10326369 they were 3,600 of his 8,060 points lost, in test match g111 8,600 of 21,915.
-// Logging: install line, first 8 deaths, a summary each minute, first error once and then off.
+// Every munition that can be shot down is a copy of one template unit (ProjectileSpawnerHelper, build 27569374): id 9999, 100 points, and type 256 when its seeker is anti-radiation, 512 for a cruise trajectory,
+// 1024 for a ballistic one, 128 (the template's own) for all others: Mavericks, laser and TV guided missiles, bombs, rockets. All four types are left out; no unit of the game's or our tables has one of them.
+// Logging: install line, first 8 deaths, the first 3 munitions of each type, a summary each minute, first error once and then off.
 using HarmonyLib;
 using Il2CppBrokenArrow.Client.Ecs.Controllers;
 using Il2CppBrokenArrow.Client.Ecs.Utils;
@@ -31,7 +33,7 @@ internal static class FaTally
     static readonly HashSet<long> seen = new();
     static IntPtr session; static bool on, failed; static float nextReport; static int deathLogs;
 
-    static bool gpt; static int planeLogs, missileLogs; const int Plane = 16, Missile = 256;
+    static bool gpt; static int planeLogs; static readonly Dictionary<int, int> missileLogs = new(); const int Plane = 16, Munitions = 128 | 256 | 512 | 1024;
     static void Log(string s) => MelonLogger.Msg("FA_TALLY " + s);
 
     internal static void Install(HarmonyLib.Harmony h)
@@ -99,13 +101,20 @@ internal static class FaTally
             var d = NativeEcs.Read<DeathComponent>(e);
             var owner = u?.Owner?.TryCast<PlayerInfo>(); var killer = d?.KillerData?.PlayerInfo?.TryCast<PlayerInfo>();
             float cost = u?.UnitData?.Cost ?? 0;
-            if ((int)(u?.UnitData?.Type ?? 0) == Missile) { if (owner != null) Get(owner).Missiles++; if (missileLogs++ < 3) Log($"missile shot down ({cost:0}): not counted"); return; }
-            bool leftOut = gpt && owner != null && (int)(u?.UnitData?.Type ?? 0) == Plane && Get(owner).Bot;
+            int type = (int)(u?.UnitData?.Type ?? 0);
+            if ((type & Munitions) != 0)
+            {
+                if (owner != null) Get(owner).Missiles++;
+                int n = missileLogs[type] = missileLogs.GetValueOrDefault(type) + 1;
+                if (n <= 3) Log($"munition shot down, type {type} ({type switch { 128 => "guided missile, bomb or rocket", 256 => "anti-radiation", 512 => "cruise", 1024 => "ballistic", _ => "mixed" }}), id {u.UnitData.Id}, {cost:0} points: not counted");
+                return;
+            }
+            bool leftOut = gpt && owner != null && type == Plane && Get(owner).Bot;
             if (leftOut) { var o = Get(owner); o.Planes++; o.PlaneValue += cost; o.Played = true; if (planeLogs++ < 3) Log($"plane of the general not counted: {u.UnitData.Name} ({cost:0})"); }
             else if (owner != null) { var o = Get(owner); o.Losses += cost; o.UnitsLost++; o.Played = true; }
             if (!leftOut && killer != null && (owner == null || killer.TeamSide != owner.TeamSide)) { var k = Get(killer); k.Kills += cost; k.UnitsKilled++; }
             if (owner != null) { var by = d?.KillerData; Commander.UnitDied(e, owner.TeamSide.ToString(), killer?.TeamSide.ToString() ?? "", by?.UnitData?.Id ?? 0, by == null ? 0L : KeyOf(by.Entity)); }
-            if ((int)(u?.UnitData?.Type ?? 0) == 16) Commander.PlaneDied(e, u.UnitData.Name, owner?.TeamSide.ToString() ?? "?", d?.LastDamage ?? -1f, d != null && d.FuelRunOut, d?.KillerData?.UnitData?.Name ?? "nothing", killer?.PlayerName ?? "no player");
+            if (type == Plane) Commander.PlaneDied(e, u.UnitData.Name, owner?.TeamSide.ToString() ?? "?", d?.LastDamage ?? -1f, d != null && d.FuelRunOut, d?.KillerData?.UnitData?.Name ?? "nothing", killer?.PlayerName ?? "no player");
             if (deathLogs++ < 8) Log($"death: {u?.UnitData?.Name} ({cost:0}) of {owner?.PlayerName ?? "?"} killed by {killer?.PlayerName ?? "no player"}{(d != null && d.FuelRunOut ? " (fuel ran out)" : "")}");
         }
         catch (Exception ex) { Fail(ex); }
