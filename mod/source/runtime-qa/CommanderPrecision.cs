@@ -38,7 +38,7 @@ internal static partial class Commander
             run.Points = next; run.Aim = Middle(next); run.At = now; run.Taken = false; Strike(bus, b, tf, u, run); S(b, "precision_corrected"); if (Few(preciseLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} corrected, {n} guided bomb(s) on {next.Select(x => x.uid).Distinct().Count()} target(s)"); return true;
         }
         var points = Spread(b, p, speed, n, small, now, null); bool known = false; if (points.Count == 0) { points = Spread(b, p, speed, n, small, now, null, true); known = true; }   // out and nothing in sight: where good targets were last known (PlaneRules.LastKnown)
-        if (points.Count == 0) return false;   // none there either: the bombing run takes the best place still known (Bomb), and with nothing known Planes() sends it home
+        if (points.Count == 0) return true;   // no good target known at all: no run, and Planes() sends it home. Never the plain run from here: it would put every bomb on one point (split and cap live in Aims)
         run = new BombRun { Points = points, Aim = Middle(points), At = now, Guided = true }; if (!Strike(bus, b, tf, u, run)) { run.Form = 1; if (!Strike(bus, b, tf, u, run)) { noPrecision.Add(u); S(b, "precision_not_taken"); return false; } }
         bombRuns[u] = run; S(b, "bomb_run"); if (known) S(b, "bomb_run_last_known"); if (Few(preciseLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} with {bombs} guided bomb(s) on {points.Select(x => x.uid).Distinct().Count()} target(s), {Flat(p, run.Aim):0} away{(known ? ", their last known places" : "")}"); return true;
     }
