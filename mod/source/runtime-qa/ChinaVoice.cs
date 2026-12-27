@@ -64,6 +64,8 @@ internal static class ChinaVoice
     // AudioUnitComponent without checking it (AudioCommandSystem.cs:82), so an entity that has an AudioCommandComponent but no
     // AudioUnitComponent throws "Get failed ... AudioUnitComponent". Seen in 15 of 895 player sessions on 4-5 Dec (live 0.9.10 too),
     // always while aircraft were being hit. Vanilla throws the same; through this hook Il2CppInterop catches it and logs an [ERROR].
+    // 27 Dec 2026 (Osama: "how come I don't hear the hongkong sdu voicelines?"): squads have an AudioInfantryComponent instead (PlayCommand reads its Preset for infantry), so this
+    // check silenced every infantry squad of every nation from 0.9.11 to 0.9.16b. Only an entity with neither is skipped.
     // Such an entity has no voice to play, so skip the call and name the entity once per unit id.
     static readonly HashSet<int> noVoiceLogged=new();
     public static bool PlayBefore(in Entity __0)
@@ -72,7 +74,7 @@ internal static class ChinaVoice
         try
         {
             var e=__0;
-            if(e.IsAlive&&!e.Has<AudioUnitComponent>())
+            if(e.IsAlive&&!e.Has<AudioUnitComponent>()&&!e.Has<AudioInfantryComponent>())
             {
                 int id=-1;string name="?";int type=-1;int cmd=-1;
                 try{if(e.Has<UnitComponent>()){var d=NativeEcs.Read<UnitComponent>(e).UnitData;id=d?.Id??-1;name=d?.HUDName??d?.Name??"?";type=(int)(d?.Type??0);}}catch{}
