@@ -42,4 +42,4 @@ Steps 4 to 7 are for these.
 ## Document change log
 
 - 2026-12-26 18:05 PST (America/Los_Angeles) — First version: the standard check after a game update, the build gate and the 1.5.0 result (Lateralus).
-- 2026-12-26 18:20 PST (America/Los_Angeles) — Corrected the overkill finding: same as on the versions on which the rules were tested, no change needed.
+- 2026-12-26 18:09 PST (America/Los_Angeles) — Corrected the overkill finding: same as on the versions on which the rules were tested, no change needed.
