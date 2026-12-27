@@ -31,6 +31,7 @@ static partial class RankedMenu
         r=Rect.MinMaxRect(a.x-c.x,a.y-c.y,b.x-c.x,b.y-c.y);return true;
     }
     // the map card of the lobby on the screen now: x and y from the top left corner of the canvas, y down
+    internal static Sprite MapPicture(){var i=lobbyScreen==null||lobbyScreen.WasCollected?null:lobbyScreen._lobbySettings?._customGameMapPreview;return i==null?null:i.sprite;}
     internal static bool MapCard(out Rect r)
     {
         r=default;var ls=lobbyScreen;if(ls==null||ls.WasCollected||!ls.gameObject.activeInHierarchy)return false;

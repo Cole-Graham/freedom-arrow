@@ -26,7 +26,7 @@ namespace FreedomArrow;
 //   other lobby, leaves its own and joins. No open slot left: the hub gives a start time (45 s to pick decks with strangers, 5 s without), everyone gets ready and the host launches.
 // - Our panel stands where the game's READY UP panel is in our lobbies: the left column under the flag rows (LobbyFrame.cs). The settings do nothing, and the map card
 //   with its button is under a plain box (Osama 27 Dec 2026: "take off the map selection, the matchmaker chooses the map right?"; he had clicked the dead button 21 times; "replace it with a random 3v3 map or something like that"): the map is picked
-//   at random when the lobby is made, and its name stands there once the team is complete.
+//   at random when the lobby is made, and its picture and name stand there once the team is complete.
 // No Harmony patch of its own. Logs: FREEDOM_ARROW_DEEPSEEK, state changes and the first errors.
 static class DeepSeekLobby
 {
@@ -261,12 +261,12 @@ static class DeepSeekLobby
         }
         catch(Exception e){panelOff=true;MelonLogger.Error("FREEDOM_ARROW_DEEPSEEK panel failed, off for this session (the game's own ready panel is back): "+e);RankedMenu.ShowManual();if(FaUi.Alive(canvas))canvas.gameObject.SetActive(false);}
     }
-    static float searchFrom;static Rect? mapBox;static string mapName="";
-    // where the map card stands now and the name of the map once nobody is missing; both rebuild the panel when they change
+    static float searchFrom;static Rect? mapBox;static string mapName="";static Sprite mapPic;
+    // where the map card stands now and the name and the game's picture of the map once nobody is missing; all rebuild the panel when they change
     static string MapBox(NetworkLobbyService l,int free)
     {
         mapBox=here!=0&&RankedMenu.MapCard(out var r)?new Rect(Mathf.Round(r.x)-1f,Mathf.Round(r.y)-1f,Mathf.Round(r.width)+2f,Mathf.Round(r.height)+2f):null;
-        mapName=l?.State!=null&&free==0?MapLabel(l.State.ScenarioMeta?.Name).Replace("[3v3] ",""):"";return $"{mapBox}{mapName}";
+        mapName=l?.State!=null&&free==0?MapLabel(l.State.ScenarioMeta?.Name).Replace("[3v3] ",""):"";mapPic=mapName.Length>0?RankedMenu.MapPicture():null;return $"{mapBox}{mapName}{(mapPic==null?IntPtr.Zero:mapPic.Pointer)}";
     }
     static void Build(string state,bool host,int players,int free,NetworkLobbyService l)
     {
@@ -305,11 +305,11 @@ static class DeepSeekLobby
                 if(a!=null)FaUi.Click(L,ph-64,w,50,a,b,"deepseek "+state);
             }
             if(inLobby&&mapBox is Rect mc)
-            {   // over the whole map card: no picture, no gear, and it takes the clicks
+            {   // over the whole map card: no gear, and it takes the clicks. The picture of the map with its name comes when the team is complete (Osama: "it should show the map with the image when the map is selected?")
                 FaUi.Cur=canvas.transform;var box=FaUi.Node("Map",0,0,mc.width,mc.height);box.anchorMin=box.anchorMax=box.pivot=new Vector2(0f,1f);box.anchoredPosition=new Vector2(mc.x,-mc.y);FaUi.Cur=box;
-                FaUi.Img(0,0,mc.width,mc.height,Bg,true);FaUi.Frm(0,0,mc.width,mc.height,new Color(0.24f,0.25f,0.27f),1.5f);
-                bool shown=mapName.Length>0;if(shown)FaUi.Txt(10,mc.height/2f-34,mc.width-20,24,FaUi.T("MAP","地图"),15,FaUi.Dim,true,TextAlignmentOptions.Center);
-                var mt=FaUi.Txt(10,mc.height/2f-(shown?8:17),mc.width-20,34,shown?mapName:FaUi.T("RANDOM 3v3 MAP","随机 3v3 地图"),24,FaUi.Main,true,TextAlignmentOptions.Center);mt.fontSizeMax=24;mt.fontSizeMin=11;mt.enableAutoSizing=true;
+                FaUi.Img(0,0,mc.width,mc.height,Bg,true);if(mapPic!=null){FaUi.Img(0,0,mc.width,mc.height,Color.white).sprite=mapPic;FaUi.Img(0,mc.height/2f-24,mc.width,48,new Color(0f,0f,0f,0.65f));}FaUi.Frm(0,0,mc.width,mc.height,new Color(0.24f,0.25f,0.27f),1.5f);
+                bool shown=mapName.Length>0&&mapPic==null;if(shown)FaUi.Txt(10,mc.height/2f-34,mc.width-20,24,FaUi.T("MAP","地图"),15,FaUi.Dim,true,TextAlignmentOptions.Center);
+                var mt=FaUi.Txt(10,mc.height/2f-(shown?8:17),mc.width-20,34,mapName.Length>0?mapName:FaUi.T("RANDOM 3v3 MAP","随机 3v3 地图"),24,FaUi.Main,true,TextAlignmentOptions.Center);mt.fontSizeMax=24;mt.fontSizeMin=11;mt.enableAutoSizing=true;
                 FaUi.Cur=root;
             }
             switch(state)
