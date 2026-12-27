@@ -246,6 +246,10 @@ static class DeepSeekLobby
     }
 
     // ---------- our panel, in the place of the game's READY UP panel ----------
+    // Osama 27 Dec 2026: "It doesn't seem like that find match button is a native ui element?": the panel and the map box are children of the game's lobby screen (RankedMenu.LobbyLayer), as the box
+    // "Show in Mod Lobbies list" is. Before, they were on a canvas of ours over the whole menu, which is left only for the notes on another page (a match starts, moving to a team)
+    static RectTransform layer;
+    static void Off(){if(built.Length==0)return;built="";clock=null;if(FaUi.Alive(canvas))canvas.gameObject.SetActive(false);if(FaUi.Alive(layer))UnityEngine.Object.Destroy(layer.gameObject);layer=null;}
     static Canvas canvas;static string built="";static bool panelOff;static TextMeshProUGUI clock;static string note="";static float noteUntil;
     const float PW=360,PH=186;static readonly Color Neon=new(0.22f,1f,0.08f),Blue=new(0.3f,0.42f,1f),Bg=new(0.055f,0.063f,0.075f,1f);
     static string Clock(float s){int n=Mathf.Max(0,Mathf.CeilToInt(s));return $"{n/60}:{n%60:00}";}
@@ -255,20 +259,20 @@ static class DeepSeekLobby
         try
         {
             var l=here!=0?Lobby():null;bool host=l!=null&&here!=0&&l.IsHost;
-            if(here==0&&!moving&&now>=noteUntil){if(built.Length>0){built="";clock=null;if(FaUi.Alive(canvas))canvas.gameObject.SetActive(false);}return;}
+            if(here==0&&!moving&&now>=noteUntil){Off();return;}
             int players=0,free=0;if(here!=0&&l?.State!=null){var t=Team(l);players=t.seated.Count;free=t.free;}
             string state=moving?"move":here==0?"note":launched?"launch":startAt>0f?"start":hub.Known&&hub.Coming>0?"coming":(host?search:hub.Searching)&&free>0?"search":free>0?"idle":"full";
             // Osama 27 Dec 2026: "the find a match button should be hidden when you leave the lobby and return when you get back to the lobby": on another menu page (Mod Lobbies, Arsenal) the panel is off.
             // Only a match that is about to start still shows, in the middle of the top edge
             if(shownHere!=Shown){shownHere=!shownHere;nextPass=0f;}   // the pass of this frame hides or shows the game's bar with it
-            if(here!=0&&!moving&&!shownHere&&state!="start"&&state!="launch"){if(built.Length>0){built="";clock=null;if(FaUi.Alive(canvas))canvas.gameObject.SetActive(false);}return;}
+            if(here!=0&&!moving&&!shownHere&&state!="start"&&state!="launch"){Off();return;}
             float top=ModLobbyNoGroup.ShownBox!=null?666f:602f;   // the box pushes the flag rows, and the game's ready panel, 64 down (LobbyFrame)
             if(top!=panelTop){panelTop=top;built="-";}
-            string key=$"{shownHere}|{state}|{host}|{players}|{free}|{hub.Matched}|{hub.Others}|{Connected}|{(l==null?"":HostName(l))}|{moveHost}|{FaUi.Chinese()}|{(now<noteUntil?note:"")}|{MapBox(l,free)}";
-            if(key!=built||!FaUi.Alive(canvas)){Build(state,host,players,free,l);built=key;}
+            string key=$"{shownHere}{RankedMenu.LobbyReady}|{state}|{host}|{players}|{free}|{hub.Matched}|{hub.Others}|{Connected}|{(l==null?"":HostName(l))}|{moveHost}|{FaUi.Chinese()}|{(now<noteUntil?note:"")}|{MapBox(l,free)}";
+            if(key!=built||!FaUi.Alive(layer)&&!(FaUi.Alive(canvas)&&canvas.gameObject.activeSelf)){Build(state,host,players,free,l);built=key;}
             if(clock!=null)clock.text=state switch{"start"=>Clock(startAt-now),"search"=>Clock(host?now-searchFrom:hub.Wait+now-hubAt),_=>""};
         }
-        catch(Exception e){panelOff=true;MelonLogger.Error("FREEDOM_ARROW_DEEPSEEK panel failed, off for this session (the game's own ready panel is back): "+e);RankedMenu.ShowManual();if(FaUi.Alive(canvas))canvas.gameObject.SetActive(false);}
+        catch(Exception e){panelOff=true;MelonLogger.Error("FREEDOM_ARROW_DEEPSEEK panel failed, off for this session (the game's own ready panel is back): "+e);RankedMenu.ShowManual();built="-";Off();}
     }
     static bool Shown=>FaUi.Alive(settings)&&settings.gameObject.activeInHierarchy;   // the lobby screen is open
     static bool shownHere;static float panelTop=602f,searchFrom;static Rect? mapBox;static string mapName="";static Sprite mapPic;
@@ -280,9 +284,13 @@ static class DeepSeekLobby
     }
     static void Build(string state,bool host,int players,int free,NetworkLobbyService l)
     {
-        if(!FaUi.Alive(canvas))canvas=FaUi.Overlay("FA DeepSeek Lobby Panel",30000);
-        canvas.gameObject.SetActive(true);FaUi.ClearChildren(canvas.transform);clock=null;
-        var prev=FaUi.Cur;FaUi.Cur=canvas.transform;
+        built="-";Off();layer=here!=0&&state!="move"&&shownHere?RankedMenu.LobbyLayer("FA DeepSeek Lobby Panel"):null;
+        if(layer==null)
+        {
+            if(!FaUi.Alive(canvas))canvas=FaUi.Overlay("FA DeepSeek Lobby Note",30000);
+            canvas.gameObject.SetActive(true);FaUi.ClearChildren(canvas.transform);
+        }
+        Transform home=layer!=null?layer:canvas.transform;var prev=FaUi.Cur;FaUi.Cur=home;
         try
         {
             // Osama 26 Dec 2026: "Searching and the timer should be in that lobby box but not in the button", "should be much bigger", "starting should be a different color, like a more neon color": a line of their own across the box, which grows for it; the button only cancels
@@ -316,7 +324,7 @@ static class DeepSeekLobby
             }
             if(left&&mapBox is Rect mc)
             {   // over the whole map card: no gear, and it takes the clicks. The picture of the map with its name comes when the team is complete (Osama: "it should show the map with the image when the map is selected?")
-                FaUi.Cur=canvas.transform;var box=FaUi.Node("Map",0,0,mc.width,mc.height);box.anchorMin=box.anchorMax=box.pivot=new Vector2(0f,1f);box.anchoredPosition=new Vector2(mc.x,-mc.y);FaUi.Cur=box;
+                FaUi.Cur=home;var box=FaUi.Node("Map",0,0,mc.width,mc.height);box.anchorMin=box.anchorMax=box.pivot=new Vector2(0f,1f);box.anchoredPosition=new Vector2(mc.x,-mc.y);FaUi.Cur=box;
                 FaUi.Img(0,0,mc.width,mc.height,Bg,true);if(mapPic!=null){FaUi.Img(0,0,mc.width,mc.height,Color.white).sprite=mapPic;FaUi.Img(0,mc.height/2f-24,mc.width,48,new Color(0f,0f,0f,0.65f));}FaUi.Frm(0,0,mc.width,mc.height,new Color(0.24f,0.25f,0.27f),1.5f);
                 bool shown=mapName.Length>0&&mapPic==null;if(shown)FaUi.Txt(10,mc.height/2f-34,mc.width-20,24,FaUi.T("MAP","地图"),15,FaUi.Dim,true,TextAlignmentOptions.Center);
                 var mt=FaUi.Txt(10,mc.height/2f-(shown?8:17),mc.width-20,34,mapName.Length>0?mapName:FaUi.T("RANDOM 3v3 MAP","随机 3v3 地图"),24,FaUi.Main,true,TextAlignmentOptions.Center);mt.fontSizeMax=24;mt.fontSizeMin=11;mt.enableAutoSizing=true;

@@ -39,6 +39,15 @@ static partial class RankedMenu
         if(!FrameBox(ls._lobbySettings?._customGameMapPreview?.rectTransform,root,out var m)||m.width<50f)return false;
         r=new Rect(m.xMin+root.rect.width/2f,root.rect.height/2f-m.yMax,m.width,m.height);return true;
     }
+    // a layer of ours inside the game's lobby screen, its origin in the top left corner of the canvas (y down): it shows, fades and hides with the screen, and the game's own windows lie over it
+    internal static RectTransform LobbyLayer(string name)
+    {
+        var ls=lobbyScreen;if(ls==null||ls.WasCollected||!ls.gameObject.activeInHierarchy)return null;
+        var canvas=ls.GetComponentInParent<Canvas>();if(canvas==null)return null;var root=canvas.rootCanvas.GetComponent<RectTransform>();
+        var go=new GameObject(name);var rt=go.AddComponent<RectTransform>();rt.SetParent(ls.transform,false);go.AddComponent<LayoutElement>().ignoreLayout=true;
+        rt.anchorMin=rt.anchorMax=rt.pivot=new Vector2(0f,1f);rt.sizeDelta=Vector2.zero;rt.position=root.TransformPoint(new Vector3(root.rect.xMin,root.rect.yMax,0f));rt.SetAsLastSibling();return rt;
+    }
+    internal static bool LobbyReady=>lobbyScreen!=null&&!lobbyScreen.WasCollected&&lobbyScreen.gameObject.activeInHierarchy;
     static void Shift(string what,RectTransform rt,RectTransform root,float dx,float dy,bool leaveLayout=false)
     {
         if(Mathf.Abs(dx)<1f&&Mathf.Abs(dy)<1f)return;
