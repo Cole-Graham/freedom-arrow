@@ -1,6 +1,6 @@
 {
-  "build": 586,
-  "label": "Freedom Arrow 0.9.16-rc.4",
+  "build": 587,
+  "label": "Freedom Arrow 0.9.16-rc.5",
   "roster_contract": "pla-test-contract.json",
   "infantry": {
     "unit": 901,
