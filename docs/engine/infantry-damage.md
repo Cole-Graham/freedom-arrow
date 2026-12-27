@@ -21,10 +21,12 @@
 - **Card:** postfix on `AmmoInfoExpansionPanel.Init` (detailed card only).
 - **Log lines:** `FREEDOM_ARROW_INFANTRY_DAMAGE`: two install lines, the first 5 changed results, the first 5 card lines, the first error per part.
 
-## Not covered yet
+## Website tools
 
-- The website tools (DPM visualizer, damage calculator, Armory) and `dev-tools/dpm_visualizer` read `Ammunitions.Damage` only. They show the vehicle value against infantry for these 4 rounds until they read `infantry-damage.json`.
+- The DPM visualizer, the damage calculator and the Armory use the infantry value from 26 December 2026. `work/team-site/build_data.py` reads `infantry-damage.json` from the package and writes `InfantryDamage` on the round. `bin/ba-site-data` at the release fills it for the live version. Older packages without the file are unchanged.
+- `dev-tools/dpm_visualizer` (retired desktop version) reads `Ammunitions.Damage` only.
 
 ## Document change log
 
 - 2026-12-26 21:1x PST (America/Los_Angeles) — New page (Lateralus "go", thread 1568104480459722894).
+- 2026-12-26 21:4x PST (America/Los_Angeles) — Website tools read the infantry value.
