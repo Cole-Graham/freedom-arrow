@@ -6,8 +6,11 @@ planes for UK SAS?"; relayed by Virgil). Until now they had the pylon slots of t
   without quantities (osama_loadout_names_1224.py).
 - Weapons: the British ones are the rows of uk_sas_1224.py. The others are copies of the nearest weapon of the base game under their own name (ROUNDS: what is copied and
   which number differs, if any). No new mechanics.
-- Prices: sum of PRICE, which is the base game's price of the same or the nearest weapon (F-16C, F-15E, F-15EX, F-35, AH-1W, AH-1Z, AH-64 options). Meteor stands between AMRAAM
-  (4000 raw range) and JATM (5500). Checked against J-10C, J-16, J-20 and J-35 packages.
+- Prices: sum of PRICE. For the planes it is what the China packages charge for the weapon with the same numbers (Osama 26 Dec 2026 18:1x: "price loadouts similarly to Chinese
+  planes"); see the table at PRICE. Until then guided bombs and cruise missiles had the American planes' option prices, about twice China's. Helicopters: the base game's price
+  of the same or the nearest weapon (AH-1W, AH-1Z, AH-64 options).
+- Prices of the planes themselves (the same message: "make sure planes are priced similar to existing faction planes"): each as its nearest plane of the other factions, see
+  NEW_UNITS, uk_sas_1224.UNITS and france_preview.CARDS.
 - One slot, as Osama asked for the F-111F: the ECM pod (F-16 bodies), designation pod (Tornado), LAIRCM (Apache) and gun pod slots go. Rafale (SPECTRA), Eurofighter and Typhoon
   (Praetorian DASS) carry their jammer inside: the 25 % ECM of the pod is built in, at no price (Virgil, 25 Dec). The others keep their basic ECM; the Tornado carries its laser
   with every package.
@@ -64,10 +67,24 @@ BRITISH = {
     'spear4': ('SPEAR 3', 4, 'GBU53'), 'storm': ('Storm Shadow', 1, 'JSM'), 'fcasw': ('FC/ASW', 1, 'JSM'), 'crv7L': ('CRV-7', 19, 'LeftPylon'), 'crv7R': ('CRV-7', 19, 'RightPylon'),
     'martletL': ('Martlet', 5, 'LeftPylon'), 'martletR': ('Martlet', 5, 'RightPylon'),
 }
-# weapon family: price of so many. A package costs the sum
+# weapon family: price of so many. A package costs the sum.
+# Planes, after the China packages (26 Dec 2026; what a package costs there less its air-to-air missiles, which are 25 for two PL-10 and 45 for two PL-15):
+#   family    numbers of the round         China's round with these numbers    there                                   here, each
+#   lgb500    damage 26, radius 48         LS-6 250kg (28, 50)                 8 for 60 (J-20S)                        10
+#   lgb1000   36, 60                       LS-6 500kg (36, 60)                 4 for 60 (J-35, J-16, J-20S)            15
+#   lgb2000   56, 75                       LS-6 1000kg (56, 75)                2 for 60 (J-35, J-20S, MD-22)           30
+#   cruise    70, penetration 250          YJ-15 (70, 250, faster), CJ-10K     4 for 165 (J-16), 6 for 225 (H-6K)      40
+#   fcasw     the same at twice the speed  YJ-12 (70, 250, speed 1000)         4 for 195 (H-6K)                        55
+#   bomb500   26, 48                       250 kg bomb (28, 50)                8 for 40 (J-10C)                        5
+#   bomb1000  36, 60                       500 kg bomb (38, 65)                4 for 30 (J-16)                         10
+#   cluster   8.5, penetration 400         GB-6 (the same numbers)             2 for 50 (J-10C, GJ-11)                 25
+#   arm       range 4000                   YJ-91, LD-8A                        4 for 50 to 65 (J-15D, J-16D, J-35)     15 to 20
+#   amraam    range 4000                   PL-12 (4000)                        4 for 70, 6 for 105 (J-35, J-20)        17.5
+#   meteor    range 5000                   PL-15, PL-16 (4500)                 2 for 45, 4 for 90, 6 for 135           as it was
+#   ir, micaem, brim (Brimstone 3 is 60 for three; KD-88 and GB-6 are 20 to 40 each), spear, maverick, crv7p: as they were, already at China's level
 PRICE = {
-    'ir': {2: 25, 4: 40}, 'amraam': {4: 60, 6: 80}, 'bomb1000': {4: 80}, 'cluster': {2: 40}, 'micaem': {2: 25, 4: 45}, 'meteor': {2: 50, 4: 90, 6: 125}, 'cruise': {1: 80, 2: 140}, 'fcasw': {2: 180}, 'lgb500': {2: 40, 4: 75, 6: 100}, 'lgb1000': {2: 90},
-    'lgb2000': {1: 60, 2: 100}, 'bomb500': {2: 25, 4: 40, 12: 70}, 'brim': {3: 60, 6: 100, 9: 140}, 'spear': {6: 90, 8: 120, 12: 180}, 'arm': {2: 45, 4: 80, 5: 95}, 'maverick': {2: 50}, 'crv7p': {38: 30, 72: 55},
+    'ir': {2: 25, 4: 40}, 'amraam': {4: 70, 6: 105}, 'bomb1000': {4: 40}, 'cluster': {2: 50}, 'micaem': {2: 25, 4: 45}, 'meteor': {2: 50, 4: 90, 6: 125}, 'cruise': {1: 40, 2: 80}, 'fcasw': {2: 110}, 'lgb500': {2: 20, 4: 40, 6: 60}, 'lgb1000': {2: 30},
+    'lgb2000': {1: 30, 2: 60}, 'bomb500': {2: 10, 4: 20, 12: 60}, 'brim': {3: 60, 6: 100, 9: 140}, 'spear': {6: 90, 8: 120, 12: 180}, 'arm': {2: 40, 4: 60, 5: 75}, 'maverick': {2: 50}, 'crv7p': {38: 30, 72: 55},
     'brimh': {8: 120, 16: 240}, 'hellfire': {8: 90, 16: 180}, 'pars': {8: 100}, 'wire': {4: 30, 8: 45}, 'as11': {4: 20}, 'aamh': {4: 50}, 'rockets': {14: 15, 24: 15, 38: 30, 44: 35, 68: 50, 76: 60},
     'martlet': {10: 15, 20: 30}, 'gun': {400: 10},
 }
@@ -202,12 +219,17 @@ AIRCRAFT = {
         ('Heavy anti-armor (PARS 3 LR)', 'HELLFIRE_X4', 31550, {'in': 'pars4', 'tip': 'stinger2'}),
         ('Heavy anti-armor (HOT 3)', 'TOW_X4_PYLON', 1958, {'in': 'hot4', 'tip': 'stinger2'}),
         ('Fire support (Hydra)', 'HYDRA_x19_PYLON', 1966, {**rk('in', 'hydra'), 'tip': 'stinger2'})]),
-    # CMO 4842 Apache AH.Mk.2, 2022: its JAGM is the Brimstone 3 of uk_sas_1224. CMO has no air-to-air missile on it
+    # CMO 4842 Apache AH.Mk.2, 2022: its JAGM is the Brimstone 3 of uk_sas_1224. CMO has no air-to-air missile on it (its eleven loads are Hellfire, JAGM, CRV-7 and
+    # APKWS); the Hellfire loads are the Apache AH1's here. Osama 26 Dec 2026 18:1x: "aren't there stinger loadouts for the UK apache? I feel like we're missing loadouts":
+    # the two light loads of CMO, and a what-if: the Stingers on the wingtips that the base game's AH-64E has and that CMO gives the AH-64E of other countries
     'UK Apache AH-64E': (HELI, range(1, 7), {}, {'Ability1Id': 2000767}, (), [
         ('Multirole (Brimstone 3, CRV-7)', 'HELLFIRE_X4', 30358, {'out': 'brim4', **rk('in', 'crv7')}),
         ('Multirole (Brimstone 3, APKWS)', 'HELLFIRE_X4', 32893, {'out': 'brim4', **rk('in', 'apkws')}),
         ('Heavy anti-armor (Brimstone 3)', 'HELLFIRE_X4', 30359, {'in': 'brim4', 'out': 'brim4'}),
-        ('Fire support (CRV-7)', 'HYDRA_x19_PYLON', 30353, {**rk('in', 'crv7'), **rk('out', 'crv7')})]),
+        ('Fire support (CRV-7)', 'HYDRA_x19_PYLON', 30353, {**rk('in', 'crv7'), **rk('out', 'crv7')}),
+        ('Light anti-armor (Brimstone 3)', 'HELLFIRE_X4', 30360, {'out': 'brim4'}),
+        ('Light fire support (CRV-7)', 'HYDRA_x19_PYLON', 30357, rk('in', 'crv7')),
+        ('Air escort (Stinger, Brimstone 3)', 'STINGER_x2_WINGTIP', 0, {'out': 'brim4', 'tip': 'stinger2'})]),
     # CMO 2044 Apache AH.Mk.1, 2010
     'UK Apache AH1': (HELI, range(1, 5), {}, {}, (), [
         ('Multirole (Hellfire, CRV-7)', 'HELLFIRE_X4', 217, {'out': 'hellfire4', **rk('in', 'crv7')}),
@@ -233,10 +255,12 @@ AIRCRAFT = {
         ('Anti-armor (AS.11)', 'TOW_X2_PYLON', 1698, {'L': 'as11', 'R': 'as11'}),
         ('Fire support (12.7 mm gun pod)', 'GAU19', 0, {'L': 'gun19', 'R': 'gun19'})]),
 }
+# Prices (26 Dec 2026): Tornado GR4 160 as the F-111F and the F-15E (Su-24M2 150); Harrier GR9A 60 as the AV-8B it is a copy of (it was 90); Hawk T2 60 as the L-39 and
+# the Yak-130 (was 50); Jaguar GR3A 95 as the A-10C (F-5E 100); Typhoon F2 130, an older air defence fighter between the J-11BS (125) and the Su-27SM (135) (was 150).
 # name: (HUDName, parent, cost, cards, gun and flight). No parent is DLC (ContentMembership -1). 'aden': the 30 mm ADEN in place of the parent's gun; 'flies': the mobility row it links instead
-NEW_UNITS = {'UK Tornado GR4': ('Tornado GR4', 'TEST DE Tornado IDS', 160, 2, {}), 'UK Harrier GR9A': ('Harrier GR9A', 'AV-8B Night attack', 90, 2, {}),
-             'UK Hawk T2': ('Hawk T2', 'F-16C Fighting Falcon', 50, 2, {'aden': True, 'flies': 159, 'fields': {'Length': 12.0, 'Weight': 8000, 'AudioPreset': 'UNIT_SOUND_PRESET_AV-8B_HARRIER'}}),
-             'UK Jaguar GR3A': ('Jaguar GR3A', 'F-16C Fighting Falcon', 95, 2, {'aden': True}), 'UK Typhoon F2': ('Typhoon F2', 'UK Typhoon FGR4', 150, 2, {})}
+NEW_UNITS = {'UK Tornado GR4': ('Tornado GR4', 'TEST DE Tornado IDS', 160, 2, {}), 'UK Harrier GR9A': ('Harrier GR9A', 'AV-8B Night attack', 60, 2, {}),
+             'UK Hawk T2': ('Hawk T2', 'F-16C Fighting Falcon', 60, 2, {'aden': True, 'flies': 159, 'fields': {'Length': 12.0, 'Weight': 8000, 'AudioPreset': 'UNIT_SOUND_PRESET_AV-8B_HARRIER'}}),
+             'UK Jaguar GR3A': ('Jaguar GR3A', 'F-16C Fighting Falcon', 95, 2, {'aden': True}), 'UK Typhoon F2': ('Typhoon F2', 'UK Typhoon FGR4', 130, 2, {})}
 ADEN = (549, 'MainTurret F16', 241, 90)   # the F-16's gun mount with the base game's 30 mm GSh-30-1 (weapon, round) under the ADEN's name
 # the basic ECM, the ECM with the pod, and the row that has the pod's 25 % as a basic ECM (F-16CJ); only the multiplier differs
 ECM_BASE, ECM_POD, ECM_INSIDE = 2001409, 2001412, 2001426
@@ -344,5 +368,8 @@ def apply(t, g, ok, rec):
     # no armed aircraft of the European specs is left with pylon slots
     left = sorted({U[m['UnitId']]['Name'] for m in M.values() if m and U.get(m['UnitId'], {}).get('CountryId') == EURO and U[m['UnitId']]['Type'] in (8, 16) and 'pylon' in (m.get('UIName') or '').lower()})
     ok(not left, ('a European aircraft still picks its pylons one by one', left))
-    rec['euro_packages_1225'] = out
+    import uk_sas_1224
+    heli = uk_sas_1224.helicopter_rounds(t, g, ok)   # last: the round takes the number after every other one of the block
+    for name, x in heli.items(): ok(all(A[r['AmmunitionId']]['GroundRange'] == x['GroundRange'] for r in rows('WeaponAmmunitionsJson', UnitId=byname[name]) if W[r['WeaponId']]['HUDName'] == 'Brimstone 3'), (name, 'helicopter reach of the Brimstone 3'))
+    rec['euro_packages_1225'] = out; rec['uk_sas']['helicopter_rounds'] = heli
     return {'aircraft': len(out), 'packages': sum(len(x['packages']) for x in out.values()), 'new_rounds': len(ammo), 'new_cards': sorted(NEW_UNITS)}

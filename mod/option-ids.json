@@ -475,7 +475,10 @@
     "DE Eurofighter Typhoon | EU loadout DE Eurofighter Typhoon | EU DE Eurofighter Typhoon Heavy strike (GBU-48)": 30538,
     "DE Eurofighter Typhoon | EU loadout DE Eurofighter Typhoon | EU DE Eurofighter Typhoon Anti-armor (Brimstone 3)": 30539,
     "DE Eurofighter Typhoon | EU loadout DE Eurofighter Typhoon | EU DE Eurofighter Typhoon Light SEAD (AGM-88E AARGM)": 30540,
-    "DE Eurofighter Typhoon | EU loadout DE Eurofighter Typhoon | EU DE Eurofighter Typhoon Standoff strike (Taurus KEPD 350)": 30541
+    "DE Eurofighter Typhoon | EU loadout DE Eurofighter Typhoon | EU DE Eurofighter Typhoon Standoff strike (Taurus KEPD 350)": 30541,
+    "UK Apache AH-64E | EU loadout UK Apache AH-64E | EU UK Apache AH-64E Light anti-armor (Brimstone 3)": 30542,
+    "UK Apache AH-64E | EU loadout UK Apache AH-64E | EU UK Apache AH-64E Light fire support (CRV-7)": 30543,
+    "UK Apache AH-64E | EU loadout UK Apache AH-64E | EU UK Apache AH-64E Air escort (Stinger, Brimstone 3)": 30544
    }
   }
  }

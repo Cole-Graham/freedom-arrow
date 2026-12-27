@@ -9,7 +9,7 @@ American ones: the weapon, its round and the pylon are copied, renamed and retun
 - Planes: Typhoon FGR4 (Meteor, ASRAAM, Brimstone 3, Paveway IV, SPEAR 3, Storm Shadow), F-35A Lightning, F-35B Lightning (Meteor, ASRAAM, Paveway IV, and SPEAR 3 as a small cruise missile, four to a bay), Tempest (hypothetical,
   2035: the F-22 with Meteor, ASRAAM, SPEAR 3 and the FC/ASW cruise missile), A400M Atlas and C-17 (transports), Shadow R1 (manned surveillance).
 - Transport and scout helicopters without a model of their own: Merlin HC4, AW149, Dauphin II, Wildcat AH1.
-- Helicopters: Apache AH-64E with Brimstone 3 (hypothetical: the United Kingdom chose JAGM), Wildcat AH1 with Martlet, Chinook H-47ER (the special forces' order).
+- Helicopters: Apache AH-64E with Brimstone 3 (hypothetical: the United Kingdom chose JAGM), Wildcat HMA2 with Martlet (vehicles, helicopters and planes; no infantry), Chinook H-47ER (the special forces' order).
 - Vehicles: DragonFire (the 50 kW laser on a truck; hypothetical on land, the Navy fields it from 2027; the China laser unit as it is, so the laser code
   applies), Wolfram (Brimstone 3 on a 6x6, fire and forget), M270B1. Not made yet: Boxer RCH 155 (the Stryker SPH
   has a 105 mm gun; it needs a 155 mm gun row of its own first).
@@ -20,27 +20,35 @@ No drones. Dev builds only: every new unit is in dev-only-units.json. Rows from 
 import json
 
 SPEC, EURO = 91, 5
-BRIM = {'HUDName': 'Brimstone 3', 'GroundRange': 1250.0, 'SupplyCost': 175.0}   # the JAGM-MR round (two-mode seeker, top attack), a quarter more range
+BRIM = {'HUDName': 'Brimstone 3', 'GroundRange': 1250.0, 'SupplyCost': 175.0}   # the JAGM-MR round (two-mode seeker, top attack); from a plane the reach of the Maverick it stands in for
+# From a helicopter (Osama 26 Dec 2026 18:1x: "give it an extra 200 armory range over the JAGM, right now its way too far"): 1100, which the card shows as 2,200 m; the
+# JAGM-MR has 1000. From the ground 1000 (BRIMG). unit: (weapon's HUDName, round fields that differ)
+HELICOPTER = {'UK Apache AH-64E': ('Brimstone 3', {'GroundRange': 1100.0})}
 # key: (HUDName of the weapon, round to copy instead of the weapon's own or None, round fields)
 NEW = {
     'METEOR': ('Meteor', None, {'HUDName': 'Meteor', 'LowAltRange': 5000.0, 'HighAltRange': 5000.0, 'BurnTime': 9.0, 'SupplyCost': 450.0}),   # ramjet: AMRAAM 4000, AIM-260 5500
     'ASRAAM': ('ASRAAM', None, {'HUDName': 'ASRAAM', 'LowAltRange': 1500.0, 'HighAltRange': 1500.0, 'MaxSeekerDistance': 1500.0, 'MaxSpeed': 900.0, 'Acceleration': 300.0, 'SupplyCost': 300.0}),
     'PAVEWAY': ('Paveway IV', None, {'HUDName': 'Paveway IV 500lb'}),
     # A small cruise missile, not a glide bomb (Osama 24 Dec 20:29: "It should be a cruise missile. How many does an F-35 carry?"): the game's JSM cruise weapon and round
-    # in the bomb's bay rack, four to a bay as on the real F-35B (eight inside). Half the reach of the big cruise missiles (real: 100-140 km against 280 and more), a
-    # small warhead that dives on the target, and it homes on a laser spot like the game's MAKO, so the squads' designators can put it on a moving vehicle.
+    # in the bomb's bay rack, four to a bay as on the real F-35B (eight inside). A
+    # small warhead that dives on the target (its reach: see below), and it homes on a laser spot like the game's MAKO, so the squads' designators can put it on a moving vehicle.
     # Slower than the other cruise missiles, 250 against 300, so air defence has more time to shoot it down (Osama 20:39: "Spear 3 are a bit slower than normal
     # cruise missiles so they're easier to shoot down").
+    # Reach (Osama 26 Dec 2026 18:1x: "spear 3 can have longer range 7000 armory range", then "actually 8000"): 4000, which the card shows as 8,000 m; the big
+    # cruise missiles have 5000.
     'SPEAR': ('SPEAR 3', 502, {'HUDName': 'SPEAR 3', 'Damage': 17.0, 'StressDamage': 300.0, 'PenetrationAtMinRange': 250.0, 'PenetrationAtGroundRange': 250.0, 'HealthAOERadius': 20.0,
-                               'StressAOERadius': 30.0, 'GroundRange': 2500.0, 'MaxSpeed': 250.0, 'LaserGuided': True, 'MaxSeekerDistance': 1000.0, 'IsTopArmorArmorAttack': True, 'SupplyCost': 400.0}),
+                               'StressAOERadius': 30.0, 'GroundRange': 4000.0, 'MaxSpeed': 250.0, 'LaserGuided': True, 'MaxSeekerDistance': 1000.0, 'IsTopArmorArmorAttack': True, 'SupplyCost': 400.0}),
     'BRIM': ('Brimstone 3', 936, BRIM),
     'CRV7': ('CRV-7', None, {'HUDName': 'CRV-7 70mm'}),   # the British Apache's rocket; the Hydra's numbers
     'SPEARX3': None,   # the same round on the Typhoon's three-round launcher (set below)
     'STORM': ('Storm Shadow', None, {'HUDName': 'Storm Shadow', 'Damage': 70.0, 'PenetrationAtMinRange': 250.0, 'PenetrationAtGroundRange': 250.0, 'SupplyCost': 1500.0}),
     'FCASW': ('FC/ASW', None, {'HUDName': 'FC/ASW', 'Damage': 70.0, 'PenetrationAtMinRange': 250.0, 'PenetrationAtGroundRange': 250.0, 'MaxSpeed': 600.0, 'SupplyCost': 2500.0}),
-    # from the Wildcat: also against helicopters (TargetType + 8, as the laser round has it)
-    'MARTLET': ('Martlet', None, {'HUDName': 'Martlet', 'Damage': 6.0, 'PenetrationAtMinRange': 80.0, 'PenetrationAtGroundRange': 80.0, 'HealthAOERadius': 5.0, 'GroundRange': 900.0, 'LowAltRange': 900.0,
-                                  'TargetType': 47, 'SupplyCost': 60.0}),
+    # From the Wildcat (Osama 26 Dec 2026 18:1x: "helo martlet should not be able to engage infantry", "just helos and vehicles", "and aircraft"): TargetType 60 =
+    # vehicles 4, helicopters 8, planes 16 and ships 32 (which every anti-tank missile has); no infantry (2) and no fire on a ground position (1). The round is the
+    # base game's guided rocket that already does this, the Fletcher of the M-SHORAD and the LMTV War Pig (501: laser-guided, homes on aircraft, proximity fuse), not the
+    # plain APKWS of the pod. A plane high up is in reach at half the distance, as with the Stinger (1000 low, 500 high). The squads' Martlet is eurocorp_infantry_1224's.
+    'MARTLET': ('Martlet', 501, {'HUDName': 'Martlet', 'Damage': 6.0, 'PenetrationAtMinRange': 80.0, 'PenetrationAtGroundRange': 80.0, 'HealthAOERadius': 5.0, 'GroundRange': 900.0, 'LowAltRange': 900.0,
+                                 'HighAltRange': 450.0, 'MinimalRange': 50.0, 'IgnoreCover': 0.6, 'TargetType': 60, 'SupplyCost': 60.0}),
     'BRIMG': ('Brimstone 3', 936, {**BRIM, 'GroundRange': 1000.0}),   # from the ground: the same missile, less range
 }
 # key: (weapon row to copy instead of the swapped one, weapon fields); rounds per rack; price of a loadout option by a part of its name
@@ -54,8 +62,10 @@ UI = (('3x GBU-53 StormBreaker', '4x SPEAR 3'), ('AIM-120 AMRAAM', 'Meteor'), ('
       ('GBU-53 StormBreaker', 'SPEAR 3'), ('Custom_Option_8xJAGM', '8x Brimstone 3'), ('Custom_Option_14xAPKWS', '10x Martlet'), ('Custom_Option_38xHydra', '38x CRV-7'), ('HJ-10 FNF', '8x Brimstone 3'))
 # Name: HUDName, parent unit, parent's Name, cost, cards, weapon swaps, weapons dropped, loadout slots dropped (part of the name), default option per slot (part of name: part of UIName),
 # extra options (slot, UIName, cost, donor unit, donor pylon, swaps, option fields to set), unit fields
+# Prices of the planes (Osama 26 Dec 2026 18:1x: "make sure planes are priced similar to existing faction planes"): Typhoon FGR4 160 as the F-15E and KF-21 (it was 190; the German
+# Eurofighter is 145, Su-35S and MiG-35 165); F-35A and F-35B 265 as theirs; Tempest 340 between the F-22 (305) and the J-36 (445); A400M 100 as the C-130J; C-17 150 as theirs.
 UNITS = {
-    'UK Typhoon FGR4': ('Typhoon FGR4', 1405, 'DE Eurofighter Typhoon', 190, 2, {**AAM, 387: 'BRIM'}, (230, 393, 394, 385, 389, 373), (), {'Middle': 'Brimstone', 'Inner': 'Storm Shadow'},
+    'UK Typhoon FGR4': ('Typhoon FGR4', 1405, 'DE Eurofighter Typhoon', 160, 2, {**AAM, 387: 'BRIM'}, (230, 393, 394, 385, 389, 373), (), {'Middle': 'Brimstone', 'Inner': 'Storm Shadow'},
                         [('Inner', '2x Storm Shadow', 140, 297, 911, {655: 'STORM'}, ('Turret1Id', 'Turret2Id'), {'MobilityId': 136, 'OptionPicture': 'JSM'}),
                          ('Inner', '2x Paveway IV 500lb', 40, 295, 531, {375: 'PAVEWAY'}, ('Turret1Id', 'Turret2Id'), {'MobilityId': 136, 'OptionPicture': 'GBU54'}),
                          ('Middle', '2x Paveway IV 500lb', 40, 295, 531, {375: 'PAVEWAY'}, ('Turret3Id', 'Turret4Id'), {'OptionPicture': 'GBU54'}),
@@ -103,6 +113,20 @@ MOVED = {'TEST UK Lynx AH': None, 'TEST UK Scout AH.1': None, 'TEST UK Stormer H
 # (Osama 20:20: "Let's not mix the star streak and martlet"). unit: (weapons to turn, weapons dropped, Starstreak missiles)
 STORMER = ('TEST UK Stormer HVM', (26, 953), (616,), 20)
 SLOTS = [f'Turret{i}Id' for i in range(12)]
+
+
+def helicopter_rounds(t, g, ok):
+    """HELICOPTER: the unit's launchers get a round of their own with the fields that differ. euro_packages_1225 calls it as the last step of the uk block, so the new round
+    takes the number after the last one and no other round moves."""
+    U, W, A = t['Units'], t['WeaponsJson'], t['AmmunitionsJson']; out = {}
+    for name, (hud, fields) in HELICOPTER.items():
+        uid, = [i for i, u in U.items() if u and u['Name'] == name]
+        wa = [r for r in t['WeaponAmmunitionsJson'].values() if r and r['UnitId'] == uid and W[r['WeaponId']]['HUDName'] == hud]
+        old = {r['AmmunitionId'] for r in wa}; ok(len(old) == 1 and U[uid]['Type'] == 8, (name, 'a helicopter with one round of', hud, sorted(old))); old = old.pop()
+        new = g.add('AmmunitionsJson', A[old], {'Name': A[old]['Name'].strip() + ' helicopter', **fields})
+        for r in wa: g.put('WeaponAmmunitionsJson', r['Id'], {'AmmunitionId': new})
+        out[name] = {'round': new, **fields}
+    return out
 
 
 def apply(t, g, ok, rec):
