@@ -1,0 +1,131 @@
+{
+ "game_assembly_sha256": "b0c539d983b6bdeaa7d12e037c836489f92e76d328e1c545af1cd5cd024c90e6",
+ "compared_with": "e81cf51362576aa1a6260c4b9c9c25dd3c8c66b98b8c99e3fa56b37f3ce8ea90",
+ "hooked_methods": 567,
+ "findings": [
+  {
+   "method": "CancellationTokenSource.Cancel",
+   "kind": "fewer",
+   "before": 279,
+   "now": 278,
+   "files": [
+    "FAArrowQueue.dll"
+   ],
+   "verdict": "Not hooked; the name only occurs in the decompiled source."
+  },
+  {
+   "method": "DeckUnitButton.BaseInit",
+   "kind": "fewer",
+   "before": 10,
+   "now": 4,
+   "files": [
+    "DeckReorder.cs",
+    "UnitLabels.cs"
+   ],
+   "verdict": "OK. DeckCategoryManager now goes through DeckUnitButton.RefreshData, which calls BaseInit."
+  },
+  {
+   "method": "MainShopButtonUI.GameUpdate",
+   "kind": "dead",
+   "before": 1,
+   "now": 0,
+   "files": [
+    "FAHudQuick.dll"
+   ],
+   "verdict": "Dead since 1.5.0. Our three users moved to ShopPanelUI.Update (ShopHud.cs, 5ef96ca0). HudQuick used it only for its economy bar, which we switch off (ThirdPartyOptions)."
+  },
+  {
+   "method": "NetworkRoomService.DisposeRoom",
+   "kind": "fewer",
+   "before": 6,
+   "now": 4,
+   "files": [
+    "Mod.cs"
+   ],
+   "verdict": "OK. Disconnect and Dispose now call NetworkRoomSession.Close, which calls it."
+  },
+  {
+   "method": "NetworkRoomService.OnServerEndGameMessage",
+   "kind": "fewer",
+   "before": 3,
+   "now": 2,
+   "files": [
+    "Mod.cs"
+   ],
+   "verdict": "OK. ReplayService.TryEndReplay now calls NetworkRoomService.TryEndReplay, which calls it."
+  },
+  {
+   "method": "NetworkRoomService.UpdateReplayGameTime",
+   "kind": "fewer",
+   "before": 7,
+   "now": 3,
+   "files": [
+    "Pause.cs"
+   ],
+   "verdict": "OK. ReplayService now calls SetReplayPlaybackSpeed and TryEndReplay, which call it."
+  },
+  {
+   "method": "OverkillScoringSystem.IsTargetOverkilled",
+   "kind": "fewer",
+   "before": 5,
+   "now": 4,
+   "files": [
+    "OverkillHooks.cs",
+    "PerfProbe.cs",
+    "SameUnitClaim.cs"
+   ],
+   "verdict": "OPEN, told Lateralus 26 Dec 2026. WeaponOverkillParametersUpdate has it compiled in, so TargetComponent.IsTargetOverkilledByOthers is stored without AaCooldown, SameUnitClaim and SeadOverkill. The four fire and ammo decisions still go through the hook."
+  },
+  {
+   "method": "RenderTexture.Release",
+   "kind": "fewer",
+   "before": 41,
+   "now": 37,
+   "files": [
+    "FAFlatIncomeMod.dll",
+    "FAHudQuick.dll"
+   ],
+   "verdict": "Unity method, not hooked."
+  },
+  {
+   "method": "SpecializationFilterButton.Release",
+   "kind": "dead",
+   "before": 1,
+   "now": 0,
+   "files": [
+    "ArsenalSpecGroups.cs"
+   ],
+   "verdict": "Dead since 1.5.0. ArsenalSpecGroups only drops a cache entry there; no visible effect."
+  },
+  {
+   "method": "Stat.get_Name",
+   "kind": "fewer",
+   "before": 733,
+   "now": 722,
+   "files": [
+    "LuaGuard.cs"
+   ],
+   "verdict": "Code shared by many getters, not hooked."
+  },
+  {
+   "method": "TeamIdentifier.Init",
+   "kind": "dead",
+   "before": 1,
+   "now": 0,
+   "files": [
+    "FAArrowQueue.dll"
+   ],
+   "verdict": "Not hooked; ArrowQueue finds the objects itself."
+  },
+  {
+   "method": "ZipArchive.Dispose",
+   "kind": "fewer",
+   "before": 10,
+   "now": 6,
+   "files": [
+    "Mod.cs"
+   ],
+   "verdict": ".NET method, not hooked."
+  }
+ ]
+}
