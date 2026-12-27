@@ -242,7 +242,7 @@ static class DeepSeekLobby
 
     // ---------- our panel, in the place of the game's READY UP panel ----------
     static Canvas canvas;static string built="";static bool panelOff;static TextMeshProUGUI clock;static string note="";static float noteUntil;
-    const float PW=360,PH=186;static readonly Color Blue=new(0.3f,0.42f,1f),Bg=new(0.055f,0.063f,0.075f,1f);
+    const float PW=360,PH=186;static readonly Color Neon=new(0.22f,1f,0.08f),Blue=new(0.3f,0.42f,1f),Bg=new(0.055f,0.063f,0.075f,1f);
     static string Clock(float s){int n=Mathf.Max(0,Mathf.CeilToInt(s));return $"{n/60}:{n%60:00}";}
     static void Panel(float now)
     {
@@ -267,16 +267,16 @@ static class DeepSeekLobby
         var prev=FaUi.Cur;FaUi.Cur=canvas.transform;
         try
         {
-            var root=FaUi.Node("Panel",0,0,PW,PH);bool inLobby=here!=0&&state!="move";   // on the way to another lobby: the middle of the top edge
+            // Osama 26 Dec 2026: "Searching and the timer should be in that lobby box but not in the button", "should be much bigger", "starting should be a different color, like a more neon color": a line of their own across the box, which grows for it; the button only cancels
+            string wait=state switch{"search"=>FaUi.T("SEARCHING","匹配中"),"start"=>FaUi.T("STARTING","即将开始"),_=>null};
+            float ph=wait==null?PH:PH+46;var root=FaUi.Node("Panel",0,0,PW,ph);bool inLobby=here!=0&&state!="move";   // on the way to another lobby: the middle of the top edge
             var at=inLobby?new Vector2(0f,1f):new Vector2(0.5f,1f);root.anchorMin=root.anchorMax=root.pivot=at;root.anchoredPosition=inLobby?new Vector2(20f,-602f):new Vector2(0f,-10f);FaUi.Cur=root;
-            FaUi.Img(0,0,PW,PH,Bg,true);FaUi.Frm(0,0,PW,PH,new Color(0.24f,0.25f,0.27f),1.5f);FaUi.Img(0,0,5,PH,Blue);
+            FaUi.Img(0,0,PW,ph,Bg,true);FaUi.Frm(0,0,PW,ph,new Color(0.24f,0.25f,0.27f),1.5f);FaUi.Img(0,0,5,ph,Blue);
             const float L=20;float w=PW-2*L;
             string title=state=="move"?FaUi.T($"JOINING {moveHost.ToUpperInvariant()}'S TEAM",$"正在加入 {moveHost} 的队伍"):l==null?"DEEPSEEK":Title(l);
             var head=FaUi.Txt(L,8,w,26,title,19,FaUi.Main,true);head.fontSizeMax=19;head.fontSizeMin=10;head.enableAutoSizing=true;
             if(inLobby)FaUi.Txt(L,34,w,22,FaUi.T($"{players} of {players+free} players",$"{players} / {players+free} 名玩家"),15,FaUi.Green,true);
-            // Osama 26 Dec 2026: "Searching and the timer should be in that lobby box but not in the button": they stand right of the player count, the button only cancels
-            string wait=state switch{"search"=>FaUi.T("SEARCHING","匹配中"),"start"=>FaUi.T("STARTING","即将开始"),_=>null};
-            if(wait!=null){FaUi.Txt(L+w-196,34,136,22,wait,15,new Color(0.58f,0.68f,1f),true,TextAlignmentOptions.MidlineRight);clock=FaUi.Txt(L+w-56,34,56,22,"",17,Color.white,true,TextAlignmentOptions.MidlineRight);}
+            if(wait!=null){bool go=state=="start";FaUi.Txt(L,58,w-104,46,wait,32,go?Neon:new Color(0.58f,0.68f,1f),true);clock=FaUi.Txt(L+w-110,58,110,46,"",36,go?Neon:Color.white,true,TextAlignmentOptions.MidlineRight);}
             string tip=state switch
             {
                 "move"=>FaUi.T("A team was found. You leave this lobby and join theirs.","已找到队伍，你将离开此大厅并加入他们。"),
@@ -289,12 +289,12 @@ static class DeepSeekLobby
                 "start"=>FaUi.T("Pick your deck. The match starts by itself.","选择你的卡组，比赛将自动开始。"),
                 _=>FaUi.T("The match is starting.","比赛即将开始。"),
             };
-            FaUi.Txt(L,58,w,56,tip,14.5f,FaUi.Dim,false,TextAlignmentOptions.TopLeft,true);
+            FaUi.Txt(L,ph-128,w,56,tip,14.5f,FaUi.Dim,false,TextAlignmentOptions.TopLeft,true);
             void Big(string text,Color c,Action a)
             {
-                var b=FaUi.Img(L,122,w,50,a==null?new Color(0.18f,0.19f,0.21f):c,a!=null);
-                FaUi.Txt(L,122,w,50,text,20,Color.white,true,TextAlignmentOptions.Center);
-                if(a!=null)FaUi.Click(L,122,w,50,a,b,"deepseek "+state);
+                var b=FaUi.Img(L,ph-64,w,50,a==null?new Color(0.18f,0.19f,0.21f):c,a!=null);
+                FaUi.Txt(L,ph-64,w,50,text,20,Color.white,true,TextAlignmentOptions.Center);
+                if(a!=null)FaUi.Click(L,ph-64,w,50,a,b,"deepseek "+state);
             }
             switch(state)
             {
