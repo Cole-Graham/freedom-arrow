@@ -149,6 +149,9 @@ internal static class FaTally
     {
         try
         {
+            // "offline" was read once, when the session started. Should it ever be wrong, an online match must keep the server's numbers (Virgil 27 Dec 2026, NOTE118)
+            GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Room.NetworkRoomService>(out var room, false);
+            if (room?.State != null) { ownCounter = offline = false; MelonLogger.Warning("FA_TALLY room state appeared after the start: the game's numbers stay"); return; }
             foreach (var kv in GameController.Instance.GameSession._players)
                 if (kv.Value?.Statistic is { } s) { players.TryGetValue(kv.Value.UID, out var p); s.Destruction = p?.UnitsKilled ?? 0; s.DestructionScore = (int)(p?.Kills ?? 0); s.Losses = p?.UnitsLost ?? 0; s.LossesScore = (int)(p?.Losses ?? 0); }
         }
