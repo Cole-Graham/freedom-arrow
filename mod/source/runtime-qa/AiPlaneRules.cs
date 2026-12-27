@@ -52,6 +52,12 @@ internal static class PlaneRules
     // (worth a run)", each with its SEAD escort, and each such purchase kept the next strike away for 100 s. Four of the five were bought for a target of another kind: an XQ-58A and an F-15EX with guided bombs and an F-15E with Mavericks
     // "against 210 / 195 points close together", an F-111F with bombs for one vehicle worth 300. The run asks its own question: guided bombs drop by precision strike (150 points within one blast: guided), a plane with missiles and no
     // bombs needs a vehicle (missile), every other one the points close together (drop). The same XQ-58A bought "for guided bombs against targets worth 150" flew and dropped both times
+    // Once a plane with bombs is out it finishes its run (Osama 26 Dec 2026, 23:57: "they should just target the last known positions of good targets", "once the plane is out, it shouldn't call it off unless its a driect attack
+    // plane like a maverick that needs units to be spotted"). Until then it went home after 6 s without a target in sight: 5 of 9 in his match on rc.2. Now, when nothing is in sight: where a good target was last known, up to LastKnown
+    // seconds ago and by the same worth; and when there is none, the best place still known. Stale: older than a sighting, so its last known place and no guess of where it drove. A plane with missiles and no bombs is as before
+    internal const float LastKnown = 180f;
+    internal static float Memory(bool missile, bool fresh, bool still, bool last) => missile ? 25f : fresh ? 12f : last ? LastKnown : still ? 45f : 20f;
+    internal static bool Stale(bool still, float age) => age >= (still ? 45f : 20f);
     internal const int DropWorth = 180, AimWorth = 150;
     internal static bool Fits(int guidedBombs, bool bombs, int missiles, int drop, int missile, int guided) => bombs && guidedBombs > 0 ? guided >= AimWorth : !bombs && missiles > 0 ? missile >= AimWorth : drop >= DropWorth;
 }

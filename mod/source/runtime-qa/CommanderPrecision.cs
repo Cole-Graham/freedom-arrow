@@ -37,9 +37,10 @@ internal static partial class Commander
             if (next.Count == 0 || next.Count == run.Points.Count && next.All(x => run.Points.Any(y => y.uid == x.uid && Flat(x.at, y.at) < 60f))) return true;
             run.Points = next; run.Aim = Middle(next); run.At = now; run.Taken = false; Strike(bus, b, tf, u, run); S(b, "precision_corrected"); if (Few(preciseLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} corrected, {n} guided bomb(s) on {next.Select(x => x.uid).Distinct().Count()} target(s)"); return true;
         }
-        var points = Spread(b, p, speed, n, small, now, null); if (points.Count == 0) return true;   // nothing worth it: Planes() sends it home after a while, as with a bombing run
+        var points = Spread(b, p, speed, n, small, now, null); bool known = false; if (points.Count == 0) { points = Spread(b, p, speed, n, small, now, null, true); known = true; }   // out and nothing in sight: where good targets were last known (PlaneRules.LastKnown)
+        if (points.Count == 0) return false;   // none there either: the bombing run takes the best place still known (Bomb), and with nothing known Planes() sends it home
         run = new BombRun { Points = points, Aim = Middle(points), At = now, Guided = true }; if (!Strike(bus, b, tf, u, run)) { run.Form = 1; if (!Strike(bus, b, tf, u, run)) { noPrecision.Add(u); S(b, "precision_not_taken"); return false; } }
-        bombRuns[u] = run; S(b, "bomb_run"); if (Few(preciseLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} with {bombs} guided bomb(s) on {points.Select(x => x.uid).Distinct().Count()} target(s), {Flat(p, run.Aim):0} away"); return true;
+        bombRuns[u] = run; S(b, "bomb_run"); if (known) S(b, "bomb_run_last_known"); if (Few(preciseLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} with {bombs} guided bomb(s) on {points.Select(x => x.uid).Distinct().Count()} target(s), {Flat(p, run.Aim):0} away{(known ? ", their last known places" : "")}"); return true;
     }
     // "calling in a bomber for one infantry squad is just not allowed, lgb planes are meant to take out blobs or high value targets, I just watched him use it for a 30 point spg squad" (Osama 24 Dec 2026, match g74: an X-47B bought for two
     // targets worth 155 together, one a BMP-3F for 50). "nothing under 150 gets a bomb" (04:28): a bomb is only for a point where 150 points or more stand within its blast (75): a tank, a SAM, a gun, or a cluster. The plane comes for 250 points in all, or for one unit worth 150
@@ -81,9 +82,9 @@ internal static partial class Commander
     }
     static Vector3 Middle(List<(int uid, Vector3 at)> l) { var m = Vector3.zero; foreach (var x in l) m += x.at; return m / l.Count; }
     // one target for each bomb; near: only round the place the plane already flies to (when nothing there is worth 150 any more it keeps its last places)
-    static List<(int uid, Vector3 at)> Spread(Bot b, Vector3 p, float speed, int n, bool small, float now, Vector3? near)
+    static List<(int uid, Vector3 at)> Spread(Bot b, Vector3 p, float speed, int n, bool small, float now, Vector3? near, bool last = false)
     {
-        var all = DropTargets(b, p, speed, now); if (near is { } c) all = all.Where(x => Flat(x.at, c) < 900f).ToList(); return Aims(all, n, near != null, small).points;
+        var all = DropTargets(b, p, speed, now, false, false, last); if (near is { } c) all = all.Where(x => Flat(x.at, c) < 900f).ToList(); return Aims(all, n, near != null || last, small).points;
     }
     static bool Strike(EcsEventBus bus, Bot b, TaskForce tf, int u, BombRun run)
     {

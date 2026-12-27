@@ -41,11 +41,14 @@ internal static partial class Commander
             bombRuns.Remove(u);   // nothing left there: another target, or home
         }
         var fight = TeamGroups(b).Select(o => zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == o.Zone)).Where(z => z != null).Select(z => z.transform.position).ToList();
-        var picks = DropTargets(b, p, speed, now).Where(x => x.worth >= LeastDrop).OrderByDescending(x => x.worth * (x.e.Vel.magnitude < 3f ? 1.4f : 1f) * (x.e.Role is AiUnit.LRSAM or AiUnit.MLRS or AiUnit.Artillery ? 1.8f : 1f) * (fight.Any(z => Flat(z, x.at) < 600f) ? 1.5f : 1f)).Take(5).ToList(); if (picks.Count == 0) return;
+        List<(Seen e, Vector3 at, int worth)> Rank(bool last, float least) => DropTargets(b, p, speed, now, false, false, last).Where(x => x.worth >= least).OrderByDescending(x => x.worth * (x.e.Vel.magnitude < 3f ? 1.4f : 1f) * (x.e.Role is AiUnit.LRSAM or AiUnit.MLRS or AiUnit.Artillery ? 1.8f : 1f) * (fight.Any(z => Flat(z, x.at) < 600f) ? 1.5f : 1f)).Take(5).ToList();
+        // out and nothing in sight: the last known place of a good target, then the best place still known (PlaneRules.LastKnown). Only with nothing known at all does Planes() send it home
+        string how = ""; var picks = Rank(false, LeastDrop); if (picks.Count == 0) { picks = Rank(true, LeastDrop); how = ", its last known place"; } if (picks.Count == 0) { picks = Rank(true, 1f); how = ", the best place still known"; } if (picks.Count == 0) return;
+        if (how != "") S(b, "bomb_run_last_known");
         bool guided = entByUid.TryGetValue(u, out var pe) && pe.IsAlive && BotPlaneGuns.Bombs(pe).guidedBombs;
         foreach (var x in picks) if (Drop(bus, b, tf, planes, guided ? x.e.Uid : 0, x.at)) { Begin(x); return; }
         if (guided && Drop(bus, b, tf, planes, 0, picks[0].at)) Begin(picks[0]);
-        void Begin((Seen e, Vector3 at, int worth) x) { bombRuns[u] = new BombRun { Target = x.e.Uid, Aim = x.at, At = now, Guided = guided }; S(b, "bomb_run"); if (Few(runLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: bombing run of {u} on {x.worth} points, {Flat(p, x.at):0} away, aimed {Flat(x.at, x.e.At):0} ahead{(guided ? ", guided" : "")}"); }
+        void Begin((Seen e, Vector3 at, int worth) x) { bombRuns[u] = new BombRun { Target = x.e.Uid, Aim = x.at, At = now, Guided = guided }; S(b, "bomb_run"); if (Few(runLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: bombing run of {u} on {x.worth} points, {Flat(p, x.at):0} away, aimed {Flat(x.at, x.e.At):0} ahead{(guided ? ", guided" : "")}{how}"); }
     }
     // Planes that come home alive (Osama 23 Dec 2026: "The AI needs to be more cagey with its aircraft, it needs more self preservation, planes that are out of AAM should
     // evac, the only exception are CAS planes but once they take any bit of damage, they should prioritize returning to base to preserve the income"). Every second, plane by

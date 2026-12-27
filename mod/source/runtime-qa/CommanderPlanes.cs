@@ -38,11 +38,11 @@ internal static partial class Commander
     // match g68: from 180 s on bombers were allowed and none was bought, since no target passed: seen in the last 12 s, 180 points within 130, none of ours within 230, no AA within 800; the counters strike_* say how often one does)
     // Bombs also go to a place where the enemy was out of sight for a short while (Osama 24 Dec 2026, 03:32: "planes should still try to drop bombs on targets even if it lost vision just shortly before"): 45 s for one that stood, 20 s for one
     // that drove. fresh: for buying a plane, which needs a minute to get there, still 12 s. Missiles need a target in sight when they are fired: 25 s as before
-    static List<(Seen e, Vector3 at, int worth)> DropTargets(Bot b, Vector3 from, float speed, float now, bool missile = false, bool fresh = false)
+    static List<(Seen e, Vector3 at, int worth)> DropTargets(Bot b, Vector3 from, float speed, float now, bool missile = false, bool fresh = false, bool last = false)   // last: PlaneRules.LastKnown
     {
-        float aaFar = missile ? 350f : 800f, oursFar = missile ? 90f : 230f; float Memory(Seen e) => missile ? 25f : fresh ? 12f : e.Vel.magnitude < 3f ? 45f : 20f;
+        float aaFar = missile ? 350f : 800f, oursFar = missile ? 90f : 230f; float Memory(Seen e) => PlaneRules.Memory(missile, fresh, e.Vel.magnitude < 3f, last);
         var all = Known2(b).Where(e => e.Type is 2 or 4 && e.Uid > 0).ToList(); var aa = all.Where(e => e.Role is AiUnit.SRSAM or AiUnit.AAInf).Select(e => e.At).ToList(); var ours = Ours(b);
-        var there = all.Where(e => now - e.T < Memory(e)).Select(e => (e, at: Ahead(e, from, speed, now))).ToList();
+        var there = all.Where(e => now - e.T < Memory(e)).Select(e => (e, at: last && PlaneRules.Stale(e.Vel.magnitude < 3f, now - e.T) ? e.At : Ahead(e, from, speed, now))).ToList();
         if (missile) there = there.Where(x => x.e.Type == 4).ToList();   // a missile hits one vehicle, squads do not count
         return there.Where(x => !aa.Any(p => Flat(p, x.at) < aaFar) && !ours.Any(p => Flat(p, x.at) < oursFar)).Select(x => (x.e, x.at, there.Where(y => Flat(y.at, x.at) < 130f).Sum(y => y.e.Cost))).ToList();
     }
