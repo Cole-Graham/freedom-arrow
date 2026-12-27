@@ -486,6 +486,23 @@ class Gate:
         return {'plan': str(a.get('plan', ''))[:300], 'orders': [{'group': o['group'], 'zone': o['zone'], 'stance': o['stance']} for o in a.get('orders', []) if isinstance(o, dict) and o.get('group') in gs and o.get('zone') in zs and o.get('stance') in ('push', 'attack', 'hold', 'gather', 'retreat')][:5],
                 'buy': {k: v for k, v in (a.get('buy') or {}).items() if k in ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault') and isinstance(v, (int, float))}, 'no_planes': a.get('no_planes') is True}
 
+class Idle:
+    """A PC that leads no bots. In 0.9.16 (27 Dec 2026) every player's PC of a Play vs DeepSeek match ran the commander, not only the host's: FIND MATCH gave each player a lobby of his own, and its bot slots
+    still counted in the lobby he was moved to. A guest's commander asks for the same bots, but nothing it orders takes: its record has no army for minutes, later only the enemy units its own team has seen
+    (fights 10325681 and 10325697: 0 points until 420 s and 480 s; the host 6,085 at 60 s). Two of three conversations of a match were for nothing. Such a match gets an empty answer and no model call:
+    AFTER seconds of battle gone and never an army until then. Decided once: a host that had an army is never taken for a guest, also when it has lost everything; a guest stays one when it sees units later"""
+    AFTER = 90; ANSWER = {'plan': '', 'groups': [], 'buy': []}
+    def __init__(self): self.army, self.guests = set(), set()
+    @staticmethod
+    def has_army(st):
+        num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
+        return num(st.get('our_points')) or any(num(g.get('points')) or isinstance(g.get('units'), dict) and any(num(v) for v in g['units'].values()) for g in st.get('groups') or [] if isinstance(g, dict))
+    def guest(self, match, st):
+        if match in self.guests: return True
+        if match in self.army or st.get('v') != 2: return False
+        if self.has_army(st): self.army.add(match); return False
+        if isinstance(st.get('t'), int) and st['t'] >= self.AFTER: self.guests.add(match); return True
+        return False
 UA = 'freedom-arrow-ai-general/1.0'
 class OpenAI(Decks):
     """OpenAI-style chat API, no memory: the state holds the plan. OpenCode Go (Osama 23 Dec 2026: "just use the subscription"): it wants a client's own name and one
@@ -564,7 +581,7 @@ def main():
     p = argparse.ArgumentParser(); p.add_argument('--port', type=int, default=8977); p.add_argument('--general', default='claude:claude-opus-5-6@medium'); p.add_argument('--officer', default='claude:claude-sonnet-5-5@low')
     p.add_argument('--url', default='https://opencode.ai/inference/go/openai/v1'); p.add_argument('--key-file', default='~/.config/ba-codex/opencode.key'); p.add_argument('--log', default='/tmp/ai-general.jsonl');
     p.add_argument('--gpt-key', default='~/.config/ba-codex/openai.key'); p.add_argument('--public', action='store_true', help='questions come from any host: Gate'); p.add_argument('--day-usd', type=float, default=150.0, help='emergency stop for abuse, not a budget'); p.add_argument('--stop-at', type=int, default=0, choices=[0, *range(50, 96)], metavar='0 or 50-95', help='0, the default: never stop (Osama 26 Dec 2026: "take off all limits"). 50-95: ask nothing once a limit of the OpenCode plan is this many %% used; other work runs on that plan'); a = p.parse_args(); OpenAI.stop = a.stop_at
-    live, lock = {}, threading.Lock(); gate = Gate(os.path.join(os.path.dirname(os.path.abspath(a.log)), 'STOP'), a.day_usd) if a.public else None
+    live, lock = {}, threading.Lock(); idle = Idle(); gate = Gate(os.path.join(os.path.dirname(os.path.abspath(a.log)), 'STOP'), a.day_usd) if a.public else None
     def model(match, level, group=''):
         with lock:
             k = match, level + group   # each group has an officer of its own, so they answer side by side
@@ -585,10 +602,16 @@ def main():
                         with lock:
                             for k in [k for k in live if k[0] not in gate.seen]: live.pop(k).close()
                     st = json.loads(text); level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '+dev8' if gate else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') + ('+own' if st.get('own_zones') and st.get('free') else '') if path == 'general' and st.get('v') == 2 else path
+                    with lock: nobody = path == 'general' and idle.guest(match, st)
+                    if nobody:   # Idle: a PC that leads no bots gets no model call
+                        with lock:
+                            for k in [k for k in live if k[0] == match]: live.pop(k).close()
+                        out = json.dumps(Gate.clean(gs, dict(Idle.ANSWER)) if gate else Idle.ANSWER); rec.update(idle='no army in the first %d s: this PC leads no bots' % Idle.AFTER, t=st.get('t'), answer=json.loads(out)); raise StopIteration
                     raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))
                     rec.update(rulebook=level, rules=rules_id(level, os.path.dirname(os.path.abspath(a.log))) if level in SYSTEM else None, state=st, answer=json.loads(out), reminders=list(getattr(model(match, level), 'now', ())) if st.get('v') == 2 else [], **use)
+            except StopIteration: pass
             except PermissionError as e: code, out = 403, json.dumps({'error': str(e)}); rec['refused'] = str(e)
             except Exception as e: code, out = 502, json.dumps({'error': str(e)[:300]}); rec['error'] = str(e)[:300]
             rec['seconds'] = round(time.time() - t, 2)
