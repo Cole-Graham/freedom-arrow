@@ -113,16 +113,23 @@ internal static class BotRows
     // Osama 27 Dec 2026: "Also could we fix the scoreboard so everyone can see their score", "nobody can see what's going on". The rows were matched to the tally by the shown name, and on a guest's PC the game can
     // leave the other players' PlayerInfo without a name (it copies ClientInfo.Name once, when the match loads): their rows stayed 0 / 0 / 0.00. A row holds the client it was made for (PlayerLine.Init(ClientInfo));
     // the game itself finds the player of a client with GetPlayerByNetID(ClientInfo.Id) (SpectatorPlayerInfo), and a client id belongs to one player, whatever the names are.
-    static readonly HashSet<(string, long, int)> rowsSaid = new(); static int rowLogs, rowWarnings, noClient;
+    // When no player of the tally has the row's client id, or the row has no client, the row is matched by its shown name as before 27 Dec, only if exactly one human has that name: never worse than 0.9.16b.
+    static readonly HashSet<(string, long, int, bool)> rowsSaid = new(); static readonly Dictionary<(string, long, int), int> rowMisses = new(); static int rowLogs, rowWarnings;
     static void HumanRow(PlayerLine line, string where)
     {
         var c = line._clientInfo; string by = "client id of the row"; if (c == null) { c = line._playerCard?._clientInfo; by = "client id of its player card"; }
-        if (c == null) { if (++noClient == 40) MelonLogger.Warning($"FREEDOM_ARROW_BOT_ROWS {where}: a row still has no client: it keeps the game's numbers"); return; }   // a new row gets its client a moment later (Init is async)
-        if (c.TeamSide is not (Il2CppNetworkCommon.Enums.TeamSide.Alpha or Il2CppNetworkCommon.Enums.TeamSide.Bravo)) return;   // an observer has no numbers
-        var p = FaTally.ByClient(c.Id); if (p != null) Numbers(line, p.Uid);
-        if (!rowsSaid.Add((where, MatchLog.FightId, c.Id))) return; string shown = line._playerCard?._playerName?.text ?? "";
-        if (p != null) { if (rowLogs++ < 8) MelonLogger.Msg($"FREEDOM_ARROW_BOT_ROWS {where}: row '{shown}' = uid {p.Uid} (matched by {by}, {c.Id})"); }
-        else if (rowWarnings++ < 8) MelonLogger.Warning($"FREEDOM_ARROW_BOT_ROWS {where}: row '{shown}' (client {c.Id}) has no player in the tally: its numbers stay the game's");
+        if (c != null && c.TeamSide is not (Il2CppNetworkCommon.Enums.TeamSide.Alpha or Il2CppNetworkCommon.Enums.TeamSide.Bravo)) return;   // an observer has no numbers
+        string shown = line._playerCard?._playerName?.text ?? "", client = c == null ? "no client" : $"client {c.Id}"; int id = c?.Id ?? line.GetInstanceID();
+        var p = c == null ? null : FaTally.ByClient(c.Id); bool byId = p != null;
+        if (!byId) { p = FaTally.ByName(shown); by = "name"; }
+        if (p != null)
+        {
+            Numbers(line, p.Uid);
+            if (rowsSaid.Add((where, MatchLog.FightId, id, byId)) && rowLogs++ < 12) MelonLogger.Msg($"FREEDOM_ARROW_BOT_ROWS {where}: row '{shown}' = uid {p.Uid} (matched by {by}, {client})");
+            return;
+        }
+        var key = (where, MatchLog.FightId, id); int misses = rowMisses[key] = rowMisses.GetValueOrDefault(key) + 1;   // a new row gets its client and its name a moment later (Init is async)
+        if (misses == 10 && rowWarnings++ < 8) MelonLogger.Warning($"FREEDOM_ARROW_BOT_ROWS {where}: row '{shown}' ({client}) has no player in the tally by client id or name: its numbers stay the game's");
     }
     static void PlayerRows()
     {

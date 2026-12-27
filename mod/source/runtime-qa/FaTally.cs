@@ -130,8 +130,14 @@ internal static class FaTally
     // the planes left out of the scoreboard, of one side or of the others: the general's own numbers have them (CommanderGeneral)
     internal static float PlaneLosses(bool ofSide, string side) => players.Values.Where(p => p.Side.ToString() == side == ofSide).Sum(p => p.PlaneValue);
     internal static (int planes, float value) PlaneLosses(int uid) => players.TryGetValue(uid, out var p) ? (p.Planes, p.PlaneValue) : (0, 0f);
-    // a human by his client id. Never by name: on a guest's PC the other players' names can stay blank all match (fight 10326369)
+    // a human by his client id: on a guest's PC the other players' names can stay blank all match (fight 10326369). By name only when that finds nothing, and only if exactly one human has the name
     internal static P ByClient(int id) => id == 0 ? null : players.Values.FirstOrDefault(p => p.Net == id);
+    internal static P ByName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return null;
+        P one = null; foreach (var p in players.Values) if (!p.Bot && p.Name == name) { if (one != null) return null; one = p; }
+        return one;
+    }
     static void Fail(Exception e) { if (failed) return; failed = true; MelonLogger.Error("FA_TALLY ERROR (tally off for this session): " + e); }
 
     // A player's kills and losses by value this match; false when nothing is counted for them.

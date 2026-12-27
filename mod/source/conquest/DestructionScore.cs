@@ -63,7 +63,7 @@ public sealed partial class Prototype
         {
             source = "local";
             // on a vs AI map the FA tally, as online and as the K/D bonus (KdIncome.cs): no missiles
-            var fa = FreedomArrow.FaTally.TeamLosses(); if (fa.Values.Sum() > 0f) source = "fa-tally"; else if (session.Pointer != kdSession) return (0, 0, source); else fa = offlineLosses;
+            var fa = FreedomArrow.FaTally.TeamLosses(); if (FreedomArrow.FaTally.Active) source = "fa-tally"; else if (session.Pointer != kdSession) return (0, 0, source); else fa = offlineLosses;
             foreach (var t in fa) lost[t.Key] = t.Value;
         }
         foreach (var (a, b) in new[] { (TeamSide.Alpha, TeamSide.Bravo), (TeamSide.Bravo, TeamSide.Alpha) })
