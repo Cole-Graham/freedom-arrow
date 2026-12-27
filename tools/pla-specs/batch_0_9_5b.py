@@ -1634,6 +1634,8 @@ import osama_malice_1226;print('MALICE 1226',json.dumps(osama_malice_1226.apply(
 # used no more (Osama 27 Dec 00:12: "instead of 2 bay stations with an aim-120 each, it's 2 aim-120's in one bay", "I don't want any of the AIM-120's or 9's
 # displayed", "add it to the next rc"). After the Malice, whose options are bay options. See osama_f35_sidewinders_1227.py.
 import osama_f35_sidewinders_1227;print('F-35 SIDEWINDERS 1227',json.dumps(osama_f35_sidewinders_1227.apply(t,g,ok,rec)))
+# VU-T10: one smoke charge, 45 -> 50 points (Osama 27 Dec 02:11, QQ FA-153). See osama_vut10_smoke_1227.py.
+import osama_vut10_smoke_1227;print('VU-T10 SMOKE 1227',json.dumps(osama_vut10_smoke_1227.apply(t,g,ok,rec)))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
