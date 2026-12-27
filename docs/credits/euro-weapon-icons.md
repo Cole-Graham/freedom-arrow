@@ -4,7 +4,7 @@ The weapon icons `mod/source/runtime-qa/icons/FA_PLA_WP_EU_*` (Osama 24 Dec 2026
 one-colour silhouettes made by `tools/icons-src/euro_weapons/icons.py`: cut out of, or drawn by hand over, a side picture of the real weapon, part lines placed by hand.
 No picture itself is in the repo, only the black and white cut-outs (`m/`). The MG3 on its mount uses the game's own MG3 icon for the gun.
 Most sources are maker, dealer or press pictures without a free licence: check that before any public release, or redraw the shape from a free picture.
-Drawn by hand over the picture: Akeron MP, Mistral 3, Starstreak, T-148/B, LGI, APAV40, L2A1 ASM. The Mistral mast is a little shorter than the real one so the launcher fits the slot.
+Drawn by hand over the picture: Akeron MP, Mistral 3, Starstreak, T-148/B, LGI, APAV40, L2A1 ASM, Enforcer. The Mistral mast is a little shorter than the real one so the launcher fits the slot.
 Not seen in the game yet.
 
 - **PZF3** Panzerfaust 3-IT: <https://www.imfdb.org/wiki/Panzerfaust_3>
@@ -39,9 +39,11 @@ Not seen in the game yet.
 - **EVOLYS** FN Evolys 5.56: <https://www.armyrecognition.com/archives/archives-land-defense/land-defense-2021/fn-herstal-launches-its-new-fn-evolys-ultralight-machine-gun-5-56-7-62mm-caliber> (FN Herstal press picture; bipod legs shortened)
 - **EVOLYS762** FN Evolys 7.62, with sight, foregrip and belt pouch: <https://www.defensa.com/fidae-2024/las-novedades-fn-herstal-fidae> (bipod leg shortened)
 - **MG5** MG5 A2: <https://www.imfdb.org/images/8/86/MG5_A2.jpg>
+- **ENFORCER** Enforcer (Leichtes Wirkmittel 1800+), drawn by hand, no cut-out: <https://commons.wikimedia.org/wiki/File:MBDA_Enforcer.jpg> (Admiralis-generalis-Aladeen, CC0) for the tube, end caps and grips; <https://esut.de/en/2023/11/meldungen/45584/grossserienproduktion-des-flugkoerpersystems-enforcer-beginnt-noch-in-diesem-jahr/> (MBDA press picture) for the sight unit. Both pictures are taken at an angle, so lengths are estimated; the sight is drawn on top of the tube, where the real one sits beside it
 
 ## Document change log
 - 2026-12-24 13:26 PST (America/Los_Angeles) — First version (Virgil, for Osama).
 - 2026-12-24 13:43 PST (America/Los_Angeles) — Rifles redrawn with fine detail, larger L115A3 and TRG-42 photos, kukri removed (Osama).
 - 2026-12-24 19:1x PST (America/Los_Angeles) — G95A1, G95KA1 and HK416F-C added (Osama: "Ok let's apply it then").
 - 2026-12-26 18:2x PST (America/Los_Angeles) — RM338, FN Evolys, FN Evolys 7.62 and MG5 added (Osama: "you didn't make the icons for the new mg's").
+- 2026-12-27 12:5x PST (America/Los_Angeles) — Enforcer added for the Dutch-German marine spec (Virgil, for Osama).

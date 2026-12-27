@@ -31,8 +31,18 @@ United Kingdom: Special Air Service spec (24 Dec; third drawing 19:5x after Osam
 - **uk_pf** Pathfinder Platoon: [British Army Pathfinder Platoon Logo.svg](<https://commons.wikimedia.org/wiki/File:British_Army_Pathfinder_Platoon_Logo.svg>), CC BY-SA 4.0
 - **uk_para** Parachute Regiment: [Logo of the Parachute Regiment.png](<https://commons.wikimedia.org/wiki/File:Logo_of_the_Parachute_Regiment.png>), Public domain
 
+Netherlands / Germany marine spec (27 Dec): ten patch icons for the Korps Mariniers and Seebataillon squads (Osama 27 Dec 2026), traced at full size from the 1920 px renders
+(`emb_hi.py`, `_marine`); weapon outlines are the game's own label art and icons:
+- **nl_km** Korps Mariniers (Mariniers, Verkenners, Scherpschutters, Spike and Stinger squads): [Embleem Korps Mariniers.svg](<https://commons.wikimedia.org/wiki/File:Embleem_Korps_Mariniers.svg>), Ministerie van Defensie, CC BY-SA 4.0. The motto scroll is left out.
+- **nl_marsof** Netherlands Maritime Special Operations Forces: [Embleem NLMARSOF.svg](<https://commons.wikimedia.org/wiki/File:Embleem_NLMARSOF.svg>), Ministerie van Defensie, CC BY-SA 4.0. The oars and the motto scroll are left out.
+- **de_seebtl** Seebataillon (Scharfschützen): [Wappen SeeBtl.svg](<https://commons.wikimedia.org/wiki/File:Wappen_SeeBtl.svg>), Seebataillon, Public domain
+- **de_kek** Küsteneinsatzkompanie of the Seebataillon: [Wappen der Küsteneinsatzkompanie des Seebataillons.png](<https://commons.wikimedia.org/wiki/File:Wappen_der_K%C3%BCsteneinsatzkompanie_des_Seebataillons.png>), Küsteneinsatzkompanie des Seebataillons, CC0. The world map behind the anchor is left out.
+- **de_bek** Bordeinsatzkompanie of the Seebataillon: [COA BEK.svg](<https://commons.wikimedia.org/wiki/File:COA_BEK.svg>), Bundeswehr, Public domain
+- **de_ksm** Kommando Spezialkräfte der Marine (Kampfschwimmer): [COA KSM.svg](<https://commons.wikimedia.org/wiki/File:COA_KSM.svg>), Bundesministerium der Verteidigung, Public domain
+
 ## Document change log
 - 2026-12-24 03:52 PST (America/Los_Angeles) — First version (Virgil, for Osama).
 - 2026-12-24 04:02 PST (America/Los_Angeles) — White patch icons replace the colour cards.
 - 2026-12-24 19:5x PST (America/Los_Angeles) — Six insignia for the Special Air Service spec added (Virgil, for Osama).
 - 2026-12-24 20:0x PST (America/Los_Angeles) — The six special forces badges redrawn from the vector renders; the SRR source is fair use only (Virgil, for Osama).
+- 2026-12-27 12:5x PST (America/Los_Angeles) — Six insignia for the Netherlands / Germany marine spec added (Virgil, for Osama).

@@ -58,7 +58,7 @@ def draw(kind,emb,x=None):
     if kind=='C':   # crest: the badge at full height in the middle, the squad's weapon crossed behind it (US_MECH_RIFLEMEN, US_ARMY_SNIPERS)
         g=WEAP[x](); a=fit(g,238,186,{'axmc':30}.get(x,36),{'m4':.7}.get(x,2.0)); hw=a.width/2/K; c.put(a,4+hw,108,0); c.put(a.transpose(Image.Transpose.FLIP_LEFT_RIGHT),396-hw,108,0); c.put(fit(e,170,204),200,105,7)
     if kind=='B':   # tall badge at full height on the left, the squad's weapon on the right (Osama 24 Dec 19:4x: clearer)
-        f=fit(e,160,202); c.put(f,6+f.width/2/K,105,0); g=WEAP[x](); w=fit(g,392-f.width/K-20,{'javelin':128,'carl':112}.get(x,150),0 if x in('javelin','carl') else 12,1.2); c.put(w,396-w.width/2/K,105,0)
+        f=fit(e,160,202); c.put(f,6+f.width/2/K,105,0); g=WEAP[x](); w=fit(g,392-f.width/K-20,{'javelin':128,'carl':112}.get(x,150),0 if x in('javelin','carl','spike','stinger') else 12,1.2); c.put(w,396-w.width/2/K,105,0)
     if kind=='G':
         f=fit(e,230,196); c.put(f,150,105,0); q=fit(glyph(x),128,92,0,2.0 if emb.startswith('uk_') and emb in ('uk_srr','uk_pf') else 0); c.put(q,150+f.width/2/K+q.width/2/K-(70 if emb=='it_185' else 34),200-q.height/2/K,6)
     m=nd.binary_opening(c.m>.5,iterations=1); c.m=np.where(nd.binary_dilation(m,iterations=2),c.m,0)
@@ -72,9 +72,12 @@ U={'DE Panzergrenadiere':('X','de_122','g36'),'DE MG-Gruppe':('W','de_122','mg3'
 'IT Bersaglieri':('E','it_garibaldi'),'IT Bersaglieri Assalto':('X','it_garibaldi','shotgun'),'IT Guastatori':('E','it_genio21'),'IT Lagunari':('E','it_lagunari'),'IT Folgore':('W','it_garibaldi','carl'),'IT Recupero':('G','it_garibaldi','gear'),
 'UK SAS Sabre':('C','uk_sas','m4'),'UK SAS Fire Team':('B','uk_sas','rbs'),'UK SAS Snipers':('C','uk_sas','axmc'),'UK SBS':('E','uk_sbs'),'UK SRR':('G','uk_srr','binos'),'UK SFSG':('B','uk_sfsg','carl'),
 'UK Pathfinders':('G','uk_pf','binos'),'UK Paras':('E','uk_para'),
-'IT Stinger':('W','it_garibaldi','stinger'),'IT Esploratori':('G','it_garibaldi','binos'),'IT Acquisitori':('G','it_185','binos'),'IT Tiratori scelti':('X','it_garibaldi','axmc')}
+'IT Stinger':('W','it_garibaldi','stinger'),'IT Esploratori':('G','it_garibaldi','binos'),'IT Acquisitori':('G','it_185','binos'),'IT Tiratori scelti':('X','it_garibaldi','axmc'),
+# Netherlands / Germany marine spec (Osama 27 Dec 2026): Korps Mariniers and NLMARSOF; Seebataillon, its coastal and boarding companies, Kommando Spezialkräfte der Marine
+'NL Mariniers':('B','nl_km','m4'),'NL MARSOF':('E','nl_marsof'),'NL Verkenners':('G','nl_km','binos'),'NL Scherpschutters':('C','nl_km','axmc'),'NL Spike':('B','nl_km','spike'),'NL Stinger':('B','nl_km','stinger'),
+'DE Kuesteneinsatz':('B','de_kek','m4'),'DE Bordeinsatz':('B','de_bek','cqbr'),'DE Kampfschwimmer':('E','de_ksm'),'DE Marinescharfschuetzen':('C','de_seebtl','axmc')}
 if __name__=='__main__':
-    n=6; S=Image.new('RGB',(n*300,9*180),(35,48,58)); D=ImageDraw.Draw(S)
+    n=6; S=Image.new('RGB',(n*300,-(-len(U)//n)*180),(35,48,58)); D=ImageDraw.Draw(S)
     for i,(u,v) in enumerate(U.items()):
         im=draw(*v)
         for s in('','_OUTLINE'): im.save(f'{OUT}/FA_PLA_INF_EU_{u.replace(" ","_").replace("-","_")}{s}.png',optimize=True)

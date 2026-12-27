@@ -121,7 +121,20 @@
     "UK M270B1 | Weapons M270A2": 3100134,
     "FR Mirage 2000D RMV | EU loadout FR Mirage 2000D RMV": 3100156,
     "FR Rafale C | EU loadout FR Rafale C": 3100157,
-    "DE Eurofighter Typhoon | EU loadout DE Eurofighter Typhoon": 3100158
+    "DE Eurofighter Typhoon | EU loadout DE Eurofighter Typhoon": 3100158,
+    "NL Leopard 2A6MA2 | Armory M1A2C": 3100159,
+    "DE GTK Boxer | Armor StrykerICV": 3100160,
+    "DE GTK Boxer | Weapons Stryker ICV": 3100161,
+    "NL Fennek LVB | Armor HMMWV RV": 3100162,
+    "NL Fennek LVB | Weapons HMMWV RV ": 3100163,
+    "NL Fennek LVB | Ability HMMWV LRAS3": 3100164,
+    "DE Skyranger 30 | Armor Stryker SHORAD": 3100165,
+    "DE Skyranger 30 | Weapons StrykerSHORAD ": 3100166,
+    "DE RCH 155 | Armor StrykerSPH": 3100167,
+    "DE RCH 155 | Weapons StrykerSPH": 3100168,
+    "NL Caracal | Weapons GMV M1288": 3100169,
+    "NL Kaaiman DXPV | Weapons MATV": 3100170,
+    "NL Kaaiman DXPV | Armor MATV": 3100171
    },
    "OptionsJson": {
     "UK Challenger 2 | Armory M1A2C | Armor M1A2C Base": 30000,
@@ -478,7 +491,28 @@
     "DE Eurofighter Typhoon | EU loadout DE Eurofighter Typhoon | EU DE Eurofighter Typhoon Standoff strike (Taurus KEPD 350)": 30541,
     "UK Apache AH-64E | EU loadout UK Apache AH-64E | EU UK Apache AH-64E Light anti-armor (Brimstone 3)": 30542,
     "UK Apache AH-64E | EU loadout UK Apache AH-64E | EU UK Apache AH-64E Light fire support (CRV-7)": 30543,
-    "UK Apache AH-64E | EU loadout UK Apache AH-64E | EU UK Apache AH-64E Air escort (Stinger, Brimstone 3)": 30544
+    "UK Apache AH-64E | EU loadout UK Apache AH-64E | EU UK Apache AH-64E Air escort (Stinger, Brimstone 3)": 30544,
+    "NL Leopard 2A6MA2 | Armory M1A2C | Armor M1A2C Base": 30545,
+    "NL Leopard 2A6MA2 | Armory M1A2C | Armor M1A2C TUSK": 30546,
+    "NL Leopard 2A6MA2 | Armory M1A2C | Armor M1A2C Trophy": 30547,
+    "NL Leopard 2A6MA2 | Armory M1A2C | Armor M1A2C TUSK1 Trophy": 30548,
+    "NL Leopard 2A6MA2 | Armory M1A2C | Armor M1A2C TUSK2 Trophy": 30549,
+    "NL Leopard 2A6MA2 | Armory M1A2C | Armor M1A2C TUSK2": 30550,
+    "DE GTK Boxer | Armor StrykerICV | Armor Stryker Base": 30551,
+    "DE GTK Boxer | Weapons Stryker ICV | Option MainTurret Stryker M2": 30552,
+    "DE GTK Boxer | Weapons Stryker ICV | Option MainTurret Stryker Mk19": 30553,
+    "NL Fennek LVB | Armor HMMWV RV | Option Armor HMMWV RV Base": 30554,
+    "NL Fennek LVB | Weapons HMMWV RV  | MainTurret HMMWV RV M2": 30555,
+    "NL Fennek LVB | Ability HMMWV LRAS3 | Ability HMMWV LRAS3 NoSmoke": 30556,
+    "NL Fennek LVB | Ability HMMWV LRAS3 | Ability HMMWV LRAS3 Smoke": 30557,
+    "DE Skyranger 30 | Armor Stryker SHORAD | Armor StrykerSHORAD Base": 30558,
+    "DE Skyranger 30 | Weapons StrykerSHORAD  | MainTurret StrykerSHORAD 8xStinger": 30559,
+    "DE RCH 155 | Armor StrykerSPH | Armor StrykerSPH Base": 30560,
+    "DE RCH 155 | Weapons StrykerSPH | MainTurret StrykerSPH HE": 30561,
+    "NL Caracal | Weapons GMV M1288 | Option MainTurret GMV M1288 M2": 30562,
+    "NL Caracal | Weapons GMV M1288 | Option MainTurret GMV M1288 Mk47": 30563,
+    "NL Kaaiman DXPV | Weapons MATV | MainTurret MATV M2": 30564,
+    "NL Kaaiman DXPV | Armor MATV | Armor MATV Base": 30565
    }
   }
  }
