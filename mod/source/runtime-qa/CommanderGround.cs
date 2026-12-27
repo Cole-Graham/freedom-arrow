@@ -186,7 +186,7 @@ internal static partial class Commander
                 if (riders.TryGetValue(u, out var rs)) { Ride(bus, b, new List<int> { u }, face + dir * 560f + side * off, 120f, rs); continue; }
                 if (b.Infantry.Contains(u)) { if (b.Units[u] == Role.AT && AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) >= 450f) AtCover(bus, b, u, face); else CoverRoute(bus, b, u, -400 - g.Zone, face + dir * (g.Plus ? 0.8f * Reach(u) : 420f) + side * off, now, SquadPurpose.Advance); continue; }
                 float r = Mathf.Clamp(0.8f * AiFacts.GroundRange(unitIdOf.GetValueOrDefault(u)), 350f, 640f); var q = face + dir * r + side * off;
-                Stand(bus, b, u, riders, FindCover(q, 90f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3 ? s : q, 12f, -9126);
+                Drive(bus, new List<int> { u }, riders, FindCover(q, 90f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3 ? s : q, 12f, -9126);
             }
             S(b, "stand_off", so.Count);
         }
@@ -209,11 +209,10 @@ internal static partial class Commander
                 foreach (var u in fight)
                 {
                     float off = (n % 2 == 0 ? 1 : -1) * ((n + 1) / 2) * 100f, r = Mathf.Clamp(0.8f * AiFacts.GroundRange(unitIdOf.GetValueOrDefault(u)), 350f, 640f); n++; var q = face + dir * r + side * off;
-                    Stand(bus, b, u, riders, FindCover(q, 90f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3 ? s : q, 12f, -9127); g.Last[u] = (OpsKind.Assault, g.Zone, now - 45f);   // looked at again in 15 s
+                    Drive(bus, new List<int> { u }, riders, FindCover(q, 90f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3 ? s : q, 12f, -9127); g.Last[u] = (OpsKind.Assault, g.Zone, now - 45f);   // looked at again in 15 s
                 }
                 S(b, "tanks_wait_for_squads", fight.Count); fight.Clear();
             }
-            GoIn(bus, b, fight, riders, goal, muster, now); if (Keeps(b)) foreach (var u in fight) lastTo[u] = goal;   // keep_tanks (CommanderKeep.cs)
             // three or more vehicles go in as a line, each to its own part of the zone (Osama 23 Dec 2026: "armies blob"); fewer take it by the game's own order
             var into = goal - muster; into.y = 0f; into = into.normalized; var beside = new Vector3(-into.z, 0f, into.x);
             if (g.Plus && fight.Count >= 3)
@@ -223,7 +222,7 @@ internal static partial class Commander
             }
             else if (fight.Count > 0) Capture(bus, b, new CaptureZoneData { ObjectiveZoneUID = g.Zone, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, UnitList = Ints(fight), AggressiveRadius = new AggressiveRadiusData(400, 400, 0) });
             // missile and recon vehicles support from cover 350 short of the zone, they do not lead
-            foreach (var u in stand) { var q = goal + (muster - goal).normalized * 350f + new Vector3(rng.Next(-150, 150), 0, rng.Next(-150, 150)); Stand(bus, b, u, riders, FindCover(q, 100f, new HashSet<long>(), out var s, out _, true, forestFirst: true) ? s : q, 20f, -9122); }
+            foreach (var u in stand) { var q = goal + (muster - goal).normalized * 350f + new Vector3(rng.Next(-150, 150), 0, rng.Next(-150, 150)); Drive(bus, new List<int> { u }, riders, FindCover(q, 100f, new HashSet<long>(), out var s, out _, true, forestFirst: true) ? s : q, 20f, -9122); }
             var car = asl.Where(u => riders.ContainsKey(u)).ToList();
             // the squads get out beside a building or forest: in the zone when nobody holds it and no enemy is known, else 430 short of it (before: anywhere within 450-650, mostly in a field)
             void Drop(int u, float off) { var q = goal - into * (held ? 430f : 40f) + beside * off; bool near = FindCover(q, 200f, new HashSet<long>(), out var s, out _); Ride(bus, b, new List<int> { u }, near ? s : q, near ? 110f : held ? 220f : DropRange, riders[u]); }
@@ -251,7 +250,7 @@ internal static partial class Commander
             {
                 float off = (n % 2 == 0 ? 1 : -1) * ((n + 1) / 2) * 80f; n++; if (saving.ContainsKey(u)) continue; var q = c + back * 220f + side * off; for (int k = 0; k < 8 && es.Any(e => Flat(e.At, q) < 600f); k++) q += back * 100f;
                 if (Flat(at[u], q) < 200f || now - b.EmptyAt.GetValueOrDefault(u, -99f) < 25f) continue; b.EmptyAt[u] = now; Note(b, u, "FollowUp"); S(b, "ride_follows_wave");
-                Stand(bus, b, u, riders, FindCover(q, 80f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3 ? s : q, 15f, -9124);
+                Drive(bus, new List<int> { u }, riders, FindCover(q, 80f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3 ? s : q, 15f, -9124);
             }
             return;
         }

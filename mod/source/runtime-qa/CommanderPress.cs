@@ -67,7 +67,7 @@ internal static partial class Commander
                 else
                 {   // against squads not closer than 350 (Osama: "they drive tanks into enemy infantry range")
                     float r = Mathf.Clamp((b.Units[u] == Role.AT ? 0.85f : 0.6f) * AiFacts.GroundRange(unitIdOf.GetValueOrDefault(u)), foot ? 350f : 220f, 600f); if (Flat(p, t.At) < r && !inside) continue;
-                    var q = t.At + way * r + side * off * 1.3f; Stand(bus, b, u, new(), FindCover(q, 60f, new HashSet<long>(), out var cv, out _, true, forestFirst: true) && Terrain(cv) != 3 ? cv : q, 15f, -9150);
+                    var q = t.At + way * r + side * off * 1.3f; Drive(bus, new List<int> { u }, new(), FindCover(q, 60f, new HashSet<long>(), out var cv, out _, true, forestFirst: true) && Terrain(cv) != 3 ? cv : q, 15f, -9150);
                 }
                 Sent(b, g, s, u, tu.At, now); sent++;
             }

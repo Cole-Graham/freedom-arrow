@@ -154,7 +154,7 @@ internal static partial class Commander
                     if (now >= b.NextBuy) { b.NextBuy = now + (b.Group.Plus && now - b.BattleAt < 10f ? 0.25f : BuyEvery); Census(bus, b); Buy(bus, b); }   // the general's opening list at once (Osama 23 Dec 2026: "it didn't buy a full opener"; one every 3 s took 33 s)
                     if (now >= b.NextOrder || (b.Group.Plus && now - b.BattleAt < 20f && now >= b.NextOrder - OrderEvery + 1.5f)) { b.NextOrder = now + OrderEvery; Census(bus, b); Orders(bus, b, zones); }
                     if (now >= b.NextReport) { b.NextReport = now + 60f; Report(bus, b, zones); }
-                    if (now >= b.NextUnloadCheck) { b.NextUnloadCheck = now + 1f; ReadState(); KeepPass(now); if (b.DropAt.Count > 0) Unloads(bus, b, now); Engaged(bus, b, now); AirAlert(bus, b, now); Rules(b, now); Save(bus, b, now); PlanesHome(bus, b, now); PlaneGuard(bus, b, now); Planes(bus, b, now); Pilots(bus, b, now); Panic(bus, b, now); KeepRadars(bus, b); Observe(bus, b, now); if (now >= b.NextRetreat) { b.NextRetreat = now + 2f; Retreats(bus, b, now, zones); } }   // every second: unload, squads under fire to cover, radar keeper
+                    if (now >= b.NextUnloadCheck) { b.NextUnloadCheck = now + 1f; ReadState(); if (b.DropAt.Count > 0) Unloads(bus, b, now); Engaged(bus, b, now); AirAlert(bus, b, now); Rules(b, now); Save(bus, b, now); PlanesHome(bus, b, now); PlaneGuard(bus, b, now); Planes(bus, b, now); Pilots(bus, b, now); Panic(bus, b, now); KeepRadars(bus, b); Observe(bus, b, now); if (now >= b.NextRetreat) { b.NextRetreat = now + 2f; Retreats(bus, b, now, zones); } }   // every second: unload, squads under fire to cover, radar keeper
                 }
                 catch (Exception e) { Err($"bot {b.Uid}", e); }
             }
@@ -174,7 +174,7 @@ internal static partial class Commander
         if (offlineTest) try { string flag = System.IO.File.ReadAllText(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")); marksTest = flag.Contains("marks"); var m = System.Text.RegularExpressions.Regex.Match(flag, @"country=(\d)"); if (m.Success) hostCountry = int.Parse(m.Groups[1].Value); testFlag = flag; } catch { }
         FreedomArrow.Conquest.Prototype.ApplyGptStart(session, "commander start");
         SmokeSettings();
-        KeepReset(testFlag); GeneralReset(testFlag, VsAiLobby.GptSide(session, Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? "")?.ToString() ?? "");
+        GeneralReset(testFlag, VsAiLobby.GptSide(session, Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? "")?.ToString() ?? "");
         foreach (var kv in session._players)
         {
             var p = kv.Value; if (p == null || !p.IsBot) continue;
@@ -332,7 +332,7 @@ internal static partial class Commander
                     if (lr != Role.Other && !homePlane)
                     {
                         b.LostBy[lr.ToString()] = b.LostBy.GetValueOrDefault(lr.ToString()) + 1;
-                        float tnow = Time.unscaledTime; if (lr is Role.Armor or Role.Ifv) LostExposed(b, u);
+                        float tnow = Time.unscaledTime;
                         if (lastRide.TryGetValue(u, out var rt) && tnow - rt < 3f) S(b, "squad_lost_aboard");
                         if (lr == Role.Air) b.PlanesLost.Add(tnow);
                         if (lr == Role.Air) S(b, lastFuel.TryGetValue(u, out var lf) && lf < 0.03f ? "plane_lost_out_of_fuel" : "plane_lost");
@@ -677,8 +677,7 @@ internal static partial class Commander
                             NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(te, "Position"));
                         if (range <= 0f || dist > range) { if (outOfRangeLogs++ < 6) Log($"aim ignored: {am.Name} aiming at {tu} from {dist:0}, its range is {range:0}"); continue; }
                         if (plusPlanes.Contains(tu)) { planeAimed[tu] = (now, (int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Role ?? 0), $"{am.Name} at {dist:0} of {range:0}"); continue; }
-                        if (cars.Contains(tu)) { int by = (int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Type ?? 0); if (by is not (8 or 16)) { bool armour = Danger(tu, am, from, dist, range, by == 2); Aims(tu, su, am, from, dist, range, by == 2, armour); } if (!loaded.Contains(tu)) continue; }
-                        else if (Keeping && footInf.Contains(tu)) Aims(tu, su, am, from, dist, range, false, false);
+                        if (cars.Contains(tu)) { if ((int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Type ?? 0) is not (8 or 16)) Danger(tu, am, from, dist, range); if (!loaded.Contains(tu)) continue; }
                         if (footInf.Contains(tu) && (!aimFrom.TryGetValue(tu, out var af) || dist < af.dist) && (int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Type ?? 0) is not (8 or 16)) aimFrom[tu] = (from, dist, range, $"{am.Name} at {dist:0} of {range:0}", (int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Type ?? 0) == 2);
                         if (!aimedAt.ContainsKey(tu)) aimedAt[tu] = $"{am.Name} at {dist:0} of {range:0}";
                     }
@@ -2440,7 +2439,6 @@ internal static partial class Commander
                 ["zonesOwn"] = own, ["zonesEnemy"] = enemy, ["zonesTotal"] = zones?.Length ?? 0, ["enemyGroups"] = Groups(b).Count, ["threats"] = Threats(b).Count,
                 ["spentBy"] = b.SpentBy, ["lostBy"] = b.LostBy, ["aliveBy"] = alive, ["stats"] = b.Stat,
             };
-            if (keepSide != "") { o["keepTanks"] = Keeps(b) ? keepFoot ? "foot" : "all" : "off"; o["armourLostExposed"] = b.Stat.GetValueOrDefault("armour_lost_exposed"); o["keepMs"] = (int)(keepTicks * 1000 / System.Diagnostics.Stopwatch.Frequency); }   // keepMs: all bots together
             MelonLogger.Msg("FA_AI_MATCH_REPORT " + System.Text.Json.JsonSerializer.Serialize(o));
         }
         catch (Exception e) { if (reportFails++ < 3) Log("match report failed: " + (e.InnerException ?? e).Message); }
