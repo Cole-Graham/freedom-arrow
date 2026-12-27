@@ -124,6 +124,10 @@ internal static partial class Commander
                 if (!VsAiLobby.IsTwin(map)) return;
                 if (VsAiLobby.LaunchAt < 0 || Time.unscaledTime - VsAiLobby.LaunchAt > 900f || VsAiLobby.LaunchBots.Count == 0)
                 { Log($"'{map}': this PC did not host the Player vs. AI lobby (or it kept no bots); the host's commander plays the bots"); return; }
+                // and once more by the match itself (Osama 27 Dec 2026: three PCs played the same bots, see VsAiLobby.Forget): its host must be this player
+                GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Room.NetworkRoomService>(out var room, false); int host = room?.State?.HostId ?? 0, me = RankedMenu.MyClientId();
+                if (host > 0 && me > 0 && host != me) { MelonLoader.MelonLogger.Warning($"FA_COMMANDER '{map}': the host of this match is player {host}, this PC is {me}: commander stays off, the host's commander plays the bots"); return; }
+                Log($"'{map}': host of the match {host}, this PC {me}");
                 }
                 llm = null; active = true; AiConfig.IsBotAIEnabledInScenario = true;   // the engine groups detected enemies only with this on (Phase 0, run 5)
                 LogAiConfig();
@@ -923,7 +927,8 @@ internal static partial class Commander
     {
         float now = Time.unscaledTime;
         // a purchase whose units never came back from the game (spawn point blocked or gone) must not stop all later buying
-        if (b.Sink != null) { if (now - b.SinkAt < 20f) return; S(b, "spawn_lost"); if (sinkLogs++ < 10) Log($"bot {b.Uid}: the game returned no unit for {b.Bought?.Card.U.Name} in 20 s; buying goes on"); b.Sink = null; }
+        if (b.Sink != null) { if (now - b.SinkAt < 20f) return; S(b, "spawn_lost"); if (sinkLogs++ < 10) Log($"bot {b.Uid}: the game returned no unit for {b.Bought?.Card.U.Name} in 20 s; buying goes on"); b.Sink = null;
+            if (b.Units.Count == 0 && b.Buys >= 3 && now - b.BattleAt < 180f) { active = false; MelonLoader.MelonLogger.Error($"FA_COMMANDER bot {b.Uid}: {b.Buys} purchases and the game gave this PC no unit: another PC plays these bots, commander off here"); return; } }
         if (b.Cards.Count == 0 || b.BattleAt < 0f) return;
         var i = new AiBuy.In { Money = bus.Gameplay.GetMoney.Invoke(b.Uid), Age = now - b.BattleAt, RearNeed = b.RearNeed > 0f ? b.RearNeed : MinStock, OnHand = b.OnHand, Value = new Dictionary<Role, float>(), LrSams = b.LrSam.Count, Spaags = b.Spaag.Count,
             Scouts = b.Scouts.Count, AaHelis = b.AaHelis.Count, FrontAas = b.Forces.Where(f => f.Front || f.FrontSlot).Count(f => f.Units.Count > 0), Strikes = b.StrikePlanes.Count, Seads = b.SeadPlanes.Count, Covers = b.CoverPlanes.Count, CoverHelis = b.CoverHelis.Count, EnemyArtillery = b.SawEnemyArty };
