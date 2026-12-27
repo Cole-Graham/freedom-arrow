@@ -73,7 +73,8 @@ internal static class AiFacts
     static readonly Dictionary<int, float> highRange = new(), groundRange = new();
     // rounds fired by plane guns (WeaponAmmunitions rows of PlaneGun weapons)
     public static bool GunRound(int ammo) { Parse(); return gunRounds.Contains(ammo); }
-    static readonly HashSet<int> gunRounds = new();
+    static readonly HashSet<int> gunRounds = new(), smallBombs = new();
+    public static bool SmallBomb(int ammo) { Parse(); return smallBombs.Contains(ammo); }   // a guided bomb under 1,000 lb
     // front armour against kinetic rounds with the default loadout (AiClass)
     static readonly Dictionary<int, int> front = new(); public static int Front(int unit) { Parse(); return front.GetValueOrDefault(unit); }
     public static bool StrongGun(int unit) { Parse(); return strongGun.Contains(unit); }
@@ -206,7 +207,7 @@ internal static class AiFacts
             var guided = new HashSet<int>(); var bomb = new HashSet<int>(); var rocket = new HashSet<int>(); var kindOf = new Dictionary<int, int>();
             foreach (var r in Rows("AmmunitionsJson")) { int id = I(r, "Id"); string n = S(r, "Name"); if (n.Contains("Bomb", StringComparison.OrdinalIgnoreCase)) bomb.Add(id); else if (I(r, "Seeker") > 0 || B(r, "LaserGuided")) guided.Add(id); else if (n.StartsWith("Rocket", StringComparison.Ordinal)) rocket.Add(id); }
             foreach (var r in Rows("AmmunitionsJson")) { bool lead = I(r, "Seeker") > 0 || B(r, "LaserGuided"); kindOf[I(r, "Id")] = I(r, "Seeker") == SeadSeeker ? 16 : I(r, "TrajectoryType") is 400 or 410 ? lead ? 8 : 4 : lead ? 1 : 2; }   // by how it flies: the GBU-54 has no "Bomb" in its name
-            var dmg = new Dictionary<int, float>(); foreach (var r in Rows("AmmunitionsJson")) dmg[I(r, "Id")] = F(r, "Damage");
+            var dmg = new Dictionary<int, float>(); foreach (var r in Rows("AmmunitionsJson")) dmg[I(r, "Id")] = F(r, "Damage"); smallBombs.Clear(); foreach (var (id, d) in dmg) if (kindOf.GetValueOrDefault(id) == 8 && PlaneRules.Small(d)) smallBombs.Add(id);
             var sq = new Dictionary<int, (float a, float i, float r)>();
             foreach (var (u, w1, w2) in members)
                 foreach (var w in new[] { w1, w2 })

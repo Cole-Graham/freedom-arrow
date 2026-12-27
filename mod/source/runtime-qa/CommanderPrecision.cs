@@ -16,11 +16,11 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     static readonly HashSet<int> noPrecision = new(); static int preciseLogs;
-    // one guided bomb for each target and never two on one (PlaneRules.Shares, Corrected). On in every match: it is Osama's order, twice (24 Dec 2026 "LGB's should be split so 1 is fired at each target", 26 Dec "THE AI SHOULD BE
+    // one guided bomb for each target; a tank may get a second one under 1,000 lb, after every target has its first (PlaneRules.Shares, Most, Corrected). On in every match: it is Osama's order, twice (24 Dec 2026 "LGB's should be split so 1 is fired at each target", 26 Dec "THE AI SHOULD BE
     // SPLITTING JDAMS NOT STACKING IT ALL ONTO 1 TARGET"), not a trial of ours (Virgil, 26 Dec 23:5x). A test match can still play the old way for a comparison: ", stacked bombs" in its flag file
     static bool SplitBombs => !testFlag.Contains(", stacked bombs");
     // true: this plane drops by precision strike, nothing else to order
-    static bool Precise(EcsEventBus bus, Bot b, TaskForce tf, int u, Vector3 p, float speed, int bombs, float now)
+    static bool Precise(EcsEventBus bus, Bot b, TaskForce tf, int u, Vector3 p, float speed, int bombs, bool small, float now)
     {
         if (noPrecision.Contains(u)) return false; bombRuns.TryGetValue(u, out var run); if (run != null && run.Points == null) return false; int n = Math.Clamp(bombs, 1, 12);
         if (run != null)
@@ -33,24 +33,24 @@ internal static partial class Commander
                 noPrecision.Add(u); bombRuns.Remove(u); S(b, "precision_not_taken"); if (Few(preciseLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} not taken by the game, a bombing run instead"); return false;
             }
             if (Flat(p, run.Aim) < 2600f || now - run.At < 6f) return true;
-            var next = Spread(b, p, speed, n, now, run.Aim); if (SplitBombs && next.Count > 0) { var ours = Ours(b); var known = Known2(b).Select(e => e.Uid).ToHashSet(); next = PlaneRules.Corrected(run.Points, next, n, x => known.Contains(x.uid) && !ours.Any(o => Flat(o, x.at) < 230f), Flat); }
+            var next = Spread(b, p, speed, n, small, now, run.Aim); if (SplitBombs && next.Count > 0) { var ours = Ours(b); var known = new Dictionary<int, int>(); foreach (var e in Known2(b)) known[e.Uid] = e.Role; next = PlaneRules.Corrected(run.Points, next, n, x => known.ContainsKey(x.uid) && !ours.Any(o => Flat(o, x.at) < 230f), Flat); next = PlaneRules.Shares(next.Count, n, true, next.Select(x => PlaneRules.Most(known.GetValueOrDefault(x.uid) == AiUnit.Tank, small)).ToArray()).Select(k => next[k]).ToList(); }
             if (next.Count == 0 || next.Count == run.Points.Count && next.All(x => run.Points.Any(y => y.uid == x.uid && Flat(x.at, y.at) < 60f))) return true;
             run.Points = next; run.Aim = Middle(next); run.At = now; run.Taken = false; Strike(bus, b, tf, u, run); S(b, "precision_corrected"); if (Few(preciseLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} corrected, {n} guided bomb(s) on {next.Select(x => x.uid).Distinct().Count()} target(s)"); return true;
         }
-        var points = Spread(b, p, speed, n, now, null); if (points.Count == 0) return true;   // nothing worth it: Planes() sends it home after a while, as with a bombing run
+        var points = Spread(b, p, speed, n, small, now, null); if (points.Count == 0) return true;   // nothing worth it: Planes() sends it home after a while, as with a bombing run
         run = new BombRun { Points = points, Aim = Middle(points), At = now, Guided = true }; if (!Strike(bus, b, tf, u, run)) { run.Form = 1; if (!Strike(bus, b, tf, u, run)) { noPrecision.Add(u); S(b, "precision_not_taken"); return false; } }
         bombRuns[u] = run; S(b, "bomb_run"); if (Few(preciseLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: precision strike of {u} with {bombs} guided bomb(s) on {points.Select(x => x.uid).Distinct().Count()} target(s), {Flat(p, run.Aim):0} away"); return true;
     }
     // "calling in a bomber for one infantry squad is just not allowed, lgb planes are meant to take out blobs or high value targets, I just watched him use it for a 30 point spg squad" (Osama 24 Dec 2026, match g74: an X-47B bought for two
     // targets worth 155 together, one a BMP-3F for 50). "nothing under 150 gets a bomb" (04:28): a bomb is only for a point where 150 points or more stand within its blast (75): a tank, a SAM, a gun, or a cluster. The plane comes for 250 points in all, or for one unit worth 150
     const float BombWorth = 150f, RunWorth = 250f, HighValue = 150f;
-    static (List<(int uid, Vector3 at)> points, float worth) Aims(List<(Seen e, Vector3 at, int worth)> all, int n, bool under)
+    static (List<(int uid, Vector3 at)> points, float worth) Aims(List<(Seen e, Vector3 at, int worth)> all, int n, bool under, bool small = false)
     {
         var none = (new List<(int uid, Vector3 at)>(), 0f); var spots = all.Select(x => (x.e, x.at, v: (float)all.Where(y => Flat(y.at, x.at) < 75f).Sum(y => y.e.Cost))).Where(x => x.v >= BombWorth).OrderByDescending(x => x.v * (x.e.Vel.magnitude < 3f ? 1.4f : 1f)).ToList();
         var best = none; foreach (var x in spots)
         {
             var set = new List<(Seen e, Vector3 at, float v)>(); foreach (var y in spots) if (set.Count < n && Flat(y.at, x.at) < 700f && !set.Any(z => Flat(z.at, y.at) < 75f)) set.Add(y);
-            float worth = set.Sum(y => y.v); if (worth > best.Item2 && (under || worth >= RunWorth || set.Any(y => y.e.Cost >= HighValue))) best = (PlaneRules.Shares(set.Count, n, SplitBombs).Select(k => set[k]).Select(y => (y.e.Uid, y.at)).ToList(), worth);
+            float worth = set.Sum(y => y.v); if (worth > best.Item2 && (under || worth >= RunWorth || set.Any(y => y.e.Cost >= HighValue))) best = (PlaneRules.Shares(set.Count, n, SplitBombs, set.Select(y => PlaneRules.Most(y.e.Role == AiUnit.Tank, small)).ToArray()).Select(k => set[k]).Select(y => (y.e.Uid, y.at)).ToList(), worth);
         }
         return best;
     }
@@ -81,9 +81,9 @@ internal static partial class Commander
     }
     static Vector3 Middle(List<(int uid, Vector3 at)> l) { var m = Vector3.zero; foreach (var x in l) m += x.at; return m / l.Count; }
     // one target for each bomb; near: only round the place the plane already flies to (when nothing there is worth 150 any more it keeps its last places)
-    static List<(int uid, Vector3 at)> Spread(Bot b, Vector3 p, float speed, int n, float now, Vector3? near)
+    static List<(int uid, Vector3 at)> Spread(Bot b, Vector3 p, float speed, int n, bool small, float now, Vector3? near)
     {
-        var all = DropTargets(b, p, speed, now); if (near is { } c) all = all.Where(x => Flat(x.at, c) < 900f).ToList(); return Aims(all, n, near != null).points;
+        var all = DropTargets(b, p, speed, now); if (near is { } c) all = all.Where(x => Flat(x.at, c) < 900f).ToList(); return Aims(all, n, near != null, small).points;
     }
     static bool Strike(EcsEventBus bus, Bot b, TaskForce tf, int u, BombRun run)
     {

@@ -29,7 +29,15 @@ internal static class PlaneRules
     internal static bool Again(float then, float now) => now > AtHome && then - now < Closes;
     // Guided bombs, one for each target ("THE AI SHOULD BE SPLITTING JDAMS NOT STACKING IT ALL ONTO 1 TARGET", Osama 26 Dec 2026). Until then a plane with more bombs than targets gave the best ones a second, third and fourth: in the test
     // matches up to g123 108 of 259 strikes had all their bombs on one target. split: a bomb without a target of its own stays on the plane (the game ends a precision strike when its last point is used)
-    internal static int[] Shares(int targets, int bombs, bool split) { if (targets <= 0) return new int[0]; var l = new int[split ? System.Math.Min(targets, bombs) : bombs]; for (int k = 0; k < l.Length; k++) l[k] = k % targets; return l; }
+    // most: how many bombs each target may get, 1 when it is not given. Every target gets its first before one gets its second
+    internal static int[] Shares(int targets, int bombs, bool split, params int[] most)
+    {
+        if (targets <= 0) return new int[0]; var l = new System.Collections.Generic.List<int>();
+        for (int round = 0; l.Count < bombs; round++) { int had = l.Count; for (int k = 0; k < targets && l.Count < bombs; k++) if (!split || round < (k < most.Length ? most[k] : 1)) l.Add(k); if (l.Count == had) break; }
+        return l.ToArray();
+    }
+    // "it should be 2 bombs max per tank, for 1000lb and higher, it should be 1" (Osama 26 Dec 2026, 23:5x). By the damage of the guided bomb: 26 = 500 lb, 36 = 1,000 lb, 56 = 2,000 lb. The guided cluster bombs (8.5) are 1,000 lb ones
+    internal static bool Small(float damage) => damage >= 10f && damage < 36f; internal static int Most(bool tank, bool small) => tank && small ? 2 : 1;
     // The correction on the way in: every target keeps its bomb, at its new place, or at its last one while it is only out of sight (stays); a free bomb goes to a new target apart from the others. Osama's match of 26 Dec: two bombs for two
     // targets, 12 s later both on one tank, 0.8 s apart, because the other one was out of sight
     internal static System.Collections.Generic.List<(int uid, T at)> Corrected<T>(System.Collections.Generic.List<(int uid, T at)> old, System.Collections.Generic.List<(int uid, T at)> now, int bombs, System.Func<(int uid, T at), bool> stays, System.Func<T, T, float> apart)

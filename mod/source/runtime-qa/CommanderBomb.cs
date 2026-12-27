@@ -24,7 +24,7 @@ internal static partial class Commander
     static void Bomb(EcsEventBus bus, Bot b, TaskForce tf, int u, Vector3 p, float now)
     {
         float speed = tf.Speed > 60f ? tf.Speed : 150f; var planes = new List<int> { u };
-        if (entByUid.TryGetValue(u, out var me) && me.IsAlive && BotPlaneGuns.Bombs(me) is { guidedBombs: true } load && Precise(bus, b, tf, u, p, speed, load.bombCount, now)) return;
+        if (entByUid.TryGetValue(u, out var me) && me.IsAlive && BotPlaneGuns.Bombs(me) is { guidedBombs: true } load && Precise(bus, b, tf, u, p, speed, load.bombCount, !load.bigBombs, now)) return;
         bombRuns.TryGetValue(u, out var run);
         if (run != null)
         {
