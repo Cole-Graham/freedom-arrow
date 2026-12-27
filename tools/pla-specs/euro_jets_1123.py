@@ -7,7 +7,8 @@ FRANCE, GERMANY, EURO = 24, 25, 5
 # Name: (HUDName, spec, parent unit id, parent HUDName, cost, cards)
 CARDS = {
     'FR Rafale C': ('Rafale C', FRANCE, 285, 'F-16C Fighting Falcon', 145, 3),
-    'DE Eurofighter Typhoon': ('Eurofighter Typhoon', GERMANY, 285, 'F-16C Fighting Falcon', 145, 3),
+    # 160 as the F-15E, and as the British Typhoon FGR4, the same plane (26 Dec 2026, see uk_sas_1224.UNITS); it was the placeholder 145
+    'DE Eurofighter Typhoon': ('Eurofighter Typhoon', GERMANY, 285, 'F-16C Fighting Falcon', 160, 3),
     # Osama 23 Nov 2026 21:0x: "I just downloaded a Leopard 2a6 (let's call it Leopard 2A7) and add it to the armory preview" (copy of the M1A2 SEP v3,
     # as the DE Leopard 2A6 card; model work/leo2a7-1123)
     'DE Leopard 2A7': ('Leopard 2A7', GERMANY, 191, 'M1A2 SEP v3', 260, 2),

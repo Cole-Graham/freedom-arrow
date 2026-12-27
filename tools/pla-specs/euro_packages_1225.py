@@ -255,8 +255,8 @@ AIRCRAFT = {
         ('Anti-armor (AS.11)', 'TOW_X2_PYLON', 1698, {'L': 'as11', 'R': 'as11'}),
         ('Fire support (12.7 mm gun pod)', 'GAU19', 0, {'L': 'gun19', 'R': 'gun19'})]),
 }
-# Prices (26 Dec 2026): Tornado GR4 160 as the F-111F and the F-15E (Su-24M2 150); Harrier GR9A 60 as the AV-8B it is a copy of (it was 90); Hawk T2 60 as the L-39 and
-# the Yak-130 (was 50); Jaguar GR3A 95 as the A-10C (F-5E 100); Typhoon F2 130, an older air defence fighter between the J-11BS (125) and the Su-27SM (135) (was 150).
+# Prices (26 Dec 2026; against planes of the released specs only, see uk_sas_1224.UNITS): Tornado GR4 160 as the F-111F and the F-15E (Su-24M2 150); Harrier GR9A 60 as the AV-8B it is a copy of (it was 90); Hawk T2 60 as the L-39 and
+# the Yak-130 (was 50); Jaguar GR3A 95 as the A-10C; Typhoon F2 130, an older air defence fighter between the J-11BS (125) and the Su-27SM (135) (was 150).
 # name: (HUDName, parent, cost, cards, gun and flight). No parent is DLC (ContentMembership -1). 'aden': the 30 mm ADEN in place of the parent's gun; 'flies': the mobility row it links instead
 NEW_UNITS = {'UK Tornado GR4': ('Tornado GR4', 'TEST DE Tornado IDS', 160, 2, {}), 'UK Harrier GR9A': ('Harrier GR9A', 'AV-8B Night attack', 60, 2, {}),
              'UK Hawk T2': ('Hawk T2', 'F-16C Fighting Falcon', 60, 2, {'aden': True, 'flies': 159, 'fields': {'Length': 12.0, 'Weight': 8000, 'AudioPreset': 'UNIT_SOUND_PRESET_AV-8B_HARRIER'}}),

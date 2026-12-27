@@ -62,8 +62,10 @@ UI = (('3x GBU-53 StormBreaker', '4x SPEAR 3'), ('AIM-120 AMRAAM', 'Meteor'), ('
       ('GBU-53 StormBreaker', 'SPEAR 3'), ('Custom_Option_8xJAGM', '8x Brimstone 3'), ('Custom_Option_14xAPKWS', '10x Martlet'), ('Custom_Option_38xHydra', '38x CRV-7'), ('HJ-10 FNF', '8x Brimstone 3'))
 # Name: HUDName, parent unit, parent's Name, cost, cards, weapon swaps, weapons dropped, loadout slots dropped (part of the name), default option per slot (part of name: part of UIName),
 # extra options (slot, UIName, cost, donor unit, donor pylon, swaps, option fields to set), unit fields
-# Prices of the planes (Osama 26 Dec 2026 18:1x: "make sure planes are priced similar to existing faction planes"): Typhoon FGR4 160 as the F-15E and KF-21 (it was 190; the German
-# Eurofighter is 145, Su-35S and MiG-35 165); F-35A and F-35B 265 as theirs; Tempest 340 between the F-22 (305) and the J-36 (445); A400M 100 as the C-130J; C-17 150 as theirs.
+# Prices of the planes (Osama 26 Dec 2026 18:1x: "make sure planes are priced similar to existing faction planes"; 18:59: "Don't compare to Korean fighters or other planes that
+# aren't released. Obviously they're not balanced"): only planes of the released specs of the United States, Russia and China count, never a preview spec (Blue Dragon, the
+# European ones) or the ROC. Typhoon FGR4 160 as the F-15E (it was 190; J-16 and J-10C 155, Su-35S and MiG-35 165); F-35A and F-35B 265 as theirs; Tempest 340 between the
+# F-22 (305) and the J-36 (445); A400M 100 as the C-130J; C-17 150 as theirs.
 UNITS = {
     'UK Typhoon FGR4': ('Typhoon FGR4', 1405, 'DE Eurofighter Typhoon', 160, 2, {**AAM, 387: 'BRIM'}, (230, 393, 394, 385, 389, 373), (), {'Middle': 'Brimstone', 'Inner': 'Storm Shadow'},
                         [('Inner', '2x Storm Shadow', 140, 297, 911, {655: 'STORM'}, ('Turret1Id', 'Turret2Id'), {'MobilityId': 136, 'OptionPicture': 'JSM'}),

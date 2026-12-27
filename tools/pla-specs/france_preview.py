@@ -9,7 +9,7 @@ SPEC = 24
 CARDS = {
     'FR Leclerc XLR': ('Leclerc XLR', 191, 'M1A2 SEP v3', 260, 2),
     'FR EBRC Jaguar': ('EBRC Jaguar', 29, 'LAV-25', 145, 4),
-    # 115 as the F-16C and the Mirage 2000-5 of the ROC (Osama 26 Dec 2026: "make sure planes are priced similar to existing faction planes"); it was 145, the Rafale's price
+    # 115 as the F-16C and the J-10B (Osama 26 Dec 2026: "make sure planes are priced similar to existing faction planes"; released planes only); it was 145, the Rafale's price
     'FR Mirage 2000D RMV': ('Mirage 2000D RMV', 285, 'F-16C Fighting Falcon', 115, 3),
 }
 # Osama 23 Nov 2026 16:2x (thread "blue dragons"): "you can add France back, make this attached image the icon. Let's just use the new french EBRC
