@@ -329,6 +329,8 @@ public class Runtime : MelonMod
         PlaneSpawnAltitude.Install(HarmonyInstance);
         try { PlaneSale.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_PLANE_SALE_FAILED: not installed; native refunds. "+e.Message); }
+        try { PlaneRefundTime.Install(HarmonyInstance); }   // Lateralus 27 Dec 2026: refund time from ammunition and fuel used, card lines
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_PLANE_REFUND_TIME_FAILED: no refund lines on the card. "+e.Message); }
         try { ShopHud.Install(HarmonyInstance); }   // Lateralus 26 Dec 2026: plane-sale and K/D income lines, missing since Broken Arrow 1.5.0
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SHOP_HUD_FAILED: not installed; no plane-sale or K/D income line at the points. "+e.Message); }
         try { KdIncomeHud.Install(HarmonyInstance); } catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_KD_HUD_FAILED install: " + e.Message); }

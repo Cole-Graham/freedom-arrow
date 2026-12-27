@@ -19,6 +19,7 @@ namespace FreedomArrow;
 // and, when onlyCount is false, adds it to the owner's PlayerInfo.Points (0x6DCC87-0x6DCCD2). Those settings are global, so for units of
 // category Aircrafts (UnitCategoryType 6) the values in plane-refund.json are swapped in for the call and restored after it (same method as the
 // unshipped 0.7 PlaneRefund.cs). For a real sale the instant payment is taken back and paid out evenly over PayoutSeconds (game time).
+// The payout time is PlaneRefundTime.Seconds: from the ammunition and fuel used when plane-refund.json has a "Time" block (Lateralus 27 Dec 2026), else PayoutSeconds.
 // Helicopters (5), pilots and every other unit keep the native refund. Lost planes: RefundUnit is not called, so nothing is paid (vanilla too).
 // HUD (ShopHud.cs calls Hud): a line above the points in the shop button (MainShopButtonUI) shows the points per minute still coming from sold planes.
 static class PlaneSale
@@ -26,7 +27,7 @@ static class PlaneSale
     const int MaxLog=300;
     sealed class Settings{public int Category=6;public float Max=100,Min=20,Health=0,Supply=0,Multiplier=1,Seconds=300;public string Icon="US_F15C-Label";}
     sealed class Saved{public bool Swapped;public GameConfig Cfg;public float Max,Min,Health,Multiplier,Supply;}
-    sealed class Payout{public PlayerInfo Player;public IntPtr Ptr,Session;public float Amount,Paid,Start,NextLog;public int Unit;}
+    sealed class Payout{public PlayerInfo Player;public IntPtr Ptr,Session;public float Amount,Paid,Start,NextLog,Seconds;public int Unit;}
     internal static readonly Dictionary<int,float> PaidTo=new();   // player -> points paid out for sold planes, all matches of the session (AiBuy.Budget reads the difference)
     static Settings s=new();
     static bool on,broken;
@@ -36,7 +37,7 @@ static class PlaneSale
     static TextMeshProUGUI label;static MainShopButtonUI labelOwner;
     public static int Active=>payouts.Count;
     // points per minute still coming to this player from sold planes (observer / replay rows, SpectatorStats)
-    public static float PerMinute(PlayerInfo p){if(!on||broken||p==null)return 0;float m=0;foreach(var q in payouts)if(q.Ptr==p.Pointer)m+=q.Amount/s.Seconds*60f;return m;}
+    public static float PerMinute(PlayerInfo p){if(!on||broken||p==null)return 0;float m=0;foreach(var q in payouts)if(q.Ptr==p.Pointer)m+=q.Amount/q.Seconds*60f;return m;}
     public static string Icon=>s.Icon;
     public static void Install(HarmonyLib.Harmony harmony,string root)
     {
@@ -46,6 +47,7 @@ static class PlaneSale
         s=new Settings{Category=c["Category"]?.GetValue<int>()??6,Max=F("MaximumRefundPercent",100),Min=F("MinimumRefundPercent",20),
             Health=F("HealthCostMultiplier",0),Supply=F("SupplyMultiplier",0),Multiplier=F("RefundMultiplier",1),Seconds=F("PayoutSeconds",300),Icon=c["HudIcon"]?.GetValue<string>()??"US_F15C-Label"};
         if(!(s.Seconds>0)||s.Max<s.Min)throw new InvalidDataException("plane-refund.json: PayoutSeconds > 0 and Maximum >= Minimum");
+        PlaneRefundTime.Load(c["Time"],s.Seconds);
         var m=AccessTools.Method(typeof(RefundSystem),"RefundUnit")??throw new MissingMethodException("RefundSystem.RefundUnit");
         harmony.Patch(m,prefix:new HarmonyMethod(typeof(PlaneSale),nameof(Before)){priority=Priority.First},
             postfix:new HarmonyMethod(typeof(PlaneSale),nameof(After)){priority=Priority.First},
@@ -88,10 +90,11 @@ static class PlaneSale
             }
             var p=u.Owner?.TryCast<PlayerInfo>();if(p==null)return;
             float before=p.Points.Value;p.Points=before-__result;
-            payouts.Add(new Payout{Player=p,Ptr=p.Pointer,Session=CurrentSession(),Amount=__result,Start=Time.time,NextLog=Time.time+60,Unit=u.UnitData.Id});
-            EconomyAudit.PlaneSold(p,u.UnitData.Name,__result,s.Seconds);
+            float seconds=PlaneRefundTime.Seconds(__0,u.UnitData,out var used);
+            payouts.Add(new Payout{Player=p,Ptr=p.Pointer,Session=CurrentSession(),Amount=__result,Start=Time.time,NextLog=Time.time+60,Unit=u.UnitData.Id,Seconds=seconds});
+            EconomyAudit.PlaneSold(p,u.UnitData.Name,__result,seconds);
             if(logged<MaxLog){logged++;DiagnosticLog.Write("plane_sale",new{t=Time.time,unit=u.UnitData.Id,name=u.UnitData.Name,owner=p.PlayerName,ownerUid=p.UID,bot=p.IsBot,cost=u.UnitData.Cost,refund=__result,
-                pointsWithInstant=before,pointsAfterTakeBack=p.Points.Value,perMinute=__result/s.Seconds*60f,s.Seconds,active=payouts.Count});}
+                pointsWithInstant=before,pointsAfterTakeBack=p.Points.Value,perMinute=__result/seconds*60f,seconds,used,active=payouts.Count});}
         }
         catch(Exception x){Fail(x);}
     }
@@ -117,7 +120,7 @@ static class PlaneSale
             {
                 var q=payouts[i];
                 if(q.Session!=cur){payouts.RemoveAt(i);if(logged<MaxLog){logged++;DiagnosticLog.Write("plane_sale_dropped",new{t=now,unit=q.Unit,q.Amount,q.Paid,reason="match ended"});}continue;}
-                float due=Math.Min(q.Amount,q.Amount*(now-q.Start)/s.Seconds),d=due-q.Paid;
+                float due=Math.Min(q.Amount,q.Amount*(now-q.Start)/q.Seconds),d=due-q.Paid;
                 if(d>0){q.Player.Points=q.Player.Points.Value+d;q.Paid=due;int pu=q.Player.UID;PaidTo[pu]=PaidTo.GetValueOrDefault(pu)+d;EconomyAudit.PlanePayout(q.Player,d);}
                 if(now>=q.NextLog&&logged<MaxLog){logged++;q.NextLog=now+60;DiagnosticLog.Write("plane_sale_progress",new{t=now,unit=q.Unit,q.Amount,q.Paid,points=q.Player.Points.Value});}
                 if(q.Paid>=q.Amount-1e-4f){payouts.RemoveAt(i);if(logged<MaxLog){logged++;DiagnosticLog.Write("plane_sale_paid",new{t=now,unit=q.Unit,q.Amount,seconds=now-q.Start});}}
@@ -141,7 +144,7 @@ static class PlaneSale
         if(!on||broken||__0==null)return;
         try
         {
-            float perMin=0;foreach(var q in payouts)if(q.Ptr==__0.Pointer)perMin+=q.Amount/s.Seconds*60f;
+            float perMin=0;foreach(var q in payouts)if(q.Ptr==__0.Pointer)perMin+=q.Amount/q.Seconds*60f;
             var inc=__instance._incomeText;var score=__instance._scoreText;if(inc==null||score==null)return;
             if(label==null||labelOwner==null||labelOwner.Pointer!=__instance.Pointer)
             {
