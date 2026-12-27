@@ -64,7 +64,7 @@ internal static partial class Commander
         public readonly HashSet<int> SeadPlanes = new(), StrikePlanes = new(), RadarDry = new(), GunPlanes = new(); public float FighterAt = -999f, NextPark; public readonly HashSet<int> CoverPlanes = new(), CoverHelis = new(), AaHelis = new(); 
         public readonly Dictionary<int, int> SupplyTo = new(); public readonly Dictionary<int, float> AmmoFull = new(); public float RearNeed, OnHand; public string DefendWhy = ""; public float IdleLog, ObservedAt; public readonly Dictionary<int, int> Bombs = new(); public float BattleAt = -1f; public readonly Dictionary<int, float> CarrierHp = new(); public readonly HashSet<int> TruckLoaded = new(); public float NextUnloadCheck;
         public HashSet<int> Live = new(); public readonly HashSet<int> NoPilot = new(), PilotIds = new(); public float NextPilots;   // CommanderPilots.cs
-        public float FrontShare = -1f, FrontSide, FrontAt; public Vector3 Depot, DepotAim, EnemySpawn; public bool DepotSet; public float DepotKg; public string StockLogged = ""; public readonly HashSet<int> CargoLogged = new(), Rearming = new(); public readonly Dictionary<int, float> AmmoCheck = new(); public readonly Dictionary<int, (int t, float at, int stage, Vector3 goal)> Pickup = new(); public readonly Dictionary<int, float> PickupFollow = new(); public readonly Dictionary<int, int> HomeT = new(); public readonly SortedDictionary<string, int> Stat = new(), SpentBy = new(), LostBy = new(); public readonly Dictionary<int, Vector3> LastPos = new(); public readonly Dictionary<int, float> TruckHold = new(); public readonly Dictionary<int, int> TruckHolds = new(); public readonly Dictionary<int, float> PullBack = new(); public readonly Dictionary<int, float> Range = new(); public readonly Dictionary<int, float> DroppedAt = new(), MaxHp = new(), Retreating = new(), SmokeAt = new(), SprintAt = new(), Hp = new();
+        public float FrontShare = -1f, FrontSide, FrontAt; public Vector3 Depot, DepotAim, EnemySpawn; public bool DepotSet; public float DepotKg; public string StockLogged = ""; public readonly HashSet<int> CargoLogged = new(), Rearming = new(); public readonly Dictionary<int, float> AmmoCheck = new(); public readonly Dictionary<int, (int t, float at, int stage, Vector3 goal)> Pickup = new(); public readonly Dictionary<int, float> PickupFollow = new(); public readonly Dictionary<int, int> HomeT = new(); public readonly SortedDictionary<string, int> Stat = new(), SpentBy = new(), LostBy = new(); public readonly Dictionary<int, Vector3> LastPos = new(); public readonly Dictionary<int, float> TruckHold = new(); public readonly Dictionary<int, int> TruckHolds = new(); public readonly Dictionary<int, float> PullBack = new(); public readonly Dictionary<int, float> Range = new(); public readonly Dictionary<int, float> DroppedAt = new(), MaxHp = new(), Retreating = new(), SmokeAt = new(), SprintAt = new(), Hp = new(); public readonly Dictionary<int, (float at, string how)> RetreatSmoke = new();
         public readonly HashSet<int> CargoTrucks = new(); public readonly Dictionary<int, (int zone, Vector3 at)> Cover = new();
         // transports carrying this bot's riders: where they drop them (zone point or armour group), how near, and when unload was last ordered
         public readonly Dictionary<int, (Vector3 at, float range)> DropAt = new(); public readonly Dictionary<int, float> UnloadAt = new(), OutAt = new(); public readonly HashSet<int> WasAboard = new(); public int Unloads, RadarOns;
@@ -173,6 +173,7 @@ internal static partial class Commander
         marksTest = false; testFlag = "";
         if (offlineTest) try { string flag = System.IO.File.ReadAllText(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")); marksTest = flag.Contains("marks"); var m = System.Text.RegularExpressions.Regex.Match(flag, @"country=(\d)"); if (m.Success) hostCountry = int.Parse(m.Groups[1].Value); testFlag = flag; } catch { }
         FreedomArrow.Conquest.Prototype.ApplyGptStart(session, "commander start");
+        SmokeSettings();
         KeepReset(testFlag); GeneralReset(testFlag, VsAiLobby.GptSide(session, Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? "")?.ToString() ?? "");
         foreach (var kv in session._players)
         {
@@ -341,7 +342,7 @@ internal static partial class Commander
                     lastRide.Remove(u); lastFuel.Remove(u);
                 }
                 b.LastPos.Remove(u); b.TruckHold.Remove(u);
-                b.Units.Remove(u); b.Value.Remove(u); b.Infantry.Remove(u); b.StaticRadar.Remove(u); b.DropAt.Remove(u); b.UnloadAt.Remove(u); b.SeadPlanes.Remove(u); b.StrikePlanes.Remove(u); b.GunPlanes.Remove(u); b.CoverPlanes.Remove(u); b.CoverHelis.Remove(u); b.AaHelis.Remove(u); PlaneGround.Remove(u); PlaneAir.Remove(u); b.SupplyTo.Remove(u); b.AmmoFull.Remove(u); b.CarrierHp.Remove(u); b.TruckLoaded.Remove(u); b.DroppedAt.Remove(u); b.MaxHp.Remove(u); b.Retreating.Remove(u); b.Range.Remove(u); b.SmokeAt.Remove(u); b.SprintAt.Remove(u); b.CargoTrucks.Remove(u); b.Cover.Remove(u); b.RadarDry.Remove(u); b.PickupFollow.Remove(u); b.HomeT.Remove(u); b.PullBack.Remove(u); b.LrSam.Remove(u); b.Spaag.Remove(u); b.RepairAt.Remove(u); b.RepairArrive.Remove(u); b.RepairBestHp.Remove(u); b.RepairProgressAt.Remove(u); b.ArtyDry.Remove(u); b.OutAt.Remove(u); b.WasAboard.Remove(u); b.TruckHolds.Remove(u); b.Bombs.Remove(u); b.Garrison.Remove(u); b.Watch.Remove(u); b.RadarNo.Remove(u); b.RadarOnAt.Remove(u); hunted.Remove(u);
+                b.Units.Remove(u); b.Value.Remove(u); b.Infantry.Remove(u); b.StaticRadar.Remove(u); b.DropAt.Remove(u); b.UnloadAt.Remove(u); b.SeadPlanes.Remove(u); b.StrikePlanes.Remove(u); b.GunPlanes.Remove(u); b.CoverPlanes.Remove(u); b.CoverHelis.Remove(u); b.AaHelis.Remove(u); PlaneGround.Remove(u); PlaneAir.Remove(u); b.SupplyTo.Remove(u); b.AmmoFull.Remove(u); b.CarrierHp.Remove(u); b.TruckLoaded.Remove(u); b.DroppedAt.Remove(u); b.MaxHp.Remove(u); b.Retreating.Remove(u); b.Range.Remove(u); b.SmokeAt.Remove(u); b.RetreatSmoke.Remove(u); b.SprintAt.Remove(u); b.CargoTrucks.Remove(u); b.Cover.Remove(u); b.RadarDry.Remove(u); b.PickupFollow.Remove(u); b.HomeT.Remove(u); b.PullBack.Remove(u); b.LrSam.Remove(u); b.Spaag.Remove(u); b.RepairAt.Remove(u); b.RepairArrive.Remove(u); b.RepairBestHp.Remove(u); b.RepairProgressAt.Remove(u); b.ArtyDry.Remove(u); b.OutAt.Remove(u); b.WasAboard.Remove(u); b.TruckHolds.Remove(u); b.Bombs.Remove(u); b.Garrison.Remove(u); b.Watch.Remove(u); b.RadarNo.Remove(u); b.RadarOnAt.Remove(u); hunted.Remove(u);
             }
         foreach (var tf in b.Forces) { tf.Units.RemoveAll(u => !b.Units.ContainsKey(u)); }
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.AirAssault && f.Units.Count == 0).ToList())
@@ -1822,7 +1823,7 @@ internal static partial class Commander
                 if (CachesKnown && Dumps(b).Sum(c => c.kg) >= 300f) { float ap = AmmoPct(bus, u); lowAmmo = ap >= 0f && ap <= 30f; }
             }
             if (hp >= (inf ? 0.4f : 0.5f) * max && !lowAmmo) continue;   // vehicles at 50 % (35 until 22 Dec: a third of the losses were damaged vehicles that left too late)
-            if (b.Group.Plus && !inf && aboard.ContainsValue(u)) { float asked = now - b.UnloadAt.GetValueOrDefault(u, -99f); if (asked > 20f) { b.UnloadAt[u] = now; DropRiders(bus, b, u); continue; } if (asked < 6f) continue; }   // squads out first, then it leaves
+            if (b.Group.Plus && !inf && aboard.ContainsValue(u)) { float asked = now - b.UnloadAt.GetValueOrDefault(u, -99f); if (asked > 20f) { b.UnloadAt[u] = now; if (hp < 0.5f * max) RetreatSmoke(bus, b, u, role, now); DropRiders(bus, b, u); continue; } if (asked < 6f) continue; }   // squads out first, then it leaves
             b.Retreating[u] = now; foreach (var f in b.Forces) f.Units.Remove(u);
             if (lowAmmo) b.Rearming.Add(u);
             if (inf && CachesKnown && Dumps(b).Count > 0)
@@ -1846,9 +1847,40 @@ internal static partial class Commander
                 continue;
             }
             b.Retreating.Remove(u);
+            string smoke = hp < 0.5f * max ? RetreatSmoke(bus, b, u, role, now) : "";   // before the order that moves it
             string where = SendToDepot(bus, b, u, now, lowAmmo);
-            S(b, lowAmmo ? "rearm_at_depot" : "retreat_to_depot"); if (Few(retreatLogs++, 24)) Log($"bot {b.Uid}: unit {u} ({role}) {(lowAmmo ? "at 30 % ammo or less: goes to re-arm at" : $"at {hp / max:P0} health: retreats to")} {where}");
+            S(b, lowAmmo ? "rearm_at_depot" : "retreat_to_depot"); if (Few(retreatLogs++, 24)) Log($"bot {b.Uid}: unit {u} ({role}) {(lowAmmo ? "at 30 % ammo or less: goes to re-arm at" : $"at {hp / max:P0} health: retreats to")} {where}{smoke}");
         }
+    }
+    // Osama 27 Dec 2026, after fight 10326369: "we need the AI to use smoke and retreat to repair once he's a certain health. Tanks and ifvs", "Let's say half health". One smoke order for each trip of a tank or IFV that goes back for health; an IFV with
+    // squads aboard gives it when they get out. 637694f9 (19 Dec) had taken our smoke orders out because the engine smokes for bots. It does (SmokeAbilitySystem.Update, build 27569374), but not at a health: when the missiles in flight and the weapons
+    // aiming at the unit, as far as its side sees them, add up to a likely kill (IsTargetOverkilled) for a random delay. An order is refused without a charge or while the launcher cools down (GroupSystem.OnUnitAbility), so one on top of the
+    // engine's own smoke costs nothing.
+    static bool smokeUnread;
+    static string RetreatSmoke(EcsEventBus bus, Bot b, int u, Role role, float now)
+    {
+        if (role is not (Role.Armor or Role.Ifv)) return ""; if (b.RetreatSmoke.TryGetValue(u, out var last) && now - last.at < 60f) return last.how;   // once a trip: an IFV had it when its squads got out
+        try
+        {
+            if (!smokeUnread && entByUid.TryGetValue(u, out var e) && e.IsAlive)
+            {
+                if (!e.Has<Il2CppBrokenArrow.Client.Ecs.FogOfWar.Components.SmokeAbilityComponent>() || NativeEcs.EncodedInt<Il2CppBrokenArrow.Client.Ecs.FogOfWar.Components.SmokeAbilityComponent>(e, "CurrentAmmoQuantity") <= 0) { S(b, "retreat_smoke_none"); b.RetreatSmoke[u] = (now, ", no charge"); return ", no charge"; }
+                if (NativeEcs.EncodedField<Il2CppBrokenArrow.Client.Ecs.FogOfWar.Components.SmokeAbilityComponent>(e, "TimeUntilCooldown") > 0f) { S(b, "retreat_smoke_cooling"); return ", launcher cooling down"; }
+            }
+        }
+        catch (Exception x) { smokeUnread = true; Log("smoke charges not readable, the order is given anyway: " + (x.InnerException ?? x).Message); }
+        try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Smoke, true, true); b.RetreatSmoke[u] = (now, ", smoke"); S(b, "retreat_smoke"); return ", smoke"; }
+        catch (Exception x) { Err("retreat smoke", x); return ""; }
+    }
+    // once a match: what the engine's own smoke for bots is set to
+    static void SmokeSettings()
+    {
+        try
+        {
+            var c = GameConfig.Instance.BattleSystemSettings;
+            Log(FormattableString.Invariant($"engine smoke for bots: {(Il2CppBrokenArrow.Client.Ecs.FogOfWar.Systems.SmokeAbilitySystem.GLOBAL_BOT_AUTO_SMOKE_DISABLED ? "OFF" : "on")}, by guns {c.AUTOSMOKE_AI_TRIGGER_BY_GUNS}, by missiles {c.AUTOSMOKE_AI_TRIGGER_BY_MISSILES}, after {c.AUTOSMOKE_AI_DELAY_MIN} to {c.AUTOSMOKE_AI_DELAY_MAX} s, chance by campaign difficulty {c.AUTOSMOKE_AI_DIFFICULTY_CHANCE_EASY} / {c.AUTOSMOKE_AI_DIFFICULTY_CHANCE_MEDIUM} / {c.AUTOSMOKE_AI_DIFFICULTY_CHANCE_HARD}"));
+        }
+        catch (Exception x) { Log("engine smoke settings not readable: " + (x.InnerException ?? x).Message); }
     }
     // to the fullest cache at the depot, within 25 of it (it was the depot point +-60: a unit could stop outside the cache's reach); Retreats
     // brings it back (repair spot kept for the arrival check). Squads may ride a transport there.
