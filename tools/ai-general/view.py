@@ -6,7 +6,8 @@
 import array,glob,json,sys,math,functools,re,collections,statistics as st
 import teams
 from concurrent.futures import ProcessPoolExecutor
-W='/home/sam/tars/work/ba-dev/replicas/codex/work/llm-general-1222/'; N,M=4000,2000; A=array.array('f'); A.frombytes(open(W+'view/parnu.raw','rb').read()); K=bytes(min(255,max(0,round(x*30))) for x in A[N*M:])
+# FA_MATCHES: another folder of matches in the same layout (runs/<name>/..., ai-general.jsonl), as live.py writes them for the matches on players' PCs; the height map stays where it is
+HOME='/home/sam/tars/work/ba-dev/replicas/codex/work/llm-general-1222/'; W=__import__('os').environ.get('FA_MATCHES',HOME).rstrip('/')+'/'; N,M=4000,2000; A=array.array('f'); A.frombytes(open(HOME+'view/parnu.raw','rb').read()); K=bytes(min(255,max(0,round(x*30))) for x in A[N*M:])
 TEAMS={k for k,q in teams.table().items() if q[3]}   # the types that get a post, from the game's tables (teams.py)
 def px(x,z):
     i=min(M-1,max(0,int(z/3)))*N+min(N-1,max(0,int(x/3))); return 1000*A[i]-100,K[i]
