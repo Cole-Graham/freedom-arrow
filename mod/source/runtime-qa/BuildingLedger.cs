@@ -103,7 +103,7 @@ internal static unsafe class BuildingLedger
 
     static void Thunk(IntPtr damageInfo,IntPtr buffer,IntPtr method)
     {
-        if(tally&&FaTally.Active&&Runtime.IsApplied&&damageInfo!=IntPtr.Zero)FaTally.BuildingHit(*(Entity*)(damageInfo+0x10),*(IntPtr*)(damageInfo+0x30));   // HitDamageInfo.TargetBuildingSegment, ShellOwner (TallyOffsets)
+        if(tally&&FaTally.Offline&&Runtime.IsApplied&&damageInfo!=IntPtr.Zero)FaTally.BuildingHit(*(Entity*)(damageInfo+0x10),*(IntPtr*)(damageInfo+0x30));   // HitDamageInfo.TargetBuildingSegment, ShellOwner (TallyOffsets)
         if(off||!Runtime.IsApplied||inLoop){hook.Trampoline(damageInfo,buffer,method);return;}
         List<(Entity unit,float real,float set)> changed=null;
         try

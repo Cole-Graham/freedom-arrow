@@ -104,7 +104,8 @@ public class Runtime : MelonMod
         ("PlayableBorders.Update",PlayableBorders.Update),
         ("MinimapContrast.LateUpdate",MinimapContrast.LateUpdate),
         ("MinimapSize.LateUpdate",MinimapSize.LateUpdate),
-        ("HideTextureTest.LateUpdate",HideTextureTest.LateUpdate)
+        ("HideTextureTest.LateUpdate",HideTextureTest.LateUpdate),
+        ("BotRows.Dashes",BotRows.Dashes)
     };
     static readonly bool[] lateOff=new bool[lateModules.Length];
     public override void OnLateUpdate()

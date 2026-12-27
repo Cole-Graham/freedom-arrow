@@ -92,7 +92,7 @@ public sealed partial class Prototype
                 source = "local";
                 // On a vs AI map the FA tally, as online: OnUnitDeath also comes for every missile shot down in flight, 100 points each, and does not say what died (test match g111, 25 Dec 2026: the side with 1.5 x the income got
                 // about 1,100 to 1,350 points too much of this bonus). From the start of the match, not from the first counted loss: else the number falls back at that moment
-                var tally = FreedomArrow.FaTally.TeamLosses(); bool fa = FreedomArrow.FaTally.Active; if (fa) source = "fa-tally"; else if (service._session.Pointer != kdSession) return result;
+                var tally = FreedomArrow.FaTally.TeamLosses(); bool fa = FreedomArrow.FaTally.Counting; if (fa) source = "fa-tally"; else if (service._session.Pointer != kdSession) return result;
                 var losses = fa ? tally : offlineLosses;
                 foreach (var t in losses)
                 {

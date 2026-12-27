@@ -26,6 +26,9 @@
 // build 27569374; 58 of 802 deaths in the offline logs). The server would count them, so the destroyer is kept for the units inside (Inside) for a short time and used when one of them dies without a killer: a transport's
 // from its own death record, a building's from the last shell that hit it (BuildingLedger's hook on ShellHitSystem.DamageBuilding). A killer without a name on this PC is a killer: guests' names can stay blank all match.
 // Check at the end of each match (EndCheck): the tally's kills against the game's own kill history (KillHistoryRecorder, every PC, written in UnitDeathSystem.InvokeDeathEvent). It only logs; a difference above 5 is a warning.
+// Offline on an "[FA]" map that is no twin (the game's own AI plays): the game counts there itself (ShellHitSystem.CollectStatistic -> StatisticService.OnUnitDeath), but books whatever dies, a shot-down munition at 100
+// points and a same-team kill too. The tally runs there as well (ownCounter) and puts its four numbers into the game's PlayerInfo.Statistic after each death, so the game's own rows show them; K/D income and destruction
+// score read the tally. Campaign missions and other maps stay the game's. Never with a network room.
 // Logging: install line, first 8 deaths, the first 8 of a match without an enemy killer, the first 3 munitions of each type, a summary each minute, the check at the end, first error once and then off.
 using HarmonyLib;
 using Il2CppBrokenArrow.Client.Ecs.Controllers;
@@ -43,8 +46,9 @@ internal static class FaTally
         public int Net, Planes, Missiles, NotBooked; public float PlaneValue, NotBookedValue; }   // Net: the client id of a human (PlayerInfo.NetID = ClientInfo.Id), 0 for a bot. Planes, Missiles, NotBooked (no enemy killer): left out of UnitsLost and Losses
     static readonly Dictionary<int, P> players = new();
     static readonly HashSet<long> seen = new(); static readonly Dictionary<long, (PlayerInfo by, long until)> inside = new();   // a unit in a destroyed transport or a building under fire -> who did it, and until when (ms) that explains its death
-    static IntPtr session; static bool on, failed; static float nextReport; static int deathLogs, noKillerLogs; static bool insideFailed, endDone; static float endSeen, planeKillValue; static int planeKills, insideKills;
+    static IntPtr session; static bool on, ownCounter, offline, failed; static float nextReport; static int deathLogs, noKillerLogs; static bool insideFailed, endDone; static float endSeen, planeKillValue; static int planeKills, insideKills;
 
+    internal static long Fight;   // the match these numbers belong to, 0 offline: the end screen of another match must not show them (BotRows.EndTick)
     static bool gpt; static int planeLogs; static readonly Dictionary<int, int> missileLogs = new(); const int Plane = 16, Munitions = 128 | 256 | 512 | 1024;
     static void Log(string s) => MelonLogger.Msg("FA_TALLY " + s);
 
@@ -74,6 +78,9 @@ internal static class FaTally
             {
                 players.Clear(); seen.Clear(); inside.Clear(); noKillerLogs = planeKills = insideKills = 0; planeKillValue = endSeen = 0f; endDone = false; session = s.Pointer; nextReport = Time.unscaledTime + 60f;
                 on = VsAiLobby.IsTwin(sc.ScenarioData?.FileName ?? ""); gpt = on && VsAiLobby.IsGpt(sc.ScenarioData?.FileName ?? "");
+                GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Room.NetworkRoomService>(out var room, false); Fight = room?.State?.FightId ?? 0; offline = room?.State == null;
+                ownCounter = !on && offline && (sc.ScenarioData?.FileName ?? "").StartsWith("[FA]");
+                if (ownCounter) Log("offline match on a map without the FA commander: the game's own kill and loss numbers follow the tally");
                 if (on) { LocalSide = s.CurrentPlayer?.TeamSide ?? TeamSide.Alpha; foreach (var kv in s._players) if (kv.Value != null) Get(kv.Value); }
                 if (on) Log($"vs AI match: counting kills and losses from the game's death records, {s._players.Count} players{(gpt ? "; planes of the general's bots are not counted" : "")}");
             }
@@ -102,13 +109,13 @@ internal static class FaTally
 
     static void DeathSeen(in Entity __0)
     {
-        if (!on || failed) return;
+        if (!(on || ownCounter) || failed) return; bool fresh = false;
         try
         {
             var e = __0;
             long key = Key(e);
             if (seen.Contains(key) || !e.Has<DeathComponent>() || !e.Has<UnitComponent>()) return;
-            seen.Add(key);
+            seen.Add(key); fresh = true;
             var u = NativeEcs.Read<UnitComponent>(e);
             var d = NativeEcs.Read<DeathComponent>(e);
             var owner = u?.Owner?.TryCast<PlayerInfo>(); var killer = d?.KillerData?.PlayerInfo?.TryCast<PlayerInfo>();
@@ -129,12 +136,23 @@ internal static class FaTally
             if (leftOut) { var o = Get(owner); o.Planes++; o.PlaneValue += cost; if (enemy) { planeKills++; planeKillValue += cost; } if (planeLogs++ < 3) Log($"plane of the general not counted: {u.UnitData.Name} ({cost:0})"); }
             else if (booked) { if (wasInside) insideKills++; var o = Get(owner); o.Losses += cost; o.UnitsLost++; var k = Get(scorer); k.Kills += cost; k.UnitsKilled++; }
             else if (owner != null) { var o = Get(owner); o.NotBooked++; o.NotBookedValue += cost; }
-            if (owner != null) { var by = d?.KillerData; Commander.UnitDied(e, owner.TeamSide.ToString(), killer?.TeamSide.ToString() ?? "", by?.UnitData?.Id ?? 0, by == null ? 0L : KeyOf(by.Entity)); }
-            if (type == Plane) Commander.PlaneDied(e, u.UnitData.Name, owner?.TeamSide.ToString() ?? "?", d?.LastDamage ?? -1f, d != null && d.FuelRunOut, d?.KillerData?.UnitData?.Name ?? "nothing", killer?.PlayerName ?? "no player");
+            if (on && owner != null) { var by = d?.KillerData; Commander.UnitDied(e, owner.TeamSide.ToString(), killer?.TeamSide.ToString() ?? "", by?.UnitData?.Id ?? 0, by == null ? 0L : KeyOf(by.Entity)); }
+            if (on && type == Plane) Commander.PlaneDied(e, u.UnitData.Name, owner?.TeamSide.ToString() ?? "?", d?.LastDamage ?? -1f, d != null && d.FuelRunOut, d?.KillerData?.UnitData?.Name ?? "nothing", killer?.PlayerName ?? "no player");
             if (deathLogs++ < 8 || (!booked && !leftOut && noKillerLogs++ < 8))
                 Log($"death: {u?.UnitData?.Name} (type {type}, {cost:0}) of {Named(owner, "?")} killed by {Named(scorer, "no player")}{(wasInside ? " (inside what he destroyed)" : "")}{(d != null && d.FuelRunOut ? " (fuel ran out)" : "")}{(booked || leftOut ? "" : ": not booked")}");
         }
         catch (Exception ex) { Fail(ex); }
+        finally { if (fresh && ownCounter && !failed) OwnCounter(); }
+    }
+    // offline, not a twin: the game has already booked this death its own way (a hit is dealt before UnitDeathSystem runs), so its numbers are set to the tally's each time
+    static void OwnCounter()
+    {
+        try
+        {
+            foreach (var kv in GameController.Instance.GameSession._players)
+                if (kv.Value?.Statistic is { } s) { players.TryGetValue(kv.Value.UID, out var p); s.Destruction = p?.UnitsKilled ?? 0; s.DestructionScore = (int)(p?.Kills ?? 0); s.Losses = p?.UnitsLost ?? 0; s.LossesScore = (int)(p?.Losses ?? 0); }
+        }
+        catch (Exception x) { ownCounter = false; Log("the game's own numbers not set, they stay the game's: " + x.Message); }
     }
     static long Key(Entity e) => ((long)(ushort)e.WorldId << 48) | ((long)(ushort)e.Version << 32) | (uint)e.EntityId;
     static string Named(PlayerInfo p, string none) => p == null ? none : string.IsNullOrEmpty(p.PlayerName) ? $"client {p.NetID} (name not known)" : p.PlayerName;
@@ -151,10 +169,10 @@ internal static class FaTally
         }
         catch (Exception x) { insideFailed = true; Log("units inside a destroyed transport or building are not read, offline their deaths stay unbooked: " + x.Message); }
     }
-    // BuildingLedger, before the game applies a shell to a building: the game destroys the building and kills the squads in it in the same call
+    // Offline only: online the squads' own records have the killer. BuildingLedger, before the game applies a shell to a building: the game destroys the building and kills the squads in it in the same call
     internal static void BuildingHit(Entity segment, IntPtr shellOwner)
     {
-        if (!on || failed || insideFailed || shellOwner == IntPtr.Zero || !segment.IsAlive) return;
+        if (!Offline || insideFailed || shellOwner == IntPtr.Zero || !segment.IsAlive) return;
         try { if (new Il2CppSystem.Object(shellOwner).TryCast<PlayerInfo>() is { } by) Inside(segment, by, 3000); }
         catch (Exception x) { insideFailed = true; Log("the shooter at a building is not read, offline its squads' deaths stay unbooked: " + x.Message); }
     }
@@ -202,10 +220,12 @@ internal static class FaTally
     internal static bool Stats(int uid, out float kills, out float losses)
     {
         kills = losses = 0;
-        if (!on || failed || !players.TryGetValue(uid, out var p)) return false;
+        if (!Counting || !players.TryGetValue(uid, out var p)) return false;
         kills = p.Kills; losses = p.Losses; return true;
     }
-    internal static bool Active => on && !failed;
+    internal static bool Active => on && !failed;   // a vs AI match
+    internal static bool Counting => (on || ownCounter) && !failed;   // or an offline match whose numbers the tally sets
+    internal static bool Offline => offline && Counting;
     internal static TeamSide LocalSide = TeamSide.Alpha;
     internal static IEnumerable<P> Players => players.Values;
 
@@ -220,7 +240,7 @@ internal static class FaTally
     internal static Dictionary<TeamSide, float> TeamLosses()
     {
         var d = new Dictionary<TeamSide, float>();
-        if (!on || failed) return d;
+        if (!Counting) return d;
         foreach (var p in players.Values) d[p.Side] = (d.TryGetValue(p.Side, out var v) ? v : 0f) + p.Losses;
         return d;
     }

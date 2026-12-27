@@ -60,18 +60,26 @@ internal static class BotRows
     // End screen (dev.10 test: "post game screen doesn't show the bots or game stats for player"): the server sends no statistics for a vs AI
     // match, so its Scores tab (ScoresTab, the same PlayerLine rows) shows 0 for the players and no bots. While it is open after a vs AI match,
     // the players' rows get the FA tally's kills / losses / K/D and each bot gets a row, as in the Tab list. Damage columns stay as they are.
-    static float nextEnd; static Il2CppBrokenArrow.Client.Ecs.UI.Menu.BattleEnd.Tabs.Scores.ScoresTab endTab; static int endSaid;
+    // The rows belong to one match (Virgil 27 Dec 2026, NOTE116): the tally keeps the last vs AI match until the next one starts, and Replays -> OPEN FIGHT RESULT opens this same screen for any match. So a replay's
+    // screen (BattleEndScreenModel.IsReplay) gets rows and numbers only if its Replay.Id is the tally's fight id; a live end screen is always the match just played, whose session the tally follows.
+    static float nextEnd; static Il2CppBrokenArrow.Client.Ecs.UI.Menu.BattleEnd.BattleEndScreen endScreen; static int endSaid; static long otherSaid;
     internal static void EndTick()
     {
         if (!FaTally.Active) return;
         bool up = false; try { up = Il2CppBrokenArrow.Client.Ecs.UI.Menu.BattleEnd.BattleEndScreen.Active; } catch { }
-        FaTally.EndCheck(up);
-        if (!up) { endTab = null; return; }   // only while the game's end screen is up: no scene search during the battle
+        if (!up) { endScreen = null; dashed.Clear(); FaTally.EndCheck(false); return; }   // only while the game's end screen is up: no scene search during the battle
         float now = Time.unscaledTime; if (now < nextEnd) return; nextEnd = now + 0.5f;
         try
         {
-            if (endTab == null || endTab.WasCollected) endTab = UnityEngine.Object.FindObjectOfType<Il2CppBrokenArrow.Client.Ecs.UI.Menu.BattleEnd.Tabs.Scores.ScoresTab>();
-            if (endTab == null || !endTab.isActiveAndEnabled) return;
+            if (endScreen == null || endScreen.WasCollected) endScreen = UnityEngine.Object.FindObjectOfType<Il2CppBrokenArrow.Client.Ecs.UI.Menu.BattleEnd.BattleEndScreen>();
+            var model = endScreen?._model; if (model == null) return;
+            if (model.IsReplay && (model.Replay?.Id ?? 0) is var shown && (shown == 0 || shown != FaTally.Fight))
+            {
+                dashed.Clear(); if (otherSaid != shown) { otherSaid = shown; MelonLogger.Msg($"FREEDOM_ARROW_BOT_ROWS end screen of match {shown}, the tally is of match {FaTally.Fight}: left as it is"); }
+                return;
+            }
+            FaTally.EndCheck(true);
+            var endTab = endScreen._scoresTab; if (endTab == null || !endTab.isActiveAndEnabled) return;
             var fb = endTab._friendlyForcesContainer; var eb = endTab._enemyForcesContainer; if (fb == null || eb == null) return;
             PlayerLine tpl = null;
             foreach (var box in new[] { fb, eb })
@@ -91,9 +99,35 @@ internal static class BotRows
                 Fill(go, p.Side.ToString(), p.Name, p.Uid);
                 if (endSaid++ < 10) MelonLogger.Msg($"FREEDOM_ARROW_BOT_ROWS end screen row added for bot {p.Name} (uid {p.Uid})");
             }
+            DamageColumns(endTab, fb, eb);
         }
         catch (System.Exception e) { if (errs++ < 3) MelonLogger.Warning("FREEDOM_ARROW_BOT_ROWS end: " + e.Message); }
     }
+
+    // DAMAGE DEALT / DAMAGE TAKEN are HudQuick's: it takes the empty SCORE and AWARDS columns and fills them from the server's statistics, which are 0 for everyone in a vs AI match. A PC knows the dealer of its own shots only,
+    // so there is no true number: a dash in every row (Virgil 27 Dec 2026, NOTE116). Only after HudQuick has renamed the headers (its label below exists then); it writes its 0 again twice a second, Dashes runs in LateUpdate, before the frame is drawn.
+    static readonly List<Il2CppTMPro.TextMeshProUGUI> dashed = new();
+    static void DamageColumns(ScoresTab tab, Transform friendly, Transform enemy)
+    {
+        bool renamed = false; foreach (var t in tab.GetComponentsInChildren<Il2CppTMPro.TextMeshProUGUI>(true)) if (t != null && t.gameObject.name == "FlatIncomeMod_HQ_HeadTaken") { renamed = true; break; }
+        dashed.Clear(); if (!renamed) return;
+        const string Taken = "FlatIncomeMod_HQ_EndTaken"; Transform from = null; var bots = new List<PlayerLine>();
+        foreach (var box in new[] { friendly, enemy })
+            foreach (var line in box.GetComponentsInChildren<PlayerLine>(true))
+            {
+                if (line == null) continue; if (line._score != null) dashed.Add(line._score);
+                if (line.gameObject.name.StartsWith(CloneName)) { bots.Add(line); continue; }
+                var own = line.transform.Find(Taken); if (own == null) continue;
+                if (own.gameObject.activeSelf) from ??= own; if (own.GetComponent<Il2CppTMPro.TextMeshProUGUI>() is { } t) dashed.Add(t);
+            }
+        if (from != null) foreach (var line in bots)   // a bot's row is a copy of a player's row, made before or after HudQuick put its label there
+        {
+            var own = line.transform.Find(Taken); if (own == null) { own = UnityEngine.Object.Instantiate(from.gameObject, line.transform, false).transform; own.gameObject.name = Taken; }
+            own.localPosition = from.localPosition; own.gameObject.SetActive(true); if (own.GetComponent<Il2CppTMPro.TextMeshProUGUI>() is { } t) dashed.Add(t);
+        }
+        Dashes();
+    }
+    internal static void Dashes() { try { foreach (var t in dashed) if (t != null && !t.WasCollected && t.text != "–") t.text = "–"; } catch (System.Exception e) { dashed.Clear(); if (errs++ < 3) MelonLogger.Warning("FREEDOM_ARROW_BOT_ROWS damage columns: " + e.Message); } }
 
     static PlayerLine Template(bool friendly)
     {
