@@ -162,11 +162,13 @@ WEAPONS_1227 = {
     # quarter more reach (1000, which the card shows as 2,000 m) and the stronger tandem warhead. The game's own Spike picture.
     'SPIKELR2': (697, 'Spike LR2', {}, [(2000177, {'HUDName': 'Spike LR2', 'GroundRange': 1000.0, 'PenetrationAtMinRange': 170.0, 'PenetrationAtGroundRange': 170.0, 'SupplyCost': 175.0})]),
     # Enforcer (MBDA, Leichtes Wirkmittel 1800+): a 7 kg guided missile for the special forces, for what lies beyond the reach of the RGW 90: light vehicles, weapon
-    # teams and men in cover out to 1,800 m and more. Like the Martlet it is the Delta Force's Fletcher row (laser-guided, infantry and vehicles) with one tube;
-    # 900 = 1,800 m on the card, a small warhead, and it cannot fire at helicopters.
+    # teams and men in cover out to 1,800 m and more in the real world. Like the Martlet it is the Delta Force's Fletcher row (laser-guided, infantry and vehicles) with one tube;
+    # A small warhead, and it cannot fire at helicopters. Reach on the game's own scale (Osama 27 Dec 2026 12:55: "In game it should be more like 1000 arsenal
+    # range no? Aren't Javelins like 4km irl but 1500 in game"): 500, which the card shows as 1,000 m, as the base game's Spike SR, the other missile of the
+    # 2 km class (Javelin 4 km = 1,500 on the card, Spike LR 4 km = 1,600). It was 900, the real metres put on the card.
     'ENFORCER': (536, 'Enforcer', {'MagazineSize': 1, 'ShotsPerBurstMin': 1, 'ShotsPerBurstMax': 1, 'TimeBetweenShotsInBurst': 0.0, 'MagazineReloadTimeMin': 6.0, 'MagazineReloadTimeMax': 6.0}, [
         (327, {'HUDName': 'Enforcer', 'Damage': 5.5, 'StressDamage': 160.0, 'PenetrationAtMinRange': 70.0, 'PenetrationAtGroundRange': 70.0, 'HealthAOERadius': 8.0, 'StressAOERadius': 8.0, 'MinimalRange': 50.0,
-               'GroundRange': 900.0, 'LowAltRange': 0.0, 'MaxSeekerDistance': 900.0, 'MuzzleVelocity': 400.0, 'DispersionHorizontalRadius': 2.0, 'DispersionVerticalRadius': 1.0, 'TargetType': 39, 'SupplyCost': 50.0})]),
+               'GroundRange': 500.0, 'LowAltRange': 0.0, 'MaxSeekerDistance': 500.0, 'MuzzleVelocity': 400.0, 'DispersionHorizontalRadius': 2.0, 'DispersionVerticalRadius': 1.0, 'TargetType': 39, 'SupplyCost': 50.0})]),
 }
 # Weapon pictures (Osama 24 Dec 13:11: "make weapon icons of the new weapons. Look up imagery of a side profile"): key K -> FA_PLA_WP_EU_K, drawn from side photos of
 # the real weapon (tools/icons-src/euro_weapons, docs/credits/euro-weapon-icons.md). The rest keep the game's own picture, because it shows the same gun:
