@@ -77,7 +77,7 @@ static class DeepSeekLobby
             if(createAt>0f&&l.IsHost&&VsAiLobby.IsGpt(l.State?.ScenarioMeta?.Name)){createAt=-1f;Enter(id,"made with the DeepSeek card");}
             if(!VsAiLobby.IsGpt(l.State?.ScenarioMeta?.Name))return;
             Sync(l,id,now);if(here!=id)return;
-            Seats(l,now);Labels(l);RankedMenu.HideManual();Start(l,now);
+            Seats(l,now);Labels(l);if(Shown)RankedMenu.HideManual();else RankedMenu.ShowManual();Start(l,now);   // on another page the game's own bar is back: its BACK TO LOBBY is the way in
         }
         catch(Exception e){Err("tick",e);}
     }
@@ -203,7 +203,7 @@ static class DeepSeekLobby
     static void Labels(NetworkLobbyService l)
     {
         float now=Time.unscaledTime;if(now<nextLabels)return;nextLabels=now+0.25f;
-        if(!FaUi.Alive(settings))settings=UnityEngine.Object.FindObjectOfType<LobbySettings>();
+        if(!Shown){var s=UnityEngine.Object.FindObjectOfType<LobbySettings>();if(s!=null)settings=s;}
         void Hide(GameObject g){if(g!=null&&g.activeSelf){g.SetActive(false);hiddenUi.Add(g);}}
         void Put(TextMeshProUGUI t,string s){if(t!=null&&t.text!=s)t.text=s;}
         if(FaUi.Alive(settings))
@@ -255,13 +255,18 @@ static class DeepSeekLobby
             if(here==0&&!moving&&now>=noteUntil){if(built.Length>0){built="";clock=null;if(FaUi.Alive(canvas))canvas.gameObject.SetActive(false);}return;}
             int players=0,free=0;if(here!=0&&l?.State!=null){var t=Team(l);players=t.seated.Count;free=t.free;}
             string state=moving?"move":here==0?"note":launched?"launch":startAt>0f?"start":hub.Known&&hub.Coming>0?"coming":(host?search:hub.Searching)&&free>0?"search":free>0?"idle":"full";
-            string key=$"{state}|{host}|{players}|{free}|{hub.Matched}|{hub.Others}|{Connected}|{(l==null?"":HostName(l))}|{moveHost}|{FaUi.Chinese()}|{(now<noteUntil?note:"")}|{MapBox(l,free)}";
+            // Osama 27 Dec 2026: "the find a match button should be hidden when you leave the lobby and return when you get back to the lobby": on another menu page (Mod Lobbies, Arsenal) the panel is off.
+            // Only a match that is about to start still shows, in the middle of the top edge
+            if(shownHere!=Shown){shownHere=!shownHere;nextPass=0f;}   // the pass of this frame hides or shows the game's bar with it
+            if(here!=0&&!moving&&!shownHere&&state!="start"&&state!="launch"){if(built.Length>0){built="";clock=null;if(FaUi.Alive(canvas))canvas.gameObject.SetActive(false);}return;}
+            string key=$"{shownHere}|{state}|{host}|{players}|{free}|{hub.Matched}|{hub.Others}|{Connected}|{(l==null?"":HostName(l))}|{moveHost}|{FaUi.Chinese()}|{(now<noteUntil?note:"")}|{MapBox(l,free)}";
             if(key!=built||!FaUi.Alive(canvas)){Build(state,host,players,free,l);built=key;}
             if(clock!=null)clock.text=state switch{"start"=>Clock(startAt-now),"search"=>Clock(host?now-searchFrom:hub.Wait+now-hubAt),_=>""};
         }
         catch(Exception e){panelOff=true;MelonLogger.Error("FREEDOM_ARROW_DEEPSEEK panel failed, off for this session (the game's own ready panel is back): "+e);RankedMenu.ShowManual();if(FaUi.Alive(canvas))canvas.gameObject.SetActive(false);}
     }
-    static float searchFrom;static Rect? mapBox;static string mapName="";static Sprite mapPic;
+    static bool Shown=>FaUi.Alive(settings)&&settings.gameObject.activeInHierarchy;   // the lobby screen is open
+    static bool shownHere;static float searchFrom;static Rect? mapBox;static string mapName="";static Sprite mapPic;
     // where the map card stands now and the name and the game's picture of the map once nobody is missing; all rebuild the panel when they change
     static string MapBox(NetworkLobbyService l,int free)
     {
@@ -277,8 +282,8 @@ static class DeepSeekLobby
         {
             // Osama 26 Dec 2026: "Searching and the timer should be in that lobby box but not in the button", "should be much bigger", "starting should be a different color, like a more neon color": a line of their own across the box, which grows for it; the button only cancels
             string wait=state switch{"search"=>FaUi.T("SEARCHING","匹配中"),"start"=>FaUi.T("STARTING","即将开始"),_=>null};
-            float ph=wait==null?PH:PH+46;var root=FaUi.Node("Panel",0,0,PW,ph);bool inLobby=here!=0&&state!="move";   // on the way to another lobby: the middle of the top edge
-            var at=inLobby?new Vector2(0f,1f):new Vector2(0.5f,1f);root.anchorMin=root.anchorMax=root.pivot=at;root.anchoredPosition=inLobby?new Vector2(20f,-602f):new Vector2(0f,-10f);FaUi.Cur=root;
+            float ph=wait==null?PH:PH+46;var root=FaUi.Node("Panel",0,0,PW,ph);bool inLobby=here!=0&&state!="move",left=inLobby&&shownHere;   // on the way to another lobby, or on another page: the middle of the top edge
+            var at=left?new Vector2(0f,1f):new Vector2(0.5f,1f);root.anchorMin=root.anchorMax=root.pivot=at;root.anchoredPosition=left?new Vector2(20f,-602f):new Vector2(0f,-10f);FaUi.Cur=root;
             FaUi.Img(0,0,PW,ph,Bg,true);FaUi.Frm(0,0,PW,ph,new Color(0.24f,0.25f,0.27f),1.5f);FaUi.Img(0,0,5,ph,Blue);
             const float L=20;float w=PW-2*L;
             string title=state=="move"?FaUi.T($"JOINING {moveHost.ToUpperInvariant()}'S TEAM",$"正在加入 {moveHost} 的队伍"):l==null?"DEEPSEEK":Title(l);
@@ -304,7 +309,7 @@ static class DeepSeekLobby
                 FaUi.Txt(L,ph-64,w,50,text,20,Color.white,true,TextAlignmentOptions.Center);
                 if(a!=null)FaUi.Click(L,ph-64,w,50,a,b,"deepseek "+state);
             }
-            if(inLobby&&mapBox is Rect mc)
+            if(left&&mapBox is Rect mc)
             {   // over the whole map card: no gear, and it takes the clicks. The picture of the map with its name comes when the team is complete (Osama: "it should show the map with the image when the map is selected?")
                 FaUi.Cur=canvas.transform;var box=FaUi.Node("Map",0,0,mc.width,mc.height);box.anchorMin=box.anchorMax=box.pivot=new Vector2(0f,1f);box.anchoredPosition=new Vector2(mc.x,-mc.y);FaUi.Cur=box;
                 FaUi.Img(0,0,mc.width,mc.height,Bg,true);if(mapPic!=null){FaUi.Img(0,0,mc.width,mc.height,Color.white).sprite=mapPic;FaUi.Img(0,mc.height/2f-24,mc.width,48,new Color(0f,0f,0f,0.65f));}FaUi.Frm(0,0,mc.width,mc.height,new Color(0.24f,0.25f,0.27f),1.5f);
