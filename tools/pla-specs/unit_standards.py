@@ -106,3 +106,28 @@ def one_spec(t, ok, rec):
     ok(not lent, ('a squad rides a vehicle that has its card in another spec only (docs/development/UNIT-STANDARDS.md, One unit, one spec)', lent))
     rec['one_spec'] = {'waiting for Osama': {n: s for n, s in sorted(shared.items())}}
     return len(shared)
+
+
+# One main gun per soldier (Lateralus 26 Dec 2026 13:31: "I want to standardize all infantry so individual soldiers are never allowed to have more than 1 small arms weapon").
+SMALL_ARMS = {1, 2, 3, 4, 5, 6, 25, 26, 28, 30, 40}   # Weapons.Type: rifles, DMRs, sniper and anti-materiel rifles, SMGs, machine guns, shotguns
+MAIN_LAUNCHERS = {'M32 MGL', 'MGL-140', 'RBG-6', 'RG-6 MGL', 'M-25 CDTE', 'MTL-30'}   # magazine-fed: count as a main gun; GM-94, TKB-0257 and ARWEN 37 do not
+# Small elite teams whose two-gun men keep both, with half the ammunition for each (infantry_main_guns_1226.py). A new one needs Lateralus or Osama and the half ammunition.
+TWO_GUNS = {470: 'Green Berets', 276: 'Pararescue', 527: 'SUV', 137: 'FSB Snaipery', 345: 'FSB Snaipery', 1187: 'Flying Tigers SDU 飞虎队'}
+HEAVY = {62, 63, 80, 85}   # rocket launchers, anti-tank missiles, MANPADS; the M202 Flash is allowed
+
+
+def main_guns(t, ok, rec):
+    W, U, deck = t['WeaponsJson'], t['Units'], deck_units(t)
+    main = lambda i: bool(i) and (W[i]['Type'] in SMALL_ARMS or W[i]['HUDName'].strip() in MAIN_LAUNCHERS)
+    squads = collections.defaultdict(list)
+    for m in _live(t, 'SquadMembersJson'):
+        if m['UnitId'] in deck:
+            squads[m['UnitId']].append(m)
+    two = {u: sum(main(m['PrimaryWeaponId']) and main(m.get('SpecialWeaponId')) for m in ms) for u, ms in squads.items()}
+    bad = [(u, U[u]['HUDName'], n) for u, n in two.items() if n and u not in TWO_GUNS]
+    ok(not bad, ('one main gun per soldier (docs/development/UNIT-STANDARDS.md)', bad))
+    heavy = [(u, U[u]['HUDName']) for u in TWO_GUNS if u in squads and (len(squads[u]) > 6 or any(
+        W[m[k]]['Type'] in HEAVY and W[m[k]]['HUDName'].strip() != 'M202 Flash' for m in squads[u] for k in ('PrimaryWeaponId', 'SpecialWeaponId') if m.get(k)))]
+    ok(not heavy, ('two-gun team: 6 men or less, no MANPADS or anti-tank launcher', heavy))
+    rec['main_guns'] = {U[u]['HUDName'].strip() + f' {u}': n for u, n in two.items() if n}
+    return rec['main_guns']

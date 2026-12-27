@@ -14,6 +14,9 @@ Every rule below is checked on each run of `tools/pla-specs/batch_0_9_5b.py`, in
 ## Infantry weapons
 
 - **One name, one set of stats** (Lateralus 26 Nov). An infantry weapon fires the same round, at the same damage, on every squad. Do not make per-squad tier variants (the vanilla T1/T2/T3 pattern). Vehicle-mounted weapons may differ. Check: `unit_standards.check`, on every squad in a deck, with no exceptions. Squads in no deck are not checked; vanilla keeps hidden tier variants there.
+- **One main gun per soldier** (Lateralus 26 Dec 2026). Main guns are all small arms (rifles, DMRs, sniper and anti-materiel rifles, SMGs, machine guns, shotguns) and the magazine-fed launchers M32, MGL-140, RBG-6, RG-6, M-25 and MTL-30. Under-barrel launchers, GM-94, TKB-0257, ARWEN 37, rocket launchers and flashbangs are secondary weapons.
+  - **Exception:** elite teams of 6 men or less without MANPADS or powerful anti-tank weapons. Each man with two main guns brings half the ammunition for both: `Quantity = round(normal × (carriers − two-gun men ÷ 2) ÷ carriers)`. The list is `unit_standards.TWO_GUNS`; a new team needs Lateralus or Osama.
+  - Check: `unit_standards.main_guns`, on every squad in a deck. The half ammunition is not checked for new teams.
 - **Reuse rows.** Link existing weapon, round and ability rows when the stats are the same. Copy a row only when the stats really differ, and say why in the commit. No `[TEST]` copies (Lateralus 26 Nov).
 
 ## One unit, one spec
@@ -35,3 +38,4 @@ Every rule below is checked on each run of `tools/pla-specs/batch_0_9_5b.py`, in
 - 2026-11-26 17:4x PST (America/Los_Angeles) — Removed the KNOWN exceptions: in decks, Ksp 58B (1.8) and M249 Para (2.4) already have one damage; the other values are on squads in no deck.
 - 2026-12-25 19:06 PST (America/Los_Angeles) — One unit, one spec; European aircraft with weapon packages (Osama).
 - 2026-12-25 19:24 PST (America/Los_Angeles) — Rides belong to the squad's spec (Virgil, on Osama's one-spec rule).
+- 2026-12-26 21:2x PST (America/Los_Angeles) — One main gun per soldier, with the small-team exception (Lateralus).

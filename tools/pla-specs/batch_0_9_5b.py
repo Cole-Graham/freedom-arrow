@@ -1624,6 +1624,9 @@ import m72a7_stress_1226;print('M72A7 STRESS 1226',json.dumps(m72a7_stress_1226.
 # Infantry launchers: own damage against infantry (M72A7 4, C90 6, PG-9V 4, SRAW MPV 9), SRAW MPV 9 -> 15 against vehicles; Kestrel HESH suppression 33
 # (Lateralus 26 Dec 20:55 "go", thread 1568104480459722894). See lateralus/launcher_damage_1226.py.
 import launcher_damage_1226;infantry_damage=launcher_damage_1226.apply(t,g,ok,rec,crit_heat);print('LAUNCHER DAMAGE 1226',json.dumps(rec['launcher_damage_1226']))
+# Infantry rebalance 1 and 2: one main gun per soldier, half ammunition for two-gun men of small elite teams, buffed slugs 7.0 -> 5.5
+# (Lateralus 26 Dec 21:14 go, thread 1568104480459722894). See lateralus/infantry_main_guns_1226.py.
+import infantry_main_guns_1226;print('MAIN GUNS 1226',json.dumps(infantry_main_guns_1226.apply(t,g,ok,rec),ensure_ascii=False))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
@@ -1646,6 +1649,8 @@ import weapon_icons_1210;print('WEAPON ICONS',len(weapon_icons_1210.check(t,ok))
 import osama_loadout_names_1224;print('LOADOUT NAMES 1224',osama_loadout_names_1224.apply(t,g,ok))
 # No unit with cards in two specs, except a supply truck (Osama 25 Dec 2026 18:56): on the final tables.
 print('ONE SPEC: units shared by two specs, all known before the rule:',unit_standards.one_spec(t,ok,rec))
+# One main gun per soldier, except small elite teams (Lateralus 26 Dec 2026): on the final tables.
+print('MAIN GUNS: squads with two-gun men',json.dumps(unit_standards.main_guns(t,ok,rec),ensure_ascii=False))
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)
 rec.update(version=V,base=PREV,base_sha256=BASE,checks=checks,verified='data checks only')
 def save(n,d):f=SRC/n;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes((json.dumps(d,indent=2,ensure_ascii=z.read(n).isascii() if n in z.namelist() else False)+'\n').encode())
