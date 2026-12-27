@@ -198,7 +198,7 @@ static class VsAiLobby
         }
     }
     public static string BotName(string side,int slot,string fallback)=>BotNames.TryGetValue($"{side}|{slot}",out var n)?n:fallback;
-    // Osama 27 Dec 2026 ("let's make sure ... that the commander is working"), first 3-player DeepSeek match, fight 10325681: the commander ran on all three PCs and spent the money of the same bots three times.
+    // Osama 27 Dec 2026 ("let's make sure ... that the commander is working"), first 3-player DeepSeek match, fight 10325681: the commander ran on all three PCs. Only the host's spawns and orders count (the guests' bots had 0 units all match), so the bots played normally, but the general was asked three times over and the guests saw wrong bot money.
     // FIND MATCH first makes every player a lobby of his own; the slots recorded there still counted 15 min later in the lobby he was moved to. In a lobby of somebody else they are forgotten.
     static void Forget()
     {
