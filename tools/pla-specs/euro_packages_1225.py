@@ -82,9 +82,19 @@ BRITISH = {
 #   amraam    range 4000                   PL-12 (4000)                        4 for 70, 6 for 105 (J-35, J-20)        17.5
 #   meteor    range 5000                   PL-15, PL-16 (4500)                 2 for 45, 4 for 90, 6 for 135           as it was
 #   ir, micaem, brim (Brimstone 3 is 60 for three; KD-88 and GB-6 are 20 to 40 each), spear, maverick, crv7p: as they were, already at China's level
+# The ROC planes use this table too (tools/roc/osama_china_prices_1226.py, Osama 26 Dec 2026 19:27: "Do it for ROC planes and load outs too"). Their families:
+#   maverick  AGM-65H                      KD-88 (the same numbers)            6 with two PL-10 180 (J-10B), 4: 105    25
+#   glide     JSOW                         GB-6 (the same numbers)             2 for 50                                25
+#   antiship  AGM-84                       YJ-83K, Kh-31A (the same numbers)   4 for 135 to 165 (J-15, H-6K)           35
+#   akf       Wan Chien                    AKF-98A (smaller blast)             2 for 65 to 75 (J-10C, GJ-11, J-16D)    35
+#   pl15      TC-3, range 4500             PL-15, PL-16 (4500)                 4 for 90                                22.5
+#   bomb2000  Mk84, 56                     1000 kg bomb (the same numbers)     4 with two PL-9 60 (J-8D)               12.5
+#   no round of China to compare with: sparrow (AIM-7M, range 3000: as the MICA EM), cbu78 (half the GB-6's penetration and damage, not guided: 10),
+#   napalm (BLU-1, 40 damage, 500 range: as the 500 kg bomb, 7.5), fae (Qingyun FAE: its 70 for two stays)
 PRICE = {
-    'ir': {2: 25, 4: 40}, 'amraam': {4: 70, 6: 105}, 'bomb1000': {4: 40}, 'cluster': {2: 50}, 'micaem': {2: 25, 4: 45}, 'meteor': {2: 50, 4: 90, 6: 125}, 'cruise': {1: 40, 2: 80}, 'fcasw': {2: 110}, 'lgb500': {2: 20, 4: 40, 6: 60}, 'lgb1000': {2: 30},
-    'lgb2000': {1: 30, 2: 60}, 'bomb500': {2: 10, 4: 20, 12: 60}, 'brim': {3: 60, 6: 100, 9: 140}, 'spear': {6: 90, 8: 120, 12: 180}, 'arm': {2: 40, 4: 60, 5: 75}, 'maverick': {2: 50}, 'crv7p': {38: 30, 72: 55},
+    'ir': {2: 25, 4: 40, 6: 55}, 'amraam': {2: 35, 4: 70, 6: 105, 8: 140}, 'bomb1000': {4: 40}, 'cluster': {2: 50}, 'micaem': {2: 25, 4: 45, 6: 65}, 'meteor': {2: 50, 4: 90, 6: 125}, 'cruise': {1: 40, 2: 80}, 'fcasw': {2: 110}, 'lgb500': {2: 20, 4: 40, 6: 60, 8: 75}, 'lgb1000': {2: 30},
+    'lgb2000': {1: 30, 2: 60, 4: 120}, 'bomb500': {2: 10, 4: 20, 12: 60}, 'brim': {3: 60, 6: 100, 9: 140}, 'spear': {6: 90, 8: 120, 12: 180}, 'arm': {2: 40, 4: 60, 5: 75, 6: 85}, 'maverick': {2: 50, 4: 105, 6: 155}, 'crv7p': {38: 30, 72: 55, 76: 55},
+    'glide': {4: 100}, 'antiship': {4: 140}, 'akf': {2: 70}, 'pl15': {4: 90}, 'bomb2000': {4: 50}, 'sparrow': {2: 25}, 'cbu78': {10: 100}, 'napalm': {4: 30}, 'fae': {2: 70},
     'brimh': {8: 120, 16: 240}, 'hellfire': {8: 90, 16: 180}, 'pars': {8: 100}, 'wire': {4: 30, 8: 45}, 'as11': {4: 20}, 'aamh': {4: 50}, 'rockets': {14: 15, 24: 15, 38: 30, 44: 35, 68: 50, 76: 60},
     'martlet': {10: 15, 20: 30}, 'gun': {400: 10},
 }

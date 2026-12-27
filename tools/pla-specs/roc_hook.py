@@ -204,6 +204,9 @@ def apply(t,g,ok,rec,recheck,version):
             # ROC aircraft loadout names in the China scheme, "Role (main weapon)" (Osama 24 Dec 20:38): tools/roc/osama_loadout_names_1224.py, last.
             _ln=importlib.util.spec_from_file_location('roc_osama_loadout_names_1224',ROC.with_name('osama_loadout_names_1224.py'));ln=importlib.util.module_from_spec(_ln);_ln.loader.exec_module(ln)
             print('ROC LOADOUT NAMES 1224',ln.apply(t,g,ok,rec))
+            # ROC plane loadouts at the price level of China's packages (Osama 26 Dec 19:27 'Do it for ROC planes and load outs too'): tools/roc/osama_china_prices_1226.py, last.
+            _cp=importlib.util.spec_from_file_location('roc_osama_china_prices_1226',ROC.with_name('osama_china_prices_1226.py'));cp=importlib.util.module_from_spec(_cp);_cp.loader.exec_module(cp)
+            print('ROC CHINA PRICES 1226',cp.apply(t,g,ok,rec))
         recheck()
         # Shawn 28 Nov 15:4x: "all the paint options for vanilla models from US are missing". The game keys a unit's vanilla paint schemes by
         # unit ID (UserItemsConfig.Skins); the ROC copies are new IDs, so cards that show the vanilla model had none. skin-donors.json maps each
