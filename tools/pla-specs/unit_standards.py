@@ -131,3 +131,15 @@ def main_guns(t, ok, rec):
     ok(not heavy, ('two-gun team: 6 men or less, no MANPADS or anti-tank launcher', heavy))
     rec['main_guns'] = {U[u]['HUDName'].strip() + f' {u}': n for u, n in two.items() if n}
     return rec['main_guns']
+
+
+# No unit is stealthier than 3 on its card (Lateralus 28 Dec 2026, #Website: "add a build check for stealth values that are too high, we would never use anything higher than 3 stealth").
+MAX_STEALTH = 3
+
+
+def max_stealth(t, ok):
+    """Every unit, planes and dev-only units included, and every loadout option that changes stealth. The tables hold 1 / card value; the game's own 3 is 0.333. 0 = no value of its own."""
+    high = {(r.get('HUDName') or r.get('Name') or r.get('UIName'), i, k): round(1 / r[k], 2) for tab, keys in (('Units', ('Stealth', 'CurrentStealth')), ('OptionsJson', ('StealthOverride',)))
+            for i, r in t[tab].items() if r for k in keys if (r.get(k) or 0) > 0 and round(1 / r[k], 2) > MAX_STEALTH}
+    ok(not high, (f'stealth above {MAX_STEALTH}: no unit or loadout may have it (docs/development/UNIT-STANDARDS.md, Stealth)', high))
+    return max(1 / u['Stealth'] for u in t['Units'].values() if u and (u.get('Stealth') or 0) > 0)

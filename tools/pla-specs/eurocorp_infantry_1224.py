@@ -293,8 +293,8 @@ AMPHIBIOUS = {'EU IT Lagunari': 191, 'EU UK SBS': 191, **{n: 191 for n in NLDE}}
 FAST = ('EU IT Bersaglieri', 'EU IT Bersaglieri Assalto', 'EU IT Esploratori')   # 24 instead of 18
 OPTICS = {'EU DE ALADIN-Trupp': 5, 'EU UK SRR': 5, 'EU NL Verkenners': 5}   # 'Exceptional Optics': 2500 ground, 1600 low altitude
 STEALTH = {'EU UK Rangers': 0.4, 'EU UK Recce Patrol': 0.333, 'EU UK FST': 0.333, 'EU UK Sniper Pair': 0.333, 'EU UK SAS Sabre': 0.4, 'EU UK SAS Fire Team': 0.4,
-           'EU UK SAS Snipers': 0.25, 'EU UK SBS': 0.333, 'EU UK SRR': 0.25, 'EU UK SFSG': 0.4, 'EU UK Pathfinders': 0.333,
-           'EU NL MARSOF': 0.4, 'EU NL Verkenners': 0.333, 'EU NL Scherpschutters': 0.25, 'EU DE Kampfschwimmer': 0.25}   # lower = harder to see
+           'EU UK SAS Snipers': 0.333, 'EU UK SBS': 0.333, 'EU UK SRR': 0.333, 'EU UK SFSG': 0.4, 'EU UK Pathfinders': 0.333,
+           'EU NL MARSOF': 0.4, 'EU NL Verkenners': 0.333, 'EU NL Scherpschutters': 0.333, 'EU DE Kampfschwimmer': 0.333}   # 1 / card value; 0.333 = 3, the highest there is (unit_standards.max_stealth)
 ABILITY = {'smoke4': 81}
 TRANSPORTS = {S24: FR_T, S25: DE_T, S80: UK_T, S90: IT_T, S91: SAS_T, S92: ()}
 RIDES_LATER = {S92}   # its vehicles are made after the squads; nlde_marines_1227 gives every squad its rides and checks that each has one

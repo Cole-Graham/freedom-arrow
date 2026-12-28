@@ -28,6 +28,11 @@ Every rule below is checked on each run of `tools/pla-specs/batch_0_9_5b.py`, in
 
 - **European combat aircraft and helicopters have one "Weapon package" slot with role loadouts, as the China aircraft have** (Osama 25 Dec 2026). A name is "Role (main weapon)" without quantities, the load comes from the CMO database, the weapons are the ones the aircraft carries in Europe. Checks: `euro_packages_1225`, `osama_loadout_names_1224.check`.
 
+## Stealth
+
+- **No unit has more than 3 stealth on its card**, planes and dev-only units included (Lateralus, 28 December 2026: "we would never use anything higher than 3 stealth").
+- The tables hold 1 ÷ the card value, so 3 is `0.333`. The check reads `Stealth` and `CurrentStealth` of every unit and `StealthOverride` of every loadout option: `unit_standards.max_stealth`.
+
 ## Data the game needs
 
 - **Every weapon row on a unit needs an ammo row**, or the game drops all Freedom Arrow data. Check: `weapon_coverage_check`.
@@ -39,3 +44,4 @@ Every rule below is checked on each run of `tools/pla-specs/batch_0_9_5b.py`, in
 - 2026-12-25 19:06 PST (America/Los_Angeles) — One unit, one spec; European aircraft with weapon packages (Osama).
 - 2026-12-25 19:24 PST (America/Los_Angeles) — Rides belong to the squad's spec (Virgil, on Osama's one-spec rule).
 - 2026-12-26 21:2x PST (America/Los_Angeles) — One main gun per soldier, with the small-team exception (Lateralus).
+- 2026-12-28 15:42 PST (America/Los_Angeles) — Stealth: 3 is the highest (Lateralus).
