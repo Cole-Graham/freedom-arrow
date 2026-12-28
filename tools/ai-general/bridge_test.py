@@ -72,7 +72,7 @@ import socket, tempfile, threading, time as _time, urllib.request as _u, urllib.
 class _Fake:
     def ask(self, text): return json.dumps({'plan': 'hold', 'groups': [], 'tune': {'known_factor': 99}}), {'usd': 0}
     def close(self): pass
-_s = socket.socket(); _s.bind(('127.0.0.1', 0)); _port = _s.getsockname()[1]; _s.close(); _log = os.path.join(tempfile.mkdtemp(), 'general.jsonl'); b.make = lambda *x: _Fake(); _own = b.tune
+_s = socket.socket(); _s.bind(('127.0.0.1', 0)); _port = _s.getsockname()[1]; _s.close(); _log = os.path.join(tempfile.mkdtemp(), 'general.jsonl'); b.make = lambda spec, level, a: (b.system(level), _Fake())[1]; _own = b.tune   # the real rulebook is looked up, as make() does
 sys.argv = ['bridge.py', '--port', str(_port), '--public', '--log', _log]; threading.Thread(target=b.main, daemon=True).start(); _time.sleep(.5)
 def _ask(st, match=None):
     try: r = _u.urlopen(_u.Request(f'http://127.0.0.1:{_port}/general/{match or "game-" + str(uuid.uuid4())}', json.dumps(st).encode()), timeout=10); return r.status, json.loads(r.read())
@@ -86,5 +86,15 @@ b.tune = _five; _m = _id(); _r = _ask(_st(open_group=0, t=-1, phase='deployment'
 _time.sleep(3.2); _ask(_st(t=400), _m); check('the field is gone after five minutes: the same match keeps it', _level().endswith('+open')); _time.sleep(3.2); b.tune = _none; _ask(_st(t=460), _m); check('and when the number goes', _level().endswith('+open'))
 b.tune = _five; _ask(_st(t=400), _id()); check('the number alone: not', _level() == 'general2free+memory+one'); b.tune = _none; _ask(_st(open_group=0, t=-1), _id()); check('the field alone: not', _level() == 'general2free+memory+one')
 b.tune = _five; _ask(state(0, False) | dict(open_group=500), _id()); check('without the rule of one group: not', _level() == 'general2free+memory'); b.tune = _own
-_r = _ask({}, 'ready-check'); check(f'a wrong match id gets the answer that bridge_put.py looks for {_r}', _r == (403, {'error': 'match id'})); check('every question is in the log with its seconds', [type(json.loads(l)['seconds']) for l in open(_log)] == [float] * 9)
+# every mix of switches a build can send finds the rulebook that fits, also when a game turns its memory of spotted enemies off in the middle of a match
+import itertools
+b.tune = _five; _mixes = list(itertools.product((True, False), repeat=6)); _bad = []
+for _free, _mem, _one, _open, _own2, _unk in _mixes:
+    _s2 = state(0, _unk) | dict(open_group=0) if _open else state(0, _unk)
+    for _k, _v in dict(free=_free, memory=_mem, one_group=_one, own_zones=_own2).items(): _s2[_k] = True; _v or _s2.pop(_k)
+    _r = _ask(_s2, _id()); _want = _mem, (_one and _free), (_one and _free and _open), (_unk and _free), (_own2 and _free); _lv = json.loads(open(_log).readlines()[-1]).get('rulebook') or ''; _got = tuple(x in _lv.split('+') for x in ('memory', 'one', 'open', 'unknown', 'own'))
+    if _r[0] != 200 or _got != _want or ('dev8' in _lv) != (not _mem and not (_one and _free)): _bad.append((_free, _mem, _one, _open, _own2, _unk, _r[0], _lv))
+_m = _id(); _r = _ask(_st(open_group=0, t=-1), _m); _time.sleep(1.7); _s2 = _st(t=30); _s2.pop('memory'); _q = _ask(_s2, _m); check(f'memory gone in the middle of a match {_q}', (_r[0], _q[0]) == (200, 200) and _level() == 'general2free+one+open')
+b.tune = _own; check(f'all {len(_mixes)} mixes of switches get an answer from the rulebook that fits {_bad[:3]} ({len(_bad)})', not _bad)
+_r = _ask({}, 'ready-check'); check(f'a wrong match id gets the answer that bridge_put.py looks for {_r}', _r == (403, {'error': 'match id'})); check('every question is in the log with its seconds', [type(json.loads(l)['seconds']) for l in open(_log)] == [float] * (11 + len(_mixes)))
 print(f"bridge-test: {'FAILED ' + str(bad) if bad else 'passed'}"); sys.exit(bool(bad))
