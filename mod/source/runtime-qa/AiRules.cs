@@ -17,7 +17,11 @@ internal static class AiRules
     internal static readonly List<AiRule> All = new();
     static AiRule Llm(string name, string what, params string[] needs) => Add(name, what, false, true, needs);
     static AiRule Regular(string name, string what, params string[] needs) => Add(name, what, true, false, needs);
+    static AiRule Both(string name, string what, params string[] needs) => Add(name, what, true, true, needs);
+    static AiRule Off(string name, string what, params string[] needs) => Add(name, what, false, false, needs);
     static AiRule Add(string name, string what, bool regular, bool llm, string[] needs) { var r = new AiRule { Name = name, What = what, Regular = regular, Llm = llm, Needs = needs }; All.Add(r); return r; }
+
+    // Osama 28 Dec 2026, "Yes just change it": supply and AA places of the ordinary bots for the LLM's team too; home spawn, AA alert, smoke and repair of the LLM's team for the ordinary bots too
 
     // ---- the plan of a battle group (AiOps) ----
     internal static readonly AiRule
@@ -56,18 +60,18 @@ internal static class AiRules
 
     // ---- anti-air ----
     internal static readonly AiRule
-        EscortInFront = Regular("EscortInFront", "the SPAAG stands 160 m in front of the long-range SAM; for the LLM's team it waits for Osama's word (step 1)"),
-        AaClearOfBuildings = Regular("AaClearOfBuildings", "parked AA stands 150 m from every building; for the LLM's team it waits for Osama's word (step 1)"),
+        EscortInFront = Both("EscortInFront", "the SPAAG stands 160 m in front of the long-range SAM"),
+        AaClearOfBuildings = Both("AaClearOfBuildings", "parked AA stands 150 m from every building"),
         SamBehindArmy = Llm("SamBehindArmy", "a long-range SAM stands behind a group, not behind the front line"),
         DumpBehindSam = Llm("DumpBehindSam", "the supply dump is right behind the long-range SAM", "SamBehindArmy"),
-        AirAlert = Llm("AirAlert", "AA on the road stops and sets up when an enemy plane is seen"),
+        AirAlert = Both("AirAlert", "AA on the road stops and sets up when an enemy plane is seen; MANPADS squads get out of their ride only where FrontAa takes them on again"),
         AaRearm = Llm("AaRearm", "MANPADS and AA without a radar go to re-arm");
 
     // ---- supply, repair, cover for vehicles ----
     internal static readonly AiRule
-        SupplyByNeed = Regular("SupplyByNeed", "vehicles with supply go to anti-tank teams out of missiles, then damaged squads, then others; for the LLM's team it waits for Osama's word (step 1) and takes the place of RideBehindBuilding"),
-        RideBehindBuilding = Llm("RideBehindBuilding", "a squad's own ride parks behind its building"),
-        SmokeAndRepair = Llm("SmokeAndRepair", "smoke and back to repair at 60 % health, squads get out first"),
+        SupplyByNeed = Both("SupplyByNeed", "vehicles with supply go to anti-tank teams out of missiles, then damaged squads, then others"),
+        RideBehindBuilding = Off("RideBehindBuilding", "a squad's own ride parks behind its building; SupplyByNeed took its place on 28 Dec 2026, never both for one team"),
+        SmokeAndRepair = Both("SmokeAndRepair", "smoke and back to repair at 60 % health, squads get out first"),
         DepotTrips = Llm("DepotTrips", "a unit that stands still on its way to the dump is sent again, to a dump that has enough"),
         SaveVehicles = Llm("SaveVehicles", "a vehicle under deadly fire backs into cover"),
         KeepTanks = Llm("KeepTanks", "vehicles keep out of the reach of known anti-tank weapons; test switch, off", "SaveVehicles");
@@ -90,7 +94,7 @@ internal static class AiRules
     // ---- the rest ----
     internal static readonly AiRule
         PlaneRuns = Llm("PlaneRuns", "planes fly one attack and go home, at the first damage too (CommanderPlanes.cs)"),
-        GroundHome = Llm("GroundHome", "home is a ground spawn; without it the ordinary bots take the first spawn point of the file, for Alpha on 3v3 Dam and 3v3 Baltiisk the one for planes"),
+        GroundHome = Both("GroundHome", "home is a ground spawn; without it a bot takes the first spawn point of the file, for Alpha on 3v3 Dam and 3v3 Baltiisk the one for planes"),
         SpawnNearGroup = Llm("SpawnNearGroup", "a unit spawns near the zone of the group it is bought for"),
         SquadsKnown = Llm("SquadsKnown", "a purchase is taken over when the vehicle and all its squads are there, a squad that was missed is taken in"),
         RearZoneCaps = Llm("RearZoneCaps", "the nearest vehicle of the team takes a zone at home, and is told again when it stands still");

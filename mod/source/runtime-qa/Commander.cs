@@ -1138,6 +1138,7 @@ internal static partial class Commander
     static void EscortPark(EcsEventBus bus, Bot b, TaskForce tf, Vector3 front, Vector3 toSpawn, float now)
     {
         Vector3 At(TaskForce f) { try { return bus.Gameplay.GetUnitListPosition.Invoke(Ints(f.Units), true); } catch { return Vector3.zero; } }
+        if (tf.Units.Any(saving.ContainsKey)) return;   // backs away from fire right now
         var here = At(tf); if (here == Vector3.zero) return; var sam = tf.EscortOf.Home ? At(tf.EscortOf) : tf.EscortOf.Spot; if (sam == Vector3.zero) sam = tf.EscortOf.Spot;
         var face = front - sam; face.y = 0f; face = face.magnitude > 200f && Vector3.Dot(face.normalized, -toSpawn) > 0.5f ? face.normalized : -toSpawn; float clear = -1f;
         // looked for again only when the SAM has moved or the front is on another side of it
@@ -1787,8 +1788,8 @@ internal static partial class Commander
             if (hp <= 0f) continue;
             if (hp > b.MaxHp.GetValueOrDefault(u)) b.MaxHp[u] = hp; float max = b.MaxHp[u]; b.Hp[u] = hp / max; if (b.LrSam.Contains(u)) SamLook(b, u, hp / max, now);
             // The general's team (Osama 27 Dec 2026, his first match on 0.9.16c: "all vehicles and infantyry should smoke when theyre 60% hp", "they need to smoke and run to reapir"): every ground vehicle and every squad goes back at 60 % health or less, with smoke.
-            // Helicopters, and all units of the ordinary bots, as before: vehicles under 50 %, squads under 40 %
-            bool sixty = AiRules.SmokeAndRepair.On(b.Group.Plus) && role != Role.Heli, hurt = sixty ? hp <= Tune.RetreatHealth.For(b.Uid) * max : hp < (inf ? 0.4f : 0.5f) * max;
+            // The ordinary bots too since 28 Dec 2026 (Osama: "Yes just change it"). Helicopters as before, under 50 %
+            bool sixty = AiRules.SmokeAndRepair.On(b.Group.Plus) && role != Role.Heli, hurt = sixty ? hp <= b.Group.Num(Tune.RetreatHealth) * max : hp < (inf ? 0.4f : 0.5f) * max;
             // A unit that was hit for all it had stays 5 to 10 s at a health just above 0 before it is gone (fight 10337446: 12 -> 0.0, UnitPotentialDeathResetSystem waits 5 s for the other PC). It is lost: no order, no smoke count
             if (sixty && hp < 0.005f * max) { if (b.Dying.Add(u)) S(b, "retreat_too_late"); continue; }
             if (b.Retreating.TryGetValue(u, out float since))
@@ -1862,7 +1863,7 @@ internal static partial class Commander
                     if (pb > 0f || now + pb < 60f) { if (pb > 0f) continue; }
                     else b.PullBack.Remove(u);
                 }
-                if (hp >= 0.5f * max && hp <= (sixty ? Tune.RetreatHealth.For(b.Uid) + (float)rng.NextDouble() * 0.10f : 0.50f + (float)rng.NextDouble() * 0.20f) * max && !b.PullBack.ContainsKey(u) && aboard.ContainsValue(u))   // with riders only: an empty IFV fights on in its group
+                if (hp >= 0.5f * max && hp <= (sixty ? b.Group.Num(Tune.RetreatHealth) + (float)rng.NextDouble() * 0.10f : 0.50f + (float)rng.NextDouble() * 0.20f) * max && !b.PullBack.ContainsKey(u) && aboard.ContainsValue(u))   // with riders only: an empty IFV fights on in its group
                 {
                     b.PullBack[u] = now; foreach (var f in b.Forces) f.Units.Remove(u);
                     Vector3 p = Vector3.zero; try { p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { }

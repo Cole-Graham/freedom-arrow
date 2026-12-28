@@ -183,6 +183,15 @@ for r in rows:
     for s, c in pairs:
         if s in d and c in d and d[s][8] == 9 and d[c][6] != 'repair' and d[c][7] == 'WatchSupply': inside += 1; near += math.dist(d[s][4:6], d[c][4:6]) < 80
 say('rides behind their squad\'s building', 100 * near / inside if inside else None, lambda v: v >= 60, '60 % of the time or more', ' %')
+# since 28 Dec 2026 a ride with supply goes to whichever squad needs it (CommanderSupply.cs): a squad within the 50 its supply reaches
+if 'goes to squad' in log:
+    got = total = 0
+    for r in rows:
+        if r['side'] != side: continue
+        foot = [x[4:6] for x in r['units'] if x[3] in ('AT', 'Inf') and x[6] != 'aboard' and x[4]]
+        for x in r['units']:
+            if x[7] == 'WatchSupply' and x[6] != 'repair': total += 1; got += any(math.dist(x[4:6], q) <= 50 for q in foot)
+    say('supply vehicles with a squad in reach', 100 * got / total if total else None, lambda v: v >= 60, '60 % of the time or more', ' %')
 say('anti-tank teams posted in buildings', stats['watch_at'] if end > 240 else None, lambda v: v >= 2, '2 or more')
 
 buys = [(int(t), int(b), role, kind) for t, b, role, kind in re.findall(r'FA_COMMANDER buy t=(\d+) bot=(\d+) role=(\w+) kind=(\S+)', log) if int(b) in bots]

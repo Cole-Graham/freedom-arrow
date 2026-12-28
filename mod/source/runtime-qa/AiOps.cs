@@ -35,6 +35,7 @@ internal sealed class BattleGroup
     // Plus: a group of the team an LLM leads (Osama 22 Dec 2026: "we are not touching the non-llm AI we already have right?"). Every new rule of the LLM branch asks
     // for it, here and in AiBuy and the Commander; without it the bots play as in 0.9.16-dev.1
     internal bool Plus;
+    internal float Num(Tune.Number n) => Plus ? n.For(Bot) : n.Today;   // the numbers the server may set, for the general's groups only
     // Ordinary bots, Lateralus 28 Dec 2026, match 10346180: two of them doubled up on Charlie "but they never took advantage of their overwhelming forces to try to push for Hotel". They went one after the other, with 4 and
     // with 2 vehicles, while each counted only itself. Paired: another ordinary group of the team has the same deeper zone and is at the first zone or the deeper one; the two then judge, gather and attack together.
     // Owner: who holds its zone, 1 ours, -1 the enemy's, 0 nobody's
@@ -245,7 +246,7 @@ internal static class AiOps
         cur = zones.FirstOrDefault(z => z.Id == g.Zone); if (cur == null) { g.State = "no zone"; return o; } g.Owner = cur.Owner;
 
         // muster point: on the way from the objective to our spawn, out of tank and missile range (700-800) when an enemy is known or holds it
-        float e = AiRules.EnemyOfThisZone.On(g.Plus) ? EnemyFor(es, cur, zones) : EnemyAt(es, cur.X, cur.Z, Fight); bool ours = cur.Owner == 1; float V(Tune.Number n) => g.Plus ? n.For(g.Bot) : n.Today;   // the numbers the server may set, for the general's groups only
+        float e = AiRules.EnemyOfThisZone.On(g.Plus) ? EnemyFor(es, cur, zones) : EnemyAt(es, cur.X, cur.Z, Fight); bool ours = cur.Owner == 1; float V(Tune.Number n) => g.Num(n);   // the numbers the server may set, for the general's groups only
         float expect = e > 0f ? V(Tune.KnownFactor) * e : cur.Owner == -1 ? V(Tune.UnknownEnemy) : 0f;
         float dm = D(sx, sz, cur.X, cur.Z);
         if ((g.MusterX == 0f && g.MusterZ == 0f) || (wave.Count == 0 && EnemyAt(es, g.MusterX, g.MusterZ, 500f) >= Math.Max(100f, g.Camp >= 0 ? 0.8f * g.Ready : 0f) && D(g.MusterX, g.MusterZ, sx, sz) > 500f))

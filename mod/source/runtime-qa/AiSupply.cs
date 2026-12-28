@@ -1,4 +1,4 @@
-// FA Commander, the ordinary bots: which vehicle with infantry supply stands behind which building (no game types: tools/ai-sim "supply" plays it).
+// FA Commander: which vehicle with infantry supply stands behind which building (no game types: tools/ai-sim "supply" plays it).
 // Lateralus 28 Dec 2026, match 10346180: "The bots seem to place transports with IFV-supplies next to random buildings instead of buildings which actually have infantry
 // in them, and they don't prioritize units which are out of ammo. They should prioritize ATGM infantry that are out of ammo, followed by damaged infantry, then any other infantry."
 // Until then a ride was sent once, behind the building its team was meant to take, and stayed there whatever the team did: in that match a squad was within the 50 (100 m on the card)

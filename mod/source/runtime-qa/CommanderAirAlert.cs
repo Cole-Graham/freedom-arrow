@@ -1,4 +1,4 @@
-// FA Commander, the LLM's team only: AA sets up when an enemy plane is seen (Osama 24 Dec 2026, match g54: "whenever there's an anym plane detected, the AA should set up, I just watched enemy planes fly over the
+// FA Commander: AA sets up when an enemy plane is seen (Osama 24 Dec 2026, match g54: "whenever there's an anym plane detected, the AA should set up, I just watched enemy planes fly over the
 // entire coloumn"). Until now nothing looked at planes: Igla squads stayed in their rides, AA vehicles and long-range SAMs finished their drive first.
 // An enemy plane our team sees within 2,500 (5 km) of an AA group: its rides stop and the squads get out, AA vehicles stop, squads on foot take cover, radars go on, static ones too. It stays so until no plane was seen near it for
 // 8 s, 60 s at most (longer while one is in its range), then it gets in again and goes on. AA that already stands gets no new place meanwhile. Not within 100 of the spawn, not a unit on its way to the repair or to re-arm, and a squad with a ground enemy
@@ -45,13 +45,15 @@ internal static partial class Commander
             var sky = jets.TryGetValue(b.Side, out var d) ? d.Values.Where(e => now - e.T < 4f).ToList() : new List<Seen>();
             foreach (var tf in b.Forces.Where(f => f.Kind == Role.AA && f.Units.Count > 0))
             {
+                // without FrontAa nobody takes MANPADS squads on again: there only the AA vehicles set up
+                if (tf.AirSince <= 0f && !AiRules.FrontAa.On(b.Group.Plus) && !tf.Units.Any(u => b.Units.GetValueOrDefault(u) == Role.AA && !b.Infantry.Contains(u))) continue;
                 Vector3 At(int u) => PosOf(aboard.TryGetValue(u, out int c) ? c : u); var p = At(tf.Units[0]); if (p == Vector3.zero) continue;
                 float near = sky.Count == 0 ? 9999f : sky.Min(e => Flat(e.At, p)); if (near < PlaneNear) tf.AirSeen = now;
                 if (tf.AirSince > 0f)
                 {
                     float reach = tf.Units.Max(u => b.Range.GetValueOrDefault(u)); if (near < 1.15f * reach) tf.AirIn = now;
                     if (now - tf.AirSeen < 8f && (now - tf.AirSince < 60f || now - tf.AirIn < 8f)) { SetUp(bus, b, tf, now); continue; }
-                    tf.AirPause = now - tf.AirSeen < 8f ? 20f : 0f; tf.AirSince = -99f; tf.AirEnd = now; if (tf.Front) tf.OrderedAt = -99f; else if (!tf.Home) { if (tf.Units.Any(b.LrSam.Contains)) { tf.Home = true; tf.OrderedAt = now - 60f; } else tf.OrderedAt = -99f; } foreach (var u in tf.Units) { airPos.Remove(u); } S(b, "air_alert_over"); continue;
+                    tf.AirPause = now - tf.AirSeen < 8f ? 20f : 0f; tf.AirSince = -99f; tf.AirEnd = now; if (tf.Front) tf.OrderedAt = -99f; else if (!tf.Home) { if (AiRules.SamBehindArmy.On(b.Group.Plus) && tf.Units.Any(b.LrSam.Contains)) { tf.Home = true; tf.OrderedAt = now - 60f; } else tf.OrderedAt = -99f; } foreach (var u in tf.Units) { airPos.Remove(u); } S(b, "air_alert_over"); continue;
                 }
                 if (near >= PlaneNear || now - tf.AirEnd < tf.AirPause || Flat(p, b.Spawn) < 100f) continue;
                 tf.AirSince = now; S(b, "air_alert"); if (Few(alertLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: enemy plane {near:0} away: AA {string.Join(",", tf.Units)} sets up{(tf.Units.Any(Aboard) ? ", squads get out" : "")}"); SetUp(bus, b, tf, now);
@@ -64,7 +66,7 @@ internal static partial class Commander
         var radar = new List<int>();
         foreach (var u in tf.Units)
         {
-            if (!b.Units.TryGetValue(u, out var role) || b.Retreating.ContainsKey(u) || role is Role.Heli or Role.Air) continue;
+            if (!b.Units.TryGetValue(u, out var role) || b.Retreating.ContainsKey(u) || role is Role.Heli or Role.Air || !AiRules.FrontAa.On(b.Group.Plus) && (role != Role.AA || b.Infantry.Contains(u))) continue;
             if (aboard.TryGetValue(u, out int car))
             {
                 if (b.Retreating.ContainsKey(car) || b.UnloadAt.TryGetValue(car, out float last) && now - last < 10f) continue; b.UnloadAt[car] = now; b.DropAt.Remove(car);

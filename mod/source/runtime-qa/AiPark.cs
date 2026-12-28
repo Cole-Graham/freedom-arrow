@@ -1,4 +1,4 @@
-// FA Commander, the ordinary bots: anti-air stands 150 m on the card (75 here) or more from every building (no game types: tools/ai-sim "regular" checks it).
+// FA Commander: anti-air stands 150 m on the card (75 here) or more from every building (no game types: tools/ai-sim "regular" checks it).
 // Lateralus 28 Dec 2026, with a picture of a C-RAM beside a factory hall: "they need to keep their anti-air at least 150m away from buildings, you can see in this screenshot the CRAM is right next to a building and thus doesn't even
 // have a clean line of sight around most of it". Until then only buildings of 8 or more in height counted, and a long-range SAM only weighed how much sky they hide.
 using System;
