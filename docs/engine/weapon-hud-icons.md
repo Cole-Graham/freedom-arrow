@@ -18,8 +18,6 @@
 - **Tool:** `tools/icons-src/weapon_grid/` (`photo_cut.py` the look, `photo_icons.py` the weapons, `cuts/` the cut-outs, `build.py` writes the four files and prints the `InfantryIcons.txt` line).
 - **Approval:** show Lateralus each batch beside its photos and at game size before it goes in.
 
-**Older style:** `FA_PLA_WP_MTL30` and the four tripod icons were approved before this standard. They have more inside lines.
-
 ---
 **Details (measured in the game's files, 28 Dec 2026)**
 - 854 of the game's 895 weapon pictures are 232-235 x 88-90 px. Only 39 are 936 px, and `INF_SMAW`, our earlier model, is one of them. None has mip levels.
@@ -42,12 +40,12 @@
 - The low legs leave the height to the launcher. The game's own tripod icons do the same.
 - Size to compare: the launcher is about as wide as the game's `INF_METIS`. A first version at 234 x 126 was "a little TOO big".
 - `TallIcons.cs` gives the picture its room: in the weapon list the box grows upward to 1.2 times and the name stays in place. The battle panel has no room above the icon, so the picture is drawn narrower there.
-- Add a new tripod icon to `TALL` in `weapon_icons_1210.py`. Drawings: `tools/icons-src/weapon_grid/tripods.py`. PF-98 follows our 3D model, FHJ-02 a front quarter photo from China Youth Daily that Lateralus sent, the HJ-8 launchers the photos named in `make_hj8.py`.
+- Add a new tripod icon to `TALL` in `weapon_icons_1210.py`. Drawings: `photo_icons.py` (`h=108`), to the same standard as the other icons since 28 December 2026. The FHJ-02 keeps its front quarter view, because the side view does not show its seven muzzles.
 - Not seen in a game.
 
 ## Unit icons of weapon teams (Lateralus, 28 December 2026)
 
-**Short answer: 416 x 216 canvas, never cropped. Solid white with the main part lines. Nothing under the price.** `FA_PLA_INF_WPN_HJ8E`, `_HJ8H` and `_FHJ02` are the examples.
+**Short answer: 416 x 216 canvas, never cropped. Solid white with the main part lines. Nothing under the price.** `FA_PLA_INF_WPN_HJ8E`, `_HJ8H`, `_FHJ02` and `_QLU11` are the examples. For a long gun, `unit_icons.py` makes the picture from the weapon icon (`GUNS`).
 
 - Size: launcher about 290 px wide, feet at y 214. Keep x 328-400, y 0-70 empty: the price stands there.
 - Keep the detail. An empty outline version was rejected; the complaint was the size only.
@@ -148,3 +146,4 @@ Keep FA infantry source fills solid pale and facing right. Keep their outlines f
 - 2026-12-28 13:13:56 PST (America/Los_Angeles) — 18 more infantry icons redrawn to the standard; rules for scopes on side mounts and launch tubes (Lateralus).
 - 2026-12-28 13:19:30 PST (America/Los_Angeles) — QLZ-87, QLU-11, QTS-11 and PF-98 redrawn and approved (Lateralus).
 - 2026-12-28 13:31:00 PST (America/Los_Angeles) — All 34 Eurocorp weapon icons redrawn to the standard (Osama).
+- 2026-12-28 13:39:29 PST (America/Los_Angeles) — MTL-30, PF-98 (tripod), HJ-8E, HJ-8H and FHJ-02 redrawn to the standard; new QLU-11 unit icon; a faint line at the top edge of the unit icons removed (Lateralus).

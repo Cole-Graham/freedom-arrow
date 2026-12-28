@@ -1,11 +1,11 @@
 """Unit icons (ThumbnailFileName) of the launcher teams in the solid style (Lateralus 28 Dec 2026: "Try to make them look how they did but just smaller").
 416 x 216 canvas as every unit icon of the game, feet at y 214, nothing under the price (x > 288, y < 76). <name>_SMALL = the same at half size: ChinaUi loads it as mip level 1,
 because the game shows the picture at a third to a quarter of its size and does not smooth it.
-HJ-8E and HJ-8H: the drawings of make_hj8.py. FHJ-02: the drawing of its weapon icon (tripods.py).
+QLU-11: the drawing of its weapon icon (photo_icons.py). HJ-8E and HJ-8H: the drawings of make_hj8.py. FHJ-02: the drawing of its weapon icon (tripods.py).
 usage: unit_icons.py OUTDIR"""
 import os,sys,tempfile,numpy as np,cv2
 from PIL import Image
-import draw,tripods
+import draw,tripods,photo_cut,photo_icons
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));sys.path+=[R,R+'/euro_weapons']
 sys.dont_write_bytecode=True;_a,sys.argv=sys.argv,sys.argv[:1]
 import make_hj8
@@ -43,19 +43,26 @@ def picture(ink):
     """white over its own soft shadow, at full and at half size"""
     out=[]
     for d in(1,2):
-        a=cv2.resize(ink.astype(np.float32),(W//d,H//d),interpolation=cv2.INTER_AREA);sh=np.roll(cv2.GaussianBlur(a,(0,0),1.4/d),(2//d,1//d or 0),(0,1))*.55;al=a+sh*(1-a);rgb=np.where(al>0,a/np.maximum(al,1e-6),0)*255
+        a=cv2.resize(ink.astype(np.float32),(W//d,H//d),interpolation=cv2.INTER_AREA);b=cv2.GaussianBlur(a,(0,0),1.4/d);sh=np.zeros_like(b);y,x=2//d,1//d;sh[y:,x:]=b[:H//d-y,:W//d-x]*.55;al=a+sh*(1-a);rgb=np.where(al>0,a/np.maximum(al,1e-6),0)*255
         out.append(np.dstack([rgb,rgb,rgb,al*255]).round().astype(np.uint8))
     return out
 def icons(U,C):
     fill=U&~C;er=cv2.erode(fill.astype(np.uint8),cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*3*K+1,)*2))>0
     return picture(fill),picture(fill&~er),fill
+def gun(n,w):
+    """a unit icon from the weapon icon of photo_icons.py, w px wide"""
+    p=getattr(photo_icons,n)();y,x=np.where(p.m);z=w/((x.max()+1-x.min())/photo_cut.S);k=z*K/photo_cut.S;M=np.float32([[k,0,208*K-(x.min()+x.max()+1)/2*k],[0,k,214*K-(y.max()+1)*k]])
+    f=lambda a:cv2.GaussianBlur(cv2.warpAffine(a.astype(np.float32),M,(W*K,H*K),flags=cv2.INTER_LINEAR),(0,0),.9*K)>.5
+    return f(p.m),f(p.ink(LINE*.8/z,LINE*.5/z)),None
+GUNS={'QLU11':344}   # width, px
 def make(n,w=2.6):
+    if n in GUNS:return icons(*gun(n,GUNS[n])[:2])
     if n=='FHJ02':U,C,_=fhj(138)
     else:
         U,C,inner=hj(getattr(make_hj8,n),4 if n=='HJ8E' else 0,152 if n=='HJ8E' else 142);C=grow(C,w-1.6)&U
     return icons(U,C)
 if __name__=='__main__':
-    for n in('HJ8E','HJ8H','FHJ02'):
+    for n in('HJ8E','HJ8H','FHJ02',*GUNS):
         fill,outline,_=make(n)
         for state,levels in(('',fill),('_OUTLINE',outline)):
             for end,a in zip(('','_SMALL'),levels):Image.fromarray(a,'RGBA').save(f'{sys.argv[1]}/FA_PLA_INF_WPN_{n}{state}{end}.png',optimize=True)
