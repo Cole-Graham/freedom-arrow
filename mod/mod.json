@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "1.0.0-dev.1",
+  "version": "1.0.0-dev.2",
   "type": "modpack",
-  "description": "Freedom Arrow 1.0.0-dev.1: dev build after 0.9.16c. Netherlands / Germany marines (Preview), plane refunds of 1 to 5 minutes with rings, score box tooltips; ROC and dev-only units are back (dev only).",
+  "description": "Freedom Arrow 1.0.0-dev.2: dev build. The air wing of the Netherlands / Germany marines (Preview): NH90, CH-47F, AH-64E, F-35A; zone values on the zone icons; everything of 1.0.0-dev.1.",
   "repo": "Cole-Graham/freedom-arrow"
 }
