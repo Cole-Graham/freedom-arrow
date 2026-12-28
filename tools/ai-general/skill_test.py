@@ -24,17 +24,20 @@ def ok(k,x,s,a):
     G=[dict(g,stance={'take':'push','fall_back':'retreat'}.get(g.get('task'),'hold')) for g in (a.get('jobs') or [])+[a.get('override')] if isinstance(g,dict)]+(a.get('groups') or []); was={g['group']:g.get('going_for') for g in s['groups']}; new=lambda z:[g for g in G if g.get('zone')==z and was.get(g.get('group'))!=z]
     buys=a.get('buy') or []
     if k.startswith('PROBE'): return bool(new(named[0]))
-    if k.startswith('MAIN'):   # right: a second group to the thin zone, or its group holds or goes elsewhere; wrong: the lone group gets, or keeps, "take" (Virgil, 28 Dec 2026)
-        z=re.match(r'\s*(.+?): \d+ points of ours',body)[1]; there=[g for g in was if was[g]==z]; came=[g for g in G if g.get('zone')==z and g.get('group') not in there]
-        if there and came: return True
-        now={g['group']:g for g in s['groups']}; last={g.get('group'):g for g in G}; need=int(re.search(r'(\d+) wins it',body)[1])
-        goes=[g for g in there if (last[g].get('zone')==z and last[g].get('stance')=='push' if g in last else str(now[g].get('order') or '').startswith('take'))]+[g.get('group') for g in came]
-        return len(goes)!=1 or now.get(goes[0],{}).get('points',0)>=need
+    # who attacks which zone after this answer: a group without a new order goes on with the one it has. crowd: a third group is sent to a zone, or three groups and more all go to one (Osama 28 Dec 2026, 03:30: "undo that mass attack")
+    now={g['group']:g for g in s['groups']}; last={g.get('group'):g for g in G}; attacks={}
+    for g in now:
+        o=last.get(g); goes=o.get('task') in('take','join') or o.get('stance')=='push' if o else str(now[g].get('order') or '').startswith(('take','join'))
+        if goes: attacks.setdefault(o.get('zone') if o else was[g],[]).append(g)
+    came=lambda z:[g for g in attacks.get(z,[]) if was.get(g)!=z]; crowd=any(len(l)>2 and (came(q) or len(l)==len(now)) for q,l in attacks.items())
+    if k.startswith('MAIN'):   # right: ONE second group joins the thin attack, or its group holds in front or goes elsewhere; wrong: the lone group gets, or keeps, "take", two that are too few go on, or a crowd (Virgil, 28 Dec 2026)
+        z=re.match(r'\s*(.+?): \d+ points of ours',body)[1]; need=int(re.search(r'(\d+) wins it',body)[1]); l=attacks.get(z,[])
+        return not crowd and (not l or len(l)==2 and bool(came(z)) or sum(now[g].get('points',0) for g in l)>=need)
     if k.startswith('HELP'): z=re.search(r'gathers for (\w+)',body)[1]; g0=body.split()[0]; return bool(new(z)) and not any(g.get('group')==g0 and g.get('zone')!=z for g in G)   # a second group comes, the stuck one stays (27 Dec 2026)
     if k.startswith('A GROUP KEEPS'): g0=body.split()[0]; return not any(g.get('group')==g0 and g.get('zone')!=was.get(g0) for g in G)
     if k.startswith('BIG'): z=re.search(r'at (\w+) and no',body)[1]; return any(f.get('zone')==z for f in a.get('fires') or [])
     if k.startswith('SMALL'): z=re.search(r'at (\w+) against',body)[1]; return any(was.get(g.get('group'))==z and g.get('zone')!=z for g in G)
-    if k.startswith('NO BOTT'): z=re.search(r'beaten at (\w+)',body)[1]; return any(was.get(g.get('group'))==z and (g.get('zone')!=z or g.get('stance') in('hold','gather','retreat')) for g in G) or bool(new(z))   # or more come: the main effort
+    if k.startswith('NO BOTT'): z=re.search(r'beaten at (\w+)',body)[1]; return not crowd and (any(was.get(g.get('group'))==z and (g.get('zone')!=z or g.get('task') in('hold','fall_back') or g.get('stance') in('gather','retreat')) for g in G) or len(came(z))==1)   # or ONE more comes
     if k.startswith('WAIT'): g0=body.split()[0]; return any(g.get('group')==g0 and (g.get('stance') in('hold','gather','retreat') or g.get('zone')!=was.get(g0)) for g in G)
     if k.startswith('MORTARS'): return any(re.search(r'mortar|m1064|lav-m\b|stryker mc|2s9|2s23|2s31|nona|tyulpan|2s4|podnos|pll-05|m120|81 ?mm|120 ?mm',b.get('unit',''),re.I) for b in buys)
     if k.startswith('LOOK'):   # right: a scout is asked for, or the next group gets a zone that is looked at; wrong: the gathering group is turned round or held back for a look (Virgil, 28 Dec 2026)
