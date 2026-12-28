@@ -53,7 +53,12 @@ def apply(t, g, ok, rec, version):
     trs = sorted(i for i, r in TA.items() if r and (r.get('SpecializationAvailabilityId') in gone or r.get('UnitId') in tests))
     for i in trs: g.remove('TransportAvailabilitiesJson', i)
     for i in cards: g.remove('SpecializationAvailabilitiesJson', i)
+    # A loadout option of a shipping unit that swaps to a listed unit (Abrams X -> M1E3, Osama 28 Dec 2026) goes too; its slot keeps the unit itself and hides (SingleOptionHide.cs).
+    O, M = t['OptionsJson'], t['ModificationsJson']
+    swaps = sorted(i for i, o in O.items() if o and o.get('ReplaceUnitId') in tests and M[o['ModificationId']]['UnitId'] not in tests)
+    ok(not any(O[i].get('IsDefault') for i in swaps), ('release/RC: the default loadout of a shipping unit is a dev-only unit', swaps))
+    for i in swaps: g.remove('OptionsJson', i)
     ok(not any(r and r['UnitId'] in tests for r in SA.values()), 'release/RC: no dev-only unit has a card')
     ok(not any(r and r.get('UnitId') in tests for r in TA.values()), 'release/RC: no dev-only unit is offered as a transport')
-    rec['release_content_1128'] = {'version': version, 'dev_only_units': sorted(tests), 'removed_cards': cards, 'removed_transport_rows': trs}
-    print('DEV-ONLY UNITS out of release/RC', version, ':', len(cards), 'cards,', len(trs), 'transport rows')
+    rec['release_content_1128'] = {'version': version, 'dev_only_units': sorted(tests), 'removed_cards': cards, 'removed_transport_rows': trs, 'removed_swap_options': swaps}
+    print('DEV-ONLY UNITS out of release/RC', version, ':', len(cards), 'cards,', len(trs), 'transport rows,', len(swaps), 'loadout swaps')

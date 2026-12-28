@@ -1262,6 +1262,10 @@ with g.scope('uk'):print('NLDE MARINES 1227',json.dumps(nlde_marines_1227.apply(
 # Last section of the uk block. See nlde_air_1227.py.
 import nlde_air_1227
 with g.scope('uk'):print('NLDE AIR 1227',json.dumps(nlde_air_1227.apply(t,g,ok,rec)))
+# ---------- M1E3 Abrams: a tank choice on the Abrams X card, its own armour, guns and speed; the M1147 AMP round for both (Osama 28 Dec 2026 00:10-00:12). Rows from the uk block.
+# See osama_m1e3_1228.py.
+import osama_m1e3_1228
+with g.scope('uk'):print('M1E3 1228',json.dumps(osama_m1e3_1228.apply(t,g,ok,rec)))
 import option_ids;print('OPTION IDS',option_ids.check(g,ok))   # after the last section of 'uk': no number of a slot or option moves (saved decks; Virgil 25 Dec 2026)
 import roc_hook;roc_hook.apply(t,g,ok,rec,recheck=lambda:(disposable_launchers_1123.check(t,ok,a.vanilla),weapon_coverage_check.check(t,patches,ok),unit_standards.check(t,ok,rec)),version=V)
 # Shawn1989 9 Dec 2026 (#roc): MICA EM helicopter range 1250 raw (2,500 m) below its 3000 raw low altitude (tools/roc/shawn_1209.py HELI_AMMO; dev builds only).
