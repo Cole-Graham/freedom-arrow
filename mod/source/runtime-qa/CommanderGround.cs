@@ -114,6 +114,8 @@ internal static partial class Commander
         if (b.Raid != null) { var r = b.Raid; mine.RemoveAll(u => u == r.Car || u == r.Escort || r.Men.Contains(u)); }
         // squads left behind on foot hold the nearest zone of ours; they come back when the group fights within 900 of them
         foreach (var u in b.Garrison.Keys.ToList()) if (!b.Units.ContainsKey(u) || Aboard(u) || (b.Army.Of(u) == g.Part && now - b.Garrison[u] > 30f && Near(zones, g.Zone, PosOf(u), g.WaveValue > 0f ? Math.Min(Tune.AllIn.For(b.Uid), AiOps.FootArea) : 0f))) b.Garrison.Remove(u);
+        // two bots that push on to a deeper zone take their squads along from the zone they hold, 1,600 from the next one at most; each leaves one there
+        if (g.PushesDeeper && g.WaveValue <= 0f) foreach (var u in b.Garrison.Keys.Where(u => now - b.Garrison[u] > 30f && !b.Watch.ContainsKey(u) && !b.Retreating.ContainsKey(u) && Near(zones, g.Zone, PosOf(u), 1600f)).OrderBy(u => u).Skip(1).ToList()) { b.Garrison.Remove(u); b.Cover.Remove(u); S(b, "deeper_squad_comes"); }
         mine.RemoveAll(u => b.Garrison.ContainsKey(u) || b.Watch.ContainsKey(u) || Posted(b, u) || !b.Infantry.Contains(u) && onWay.TryGetValue(u, out var gone) && gone.ride && now < gone.until);   // onWay: a ride that fetches a squad
         foreach (var u in mine)
         {
@@ -123,7 +125,7 @@ internal static partial class Commander
         }
         if (g.Command != null && !g.Command.Seen) { g.Command.Seen = true; Log($"bot {b.Uid} t={now - b.BattleAt:0}: {g.Id} order taken, {g.Command.Stance} zone {zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Command.Zone)?.Data.HUDText}, {(now - b.BattleAt < g.Command.Until ? "valid" : "RUN OUT")}"); }
         var zone0 = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone);
-        Park(bus, b, now); if (zone0 != null) { Watch(bus, b, units.Where(u => b.Infantry.Contains(u.Id)).Select(u => u.Id).ToList(), at, zone0.transform.position, now); units.RemoveAll(u => b.Watch.ContainsKey(u.Id) || Posted(b, u.Id)); empties.RemoveAll(u => Posted(b, u));
+        Park(bus, b, now); SupplyRides(bus, b, now); if (zone0 != null) { Watch(bus, b, units.Where(u => b.Infantry.Contains(u.Id)).Select(u => u.Id).ToList(), at, zone0.transform.position, now); units.RemoveAll(u => b.Watch.ContainsKey(u.Id) || Posted(b, u.Id)); empties.RemoveAll(u => Posted(b, u));
             float near = Tune.AloneCompany.For(b.Uid); g.Company = !g.Plus || near <= 0f ? 0f : b.Garrison.Keys.Where(u => b.Units.ContainsKey(u) && !b.Watch.ContainsKey(u) && b.Army.Of(u) == g.Part && !Aboard(u) && Flat(PosOf(u), zone0.transform.position) < near).Sum(u => b.Value.GetValueOrDefault(u));
             g.Support = 0f; foreach (var kv in b.Watch) if (Flat(kv.Value.At, zone0.transform.position) < 1000f) g.Support += b.Value.GetValueOrDefault(kv.Key); }
         // a squad that just got out of its vehicle stays in the wave the vehicle was in

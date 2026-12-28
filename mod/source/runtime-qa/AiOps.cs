@@ -35,6 +35,10 @@ internal sealed class BattleGroup
     // Plus: a group of the team an LLM leads (Osama 22 Dec 2026: "we are not touching the non-llm AI we already have right?"). Every new rule of the LLM branch asks
     // for it, here and in AiBuy and the Commander; without it the bots play as in 0.9.16-dev.1
     internal bool Plus;
+    // Ordinary bots, Lateralus 28 Dec 2026, match 10346180: two of them doubled up on Charlie "but they never took advantage of their overwhelming forces to try to push for Hotel". They went one after the other, with 4 and
+    // with 2 vehicles, while each counted only itself. Paired: another ordinary group of the team has the same deeper zone and is at the first zone or the deeper one; the two then judge, gather and attack together.
+    // Owner: who holds its zone, 1 ours, -1 the enemy's, 0 nobody's
+    internal bool Paired; internal int Owner; internal bool PushesDeeper => Paired && Deeper >= 0 && Zone == Deeper;
     // units left on a zone of ours when the group went on to another one (unit -> zone)
     internal readonly Dictionary<int, int> Post = new(); public int Camp = -1;   // Camp: the zone of ours the group gathers on, -1 = a point in the country
     // one of up to four groups of a bot (AiForces.cs), 0 = the only one or the first. Side: -1 the wave comes round the left of its zone, 1 the right, 0 straight. WaitFire: it does not go in
@@ -192,17 +196,19 @@ internal static class AiOps
 
         // objective: kept while there is work there, and 20 s after it is ours and quiet
         var cur = zones.FirstOrDefault(z => z.Id == g.Zone); bool pick = cur == null || cur.Rear;
+        var twins = g.Plus || g.Deeper < 0 ? new List<BattleGroup>() : mates.Where(m => !m.Plus && m.Deeper == g.Deeper && m.Value >= 150f && (m.Zone == g.Zone || m.Zone == g.Deeper || g.Zone == g.Deeper)).ToList(); g.Paired = twins.Count > 0; float twinValue = twins.Sum(m => m.Value);
         if (cur != null && cur.Owner == 1)
         {
-            float round = EnemyAt(es, cur.X, cur.Z, 900f); if (cur.EnemyIn || round >= Math.Max(60f, 0.6f * g.Value)) g.QuietSince = -1f; else if (g.QuietSince < 0f) g.QuietSince = now;
+            float round = EnemyAt(es, cur.X, cur.Z, 900f); if (cur.EnemyIn || round >= Math.Max(60f, 0.6f * (g.Value + twinValue))) g.QuietSince = -1f; else if (g.QuietSince < 0f) g.QuietSince = now;
             if (g.QuietSince >= 0f && now - g.QuietSince >= 20f) pick = true;
+            if (g.Zone != g.Deeper && g.QuietSince >= 0f && twins.Any(m => m.Zone == g.Deeper)) pick = true;   // the other one goes on now: with it
         }
         else if (cur != null) { g.QuietSince = -1f; if (wave.Count == 0 && now - g.ZoneSince > 30f) pick = true; }   // still gathering: a better objective may have come up
-        if (pick && cur != null && wave.Count > 0 && EnemyAt(es, cx, cz, 700f) >= 0.3f * g.WaveValue) pick = false;   // in a fight: no new objective until it is won or lost
+        if (pick && cur != null && wave.Count > 0 && EnemyAt(es, cx, cz, 700f) >= 0.3f * (g.WaveValue + twins.Where(m => D(m.WaveX, m.WaveZ, cx, cz) < 700f).Sum(m => m.WaveValue))) pick = false;   // in a fight: no new objective until it is won or lost
         // the zone of the opening plan (AiMarks.cs), which the bot marked for its players, counts extra until it is taken, a wave was beaten there, or 5 1/2
         // minutes. A preference, not an order: with a fixed zone the bots lost 60 % of the simulated matches against 0.9.15 (tools/ai-sim, all maps).
         // Two bots with a deeper zone to go to get 8 minutes for the first one: 6 km from the spawn they were still on the road after 5 1/2
-        if (g.Promised && (cur == null || cur.Owner == 1 || g.FallBacks > g.PromiseFalls || age > g.PromiseEnd + (g.Deeper >= 0 && g.Zone != g.Deeper ? 150f : 0f) || g.Avoid.ContainsKey(cur.Id))) { g.Promised = false; if (g.Zone == g.Deeper) g.Deeper = -1; }
+        if (g.Promised && (cur == null || cur.Owner == 1 || g.FallBacks > g.PromiseFalls + (g.PushesDeeper ? 1 : 0) || age > g.PromiseEnd + (g.Deeper >= 0 && g.Zone != g.Deeper ? 150f : 0f) || g.Avoid.ContainsKey(cur.Id))) { g.Promised = false; if (g.Zone == g.Deeper) g.Deeper = -1; }
         // Until is battle time (age). It was compared with now, the game's clock since its start: in all real matches up to g9 every order had run out when it came in,
         // and the groups decided for themselves; in the simulator both clocks are the same, so it did not show there
         var cmd = g.Command != null && age < g.Command.Until && zones.Any(z => z.Id == g.Command.Zone) ? g.Command : null;   // an order from above beats the group's own choice
@@ -229,14 +235,14 @@ internal static class AiOps
         if (pick)
         {
             string why = "ordered"; int z = cmd != null ? cmd.Zone : Choose(g, es, zones, mates, cx, cz, sx, sz, now, out why);
-            if (z >= 0 && z != g.Zone) { if (cur != null) { LeavePost(g, cur, units, zones, mates); Posted(); wave.RemoveAll(u => g.Post.ContainsKey(u.Id)); g.Value = units.Sum(u => u.Value); g.WaveValue = wave.Sum(u => u.Value); if (units.Count == 0) { g.Zone = z; g.State = "no units"; return o; } } if (cur != null) { g.Left[cur.Id] = now; g.Moves++; } g.Zone = z; g.Why = why; if (z == g.Deeper) { g.Promised = true; g.PromiseEnd = age + 330f; g.PromiseFalls = g.FallBacks; g.Why = "pushes deeper, " + why; } else g.Deeper = -1; g.ZoneSince = now; g.QuietSince = -1f; g.WaitSince = -1f; g.MusterX = g.MusterZ = 0f; g.Committed = false; cur = zones.First(q => q.Id == z); g.Peak = g.WaveValue;
+            if (z >= 0 && z != g.Zone) { if (cur != null) { LeavePost(g, cur, units, zones, mates); Posted(); wave.RemoveAll(u => g.Post.ContainsKey(u.Id)); g.Value = units.Sum(u => u.Value); g.WaveValue = wave.Sum(u => u.Value); if (units.Count == 0) { g.Zone = z; g.State = "no units"; return o; } } if (cur != null) { g.Left[cur.Id] = now; g.Moves++; } g.Zone = z; g.Why = why; if (z == g.Deeper) { g.Promised = true; g.PromiseEnd = age + (g.Paired ? 420f : 330f); g.PromiseFalls = g.FallBacks; g.Why = "pushes deeper, " + why; } else g.Deeper = -1; g.ZoneSince = now; g.QuietSince = -1f; g.WaitSince = -1f; g.MusterX = g.MusterZ = 0f; g.Committed = false; cur = zones.First(q => q.Id == z); g.Peak = g.WaveValue;
                 // a wave that is still together and strong enough goes straight on to the next objective; otherwise it gathers again first
                 float en = EnemyAt(es, cur.X, cur.Z, Fight); if (en == 0f && cur.Owner == -1) en = 250f; float close = wave.Where(u => D(u.X, u.Z, cx, cz) < 500f).Sum(u => u.Value);
                 float pals = mates.Where(m => m.Zone == z && D(m.WaveX, m.WaveZ, cur.X, cur.Z) < 1200f).Sum(m => m.WaveValue);
-                if (wave.Count > 0 && (close < 0.6f * g.WaveValue || g.WaveValue + pals < (cur.Owner == 1 ? 0.8f : 1.2f) * en)) { g.Wave.Clear(); wave.Clear(); g.WaveValue = 0f; g.Peak = 0f; }
+                if (wave.Count > 0 && (g.PushesDeeper || close < 0.6f * g.WaveValue || g.WaveValue + pals < (cur.Owner == 1 ? 0.8f : 1.2f) * en)) { g.Wave.Clear(); wave.Clear(); g.WaveValue = 0f; g.Peak = 0f; }
             }
         }
-        cur = zones.FirstOrDefault(z => z.Id == g.Zone); if (cur == null) { g.State = "no zone"; return o; }
+        cur = zones.FirstOrDefault(z => z.Id == g.Zone); if (cur == null) { g.State = "no zone"; return o; } g.Owner = cur.Owner;
 
         // muster point: on the way from the objective to our spawn, out of tank and missile range (700-800) when an enemy is known or holds it
         float e = g.Plus ? EnemyFor(es, cur, zones) : EnemyAt(es, cur.X, cur.Z, Fight); bool ours = cur.Owner == 1; float V(Tune.Number n) => g.Plus ? n.For(g.Bot) : n.Today;   // the numbers the server may set, for the general's groups only
@@ -291,6 +297,12 @@ internal static class AiOps
             var pair = mates.Where(m => m.Plus && m.Zone == cur.Id && m.Value >= 150f && m.Command?.Stance is "push" or "attack").ToList();
             if (go && waited < 60f && pair.Any(m => m.WaveValue <= 0f && m.Ready < 0.5f * m.Value && D(m.WaveX, m.WaveZ, m.MusterX, m.MusterZ) < 1000f)) go = false;
             else if (!go && some && ready.Count > 0 && power >= 0.6f * expect && pair.Any(m => m.WaveValue > 0f && now - m.LaunchedAt < 40f)) go = true;
+        }
+        // the ordinary bots' push from a zone they took together: the same, and the one that is ready also waits for one that is still at the first zone
+        if (g.PushesDeeper && !ours && g.WaveValue <= 0f)
+        {
+            if (go && waited < 60f && twins.Any(m => m.WaveValue <= 0f && m.Ready < 0.5f * m.Value || m.Zone != cur.Id && m.Owner == 1)) go = false;
+            else if (!go && some && ready.Count > 0 && power >= 0.6f * expect && twins.Any(m => m.Zone == cur.Id && m.WaveValue > 0f && now - m.LaunchedAt < 40f)) go = true;
         }
         // all_in: another group of ours attacks this zone now: with it, not after it
         bool joins = area > 0f && g.WaveValue <= 0f && ready.Count > 0 && cmd?.Stance is not ("gather" or "retreat") && power >= V(Tune.WaveJoin) * expect && mates.Any(m => m.Plus && m.Zone == cur.Id && m.WaveValue > 0f); if (joins && !go) { go = true; g.AreaJoined++; }

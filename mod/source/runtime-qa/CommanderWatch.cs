@@ -185,8 +185,8 @@ internal static partial class Commander
             if (top == float.MinValue) { S(b, "watch_no_building"); continue; }
             var wa = new Watcher { At = best.at, Face = face, Zone = b.Group.Zone, Recon = recon, Since = now, OrderedAt = now }; b.Watch[u] = wa; b.Cover.Remove(u); b.Garrison.Remove(u); b.Group.Wave.Remove(u);
             EnterBuilding(bus, b, u, best.at); Note(b, u, "Watch"); S(b, recon ? "watch_recon" : "watch_at");
-            // its vehicle with an infantry supply ability parks right behind the building, away from the enemy
-            if (b.HomeT.TryGetValue(u, out int car) && b.Units.ContainsKey(car) && !aboard.ContainsValue(car) && !b.Retreating.ContainsKey(car) && AiFacts.Supply(unitIdOf.GetValueOrDefault(car)) && !Posted(b, car))
+            // its vehicle with an infantry supply ability parks right behind the building, away from the enemy (the ordinary bots: SupplyRides, CommanderSupply.cs)
+            if (b.Group.Plus && b.HomeT.TryGetValue(u, out int car) && b.Units.ContainsKey(car) && !aboard.ContainsValue(car) && !b.Retreating.ContainsKey(car) && AiFacts.Supply(unitIdOf.GetValueOrDefault(car)) && !Posted(b, car))
             {
                 wa.Car = car; var behind = Behind(best.at, face, 40f); b.Group.Wave.Remove(car); Drive(bus, new List<int> { car }, new(), behind, 8f, -9130); Note(b, car, "WatchSupply"); S(b, "watch_supply_car");
             }

@@ -66,7 +66,12 @@ internal sealed class AiBuy
     // infantry's share grows, up to 2 1/2 times at 50 % (Daugavpils: 32 % at Alpha, 24 % at Echo, 0-18 % elsewhere), and the vehicles' shrinks. 0 for the regular AI
     internal float Forest;
     float Wood(AiRole r) { float f = Math.Clamp((Forest - 0.2f) / 0.3f, 0f, 1f); return r switch { AiRole.Inf => 1f + 1.5f * f, AiRole.AT => 1f + 0.5f * f, AiRole.Armor => 1f - 0.4f * f, AiRole.Ifv => 1f - 0.5f * f, _ => 1f }; }
-    float Want(AiRole r) => Mix[r] * Lean.GetValueOrDefault(r, 1f) * Wood(r);
+    float Want(AiRole r) => Mix[r] * Lean.GetValueOrDefault(r, 1f) * Wood(r) * Tilt(r);
+    // Lateralus 28 Dec 2026, the ordinary bots: "bots should favor buying more tanks and fire support IFVs/vehicles when attacking, and more infantry when defending. It is a subtle thing though, they still need infantry when attacking,
+    // and tanks are still useful when defending." Stance: 1 attacks, -1 defends, 0 for the general's bots and at the start; it takes 75 s from 0 to either end, so a zone that changes hands does not turn the buying round
+    internal float Stance, StanceAt = -1f;
+    internal void Leans(int to, float age) { if (StanceAt >= 0f) Stance += Math.Clamp(to - Stance, -(age - StanceAt) / 75f, (age - StanceAt) / 75f); StanceAt = Math.Max(age, 0f); }
+    float Tilt(AiRole r) => Stance >= 0f ? r switch { AiRole.Armor or AiRole.Ifv => 1f + 0.25f * Stance, AiRole.Inf => 1f - 0.15f * Stance, _ => 1f } : r switch { AiRole.Inf => 1f - 0.3f * Stance, AiRole.AT => 1f - 0.1f * Stance, AiRole.Armor or AiRole.Ifv => 1f + 0.15f * Stance, _ => 1f };
     internal AiBuy(List<AiCard> cards, System.Random rng) { this.cards = cards; this.rng = rng; }
 
     static bool Armoured(In i) => i.Enemies > 0 && i.ArmourGroups * 2 >= i.Enemies;

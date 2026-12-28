@@ -50,6 +50,7 @@ namespace FreedomArrow
                 Check("text", BotNations.Text(new[] { 2, 4 }) == "US+CN" && BotNations.Text(new int[0]) == "ANY");
                 Console.WriteLine($"nations: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
             }
+            if (a.Length > 0 && a[0] == "regular") return RegularCheck.Run();
             if (a.Length > 0 && a[0] == "squad") return SquadSim.Run(a.Contains("-v"));
             if (a.Length > 0 && a[0] == "ground") return GroundSim.Run(a.Length > 1 && int.TryParse(a[1], out var gm) ? gm : 40, a.Contains("-v"));
             bool opener = a.Contains("opener");
@@ -113,6 +114,7 @@ namespace FreedomArrow
                             DropTarget = contact && buy.Plus ? new System.Random((int)t * 7 + m).Next(500) : 0, MissileTarget = contact && buy.Plus ? new System.Random((int)t * 11 + m).Next(400) : 0, GuidedTarget = contact && buy.Plus ? new System.Random((int)t * 13 + m).Next(400) : 0, Tanks = units.Count(u => u.R == AiRole.Armor), LightTanks = units.Count(u => u.C?.LightTank == true), LightValue = units.Where(u => u.C?.LightTank == true).Sum(u => u.Value), Squads = units.Count(u => u.C?.U.Infantry == true && u.R is AiRole.Inf or AiRole.AT), Helis = units.Count(u => u.R == AiRole.Heli), CoverHelis = units.Count(u => u.R == AiRole.Heli && u.C.Cover), Fighting = units.Count(u => u.R is not (AiRole.Supply or AiRole.Transport)), Rear = units.Count(u => u.R == AiRole.AA && !u.C.U.Infantry), BigGuns = units.Count(u => u.R == AiRole.Arty && !u.C.Mortar), Gunships = units.Count(u => u.R == AiRole.Heli && !u.C.AaHeli && !u.C.Scout), Enemies = contact ? 2 : 0, ArmourGroups = rng.Next(3), BigTarget = contact ? rng.Next(600) : 0, EnemyArtillery = t > 60f };
                         if (full && t % 15f == 0f) { buy.Told(t); var want = cards.Where(c => c.R is AiRole.Inf or AiRole.Armor or AiRole.AT or AiRole.Ifv).ToList(); buy.Ask(Enumerable.Range(0, 3).Select(_ => new AiBuy.Request { Name = want[rng.Next(want.Count)].U.Name, Count = 2, For = rng.Next(4), At = t }).ToArray()); }
                         else if (requests && !full && t % 60f == 0f) { var q = cards[rng.Next(cards.Count)]; buy.Ask(new[] { new AiBuy.Request { Name = q.U.Name, Count = 1 + rng.Next(2), For = rng.Next(4), At = t } }); S("asked", 1); }
+                        if (float.TryParse(Environment.GetEnvironmentVariable("STANCE"), out float stance)) buy.Stance = stance;   // 1 attack, -1 defence (Lateralus 28 Dec 2026)
                         var b = buy.Decide(i); if (b?.Req != null) { S("asked, bought", 1); if (!b.Card.U.Name.Contains(b.Req.Name.Trim()) && !b.Card.Loadout.Contains(b.Req.Name)) Fail("8 a request buys what was asked for", $"{b.Req.Name}: {b.Card.U.Name}"); }
                         if (b == null) { idle = money - buy.PlaneFund - buy.WishFund > 700f ? idle + 3f : 0f; worst = Math.Max(worst, idle); if (cover != null && t - coverAt > 90f) { Fail("2 a bomber's SEAD cover follows", $"{who} t {t}: {cover.U.Name}"); cover = null; } continue; }
                         if (full)
