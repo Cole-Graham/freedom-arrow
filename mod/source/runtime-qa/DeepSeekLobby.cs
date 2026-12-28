@@ -24,7 +24,7 @@ namespace FreedomArrow;
 //   "Show in Mod Lobbies list" of a PvP lobby, on by default (Osama 27 Dec 2026: "they should have the same options as the mulitplayer pvp to add them to the game list", "or make the game public"):
 //   it stands under PvE LOBBIES, and PLAY there takes one of the three slots. Friends also come in with the game's own invites. The players' team has three slots, always open or taken; the other team has three bots.
 // - Every PC in it calls the hub's DeepSeekSync once a second (hub/DeepSeek.cs). FIND MATCH: the hub looks for another searching party that fits; the smaller one gets the invite of the
-//   other lobby, leaves its own and joins. No open slot left: the hub gives a start time (45 s to pick decks with strangers, 5 s without), everyone gets ready and the host launches.
+//   other lobby, leaves its own and joins. No open slot left: the hub gives a start time (45 s to pick decks with strangers, 5 s without), everyone gets ready (by hand, or by itself when the time is up) and the host launches.
 // - Our panel stands where the game's READY UP panel is in our lobbies: the left column under the flag rows (LobbyFrame.cs). The settings do nothing, and the map card
 //   with its button is under a plain box (Osama 27 Dec 2026: "take off the map selection, the matchmaker chooses the map right?"; he had clicked the dead button 21 times; "replace it with a random 3v3 map or something like that"): the map is picked
 //   at random when the lobby is made, and its picture and name stand there once the team is complete.
@@ -182,6 +182,22 @@ static class DeepSeekLobby
     static bool Watching(NetworkLobbyService l)=>l?.State!=null&&!l.IsHost&&l.State.TryGetClientById(RankedMenu.MyClientId(),out var c)&&c!=null&&c.TeamSide==TeamSide.NotDefined;
     // the players in the three slots are ready; the host always counts as ready, and observers do not count
     static bool TeamReady(NetworkLobbyService l)=>SlotsOf(l,side).Take(Slots3).All(s=>s!=null&&(s.ClientId==l.State.HostId||l.State.TryGetClientById(s.ClientId,out var c)&&c!=null&&c.Status==ClientLobbyStatus.Ready));
+    // Ready buttons (Lateralus 28 Dec 2026, thread Lateralus2: "are there ready buttons in the deepseek lobbies? there should be"): each team mate of the host has READY UP / CANCEL
+    // READY in our panel as soon as he sits in a slot; the tick on his card shows it. The host's START needs all of them ready. After a search with strangers the clock still starts
+    // the match by itself and makes everyone ready at its end, so nobody can hold it up; when all are ready before, the host can start at once.
+    static (bool me,int ready,int mates) Ready(NetworkLobbyService l)
+    {
+        int id=RankedMenu.MyClientId(),ready=0,mates=0;bool me=false;
+        foreach(var s in SlotsOf(l,side).Take(Slots3))
+            if(s!=null&&s.Status==LobbySlotStatus.Occupied&&!s.IsBot&&s.ClientId!=l.State.HostId&&l.State.TryGetClientById(s.ClientId,out var c)&&c!=null){mates++;if(c.Status==ClientLobbyStatus.Ready){ready++;me|=c.Id==id;}}
+        return (me,ready,mates);
+    }
+    static float readyClick;
+    static void ToggleReady()
+    {
+        var l=Lobby();int me=RankedMenu.MyClientId();float now=Time.unscaledTime;if(l?.State==null||me<0||now<readyClick||!l.State.TryGetClientById(me,out var c)||c==null)return;
+        readyClick=now+1f;bool on=c.Status!=ClientLobbyStatus.Ready;l.ChangeClientReadyStatus(me,!on);Say(on?"READY UP":"CANCEL READY");   // the game sends the chosen deck with it
+    }
     static readonly Dictionary<string,int> tries=new();static float nextSeats;
     static void Seats(NetworkLobbyService l,float now)
     {
@@ -266,7 +282,7 @@ static class DeepSeekLobby
     // "Show in Mod Lobbies list" is. Before, they were on a canvas of ours over the whole menu, which is left only for the notes on another page (a match starts, moving to a team)
     static RectTransform layer;
     static void Off(){if(built.Length==0)return;built="";clock=null;if(FaUi.Alive(canvas))canvas.gameObject.SetActive(false);if(FaUi.Alive(layer))UnityEngine.Object.Destroy(layer.gameObject);layer=null;}
-    static Canvas canvas;static bool watch;static string built="";static bool panelOff;static TextMeshProUGUI clock;static string note="";static float noteUntil;
+    static Canvas canvas;static bool watch;static (bool me,int ready,int mates) rd;static string built="";static bool panelOff;static TextMeshProUGUI clock;static string note="";static float noteUntil;
     const float PW=360,PH=186;static readonly Color Neon=new(0.22f,1f,0.08f),Blue=new(0.3f,0.42f,1f),Bg=new(0.055f,0.063f,0.075f,1f);
     static string Clock(float s){int n=Mathf.Max(0,Mathf.CeilToInt(s));return $"{n/60}:{n%60:00}";}
     static void Panel(float now)
@@ -276,7 +292,7 @@ static class DeepSeekLobby
         {
             var l=here!=0?Lobby():null;bool host=l!=null&&here!=0&&l.IsHost;
             if(here==0&&!moving&&now>=noteUntil){Off();return;}
-            int players=0,free=0;if(here!=0&&l?.State!=null){var t=Team(l);players=t.seated.Count;free=t.free;}
+            int players=0,free=0;rd=default;if(here!=0&&l?.State!=null){var t=Team(l);players=t.seated.Count;free=t.free;rd=Ready(l);}
             string state=moving?"move":here==0?"note":launched?"launch":startAt>0f?"start":hub.Known&&hub.Coming>0?"coming":(host?search:hub.Searching)&&free>0?"search":free>0?"idle":"full";
             // Osama 27 Dec 2026: "the find a match button should be hidden when you leave the lobby and return when you get back to the lobby": on another menu page (Mod Lobbies, Arsenal) the panel is off.
             // Only a match that is about to start still shows, in the middle of the top edge
@@ -285,7 +301,7 @@ static class DeepSeekLobby
             float top=ModLobbyNoGroup.ShownBox!=null?666f:602f;   // the box pushes the flag rows, and the game's ready panel, 64 down (LobbyFrame)
             if(top!=panelTop){panelTop=top;built="-";}
             watch=here!=0&&free==0&&Watching(l);
-            string key=$"{shownHere}{RankedMenu.LobbyReady}|{state}|{host}|{players}|{free}|{hub.Matched}|{hub.Others}|{Connected}|{(l==null?"":HostName(l))}|{moveHost}|{FaUi.Chinese()}|{(now<noteUntil?note:"")}|{watch}|{MapBox(l,free)}";
+            string key=$"{shownHere}{RankedMenu.LobbyReady}|{state}|{host}|{players}|{free}|{hub.Matched}|{hub.Others}|{Connected}|{(l==null?"":HostName(l))}|{moveHost}|{FaUi.Chinese()}|{(now<noteUntil?note:"")}|{watch}|{rd}|{MapBox(l,free)}";
             if(key!=built||!FaUi.Alive(layer)&&!(FaUi.Alive(canvas)&&canvas.gameObject.activeSelf)){Build(state,host,players,free,l);built=key;}
             if(clock!=null)clock.text=state switch{"start"=>Clock(startAt-now),"search"=>Clock(host?now-searchFrom:hub.Wait+now-hubAt),_=>""};
         }
@@ -318,17 +334,21 @@ static class DeepSeekLobby
             const float L=20;float w=PW-2*L;
             string title=state=="move"?FaUi.T($"JOINING {moveHost.ToUpperInvariant()}'S TEAM",$"正在加入 {moveHost} 的队伍"):l==null?"DEEPSEEK":Title(l);
             var head=FaUi.Txt(L,8,w,26,title,19,FaUi.Main,true);head.fontSizeMax=19;head.fontSizeMin=10;head.enableAutoSizing=true;
-            if(inLobby)FaUi.Txt(L,34,w,22,FaUi.T($"{players} of {players+free} players",$"{players} / {players+free} 名玩家"),15,FaUi.Green,true);
+            if(inLobby)FaUi.Txt(L,34,w,22,FaUi.T($"{players} of {players+free} players",$"{players} / {players+free} 名玩家")+(rd.mates>0?FaUi.T($"  ·  {rd.ready} of {rd.mates} ready",$"  ·  {rd.ready} / {rd.mates} 已准备"):""),15,FaUi.Green,true);
             if(wait!=null){bool go=state=="start";FaUi.Txt(L,58,w-104,46,wait,32,go?Neon:new Color(0.58f,0.68f,1f),true);clock=FaUi.Txt(L+w-110,58,110,46,"",36,go?Neon:Color.white,true,TextAlignmentOptions.MidlineRight);}
+            bool all=free==0&&rd.ready==rd.mates,mate=!host&&here!=0&&!watch&&rd.mates>0;
             string tip=watch?FaUi.T("The team is full, so you watch this match as an observer.","队伍已满，你将以观察者身份观看本场比赛。"):state switch
             {
                 "move"=>FaUi.T("A team was found. You leave this lobby and join theirs.","已找到队伍，你将离开此大厅并加入他们。"),
                 "note"=>note,
                 "idle"=>!Connected?FaUi.T("Not connected to the Freedom Arrow server. Trying again.","未连接到 Freedom Arrow 服务器，正在重试。")
                     :host?FaUi.T("DeepSeek is always 3v3. Invite friends, or FIND MATCH fills the open slots.","DeepSeek 对战固定为 3v3。邀请好友，或用「寻找比赛」填满空位。"):FaUi.T($"Waiting for {HostName(l)} to find a match.",$"等待 {HostName(l)} 开始匹配。"),
-                "full"=>host?FaUi.T("The team is ready. Pick your decks, then start.","队伍已就绪。选择卡组后开始。"):FaUi.T($"Pick your deck. {HostName(l)} starts the match.",$"选择你的卡组。{HostName(l)} 将开始比赛。"),
+                "full" when host=>all?FaUi.T("Everyone is ready. Pick your deck, then start.","全员已准备。选择卡组后开始。"):FaUi.T("The team is complete. You can start when your team mates are ready.","队伍已满。队友准备后即可开始。"),
+                "full"=>rd.me?FaUi.T($"You are ready. {HostName(l)} starts the match.",$"你已准备。{HostName(l)} 将开始比赛。"):FaUi.T("Pick your deck, then press READY UP.","选择卡组，然后点击「准备」。"),
                 "search"=>hub.Others>0?FaUi.T($"Looking for players. {hub.Others} more {(hub.Others==1?"is":"are")} searching.",$"正在寻找玩家，另有 {hub.Others} 人在匹配。"):FaUi.T("Looking for players. Nobody else is searching right now.","正在寻找玩家，目前没有其他人在匹配。"),
                 "coming"=>FaUi.T("Player found, joining your lobby.","已找到玩家，正在加入你的大厅。"),
+                "start" when hub.Matched&&host&&all=>FaUi.T("Everyone is ready. Start now, or the match starts by itself.","全员已准备。可立即开始，或等待自动开始。"),
+                "start" when hub.Matched&&mate&&!rd.me=>FaUi.T("Pick your deck, then press READY UP. The match starts by itself when the time is up.","选择卡组，然后点击「准备」。时间结束后比赛将自动开始。"),
                 "start"=>FaUi.T("Pick your deck. The match starts by itself.","选择你的卡组，比赛将自动开始。"),
                 _=>FaUi.T("The match is starting.","比赛即将开始。"),
             };
@@ -349,11 +369,14 @@ static class DeepSeekLobby
             }
             switch(state)
             {
+                case "idle" or "search" or "coming" or "full" when mate:case "start" when mate&&hub.Matched:
+                    if(rd.me)Big(FaUi.T("CANCEL READY","取消准备"),new Color(0.2f,0.26f,0.5f),ToggleReady);else Big(FaUi.T("READY UP","准备"),new Color(0.13f,0.45f,0.2f),ToggleReady);break;
                 case "idle":if(host)Big(FaUi.T("FIND MATCH","寻找比赛"),Blue,Connected?()=>{search=true;play=false;searchFrom=Time.unscaledTime;nextSync=0f;Say("FIND MATCH");}:null);else Big(FaUi.T("WAITING FOR THE HOST","等待房主"),Blue,null);break;
-                case "full":if(host)Big(FaUi.T("START","开始"),FaUi.Red,Connected?()=>{play=true;search=false;nextSync=0f;Say("START");}:null);else Big(FaUi.T("WAITING FOR THE HOST","等待房主"),Blue,null);break;
+                case "full":if(host)Big(all?FaUi.T("START","开始"):FaUi.T($"WAITING: {rd.ready} OF {rd.mates} READY",$"等待准备：{rd.ready} / {rd.mates}"),FaUi.Red,Connected&&all?()=>{play=true;search=false;nextSync=0f;Say("START");}:null);else Big(FaUi.T("WAITING FOR THE HOST","等待房主"),Blue,null);break;
                 case "search":Big(host?FaUi.T("CANCEL","取消"):FaUi.T("WAITING FOR PLAYERS","等待玩家"),new Color(0.2f,0.26f,0.5f),host?Cancel:null);break;
                 case "coming":Big(FaUi.T("PLAYER FOUND","已找到玩家"),Blue,null);break;
                 case "start" when watch:Big(FaUi.T("OBSERVER","观察者"),Blue,null);break;
+                case "start" when host&&hub.Matched&&all:Big(FaUi.T("START NOW","立即开始"),FaUi.Red,()=>{startAt=Time.unscaledTime;Say("START NOW");});break;
                 case "start":Big(host&&!hub.Matched?FaUi.T("CANCEL","取消"):FaUi.T("PICK YOUR DECK","选择卡组"),new Color(0.45f,0.08f,0.1f),host&&!hub.Matched?Cancel:null);break;
                 case "launch":Big(FaUi.T("LAUNCHING","正在开始"),Blue,null);break;
                 case "move":Big(FaUi.T("JOINING","正在加入"),Blue,null);break;
