@@ -127,7 +127,21 @@ public sealed partial class Prototype
         else if (CurrentEconomySession() != service._session.Pointer) reason = "economy session is not the current game";
         return reason.Length == 0;
     }
+    // A host who only watches (Virgil, NOTE190; fight 10347271, 28 Dec 2026, Osama: "I don't feel like one of hte AI is buying anymore"). The game multiplies every income on this PC by IncomeMultiplayer, which it works out for the local
+    // player's own team: 0 until the battle runs, then players of that team / those of them who play. For a spectator that is no team that plays. In all 4 logged matches whose host sat with the spectators (26 to 28 Dec) the bots
+    // got +0 a minute, with a seated host never. The bots' income is worked out on the host's PC, so there the factor is 1, as for a full team. Only while the battle runs, only for a host who is on neither side
+    static bool watchingHostSaid;
+    static void WatchingHost(PlayerEconomyService service)
+    {
+        var room = service?._netRoomService; var state = room?.State; var h = room?.NetUserRoomStateHandler;
+        if (state == null || h == null || room.IsReplay || state.Status != Il2CppNetworkCommon.Enums.RoomStatus.InProcess || h.IncomeMultiplayer == 1f) return;
+        int me = FreedomArrow.RankedMenu.MyClientId(); if (me <= 0 || state.HostId != me) return;
+        var team = GameController.Instance?.GameSession?.CurrentPlayer?.TeamSide; if (team is null or Il2CppNetworkCommon.Enums.TeamSide.Alpha or Il2CppNetworkCommon.Enums.TeamSide.Bravo) return;
+        float was = h.IncomeMultiplayer; h.IncomeMultiplayer = 1f;
+        if (!watchingHostSaid) { watchingHostSaid = true; MelonLoader.MelonLogger.Msg($"FREEDOM_ARROW_ECONOMY this PC hosts the match and watches as {team}: income factor {was} -> 1, so that the bots are paid"); }
+    }
     static IntPtr gptSaid, testSaid;
+    static int inactiveSaid;
     public static bool EconomyBefore(PlayerEconomyService __instance, out bool __state)
     {
         __state = false;
@@ -142,8 +156,10 @@ public sealed partial class Prototype
             // A nested call must not close its caller's scope. OnUpdate owns cleanup if a
             // postfix was skipped; refuse this call until that same-thread cleanup runs.
             if (economyDepth != 0) { EconomyFault(new InvalidOperationException("Nested or unfinished economy update")); return false; }
+            WatchingHost(__instance);
             if (!EconomyAllowed(__instance, out string reason))
             {
+                if (reason != economyLastReason && inactiveSaid++ < 12) MelonLoader.MelonLogger.Msg("FREEDOM_ARROW_ECONOMY flat income off: " + reason);   // in the uploaded log too
                 if (reason != economyLastReason) { Log("economy_inactive", new { reason }); economyLastReason = reason; }
                 return true; // Native economy remains responsible when this override is inactive.
             }
