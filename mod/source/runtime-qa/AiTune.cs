@@ -44,6 +44,10 @@ internal static class Tune
         StrikeNeedsSamDown = N("strike_needs_sam_down", 0f, 0f, 1f),   // 1: no strike plane is bought or sent while a long-range SAM is known alive within its reach of the target or of the way there, and SEAD planes go for that SAM first; 0: no such rule
         SamReach = N("sam_reach", 1500f, 0f, 10000f),              // that reach (HQ-9C 1,425, HQ-9B and Patriot PAC-2 1,300)
         SeadWait = N("sead_wait", 40f, 0f, 600f);                   // so long a strike plane waits for its SEAD plane, then it goes home
+    // short-range AA that goes for a helicopter (CommanderScout.HuntHelo). 1 = 2 m
+    internal static readonly Number
+        HuntReachShare = N("hunt_reach_share", 0.85f, 0f, 1.5f),   // it stays where it is when the helicopter is within this share of its reach
+        AaKeepVehicle = N("aa_keep_vehicle", 700f, 0f, 3000f), AaKeepFoot = N("aa_keep_foot", 450f, 0f, 3000f);   // no nearer to a known ground enemy than this
     // the general's questions, shells and groups (AiGeneral)
     internal static readonly Number
         ShellWait = N("shell_wait", 15f, 0f, 120f), FireWait = N("fire_wait", 60f, 0f, 600f), OneWait = N("one_wait", 180f, 0f, 3600f),

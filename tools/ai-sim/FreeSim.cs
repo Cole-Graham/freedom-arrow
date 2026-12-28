@@ -82,7 +82,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -117,6 +117,17 @@ internal static class FreeSim
         // dropped in one answer and given again: the same order with the same clock; 3 min after the wait a new one
         float t = w.T; f.At = f.WaitAt = t; f.FiredAt = t; Give("{\"plan\":\"test\",\"jobs\":[],\"fires\":[]}"); W("dropped", w.Gen.Fires.Count == 0, true); Give(with); W("given again: the old order", w.Gen.Fires.FirstOrDefault() == f, true); W("and no second wait", AiGeneral.Waits(f, w.T, true), false);
         f.At = f.WaitAt = f.FiredAt = w.T - 200f; Give(with); W("3 min after the wait it is a new order", w.Gen.Fires.Count == 1 && w.Gen.Fires[0] != f, true);
+    }
+    // short-range AA after a helicopter (PlaneRules.HuntPlace; Virgil, NOTE145). Our spawn at 0,0, the wave at 3000,0, the enemy to the right
+    static void Hunt()
+    {
+        void N(string what, bool ok) => Check("H1 hunt", ok, what); static float D(float a, float b, float c, float d) => MathF.Sqrt((a - c) * (a - c) + (b - d) * (b - d)); float x, z; var none = new List<(float x, float z)>();
+        bool At(float hx, bool vehicle, float reach, List<(float x, float z)> foes) => PlaneRules.HuntPlace(hx, 0f, 2500f, 0f, 0f, 0f, 3000f, 0f, vehicle, reach, foes, vehicle ? 700f : 450f, out x, out z);
+        N("a helicopter over our own wave, nobody near: 600 from it", At(3100f, true, 1000f, none) && MathF.Abs(x - 2500f) < 1f); N("a vehicle stays 150 behind the wave", At(3500f, true, 1000f, none) && x <= 2850f && x > 2740f); N("a squad may go up to 600 from it", At(3500f, false, 1000f, none) && MathF.Abs(x - 2900f) < 1f);
+        var foes = new List<(float x, float z)> { (3300f, 100f), (3500f, -200f) }; N("back from known ground enemies: a vehicle 700, still in reach", At(3400f, true, 1000f, foes) && foes.All(f => D(f.x, f.z, x, z) >= 700f) && D(x, z, 3400f, 0f) <= 1000f); float vx = x; N("a squad 450", At(3400f, false, 1000f, foes) && foes.All(f => D(f.x, f.z, x, z) >= 450f) && x >= vx);
+        N("no such place within its reach: no hunt", !At(3900f, true, 1000f, foes) && !At(4500f, false, 1000f, none.Append((4000f, 0f)).Append((3700f, 0f)).ToList())); N("no figure for its reach: 900", At(3500f, true, 0f, none) && D(x, z, 3500f, 0f) <= 900f);
+        // Osama's Daugavpils match: the MML drove to 252 from a ground unit with none of ours nearer to the enemy
+        var line = new List<(float x, float z)> { (3250f, 0f), (3400f, 300f), (3350f, -250f) }; bool go = At(3300f, true, 1000f, line); N($"a helicopter over the enemy's line 300 from ours: {(go ? $"{x:0}, {line.Min(f => D(f.x, f.z, x, z)):0} from the nearest" : "no hunt")}", !go || line.All(f => D(f.x, f.z, x, z) >= 700f) && x <= 2850f);
     }
     // the direct orders of the server (AiDirect.cs; Osama 27 Dec 2026: "override and control everything down to individual unit micro"): what is read, what is refused, a wave now, a unit into another group
     static void Orders()

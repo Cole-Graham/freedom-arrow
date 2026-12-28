@@ -68,9 +68,10 @@ internal static class AiFacts
     public static bool AirWeapons(int unit) { Parse(); return airDefault.Contains(unit); }
     // longest default-loadout range (table units = world units; the card shows twice): against high-altitude aircraft (HighAltRange, the
     // game uses GroundRange when it is 0) for rounds that hit aircraft, and against ground (GroundRange) for rounds that hit ground targets
+    public static float HeliRange(int unit) { Parse(); return heliRange.GetValueOrDefault(unit); }   // the reach of its default weapons against helicopters
     public static float HighRange(int unit) { Parse(); return highRange.GetValueOrDefault(unit); }
     public static float GroundRange(int unit) { Parse(); return groundRange.GetValueOrDefault(unit); }
-    static readonly Dictionary<int, float> highRange = new(), groundRange = new();
+    static readonly Dictionary<int, float> highRange = new(), heliRange = new(), groundRange = new();
     // rounds fired by plane guns (WeaponAmmunitions rows of PlaneGun weapons)
     public static bool GunRound(int ammo) { Parse(); return gunRounds.Contains(ammo); }
     static readonly HashSet<int> gunRounds = new(), smallBombs = new();
@@ -179,11 +180,11 @@ internal static class AiFacts
             var gun = new HashSet<int>(); foreach (var r in Rows("WeaponsJson")) if (S(r, "Name").StartsWith("PlaneGun", StringComparison.Ordinal) || I(r, "Type") == 116) gun.Add(I(r, "Id"));
             var barrel = new HashSet<int>(); foreach (var r in Rows("WeaponsJson")) if (I(r, "Type") is 110 or 114 or 115 or 116) barrel.Add(I(r, "Id"));   // guns, the AC-130's too
             var cannon = new HashSet<int>(); foreach (var r in Rows("WeaponsJson")) if (I(r, "Type") is 110 or 114) cannon.Add(I(r, "Id"));
-            var ammo = new Dictionary<int, (int seeker, int target, float pen, float blast)>(); var airRange = new Dictionary<int, float>(); var hiR = new Dictionary<int, float>(); var gR = new Dictionary<int, float>();
+            var ammo = new Dictionary<int, (int seeker, int target, float pen, float blast)>(); var airRange = new Dictionary<int, float>(); var hiR = new Dictionary<int, float>(); var loR = new Dictionary<int, float>(); var gR = new Dictionary<int, float>();
             foreach (var r in Rows("AmmunitionsJson"))
             {
                 ammo[I(r, "Id")] = (I(r, "Seeker"), I(r, "TargetType"), F(r, "PenetrationAtGroundRange"), F(r, "HealthAOERadius")); airRange[I(r, "Id")] = Math.Max(F(r, "LowAltRange"), F(r, "HighAltRange"));
-                gR[I(r, "Id")] = F(r, "GroundRange"); hiR[I(r, "Id")] = F(r, "HighAltRange") > 0f ? F(r, "HighAltRange") : F(r, "GroundRange");
+                gR[I(r, "Id")] = F(r, "GroundRange"); loR[I(r, "Id")] = F(r, "LowAltRange") > 0f ? F(r, "LowAltRange") : F(r, "GroundRange"); hiR[I(r, "Id")] = F(r, "HighAltRange") > 0f ? F(r, "HighAltRange") : F(r, "GroundRange");
             }
             var unitWeaponAmmo = new Dictionary<(int, int), List<(int ammo, int qty)>>();
             foreach (var r in Rows("WeaponAmmunitionsJson"))
@@ -200,6 +201,7 @@ internal static class AiFacts
                 if (gun.Contains(w)) { if (a.pen >= StrongGunPen) strongGun.Add(u); }
                 else { if ((a.target & GroundMask) != 0) ground.Add(u); if ((a.target & (8 | 16)) != 0) { airDefault.Add(u); if (a.seeker > 0 && a.seeker != SeadSeeker) airMissile.Add(u); } }
                 int am0 = I(r, "AmmunitionId");
+                if ((a.target & 8) != 0) heliRange[u] = Math.Max(heliRange.GetValueOrDefault(u), loR.GetValueOrDefault(am0));
                 if ((a.target & 16) != 0) highRange[u] = Math.Max(highRange.GetValueOrDefault(u), hiR.GetValueOrDefault(am0));
                 if ((a.target & GroundMask) != 0) groundRange[u] = Math.Max(groundRange.GetValueOrDefault(u), gR.GetValueOrDefault(am0));
             }

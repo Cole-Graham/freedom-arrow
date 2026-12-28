@@ -48,6 +48,23 @@ internal static class PlaneRules
         return l;
     }
     internal const float Blast = 75f;
+    // Short-range AA after a helicopter (Osama 27 Dec 2026, 22:5x: "I noticed the AI brings its shorad like MML to the frontlines"; Virgil, NOTE145: 3 of 3 such vehicles of his two matches drove to 600 from the helicopter, which hovers over its own
+    // line, and stood 170 to 400 from his ground units before all of ours). The hunt itself is his order of 23 Dec; it gets bounds. Reach: no figure in the tables = 900
+    internal const float HuntAt = 600f, HuntReach = 900f, BehindWave = 150f, PullBack = 550f;
+    // the place to fire from: 600 from the helicopter, then back toward our spawn in steps of 100 until no known ground enemy is within keep and a vehicle stands 150 or more behind its group's wave; false when the helicopter is out of reach there
+    internal static bool HuntPlace(float hx, float hz, float px, float pz, float sx, float sz, float wx, float wz, bool vehicle, float reach, System.Collections.Generic.List<(float x, float z)> foes, float keep, out float x, out float z)
+    {
+        static (float x, float z) Unit(float a, float b) { float l = System.MathF.Sqrt(a * a + b * b); return l < 0.01f ? (0f, 0f) : (a / l, b / l); }
+        static float D(float ax, float az, float bx, float bz) => System.MathF.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
+        var own = Unit(px - hx, pz - hz); var back = Unit(sx - hx, sz - hz); var mix = Unit(2f * own.x + back.x, 2f * own.z + back.z); x = hx + mix.x * HuntAt; z = hz + mix.z * HuntAt; if (reach <= 0f) reach = HuntReach; var home = Unit(sx - wx, sz - wz);
+        for (int k = 0; k < 60; k++)
+        {
+            if (D(x, z, hx, hz) > reach) return false; float ax = x, az = z;
+            if (!foes.Exists(f => D(f.x, f.z, ax, az) < keep) && (!vehicle || (x - wx) * home.x + (z - wz) * home.z >= BehindWave)) return true;
+            var step = Unit(sx - x, sz - z); if (step == (0f, 0f)) return false; x += step.x * 100f; z += step.z * 100f;
+        }
+        return false;
+    }
     // A strike plane is bought only for a target its own weapon takes when it gets there. Osama's match of 26 Dec 2026 on rc.2 (game-01f2afbd): 9 strike planes bought in 32 minutes, 5 went home 12 to 26 s later with "no target
     // (worth a run)", each with its SEAD escort, and each such purchase kept the next strike away for 100 s. Four of the five were bought for a target of another kind: an XQ-58A and an F-15EX with guided bombs and an F-15E with Mavericks
     // "against 210 / 195 points close together", an F-111F with bombs for one vehicle worth 300. The run asks its own question: guided bombs drop by precision strike (150 points within one blast: guided), a plane with missiles and no
