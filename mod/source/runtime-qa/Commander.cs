@@ -2186,8 +2186,15 @@ internal static partial class Commander
         }
     }
     // A strike plane without a target goes home and is sold (Lateralus 28 Dec 2026; AiRules.StrikeNoTargetHome): until then it flew its patrol until the fuel was low, and paid back later because of the fuel it had used. Only planes bought to
-    // attack ground units; fighters, also those with bombs, and SEAD planes stay. Not during an attack order, and not with an enemy plane behind it
+    // attack ground units; fighters, also those with bombs, and SEAD planes stay. Not with an enemy plane behind it, and never
+    // during an attack: a bombing run goes to its place also when the target is no longer spotted (read in the game, build 27569374: AirstrikeCommand flies to a fixed point, its IsValid asks for bombs and the map's bounds only)
     static readonly Dictionary<int, float> strikeIdle = new();   // since when it has no target
+    // does this plane fly an attack now: a bombing or strafing run, a precision strike, an attack on a unit
+    static bool Attacking(Il2CppDefaultEcs.Entity e)
+    {
+        if (!e.Has<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>()) return false; var c = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>(e)?._currentCommand; if (c == null) return false;
+        return c.TryCast<Il2CppBrokenArrow.Client.Ecs.Commands.AirstrikeCommand>() != null || c.TryCast<Il2CppBrokenArrow.Client.Ecs.Commands.PrecisionStrikeCommand>() != null || c.TryCast<Il2CppBrokenArrow.Client.Ecs.Commands.AttackCommand>() != null;
+    }
     static void NoTargetHome(EcsEventBus bus, Bot b, Vector3 defend, float now)
     {
         if (!AiRules.StrikeNoTargetHome.On(b.Group.Plus)) return;
@@ -2201,7 +2208,7 @@ internal static partial class Commander
                     var p = PosOf(u); var load = BotPlaneGuns.Read(e); if (p == Vector3.zero || !load.known) continue;
                     float patrol = Near(post, false), here = Near(p, false); if (patrol < 0f || here >= 0f && here < patrol) patrol = here;
                     bool target = PlaneRules.HasTarget(load.guidedBombs, load.bombs && !load.guidedBombs, load.missile || load.rockets || AiFacts.StrongGun(unitIdOf.GetValueOrDefault(u)), Near(defend, load.guidedBombs), patrol);
-                    if (target || now - tf.BombAt < PlaneRules.RunTakes || now - b.LastCounterBattery < PlaneRules.RunTakes || Hunted(tf, now)) { strikeIdle.Remove(u); continue; }
+                    if (target || PlaneRules.Busy(Attacking(e), now - tf.BombAt, now - b.LastCounterBattery) || Hunted(tf, now)) { strikeIdle.Remove(u); continue; }
                     if (!strikeIdle.TryGetValue(u, out float since)) { strikeIdle[u] = now; continue; } if (now - since < PlaneRules.NoTarget) continue;
                     strikeIdle.Remove(u); b.NoStrikeAt = now; S(b, "strike_no_target_home"); try { CmdAbility(bus, Ints(new List<int> { u }), NodeAbilityEnum.Afterburner, false, true); } catch (Exception x) { Err("afterburner", x); }
                     GoHome(bus, b, tf, u, $"no target for {now - since:0} s, {groups.Count} enemy group(s) known", now);

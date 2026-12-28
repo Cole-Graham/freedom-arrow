@@ -97,7 +97,7 @@ internal static class AiRules
     // ---- the rest ----
     internal static readonly AiRule
         PlaneRuns = Llm("PlaneRuns", "planes fly one attack and go home, at the first damage too (CommanderPlanes.cs)"),
-        StrikeNoTargetHome = Regular("StrikeNoTargetHome", "a strike plane without a target for 10 s goes home and is sold, fighters and SEAD planes stay on patrol; the LLM's team has it in PlaneRuns, after 6 s"),
+        StrikeNoTargetHome = Regular("StrikeNoTargetHome", "a strike plane without a target for 10 s goes home and is sold, but never during an attack, fighters and SEAD planes stay on patrol; the LLM's team has it in PlaneRuns, after 6 s"),
         GroundHome = Both("GroundHome", "home is a ground spawn; without it a bot takes the first spawn point of the file, for Alpha on 3v3 Dam and 3v3 Baltiisk the one for planes"),
         SpawnNearGroup = Llm("SpawnNearGroup", "a unit spawns near the zone of the group it is bought for"),
         SquadsKnown = Llm("SquadsKnown", "a purchase is taken over when the vehicle and all its squads are there, a squad that was missed is taken in"),

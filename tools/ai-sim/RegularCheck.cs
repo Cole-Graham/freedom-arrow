@@ -45,6 +45,7 @@ static class RegularCheck
         bool T(bool guided, bool dumb, bool direct, float spot, float patrol) => PlaneRules.HasTarget(guided, dumb, direct, spot, patrol);
         Check("no enemy known: no target for any load", !T(true, true, true, -1f, -1f)); Check("guided bombs up to 8,000", T(true, false, false, 7900f, -1f) && !T(true, false, false, 8100f, 100f));
         Check("other bombs up to 2,500", T(false, true, false, 2400f, -1f) && !T(false, true, false, 2600f, 100f)); Check("missiles and rockets within the patrol radius", T(false, false, true, -1f, 5900f) && !T(false, false, true, 100f, 6100f)); Check("nothing aboard: no target", !T(false, false, false, 10f, 10f));
+        Check("a run goes on without a target in sight, however long", PlaneRules.Busy(true, 200f, 999f)); Check("an order just given counts", PlaneRules.Busy(false, 5f, 999f) && PlaneRules.Busy(false, 999f, 80f)); Check("then it is free", !PlaneRules.Busy(false, 11f, 91f));
         // buying
         var buy = new AiBuy(new(), new System.Random(1)); buy.Leans(1, 0f); Check("starts even", buy.Stance == 0f); buy.Leans(1, 30f); Check("moves slowly", buy.Stance is > 0.3f and < 0.5f); buy.Leans(1, 200f); Check("full attack", buy.Stance == 1f); buy.Leans(-1, 400f); Check("full defence", buy.Stance == -1f);
         Console.WriteLine($"regular: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
