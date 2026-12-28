@@ -362,6 +362,7 @@ Ways to make AA placement easier (not implemented, not tested):
 - **Radar off:** the range is already × 1.0, so the switch changes nothing.
 - **Panel:** `FlatIncomeMod.TargetFilter` (Actual Arrow) opens for unit role 15 only. A postfix on its own method `IsLongRangeAa` also opens it for every other unit with the long-range radar (low range × 2: NASAMS, HQ-6A, HQ-11 and the dev-only Crotale NG, Crotale 4x4, Sky Sabre and K-SAM).
 - **Bots** do not use it.
+- **Marker on the unit label:** "x1.5" (yellow) or "x1.0" (orange) right of the radar icon; FULL shows nothing. Grey while the radar is off. Own units only: the setting is not sent to other players. It is a child of the label beside `LabelView.RadarIcon` (label prefab: icon at 34, 1.5 from the centre of the 56 x 40 label, 12 x 12 units).
 - **Reticle:** the game's targeting reticle works out the range itself (5e), so it still shows the full range against a low plane.
 - **Not verified in a game.**
 
@@ -420,3 +421,4 @@ Ways to make AA placement easier (not implemented, not tested):
 - 2026-12-28 15:01 PST (America/Los_Angeles) — Section 5f: LOW ALT range switch (Lateralus).
 - 2026-12-28 15:19 PST (America/Los_Angeles) — Section 1b: the altitude arrow on the plane cards (Lateralus).
 - 2026-12-28 15:35 PST (America/Los_Angeles) — LoS tool target picker: a release leaves out DEV and TEST units (Lateralus).
+- 2026-12-28 15:43 PST (America/Los_Angeles) — 5f: marker on the unit label (Lateralus).

@@ -4,6 +4,7 @@ using System.Threading;
 using HarmonyLib;
 using Il2CppBrokenArrow.Shared.Ecs;
 using Il2CppBrokenArrow.Client.Ecs.UI.BaseElements.Tooltip;
+using Il2CppBrokenArrow.Client.Ecs.UI.Labels.Components;
 using Il2CppBrokenArrow.DataBase.Models;
 using Il2CppBrokenArrow.Shared.Ecs.Components;
 using Il2CppDefaultEcs;
@@ -22,7 +23,9 @@ namespace FreedomArrow;
 //   The game's targeting reticle works out its range itself (docs/engine/low-altitude-and-air-sight.md 5e), so it still shows the full range.
 // - The panel also opens for the other units with the long-range radar (NASAMS, HQ-6A, HQ-11 ...; Lateralus: "Yes"): a postfix on FlatIncomeMod.TargetFilter.IsLongRangeAa,
 //   a method of that mod, not of the game. It runs once for a unit, when the player first selects it.
-// Logs: install line, first panel row, first 10 clicks, first 5 shortened ranges, first error then off for the session.
+// - Marker (Lateralus 28 Dec 15:42, option A of work/low-alt-ind-1228): "x1.5" (yellow) or "x1.0" (orange) right of the radar icon on the unit's label; FULL shows
+//   nothing. Grey while the radar is off: the range is x1.0 then, and the number is what comes back with the radar. Own units only, the setting is not sent to others.
+// Logs: install line, first panel row, first 10 clicks, first 5 shortened ranges, first marker, first error then off for the session (a marker error: only the markers off).
 static class LowAltSwitch
 {
     const float LongRangeRadar=2f,RowHeight=28;   // low-altitude range multiplier of the long-range radar (abilities 59, 123); no other radar has 2
@@ -32,6 +35,10 @@ static class LowAltSwitch
     static Dictionary<ulong,float> snap=new();                  // copy the range postfix reads from the game's worker threads
     static FieldInfo panelField,shownField,selectedField;static MethodInfo sound;
     static IntPtr hasPlane,getAlt,getAltCode;
+    // Marker: the units the panel has opened for, and the text on their label.
+    static readonly Color Yellow=new(1f,0.84f,0.16f,1f),Orange=new(0.96f,0.52f,0.2f,1f),Grey=new(0.66f,0.7f,0.68f,1f);
+    sealed class Mark{public GameObject Root;public TextMeshProUGUI Text;public IntPtr Label;}
+    static readonly Dictionary<ulong,Entity> entities=new();static readonly Dictionary<ulong,Mark> marks=new();static float nextMarks;static bool marksOff,markSaid;
     static bool tried,on;static int broken,cuts,clicks,opened;
     static RectTransform row;static GameObject tip;static readonly RectTransform[] rects=new RectTransform[3];
     static readonly Image[] images=new Image[3];static readonly TextMeshProUGUI[] texts=new TextMeshProUGUI[3];static int over=-1,press=-1;
@@ -61,11 +68,12 @@ static class LowAltSwitch
     }
     static unsafe void RoleAfter(Entity __0,ref bool __result)
     {
-        if(__result||Volatile.Read(ref broken)!=0)return;
+        if(Volatile.Read(ref broken)!=0)return;
         try
         {
+            if(__result){entities[TargetRestrict.Key(__0)]=__0;return;}
             byte* c=HeliRange.Radar(__0);if(c==null||*(float*)(c+0x14)<LongRangeRadar)return;
-            __result=true;if(opened++<5)MelonLogger.Msg($"FREEDOM_ARROW_LOW_ALT_SWITCH unit {TargetRestrict.Key(__0):X} has the long-range radar: AIR DEFENCE TARGETS panel opened");
+            __result=true;entities[TargetRestrict.Key(__0)]=__0;if(opened++<5)MelonLogger.Msg($"FREEDOM_ARROW_LOW_ALT_SWITCH unit {TargetRestrict.Key(__0):X} has the long-range radar: AIR DEFENCE TARGETS panel opened");
         }
         catch(Exception e){Fail("panel units",e);}
     }
@@ -90,6 +98,7 @@ static class LowAltSwitch
     public static void SceneChanged()
     {
         set.Clear();Volatile.Write(ref snap,new());over=press=-1;
+        ClearMarks();entities.Clear();
         if(tip!=null)UnityEngine.Object.Destroy(tip);tip=null;   // copied from a tooltip of the old scene; made again with the next panel
     }
     public static void LateUpdate()
@@ -98,6 +107,7 @@ static class LowAltSwitch
         try
         {
             if(!tried&&Runtime.IsApplied)Install();
+            Marks();
             if(!on||!(bool)shownField.GetValue(null)){over=press=-1;return;}
             var panel=panelField.GetValue(null) as RectTransform;if(panel==null||selectedField.GetValue(null) is not List<long> units||units.Count==0)return;
             if(row==null)Build(panel);
@@ -105,7 +115,38 @@ static class LowAltSwitch
             Mouse(units);
             Paint(units);
         }
-        catch(Exception e){Fail("panel",e);if(row!=null)row.gameObject.SetActive(false);}
+        catch(Exception e){Fail("panel",e);ClearMarks();if(row!=null)row.gameObject.SetActive(false);}
+    }
+    static void ClearMarks(){foreach(var m in marks.Values)if(m.Root!=null)UnityEngine.Object.Destroy(m.Root);marks.Clear();nextMarks=0f;}
+    static void Drop(ulong unit){if(marks.Remove(unit,out var m)&&m.Root!=null)UnityEngine.Object.Destroy(m.Root);}
+    // Four times a second, and in the frame of a click. The text is a child of the label, so it moves, hides and scales with it.
+    static unsafe void Marks()
+    {
+        if(marksOff||set.Count==0&&marks.Count==0||Time.unscaledTime<nextMarks)return;
+        nextMarks=Time.unscaledTime+0.25f;
+        try
+        {
+            foreach(ulong k in marks.Keys.ToList())if(!set.ContainsKey(k))Drop(k);
+            foreach(var (k,mul) in set)
+            {
+                if(!entities.TryGetValue(k,out var e)||!e.IsAlive||!e.Has<UnitLabelComponent>()){Drop(k);continue;}
+                var view=NativeEcs.Read<UnitLabelComponent>(e).Label?._label;var icon=view?.RadarIcon;if(icon==null){Drop(k);continue;}
+                if(!marks.TryGetValue(k,out var m)||m.Root==null||m.Label!=view.Pointer){Drop(k);marks[k]=m=MakeMark(view.Title,icon,view.Pointer);}   // labels are reused by the game
+                string text=mul==1f?options[0].text:options[1].text;if(m.Text.text!=text)m.Text.text=text;
+                var color=HeliRange.ActiveRadar(e)==null?Grey:mul==1f?Orange:Yellow;if(m.Text.color!=color)m.Text.color=color;
+            }
+        }
+        catch(Exception e){marksOff=true;ClearMarks();MelonLogger.Error("FREEDOM_ARROW_LOW_ALT_SWITCH_FAILED (label marker): no markers this session, the switch still works. "+e);}
+    }
+    static Mark MakeMark(TextMeshProUGUI like,GameObject radarIcon,IntPtr label)
+    {
+        var at=radarIcon.transform.TryCast<RectTransform>();
+        var rt=new GameObject("FA_LowAltMark").AddComponent<RectTransform>();rt.SetParent(at.parent,false);rt.anchorMin=at.anchorMin;rt.anchorMax=at.anchorMax;rt.pivot=new Vector2(0f,0.5f);
+        rt.sizeDelta=new Vector2(28f,12f);rt.anchoredPosition=at.anchoredPosition+new Vector2(at.rect.width*(1f-at.pivot.x)+2f,0f);   // label units: 56 x 40 is the label
+        var t=rt.gameObject.AddComponent<TextMeshProUGUI>();t.font=like.font;t.fontSharedMaterial=like.fontSharedMaterial;t.fontStyle=FontStyles.Bold;t.fontSize=10.5f;
+        t.alignment=TextAlignmentOptions.Left;t.enableWordWrapping=false;t.raycastTarget=false;
+        if(!markSaid){markSaid=true;MelonLogger.Msg(FormattableString.Invariant($"FREEDOM_ARROW_LOW_ALT_SWITCH first label marker at {rt.anchoredPosition.x:0.#},{rt.anchoredPosition.y:0.#}"));}
+        return new Mark{Root=rt.gameObject,Text=t,Label=label};
     }
     static float Of(long unit)=>set.TryGetValue(unchecked((ulong)unit),out float m)?m:0f;
     static void Mouse(List<long> units)
@@ -119,7 +160,7 @@ static class LowAltSwitch
         if(press>=0&&press==now)
         {
             foreach(long u in units){ulong k=unchecked((ulong)u);if(options[now].mul>0)set[k]=options[now].mul;else set.Remove(k);}
-            Volatile.Write(ref snap,new(set));Sound(true);
+            Volatile.Write(ref snap,new(set));nextMarks=0f;Sound(true);
             if(clicks++<10)MelonLogger.Msg($"FREEDOM_ARROW_LOW_ALT_SWITCH {units.Count} selected unit(s) set to {options[now].text}; {set.Count} unit(s) below full");
         }
         press=-1;
