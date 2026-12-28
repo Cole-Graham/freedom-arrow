@@ -1,21 +1,28 @@
 # Weapon and loadout icons (HUDIcon / OptionPicture)
 
-## The standard for every new or redrawn weapon icon (Lateralus, 28 December 2026)
+## The standard for every weapon icon (Lateralus, 28 December 2026)
 
-**Short answer: draw on the game's own 234 x 90 grid with lines 1 px wide, at the detail of the MTL-30, and add a second, simpler drawing at half size for the weapon list. Do not trace a photo.**
+**Short answer: cut the outline out of a real reference photo, straight from the side, and leave the inside almost empty, like the game's own `INF_M4_MOD2` (M4A1 Mod. II).** Lateralus: "Lets go with A and this should be the standard for designing weapon icons from now on."
 
-- **Benchmark:** `FA_PLA_WP_MTL30`. Lateralus picked it from five levels of detail. It has part lines, rail teeth, ribs and butt lines. It has no texture lines on grips.
-- **Shape:** curved parts (grips, stocks) follow a photo of the real weapon.
-- **Four files:** `<name>.png` (fill), `<name>_OUTLINE.png`, and both again as `<name>_SMALL.png` and `<name>_OUTLINE_SMALL.png` (117 x 45).
-- **Small drawing:** main parts only. Leave out each line that would touch another line.
-- **Tool:** `tools/icons-src/weapon_grid/` (`draw.py` the look, `mtl30.py` the example, `build.py` writes the files and prints the `InfantryIcons.txt` line).
-- **Approval:** show Lateralus the drawings at game size before they go in.
+- **Examples:** `FA_PLA_WP_QBZ191`, `_SPEAR_SHORTY`, `_QBU10`, `_QJB201`.
+- **Source:** always a photo of the real weapon. Use the photos that Osama gave first. Never use our 3D models: icons drawn from them "lose the realistic appearance".
+- **Outline:** the photo's own, soft, with every small bump. Do not draw it from straight blocks and do not snap it to pixels. Line width 0.95 px.
+- **View:** straight from the side. Level a photo taken at an angle, and redraw from the side each part that it shows in perspective (bipod legs, pouches, scope ends).
+- **Proportions:** each part has the size it has on the photo. Do not draw the gun smaller to fit a long suppressor; shorten the suppressor.
+- **Inside:** small cut-outs only: magazine windows, handguard slots, ejection port, sight dots. No lines between parts, no texture on grips, no line close beside an edge.
+- **Vent holes:** the real size is more important than the number. Draw thick ovals. Holes on a face that turns away can be thinner.
+- **Rail teeth:** even spacing.
+- **Two sizes, one drawing:** 234 x 90 and the same drawing at 117 x 45 (`_SMALL`). Details may blur when the game shrinks them.
+- **Tool:** `tools/icons-src/weapon_grid/` (`photo_cut.py` the look, `photo_icons.py` the weapons, `cuts/` the cut-outs, `build.py` writes the four files and prints the `InfantryIcons.txt` line).
+- **Approval:** show Lateralus each batch beside its photos and at game size before it goes in.
+
+**Older style:** `FA_PLA_WP_MTL30` and the four tripod icons were approved before this standard. They have more inside lines.
 
 ---
 **Details (measured in the game's files, 28 Dec 2026)**
 - 854 of the game's 895 weapon pictures are 232-235 x 88-90 px. Only 39 are 936 px, and `INF_SMAW`, our earlier model, is one of them. None has mip levels.
 - The weapon list draws them about 112 px wide at 1440p, the loadout button 208 px. A 936 px picture without mip levels loses most of its line pixels there, so its lines look dotted.
-- `ChinaUi` loads the `_SMALL` drawing as mip level 1 (level bias -0.2). At 1440p the weapon list then shows the small drawing and the loadout button the large one. If a small drawing cannot be loaded, the log has `FA_SMALL_ICONS off` and the game shrinks the large one.
+- `ChinaUi` loads the `_SMALL` picture as mip level 1 (level bias -0.2). At 1440p the weapon list then shows the small drawing and the loadout button the large one. If a small drawing cannot be loaded, the log has `FA_SMALL_ICONS off` and the game shrinks the large one.
 - The build check (`weapon_icons_1210.py`) wants this format for every picture that is not on its `OLD` list. Take a name off that list when it is redrawn. Never add one.
 - The effect was calculated with the game's sampling, and it has not been seen in a game.
 
@@ -128,4 +135,5 @@ The facing check therefore compares only the solid part (alpha above 200). Not s
 - 2026-12-27 23:25:00 PST (America/Los_Angeles) — QN-202 redrawn; added the CH-901 and QN-502 weapon pictures (Osama).
 - 2026-12-28 10:21:41 PST (America/Los_Angeles) — New standard on the 234 x 90 grid with a small drawing, MTL-30 as the benchmark, box sizes read from the prefabs, tall pictures for tripod weapons (Lateralus).
 - 2026-12-28 10:43:57 PST (America/Los_Angeles) — Tripod standard 234 x 108; PF-98 (tripod), FHJ-02, HJ-8E and HJ-8H weapon icons redrawn (Lateralus).
-- 2026-12-28 19:05:12 America (America/Los_Angeles) — Unit icon standard; HJ-8E, HJ-8H and FHJ-02 Team unit icons (Lateralus).
+- 2026-12-28 11:05:12 PST (America/Los_Angeles) — Unit icon standard; HJ-8E, HJ-8H and FHJ-02 Team unit icons (Lateralus).
+- 2026-12-28 12:32:39 PST (America/Los_Angeles) — New standard: photo cut-outs with an almost empty inside, as INF_M4_MOD2 (replaces the MTL-30 benchmark); QBZ-191, SPEAR Shorty, QBU-10 and QJB-201 redrawn (Lateralus).
