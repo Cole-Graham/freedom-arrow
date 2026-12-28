@@ -36,6 +36,7 @@ internal static partial class Commander
             if (foot && !(b.HomeT.TryGetValue(u, out int car) && b.Units.ContainsKey(car) && Flat(PosOf(car), p) < 800f)) piece.Reach = 1200f;
             piece.Free = !saving.ContainsKey(u) && !aimedAt.ContainsKey(u) && !b.Retreating.ContainsKey(u) && !b.Pickup.ContainsKey(u) && !b.Watch.ContainsKey(u) && !Posted(b, u) && !b.Cappers.Values.Any(c => c.u == u) && !b.Army.G.Any(g => g.Post.ContainsKey(u))
                 && !(b.Raid != null && (b.Raid.Car == u || b.Raid.Escort == u || b.Raid.Men.Contains(u) || piece.With.Any(b.Raid.Men.Contains))) && AiOps.EnemyAt(es, p.x, p.z, 700f) < 60f;
+            piece.Value = b.Value.GetValueOrDefault(u) + piece.With.Sum(x => b.Value.GetValueOrDefault(x)); piece.House = foot && b.Garrison.ContainsKey(u) && !b.Watch.ContainsKey(u) && !b.Army.G.Any(g => g.Post.ContainsKey(u));
             pieces.Add(piece);
         }
         (float, float) Where(int n) { int id = b.Army.G[n].Command?.Zone ?? b.Army.G[n].Zone; var z = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == id); var p = z != null ? z.transform.position : b.Spawn; return (p.x, p.z); }

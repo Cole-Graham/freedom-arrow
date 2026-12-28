@@ -305,7 +305,7 @@ def facts(s):
     """what a trigger can use. match: t, ours and his (points of the two armies; his is the estimate), zp_ours and zp_his (zone points held), bare (the bot with too little AA for its groups with tanks: bot, names, groups, aa, short), even, contested (how many), lo and hi (the contested zones with the fewest and most points of ours), mass (the zone with most known enemies), mass_shelled, guns, recon, blind (a group goes to a
     zone nobody has seen for 90 s), gap (a zone of 4 or more points without known enemy or a group of ours), foot (the zone with most known enemy squads) and
     foot_n (how many). zone, for each zone a group goes to: z, pts, vehicles, squads, need (1.5 times the known enemy), beaten, gathering (the
-    biggest group that gathers for it), going_in (the biggest that attacks). group: g, gathers and what its zone has"""
+    biggest group that gathers for it), going_in (the biggest that attacks). group: g, gathers, asked (it is in "decide" now) and what its zone has"""
     Z = {z['zone']: Row(z, known_enemy=Unknown(0)) if z['known_enemy'] == 'unknown' else Row(z) for z in s['zones']}; G = [Row(g) for g in s['groups']]; going = {}
     for g in G: going.setdefault(g.going_for, []).append(g)
     c = [z for z in Z.values() if z.contested]; one = lambda f, l, k: f(l, key=k) if l else Row(); state = lambda g: str(g.state or ''); has = lambda k: any((b.get('support') or {}).get(k) for b in s['bots']); mass = one(max, list(Z.values()), lambda z: z.known_enemy)
@@ -326,7 +326,7 @@ def facts(s):
         n = lambda ks: sum(g.units.get(k, 0) for g in gs for k in ks)
         f = dict(m, z=z, pts=sum(g.points for g in gs), vehicles=n(('Armor', 'Ifv')), squads=n(('Inf', 'AT')), need=int(1.5 * z.known_enemy), beaten=any('beaten at ' + name in e for e in s['events']),
                  gathering=one(max, [g for g in gs if state(g).startswith('gathers') and g.points >= 150], lambda g: g.points), going_in=one(max, [g for g in gs if g.in_wave and state(g).startswith(('wave', 'fights'))], lambda g: g.points)); zones.append(f)
-        groups += [dict(f, g=g, gathers=state(g).startswith('gathers')) for g in gs]
+        groups += [dict(f, g=g, gathers=state(g).startswith('gathers'), asked='decide' not in s or any(isinstance(d, dict) and d.get('group') == g.group for d in s.get('decide') or [])) for g in gs]   # asked: the group is in "decide" now (BA Codex 28 Dec 2026: 202 of 248 times KEEP WHAT YOU TOOK fired, nobody was asked about the group, and a job for it is not read)
     return {'match': [m], 'zone': zones, 'group': groups}
 def reminders(s, known=None):
     """the lessons that fit this moment, by name, with the place (Osama 23 Dec 2026: "is the AI actually actively using its lessons or skills?"). Match g32: of 6 warnings that the points were uneven one changed his

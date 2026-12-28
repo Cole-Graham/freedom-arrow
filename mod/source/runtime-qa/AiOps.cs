@@ -53,6 +53,7 @@ internal sealed class BattleGroup
     // Free (the general decides, Osama 24 Dec 2026: "The llm should have more freedom to make choices and decision"): his order is a job, which stands until a decision point (AiGeneral.Points): Ask is what happened, and he answers for the
     // groups that have one. A job goes past the locks below (OpsCommand.Insisted). An empty zone at home in the opening is refused once with the reason; the same job again, after he has read it (RefusedSeen), is carried out
     internal string Ask; internal float AskAt, QuietAsked, StrongAsked, StuckAsked; internal int FallsAsked; internal bool Had, Empty; internal readonly List<(int zone, string stance, float at)> Dropped = new();
+    internal int GuardRefused;   // so often in a row it stayed because its guard was refused (guard_refused)
     internal bool Free, Pinned, RefusedSeen; internal string Refused, RefusedStance = ""; internal int RefusedZone = -1; internal float RefusedAt = -999f;
     internal void Refuse(int zone, string why, float age, string stance = "") { if (Refused == null || RefusedZone != zone || age - RefusedAt >= 45f) { RefusedSeen = false; Refusals++; } Refused = why; RefusedZone = zone; RefusedAt = age; RefusedStance = stance; }
     internal bool Insists(int zone, string stance) => Free && RefusedSeen && Refused != null && RefusedZone == zone && (RefusedStance == "" || RefusedStance == stance);
@@ -180,7 +181,14 @@ internal static class AiOps
         var every = units; foreach (var p in g.Post.GroupBy(p => p.Value).ToList())
         {
             var z = zones.FirstOrDefault(z => z.Id == p.Key); float here = p.Sum(u => Here(u.Key)?.Value ?? 0f);
-            bool end = z == null || z.Owner == -1 || (z.Owner == 1 && !Front(z, zones)) || z.Id == g.Zone || EnemyAt(es, z.X, z.Z, 700f) > Math.Max(300f, 3f * (here + mates.Where(m => m.Zone == z.Id).Sum(m => m.WaveValue + m.Ready)));
+            // guard_stays (Osama 28 Dec 2026, 13:33: "infantry can creep up to the next Zone but they will never rotate off that zone because infantry is slow in this game"): squads on foot stay when the front moves on and when the group only
+            // sets out for their zone; they join it when it stands there or on the zone nearest to theirs, our own side not counted (that would be the way back). A lost zone and three times their strength end it as before
+            bool stays = z != null && Guards(g) > 1 && Tune.GuardStays.For(g.Bot) > 0f, quiet = z != null && z.Owner == 1 && !Front(z, zones), back = z != null && z.Id == g.Zone; if (stays && (quiet || back))
+            {
+                bool At(OpsZone q) => q != null && q.Id == g.Zone && (D(g.WaveX, g.WaveZ, q.X, q.Z) < 900f || !every.Any(u => !g.Post.ContainsKey(u.Id))); bool here0 = At(z) || At(zones.Where(q => q != z && !q.Home).OrderBy(q => D(q.X, q.Z, z.X, z.Z)).FirstOrDefault());
+                if (!here0) { foreach (var u in p.Select(u => u.Key).ToList()) if (Here(u) is not { Squads: > 0, Rides: false }) g.Post.Remove(u); quiet = back = false; }
+            }
+            bool end = z == null || z.Owner == -1 || quiet || back || EnemyAt(es, z.X, z.Z, 700f) > Math.Max(300f, 3f * (here + mates.Where(m => m.Zone == z.Id).Sum(m => m.WaveValue + m.Ready)));
             foreach (var u in p.Select(u => u.Key).ToList()) if (end || Here(u) == null) g.Post.Remove(u);
         }
         void Posted()

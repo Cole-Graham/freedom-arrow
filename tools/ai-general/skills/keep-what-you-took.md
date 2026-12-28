@@ -1,8 +1,8 @@
 ---
 each: group
 rank: 1
-when: t >= 120 and z.owner == 'ours' and z.place == 'middle' and pts == g.points and (g.order or '')[:4] != 'hold'
-say: {g.group} is the only group on {z.zone}, a middle zone of ours ({z.points} points). When it is asked where it goes next it does not leave {z.zone} empty. It leaves its infantry there as a guard in the same answer, anti-tank teams first, then squads, no tank and no IFV (a new group of its bot, "task": "hold", 500 points or more, so it needs about 1,050 that can move), and its vehicles go on. When the numbers do not reach, the group gets "hold" on {z.zone}
+when: asked and t >= 120 and z.owner == 'ours' and z.place == 'middle' and pts == g.points
+say: {g.group} is asked where it goes next and is the only group on {z.zone}, a middle zone of ours ({z.points} points). It does not leave {z.zone} empty. A group with tanks leaves its infantry there as a guard in the same answer, anti-tank teams first, then squads, no tank and no IFV (a new group of its bot, "task": "hold", 500 points or more, so it needs about 1,050 that can move), and its vehicles go on. When the numbers do not reach, or when it has no tanks and is the guard itself, it gets "hold" on {z.zone}. A guard is on foot and slow: it is never sent to another zone, at most it creeps up to the zone nearest to {z.zone} while another group of ours stays on {z.zone}
 ---
 KEEP WHAT YOU TOOK. The score is paid for the lead: every minute the side with more zone points gets about 2 points for each zone point it is ahead and the other side gets nothing; a zone with an enemy inside pays nobody. So a
 middle zone of ours that falls counts twice, and a zone we attack pays nothing until it is ours. In 15 battles we took 29 middle zones after the opening and lost 30. Of 46 zones of ours that fell, 35 had no group of ours ordered to
@@ -17,6 +17,10 @@ When "decide" asks where a group goes next from a middle zone of ours and no oth
 it needs about 1,050 points that can move (can_move). A guard of {"AT": 1, "Inf": 2} is 210 points: refused, the group drives on and the zone is empty.
 When the numbers do not reach (too few anti-tank teams and squads, or under about 1,050 that can move), the group itself gets "hold" on that zone, and "hold" again every time it is asked, and its bot buys anti-tank teams and squads
 first ("buy" lines for that bot) until the guard can be made. Then the guard stays and the vehicles go on.
-A guard stays on its zone: it does not join an attack, and it answers "hold" when asked. Squads and anti-tank teams bought later fill it up after losses ("group": "B" in the buy line), and one AA team belongs to it. When it meets more
-than it can stop, the nearest group helps it before any new attack is started. A group that is not in "decide" was not asked and goes nowhere: leave it.
+A GUARD IS ON FOOT, AND INFANTRY ON FOOT IS SLOW IN THIS GAME. So a guard is never rotated: it is not sent to a zone across the map, not called back to our side and not called to help a fight somewhere else. It would walk for
+minutes, fight nowhere, and its own zone would be empty. It does not join the main effort, and it answers "hold" on its zone when asked. One move is allowed: it may creep up to the NEXT zone, the one nearest to its own (compare "pos"),
+with "task": "hold", and only while another group of ours stays on its own zone, so that the zone is not left empty. Every other zone is too far for it. A zone that is taken later gets its own guard from the group that took it, or
+from squads and anti-tank teams bought for it: bought squads come by ride, a guard walks.
+Squads and anti-tank teams bought later fill a guard up after losses ("group": "B" in the buy line), and one AA team belongs to it. When it meets more than it can stop, the nearest group with vehicles comes to it before any new
+attack is started; the guard does not go to them. A group that is not in "decide" was not asked and goes nowhere: leave it.
 Guards are only for middle zones, the ones both sides fight for. Zones on our own side get no guard and no infantry is left on them: single vehicles take those, and they are safe while we hold the middle.

@@ -81,6 +81,7 @@ internal static class Tune
     internal static readonly Number
         WatchCap = N("watch_cap", 0f, 0f, 50f),                    // no more anti-tank teams than this take a post on watch at one zone, all groups of the team together; those already there stay; 0: no cap
         LeaveInfantry = N("leave_infantry", 1f, 0f, 12f),       // so many units stay on a middle zone at the front when the group goes on, at most half of its squads: anti-tank teams first, then squads, also those that sit in its houses; 1: one unit, the cheapest squad on foot
+        GuardStays = N("guard_stays", 0f, 0f, 1f),               // 1 (with leave_infantry 2 and more): that infantry does not go back to its group when its zone is no longer at the front, only when the group is there or on the zone nearest to it; 0: it follows its group wherever that is
         GuardTime = N("guard_time", 180f, 0f, 3600f);              // a squad left behind keeps its building, or the way to it, this long before it is sent again
     // the general's questions, shells and groups (AiGeneral)
     internal static readonly Number
@@ -90,6 +91,8 @@ internal static class Tune
         OpenUntil = N("open_until", 300f, 0f, 3600f),
         EvenTold = N("even_told", 1f, 0f, 1f),             // 0: no event "uneven: ..." and no even_share in the state (one main effort in place of even shares, Osama 28 Dec 2026)
         BuyWeak = N("buy_weak", 1f, 0f, 2f),               // units nobody asked for join, when the bot has more than one group: 1 its group on the poorest contested zone; 2 its group on the zone most of the team goes to; 0 always A
+        GuardRefused = N("guard_refused", 0f, 0f, 10f),     // so many times in a row A stays on its middle zone, and he is asked again, when the guard he orders for it is refused in the same answer; 0: A goes on and the zone is empty
+        SplitMoves = N("split_moves", 0f, 0f, 1f),         // 1: a new group is counted by the units that can really change group now (no teams on watch, nobody in a fight or in repair), and what A keeps includes its squads in houses; 0: all units of A at their mean price
         GroupWorth = N("group_worth", 500f, 0f, 5000f), GroupWeak = N("group_weak", 300f, 0f, 5000f), GroupWeakFor = N("group_weak_for", 60f, 0f, 3600f);   // a second group
 
     static readonly HashSet<string> told = new();

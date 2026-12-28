@@ -34,11 +34,16 @@ def ok(k,x,s,a):
         z=re.match(r'\s*(.+?): \d+ points of ours',body)[1]; need=int(re.search(r'(\d+) wins it',body)[1]); l=attacks.get(z,[])
         return not crowd and (not l or len(l)==2 and bool(came(z)) or sum(now[g].get('points',0) for g in l)>=need)
     if k.startswith('KEEP WHAT'):   # right: the group holds, or infantry worth 500 and more stays as a guard and the group keeps 500, or another group of ours is ordered there; wrong: the zone is left without a job, or the guard has tanks or IFVs, or is too small: the game refuses it (Virgil, 28 Dec 2026; Osama: "leave infantry especially AT infantry to spike it")
-        g0,z=re.match(r'\s*(\S+) is the only group on (.+?), a middle zone of ours',body).groups(); o=last.get(g0)
+        g0,z=re.match(r'\s*(\S+) is asked where it goes next and is the only group on (.+?), a middle zone of ours',body).groups(); o=last.get(g0)
         if o is None or o.get('zone')==z and o.get('task')!='fall_back': return True
+        other=any(g!=g0 and (last[g].get('zone') if g in last else was[g])==z and (last.get(g) or {}).get('task')!='fall_back' for g in now)   # another group of ours has a job there after this answer
+        u0=now[g0].get('units') or {}
+        if not u0.get('Armor') and not u0.get('Ifv'):   # a guard itself: on foot, never rotated; one move, to the zone nearest to its own, while another group stays (Osama: "infantry can creep up to the next Zone but they will never rotate off that zone")
+            at={q['zone']:q['pos'] for q in s['zones'] if q.get('pos')}; near=min((q for q in at if q!=z),key=lambda q:(at[q][0]-at[z][0])**2+(at[q][1]-at[z][1])**2,default=None)
+            return other and o.get('zone')==near and o.get('task')=='hold'
+        if other: return True
         for g in G:
-            if g.get('group')==g0 or g.get('zone')!=z or g.get('task') not in('hold','take'): continue
-            if g.get('group') in now: return True
+            if g.get('group') in now or g.get('zone')!=z or g.get('task') not in('hold','take'): continue
             u=g.get('units') if isinstance(g.get('units'),dict) else {}; worth=100*(u.get('AT') or 0)+55*(u.get('Inf') or 0); have=now[g0].get('can_move') if now[g0].get('can_move') is not None else now[g0].get('points',0)
             if not u.get('Armor') and not u.get('Ifv') and worth>=500 and have-worth>=500: return True
         return False
