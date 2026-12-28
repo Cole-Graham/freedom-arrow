@@ -43,6 +43,9 @@ internal sealed class BattleGroup
     // units left on a zone of ours when the group went on to another one (unit -> zone)
     internal readonly List<OpsUnit> Sitting = new();   // its squads that sit in houses or on watch at its zone, or as a guard on another (leave_infantry above 1)
     internal readonly HashSet<int> Away = new();   // squads of a guard that heal, or are on their way back to it (guard_returns): not here now, their post stays theirs
+    // general_first (Osama 28 Dec 2026, 15:15 and 15:17: "the Deepseek should always have authoritiy", "the commander listens to the general"; Virgil, NOTE192). Where the code would take the group off his order it asks him first (Points,
+    // AiGeneral.cs) and the group goes on until he has answered or the seconds are over. AskKind: which rule waits; AskText: the question, null once it is sent; Heard: he has given this group a job since. AloneOk: the wave whose last unit may go on, by his word
+    internal string AskKind = "", AskText; internal float AskSince = -1f; internal bool Heard; internal int AloneOk = -1, AskedFirst, FirstOut; internal int Kept = -1;   // Kept: the zone of ours its squads hold; it stays theirs to hold while nobody owns it
     internal int Stayed; internal string StayedSaid = "";   // squads that stayed on a zone of ours when the wave was beaten (hold_stays), for the counter
     internal readonly Dictionary<int, int> Post = new(); public int Camp = -1;   // Camp: the zone of ours the group gathers on, -1 = a point in the country
     // one of up to four groups of a bot (AiForces.cs), 0 = the only one or the first. Side: -1 the wave comes round the left of its zone, 1 the right, 0 straight. WaitFire: it does not go in
@@ -143,6 +146,14 @@ internal static class AiOps
     // objective 11 s after it took B, and all of it left. Now one unit stays on a middle zone, a squad if there is one (a third of the group: 25 % won in the simulator against
     // 36 % for the version before it against itself, a sixth 27 %, one unit about even).
     internal static int Guards(BattleGroup g) => !AiRules.GuardIsInfantry.On(g.Plus) ? 1 : (int)Tune.LeaveInfantry.For(g.Bot);
+    // true: not yet, he is asked or he has said go on (word: what that means for the rule)
+    static bool Waits(BattleGroup g, OpsCommand cmd, string kind, float now, Func<float, string> question, Action word)
+    {
+        float wait = AiRules.GeneralFirst.On(g.Plus) ? Tune.GeneralFirst.For(g.Bot) : 0f; if (wait <= 0f || !g.Free || cmd is not { Insisted: true }) { g.AskSince = -1f; return false; }
+        if (g.AskSince < 0f || g.AskKind != kind) { g.AskKind = kind; g.AskSince = now; g.Heard = false; g.AskText = question(wait); g.AskedFirst++; return true; }
+        if (g.Heard) { g.AskSince = -1f; g.AskText = null; word(); return true; }
+        if (now - g.AskSince < wait) return true; g.AskSince = -1f; g.AskText = null; g.FirstOut++; return false;
+    }
     internal static bool Stays(BattleGroup g) => AiRules.HoldersStay.On(g.Plus) && Tune.HoldStays.For(g.Bot) >= 0.5f;
     static void LeavePost(BattleGroup g, OpsZone z, List<OpsUnit> units, List<OpsZone> zones, List<BattleGroup> mates)
     {
@@ -274,7 +285,9 @@ internal static class AiOps
         // hold_stays (Osama 28 Dec 2026, 15:12, watching a match against the general: "yeah I just watched in our current match, all his infantry ran out of I", "he could have held that probably", "him running is causing him to lose his units").
         // 10A held India by order: "falls back: wave 480 against 765", then 305 against 730; the squads left their houses for the gathering point, 750 behind, and the group went from 373 to 135 points in 57 s, outside the zone. On a zone of ours
         // every squad on foot within 1,150 of it is in, not at the gathering point, and stays; the vehicles fall back as before, behind this zone and not to another one of ours
-        bool keep = ours && Stays(g) && cmd?.Stance != "retreat"; bool Holder(OpsUnit u) => keep && u.Foot && !u.Rides;
+        // A zone of ours that nobody owns any more, with its squads still in the houses, is still fought for (Virgil, NOTE192): theirs until it is the enemy's
+        if (ours) g.Kept = cur.Id; else if (cur.Owner == -1 || g.Kept != cur.Id) g.Kept = -1;
+        bool keep = g.Kept == cur.Id && Stays(g) && cmd?.Stance != "retreat"; bool Holder(OpsUnit u) => keep && u.Foot && !u.Rides;
         if (keep)
         {
             foreach (var u in units.Where(u => Holder(u) && !g.Wave.Contains(u.Id) && D(u.X, u.Z, cur.X, cur.Z) < FootArea)) { if (wave.Count == 0) g.FirstAt = now; g.Wave.Add(u.Id); wave.Add(u); g.WaveValue += u.Value; g.Peak += u.Value; }
@@ -307,8 +320,11 @@ internal static class AiOps
             bool back = cmd?.Stance == "retreat" && !cmd.Done; if (back) cmd.Done = true;
             // Nobody attacks alone (Osama 24 Dec 2026, match g74: "I just watched a tank wander through a forest himself"): tank 206 went on for Golf for 90 s after the other three of its group were gone, since no enemy was known near it. The last one of a
             // wave goes back to the gathering point, unless others of ours are at that zone
-            bool alone = AiRules.NobodyAlone.On(g.Plus) && !ours && wave.Count == 1 && expect > 0f && friends + g.Company < 150f && now - g.LaunchedAt > 12f && !(worth > 0f && g.WaveValue >= worth && g.Peak <= g.WaveValue + 1f);   // the last: it set out alone (alone_worth)
+            bool alone = AiRules.NobodyAlone.On(g.Plus) && !ours && wave.Count == 1 && expect > 0f && friends + g.Company < 150f && now - g.LaunchedAt > 12f && g.AloneOk != g.Launches && !(worth > 0f && g.WaveValue >= worth && g.Peak <= g.WaveValue + 1f);   // the last: it set out alone (alone_worth)
             bool lost = g.WaveValue < V(Tune.FallBackAt) * g.Peak && local > V(Tune.FallBackAgainst) * own; var stay = keep && lost && !back ? wave.Where(Holder).ToList() : null;
+            string has = $"{own:0} points against {local:0} known near it, {friends:0} of friends at the zone"; bool asks = !back && (lost || alone);
+            if (asks && Waits(g, cmd, lost ? "beaten" : "alone", now, s => $"{(lost ? $"it is being beaten, {has}" : $"its last unit is alone, {has}")}. It goes on until you answer; after {s:0} s without one {(stay is { Count: > 0 } ? "its vehicles fall back" : "it falls back")}. The same job again: it stays and fights. Or fall_back, or another zone", () => { if (lost) g.Peak = g.WaveValue; else g.AloneOk = g.Launches; })) { lost = alone = false; stay = null; }
+            else if (!asks && g.AskKind is "beaten" or "alone") { g.AskSince = -1f; g.AskText = null; }
             if (stay is { Count: > 0 })
             {   // the squads go on holding; what they have now is their best, so they are looked at again only after new losses
                 foreach (var u in wave.Where(u => !stay.Contains(u))) { o.Add(new OpsOrder { Unit = u.Id, Kind = OpsKind.FallBack, Zone = cur.Id, X = g.MusterX, Z = g.MusterZ }); g.Last[u.Id] = (OpsKind.FallBack, cur.Id, now); g.Wave.Remove(u.Id); }

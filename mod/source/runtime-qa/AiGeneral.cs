@@ -173,6 +173,8 @@ internal sealed class AiGeneral
     {
         if (!Free) return; static float D(float ax, float az, float bx, float bz) => MathF.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
         var all = bots.SelectMany(b => b.Army.Groups().Select(g => (b, g, l: b.Units.Where(u => u.Fights && u.Group == g.Part).ToList()))).Select(q => (q.b, q.g, v: q.l.Sum(u => u.Value), x: q.l.Count == 0 ? Spawn.x : q.l.Average(u => u.X), z: q.l.Count == 0 ? Spawn.z : q.l.Average(u => u.Z))).ToList();
+        // general_first: at once, not at the next tick; it goes before a question that is still open
+        foreach (var q in all) if (q.g.AskText != null) { q.g.Ask = q.g.AskText; q.g.AskText = null; q.g.AskAt = Math.Max(0f, age); asked++; next = Math.Min(next, age); }
         void Ask(BattleGroup g, string what) { if (g.Ask != null) return; g.Ask = what; g.AskAt = Math.Max(0f, age); asked++; if (age >= 0f) next = Math.Min(next, age + 2f); }
         if (Split) Rejoin(age, bots);
         // a group B, C or D whose last unit is gone is not made again by itself; one that was sent back to A (join, Rejoin) has been told already
@@ -256,7 +258,7 @@ internal sealed class AiGeneral
             if (part > 0 && !Units(o, b, part, ref units)) return;
             if (!insists && age < 300f && task != "fall_back" && zones.First(z => z.Id == zone) is { Home: true, EnemyIn: false } back && back.Owner != -1 && AiOps.EnemyAt(es, back.X, back.Z, 900f) < 100f)
             { g.Refuse(zone, $"{name(zone)} is empty and on our side, one vehicle takes it on its way", age); refused.Add($"{g.Id} {task} {name(zone)}: {g.Refused}"); g.Ask = $"refused, give another job or the same again: {g.Refused}"; g.AskAt = Math.Max(0f, age); return; }
-            g.GuardRefused = 0; int? turn = side switch { "left" => -1, "right" => 1, "front" => 0, _ => null }; if (insists) g.Insisted++; if (over) overrides++; string why = Text(o, "because");
+            g.Heard = true; g.GuardRefused = 0; int? turn = side switch { "left" => -1, "right" => 1, "front" => 0, _ => null }; if (insists) g.Insisted++; if (over) overrides++; string why = Text(o, "because");
             if (c == null || c.Zone != zone || c.Stance != stance) { Counted(g, zone, stance, age); g.Command = new OpsCommand { Zone = zone, Stance = stance, Side = turn, Until = float.MaxValue, At = age, Insisted = true }; g.QuietAsked = g.StrongAsked = g.StuckAsked = age - 60f; }
             else { c.At = age; if (turn != null) c.Side = turn; if (stance == "retreat") c.Done = false; }
             said.Add($"{(over ? "OVERRIDE " : "")}{g.Id}{units} {task} {name(zone)}{(turn is null or 0 ? "" : " " + side)}{(g.Ask != null ? $" [{g.Ask}]" : "")}{(why != "" ? $" ({why})" : "")}"); g.Ask = g.Refused = null; g.FallsAsked = g.FallBacks;
@@ -272,7 +274,7 @@ internal sealed class AiGeneral
         foreach (var b in bots) { float planes = b.Buy?.PlaneFund ?? 0f, his0 = b.Buy?.WishFund ?? 0f; var q = purse.GetValueOrDefault(b.Bot); purse[b.Bot] = (q.planes + planes, q.his + his0, q.free + b.Money - planes - his0); }
         if (age - countedAt < 60f) return; countedAt = age;
         int N(Func<BattleGroup, int> f) => bots.Sum(b => b.Army.G.Sum(f)); float paid = bots.Sum(b => b.Buy?.PaidAll ?? 0f), his = bots.Sum(b => b.Buy?.PaidGeneral ?? 0f), mine = bots.Sum(b => b.Buy?.PaidFund ?? 0f);
-        log($"numbers t={age:0} free={(Free ? 1 : 0)}: orders given={N(g => g.Given)} done={N(g => g.Taken)} refused={N(g => g.Refusals)} insisted={N(g => g.Insisted)}, zone_changes={N(g => g.Moves)} stance_changes={N(g => g.Turns)} back_within_2min={N(g => g.Backs)}, decisions asked={asked} released={released} overrides={overrides} not_asked={habits}, groups={groupSum / Math.Max(1, looks):0.0}, in_wave={(valueSum <= 0 ? 0 : waveSum / valueSum):P0}, money after 60 s: all={paid:0} general={his:0} from_his_fund={mine:0}, in the bank on average (planes/his/free): {Purses()}");
+        log($"numbers t={age:0} free={(Free ? 1 : 0)}: orders given={N(g => g.Given)} done={N(g => g.Taken)} refused={N(g => g.Refusals)} insisted={N(g => g.Insisted)}, zone_changes={N(g => g.Moves)} stance_changes={N(g => g.Turns)} back_within_2min={N(g => g.Backs)}, decisions asked={asked} asked_first={N(g => g.AskedFirst)} not_answered_in_time={N(g => g.FirstOut)} released={released} overrides={overrides} not_asked={habits}, groups={groupSum / Math.Max(1, looks):0.0}, in_wave={(valueSum <= 0 ? 0 : waveSum / valueSum):P0}, money after 60 s: all={paid:0} general={his:0} from_his_fund={mine:0}, in the bank on average (planes/his/free): {Purses()}");
     }
     void Take(float age, List<GeneralBot> bots, List<OpsZone> zones, Func<int, string> name, List<OpsEnemy> es)
     {

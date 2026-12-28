@@ -83,7 +83,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); HoldStays(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Sams(); Ends(); Escorts(); AllIn(); Alone(); Guard(); Refused(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); HoldStays(); First(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Sams(); Ends(); Escorts(); AllIn(); Alone(); Guard(); Refused(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -253,6 +253,31 @@ internal static class FreeSim
         {   // infantry that was left behind: today's end at three times its strength
             int Post(string numbers, float foe, int owner = 1) { Set("\"leave_infantry\":4" + numbers); var zs = new List<OpsZone> { new() { Id = 1, X = 900, Owner = 1, Share = 0.2f }, new() { Id = 2, X = 2000, Owner = 1, Share = 0.5f, Points = 4 }, new() { Id = 3, X = 3600, Owner = -1, Share = 0.6f, Points = 4 } }; var us = new List<OpsUnit> { Tank(1), Tank(2), Squad(11), Squad(12), Squad(13), Squad(14) }; var es = new List<OpsEnemy>(); var g = new BattleGroup { Bot = 8, Plus = true, Zone = 2, Command = new OpsCommand { Zone = 3, Stance = "push", Until = 9999f, Insisted = true } }; void P(float t) => AiOps.Plan(g, us, es, zs, new(), 0, 0, t, t, (x, z) => (x, z)); P(500f); int first = g.Post.Count; es.Add(new() { X = 2000, Value = foe }); zs[1].Owner = owner; P(506f); return first == 2 ? g.Post.Count : -1; }
             N("0: the guard ends at three times its strength", Post("", 900f) == 0); N("1: it stays", Post("," + On, 900f) == 2); N("1: its zone is lost: over", Post("," + On, 900f, -1) == 0);
+        }
+        Tune.Reset();
+    }
+    // general_first (Virgil, NOTE192; Osama 28 Dec 2026: "the commander listens to the general"): 8A of ten units of 150 attacks Charlie, half of it is lost, 1,500 stand there. what: his answer once he is asked; null: he says nothing
+    static void First()
+    {
+        void N(string what, bool ok) => Check("Q9 general first", ok, what); string Tuned(string a, float wait) => $"{{\"tune\":{{\"general_first\":{wait}}},{a[1..]}";
+        (World w, float t) Beaten(float wait, string what, int left = 5, float foe = 1500f)
+        {
+            var w = new World(true, 54, 1700, 0, 10); string answer = Job("8A", "Charlie", "take"); w.Reply = s => { bool asked = JsonDocument.Parse(s).RootElement.GetProperty("decide").EnumerateArray().Any(d => d.GetProperty("what").GetString()!.Contains("until you answer")); return Tuned(asked && what != null ? what : asked ? Nothing : answer, wait); };
+            w.Run(30); if (w.A.Wave.Count == 0) N("(set up: the group attacks)", false); answer = Nothing; foreach (var (u, _) in w.Units) { u.X = 1950; } w.Run(12); w.Units.RemoveAll(q => q.u.Id > left); w.Es.Add(new OpsEnemy { X = 2100, Z = 0, Value = foe, Kind = "tank" }); float t = w.T; return (w, t);
+        }
+        var (w, t) = Beaten(0f, null); w.Run(7); N($"0, as today: it falls back at once ({w.A.State})", w.A.FallBacks == 1 && w.Asked("8A", t).All(q => !q.what.Contains("until you answer")));
+        (w, t) = Beaten(8f, null); w.Run(7); var q1 = w.Asked("8A", t); N($"8: he is asked and it goes on ({Say(q1)})", w.A.FallBacks == 0 && w.A.Wave.Count == 5 && q1.Count > 0 && q1[0].what.Contains("being beaten") && q1[0].t - t <= 6.1f); w.Run(14); N($"no answer: after the seconds it falls back as today ({w.A.State}, {w.A.FirstOut})", w.A.FallBacks == 1 && w.A.FirstOut == 1);
+        (w, t) = Beaten(8f, Job("8A", "Charlie", "take")); w.Run(40); N($"he says take again: it stays, he is asked once ({w.A.AskedFirst} times, {w.A.FallBacks} falls)", w.A.FallBacks == 0 && w.A.AskedFirst == 1 && w.A.FirstOut == 0); w.Units.RemoveAll(q => q.u.Id > 2); w.Run(10); N($"more of it is lost: he is asked again ({w.A.AskedFirst})", w.A.AskedFirst == 2 && w.A.FallBacks == 0);
+        (w, t) = Beaten(8f, Job("8A", "Charlie", "fall_back")); w.Run(14); N($"he says fall back: it does ({w.A.State})", w.A.FallBacks == 1 && w.A.FirstOut == 0 && w.A.Command?.Stance == "retreat");
+        (w, t) = Beaten(8f, Job("8A", "Bravo", "take")); w.Run(20); N($"another zone: it goes there ({w.Zone(w.A)})", w.Zone(w.A) == "Bravo" && w.A.FallBacks == 0);
+        (w, t) = Beaten(0f, null, 1, 300f); w.Run(20); N($"the last unit alone, 0: it goes back ({w.A.FallBacks})", w.A.FallBacks >= 1);
+        (w, t) = Beaten(8f, Job("8A", "Charlie", "take"), 1, 200f); w.Run(40); N($"8 and take again: it goes on, asked {w.A.AskedFirst} time(s)", w.A.FallBacks == 0 && w.A.AskedFirst is 1 or 2);
+        {   // the enemy is gone before he has answered: nothing is waiting any more
+            (w, t) = Beaten(8f, null); w.Run(7); w.Es.Clear(); w.Run(20); N($"the enemy is gone: no fall back, the question is over ({w.A.AskSince})", w.A.FallBacks == 0 && w.A.AskSince < 0f && w.A.FirstOut == 0);
+        }
+        {   // a neutral zone: held squads stay until it is the enemy's
+            BattleGroup Held(int then) { Tune.Reset(); using var j = JsonDocument.Parse("{\"tune\":{\"hold_stays\":1}}"); Tune.Read(j.RootElement, _ => { }); var zs = new List<OpsZone> { new() { Id = 1, X = 900, Owner = 1, Share = 0.2f }, new() { Id = 2, X = 2000, Owner = 1, Share = 0.5f } }; var us = Enumerable.Range(1, 4).Select(i => new OpsUnit { Id = i, X = 2000, Z = 20 * i, Value = 80, Foot = true, Squads = 1 }).ToList(); var es = new List<OpsEnemy>(); var g = new BattleGroup { Bot = 8, Plus = true, Free = true, Zone = 2, Command = new OpsCommand { Zone = 2, Stance = "hold", Until = 9999f, Insisted = true } }; void P(float x) => AiOps.Plan(g, us, es, zs, new(), 0, 0, x, x, (a, b) => (a, b)); for (float x = 500f; x < 520f; x += 6f) P(x); zs[1].Owner = then; us.RemoveRange(1, 2); es.Add(new() { X = 2100, Value = 900 }); P(530f); return g; }
+            var n = Held(0); N($"hold_stays, the zone is nobody's now: they stay ({n.State})", n.FallBacks == 0 && n.Wave.Count == 2); n = Held(-1); N($"it is the enemy's: the old rule ({n.State})", n.FallBacks == 1); Tune.Reset();
         }
         Tune.Reset();
     }
