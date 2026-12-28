@@ -79,6 +79,7 @@ internal static class AiFacts
     // front armour against kinetic rounds with the default loadout (AiClass)
     static readonly Dictionary<int, int> front = new(); public static int Front(int unit) { Parse(); return front.GetValueOrDefault(unit); }
     public static bool StrongGun(int unit) { Parse(); return strongGun.Contains(unit); }
+    static readonly HashSet<int> apsUnits = new(); public static bool Aps(int unit) { Parse(); return apsUnits.Contains(unit); }   // an active protection system in its default loadout
     public static bool Supply(int unit) { Parse(); return supply.Contains(unit); }
     // An autocannon or a bigger gun on a vehicle that carries squads (weapon types 114 and 110, penetration 40 or more): in its default loadout (mod 0), else by its cheapest option, with what that costs more.
     // The ACV comes without a gun and the Stryker ICV with a .50; both have a 30 mm for 10 points
@@ -171,7 +172,7 @@ internal static class AiFacts
             var resupply = new HashSet<int>(); var aps = new HashSet<int>();
             foreach (var r in Rows("AbilitiesJson")) { if (B(r, "IsResupplyAbility")) resupply.Add(I(r, "Id")); if (B(r, "IsAPS")) aps.Add(I(r, "Id")); if (B(r, "IsLaserDesignator")) laser.Add(I(r, "Id")); }
             foreach (var sl0 in slots.Values) foreach (var s0 in sl0) foreach (var o0 in s0.Options) o0.Aps = o0.Abilities.Any(aps.Contains);
-            foreach (var kv in unitAbilities) { if (kv.Value.Overlaps(resupply)) supply.Add(kv.Key); if (kv.Value.Overlaps(laser)) lasers.Add(kv.Key); }
+            foreach (var kv in unitAbilities) { if (kv.Value.Overlaps(resupply)) supply.Add(kv.Key); if (kv.Value.Overlaps(laser)) lasers.Add(kv.Key); if (kv.Value.Overlaps(aps)) apsUnits.Add(kv.Key); }
             // child turrets of a default turret
             foreach (var set in unitTurrets.Values) foreach (var kv in turretParent) if (kv.Value > 0 && set.Contains(kv.Value)) set.Add(kv.Key);
             var turretWeapons = new Dictionary<int, List<int>>(); foreach (var r in Rows("TurretWeaponsJson")) { int t = I(r, "TurretId"); if (!turretWeapons.TryGetValue(t, out var l)) turretWeapons[t] = l = new(); l.Add(I(r, "WeaponId")); }

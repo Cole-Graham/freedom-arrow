@@ -91,8 +91,8 @@ internal static partial class Commander
             var l = team.Select(b =>
             {
                 var g = new GeneralBot { Bot = b.Uid, DeckName = b.Deck, Specs = b.Specs, Refund = PlaneSale.Coming(b.Uid), Air = InTheAir(b), Army = b.Army, Money = bus.Gameplay.GetMoney.Invoke(b.Uid), Buy = b.Plan, Deck = age < 20f ? AiGeneral.DeckText(b.Cards, newPicture) : "" };
-                var ground = b.Forces.Where(f => !f.Support && f.Kind is not (Role.Heli or Role.Air or Role.AirAssault)).SelectMany(f => f.Units).ToHashSet();
-                foreach (var (u, r) in b.Units) { if (r is Role.Transport or Role.Supply or Role.Other) continue; var p = b.LastPos.GetValueOrDefault(Aboard(u) && aboard.TryGetValue(u, out int c) && c != 0 ? c : u, b.Spawn); g.Units.Add(new GeneralUnit { Group = b.Army.Of(u), Kind = r, X = p.x, Z = p.z, Value = b.Value.GetValueOrDefault(u), Fights = ground.Contains(u) }); }
+                var ground = b.Forces.Where(f => !f.Support && f.Kind is not (Role.Heli or Role.Air or Role.AirAssault)).SelectMany(f => f.Units).ToHashSet(); var escorts = new Dictionary<int, int>(); foreach (var f in b.Forces) if (f.Front && f.Escorts >= 0) foreach (var u in f.Units) if (b.Units.GetValueOrDefault(u) == Role.AA) escorts[u] = f.Escorts;
+                foreach (var (u, r) in b.Units) { if (r is Role.Transport or Role.Supply or Role.Other) continue; var p = b.LastPos.GetValueOrDefault(Aboard(u) && aboard.TryGetValue(u, out int c) && c != 0 ? c : u, b.Spawn); g.Units.Add(new GeneralUnit { Group = b.Army.Of(u), Kind = r, X = p.x, Z = p.z, Value = b.Value.GetValueOrDefault(u), Fights = ground.Contains(u), Escorts = escorts.GetValueOrDefault(u, -1) }); }
                 return g;
             }).ToList();
             llm.Spawn = (a.Spawn.x, a.Spawn.z); llm.EnemySpawn = (a.EnemySpawn.x, a.EnemySpawn.z);

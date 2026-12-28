@@ -23,14 +23,14 @@ internal static class FootCheck
         return got;
     }
     // light tanks (Virgil, NOTE148): the staff of a bot with 13 squads buys for 20 minutes; what it bought stays alive and counts
-    static (int light, int real, int share, int most) Tanks(List<AiCard> cards, int seed, string tune)
+    static (int light, int real, int share, int most) Tanks(List<AiCard> cards, int seed, string tune, float income = 10f, Dictionary<string, int> names = null, bool lost = false)
     {
         Tune.Reset(); if (tune != "") Tune.Read(System.Text.Json.JsonDocument.Parse($"{{\"tune\":{{{tune}}}}}").RootElement, _ => { });
         var b = new AiBuy(cards.ToList(), new Random(seed)) { Plus = true, Free = true }; float money = 0f, value = 0f, lv = 0f; int light = 0, real = 0, share = 0;
         for (float t = 60f; t < 1260f; t += 3f)
         {
-            money += 10f; var i = In(money, t, 0.3f, light + real, 40, 0f); i.Value[AiRole.Armor] = value; i.LightTanks = light; i.LightValue = lv; i.LightIn = new[] { light, 0, 0, 0 }; var q = b.Decide(i); if (q == null) continue; money -= q.Cost;
-            if (q.Card.R != AiRole.Armor) continue; value += q.Card.Cost; if (q.Card.LightTank) { light++; lv += q.Card.Cost; if (q.Why.StartsWith("tanks are")) share++; } else real++;
+            money += income; if (lost && (int)t % 120 == 0) { value = lv = 0f; } var i = In(money, t, 0.3f, light + real, 40, 0f); i.Value[AiRole.Armor] = value; i.LightTanks = light; i.LightValue = lv; i.LightIn = new[] { light, 0, 0, 0 }; var q = b.Decide(i); if (q == null) continue; money -= q.Cost;
+            if (q.Card.R != AiRole.Armor) continue; if (names != null && q.Why.StartsWith("tanks are")) names[$"{q.Card.U.Name.Trim()} {q.Card.Cost}{(q.Card.Aps ? " APS" : "")}"] = names.GetValueOrDefault($"{q.Card.U.Name.Trim()} {q.Card.Cost}{(q.Card.Aps ? " APS" : "")}") + 1; value += q.Card.Cost; if (q.Card.LightTank) { light++; lv += q.Card.Cost; if (q.Why.StartsWith("tanks are")) share++; } else real++;
         }
         Tune.Reset(); return (light, real, share, light);
     }
@@ -57,6 +57,20 @@ internal static class FootCheck
             var ask = deck.First(c => c.LightTank); var got = Play(deck, true, 0.30f, 1, ask).FirstOrDefault(q => q.Req != null); Check("L2 his own wish", got != null && got.Card.LightTank, $"{d}: asked for {ask.U.Name.Trim()}, got {got?.Card.U.Name.Trim() ?? "nothing"}");
             string text = AiGeneral.DeckText(deck, true); var bad = deck.Where(c => c.R == AiRole.Armor).GroupBy(c => c.U.Name.Trim()).Where(g => System.Text.RegularExpressions.Regex.IsMatch(text, System.Text.RegularExpressions.Regex.Escape(g.Key) + @" \d+ \(fire support for squads, not a tank\)") != g.First().LightTank).Select(g => g.Key).ToList();
             Check("L3 the deck text", bad.Count == 0, $"{d}: {(bad.Count == 0 ? "the remark stands with every light tank and with no other" : string.Join(", ", bad))}");
+        }
+        // the tank the share buys (Virgil, NOTE149): with the money for any of them the heaviest class of the deck, one with an active protection system first; with tank_pick 0 as before. And what a bot buys that has 480 a minute and loses its tanks
+        foreach (var s in specs)
+        {
+            var deck = build(s.id, s.country); var tanks = deck.Where(c => c.R == AiRole.Armor && !c.LightTank).ToList(); if (tanks.Count == 0) continue; string d = $"spec {s.id} {s.name}"; string Kind(AiCard c) => AiClass.Of(c.U); var order = new[] { "super heavy tank", "heavy tank", "medium tank" };
+            string top = order.First(k => tanks.Any(c => Kind(c) == k)); bool aps = tanks.Any(c => Kind(c) == top && c.Aps); int wrong = 0, n = 0; Tune.Reset();
+            for (int seed = 0; seed < 20; seed++) { var b = new AiBuy(deck.ToList(), new Random(seed)) { Plus = true, Free = true }; b.Decide(In(0f, 100f, 0.3f, 0, 40, 0f)); var q = b.Decide(In(3000f, 103f, 0.3f, 0, 40, 0f)); for (int k = 0; k < 8 && q != null && !q.Why.StartsWith("tanks are"); k++) q = b.Decide(In(3000f, 106f + k, 0.3f, 0, 40, 0f)); if (q == null || !q.Why.StartsWith("tanks are")) continue; n++; if (Kind(q.Card) != top || q.Card.Aps != aps) wrong++; }
+            var now = new Dictionary<string, int>(); var was = new Dictionary<string, int>(); for (int seed = 0; seed < 10; seed++) { Tanks(deck, seed, "", 24f, now, true); Tanks(deck, seed, "\"tank_pick\":0", 24f, was, true); } string L(Dictionary<string, int> x) => string.Join(", ", x.OrderByDescending(k => k.Value).Select(k => $"{k.Key} x{k.Value}"));
+            Check("L4 the heaviest tank first", n > 0 && wrong == 0, $"{d}: {n} purchases, all {top}{(aps ? " with APS" : ", none has APS")}. In 10 plays of 20 minutes: {L(now)}; as before: {L(was)}");
+        }
+        if (specs.Any(s => s.id == 5) && specs.Any(s => s.id == 4))
+        {
+            var deck = build(5, 2).Concat(build(4, 2)).ToList(); int light = 0, share = 0, real = 0; for (int seed = 0; seed < 10; seed++) { var x = Tanks(deck, seed, "", 24f, null, true); light += x.light; share += x.share; real += x.real; }
+            Check("L5 a deck with light and heavy tanks", share == 0 && real > 0, $"Airborne + Armored: {real} real and {light} light tanks in 10 plays, {share} light ones for the tank share");
         }
         int decks = 0, teamDecks = 0;
         foreach (var s in specs)

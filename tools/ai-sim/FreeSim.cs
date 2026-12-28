@@ -27,10 +27,11 @@ internal static class FreeSim
             if (answer != null) Answer = answer;
             for (float end = T + seconds; T < end; T++)
             {
-                Gen.Tick(T, new() { new GeneralBot { Bot = 8, Army = Army, Buy = Buy, Units = Units.Select(q => new GeneralUnit { Group = Army.Of(q.u.Id), Kind = q.k, X = q.u.X, Z = q.u.Z, Value = q.u.Value, Fights = true }).ToList() } }, Zones, i => Names[i], Es, clock: T);
+                Gen.Tick(T, new() { new GeneralBot { Bot = 8, Army = Army, Buy = Buy, Units = Units.Select(q => new GeneralUnit { Group = Army.Of(q.u.Id), Kind = q.k, X = q.u.X, Z = q.u.Z, Value = q.u.Value, Fights = true }).Concat(Rear).ToList() } }, Zones, i => Names[i], Es, clock: T);
                 if ((int)T % 6 == 0) foreach (var g in Army.Groups().ToList()) AiOps.Plan(g, Units.Where(q => Army.Of(q.u.Id) == g.Part && !Out.Contains(q.u.Id)).Select(q => q.u).ToList(), Es, Zones, Army.Groups().Where(m => m != g).ToList(), 0, 0, T, T, (x, z) => (x, z));
             }
         }
+        internal readonly List<GeneralUnit> Rear = new();   // AA and other units outside the groups
         internal readonly List<(float t, string state)> Heard = new();
         // the decision points he was asked about since a time, for one group
         internal List<(float t, string what)> Asked(string group, float since = -999f) => Heard.Where(h => h.t >= since).SelectMany(h => JsonDocument.Parse(h.state).RootElement.TryGetProperty("decide", out var d) ? d.EnumerateArray().Where(x => x.GetProperty("group").GetString() == group).Select(x => (h.t, x.GetProperty("what").GetString()!)) : Enumerable.Empty<(float, string)>()).ToList();
@@ -82,7 +83,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Ends(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Ends(); Escorts(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -126,6 +127,12 @@ internal static class FreeSim
         N("order at 2,500: low before it, with a climb at 3,000 too", PlaneRules.Approach(2600f, 2500f, false, false) && !PlaneRules.BombHigh(2600f, 3000f, 2500f, false) && !PlaneRules.Approach(2400f, 2500f, false, false) && PlaneRules.BombHigh(2400f, 3000f, 2500f, false)); N("once it is ordered it stays high, and no second approach", PlaneRules.BombHigh(2700f, 3000f, 2500f, true) && !PlaneRules.Approach(2700f, 2500f, true, false) && !PlaneRules.Approach(2700f, 2500f, false, true));
         N("a SEAD plane at its post: high today, also without a SAM", PlaneRules.SeadHigh(true, false, -1f, 4400f, 800f)); N("low with sead_post_low while no SAM is in reach", !PlaneRules.SeadHigh(true, true, -1f, 4400f, 800f) && !PlaneRules.SeadHigh(true, true, 5300f, 4400f, 800f) && PlaneRules.SeadHigh(true, true, 5100f, 4400f, 800f)); N("the margin can be below 0", !PlaneRules.SeadHigh(false, false, 4000f, 4400f, -500f) && PlaneRules.SeadHigh(false, false, 3800f, 4400f, -500f));
         N("afterburner: off under a quarter of the tank on the way", PlaneRules.Burns(0.26f, 0.1f, false) && !PlaneRules.Burns(0.24f, 0.1f, false) && !PlaneRules.Burns(0.37f, 0.3f, false)); N("on while it fires, as long as the rest covers the way home", PlaneRules.Burns(0.2f, 0.15f, true) && !PlaneRules.Burns(0.14f, 0.15f, true));
+    }
+    // the AA of each group in the state (Virgil, NOTE149): two short-range units with group A, one long-range SAM with nobody
+    static void Escorts()
+    {
+        var w = new World(true, 200f, 300, 0, 5, 150f); foreach (int e in new[] { 0, 0, -1 }) w.Rear.Add(new GeneralUnit { Kind = AiRole.AA, X = 100, Value = 50, Escorts = e }); w.Run(8, Nothing);
+        var s = JsonDocument.Parse(w.State).RootElement; int aa = s.GetProperty("groups")[0].GetProperty("aa").GetInt32(), all = s.GetProperty("bots")[0].GetProperty("support").GetProperty("AA").GetInt32(); Check("Q2 escorts", aa == 2 && all == 3, $"\"aa\" of group A {aa}, support.AA {all}");
     }
     // the hunt that ends when the helicopter is gone, and what the log says of an anti-radar missile (PlaneRules; Virgil, NOTE147)
     static void Ends()

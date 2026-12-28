@@ -34,6 +34,7 @@ internal static class Tune
         WishShare = N("wish_share", 0.5f, 0f, 1f), WishCap = N("wish_cap", 600f, 0f, 5000f),   // the general's own fund
         DirectShare = N("direct_share", 0.65f, 0f, 1f), TankShare = N("tank_share", 0.25f, 0f, 1f),   // least share of tanks, IFVs, squads and anti-tank teams before more support is bought; tanks in the ground army
         LightTankCap = N("light_tank_cap", 2f, 0f, 20f), LightIsTank = N("light_is_tank", 0f, 0f, 1f),   // light tanks (AiClass.Light) the staff buys for one group at most, the general's own wishes are not counted against it; 1 = they count and are bought as tanks and have no cap, as until 27 Dec 2026
+        TankPick = N("tank_pick", 1f, 0f, 1f),   // for the tank share: 1 = the heaviest class of the deck, with an active protection system first; 0 = any one up to 100 points above the cheapest, as until 27 Dec 2026
         FloatCap = N("float_cap", 0f, 0f, 20000f),        // a bot does not hold more than this unless it saves for a flight (Osama 27 Dec 2026, 22:40: "Bot should never be floating (anything more than 400 pts) unless he's saving for a plane train"); 0 = no such rule
         FlightSave = N("flight_save", 120f, 0f, 1200f),   // so many seconds a bot saves for a flight of SEAD planes, then it takes as many as it can pay
         BuysPerAnswer = N("buys_per_answer", 3f, 1f, 16f);

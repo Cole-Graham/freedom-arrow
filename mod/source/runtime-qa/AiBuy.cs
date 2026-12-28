@@ -108,6 +108,9 @@ internal sealed class AiBuy
     // ground army"). The tank share counts and buys medium, heavy and super heavy tanks; a deck without one has no tank share. Light tanks come only from the mix, light_tank_cap for a group at most, and from the general's list
     bool Fake(AiCard c) => Plus && c.LightTank && Tune.LightIsTank.For(Bot) < 0.5f;
     bool Full(AiCard c, In i) => Fake(c) && (i.LightIn == null || Weak >= i.LightIn.Length ? i.LightTanks : i.LightIn[Weak]) >= (int)Tune.LightTankCap.For(Bot);
+    // Osama 27 Dec 2026, 23:14: "he needs heavier tanks" (Virgil, NOTE149). The share took any tank up to 100 points above the cheapest: from an Armored Brigade the M1A2 Abrams (190) to the SEP v2 TUA (240), never an SEP v2 (325), SEP v3 (370) or
+    // Abrams X (400). Now super heavy before heavy before medium, within a class one with an active protection system first. The bot saves up to 100 s for it (Now), then it takes the heaviest it can pay
+    static List<AiCard> Heaviest(List<AiCard> l) { static int Rank(AiCard c) => AiClass.Of(c.U) switch { "super heavy tank" => 6, "heavy tank" => 4, "medium tank" => 2, _ => 0 } + (c.Aps ? 1 : 0); int top = l.Max(Rank); return l.Where(c => Rank(c) == top).ToList(); }
     static float Direct(In i) { float d = 0f, s = 0f; foreach (var (r, v) in i.Value) if (r is AiRole.Armor or AiRole.Ifv or AiRole.Inf or AiRole.AT or AiRole.AirAssault) d += v; else if (r is AiRole.AA or AiRole.Arty or AiRole.Heli) s += v; return d + s < 1f ? 1f : d / (d + s); }
     static bool Support(AiCard c, In i) => c.R switch { AiRole.AA => c.LrSam ? i.LrSams > 0 : i.FrontAas > 0 && i.Spaags > 0, AiRole.Arty => !c.Mortar || i.Mortars > 0, AiRole.Heli => !c.Scout, _ => false };
     // the SEAD plane to buy: 4 or more anti-radar missiles (or the deck's most), with long-range air-to-air missiles when there is one, cheapest
@@ -450,7 +453,8 @@ internal sealed class AiBuy
         // purchase is one, whatever the list says; not the light ones under 100 points when the deck has better
         if (Plus && (tankDue || i.Value.Values.Sum() >= 700f && tanks < tankWant))
         {
-            var o = cards.Where(c => c.R == AiRole.Armor && !Fake(c) && Can(c)).ToList(); if (o.Any(c => c.Cost >= 100)) o = o.Where(c => c.Cost >= 100).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 100)), $"tanks are {tanks:P0} of the ground army, {tankWant:P0} wanted"); }
+            var o = cards.Where(c => c.R == AiRole.Armor && !Fake(c) && Can(c)).ToList(); if (o.Count > 0 && Tune.TankPick.For(Bot) >= 0.5f) return Make(Pick(Heaviest(o)), $"tanks are {tanks:P0} of the ground army, {tankWant:P0} wanted");
+            if (o.Any(c => c.Cost >= 100)) o = o.Where(c => c.Cost >= 100).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 100)), $"tanks are {tanks:P0} of the ground army, {tankWant:P0} wanted"); }
         }
         // Everything above is what a bot must have; the general's list is for the money left after it (Osama 23 Dec 2026: "priorities like this go in front of the llm buy list, the llm buy list is a luxury after the required units are bought")
         if (must) return null;
