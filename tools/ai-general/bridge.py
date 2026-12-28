@@ -272,7 +272,7 @@ class Row(dict):
 def facts(s):
     """what a trigger can use. match: t, ours and his (points of the two armies; his is the estimate), zp_ours and zp_his (zone points held), bare (the bot with too little AA for its groups with tanks: bot, names, groups, aa, short), even, contested (how many), lo and hi (the contested zones with the fewest and most points of ours), mass (the zone with most known enemies), mass_shelled, guns, recon, blind (a group goes to a
     zone nobody has seen for 90 s), gap (a zone of 4 or more points without known enemy or a group of ours), foot (the zone with most known enemy squads) and
-    foot_n (how many). zone, for each zone a group goes to: z, pts, vehicles, squads, need (2.5 times the known enemy), beaten, gathering (the
+    foot_n (how many). zone, for each zone a group goes to: z, pts, vehicles, squads, need (1.5 times the known enemy), beaten, gathering (the
     biggest group that gathers for it), going_in (the biggest that attacks). group: g, gathers and what its zone has"""
     Z = {z['zone']: Row(z, known_enemy=Unknown(0)) if z['known_enemy'] == 'unknown' else Row(z) for z in s['zones']}; G = [Row(g) for g in s['groups']]; going = {}
     for g in G: going.setdefault(g.going_for, []).append(g)
@@ -292,7 +292,7 @@ def facts(s):
     for name, gs in going.items():
         if not (z := Z.get(name)): continue
         n = lambda ks: sum(g.units.get(k, 0) for g in gs for k in ks)
-        f = dict(m, z=z, pts=sum(g.points for g in gs), vehicles=n(('Armor', 'Ifv')), squads=n(('Inf', 'AT')), need=int(2.5 * z.known_enemy), beaten=any('beaten at ' + name in e for e in s['events']),
+        f = dict(m, z=z, pts=sum(g.points for g in gs), vehicles=n(('Armor', 'Ifv')), squads=n(('Inf', 'AT')), need=int(1.5 * z.known_enemy), beaten=any('beaten at ' + name in e for e in s['events']),
                  gathering=one(max, [g for g in gs if state(g).startswith('gathers') and g.points >= 150], lambda g: g.points), going_in=one(max, [g for g in gs if g.in_wave and state(g).startswith(('wave', 'fights'))], lambda g: g.points)); zones.append(f)
         groups += [dict(f, g=g, gathers=state(g).startswith('gathers')) for g in gs]
     return {'match': [m], 'zone': zones, 'group': groups}
