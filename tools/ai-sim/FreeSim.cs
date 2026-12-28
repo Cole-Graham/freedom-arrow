@@ -83,7 +83,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Ends(); Escorts(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Ends(); Escorts(); AllIn(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -133,6 +133,27 @@ internal static class FreeSim
     {
         var w = new World(true, 200f, 300, 0, 5, 150f); foreach (int e in new[] { 0, 0, -1 }) w.Rear.Add(new GeneralUnit { Kind = AiRole.AA, X = 100, Value = 50, Escorts = e }); w.Run(8, Nothing);
         var s = JsonDocument.Parse(w.State).RootElement; int aa = s.GetProperty("groups")[0].GetProperty("aa").GetInt32(), all = s.GetProperty("bots")[0].GetProperty("support").GetProperty("AA").GetInt32(); Check("Q2 escorts", aa == 2 && all == 3, $"\"aa\" of group A {aa}, support.AA {all}");
+    }
+    // an attack takes everything of the group in the area (AiOps.Plan, all_in; Virgil, NOTE154). Zone 2 at 2000,0 is the enemy's, 600 known there; our spawn at 0,0, so the gathering point is about 950 short of it
+    static void AllIn()
+    {
+        void N(string what, bool ok) => Check("Q3 all in", ok, what); void Set(string numbers) { Tune.Reset(); if (numbers == "") return; using var j = JsonDocument.Parse($"{{\"tune\":{{{numbers}}}}}"); Tune.Read(j.RootElement, _ => { }); }
+        const string On = "\"all_in\":1500"; var zones = new List<OpsZone> { new() { Id = 1, X = 900, Owner = 1, Share = 0.2f, Points = 2 }, new() { Id = 2, X = 2000, Owner = -1, Share = 0.5f, Points = 4 } }; var foe = new List<OpsEnemy> { new() { X = 2000, Value = 600 } }; var none = new List<BattleGroup>();
+        BattleGroup G(int part = 0) => new() { Bot = 8, Part = part, Plus = true, Zone = 2, Command = new OpsCommand { Zone = 2, Stance = "push", Until = 9999f } }; List<OpsUnit> U(int first, int n, float x, float z, bool foot = false) => Enumerable.Range(first, n).Select(i => new OpsUnit { Id = i, X = x, Z = z, Value = 200f, Foot = foot }).ToList();
+        void Plan(BattleGroup g, List<OpsUnit> us, float t, List<BattleGroup> mates = null) => AiOps.Plan(g, us, foe, zones, mates ?? none, 0, 0, t, t, (x, z) => (x, z));
+        // 5 at the gathering point, 3 vehicles 1,400 from the zone on another road, 1 squad 1,100 and 1 squad 1,300 away, 1 vehicle at the spawn
+        (BattleGroup g, List<OpsUnit> us) Spread() { var g = G(); var far = U(1, 1, 100, 0); Plan(g, far, 400f); var us = U(1, 4, g.MusterX, g.MusterZ); us.AddRange(U(5, 1, g.MusterX, g.MusterZ, true)); us.AddRange(U(10, 3, 1000, 980)); us.AddRange(U(20, 1, 1200, 755, true)); us.AddRange(U(21, 1, 1200, 1025, true)); us.AddRange(U(30, 1, 100, 0)); Plan(g, us, 406f); return (g, us); }
+        Set(""); var a = Spread(); N($"0: the five at the gathering point go, {a.g.Wave.Count} in the wave", a.g.Wave.SetEquals(new[] { 1, 2, 3, 4, 5 })); Set(On); a = Spread(); N($"1,500: the vehicles and the squad in the area go too, not the squad 1,300 away and not the unit at the spawn, {a.g.Wave.Count} in the wave", a.g.Wave.SetEquals(new[] { 1, 2, 3, 4, 5, 10, 11, 12, 20 }));
+        // a unit that comes into the area while the wave is out joins at once
+        a.us.First(u => u.Id == 30).X = 700; Plan(a.g, a.us, 412f); N("one that comes into the area joins the wave", a.g.Wave.Contains(30));
+        // a second group for the same zone, one of its four units there: today it waits for the others, with all_in it goes with the first (which waits for it 60 s at most, today too)
+        (float first, float second) Two(string numbers) { Set(numbers); var g = G(); var h = G(1); Plan(g, U(1, 1, 100, 0), 400f); Plan(h, U(41, 1, 100, 0), 400f); var ug = U(1, 5, g.MusterX, g.MusterZ); var uh = U(41, 1, h.MusterX, h.MusterZ); uh.AddRange(U(42, 3, 100, 0)); float a1 = -1f, a2 = -1f; for (float s = 406f; s < 560f; s += 6f) { Plan(g, ug, s, new() { h }); Plan(h, uh, s, new() { g }); if (a1 < 0f && g.Wave.Count > 0) a1 = s; if (a2 < 0f && h.Wave.Count > 0) a2 = s; } return (a1, a2); }
+        var t = Two(""); N($"0: the first goes at {t.first:0}, the second gathers on", t.first > 0f && t.second < 0f); t = Two(On); N($"1,500: the first goes at {t.first:0}, the second at {t.second:0}", t.first > 0f && t.second == t.first); h0(); void h0() { Set(On); var g = G(); var h = G(1); h.Command.Stance = "gather"; h.Command.Insisted = true; g.WaveValue = 1000f; Plan(h, U(41, 1, 100, 0), 400f); Plan(h, U(41, 4, h.MusterX, h.MusterZ), 406f, new() { g }); N("not when he told it to gather", h.Wave.Count == 0); }
+        // the clock: 8 are out and stand 600 short of the zone, a new one every 12 s. When does the wave go in
+        float In(string numbers) { Set(numbers); foe[0].Value = 1000f; var g = G(); Plan(g, U(1, 1, 100, 0), 400f); var us = U(1, 8, g.MusterX, g.MusterZ); float t0 = -1f; for (float s = 408f; s < 700f; s += 6f) { if (t0 >= 0f && (int)s % 12 == 0) us.AddRange(U(100 + (int)s, 1, g.MusterX, g.MusterZ)); foreach (var u in us) if (g.Wave.Contains(u.Id)) { u.X = 1400; u.Z = 0; } Plan(g, us, s); if (t0 < 0f && g.Wave.Count > 0) t0 = s; if (g.Committed) { foe[0].Value = 600f; return s - t0; } } foe[0].Value = 600f; return 999f; }
+        float was = In(""), now = In(On); N($"units that join do not hold the wave back: it goes in after {now:0} s, today {was:0} s", now <= 30f && was > now);
+        // the least share of a first wave is for a zone with an enemy
+        foe.Clear(); zones[1].Owner = 0; Set("\"wave_least\":0.8"); { var g = G(); Plan(g, U(1, 1, 100, 0), 400f); var us = U(1, 3, g.MusterX, g.MusterZ); us.AddRange(U(10, 2, 100, 0)); Plan(g, us, 406f); N("wave_least does not hold a group before an empty zone", g.Wave.Count == 3); } Tune.Reset();
     }
     // the hunt that ends when the helicopter is gone, and what the log says of an anti-radar missile (PlaneRules; Virgil, NOTE147)
     static void Ends()

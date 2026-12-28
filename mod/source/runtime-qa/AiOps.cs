@@ -51,6 +51,7 @@ internal sealed class BattleGroup
     internal void Refuse(int zone, string why, float age, string stance = "") { if (Refused == null || RefusedZone != zone || age - RefusedAt >= 45f) { RefusedSeen = false; Refusals++; } Refused = why; RefusedZone = zone; RefusedAt = age; RefusedStance = stance; }
     internal bool Insists(int zone, string stance) => Free && RefusedSeen && Refused != null && RefusedZone == zone && (RefusedStance == "" || RefusedStance == stance);
     internal int Given, Taken, Refusals, Insisted, Moves, Turns, Backs;   // counted for the match report: orders, those carried out as given, changes of zone and of stance, back to an order dropped less than 2 min ago
+    internal int AreaTaken, AreaJoined; internal float FirstAt = -999f;   // when the wave that is out started; LaunchedAt is its last reinforcement
     internal float WaveNow = -1f; internal string WaveId = ""; internal (string id, bool ok, string what)? WaveSaid;   // the server's order (AiDirect.cs): the next wave starts now with this share of what the group can move, and what came of it
     internal bool Held;   // committed to its zone: orders for another one are not taken (Plan)
     internal OpsCommand Command;   // from the LLM general (AiGeneral.cs); null in every normal match
@@ -61,7 +62,7 @@ internal sealed class OpsCommand { public int Zone; public string Stance = "hold
 internal static class AiOps
 {
     internal const float HomeEnd = 0.435f, FarStart = 0.565f;
-    internal static float Guard = 1f; internal const float Near = 350f, Fight = 1000f, StandOff = 950f, StandOffQuiet = 350f;
+    internal static float Guard = 1f; internal const float FootArea = 1150f, Near = 350f, Fight = 1000f, StandOff = 950f, StandOffQuiet = 350f;
     static float D(float ax, float az, float bx, float bz) { float x = ax - bx, z = az - bz; return MathF.Sqrt(x * x + z * z); }
     // known enemy value around a point: full for 30 s after it was last seen, then half
     internal static float EnemyAt(List<OpsEnemy> es, float x, float z, float r) => es.Where(e => D(e.X, e.Z, x, z) < r).Sum(e => e.Age <= 30f ? e.Value : e.Value * 0.5f);
@@ -252,7 +253,10 @@ internal static class AiOps
         }
         float dMuster = D(g.MusterX, g.MusterZ, cur.X, cur.Z);
         var waiting = units.Where(u => !g.Wave.Contains(u.Id)).ToList();
-        var ready = waiting.Where(u => D(u.X, u.Z, g.MusterX, g.MusterZ) < Near || D(u.X, u.Z, cur.X, cur.Z) < dMuster).ToList(); g.Ready = ready.Sum(u => u.Value);
+        // Osama 27 Dec 2026, 23:37: "if he's pushing he should just push with all the units in the area right?", "just force mass" (Virgil, NOTE154). In 22 matches 47 % of our fighting points within 1,500 of an attacked zone were in a wave. all_in: what
+        // stands within that distance of the zone is ready wherever it stands. On foot 1,150: from 1,200 on a squad does not walk to the zone (StayBehind)
+        float area = ours ? 0f : V(Tune.AllIn); bool InArea(OpsUnit u) => area > 0f && D(u.X, u.Z, cur.X, cur.Z) < (u.Foot ? Math.Min(area, FootArea) : area);
+        var ready = waiting.Where(u => D(u.X, u.Z, g.MusterX, g.MusterZ) < Near || D(u.X, u.Z, cur.X, cur.Z) < dMuster || InArea(u)).ToList(); g.Ready = ready.Sum(u => u.Value);
         float friends = g.Support + mates.Where(m => m.Zone == cur.Id).Sum(m => m.Ready + (D(m.WaveX, m.WaveZ, cur.X, cur.Z) < 1200f ? m.WaveValue : 0f));
 
         // beaten: the wave is down to 60 % of what went in and faces 1.5 times its strength
@@ -287,10 +291,12 @@ internal static class AiOps
             if (go && waited < 60f && pair.Any(m => m.WaveValue <= 0f && m.Ready < 0.5f * m.Value && D(m.WaveX, m.WaveZ, m.MusterX, m.MusterZ) < 1000f)) go = false;
             else if (!go && some && ready.Count > 0 && power >= 0.6f * expect && pair.Any(m => m.WaveValue > 0f && now - m.LaunchedAt < 40f)) go = true;
         }
+        // all_in: another group of ours attacks this zone now: with it, not after it
+        bool joins = area > 0f && g.WaveValue <= 0f && ready.Count > 0 && cmd?.Stance is not ("gather" or "retreat") && power >= V(Tune.WaveJoin) * expect && mates.Any(m => m.Plus && m.Zone == cur.Id && m.WaveValue > 0f); if (joins && !go) { go = true; g.AreaJoined++; }
         // tanks wait up to a minute for the squads of their group before they go at an enemy (Osama 24 Dec 2026, match g60: "there's no infantry screaning for the tanks"). Foot: squads and loaded rides
-        if (g.Plus && go && !race && !ours && expect > 0f && waited < 60f && g.WaveValue <= 0f && !ready.Any(u => u.Foot) && waiting.Any(u => u.Foot && !ready.Contains(u))) { go = false; g.WaitFoot = true; } else g.WaitFoot = false;
+        if (g.Plus && go && !race && !joins && !ours && expect > 0f && waited < 60f && g.WaveValue <= 0f && !ready.Any(u => u.Foot) && waiting.Any(u => u.Foot && !ready.Contains(u))) { go = false; g.WaitFoot = true; } else g.WaitFoot = false;
         if (g.Plus && go && !race && !ours && expect > 0f && ready.Count + wave.Count < 2 && friends < 150f) go = false;   // and none sets out alone (g74: "wave of 1 worth 165 goes in against 450")
-        if (go && !race && !ours && g.WaveValue <= 0f && waited < 120f && g.Ready < V(Tune.WaveLeast) * g.Value) go = false;   // the first wave takes a share of the group with it (0: no such rule)
+        if (go && !race && !joins && !ours && expect > 0f && g.WaveValue <= 0f && waited < 120f && g.Ready < V(Tune.WaveLeast) * g.Value) go = false;   // the first wave takes a share of the group with it (0: no such rule)
         if (g.WaitFire && !ours && g.WaveValue <= 0f) go = false;
         if (g.WaveNow >= 0f)
         {   // ordered by the server: now, whoever is nearest to the zone, whatever stands there
@@ -299,7 +305,8 @@ internal static class AiOps
         }
         if (go)
         {
-            foreach (var u in ready) g.Wave.Add(u.Id); g.WaveValue += g.Ready; g.Peak = wave.Count > 0 ? g.Peak + g.Ready : g.WaveValue; g.LaunchedAt = now; g.WaitSince = -1f; g.Launches++;
+            if (area > 0f) g.AreaTaken += ready.Count(u => D(u.X, u.Z, g.MusterX, g.MusterZ) >= Near && D(u.X, u.Z, cur.X, cur.Z) >= dMuster);
+            foreach (var u in ready) g.Wave.Add(u.Id); g.WaveValue += g.Ready; g.Peak = wave.Count > 0 ? area > 0f ? Math.Max(g.Peak, g.WaveValue) : g.Peak + g.Ready : g.WaveValue; if (wave.Count == 0) g.FirstAt = now; g.LaunchedAt = now; g.WaitSince = -1f; g.Launches++;
             g.State = $"wave of {g.Wave.Count} worth {g.WaveValue:0} goes in against {expect:0}{(friends > 0 ? $", friends {friends:0}" : "")}"; g.Ready = 0f;
         }
         else if (waited > 150f) { g.Avoid[cur.Id] = now + 150f; g.WaitSince = -1f; g.ZoneSince = -999f; }   // too strong for us: look for another objective
@@ -308,7 +315,7 @@ internal static class AiOps
         bool hold = ours && !cur.EnemyIn;
         // stand-off: with a real enemy there the wave first stops at firing range and shoots; it goes in once it is clearly stronger (tracked match 5: most
         // vehicles died driving into the zone). Once it has gone in it stays in.
-        float since0 = now - g.LaunchedAt, all = g.WaveValue + friends;
+        float since0 = now - (area > 0f ? g.FirstAt : g.LaunchedAt), all = g.WaveValue + friends;
         if (!g.Committed && (e <= V(Tune.CommitNow) * all || (since0 > 30f && all >= V(Tune.CommitAfter30) * e) || (since0 > 90f && all >= V(Tune.CommitAfter90) * e))) g.Committed = g.Wave.Count > 0;
         if (!g.Committed && cmd?.Stance == "push" && ((since0 > 20f && all >= V(Tune.PushAfter20) * e) || (since0 > 50f && all >= V(Tune.PushAfter50) * e))) g.Committed = g.Wave.Count > 0;
         bool standoff = !ours && !g.Committed;

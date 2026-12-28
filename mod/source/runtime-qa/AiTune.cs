@@ -23,6 +23,7 @@ internal static class Tune
         WaveLate = N("wave_late", 0.75f, 0f, 10f),        // after 120 s of waiting
         WavePush = N("wave_push", 0.7f, 0f, 10f),         // some, when the general ordered the attack
         WaveLeast = N("wave_least", 0f, 0f, 1f),          // new: least share of what the group can move that a first wave against a zone not ours must have; 0 = no such rule. Not in the opening race, and not after 120 s of waiting
+        AllIn = N("all_in", 0f, 0f, 5000f),              // an attack takes everything of the group within so many units of the zone (squads on foot 1,150 at most), at the gathering point or not, also squads left behind in houses; a second group for the same zone goes at the same moment; 0 = no such rule. 1 = 2 m
         UnknownEnemy = N("unknown_enemy", 250f, 0f, 5000f), // an enemy zone where nothing is known
         KnownFactor = N("known_factor", 1f, 0.1f, 10f),   // new: the known enemy counts so many times when a wave is measured against it (27 Dec 2026, 20 matches: the real one was 2.3 times the known one where 300 or more was known)
         FallBackAt = N("fallback_at", 0.6f, 0f, 1f), FallBackAgainst = N("fallback_against", 1.5f, 0f, 20f),   // beaten: the wave is down to this share of its best and faces so many times its strength

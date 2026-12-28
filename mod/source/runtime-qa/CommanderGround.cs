@@ -113,7 +113,7 @@ internal static partial class Commander
         if (g.Part == 0) Raids(bus, b, zones, riders, now);
         if (b.Raid != null) { var r = b.Raid; mine.RemoveAll(u => u == r.Car || u == r.Escort || r.Men.Contains(u)); }
         // squads left behind on foot hold the nearest zone of ours; they come back when the group fights within 900 of them
-        foreach (var u in b.Garrison.Keys.ToList()) if (!b.Units.ContainsKey(u) || Aboard(u) || (b.Army.Of(u) == g.Part && now - b.Garrison[u] > 30f && Near(zones, g.Zone, PosOf(u)))) b.Garrison.Remove(u);
+        foreach (var u in b.Garrison.Keys.ToList()) if (!b.Units.ContainsKey(u) || Aboard(u) || (b.Army.Of(u) == g.Part && now - b.Garrison[u] > 30f && Near(zones, g.Zone, PosOf(u), g.WaveValue > 0f ? Math.Min(Tune.AllIn.For(b.Uid), AiOps.FootArea) : 0f))) b.Garrison.Remove(u);
         mine.RemoveAll(u => b.Garrison.ContainsKey(u) || b.Watch.ContainsKey(u) || Posted(b, u) || !b.Infantry.Contains(u) && onWay.TryGetValue(u, out var gone) && gone.ride && now < gone.until);   // onWay: a ride that fetches a squad
         foreach (var u in mine)
         {
@@ -130,6 +130,7 @@ internal static partial class Commander
         var oz = OpsZones(b, zones, rear);
         var mates = TeamGroups(b).Where(o => o != g).ToList(); int before = g.Zone; string was = g.State;
         var orders = AiOps.Plan(g, units, Known(b, now), oz, mates, b.Spawn.x, b.Spawn.z, now, now - b.BattleAt, (x, z) => { var q = new Vector3(x, b.Spawn.y, z); return FindCover(q, 150f, new HashSet<long>(), out var s, out _, true, forestFirst: true) ? (s.x, s.z) : (x, z); });
+        if (g.AreaTaken > 0) { S(b, "all_in_units", g.AreaTaken); g.AreaTaken = 0; } if (g.AreaJoined > 0) { S(b, "all_in_second_group", g.AreaJoined); g.AreaJoined = 0; }
         if (g.Refused != null && g.RefusedAt >= now - b.BattleAt - 0.01f && refusedLog.GetValueOrDefault(g.Id) != (g.RefusedZone, g.Refused)) { refusedLog[g.Id] = (g.RefusedZone, g.Refused); S(b, "order_refused"); Log($"bot {b.Uid} t={now - b.BattleAt:0}: {g.Id} does not do the order for {zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.RefusedZone)?.Data.HUDText}: {g.Refused}"); }
         var zone = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone); if (zone == null) return;
         var goal = zone.transform.position; var muster = new Vector3(g.MusterX, goal.y, g.MusterZ); if (g.Part == 0) { b.Goal = goal; foreach (var f in line) f.Zone = g.Zone; }
@@ -262,7 +263,7 @@ internal static partial class Commander
         var away = empties.Where(u => Flat(at[u], muster) > 300f && now - b.EmptyAt.GetValueOrDefault(u, -99f) > 45f).ToList(); foreach (var u in away) { b.EmptyAt[u] = now; Note(b, u, "WaitEmpty"); }
         Drive(bus, away, riders, muster, 100f, -9124);
     }
-    static bool Near(ObjectiveZoneScript[] zones, int zone, Vector3 p) { foreach (var z in zones) if (z != null && z.Data != null && z.Data.UID == zone) return Flat(z.transform.position, p) < 900f; return false; }
+    static bool Near(ObjectiveZoneScript[] zones, int zone, Vector3 p, float area = 0f) { foreach (var z in zones) if (z != null && z.Data != null && z.Data.UID == zone) return Flat(z.transform.position, p) < Math.Max(900f, area); return false; }
     static void StayBehind(EcsEventBus bus, Bot b, int u, Vector3 p, ObjectiveZoneScript[] zones, float now)
     {
         // Osama 23 Dec 2026, 22:18: "I see 3 marines near alpha just walking around". Match g44: three squads whose group had driven off to Golf walked 950-1,300 in 4 min and got 120-350 away: this order sent them back to
