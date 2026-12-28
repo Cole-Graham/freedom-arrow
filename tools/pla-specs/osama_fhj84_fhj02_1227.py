@@ -71,7 +71,7 @@ def apply(t, g, ok, rec):
     ok(len(rows('UnitArmorsJson', ArmorId=armor['Id'])) == 1 and (armor['ArmorValue'], armor['MaxHealthPoints']) == (6, 60), 'the team has its own armor row')
     ok((like_armor['ArmorValue'], like_armor['MaxHealthPoints'], len(rows('SquadMembersJson', UnitId=LIKE))) == (8, 5 * MEN, MEN), 'QLZ-87 Team: 6 men, armor 8, 5 health a man')
     g.put('ArmorsJson', armor['Id'], {'ArmorValue': 8, 'MaxHealthPoints': 5 * MEN})
-    g.put('Units', TEAM, {'HUDName': 'FHJ-02 Team', 'Cost': 50})
+    g.put('Units', TEAM, {'HUDName': 'FHJ-02 Team', 'Cost': 50, 'ThumbnailFileName': 'FA_PLA_INF_WPN_FHJ02'})   # own unit icon (Lateralus 28 Dec 2026)
     # after
     ok(same(W[w84], W[FLASH], NAMES) and same(A[round84], A[FLASH_ROUND], NAMES), 'FHJ-84 = M202 Flash')
     for uid, weapon, n, size in ((GODS, w84, 12, 9), (TEAM, FHJ02, 28, MEN)):

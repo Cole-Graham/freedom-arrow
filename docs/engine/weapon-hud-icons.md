@@ -36,6 +36,16 @@
 - Add a new tripod icon to `TALL` in `weapon_icons_1210.py`. Drawings: `tools/icons-src/weapon_grid/tripods.py`. PF-98 follows our 3D model, FHJ-02 a front quarter photo from China Youth Daily that Lateralus sent, the HJ-8 launchers the photos named in `make_hj8.py`.
 - Not seen in a game.
 
+## Unit icons of weapon teams (Lateralus, 28 December 2026)
+
+**Short answer: 416 x 216 canvas, never cropped. Solid white with the main part lines. Nothing under the price.** `FA_PLA_INF_WPN_HJ8E`, `_HJ8H` and `_FHJ02` are the examples.
+
+- Size: launcher about 290 px wide, feet at y 214. Keep x 328-400, y 0-70 empty: the price stands there.
+- Keep the detail. An empty outline version was rejected; the complaint was the size only.
+- Each picture has a half-size `_SMALL` one (208 x 108), which `ChinaUi` loads as mip level 1.
+- Tool: `tools/icons-src/weapon_grid/unit_icons.py`. The build check tests canvas, price area and the small picture.
+- Why: the unit card fits the whole picture into 104 x 54 units. The first HJ-8 pictures were cropped to 324 x 174, so they came out 1.24 times too large. Not seen in a game.
+
 ## Facing
 
 **Infantry icons should face right in both states on both lists.** The earlier rule confused two different buttons. The weapon list mirrors both states. The loadout button rotates both states only for pictures that the game labels `WeaponIcon`.
@@ -118,3 +128,4 @@ The facing check therefore compares only the solid part (alpha above 200). Not s
 - 2026-12-27 23:25:00 PST (America/Los_Angeles) — QN-202 redrawn; added the CH-901 and QN-502 weapon pictures (Osama).
 - 2026-12-28 10:21:41 PST (America/Los_Angeles) — New standard on the 234 x 90 grid with a small drawing, MTL-30 as the benchmark, box sizes read from the prefabs, tall pictures for tripod weapons (Lateralus).
 - 2026-12-28 10:43:57 PST (America/Los_Angeles) — Tripod standard 234 x 108; PF-98 (tripod), FHJ-02, HJ-8E and HJ-8H weapon icons redrawn (Lateralus).
+- 2026-12-28 19:05:12 America (America/Los_Angeles) — Unit icon standard; HJ-8E, HJ-8H and FHJ-02 Team unit icons (Lateralus).

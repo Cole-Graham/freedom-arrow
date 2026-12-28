@@ -43,6 +43,7 @@ FA_PLA_WP_QBZ192 FA_PLA_WP_QBZ192_MLOK FA_PLA_WP_QBZ95 FA_PLA_WP_QBZ97 FA_PLA_WP
 FA_PLA_WP_QJY88 FA_PLA_WP_QLG10A FA_PLA_WP_QLU11 FA_PLA_WP_QLZ87 FA_PLA_WP_QN202 FA_PLA_WP_QTS11 FA_PLA_WP_SPEAR_SHORTY FA_PLA_WP_VQX191
 """.split())
 
+OLD_UNIT = {'FA_PLA_INF_WPN_QLU11', 'FA_PLA_INF_WPN_QTS11'}   # cropped pictures from before the rule
 # Tripod weapons may be higher (Lateralus 28 Dec 2026); TallIcons.cs gives them the room in the weapon list.
 TALL = {'FA_PLA_WP_PF98T', 'FA_PLA_WP_FHJ02', 'FA_PLA_WP_HJ8E', 'FA_PLA_WP_HJ8H'}
 
@@ -117,4 +118,10 @@ def check(t, ok):
             if whole: ok(max(_iou(fm, om), _iou(fm, omf)) > .8, f'weapon icon {a}: fill and outline have the same shape')
             if same: ok(_iou(fm, om) > _iou(fm, omf), f'weapon icon {a}: fill and outline face the same way')
             else: ok(_iou(fm, omf) > _iou(fm, om), f'weapon icon {a}: fill and outline face opposite ways (fill muzzle right, outline left)')
+    # Unit icons of the weapon teams (Lateralus 28 Dec 2026): the game's own canvas, because the card enlarges a cropped picture until it lies under the price.
+    for n in sorted({u.get('ThumbnailFileName') or '' for u in t['Units'].values() if u}):
+        if not n.startswith('FA_PLA_INF_WPN_') or n in OLD_UNIT: continue
+        f = Image.open(ICONS / f'{n}.png').convert('RGBA'); ok(f.size == (416, 216), f'unit icon {n}: 416 x 216 canvas, not cropped')
+        ok(f.getchannel('A').crop((328, 0, 416, 70)).point(lambda v: 255 if v > 200 else 0).getbbox() is None, f'unit icon {n}: nothing under the price')
+        ok(Image.open(ICONS / f'{n}_SMALL.png').size == (208, 108), f'unit icon {n}: half-size picture')
     return used
