@@ -49,6 +49,19 @@ internal static class FootCheck
         var m2 = byId.GetValueOrDefault(148); var mk = byId.GetValueOrDefault(149);
         Check("W1 the two teams", m2 != null && AiClass.Of(m2) == "weapon team" && mk != null && AiClass.Of(mk) == "weapon team", $"M2 HMG team = {(m2 == null ? "not in the tables" : AiClass.Of(m2))}, Mk19 AGL team = {(mk == null ? "not in the tables" : AiClass.Of(mk))}");
         Check("W1 by the number of men", squads.Where(u => AiClass.Of(u) == "weapon team").All(u => AiFacts.SquadSize(u.Id) is > 0 and <= 4) && squads.Where(u => AiClass.Of(u) == "line infantry").All(u => AiFacts.SquadSize(u.Id) is 0 or > 4), $"{squads.Count(u => AiClass.Of(u) == "weapon team")} weapon teams, all of 4 men and fewer; {squads.Count(u => AiClass.Of(u) == "line infantry")} line infantry squads, none of them so small");
+        // the guard of a second long-range SAM while the fighting units are 40 % of the army (Virgil, NOTE153): held back, with guard_free bought; with a guard for each SAM nothing more, and no other support either way
+        foreach (var s in specs)
+        {
+            var deck = build(s.id, s.country); if (!deck.Any(c => c.LrSam) || !deck.Any(c => c.Spaag)) continue;
+            (int guards, int other) Guards(string tune, int spaags)
+            {
+                Tune.Reset(); if (tune != "") Tune.Read(System.Text.Json.JsonDocument.Parse($"{{\"tune\":{{{tune}}}}}").RootElement, _ => { }); var b = new AiBuy(deck.ToList(), new Random(3)) { Plus = true, Free = true }; int g = 0, other = 0; float money = 0f;
+                for (float t = 700f; t < 1000f; t += 3f) { money += 24f; var i = In(money, t, 0.1f, 1, 40, 0f); i.LrSams = 2; i.Spaags = spaags + g; i.Scouts = 2; i.Value = new() { [AiRole.Inf] = 800f, [AiRole.AA] = 1200f }; var q = b.Decide(i); if (q == null) continue; money -= q.Cost; if (q.Why.StartsWith("escort")) g++; else if (q.Card.R == AiRole.AA || q.Card.R == AiRole.Arty && !q.Card.Mortar) other++; }
+                Tune.Reset(); return (g, other);
+            }
+            var off = Guards("", 1); var on = Guards("\"guard_free\":1", 1); var full = Guards("\"guard_free\":1", 2);
+            Check("L7 the guard of a standing SAM", off.guards == 0 && on.guards == 1 && full.guards == 0 && on.other == off.other, $"spec {s.id} {s.name}: today {off.guards}, with guard_free {on.guards}, with two guards already {full.guards}; other support {off.other} / {on.other}");
+        }
         // fire support (Virgil, NOTE150): with the number on the light tanks of the general's team and nothing else, with it off nobody
         var veh = all.Where(u => u.Type == 4).ToList(); int sup = veh.Count(u => AiClass.Support(u, true, 1f)); Check("L6 fire support", sup > 0 && veh.All(u => AiClass.Support(u, true, 1f) == (AiClass.Of(u) == "light tank")) && !veh.Any(u => AiClass.Support(u, true, 0f) || AiClass.Support(u, false, 1f)) && !AiClass.Support(null, true, 1f), $"{sup} light tanks of {veh.Count} vehicles; off, or another team: none");
         foreach (var s in specs)

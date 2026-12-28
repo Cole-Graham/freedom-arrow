@@ -320,6 +320,7 @@ internal sealed class AiBuy
         bool Can(AiCard c) => Allowed(c, i) && c.Cost <= max;
         Buy Escort()
         {
+            bool free = Tune.GuardFree.For(Bot) >= 0.5f && Plus; bool Can(AiCard c) => Allowed(c, i, free) && c.Cost <= max;   // Virgil, NOTE153: after minute 20 half of the bots with two or more SAMs had fewer guards than SAMs
             var es = cards.Where(c => c.Spaag && Can(c)).ToList(); if (es.Any(c => c.GunAa)) es = es.Where(c => c.GunAa).ToList();
             // a deck without AA that can shoot down missiles (most Russian ones): any short-range AA vehicle, with missiles when there is one, against helicopters and planes (Osama 23 Dec 2026, Dam: "Russian AI doesn't protect its AA with shorad")
             bool guard = Plus && es.Count == 0 && !cards.Any(c => c.Spaag); if (guard) es = Missiles(cards.Where(c => c.R == AiRole.AA && !c.LrSam && c.U.Vehicle && Can(c)).ToList());
@@ -537,7 +538,7 @@ internal sealed class AiBuy
             i.Money -= PlaneFund + WishFund;
         }
         float Need(Buy b) => b.Cost + (b.Card.Strike && !b.Card.Sead && i.Seads == 0 ? Sead(i)?.Cost ?? 0 : 0);
-        if (next != null && !Allowed(next.Card, i, Meant(next.Req))) next = null;
+        if (next != null && !Allowed(next.Card, i, Meant(next.Req) || Plus && Tune.GuardFree.For(Bot) >= 0.5f && next.Why.StartsWith("escort"))) next = null;
         // a request goes before what the bot was saving for, except the long-range SAM and a bomber's cover; one the general took back is dropped
         if (next?.Req != null ? !Requests.Contains(next.Req) : next != null && !next.Must && Requests.Count > 0 && !next.Card.LrSam && coverFor == null) next = null;
         // the LLM's team: a unit the bot must have goes before what it was saving for
