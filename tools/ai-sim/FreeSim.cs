@@ -83,7 +83,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); HoldStays(); First(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Fighters(); Sams(); Ends(); Escorts(); AllIn(); Alone(); Guard(); Refused(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); HoldStays(); First(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Fighters(); Sams(); Ends(); Escorts(); AllIn(); Alone(); Guard(); Refused(); Home(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -306,6 +306,24 @@ internal static class FreeSim
             var n = Held(0); N($"hold_stays, the zone is nobody's now: they stay ({n.State})", n.FallBacks == 0 && n.Wave.Count == 2); n = Held(-1); N($"it is the enemy's: the old rule ({n.State})", n.FallBacks == 1); Tune.Reset();
         }
         Tune.Reset();
+    }
+    // zones at home, the small group he names, the real enemy (Virgil, NOTE196 and NOTE197; live match of 28 Dec 2026)
+    static void Home()
+    {
+        void N(string what, bool ok) => Check("Q10 home and truth", ok, what); void Set(string numbers) { Tune.Reset(); if (numbers == "") return; using var j = JsonDocument.Parse($"{{\"tune\":{{{numbers}}}}}"); Tune.Read(j.RootElement, _ => { }); }
+        World At(string numbers, string taker, int owner = 0) { Set(numbers); var w = With("Bravo", 1500, -900, 60f, 10, 200f, true); w.Zones[0].Owner = owner; w.Zones[0].Taker = taker; w.Answer = Nothing; if (numbers != "") w.Reply = _ => $"{{\"tune\":{{{numbers}}},{w.Answer[1..]}"; w.Army.Seen = w.Units.Select(q => { var p = new ForcePiece { Id = q.u.Id, X = q.u.X, Z = q.u.Z, Value = q.u.Value, Free = !w.Out.Contains(q.u.Id) }; p.Count[q.k] = 1; return p; }).ToList(); w.Run(20); return w; }
+        JsonElement Hotel(World w) => JsonDocument.Parse(w.State).RootElement.GetProperty("zones").EnumerateArray().First(z => z.GetProperty("zone").GetString() == "Hotel"); bool Has(JsonElement z, string k) => z.TryGetProperty(k, out _);
+        var w = At("", null); N("cap_home 0: nothing new in the state", !Has(Hotel(w), "no_group") && !Has(Hotel(w), "taker") && !w.Event("nobody of ours is on the way")); w = At("", ""); N("nobody goes to an empty zone at home: he is told at once", Has(Hotel(w), "no_group") && w.Event("Hotel is on our side, 2 points, nobody's"));
+        w = At("", "Ifv of bot 8, 1.2 km away"); N("one is on its way: he reads which", Hotel(w).GetProperty("taker").GetString() == "Ifv of bot 8, 1.2 km away" && !Has(Hotel(w), "no_group") && !w.Event("nobody of ours is on the way"));
+        w = At("", null); w.Run(17, "{\"plan\":\"test\",\"jobs\":[],\"override\":" + One("8A", "Hotel", "take") + "}"); N($"general_first 0: his order for the empty zone at home is refused once ({w.A.Ask})", w.A.Command?.Zone != 1 && w.A.Ask?.StartsWith("refused") == true); w = At("\"general_first\":8", null); w.Run(17, "{\"plan\":\"test\",\"jobs\":[],\"override\":" + One("8A", "Hotel", "take") + "}"); N($"8: it stands ({World.Names[w.A.Command?.Zone ?? 0]})", w.A.Command?.Zone == 1);
+        // three units of 200 where a group needs 700
+        const string Three = ",\"units\":{\"Inf\":3}"; string Both = "{\"plan\":\"test\",\"jobs\":[],\"override\":" + One("8B", "Charlie", "take", Three) + "}";
+        w = At("\"group_worth\":700", null); w.Run(17, Both); N("a group of 600 that he names, 700 is the least: refused today", !w.Army.Want.ContainsKey(1)); w = At("\"group_worth\":700,\"general_first\":8", null); w.Run(17, Both); w.Answer = Nothing; w.Run(16); N("general_first 8: it is made, and he is told what it is worth", w.Army.Want.ContainsKey(1) && w.Event("8B is made as you ordered, with 600 points"));
+        // the real enemy: three tanks stand on Bravo, two IFVs drive from Delta to Charlie, a plane is up
+        Tune.Reset(); w = At("", null); var t = new EnemyTruth(); for (float x = 0f; x <= 30f; x += 3f) { for (int i = 0; i < 3; i++) t.See(i, 2000 + 40 * i, -1500, 200, "tank", false, x); for (int i = 3; i < 5; i++) t.See(i, 2000, 1500 - 10f * x, 120, "IFV", false, x); t.See(9, 3000 - 100 * x, 0, 250, "plane", true, x); if (x < 20f) t.See(77, 2000, 0, 500, "tank", false, x); t.Gone(x); }
+        string real = JsonSerializer.Serialize(t.Tell(w.Zones, i => World.Names[i], z => z.Id == 3 ? 0f : 500f)); N($"told: {real}", real.Contains("\"zone\":\"Bravo\",\"points\":600") && real.Contains("\"from\":\"Delta\",\"to\":\"Charlie\",\"points\":240") && real.Contains("\"open\":[\"Charlie\"]") && real.Contains("\"total\":1090") && real.Contains("\"plane\":1"));
+        w.Gen.Real = () => t.Tell(w.Zones, i => World.Names[i], _ => 0f); w.Gen.Score = () => new { ours = 12, theirs = 6, round = 2, next_payout_in = 20 }; w.Run(16); var root = JsonDocument.Parse(w.State).RootElement; N("both are in the state under their own names, known_enemy stays what was seen", root.TryGetProperty("real", out _) && root.TryGetProperty("score", out _) && root.GetProperty("known_enemy_total").GetInt32() == 0);
+        if (Environment.GetEnvironmentVariable("STATE") is { Length: > 0 } file) { w.Zones[0].Taker = "Ifv of bot 8, 1.2 km away"; w.Run(16); System.IO.File.WriteAllText(file, w.State); } Tune.Reset();
     }
     // a guard that is refused (guard_refused) and what a new group is counted by (split_moves). 8A of ten units of 200 stands on Bravo, which is ours and quiet: two tanks, four squads, two anti-tank teams, two IFVs
     static void Refused()

@@ -314,6 +314,12 @@ public sealed partial class Prototype
         catch(Exception e){fightId=0;MelonLogger.Warning("FREEDOM_ARROW_REJOIN: score not saved, saving off for this match: "+e.Message);}
     }
     // The shown score lacks points: joined mid-match with nothing to resume, or resumed with ticks missed while away.
+    // for the general of the AI team (CommanderTruth.cs, score_told); null while no scoring match runs
+    internal static (int alpha,int bravo,int limit,int round,int next,int every,int left,bool lead)? ScoreNow()
+    {
+        if(ledger==null||view==null||ledger.Finished)return null;double e=ledger.Elapsed,r3=config.DestructionRoundStart(ledger.Duration);
+        return (ledger.TotalAlpha,ledger.TotalBravo,config.Ending=="score_or_time"?ledger.ScoreLimit:0,e<config.OpeningDelaySeconds?1:r3>config.OpeningDelaySeconds&&e>=r3?3:2,(int)Math.Max(0,ledger.NextTick-e),config.TickSeconds,(int)Math.Max(0,ledger.Duration-e),config.Scoring=="advantage");
+    }
     static bool ScoreIncomplete=>ledger!=null&&view!=null&&view.Service._isOnline&&(ledger.JoinedLate||resumeGap>0);
     static bool Observe(View candidate, float remaining)
     {

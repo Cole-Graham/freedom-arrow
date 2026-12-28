@@ -116,7 +116,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); airReach.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeSeen.Clear(); strikeIdle.Clear(); SamPlaneReset(); FightReset(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); squadAmmo.Clear(); squadStill.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); airReach.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeSeen.Clear(); strikeIdle.Clear(); SamPlaneReset(); FightReset(); CapsReset(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); squadAmmo.Clear(); squadStill.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -1614,20 +1614,21 @@ internal static partial class Commander
                 if (was.at > 0f && to != null && Flat(at, was.p) < 15f && Flat(at, to.transform.position) > 400f) { S(b, "capper_told_again"); Drive(bus, new List<int> { kv.Value.u }, new(), to.transform.position, 40f, -9170); }
             }
             int zu = kv.Key, u = kv.Value.u; var z = zones.FirstOrDefault(q => q != null && q.Data != null && q.Data.UID == zu);
-            bool alive = b.Units.ContainsKey(u); bool done = z == null || !rear.Contains(z) || now - kv.Value.at > CapSeconds;
+            bool alive = b.Units.ContainsKey(u), all = CapsHome(b), stuck = all && alive && z != null && CapStuck(b, zu, u, z, now); bool done = z == null || !rear.Contains(z) || (all ? stuck : now - kv.Value.at > CapSeconds);
             if (alive && !done) continue;
             b.Cappers.Remove(zu);
             if (alive && b.Units[u] is not Role.Other && !b.Retreating.ContainsKey(u)) { var tf = new TaskForce { Kind = b.Units[u], StageAt = now }; tf.Units.Add(u); b.Forces.Add(tf); }
-            if (Few(capLogs++, 16)) Log($"bot {b.Uid}: rear-zone capper {u} {(alive ? "rejoins" : "lost")} ({(z == null ? "zone gone" : z.CapturedBy != null ? "zone " + z.Data.HUDText + " taken" : now - kv.Value.at > CapSeconds ? "3 min" : "zone " + z.Data.HUDText + " no longer a rear zone")})");
+            if (Few(capLogs++, 16)) Log($"bot {b.Uid}: rear-zone capper {u} {(alive ? "rejoins" : "lost")} ({(z == null ? "zone gone" : z.CapturedBy != null ? "zone " + z.Data.HUDText + " taken" : stuck ? "gets no nearer" : now - kv.Value.at > CapSeconds ? "4 min" : "zone " + z.Data.HUDText + " no longer a rear zone")})");
         }
         // in the first 2 minutes a ride with its squad does not stop for a zone at home, a tank behind it does (match g61, 24 Dec 2026: the four squads on fast wheels led the column and all four were given such a zone)
         bool race = AiRules.OpeningRace.On(b.Group.Plus) && now - b.BattleAt < 120f;
-        foreach (var z in rear)
+        foreach (var z in CapsHome(b) ? rear.OrderByDescending(ZoneValue).ThenBy(z => Flat(z.transform.position, b.Spawn)).ToList() : rear)
         {
             int zu = z.Data.UID;
             if (bots.Any(o => o.TeamUid == b.TeamUid && o.Cappers.ContainsKey(zu))) continue;
-            int pick = 0; float best = float.MaxValue;
-            foreach (var pass in new[] { false, true })
+            int pick = 0; float best = float.MaxValue; bool home = CapsHome(b);
+            if (home) { (pick, best) = CapPick(b, z, now); if (pick != 0 && bots.Any(o => o != b && o.TeamUid == b.TeamUid && CapsHome(o) && CapPick(o, z, now) is { u: not 0 } other && other.d < best)) continue; }   // the bot whose unit is there first; it gets its turn within 6 s
+            else foreach (var pass in new[] { false, true })
             {
                 foreach (var tf in line)
                     foreach (var u in tf.Units)
@@ -1647,14 +1648,14 @@ internal static partial class Commander
             }
             if (pick == 0) continue;
             // the LLM's team: the bot with the nearest vehicle does it (it gets its turn within 6 s)
-            if (AiRules.RearZoneCaps.On(b.Group.Plus) && bots.Any(o => o != b && o.TeamUid == b.TeamUid && o.Forces.Any(f => !f.Support && f.Kind is not (Role.Heli or Role.Air or Role.AirAssault) && f.Units.Any(u => !o.Infantry.Contains(u) && !(race && aboard.ContainsValue(u)) && o.Units.TryGetValue(u, out var ro) && ro is Role.Armor or Role.Ifv or Role.Transport or Role.AT or Role.Recon
+            if (!home && AiRules.RearZoneCaps.On(b.Group.Plus) && bots.Any(o => o != b && o.TeamUid == b.TeamUid && o.Forces.Any(f => !f.Support && f.Kind is not (Role.Heli or Role.Air or Role.AirAssault) && f.Units.Any(u => !o.Infantry.Contains(u) && !(race && aboard.ContainsValue(u)) && o.Units.TryGetValue(u, out var ro) && ro is Role.Armor or Role.Ifv or Role.Transport or Role.AT or Role.Recon
                 && !o.Retreating.ContainsKey(u) && !o.DropAt.ContainsKey(u) && !o.Pickup.ContainsKey(u) && !Posted(o, u) && o.Raid?.Car != u && o.LastPos.TryGetValue(u, out var op) && Vector3.Distance(op, z.transform.position) < best - 300f)))) continue;
             foreach (var f in b.Forces) f.Units.Remove(pick);
             b.Cappers[zu] = (pick, now);
             Capture(bus, b, new CaptureZoneData { ObjectiveZoneUID = zu, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
                 UnitList = Ints(new List<int> { pick }), AggressiveRadius = new AggressiveRadiusData(300, 300, 0) });
             if (AiRules.GeneralFirst.On(b.Group.Plus) && Tune.GeneralFirst.For(b.Uid) > 0f) llm?.Tell($"your staff sends one {b.Units[pick]} of {b.Army.G[b.Army.Of(pick)].Id} to take {z.Data.HUDText} on its way");
-            S(b, "rear_zone_capper"); if (Few(capLogs++, 16)) Log($"bot {b.Uid}: unit {pick} ({b.Units[pick]}) caps rear zone {z.Data.HUDText} on the way ({best:0} away); the rest go to the zones further forward");
+            S(b, "rear_zone_capper"); if (Few(capLogs++, 16)) Log($"bot {b.Uid}: unit {pick} ({b.Units[pick]}) caps rear zone {z.Data.HUDText} on the way ({(home ? $"{ZoneValue(z)} points, there in about {best:0} s" : $"{best:0} away")}); the rest go to the zones further forward");
         }
     }
     static void Engaged(EcsEventBus bus, Bot b, float now)

@@ -108,6 +108,7 @@ internal static class AiRules
         GroundHome = Both("GroundHome", "home is a ground spawn; without it a bot takes the first spawn point of the file, for Alpha on 3v3 Dam and 3v3 Baltiisk the one for planes"),
         SpawnNearGroup = Llm("SpawnNearGroup", "a unit spawns near the zone of the group it is bought for"),
         SquadsKnown = Llm("SquadsKnown", "a purchase is taken over when the vehicle and all its squads are there, a squad that was missed is taken in"),
+        CapHome = Llm("CapHome", "every empty zone on our side gets a unit at once, the dearest first, no squad on foot across the map; off until the server says cap_home 1. For the ordinary bots Lateralus decides", "RearZoneCaps"),
         RearZoneCaps = Llm("RearZoneCaps", "the nearest vehicle of the team takes a zone at home, and is told again when it stands still");
 
     internal static string Line(bool llm) => string.Join(", ", All.Where(r => r.On(llm)).Select(r => r.Name));

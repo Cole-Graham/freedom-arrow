@@ -97,4 +97,9 @@ for _free, _mem, _one, _open, _own2, _unk in _mixes:
 _m = _id(); _r = _ask(_st(open_group=0, t=-1), _m); _time.sleep(1.7); _s2 = _st(t=30); _s2.pop('memory'); _q = _ask(_s2, _m); check(f'memory gone in the middle of a match {_q}', (_r[0], _q[0]) == (200, 200) and _level() == 'general2free+one+open')
 b.tune = _own; check(f'all {len(_mixes)} mixes of switches get an answer from the rulebook that fits {_bad[:3]} ({len(_bad)})', not _bad)
 _r = _ask({}, 'ready-check'); check(f'a wrong match id gets the answer that bridge_put.py looks for {_r}', _r == (403, {'error': 'match id'})); check('every question is in the log with its seconds', [type(json.loads(l)['seconds']) for l in open(_log)] == [float] * (11 + len(_mixes)))
+# "score", "real" and "taker" (score_told, god_view and cap_home, Virgil's NOTE196 and NOTE197 of 28 Dec 2026)
+def told(**k):
+    s = state(0, False); s['zones'][0] |= dict(owner='nobody', taker='Ifv of bot 8, 1.2 km away'); real = dict(zones=[dict(zone='Bravo', points=600, units={'tank': 3})], moves=[{'from': 'the road', 'to': 'Charlie', 'points': 240, 'arrives_in': 120}], open=['Charlie'], total=1090, air={'plane': 1})
+    return s | dict(score=dict(ours=12, theirs=6, wins_at=300, round=2, next_payout_in=20, payout_every=30, our_zone_points=14, their_zone_points=6, only_the_lead_pays=True, seconds_left=1500), real=real | k)
+check('the gate takes the score, the real enemy and who takes a zone', gate(told())); check('no position of a unit gets through it', not gate(told(units=[dict(x=1, z=2)])) and not gate(told(open=['x' * 40])) and not gate(told(total='many'))); check('and none of them must be there', gate(state(0, False)))
 print(f"bridge-test: {'FAILED ' + str(bad) if bad else 'passed'}"); sys.exit(bool(bad))

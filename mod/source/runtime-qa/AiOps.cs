@@ -19,6 +19,7 @@ internal sealed class OpsZone
     public int Id, Points, Owner, Forest, Town, Looked = -1; public float X, Z, Radius = 250f;   // Looked: seconds since one of ours was near enough to see it, -1 never (CommanderForces.cs)
     // calls for help: ours with the enemy in it, or lost less than 2 min ago
     public float LostAgo = 9999f; public bool Calls => Owner == 1 ? EnemyIn : LostAgo < 120f;
+    public string Taker;   // cap_home: who of ours is on the way to take it, "" nobody, null not told
     public bool EnemyIn, Rear;   // Owner 1 ours, -1 enemy, 0 nobody. Rear: one unit caps it on the way
     // Lateralus 22 Dec 2026: "the bots should spread out across the zones that sit an equal distance between both teams spawns". Share = way from our nearest
     // spawn / (that + way from the enemy's nearest spawn): 0 at home, 0.5 in the middle, 1 at the enemy's. On all 22 maps the zones fall into three groups.
