@@ -30,6 +30,8 @@ internal static class AiClass
         if (u.Category == ReconTab) return "recon vehicle"; if (r == AiUnit.IFV || u.Seats > 0 && AiFacts.Cannon(u.Id).has) return cost >= 50 ? "heavy IFV" : "light IFV";
         return AiDeck.RoleOf(u) == AiRole.AT ? "AT vehicle" : "transport";
     }
+    // a light tank is fire support for squads, not a tank (Osama 27 Dec 2026, 23:1x: "booker is more of a fire support vehicle not a proper tank"): AiBuy, the deck text
+    internal static bool Light(AiUnit u) => u != null && u.Type == 4 && u.Role == AiUnit.Tank && Of(u) == "light tank";
     // the loadout it comes with: many vehicles have their weapons on an option without a default mark (Tunguska), then the cheapest one
     static bool Missiles(int unit) => AiFacts.AirMissile(unit) || AiFacts.Slots(unit).Any(s => s.Options.Where(o => o.Replace == 0).OrderBy(o => o.Default ? 0 : 1).ThenBy(o => o.Cost).FirstOrDefault()?.AirGuided > 0);
 }

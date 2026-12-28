@@ -24,7 +24,8 @@ internal sealed class AiBuy
     // what the bot has and knows now. Age: seconds of battle (deployment not counted). Value: points alive per role. Enemies: enemy ground groups it knows.
     internal struct In
     {
-        public bool FighterNow, MateSead, SeadWanted; public int NeedAt; public float PlanePaid, Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, FrontAas, AaHelis, BigTarget, DropTarget, MissileTarget, GuidedTarget, EnemyPlanes, TeamStrikes, TeamGuns, TeamGunships, BigGuns, Mortars, Gunships, Strikes, Seads, Covers, Helis, CoverHelis, Tanks, Squads, Fighting, Rear, Enemies, ArmourGroups; public bool EnemyArtillery, NoPlanes;   // NoPlanes: the bot lost planes a short while ago
+        public bool FighterNow, MateSead, SeadWanted; public int NeedAt; public float PlanePaid, Money, Age, RearNeed, OnHand; public Dictionary<AiRole, float> Value; public int LrSams, Spaags, Scouts, FrontAas, AaHelis, BigTarget, DropTarget, MissileTarget, GuidedTarget, EnemyPlanes, TeamStrikes, TeamGuns, TeamGunships, BigGuns, Mortars, Gunships, Strikes, Seads, Covers, Helis, CoverHelis, Tanks, Squads, Fighting, Rear, Enemies, ArmourGroups; public int LightTanks; public float LightValue; public int[] LightIn;   // the light tanks among Tanks and Value, and how many each group has
+        public bool EnemyArtillery, NoPlanes;   // NoPlanes: the bot lost planes a short while ago
     }
     internal sealed class Buy { public AiCard Card; public bool Must, Guard, Sent; public AiUnit Ride; public int RidePrice; public (int mod, int opt) RideItem; public bool RideArmed; public List<AiCard> Extra = new(); public int Cost; public float SupplyKg; public string Why = ""; public bool Scout, FrontAa; public int For, Got = 1; public Request Req; }   // Got: how many of the request it brings
     // what the general asked for (Osama 23 Dec 2026: "he can request units to buy given the situation"). For: the group of the bot it joins. After the long-range SAM, the AA helicopter and the scouts; the
@@ -103,6 +104,10 @@ internal sealed class AiBuy
     // "the AI needs to maintain its force composition"). Matches g68 and g70: tanks, IFVs, squads and anti-tank teams were 48 to 56 % of our units, 60 to 65 % of the normal AI's, and between 6 and 9 min 45 % of the money went to guns.
     // So while they are under 65 % of the ground army's value nothing else is bought, but for the first of each: long-range SAM and its escort, short-range AA, mortar. Supply, scouts and planes (their own budget) do not count
     float DirectShare => Tune.DirectShare.For(Bot); float TankShare => Tune.TankShare.For(Bot);   // only the general's team asks for them
+    // Osama 27 Dec 2026, 23:1x: "the AI seems to favor bookers too much", "booker is more of a fire support vehicle not a proper tank" (Virgil, NOTE148: 79 bought by one Stryker bot in two matches, 14 by the staff as "tanks are N % of the
+    // ground army"). The tank share counts and buys medium, heavy and super heavy tanks; a deck without one has no tank share. Light tanks come only from the mix, light_tank_cap for a group at most, and from the general's list
+    bool Fake(AiCard c) => Plus && c.LightTank && Tune.LightIsTank.For(Bot) < 0.5f;
+    bool Full(AiCard c, In i) => Fake(c) && (i.LightIn == null || Weak >= i.LightIn.Length ? i.LightTanks : i.LightIn[Weak]) >= (int)Tune.LightTankCap.For(Bot);
     static float Direct(In i) { float d = 0f, s = 0f; foreach (var (r, v) in i.Value) if (r is AiRole.Armor or AiRole.Ifv or AiRole.Inf or AiRole.AT or AiRole.AirAssault) d += v; else if (r is AiRole.AA or AiRole.Arty or AiRole.Heli) s += v; return d + s < 1f ? 1f : d / (d + s); }
     static bool Support(AiCard c, In i) => c.R switch { AiRole.AA => c.LrSam ? i.LrSams > 0 : i.FrontAas > 0 && i.Spaags > 0, AiRole.Arty => !c.Mortar || i.Mortars > 0, AiRole.Heli => !c.Scout, _ => false };
     // the SEAD plane to buy: 4 or more anti-radar missiles (or the deck's most), with long-range air-to-air missiles when there is one, cheapest
@@ -420,8 +425,8 @@ internal sealed class AiBuy
         // Tanks and squads in turn (Osama 24 Dec 2026, 03:33, match g71: "there are not enough tanks in this force composition"). The tank share of 23 Dec worked in g29: 24 tanks, 26 % of the ground money. The rule "squads first" below came
         // in front of it, up to 13 squads a bot, which were never there: 11, 12 and 3 % in g66, g68 and g70. Now a tank comes before the next squad while tanks are under a quarter of the ground army (planes not counted) and
         // each tank, the new one too, has its two squads
-        float ground = i.Value.Where(x => x.Key != AiRole.Air).Sum(x => x.Value), tanks = ground < 1f ? 0f : i.Value.GetValueOrDefault(AiRole.Armor) / ground, tankWant = TankShare * Wood(AiRole.Armor);
-        bool tankDue = Plus && i.Age >= 60f && tanks < tankWant && i.Squads >= 2 * (i.Tanks + 1) && cards.Any(c => c.R == AiRole.Armor && Can(c));
+        bool fake = Plus && Tune.LightIsTank.For(Bot) < 0.5f; float ground = i.Value.Where(x => x.Key != AiRole.Air).Sum(x => x.Value), tanks = ground < 1f ? 0f : (i.Value.GetValueOrDefault(AiRole.Armor) - (fake ? i.LightValue : 0f)) / ground, tankWant = TankShare * Wood(AiRole.Armor);
+        bool tankDue = Plus && i.Age >= 60f && tanks < tankWant && i.Squads >= 2 * (i.Tanks - (fake ? i.LightTanks : 0) + 1) && cards.Any(c => c.R == AiRole.Armor && !Fake(c) && Can(c));
         // A tank does not go without infantry (Osama 24 Dec 2026, match g60: "the infantry is in the backline this game, it's just tanks pushing up", "there's no infantry screaning for the tanks"): two squads for a tank,
         // before more tanks and before the list; one he asked for when there is one. In g60 fighters and the tank share came first, his 19 squads last: 8 were bought, two of three main groups were tanks only.
         // Match g61 with three for two: 13 squads in the opener and 18 after 4 min, the normal AI had 23 and 27 ("there's like barely any infantry"). So also 7 squads a bot from the start, one more every minute, up to 13
@@ -445,7 +450,7 @@ internal sealed class AiBuy
         // purchase is one, whatever the list says; not the light ones under 100 points when the deck has better
         if (Plus && (tankDue || i.Value.Values.Sum() >= 700f && tanks < tankWant))
         {
-            var o = cards.Where(c => c.R == AiRole.Armor && Can(c)).ToList(); if (o.Any(c => c.Cost >= 100)) o = o.Where(c => c.Cost >= 100).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 100)), $"tanks are {tanks:P0} of the ground army, {tankWant:P0} wanted"); }
+            var o = cards.Where(c => c.R == AiRole.Armor && !Fake(c) && Can(c)).ToList(); if (o.Any(c => c.Cost >= 100)) o = o.Where(c => c.Cost >= 100).ToList(); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 100)), $"tanks are {tanks:P0} of the ground army, {tankWant:P0} wanted"); }
         }
         // Everything above is what a bot must have; the general's list is for the money left after it (Osama 23 Dec 2026: "priorities like this go in front of the llm buy list, the llm buy list is a luxury after the required units are bought")
         if (must) return null;
@@ -481,10 +486,10 @@ internal sealed class AiBuy
         Buy Mixed()
         {
         float total = 1f + i.Value.Values.Sum();
-        bool Has(AiRole r) => r == AiRole.Ifv ? cards.Any(c => c.R == r && Can(c)) || cards.Any(c => c.R == AiRole.Inf && Can(c) && c.Rides.Any(t => t.Role == AiUnit.IFV)) : cards.Any(c => c.R == r && Can(c));
+        bool Has(AiRole r) => r == AiRole.Ifv ? cards.Any(c => c.R == r && Can(c)) || cards.Any(c => c.R == AiRole.Inf && Can(c) && c.Rides.Any(t => t.Role == AiUnit.IFV)) : cards.Any(c => c.R == r && Can(c) && !Full(c, i));
         foreach (var role in Mix.Keys.Where(Has).OrderByDescending(r => Want(r) - i.Value.GetValueOrDefault(r) / total))
         {
-            var o = cards.Where(c => c.R == role && Can(c) && !Special(c)).ToList(); bool ride = false;
+            var o = cards.Where(c => c.R == role && Can(c) && !Special(c) && !Full(c, i)).ToList(); bool ride = false;
             if (role == AiRole.Ifv && o.Count == 0) { o = cards.Where(c => c.R == AiRole.Inf && Can(c) && !Special(c) && c.Rides.Any(t => t.Role == AiUnit.IFV)).ToList(); ride = true; }
             string kind = Armoured(i) ? "anti-armour" : "area";
             if (role == AiRole.AA) kind = "air cover"; else if (role == AiRole.Arty) kind = "area";

@@ -22,6 +22,18 @@ internal static class FootCheck
         }
         return got;
     }
+    // light tanks (Virgil, NOTE148): the staff of a bot with 13 squads buys for 20 minutes; what it bought stays alive and counts
+    static (int light, int real, int share, int most) Tanks(List<AiCard> cards, int seed, string tune)
+    {
+        Tune.Reset(); if (tune != "") Tune.Read(System.Text.Json.JsonDocument.Parse($"{{\"tune\":{{{tune}}}}}").RootElement, _ => { });
+        var b = new AiBuy(cards.ToList(), new Random(seed)) { Plus = true, Free = true }; float money = 0f, value = 0f, lv = 0f; int light = 0, real = 0, share = 0;
+        for (float t = 60f; t < 1260f; t += 3f)
+        {
+            money += 10f; var i = In(money, t, 0.3f, light + real, 40, 0f); i.Value[AiRole.Armor] = value; i.LightTanks = light; i.LightValue = lv; i.LightIn = new[] { light, 0, 0, 0 }; var q = b.Decide(i); if (q == null) continue; money -= q.Cost;
+            if (q.Card.R != AiRole.Armor) continue; value += q.Card.Cost; if (q.Card.LightTank) { light++; lv += q.Card.Cost; if (q.Why.StartsWith("tanks are")) share++; } else real++;
+        }
+        Tune.Reset(); return (light, real, share, light);
+    }
     static IEnumerable<AiCard> All(AiBuy.Buy q) => q.Extra.Append(q.Card);
     internal static int Run(IEnumerable<AiUnit> all, List<(int id, int country, string name)> specs, Func<int, int, List<AiCard>> build, bool v)
     {
@@ -37,6 +49,15 @@ internal static class FootCheck
         var m2 = byId.GetValueOrDefault(148); var mk = byId.GetValueOrDefault(149);
         Check("W1 the two teams", m2 != null && AiClass.Of(m2) == "weapon team" && mk != null && AiClass.Of(mk) == "weapon team", $"M2 HMG team = {(m2 == null ? "not in the tables" : AiClass.Of(m2))}, Mk19 AGL team = {(mk == null ? "not in the tables" : AiClass.Of(mk))}");
         Check("W1 by the number of men", squads.Where(u => AiClass.Of(u) == "weapon team").All(u => AiFacts.SquadSize(u.Id) is > 0 and <= 4) && squads.Where(u => AiClass.Of(u) == "line infantry").All(u => AiFacts.SquadSize(u.Id) is 0 or > 4), $"{squads.Count(u => AiClass.Of(u) == "weapon team")} weapon teams, all of 4 men and fewer; {squads.Count(u => AiClass.Of(u) == "line infantry")} line infantry squads, none of them so small");
+        foreach (var s in specs)
+        {
+            var deck = build(s.id, s.country); if (!deck.Any(c => c.LightTank)) continue; string d = $"spec {s.id} {s.name}"; bool heavy = deck.Any(c => c.R == AiRole.Armor && !c.LightTank); int most = 0, none = 0, old = 0, share = 0, real = 0;
+            for (int seed = 0; seed < 5; seed++) { var x = Tanks(deck, seed, ""); most = Math.Max(most, x.light); share += x.share; real += x.real; none += Tanks(deck, seed, "\"light_tank_cap\":0").light; old += Tanks(deck, seed, "\"light_is_tank\":1").light; }
+            Check("L1 light tanks of the staff", most <= 2 && share == 0 && none == 0 && (!heavy || real > 0), $"{d}: at most {most} in 20 minutes, {share} for the tank share, {none} with a cap of 0, {real} real tanks in 5 plays; {old} light ones with the old rule");
+            var ask = deck.First(c => c.LightTank); var got = Play(deck, true, 0.30f, 1, ask).FirstOrDefault(q => q.Req != null); Check("L2 his own wish", got != null && got.Card.LightTank, $"{d}: asked for {ask.U.Name.Trim()}, got {got?.Card.U.Name.Trim() ?? "nothing"}");
+            string text = AiGeneral.DeckText(deck, true); var bad = deck.Where(c => c.R == AiRole.Armor).GroupBy(c => c.U.Name.Trim()).Where(g => System.Text.RegularExpressions.Regex.IsMatch(text, System.Text.RegularExpressions.Regex.Escape(g.Key) + @" \d+ \(fire support for squads, not a tank\)") != g.First().LightTank).Select(g => g.Key).ToList();
+            Check("L3 the deck text", bad.Count == 0, $"{d}: {(bad.Count == 0 ? "the remark stands with every light tank and with no other" : string.Join(", ", bad))}");
+        }
         int decks = 0, teamDecks = 0;
         foreach (var s in specs)
         {

@@ -25,6 +25,7 @@ internal sealed class AiCard
     public bool AaHeli => R == AiRole.Heli && AirMissiles >= 2;
     public bool Engineer => AiClass.Engineers.Contains(U.Id);   // a specialist squad, not a rifle squad (AiClass.Engineers)
     public bool WeaponTeam => U.Infantry && R is AiRole.Inf or AiRole.AirAssault && AiClass.Of(U) == "weapon team";   // a machine gun or grenade launcher team of 4 men and fewer
+    public bool LightTank => R == AiRole.Armor && AiClass.Light(U);
     public float AtRange, SoftRange, SeadRange, Punch;   // squads: anti-tank and anti-infantry range; planes: anti-radar missile range (table units)
     public string Profile = "", Loadout = ""; public List<(int mod, int opt)> Items; public List<AiUnit> Rides;
     public int UnitId => Swap > 0 ? Swap : U.Id;

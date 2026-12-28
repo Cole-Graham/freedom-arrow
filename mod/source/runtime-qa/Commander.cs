@@ -933,11 +933,12 @@ internal static partial class Commander
             if (b.Units.Count == 0 && b.Buys >= 3 && now - b.BattleAt < 180f) { active = false; MelonLoader.MelonLogger.Error($"FA_COMMANDER bot {b.Uid}: {b.Buys} purchases and the game gave this PC no unit: another PC plays these bots, commander off here"); return; } }
         if (b.Cards.Count == 0 || b.BattleAt < 0f) return;
         var i = new AiBuy.In { Money = bus.Gameplay.GetMoney.Invoke(b.Uid), Age = now - b.BattleAt, RearNeed = b.RearNeed > 0f ? b.RearNeed : MinStock, OnHand = b.OnHand, Value = new Dictionary<Role, float>(), LrSams = b.LrSam.Count, Spaags = b.Spaag.Count,
-            Scouts = b.Scouts.Count, AaHelis = b.AaHelis.Count, FrontAas = b.Forces.Where(f => f.Front || f.FrontSlot).Count(f => f.Units.Count > 0), Strikes = b.StrikePlanes.Count, Seads = b.SeadPlanes.Count, Covers = b.CoverPlanes.Count, CoverHelis = b.CoverHelis.Count, EnemyArtillery = b.SawEnemyArty };
+            Scouts = b.Scouts.Count, AaHelis = b.AaHelis.Count, FrontAas = b.Forces.Where(f => f.Front || f.FrontSlot).Count(f => f.Units.Count > 0), Strikes = b.StrikePlanes.Count, Seads = b.SeadPlanes.Count, Covers = b.CoverPlanes.Count, CoverHelis = b.CoverHelis.Count, EnemyArtillery = b.SawEnemyArty, LightIn = new int[4] };
         foreach (var (u, r) in b.Units)
         {
             i.Value[r] = i.Value.GetValueOrDefault(r) + b.Value.GetValueOrDefault(u, 50f);
-            if (r == Role.Heli) i.Helis++; if (r == Role.Armor) i.Tanks++; else if (r is Role.Inf or Role.AT && b.Infantry.Contains(u)) i.Squads++; if (r is not (Role.Supply or Role.Transport or Role.Other)) i.Fighting++; if (r is Role.AA or Role.Arty && !b.Infantry.Contains(u)) i.Rear++;
+            if (r == Role.Heli) i.Helis++; if (b.Group.Plus && r == Role.Armor && AiClass.Light(gameDb?.Get(unitIdOf.GetValueOrDefault(u)))) { i.LightTanks++; i.LightValue += b.Value.GetValueOrDefault(u, 50f); i.LightIn[Math.Clamp(b.Army.Of(u), 0, 3)]++; }
+            if (r == Role.Armor) i.Tanks++; else if (r is Role.Inf or Role.AT && b.Infantry.Contains(u)) i.Squads++; if (r is not (Role.Supply or Role.Transport or Role.Other)) i.Fighting++; if (r is Role.AA or Role.Arty && !b.Infantry.Contains(u)) i.Rear++;
         }
         // planes lost in the last 5 min: no new one for 100 s after the last loss per plane lost (100, 200, 300 s)
         b.PlanesLost.RemoveAll(t => now - t > 300f); i.NoPlanes = b.PlanesLost.Count > 0 && now - b.PlanesLost[^1] < Math.Min(300f, 100f * b.PlanesLost.Count);
