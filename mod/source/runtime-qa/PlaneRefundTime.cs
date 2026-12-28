@@ -8,7 +8,7 @@ using Il2CppDefaultEcs;
 using MelonLoader;
 namespace FreedomArrow;
 // How long a sold plane takes to pay back, from the ammunition and fuel it used (PlaneRefundRule.cs), and the same times on the unit card.
-// Lateralus 27 Dec 2026 (thread 1568104480459722894): 1 to 5 minutes instead of 4 for all; guns, flares and damage do not count; transports always take 4.
+// Lateralus 27 Dec 2026 (thread 1568104480459722894): 1 to 5 minutes instead of 4 for all; guns, flares and damage do not count; transports follow the same rule ("actually its fine if transports refund over 2 minutes").
 // - Sale (PlaneSale.After, only for a plane that is really sold): AmmunitionBoxComponent gives rounds left and rounds at the start, each round weighted with Ammunitions.ResupplyTime
 //   as the return delay does (RefundSystem.GetAmmoResupplyTime); FuelComponent gives the fuel. docs/engine/plane-return-and-refund.md.
 // - Card (postfix on UnitInfoCard.SetUnitStatistic, every unit card, planes only act): lines under "Return to battlegroup delay". The weapon lines include a full tank of fuel.
@@ -22,7 +22,7 @@ static class PlaneRefundTime
         rule=null;fixedSeconds=payoutSeconds;if(time==null)return;
         float F(string k,float d)=>time[k]?.GetValue<float>()??d;var d=new PlaneRefundRule();
         var r=new PlaneRefundRule{Min=F("MinMinutes",d.Min),Max=F("MaxMinutes",d.Max),Limit=F("LimitMinutes",d.Limit),BasePerType=F("BaseMinutesPerWeaponType",d.BasePerType),
-            AllWeapons=F("AllWeaponsMinutes",d.AllWeapons),FuelPerSecond=F("FuelSecondsPerRefundSecond",d.FuelPerSecond),Transport=F("TransportMinutes",d.Transport)};
+            AllWeapons=F("AllWeaponsMinutes",d.AllWeapons),FuelPerSecond=F("FuelSecondsPerRefundSecond",d.FuelPerSecond)};
         if(!r.Valid)throw new InvalidDataException("plane-refund.json: Time values out of range");
         rule=r;
     }
@@ -30,7 +30,7 @@ static class PlaneRefundTime
     {
         if(rule==null){MelonLogger.Msg($"FREEDOM_ARROW_PLANE_REFUND_TIME off: every sold plane pays over {fixedSeconds:0} s");return;}
         h.Patch(AccessTools.Method(typeof(UnitInfoCard),"SetUnitStatistic")??throw new MissingMethodException("UnitInfoCard.SetUnitStatistic"),postfix:new HarmonyMethod(typeof(PlaneRefundTime),nameof(CardAfter)));
-        MelonLogger.Msg($"FREEDOM_ARROW_PLANE_REFUND_TIME installed: {rule.Min}-{rule.Max} min from ammunition and fuel used, {rule.TransportMinutes} min for transports; card lines on UnitInfoCard.SetUnitStatistic");
+        MelonLogger.Msg($"FREEDOM_ARROW_PLANE_REFUND_TIME installed: {rule.Min}-{rule.Max} min from ammunition and fuel used; card lines on UnitInfoCard.SetUnitStatistic");
     }
     // 1 = air-to-ground, 2 = air-to-air, 0 = not counted (WeaponType: guns 110-116 and 141)
     static int Group(int weaponType)=>weaponType switch{87 or 88=>2,80 or 81 or 82 or 84 or 89 or 140 or 160 or 161 or 162=>1,_=>0};
@@ -48,8 +48,6 @@ static class PlaneRefundTime
             Walk(t.ChildTurrets,groups,depth+1);
         }
     }
-    // UnitRole.TransportPlane, armed ones too (MC-130H, KC-130J, An-26, AN-72P). The AC-130 is an assault plane (160) and follows the rule.
-    static bool IsTransport(Units u)=>(int)u.Role==163;
     static Dictionary<int,int> Rounds(Units u){var d=new Dictionary<int,int>();Walk(u.Turrets,d,0);return d;}
     // Seconds to pay the plane back; used = what counted, for the log
     internal static float Seconds(Entity e,Units u,out string used)
@@ -57,7 +55,6 @@ static class PlaneRefundTime
         used="fixed";if(rule==null||saleBroken)return fixedSeconds;
         try
         {
-            if(IsTransport(u)){used="transport";return rule.TransportMinutes*60f;}
             var groups=Rounds(u);float[] all=new float[3],left=new float[3];float fuel=0;
             if(groups.Count>0)
             {
@@ -108,7 +105,6 @@ static class PlaneRefundTime
     static string Lines(Units u)
     {
         bool zh=HeliRangeCard.Chinese();
-        if(IsTransport(u))return $"<b>{Title}</b>\n{(zh?"固定":"Always")} - {rule.TransportMinutes}:00";
         var groups=Rounds(u).Values;bool g=groups.Contains(1),a=groups.Contains(2);float fuel=u.CurrentMobility?.LoiteringTime??0f;
         string T(string en,string cn,float ug,float ua)=>$"\n{(zh?cn:en)} - {rule.Minutes(g,a,ug,ua,fuel)}:00";
         string s="<b>"+Title+"</b>";

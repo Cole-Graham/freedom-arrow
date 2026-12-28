@@ -9,10 +9,8 @@ sealed class PlaneRefundRule
     public float BasePerType=1;            // minutes for each weapon type on board
     public float AllWeapons=2;             // minutes for all weapons used, split over the types on board
     public float FuelPerSecond=3;          // seconds of fuel for one second of refund
-    public float Transport=4;              // minutes for a transport, always
-    public bool Valid=>Min>0&&Limit>=Min&&Max>=Limit&&BasePerType>=0&&AllWeapons>=0&&FuelPerSecond>0&&Transport>0;
-    public int TransportMinutes=>(int)MathF.Round(Transport,MidpointRounding.AwayFromZero);
-    // a plane without either weapon type (AC-130 with guns only, EA-6B with jammers only) has the base of one type and its fuel
+    public bool Valid=>Min>0&&Limit>=Min&&Max>=Limit&&BasePerType>=0&&AllWeapons>=0&&FuelPerSecond>0;
+    // a plane without either weapon type (transports, AC-130 with guns only, EA-6B with jammers only) has the base of one type and its fuel
     public int Minutes(bool ground,bool air,float usedGround,float usedAir,float fuel)
     {
         int types=(ground?1:0)+(air?1:0);

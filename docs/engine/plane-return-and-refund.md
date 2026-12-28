@@ -33,7 +33,7 @@ Read from GameAssembly of BA 1.5.0 (27569374), 27 Dec 2026. The return delay was
 
 - Rule: `PlaneRefundRule.cs` (tested in `mod/economy-tests`). Reading a sold plane and the card lines: `PlaneRefundTime.cs`. Values: the `Time` block of `plane-refund.json`; without that block every plane pays over `PayoutSeconds`.
 - Shots are weighted with `ResupplyTime`, as in the return delay. Guns, flares and damage do not count.
-- Transports (`UnitRole` 163, armed ones too): fixed 4:00. A plane without missiles, rockets or bombs that is not a transport (AC-130 with guns only): base 1:00 and fuel, limit 4:00.
+- A plane without missiles, rockets or bombs (most transports, AC-130 with guns only): base 1:00 and fuel, limit 4:00. No exception for transports (Lateralus, 27 Dec).
 - Log: `plane_sale` has `seconds` and `used` (share of each weapon type, fuel, minutes).
 - Sheet with every plane: <https://docs.google.com/spreadsheets/d/1o0VQBZryMMVb8hWlm1ANHAi5nwFd3r8bu07qFFtBaMw>.
 

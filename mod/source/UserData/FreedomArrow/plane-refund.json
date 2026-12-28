@@ -12,8 +12,7 @@
     "LimitMinutes": 4.0,
     "BaseMinutesPerWeaponType": 1.0,
     "AllWeaponsMinutes": 2.0,
-    "FuelSecondsPerRefundSecond": 3.0,
-    "TransportMinutes": 4.0
+    "FuelSecondsPerRefundSecond": 3.0
   },
   "HudIcon": "US_F15C-Label",
   "note": "Aircrafts deck tab only (UnitCategoryType 6). Engine refund settings swapped in for that unit's RefundUnit call; vanilla 90 / 20 / 0.5 / 0.04 x / 1.0. Payout spread evenly over game time: the time comes from the Time block (ammunition and fuel used, PlaneRefundRule.cs), or is PayoutSeconds for every plane without that block. Delete this file to turn the plane sale off.",

@@ -5,11 +5,11 @@ void Check(bool yes, string why) { if (!yes) throw new Exception(why); checks++;
 void Throws(Action action, string why)
 { try { action(); } catch { checks++; return; } throw new Exception("Expected rejection: " + why); }
 // Refund time of a sold plane (Lateralus 27 Dec 2026). The first six rows are his F-16CJ numbers (180 fuel, both weapon types).
-var refund=new FreedomArrow.PlaneRefundRule();Check(refund.Valid&&refund.TransportMinutes==4,"refund rule values");
+var refund=new FreedomArrow.PlaneRefundRule();Check(refund.Valid,"refund rule values");
 foreach (var (ground, air, usedGround, usedAir, fuel, minutes) in new[] {
     (true,true,1f,0f,0f,3), (true,true,1f,0f,135f,4), (true,true,0f,0f,180f,3), (true,true,1f,0f,180f,4), (true,true,0f,1f,180f,4), (true,true,1f,1f,180f,5),
     (true,true,0f,0f,0f,2), (false,true,0f,0f,0f,1), (false,true,0f,0f,270f,3), (false,true,0f,0f,450f,4), (false,true,0f,1f,540f,4), (true,false,1f,0f,900f,4), (true,false,1f,0f,0f,3),
-    (true,true,1f,0f,900f,4), (true,true,1f,.4f,900f,4), (true,true,1f,.5f,900f,5), (false,false,0f,0f,0f,1), (false,false,0f,0f,300f,3), (false,false,0f,0f,900f,4), (false,true,0f,.5f,135f,3) })
+    (true,true,1f,0f,900f,4), (true,true,1f,.4f,900f,4), (true,true,1f,.5f,900f,5), (false,false,0f,0f,0f,1), (false,false,0f,0f,120f,2), (false,false,0f,0f,300f,3), (false,false,0f,0f,900f,4), (false,true,0f,.5f,135f,3) })
     Check(refund.Minutes(ground,air,usedGround,usedAir,fuel)==minutes,$"refund {ground} {air} {usedGround} {usedAir} {fuel}: {refund.Minutes(ground,air,usedGround,usedAir,fuel)} not {minutes}");
 // BA 27085931. Heights above sampled terrain, in world units.
 foreach (var (low, over, start, flight) in new[] {
