@@ -9,6 +9,7 @@ F35='US_F35B_Glass';SU57='RU_SU-57glass';F16='US_F16_Glass';MI28='RU_MI28N_glass
 MAP=[(r'm_j20',F35,r'canopy|0\.5500,0\.5000,0\.3500,0\.3500'),(r'm_j35_|m_j36_|m_j50_',F35,'source_canopy'),(r'm_j31_|m_kf21|m_f35|m_yf23',F35,None),
  (r'm_su57d|m_su75',SU57,None),
  (r'm_jh7a2',F16,r'_tex1\.png'),(r'm_j10|j10t|m_j11|m_j15|m_j16|m_j[5678]_|m_j8ii|m_su47n|m_f2_|m_f15se|m_f111|m_mirage2k|m_rafale|m_typhoon|m_tornado|m_roc_(f16|f5f|fck1|mirage)',F16,None),
+ (r'm_tiger_',AH64,None),   # Tiger HAP v2 (Osama 28 Dec 2026: "the tiger glass looks wrong, should look more like vanilla"): flat panes as the Apache's
  (r'm_z10me',MI28,r'^\|0\.0000,0\.0000,0\.0000,0\.[14]000'),(r'm_z10|m_z19|m_z9|m_tiger',MI28,None),(r'm_z21',AH64,r'^\|0\.5000,0\.5000,0\.5000,0\.4500'),
  (r'm_roc_ah64e',AH64,None),(r'm_roc_ah1w',AH1W,None),(r'm_roc_ec225',MI38,r'^\|'),(r'm_z20|m_roc_uh60m',MH6,None)]
 def donor(stem,key,clear):
