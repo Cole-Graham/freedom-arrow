@@ -47,6 +47,12 @@ The facing check therefore compares only the solid part (alpha above 200). Not s
 - Read at: <https://theaviationist.com/2026/08/23/us-navy-reveals-aim-424-malice-lraam/>, <https://www.twz.com/air/aim-424-malice-very-long-range-air-to-air-missile-emerges-from-the-shadows>, <https://breakingdefense.com/2026/08/navy-reveals-new-long-range-air-to-air-missile-dubbed-malice/>. US Navy pictures are public domain.
 - Not seen in a game.
 
+## HJ-16 (27 Dec 2026)
+
+- Addresses: `FA_PLA_HJ16` on the three HJ-16 weapons in play (weapon list, both files nose-left) and `FA_PLA_LOADOUT_HJ16` on the six HJ-16 loadout buttons (both files nose-right). Both are pinned in `weapon_icons_1210.py`. Before, all nine showed the Spike's box launcher (`VEH_SPIKE_LR`).
+- Generator: `tools/icons-src/make_hj16.py`, drawn to the launch photo of the vehicle HJ-16 shown at Zhuhai in November 2024: <https://x.com/jesusfroman/status/1858415501459796301>, also in <https://news.qq.com/rain/a/20241125A062HV00>. No picture is in the repo. The line behind the nose and the strip at the rear of the fins are drawn by eye.
+- Not seen in a game.
+
 ## Document change log
 - 2026-12-10 15:5x PST (America/Los_Angeles) — First version (format, facing, FA_PLA_ registration).
 - 2026-12-10 16:2x PST (America/Los_Angeles) — Corrected facing (fill as drawn, outline mirrored), solid white fill requirement, build check, Spear Shorty rename (Lateralus).
@@ -54,3 +60,4 @@ The facing check therefore compares only the solid part (alpha above 200). Not s
 - 2026-12-20 21:4x PST (America/Los_Angeles) — Added the rule for non-infantry pictures and the PL-17 / PL-21 / HJ-10 fix (Osama).
 - 2026-12-24 13:27:00 PST (America/Los_Angeles) — Added the Eurocorp infantry icons (Osama).
 - 2026-12-26 21:52:00 PST (America/Los_Angeles) — Added the AIM-424 Malice pictures (Osama).
+- 2026-12-27 21:45:00 PST (America/Los_Angeles) — Added the HJ-16 pictures (Osama).
