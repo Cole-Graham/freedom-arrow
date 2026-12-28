@@ -430,6 +430,7 @@ class Gate:
         if asked and now - asked[-1] < (1.5 if s.get('free') else 8) or len(asked) >= 14: raise PermissionError('too soon')
         if now - first > 7200: raise PermissionError('match too long')
         self.seen[match] = (first, asked + [now]); return s
+    TYPES = 60   # most unit types in one list. It was 24, the game has 30 (AiClass): from the 25th type the enemy showed, every question of that match was refused and the general was silent to its end (27 Dec 2026: 91 questions, 3 matches)
     TOP2 = {'v', 'unknown', 'own_zones', 'free', 'memory', 'one_group', 'enemy_army', 'planes_seen_5min', 'killed_us_unseen', 't', 'phase', 'events', 'plan', 'our_spawn', 'enemy_spawn', 'zones', 'groups', 'bots', 'fires', 'free_to_move', 'decide', 'enemies_elsewhere', 'even_share', 'our_points', 'our_income_factor', 'enemy_income_factor', 'known_enemy_total', 'we_lost', 'we_destroyed', 'enemy_total_estimate'}
     ZONE2 = {'zone', 'points', 'owner', 'place', 'pos', 'forest', 'buildings', 'looked_seconds_ago', 'contested', 'our_points_going', 'our_points_here', 'no_group', 'enemy_inside', 'known_enemy', 'enemy_units', 'remembered', 'coming'}; BOT2 = {'bot', 'money', 'saving_for', 'requests', 'support', 'deck', 'still_to_buy', 'your_fund', 'staff_wants'}
     GROUP2 = {'group', 'units', 'points', 'can_move', 'in_wave', 'pos', 'enemy_near', 'friends_near', 'left_behind', 'quiet_seconds', 'going_for', 'side', 'state', 'order', 'seconds_on_zone', 'committed', 'arrives_in', 'refused'}
@@ -444,11 +445,11 @@ class Gate:
     @classmethod
     def state2(cls, s, word):
         """the state of the four-group version; every text in it is short"""
-        num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool); pos = lambda v: isinstance(v, list) and len(v) == 2 and all(map(num, v)); count = lambda v: v is None or isinstance(v, dict) and len(v) <= 24 and all(word(k, 24) and num(n) for k, n in v.items())
+        num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool); pos = lambda v: isinstance(v, list) and len(v) == 2 and all(map(num, v)); count = lambda v: v is None or isinstance(v, dict) and len(v) <= cls.TYPES and all(word(k, 24) and num(n) for k, n in v.items())
         rows = lambda v, n, keys: isinstance(v, list) and len(v) <= n and all(isinstance(x, dict) and set(x) <= keys for x in v)
         return (set(s) <= cls.TOP2 and isinstance(s.get('t'), int) and word(s['phase'], 12) and word(s['plan'], 400) and isinstance(s['events'], list) and len(s['events']) <= 60 and all(word(e, 180) for e in s['events']) and pos(s['our_spawn']) and pos(s['enemy_spawn'])
             and rows(s['zones'], 20, cls.ZONE2) and s['zones'] and all(word(z['zone'], 24) and z['owner'] in ('ours', 'nobody', 'enemy') and z['place'] in ('our side', 'enemy side', 'middle') and pos(z['pos']) and count(z.get('enemy_units')) and word(z.get('coming') or '', 40) and z.get('no_group') in (None, True) and (z.get('our_points_here') is None or num(z['our_points_here'])) and (z.get('remembered') is None or isinstance(z['remembered'], dict) and set(z['remembered']) <= {'points', 'seconds_ago', 'units'} and count(z['remembered'].get('units'))) for z in s['zones'])
-            and s.get('memory') in (None, True) and s.get('one_group') in (None, True) and count(s.get('killed_us_unseen')) and count(s.get('planes_seen_5min')) and (s.get('enemy_army') is None or isinstance(s['enemy_army'], dict) and len(s['enemy_army']) <= 24 and all(word(k, 24) and isinstance(v, list) and len(v) == 3 and all(map(num, v)) for k, v in s['enemy_army'].items()))
+            and s.get('memory') in (None, True) and s.get('one_group') in (None, True) and count(s.get('killed_us_unseen')) and count(s.get('planes_seen_5min')) and (s.get('enemy_army') is None or isinstance(s['enemy_army'], dict) and len(s['enemy_army']) <= cls.TYPES and all(word(k, 24) and isinstance(v, list) and len(v) == 3 and all(map(num, v)) for k, v in s['enemy_army'].items()))
             and rows(s['groups'], 20, cls.GROUP2) and s['groups'] and all(isinstance(g['group'], str) and re.fullmatch(r'\d{1,9}[A-D]', g['group']) and count(g['units']) and pos(g['pos']) and word(g.get('state') or '', 160) and word(g.get('going_for') or '', 24) and word(g.get('order') or '', 20) and word(g.get('side') or '', 8) and word(g.get('refused') or '', 140) and all(word(x, 24) for x in g.get('left_behind') or []) for g in s['groups'])
             and rows(s['bots'], 5, cls.BOT2) and s['bots'] and all(isinstance(b['bot'], int) and word(b.get('saving_for') or '', 80) and word(b.get('staff_wants') or '', 200) and count(b.get('support')) and word(b.get('deck') or '', 6000) and len(b.get('still_to_buy') or []) <= 20 and all(word(x, 160) for x in b.get('still_to_buy') or []) and len(b.get('requests') or []) <= 40 and all(word(x, 160) for x in b.get('requests') or []) for b in s['bots'])
             and s.get('free') in (None, True) and s.get('unknown') in (None, True) and s.get('own_zones') in (None, True) and rows(s.get('decide') or [], 20, {'group', 'what'}) and all(word(x['group'], 12) and word(x['what'], 400) for x in s.get('decide') or [])
@@ -486,23 +487,6 @@ class Gate:
         return {'plan': str(a.get('plan', ''))[:300], 'orders': [{'group': o['group'], 'zone': o['zone'], 'stance': o['stance']} for o in a.get('orders', []) if isinstance(o, dict) and o.get('group') in gs and o.get('zone') in zs and o.get('stance') in ('push', 'attack', 'hold', 'gather', 'retreat')][:5],
                 'buy': {k: v for k, v in (a.get('buy') or {}).items() if k in ('Armor', 'Ifv', 'Inf', 'AT', 'AA', 'Arty', 'Recon', 'Heli', 'Air', 'AirAssault') and isinstance(v, (int, float))}, 'no_planes': a.get('no_planes') is True}
 
-class Idle:
-    """A PC that leads no bots. In 0.9.16 (27 Dec 2026) every player's PC of a Play vs DeepSeek match ran the commander, not only the host's: FIND MATCH gave each player a lobby of his own, and its bot slots
-    still counted in the lobby he was moved to. A guest's commander asks for the same bots, but nothing it orders takes: its record has no army for minutes, later only the enemy units its own team has seen
-    (fights 10325681 and 10325697: 0 points until 420 s and 480 s; the host 6,085 at 60 s). Two of three conversations of a match were for nothing. Such a match gets an empty answer and no model call:
-    AFTER seconds of battle gone and never an army until then. Decided once: a host that had an army is never taken for a guest, also when it has lost everything; a guest stays one when it sees units later"""
-    AFTER = 90; ANSWER = {'plan': '', 'groups': [], 'buy': []}
-    def __init__(self): self.army, self.guests = set(), set()
-    @staticmethod
-    def has_army(st):
-        num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0
-        return num(st.get('our_points')) or any(num(g.get('points')) or isinstance(g.get('units'), dict) and any(num(v) for v in g['units'].values()) for g in st.get('groups') or [] if isinstance(g, dict))
-    def guest(self, match, st):
-        if match in self.guests: return True
-        if match in self.army or st.get('v') != 2: return False
-        if self.has_army(st): self.army.add(match); return False
-        if isinstance(st.get('t'), int) and st['t'] >= self.AFTER: self.guests.add(match); return True
-        return False
 UA = 'freedom-arrow-ai-general/1.0'
 class OpenAI(Decks):
     """OpenAI-style chat API, no memory: the state holds the plan. OpenCode Go (Osama 23 Dec 2026: "just use the subscription"): it wants a client's own name and one
@@ -581,7 +565,7 @@ def main():
     p = argparse.ArgumentParser(); p.add_argument('--port', type=int, default=8977); p.add_argument('--general', default='claude:claude-opus-5-6@medium'); p.add_argument('--officer', default='claude:claude-sonnet-5-5@low')
     p.add_argument('--url', default='https://opencode.ai/inference/go/openai/v1'); p.add_argument('--key-file', default='~/.config/ba-codex/opencode.key'); p.add_argument('--log', default='/tmp/ai-general.jsonl');
     p.add_argument('--gpt-key', default='~/.config/ba-codex/openai.key'); p.add_argument('--public', action='store_true', help='questions come from any host: Gate'); p.add_argument('--day-usd', type=float, default=150.0, help='emergency stop for abuse, not a budget'); p.add_argument('--stop-at', type=int, default=0, choices=[0, *range(50, 96)], metavar='0 or 50-95', help='0, the default: never stop (Osama 26 Dec 2026: "take off all limits"). 50-95: ask nothing once a limit of the OpenCode plan is this many %% used; other work runs on that plan'); a = p.parse_args(); OpenAI.stop = a.stop_at
-    live, lock = {}, threading.Lock(); idle = Idle(); gate = Gate(os.path.join(os.path.dirname(os.path.abspath(a.log)), 'STOP'), a.day_usd) if a.public else None
+    live, lock = {}, threading.Lock(); gate = Gate(os.path.join(os.path.dirname(os.path.abspath(a.log)), 'STOP'), a.day_usd) if a.public else None
     def model(match, level, group=''):
         with lock:
             k = match, level + group   # each group has an officer of its own, so they answer side by side
@@ -602,17 +586,11 @@ def main():
                         with lock:
                             for k in [k for k in live if k[0] not in gate.seen]: live.pop(k).close()
                     st = json.loads(text); level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '+dev8' if gate else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') + ('+own' if st.get('own_zones') and st.get('free') else '') if path == 'general' and st.get('v') == 2 else path
-                    with lock: nobody = path == 'general' and idle.guest(match, st)
-                    if nobody:   # Idle: a PC that leads no bots gets no model call
-                        with lock:
-                            for k in [k for k in live if k[0] == match]: live.pop(k).close()
-                        out = json.dumps(Gate.clean(gs, dict(Idle.ANSWER)) if gate else Idle.ANSWER); rec.update(idle='no army in the first %d s: this PC leads no bots' % Idle.AFTER, t=st.get('t'), answer=json.loads(out)); raise StopIteration
                     raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))
                     rec.update(rulebook=level, rules=rules_id(level, os.path.dirname(os.path.abspath(a.log))) if level in SYSTEM else None, state=st, answer=json.loads(out), reminders=list(getattr(model(match, level), 'now', ())) if st.get('v') == 2 else [], **use)
-            except StopIteration: pass
-            except PermissionError as e: code, out = 403, json.dumps({'error': str(e)}); rec['refused'] = str(e)
+            except PermissionError as e: code, out = 403, json.dumps({'error': str(e)}); rec['refused'] = str(e); rec['size'] = len(text)
             except Exception as e: code, out = 502, json.dumps({'error': str(e)[:300]}); rec['error'] = str(e)[:300]
             rec['seconds'] = round(time.time() - t, 2)
             with lock, open(a.log, 'a') as f: f.write(json.dumps(rec) + '\n')

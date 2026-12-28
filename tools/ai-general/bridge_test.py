@@ -42,11 +42,11 @@ import io; real = b.urllib.request.urlopen   # no stop of its own unless --stop-
 def full(used, stop):
     b.urllib.request.urlopen = lambda *x, **y: io.StringIO(json.dumps({'usage': {'weekly': {'percent': used, 'status': 'ok'}}})); m = b.OpenAI('m@low', '', 'https://opencode.ai/inference/go/openai/v1', 'k'); m.stop = stop; m.limit(); b.urllib.request.urlopen = real; return bool(m.full)
 check('no stop of its own when nobody says otherwise', b.OpenAI.stop == 0 and [full(92, 0), full(100, 0)] == [False, False]); check('a stop that is asked for holds', [full(84, 85), full(85, 85), full(94, 95), full(95, 95)] == [False, True, False, True])
-# a PC that leads no bots (0.9.16: the commander ran on every player's PC) gets no model call once 90 s of battle have gone without an army
-_i = b.Idle(); _g = lambda t, pts=0, units=None: {'v': 2, 't': t, 'our_points': pts, 'groups': [{'group': '5A', 'units': units or {}, 'points': pts}]}
-check('before 90 s nobody is a guest: deployment and the opening', [_i.guest('g', _g(-1)), _i.guest('g', _g(60)), _i.guest('g', _g(89))] == [False, False, False])
-check('90 s and never an army: a guest, and it stays one when it sees units later', [_i.guest('g', _g(90)), _i.guest('g', _g(420, 700, {'Inf': 14})), _i.guest('g', _g(600, 3100, {'Inf': 61}))] == [True, True, True])
-check('a host has an army at 60 s and is never a guest, also with everything lost', [_i.guest('h', _g(-1)), _i.guest('h', _g(60, 6085, {'Inf': 48})), _i.guest('h', _g(900, 0)), _i.guest('h', _g(1500, 0))] == [False, False, False, False])
-check('units count without points, points without units', b.Idle.has_army(_g(100, 0, {'Inf': 1})) and b.Idle.has_army({'v': 2, 't': 100, 'our_points': 50, 'groups': []}) and not b.Idle.has_army(_g(100)))
-check('an old state format is never a guest', not b.Idle().guest('o', {'t': 500, 'groups': [], 'zones': []}))
+# every unit type of the game at once (AiClass has 30): with a limit of 24 the general went silent in long matches (27 Dec 2026)
+_t = lambda n: {f'type {i}': [1, 0, 5] for i in range(n)}; _u = lambda n: {f'type {i}': 1 for i in range(n)}
+check('the gate takes 25, 30 and 60 enemy unit types, not 61', [gate(state(0, False) | dict(enemy_army=_t(n))) for n in (24, 25, 30, 60, 61)] == [True, True, True, True, False])
+check('the same for the other lists by type', all(gate(state(0, False) | {k: _u(30)}) and not gate(state(0, False) | {k: _u(61)}) for k in ('killed_us_unseen', 'planes_seen_5min')))
+check('a long name or a text for a number is still refused', not gate(state(0, False) | dict(enemy_army={'x' * 25: [1, 0, 5]})) and not gate(state(0, False) | dict(enemy_army={'heavy tank': ['1', 0, 5]})))
+# no match is muted for an empty army: a host may have none after 90 s and still has to buy (the game itself checks who the host is since 0.9.16b)
+check('nothing in the bridge takes a player for a guest', not hasattr(b, 'Idle'))
 print(f"bridge-test: {'FAILED ' + str(bad) if bad else 'passed'}"); sys.exit(bool(bad))
