@@ -35,6 +35,11 @@ internal static class Tune
         DirectShare = N("direct_share", 0.65f, 0f, 1f), TankShare = N("tank_share", 0.25f, 0f, 1f),   // least share of tanks, IFVs, squads and anti-tank teams before more support is bought; tanks in the ground army
         BuysPerAnswer = N("buys_per_answer", 3f, 1f, 16f);
     internal static readonly Number RetreatHealth = N("retreat_health", 0.6f, 0f, 0.94f);   // Commander.Retreats: smoke and back to repair at this share of health; back in action is at 95 %
+    // planes (CommanderPlanes, CommanderBomb)
+    internal static readonly Number
+        PlaneHomeHealth = N("plane_home_health", 0.985f, 0f, 1f),   // a plane under this share of health goes home, but for a strike plane that is about to release
+        StrikeCommit = N("strike_commit", 2500f, 0f, 20000f),       // this far from its target and nearer a strike plane finishes its run, hit or not (1 = 2 m)
+        SeadWait = N("sead_wait", 40f, 0f, 600f);                   // so long a strike plane waits for its SEAD plane, then it goes home
     // the general's questions, shells and groups (AiGeneral)
     internal static readonly Number
         ShellWait = N("shell_wait", 15f, 0f, 120f), FireWait = N("fire_wait", 60f, 0f, 600f), OneWait = N("one_wait", 180f, 0f, 3600f),

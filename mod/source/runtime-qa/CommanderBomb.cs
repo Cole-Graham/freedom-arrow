@@ -53,7 +53,7 @@ internal static partial class Commander
     // Planes that come home alive (Osama 23 Dec 2026: "The AI needs to be more cagey with its aircraft, it needs more self preservation, planes that are out of AAM should
     // evac, the only exception are CAS planes but once they take any bit of damage, they should prioritize returning to base to preserve the income"). Every second, plane by
     // plane: a fighter or SEAD plane that came with air-to-air missiles goes home when the last one is gone; any plane goes home at the first damage and does not turn round
-    // again. Until now 70 % health was the limit and in match g16 ours were sold at 20 and 11 %. CAS planes without damage stay until their ground weapons are used up (since 23 Dec evening: until their one attack is over, CommanderPlanes.cs).
+    // again. Until now 70 % health was the limit and in match g16 ours were sold at 20 and 11 %. A strike plane that is about to release goes on (Finishes, CommanderPlanes.cs). CAS planes without damage stay until their ground weapons are used up (since 23 Dec evening: until their one attack is over, CommanderPlanes.cs).
     static readonly HashSet<int> hadAam = new(); static readonly Dictionary<int, float> planeHp = new();
     static void PlanesHome(EcsEventBus bus, Bot b, float now)
     {
@@ -63,7 +63,8 @@ internal static partial class Commander
             {
                 if (!entByUid.TryGetValue(u, out var e) || !e.IsAlive) continue; float hp = 0f; try { hp = bus.Gameplay.GetAverageUnitsHP.Invoke(Ints(new List<int> { u })); } catch { } if (hp > planeHp.GetValueOrDefault(u)) planeHp[u] = hp; float share = hp > 0f ? hp / planeHp[u] : 1f;
                 bool cas = b.StrikePlanes.Contains(u) || b.GunPlanes.Contains(u) || (b.SeadPlanes.Contains(u) && Striker(u)), aam = true; try { aam = BotPlaneGuns.AirMissilesLeft(e); } catch { } if (aam) hadAam.Add(u);
-                string why = share < 0.985f ? $"{share:P0} health" : !cas && !aam && hadAam.Contains(u) ? "no air-to-air missile left" : ""; if (why == "") continue;
+                string why = share < Tune.PlaneHomeHealth ? $"{share:P0} health" : !cas && !aam && hadAam.Contains(u) ? "no air-to-air missile left" : ""; if (why == "") continue;
+                if (share < Tune.PlaneHomeHealth && Finishes(u, PosOf(u))) { var run = sorties[u]; if (!run.Hurt) { run.Hurt = true; if (run.FiredAt >= 0f) run.Told = true; S(b, "strike_hurt_goes_on"); if (Few(runLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: strike plane {u} hit ({share:P0} health), {Flat(PosOf(u), run.Aim):0} to go: it finishes its run first"); } continue; }
                 GoHome(bus, b, tf, u, (cas ? "CAS plane, " : "") + why, now);
             }
     }

@@ -24,13 +24,33 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     const float LeastDrop = 150f;   // points within one bombing run; a bomber is bought for 250 (AiBuy)
-    sealed class Sortie { public int First = -1, Rounds; public float FiredAt = -1f, IdleSince = -1f, OrderedAt = -99f, Start = -1f; public float SeenAt, BackAt = -99f; public float WaitAt = -1f; public float OutAt = -1f; public float MetAt = -1f; public bool Fights, Left, Strike, Go, AtPost, Main; public Vector3 Aim; }
+    sealed class Sortie { public int First = -1, Rounds; public float FiredAt = -1f, IdleSince = -1f, OrderedAt = -99f, Start = -1f; public float SeenAt, BackAt = -99f; public float WaitAt = -1f; public float OutAt = -1f; public float MetAt = -1f, Reach; public bool Fights, Left, Strike, Go, AtPost, Main, Hurt, Told; public Vector3 Aim; }   // Hurt: hit on its run, before the last round was away; Told: counted as released although hit, or its first round was away before the hit
     static readonly Dictionary<int, Sortie> sorties = new(); static readonly Dictionary<int, (float at, int role, string by)> planeAimed = new(); static readonly Dictionary<string, Dictionary<long, Seen>> jets = new(); static int planeLogs;
     // The opening hunt: a fighter went for helicopters too in the first 150 s. OFF FOR GOOD since 25 Dec 2026, in every build: 9 opening fighters died without a hit in 14 matches (g98 to g114), 4 to 62 s after the order, and none of them
     // had fired; g115 with it off lost none. Before that, 35 matches with the rule: of 62 fighters sent after a helicopter 26 died without a hit, of 43 not sent none. Osama had asked for it on 23 Dec ("during the opener, it can hunt for
     // helos because AA isn't really set up"); he left it to Virgil on 25 Dec ("You decide"), and his other line of 23 Dec stands: "diving for helos using planes is never a good idea". The switch stays for a test, nothing turns it on
     internal static readonly bool HuntHelis = false;
     const float HeliHunt = 150f; internal static bool Opener => bots.Count > 0 && bots[0].BattleAt >= 0f && Time.unscaledTime - bots[0].BattleAt < HeliHunt;
+    // Osama 27 Dec 2026, in fight 10337446 (0 of 12 planes with guided bombs had dropped one): "I think the AI should drop bombs if he's about to drop them anyways, I think priority is munitions drop then after he tries to survive". A strike plane on its
+    // run that has lased its target, or has 2,500 (5 km) or less to go, finishes the release whatever hits it or aims at it, and goes home when its rounds are away. The release is about 1,030 before the target (42 drops, quartiles 785 and 1,430)
+    static float Commits => Tune.StrikeCommit;
+    static bool Lased(int u) => bombRuns.TryGetValue(u, out var run) && run.Lit != 0;
+    // every guided bomb of the run is away (counted by Lase; a plane without a laser is not, its run ends by time)
+    static bool Dropped(int u) => bombRuns.TryGetValue(u, out var run) && run.Points != null && run.Drops.Count >= run.Points.Count;
+    static bool Finishes(int u, Vector3 p)
+    {
+        if (!sorties.TryGetValue(u, out var s) || !s.Strike || s.Start < 0f || s.Aim == Vector3.zero || p == Vector3.zero) return false;
+        return s.FiredAt >= 0f ? !Dropped(u) : Lased(u) || Flat(p, s.Aim) <= Commits;   // the first one is away: the others too, then home
+    }
+    // the first round of a run is away: how far from the target, and how far the weapon reaches (Virgil, NOTE142: which distance strike_commit needs)
+    static void Away(Bot b, int u, Sortie s, Vector3 p, float reach, float now)
+    {
+        S(b, "strike_released"); if (Few(planeLogs++, 160)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: strike plane {u} releases {(s.Aim == Vector3.zero ? -1f : Flat(p, s.Aim)):0} from its target, its weapon reaches {Math.Max(reach, s.Reach):0}, {(s.Hurt ? "hit before" : "not hit")}");
+    }
+    static void Released(Bot b, int u, Sortie s, float now)
+    {
+        if (!s.Hurt || s.Told) return; s.Told = true; S(b, "strike_released_damaged"); if (Few(planeLogs++, 160)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: strike plane {u} released although it was hit");
+    }
     internal static bool PlusBot(int uid) => bots.Any(b => b.Uid == uid && b.Group.Plus);
 
     // the points one run can hit at this target: enemies seen in the last 12 s within 130 of it. 0 with known short-range AA within 800 or one of ours within 230
@@ -52,6 +72,10 @@ internal static partial class Commander
 
     static void GoHome(EcsEventBus bus, Bot b, TaskForce tf, int u, string why, float now)
     {
+        if (b.Group.Plus && sorties.TryGetValue(u, out var run) && run.Strike && run.Start >= 0f && run.FiredAt < 0f && run.Aim != Vector3.zero)
+        {
+            float left = Flat(PosOf(u), run.Aim); S(b, "strike_home_before_release"); S(b, left <= 2500f ? "strike_home_before_release_under_2500" : left <= 5000f ? "strike_home_before_release_under_5000" : "strike_home_before_release_farther"); why += $", {left:0} to go, nothing released";
+        }
         var go = tf; if (tf.Units.Count > 1) { tf.Units.Remove(u); go = new TaskForce { Kind = Role.Air, StageAt = now, AbOff = tf.AbOff }; go.Units.Add(u); b.Forces.Add(go); }
         go.Home = true; go.Hurt = false; go.Stage = 0; go.OrderedAt = now; bombRuns.Remove(u); sorties.Remove(u); burnAt.Remove(u); climb.Remove(u); heightAt.Remove(u);
         if (!b.Group.Plus) HomeOrder(bus, b, new List<int> { u }, now);   // the ground guard sends the normal AI's planes home this way too
@@ -158,7 +182,8 @@ internal static partial class Commander
                 // fighter: its long-range missiles, 6 s after the last one because some need the plane's radar until they hit; a strike plane goes after its first attack (below)
                 // A strike plane whose last ground round is away is no strike plane any more: in match g60 one with air-to-air missiles left stayed as a fighter
                 // the last guided bomb still falls: 3 s of laser for it first
-                if (!strike && s.Strike && bombRuns.TryGetValue(u, out var last) && last.Points != null) { Lase(b, u, p, 0, now); if (last.Lit != 0 && last.Drops.Count > 0 && now - last.Drops[^1] < 3f) continue; }
+                if (!strike && s.Strike) { if (s.FiredAt < 0f) { s.FiredAt = now; Away(b, u, s, p, load.reach, now); } Released(b, u, s, now); }   // the last round went in the same second as the first
+                if (!strike && s.Strike && !s.Hurt && bombRuns.TryGetValue(u, out var last) && last.Points != null) { Lase(b, u, p, 0, now); if (last.Lit != 0 && last.Drops.Count > 0 && now - last.Drops[^1] < 3f) continue; }
                 if (!strike && s.Strike) { S(b, "strike_home_empty"); GoHome(bus, b, tf, u, "its ground weapons are used up", now); continue; }
                 if (!strike)
                 {
@@ -176,15 +201,18 @@ internal static partial class Commander
                     if (!s.Go)
                     {
                         if (s.WaitAt < 0f) s.WaitAt = now; if (s.Aim != Vector3.zero && mate != 0 && (ahead < Flat(p, s.Aim) + 600f || ahead < 2200f || atPost)) { s.Go = true; s.OrderedAt = -99f; S(b, "strike_with_sead"); if (Few(planeLogs++, 160)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: strike plane {u} goes in behind SEAD plane {mate}, {Flat(p, s.Aim):0} to go"); }
-                        else if (now - s.WaitAt > 40f) { GoHome(bus, b, tf, u, mate == 0 ? "no SEAD plane came to escort it" : "no target worth a run", now); continue; }
+                        else if (now - s.WaitAt > Tune.SeadWait) { GoHome(bus, b, tf, u, mate == 0 ? "no SEAD plane came to escort it" : "no target worth a run", now); continue; }
                         else { if (now - s.OrderedAt > 8f) { s.OrderedAt = now; s.Left = !s.Left; var ax = b.EnemySpawn - b.Spawn; ax.y = 0f; ax = ax.normalized; float lane = Lane(b, ax, out float half); var post = b.Spawn + ax * 300f + new Vector3(-ax.z, 0f, ax.x) * (lane + (s.Left ? -half : half)); post.y = p.y; Fly(bus, tf, u, post, 0, 0); S(b, "strike_waits_for_sead"); } continue; }
                     }
                 }
                 if (strike)
                 {
-                    if (load.known) { if (s.First < 0) s.First = s.Rounds = load.rounds; if (load.rounds < s.Rounds) { s.Rounds = load.rounds; s.FiredAt = now; } }
+                    if (load.known) { if (s.First < 0) s.First = s.Rounds = load.rounds; if (load.rounds < s.Rounds) { s.Rounds = load.rounds; if (s.FiredAt < 0f) Away(b, u, s, p, s.Reach, now); s.FiredAt = now; } s.Reach = Math.Max(s.Reach, load.reach); }
                     if (load.guidedBombs || bombRuns.ContainsKey(u)) Lase(b, u, p, load.bombCount, now);
-                    if (s.FiredAt >= 0f && now - s.FiredAt > (load.missile && !load.bombs ? 4f : load.guidedBombs ? 8f : 1.2f)) { GoHome(bus, b, tf, u, "its run is done", now); continue; }
+                    if (s.FiredAt >= 0f) Released(b, u, s, now);
+                    // every bomb it came to drop is away: home now, not 8 s after the last one; an unhurt plane gives the last one 3 s of laser first (Osama 27 Dec 2026: "priority is munitions drop then after he tries to survive"); 61 of 72 planes that had dropped were shot down, half of them within 7 s
+                    if (s.FiredAt >= 0f && Dropped(u) && (s.Hurt || now - bombRuns[u].Drops[^1] >= 3f)) { GoHome(bus, b, tf, u, "its bombs are away", now); continue; }
+                    if (s.FiredAt >= 0f && now - s.FiredAt > (load.missile && !load.bombs ? 4f : load.guidedBombs ? s.Hurt ? 4f : 8f : 1.2f)) { GoHome(bus, b, tf, u, "its run is done", now); continue; }
                     if (load.bombs) { if (!bombRuns.ContainsKey(u) || s.FiredAt < 0f) Bomb(bus, b, tf, u, p, now); if (bombRuns.TryGetValue(u, out var run)) { s.Aim = run.Aim; if (s.Start < 0f) s.Start = now; } else idle = "no target worth a run"; }
                     else
                     {   // rockets, missiles, a tank gun: at the best target within its reach, one attack
@@ -233,7 +261,7 @@ internal static partial class Commander
                     else if (s.Fights || now - s.OrderedAt > 12f || Flat(p, post) < 300f) { if (Flat(p, post) < 300f) { s.Left = !s.Left; post = b.Spawn + dir * hold + side * (lane + (s.Left ? -half : half)); post.y = p.y; } s.Fights = false; s.OrderedAt = now; Fly(bus, tf, u, post, 0, 0); S(b, "fighter_holds"); }
                     S(b, "fighter_seconds"); if (at > front) S(b, "fighter_past_front_seconds"); if (now - s.SeenAt > 75f) idle = "no enemy plane for 75 s";
                 }
-                if (planeAimed.TryGetValue(u, out var aim) && now - aim.at < 1.5f && (left > 2500f || !strike) && !(aim.role == AiUnit.LRSAM && bots.Any(o => o.TeamUid == b.TeamUid && o.Forces.Any(f => f.Kind == Role.Air && !f.Home && f.Units.Any(o.SeadPlanes.Contains)))) && !(sead && load.sead) && !(!strike && !sead && aim.role >= AiUnit.AssaultPlane)) { GoHome(bus, b, tf, u, $"{aim.by} aims at it", now); continue; }
+                if (planeAimed.TryGetValue(u, out var aim) && now - aim.at < 1.5f && (left > Commits && !Lased(u) || !strike) && !(aim.role == AiUnit.LRSAM && bots.Any(o => o.TeamUid == b.TeamUid && o.Forces.Any(f => f.Kind == Role.Air && !f.Home && f.Units.Any(o.SeadPlanes.Contains)))) && !(sead && load.sead) && !(!strike && !sead && aim.role >= AiUnit.AssaultPlane)) { GoHome(bus, b, tf, u, $"{aim.by} aims at it", now); continue; }
                 // new planes get 6 s (a SEAD plane is up before or after its bomber), others 3 s: one picture of the enemy is 2 s old
                 if (idle == "") s.IdleSince = -1f; else if (s.IdleSince < 0f) s.IdleSince = now; else if (now - s.IdleSince > (s.Start < 0f ? 6f : 3f)) GoHome(bus, b, tf, u, idle, now);
             }
