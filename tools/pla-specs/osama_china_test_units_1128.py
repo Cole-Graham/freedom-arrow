@@ -9,8 +9,9 @@ import release_content_1128
 
 def apply(t, g, ok, rec):
     U, SA, TA = t['Units'], t['SpecializationAvailabilitiesJson'], t['TransportAvailabilitiesJson']
-    tests = sorted(i for i in release_content_1128.test_units(t) if U[i].get('CountryId') == 4)
-    ok(sum(1 for i in tests if (U[i].get('HUDName') or '').startswith('TEST 1L ')) == 10, ('10 TEST 1L units', tests))
+    onelayer = {i for i, u in U.items() if u and str(u.get('Name') or '').endswith(' TEST 1L')}   # not on the list any more: they leave at the end of the batch (28 Dec)
+    tests = sorted(onelayer | {i for i in release_content_1128.test_units(t) if U[i].get('CountryId') == 4})
+    ok(len(onelayer) == 10, ('10 TEST 1L units', tests))
     cards = sorted(i for i, r in SA.items() if r and r['UnitId'] in tests)
     trs = sorted(i for i, r in TA.items() if r and (r.get('SpecializationAvailabilityId') in set(cards) or r.get('UnitId') in tests))
     shown = [(i, U[i]['HUDName']) for i in tests if U[i].get('DisplayInArmory')]

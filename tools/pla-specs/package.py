@@ -144,7 +144,7 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
         import unit_labels;k='UserData/FreedomArrow/unit-labels.json'
         _ul=unit_labels.labels(lambda n:override[n] if n in override else z.read(n) if n in z.namelist() else None,VANILLA_DIR,roc_hook.dev_version(V))
         if k not in z.namelist() or z.read(k)!=_ul:override[k]=_ul
-        print('NEW unit tags:',len(json.loads(_ul)['units']),'units; DEV tags:',len(json.loads(_ul).get('dev',{})),'units')
+        print('UNIT TAGS',{k:len(v) if isinstance(v,dict) else v for k,v in json.loads(_ul).items()})
     retired_scenarios=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/scenarios/') and not n.endswith('/') and n not in built]
     # 0.9.0-dev.43 (Osama 18 Nov: Delta loading screen 'third hand'): the loading folder is exact, so a replaced picture leaves the package.
     retired_scenarios+=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/loading/') and not n.endswith('/') and not (SRC/n).is_file()]
@@ -224,7 +224,7 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
     # release adds none of it, and the release check at the end refuses a package that has any.
     _rocm=ROOT/'tools/roc/models';_rocstale=set()
     # Gameplay-only builds keep the paired Models & music untouched, so the add-on comes with the next model build.
-    if MODEL_BUILD and roc_hook.dev_version(V) and (_rocm/'roc-models.json').is_file():
+    if MODEL_BUILD and roc_hook.loads(V) and (_rocm/'roc-models.json').is_file():
         assert ROC_STAGE.is_dir(),('ROC model stage missing; run tools/roc/models/pipeline/stage_roc.py',ROC_STAGE)
         _rf=[q for q in sorted(ROC_STAGE.rglob('*')) if q.is_file()]
         # Shawn 28 Nov 18:5x (Land Sword II still rough in dev.12): a model build adds the stage over the previous Assets, so ROC model files the
@@ -248,7 +248,7 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
     # previous Assets, which a dev model build gave the ROC add-on (0.2.120: 946 files, 28 models.json entries, 13 weapon rules), so it takes
     # all of that out again: the files release_has_roc looks for, models.json and paint-schemes.json entries named 'ROC ...', and ROC
     # infantry weapon rules (units 5000-5999).
-    elif MODEL_BUILD and not roc_hook.dev_version(V):
+    elif MODEL_BUILD and not roc_hook.loads(V):
         def _jl(k):v=override.get(k);return json.loads(v.read_bytes() if isinstance(v,Path) else v if v is not None else z.read(k))
         _rocstale={n for n in set(override)|set(z.namelist()) if re.search(r'UserData/FAModels/(.*/)?(m_roc_|roc_|w_roc_|ROC_)|-roc\.json$',n)}
         for n in _rocstale:override.pop(n,None)
@@ -582,8 +582,9 @@ print(json.dumps({k:v for k,v in receipt.items() if k!='changed_paths'},indent=2
 # Lateralus 28 Nov 2026: ROC never ships in a public release (no '-' in the version). Refuse a release package with any row in the ROC ID
 # blocks (mod/id-reservations.json) or any ROC model file or models.json entry.
 if not roc_hook.dev_version(V):
-    _bad=roc_hook.release_has_roc(gameplay,assets);assert not _bad,('public release contains ROC',_bad[:10])
-    print('ROC release check: no ROC rows or models')
+    if not roc_hook.loads(V):
+        _bad=roc_hook.release_has_roc(gameplay,assets);assert not _bad,('public release contains ROC',_bad[:10])
+        print('ROC release check: no ROC rows or models')
     with zipfile.ZipFile(gameplay) as _gz:assert 'Mods/FATow.dll' not in _gz.namelist(),'release/RC contains the dev-only Tow mod (needs Lateralus)'
     print('Tow release check: no FATow.dll')
     # Test units (release_content_1128): no card and no Arsenal model entry in a release or RC.

@@ -311,7 +311,7 @@ def apply(t, g, ok, rec):
     aden = None
     for name, (hud, parent, cost, cards, other) in NEW_UNITS.items():
         p = byname[parent]; ok(name not in byname and U[p]['ContentMembership'] == -1, (name, 'name free, parent not DLC', parent)); d = dict(U[p]); d.pop('Id')
-        d.update({'Name': name, 'HUDName': 'DEV ' + hud, 'Cost': cost, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': EURO, **other.get('fields', {})})
+        d.update({'Name': name, 'HUDName': hud, 'Cost': cost, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': EURO, **other.get('fields', {})})
         uid = byname[name] = g.add('Units', d)
         for tab in ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson'):
             for r in rows(tab, UnitId=p): g.add(tab, r, {'UnitId': uid})

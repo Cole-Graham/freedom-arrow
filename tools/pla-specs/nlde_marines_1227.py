@@ -103,7 +103,7 @@ def apply(t, g, ok, rec, dev):
     for name, (hud, parent, pname, cost, cards, swap, keep, rename, price, fields) in UNITS.items():
         ok(U[parent]['Name'].strip() == pname and name not in byname and U[parent]['ContentMembership'] == -1, (name, 'parent of the base game or the mod, no DLC', U[parent]['Name']))
         d = dict(U[parent]); d.pop('Id')
-        d.update({'Name': name, 'HUDName': 'DEV ' + hud, 'Cost': cost, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': EURO, 'ContentMembership': -1, **fields})
+        d.update({'Name': name, 'HUDName': hud, 'Cost': cost, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': EURO, 'ContentMembership': -1, **fields})
         uid = g.add('Units', d)
         for tab in ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson'):
             for r in rows(tab, UnitId=parent): g.add(tab, r, {'UnitId': uid})
@@ -161,8 +161,8 @@ def apply(t, g, ok, rec, dev):
     ok(len(rch) == 2 and all(w['HUDName'] == 'L52 (RCH 155)' and w['CanShootOnTheMove'] for w in rch), 'RCH 155: the 155 mm gun, HE and smoke')
     for name, n in SHARED.items():
         c = rows('SpecializationAvailabilitiesJson', UnitId=byname[name])
-        ok(len(c) == (1 if dev else 0) and U[byname[name]]['Role'] == 14, (name, 'a supply truck with one card (none in a release: it is a dev-only unit)'))
-        if c: g.add('SpecializationAvailabilitiesJson', c[0], {'SpecializationId': SPEC, 'MaxAvailabilityXp0': n})
+        ok(len(c) == 1 and U[byname[name]]['Role'] == 14, (name, 'a supply truck with one card (a release takes it out later: release_content_1128)'))
+        g.add('SpecializationAvailabilitiesJson', c[0], {'SpecializationId': SPEC, 'MaxAvailabilityXp0': n})
     # the squads ride what seats them
     ride = rows('TransportAvailabilitiesJson')[0]
     seats = {n: U[byname[n]]['InfantrySlots'] for n in RIDES}

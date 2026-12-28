@@ -39,7 +39,12 @@ def newest_set(release=False):
     assert sets, f'no native set in {SETS}'
     if not release: return sets[-1]
     r = sets[-1] / 'release'
-    assert (r / 'native-map.json').is_file(), f'no release native set in {sets[-1]} (build one without the ROC and TEST units)'
+    assert (r / 'native-map.json').is_file(), f'no release native set in {sets[-1]} (build one without the dev-only units)'
+    # build-sets.sh works on a copy of the dev-only list on the PC; an old copy stops here (Lateralus 28 Dec 2026: one list)
+    import sys; sys.path.append(str(Path(__file__).resolve().parents[1] / 'pla-specs'))
+    from unit_status import is_dev_only
+    bad = [n for n in json.loads((r / 'native-map.json').read_text())['units'] if is_dev_only(n)]
+    assert not bad, (f'{r} has dev-only units: copy dev-only-units.json to ~/ba-native on the PC and build the release sets again', bad[:10])
     return r
 
 

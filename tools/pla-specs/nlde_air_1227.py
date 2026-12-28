@@ -95,7 +95,7 @@ def apply(t, g, ok, rec):
         ok(cost == p['Cost'], (name, 'priced as the released unit it copies', cost, p['Cost']))
         ok(all(os.path.isfile(os.path.join(ICONS, icon + x + '.png')) for x in ('', '_OUTLINE')), (name, 'card picture', icon))
         d = dict(p); d.pop('Id')
-        d.update({'Name': name, 'HUDName': 'DEV ' + hud, 'Cost': cost, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': EURO, 'ThumbnailFileName': icon, **fields})
+        d.update({'Name': name, 'HUDName': hud, 'Cost': cost, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': EURO, 'ThumbnailFileName': icon, **fields})
         uid = byname[name] = g.add('Units', d)
         for tab in ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson'):
             for r in rows(tab, UnitId=parent): g.add(tab, r, {'UnitId': uid})

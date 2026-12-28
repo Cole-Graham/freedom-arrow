@@ -6,11 +6,10 @@ NEW_UNITS is the one list. Osama picked it on 3 Dec 20:0x-20:1x PST from the US 
 copies of vanilla units (recon helicopters, BARS / Tigr Kornet, T-80BVM ...) and units vanilla already had (M10, M8, Sprut, PRP-5G,
 Object 787) are not on it. M728 CEV removed 3 Dec 21:4x (Osama: "Cev is not a new unit by the way"); M1299 Iron Thunder removed 4 Dec 02:3x (Osama: "it's not its a split unit"); XM30 added 4 Dec 02:3x (Osama: "Xm30 isn't market new"); ZIL Karatel added 4 Dec 02:3x (Osama: "Zil karate is new"); MaxxPro MRAP added 4 Dec 03:2x (Osama: "Maxxpro too"). When a new unit is added to the US or Russia, add its ID here.
 The build writes UserData/FreedomArrow/unit-labels.json and refuses an ID whose name changed or that no US or Russian card offers, as a card or as its transport.
-DEV tag (Osama 3 Dec 2026 20:3x: "add a green dev icon ... units that are in the dev build but will not be shipped in any live build or is
-queued to"): in a dev build, every unit a specialization offers (card or transport, any spec, any country) that the current live release does
-not offer. It covers dev-only units (ROC, Preview and test specs) and units queued for the next release. Releases and RCs get no DEV list.
-The live release is the manifest's "current" (map_labels.MANIFEST); its gameplay package is found locally or downloaded and checked by sha256."""
+DEV, PREVIEW and TEST tags (Lateralus 28 Dec 2026, thread 1577770382537134193): unit_status.py says which units, in every build. Until then DEV was "in this dev build but not
+offered by the live release" (Osama 3 Dec). hide_in_editor: true in a release or RC, whose scenario editor does not list DEV and TEST units."""
 import json
+import unit_status
 NEW_UNITS = {
     # USA
     964: 'Abrams X', 965: 'B-21 Raider', 742: 'EA-18G Growler', 6027: 'F-111F Aardvark', 6026: 'F-15SE Silent Eagle',
@@ -31,23 +30,8 @@ def table(read, vanilla, field, file):
     return t
 
 
-def offered(read, vanilla):
-    """Unit ids any specialization offers, as a card or as a transport of a card."""
-    SA = table(read, vanilla, 'SpecializationAvailabilitiesJson', 'specialization_availabilities.json')
-    TA = table(read, vanilla, 'TransportAvailabilitiesJson', 'transport_availabilities.json')
-    return {r['UnitId'] for r in SA.values()} | {r['UnitId'] for r in TA.values() if r.get('SpecializationAvailabilityId') in SA}
-
-
-def live_offered(vanilla):
-    """(version, unit ids) of the current live release."""
-    import map_labels, zipfile
-    m = json.loads(map_labels.MANIFEST.read_text()); v = m['current']
-    z = map_labels.package(v, next(r for r in m['releases'] if r['version'] == v)['gameplay']); names = set(z.namelist())
-    return v, offered(lambda k: z.read(k) if k in names else None, vanilla)
-
-
 def labels(read, vanilla, dev=False):
-    """read(package path) -> bytes or None. Checks every listed unit, returns unit-labels.json (with the DEV list in a dev build)."""
+    """read(package path) -> bytes or None. Checks every listed unit, returns unit-labels.json. dev: a dev build."""
     U = table(read, vanilla, 'Units', 'units.json')
     S = table(read, vanilla, 'SpecializationsJson', 'specializations.json')
     SA = table(read, vanilla, 'SpecializationAvailabilitiesJson', 'specialization_availabilities.json')
@@ -58,10 +42,11 @@ def labels(read, vanilla, dev=False):
     bad = [(i, n, U.get(i, {}).get('HUDName')) for i, n in NEW_UNITS.items() if U.get(i, {}).get('HUDName') != n or i not in old]
     assert not bad, f'NEW tag list (unit_labels.py) does not match the unit tables: {bad}'
     out = {'units': {str(i): n for i, n in sorted(NEW_UNITS.items())}}
-    if dev:
-        live, was = live_offered(vanilla)
-        out['dev_since'] = live
-        out['dev'] = {str(i): U[i].get('HUDName') for i in sorted(offered(read, vanilla) - was) if i in U}
+    t = {'Units': U, 'SpecializationsJson': S, 'SpecializationAvailabilitiesJson': SA, 'TransportAvailabilitiesJson': TA,
+         'OptionsJson': table(read, vanilla, 'OptionsJson', 'options.json'), 'ModificationsJson': table(read, vanilla, 'ModificationsJson', 'modifications.json')}
+    game = {int(r['Id']) for r in json.loads(open(f'{vanilla}/Units.json', encoding='utf-8').read())}
+    for tag, ids in unit_status.status(t, game).items(): out[tag] = {str(i): U[i].get('HUDName') for i in sorted(ids)}
+    out['hide_in_editor'] = not dev
     return (json.dumps(out, indent=1, ensure_ascii=False) + '\n').encode()
 
 

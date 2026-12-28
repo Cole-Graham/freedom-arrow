@@ -1,5 +1,8 @@
 {
- "_about": "THE list of dev-only units (Lateralus 20 Dec 2026, thread 1567745029781454889: \"Forget putting 'TEST' in the names of units, we will just maintain a list of units that are dev only\"). Key = the unit's internal Name (Units.Name, the same name models.json and the native sets use); value = why it is dev only. A unit on this list has no card and no model in a release or release candidate; dev builds keep it. Readers: tools/pla-specs/lateralus/release_content_1128.py (cards and transport rows), tools/pla-specs/package.py (models.json entries of a release/RC model build and the release check), tools/native-models/build-sets.sh (the release native sets; copy this file to ~/ba-native on the PC), tools/pla-specs/euro_held_1125.py (its four German units must be on this list). A card name no longer decides anything. To ship a unit: remove its line here, with the approving message of Osama or Lateralus in the commit. ROC units are not on this list: ROC is dev only as a whole (roc_hook).",
+ "_about": "THE list of dev-only units, kept by hand here and nowhere else (Lateralus 20 Dec 2026: \"we will just maintain a list of units that are dev only\"; 28 Dec 2026, thread 1577770382537134193: \"a single source of truth that the tags and build scripts also rely on\"). Read it only through tools/pla-specs/unit_status.py. units: key = the unit's internal Name (Units.Name, also its models.json and native set name), value = why. name_starts: every unit whose internal Name starts so (ROC as a whole). A unit on this list has the green DEV tag in dev builds and no card and no model in a release or release candidate; the release scenario editor does not list it. PREVIEW and TEST are not kept here: the build works them out from the specs (unit_status.py). Do not write DEV or TEST in a card name; the build stops on it. To ship a unit: remove its line here, with the approving message of Osama or Lateralus in the commit. tools/native-models/build-sets.sh needs a copy at ~/ba-native on the PC.",
+ "name_starts": {
+  "ROC ": "Taiwan (ROC): dev builds only as a whole (Lateralus 28 Nov 2026: \"We only need it to be hidden from public release\")"
+ },
  "units": {
   "PLA Test Export Riflemen 出口步枪": "China test squad (no card in any build since Osama 28 Nov)",
   "PLA Test SMG Assault 冲锋枪组": "China test squad (no card in any build since Osama 28 Nov)",
@@ -13,16 +16,6 @@
   "PLA Test HJ-12E Team": "China test squad (no card in any build since Osama 28 Nov)",
   "PLA Test QW-2 Escort": "China test squad (no card in any build since Osama 28 Nov)",
   "PLA Test FHJ-02 Smoke Team": "China test squad (no card in any build since Osama 28 Nov)",
-  "PLA ZTZ-99A TEST 1L": "one-layer comparison copy (Osama 28 Nov); no card in any build",
-  "PLA ZTQ-15 TEST 1L": "one-layer comparison copy (Osama 28 Nov); no card in any build",
-  "PLA ZBD-04A TEST 1L": "one-layer comparison copy (Osama 28 Nov); no card in any build",
-  "PLA ZBL-08 TEST 1L": "one-layer comparison copy (Osama 28 Nov); no card in any build",
-  "PLA ZTL-11 TEST 1L": "one-layer comparison copy (Osama 28 Nov); no card in any build",
-  "PLA PGZ-09 TEST 1L": "one-layer comparison copy (Osama 28 Nov); no card in any build",
-  "PLA PLZ-05 TEST 1L": "one-layer comparison copy (Osama 28 Nov); no card in any build",
-  "PLA PHL-03 TEST 1L": "one-layer comparison copy (Osama 28 Nov); no card in any build",
-  "PLA Shaanxi Troop Truck TEST 1L": "one-layer comparison copy (Osama 28 Nov); no card in any build",
-  "PLA CSK-181 4x4 TEST 1L": "one-layer comparison copy (Osama 28 Nov); no card in any build",
   "TEST UK Challenger 3": "WARNO-model preview card (Osama 2 Dec)",
   "TEST UK Ajax": "WARNO-model preview card (Osama 2 Dec)",
   "TEST UK Boxer MIV": "WARNO-model preview card (Osama 2 Dec)",

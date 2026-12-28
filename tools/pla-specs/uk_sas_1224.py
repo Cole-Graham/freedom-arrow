@@ -177,7 +177,7 @@ def apply(t, g, ok, rec):
         ok(U[parent]['Name'] == pname and name not in byname, (name, 'parent', U[parent]['Name']))
         gone = lambda tid: bool(on.get(tid)) and on[tid] <= set(drop)
         d = dict(U[parent]); d.pop('Id')
-        d.update({'Name': name, 'HUDName': 'DEV ' + hud, 'Cost': cost, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': EURO, 'ContentMembership': -1, **fields})
+        d.update({'Name': name, 'HUDName': hud, 'Cost': cost, 'OriginalCost': 0, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': EURO, 'ContentMembership': -1, **fields})
         uid = g.add('Units', d)
         for tab in ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson'):
             for r in rows(tab, UnitId=parent): g.add(tab, r, {'UnitId': uid})

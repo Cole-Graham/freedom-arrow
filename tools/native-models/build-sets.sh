@@ -5,7 +5,7 @@
 # so an unchanged model gives the same bundle and players download only changed models.
 # Usage: build-sets.sh --config dev|release SET...   (SET = PLA USRU PLA2 USRU2; configs from mkset.py: ~/ba-native/<set>-config.json)
 #   dev     = the whole config (ROC and TEST units included)
-#   release = without ROC units, the units on the dev-only list ($N/dev-only-units.json, a copy of tools/pla-specs/dev-only-units.json;
+#   release = without the units on the dev-only list, ROC included ($N/dev-only-units.json, a copy of tools/pla-specs/dev-only-units.json;
 #             Lateralus 20 Dec 2026: "we will just maintain a list of units that are dev only"). The four dev-only DE models (Osama 4 Dec:
 #             KF51/KF41/Gepard/MAN HX77) are on that list.
 # Output: ~/ba-native/fa-native/ServerData/FA_<SET>/ (+ bundles.sha256); log ~/ba-native/build-sets.status.
@@ -28,8 +28,8 @@ for set in "$@"; do low=$(echo $set | tr A-Z a-z); cfg=$N/$low-config.json
     [ -f $N/dev-only-units.json ] || { log "$set: no $N/dev-only-units.json (copy tools/pla-specs/dev-only-units.json from the repo)"; rc=1; continue; }
     python3 - $cfg $N/$low-release-config.json $N/dev-only-units.json <<'P'
 import json,sys
-ban=set(json.load(open(sys.argv[3]))['units'])   # the four dev-only DE models (Osama 4 Dec) are on the list too
-d=json.load(open(sys.argv[1]));keep=[u for u in d['units'] if not u['name'].startswith('ROC ') and u['name'] not in ban]
+l=json.load(open(sys.argv[3]));ban=set(l['units']);starts=tuple(l['name_starts'])   # an old copy without name_starts stops here
+d=json.load(open(sys.argv[1]));keep=[u for u in d['units'] if not u['name'].startswith(starts) and u['name'] not in ban]
 json.dump(dict(units=keep),open(sys.argv[2],'w'),indent=1);print(len(d['units']),'->',len(keep),'units (release)')
 P
     cfg=$N/$low-release-config.json

@@ -1112,7 +1112,7 @@ import ztz100_aps_option_1127;ztz100_aps_option_1127.apply(t,g,ok,rec)
 # ---------- Whistling Arrows 5 -> 4 HP per man (pool 15 -> 12) (Osama 27 Nov 21:2x). May add an armour row, so before the plb scope. See osama_whistling_hp_1127.py.
 import osama_whistling_hp_1127;osama_whistling_hp_1127.apply(t,g,ok,rec)
 import osama_mountaineers_12man_1127   # Mountaineers 12 men: 10 QBZ-191, QJY-88, QLU-11, no PF-98, 60 HP; transport seats checked (Osama 27 Nov 22:5x)
-import onelayer_test_units_1128   # TEMPORARY one-layer TEST units, 10 China ground cards (Osama 28 Nov 01:1x); remove with the stage.py ONE-LAYER TEST block
+import onelayer_test_units_1128   # the ten one-layer copies of 28 Nov: only hold their IDs, remove() at the end of the batch takes them out (28 Dec 2026)
 import osama_jiaolong_cqc_1127   # Sea Dragons 蛟龙: vanilla flashbang + Sprint30 Smoke x4, the CQC SF kit (Osama 27 Nov 22:4x)
 import osama_jiaolong_cqc2_1129   # Sea Dragons 蛟龙: QJS-161 men -> QBZ URGI + QBS-09; no Flashbang, QBS-09 men + PF-97 (Osama 29 Nov 15:1x-15:5x, next patch)
 import osama_ztz98_1128   # ZTZ-98: Heavy CAB, 135 pts, front KE 650 / HEAT 850, own APFSDS 400 / 350 (Osama 28 Nov 15:3x)
@@ -1697,6 +1697,10 @@ for _crew_id, _crew_name, _old_cost in (
     ok(_crew['Cost'] == patches['Units'][str(_crew_id)]['Cost'] == 0, ('crew loss value', _crew_id))
 
 
+# ---------- The ten one-layer copies of 28 Nov leave (Lateralus 28 Dec 2026). After the last new row, so that no ID moves. See onelayer_test_units_1128.py.
+onelayer_test_units_1128.remove(t,g,ok,rec)
+# ---------- No DEV or TEST in a unit name: the tag says it (Lateralus 28 Dec 2026). See unit_status.py.
+import unit_status;print('UNIT NAMES without DEV / TEST:',unit_status.check_names(t,ok),'units')
 rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)
 ok(unit_standards.check(t,ok,rec)==squad_reload, 'PLA balance preserves disposable squad reloads')
 balance_150.verify(t,squad_reload,ok,dev=roc_hook.dev_version(V))

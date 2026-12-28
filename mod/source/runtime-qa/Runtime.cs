@@ -271,6 +271,8 @@ public class Runtime : MelonMod
         AmmoTraitDisplay.Install(HarmonyInstance);
         LauncherClassCard.Install(HarmonyInstance);   // logs its own failure
         UnitLabels.Install(HarmonyInstance,Root);   // Osama 3 Dec 2026: yellow NEW tag on new units' cards (UnitLabels.cs); logs its own failure
+        try { EditorUnits.Install(HarmonyInstance); }   // Lateralus 28 Dec 2026: China and Eurocorp rows and unit tags in the scenario editor; after UnitLabels, whose lists it reads
+        catch(Exception e) { LoggerInstance.Error("FREEDOM_ARROW_EDITOR_UNITS_FAILED: not installed, the scenario editor is as in the game. "+(e.InnerException??e).Message); }
         // HeliRangeReticle removed 19 Dec 2026 (Lateralus, thread 1583991972694196339: "never actually necessary ... the game seems to correctly
         // understand the range limitation"). Live logs 15-19 Dec: it never changed a range in 1,262 sessions and failed with an NRE in 27%.
         try { CardStatFit.Install(HarmonyInstance); }
@@ -711,7 +713,6 @@ public class Runtime : MelonMod
                 if(table.Key=="Units")TestSpec.ApplyUnits(rows,Root,DllVersion);   // Osama 24 Nov 2026: test-spec units only in test mode; 25 Dec 2026: and in dev builds
                 if(table.Key=="SpecializationsJson")TestSpec.Apply(rows,Root);   // Osama 23 Nov 2026: hidden test spec toggle
                 if(table.Key=="SpecializationsJson")SpecOrder(rows);   // Osama 26 Nov 2026: China spec order
-                if(table.Key=="SpecializationAvailabilitiesJson")PreviewCards.Collect(rows);   // Osama 24 Nov 2026: preview units (no stat card)
                 prospective[table.Key]=rows;
                 patchedTables[table.Key]=overrides;
                 original[property]=cipher;

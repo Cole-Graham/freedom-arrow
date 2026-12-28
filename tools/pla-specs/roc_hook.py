@@ -18,9 +18,13 @@ ROC=Path(__file__).resolve().parents[1]/'roc'/'roc.py'
 # release candidate (0.9.8-rc.1; Lateralus 28 Nov 2026 14:2x: "test units should never be in any release builds or RC builds").
 def is_rc(version):return re.search(r'-rc\.\d+',version) is not None
 def dev_version(version):return '-' in version and not is_rc(version)
+# ROC ships in a release when its line leaves dev-only-units.json (name_starts), the one list (Lateralus 28 Dec 2026).
+def loads(version):
+    from unit_status import is_dev_only
+    return ROC.is_file() and (dev_version(version) or not is_dev_only('ROC '))
 
 def apply(t,g,ok,rec,recheck,version):
-    load=ROC.is_file() and dev_version(version)
+    load=loads(version)
     if load:
         spec=importlib.util.spec_from_file_location('roc',ROC);m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
         with g.scope('roc'):
