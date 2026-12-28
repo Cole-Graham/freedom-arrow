@@ -139,7 +139,9 @@
     "NL CH-47F Chinook | NLDE loadout NL CH-47F Chinook": 3100173,
     "NL AH-64E Apache | NLDE loadout NL AH-64E Apache": 3100174,
     "NLDE F-35A Lightning II | NLDE loadout NLDE F-35A Lightning II": 3100175,
-    "Abrams X | UnitVariant Abrams X": 3100176
+    "Abrams X | UnitVariant Abrams X": 3100176,
+    "FR Serval | Weapons MATV": 3100177,
+    "FR Serval | Armor MATV": 3100178
    },
    "OptionsJson": {
     "UK Challenger 2 | Armory M1A2C | Armor M1A2C Base": 30000,
@@ -535,7 +537,11 @@
     "NLDE F-35A Lightning II | NLDE loadout NLDE F-35A Lightning II | NLDE NLDE F-35A Lightning II Light SEAD (AGM-88G AARGM-ER)": 30580,
     "NLDE F-35A Lightning II | NLDE loadout NLDE F-35A Lightning II | NLDE NLDE F-35A Lightning II Standoff strike (JSM)": 30581,
     "Abrams X | UnitVariant Abrams X | UnitVariant Abrams X Abrams X": 30582,
-    "Abrams X | UnitVariant Abrams X | UnitVariant Abrams X M1E3 Abrams": 30583
+    "Abrams X | UnitVariant Abrams X | UnitVariant Abrams X M1E3 Abrams": 30583,
+    "FR Serval | Weapons MATV | MainTurret MATV M2": 30584,
+    "FR Serval | Weapons MATV | MainTurret MATV MK19": 30585,
+    "FR Serval | Armor MATV | Armor MATV Base": 30586,
+    "FR Serval | Armor MATV | Armor MATV Armor": 30587
    }
   }
  }

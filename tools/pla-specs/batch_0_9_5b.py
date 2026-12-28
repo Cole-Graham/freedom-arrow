@@ -1262,6 +1262,10 @@ with g.scope('uk'):print('NLDE MARINES 1227',json.dumps(nlde_marines_1227.apply(
 # Last section of the uk block. See nlde_air_1227.py.
 import nlde_air_1227
 with g.scope('uk'):print('NLDE AIR 1227',json.dumps(nlde_air_1227.apply(t,g,ok,rec)))
+# ---------- New unit cards for Osama's model downloads of 28 Dec 2026 (00:56 "add them all as units to the mod"), dev only: the Serval first.
+# Last section of the uk block. See osama_models_1228.py.
+import osama_models_1228
+with g.scope('uk'):print('OSAMA MODELS 1228',json.dumps(osama_models_1228.apply(t,g,ok,rec),ensure_ascii=False))
 # ---------- M1E3 Abrams: a tank choice on the Abrams X card, its own armour, guns and speed; the M1147 AMP round for both (Osama 28 Dec 2026 00:10-00:12). Rows from the uk block.
 # See osama_m1e3_1228.py.
 import osama_m1e3_1228
