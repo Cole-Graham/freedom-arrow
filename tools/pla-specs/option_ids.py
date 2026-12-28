@@ -20,7 +20,7 @@ def check(g, ok):
         ok(not lost, ('a line of mod/option-ids.json without its row: renamed or gone? Edit the line by hand (see option_ids.py)', owner, sorted(lost)[:12]))
         new = {(tab, i): k for (tab, i), k in rows.items() if tables[tab].get(k) != i}
         if new and os.environ.get('BA_PIN_OPTIONS') == '1':
-            for (tab, i), k in sorted(new.items()): ok(k not in tables[tab], ('a line with this name is there already', tab, k, tables[tab].get(k), i)); tables[tab][k] = max(tables[tab].values()) + 1
+            for (tab, i), k in sorted(new.items()): ok(k not in tables[tab], ('a line with this name is there already', tab, k, tables[tab].get(k), i)); tables[tab][k] = max(tables[tab].values(), default=i - 1) + 1   # default: the first number of a new owner's block
             d = json.loads(pla_graph.PIN_FILE.read_text()); d['owners'] = pla_graph.PINS; pla_graph.PIN_FILE.write_text(json.dumps(d, indent=1, ensure_ascii=False) + '\n')
             sys.exit(f'OPTION IDS: {len(new)} new lines for {owner} written to mod/option-ids.json. Run the batch again without BA_PIN_OPTIONS')
         ok(not new, ('rows without their number in mod/option-ids.json; run the batch with BA_PIN_OPTIONS=1 (see option_ids.py)', owner, sorted(new.values())[:12]))

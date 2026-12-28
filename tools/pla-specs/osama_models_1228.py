@@ -1,15 +1,36 @@
 """New unit cards for Osama's model downloads of 28 Dec 2026 (blue dragons thread 1573418243715113213, 00:56 PST: "add them all as units to the mod").
 Each card is a copy of the closest existing unit with its options: stats, weapons and prices are placeholders until Osama gives values.
-All of them are on tools/pla-specs/dev-only-units.json. Runs last in g.scope('uk'), after the Eurocorp infantry (it adds the ride options).
+All of them are on tools/pla-specs/dev-only-units.json. Runs after the Eurocorp infantry (it adds the ride options). The Serval has a number
+of the 'uk' block; the block was full after it, so the others are in the 'euro' block (units 7200-7299).
 
-  FR Serval   the 4x4 truck of the Crotale NG download (its shape is a GAZ Tigr; Osama 01:19: "add it as a Serval for now"). Copy of FR Panhard GD
-              (4x4, M2 or Mk 19), with 8 seats as the real Serval. The French squads that may ride a Griffon and fit in 8 seats may ride it."""
+  FR Serval         the 4x4 truck of the Crotale NG download (its shape is a GAZ Tigr; 01:19: "add it as a Serval for now"). Real Serval: 8 seats.
+  FR Crotale NG v2  the same truck pulls the launcher, one vehicle (01:24: "the Crotale should have the MRAP pulling it and that should be one vehicle").
+  ... v2            a second model next to the card the mod has already, to compare them (as Osama 21 Dec: "make dev unit coppies").
+  FR VAB 4x4        the old FR VAB (1428) stays hidden (euro_held_1125.py); its card row is made new here.
+  IT                the first two vehicles of the Italian preview spec. The Centauro copies the ZTL-11: the one wheeled 105 mm gun vehicle in the game.
+The Skyranger 30 and GTK Boxer models need no card: they go on DE Skyranger 30 and DE GTK Boxer of spec 92 (nlde_marines_1227.py)."""
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
-# Name (= models.json key): (card name, source unit Name, changed fields, rides like this unit or None)
-CARDS = {'FR Serval': ('Serval', 'FR Panhard GD', {'InfantrySlots': 8}, 'TEST FR VBMR Griffon')}
+FR, DE, UK, SAS, IT, EURO = 24, 25, 80, 91, 90, 5
+# Name (= models.json key): (card name, source unit Name, changed fields, rides like this unit or None, spec or None = the source's own specs)
+CARDS = {
+    'FR Serval': ('Serval', 'FR Panhard GD', {'InfantrySlots': 8}, 'TEST FR VBMR Griffon', None),
+    'FR VAB 4x4': ('VAB', 'FR VAB', {}, 'TEST FR VBMR Griffon', FR),
+    'FR BvS10 VHM': ('BvS10 VHM', 'UK Bulldog', {'InfantrySlots': 12}, 'TEST FR VBMR Griffon', FR),
+    'FR EBRC Jaguar v2': ('EBRC Jaguar v2', 'TEST FR EBRC Jaguar', {}, None, None),
+    'FR CAESAR v2': ('CAESAR v2', 'TEST FR CAESAR', {}, None, None),
+    'FR Crotale NG v2': ('Crotale NG v2', 'TEST FR Crotale NG', {}, None, None),
+    'FR Tiger HAP v2': ('Tiger HAP v2', 'TEST FR Tiger HAP', {}, None, None),
+    'DE Boxer CRV': ('Boxer CRV', 'BALT Vilkas', {'InfantrySlots': 4}, 'DE TPz Fuchs', DE),
+    'DE Dingo 2': ('ATF Dingo 2', 'M-ATV', {'InfantrySlots': 6}, 'DE TPz Fuchs', DE),
+    'UK Challenger 2 v2': ('Challenger 2 v2', 'UK Challenger 2', {}, None, None),
+    'UK Jackal 2 HMG': ('Jackal 2 HMG', 'TEST UK Jackal 2 MWMIK', {}, 'TEST UK Jackal 2 MWMIK', None),
+    'UK MRZR': ('MRZR', 'TEST UK LSV', {}, None, None),
+    'IT Ariete': ('C1 Ariete', 'DE Leopard 2A6', {}, None, IT),
+    'IT Centauro': ('B1 Centauro', 'PLA ZTL-11', {}, None, IT),
+}
 
 
-def apply(t, g, ok, rec):
+def apply(t, g, ok, rec, names):
     U, SA = t['Units'], t['SpecializationAvailabilitiesJson']
 
     def rows(tab, **kw):
@@ -20,18 +41,21 @@ def apply(t, g, ok, rec):
         ok(len(ids) == 1, (name, 'one unit', ids)); return ids[0]
 
     res = {}
-    for name, (hud, source, change, like) in CARDS.items():
-        src = one(source); sas = rows('SpecializationAvailabilitiesJson', UnitId=src)
+    for name, (hud, source, change, like, spec) in [(n, CARDS[n]) for n in names]:
+        src = one(source); sas = rows('SpecializationAvailabilitiesJson', UnitId=src)[:1 if spec else None]
+        if not sas: sas = rows('SpecializationAvailabilitiesJson', UnitId=one('FR Panhard GD'))   # the hidden FR VAB
         ok(sas and not any(u and name in (u.get('Name'), u.get('HUDName')) for u in U.values()), (name, 'source has a deck card, name free'))
         d = dict(U[src]); d.pop('Id'); ok(set(change) <= set(d), (name, 'fields', change))
-        d.update({'Name': name, 'HUDName': hud, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, **change}); uid = g.add('Units', d)
+        d.update({'Name': name, 'HUDName': hud, 'Description': None, 'OriginalName': None, 'DisplayInArmory': True, 'CountryId': EURO, **change}); uid = g.add('Units', d)
         for tab in LINKS:
             for r in rows(tab, UnitId=src): g.add(tab, r, {'UnitId': uid})
+        if U[src]['CountryId'] != EURO:   # own armour: later sections tune the other country's row (tank_pass_1130)
+            for r in rows('UnitArmorsJson', UnitId=uid): g.put('UnitArmorsJson', r['Id'], {'ArmorId': g.add('ArmorsJson', t['ArmorsJson'][r['ArmorId']])})
         for m in rows('ModificationsJson', UnitId=src):
             nm = g.add('ModificationsJson', m, {'UnitId': uid})
             for o in rows('OptionsJson', ModificationId=m['Id']):
                 ok(not o.get('ReplaceUnitId'), (name, 'source option swaps the unit', o['Id'])); g.add('OptionsJson', o, {'ModificationId': nm})
-        for sa in sas: g.add('SpecializationAvailabilitiesJson', sa, {'UnitId': uid})
+        for sa in sas: g.add('SpecializationAvailabilitiesJson', sa, {'UnitId': uid, **({'SpecializationId': spec} if spec else {})})
         riders = []
         if like:
             for r in rows('TransportAvailabilitiesJson', UnitId=one(like)):
@@ -40,6 +64,6 @@ def apply(t, g, ok, rec):
                     g.add('TransportAvailabilitiesJson', r, {'UnitId': uid}); riders.append(U[squad]['HUDName'])
             ok(riders, (name, 'carries a squad'))
         for tab in LINKS + ('ModificationsJson',): ok(len(rows(tab, UnitId=uid)) == len(rows(tab, UnitId=src)), (name, tab, 'copied'))
-        res[name] = {'unit': uid, 'hud': hud, 'copy_of': f'{source} ({src})', 'cost': U[uid]['Cost'], 'changed': change, 'riders': riders}
-    rec['osama_models_1228'] = res
+        res[name] = {'unit': uid, 'hud': hud, 'copy_of': f'{source} ({src})', 'cost': U[uid]['Cost'], 'spec': spec or [x['SpecializationId'] for x in sas], 'changed': change, 'riders': riders}
+    rec.setdefault('osama_models_1228', {}).update(res)
     return res

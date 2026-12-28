@@ -104,6 +104,31 @@
      3299999
     ]
    }
+  },
+  {
+   "owner": "euro",
+   "what": "European unit cards from 28 Dec 2026 on (the uk block of units, 7000-7099, is full), dev builds only (Osama)",
+   "branch": "codex/development",
+   "requested": "https://discord.com/channels/1566969627743879208/1573418243715113213",
+   "reserved": "2026-12-28",
+   "tables": {
+    "Units": [
+     7200,
+     7299
+    ],
+    "OptionsJson": [
+     32100,
+     32699
+    ],
+    "SpecializationsJson": [
+     100,
+     109
+    ],
+    "*": [
+     3300000,
+     3399999
+    ]
+   }
   }
  ]
 }
