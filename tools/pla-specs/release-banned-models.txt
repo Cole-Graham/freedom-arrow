@@ -7,3 +7,6 @@ m_kf41_
 m_gepard_
 m_hx77_
 m_vab_
+# Osama 28 Dec 2026 02:49: Leclerc AZUR and VBCI 2 for the dev build. Their textures look like War Thunder files: never in a release (Osama 24 Nov).
+m_azur_
+m_vbci2_

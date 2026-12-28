@@ -36,6 +36,9 @@ CARDS = {
     'FR AMX-10RCR': ('AMX-10RCR', 'PLA ZTL-11', {}, None, FR),
     'IT Centauro II': ('Centauro II', 'PLA ZTL-11', {}, None, IT),
     'IT Freccia': ('VBM Freccia', 'BALT Vilkas', {'InfantrySlots': 8}, IT_RIDE, IT),
+    # 28 Dec 02:49: "i told you to add the vbci and leclerc". File-name prefixes m_azur_ and m_vbci2_ are on release-banned-models.txt.
+    'FR Leclerc AZUR': ('Leclerc AZUR', 'FR Leclerc XLR', {}, None, None),
+    'FR VBCI 2': ('VBCI 2', 'TEST FR VBCI', {}, 'TEST FR VBCI', None),
 }
 
 

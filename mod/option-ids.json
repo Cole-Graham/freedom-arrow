@@ -567,7 +567,9 @@
     "FR VAB HOT | Armor Stryker ATGM": 3300018,
     "FR VAB HOT | Weapons Stryker ATGM": 3300019,
     "FR Leclerc XLR v3 | Armory M1A2C": 3300020,
-    "FR Leclerc AMX-56 | Armory M1A2C": 3300021
+    "FR Leclerc AMX-56 | Armory M1A2C": 3300021,
+    "FR Leclerc AZUR | Armory M1A2C": 3300022,
+    "FR VBCI 2 | Armor LAV-25": 3300023
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -638,7 +640,15 @@
     "FR Leclerc AMX-56 | Armory M1A2C | Armor M1A2C Trophy": 32165,
     "FR Leclerc AMX-56 | Armory M1A2C | Armor M1A2C TUSK1 Trophy": 32166,
     "FR Leclerc AMX-56 | Armory M1A2C | Armor M1A2C TUSK2 Trophy": 32167,
-    "FR Leclerc AMX-56 | Armory M1A2C | Armor M1A2C TUSK2": 32168
+    "FR Leclerc AMX-56 | Armory M1A2C | Armor M1A2C TUSK2": 32168,
+    "FR Leclerc AZUR | Armory M1A2C | Armor M1A2C Base": 32169,
+    "FR Leclerc AZUR | Armory M1A2C | Armor M1A2C TUSK": 32170,
+    "FR Leclerc AZUR | Armory M1A2C | Armor M1A2C Trophy": 32171,
+    "FR Leclerc AZUR | Armory M1A2C | Armor M1A2C TUSK1 Trophy": 32172,
+    "FR Leclerc AZUR | Armory M1A2C | Armor M1A2C TUSK2 Trophy": 32173,
+    "FR Leclerc AZUR | Armory M1A2C | Armor M1A2C TUSK2": 32174,
+    "FR VBCI 2 | Armor LAV-25 | Option Armor LAV25A1": 32175,
+    "FR VBCI 2 | Armor LAV-25 | Option Armor LAV25A2": 32176
    }
   }
  }
