@@ -20,7 +20,7 @@ def lobby_maps(files):
             n=(json.loads(raw).get('scenario') or k.split('/')[3]).strip()
             if n.startswith('[FA]') and 'Skirmish' not in n:names.add(n)
     return names
-def patch(v):return key(v)[1:3]   # (minor, patch): 0.9.9b-dev.2 -> (9, 9)
+def patch(v):return key(v)[:3]   # (major, minor, patch): 0.9.9b-dev.2 -> (0, 9, 9)
 def package(v,g):
     """The gameplay package of release v (manifest entry g), found locally by sha256, else downloaded to CACHE."""
     for f in [CACHE/g['filename'],*WORK.glob('*/mod/out/*/'+g['filename'])]:

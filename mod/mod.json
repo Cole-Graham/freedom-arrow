@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "0.9.16b",
+  "version": "1.0.0-dev.1",
   "type": "modpack",
-  "description": "Freedom Arrow 0.9.16b: hotfix for Play vs DeepSeek. Everything of 0.9.16: Play vs DeepSeek, infantry rebalance, AIM-424 Malice for the F-35C, better bots in PvE lobbies, the plane-sale and K/D income lines back, and every 0.9.16 change since 0.9.15.",
+  "description": "Freedom Arrow 1.0.0-dev.1: dev build after 0.9.16c. Netherlands / Germany marines (Preview), plane refunds of 1 to 5 minutes with rings, score box tooltips; ROC and dev-only units are back (dev only).",
   "repo": "Cole-Graham/freedom-arrow"
 }

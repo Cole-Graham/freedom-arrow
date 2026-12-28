@@ -59,7 +59,7 @@ print('package mode:','gameplay only' if GAMEPLAY_ONLY else 'model build: gamepl
 sys.path.insert(0,str(Path(__file__).resolve().parent));from fa_version import PATTERN as _VP,key as _vkey
 sys.path.insert(0,str(Path(__file__).resolve().parent/"lateralus"));import roc_hook
 ROC_STAGE=Path('/home/sam/tars/work/ba-dev/replicas/codex/work/build-inputs/roc-stage/UserData/FAModels')   # build-inputs since 12 Dec 2026 (work/roc-20261125/stage is a link)   # ROC model stage (not in git)
-_receipts=[(m[1],f) for f in RCPT.glob('FreedomArrow-0.*.json') if (m:=re.fullmatch(r'FreedomArrow-('+_VP+r')\.json',f.name))]
+_receipts=[(m[1],f) for f in RCPT.glob('FreedomArrow-[0-9]*.json') if (m:=re.fullmatch(r'FreedomArrow-('+_VP+r')\.json',f.name))]
 # The record holds every line (main development, hotfixes, the model rework batch), so the base must be the newest build OLDER than
 # the one being made: 0.9.5b-dev.2 builds on 0.9.5b-dev.1 even when a 0.9.6-dev.95 test build exists.
 _vV=_vkey(re.match(_VP,V)[0])   # a test build such as 0.9.4-dev.1-test1 sorts as 0.9.4-dev.1
@@ -540,7 +540,7 @@ if asset_changed or asset_gone or man_changed:
     # Lateralus 22 Nov 2026: "two different models files should never have the same version number". 0.9.5-dev.10 to dev.34 were built with
     # --prev 0.9.4 and their receipts stayed in their own out/local-* folders, so out/0.8 alone always gave 0.2.51 + 1 and eleven different
     # files were all named 0.2.52. The next number counts every build in the one record, out/receipts (repo cleanup step 1).
-    known=[json.loads(f.read_text()).get('assets_version','0.0.0') for f in RCPT.glob('FreedomArrow-0.*.json')]
+    known=[json.loads(f.read_text()).get('assets_version','0.0.0') for f in RCPT.glob('FreedomArrow-[0-9]*.json')]
     x=max([AV,*known],key=vt).split('.');NV='.'.join(x[:-1]+[str(int(x[-1])+1)])
     if re.search(r'-roc\d+$',V):NV=AV.split('-')[0]+'-'+V.rsplit('-',1)[1]   # ROC branch: a ROC test build's models never take a live number (0.2.104-roc4)
     print(f'Model files differ from assets {AV} ({len(asset_changed)} changed or new, {len(asset_gone)} removed: {sorted(asset_changed)[:5]}). Making assets {NV}.',flush=True)
