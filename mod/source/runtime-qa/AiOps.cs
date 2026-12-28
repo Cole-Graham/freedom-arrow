@@ -51,6 +51,7 @@ internal sealed class BattleGroup
     internal void Refuse(int zone, string why, float age, string stance = "") { if (Refused == null || RefusedZone != zone || age - RefusedAt >= 45f) { RefusedSeen = false; Refusals++; } Refused = why; RefusedZone = zone; RefusedAt = age; RefusedStance = stance; }
     internal bool Insists(int zone, string stance) => Free && RefusedSeen && Refused != null && RefusedZone == zone && (RefusedStance == "" || RefusedStance == stance);
     internal int Given, Taken, Refusals, Insisted, Moves, Turns, Backs;   // counted for the match report: orders, those carried out as given, changes of zone and of stance, back to an order dropped less than 2 min ago
+    internal float Company;   // squads of the group in houses near its zone (CommanderGround, alone_company): not in the planner's list
     internal int AreaTaken, AreaJoined; internal float FirstAt = -999f;   // when the wave that is out started; LaunchedAt is its last reinforcement
     internal float WaveNow = -1f; internal string WaveId = ""; internal (string id, bool ok, string what)? WaveSaid;   // the server's order (AiDirect.cs): the next wave starts now with this share of what the group can move, and what came of it
     internal bool Held;   // committed to its zone: orders for another one are not taken (Plan)
@@ -257,7 +258,7 @@ internal static class AiOps
         // stands within that distance of the zone is ready wherever it stands. On foot 1,150: from 1,200 on a squad does not walk to the zone (StayBehind)
         float area = ours ? 0f : V(Tune.AllIn); bool InArea(OpsUnit u) => area > 0f && D(u.X, u.Z, cur.X, cur.Z) < (u.Foot ? Math.Min(area, FootArea) : area);
         var ready = waiting.Where(u => D(u.X, u.Z, g.MusterX, g.MusterZ) < Near || D(u.X, u.Z, cur.X, cur.Z) < dMuster || InArea(u)).ToList(); g.Ready = ready.Sum(u => u.Value);
-        float friends = g.Support + mates.Where(m => m.Zone == cur.Id).Sum(m => m.Ready + (D(m.WaveX, m.WaveZ, cur.X, cur.Z) < 1200f ? m.WaveValue : 0f));
+        float friends = g.Support + mates.Where(m => m.Zone == cur.Id).Sum(m => (V(Tune.FriendsOut) >= 0.5f ? 0f : m.Ready) + (D(m.WaveX, m.WaveZ, cur.X, cur.Z) < 1200f ? m.WaveValue : 0f)); float worth = V(Tune.AloneWorth);
 
         // beaten: the wave is down to 60 % of what went in and faces 1.5 times its strength
         if (wave.Count > 0)
@@ -266,7 +267,7 @@ internal static class AiOps
             bool back = cmd?.Stance == "retreat" && !cmd.Done; if (back) cmd.Done = true;
             // Nobody attacks alone (Osama 24 Dec 2026, match g74: "I just watched a tank wander through a forest himself"): tank 206 went on for Golf for 90 s after the other three of its group were gone, since no enemy was known near it. The last one of a
             // wave goes back to the gathering point, unless others of ours are at that zone
-            bool alone = g.Plus && !ours && wave.Count == 1 && expect > 0f && friends < 150f && now - g.LaunchedAt > 12f;
+            bool alone = g.Plus && !ours && wave.Count == 1 && expect > 0f && friends + g.Company < 150f && now - g.LaunchedAt > 12f && !(worth > 0f && g.WaveValue >= worth && g.Peak <= g.WaveValue + 1f);   // the last: it set out alone (alone_worth)
             if (back || alone || (g.WaveValue < V(Tune.FallBackAt) * g.Peak && local > V(Tune.FallBackAgainst) * own))
             {
                 foreach (var u in wave) { o.Add(new OpsOrder { Unit = u.Id, Kind = OpsKind.FallBack, Zone = cur.Id, X = g.MusterX, Z = g.MusterZ }); g.Last[u.Id] = (OpsKind.FallBack, cur.Id, now); }
@@ -295,7 +296,7 @@ internal static class AiOps
         bool joins = area > 0f && g.WaveValue <= 0f && ready.Count > 0 && cmd?.Stance is not ("gather" or "retreat") && power >= V(Tune.WaveJoin) * expect && mates.Any(m => m.Plus && m.Zone == cur.Id && m.WaveValue > 0f); if (joins && !go) { go = true; g.AreaJoined++; }
         // tanks wait up to a minute for the squads of their group before they go at an enemy (Osama 24 Dec 2026, match g60: "there's no infantry screaning for the tanks"). Foot: squads and loaded rides
         if (g.Plus && go && !race && !joins && !ours && expect > 0f && waited < 60f && g.WaveValue <= 0f && !ready.Any(u => u.Foot) && waiting.Any(u => u.Foot && !ready.Contains(u))) { go = false; g.WaitFoot = true; } else g.WaitFoot = false;
-        if (g.Plus && go && !race && !ours && expect > 0f && ready.Count + wave.Count < 2 && friends < 150f) go = false;   // and none sets out alone (g74: "wave of 1 worth 165 goes in against 450")
+        if (g.Plus && go && !race && !ours && expect > 0f && ready.Count + wave.Count < 2 && friends + g.Company < 150f && !(worth > 0f && g.Ready >= worth && waited >= 60f)) go = false;   // and none sets out alone (g74: "wave of 1 worth 165 goes in against 450")
         if (go && !race && !joins && !ours && expect > 0f && g.WaveValue <= 0f && waited < 120f && g.Ready < V(Tune.WaveLeast) * g.Value) go = false;   // the first wave takes a share of the group with it (0: no such rule)
         if (g.WaitFire && !ours && g.WaveValue <= 0f) go = false;
         if (g.WaveNow >= 0f)
@@ -315,7 +316,7 @@ internal static class AiOps
         bool hold = ours && !cur.EnemyIn;
         // stand-off: with a real enemy there the wave first stops at firing range and shoots; it goes in once it is clearly stronger (tracked match 5: most
         // vehicles died driving into the zone). Once it has gone in it stays in.
-        float since0 = now - (area > 0f ? g.FirstAt : g.LaunchedAt), all = g.WaveValue + friends;
+        float since0 = now - (area > 0f || V(Tune.WaveClock) >= 0.5f ? g.FirstAt : g.LaunchedAt), all = g.WaveValue + friends;
         if (!g.Committed && (e <= V(Tune.CommitNow) * all || (since0 > 30f && all >= V(Tune.CommitAfter30) * e) || (since0 > 90f && all >= V(Tune.CommitAfter90) * e))) g.Committed = g.Wave.Count > 0;
         if (!g.Committed && cmd?.Stance == "push" && ((since0 > 20f && all >= V(Tune.PushAfter20) * e) || (since0 > 50f && all >= V(Tune.PushAfter50) * e))) g.Committed = g.Wave.Count > 0;
         bool standoff = !ours && !g.Committed;

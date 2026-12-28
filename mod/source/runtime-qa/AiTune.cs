@@ -24,6 +24,11 @@ internal static class Tune
         WavePush = N("wave_push", 0.7f, 0f, 10f),         // some, when the general ordered the attack
         WaveLeast = N("wave_least", 0f, 0f, 1f),          // new: least share of what the group can move that a first wave against a zone not ours must have; 0 = no such rule. Not in the opening race, and not after 120 s of waiting
         AllIn = N("all_in", 0f, 0f, 5000f),              // an attack takes everything of the group within so many units of the zone (squads on foot 1,150 at most), at the gathering point or not, also squads left behind in houses; a second group for the same zone goes at the same moment; 0 = no such rule. 1 = 2 m
+        AloneCompany = N("alone_company", 0f, 0f, 5000f),   // nobody attacks alone; squads of the group that hold a house within so many units of the zone are company; 0 = they are not
+        AloneWorth = N("alone_worth", 0f, 0f, 2000f),       // a unit worth so many points sets out alone after 60 s; 0 = never
+        FriendsOut = N("friends_out", 0f, 0f, 1f),          // 1: of the other groups at the zone only a wave that is out counts as strength, not what still gathers there
+        WaveClock = N("wave_clock", 0f, 0f, 1f),            // 1: a unit that joins a wave does not set back the time after which the wave goes in (all_in has it too)
+        FetchBehind = N("fetch_behind", 300f, -3000f, 3000f),   // a ride fetches a squad left behind when it is so much further from the enemy's spawn than the gathering point; below 0 also one beside the group or a little ahead
         UnknownEnemy = N("unknown_enemy", 250f, 0f, 5000f), // an enemy zone where nothing is known
         KnownFactor = N("known_factor", 1f, 0.1f, 10f),   // new: the known enemy counts so many times when a wave is measured against it (27 Dec 2026, 20 matches: the real one was 2.3 times the known one where 300 or more was known)
         FallBackAt = N("fallback_at", 0.6f, 0f, 1f), FallBackAgainst = N("fallback_against", 1.5f, 0f, 20f),   // beaten: the wave is down to this share of its best and faces so many times its strength

@@ -124,6 +124,7 @@ internal static partial class Commander
         if (g.Command != null && !g.Command.Seen) { g.Command.Seen = true; Log($"bot {b.Uid} t={now - b.BattleAt:0}: {g.Id} order taken, {g.Command.Stance} zone {zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Command.Zone)?.Data.HUDText}, {(now - b.BattleAt < g.Command.Until ? "valid" : "RUN OUT")}"); }
         var zone0 = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone);
         Park(bus, b, now); if (zone0 != null) { Watch(bus, b, units.Where(u => b.Infantry.Contains(u.Id)).Select(u => u.Id).ToList(), at, zone0.transform.position, now); units.RemoveAll(u => b.Watch.ContainsKey(u.Id) || Posted(b, u.Id)); empties.RemoveAll(u => Posted(b, u));
+            float near = Tune.AloneCompany.For(b.Uid); g.Company = !g.Plus || near <= 0f ? 0f : b.Garrison.Keys.Where(u => b.Units.ContainsKey(u) && !b.Watch.ContainsKey(u) && b.Army.Of(u) == g.Part && !Aboard(u) && Flat(PosOf(u), zone0.transform.position) < near).Sum(u => b.Value.GetValueOrDefault(u));
             g.Support = 0f; foreach (var kv in b.Watch) if (Flat(kv.Value.At, zone0.transform.position) < 1000f) g.Support += b.Value.GetValueOrDefault(kv.Key); }
         // a squad that just got out of its vehicle stays in the wave the vehicle was in
         foreach (var u in units) if (b.HomeT.TryGetValue(u.Id, out int ht) && g.Wave.Contains(ht) && b.OutAt.TryGetValue(u.Id, out float o) && now - o < 15f) g.Wave.Add(u.Id);

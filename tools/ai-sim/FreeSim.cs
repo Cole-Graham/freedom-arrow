@@ -83,7 +83,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Ends(); Escorts(); AllIn(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Ends(); Escorts(); AllIn(); Alone(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -154,6 +154,26 @@ internal static class FreeSim
         float was = In(""), now = In(On); N($"units that join do not hold the wave back: it goes in after {now:0} s, today {was:0} s", now <= 30f && was > now);
         // the least share of a first wave is for a zone with an enemy
         foe.Clear(); zones[1].Owner = 0; Set("\"wave_least\":0.8"); { var g = G(); Plan(g, U(1, 1, 100, 0), 400f); var us = U(1, 3, g.MusterX, g.MusterZ); us.AddRange(U(10, 2, 100, 0)); Plan(g, us, 406f); N("wave_least does not hold a group before an empty zone", g.Wave.Count == 3); } Tune.Reset();
+    }
+    // one unit alone, friends that only gather, the clock of a wave (AiOps.Plan; Virgil, NOTE155). The same ground as AllIn
+    static void Alone()
+    {
+        void N(string what, bool ok) => Check("Q4 alone", ok, what); void Set(string numbers) { Tune.Reset(); if (numbers == "") return; using var j = JsonDocument.Parse($"{{\"tune\":{{{numbers}}}}}"); Tune.Read(j.RootElement, _ => { }); }
+        var zones = new List<OpsZone> { new() { Id = 1, X = 900, Owner = 1, Share = 0.2f, Points = 2 }, new() { Id = 2, X = 2000, Owner = -1, Share = 0.5f, Points = 4 } }; var foe = new List<OpsEnemy> { new() { X = 2000, Value = 200 } }; var none = new List<BattleGroup>();
+        BattleGroup G(int part = 0) => new() { Bot = 8, Part = part, Plus = true, Zone = 2, Command = new OpsCommand { Zone = 2, Stance = "push", Until = 9999f } }; List<OpsUnit> U(int first, int n, float x, float value, bool foot = false) => Enumerable.Range(first, n).Select(i => new OpsUnit { Id = i, X = x, Value = value, Foot = foot }).ToList();
+        void Plan(BattleGroup g, List<OpsUnit> us, float t, List<BattleGroup> mates = null) => AiOps.Plan(g, us, foe, zones, mates ?? none, 0, 0, t, t, (x, z) => (x, z));
+        // one tank at the gathering point: when does it set out, and does it stay out
+        (float at, bool stays) One1(string numbers, float value, float company = 0f) { Set(numbers); var g = G(); g.Company = company; var us = U(1, 1, 900, value); float at = -1f; for (float s = 400f; s < 700f; s += 6f) { Plan(g, us, s); if (at < 0f && g.Wave.Count > 0) at = s - 400f; if (at >= 0f && s - 400f > at + 40f) return (at, g.Wave.Count > 0); } return (at, false); }
+        var r = One1("", 325f); N("today a tank of 325 never sets out alone", r.at < 0f); r = One1("\"alone_worth\":300", 325f); N($"alone_worth 300: after {r.at:0} s, and it stays out", r.at is >= 60f and <= 78f && r.stays); r = One1("\"alone_worth\":300", 150f); N("a unit of 150 does not", r.at < 0f);
+        r = One1("", 325f, 300f); N($"with 300 points of squads in houses near the zone: at once, and it stays out", r.at is >= 0f and <= 6f && r.stays);
+        // the last one of a beaten wave goes back also with alone_worth
+        { Set("\"alone_worth\":300"); var g = G(); var us = U(1, 4, 900, 325f); for (float s = 400f; s < 418f; s += 6f) Plan(g, us, s); int out4 = g.Wave.Count; us.RemoveRange(1, 3); for (float s = 418f; s < 442f; s += 6f) Plan(g, us, s); N($"{out4} went out, the last one comes back", out4 == 4 && g.FallBacks == 1); }
+        // 600 of ours against 900 known, and a second group that gathers with 400 there
+        int Launch(string numbers, bool waveOut) { Set(numbers); foe[0].Value = 900f; var g = G(); var h = G(1); if (waveOut) { h.WaveValue = 400f; h.WaveX = 1400f; } else h.Ready = 400f; h.Value = 400f; h.Command.Stance = "hold"; var us = U(1, 3, 900, 200f); for (float s = 400f; s < 442f; s += 6f) Plan(g, us, s, new() { h }); foe[0].Value = 200f; return g.Launches; }
+        N("today a group that only gathers counts as strength", Launch("", false) == 1); N("friends_out 1: it does not", Launch("\"friends_out\":1", false) == 0); N("a wave that is out does", Launch("\"friends_out\":1", true) == 1);
+        // the clock without all_in
+        float In(string numbers) { Set(numbers); foe[0].Value = 1000f; var g = G(); var us = U(1, 8, 900, 200f); float t0 = -1f; for (float s = 408f; s < 700f; s += 6f) { if (t0 >= 0f && (int)s % 12 == 0) us.AddRange(U(100 + (int)s, 1, 900, 200f)); foreach (var u in us) if (g.Wave.Contains(u.Id)) u.X = 1400; Plan(g, us, s); if (t0 < 0f && g.Wave.Count > 0) t0 = s; if (g.Committed) { foe[0].Value = 200f; return s - t0; } } foe[0].Value = 200f; return 999f; }
+        float was = In(""), now = In("\"wave_clock\":1"); N($"wave_clock 1: a wave that gets a unit every 12 s goes in after {now:0} s, today {was:0} s", now <= 30f && was > 60f); Tune.Reset();
     }
     // the hunt that ends when the helicopter is gone, and what the log says of an anti-radar missile (PlaneRules; Virgil, NOTE147)
     static void Ends()

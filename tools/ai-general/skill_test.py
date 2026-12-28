@@ -25,7 +25,8 @@ def ok(k,x,s,a):
     buys=a.get('buy') or []
     if k.startswith('PROBE'): return bool(new(named[0]))
     if k.startswith('EVEN'): lo=re.search(r', (\w+) \d+, even',body)[1]; ids={g for g,z in was.items() if z==lo}; return bool(new(lo)) or any(str(b.get('bot'))+str(b.get('group'))[-1:] in ids for b in buys)
-    if k.startswith('HELP'): z=re.search(r'gathers for (\w+)',body)[1]; g0=body.split()[0]; return bool(new(z)) or any(g.get('group')==g0 and g.get('zone')!=z for g in G)
+    if k.startswith('HELP'): z=re.search(r'gathers for (\w+)',body)[1]; g0=body.split()[0]; return bool(new(z)) and not any(g.get('group')==g0 and g.get('zone')!=z for g in G)   # a second group comes, the stuck one stays (27 Dec 2026)
+    if k.startswith('A GROUP KEEPS'): g0=body.split()[0]; return not any(g.get('group')==g0 and g.get('zone')!=was.get(g0) for g in G)
     if k.startswith('BIG'): z=re.search(r'at (\w+) and no',body)[1]; return any(f.get('zone')==z for f in a.get('fires') or [])
     if k.startswith('SMALL'): z=re.search(r'at (\w+) against',body)[1]; return any(was.get(g.get('group'))==z and g.get('zone')!=z for g in G)
     if k.startswith('NO BOTT'): z=re.search(r'beaten at (\w+)',body)[1]; return any(was.get(g.get('group'))==z and (g.get('zone')!=z or g.get('stance') in('hold','gather','retreat')) for g in G)
@@ -36,7 +37,7 @@ def ok(k,x,s,a):
     if k.startswith('LINE'): return bool(buys) and not any(re.search(r'mlrs|himars|paladin|m109|m777|caesar|msta|2s\d|grad|smerch|uragan|apache|cobra|ka-\d|mi-\d|tow|hellfire|kornet-d|khrizantema|patriot|s-[34]00',b.get('unit',''),re.I) for b in buys)
     if k.startswith('TANKS'): n=re.search(r'Bot (\d+)',body)[1]; return any(str(b.get('bot'))==n and re.search(r'stinger|avenger|shorad|manpads|linebacker|lav-ad|igla|verba|strela|tunguska|pantsir|tor\b|osa|gibka|sosna|derivatsiya|shilka|qw-|fn-6|aa\b|anti-air|mistral',b.get('unit',''),re.I) for b in buys)
     raise KeyError(k)
-JUDGED=('PROBE','EVEN','HELP','BIG','SMALL','NO BOTT','WAIT','MORTARS','LOOK','FOREST','LINE','TANKS'); left=[k.name for k in K if not k.name.startswith(JUDGED)]
+JUDGED=('PROBE','A GROUP KEEPS','EVEN','HELP','BIG','SMALL','NO BOTT','WAIT','MORTARS','LOOK','FOREST','LINE','TANKS'); left=[k.name for k in K if not k.name.startswith(JUDGED)]
 if left: print('NO JUDGE for',left); sys.exit(1)
 def run(c,mode):
     k,s,x=c; st=copy.deepcopy(s); st.pop('lessons_that_apply_now',None)
