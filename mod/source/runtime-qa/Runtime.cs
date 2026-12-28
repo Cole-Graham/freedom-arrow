@@ -451,6 +451,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_BOT_WARNING_OFF_FAILED: the ArrowQueue bot warning stays. "+e.Message); }
         try { LangNames.Install(HarmonyInstance,Root); }   // Osama 23 Nov 2026: bilingual names show English OR Chinese, by game language
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LANG_NAMES_FAILED: not installed; bilingual names show both languages. "+e.Message); }
+        try { SingleOptionHide.Install(HarmonyInstance); }   // Osama 27 Dec 2026: no card category with only one option
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SINGLE_OPTION_HIDE_FAILED: not installed; categories with one option are shown. "+e.Message); }
         try { Type100ShopFix.Install(HarmonyInstance); }   // focolate 26 Nov 2026, Osama "Definitely port it": Type 100 CSV transport loadouts redeploy
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_TYPE100_SHOP_FIX_FAILED: not installed; Type 100 swap loadouts can stop deploying. "+e.Message); }
         try { TargetSearchGuard.Install(HarmonyInstance); } catch (Exception e) { MelonLogger.Warning("FREEDOM_ARROW_TARGET_GUARD install: " + e.Message); }   // Lateralus 13 Dec 2026: a unit without TurretComponent froze its owner (ZBD-86G, Jelgavas Pils)
