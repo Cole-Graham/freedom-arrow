@@ -48,8 +48,24 @@ Code: `mod/source/conquest/Scoring.cs` (Ledger, host-tested in `mod/economy-test
 - Time-up: Bravo 248 conquest + 37.7 destruction (rounded 38) = 286; result Bravo.
 - Layout found the native "Victory points" box and "Zones" and moved them 42 px; the first DLL's pale rows and all-gold bar were fixed in the second and third.
 
+## Score box tooltips (27 Dec 2026)
+
+Lateralus, thread Lateralus UI: "We need more tooltips on the UI elements for our new conquest/destruction design", then "I want B" (the rule + live numbers) and "the destruction trade lead tooltip should show the full math". Preview: work/hud-tooltips-1227 (BA Codex work).
+
+**Short answer:** each part of the score box has a tooltip with the rule and the numbers of this moment, in English or Chinese. The trade lead strip shows the whole destruction formula.
+
+- **Parts:** clock, round bar, flag rows, skull rows, trade lead strip, total, /300 bars, zone dots (12 plates; the strip only on the side that is ahead).
+- **Texts:** `ScoreTips.cs`, without Unity. `cd mod/economy-tests && dotnet run -- tips` prints them all (rounds 1 to 3, Bravo's view, observer, Chinese, replay record). An observer or replay viewer reads "Blue team" and "Red team".
+- **Trade lead math:** the numbers of `Ledger.TradeForecast`: what each team lost (read at the previous tick), the average conquest score after the next tick, the team income, `average x lead / income x rate`. A replay with a match record has only the recorded points.
+- **On the HUD:** `ScoreTipsUi.cs`. A transparent plate with the game's own tooltip (a copy of the native "Zones (tooltip)" object) lies over each part, so the game's texts for the vanilla rules do not show there. The native zones tooltip stays at the dots' old place, so it is off while the score box is up; `RemoveTips` puts it back.
+- **Live:** places and texts once a match second. The game writes a tooltip only when it opens, so the open one (`TooltipService._hoverOwner`) is rewritten too.
+- **Mouse:** a plate catches the mouse, so a map click through the rows, the strip or the dots does not work any more. The +N zone values on the map have no tooltip for that reason.
+- **Logs:** `score_tips_made` (places and titles), `score_tips_live`, `FREEDOM_ARROW_SCORE_TIPS` at the first error; then the tooltips are off for the session and the score box stays.
+- **Basis:** texts checked by the host tests; the HUD part is compiled, not yet seen in a game.
+
 ## Document change log
 - 2026-12-11 18:1x PST (America/Los_Angeles) — New page: destruction score rule, tick order, online ending, replays, score box.
 - 2026-12-11 19:5x PST (America/Los_Angeles) — Added Round 3 and the offline test results.
 - 2026-12-18 13:1x PST (America/Los_Angeles) — Added the C3 trade lead strip.
 - 2026-12-20 14:0x PST (America/Los_Angeles) — Added the wider score box layout (proposal A), green pending amounts and the single spacing.
+- 2026-12-27 16:46 PST (America/Los_Angeles) — Added the score box tooltips.

@@ -395,6 +395,7 @@ public sealed partial class Prototype
             if (bravoNextTick != null && bravoNextTick.gameObject.activeSelf) bravoNextTick.gameObject.SetActive(false);
             ShowLeadStrips(candidate, bravo);
             UpdateRoundBanner();
+            UpdateTips(panel, candidate, bravo, next);
             if (!stackFirst) { stackFirst = true; Log("score_stack_first", new { lc, ld, lnc, lnd, rc, rd, rnc, rnd, window, total = ledger.TotalAlpha + ":" + ledger.TotalBravo }); }
         }
         catch (Exception e)
@@ -413,6 +414,7 @@ public sealed partial class Prototype
     }
     static void RemoveStack()
     {
+        RemoveTips();
         foreach (var (rt, pos) in stackMoved) if (rt != null && !rt.WasCollected) rt.localPosition = pos;
         stackMoved.Clear();
         for (int i = stackUndo.Count - 1; i >= 0; i--) try { stackUndo[i](); } catch { }

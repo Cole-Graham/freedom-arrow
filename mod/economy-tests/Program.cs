@@ -189,4 +189,19 @@ var tm=new Ledger(ds,"m",2700);tm.Resume(200,185,2700,2700,70,0);Check(Ledger.Ma
 var rp=new Ledger(ds,"m",2700);rp.Resume(0,0,2220,2219);var raw=rp.Advance(2220,dz,new DestructionInput{RecordedAlphaTenths=7,RecordedBravoTenths=0}).Single();Check(raw.Recorded&&rp.DestructionAlphaTenths==7,"replay uses recorded awards");
 // Pending (HUD) uses the next tick's window and the conquest forecast.
 var pd=new Ledger(ds,"m",2700);pd.Resume(124,76,2220,2219);Check(pd.PendingDestructionTenths(pd.Forecast(new List<Zone>()),lead)==(13,0),"pending = next tick's award");
+// Score box tooltips (ScoreTips.cs, Lateralus 27 Dec 2026). The round 2 example of the preview, then Round 3 seen by Bravo.
+var tipCfg=new Settings{OpeningDelaySeconds=300,TickSeconds=30,Ending="score_or_time",ScoreLimit=300,TimeWinMarginPercent=10};
+var tl=new Ledger(tipCfg,"m",2700);tl.Resume(40,0,540,534);var tz=new List<Zone>{new(1,0,false),new(2,1,true),new(3,101,false)};
+var tin=new DestructionInput{LostAlpha=1850,LostBravo=5150,TeamIncome=16500};var tn=new TickForecast(18,12,6,0);var (tLead,tTen)=tl.TradeForecast(tn,tin);
+ScoreTipState Tip(Ledger g,double t,bool bravo,bool obs,bool zh,TickForecast n,double ld,int te,DestructionInput inp)=>new(){Ledger=g,Shown=t,BravoLeft=bravo,Observer=obs,Zh=zh,Zones=tz,Next=n,Lead=ld,LeadTenths=te,LeadKnown=inp!=null,Input=inp};
+var t2=Tip(tl,534,false,false,false,tn,tLead,tTen,tin);
+Check(ScoreTips.Build(ScoreTip.FlagL,t2).Title=="Conquest: <color=#7DF299>+6</color> in 0:06","tip: next conquest points and time");
+Check(ScoreTips.Build(ScoreTip.Round,t2).Text.Contains("26:06"),"tip: Round 3 starts at 10:00 left");
+Check(tTen==3&&ScoreTips.Build(ScoreTip.LeadL,t2).Text.Contains("23 x 3,300 / 16,500 x 0.07 = <color=#7DF299>+0.3</color>"),"tip: trade lead math = the tick's formula");
+Check(ScoreTips.Build(ScoreTip.Clock,t2).Text.Contains("your team would win"),"tip: who wins at time-up");
+var tl3=new Ledger(tipCfg,"m",2700);tl3.Resume(120,90,2130,2110,15,0);var (l3,e3)=tl3.TradeForecast(new TickForecast(9,9,0,0),tin);var t3=Tip(tl3,2110,true,false,false,new TickForecast(9,9,0,0),l3,e3,tin);
+Check(ScoreTips.Build(ScoreTip.Clock,t3).Text.Contains("the enemy would win")&&ScoreTips.Build(ScoreTip.Total,t3).Title=="Total: 90 to 122","tip: Bravo's view has Bravo on the left");
+Check(ScoreTips.Build(ScoreTip.SkullR,t3).Title.StartsWith("Enemy destruction: <color=#7DF299>+")&&ScoreTips.Build(ScoreTip.SkullL,t3).Title.Contains("+0.0"),"tip: only the team ahead on trades scores");
+if(args.Contains("tips"))foreach(var (nm,st) in new[]{("ROUND 2",t2),("ROUND 1",Tip(new Ledger(tipCfg,"m",2700),60,false,false,false,tn,0,0,tin)),("ROUND 3 BRAVO",t3),("OBSERVER",Tip(tl,534,false,true,false,tn,tLead,tTen,tin)),("ZH",Tip(tl,534,false,false,true,tn,tLead,tTen,tin)),("REPLAY RECORD",Tip(tl3,2110,false,true,false,tn,7,7,null))})
+{Console.WriteLine("== "+nm);foreach(var k in Enum.GetValues<ScoreTip>()){var (a,b)=ScoreTips.Build(k,st);Console.WriteLine($"[{k}] "+System.Text.RegularExpressions.Regex.Replace(a+" || "+b.Replace("\n"," | "),"</?color[^>]*>",""));}}
 Console.WriteLine($"PASS: {checks} host policy/configuration checks. No native hook, HUD, credit or upkeep measurement.");
