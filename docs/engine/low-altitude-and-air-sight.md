@@ -350,6 +350,19 @@ Ways to make AA placement easier (not implemented, not tested):
 - **Measured in 0.9.7-dev.14 (Lateralus's Skirmish log, 25 Nov):** the per-weapon range works in battle (`FREEDOM_ARROW_HELI_PERF` counted 285 and 372 radar-exempt range corrections per minute); the MML Stinger did not fire at 2465 m on an AH-64D.
 - **Targeting reticle (rangefinder) did not follow it.** `TargetLineSystem.RefreshLocalTargetInfo` (0x4A6000, code, 1.2.2.1) does not call `GetAmmoShootingDistance`: it takes the target level's range (ammo +0xB0 / +0xB4 / +0xB8) x the shooter's radar modifier (+0x14 / +0x18) inline, and marks a round out of range when the distance is greater (0x4A6D89-0x4A6E05). So it ignored both the helicopter range and the radar exemption (MML Stinger: 1000 x 1.25 = 1250, shown as 2500 m, instead of 1000 / 2000 m). Fix queued: `HeliRangeReticle` postfix recomputes each round's max range with `GetAmmoShootingDistance` and resets the out-of-range flag. Rounds are matched by weapon + round name; not yet seen in game. **Removed 19 Dec 2026** (Lateralus: the game already shows the range limit correctly). Live logs 15-19 Dec: the hook never changed a range in 1,262 sessions and turned itself off with a null reference in 27% of live sessions.
 
+### 5f. LOW ALT switch: low-altitude range per unit (Lateralus, 28 December 2026)
+
+**Short answer:** the AIR DEFENCE TARGETS panel has a row `LOW ALT  x1.0  x1.5  FULL`. It limits the range of the selected long-range SAMs against **low-flying planes** to the round's low range × 1.0 or × 1.5. FULL is the radar's own × 2.0 and the start value. PAC-2: 2600 / 3900 / 5200 m. Sight, helicopters, missiles and high planes stay as they are.
+
+---
+
+- **Code:** `LowAltSwitch.cs`. The limit runs in the existing `GetAmmoShootingDistance` postfix (`HeliRange.RangeAfter`), so there is no new game hook. A plane is a target with `UnitAircraftComponent`; low is `AltitudeComponent.GlobalAltitudeLevel` 1.
+- **Radar off:** the range is already × 1.0, so the switch changes nothing.
+- **Panel:** `FlatIncomeMod.TargetFilter` (Actual Arrow) opens for unit role 15 only. A postfix on its own method `IsLongRangeAa` also opens it for every other unit with the long-range radar (low range × 2: NASAMS, HQ-6A, HQ-11 and the dev-only Crotale NG, Crotale 4x4, Sky Sabre and K-SAM).
+- **Bots** do not use it.
+- **Reticle:** the game's targeting reticle works out the range itself (5e), so it still shows the full range against a low plane.
+- **Not verified in a game.**
+
 ### 5c. Which optics value is the big number on the unit card
 
 **Short answer.** The vanilla card shows **ground** optics for every unit except planes, which show **high-altitude** optics. Helicopter cards are no exception. Until 0.9.6 the FA card code showed **low-altitude** optics on helicopter cards, so a helicopter showed a higher number than the recon copy of the same helicopter with the same sensor. For example, the AH-64D Longbow showed 3200 m and the AH-64D Longbow Recon 2400 m (Lateralus, 23 Nov 2026). Fixed for the next build: the FA card now follows the vanilla rule. Helicopters show ground, planes show high altitude, and drones show whatever their category gets.
@@ -402,3 +415,4 @@ Ways to make AA placement easier (not implemented, not tested):
 - 2026-12-10 10:5x PST (America/Los_Angeles) — LoS tool target picker: cover buttons, slider on real stealth values, stealth × cover total (Lateralus, thread Lateralus4).
 - 2026-12-10 15:5x PST (America/Los_Angeles) — 3f: tool start distance and hover tooltip value recorded.
 - 2026-12-19 16:3x PST (America/Los_Angeles) — HeliRangeReticle removed (Lateralus); live-log evidence noted.
+- 2026-12-28 15:01 PST (America/Los_Angeles) — Section 5f: LOW ALT range switch (Lateralus).

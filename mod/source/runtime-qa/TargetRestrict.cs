@@ -25,7 +25,7 @@ static class TargetRestrict
     static FieldInfo blocked,air,seadGame,seadTree,ballCruise,rockets;
     static bool on,broken,tried;static int logged;static long blocks;static float next;
     // ActualArrow's own key (FlatIncomeMod Game.Key), so both sides name an entity the same way.
-    static ulong Key(Entity e)=>((ulong)(ushort)e.WorldId<<48)|((ulong)(ushort)e.Version<<32)|(uint)e.EntityId;
+    internal static ulong Key(Entity e)=>((ulong)(ushort)e.WorldId<<48)|((ulong)(ushort)e.Version<<32)|(uint)e.EntityId;
     // Runs on the first battle-scene LateUpdate, when every mod assembly is loaded (MelonLoader load order does not matter).
     static void Install()
     {

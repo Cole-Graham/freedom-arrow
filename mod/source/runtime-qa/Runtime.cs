@@ -89,6 +89,7 @@ public class Runtime : MelonMod
         ("SpaagWeapons.LateUpdate",SpaagWeapons.LateUpdate),
         ("SniperRof.LateUpdate",SniperRof.LateUpdate),
         ("TargetRestrict.LateUpdate",TargetRestrict.LateUpdate),
+        ("LowAltSwitch.LateUpdate",LowAltSwitch.LateUpdate),
         ("BuildingHealth.LateUpdate",BuildingHealth.LateUpdate),
         ("SameUnitClaim.LateUpdate",SameUnitClaim.LateUpdate),
         ("MissileDeconflict.LateUpdate",MissileDeconflict.LateUpdate),
@@ -139,6 +140,7 @@ public class Runtime : MelonMod
         SpaagWeapons.SceneChanged();
         SniperRof.SceneChanged();
         TargetRestrict.SceneChanged();
+        LowAltSwitch.SceneChanged();
         BuildingHealth.SceneChanged();
         SameUnitClaim.SceneChanged();
         MissileDeconflict.SceneChanged();

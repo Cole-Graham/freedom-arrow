@@ -83,14 +83,15 @@ static class HeliRange
         if(heliTargets.TryGetValue(k,out bool h))return h;
         h=SpottingCap.Has(hasHeli,e);if(heliTargets.Count>20000)heliTargets.Clear();heliTargets[k]=h;return h;
     }
-    // The unit's radar when it is switched on; null otherwise. Units never gain or lose the radar component, so that test is cached.
-    internal static unsafe byte* ActiveRadar(Entity e)
+    // The unit's radar when it is switched on; null otherwise.
+    internal static unsafe byte* ActiveRadar(Entity e){byte* c=Radar(e);return c!=null&&c[0]!=0?c:null;}
+    // The unit's radar, on or off; null = no radar. Units never gain or lose the radar component, so that test is cached.
+    internal static unsafe byte* Radar(Entity e)
     {
         ulong k=Key(e);
         if(!radarUnits.TryGetValue(k,out bool has)){has=SpottingCap.Has(hasRadar,e);if(radarUnits.Count>20000)radarUnits.Clear();radarUnits[k]=has;}
         if(!has)return null;
-        byte* c=(byte*)((delegate* unmanaged<Entity*,IntPtr,IntPtr>)getRadarCode)(&e,getRadar);
-        return c!=null&&c[0]!=0?c:null;
+        return (byte*)((delegate* unmanaged<Entity*,IntPtr,IntPtr>)getRadarCode)(&e,getRadar);
     }
     internal static unsafe bool Lookup(byte* c,out (float range,float optics) m)
     {
@@ -144,6 +145,7 @@ static class HeliRange
             try{if(TargetRestrict.Block(__0,__1,ref __result))return;}catch(Exception e){MelonLogger.Error("FREEDOM_ARROW_TARGET_RESTRICT_FAILED (range): "+e.Message);}   // AIR DEFENCE TARGETS panel (Lateralus 8 Dec)
             if(__2==null)return;
             if(radarExempt.Contains(__2.Id)&&Exempt(__0,__1,__2,ref __result))return;
+            if(LowAltSwitch.Cap(__0,__1,__2,ref __result))return;   // LOW ALT row of the same panel (Lateralus 28 Dec)
             if(!IsHeli(__1))return;
             if(*((byte*)((delegate* unmanaged<Entity*,IntPtr,IntPtr>)getAltCode)(&__1,getAlt)+0x18)!=1)return;   // GlobalAltitudeLevel Low
             bool listed=ammoRange.TryGetValue(__2.Id,out float heli);
