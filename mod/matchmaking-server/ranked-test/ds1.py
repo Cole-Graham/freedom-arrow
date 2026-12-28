@@ -36,4 +36,11 @@ s=P('s');ls=L(2,s);ls.search=True;ls.sync();r=ls.sync();ok('two teams of 2 with 
 lq.search=False;lq.sync();t=P('t','B2');lt=L(3,t);lt.search=True;lt.sync();u=P('u');lu=L(3,u);lu.search=True;lu.sync();r={**lt.sync(),**lu.sync()};ok('another build is not matched',not any(x.get('move') for x in r.values()))
 r=u.call('DeepSeekSync',{'lobby':'nope'});ok('an unknown lobby is unknown',r=={'known':False})
 v=P('v');r=v.call('DeepSeekSync',{'lobby':lu.id,'host':True,'search':True,'players':[v.steam],'free':2,'invite':{'ip':'evil'}});r=lu.sync();ok('a stranger cannot take over a lobby',r['u']['host']=='u')
+# a host without a slot (Osama 28 Dec 2026: no spectator seats): his PC runs the bots
+w,x1,x2,x3=P('w'),P('x1'),P('x2'),P('x3');lw=L(3,x1,x2,x3)
+def watched(players,free,**k): return w.call('DeepSeekSync',{'lobby':'w1','host':True,'players':players,'free':free,'invite':{'ip':'x','instanceId':1},**k})
+r=watched([x1.steam,x2.steam,x3.steam],0,play=True);ok('three play and the host watches: no start',r['startMs']==-1 and r['players']==3 and not r['searching'])
+r=watched([x1.steam,x2.steam],1,search=True);ok('nor does such a lobby search',not r['searching'] and r['startMs']==-1)
+r=watched([w.steam,x1.steam,x2.steam],0,play=True);ok('he takes a slot: it starts',0<r['startMs']<=5000)
+r=watched(['client7',x1.steam,x2.steam],0,play=True);ok('his Steam id is not known yet: counts as playing',0<r['startMs']<=5000)
 print('FAILED: '+', '.join(bad) if bad else 'ALL OK')

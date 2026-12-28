@@ -28,9 +28,9 @@ namespace FreedomArrow;
 // - Our panel stands where the game's READY UP panel is in our lobbies: the left column under the flag rows (LobbyFrame.cs). The settings do nothing, and the map card
 //   with its button is under a plain box (Osama 27 Dec 2026: "take off the map selection, the matchmaker chooses the map right?"; he had clicked the dead button 21 times; "replace it with a random 3v3 map or something like that"): the map is picked
 //   at random when the lobby is made, and its picture and name stand there once the team is complete.
-// - Whoever comes in while the team is full watches: the host's PC gives him the game's neutral observer mode, and the start waits only for the three players (Osama 27 Dec 2026: "the
-//   matchmaker is putting people into the observer slots", "we're stuck on start 0:00", "can we autoassign them to neutral and ready?"). A player in the wait list cannot get ready: the
-//   server ignored it 30 times that night, and the game's own LAUNCH does not ask for it either.
+// - No spectator seats (Osama 28 Dec 2026, 15:21: "we should remove spectator slots for deepseek lobbies for next build"). In fight 10347271 the host watched and three others played: his PC runs the bots and paid them
+//   nothing (FlatEconomy.WatchingHost). The wait list is hidden and cannot be entered (RankedDoor.cs), whoever stands in it takes a free slot, the host too; when the team is full the host's PC takes a fourth player
+//   out of the lobby after 4 s. No launch while the host has no slot. Until then a fourth player watched as a neutral observer (27 Dec).
 // No Harmony patch of its own. Logs: FREEDOM_ARROW_DEEPSEEK, state changes and the first errors.
 static class DeepSeekLobby
 {
@@ -83,11 +83,11 @@ static class DeepSeekLobby
             if(createAt>0f&&l.IsHost&&VsAiLobby.IsGpt(l.State?.ScenarioMeta?.Name)){createAt=-1f;Enter(id,"made with the DeepSeek card");}
             if(!VsAiLobby.IsGpt(l.State?.ScenarioMeta?.Name))return;
             Sync(l,id,now);if(here!=id)return;
-            Seats(l,now);Labels(l);if(Shown)RankedMenu.HideManual();else RankedMenu.ShowManual();Start(l,now);   // on another page the game's own bar is back: its BACK TO LOBBY is the way in
+            Seats(l,now);Labels(l);if(Shown){RankedMenu.HideManual();if(RankedMenu.HideWaitList())Say("wait list hidden");}else RankedMenu.ShowManual();Start(l,now);   // on another page the game's own bar is back: its BACK TO LOBBY is the way in
         }
         catch(Exception e){Err("tick",e);}
     }
-    static void Enter(long id,string how){here=id;search=play=false;startAt=-1f;launched=false;hub=default;hubAt=-1f;tries.Clear();Say($"in DeepSeek lobby {id} ({how})");}
+    static void Enter(long id,string how){here=id;search=play=false;startAt=-1f;launched=false;hub=default;hubAt=-1f;tries.Clear();outside.Clear();Say($"in DeepSeek lobby {id} ({how})");}
     static float goodbyeUntil=-1f;
     static void Left(float now)
     {
@@ -179,7 +179,8 @@ static class DeepSeekLobby
         while(step.MoveNext()){var c=e.Current.Value;if(c!=null&&!c.IsBot)r.Add(c);}
         return r;
     }
-    static bool Watching(NetworkLobbyService l)=>l?.State!=null&&!l.IsHost&&l.State.TryGetClientById(RankedMenu.MyClientId(),out var c)&&c!=null&&c.TeamSide==TeamSide.NotDefined;
+    static bool HostSits(NetworkLobbyService l)=>SlotsOf(l,side).Take(Slots3).Any(s=>s!=null&&!s.IsBot&&s.Status==LobbySlotStatus.Occupied&&s.ClientId==l.State.HostId);
+    static readonly Dictionary<int,float> outside=new();   // players without a slot in a full lobby, since when
     // the players in the three slots are ready; the host always counts as ready, and observers do not count
     static bool TeamReady(NetworkLobbyService l)=>SlotsOf(l,side).Take(Slots3).All(s=>s!=null&&(s.ClientId==l.State.HostId||l.State.TryGetClientById(s.ClientId,out var c)&&c!=null&&c.Status==ClientLobbyStatus.Ready));
     // Ready buttons (Lateralus 28 Dec 2026, thread Lateralus2: "are there ready buttons in the deepseek lobbies? there should be"): each team mate of the host has READY UP / CANCEL
@@ -203,13 +204,12 @@ static class DeepSeekLobby
     {
         if(now<nextSeats)return;nextSeats=now+0.75f;
         var (mine,_,free)=Team(l);var ours=SlotsOf(l,mine);var theirs=SlotsOf(l,Other(mine));if(ours.Length==0||theirs.Length==0)return;
-        if(!l.IsHost)
-        {   // a player who came in on the other team or in the wait list takes a free slot of ours, once a second for his first seconds here
-            int me=RankedMenu.MyClientId();
-            if(me>=0&&l.State.TryGetClientById(me,out var ci)&&ci!=null&&ci.TeamSide!=mine&&!launched)
-                for(byte i=0;i<Math.Min(Slots3,ours.Length);i++)if(ours[i]?.Status==LobbySlotStatus.Free){if(Try("seat",10))l.ChangeClientSlot(mine,i);break;}
-            return;
-        }
+        // a player who came in on the other team or in the wait list takes a free slot of ours, the host too
+        int me=RankedMenu.MyClientId();
+        if(me>=0&&!launched&&l.State.TryGetClientById(me,out var ci)&&ci!=null&&ci.TeamSide!=mine)
+        {for(byte i=0;i<Math.Min(Slots3,ours.Length);i++)if(ours[i]?.Status==LobbySlotStatus.Free){if(Try("seat",l.IsHost?60:10))l.ChangeClientSlot(mine,i);break;}}
+        else tries.Remove("seat");
+        if(!l.IsHost)return;
         bool Try(string what,int most){tries.TryGetValue(what,out int n);if(n>=most)return false;tries[what]=n+1;if(n==most-1)Say($"{what}: gave up after {most} tries");return true;}
         void Set(TeamSide s,int i,LobbySlotStatus to){if(!Try($"{s} {i} -> {to}",40))return;if(tries[$"{s} {i} -> {to}"]<=3)Say($"slot {s} {i} -> {to}");l.ChangeSlotStatus(s,(byte)i,to,0,0);}
         for(int i=0;i<ours.Length;i++)
@@ -218,7 +218,8 @@ static class DeepSeekLobby
             if(i>=Slots3){if(s.Status==LobbySlotStatus.Free||s.Status==LobbySlotStatus.OccupiedByBot)Set(mine,i,LobbySlotStatus.Locked);continue;}
             if(s.Status is LobbySlotStatus.OccupiedByBot or LobbySlotStatus.Locked)Set(mine,i,LobbySlotStatus.Free);   // the lobby fills the bot slots of the map by itself; no slot stays locked
         }
-        if(free==0)foreach(var w in Waiting(l))if(w.SpectatorMode==TeamSide.NotDefined&&Try($"observer {w.Id}",5)){l.ChangeClientSpectatorMode(w.Id,TeamSide.Neutral);Say($"the team is full: client {w.Id} watches as a neutral observer");}
+        var waiting=free==0&&!launched?Waiting(l):new();foreach(int k in outside.Keys.Where(k=>waiting.All(w=>w.Id!=k)).ToList())outside.Remove(k);
+        foreach(var w in waiting)if(w.Id!=me){if(!outside.TryGetValue(w.Id,out float since))outside[w.Id]=now;else if(now-since>=4f&&Try($"remove {w.Id}",5)){outside[w.Id]=now;l.KickClient(w.Id);Say($"the team is full and a DeepSeek lobby has no spectator seats: {w.Name} ({w.Id}) removed from the lobby");}}
         for(int i=0;i<theirs.Length;i++)
         {
             var s=theirs[i];if(s==null||s.Status==LobbySlotStatus.Inaccessible)continue;
@@ -254,7 +255,7 @@ static class DeepSeekLobby
         }
     }
     // the lobby's settings and the slot locks do nothing here (RankedLobby.SettingsLocked, LobbyMapChange)
-    public static bool Refuses(string what){if(!Here)return false;Say(what+" refused: a DeepSeek lobby has no settings");return true;}
+    public static bool Refuses(string what){if(!Here)return false;Say(what+" refused: a DeepSeek lobby has none");return true;}
 
     // ---------- start ----------
     static bool launched;static float readyTry,launchTry,nextBots,nextWhy;
@@ -272,7 +273,8 @@ static class DeepSeekLobby
         {
             launchTry=now+1f;int bots=SlotsOf(l,Other(side)).Take(Slots3).Count(x=>x!=null&&(x.Status==LobbySlotStatus.OccupiedByBot||x.Status==LobbySlotStatus.Occupied&&x.IsBot));
             if(seated.Count!=Slots3||bots!=Slots3){if(now>=nextBots){nextBots=now+10f;Say($"no launch: {seated.Count} players against {bots} bots, a DeepSeek match is 3v3");}return;}
-            if(TeamReady(l)){launched=true;l.ChangeLobbyStatus(LobbyStatus.Launching);Say($"host launched the match: {seated.Count} players, {Waiting(l).Count} observers on {MapLabel(l.State?.ScenarioMeta?.Name)}");}
+            if(!HostSits(l)){if(now>=nextBots){nextBots=now+10f;Say("no launch: the host has no slot, his PC would not pay the bots");}return;}
+            if(TeamReady(l)){launched=true;l.ChangeLobbyStatus(LobbyStatus.Launching);Say($"host launched the match: {seated.Count} players on {MapLabel(l.State?.ScenarioMeta?.Name)}");}
             else if(now>=nextWhy){nextWhy=now+10f;Say($"no launch yet, not ready: {string.Join(", ",SlotsOf(l,side).Take(Slots3).Where(s=>s!=null&&s.ClientId!=l.State.HostId).Select(s=>l.State.TryGetClientById(s.ClientId,out var c)&&c!=null?c:null).Where(c=>c!=null&&c.Status!=ClientLobbyStatus.Ready).Select(c=>$"{c.Name} ({c.Status})"))}");}
         }
     }
@@ -282,7 +284,7 @@ static class DeepSeekLobby
     // "Show in Mod Lobbies list" is. Before, they were on a canvas of ours over the whole menu, which is left only for the notes on another page (a match starts, moving to a team)
     static RectTransform layer;
     static void Off(){if(built.Length==0)return;built="";clock=null;if(FaUi.Alive(canvas))canvas.gameObject.SetActive(false);if(FaUi.Alive(layer))UnityEngine.Object.Destroy(layer.gameObject);layer=null;}
-    static Canvas canvas;static bool watch;static (bool me,int ready,int mates) rd;static string built="";static bool panelOff;static TextMeshProUGUI clock;static string note="";static float noteUntil;
+    static Canvas canvas;static (bool me,int ready,int mates) rd;static string built="";static bool panelOff;static TextMeshProUGUI clock;static string note="";static float noteUntil;
     const float PW=360,PH=186;static readonly Color Neon=new(0.22f,1f,0.08f),Blue=new(0.3f,0.42f,1f),Bg=new(0.055f,0.063f,0.075f,1f);
     static string Clock(float s){int n=Mathf.Max(0,Mathf.CeilToInt(s));return $"{n/60}:{n%60:00}";}
     static void Panel(float now)
@@ -300,8 +302,7 @@ static class DeepSeekLobby
             if(here!=0&&!moving&&!shownHere&&state!="start"&&state!="launch"){Off();return;}
             float top=ModLobbyNoGroup.ShownBox!=null?666f:602f;   // the box pushes the flag rows, and the game's ready panel, 64 down (LobbyFrame)
             if(top!=panelTop){panelTop=top;built="-";}
-            watch=here!=0&&free==0&&Watching(l);
-            string key=$"{shownHere}{RankedMenu.LobbyReady}|{state}|{host}|{players}|{free}|{hub.Matched}|{hub.Others}|{Connected}|{(l==null?"":HostName(l))}|{moveHost}|{FaUi.Chinese()}|{(now<noteUntil?note:"")}|{watch}|{rd}|{MapBox(l,free)}";
+            string key=$"{shownHere}{RankedMenu.LobbyReady}|{state}|{host}|{players}|{free}|{hub.Matched}|{hub.Others}|{Connected}|{(l==null?"":HostName(l))}|{moveHost}|{FaUi.Chinese()}|{(now<noteUntil?note:"")}|{rd}|{MapBox(l,free)}";
             if(key!=built||!FaUi.Alive(layer)&&!(FaUi.Alive(canvas)&&canvas.gameObject.activeSelf)){Build(state,host,players,free,l);built=key;}
             if(clock!=null)clock.text=state switch{"start"=>Clock(startAt-now),"search"=>Clock(host?now-searchFrom:hub.Wait+now-hubAt),_=>""};
         }
@@ -336,8 +337,8 @@ static class DeepSeekLobby
             var head=FaUi.Txt(L,8,w,26,title,19,FaUi.Main,true);head.fontSizeMax=19;head.fontSizeMin=10;head.enableAutoSizing=true;
             if(inLobby)FaUi.Txt(L,34,w,22,FaUi.T($"{players} of {players+free} players",$"{players} / {players+free} 名玩家")+(rd.mates>0?FaUi.T($"  ·  {rd.ready} of {rd.mates} ready",$"  ·  {rd.ready} / {rd.mates} 已准备"):""),15,FaUi.Green,true);
             if(wait!=null){bool go=state=="start";FaUi.Txt(L,58,w-104,46,wait,32,go?Neon:new Color(0.58f,0.68f,1f),true);clock=FaUi.Txt(L+w-110,58,110,46,"",36,go?Neon:Color.white,true,TextAlignmentOptions.MidlineRight);}
-            bool all=free==0&&rd.ready==rd.mates,mate=!host&&here!=0&&!watch&&rd.mates>0;
-            string tip=watch?FaUi.T("The team is full, so you watch this match as an observer.","队伍已满，你将以观察者身份观看本场比赛。"):state switch
+            bool all=free==0&&rd.ready==rd.mates,mate=!host&&here!=0&&rd.mates>0;
+            string tip=state switch
             {
                 "move"=>FaUi.T("A team was found. You leave this lobby and join theirs.","已找到队伍，你将离开此大厅并加入他们。"),
                 "note"=>note,
@@ -375,7 +376,6 @@ static class DeepSeekLobby
                 case "full":if(host)Big(all?FaUi.T("START","开始"):FaUi.T($"WAITING: {rd.ready} OF {rd.mates} READY",$"等待准备：{rd.ready} / {rd.mates}"),FaUi.Red,Connected&&all?()=>{play=true;search=false;nextSync=0f;Say("START");}:null);else Big(FaUi.T("WAITING FOR THE HOST","等待房主"),Blue,null);break;
                 case "search":Big(host?FaUi.T("CANCEL","取消"):FaUi.T("WAITING FOR PLAYERS","等待玩家"),new Color(0.2f,0.26f,0.5f),host?Cancel:null);break;
                 case "coming":Big(FaUi.T("PLAYER FOUND","已找到玩家"),Blue,null);break;
-                case "start" when watch:Big(FaUi.T("OBSERVER","观察者"),Blue,null);break;
                 case "start" when host&&hub.Matched&&all:Big(FaUi.T("START NOW","立即开始"),FaUi.Red,()=>{startAt=Time.unscaledTime;Say("START NOW");});break;
                 case "start":Big(host&&!hub.Matched?FaUi.T("CANCEL","取消"):FaUi.T("PICK YOUR DECK","选择卡组"),new Color(0.45f,0.08f,0.1f),host&&!hub.Matched?Cancel:null);break;
                 case "launch":Big(FaUi.T("LAUNCHING","正在开始"),Blue,null);break;

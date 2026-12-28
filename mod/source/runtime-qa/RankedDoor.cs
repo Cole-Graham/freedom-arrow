@@ -41,7 +41,7 @@ static partial class RankedMenu
         var steam=AccessTools.TypeByName("ArrowQueue.Steam");mPresence=steam==null?null:AccessTools.Method(steam,"SetPresence");
         if(mPresence==null)MelonLogger.Warning("FREEDOM_ARROW_RANKED_DOOR ArrowQueue Steam.SetPresence not found: Steam's Join Game stays on in ranked");
     }
-    static bool WaitListClick()=>!RankedRefuses("wait list");
+    static bool WaitListClick()=>!RankedRefuses("wait list")&&!DeepSeekLobby.Refuses("wait list");   // DeepSeek lobbies have no wait list either (Osama 28 Dec 2026)
     static bool InviteClick()=>!RankedRefuses("Steam invite");
     static bool LinkMade(ref string __result){if(!RankedRefuses("invite link"))return true;__result="";return false;}
 
@@ -58,17 +58,24 @@ static partial class RankedMenu
         if(doorBroken||launched||lobby?.State==null||now<nextDoor)return;nextDoor=now+0.5f;
         try
         {
-            foreach(var w in UnityEngine.Object.FindObjectsOfType<TeamWaitPanel>())
-            {
-                var cg=w.GetComponent<CanvasGroup>()??w.gameObject.AddComponent<CanvasGroup>();
-                if(cg.alpha>0f||cg.blocksRaycasts){cg.alpha=0f;cg.blocksRaycasts=false;cg.interactable=false;fadedUi.Add(cg);Door("wait list hidden");}   // ShowManual brings it back
-            }
+            if(HideWaitList())Door("wait list hidden");
             foreach(var s in UnityEngine.Object.FindObjectsOfType<TeamPanelEmptySlot>()){var g=s._inviteButton?.gameObject;if(g!=null&&g.activeSelf){g.SetActive(false);hiddenUi.Add(g);}}
             if(now>=nextConnect){nextConnect=now+5f;mPresence?.Invoke(null,new object[]{"connect",""});}   // the game sets it when it enters a lobby
             Back(lobby,me,now);
             if(lobby.IsHost)Outsiders(lobby,me,now);
         }
         catch(Exception e){doorBroken=true;MelonLogger.Warning("FREEDOM_ARROW_RANKED_DOOR off for this session: "+(e.InnerException??e).Message);}
+    }
+    // the panel of the wait list and the observers; ShowManual brings it back
+    internal static bool HideWaitList()
+    {
+        bool did=false;
+        foreach(var w in UnityEngine.Object.FindObjectsOfType<TeamWaitPanel>())
+        {
+            var cg=w.GetComponent<CanvasGroup>()??w.gameObject.AddComponent<CanvasGroup>();
+            if(cg.alpha>0f||cg.blocksRaycasts){cg.alpha=0f;cg.blocksRaycasts=false;cg.interactable=false;fadedUi.Add(cg);did=true;}
+        }
+        return did;
     }
     static void Back(NetworkLobbyService lobby,ClientInfo me,float now)
     {

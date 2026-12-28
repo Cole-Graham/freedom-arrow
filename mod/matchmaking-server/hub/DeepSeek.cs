@@ -10,7 +10,7 @@ sealed class DsLobby
 {
     public string Id = "", Host = "", HostName = "", Build = "";
     public List<string> Players = new();
-    public int Free; public bool Search, Play, Matched; public JsonElement? Invite;
+    public int Free; public bool Search, Play, Matched, Plays = true; public JsonElement? Invite;
     public DateTime Seen, Since; public DateTime? StartAt;
     public readonly Dictionary<string, DateTime> Coming = new();   // players sent here who are not in yet
     public int Count => Players.Count + Coming.Count;
@@ -55,11 +55,15 @@ static class DeepSeek
         if (l == null) { foreach (var k in Lobbies.Values.Where(x => x.Host == p.SteamId).Select(x => x.Id).ToList()) Lobbies.Remove(k); Lobbies[id] = l = new DsLobby { Id = id, Host = p.SteamId, Since = now }; Log?.LogInformation("deepseek lobby {id} by {name}", id, p.Name); }
         l.Seen = now; l.HostName = p.Name; l.Build = p.Build;
         l.Players = r.TryGetProperty("players", out var a) && a.ValueKind == JsonValueKind.Array ? a.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).Distinct().Take(Max).ToList() : new();
-        if (!l.Players.Contains(p.SteamId)) l.Players.Insert(0, p.SteamId);
+        // The host must play: his PC runs the bots, and until the build after 0.9.16c it paid them nothing while he watched (fight 10347271, 28 Dec 2026). "players" are those with a slot; "client..." stands for one whose
+        // Steam id the host's game does not know yet, which can be the host himself
+        bool plays = l.Players.Contains(p.SteamId) || l.Players.Count == 0 || l.Players.Any(x => x.StartsWith("client"));
+        if (plays && !l.Players.Contains(p.SteamId)) l.Players.Insert(0, p.SteamId);
         l.Free = Math.Clamp(r.TryGetProperty("free", out var f) && f.TryGetInt32(out var n) ? n : 0, 0, Math.Max(0, Max - l.Players.Count));
         if (r.TryGetProperty("invite", out var inv) && inv.ValueKind == JsonValueKind.Object) l.Invite = inv.Clone();
         foreach (var k in l.Coming.Where(c => l.Players.Contains(c.Key) || c.Value < now).Select(c => c.Key).ToList()) l.Coming.Remove(k);
-        bool search = B(r, "search") && !Moves.Any(m => m.Value.from == id), play = B(r, "play");
+        bool search = plays && B(r, "search") && !Moves.Any(m => m.Value.from == id), play = plays && B(r, "play");
+        if (!plays && l.Plays) Log?.LogInformation("deepseek lobby {id}: the host {name} has no slot, no search and no start", id, p.Name); l.Plays = plays;
         if (search && !l.Search) { l.Since = now; Log?.LogInformation("deepseek search: {name}, {n} players, {f} open", p.Name, l.Players.Count, l.Free); }
         if (!search && !play) l.Matched = false;
         l.Search = search; l.Play = play;
