@@ -87,7 +87,8 @@ internal sealed class AiGeneral
         int Goes(BattleGroup g) => g.Command != null && age < g.Command.Until ? g.Command.Zone : g.Zone; float X(List<GeneralUnit> l) => l.Average(u => u.X); float Z(List<GeneralUnit> l) => l.Average(u => u.Z);
         var all = bots.SelectMany(b => b.Army.Groups().Select(g => (b, g, l: b.Units.Where(u => u.Fights && u.Group == g.Part).ToList()))).Where(q => q.l.Count > 0).Select(q => (q.b, q.g, q.l, v: q.l.Sum(u => u.Value), zone: Goes(q.g))).ToList();
         var going = zones.ToDictionary(z => z.Id, z => all.Where(q => q.zone == z.Id).Sum(q => q.v)); var contested = Contested(zones, es, going); float even = Share(contested, going); if (contested.Count < 2 || even <= 0f) return;
-        foreach (var b in bots.Where(b => b.Buy != null)) { var w = all.Where(q => q.b == b && contested.Contains(q.zone)).OrderBy(q => going[q.zone]).FirstOrDefault(); b.Buy.Weak = w.g != null && going[w.zone] < 0.8f * even ? w.g.Part : 0; }
+        int main = contested.OrderByDescending(z => going[z]).First();   // the main effort
+        foreach (var b in bots.Where(b => b.Buy != null)) { var w = all.Where(q => q.b == b && contested.Contains(q.zone)).OrderBy(q => going[q.zone]).FirstOrDefault(); b.Buy.Weak = Tune.BuyWeak.For(b.Bot) < 0.5f ? 0 : Tune.BuyWeak.For(b.Bot) >= 1.5f ? all.Where(q => q.b == b && q.zone == main).OrderByDescending(q => q.v).Select(q => q.g.Part).FirstOrDefault() : w.g != null && going[w.zone] < 0.8f * even ? w.g.Part : 0; }
         if (Free || age - evenAt < 40f) return;   // Free: he reads "uneven" and decides
         foreach (int low in contested.Where(z => going[z] < 0.5f * even).OrderBy(z => going[z]))
             foreach (int high in contested.Where(z => going[z] > 1.3f * even).OrderByDescending(z => going[z]))
@@ -324,7 +325,7 @@ internal sealed class AiGeneral
         // the same points on every contested zone (Osama 23 Dec 2026: "the llm needs to do a better job of making sure there's an even number of points being invested on each contested point"). Matches g28-g30: 50-58 % of the
         // groups' points went to one zone, a third of the contested ones had less than half an even share, often nothing
         var going = zones.ToDictionary(z => z.Id, z => groups.Where(q => q.g.Zone == z.Id).Sum(q => q.v)); var contested = Contested(zones, es, going); float even = Share(contested, going);
-        if (age >= EvenFrom && contested.Count > 1 && even > 0f && now - unevenAt > 40f)
+        if (Tune.EvenTold >= 0.5f && age >= EvenFrom && contested.Count > 1 && even > 0f && now - unevenAt > 40f)
         {
             int low = contested.OrderBy(z => going[z]).First(), high = contested.OrderByDescending(z => going[z]).First();
             if (going[low] < 0.5f * even && going[high] > 1.4f * even) { unevenAt = now; events.Add($"uneven: {going[high]:0} points go to {name(high)}, {going[low]:0} to {name(low)}, an even share is {even:0}"); }
@@ -346,7 +347,7 @@ internal sealed class AiGeneral
                 support = b.Units.Where(u => !u.Fights).GroupBy(u => u.Kind).ToDictionary(k => k.Key.ToString(), k => k.Count()), deck = age < 20f && b.Deck != "" ? b.Deck : null }),
             free_to_move = Free ? null : groups.Where(q => !q.g.Held && !q.g.Pinned && q.g.Zone >= 0).Select(q => q.g.Id).ToArray(),
             fires = Fires.Count == 0 ? null : Fires.Select(f => new { zone = name(f.Zone), state = f.Note }), enemies_elsewhere = heaps,
-            even_share = (int)even, our_points = (int)ours, known_enemy_total = (int)(Picture?.Believed ?? es.Sum(e => e.Value)), we_lost = lost < 0f ? (int?)null : (int)lost, we_destroyed = destroyed < 0f ? (int?)null : (int)destroyed,
+            even_share = Tune.EvenTold >= 0.5f ? (int?)(int)even : null, our_points = (int)ours, known_enemy_total = (int)(Picture?.Believed ?? es.Sum(e => e.Value)), we_lost = lost < 0f ? (int?)null : (int)lost, we_destroyed = destroyed < 0f ? (int?)null : (int)destroyed,
             units = each?.ours, enemy_units = each?.theirs, direct_results = results.Count == 0 ? null : results.Select(o => new { o.id, o.state, why = o.why == "" ? null : o.why }),
             long_range_sams = Picture?.Sams() is { Count: > 0 } sams ? sams.OrderBy(u => u.Age).Take(12).Select(u => new { zone = zones.OrderBy(z => D(u.X, u.Z, z.X, z.Z)).FirstOrDefault() is { } z && D(u.X, u.Z, z.X, z.Z) < 1000f ? name(z.Id) : null, x = (int)u.X, z = (int)u.Z, seconds_ago = (int)u.Age }).ToArray() : null,
             enemy_army = Picture?.Army(), planes_seen_5min = Picture?.PlanesSeen(), killed_us_unseen = Picture?.Unseen(), enemy_total_estimate = estimate, our_income_factor = Income == 1f ? (float?)null : Income, enemy_income_factor = EnemyIncome == 1f ? (float?)null : EnemyIncome,

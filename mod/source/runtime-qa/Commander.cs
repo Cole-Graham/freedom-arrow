@@ -672,7 +672,7 @@ internal static partial class Commander
                         // so the shooter unit must be within its selected round's ground range (table units = world units) of the target
                         if (am == null || wc == null) continue;
                         var su = wc.GetUnitEntity(); if (!su.IsAlive || !su.Has<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent>() || !entOf.TryGetValue(tk, out var te)) continue;
-                        float range = plusPlanes.Contains(tu) ? Math.Max(am.LowAltRange, am.HighAltRange) : am.GroundRange > 0f ? am.GroundRange : Math.Max(am.LowAltRange, am.HighAltRange);
+                        float range = plusPlanes.Contains(tu) ? Math.Max(am.LowAltRange, am.HighAltRange) * (Tune.AimReach > 1f && (int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Role ?? 0) == AiUnit.LRSAM ? Tune.AimReach : 1f) : am.GroundRange > 0f ? am.GroundRange : Math.Max(am.LowAltRange, am.HighAltRange);
                         var from = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(su, "Position");
                         float dist = Vector3.Distance(from,
                             NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(te, "Position"));

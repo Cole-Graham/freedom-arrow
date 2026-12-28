@@ -63,6 +63,7 @@ internal static class Tune
         FighterSamKeep = N("fighter_sam_keep", 0f, 0f, 10000f);    // the place of a fighter is so far from every long-range SAM we know, and it breaks off when it gets 400 nearer; 0: no such rule. With its radar on such a SAM reaches 3 times its table range high, 2 times low
     // helicopters, and long-range SAMs that drive (Virgil, NOTE157 and NOTE162)
     internal static readonly Number
+        AimReach = N("aim_reach", 1f, 1f, 3f),                     // "who aims at a plane": a long-range SAM counts up to so many times its table range. With its radar on it reaches 3 times high, 2 times low; 1 drops those that aim from further away
         HeliKeep = N("heli_keep", 700f, 0f, 5000f),                // a helicopter with air-to-air missiles: no nearer to a known ground enemy (900 at least to a short-range SAM), away at once when one is 150 nearer
         ScoutHeliMax = N("scout_heli_max", 100f, 0f, 100f),        // so many scout helicopters the staff buys for the team in a match; the general's own orders are not counted against it; 100: no limit
         SamTurn = N("sam_turn", 0f, 0f, 5000f);                    // a long-range SAM on the road gets a new place at once when a known ground enemy is within so many units of its way or of its place, and does not set out for such a place; 0: no such rule
@@ -86,6 +87,8 @@ internal static class Tune
         StrongRatio = N("ask_strong", 2f, 0.1f, 20f), StuckAfter = N("ask_stuck", 120f, 10f, 3600f),   // he is asked when the enemy at a zone is so many times ours; when a group gathers for so many seconds
         OpenGroup = N("open_group", 0f, 0f, 5000f),        // until open_until a bot may have two to four groups of so many points each, also from the first answer on, before anything is bought; 0 = one group, and later ones by group_worth
         OpenUntil = N("open_until", 300f, 0f, 3600f),
+        EvenTold = N("even_told", 1f, 0f, 1f),             // 0: no event "uneven: ..." and no even_share in the state (one main effort in place of even shares, Osama 28 Dec 2026)
+        BuyWeak = N("buy_weak", 1f, 0f, 2f),               // units nobody asked for join, when the bot has more than one group: 1 its group on the poorest contested zone; 2 its group on the zone most of the team goes to; 0 always A
         GroupWorth = N("group_worth", 500f, 0f, 5000f), GroupWeak = N("group_weak", 300f, 0f, 5000f), GroupWeakFor = N("group_weak_for", 60f, 0f, 3600f);   // a second group
 
     static readonly HashSet<string> told = new();
