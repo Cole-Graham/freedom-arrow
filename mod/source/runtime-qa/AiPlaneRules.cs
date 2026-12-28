@@ -50,6 +50,15 @@ internal static class PlaneRules
     internal const float Blast = 75f;
     // Short-range AA after a helicopter (Osama 27 Dec 2026, 22:5x: "I noticed the AI brings its shorad like MML to the frontlines"; Virgil, NOTE145: 3 of 3 such vehicles of his two matches drove to 600 from the helicopter, which hovers over its own
     // line, and stood 170 to 400 from his ground units before all of ours). The hunt itself is his order of 23 Dec; it gets bounds. Reach: no figure in the tables = 900
+    // Low until it has to be high (Osama 27 Dec 2026, 22:57: "when planes are attacking or dropping their bombs they should have afterburner on and fly low only until they need to fly high to drop bombs"; Virgil, NOTE146). Measured over 67 bots:
+    // planes with guided bombs were high all the way in, 100 % of the time, SEAD planes 40, fighters 16, on the way home 0. Read in the game (build 27569374): a precision strike flies to a point at 400 whatever height is ordered
+    // (PrecisionStrikeCommand.UpdateSteeringPoint), and a bombing run orders the plane to its height when it starts (AirstrikeCommand.OnActivate); both were given 8,000 before the target. So the order itself has to wait
+    internal static bool Approach(float left, float orderAt, bool ordered, bool fired) => orderAt > 0f && !ordered && !fired && left > orderAt;
+    internal static bool BombHigh(float left, float climb, float orderAt, bool ordered) => orderAt > 0f ? ordered || left < Math.Min(climb, orderAt) : left < climb;
+    // atPost: at its place behind the front; sam: distance to the nearest known one, below 0 none
+    internal static bool SeadHigh(bool atPost, bool postLow, float sam, float reach, float margin) => atPost && !postLow || sam >= 0f && sam < Math.Max(reach, 3000f) + margin;
+    // the afterburner: the rest of the tank must cover the way home without it. fires: from "climbs to fire" until its last shot it stays on as long as that is so, else it goes off under a quarter of the tank
+    internal static bool Burns(float fuel, float home, bool fires) => fires ? fuel > home : fuel > Math.Max(0.25f, home + 0.08f);
     internal const float HuntAt = 600f, HuntReach = 900f, BehindWave = 150f, PullBack = 550f;
     // the place to fire from: 600 from the helicopter, then back toward our spawn in steps of 100 until no known ground enemy is within keep and a vehicle stands 150 or more behind its group's wave; false when the helicopter is out of reach there
     internal static bool HuntPlace(float hx, float hz, float px, float pz, float sx, float sz, float wx, float wz, bool vehicle, float reach, System.Collections.Generic.List<(float x, float z)> foes, float keep, out float x, out float z)

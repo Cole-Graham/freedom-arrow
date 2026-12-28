@@ -82,7 +82,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -117,6 +117,15 @@ internal static class FreeSim
         // dropped in one answer and given again: the same order with the same clock; 3 min after the wait a new one
         float t = w.T; f.At = f.WaitAt = t; f.FiredAt = t; Give("{\"plan\":\"test\",\"jobs\":[],\"fires\":[]}"); W("dropped", w.Gen.Fires.Count == 0, true); Give(with); W("given again: the old order", w.Gen.Fires.FirstOrDefault() == f, true); W("and no second wait", AiGeneral.Waits(f, w.T, true), false);
         f.At = f.WaitAt = f.FiredAt = w.T - 200f; Give(with); W("3 min after the wait it is a new order", w.Gen.Fires.Count == 1 && w.Gen.Fires[0] != f, true);
+    }
+    // planes: low until they have to be high, afterburner while they fire (PlaneRules; Virgil, NOTE146)
+    static void Height()
+    {
+        void N(string what, bool ok) => Check("P1 height", ok, what);
+        N("today's numbers: the bombing order at once, high from 3,000 on", !PlaneRules.Approach(8000f, 0f, false, false) && !PlaneRules.BombHigh(3100f, 3000f, 0f, true) && PlaneRules.BombHigh(2900f, 3000f, 0f, false));
+        N("order at 2,500: low before it, with a climb at 3,000 too", PlaneRules.Approach(2600f, 2500f, false, false) && !PlaneRules.BombHigh(2600f, 3000f, 2500f, false) && !PlaneRules.Approach(2400f, 2500f, false, false) && PlaneRules.BombHigh(2400f, 3000f, 2500f, false)); N("once it is ordered it stays high, and no second approach", PlaneRules.BombHigh(2700f, 3000f, 2500f, true) && !PlaneRules.Approach(2700f, 2500f, true, false) && !PlaneRules.Approach(2700f, 2500f, false, true));
+        N("a SEAD plane at its post: high today, also without a SAM", PlaneRules.SeadHigh(true, false, -1f, 4400f, 800f)); N("low with sead_post_low while no SAM is in reach", !PlaneRules.SeadHigh(true, true, -1f, 4400f, 800f) && !PlaneRules.SeadHigh(true, true, 5300f, 4400f, 800f) && PlaneRules.SeadHigh(true, true, 5100f, 4400f, 800f)); N("the margin can be below 0", !PlaneRules.SeadHigh(false, false, 4000f, 4400f, -500f) && PlaneRules.SeadHigh(false, false, 3800f, 4400f, -500f));
+        N("afterburner: off under a quarter of the tank on the way", PlaneRules.Burns(0.26f, 0.1f, false) && !PlaneRules.Burns(0.24f, 0.1f, false) && !PlaneRules.Burns(0.37f, 0.3f, false)); N("on while it fires, as long as the rest covers the way home", PlaneRules.Burns(0.2f, 0.15f, true) && !PlaneRules.Burns(0.14f, 0.15f, true));
     }
     // short-range AA after a helicopter (PlaneRules.HuntPlace; Virgil, NOTE145). Our spawn at 0,0, the wave at 3000,0, the enemy to the right
     static void Hunt()

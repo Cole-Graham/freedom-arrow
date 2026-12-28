@@ -43,6 +43,12 @@ internal static class Tune
         StrikeCommit = N("strike_commit", 2500f, 0f, 20000f),       // this far from its target and nearer a strike plane finishes its run, hit or not (1 = 2 m)
         StrikeNeedsSamDown = N("strike_needs_sam_down", 0f, 0f, 1f),   // 1: no strike plane is bought or sent while a long-range SAM is known alive within its reach of the target or of the way there, and SEAD planes go for that SAM first; 0: no such rule
         SamReach = N("sam_reach", 1500f, 0f, 10000f),              // that reach (HQ-9C 1,425, HQ-9B and Patriot PAC-2 1,300)
+        ClimbBombs = N("climb_bombs", 3000f, 0f, 20000f),               // a plane with bombs is ordered high this far from its aim (it is out of the low band after about 250 at 150 a second, at 400 after 600)
+        ClimbMissilesMargin = N("climb_missiles_margin", 1200f, -4000f, 20000f),   // a plane with missiles or rockets: its reach and so much more
+        ClimbSeadMargin = N("climb_sead_margin", 800f, -6000f, 20000f), // a SEAD plane: the reach of its missile (3,000 at least) and so much more to the SAM
+        ClimbFighter = N("climb_fighter", 5000f, 0f, 20000f),           // a fighter: this near to an enemy plane
+        SeadPostLow = N("sead_post_low", 0f, 0f, 1f),                   // 1: a SEAD plane at its post stays low while no SAM is known within that distance; 0: high at its post
+        BombOrderAt = N("bomb_order_at", 0f, 0f, 20000f),               // the bombing order is given this far from the aim, until then the plane flies there low; 0: at once. The game itself takes a plane high the moment it has a bombing order
         SeadWait = N("sead_wait", 40f, 0f, 600f);                   // so long a strike plane waits for its SEAD plane, then it goes home
     // short-range AA that goes for a helicopter (CommanderScout.HuntHelo). 1 = 2 m
     internal static readonly Number

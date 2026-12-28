@@ -77,6 +77,12 @@ internal static partial class Commander
         if (say) { S(b, "strike_held_sam"); if (Few(planeLogs++, 160)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: strike on {worth:0} points at {to.x:0},{to.z:0} held back: a long-range SAM at {s.X:0},{s.Z:0}, last seen {s.Age:0} s ago, stands {d:0} from the way (reach {Tune.SamReach.For(b.Uid):0})"); }
         return true;
     }
+    // where a plane with bombs will drop, by the same choice as its run (Precise, Bomb); null: nothing known, the run itself says so
+    static Vector3? StrikePlace(Bot b, int u, Vector3 p, BotPlaneGuns.Load load, float speed, float now)
+    {
+        if (load.guidedBombs && !noPrecision.Contains(u)) { var l = Spread(b, p, speed, Math.Clamp(load.bombCount, 1, 12), !load.bigBombs, now, null); if (l.Count == 0) l = Spread(b, p, speed, Math.Clamp(load.bombCount, 1, 12), !load.bigBombs, now, null, true); return l.Count > 0 ? Middle(l) : null; }
+        foreach (bool last in new[] { false, true }) { var t = DropTargets(b, p, speed, now, false, false, last).Where(x => x.worth >= LeastDrop).OrderByDescending(x => x.worth).FirstOrDefault(); if (t.e != null) return t.at; } return null;
+    }
     static int BestDrop(Bot b, float now, bool missile = false) => DropTargets(b, b.PlaneSpawns.Count > 0 ? b.PlaneSpawns[0].pos : b.Spawn, 150f, now, missile, true).Select(x => x.worth).DefaultIfEmpty(0).Max();
     // enemy planes on our side of the front, seen in the last 4 s
     static List<Seen> Jets(Bot b, float now) => !jets.TryGetValue(b.Side, out var d) ? new() : d.Values.Where(e => now - e.T < 4f && Flat(e.At, b.Spawn) < Flat(b.Goal, b.Spawn) + 800f).ToList();
@@ -124,13 +130,23 @@ internal static partial class Commander
 
     // "planes should have afterburners on unless they are running low on fuel, there's never a reason for them not to have it on" (Osama 23 Dec 2026): out and home, off under 25 %. Asked again every 10 s, an order may
     // have switched it off
-    static readonly Dictionary<int, (float at, bool on)> burnAt = new();
+    static readonly Dictionary<int, (float at, bool on)> burnAt = new(); static bool burnerUnread;
+    // is it on: the game switches AfterburnerComponent on and off (AfterburnerAbilitySystem.TurnAfterburner, called by the player's button, the ability order and a bombing order, by nothing else). 1 on, 0 off, -1 none: the X-47B, F-117, XQ-58A and
+    // Su-25 have no afterburner at all; -1 too when it cannot be read
+    static int BurnerState(int u)
+    {
+        if (burnerUnread || !entByUid.TryGetValue(u, out var e) || !e.IsAlive) return -1;
+        try { if (!e.Has<Il2CppBrokenArrow.Shared.Ecs.Components.AfterburnerComponent>()) return -1; return e.IsEnabled<Il2CppBrokenArrow.Shared.Ecs.Components.AfterburnerComponent>() ? 1 : 0; }
+        catch (Exception x) { burnerUnread = true; Log("afterburner state not readable: " + (x.InnerException ?? x).Message); return -1; }
+    }
     static void Burners(EcsEventBus bus, Bot b, float now)
     {
         foreach (var (u, r) in b.Units)
         {
-            if (r != Role.Air || Locked(u) || !fuelRatio.TryGetValue(u, out float fuel)) continue; var at = PosOf(u); float way = at == Vector3.zero || b.PlaneSpawns.Count == 0 ? 0f : b.PlaneSpawns.Min(s => Flat(s.pos, at)); bool on = fuel > Math.Max(0.25f, FuelHome(u, way) + 0.08f);   // the rest is for the way home
-            if (burnAt.TryGetValue(u, out var l) && l.on == on && now - l.at < 10f) continue; burnAt[u] = (now, on);
+            if (r != Role.Air || Locked(u) || !fuelRatio.TryGetValue(u, out float fuel)) continue; var at = PosOf(u); float way = at == Vector3.zero || b.PlaneSpawns.Count == 0 ? 0f : b.PlaneSpawns.Min(s => Flat(s.pos, at)); bool fires = climb.Contains(u), on = PlaneRules.Burns(fuel, FuelHome(u, way), fires);   // the rest is for the way home
+            int state = BurnerState(u); string leg = b.Forces.Any(f => f.Kind == Role.Air && f.Home && f.Units.Contains(u)) ? "home" : sorties.TryGetValue(u, out var so) && (so.AtPost || so.Strike && !so.Go || !so.Strike && !b.SeadPlanes.Contains(u)) ? "post" : "in"; S(b, state < 0 ? "plane_burner_none_seconds" : (state > 0 ? "plane_burner_on_seconds_" : "plane_burner_off_seconds_") + leg);
+            // while it fires it is looked at every second and ordered again when it is off; else every 10 s as before
+            if (burnAt.TryGetValue(u, out var l) && l.on == on && (fires && on && !burnerUnread ? state != 0 : now - l.at < 10f)) continue; if (fires && on && state == 0 && l.on) S(b, "plane_burner_lost_in_run"); burnAt[u] = (now, on);
             try { CmdAbility(bus, Ints(new List<int> { u }), NodeAbilityEnum.Afterburner, on, true); } catch (Exception e) { Err("afterburner", e); }
             if (!on) S(b, "afterburner_off_low_fuel");
         }
@@ -139,12 +155,13 @@ internal static partial class Commander
     // afterburner home" (Osama 24 Dec 2026). Low = 100 above the ground, high = 400 (docs/engine/low-altitude-and-air-sight.md). Planes() puts a plane that is about to fire in climb; every other plane, and every one on its way
     // home, is ordered low. Asked again every 3 s while it is not there: an order given while it still is in its old band changes nothing, and attack runs move it by themselves
     static readonly HashSet<int> climb = new(); static readonly Dictionary<int, (float at, bool high)> heightAt = new();
+    static string HeightKind(Bot b, int u) => b.Forces.Any(f => f.Kind == Role.Air && f.Home && f.Units.Contains(u)) ? "home" : b.SeadPlanes.Contains(u) ? "sead" : !b.StrikePlanes.Contains(u) && !b.GunPlanes.Contains(u) ? "fighter" : bombRuns.ContainsKey(u) ? "bombing" : "strike";
     static void Heights(EcsEventBus bus, Bot b, float now)
     {
         foreach (var (u, r) in b.Units)
         {
             if (r != Role.Air || Locked(u) || !entByUid.TryGetValue(u, out var e) || !e.IsAlive) continue; bool high = guardHigh.GetValueOrDefault(u) > now || climb.Contains(u) && !b.Forces.Any(f => f.Kind == Role.Air && f.Home && f.Units.Contains(u)); int level; try { level = NativeEcs.Field<Il2CppBrokenArrow.Shared.Ecs.AltitudeComponent, byte>(e, "GlobalAltitudeLevel"); } catch (Exception x) { Err("plane height", x); return; }
-            S(b, level == 2 ? "plane_high_seconds" : "plane_low_seconds"); if (heightAt.TryGetValue(u, out var l) && l.high == high && (level == (high ? 2 : 1) || now - l.at < 3f)) continue; bool same = l.at > 0f && l.high == high; heightAt[u] = (now, high); if (level == (high ? 2 : 1)) continue;
+            S(b, level == 2 ? "plane_high_seconds" : "plane_low_seconds"); S(b, (level == 2 ? "plane_high_seconds_" : "plane_low_seconds_") + HeightKind(b, u)); if (heightAt.TryGetValue(u, out var l) && l.high == high && (level == (high ? 2 : 1) || now - l.at < 3f)) continue; bool same = l.at > 0f && l.high == high; heightAt[u] = (now, high); if (level == (high ? 2 : 1)) continue;
             try { CmdHeight(bus, new AltitudeChangeData { UnitsUIDs = Ints(new List<int> { u }), Group = "", Filter = AltitudeChangeUnitFilter.All, SwitchMode = false, HelicoptersToHigh = false, PlanesToHigh = high }); } catch (Exception x) { Err("plane altitude", x); }
             if (!same && Few(planeLogs++, 160)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} {(high ? "climbs to fire" : "goes low")}");
         }
@@ -193,6 +210,7 @@ internal static partial class Commander
                 // fighter: its long-range missiles, 6 s after the last one because some need the plane's radar until they hit; a strike plane goes after its first attack (below)
                 // A strike plane whose last ground round is away is no strike plane any more: in match g60 one with air-to-air missiles left stayed as a fighter
                 // the last guided bomb still falls: 3 s of laser for it first
+                if (s.FiredAt >= 0f && Dropped(u)) climb.Remove(u);   // the last bomb is away: low at once, also while its laser still guides it
                 if (!strike && s.Strike) { if (s.FiredAt < 0f) { s.FiredAt = now; Away(b, u, s, p, load.reach, now); } Released(b, u, s, now); }   // the last round went in the same second as the first
                 if (!strike && s.Strike && !s.Hurt && bombRuns.TryGetValue(u, out var last) && last.Points != null) { Lase(b, u, p, 0, now); if (last.Lit != 0 && last.Drops.Count > 0 && now - last.Drops[^1] < 3f) continue; }
                 if (!strike && s.Strike) { S(b, "strike_home_empty"); GoHome(bus, b, tf, u, "its ground weapons are used up", now); continue; }
@@ -224,7 +242,11 @@ internal static partial class Commander
                     // every bomb it came to drop is away: home now, not 8 s after the last one; an unhurt plane gives the last one 3 s of laser first (Osama 27 Dec 2026: "priority is munitions drop then after he tries to survive"); 61 of 72 planes that had dropped were shot down, half of them within 7 s
                     if (s.FiredAt >= 0f && Dropped(u) && (s.Hurt || now - bombRuns[u].Drops[^1] >= 3f)) { GoHome(bus, b, tf, u, "its bombs are away", now); continue; }
                     if (s.FiredAt >= 0f && now - s.FiredAt > (load.missile && !load.bombs ? 4f : load.guidedBombs ? s.Hurt ? 4f : 8f : 1.2f)) { GoHome(bus, b, tf, u, "its run is done", now); continue; }
-                    if (load.bombs) { if (!bombRuns.ContainsKey(u) || s.FiredAt < 0f) Bomb(bus, b, tf, u, p, now); if (bombRuns.TryGetValue(u, out var run)) { s.Aim = run.Aim; if (s.Start < 0f) s.Start = now; } else idle = "no target worth a run"; }
+                    float orderAt = Tune.BombOrderAt.For(b.Uid); if (load.bombs && orderAt > 0f && !bombRuns.ContainsKey(u) && s.FiredAt < 0f && StrikePlace(b, u, p, load, tf.Speed > 60f ? tf.Speed : 150f, now) is { } place && PlaneRules.Approach(Flat(p, place), orderAt, false, false))
+                    {   // low to where it has to climb; the bombing order itself takes it high
+                        s.Aim = place; if (s.Start < 0f) s.Start = now; if (now - s.OrderedAt > 4f) { s.OrderedAt = now; place.y = p.y; Fly(bus, tf, u, place, 0, 0); S(b, "strike_low_approach"); }
+                    }
+                    else if (load.bombs) { if (!bombRuns.ContainsKey(u) || s.FiredAt < 0f) Bomb(bus, b, tf, u, p, now); if (bombRuns.TryGetValue(u, out var run)) { s.Aim = run.Aim; if (s.Start < 0f) s.Start = now; } else idle = "no target worth a run"; }
                     else
                     {   // rockets, missiles, a tank gun: at the best target within its reach, one attack
                         var t = DropTargets(b, p, tf.Speed > 60f ? tf.Speed : 150f, now, load.missile).Where(x => x.worth >= LeastDrop).OrderByDescending(x => x.worth - Flat(x.at, p) / 50f).FirstOrDefault();
@@ -234,7 +256,7 @@ internal static partial class Commander
                         else if (next == PlaneRules.Strike.Order) { s.OrderedAt = now; s.Aim = t.at; if (s.Start < 0f) s.Start = now; Fly(bus, tf, u, t.at, (int)Math.Clamp(load.reach + 500f, 800f, 4000f), 0); S(b, "plane_attack");   // the radius it may engage in. With 800 none of 6 planes in g68, g71 and g73 fired a missile: it was over its target before it was allowed to
                             if (Few(planeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} attacks {t.worth} points, {Flat(t.at, p):0} away"); }
                     }
-                    left = Flat(p, s.Aim); if (s.Start >= 0f && s.Aim != Vector3.zero && left < (load.bombs ? 3000f : Math.Max(load.reach, 800f) + 1200f)) climb.Add(u); else climb.Remove(u);   // the climb takes about 1,000
+                    left = Flat(p, s.Aim); if (s.Start >= 0f && s.Aim != Vector3.zero && !(s.FiredAt >= 0f && Dropped(u)) && (load.bombs ? PlaneRules.BombHigh(left, Tune.ClimbBombs.For(b.Uid), orderAt, bombRuns.ContainsKey(u)) : left < Math.Max(load.reach, 800f) + Tune.ClimbMissilesMargin.For(b.Uid))) climb.Add(u); else climb.Remove(u);   // the climb takes about 1,000
                     if (s.Start >= 0f && now - s.Start > (tf.Speed is > 1f and < 200f ? 120f : 75f)) { GoHome(bus, b, tf, u, "too long on one attack", now); continue; }   // an A-10 needs 72 s for 9,000
                 }
                 else if (sead)
@@ -250,7 +272,8 @@ internal static partial class Commander
                         s.OrderedAt = now; var goal = run?.Aim ?? sam.At; var way = b.Spawn - goal; way.y = 0f; var to = goal + way.normalized * (run != null ? 1800f : 2500f); float over = Vector3.Dot(to - b.Spawn, ax) - (at > limit ? limit - 900f : limit); if (over > 0f) to -= ax * over; if (tf.Units.Count > 1) to += new Vector3(-ax.z, 0f, ax.x) * (200f * (tf.Units.IndexOf(u) - 0.5f * (tf.Units.Count - 1))); to.y = p.y;   // a flight: beside each other, 200 apart
                         Fly(bus, tf, u, to, 0, 0); S(b, at > limit + 200f ? "sead_turned_back" : "sead_order"); if (s.Start < 0f) { s.Start = now; if (Few(planeLogs++, 160)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: SEAD plane {u} {(run != null ? "escorts a strike" : "goes for a SAM")}, {Flat(goal, p):0} away, stays {limit:0} from our spawn at most"); }
                     }
-                    s.AtPost = at > limit - 700f; if (s.AtPost || sam != null && Flat(p, sam.At) < Math.Max(load.reach, 3000f) + 800f) climb.Add(u); else climb.Remove(u); S(b, "sead_seconds"); if (at > limit + 300f) S(b, "sead_past_front_seconds");
+                    s.AtPost = at > limit - 700f; bool postLow = Tune.SeadPostLow.For(b.Uid) >= 0.5f; var nearest = sam ?? (postLow ? Known2(b).Where(x => x.Role is AiUnit.LRSAM or AiUnit.SRSAM && now - x.T < 60f).OrderBy(x => Flat(x.At, p)).FirstOrDefault() : null);   // behind a strike it has no SAM of its own
+                    if (PlaneRules.SeadHigh(s.AtPost, postLow, nearest == null ? -1f : Flat(p, nearest.At), load.reach, Tune.ClimbSeadMargin.For(b.Uid))) climb.Add(u); else climb.Remove(u); S(b, "sead_seconds"); if (at > limit + 300f) S(b, "sead_past_front_seconds");
                     if (s.Start >= 0f && now - s.Start > 90f) { GoHome(bus, b, tf, u, "90 s of SEAD", now); continue; }
                 }
                 else
@@ -264,7 +287,7 @@ internal static partial class Commander
                     // enemy plane within 5,000 after a fight, time for its missiles to arrive: home
                     if (prey != null && Flat(prey.At, p) < (s.MetAt >= 0f ? 5000f : 0f)) s.MetAt = now; if (s.MetAt >= 0f && now - s.MetAt > 8f) { S(b, "fighter_home_fought"); GoHome(bus, b, tf, u, "its fight with an enemy plane is over", now); continue; }
                     bool heli = HuntHelis && prey == null && Opener && s.MetAt < 0f; if (heli) prey = Helos(b).Where(x => now - x.T < 6f).OrderBy(x => Flat(x.At, p)).FirstOrDefault();
-                    float lane = Lane(b, dir, out float half); var post = b.Spawn + dir * hold + side * (lane + (s.Left ? -half : half)); post.y = p.y; float far = prey == null ? 9999f : Flat(prey.At, p); if (far < 5000f) climb.Add(u); else climb.Remove(u);
+                    float lane = Lane(b, dir, out float half); var post = b.Spawn + dir * hold + side * (lane + (s.Left ? -half : half)); post.y = p.y; float far = prey == null ? 9999f : Flat(prey.At, p); if (far < Tune.ClimbFighter.For(b.Uid)) climb.Add(u); else climb.Remove(u);
                     if (at > line) { if (s.Fights || now - s.OrderedAt > 4f) { s.Fights = false; s.OrderedAt = now; s.BackAt = now; Fly(bus, tf, u, post, 0, 0); S(b, "fighter_turned_back"); if (Few(planeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} {front - at:0} from the front line: back behind it"); } }
                     else if (far < 4000f && now - s.BackAt > 5f)
                     {
