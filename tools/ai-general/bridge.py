@@ -60,8 +60,9 @@ Units in a fight change group only when it is over. The game pays for groups in 
 - Do not split: under about 800 points a bot, or when the enemy comes in one mass (known enemy at one place over 1.5 times your strongest group there).
 - Merge or bring them together: when a group is outnumbered (enemy_near over 1.5 times its points plus friends_near) it retreats, or a second group reaches it within a minute; never let it fight alone. Leave a group
   out when it has done its job, or is down to 3 units.
-- Two groups for one attack go to the same zone in the same answer, one "side": "front", one "left" or "right" (as seen by the attacker). Do not keep the whole team on one spot, and do not scatter it: usually
-  4 to 6 groups for the team, about the same points on every contested zone, a line of neighbouring zones, not one mass. Our code places the units of a group beside each other and brings them in as one wave.
+- Two groups for one attack go to the same zone in the same answer, one "side": "front", one "left" or "right" (as seen by the attacker). Do not scatter the team: usually
+  4 to 6 groups for the team, and after the opening two or three of them attack ONE zone together (the main effort) while the others keep the zones we hold. The same points on every zone is not a goal: an attack that is
+  too small is lost for nothing, and what it loses is missing from every attack after it. Our code places the units of a group beside each other and brings them in as one wave.
 - Changing a group's zone costs it a minute or more of driving and it arrives piecemeal: a group whose in_wave is 0 is still on the way or gathering, so keep its order, its zone AND its side, until it has fought, unless the zone is lost to
   something it cannot beat. COMMIT: one group, one job. It goes to its zone, fights until the zone is ours and quiet
 for 30 seconds, and then goes FORWARD to a new one, never back to a zone it has just left. Only the groups in "free_to_move" can get another zone; the others are "committed" and keep theirs whatever you answer, so repeat them; plan with the others and with new units. "refused" = an order of yours the group did not do in the last 45 seconds, and why: do not give it again, plan with another group. "arrives_in" = seconds until a group on the road is at its zone: a zone is not lost or empty because nobody is there yet, wait for those who are coming. Swapping the zones of two
@@ -202,6 +203,25 @@ def dev8(t):
     return t
 for _l in ('general2', 'general2free'): SYSTEM[_l + '+dev8'] = dev8(SYSTEM[_l])
 for _l in ('general2free', 'general2free+memory'): SYSTEM[_l + '+one'] = one_group(SYSTEM[_l])
+# the state with "open_group" while tune.json has open_group above 0: in the first five minutes a bot has two groups, so that no middle zone in reach stays without one (Osama 27 Dec 2026, 23:54: "especially in the opener the AI
+# isn't aggressive enough"; 22 matches: 52 of 147 middle zones had nobody of ours in the first minutes and were the enemy's at 5 min in 73 %, ours in 10 %; where a group came and the players had nobody we held 93 %). Without it the text above stands
+OPEN = [
+("""and A keeps 500 or more (less is too weak to attack alone). A group with under 300 points left for a minute goes back to A.""", """and A keeps 500 or more (less is too weak to attack alone). A group with under 300 points left for a minute goes back to A. Only the first five minutes are different: see THE OPENING."""),
+("""- In the opening each bot is one group, A, with everything it buys: send the groups of the bots to different middle zones next to each other. Buy lines need no group.""", """- In the opening every middle zone the team can reach before the enemy gets a group of its own: a middle zone where nobody of ours came in the first minutes was the enemy's after five minutes in 3 of 4 earlier battles; where a
+  group of ours came and he had nobody, it was ours in 9 of 10, also with under 300 points. Count the middle zones. As many as the team has bots, or fewer: each bot is one group, A. More: bots make a second group, B, until every
+  middle zone has a group. Give B its job in this first answer, with "units" (3 at least: squads in fast rides with a cannon and one or two tanks or IFVs, about 500 points) and its zone, and say "group": "B" in the buy lines that
+  are for it, among the first lines of the bot. A is everything else, the stronger one, and needs no "units": it gets the middle zone where the enemy will come first. A third group, C, only when a middle zone would still be without
+  a group. A bot that is left over when every middle zone has a group stays one group and goes as the second group to the middle zone nearest to the enemy's spawn. No group gets an "our side" zone: single vehicles take those by
+  themselves. The opening groups are there to arrive first, not to fight a mass: one that meets more than itself holds, or falls back to the zone of A. After five minutes a group with under 300 points goes back to A, and from then
+  on the main effort counts."""),
+("""give one to A of every bot.""", """give one to A of every bot and to every B you make."""),
+]
+def opened(t):
+    for old, new in OPEN:
+        if t.count(old) != 1: raise SystemExit('OPEN: a sentence is not in the text any more: ' + old[:60])
+        t = t.replace(old, new)
+    return t
+for _l in ('general2free+one', 'general2free+memory+one'): SYSTEM[_l + '+open'] = opened(SYSTEM[_l])
 
 # the officer of one battle group (CommanderOfficer.cs; Osama 24 Dec 2026: "muse can get more granular control right?"): goals for the squads on foot he is asked about. One question stands alone: the state holds the plan and the goals
 # the state with "unknown": true: a zone nobody of ours has looked at reads "unknown" and not 0 (AiGeneral.Unknown, Virgil 25 Dec 2026); without it the text above stands
@@ -321,7 +341,7 @@ class Remind:
     remind = True; told = None; now = (); known = None
     def lessons(self, st):
         """puts the reminders into the state: two at most, each one once a minute: what is there every time is not read"""
-        self.known = skills(whole=whole(st)) if self.known is None else self.known; st.pop('free', None); st.pop('unknown', None); st.pop('own_zones', None); st.pop('memory', None); st.pop('one_group', None); self.told = self.told or {}; self.now = [x for x in reminders(st, self.known) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
+        self.known = skills(whole=whole(st)) if self.known is None else self.known; st.pop('free', None); st.pop('unknown', None); st.pop('own_zones', None); st.pop('memory', None); st.pop('one_group', None); st.pop('open_group', None); st.pop('even_share', None); st.update({'events': [e for e in st['events'] if not str(e).startswith('uneven:')]} if isinstance(st.get('events'), list) else {}); self.told = self.told or {}; self.now = [x for x in reminders(st, self.known) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
         for x in self.now: self.told[x.split(':')[0]] = st['t']
         if self.now: st['lessons_that_apply_now'] = self.now
         self.command(st)
@@ -589,6 +609,11 @@ def main():
     p.add_argument('--url', default='https://opencode.ai/inference/go/openai/v1'); p.add_argument('--key-file', default='~/.config/ba-codex/opencode.key'); p.add_argument('--log', default='/tmp/ai-general.jsonl');
     p.add_argument('--gpt-key', default='~/.config/ba-codex/openai.key'); p.add_argument('--public', action='store_true', help='questions come from any host: Gate'); p.add_argument('--day-usd', type=float, default=150.0, help='emergency stop for abuse, not a budget'); p.add_argument('--stop-at', type=int, default=0, choices=[0, *range(50, 96)], metavar='0 or 50-95', help='0, the default: never stop (Osama 26 Dec 2026: "take off all limits"). 50-95: ask nothing once a limit of the OpenCode plan is this many %% used; other work runs on that plan'); a = p.parse_args(); OpenAI.stop = a.stop_at
     live, lock = {}, threading.Lock(); gate = Gate(os.path.join(os.path.dirname(os.path.abspath(a.log)), 'STOP'), a.day_usd) if a.public else None
+    began = set()
+    def opening(match, st):
+        if 'open_group' in st and tune().get('open_group', 0) > 0:
+            with lock: began.add(match)
+        return match in began
     def model(match, level, group=''):
         with lock:
             k = match, level + group   # each group has an officer of its own, so they answer side by side
@@ -608,7 +633,7 @@ def main():
                         with lock: gs = gate.check(match, text)
                         with lock:
                             for k in [k for k in live if k[0] not in gate.seen]: live.pop(k).close()
-                    st = json.loads(text); level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '+dev8' if gate else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') + ('+own' if st.get('own_zones') and st.get('free') else '') if path == 'general' and st.get('v') == 2 else path
+                    st = json.loads(text); level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '+dev8' if gate else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+open' if st.get('one_group') and st.get('free') and opening(match, st) else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') + ('+own' if st.get('own_zones') and st.get('free') else '') if path == 'general' and st.get('v') == 2 else path
                     raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); ans.pop('tune', None); ans.update({'tune': own} if (own := tune()) else {}); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))

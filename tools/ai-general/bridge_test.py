@@ -38,6 +38,13 @@ check('every free rulebook has its own-zones twin', all(k + '+own' in b.SYSTEM f
 import tempfile; _d = tempfile.mkdtemp(); _h = b.rules_id('general2free+memory+one', _d); _p = os.path.join(_d, 'rulebooks', _h + '.txt')
 check('the rulebook of a record is kept under its hash, with the lessons', os.path.exists(_p) and open(_p).read() == b.system('general2free+memory+one') and 'LINE UNITS WHEN PUSHED BACK' in open(_p).read())
 check('the same text gives the same hash, another level another', b.rules_id('general2free+memory+one', _d) == _h and b.rules_id('general2free+memory', _d) != _h and len(os.listdir(os.path.join(_d, 'rulebooks'))) == 2)
+# one main effort instead of even shares, and the opening with small groups (Osama 27 Dec 2026, 23:54 and 28 Dec, 00:04; Virgil)
+sent = state(0, False) | dict(even_share=250, events=['uneven: Bravo 900, Delta 100, even is 500', '8A was beaten at Bravo'], one_group=True, open_group=400); r = b.Remind(); r.lessons(sent)
+check('he reads neither the even share nor "uneven" nor the switches', not {'even_share', 'open_group', 'one_group'} & set(sent) and sent['events'] == ['8A was beaten at Bravo'])
+check('the lesson of even shares is gone, the main effort is there', not any('EVEN INVESTMENT' in b.system(k) for k in b.SYSTEM if k.startswith('general2')) and b.system('general2free+memory+one').count('MAIN EFFORT, from 5 minutes on') == 1)
+check('a thin attack sets it off', any(x.startswith('MAIN EFFORT: Bravo: 700 points of ours against 600 known, 900 wins it') for x in b.reminders(state(0, False) | dict(zones=[Z('Bravo', 'middle', 600, 2.0) | dict(our_points_going=700)]))))
+check('a strong one does not', not any(x.startswith('MAIN EFFORT') for x in b.reminders(state(0, False) | dict(zones=[Z('Bravo', 'middle', 400, 2.0) | dict(our_points_going=700)]))))
+for k in ('general2free+one', 'general2free+memory+one'): check(f'{k}: the opening only in its twin', 'every middle zone the team can reach' not in b.SYSTEM[k] and 'every middle zone the team can reach' in b.SYSTEM[k + '+open'] and 'THE OPENING' in b.SYSTEM[k + '+open'])
 import io; real = b.urllib.request.urlopen   # no stop of its own unless --stop-at says one (Osama 26 Dec 2026: "take off all limits"); before, it stopped itself at 85 % of a limit of the plan
 def full(used, stop):
     b.urllib.request.urlopen = lambda *x, **y: io.StringIO(json.dumps({'usage': {'weekly': {'percent': used, 'status': 'ok'}}})); m = b.OpenAI('m@low', '', 'https://opencode.ai/inference/go/openai/v1', 'k'); m.stop = stop; m.limit(); b.urllib.request.urlopen = real; return bool(m.full)
@@ -73,5 +80,11 @@ def _ask(st, match=None):
     except Exception as e: return 0, {'error': repr(e)}
 b.tune = lambda path=None: {}; _r = _ask(state(0, False)); check(f'a question gets its answer {_r}', _r[0] == 200 and _r[1]['plan'] == 'hold' and 'tune' not in _r[1])
 b.tune = lambda path=None: {'known_factor': 2.3}; _r = _ask(state(0, False)); check(f'and the numbers of the server, not those of the model {_r}', _r[0] == 200 and _r[1].get('tune') == {'known_factor': 2.3}); b.tune = _own
-_r = _ask({}, 'ready-check'); check(f'a wrong match id gets the answer that bridge_put.py looks for {_r}', _r == (403, {'error': 'match id'})); check('every question is in the log with its seconds', [type(json.loads(l)['seconds']) for l in open(_log)] == [float] * 3)
+# "+open": only with the field in the state AND the number on the server, and a match keeps what it began with
+_level = lambda: json.loads(open(_log).readlines()[-1])['rulebook']; _st = lambda **k: state(0, False) | dict(one_group=True) | k; _id = lambda: 'game-' + str(uuid.uuid4()); _five, _none = (lambda path=None: {'open_group': 500}), (lambda path=None: {'open_group': 0})
+b.tune = _five; _m = _id(); _r = _ask(_st(open_group=0, t=-1, phase='deployment'), _m); check(f'field and number: the opening {_r} {_level()}', _r[0] == 200 and _level() == 'general2free+memory+one+open')
+_time.sleep(3.2); _ask(_st(t=400), _m); check('the field is gone after five minutes: the same match keeps it', _level().endswith('+open')); _time.sleep(3.2); b.tune = _none; _ask(_st(t=460), _m); check('and when the number goes', _level().endswith('+open'))
+b.tune = _five; _ask(_st(t=400), _id()); check('the number alone: not', _level() == 'general2free+memory+one'); b.tune = _none; _ask(_st(open_group=0, t=-1), _id()); check('the field alone: not', _level() == 'general2free+memory+one')
+b.tune = _five; _ask(state(0, False) | dict(open_group=500), _id()); check('without the rule of one group: not', _level() == 'general2free+memory'); b.tune = _own
+_r = _ask({}, 'ready-check'); check(f'a wrong match id gets the answer that bridge_put.py looks for {_r}', _r == (403, {'error': 'match id'})); check('every question is in the log with its seconds', [type(json.loads(l)['seconds']) for l in open(_log)] == [float] * 9)
 print(f"bridge-test: {'FAILED ' + str(bad) if bad else 'passed'}"); sys.exit(bool(bad))
