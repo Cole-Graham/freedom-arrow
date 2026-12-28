@@ -359,6 +359,8 @@ internal sealed class AiGeneral
         foreach (var (name, l) in new[] { ("long-range SAM", cards.Where(c => c.LrSam)), ("AA helicopter", cards.Where(c => c.AaHeli)), ("recon vehicle", cards.Where(c => c.Scout && c.U.Vehicle)), ("recon helicopter", cards.Where(c => c.Scout && c.U.Type == 8)), ("fighter", cards.Where(c => AiBuy.OpeningFighter && c.Asf)) })
         { var x = l.ToList(); if (x.Count > 0) yield return $"{name} about {x.Min(c => c.Cost)}"; }
     }
+    // A plane is a "fighter" by its default loadout, but the card may have bombs or missiles for ground targets as an option: 15 of the 21 Chinese planes, 9 Russian, 5 American (Virgil, 28 Dec 2026). Only his own deck says so; the loadout of an enemy plane nobody can see
+    internal static bool AlsoStrikes(IEnumerable<AiCard> plane) => plane.Any(c => c.R == AiRole.Air && c.Strike && !c.Sead) && AiClass.Of(plane.First().U) == "fighter";
     // what a bot can buy, with prices: units by role, the vehicles its squads can ride in, and what it buys first by itself
     internal static string DeckText(List<AiCard> cards, bool classes = false)
     {
@@ -366,7 +368,7 @@ internal sealed class AiGeneral
         // A squad's reach against vehicles stands with it, in metres as on its card, or that it has no such weapon (Osama 26 Dec 2026: "let the AI decide what to buy I'm just trying to make sure it knows what it's buying. Combat
         // engineers have no at abilities"). Until then he read "Combat Engineers 70 (9 men)" beside "Troopers 70 (9 men)": the first has no round that goes through 100 of armour, the second reaches 400 m. Of the card whose price is shown
         string At(IGrouping<string, AiCard> c) { float r = c.OrderBy(x => x.Cost).First().AtRange; return r > 0f ? $", anti-tank {2f * r:0} m" : ", no anti-tank weapon"; }
-        string Card(IGrouping<string, AiCard> c) => $"{c.Key} {c.Min(x => x.Cost)}{(c.First().U.Infantry ? $" ({AiDeck.Men(c.First())} men{At(c)}{(c.First().Rides?.Any(r => AiFacts.Fast(r.Id)) != false ? "" : ", slow rides only")})" : c.All(x => x.GunAa) ? " (guns only: guards a long-range SAM, not for the front)" : c.First().LightTank ? " (fire support for squads, not a tank)" : c.Any(AiBuy.Escorts) ? $" (SEAD plane, {c.Where(AiBuy.Escorts).Min(x => x.Cost)}: ask for it by name)" : "")}";
+        string Card(IGrouping<string, AiCard> c) => $"{c.Key} {c.Min(x => x.Cost)}{(c.First().U.Infantry ? $" ({AiDeck.Men(c.First())} men{At(c)}{(c.First().Rides?.Any(r => AiFacts.Fast(r.Id)) != false ? "" : ", slow rides only")})" : c.All(x => x.GunAa) ? " (guns only: guards a long-range SAM, not for the front)" : c.First().LightTank ? " (fire support for squads, not a tank)" : c.Any(AiBuy.Escorts) ? $" (SEAD plane, {c.Where(AiBuy.Escorts).Min(x => x.Cost)}: ask for it by name)" : "")}{(classes && AlsoStrikes(c) ? " (also with bombs or missiles for ground targets)" : "")}";
         // classes: with the memory of the enemy (AiPicture.cs) the names stand behind the class the enemy's units are told with, so he can match class against class
         string Names(IEnumerable<IGrouping<string, AiCard>> l) => classes ? string.Join(" | ", l.GroupBy(c => AiClass.Of(c.First().U)).Select(k => $"{k.Key} = {string.Join(", ", k.Select(Card))}")) : string.Join(", ", l.Select(Card));
         return string.Join("; ", cards.Where(c => c.R is not (AiRole.Supply or AiRole.Other) && !c.U.Name.Contains("A-10")).GroupBy(c => c.R).Select(g => $"{g.Key}: {Names(g.GroupBy(c => c.U.Name.Trim()).OrderByDescending(c => c.Any(AiBuy.Escorts)).Take(12))}"))
