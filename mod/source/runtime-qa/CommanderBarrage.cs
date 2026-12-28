@@ -24,7 +24,7 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    const float ShellWait = 15f, GunEvery = 45f;
+    const float ShellWait = AiGeneral.ShellWait, GunEvery = 45f;
     static readonly Dictionary<int, float> gunFired = new(), gunMoved = new(); static readonly List<(Vector3 at, float t, string side)> barrages = new(); static readonly List<(int bot, int gun, float t, float pct)> gunChecks = new(); static int gunLogs; static bool gunsBroken;
     static (float min, float max) GunRange(Bot b, int u)
     {
@@ -82,15 +82,30 @@ internal static partial class Commander
         foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid && o.Group.Plus))
             foreach (var u in o.Units.Where(k => k.Value == Role.Arty).Select(k => k.Key).ToList())
             {
-                if (n >= (worth >= 400f ? 6 : 3) || o.Retreating.ContainsKey(u) || now - gunFired.GetValueOrDefault(u, -99f) < GunEvery) continue; var p = PosOf(u); if (p == Vector3.zero) continue; var (min, max) = GunRange(o, u); float d = Flat(p, at); if (d < min || d > 0.97f * max || max < 500f) continue;
+                if (n >= (worth >= 400f ? 6 : 3) || o.Retreating.ContainsKey(u) || now - gunFired.GetValueOrDefault(u, -99f) < GunEvery) continue; var p = PosOf(u); if (p == Vector3.zero) continue; var (min, max) = GunRange(o, u); float d = Flat(p, at); if (d < min || d > 0.97f * max || max < 500f) continue; float pct = GunAmmo(bus, u); if (pct is >= 0f and < 1f) { S(o, "gun_empty"); continue; }   // no shells: it would count as fired and hold the attack back for nothing
                 try
                 {
                     bus.Commands.FireMissionPointTarget.Invoke(new FireMissionPointData { UnitsList = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(), GroupName = "", TargetGroupName = "", TargetVector = at, AmmoType = AmmoTypeEnum.Basic, Duration = DurationEnum.Short, Dispersion = 60f, ErrorRadius = 0f, Blocking = false, Queue = false }, out _);
-                    gunFired[u] = now; n++; float pct = GunAmmo(bus, u); gunChecks.Add((o.Uid, u, now, pct)); S(o, "fire_mission"); if (Few(gunLogs++, 60)) Log($"bot {o.Uid} t={now - o.BattleAt:0}: gun {u} ({pct:0} % ammo) fires at an enemy position worth {worth:0}, {d:0} away (range {min:0}-{max:0})");
+                    gunFired[u] = now; n++; gunChecks.Add((o.Uid, u, now, pct)); S(o, "fire_mission"); if (Few(gunLogs++, 60)) Log($"bot {o.Uid} t={now - o.BattleAt:0}: gun {u} ({pct:0} % ammo) fires at an enemy position worth {worth:0}, {d:0} away (range {min:0}-{max:0})");
                 }
                 catch (Exception e) { gunsBroken = true; Err("fire mission", e); return false; }
             }
         if (n == 0) return false; barrages.Add((at, now, b.Side)); return true;
+    }
+    // Why no gun of the team fires at this place now, for the general ("fires" in the state) and the log. At most 60 characters: the bridge refuses the whole state when it is longer. Distances in km of the map, as every place he reads
+    static string WhyNoShells(EcsEventBus bus, Bot b, Vector3 at, float now)
+    {
+        if (gunsBroken) return "fire missions do not work in this match";
+        float left = 999f, gap = 99999f; bool empty = false, close = false, repair = false, moves = false, any = false, ready = false;
+        foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid && o.Group.Plus)) foreach (var u in o.Units.Where(k => k.Value == Role.Arty).Select(k => k.Key))
+        {
+            var (min, max) = GunRange(o, u); if (max < 500f) continue; any = true; if (o.Retreating.ContainsKey(u)) { repair = true; continue; } var p = PosOf(u); if (p == Vector3.zero) continue; float d = Flat(p, at);
+            if (d < min) { close = true; continue; } if (d > 0.97f * max) { if (d - 0.97f * max < gap) { gap = d - 0.97f * max; moves = now - gunMoved.GetValueOrDefault(u, -999f) < 90f; } continue; }
+            float l = GunEvery - (now - gunFired.GetValueOrDefault(u, -999f)); if (l > 0f) { left = Math.Min(left, l); continue; } if (GunAmmo(bus, u) is >= 0f and < 1f) empty = true; else ready = true;
+        }
+        if (!any) return "no guns"; if (ready) return bots.Any(o => o.TeamUid == b.TeamUid && o.Units.Keys.Any(u => !Aboard(u) && Flat(PosOf(u), at) < 150f)) ? "not fired: our own units are too close to the target" : "not fired: the same place was shelled a moment ago";
+        if (left < 999f) return FormattableString.Invariant($"reloading, ready in {left:0} s"); if (empty) return "the gun in range has no shells left";
+        if (gap < 99999f) return FormattableString.Invariant($"out of range by {Math.Max(0.1f, gap / 1000f):0.0} km{(moves ? ", the gun is moving up" : "")}"); return close ? "the target is too close for the guns" : repair ? "the guns are away for repair or shells" : "no gun in range";
     }
     static float GunAmmo(EcsEventBus bus, int u) { try { return bus.Gameplay.GetUnitsAmmo.Invoke(Ints(new List<int> { u }), new AmmoFilterData { Type = NodeAmmoType.AnyArtilleryAmmo, SpecificAmmoNameFilter = "" }).AmmoCostPercents; } catch { return -1f; } }
     // did it really fire: the ammunition 30 s after the order

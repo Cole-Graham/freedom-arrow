@@ -10,7 +10,8 @@ using System.Linq;
 namespace FreedomArrow;
 
 internal sealed class ForcePiece { public int Id; public float X, Z, Reach = 99999f; public bool Free = true; public readonly List<int> With = new(); public readonly Dictionary<AiRole, int> Count = new(); internal int Size => Count.Values.Sum(); internal void Add(AiRole r) => Count[r] = Count.GetValueOrDefault(r) + 1; }
-internal sealed class FireOrder { public int Zone; public float At, Until, FiredAt = -1f; public bool Wait; public string Note = "ordered"; }
+// WaitAt: when an attack was first told to wait for it (one wait an attack); Told: what the log last said about it
+internal sealed class FireOrder { public int Zone; public float At, Until, FiredAt = -1f, WaitAt = -1f; public bool Wait; public string Note = "ordered", Told = ""; }
 internal sealed class BotForces
 {
     internal const int Max = 4, Least = 3; internal static readonly AiRole[] Kinds = { AiRole.Armor, AiRole.Ifv, AiRole.Inf, AiRole.AT, AiRole.Recon };

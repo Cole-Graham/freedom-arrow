@@ -1,7 +1,7 @@
 // FA Commander, the LLM's team only (BattleGroup.Plus): a bot's army in up to four groups, and shells where the general wants them (Osama 23 Dec 2026, proposal v2; AiForces.cs has the rules).
 //  - Regroup: every order pass the game's units become pieces (a vehicle with its squads, a squad on foot) and AiForces brings the groups to what the general wants. Empty rides follow their squads.
 //  - Each group is planned by the code that planned the whole army: Bot.Group is the group being planned, group A outside these calls.
-//  - Fires: every gun in range shells the strongest known enemy at the named zone; "wait" holds the groups that go there until the shells have landed, 60 s at most.
+//  - Fires: every gun in range shells the strongest known enemy at the named zone; "wait" holds the groups that go there while shells are on their way, once an attack. When no gun can fire it holds nobody, and the general is told why.
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -128,13 +128,14 @@ internal static partial class Commander
     static void Fires(EcsEventBus bus, float now, float age)
     {
         if (llm == null || now - fireAt < 3f) return; fireAt = now; var team = bots.Where(b => b.Side == llmSide && b.Group.Plus).ToList(); if (team.Count == 0) return; var a = team[0]; foreach (var g in TeamGroups(a)) g.WaitFire = false;
-        bool guns = team.Any(b => b.Units.Any(k => k.Value == Role.Arty && GunRange(b, k.Key).max >= 900f));
         foreach (var f in llm.Fires.ToList())
         {
             var zone = age >= f.Until ? null : zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == f.Zone); if (zone == null) continue; var goal = zone.transform.position; var near = Known2(a).Where(e => now - e.T < 75f && e.Type is not (8 or 16) && Flat(e.At, goal) < 600f).ToList();
-            float Round(Vector3 at) => near.Where(e => Flat(e.At, at) < 200f).Sum(e => e.Cost); f.Note = !guns ? "no guns" : near.Count == 0 ? "no known enemy there" : f.FiredAt >= 0f ? "fired" : "no gun in range or loaded yet";
-            foreach (var t in near.OrderByDescending(e => Round(e.At)).Take(3)) if (Barrage(bus, a, t.At, Math.Max(80f, Round(t.At)), now)) { if (f.FiredAt < 0f) { f.FiredAt = age; if (Few(fireLogs++, 60)) Log($"t={age:0}: shells on {zone.Data.HUDText} as ordered, an enemy position worth {Round(t.At):0}"); } break; }
-            if (AiGeneral.Waits(f, age, near.Count > 0, guns, ShellWait)) foreach (var g in TeamGroups(a)) if (g.Zone == f.Zone) g.WaitFire = true;
+            float Round(Vector3 at) => near.Where(e => Flat(e.At, at) < 200f).Sum(e => e.Cost); bool fired = false; var marks = near.OrderByDescending(e => Round(e.At)).Take(3).ToList();
+            foreach (var t in marks) if (Barrage(bus, a, t.At, Math.Max(80f, Round(t.At)), now)) { fired = true; if (f.FiredAt < f.WaitAt || f.FiredAt < 0f) { f.FiredAt = age; if (Few(fireLogs++, 60)) Log($"t={age:0}: shells on {zone.Data.HUDText} as ordered, an enemy position worth {Round(t.At):0}"); } break; }
+            f.Note = near.Count == 0 ? "no known enemy there" : fired ? "firing now" : WhyNoShells(bus, a, marks[0].At, now); bool waits = AiGeneral.Waits(f, age, near.Count > 0);
+            if (waits) foreach (var g in TeamGroups(a)) if (g.Zone == f.Zone) { g.WaitFire = true; S(a, "fire_wait_3s"); }
+            string told = waits ? "waits for the shells" : f.Wait ? "does not wait: " + new string(f.Note.Where(c => !char.IsDigit(c)).ToArray()) : ""; if (told != f.Told) { f.Told = told; if (told != "" && Few(fireLogs++, 60)) Log($"t={age:0}: the attack on {zone.Data.HUDText} {(waits ? told : "does not wait: " + f.Note)}"); }
         }
         MortarInfantry(bus, team, now);
         // Osama 24 Dec 2026: "I never see the AI LLM use arty or bombing with planes": without an order the guns and mortars that are loaded shell the dearest enemy position in their range by themselves

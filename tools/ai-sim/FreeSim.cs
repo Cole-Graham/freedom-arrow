@@ -82,7 +82,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); Unknown(); Own(); Planes(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); Unknown(); Own(); Planes(); Shells(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -106,6 +106,17 @@ internal static class FreeSim
         U("ours", Told(true, 200, w => w.Zones[3].Owner = 1), "0 on"); U("the enemy's", Told(true, 200, w => w.Zones[3].Owner = 0), "unknown on"); U("a unit of ours 890 away", Told(true, 200, w => At(w, 890)), "0 on"); U("a unit of ours 910 away", Told(true, 200, w => At(w, 910)), "unknown on");
         U("a helicopter of ours over it", Told(true, 200, w => w.Units.Add((new OpsUnit { Id = 50, X = 2000, Z = 1500, Value = 100 }, AiRole.Heli))), "unknown on"); U("one squad spotted there all the same", Told(true, 200, w => w.Es.Add(new OpsEnemy { X = 2000, Z = 1500, Value = 40, Kind = "infantry" })), "40 units on");
         Check("U1 unknown", !new World(true, 200f, 800, -600).Gen.Unlooked, "off unless a match asks for it"); U("switched off", Told(false, 200), "0"); U("switched off, never looked at", Told(false, -1), "0"); U("with the locks", Told(true, 200, null, 200f, false), "0");
+    }
+    // an attack waits for shells that are on their way, once (AiGeneral.Waits; Osama 27 Dec 2026, fight 10337446)
+    static void Shells()
+    {
+        const string with = "{\"plan\":\"test\",\"jobs\":[],\"fires\":[{\"zone\":\"Bravo\",\"wait\":true}]}"; void W(string what, bool got, bool want) => Check("F1 shells", got == want, what);
+        var w = With("Bravo", 800, -600); void Give(string answer) { w.A.FallBacks++; w.Run(40, answer); w.Answer = Nothing; } Give(with); var f = w.Gen.Fires.FirstOrDefault(); if (f == null) { Check("F1 shells", false, "the order is taken"); return; } f.At = f.WaitAt = 200f;
+        W("no gun has fired: it does not wait", AiGeneral.Waits(f, 201f, true), false); f.FiredAt = 210f; W("the shells are on their way", AiGeneral.Waits(f, 212f, true), true); W("nobody known there", AiGeneral.Waits(f, 212f, false), false); W("16 s later", AiGeneral.Waits(f, 226f, true), false);
+        f.FiredAt = 255f; W("fired 55 s after the order", AiGeneral.Waits(f, 258f, true), true); W("60 s after the order it is over", AiGeneral.Waits(f, 261f, true), false); f.FiredAt = 300f; W("a gun that comes after that holds nobody", AiGeneral.Waits(f, 301f, true), false);
+        // dropped in one answer and given again: the same order with the same clock; 3 min after the wait a new one
+        float t = w.T; f.At = f.WaitAt = t; f.FiredAt = t; Give("{\"plan\":\"test\",\"jobs\":[],\"fires\":[]}"); W("dropped", w.Gen.Fires.Count == 0, true); Give(with); W("given again: the old order", w.Gen.Fires.FirstOrDefault() == f, true); W("and no second wait", AiGeneral.Waits(f, w.T, true), false);
+        f.At = f.WaitAt = f.FiredAt = w.T - 200f; Give(with); W("3 min after the wait it is a new order", w.Gen.Fires.Count == 1 && w.Gen.Fires[0] != f, true);
     }
     // the rules for planes (AiPlaneRules.cs), each with its "not yet" side
     static void Planes()

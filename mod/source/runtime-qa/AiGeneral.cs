@@ -19,7 +19,7 @@ internal sealed class GeneralBot { public int Bot; public BotForces Army; public
 internal sealed class AiGeneral
 {
     internal const float OrderLasts = 90f, EvenFrom = 300f;   // no evening out before 5 min (Osama 23 Dec 2026: "commiting to moving to a point is a lot more important")
-    const float FireWait = 60f;
+    internal const float ShellWait = 15f; const float FireWait = 60f, OneWait = 180f; readonly Dictionary<int, FireOrder> gave = new();   // gave: the last fire order of each zone, also when he has dropped it
     readonly Func<string, string, Task<string>> ask; readonly Action<string> log; readonly bool wait;
     sealed class Call { public Task<string> Task; public float At, Due = -1f; public Stopwatch Watch; }
     Call call; float next = float.MinValue;   // the first call is in the deployment phase
@@ -279,8 +279,9 @@ internal sealed class AiGeneral
             var buys = List(r, "buy").Select(q => (bot: Num(q, "bot", 0), q: new AiBuy.Request { Name = Text(q, "unit"), Ride = Text(q, "ride"), Opening = done.At < 0f, Count = Math.Clamp(Num(q, "count", 1), 1, 4), For = Math.Max(0, "ABCD".IndexOf(("A" + Text(q, "group")).ToUpperInvariant()[^1])), At = age })).Where(q => q.q.Name != "").ToList();
             if (Free && Split) foreach (var q in buys) if (bots.FirstOrDefault(b => b.Bot == q.bot) is { } o && !o.Army.Want.ContainsKey(q.q.For)) q.q.For = 0;   // for a group that does not exist: they are A's
             foreach (var b in bots.Where(b => b.Buy != null)) { b.Buy.Ask(buys.Where(q => q.bot == b.Bot).Take(done.At < 0f ? 16 : 3).Select(q => q.q)); if (b.Buy.Requests.Count > 0) said.Add($"{b.Bot} buys {string.Join(", ", b.Buy.Requests.Select(q => q.Text))}"); }
-            // a fire order that is repeated keeps its clock (an attack waits once, 60 s at most); after 3 min it is a new one
-            var fires = new List<FireOrder>(); foreach (var q in List(r, "fires").Take(3)) if (ids.TryGetValue(Text(q, "zone"), out int fz) && !fires.Any(f => f.Zone == fz)) { var f = Fires.FirstOrDefault(f => f.Zone == fz && age - f.At < 180f); if (f == null) { f = new FireOrder { Zone = fz, At = age }; said.Add($"shells on {name(fz)}"); } f.Until = age + OrderLasts; f.Wait = q.TryGetProperty("wait", out var w) && w.ValueKind == JsonValueKind.True; fires.Add(f); }
+            // One wait for a zone and attack: an order that is repeated, or dropped and given again, keeps its clock until 3 min after its wait was over. Fight 10337446, 27 Dec 2026 ("he has a lot of healthy units just sitting around doing nothing"):
+            // he left the order out of one answer at t=189 and gave it again at t=203, and the 60 s began anew
+            var fires = new List<FireOrder>(); foreach (var q in List(r, "fires").Take(3)) if (ids.TryGetValue(Text(q, "zone"), out int fz) && !fires.Any(f => f.Zone == fz)) { var f = gave.GetValueOrDefault(fz); if (f == null || age >= WaitEnd(f) + OneWait) { f = gave[fz] = new FireOrder { Zone = fz, At = age }; said.Add($"shells on {name(fz)}"); } f.Until = age + OrderLasts; f.Wait = q.TryGetProperty("wait", out var w) && w.ValueKind == JsonValueKind.True; if (f.Wait && f.WaitAt < 0f) f.WaitAt = age; fires.Add(f); }
             Fires.Clear(); Fires.AddRange(fires); if (age >= EvenFrom) Even(age, bots, zones, name, es, said);
             log($"t={age:0} ({s:0.0} s): {plan} | {(said.Count == 0 ? "no change" : string.Join(", ", said))}{(refused.Count > 0 ? $" (not taken: {string.Join("; ", refused)})" : "")}");
         }
@@ -351,7 +352,10 @@ internal sealed class AiGeneral
         return string.Join("; ", cards.Where(c => c.R is not (AiRole.Supply or AiRole.Other) && !c.U.Name.Contains("A-10")).GroupBy(c => c.R).Select(g => $"{g.Key}: {Names(g.GroupBy(c => c.U.Name.Trim()).Take(12))}"))
             + $"; rides for squads (price/seats): {string.Join(", ", rides.Take(18).Select(r => $"{r.Name.Trim()} {AiDeck.Price(r) + AiFacts.Cannon(r.Id).extra}/{r.Seats}{(AiFacts.Cannon(r.Id).has ? " cannon" : "")}{(AiFacts.Fast(r.Id) ? " fast" : "")}"))}" + $"; bought first by itself: {string.Join(", ", First(cards))}";
     }
-    // Fires (every 3 s): does an attack on this zone wait. near: an enemy is known there; guns: the team has guns
-    internal static bool Waits(FireOrder f, float age, bool near, bool guns, float shells) => f.Wait && near && guns && age - f.At < FireWait && (f.FiredAt < 0f || age - f.FiredAt < shells);
+    // Fires (every 3 s): does an attack on this zone wait. near: an enemy is known there. Only for shells that are on their way: a gun that is loaded and reaches the zone fires in the same tick that asks this, so FiredAt is set by then; when none
+    // could, the attack goes. Until 27 Dec 2026 it waited up to 60 s for a gun that had yet to come into range or to load (fight 10337446: 211 s in all at Bravo, and not one shell)
+    internal static bool Waits(FireOrder f, float age, bool near) => f.Wait && near && f.FiredAt >= 0f && age - f.FiredAt < ShellWait && age < WaitEnd(f);
+    // when the wait for this order is over at the latest; an order without a wait counts from when it was given
+    static float WaitEnd(FireOrder f) => f.WaitAt < 0f ? f.At : f.FiredAt >= f.WaitAt ? Math.Min(f.FiredAt + ShellWait, f.WaitAt + FireWait) : f.WaitAt + FireWait;
     static readonly JsonSerializerOptions Options = new() { DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull };
 }
