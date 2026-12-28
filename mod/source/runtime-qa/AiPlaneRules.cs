@@ -57,6 +57,33 @@ internal static class PlaneRules
     internal static bool BombHigh(float left, float climb, float orderAt, bool ordered) => orderAt > 0f ? ordered || left < Math.Min(climb, orderAt) : left < climb;
     // atPost: at its place behind the front; sam: distance to the nearest known one, below 0 none
     internal static bool SeadHigh(bool atPost, bool postLow, float sam, float reach, float margin) => atPost && !postLow || sam >= 0f && sam < Math.Max(reach, 3000f) + margin;
+    // how near a SEAD plane goes: today, or far (sead_fire_far), but so near that its own missile reaches
+    internal static float SeadStand(bool escorts, float far, float reach) => far <= 0f ? escorts ? 1800f : 2500f : Math.Max(1000f, Math.Min(far, Math.Max(reach, 1200f) - 200f));
+    static float Dist(float ax, float az, float bx, float bz) => (float)Math.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
+    // back towards the spawn, 100 at a time, until no foe is within keep; 300 from the spawn it ends
+    internal static (float x, float z) BackFrom(float x, float z, float sx, float sz, System.Collections.Generic.List<(float x, float z)> foes, float keep)
+    {
+        for (float d = Dist(x, z, sx, sz); d > 300f && foes.Exists(f => Dist(f.x, f.z, x, z) < keep); d = Dist(x, z, sx, sz)) { float k = Math.Min(100f, d - 299f) / d; x += (sx - x) * k; z += (sz - z) * k; } return (x, z);
+    }
+    // the drive of a long-range SAM (sam_turn; NOTE156: 83 of 141 lost ones were on the road, 63 of them had come nearer to the enemy). Bad: a foe within keep of the place, or of the way there when the way leads towards it. A foe that is near now does
+    // not count when the way leads off
+    internal static bool WayBad(float hx, float hz, float x, float z, System.Collections.Generic.List<(float x, float z)> foes, float keep)
+    {
+        float vx = x - hx, vz = z - hz, len = vx * vx + vz * vz;
+        foreach (var f in foes) { if (Dist(f.x, f.z, x, z) < keep) return true; float k = len < 1f ? 0f : Math.Clamp(((f.x - hx) * vx + (f.z - hz) * vz) / len, 0f, 1f), way = Dist(f.x, f.z, hx + k * vx, hz + k * vz); if (way < keep && way < Dist(f.x, f.z, hx, hz) - 100f) return true; }
+        return false;
+    }
+    // its place, further back towards the spawn until that is no longer so. false: there is none, then the place that is furthest from the nearest foe
+    internal static bool SamPlace(float hx, float hz, ref float x, ref float z, float sx, float sz, System.Collections.Generic.List<(float x, float z)> foes, float keep)
+    {
+        float bx = x, bz = z, best = -1f;
+        for (int n = 0; n < 200; n++)
+        {
+            if (!WayBad(hx, hz, x, z, foes, keep)) return true; float near = 99999f; foreach (var f in foes) near = Math.Min(near, Dist(f.x, f.z, x, z)); if (near > best) { best = near; bx = x; bz = z; }
+            float d = Dist(x, z, sx, sz); if (d < 1f) break; float k = Math.Min(100f, d) / d; x += (sx - x) * k; z += (sz - z) * k;
+        }
+        x = bx; z = bz; return false;
+    }
     // the afterburner: the rest of the tank must cover the way home without it. fires: from "climbs to fire" until its last shot it stays on as long as that is so, else it goes off under a quarter of the tank
     internal static bool Burns(float fuel, float home, bool fires) => fires ? fuel > home : fuel > Math.Max(0.25f, home + 0.08f);
     // how an anti-radar missile ended (SeadLog). type: what the game says it hit (1 ground, 2 water, 3 unit, 4 building, 5 near its target, 6 infantry, 100 another missile), 0 ran out, below 0 no word (offline); own: that was its target

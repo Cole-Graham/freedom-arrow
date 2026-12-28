@@ -83,7 +83,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Ends(); Escorts(); AllIn(); Alone(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Sams(); Ends(); Escorts(); AllIn(); Alone(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -127,6 +127,18 @@ internal static class FreeSim
         N("order at 2,500: low before it, with a climb at 3,000 too", PlaneRules.Approach(2600f, 2500f, false, false) && !PlaneRules.BombHigh(2600f, 3000f, 2500f, false) && !PlaneRules.Approach(2400f, 2500f, false, false) && PlaneRules.BombHigh(2400f, 3000f, 2500f, false)); N("once it is ordered it stays high, and no second approach", PlaneRules.BombHigh(2700f, 3000f, 2500f, true) && !PlaneRules.Approach(2700f, 2500f, true, false) && !PlaneRules.Approach(2700f, 2500f, false, true));
         N("a SEAD plane at its post: high today, also without a SAM", PlaneRules.SeadHigh(true, false, -1f, 4400f, 800f)); N("low with sead_post_low while no SAM is in reach", !PlaneRules.SeadHigh(true, true, -1f, 4400f, 800f) && !PlaneRules.SeadHigh(true, true, 5300f, 4400f, 800f) && PlaneRules.SeadHigh(true, true, 5100f, 4400f, 800f)); N("the margin can be below 0", !PlaneRules.SeadHigh(false, false, 4000f, 4400f, -500f) && PlaneRules.SeadHigh(false, false, 3800f, 4400f, -500f));
         N("afterburner: off under a quarter of the tank on the way", PlaneRules.Burns(0.26f, 0.1f, false) && !PlaneRules.Burns(0.24f, 0.1f, false) && !PlaneRules.Burns(0.37f, 0.3f, false)); N("on while it fires, as long as the rest covers the way home", PlaneRules.Burns(0.2f, 0.15f, true) && !PlaneRules.Burns(0.14f, 0.15f, true));
+    }
+    // the drive of a long-range SAM, and how near planes go to one (PlaneRules; Virgil, NOTE157 and NOTE162). Our spawn at 0,0, the enemy to the right
+    static void Sams()
+    {
+        void N(string what, bool ok) => Check("P3 sams", ok, what); List<(float x, float z)> F(params float[] v) => Enumerable.Range(0, v.Length / 2).Select(i => (v[2 * i], v[2 * i + 1])).ToList();
+        N("an enemy 800 from the place it drives to", PlaneRules.WayBad(500f, 0f, 2000f, 0f, F(2800f, 0f), 900f)); N("the same at 1,000: it drives on", !PlaneRules.WayBad(500f, 0f, 2000f, 0f, F(3000f, 0f), 900f));
+        N("an enemy beside the way", PlaneRules.WayBad(0f, 0f, 3000f, 0f, F(1500f, 600f), 900f)); N("an enemy 700 behind it, its way leads off", !PlaneRules.WayBad(1500f, 0f, 500f, 0f, F(2200f, 0f), 900f)); N("nobody known", !PlaneRules.WayBad(0f, 0f, 3000f, 0f, F(), 900f));
+        float x = 2000f, z = 0f; bool ok = PlaneRules.SamPlace(500f, 0f, ref x, ref z, 0f, 0f, F(2500f, 0f), 900f); N($"its new place is {x:0}, 900 from the enemy", ok && x <= 1600f && x >= 1500f);
+        x = 2000f; z = 0f; ok = PlaneRules.SamPlace(500f, 0f, ref x, ref z, 0f, 0f, F(3000f, 0f), 900f); N("a good place stays as it is", ok && x == 2000f);
+        x = 2000f; z = 0f; ok = PlaneRules.SamPlace(0f, 0f, ref x, ref z, 0f, 0f, F(500f, 0f, 1500f, 0f, -300f, 0f), 900f); N("enemies at the spawn too: no place, it says so", !ok);
+        var (bx, bz) = PlaneRules.BackFrom(4000f, 0f, 0f, 0f, F(5000f, 0f), 2900f); N($"a fighter's place moves back to {bx:0}", bx <= 2100f && bx > 1950f); (bx, bz) = PlaneRules.BackFrom(4000f, 0f, 0f, 0f, F(1000f, 0f), 4300f); N($"no place far enough: {bx:0} from the spawn, not further", bx is >= 298f and <= 400f);
+        N("a SEAD plane: 2,500 and 1,800 today", PlaneRules.SeadStand(false, 0f, 4400f) == 2500f && PlaneRules.SeadStand(true, 0f, 4400f) == 1800f); N("4,000 with a HARM, 3,650 with a Kh-31, 2,550 with a missile that reaches 2,750", PlaneRules.SeadStand(false, 4000f, 4400f) == 4000f && PlaneRules.SeadStand(true, 4000f, 3850f) == 3650f && PlaneRules.SeadStand(false, 4000f, 2750f) == 2550f);
     }
     // the AA of each group in the state (Virgil, NOTE149): two short-range units with group A, one long-range SAM with nobody
     static void Escorts()
@@ -399,6 +411,11 @@ internal static class FreeSim
         {
             var b = New(); Ask(b, tank, 60f); float money = 0f; for (float t = 60f; t < 120f; t += 3f) { money += 10f; var q = b.Decide(In(money, t)); if (q != null) money -= q.Cost; } float had = b.WishFund; b.Ask(Array.Empty<AiBuy.Request>()); float before = 0f; for (float t = 120f; t < 171f; t += 3f) { if (t < 160f) before = b.WishFund; money += 10f; var q = b.Decide(In(money, t)); if (q != null) money -= q.Cost; }
             Check("G5 empty list", had > 0f && before > 0f && b.WishFund == 0f, $"{had:0} saved, still {before:0} after 40 s with an empty list, {b.WishFund:0} after 45");
+        }
+        {   // scout_heli_max: scouts that die at once, 20 min
+            var both = Enumerable.Range(1, 40).Select(n => deck(n % 3 + 1, new System.Random(n))).First(l => l.Any(c => c.Scout && c.U.Type == 8) && l.Any(c => c.Scout && c.U.Vehicle)); 
+            (int helis, int cars) Scouts(string tune, int alive) { Tune.Reset(); if (tune != "") { using var j = JsonDocument.Parse($"{{\"tune\":{{{tune}}}}}"); Tune.Read(j.RootElement, _ => { }); } var b = new AiBuy(both, new System.Random(5)) { Plus = true, Free = true }; int cars = 0; for (float t = 100f; t < 1300f; t += 3f) { var i = In(500f, t); i.Scouts = alive; i.TeamScoutHelis = b.ScoutHelis; var q = b.Decide(i); if (q?.Scout == true && q.Card.U.Type != 8) cars++; } Tune.Reset(); return (b.ScoutHelis, cars); }
+            var free = Scouts("", 1); var two = Scouts("\"scout_heli_max\":2", 1); var none = Scouts("\"scout_heli_max\":0", 0); Check("G6 scouts", free.helis > 2 && two.helis == 2 && two.cars == 0, $"one scout vehicle alive: {free.helis} helicopters without a limit (all its cards), {two.helis} with 2 and {two.cars} more vehicles"); Check("G6 scouts", none.helis == 0 && none.cars > 3, $"limit 0 and no scout alive: {none.helis} helicopters, {none.cars} vehicles");
         }
         {   // the long-range SAM comes before his list and may take his money
             var b = New(); Ask(b, squad, 60f); float money = 100f; bool sam = false; string first = null; for (float t = 60f; t < 400f && first == null; t += 3f) { if ((int)t % 15 == 0) Ask(b, squad, t); money += 10f; var i = In(money, t); i.LrSams = 0; var q = b.Decide(i); if (q != null) { first = q.Card.U.Name; sam = q.Card.LrSam; money -= q.Cost; } } Check("G5 the SAM first", sam && money >= 0f, $"a bot without its long-range SAM buys {first}");

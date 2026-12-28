@@ -77,6 +77,8 @@ internal static partial class Commander
         if (say) { S(b, "strike_held_sam"); if (Few(planeLogs++, 160)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: strike on {worth:0} points at {to.x:0},{to.z:0} held back: a long-range SAM at {s.X:0},{s.Z:0}, last seen {s.Age:0} s ago, stands {d:0} from the way (reach {Tune.SamReach.For(b.Uid):0})"); }
         return true;
     }
+    // the long-range SAMs we know: the general's picture keeps those that are out of sight, and what was spotted in the last 60 s
+    static List<(float x, float z)> LrSams(Bot b, float now) { var l = samsKnown.Select(q => (q.X, q.Z)).ToList(); l.AddRange(Known2(b).Where(e => e.Role == AiUnit.LRSAM && now - e.T < 60f).Select(e => (e.At.x, e.At.z))); return l; }
     // where a plane with bombs will drop, by the same choice as its run (Precise, Bomb); null: nothing known, the run itself says so
     static Vector3? StrikePlace(Bot b, int u, Vector3 p, BotPlaneGuns.Load load, float speed, float now)
     {
@@ -93,6 +95,7 @@ internal static partial class Commander
         {
             float left = Flat(PosOf(u), run.Aim); S(b, "strike_home_before_release"); S(b, left <= 2500f ? "strike_home_before_release_under_2500" : left <= 5000f ? "strike_home_before_release_under_5000" : "strike_home_before_release_farther"); why += $", {left:0} to go, nothing released";
         }
+        if (sorties.TryGetValue(u, out var ends)) PlaneOut(u, ends);
         var go = tf; if (tf.Units.Count > 1) { tf.Units.Remove(u); go = new TaskForce { Kind = Role.Air, StageAt = now, AbOff = tf.AbOff }; go.Units.Add(u); b.Forces.Add(go); }
         go.Home = true; go.Hurt = false; go.Stage = 0; go.OrderedAt = now; bombRuns.Remove(u); sorties.Remove(u); burnAt.Remove(u); climb.Remove(u); heightAt.Remove(u);
         if (!b.Group.Plus) HomeOrder(bus, b, new List<int> { u }, now);   // the ground guard sends the normal AI's planes home this way too
@@ -266,10 +269,12 @@ internal static partial class Commander
                     if (run == null && samHeld.TryGetValue(b.Side, out var held) && now - held.at < 60f && (sam == null || Flat(sam.At, held.sam) > 300f)) sam = new Seen { At = held.sam, T = now, Role = AiUnit.LRSAM };   // first the one that holds the strikes back, all planes of a flight the same
                     // Osama 24 Dec 2026: "the escorting SEAD plane should never pass the median central frontline": at most 300 short of our front line and of the middle between the spawns, beside the strike's way. Its missiles reach 3,000 and more
                     var ax = b.EnemySpawn - b.Spawn; ax.y = 0f; float len = Math.Max(1f, ax.magnitude); ax /= len; float limit = Math.Max(300f, Math.Min(b.FrontShare > 0f ? b.FrontShare : 0.25f, 0.5f) * len - 300f), at = Vector3.Dot(p - b.Spawn, ax);
+                    // sead_fire_far (Virgil, NOTE162): the median shot fell at 3,000, inside the reach of every long-range SAM (3,000 to 4,275 against a high plane); its missiles reach 3,850 to 4,400. It stays that far from every one we know, and turns back when it is nearer
+                    float fireFar = Tune.SeadFireFar.For(b.Uid), stand = PlaneRules.SeadStand(run != null, fireFar, load.reach); var sams = fireFar > 0f ? LrSams(b, now) : null; bool deep = sams != null && sams.Any(q => Flat(new Vector3(q.x, 0f, q.z), p) < stand - 300f);
                     if (run == null && sam == null) idle = "no strike to escort and no SAM known";
-                    else if (now - s.OrderedAt > 6f || at > limit + 200f && now - s.OrderedAt > 2f)
+                    else if (now - s.OrderedAt > 6f || (at > limit + 200f || deep) && now - s.OrderedAt > 2f)
                     {
-                        s.OrderedAt = now; var goal = run?.Aim ?? sam.At; var way = b.Spawn - goal; way.y = 0f; var to = goal + way.normalized * (run != null ? 1800f : 2500f); float over = Vector3.Dot(to - b.Spawn, ax) - (at > limit ? limit - 900f : limit); if (over > 0f) to -= ax * over; if (tf.Units.Count > 1) to += new Vector3(-ax.z, 0f, ax.x) * (200f * (tf.Units.IndexOf(u) - 0.5f * (tf.Units.Count - 1))); to.y = p.y;   // a flight: beside each other, 200 apart
+                        s.OrderedAt = now; var goal = run?.Aim ?? sam.At; var way = b.Spawn - goal; way.y = 0f; var to = goal + way.normalized * (fireFar > 0f && run != null ? 1800f : stand); float over = Vector3.Dot(to - b.Spawn, ax) - (at > limit ? limit - 900f : limit); if (over > 0f) to -= ax * over; if (tf.Units.Count > 1) to += new Vector3(-ax.z, 0f, ax.x) * (200f * (tf.Units.IndexOf(u) - 0.5f * (tf.Units.Count - 1))); if (sams != null) { var (tx, tz) = PlaneRules.BackFrom(to.x, to.z, b.Spawn.x, b.Spawn.z, sams, stand); to = new Vector3(tx, p.y, tz); if (deep) S(b, "sead_too_near"); } to.y = p.y;   // a flight: beside each other, 200 apart
                         Fly(bus, tf, u, to, 0, 0); S(b, at > limit + 200f ? "sead_turned_back" : "sead_order"); if (s.Start < 0f) { s.Start = now; if (Few(planeLogs++, 160)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: SEAD plane {u} {(run != null ? "escorts a strike" : "goes for a SAM")}, {Flat(goal, p):0} away, stays {limit:0} from our spawn at most"); }
                     }
                     s.AtPost = at > limit - 700f; bool postLow = Tune.SeadPostLow.For(b.Uid) >= 0.5f; var nearest = sam ?? (postLow ? Known2(b).Where(x => x.Role is AiUnit.LRSAM or AiUnit.SRSAM && now - x.T < 60f).OrderBy(x => Flat(x.At, p)).FirstOrDefault() : null);   // behind a strike it has no SAM of its own
@@ -287,13 +292,16 @@ internal static partial class Commander
                     // enemy plane within 5,000 after a fight, time for its missiles to arrive: home
                     if (prey != null && Flat(prey.At, p) < (s.MetAt >= 0f ? 5000f : 0f)) s.MetAt = now; if (s.MetAt >= 0f && now - s.MetAt > 8f) { S(b, "fighter_home_fought"); GoHome(bus, b, tf, u, "its fight with an enemy plane is over", now); continue; }
                     bool heli = HuntHelis && prey == null && Opener && s.MetAt < 0f; if (heli) prey = Helos(b).Where(x => now - x.T < 6f).OrderBy(x => Flat(x.At, p)).FirstOrDefault();
-                    float lane = Lane(b, dir, out float half); var post = b.Spawn + dir * hold + side * (lane + (s.Left ? -half : half)); post.y = p.y; float far = prey == null ? 9999f : Flat(prey.At, p); if (far < Tune.ClimbFighter.For(b.Uid)) climb.Add(u); else climb.Remove(u);
-                    if (at > line) { if (s.Fights || now - s.OrderedAt > 4f) { s.Fights = false; s.OrderedAt = now; s.BackAt = now; Fly(bus, tf, u, post, 0, 0); S(b, "fighter_turned_back"); if (Few(planeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} {front - at:0} from the front line: back behind it"); } }
+                    float lane = Lane(b, dir, out float half); var post = b.Spawn + dir * hold + side * (lane + (s.Left ? -half : half)); post.y = p.y; float far = prey == null ? 9999f : Flat(prey.At, p);
+                    // fighter_sam_keep (Virgil, NOTE162): 59 % of the later fighters were lost, 81 of 86 on record to long-range SAMs; 1,500 behind the front line is inside the reach of nearly every one
+                    float samKeep = Tune.FighterSamKeep.For(b.Uid); var near = samKeep > 0f ? LrSams(b, now) : null; bool inReach = near != null && near.Any(q => Flat(new Vector3(q.x, 0f, q.z), p) < samKeep - 400f); Vector3 Off(Vector3 v) { if (near == null) return v; var (vx, vz) = PlaneRules.BackFrom(v.x, v.z, b.Spawn.x, b.Spawn.z, near, samKeep); return new Vector3(vx, v.y, vz); } post = Off(post); if (inReach) S(b, "fighter_sam_seconds");
+                    if (far < Tune.ClimbFighter.For(b.Uid)) climb.Add(u); else climb.Remove(u);
+                    if (at > line || inReach) { if (s.Fights || now - s.OrderedAt > 4f) { s.Fights = false; s.OrderedAt = now; s.BackAt = now; Fly(bus, tf, u, post, 0, 0); S(b, "fighter_turned_back"); if (Few(planeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} {front - at:0} from the front line: back behind it"); } }
                     else if (far < 4000f && now - s.BackAt > 5f)
                     {
                         if (!s.Fights || now - s.OrderedAt > 6f) { if (!s.Fights && Few(planeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} engages an enemy {(heli ? "helicopter" : "plane")} {far:0} away"); s.Fights = true; if (!heli) s.MetAt = now; s.OrderedAt = now; Fly(bus, tf, u, post, 0, 4000, HuntHelis && Opener ? 4000 : 0); S(b, heli ? "fighter_heli" : "fighter_order"); }
                     }
-                    else if (s.Fights || now - s.OrderedAt > 12f || Flat(p, post) < 300f) { if (Flat(p, post) < 300f) { s.Left = !s.Left; post = b.Spawn + dir * hold + side * (lane + (s.Left ? -half : half)); post.y = p.y; } s.Fights = false; s.OrderedAt = now; Fly(bus, tf, u, post, 0, 0); S(b, "fighter_holds"); }
+                    else if (s.Fights || now - s.OrderedAt > 12f || Flat(p, post) < 300f) { if (Flat(p, post) < 300f) { s.Left = !s.Left; post = b.Spawn + dir * hold + side * (lane + (s.Left ? -half : half)); post.y = p.y; post = Off(post); } s.Fights = false; s.OrderedAt = now; Fly(bus, tf, u, post, 0, 0); S(b, "fighter_holds"); }
                     S(b, "fighter_seconds"); if (at > front) S(b, "fighter_past_front_seconds"); if (now - s.SeenAt > 75f) idle = "no enemy plane for 75 s";
                 }
                 if (planeAimed.TryGetValue(u, out var aim) && now - aim.at < 1.5f && (left > Commits && !Lased(u) || !strike) && !(aim.role == AiUnit.LRSAM && bots.Any(o => o.TeamUid == b.TeamUid && o.Forces.Any(f => f.Kind == Role.Air && !f.Home && f.Units.Any(o.SeadPlanes.Contains)))) && !(sead && load.sead) && !(!strike && !sead && aim.role >= AiUnit.AssaultPlane)) { GoHome(bus, b, tf, u, $"{aim.by} aims at it", now); continue; }

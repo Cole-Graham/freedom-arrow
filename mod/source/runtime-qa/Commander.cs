@@ -48,7 +48,7 @@ internal static partial class Commander
     // like players (dev.9 log: each bot spent ~2,350 in its first ~4.5 min = 1,500 + 200/min).
     const float BuyEvery = 3f, OrderEvery = 6f;
 
-    sealed class TaskForce { public int Escorts = -1; public float AirSince = -99f, AirSeen = -99f, AirIn = -99f, AirEnd = -99f, AirPause, AirAsk = -99f; public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Front, FrontSlot, Home, Stocked, Hurt, Followed; public BattleGroup Ward; public readonly Dictionary<int, Role> Mates = new(); public Vector3 Shift; public Vector3 Spot, Aim; public float Wiggle, ArtyNext, ArtyAmmoAt; public int Side, ArtyMoves; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public float FuelFull, LastFuel = -1f, LastFuelAt, Burn, Speed; public Vector3 LastPos; public float LastPosAt; public bool AbOff; public float BombAt = -999f; public TaskForce EscortOf; public float StillAt; public Vector3 StillPos; }
+    sealed class TaskForce { public int Escorts = -1; public float AirSince = -99f, AirSeen = -99f, AirIn = -99f, AirEnd = -99f, AirPause, AirAsk = -99f; public readonly List<int> Units = new(); public int Zone; public float OrderedAt = -99f; public bool Support; public Role Kind; public bool Front, FrontSlot, Home, Stocked, Hurt, Followed; public BattleGroup Ward; public readonly Dictionary<int, Role> Mates = new(); public Vector3 Shift; public Vector3 Spot, Aim; public float Wiggle, ArtyNext, ArtyAmmoAt; public int Side, ArtyMoves; public readonly List<int> Riders = new(); public int Stage; public float StageAt; public float FuelFull, LastFuel = -1f, LastFuelAt, Burn, Speed; public Vector3 LastPos; public float LastPosAt; public bool AbOff; public float BombAt = -999f; public TaskForce EscortOf; public float StillAt, StaysAt = -99f; public Vector3 StillPos; }
     sealed class Bot
     {
         public readonly BotForces Army = new(); public BattleGroup Group; public Bot() { Group = Army.G[0]; }   // Group: A, or the group being planned (CommanderForces.cs)
@@ -115,7 +115,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeSeen.Clear(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeSeen.Clear(); SamPlaneReset(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -154,7 +154,7 @@ internal static partial class Commander
                     if (now >= b.NextBuy) { b.NextBuy = now + (b.Group.Plus && now - b.BattleAt < 10f ? 0.25f : BuyEvery); Census(bus, b); Buy(bus, b); }   // the general's opening list at once (Osama 23 Dec 2026: "it didn't buy a full opener"; one every 3 s took 33 s)
                     if (now >= b.NextOrder || (b.Group.Plus && now - b.BattleAt < 20f && now >= b.NextOrder - OrderEvery + 1.5f)) { b.NextOrder = now + OrderEvery; Census(bus, b); Orders(bus, b, zones); }
                     if (now >= b.NextReport) { b.NextReport = now + 60f; Report(bus, b, zones); }
-                    if (now >= b.NextUnloadCheck) { b.NextUnloadCheck = now + 1f; ReadState(); KeepPass(now); if (b.DropAt.Count > 0) Unloads(bus, b, now); Engaged(bus, b, now); AirAlert(bus, b, now); Rules(b, now); Save(bus, b, now); PlanesHome(bus, b, now); PlaneGuard(bus, b, now); Planes(bus, b, now); Pilots(bus, b, now); Panic(bus, b, now); KeepRadars(bus, b); Observe(bus, b, now); if (now >= b.NextRetreat) { b.NextRetreat = now + 2f; Retreats(bus, b, now, zones); } }   // every second: unload, squads under fire to cover, radar keeper
+                    if (now >= b.NextUnloadCheck) { b.NextUnloadCheck = now + 1f; ReadState(); KeepPass(now); if (b.DropAt.Count > 0) Unloads(bus, b, now); Engaged(bus, b, now); AirAlert(bus, b, now); Rules(b, now); Save(bus, b, now); PlanesHome(bus, b, now); PlaneGuard(bus, b, now); PlaneLook(b, now); Planes(bus, b, now); Pilots(bus, b, now); Panic(bus, b, now); KeepRadars(bus, b); Observe(bus, b, now); if (now >= b.NextRetreat) { b.NextRetreat = now + 2f; Retreats(bus, b, now, zones); } }   // every second: unload, squads under fire to cover, radar keeper
                 }
                 catch (Exception e) { Err($"bot {b.Uid}", e); }
             }
@@ -339,6 +339,7 @@ internal static partial class Commander
                         if (lr == Role.Supply) S(b, b.DroppedAt.ContainsKey(u) ? "truck_lost_after_drop" : "truck_lost_before_drop");
                         if (b.Retreating.ContainsKey(u)) S(b, "lost_while_retreating");
                     }
+                    if (b.LrSam.Contains(u)) SamLook(b, u, 0f, Time.unscaledTime, true); PlaneGone(b, u, Time.unscaledTime);
                     lastRide.Remove(u); lastFuel.Remove(u);
                 }
                 b.LastPos.Remove(u); b.TruckHold.Remove(u);
@@ -946,7 +947,7 @@ internal static partial class Commander
         if (b.Group.Plus) foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid))
         {
             int guns = o.Units.Count(k => k.Value == Role.Arty && !o.Mortars.Contains(k.Key) && AiFacts.GroundRange(unitIdOf.GetValueOrDefault(k.Key)) is not (> 0f and < 900f)), ships = o.Units.Count(k => k.Value == Role.Heli && !o.Scouts.ContainsKey(k.Key) && !o.AaHelis.Contains(k.Key));
-            if (o == b) i.Mortars = o.Units.Keys.Count(o.Mortars.Contains); i.TeamGuns += guns; i.TeamGunships += ships; i.TeamStrikes += o.StrikePlanes.Count; if (o == b) { i.BigGuns = guns; i.Gunships = ships; }
+            if (o == b) i.Mortars = o.Units.Keys.Count(o.Mortars.Contains); i.TeamGuns += guns; i.TeamGunships += ships; i.TeamStrikes += o.StrikePlanes.Count; i.TeamScoutHelis += o.Plan?.ScoutHelis ?? 0; if (o == b) { i.BigGuns = guns; i.Gunships = ships; }
         }
         if (b.Group.Plus) { i.NeedAt = NeedsTeam(b); i.PlanePaid = PlaneSale.PaidTo.GetValueOrDefault(b.Uid);
             i.BigTarget = Math.Max(i.BigTarget, BigMass(b, now)); i.DropTarget = BestDrop(b, now); i.MissileTarget = BestDrop(b, now, true); i.GuidedTarget = GuidedWorth(b, now); if (i.Age >= 180f) { S(b, "strike_looks"); if (i.DropTarget >= 180) S(b, "strike_bomb_target"); if (i.MissileTarget >= 120) S(b, "strike_missile_target"); } i.EnemyPlanes = Jets(b, now).Count;
@@ -1106,17 +1107,20 @@ internal static partial class Commander
             // of a long-range SAM's range (1,500), so it fell out of reach of the front it defends
             bool heavy = tf.Units.Any(u => b.LrSam.Contains(u) || b.StaticRadar.Contains(u)); Vector3 here = Vector3.zero; try { here = bus.Gameplay.GetUnitListPosition.Invoke(Ints(tf.Units), true); } catch { }
             bool danger = heavy && here != Vector3.zero && Groups(b).Any(g => g.cost >= 60 && Flat(g.at, here) < near);
+            bool samStays = false, samTurns = b.Group.Plus && tf.Units.Any(b.LrSam.Contains) && SamTurn(b, tf, here, ref want, Tune.SamTurn.For(b.Uid), now, out samStays);   // sam_turn, 0 = today
             // It follows only when the army has left its cover. Match g41, the first with "behind the army": moved for every 400 the group went, forward or back, the SAMs drove 48 % of the time and were ready to fire 24 % (g39: 29 and 58).
             // So once it stands behind the army it stays while that group is within 80 % of its range, 3 min at least, and gives way to an enemy within half its range once a minute
             // One group for good (Ward): match g42 followed the strongest, which was 4B, 4A, 4C, 4B in turn, and drove 68 % of the time
-            if (tf.OrderedAt > 0 && !(danger && now - tf.OrderedAt > (follows ? 60f : 30f)) && (covers || now - tf.OrderedAt < (!heavy ? 60f : follows ? 75f : b.Group.Plus ? 150f : 240f) || Vector3.Distance(tf.Aim, want) < (!heavy ? 400f : follows ? 400f : b.Group.Plus ? 600f : 1200f) || follows && bots.Where(o => o.TeamUid == b.TeamUid).SelectMany(o => o.Forces.Where(f => f != tf && f.Units.Any(o.LrSam.Contains))).Count(f => !f.Home && f.OrderedAt > 0f && now - f.OrderedAt < 60f) >= 2))
+            if (tf.OrderedAt > 0 && !samTurns && !(danger && now - tf.OrderedAt > (follows ? 60f : 30f)) && (covers || now - tf.OrderedAt < (!heavy ? 60f : follows ? 75f : b.Group.Plus ? 150f : 240f) || Vector3.Distance(tf.Aim, want) < (!heavy ? 400f : follows ? 400f : b.Group.Plus ? 600f : 1200f) || follows && bots.Where(o => o.TeamUid == b.TeamUid).SelectMany(o => o.Forces.Where(f => f != tf && f.Units.Any(o.LrSam.Contains))).Count(f => !f.Home && f.OrderedAt > 0f && now - f.OrderedAt < 60f) >= 2))
             {   // arrived = the group has stood still for 10 s (the game's move-finished event does not come when several groups use the same order number)
                 if (here != Vector3.zero && Flat(here, tf.StillPos) > 8f) { tf.StillPos = here; tf.StillAt = now; }
                 else if (!tf.Home && now - tf.OrderedAt > 12f && now - tf.StillAt >= 10f) { tf.Home = true; Radar(bus, b, tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList(), true); }
                 continue;
             }
+            if (samStays && !danger) { SamStays(b, tf, now); continue; }
             if (danger) S(b, "lrsam_moved_threat");
-            tf.Followed = follows; tf.Aim = want; int tries = 0; string sky = ""; tf.Spot = heavy ? ClearSky(want, b.EnemySpawn - want, enemyAt, out sky) : ClearOfTall(want, out tries); tf.OrderedAt = now; tf.Home = false; tf.Stocked = false;   // Home: static radars switched on after this move
+            tf.Followed = follows; tf.Aim = want; int tries = 0; string sky = ""; tf.Spot = heavy ? ClearSky(want, b.EnemySpawn - want, enemyAt, out sky) : ClearOfTall(want, out tries); if (Tune.SamTurn.For(b.Uid) > 0f && b.Group.Plus && heavy && here != Vector3.zero && Flats(GroundFoes(b, now)) is var foes && PlaneRules.WayBad(here.x, here.z, tf.Spot.x, tf.Spot.z, foes, Tune.SamTurn.For(b.Uid)) && !PlaneRules.WayBad(here.x, here.z, want.x, want.z, foes, Tune.SamTurn.For(b.Uid))) tf.Spot = want;   // the clear sky may lie nearer to the enemy
+            tf.OrderedAt = now; tf.Home = false; tf.Stocked = false;   // Home: static radars switched on after this move
             if (Few(parkLogs++, 30)) Log($"bot {b.Uid}: {tf.Kind} group ({tf.Units.Count}) parks {(follows ? $"{Flat(tf.Spot, army):0} behind group {tf.Ward.Id}" : $"{Vector3.Distance(fp, tf.Spot):0} behind the front line")} (range {range:0}, {tf.Wiggle:P0}){(tries < 0 ? ", no spot clear of tall buildings" : tries > 0 ? ", moved clear of tall buildings" : "")}{sky}");
             Radar(bus, b, tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList(), false);
             var mv = new MoveComplexData { TargetVector = heavy ? tf.Spot : tf.Spot + new Vector3(rng.Next(-40, 40), 0, rng.Next(-40, 40)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Defensive,
@@ -1729,7 +1733,7 @@ internal static partial class Commander
             float hp;
             try { hp = bus.Gameplay.GetAverageUnitsHP.Invoke(Ints(new List<int> { u })); } catch (Exception e) { Err("retreat hp", e); return; }
             if (hp <= 0f) continue;
-            if (hp > b.MaxHp.GetValueOrDefault(u)) b.MaxHp[u] = hp; float max = b.MaxHp[u]; b.Hp[u] = hp / max;
+            if (hp > b.MaxHp.GetValueOrDefault(u)) b.MaxHp[u] = hp; float max = b.MaxHp[u]; b.Hp[u] = hp / max; if (b.LrSam.Contains(u)) SamLook(b, u, hp / max, now);
             // The general's team (Osama 27 Dec 2026, his first match on 0.9.16c: "all vehicles and infantyry should smoke when theyre 60% hp", "they need to smoke and run to reapir"): every ground vehicle and every squad goes back at 60 % health or less, with smoke.
             // Helicopters, and all units of the ordinary bots, as before: vehicles under 50 %, squads under 40 %
             bool sixty = b.Group.Plus && role != Role.Heli, hurt = sixty ? hp <= Tune.RetreatHealth.For(b.Uid) * max : hp < (inf ? 0.4f : 0.5f) * max;

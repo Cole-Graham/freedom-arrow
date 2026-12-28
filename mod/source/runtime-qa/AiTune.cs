@@ -58,7 +58,14 @@ internal static class Tune
         ClimbFighter = N("climb_fighter", 5000f, 0f, 20000f),           // a fighter: this near to an enemy plane
         SeadPostLow = N("sead_post_low", 0f, 0f, 1f),                   // 1: a SEAD plane at its post stays low while no SAM is known within that distance; 0: high at its post
         BombOrderAt = N("bomb_order_at", 0f, 0f, 20000f),               // the bombing order is given this far from the aim, until then the plane flies there low; 0: at once. The game itself takes a plane high the moment it has a bombing order
-        SeadWait = N("sead_wait", 40f, 0f, 600f);                   // so long a strike plane waits for its SEAD plane, then it goes home
+        SeadWait = N("sead_wait", 40f, 0f, 600f),                   // so long a strike plane waits for its SEAD plane, then it goes home
+        SeadFireFar = N("sead_fire_far", 0f, 0f, 10000f),          // a SEAD plane stays this far from every long-range SAM we know, 200 inside the reach of its own missile at most, and turns back when it is 300 nearer; 0: 2,500, behind a strike 1,800 from its target
+        FighterSamKeep = N("fighter_sam_keep", 0f, 0f, 10000f);    // the place of a fighter is so far from every long-range SAM we know, and it breaks off when it gets 400 nearer; 0: no such rule. With its radar on such a SAM reaches 3 times its table range high, 2 times low
+    // helicopters, and long-range SAMs that drive (Virgil, NOTE157 and NOTE162)
+    internal static readonly Number
+        HeliKeep = N("heli_keep", 700f, 0f, 5000f),                // a helicopter with air-to-air missiles: no nearer to a known ground enemy (900 at least to a short-range SAM), away at once when one is 150 nearer
+        ScoutHeliMax = N("scout_heli_max", 100f, 0f, 100f),        // so many scout helicopters the staff buys for the team in a match; the general's own orders are not counted against it; 100: no limit
+        SamTurn = N("sam_turn", 0f, 0f, 5000f);                    // a long-range SAM on the road gets a new place at once when a known ground enemy is within so many units of its way or of its place, and does not set out for such a place; 0: no such rule
     // short-range AA that goes for a helicopter (CommanderScout.HuntHelo). 1 = 2 m
     internal static readonly Number
         HuntReachShare = N("hunt_reach_share", 0.85f, 0f, 1.5f),   // it stays where it is when the helicopter is within this share of its reach
