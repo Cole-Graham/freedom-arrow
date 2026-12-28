@@ -176,6 +176,9 @@ public sealed class Settings
         double scoring = Math.Max(1, end - OpeningDelaySeconds);
         return ("ROUND 2: CONQUEST", (float)Math.Clamp((elapsed - OpeningDelaySeconds) / scoring, 0, 1));
     }
+    // Under the totals (Lateralus 28 Dec 2026): conquest + destruction of the next tick. A decimal only when destruction is part of it.
+    public static string TotalTickLabel(int points, int destructionTenths) => destructionTenths <= 0 ? NextTickLabel(points)
+        : "+" + ((points * 10 + destructionTenths) / 10.0).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
     public static string NextTickLabel(int points) => points > 0 ? "+" + points.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
     public string ZoneLabel(string map, int uid) => "+" + Weight(map, uid).ToString(System.Globalization.CultureInfo.InvariantCulture);
     public int Weight(string map, int uid) => FixtureMap == map && FixtureWeights.TryGetValue(uid,out int fixture) ? fixture : MapZoneWeights.TryGetValue(map, out var zones)

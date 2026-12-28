@@ -10,6 +10,7 @@ namespace FreedomArrow.Conquest;
 //   [skull] +0.4   9     skull row: destruction (rounded); "+0.4" = next destruction tick, white, 1 decimal
 //   -------------        sum line
 //        127   *         the native centre box, moved down two rows: the total (conquest + destruction)
+//       +2.4             the next tick of both together, under the total (Lateralus 28 Dec 2026, thread Lateralus UI: "1. C 2. Sum with a decimal")
 // - Each block has its own background with a gap between, fading toward the outside like vanilla's side boxes. The native centre box keeps its
 //   own vanilla downward fade, star and number; the zone dots move down with it.
 // - The conquest bar label reads "/300" (the total is in the box). Bar fill: team colour = conquest, solid gold = destruction.
@@ -24,6 +25,7 @@ public sealed partial class Prototype
     static WarGoalsPanel stackPanel;
     static readonly List<(RectTransform rt, Vector3 pos)> stackMoved = new();
     static StackRow[] stackRows;   // 0 left flag, 1 left skull, 2 right flag, 3 right skull
+    static TextMeshProUGUI[] stackTicks;   // under the totals: 0 left, 1 right
     // C3 trade lead strip (Lateralus 18 Dec 2026, thread Lateralus UI: "I like C3 the most because it makes it clear is specifically about the
     // destruction tick"; "keep the tiers, and use grey strip before round 3"): outside the skull row of the team ahead on traded value, the
     // value lead and 3 chevron slots lit by the next tick's points (Ledger.TradeTier). Grey before the destruction window, team colour in it.
@@ -251,6 +253,16 @@ public sealed partial class Prototype
         var img = go.AddComponent<Image>(); img.color = new Color(1, 1, 1, 0.85f); img.raycastTarget = false;
         return img;
     }
+    // The native total is one centred 18-unit line in a box 38 high. It moves up, and the next tick stands under it, as large as the ticks in the rows.
+    static TextMeshProUGUI TotalTick(TextMeshProUGUI total, RectTransform box, float boxH, float size, TextMeshProUGUI font)
+    {
+        MoveBy(total.rectTransform, new Vector3(0, boxH * 0.145f, 0));
+        var t = StackText(font, box, "FA_TotalTick", size, TextAlignmentOptions.Center, PendingGreen);
+        t.enableWordWrapping = false; t.overflowMode = TextOverflowModes.Overflow;
+        var rt = t.rectTransform; rt.anchorMin = new Vector2(0, 0.5f); rt.anchorMax = new Vector2(1, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f);
+        rt.sizeDelta = new Vector2(0, size * 1.4f); rt.anchoredPosition = new Vector2(0, -boxH * 0.25f);
+        return t;
+    }
     static void BuildStack(WarGoalsPanel panel)
     {
         stackPanel = panel;
@@ -309,6 +321,7 @@ public sealed partial class Prototype
         foreach (var rt in move.Concat(zoneMoves)) { stackMoved.Add((rt, rt.localPosition)); rt.localPosition -= new Vector3(0, shift, 0); }
         stackBannerDrop = Math.Abs(space.TransformVector(new Vector3(0, shift, 0)).y);   // screen pixels: the FA round banner moves down with the dots
         stackLineLeft = StackLine(aBox, Math.Max(1f, gap * 0.7f)); stackLineRight = StackLine(bBox, Math.Max(1f, gap * 0.7f));
+        stackTicks = new[] { TotalTick(panel._alphaVictoryPointsText, aBox, boxH, rowH * 0.52f, font), TotalTick(panel._bravoVictoryPointsText, bBox, boxH, rowH * 0.52f, font) };
         // 11 Dec test: the native fill did not show under a copy, so both layers are ours: gold = total (behind), team colour = conquest (front).
         stackGoldLeft = StackFill(panel._alphaConquestBar, "FA_DestructionFill", StackGoldColor); stackGoldRight = StackFill(panel._bravoConquestBar, "FA_DestructionFill", StackGoldColor);
         stackTeamLeft = StackFill(panel._alphaConquestBar, "FA_ConquestFill", new Color(0.29f, 0.6f, 0.86f)); stackTeamRight = StackFill(panel._bravoConquestBar, "FA_ConquestFill", new Color(0.85f, 0.33f, 0.27f));
@@ -385,6 +398,7 @@ public sealed partial class Prototype
             ShowStackRow(stackRows[1], ld, lnd > 0 ? Tenths1(lnd) : null, ld == 0 && lnd == 0);
             ShowStackRow(stackRows[2], rc, rnc > 0 ? Settings.NextTickLabel(rnc) : null, false);
             ShowStackRow(stackRows[3], rd, rnd > 0 ? Tenths1(rnd) : null, rd == 0 && rnd == 0);
+            stackTicks[0].text = Settings.TotalTickLabel(lnc, lnd); stackTicks[1].text = Settings.TotalTickLabel(rnc, rnd);
             var grey = panel._alphaDestructionBar._goalGraySprite; var skull = panel._alphaDestructionBar._goalSprite;
             // Lateralus 11 Dec: "make the skulls the same gold color as the flag icon": always the gold skull (the grey 0 shows it is not active yet).
             // The game's skull sprite is already the flag's gold; the grey one (no gold sprite) gets the gold tint. A gold tint on the gold sprite
@@ -396,7 +410,7 @@ public sealed partial class Prototype
             ShowLeadStrips(candidate, bravo);
             UpdateRoundBanner();
             UpdateTips(panel, candidate, bravo, next);
-            if (!stackFirst) { stackFirst = true; Log("score_stack_first", new { lc, ld, lnc, lnd, rc, rd, rnc, rnd, window, total = ledger.TotalAlpha + ":" + ledger.TotalBravo }); }
+            if (!stackFirst) { stackFirst = true; Log("score_stack_first", new { lc, ld, lnc, lnd, rc, rd, rnc, rnd, tickL = stackTicks[0].text, tickR = stackTicks[1].text, window, total = ledger.TotalAlpha + ":" + ledger.TotalBravo }); }
         }
         catch (Exception e)
         {
@@ -422,7 +436,8 @@ public sealed partial class Prototype
         if (stackRows != null) foreach (var r in stackRows) if (r?.Go != null && !r.Go.WasCollected) UnityEngine.Object.Destroy(r.Go);
         foreach (var i in new[] { stackGoldLeft, stackGoldRight, stackLineLeft, stackLineRight, stackTeamLeft, stackTeamRight }) if (i != null && !i.WasCollected) UnityEngine.Object.Destroy(i.gameObject);
         if (leadStrips != null) foreach (var l in leadStrips) if (l?.Go != null && !l.Go.WasCollected) UnityEngine.Object.Destroy(l.Go);
-        leadStrips = null; leadSaid = false;
+        if (stackTicks != null) foreach (var t in stackTicks) if (t != null && !t.WasCollected) UnityEngine.Object.Destroy(t.gameObject);
+        stackTicks = null; leadStrips = null; leadSaid = false;
         if (roundBanner != null && !roundBanner.WasCollected) UnityEngine.Object.Destroy(roundBanner);
         roundBanner = null; roundBannerText = null;
         stackBannerDrop = 0; stackRows = null; stackGoldLeft = stackGoldRight = stackLineLeft = stackLineRight = stackTeamLeft = stackTeamRight = null; stackPanel = null; stackFirst = false;

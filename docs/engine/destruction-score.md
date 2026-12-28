@@ -40,6 +40,13 @@ Code: `mod/source/conquest/Scoring.cs` (Ledger, host-tested in `mod/economy-test
 - `ScoreStack.FitBar`: a conquest bar is as tall as a row (0.49 x box height, about 18.6), top on the flag row's top. The trade strip and the round banner keep their native-width sizes.
 - All native pieces are put back by `RemoveStack` (`stackUndo`). Log: `score_stack_layout` lists `shaped` (what was widened, moved and fitted).
 
+## Next tick under the totals (Lateralus, 28 December 2026)
+**Under each total stands what the team gets at the next tick: conquest + destruction, in the light green of the rows.**
+- `+6` when only conquest scores, `+7.3` (one decimal) when destruction is part of it. Empty when the team gets nothing. `Settings.TotalTickLabel`.
+- The totals show whole points, so a `+1.3` can raise a total by 1 or 2: the tenths are kept (`Ledger.RoundTenths`).
+- The numbers are those of the two rows (`Ledger.Forecast`, `PendingDestruction`). No hook, no change to the scoring. The native total moves up 14.5 % of the box height and is put back by `RemoveStack`.
+- The tooltip on the total shows the next points in brackets behind each part. Not seen in a game.
+
 ## Round 3
 - The phase bar reads "ROUND 3: DESTRUCTION" for the destruction window; a strip announces "ROUND 3: DESTRUCTION + CONQUEST" for 8 s when it starts. Round texts (Lateralus 12 Dec): bar / banner = "ROUND 1: FIRST CONTACT" / same, "ROUND 2: CONQUEST" / same, "ROUND 3: DESTRUCTION" / "ROUND 3: DESTRUCTION + CONQUEST" (`Settings.RoundBar`, `Settings.RoundAnnouncement` in Scoring.cs). Round texts are a HUD strip under the zone dots (game font, dark band fading at both ends); the deployment countdown keeps the old banner.
 
@@ -69,3 +76,4 @@ Lateralus, thread Lateralus UI: "We need more tooltips on the UI elements for ou
 - 2026-12-18 13:1x PST (America/Los_Angeles) — Added the C3 trade lead strip.
 - 2026-12-20 14:0x PST (America/Los_Angeles) — Added the wider score box layout (proposal A), green pending amounts and the single spacing.
 - 2026-12-27 16:46 PST (America/Los_Angeles) — Added the score box tooltips.
+- 2026-12-28 15:53 PST (America/Los_Angeles) — Added the next tick under the totals (Lateralus).

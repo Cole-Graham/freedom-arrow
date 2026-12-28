@@ -118,8 +118,16 @@ public static class ScoreTips
             }
             case ScoreTip.Total:
             {
-                string Row(string color, string name, int con, int des) => C(color, zh ? $"{name}：征服 {con} + 摧毁 {des}" : $"{name}: conquest {con} + destruction {des}");
-                string rows = Row(Blue, mine, conL, desL) + "\n" + Row(Red, theirs, conR, desR);
+                int leadTen = ticks && window && lead ? s.LeadTenths : 0, tenL = leadLeft ? leadTen : 0, tenR = leadLeft ? 0 : leadTen;
+                if (!ticks) addL = addR = 0;
+                string Row(string color, string name, int con, int add, int des, int ten)
+                {
+                    string a = add > 0 ? " " + C(Green, $"(+{add})") : "", d = ten > 0 ? " " + C(Green, $"({Tenths(ten)})") : "";
+                    return C(color, zh ? $"{name}：征服 {con}{a} + 摧毁 {des}{d}" : $"{name}: conquest {con}{a} + destruction {des}{d}");
+                }
+                string rows = Row(Blue, mine, conL, addL, desL, tenL) + "\n" + Row(Red, theirs, conR, addR, desR, tenR);
+                if (addL + addR + leadTen > 0)
+                    rows += "\n" + C(Grey, zh ? $"括号内：{Clock(nextIn)} 后的得分。" + (leadTen > 0 ? "总分按整数显示。" : "") : $"In brackets: the next tick, in {Clock(nextIn)}." + (leadTen > 0 ? " The total shows whole points." : ""));
                 int need = Math.Max(0, limit - conL - desL);
                 return zh ? ($"总分：{conL + desL} 比 {conR + desR}", $"{rows}\n先到 {limit} 分的队伍获胜。{C(Green, $"{mine}还差 {need} 分。")}")
                     : ($"Total: {conL + desL} to {conR + desR}", $"{rows}\nThe first team to {limit} points wins. {C(Green, $"{mine} needs {need} more.")}");

@@ -128,6 +128,7 @@ Check(fa.Ending=="score_or_time"&&fa.ScoreLimit==300,"first to 300");
 Check(Settings.ShownElapsed(60,60,0)==0&&Settings.ShownElapsed(60,60,30)==30&&Settings.ShownElapsed(61,60,61)==61&&Settings.ShownElapsed(5,0,5)==5,"online clock shows true time during the native hold");
 Check(fa.OnlineDeploySeconds==180,"online deployment 3 minutes");
 Check(Settings.NextTickLabel(2)=="+2"&&Settings.NextTickLabel(0)=="","next tick label");
+Check(Settings.TotalTickLabel(6,0)=="+6"&&Settings.TotalTickLabel(6,13)=="+7.3"&&Settings.TotalTickLabel(0,4)=="+0.4"&&Settings.TotalTickLabel(12,10)=="+13.0"&&Settings.TotalTickLabel(0,0)=="","total tick label = conquest + destruction");
 var faWin=new Ledger(fa,cv,2700);var faAll=cvIds.Select(i=>new Zone(i,1,false)).ToList();
 for(int t=0;t<=150;t+=30)faWin.Advance(t,faAll);
 Check(!faWin.Finished&&faWin.Bravo==0,"holding every zone past 120 seconds does not end the opening round");
@@ -201,6 +202,8 @@ Check(tTen==3&&ScoreTips.Build(ScoreTip.LeadL,t2).Text.Contains("23 x 3,300 / 16
 Check(ScoreTips.Build(ScoreTip.Clock,t2).Text.Contains("your team would win"),"tip: who wins at time-up");
 var tl3=new Ledger(tipCfg,"m",2700);tl3.Resume(120,90,2130,2110,15,0);var (l3,e3)=tl3.TradeForecast(new TickForecast(9,9,0,0),tin);var t3=Tip(tl3,2110,true,false,false,new TickForecast(9,9,0,0),l3,e3,tin);
 Check(ScoreTips.Build(ScoreTip.Clock,t3).Text.Contains("the enemy would win")&&ScoreTips.Build(ScoreTip.Total,t3).Title=="Total: 90 to 122","tip: Bravo's view has Bravo on the left");
+Check(ScoreTips.Build(ScoreTip.Total,t2).Text.Contains("conquest 40 <color=#7DF299>(+6)</color> + destruction 0</color>")&&ScoreTips.Build(ScoreTip.Total,t2).Text.Contains("in 0:06."),"tip: total shows the next conquest points, no destruction before Round 3");
+Check(System.Text.RegularExpressions.Regex.Replace(ScoreTips.Build(ScoreTip.Total,t3).Text,"</?color[^>]*>","").Contains($"The enemy: conquest 120 + destruction 2 (+{e3/10.0:0.0})"),"tip: total shows the next destruction points of the team ahead");
 Check(ScoreTips.Build(ScoreTip.SkullR,t3).Title.StartsWith("Enemy destruction: <color=#7DF299>+")&&ScoreTips.Build(ScoreTip.SkullL,t3).Title.Contains("+0.0"),"tip: only the team ahead on trades scores");
 if(args.Contains("tips"))foreach(var (nm,st) in new[]{("ROUND 2",t2),("ROUND 1",Tip(new Ledger(tipCfg,"m",2700),60,false,false,false,tn,0,0,tin)),("ROUND 3 BRAVO",t3),("OBSERVER",Tip(tl,534,false,true,false,tn,tLead,tTen,tin)),("ZH",Tip(tl,534,false,false,true,tn,tLead,tTen,tin)),("REPLAY RECORD",Tip(tl3,2110,false,true,false,tn,7,7,null))})
 {Console.WriteLine("== "+nm);foreach(var k in Enum.GetValues<ScoreTip>()){var (a,b)=ScoreTips.Build(k,st);Console.WriteLine($"[{k}] "+System.Text.RegularExpressions.Regex.Replace(a+" || "+b.Replace("\n"," | "),"</?color[^>]*>",""));}}
