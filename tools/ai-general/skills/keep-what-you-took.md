@@ -2,15 +2,21 @@
 each: group
 rank: 1
 when: t >= 120 and z.owner == 'ours' and z.place == 'middle' and pts == g.points and (g.order or '')[:4] != 'hold'
-say: {g.group} is the only group on {z.zone}, a middle zone of ours ({z.points} points). It does not drive on and leave {z.zone} empty: it gets "hold" on {z.zone}, or it leaves a guard there in the same answer (a new group of its bot, squads with an anti-tank team and a vehicle, "task": "hold") and only then goes on
+say: {g.group} is the only group on {z.zone}, a middle zone of ours ({z.points} points). When it is asked where it goes next it does not leave {z.zone} empty. It leaves its infantry there as a guard in the same answer, anti-tank teams first, then squads, no tank and no IFV (a new group of its bot, "task": "hold", 500 points or more, so it needs about 1,050 that can move), and its vehicles go on. When the numbers do not reach, the group gets "hold" on {z.zone}
 ---
 KEEP WHAT YOU TOOK. The score is paid for the lead: every minute the side with more zone points gets about 2 points for each zone point it is ahead and the other side gets nothing; a zone with an enemy inside pays nobody. So a
 middle zone of ours that falls counts twice, and a zone we attack pays nothing until it is ours. In 15 battles we took 29 middle zones after the opening and lost 30. Of 46 zones of ours that fell, 35 had no group of ours ordered to
 them. 34 times the only group on a middle zone of ours was sent on, mostly when "decide" said the zone was "ours and quiet for 30 s": 13 of those zones fell within five minutes, some after 40 seconds. The one unit that stays
 behind does not stop him. Four of those battles ended 300 to 0 while we held only our own side for twenty minutes and fought for one middle zone the whole time.
-A middle zone of ours is not left empty, whatever else says "no guards". When a group is asked where it goes next from a middle zone of ours and no other group of ours is on that zone:
-- the group has 1,000 points or more that can move (can_move): leave a guard and go on, both in the same answer: {"group": "8B", "units": {"Inf": 2, "AT": 1, "Ifv": 1}, "zone": "that zone", "task": "hold"} and the next zone for 8A. The guard is
-about 500 points: squads, an anti-tank team, a vehicle with a cannon; the bot's next squads and its AA infantry are bought for it ("group": "B").
-- it has less: the group itself gets "hold" on that zone, and it goes on when its bot has bought enough to leave the guard.
-A guard stays on its zone: it does not join an attack. When it meets more than it can stop, the nearest group helps it before any new attack is started. Zones on our side behind the middle need no guard while the middle zones in front
-of them are ours.
+A middle zone of ours is not left empty, whatever else says "no guards". INFANTRY HOLDS IT, VEHICLES GO ON. Infantry is the best defender in this game and the cheapest: squads in the buildings and woods of the zone, and anti-tank teams
+on posts with a view, stop vehicles that cost many times their price, and he must come in on foot to get them out. A tank that stands on a quiet zone is wasted there, and an attack does not need the anti-tank teams: the tanks do
+that work.
+When "decide" asks where a group goes next from a middle zone of ours and no other group of ours is on that zone, it leaves a guard in the same answer and goes on with its tanks and IFVs. The guard is a new group of its bot with
+"task": "hold" on that zone, made of infantry only: all the group's anti-tank teams up to 4, then squads until it is worth 500 points or more. Count it: an anti-tank team is about 100, a squad about 55. Like {"group": "8B", "units":
+{"AT": 3, "Inf": 4}, "zone": "that zone", "task": "hold"}, with the next zone for 8A beside it. No "Armor" and no "Ifv" in the guard. The game refuses a guard under 500 points without a word, and the group must keep 500 itself: so
+it needs about 1,050 points that can move (can_move). A guard of {"AT": 1, "Inf": 2} is 210 points: refused, the group drives on and the zone is empty.
+When the numbers do not reach (too few anti-tank teams and squads, or under about 1,050 that can move), the group itself gets "hold" on that zone, and "hold" again every time it is asked, and its bot buys anti-tank teams and squads
+first ("buy" lines for that bot) until the guard can be made. Then the guard stays and the vehicles go on.
+A guard stays on its zone: it does not join an attack, and it answers "hold" when asked. Squads and anti-tank teams bought later fill it up after losses ("group": "B" in the buy line), and one AA team belongs to it. When it meets more
+than it can stop, the nearest group helps it before any new attack is started. A group that is not in "decide" was not asked and goes nowhere: leave it.
+Guards are only for middle zones, the ones both sides fight for. Zones on our own side get no guard and no infantry is left on them: single vehicles take those, and they are safe while we hold the middle.

@@ -83,7 +83,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Sams(); Ends(); Escorts(); AllIn(); Alone(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Sams(); Ends(); Escorts(); AllIn(); Alone(); Guard(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -186,6 +186,31 @@ internal static class FreeSim
         // the clock without all_in
         float In(string numbers) { Set(numbers); foe[0].Value = 1000f; var g = G(); var us = U(1, 8, 900, 200f); float t0 = -1f; for (float s = 408f; s < 700f; s += 6f) { if (t0 >= 0f && (int)s % 12 == 0) us.AddRange(U(100 + (int)s, 1, 900, 200f)); foreach (var u in us) if (g.Wave.Contains(u.Id)) u.X = 1400; Plan(g, us, s); if (t0 < 0f && g.Wave.Count > 0) t0 = s; if (g.Committed) { foe[0].Value = 200f; return s - t0; } } foe[0].Value = 200f; return 999f; }
         float was = In(""), now = In("\"wave_clock\":1"); N($"wave_clock 1: a wave that gets a unit every 12 s goes in after {now:0} s, today {was:0} s", now <= 30f && was > 60f); Tune.Reset();
+    }
+    // the infantry a group leaves on a middle zone when it goes on (AiOps.LeavePost, leave_infantry; Osama 28 Dec 2026: "he should leave infantry especially AT infantry to spike it"). Our spawn at 0,0; zone 2 in the middle is ours, 3 is not
+    static void Guard()
+    {
+        void N(string what, bool ok) => Check("Q5 guard", ok, what); void Set(string numbers) { Tune.Reset(); if (numbers == "") return; using var j = JsonDocument.Parse($"{{\"tune\":{{{numbers}}}}}"); Tune.Read(j.RootElement, _ => { }); }
+        List<OpsZone> Z(float x = 2000f) => new() { new() { Id = 1, X = 900, Owner = 1, Share = 0.2f, Points = 2 }, new() { Id = 2, X = x, Owner = 1, Share = x == 2000f ? 0.5f : 0.2f, Points = 4 }, new() { Id = 3, X = x, Z = 1500, Owner = -1, Share = 0.5f, Points = 4 } }; var foe = new List<OpsEnemy>();
+        // 1, 2 tanks; 11.. squads; 21.. anti-tank teams; 31 a ride with two squads aboard
+        OpsUnit Tank(int id) => new() { Id = id, X = 2000, Value = 300 }; OpsUnit Squad(int id, float z = 50f) => new() { Id = id, X = 2000, Z = z, Value = 60, Foot = true, Squads = 1 }; OpsUnit Team(int id, float z = 50f) => new() { Id = id, X = 2000, Z = z, Value = 90, Foot = true, Squads = 1, Team = true };
+        BattleGroup Go(List<OpsUnit> us, List<OpsUnit> sit = null, List<OpsZone> zs = null, List<BattleGroup> mates = null, bool plus = true) { var g = new BattleGroup { Bot = 8, Plus = plus, Zone = 2, Command = new OpsCommand { Zone = 3, Stance = "push", Until = 9999f, Insisted = true } }; if (sit != null) g.Sitting.AddRange(sit); AiOps.Plan(g, us, foe, zs ?? Z(), mates ?? new(), 0, 0, 500f, 500f, (x, z) => (x, z)); return g; }
+        string P(BattleGroup g) => string.Join(",", g.Post.Keys.OrderBy(k => k)); List<OpsUnit> Mixed() => new() { Tank(1), Tank(2), Squad(11), Squad(12), Squad(13), Squad(14), Team(21), Team(22), Team(23), Team(24) };
+        Set(""); var a = Go(Mixed()); N($"today one unit, the cheapest squad ({P(a)})", P(a) == "11" && a.Zone == 3);
+        Set("\"leave_infantry\":4"); a = Go(Mixed()); N($"4 of 8: the four anti-tank teams ({P(a)}), and the group goes on", P(a) == "21,22,23,24" && a.Zone == 3 && a.Post.Values.All(z => z == 2));
+        a = Go(new() { Tank(1), Squad(11), Squad(12), Squad(13), Team(21) }); N($"4 of 4: half, the team first ({P(a)})", a.Post.Count == 2 && a.Post.ContainsKey(21) && !a.Post.ContainsKey(1));
+        a = Go(new() { Tank(1), Tank(2), Squad(11) }); N($"one squad: it stays ({P(a)})", P(a) == "11"); a = Go(new() { Tank(1), Tank(2) }); N($"no infantry: one vehicle, as today ({P(a)})", a.Post.Count == 1);
+        { var busy = Squad(11); busy.Busy = true; a = Go(new() { Tank(1), Tank(2), busy }); N($"the only squad saves itself: it is the guard, no vehicle ({P(a)})", P(a) == "11"); }
+        { Set(""); var far = Squad(12, -900f); a = Go(new() { Tank(1), Squad(11), far }); Set("\"leave_infantry\":4"); a = Go(new() { Tank(1), Squad(11), far, Squad(13, -900f), Squad(14, -900f) }); N($"squads 900 off are not called back for it ({P(a)})", P(a) == "11"); }
+        List<OpsUnit> In(params OpsUnit[] l) { foreach (var u in l) u.Sits = true; return l.ToList(); }
+        a = Go(new() { Tank(1), Tank(2), Squad(11), Squad(12) }, In(Squad(13), Squad(14), Team(21), Team(22))); N($"3 of 6, half: teams in houses first, then a squad in a house ({P(a)})", a.Post.Count == 3 && a.Post.ContainsKey(21) && a.Post.ContainsKey(22) && (a.Post.ContainsKey(13) || a.Post.ContainsKey(14)));
+        { var zs = Z(); var l = new List<OpsUnit> { Tank(1), Tank(2), Squad(11), Squad(12) }; a = Go(l, In(Team(21), Team(22)), zs); var before = P(a); for (float t = 506f; t < 700f; t += 6f) AiOps.Plan(a, l, foe, zs, new(), 0, 0, t, t, (x, z) => (x, z)); N($"those in houses stay the guard ({before}, 200 s later {P(a)})", before == "21,22" && P(a) == before);
+          foe.Add(new() { X = 2000, Value = 500 }); AiOps.Plan(a, l, foe, zs, new(), 0, 0, 706f, 706f, (x, z) => (x, z)); N("500 points against 180: they stay, under three times", P(a) == before); foe[0].Value = 900f; AiOps.Plan(a, l, foe, zs, new(), 0, 0, 712f, 712f, (x, z) => (x, z)); N("900 against 180: the guard is over", a.Post.Count == 0); foe.Clear(); }
+        { var zs = Z(); var l = Mixed(); a = Go(l, null, zs); zs[1].Owner = -1; AiOps.Plan(a, l, foe, zs, new(), 0, 0, 506f, 506f, (x, z) => (x, z)); N("the zone is lost: the guard is over", a.Post.Count == 0); }
+        var ride = new OpsUnit { Id = 31, X = 2000, Value = 200, Foot = true, Squads = 2, Rides = true }; a = Go(new() { Tank(1), ride, Squad(11), Squad(12), Team(21) }); N($"who is on foot stays, not the loaded ride ({P(a)})", a.Post.Count == 2 && !a.Post.ContainsKey(31) && a.Post.ContainsKey(21)); a = Go(new() { Tank(1), Tank(2), ride }); N($"nobody on foot: the squads in the ride ({P(a)})", P(a) == "31");
+        a = Go(new(), In(Squad(11), Squad(12), Squad(13), Team(21))); N($"the whole group sits in houses and gets another zone: half of it stays ({P(a)})", a.Post.Count == 2 && a.Post.ContainsKey(21) && a.Zone == 3);
+        a = Go(Mixed(), null, Z(1000f)); N($"no guard on a zone of our own side ({P(a)})", a.Post.Count == 0); a = Go(Mixed(), null, null, new() { new BattleGroup { Bot = 9, Part = 0, Plus = true, Zone = 2 } }); N("no guard where another group of ours is", a.Post.Count == 0); a = Go(Mixed(), null, null, null, false); N("the ordinary bots leave nobody, as today", a.Post.Count == 0);
+        Set("\"leave_infantry\":0"); a = Go(Mixed()); N("0: nobody stays", a.Post.Count == 0); Tune.Reset();
     }
     // the hunt that ends when the helicopter is gone, and what the log says of an anti-radar missile (PlaneRules; Virgil, NOTE147)
     static void Ends()

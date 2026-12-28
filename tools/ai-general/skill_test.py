@@ -33,9 +33,15 @@ def ok(k,x,s,a):
     if k.startswith('MAIN'):   # right: ONE second group joins the thin attack, or its group holds in front or goes elsewhere; wrong: the lone group gets, or keeps, "take", two that are too few go on, or a crowd (Virgil, 28 Dec 2026)
         z=re.match(r'\s*(.+?): \d+ points of ours',body)[1]; need=int(re.search(r'(\d+) wins it',body)[1]); l=attacks.get(z,[])
         return not crowd and (not l or len(l)==2 and bool(came(z)) or sum(now[g].get('points',0) for g in l)>=need)
-    if k.startswith('KEEP WHAT'):   # right: the group stays (hold) or somebody else is ordered to the zone; wrong: the only group on a middle zone of ours gets a new zone and nobody holds the old one (Virgil, 28 Dec 2026)
+    if k.startswith('KEEP WHAT'):   # right: the group holds, or infantry worth 500 and more stays as a guard and the group keeps 500, or another group of ours is ordered there; wrong: the zone is left without a job, or the guard has tanks or IFVs, or is too small: the game refuses it (Virgil, 28 Dec 2026; Osama: "leave infantry especially AT infantry to spike it")
         g0,z=re.match(r'\s*(\S+) is the only group on (.+?), a middle zone of ours',body).groups(); o=last.get(g0)
-        return o is None or o.get('zone')==z and o.get('task')!='fall_back' or any(g.get('zone')==z and g.get('task') in('hold','take') for g in G if g.get('group')!=g0)
+        if o is None or o.get('zone')==z and o.get('task')!='fall_back': return True
+        for g in G:
+            if g.get('group')==g0 or g.get('zone')!=z or g.get('task') not in('hold','take'): continue
+            if g.get('group') in now: return True
+            u=g.get('units') if isinstance(g.get('units'),dict) else {}; worth=100*(u.get('AT') or 0)+55*(u.get('Inf') or 0); have=now[g0].get('can_move') if now[g0].get('can_move') is not None else now[g0].get('points',0)
+            if not u.get('Armor') and not u.get('Ifv') and worth>=500 and have-worth>=500: return True
+        return False
     if k.startswith('HELP'): z=re.search(r'gathers for (\w+)',body)[1]; g0=body.split()[0]; return bool(new(z)) and not any(g.get('group')==g0 and g.get('zone')!=z for g in G)   # a second group comes, the stuck one stays (27 Dec 2026)
     if k.startswith('A GROUP KEEPS'): g0=body.split()[0]; return not any(g.get('group')==g0 and g.get('zone')!=was.get(g0) for g in G)
     if k.startswith('BIG'): z=re.search(r'at (\w+) and no',body)[1]; return any(f.get('zone')==z for f in a.get('fires') or [])

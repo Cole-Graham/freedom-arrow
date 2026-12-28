@@ -56,7 +56,7 @@ internal static partial class Commander
         var used = new HashSet<int>();
         foreach (var u in b.Garrison.Keys.ToList())
         {
-            if (!b.Units.ContainsKey(u) || Aboard(u) || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u)) continue; var p = PosOf(u); var g = b.Army.G[b.Army.Of(u)]; if (p == Vector3.zero || (g.MusterX == 0f && g.MusterZ == 0f)) continue;
+            if (!b.Units.ContainsKey(u) || Aboard(u) || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u) || OnGuard(b, u)) continue; var p = PosOf(u); var g = b.Army.G[b.Army.Of(u)]; if (p == Vector3.zero || (g.MusterX == 0f && g.MusterZ == 0f)) continue;
             var to = new Vector3(g.MusterX, p.y, g.MusterZ); if (Flat(p, to) < 700f || HopEnemy(b, p, now) < 600f || Flat(p, b.EnemySpawn) < Flat(to, b.EnemySpawn) + Tune.FetchBehind.For(b.Uid)) { leftSince.Remove(u); continue; } if (!leftSince.TryGetValue(u, out float since)) { leftSince[u] = now; continue; } if (now - since < 25f) continue;
             var home = zones.FirstOrDefault(z => z != null && z.Data != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && Flat(z.transform.position, p) < 300f); if (home != null && !bots.Any(o => o.TeamUid == b.TeamUid && o.Infantry.Any(q => q != u && !Aboard(q) && Flat(PosOf(q), home.transform.position) < 300f))) continue;
             int men = Math.Max(1, AiFacts.SquadSize(unitIdOf.GetValueOrDefault(u))), own = b.HomeT.GetValueOrDefault(u);

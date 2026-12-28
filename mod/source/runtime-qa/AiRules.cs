@@ -28,6 +28,7 @@ internal static class AiRules
         PushTogether = Regular("PushTogether", "two bots that took a zone together gather and attack the deeper one together; the LLM's groups have their own rule for two pushes on one zone"),
         HoldMiddle = Llm("HoldMiddle", "a middle zone of ours in danger comes before a new one, and the last group on it stays"),
         LeaveGuard = Llm("LeaveGuard", "one unit stays on a middle zone when the group goes on"),
+        GuardIsInfantry = Llm("GuardIsInfantry", "that guard is infantry, anti-tank teams first, as many as the server says (leave_infantry); the ordinary bots have no guard at all yet", "LeaveGuard"),
         OneGroupPerIntruder = Llm("OneGroupPerIntruder", "a small intruder at home gets one group, not two"),
         OwnSides = Llm("OwnSides", "two groups on one zone attack it from different sides"),
         EnemyOfThisZone = Llm("EnemyOfThisZone", "an enemy nearer to another zone does not count against this one"),

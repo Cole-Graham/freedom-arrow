@@ -80,6 +80,7 @@ internal static class Tune
     // squads in buildings
     internal static readonly Number
         WatchCap = N("watch_cap", 0f, 0f, 50f),                    // no more anti-tank teams than this take a post on watch at one zone, all groups of the team together; those already there stay; 0: no cap
+        LeaveInfantry = N("leave_infantry", 1f, 0f, 12f),       // so many units stay on a middle zone at the front when the group goes on, at most half of its squads: anti-tank teams first, then squads, also those that sit in its houses; 1: one unit, the cheapest squad on foot
         GuardTime = N("guard_time", 180f, 0f, 3600f);              // a squad left behind keeps its building, or the way to it, this long before it is sent again
     // the general's questions, shells and groups (AiGeneral)
     internal static readonly Number

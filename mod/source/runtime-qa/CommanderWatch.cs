@@ -144,13 +144,14 @@ internal static partial class Commander
     {
         foreach (var kv in b.Watch.ToList())
         {
-            int u = kv.Key; var w = kv.Value; if (!b.Units.ContainsKey(u) || b.Retreating.ContainsKey(u) || Aboard(u)) { b.Watch.Remove(u); continue; } if (b.Army.Of(u) != b.Group.Part) continue;
+            int u = kv.Key; var w = kv.Value; if (!b.Units.ContainsKey(u) || b.Retreating.ContainsKey(u) || Aboard(u)) { b.Watch.Remove(u); continue; } if (b.Army.Of(u) != b.Group.Part || garrisoned.Contains(u) && OnGuard(b, u)) continue;
             if (w.Car != 0 && (!b.Units.ContainsKey(w.Car) || b.Retreating.ContainsKey(w.Car))) w.Car = 0;
             // recon stays and spots; an anti-tank team goes on with its group once that fights more than 1,100 away for 45 s
             // "ATGM teams should be prioritizing securing good buildings, that means one with elevation and can see a lot into the enemy's territory. they should NOT be the infantry that is advancing, it is important that they are the
             // anchors" (Osama 24 Dec 2026): a missile team of the LLM's team never pushes and leaves its building only for a better one (Look)
             bool anchor = AiRules.WatchPosts.On(b.Group.Plus) && MissileTeam(u); var front = AiRules.WatchPosts.On(b.Group.Plus) ? press.TryGetValue(b.Group, out var ps) ? goal + ps.Dir * ps.Ahead : goal : goal;
             if (anchor) { if (NoWayIn(b, u, w, now) || Look(bus, b, u, w, goal, now)) continue; }
+            else if (OnGuard(b, u)) w.FarSince = -1f;
             else if (!w.Recon && Flat(w.At, front) > 1100f && AiRules.WatchPosts.On(b.Group.Plus) && zones.Any(q => q != null && q.Data != null && q.Data.UID == w.Zone && q.CapturedBy != null && q.CapturedBy.UID == b.TeamUid) && !HasTeam(b, w.Zone, u)) { w.FarSince = -1f; S(b, "watch_keeps_zone"); }   // the last team of a zone of ours stays
             else if (!w.Recon && Flat(w.At, front) > 1100f) { if (w.FarSince < 0f) w.FarSince = now; else if (now - w.FarSince > 45f) { b.Watch.Remove(u); b.Garrison.Remove(u); S(b, "watch_moves_on"); continue; } } else w.FarSince = -1f;
             if (garrisoned.Contains(u)) S(b, w.Recon ? "watch_recon_in_building" : "watch_at_in_building");

@@ -145,7 +145,7 @@ internal static partial class Commander
     {
         foreach (var u in b.Infantry.ToList())
         {
-            if (Aboard(u) || MissileTeam(u) || !b.Units.TryGetValue(u, out var role) || role is not (Role.Inf or Role.AT or Role.Recon) || b.Watch.ContainsKey(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Raid?.Men.Contains(u) == true || !minds.TryGetValue(u, out var m)) continue;
+            if (Aboard(u) || MissileTeam(u) || OnGuard(b, u) || !b.Units.TryGetValue(u, out var role) || role is not (Role.Inf or Role.AT or Role.Recon) || b.Watch.ContainsKey(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Raid?.Men.Contains(u) == true || !minds.TryGetValue(u, out var m)) continue;
             var p = PosOf(u); if (p == Vector3.zero || onWay.TryGetValue(u, out var way) && way.ride && now < way.until) continue;
             var g = b.Army.G[b.Army.Of(u)]; if (intents.TryGetValue(u, out var i) && i.Purpose != SquadPurpose.None && Flat(p, new Vector3(i.X, p.y, i.Z)) > 90f) continue;   // it has somewhere to go
             var zone = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone); if (zone == null) continue; bool ours = zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid;

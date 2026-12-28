@@ -12,7 +12,7 @@ namespace FreedomArrow;
 
 internal enum OpsKind { None, Muster, Assault, Hold, FallBack, StandOff, Post }
 // Busy: saves itself behind cover right now (CommanderSave.cs); it stays in the wave and gets no order
-internal sealed class OpsUnit { public int Id; public float X, Z, Value; public bool Foot, Busy; }
+internal sealed class OpsUnit { public int Id; public float X, Z, Value; public bool Foot, Busy, Team, Sits, Rides; public int Squads; }   // Squads: 1 for a squad on foot, for a ride with squads aboard (Rides) their number; Team: an anti-tank squad; Sits: in a house or on watch, not free for a wave
 internal sealed class OpsEnemy { public float X, Z, Value, Age; public string Kind = ""; }
 internal sealed class OpsZone
 {
@@ -41,6 +41,7 @@ internal sealed class BattleGroup
     // Owner: who holds its zone, 1 ours, -1 the enemy's, 0 nobody's
     internal bool Paired; internal int Owner; internal bool PushesDeeper => Paired && Deeper >= 0 && Zone == Deeper;
     // units left on a zone of ours when the group went on to another one (unit -> zone)
+    internal readonly List<OpsUnit> Sitting = new();   // its squads that sit in houses or on watch at its zone, or as a guard on another (leave_infantry above 1)
     internal readonly Dictionary<int, int> Post = new(); public int Camp = -1;   // Camp: the zone of ours the group gathers on, -1 = a point in the country
     // one of up to four groups of a bot (AiForces.cs), 0 = the only one or the first. Side: -1 the wave comes round the left of its zone, 1 the right, 0 straight. WaitFire: it does not go in
     // before the shells the general ordered there
@@ -138,10 +139,20 @@ internal static class AiOps
     // Osama 22 Dec 2026, fifth LLM test match: "it took B point which is a center contested point but then just gave it up". The group got the next zone as its
     // objective 11 s after it took B, and all of it left. Now one unit stays on a middle zone, a squad if there is one (a third of the group: 25 % won in the simulator against
     // 36 % for the version before it against itself, a sixth 27 %, one unit about even).
+    internal static int Guards(BattleGroup g) => !AiRules.GuardIsInfantry.On(g.Plus) ? 1 : (int)Tune.LeaveInfantry.For(g.Bot);
     static void LeavePost(BattleGroup g, OpsZone z, List<OpsUnit> units, List<OpsZone> zones, List<BattleGroup> mates)
     {
         if (!AiRules.LeaveGuard.On(g.Plus) || z == null || !z.Middle || !Front(z, zones) || mates.Any(m => m.Zone == z.Id || m.Post.ContainsValue(z.Id))) return;
-        var u = units.Where(u => !u.Busy && D(u.X, u.Z, z.X, z.Z) < 600f).OrderBy(u => u.Foot ? 0 : 1).ThenBy(u => u.Value).FirstOrDefault(); if (u != null) g.Post[u.Id] = z.Id;
+        int most = Guards(g); if (most < 1) return; var near = units.Where(u => !u.Busy && D(u.X, u.Z, z.X, z.Z) < 600f).ToList(); int left = 0;
+        if (most > 1)
+        {   // Osama 28 Dec 2026, 13:2x: "if he takes a contested zone ... he should leave infantry especially AT infantry to spike it", "infantry is the ultimate defensive unit". 13 of 34 zones with one unit left there fell within 5 min. Anti-tank teams,
+            // then squads, those already in a house first; squads still aboard only when nobody is on foot there (they get out and stay, the ride goes on). Never more than half of the group's squads
+            var foot = units.Concat(g.Sitting).Where(u => u.Squads > 0 && !g.Post.ContainsKey(u.Id)).ToList(); int may = Math.Min(most, Math.Max(1, foot.Sum(u => u.Squads) / 2));
+            foreach (var x in foot.Where(u => D(u.X, u.Z, z.X, z.Z) < 600f).OrderBy(u => u.Rides ? 1 : 0).ThenBy(u => u.Busy ? 1 : 0).ThenBy(u => u.Team ? 0 : 1).ThenBy(u => u.Sits ? 0 : 1).ThenBy(u => D(u.X, u.Z, z.X, z.Z)))
+            { if (left >= may) break; if (left > 0 && left + x.Squads > may) continue; g.Post[x.Id] = z.Id; left += x.Squads; }
+            if (left > 0) return;
+        }
+        var u = near.OrderBy(u => u.Foot ? 0 : 1).ThenBy(u => u.Value).FirstOrDefault(); if (u != null) g.Post[u.Id] = z.Id;
     }
 
     // two groups of the LLM's team on one zone come from different sides (Osama 23 Dec 2026: "the issue we have now is armies blob"): straight, right, left; the first one there keeps its side
@@ -165,11 +176,12 @@ internal static class AiOps
         var o = new List<OpsOrder>(); var live = units.ToDictionary(u => u.Id);
         g.Wave.RemoveWhere(u => !live.ContainsKey(u)); foreach (var k in g.Last.Keys.Where(k => !live.ContainsKey(k)).ToList()) g.Last.Remove(k); foreach (var k in g.Slot.Keys.Where(k => !live.ContainsKey(k) || g.Wave.Contains(k)).ToList()) g.Slot.Remove(k);
         // the units left on a zone hold it until it is lost, no longer at the front, the group comes back to it, or three times their strength is there
+        OpsUnit Here(int u) => live.TryGetValue(u, out var x) ? x : g.Sitting.FirstOrDefault(q => q.Id == u);
         var every = units; foreach (var p in g.Post.GroupBy(p => p.Value).ToList())
         {
-            var z = zones.FirstOrDefault(z => z.Id == p.Key); float here = p.Where(u => live.ContainsKey(u.Key)).Sum(u => live[u.Key].Value);
+            var z = zones.FirstOrDefault(z => z.Id == p.Key); float here = p.Sum(u => Here(u.Key)?.Value ?? 0f);
             bool end = z == null || z.Owner == -1 || (z.Owner == 1 && !Front(z, zones)) || z.Id == g.Zone || EnemyAt(es, z.X, z.Z, 700f) > Math.Max(300f, 3f * (here + mates.Where(m => m.Zone == z.Id).Sum(m => m.WaveValue + m.Ready)));
-            foreach (var u in p.Select(u => u.Key).ToList()) if (end || !live.ContainsKey(u)) g.Post.Remove(u);
+            foreach (var u in p.Select(u => u.Key).ToList()) if (end || Here(u) == null) g.Post.Remove(u);
         }
         void Posted()
         {
@@ -186,6 +198,7 @@ internal static class AiOps
             g.State = "no units"; g.Ready = g.WaveValue = 0f; var job = g.Command; var to = job != null && job.Insisted && age < job.Until ? zones.FirstOrDefault(z => z.Id == job.Zone) : null;
             if (to != null && to.Id != g.Zone)
             {
+                if (Guards(g) > 1) LeavePost(g, zones.FirstOrDefault(z => z.Id == g.Zone), units, zones, mates);   // all of it sits in houses: the guard is chosen among them
                 if (g.Zone >= 0) { g.Left[g.Zone] = now; g.Moves++; } g.Zone = to.Id; g.Why = "ordered"; g.ZoneSince = now; g.QuietSince = g.WaitSince = -1f; g.MusterX = g.MusterZ = 0f; g.Committed = g.Promised = false; g.Avoid.Remove(to.Id);
                 g.OrderAt = now; g.OrderFalls = g.FallBacks; g.OrderWaves = g.Launches; if (!job.Took) { job.Took = true; g.Taken++; }
             }
