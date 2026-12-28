@@ -2086,7 +2086,12 @@ internal static partial class Commander
             // they're better off committing" when an enemy plane is on them
             float php = 0f; try { php = bus.Gameplay.GetAverageUnitsHP.Invoke(ids); } catch { }
             int pu0 = tf.Units[0]; if (php > b.MaxHp.GetValueOrDefault(pu0)) b.MaxHp[pu0] = php;
-            bool hurt = php > 0f && php < 0.7f * b.MaxHp.GetValueOrDefault(pu0) && now - tf.BombAt > 40f && !Hunted(tf, now);
+            // Lateralus 28 Dec: an active attack order is read from the plane (BombRunOn), not guessed by 40 s: a damaged bomber on a long way drops first. The game ends the order when the bombs are gone or the pass is flown (AirstrikeCommand.IsCompleted)
+            bool hurt = php > 0f && php < 0.7f * b.MaxHp.GetValueOrDefault(pu0) && !Hunted(tf, now); if (hurt && AiRules.HurtBomberDrops.On(b.Group.Plus))
+            {
+                if (now - tf.BombAt <= PlaneRules.OrderStarts) hurt = false; else if (tf.Units.Any(BombRunOn)) { hurt = false; if (now - tf.BombAt > 40f) { S(b, "plane_hurt_drops_first"); if (Few(saleLogs++, 40)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] at {php / b.MaxHp.GetValueOrDefault(pu0):P0} health, {now - tf.BombAt:0} s into the bombing run: drops first"); } }
+            }
+            else if (now - tf.BombAt <= 40f) hurt = false;
             if (hurt) S(b, "plane_sold_hurt");
             if (!lowFuel && !spent && !hurt) continue; tf.Hurt = hurt && !lowFuel && !spent;
             why = tf.Hurt ? $"{php / b.MaxHp.GetValueOrDefault(pu0):P0} health and no attack order" : lowFuel ? fuelWhy : tf.Units.Any(b.GunPlanes.Contains) ? "all ammo used" : "bombs and missiles used";
@@ -2108,6 +2113,7 @@ internal static partial class Commander
         // and planes 8000 when it carries air-to-air weapons; SEAD groups 0 (their anti-radar missiles fire on their own, as vanilla).
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home && now - f.OrderedAt >= 90f))
         {
+            if (!tf.Units.Any(InFuelRed) && tf.Units.Any(BombRunOn)) continue;   // the patrol order would end a bombing run that is still on
             // the engine's PlaneAutoEvacSystem sends a plane home (BackToBaseCommand) once its fuel is in the red zone; a new patrol order would
             // cancel that (dev.19: 14 bot planes ran dry while the patrol was re-issued every 90 s), so planes in the red zone get no orders
             if (tf.Units.Any(InFuelRed)) { S(b, "plane_fuel_red_home"); tf.Home = true; tf.Stage = 0; tf.OrderedAt = now; HomeOrder(bus, b, tf.Units, now); if (Few(fuelRuleLogs++, 12)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] in the fuel red zone: ordered home"); continue; }
@@ -2155,7 +2161,7 @@ internal static partial class Commander
     static void Bombing(EcsEventBus bus, Bot b, Vector3 defend, float now)
     {
         var groups = Groups(b); if (groups.Count == 0) return;
-        foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home && f.Units.Count > 0 && now - f.BombAt >= 60f && !f.Units.Any(InFuelRed)))
+        foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home && f.Units.Count > 0 && now - f.BombAt >= 60f && !f.Units.Any(InFuelRed) && !f.Units.Any(BombRunOn)))   // a run that is still on is flown to its end, not replaced after 60 s
         {
             // only the planes of the group that carry bombs get the order (20 Dec: the SEAD escort of a bomber was in the order too and,
             // having no bombs, flew the run as a gun strafe)
@@ -2198,6 +2204,12 @@ internal static partial class Commander
     {
         if (!e.Has<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>()) return false; var c = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>(e)?._currentCommand; if (c == null) return false;
         return c.TryCast<Il2CppBrokenArrow.Client.Ecs.Commands.AirstrikeCommand>() != null || c.TryCast<Il2CppBrokenArrow.Client.Ecs.Commands.PrecisionStrikeCommand>() != null || c.TryCast<Il2CppBrokenArrow.Client.Ecs.Commands.AttackCommand>() != null;
+    }
+    // a bombing run or precision strike only: attacks on units and strafing runs the game also starts by itself on patrol, they are no order of ours
+    static bool BombRunOn(int u)
+    {
+        if (!entByUid.TryGetValue(u, out var e) || !e.IsAlive || !e.Has<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>()) return false; var c = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>(e)?._currentCommand; if (c == null) return false;
+        return c.TryCast<Il2CppBrokenArrow.Client.Ecs.Commands.AirstrikeCommand>()?.AttackType == Il2CppBrokenArrow.Shared.Ecs.Enums.AirAttackType.Bombing || c.TryCast<Il2CppBrokenArrow.Client.Ecs.Commands.PrecisionStrikeCommand>() != null;
     }
     static void NoTargetHome(EcsEventBus bus, Bot b, Vector3 defend, float now)
     {
