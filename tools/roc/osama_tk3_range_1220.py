@@ -3,7 +3,8 @@
 20:2x PST: "it should get the increased burn time 4.9s, we should reprice it to 230."
 The TK-III round (the ROC copy of the PAC-2 GEM+ with the PAC-3 round's seeker) takes the 48N6P-01's stored range, 1375 = 2,750 m on the card
 (was 1300 = 2,600 m), at low and high altitude, and its BurnTime, 4.9 s (was 4.6). The values are read from the 48N6P-01 row, not typed.
-The unit costs 230 (was 190, Lateralus's 5 Dec AA price pass; 240 before that). Nothing else moves: seeker 50, MaxSpeed 800, Acceleration 300,
+28 Dec 2026 00:2x PST, same thread: "Tien Kung III should probably be 220": the price is 220 (230 from 20 to 28 Dec).
+The unit costs 220 (was 190, Lateralus's 5 Dec AA price pass; 240 before that). Nothing else moves: seeker 50, MaxSpeed 800, Acceleration 300,
 damage, radius and supply cost stay. Only the ROC round: the Patriot and S-300 rounds are not touched. The round's only users are the card
 unit and its off-deck '<name> v2' copy (v2_cards_1204.py), which takes the same price.
 Called from batch_0_9_5b.py after the range rework (Lateralus 3 Dec, which takes this round from 1175 to 1300 and checks the 1175), the AA
@@ -11,7 +12,7 @@ price pass and the 15 Dec burn-time block, so every row has its final value. ROC
 UNIT, ROUND, LIKE = 'ROC Tien Kung III', 'ROC TK-III', 'Missile AA S300PM Long'
 OLD = {'LowAltRange': 1300.0, 'HighAltRange': 1300.0, 'BurnTime': 4.6}
 NEW = {'LowAltRange': 1375.0, 'HighAltRange': 1375.0, 'BurnTime': 4.9}
-COST = (190, 230)
+COST = (190, 220)
 
 
 def apply(t, g, ok, rec):
@@ -30,7 +31,7 @@ def apply(t, g, ok, rec):
     for i in users:
         ok(U[i]['Cost'] == COST[0] and not U[i].get('OriginalCost'), (U[i]['Name'], 'before: 190', U[i]['Cost']))
         g.put('Units', i, {'Cost': COST[1]})
-        ok(U[i]['Cost'] == COST[1], (U[i]['Name'], 'cost 230'))
+        ok(U[i]['Cost'] == COST[1], (U[i]['Name'], 'cost 220'))
     out = {'unit': u, 'users': users, 'ammo': a, 'like': s['Id'], 'range': [OLD['LowAltRange'], NEW['LowAltRange']], 'card_m': [OLD['LowAltRange'] * 2, NEW['LowAltRange'] * 2],
            'burn': [OLD['BurnTime'], NEW['BurnTime']], 'cost': list(COST)}
     rec['roc_osama_tk3_range_1220'] = out
