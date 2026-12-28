@@ -1258,6 +1258,10 @@ with g.scope('uk'):print('EURO PACKAGES 1225',json.dumps(euro_packages_1225.appl
 # squads and the spec row are eurocorp_infantry_1224's. Last section of the uk block, so that no older row moves. See nlde_marines_1227.py.
 import nlde_marines_1227
 with g.scope('uk'):print('NLDE MARINES 1227',json.dumps(nlde_marines_1227.apply(t,g,ok,rec,roc_hook.dev_version(V))))
+# ---------- The air wing of spec 92: NH90, CH-47F, AH-64E, F-35A (Osama 27 Dec 2026 17:24 "Planes and helos....yes do it"; 17:27 "Make sure you price similar units").
+# Last section of the uk block. See nlde_air_1227.py.
+import nlde_air_1227
+with g.scope('uk'):print('NLDE AIR 1227',json.dumps(nlde_air_1227.apply(t,g,ok,rec)))
 import option_ids;print('OPTION IDS',option_ids.check(g,ok))   # after the last section of 'uk': no number of a slot or option moves (saved decks; Virgil 25 Dec 2026)
 import roc_hook;roc_hook.apply(t,g,ok,rec,recheck=lambda:(disposable_launchers_1123.check(t,ok,a.vanilla),weapon_coverage_check.check(t,patches,ok),unit_standards.check(t,ok,rec)),version=V)
 # Shawn1989 9 Dec 2026 (#roc): MICA EM helicopter range 1250 raw (2,500 m) below its 3000 raw low altitude (tools/roc/shawn_1209.py HELI_AMMO; dev builds only).

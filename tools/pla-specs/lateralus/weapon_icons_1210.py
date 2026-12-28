@@ -12,8 +12,10 @@ SKIP = {'FA_PLA_OPT_MIRROR'}   # a paint-coating option picture, not a weapon
 # Values: the first 16 hexadecimal characters of the SHA-256 of each alpha channel (fill, outline). Look at both states before changing one.
 LIST_LEFT = {'FA_PLA_PL17': ('27c324c6d1d1f642', '58423a3e157937b1'), 'FA_PLA_PL21': ('3accfa9e84caf3a1', 'b96b55557886c705'),
              'FA_PLA_HJ10': ('b431d84d0d51dfd8', '6da84740709c1652'),
-             'FA_PLA_AIM424': ('e45e0a16a4da14e3', '81d51bc312abf05b')}   # AIM-424 Malice (Osama 26 Dec 2026; tools/icons-src/make_aim424.py)
-LOADOUT_RIGHT = {'FA_PLA_LOADOUT_PL17': ('d882445efb07d4a6', '965fe5a19ae651da'), 'FA_PLA_LOADOUT_AIM424': ('3c5e1cc045971ab1', 'f9826cecf5a5ca08')}
+             'FA_PLA_AIM424': ('e45e0a16a4da14e3', '81d51bc312abf05b'),   # AIM-424 Malice (Osama 26 Dec 2026; tools/icons-src/make_aim424.py)
+             'FA_PLA_AARGMER': ('77f68991ddcdac28', 'b44c0fa1afa59351')}   # AGM-88G AARGM-ER (27 Dec 2026; tools/icons-src/make_aargmer.py)
+LOADOUT_RIGHT = {'FA_PLA_LOADOUT_PL17': ('d882445efb07d4a6', '965fe5a19ae651da'), 'FA_PLA_LOADOUT_AIM424': ('3c5e1cc045971ab1', 'f9826cecf5a5ca08'),
+                 'FA_PLA_LOADOUT_AARGMER': ('334858c5003c4f1d', '52d0c545fd1be6d1')}
 
 def _mask(im):
     # solid part only: a launcher on a rifle shows the rifle at alpha 155 in the fill and 25 in the outline, as INF_M4A1_M203

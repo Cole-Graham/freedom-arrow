@@ -134,7 +134,11 @@
     "DE RCH 155 | Weapons StrykerSPH": 3100168,
     "NL Caracal | Weapons GMV M1288": 3100169,
     "NL Kaaiman DXPV | Weapons MATV": 3100170,
-    "NL Kaaiman DXPV | Armor MATV": 3100171
+    "NL Kaaiman DXPV | Armor MATV": 3100171,
+    "NLDE NH90 | NLDE loadout NLDE NH90": 3100172,
+    "NL CH-47F Chinook | NLDE loadout NL CH-47F Chinook": 3100173,
+    "NL AH-64E Apache | NLDE loadout NL AH-64E Apache": 3100174,
+    "NLDE F-35A Lightning II | NLDE loadout NLDE F-35A Lightning II": 3100175
    },
    "OptionsJson": {
     "UK Challenger 2 | Armory M1A2C | Armor M1A2C Base": 30000,
@@ -512,7 +516,23 @@
     "NL Caracal | Weapons GMV M1288 | Option MainTurret GMV M1288 M2": 30562,
     "NL Caracal | Weapons GMV M1288 | Option MainTurret GMV M1288 Mk47": 30563,
     "NL Kaaiman DXPV | Weapons MATV | MainTurret MATV M2": 30564,
-    "NL Kaaiman DXPV | Armor MATV | Armor MATV Base": 30565
+    "NL Kaaiman DXPV | Armor MATV | Armor MATV Base": 30565,
+    "NLDE NH90 | NLDE loadout NLDE NH90 | NLDE NLDE NH90 2x FN MAG": 30566,
+    "NLDE NH90 | NLDE loadout NLDE NH90 | NLDE NLDE NH90 2x M3M": 30567,
+    "NL CH-47F Chinook | NLDE loadout NL CH-47F Chinook | NLDE NL CH-47F Chinook 2x FN MAG": 30568,
+    "NL CH-47F Chinook | NLDE loadout NL CH-47F Chinook | NLDE NL CH-47F Chinook 2x M3M": 30569,
+    "NL AH-64E Apache | NLDE loadout NL AH-64E Apache | NLDE NL AH-64E Apache Multirole (Hellfire, Hydra)": 30570,
+    "NL AH-64E Apache | NLDE loadout NL AH-64E Apache | NLDE NL AH-64E Apache Multirole (Hellfire, APKWS)": 30571,
+    "NL AH-64E Apache | NLDE loadout NL AH-64E Apache | NLDE NL AH-64E Apache Heavy anti-armor (Hellfire)": 30572,
+    "NL AH-64E Apache | NLDE loadout NL AH-64E Apache | NLDE NL AH-64E Apache Light anti-armor (Hellfire)": 30573,
+    "NL AH-64E Apache | NLDE loadout NL AH-64E Apache | NLDE NL AH-64E Apache Fire support (Hydra)": 30574,
+    "NLDE F-35A Lightning II | NLDE loadout NLDE F-35A Lightning II | NLDE NLDE F-35A Lightning II Light CAP (AIM-120)": 30575,
+    "NLDE F-35A Lightning II | NLDE loadout NLDE F-35A Lightning II | NLDE NLDE F-35A Lightning II Heavy CAP (AIM-120, AIM-9)": 30576,
+    "NLDE F-35A Lightning II | NLDE loadout NLDE F-35A Lightning II | NLDE NLDE F-35A Lightning II Light strike (GBU-49)": 30577,
+    "NLDE F-35A Lightning II | NLDE loadout NLDE F-35A Lightning II | NLDE NLDE F-35A Lightning II Light strike (GBU-53)": 30578,
+    "NLDE F-35A Lightning II | NLDE loadout NLDE F-35A Lightning II | NLDE NLDE F-35A Lightning II Heavy strike (GBU-56)": 30579,
+    "NLDE F-35A Lightning II | NLDE loadout NLDE F-35A Lightning II | NLDE NLDE F-35A Lightning II Light SEAD (AGM-88G AARGM-ER)": 30580,
+    "NLDE F-35A Lightning II | NLDE loadout NLDE F-35A Lightning II | NLDE NLDE F-35A Lightning II Standoff strike (JSM)": 30581
    }
   }
  }
