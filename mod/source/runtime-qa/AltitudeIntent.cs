@@ -1,4 +1,5 @@
 using HarmonyLib;
+using Il2CppBrokenArrow.Client.Ecs.UI.Air;
 using Il2CppBrokenArrow.Client.Ecs.UI.Labels;
 using Il2CppBrokenArrow.Client.Ecs.UI.Labels.Components;
 using Il2CppBrokenArrow.Client.Ecs.UI.Labels.Systems;
@@ -48,6 +49,11 @@ namespace FreedomArrow;
 // for the run and remove it at the end (Entity.Set/Remove<AirAttackComponent> callers); they move the plane between bands as well. So
 // the rule covers any attack: PrecisionStrikeComponent or AirAttackComponent. An altitude change still pending when the attack ends
 // (the game flies to it: GetTargetAltitude) counts as an order again.
+// Lateralus 28 Dec 2026 (thread Lateralus UI: "1. A 2. Yes it should [show] the orange low altitude indicator, it should behave and literally share
+// the same logic in the code if possible"): the same arrow at the top centre of the plane cards bottom right (AirVignetteView). State() decides for
+// both, Tint() colours both. The game writes the label's low flag (LabelDataComponent.IsLowAltitude = GlobalAltitudeLevel is Low) only while it
+// updates that label, so for planes this code reads GlobalAltitudeLevel itself, and it follows planes without a label too: a card must be right for
+// a plane that is off the screen.
 static class AltitudeIntent
 {
     const byte PlaneLow=1,HeliLow=1;
@@ -55,6 +61,11 @@ static class AltitudeIntent
     // climbing (arrow up) is green, descending stays yellow (Lateralus 1 Dec 00:0x: "change the climbing altitude indicator (up arrow) from
     // yellow to green. I still want the descending arrow to be yellow")
     static readonly Color Green=new(0.3f,0.9f,0.35f,1f);
+    static readonly Color Orange=new(0.965f,0.522f,0.2f,1f);   // the game's Icon_LowAltitude and card status icons
+    // What the label and the card show: nothing, is low (the game's own orange arrow), going down (yellow), going up (green, turned over).
+    enum Arrow:byte{None,Low,Down,Up}
+    static Arrow State(sbyte intent,bool low)=>intent>0?Arrow.Down:intent<0?Arrow.Up:low?Arrow.Low:Arrow.None;
+    static Color Tint(Arrow a)=>a==Arrow.Up?Green:a==Arrow.Down?Yellow:Orange;
     sealed class Saved{public GameObject Icon;public Image[] Images;public Color[] Colors;public Quaternion Rotation;}
     // Intent: +1 down (to low), -1 up (to high), 0 none. Ordered: an altitude order has been seen for this unit.
     sealed class Track{public byte LastOrder;public sbyte Intent;public bool Ordered;public bool Strike;public float Since;public float NextSnapshot;
@@ -72,6 +83,13 @@ static class AltitudeIntent
         MelonLogger.Msg("FREEDOM_ARROW_ALTITUDE_INTENT installed: own planes and helicopters show a yellow altitude arrow (down or up) while an altitude order is under way");
         DiagnosticLog.Write("altitude_intent_installed",new{hook="LabelSystem.Update postfix",units="planes (PlaneAltitudeSwitchComponent) and helicopters (HelicopterNavDataComponent.FlyMode)"});
     }
+    public static void InstallCards(HarmonyLib.Harmony harmony)
+    {
+        var m=AccessTools.Method(typeof(AirVignetteSystem),"DefaultEcs_System_ISystem_System_Single__Update")??throw new MissingMethodException("AirVignetteSystem.Update");
+        harmony.Patch(m,postfix:new HarmonyMethod(typeof(AltitudeIntent),nameof(AfterCards)));
+        cardsOn=true;
+        MelonLogger.Msg("FREEDOM_ARROW_ALTITUDE_CARDS installed (AirVignetteSystem.Update): plane cards show the altitude arrow of the unit label");
+    }
     static ulong Key(Entity e)=>System.Runtime.CompilerServices.Unsafe.As<Entity,ulong>(ref e);
     static void Log(string kind,object data){if(logged.Count<200&&logged.Add(kind))DiagnosticLog.Write("altitude_intent_"+kind,data);}
     static void Trace(string kind,object data){if(traced<6000){traced++;DiagnosticLog.Write("altitude_intent_"+kind,data);}}
@@ -85,7 +103,7 @@ static class AltitudeIntent
             if(setsWorld!=world.Pointer)
             {
                 try{planes?.Dispose();helis?.Dispose();}catch{}
-                planes=world.GetEntities().With<PlaneAltitudeSwitchComponent>().With<UnitLabelComponent>().With<UnitComponent>().AsSet();
+                planes=world.GetEntities().With<PlaneAltitudeSwitchComponent>().With<UnitComponent>().AsSet();
                 helis=world.GetEntities().With<HelicopterNavDataComponent>().With<UnitLabelComponent>().With<UnitComponent>().AsSet();
                 setsWorld=world.Pointer;tracks.Clear();changed.Clear();originals.Clear();
             }
@@ -113,7 +131,7 @@ static class AltitudeIntent
             if(plane){var sw=NativeEcs.ReadValue<PlaneAltitudeSwitchComponent>(e);order=(byte)sw.TargetAltitude;pending=sw.IsChangePending;}
             else order=NativeEcs.Field<HelicopterNavDataComponent,byte>(e,"FlyMode");
             bool orderedLow=plane?order==PlaneLow:order==HeliLow;
-            bool actualLow=ActualLow(e);
+            bool actualLow=plane?Level(e)==1:ActualLow(e);
             if(!tracks.TryGetValue(k,out var t))
             {
                 // First sight: only a plane's still-pending order counts; a helicopter's standing fly mode is not a new order.
@@ -155,7 +173,7 @@ static class AltitudeIntent
                 else if(nowH>=t.NextHeld&&t.HeldLogs<6)
                 {
                     t.NextHeld=nowH+10f;t.HeldLogs++;
-                    var ic=NativeEcs.Read<UnitLabelComponent>(e).Label?._label?.LowAltitudeIcon;
+                    var ic=LabelIcon(e);
                     Trace("held_snapshot",new{unit=k,seconds=(int)(nowH-t.HeldSince),order,orderedLow,actualLow,level,intent=t.Intent,
                         iconActive=ic!=null&&ic.activeSelf,iconChanged=changed.ContainsKey(k),iconRotZ=ic!=null?ic.transform.localEulerAngles.z:-1f});
                 }
@@ -186,16 +204,24 @@ static class AltitudeIntent
                 t.NextSnapshot=now+10f;
                 Trace("still_shown",new{unit=k,plane,intent=t.Intent,seconds=(int)(now-t.Since),order,orderedLow,actualLow,pending,level=Level(e)});
             }
-            var icon=NativeEcs.Read<UnitLabelComponent>(e).Label?._label?.LowAltitudeIcon;
-            if(icon==null){if(t.Intent!=0)Log("no_icon",new{unit=k,plane});continue;}
+            var icon=LabelIcon(e);
+            if(icon==null)
+            {
+                if(changed.TryGetValue(k,out var gone)){Put(gone,null);changed.Remove(k);Trace("label_gone",new{unit=k,plane,intent=t.Intent});}
+                if(t.Intent!=0)Log("no_icon",new{unit=k,plane});
+                continue;
+            }
+            if(plane&&sprite==null)sprite=icon.GetComponentInChildren<Image>(true)?.sprite;   // the cards use the label's own picture
             if(changed.TryGetValue(k,out var was)&&was!=icon.Pointer)
             {
                 Put(was,null);changed.Remove(k);Trace("icon_swapped",new{unit=k,plane,intent=t.Intent});
             }
-            if(t.Intent!=0)Show(k,icon,t.Intent<0,plane);
+            var a=State(t.Intent,actualLow);
+            if(a is Arrow.Down or Arrow.Up)Show(k,icon,a,plane);   // Low and None: the game draws its own icon
             else if(changed.ContainsKey(k))Restore(k,actualLow);
         }
     }
+    static GameObject LabelIcon(Entity e)=>e.Has<UnitLabelComponent>()?NativeEcs.Read<UnitLabelComponent>(e).Label?._label?.LowAltitudeIcon:null;
     static int Level(Entity e){try{return NativeEcs.Field<AltitudeComponent,byte>(e,"GlobalAltitudeLevel");}catch{return -1;}}
     static bool ActualLow(Entity e)
     {
@@ -208,11 +234,12 @@ static class AltitudeIntent
         var imgs=icon.GetComponentsInChildren<Image>(true).ToArray();
         return originals[icon.Pointer]=new Saved{Icon=icon,Images=imgs,Colors=imgs.Select(x=>x.color).ToArray(),Rotation=icon.transform.localRotation};
     }
-    static void Show(ulong k,GameObject icon,bool up,bool plane)
+    static void Show(ulong k,GameObject icon,Arrow a,bool plane)
     {
+        bool up=a==Arrow.Up;
         var s=Original(icon);changed[k]=icon.Pointer;
         if(!icon.activeSelf)icon.SetActive(true);
-        bool any=false;var col=up?Green:Yellow;
+        bool any=false;var col=Tint(a);
         for(int i=0;i<s.Images.Length;i++)
         {
             var c=s.Colors[i];float max=Mathf.Max(c.r,Mathf.Max(c.g,c.b)),min=Mathf.Min(c.r,Mathf.Min(c.g,c.b));
@@ -221,6 +248,50 @@ static class AltitudeIntent
         if(!any&&s.Images.Length>0)s.Images[0].color=new Color(col.r,col.g,col.b,s.Colors[0].a);
         icon.transform.localRotation=up?s.Rotation*Quaternion.Euler(0,0,180):s.Rotation;
         Log("shown_"+(plane?"plane_":"heli_")+(up?"up":"down"),new{images=s.Images.Select((x,i)=>new{name=x.name,color=s.Colors[i].ToString()}).ToArray()});
+    }
+    // ---- plane cards ----
+    sealed class Card{public GameObject Go;public Image Image;public Arrow Shown;}
+    static readonly Dictionary<IntPtr,Card> cards=new();   // per card view; the game uses a view again for the next plane. Kept over a scene change while the view lives
+    static Sprite sprite;static bool cardsOn;static int cardLogs;
+    static void AfterCards(AirVignetteSystem __instance)
+    {
+        if(!cardsOn)return;
+        try
+        {
+            var slots=__instance._activeSlots;if(slots==null)return;
+            for(int i=0;i<slots.Count;i++)
+            {
+                var slot=slots[i];var view=slot?.View?._view;if(view==null)continue;
+                var e=slot.UnitEntity;var a=Arrow.None;
+                if(!broken&&e.IsAlive)a=State(tracks.TryGetValue(Key(e),out var t)?t.Intent:(sbyte)0,Level(e)==1);
+                Paint(view,a);
+            }
+        }
+        catch(Exception x)
+        {
+            cardsOn=false;
+            foreach(var c in cards.Values)try{if(c.Go!=null)c.Go.SetActive(false);}catch{}
+            DiagnosticLog.Write("altitude_cards_failed",new{error=x.ToString()});
+            MelonLogger.Error("FREEDOM_ARROW_ALTITUDE_CARDS_FAILED: no altitude arrow on the plane cards from now on; the unit labels keep theirs. "+x.Message);
+        }
+    }
+    static void Paint(AirVignetteView view,Arrow a)
+    {
+        if(!cards.TryGetValue(view.Pointer,out var c)||c.Go==null)
+        {
+            if(a==Arrow.None)return;
+            if(sprite==null){Log("card_no_sprite",new{a=a.ToString()});return;}
+            // The four status icons are 24 x 24 at (+-35, 26) and (+-35, -12) of StateIcons. The arrow goes between the upper two.
+            var rt=new GameObject("FA Altitude").AddComponent<RectTransform>();rt.SetParent(view.StatusImageOrder.transform.parent,false);
+            rt.anchorMin=rt.anchorMax=rt.pivot=new Vector2(0.5f,0.5f);rt.anchoredPosition=new Vector2(0,26);rt.sizeDelta=new Vector2(20,20);
+            var img=rt.gameObject.AddComponent<Image>();img.sprite=sprite;img.preserveAspect=true;img.raycastTarget=false;
+            cards[view.Pointer]=c=new Card{Go=rt.gameObject,Image=img,Shown=Arrow.None};
+        }
+        if(c.Shown==a)return;
+        c.Shown=a;c.Go.SetActive(a!=Arrow.None);
+        if(a==Arrow.None)return;
+        c.Image.color=Tint(a);c.Go.transform.localRotation=a==Arrow.Up?Quaternion.Euler(0,0,180):Quaternion.identity;
+        if(cardLogs<6){cardLogs++;MelonLogger.Msg($"FREEDOM_ARROW_ALTITUDE_CARDS {view.UnitNameText?.text}: {a}");}
     }
     static void Restore(ulong k,bool actualLow)
     {
@@ -253,7 +324,7 @@ static class AltitudeIntent
             Put(ptr,null);
         }
     }
-    public static void SceneChanged(){tracks.Clear();changed.Clear();originals.Clear();try{planes?.Dispose();helis?.Dispose();}catch{}planes=helis=null;setsWorld=IntPtr.Zero;}
+    public static void SceneChanged(){foreach(var v in cards.Where(x=>x.Value.Go==null).Select(x=>x.Key).ToArray())cards.Remove(v);tracks.Clear();changed.Clear();originals.Clear();try{planes?.Dispose();helis?.Dispose();}catch{}planes=helis=null;setsWorld=IntPtr.Zero;}
     static void Fail(Exception x)
     {
         if(broken)return;broken=true;

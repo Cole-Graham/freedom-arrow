@@ -349,6 +349,8 @@ public class Runtime : MelonMod
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_SEAD_RETARGET_FAILED: not installed; SEAD missiles keep flying to a dead radar. "+e.Message); }
         try { AltitudeIntent.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_ALTITUDE_INTENT_FAILED: not installed; the game's own altitude icon. "+e.Message); }
+        try { AltitudeIntent.InstallCards(HarmonyInstance); }
+        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_ALTITUDE_CARDS_FAILED: not installed; no altitude arrow on the plane cards. "+e.Message); }
         try { LobbySlotDefaults.Install(HarmonyInstance); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_LOBBY_SLOTS_FAILED: not installed; new lobbies open every slot. "+e.Message); }
         try { SpaagWeapons.Install(HarmonyInstance,Root); }
