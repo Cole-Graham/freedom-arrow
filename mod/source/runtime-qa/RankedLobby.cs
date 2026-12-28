@@ -52,6 +52,7 @@ static partial class RankedMenu
         // ArrowQueue's lobby card ("EVERYONE IS HERE · CLOSE THE SEARCH") becomes the ranked status card in a ranked lobby
         var pump=AccessTools.Method(AccessTools.TypeByName("ArrowQueue.LobbyCard"),"Pump");
         if(pump!=null)h.Patch(pump,postfix:new HarmonyMethod(typeof(RankedMenu),nameof(CardPumped)));else MelonLogger.Warning("FREEDOM_ARROW_RANKED_LOBBY no ArrowQueue LobbyCard.Pump: the banner is used");
+        InstallDoor(h);
     }
     internal static bool InRankedLobby=>lobbyMatch.Length>0&&phase.Length>0;
     static int lockLogs;
@@ -132,7 +133,7 @@ static partial class RankedMenu
         // one tick. The hub had his result since 23:01:34 UTC and no longer listed the match, but the tick read the answer cached before he
         // entered the lobby. Now (1) a lobby is checked only against a hub answer asked after entering it, and (2) a match this client has
         // already launched is never taken up again.
-        if(inLobby&&!wasInLobby){lobbyEnteredUtc=DateTime.UtcNow;nextLobbyAsk=now;}
+        if(inLobby&&!wasInLobby){lobbyEnteredUtc=DateTime.UtcNow;nextLobbyAsk=now;rankedDuel=false;}   // rankedDuel holds through the battle, until the next lobby
         wasInLobby=inLobby;
         if(inLobby&&now>=nextLobbyAsk){nextLobbyAsk=now+1f;Ask();}   // the hub's phase clock, every second while in a lobby
         JsonElement m=default;bool inMatch=false;
@@ -144,7 +145,7 @@ static partial class RankedMenu
             lobbyMatch="";phase="";return;
         }
         var id=m.GetProperty("id").GetString()??"";
-        if(id!=lobbyMatch){lobbyMatch=id;launched=false;launchTry=readyTry=0;try{rankedFormat=m.GetProperty("format").GetString()??"1v1";}catch{}MelonLogger.Msg($"FREEDOM_ARROW_RANKED_LOBBY {id} on {m.GetProperty("map").GetString()}");}
+        if(id!=lobbyMatch){lobbyMatch=id;launched=false;launchTry=readyTry=0;try{rankedFormat=m.GetProperty("format").GetString()??"1v1";}catch{}MelonLogger.Msg($"FREEDOM_ARROW_RANKED_LOBBY {id} on {m.GetProperty("map").GetString()}");DoorMatch(m);}
         var ph=m.GetProperty("phase").GetString()??"";
         // Lateralus 22 Nov: the countdown went 17, 16, 17, 16 - each reply arrives with a different delay. Within a phase the end time
         // only moves earlier, so the shown seconds never go up.
@@ -156,6 +157,7 @@ static partial class RankedMenu
         Il2CppNetworkCommon.Messages.Clients.ClientInfo ci=null;
         if(st!=null&&meId>=0)st.TryGetClientById(meId,out ci);
         if(ci!=null&&(ci.TeamSide==TeamSide.Alpha||ci.TeamSide==TeamSide.Bravo))myTeam=ci.TeamSide;
+        DoorTick(lobby,ci,now);
         bool hide=phase is "join" or "deck";
         if(hide!=hidingDecks){hidingDecks=hide;RefreshPanels(!hide);}
         else if(hide)RefreshPanels(false);

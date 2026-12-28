@@ -604,6 +604,8 @@ static class Ranked
     }
     public static object QueueInfo() => Queues.ToDictionary(k => k, k => Queue.Where(e => e.Mode == k).Sum(e => e.Members.Count));
     // The player's open ranked match (for the FA client: the host loads this map), or null.
+    // A ranked lobby takes only the players of its match (Lateralus 28 Dec 2026: no one comes in by invite); a player who dropped out may come back.
+    public static bool MayEnter(Lobby l, string steamId) => l.Open || l.Members.Any(x => x.SteamId == steamId) || Matches.TryGetValue(l.Id, out var m) && m.Teams.Any(t => t.Contains(steamId));
     public static object? MatchOf(string steamId)
     {
         // Lateralus 28 Nov 2026 ("somehow End joined a lobby and the ranked lobby systems were enabled"): a finished match stays "battle" until it
@@ -613,6 +615,7 @@ static class Ranked
         var m = Matches.Values.FirstOrDefault(x => x.State is "lobby" or "battle" && x.Teams.Any(t => t.Contains(steamId)) && !x.Votes.ContainsKey(steamId)
             && !(pl?.LobbyId is string lid && lid != x.LobbyId));
         return m == null ? null : new { id = m.Id, lobbyId = m.LobbyId, mode = m.Mode, format = m.Format, ladder = m.Ladder, map = m.Map, scenarioName = ScenarioFor(m.Format, m.Map), state = m.State, team = m.Teams[0].Contains(steamId) ? 0 : 1,
+            players = m.Teams.SelectMany(t => t).ToArray(),   // the host's game removes everyone else from the lobby (RankedDoor.cs)
             phase = m.Phase, phaseLeftMs = Math.Max(0, (int)(m.PhaseUntil - DateTime.UtcNow).TotalMilliseconds), host = Store.Lobbies.TryGetValue(m.LobbyId, out var l) ? l.HostId : "" };
     }
     public static object GroupDecks(Player p)

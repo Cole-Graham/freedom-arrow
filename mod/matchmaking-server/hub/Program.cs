@@ -419,7 +419,7 @@ sealed class GameHub : Hub
             if (!Store.Lobbies.TryGetValue(lobbyId ?? "", out var l) || l.State == "closed") throw new HubException("no_lobby");
             if (l.Banned.Contains(p.SteamId)) throw new HubException("not_available");
             // A closed lobby (a ranked match) takes only its own players; the queue puts them in (Lateralus 28 Nov 2026).
-            if (!l.Open && !l.Members.Any(m => m.SteamId == p.SteamId)) throw new HubException("not_available");
+            if (!Ranked.MayEnter(l, p.SteamId)) throw new HubException("not_available");
             if (l.Full) throw new HubException("lobby_full");
             Join(p, l, false);
             To(p, "MatchFound", new { lobbyId = l.Id, mode = l.Mode });
@@ -441,13 +441,13 @@ sealed class GameHub : Hub
             id = l.Id;
             ToLobby(l, "LobbyStateChanged", l.State_());
             Dir("lobby.upsert", lobbyId: l.Id, lobby: l);
-            _log.LogInformation("open lobby {id} by {name} {mode} {map}", l.Id, p.Name, l.Mode, l.Scenario);
+            if (l.Open) _log.LogInformation("open lobby {id} by {name} {mode} {map}", l.Id, p.Name, l.Mode, l.Scenario);
         }
         await Flush(); return id;
     }
 
     // Osama 19 Nov 2026: the #looking-for-game post links the game's own join link (share.brokenarrowgame.tech/invite/...). ba-lfg-watch
-    // reads the host's native invite from this journal line; it is the same invite every joiner already receives through JoinGameServer.
+    // reads the host's native invite from this journal line (not written for a ranked lobby); it is the same invite every joiner already receives through JoinGameServer.
     public static ILogger? InviteLog;
     static void ApplyReport(Lobby l, JsonElement r)
     {
@@ -456,7 +456,7 @@ sealed class GameHub : Hub
         {
             var changed = l.Invite == null || l.Invite.Value.GetRawText() != inv.GetRawText();
             l.Invite = inv.Clone();
-            if (changed) InviteLog?.LogInformation("invite lobby {id} {invite}", l.Id, inv.GetRawText());
+            if (changed && l.Open) InviteLog?.LogInformation("invite lobby {id} {invite}", l.Id, inv.GetRawText());
         }
         if (r.TryGetProperty("scenario", out var s) && s.ValueKind == JsonValueKind.String)
         {
@@ -474,6 +474,7 @@ sealed class GameHub : Hub
         {
             var p = Me();
             if (!Store.Lobbies.TryGetValue(lobbyId ?? "", out var l) || l.State == "closed") throw new HubException("no_lobby");
+            if (!Ranked.MayEnter(l, p.SteamId)) throw new HubException("not_available");
             if (l.Members.All(x => x.SteamId != p.SteamId)) { if (l.Full) throw new HubException("lobby_full"); Join(p, l, false); }
             roster = l.Roster();
             if (l.Invite != null && l.HostId != p.SteamId) To(p, "JoinGameServer", new { lobbyId = l.Id, invite = l.Invite });
@@ -580,7 +581,7 @@ sealed class GameHub : Hub
     {
         lock (Store.Lock)
         {
-            if (!Store.Lobbies.TryGetValue(lobbyId ?? "", out var l) || l.Invite == null) throw new HubException("not_watchable");
+            if (!Store.Lobbies.TryGetValue(lobbyId ?? "", out var l) || l.Invite == null || !l.Open) throw new HubException("not_watchable");   // nobody watches a ranked lobby
             return l.Invite;
         }
     }
