@@ -8,6 +8,9 @@ What it checks, per bundle with a unit model (the largest LODGroup):
 - pieces:  renderers per level 0-2 within the budget for the unit's model (default or per-model limit) - dev.13 packing.
 - pivots:  animated parts (FAA| wheels, doors, guns) per model within the budget - each is written every frame (dev.15/16).
 - packed:  the bundle is the packed copy pinned in pack_inputs.json (a new or changed model that skipped native_pack.py fails).
+- tris, textures (Lateralus 27 Dec 2026: "Yes 1.25x sounds good"): triangles of detail level 0 and the memory of the textures the model
+  draws, each at most battle.factor x the vanilla median of the unit's Role. Models that were over on 27 Dec 2026 are in battle.known_over
+  with their numbers: they pass as long as they do not get heavier.
 Exceptions live in perf_budget.json "exempt" with a reason and who approved it (Osama or Lateralus)."""
 import json, struct, re, collections, sys, hashlib
 from pathlib import Path
@@ -15,6 +18,7 @@ import UnityPy
 
 HERE = Path(__file__).parent
 SUFFIX = re.compile(r'_L\d$')
+ROLE_MIB = json.loads((HERE / 'arsenal-budget.json').read_text())['role_mib']   # vanilla texture median per Role, MiB: one list for the Arsenal and the battle limit
 
 def measure(blob):
     env = UnityPy.load(blob); objs = {o.path_id: o for o in env.objects}
@@ -34,9 +38,39 @@ def measure(blob):
         elif o.type.name == 'GameObject':
             n = o.read().m_Name
             if n.startswith('FAM_FAA|'): pivots.add(SUFFIX.sub('', n[4:]))
-    return dict(levels=len(per), pieces=per, seats=seats, pivots=len(pivots))
+    tris, tex = weight(objs, t)
+    return dict(levels=len(per), pieces=per, seats=seats, pivots=len(pivots), tris=tris, tex_mib=tex)
 
-def check(name, m, budget, packed_ok):
+def weight(objs, lod):
+    """(triangles on detail level 0, MiB in memory of the textures the model's renderers draw on any level). The sheets of the hidden vanilla
+    stand-in and of the wreck are in the bundle too; they are not counted."""
+    tris = 0; mats = set(); tex = set(); size = 0
+    for i, level in enumerate(lod['m_LODs']):
+        for e in level['renderers']:
+            r = objs.get(e['renderer']['m_PathID'])
+            if r is None: continue
+            d = r.read_typetree(); mats |= {m['m_PathID'] for m in d['m_Materials']}
+            if i: continue
+            mesh = d.get('m_Mesh', {}).get('m_PathID')   # skinned; else from the MeshFilter beside it
+            if mesh is None:
+                go = objs[d['m_GameObject']['m_PathID']].read_typetree()
+                f = [objs[c['component']['m_PathID']] for c in go['m_Component'] if c['component']['m_PathID'] in objs]
+                mesh = next((c.read_typetree()['m_Mesh']['m_PathID'] for c in f if c.type.name == 'MeshFilter'), None)
+            if mesh in objs: tris += sum(s['indexCount'] for s in objs[mesh].read_typetree()['m_SubMeshes'])//3
+    for m in mats & objs.keys():
+        for _, v in objs[m].read_typetree()['m_SavedProperties']['m_TexEnvs']: tex.add(v['m_Texture']['m_PathID'])
+    for p in tex & objs.keys():
+        d = objs[p].read(); size += d.m_CompleteImageSize or d.m_StreamData.size
+    return tris, round(size/2**20, 2)
+
+def limits(name, roles, battle):
+    """(triangle limit, texture limit in MiB) for a bundle; None = no median. A model several units use gets its highest role limit."""
+    key = name.rsplit('/', 1)[-1][:-len('.bundle')].split('_assets_', 1)[-1]
+    rs = [str(r) for r in roles.get(key, ())]
+    top = lambda t: max((t[r] for r in rs if r in t), default=None)
+    return tuple(None if v is None else v*battle['factor'] for v in (top(battle['role_tris']), top(ROLE_MIB)))
+
+def check(name, m, budget, packed_ok, roles=None):
     key = name.rsplit('/', 1)[-1]
     if name.split('/')[3] in budget.get('exempt_sets', {}): return []
     ex = budget['exempt'].get(key, {})
@@ -50,11 +84,27 @@ def check(name, m, budget, packed_ok):
     for i, p in enumerate(m['pieces'][:3]):
         if p > lim['pieces'][i]: bad('pieces', f"{p} pieces on detail level {i} (limit {lim['pieces'][i]}) - merge parts or run native_pack.py")
     if m['pivots'] > lim['pivots']: bad('pivots', f"{m['pivots']} animated parts (limit {lim['pivots']}) - each one is moved every frame")
+    if roles is not None:
+        b = budget['battle']; known = b['known_over'].get(key, {}); lt, lm = limits(name, roles, b)
+        if lt and m['tris'] > max(lt, known.get('tris', 0)):
+            bad('tris', f"{m['tris']} battle triangles (limit {max(lt, known.get('tris', 0)):.0f}) - cut detail level 0")
+        if lm and m['tex_mib'] > max(lm, known.get('tex_mib', 0)) + 0.01:
+            bad('textures', f"{m['tex_mib']} MiB of battle textures (limit {max(lm, known.get('tex_mib', 0)):.1f}) - halve the battle (_lo) sheets, masks first")
     if not packed_ok: bad('packed', "not the packed copy pinned in pack_inputs.json - run native_pack.py and update the pins")
     return out
 
-def gate(files, release=False):
-    """files: {name: bytes or a function returning bytes} of native battle .bundle files in the build. Returns (problems, report)."""
+def unit_roles(units):
+    """units.json rows -> {native address as in the bundle name: Roles of the units that use it}"""
+    out = collections.defaultdict(set)
+    for u in units.values():
+        a = isinstance(u, dict) and u.get('ModelFileName') or ''
+        if a.startswith('FA/'): out[a.replace('/', '_').lower()].add(u.get('Role'))
+    return out
+
+def gate(files, release=False, units=None):
+    """files: {name: bytes or a function returning bytes} of native battle .bundle files in the build. units: the build's units.json rows, for
+    the triangle and texture limits per Role (None = these two are not checked). Returns (problems, report)."""
+    roles = None if units is None else unit_roles(units)
     budget = json.loads((HERE / 'perf_budget.json').read_text())
     pins = json.loads((HERE / 'pack_inputs.json').read_text())
     if release: pins.update(json.loads((HERE / 'pack_inputs_release.json').read_text()))   # release sets: own packed copies, see native_pack.package_delta
@@ -67,7 +117,8 @@ def gate(files, release=False):
         target = pins.get(name, [None, None])[1]
         packed_ok = target is not None and hashlib.sha256(blob).hexdigest() == target
         report[name] = m
-        problems += check(name, m, budget, packed_ok)
+        if roles is not None and None in limits(name, roles, budget['battle']): m['no_limit'] = True   # no unit row uses it, or its Role has no vanilla median
+        problems += check(name, m, budget, packed_ok, roles)
     return problems, report
 
 if __name__ == '__main__':
@@ -76,7 +127,9 @@ if __name__ == '__main__':
     if release: sys.argv.remove('--release')
     root = Path(sys.argv[1])
     files = {str(p.relative_to(root)): p.read_bytes for p in sorted(root.glob('UserData/FreedomArrow/Native/*/*.bundle'))}
-    problems, report = gate(files, release)
+    uj = root/'UserData/FreedomArrow/constants/units.json'   # a gameplay package or a game folder has it; a Models & music package has not
+    problems, report = gate(files, release, json.loads(uj.read_text()) if uj.is_file() else None)
+    if not uj.is_file(): print('no units.json under', root, '- triangles and textures are not checked')
     if len(sys.argv) > 2: Path(sys.argv[2]).write_text(json.dumps(report, indent=1))
     print(f'checked {len(report)} model bundles, {len(problems)} problem(s)')
     for p in problems: print('  ' + p)

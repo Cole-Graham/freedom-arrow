@@ -466,8 +466,9 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
                 import perf_gate
                 _nf = {n: (lambda n=n: (override[n].read_bytes() if isinstance(override[n], Path) else override[n]) if n in override else _na.read(n))
                        for n in set(_na.namelist()) | set(override) if n.startswith(NATIVE) and n.endswith('.bundle') and n not in drops}
-                _problems, _report = perf_gate.gate(_nf, _rel)
+                _problems, _report = perf_gate.gate(_nf, _rel, json.loads(native_hook._bytes(override, z, native_hook.UNITS)))
                 print('Model performance gate:', len(_report), 'battle models checked,', len(_problems), 'problem(s)', flush=True)
+                print('  without a triangle or texture limit (no unit row, or no vanilla median for the Role):', [n.rsplit('/', 1)[-1] for n, m in _report.items() if m.get('no_limit')], flush=True)
                 if _problems:
                     for _p in _problems: print('  PERF GATE', _p, flush=True)
                     raise SystemExit('Model performance gate failed: fix the models above or add an exemption approved by Osama or Lateralus '

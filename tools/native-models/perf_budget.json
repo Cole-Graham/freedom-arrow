@@ -28,5 +28,103 @@
    "pieces": "TEST unit; 73 pieces per level packed down to 40 (limit 35) - approved by Lateralus, 19 Dec 2026"
   }
  },
- "exempt_sets": {}
+ "exempt_sets": {},
+ "battle": {
+  "_about": "Lateralus 27 Dec 2026 16:25 PST (thread Lateralus2, \"Yes 1.25x sounds good\"): the triangles of detail level 0 and the textures a battle model draws are at most factor x the vanilla median of the unit's Role, for new and changed models. role_tris = vanilla median triangles of the full detail level per Role (vanilla_tris_lod0.py, game files of November 2026; the medians of the 15 Nov battle cuts). The texture medians are role_mib in arsenal-budget.json. known_over = the models that were over on 27 Dec 2026, with their numbers: they pass while they do not get heavier; lower or remove an entry when a model is cut. Only Lateralus changes the factor or adds an entry.",
+  "factor": 1.25,
+  "role_tris": {
+   "0": 51378,
+   "10": 50113,
+   "11": 45719,
+   "12": 43816,
+   "13": 40586,
+   "14": 49999,
+   "15": 65375,
+   "16": 43497,
+   "70": 38770,
+   "71": 55331,
+   "72": 69253,
+   "73": 69204,
+   "100": 11139,
+   "130": 49543,
+   "131": 46089,
+   "132": 59378,
+   "133": 45736,
+   "160": 32323,
+   "161": 47014,
+   "162": 68139,
+   "163": 73027,
+   "164": 34676
+  },
+  "known_over": {
+   "fa_pla2_assets_fa_pla2_phz11.bundle": {
+    "tex_mib": 16.0
+   },
+   "fa_usru_assets_fa_usru_deflakpanzergepard.bundle": {
+    "tex_mib": 14.0
+   },
+   "fa_usru_assets_fa_usru_dekf41lynx.bundle": {
+    "tex_mib": 14.0
+   },
+   "fa_usru_assets_fa_usru_dekf51panther.bundle": {
+    "tex_mib": 14.0
+   },
+   "fa_usru_assets_fa_usru_f15sesilenteagle.bundle": {
+    "tris": 62816,
+    "tex_mib": 14.71
+   },
+   "fa_usru_assets_fa_usru_faea18ggrowler.bundle": {
+    "tex_mib": 16.0
+   },
+   "fa_usru_assets_fa_usru_faf35c.bundle": {
+    "tex_mib": 16.04
+   },
+   "fa_usru_assets_fa_usru_testdefennekmg3.bundle": {
+    "tex_mib": 16.0
+   },
+   "fa_usru_assets_fa_usru_testdeozelot.bundle": {
+    "tex_mib": 15.37
+   },
+   "fa_usru_assets_fa_usru_testdetornadoids.bundle": {
+    "tex_mib": 13.37
+   },
+   "fa_usru_assets_fa_usru_testfrcrotaleng.bundle": {
+    "tex_mib": 17.5
+   },
+   "fa_usru_assets_fa_usru_testjprcvp.bundle": {
+    "tris": 55006
+   },
+   "fa_usru_assets_fa_usru_testjptype87rcv.bundle": {
+    "tris": 55010,
+    "tex_mib": 14.33
+   },
+   "fa_usru_assets_fa_usru_testkras21redback.bundle": {
+    "tex_mib": 12.0
+   },
+   "fa_usru_assets_fa_usru_testkrk21105.bundle": {
+    "tex_mib": 23.33
+   },
+   "fa_usru_assets_fa_usru_testukajax.bundle": {
+    "tex_mib": 11.25
+   },
+   "fa_usru_assets_fa_usru_testukarcher.bundle": {
+    "tex_mib": 16.0
+   },
+   "fa_usru_assets_fa_usru_testukcenturionavre.bundle": {
+    "tex_mib": 12.0
+   },
+   "fa_usru_assets_fa_usru_testukchallenger3.bundle": {
+    "tex_mib": 16.25
+   },
+   "fa_usru_assets_fa_usru_testukmastiffppv.bundle": {
+    "tex_mib": 13.58
+   },
+   "fa_usru_assets_fa_usru_testukstormerhvm.bundle": {
+    "tex_mib": 16.5
+   },
+   "fa_usru_assets_fa_usru_ukchallenger2.bundle": {
+    "tex_mib": 17.0
+   }
+  }
+ }
 }

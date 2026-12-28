@@ -12,6 +12,12 @@ The checker is `tools/native-models/perf_gate.py`. The limits and exemptions are
 - **Animated parts.** At most 60 wheel, door and gun pivots per model (FAA parts). Unit Animation Pivots moves each one every frame while the unit is on a near detail level.
 - **Packed.** The bundle in the build must be the packed copy pinned in `pack_inputs.json`. A new or changed model that did not go through `native_pack.py` fails. A release or RC build also reads `pack_inputs_release.json`: units whose release bundle differs from the dev one.
 
+- **Triangles and textures in battle: at most 1.25 times vanilla** (Lateralus, 27 December 2026: "Yes 1.25x sounds good"). The full detail level has at most 1.25 times the vanilla median triangles of the unit's role. The textures the battle model draws have at most 1.25 times the vanilla median memory of the role. A tank may have 57,149 triangles and 9.1 MiB. A model that units of several roles use gets the highest limit. Fix: cut detail level 0, or halve the battle (`_lo`) sheets, masks first.
+  - The medians: `role_tris` in `perf_budget.json` and `role_mib` in `arsenal-budget.json`.
+  - Only drawn textures count. The bundle also holds sheets of the hidden vanilla stand-in and of the wreck.
+  - 22 models were over on 27 December 2026 (21 on textures, 3 on triangles). They are in `known_over` with their numbers. They pass while they do not get heavier. Lower or remove an entry when a model is cut. Only Lateralus changes the factor or adds an entry.
+  - The build prints the models without a limit: no unit uses them, or the role has no vanilla median (the Type 052D ship).
+
 Armory-only models (`*armory*`) are not checked: they are never in a battle.
 
 ## When a model fails
@@ -89,7 +95,8 @@ tools/native-models/crunch.sh LIST
 ## What the gate does not catch
 
 - New kinds of problems we have not seen yet. The 162-unit Airbase benchmark (`work/fps-1214/phase3/bench1218`, original corner camera, 1080p) is the check for those. Run it on request for large model batches.
-- FAModels-built models (`.fam`) and infantry bodies. They have triangle and texture budgets from the 15 Nov battle-weight audit, but no piece or pivot check yet.
+- FAModels-built models (`.fam`, 17 frozen units) and infantry bodies. They have triangle and texture budgets from the 15 Nov battle-weight audit, but the build does not check them.
+- Triangles of the farther detail levels. The triangle limit is for the full detail level only.
 
 ## Document change log
 
@@ -101,3 +108,4 @@ tools/native-models/crunch.sh LIST
 - 2026-12-20 14:1x PST (America/Los_Angeles) - Crunch step (FACrunch.cs, crunch.sh) and memory read from file headers; crunch measured on Vengeance, not yet applied.
 - 2026-12-20 17:4x PST (America/Los_Angeles) - Crunch applied to all Arsenal models (FAModels-drawn and native, set 0.2.185); skins rule and scheme check; native fit scripts; check reads the package; stand-in textures in Armory bundles noted as open.
 - 2026-12-20 22:3x PST (America/Los_Angeles) - Limit raised to 15x (Lateralus); fit order changed (masks first, normal map only with its colour sheet); ZTZ-99B2 measurements; native set 0.2.186; originals kept apart from the game install.
+- 2026-12-27 16:4x PST (America/Los_Angeles) - Battle triangles and textures at most 1.25x the vanilla role median (Lateralus 27 Dec); 22 models over it listed with their numbers.

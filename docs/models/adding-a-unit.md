@@ -5,7 +5,7 @@
 Two checks stop a model build that skips a step:
 
 - `native_hook.model_step` stops when a unit outside `tools/native-models/famodels-frozen.json` would still load through FAModels.
-- `perf_gate.py` stops when a native battle model breaks the budget or is not the packed copy pinned in `pack_inputs.json` (see `performance-budget.md`).
+- `perf_gate.py` stops when a native battle model breaks the budget or is not the packed copy pinned in `pack_inputs.json` (see `performance-budget.md`). The budget includes triangles and textures in battle: at most 1.25 times the vanilla median of the unit's role (Lateralus, 27 December 2026).
 
 ## The steps
 
@@ -92,7 +92,7 @@ Run the three real checks against the model stage and the current Models & music
 
 - `native_hook.model_step`: no STOP, and the new unit is neither in `models.json` afterwards nor in `stale_kept_on_famodels`.
 - `transport_batch.package_delta`, then `native_pack.package_delta`: every pinned bundle is swapped without an error.
-- `perf_gate.gate`: 0 problems.
+- `perf_gate.gate(files, release, units)`: 0 problems. Give it the rows of `units.json` with the new unit in it; without them it does not check triangles and textures.
 
 A control run against the previous set must stop on the new unit. That proves the check sees it.
 
@@ -119,3 +119,4 @@ Osama saw both in his game ("the fuel tanks and shovels move with the turret"). 
 - 2026-12-19 22:27 PST (America/Los_Angeles) - First version, from the Object 195 run (Osama 19 Dec: "add it according to the rule we have").
 - 2026-12-20 02:3x PST (America/Los_Angeles) - Object 195 model faults fixed (hull items off the turret mesh, ring on the turret bone); native set 0.2.183.
 - 2026-12-20 11:4x PST (America/Los_Angeles) - Dev-only units come from the list `tools/pla-specs/dev-only-units.json`, not from TEST in a name (Lateralus).
+- 2026-12-27 16:4x PST (America/Los_Angeles) - Battle triangle and texture limit of 1.25x vanilla named; `perf_gate.gate` needs the unit rows for it (Lateralus).
