@@ -8,9 +8,12 @@ Until now one row stood for both launchers: the M202 Flash with a magazine of 7,
   all 7 in one burst, 0.5 s apart, reload 20 s, aim 2-3 s, not on the move (as the QLZ-87 on its tripod), 700 m on the card (Osama 19:22: "Decently long range. Maybe 700?"): past the rifles (500) and light machine guns (600), short of the tripod QJZ-89 and QLZ-87 (800). The
   fire of each rocket is unchanged (damage 5 over 10 s, 40 m radius on the card).
   The idea: a WALL OF FIRE. The salvo spreads sideways, 80 m to each side at full range (40 m at half range), instead of landing on one spot: up to 240 m of
-  front burns for 10 s (each fire reaches 40 m to every side). Calculated: a squad in the middle of the line stands in 3.5 fires on average, about the 4 of a Flash
-  burst, on three times the width; at half range the line is up to 160 m and the middle stands in all 7. The up / down
+  front burns for 10 s (each fire reaches 40 m to every side). The up / down
   spread stays the Flash's 2: a flat rocket that starts low would burn the ground in front of its own team.
+  Rocket speed 350 -> 200, that of the infantry grenade launchers (Osama 19:32: "What's the dispersion, at max range it'll miss?"). The spread is an angle and the
+  game's gravity for direct fire is 70 (BattleSystemSettings.G): at 350 the rockets beside the target flew past it and came down up to 50 m (card) behind, no line. At
+  200 they fall at 19 degrees at full range and land within about 10 m of the line, 1.9 s flight. Simulated on flat ground, fires that reach a squad in the middle, of 7:
+  700 m 2.8 -> 3.8, 350 m 3.1 -> 7.0 (a Flash burst at 400 m: 3.7 of 4). Fire ordered on a spot of ground adds the game's own scatter, not simulated.
 - Thermobaric Team (1177) -> FHJ-02 Team: it never had a thermobaric round. 12 men -> 6, armor 6 -> 8, as the QJZ-89 and QLZ-87 Teams of the same specialization; the
   machine gun goes; 28 rockets (Osama 19:22: "total ammo 28 (4 packs)"; 6 before); ZBD-86G as a second ride, as those teams. 60 -> 50 points (Osama 19:25: "I'm making it 6 man so if
   anything it should be cheaper"): between the PF-98 Team (45) and the QLZ-87 Team (55).
@@ -52,7 +55,7 @@ def apply(t, g, ok, rec):
     # FHJ-02 = the seven-tube launcher
     g.put('WeaponsJson', FHJ02, {'HUDIcon': ICON02, 'ShotsPerBurstMin': 7, 'ShotsPerBurstMax': 7, 'TimeBetweenShotsInBurst': 0.5, 'MagazineReloadTimeMin': 20.0,
                                  'MagazineReloadTimeMax': 20.0, 'AimTimeMin': 2.0, 'AimTimeMax': 3.0, 'CanShootOnTheMove': False})
-    g.put('AmmunitionsJson', FHJ02_ROUND, {'GroundRange': 350.0, 'DispersionHorizontalRadius': 40.0})
+    g.put('AmmunitionsJson', FHJ02_ROUND, {'GroundRange': 350.0, 'DispersionHorizontalRadius': 40.0, 'MuzzleVelocity': 200.0})
     # the team
     men = rows('SquadMembersJson', UnitId=TEAM); gunner = [m for m in men if m['SpecialWeaponId'] == FHJ02]
     plain = [m for m in men if m['PrimaryWeaponId'] == QBZ and not m['SpecialWeaponId']]
@@ -77,6 +80,7 @@ def apply(t, g, ok, rec):
            (uid, 'card + ammunition = carried weapons'))
         ok([m['DeathPriority'] for m in now if m['SpecialWeaponId'] == weapon] == [1] and one('WeaponAmmunitionsJson', UnitId=uid, WeaponId=weapon)['Quantity'] == n, (uid, 'one launcher', n))
     ok((A[FHJ02_ROUND]['DispersionHorizontalRadius'], A[FHJ02_ROUND]['DispersionVerticalRadius'], A[FHJ02_ROUND]['HealthAOERadius']) == (40.0, 2.0, 20.0), 'wall of fire: wide, not deep')
+    ok(A[FHJ02_ROUND]['MuzzleVelocity'] ** 2 / 70.0 > 1.5 * A[FHJ02_ROUND]['GroundRange'], 'the slower rocket still reaches its range (gravity 70)')
     ok(28 // W[FHJ02]['MagazineSize'] == 4 and 28 % W[FHJ02]['MagazineSize'] == 0 and 12 % W[w84]['MagazineSize'] == 0, 'whole loads only')
     rec['osama_fhj84_fhj02_1227'] = {'FHJ-84': {'weapon': w84, 'round': round84, 'unit': GODS, 'rockets': [6, 12]},
                                      'FHJ-02 Team': {'unit': TEAM, 'men': [12, MEN], 'armor': [6, 8], 'rockets': [6, 28], 'burst': [4, 7], 'range_card': [400, 700], 'spread_card': [4, 80], 'cost': [60, 50]}}
