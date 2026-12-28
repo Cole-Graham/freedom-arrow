@@ -61,6 +61,12 @@ The facing check therefore compares only the solid part (alpha above 200). Not s
 - Squad icons (`ThumbnailFileName`): `FA_PLA_INF_WPN_HJ8E`, `FA_PLA_INF_WPN_HJ8H`, in the format of the game's labels: white, muzzle right, `_OUTLINE` = 3 px line with an empty inside, soft shadow.
 - Generator and photo sources: `tools/icons-src/make_hj8.py`. The HJ-8H has the light launcher (Red Arrow 8L), with which its maker shows that missile. Not seen in a game.
 
+## QN-202, CH-901 and QN-502 (27 Dec 2026)
+
+- `FA_PLA_WP_QN202` is redrawn: the old trace looked like a Javelin; the real launcher is a thin tube (Osama: "super skinny"). It is on the QN-202 of the Whistling Arrows only.
+- The weapons that borrowed it: CH-901 of the Blood Wolves `FA_PLA_WP_CH901` (infantry pair), CH-901 of the Type 100 CSV `FA_PLA_CH901` and QN-502 of the QN-506 `FA_PLA_QN502` (vehicle weapon list, both files left).
+- Generator and photo source: `tools/icons-src/make_qn202.py`. Not seen in a game. In battle the soldier still holds the game's Javelin model (`ModelFileName`).
+
 ## Document change log
 - 2026-12-10 15:5x PST (America/Los_Angeles) — First version (format, facing, FA_PLA_ registration).
 - 2026-12-10 16:2x PST (America/Los_Angeles) — Corrected facing (fill as drawn, outline mirrored), solid white fill requirement, build check, Spear Shorty rename (Lateralus).
@@ -71,3 +77,4 @@ The facing check therefore compares only the solid part (alpha above 200). Not s
 - 2026-12-27 21:45:00 PST (America/Los_Angeles) — Added the HJ-16 pictures (Osama).
 - 2026-12-27 22:25:00 PST (America/Los_Angeles) — HJ-16 picture is now the launcher; added the HJ-10 and CH-901 loadout pictures (Osama).
 - 2026-12-27 23:15:00 PST (America/Los_Angeles) — Added the HJ-8E and HJ-8H pictures (Osama).
+- 2026-12-27 23:25:00 PST (America/Los_Angeles) — QN-202 redrawn; added the CH-901 and QN-502 weapon pictures (Osama).

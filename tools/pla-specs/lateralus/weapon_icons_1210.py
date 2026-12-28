@@ -13,6 +13,8 @@ SKIP = {'FA_PLA_OPT_MIRROR'}   # a paint-coating option picture, not a weapon
 LIST_LEFT = {'FA_PLA_PL17': ('27c324c6d1d1f642', '58423a3e157937b1'), 'FA_PLA_PL21': ('3accfa9e84caf3a1', 'b96b55557886c705'),
              'FA_PLA_HJ10': ('b431d84d0d51dfd8', '6da84740709c1652'),
              'FA_PLA_HJ8H': ('5295935bead3fb0d', 'd27867ab8c4626ce'),   # HJ-8H of the vehicles (Osama 27 Dec 2026; tools/icons-src/make_hj8.py)
+             'FA_PLA_CH901': ('54d9d241047aa80b', 'ae933dab8deb3eb9'),   # CH-901 of the Type 100 CSV (Osama 27 Dec 2026; tools/icons-src/make_qn202.py)
+             'FA_PLA_QN502': ('110e400e65fb76ce', 'cfb105589b75e59e'),   # QN-502 of the QN-506 (Osama 27 Dec 2026; tools/icons-src/make_qn202.py)
              'FA_PLA_HJ16': ('6fe9798c926864f4', '4e957e99e21bc880'),   # HJ-16 launcher (Osama 27 Dec 2026; tools/icons-src/make_cn_launchers.py)
              'FA_PLA_AIM424': ('e45e0a16a4da14e3', '81d51bc312abf05b'),   # AIM-424 Malice (Osama 26 Dec 2026; tools/icons-src/make_aim424.py)
              'FA_PLA_AARGMER': ('77f68991ddcdac28', 'b44c0fa1afa59351')}   # AGM-88G AARGM-ER (27 Dec 2026; tools/icons-src/make_aargmer.py)
