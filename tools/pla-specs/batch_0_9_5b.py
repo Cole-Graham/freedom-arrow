@@ -1682,6 +1682,8 @@ import infantry_batch_1227;print('INFANTRY BATCH 1227',json.dumps(infantry_batch
 _old=squad_reload['squads'];squad_reload=unit_standards.check(t,ok,rec);_new=squad_reload['squads']
 ok({k for k in set(_old)|set(_new) if _old.get(k)!=_new.get(k)}=={'1191:2012515'},'only the Sea Dragons PF-97 squad rate changes')
 print('SEA DRAGONS PF-97 RATE',_old['1191:2012515'],'->',_new['1191:2012515'])
+# FHJ-02: 1.0 s between shots, 12 s reload, 21 rockets (Lateralus 28 Dec 10:32). See lateralus/fhj02_rate_1228.py.
+import fhj02_rate_1228;print('FHJ-02 RATE 1228',json.dumps(fhj02_rate_1228.apply(t,g,ok,rec)))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
