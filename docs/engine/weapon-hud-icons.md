@@ -11,6 +11,8 @@
 - **Proportions:** each part has the size it has on the photo. Do not draw the gun smaller to fit a long suppressor; shorten the suppressor.
 - **Inside:** small cut-outs only: magazine windows, handguard slots, ejection port, sight dots. No lines between parts, no texture on grips, no line close beside an edge.
 - **Scope on a side mount** (Lateralus, QLZ-87): draw the scope and its bracket as parts in front of the gun, with their own complete outline over the body (`front` in `photo_cut.py`).
+- **Sights** (Lateralus): modern infantry has sights on its rifles and machine guns. Look up the sight that the army uses with the weapon and draw it at its real size. Show the lens body, the mount feet and the gap under the scope, not one block. Sights to use again: `specter`, `compm5`, `compm2` in `euro_icons.py`.
+- **Level photos only:** a photo that is turned away from the camera gives a crooked icon (TRG-42). Find another photo.
 - **Launch tubes** (Lateralus, PF-98): a tube without details looks empty. Draw its bands, end caps and sight bracket.
 - **Vent holes:** the real size is more important than the number. Draw thick ovals. Holes on a face that turns away can be thinner.
 - **Rail teeth:** even spacing.
@@ -147,3 +149,4 @@ Keep FA infantry source fills solid pale and facing right. Keep their outlines f
 - 2026-12-28 13:19:30 PST (America/Los_Angeles) — QLZ-87, QLU-11, QTS-11 and PF-98 redrawn and approved (Lateralus).
 - 2026-12-28 13:31:00 PST (America/Los_Angeles) — All 34 Eurocorp weapon icons redrawn to the standard (Osama).
 - 2026-12-28 13:39:29 PST (America/Los_Angeles) — MTL-30, PF-98 (tripod), HJ-8E, HJ-8H and FHJ-02 redrawn to the standard; new QLU-11 unit icon; a faint line at the top edge of the unit icons removed (Lateralus).
+- 2026-12-28 13:58:10 PST (America/Los_Angeles) — Sights on 7 Eurocorp rifles, launchers and rifle grenades; more scope detail on L129A1, L85A3 and L123A3; TRG-42 from a level photo; GLX160 at its real place (Lateralus).

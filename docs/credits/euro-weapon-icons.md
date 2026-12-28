@@ -40,6 +40,13 @@ Not seen in the game yet.
 - **MG5** MG5 A2: <https://www.imfdb.org/images/8/86/MG5_A2.jpg>
 - **ENFORCER** Enforcer (Leichtes Wirkmittel 1800+), drawn by hand, no cut-out: <https://commons.wikimedia.org/wiki/File:MBDA_Enforcer.jpg> (Admiralis-generalis-Aladeen, CC0) for the tube, end caps and grips; <https://esut.de/en/2023/11/meldungen/45584/grossserienproduktion-des-flugkoerpersystems-enforcer-beginnt-noch-in-diesem-jahr/> (MBDA press picture) for the sight unit. Both pictures are taken at an angle, so lengths are estimated; the sight is drawn on top of the tube, where the real one sits beside it
 
+Sights and new photos (28 December 2026, Lateralus):
+- **TRG-42** is now cut from a level side photo: <https://www.imfdb.org/wiki/Sako_TRG> (`Sako_trg42.jpg`)
+- **GLX160** shape and place on the rifle: photo of the ARX160 with GLX160 in <https://sofrep.com/news/beretta-arx160-italys-modular-rifle-experiment-and-what-it-got-right/>
+- **ELCAN SpecterDR 1-4x** (L85A3, L123A3, G95A1, G95KA1): the scope on the L85A3 picture. Main sight of the G95: <https://euro-sd.com/2023/02/articles/29148/germany-finally-settles-assault-rifle-requirement/>
+- **Aimpoint CompM5** (HK416F, HK416F-C, APAV40): photos in <https://athlonoutdoors.com/article/aimpoint-compm5-red-dot-sight/>. French contract of July 2018: <https://www.thefirearmblog.com/blog/2018/07/25/france-selects-aimpoint-comp5-for-hk416f/>
+- **Aimpoint ACIES / CompM2** (ARX160 A3, GLX160): named in <https://en.wikipedia.org/wiki/Beretta_ARX160>. No side photo was found: drawn from its approximate size.
+
 ## Document change log
 - 2026-12-24 13:26 PST (America/Los_Angeles) — First version (Virgil, for Osama).
 - 2026-12-24 13:43 PST (America/Los_Angeles) — Rifles redrawn with fine detail, larger L115A3 and TRG-42 photos, kukri removed (Osama).
@@ -47,3 +54,4 @@ Not seen in the game yet.
 - 2026-12-26 18:2x PST (America/Los_Angeles) — RM338, FN Evolys, FN Evolys 7.62 and MG5 added (Osama: "you didn't make the icons for the new mg's").
 - 2026-12-27 12:5x PST (America/Los_Angeles) — Enforcer added for the Dutch-German marine spec (Virgil, for Osama).
 - 2026-12-28 13:31:00 PST (America/Los_Angeles) — All icons redrawn to the 28 Dec standard; same pictures, new traces of Akeron MP, Mistral 3, Starstreak, T-148/B and LGI (Osama).
+- 2026-12-28 13:58:10 PST (America/Los_Angeles) — Sights added, TRG-42 and GLX160 from better photos (Lateralus).
