@@ -255,3 +255,6 @@ thirdparty-tools/BAModManager-main/release/
 
 # J-10A variants are reproduced from the pinned base pack by apply_roster_revision.py.
 /mod/source/UserData/FAModels/m_j10a_grey*.fam
+
+# Orders for single matches of the LLM general (bridge.py reads command/<match id>.txt); only on the live server, never in the repo
+tools/ai-general/command/
