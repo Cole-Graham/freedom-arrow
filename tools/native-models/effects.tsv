@@ -1225,6 +1225,13 @@ FA_USRU2_frleclercamx56	hub0/_deathState/0/_data[1]/Data[1]/Vfx	Death_Unit_AMMO_
 FA_USRU2_frleclercamx56	hub0/_deathState/0/_data[1]/Data[2]/Vfx	Death_Unit_AMMO_Detonation_Fire_Horizontal_Z
 FA_USRU2_frleclercamx56	hub0/_deathState/0/_data[1]/Data[3]/Vfx	Ground_Unit_Death_Delay8sec
 FA_USRU2_frleclercamx56	hub0/_deathState/1/DeathVFXs[0]	Burn_Turret_Fly
+FA_USRU2_frleclercazur	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
+FA_USRU2_frleclercazur	hub0/_deathState/0/_data[0]/Data[1]/Vfx	Ground_Unit_Death
+FA_USRU2_frleclercazur	hub0/_deathState/0/_data[1]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH_Delay8Sec
+FA_USRU2_frleclercazur	hub0/_deathState/0/_data[1]/Data[1]/Vfx	Death_Unit_AMMO_Detonation_Fire_Vertical_Y
+FA_USRU2_frleclercazur	hub0/_deathState/0/_data[1]/Data[2]/Vfx	Death_Unit_AMMO_Detonation_Fire_Horizontal_Z
+FA_USRU2_frleclercazur	hub0/_deathState/0/_data[1]/Data[3]/Vfx	Ground_Unit_Death_Delay8sec
+FA_USRU2_frleclercazur	hub0/_deathState/1/DeathVFXs[0]	Burn_Turret_Fly
 FA_USRU2_frleclercxlrv2	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
 FA_USRU2_frleclercxlrv2	hub0/_deathState/0/_data[0]/Data[1]/Vfx	Ground_Unit_Death
 FA_USRU2_frleclercxlrv2	hub0/_deathState/0/_data[1]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH_Delay8Sec
@@ -1246,6 +1253,9 @@ FA_USRU2_frtigerhapv2	hub0/_deathState/1/_data[0]/Data[1]/Vfx	VFX_FIRE_SMOKE_VEH
 FA_USRU2_frtigerhapv2	hub0/_deathState/1/_data[1]/Data[0]/Vfx	New_Explosion_Water_Impact_Heli3
 FA_USRU2_frvabhot	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
 FA_USRU2_frvabhot	hub0/_deathState/0/_data[0]/Data[1]/Vfx	VFX_Unit_Death_WHEEL_VEH_New1
+FA_USRU2_frvbci2	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
+FA_USRU2_frvbci2	hub0/_deathState/0/_data[0]/Data[1]/Vfx	VFX_Unit_Death_WHEEL_VEH_New1
+FA_USRU2_frvbci2	hub0/_deathState/1/DeathVFXs[0]	Burn_Turret_Fly
 FA_USRU2_itariete	hub0/_deathState/0/_data[0]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH
 FA_USRU2_itariete	hub0/_deathState/0/_data[0]/Data[1]/Vfx	Ground_Unit_Death
 FA_USRU2_itariete	hub0/_deathState/0/_data[1]/Data[0]/Vfx	VFX_FIRE_SMOKE_VEH_Delay8Sec

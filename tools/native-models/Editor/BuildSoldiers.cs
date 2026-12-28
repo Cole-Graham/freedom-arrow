@@ -38,11 +38,13 @@ static class BuildSoldiers {
         foreach (var t in Read(Path.Combine(BuildRocNative.IN, u.fams[0])).subs.Select(s => Stem(s.tex)).OrderBy(t => t, StringComparer.Ordinal))
             foreach (var x in new[] { t + Variant(u), t + "_n", t + "_mask" }) yield return Path.Combine(BuildRocNative.IN, x + ".fat");
     }
-    static string MeshPath(string fam) => $"{BuildRocNative.OUT}/FAM_{Path.GetFileNameWithoutExtension(fam)}.asset";
+    // own = "" for the meshes every stand-in with the reference skeleton shares, else the slug without its paint (a stand-in with another rest pose, below).
+    static string MeshPath(string fam, string own = "") => $"{BuildRocNative.OUT}/FAM_{Path.GetFileNameWithoutExtension(fam)}{own}.asset";
+    static string Own(BuildRocNative.UnitCfg u) => "_" + u.slug.Substring(0, u.slug.Length - Variant(u).Length);
     internal static IEnumerable<(string path, string addr)> Shared(IEnumerable<BuildRocNative.UnitCfg> units) {
         var paths = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var u in units.Where(Is)) {
-            foreach (var fam in u.fams) paths.Add(MeshPath(fam));
+            foreach (var fam in u.fams) paths.Add(ownMesh.Contains(Own(u)) || File.Exists(MeshPath(fam, Own(u))) ? MeshPath(fam, Own(u)) : MeshPath(fam));
             foreach (var s in Read(Path.Combine(BuildRocNative.IN, u.fams[0])).subs) {
                 foreach (var x in new[] { "_n", "_mask", Variant(u) }) paths.Add($"{BuildRocNative.OUT}/FAM_{Stem(s.tex)}{x}.png.asset");
                 paths.Add($"{BuildRocNative.OUT}/FAM_{Stem(s.tex)}{Variant(u)}.mat");
@@ -51,16 +53,28 @@ static class BuildSoldiers {
         foreach (var p in paths) yield return (p, "FA/" + BuildRocNative.SET + "/shared/" + Path.GetFileName(p).Replace(".png.asset", "").Replace(".asset", "").Replace(".mat", "_mat").Replace("FAM_", ""));
     }
 
-    static Dictionary<string, Matrix4x4> bind;   // the game's bind pose, by bone name: one for every body of the set
-    static Mesh BodyMesh(string fam, SkinnedMeshRenderer from, string who) {
-        var b = Read(Path.Combine(BuildRocNative.IN, fam)); var have = new Dictionary<string, Matrix4x4>();
-        for (int i = 0; i < from.bones.Length; i++) if (from.bones[i] != null) have[from.bones[i].name] = from.sharedMesh.bindposes[i];
-        if (bind == null) { var miss = b.bones.Where(n => !have.ContainsKey(n)).ToList(); if (miss.Count > 0) throw new Exception($"{who}: no bind pose for {string.Join(", ", miss)}"); bind = have; }
-        float off = have.Where(k => bind.ContainsKey(k.Key)).Max(k => Enumerable.Range(0, 16).Max(i => Mathf.Abs(k.Value[i] - bind[k.Key][i])));
-        if (off > 0.002f) throw new Exception($"{who}: another bind pose (largest difference {off:F4})");
+    // The body was fitted to this soldier (work/new-assets-1228/sof/rig.py): his bind pose is the one its vertices are in, for every stand-in. On a stand-in with
+    // another rest pose (US_Ranger_Sniper: shoulders 11 degrees, joints up to 12 cm) the same bones move the body into that pose. His head joint sits 5 cm
+    // further above the neck joint, which would stretch the neck: there the head keeps the reference's distance to the neck.
+    const string Reference = "Assets/Rip/Resources_moved/ModelPrefabs/Infantry/Ranger/US_Ranger_Rifle1.prefab";
+    static readonly HashSet<string> ownMesh = new();
+    static Dictionary<string, Matrix4x4> bind;
+    static Dictionary<string, Matrix4x4> Bind(SkinnedMeshRenderer r) {
+        var d = new Dictionary<string, Matrix4x4>(); for (int i = 0; i < r.bones.Length; i++) if (r.bones[i] != null) d[r.bones[i].name] = r.sharedMesh.bindposes[i]; return d;
+    }
+    static Mesh BodyMesh(string fam, Dictionary<string, Matrix4x4> have, string who, out bool other) {
+        var b = Read(Path.Combine(BuildRocNative.IN, fam));
+        if (bind == null) {
+            var g = BuildRocNative.Instantiate(Reference); bind = Bind((SkinnedMeshRenderer)g.GetComponentInChildren<LODGroup>(true).GetLODs()[0].renderers.Single()); UnityEngine.Object.DestroyImmediate(g);
+        }
+        var miss = b.bones.Where(n => !have.ContainsKey(n) || !bind.ContainsKey(n)).ToList(); if (miss.Count > 0) throw new Exception($"{who}: no bind pose for {string.Join(", ", miss)}");
+        float turn = b.bones.Max(n => Quaternion.Angle(have[n].inverse.rotation, bind[n].inverse.rotation)), move = b.bones.Max(n => Vector3.Distance(have[n].inverse.GetColumn(3), bind[n].inverse.GetColumn(3)));
+        if (turn > 20f || move > 0.15f) throw new Exception($"{who}: another skeleton (bones turned {turn:F1} degrees, joints moved {move:F3})");
+        other = turn > 0.5f || move > 0.002f; var use = new Dictionary<string, Matrix4x4>(bind);
+        if (other) { use["Head"] = have["Head"] * have["Neck"].inverse * bind["Neck"]; Debug.Log($"FANATIVE soldier {who}: rest pose differs (bones turned {turn:F1} degrees, joints moved {move:F3}): mesh of its own, head at the reference's distance"); }
         var m = new Mesh { name = "FAM_" + Path.GetFileNameWithoutExtension(fam), indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
         m.vertices = b.subs.SelectMany(s => s.pos).ToArray(); m.normals = b.subs.SelectMany(s => s.nrm).ToArray(); m.uv = b.subs.SelectMany(s => s.uv).ToArray(); m.boneWeights = b.subs.SelectMany(s => s.w).ToArray();
-        m.bindposes = b.bones.Select(n => bind[n]).ToArray(); m.subMeshCount = b.subs.Count; int start = 0;
+        m.bindposes = b.bones.Select(n => use[n]).ToArray(); m.subMeshCount = b.subs.Count; int start = 0;
         for (int s = 0; s < b.subs.Count; s++) { m.SetTriangles(b.subs[s].idx, s, false, start); start += b.subs[s].pos.Length; }
         m.RecalculateBounds(); m.RecalculateTangents(); return m;
     }
@@ -77,10 +91,11 @@ static class BuildSoldiers {
     internal static string Build(BuildRocNative.UnitCfg u) {
         var go = BuildRocNative.Instantiate(u.body); var lods = go.GetComponentInChildren<LODGroup>(true).GetLODs(); var all = go.GetComponentsInChildren<Transform>(true);
         if (lods.Length != u.fams.Length || go.GetComponentsInChildren<Renderer>(true).Length != lods.Length) throw new Exception($"{u.name}: {lods.Length} levels, {go.GetComponentsInChildren<Renderer>(true).Length} renderers in {u.body}");
+        var rest = Bind((SkinnedMeshRenderer)lods[0].renderers.Single());   // the stand-in's bind pose, before its meshes go
         for (int L = 0; L < lods.Length; L++) {
             var r = (SkinnedMeshRenderer)lods[L].renderers.Single(); var b = Read(Path.Combine(BuildRocNative.IN, u.fams[L]));
-            if (L == 0) BodyMesh(u.fams[0], r, u.name);   // checks this stand-in's bind pose against the set's
-            if (!meshes.TryGetValue(u.fams[L], out var mesh)) meshes[u.fams[L]] = mesh = BuildRocNative.Put(BodyMesh(u.fams[L], (SkinnedMeshRenderer)lods[0].renderers[0], u.name), MeshPath(u.fams[L]));
+            var made = BodyMesh(u.fams[L], rest, u.name, out var other); var own = other ? Own(u) : ""; if (other) ownMesh.Add(own);
+            if (!meshes.TryGetValue(u.fams[L] + own, out var mesh)) { made.name += own; meshes[u.fams[L] + own] = mesh = BuildRocNative.Put(made, MeshPath(u.fams[L], own)); } else UnityEngine.Object.DestroyImmediate(made);
             var bones = b.bones.Select(n => all.Single(t => t.name == n)).ToArray(); var box = r.localBounds;
             r.sharedMesh = mesh; r.bones = bones; r.sharedMaterials = b.subs.Select(s => Cloth(Stem(s.tex), Variant(u))).ToArray(); r.localBounds = box; r.name = $"FAM_body_L{L}";
         }
