@@ -313,6 +313,17 @@ class Remind:
         self.known = skills(whole=whole(st)) if self.known is None else self.known; st.pop('free', None); st.pop('unknown', None); st.pop('own_zones', None); st.pop('memory', None); st.pop('one_group', None); self.told = self.told or {}; self.now = [x for x in reminders(st, self.known) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
         for x in self.now: self.told[x.split(':')[0]] = st['t']
         if self.now: st['lessons_that_apply_now'] = self.now
+        self.command(st)
+    # An order from above (Osama 27 Dec 2026, in his own match: "I also want you to be able to hook in and give defining commands over the generals", "if you can control the AI and get him to push
+    # aggressively, he can steamroll us but he's being indecisive"). A text file command/<match id>.txt beside this file is read at every question of that match and goes into the state as its last
+    # entry; no file, nothing changes. Written and taken away by hand (Virgil, on Osama's word); no restart, the next question has it. The record of each answer carries it as "command"
+    match = ''; order = ''
+    def command(self, st):
+        self.order = ''
+        if st.get('v') != 2 or not re.fullmatch(r'[\w.-]{1,80}', self.match or ''): return
+        try: self.order = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'command', self.match + '.txt')).read().strip()[:3000]
+        except OSError: return
+        if self.order: st['order_from_high_command'] = 'BINDING, above the rulebook, the skills and lessons_that_apply_now, until it is no longer here. ' + self.order
 
 class Claude(Remind):
     """one Claude Code session per battle: it remembers its earlier states and orders"""
@@ -569,7 +580,7 @@ def main():
     def model(match, level, group=''):
         with lock:
             k = match, level + group   # each group has an officer of its own, so they answer side by side
-            if k not in live: live[k] = make(a.general if level == 'officer2' else getattr(a, level.split('2')[0]), level, a)
+            if k not in live: live[k] = make(a.general if level == 'officer2' else getattr(a, level.split('2')[0]), level, a); live[k].match = match
             return live[k]
     class H(BaseHTTPRequestHandler):
         def log_message(self, *x): pass
@@ -589,7 +600,7 @@ def main():
                     raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))
-                    rec.update(rulebook=level, rules=rules_id(level, os.path.dirname(os.path.abspath(a.log))) if level in SYSTEM else None, state=st, answer=json.loads(out), reminders=list(getattr(model(match, level), 'now', ())) if st.get('v') == 2 else [], **use)
+                    rec.update(rulebook=level, rules=rules_id(level, os.path.dirname(os.path.abspath(a.log))) if level in SYSTEM else None, state=st, answer=json.loads(out), reminders=list(getattr(model(match, level), 'now', ())) if st.get('v') == 2 else [], **({'command': c} if (c := getattr(model(match, level), 'order', '')) else {}), **use)
             except PermissionError as e: code, out = 403, json.dumps({'error': str(e)}); rec['refused'] = str(e); rec['size'] = len(text)
             except Exception as e: code, out = 502, json.dumps({'error': str(e)[:300]}); rec['error'] = str(e)[:300]
             rec['seconds'] = round(time.time() - t, 2)
