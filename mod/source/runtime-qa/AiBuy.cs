@@ -53,7 +53,10 @@ internal sealed class AiBuy
     internal string StaffWants => next?.Must != true ? null : $"{next.Card.U.Name.Trim()} ({next.Cost}): {next.Why}"; internal float PaidAll, PaidGeneral, PaidFund;   // money after 60 s: all, for what he asked for, from his fund
     // he read why a unit was refused (the state shows it) and asks for it again
     internal void Told(float age) { foreach (var k in warned.Keys.ToList()) if (age - warned[k].at < 45f) warned[k] = (warned[k].at, true); }
-    bool Meant(Request q) { if (!Free || q == null) return false; if (!q.Sure && warned.TryGetValue(q.Name, out var w)) q.Sure = w.told && q.At > w.at && q.At - w.at < 75f; return q.Sure; }   // Sure: stays so until it is bought
+    // Virgil, NOTE192 (Osama 28 Dec 2026: "the Deepseek should always have authoritiy"): with general_first his purchase is taken the first time, the share of direct combat units is told as a fact (Fact). His: what his_buys_first keeps for his list
+    bool Trusted => Free && AiRules.GeneralFirst.On(Plus) && Tune.GeneralFirst.For(Bot) > 0f; float His => Free && AiRules.HisBuysFirst.On(Plus) ? Tune.HisBuysFirst.For(Bot) : 0f; internal bool Grounded; float factAt = -999f;   // Grounded: his "no_planes", the staff buys none
+    void Fact(In i) { if (!Trusted || i.Age < 60f || i.Age - factAt < 45f || Direct(i) >= DirectShare) return; factAt = i.Age; Answers.Add((i.Age, $"for your information: tanks, IFVs, squads and anti-tank teams are {Direct(i):P0} of this army, your staff aims at {DirectShare:P0}")); }
+    bool Meant(Request q) { if (!Free || q == null) return false; if (Trusted) return true; if (!q.Sure && warned.TryGetValue(q.Name, out var w)) q.Sure = w.told && q.At > w.at && q.At - w.at < 75f; return q.Sure; }   // Sure: stays so until it is bought
 
     readonly List<AiCard> cards; readonly System.Random rng;
     Buy next; float nextSince, lastScout = -999f, lastFront = -999f, lastAaHeli = -999f, lastSupply = -999f, lastStrike = -999f, lastSead = -999f, lastGun = -999f, lastGunship = -999f; AiCard coverFor;
@@ -107,7 +110,7 @@ internal sealed class AiBuy
         if (c.Far && !Best) return false;
         if (AiRules.PlaneBudget.On(Plus) && c.Fighter && !c.Sead && !c.Strike && i.Age >= 60f && !i.FighterNow) return false;
         if (!meant && Fund(i) && Support(c, i) && Direct(i) < DirectShare) return false;
-        if (c.R == AiRole.Air && Fund(i) && !planeTurn) return false;   // planes only from their own budget
+        if (c.R == AiRole.Air && Fund(i) && !planeTurn && !(meant && His > 0f)) return false;   // planes only from their own budget
         if (c.R == AiRole.Arty && i.Age < NoArtillery && !(c.Mortar && EarlyMortars == 0)) return false;
         if (c.Strike && (i.Age < NoBombers || i.Enemies == 0)) return false;
         if (c.Strike && !c.Sead && i.NoStrike) return false;   // the last one just came home without a target (AiRules.StrikeNoTargetHome)
@@ -222,6 +225,10 @@ internal sealed class AiBuy
     void Wishes(In i, float came)
     {
         if (!Free) return; if (Requests.Count > 0 || Lean.Count > 0) listAt = i.Age;
+        if (His > 0f && i.Age >= 60f)
+        {   // nothing on his list: all of it is the staff's. Match game-d8a65a60, 28 Dec 2026: a bot with 280 points bought nothing for 15 minutes, 275 of them were the refund of its fighter and lay in the plane fund
+            WishFund = Requests.Count == 0 ? 0f : Math.Clamp(Math.Max(WishFund + WishShare * came, His * i.Money), 0f, Math.Max(0f, i.Money)); PlaneFund = Math.Min(PlaneFund, Math.Max(0f, i.Money - WishFund)); return;
+        }
         WishFund = i.Age - listAt >= SaveFor ? 0f : Math.Clamp(WishFund + (i.Age >= 60f ? WishShare * came : 0f), 0f, Math.Min(WishCap, Math.Max(0f, i.Money - PlaneFund)));
     }
     // SEAD planes he asks for by name (Osama 27 Dec 2026: "the AI should buy as many SEAD planes as he can whatever he's floating"): from all the money the bot holds, the plane fund first, also past SeadOk, the fund's cap and the pause after lost
@@ -292,6 +299,7 @@ internal sealed class AiBuy
     }
     Buy Planes(In i, float max)
     {
+        if (Grounded) return null;
         bool Can(AiCard c) => Allowed(c, i) && c.Cost <= max;
         // the SEAD cover of the bomber just bought
         seadPrice = Sead(i)?.Cost ?? 0; if (coverFor != null) { var s = Sead(i); if (s == null) coverFor = null; else if (s.Cost <= max) return Make(s, $"SEAD cover for {coverFor.U.Name}"); }
@@ -540,7 +548,7 @@ internal sealed class AiBuy
     // the next purchase the bot can pay now, or null (saving up)
     internal Buy Decide(In i)
     {
-        Budget(i);
+        Budget(i); Fact(i);
         if (Orders.Count > 0 && Ordered(i) is { } ordered) return ordered;
         if (FlightAsked(i, out bool saves) is { } together) return Pay(i, together); if (saves) return null;
         return Now(i) ?? Idle(i);
@@ -562,9 +570,11 @@ internal sealed class AiBuy
         if (AiRules.MustHavesFirst.On(Plus) && next?.Must != true && Choose(i, float.MaxValue, true) is { } first) { first.Must = true; next = first; nextSince = i.Age; }
         if (Free && Fund(i))
         {
+            if (His > 0f && Requests.Count > 0 && Wish(i) is { } mine) return Wished(mine);
             static bool Sam(Buy b) => b != null && (b.Card.LrSam || b.Why.StartsWith("escort")); if (!Sam(next) && Choose(i, float.MaxValue, sam: true) is { } due) { due.Must = true; next = due; nextSince = i.Age; }
-            if (Sam(next)) { float lent = Math.Clamp(next.Cost - i.Money, 0f, WishFund); if (i.Money + lent >= next.Cost) { WishFund -= lent; i.Money += lent; } }
-            else if (Wish(i) is { } h) { WishFund -= h.Cost; PaidFund += h.Cost; if (h.Req == null) PaidGeneral += h.Cost; Got(i, h); hadMoney = i.Money + PlaneFund + WishFund; Bought(i, h); return h; }
+            if (Sam(next)) { float lent = Math.Clamp(next.Cost - i.Money, 0f, WishFund * (1f - His)); if (i.Money + lent >= next.Cost) { WishFund -= lent; i.Money += lent; } }
+            else if (Wish(i) is { } h) return Wished(h);
+            Buy Wished(Buy h) { WishFund -= h.Cost; PaidFund += h.Cost; if (h.Req == null) PaidGeneral += h.Cost; Got(i, h); hadMoney = i.Money + PlaneFund + WishFund; Bought(i, h); return h; }
         }
         if (next == null) { next = Choose(i, float.MaxValue); nextSince = i.Age; }
         // rule 7: not longer than 45 s for one unit, then the best buy the money covers (a bomber's cover stays due: coverFor)

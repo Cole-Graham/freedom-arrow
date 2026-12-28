@@ -133,6 +133,7 @@ namespace FreedomArrow
             if (a.Contains("jobs-test")) return FreeSim.Jobs(verbose);
             if (a.Contains("free")) return FreeSim.Run((c, r) => { var live = db.Specs.Where(s => s.country == c).Select(s => s.id).Where(s => c != 2 || s is 3 or 4 or 5 or 6 or 13).ToList(); return AiDeck.Build(db, AiDeck.PickSpecs(db, live, Profiles[c], r, out _), c, true, out _); }, verbose);
             var fails = new SortedDictionary<string, (int n, string first)>(); void Fail(string rule, string what) { var f = fails.GetValueOrDefault(rule); fails[rule] = (f.n + 1, f.first ?? what); }
+            if (Environment.GetEnvironmentVariable("TUNE") is { Length: > 0 } tuned) Tune.Read(JsonDocument.Parse("{\"tune\":{" + tuned + "}}").RootElement, Console.WriteLine);   // numbers of the server for this run
             var stats = new Dictionary<int, Dictionary<string, double>>(); var decks = new HashSet<string>(); int bots = 0; bool free = Environment.GetEnvironmentVariable("PLUS") == "4", full = free || Environment.GetEnvironmentVariable("PLUS") == "3", requests = full || Environment.GetEnvironmentVariable("PLUS") == "2";   // PLUS=2: the LLM's team with a request for a random unit every minute; PLUS=3: with a list that is never empty; PLUS=4: the same, and the general has his own half of the money (AiBuy.Free)
             for (int m = 0; m < matches; m++)
                 foreach (int country in new[] { 1, 2, 4 })

@@ -331,6 +331,8 @@ internal sealed class AiGeneral
                     b.Buy.Lean.Clear(); foreach (var kv in lean.EnumerateObject()) if (Enum.TryParse<AiRole>(kv.Name, true, out var role) && kv.Value.ValueKind == JsonValueKind.Number) b.Buy.Lean[role] = Math.Clamp((float)kv.Value.GetDouble(), 0.25f, 3f);
                     // "no_planes" is not read any more: Muse answered it with true all through match g66, so no bomber was ever bought (Osama 24 Dec 2026). When a plane flies is decided by the target, the escort and the losses (AiBuy.Allowed)
                 }
+            // general_first: his "no_planes" is an order again. Not read from 24 to 28 Dec 2026, since a model had set it all through a match; what he names himself is still bought
+            foreach (var b in bots.Where(b => b.Buy != null)) { bool no = First(b) && r.TryGetProperty("no_planes", out var np) && np.ValueKind == JsonValueKind.True; if (no != b.Buy.Grounded) { b.Buy.Grounded = no; said.Add($"{b.Bot}: the staff buys {(no ? "no planes" : "planes again")}"); } }
             // "force": true: an order of the server, not a wish (AiBuy.Orders); it does not count against his purchases
             bool Forced(JsonElement q) => q.TryGetProperty("force", out var f) && f.ValueKind == JsonValueKind.True;
             foreach (var q in List(r, "buy").Where(Forced))

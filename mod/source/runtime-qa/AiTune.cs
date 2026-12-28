@@ -38,6 +38,7 @@ internal static class Tune
     internal static readonly Number
         PlaneShare = N("plane_share", 0.25f, 0f, 1f), PlaneCap = N("plane_cap", 900f, 0f, 5000f), PlaneCapNoStrike = N("plane_cap_no_strike", 400f, 0f, 5000f),   // the plane fund: share of the income, most it holds; the second one for a deck without a strike plane or without its SEAD plane
         WishShare = N("wish_share", 0.5f, 0f, 1f), WishCap = N("wish_cap", 600f, 0f, 5000f),   // the general's own fund
+        HisBuysFirst = N("his_buys_first", 0f, 0f, 1f),       // after the opening this share of all the money a bot has, the plane fund too, is kept for the general's list while something is on it, and his list is bought before what the staff must have; 0: his fund (wish_share)
         DirectShare = N("direct_share", 0.65f, 0f, 1f), TankShare = N("tank_share", 0.25f, 0f, 1f),   // least share of tanks, IFVs, squads and anti-tank teams before more support is bought; tanks in the ground army
         LightTankCap = N("light_tank_cap", 2f, 0f, 20f), LightIsTank = N("light_is_tank", 0f, 0f, 1f),   // light tanks (AiClass.Light) the staff buys for one group at most, the general's own wishes are not counted against it; 1 = they count and are bought as tanks and have no cap, as until 27 Dec 2026
         GuardFree = N("guard_free", 0f, 0f, 1f),   // 1: the guard of a long-range SAM that stands is bought also while direct_share holds back other support; 0: it waits like all other support, only the first guard is free
