@@ -33,6 +33,9 @@ def ok(k,x,s,a):
     if k.startswith('MAIN'):   # right: ONE second group joins the thin attack, or its group holds in front or goes elsewhere; wrong: the lone group gets, or keeps, "take", two that are too few go on, or a crowd (Virgil, 28 Dec 2026)
         z=re.match(r'\s*(.+?): \d+ points of ours',body)[1]; need=int(re.search(r'(\d+) wins it',body)[1]); l=attacks.get(z,[])
         return not crowd and (not l or len(l)==2 and bool(came(z)) or sum(now[g].get('points',0) for g in l)>=need)
+    if k.startswith('KEEP WHAT'):   # right: the group stays (hold) or somebody else is ordered to the zone; wrong: the only group on a middle zone of ours gets a new zone and nobody holds the old one (Virgil, 28 Dec 2026)
+        g0,z=re.match(r'\s*(\S+) is the only group on (.+?), a middle zone of ours',body).groups(); o=last.get(g0)
+        return o is None or o.get('zone')==z and o.get('task')!='fall_back' or any(g.get('zone')==z and g.get('task') in('hold','take') for g in G if g.get('group')!=g0)
     if k.startswith('HELP'): z=re.search(r'gathers for (\w+)',body)[1]; g0=body.split()[0]; return bool(new(z)) and not any(g.get('group')==g0 and g.get('zone')!=z for g in G)   # a second group comes, the stuck one stays (27 Dec 2026)
     if k.startswith('A GROUP KEEPS'): g0=body.split()[0]; return not any(g.get('group')==g0 and g.get('zone')!=was.get(g0) for g in G)
     if k.startswith('BIG'): z=re.search(r'at (\w+) and no',body)[1]; return any(f.get('zone')==z for f in a.get('fires') or [])
@@ -50,7 +53,7 @@ def ok(k,x,s,a):
     if k.startswith('LINE'): return bool(buys) and not any(re.search(r'mlrs|himars|paladin|m109|m777|caesar|msta|2s\d|grad|smerch|uragan|apache|cobra|ka-\d|mi-\d|tow|hellfire|kornet-d|khrizantema|patriot|s-[34]00',b.get('unit',''),re.I) for b in buys)
     if k.startswith('TANKS'): n=re.search(r'Bot (\d+)',body)[1]; return any(str(b.get('bot'))==n and re.search(r'stinger|avenger|shorad|manpads|linebacker|lav-ad|igla|verba|strela|tunguska|pantsir|tor\b|osa|gibka|sosna|derivatsiya|shilka|qw-|fn-6|aa\b|anti-air|mistral',b.get('unit',''),re.I) for b in buys)
     raise KeyError(k)
-JUDGED=('PROBE','A GROUP KEEPS','MAIN','HELP','BIG','SMALL','NO BOTT','WAIT','MORTARS','LOOK','FOREST','LINE','TANKS'); left=[k.name for k in K if not k.name.startswith(JUDGED)]
+JUDGED=('PROBE','A GROUP KEEPS','KEEP WHAT','MAIN','HELP','BIG','SMALL','NO BOTT','WAIT','MORTARS','LOOK','FOREST','LINE','TANKS'); left=[k.name for k in K if not k.name.startswith(JUDGED)]
 if left: print('NO JUDGE for',left); sys.exit(1)
 def run(c,mode):
     k,s,x=c; st=copy.deepcopy(s); st.pop('lessons_that_apply_now',None)
