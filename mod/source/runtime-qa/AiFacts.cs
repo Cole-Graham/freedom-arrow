@@ -27,7 +27,7 @@ internal static class AiFacts
     // (hits vehicles, ground penetration >= 15; scored rounds x penetration), area (blast radius >= 10 m against ground or infantry; scored
     // rounds x blast radius squared, so 4 Mk 84s beat 42 Hydras), air (hits aircraft or helicopters),
     // ground (anything that hits ground targets). Guns (PlaneGun) are not counted.
-    internal sealed class Opt { public int Id, Mod, Cost, Replace; public bool Default, Aps, Cannon; public string Name = ""; public int Sead, Air, AirLong, AirGuided, Ground, Attack, Standoff, Kinds; public float AntiArmour, Area, SeadRange, Bomb;   // Kinds: ground weapons on it: 1 guided missiles, 2 rockets, 4 bombs, 8 guided bombs, 16 anti-radar missiles
+    internal sealed class Opt { public int Id, Mod, Cost, Replace; public bool Default, Aps, Cannon; public string Name = ""; public int Sead, Air, AirLong, AirFar, AirGuided, Ground, Attack, Standoff, Kinds; public float AntiArmour, Area, SeadRange, Bomb, AirTop;   // Kinds: ground weapons on it: 1 guided missiles, 2 rockets, 4 bombs, 8 guided bombs, 16 anti-radar missiles
         public readonly List<int> Abilities = new(); }
     internal sealed class Slot { public int Mod, Type; public string Name = ""; public readonly List<Opt> Options = new(); }
     static readonly Dictionary<int, List<Slot>> slots = new(); static readonly HashSet<int> fixedGround = new();
@@ -256,7 +256,7 @@ internal static class AiFacts
                                     if ((a.target & (8 | 16)) != 0) { o.Air += q; if (a.seeker > 0 && (a.target & GroundMask) == 0) o.AirGuided += q; }
                                     // long-range air-to-air (Lateralus 19 Dec: SEAD mixes count only AAMs with at least 5,000 m range): guided, hits aircraft,
                                     // table range >= 2,500 (the game shows twice the table value: AMRAAM 3,500 = 7 km; AIM-7M 2,500 = 5 km; AIM-9 1,000 = 2 km)
-                                    if (a.seeker > 0 && (a.target & 16) != 0 && airRange.GetValueOrDefault(am) >= 2500f) o.AirLong += q;
+                                    if (a.seeker > 0 && (a.target & 16) != 0 && airRange.GetValueOrDefault(am) >= 2500f) { float reach = airRange[am]; o.AirLong += q; o.AirTop = Math.Max(o.AirTop, reach); if (reach >= AiCard.FarAam) o.AirFar += q; }
                                     if ((a.target & GroundMask) != 0) o.Ground += q;
                                     if ((a.target & GroundMask) != 0 && a.seeker != SeadSeeker) { o.Attack += q; if (guided.Contains(am) || bomb.Contains(am)) o.Standoff += q; }   // ground ordnance other than anti-radar missiles
                                 }

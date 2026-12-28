@@ -17,7 +17,7 @@ namespace FreedomArrow
             public Db(string dir)
             {
                 JsonElement T(string n) => JsonDocument.Parse(File.ReadAllText(Path.Combine(dir, n + ".json"))).RootElement;
-                foreach (var r in T("Units").EnumerateArray()) units[I(r, "Id")] = new AiUnit { Id = I(r, "Id"), Name = r.GetProperty("Name").GetString() ?? "", Cost = I(r, "Cost"), OriginalCost = I(r, "OriginalCost"), Type = I(r, "Type"), Role = I(r, "Role"), Category = I(r, "CategoryType"), Seats = I(r, "InfantrySlots"), Country = I(r, "CountryId"), Shown = B(r, "DisplayInArmory"), IsMod = B(r, "IsUnitModification") };
+                foreach (var r in T("Units").EnumerateArray()) units[I(r, "Id")] = new AiUnit { Id = I(r, "Id"), Name = r.GetProperty("Name").GetString() ?? "", Stealth = r.TryGetProperty("Stealth", out var st) && st.ValueKind == JsonValueKind.Number ? (float)st.GetDouble() : 1f, Cost = I(r, "Cost"), OriginalCost = I(r, "OriginalCost"), Type = I(r, "Type"), Role = I(r, "Role"), Category = I(r, "CategoryType"), Seats = I(r, "InfantrySlots"), Country = I(r, "CountryId"), Shown = B(r, "DisplayInArmory"), IsMod = B(r, "IsUnitModification") };
                 foreach (var r in T("SpecializationAvailabilitiesJson").EnumerateArray()) { int s = I(r, "SpecializationId"); if (!specs.TryGetValue(s, out var l)) specs[s] = l = new(); if (units.TryGetValue(I(r, "UnitId"), out var u)) l.Add(u); }
                 foreach (var r in T("SpecializationsJson").EnumerateArray()) if (B(r, "ShowInHangar") && !AiDeck.InDevelopment(I(r, "Id"), r.GetProperty("Name").GetString() ?? "")) Specs.Add((I(r, "Id"), I(r, "CountryId"), r.GetProperty("Name").GetString()));
             }
@@ -83,6 +83,27 @@ namespace FreedomArrow
                     double was = Share(1), now = Share(AiDeck.ArmourWeight); Check($"country {c}: decks with it {was:P0} -> {now:P0}", now > was + 0.15 && now < 0.95);
                 }
                 Console.WriteLine($"armour-test: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
+            }
+            if (a.Contains("fighter-test"))
+            {   // open_fighter (Osama 28 Dec 2026: "in the opener deep seek needs to buy higher quality planes, stealth with long range JATMs or super long range"): the opening fighter of 300 decks a nation, before and with it
+                int bad = 0, n = 0; void Check(string what, bool ok) { n++; if (!ok) { bad++; Console.WriteLine("FAIL " + what); } }
+                foreach (int c in new[] { 1, 2, 4 })
+                {
+                    var live = db.Specs.Where(s => s.country == c).Select(s => s.id).Where(s => c != 2 || s is 3 or 4 or 5 or 6 or 13).ToList(); var r = new System.Random(7); var got = new Dictionary<bool, List<AiCard>> { [false] = new(), [true] = new() };
+                    for (int d = 0; d < 300; d++)
+                    {
+                        var p = AiDeck.PickSpecs(db, live, Profiles[c], r, out string why, AiDeck.ArmourWeight); p = AiDeck.WithBombs(db, live, p, c, r, ref why); var cards = AiDeck.Build(db, p, c, true, out _);
+                        foreach (bool on in new[] { false, true })
+                        {
+                            Tune.Reset(); Tune.Read(JsonDocument.Parse(on ? "{\"tune\":{\"open_fighter\":1}}" : "{}").RootElement, _ => { });
+                            var b = new AiBuy(cards, new System.Random(d)) { Plus = true, Free = true }; float money = 2250f; AiCard f = null; var i = new AiBuy.In { Age = 3f, LrSams = 1, AaHelis = 1, Scouts = 2, Value = new() }; for (int k = 0; k < 8 && f == null; k++) { i.Money = money; if (b.Decide(i) is not { } y) break; money -= y.Cost; if (y.Card.R == AiRole.Air) f = y.Card; }
+                            Check($"country {c} {string.Join("+", p)}: a fighter with open_fighter {(on ? 1 : 0)}", f != null || !cards.Any(x => x.Asf)); if (f == null) continue; got[on].Add(f);
+                            if (!on) Check($"off: as before ({f.U.Name})", f.Asf && !f.Far); else { int top = cards.Where(x => x.Cost <= 600).Max(x => x.OpenRank); Check($"on: the best class of the deck ({f.U.Name})", f.OpenRank == top || top == 0); Check($"no bombs, no drone ({f.U.Name})", !f.Strike && !f.Sead && !(f.Stealthy && f.U.Cost < 200)); }
+                        }
+                    }
+                    foreach (bool on in new[] { false, true }) { var l = got[on]; Console.WriteLine($"country {c}, open_fighter {(on ? 1 : 0)}: {l.Average(x => x.Cost):0} points, stealth {l.Count(x => x.Stealthy) / (double)l.Count:P0}, missiles of 10 km and more {l.Count(x => x.AirReach >= AiCard.TopAam) / (double)l.Count:P0}, both {l.Count(x => x.OpenRank == 4) / (double)l.Count:P0}"); foreach (var g in l.GroupBy(x => $"{x.U.Name.Trim()} {x.Cost} [{x.Loadout}] reach {x.AirReach * 2 / 1000:0.#} km").OrderByDescending(g => g.Count()).Take(12)) Console.WriteLine($"     {g.Count() / 300.0:P0} {g.Key}"); }
+                }
+                Console.WriteLine($"fighter-test: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
             }
             if (a.Contains("nation-decks"))
             {   // the general as Russia, the US and China (Osama 28 Dec 2026, by Virgil: "we can allow the general to pick Russia or China we should randomize it"): what 400 decks each hold, drawn as Commander.BuildDeck draws them for his team

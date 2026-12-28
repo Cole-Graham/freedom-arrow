@@ -115,7 +115,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeSeen.Clear(); SamPlaneReset(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); squadAmmo.Clear(); squadStill.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); airReach.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeSeen.Clear(); SamPlaneReset(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); squadAmmo.Clear(); squadStill.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -216,7 +216,7 @@ internal static partial class Commander
         AiUnit Of(Units u)
         {
             if (u == null) return null; if (units.TryGetValue(u.Id, out var a)) return a;
-            return units[u.Id] = new AiUnit { Id = u.Id, Name = u.Name ?? "", Cost = u.Cost, OriginalCost = u.OriginalCost, Type = (int)u.Type, Role = (int)u.Role, Category = (int)u.CategoryType, Seats = u.InfantrySlots, Country = u.CountryId, Shown = u.DisplayInArmory, IsMod = u.IsUnitModification, StaticRadar = HasStaticRadar(u) };
+            return units[u.Id] = new AiUnit { Id = u.Id, Name = u.Name ?? "", Cost = u.Cost, OriginalCost = u.OriginalCost, Type = (int)u.Type, Role = (int)u.Role, Category = (int)u.CategoryType, Seats = u.InfantrySlots, Country = u.CountryId, Stealth = u.Stealth, Shown = u.DisplayInArmory, IsMod = u.IsUnitModification, StaticRadar = HasStaticRadar(u) };
         }
         public IEnumerable<AiUnit> Spec(int s) { if (!specs.TryGetValue(s, out var l)) specs[s] = l = Each(db.GetUnitsBySpecializationId(s)).Select(Of).Where(u => u != null).ToList(); return l; }
         public IEnumerable<AiUnit> Country(int c) => Each(db.GetAllUnits()).Where(x => x != null && x.CountryId == c).Select(Of).ToList();
@@ -284,7 +284,7 @@ internal static partial class Commander
                 float range = card.R == Role.AA ? AiFacts.HighRange(made) : card.R == Role.Arty ? AiFacts.GroundRange(made) : 0f;
                 foreach (var u in got)
                 {
-                    if (range > 0f) b.Range[u] = range; if (card.Sead) b.SeadPlanes.Add(u); if (card.R == Role.Air && card.Burn > 0f) fuelTime[u] = card.Burn; if (card.Strike && !card.Sead) b.StrikePlanes.Add(u); if (card.R == Role.Air && AiFacts.StrongGun(card.U.Id)) b.GunPlanes.Add(u);
+                    if (range > 0f) b.Range[u] = range; if (card.Sead) b.SeadPlanes.Add(u); if (card.R == Role.Air && card.Burn > 0f) fuelTime[u] = card.Burn; if (card.R == Role.Air && card.Cover && AiRules.BestOpeningFighter.On(b.Group.Plus) && Tune.OpenFighter.For(b.Uid) >= 0.5f) airReach[u] = card.AirReach; if (card.Strike && !card.Sead) b.StrikePlanes.Add(u); if (card.R == Role.Air && AiFacts.StrongGun(card.U.Id)) b.GunPlanes.Add(u);
                     if (card.Cover) (card.R == Role.Heli ? b.CoverHelis : b.CoverPlanes).Add(u); if (card.AaHeli) b.AaHelis.Add(u); if (card.LrSam) b.LrSam.Add(u); if (card.Mortar) b.Mortars.Add(u); if ((card.Spaag || buy.Guard) && !buy.FrontAa) b.Spaag.Add(u);
                     if (card.Items != null && card.R == Role.Air) { PlaneGround[u] = card.Ground; PlaneAir[u] = card.AirMix; }
                 }
@@ -977,7 +977,7 @@ internal static partial class Commander
         bus.Gameplay.SpawnMultiUnits.Invoke(data);
         bus.Gameplay.SetMoney.Invoke(b.Uid, Math.Max(0f, bus.Gameplay.GetMoney.Invoke(b.Uid) - buy.Cost));   // the whole load, extra squads included   // dev.9: AddMoney(-cost) played the refund sound
         b.Buys++; b.Spent += buy.Cost; EconomyAudit.Spend(b.P, buy.Cost); b.SpentBy[card.R.ToString()] = b.SpentBy.GetValueOrDefault(card.R.ToString()) + buy.Cost;
-        if (card.Asf) { b.FighterAt = Time.unscaledTime; S(b, "fighter_bought"); }
+        if (card.Fighter) { b.FighterAt = Time.unscaledTime; S(b, "fighter_bought"); }
         if (buy.Ride?.Role == AiUnit.IFV || card.R == Role.Ifv) S(b, "ifv_bought"); if (buy.RideArmed) S(b, "ride_with_cannon");
         // every purchase, no log budget: bin/ba-ai-rules checks Lateralus's buying rules on these lines (until dev.34 only the first 5 per bot were logged)
         string kind = card.LrSam ? "LRSAM" : card.Spaag ? "SPAAG" : card.Mortar ? "MORTAR" : card.R == Role.Arty ? "ARTILLERY" : card.Sead ? (card.Strike ? "SEAD+BOMBS" : "SEAD") : card.Strike ? "BOMBER" : card.Cover && card.R == Role.Air ? "FIGHTER" : "-";
@@ -2211,7 +2211,7 @@ internal static partial class Commander
     // rate is known). The afterburner is switched off once the tank is half empty and stays off.
     static int fuelRuleLogs;
     // the share of the tank a plane needs for this way without afterburner: 180 a second, half of what it burns with it (measured in tracked match 4: 0.37-0.84 % a second against 1.6-1.8). fuelTime: seconds with it on, from its card
-    static readonly Dictionary<int, float> fuelTime = new();
+    static readonly Dictionary<int, float> fuelTime = new(), airReach = new();   // airReach: how far the longest air-to-air missile of a fighter goes (open_fighter)
     static float FuelHome(int u, float way) => way / 180f * 0.5f / fuelTime.GetValueOrDefault(u, 60f);
     static bool PlaneFuel(EcsEventBus bus, Bot b, TaskForce tf, float now, out float fuel, out string why)
     {

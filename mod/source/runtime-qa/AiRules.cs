@@ -57,7 +57,8 @@ internal static class AiRules
         MustHavesFirst = Llm("MustHavesFirst", "what a bot must have goes before what it saves for"),
         Gunships = Llm("Gunships", "an attack helicopter against a mass of armour", "BuyingPicture"),
         Artillery = Llm("Artillery", "a mortar for each bot, guns against masses, fire missions", "BuyingPicture"),
-        PlaneBudget = Llm("PlaneBudget", "planes from a budget of their own, better ones, one fighter for the team", "BuyingPicture", "PlaneRuns");
+        PlaneBudget = Llm("PlaneBudget", "planes from a budget of their own, better ones, one fighter for the team", "BuyingPicture", "PlaneRuns"),
+        BestOpeningFighter = Llm("BestOpeningFighter", "the fighter of the opening is a stealth plane or one with the longest missiles, and fires from as far as they reach; off until the server says open_fighter 1. The ordinary bots buy no fighter in the opening", "PlaneBudget");
 
     // ---- anti-air ----
     internal static readonly AiRule

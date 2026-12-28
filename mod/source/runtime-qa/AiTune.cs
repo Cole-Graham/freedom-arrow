@@ -44,6 +44,7 @@ internal static class Tune
         TankPick = N("tank_pick", 1f, 0f, 1f),   // for the tank share: 1 = the heaviest class of the deck, with an active protection system first; 0 = any one up to 100 points above the cheapest, as until 27 Dec 2026
         FloatCap = N("float_cap", 0f, 0f, 20000f),        // a bot does not hold more than this unless it saves for a flight (Osama 27 Dec 2026, 22:40: "Bot should never be floating (anything more than 400 pts) unless he's saving for a plane train"); 0 = no such rule
         FlightSave = N("flight_save", 120f, 0f, 1200f),   // so many seconds a bot saves for a flight of SEAD planes, then it takes as many as it can pay
+        OpenFighter = N("open_fighter", 0f, 0f, 1f), OpenFighterMax = N("open_fighter_max", 600f, 0f, 5000f),   // 1: the fighter of the opening is the best one of the deck up to this price (stealth first, then the longest missiles), and it fires from as far as they reach; 0: the cheapest with 6 missiles and drop tanks, from 4,000
         BuysPerAnswer = N("buys_per_answer", 3f, 1f, 16f);
     internal static readonly Number RetreatHealth = N("retreat_health", 0.6f, 0f, 0.94f);   // Commander.Retreats: smoke and back to repair at this share of health; back in action is at 95 %
     // planes (CommanderPlanes, CommanderBomb)

@@ -86,6 +86,14 @@ internal sealed class AiBuy
     static List<AiCard> Heavy(List<AiCard> l, int price) { l = l.Where(c => c.Cost <= price && c.Punch > 0f).ToList(); float top = l.Count == 0 ? 0f : l.Max(c => c.Punch); return l.Where(c => c.Punch >= 0.6f * top).ToList(); }
     // fighters that can stay: at least three quarters of the longest fuel in the deck
     static List<AiCard> Enduring(List<AiCard> l) { float top = l.Count == 0 ? 0f : l.Max(c => c.Burn); return l.Where(c => c.Burn >= 0.75f * top).ToList(); }
+    // the fighter of the opening: the best class the deck has (AiCard.OpenRank), without a look at the drop tanks: they have none, 60 s with the afterburner on. Empty: none of the kind, or open_fighter is 0
+    bool Best => AiRules.BestOpeningFighter.On(Plus) && Tune.OpenFighter.For(Bot) >= 0.5f;
+    List<AiCard> BestFighters(Func<AiCard, bool> can) => Best ? BestOf(cards.Where(can), Tune.OpenFighterMax.For(Bot)) : new();
+    internal static List<AiCard> BestOf(IEnumerable<AiCard> cards, float price)
+    {
+        var l = cards.Where(c => c.OpenRank > 0 && c.Cost <= price).ToList(); int top = l.Count == 0 ? 0 : l.Max(c => c.OpenRank); l = l.Where(c => c.OpenRank == top).ToList();
+        return l.GroupBy(c => c.U.Id).Select(g => g.OrderByDescending(c => c.AirReach).ThenByDescending(c => c.AirFar).ThenByDescending(c => c.AirMissiles).ThenBy(c => c.Cost).First()).ToList();   // one loadout a plane: the longest reach, then the most of these missiles
+    }
     static List<AiCard> Missiles(List<AiCard> l) => l.Any(c => !c.GunAa) ? l.Where(c => !c.GunAa).ToList() : l;
     bool SeadOk(In i) => i.Age >= SeadCapTime || EarlySeads == 0;
     internal bool Allowed(AiCard c, In i, bool meant = false)
@@ -96,7 +104,8 @@ internal sealed class AiBuy
         if (AiRules.PlaneBudget.On(Plus) && c.R == AiRole.Air && c.U.Name.Contains("A-10")) return false;
         if (AiRules.PlaneBudget.On(Plus) && c.R == AiRole.Air && c.Strike && !c.Sead && !AiDeck.Heavy(c) && !AiDeck.Missiles(c) && c.Cost < (strikeFloor ??= Math.Min(300, cards.Where(x => x.R == AiRole.Air && x.Strike && !x.Sead && x.Cost <= 600 && !x.U.Name.Contains("A-10")).Select(x => x.Cost).DefaultIfEmpty(0).Max()))) return false;
         if (i.NoPlanes && c.R == AiRole.Air && !(c.Sead && coverFor != null)) return false;   // tracked match 6: 5,440 points of planes lost one after another to the same SAMs for 2,600 killed
-        if (AiRules.PlaneBudget.On(Plus) && c.Asf && !c.Sead && !c.Strike && i.Age >= 60f && !i.FighterNow) return false;
+        if (c.Far && !Best) return false;
+        if (AiRules.PlaneBudget.On(Plus) && c.Fighter && !c.Sead && !c.Strike && i.Age >= 60f && !i.FighterNow) return false;
         if (!meant && Fund(i) && Support(c, i) && Direct(i) < DirectShare) return false;
         if (c.R == AiRole.Air && Fund(i) && !planeTurn) return false;   // planes only from their own budget
         if (c.R == AiRole.Arty && i.Age < NoArtillery && !(c.Mortar && EarlyMortars == 0)) return false;
@@ -372,7 +381,7 @@ internal sealed class AiBuy
         if (Plus && i.Age < 10f && fastFirst < 2)
         {
             float Cheapest(Func<AiCard, bool> f) { var l = cards.Where(c => f(c) && Allowed(c, i)).ToList(); return l.Count == 0 ? 0f : l.Min(c => c.Cost) + 40f; }
-            float left = i.Money - Cheapest(c => c.LrSam) - Cheapest(c => c.AaHeli) - 2f * Cheapest(c => c.Scout) - (OpeningFighter ? Cheapest(c => c.Asf) : 0f);
+            float left = i.Money - Cheapest(c => c.LrSam) - Cheapest(c => c.AaHeli) - 2f * Cheapest(c => c.Scout) - (OpeningFighter ? BestFighters(c => Allowed(c, i)) is { Count: > 0 } bf ? bf.Min(c => c.Cost) : Cheapest(c => c.Asf) : 0f);
             foreach (var q in Requests.Where(q => q.Opening && q.Count > 0).ToList())
             {
                 var c = Pick(cards.Where(c => c.U.Infantry && c.R is AiRole.Inf or AiRole.AT && c.Rides != null && string.Equals(c.U.Name.Trim(), q.Name, StringComparison.OrdinalIgnoreCase) && Can(c))); if (c == null) continue;
@@ -415,6 +424,7 @@ internal sealed class AiBuy
         // one fighter for each bot at the start (Osama 23 Dec 2026: "at the start of the game, each AI should buy 1 ASF At least to clear the skies", "1 per player"); it flies one sweep to the front (CommanderPlanes.cs).
         if (OpeningFighter && AiRules.PlaneBudget.On(Plus) && !fighterBought && i.Age < 60f)
         {
+            if (BestFighters(Can) is { Count: > 0 } best) return Make(Pick(best), "fighter to clear the skies, the best of the deck");
             var o = Enduring(cards.Where(c => c.Asf && Can(c)).ToList()); if (o.Count > 0) { int cheap = o.Min(c => c.Cost); return Make(Pick(o.Where(c => c.Cost <= cheap + 40)), "fighter to clear the skies"); }
         }
         // Against a mass of enemies (Osama 23 Dec 2026: "the AI never buys bombers, big artillery or helos to counter blobs of units or high priority targets"; in five matches 0 bombers and 4 big guns, with 600 or more
@@ -572,7 +582,7 @@ internal sealed class AiBuy
     {
         var c = b.Card; if (i.Age >= 60f) { PaidAll += b.Cost; if (b.Req != null) PaidGeneral += b.Cost; }
         if (i.Age < NoArtillery && c.R == AiRole.Arty) EarlyMortars++; if (c.Mortar) lastMortar = i.Age;
-        if (i.Age < SeadCapTime && c.Sead) EarlySeads++; if (c.Asf) fighterBought = true;
+        if (i.Age < SeadCapTime && c.Sead) EarlySeads++; if (c.Fighter) fighterBought = true;
         if (AiRules.AtTeamPerZone.On(Plus) && b.Sent) lastTeam[b.For] = i.Age; if (c.U.Infantry) foreach (var q in b.Extra.Append(c)) { squadsBought[q.U.Id] = squadsBought.GetValueOrDefault(q.U.Id) + 1; footBought[q.R] = footBought.GetValueOrDefault(q.R) + 1; }
         if (Plus && !b.Sent && b.Req == null && Weak > 0 && !b.Scout && c.R is (AiRole.Armor or AiRole.Ifv or AiRole.Inf or AiRole.AT)) b.For = Weak;
         if (c.LrSam) LrBought++; if (b.Scout) lastScout = i.Age; if (b.Scout && c.U.Type == 8 && b.Req == null) ScoutHelis++; if (b.FrontAa) lastFront = i.Age; if (c.AaHeli) lastAaHeli = i.Age; if (c.R == AiRole.Arty && !c.Mortar) lastGun = i.Age; if (c.R == AiRole.Heli && !c.AaHeli && !b.Scout) lastGunship = i.Age;
