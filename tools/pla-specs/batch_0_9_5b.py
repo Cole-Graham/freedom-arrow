@@ -1657,6 +1657,8 @@ import osama_cards_1227;print('CARDS 1227',json.dumps(osama_cards_1227.apply(t,g
 import osama_zsd89a_1227;print('ZSD-89A 1227',json.dumps(osama_zsd89a_1227.apply(t,g,ok,rec)))
 # Launcher pictures of their own for the HJ-16, HJ-10 and CH-901 (Osama 27 Dec 21:34, 22:07). See osama_cn_launchers_1227.py.
 import osama_cn_launchers_1227;print('CN LAUNCHERS 1227',json.dumps(osama_cn_launchers_1227.apply(t,g,ok,rec)))
+# HJ-8E and HJ-8H: squad and weapon pictures of their own (Osama 27 Dec 23:02). See osama_hj8_icons_1227.py.
+import osama_hj8_icons_1227;print('HJ-8 ICONS 1227',json.dumps(osama_hj8_icons_1227.apply(t,g,ok,rec)))
 # Infantry prices, ammunition and kits (Lateralus 27 Dec 21:07). See lateralus/infantry_batch_1227.py.
 import infantry_batch_1227;print('INFANTRY BATCH 1227',json.dumps(infantry_batch_1227.apply(t,g,ok,rec),ensure_ascii=False))
 # Two more PF-97 carriers: the disposable squad rate of the Sea Dragons follows (squad-reload.json); no other squad's.

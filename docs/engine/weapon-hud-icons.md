@@ -54,6 +54,13 @@ The facing check therefore compares only the solid part (alpha above 200). Not s
 - Generator: `tools/icons-src/make_cn_launchers.py`. HJ-16 = the tube and bracket on our VN-17 model, as on the real one (<https://www.globalsecurity.org/military/world/china/vn-17.htm>). HJ-10 = the launcher of our HJ-10 model without its sight mast. CH-901 = the drone and its launch tube after <https://www.popsci.com/china-sells-new-laser-gun/>, at a lower angle.
 - Not seen in a game.
 
+## HJ-8E and HJ-8H (27 Dec 2026)
+
+- Before: the HJ-8E showed the Konkurs, the HJ-8H the Kornet (squad and weapon) and the vehicle Konkurs.
+- Infantry: `FA_PLA_WP_HJ8E`, `FA_PLA_WP_HJ8H` (pair and facing in `InfantryIcons.txt`). Vehicles (Lynx IFV, ZSD-251): `FA_PLA_HJ8H` in the weapon list, `FA_PLA_LOADOUT_HJ8H` on the loadout button (pinned in `weapon_icons_1210.py`).
+- Squad icons (`ThumbnailFileName`): `FA_PLA_INF_WPN_HJ8E`, `FA_PLA_INF_WPN_HJ8H`, in the format of the game's labels: white, muzzle right, `_OUTLINE` = 3 px line with an empty inside, soft shadow.
+- Generator and photo sources: `tools/icons-src/make_hj8.py`. The HJ-8H has the light launcher (Red Arrow 8L), with which its maker shows that missile. Not seen in a game.
+
 ## Document change log
 - 2026-12-10 15:5x PST (America/Los_Angeles) — First version (format, facing, FA_PLA_ registration).
 - 2026-12-10 16:2x PST (America/Los_Angeles) — Corrected facing (fill as drawn, outline mirrored), solid white fill requirement, build check, Spear Shorty rename (Lateralus).
@@ -63,3 +70,4 @@ The facing check therefore compares only the solid part (alpha above 200). Not s
 - 2026-12-26 21:52:00 PST (America/Los_Angeles) — Added the AIM-424 Malice pictures (Osama).
 - 2026-12-27 21:45:00 PST (America/Los_Angeles) — Added the HJ-16 pictures (Osama).
 - 2026-12-27 22:25:00 PST (America/Los_Angeles) — HJ-16 picture is now the launcher; added the HJ-10 and CH-901 loadout pictures (Osama).
+- 2026-12-27 23:15:00 PST (America/Los_Angeles) — Added the HJ-8E and HJ-8H pictures (Osama).

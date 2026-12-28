@@ -12,11 +12,13 @@ SKIP = {'FA_PLA_OPT_MIRROR'}   # a paint-coating option picture, not a weapon
 # Values: the first 16 hexadecimal characters of the SHA-256 of each alpha channel (fill, outline). Look at both states before changing one.
 LIST_LEFT = {'FA_PLA_PL17': ('27c324c6d1d1f642', '58423a3e157937b1'), 'FA_PLA_PL21': ('3accfa9e84caf3a1', 'b96b55557886c705'),
              'FA_PLA_HJ10': ('b431d84d0d51dfd8', '6da84740709c1652'),
+             'FA_PLA_HJ8H': ('5295935bead3fb0d', 'd27867ab8c4626ce'),   # HJ-8H of the vehicles (Osama 27 Dec 2026; tools/icons-src/make_hj8.py)
              'FA_PLA_HJ16': ('6fe9798c926864f4', '4e957e99e21bc880'),   # HJ-16 launcher (Osama 27 Dec 2026; tools/icons-src/make_cn_launchers.py)
              'FA_PLA_AIM424': ('e45e0a16a4da14e3', '81d51bc312abf05b'),   # AIM-424 Malice (Osama 26 Dec 2026; tools/icons-src/make_aim424.py)
              'FA_PLA_AARGMER': ('77f68991ddcdac28', 'b44c0fa1afa59351')}   # AGM-88G AARGM-ER (27 Dec 2026; tools/icons-src/make_aargmer.py)
 LOADOUT_RIGHT = {'FA_PLA_LOADOUT_PL17': ('d882445efb07d4a6', '965fe5a19ae651da'), 'FA_PLA_LOADOUT_AIM424': ('3c5e1cc045971ab1', 'f9826cecf5a5ca08'),
                  'FA_PLA_LOADOUT_HJ16': ('c5b24d26cf5b6cf7', '8e835b07fd2c2ccc'), 'FA_PLA_LOADOUT_HJ10': ('2b2ee07a8902c368', 'cbc02b2abd2eb2a1'),
+                 'FA_PLA_LOADOUT_HJ8H': ('cd569ca493c98a46', 'c50a0fcdc11b7859'),
                  'FA_PLA_LOADOUT_CH901': ('2456be9b45b6192f', '144dd393193e8e58'),
                  'FA_PLA_LOADOUT_AARGMER': ('334858c5003c4f1d', '52d0c545fd1be6d1')}
 
