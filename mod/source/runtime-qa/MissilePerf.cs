@@ -45,7 +45,7 @@ static class MissilePerf
     static readonly Dictionary<ulong,Track> byMissile=new();
     static bool endBroken;static int endLogged;
     static ulong Key(Entity e)=>System.Runtime.CompilerServices.Unsafe.As<Entity,ulong>(ref e);
-    static int NetId(Entity e)
+    internal static int NetId(Entity e)
     {
         try
         {
@@ -65,9 +65,10 @@ static class MissilePerf
     }
     static void EndBefore(NetworkMissileComponent __instance,HitType __0,int __1)
     {
-        if(endBroken||byMissile.Count==0)return;
+        if(endBroken)return;
         try
         {
+            if(__instance!=null)SeadLog.Ended(__instance.Root,(int)__0,__1);if(byMissile.Count==0)return;
             if(__instance==null||!byMissile.TryGetValue(Key(__instance.Root),out var k)||k.EndType>=0)return;
             k.EndType=(int)__0;k.EndNet=__1;
             if(++endLogged<=3)MelonLogger.Msg($"FREEDOM_ARROW_MISSILE_END ammo {k.Ammo}: {__0} on net id {__1}, target net id {k.TargetNet}");
@@ -78,9 +79,9 @@ static class MissilePerf
     static int lines;
     static bool broken;
 
-    static float Health(Entity e)=>e.IsAlive&&e.Has<HealthComponent>()?NativeEcs.Field<HealthComponent,float>(e,"_health"):-1f;
+    internal static float Health(Entity e)=>e.IsAlive&&e.Has<HealthComponent>()?NativeEcs.Field<HealthComponent,float>(e,"_health"):-1f;
     static int ApsCount(Entity e)=>e.IsAlive&&e.Has<CounterMeasuresComponent>()?NativeEcs.EncodedInt<CounterMeasuresComponent>(e,"APSCount"):-1;
-    static bool Pos(Entity e,out Vector3 p)
+    internal static bool Pos(Entity e,out Vector3 p)
     {
         p=default;
         if(!e.IsAlive||!e.Has<ViewComponent>())return false;

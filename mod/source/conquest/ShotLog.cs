@@ -117,6 +117,7 @@ public sealed partial class Prototype
         int key=weapon.GetHashCode(),mag=w.AmmoInMagazine.Value;float now=Time.time;
         if(shotRepeat.TryGetValue(key,out var last)&&last.mag==mag&&now-last.t<0.25f){shotRepeat[key]=(mag,now);return;}
         shotRepeat[key]=(mag,now);
+        SeadLog.Shot(weapon,(int)(w.SelectedAmmunition?.Seeker??0)>0);
         object shooter=null;Entity unit=default;
         try{unit=w.GetUnitEntity();shooter=UnitInfo(unit);}catch{}
         ShotLine("shot",new{weapon=weapon.GetHashCode(),weaponId=w.WeaponInfo?.Id??0,weaponName=w.WeaponInfo?.Name,weaponType=(int)(w.WeaponInfo?.Type??0),ammo,ammoId=w.SelectedAmmunition?.Id??0,shooter,magazineAfter=w.AmmoInMagazine.Value,shotsMade=w.ShotsMade.Value,timing=Timing(w)});
@@ -137,6 +138,7 @@ public sealed partial class Prototype
     {
         if(shotFile==null)return;
         float hp=0;try{if(target.IsAlive&&target.Has<HealthComponent>())hp=NativeEcs.Field<HealthComponent,float>(target,"_health");}catch{}
+        SeadLog.Hit(target,a.Name,damage,hp);
         int armor=-1,unit=0;
         try
         {

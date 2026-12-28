@@ -59,6 +59,11 @@ internal static class PlaneRules
     internal static bool SeadHigh(bool atPost, bool postLow, float sam, float reach, float margin) => atPost && !postLow || sam >= 0f && sam < Math.Max(reach, 3000f) + margin;
     // the afterburner: the rest of the tank must cover the way home without it. fires: from "climbs to fire" until its last shot it stays on as long as that is so, else it goes off under a quarter of the tank
     internal static bool Burns(float fuel, float home, bool fires) => fires ? fuel > home : fuel > Math.Max(0.25f, home + 0.08f);
+    // how an anti-radar missile ended (SeadLog). type: what the game says it hit (1 ground, 2 water, 3 unit, 4 building, 5 near its target, 6 infantry, 100 another missile), 0 ran out, below 0 no word (offline); own: that was its target
+    internal static string MissileEnd(bool down, int type, bool own, bool dead, bool radar) => down || type == 100 ? "shot down" : own ? "hit" : type is 3 or 5 or 6 ? "hit another unit" : dead ? "target gone" : !radar ? "radar off" : type is 1 or 2 or 4 ? "hit the ground" : "ran out";
+    // an AA squad on the hunt goes back when no helicopter was seen for quiet seconds (0 = off); Fresh: a helicopter seen this long ago still counts for a hunt (12 s, or less when quiet is less: else it would go back and start again)
+    internal static bool HuntOver(float quiet, bool hunts, float unseen) => quiet > 0f && hunts && unseen >= quiet;
+    internal static float HuntFresh(float quiet) => quiet > 0f ? Math.Min(12f, quiet) : 12f;
     internal const float HuntAt = 600f, HuntReach = 900f, BehindWave = 150f, PullBack = 550f;
     // the place to fire from: 600 from the helicopter, then back toward our spawn in steps of 100 until no known ground enemy is within keep and a vehicle stands 150 or more behind its group's wave; false when the helicopter is out of reach there
     internal static bool HuntPlace(float hx, float hz, float px, float pz, float sx, float sz, float wx, float wz, bool vehicle, float reach, System.Collections.Generic.List<(float x, float z)> foes, float keep, out float x, out float z)

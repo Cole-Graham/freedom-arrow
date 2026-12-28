@@ -250,7 +250,7 @@ static class NlosTrait
         }
         return l.Count==0?$"no unit within {r:0} of {n} units":string.Join("; ",l);
     }
-    static bool SeekerTarget(Entity missile,out Entity target)
+    internal static bool SeekerTarget(Entity missile,out Entity target)
     {
         target=default;
         var t=NativeEcs.Field<SeekerComponent,NullableEntity>(missile,"Target");

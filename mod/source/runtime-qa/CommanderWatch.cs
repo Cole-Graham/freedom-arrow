@@ -165,6 +165,7 @@ internal static partial class Commander
             // the LLM's team: missile teams camp in high places ("there are certain units that should be camping, like ATGM teams in high vantage points or
             // buildings"); of the ordinary squads with a launcher one at most, the others go with the attack ("its just sitting in buildings") (Osama 22 Dec 2026)
             if (b.Group.Plus && !recon && !MissileTeam(u) && b.Watch.Any(w => !w.Value.Recon && b.Army.Of(w.Key) == b.Group.Part)) continue;
+            if (b.Group.Plus && !recon && Tune.WatchCap.For(b.Uid) is > 0f and var cap && bots.Where(o => o.TeamUid == b.TeamUid).Sum(o => o.Watch.Values.Count(w => !w.Recon && w.Zone == b.Group.Zone)) >= cap) { S(b, "watch_at_cap"); continue; }
             var face = Facing(b, goal, now); (Vector3 at, float h) best = default; float top = float.MinValue, sees = 0f; var fits = new List<((Vector3 at, float h) c, float s)>();
             bool anchors = b.Group.Plus && !recon && MissileTeam(u); int foes = 0;
             if (anchors)

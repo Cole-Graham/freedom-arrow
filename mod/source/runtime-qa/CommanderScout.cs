@@ -49,7 +49,7 @@ internal static partial class Commander
     }
 
     static List<Seen> Helos(Bot b) => helos.TryGetValue(b.Side, out var d) ? d.Values.ToList() : new List<Seen>();
-    static readonly Dictionary<int, float> huntAt = new();
+    static readonly Dictionary<int, float> huntAt = new(), huntSeen = new();
     // An enemy helicopter near our troops is hunted (Osama 23 Dec 2026: "I'm also just not seeing enough manpads", "theyre getting terrorirzed by one helocopter"). Match g14: a
     // Ka-52 stood 300-480 from the front for two minutes; the Stingers (range 900-1,000) stood 830-1,340 from it and no order moved them: not one shot. The nearest three go to
     // 600 from it, in cover on our side.
@@ -57,9 +57,11 @@ internal static partial class Commander
     static bool HuntHelo(EcsEventBus bus, Bot b, TaskForce tf, Vector3 c, float now)
     {
         var p = Vector3.zero; foreach (var u in tf.Units) if (!Aboard(u)) { p = PosOf(u); if (p != Vector3.zero) break; } if (p == Vector3.zero) return false;
-        var h = Helos(b).Where(e => now - e.T < 12f && Flat(e.At, p) < 1900f && TeamGroups(b).Any(o => o.WaveValue > 0f && Flat(new Vector3(o.WaveX, 0f, o.WaveZ), e.At) < 1300f)).OrderBy(e => Flat(e.At, p)).FirstOrDefault(); if (h == null) return false; float d = Flat(h.At, p);
-        bool vehicle = tf.Units.Any(u => !b.Infantry.Contains(u) && b.Units[u] == Role.AA), hunts = tf.Units.Any(u => notes.GetValueOrDefault(u) == "HuntHelo"); var foes = Known2(b).Where(e => now - e.T < 40f && e.Type is 2 or 4).Select(e => (e.At.x, e.At.z)).ToList();
+        float quiet = Tune.HuntQuiet.For(b.Uid), fresh = PlaneRules.HuntFresh(quiet); bool hunts = tf.Units.Any(u => notes.GetValueOrDefault(u) == "HuntHelo");
         bool Back(string stat) { if (hunts) { tf.OrderedAt = -99f; foreach (var u in tf.Units) Note(b, u, ""); S(b, stat); } return false; }   // FrontAa gives it its place at once
+        var h = Helos(b).Where(e => now - e.T < fresh && Flat(e.At, p) < 1900f && TeamGroups(b).Any(o => o.WaveValue > 0f && Flat(new Vector3(o.WaveX, 0f, o.WaveZ), e.At) < 1300f)).OrderBy(e => Flat(e.At, p)).FirstOrDefault();
+        if (h == null) return PlaneRules.HuntOver(quiet, hunts, now - tf.Units.Max(u => huntSeen.GetValueOrDefault(u, -99f))) && Back("hunt_helo_quiet"); foreach (var u in tf.Units) huntSeen[u] = h.T; float d = Flat(h.At, p);
+        bool vehicle = tf.Units.Any(u => !b.Infantry.Contains(u) && b.Units[u] == Role.AA); var foes = Known2(b).Where(e => now - e.T < 40f && e.Type is 2 or 4).Select(e => (e.At.x, e.At.z)).ToList();
         if (vehicle && foes.Any(f => Flat(new Vector3(f.x, 0f, f.z), p) < PlaneRules.PullBack)) return Back("hunt_helo_pulled_back");
         int nearer = 0; foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var f in o.Forces) if (f != tf && f.Front && f.Units.Count > 0) { var q = PosOf(f.Units[0]); if (q != Vector3.zero && Flat(q, h.At) < d) nearer++; } if (nearer >= 3) return false;
         int id = tf.Units[0]; if (now - huntAt.GetValueOrDefault(id, -99f) < 9f) return true; huntAt[id] = now; float reach = tf.Units.Where(u => b.Units[u] == Role.AA).Select(u => AiFacts.HeliRange(unitIdOf.GetValueOrDefault(u))).DefaultIfEmpty(0f).Max(); if (reach <= 0f) reach = PlaneRules.HuntReach; if (d <= Tune.HuntReachShare.For(b.Uid) * reach) { tf.OrderedAt = now; S(b, "hunt_helo_in_reach"); return true; }
@@ -98,7 +100,7 @@ internal static partial class Commander
         // the AA is shared out over the groups, the strongest first
         var gs = b.Army.Groups().Where(g => g.Value > 0f).OrderByDescending(g => g.Value).ToList(); var g = gs.Count == 0 ? b.Group : gs[Math.Max(0, b.Forces.Where(f => f.Front && f.Units.Count > 0).ToList().IndexOf(tf)) % gs.Count]; var c = g.WaveValue > 0f ? new Vector3(g.WaveX, front.y, g.WaveZ) : g.MusterX != 0f ? new Vector3(g.MusterX, front.y, g.MusterZ) : front;
         if (HuntHelo(bus, b, tf, c, now)) return; bool manpads = tf.Units.Any(b.Infantry.Contains); int no = b.Forces.Where(f => f.Front && f.Units.Count > 0 && f.Units.Any(b.Infantry.Contains) == manpads).ToList().IndexOf(tf);
-        if (tf.Side == 0) tf.Side = manpads ? (no % 3 == 0 ? 30 : no % 3 == 1 ? 260 : -260) : rng.Next(60, 160) * (rng.Next(2) == 0 ? 1 : -1); var dir = b.Spawn - c; dir.y = 0f; float len = dir.magnitude; dir = dir.normalized; var want = c + dir * Math.Min(manpads ? 120f : 250f, len * 0.5f) + new Vector3(-dir.z, 0f, dir.x) * tf.Side;
+        if (tf.Side == 0) tf.Side = manpads ? (no % 3 == 0 ? 30 : no % 3 == 1 ? 260 : -260) : rng.Next(60, 160) * (rng.Next(2) == 0 ? 1 : -1); var dir = b.Spawn - c; dir.y = 0f; float len = dir.magnitude; dir = dir.normalized; var want = c + dir * Math.Min((manpads ? Tune.AaBehindFoot : Tune.AaBehindVehicle).For(b.Uid), len * 0.5f) + new Vector3(-dir.z, 0f, dir.x) * tf.Side;
         if (tf.OrderedAt > 0f && (now - tf.OrderedAt < (manpads ? 45f : 12f) || Flat(tf.Aim, want) < (manpads ? 350f : 200f))) return; tf.Aim = want; tf.OrderedAt = now; tf.Home = true; CallRide(b, tf, want);
         var squads = tf.Units.Where(b.Infantry.Contains).ToList(); var cars = tf.Units.Where(u => !b.Infantry.Contains(u)).ToList();
         if (FindCover(want, 100f, new HashSet<long>(), out var s, out _, true, forestFirst: true) && Terrain(s) != 3) want = s;

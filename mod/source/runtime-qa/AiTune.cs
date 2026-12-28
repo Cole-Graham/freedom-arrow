@@ -53,7 +53,13 @@ internal static class Tune
     // short-range AA that goes for a helicopter (CommanderScout.HuntHelo). 1 = 2 m
     internal static readonly Number
         HuntReachShare = N("hunt_reach_share", 0.85f, 0f, 1.5f),   // it stays where it is when the helicopter is within this share of its reach
-        AaKeepVehicle = N("aa_keep_vehicle", 700f, 0f, 3000f), AaKeepFoot = N("aa_keep_foot", 450f, 0f, 3000f);   // no nearer to a known ground enemy than this
+        AaKeepVehicle = N("aa_keep_vehicle", 700f, 0f, 3000f), AaKeepFoot = N("aa_keep_foot", 450f, 0f, 3000f),   // no nearer to a known ground enemy than this
+        HuntQuiet = N("hunt_quiet", 0f, 0f, 600f),                 // it goes back to its place when no helicopter was seen for so many seconds; 0: no such rule
+        AaBehindVehicle = N("aa_behind_vehicle", 250f, 0f, 3000f), AaBehindFoot = N("aa_behind_foot", 120f, 0f, 3000f);   // its place: so far behind the middle of its group
+    // squads in buildings
+    internal static readonly Number
+        WatchCap = N("watch_cap", 0f, 0f, 50f),                    // no more anti-tank teams than this take a post on watch at one zone, all groups of the team together; those already there stay; 0: no cap
+        GuardTime = N("guard_time", 180f, 0f, 3600f);              // a squad left behind keeps its building, or the way to it, this long before it is sent again
     // the general's questions, shells and groups (AiGeneral)
     internal static readonly Number
         ShellWait = N("shell_wait", 15f, 0f, 120f), FireWait = N("fire_wait", 60f, 0f, 600f), OneWait = N("one_wait", 180f, 0f, 3600f),

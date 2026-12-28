@@ -30,7 +30,7 @@ static class SeadRetarget
         if(Unsafe.SizeOf<NullableEntity>()!=12)throw new InvalidOperationException("Nullable<Entity> layout changed");
         var m=AccessTools.Method(typeof(SeekerSystem),"InternalUpdate")??throw new MissingMethodException("SeekerSystem.InternalUpdate");
         harmony.Patch(m,prefix:new HarmonyMethod(typeof(SeadRetarget),nameof(Before)){priority=Priority.First});
-        on=true;
+        on=true;if(Runtime.DevBuild)MelonLogger.Msg("FREEDOM_ARROW_SEAD_LOG on: what ends each anti-radar missile and one line per flight (dev builds, logging only, no hook of its own)");
         MelonLogger.Msg("FREEDOM_ARROW_SEAD_RETARGET installed: a SEAD missile whose radar dies switches to another enemy radar that is on, inside its seeker cone and range");
         DiagnosticLog.Write("sead_retarget_installed",new{hook="SeekerSystem.InternalUpdate prefix"});
     }
@@ -43,6 +43,7 @@ static class SeadRetarget
             var missile=__0;
             if(!missile.IsAlive||!missile.Has<SeekerComponent>())return;
             if(NativeEcs.Field<SeekerComponent,int>(missile,"Type")!=SeadSeeker)return;
+            SeadLog.Seen(missile);
             var t=NativeEcs.Field<SeekerComponent,NullableEntity>(missile,"Target");if(t.HasValue==0)return;
             long raw=(uint)t.Lo|((long)t.Hi<<32);var old=Unsafe.As<long,Entity>(ref raw);
             if(!Dead(old))return;

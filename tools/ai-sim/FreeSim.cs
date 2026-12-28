@@ -82,7 +82,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Ends(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -126,6 +126,16 @@ internal static class FreeSim
         N("order at 2,500: low before it, with a climb at 3,000 too", PlaneRules.Approach(2600f, 2500f, false, false) && !PlaneRules.BombHigh(2600f, 3000f, 2500f, false) && !PlaneRules.Approach(2400f, 2500f, false, false) && PlaneRules.BombHigh(2400f, 3000f, 2500f, false)); N("once it is ordered it stays high, and no second approach", PlaneRules.BombHigh(2700f, 3000f, 2500f, true) && !PlaneRules.Approach(2700f, 2500f, true, false) && !PlaneRules.Approach(2700f, 2500f, false, true));
         N("a SEAD plane at its post: high today, also without a SAM", PlaneRules.SeadHigh(true, false, -1f, 4400f, 800f)); N("low with sead_post_low while no SAM is in reach", !PlaneRules.SeadHigh(true, true, -1f, 4400f, 800f) && !PlaneRules.SeadHigh(true, true, 5300f, 4400f, 800f) && PlaneRules.SeadHigh(true, true, 5100f, 4400f, 800f)); N("the margin can be below 0", !PlaneRules.SeadHigh(false, false, 4000f, 4400f, -500f) && PlaneRules.SeadHigh(false, false, 3800f, 4400f, -500f));
         N("afterburner: off under a quarter of the tank on the way", PlaneRules.Burns(0.26f, 0.1f, false) && !PlaneRules.Burns(0.24f, 0.1f, false) && !PlaneRules.Burns(0.37f, 0.3f, false)); N("on while it fires, as long as the rest covers the way home", PlaneRules.Burns(0.2f, 0.15f, true) && !PlaneRules.Burns(0.14f, 0.15f, true));
+    }
+    // the hunt that ends when the helicopter is gone, and what the log says of an anti-radar missile (PlaneRules; Virgil, NOTE147)
+    static void Ends()
+    {
+        void N(string what, bool ok) => Check("Q1 quiet", ok, what);
+        N("0: no hunt ends by time, a sighting counts 12 s, as today", !PlaneRules.HuntOver(0f, true, 500f) && PlaneRules.HuntFresh(0f) == 12f); N("30: back after 30 s without a helicopter, not before", PlaneRules.HuntOver(30f, true, 30f) && !PlaneRules.HuntOver(30f, true, 29f) && PlaneRules.HuntFresh(30f) == 12f);
+        N("a squad that hunts nothing has nothing to end", !PlaneRules.HuntOver(30f, false, 500f)); N("5: a sighting older than that starts no new hunt either", PlaneRules.HuntOver(5f, true, 6f) && PlaneRules.HuntFresh(5f) == 5f);
+        void M(string want, bool down, int type, bool own, bool dead, bool radar) { var got = PlaneRules.MissileEnd(down, type, own, dead, radar); Check("Q1 missile end", got == want, $"down {down}, type {type}, own {own}, target dead {dead}, radar {radar}: {got}"); }
+        M("shot down", true, -1, false, false, true); M("shot down", false, 100, false, true, false); M("hit", false, 3, true, true, false); M("hit", false, -1, true, false, true); M("hit another unit", false, 3, false, false, true);
+        M("target gone", false, 1, false, true, false); M("radar off", false, 1, false, false, false); M("hit the ground", false, 1, false, false, true); M("ran out", false, 0, false, false, true); M("ran out", false, -1, false, false, true);
     }
     // short-range AA after a helicopter (PlaneRules.HuntPlace; Virgil, NOTE145). Our spawn at 0,0, the wave at 3000,0, the enemy to the right
     static void Hunt()
