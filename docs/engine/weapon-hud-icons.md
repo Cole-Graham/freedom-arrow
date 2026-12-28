@@ -47,10 +47,11 @@ The facing check therefore compares only the solid part (alpha above 200). Not s
 - Read at: <https://theaviationist.com/2026/08/23/us-navy-reveals-aim-424-malice-lraam/>, <https://www.twz.com/air/aim-424-malice-very-long-range-air-to-air-missile-emerges-from-the-shadows>, <https://breakingdefense.com/2026/08/navy-reveals-new-long-range-air-to-air-missile-dubbed-malice/>. US Navy pictures are public domain.
 - Not seen in a game.
 
-## HJ-16 (27 Dec 2026)
+## HJ-16, HJ-10 and CH-901 launchers (27 Dec 2026)
 
-- Addresses: `FA_PLA_HJ16` on the three HJ-16 weapons in play (weapon list, both files nose-left) and `FA_PLA_LOADOUT_HJ16` on the six HJ-16 loadout buttons (both files nose-right). Both are pinned in `weapon_icons_1210.py`. Before, all nine showed the Spike's box launcher (`VEH_SPIKE_LR`).
-- Generator: `tools/icons-src/make_hj16.py`, drawn to the launch photo of the vehicle HJ-16 shown at Zhuhai in November 2024: <https://x.com/jesusfroman/status/1858415501459796301>, also in <https://news.qq.com/rain/a/20241125A062HV00>. No picture is in the repo. The line behind the nose and the strip at the rear of the fins are drawn by eye.
+- Before: all of them showed the Spike's box launcher (`VEH_SPIKE_LR`), the HJ-10 FNF loadout the infantry Javelin. A first version of the HJ-16 picture showed the missile (814dff0b); Osama asked for the launcher.
+- Addresses: `FA_PLA_HJ16` on the HJ-16 weapons (weapon list, both files left); `FA_PLA_LOADOUT_HJ16`, `FA_PLA_LOADOUT_HJ10` and `FA_PLA_LOADOUT_CH901` on 6 + 6 + 4 loadout buttons (both files right). All pinned in `weapon_icons_1210.py`.
+- Generator: `tools/icons-src/make_cn_launchers.py`. HJ-16 = the tube and bracket on our VN-17 model, as on the real one (<https://www.globalsecurity.org/military/world/china/vn-17.htm>). HJ-10 = the launcher of our HJ-10 model without its sight mast. CH-901 = the drone and its launch tube after <https://www.popsci.com/china-sells-new-laser-gun/>, at a lower angle.
 - Not seen in a game.
 
 ## Document change log
@@ -61,3 +62,4 @@ The facing check therefore compares only the solid part (alpha above 200). Not s
 - 2026-12-24 13:27:00 PST (America/Los_Angeles) — Added the Eurocorp infantry icons (Osama).
 - 2026-12-26 21:52:00 PST (America/Los_Angeles) — Added the AIM-424 Malice pictures (Osama).
 - 2026-12-27 21:45:00 PST (America/Los_Angeles) — Added the HJ-16 pictures (Osama).
+- 2026-12-27 22:25:00 PST (America/Los_Angeles) — HJ-16 picture is now the launcher; added the HJ-10 and CH-901 loadout pictures (Osama).
