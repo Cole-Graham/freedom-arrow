@@ -20,6 +20,8 @@ LIST_LEFT = {'FA_PLA_PL17': ('27c324c6d1d1f642', '58423a3e157937b1'), 'FA_PLA_PL
              'FA_PLA_AARGMER': ('77f68991ddcdac28', 'b44c0fa1afa59351')}   # AGM-88G AARGM-ER (27 Dec 2026; tools/icons-src/make_aargmer.py)
 LOADOUT_RIGHT = {'FA_PLA_LOADOUT_PL17': ('d882445efb07d4a6', '965fe5a19ae651da'), 'FA_PLA_LOADOUT_AIM424': ('3c5e1cc045971ab1', 'f9826cecf5a5ca08'),
                  'FA_PLA_LOADOUT_HJ16': ('c5b24d26cf5b6cf7', '8e835b07fd2c2ccc'), 'FA_PLA_LOADOUT_HJ10': ('2b2ee07a8902c368', 'cbc02b2abd2eb2a1'),
+                 'FA_PLA_LOADOUT_ABRAMSX': ('e090dcc3c91a2365', '70865be5b801c241'),   # unit variant buttons of the Abrams X card (Osama 28 Dec 2026; tools/icons-src/make_abrams_variants.py)
+                 'FA_PLA_LOADOUT_M1E3': ('2146c62a0faead6e', '51245535dd0199cd'),   # unit variant buttons of the Abrams X card (Osama 28 Dec 2026; tools/icons-src/make_abrams_variants.py)
                  'FA_PLA_LOADOUT_HJ8H': ('cd569ca493c98a46', 'c50a0fcdc11b7859'),
                  'FA_PLA_LOADOUT_CH901': ('2456be9b45b6192f', '144dd393193e8e58'),
                  'FA_PLA_LOADOUT_AARGMER': ('334858c5003c4f1d', '52d0c545fd1be6d1')}

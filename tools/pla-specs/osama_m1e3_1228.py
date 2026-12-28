@@ -9,10 +9,13 @@ mobility is 65 forward and 35 reverse"; "so it has the same armor profile as the
    Good, 65 / 35 km/h, the Abrams X's gun with autoloader (5-6 s), its APS and smoke. Weapon station: M2 and 4 Javelin (the Stryker's launcher and round) in place of the 30 mm; no loader's M240, the
    model has none.
 The M1E3 is on dev-only-units.json: until its line leaves that list (and its model is in the release native set) release_content_1128 takes the M1E3 choice out of a release; the Abrams X
-keeps the AMP round there."""
+keeps the AMP round there.
+4. Its model: "can you please use the vanilla Abrams textures? the current textures kinda suck", "there are these streaks on the textures": new texture layout painted from the SEP v3's own sheet,
+native set 0.2.189 (README there). Card icon, photo and the two loadout buttons are made from the new model."""
 X, E3 = 'Abrams X', 'M1E3 Abrams'
 SLOT = {'Name': 'UnitVariant Abrams X', 'Type': 7, 'UIName': 'Custom_Slot_Unit_variant', 'ThumbnailFileName': None, 'Order': 1}
-ICON, PHOTO = 'FA_ABRAMSX-Label', 'FA_ABRAMSX-Portrait'
+ICON, PHOTO = 'FA_PLA_VEH_M1E3', 'FA_FOC_7051-Portrait'   # from its own model: side view (icons), tools/cards (photo)
+BUTTON = {X: 'FA_PLA_LOADOUT_ABRAMSX', E3: 'FA_PLA_LOADOUT_M1E3'}   # tools/icons-src/make_abrams_variants.py
 
 
 def apply(t, g, ok, rec):
@@ -53,7 +56,7 @@ def apply(t, g, ok, rec):
     g.put('TurretUnitsJson', cupola['Id'], {'TurretId': rws}); g.remove('TurretUnitsJson', loader['Id'])
     for r in rows('WeaponAmmunitionsJson', UnitId=e, WeaponId=23): g.remove('WeaponAmmunitionsJson', r['Id'])
     (jav,) = rows('WeaponAmmunitionsJson', UnitId=22, WeaponId=76); g.add('WeaponAmmunitionsJson', jav, {'UnitId': e})
-    g.put('Units', e, {'IsUnitModification': True, 'Cost': U[x]['Cost']})
+    ok(e == 7051, ('the card photo is named after unit 7051', e)); g.put('Units', e, {'IsUnitModification': True, 'Cost': U[x]['Cost'], 'ThumbnailFileName': ICON, 'PortraitFileName': PHOTO})
     arm, mob, sen = t['ArmorsJson'][2000402], MB[speed], t['SensorsJson'][1]
     ok([r['ArmorId'] for r in rows('UnitArmorsJson', UnitId=e)] == [2000402] and arm['IsDefault'] and [arm[k] for k in ('KinArmorFront', 'HeatArmorFront', 'KinArmorSides', 'HeatArmorSides', 'MaxHealthPoints')] == [850, 1075, 120, 200, 14]
        and 2000402 in {r['ArmorId'] for r in rows('UnitArmorsJson', UnitId=191)}, ('M1E3 armour = SEP v3', arm))
@@ -72,7 +75,7 @@ def apply(t, g, ok, rec):
     slot = g.add('ModificationsJson', M[like['ModificationId']], {'UnitId': x, **SLOT})
     for n, (u, icon) in enumerate(((x, U[x]['ThumbnailFileName']), (e, U[e]['ThumbnailFileName']))):
         g.add('OptionsJson', like, {'ModificationId': slot, 'Name': f"UnitVariant Abrams X {U[u]['HUDName']}", 'UIName': U[u]['HUDName'], 'ReplaceUnitName': U[u]['HUDName'], 'ReplaceUnitId': u, 'Cost': 0, 'Order': n,
-                                    'IsDefault': n == 0, 'OptionPicture': 'M256_ABRAMS', 'ThumbnailOverride': icon})
+                                    'IsDefault': n == 0, 'OptionPicture': BUTTON[U[u]['Name']], 'ThumbnailOverride': icon})
     opts = rows('OptionsJson', ModificationId=slot)
     ok([(o['ReplaceUnitId'], o['Cost'], bool(o['IsDefault'])) for o in opts] == [(x, 0, True), (e, 0, False)] and not any(o[k] for o in opts for k in ('Turret0Id', 'ArmorId', 'MobilityId', 'MainSensorId', 'Ability1Id'))
        and len(rows('SpecializationAvailabilitiesJson', UnitId=x)) == 1, ('Abrams X or M1E3', opts))
