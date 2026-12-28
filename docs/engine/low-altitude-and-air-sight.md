@@ -290,6 +290,7 @@ The hook writes the values in the `InitBattleSequentialSystem` prefix and restor
 **LoS tool target picker (Lateralus 10 Dec 2026, thread Lateralus4).** `LosStealthPicker.cs`, on the selected unit's panel (`HUDUnitInfo`), ground units and helicopters:
 - Three cover buttons over the stealth slider: open, forest, building. The cover is the game's own `FogOfWarConfig` cover for terrain 2 / 3 (FA writes 3.0 / 3.5 in `detection-config.json`), read when pressed.
 - The slider only takes the stealth values ground units and helicopters really have (Units table, UI value 1/`Stealth`; dev.1 data: 1, 1.25, 1.75, 2, 2.5, 3), with a notch at each; the scroll wheel steps one value. The slider label shows the unit stealth.
+- A release leaves DEV and TEST units out of those values (`UnitLabels.EditorHides`, 28 Dec 2026). Without it the live 0.9.16c slider ran to 4, from two dev-only squads (player logs). Calculated on the 0.9.16c tables: 1, 1.25, 2, 2.5, 3. A dev build keeps every value.
 - The tool gets stealth × cover (spotting range = optics × raw stealth ÷ cover, so the divisor is UI stealth × cover), shown in amber as "= x.xx" next to the icons. `LosToolCap` then caps the green line.
 - Planes: no cover buttons, cover counts as open; the slider still snaps.
 - Hooks: `HUDUnitInfo.Init` postfix, `OnFOWStealthChanged` prefix (the slider's callback, RVA 0x64E1F0, which calls `FOWToolScript.ChangeStealthValue` 0x75F360; that writes `FOWToolConfig.LosToolDefaultStealthMax` with no clamp), `ChangeStealthValue` prefix (scroll, 0x64D6F0). Built only; not checked in a game.
@@ -418,3 +419,4 @@ Ways to make AA placement easier (not implemented, not tested):
 - 2026-12-19 16:3x PST (America/Los_Angeles) — HeliRangeReticle removed (Lateralus); live-log evidence noted.
 - 2026-12-28 15:01 PST (America/Los_Angeles) — Section 5f: LOW ALT range switch (Lateralus).
 - 2026-12-28 15:19 PST (America/Los_Angeles) — Section 1b: the altitude arrow on the plane cards (Lateralus).
+- 2026-12-28 15:35 PST (America/Los_Angeles) — LoS tool target picker: a release leaves out DEV and TEST units (Lateralus).

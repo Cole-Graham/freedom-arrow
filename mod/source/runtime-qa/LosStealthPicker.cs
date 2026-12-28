@@ -16,6 +16,8 @@ namespace FreedomArrow;
 // - The tool gets stealth x cover (the real spotting range is optics x raw stealth / cover, so the divisor is UI stealth x cover); the total
 //   is shown over the slider label as "= x.xx". LosToolCap then caps the green line as before.
 // Planes: no cover buttons (cover counts as open); the slider still snaps.
+// - A release leaves out the DEV and TEST units (UnitLabels.EditorHides, from the one list; Lateralus 28 Dec 2026): two dev-only squads with stealth 4
+//   stretched the live 0.9.16c slider to 4. A dev build, where they can be played, keeps every value.
 // Lateralus 10 Dec 2026 14:4x / 14:5x (dev.2 screenshot vs the mock-up): open, forest and building ABOVE the slider, left-aligned over the
 // slider row, then the total "= x.xx". dev.2 drew them right of the LoS button because the slider's parent lays its children out in a row
 // and the picker row was one of them; it now ignores that layout. No notches at 1.0, 2.0 and 3.0 (the game's big ones are there); 1.75 is
@@ -56,7 +58,7 @@ static class LosStealthPicker
         var set=new SortedSet<float>();
         foreach(var u in db.RawAccess.Units._rows.Values)
         {
-            if(u==null||u.Stealth<=0f)continue;
+            if(u==null||u.Stealth<=0f||UnitLabels.EditorHides.Contains(u.Id))continue;
             int type=(int)u.Type;if(type!=2&&type!=4&&type!=8)continue;
             float v=MathF.Round(1f/u.Stealth,2);if(v>=1f&&MathF.Abs(v-1.75f)>0.001f)set.Add(v);   // 1.75 left off (Lateralus 10 Dec 14:5x)
         }
