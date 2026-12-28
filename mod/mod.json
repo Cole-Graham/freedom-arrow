@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "1.0.0-dev.8",
+  "version": "1.0.0-dev.9",
   "type": "modpack",
-  "description": "Freedom Arrow 1.0.0-dev.8: dev build. 22 new European vehicle models (France, Germany, Italy, United Kingdom), British preview units in their original paint, clear windows on the Taiwan trucks; everything of 1.0.0-dev.7.",
+  "description": "Freedom Arrow 1.0.0-dev.9: dev build. Leclerc AZUR and VBCI 2, new native bodies in five camouflages for the 60 Euro infantry squads, Chinese names on 14 Taiwan infantry cards; everything of 1.0.0-dev.8.",
   "repo": "Cole-Graham/freedom-arrow"
 }
