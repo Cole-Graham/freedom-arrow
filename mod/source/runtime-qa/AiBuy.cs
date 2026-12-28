@@ -32,6 +32,10 @@ internal sealed class AiBuy
     // Opening: the shopping list of the deployment phase (Osama 23 Dec 2026: "it should probably do the opening purchase and opener too that's the most important"); later answers add to it, they do
     // not replace it. Ride: the vehicle he wants the squad in; a vehicle that only comes with a squad (the US and Russian IFVs) can be asked for by its own name
     internal sealed class Request { public string Name = "", Ride = ""; public int Count, For; public float At; public bool Opening, Sure; public string Text => $"{Count} {Name}{(Ride != "" ? " in " + Ride : "")} for {"ABCD"[For]}"; }
+    // An order of the server to buy (Osama 27 Dec 2026: "I want you to be able to override and control everything"): from all the money the bot holds, past Allowed, the funds and the waiting times. Refused only when it is not in the deck or the money
+    // is not there. Outcomes: id, state and why, for the next state (AiGeneral)
+    internal sealed class Order { public string Id = "", Name = "", Ride = "", Loadout = ""; public int Count = 1, For, Got; }
+    internal readonly List<Order> Orders = new(); internal readonly List<(string id, string state, string why)> Outcomes = new();
     internal readonly List<Request> Requests = new(); internal readonly List<(float at, string what)> Answers = new();
     internal string Saving => next == null ? null : $"{next.Card.U.Name} ({next.Cost})";
     // the general's list replaces the last one; a request that is still on it keeps its place
@@ -101,7 +105,11 @@ internal sealed class AiBuy
     AiCard Sead(In i)
     {
         if (!SeadOk(i)) return null;
-        var l = cards.Where(c => c.Sead && (!c.Strike || !Plus && i.Age >= NoBombers)).ToList();   // the LLM's team: a SEAD plane with bombs flies strikes itself, it is no escort
+        return BestSead(cards.Where(c => c.Sead && (!c.Strike || !Plus && i.Age >= NoBombers)).ToList());   // the LLM's team: a SEAD plane with bombs flies strikes itself, it is no escort
+    }
+    internal static bool Escorts(AiCard c) => c.R == AiRole.Air && c.Sead && !c.Strike;
+    static AiCard BestSead(List<AiCard> l)
+    {
         if (l.Count == 0) return null;
         if (l.Any(c => c.SeadRange >= 3000f && c.SeadCount >= 2)) l = l.Where(c => c.SeadRange >= 3000f).ToList();
         int most = Math.Min(4, l.Max(c => c.SeadCount)); l = l.Where(c => c.SeadCount >= most).ToList();
@@ -181,12 +189,43 @@ internal sealed class AiBuy
     {
         float paid = hadPaid < 0f ? 0f : Math.Max(0f, i.PlanePaid - hadPaid), came = hadMoney < 0f ? 0f : Math.Max(0f, i.Money - hadMoney - paid); hadPaid = i.PlanePaid; hadMoney = i.Money;
         if (!Plus) return; strikeDeck ??= cards.Any(c => c.Sead && !c.Strike) && cards.Any(c => c.R == AiRole.Air && c.Strike && !c.Sead); float fundCap = strikeDeck.Value ? Tune.PlaneCap : Tune.PlaneCapNoStrike;   // 400: a deck without a strike plane or its SEAD plane, for fighters
+        float back = Math.Min(paid, owed); owed -= back; paid -= back;
         PlaneFund = Math.Clamp(PlaneFund + paid + (i.Age >= 60f ? PlaneShare * came : 0f), 0f, Math.Min(fundCap, Math.Max(0f, i.Money))); Wishes(i, came);
     }
     void Wishes(In i, float came)
     {
         if (!Free) return; if (Requests.Count > 0 || Lean.Count > 0) listAt = i.Age;
         WishFund = i.Age - listAt >= SaveFor ? 0f : Math.Clamp(WishFund + (i.Age >= 60f ? WishShare * came : 0f), 0f, Math.Min(WishCap, Math.Max(0f, i.Money - PlaneFund)));
+    }
+    // SEAD planes he asks for by name (Osama 27 Dec 2026: "the AI should buy as many SEAD planes as he can whatever he's floating"): from all the money the bot holds, the plane fund first, also past SeadOk, the fund's cap and the pause after lost
+    // planes. Until then every plane he named came back with "planes are bought from their own budget" (fight 10337446: 9 times, with 293 to 669 points in the bank). owed: what came from outside the plane fund; sold planes pay that back first,
+    // else each SEAD plane would move the army's money into the plane fund for good
+    float owed; bool HisSead(In i, Request q) => Free && Fund(i) && Match(q.Name).Any(Escorts);
+    List<AiCard> Match(string name) { var o = cards.Where(c => string.Equals(c.U.Name.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase)).ToList(); return o.Count > 0 ? o : cards.Where(c => c.U.Name.Contains(name, StringComparison.OrdinalIgnoreCase) || c.Loadout.Contains(name, StringComparison.OrdinalIgnoreCase)).ToList(); }
+    Buy SeadAsked(In i)
+    {
+        foreach (var q in Requests.ToList())
+        {
+            if (!HisSead(i, q)) continue; if (q.Count <= 0 || i.Age - q.At > (q.Opening ? 150f : 90f)) { Requests.Remove(q); continue; }
+            var c = BestSead(Match(q.Name).Where(Escorts).ToList()); if (c == null || c.Cost > i.Money) continue; var b = Make(c, "SEAD plane asked for by the general", q: q); b.For = q.For; b.Req = q; return b;
+        }
+        return null;
+    }
+    // a purchase past the funds: a plane from the plane fund first, the rest from what the bot has; anything else from the bot's money, and the funds shrink to what is left (Budget, Wishes)
+    Buy Pay(In i, Buy b) { if (b.Card.R == AiRole.Air) { float pot = Math.Min(PlaneFund, b.Cost); PlaneFund -= pot; owed += b.Cost - pot; } hadMoney = i.Money - b.Cost; Got(i, b); Bought(i, b); b.Must = true; return b; }
+    Buy Ordered(In i)
+    {
+        while (Orders.Count > 0)
+        {
+            var o = Orders[0]; void End(string state, string why) { Outcomes.Add((o.Id, state, why)); Orders.RemoveAt(0); }
+            var l = Match(o.Name); if (l.Count == 0) { End("refused", $"{o.Name}: not in the deck"); continue; }
+            if (o.Loadout != "") { l = l.Where(c => c.Loadout.Contains(o.Loadout, StringComparison.OrdinalIgnoreCase)).ToList(); if (l.Count == 0) { End("refused", $"{o.Name}: no loadout with {o.Loadout}"); continue; } }
+            int cheap = l.Min(c => c.Cost); var card = l.Any(Escorts) ? BestSead(l.Where(Escorts).ToList()) : Pick(l.Where(c => c.Cost <= cheap + 25)); var b = Make(card, "ordered by the server", q: new Request { Name = o.Name, Ride = o.Ride, Count = 1 });
+            if (b.Cost > i.Money) { End(o.Got > 0 ? "done" : "refused", $"{o.Got} bought, then not enough money: {b.Cost} needed, {i.Money:0} there"); continue; }
+            b.For = o.For; b.FrontAa = card.FrontAa && !card.GunAa; b.Scout = card.Scout && i.Scouts < 3; if (card.R == AiRole.Supply) b.SupplyKg = AiFacts.Lift(card.U.Id);
+            o.Got++; if (o.Got >= o.Count) End("done", $"{o.Got} {card.U.Name.Trim()} bought"); return Pay(i, b);
+        }
+        return null;
     }
     // what the general buys from his fund now, or null. He saves 45 s for one thing, then something on his list the fund covers comes first
     Buy Wish(In i)
@@ -265,6 +304,7 @@ internal sealed class AiBuy
             {
                 var o = cards.Where(c => string.Equals(c.U.Name.Trim(), q.Name, StringComparison.OrdinalIgnoreCase)).ToList(); if (o.Count == 0) o = cards.Where(c => c.U.Name.Contains(q.Name, StringComparison.OrdinalIgnoreCase) || c.Loadout.Contains(q.Name, StringComparison.OrdinalIgnoreCase)).ToList();
                 if (o.Count == 0) { o = StandOff(cards.Where(c => c.R == AiRole.Inf && c.Rides != null && c.Rides.Any(r => Named(r.Name, q.Name))).ToList()); if (o.Count > 0) q.Ride = q.Name; }
+                if (HisSead(i, q)) continue;   // SeadAsked buys it, from all the money
                 bool meant = Meant(q); bool Ok(AiCard c) => Allowed(c, i, meant);
                 if (Free && o.Count > 0 && !o.Any(Ok))
                 {
@@ -442,6 +482,8 @@ internal sealed class AiBuy
     internal Buy Decide(In i)
     {
         Budget(i);
+        if (Orders.Count > 0 && Ordered(i) is { } ordered) return ordered;
+        if (SeadAsked(i) is { } sead) return Pay(i, sead);
         if (Fund(i))
         {
             planeTurn = true; var p = Planes(i, PlaneFund); planeTurn = false;

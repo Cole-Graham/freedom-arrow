@@ -52,6 +52,7 @@ namespace FreedomArrow
                 }
                 Console.WriteLine($"ban-test: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
             }
+            if (a.Contains("sead-test")) return SeadCheck.Run(db.Specs, (s, c) => AiDeck.Build(db, new List<int> { s }, c, true, out _), verbose);
             if (a.Contains("foot-test")) return FootCheck.Run(db.All, db.Specs, (s, c) => AiDeck.Build(db, new List<int> { s }, c, true, out _), verbose);
             if (a.Contains("picture-test")) return PictureCheck.Test();
             if (a.Contains("classes")) return PictureCheck.Classes(db.All); if (a.Length > 3 && a[2] == "picture") return PictureCheck.Picture(db, a[3], a.Length > 4 ? int.Parse(a[4]) : -1);

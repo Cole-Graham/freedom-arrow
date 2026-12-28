@@ -21,7 +21,9 @@ internal sealed class AiGeneral
     internal const float OrderLasts = 90f, EvenFrom = 300f;   // no evening out before 5 min (Osama 23 Dec 2026: "commiting to moving to a point is a lot more important")
     internal static float ShellWait => Tune.ShellWait; static float FireWait => Tune.FireWait; static float OneWait => Tune.OneWait; readonly Dictionary<int, FireOrder> gave = new();   // gave: the last fire order of each zone, also when he has dropped it
     readonly Func<string, string, Task<string>> ask; readonly Action<string> log; readonly bool wait;
-    sealed class Call { public Task<string> Task; public float At, Due = -1f; public Stopwatch Watch; }
+    sealed class Call { public Task<string> Task; public float At, Due = -1f; public Stopwatch Watch; public int Told; }   // Told: how many of the Outcomes this question carried
+    // what became of the server's own orders ("force", later "direct"): told in every state until an answer has come to one that had them. Nothing is sent as long as the server gives no such order
+    internal readonly List<(string id, string state, string why)> Outcomes = new();
     Call call; float next = float.MinValue;   // the first call is in the deployment phase
     internal bool Ready => plan != "";   // the opening plan is in
     string plan = ""; readonly List<string> events = new(); readonly HashSet<string> weak = new(); internal readonly List<FireOrder> Fires = new();
@@ -53,6 +55,7 @@ internal sealed class AiGeneral
         foreach (var z in zones) { if (owners.TryGetValue(z.Id, out int o) && o == 1 && z.Owner != 1) Event(age, $"zone {name(z.Id)} lost"); else if (owners.TryGetValue(z.Id, out o) && o != 1 && z.Owner == 1) events.Add($"zone {name(z.Id)} taken"); owners[z.Id] = z.Owner; }
         foreach (var g in bots.SelectMany(b => b.Army.Groups())) { if (falls.TryGetValue(g.Id, out int f) && g.FallBacks > f) { beaten[g.Zone] = age; Event(age, $"group {g.Id} was beaten at {name(g.Zone)} and fell back"); } falls[g.Id] = g.FallBacks; }
         Take(age, bots, zones, name, es); Points(age, bots, zones, name, es);
+        foreach (var b in bots) if (b.Buy != null && b.Buy.Outcomes.Count > 0) { foreach (var o in b.Buy.Outcomes) { Outcomes.Add(o); log($"server order {o.id} for {b.Bot}: {o.state}, {o.why}"); } b.Buy.Outcomes.Clear(); }
         if (call == null && age >= next) { call = Ask(State(age, bots, zones, name, es), age); events.Clear(); next = Math.Max(age, 0f) + 15f; }
         Fires.RemoveAll(f => age >= f.Until); Count(age, bots);
     }
@@ -61,7 +64,7 @@ internal sealed class AiGeneral
 
     Call Ask(string state, float age)
     {
-        Calls++; var c = new Call { At = age, Watch = Stopwatch.StartNew() }; try { c.Task = ask("general", state); } catch (Exception e) { c.Task = Task.FromException<string>(e); }
+        Calls++; var c = new Call { At = age, Watch = Stopwatch.StartNew(), Told = Math.Min(60, Outcomes.Count) }; try { c.Task = ask("general", state); } catch (Exception e) { c.Task = Task.FromException<string>(e); }
         if (wait) { try { c.Task.Wait(); } catch { } c.Due = age + (float)c.Watch.Elapsed.TotalSeconds; }
         return c;
     }
@@ -230,7 +233,7 @@ internal sealed class AiGeneral
         if (!done.Task.IsCompletedSuccessfully) { if (Failed++ < 10) log($"no answer after {s:0.0} s: {done.Task.Exception?.GetBaseException().Message}"); if (done.At < 0f && age < 0f && Failed <= 3) next = age + (wait ? 1f : 0f); return; }   // the opening is asked for again
         try
         {
-            using var j = JsonDocument.Parse(done.Task.Result); var r = j.RootElement; var ids = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); foreach (var z in zones) ids[name(z.Id)] = z.Id; var said = new List<string>(); string p = Text(r, "plan"); if (p != "") plan = p; Tune.Read(r, log);
+            using var j = JsonDocument.Parse(done.Task.Result); var r = j.RootElement; var ids = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); foreach (var z in zones) ids[name(z.Id)] = z.Id; var said = new List<string>(); string p = Text(r, "plan"); if (p != "") plan = p; Outcomes.RemoveRange(0, Math.Min(done.Told, Outcomes.Count)); Tune.Read(r, log);
             var named = new HashSet<string>(); int kept = 0; var refused = new List<string>();
             if (Free) Jobs(r, age, bots, zones, ids, name, es, said, refused);
             else
@@ -276,7 +279,14 @@ internal sealed class AiGeneral
                     b.Buy.Lean.Clear(); foreach (var kv in lean.EnumerateObject()) if (Enum.TryParse<AiRole>(kv.Name, true, out var role) && kv.Value.ValueKind == JsonValueKind.Number) b.Buy.Lean[role] = Math.Clamp((float)kv.Value.GetDouble(), 0.25f, 3f);
                     // "no_planes" is not read any more: Muse answered it with true all through match g66, so no bomber was ever bought (Osama 24 Dec 2026). When a plane flies is decided by the target, the escort and the losses (AiBuy.Allowed)
                 }
-            var buys = List(r, "buy").Select(q => (bot: Num(q, "bot", 0), q: new AiBuy.Request { Name = Text(q, "unit"), Ride = Text(q, "ride"), Opening = done.At < 0f, Count = Math.Clamp(Num(q, "count", 1), 1, 4), For = Math.Max(0, "ABCD".IndexOf(("A" + Text(q, "group")).ToUpperInvariant()[^1])), At = age })).Where(q => q.q.Name != "").ToList();
+            // "force": true: an order of the server, not a wish (AiBuy.Orders); it does not count against his purchases
+            bool Forced(JsonElement q) => q.TryGetProperty("force", out var f) && f.ValueKind == JsonValueKind.True;
+            foreach (var q in List(r, "buy").Where(Forced))
+            {
+                string id = Text(q, "id"), unit = Text(q, "unit"); var to = bots.FirstOrDefault(b => b.Bot == Num(q, "bot", 0) && b.Buy != null); if (to == null || unit == "") { Outcomes.Add((id, "refused", unit == "" ? "no unit named" : "no such bot")); continue; }
+                to.Buy.Orders.Add(new AiBuy.Order { Id = id, Name = unit, Ride = Text(q, "ride"), Loadout = Text(q, "loadout"), Count = Math.Clamp(Num(q, "count", 1), 1, 10), For = Math.Max(0, "ABCD".IndexOf(("A" + Text(q, "group")).ToUpperInvariant()[^1])) }); said.Add($"{to.Bot} is ordered to buy {unit}");
+            }
+            var buys = List(r, "buy").Where(q => !Forced(q)).Select(q => (bot: Num(q, "bot", 0), q: new AiBuy.Request { Name = Text(q, "unit"), Ride = Text(q, "ride"), Opening = done.At < 0f, Count = Math.Clamp(Num(q, "count", 1), 1, 4), For = Math.Max(0, "ABCD".IndexOf(("A" + Text(q, "group")).ToUpperInvariant()[^1])), At = age })).Where(q => q.q.Name != "").ToList();
             if (Free && Split) foreach (var q in buys) if (bots.FirstOrDefault(b => b.Bot == q.bot) is { } o && !o.Army.Want.ContainsKey(q.q.For)) q.q.For = 0;   // for a group that does not exist: they are A's
             foreach (var b in bots.Where(b => b.Buy != null)) { b.Buy.Ask(buys.Where(q => q.bot == b.Bot).Take(done.At < 0f ? 16 : (int)Tune.BuysPerAnswer).Select(q => q.q)); if (b.Buy.Requests.Count > 0) said.Add($"{b.Bot} buys {string.Join(", ", b.Buy.Requests.Select(q => q.Text))}"); }
             // One wait for a zone and attack: an order that is repeated, or dropped and given again, keeps its clock until 3 min after its wait was over. Fight 10337446, 27 Dec 2026 ("he has a lot of healthy units just sitting around doing nothing"):
@@ -291,6 +301,7 @@ internal sealed class AiGeneral
     // only what the team's players would know: own groups, zone owners, enemies the team has spotted. Places are [x, z] in km
     string State(float age, List<GeneralBot> bots, List<OpsZone> zones, Func<int, string> name, List<OpsEnemy> es)
     {
+        var results = Outcomes.Take(60).Concat(bots.Where(b => b.Buy != null).SelectMany(b => b.Buy.Orders).Take(20).Select(o => (id: o.Id, state: "running", why: $"{o.Got} of {o.Count} {o.Name} bought"))).ToList();
         static double[] Km(float x, float z) => new[] { Math.Round(x / 1000.0, 1), Math.Round(z / 1000.0, 1) }; static float D(float ax, float az, float bx, float bz) => MathF.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
         static Dictionary<string, int> Kinds(IEnumerable<OpsEnemy> l) { var d = l.GroupBy(e => e.Kind).Where(k => k.Key != "").ToDictionary(k => k.Key, k => k.Count()); return d.Count > 0 ? d : null; }
         // can_move (Virgil, 25 Dec 2026): "points" is every living unit of a group, but squads that hold a building as a garrison, teams on watch and units in repair are not in the planner's list (CommanderGround.cs). While a group gathered he
@@ -330,6 +341,7 @@ internal sealed class AiGeneral
             free_to_move = Free ? null : groups.Where(q => !q.g.Held && !q.g.Pinned && q.g.Zone >= 0).Select(q => q.g.Id).ToArray(),
             fires = Fires.Count == 0 ? null : Fires.Select(f => new { zone = name(f.Zone), state = f.Note }), enemies_elsewhere = heaps,
             even_share = (int)even, our_points = (int)ours, known_enemy_total = (int)(Picture?.Believed ?? es.Sum(e => e.Value)), we_lost = lost < 0f ? (int?)null : (int)lost, we_destroyed = destroyed < 0f ? (int?)null : (int)destroyed,
+            direct_results = results.Count == 0 ? null : results.Select(o => new { o.id, o.state, why = o.why == "" ? null : o.why }),
             enemy_army = Picture?.Army(), planes_seen_5min = Picture?.PlanesSeen(), killed_us_unseen = Picture?.Unseen(), enemy_total_estimate = estimate, our_income_factor = Income == 1f ? (float?)null : Income, enemy_income_factor = EnemyIncome == 1f ? (float?)null : EnemyIncome,
         }, Options);
     }
@@ -346,10 +358,10 @@ internal sealed class AiGeneral
         // A squad's reach against vehicles stands with it, in metres as on its card, or that it has no such weapon (Osama 26 Dec 2026: "let the AI decide what to buy I'm just trying to make sure it knows what it's buying. Combat
         // engineers have no at abilities"). Until then he read "Combat Engineers 70 (9 men)" beside "Troopers 70 (9 men)": the first has no round that goes through 100 of armour, the second reaches 400 m. Of the card whose price is shown
         string At(IGrouping<string, AiCard> c) { float r = c.OrderBy(x => x.Cost).First().AtRange; return r > 0f ? $", anti-tank {2f * r:0} m" : ", no anti-tank weapon"; }
-        string Card(IGrouping<string, AiCard> c) => $"{c.Key} {c.Min(x => x.Cost)}{(c.First().U.Infantry ? $" ({AiDeck.Men(c.First())} men{At(c)}{(c.First().Rides?.Any(r => AiFacts.Fast(r.Id)) != false ? "" : ", slow rides only")})" : c.All(x => x.GunAa) ? " (guns only: guards a long-range SAM, not for the front)" : "")}";
+        string Card(IGrouping<string, AiCard> c) => $"{c.Key} {c.Min(x => x.Cost)}{(c.First().U.Infantry ? $" ({AiDeck.Men(c.First())} men{At(c)}{(c.First().Rides?.Any(r => AiFacts.Fast(r.Id)) != false ? "" : ", slow rides only")})" : c.All(x => x.GunAa) ? " (guns only: guards a long-range SAM, not for the front)" : c.Any(AiBuy.Escorts) ? $" (SEAD plane, {c.Where(AiBuy.Escorts).Min(x => x.Cost)}: ask for it by name)" : "")}";
         // classes: with the memory of the enemy (AiPicture.cs) the names stand behind the class the enemy's units are told with, so he can match class against class
         string Names(IEnumerable<IGrouping<string, AiCard>> l) => classes ? string.Join(" | ", l.GroupBy(c => AiClass.Of(c.First().U)).Select(k => $"{k.Key} = {string.Join(", ", k.Select(Card))}")) : string.Join(", ", l.Select(Card));
-        return string.Join("; ", cards.Where(c => c.R is not (AiRole.Supply or AiRole.Other) && !c.U.Name.Contains("A-10")).GroupBy(c => c.R).Select(g => $"{g.Key}: {Names(g.GroupBy(c => c.U.Name.Trim()).Take(12))}"))
+        return string.Join("; ", cards.Where(c => c.R is not (AiRole.Supply or AiRole.Other) && !c.U.Name.Contains("A-10")).GroupBy(c => c.R).Select(g => $"{g.Key}: {Names(g.GroupBy(c => c.U.Name.Trim()).OrderByDescending(c => c.Any(AiBuy.Escorts)).Take(12))}"))
             + $"; rides for squads (price/seats): {string.Join(", ", rides.Take(18).Select(r => $"{r.Name.Trim()} {AiDeck.Price(r) + AiFacts.Cannon(r.Id).extra}/{r.Seats}{(AiFacts.Cannon(r.Id).has ? " cannon" : "")}{(AiFacts.Fast(r.Id) ? " fast" : "")}"))}" + $"; bought first by itself: {string.Join(", ", First(cards))}";
     }
     // Fires (every 3 s): does an attack on this zone wait. near: an enemy is known there. Only for shells that are on their way: a gun that is loaded and reaches the zone fires in the same tick that asks this, so FiredAt is set by then; when none
