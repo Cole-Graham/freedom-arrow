@@ -11,24 +11,30 @@ namespace FreedomArrow;
 // 2. The card's version and message are written here after ArrowQueue's Fill: always our version, and the real reason when there is no connection. On 28 Dec
 //    four players had no Broken Arrow profile (the game's own servers had not signed them in): ArrowQueue then never tries to connect, and it said "The
 //    mod's queue server does not answer".
+// 3. The player of the first report was connected all the time (log of 28 Dec, 23:39:19 connected, card 23:39:43). ArrowQueue first asks a web address for who
+//    is online (/api/online), which our server does not have, and waits 60 s before it asks the connection itself. So every player saw the red text for
+//    up to a minute after each start. Signal._http = false is what ArrowQueue sets itself after the first refusal: it now asks the connection at once.
 static class ModServerCard
 {
     const string OwnVersion="0.10.31";
     static string version="";static bool off;static string said="";static int logs;static float firstAt=-1f;
-    static FieldInfo fClock,fMsg;static MethodInfo pOnline,pFresh,pMe;static FieldInfo fError;
+    static FieldInfo fClock,fMsg;static MethodInfo pFresh,pMe;static FieldInfo fOnline,fError;
     public static void Install(HarmonyLib.Harmony h,string installed)
     {
         version=installed;
         try
         {
+            var web=AccessTools.Field(AccessTools.TypeByName("ArrowQueue.Signal"),"_http");
+            if(web==null||web.FieldType!=typeof(bool?))MelonLogger.Error("FREEDOM_ARROW_MOD_SERVER_LIST_FAILED: ArrowQueue Signal._http not found; the card shows no players in the first minute");
+            else{web.SetValue(null,(bool?)false);MelonLogger.Msg("FREEDOM_ARROW_MOD_SERVER_LIST: who is online is asked over the connection from the start (no web list on our server)");}
             var api=AccessTools.TypeByName("ArrowQueue.Api");var status=AccessTools.TypeByName("ArrowQueue.ModStatus");var game=AccessTools.TypeByName("ArrowQueue.Game");
             var compare=api==null?null:AccessTools.Method(api,"CompareVersions",new[]{typeof(string),typeof(string)});
             if(compare==null)MelonLogger.Error("FREEDOM_ARROW_MOD_SERVER_VERSION_FAILED: ArrowQueue Api.CompareVersions not found; the card may ask to update a current build");
             else{h.Patch(compare,prefix:new HarmonyMethod(typeof(ModServerCard),nameof(Order)));MelonLogger.Msg("FREEDOM_ARROW_MOD_SERVER_VERSION installed: prefix on ArrowQueue.Api.CompareVersions (menu only): Freedom Arrow's version order");}
             var fill=status==null?null:AccessTools.Method(status,"Fill");
             fClock=status==null?null:AccessTools.Field(status,"_clock");fMsg=status==null?null:AccessTools.Field(status,"_msg");
-            pOnline=AccessTools.PropertyGetter(api,"Online");pFresh=AccessTools.PropertyGetter(api,"OnlineFresh");fError=AccessTools.Field(api,"LastError");pMe=AccessTools.PropertyGetter(game,"Me");
-            if(fill==null||fClock==null||fMsg==null||pOnline==null||pFresh==null||fError==null||pMe==null){MelonLogger.Error("FREEDOM_ARROW_MOD_SERVER_TEXT_FAILED: an ArrowQueue member was not found; the card keeps ArrowQueue's text");return;}
+            fOnline=AccessTools.Field(api,"Online");pFresh=AccessTools.PropertyGetter(api,"OnlineFresh");fError=AccessTools.Field(api,"LastError");pMe=AccessTools.PropertyGetter(game,"Me");
+            if(fill==null||fClock==null||fMsg==null||fOnline==null||pFresh==null||fError==null||pMe==null){MelonLogger.Error("FREEDOM_ARROW_MOD_SERVER_TEXT_FAILED: an ArrowQueue member was not found; the card keeps ArrowQueue's text");return;}
             h.Patch(fill,postfix:new HarmonyMethod(typeof(ModServerCard),nameof(Fill)));
             MelonLogger.Msg("FREEDOM_ARROW_MOD_SERVER_TEXT installed: postfix on ArrowQueue.ModStatus.Fill (home screen card refresh)");
         }
@@ -47,7 +53,7 @@ static class ModServerCard
         {
             if(fClock.GetValue(null) is Il2CppTMPro.TMP_Text clock&&clock!=null&&!clock.WasCollected&&clock.text!="v"+version)clock.text="v"+version;
             if(fMsg.GetValue(null) is not Il2CppTMPro.TMP_Text msg||msg==null||msg.WasCollected)return;
-            var online=pOnline.Invoke(null,null);bool fresh=online!=null&&pFresh.Invoke(null,null) is true;
+            var online=fOnline.GetValue(null);bool fresh=online!=null&&pFresh.Invoke(null,null) is true;
             var (color,line,kind)=fresh?Connected(online):NotConnected();
             string text=$"<color={color}>{line}</color>";if(fresh)text=$"Freedom Arrow {version} · {Of(online,"myBuild")}\n"+text;
             if(msg.text!=text)msg.text=text;
@@ -69,8 +75,9 @@ static class ModServerCard
         float now=UnityEngine.Time.unscaledTime;if(firstAt<0f)firstAt=now;var error=fError.GetValue(null) as string;
         if((error??"").Contains("bound to another"))return(Red,FaUi.T("This Steam account is in use on another PC.\nYou will be let in within 20 minutes","此 Steam 账号正在另一台电脑上使用。\n20 分钟内会自动放行"),"account bound to another PC");
         if(error!=null)return(Red,FaUi.T("Can't reach the Freedom Arrow server.\nTrying again automatically","无法连接 Freedom Arrow 服务器。\n正在自动重试"),"server not reached");
-        if(now-firstAt<30f)return(Grey,FaUi.T("Connecting…","正在连接…"),"connecting");
         bool profile;try{profile=pMe.Invoke(null,null)!=null;}catch{profile=false;}
+        // the profile comes late for many: up to 88 s after the card in the logs of 28 Dec
+        if(!profile&&now-firstAt<120f)return(Grey,FaUi.T("Waiting for Broken Arrow to sign you in…","正在等待 Broken Arrow 登录…"),"waiting for the Broken Arrow profile");
         return profile?(Grey,FaUi.T("Connecting…","正在连接…"),"connecting"):(Red,FaUi.T("Broken Arrow has not signed you in.\nCheck Steam and the game's own servers, then restart","Broken Arrow 尚未登录你的账号。\n请检查 Steam 和游戏服务器，然后重启游戏"),"no Broken Arrow profile");
     }
 }
