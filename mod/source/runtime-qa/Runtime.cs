@@ -333,6 +333,7 @@ public class Runtime : MelonMod
         try { Dazzler.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_DAZZLER_FAILED: not installed; ZTZ-99A APS is a vanilla point-blank APS. "+e.Message); }
         PlaneSpawnAltitude.Install(HarmonyInstance);
+        PlaneSpawnInterval.Install(HarmonyInstance);
         try { PlaneSale.Install(HarmonyInstance,Root); }
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_PLANE_SALE_FAILED: not installed; native refunds. "+e.Message); }
         try { PlaneRefundTime.Install(HarmonyInstance); }   // Lateralus 27 Dec 2026: refund time from ammunition and fuel used, card lines
