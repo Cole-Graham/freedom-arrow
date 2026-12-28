@@ -6,9 +6,10 @@ Until now one row stood for both launchers: the M202 Flash with a magazine of 7,
   in place of the FHJ-02, 12 rockets as the Flash squads (6 before). 80 points unchanged.
 - FHJ-02 (2013057 / 2013058): the seven-tube cluster launcher. Real one: 62 mm, 7 tubes, 21 kg empty, crew of 3, "7 rockets in 3.5 seconds", 800 m (ARMSNET). Here
   all 7 in one burst, 0.5 s apart, reload 20 s, aim 2-3 s, not on the move (as the QLZ-87 on its tripod), 600 m on the card (as the PF-98 HEAT, also an 800 m weapon). The
-  fire of each rocket is unchanged (damage 5 over 10 s, 40 m).
-  The idea: a WALL OF FIRE. The salvo spreads sideways, 80 m to each side at full range (40 m at half range), instead of landing on one spot: about 200 m of front
-  burns for 10 s. Calculated: a squad on the line stands in 3.5 fires on average, about the 4 of a Flash burst, but on four to five times the width. The up / down
+  fire of each rocket is unchanged (damage 5 over 10 s, 40 m radius on the card).
+  The idea: a WALL OF FIRE. The salvo spreads sideways, 80 m to each side at full range (40 m at half range), instead of landing on one spot: up to 240 m of
+  front burns for 10 s (each fire reaches 40 m to every side). Calculated: a squad in the middle of the line stands in 3.5 fires on average, about the 4 of a Flash
+  burst, on three times the width; at half range the line is up to 160 m and the middle stands in all 7. The up / down
   spread stays the Flash's 2: a flat rocket that starts low would burn the ground in front of its own team.
 - Thermobaric Team (1177) -> FHJ-02 Team: it never had a thermobaric round. 12 men -> 6, armor 6 -> 8, as the QJZ-89 and QLZ-87 Teams of the same specialization; the
   machine gun goes; 14 rockets (two full loads, 6 before); ZBD-86G as a second ride, as those teams. 60 points unchanged.
