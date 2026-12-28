@@ -115,7 +115,7 @@ static class VsAiLobby
         // Bot names (Lateralus 19 Dec: "when adding bots to a player vs. AI lobby, all the bots have the same name"). The lobby server keeps
         // every bot at name 0 whatever name we send (dev.11 log: "bot added: Alpha slot 2 (name 1)", then the slot read name 0 again), so
         // names cannot travel through the lobby. Each PC works them out the same way instead: the bot's country (the players' country for
-        // bots on their team, the opponent's for the enemy, or the lobby's nation buttons: BotNations.cs, as the commander decides decks), then that country's name list (vanilla
+        // bots on their team, a drawn one for the enemy, or the lobby's nation buttons: BotNations.cs, as the commander decides decks), then that country's name list (vanilla
         // AiConfig.AiNames for Russia and USA, an FA list for China), starting at a place set by the lobby id so every lobby differs, one
         // name per slot. BotCards() writes them onto the bot cards; the Tab list, end screen and logs use the same names.
         var l=Lobby(); var cfg=Il2CppBrokenArrow.Client.Ecs.Configs.GameConfig.Instance?.AiConfig; if(l==null)return;
@@ -127,11 +127,11 @@ static class VsAiLobby
                 if(l.State.Teams.TryGetValue(side,out var td)&&td?.Slots!=null)
                     foreach(var s in td.Slots) if(s!=null&&s.Status==LobbySlotStatus.Occupied&&!s.IsBot){human=side; if((int)s.Country>0)country=(int)s.Country; goto found;}
             found:
-            long seed=Seed();var nations=Nations(l);
+            long seed=Math.Abs(LobbyId()%997),nationSeed=NationSeed(l);var nations=Nations(l);
             foreach(var side in new[]{TeamSide.Alpha,TeamSide.Bravo})
             {
                 if(!l.State.Teams.TryGetValue(side,out var td)||td?.Slots==null)continue;
-                int i=0; foreach(var s in td.Slots){ var list=NamesOf(cfg,BotNations.Of(nations?[side],i,seed,side==human,country)); if(s!=null&&s.Status==LobbySlotStatus.OccupiedByBot&&list.Length>0)BotNames[$"{side}|{i}"]=list[(int)((seed+i+(side==TeamSide.Bravo?5:0))%list.Length)]; i++; }
+                int i=0; foreach(var s in td.Slots){ var list=NamesOf(cfg,BotNations.Of(nations?[side],i,nationSeed,side==human,country)); if(s!=null&&s.Status==LobbySlotStatus.OccupiedByBot&&list.Length>0)BotNames[$"{side}|{i}"]=list[(int)((seed+i+(side==TeamSide.Bravo?5:0))%list.Length)]; i++; }
             }
         }
         catch(Exception e){Err("names",e);}
@@ -205,16 +205,16 @@ static class VsAiLobby
         int me=RankedMenu.MyClientId();if(me<0||l.State.HostId==me||!l.State.TryGetClientById(me,out var ci)||ci==null||!l.State.TryGetClientById(l.State.HostId,out var host)||host==null)return;   // on the way out of his own lobby: keep them
         LaunchBots.Clear();launchNations=null;LaunchAt=-1f;MelonLogger.Msg($"FREEDOM_ARROW_VS_AI in lobby {l.LobbyId} of {host.Name}: the bots of this PC's own lobby are forgotten, the host's commander plays the bots");
     }
-    // the nation buttons of the lobby at the start of the match (BotNations.cs), and the lobby id's seed
+    // the nation buttons of the lobby at the start of the match and the seed of its lobby and map (BotNations.cs)
     static Dictionary<TeamSide,List<int>> launchNations;static long launchSeed;static string nationsSaid="";
-    static long Seed()=>Math.Abs(LobbyId()%997);
+    static long NationSeed(NetworkLobbyService l)=>BotNations.Seed(l?.LobbyId??0,l?.State?.ScenarioMeta?.Name);
     static Dictionary<TeamSide,List<int>> Nations(NetworkLobbyService l)=>l?.State?.Options==null?null:new(){[TeamSide.Alpha]=RankedMenu.Allowed(l,TeamSide.Alpha),[TeamSide.Bravo]=RankedMenu.Allowed(l,TeamSide.Bravo)};
     public static List<int> LaunchNations(TeamSide side)=>launchNations?[side]??new();
     public static int BotNation(TeamSide side,int slot,bool own,int host)=>BotNations.Of(LaunchNations(side),slot,launchSeed,own,host);
     static void RecordNations(NetworkLobbyService l)
     {
         var n=Nations(l);if(n==null)return;   // no options in the lobby state: keep what it said last
-        launchNations=n;launchSeed=Seed();
+        launchNations=n;launchSeed=NationSeed(l);
         string say=$"nations the bots may play: Alpha [{BotNations.Text(n[TeamSide.Alpha])}], Bravo [{BotNations.Text(n[TeamSide.Bravo])}]";
         if(say!=nationsSaid){nationsSaid=say;Say(say);}
     }

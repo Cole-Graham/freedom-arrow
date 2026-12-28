@@ -182,9 +182,9 @@ internal static partial class Commander
             if (slot == null || (!offlineTest && !VsAiLobby.LaunchBots.Contains(slot))) continue;   // a phantom bot (empty slot of the twin map): left alone
             var b = new Bot { P = p, Uid = p.UID, TeamUid = p.TeamUid, Side = side }; b.Army.Init(p.UID, llmSide != "" && side == llmSide);
             foreach (var o in session._players) if (o.Value != null && o.Value.TeamSide != p.TeamSide) { b.EnemyTeamUid = o.Value.TeamUid; break; }
-            // the nation buttons of the lobby (Lateralus 28 Dec 2026), without a choice there the host's nation for his team and the opponent's for the other one: BotNations.cs
+            // the nation buttons of the lobby (Lateralus 28 Dec 2026), without a choice there the host's nation for his team and a drawn one for the other: BotNations.cs
             bool own = side == (me?.TeamSide.ToString() ?? "Alpha"); int slotNo = int.Parse(slot.Split('|')[1]);
-            b.Country = offlineTest ? BotNations.Of(null, slotNo, 0, own, hostCountry) : VsAiLobby.BotNation(p.TeamSide, slotNo, own, hostCountry);
+            b.Country = offlineTest ? BotNations.Offline(own, hostCountry) : VsAiLobby.BotNation(p.TeamSide, slotNo, own, hostCountry);
             BuildDeck(db, b);
             b.SpawnPoint = SpawnPointFor(b.TeamUid, out b.Spawn); SpawnPointFor(b.EnemyTeamUid, out b.EnemySpawn); SpawnPoints(b); b.Index = bots.Count(x => x.Side == side);
             // Home is a ground spawn (Osama 23 Dec 2026, Dam: "they did buy them but sent them the wrong way?"). SpawnPointFor takes the team's first spawn point in the file, on Dam for Alpha the one for planes, thousands off the map:

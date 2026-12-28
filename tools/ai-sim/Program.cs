@@ -39,12 +39,14 @@ namespace FreedomArrow
                 int bad = 0, n = 0; void Check(string what, bool ok) { n++; if (!ok) { bad++; Console.WriteLine("FAIL " + what); } }
                 foreach (int host in new[] { 1, 2, 4 }) for (int seed = 0; seed < 997; seed += 83) for (int slot = 0; slot < 5; slot++)
                 {
-                    foreach (var any in new[] { null, new int[0], new[] { 5 } }) { Check("ANY, or Eurocorp alone: the host's team plays his nation", BotNations.Of(any, slot, seed, true, host) == host); Check("ANY: the other team as before", BotNations.Of(any, slot, seed, false, host) == (host == 2 ? 1 : 2)); }
+                    foreach (var any in new[] { null, new int[0], new[] { 5 } }) { Check("ANY, or Eurocorp alone: the host's team plays his nation", BotNations.Of(any, slot, seed, true, host) == host); Check("ANY: the other team is one nation", BotNations.Of(any, slot, seed, false, host) == BotNations.Of(any, 0, seed, false, host)); }
                     foreach (int c in new[] { 1, 2, 4 }) foreach (bool own in new[] { true, false }) Check($"only {c}", BotNations.Of(new[] { c }, slot, seed, own, host) == c);
                     Check("Eurocorp is left out of a list", BotNations.Of(new[] { 5, 4 }, slot, seed, false, host) == 4);
                     Check("the order of the clicks does not matter", BotNations.Of(new[] { 4, 1 }, slot, seed, false, host) == BotNations.Of(new[] { 1, 4 }, slot, seed, false, host));
                     foreach (var l in new[] { new[] { 1, 4 }, new[] { 2, 4 }, new[] { 1, 2, 4 } }) Check("every nation of the list plays", Enumerable.Range(slot, l.Length).Select(i => BotNations.Of(l, i, seed, false, host)).OrderBy(x => x).SequenceEqual(l));
                 }
+                foreach (var map in new[] { "", "[FA] [3v3] Dam vs AI 0.2" }) { var g = Enumerable.Range(0, 2991).GroupBy(i => BotNations.Of(null, 0, BotNations.Seed(7000000L + i, map), false, 2)).ToDictionary(x => x.Key, x => x.Count()); Check("ANY: Russia, the US and China about a third each: " + string.Join(" ", g), g.Count == 3 && g.Values.All(v => v is > 900 and < 1100)); }
+                Check("offline tests as before", BotNations.Offline(false, 2) == 1 && BotNations.Offline(false, 4) == 2 && BotNations.Offline(false, 1) == 2 && BotNations.Offline(true, 4) == 4);
                 Check("text", BotNations.Text(new[] { 2, 4 }) == "US+CN" && BotNations.Text(new int[0]) == "ANY");
                 Console.WriteLine($"nations: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
             }
