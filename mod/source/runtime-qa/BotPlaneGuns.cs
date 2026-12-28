@@ -44,7 +44,8 @@ internal static class BotPlaneGuns
     // its AmmunitionBoxComponent; guns have no seeker). The answer holds for that target until the plane changes target, so an attack that
     // has started is never broken off. A plane with no missiles left keeps flying its patrol; the return rule sells it once its bombs and
     // missiles are used.
-    static readonly Dictionary<long, bool> botPlane = new(), plusPlane = new(); static readonly Dictionary<long, (long target, bool allow)> attack = new(); static int airLogs;
+    static readonly Dictionary<long, bool> botPlane = new(); static readonly Dictionary<long, int> plusPlane = new();   // plusPlane: the bot, -1 when the general does not lead it
+    static readonly Dictionary<long, (long target, bool allow)> attack = new(); static int airLogs;
     public static bool BeforeAir(Entity planeEntity, Entity targetEntity)
     {
         if (off || !Commander.Active) return true;
@@ -98,8 +99,8 @@ internal static class BotPlaneGuns
             }
             if (!bot) return true;
             // the LLM's team: never (Osama 23 Dec 2026: "diving for helos using planes is never a good idea") after the opening
-            if (!plusPlane.TryGetValue(key, out bool plus)) plusPlane[key] = plus = Commander.PlusBot(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(planeEntity).Owner?.TryCast<Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo>()?.UID ?? -1);
-            if (plus && !(Commander.HuntHelis && Commander.Opener)) { heliSkipped++; return false; }   // in the opening by the missile rule below, while Commander.HuntHelis is on (off for good since 25 Dec 2026, CommanderPlanes.cs)
+            if (!plusPlane.TryGetValue(key, out int plus)) { plus = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(planeEntity).Owner?.TryCast<Il2CppBrokenArrow.Client.Ecs.Utils.PlayerInfo>()?.UID ?? -1; plusPlane[key] = plus = Commander.PlusBot(plus) ? plus : -1; }
+            if (plus >= 0 && !Commander.HuntsHelis(plus)) { heliSkipped++; return false; }   // in the opening by the missile rule below, when the server says open_heli_hunt 1 (CommanderPlanes.cs)
             float now = UnityEngine.Time.unscaledTime;
             if (now >= heliTotalsAt) { heliTotalsAt = now + 120f; if (heliSkipped > 0) MelonLogger.Msg($"FA_BOT_PLANE_GUNS totals: helicopter attack frames of bot planes skipped (no anti-helicopter missile aboard) {heliSkipped}"); }
             if (heliAttack.TryGetValue(key, out var a) && a.target == tkey && now < a.until) { if (!a.allow) heliSkipped++; return a.allow; }
@@ -110,6 +111,15 @@ internal static class BotPlaneGuns
             return allow;
         }
         catch (Exception e) { off = true; MelonLogger.Warning("FA_BOT_PLANE_GUNS off after first error: " + (e.InnerException ?? e).Message); return true; }
+    }
+    // the air-to-air missiles left against planes: how many, and how far the longest of them goes. Unknown or unlimited: 99 and 4,000
+    internal static (int left, float reach) AgainstPlanes(Entity plane) => Missiles(plane, 16); internal static int AgainstHelis(Entity plane) => Missiles(plane, 8).left;
+    static (int left, float reach) Missiles(Entity plane, int target)
+    {
+        if (!plane.Has<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AmmunitionBoxComponent>()) return (99, 4000f); var box = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.BattleSystem.Components.AmmunitionBoxComponent>(plane); var ammo = box.AmmunitionBox; if (ammo == null) return (99, 4000f);
+        int left = 0; float reach = 0f; bool unlimited = box.InfinityAmmo.Value;
+        foreach (var kv in ammo) { var c = kv.Value; var info = c?.AmmunitionInfo; if (info == null || (int)info.Seeker <= 0 || ((int)info.TargetType & target) == 0 || !unlimited && c.AmmoQuantity.Value <= 0) continue; left += unlimited ? 99 : c.AmmoQuantity.Value; reach = Math.Max(reach, Math.Max(info.LowAltRange, info.HighAltRange)); }
+        return (left, reach);
     }
     internal static bool HitsHelis(Entity plane) => MissileFor(plane, 8);   // the same question as in BeforeHeli: a patrol order gives a radius for helicopters only when the attack is allowed
     static bool MissileFor(Entity plane, int targetBit)

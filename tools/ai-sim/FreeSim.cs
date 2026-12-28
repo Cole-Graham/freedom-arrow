@@ -83,7 +83,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); HoldStays(); First(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Sams(); Ends(); Escorts(); AllIn(); Alone(); Guard(); Refused(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); HoldStays(); First(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Fighters(); Sams(); Ends(); Escorts(); AllIn(); Alone(); Guard(); Refused(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -118,6 +118,15 @@ internal static class FreeSim
         // dropped in one answer and given again: the same order with the same clock; 3 min after the wait a new one
         float t = w.T; f.At = f.WaitAt = t; f.FiredAt = t; Give("{\"plan\":\"test\",\"jobs\":[],\"fires\":[]}"); W("dropped", w.Gen.Fires.Count == 0, true); Give(with); W("given again: the old order", w.Gen.Fires.FirstOrDefault() == f, true); W("and no second wait", AiGeneral.Waits(f, w.T, true), false);
         f.At = f.WaitAt = f.FiredAt = w.T - 200f; Give(with); W("3 min after the wait it is a new order", w.Gen.Fires.Count == 1 && w.Gen.Fires[0] != f, true);
+    }
+    // fighters that fight back, and the hunt for helicopters in the opening (PlaneRules; Virgil, NOTE193 to NOTE195)
+    static void Fighters()
+    {
+        void N(string what, PlaneRules.Duel want, bool missiles, bool aimed, float far, float reach, float closest) { var got = PlaneRules.Fight(missiles, aimed, far, reach, closest); Check("P2 fighter", got == want, $"{what}: {got}"); }
+        N("a MiG-29S aims at it from 4,000, AMRAAMs aboard", PlaneRules.Duel.Attack, true, true, 4000f, 4000f, 0f); N("a MiG-31 aims from 5,400, it may go there", PlaneRules.Duel.Close, true, true, 5400f, 4000f, 1000f);
+        N("it may not, the line is 4,500 from him", PlaneRules.Duel.Away, true, true, 5400f, 4000f, 4500f); N("no missile left", PlaneRules.Duel.None, false, true, 3000f, 4000f, 0f); N("seen, not aimed at, out of reach of the line", PlaneRules.Duel.None, true, false, 5400f, 4000f, 4500f);
+        void H(string what, PlaneRules.Hunt want, float heli, float plane, float far) { var got = PlaneRules.Hunts(heli, plane, far, 4500f); Check("P3 helicopter hunt", got == want, $"{what}: {got}"); }
+        H("a helicopter over the middle", PlaneRules.Hunt.Go, 5600f, 6200f, 1500f); H("it flies home", PlaneRules.Hunt.Spawn, 4400f, 6000f, 1700f); H("the fighter comes too near to his spawn", PlaneRules.Hunt.Spawn, 5000f, 4700f, 900f); H("so near that it would dive", PlaneRules.Hunt.Near, 5600f, 5900f, 400f);
     }
     // planes: low until they have to be high, afterburner while they fire (PlaneRules; Virgil, NOTE146)
     static void Height()
@@ -383,6 +392,8 @@ internal static class FreeSim
         // the least share of a first wave: 2 of 5 units are there
         World Two5(string numbers) { Tune.Reset(); var w = new World(true, 200f, 300, -200, 5, 150f); w.Zones[1].Owner = -1; w.Es.Add(new OpsEnemy { X = 2000, Z = -1500, Value = 250 }); w.Run(8, Tuned(numbers, One("8A", "Bravo", "take"))); w.Answer = Tuned(numbers); int i = 0; foreach (var (u, _) in w.Units) if (i++ < 3) { u.X = w.A.MusterX; u.Z = w.A.MusterZ; } w.Run(7); return w; }
         a = Two5(""); N($"3 of 5 gathered go today: {a.A.State}", a.A.Launches == 1); a = Two5("\"wave_least\":0.8"); N($"not when 80 % must go together: {a.A.State}", a.A.Launches == 0);
+        // a bot the general does not lead has today's value, whatever came (Virgil, NOTE193: the anti-air and supply code is shared by both teams since 28 Dec 2026)
+        try { Tune.Reset(); Read(Tuned(string.Join(",", Tune.All.Select(n => FormattableString.Invariant($"\"{n.Name}\":{(n.Today == n.Hi ? n.Lo : n.Hi)}")).Append("\"heli_keep@3\":4000")))); Tune.Led = u => u == 8; N($"bot 3 is not his: {Tune.All.Count(n => n.For(3) == n.Today)} of {Tune.All.Count} numbers as today, bot 8 has the server's", Tune.All.All(n => n.For(3) == n.Today && n.For(8) == n.Value && n.Value != n.Today)); } finally { Tune.Led = null; Tune.Reset(); log.Clear(); }
         // the ordinary bots never read them
         Tune.Reset(); Read(Tuned("\"known_factor\":9,\"wave_least\":1,\"unknown_enemy\":5000")); var g = new BattleGroup { Bot = 1 }; var us = Enumerable.Range(1, 5).Select(i => new OpsUnit { Id = i, Value = 150, X = 1500 }).ToList(); var zs = new List<OpsZone> { new() { Id = 1, X = 2000, Owner = -1, Share = 0.5f, Points = 4 } }; for (int t = 0; t < 10; t++) AiOps.Plan(g, us, new List<OpsEnemy>(), zs, new List<BattleGroup>(), 0, 0, 200f + 6 * t, 200f + 6 * t, (x, z) => (x, z));
         N($"a group without the general counts an unknown zone 250: {g.State}", g.Launches == 1); Tune.Reset();

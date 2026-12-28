@@ -63,7 +63,8 @@ internal static partial class Commander
             {
                 if (!entByUid.TryGetValue(u, out var e) || !e.IsAlive) continue; float hp = 0f; try { hp = bus.Gameplay.GetAverageUnitsHP.Invoke(Ints(new List<int> { u })); } catch { } if (hp > planeHp.GetValueOrDefault(u)) planeHp[u] = hp; float share = hp > 0f ? hp / planeHp[u] : 1f;
                 bool cas = b.StrikePlanes.Contains(u) || b.GunPlanes.Contains(u) || (b.SeadPlanes.Contains(u) && Striker(u)), aam = true; try { aam = BotPlaneGuns.AirMissilesLeft(e); } catch { } if (aam) hadAam.Add(u);
-                string why = share < Tune.PlaneHomeHealth ? $"{share:P0} health" : !cas && !aam && hadAam.Contains(u) ? "no air-to-air missile left" : ""; if (why == "") continue;
+                bool fighter = !cas && !b.SeadPlanes.Contains(u), fights = fighter && InFight(b, u, now); float least = fighter ? Math.Min(Tune.PlaneHomeHealth, Tune.FighterHomeHealth.For(b.Uid)) : Tune.PlaneHomeHealth; if (fights && share < least) S(b, "fighter_hurt_fights_seconds");
+                string why = share < least && !fights ? $"{share:P0} health" : !cas && !aam && hadAam.Contains(u) ? "no air-to-air missile left" : ""; if (why == "") continue;
                 if (share < Tune.PlaneHomeHealth && Finishes(u, PosOf(u))) { var run = sorties[u]; if (!run.Hurt) { run.Hurt = true; if (run.FiredAt >= 0f) run.Told = true; S(b, "strike_hurt_goes_on"); if (Few(runLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: strike plane {u} hit ({share:P0} health), {Flat(PosOf(u), run.Aim):0} to go: it finishes its run first"); } continue; }
                 GoHome(bus, b, tf, u, (cas ? "CAS plane, " : "") + why, now);
             }

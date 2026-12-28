@@ -65,6 +65,14 @@ internal static class PlaneRules
     internal static bool SeadHigh(bool atPost, bool postLow, float sam, float reach, float margin) => atPost && !postLow || sam >= 0f && sam < Math.Max(reach, 3000f) + margin;
     // how near a SEAD plane goes: today, or far (sead_fire_far), but so near that its own missile reaches
     internal static float SeadStand(bool escorts, float far, float reach) => far <= 0f ? escorts ? 1800f : 2500f : Math.Max(1000f, Math.Min(far, Math.Max(reach, 1200f) - 200f));
+    // A fighter and an enemy plane (Virgil, NOTE193 to NOTE195). 90 matches, 239 fighters: 30 were hit by an enemy plane, shot at from about 4,000; the first missile took 17 of 20 health in 4 to 6 s. 11 had no order against it before the hit and 8 never fired.
+    // 16 were ordered home for their health; of the 26 of the opening 15 died by a second hit of a plane, nearly all on that way home. missiles: it has one for planes; far: to the enemy; reach: of its own missile; closest: how near to the enemy it may fly (the
+    // line it must not cross, the known SAMs); aimed: the enemy plane aims at it. Close in: at 1,150 a missile needs 5 s for 5,500, and both fly at each other, so what is missing to its own reach is gone sooner than the second one arrives
+    internal enum Duel { None, Attack, Close, Away }
+    internal static Duel Fight(bool missiles, bool aimed, float far, float reach, float closest) => !missiles || reach <= 0f ? Duel.None : far <= reach ? Duel.Attack : closest <= 0.95f * reach ? Duel.Close : aimed ? Duel.Away : Duel.None;
+    internal const float MissileFlies = 8f, OpenFor = 240f, HeliBreak = 450f;   // HeliBreak: the game flies an attack on a helicopter as a dive that ends 100 from it (PLANE_VS_HELI_DIVE_END_DISTANCE), so it is ended here
+    // the hunt for a helicopter: go on, or why not. heli and plane: distances to the enemy's spawn
+    internal enum Hunt { Go, Spawn, Near } internal static Hunt Hunts(float heli, float plane, float far, float keep) => heli < keep || plane < keep + 300f ? Hunt.Spawn : far < HeliBreak ? Hunt.Near : Hunt.Go;
     static float Dist(float ax, float az, float bx, float bz) => (float)Math.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
     // back towards the spawn, 100 at a time, until no foe is within keep; 300 from the spawn it ends
     internal static (float x, float z) BackFrom(float x, float z, float sx, float sz, System.Collections.Generic.List<(float x, float z)> foes, float keep)

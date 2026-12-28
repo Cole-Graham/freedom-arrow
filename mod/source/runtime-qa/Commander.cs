@@ -116,7 +116,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); airReach.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeSeen.Clear(); strikeIdle.Clear(); SamPlaneReset(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); squadAmmo.Clear(); squadStill.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); airReach.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeSeen.Clear(); strikeIdle.Clear(); SamPlaneReset(); FightReset(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); squadAmmo.Clear(); squadStill.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -335,7 +335,7 @@ internal static partial class Commander
                         b.LostBy[lr.ToString()] = b.LostBy.GetValueOrDefault(lr.ToString()) + 1;
                         float tnow = Time.unscaledTime; if (lr is Role.Armor or Role.Ifv) LostExposed(b, u);
                         if (lastRide.TryGetValue(u, out var rt) && tnow - rt < 3f) S(b, "squad_lost_aboard");
-                        if (lr == Role.Air) b.PlanesLost.Add(tnow);
+                        if (lr == Role.Air) { b.PlanesLost.Add(tnow); FighterLost(b, u); }
                         if (lr == Role.Air) S(b, lastFuel.TryGetValue(u, out var lf) && lf < 0.03f ? "plane_lost_out_of_fuel" : "plane_lost");
                         if (lr == Role.Supply) S(b, b.DroppedAt.ContainsKey(u) ? "truck_lost_after_drop" : "truck_lost_before_drop");
                         if (b.Retreating.ContainsKey(u)) S(b, "lost_while_retreating");
@@ -494,7 +494,7 @@ internal static partial class Commander
     // cost 0 and are left out. The engine's groups are used only when the spotting state cannot be read.
     static readonly Dictionary<string, float> planeSeenAt = new();   // by side: an enemy plane last seen
     static float Money(EcsEventBus bus, Bot o) { try { return bus.Gameplay.GetMoney.Invoke(o.Uid); } catch { return 0f; } }
-    internal sealed class Seen { public Vector3 At, Vel; public float T; public int Cost, Role, Uid, Type; }
+    internal sealed class Seen { public Vector3 At, Vel; public float T; public int Cost, Role, Uid, Type, Unit; }   // Unit: the id of its card, for planes
     static readonly Dictionary<string, Dictionary<long, Seen>> helos = new(); static readonly Dictionary<string, Dictionary<long, Seen>> seen = new(); static readonly Dictionary<long, (string side, int cost, int role, int type)> unitInfo = new();
     static readonly Dictionary<string, List<(Vector3 at, int cost, bool armour, int best)>> pictures = new(); static float pictureAt; static bool pictureBroken; static int pictureLogs;
     static void Picture(float now)
@@ -511,7 +511,7 @@ internal static partial class Commander
                 var to = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.FogOfWar.Components.FogOfWarComponent>(e).VisibleTo; if (to == null || to.Count == 0) continue;
                 string by = ""; foreach (var o in to) { var oe = o; if (!oe.IsAlive) continue; var oi = Info(oe, System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref oe)); if (oi.side != "" && oi.side != u.side) { by = oi.side; break; } }
                 if (by == "") continue; if (by == llmSide) Spotted(e, k, u, now);
-                if (u.type >= 8) { if (u.type == 16) planeSeenAt[by] = now; var sky = u.type == 8 ? helos : jets; if (!sky.TryGetValue(by, out var hd)) sky[by] = hd = new(); hd[k] = new Seen { At = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"), T = now, Cost = u.cost, Role = u.role, Type = u.type }; continue; }   // helicopters and planes apart: only the LLM's team reads them
+                if (u.type >= 8) { if (u.type == 16) planeSeenAt[by] = now; var sky = u.type == 8 ? helos : jets; if (!sky.TryGetValue(by, out var hd)) sky[by] = hd = new(); hd[k] = new Seen { At = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"), T = now, Cost = u.cost, Role = u.role, Type = u.type, Unit = u.type == 16 ? NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(e)?.UnitData?.Id ?? 0 : 0 }; continue; }   // helicopters and planes apart: only the LLM's team reads them
                 spotted++;
                 if (!seen.TryGetValue(by, out var d)) seen[by] = d = new();
                 var pos = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"); var vel = d.TryGetValue(k, out var was) && now - was.T is > 0.5f and < 7f ? (pos - was.At) / (now - was.T) * 0.6f + was.Vel * 0.4f : Vector3.zero;
@@ -678,7 +678,7 @@ internal static partial class Commander
                         float dist = Vector3.Distance(from,
                             NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(te, "Position"));
                         if (range <= 0f || dist > range) { if (outOfRangeLogs++ < 6) Log($"aim ignored: {am.Name} aiming at {tu} from {dist:0}, its range is {range:0}"); continue; }
-                        if (plusPlanes.Contains(tu)) { planeAimed[tu] = (now, (int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Role ?? 0), $"{am.Name} at {dist:0} of {range:0}"); continue; }
+                        if (plusPlanes.Contains(tu)) { var sud = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData; if ((int)(sud?.Type ?? 0) == 16) AimedByPlane(tu, System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref su), from, sud?.HUDName ?? "enemy plane", now); planeAimed[tu] = (now, (int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Role ?? 0), $"{am.Name} at {dist:0} of {range:0}"); continue; }
                         if (cars.Contains(tu)) { int by = (int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Type ?? 0); if (by is not (8 or 16)) { bool armour = Danger(tu, am, from, dist, range, by == 2); Aims(tu, su, am, from, dist, range, by == 2, armour); } if (!loaded.Contains(tu)) continue; }
                         else if (Keeping && footInf.Contains(tu)) Aims(tu, su, am, from, dist, range, false, false);
                         if (footInf.Contains(tu) && (!aimFrom.TryGetValue(tu, out var af) || dist < af.dist) && (int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Type ?? 0) is not (8 or 16)) aimFrom[tu] = (from, dist, range, $"{am.Name} at {dist:0} of {range:0}", (int)(NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(su)?.UnitData?.Type ?? 0) == 2);
@@ -1653,7 +1653,7 @@ internal static partial class Commander
             b.Cappers[zu] = (pick, now);
             Capture(bus, b, new CaptureZoneData { ObjectiveZoneUID = zu, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
                 UnitList = Ints(new List<int> { pick }), AggressiveRadius = new AggressiveRadiusData(300, 300, 0) });
-            if (b.Group.Plus && Tune.GeneralFirst.For(b.Uid) > 0f) llm?.Tell($"your staff sends one {b.Units[pick]} of {b.Army.G[b.Army.Of(pick)].Id} to take {z.Data.HUDText} on its way");
+            if (AiRules.GeneralFirst.On(b.Group.Plus) && Tune.GeneralFirst.For(b.Uid) > 0f) llm?.Tell($"your staff sends one {b.Units[pick]} of {b.Army.G[b.Army.Of(pick)].Id} to take {z.Data.HUDText} on its way");
             S(b, "rear_zone_capper"); if (Few(capLogs++, 16)) Log($"bot {b.Uid}: unit {pick} ({b.Units[pick]}) caps rear zone {z.Data.HUDText} on the way ({best:0} away); the rest go to the zones further forward");
         }
     }
@@ -2087,7 +2087,7 @@ internal static partial class Commander
             float php = 0f; try { php = bus.Gameplay.GetAverageUnitsHP.Invoke(ids); } catch { }
             int pu0 = tf.Units[0]; if (php > b.MaxHp.GetValueOrDefault(pu0)) b.MaxHp[pu0] = php;
             // Lateralus 28 Dec: an active attack order is read from the plane (BombRunOn), not guessed by 40 s: a damaged bomber on a long way drops first. The game ends the order when the bombs are gone or the pass is flown (AirstrikeCommand.IsCompleted)
-            bool hurt = php > 0f && php < 0.7f * b.MaxHp.GetValueOrDefault(pu0) && !Hunted(tf, now); if (hurt && AiRules.HurtBomberDrops.On(b.Group.Plus))
+            bool hurt = php > 0f && php < 0.7f * b.MaxHp.GetValueOrDefault(pu0) && !Hunted(tf, now) && !tf.Units.Any(x => InFight(b, x, now)); if (hurt && AiRules.HurtBomberDrops.On(b.Group.Plus))
             {
                 if (now - tf.BombAt <= PlaneRules.OrderStarts) hurt = false; else if (tf.Units.Any(BombRunOn)) { hurt = false; if (now - tf.BombAt > 40f) { S(b, "plane_hurt_drops_first"); if (Few(saleLogs++, 40)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] at {php / b.MaxHp.GetValueOrDefault(pu0):P0} health, {now - tf.BombAt:0} s into the bombing run: drops first"); } }
             }

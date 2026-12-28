@@ -63,7 +63,7 @@ internal static partial class Commander
             float ed = 1500f; var cp = PosOf(bestCar); foreach (var kv in b.Units) if (kv.Value is Role.Armor or Role.Ifv && kv.Key != bestCar && !riders.ContainsKey(kv.Key) && !b.Group.Wave.Contains(kv.Key) && !b.Retreating.ContainsKey(kv.Key) && !b.Cappers.Values.Any(c => c.u == kv.Key) && !Posted(b, kv.Key)) { float d = Flat(PosOf(kv.Key), cp); if (d < ed) { ed = d; escort = kv.Key; } }
             if (escort == 0) return;
         }
-        b.Raid = new Raid { Zone = bestZone.Data.UID, Car = bestCar, Escort = escort, Men = new List<int>(riders[bestCar]), At = now }; S(b, "raid_started"); if (b.Group.Plus && Tune.GeneralFirst.For(b.Uid) > 0f) llm?.Tell($"your staff sends one ride with {riders[bestCar].Count} squad(s){(escort != 0 ? " and one vehicle" : "")} of {b.Army.G[b.Army.Of(bestCar)].Id} to take {bestZone.Data.HUDText}, no enemy known there");
+        b.Raid = new Raid { Zone = bestZone.Data.UID, Car = bestCar, Escort = escort, Men = new List<int>(riders[bestCar]), At = now }; S(b, "raid_started"); if (AiRules.GeneralFirst.On(b.Group.Plus) && Tune.GeneralFirst.For(b.Uid) > 0f) llm?.Tell($"your staff sends one ride with {riders[bestCar].Count} squad(s){(escort != 0 ? " and one vehicle" : "")} of {b.Army.G[b.Army.Of(bestCar)].Id} to take {bestZone.Data.HUDText}, no enemy known there");
         if (Few(raidLogs++, 60)) Log($"bot {b.Uid} detachment t={now - b.BattleAt:0}: transport {bestCar} with {riders[bestCar].Count} squad(s){(escort != 0 ? $" and {b.Units[escort]} {escort}" : "")} goes for {bestZone.Data.HUDText}, no enemy known there");
         Raids(bus, b, zones, riders, now);
     }

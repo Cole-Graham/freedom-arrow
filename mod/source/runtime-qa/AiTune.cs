@@ -9,7 +9,8 @@ namespace FreedomArrow;
 
 internal static class Tune
 {
-    internal sealed class Number { public string Name = ""; public float Today, Lo, Hi, Value; internal readonly Dictionary<int, float> Bots = new(); internal float For(int bot) => Bots.Count > 0 && Bots.TryGetValue(bot, out float v) ? v : Value; public static implicit operator float(Number n) => n.Value; }
+    internal sealed class Number { public string Name = ""; public float Today, Lo, Hi, Value; internal readonly Dictionary<int, float> Bots = new(); internal float For(int bot) => Led != null && !Led(bot) ? Today : Bots.Count > 0 && Bots.TryGetValue(bot, out float v) ? v : Value; public static implicit operator float(Number n) => n.Value; }
+    internal static Func<int, bool> Led;   // does the general lead this bot? Set by the Commander. A bot he does not lead has today's value of every number, also in code that both teams share since 28 Dec 2026 (anti-air places, supply); null in the tests: every bot is his
     internal static readonly List<Number> All = new();
     static Number N(string name, float today, float lo, float hi) { var n = new Number { Name = name, Today = today, Lo = lo, Hi = hi, Value = today }; All.Add(n); return n; }
 
@@ -62,6 +63,12 @@ internal static class Tune
         BombOrderAt = N("bomb_order_at", 0f, 0f, 20000f),               // the bombing order is given this far from the aim, until then the plane flies there low; 0: at once. The game itself takes a plane high the moment it has a bombing order
         SeadWait = N("sead_wait", 40f, 0f, 600f),                   // so long a strike plane waits for its SEAD plane, then it goes home
         SeadFireFar = N("sead_fire_far", 0f, 0f, 10000f),          // a SEAD plane stays this far from every long-range SAM we know, 200 inside the reach of its own missile at most, and turns back when it is 300 nearer; 0: 2,500, behind a strike 1,800 from its target
+        // the fighters fight (Osama 28 Dec 2026: "if they get engaged by enemy planes they turn to engage?", "they just get shot at and don't react", "honestly it should be a bit more aggressive on the opener planes"; Virgil, NOTE193 and NOTE194)
+        FighterFightsBack = N("fighter_fights_back", 0f, 0f, 1f),   // 1: a fighter that an enemy plane aims at, or that is within that plane's reach, flies at it at once and fires from as far as its own missiles go; not sent home for its health in that fight while it has missiles; 0: it goes on to its post
+        FighterHomeHealth = N("fighter_home_health", 0.985f, 0f, 1f),   // a fighter under this share of health goes home, but not in such a fight, and under 0.985 never within 8 s after its last missile, which may still be in the air
+        OpenFighterHold = N("open_fighter_hold", 1500f, -1000f, 5000f), OpenFighterChase = N("open_fighter_chase", -700f, -3000f, 5000f),   // the fighter of the opening, for 240 s or until an enemy long-range SAM is known: its post is so far behind the front line; it follows an enemy plane so far past it (below 0: short of it), never nearer to the enemy's spawn than open_heli_spawn_keep
+        OpenFighterAttack = N("open_fighter_attack", 0f, 0f, 1f),   // 1: in that time it flies at every enemy plane it sees within 500 of its own reach; 0: only the radius of its post, 4,000
+        OpenHeliHunt = N("open_heli_hunt", 0f, 0f, 1f), OpenHeliSpawnKeep = N("open_heli_spawn_keep", 4500f, 0f, 10000f),   // 1: in the first 150 s a fighter with a missile that locks helicopters goes for one, both at least so far from the enemy's spawn
         FighterSamKeep = N("fighter_sam_keep", 0f, 0f, 10000f);    // the place of a fighter is so far from every long-range SAM we know, and it breaks off when it gets 400 nearer; 0: no such rule. With its radar on such a SAM reaches 3 times its table range high, 2 times low
     // helicopters, and long-range SAMs that drive (Virgil, NOTE157 and NOTE162)
     internal static readonly Number

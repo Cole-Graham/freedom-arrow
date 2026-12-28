@@ -28,7 +28,7 @@ internal static partial class Commander
     // by his order on a zone of ours (general_first)
     static bool HoldsOurs(Bot b, BattleGroup g, float now) => g.Command != null && now - b.BattleAt < g.Command.Until && g.Command.Stance != "retreat" && zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Command.Zone) is { } z && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid;
     // the staff takes nobody of a group that holds a zone of ours for a task of its own
-    static bool Kept(Bot b, int u, float now) => b.Group.Plus && Tune.GeneralFirst.For(b.Uid) > 0f && HoldsOurs(b, b.Army.G[b.Army.Of(u)], now);
+    static bool Kept(Bot b, int u, float now) => AiRules.GeneralFirst.On(b.Group.Plus) && Tune.GeneralFirst.For(b.Uid) > 0f && HoldsOurs(b, b.Army.G[b.Army.Of(u)], now);
     static void Regroup(Bot b, List<TaskForce> line, float now)
     {
         var l = line.SelectMany(f => f.Units).Distinct().Where(b.Units.ContainsKey).ToList(); var riders = l.Where(u => aboard.TryGetValue(u, out int c) && c != 0 && b.Units.ContainsKey(c)).GroupBy(u => aboard[u]).ToDictionary(k => k.Key, k => k.ToList()); var es = Known(b, now); var pieces = new List<ForcePiece>();
