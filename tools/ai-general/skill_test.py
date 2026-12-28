@@ -37,7 +37,12 @@ def ok(k,x,s,a):
     if k.startswith('NO BOTT'): z=re.search(r'beaten at (\w+)',body)[1]; return any(was.get(g.get('group'))==z and (g.get('zone')!=z or g.get('stance') in('hold','gather','retreat')) for g in G) or bool(new(z))   # or more come: the main effort
     if k.startswith('WAIT'): g0=body.split()[0]; return any(g.get('group')==g0 and (g.get('stance') in('hold','gather','retreat') or g.get('zone')!=was.get(g0)) for g in G)
     if k.startswith('MORTARS'): return any(re.search(r'mortar|m1064|lav-m\b|stryker mc|2s9|2s23|2s31|nona|tyulpan|2s4|podnos|pll-05|m120|81 ?mm|120 ?mm',b.get('unit',''),re.I) for b in buys)
-    if k.startswith('LOOK'): return any(w in (b.get('unit','')).lower() for b in buys for w in('recon','lras','scout','brdm','fistv','1v14','guardian','ifav','rws','comanche'))
+    if k.startswith('LOOK'):   # right: a scout is asked for, or the next group gets a zone that is looked at; wrong: the gathering group is turned round or held back for a look (Virgil, 28 Dec 2026)
+        g0,z=re.match(r'\s*(\S+) gathers for (.+?), last looked at',body).groups(); seen={q['zone'] for q in s['zones'] if 0<=(-1 if q.get('looked_seconds_ago') is None else q['looked_seconds_ago'])<=30}
+        if any(g.get('group')==g0 and (g.get('zone')!=z or g.get('task') in('hold','fall_back')) for g in G): return False
+        if any(w in (b.get('unit','')).lower() for b in buys for w in('recon','lras','scout','brdm','fistv','1v14','guardian','ifav','rws','comanche')): return True
+        sent=[g.get('zone') for g in G if g.get('group')!=g0 and was.get(g.get('group'))!=g.get('zone')]
+        return all(q in seen for q in sent) if sent else any((b.get('support') or {}).get('Recon') for b in s['bots'])   # nobody else to send: right when a scout is there already
     if k.startswith('FOREST'): return len([b for b in buys if not re.search(r'abrams|m1a|m60|m10|m8|t-\d|lav-|stryker (m|a)|bradley|avenger|paladin|m109|m1064|patriot',b.get('unit',''),re.I)])>0
     if k.startswith('LINE'): return bool(buys) and not any(re.search(r'mlrs|himars|paladin|m109|m777|caesar|msta|2s\d|grad|smerch|uragan|apache|cobra|ka-\d|mi-\d|tow|hellfire|kornet-d|khrizantema|patriot|s-[34]00',b.get('unit',''),re.I) for b in buys)
     if k.startswith('TANKS'): n=re.search(r'Bot (\d+)',body)[1]; return any(str(b.get('bot'))==n and re.search(r'stinger|avenger|shorad|manpads|linebacker|lav-ad|igla|verba|strela|tunguska|pantsir|tor\b|osa|gibka|sosna|derivatsiya|shilka|qw-|fn-6|aa\b|anti-air|mistral',b.get('unit',''),re.I) for b in buys)
