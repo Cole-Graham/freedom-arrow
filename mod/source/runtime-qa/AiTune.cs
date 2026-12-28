@@ -77,6 +77,8 @@ internal static class Tune
     internal static readonly Number
         ShellWait = N("shell_wait", 15f, 0f, 120f), FireWait = N("fire_wait", 60f, 0f, 600f), OneWait = N("one_wait", 180f, 0f, 3600f),
         StrongRatio = N("ask_strong", 2f, 0.1f, 20f), StuckAfter = N("ask_stuck", 120f, 10f, 3600f),   // he is asked when the enemy at a zone is so many times ours; when a group gathers for so many seconds
+        OpenGroup = N("open_group", 0f, 0f, 5000f),        // until open_until a bot may have two to four groups of so many points each, also from the first answer on, before anything is bought; 0 = one group, and later ones by group_worth
+        OpenUntil = N("open_until", 300f, 0f, 3600f),
         GroupWorth = N("group_worth", 500f, 0f, 5000f), GroupWeak = N("group_weak", 300f, 0f, 5000f), GroupWeakFor = N("group_weak_for", 60f, 0f, 3600f);   // a second group
 
     static readonly HashSet<string> told = new();
