@@ -1646,6 +1646,9 @@ import osama_f35_sidewinders_1227;print('F-35 SIDEWINDERS 1227',json.dumps(osama
 import osama_vut10_smoke_1227;print('VU-T10 SMOKE 1227',json.dumps(osama_vut10_smoke_1227.apply(t,g,ok,rec)))
 # Mk.48 close quarter; Marine Raiders and Delta Force 100 points, every loadout +0 (Lateralus 27 Dec 16:35). See lateralus/mk48_raiders_delta_1227.py.
 import mk48_raiders_delta_1227;print('MK48 RAIDERS DELTA 1227',json.dumps(mk48_raiders_delta_1227.apply(t,g,ok,rec)))
+# FHJ-84 for Thunder Gods (an exact M202 Flash copy, 12 rockets); the Rocket Force's Thermobaric Team becomes the FHJ-02 Team, a fire support squad
+# (Osama 27 Dec 19:11-19:14). New rows last in the plb block. See osama_fhj84_fhj02_1227.py.
+import osama_fhj84_fhj02_1227;print('FHJ-84 FHJ-02 1227',json.dumps(osama_fhj84_fhj02_1227.apply(t,g,ok,rec)))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
