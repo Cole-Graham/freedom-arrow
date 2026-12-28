@@ -59,4 +59,18 @@ _b = lambda **k: state(0, False) | dict(bots=[state(0, False)['bots'][0] | k]); 
 check('the money and the planes of a bot', gate(_b(plane_fund=218, refund_coming=540, air={'SEAD': 2, 'strike': 1, 'fighter': 0, 'going_home': 1}, sead_planes=[dict(name='F-16CJ', price=275, missiles=4)])) and not gate(_b(refund_coming='540')) and not gate(_b(sead_planes=[dict(name='F-16CJ', price='275', missiles=4)])) and not gate(_b(sead_planes=[dict(name='x' * 61, price=1, missiles=1)])) and not gate(_b(air={'SEAD': 'two'})))
 _g = lambda **k: state(0, False) | dict(groups=[state(0, False)['groups'][0] | k]); check('the short-range AA of a group', gate(_g(aa=0)) and gate(_g(aa=3)) and not gate(_g(aa='3')))
 _l = lambda **k: state(0, False) | dict(long_range_sams=[dict(zone='Bravo', x=5345, z=3994, seconds_ago=12) | k]); check('the long-range SAMs we know of', gate(_l()) and gate(_l(zone=None)) and not gate(_l(x='5345')) and not gate(_l(zone='x' * 25)) and not gate(_l(name='HQ-9C')))
+# one real question through the server itself, with a made-up model: the parts above never ran do_POST, and on 27 Dec 2026 a name used twice in it ("t", the start time) broke every question with all checks green
+import socket, tempfile, threading, time as _time, urllib.request as _u, urllib.error, uuid
+class _Fake:
+    def ask(self, text): return json.dumps({'plan': 'hold', 'groups': [], 'tune': {'known_factor': 99}}), {'usd': 0}
+    def close(self): pass
+_s = socket.socket(); _s.bind(('127.0.0.1', 0)); _port = _s.getsockname()[1]; _s.close(); _log = os.path.join(tempfile.mkdtemp(), 'general.jsonl'); b.make = lambda *x: _Fake(); _own = b.tune
+sys.argv = ['bridge.py', '--port', str(_port), '--public', '--log', _log]; threading.Thread(target=b.main, daemon=True).start(); _time.sleep(.5)
+def _ask(st, match=None):
+    try: r = _u.urlopen(_u.Request(f'http://127.0.0.1:{_port}/general/{match or "game-" + str(uuid.uuid4())}', json.dumps(st).encode()), timeout=10); return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e: return e.code, json.loads(e.read())
+    except Exception as e: return 0, {'error': repr(e)}
+b.tune = lambda path=None: {}; _r = _ask(state(0, False)); check(f'a question gets its answer {_r}', _r[0] == 200 and _r[1]['plan'] == 'hold' and 'tune' not in _r[1])
+b.tune = lambda path=None: {'known_factor': 2.3}; _r = _ask(state(0, False)); check(f'and the numbers of the server, not those of the model {_r}', _r[0] == 200 and _r[1].get('tune') == {'known_factor': 2.3}); b.tune = _own
+_r = _ask({}, 'ready-check'); check(f'a wrong match id gets the answer that bridge_put.py looks for {_r}', _r == (403, {'error': 'match id'})); check('every question is in the log with its seconds', [type(json.loads(l)['seconds']) for l in open(_log)] == [float] * 3)
 print(f"bridge-test: {'FAILED ' + str(bad) if bad else 'passed'}"); sys.exit(bool(bad))
