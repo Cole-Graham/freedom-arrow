@@ -14,7 +14,7 @@ namespace FreedomArrow;
 // PLA only. Let the game create its real buttons and callbacks; change capacity, ordering and sprites.
 static class ChinaUi
 {
-    static readonly string[] Addresses=new[]{"FA_CHINA_FLAG","FA_CHINA_AIR_SF","FA_CHINA_ARMORED","FA_CHINA_ROCKET","FA_CHINA_NAVAL","FA_CHINA_MOTORIZED","FA_CHINA_LIGHT","FA_US_BLUE_DRAGON","FA_FRANCE","FA_EUROCORP_FLAG","FA_GERMANY","FA_UK","FA_ITALY","FA_NLDE"}
+    static readonly string[] Addresses=new[]{"FA_CHINA_FLAG","FA_CHINA_AIR_SF","FA_CHINA_ARMORED","FA_CHINA_ROCKET","FA_CHINA_NAVAL","FA_CHINA_MOTORIZED","FA_CHINA_LIGHT","FA_US_BLUE_DRAGON","FA_FRANCE","FA_EUROCORP_FLAG","FA_GERMANY","FA_UK","FA_UK_SAS","FA_ITALY","FA_NLDE"}
         .Concat(typeof(ChinaUi).Assembly.GetManifestResourceNames()
             .Where(n=>n.StartsWith("FreedomArrow.icons.FA_PLA_")&&n.EndsWith(".png")&&!n.EndsWith(SmallEnd))
             .Select(n=>n.Substring("FreedomArrow.icons.".Length,n.Length-"FreedomArrow.icons.".Length-4)))

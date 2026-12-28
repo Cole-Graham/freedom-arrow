@@ -316,7 +316,7 @@ def apply(t, g, ok, rec, dev):
     g.put('SpecializationsJson', S92, {**{k: v for k, v in S[80].items() if k != 'Id'}, 'Name': 'EU Netherlands Germany Marines Preview', 'UIName': 'Netherlands / Germany: Korps Mariniers and Seebataillon (Preview)',
           'Icon': 'FA_NLDE', 'ShowInHangar': bool(dev), 'UIDescription': 'PREVIEW. Dutch marines and the German Navy\'s infantry with the vehicles and weapons both countries field now or have on order; stats, models and prices are a first proposal.'})
     ok(S91 not in S, 'spec 91 free')
-    g.put('SpecializationsJson', S91, {**{k: v for k, v in S[80].items() if k != 'Id'}, 'Name': 'EU United Kingdom SAS Preview', 'UIName': 'United Kingdom: Special Air Service (Preview)',
+    g.put('SpecializationsJson', S91, {**{k: v for k, v in S[80].items() if k != 'Id'}, 'Name': 'EU United Kingdom SAS Preview', 'UIName': 'United Kingdom: Special Air Service (Preview)', 'Icon': 'FA_UK_SAS',
           'ShowInHangar': bool(dev), 'UIDescription': 'PREVIEW. Special forces and airborne infantry with the United Kingdom\'s newest and planned weapons; stats, models and prices are a first proposal.'})
     if dev:
         for sid, (new, old) in SPEC_NAMES.items():
