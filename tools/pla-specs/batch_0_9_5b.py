@@ -1649,6 +1649,8 @@ import mk48_raiders_delta_1227;print('MK48 RAIDERS DELTA 1227',json.dumps(mk48_r
 # FHJ-84 for Thunder Gods (an exact M202 Flash copy, 12 rockets); the Rocket Force's Thermobaric Team becomes the FHJ-02 Team, a fire support squad
 # (Osama 27 Dec 19:11-19:14). New rows last in the plb block. See osama_fhj84_fhj02_1227.py.
 import osama_fhj84_fhj02_1227;print('FHJ-84 FHJ-02 1227',json.dumps(osama_fhj84_fhj02_1227.apply(t,g,ok,rec)))
+# ZTL-11 HEAT sides 100 -> 40, no test wording in weapon and round names (Osama 27 Dec 19:52). See osama_china_audit_1227.py.
+import osama_china_audit_1227;print('CHINA AUDIT 1227',json.dumps(osama_china_audit_1227.apply(t,g,ok,rec)))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
@@ -1673,6 +1675,8 @@ import osama_loadout_names_1224;print('LOADOUT NAMES 1224',osama_loadout_names_1
 print('ONE SPEC: units shared by two specs, all known before the rule:',unit_standards.one_spec(t,ok,rec))
 # One main gun per soldier, except small elite teams (Lateralus 26 Dec 2026): on the final tables.
 print('MAIN GUNS: squads with two-gun men',json.dumps(unit_standards.main_guns(t,ok,rec),ensure_ascii=False))
+# No test wording in a weapon or round name on any card (Osama 27 Dec 2026 "we should not have test ammo anywhere"): on the final tables.
+print('NO TEST AMMO: units checked',osama_china_audit_1227.check(t,ok))
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)
 rec.update(version=V,base=PREV,base_sha256=BASE,checks=checks,verified='data checks only')
 def save(n,d):f=SRC/n;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes((json.dumps(d,indent=2,ensure_ascii=z.read(n).isascii() if n in z.namelist() else False)+'\n').encode())
