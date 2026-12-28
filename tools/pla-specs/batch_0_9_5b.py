@@ -1690,6 +1690,8 @@ ok({k for k in set(_old)|set(_new) if _old.get(k)!=_new.get(k)}=={'1191:2012515'
 print('SEA DRAGONS PF-97 RATE',_old['1191:2012515'],'->',_new['1191:2012515'])
 # FHJ-02: 1.0 s between shots, 12 s reload, 21 rockets (Lateralus 28 Dec 10:32). See lateralus/fhj02_rate_1228.py.
 import fhj02_rate_1228;print('FHJ-02 RATE 1228',json.dumps(fhj02_rate_1228.apply(t,g,ok,rec)))
+# Brimstone 3 gets its own picture (Lateralus 28 Dec 15:0x). See lateralus/brimstone_icon_1228.py.
+import brimstone_icon_1228;print('BRIMSTONE ICON 1228',json.dumps(brimstone_icon_1228.apply(t,g,ok,rec)))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.

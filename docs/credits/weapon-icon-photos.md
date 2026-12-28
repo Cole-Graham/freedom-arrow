@@ -41,6 +41,7 @@ Missiles, launchers and vehicles (measured on the photo, not cut out):
 - HJ-16 tube and bracket on the VN-17: <https://forum.warthunder.com/t/vn-17-pre-production-prototype-the-modular-brawler/17554>
 - HJ-8H on vehicles: tube of the HJ-8E photo above
 - QN-502 box of the QN-506: <https://armyrecognition.com/news/army-news/2018/airshow-china-208-new-qn-506-multi-weapon-tracked-armored-vehicle-based-on-type-59-mbt>
+- Brimstone 3: Wikimedia Commons `Missile_MBDA_Brimstone.jpg` (three missiles on their rack)
 - M1E3: <https://greydynamics.com/m1e3-abrams-a-classic-gets-an-upgrade/>
 - AbramsX (lines only): General Dynamics photos in <https://www.twz.com/abramsx-next-generation-main-battle-tank-breaks-cover>
 
@@ -52,3 +53,4 @@ Drawn without a photo: the PL-21 (none is public) and the red dot of the QBZ URG
 - 2026-12-28 13:19:30 PST (America/Los_Angeles) — Sources of QLZ-87, QLU-11, QTS-11 and PF-98 (Lateralus).
 - 2026-12-28 13:39:29 PST (America/Los_Angeles) — Sources of MTL-30 and the tripod weapons (Lateralus).
 - 2026-12-28 14:55:29 PST (America/Los_Angeles) — Sources of the missiles, vehicle launchers and Abrams buttons (Lateralus).
+- 2026-12-28 15:00:38 PST (America/Los_Angeles) — Source of the Brimstone 3 (Lateralus).

@@ -162,7 +162,16 @@ def ABRAMSX():
     return p
 
 
-DRAW={'AARGMER':AARGMER,'PL17':PL17,'AIM424':AIM424,'HJ10':HJ10,'PL21':PL21,'CH901':CH901,'HJ16':HJ16,'HJ8H':HJ8V,'QN502':QN502,'LOADOUT_HJ10':LAUNCH10,'ABRAMSX':ABRAMSX,'M1E3':M1E3}
-LIST={f'FA_PLA_{n}' for n in 'AARGMER PL17 AIM424 HJ10 PL21 CH901 HJ16 HJ8H QN502'.split()}
-LOADOUT={f'FA_PLA_LOADOUT_{n}' for n in 'AARGMER PL17 AIM424 CH901 HJ16 HJ8H HJ10 ABRAMSX M1E3'.split()}
-ICONS={n:DRAW.get(n.removeprefix('FA_PLA_')) or DRAW[n.split('_')[-1]] for n in LIST|LOADOUT}
+def BRIMSTONE():
+    # 1.8 m long, 0.18 m thick; places of the fins from the close-up photo of three on their rack (perspective taken out). One missile, as the game's own plane missiles
+    L=218; R=L/20; p=Gear(1.,8); X=lambda t: L*(1-t)
+    p.both((X(.655),-R*.8),(X(.765),-R*1.85),(X(.955),-R*1.85),(X(.972),-R*1.3),(X(.972),-R*.8)).both((X(.275),-R*.8),(X(.295),-R*1.55),(X(.335),-R*1.55),(X(.345),-R*.8))
+    p.turned((X(.99),-R*.94),(X(.97),-R),(X(.075),-R),*[(X(.05)+.05*L*np.cos(a),-R*.97*np.sin(a)) for a in np.linspace(np.pi/2,0,12)])
+    for v in (-R,R): p.ln((X(.655),v),(X(.972),v)).ln((X(.275),v),(X(.345),v))
+    return p.joint(X(.075),R).joint(X(.36),R).joint(X(.955),R).bar(X(.60),-1.2,X(.48),.8).dot(X(.42),0,.9)
+
+
+DRAW={'AARGMER':AARGMER,'PL17':PL17,'AIM424':AIM424,'HJ10':HJ10,'PL21':PL21,'CH901':CH901,'HJ16':HJ16,'HJ8H':HJ8V,'QN502':QN502,'LOADOUT_HJ10':LAUNCH10,'ABRAMSX':ABRAMSX,'M1E3':M1E3,'BRIMSTONE':BRIMSTONE}
+LIST={f'FA_PLA_{n}' for n in 'AARGMER PL17 AIM424 HJ10 PL21 CH901 HJ16 HJ8H QN502 BRIMSTONE'.split()}
+LOADOUT={f'FA_PLA_LOADOUT_{n}' for n in 'AARGMER PL17 AIM424 CH901 HJ16 HJ8H HJ10 ABRAMSX M1E3 BRIMSTONE'.split()}
+ICONS={n:DRAW.get(n.removeprefix('FA_PLA_')) or DRAW[n.removeprefix('FA_PLA_LOADOUT_')] for n in LIST|LOADOUT}

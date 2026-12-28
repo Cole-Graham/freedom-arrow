@@ -96,6 +96,7 @@ Keep FA infantry source fills solid pale and facing right. Keep their outlines f
 **Drawing (Lateralus, 28 December 2026): the same standard, in `tools/icons-src/weapon_grid/gear_icons.py`.** It draws all pictures of `LIST_LEFT` and `LOADOUT_RIGHT`. The older generators named below (`make_aim424.py`, `make_aargmer.py`, `make_cn_launchers.py`, `make_qn202.py`, `make_abrams_variants.py`, and `make_hj8.py` for the vehicles) are history: do not copy their files.
 - The photos show these weapons under a wing, on a stand or on a vehicle, so they cannot be cut out. Measure the parts on the photo, take the perspective out, and draw them at those sizes. Photos: `docs/credits/weapon-icon-photos.md`.
 - `build.py` writes the facing: `LIST` both files left, `LOADOUT` both files right.
+- **Missiles of planes: one missile, no rack** (Lateralus, Brimstone 3). The game does the same. Only its helicopter weapons hang on a launcher (`HELLFIRE_X4`, `KOKON_x4_PYLON`).
 - A launcher box shows its front corner, as the game's `TOW_x2`, because its side is empty (QN-502).
 - Not from a photo: PL-21 (none is public; layout of the older icon), length of the HJ-16 tube, mount of the HJ-8H on vehicles, outline of the AbramsX (side view of the unit card; lines from photos).
 - `FA_PLA_WP_LSDW_DAZZLER` keeps its older picture: Lateralus rejected a redraw from a photo of the back of the device. It is the only name left on `OLD`.
@@ -159,3 +160,4 @@ Keep FA infantry source fills solid pale and facing right. Keep their outlines f
 - 2026-12-28 13:39:29 PST (America/Los_Angeles) — MTL-30, PF-98 (tripod), HJ-8E, HJ-8H and FHJ-02 redrawn to the standard; new QLU-11 unit icon; a faint line at the top edge of the unit icons removed (Lateralus).
 - 2026-12-28 13:58:10 PST (America/Los_Angeles) — Sights on 7 Eurocorp rifles, launchers and rifle grenades; more scope detail on L129A1, L85A3 and L123A3; TRG-42 from a level photo; GLX160 at its real place (Lateralus).
 - 2026-12-28 14:55:29 PST (America/Los_Angeles) — Missiles, vehicle launchers and the two Abrams buttons redrawn to the standard (`gear_icons.py`); sights on RM338 and both Evolys (Lateralus).
+- 2026-12-28 15:00:38 PST (America/Los_Angeles) — Brimstone 3 gets its own picture; plane missiles are drawn without a rack (Lateralus).
