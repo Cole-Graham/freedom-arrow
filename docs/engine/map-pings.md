@@ -24,8 +24,10 @@ offline match (BA 1.5.0.2). Code: `mod/source/runtime-qa/BotMarks.cs`, rules in 
 - Each bot of a team with players places one Attack ping on its zone. A bot that changes its mind removes the ping and places a new one. The host is the bot for the one `SendMarker` call. Pings of the other team's bots are sent but not shown on
   the host's PC.
 - A player's ping (not Supply) counts for the nearest zone within 800. Bots leave that zone; the others stay. 1.5 s after the last ping they replan.
-- In battle the marked zone is a strong preference: until it is taken, a wave was beaten there, or 5 1/2 minutes. Pings no longer count then.
-- Checks: `dotnet run -- marks zones.json` in `tools/ai-sim` (every map, 2,640 openings).
+- A bot that has to leave takes a free zone anywhere on the front line, also outside the bots' share. No free zone: it joins another bot, and both get a deeper zone as their next one (`AiMarks.Deeper`): on the
+  enemy's side, not beside his spawn, worth at least as much, near. They go there when the front zone is ours and quiet for 20 s. This is not for groups that an LLM leads.
+- In battle the marked zone is a strong preference: until it is taken, a wave was beaten there, or 5 1/2 minutes (8 for two bots with a deeper zone). Pings no longer count then.
+- Checks: `dotnet run -- marks zones.json` in `tools/ai-sim` (every map, 2,640 openings, 13,672 player marks, 198 pushes to a deeper zone).
 - Not tested yet: the pings in an online lobby, on another player's PC.
 
 ## The LLM's orders in battle (Osama, 24 Dec 2026)
@@ -41,3 +43,4 @@ offline match (BA 1.5.0.2). Code: `mod/source/runtime-qa/BotMarks.cs`, rules in 
 - 2026-12-22 16:15 PST (America/Los_Angeles) — Page created.
 - 2026-12-22 17:55 PST (America/Los_Angeles) — Home, middle and enemy-side zones; spread and push openings (Lateralus).
 - 2026-12-24 02:23 PST (America/Los_Angeles) — Order pings of the LLM in battle (Osama).
+- 2026-12-27 16:30 PST (America/Los_Angeles) — Free zone first, then two bots together and on to a deeper zone (Lateralus).

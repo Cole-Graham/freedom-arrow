@@ -29,6 +29,8 @@ internal sealed class BattleGroup
 {
     public int Bot, Zone = -1; public float ZoneSince, MusterX, MusterZ, LaunchedAt = -999f, WaitSince = -1f, QuietSince = -1f, Peak, Ready, Value; public string State = "", Why = "";
     public readonly HashSet<int> Wave = new(); public readonly Dictionary<int, float> Avoid = new(); public float WaveX, WaveZ, WaveValue; public int Launches, FallBacks; public bool Committed, Promised; public float Support;
+    // Deeper: the zone to push on to once the zone of the opening plan is ours (AiMarks.Deeper), -1 = none. PromiseEnd, PromiseFalls: how long the promise counts, and the waves beaten before it was made
+    internal int Deeper = -1, PromiseFalls; internal float PromiseEnd = 330f;
     internal readonly Dictionary<int, (OpsKind kind, int zone, float at)> Last = new();
     // Plus: a group of the team an LLM leads (Osama 22 Dec 2026: "we are not touching the non-llm AI we already have right?"). Every new rule of the LLM branch asks
     // for it, here and in AiBuy and the Commander; without it the bots play as in 0.9.16-dev.1
@@ -74,7 +76,7 @@ internal static class AiOps
         // how many groups may be over on the enemy's side at once: half of the team (rounded up), all but one when we hold the whole middle and are stronger
         int team = mates.Count + 1, pushing = mates.Count(m => zones.Any(y => y.Id == m.Zone && y.Far && y.Owner != 1));
         bool ahead = zones.All(y => !y.Middle || y.Owner == 1) && es.Sum(x => x.Age <= 30f ? x.Value : x.Value * 0.5f) < 0.6f * (g.Value + mates.Sum(m => m.Value));
-        int pushMax = team <= 1 ? 1 : ahead ? team - 1 : (team + 1) / 2;
+        int pushMax = team <= 1 ? 1 : ahead ? team - 1 : (team + 1) / 2; int deeper = zones.Any(y => y.Id == g.Zone && y.Owner == 1) ? g.Deeper : -1;
         foreach (var z in zones)
         {
             float e = EnemyAt(es, z.X, z.Z, 900f); bool ours = z.Owner == 1, threatened = z.EnemyIn || e >= 60f;
@@ -96,9 +98,9 @@ internal static class AiOps
             if (!ours && z.Far)
             {   // no push past the middle while the zones beside it are lost or in danger, and never with everybody
                 s -= 1.5f * zones.Count(y => y.Middle && y.Id != z.Id && (y.Owner == -1 || y.EnemyIn) && D(y.X, y.Z, z.X, z.Z) < 2500f);
-                if (pushing >= pushMax && z.Id != g.Zone) s -= 4f;
+                if (pushing >= pushMax && z.Id != g.Zone && z.Id != deeper) s -= 4f;
             }
-            if (!ours && !(g.Promised && z.Id == g.Zone))   // the near zone before the one behind it (Lateralus: "they will drive right past a +4 zone to get to the +8 zone")
+            if (!ours && z.Id != deeper && !(g.Promised && z.Id == g.Zone))   // the near zone before the one behind it (Lateralus: "they will drive right past a +4 zone to get to the +8 zone")
                 foreach (var y in zones)
                 {
                     if (y == z || y.Owner == 1 || y.Rear) continue; float dy = D(sx, sz, y.X, y.Z), dz = D(sx, sz, z.X, z.Z); if (dy + 200f >= dz || dy < 1f) continue;
@@ -112,7 +114,8 @@ internal static class AiOps
             if (mates.Count(m => m.Zone == z.Id) >= 2 && !(ours && e > help)) s -= 6f;
             // an intruder is dealt with once (Osama 22 Dec 2026, match g9: one squad on Foxtrot drew the groups off Charlie and Delta): no second group where one of twice the enemy's strength goes
             if (g.Plus && !z.Far && e < 400f && z.Id != g.Zone && mates.Where(m => m.Zone == z.Id).Sum(m => m.Value) >= Math.Max(200f, 2f * e)) s -= 8f;
-            if (z.Id == g.Zone) s += g.Promised ? (z.Far ? 7f : 4f) : 2.5f;   // a push needs more: every rule above speaks for the middle (first real match: both pushes were dropped after 12 s)
+            if (z.Id == g.Zone) s += g.Promised ? (g.Deeper >= 0 ? 14f : z.Far ? 7f : 4f) : 2.5f;   // a push needs more: every rule above speaks for the middle (first real match: both pushes were dropped after 12 s). Two bots that take a zone to push on from it stay together
+            else if (z.Id == deeper && !ours) s += 14f;
             if (g.Avoid.TryGetValue(z.Id, out float until) && now < until) s -= 5f;
             if (s > top) { top = s; best = z.Id; why = $"{(ours ? "defend" : z.Owner == 0 ? "take" : "attack")}, known enemy {e:0}, friends there {help:0}"; }
         }
@@ -194,8 +197,9 @@ internal static class AiOps
         else if (cur != null) { g.QuietSince = -1f; if (wave.Count == 0 && now - g.ZoneSince > 30f) pick = true; }   // still gathering: a better objective may have come up
         if (pick && cur != null && wave.Count > 0 && EnemyAt(es, cx, cz, 700f) >= 0.3f * g.WaveValue) pick = false;   // in a fight: no new objective until it is won or lost
         // the zone of the opening plan (AiMarks.cs), which the bot marked for its players, counts extra until it is taken, a wave was beaten there, or 5 1/2
-        // minutes. A preference, not an order: with a fixed zone the bots lost 60 % of the simulated matches against 0.9.15 (tools/ai-sim, all maps)
-        if (g.Promised && (cur == null || cur.Owner == 1 || g.FallBacks > 0 || age > 330f || g.Avoid.ContainsKey(cur.Id))) g.Promised = false;
+        // minutes. A preference, not an order: with a fixed zone the bots lost 60 % of the simulated matches against 0.9.15 (tools/ai-sim, all maps).
+        // Two bots with a deeper zone to go to get 8 minutes for the first one: 6 km from the spawn they were still on the road after 5 1/2
+        if (g.Promised && (cur == null || cur.Owner == 1 || g.FallBacks > g.PromiseFalls || age > g.PromiseEnd + (g.Deeper >= 0 && g.Zone != g.Deeper ? 150f : 0f) || g.Avoid.ContainsKey(cur.Id))) { g.Promised = false; if (g.Zone == g.Deeper) g.Deeper = -1; }
         // Until is battle time (age). It was compared with now, the game's clock since its start: in all real matches up to g9 every order had run out when it came in,
         // and the groups decided for themselves; in the simulator both clocks are the same, so it did not show there
         var cmd = g.Command != null && age < g.Command.Until && zones.Any(z => z.Id == g.Command.Zone) ? g.Command : null;   // an order from above beats the group's own choice
@@ -217,12 +221,12 @@ internal static class AiOps
         else if (cmd != null && g.Plus && (cmd.Told ?? cmd.Stance) is "hold" or "gather") { cmd.Told ??= cmd.Stance; var at = zones.First(z => z.Id == cmd.Zone); cmd.Stance = at.Owner != 1 && EnemyAt(es, at.X, at.Z, Fight) < 1.5f * (units.Sum(u => u.Value) + mates.Where(m => m.Zone == at.Id).Sum(m => m.Value)) ? "push" : cmd.Told; if (cmd.Stance != cmd.Told) g.Refuse(cmd.Zone, $"{cmd.Told} became push, the enemy there is under 1.5 times our strength", age, cmd.Told); }
         if (cmd != null && cur != null && cmd.Zone != g.Zone && cmd.Stance != "retreat" && !cmd.Insisted && (g.Held || g.WasAt(cmd.Zone, now)) && !zones.Any(z => z.Id == cmd.Zone && z.Calls && D(cx, cz, z.X, z.Z) < 2500f && !mates.Any(m => m.Zone == z.Id))) { g.Refuse(cmd.Zone, g.Held ? "it is committed to its zone until it has attacked" : "it left that zone less than 4 minutes ago", age); cmd = null; pick = false; g.Why = "keeps its last order until it has attacked"; }
         if (cmd != null && !cmd.Took && cmd.Stance == (cmd.Told ?? cmd.Stance)) { cmd.Took = true; g.Taken++; }
-        if (cmd != null) { pick = cmd.Zone != g.Zone; g.Promised = false; g.Avoid.Remove(cmd.Zone); if (pick || g.Plus && g.OrderAt < 0f) { g.OrderAt = now; g.OrderFalls = g.FallBacks; g.OrderWaves = g.Launches; } }
+        if (cmd != null) { pick = cmd.Zone != g.Zone; g.Promised = false; g.Deeper = -1; g.Avoid.Remove(cmd.Zone); if (pick || g.Plus && g.OrderAt < 0f) { g.OrderAt = now; g.OrderFalls = g.FallBacks; g.OrderWaves = g.Launches; } }
         bool moves = cmd != null && cmd.Zone != g.Zone; int turn = cmd?.Side ?? (moves ? 0 : OwnSide(g, mates)); if (moves || (turn != g.Side && now - g.SideAt >= 120f)) { g.SideAt = moves && cmd.Side == null ? -999f : now; g.Side = turn; if (wave.Count == 0) g.MusterX = g.MusterZ = 0f; }   // another side: it gathers there; a wave under way is not turned round
         if (pick)
         {
             string why = "ordered"; int z = cmd != null ? cmd.Zone : Choose(g, es, zones, mates, cx, cz, sx, sz, now, out why);
-            if (z >= 0 && z != g.Zone) { if (cur != null) { LeavePost(g, cur, units, zones, mates); Posted(); wave.RemoveAll(u => g.Post.ContainsKey(u.Id)); g.Value = units.Sum(u => u.Value); g.WaveValue = wave.Sum(u => u.Value); if (units.Count == 0) { g.Zone = z; g.State = "no units"; return o; } } if (cur != null) { g.Left[cur.Id] = now; g.Moves++; } g.Zone = z; g.Why = why; g.ZoneSince = now; g.QuietSince = -1f; g.WaitSince = -1f; g.MusterX = g.MusterZ = 0f; g.Committed = false; cur = zones.First(q => q.Id == z); g.Peak = g.WaveValue;
+            if (z >= 0 && z != g.Zone) { if (cur != null) { LeavePost(g, cur, units, zones, mates); Posted(); wave.RemoveAll(u => g.Post.ContainsKey(u.Id)); g.Value = units.Sum(u => u.Value); g.WaveValue = wave.Sum(u => u.Value); if (units.Count == 0) { g.Zone = z; g.State = "no units"; return o; } } if (cur != null) { g.Left[cur.Id] = now; g.Moves++; } g.Zone = z; g.Why = why; if (z == g.Deeper) { g.Promised = true; g.PromiseEnd = age + 330f; g.PromiseFalls = g.FallBacks; g.Why = "pushes deeper, " + why; } else g.Deeper = -1; g.ZoneSince = now; g.QuietSince = -1f; g.WaitSince = -1f; g.MusterX = g.MusterZ = 0f; g.Committed = false; cur = zones.First(q => q.Id == z); g.Peak = g.WaveValue;
                 // a wave that is still together and strong enough goes straight on to the next objective; otherwise it gathers again first
                 float en = EnemyAt(es, cur.X, cur.Z, Fight); if (en == 0f && cur.Owner == -1) en = 250f; float close = wave.Where(u => D(u.X, u.Z, cx, cz) < 500f).Sum(u => u.Value);
                 float pals = mates.Where(m => m.Zone == z && D(m.WaveX, m.WaveZ, cur.X, cur.Z) < 1200f).Sum(m => m.WaveValue);

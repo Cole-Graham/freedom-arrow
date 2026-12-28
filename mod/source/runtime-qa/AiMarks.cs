@@ -8,7 +8,12 @@
 // leave some parts of the map for the human players ... get the bots to move to other parts of the map, if human players mark the same areas the bot already
 // did ... Bots should not react to human pings after deployment phase though".
 //  - the middle zones are lined up across the front, seen from the team's spawn. The bots get a share of them by head count, in one piece at one end, so
-//    what is left for the players is one piece too. Players' marks push the bots' piece away from them.
+//    what is left for the players is one piece too.
+// Lateralus 27 Dec 2026: "the bot moves its ping to another zone but sometimes that zone is already a zone that another bot is attacking. It should move to a free zone
+// if there is one. If there is no free zone, the bot should double up on a zone with another bot and both those bots should try to push deeper to higher value
+// zones around that area of the map."
+//  - a bot whose zone a player marks looks at the whole line, not only at the bots' piece (that was the fault); the other bots keep their zones.
+//  - no free zone: it joins the bot beside the best deeper zone (for the way from the spawn, as AiOps.Choose counts it), and both get that zone as their next one (Deeper; in battle AiOps.Choose).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -53,28 +58,50 @@ internal static class AiMarks
             if (goal != null) s -= 0.3f * piece.Average(z => MathF.Abs(Across(z) - Across(goal))) / 1000f;
             if (s > top) { top = s; at = i; }
         }
-        var mine = line.Skip(at).Take(k).ToList(); if (mine.Any(z => !taken.Contains(z.Id))) mine.RemoveAll(z => taken.Contains(z.Id));
-        else if (line.Any(z => !taken.Contains(z.Id))) mine = line.Where(z => !taken.Contains(z.Id)).ToList();   // the players marked every zone of it: whatever they left
+        // front: what no player marked, or everything when they marked all of it. mine: the bots' piece of that. spare: a bot without a zone may take the rest too, once the players have shown where they go
+        var front = line.Where(z => !taken.Contains(z.Id)).ToList(); if (front.Count == 0) front = line;
+        var mine = line.Skip(at).Take(k).Where(front.Contains).ToList(); bool shown = Shown(zones, taken); var spare = shown ? front.Except(mine).ToList() : new List<OpsZone>();
         var open = bots.ToList();
         if (goal != null)
         {   // two bots push: those that already do, else those that gave up the least
-            foreach (var b in open.OrderByDescending(b => before.TryGetValue(b, out int had) && had == target).ThenBy(b => before.TryGetValue(b, out int had) && mine.Any(z => z.Id == had)).ThenBy(b => b).Take(2).ToList()) { result[b] = target; open.Remove(b); }
-            mine = mine.OrderBy(z => MathF.Abs(Across(z) - Across(goal))).ToList();
+            foreach (var b in open.OrderByDescending(b => before.TryGetValue(b, out int had) && had == target).ThenBy(b => before.TryGetValue(b, out int had) && front.Any(z => z.Id == had)).ThenBy(b => b).Take(2).ToList()) { result[b] = target; open.Remove(b); }
+            mine = mine.OrderBy(z => MathF.Abs(Across(z) - Across(goal))).ToList(); spare = spare.OrderBy(z => MathF.Abs(Across(z) - Across(goal))).ToList();
         }
-        int per = (open.Count + mine.Count - 1) / Math.Max(1, mine.Count); int On(int z) => result.Values.Count(v => v == z);
-        foreach (var b in open.ToList()) if (before.TryGetValue(b, out int had) && mine.Any(z => z.Id == had) && On(had) < per) { result[b] = had; open.Remove(b); }
-        var prize = zones.Where(z => z.Home).OrderByDescending(z => z.Points).ThenByDescending(z => z.Share).FirstOrDefault();
-        foreach (var b in open)
-        {   // no zone gets a second bot while another has none; evenly along the piece when there are more zones than bots
-            int least = mine.Min(z => On(z.Id)); var free = mine.Where(z => On(z.Id) == least).ToList(); int pick;
-            if (least > 0 && prize != null) pick = free.OrderBy(z => (z.X - prize.X) * (z.X - prize.X) + (z.Z - prize.Z) * (z.Z - prize.Z)).First().Id;   // the extra bot stands between the middle and our best zone
-            else if (goal != null) pick = free[0].Id;
-            else
-            {   // as a group chooses in battle: near and valuable first
-                pick = AiOps.Choose(new BattleGroup { Bot = b }, new List<OpsEnemy>(), free, result.Select(q => new BattleGroup { Bot = q.Key, Zone = q.Value }).ToList(), sx, sz, sx, sz, 0f, out _); if (pick < 0) pick = free[0].Id;
-            }
-            result[b] = pick;
+        int On(int z) => result.Values.Count(v => v == z); int want = Math.Min(k, open.Count);
+        List<OpsZone> Free() { var f = mine.Where(z => On(z.Id) == 0).ToList(); return f.Count > 0 ? f : spare.Where(z => On(z.Id) == 0).ToList(); }
+        // as a group chooses in battle: near and valuable first; beside a push the nearest to it
+        int Pick(int b, List<OpsZone> free) { if (goal != null) return free[0].Id; int z = AiOps.Choose(new BattleGroup { Bot = b }, new List<OpsEnemy>(), free, result.Select(q => new BattleGroup { Bot = q.Key, Zone = q.Value }).ToList(), sx, sz, sx, sz, 0f, out _); return z < 0 ? free[0].Id : z; }
+        void Give(int b, int z) { result[b] = z; open.Remove(b); }
+        bool Has(int b, out int had) => before.TryGetValue(b, out had) && had is var h && front.Any(z => z.Id == h);
+        foreach (var b in open.ToList()) if (Has(b, out int had) && On(had) == 0) Give(b, had);                                  // a bot keeps its zone,
+        foreach (var b in open.ToList()) if (!Has(b, out _) && Free() is { Count: > 0 } free) Give(b, Pick(b, free));             // one without a zone takes a free one,
+        foreach (var b in open.ToList()) if (Has(b, out int had))                                                               // a second bot stays, unless the bots cover less than their share and a zone is free again
+            { var free = Free(); bool go = free.Count > 0 && line.Count(z => On(z.Id) > 0) < want; Give(b, go ? Pick(b, free) : had); }
+        var prize = zones.Where(z => z.Home).OrderByDescending(z => z.Points).ThenByDescending(z => z.Share).FirstOrDefault(); var all = mine.Concat(spare).ToList();
+        foreach (var b in open.ToList())
+        {   // no free zone: beside another bot, never a third while one is alone
+            int least = all.Min(z => On(z.Id)); var with = all.Where(z => On(z.Id) == least).ToList();
+            if (shown) with = with.OrderByDescending(z => Deep(zones, z, taken, result.Values) is { } d ? Worth(z, d) - 2.5f * MathF.Sqrt((z.X - sx) * (z.X - sx) + (z.Z - sz) * (z.Z - sz)) / 1000f : float.MinValue).ThenBy(z => z.Id).ToList();
+            else if (prize != null) with = with.OrderBy(z => (z.X - prize.X) * (z.X - prize.X) + (z.Z - prize.Z) * (z.Z - prize.Z)).ToList();   // the extra bot stands between the middle and our best zone
+            Give(b, shown || prize != null ? with[0].Id : Pick(b, with));
         }
         return result;
+    }
+
+    // a player marked a zone the opening is about; a mark at home says nothing about the front
+    static bool Shown(List<OpsZone> zones, HashSet<int> taken) => zones.Any(z => taken.Contains(z.Id) && (!z.Home || Contested(zones).Contains(z)));
+    static float Worth(OpsZone from, OpsZone z) => 0.75f * MathF.Log2(z.Points + 1) - MathF.Sqrt((z.X - from.X) * (z.X - from.X) + (z.Z - from.Z) * (z.Z - from.Z)) / 1000f;
+    // the zone behind this one to push on to: on the enemy's side but not beside his spawn, worth at least as much, nobody's yet; the best points for the way
+    static OpsZone Deep(List<OpsZone> zones, OpsZone from, HashSet<int> taken, IEnumerable<int> used) => zones.Where(z => z.Far && z.Share <= 0.7f && z.Share > from.Share && z.Points >= from.Points && !taken.Contains(z.Id) && !used.Contains(z.Id)).OrderByDescending(z => Worth(from, z)).ThenBy(z => z.Id).FirstOrDefault();
+    // bot -> its next zone, for the bots that found no free one: two on one zone, or on a zone with a player. Two bots go together, a third and fourth to another zone when there is one
+    internal static Dictionary<int, int> Deeper(Dictionary<int, int> plan, List<OpsZone> zones, HashSet<int> taken)
+    {
+        var next = new Dictionary<int, int>(); if (!Shown(zones, taken)) return next;
+        foreach (var g in plan.GroupBy(p => p.Value).OrderBy(g => g.Key))
+        {
+            var from = zones.First(z => z.Id == g.Key); if (from.Far || (g.Count() < 2 && !taken.Contains(from.Id))) continue; OpsZone to = null; int i = 0;
+            foreach (var b in g.Select(p => p.Key).OrderBy(b => b)) { if (i++ % 2 == 0) to = Deep(zones, from, taken, plan.Values.Concat(next.Values)) ?? to; if (to != null) next[b] = to.Id; }
+        }
+        return next;
     }
 }

@@ -118,6 +118,7 @@ internal static partial class Commander
         var taken = new HashSet<int>(); foreach (var c in claims.Values) if (uids.Contains(c.Uid)) { int z = AiMarks.ZoneOfPing(oz, c.At.x, c.At.z); if (z >= 0) taken.Add(z); }
         var before = team.Where(b => marked.ContainsKey(b.Uid)).ToDictionary(b => b.Uid, b => marked[b.Uid]);
         var plan = AiMarks.Assign(team.Select(b => b.Uid).ToList(), humans, oz, taken, before, a.Spawn.x, a.Spawn.z, a.EnemySpawn.x, a.EnemySpawn.z, flip, push);
+        var next = AiMarks.Deeper(plan, oz, taken);
         string Name(int id) => zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == id)?.Data.HUDText ?? id.ToString();
         if (before.Count == 0)
         {
@@ -126,10 +127,12 @@ internal static partial class Commander
         }
         foreach (var b in team)
         {
+            int deep = !b.Group.Plus && next.TryGetValue(b.Uid, out int to) ? to : -1;   // the groups an LLM leads go where it sends them
+            if (deep != b.Group.Deeper) { b.Group.Deeper = deep; MLog($"bot {b.Uid} ({b.Side}) {(deep >= 0 ? "has no zone of its own, pushes on to " + Name(deep) : "has no deeper zone any more")}"); }
             if (!plan.TryGetValue(b.Uid, out int id) || (marked.TryGetValue(b.Uid, out int had) && had == id)) continue;
             MLog($"bot {b.Uid} ({b.Side}) {(marked.ContainsKey(b.Uid) ? $"moves from {Name(had)} to" : humans > 0 ? "marks" : "opens on")} {Name(id)}{(taken.Count > 0 ? "; players marked " + string.Join(", ", taken.Select(Name)) : "")}");
             marked[b.Uid] = id; b.Group.Zone = id; b.Group.Why = "opening plan"; b.Group.Promised = true; b.Group.ZoneSince = now;
-            var at = zones.First(z => z != null && z.Data != null && z.Data.UID == id).transform.position; int n = team.TakeWhile(x => x != b).Count(x => marked.TryGetValue(x.Uid, out int o) && o == id);
+            var at = zones.First(z => z != null && z.Data != null && z.Data.UID == id).transform.position; int n = team.Count(x => x != b && marked.TryGetValue(x.Uid, out int o) && o == id);
             if (n > 0) at += new Vector3(Mathf.Cos(n * 1.26f), 0f, Mathf.Sin(n * 1.26f)) * 90f;   // two bots, one zone: marks side by side
             if (humans > 0) Put(b, at, me != null && me.TeamUid == b.TeamUid, others > 0);
         }
