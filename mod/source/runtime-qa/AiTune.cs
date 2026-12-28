@@ -1,0 +1,58 @@
+// FA Commander: the numbers of the general's team that the server may set (Osama 27 Dec 2026, 22:08: "I want to keep the general's AI as much on the server side as possible so its easy for us to change without modifications to the
+// patches"; Virgil, NOTE141). The answer of the server carries "tune": {name: number}. A name it does not send has today's value, so without "tune" everything plays as before; each number is kept between its two limits.
+// Only the team the general leads reads them: the ordinary bots always play with Today. No game type, tools/ai-sim checks it (tune-test).
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.Json;
+namespace FreedomArrow;
+
+internal static class Tune
+{
+    internal sealed class Number { public string Name = ""; public float Today, Lo, Hi, Value; public static implicit operator float(Number n) => n.Value; }
+    internal static readonly List<Number> All = new();
+    static Number N(string name, float today, float lo, float hi) { var n = new Number { Name = name, Today = today, Lo = lo, Hi = hi, Value = today }; All.Add(n); return n; }
+
+    // how a wave is formed (AiOps.Plan). Known: the enemy known at the zone. Ready: gathered at the muster point or nearer to the zone
+    internal static readonly Number
+        WaveTogetherPoints = N("wave_together_points", 500f, 0f, 5000f), WaveTogetherShare = N("wave_together_share", 0.6f, 0f, 1f),   // "together": so many points, or this share of all that is not in the wave
+        WaveSomePoints = N("wave_some_points", 300f, 0f, 5000f), WaveSomeShare = N("wave_some_share", 0.5f, 0f, 1f),                    // "some": the same for a smaller part
+        WaveDefend = N("wave_defend", 0.8f, 0f, 10f),     // some, for a zone of ours: strength against the known enemy
+        WavePower = N("wave_power", 1f, 0f, 10f),         // together, or after 60 s of waiting
+        WaveJoin = N("wave_join", 0.9f, 0f, 10f),         // some more, to a wave that is out already
+        WaveLate = N("wave_late", 0.75f, 0f, 10f),        // after 120 s of waiting
+        WavePush = N("wave_push", 0.7f, 0f, 10f),         // some, when the general ordered the attack
+        WaveLeast = N("wave_least", 0f, 0f, 1f),          // new: least share of what the group can move that a first wave against a zone not ours must have; 0 = no such rule. Not in the opening race, and not after 120 s of waiting
+        UnknownEnemy = N("unknown_enemy", 250f, 0f, 5000f), // an enemy zone where nothing is known
+        KnownFactor = N("known_factor", 1f, 0.1f, 10f),   // new: the known enemy counts so many times when a wave is measured against it (27 Dec 2026, 20 matches: the real one was 2.3 times the known one where 300 or more was known)
+        FallBackAt = N("fallback_at", 0.6f, 0f, 1f), FallBackAgainst = N("fallback_against", 1.5f, 0f, 20f),   // beaten: the wave is down to this share of its best and faces so many times its strength
+        CommitNow = N("commit_now", 0.35f, 0f, 10f), CommitAfter30 = N("commit_30s", 1.6f, 0f, 20f), CommitAfter90 = N("commit_90s", 1.2f, 0f, 20f),   // from firing range into the zone: the known enemy is at most this share of ours; ours is so many times his
+        PushAfter20 = N("push_20s", 1.2f, 0f, 20f), PushAfter50 = N("push_50s", 1f, 0f, 20f);   // the same when the general ordered the attack
+    // money (AiBuy)
+    internal static readonly Number
+        PlaneShare = N("plane_share", 0.25f, 0f, 1f), PlaneCap = N("plane_cap", 900f, 0f, 5000f), PlaneCapNoStrike = N("plane_cap_no_strike", 400f, 0f, 5000f),   // the plane fund: share of the income, most it holds; the second one for a deck without a strike plane or without its SEAD plane
+        WishShare = N("wish_share", 0.5f, 0f, 1f), WishCap = N("wish_cap", 600f, 0f, 5000f),   // the general's own fund
+        DirectShare = N("direct_share", 0.65f, 0f, 1f), TankShare = N("tank_share", 0.25f, 0f, 1f),   // least share of tanks, IFVs, squads and anti-tank teams before more support is bought; tanks in the ground army
+        BuysPerAnswer = N("buys_per_answer", 3f, 1f, 16f);
+    internal static readonly Number RetreatHealth = N("retreat_health", 0.6f, 0f, 0.94f);   // Commander.Retreats: smoke and back to repair at this share of health; back in action is at 95 %
+    // the general's questions, shells and groups (AiGeneral)
+    internal static readonly Number
+        ShellWait = N("shell_wait", 15f, 0f, 120f), FireWait = N("fire_wait", 60f, 0f, 600f), OneWait = N("one_wait", 180f, 0f, 3600f),
+        StrongRatio = N("ask_strong", 2f, 0.1f, 20f), StuckAfter = N("ask_stuck", 120f, 10f, 3600f),   // he is asked when the enemy at a zone is so many times ours; when a group gathers for so many seconds
+        GroupWorth = N("group_worth", 500f, 0f, 5000f), GroupWeak = N("group_weak", 300f, 0f, 5000f), GroupWeakFor = N("group_weak_for", 60f, 0f, 3600f);   // a second group
+
+    static readonly HashSet<string> told = new();
+    internal static void Reset() { foreach (var n in All) n.Value = n.Today; told.Clear(); }
+    // the "tune" of an answer. What came is the whole list: a name that is not in it has today's value, so an answer without "tune" puts all of them back. Logs a name when it comes for the first time and when its value changes
+    internal static void Read(JsonElement answer, Action<string> log)
+    {
+        bool any = answer.TryGetProperty("tune", out var t) && t.ValueKind == JsonValueKind.Object; if (!any && told.Count == 0) return; var came = new Dictionary<string, float>(); var bad = new List<string>();
+        if (any) foreach (var p in t.EnumerateObject())
+        {
+            var n = All.FirstOrDefault(n => n.Name == p.Name); if (n == null || p.Value.ValueKind != JsonValueKind.Number || !p.Value.TryGetDouble(out double v) || !double.IsFinite(v)) { if (told.Add("bad " + p.Name)) bad.Add(p.Name); continue; }
+            came[n.Name] = (float)Math.Clamp(v, n.Lo, n.Hi); if (came[n.Name] != (float)v && told.Add("limit " + p.Name)) bad.Add(FormattableString.Invariant($"{p.Name} {v} is beyond its limits, {came[n.Name]} taken"));
+        }
+        var now = new List<string>(); foreach (var n in All) { float v = came.TryGetValue(n.Name, out float c) ? c : n.Today; bool first = came.ContainsKey(n.Name) && told.Add(n.Name); if (v != n.Value || first) now.Add(FormattableString.Invariant($"{n.Name}={v} (today {n.Today})")); n.Value = v; }
+        if (now.Count > 0) log("tune from the server: " + string.Join(", ", now)); if (bad.Count > 0) log("tune not taken as sent: " + string.Join("; ", bad));
+    }
+}

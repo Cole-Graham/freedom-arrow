@@ -24,7 +24,7 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    const float ShellWait = AiGeneral.ShellWait, GunEvery = 45f;
+    static float ShellWait => AiGeneral.ShellWait; const float GunEvery = 45f;
     static readonly Dictionary<int, float> gunFired = new(), gunMoved = new(); static readonly List<(Vector3 at, float t, string side)> barrages = new(); static readonly List<(int bot, int gun, float t, float pct)> gunChecks = new(); static int gunLogs; static bool gunsBroken;
     static (float min, float max) GunRange(Bot b, int u)
     {

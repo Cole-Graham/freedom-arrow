@@ -1,14 +1,17 @@
 """Do the skills change what the model orders? (Osama 24 Dec 2026: "is the AI really using skills?"). Asks the same recorded situations three times: skills and the reminder that fits, skills only, neither; counts the
-answers that do what the skill says. Costs about 120 requests. 24 Dec 2026, Muse Ember low, 39 situations: 20, 7 and 4."""
+answers that do what the skill says. Costs about three requests a situation. 24 Dec 2026, Muse Ember low, 39 situations: 20, 7 and 4.
+27 Dec 2026 repaired: it tested the bridge of an old worktree and the old answer format. Now this folder's bridge, the rulebook of the live matches, jobs and overrides, and the records of the live server.
+usage: skill_test.py [START OF A SKILL'S NAME] [situations per skill] [--dry]: --dry asks nobody, it only shows the situations and checks that every skill has a judge"""
 import sys,json,re,os,collections,copy
 from concurrent.futures import ThreadPoolExecutor
-sys.path.insert(0,'/home/sam/tars/work/ba-dev/replicas/codex/work/llm-general-wt/tools/ai-general'); import bridge
-key=open(os.path.expanduser('~/.config/ba-codex/opencode.key')).read().strip(); URL='https://opencode.ai/inference/go/openai/v1'
-SW=bridge.system('general2'); keep=bridge.skills; bridge.skills=lambda:[]; SO=bridge.system('general2'); bridge.skills=keep
-L=[json.loads(l) for l in open('/home/sam/tars/work/ba-dev/replicas/codex/work/llm-general-1222/ai-general.jsonl')]
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import bridge
+DRY='--dry' in sys.argv; ARG=[a for a in sys.argv[1:] if a!='--dry']; LEVEL='general2free+memory+one'
+key='' if DRY else open(os.path.expanduser('~/.config/ba-codex/opencode.key')).read().strip(); URL='https://opencode.ai/inference/go/openai/v1'
+SW=bridge.system(LEVEL); keep=bridge.skills; bridge.skills=lambda *a,**k:[]; SO=bridge.system(LEVEL); bridge.skills=keep
+LOG=os.environ.get('GENERAL_LOG','/home/sam/tars/work/ba-dev/replicas/codex/work/ai-server/general.jsonl'); L=[r for r in map(json.loads,open(LOG)) if r.get('rulebook')==LEVEL]
 M=collections.OrderedDict()
 for r in L: M.setdefault(r['match'],[]).append(r)
-C=collections.defaultdict(list); K=keep(); ONLY=sys.argv[1].upper() if len(sys.argv)>1 else ''; EACH=int(sys.argv[2]) if len(sys.argv)>2 else 5   # skill_test.py [START OF A SKILL'S NAME] [situations per skill]
+C=collections.defaultdict(list); K=keep(whole=True); ONLY=ARG[0].upper() if ARG else ''; EACH=int(ARG[1]) if len(ARG)>1 else 5
 for m in list(M)[-10:]:
     for r in M[m]:
         if 'muse' not in str(r.get('model')) or not isinstance(r.get('state'),dict): continue
@@ -16,7 +19,9 @@ for m in list(M)[-10:]:
             if x.startswith(ONLY): C[x.split(':')[0]].append((r['state'],x))
 cases=[(k,)+c for k,v in C.items() for c in v[::max(1,len(v)//EACH)][:EACH]]
 def ok(k,x,s,a):
-    zs=[z['zone'] for z in s['zones']]; body=x.split(':',1)[1]; named=[z for z in zs if re.search(r'\b'+re.escape(z)+r'\b',body)]; G=a.get('groups') or []; was={g['group']:g.get('going_for') for g in s['groups']}; new=lambda z:[g for g in G if g.get('zone')==z and was.get(g.get('group'))!=z]
+    zs=[z['zone'] for z in s['zones']]; body=x.split(':',1)[1]; named=[z for z in zs if re.search(r'\b'+re.escape(z)+r'\b',body)]
+    # a job or an override in the words of the old orders: take = push, hold and join = hold, fall_back = retreat
+    G=[dict(g,stance={'take':'push','fall_back':'retreat'}.get(g.get('task'),'hold')) for g in (a.get('jobs') or [])+[a.get('override')] if isinstance(g,dict)]+(a.get('groups') or []); was={g['group']:g.get('going_for') for g in s['groups']}; new=lambda z:[g for g in G if g.get('zone')==z and was.get(g.get('group'))!=z]
     buys=a.get('buy') or []
     if k.startswith('PROBE'): return bool(new(named[0]))
     if k.startswith('EVEN'): lo=re.search(r', (\w+) \d+, even',body)[1]; ids={g for g,z in was.items() if z==lo}; return bool(new(lo)) or any(str(b.get('bot'))+str(b.get('group'))[-1:] in ids for b in buys)
@@ -28,6 +33,11 @@ def ok(k,x,s,a):
     if k.startswith('MORTARS'): return any(re.search(r'mortar|m1064|lav-m\b|stryker mc|2s9|2s23|2s31|nona|tyulpan|2s4|podnos|pll-05|m120|81 ?mm|120 ?mm',b.get('unit',''),re.I) for b in buys)
     if k.startswith('LOOK'): return any(w in (b.get('unit','')).lower() for b in buys for w in('recon','lras','scout','brdm','fistv','1v14','guardian','ifav','rws','comanche'))
     if k.startswith('FOREST'): return len([b for b in buys if not re.search(r'abrams|m1a|m60|m10|m8|t-\d|lav-|stryker (m|a)|bradley|avenger|paladin|m109|m1064|patriot',b.get('unit',''),re.I)])>0
+    if k.startswith('LINE'): return bool(buys) and not any(re.search(r'mlrs|himars|paladin|m109|m777|caesar|msta|2s\d|grad|smerch|uragan|apache|cobra|ka-\d|mi-\d|tow|hellfire|kornet-d|khrizantema|patriot|s-[34]00',b.get('unit',''),re.I) for b in buys)
+    if k.startswith('TANKS'): n=re.search(r'Bot (\d+)',body)[1]; return any(str(b.get('bot'))==n and re.search(r'stinger|avenger|shorad|manpads|linebacker|lav-ad|igla|verba|strela|tunguska|pantsir|tor\b|osa|gibka|sosna|derivatsiya|shilka|qw-|fn-6|aa\b|anti-air|mistral',b.get('unit',''),re.I) for b in buys)
+    raise KeyError(k)
+JUDGED=('PROBE','EVEN','HELP','BIG','SMALL','NO BOTT','WAIT','MORTARS','LOOK','FOREST','LINE','TANKS'); left=[k.name for k in K if not k.name.startswith(JUDGED)]
+if left: print('NO JUDGE for',left); sys.exit(1)
 def run(c,mode):
     k,s,x=c; st=copy.deepcopy(s); st.pop('lessons_that_apply_now',None)
     if mode=='all': st['lessons_that_apply_now']=[x]
@@ -35,6 +45,9 @@ def run(c,mode):
     try: raw,_=g.ask(json.dumps(st,ensure_ascii=False)); return ok(k,x,s,json.loads(re.search(r'\{.*\}',raw,re.S)[0]))
     except Exception as e: return 'ERR '+str(e)[:80]
 print('prompt with',len(SW),'without',len(SO),'cases',len(cases),{k:len(v) for k,v in C.items()},flush=True)
+if DRY:
+    for k,s,x in cases: ok(k,x,s,{'jobs':[],'buy':[{'bot':8,'unit':'Troopers','group':'A'}],'fires':[],'override':None})   # every judge can read its reminder
+    print('dry run: every skill has a judge and can read its situations'); sys.exit(0 if cases else 1)
 with ThreadPoolExecutor(8) as ex: R=list(ex.map(lambda j:(j[0][0],j[1],run(*j)),[(c,m) for c in cases for m in('all','text','none')]))
 T=collections.defaultdict(lambda:[0,0]); E=[r for r in R if isinstance(r[2],str)]
 for k,m,v in R:

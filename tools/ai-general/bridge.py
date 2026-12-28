@@ -264,6 +264,17 @@ def rules_id(level, folder):
     t = system(level); h = hashlib.sha256(t.encode()).hexdigest()[:12]; d = os.path.join(folder, 'rulebooks'); p = os.path.join(d, h + '.txt')
     if not os.path.exists(p): os.makedirs(d, exist_ok=True); open(p + '.tmp', 'w').write(t); os.replace(p + '.tmp', p)
     return h
+# Numbers of the general that the game reads from the answer (AiTune.cs in the mod has the names, today's values and the limits). Osama 27 Dec 2026, 22:08: "I want to keep the general's AI as much on the server side as possible so its easy for
+# us to change without modifications to the patches". tune.json beside this file, {"name": number}, is read at every question: no restart, the next answer has it. No file: no "tune" in the answer, and the game plays with its own numbers.
+# The model has no part in it: a "tune" of its own is thrown away
+def tune(path=None):
+    try: t = json.load(open(path or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tune.json')))
+    except FileNotFoundError: return {}
+    except (OSError, ValueError) as e: print(f'TUNE NOT USED: {e}', flush=True); return {}
+    return tuned(t)
+def tuned(t):
+    ok = lambda k, v: isinstance(k, str) and re.fullmatch(r'[a-z0-9_]{1,40}', k) and isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) < 1e6   # NaN is not below it
+    return dict([(k, v) for k, v in t.items() if ok(k, v)][:100]) if isinstance(t, dict) else {}
 class Unknown(int):
     """known_enemy of a zone nobody has looked at: 0 for the triggers, as before, but a reminder says "unknown" and not 0"""
     def __format__(self, f): return 'unknown'
@@ -469,6 +480,7 @@ class Gate:
     def clean2(cls, s, a):
         zs, bs = {z['zone'] for z in s['zones']}, {b['bot'] for b in s['bots']}; rows = lambda k: [x for x in a.get(k) or [] if isinstance(x, dict)] if isinstance(a.get(k) or [], list) else []; num = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
         out = {'plan': str(a.get('plan', ''))[:300], 'groups': [], 'buy': [], 'fires': [{'zone': f['zone'], 'wait': f.get('wait') is True} for f in rows('fires') if f.get('zone') in zs][:3], 'no_planes': a.get('no_planes') is True}
+        if t := tuned(a.get('tune')): out['tune'] = t
         if isinstance(a.get('lean'), dict): out['lean'] = {k: v for k, v in a['lean'].items() if k in cls.ROLES and num(v)}
         for g in rows('groups')[:20]:
             m = re.fullmatch(r'(\d{1,9})([A-Da-d])', str(g.get('group', '')))
@@ -597,7 +609,7 @@ def main():
                         with lock:
                             for k in [k for k in live if k[0] not in gate.seen]: live.pop(k).close()
                     st = json.loads(text); level = ('general2free' if st.get('free') else 'general2') + ('+memory' if st.get('memory') else '+dev8' if gate else '') + ('+one' if st.get('one_group') and st.get('free') else '') + ('+unknown' if st.get('unknown') and st.get('free') else '') + ('+own' if st.get('own_zones') and st.get('free') else '') if path == 'general' and st.get('v') == 2 else path
-                    raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
+                    raw, use = model(match, level, st.get('group', '') if level == 'officer2' else '').ask(text); m = re.search(r'\{.*\}', raw, re.S); ans = json.loads(m.group(0)); ans.pop('tune', None); ans.update({'tune': t} if (t := tune()) else {}); out = json.dumps(Gate.clean(gs, ans) if gate else ans)
                     if gate:
                         with lock: gate.paid(use.get('usd', 0))
                     rec.update(rulebook=level, rules=rules_id(level, os.path.dirname(os.path.abspath(a.log))) if level in SYSTEM else None, state=st, answer=json.loads(out), reminders=list(getattr(model(match, level), 'now', ())) if st.get('v') == 2 else [], **({'command': c} if (c := getattr(model(match, level), 'order', '')) else {}), **use)

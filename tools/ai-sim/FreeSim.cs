@@ -82,7 +82,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); Unknown(); Own(); Planes(); Shells(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -117,6 +117,25 @@ internal static class FreeSim
         // dropped in one answer and given again: the same order with the same clock; 3 min after the wait a new one
         float t = w.T; f.At = f.WaitAt = t; f.FiredAt = t; Give("{\"plan\":\"test\",\"jobs\":[],\"fires\":[]}"); W("dropped", w.Gen.Fires.Count == 0, true); Give(with); W("given again: the old order", w.Gen.Fires.FirstOrDefault() == f, true); W("and no second wait", AiGeneral.Waits(f, w.T, true), false);
         f.At = f.WaitAt = f.FiredAt = w.T - 200f; Give(with); W("3 min after the wait it is a new order", w.Gen.Fires.Count == 1 && w.Gen.Fires[0] != f, true);
+    }
+    // the numbers the server may set (AiTune.cs; Osama 27 Dec 2026: "keep the general's AI as much on the server side as possible"): today's value without one, limits, the general's groups only
+    static void Numbers()
+    {
+        void N(string what, bool ok) => Check("T1 numbers", ok, what); string Tuned(string numbers, string jobs = "") => $"{{\"plan\":\"test\",\"jobs\":[{jobs}],\"tune\":{{{numbers}}}}}"; var log = new List<string>();
+        void Read(string json) { using var j = System.Text.Json.JsonDocument.Parse(json); Tune.Read(j.RootElement, log.Add); } bool Today() => Tune.All.All(n => n.Value == n.Today);
+        Tune.Reset(); N($"{Tune.All.Count} names, each once, today's value within its limits", Tune.All.Count >= 30 && Tune.All.Select(n => n.Name).Distinct().Count() == Tune.All.Count && Tune.All.All(n => n.Lo <= n.Today && n.Today <= n.Hi));
+        Read(Nothing); N("no \"tune\": today's values and no line in the log", Today() && log.Count == 0); Read(Tuned("\"known_factor\":2.3,\"retreat_health\":5,\"nobody\":1,\"wave_push\":\"x\""));
+        N("one that came is taken, the others stay", Tune.KnownFactor == 2.3f && Tune.WavePush == 0.7f && Tune.All.Count(n => n.Value != n.Today) == 2); N("beyond its limit: the limit", Tune.RetreatHealth == 0.94f); N($"the log says it once: {string.Join(" / ", log)}", log.Count == 2 && log[0].Contains("known_factor=2.3 (today 1)") && log[1].Contains("nobody") && log[1].Contains("wave_push"));
+        Read(Tuned("\"known_factor\":2.3,\"retreat_health\":5,\"nobody\":1,\"wave_push\":\"x\"")); N("the same again: no new line", log.Count == 2); Read(Tuned("\"wave_least\":0.5")); N("a name that is gone has today's value again", Tune.KnownFactor == 1f && Tune.WaveLeast == 0.5f); Read(Nothing); N("no \"tune\" any more: all as today", Today());
+        // the enemy counts 2.3 times: 750 points go at 500 known, and do not go at 1,150
+        World At(string numbers) { Tune.Reset(); var w = new World(true, 200f, 1200, -900, 5, 150f); w.Zones[1].Owner = -1; w.Es.Add(new OpsEnemy { X = 2000, Z = -1500, Value = 500 }); w.Run(8, Tuned(numbers, One("8A", "Bravo", "take"))); w.Answer = Tuned(numbers); foreach (var (u, _) in w.Units) { u.X = w.A.MusterX; u.Z = w.A.MusterZ; } w.Run(16); return w; }
+        var a = At(""); N($"known 500, counted once: {a.A.State}", a.A.Launches == 1); a = At("\"known_factor\":2.3"); N($"counted 2.3 times: {a.A.State}", a.A.Launches == 0 && a.A.State.Contains("against 1150")); a = At("\"known_factor\":2.3,\"wave_push\":0.5"); N($"and with half of it enough: {a.A.State}", a.A.Launches == 1);
+        // the least share of a first wave: 2 of 5 units are there
+        World Two5(string numbers) { Tune.Reset(); var w = new World(true, 200f, 300, -200, 5, 150f); w.Zones[1].Owner = -1; w.Es.Add(new OpsEnemy { X = 2000, Z = -1500, Value = 250 }); w.Run(8, Tuned(numbers, One("8A", "Bravo", "take"))); w.Answer = Tuned(numbers); int i = 0; foreach (var (u, _) in w.Units) if (i++ < 3) { u.X = w.A.MusterX; u.Z = w.A.MusterZ; } w.Run(7); return w; }
+        a = Two5(""); N($"3 of 5 gathered go today: {a.A.State}", a.A.Launches == 1); a = Two5("\"wave_least\":0.8"); N($"not when 80 % must go together: {a.A.State}", a.A.Launches == 0);
+        // the ordinary bots never read them
+        Tune.Reset(); Read(Tuned("\"known_factor\":9,\"wave_least\":1,\"unknown_enemy\":5000")); var g = new BattleGroup { Bot = 1 }; var us = Enumerable.Range(1, 5).Select(i => new OpsUnit { Id = i, Value = 150, X = 1500 }).ToList(); var zs = new List<OpsZone> { new() { Id = 1, X = 2000, Owner = -1, Share = 0.5f, Points = 4 } }; for (int t = 0; t < 10; t++) AiOps.Plan(g, us, new List<OpsEnemy>(), zs, new List<BattleGroup>(), 0, 0, 200f + 6 * t, 200f + 6 * t, (x, z) => (x, z));
+        N($"a group without the general counts an unknown zone 250: {g.State}", g.Launches == 1); Tune.Reset();
     }
     // the rules for planes (AiPlaneRules.cs), each with its "not yet" side
     static void Planes()

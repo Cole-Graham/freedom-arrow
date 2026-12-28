@@ -1,5 +1,5 @@
 """The bridge with a state of the general (picture-test.sh runs it before every test DLL). "unknown": a zone nobody has looked at (AiGeneral.Unknown). usage: bridge_test.py; exit code 1 when a check fails"""
-import copy, json, os, sys
+import copy, json, os, re, sys
 import bridge as b
 bad = 0
 def check(what, ok):
@@ -49,4 +49,9 @@ check('the same for the other lists by type', all(gate(state(0, False) | {k: _u(
 check('a long name or a text for a number is still refused', not gate(state(0, False) | dict(enemy_army={'x' * 25: [1, 0, 5]})) and not gate(state(0, False) | dict(enemy_army={'heavy tank': ['1', 0, 5]})))
 # no match is muted for an empty army: a host may have none after 90 s and still has to buy (the game itself checks who the host is since 0.9.16b)
 check('nothing in the bridge takes a player for a guest', not hasattr(b, 'Idle'))
+# "tune": numbers for the game, from the file beside the bridge and never from the model
+_f = os.path.join(_d, 'tune.json'); check('no tune.json: no numbers', b.tune(_f) == {}); open(_f, 'w').write('{"known_factor": 2.3, "wave_least": 0.5, "Bad Name": 1, "a_text": "7", "a_bool": true, "too_big": 1e9}')
+check('tune.json: numbers under plain names only', b.tune(_f) == {'known_factor': 2.3, 'wave_least': 0.5}); open(_f, 'w').write('{"known_factor": NaN, "wave_least"'); check('a broken file is no file', b.tune(_f) == {}); check('NaN is no number', b.tuned({'x': float('nan'), 'y': 1}) == {'y': 1})
+_a = b.Gate.clean2(state(0, False), {'plan': 'x', 'tune': {'known_factor': 2.3, 'x' * 41: 1}}); check('the gate lets them through', _a['tune'] == {'known_factor': 2.3}); check('and adds none by itself', 'tune' not in b.Gate.clean2(state(0, False), {'plan': 'x'}) and 'tune' not in b.Gate.clean2(state(0, False), {'plan': 'x', 'tune': {}}))
+_n = set(re.findall(r'= N\("([a-z0-9_]+)"', open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'mod', 'source', 'runtime-qa', 'AiTune.cs')).read())); check(f'every name of AiTune.cs passes ({len(_n)})', len(_n) >= 30 and set(b.tuned({k: 1 for k in _n})) == _n)
 print(f"bridge-test: {'FAILED ' + str(bad) if bad else 'passed'}"); sys.exit(bool(bad))

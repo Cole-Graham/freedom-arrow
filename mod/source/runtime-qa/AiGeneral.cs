@@ -19,7 +19,7 @@ internal sealed class GeneralBot { public int Bot; public BotForces Army; public
 internal sealed class AiGeneral
 {
     internal const float OrderLasts = 90f, EvenFrom = 300f;   // no evening out before 5 min (Osama 23 Dec 2026: "commiting to moving to a point is a lot more important")
-    internal const float ShellWait = 15f; const float FireWait = 60f, OneWait = 180f; readonly Dictionary<int, FireOrder> gave = new();   // gave: the last fire order of each zone, also when he has dropped it
+    internal static float ShellWait => Tune.ShellWait; static float FireWait => Tune.FireWait; static float OneWait => Tune.OneWait; readonly Dictionary<int, FireOrder> gave = new();   // gave: the last fire order of each zone, also when he has dropped it
     readonly Func<string, string, Task<string>> ask; readonly Action<string> log; readonly bool wait;
     sealed class Call { public Task<string> Task; public float At, Due = -1f; public Stopwatch Watch; }
     Call call; float next = float.MinValue;   // the first call is in the deployment phase
@@ -124,7 +124,7 @@ internal sealed class AiGeneral
     // state says so (one_group), which gives him the rulebook that fits
     // Since the build after 0.9.16-dev.11 the rule is ON in every live match (set 2, g124 to g131: no difference in the result, groups of 640 to 1,030 points instead of 450 to 500; Virgil's decision of 25 Dec, Osama 26 Dec 16:24 "put the new AI on the next dev build"); an offline test still asks for it.
     internal bool Split; internal int SplitLooks;   // SplitLooks: how often the rule was asked, for the test that off means off
-    internal const float GroupWorth = 500f, TooWeak = 300f, WeakFor = 60f; readonly Dictionary<int, float> splitTold = new(); readonly Dictionary<string, float> weakSince = new();
+    internal static float GroupWorth => Tune.GroupWorth; internal static float TooWeak => Tune.GroupWeak; internal static float WeakFor => Tune.GroupWeakFor; readonly Dictionary<int, float> splitTold = new(); readonly Dictionary<string, float> weakSince = new();
     // the units he names for a group; null: none, or too few for one (Units says so)
     static Dictionary<AiRole, int> Named(JsonElement o)
     {
@@ -176,8 +176,8 @@ internal sealed class AiGeneral
             if (g.Zone != to.Id) continue;   // not under way yet
             if (to.Owner == 1) held.Add((g.Id, to.Id)); else if (held.Remove((g.Id, to.Id))) Ask(g, $"{name(to.Id)} was lost under it: {v:0} points against {enemy:0}");
             if (to.Owner == 1 && g.QuietSince >= 0f && now - g.QuietSince >= 30f && age - g.QuietAsked > 60f) { g.QuietAsked = age; Ask(g, $"{name(to.Id)} is ours and quiet for {now - g.QuietSince:0} s: where next?"); }
-            if (enemy > 2f * (v + friends) && age - Math.Max(c.At, g.StrongAsked) > 60f) { g.StrongAsked = age; Ask(g, $"{enemy:0} known enemy at {name(to.Id)} against {v:0} and {friends:0} of friends"); }
-            if (to.Owner != 1 && g.WaveValue <= 0f && g.WaitSince >= 0f && now - g.WaitSince >= 120f && age - Math.Max(c.At, g.StuckAsked) > 90f) { g.StuckAsked = age; Ask(g, $"it gathers for {name(to.Id)} for {now - g.WaitSince:0} s: {g.Ready:0} of {v:0} points ready against {enemy:0}"); }
+            if (enemy > Tune.StrongRatio * (v + friends) && age - Math.Max(c.At, g.StrongAsked) > 60f) { g.StrongAsked = age; Ask(g, $"{enemy:0} known enemy at {name(to.Id)} against {v:0} and {friends:0} of friends"); }
+            if (to.Owner != 1 && g.WaveValue <= 0f && g.WaitSince >= 0f && now - g.WaitSince >= Tune.StuckAfter && age - Math.Max(c.At, g.StuckAsked) > 90f) { g.StuckAsked = age; Ask(g, $"it gathers for {name(to.Id)} for {now - g.WaitSince:0} s: {g.Ready:0} of {v:0} points ready against {enemy:0}"); }
         }
         // a zone of ours calls and nobody goes there: the nearest group within 1,800 is asked, once for each call
         foreach (var q in zones)
@@ -230,7 +230,7 @@ internal sealed class AiGeneral
         if (!done.Task.IsCompletedSuccessfully) { if (Failed++ < 10) log($"no answer after {s:0.0} s: {done.Task.Exception?.GetBaseException().Message}"); if (done.At < 0f && age < 0f && Failed <= 3) next = age + (wait ? 1f : 0f); return; }   // the opening is asked for again
         try
         {
-            using var j = JsonDocument.Parse(done.Task.Result); var r = j.RootElement; var ids = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); foreach (var z in zones) ids[name(z.Id)] = z.Id; var said = new List<string>(); string p = Text(r, "plan"); if (p != "") plan = p;
+            using var j = JsonDocument.Parse(done.Task.Result); var r = j.RootElement; var ids = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); foreach (var z in zones) ids[name(z.Id)] = z.Id; var said = new List<string>(); string p = Text(r, "plan"); if (p != "") plan = p; Tune.Read(r, log);
             var named = new HashSet<string>(); int kept = 0; var refused = new List<string>();
             if (Free) Jobs(r, age, bots, zones, ids, name, es, said, refused);
             else
@@ -278,7 +278,7 @@ internal sealed class AiGeneral
                 }
             var buys = List(r, "buy").Select(q => (bot: Num(q, "bot", 0), q: new AiBuy.Request { Name = Text(q, "unit"), Ride = Text(q, "ride"), Opening = done.At < 0f, Count = Math.Clamp(Num(q, "count", 1), 1, 4), For = Math.Max(0, "ABCD".IndexOf(("A" + Text(q, "group")).ToUpperInvariant()[^1])), At = age })).Where(q => q.q.Name != "").ToList();
             if (Free && Split) foreach (var q in buys) if (bots.FirstOrDefault(b => b.Bot == q.bot) is { } o && !o.Army.Want.ContainsKey(q.q.For)) q.q.For = 0;   // for a group that does not exist: they are A's
-            foreach (var b in bots.Where(b => b.Buy != null)) { b.Buy.Ask(buys.Where(q => q.bot == b.Bot).Take(done.At < 0f ? 16 : 3).Select(q => q.q)); if (b.Buy.Requests.Count > 0) said.Add($"{b.Bot} buys {string.Join(", ", b.Buy.Requests.Select(q => q.Text))}"); }
+            foreach (var b in bots.Where(b => b.Buy != null)) { b.Buy.Ask(buys.Where(q => q.bot == b.Bot).Take(done.At < 0f ? 16 : (int)Tune.BuysPerAnswer).Select(q => q.q)); if (b.Buy.Requests.Count > 0) said.Add($"{b.Bot} buys {string.Join(", ", b.Buy.Requests.Select(q => q.Text))}"); }
             // One wait for a zone and attack: an order that is repeated, or dropped and given again, keeps its clock until 3 min after its wait was over. Fight 10337446, 27 Dec 2026 ("he has a lot of healthy units just sitting around doing nothing"):
             // he left the order out of one answer at t=189 and gave it again at t=203, and the 60 s began anew
             var fires = new List<FireOrder>(); foreach (var q in List(r, "fires").Take(3)) if (ids.TryGetValue(Text(q, "zone"), out int fz) && !fires.Any(f => f.Zone == fz)) { var f = gave.GetValueOrDefault(fz); if (f == null || age >= WaitEnd(f) + OneWait) { f = gave[fz] = new FireOrder { Zone = fz, At = age }; said.Add($"shells on {name(fz)}"); } f.Until = age + OrderLasts; f.Wait = q.TryGetProperty("wait", out var w) && w.ValueKind == JsonValueKind.True; if (f.Wait && f.WaitAt < 0f) f.WaitAt = age; fires.Add(f); }

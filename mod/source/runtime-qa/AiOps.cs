@@ -236,7 +236,8 @@ internal static class AiOps
         cur = zones.FirstOrDefault(z => z.Id == g.Zone); if (cur == null) { g.State = "no zone"; return o; }
 
         // muster point: on the way from the objective to our spawn, out of tank and missile range (700-800) when an enemy is known or holds it
-        float e = g.Plus ? EnemyFor(es, cur, zones) : EnemyAt(es, cur.X, cur.Z, Fight); bool ours = cur.Owner == 1; float expect = e > 0f ? e : cur.Owner == -1 ? 250f : 0f;
+        float e = g.Plus ? EnemyFor(es, cur, zones) : EnemyAt(es, cur.X, cur.Z, Fight); bool ours = cur.Owner == 1; float V(Tune.Number n) => g.Plus ? n.Value : n.Today;   // the numbers the server may set, for the general's groups only
+        float expect = e > 0f ? V(Tune.KnownFactor) * e : cur.Owner == -1 ? V(Tune.UnknownEnemy) : 0f;
         float dm = D(sx, sz, cur.X, cur.Z);
         if ((g.MusterX == 0f && g.MusterZ == 0f) || (wave.Count == 0 && EnemyAt(es, g.MusterX, g.MusterZ, 500f) >= Math.Max(100f, g.Camp >= 0 ? 0.8f * g.Ready : 0f) && D(g.MusterX, g.MusterZ, sx, sz) > 500f))
         {
@@ -261,7 +262,7 @@ internal static class AiOps
             // Nobody attacks alone (Osama 24 Dec 2026, match g74: "I just watched a tank wander through a forest himself"): tank 206 went on for Golf for 90 s after the other three of its group were gone, since no enemy was known near it. The last one of a
             // wave goes back to the gathering point, unless others of ours are at that zone
             bool alone = g.Plus && !ours && wave.Count == 1 && expect > 0f && friends < 150f && now - g.LaunchedAt > 12f;
-            if (back || alone || (g.WaveValue < 0.6f * g.Peak && local > 1.5f * own))
+            if (back || alone || (g.WaveValue < V(Tune.FallBackAt) * g.Peak && local > V(Tune.FallBackAgainst) * own))
             {
                 foreach (var u in wave) { o.Add(new OpsOrder { Unit = u.Id, Kind = OpsKind.FallBack, Zone = cur.Id, X = g.MusterX, Z = g.MusterZ }); g.Last[u.Id] = (OpsKind.FallBack, cur.Id, now); }
                 g.Wave.Clear(); g.Peak = 0f; g.WaitSince = now; g.FallBacks++; g.ZoneSince = now; g.Committed = false; g.State = $"falls back: wave {own:0} against {local:0}"; return o;
@@ -270,10 +271,10 @@ internal static class AiOps
         // attack: enough of the group is gathered and it is strong enough for what is there
         float left = Math.Max(1f, waiting.Sum(u => u.Value)), power = g.WaveValue + g.Ready + friends;
         if (g.Ready > 0f && g.WaitSince < 0f) g.WaitSince = now; if (waiting.Count == 0) g.WaitSince = -1f; float waited = g.WaitSince < 0f ? 0f : now - g.WaitSince;
-        bool together = g.Ready >= Math.Min(500f, 0.6f * left), some = g.Ready >= Math.Min(300f, 0.5f * left);
+        bool together = g.Ready >= Math.Min(V(Tune.WaveTogetherPoints), V(Tune.WaveTogetherShare) * left), some = g.Ready >= Math.Min(V(Tune.WaveSomePoints), V(Tune.WaveSomeShare) * left);
         bool go = ready.Count > 0 && (
-            (ours && some && power >= 0.8f * expect) || (expect == 0f && (some || (waited > 30f && g.Ready >= 150f) || waited > 60f)) || (together && power >= 1.0f * expect) || (g.WaveValue > 0f && some && power >= 0.9f * expect) || (waited > 60f && power >= expect) || (waited > 120f && power >= 0.75f * expect));
-        if (cmd != null) go = cmd.Stance is "gather" or "retreat" ? false : go || (cmd.Stance is "attack" or "push" && ready.Count > 0 && some && power >= 0.7f * expect);
+            (ours && some && power >= V(Tune.WaveDefend) * expect) || (expect == 0f && (some || (waited > 30f && g.Ready >= 150f) || waited > 60f)) || (together && power >= V(Tune.WavePower) * expect) || (g.WaveValue > 0f && some && power >= V(Tune.WaveJoin) * expect) || (waited > 60f && power >= V(Tune.WavePower) * expect) || (waited > 120f && power >= V(Tune.WaveLate) * expect));
+        if (cmd != null) go = cmd.Stance is "gather" or "retreat" ? false : go || (cmd.Stance is "attack" or "push" && ready.Count > 0 && some && power >= V(Tune.WavePush) * expect);
         // Two groups of the LLM's team on one enemy zone go in together (match g22, 23 Dec 2026: at Bravo one attacked while the other gathered, then the other way round): one that is ready waits
         // for one that is on the last kilometre, 60 s at most, and goes with one that went in less than 40 s ago
         // Lateralus 23 Dec 2026: "in the opening stages of a game its important for motorized (fast wheeled forces) to take advantage of their speed and not wait for mechanized units to catch up": to a zone nobody holds, with no enemy
@@ -288,6 +289,7 @@ internal static class AiOps
         // tanks wait up to a minute for the squads of their group before they go at an enemy (Osama 24 Dec 2026, match g60: "there's no infantry screaning for the tanks"). Foot: squads and loaded rides
         if (g.Plus && go && !race && !ours && expect > 0f && waited < 60f && g.WaveValue <= 0f && !ready.Any(u => u.Foot) && waiting.Any(u => u.Foot && !ready.Contains(u))) { go = false; g.WaitFoot = true; } else g.WaitFoot = false;
         if (g.Plus && go && !race && !ours && expect > 0f && ready.Count + wave.Count < 2 && friends < 150f) go = false;   // and none sets out alone (g74: "wave of 1 worth 165 goes in against 450")
+        if (go && !race && !ours && g.WaveValue <= 0f && waited < 120f && g.Ready < V(Tune.WaveLeast) * g.Value) go = false;   // the first wave takes a share of the group with it (0: no such rule)
         if (g.WaitFire && !ours && g.WaveValue <= 0f) go = false;
         if (go)
         {
@@ -301,8 +303,8 @@ internal static class AiOps
         // stand-off: with a real enemy there the wave first stops at firing range and shoots; it goes in once it is clearly stronger (tracked match 5: most
         // vehicles died driving into the zone). Once it has gone in it stays in.
         float since0 = now - g.LaunchedAt, all = g.WaveValue + friends;
-        if (!g.Committed && (e <= 0.35f * all || (since0 > 30f && all >= 1.6f * e) || (since0 > 90f && all >= 1.2f * e))) g.Committed = g.Wave.Count > 0;
-        if (!g.Committed && cmd?.Stance == "push" && ((since0 > 20f && all >= 1.2f * e) || (since0 > 50f && all >= e))) g.Committed = g.Wave.Count > 0;
+        if (!g.Committed && (e <= V(Tune.CommitNow) * all || (since0 > 30f && all >= V(Tune.CommitAfter30) * e) || (since0 > 90f && all >= V(Tune.CommitAfter90) * e))) g.Committed = g.Wave.Count > 0;
+        if (!g.Committed && cmd?.Stance == "push" && ((since0 > 20f && all >= V(Tune.PushAfter20) * e) || (since0 > 50f && all >= V(Tune.PushAfter50) * e))) g.Committed = g.Wave.Count > 0;
         bool standoff = !ours && !g.Committed;
         foreach (var u in units)
         {

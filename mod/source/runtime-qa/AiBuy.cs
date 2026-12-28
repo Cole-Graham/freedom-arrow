@@ -40,7 +40,7 @@ internal sealed class AiBuy
     // The general's own money (Virgil's audit, part 9; Osama 24 Dec 2026: "The llm should have more freedom to make choices and decision"). In matches g68 to g74 his list got 0 to 2 % of the money after the first minute, everything the bot
     // "must have" came before it. Now half of what comes in from 60 s on is his: first his list, and when that is empty the mix he leans to. Before him come only the long-range SAM and its escort (Lateralus). What he does not use
     // for 45 s goes back to the staff. A unit the staff would not buy now, since too few of ours are direct combat units, is refused once with the reason and bought when he asks again
-    internal bool Free; const float WishShare = 0.5f, WishCap = 600f; internal float WishFund; float listAt, wishSince; Buy wish; readonly Dictionary<string, (float at, bool told)> warned = new();
+    internal bool Free; static float WishShare => Tune.WishShare; static float WishCap => Tune.WishCap; internal float WishFund; float listAt, wishSince; Buy wish; readonly Dictionary<string, (float at, bool told)> warned = new();
     internal string StaffWants => next?.Must != true ? null : $"{next.Card.U.Name.Trim()} ({next.Cost}): {next.Why}"; internal float PaidAll, PaidGeneral, PaidFund;   // money after 60 s: all, for what he asked for, from his fund
     // he read why a unit was refused (the state shows it) and asks for it again
     internal void Told(float age) { foreach (var k in warned.Keys.ToList()) if (age - warned[k].at < 45f) warned[k] = (warned[k].at, true); }
@@ -94,7 +94,7 @@ internal sealed class AiBuy
     // The force stays a fighting force (Osama 24 Dec 2026, 03:21: "once his infantry dies, he doesn't rebalance his force, this means near the end of the game most of his forces are artillery and AA rather than direct combat units",
     // "the AI needs to maintain its force composition"). Matches g68 and g70: tanks, IFVs, squads and anti-tank teams were 48 to 56 % of our units, 60 to 65 % of the normal AI's, and between 6 and 9 min 45 % of the money went to guns.
     // So while they are under 65 % of the ground army's value nothing else is bought, but for the first of each: long-range SAM and its escort, short-range AA, mortar. Supply, scouts and planes (their own budget) do not count
-    const float DirectShare = 0.65f, TankShare = 0.25f;
+    static float DirectShare => Tune.DirectShare; static float TankShare => Tune.TankShare;   // only the general's team asks for them
     static float Direct(In i) { float d = 0f, s = 0f; foreach (var (r, v) in i.Value) if (r is AiRole.Armor or AiRole.Ifv or AiRole.Inf or AiRole.AT or AiRole.AirAssault) d += v; else if (r is AiRole.AA or AiRole.Arty or AiRole.Heli) s += v; return d + s < 1f ? 1f : d / (d + s); }
     static bool Support(AiCard c, In i) => c.R switch { AiRole.AA => c.LrSam ? i.LrSams > 0 : i.FrontAas > 0 && i.Spaags > 0, AiRole.Arty => !c.Mortar || i.Mortars > 0, AiRole.Heli => !c.Scout, _ => false };
     // the SEAD plane to buy: 4 or more anti-radar missiles (or the deck's most), with long-range air-to-air missiles when there is one, cheapest
@@ -171,7 +171,7 @@ internal sealed class AiBuy
     // Planes have their own money from 60 s on (Osama 24 Dec 2026: "the AI can have a separate plane budget", "75 points of that income [300 a minute] goes to a plane budget that is only used for planes, at least in that ratio,
     // plane point refunds go back to the plane budget"): a quarter of what comes in, and all that sold planes pay back, the fighters of the opening too. Nothing else may touch it. What is bought: the biggest the budget covers now,
     // a strike plane together with its SEAD plane
-    const float PlaneShare = 0.25f; internal float PlaneFund; float hadMoney = -1f, hadPaid = -1f; bool planeTurn; float? fundCap;
+    static float PlaneShare => Tune.PlaneShare; internal float PlaneFund; float hadMoney = -1f, hadPaid = -1f; bool planeTurn; bool? strikeDeck;
     // the budgets of the team work together: one bot buys the strike plane, another one with the money for it the SEAD plane (each alone had both only after 6 minutes). SeadAsk: this bot has just bought a strike plane without its own
     int? strikeFloor; float? floorOfBombs; float bombFloor => floorOfBombs ??= FloorOfBombs();
     float FloorOfBombs() { var l = cards.Where(c => c.R == AiRole.Air && c.Strike && !c.Sead && c.Lgb >= 2 && c.Cost <= 600 && !c.U.Name.Contains("A-10")).ToList(); float top = l.Count == 0 ? 0f : l.Max(c => c.Bomb); return top >= AiDeck.BigBomb ? AiDeck.BigBomb : top; }
@@ -180,8 +180,8 @@ internal sealed class AiBuy
     void Budget(In i)
     {
         float paid = hadPaid < 0f ? 0f : Math.Max(0f, i.PlanePaid - hadPaid), came = hadMoney < 0f ? 0f : Math.Max(0f, i.Money - hadMoney - paid); hadPaid = i.PlanePaid; hadMoney = i.Money;
-        if (!Plus) return; fundCap ??= cards.Any(c => c.Sead && !c.Strike) && cards.Any(c => c.R == AiRole.Air && c.Strike && !c.Sead) ? 900f : 400f;   // 400: a deck without a strike plane or its SEAD plane, for fighters
-        PlaneFund = Math.Clamp(PlaneFund + paid + (i.Age >= 60f ? PlaneShare * came : 0f), 0f, Math.Min(fundCap.Value, Math.Max(0f, i.Money))); Wishes(i, came);
+        if (!Plus) return; strikeDeck ??= cards.Any(c => c.Sead && !c.Strike) && cards.Any(c => c.R == AiRole.Air && c.Strike && !c.Sead); float fundCap = strikeDeck.Value ? Tune.PlaneCap : Tune.PlaneCapNoStrike;   // 400: a deck without a strike plane or its SEAD plane, for fighters
+        PlaneFund = Math.Clamp(PlaneFund + paid + (i.Age >= 60f ? PlaneShare * came : 0f), 0f, Math.Min(fundCap, Math.Max(0f, i.Money))); Wishes(i, came);
     }
     void Wishes(In i, float came)
     {
