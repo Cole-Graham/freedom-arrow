@@ -51,7 +51,7 @@ internal static partial class Commander
     {
         if (!s.Hurt || s.Told) return; s.Told = true; S(b, "strike_released_damaged"); if (Few(planeLogs++, 160)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: strike plane {u} released although it was hit");
     }
-    internal static bool PlusBot(int uid) => bots.Any(b => b.Uid == uid && b.Group.Plus);
+    internal static bool PlusBot(int uid) => bots.Any(b => b.Uid == uid && AiRules.PlaneRuns.On(b.Group.Plus));
 
     // the points one run can hit at this target: enemies seen in the last 12 s within 130 of it. 0 with known short-range AA within 800 or one of ours within 230
     // missile: a plane with guided missiles fires from 1,000 and more, so AA beside the target and our own squads near it matter less, and one vehicle worth 150 is a target ("I still don't see artillery or bombers", Osama 24 Dec 2026,
@@ -72,7 +72,7 @@ internal static partial class Commander
     static readonly Dictionary<string, (Vector3 sam, float at, float said)> samHeld = new();
     static bool SamHolds(Bot b, Vector3 from, Vector3 to, float worth, float now)
     {
-        if (!b.Group.Plus || Tune.StrikeNeedsSamDown.For(b.Uid) < 0.5f || samsKnown.Count == 0) return false; var s = EnemyPicture.InTheWay(samsKnown, from.x, from.z, to.x, to.z, Tune.SamReach.For(b.Uid), out float d); if (s == null) return false;
+        if (!AiRules.PlaneRuns.On(b.Group.Plus) || Tune.StrikeNeedsSamDown.For(b.Uid) < 0.5f || samsKnown.Count == 0) return false; var s = EnemyPicture.InTheWay(samsKnown, from.x, from.z, to.x, to.z, Tune.SamReach.For(b.Uid), out float d); if (s == null) return false;
         if (!samHeld.TryGetValue(b.Side, out var had)) had = (Vector3.zero, -99f, -99f); bool say = now - had.said > 30f || Flat(had.sam, new Vector3(s.X, 0f, s.Z)) > 200f; samHeld[b.Side] = (new Vector3(s.X, to.y, s.Z), now, say ? now : had.said);
         if (say) { S(b, "strike_held_sam"); if (Few(planeLogs++, 160)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: strike on {worth:0} points at {to.x:0},{to.z:0} held back: a long-range SAM at {s.X:0},{s.Z:0}, last seen {s.Age:0} s ago, stands {d:0} from the way (reach {Tune.SamReach.For(b.Uid):0})"); }
         return true;
@@ -91,14 +91,14 @@ internal static partial class Commander
 
     static void GoHome(EcsEventBus bus, Bot b, TaskForce tf, int u, string why, float now)
     {
-        if (b.Group.Plus && sorties.TryGetValue(u, out var run) && run.Strike && run.Start >= 0f && run.FiredAt < 0f && run.Aim != Vector3.zero)
+        if (AiRules.PlaneRuns.On(b.Group.Plus) && sorties.TryGetValue(u, out var run) && run.Strike && run.Start >= 0f && run.FiredAt < 0f && run.Aim != Vector3.zero)
         {
             float left = Flat(PosOf(u), run.Aim); S(b, "strike_home_before_release"); S(b, left <= 2500f ? "strike_home_before_release_under_2500" : left <= 5000f ? "strike_home_before_release_under_5000" : "strike_home_before_release_farther"); why += $", {left:0} to go, nothing released";
         }
         if (sorties.TryGetValue(u, out var ends)) PlaneOut(u, ends);
         var go = tf; if (tf.Units.Count > 1) { tf.Units.Remove(u); go = new TaskForce { Kind = Role.Air, StageAt = now, AbOff = tf.AbOff }; go.Units.Add(u); b.Forces.Add(go); }
         go.Home = true; go.Hurt = false; go.Stage = 0; go.OrderedAt = now; bombRuns.Remove(u); sorties.Remove(u); burnAt.Remove(u); climb.Remove(u); heightAt.Remove(u);
-        if (!b.Group.Plus) HomeOrder(bus, b, new List<int> { u }, now);   // the ground guard sends the normal AI's planes home this way too
+        if (!AiRules.PlaneRuns.On(b.Group.Plus)) HomeOrder(bus, b, new List<int> { u }, now);   // the ground guard sends the normal AI's planes home this way too
         else { homeSeen[u] = (now, HomeFar(b, PosOf(u), out _)); CmdRefund(bus, new NodeRefundData { UnitList = Ints(new List<int> { u }), GroupName = "", BackToBase = true, Blocking = false, Queue = false }); }
         Note(b, u, "PlaneHome"); S(b, "plane_home"); if (Few(planeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} goes home: {why}");
     }
@@ -203,7 +203,7 @@ internal static partial class Commander
     }
     static void Planes(EcsEventBus bus, Bot b, float now)
     {
-        if (!b.Group.Plus) return; Burners(bus, b, now); Heights(bus, b, now);
+        if (!AiRules.PlaneRuns.On(b.Group.Plus)) return; Burners(bus, b, now); Heights(bus, b, now);
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home).ToList())
             foreach (var u in tf.Units.ToList())
             {

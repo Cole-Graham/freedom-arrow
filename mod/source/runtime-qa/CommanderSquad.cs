@@ -24,11 +24,11 @@ internal static partial class Commander
     // the game's own order to take a zone, for vehicles; a squad on foot of the LLM's team gets the zone as its goal (this order does not pass the gate)
     static void Capture(EcsEventBus bus, Bot b, CaptureZoneData d)
     {
-        var l = d.UnitList?.TryCast<Il2CppSystem.Collections.Generic.List<int>>(); if (l != null && b.Army.G[0].Plus && zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == d.ObjectiveZoneUID) is { } zone)
+        var l = d.UnitList?.TryCast<Il2CppSystem.Collections.Generic.List<int>>(); if (l != null && AiRules.SquadMinds.On(b.Army.G[0].Plus) && zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == d.ObjectiveZoneUID) is { } zone)
             for (int i = l.Count - 1; i >= 0; i--) if (OnFoot(b, l[i])) { int u = l[i]; l.RemoveAt(i); MenOf(u); var to = zone.transform.position; bool found = FindCover(to, 150f, new HashSet<long>(), out var s, out string kind); SetIntent(b, u, found ? s : to, SquadPurpose.Advance, found && kind.Contains("building"), "Capture"); }
         if (l == null || l.Count > 0) CmdCapture(bus, d);
     }
-    static bool OnFoot(Bot b, int u) => b.Army.G[0].Plus && b.Infantry.Contains(u) && !Aboard(u);
+    static bool OnFoot(Bot b, int u) => AiRules.SquadMinds.On(b.Army.G[0].Plus) && b.Infantry.Contains(u) && !Aboard(u);
     static void Squads(EcsEventBus bus, Bot b, float now)
     {
         if (stateBroken || coverBroken) return; Officers(b, now); var seen = Known2(b).Select(e => new SquadSeen { X = e.At.x, Z = e.At.z, Age = now - e.T, Foot = e.Type == 2, Air = e.Type is 8 or 16 }).ToList(); var ground = new GameGround { B = b, Now = now };

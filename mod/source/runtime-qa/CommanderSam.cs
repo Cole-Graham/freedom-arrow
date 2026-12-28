@@ -31,7 +31,7 @@ internal static partial class Commander
     static void SamLook(Bot b, int u, float health, float now, bool gone = false) { if (samLookOff) return; try { SamLooks(b, u, health, now, gone); } catch (Exception e) { samLookOff = true; Err("first hit of a SAM, off from here on", e); } }
     static void SamLooks(Bot b, int u, float health, float now, bool gone)
     {
-        if (!b.Group.Plus || samHurt.Contains(u)) return; var p = gone ? samSeenAt.GetValueOrDefault(u) : PosOf(u); if (p != Vector3.zero) samSeenAt[u] = p; if (!gone && health > 0.99f || p == Vector3.zero) return; samHurt.Add(u);
+        if (!AiRules.SamBehindArmy.On(b.Group.Plus) || samHurt.Contains(u)) return; var p = gone ? samSeenAt.GetValueOrDefault(u) : PosOf(u); if (p != Vector3.zero) samSeenAt[u] = p; if (!gone && health > 0.99f || p == Vector3.zero) return; samHurt.Add(u);
         float keep = Tune.SamTurn.For(b.Uid); if (keep <= 0f) keep = 900f; var tf = b.Forces.FirstOrDefault(f => f.Units.Contains(u)); bool drives = tf != null && tf.OrderedAt > 0f && !tf.Home; float near = GroundFoes(b, now).Select(e => Flat(e, p)).DefaultIfEmpty(99999f).Min();
         S(b, $"sam_first_hit_{(drives ? "driving" : "standing")}_{(near < keep ? "known" : "unknown")}"); if (Few(samLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: long-range SAM {u} {(gone ? "lost at its first damage" : $"hit for the first time, health {health:P0}")}, {(drives ? $"on the road for {now - tf.OrderedAt:0} s" : "standing")}, nearest known ground enemy {(near > 90000f ? "none" : $"{near:0}")}");
     }
@@ -41,7 +41,7 @@ internal static partial class Commander
     static readonly Dictionary<int, PlaneEnd> planeEnds = new(); static readonly HashSet<int> trueSams = new(), trueRead = new(); static float trueAt;
     static void PlaneLook(Bot b, float now)
     {
-        if (!Runtime.DevBuild || planeEndOff || !b.Group.Plus || !b.Units.ContainsValue(Role.Air)) return;
+        if (!Runtime.DevBuild || planeEndOff || !AiRules.PlaneRuns.On(b.Group.Plus) || !b.Units.ContainsValue(Role.Air)) return;
         try
         {
             if (now - trueAt > 3f && unitSet != null)

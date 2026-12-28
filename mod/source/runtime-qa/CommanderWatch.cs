@@ -45,7 +45,7 @@ internal static partial class Commander
     // where the enemy is, seen from a zone: the nearest known enemy (for the LLM's team: on the ground) within 1,500, else the ground 400 beyond the zone
     static Vector3 Facing(Bot b, Vector3 goal, float now)
     {
-        float d = 1500f; Vector3 f = Vector3.zero; foreach (var e in Known2(b)) if (now - e.T < 60f && !(b.Group.Plus && e.Type is 8 or 16) && Flat(e.At, goal) < d) { d = Flat(e.At, goal); f = e.At; }
+        float d = 1500f; Vector3 f = Vector3.zero; foreach (var e in Known2(b)) if (now - e.T < 60f && !(AiRules.WatchPosts.On(b.Group.Plus) && e.Type is 8 or 16) && Flat(e.At, goal) < d) { d = Flat(e.At, goal); f = e.At; }
         if (f != Vector3.zero) return f; var dir = b.EnemySpawn - goal; dir.y = 0f; return goal + dir.normalized * 400f;
     }
     // "atgm teams need to prioritize taller buildings that are facing the enemy, oftentimes they take buildings that can't see much" (Osama 24 Dec 2026): the share of the ground a squad in this building sees within
@@ -119,7 +119,7 @@ internal static partial class Commander
     static int lookLogs;
     static void EnterBuilding(EcsEventBus bus, Bot b, int u, Vector3 at)
     {
-        if (b.Group.Plus) { SetIntent(b, u, at, SquadPurpose.Anchor, true, "Watch"); return; }
+        if (AiRules.SquadMinds.On(b.Group.Plus)) { SetIntent(b, u, at, SquadPurpose.Anchor, true, "Watch"); return; }
         MoveS(bus, new MoveSimpleData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, Queue = false, UnitList = Ints(new List<int> { u }),
             AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "", AtDestination = NodeAtDestinationAction.UnloadAndEnterSingleBuilding });
         try { CmdAbility(bus, Ints(new List<int> { u }), NodeAbilityEnum.Sprint, true, true); } catch { }
@@ -149,12 +149,12 @@ internal static partial class Commander
             // recon stays and spots; an anti-tank team goes on with its group once that fights more than 1,100 away for 45 s
             // "ATGM teams should be prioritizing securing good buildings, that means one with elevation and can see a lot into the enemy's territory. they should NOT be the infantry that is advancing, it is important that they are the
             // anchors" (Osama 24 Dec 2026): a missile team of the LLM's team never pushes and leaves its building only for a better one (Look)
-            bool anchor = b.Group.Plus && MissileTeam(u); var front = b.Group.Plus ? press.TryGetValue(b.Group, out var ps) ? goal + ps.Dir * ps.Ahead : goal : goal;
+            bool anchor = AiRules.WatchPosts.On(b.Group.Plus) && MissileTeam(u); var front = AiRules.WatchPosts.On(b.Group.Plus) ? press.TryGetValue(b.Group, out var ps) ? goal + ps.Dir * ps.Ahead : goal : goal;
             if (anchor) { if (NoWayIn(b, u, w, now) || Look(bus, b, u, w, goal, now)) continue; }
-            else if (!w.Recon && Flat(w.At, front) > 1100f && b.Group.Plus && zones.Any(q => q != null && q.Data != null && q.Data.UID == w.Zone && q.CapturedBy != null && q.CapturedBy.UID == b.TeamUid) && !HasTeam(b, w.Zone, u)) { w.FarSince = -1f; S(b, "watch_keeps_zone"); }   // the last team of a zone of ours stays
+            else if (!w.Recon && Flat(w.At, front) > 1100f && AiRules.WatchPosts.On(b.Group.Plus) && zones.Any(q => q != null && q.Data != null && q.Data.UID == w.Zone && q.CapturedBy != null && q.CapturedBy.UID == b.TeamUid) && !HasTeam(b, w.Zone, u)) { w.FarSince = -1f; S(b, "watch_keeps_zone"); }   // the last team of a zone of ours stays
             else if (!w.Recon && Flat(w.At, front) > 1100f) { if (w.FarSince < 0f) w.FarSince = now; else if (now - w.FarSince > 45f) { b.Watch.Remove(u); b.Garrison.Remove(u); S(b, "watch_moves_on"); continue; } } else w.FarSince = -1f;
             if (garrisoned.Contains(u)) S(b, w.Recon ? "watch_recon_in_building" : "watch_at_in_building");
-            else if (b.Group.Plus && minds.TryGetValue(u, out var mind) && (mind.State != SquadState.Waits && mind.State != SquadState.Idle || now - mind.ContactAt < 60f)) w.OrderedAt = now;   // on its way, or held up by the enemy
+            else if (AiRules.SquadMinds.On(b.Group.Plus) && minds.TryGetValue(u, out var mind) && (mind.State != SquadState.Waits && mind.State != SquadState.Idle || now - mind.ContactAt < 60f)) w.OrderedAt = now;   // on its way, or held up by the enemy
             else if (w.HidAt < 0f && now - w.OrderedAt > 40f) { if (w.Tries++ < 3) { w.OrderedAt = now; EnterBuilding(bus, b, u, w.At); } else { b.Watch.Remove(u); S(b, "watch_no_way_in"); } }
         }
         var none = new HashSet<long>();
@@ -164,10 +164,10 @@ internal static partial class Commander
             bool recon = role == Role.Recon; float range = recon ? 550f : AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)); if (range < 450f) continue;
             // the LLM's team: missile teams camp in high places ("there are certain units that should be camping, like ATGM teams in high vantage points or
             // buildings"); of the ordinary squads with a launcher one at most, the others go with the attack ("its just sitting in buildings") (Osama 22 Dec 2026)
-            if (b.Group.Plus && !recon && !MissileTeam(u) && b.Watch.Any(w => !w.Value.Recon && b.Army.Of(w.Key) == b.Group.Part)) continue;
-            if (b.Group.Plus && !recon && Tune.WatchCap.For(b.Uid) is > 0f and var cap && bots.Where(o => o.TeamUid == b.TeamUid).Sum(o => o.Watch.Values.Count(w => !w.Recon && w.Zone == b.Group.Zone)) >= cap) { S(b, "watch_at_cap"); continue; }
+            if (AiRules.WatchPosts.On(b.Group.Plus) && !recon && !MissileTeam(u) && b.Watch.Any(w => !w.Value.Recon && b.Army.Of(w.Key) == b.Group.Part)) continue;
+            if (AiRules.WatchPosts.On(b.Group.Plus) && !recon && Tune.WatchCap.For(b.Uid) is > 0f and var cap && bots.Where(o => o.TeamUid == b.TeamUid).Sum(o => o.Watch.Values.Count(w => !w.Recon && w.Zone == b.Group.Zone)) >= cap) { S(b, "watch_at_cap"); continue; }
             var face = Facing(b, goal, now); (Vector3 at, float h) best = default; float top = float.MinValue, sees = 0f; var fits = new List<((Vector3 at, float h) c, float s)>();
-            bool anchors = b.Group.Plus && !recon && MissileTeam(u); int foes = 0;
+            bool anchors = AiRules.WatchPosts.On(b.Group.Plus) && !recon && MissileTeam(u); int foes = 0;
             if (anchors)
             {
                 if (GroundFoes(b, now).Any(f => Flat(f, p) < 150f)) { S(b, "post_enemy_close"); continue; } b.NoWatch[u] = now + 10f; var l = Posts(b, u, goal, now, out face); if (l.Count == 0) { S(b, "post_waits_with_group"); continue; }
@@ -177,7 +177,7 @@ internal static partial class Commander
             {
                 float walk = Flat(c.at, p), d = Flat(c.at, face); if (walk > 600f || d > range * 0.95f || d < range * 0.3f || Flat(c.at, b.Spawn) > Flat(face, b.Spawn)) continue;
                 if (bots.Any(o => o.TeamUid == b.TeamUid && o.Watch.Values.Any(w => Flat(w.At, c.at) < 40f)) || Known2(b).Any(e => now - e.T < 60f && Flat(e.At, c.at) < 220f)) continue;
-                float s = Math.Min(c.h, 30f) - Math.Abs(d - 0.7f * range) / 30f - walk / 60f; if (b.Group.Plus) fits.Add((c, s + Math.Clamp(c.h - 30f, 0f, 30f) * 0.5f)); else if (s > top) { top = s; best = c; }
+                float s = Math.Min(c.h, 30f) - Math.Abs(d - 0.7f * range) / 30f - walk / 60f; if (AiRules.WatchPosts.On(b.Group.Plus)) fits.Add((c, s + Math.Clamp(c.h - 30f, 0f, 30f) * 0.5f)); else if (s > top) { top = s; best = c; }
             }
             // the LLM's team: of the 15 best by height and way, the one with the best view; nothing that sees less than a fifth of the ground in front of it
             foreach (var (c, s) in fits.OrderByDescending(x => x.s).Take(15)) { float v = View(c.at, face, range), all = s + 60f * v; if (v >= 0.2f && all > top) { top = all; best = c; sees = v; } }
@@ -186,11 +186,11 @@ internal static partial class Commander
             var wa = new Watcher { At = best.at, Face = face, Zone = b.Group.Zone, Recon = recon, Since = now, OrderedAt = now }; b.Watch[u] = wa; b.Cover.Remove(u); b.Garrison.Remove(u); b.Group.Wave.Remove(u);
             EnterBuilding(bus, b, u, best.at); Note(b, u, "Watch"); S(b, recon ? "watch_recon" : "watch_at");
             // its vehicle with an infantry supply ability parks right behind the building, away from the enemy (the ordinary bots: SupplyRides, CommanderSupply.cs)
-            if (b.Group.Plus && b.HomeT.TryGetValue(u, out int car) && b.Units.ContainsKey(car) && !aboard.ContainsValue(car) && !b.Retreating.ContainsKey(car) && AiFacts.Supply(unitIdOf.GetValueOrDefault(car)) && !Posted(b, car))
+            if (AiRules.RideBehindBuilding.On(b.Group.Plus) && b.HomeT.TryGetValue(u, out int car) && b.Units.ContainsKey(car) && !aboard.ContainsValue(car) && !b.Retreating.ContainsKey(car) && AiFacts.Supply(unitIdOf.GetValueOrDefault(car)) && !Posted(b, car))
             {
                 wa.Car = car; var behind = Behind(best.at, face, 40f); b.Group.Wave.Remove(car); Drive(bus, new List<int> { car }, new(), behind, 8f, -9130); Note(b, car, "WatchSupply"); S(b, "watch_supply_car");
             }
-            if (Few(watchLogs++, 40)) Log($"bot {b.Uid}: {(recon ? "recon" : "anti-tank")} squad {u} takes a {best.h:0} m building {Flat(best.at, goal):0} from its zone, {Flat(best.at, face):0} from the enemy side (range {range:0}{(b.Group.Plus ? $", sees {sees:P0} of the ground there{(anchors ? $" and {foes} enemies" : "")}" : "")}){(wa.Car != 0 ? $", supply vehicle {wa.Car} behind it" : "")}");
+            if (Few(watchLogs++, 40)) Log($"bot {b.Uid}: {(recon ? "recon" : "anti-tank")} squad {u} takes a {best.h:0} m building {Flat(best.at, goal):0} from its zone, {Flat(best.at, face):0} from the enemy side (range {range:0}{(AiRules.WatchPosts.On(b.Group.Plus) ? $", sees {sees:P0} of the ground there{(anchors ? $" and {foes} enemies" : "")}" : "")}){(wa.Car != 0 ? $", supply vehicle {wa.Car} behind it" : "")}");
         }
     }
     // The ride behind the building (Osama 24 Dec 2026: "what happened to the transports staying behind the buildings with the infantry teams to resupply?"). It was sent there once, 40 behind an anti-tank team's building, but the
@@ -201,7 +201,7 @@ internal static partial class Commander
     static bool Posted(Bot b, int u) => parked.ContainsKey(u) || b.Watch.Values.Any(w => w.Car == u);
     static void Park(EcsEventBus bus, Bot b, float now)
     {
-        if (!b.Group.Plus || now < b.NextPark) return; b.NextPark = now + 2.5f;
+        if (!AiRules.RideBehindBuilding.On(b.Group.Plus) || now < b.NextPark) return; b.NextPark = now + 2.5f;
         bool Fit(int car) => b.Units.TryGetValue(car, out var r) && r is Role.Transport or Role.Ifv && !aboard.ContainsValue(car) && !b.Retreating.ContainsKey(car) && !b.DropAt.ContainsKey(car) && !b.CargoTrucks.Contains(car) && AiFacts.Supply(unitIdOf.GetValueOrDefault(car))
             && !b.Cappers.Values.Any(c => c.u == car) && b.Raid?.Car != car && !b.Pickup.Values.Any(x => x.t == car);
         void Hold(int car, Vector3 at, int squad)
@@ -234,7 +234,7 @@ internal static partial class Commander
     // every second: panicked in the building -> out and behind it; calm again -> back in
     static void Panic(EcsEventBus bus, Bot b, float now)
     {
-        if (b.Group.Plus || stressBroken || b.Watch.Count == 0) return;   // the LLM's team: AiSquad.cs, R2 and R3
+        if (AiRules.SquadMinds.On(b.Group.Plus) || stressBroken || b.Watch.Count == 0) return;   // the LLM's team: AiSquad.cs, R2 and R3
         foreach (var (u, w) in b.Watch)
         {
             if (!entByUid.TryGetValue(u, out var e) || !e.IsAlive) continue; int level;

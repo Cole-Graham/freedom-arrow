@@ -20,11 +20,11 @@ internal static partial class Commander
     static readonly Dictionary<long, House> houseAt = new(); static readonly List<House> houseList = new(); static IntPtr housesOf; static bool housesOff; static float housesNext; static int houseCount;
     static bool plusNow; static int menNow;   // whose turn it is (Commander.Tick), and how many men the squad has that looks for a building
     static long HouseCell(float x, float z) => ((long)Mathf.FloorToInt(x / 10f) << 32) ^ (uint)Mathf.FloorToInt(z / 10f);
-    static bool RealHouses => plusNow && !housesOff && houseCount > 0;
+    static bool RealHouses => AiRules.RealCover.On(plusNow) && !housesOff && houseCount > 0;
     static House HouseAt(Vector3 q) { if (!houseAt.TryGetValue(HouseCell(q.x, q.z), out var h) || h.Room < menNow) return null; try { return h.E.IsAlive ? h : null; } catch { return null; } }
     static void MenOf(int u) => menNow = Math.Max(1, AiFacts.SquadSize(unitIdOf.GetValueOrDefault(u)));
     // the terrain for squads: a building nobody can enter is open ground
-    static int CoverType(Vector3 q) { int t = Terrain(q); return t == 3 && RealHouses && HouseAt(q) == null || t == 2 && plusNow && !Trees(q) ? 1 : t; }
+    static int CoverType(Vector3 q) { int t = Terrain(q); return t == 3 && RealHouses && HouseAt(q) == null || t == 2 && AiRules.RealCover.On(plusNow) && !Trees(q) ? 1 : t; }
     // Osama 24 Dec 2026, Dam: "the fucking infantry keeps on standing in the middile of the open instead of seeking cover when there's a fucking building right next to it". Until then one map cell of forest (10 x 10) under the
     // squad's middle was cover: squad 227 stood 101 s beside a few trees. In the trees = at least 5 of the 8 cells around are forest too
     static bool Trees(Vector3 q)

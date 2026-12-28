@@ -101,7 +101,7 @@ internal static class AiOps
             if (ours && z.Home) s += 2f;                                  // a breakthrough: the nearest groups come back
             // the middle first; and a middle zone of ours in danger is reinforced before another one is taken (Osama 22 Dec 2026: "center points or contested
             // points should be reinforced since they're important"; until then holding it counted 2 and taking it 2.5)
-            if (z.Middle && (!ours || g.Plus)) s += ours ? 3.5f : 2.5f;
+            if (z.Middle && (!ours || AiRules.HoldMiddle.On(g.Plus))) s += ours ? 3.5f : 2.5f;
             if (!ours && z.Far)
             {   // no push past the middle while the zones beside it are lost or in danger, and never with everybody
                 s -= 1.5f * zones.Count(y => y.Middle && y.Id != z.Id && (y.Owner == -1 || y.EnemyIn) && D(y.X, y.Z, z.X, z.Z) < 2500f);
@@ -120,7 +120,7 @@ internal static class AiOps
             // thirds of the time (simulated), which wins but is no front
             if (mates.Count(m => m.Zone == z.Id) >= 2 && !(ours && e > help)) s -= 6f;
             // an intruder is dealt with once (Osama 22 Dec 2026, match g9: one squad on Foxtrot drew the groups off Charlie and Delta): no second group where one of twice the enemy's strength goes
-            if (g.Plus && !z.Far && e < 400f && z.Id != g.Zone && mates.Where(m => m.Zone == z.Id).Sum(m => m.Value) >= Math.Max(200f, 2f * e)) s -= 8f;
+            if (AiRules.OneGroupPerIntruder.On(g.Plus) && !z.Far && e < 400f && z.Id != g.Zone && mates.Where(m => m.Zone == z.Id).Sum(m => m.Value) >= Math.Max(200f, 2f * e)) s -= 8f;
             if (z.Id == g.Zone) s += g.Promised ? (g.Deeper >= 0 ? 14f : z.Far ? 7f : 4f) : 2.5f;   // a push needs more: every rule above speaks for the middle (first real match: both pushes were dropped after 12 s). Two bots that take a zone to push on from it stay together
             else if (z.Id == deeper && !ours) s += 14f;
             if (g.Avoid.TryGetValue(z.Id, out float until) && now < until) s -= 5f;
@@ -139,14 +139,14 @@ internal static class AiOps
     // 36 % for the version before it against itself, a sixth 27 %, one unit about even).
     static void LeavePost(BattleGroup g, OpsZone z, List<OpsUnit> units, List<OpsZone> zones, List<BattleGroup> mates)
     {
-        if (!g.Plus || z == null || !z.Middle || !Front(z, zones) || mates.Any(m => m.Zone == z.Id || m.Post.ContainsValue(z.Id))) return;
+        if (!AiRules.LeaveGuard.On(g.Plus) || z == null || !z.Middle || !Front(z, zones) || mates.Any(m => m.Zone == z.Id || m.Post.ContainsValue(z.Id))) return;
         var u = units.Where(u => !u.Busy && D(u.X, u.Z, z.X, z.Z) < 600f).OrderBy(u => u.Foot ? 0 : 1).ThenBy(u => u.Value).FirstOrDefault(); if (u != null) g.Post[u.Id] = z.Id;
     }
 
     // two groups of the LLM's team on one zone come from different sides (Osama 23 Dec 2026: "the issue we have now is armies blob"): straight, right, left; the first one there keeps its side
     static int OwnSide(BattleGroup g, List<BattleGroup> mates)
     {
-        if (!g.Plus) return 0; var there = mates.Where(m => m.Zone == g.Zone && m.Zone >= 0 && m.Value > 0f).ToList(); if (there.Count == 0) return g.Side;
+        if (!AiRules.OwnSides.On(g.Plus)) return 0; var there = mates.Where(m => m.Zone == g.Zone && m.Zone >= 0 && m.Value > 0f).ToList(); if (there.Count == 0) return g.Side;
         bool First(BattleGroup m) => m.ZoneSince < g.ZoneSince || (m.ZoneSince == g.ZoneSince && (m.Bot, m.Part).CompareTo((g.Bot, g.Part)) < 0); if (!there.Any(m => m.Side == g.Side && First(m))) return g.Side;
         foreach (int s in new[] { 0, 1, -1 }) if (!there.Any(m => m.Side == s)) return s; return g.Side;
     }
@@ -196,7 +196,7 @@ internal static class AiOps
 
         // objective: kept while there is work there, and 20 s after it is ours and quiet
         var cur = zones.FirstOrDefault(z => z.Id == g.Zone); bool pick = cur == null || cur.Rear;
-        var twins = g.Plus || g.Deeper < 0 ? new List<BattleGroup>() : mates.Where(m => !m.Plus && m.Deeper == g.Deeper && m.Value >= 150f && (m.Zone == g.Zone || m.Zone == g.Deeper || g.Zone == g.Deeper)).ToList(); g.Paired = twins.Count > 0; float twinValue = twins.Sum(m => m.Value);
+        var twins = !AiRules.PushTogether.On(g.Plus) || g.Deeper < 0 ? new List<BattleGroup>() : mates.Where(m => AiRules.PushTogether.On(m.Plus) && m.Deeper == g.Deeper && m.Value >= 150f && (m.Zone == g.Zone || m.Zone == g.Deeper || g.Zone == g.Deeper)).ToList(); g.Paired = twins.Count > 0; float twinValue = twins.Sum(m => m.Value);
         if (cur != null && cur.Owner == 1)
         {
             float round = EnemyAt(es, cur.X, cur.Z, 900f); if (cur.EnemyIn || round >= Math.Max(60f, 0.6f * (g.Value + twinValue))) g.QuietSince = -1f; else if (g.QuietSince < 0f) g.QuietSince = now;
@@ -213,7 +213,7 @@ internal static class AiOps
         // and the groups decided for themselves; in the simulator both clocks are the same, so it did not show there
         var cmd = g.Command != null && age < g.Command.Until && zones.Any(z => z.Id == g.Command.Zone) ? g.Command : null;   // an order from above beats the group's own choice
         // the last group on a middle zone of ours stays while the enemy is near it, whatever the order says (fifth test match: both groups were sent off Bravo, it was lost)
-        bool pinned = (cmd != null || g.Plus) && cur != null && cur.Middle && cur.Owner == 1 && D(cx, cz, cur.X, cur.Z) < 900f && EnemyAt(es, cur.X, cur.Z, 1800f) >= 0.4f * g.Value && !mates.Any(m => m.Zone == cur.Id); g.Pinned = pinned;
+        bool pinned = (cmd != null || AiRules.HoldMiddle.On(g.Plus)) && cur != null && cur.Middle && cur.Owner == 1 && D(cx, cz, cur.X, cur.Z) < 900f && EnemyAt(es, cur.X, cur.Z, 1800f) >= 0.4f * g.Value && !mates.Any(m => m.Zone == cur.Id); g.Pinned = pinned;
         if (cmd != null && cmd.Zone != g.Zone && cmd.Stance != "retreat" && pinned && !cmd.Insisted) { g.Refuse(cmd.Zone, "it is the last group on its middle zone and the enemy is near", age); g.Why = "stays: last group on this zone, enemy near"; cmd = null; pick = false; }
         // The general is asked every 15 s and changed his mind too often: in the first simulated matches with groups he moved a group to another zone or side 110 times a match, each time it gathered
         // from the start, 21-39 % of the army was attacking (66 % before) and he held a third of the zone points instead of three quarters. An ordered zone stands until the group has attacked it, 180 s at most, and 60 s in any case (first match in the game: two groups swapped zones after 19 s, on the road), unless the group was beaten there,
@@ -245,13 +245,13 @@ internal static class AiOps
         cur = zones.FirstOrDefault(z => z.Id == g.Zone); if (cur == null) { g.State = "no zone"; return o; } g.Owner = cur.Owner;
 
         // muster point: on the way from the objective to our spawn, out of tank and missile range (700-800) when an enemy is known or holds it
-        float e = g.Plus ? EnemyFor(es, cur, zones) : EnemyAt(es, cur.X, cur.Z, Fight); bool ours = cur.Owner == 1; float V(Tune.Number n) => g.Plus ? n.For(g.Bot) : n.Today;   // the numbers the server may set, for the general's groups only
+        float e = AiRules.EnemyOfThisZone.On(g.Plus) ? EnemyFor(es, cur, zones) : EnemyAt(es, cur.X, cur.Z, Fight); bool ours = cur.Owner == 1; float V(Tune.Number n) => g.Plus ? n.For(g.Bot) : n.Today;   // the numbers the server may set, for the general's groups only
         float expect = e > 0f ? V(Tune.KnownFactor) * e : cur.Owner == -1 ? V(Tune.UnknownEnemy) : 0f;
         float dm = D(sx, sz, cur.X, cur.Z);
         if ((g.MusterX == 0f && g.MusterZ == 0f) || (wave.Count == 0 && EnemyAt(es, g.MusterX, g.MusterZ, 500f) >= Math.Max(100f, g.Camp >= 0 ? 0.8f * g.Ready : 0f) && D(g.MusterX, g.MusterZ, sx, sz) > 500f))
         {
             // a zone of ours 600-1,900 from the objective, not further from the group than the objective itself, is where it gathers: it holds the front while it waits
-            bool first = g.MusterX == 0f && g.MusterZ == 0f; var camp = !first || !g.Plus || g.Side != 0 ? null : zones.Where(h => h.Owner == 1 && h.Id != cur.Id && D(h.X, h.Z, cur.X, cur.Z) is >= 600f and <= 1900f && D(cx, cz, h.X, h.Z) < D(cx, cz, cur.X, cur.Z) + 200f && EnemyAt(es, h.X, h.Z, 500f) < 0.5f * g.Value).OrderBy(h => D(h.X, h.Z, cur.X, cur.Z)).FirstOrDefault();
+            bool first = g.MusterX == 0f && g.MusterZ == 0f; var camp = !first || !AiRules.CampOnZone.On(g.Plus) || g.Side != 0 ? null : zones.Where(h => h.Owner == 1 && h.Id != cur.Id && D(h.X, h.Z, cur.X, cur.Z) is >= 600f and <= 1900f && D(cx, cz, h.X, h.Z) < D(cx, cz, cur.X, cur.Z) + 200f && EnemyAt(es, h.X, h.Z, 500f) < 0.5f * g.Value).OrderBy(h => D(h.X, h.Z, cur.X, cur.Z)).FirstOrDefault();
             float back = (g.MusterX == 0f && g.MusterZ == 0f) ? (ours && e < g.Value ? 250f : expect > 0f ? StandOff : StandOffQuiet) : D(g.MusterX, g.MusterZ, cur.X, cur.Z) + 350f; back = Math.Min(back, 0.7f * dm);
             float k = dm > 1f ? back / dm : 0f; g.Camp = camp?.Id ?? -1; float vx = (sx - cur.X) * k, vz = (sz - cur.Z) * k;
             // round the side: 60 degrees off the direct way, 35 when the enemy is known there, else straight. Left and right as the attacker sees them
@@ -273,7 +273,7 @@ internal static class AiOps
             bool back = cmd?.Stance == "retreat" && !cmd.Done; if (back) cmd.Done = true;
             // Nobody attacks alone (Osama 24 Dec 2026, match g74: "I just watched a tank wander through a forest himself"): tank 206 went on for Golf for 90 s after the other three of its group were gone, since no enemy was known near it. The last one of a
             // wave goes back to the gathering point, unless others of ours are at that zone
-            bool alone = g.Plus && !ours && wave.Count == 1 && expect > 0f && friends + g.Company < 150f && now - g.LaunchedAt > 12f && !(worth > 0f && g.WaveValue >= worth && g.Peak <= g.WaveValue + 1f);   // the last: it set out alone (alone_worth)
+            bool alone = AiRules.NobodyAlone.On(g.Plus) && !ours && wave.Count == 1 && expect > 0f && friends + g.Company < 150f && now - g.LaunchedAt > 12f && !(worth > 0f && g.WaveValue >= worth && g.Peak <= g.WaveValue + 1f);   // the last: it set out alone (alone_worth)
             if (back || alone || (g.WaveValue < V(Tune.FallBackAt) * g.Peak && local > V(Tune.FallBackAgainst) * own))
             {
                 foreach (var u in wave) { o.Add(new OpsOrder { Unit = u.Id, Kind = OpsKind.FallBack, Zone = cur.Id, X = g.MusterX, Z = g.MusterZ }); g.Last[u.Id] = (OpsKind.FallBack, cur.Id, now); }
@@ -291,7 +291,7 @@ internal static class AiOps
         // for one that is on the last kilometre, 60 s at most, and goes with one that went in less than 40 s ago
         // Lateralus 23 Dec 2026: "in the opening stages of a game its important for motorized (fast wheeled forces) to take advantage of their speed and not wait for mechanized units to catch up": to a zone nobody holds, with no enemy
         // known, whoever arrives in the first 3 minutes goes in at once, and no group waits for another one
-        bool race = g.Plus && age < 180f && cur.Owner == 0 && e <= 0f; if (race && ready.Count > 0 && cmd?.Stance is not ("gather" or "retreat")) go = true;
+        bool race = AiRules.OpeningRace.On(g.Plus) && age < 180f && cur.Owner == 0 && e <= 0f; if (race && ready.Count > 0 && cmd?.Stance is not ("gather" or "retreat")) go = true;
         if (g.Plus && !race && !ours && g.WaveValue <= 0f && cmd != null && cmd.Stance is "push" or "attack")
         {
             var pair = mates.Where(m => m.Plus && m.Zone == cur.Id && m.Value >= 150f && m.Command?.Stance is "push" or "attack").ToList();
@@ -307,8 +307,8 @@ internal static class AiOps
         // all_in: another group of ours attacks this zone now: with it, not after it
         bool joins = area > 0f && g.WaveValue <= 0f && ready.Count > 0 && cmd?.Stance is not ("gather" or "retreat") && power >= V(Tune.WaveJoin) * expect && mates.Any(m => m.Plus && m.Zone == cur.Id && m.WaveValue > 0f); if (joins && !go) { go = true; g.AreaJoined++; }
         // tanks wait up to a minute for the squads of their group before they go at an enemy (Osama 24 Dec 2026, match g60: "there's no infantry screaning for the tanks"). Foot: squads and loaded rides
-        if (g.Plus && go && !race && !joins && !ours && expect > 0f && waited < 60f && g.WaveValue <= 0f && !ready.Any(u => u.Foot) && waiting.Any(u => u.Foot && !ready.Contains(u))) { go = false; g.WaitFoot = true; } else g.WaitFoot = false;
-        if (g.Plus && go && !race && !ours && expect > 0f && ready.Count + wave.Count < 2 && friends + g.Company < 150f && !(worth > 0f && g.Ready >= worth && waited >= 60f)) go = false;   // and none sets out alone (g74: "wave of 1 worth 165 goes in against 450")
+        if (AiRules.TanksWaitForSquads.On(g.Plus) && go && !race && !joins && !ours && expect > 0f && waited < 60f && g.WaveValue <= 0f && !ready.Any(u => u.Foot) && waiting.Any(u => u.Foot && !ready.Contains(u))) { go = false; g.WaitFoot = true; } else g.WaitFoot = false;
+        if (AiRules.NobodyAlone.On(g.Plus) && go && !race && !ours && expect > 0f && ready.Count + wave.Count < 2 && friends + g.Company < 150f && !(worth > 0f && g.Ready >= worth && waited >= 60f)) go = false;   // and none sets out alone (g74: "wave of 1 worth 165 goes in against 450")
         if (go && !race && !joins && !ours && expect > 0f && g.WaveValue <= 0f && waited < 120f && g.Ready < V(Tune.WaveLeast) * g.Value) go = false;   // the first wave takes a share of the group with it (0: no such rule)
         if (g.WaitFire && !ours && g.WaveValue <= 0f) go = false;
         if (g.WaveNow >= 0f)
@@ -340,7 +340,7 @@ internal static class AiOps
             bool same = last.kind == kind && last.zone == cur.Id;
             if (same && (kind is OpsKind.Hold or OpsKind.StandOff || since < (kind == OpsKind.Muster ? 45f : 60f) || (kind == OpsKind.Muster && D(u.X, u.Z, g.MusterX, g.MusterZ) < Near))) continue;
             g.Last[u.Id] = (kind, cur.Id, now);
-            var (mx, mz) = g.Plus && kind == OpsKind.Muster ? Place(g, u.Id, cur) : (g.MusterX, g.MusterZ); o.Add(new OpsOrder { Unit = u.Id, Kind = kind, Zone = cur.Id, X = kind == OpsKind.Muster ? mx : cur.X, Z = kind == OpsKind.Muster ? mz : cur.Z });
+            var (mx, mz) = AiRules.SpreadOut.On(g.Plus) && kind == OpsKind.Muster ? Place(g, u.Id, cur) : (g.MusterX, g.MusterZ); o.Add(new OpsOrder { Unit = u.Id, Kind = kind, Zone = cur.Id, X = kind == OpsKind.Muster ? mx : cur.X, Z = kind == OpsKind.Muster ? mz : cur.Z });
         }
         return o;
     }

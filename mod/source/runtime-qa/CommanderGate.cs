@@ -63,7 +63,7 @@ internal static partial class Commander
     }
     static void LeaveWays(EcsEventBus bus, Il2CppSystem.Collections.Generic.IReadOnlyList<int> list)
     {
-        if (!plusNow || wayOff) return; var l = list?.TryCast<Il2CppSystem.Collections.Generic.List<int>>(); if (l != null) for (int i = 0; i < l.Count; i++) if (!Aboard(l[i])) LeaveWay(bus, l[i]);
+        if (!AiRules.LeaveGroupDrive.On(plusNow) || wayOff) return; var l = list?.TryCast<Il2CppSystem.Collections.Generic.List<int>>(); if (l != null) for (int i = 0; i < l.Count; i++) if (!Aboard(l[i])) LeaveWay(bus, l[i]);
     }
     static (float soft, float at) Reaches(int u) { int id = unitIdOf.GetValueOrDefault(u); float soft = Mathf.Clamp(AiFacts.SoftRange(id), 250f, 450f); return (soft, Mathf.Clamp(Math.Max(AiFacts.AtRange(id), soft), 250f, 700f)); }
     static bool InCover(int u, Vector3 p) => garrisoned.Contains(u) || Trees(p);
@@ -94,7 +94,7 @@ internal static partial class Commander
     static readonly Dictionary<int, (float since, bool told)> exposed = new();
     static void Rules(Bot b, float now)
     {
-        if (!b.Group.Plus) return;
+        if (!AiRules.SquadMinds.On(b.Group.Plus)) return;
         foreach (var u in b.Infantry)
         {
             if (!b.Units.ContainsKey(u) || Aboard(u)) { exposed.Remove(u); continue; } var p = PosOf(u); if (p == Vector3.zero) continue; S(b, "rule_seconds"); float enemy;

@@ -26,7 +26,7 @@ internal static partial class Commander
     static string keepSide = ""; static bool keepFoot, keepOff; static float keepAt; static long keepTicks; static readonly Dictionary<string, int> keptLogs = new();
     static readonly Dictionary<(int team, long shooter, int round), Threat> threats = new(); static readonly Dictionary<int, Vector3> lastTo = new(), keepPos = new();
     static bool Keeping => keepSide != "" && !keepOff;
-    static bool Keeps(Bot b) => Keeping && b.Group.Plus && (keepSide == "both" || keepSide == b.Side);
+    static bool Keeps(Bot b) => Keeping && AiRules.KeepTanks.On(b.Group.Plus) && (keepSide == "both" || keepSide == b.Side);
     static bool Counts(Threat t) => t.Foot || !keepFoot;
 
     static void KeepReset(string flag)

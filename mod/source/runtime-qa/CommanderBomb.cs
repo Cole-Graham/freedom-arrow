@@ -57,7 +57,7 @@ internal static partial class Commander
     static readonly HashSet<int> hadAam = new(); static readonly Dictionary<int, float> planeHp = new();
     static void PlanesHome(EcsEventBus bus, Bot b, float now)
     {
-        if (!b.Group.Plus) return;
+        if (!AiRules.PlaneRuns.On(b.Group.Plus)) return;
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home).ToList())
             foreach (var u in tf.Units.ToList())
             {

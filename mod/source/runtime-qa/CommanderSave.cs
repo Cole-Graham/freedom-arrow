@@ -46,7 +46,7 @@ internal static partial class Commander
 
     static void Save(EcsEventBus bus, Bot b, float now)
     {
-        if (!b.Group.Plus) return; GetOut(bus, b, now);
+        if (!AiRules.SaveVehicles.On(b.Group.Plus)) return; GetOut(bus, b, now);
         if (now - saveSecond >= 1f) { saveSecond = now; saveSearches = 0; }
         foreach (var u in saving.Keys.Where(u => b.Units.ContainsKey(u)).ToList())
         {
@@ -59,7 +59,7 @@ internal static partial class Commander
             bool keep = Keeps(b), team = keep && l.Any(x => x.Foot);   // keep_tanks: no pause between two saves, and no duel with an infantry weapon
             if (!b.Units.TryGetValue(u, out var role) || saving.ContainsKey(u) || b.Retreating.ContainsKey(u) || b.DropAt.ContainsKey(u) || !(keep && (team || !keepFoot)) && now - savedAt.GetValueOrDefault(u, -99f) < 30f || saveSearches >= 4) continue;
             var p = PosOf(u); if (p == Vector3.zero) continue; float hp = b.Hp.GetValueOrDefault(u, 1f), left = hp * armourOf[u].hp, mine = AiFacts.GroundRange(unitIdOf.GetValueOrDefault(u)); var near = l.OrderBy(x => x.Dist).First();
-            bool tank = role == Role.Armor && !AiClass.Support(gameDb?.Get(unitIdOf.GetValueOrDefault(u)), b.Group.Plus, Tune.LightBacksOff.For(b.Uid)); if (role == Role.Armor && !tank) S(b, "light_tank_under_fire");   // light_backs_off
+            bool tank = role == Role.Armor && !AiClass.Support(gameDb?.Get(unitIdOf.GetValueOrDefault(u)), AiRules.LightTanksSupport.On(b.Group.Plus), Tune.LightBacksOff.For(b.Uid)); if (role == Role.Armor && !tank) S(b, "light_tank_under_fire");   // light_backs_off
             bool deadly = l.Sum(x => x.Damage) >= 0.9f * left, reply = mine >= near.Dist && role is Role.Armor or Role.Ifv or Role.AT, assault = notes.GetValueOrDefault(u) == "Assault";
             // a healthy tank or IFV that can shoot back at a single opponent fights on, and a wave that goes in is not stopped by one gun
             if (!team && (reply && !(deadly && (l.Count >= 2 || hp < 0.7f || !tank)) || (assault && l.Count < 2 && hp >= 0.7f))) continue;

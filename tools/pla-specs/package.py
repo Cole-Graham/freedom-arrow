@@ -77,6 +77,8 @@ if _st!=a.prev and not os.environ.get('BA_DEVPOST_SKIP'):raise SystemExit(f'The 
 sys.path.insert(0,str(ROOT/'tools/native-models'));import native_only_gate;print('Native-only gate:',json.dumps(native_only_gate.check(),ensure_ascii=False),flush=True)
 # Lateralus 26 Dec 2026 ("make it standard to check everything whenever the vanilla game updates"): no build for a game version whose hooks were not swept.
 if subprocess.run([sys.executable,str(ROOT/'tools/game-update/hook_sweep.py'),'gate']).returncode:raise SystemExit('The hooks were not checked against this game version (above): docs/development/GAME-UPDATE.md')
+# Lateralus 28 Dec 2026: the ordinary bots and the LLM's team share their unit behaviours; each difference has its line in AiRules.cs.
+if subprocess.run([sys.executable,str(ROOT/'tools/ai-sim/rules.py'),'-q']).returncode:raise SystemExit('A behaviour of only one AI team is not in mod/source/runtime-qa/AiRules.cs (above)')
 # The general's code is on this branch since 25 Dec 2026 (Osama: "keep everything on one branch", "On the dev branch"), and its live bridge is a copy of its own: with an old one ChatGPT is silent on every "vs AI ChatGPT" map. Every build has those maps since 0.9.16-rc.2 (Osama 26 Dec 2026: "That's the main point of the patch"), so every build is checked.
 if not os.environ.get('BA_OLD_BRIDGE_OK'):
     if subprocess.run([sys.executable,str(ROOT/'tools/ai-general/live_gate.py')]).returncode:raise SystemExit('The live ChatGPT bridge is older than the general in this build (above). Update it with the build; BA_OLD_BRIDGE_OK=<why> builds all the same')

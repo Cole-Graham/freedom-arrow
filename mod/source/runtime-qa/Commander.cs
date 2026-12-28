@@ -152,7 +152,7 @@ internal static partial class Commander
                 try
                 {
                     if (now >= b.NextBuy) { b.NextBuy = now + (b.Group.Plus && now - b.BattleAt < 10f ? 0.25f : BuyEvery); Census(bus, b); Buy(bus, b); }   // the general's opening list at once (Osama 23 Dec 2026: "it didn't buy a full opener"; one every 3 s took 33 s)
-                    if (now >= b.NextOrder || (b.Group.Plus && now - b.BattleAt < 20f && now >= b.NextOrder - OrderEvery + 1.5f)) { b.NextOrder = now + OrderEvery; Census(bus, b); Orders(bus, b, zones); }
+                    if (now >= b.NextOrder || (AiRules.OpeningRace.On(b.Group.Plus) && now - b.BattleAt < 20f && now >= b.NextOrder - OrderEvery + 1.5f)) { b.NextOrder = now + OrderEvery; Census(bus, b); Orders(bus, b, zones); }
                     if (now >= b.NextReport) { b.NextReport = now + 60f; Report(bus, b, zones); }
                     if (now >= b.NextUnloadCheck) { b.NextUnloadCheck = now + 1f; ReadState(); KeepPass(now); if (b.DropAt.Count > 0) Unloads(bus, b, now); Engaged(bus, b, now); AirAlert(bus, b, now); Rules(b, now); Save(bus, b, now); PlanesHome(bus, b, now); PlaneGuard(bus, b, now); PlaneLook(b, now); Planes(bus, b, now); Pilots(bus, b, now); Panic(bus, b, now); KeepRadars(bus, b); Observe(bus, b, now); if (now >= b.NextRetreat) { b.NextRetreat = now + 2f; Retreats(bus, b, now, zones); } }   // every second: unload, squads under fire to cover, radar keeper
                 }
@@ -189,7 +189,7 @@ internal static partial class Commander
             b.SpawnPoint = SpawnPointFor(b.TeamUid, out b.Spawn); SpawnPointFor(b.EnemyTeamUid, out b.EnemySpawn); SpawnPoints(b); b.Index = bots.Count(x => x.Side == side);
             // Home is a ground spawn (Osama 23 Dec 2026, Dam: "they did buy them but sent them the wrong way?"). SpawnPointFor takes the team's first spawn point in the file, on Dam for Alpha the one for planes, thousands off the map:
             // the front line, the depots and all three long-range SAMs were placed on the way there. The normal AI still has it, until Osama or Lateralus want it changed
-            if (b.Army.G[0].Plus) { if (b.Spawns.Count > 0 && !b.Spawns.Any(x => x.uid == b.SpawnPoint)) { Log($"bot {b.Uid}: home was {b.Spawn:F0}, not a ground spawn; now {b.Spawns[0].pos:F0}"); (b.SpawnPoint, b.Spawn) = b.Spawns[0]; } if (b.EnemySpawns.Count > 0 && !b.EnemySpawns.Any(x => Flat(x, b.EnemySpawn) < 5f)) b.EnemySpawn = b.EnemySpawns[0]; }
+            if (AiRules.GroundHome.On(b.Army.G[0].Plus)) { if (b.Spawns.Count > 0 && !b.Spawns.Any(x => x.uid == b.SpawnPoint)) { Log($"bot {b.Uid}: home was {b.Spawn:F0}, not a ground spawn; now {b.Spawns[0].pos:F0}"); (b.SpawnPoint, b.Spawn) = b.Spawns[0]; } if (b.EnemySpawns.Count > 0 && !b.EnemySpawns.Any(x => Flat(x, b.EnemySpawn) < 5f)) b.EnemySpawn = b.EnemySpawns[0]; }
             b.Goal = b.Spawn;
             float t = Time.unscaledTime; b.NextBuy = t + 1f + bots.Count; b.NextOrder = t + 4f + bots.Count; b.NextReport = t + 60f;
             bots.Add(b);
@@ -235,14 +235,14 @@ internal static partial class Commander
         // Both AIs (until 23 Dec 23:04 only the LLM's team; Osama then: "what did I say about Baltic spec?"). The US with its five own specs: USMC, Armored, Airborne, Stryker, SOF (Osama 23 Dec 2026: "make sure the AI never uses the baltic
         // battalion when it is selected to play the US, only use the 5 US specs"). Baltic, Blue Dragon and ROC are USA in the game's data too
         if (b.Country == 2) foreach (var k in names.Keys.Where(k => k is not (3 or 4 or 5 or 6 or 13)).ToList()) names.Remove(k);
-        var pick = AiDeck.PickSpecs(gameDb, names.Keys.ToList(), profiles, rng, out string profile, b.Group.Plus ? AiDeck.ArmourWeight : 1);
+        var pick = AiDeck.PickSpecs(gameDb, names.Keys.ToList(), profiles, rng, out string profile, AiRules.ArmourDecks.On(b.Group.Plus) ? AiDeck.ArmourWeight : 1);
         // an offline test match again with the same decks: "decks=3:17+21,4:20+21" in the flag file (Osama 23 Dec 2026: "can we watch deepseek play that same match?", "map and spec")
         if (offlineTest && System.Text.RegularExpressions.Regex.Match(testFlag ?? "", $@"[=,]{b.Uid}:(\d+)\+(\d+)") is { Success: true } fixedDeck)
         {
             var same = new List<int> { int.Parse(fixedDeck.Groups[1].Value), int.Parse(fixedDeck.Groups[2].Value) };
             if (same.All(names.ContainsKey)) { pick = same; profile = "fixed by the test"; } else Log($"bot {b.Uid}: test deck {string.Join("+", same)} is not possible for country {b.Country}, a random one instead");
         }
-        if (b.Group.Plus && profile != "fixed by the test") pick = AiDeck.WithBombs(gameDb, names.Keys.ToList(), pick, b.Country, rng, ref profile);
+        if (AiRules.PlaneBudget.On(b.Group.Plus) && profile != "fixed by the test") pick = AiDeck.WithBombs(gameDb, names.Keys.ToList(), pick, b.Country, rng, ref profile);
         b.Deck = string.Join(" + ", pick.Select(s => names[s])); b.Cards.AddRange(AiDeck.Build(gameDb, pick, b.Country, true, out string log)); b.Plan = new AiBuy(b.Cards, rng) { Plus = b.Group.Plus, Bot = b.Uid }; b.Specs = pick.ToArray();
         Log($"bot {b.Uid}: deck '{b.Deck}' (bot profile {profile}, specs {string.Join("+", pick)}): {log}");
     }
@@ -258,7 +258,7 @@ internal static partial class Commander
     static readonly Dictionary<int, float> strays = new(); static int strayLogs;
     static void Strays(EcsEventBus bus, Bot b, HashSet<int> live)
     {
-        if (!b.Group.Plus) return; float now = Time.unscaledTime; var cq = new CountUnitsData { WithPlayerUID = b.Uid, WithGroup = "FACMDC" + b.Uid, CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None, IncludeCargo = true, IncludeHidden = true };
+        if (!AiRules.SquadsKnown.On(b.Group.Plus)) return; float now = Time.unscaledTime; var cq = new CountUnitsData { WithPlayerUID = b.Uid, WithGroup = "FACMDC" + b.Uid, CategoryFilter = UnitCategoryType.None, UnitTypeFilter = UnitType.None, IncludeCargo = true, IncludeHidden = true };
         var r = bus.Gameplay.CountUnits.Invoke(ref cq); if (r == null) return;
         foreach (var u in r)
         {
@@ -276,7 +276,7 @@ internal static partial class Commander
             var got = b.Sink.Units.GetList?.TryCast<Il2CppSystem.Collections.Generic.List<int>>();
             // The LLM's team buys its opener at once, a unit every 0.25 s, and read this list when only the vehicle was in it: its squads were never known to the bot. They got out somewhere, had no orders and stood in the open
             // (Osama 23 Dec 2026, Dam: "a bunch of infantry on A just sit in the open"; matches g42-g48: one or two vehicles of each bot's opener). Now it waits until the vehicle and all its squads are there, 3 s at most
-            if (b.Group.Plus && got != null && got.Count > 0 && b.Bought != null && got.Count < (b.Bought.Ride != null ? 2 : 1) + b.Bought.Extra.Count && Time.unscaledTime - b.SinkAt < 3f) got = null;
+            if (AiRules.SquadsKnown.On(b.Group.Plus) && got != null && got.Count > 0 && b.Bought != null && got.Count < (b.Bought.Ride != null ? 2 : 1) + b.Bought.Extra.Count && Time.unscaledTime - b.SinkAt < 3f) got = null;
             if (got != null && got.Count > 0)
             {
                 var tf = new TaskForce { Support = b.PendingRole is Role.Arty or Role.AA or Role.Supply, Kind = b.PendingRole, StageAt = Time.unscaledTime };
@@ -320,7 +320,7 @@ internal static partial class Commander
                 }
                 if (card.Swap > 0 && swapLogs < 10)
                     foreach (var u in got) { try { if (bus.Gameplay.GetUnitInfo.Invoke(u, out string name, out _)) { swapLogs++; Log($"bot {b.Uid}: unit-swap {card.U.Name} -> unit {card.Swap} requested; the game made '{name}'"); } } catch (Exception x) { Err("swap check", x); } }
-                if (buy.Scout) { foreach (var u in got) { b.Units[u] = card.U.Type == 8 ? Role.Heli : Role.Recon; b.Scouts[u] = (-99f, Vector3.zero); } } else { tf.Front = buy.FrontAa; if (buy.For > 0 && !buy.FrontAa) foreach (var u in tf.Units) b.Army.Join(u, buy.For); if (buy.FrontAa) foreach (var x in buy.Extra) if (x.R != Role.AA && x.UnitId != card.UnitId) tf.Mates[x.UnitId] = x.R; if (!(b.Group.Plus && card.AaHeli)) b.Forces.Add(tf); }
+                if (buy.Scout) { foreach (var u in got) { b.Units[u] = card.U.Type == 8 ? Role.Heli : Role.Recon; b.Scouts[u] = (-99f, Vector3.zero); } } else { tf.Front = buy.FrontAa; if (buy.For > 0 && !buy.FrontAa) foreach (var u in tf.Units) b.Army.Join(u, buy.For); if (buy.FrontAa) foreach (var x in buy.Extra) if (x.R != Role.AA && x.UnitId != card.UnitId) tf.Mates[x.UnitId] = x.R; if (!(AiRules.AaHelis.On(b.Group.Plus) && card.AaHeli)) b.Forces.Add(tf); }
                 b.Sink = null;
             }
         }
@@ -655,7 +655,7 @@ internal static partial class Commander
                 try
                 {
                     var carrierKey = new Dictionary<long, int>(); var loaded = new HashSet<int>(aboard.Values); var cars = new HashSet<int>(); foreach (var bb in bots) foreach (var (u, r) in bb.Units) if (!bb.Infantry.Contains(u) && r is not (Role.Air or Role.Heli or Role.AirAssault or Role.Other)) cars.Add(u);
-                    var plusPlanes = new HashSet<int>(); foreach (var bb in bots) if (bb.Group.Plus) foreach (var (u, r) in bb.Units) if (r == Role.Air) plusPlanes.Add(u);
+                    var plusPlanes = new HashSet<int>(); foreach (var bb in bots) if (AiRules.PlaneRuns.On(bb.Group.Plus)) foreach (var (u, r) in bb.Units) if (r == Role.Air) plusPlanes.Add(u);
                     foreach (var kv in uidOf) if (loaded.Contains(kv.Value) || footInf.Contains(kv.Value) || cars.Contains(kv.Value) || plusPlanes.Contains(kv.Value)) carrierKey[kv.Key] = kv.Value;
                     var wl = weaponSet._entities; int wn = Math.Min(weaponSet.Count, wl?.Length ?? 0);
                     for (int i = 0; i < wn && carrierKey.Count > 0; i++)
@@ -938,25 +938,25 @@ internal static partial class Commander
         foreach (var (u, r) in b.Units)
         {
             i.Value[r] = i.Value.GetValueOrDefault(r) + b.Value.GetValueOrDefault(u, 50f);
-            if (r == Role.Heli) i.Helis++; if (b.Group.Plus && r == Role.Armor && AiClass.Light(gameDb?.Get(unitIdOf.GetValueOrDefault(u)))) { i.LightTanks++; i.LightValue += b.Value.GetValueOrDefault(u, 50f); i.LightIn[Math.Clamp(b.Army.Of(u), 0, 3)]++; }
+            if (r == Role.Heli) i.Helis++; if (AiRules.LightTanksSupport.On(b.Group.Plus) && r == Role.Armor && AiClass.Light(gameDb?.Get(unitIdOf.GetValueOrDefault(u)))) { i.LightTanks++; i.LightValue += b.Value.GetValueOrDefault(u, 50f); i.LightIn[Math.Clamp(b.Army.Of(u), 0, 3)]++; }
             if (r == Role.Armor) i.Tanks++; else if (r is Role.Inf or Role.AT && b.Infantry.Contains(u)) i.Squads++; if (r is not (Role.Supply or Role.Transport or Role.Other)) i.Fighting++; if (r is Role.AA or Role.Arty && !b.Infantry.Contains(u)) i.Rear++;
         }
         // planes lost in the last 5 min: no new one for 100 s after the last loss per plane lost (100, 200, 300 s)
         b.PlanesLost.RemoveAll(t => now - t > 300f); i.NoPlanes = b.PlanesLost.Count > 0 && now - b.PlanesLost[^1] < Math.Min(300f, 100f * b.PlanesLost.Count);
         var g = Groups(b); i.Enemies = g.Count; i.ArmourGroups = g.Count(x => x.armour); foreach (var x in g) i.BigTarget = Math.Max(i.BigTarget, x.cost);
-        if (b.Group.Plus) foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid))
+        if (AiRules.BuyingPicture.On(b.Group.Plus)) foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid))
         {
             int guns = o.Units.Count(k => k.Value == Role.Arty && !o.Mortars.Contains(k.Key) && AiFacts.GroundRange(unitIdOf.GetValueOrDefault(k.Key)) is not (> 0f and < 900f)), ships = o.Units.Count(k => k.Value == Role.Heli && !o.Scouts.ContainsKey(k.Key) && !o.AaHelis.Contains(k.Key));
             if (o == b) i.Mortars = o.Units.Keys.Count(o.Mortars.Contains); i.TeamGuns += guns; i.TeamGunships += ships; i.TeamStrikes += o.StrikePlanes.Count; i.TeamScoutHelis += o.Plan?.ScoutHelis ?? 0; if (o == b) { i.BigGuns = guns; i.Gunships = ships; }
         }
-        if (b.Group.Plus) { i.NeedAt = NeedsTeam(b); i.PlanePaid = PlaneSale.PaidTo.GetValueOrDefault(b.Uid);
+        if (AiRules.BuyingPicture.On(b.Group.Plus)) { i.NeedAt = NeedsTeam(b); i.PlanePaid = PlaneSale.PaidTo.GetValueOrDefault(b.Uid);
             i.BigTarget = Math.Max(i.BigTarget, BigMass(b, now)); i.DropTarget = BestDrop(b, now); i.MissileTarget = BestDrop(b, now, true); i.GuidedTarget = GuidedWorth(b, now); if (i.Age >= 180f) { S(b, "strike_looks"); if (i.DropTarget >= 180) S(b, "strike_bomb_target"); if (i.MissileTarget >= 120) S(b, "strike_missile_target"); } i.EnemyPlanes = Jets(b, now).Count;
             var others = bots.Where(o => o != b && o.TeamUid == b.TeamUid && o.Plan != null).ToList(); bool Fresh(Bot o) => o.SeadPlanes.Any(q => fuelRatio.GetValueOrDefault(q, 1f) > 0.8f && !o.Forces.Any(f => f.Home && f.Units.Contains(q))); if (!Fresh(b)) i.Seads = 0; i.MateSead = others.Any(o => Fresh(o) || o.Plan.CanSead); i.SeadWanted = others.Any(o => o.Plan.SeadAsk) && !Fresh(b);   // match g71: an A-10 was bought behind a SEAD plane with half a tank, which went home before it
             // after the opening one fighter for the team: a plane seen in the last minute, none of ours up, none bought in the last 4 min, and this bot has the most money
             var team = bots.Where(o => o.TeamUid == b.TeamUid).ToList(); i.FighterNow = now - planeSeenAt.GetValueOrDefault(b.Side, -999f) < 60f && team.All(o => now - o.FighterAt > 240f && o.CoverPlanes.Count == 0) && team.All(o => o == b || Money(bus, o) <= Money(bus, b)); }
         // the zone the group is at: ours = defends, the enemy's or a push deeper = attacks; a zone nobody holds counts as an attack after the opening
-        if (!b.Group.Plus) { var bg = b.Group; b.Plan.Leans(bg.Zone < 0 || i.Age < 0f ? 0 : bg.Owner == 1 ? -1 : bg.Owner == -1 || bg.PushesDeeper || i.Age > 180f ? 1 : 0, i.Age); }
-        var buy = b.Plan.Decide(i); if (buy != null) { if (!b.Group.Plus) S(b, b.Plan.Stance >= 0.5f ? "bought_attacking" : b.Plan.Stance <= -0.5f ? "bought_defending" : "bought_between"); Spawn(bus, b, buy, i.Age); if (buy.Card.Sead) foreach (var o in bots) if (o.TeamUid == b.TeamUid && o.Plan != null) o.Plan.SeadAsk = false; if (buy.Card.R == Role.Air && b.Group.Plus) Log($"bot {b.Uid} t={i.Age:0}: plane budget {b.Plan.PlaneFund:0} left after {buy.Card.U.Name} ({buy.Cost})"); }
+        if (AiRules.BuyingLean.On(b.Group.Plus)) { var bg = b.Group; b.Plan.Leans(bg.Zone < 0 || i.Age < 0f ? 0 : bg.Owner == 1 ? -1 : bg.Owner == -1 || bg.PushesDeeper || i.Age > 180f ? 1 : 0, i.Age); }
+        var buy = b.Plan.Decide(i); if (buy != null) { if (AiRules.BuyingLean.On(b.Group.Plus)) S(b, b.Plan.Stance >= 0.5f ? "bought_attacking" : b.Plan.Stance <= -0.5f ? "bought_defending" : "bought_between"); Spawn(bus, b, buy, i.Age); if (buy.Card.Sead) foreach (var o in bots) if (o.TeamUid == b.TeamUid && o.Plan != null) o.Plan.SeadAsk = false; if (buy.Card.R == Role.Air && AiRules.PlaneBudget.On(b.Group.Plus)) Log($"bot {b.Uid} t={i.Age:0}: plane budget {b.Plan.PlaneFund:0} left after {buy.Card.U.Name} ({buy.Cost})"); }
         else if (i.Money > 700f && now - b.IdleLog > 60f) { b.IdleLog = now; Log($"bot {b.Uid}: {i.Money:0} points, saving for {(b.Plan.Next == null ? "nothing (no card it may buy)" : $"{b.Plan.Next.Card.U.Name} ({b.Plan.Next.Cost})")}"); }
     }
     static void Spawn(EcsEventBus bus, Bot b, AiBuy.Buy buy, float age)
@@ -1031,7 +1031,7 @@ internal static partial class Commander
         var enemyAt = Threats(b);
         var depotWant = fp + toSpawn.normalized * Math.Min(500f, toSpawn.magnitude * 0.5f);
         // The LLM's team: the dump right behind its long-range SAM. Match g51 (Dam): all three SAMs were empty after 6 1/2 min, the dump was 880-1,590 away, they were gone for 5 min each
-        var samAt = b.Group.Plus ? b.Forces.FirstOrDefault(f => f.Followed && f.OrderedAt > 0f && f.Units.Any(b.LrSam.Contains)) : null; bool samSoon = b.Group.Plus && samAt == null && !b.DepotSet && now - b.BattleAt < 95f && b.LrSam.Count > 0;
+        var samAt = AiRules.DumpBehindSam.On(b.Group.Plus) ? b.Forces.FirstOrDefault(f => f.Followed && f.OrderedAt > 0f && f.Units.Any(b.LrSam.Contains)) : null; bool samSoon = AiRules.DumpBehindSam.On(b.Group.Plus) && samAt == null && !b.DepotSet && now - b.BattleAt < 95f && b.LrSam.Count > 0;
         if (samAt != null) { var hb = b.Spawn - samAt.Spot; hb.y = 0f; depotWant = samAt.Spot + hb.normalized * Math.Min(90f, hb.magnitude * 0.5f); }
         for (int k = 0; k < 10 && enemyAt.Any(g => Vector3.Distance(g, depotWant) < 1000f); k++) depotWant += toSpawn.normalized * Math.Min(250f, Vector3.Distance(depotWant, b.Spawn) * 0.5f);
         bool threatened = b.DepotSet && enemyAt.Any(g => Vector3.Distance(g, b.Depot) < 800f);
@@ -1055,7 +1055,8 @@ internal static partial class Commander
         // high-altitude aircraft behind the front task force's zone, toward the spawn (default loadouts, table units, which the card shows doubled), never past the spawn, 0-200 sideways; then on the nearest spot within 300 that has no
         // building 8+ tall within 150 (the card's 300 m). A static radar is switched off before each move and back on when it arrives.
         Artillery(bus, b, now, fp);
-        if (b.Group.Plus) { Scouts(bus, b, zones, now); AaHelis(bus, b, frontZone, now); PushUp(b, zones, now); Fetch(bus, b, zones, now); SpareRides(bus, b, now); foreach (var g in b.Army.Groups().ToList()) { b.Group = g; try { Press(bus, b, zones, now); } finally { b.Group = b.Army.G[0]; } } }
+        bool llm0 = b.Group.Plus; if (AiRules.ScoutsAhead.On(llm0)) Scouts(bus, b, zones, now); if (AiRules.AaHelis.On(llm0)) AaHelis(bus, b, frontZone, now); if (AiRules.CreepForward.On(llm0)) PushUp(b, zones, now);
+        if (AiRules.RideBack.On(llm0)) { Fetch(bus, b, zones, now); SpareRides(bus, b, now); } if (AiRules.Press.On(llm0)) foreach (var g in b.Army.Groups().ToList()) { b.Group = g; try { Press(bus, b, zones, now); } finally { b.Group = b.Army.G[0]; } }
         foreach (var tf in b.Forces.Where(f => f.Support && f.Kind is not (Role.Supply or Role.Arty)).ToList())   // a copy: FrontAa adds the freed ride as a new force (match 23 Dec 02:35: "Collection was modified", the rest of the pass was lost)
         {
             if (tf.AirSince > 0f) continue;   // set up against a plane (CommanderAirAlert.cs)
@@ -1064,13 +1065,13 @@ internal static partial class Commander
             if (range <= 0f) range = 1500f;   // unknown: 3 km on the card
             // Osama 22 Dec 2026, third LLM test match: "the heavy AA is way too far back, it's not defending the front line against air attacks": 35-45 % of its range behind
             // the front instead of 75-90 % (Lateralus's number of 19 Dec), so it reaches 55-65 % of its range past the front. Test branch only until both agree.
-            if (tf.Wiggle == 0f) { tf.Wiggle = b.Group.Plus ? 0.35f + (float)rng.NextDouble() * 0.10f : 0.75f + (float)rng.NextDouble() * 0.15f; tf.Side = rng.Next(-200, 200); }
+            if (tf.Wiggle == 0f) { tf.Wiggle = AiRules.SamBehindArmy.On(b.Group.Plus) ? 0.35f + (float)rng.NextDouble() * 0.10f : 0.75f + (float)rng.NextDouble() * 0.15f; tf.Side = rng.Next(-200, 200); }
             var dir = toSpawn.normalized; var side = new Vector3(-dir.z, 0f, dir.x);
             var want = fp + dir * Math.Min(range * tf.Wiggle, toSpawn.magnitude) + side * tf.Side + tf.Shift;
             // The LLM's team: behind the army, not behind the front line (Osama 23 Dec 2026: "the AA is too far back again"). The line starts a quarter of the way to the enemy and moves 3 % every 6 s: in match g39 the HQ-16s
             // (range 1,075) stood 1,600 from Juliett and Hotel while both were fought over. It covers the sky from there for the first 75 s, then it stands 35-45 % of its range behind the place where the bot's strongest group gathers or attacks; at most two of a team drive at a time
             bool follows = false, covers = false; var army = Vector3.zero;
-            if (b.Group.Plus && tf.Units.Any(b.LrSam.Contains))
+            if (AiRules.SamBehindArmy.On(b.Group.Plus) && tf.Units.Any(b.LrSam.Contains))
             {
                 // It stays while any group of the team is within 85 % of its range. Match g49: each kept to one group, which crossed the map every 3 min, so the SAMs drove 70 % of the time, 1,500 and more a trip. When none is,
                 // it goes behind the nearest group that no other long-range SAM of the team covers. From the start straight to its place, without a stop at a quarter of the way
@@ -1091,7 +1092,7 @@ internal static partial class Commander
             }
             // not next to a known enemy: at least 900 away
             float near = follows ? Math.Min(900f, 0.5f * range) : 900f;
-            for (int k = 0; b.Group.Plus && k < 12 && enemyAt.Any(g => Vector3.Distance(g, want) < near); k++) want += dir * Math.Min(150f, Vector3.Distance(want, b.Spawn) * 0.5f);
+            for (int k = 0; AiRules.SamBehindArmy.On(b.Group.Plus) && k < 12 && enemyAt.Any(g => Vector3.Distance(g, want) < near); k++) want += dir * Math.Min(150f, Vector3.Distance(want, b.Spawn) * 0.5f);
             // LR SAM escort (Lateralus 21 Dec 2026: "defend it from SEAD with intercept-capable SPAAGs"): an intercept-capable SPAAG group takes
             // an LR SAM group that has no escort yet and parks 60 from it, between it and the front, so it can shoot down anti-radar missiles
             if (tf.Kind == Role.AA && tf.Units.Any(b.Spaag.Contains) && !tf.Units.Any(b.LrSam.Contains))
@@ -1101,7 +1102,7 @@ internal static partial class Commander
                     tf.EscortOf = b.Forces.FirstOrDefault(f => f.Kind == Role.AA && f.Units.Any(b.LrSam.Contains) && !b.Forces.Any(o => o != tf && o.EscortOf == f));
                     if (tf.EscortOf != null && Few(escortLogs++, 12)) Log($"bot {b.Uid}: SPAAG group ({string.Join(",", tf.Units)}) escorts LR SAM group ({string.Join(",", tf.EscortOf.Units)}) against SEAD");
                 }
-                if (tf.EscortOf != null && tf.EscortOf.OrderedAt > 0) { if (!b.Group.Plus) { EscortPark(bus, b, tf, fp, dir, now); continue; } want = tf.EscortOf.Spot - dir * 60f + side * 30f; }   // where the SAM really stands, not the planned spot
+                if (tf.EscortOf != null && tf.EscortOf.OrderedAt > 0) { if (AiRules.EscortInFront.On(b.Group.Plus)) { EscortPark(bus, b, tf, fp, dir, now); continue; } want = tf.EscortOf.Spot - dir * 60f + side * 30f; }   // where the SAM really stands, not the planned spot
             }
             // move only when the spot has shifted by more than 400 (dev.11: "Some units can't have their radar on when they're moving"); a group with a long-range
             // SAM or a static radar only for 1,200 and at most every 4 min, unless a threat comes within 900 (19 Dec: "it moves LR-SAM around too much"; dev.34:
@@ -1109,11 +1110,11 @@ internal static partial class Commander
             // of a long-range SAM's range (1,500), so it fell out of reach of the front it defends
             bool heavy = tf.Units.Any(u => b.LrSam.Contains(u) || b.StaticRadar.Contains(u)); Vector3 here = Vector3.zero; try { here = bus.Gameplay.GetUnitListPosition.Invoke(Ints(tf.Units), true); } catch { }
             bool danger = heavy && here != Vector3.zero && Groups(b).Any(g => g.cost >= 60 && Flat(g.at, here) < near);
-            bool samStays = false, samTurns = b.Group.Plus && tf.Units.Any(b.LrSam.Contains) && SamTurn(b, tf, here, ref want, Tune.SamTurn.For(b.Uid), now, out samStays);   // sam_turn, 0 = today
+            bool samStays = false, samTurns = AiRules.SamBehindArmy.On(b.Group.Plus) && tf.Units.Any(b.LrSam.Contains) && SamTurn(b, tf, here, ref want, Tune.SamTurn.For(b.Uid), now, out samStays);   // sam_turn, 0 = today
             // It follows only when the army has left its cover. Match g41, the first with "behind the army": moved for every 400 the group went, forward or back, the SAMs drove 48 % of the time and were ready to fire 24 % (g39: 29 and 58).
             // So once it stands behind the army it stays while that group is within 80 % of its range, 3 min at least, and gives way to an enemy within half its range once a minute
             // One group for good (Ward): match g42 followed the strongest, which was 4B, 4A, 4C, 4B in turn, and drove 68 % of the time
-            if (tf.OrderedAt > 0 && !samTurns && !(danger && now - tf.OrderedAt > (follows ? 60f : 30f)) && (covers || now - tf.OrderedAt < (!heavy ? 60f : follows ? 75f : b.Group.Plus ? 150f : 240f) || Vector3.Distance(tf.Aim, want) < (!heavy ? 400f : follows ? 400f : b.Group.Plus ? 600f : 1200f) || follows && bots.Where(o => o.TeamUid == b.TeamUid).SelectMany(o => o.Forces.Where(f => f != tf && f.Units.Any(o.LrSam.Contains))).Count(f => !f.Home && f.OrderedAt > 0f && now - f.OrderedAt < 60f) >= 2))
+            if (tf.OrderedAt > 0 && !samTurns && !(danger && now - tf.OrderedAt > (follows ? 60f : 30f)) && (covers || now - tf.OrderedAt < (!heavy ? 60f : follows ? 75f : AiRules.SamBehindArmy.On(b.Group.Plus) ? 150f : 240f) || Vector3.Distance(tf.Aim, want) < (!heavy ? 400f : follows ? 400f : AiRules.SamBehindArmy.On(b.Group.Plus) ? 600f : 1200f) || follows && bots.Where(o => o.TeamUid == b.TeamUid).SelectMany(o => o.Forces.Where(f => f != tf && f.Units.Any(o.LrSam.Contains))).Count(f => !f.Home && f.OrderedAt > 0f && now - f.OrderedAt < 60f) >= 2))
             {   // arrived = the group has stood still for 10 s (the game's move-finished event does not come when several groups use the same order number)
                 if (here != Vector3.zero && Flat(here, tf.StillPos) > 8f) { tf.StillPos = here; tf.StillAt = now; }
                 else if (!tf.Home && now - tf.OrderedAt > 12f && now - tf.StillAt >= 10f) { tf.Home = true; Radar(bus, b, tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList(), true); }
@@ -1121,7 +1122,7 @@ internal static partial class Commander
             }
             if (samStays && !danger) { SamStays(b, tf, now); continue; }
             if (danger) S(b, "lrsam_moved_threat");
-            tf.Followed = follows; tf.Aim = want; int tries = 0; string sky = ""; bool apart = !b.Group.Plus && tf.Units.Any(u => !b.Infantry.Contains(u)); tf.Spot = heavy ? ClearSky(want, b.EnemySpawn - want, enemyAt, out sky, apart) : apart ? OpenSpot(want, out sky) : ClearOfTall(want, out tries); if (Tune.SamTurn.For(b.Uid) > 0f && b.Group.Plus && heavy && here != Vector3.zero && Flats(GroundFoes(b, now)) is var foes && PlaneRules.WayBad(here.x, here.z, tf.Spot.x, tf.Spot.z, foes, Tune.SamTurn.For(b.Uid)) && !PlaneRules.WayBad(here.x, here.z, want.x, want.z, foes, Tune.SamTurn.For(b.Uid))) tf.Spot = want;   // the clear sky may lie nearer to the enemy
+            tf.Followed = follows; tf.Aim = want; int tries = 0; string sky = ""; bool apart = AiRules.AaClearOfBuildings.On(b.Group.Plus) && tf.Units.Any(u => !b.Infantry.Contains(u)); tf.Spot = heavy ? ClearSky(want, b.EnemySpawn - want, enemyAt, out sky, apart) : apart ? OpenSpot(want, out sky) : ClearOfTall(want, out tries); if (Tune.SamTurn.For(b.Uid) > 0f && AiRules.SamBehindArmy.On(b.Group.Plus) && heavy && here != Vector3.zero && Flats(GroundFoes(b, now)) is var foes && PlaneRules.WayBad(here.x, here.z, tf.Spot.x, tf.Spot.z, foes, Tune.SamTurn.For(b.Uid)) && !PlaneRules.WayBad(here.x, here.z, want.x, want.z, foes, Tune.SamTurn.For(b.Uid))) tf.Spot = want;   // the clear sky may lie nearer to the enemy
             tf.OrderedAt = now; tf.Home = false; tf.Stocked = false;   // Home: static radars switched on after this move
             if (Few(parkLogs++, 30)) Log($"bot {b.Uid}: {tf.Kind} group ({tf.Units.Count}) parks {(follows ? $"{Flat(tf.Spot, army):0} behind group {tf.Ward.Id}" : $"{Vector3.Distance(fp, tf.Spot):0} behind the front line")} (range {range:0}, {tf.Wiggle:P0}){(tries < 0 ? ", no spot clear of tall buildings" : tries > 0 ? ", moved clear of tall buildings" : "")}{sky}");
             Radar(bus, b, tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList(), false);
@@ -1232,7 +1233,7 @@ internal static partial class Commander
                     S(b, "arty_sold_no_supply"); if (Few(artyMoveLogs++, 24)) Log($"bot {b.Uid}: artillery {u} at {a.AmmoCostPercents} % ammo and no supply at the depot for 4 min: back to base and sold");
                 }
             }
-            if (tf.Units.Count == 0 || (b.Group.Plus && Guns(bus, b, tf, now)) || now < tf.ArtyNext) continue;
+            if (tf.Units.Count == 0 || (AiRules.Artillery.On(b.Group.Plus) && Guns(bus, b, tf, now)) || now < tf.ArtyNext) continue;
             bool first = tf.ArtyMoves++ == 0;
             float share = first ? 0.21f + (float)rng.NextDouble() * 0.17f : 0.21f + (float)rng.NextDouble() * 0.26f;
             // Lateralus 21 Dec 2026 ("I sometimes see them driving artillery right into the front line and dying suicidally"): the lane point
@@ -1541,14 +1542,14 @@ internal static partial class Commander
         bool wet = CrossesWater(p, goal); if (wet) n = 0;
         for (int i = 1; i <= n; i++) { var q = Vector3.Lerp(p, goal, i / (float)(n + 1)); points.Add(FindCover(q, 70f, taken, out var c1, out _, true) ? c1 : q); }
         bool tall = b.Units.TryGetValue(u, out var role) && role is Role.AT or Role.Recon;   // infantry ATGM / recon: tall buildings
-        var end = FindCover(goal, b.Group.Plus ? 320f : 200f, taken, out var c2, out string kind, !b.Group.Plus, tall: tall) ? c2 : goal; points.Add(end);
+        var end = FindCover(goal, AiRules.SquadMinds.On(b.Group.Plus) ? 320f : 200f, taken, out var c2, out string kind, !AiRules.SquadMinds.On(b.Group.Plus), tall: tall) ? c2 : goal; points.Add(end);
         // into the building (Lateralus 19 Dec: "I don't think the AI is able to put infantry in buildings"): the vanilla Skirmish infantry move
         // ends with AtDestination UnloadAndEnterRandomBuildings; the game's move system then runs its enter-building stage
         // (MoveComplexSystem.EnterBuildingStage -> BuildingService.TryAddEnterBuildingCommand). A route that ends on a building cell asks for
         // UnloadAndEnterSingleBuilding on its last point, so the squad goes into the building it was sent to.
         // never to a place without cover: a wider search, else it stays where it is covered
-        if (b.Group.Plus && kind == "") { if (FindCover(goal, 600f, taken, out var far, out kind)) end = far; else if (garrisoned.Contains(u) || Terrain(p) == 2) { S(b, "stays_no_cover_there"); return; } }
-        bool intoBuilding = kind.Contains("building"); if (b.Group.Plus) { if (SetIntent(b, u, end, want, intoBuilding, notes.GetValueOrDefault(u) ?? "")) b.Cover[u] = (zone, end); return; }
+        if (AiRules.SquadMinds.On(b.Group.Plus) && kind == "") { if (FindCover(goal, 600f, taken, out var far, out kind)) end = far; else if (garrisoned.Contains(u) || Terrain(p) == 2) { S(b, "stays_no_cover_there"); return; } }
+        bool intoBuilding = kind.Contains("building"); if (AiRules.SquadMinds.On(b.Group.Plus)) { if (SetIntent(b, u, end, want, intoBuilding, notes.GetValueOrDefault(u) ?? "")) b.Cover[u] = (zone, end); return; }
         // Lateralus 21 Dec 2026 ("they are always standing out in the open and trying to fight in the open"): on the way the squad only returns
         // fire and does not chase (aggressive radius 0; under fire Engaged sends it into cover); it engages freely (150) from its last point
         for (int i = 0; i < points.Count; i++)
@@ -1573,8 +1574,8 @@ internal static partial class Commander
         var want = armour + away.normalized * Math.Min(stand, away.magnitude);
         bool tall = b.Units.TryGetValue(u, out var role) && role is Role.AT;
         var spot = FindCover(want, 200f, new HashSet<long>(), out var c, out string kind, true, tall: tall) ? c : want;
-        if (b.Group.Plus && garrisoned.Contains(u) && Flat(p, armour) < range && Flat(p, armour) > 120f) { S(b, "stays_and_fights"); return; }   // it can fire from the building it is in
-        if (b.Group.Plus) { if (SetIntent(b, u, spot, SquadPurpose.Hold, kind.Contains("building"), "AtCover")) b.Cover[u] = (-1, spot); S(b, "at_squad_cover"); return; }
+        if (AiRules.SquadMinds.On(b.Group.Plus) && garrisoned.Contains(u) && Flat(p, armour) < range && Flat(p, armour) > 120f) { S(b, "stays_and_fights"); return; }   // it can fire from the building it is in
+        if (AiRules.SquadMinds.On(b.Group.Plus)) { if (SetIntent(b, u, spot, SquadPurpose.Hold, kind.Contains("building"), "AtCover")) b.Cover[u] = (-1, spot); S(b, "at_squad_cover"); return; }
         MoveS(bus, new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false,
             UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "", AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
         MoveS(bus, new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, Queue = true,
@@ -1604,7 +1605,7 @@ internal static partial class Commander
         foreach (var kv in b.Cappers.ToList())
         {
             // match g33: two IFVs told to cap a rear zone as they came in stood at the spawn for 90 and 250 s; still there after 12 s: told again
-            if (b.Group.Plus && b.Units.ContainsKey(kv.Value.u) && now - capCheck.GetValueOrDefault(kv.Value.u).at > 12f)
+            if (AiRules.RearZoneCaps.On(b.Group.Plus) && b.Units.ContainsKey(kv.Value.u) && now - capCheck.GetValueOrDefault(kv.Value.u).at > 12f)
             {
                 var at = PosOf(kv.Value.u); var was = capCheck.GetValueOrDefault(kv.Value.u); capCheck[kv.Value.u] = (at, now); var to = zones.FirstOrDefault(q => q != null && q.Data != null && q.Data.UID == kv.Key);
                 if (was.at > 0f && to != null && Flat(at, was.p) < 15f && Flat(at, to.transform.position) > 400f) { S(b, "capper_told_again"); Drive(bus, new List<int> { kv.Value.u }, new(), to.transform.position, 40f, -9170); }
@@ -1617,7 +1618,7 @@ internal static partial class Commander
             if (Few(capLogs++, 16)) Log($"bot {b.Uid}: rear-zone capper {u} {(alive ? "rejoins" : "lost")} ({(z == null ? "zone gone" : z.CapturedBy != null ? "zone " + z.Data.HUDText + " taken" : now - kv.Value.at > CapSeconds ? "3 min" : "zone " + z.Data.HUDText + " no longer a rear zone")})");
         }
         // in the first 2 minutes a ride with its squad does not stop for a zone at home, a tank behind it does (match g61, 24 Dec 2026: the four squads on fast wheels led the column and all four were given such a zone)
-        bool race = b.Group.Plus && now - b.BattleAt < 120f;
+        bool race = AiRules.OpeningRace.On(b.Group.Plus) && now - b.BattleAt < 120f;
         foreach (var z in rear)
         {
             int zu = z.Data.UID;
@@ -1631,8 +1632,8 @@ internal static partial class Commander
                         bool inf = b.Infantry.Contains(u);
                         // the LLM's team: a squad whose ride is beside it is in it or about to be, it goes where the ride goes (match g23: "he forgot to get his own +4": Golf was given to such a squad, then to a
                         // tank 3,900 away); a ride with its squad may cap
-                        if (b.Group.Plus && inf && b.HomeT.TryGetValue(u, out int own) && b.Units.ContainsKey(own) && Flat(PosOf(own), PosOf(u)) < 60f) continue;
-                        if (inf != pass || Aboard(u) || (aboard.ContainsValue(u) && (!b.Group.Plus || race)) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.DropAt.ContainsKey(u) || !b.Units.TryGetValue(u, out var r) || r is Role.Supply or Role.Other) continue;
+                        if (AiRules.RearZoneCaps.On(b.Group.Plus) && inf && b.HomeT.TryGetValue(u, out int own) && b.Units.ContainsKey(own) && Flat(PosOf(own), PosOf(u)) < 60f) continue;
+                        if (inf != pass || Aboard(u) || (aboard.ContainsValue(u) && (!AiRules.RearZoneCaps.On(b.Group.Plus) || race)) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.DropAt.ContainsKey(u) || !b.Units.TryGetValue(u, out var r) || r is Role.Supply or Role.Other) continue;
                         if (b.Cappers.Values.Any(c => c.u == u) || b.Watch.ContainsKey(u) || b.Garrison.ContainsKey(u) || Posted(b, u) || b.Raid?.Car == u) continue;
                         Vector3 p = b.LastPos.TryGetValue(u, out var lp) ? lp : Vector3.zero;
                         if (p == Vector3.zero) { try { p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { continue; } }
@@ -1643,7 +1644,7 @@ internal static partial class Commander
             }
             if (pick == 0) continue;
             // the LLM's team: the bot with the nearest vehicle does it (it gets its turn within 6 s)
-            if (b.Group.Plus && bots.Any(o => o != b && o.TeamUid == b.TeamUid && o.Forces.Any(f => !f.Support && f.Kind is not (Role.Heli or Role.Air or Role.AirAssault) && f.Units.Any(u => !o.Infantry.Contains(u) && !(race && aboard.ContainsValue(u)) && o.Units.TryGetValue(u, out var ro) && ro is Role.Armor or Role.Ifv or Role.Transport or Role.AT or Role.Recon
+            if (AiRules.RearZoneCaps.On(b.Group.Plus) && bots.Any(o => o != b && o.TeamUid == b.TeamUid && o.Forces.Any(f => !f.Support && f.Kind is not (Role.Heli or Role.Air or Role.AirAssault) && f.Units.Any(u => !o.Infantry.Contains(u) && !(race && aboard.ContainsValue(u)) && o.Units.TryGetValue(u, out var ro) && ro is Role.Armor or Role.Ifv or Role.Transport or Role.AT or Role.Recon
                 && !o.Retreating.ContainsKey(u) && !o.DropAt.ContainsKey(u) && !o.Pickup.ContainsKey(u) && !Posted(o, u) && o.Raid?.Car != u && o.LastPos.TryGetValue(u, out var op) && Vector3.Distance(op, z.transform.position) < best - 300f)))) continue;
             foreach (var f in b.Forces) f.Units.Remove(pick);
             b.Cappers[zu] = (pick, now);
@@ -1657,7 +1658,7 @@ internal static partial class Commander
         // Lateralus 21 Dec 2026: also a squad in the open with an enemy armour group within 900 (not more than every 45 s), into cover within 150
         var armour = Groups(b).Where(g => g.armour).Select(g => g.at).ToList();
         if (!stateBroken) foreach (var u in b.Infantry) { if (Aboard(u)) b.WasAboard.Add(u); else if (b.WasAboard.Remove(u)) { b.OutAt[u] = now; S(b, "squad_got_out"); } }
-        if (b.Group.Plus) { Squads(bus, b, now); return; }   // CommanderSquad.cs
+        if (AiRules.SquadMinds.On(b.Group.Plus)) { Squads(bus, b, now); return; }   // CommanderSquad.cs
         foreach (var u in b.Infantry)
         {
             if (Aboard(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Watch.ContainsKey(u)) continue;
@@ -1666,8 +1667,8 @@ internal static partial class Commander
             Vector3 p; try { p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { continue; }
             if (p == Vector3.zero || (!fired && !armour.Any(g => Vector3.Distance(g, p) < 900f))) continue;
             MenOf(u); b.SmokeAt[u] = now;   // (re-used as the "moved to cover under fire" timer)
-            if (!FindCover(p, b.Group.Plus ? 200f : fired ? 120f : 150f, new HashSet<long>(), out var spot, out string kind, !b.Group.Plus) || Vector3.Distance(p, spot) < 15f) continue;
-            MoveS(bus, new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = b.Group.Plus && kind.Contains("building") ? RulesOfEngagementEnum.Retaliate : RulesOfEngagementEnum.Aggressive, Queue = false,
+            if (!FindCover(p, AiRules.SquadMinds.On(b.Group.Plus) ? 200f : fired ? 120f : 150f, new HashSet<long>(), out var spot, out string kind, !AiRules.SquadMinds.On(b.Group.Plus)) || Vector3.Distance(p, spot) < 15f) continue;
+            MoveS(bus, new MoveSimpleData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = AiRules.SquadMinds.On(b.Group.Plus) && kind.Contains("building") ? RulesOfEngagementEnum.Retaliate : RulesOfEngagementEnum.Aggressive, Queue = false,
                 UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
                 AtDestination = kind.Contains("building") ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
             try { CmdAbility(bus, Ints(new List<int> { u }), NodeAbilityEnum.Sprint, true, true); } catch { }
@@ -1741,7 +1742,7 @@ internal static partial class Commander
                     var px = Pixel(map, q); int t = (int)px.TerrainData;
                     int k = t == 3 ? 0 : t == 2 ? 1 : t == 1 && hedges ? 2 : -1; if (k == 0 && RealHouses && (HouseAt(q) is not { } real || taken.Contains(Cell(real.At)))) continue;
                     // squads go into the trees, not to their edge: the nearest forest cell is always the outermost one, so half of the men stood in the field (match g48, squad 230 for 40 s). Each side without trees counts as 6 further
-                    if (k == 1 && plusNow && !hedges && d2 < best[1]) { int bare = 0; for (int a = -10; a <= 10; a += 10) for (int c = -10; c <= 10; c += 10) if ((a != 0 || c != 0) && (int)Pixel(map, new Vector3(q.x + a, q.y, q.z + c)).TerrainData != 2) bare++; if (bare > 3) continue; float far = Mathf.Sqrt(d2) + 6f * bare; d2 = far * far; }
+                    if (k == 1 && AiRules.RealCover.On(plusNow) && !hedges && d2 < best[1]) { int bare = 0; for (int a = -10; a <= 10; a += 10) for (int c = -10; c <= 10; c += 10) if ((a != 0 || c != 0) && (int)Pixel(map, new Vector3(q.x + a, q.y, q.z + c)).TerrainData != 2) bare++; if (bare > 3) continue; float far = Mathf.Sqrt(d2) + 6f * bare; d2 = far * far; }
                     if (k >= 0 && d2 < best[k]) { best[k] = d2; at3[k] = q; }
                     if (tall && k == 0)
                     {
@@ -1787,7 +1788,7 @@ internal static partial class Commander
             if (hp > b.MaxHp.GetValueOrDefault(u)) b.MaxHp[u] = hp; float max = b.MaxHp[u]; b.Hp[u] = hp / max; if (b.LrSam.Contains(u)) SamLook(b, u, hp / max, now);
             // The general's team (Osama 27 Dec 2026, his first match on 0.9.16c: "all vehicles and infantyry should smoke when theyre 60% hp", "they need to smoke and run to reapir"): every ground vehicle and every squad goes back at 60 % health or less, with smoke.
             // Helicopters, and all units of the ordinary bots, as before: vehicles under 50 %, squads under 40 %
-            bool sixty = b.Group.Plus && role != Role.Heli, hurt = sixty ? hp <= Tune.RetreatHealth.For(b.Uid) * max : hp < (inf ? 0.4f : 0.5f) * max;
+            bool sixty = AiRules.SmokeAndRepair.On(b.Group.Plus) && role != Role.Heli, hurt = sixty ? hp <= Tune.RetreatHealth.For(b.Uid) * max : hp < (inf ? 0.4f : 0.5f) * max;
             // A unit that was hit for all it had stays 5 to 10 s at a health just above 0 before it is gone (fight 10337446: 12 -> 0.0, UnitPotentialDeathResetSystem waits 5 s for the other PC). It is lost: no order, no smoke count
             if (sixty && hp < 0.005f * max) { if (b.Dying.Add(u)) S(b, "retreat_too_late"); continue; }
             if (b.Retreating.TryGetValue(u, out float since))
@@ -1809,7 +1810,7 @@ internal static partial class Commander
                     {
                         if (progress > b.RepairBestHp.GetValueOrDefault(u) + 0.5f) { b.RepairBestHp[u] = progress; b.RepairProgressAt[u] = now; }
                         if (hp >= 0.95f * max && (!rearm || ap >= 90f || (ap < 0f && now - arrived > 60f))) why = "repaired";
-                        else if (b.Group.Plus && rearm && now - b.RepairProgressAt.GetValueOrDefault(u) > 25f && Dumps(b).Where(c => Flat(c.at, rat) < 120f).Sum(c => c.kg) < 200f && Dumps(b).Any(c => c.kg >= 500f && Flat(c.at, rat) >= 120f))
+                        else if (AiRules.DepotTrips.On(b.Group.Plus) && rearm && now - b.RepairProgressAt.GetValueOrDefault(u) > 25f && Dumps(b).Where(c => Flat(c.at, rat) < 120f).Sum(c => c.kg) < 200f && Dumps(b).Any(c => c.kg >= 500f && Flat(c.at, rat) >= 120f))
                         { SendToDepot(bus, b, u, since, true); S(b, "rearm_next_dump"); continue; }   // this dump is used up and there is a full one
                         else if (now - b.RepairProgressAt.GetValueOrDefault(u) > 60f)
                         {   // nothing repaired for a minute: the dump is empty or gone; go to the next one, or wait up to 5 min for a truck
@@ -1821,7 +1822,7 @@ internal static partial class Commander
                     }
                     // Osama 24 Dec 2026, match g54: "an S-350 just sat with no ammo for the longest time", "never rearmed". Sent to a dump 1,911 away it reversed its 350 from the enemy, then the resupply order behind that never began: it stood there
                     // for the last 7 min, empty. A vehicle that stands 20 s on its way is sent again, at once and without the reverse; every second time as a plain drive to the nearest dump that has enough
-                    else if (b.Group.Plus && !inf && pos != Vector3.zero && now - since < 540f)
+                    else if (AiRules.DepotTrips.On(b.Group.Plus) && !inf && pos != Vector3.zero && now - since < 540f)
                     {
                         if (!depotStill.TryGetValue(u, out var ds) || Flat(ds.at, pos) > 12f) depotStill[u] = (pos, now, ds.tries);
                         else if (now - ds.since > 20f)
@@ -1838,7 +1839,7 @@ internal static partial class Commander
                 {
                     float at0 = b.RepairArrive.TryGetValue(u, out float ar0) ? ar0 : -1f;
                     b.Retreating.Remove(u); b.Rearming.Remove(u); depotStill.Remove(u); b.Cover.Remove(u); b.RepairAt.Remove(u); b.RepairArrive.Remove(u); b.RepairBestHp.Remove(u); b.RepairProgressAt.Remove(u);
-                    var tf = new TaskForce { Kind = role, Support = role is Role.Arty or Role.AA, StageAt = now, Front = b.Group.Plus && role == Role.AA && !b.LrSam.Contains(u) && !b.StaticRadar.Contains(u) && !b.Spaag.Contains(u) }; tf.Units.Add(u); b.Forces.Add(tf);   // Front: MANPADS and SHORAD go back to their group, not to the rear park
+                    var tf = new TaskForce { Kind = role, Support = role is Role.Arty or Role.AA, StageAt = now, Front = AiRules.FrontAa.On(b.Group.Plus) && role == Role.AA && !b.LrSam.Contains(u) && !b.StaticRadar.Contains(u) && !b.Spaag.Contains(u) }; tf.Units.Add(u); b.Forces.Add(tf);   // Front: MANPADS and SHORAD go back to their group, not to the rear park
                     S(b, why == "repaired" ? "back_in_action_repaired" : "back_in_action_timeout");
                     if (Few(backLogs++, 40)) Log($"bot {b.Uid}: unit {u} ({role}) back in action ({why}) {now - since:0} s after the order{(at0 >= 0f ? $", {now - at0:0} s at the depot" : "")} ({hp / max:P0} health{(rearm ? $", {ap:0} % ammo" : "")})");
                 }
@@ -1878,7 +1879,7 @@ internal static partial class Commander
             // at 90 % ammo or after 4 min. Checked every 18 s per vehicle.
             bool lowAmmo = false;
             // the LLM's team: MANPADS squads and AA without a radar of its own too (KeepRadars sees to the others); the missiles are nearly all of their ammunition's worth
-            if (b.Group.Plus && role == Role.AA && !radars.ContainsKey(u) && now >= b.AmmoCheck.GetValueOrDefault(u))
+            if (AiRules.AaRearm.On(b.Group.Plus) && role == Role.AA && !radars.ContainsKey(u) && now >= b.AmmoCheck.GetValueOrDefault(u))
             {
                 b.AmmoCheck[u] = now + 18f; if (CachesKnown && Dumps(b).Sum(c => c.kg) >= 300f) { float ap = AmmoPct(bus, u); if (ap >= 0f && ap <= 25f && !aimedAt.ContainsKey(u)) { string to = SendToDepot(bus, b, u, now, true); S(b, "manpads_rearm"); if (Few(keepLogs++, 90)) Log($"bot {b.Uid}: AA {u} at {ap:0} % ammunition: re-arms at {to}"); continue; } }
             }
@@ -1889,7 +1890,7 @@ internal static partial class Commander
             }
             if (inf && hurt && Supplied(b, u)) { S(b, "squad_heals_at_ride"); continue; }   // CommanderSupply.cs
             if (!hurt && !lowAmmo) continue;   // vehicles at 50 % (35 until 22 Dec: a third of the losses were damaged vehicles that left too late)
-            if (b.Group.Plus && !inf && aboard.ContainsValue(u)) { float asked = now - b.UnloadAt.GetValueOrDefault(u, -99f); if (asked > 20f) { b.UnloadAt[u] = now; if (hurt) RetreatSmoke(bus, b, u, role, now); DropRiders(bus, b, u); continue; } if (asked < 6f) continue; }   // squads out first, then it leaves
+            if (AiRules.SmokeAndRepair.On(b.Group.Plus) && !inf && aboard.ContainsValue(u)) { float asked = now - b.UnloadAt.GetValueOrDefault(u, -99f); if (asked > 20f) { b.UnloadAt[u] = now; if (hurt) RetreatSmoke(bus, b, u, role, now); DropRiders(bus, b, u); continue; } if (asked < 6f) continue; }   // squads out first, then it leaves
             b.Retreating[u] = now; foreach (var f in b.Forces) f.Units.Remove(u);
             if (lowAmmo) b.Rearming.Add(u);
             string cover = inf && sixty ? RetreatSmoke(bus, b, u, role, now) : "";   // squads of the general's team: smoke first, then they run
@@ -1904,7 +1905,7 @@ internal static partial class Commander
             {   // a squad disengages (Lateralus 19 Dec: smoke only when running away): smoke, sprint, 300 m back toward its spawn into the best cover there
                 Vector3 p; try { p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { continue; }
                 var back = p + (b.Spawn - p).normalized * 300f; if (FindCover(back, 100f, new HashSet<long>(), out var spot, out _, true)) back = spot;
-                if (b.Group.Plus) { SetIntent(b, u, back, SquadPurpose.FallBack, false, "Disengage"); S(b, "squad_disengage"); if (Few(retreatLogs++, 120)) Log($"bot {b.Uid}: squad {u} at {hp / max:P0} health: falls back 300 m into cover, no supply dump known{cover}"); continue; }
+                if (AiRules.SquadMinds.On(b.Group.Plus)) { SetIntent(b, u, back, SquadPurpose.FallBack, false, "Disengage"); S(b, "squad_disengage"); if (Few(retreatLogs++, 120)) Log($"bot {b.Uid}: squad {u} at {hp / max:P0} health: falls back 300 m into cover, no supply dump known{cover}"); continue; }
                 // the ordinary bots: no smoke order here (AI audit, Lateralus 19 Dec "go"): the engine's SmokeAbilitySystem deploys smoke for bot units by itself
                 // (GLOBAL_BOT_AUTO_SMOKE_DISABLED is its switch); a second smoke order only spent charges
                 try { CmdAbility(bus, Ints(new List<int> { u }), NodeAbilityEnum.Sprint, true, true); } catch (Exception e) { Err("disengage", e); }
@@ -1928,7 +1929,7 @@ internal static partial class Commander
     static bool smokeUnread;
     static string RetreatSmoke(EcsEventBus bus, Bot b, int u, Role role, float now)
     {
-        if (b.Group.Plus ? role == Role.Heli : role is not (Role.Armor or Role.Ifv)) return ""; if (b.RetreatSmoke.TryGetValue(u, out var last) && now - last.at < 60f) return last.how;   // once a trip: an IFV had it when its squads got out
+        if (AiRules.SmokeAndRepair.On(b.Group.Plus) ? role == Role.Heli : role is not (Role.Armor or Role.Ifv)) return ""; if (b.RetreatSmoke.TryGetValue(u, out var last) && now - last.at < 60f) return last.how;   // once a trip: an IFV had it when its squads got out
         int charges = -1; string how = ", smoke";
         try
         {
@@ -1978,11 +1979,11 @@ internal static partial class Commander
         b.Retreating[u] = now; foreach (var f in b.Forces) f.Units.Remove(u); if (rearm) b.Rearming.Add(u);
         b.RepairArrive.Remove(u); b.RepairBestHp.Remove(u); b.RepairProgressAt.Remove(u); b.Cover.Remove(u);
         Vector3 at = Vector3.zero; try { at = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { }
-        var repairAt = RepairSpot(b, at, out string where, out var dump, rearm && b.Group.Plus ? AmmoGap(bus, b, u) : 0f); b.RepairAt[u] = repairAt;
+        var repairAt = RepairSpot(b, at, out string where, out var dump, rearm && AiRules.DepotTrips.On(b.Group.Plus) ? AmmoGap(bus, b, u) : 0f); b.RepairAt[u] = repairAt;
         bool inf = b.Infantry.Contains(u), heli = b.Units.TryGetValue(u, out var r) && r == Role.Heli; var near = Threats(b).Where(g => Flat(g, at) < 1200f).OrderBy(g => Flat(g, at)).ToList(); Vector3 back = Vector3.zero;
         if (!inf && !heli && at != Vector3.zero && near.Count > 0 && !depotGo.Contains(u)) { var away = at - near[0]; away.y = 0f; if (away.sqrMagnitude > 1f) back = at + away.normalized * 350f; }
         if (!inf && !depotPlain.Contains(u) && dump.IsAlive && Resupply(u, dump, back)) { S(b, "resupply_order"); if (back != Vector3.zero) S(b, "reversed_away"); return where + (back != Vector3.zero ? ", reversing 350 away from the enemy first" : "") + ", resupply order"; }
-        if (inf && b.Group.Plus) { SetIntent(b, u, repairAt, SquadPurpose.Heal, false, "Heal"); return where; }
+        if (inf && AiRules.SquadMinds.On(b.Group.Plus)) { SetIntent(b, u, repairAt, SquadPurpose.Heal, false, "Heal"); return where; }
         MoveC(bus, new MoveComplexData { TargetVector = repairAt + new Vector3(rng.Next(-12, 12), 0, rng.Next(-12, 12)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate,
             TransportBehavior = inf ? TransportBehaviorEnum.LoadInTransport : TransportBehaviorEnum.Nothing, DuringRide = inf ? DuringRideEnum.UnloadWhenEngaged : DuringRideEnum.StayLoaded, ErrorRadius = 15f, LimitSpeed = false,
             UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9109 });
@@ -1994,7 +1995,7 @@ internal static partial class Commander
         if (resupplyBroken || !entByUid.TryGetValue(u, out var e) || !e.IsAlive || !e.Has<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>()) return false;
         try
         {
-            if (plusNow) LeaveWay(theBus, u);
+            if (AiRules.LeaveGroupDrive.On(plusNow)) LeaveWay(theBus, u);
             var cc = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>(e); if (cc == null) return false;
             var cur = cc._currentCommand; if (cur != null) cur.Cancel(ref e, false, true); cc.Commands.Clear(); cc._currentCommand = null;
             if (back != Vector3.zero) cc.Commands.Enqueue(new Il2CppBrokenArrow.Client.Ecs.Commands.ReverseMoveCommand(back, new Il2CppSystem.Nullable<float>()).Cast<Il2CppBrokenArrow.Shared.Ecs.Commands.ICommand>());
@@ -2085,11 +2086,11 @@ internal static partial class Commander
             if (!lowFuel && !spent && !hurt) continue; tf.Hurt = hurt && !lowFuel && !spent;
             why = tf.Hurt ? $"{php / b.MaxHp.GetValueOrDefault(pu0):P0} health and no attack order" : lowFuel ? fuelWhy : tf.Units.Any(b.GunPlanes.Contains) ? "all ammo used" : "bombs and missiles used";
             tf.Home = true; tf.Stage = 0; tf.OrderedAt = now;
-            if (!b.Group.Plus) Afterburner(bus, tf, false);   // home on normal thrust (Lateralus 19 Dec: "they doesn't turn afterburner off when its low on fuel")
-            if (b.Group.Plus) CmdRefund(bus, new NodeRefundData { UnitList = ids, GroupName = "", BackToBase = true, Blocking = false, Queue = false }); else HomeOrder(bus, b, tf.Units, now);
+            if (!AiRules.PlaneRuns.On(b.Group.Plus)) Afterburner(bus, tf, false);   // home on normal thrust (Lateralus 19 Dec: "they doesn't turn afterburner off when its low on fuel")
+            if (AiRules.PlaneRuns.On(b.Group.Plus)) CmdRefund(bus, new NodeRefundData { UnitList = ids, GroupName = "", BackToBase = true, Blocking = false, Queue = false }); else HomeOrder(bus, b, tf.Units, now);
             S(b, "plane_sold_spent"); if (Few(saleLogs++, 20)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] back to base and sold ({why})");
         }
-        if (b.Group.Plus) return;   // the LLM's team: CommanderPlanes.cs
+        if (AiRules.PlaneRuns.On(b.Group.Plus)) return;   // the LLM's team: CommanderPlanes.cs
         Bombing(bus, b, front, now);
         // planes: the vanilla Skirmish patrol (Kadaga_Skirmish A5AirBigBomb) over the defended zone (DefendSpot), 3,000 m aggressive radius
         // (was the front, 8,000 m) and afterburner; the engine's AirCombatSystem picks and attacks targets. Re-issued every 90 s.
@@ -2225,7 +2226,7 @@ internal static partial class Commander
             tf.LastFuel = fuel; tf.LastFuelAt = now; tf.LastPos = p; tf.LastPosAt = now;
         }
         else if (tf.LastFuel < 0f) { tf.LastFuel = fuel; tf.LastFuelAt = now; tf.LastPos = p; tf.LastPosAt = now; }
-        if (b.Group.Plus)
+        if (AiRules.PlaneRuns.On(b.Group.Plus))
         {   // the LLM's team: home when the tank is in the red (the game's own limit, FuelComponent.RatioRed), or when what is left just covers the way home without afterburner. Osama 24 Dec 2026: "the AI is evaccing ASF's even though
             // they're not red on fuel yet": it kept 1.07 % of the tank for every 180 of way whatever the tank held, so all three of an opening went home at 34 to 45 %, 34 to 76 s after the start, the ones with drop tanks too
             float way = p == Vector3.zero || b.PlaneSpawns.Count == 0 ? 0f : b.PlaneSpawns.Min(s => Flat(s.pos, p)), red = tf.Units.Max(u => fuelRed.GetValueOrDefault(u)), least = tf.Units.Max(u => FuelHome(u, way)) + 0.05f; bool run = tf.Units.All(u => sorties.TryGetValue(u, out var s) && s.Strike && s.Go && s.FiredAt < 0f); if (fuel > (run ? least - 0.05f : Math.Max(red + 0.01f, least))) return false;   // run: a bomber on its way in drops first, as long as the rest covers the way home
@@ -2261,7 +2262,7 @@ internal static partial class Commander
             DetectedFireSpot fresh = null; foreach (var s in l) if (s != null && s.TimeSinceLastShot < 15f && (fresh == null || s.TimeSinceLastShot < fresh.TimeSinceLastShot)) fresh = s;
             if (fresh == null) return;
             if (!b.SawEnemyArty) { b.SawEnemyArty = true; Log($"bot {b.Uid} ({b.Side}): enemy artillery spotted at {fresh.Position} ({fresh.ShotType})"); }
-            if (now - b.LastCounterBattery < 60f || b.Group.Plus) return;
+            if (now - b.LastCounterBattery < 60f || AiRules.PlaneRuns.On(b.Group.Plus)) return;
             // only planes that may attack ground targets (Striker), and only those planes of the group: a fighter or a SEAD escort stays on patrol
             var tf = b.Forces.FirstOrDefault(f => f.Kind == Role.Air && !f.Home && f.Units.Any(Striker)); if (tf == null) return;
             var who = tf.Units.Where(Striker).ToList();
@@ -2429,7 +2430,7 @@ internal static partial class Commander
     // group: the LLM's team, the group it was bought for spawns nearest that group's zone
     static int PickSpawn(Bot b, Role r, int group = 0)
     {
-        var goal = b.Goal; if (b.Group.Plus) { var q = b.Army.G[group];   // group A too: until match g33 its units came in at the spawn nearest an old goal, the ones for Alpha at the far one, 1,700 further to drive
+        var goal = b.Goal; if (AiRules.SpawnNearGroup.On(b.Group.Plus)) { var q = b.Army.G[group];   // group A too: until match g33 its units came in at the spawn nearest an old goal, the ones for Alpha at the far one, 1,700 further to drive
             int id = q.Command?.Zone ?? q.Zone; var z = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == id); if (z != null) goal = z.transform.position; }
         var list = r == Role.Air ? b.PlaneSpawns : r is Role.Heli or Role.AirAssault ? b.HeliSpawns : b.Spawns;
         if (r is Role.Air or Role.Heli or Role.AirAssault) return list.OrderBy(s => Vector3.Distance(s.pos, b.Goal)).First().uid;   // nearest the front

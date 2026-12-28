@@ -41,11 +41,11 @@ internal static partial class Commander
         return Behind(at, face, 40f);
     }
     // a squad under 40 % health stays when its ride is in reach and has supply; else it walks to the depot
-    static bool Supplied(Bot b, int u) { if (!b.Group.Plus) foreach (var (car, k) in parked) if (k.bot == b.Uid && k.squad == u && b.Units.ContainsKey(car) && Flat(PosOf(car), PosOf(u)) <= AiSupply.Radius && RideSupply(car) >= 0.04f) return true; return false; }
+    static bool Supplied(Bot b, int u) { if (AiRules.SupplyByNeed.On(b.Group.Plus)) foreach (var (car, k) in parked) if (k.bot == b.Uid && k.squad == u && b.Units.ContainsKey(car) && Flat(PosOf(car), PosOf(u)) <= AiSupply.Radius && RideSupply(car) >= 0.04f) return true; return false; }
     static readonly Dictionary<int, (Vector3 at, float since)> squadStill = new();
     static void SupplyRides(EcsEventBus bus, Bot b, float now)
     {
-        if (b.Group.Plus || now < b.NextPark) return; b.NextPark = now + 2.5f; var mine = parked.Where(k => k.Value.bot == b.Uid).ToDictionary(k => k.Key, k => k.Value.squad);
+        if (!AiRules.SupplyByNeed.On(b.Group.Plus) || now < b.NextPark) return; b.NextPark = now + 2.5f; var mine = parked.Where(k => k.Value.bot == b.Uid).ToDictionary(k => k.Key, k => k.Value.squad);
         var foes = Known2(b).Where(e => now - e.T < 60f && e.Type is not (8 or 16)).Select(e => e.At).ToList(); var squads = new List<AiSupply.Squad>(); var where = new Dictionary<int, Vector3>();
         foreach (var u in b.Infantry)
         {

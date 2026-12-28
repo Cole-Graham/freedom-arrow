@@ -1,0 +1,99 @@
+// FA Commander: which behaviour which team has. Two teams run the same Commander: the ordinary Freedom Arrow bots, and the team an LLM leads (BattleGroup.Plus). They think apart (zones, push or hold, what to buy), their units
+// should act the same. Until 28 Dec 2026 one switch, Plus, stood for every difference in 200 places. Lateralus: "propose a way to standardize the components/behaviors/logic we share", "in the long term we should always be checking
+// for bringing LLM mode behaviors into the Freedom Arrow AI, and vice-versa".
+// So: a new behaviour gets a line here and asks AiRules.Name.On(plus). Both teams get it unless there is a reason, which goes into its text. To bring one across: read its places, turn it on here, one small batch at a time, and look at a match.
+// Plus itself is only asked for what cannot be without an LLM: his orders, his purchases, his groups, the numbers his server sends (AiTune.cs). tools/ai-sim/rules.py prints this list, and package.py stops a build when a place asks Plus for a behaviour.
+using System.Collections.Generic;
+using System.Linq;
+namespace FreedomArrow;
+
+internal sealed class AiRule
+{
+    public string Name = "", What = ""; public bool Regular, Llm; public string[] Needs = System.Array.Empty<string>();   // Needs: does nothing, or the wrong thing, without these
+    internal bool On(bool llm) => llm ? Llm : Regular;
+}
+internal static class AiRules
+{
+    internal static readonly List<AiRule> All = new();
+    static AiRule Llm(string name, string what, params string[] needs) => Add(name, what, false, true, needs);
+    static AiRule Regular(string name, string what, params string[] needs) => Add(name, what, true, false, needs);
+    static AiRule Add(string name, string what, bool regular, bool llm, string[] needs) { var r = new AiRule { Name = name, What = what, Regular = regular, Llm = llm, Needs = needs }; All.Add(r); return r; }
+
+    // ---- the plan of a battle group (AiOps) ----
+    internal static readonly AiRule
+        PushTogether = Regular("PushTogether", "two bots that took a zone together gather and attack the deeper one together; the LLM's groups have their own rule for two pushes on one zone"),
+        HoldMiddle = Llm("HoldMiddle", "a middle zone of ours in danger comes before a new one, and the last group on it stays"),
+        LeaveGuard = Llm("LeaveGuard", "one unit stays on a middle zone when the group goes on"),
+        OneGroupPerIntruder = Llm("OneGroupPerIntruder", "a small intruder at home gets one group, not two"),
+        OwnSides = Llm("OwnSides", "two groups on one zone attack it from different sides"),
+        EnemyOfThisZone = Llm("EnemyOfThisZone", "an enemy nearer to another zone does not count against this one"),
+        CampOnZone = Llm("CampOnZone", "a group gathers on a zone of ours near its target"),
+        NobodyAlone = Llm("NobodyAlone", "no unit attacks alone, the last one of a wave goes back"),
+        OpeningRace = Llm("OpeningRace", "in the first minutes nobody waits for the group on the way to a free zone"),
+        TanksWaitForSquads = Llm("TanksWaitForSquads", "tanks do not attack without their squads, and fire from range while the squads go in"),
+        SpreadOut = Llm("SpreadOut", "every unit has its own place at the gathering point, vehicles attack in a line");
+
+    // ---- buying (AiBuy, AiDeck) ----
+    internal static readonly AiRule
+        BuyingLean = Regular("BuyingLean", "more tanks and IFVs in attack, more infantry in defence; the LLM sets his own mix"),
+        BuyingPicture = Llm("BuyingPicture", "what the buying rules know about targets, guns and planes of the team"),
+        SpecialLoadouts = Llm("SpecialLoadouts", "loadouts made for the LLM's team: air-to-air missiles, guided bombs, tank variants"),
+        ArmourDecks = Llm("ArmourDecks", "decks with heavy tanks are drawn more often"),
+        TankShare = Llm("TankShare", "at least a quarter of the ground army is tanks"),
+        LightTanksSupport = Llm("LightTanksSupport", "light tanks count as fire support, not as tanks"),
+        SquadShare = Llm("SquadShare", "two squads for a tank, riflemen before engineers and weapon teams"),
+        CannonRides = Llm("CannonRides", "squads ride vehicles with an autocannon"),
+        AtTeamPerZone = Llm("AtTeamPerZone", "an anti-tank team for each zone a group goes to", "BuyingPicture"),
+        ScoutsAhead = Llm("ScoutsAhead", "a recon vehicle and a recon helicopter are bought and drive ahead", "BuyingPicture"),
+        AaHelis = Llm("AaHelis", "a helicopter with air-to-air missiles from the start"),
+        FrontAa = Llm("FrontAa", "short-range AA and MANPADS go with the groups"),
+        SamGuard = Llm("SamGuard", "every long-range SAM gets a guard, also in a deck without AA that stops missiles"),
+        SupportAfterOpener = Llm("SupportAfterOpener", "supply, SAM guard and short-range AA after the opener, a truck at once when nothing is left"),
+        MustHavesFirst = Llm("MustHavesFirst", "what a bot must have goes before what it saves for"),
+        Gunships = Llm("Gunships", "an attack helicopter against a mass of armour", "BuyingPicture"),
+        Artillery = Llm("Artillery", "a mortar for each bot, guns against masses, fire missions", "BuyingPicture"),
+        PlaneBudget = Llm("PlaneBudget", "planes from a budget of their own, better ones, one fighter for the team", "BuyingPicture", "PlaneRuns");
+
+    // ---- anti-air ----
+    internal static readonly AiRule
+        EscortInFront = Regular("EscortInFront", "the SPAAG stands 160 m in front of the long-range SAM; for the LLM's team it waits for Osama's word (step 1)"),
+        AaClearOfBuildings = Regular("AaClearOfBuildings", "parked AA stands 150 m from every building; for the LLM's team it waits for Osama's word (step 1)"),
+        SamBehindArmy = Llm("SamBehindArmy", "a long-range SAM stands behind a group, not behind the front line"),
+        DumpBehindSam = Llm("DumpBehindSam", "the supply dump is right behind the long-range SAM", "SamBehindArmy"),
+        AirAlert = Llm("AirAlert", "AA on the road stops and sets up when an enemy plane is seen"),
+        AaRearm = Llm("AaRearm", "MANPADS and AA without a radar go to re-arm");
+
+    // ---- supply, repair, cover for vehicles ----
+    internal static readonly AiRule
+        SupplyByNeed = Regular("SupplyByNeed", "vehicles with supply go to anti-tank teams out of missiles, then damaged squads, then others; for the LLM's team it waits for Osama's word (step 1) and takes the place of RideBehindBuilding"),
+        RideBehindBuilding = Llm("RideBehindBuilding", "a squad's own ride parks behind its building"),
+        SmokeAndRepair = Llm("SmokeAndRepair", "smoke and back to repair at 60 % health, squads get out first"),
+        DepotTrips = Llm("DepotTrips", "a unit that stands still on its way to the dump is sent again, to a dump that has enough"),
+        SaveVehicles = Llm("SaveVehicles", "a vehicle under deadly fire backs into cover"),
+        KeepTanks = Llm("KeepTanks", "vehicles keep out of the reach of known anti-tank weapons; test switch, off", "SaveVehicles");
+
+    // ---- squads and their rides ----
+    internal static readonly AiRule
+        SquadMinds = Llm("SquadMinds", "every move of a squad is decided in one place, from cover to cover (AiSquad.cs)", "RealCover", "LeaveGroupDrive"),
+        RealCover = Llm("RealCover", "only buildings with room and real woods count as cover"),
+        LeaveGroupDrive = Llm("LeaveGroupDrive", "a unit with a new order leaves the group drive it was in"),
+        CreepForward = Llm("CreepForward", "squads go ahead of the gathering group and look, squads left behind move up", "SquadMinds"),
+        WatchPosts = Llm("WatchPosts", "anti-tank teams choose the building by what they see from it", "SquadMinds"),
+        GarrisonStays = Llm("GarrisonStays", "a squad left behind keeps its building for 3 minutes"),
+        HoldLine = Llm("HoldLine", "units that hold a zone stand in a line towards the enemy", "SquadMinds"),
+        Press = Llm("Press", "squads push on into the buildings of an enemy position", "SquadMinds"),
+        EarlyDismount = Llm("EarlyDismount", "squads get out before contact, not under fire"),
+        RidesFollowWave = Llm("RidesFollowWave", "empty rides follow the wave"),
+        RideBack = Llm("RideBack", "rides fetch squads left behind, spare rides are sold"),
+        Raids = Llm("Raids", "a raid without its ride ends when it is too far to walk, its squads stay there");
+
+    // ---- the rest ----
+    internal static readonly AiRule
+        PlaneRuns = Llm("PlaneRuns", "planes fly one attack and go home, at the first damage too (CommanderPlanes.cs)"),
+        GroundHome = Llm("GroundHome", "home is a ground spawn; without it the ordinary bots take the first spawn point of the file, for Alpha on 3v3 Dam and 3v3 Baltiisk the one for planes"),
+        SpawnNearGroup = Llm("SpawnNearGroup", "a unit spawns near the zone of the group it is bought for"),
+        SquadsKnown = Llm("SquadsKnown", "a purchase is taken over when the vehicle and all its squads are there, a squad that was missed is taken in"),
+        RearZoneCaps = Llm("RearZoneCaps", "the nearest vehicle of the team takes a zone at home, and is told again when it stands still");
+
+    internal static string Line(bool llm) => string.Join(", ", All.Where(r => r.On(llm)).Select(r => r.Name));
+}

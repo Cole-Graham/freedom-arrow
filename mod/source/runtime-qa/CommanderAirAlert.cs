@@ -39,7 +39,7 @@ internal static partial class Commander
     // every second
     static void AirAlert(EcsEventBus bus, Bot b, float now)
     {
-        if (airOff || stateBroken || !b.Group.Plus || b.BattleAt < 0f) return;
+        if (airOff || stateBroken || !AiRules.AirAlert.On(b.Group.Plus) || b.BattleAt < 0f) return;
         try
         {
             var sky = jets.TryGetValue(b.Side, out var d) ? d.Values.Where(e => now - e.T < 4f).ToList() : new List<Seen>();

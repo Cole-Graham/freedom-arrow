@@ -144,6 +144,6 @@ internal static partial class Commander
     // where the guns of a bot are placed: at the zone to be shelled when one of its groups goes there, else at the first one of the list, else at its strongest group's zone
     static int GunZone(Bot b)
     {
-        if (!b.Group.Plus) return b.Group.Zone; var l = llm?.Fires; float age = Time.unscaledTime - b.BattleAt; var f = l?.FirstOrDefault(f => age < f.Until && b.Army.Groups().Any(g => g.Zone == f.Zone)) ?? l?.FirstOrDefault(f => age < f.Until); return f?.Zone ?? Lead(b).Zone;
+        if (!AiRules.Artillery.On(b.Group.Plus)) return b.Group.Zone; var l = llm?.Fires; float age = Time.unscaledTime - b.BattleAt; var f = l?.FirstOrDefault(f => age < f.Until && b.Army.Groups().Any(g => g.Zone == f.Zone)) ?? l?.FirstOrDefault(f => age < f.Until); return f?.Zone ?? Lead(b).Zone;
     }
 }

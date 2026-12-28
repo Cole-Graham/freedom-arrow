@@ -79,7 +79,7 @@ internal static partial class Commander
     {
         CheckGuns(bus, now); if (gunsBroken) return false; barrages.RemoveAll(x => now - x.t > 60f); foreach (var x in barrages) if (x.side == b.Side && Flat(x.at, at) < 200f) return now - x.t < ShellWait;
         if (worth < 80f || bots.Any(o => o.TeamUid == b.TeamUid && o.Units.Keys.Any(u => !Aboard(u) && Flat(PosOf(u), at) < 150f))) return false; int n = 0;
-        foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid && o.Group.Plus))
+        foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid && AiRules.Artillery.On(o.Group.Plus)))
             foreach (var u in o.Units.Where(k => k.Value == Role.Arty).Select(k => k.Key).ToList())
             {
                 if (n >= (worth >= 400f ? 6 : 3) || o.Retreating.ContainsKey(u) || Locked(u) || now - gunFired.GetValueOrDefault(u, -99f) < GunEvery) continue; var p = PosOf(u); if (p == Vector3.zero) continue; var (min, max) = GunRange(o, u); float d = Flat(p, at); if (d < min || d > 0.97f * max || max < 500f) continue; float pct = GunAmmo(bus, u); if (pct is >= 0f and < 1f) { S(o, "gun_empty"); continue; }   // no shells: it would count as fired and hold the attack back for nothing
@@ -97,7 +97,7 @@ internal static partial class Commander
     {
         if (gunsBroken) return "fire missions do not work in this match";
         float left = 999f, gap = 99999f; bool empty = false, close = false, repair = false, moves = false, any = false, ready = false;
-        foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid && o.Group.Plus)) foreach (var u in o.Units.Where(k => k.Value == Role.Arty).Select(k => k.Key))
+        foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid && AiRules.Artillery.On(o.Group.Plus))) foreach (var u in o.Units.Where(k => k.Value == Role.Arty).Select(k => k.Key))
         {
             var (min, max) = GunRange(o, u); if (max < 500f) continue; any = true; if (o.Retreating.ContainsKey(u)) { repair = true; continue; } var p = PosOf(u); if (p == Vector3.zero) continue; float d = Flat(p, at);
             if (d < min) { close = true; continue; } if (d > 0.97f * max) { if (d - 0.97f * max < gap) { gap = d - 0.97f * max; moves = now - gunMoved.GetValueOrDefault(u, -999f) < 90f; } continue; }

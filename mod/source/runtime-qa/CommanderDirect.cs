@@ -66,7 +66,7 @@ internal static partial class Commander
     {
         if (!locks.Remove(u, out var h)) return; var b = h.B; if (h.Quiet) try { theBus.Commands.HoldFireCommand.Invoke(Ints(new List<int> { u }), false); } catch (Exception x) { Err("free fire", x); }
         if (!b.Units.TryGetValue(u, out var r) || b.Scouts.ContainsKey(u) || b.AaHelis.Contains(u) || b.Retreating.ContainsKey(u) || b.Forces.Any(f => f.Units.Contains(u) || f.Riders.Contains(u))) return;
-        var tf = new TaskForce { Kind = r, Support = r is Role.Arty or Role.AA or Role.Supply, StageAt = Time.unscaledTime, Front = b.Group.Plus && r == Role.AA && !b.LrSam.Contains(u) && !b.StaticRadar.Contains(u) && !b.Spaag.Contains(u) }; tf.Units.Add(u); b.Forces.Add(tf);
+        var tf = new TaskForce { Kind = r, Support = r is Role.Arty or Role.AA or Role.Supply, StageAt = Time.unscaledTime, Front = AiRules.FrontAa.On(b.Group.Plus) && r == Role.AA && !b.LrSam.Contains(u) && !b.StaticRadar.Contains(u) && !b.Spaag.Contains(u) }; tf.Units.Add(u); b.Forces.Add(tf);
     }
     static IEnumerable<TaskForce> LockedPlanes(Bot b) { foreach (var (u, h) in locks) if (h.B == b && h.Air) { var tf = new TaskForce { Kind = Role.Air }; tf.Units.Add(u); yield return tf; } }
     static void DirectReset() { locks.Clear(); jobs.Clear(); mending.Clear(); untested.Clear(); directNow = directOff = false; directLogs = blockLogs = 0; beat = null; beatAt = 0f; }
