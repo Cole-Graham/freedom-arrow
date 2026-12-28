@@ -1653,6 +1653,8 @@ import osama_fhj84_fhj02_1227;print('FHJ-84 FHJ-02 1227',json.dumps(osama_fhj84_
 import osama_china_audit_1227;print('CHINA AUDIT 1227',json.dumps(osama_china_audit_1227.apply(t,g,ok,rec)))
 # 21 China unit cards in focolate's style, from our own models (Osama 27 Dec 19:57). See osama_cards_1227.py and tools/cards.
 import osama_cards_1227;print('CARDS 1227',json.dumps(osama_cards_1227.apply(t,g,ok,rec)))
+# ZSD-89A 40 -> 30 points with its 12.7 mm machine gun back (Osama 27 Dec 20:56). See osama_zsd89a_1227.py.
+import osama_zsd89a_1227;print('ZSD-89A 1227',json.dumps(osama_zsd89a_1227.apply(t,g,ok,rec)))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
