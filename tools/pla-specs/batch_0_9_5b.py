@@ -1655,6 +1655,12 @@ import osama_china_audit_1227;print('CHINA AUDIT 1227',json.dumps(osama_china_au
 import osama_cards_1227;print('CARDS 1227',json.dumps(osama_cards_1227.apply(t,g,ok,rec)))
 # ZSD-89A 40 -> 30 points with its 12.7 mm machine gun back (Osama 27 Dec 20:56). See osama_zsd89a_1227.py.
 import osama_zsd89a_1227;print('ZSD-89A 1227',json.dumps(osama_zsd89a_1227.apply(t,g,ok,rec)))
+# Infantry prices, ammunition and kits (Lateralus 27 Dec 21:07). See lateralus/infantry_batch_1227.py.
+import infantry_batch_1227;print('INFANTRY BATCH 1227',json.dumps(infantry_batch_1227.apply(t,g,ok,rec),ensure_ascii=False))
+# Two more PF-97 carriers: the disposable squad rate of the Sea Dragons follows (squad-reload.json); no other squad's.
+_old=squad_reload['squads'];squad_reload=unit_standards.check(t,ok,rec);_new=squad_reload['squads']
+ok({k for k in set(_old)|set(_new) if _old.get(k)!=_new.get(k)}=={'1191:2012515'},'only the Sea Dragons PF-97 squad rate changes')
+print('SEA DRAGONS PF-97 RATE',_old['1191:2012515'],'->',_new['1191:2012515'])
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
