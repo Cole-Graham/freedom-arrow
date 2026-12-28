@@ -1,6 +1,6 @@
 // FA Commander: the numbers of the general's team that the server may set (Osama 27 Dec 2026, 22:08: "I want to keep the general's AI as much on the server side as possible so its easy for us to change without modifications to the
 // patches"; Virgil, NOTE141). The answer of the server carries "tune": {name: number}. A name it does not send has today's value, so without "tune" everything plays as before; each number is kept between its two limits.
-// Only the team the general leads reads them: the ordinary bots always play with Today. No game type, tools/ai-sim checks it (tune-test).
+// "tank_share@9" is the number for bot 9 alone (waves, purchases, health to retreat; the numbers of the general himself are for the whole team). Only the team the general leads reads them: the ordinary bots always play with Today. No game type, tools/ai-sim checks it (tune-test).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +9,7 @@ namespace FreedomArrow;
 
 internal static class Tune
 {
-    internal sealed class Number { public string Name = ""; public float Today, Lo, Hi, Value; public static implicit operator float(Number n) => n.Value; }
+    internal sealed class Number { public string Name = ""; public float Today, Lo, Hi, Value; internal readonly Dictionary<int, float> Bots = new(); internal float For(int bot) => Bots.Count > 0 && Bots.TryGetValue(bot, out float v) ? v : Value; public static implicit operator float(Number n) => n.Value; }
     internal static readonly List<Number> All = new();
     static Number N(string name, float today, float lo, float hi) { var n = new Number { Name = name, Today = today, Lo = lo, Hi = hi, Value = today }; All.Add(n); return n; }
 
@@ -47,17 +47,19 @@ internal static class Tune
         GroupWorth = N("group_worth", 500f, 0f, 5000f), GroupWeak = N("group_weak", 300f, 0f, 5000f), GroupWeakFor = N("group_weak_for", 60f, 0f, 3600f);   // a second group
 
     static readonly HashSet<string> told = new();
-    internal static void Reset() { foreach (var n in All) n.Value = n.Today; told.Clear(); }
+    internal static void Reset() { foreach (var n in All) { n.Value = n.Today; n.Bots.Clear(); } told.Clear(); }
     // the "tune" of an answer. What came is the whole list: a name that is not in it has today's value, so an answer without "tune" puts all of them back. Logs a name when it comes for the first time and when its value changes
     internal static void Read(JsonElement answer, Action<string> log)
     {
-        bool any = answer.TryGetProperty("tune", out var t) && t.ValueKind == JsonValueKind.Object; if (!any && told.Count == 0) return; var came = new Dictionary<string, float>(); var bad = new List<string>();
+        bool any = answer.TryGetProperty("tune", out var t) && t.ValueKind == JsonValueKind.Object; if (!any && told.Count == 0) return; var came = new Dictionary<string, float>(); var own = new Dictionary<(string name, int bot), float>(); var bad = new List<string>();
         if (any) foreach (var p in t.EnumerateObject())
         {
-            var n = All.FirstOrDefault(n => n.Name == p.Name); if (n == null || p.Value.ValueKind != JsonValueKind.Number || !p.Value.TryGetDouble(out double v) || !double.IsFinite(v)) { if (told.Add("bad " + p.Name)) bad.Add(p.Name); continue; }
-            came[n.Name] = (float)Math.Clamp(v, n.Lo, n.Hi); if (came[n.Name] != (float)v && told.Add("limit " + p.Name)) bad.Add(FormattableString.Invariant($"{p.Name} {v} is beyond its limits, {came[n.Name]} taken"));
+            int at = p.Name.IndexOf('@'), bot = 0; string name = at < 0 ? p.Name : p.Name[..at]; var n = All.FirstOrDefault(n => n.Name == name); if (n == null || at >= 0 && !int.TryParse(p.Name[(at + 1)..], out bot) || p.Value.ValueKind != JsonValueKind.Number || !p.Value.TryGetDouble(out double v) || !double.IsFinite(v)) { if (told.Add("bad " + p.Name)) bad.Add(p.Name); continue; }
+            float got = (float)Math.Clamp(v, n.Lo, n.Hi); if (at < 0) came[n.Name] = got; else own[(n.Name, bot)] = got; if (got != (float)v && told.Add("limit " + p.Name)) bad.Add(FormattableString.Invariant($"{p.Name} {v} is beyond its limits, {got} taken"));
         }
-        var now = new List<string>(); foreach (var n in All) { float v = came.TryGetValue(n.Name, out float c) ? c : n.Today; bool first = came.ContainsKey(n.Name) && told.Add(n.Name); if (v != n.Value || first) now.Add(FormattableString.Invariant($"{n.Name}={v} (today {n.Today})")); n.Value = v; }
+        var now = new List<string>(); foreach (var n in All) { float v = came.TryGetValue(n.Name, out float c) ? c : n.Today; bool first = came.ContainsKey(n.Name) && told.Add(n.Name); if (v != n.Value || first) now.Add(FormattableString.Invariant($"{n.Name}={v} (today {n.Today})")); n.Value = v;
+            foreach (int b in n.Bots.Keys.Where(b => !own.ContainsKey((n.Name, b))).ToList()) { n.Bots.Remove(b); now.Add(FormattableString.Invariant($"{n.Name}@{b} as the others")); }
+            foreach (var (k, o) in own.Where(o => o.Key.name == n.Name)) { if (n.Bots.TryGetValue(k.bot, out float had) && had == o) continue; n.Bots[k.bot] = o; now.Add(FormattableString.Invariant($"{n.Name}@{k.bot}={o} (today {n.Today})")); } }
         if (now.Count > 0) log("tune from the server: " + string.Join(", ", now)); if (bad.Count > 0) log("tune not taken as sent: " + string.Join("; ", bad));
     }
 }

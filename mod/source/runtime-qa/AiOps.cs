@@ -236,7 +236,7 @@ internal static class AiOps
         cur = zones.FirstOrDefault(z => z.Id == g.Zone); if (cur == null) { g.State = "no zone"; return o; }
 
         // muster point: on the way from the objective to our spawn, out of tank and missile range (700-800) when an enemy is known or holds it
-        float e = g.Plus ? EnemyFor(es, cur, zones) : EnemyAt(es, cur.X, cur.Z, Fight); bool ours = cur.Owner == 1; float V(Tune.Number n) => g.Plus ? n.Value : n.Today;   // the numbers the server may set, for the general's groups only
+        float e = g.Plus ? EnemyFor(es, cur, zones) : EnemyAt(es, cur.X, cur.Z, Fight); bool ours = cur.Owner == 1; float V(Tune.Number n) => g.Plus ? n.For(g.Bot) : n.Today;   // the numbers the server may set, for the general's groups only
         float expect = e > 0f ? V(Tune.KnownFactor) * e : cur.Owner == -1 ? V(Tune.UnknownEnemy) : 0f;
         float dm = D(sx, sz, cur.X, cur.Z);
         if ((g.MusterX == 0f && g.MusterZ == 0f) || (wave.Count == 0 && EnemyAt(es, g.MusterX, g.MusterZ, 500f) >= Math.Max(100f, g.Camp >= 0 ? 0.8f * g.Ready : 0f) && D(g.MusterX, g.MusterZ, sx, sz) > 500f))

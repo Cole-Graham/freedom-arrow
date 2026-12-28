@@ -52,6 +52,19 @@ namespace FreedomArrow
                 }
                 Console.WriteLine($"ban-test: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
             }
+            if (a.Contains("armour-test"))
+            {   // the general's team draws a deck with the country's heavy tanks more often (AiDeck.ArmourWeight), the ordinary bots as before; every deck keeps its long-range SAM
+                int bad = 0, n = 0; void Check(string what, bool ok) { n++; if (!ok) bad++; if (!ok || verbose) Console.WriteLine((ok ? "ok   " : "FAIL ") + what); }
+                foreach (int c in new[] { 1, 2, 4 })
+                {
+                    var live = db.Specs.Where(s => s.country == c).Select(s => s.id).Where(s => c != 2 || s is 3 or 4 or 5 or 6 or 13).ToList(); int Heavy(int s) => AiDeck.Build(db, new List<int> { s }, c, true, out _).Where(x => x.R == AiRole.Armor && AiClass.Of(x.U) is "heavy tank" or "super heavy tank").Select(x => x.U.Id).Distinct().Count();
+                    int best = live.OrderByDescending(Heavy).First(); Check($"country {c}: spec {best} has the most heavy tanks ({Heavy(best)}) and is the only one of the list", AiDeck.ArmourSpecs.Contains(best) && live.Count(AiDeck.ArmourSpecs.Contains) == 1);
+                    double Share(int w) { var r = new System.Random(5); int k = 0; for (int i = 0; i < 400; i++) { var p = AiDeck.PickSpecs(db, live, Profiles[c], r, out var prof, w); if (w > 1) p = AiDeck.WithBombs(db, live, p, c, r, ref prof); if (p.Any(AiDeck.ArmourSpecs.Contains)) k++; if (p.Distinct().Count() != 2 || !p.Any(s => AiDeck.Build(db, new List<int> { s }, c, true, out _).Any(x => x.LrSam))) bad++; } return k / 400.0; }
+                    double was = Share(1), now = Share(AiDeck.ArmourWeight); Check($"country {c}: decks with it {was:P0} -> {now:P0}", now > was + 0.15 && now < 0.95);
+                }
+                Console.WriteLine($"armour-test: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
+            }
+            if (a.Contains("tanks")) { foreach (var s in db.Specs.OrderBy(s => s.country)) { var k = AiDeck.Build(db, new List<int> { s.id }, s.country, true, out _).Where(c => c.R == AiRole.Armor).GroupBy(c => c.U.Id).Select(g => (c: AiClass.Of(g.First().U), n: g.First().U.Name.Trim(), p: g.Min(x => x.Cost))).ToList(); Console.WriteLine($"{s.country} {s.id} {s.name}: heavy {k.Count(x => x.c is "heavy tank" or "super heavy tank")} | {string.Join(", ", k.OrderByDescending(x => x.p).Select(x => $"{x.n} {x.p} {x.c}"))}"); } return 0; }
             if (a.Contains("sead-test")) return SeadCheck.Run(db.Specs, (s, c) => AiDeck.Build(db, new List<int> { s }, c, true, out _), verbose);
             if (a.Contains("foot-test")) return FootCheck.Run(db.All, db.Specs, (s, c) => AiDeck.Build(db, new List<int> { s }, c, true, out _), verbose);
             if (a.Contains("picture-test")) return PictureCheck.Test();

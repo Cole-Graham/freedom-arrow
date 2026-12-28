@@ -80,18 +80,22 @@ internal static class AiDeck
     // The two specs of a bot: a bot profile (vanilla's for Russia / USA: one spec, FA's for China: a pair) and, for a single-spec profile, one more
     // live spec. Lateralus 22 Dec 2026: "every bot should start with at least one long-range SAM aa": when neither spec has a long-range SAM
     // (Airborne + SOF, PLA Light + Air Force), the second spec is replaced by a random live one that has.
-    internal static List<int> PickSpecs(IAiDb db, List<int> live, List<(string name, int a, int b)> profiles, System.Random rng, out string profile)
+    // armour: how many times as often a profile or a second spec with the country's heavy tanks is drawn, for the general's team (Osama 27 Dec 2026, 22:33, after his match: "the AI should pick armored decks more often....I don't see a lot of heavy
+    // tanks"; Virgil: 3 times). A constant: the decks are picked before the first question goes to the server. The specs with the most heavy tanks of each country: USA Armored Brigade (7), Russia Guard Tank Brigade (6), China Armored Force (4)
+    internal const int ArmourWeight = 3; internal static readonly HashSet<int> ArmourSpecs = new() { 4, 8, 18 };
+    internal static List<int> PickSpecs(IAiDb db, List<int> live, List<(string name, int a, int b)> profiles, System.Random rng, out string profile, int armour = 1)
     {
+        IEnumerable<T> Often<T>(T x, params int[] specs) => Enumerable.Repeat(x, specs.Any(ArmourSpecs.Contains) ? armour : 1);
         profile = "two random live specs"; var pick = live.OrderBy(_ => rng.Next()).Take(2).ToList();
-        var ok = profiles.Where(p => live.Contains(p.a) && (p.b == 0 || live.Contains(p.b))).ToList();
+        var ok = profiles.Where(p => live.Contains(p.a) && (p.b == 0 || live.Contains(p.b))).SelectMany(p => Often(p, p.a, p.b)).ToList();
         if (ok.Count > 0)
         {
             var p = ok[rng.Next(ok.Count)]; profile = p.name; pick = new List<int> { p.a };
-            if (p.b != 0) pick.Add(p.b); else { var rest = live.Where(s => s != p.a).ToList(); if (rest.Count > 0) pick.Add(rest[rng.Next(rest.Count)]); }
+            if (p.b != 0) pick.Add(p.b); else { var rest = live.Where(s => s != p.a).SelectMany(s => Often(s, s)).ToList(); if (rest.Count > 0) pick.Add(rest[rng.Next(rest.Count)]); }
         }
         if (pick.Count > 0 && !pick.Any(s => HasLrSam(db, s)))
         {
-            var lr = live.Where(s => s != pick[0] && HasLrSam(db, s)).ToList();
+            var lr = live.Where(s => s != pick[0] && HasLrSam(db, s)).SelectMany(s => Often(s, s)).ToList();
             if (lr.Count > 0) { int to = lr[rng.Next(lr.Count)]; if (pick.Count > 1) pick[1] = to; else pick.Add(to); profile += $", second spec {to} for its long-range SAM"; }
         }
         return pick;
@@ -103,7 +107,8 @@ internal static class AiDeck
     {
         if (pick.Count == 0) return pick;
         (int score, bool lr) Rate(List<int> l) { var cs = Build(db, l, country, true, out _); return ((cs.Any(Heavy) ? 2 : 0) + (cs.Any(Missiles) ? 1 : 0), l.Any(s => HasLrSam(db, s))); }
-        int now = Rate(pick).score; if (now == 3) return pick; var other = live.Where(s => !pick.Contains(s)).OrderBy(_ => rng.Next()).Select(s => (s, r: Rate(new List<int> { pick[0], s }))).Where(x => x.r.lr && x.r.score > now).OrderByDescending(x => x.r.score).ToList();
+        int now = Rate(pick).score; if (now == 3) return pick; pick = pick.OrderBy(s => ArmourSpecs.Contains(s) ? 0 : 1).ToList();   // the spec with the heavy tanks is not the one that is replaced
+        var other = live.Where(s => !pick.Contains(s)).OrderBy(_ => rng.Next()).Select(s => (s, r: Rate(new List<int> { pick[0], s }))).Where(x => x.r.lr && x.r.score > now).OrderByDescending(x => x.r.score).ToList();
         if (other.Count == 0) return pick; profile += $", second spec {other[0].s} for its bombs and missiles"; return new List<int> { pick[0], other[0].s };
     }
 
