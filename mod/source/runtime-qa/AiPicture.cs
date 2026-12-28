@@ -94,6 +94,15 @@ internal sealed class EnemyPicture
     }
     internal Dictionary<string, int> Unseen() { var d = Killers.GroupBy(k => k).ToDictionary(g => g.Key, g => g.Count()); return d.Count > 0 ? d : null; }
     internal Dictionary<string, int> PlanesSeen() => Sorties.Count > 0 ? Sorties : null;
+    // the long-range SAMs with a place: what stands in the way of a strike (tune: strike_needs_sam_down)
+    internal List<EnemyUnit> Sams() => Units.Where(u => u.Class == "long-range SAM" && u.Placed).ToList();
+    // the one nearest to the straight way from a to b, when it is nearer than reach; d: how near
+    internal static EnemyUnit InTheWay(List<EnemyUnit> sams, float ax, float az, float bx, float bz, float reach, out float d)
+    {
+        EnemyUnit best = null; d = reach; float vx = bx - ax, vz = bz - az, len = vx * vx + vz * vz;
+        foreach (var s in sams) { float k = len < 1f ? 0f : Math.Clamp(((s.X - ax) * vx + (s.Z - az) * vz) / len, 0f, 1f), q = D(s.X, s.Z, ax + k * vx, az + k * vz); if (q < d) { d = q; best = s; } }
+        return best;
+    }
     internal float Believed => Units.Where(u => !u.Plane).Sum(u => u.Value);
     // What the enemy can have: the start and the income of everybody who plays there, less what he has lost. A sold plane gives its price back, so it changes nothing. It counts his unspent money too: an upper bound
     internal int Total(float age, float income, float destroyed) => (int)Math.Max(Believed, Players * (1500f + 200f * income * Math.Max(0f, age) / 60f + Comeback) - destroyed);

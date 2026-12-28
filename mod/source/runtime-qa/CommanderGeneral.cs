@@ -34,11 +34,12 @@ internal static partial class Commander
     // to beat it"). Starting points and K/D income stay. Read by FlatEconomy.cs; 1 on every map and in every build for players
     static float enemyIncome = 1f; static string enemyIncomeSide = "";
     internal static float TestIncome(Il2CppNetworkCommon.Enums.TeamSide side, bool bot) => enemyIncome != 1f && offlineTest && bot && side.ToString() == enemyIncomeSide ? enemyIncome : 1f;
+    static List<EnemyUnit> samsKnown = new();   // the long-range SAMs the general's side knows of, with their last place (CommanderPlanes.SamHolds)
     static AiGeneral llm; static string llmSide = "", llmMatch = ""; static float llmAt; static int llmErrors; static HttpClient llmHttp;
     // flag: the offline test's flag file; gptSide: the side ChatGPT plays on a "vs AI ChatGPT" map, "" on every other map
     static void GeneralReset(string flag, string gptSide)
     {
-        llm = null; askAi = null; Tune.Reset(); SpotsReset(); newPicture = !(offlineTest && (flag ?? "").Contains(", old picture")); OfficersReset(flag); readyDone = false; autoReady = (flag ?? "").Contains("ready"); llmErrors = 0; llmAt = 0f; if (Runtime.BuildCommit != "") MelonLoader.MelonLogger.Msg($"FA_BUILD {Runtime.BuildCommit}"); var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = gptSide != "" ? gptSide : offlineTest && m.Success ? m.Groups[1].Value : "";
+        llm = null; askAi = null; Tune.Reset(); samsKnown = new(); samHeld.Clear(); SpotsReset(); newPicture = !(offlineTest && (flag ?? "").Contains(", old picture")); OfficersReset(flag); readyDone = false; autoReady = (flag ?? "").Contains("ready"); llmErrors = 0; llmAt = 0f; if (Runtime.BuildCommit != "") MelonLoader.MelonLogger.Msg($"FA_BUILD {Runtime.BuildCommit}"); var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = gptSide != "" ? gptSide : offlineTest && m.Success ? m.Groups[1].Value : "";
         enemyIncome = 1f; enemyIncomeSide = ""; var income = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"enemy_income=(\d+(?:\.\d+)?)");
         if (offlineTest && llmSide != "" && income.Success && float.TryParse(income.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float times) && times is >= 0.5f and <= 5f)
         {
@@ -93,7 +94,7 @@ internal static partial class Commander
             float lost = -1f, killed = -1f; if (FaTally.Active) { lost = killed = 0f; foreach (var (side, v) in FaTally.TeamLosses()) if (side.ToString() == llmSide) lost += v; else killed += v; }
             if (lost >= 0f) { lost += FaTally.PlaneLosses(true, llmSide); killed += FaTally.PlaneLosses(false, llmSide); }   // the scoreboard leaves out the bots' planes, the general must know what he lost
             string Name(int id) => names.GetValueOrDefault(id, "?"); EnemyPicture pic = null; if (newPicture) try { pic = PictureFor(oz, now, age); } catch (Exception x) { SpotError("spots picture", x); }
-            var known = pic != null ? pic.Known() : Known2(a).Select(e => new OpsEnemy { X = e.At.x, Z = e.At.z, Value = e.Cost, Age = now - e.T, Kind = KindName(e) }).ToList(); int asked = llm.Calls; llm.Picture = pic;
+            var known = pic != null ? pic.Known() : Known2(a).Select(e => new OpsEnemy { X = e.At.x, Z = e.At.z, Value = e.Cost, Age = now - e.T, Kind = KindName(e) }).ToList(); int asked = llm.Calls; llm.Picture = pic; samsKnown = pic?.Sams() ?? new();
             Looked(a, oz, now); llm.Tick(age, l, oz, Name, known, lost, killed, now);
             if (llm.Calls > asked && age > 0f && !spotsBroken) PictureLog(age, pic != null ? pic.Units.Select(u => (u.Class, u.Value)) : known.Select(e => (e.Kind, e.Value)), llm.Estimate);
         }

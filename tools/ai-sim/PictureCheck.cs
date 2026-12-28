@@ -55,6 +55,10 @@ internal static class PictureCheck
         // who killed ours without being seen
         m = M(tank); m.KilledUs(1, "heavy tank", 1005f); m.KilledUs(2, "tube artillery", 1005f); p = At(m, 10f); Is("only the killer nobody saw", p.Unseen().Count == 1 && p.Unseen()["tube artillery"] == 1); Is("for 3 min", At(m, 190f).Unseen() == null);
         Is("the most he can have: 3 players, 5 min at 1.5 x, less 2,000", new EnemyPicture { Players = 3 }.Total(300f, 1.5f, 2000f) == 7000);
+        // the long-range SAMs in the way of a strike (tune: strike_needs_sam_down): from the spawn at 9400,1400 to a target at 5300,1700
+        m = M((1, Car, "long-range SAM", 200, 4600, 1600), (2, Car, "short-range SAM", 90, 5400, 1700), (3, Car, "long-range SAM", 200, 5300, 4300)); var sams = At(m, 0f).Sams(); Is("only the long-range ones", sams.Count == 2); var way = EnemyPicture.InTheWay(sams, 9400, 1400, 5300, 1700, 1500f, out float near);
+        Is("the one behind the target reaches it", way?.X == 4600 && near is > 690f and < 720f); Is("out of its reach", EnemyPicture.InTheWay(sams, 9400, 1400, 5300, 1700, 600f, out _) == null); Is("one beside the way", EnemyPicture.InTheWay(At(M((1, Car, "long-range SAM", 200, 7400, 2600)), 0f).Sams(), 9400, 1400, 5300, 1700, 1500f, out near) != null && near is > 1000f and < 1100f);
+        Is("one seen 4 min ago still holds, after 6 min not", At(M((1, Car, "long-range SAM", 200, 4600, 1600)), 240f).Sams().Count == 1 && At(M((1, Car, "long-range SAM", 200, 4600, 1600)), 360f).Sams().Count == 0); m = M((1, Car, "long-range SAM", 200, 4600, 1600)); m.Died(1, "long-range SAM", true, 1001f); Is("a dead one is out of the way", At(m, 0f).Sams().Count == 0);
         Console.WriteLine($"picture-test: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
     }
     internal static int Picture(IAiDb db, string track, int show)

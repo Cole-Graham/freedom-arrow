@@ -342,6 +342,7 @@ internal sealed class AiGeneral
             fires = Fires.Count == 0 ? null : Fires.Select(f => new { zone = name(f.Zone), state = f.Note }), enemies_elsewhere = heaps,
             even_share = (int)even, our_points = (int)ours, known_enemy_total = (int)(Picture?.Believed ?? es.Sum(e => e.Value)), we_lost = lost < 0f ? (int?)null : (int)lost, we_destroyed = destroyed < 0f ? (int?)null : (int)destroyed,
             direct_results = results.Count == 0 ? null : results.Select(o => new { o.id, o.state, why = o.why == "" ? null : o.why }),
+            long_range_sams = Picture?.Sams() is { Count: > 0 } sams ? sams.OrderBy(u => u.Age).Take(12).Select(u => new { zone = zones.OrderBy(z => D(u.X, u.Z, z.X, z.Z)).FirstOrDefault() is { } z && D(u.X, u.Z, z.X, z.Z) < 1000f ? name(z.Id) : null, x = (int)u.X, z = (int)u.Z, seconds_ago = (int)u.Age }).ToArray() : null,
             enemy_army = Picture?.Army(), planes_seen_5min = Picture?.PlanesSeen(), killed_us_unseen = Picture?.Unseen(), enemy_total_estimate = estimate, our_income_factor = Income == 1f ? (float?)null : Income, enemy_income_factor = EnemyIncome == 1f ? (float?)null : EnemyIncome,
         }, Options);
     }

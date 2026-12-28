@@ -64,7 +64,18 @@ internal static partial class Commander
         var all = Known2(b).Where(e => e.Type is 2 or 4 && e.Uid > 0).ToList(); var aa = all.Where(e => e.Role is AiUnit.SRSAM or AiUnit.AAInf).Select(e => e.At).ToList(); var ours = Ours(b);
         var there = all.Where(e => now - e.T < Memory(e)).Select(e => (e, at: last && PlaneRules.Stale(e.Vel.magnitude < 3f, now - e.T) ? e.At : Ahead(e, from, speed, now))).ToList();
         if (missile) there = there.Where(x => x.e.Type == 4).ToList();   // a missile hits one vehicle, squads do not count
+        there = there.Where(x => !SamHolds(b, from, x.at, x.e.Cost, now)).ToList();
         return there.Where(x => !aa.Any(p => Flat(p, x.at) < aaFar) && !ours.Any(p => Flat(p, x.at) < oursFar)).Select(x => (x.e, x.at, there.Where(y => Flat(y.at, x.at) < 130f).Sum(y => y.e.Cost))).ToList();
+    }
+    // Virgil, NOTE144 (Osama 27 Dec 2026: "none of the planes dropped their bombs this game"; 14 of 17 hits were HQ-9C): with strike_needs_sam_down no strike goes where a long-range SAM that is known alive reaches the target or the way there.
+    // Such a target does not exist for buying a strike plane, sending it or giving it a new one; a run that is under way goes on. samHeld: the SAM that held the last one back, SEAD planes go for it first
+    static readonly Dictionary<string, (Vector3 sam, float at, float said)> samHeld = new();
+    static bool SamHolds(Bot b, Vector3 from, Vector3 to, float worth, float now)
+    {
+        if (!b.Group.Plus || Tune.StrikeNeedsSamDown.For(b.Uid) < 0.5f || samsKnown.Count == 0) return false; var s = EnemyPicture.InTheWay(samsKnown, from.x, from.z, to.x, to.z, Tune.SamReach.For(b.Uid), out float d); if (s == null) return false;
+        if (!samHeld.TryGetValue(b.Side, out var had)) had = (Vector3.zero, -99f, -99f); bool say = now - had.said > 30f || Flat(had.sam, new Vector3(s.X, 0f, s.Z)) > 200f; samHeld[b.Side] = (new Vector3(s.X, to.y, s.Z), now, say ? now : had.said);
+        if (say) { S(b, "strike_held_sam"); if (Few(planeLogs++, 160)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: strike on {worth:0} points at {to.x:0},{to.z:0} held back: a long-range SAM at {s.X:0},{s.Z:0}, last seen {s.Age:0} s ago, stands {d:0} from the way (reach {Tune.SamReach.For(b.Uid):0})"); }
+        return true;
     }
     static int BestDrop(Bot b, float now, bool missile = false) => DropTargets(b, b.PlaneSpawns.Count > 0 ? b.PlaneSpawns[0].pos : b.Spawn, 150f, now, missile, true).Select(x => x.worth).DefaultIfEmpty(0).Max();
     // enemy planes on our side of the front, seen in the last 4 s
@@ -230,6 +241,7 @@ internal static partial class Commander
                 {
                     Sortie run = null; foreach (var o in bots) if (o.TeamUid == b.TeamUid) foreach (var f in o.Forces) if (f.Kind == Role.Air && !f.Home) foreach (var q in f.Units) if (q != u && sorties.TryGetValue(q, out var r2) && r2.Strike && r2.Aim != Vector3.zero && (run == null || o == b)) run = r2;
                     var sam = run != null ? null : Known2(b).Where(x => x.Role is AiUnit.LRSAM or AiUnit.SRSAM && now - x.T < 60f).OrderBy(x => x.Role == AiUnit.LRSAM ? 0 : 1).ThenBy(x => Flat(x.At, p)).FirstOrDefault();
+                    if (run == null && samHeld.TryGetValue(b.Side, out var held) && now - held.at < 60f && (sam == null || Flat(sam.At, held.sam) > 300f)) sam = new Seen { At = held.sam, T = now, Role = AiUnit.LRSAM };   // first the one that holds the strikes back, all planes of a flight the same
                     // Osama 24 Dec 2026: "the escorting SEAD plane should never pass the median central frontline": at most 300 short of our front line and of the middle between the spawns, beside the strike's way. Its missiles reach 3,000 and more
                     var ax = b.EnemySpawn - b.Spawn; ax.y = 0f; float len = Math.Max(1f, ax.magnitude); ax /= len; float limit = Math.Max(300f, Math.Min(b.FrontShare > 0f ? b.FrontShare : 0.25f, 0.5f) * len - 300f), at = Vector3.Dot(p - b.Spawn, ax);
                     if (run == null && sam == null) idle = "no strike to escort and no SAM known";
