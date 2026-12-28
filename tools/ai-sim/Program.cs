@@ -34,6 +34,20 @@ namespace FreedomArrow
         {
             if (a.Length > 1 && a[0] == "marks") return MarksSim.Run(a[1], a.Contains("-v"));
             if (a.Length > 0 && a[0] == "cover") return CoverSim.Run();
+            if (a.Length > 0 && a[0] == "nations")
+            {   // BotNations: the lobby's nation buttons (Lateralus 28 Dec 2026)
+                int bad = 0, n = 0; void Check(string what, bool ok) { n++; if (!ok) { bad++; Console.WriteLine("FAIL " + what); } }
+                foreach (int host in new[] { 1, 2, 4 }) for (int seed = 0; seed < 997; seed += 83) for (int slot = 0; slot < 5; slot++)
+                {
+                    foreach (var any in new[] { null, new int[0], new[] { 5 } }) { Check("ANY, or Eurocorp alone: the host's team plays his nation", BotNations.Of(any, slot, seed, true, host) == host); Check("ANY: the other team as before", BotNations.Of(any, slot, seed, false, host) == (host == 2 ? 1 : 2)); }
+                    foreach (int c in new[] { 1, 2, 4 }) foreach (bool own in new[] { true, false }) Check($"only {c}", BotNations.Of(new[] { c }, slot, seed, own, host) == c);
+                    Check("Eurocorp is left out of a list", BotNations.Of(new[] { 5, 4 }, slot, seed, false, host) == 4);
+                    Check("the order of the clicks does not matter", BotNations.Of(new[] { 4, 1 }, slot, seed, false, host) == BotNations.Of(new[] { 1, 4 }, slot, seed, false, host));
+                    foreach (var l in new[] { new[] { 1, 4 }, new[] { 2, 4 }, new[] { 1, 2, 4 } }) Check("every nation of the list plays", Enumerable.Range(slot, l.Length).Select(i => BotNations.Of(l, i, seed, false, host)).OrderBy(x => x).SequenceEqual(l));
+                }
+                Check("text", BotNations.Text(new[] { 2, 4 }) == "US+CN" && BotNations.Text(new int[0]) == "ANY");
+                Console.WriteLine($"nations: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
+            }
             if (a.Length > 0 && a[0] == "squad") return SquadSim.Run(a.Contains("-v"));
             if (a.Length > 0 && a[0] == "ground") return GroundSim.Run(a.Length > 1 && int.TryParse(a[1], out var gm) ? gm : 40, a.Contains("-v"));
             bool opener = a.Contains("opener");

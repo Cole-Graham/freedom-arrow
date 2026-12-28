@@ -843,7 +843,7 @@ static partial class RankedMenu
     {
         GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService>(out var l,false);return l;
     }
-    static List<int> Allowed(Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService lobby,TeamSide side)
+    internal static List<int> Allowed(Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Lobby.NetworkLobbyService lobby,TeamSide side)
     {
         var r=new List<int>();var d=lobby?.State?.Options?.AllowedCountries;
         if(d!=null&&d.ContainsKey(side)){var a=d[side];if(a!=null)foreach(var c in a)if((int)c!=0&&!r.Contains((int)c))r.Add((int)c);}

@@ -182,7 +182,9 @@ internal static partial class Commander
             if (slot == null || (!offlineTest && !VsAiLobby.LaunchBots.Contains(slot))) continue;   // a phantom bot (empty slot of the twin map): left alone
             var b = new Bot { P = p, Uid = p.UID, TeamUid = p.TeamUid, Side = side }; b.Army.Init(p.UID, llmSide != "" && side == llmSide);
             foreach (var o in session._players) if (o.Value != null && o.Value.TeamSide != p.TeamSide) { b.EnemyTeamUid = o.Value.TeamUid; break; }
-            b.Country = side == (me?.TeamSide.ToString() ?? "Alpha") ? hostCountry : Opponent(hostCountry);
+            // the nation buttons of the lobby (Lateralus 28 Dec 2026), without a choice there the host's nation for his team and the opponent's for the other one: BotNations.cs
+            bool own = side == (me?.TeamSide.ToString() ?? "Alpha"); int slotNo = int.Parse(slot.Split('|')[1]);
+            b.Country = offlineTest ? BotNations.Of(null, slotNo, 0, own, hostCountry) : VsAiLobby.BotNation(p.TeamSide, slotNo, own, hostCountry);
             BuildDeck(db, b);
             b.SpawnPoint = SpawnPointFor(b.TeamUid, out b.Spawn); SpawnPointFor(b.EnemyTeamUid, out b.EnemySpawn); SpawnPoints(b); b.Index = bots.Count(x => x.Side == side);
             // Home is a ground spawn (Osama 23 Dec 2026, Dam: "they did buy them but sent them the wrong way?"). SpawnPointFor takes the team's first spawn point in the file, on Dam for Alpha the one for planes, thousands off the map:
@@ -191,7 +193,7 @@ internal static partial class Commander
             b.Goal = b.Spawn;
             float t = Time.unscaledTime; b.NextBuy = t + 1f + bots.Count; b.NextOrder = t + 4f + bots.Count; b.NextReport = t + 60f;
             bots.Add(b);
-            Log($"bot {VsAiLobby.BotName(side, int.Parse(slot.Split('|')[1]), p.PlayerName)} ({p.PlayerName}) uid {p.UID} {side}: country {b.Country}, deck '{b.Deck}' {b.Cards.Count} cards, {b.Spawns.Count} ground / {b.HeliSpawns.Count} helicopter / {b.PlaneSpawns.Count} plane spawn points of its team");
+            Log($"bot {VsAiLobby.BotName(side, int.Parse(slot.Split('|')[1]), p.PlayerName)} ({p.PlayerName}) uid {p.UID} {side}: country {b.Country} (lobby allows {(offlineTest ? "ANY" : BotNations.Text(VsAiLobby.LaunchNations(p.TeamSide)))}), deck '{b.Deck}' {b.Cards.Count} cards, {b.Spawns.Count} ground / {b.HeliSpawns.Count} helicopter / {b.PlaneSpawns.Count} plane spawn points of its team");
         }
         // the LLM plays 3v3 only (Osama 22 Dec 2026: "I want to lock it to 3v3 to make it worth the spend"): other maps get no general, and each side keeps three
         if (llmSide != "" && !(Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? "").Contains("[3v3]")) { llm = null; foreach (var b in bots) { b.Army.Init(b.Uid, false); b.Plan.Plus = false; } Log("the LLM plays 3v3 maps only: off in this match, no model is asked"); }
@@ -206,8 +208,6 @@ internal static partial class Commander
         if (string.IsNullOrEmpty(name) || !name.StartsWith(side + " Player ")) return null;
         return int.TryParse(name[(side.Length + 8)..], out int n) ? $"{side}|{n - 1}" : null;
     }
-    static int Opponent(int c) => c == 2 ? 1 : 2;   // CountryId 1 Russia, 2 USA, 4 China (FallbackTrucks, LocalSkirmish.cs)
-
     // the game's database as AiDeck sees it
     sealed class GameDb : IAiDb
     {
