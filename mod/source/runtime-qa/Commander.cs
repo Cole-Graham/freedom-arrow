@@ -1121,26 +1121,31 @@ internal static partial class Commander
             }
             if (samStays && !danger) { SamStays(b, tf, now); continue; }
             if (danger) S(b, "lrsam_moved_threat");
-            tf.Followed = follows; tf.Aim = want; int tries = 0; string sky = ""; tf.Spot = heavy ? ClearSky(want, b.EnemySpawn - want, enemyAt, out sky) : ClearOfTall(want, out tries); if (Tune.SamTurn.For(b.Uid) > 0f && b.Group.Plus && heavy && here != Vector3.zero && Flats(GroundFoes(b, now)) is var foes && PlaneRules.WayBad(here.x, here.z, tf.Spot.x, tf.Spot.z, foes, Tune.SamTurn.For(b.Uid)) && !PlaneRules.WayBad(here.x, here.z, want.x, want.z, foes, Tune.SamTurn.For(b.Uid))) tf.Spot = want;   // the clear sky may lie nearer to the enemy
+            tf.Followed = follows; tf.Aim = want; int tries = 0; string sky = ""; bool apart = !b.Group.Plus && tf.Units.Any(u => !b.Infantry.Contains(u)); tf.Spot = heavy ? ClearSky(want, b.EnemySpawn - want, enemyAt, out sky, apart) : apart ? OpenSpot(want, out sky) : ClearOfTall(want, out tries); if (Tune.SamTurn.For(b.Uid) > 0f && b.Group.Plus && heavy && here != Vector3.zero && Flats(GroundFoes(b, now)) is var foes && PlaneRules.WayBad(here.x, here.z, tf.Spot.x, tf.Spot.z, foes, Tune.SamTurn.For(b.Uid)) && !PlaneRules.WayBad(here.x, here.z, want.x, want.z, foes, Tune.SamTurn.For(b.Uid))) tf.Spot = want;   // the clear sky may lie nearer to the enemy
             tf.OrderedAt = now; tf.Home = false; tf.Stocked = false;   // Home: static radars switched on after this move
             if (Few(parkLogs++, 30)) Log($"bot {b.Uid}: {tf.Kind} group ({tf.Units.Count}) parks {(follows ? $"{Flat(tf.Spot, army):0} behind group {tf.Ward.Id}" : $"{Vector3.Distance(fp, tf.Spot):0} behind the front line")} (range {range:0}, {tf.Wiggle:P0}){(tries < 0 ? ", no spot clear of tall buildings" : tries > 0 ? ", moved clear of tall buildings" : "")}{sky}");
             Radar(bus, b, tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList(), false);
-            var mv = new MoveComplexData { TargetVector = heavy ? tf.Spot : tf.Spot + new Vector3(rng.Next(-40, 40), 0, rng.Next(-40, 40)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Defensive,
-                TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = heavy ? 12f : 60f, LimitSpeed = false, UnitList = Ints(tf.Units.Where(u => !OnFoot(b, u)).ToList()), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9100 };
+            var mv = new MoveComplexData { TargetVector = heavy || apart ? tf.Spot : tf.Spot + new Vector3(rng.Next(-40, 40), 0, rng.Next(-40, 40)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Defensive,
+                TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = heavy || apart ? 12f : 60f, LimitSpeed = false, UnitList = Ints(tf.Units.Where(u => !OnFoot(b, u)).ToList()), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9100 };
             foreach (var u in tf.Units) if (OnFoot(b, u)) SetIntent(b, u, mv.TargetVector, SquadPurpose.Hold, false, "Park"); if (tf.Units.Any(u => !OnFoot(b, u))) MoveC(bus, mv);
         }
     }
     static int parkLogs, escortLogs, escortParks;
     // Lateralus 28 Dec 2026, the ordinary bots: "The bots are putting defensive SPAAGs next to their LR SAMs but they should put them slightly in front of the LR SAM". The order was already 60 in front, but then the spot was moved up to 300
     // clear of tall buildings and 40 at random, and was corrected only from 400 off: in match 10346180 the escort stood in front in 63 % of the samples, 104 away. Now 80 (160 m on the card) in front of where the SAM stands,
-    // on open ground, and it goes back there when it is more than 60 off
+    // on open ground 75 or more from every building (AiPark.cs), and it goes back there when it is more than 60 off
     static void EscortPark(EcsEventBus bus, Bot b, TaskForce tf, Vector3 front, Vector3 toSpawn, float now)
     {
         Vector3 At(TaskForce f) { try { return bus.Gameplay.GetUnitListPosition.Invoke(Ints(f.Units), true); } catch { return Vector3.zero; } }
         var here = At(tf); if (here == Vector3.zero) return; var sam = tf.EscortOf.Home ? At(tf.EscortOf) : tf.EscortOf.Spot; if (sam == Vector3.zero) sam = tf.EscortOf.Spot;
-        var face = front - sam; face.y = 0f; face = face.magnitude > 200f && Vector3.Dot(face.normalized, -toSpawn) > 0.5f ? face.normalized : -toSpawn; var spot = sam + face * 80f; bool found = false;
-        for (int pass = 0; pass < 2 && !found; pass++)   // open ground first, then forest
-            foreach (float r in new[] { 80f, 100f, 60f, 120f, 140f }) { foreach (float deg in new[] { 0f, 20f, -20f, 40f, -40f }) { var q = sam + Quaternion.Euler(0f, deg, 0f) * face * r; if (Terrain(q) is var t && (t is 3 or 5 || pass == 0 && t == 2)) continue; spot = q; found = true; break; } if (found) break; }
+        var face = front - sam; face.y = 0f; face = face.magnitude > 200f && Vector3.Dot(face.normalized, -toSpawn) > 0.5f ? face.normalized : -toSpawn; float clear = -1f;
+        // looked for again only when the SAM has moved or the front is on another side of it
+        var spot = tf.Spot; if (tf.OrderedAt <= 0f || Flat(tf.Aim, sam) > 25f || Vector3.Dot(tf.Spot - sam, face) <= 0f)
+        {
+            var houses = Houses(sam, 320f, out _); var spots = new List<(float, float)>(); var costs = new Dictionary<(float, float), float>();
+            for (float r = 60f; r <= 220f; r += 20f) for (float deg = -60f; deg <= 60f; deg += 15f) { var q = sam + Quaternion.Euler(0f, deg, 0f) * face * r; int t = Terrain(q); if (t is 3 or 5) continue; spots.Add((q.x, q.z)); costs[(q.x, q.z)] = Math.Abs(r - 80f) + Math.Abs(deg) * 0.5f + (t == 2 ? 200f : 0f); }
+            spot = AiPark.Pick(houses, spots, (x, z) => costs[(x, z)], out float bx, out float bz, out clear) ? new Vector3(bx, sam.y, bz) : sam + face * 80f;
+        }
         S(b, Vector3.Dot(here - sam, face) > 0f && Flat(here, sam) < 200f ? "escort_in_front" : "escort_not_in_front");
         bool off = Flat(here, spot) > 60f;
         if (tf.OrderedAt > 0f && (!off || now - tf.OrderedAt < 20f && Flat(tf.Spot, spot) < 60f))
@@ -1148,8 +1153,8 @@ internal static partial class Commander
             if (!off && !tf.Home && now - tf.OrderedAt > 12f) { tf.Home = true; Radar(bus, b, tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList(), true); }
             return;
         }
-        tf.Spot = tf.Aim = spot; tf.OrderedAt = now; tf.Home = false; tf.Stocked = false; S(b, "escort_parked"); Radar(bus, b, tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList(), false);
-        if (Few(escortParks++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: escort ({string.Join(",", tf.Units)}) parks {Flat(spot, sam):0} in front of its long-range SAM, {Flat(here, spot):0} to drive");
+        tf.Spot = spot; tf.Aim = sam; tf.OrderedAt = now; tf.Home = false; tf.Stocked = false; S(b, "escort_parked"); Radar(bus, b, tf.Units.Where(u => b.StaticRadar.Contains(u)).ToList(), false);
+        if (Few(escortParks++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: escort ({string.Join(",", tf.Units)}) parks {Flat(spot, sam):0} in front of its long-range SAM, {Flat(here, spot):0} to drive{(clear < 0f ? "" : clear > 320f ? ", no building near" : $", nearest building {clear:0}")}");
         MoveC(bus, new MoveComplexData { TargetVector = spot, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Defensive, TransportBehavior = TransportBehaviorEnum.Nothing, DuringRide = DuringRideEnum.StayLoaded,
             ErrorRadius = 12f, LimitSpeed = false, UnitList = Ints(tf.Units), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9100 });
     }
@@ -1252,29 +1257,51 @@ internal static partial class Commander
     // Long-range SAMs and standing radars: the spot within 400 of `at` with the freest view (Lateralus 23 Dec 2026: "we need the AI to try to avoid parking LR SAM near buildings because buildings block line of sight... especially
     // tall buildings"). For 16 directions the steepest building within 300 (its roof over the spot, divided by the distance) says how much sky it hides; the half towards the enemy counts double, 100 of way as much as
     // 1.5 % of it. Not in a building, forest or water, and not nearer than 900 to a known enemy unless `at` is. Until then: no building of 8 or more within 150, else `at` itself (match g30: 3 of 12), and up to 100 beside it
-    static Vector3 ClearSky(Vector3 at, Vector3 enemy, List<Vector3> enemies, out string log)
+    static Vector3 ClearSky(Vector3 at, Vector3 enemy, List<Vector3> enemies, out string log, bool apart = false)
     {
         log = ""; if (coverBroken) return at;
         try
         {
             var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return at; var roofs = new List<(float x, float z, float h)>(); enemy.y = 0f; enemy = enemy.normalized;
             for (float dx = -700f; dx <= 700f; dx += 20f) for (float dz = -700f; dz <= 700f; dz += 20f) { var px = Pixel(map, new Vector3(at.x + dx, 0f, at.z + dz)); if ((int)px.TerrainData == 3) roofs.Add((at.x + dx, at.z + dz, px.Height)); }
-            float Danger0(Vector3 q) => enemies.Count == 0 ? 9999f : enemies.Min(g => Flat(g, q)); float near = Math.Min(900f, Danger0(at)); var bins = new float[16]; float steep = 0f;
+            float Danger0(Vector3 q) => enemies.Count == 0 ? 9999f : enemies.Min(g => Flat(g, q)); float near = Math.Min(900f, Danger0(at)); var bins = new float[16]; float steep = 0f, house = 9999f;
             float Hidden(Vector3 q)
             {
-                float ground = Pixel(map, q).Height + 3f; Array.Clear(bins, 0, 16); steep = 0f;
-                foreach (var r in roofs) { float x = r.x - q.x, z = r.z - q.z, d = Mathf.Sqrt(x * x + z * z); if (d > 300f || r.h <= ground) continue; int k = (int)((Mathf.Atan2(z, x) + Mathf.PI) / (2f * Mathf.PI) * 16f) & 15; float a = (r.h - ground) / Math.Max(d, 10f); if (a > bins[k]) bins[k] = a; if (a > steep) steep = a; }
+                float ground = Pixel(map, q).Height + 3f; Array.Clear(bins, 0, 16); steep = 0f; house = 9999f;
+                foreach (var r in roofs) { float x = r.x - q.x, z = r.z - q.z, d = Mathf.Sqrt(x * x + z * z); if (d < house) house = d; if (d > 300f || r.h <= ground) continue; int k = (int)((Mathf.Atan2(z, x) + Mathf.PI) / (2f * Mathf.PI) * 16f) & 15; float a = (r.h - ground) / Math.Max(d, 10f); if (a > bins[k]) bins[k] = a; if (a > steep) steep = a; }
                 float s = 0f, w = 0f; for (int k = 0; k < 16; k++) { float g = (k + 0.5f) / 16f * 2f * Mathf.PI - Mathf.PI, m = Mathf.Cos(g) * enemy.x + Mathf.Sin(g) * enemy.z > 0f ? 2f : 1f; s += m * Math.Min(1f, bins[k]); w += m; } return s / w;
             }
-            float first = Hidden(at), firstSteep = steep, best = Terrain(at) is 2 or 3 or 5 ? float.MaxValue : first, bestHidden = first, bestSteep = steep; var spot = at;
+            // apart, the ordinary bots: 75 from every building before anything else (AiPark.cs)
+            float Apart() => apart ? AiPark.TooNear(house) : 0f;
+            float first = Hidden(at), firstSteep = steep, bestHouse = house, best = Terrain(at) is 2 or 3 or 5 ? float.MaxValue : first + Apart(), bestHidden = first, bestSteep = steep; var spot = at;
             for (float dx = -400f; dx <= 400f; dx += 40f) for (float dz = -400f; dz <= 400f; dz += 40f)
             {
                 float d = Mathf.Sqrt(dx * dx + dz * dz); if (d > 400f || d < 1f || d * 0.00015f >= best) continue; var q = new Vector3(at.x + dx, at.y, at.z + dz); if (Terrain(q) is 2 or 3 or 5 || Danger0(q) < near) continue;
-                float h = Hidden(q), s = h + d * 0.00015f; if (s < best) { best = s; bestHidden = h; bestSteep = steep; spot = q; }
+                float h = Hidden(q), s = h + d * 0.00015f + Apart(); if (s < best) { best = s; bestHouse = house; bestHidden = h; bestSteep = steep; spot = q; }
             }
-            log = $"; sky hidden by buildings {bestHidden:P1}, steepest {Mathf.Atan(bestSteep) * Mathf.Rad2Deg:0}° ({(spot == at ? "the planned spot" : $"{Flat(spot, at):0} beside the planned spot, there {first:P1} and {Mathf.Atan(firstSteep) * Mathf.Rad2Deg:0}°")})"; return spot;
+            log = $"; sky hidden by buildings {bestHidden:P1}, steepest {Mathf.Atan(bestSteep) * Mathf.Rad2Deg:0}° ({(spot == at ? "the planned spot" : $"{Flat(spot, at):0} beside the planned spot, there {first:P1} and {Mathf.Atan(firstSteep) * Mathf.Rad2Deg:0}°")}){(apart ? $", nearest building {(bestHouse > 700f ? "over 700" : $"{bestHouse:0}")}" : "")}"; return spot;
         }
         catch (Exception e) { Err("clear sky", e); return at; }
+    }
+    // every building within `reach` of a point, read every 20; tall: only those of 8 and more
+    static List<(float x, float z)> Houses(Vector3 at, float reach, out List<(float x, float z)> tall)
+    {
+        var l = new List<(float x, float z)>(); tall = new(); if (coverBroken) return l;
+        try
+        {
+            var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return l;
+            for (float dx = -reach; dx <= reach; dx += 20f) for (float dz = -reach; dz <= reach; dz += 20f) { var q = new Vector3(at.x + dx, 0f, at.z + dz); var px = Pixel(map, q); if ((int)px.TerrainData != 3) continue; l.Add((q.x, q.z)); if (px.Height - Ground(map, q, px.Height) >= 8f) tall.Add((q.x, q.z)); }
+        }
+        catch (Exception e) { Err("houses", e); }
+        return l;
+    }
+    // the ordinary bots' short-range AA: the nearest spot within 300 that is 75 from every building; then, if there is one, 150 from the tall ones (Lateralus 19 Dec 2026), and not in a forest
+    static Vector3 OpenSpot(Vector3 at, out string log)
+    {
+        var houses = Houses(at, 460f, out var tall); var spots = new List<(float, float)> { (at.x, at.z) }; for (float dx = -300f; dx <= 300f; dx += 30f) for (float dz = -300f; dz <= 300f; dz += 30f) if (dx * dx + dz * dz is > 1f and <= 90000f) spots.Add((at.x + dx, at.z + dz));
+        float Cost(float x, float z) { int t = Terrain(new Vector3(x, at.y, z)); return t is 3 or 5 ? float.MaxValue : Mathf.Sqrt((x - at.x) * (x - at.x) + (z - at.z) * (z - at.z)) + (t == 2 ? 400f : 0f) + (AiPark.Nearest(tall, x, z) < 150f ? 1000f : 0f); }
+        if (!AiPark.Pick(houses, spots, Cost, out float bx, out float bz, out float clear)) { log = "; no open ground there"; return at; }
+        var spot = new Vector3(bx, at.y, bz); log = $"; {Flat(spot, at):0} beside the planned spot, nearest building {(clear > 460f ? "over 460" : $"{clear:0}")}"; return spot;
     }
     // the nearest spot to `at` (itself, then rings of 100, 200, 300 in 8 directions) with no building 8+ tall within 150; -1 if none
     static Vector3 ClearOfTall(Vector3 at, out int tries)

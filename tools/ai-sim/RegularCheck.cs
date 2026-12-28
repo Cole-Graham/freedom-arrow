@@ -36,6 +36,11 @@ static class RegularCheck
         }
         foreach (float foe in new[] { 0f, 300f, 500f, 700f }) { var p = Push(true, foe); Console.WriteLine($"push to the deeper zone against {foe:0}: first bot attacks at {p.a:0} s, second at {p.b:0} s"); Check($"both push within 40 s of each other against {foe:0}", p.a >= 0f && p.b >= 0f && MathF.Abs(p.a - p.b) <= 40f); }
         { var p = Push(true, 5000f); Check("no push into five times their strength", p.a < 0f && p.b < 0f); }
+        // anti-air and buildings: a hall from x 0 to 60
+        var hall = new List<(float x, float z)>(); for (float x = 0; x <= 60; x += 20) for (float z = 0; z <= 200; z += 20) hall.Add((x, z)); var line = Enumerable.Range(0, 30).Select(i => (60f + i * 10f, 100f)).ToList();
+        AiPark.Pick(hall, line, (x, z) => x, out float px, out _, out float free); Check("the nearest spot that is 75 from every building", px == 150f && free >= 75f);
+        AiPark.Pick(hall, line.Take(5), (x, z) => x, out px, out _, out free); Check("no such spot: the one furthest from the buildings", px == 100f);
+        Check("no building: the cheapest spot", AiPark.Pick(new(), line, (x, z) => x, out px, out _, out _) && px == 60f); Check("no ground at all", !AiPark.Pick(hall, line, (x, z) => float.MaxValue, out _, out _, out _));
         // buying
         var buy = new AiBuy(new(), new System.Random(1)); buy.Leans(1, 0f); Check("starts even", buy.Stance == 0f); buy.Leans(1, 30f); Check("moves slowly", buy.Stance is > 0.3f and < 0.5f); buy.Leans(1, 200f); Check("full attack", buy.Stance == 1f); buy.Leans(-1, 400f); Check("full defence", buy.Stance == -1f);
         Console.WriteLine($"regular: {n - bad} of {n} passed"); return bad > 0 ? 1 : 0;
