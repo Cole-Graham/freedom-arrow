@@ -1,12 +1,41 @@
 # Weapon and loadout icons (HUDIcon / OptionPicture)
 
+## The standard for every new or redrawn weapon icon (Lateralus, 28 December 2026)
+
+**Short answer: draw on the game's own 234 x 90 grid with lines 1 px wide, at the detail of the MTL-30, and add a second, simpler drawing at half size for the weapon list. Do not trace a photo.**
+
+- **Benchmark:** `FA_PLA_WP_MTL30`. Lateralus picked it from five levels of detail. It has part lines, rail teeth, ribs and butt lines. It has no texture lines on grips.
+- **Shape:** curved parts (grips, stocks) follow a photo of the real weapon.
+- **Four files:** `<name>.png` (fill), `<name>_OUTLINE.png`, and both again as `<name>_SMALL.png` and `<name>_OUTLINE_SMALL.png` (117 x 45).
+- **Small drawing:** main parts only. Leave out each line that would touch another line.
+- **Tool:** `tools/icons-src/weapon_grid/` (`draw.py` the look, `mtl30.py` the example, `build.py` writes the files and prints the `InfantryIcons.txt` line).
+- **Approval:** show Lateralus the drawings at game size before they go in.
+
+---
+**Details (measured in the game's files, 28 Dec 2026)**
+- 854 of the game's 895 weapon pictures are 232-235 x 88-90 px. Only 39 are 936 px, and `INF_SMAW`, our earlier model, is one of them. None has mip levels.
+- The weapon list draws them about 112 px wide at 1440p, the loadout button 208 px. A 936 px picture without mip levels loses most of its line pixels there, so its lines look dotted.
+- `ChinaUi` loads the `_SMALL` drawing as mip level 1 (level bias -0.2). At 1440p the weapon list then shows the small drawing and the loadout button the large one. If a small drawing cannot be loaded, the log has `FA_SMALL_ICONS off` and the game shrinks the large one.
+- The build check (`weapon_icons_1210.py`) wants this format for every picture that is not on its `OLD` list. Take a name off that list when it is redrawn. Never add one.
+- The effect was calculated with the game's sampling, and it has not been seen in a game.
+
+## Boxes in the game (read from the UI prefabs, 28 Dec 2026)
+
+- Weapon list: 84 x 32 units in a row of 72. It keeps the picture's proportions. The 12-unit count line above it is empty for a single weapon.
+- Loadout button: 156 x 60. It stretches the picture to the box.
+- Battle panel: 104 x 40 at the top edge of the panel. It stretches the picture to the box.
+- Unit card: 104 x 54. It keeps the proportions, so a cropped picture is drawn larger than the game's own 416 x 216 ones. The price is in the upper right corner (x 232-400, y 16-80 on that canvas).
+- `TallIcons.cs` allows a higher picture (234 x 126) for tripod weapons. In the weapon list its box grows upward; in the battle panel it is drawn narrower. No picture uses this yet: the drawings wait for Lateralus.
+
+## Facing
+
 **Infantry icons should face right in both states on both lists.** The earlier rule confused two different buttons. The weapon list mirrors both states. The loadout button rotates both states only for pictures that the game labels `WeaponIcon`.
 
 Keep FA infantry source fills solid pale and facing right. Keep their outlines facing left. `ChinaUi` prepares the sprites once when it populates the cache. The PNGs remain unchanged.
 
 ---
 **Details (read from files and the runtime source, 8 Dec 2026; MTL-30 icon work, Lateralus UI thread)**
-- Vanilla `unitweaponicons` textures: 234x90 or 936x360 (2.6:1), weapon ~96% of the width.
+- Vanilla `unitweaponicons` textures: 2.6:1, weapon ~96% of the width (sizes: see the standard above).
   - Plain: solid (231,248,229) with thin see-through part lines.
   - Outline (INF_SMAW): ~4 px (231,248,229) stroke at 936 width; a dark (24,20,16) band just inside at alpha ~136 fading over ~8 px; interior
     pale at alpha 25; dark drop shadow under the shape.
@@ -78,3 +107,4 @@ The facing check therefore compares only the solid part (alpha above 200). Not s
 - 2026-12-27 22:25:00 PST (America/Los_Angeles) — HJ-16 picture is now the launcher; added the HJ-10 and CH-901 loadout pictures (Osama).
 - 2026-12-27 23:15:00 PST (America/Los_Angeles) — Added the HJ-8E and HJ-8H pictures (Osama).
 - 2026-12-27 23:25:00 PST (America/Los_Angeles) — QN-202 redrawn; added the CH-901 and QN-502 weapon pictures (Osama).
+- 2026-12-28 10:21:41 PST (America/Los_Angeles) — New standard on the 234 x 90 grid with a small drawing, MTL-30 as the benchmark, box sizes read from the prefabs, tall pictures for tripod weapons (Lateralus).

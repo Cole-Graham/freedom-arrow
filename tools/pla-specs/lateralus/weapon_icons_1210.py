@@ -26,9 +26,26 @@ LOADOUT_RIGHT = {'FA_PLA_LOADOUT_PL17': ('d882445efb07d4a6', '965fe5a19ae651da')
                  'FA_PLA_LOADOUT_CH901': ('2456be9b45b6192f', '144dd393193e8e58'),
                  'FA_PLA_LOADOUT_AARGMER': ('334858c5003c4f1d', '52d0c545fd1be6d1')}
 
-def _mask(im):
+# New standard (Lateralus 28 Dec 2026, MTL-30): 234 x 90, the size of 854 of the game's 895 weapon pictures, with 1 px lines and a second drawing at half size
+# (<name>_SMALL.png). The pictures below are from before it: most are 936 px without mip levels, of which the game skips most pixels, so their lines look broken.
+# Take a name off this list when it is redrawn. Never add one.
+OLD = set("""
+FA_PLA_HJ10 FA_PLA_PL17 FA_PLA_PL21 FA_PLA_LOADOUT_PL17
+FA_PLA_AARGMER FA_PLA_AIM424 FA_PLA_CH901 FA_PLA_HJ16 FA_PLA_HJ8H FA_PLA_LOADOUT_AARGMER FA_PLA_LOADOUT_ABRAMSX FA_PLA_LOADOUT_AIM424
+FA_PLA_LOADOUT_CH901 FA_PLA_LOADOUT_HJ10 FA_PLA_LOADOUT_HJ16 FA_PLA_LOADOUT_HJ8H FA_PLA_LOADOUT_M1E3 FA_PLA_QN502 FA_PLA_WP_CH901 FA_PLA_WP_EU_AKERON
+FA_PLA_WP_EU_APAV40 FA_PLA_WP_EU_ARX FA_PLA_WP_EU_ASM FA_PLA_WP_EU_ENFORCER FA_PLA_WP_EU_EVOLYS FA_PLA_WP_EU_EVOLYS762 FA_PLA_WP_EU_FOLGORE
+FA_PLA_WP_EU_G22 FA_PLA_WP_EU_G95 FA_PLA_WP_EU_G95K FA_PLA_WP_EU_GLX FA_PLA_WP_EU_GMW FA_PLA_WP_EU_HERO30 FA_PLA_WP_EU_HK269F FA_PLA_WP_EU_HK416F
+FA_PLA_WP_EU_HK416FC FA_PLA_WP_EU_HVM FA_PLA_WP_EU_KS1 FA_PLA_WP_EU_L115 FA_PLA_WP_EU_L123 FA_PLA_WP_EU_L129 FA_PLA_WP_EU_L85 FA_PLA_WP_EU_LGI
+FA_PLA_WP_EU_M3T FA_PLA_WP_EU_MG3L FA_PLA_WP_EU_MG5 FA_PLA_WP_EU_MISTRAL FA_PLA_WP_EU_NLAW FA_PLA_WP_EU_PZF3 FA_PLA_WP_EU_RGW90 FA_PLA_WP_EU_RM338
+FA_PLA_WP_EU_T148 FA_PLA_WP_EU_TRG42 FA_PLA_WP_FHJ02 FA_PLA_WP_FHJ84 FA_PLA_WP_HJ8E FA_PLA_WP_HJ8H FA_PLA_WP_LSDW_DAZZLER FA_PLA_WP_PF98
+FA_PLA_WP_PF98T FA_PLA_WP_QBB95 FA_PLA_WP_QBU10 FA_PLA_WP_QBU191 FA_PLA_WP_QBU201 FA_PLA_WP_QBU88 FA_PLA_WP_QBZ191 FA_PLA_WP_QBZ191_PLAIN
+FA_PLA_WP_QBZ192 FA_PLA_WP_QBZ192_MLOK FA_PLA_WP_QBZ95 FA_PLA_WP_QBZ97 FA_PLA_WP_QBZ_URGI FA_PLA_WP_QCQ171 FA_PLA_WP_QJB201 FA_PLA_WP_QJY201
+FA_PLA_WP_QJY88 FA_PLA_WP_QLG10A FA_PLA_WP_QLU11 FA_PLA_WP_QLZ87 FA_PLA_WP_QN202 FA_PLA_WP_QTS11 FA_PLA_WP_SPEAR_SHORTY FA_PLA_WP_VQX191
+""".split())
+
+def _mask(im, solid=200):
     # solid part only: a launcher on a rifle shows the rifle at alpha 155 in the fill and 25 in the outline, as INF_M4A1_M203
-    a = im.getchannel('A').point(lambda v: 255 if v > 200 else 0)
+    a = im.getchannel('A').point(lambda v: 255 if v > solid else 0)
     return a, a.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
 
 def _iou(x, y):
@@ -77,6 +94,10 @@ def check(t, ok):
         if not (f.is_file() and o.is_file()): continue
         fi, oi = Image.open(f).convert('RGBA'), Image.open(o).convert('RGBA')
         ok(fi.size == oi.size and abs(fi.width / fi.height - 2.6) < 0.03, f'weapon icon {a}: fill and outline same size, 2.6:1 canvas')
+        if a not in OLD:
+            ok(fi.size == (234, 90), f'weapon icon {a}: 234 x 90 (the game does not smooth a larger picture)')
+            for f2 in (ICONS / f'{a}_SMALL.png', ICONS / f'{a}_OUTLINE_SMALL.png'):
+                ok(f2.is_file() and Image.open(f2).size == (117, 45), f'{f2.name}: drawing for the weapon list, 117 x 45')
         if a in reviewed:
             shapes = tuple(hashlib.sha256(im.getchannel('A').tobytes()).hexdigest()[:16] for im in (fi, oi))
             ok(shapes == reviewed[a], f'{a}: shape changed. Check both states facing right before updating InfantryIcons.txt')
@@ -87,7 +108,9 @@ def check(t, ok):
             shapes = tuple(hashlib.sha256(im.getchannel('A').tobytes()).hexdigest()[:16] for im in (fi, oi))
             ok(shapes == same, f'{a}: shape changed. Check both states (weapon list: both left; loadout: both right) before updating the value')
         if fi.size == oi.size:
-            fm, _ = _mask(fi); om, omf = _mask(oi)
+            whole = () if a in OLD else (15,)   # 1 px lines: compare the whole shape, the pale inside of the outline has alpha 25
+            fm, _ = _mask(fi, *whole); om, omf = _mask(oi, *whole)
+            if whole: ok(max(_iou(fm, om), _iou(fm, omf)) > .8, f'weapon icon {a}: fill and outline have the same shape')
             if same: ok(_iou(fm, om) > _iou(fm, omf), f'weapon icon {a}: fill and outline face the same way')
             else: ok(_iou(fm, omf) > _iou(fm, om), f'weapon icon {a}: fill and outline face opposite ways (fill muzzle right, outline left)')
     return used

@@ -16,10 +16,16 @@ static class ChinaUi
 {
     static readonly string[] Addresses=new[]{"FA_CHINA_FLAG","FA_CHINA_AIR_SF","FA_CHINA_ARMORED","FA_CHINA_ROCKET","FA_CHINA_NAVAL","FA_CHINA_MOTORIZED","FA_CHINA_LIGHT","FA_US_BLUE_DRAGON","FA_FRANCE","FA_EUROCORP_FLAG","FA_GERMANY","FA_UK","FA_ITALY","FA_NLDE"}
         .Concat(typeof(ChinaUi).Assembly.GetManifestResourceNames()
-            .Where(n=>n.StartsWith("FreedomArrow.icons.FA_PLA_")&&n.EndsWith(".png"))
+            .Where(n=>n.StartsWith("FreedomArrow.icons.FA_PLA_")&&n.EndsWith(".png")&&!n.EndsWith(SmallEnd))
             .Select(n=>n.Substring("FreedomArrow.icons.".Length,n.Length-"FreedomArrow.icons.".Length-4)))
         .Distinct().ToArray();
     static readonly Dictionary<string,byte[]> png=new();
+    // Weapon icons on the 234 px grid come with a second, simpler drawing at half size (<name>_SMALL.png). It becomes mip level 1, so a small
+    // box (weapon list) shows that drawing and not a thinned copy of the large one (Lateralus 28 Dec 2026, docs/engine/weapon-hud-icons.md).
+    const string SmallEnd="_SMALL.png";
+    static readonly Dictionary<string,byte[]> small=new();
+    static int smallMade;
+    static bool smallFailed;
     static readonly Dictionary<string,Sprite> made=new();
     // UnitOptionButton only rotates native WeaponIcon addresses. FA loadouts
     // need their own cache key. Both WeaponListButton images are mirrored.
@@ -39,6 +45,9 @@ static class ChinaUi
         {
             using var s=typeof(ChinaUi).Assembly.GetManifestResourceStream("FreedomArrow.icons."+address+".png")??throw new InvalidDataException("Missing China UI sprite "+address);
             using var m=new MemoryStream();s.CopyTo(m);png[address]=m.ToArray();
+            using var s2=typeof(ChinaUi).Assembly.GetManifestResourceStream("FreedomArrow.icons."+address+SmallEnd);
+            if(s2==null)continue;
+            using var m2=new MemoryStream();s2.CopyTo(m2);small[address]=m2.ToArray();
         }
         using(var stream=typeof(ChinaUi).Assembly.GetManifestResourceStream("FreedomArrow.InfantryIcons.txt")
             ?? throw new InvalidDataException("Missing infantry icon list"))
@@ -47,6 +56,8 @@ static class ChinaUi
                 if(line.Length>0)Infantry.Add(line.Split(' ')[0]);
         png[Loadout]=png[Mtl];
         png[Loadout+"_OUTLINE"]=png[Mtl+"_OUTLINE"];
+        foreach(var end in new[]{"","_OUTLINE"})if(small.TryGetValue(Mtl+end,out var half))small[Loadout+end]=half;
+        MelonLogger.Msg($"FA_SMALL_ICONS {small.Count} weapon pictures have a drawing for small boxes (mip level 1, IconsLoader sprites)");
         MelonLogger.Msg($"FA_INFANTRY_ICONS {Infantry.Count} pairs registered in ChinaUi.Seed (IconsLoader.LoadSprite/LoadSpriteAsync/LoadSpecIcon)");
         var seed=new HarmonyMethod(typeof(ChinaUi),nameof(Seed));
         harmony.Patch(AccessTools.Method(typeof(IconsLoader),nameof(IconsLoader.LoadSprite)),prefix:seed);
@@ -59,6 +70,7 @@ static class ChinaUi
         musicMenu=AccessTools.TypeByName("FAMusic.MusicMenu");
         var refresh=musicMenu==null?null:AccessTools.Method(musicMenu,"Refresh");
         if(refresh!=null)harmony.Patch(refresh,prefix:new HarmonyMethod(typeof(ChinaUi),nameof(Seed)));
+        TallIcons.Install(harmony);
         ArsenalSpecGroups.Install(harmony,plaOnly);
         MelonLogger.Msg("PLA_CHINA_UI hooks installed; native layout/click validation pending");
     }
@@ -68,7 +80,9 @@ static class ChinaUi
     static void Decode(Texture2D texture,string address)
     {
         bool flip=!facingFailed && (Infantry.Contains(address) || address==Loadout+"_OUTLINE");
-        if(!ImageConversion.LoadImage(texture,(Il2CppStructArray<byte>)png[address],!flip))throw new InvalidDataException(address);
+        bool half=!smallFailed&&small.ContainsKey(address);
+        if(!ImageConversion.LoadImage(texture,(Il2CppStructArray<byte>)png[address],!flip&&!half))throw new InvalidDataException(address);
+        if(half)Small(texture,address,flip);
         if(!flip)return;
         try
         {
@@ -77,7 +91,7 @@ static class ChinaUi
             var span=pixels.AsSpan();
             for(int y=0;y<height;y++)span.Slice(y*width,width).Reverse();
             texture.SetPixels32(pixels);
-            texture.Apply(false,true);
+            texture.Apply(false,true);   // the lower mip levels are already mirrored (Small)
             if(++flipped<=3 || address==Loadout+"_OUTLINE")
                 MelonLogger.Msg($"FA_INFANTRY_ICONS mirrored {address} ({flipped})");
         }
@@ -87,6 +101,36 @@ static class ChinaUi
             MelonLogger.Error($"FA_INFANTRY_ICONS disabled at {address}: {error.Message}");
         }
     }
+
+    // Level 1 = the small drawing, mirrored like the large one. The texture stays readable when Decode still has to mirror level 0.
+    static void Small(Texture2D texture,string address,bool flip)
+    {
+        Texture2D t=null;
+        try
+        {
+            t=new Texture2D(2,2,TextureFormat.RGBA32,false);
+            if(!ImageConversion.LoadImage(t,(Il2CppStructArray<byte>)small[address],false))throw new InvalidDataException(address+SmallEnd);
+            if(texture.mipmapCount<2||t.width!=texture.width/2||t.height!=texture.height/2)
+                throw new InvalidDataException($"{address}{SmallEnd}: {t.width}x{t.height} for {texture.width}x{texture.height}, {texture.mipmapCount} levels");
+            var pixels=t.GetPixels32();
+            if(flip){var span=pixels.AsSpan();for(int y=0;y<t.height;y++)span.Slice(y*t.width,t.width).Reverse();}
+            texture.SetPixels32(pixels,1);
+            texture.mipMapBias=-.2f;     // a box of 0.57 to 1 times the large drawing still shows the large one
+            texture.Apply(false,!flip);
+            if(++smallMade<=3)MelonLogger.Msg($"FA_SMALL_ICONS {address}: {t.width}x{t.height} drawing in level 1 of {texture.mipmapCount}");
+        }
+        catch(Exception error)
+        {
+            smallFailed=true;            // the game then shrinks the large drawing by itself
+            MelonLogger.Error("FA_SMALL_ICONS off: "+error.Message);
+        }
+        finally{if(t!=null)UnityEngine.Object.Destroy(t);}
+    }
+
+    // Pictures on the tall grid (tripod weapons, 234 x 126): TallIcons gives them a box of their own height.
+    public static float Tall(string address)
+        =>address!=null&&made.TryGetValue(address,out var sprite)&&sprite!=null&&address.StartsWith("FA_PLA_")&&sprite.rect.height>sprite.rect.width*.45f&&sprite.rect.width==234
+            ?sprite.rect.height/90f:1f;
 
     public static void Seed()
     {
@@ -98,7 +142,7 @@ static class ChinaUi
             {
                 if(!made.TryGetValue(address,out var sprite)||sprite==null)
                 {
-                    var t=new Texture2D(2,2,TextureFormat.RGBA32,false){name=address,wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+                    var t=new Texture2D(2,2,TextureFormat.RGBA32,!smallFailed&&small.ContainsKey(address)){name=address,wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
                     Decode(t,address);
                     sprite=Sprite.Create(t,new Rect(0,0,t.width,t.height),new Vector2(.5f,.5f),100);sprite.name=address;sprite.hideFlags=HideFlags.HideAndDontSave;made[address]=sprite;
                 }
