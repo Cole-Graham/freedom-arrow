@@ -92,8 +92,8 @@ def model_step(override, z, release=False):
 # is a Hawk or a Jaguar: the Hawk shows the F-5F (a small two-seater), the Jaguar the F-CK-1 (small, two engines, long nose). All three have the F-16's pylon points, as their data has
 MODEL_OF = {'UK Tornado GR4': 'TEST DE Tornado IDS', 'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TEST UK Lynx AH',
             'UK Typhoon F2': 'DE Eurofighter Typhoon', 'UK Hawk T2': 'ROC F-5F', 'UK Jaguar GR3A': 'ROC F-CK-1',
-            # Spec 92 (Osama 27 Dec 2026; tools/pla-specs/nlde_marines_1227.py): the Dutch Leopard 2A6MA2 is the German Leopard 2A6, the German GTK Boxer the Boxer MIV, the Dutch Fennek the German one
-            'NL Leopard 2A6MA2': 'DE Leopard 2A6', 'DE GTK Boxer': 'TEST UK Boxer MIV', 'NL Fennek LVB': 'TEST DE Fennek MG3'}
+            # Spec 92 (Osama 27 Dec 2026; tools/pla-specs/nlde_marines_1227.py): the Dutch Leopard 2A6MA2 is the German Leopard 2A6, the Dutch Fennek the German one
+            'NL Leopard 2A6MA2': 'DE Leopard 2A6', 'NL Fennek LVB': 'TEST DE Fennek MG3'}
 
 
 def data_step(override, z, assets, release=False):

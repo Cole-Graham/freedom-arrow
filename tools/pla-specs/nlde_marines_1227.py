@@ -56,7 +56,7 @@ UNITS = {
 SHARED = {'DE MAN HX77': 6}   # the supply truck of the Germany preview: the one kind of unit that may stand in two specs
 RIDES = ('DE GTK Boxer', 'NL CV9035NL', 'DE Schakal', 'NL Caracal', 'NL Kaaiman DXPV')   # what the squads of the spec ride in, by seats
 # Units that show another unit's model (tools/native-models/native_hook.py MODEL_OF must list the same pairs)
-MODEL_OF = {'NL Leopard 2A6MA2': 'DE Leopard 2A6', 'DE GTK Boxer': 'TEST UK Boxer MIV', 'NL Fennek LVB': 'TEST DE Fennek MG3'}
+MODEL_OF = {'NL Leopard 2A6MA2': 'DE Leopard 2A6', 'NL Fennek LVB': 'TEST DE Fennek MG3'}
 
 
 def apply(t, g, ok, rec, dev):
