@@ -115,7 +115,7 @@ namespace FreedomArrow
                         if (b.Ride != null && AiDeck.Men(c) + b.Extra.Sum(e => AiDeck.Men(e)) > b.Ride.Seats) Fail("6 seats", line); if (c.U.Infantry && b.Ride == null) Fail("6 no squad on foot", line);
                         if (t == 0f && lrDeck && !c.LrSam) Fail("3 the first buy is a long-range SAM", line);
                         void Add(AiRole r, float v, AiCard k, bool lr = false, bool sp = false) => units.Add(new Unit { R = r, Value = v, C = k, Lr = lr, Spaag = sp, Dies = t + losses * (r is AiRole.AA or AiRole.Arty ? 400f : r is AiRole.Air or AiRole.Heli ? 90f : 150f) * (float)(0.4 - Math.Log(1.0 - rng.NextDouble())) });
-                        Add(c.R, c.R == AiRole.AirAssault ? b.Cost : c.Cost, c, c.LrSam, c.Spaag || b.Guard); foreach (var e in b.Extra) Add(e.R, e.Cost, e);
+                        Add(c.R, c.R == AiRole.AirAssault ? b.Cost : c.Cost, c, c.LrSam, c.Spaag && !b.FrontAa || b.Guard); foreach (var e in b.Extra) Add(e.R, e.Cost, e);
                         if (b.Ride != null && c.R != AiRole.AirAssault) Add(b.Ride.Role == AiUnit.IFV ? AiRole.Ifv : AiRole.Transport, AiDeck.Price(b.Ride), c);
                         if (b.Ride?.Role == AiUnit.IFV || c.R == AiRole.Ifv) S("ifv", 1); S("buys", 1); S("spent:" + c.R, b.Cost); if (requests && b.Why.Contains("enemy mass")) S(b.Why.StartsWith("bomber") ? "mass: bombers" : "mass: big guns", 1); if (requests && b.Why.StartsWith("attack helicopter")) S("mass: gunships", 1); if (requests && b.Ride != null && c.R is AiRole.Inf or AiRole.AT) { S("rides", 1); if (b.RideArmed) S("rides with a cannon", 1); } if (c.LrSam) S("lr", 1); if (c.Spaag) S("spaag", 1); if (c.R == AiRole.Air && c.Cover) S("fighters", 1);
                     }

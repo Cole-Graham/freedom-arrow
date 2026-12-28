@@ -194,7 +194,9 @@ internal static partial class Commander
         if (asl.Count > 0)
         {
             // armour in the whole wave, not only among the units ordered in this pass
-            bool armour = g.Wave.Any(u => b.Units.TryGetValue(u, out var wr) && wr == Role.Armor); var tanksAt = Groups(b).Where(x => x.armour && Flat(x.at, goal) < 1500f).OrderBy(x => Flat(x.at, goal)).Select(x => x.at).ToList();
+            // light_support: a light tank is no armour, and it does not drive in; it does when nobody else of the wave could take the zone
+            bool Light(int u) => AiClass.Support(gameDb?.Get(unitIdOf.GetValueOrDefault(u)), g.Plus, Tune.LightSupport.For(b.Uid)); bool fire = g.Wave.Any(u => b.Infantry.Contains(u) || b.Units.TryGetValue(u, out var or) && or is Role.Armor or Role.Ifv && !Light(u));
+            bool armour = g.Wave.Any(u => b.Units.TryGetValue(u, out var wr) && wr == Role.Armor && !(fire && Light(u))); var tanksAt = Groups(b).Where(x => x.armour && Flat(x.at, goal) < 1500f).OrderBy(x => Flat(x.at, goal)).Select(x => x.at).ToList();
             var fight = asl.Where(u => !b.Infantry.Contains(u) && !riders.ContainsKey(u)).ToList(); var stand = fight.Where(u => b.Units[u] is Role.AT or Role.Recon || (armour && b.Units[u] == Role.Ifv)).ToList();   // IFVs behind the tanks (tracked match 7: 960 points killed for 1,840 lost)
             fight.RemoveAll(stand.Contains);
             // Tanks against infantry (Osama 22 Dec 2026: "they drive tanks into enemy infantry range and they die too often"; 19 of 22 tanks died with an enemy squad
@@ -213,6 +215,7 @@ internal static partial class Commander
                 }
                 S(b, "tanks_wait_for_squads", fight.Count); fight.Clear();
             }
+            if (fire && fight.Where(Light).ToList() is { Count: > 0 } light) { fight.RemoveAll(light.Contains); stand.AddRange(light); S(b, "light_tank_supports", light.Count); }   // until here it waited with the tanks, at 80 % of its range
             GoIn(bus, b, fight, riders, goal, muster, now); if (Keeps(b)) foreach (var u in fight) lastTo[u] = goal;   // keep_tanks (CommanderKeep.cs)
             // three or more vehicles go in as a line, each to its own part of the zone (Osama 23 Dec 2026: "armies blob"); fewer take it by the game's own order
             var into = goal - muster; into.y = 0f; into = into.normalized; var beside = new Vector3(-into.z, 0f, into.x);

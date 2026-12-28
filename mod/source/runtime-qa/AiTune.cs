@@ -58,6 +58,10 @@ internal static class Tune
         AaKeepVehicle = N("aa_keep_vehicle", 700f, 0f, 3000f), AaKeepFoot = N("aa_keep_foot", 450f, 0f, 3000f),   // no nearer to a known ground enemy than this
         HuntQuiet = N("hunt_quiet", 0f, 0f, 600f),                 // it goes back to its place when no helicopter was seen for so many seconds; 0: no such rule
         AaBehindVehicle = N("aa_behind_vehicle", 250f, 0f, 3000f), AaBehindFoot = N("aa_behind_foot", 120f, 0f, 3000f);   // its place: so far behind the middle of its group
+    // light tanks are fire support, "not a proper tank" (Osama 27 Dec 2026, 23:1x; Virgil, NOTE150). Both 0 = like any tank
+    internal static readonly Number
+        LightSupport = N("light_support", 0f, 0f, 1f),             // 1: in an attack a light tank fires from 350 short of the zone, as IFVs behind tanks do, does not drive in, and does not make the IFVs stay back
+        LightBacksOff = N("light_backs_off", 0f, 0f, 1f);          // 1: under fire that can kill it with the next hits it backs off as an IFV does; a tank above 70 % health fights on against one opponent
     // squads in buildings
     internal static readonly Number
         WatchCap = N("watch_cap", 0f, 0f, 50f),                    // no more anti-tank teams than this take a post on watch at one zone, all groups of the team together; those already there stay; 0: no cap
