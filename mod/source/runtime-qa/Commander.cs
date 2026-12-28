@@ -276,7 +276,7 @@ internal static partial class Commander
             var got = b.Sink.Units.GetList?.TryCast<Il2CppSystem.Collections.Generic.List<int>>();
             // The LLM's team buys its opener at once, a unit every 0.25 s, and read this list when only the vehicle was in it: its squads were never known to the bot. They got out somewhere, had no orders and stood in the open
             // (Osama 23 Dec 2026, Dam: "a bunch of infantry on A just sit in the open"; matches g42-g48: one or two vehicles of each bot's opener). Now it waits until the vehicle and all its squads are there, 3 s at most
-            if (b.Group.Plus && got != null && got.Count > 0 && b.Bought?.Ride != null && got.Count < 2 + b.Bought.Extra.Count && Time.unscaledTime - b.SinkAt < 3f) got = null;
+            if (b.Group.Plus && got != null && got.Count > 0 && b.Bought != null && got.Count < (b.Bought.Ride != null ? 2 : 1) + b.Bought.Extra.Count && Time.unscaledTime - b.SinkAt < 3f) got = null;
             if (got != null && got.Count > 0)
             {
                 var tf = new TaskForce { Support = b.PendingRole is Role.Arty or Role.AA or Role.Supply, Kind = b.PendingRole, StageAt = Time.unscaledTime };
@@ -966,7 +966,7 @@ internal static partial class Commander
         {
             var t = Make(buy.Ride.Id, (UnitCategoryType)buy.Ride.Category); if (buy.RideItem.mod > 0) t.Items.Add(new ModDataItem { ModID = buy.RideItem.mod, OptionID = buy.RideItem.opt }); t.Cargo.Slots.Add(unit); foreach (var e in buy.Extra) t.Cargo.Slots.Add(Of(e)); unit = t;
         }
-        var list = new Il2CppSystem.Collections.Generic.List<UnitModData>(); list.Add(unit);
+        var list = new Il2CppSystem.Collections.Generic.List<UnitModData>(); list.Add(unit); if (buy.Ride == null) foreach (var e in buy.Extra) list.Add(Of(e));   // a flight starts together
         b.Sink = new NodeSpawnMultiUnits(); b.Sink.Units = new Il2CppBrokenArrow.ScriptEngine.Editor.Properties.UnitObject(0); b.Sink.Assign = false; b.SinkAt = Time.unscaledTime; b.PendingRole = card.R; b.Bought = buy;
         b.SpawnPoint = PickSpawn(b, card.R, buy.For);
         var data = new SpawnMultipleUnitsData { UnitsToSpawn = list, OwnerPlayerUID = b.Uid, SpawnPointUID = b.SpawnPoint, UnitGroup = "FACMD" + b.Uid, CargoUnitGroup = "FACMDC" + b.Uid, IsPartOfDeck = false, Spawned = Sink(b.Sink) };

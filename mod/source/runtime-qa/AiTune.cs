@@ -33,6 +33,8 @@ internal static class Tune
         PlaneShare = N("plane_share", 0.25f, 0f, 1f), PlaneCap = N("plane_cap", 900f, 0f, 5000f), PlaneCapNoStrike = N("plane_cap_no_strike", 400f, 0f, 5000f),   // the plane fund: share of the income, most it holds; the second one for a deck without a strike plane or without its SEAD plane
         WishShare = N("wish_share", 0.5f, 0f, 1f), WishCap = N("wish_cap", 600f, 0f, 5000f),   // the general's own fund
         DirectShare = N("direct_share", 0.65f, 0f, 1f), TankShare = N("tank_share", 0.25f, 0f, 1f),   // least share of tanks, IFVs, squads and anti-tank teams before more support is bought; tanks in the ground army
+        FloatCap = N("float_cap", 0f, 0f, 20000f),        // a bot does not hold more than this unless it saves for a flight (Osama 27 Dec 2026, 22:40: "Bot should never be floating (anything more than 400 pts) unless he's saving for a plane train"); 0 = no such rule
+        FlightSave = N("flight_save", 120f, 0f, 1200f),   // so many seconds a bot saves for a flight of SEAD planes, then it takes as many as it can pay
         BuysPerAnswer = N("buys_per_answer", 3f, 1f, 16f);
     internal static readonly Number RetreatHealth = N("retreat_health", 0.6f, 0f, 0.94f);   // Commander.Retreats: smoke and back to repair at this share of health; back in action is at 95 %
     // planes (CommanderPlanes, CommanderBomb)

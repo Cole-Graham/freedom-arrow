@@ -31,15 +31,18 @@ internal sealed class AiBuy
     // rules in Allowed hold for it too. Done and refused requests go back to him in the next state
     // Opening: the shopping list of the deployment phase (Osama 23 Dec 2026: "it should probably do the opening purchase and opener too that's the most important"); later answers add to it, they do
     // not replace it. Ride: the vehicle he wants the squad in; a vehicle that only comes with a squad (the US and Russian IFVs) can be asked for by its own name
-    internal sealed class Request { public string Name = "", Ride = ""; public int Count, For; public float At; public bool Opening, Sure; public string Text => $"{Count} {Name}{(Ride != "" ? " in " + Ride : "")} for {"ABCD"[For]}"; }
+    // Flight: the planes of the request start together (Osama 27 Dec 2026, 22:40: "it should try to save for more volume of SEAD as the game goes on, such as calling in 2-3 at a time"). Only the server asks for one. The bot saves for the whole flight, since
+    // Since, and buys nothing else until then. With: a strike plane behind the flight ("plane train"), in the same price
+    internal sealed class Request { public bool Flight; public string With = ""; public int WithCount; public float Since = -1f; public string Name = "", Ride = ""; public int Count, For; public float At; public bool Opening, Sure; public string Text => $"{Count} {Name}{(Ride != "" ? " in " + Ride : "")} for {"ABCD"[For]}"; }
     // An order of the server to buy (Osama 27 Dec 2026: "I want you to be able to override and control everything"): from all the money the bot holds, past Allowed, the funds and the waiting times. Refused only when it is not in the deck or the money
     // is not there. Outcomes: id, state and why, for the next state (AiGeneral)
     internal sealed class Order { public string Id = "", Name = "", Ride = "", Loadout = ""; public int Count = 1, For, Got; }
     internal readonly List<Order> Orders = new(); internal readonly List<(string id, string state, string why)> Outcomes = new();
     internal readonly List<Request> Requests = new(); internal readonly List<(float at, string what)> Answers = new();
-    internal string Saving => next == null ? null : $"{next.Card.U.Name} ({next.Cost})";
+    string flight;   // the flight the bot saves for, as the state says it
+    internal string Saving => flight != null ? flight : next == null ? null : $"{next.Card.U.Name} ({next.Cost})";
     // the general's list replaces the last one; a request that is still on it keeps its place
-    internal void Ask(IEnumerable<Request> l) { var old = Requests.Where(q => !q.Opening).ToList(); Requests.RemoveAll(q => !q.Opening); foreach (var q in l) { if (Requests.Any(o => o.Opening && o.Name == q.Name && o.For == q.For)) continue; var o = old.FirstOrDefault(o => o.Name == q.Name && o.For == q.For && o.Ride == q.Ride); if (o == null) Requests.Add(q); else { old.Remove(o); o.Count = q.Count; o.At = q.At; Requests.Add(o); } } }
+    internal void Ask(IEnumerable<Request> l) { var old = Requests.Where(q => !q.Opening).ToList(); Requests.RemoveAll(q => !q.Opening); foreach (var q in l) { if (Requests.Any(o => o.Opening && o.Name == q.Name && o.For == q.For)) continue; var o = old.FirstOrDefault(o => o.Name == q.Name && o.For == q.For && o.Ride == q.Ride); if (o == null) Requests.Add(q); else { old.Remove(o); o.Count = q.Count; o.At = q.At; o.Flight = q.Flight; o.With = q.With; o.WithCount = q.WithCount; Requests.Add(o); } } }
     internal bool Plus;   // the LLM's team (BattleGroup.Plus)
     internal int Bot;   // whose purchases these are: a number of the server may be for one bot
     // The general's own money (Virgil's audit, part 9; Osama 24 Dec 2026: "The llm should have more freedom to make choices and decision"). In matches g68 to g74 his list got 0 to 2 % of the money after the first minute, everything the bot
@@ -207,10 +210,38 @@ internal sealed class AiBuy
     {
         foreach (var q in Requests.ToList())
         {
-            if (!HisSead(i, q)) continue; if (q.Count <= 0 || i.Age - q.At > (q.Opening ? 150f : 90f)) { Requests.Remove(q); continue; }
+            if (q.Flight || !HisSead(i, q)) continue; if (q.Count <= 0 || i.Age - q.At > (q.Opening ? 150f : 90f)) { Requests.Remove(q); continue; }
             var c = BestSead(Match(q.Name).Where(Escorts).ToList()); if (c == null || c.Cost > i.Money) continue; var b = Make(c, "SEAD plane asked for by the general", q: q); b.For = q.For; b.Req = q; return b;
         }
         return null;
+    }
+    // the anti-radar planes of the deck: name, price, missiles (the state says them once)
+    internal List<(string name, int price, int missiles)> SeadPlanes() => cards.Where(Escorts).GroupBy(c => c.U.Name.Trim()).Select(g => BestSead(g.ToList())).Select(c => (c.U.Name.Trim(), c.Cost, c.SeadCount)).ToList();
+    // the flight the server asked for: all at once when the money is there. saves: not yet, and nothing else is bought meanwhile. The rules of SeadAsked hold: all the bot's money, past SeadOk, the fund's cap and the pause after lost planes
+    Buy FlightAsked(In i, out bool saves)
+    {
+        saves = false; flight = null; if (!Free || !Fund(i)) return null;
+        foreach (var q in Requests.Where(q => q.Flight).ToList())
+        {
+            var c = BestSead(Match(q.Name).Where(Escorts).ToList()); if (c == null) { Requests.Remove(q); Answers.Add((i.Age, $"flight of {q.Name}: no SEAD plane of that name in the deck")); continue; }
+            if (q.Count <= 0 || i.Age - q.At > 90f) { Requests.Remove(q); continue; } if (q.Since < 0f) q.Since = i.Age;
+            var st = q.With == "" ? null : Match(q.With).Where(x => x.R == AiRole.Air && x.Strike && !x.Sead).OrderBy(x => x.Cost).FirstOrDefault(); int behind = st == null ? 0 : Math.Max(1, q.WithCount), n = q.Count, price = n * c.Cost + behind * (st?.Cost ?? 0);
+            if (i.Money < price)
+            {
+                if (i.Age - q.Since < Tune.FlightSave.For(Bot)) { saves = true; string name = c.U.Name.Trim(), what = st == null ? $"SEAD flight {n} x {name}" : $"strike package {n} x {name} + {behind} x {st.U.Name.Trim()}", money = $" ({price}), {i.Money:0} in hand"; flight = (what.Length + money.Length > 80 ? what[..(80 - money.Length)] : what) + money; return null; }
+                behind = 0; n = Math.Min(n, (int)(i.Money / c.Cost)); if (n < 1) { Requests.Remove(q); Answers.Add((i.Age, $"flight of {c.U.Name.Trim()}: no money for one plane after {i.Age - q.Since:0} s")); continue; }
+            }
+            var b = new Buy { Card = c, Cost = n * c.Cost, Why = $"SEAD flight of {n}, asked for by the server", Req = q, For = q.For, Got = n }; for (int k = 1; k < n; k++) b.Extra.Add(c);
+            if (behind > 0) Orders.Insert(0, new Order { Id = "behind " + q.Name, Name = st.U.Name.Trim(), Loadout = st.Loadout, Count = behind, For = q.For }); q.Count = Math.Min(q.Count, n); return b;
+        }
+        return null;
+    }
+    // no money lies idle above float_cap: his list first, then what the bot was saving for, then the staff's best. It may use the funds: they shrink with the money. Planes have their own rules
+    Buy Idle(In i)
+    {
+        float cap = Tune.FloatCap.For(Bot); if (!Free || !Fund(i) || cap <= 0f || i.Money <= cap) return null;
+        var b = Choose(i, i.Money, his: true); if (b == null && next != null && next.Cost <= i.Money && Allowed(next.Card, i, Meant(next.Req))) b = next; b ??= Choose(i, i.Money); if (b == null || b.Cost > i.Money) return null; if (b == next) next = null;
+        b.Why += $" (more than {cap:0} in the bank)"; return Pay(i, b);
     }
     // a purchase past the funds: a plane from the plane fund first, the rest from what the bot has; anything else from the bot's money, and the funds shrink to what is left (Budget, Wishes)
     Buy Pay(In i, Buy b) { if (b.Card.R == AiRole.Air) { float pot = Math.Min(PlaneFund, b.Cost); PlaneFund -= pot; owed += b.Cost - pot; } hadMoney = i.Money - b.Cost; Got(i, b); Bought(i, b); b.Must = true; return b; }
@@ -484,6 +515,11 @@ internal sealed class AiBuy
     {
         Budget(i);
         if (Orders.Count > 0 && Ordered(i) is { } ordered) return ordered;
+        if (FlightAsked(i, out bool saves) is { } together) return Pay(i, together); if (saves) return null;
+        return Now(i) ?? Idle(i);
+    }
+    Buy Now(In i)
+    {
         if (SeadAsked(i) is { } sead) return Pay(i, sead);
         if (Fund(i))
         {

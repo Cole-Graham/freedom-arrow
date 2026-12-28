@@ -105,6 +105,8 @@ static class PlaneSale
         try{st.Cfg.MaximumRefundPercent=st.Max;st.Cfg.MinimumRefundPercent=st.Min;st.Cfg.HealthCostMultiplier=st.Health;st.Cfg.RefundMultiplier=st.Multiplier;RefundSystem._supplyMul=st.Supply;}
         finally{st.Swapped=false;Monitor.Exit(Gate);}
     }
+    // what sold planes will still pay this player (the general's state, AiGeneral)
+    internal static float Coming(int uid){float c=0f;foreach(var q in payouts)if(q.Player!=null&&q.Player.UID==uid)c+=Math.Max(0f,q.Amount-q.Paid);return c;}
     // Main thread: pay every frame the share that game time has made due.
     public static void LateUpdate()
     {

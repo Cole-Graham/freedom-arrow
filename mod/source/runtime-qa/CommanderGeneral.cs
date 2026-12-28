@@ -66,6 +66,12 @@ internal static partial class Commander
         if (!readyDone) { readyDone = true; Log("ready check: the general has its opening plan, deployment ends now"); }
         FreedomArrow.Conquest.Prototype.SkipSetup(); session.IsPaused = false;   // every second until the battle runs
     }
+    // the bot's planes out now: with a job, and on their way home
+    static Dictionary<string, int> InTheAir(Bot b)
+    {
+        var up = b.Units.Where(k => k.Value == Role.Air).Select(k => k.Key).ToList(); var home = b.Forces.Where(f => f.Home).SelectMany(f => f.Units).ToHashSet(); int N(HashSet<int> of) => up.Count(u => of.Contains(u) && !home.Contains(u));
+        return new() { ["SEAD"] = N(b.SeadPlanes), ["strike"] = N(b.StrikePlanes), ["fighter"] = N(b.CoverPlanes), ["going_home"] = up.Count(home.Contains) };
+    }
     static string KindName(Seen e) => e.Role switch { AiUnit.Tank => "tank", AiUnit.IFV => "IFV", AiUnit.APC or AiUnit.LSV or AiUnit.CargoTruck => "transport", AiUnit.LRSAM => "long-range SAM", AiUnit.SRSAM or AiUnit.AAInf => "AA", AiUnit.ATGMInf => "anti-tank team", AiUnit.MLRS or AiUnit.Mortar or AiUnit.Artillery => "artillery", _ => e.Type == 2 ? "infantry" : e.Type == 8 ? "helicopter" : "vehicle" };
     // age below 0: the deployment pause
     static void General(EcsEventBus bus, float now, float age)
@@ -78,7 +84,7 @@ internal static partial class Commander
             var names = zones.Where(z => z != null && z.Data != null).ToDictionary(z => z.Data.UID, z => z.Data.HUDText ?? z.Data.UID.ToString());
             var l = team.Select(b =>
             {
-                var g = new GeneralBot { Bot = b.Uid, DeckName = b.Deck, Specs = b.Specs, Army = b.Army, Money = bus.Gameplay.GetMoney.Invoke(b.Uid), Buy = b.Plan, Deck = age < 20f ? AiGeneral.DeckText(b.Cards, newPicture) : "" };
+                var g = new GeneralBot { Bot = b.Uid, DeckName = b.Deck, Specs = b.Specs, Refund = PlaneSale.Coming(b.Uid), Air = InTheAir(b), Army = b.Army, Money = bus.Gameplay.GetMoney.Invoke(b.Uid), Buy = b.Plan, Deck = age < 20f ? AiGeneral.DeckText(b.Cards, newPicture) : "" };
                 var ground = b.Forces.Where(f => !f.Support && f.Kind is not (Role.Heli or Role.Air or Role.AirAssault)).SelectMany(f => f.Units).ToHashSet();
                 foreach (var (u, r) in b.Units) { if (r is Role.Transport or Role.Supply or Role.Other) continue; var p = b.LastPos.GetValueOrDefault(Aboard(u) && aboard.TryGetValue(u, out int c) && c != 0 ? c : u, b.Spawn); g.Units.Add(new GeneralUnit { Group = b.Army.Of(u), Kind = r, X = p.x, Z = p.z, Value = b.Value.GetValueOrDefault(u), Fights = ground.Contains(u) }); }
                 return g;

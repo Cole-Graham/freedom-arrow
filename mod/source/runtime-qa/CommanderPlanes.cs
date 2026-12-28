@@ -235,7 +235,7 @@ internal static partial class Commander
                     if (run == null && sam == null) idle = "no strike to escort and no SAM known";
                     else if (now - s.OrderedAt > 6f || at > limit + 200f && now - s.OrderedAt > 2f)
                     {
-                        s.OrderedAt = now; var goal = run?.Aim ?? sam.At; var way = b.Spawn - goal; way.y = 0f; var to = goal + way.normalized * (run != null ? 1800f : 2500f); float over = Vector3.Dot(to - b.Spawn, ax) - (at > limit ? limit - 900f : limit); if (over > 0f) to -= ax * over; to.y = p.y;
+                        s.OrderedAt = now; var goal = run?.Aim ?? sam.At; var way = b.Spawn - goal; way.y = 0f; var to = goal + way.normalized * (run != null ? 1800f : 2500f); float over = Vector3.Dot(to - b.Spawn, ax) - (at > limit ? limit - 900f : limit); if (over > 0f) to -= ax * over; if (tf.Units.Count > 1) to += new Vector3(-ax.z, 0f, ax.x) * (200f * (tf.Units.IndexOf(u) - 0.5f * (tf.Units.Count - 1))); to.y = p.y;   // a flight: beside each other, 200 apart
                         Fly(bus, tf, u, to, 0, 0); S(b, at > limit + 200f ? "sead_turned_back" : "sead_order"); if (s.Start < 0f) { s.Start = now; if (Few(planeLogs++, 160)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: SEAD plane {u} {(run != null ? "escorts a strike" : "goes for a SAM")}, {Flat(goal, p):0} away, stays {limit:0} from our spawn at most"); }
                     }
                     s.AtPost = at > limit - 700f; if (s.AtPost || sam != null && Flat(p, sam.At) < Math.Max(load.reach, 3000f) + 800f) climb.Add(u); else climb.Remove(u); S(b, "sead_seconds"); if (at > limit + 300f) S(b, "sead_past_front_seconds");
