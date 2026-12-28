@@ -92,7 +92,7 @@ internal static partial class Commander
         {
             var l = new Il2CppSystem.Collections.Generic.List<NodePrecisionStrikeData>();
             foreach (var (uid, at) in run.Points) l.Add(new NodePrecisionStrikeData { TargetPosition = at, TargetUnitsUIDs = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<int>(run.Form == 1 ? new[] { uid } : new int[0]), TargetTagUID = 0, TargetGroup = "", ErrorRadius = 0 });
-            bus.Commands.PrecisionStrikeCommand.Invoke(new NodePrecisionStrikeCommandData { UnitList = Ints(new List<int> { u }), UnitUID = 0, GroupName = "", Blocking = false, CommandData = l, GroupPositionType = GroupPositionType.Nearest,
+            CmdPrecise(bus, new NodePrecisionStrikeCommandData { UnitList = Ints(new List<int> { u }), UnitUID = 0, GroupName = "", Blocking = false, CommandData = l, GroupPositionType = GroupPositionType.Nearest,
                 RandomSpreadPositions = new Il2CppSystem.Collections.Generic.HashSet<Vector3>(), Queue = false, IsSaveRestore = false });
             tf.BombAt = tf.OrderedAt = Time.unscaledTime; return true;
         }

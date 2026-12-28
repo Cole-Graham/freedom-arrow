@@ -27,6 +27,12 @@ internal sealed class BotForces
     // units bought for a group join it; when it has more than the general wanted there, he gets what he bought (Assign)
     internal void Join(int unit, int group) { if (group <= 0 || !Want.ContainsKey(group)) return; Set(unit, group); joined.Add(group); } readonly HashSet<int> joined = new();
 
+    // the server puts a unit into a group (AiDirect.cs): the group wants one more of its kind, so Assign leaves it there
+    internal void Put(int unit, AiRole kind, int group)
+    {
+        int was = Of(unit); if (was == group) return; if (was > 0 && Want.TryGetValue(was, out var old) && old.GetValueOrDefault(kind) > 0) old[kind]--; if (group > 0) { if (!Want.TryGetValue(group, out var w)) Want[group] = w = new(); w[kind] = w.GetValueOrDefault(kind) + 1; }
+        Set(unit, group); foreach (var g in G) { g.Wave.Remove(unit); g.Last.Remove(unit); g.Post.Remove(unit); }
+    }
     // brings the groups to what the general wants. where: the place a group is going to. coming: units for it are on the shopping list, so it is neither filled from A nor given up
     // while it is small (the opener: its first unit drives to the group's own zone). Returns the pieces that changed group
     internal Dictionary<int, int> Assign(List<ForcePiece> pieces, Func<int, (float x, float z)> where, Func<int, bool> coming = null)

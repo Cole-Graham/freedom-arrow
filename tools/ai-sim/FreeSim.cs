@@ -82,7 +82,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -117,6 +117,23 @@ internal static class FreeSim
         // dropped in one answer and given again: the same order with the same clock; 3 min after the wait a new one
         float t = w.T; f.At = f.WaitAt = t; f.FiredAt = t; Give("{\"plan\":\"test\",\"jobs\":[],\"fires\":[]}"); W("dropped", w.Gen.Fires.Count == 0, true); Give(with); W("given again: the old order", w.Gen.Fires.FirstOrDefault() == f, true); W("and no second wait", AiGeneral.Waits(f, w.T, true), false);
         f.At = f.WaitAt = f.FiredAt = w.T - 200f; Give(with); W("3 min after the wait it is a new order", w.Gen.Fires.Count == 1 && w.Gen.Fires[0] != f, true);
+    }
+    // the direct orders of the server (AiDirect.cs; Osama 27 Dec 2026: "override and control everything down to individual unit micro"): what is read, what is refused, a wave now, a unit into another group
+    static void Orders()
+    {
+        void N(string what, bool ok) => Check("D1 direct", ok, what); var box = new DirectBox(); var said = new List<(string id, string state, string why)>(); void Read(string json) { using var j = System.Text.Json.JsonDocument.Parse(json); box.Read(j.RootElement, (a, b, c) => said.Add((a, b, c))); }
+        Read(Nothing); N("an answer without orders: nothing", box.Orders.Count == 0 && !box.Units && box.Beat == 0f && said.Count == 0);
+        Read("{\"units\":true,\"direct_beat\":9,\"direct\":[{\"id\":\"a\",\"units\":[101,102,102],\"do\":\"attack_move\",\"x\":5300,\"z\":1700,\"for\":9999},{\"id\":\"a\",\"units\":[101],\"do\":\"stop\"},{\"id\":\"b\",\"group\":\"9a\",\"do\":\"SMOKE\"},{\"units\":[7],\"do\":\"release\"}]}");
+        N($"three orders, the second \"a\" is the same one", box.Orders.Count == 3 && box.Orders[0].Units.Count == 2 && box.Orders[0].X == 5300 && box.Orders[0].For == 600f && box.Orders[1].Do == "smoke" && box.Orders[1].Group == "9A" && box.Orders[2].Id != "" && said.Count == 0); N("the list of units on, a beat of 5 s at most, the last id", box.Units && box.Beat == 5f && box.LastId == "b");
+        box.Orders.Clear(); Read("{\"direct\":[{\"id\":\"c\",\"units\":[1],\"do\":\"dance\"},{\"id\":\"d\",\"do\":\"stop\"},{\"id\":\"e\",\"units\":[1],\"do\":\"move\"},{\"id\":\"f\",\"units\":[1],\"do\":\"attack\"},{\"id\":\"g\",\"units\":[1],\"do\":\"altitude\",\"to\":\"up\"},{\"id\":\"h\",\"units\":[1],\"do\":\"capture\",\"x\":1,\"z\":1},{\"id\":\"i\",\"units\":[1],\"do\":\"move\",\"x\":\"5300\",\"z\":1}],\"wave\":{\"id\":\"j\"},\"assign\":[{\"id\":\"k\",\"group\":\"8B\"}]}");
+        N($"each wrong one refused with its reason: {string.Join(" / ", said.Select(s => s.id + " " + s.why))}", box.Orders.Count == 0 && said.Count == 9 && said.All(s => s.state == "refused") && said.Select(s => s.why).Distinct().Count() >= 7); N("no beat in the last answer: off; the list stays on", box.Beat == 0f && box.Units); Read("{\"units\":false}"); N("and off", !box.Units);
+        N("9A is group 0 of bot 9", DirectBox.Group("9A", out int bot, out int part) && bot == 9 && part == 0 && DirectBox.Group("10D", out bot, out part) && bot == 10 && part == 3 && !DirectBox.Group("9E", out _, out _) && !DirectBox.Group("A", out _, out _));
+        var job = new DirectJob { Total = 3 }; string s0 = job.State; job.Done = 1; job.Not.Add("uid 5: aboard 9"); string s1 = job.State; job.Late = 1; N($"a job of three: {s0}, {s1}, {job.State}: {job.Why}", s0 == "running" && s1 == "running" && job.State == "done" && job.Why.Contains("1 of 3 done") && job.Why.Contains("aboard 9")); job = new DirectJob { Total = 1 }; job.Cut("uid 5: lost"); N("lost under way is no refusal", job.State == "expired"); job = new DirectJob { Total = 1 }; job.Not.Add("uid 5: no smoke charge"); N("a refusal", job.State == "refused");
+        // a wave now: five units on the road, the enemy far too strong. share 0.4 = the two nearest
+        World Now(float share) { var w = new World(true, 200f, 300, -200, 5, 150f); w.Zones[1].Owner = -1; w.Es.Add(new OpsEnemy { X = 2000, Z = -1500, Value = 3000 }); w.Run(13, Job("8A", "Bravo", "take")); if (share >= 0f) { w.A.WaveNow = share; w.A.WaveId = "w"; } w.Run(7); return w; }
+        var a = Now(-1f); N($"without the order nobody goes: {a.A.State}", a.A.Wave.Count == 0 && a.A.WaveSaid == null); a = Now(0.4f); N($"40 % go at once: {a.A.WaveSaid?.what}", a.A.Wave.Count == 2 && a.A.WaveSaid is { ok: true, id: "w" } && a.A.WaveNow < 0f); a = Now(1f); N($"all of them: {a.A.WaveSaid?.what}", a.A.Wave.Count == 5);
+        // units into another group: they stay there when the groups are sorted again
+        var f = new BotForces(); f.Init(8, true); var ps = Enumerable.Range(1, 9).Select(i => { var p = new ForcePiece { Id = i, X = i * 10 }; p.Count[AiRole.Armor] = 1; return p; }).ToList(); foreach (int i in new[] { 1, 2, 3 }) f.Put(i, AiRole.Armor, 1); for (int i = 0; i < 3; i++) f.Assign(ps, _ => (0f, 0f)); N("three units put into B stay there", new[] { 1, 2, 3 }.All(i => f.Of(i) == 1) && Enumerable.Range(4, 6).All(i => f.Of(i) == 0)); f.Put(4, AiRole.Armor, 1); f.Assign(ps, _ => (0f, 0f)); N("a fourth joins", f.Of(4) == 1); f.Put(1, AiRole.Armor, 0); f.Assign(ps, _ => (0f, 0f)); N("and one goes back to A", f.Of(1) == 0 && f.Of(2) == 1);
     }
     // the numbers the server may set (AiTune.cs; Osama 27 Dec 2026: "keep the general's AI as much on the server side as possible"): today's value without one, limits, the general's groups only
     static void Numbers()

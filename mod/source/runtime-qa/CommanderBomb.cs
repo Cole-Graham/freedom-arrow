@@ -72,7 +72,7 @@ internal static partial class Commander
     {
         try
         {
-            bus.Commands.AirstrikeCommand.Invoke(new NodeAirstrikeData { UnitList = Ints(planes), UnitUID = 0, GroupName = "", Blocking = false, TargetVector = at, StartTargetTagUID = 0, EndTargetTagUID = 0, AttackType = AirAttackType.Bombing, GroupPositionType = GroupPositionType.Nearest,
+            CmdAir(bus, new NodeAirstrikeData { UnitList = Ints(planes), UnitUID = 0, GroupName = "", Blocking = false, TargetVector = at, StartTargetTagUID = 0, EndTargetTagUID = 0, AttackType = AirAttackType.Bombing, GroupPositionType = GroupPositionType.Nearest,
                 IgnoreFOW = false, Afterburner = true, Queue = false, IsSaveRestore = false, TargetUnitList = Ints(target > 0 ? new List<int> { target } : new List<int>()), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
             tf.BombAt = tf.OrderedAt = Time.unscaledTime; return true;
         }

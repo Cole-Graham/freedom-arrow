@@ -51,6 +51,7 @@ internal sealed class BattleGroup
     internal void Refuse(int zone, string why, float age, string stance = "") { if (Refused == null || RefusedZone != zone || age - RefusedAt >= 45f) { RefusedSeen = false; Refusals++; } Refused = why; RefusedZone = zone; RefusedAt = age; RefusedStance = stance; }
     internal bool Insists(int zone, string stance) => Free && RefusedSeen && Refused != null && RefusedZone == zone && (RefusedStance == "" || RefusedStance == stance);
     internal int Given, Taken, Refusals, Insisted, Moves, Turns, Backs;   // counted for the match report: orders, those carried out as given, changes of zone and of stance, back to an order dropped less than 2 min ago
+    internal float WaveNow = -1f; internal string WaveId = ""; internal (string id, bool ok, string what)? WaveSaid;   // the server's order (AiDirect.cs): the next wave starts now with this share of what the group can move, and what came of it
     internal bool Held;   // committed to its zone: orders for another one are not taken (Plan)
     internal OpsCommand Command;   // from the LLM general (AiGeneral.cs); null in every normal match
 }
@@ -291,6 +292,11 @@ internal static class AiOps
         if (g.Plus && go && !race && !ours && expect > 0f && ready.Count + wave.Count < 2 && friends < 150f) go = false;   // and none sets out alone (g74: "wave of 1 worth 165 goes in against 450")
         if (go && !race && !ours && g.WaveValue <= 0f && waited < 120f && g.Ready < V(Tune.WaveLeast) * g.Value) go = false;   // the first wave takes a share of the group with it (0: no such rule)
         if (g.WaitFire && !ours && g.WaveValue <= 0f) go = false;
+        if (g.WaveNow >= 0f)
+        {   // ordered by the server: now, whoever is nearest to the zone, whatever stands there
+            float need = g.WaveNow * g.Value - g.WaveValue, got = 0f; ready = waiting.Where(u => !u.Busy).OrderBy(u => D(u.X, u.Z, cur.X, cur.Z)).TakeWhile(u => { bool more = got < need; if (more) got += u.Value; return more; }).ToList(); g.Ready = ready.Sum(u => u.Value); go = ready.Count > 0;
+            g.WaveSaid = (g.WaveId, go, go ? $"{ready.Count} unit(s) worth {g.Ready:0} go for the zone, {g.WaveValue + g.Ready:0} of {g.Value:0} in the wave" : need <= 0f ? $"{g.WaveValue:0} of {g.Value:0} are in the wave already" : "no unit is free"); g.WaveNow = -1f;
+        }
         if (go)
         {
             foreach (var u in ready) g.Wave.Add(u.Id); g.WaveValue += g.Ready; g.Peak = wave.Count > 0 ? g.Peak + g.Ready : g.WaveValue; g.LaunchedAt = now; g.WaitSince = -1f; g.Launches++;

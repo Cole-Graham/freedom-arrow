@@ -122,7 +122,7 @@ internal static partial class Commander
         if (b.Group.Plus) { SetIntent(b, u, at, SquadPurpose.Anchor, true, "Watch"); return; }
         MoveS(bus, new MoveSimpleData { TargetVector = at, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, Queue = false, UnitList = Ints(new List<int> { u }),
             AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "", AtDestination = NodeAtDestinationAction.UnloadAndEnterSingleBuilding });
-        try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { }
+        try { CmdAbility(bus, Ints(new List<int> { u }), NodeAbilityEnum.Sprint, true, true); } catch { }
     }
     // a team whose job is the long-range launcher (ATGM or SPG-9), not a rifle squad that has one
     static bool MissileTeam(int u) { int id = unitIdOf.GetValueOrDefault(u); return AiFacts.AtRange(id) >= 450f && ((gameDb?.Get(id)?.Role ?? 0) == AiUnit.ATGMInf || AiFacts.SquadSize(id) is > 0 and <= 5); }

@@ -32,11 +32,16 @@ internal static partial class Commander
     static readonly Dictionary<int, (string by, float at, Vector3 to)> lastOrder = new(); static int gateLogs, ruleLogs; static bool gateOff;
     static void MoveS(EcsEventBus bus, MoveSimpleData d, [CallerMemberName] string by = "")
     {
-        if (Refused(d.UnitList, false, by)) return; LeaveWays(bus, d.UnitList); bus.Commands.MoveSimple.Invoke(d);
+        if (!directNow && (Held(d.UnitList, by) || Refused(d.UnitList, false, by))) return; Ordered(d.UnitList, d.TargetVector, by); LeaveWays(bus, d.UnitList); bus.Commands.MoveSimple.Invoke(d);
     }
     static void MoveC(EcsEventBus bus, MoveComplexData d, [CallerMemberName] string by = "")
     {
-        if (Refused(d.UnitList, d.TransportBehavior == TransportBehaviorEnum.LoadInTransport, by)) return; bus.Commands.MoveComplex.Invoke(d);
+        if (!directNow && (Held(d.UnitList, by) || Refused(d.UnitList, d.TransportBehavior == TransportBehaviorEnum.LoadInTransport, by))) return; Ordered(d.UnitList, d.TargetVector, by); bus.Commands.MoveComplex.Invoke(d);
+    }
+    // who gave each unit its last order, only while the server wants the list of units (CommanderDirect.cs)
+    static void Ordered(Il2CppSystem.Collections.Generic.IReadOnlyList<int> list, Vector3 to, string by)
+    {
+        if (directNow || llm?.Box.Units != true || by == nameof(Send)) return; var l = list?.TryCast<Il2CppSystem.Collections.Generic.List<int>>(); if (l != null) for (int i = 0; i < l.Count; i++) lastOrder[l[i]] = (by, Time.unscaledTime, to);
     }
     // Osama 24 Dec 2026: "so why is it failing? is it because there's another command that overrides it?" Yes. A group drive (MoveComplex: rides with their squads, SAMs) is kept by the game's MoveComplexSystem, which sends each of its
     // units to the drive's target again whenever that unit has no order left (UnitGroupHasNoCommands, ForceMoveToTarget). A squad that got out stayed in it: match g56, squad 276 was sent to a building 41 away, walked on 100 to where

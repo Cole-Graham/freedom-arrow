@@ -282,10 +282,11 @@ internal static partial class Commander
     static void DropRiders(EcsEventBus bus, Bot b, int car)
     {
         if (!aboard.ContainsValue(car)) return; S(b, "drop_before_repair");
-        bus.Commands.UnloadCommand.Invoke(new UnloadCommandData { UnitsList = Ints(new List<int> { car }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
+        CmdUnload(bus, new UnloadCommandData { UnitsList = Ints(new List<int> { car }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
     }
     static bool Reverse(int u, Vector3 to)
     {
+        if (HeldOne(u)) return false;
         if (resupplyBroken || !entByUid.TryGetValue(u, out var e) || !e.IsAlive || !e.Has<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>()) return false;
         try
         {

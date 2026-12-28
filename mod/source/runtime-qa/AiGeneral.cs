@@ -23,7 +23,10 @@ internal sealed class AiGeneral
     readonly Func<string, string, Task<string>> ask; readonly Action<string> log; readonly bool wait;
     sealed class Call { public Task<string> Task; public float At, Due = -1f; public Stopwatch Watch; public int Told; }   // Told: how many of the Outcomes this question carried
     // what became of the server's own orders ("force", later "direct"): told in every state until an answer has come to one that had them. Nothing is sent as long as the server gives no such order
-    internal readonly List<(string id, string state, string why)> Outcomes = new();
+    internal readonly List<(string id, string state, string why)> Outcomes = new(); internal int Cleared;
+    // the server's direct orders (AiDirect.cs); the commander carries them out and gives the list of units
+    internal readonly DirectBox Box = new(); internal Func<(object ours, object theirs)> UnitList; internal Func<IEnumerable<(string id, string state, string why)>> Running;
+    internal void ToldElsewhere(int n) { Cleared += n; if (call != null) call.Told = Math.Max(0, call.Told - n); }
     Call call; float next = float.MinValue;   // the first call is in the deployment phase
     internal bool Ready => plan != "";   // the opening plan is in
     string plan = ""; readonly List<string> events = new(); readonly HashSet<string> weak = new(); internal readonly List<FireOrder> Fires = new();
@@ -233,7 +236,7 @@ internal sealed class AiGeneral
         if (!done.Task.IsCompletedSuccessfully) { if (Failed++ < 10) log($"no answer after {s:0.0} s: {done.Task.Exception?.GetBaseException().Message}"); if (done.At < 0f && age < 0f && Failed <= 3) next = age + (wait ? 1f : 0f); return; }   // the opening is asked for again
         try
         {
-            using var j = JsonDocument.Parse(done.Task.Result); var r = j.RootElement; var ids = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); foreach (var z in zones) ids[name(z.Id)] = z.Id; var said = new List<string>(); string p = Text(r, "plan"); if (p != "") plan = p; Outcomes.RemoveRange(0, Math.Min(done.Told, Outcomes.Count)); Tune.Read(r, log);
+            using var j = JsonDocument.Parse(done.Task.Result); var r = j.RootElement; var ids = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase); foreach (var z in zones) ids[name(z.Id)] = z.Id; var said = new List<string>(); string p = Text(r, "plan"); if (p != "") plan = p; int told = Math.Min(done.Told, Outcomes.Count); Outcomes.RemoveRange(0, told); Cleared += told; Tune.Read(r, log); Box.Read(r, (id, state, why) => { Outcomes.Add((id, state, why)); log($"direct order {id}: {state}, {why}"); });
             var named = new HashSet<string>(); int kept = 0; var refused = new List<string>();
             if (Free) Jobs(r, age, bots, zones, ids, name, es, said, refused);
             else
@@ -283,7 +286,7 @@ internal sealed class AiGeneral
             bool Forced(JsonElement q) => q.TryGetProperty("force", out var f) && f.ValueKind == JsonValueKind.True;
             foreach (var q in List(r, "buy").Where(Forced))
             {
-                string id = Text(q, "id"), unit = Text(q, "unit"); var to = bots.FirstOrDefault(b => b.Bot == Num(q, "bot", 0) && b.Buy != null); if (to == null || unit == "") { Outcomes.Add((id, "refused", unit == "" ? "no unit named" : "no such bot")); continue; }
+                string id = Text(q, "id"), unit = Text(q, "unit"); if (!Box.New(id)) continue; var to = bots.FirstOrDefault(b => b.Bot == Num(q, "bot", 0) && b.Buy != null); if (to == null || unit == "") { Outcomes.Add((id, "refused", unit == "" ? "no unit named" : "no such bot")); continue; }
                 to.Buy.Orders.Add(new AiBuy.Order { Id = id, Name = unit, Ride = Text(q, "ride"), Loadout = Text(q, "loadout"), Count = Math.Clamp(Num(q, "count", 1), 1, 10), For = Math.Max(0, "ABCD".IndexOf(("A" + Text(q, "group")).ToUpperInvariant()[^1])) }); said.Add($"{to.Bot} is ordered to buy {unit}");
             }
             var buys = List(r, "buy").Where(q => !Forced(q)).Select(q => (bot: Num(q, "bot", 0), q: new AiBuy.Request { Name = Text(q, "unit"), Ride = Text(q, "ride"), Flight = q.TryGetProperty("flight", out var fl) && fl.ValueKind == JsonValueKind.True, With = Text(q, "with"), WithCount = Math.Clamp(Num(q, "with_count", 1), 1, 4), Opening = done.At < 0f, Count = Math.Clamp(Num(q, "count", 1), 1, 4), For = Math.Max(0, "ABCD".IndexOf(("A" + Text(q, "group")).ToUpperInvariant()[^1])), At = age })).Where(q => q.q.Name != "").ToList();
@@ -301,7 +304,7 @@ internal sealed class AiGeneral
     // only what the team's players would know: own groups, zone owners, enemies the team has spotted. Places are [x, z] in km
     string State(float age, List<GeneralBot> bots, List<OpsZone> zones, Func<int, string> name, List<OpsEnemy> es)
     {
-        var results = Outcomes.Take(60).Concat(bots.Where(b => b.Buy != null).SelectMany(b => b.Buy.Orders).Take(20).Select(o => (id: o.Id, state: "running", why: $"{o.Got} of {o.Count} {o.Name} bought"))).ToList();
+        var results = Outcomes.Take(60).Concat(bots.Where(b => b.Buy != null).SelectMany(b => b.Buy.Orders).Take(20).Select(o => (id: o.Id, state: "running", why: $"{o.Got} of {o.Count} {o.Name} bought"))).Concat(Running?.Invoke() ?? Enumerable.Empty<(string, string, string)>()).ToList(); var each = Box.Units ? UnitList?.Invoke() : null;
         static double[] Km(float x, float z) => new[] { Math.Round(x / 1000.0, 1), Math.Round(z / 1000.0, 1) }; static float D(float ax, float az, float bx, float bz) => MathF.Sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
         static Dictionary<string, int> Kinds(IEnumerable<OpsEnemy> l) { var d = l.GroupBy(e => e.Kind).Where(k => k.Key != "").ToDictionary(k => k.Key, k => k.Count()); return d.Count > 0 ? d : null; }
         // can_move (Virgil, 25 Dec 2026): "points" is every living unit of a group, but squads that hold a building as a garrison, teams on watch and units in repair are not in the planner's list (CommanderGround.cs). While a group gathered he
@@ -341,7 +344,7 @@ internal sealed class AiGeneral
             free_to_move = Free ? null : groups.Where(q => !q.g.Held && !q.g.Pinned && q.g.Zone >= 0).Select(q => q.g.Id).ToArray(),
             fires = Fires.Count == 0 ? null : Fires.Select(f => new { zone = name(f.Zone), state = f.Note }), enemies_elsewhere = heaps,
             even_share = (int)even, our_points = (int)ours, known_enemy_total = (int)(Picture?.Believed ?? es.Sum(e => e.Value)), we_lost = lost < 0f ? (int?)null : (int)lost, we_destroyed = destroyed < 0f ? (int?)null : (int)destroyed,
-            direct_results = results.Count == 0 ? null : results.Select(o => new { o.id, o.state, why = o.why == "" ? null : o.why }),
+            units = each?.ours, enemy_units = each?.theirs, direct_results = results.Count == 0 ? null : results.Select(o => new { o.id, o.state, why = o.why == "" ? null : o.why }),
             long_range_sams = Picture?.Sams() is { Count: > 0 } sams ? sams.OrderBy(u => u.Age).Take(12).Select(u => new { zone = zones.OrderBy(z => D(u.X, u.Z, z.X, z.Z)).FirstOrDefault() is { } z && D(u.X, u.Z, z.X, z.Z) < 1000f ? name(z.Id) : null, x = (int)u.X, z = (int)u.Z, seconds_ago = (int)u.Age }).ToArray() : null,
             enemy_army = Picture?.Army(), planes_seen_5min = Picture?.PlanesSeen(), killed_us_unseen = Picture?.Unseen(), enemy_total_estimate = estimate, our_income_factor = Income == 1f ? (float?)null : Income, enemy_income_factor = EnemyIncome == 1f ? (float?)null : EnemyIncome,
         }, Options);

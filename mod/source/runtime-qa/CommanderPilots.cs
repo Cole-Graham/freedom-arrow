@@ -82,7 +82,7 @@ internal static partial class Commander
                 MoveTo(FindCover(want, 80f, new HashSet<long>(), out var spot, out _) ? spot : want); S(b, "pilot_runs");
                 void MoveTo(Vector3 to) { s.To = to; MoveS(bus, new MoveSimpleData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "", AtDestination = NodeAtDestinationAction.Nothing }); }
             }
-            void Sell(int x) => bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = Ints(new List<int> { x }), GroupName = "", BackToBase = true, Blocking = false, Queue = false });
+            void Sell(int x) => CmdRefund(bus, new NodeRefundData { UnitList = Ints(new List<int> { x }), GroupName = "", BackToBase = true, Blocking = false, Queue = false });
             void Release(Pilot s) { if (!b.Live.Contains(s.Ride)) return; b.Units[s.Ride] = Role.Transport; var f = new TaskForce { Kind = Role.Inf, StageAt = now }; f.Units.Add(s.Ride); b.Forces.Add(f); Drive(bus, new List<int> { s.Ride }, new(), PosOf(s.Ride) + (b.Spawn - PosOf(s.Ride)).normalized * 400f, 40f, -9162); }
         }
         catch (Exception e) { pilotsOff = true; Log("pilots are left alone from here: " + (e.InnerException ?? e)); }

@@ -74,7 +74,7 @@ internal static partial class Commander
     static void GetOut(EcsEventBus bus, Bot b, float now)
     {
         if (stateBroken || b.BattleAt < 0f) return;
-        foreach (var c in new HashSet<int>(aboard.Values))
+        foreach (var c in new HashSet<int>(aboard.Values.Where(c => !Locked(c))))
         {
             if (!b.Units.TryGetValue(c, out var role) || role is Role.Heli or Role.Air or Role.AirAssault or Role.Supply || b.Retreating.ContainsKey(c)) continue;
             var p = PosOf(c); if (p == Vector3.zero) continue; if (!stood.TryGetValue(c, out var s) || Flat(s.at, p) > 15f) { stood[c] = (p, now); continue; }
@@ -83,7 +83,7 @@ internal static partial class Commander
             // its zone. Far from where it goes and with nobody near, the ride gets its order again, three times at most
             float left = b.DropAt.TryGetValue(c, out var drop) ? Flat(p, drop.at) : Flat(p, b.Goal); if (left > 600f && !aimedAt.ContainsKey(c) && HopEnemy(b, p, now) > 1000f && droveOn.GetValueOrDefault(c) < 3) { droveOn[c] = droveOn.GetValueOrDefault(c) + 1; stood[c] = (p, now); foreach (var g in b.Army.G) g.Last.Remove(c); S(b, "ride_drives_on"); continue; }
             b.UnloadAt[c] = now; b.Unloads++; S(b, "ride_stood_unload");
-            bus.Commands.UnloadCommand.Invoke(new UnloadCommandData { UnitsList = Ints(new List<int> { c }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
+            CmdUnload(bus, new UnloadCommandData { UnitsList = Ints(new List<int> { c }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
             if (Few(outLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: loaded ride {c} stands, {left:0} from where it goes: squads get out");
         }
     }

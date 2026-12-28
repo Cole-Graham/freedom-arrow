@@ -39,7 +39,7 @@ internal static partial class Commander
     // flag: the offline test's flag file; gptSide: the side ChatGPT plays on a "vs AI ChatGPT" map, "" on every other map
     static void GeneralReset(string flag, string gptSide)
     {
-        llm = null; askAi = null; Tune.Reset(); samsKnown = new(); samHeld.Clear(); SpotsReset(); newPicture = !(offlineTest && (flag ?? "").Contains(", old picture")); OfficersReset(flag); readyDone = false; autoReady = (flag ?? "").Contains("ready"); llmErrors = 0; llmAt = 0f; if (Runtime.BuildCommit != "") MelonLoader.MelonLogger.Msg($"FA_BUILD {Runtime.BuildCommit}"); var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = gptSide != "" ? gptSide : offlineTest && m.Success ? m.Groups[1].Value : "";
+        llm = null; askAi = null; Tune.Reset(); samsKnown = new(); samHeld.Clear(); DirectReset(); askDirect = null; SpotsReset(); newPicture = !(offlineTest && (flag ?? "").Contains(", old picture")); OfficersReset(flag); readyDone = false; autoReady = (flag ?? "").Contains("ready"); llmErrors = 0; llmAt = 0f; if (Runtime.BuildCommit != "") MelonLoader.MelonLogger.Msg($"FA_BUILD {Runtime.BuildCommit}"); var m = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"llm=(\w+)"); llmSide = gptSide != "" ? gptSide : offlineTest && m.Success ? m.Groups[1].Value : "";
         enemyIncome = 1f; enemyIncomeSide = ""; var income = System.Text.RegularExpressions.Regex.Match(flag ?? "", @"enemy_income=(\d+(?:\.\d+)?)");
         if (offlineTest && llmSide != "" && income.Success && float.TryParse(income.Groups[1].Value, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out float times) && times is >= 0.5f and <= 5f)
         {
@@ -53,6 +53,11 @@ internal static partial class Commander
         {
             var a = await http.PostAsync($"{root}/{level}/{match}", new StringContent(state)).ConfigureAwait(false); string t = await a.Content.ReadAsStringAsync().ConfigureAwait(false);
             return a.IsSuccessStatusCode ? t : throw new Exception(t);
+        };
+        // the short question of the direct orders: 2 s, then it is dropped and never asked again
+        askDirect = async body =>
+        {
+            using var stop = new System.Threading.CancellationTokenSource(2000); var a = await http.PostAsync($"{root}/direct/{match}", new StringContent(body), stop.Token).ConfigureAwait(false); string t = await a.Content.ReadAsStringAsync(stop.Token).ConfigureAwait(false); return a.IsSuccessStatusCode ? t : throw new Exception(t);
         };
         llm = new AiGeneral(askAi, s => MelonLoader.MelonLogger.Msg("FA_GENERAL " + s)) { Income = gptSide != "" ? VsAiLobby.GptIncome : 1f, Start = gptSide != "" ? VsAiLobby.GptStart : 1f, Unlooked = offlineTest && (flag ?? "").Contains(", unknown zones"), OwnZones = offlineTest && (flag ?? "").Contains(", own zones"), EnemyIncome = enemyIncome, Split = !offlineTest || (flag ?? "").Contains(", split rule"), Free = !(offlineTest && (flag ?? "").Contains(", locks")) };   // the general decides, in every match; the locks only when an offline test asks for them (Osama's dev build of 24 Dec 2026; played in 25 test matches since g78, the locks once)
         MelonLoader.MelonLogger.Msg($"FA_GENERAL on for {llmSide} ({(gptSide != "" ? "vs AI ChatGPT map" : "offline test")}), up to four groups per bot, {(llm.Free ? "the general decides" : "with the locks")}, match {llmMatch}, {(llm.Unlooked ? "a zone nobody has looked at is unknown, " : "")}{(llm.OwnZones ? "what stands in a zone of ours is told, " : "")}{(newPicture ? "with the memory of what was spotted" : "old picture: the last 75 s")}{(llm.Split ? ", one group a bot until it is strong enough for two" : "")}");
@@ -95,7 +100,7 @@ internal static partial class Commander
             if (lost >= 0f) { lost += FaTally.PlaneLosses(true, llmSide); killed += FaTally.PlaneLosses(false, llmSide); }   // the scoreboard leaves out the bots' planes, the general must know what he lost
             string Name(int id) => names.GetValueOrDefault(id, "?"); EnemyPicture pic = null; if (newPicture) try { pic = PictureFor(oz, now, age); } catch (Exception x) { SpotError("spots picture", x); }
             var known = pic != null ? pic.Known() : Known2(a).Select(e => new OpsEnemy { X = e.At.x, Z = e.At.z, Value = e.Cost, Age = now - e.T, Kind = KindName(e) }).ToList(); int asked = llm.Calls; llm.Picture = pic; samsKnown = pic?.Sams() ?? new();
-            Looked(a, oz, now); llm.Tick(age, l, oz, Name, known, lost, killed, now);
+            llm.Running ??= Running; llm.UnitList = () => DirectUnits(bus, now); Looked(a, oz, now); llm.Tick(age, l, oz, Name, known, lost, killed, now);
             if (llm.Calls > asked && age > 0f && !spotsBroken) PictureLog(age, pic != null ? pic.Units.Select(u => (u.Class, u.Value)) : known.Select(e => (e.Kind, e.Value)), llm.Estimate);
         }
         catch (Exception e) { llmErrors++; Err("general", e); }

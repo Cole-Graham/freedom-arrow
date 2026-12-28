@@ -90,7 +90,7 @@ internal static partial class Commander
         var go = tf; if (tf.Units.Count > 1) { tf.Units.Remove(u); go = new TaskForce { Kind = Role.Air, StageAt = now, AbOff = tf.AbOff }; go.Units.Add(u); b.Forces.Add(go); }
         go.Home = true; go.Hurt = false; go.Stage = 0; go.OrderedAt = now; bombRuns.Remove(u); sorties.Remove(u); burnAt.Remove(u); climb.Remove(u); heightAt.Remove(u);
         if (!b.Group.Plus) HomeOrder(bus, b, new List<int> { u }, now);   // the ground guard sends the normal AI's planes home this way too
-        else { homeSeen[u] = (now, HomeFar(b, PosOf(u), out _)); bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = Ints(new List<int> { u }), GroupName = "", BackToBase = true, Blocking = false, Queue = false }); }
+        else { homeSeen[u] = (now, HomeFar(b, PosOf(u), out _)); CmdRefund(bus, new NodeRefundData { UnitList = Ints(new List<int> { u }), GroupName = "", BackToBase = true, Blocking = false, Queue = false }); }
         Note(b, u, "PlaneHome"); S(b, "plane_home"); if (Few(planeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} goes home: {why}");
     }
     // The order home of the normal AI's planes. The game's return order (BackToBase) cancels what the plane does, but not the radius of its last move order (AggressiveRadiusSystem, read in GameAssembly 27085931): it goes on giving attacks, and an
@@ -102,9 +102,9 @@ internal static partial class Commander
         foreach (var u in units)
         {
             var one = Ints(new List<int> { u }); float far = HomeFar(b, PosOf(u), out var to); homeSeen[u] = (now, far);
-            if (far >= 0f) bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing,
+            if (far >= 0f) CmdDrive(bus, new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing,
                 DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 25f, LimitSpeed = false, UnitList = one, AggressiveRadius = new AggressiveRadiusData(0, 0, 0), NodeID = -9106 });
-            bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = one, GroupName = "", BackToBase = true, Blocking = false, Queue = false });
+            CmdRefund(bus, new NodeRefundData { UnitList = one, GroupName = "", BackToBase = true, Blocking = false, Queue = false });
         }
     }
     // each order pass, for a group on its way home, the general's too: a plane that did not come nearer to its spawn is ordered again (PlaneRules.Again)
@@ -119,7 +119,7 @@ internal static partial class Commander
             HomeOrder(bus, b, new List<int> { u }, now);
         }
     }
-    static void Fly(EcsEventBus bus, TaskForce tf, int u, Vector3 to, int ground, int air, int helis = 0) { bus.Commands.MoveComplex.Invoke(new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing,
+    static void Fly(EcsEventBus bus, TaskForce tf, int u, Vector3 to, int ground, int air, int helis = 0) { CmdDrive(bus, new MoveComplexData { TargetVector = to, PathfindingMethod = PathfindingMethod.Normal, RulesOfEngagement = RulesOfEngagementEnum.Aggressive, TransportBehavior = TransportBehaviorEnum.Nothing,
         DuringRide = DuringRideEnum.StayLoaded, ErrorRadius = 25f, LimitSpeed = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(ground, helis, air), NodeID = -9105 }); tf.OrderedAt = Time.unscaledTime; }
 
     // "planes should have afterburners on unless they are running low on fuel, there's never a reason for them not to have it on" (Osama 23 Dec 2026): out and home, off under 25 %. Asked again every 10 s, an order may
@@ -129,9 +129,9 @@ internal static partial class Commander
     {
         foreach (var (u, r) in b.Units)
         {
-            if (r != Role.Air || !fuelRatio.TryGetValue(u, out float fuel)) continue; var at = PosOf(u); float way = at == Vector3.zero || b.PlaneSpawns.Count == 0 ? 0f : b.PlaneSpawns.Min(s => Flat(s.pos, at)); bool on = fuel > Math.Max(0.25f, FuelHome(u, way) + 0.08f);   // the rest is for the way home
+            if (r != Role.Air || Locked(u) || !fuelRatio.TryGetValue(u, out float fuel)) continue; var at = PosOf(u); float way = at == Vector3.zero || b.PlaneSpawns.Count == 0 ? 0f : b.PlaneSpawns.Min(s => Flat(s.pos, at)); bool on = fuel > Math.Max(0.25f, FuelHome(u, way) + 0.08f);   // the rest is for the way home
             if (burnAt.TryGetValue(u, out var l) && l.on == on && now - l.at < 10f) continue; burnAt[u] = (now, on);
-            try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Afterburner, on, true); } catch (Exception e) { Err("afterburner", e); }
+            try { CmdAbility(bus, Ints(new List<int> { u }), NodeAbilityEnum.Afterburner, on, true); } catch (Exception e) { Err("afterburner", e); }
             if (!on) S(b, "afterburner_off_low_fuel");
         }
     }
@@ -143,9 +143,9 @@ internal static partial class Commander
     {
         foreach (var (u, r) in b.Units)
         {
-            if (r != Role.Air || !entByUid.TryGetValue(u, out var e) || !e.IsAlive) continue; bool high = guardHigh.GetValueOrDefault(u) > now || climb.Contains(u) && !b.Forces.Any(f => f.Kind == Role.Air && f.Home && f.Units.Contains(u)); int level; try { level = NativeEcs.Field<Il2CppBrokenArrow.Shared.Ecs.AltitudeComponent, byte>(e, "GlobalAltitudeLevel"); } catch (Exception x) { Err("plane height", x); return; }
+            if (r != Role.Air || Locked(u) || !entByUid.TryGetValue(u, out var e) || !e.IsAlive) continue; bool high = guardHigh.GetValueOrDefault(u) > now || climb.Contains(u) && !b.Forces.Any(f => f.Kind == Role.Air && f.Home && f.Units.Contains(u)); int level; try { level = NativeEcs.Field<Il2CppBrokenArrow.Shared.Ecs.AltitudeComponent, byte>(e, "GlobalAltitudeLevel"); } catch (Exception x) { Err("plane height", x); return; }
             S(b, level == 2 ? "plane_high_seconds" : "plane_low_seconds"); if (heightAt.TryGetValue(u, out var l) && l.high == high && (level == (high ? 2 : 1) || now - l.at < 3f)) continue; bool same = l.at > 0f && l.high == high; heightAt[u] = (now, high); if (level == (high ? 2 : 1)) continue;
-            try { bus.Commands.ChangeAltitudeCommand.Invoke(new AltitudeChangeData { UnitsUIDs = Ints(new List<int> { u }), Group = "", Filter = AltitudeChangeUnitFilter.All, SwitchMode = false, HelicoptersToHigh = false, PlanesToHigh = high }); } catch (Exception x) { Err("plane altitude", x); }
+            try { CmdHeight(bus, new AltitudeChangeData { UnitsUIDs = Ints(new List<int> { u }), Group = "", Filter = AltitudeChangeUnitFilter.All, SwitchMode = false, HelicoptersToHigh = false, PlanesToHigh = high }); } catch (Exception x) { Err("plane altitude", x); }
             if (!same && Few(planeLogs++, 160)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} {(high ? "climbs to fire" : "goes low")}");
         }
     }
@@ -160,15 +160,15 @@ internal static partial class Commander
         if (guardOff) return; bool may = testFlag.Contains(", plane guard"); var map = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.MapMetaData; if (map == null) return; if (!guardOn) { guardOn = true; Log($"FA_PLANE_GUARD on: every plane of the commander's bots, each second, {(may ? "acts" : "only writes")}"); }
         try
         {
-            foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air).ToList())
+            foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air).Concat(LockedPlanes(b)).ToList())   // also those under a direct order of the server
                 foreach (var u in tf.Units.ToList())
                 {
                     var p = PosOf(u); if (p == Vector3.zero || !entByUid.TryGetValue(u, out var e)) continue; var px = Pixel(map, p); float roof = px.Height, ground = (int)px.TerrainData == 3 ? Ground(map, p, roof) : roof, above = p.y - ground; bool known = guardSeen.TryGetValue(u, out var l); guardSeen[u] = (now, above, known ? l.first : now);
                     if (!known || now - l.first < 5f) continue; var look = PlaneRules.Look(above, l.above, now - l.at); bool low = look == PlaneRules.Ground.Low; if (look == PlaneRules.Ground.Fine || now - guardAt.GetValueOrDefault((u, low), -99f) < 4f) continue; guardAt[(u, low)] = now;
                     var load = BotPlaneGuns.Read(e); bool dives = load.rockets || AiFacts.StrongGun(unitIdOf.GetValueOrDefault(u)), home = tf.Home; string doing = home ? "on its way home" : sorties.TryGetValue(u, out var s) ? s.Strike ? $"strike, {(s.Aim == Vector3.zero ? "no aim" : $"{Flat(p, s.Aim):0} to its aim")}" : "SEAD or fighter" : "patrol or bombing run";
                     bool would = low && !dives, acts = would && may; S(b, acts ? "plane_guard" : would ? "plane_guard_would" : "plane_guard_seen"); if (Few(guardLogs++, 60)) Log($"FA_PLANE_GUARD bot {b.Uid} t={now - b.BattleAt:0}: {unitIdOf.GetValueOrDefault(u)} uid {u} height {p.y:0} ground {ground:0} roof {roof:0}, {(low ? "low" : "soon")}{(dives ? ", dives on purpose" : "")}, {(l.above - above) / Math.Max(0.1f, now - l.at):0} a second down, {doing}, would={(would ? 1 : 0)} acts={(acts ? 1 : 0)}");
-                    if (!acts) continue; if (!home) GoHome(bus, b, tf, u, "about to hit the ground", now); guardHigh[u] = now + 6f;
-                    bus.Commands.ChangeAltitudeCommand.Invoke(new AltitudeChangeData { UnitsUIDs = Ints(new List<int> { u }), Group = "", Filter = AltitudeChangeUnitFilter.All, SwitchMode = false, HelicoptersToHigh = false, PlanesToHigh = true });
+                    if (!acts) continue; if (!home && !Locked(u)) GoHome(bus, b, tf, u, "about to hit the ground", now); guardHigh[u] = now + 6f;
+                    CmdHeight(bus, new AltitudeChangeData { UnitsUIDs = Ints(new List<int> { u }), Group = "", Filter = AltitudeChangeUnitFilter.All, SwitchMode = false, HelicoptersToHigh = false, PlanesToHigh = true });
                 }
         }
         catch (Exception x) { guardOff = true; Err("FA_PLANE_GUARD, off from here on", x); }

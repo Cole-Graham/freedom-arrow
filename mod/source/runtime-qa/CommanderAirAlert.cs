@@ -23,6 +23,7 @@ internal static partial class Commander
     const float PlaneNear = 2500f; static readonly Dictionary<int, Vector3> airPos = new(); static readonly Dictionary<int, float> airHalt = new(); static int alertLogs; static bool airOff;
     static bool Cut(int u)
     {
+        if (HeldOne(u)) return false;
         if (!entByUid.TryGetValue(u, out var e) || !e.IsAlive || !e.Has<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>()) return false;
         var cc = NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.CommandsComponent>(e); if (cc == null) return false;
         var cur = cc._currentCommand; if (cur != null) cur.Cancel(ref e, false, true); cc.Commands.Clear(); cc._currentCommand = null; return true;
@@ -67,7 +68,7 @@ internal static partial class Commander
             if (aboard.TryGetValue(u, out int car))
             {
                 if (b.Retreating.ContainsKey(car) || b.UnloadAt.TryGetValue(car, out float last) && now - last < 10f) continue; b.UnloadAt[car] = now; b.DropAt.Remove(car);
-                bus.Commands.UnloadCommand.Invoke(new UnloadCommandData { UnitsList = Ints(new List<int> { car }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
+                CmdUnload(bus, new UnloadCommandData { UnitsList = Ints(new List<int> { car }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
                 S(b, "air_alert_get_out"); continue;
             }
             var p = PosOf(u); if (p == Vector3.zero) continue; bool foot = b.Infantry.Contains(u); if (foot && (role != Role.AA || HopEnemy(b, p, now) < 500f)) continue;

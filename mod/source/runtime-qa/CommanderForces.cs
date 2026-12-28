@@ -110,7 +110,7 @@ internal static partial class Commander
     static void SpareRides(EcsEventBus bus, Bot b, float now)
     {
         var line = b.Forces.Where(f => !f.Support && f.Kind is not (Role.Heli or Role.Air or Role.AirAssault)).SelectMany(f => f.Units).ToHashSet(); var paired = b.HomeT.Where(h => b.Units.ContainsKey(h.Key)).Select(h => h.Value).ToHashSet(); float age = now - b.BattleAt;
-        foreach (var car in b.Units.Where(k => k.Value == Role.Transport).Select(k => k.Key).ToList())
+        foreach (var car in b.Units.Where(k => k.Value == Role.Transport && !Locked(k.Key)).Select(k => k.Key).ToList())
         {
             if (paired.Contains(car) || !line.Contains(car) || aboard.ContainsValue(car) || b.CargoTrucks.Contains(car) || b.Retreating.ContainsKey(car) || saving.ContainsKey(car) || b.DropAt.ContainsKey(car) || Posted(b, car) || b.Pickup.Values.Any(v => v.t == car)
                 || b.Cappers.Values.Any(c => c.u == car) || b.Raid?.Car == car || (onWay.TryGetValue(car, out var w) && now < w.until)) { spareAt.Remove(car); continue; }
@@ -118,7 +118,7 @@ internal static partial class Commander
             int squad = b.Infantry.Where(u => b.Units.ContainsKey(u) && !Aboard(u) && !(b.HomeT.TryGetValue(u, out int own) && b.Units.ContainsKey(own)) && AiFacts.SquadSize(unitIdOf.GetValueOrDefault(u)) <= seatsOf.GetValueOrDefault(car)).OrderBy(u => Flat(PosOf(u), p)).FirstOrDefault();
             if (squad != 0) { b.HomeT[squad] = car; S(b, "ride_new_squad"); if (Few(sellLogs++, 80)) Log($"bot {b.Uid} t={age:0}: ride {car} lost its squads, it now belongs to squad {squad}"); continue; }
             b.Units[car] = Role.Other; foreach (var f in b.Forces) f.Units.Remove(car); Leave(b, car); Note(b, car, "Sold");
-            bus.Commands.RefundCommand.Invoke(new NodeRefundData { UnitList = Ints(new List<int> { car }), GroupName = "", BackToBase = true, Blocking = false, Queue = false });
+            CmdRefund(bus, new NodeRefundData { UnitList = Ints(new List<int> { car }), GroupName = "", BackToBase = true, Blocking = false, Queue = false });
             S(b, "spare_ride_sold"); if (Few(sellLogs++, 80)) Log($"bot {b.Uid} t={age:0}: ride {car} has no squad left, back to base and sold ({b.Units.Count(k => k.Value == Role.Transport)} ride(s), {b.Infantry.Count(b.Units.ContainsKey)} squad(s) stay)");
         }
     }

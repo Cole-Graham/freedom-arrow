@@ -26,7 +26,7 @@ internal static partial class Commander
     {
         var l = d.UnitList?.TryCast<Il2CppSystem.Collections.Generic.List<int>>(); if (l != null && b.Army.G[0].Plus && zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == d.ObjectiveZoneUID) is { } zone)
             for (int i = l.Count - 1; i >= 0; i--) if (OnFoot(b, l[i])) { int u = l[i]; l.RemoveAt(i); MenOf(u); var to = zone.transform.position; bool found = FindCover(to, 150f, new HashSet<long>(), out var s, out string kind); SetIntent(b, u, found ? s : to, SquadPurpose.Advance, found && kind.Contains("building"), "Capture"); }
-        if (l == null || l.Count > 0) bus.Commands.CaptureObjective.Invoke(d);
+        if (l == null || l.Count > 0) CmdCapture(bus, d);
     }
     static bool OnFoot(Bot b, int u) => b.Army.G[0].Plus && b.Infantry.Contains(u) && !Aboard(u);
     static void Squads(EcsEventBus bus, Bot b, float now)
@@ -34,7 +34,7 @@ internal static partial class Commander
         if (stateBroken || coverBroken) return; Officers(b, now); var seen = Known2(b).Select(e => new SquadSeen { X = e.At.x, Z = e.At.z, Age = now - e.T, Foot = e.Type == 2, Air = e.Type is 8 or 16 }).ToList(); var ground = new GameGround { B = b, Now = now };
         foreach (var u in b.Infantry.ToList())
         {
-            if (!b.Units.ContainsKey(u)) { minds.Remove(u); intents.Remove(u); continue; } var p = PosOf(u); if (p == Vector3.zero) continue; if (!minds.TryGetValue(u, out var m)) minds[u] = m = new(); var f = FactsOf(bus, b, u, p, m, seen, now); ground.U = u; ground.Y = p.y; MenOf(u);
+            if (!b.Units.ContainsKey(u)) { minds.Remove(u); intents.Remove(u); continue; } if (Locked(u)) continue; var p = PosOf(u); if (p == Vector3.zero) continue; if (!minds.TryGetValue(u, out var m)) minds[u] = m = new(); var f = FactsOf(bus, b, u, p, m, seen, now); ground.U = u; ground.Y = p.y; MenOf(u);
             if (f.Place == SquadPlace.Building && r1At.Remove(u, out float since)) { S(b, "under_fire_inside"); S(b, now - since <= 15f ? "under_fire_inside_15s" : "under_fire_inside_late"); }
             var act = AiSquad.Decide(m, f, ground, now); S(b, "squad_seconds"); if (act.Why is "too open ahead") S(b, "waits_too_open"); if (act.Rule == 2 && f.Intent?.Purpose is SquadPurpose.FallBack or SquadPurpose.Muster) S(b, "intent_held_by_contact"); if (act.Send && act.Why.StartsWith("to its post")) S(b, act.Why.Contains("house") ? "post_legs_house" : "post_legs_trees"); if (act.Send && act.Rule is 1 or 3 or 4 or 7 && goals.ContainsKey(u)) S(b, "goal_overridden_r" + act.Rule); if (act.Send) Send(bus, b, u, p, act, now);
         }
@@ -62,7 +62,7 @@ internal static partial class Commander
         var to = new Vector3(act.X, p.y, act.Z); float open = OpenWay(p, to); bool run = act.Rule is 1 or 3 or 4;
         MoveS(bus, new MoveSimpleData { TargetVector = to, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate, Queue = false, UnitList = Ints(new List<int> { u }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0), GroupName = "",
             AtDestination = act.House ? NodeAtDestinationAction.UnloadAndEnterSingleBuilding : NodeAtDestinationAction.Nothing });
-        if (run || open > 45f && !(b.SprintAt.TryGetValue(u, out var st) && now - st < 20f)) { b.SprintAt[u] = now; try { bus.Gameplay.UnitAbility.Invoke(Ints(new List<int> { u }), 0, "", NodeAbilityEnum.Sprint, true, true); } catch { } }
+        if (run || open > 45f && !(b.SprintAt.TryGetValue(u, out var st) && now - st < 20f)) { b.SprintAt[u] = now; try { CmdAbility(bus, Ints(new List<int> { u }), NodeAbilityEnum.Sprint, true, true); } catch { } }
         string by = act.Rule switch { 1 => "UnderFire", 3 => "Flee", 4 => "InTheOpen", 7 => "Shelter", _ => intents.TryGetValue(u, out var i) ? i.By : "" }; Note(b, u, by); lastOrder[u] = ("R" + act.Rule, now, to); S(b, "squad_orders"); S(b, "squad_rule_" + act.Rule); if (act.Rule is 5 or 6) S(b, "leg_" + by);
         if (act.Rule == 1 && act.House && !r1At.ContainsKey(u)) { r1At[u] = now; S(b, "under_fire"); } if (act.Rule == 3) { S(b, "leaves_by_the_far_side"); if (!act.House && !Trees(to)) S(b, "far_side_ends_open"); }
         if (Few(squadLogs++, 1500)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} R{act.Rule} {act.Why} ({by}): {(act.House ? "building" : act.Do == SquadDo.Stay ? "stop" : act.Do == SquadDo.Trees ? "trees" : "leg")} {Flat(p, to):0} away, {open:0} open");
