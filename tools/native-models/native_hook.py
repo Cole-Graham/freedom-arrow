@@ -29,6 +29,7 @@ DLL = Path(__file__).resolve().parents[2] / 'mod/native-loader/bin/Release/net6.
 # moved to vanilla models + MirrorSkin liveries). Without this, a unit missing from models.json stays native (model_step compares against the
 # stamp's own entry when the name is absent). Remove a name here once the native sets are rebuilt without it.
 VANILLA_UNITS = set(json.loads((Path(__file__).with_name('vanilla-units.json')).read_text())['units']) if Path(__file__).with_name('vanilla-units.json').is_file() else set()
+SQUADS = 'UserData/FreedomArrow/constants/squad_members.json'
 UNITS, MODELS, DONORS = 'UserData/FreedomArrow/constants/units.json', 'UserData/FAModels/models.json', 'UserData/FreedomArrow/skin-donors.json'
 
 
@@ -96,6 +97,16 @@ MODEL_OF = {'UK Tornado GR4': 'TEST DE Tornado IDS', 'UK Typhoon FGR4': 'DE Euro
             'NL Leopard 2A6MA2': 'DE Leopard 2A6', 'NL Fennek LVB': 'TEST DE Fennek MG3'}
 
 
+def soldier_addresses(units, squads):
+    """Row number in squad_members.json -> address of its native body, for every man of the Euro squads (soldiers.json)."""
+    c = json.loads(Path(__file__).with_name('soldiers.json').read_text()); name = {str(k): r.get('Name') or '' for k, r in units.items() if isinstance(r, dict)}; out = {}
+    for k, r in squads.items():
+        n = name.get(str(r.get('UnitId')), '') if isinstance(r, dict) else ''
+        paint = c['squad'].get(n) or next((v for p, v in c['prefix'].items() if n.startswith(p)), None)
+        if paint: out[k] = f"FA/INF/{c['body'].get(r['ModelFileName'], c['body']['*'])}_v{paint}"
+    return out
+
+
 def data_step(override, z, assets, release=False):
     """Every dev build: native units in units.json and skin-donors.json, plus FANative.dll. assets: the Models & music the build pairs with
     (zip or view with .read/.namelist), before this build's asset overrides."""
@@ -119,6 +130,13 @@ def data_step(override, z, assets, release=False):
             if isinstance(donors.get('units'), dict): donors['units'].pop(k, None)
     override[UNITS] = json.dumps(units, ensure_ascii=False, separators=(',', ':')).encode()
     override[DONORS] = json.dumps(donors, ensure_ascii=False, separators=(',', ':')).encode()
+    # Native soldiers: only when the paired Models & music has the INF set (dev sets only), and then every body the squads name must be in it.
+    men = 0
+    if any(x.startswith('FA/INF/') for x in have):
+        squads = json.loads(_bytes(override, z, SQUADS)); to = soldier_addresses(units, squads); miss = sorted(set(to.values()) - have)
+        assert to and not miss, f'Euro squads name bodies the INF set does not have: {miss}'
+        for k, x in to.items(): squads[k]['ModelFileName'] = x
+        override[SQUADS] = json.dumps(squads, ensure_ascii=False, separators=(',', ':')).encode(); men = len(to)
     assert DLL.is_file(), f'{DLL} missing: build mod/native-loader (dotnet build -c Release -p:GameDir=...) before packaging'
     override[DLL_NAME] = DLL.read_bytes()
-    return {'native_units': len(native), 'unit_rows': rows, 'addresses_in_assets': len(have)}
+    return {'native_units': len(native), 'unit_rows': rows, 'native_soldiers': men, 'addresses_in_assets': len(have)}

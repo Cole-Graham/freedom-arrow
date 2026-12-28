@@ -11,6 +11,8 @@ What it checks, per bundle with a unit model (the largest LODGroup):
 - tris, textures (Lateralus 27 Dec 2026: "Yes 1.25x sounds good"): triangles of detail level 0 and the memory of the textures the model
   draws, each at most battle.factor x the vanilla median of the unit's Role. Models that were over on 27 Dec 2026 are in battle.known_over
   with their numbers: they pass as long as they do not get heavier.
+- soldiers (set INF, 28 Dec 2026): infantry has no unit row, Role or packed copy, so soldier_check applies instead: three detail levels of one
+  piece each, triangles within soldier.tris and the sheets of one man within soldier.tex_mib (perf_budget.json).
 Exceptions live in perf_budget.json "exempt" with a reason and who approved it (Osama or Lateralus)."""
 import json, struct, re, collections, sys, hashlib
 from pathlib import Path
@@ -93,6 +95,26 @@ def check(name, m, budget, packed_ok, roles=None):
     if not packed_ok: bad('packed', "not the packed copy pinned in pack_inputs.json - run native_pack.py and update the pins")
     return out
 
+def soldier_check(files, budget):
+    """Set INF: prefab bundles name meshes, sheets and materials in bundles of their own, so the whole set is read as one."""
+    lim = budget['soldier']; out, report = [], {}; blobs = {n: (b() if callable(b) else b) for n, b in files.items()}
+    env = UnityPy.Environment(); [env.load_file(b, name=n.rsplit('/', 1)[-1]) for n, b in blobs.items()]
+    for n in sorted(blobs):
+        objs = {o.path_id: o for o in UnityPy.load(blobs[n]).objects}; lods = [o for o in objs.values() if o.type.name == 'LODGroup']
+        if not lods: continue
+        root = next(o for o in env.objects if o.type.name == 'LODGroup' and o.path_id == lods[0].path_id and o.assets_file.name == lods[0].assets_file.name); key = n.rsplit('/', 1)[-1]; tris, sheets = [], {}
+        for level in root.read().m_LODs:
+            rs = [e.renderer.read() for e in level.renderers]; tris.append(sum(sum(x.indexCount for x in r.m_Mesh.read().m_SubMeshes) // 3 for r in rs))
+            if len(rs) != 1: out.append(f'{key}: {len(rs)} pieces on a detail level (limit 1)')
+            for r in rs:
+                for m in r.m_Materials:
+                    for _, v in m.read().m_SavedProperties.m_TexEnvs:
+                        if v.m_Texture.m_PathID: t = v.m_Texture.read(); sheets[t.m_Name] = t.m_CompleteImageSize or t.m_StreamData.size
+        mib = round(sum(sheets.values()) / 2**20, 2); report[n] = dict(levels=len(tris), soldier_tris=tris, tex_mib=mib, sheets=len(sheets))
+        if len(tris) != len(lim['tris']) or any(t > l for t, l in zip(tris, lim['tris'])): out.append(f"{key}: triangles {tris} (limit {lim['tris']})")
+        if not sheets or mib > lim['tex_mib']: out.append(f"{key}: {mib} MiB in {len(sheets)} sheets (limit {lim['tex_mib']})")
+    return out, report
+
 def unit_roles(units):
     """units.json rows -> {native address as in the bundle name: Roles of the units that use it}"""
     out = collections.defaultdict(set)
@@ -108,8 +130,9 @@ def gate(files, release=False, units=None):
     budget = json.loads((HERE / 'perf_budget.json').read_text())
     pins = json.loads((HERE / 'pack_inputs.json').read_text())
     if release: pins.update(json.loads((HERE / 'pack_inputs_release.json').read_text()))   # release sets: own packed copies, see native_pack.package_delta
-    problems, report = [], {}
+    inf = {n: b for n, b in files.items() if n.split('/')[3] == 'INF'}; problems, report = soldier_check(inf, budget) if inf else ([], {})
     for name, blob in sorted(files.items()):
+        if name in inf: continue
         if 'armory' in name.rsplit('/', 1)[-1]: continue   # Armory-only models are never in a battle
         if callable(blob): blob = blob()
         m = measure(blob)

@@ -29,6 +29,11 @@
   }
  },
  "exempt_sets": {},
+ "soldier": {
+  "_about": "Native infantry (set INF, 28 Dec 2026). Triangles per detail level = the level of the China bodies the mod ships (28k / 7k, tools: pla-0.9/inf-lod); textures = the sheets of one man in memory. A proposal by BA Codex; Lateralus owns the numbers.",
+  "tris": [28000, 7000, 3500],
+  "tex_mib": 20
+ },
  "battle": {
   "_about": "Lateralus 27 Dec 2026 16:25 PST (thread Lateralus2, \"Yes 1.25x sounds good\"): the triangles of detail level 0 and the textures a battle model draws are at most factor x the vanilla median of the unit's Role, for new and changed models. role_tris = vanilla median triangles of the full detail level per Role (vanilla_tris_lod0.py, game files of November 2026; the medians of the 15 Nov battle cuts). The texture medians are role_mib in arsenal-budget.json. known_over = the models that were over on 27 Dec 2026, with their numbers: they pass while they do not get heavier; lower or remove an entry when a model is cut. Only Lateralus changes the factor or adds an entry.",
   "factor": 1.25,

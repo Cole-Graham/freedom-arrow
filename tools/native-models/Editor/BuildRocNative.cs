@@ -10,13 +10,13 @@ namespace FANative {
 public static class BuildRocNative {
     // Build list: units-config.json (mkconfig.py: roc-units.json + the ripped templates). One body prefab per unit, one stripped turret prefab
     // per ROC-only turret row. yaw/scale/offset/dustPoint are the FAModels entry's holder transform, baked into the meshes here.
-    [Serializable] class TurretCfg { public int id; public string template, address; }
-    [Serializable] class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; public bool holder, flat, armory, armoryOnly; public string keep = ""; }
+    [Serializable] internal class TurretCfg { public int id; public string template, address; }
+    [Serializable] internal class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; public bool holder, flat, armory, armoryOnly; public string keep = ""; }
     [Serializable] class Config { public UnitCfg[] units; }
     static Config Cfg => JsonUtility.FromJson<Config>(File.ReadAllText(Environment.GetEnvironmentVariable("FA_UNITS") ?? "/home/sam/ba-native/units-config.json"));
-    static string SET => Environment.GetEnvironmentVariable("FA_SET") ?? "ROC";   // bundle set: ROC, PLA ...
-    static string OUT => "Assets/FA/" + SET;
-    static string IN => Environment.GetEnvironmentVariable("FA_IN") ?? "/home/sam/ba-native/in/roc";
+    internal static string SET => Environment.GetEnvironmentVariable("FA_SET") ?? "ROC";   // bundle set: ROC, PLA ...
+    internal static string OUT => "Assets/FA/" + SET;
+    internal static string IN => Environment.GetEnvironmentVariable("FA_IN") ?? "/home/sam/ba-native/in/roc";
     // 12 Dec 2026 (Lateralus, thread Lateralus4: "start the deterministic native-model build fix now"; plan work/native-determinism-1212/PLAN.md):
     // the set folder is kept between builds. A unit whose inputs did not change is not rebuilt, so its assets and bundle stay the same and
     // players download only changed models. Changed assets are written into the existing asset (same GUID), never replaced.
@@ -80,6 +80,7 @@ public static class BuildRocNative {
                 Debug.Log($"FANATIVE entry {addr} -> {path}");
             }
         }
+        foreach (var (path, addr) in BuildSoldiers.Shared(cfg.units)) settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(path), group, false, false).address = addr;
         AssetDatabase.SaveAssets();
         File.WriteAllLines(INPUTS, inputs.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key + "\t" + kv.Value));
         Debug.Log($"FANATIVE inputs: {kept} prefab(s) unchanged and kept, {built} built; {INPUTS}");
@@ -108,6 +109,7 @@ public static class BuildRocNative {
     static string UnitHash(UnitCfg u) {
         var parts = new List<string> { BUILDER, JsonUtility.ToJson(u), FileMd5(u.body) };
         if (u.address == "FA/PLA2/cathq11") parts.Add("mast-panel-1");
+        if (BuildSoldiers.Is(u)) { foreach (var f in BuildSoldiers.Inputs(u)) parts.Add(Path.GetFileName(f) + "=" + FileMd5(f)); return Md5(string.Join("\n", parts)); }
         foreach (var fam in u.fams) {
             var f = Path.Combine(IN, fam); var dir = Path.GetDirectoryName(f); var mj = f[..^4] + ".matflat.json";
             parts.Add(fam + "=" + FileMd5(f)); parts.Add(FileMd5(mj));
@@ -149,7 +151,7 @@ public static class BuildRocNative {
         md5.TransformFinalBlock(data, 0, data.Length); return BitConverter.ToString(md5.Hash).Replace("-", "").ToLowerInvariant();
     }
     // Write an asset made in this run to its path: into the existing asset when there is one (GUID and references kept), else a new asset.
-    static T Put<T>(T made, string path) where T : UnityEngine.Object {
+    internal static T Put<T>(T made, string path) where T : UnityEngine.Object {
         var have = AssetDatabase.LoadAssetAtPath<T>(path);
         if (have == null) { AssetDatabase.CreateAsset(made, path); return made; }
         EditorUtility.CopySerialized(made, have); EditorUtility.SetDirty(have); UnityEngine.Object.DestroyImmediate(made); return have;
@@ -168,7 +170,7 @@ public static class BuildRocNative {
         }
     }
 
-    static GameObject Instantiate(string template) {
+    internal static GameObject Instantiate(string template) {
         var src = AssetDatabase.LoadAssetAtPath<GameObject>(template) ?? throw new Exception("template missing " + template);
         var go = (GameObject)PrefabUtility.InstantiatePrefab(src); PrefabUtility.UnpackPrefabInstance(go, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
         go.transform.position = Vector3.zero; go.transform.rotation = Quaternion.identity; return go;
@@ -231,6 +233,7 @@ public static class BuildRocNative {
     }
 
     static string BuildBody(UnitCfg u) {
+        if (BuildSoldiers.Is(u)) return BuildSoldiers.Build(u);
         if (u.holder) return BuildBodyHolder(u);
         var go = Instantiate(u.body); var hs = LevelHeights(go, u); StripRenderers(go, "");
         var root = go.transform.Find("root") ?? go.transform;
@@ -441,7 +444,7 @@ public static class BuildRocNative {
         }
     }
 
-    static string Save(GameObject go, string addr) {
+    internal static string Save(GameObject go, string addr) {
         // Components whose script lives in the game's Assembly-CSharp-firstpass (crew/driver markers, e.g. AH-1W 'Pilot_Helicopter') have no stub
         // here and Unity refuses to save a prefab with a missing script: removed, and every removal logged.
         foreach (var t in go.GetComponentsInChildren<Transform>(true)) {
@@ -495,7 +498,7 @@ public static class BuildRocNative {
         Debug.Log($"FANATIVE merge {tag}: {subs} sub-mesh(es) -> {order.Count} renderer(s)");
         return rs.ToArray();
     }
-    static string Str(BinaryReader br) { int n = br.ReadInt32(); return System.Text.Encoding.UTF8.GetString(br.ReadBytes(n)); }
+    internal static string Str(BinaryReader br) { int n = br.ReadInt32(); return System.Text.Encoding.UTF8.GetString(br.ReadBytes(n)); }
     static Dictionary<string, MatP> ParseMatJson(string s) => JsonUtility.FromJson<MatList>(s).items.ToDictionary(m => m.key, m => m);
     static readonly Dictionary<string, Material> matCache = new();
     static Material Mat(string dir, string tex, Color col, Dictionary<string, MatP> mats) {
@@ -608,7 +611,7 @@ public static class BuildRocNative {
         return Put(m, $"{OUT}/{m.name}.mat");   // one material per donor and set, shared by every canopy that names it
     }
     // .fat: "FAT1", int32 width, height, TextureFormat, mips, linear, data length, mip data (bottom row first, as Unity stores it).
-    static Texture2D Fat(string dir, string stem) {
+    internal static Texture2D Fat(string dir, string stem) {
         var f = Path.Combine(dir, stem + ".fat"); if (!File.Exists(f)) return null;
         // Asset (= object) name FAM_<texture>.png, the name FAModels gives its own textures: its paint schemes find <texture>@<Scheme> by it.
         // The existing texture is used only when its .fat is the one it was made from (inputs.tsv); a changed .fat is written into it.

@@ -1,0 +1,37 @@
+{
+ "_about": "Euro infantry bodies (Osama 28 Dec 2026 02:49 PST, thread 1573418243715113213: \"add the sof bodies as eu bodies there should be 5 variants\"). native_hook.data_step gives every man of a squad named 'EU ...' the address FA/INF/<body>_v<paint>, when the Models & music of the build has the INF set. body = by the stand-in the squad data names (gun crews and SF snipers have animations of their own). paint = by squad name, else by the first matching prefix. The mapping of paints to countries is BA Codex's proposal.",
+ "paints": {
+  "1": "black",
+  "2": "green digital",
+  "3": "grey-brown",
+  "4": "multicam",
+  "5": "flecktarn"
+ },
+ "prefix": {
+  "EU DE ": 5,
+  "EU FR ": 3,
+  "EU IT ": 2,
+  "EU UK ": 4,
+  "EU NL ": 4
+ },
+ "squad": {
+  "EU UK SAS Sabre": 1,
+  "EU UK SAS Fire Team": 1,
+  "EU UK SAS Snipers": 1,
+  "EU UK SBS": 1,
+  "EU UK SRR": 1,
+  "EU NL MARSOF": 1,
+  "EU DE Kampfschwimmer": 1
+ },
+ "body": {
+  "US_Army_M2": "eusof_heavy",
+  "US_Delta_Heavy": "eusof_heavy",
+  "US_Ranger_Sniper": "eusof_sniper",
+  "*": "eusof"
+ },
+ "template": {
+  "eusof": "Infantry/Ranger/US_Ranger_Rifle1.prefab",
+  "eusof_heavy": "Infantry/Army/US_Army_M2.prefab",
+  "eusof_sniper": "Infantry/US_Ranger_Sniper.prefab"
+ }
+}

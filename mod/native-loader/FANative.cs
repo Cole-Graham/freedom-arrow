@@ -21,7 +21,7 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
-[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.3.9", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FANative.Mod), "FANative", "0.4.0", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 
 namespace FANative;
@@ -78,7 +78,7 @@ public class Mod : MelonMod
         try
         {
             HarmonyInstance.Patch(m, postfix: new HarmonyMethod(typeof(Mod).GetMethod(nameof(AfterInject), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            log.Msg("FANATIVE installed 0.3.9 (vanilla glass shader): catalogs + effects by name at the menu; hook installed: postfix on " +
+            log.Msg("FANATIVE installed 0.4.0 (native soldiers): catalogs + effects by name at the menu; hook installed: postfix on " +
                     "BrokenArrow.Client.Ecs.Spawn.UnitModelBuilder.InjectWeaponSettings(GameObject, SettingsService) (runs for every new unit model; acts only on FA native models)");
         }
         catch (Exception ex) { log.Error($"FANATIVE hook FAILED on UnitModelBuilder.InjectWeaponSettings: {ex.Message}"); }
@@ -548,6 +548,7 @@ public class Mod : MelonMod
         {
             if (step == Step.Done) Diag();
             if (step == Step.Effects || step == Step.Done) PollGlass();
+            if (soldiers.Count > 0 && !soldiersReady) try { FinishSoldiers(); } catch (Exception ex) { soldiersReady = true; log.Error($"FANATIVE soldiers first error, turned off (their cloth keeps the build's shader): {ex}"); }
             if (pendingGuns.Count > 0 && !attachOff) try { AttachPending(); } catch (Exception ex) { attachOff = true; pendingGuns.Clear(); log.Error($"FANATIVE gun attach first error, turned off (those turrets stay static): {ex}"); }
             if (watch.Count > 0) try { Probe(); } catch (Exception ex) { watch.Clear(); probe = false; log.Error($"FANATIVE probe first error, turned off: {ex}"); }
             if (armoryPending.Count > 0 && !armoryOff)
@@ -575,7 +576,7 @@ public class Mod : MelonMod
                             log.Msg($"FANATIVE catalog {set}: loaded; {n} Armory-only model(s)");
                         }
                     if (mapMode) { StartMap(); step = Step.Prefabs; break; }
-                    StartEffects(); step = Step.Effects;
+                    StartSoldiers(); StartEffects(); step = Step.Effects;
                     break;
                 case Step.Effects:
                     if (sources.Any(e => !e.h.IsDone)) return;
@@ -614,6 +615,32 @@ public class Mod : MelonMod
         foreach (var line in File.ReadAllLines(SourcesFile)) { var f = line.Split('\t'); if (f.Length == 2) keys.Add(f[1].Trim()); }
         foreach (var k in keys) sources.Add((k, Addressables.LoadAssetAsync<GameObject>(k)));
         log.Msg($"FANATIVE effects: {links.Count} model(s), {links.Values.Sum(d => d.Count)} link(s), {wanted.Count} vanilla effect(s) from {sources.Count} vanilla model(s)");
+    }
+
+    // 0.4.0 native soldiers (Osama 28 Dec 2026: "add the sof bodies as eu bodies there should be 5 variants"): SquadMembers.ModelFileName names a
+    // prefab of our own (FA/INF/..., tools/native-models/Editor/BuildSoldiers.cs) and the game loads, animates and arms it like its own soldiers.
+    // One thing is left to do, as for our vehicles: the materials take the game's HDRP/Lit. A soldier does not pass the InjectWeaponSettings hook as a
+    // model of ours, so it is done on the prefabs themselves, once, at the menu; the handles stay, so the game gets these same prefabs. No hook.
+    readonly List<(string key, AsyncOperationHandle<GameObject> h)> soldiers = new(); bool soldiersReady;
+    void StartSoldiers()
+    {
+        var list = Path.Combine(NativeDir, "INF", "addresses.txt");
+        if (!File.Exists(list)) { log.Msg("FANATIVE soldiers: no INF set installed"); return; }
+        foreach (var key in File.ReadAllLines(list).Select(x => x.Trim()).Where(x => x.StartsWith("FA/INF/"))) soldiers.Add((key, Addressables.LoadAssetAsync<GameObject>(key)));
+        log.Msg($"FANATIVE soldiers: loading {soldiers.Count} native soldier prefab(s); no game method hooked");
+    }
+    void FinishSoldiers()
+    {
+        if (soldiers.Any(e => !e.h.IsDone)) return;
+        soldiersReady = true; lit ??= Shader.Find("HDRP/Lit"); int ok = 0, mats = 0;
+        foreach (var (key, h) in soldiers)
+        {
+            if (h.Status != AsyncOperationStatus.Succeeded || h.Result == null) { log.Warning($"FANATIVE soldiers: {key} did not load: {h.OperationException?.Message}"); continue; }
+            foreach (var r in h.Result.GetComponentsInChildren<Renderer>(true))
+                foreach (var m in r.sharedMaterials) if (m != null && litDone.Add(m.GetInstanceID())) { BindLit(m); mats++; }
+            if (++ok <= 3) log.Msg($"FANATIVE soldiers: {key} ready ({h.Result.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length} detail levels, script {(h.Result.GetComponentInChildren<Il2CppBrokenArrow.Client.Ecs.Infantry.SoldierAnimationManager>(true) != null ? "ok" : "MISSING")})");
+        }
+        log.Msg($"FANATIVE soldiers: {ok} of {soldiers.Count} ready, {mats} material(s) on the game's HDRP/Lit");
     }
 
     void FinishEffects()
