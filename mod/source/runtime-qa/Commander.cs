@@ -2089,7 +2089,7 @@ internal static partial class Commander
             // Lateralus 28 Dec: an active attack order is read from the plane (BombRunOn), not guessed by 40 s: a damaged bomber on a long way drops first. The game ends the order when the bombs are gone or the pass is flown (AirstrikeCommand.IsCompleted)
             bool hurt = php > 0f && php < 0.7f * b.MaxHp.GetValueOrDefault(pu0) && !Hunted(tf, now) && !tf.Units.Any(x => InFight(b, x, now)); if (hurt && AiRules.HurtBomberDrops.On(b.Group.Plus))
             {
-                if (now - tf.BombAt <= PlaneRules.OrderStarts) hurt = false; else if (tf.Units.Any(BombRunOn)) { hurt = false; if (now - tf.BombAt > 40f) { S(b, "plane_hurt_drops_first"); if (Few(saleLogs++, 40)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] at {php / b.MaxHp.GetValueOrDefault(pu0):P0} health, {now - tf.BombAt:0} s into the bombing run: drops first"); } }
+                if (now - tf.BombAt <= PlaneRules.OrderStarts) hurt = false; else if (tf.Units.Any(u => BombRunOn(u) || Finishes(u, PosOf(u)))) { hurt = false; if (now - tf.BombAt > 40f) { S(b, "plane_hurt_drops_first"); if (Few(saleLogs++, 40)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] at {php / b.MaxHp.GetValueOrDefault(pu0):P0} health on its run: finishes it first"); } }
             }
             else if (now - tf.BombAt <= 40f) hurt = false;
             if (hurt) S(b, "plane_sold_hurt");
