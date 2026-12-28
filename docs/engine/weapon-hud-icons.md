@@ -25,7 +25,16 @@
 - Loadout button: 156 x 60. It stretches the picture to the box.
 - Battle panel: 104 x 40 at the top edge of the panel. It stretches the picture to the box.
 - Unit card: 104 x 54. It keeps the proportions, so a cropped picture is drawn larger than the game's own 416 x 216 ones. The price is in the upper right corner (x 232-400, y 16-80 on that canvas).
-- `TallIcons.cs` allows a higher picture (234 x 126) for tripod weapons. In the weapon list its box grows upward; in the battle panel it is drawn narrower. No picture uses this yet: the drawings wait for Lateralus.
+
+## Tripod weapons may be higher (Lateralus, 28 December 2026)
+
+**Short answer: 234 x 108 (small drawing 117 x 54), launcher 192 px wide or less, legs drawn low.** PF-98 (tripod), FHJ-02, HJ-8E and HJ-8H use it.
+
+- The low legs leave the height to the launcher. The game's own tripod icons do the same.
+- Size to compare: the launcher is about as wide as the game's `INF_METIS`. A first version at 234 x 126 was "a little TOO big".
+- `TallIcons.cs` gives the picture its room: in the weapon list the box grows upward to 1.2 times and the name stays in place. The battle panel has no room above the icon, so the picture is drawn narrower there.
+- Add a new tripod icon to `TALL` in `weapon_icons_1210.py`. Drawings: `tools/icons-src/weapon_grid/tripods.py`. PF-98 follows our 3D model, FHJ-02 a front quarter photo from China Youth Daily that Lateralus sent, the HJ-8 launchers the photos named in `make_hj8.py`.
+- Not seen in a game.
 
 ## Facing
 
@@ -108,3 +117,4 @@ The facing check therefore compares only the solid part (alpha above 200). Not s
 - 2026-12-27 23:15:00 PST (America/Los_Angeles) — Added the HJ-8E and HJ-8H pictures (Osama).
 - 2026-12-27 23:25:00 PST (America/Los_Angeles) — QN-202 redrawn; added the CH-901 and QN-502 weapon pictures (Osama).
 - 2026-12-28 10:21:41 PST (America/Los_Angeles) — New standard on the 234 x 90 grid with a small drawing, MTL-30 as the benchmark, box sizes read from the prefabs, tall pictures for tripod weapons (Lateralus).
+- 2026-12-28 10:43:57 PST (America/Los_Angeles) — Tripod standard 234 x 108; PF-98 (tripod), FHJ-02, HJ-8E and HJ-8H weapon icons redrawn (Lateralus).

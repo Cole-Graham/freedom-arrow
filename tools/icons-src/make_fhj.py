@@ -5,6 +5,7 @@ Drawn over side photos; renderer and format of euro_weapons/icons.py (936x360, f
   drawn from the other photos.
 - FHJ-02: firing photo <https://armsnet.duckdns.org/equipment/c2f73b95-edff-465a-e521-08de6e3c1543>, 8x crop. Side-on it shows two rows of tubes, so the
   muzzle plate is turned a little to show the seven mouths (three over four, as in the front photos there and on defence-blog.com). Tripod drawn low.
+FA_PLA_WP_FHJ02 is now drawn by weapon_grid/tripods.py (28 Dec 2026): do not copy that file from here.
 usage: make_fhj.py OUTDIR"""
 import sys, os, numpy as np
 sys.dont_write_bytecode = True

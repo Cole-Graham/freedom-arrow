@@ -37,11 +37,14 @@ FA_PLA_WP_EU_APAV40 FA_PLA_WP_EU_ARX FA_PLA_WP_EU_ASM FA_PLA_WP_EU_ENFORCER FA_P
 FA_PLA_WP_EU_G22 FA_PLA_WP_EU_G95 FA_PLA_WP_EU_G95K FA_PLA_WP_EU_GLX FA_PLA_WP_EU_GMW FA_PLA_WP_EU_HERO30 FA_PLA_WP_EU_HK269F FA_PLA_WP_EU_HK416F
 FA_PLA_WP_EU_HK416FC FA_PLA_WP_EU_HVM FA_PLA_WP_EU_KS1 FA_PLA_WP_EU_L115 FA_PLA_WP_EU_L123 FA_PLA_WP_EU_L129 FA_PLA_WP_EU_L85 FA_PLA_WP_EU_LGI
 FA_PLA_WP_EU_M3T FA_PLA_WP_EU_MG3L FA_PLA_WP_EU_MG5 FA_PLA_WP_EU_MISTRAL FA_PLA_WP_EU_NLAW FA_PLA_WP_EU_PZF3 FA_PLA_WP_EU_RGW90 FA_PLA_WP_EU_RM338
-FA_PLA_WP_EU_T148 FA_PLA_WP_EU_TRG42 FA_PLA_WP_FHJ02 FA_PLA_WP_FHJ84 FA_PLA_WP_HJ8E FA_PLA_WP_HJ8H FA_PLA_WP_LSDW_DAZZLER FA_PLA_WP_PF98
-FA_PLA_WP_PF98T FA_PLA_WP_QBB95 FA_PLA_WP_QBU10 FA_PLA_WP_QBU191 FA_PLA_WP_QBU201 FA_PLA_WP_QBU88 FA_PLA_WP_QBZ191 FA_PLA_WP_QBZ191_PLAIN
+FA_PLA_WP_EU_T148 FA_PLA_WP_EU_TRG42 FA_PLA_WP_FHJ84 FA_PLA_WP_LSDW_DAZZLER FA_PLA_WP_PF98
+FA_PLA_WP_QBB95 FA_PLA_WP_QBU10 FA_PLA_WP_QBU191 FA_PLA_WP_QBU201 FA_PLA_WP_QBU88 FA_PLA_WP_QBZ191 FA_PLA_WP_QBZ191_PLAIN
 FA_PLA_WP_QBZ192 FA_PLA_WP_QBZ192_MLOK FA_PLA_WP_QBZ95 FA_PLA_WP_QBZ97 FA_PLA_WP_QBZ_URGI FA_PLA_WP_QCQ171 FA_PLA_WP_QJB201 FA_PLA_WP_QJY201
 FA_PLA_WP_QJY88 FA_PLA_WP_QLG10A FA_PLA_WP_QLU11 FA_PLA_WP_QLZ87 FA_PLA_WP_QN202 FA_PLA_WP_QTS11 FA_PLA_WP_SPEAR_SHORTY FA_PLA_WP_VQX191
 """.split())
+
+# Tripod weapons may be higher (Lateralus 28 Dec 2026); TallIcons.cs gives them the room in the weapon list.
+TALL = {'FA_PLA_WP_PF98T', 'FA_PLA_WP_FHJ02', 'FA_PLA_WP_HJ8E', 'FA_PLA_WP_HJ8H'}
 
 def _mask(im, solid=200):
     # solid part only: a launcher on a rifle shows the rifle at alpha 155 in the fill and 25 in the outline, as INF_M4A1_M203
@@ -93,11 +96,12 @@ def check(t, ok):
         ok(a.startswith('FA_PLA_') and f.is_file() and o.is_file(), f'weapon icon {a}: FA_PLA_ name with fill and outline files')
         if not (f.is_file() and o.is_file()): continue
         fi, oi = Image.open(f).convert('RGBA'), Image.open(o).convert('RGBA')
-        ok(fi.size == oi.size and abs(fi.width / fi.height - 2.6) < 0.03, f'weapon icon {a}: fill and outline same size, 2.6:1 canvas')
+        ok(fi.size == oi.size and (a in TALL or abs(fi.width / fi.height - 2.6) < 0.03), f'weapon icon {a}: fill and outline same size, 2.6:1 canvas')
         if a not in OLD:
-            ok(fi.size == (234, 90), f'weapon icon {a}: 234 x 90 (the game does not smooth a larger picture)')
+            size = (234, 108) if a in TALL else (234, 90)
+            ok(fi.size == size, f'weapon icon {a}: {size} (the game does not smooth a larger picture)')
             for f2 in (ICONS / f'{a}_SMALL.png', ICONS / f'{a}_OUTLINE_SMALL.png'):
-                ok(f2.is_file() and Image.open(f2).size == (117, 45), f'{f2.name}: drawing for the weapon list, 117 x 45')
+                ok(f2.is_file() and Image.open(f2).size == (117, size[1] // 2), f'{f2.name}: drawing for the weapon list, half size')
         if a in reviewed:
             shapes = tuple(hashlib.sha256(im.getchannel('A').tobytes()).hexdigest()[:16] for im in (fi, oi))
             ok(shapes == reviewed[a], f'{a}: shape changed. Check both states facing right before updating InfantryIcons.txt')

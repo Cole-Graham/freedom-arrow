@@ -8,6 +8,7 @@ Konkurs and the HJ-8H the Kornet, as squad icon and as weapon icon; the HJ-8H of
 Files: FA_PLA_WP_HJ8E, FA_PLA_WP_HJ8H = infantry weapon icons (euro_weapons/icons.py: fill muzzle right, outline muzzle left; facing in InfantryIcons.txt). FA_PLA_HJ8H = vehicle weapon list, both files
 left; FA_PLA_LOADOUT_HJ8H = loadout button, both right. FA_PLA_INF_WPN_HJ8E, _HJ8H = squad icons (ThumbnailFileName) as RU_KONKURS-Label and RU_SPG9-Label: white, muzzle right,
 only the big part lines (and the ribs of the sight box), the outline file with an empty inside.
+The infantry weapon icons FA_PLA_WP_HJ8E and _HJ8H are now drawn by weapon_grid/tripods.py (28 Dec 2026): do not copy those two files from here.
 usage: make_hj8.py OUTDIR"""
 import os, sys, numpy as np, cv2
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'euro_weapons'))

@@ -127,7 +127,7 @@ static class ChinaUi
         finally{if(t!=null)UnityEngine.Object.Destroy(t);}
     }
 
-    // Pictures on the tall grid (tripod weapons, 234 x 126): TallIcons gives them a box of their own height.
+    // Pictures on the tall grid (tripod weapons, 234 x 108): TallIcons gives them a box of their own height.
     public static float Tall(string address)
         =>address!=null&&made.TryGetValue(address,out var sprite)&&sprite!=null&&address.StartsWith("FA_PLA_")&&sprite.rect.height>sprite.rect.width*.45f&&sprite.rect.width==234
             ?sprite.rect.height/90f:1f;
