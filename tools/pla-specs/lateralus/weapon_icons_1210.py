@@ -10,29 +10,27 @@ SKIP = {'FA_PLA_OPT_MIRROR'}   # a paint-coating option picture, not a weapon
 # Pictures ChinaUi does not prepare (not infantry): the files carry the facing (Osama 20 Dec 2026, J-36 PL-17 / PL-21 screenshot).
 # The weapon list mirrors both states, so both files face left. The loadout button does not mirror a custom picture, so both face right.
 # Values: the first 16 hexadecimal characters of the SHA-256 of each alpha channel (fill, outline). Look at both states before changing one.
-LIST_LEFT = {'FA_PLA_PL17': ('27c324c6d1d1f642', '58423a3e157937b1'), 'FA_PLA_PL21': ('3accfa9e84caf3a1', 'b96b55557886c705'),
-             'FA_PLA_HJ10': ('b431d84d0d51dfd8', '6da84740709c1652'),
-             'FA_PLA_HJ8H': ('5295935bead3fb0d', 'd27867ab8c4626ce'),   # HJ-8H of the vehicles (Osama 27 Dec 2026; tools/icons-src/make_hj8.py)
-             'FA_PLA_CH901': ('54d9d241047aa80b', 'ae933dab8deb3eb9'),   # CH-901 of the Type 100 CSV (Osama 27 Dec 2026; tools/icons-src/make_qn202.py)
-             'FA_PLA_QN502': ('110e400e65fb76ce', 'cfb105589b75e59e'),   # QN-502 of the QN-506 (Osama 27 Dec 2026; tools/icons-src/make_qn202.py)
-             'FA_PLA_HJ16': ('6fe9798c926864f4', '4e957e99e21bc880'),   # HJ-16 launcher (Osama 27 Dec 2026; tools/icons-src/make_cn_launchers.py)
-             'FA_PLA_AIM424': ('e45e0a16a4da14e3', '81d51bc312abf05b'),   # AIM-424 Malice (Osama 26 Dec 2026; tools/icons-src/make_aim424.py)
-             'FA_PLA_AARGMER': ('77f68991ddcdac28', 'b44c0fa1afa59351')}   # AGM-88G AARGM-ER (27 Dec 2026; tools/icons-src/make_aargmer.py)
-LOADOUT_RIGHT = {'FA_PLA_LOADOUT_PL17': ('d882445efb07d4a6', '965fe5a19ae651da'), 'FA_PLA_LOADOUT_AIM424': ('3c5e1cc045971ab1', 'f9826cecf5a5ca08'),
-                 'FA_PLA_LOADOUT_HJ16': ('c5b24d26cf5b6cf7', '8e835b07fd2c2ccc'), 'FA_PLA_LOADOUT_HJ10': ('2b2ee07a8902c368', 'cbc02b2abd2eb2a1'),
-                 'FA_PLA_LOADOUT_ABRAMSX': ('e090dcc3c91a2365', '70865be5b801c241'),   # unit variant buttons of the Abrams X card (Osama 28 Dec 2026; tools/icons-src/make_abrams_variants.py)
-                 'FA_PLA_LOADOUT_M1E3': ('2146c62a0faead6e', '51245535dd0199cd'),   # unit variant buttons of the Abrams X card (Osama 28 Dec 2026; tools/icons-src/make_abrams_variants.py)
-                 'FA_PLA_LOADOUT_HJ8H': ('cd569ca493c98a46', 'c50a0fcdc11b7859'),
-                 'FA_PLA_LOADOUT_CH901': ('2456be9b45b6192f', '144dd393193e8e58'),
-                 'FA_PLA_LOADOUT_AARGMER': ('334858c5003c4f1d', '52d0c545fd1be6d1')}
+LIST_LEFT = {'FA_PLA_PL17': ('b262c2e246e8f4e3', '2c9828e038667ffe'), 'FA_PLA_PL21': ('f825ef33bd719347', '47e41afa2ab39ab4'),
+             'FA_PLA_HJ10': ('be2e06d1610b7f74', 'd383900fba0cad0f'),
+             'FA_PLA_HJ8H': ('05116559a1613e85', 'a8fa881781232cb4'),   # HJ-8H of the vehicles (Osama 27 Dec 2026; tools/icons-src/make_hj8.py)
+             'FA_PLA_CH901': ('124881a226917a38', '8b6e877a8ce3eac2'),   # CH-901 of the Type 100 CSV (Osama 27 Dec 2026; tools/icons-src/make_qn202.py)
+             'FA_PLA_QN502': ('c4e3d7679512afad', 'f800d51414b155cf'),   # QN-502 of the QN-506 (Osama 27 Dec 2026; tools/icons-src/make_qn202.py)
+             'FA_PLA_HJ16': ('894889da8068d9b7', '9afae3097cf9d4c0'),   # HJ-16 launcher (Osama 27 Dec 2026; tools/icons-src/make_cn_launchers.py)
+             'FA_PLA_AIM424': ('ca9470ee4d410b29', 'c024eac3a3533f58'),   # AIM-424 Malice (Osama 26 Dec 2026; tools/icons-src/make_aim424.py)
+             'FA_PLA_AARGMER': ('c57c2582d353c7e3', 'f1d58f23d7a4de21')}   # AGM-88G AARGM-ER (27 Dec 2026; tools/icons-src/make_aargmer.py)
+LOADOUT_RIGHT = {'FA_PLA_LOADOUT_PL17': ('cf8ec3e568f5f47b', '56611d84af20c0b3'), 'FA_PLA_LOADOUT_AIM424': ('9d63dccb11fe7990', '86da0350af3bafd2'),
+                 'FA_PLA_LOADOUT_HJ16': ('a29d3d575e50f076', 'e2868ac32e8771e7'), 'FA_PLA_LOADOUT_HJ10': ('cacc901918d05b9a', '0b63a9d016e16045'),
+                 'FA_PLA_LOADOUT_ABRAMSX': ('a98ebc55b92e21ae', '329f3971637ae7ef'),   # unit variant buttons of the Abrams X card (Osama 28 Dec 2026; tools/icons-src/make_abrams_variants.py)
+                 'FA_PLA_LOADOUT_M1E3': ('aeba21e394338cfb', 'd8a1a8f31ebf126d'),   # unit variant buttons of the Abrams X card (Osama 28 Dec 2026; tools/icons-src/make_abrams_variants.py)
+                 'FA_PLA_LOADOUT_HJ8H': ('6e0e04a401b47013', 'ecc17e157aa6a16e'),
+                 'FA_PLA_LOADOUT_CH901': ('a9288b68545ccaaf', 'eef917e518d7a46c'),
+                 'FA_PLA_LOADOUT_AARGMER': ('a8c617bf17c0b457', '25fdedfed9791fe5')}
 
 # New standard (Lateralus 28 Dec 2026): cut out of a reference photo, 234 x 90, the size of 854 of the game's 895 weapon pictures, and a second picture at half size
 # (<name>_SMALL.png). The pictures below are from before it: most are 936 px without mip levels, of which the game skips most pixels, so their lines look broken.
 # Take a name off this list when it is redrawn. Never add one.
 OLD = set("""
-FA_PLA_HJ10 FA_PLA_PL17 FA_PLA_PL21 FA_PLA_LOADOUT_PL17 FA_PLA_AARGMER FA_PLA_AIM424 FA_PLA_CH901
-FA_PLA_HJ16 FA_PLA_HJ8H FA_PLA_LOADOUT_AARGMER FA_PLA_LOADOUT_ABRAMSX FA_PLA_LOADOUT_AIM424 FA_PLA_LOADOUT_CH901 FA_PLA_LOADOUT_HJ10
-FA_PLA_LOADOUT_HJ16 FA_PLA_LOADOUT_HJ8H FA_PLA_LOADOUT_M1E3 FA_PLA_QN502 FA_PLA_WP_LSDW_DAZZLER
+FA_PLA_WP_LSDW_DAZZLER
 """.split())
 
 OLD_UNIT = {'FA_PLA_INF_WPN_QTS11'}   # cropped picture from before the rule; no unit uses it

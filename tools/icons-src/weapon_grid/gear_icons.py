@@ -1,0 +1,168 @@
+"""Weapon icons of vehicles and aircraft in the style of photo_cut.py: missiles, launchers and the vehicles of a variant button. Nose or muzzle to the right here; build.py turns them:
+LIST = weapon list (fill and outline both left), LOADOUT = loadout button (both right).
+Their photos show the weapon under a wing, on a stand or on a vehicle, so nothing can be cut out: the parts are measured on the photo and drawn at those sizes. Photos: docs/credits/weapon-icon-photos.md."""
+import numpy as np
+from photo_cut import Pic, W, S
+from photo_icons import CH901   # the same launcher as the infantry's
+
+
+class Gear(Pic):
+    """drawn from measured points; T turns the photo's units into grid px: k = scale, (ox, oy) = place of the unit origin, deg = turned up"""
+    def __init__(s, k=1., ox=0., oy=45., deg=0., h=None):
+        s.scale=1.; s.mv=np.zeros(2); s.w=np.array(((0,0),(234,0)),float); s.h=h or 90; s.main=None; s.ops=[]; s.m=np.zeros((int(s.h*S),W*S),bool); s.t=(k,ox,oy,np.radians(deg))
+    def P(s, p):
+        k,ox,oy,a=s.t; p=np.array(p,float); x,y=p[:,0]*k,p[:,1]*k
+        return np.stack([ox+x*np.cos(a)+y*np.sin(a), oy-x*np.sin(a)+y*np.cos(a)],1)
+    def fill(s, v, p, warp=0, r=0): return super().fill(v, s.P(p), 0, r)
+    def ln(s, *p, close=0, w=1., warp=0): return super().ln(*s.P(p), close=close, w=w, warp=0)
+    def win(s, *p, warp=0): return super().win(*s.P(p), warp=0)
+    def ring(s, x, y, r, w=1.): t=np.linspace(0,2*np.pi,40,endpoint=False); return s.ln(*[(x+r*np.cos(a),y+r*np.sin(a)) for a in t], close=1, w=w)
+    def dot(s, x, y, r=.8):
+        """r in grid px"""
+        r/=s.t[0]; t=np.linspace(0,2*np.pi,24,endpoint=False); return s.win(*[(x+r*np.cos(a),y+r*np.sin(a)) for a in t])
+    def both(s, *p, r=0): return s.add(*p, r=r).add(*[(x,-y) for x,y in p], r=r)   # above and below the axis
+    def turned(s, *p): return s.add(*p, *[(x,-y) for x,y in reversed(p)])             # a round body: half outline from the tail to the nose, y up to the axis
+    def joint(s, x, r, w=1.): return s.ln((x,-r),(x,r), w=w)
+    def bar(s, a, b, c, d): return s.win((a,b),(c,b),(c,d),(a,d))
+
+
+def ogive(x0, tip, r, n=30, p=1.75):
+    """half outline of a nose: full radius r at x0, point at tip"""
+    return [(x0+(tip-x0)*t, -r*(1-t**p)) for t in np.linspace(0,1,n)]
+
+
+def AARGMER():
+    # the Navy's side drawing (NAVAIR public release 2019-350), in its pixels: body 60, 892 long; bands and long strakes as on the F/A-18F test photo
+    p=Gear(.2489,117-474*.2489)
+    p.turned((28,-22),(104,-22),(104,-30),(735,-30),(793,-28.5),(845,-22.8),(880,-15),(905,-7),(918,-1.5),(920,0))
+    p.both((104,-28),(118,-36),(145,-42),(170,-44),(640,-44),(740,-30),(740,-28)).both((36,-20),(36,-32),(48,-45),(88,-45),(124,-22),(124,-20))
+    p.both((36,-20),(36,-32),(48,-45),(88,-45),(124,-22),(124,-20))
+    for y in (-1,1): p.ln((104,30*y),(740,30*y)).ln((36,22*y),(122,22*y))
+    return p.joint(556,29).bar(664,-28,690,28).joint(735,29).joint(845,22).dot(322,0,1.2).dot(480,0,1.2)
+
+
+def PL17():
+    # lengths from the stand photo (perspective taken out), length to width 18:1 from the side photo under a J-16
+    L=360; R=10; p=Gear(222/L,6); X=lambda t: L*(1-t)
+    p.turned((0,-8.4),(3,-9.3),(X(.82),-9.3),(X(.80),-R),*ogive(X(.17),L,R,p=1.6))
+    p.both((X(.915),-8),(X(.955),-18.5),(X(.985),-18.5),(X(.975),-8))
+    p.ln((X(.915),-8.6),(X(.972),-8.6)).ln((X(.915),8.6),(X(.972),8.6))
+    return p.joint(X(.21),R).joint(X(.82),9.4).joint(X(.905),9).bar(X(.955),-3,X(.94),-1.4).bar(X(.955),1.4,X(.94),3)
+
+
+def AIM424():
+    # US Navy numbers: 162 in long, body 13.5 in, span 26.2 in; places of the joints, bands and the long low fairings from the photos of the F/A-18E test load
+    L=162; R=6.75; p=Gear(222/L,6); X=lambda t: L*(1-t)
+    p.turned((0,-4.6),(3,-5.2),(X(.90),-R),(X(.24),-R),*ogive(X(.215),L,R,p=1.55))
+    p.both((X(.80),-6),(X(.765),-9.4),(X(.26),-9.4),(X(.215),-6)).both((X(.865),-5.5),(X(.915),-13.1),(X(.955),-13.1),(X(.985),-9),(X(.975),-4.5))
+    for y in (-1,1): p.ln((X(.80),6.75*y),(X(.215),6.75*y)).ln((X(.868),6.2*y),(X(.976),5*y))
+    return p.joint(X(.096),4.8).joint(X(.205),6.6).bar(X(.245),-5.4,X(.232),5.4).bar(X(.327),-5.4,X(.314),5.4).ln((X(.395),-4),(X(.40),4)).dot(X(.52),-1.6,1.1)
+
+
+def HJ10():
+    # Red Arrow 10A on its stand (perspective taken out): four straight blades, black collar, slanted nozzles before the tail fins
+    L=165; R=7.6; p=Gear(1.,35); X=lambda t: L*(1-t)
+    p.turned((0,-6.6),(1.6,-R),(X(.05),-R),(X(.028),-7),(X(.02),-6),(X(.006),-3.6),(X(0),0))
+    p.both((X(.572),-6),(X(.590),-39),(X(.528),-39),(X(.505),-6)).both((X(.905),-6),(X(.915),-17),(X(.862),-17),(X(.850),-6))
+    for y in (-1,1): p.ln((X(.572),7.3*y),(X(.505),7.3*y)).ln((X(.905),7.3*y),(X(.850),7.3*y))
+    p.joint(X(.022),6).joint(X(.131),R).joint(X(.495),R).joint(X(.655),R).joint(X(.965),R)
+    t=np.linspace(0,2*np.pi,30); return p.win(*[(X(.775)+4.*np.cos(a),2.2*np.sin(a)) for a in t]).bar(X(.18),-6.2,X(.135),-4.8)
+
+
+def PL21():
+    # no photo of this missile is public; this keeps the layout of the older icon: long body, inlet duct below from the middle to the tail, one wing above, four tail fins
+    L=222; R=5.6; p=Gear(1.,6,43); X=lambda t: L*(1-t)
+    p.turned((0,-4.6),(2,-R),(X(.12),-R),*ogive(X(.115),L,R,p=1.7)).add((2,3),(X(.505),3),(X(.505),5),(X(.535),R+4.2),(X(.80),R+4.2),(X(.83),R+3.4),(2,R+3.4))
+    p.add((X(.60),-4),(X(.60),-14.5),(X(.585),-14.5),(X(.49),-4)).both((X(.985),-4),(X(1),-18.5),(X(.985),-19),(X(.875),-4)).add((X(.985),4),(X(1),22),(X(.985),22.5),(X(.875),4))
+    p.ln((X(1),R),(X(.51),R)).ln((X(.985),-R),(X(.88),-R)).ln((X(.60),-R),(X(.49),-R))
+    return p.joint(X(.115),R).joint(X(.30),R).joint(X(.46),R).bar(X(.36),-2,X(.33),2).ln((X(.80),R),(X(.80),R+4))
+
+
+def LAUNCH10():
+    # one side of the HJ-10 launcher: two boxes on their frame, from the side photo of the Chinese Ministry of Defence (launch from vehicle 6504), handles as on the photo of the launch near the lake
+    p=Gear(.64,-3,-56)
+    for y in (97,143):
+        p.add((57,y),(300,y),(300,y+43),(57,y+43)).add((300,y+3),(318,y+7),(318,y+36),(300,y+40))
+        for x in (57,106,155,204,253,292): p.add((x,y-3.4),(x+8,y-3.4),(x+8,y+46),(x,y+46))
+        for x in (65,106,114,155,163,204,212,253,261,292,300): p.ln((x,y),(x,y+43),w=.8)
+        for x in (75,173,271): p.ln((x,y+16),(x,y+24),(x+3,y+27),(x+15,y+27),(x+18,y+24),(x+18,y+16),w=1.1)
+    p.ln((58,140.4),(299,140.4))
+    p.add((80,189),(290,189),(290,197),(80,197)).add((86,194),(118,194),(112,218),(92,218),r=.5).add((222,195),(230,195),(182,222),(172,222))
+    return p.add((78,214),(214,214),(222,223),(70,223)).ln((82,189),(290,189))
+
+
+def QN502():
+    # launcher box of the QN-506 from the front corner, as the game's TOW_x2 and STINGER_x4: face with ten small and two big tubes from the show photos (Airshow China 2018)
+    p=Gear(1.,-21,0); F=lambda x,y: (178+x*.50, 12+y*.76+x*.085)                          # face in the photo's units: 78 wide, 88 high
+    p.add(F(0,0),F(72,0),F(78,6),F(78,80),F(70,88),F(6,88),(66,82),(60,76),(60,24),(66,20),(182,10),(200,11),F(72,0),F(0,0))
+    p.ln(F(0,0),F(0,80),F(6,88)).ln(F(0,0),F(4,0),F(72,0)).ln((60,71),F(0,78))
+    el=lambda x,y,r: [F(x+r*np.cos(t),y+r*np.sin(t)) for t in np.linspace(0,2*np.pi,30,endpoint=False)]
+    for x in (10,24.5,39,53.5,68):
+        for y in (13,33): p.win(*el(x,y,5.4))
+    for x in (21,56.5): p.ln(*el(x,63,15),close=1).win(*el(x,63,11.5))
+    for x in (68,92,116,140,164): p.dot(x,28-(x-60)*.075,.7).dot(x,67+(x-60)*.02,.7)
+    return p.add((96,82),(150,83),(142,89),(104,89)).ln((67,82.2),F(6,88))
+
+
+def HJ16():
+    # tube with its cap, middle clamp and bracket as on the turret side of the VN-17 (Airshow China 2018 photos), level view
+    p=Gear(1.,24,60,deg=12); R=9.2
+    p.add((0,-R),(168,-R),(168,R),(0,R)).add((166,-R-1.8),(176,-R-1.8),(181,-R+.4),(183,-4),(183,4),(181,R-.4),(176,R+1.8),(166,R+1.8)).add((-2,-R-1),(5,-R-1),(5,R+1),(-2,R+1),r=.6)
+    p.add((74,-R-1.8),(84,-R-1.8),(84,R+1.8),(74,R+1.8),r=.6).add((112,-R-1.2),(118,-R-1.2),(118,R+1.2),(112,R+1.2),r=.5).add((86,4),(108,4),(110,8),(110,16),(106,19),(88,19),(86,15),r=.8)
+    p.ln((5,-R),(5,R)).ln((74,-R),(74,R)).ln((84,-R),(84,R)).ln((112,-R),(112,R)).ln((118,-R),(118,R)).ln((166,-R-1),(166,R+1)).ln((177,-R),(177,R)).ln((86,R),(110,R)).bar(20,-4.4,50,-2.8).bar(126,-4.4,150,-2.8)
+    q=p.t; p.t=(1.,0,0,0.)
+    p.add((94,58),(104,56),(109,65),(134,65),(144,52),(145,40),(156,38),(157,52),(146,72),(92,72)).add((88,71),(150,71),(150,83),(147,86),(91,86),(88,83)).ln((88,72),(150,72))
+    p.dot(94,76,.9).dot(144,76,.9).dot(94,81.6,.9).dot(144,81.6,.9); p.t=q; return p
+
+
+def HJ8V():
+    # two HJ-8 tubes over each other on a rail; the tube from the side photo of the HJ-8 launcher (flared ends, collar near the front)
+    p=Gear()
+    for y in (19,52):
+        p.t=(.455,-7.5,y,0.)
+        p.add((58,-22),(486,-22),(486,22),(58,22)).add((48,-20),(52,-29),(58,-33),(64,-33),(68,-26),(76,-24),(76,24),(68,26),(64,33),(58,33),(52,29),(48,20))
+        p.add((446,-26),(482,-26),(488,-33),(494,-33),(499,-24),(499,24),(494,33),(488,33),(482,26),(446,26)).add((150,-25),(166,-25),(166,25),(150,25)).add((356,-25),(372,-25),(372,25),(356,25))
+        for x in (66,150,166,356,372,446,484): p.ln((x,-24),(x,24))
+        p.bar(454,-13,472,-7).bar(196,-11,326,-7.5)
+    p.t=(1.,0,0,0.); [p.add((x,y),(x+7.3,y),(x+7.3,y+13),(x,y+13)) for x in (60.7,154.5) for y in (29,57)]
+    p.add((44,66),(174,66),(176,68),(176,74),(172,78),(48,78),(44,74)).add((88,77),(130,77),(138,86),(80,86)).ln((82,77.6),(136,77.6))
+    for x in (54,146,160): p.bar(x,70,x+8,73.6)
+    return p.ln((44,66.6),(176,66.6))
+
+
+def M1E3():
+    # prototype at the Detroit show (January 2026), photo mirrored; its seven road wheels give the level line and take the perspective out: unit = distance between two wheels
+    s=lambda x: 132+.029*(x-255); M=lambda *q: [(np.log(1+.029*(x-255)/132)/.029, (y-(480+.052*(x-255)))/s(x)) for x,y in q]
+    k=18.; p=Gear(k,6+1.9*k,73)
+    p.add(*M((5,262),(30,249),(340,245),(560,262),(1120,285),(1300,312),(1516,368),(1490,437),(1400,527),(1035,503),(830,490),(445,467),(200,452),(192,430),(150,372),(30,362),(28,300),(5,296)))
+    for i in range(7): p.add(*[(i+.43*np.cos(t),.43*np.sin(t)) for t in np.linspace(0,2*np.pi,40)])
+    c=(-1.,-.55); p.add(*[(c[0]+(.44 if j%2 else .37)*np.cos(t),c[1]+(.44 if j%2 else .37)*np.sin(t)) for j,t in enumerate(np.linspace(0,2*np.pi,33))])
+    p.add((-1.1,-.3),(-.4,.42),(6.4,.42),(7.55,-.2),(7.7,-.15),(6.5,.53),(-.45,.53),(-1.25,-.2))
+    p.add(*M((470,230),(510,140),(600,142),(620,128),(700,132),(800,150),(960,158),(1015,168),(1040,232),(975,286),(620,281),(548,273)))
+    p.add(*M((765,64),(848,62),(848,72),(960,62),(975,52),(1003,54),(1003,130),(850,134),(832,136),(832,160),(775,160),(775,134),(765,128))).add(*M((820,14),(1000,30),(1000,42),(930,44),(925,64),(850,68),(815,40)))
+    y=M((1060,224))[0][1]; X=lambda x: M((x,0))[0][0]
+    p.add((X(1010),y-.26),(X(1075),y-.24),(X(1080),y-.19),(X(1225),y-.17),(X(1240),y-.26),(X(1350),y-.26),(X(1375),y-.18),(X(1750),y-.15),(X(1755),y-.21),(X(1868),y-.21),(X(1870),y+.17),(X(1755),y+.17),(X(1750),y+.14),(X(1375),y+.16),(X(1350),y+.24),(X(1240),y+.24),(X(1225),y+.16),(X(1080),y+.18),(X(1075),y+.24),(X(1010),y+.26))
+    p.ln(*M((200,330),(445,338),(830,350),(1035,357),(1200,372),(1488,412))).ln(*M((200,330),(200,452)))
+    for a,b in ((587,(345,475)),(830,(350,490)),(1035,(357,503))): p.ln(*M((a,b[0]),(a,b[1])))
+    p.ln(*M((548,273),(612,146))).ln(*M((700,281),(765,160))).ln(*M((975,286),(948,160))).ln(*M((548,273),(975,286),(1040,232)),w=.8).ln(*M((765,131),(1003,131)))
+    p.win(*M((982,178),(1006,180),(1006,206),(982,204))).win(*M((776,72),(795,72),(795,92),(776,92))).win(*M((803,72),(822,72),(822,92),(803,92)))
+    for x in (1240,1350,1755): p.ln((X(x),y-.22),(X(x),y+.2))
+    for i in range(7): p.dot(i,.03,1.1)
+    return p
+
+
+def ABRAMSX():
+    # straight side silhouette of the unit's card label; lines from the GDLS photos (skirt with its stepped edge, turret plates, sights)
+    k=.1365; p=Pic('ABRAMSX',k,6,6.); D=lambda *q: [((x-31)*2.394*k+6,(y-67)*2.394*k+6) for x,y in q]                 # q = places on the label at 741 px width
+    p.ln(*D((46,243),(236,247),(252,232),(346,235),(362,219),(452,222),(468,206),(600,211)))
+    p.ln(*D((136,162),(300,166),(500,160))).ln(*D((420,163),(440,192))).ln(*D((254,120),(280,120))).ln(*D((364,133),(426,133)))
+    p.win(*D((330,170),(352,170),(352,180),(330,180))).ring(*D((268,98))[0],1.7).dot(*D((380,112))[0],1.2).dot(*D((411,115))[0],1.)
+    for x in (300,392,520): p.ln(*D((x,208 if x>460 else 196),(x,233 if x<350 else 220 if x<460 else 208)))
+    for x in (145,203,260,317,373,429,484): p.dot(*D((x,283))[0],1.2)
+    return p
+
+
+DRAW={'AARGMER':AARGMER,'PL17':PL17,'AIM424':AIM424,'HJ10':HJ10,'PL21':PL21,'CH901':CH901,'HJ16':HJ16,'HJ8H':HJ8V,'QN502':QN502,'LOADOUT_HJ10':LAUNCH10,'ABRAMSX':ABRAMSX,'M1E3':M1E3}
+LIST={f'FA_PLA_{n}' for n in 'AARGMER PL17 AIM424 HJ10 PL21 CH901 HJ16 HJ8H QN502'.split()}
+LOADOUT={f'FA_PLA_LOADOUT_{n}' for n in 'AARGMER PL17 AIM424 CH901 HJ16 HJ8H HJ10 ABRAMSX M1E3'.split()}
+ICONS={n:DRAW.get(n.removeprefix('FA_PLA_')) or DRAW[n.split('_')[-1]] for n in LIST|LOADOUT}

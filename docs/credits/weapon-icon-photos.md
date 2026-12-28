@@ -32,10 +32,23 @@ Photos from the web:
 - HJ-8E: imfdb.org `HJ-8.jpg`; HJ-8H: the Red Arrow 8L launcher at AAD 2008 (<https://www.sa-transport.co.za/military/artillery_4.html>)
 - Popular Science (CH-901): <https://www.popsci.com/china-sells-new-laser-gun/>
 
-Drawn without a photo: the red dot of the QBZ URGI. The CH-901 is redrawn from the side with the proportions of its photo.
+Missiles, launchers and vehicles (measured on the photo, not cut out):
+- PL-17: display and photo under a J-16 in <https://www.twz.com/air/chinas-massive-pl-17-air-to-air-missile-seen-up-close>
+- AIM-424: US Navy photos of the F/A-18E in <https://theaviationist.com/2026/08/23/us-navy-reveals-aim-424-malice-lraam/>
+- AGM-88G: NAVAIR side drawing and F/A-18F test photo in <https://www.twz.com/our-best-look-yet-at-the-navys-new-air-defense-blasting-missile> and <https://theaviationist.com/2021/08/05/aargm-er-first-launch>
+- HJ-10 missile (Red Arrow 10A on its stand): <https://en.missilery.info/node/13210>
+- HJ-10 launcher: Chinese Ministry of Defence photo in <https://forum.warthunder.com/t/zbd04a-aft-10-multi-purpose-anti-tank-missile-system/96898>
+- HJ-16 tube and bracket on the VN-17: <https://forum.warthunder.com/t/vn-17-pre-production-prototype-the-modular-brawler/17554>
+- HJ-8H on vehicles: tube of the HJ-8E photo above
+- QN-502 box of the QN-506: <https://armyrecognition.com/news/army-news/2018/airshow-china-208-new-qn-506-multi-weapon-tracked-armored-vehicle-based-on-type-59-mbt>
+- M1E3: <https://greydynamics.com/m1e3-abrams-a-classic-gets-an-upgrade/>
+- AbramsX (lines only): General Dynamics photos in <https://www.twz.com/abramsx-next-generation-main-battle-tank-breaks-cover>
+
+Drawn without a photo: the PL-21 (none is public) and the red dot of the QBZ URGI. The CH-901 is redrawn from the side with the proportions of its photo.
 
 ## Document change log
 - 2026-12-28 12:32:39 PST (America/Los_Angeles) — First version with the four approved icons (Lateralus).
 - 2026-12-28 13:13:56 PST (America/Los_Angeles) — Sources of 18 more icons (Lateralus).
 - 2026-12-28 13:19:30 PST (America/Los_Angeles) — Sources of QLZ-87, QLU-11, QTS-11 and PF-98 (Lateralus).
 - 2026-12-28 13:39:29 PST (America/Los_Angeles) — Sources of MTL-30 and the tripod weapons (Lateralus).
+- 2026-12-28 14:55:29 PST (America/Los_Angeles) — Sources of the missiles, vehicle launchers and Abrams buttons (Lateralus).

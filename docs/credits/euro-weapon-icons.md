@@ -46,6 +46,8 @@ Sights and new photos (28 December 2026, Lateralus):
 - **ELCAN SpecterDR 1-4x** (L85A3, L123A3, G95A1, G95KA1): the scope on the L85A3 picture. Main sight of the G95: <https://euro-sd.com/2023/02/articles/29148/germany-finally-settles-assault-rifle-requirement/>
 - **Aimpoint CompM5** (HK416F, HK416F-C, APAV40): photos in <https://athlonoutdoors.com/article/aimpoint-compm5-red-dot-sight/>. French contract of July 2018: <https://www.thefirearmblog.com/blog/2018/07/25/france-selects-aimpoint-comp5-for-hk416f/>
 - **Aimpoint ACIES / CompM2** (ARX160 A3, GLX160): named in <https://en.wikipedia.org/wiki/Beretta_ARX160>. No side photo was found: drawn from its approximate size.
+- **RM338**: large Trijicon ACOG, photos of the LWMMG on pewpewpew.work
+- **Evolys 5.56**: red dot (it looks like the CompM5; no source names it) with a magnifier, photo of the French order on thefirearmblog.com. **Evolys 7.62**: ELCAN SpecterDR with a clip-on night sight, photo of FN
 
 ## Document change log
 - 2026-12-24 13:26 PST (America/Los_Angeles) — First version (Virgil, for Osama).
@@ -55,3 +57,4 @@ Sights and new photos (28 December 2026, Lateralus):
 - 2026-12-27 12:5x PST (America/Los_Angeles) — Enforcer added for the Dutch-German marine spec (Virgil, for Osama).
 - 2026-12-28 13:31:00 PST (America/Los_Angeles) — All icons redrawn to the 28 Dec standard; same pictures, new traces of Akeron MP, Mistral 3, Starstreak, T-148/B and LGI (Osama).
 - 2026-12-28 13:58:10 PST (America/Los_Angeles) — Sights added, TRG-42 and GLX160 from better photos (Lateralus).
+- 2026-12-28 14:55:29 PST (America/Los_Angeles) — Sights on RM338, Evolys and Evolys 7.62 (Lateralus).
