@@ -11,7 +11,7 @@ public static class BuildRocNative {
     // Build list: units-config.json (mkconfig.py: roc-units.json + the ripped templates). One body prefab per unit, one stripped turret prefab
     // per ROC-only turret row. yaw/scale/offset/dustPoint are the FAModels entry's holder transform, baked into the meshes here.
     [Serializable] internal class TurretCfg { public int id; public string template, address; }
-    [Serializable] internal class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; public bool holder, flat, armory, armoryOnly; public string keep = ""; }
+    [Serializable] internal class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; public bool holder, flat, armory, armoryOnly; public string keep = "", mounts = ""; }
     [Serializable] class Config { public UnitCfg[] units; }
     static Config Cfg => JsonUtility.FromJson<Config>(File.ReadAllText(Environment.GetEnvironmentVariable("FA_UNITS") ?? "/home/sam/ba-native/units-config.json"));
     internal static string SET => Environment.GetEnvironmentVariable("FA_SET") ?? "ROC";   // bundle set: ROC, PLA ...
@@ -107,7 +107,7 @@ public static class BuildRocNative {
     // Unit inputs: config entry, every .fam with its .matflat.json, every texture file its sub-meshes or materials name (.fat, _n, _mask),
     // the template prefab and BUILDER.
     static string UnitHash(UnitCfg u) {
-        var parts = new List<string> { BUILDER, JsonUtility.ToJson(u), FileMd5(u.body) };
+        var parts = new List<string> { BUILDER, JsonUtility.ToJson(u).Replace(",\"mounts\":\"\"", ""), FileMd5(u.body) };   // no mounts = the hash from before they existed
         if (u.address == "FA/PLA2/cathq11") parts.Add("mast-panel-1");
         if (BuildSoldiers.Is(u)) { foreach (var f in BuildSoldiers.Inputs(u)) parts.Add(Path.GetFileName(f) + "=" + FileMd5(f)); return Md5(string.Join("\n", parts)); }
         foreach (var fam in u.fams) {
@@ -262,6 +262,7 @@ public static class BuildRocNative {
     // animation-pivot mod sees it), hides the stand-in's own meshes (keep regex in the holder name) and paints it.
     static string BuildBodyHolder(UnitCfg u) {
         var go = Instantiate(u.body); var hs = LevelHeights(go, u); StripRenderers(go, u.keep ?? "");
+        MoveMounts(go, u);
         var root = go.transform.Find("root") ?? go.transform;
         var h = new GameObject("FAM_holder" + (string.IsNullOrEmpty(u.keep) ? "" : "|keep=" + u.keep)).transform; h.SetParent(root, false);
         h.localPosition = u.offset != null && u.offset.Length == 3 ? new Vector3(u.offset[0], u.offset[1], u.offset[2]) : Vector3.zero;
@@ -278,6 +279,16 @@ public static class BuildRocNative {
         if (!u.flat && !u.armoryOnly) AttachToBones(go, h, u.address);
         SetRootRenderers(go, levels.SelectMany(x => x).ToArray());
         return Save(go, u.address);
+    }
+
+    // "turret_1=x,y,z;..." (mkset.py MOUNTS): the stand-in's weapon mounts go to our model's pylons, with everything on them (weapon and shell points). A name that is not there stops the build.
+    static void MoveMounts(GameObject go, UnitCfg u) {
+        if (string.IsNullOrEmpty(u.mounts)) return;
+        foreach (var m in u.mounts.Split(';')) {
+            var kv = m.Split('='); var f = kv[1].Split(',').Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+            var b = go.GetComponentsInChildren<Transform>(true).Single(t => t.name == kv[0]); var was = b.position;
+            b.position = go.transform.TransformPoint(new Vector3(f[0], f[1], f[2])); Debug.Log($"FANATIVE {u.address}: mount {kv[0]} {was} -> {b.position}");
+        }
     }
 
     // 13 Dec 2026 (Lateralus, 0.9.13b: "the plan has to restore the most important animations while still using the native models ... turrets

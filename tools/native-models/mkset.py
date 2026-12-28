@@ -57,6 +57,9 @@ def famtex(path):
 def link(f):
     if os.path.exists(S+f) and not os.path.exists(D+'/'+f):os.symlink(S+f,D+'/'+f)
 slug=lambda n:re.sub(r'[^a-z0-9]+','',n.lower().replace('pla ','').replace('catalogue','cat'))[:40]
+# Loadout weapons hang on the stand-in's bones turret_<n>. MOUNTS puts those bones onto our model's own pylons (metres from the model's origin: x right, y up, z forward), in battle and in the Armory.
+# Tiger HAP v2 (Osama 28 Dec 2026: "hellfires added to tiger"): the AH-1W's pylons are 1.00 and 1.59 m out, the Tiger's 1.42 and 2.01 m; the seller's fixed pods are off the model.
+MOUNTS={'FR Tiger HAP v2':'turret_1=-1.415,1.72,0.13;turret_2=1.415,1.72,0.13;turret_3=-2.005,1.57,0.13;turret_4=2.005,1.57,0.13'}
 cfg=[];miss=[]
 for u in U:
     e=u['entry'];b=find(u['body'])
@@ -78,6 +81,7 @@ for u in U:
                 for suf in ('','_n','_mask'):link(t[:-4]+suf+'.fat')
     c=dict(name=u['name'],unit=u['unit'],slug=slug(u['name']),address='FA/'+SET+'/'+slug(u['name']),body='Assets/Rip/'+b,fams=fams,
         yaw=e.get('yaw',0),scale=e.get('scale',1),offset=e.get('offset',[0,0,0]),dustPoint=e.get('dustPoint',[]),turrets=[],holder=True,flat=False,armory=False,keep=e.get('keep',''))
+    if u['name'] in MOUNTS:c['mounts']=MOUNTS[u['name']]
     cfg.append(c)
     if arm:cfg.append({**c,'slug':c['slug']+'_armory','address':c['address']+'_armory','fams':[e['file']],'armoryOnly':True})
 json.dump(dict(units=cfg),open(H+'/'+low+'-config.json','w'),indent=1)

@@ -10,6 +10,7 @@ The old models stay in the native sets until the next build of USRU / USRU2 (doc
 His arsenal screen of 14:00 shows the cards VBCI and VBCI 2 as "VBCIA1" and "VBCI 2A1" (Virgil, NOTE180); in the tables they are VBCI and VBCI 2, and "Wiesel AWCA1" is Wiesel AWC."""
 PRIMARY = {'TEST FR EBRC Jaguar': 'FR EBRC Jaguar v2', 'TEST FR Crotale NG': 'FR Crotale NG v2', 'TEST FR CAESAR': 'FR CAESAR v2', 'TEST FR Tiger HAP': 'FR Tiger HAP v2',
            'TEST FR VBCI': 'FR VBCI 2'}
+GROWN = {'TEST FR Tiger HAP': ('loadouts', 'TurretUnitsJson', 'WeaponAmmunitionsJson')}   # more than its v2 since osama_tiger_truck_1228.py: the Hellfires
 OUT = ['FR Leclerc AZUR', 'FR Leclerc AMX-56', 'TEST FR GBC 180', 'FR Crotale 4x4', 'TEST FR Tiger HAD', 'DE Wiesel AWC', 'TEST FR VBMR Griffon', 'TEST FR VBMR Griffon VOA']
 CRV, NL_CRV, SPEC_NL = 'DE Boxer CRV', 'NL Boxer CRV', 92
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
@@ -53,7 +54,7 @@ def _same(t, a, b):
 def remove(t, g, ok, rec):
     U, SA, TA, O, M = (t[k] for k in ('Units', 'SpecializationAvailabilitiesJson', 'TransportAvailabilitiesJson', 'OptionsJson', 'ModificationsJson')); kept = {}
     for old, new in PRIMARY.items():
-        a, b = _id(t, ok, old), _id(t, ok, new); diff = _same(t, a, b); ok(not diff, (old, new, 'the v2 is a copy of the old card', diff)); kept[U[a]['HUDName']] = {'unit': a, 'shows the model of': new, 'leaves': b}
+        a, b = _id(t, ok, old), _id(t, ok, new); diff = [k for k in _same(t, a, b) if k not in GROWN.get(old, ())]; ok(not diff, (old, new, 'the v2 is a copy of the old card', diff)); kept[U[a]['HUDName']] = {'unit': a, 'shows the model of': new, 'leaves': b}
         ok(' v2' not in U[a]['HUDName'], U[a]['HUDName'])
     gone = {_id(t, ok, n): n for n in [*PRIMARY.values(), *OUT]}
     ok(not any(o and o.get('ReplaceUnitId') in gone for o in O.values()), 'no loadout swaps to a unit that leaves')

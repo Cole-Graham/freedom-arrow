@@ -648,7 +648,10 @@
     "FR Leclerc AZUR | Armory M1A2C | Armor M1A2C TUSK2 Trophy": 32173,
     "FR Leclerc AZUR | Armory M1A2C | Armor M1A2C TUSK2": 32174,
     "FR VBCI 2 | Armor LAV-25 | Option Armor LAV25A1": 32175,
-    "FR VBCI 2 | Armor LAV-25 | Option Armor LAV25A2": 32176
+    "FR VBCI 2 | Armor LAV-25 | Option Armor LAV25A2": 32176,
+    "TEST FR Tiger HAP | EU loadout TEST FR Tiger HAP | EU TEST FR Tiger HAP Heavy anti-armor (Hellfire, Mistral)": 32177,
+    "TEST FR Tiger HAP | EU loadout TEST FR Tiger HAP | EU TEST FR Tiger HAP Heavy anti-armor (Hellfire)": 32178,
+    "TEST FR Tiger HAP | EU loadout TEST FR Tiger HAP | EU TEST FR Tiger HAP Multirole (Hellfire, SNEB 68 mm)": 32179
    }
   }
  }
