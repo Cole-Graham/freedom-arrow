@@ -79,11 +79,17 @@ Keep FA infantry source fills solid pale and facing right. Keep their outlines f
 - The 10 Dec conversion of the other 29 FA weapon icons: `tools/icons-src/fix_weapon_icons_1210.py` (solid fill from the old fill's alpha,
   fill mirrored to muzzle right, both padded to 936x360). FA_US_WP_SPEAR_SHORTY renamed FA_PLA_WP_SPEAR_SHORTY: the old name never loaded.
 
-## Eurocorp infantry icons (24 Dec 2026)
+## Eurocorp weapon icons (redrawn 28 Dec 2026, Osama)
 
-26 icons `FA_PLA_WP_EU_*`, generator `tools/icons-src/euro_weapons/icons.py` (needs numpy, scipy, pillow, opencv), sources in `docs/credits/euro-weapon-icons.md`.
-Part lines are 5 px gaps between solid parts, as in INF_SMAW; rifles also have 3 px detail lines (gaps in the fill, pale lines in the outline). A launcher on a rifle follows INF_M4A1_M203: rifle at alpha 155 in the fill and 25 in the outline.
-The facing check therefore compares only the solid part (alpha above 200). Not seen in a game yet.
+**Short answer: all 34 `FA_PLA_WP_EU_*` icons follow the standard above.** Osama: "I want the guns of all of our new guns to look like that. Notice the details are more bold and noticeable."
+
+- Drawings: `tools/icons-src/weapon_grid/euro_icons.py`, cut-outs `cuts/EU_*.png`, places on the grid `euro_fit.json`. Photo sources: `docs/credits/euro-weapon-icons.md`.
+- 16 rifles, sniper rifles, machine guns and the shotgun, 3 launchers on a rifle, 15 launchers and other weapons.
+- **Launcher on a rifle** (`Under`): as the game's `INF_M4_MOD2_M320`. The rifle stands behind at 60 % in both pictures, the launcher is solid.
+- **234 x 108 pictures** (`TALL`): GMW, MG3 on its mount, Akeron MP, Mistral 3, LGI.
+- **T-148/B:** the old picture had the hose on the muzzle. The igniter and the slotted shroud are now in front and the hose is at the rear, as on the photo.
+- Redrawn from the side, because no level photo was found: Enforcer (whole), Akeron tripod, Mistral mast (shorter than the real one) and front control arm only, Starstreak grip (a hand covers it), LGI base plate.
+- Not seen in a game.
 
 ## Aircraft and vehicle weapon pictures (not infantry)
 
@@ -141,3 +147,4 @@ The facing check therefore compares only the solid part (alpha above 200). Not s
 - 2026-12-28 12:32:39 PST (America/Los_Angeles) — New standard: photo cut-outs with an almost empty inside, as INF_M4_MOD2 (replaces the MTL-30 benchmark); QBZ-191, SPEAR Shorty, QBU-10 and QJB-201 redrawn (Lateralus).
 - 2026-12-28 13:13:56 PST (America/Los_Angeles) — 18 more infantry icons redrawn to the standard; rules for scopes on side mounts and launch tubes (Lateralus).
 - 2026-12-28 13:19:30 PST (America/Los_Angeles) — QLZ-87, QLU-11, QTS-11 and PF-98 redrawn and approved (Lateralus).
+- 2026-12-28 13:31:00 PST (America/Los_Angeles) — All 34 Eurocorp weapon icons redrawn to the standard (Osama).

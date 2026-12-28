@@ -2,7 +2,8 @@
 Each silhouette is cut out of, or drawn over, a side photo of the real weapon (SOURCES.json); part lines are placed by hand on the photo.
 Format as the vanilla unitweaponicons and docs/engine/weapon-hud-icons.md: 936x360, solid (231,248,229) fill muzzle RIGHT with thin see-through part
 lines; _OUTLINE = 4 px stroke, light dark band, 10 % interior, drop shadow, muzzle LEFT. Grenade launchers on a rifle as INF_M4A1_M203: rifle at alpha 155.
-Coordinates: the photo levelled and scaled to 1800 wide (masks.py). usage: icons.py OUTDIR [names]"""
+Coordinates: the photo levelled and scaled to 1800 wide (masks.py). SUPERSEDED 28 Dec 2026: the FA_PLA_WP_EU_* icons are now drawn by weapon_grid/euro_icons.py. Do not copy pictures from here; make_hj8.py and others still import the helpers.
+usage: icons.py OUTDIR [names]"""
 import cv2,numpy as np,sys,os
 from scipy import ndimage as nd
 W,H,BW,BH,K,P=936,360,900,330,4,900                 # canvas, weapon box, supersample, padding of the working area

@@ -3,8 +3,8 @@ Prints the line for mod/source/runtime-qa/InfantryIcons.txt. Needs numpy, opencv
 usage: build.py OUTDIR [NAME ...]"""
 import hashlib, sys
 from PIL import Image
-import draw, mtl30, photo_icons, tripods
-ICONS = {'FA_PLA_WP_MTL30': mtl30.draw_icon, **{f'FA_PLA_WP_{f.__name__}': f for f in (tripods.PF98T, tripods.FHJ02, tripods.HJ8E, tripods.HJ8H)}, **photo_icons.ICONS}
+import draw, euro_icons, mtl30, photo_icons, tripods
+ICONS = {'FA_PLA_WP_MTL30': mtl30.draw_icon, **{f'FA_PLA_WP_{f.__name__}': f for f in (tripods.PF98T, tripods.FHJ02, tripods.HJ8E, tripods.HJ8H)}, **photo_icons.ICONS, **euro_icons.ICONS}
 
 
 def write(name, make, out):

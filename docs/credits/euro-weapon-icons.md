@@ -1,10 +1,9 @@
 # Euro infantry weapon icons: picture sources
 
-The weapon icons `mod/source/runtime-qa/icons/FA_PLA_WP_EU_*` (Osama 24 Dec 2026 13:11: "make weapon icons of the new weapons. Look up imagery of a side profile") are
-one-colour silhouettes made by `tools/icons-src/euro_weapons/icons.py`: cut out of, or drawn by hand over, a side picture of the real weapon, part lines placed by hand.
-No picture itself is in the repo, only the black and white cut-outs (`m/`). The MG3 on its mount uses the game's own MG3 icon for the gun.
+The weapon icons `mod/source/runtime-qa/icons/FA_PLA_WP_EU_*` are one-colour drawings made by `tools/icons-src/weapon_grid/euro_icons.py` from side pictures of the real weapons.
+No picture itself is in the repo, only the black and white cut-outs (`tools/icons-src/weapon_grid/cuts/EU_*.png`). The MG3 on its mount uses the game's own MG3 icon for the gun.
 Most sources are maker, dealer or press pictures without a free licence: check that before any public release, or redraw the shape from a free picture.
-Drawn by hand over the picture: Akeron MP, Mistral 3, Starstreak, T-148/B, LGI, APAV40, L2A1 ASM, Enforcer. The Mistral mast is a little shorter than the real one so the launcher fits the slot.
+Traced by hand on the picture: Akeron MP, Mistral 3, Starstreak, T-148/B, LGI, APAV40, L2A1 ASM, Enforcer. The Mistral mast is a little shorter than the real one so the launcher fits the slot.
 Not seen in the game yet.
 
 - **PZF3** Panzerfaust 3-IT: <https://www.imfdb.org/wiki/Panzerfaust_3>
@@ -47,3 +46,4 @@ Not seen in the game yet.
 - 2026-12-24 19:1x PST (America/Los_Angeles) — G95A1, G95KA1 and HK416F-C added (Osama: "Ok let's apply it then").
 - 2026-12-26 18:2x PST (America/Los_Angeles) — RM338, FN Evolys, FN Evolys 7.62 and MG5 added (Osama: "you didn't make the icons for the new mg's").
 - 2026-12-27 12:5x PST (America/Los_Angeles) — Enforcer added for the Dutch-German marine spec (Virgil, for Osama).
+- 2026-12-28 13:31:00 PST (America/Los_Angeles) — All icons redrawn to the 28 Dec standard; same pictures, new traces of Akeron MP, Mistral 3, Starstreak, T-148/B and LGI (Osama).
