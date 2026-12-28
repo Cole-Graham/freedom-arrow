@@ -37,7 +37,19 @@ Read from GameAssembly of BA 1.5.0 (27569374), 27 Dec 2026. The return delay was
 - Log: `plane_sale` has `seconds` and `used` (share of each weapon type, fuel, minutes).
 - Sheet with every plane: <https://docs.google.com/spreadsheets/d/1o0VQBZryMMVb8hWlm1ANHAi5nwFd3r8bu07qFFtBaMw>.
 
+## Refund rings in the top bar (Lateralus, 27 Dec 2026, for 1.0.0; not seen in a match yet)
+
+**Short answer:** each sold plane is a ring right of the player's points until it is paid back. One segment is one minute; the green runs out clockwise. The points a minute from all sold planes stand first in the row.
+
+- Code: `RefundRings.cs`, drawn by `PlaneSale.Hud` through `ShopHud.cs` (no hook of its own). It replaces the F-15C icon with "+N".
+- Sizes are 1440p pixels, scaled from the income text. Colours, outline and dividers are those of `SupplyBar.cs`.
+- Rings that do not fit before the player pictures (about 8 at 16:9) count in a "+N" at the end.
+- Mouse over a ring: plane, points a minute, points and time left (`UiTooltip`, copied as in `KdIncomeHud.cs`).
+- Log: `FREEDOM_ARROW_REFUND_RINGS first row` with the ring size, the start and the room.
+- Open: whether the unit cards of an open shop category cover the row.
+
 ## Document change log
 
 - 2026-12-27 15:09 PST (America/Los_Angeles) — Created: return delay, fuel, weapon groups, tooltip and the refund time proposal.
 - 2026-12-27 15:59 PST (America/Los_Angeles) — The refund time rule and its code.
+- 2026-12-27 16:22 PST (America/Los_Angeles) — The refund rings.

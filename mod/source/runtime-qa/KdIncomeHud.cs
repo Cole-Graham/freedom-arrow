@@ -70,7 +70,7 @@ static class KdIncomeHud
         catch (Exception e) { Fail(e); }
     }
     // A game tooltip on the tag, with the look (prefab type, delay, fades) of an existing HUD tooltip; none if the scene has no tooltip to copy.
-    static UiTooltip MakeTip(GameObject go)
+    internal static UiTooltip MakeTip(GameObject go)   // also RefundRings.cs
     {
         UiTooltip template = null;
         foreach (var t in UnityEngine.Object.FindObjectsOfType<UiTooltip>(true)) if (t != null && t.gameObject != go) { template = t; break; }

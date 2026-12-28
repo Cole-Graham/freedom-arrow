@@ -4,7 +4,7 @@ using Il2CppBrokenArrow.Client.Ecs.Utils;
 using MelonLoader;
 using UnityEngine;
 namespace FreedomArrow;
-// The points/income corner of the shop button, each frame of a match, for the lines we add there: PlaneSale ("+N" per minute from sold planes),
+// The points/income corner of the shop button, each frame of a match, for the lines we add there: PlaneSale (RefundRings.cs: "+N" per minute and a ring for each sold plane),
 // KdIncomeHud (amber K/D "+N") and ServerMoney (which player's points to watch).
 // Lateralus 26 Dec 2026 17:54 PST (thread Lateralus2): "the UI indicator for the plane sale refund amount per minute went missing at some point".
 // All three were postfixes on MainShopButtonUI.GameUpdate. Broken Arrow 1.5.0 (Steam 27387233, 16 Dec) compiles that method into its only caller,

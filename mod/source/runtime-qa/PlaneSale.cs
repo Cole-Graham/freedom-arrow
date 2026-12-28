@@ -7,7 +7,6 @@ using Il2CppBrokenArrow.Client.Ecs.UI;
 using Il2CppBrokenArrow.Client.Ecs.Utils;
 using Il2CppBrokenArrow.Shared.Ecs.Components;
 using Il2CppDefaultEcs;
-using Il2CppTMPro;
 using MelonLoader;
 using UnityEngine;
 namespace FreedomArrow;
@@ -21,20 +20,20 @@ namespace FreedomArrow;
 // unshipped 0.7 PlaneRefund.cs). For a real sale the instant payment is taken back and paid out evenly over PayoutSeconds (game time).
 // The payout time is PlaneRefundTime.Seconds: from the ammunition and fuel used when plane-refund.json has a "Time" block (Lateralus 27 Dec 2026), else PayoutSeconds.
 // Helicopters (5), pilots and every other unit keep the native refund. Lost planes: RefundUnit is not called, so nothing is paid (vanilla too).
-// HUD (ShopHud.cs calls Hud): a line above the points in the shop button (MainShopButtonUI) shows the points per minute still coming from sold planes.
+// HUD (ShopHud.cs calls Hud): RefundRings.cs, right of the points: the points per minute still coming and one ring for each sold plane.
 static class PlaneSale
 {
     const int MaxLog=300;
     sealed class Settings{public int Category=6;public float Max=100,Min=20,Health=0,Supply=0,Multiplier=1,Seconds=300;public string Icon="US_F15C-Label";}
     sealed class Saved{public bool Swapped;public GameConfig Cfg;public float Max,Min,Health,Multiplier,Supply;}
-    sealed class Payout{public PlayerInfo Player;public IntPtr Ptr,Session;public float Amount,Paid,Start,NextLog,Seconds;public int Unit;}
+    sealed class Payout{public PlayerInfo Player;public IntPtr Ptr,Session;public float Amount,Paid,Start,NextLog,Seconds;public int Unit,Id;public string Name,Icon;}
     internal static readonly Dictionary<int,float> PaidTo=new();   // player -> points paid out for sold planes, all matches of the session (AiBuy.Budget reads the difference)
     static Settings s=new();
     static bool on,broken;
     static int logged;
     static readonly object Gate=new();
     static readonly List<Payout> payouts=new();
-    static TextMeshProUGUI label;static MainShopButtonUI labelOwner;
+    static int sales;static readonly List<RefundRings.Refund> mine=new();
     public static int Active=>payouts.Count;
     // points per minute still coming to this player from sold planes (observer / replay rows, SpectatorStats)
     public static float PerMinute(PlayerInfo p){if(!on||broken||p==null)return 0;float m=0;foreach(var q in payouts)if(q.Ptr==p.Pointer)m+=q.Amount/q.Seconds*60f;return m;}
@@ -91,7 +90,8 @@ static class PlaneSale
             var p=u.Owner?.TryCast<PlayerInfo>();if(p==null)return;
             float before=p.Points.Value;p.Points=before-__result;
             float seconds=PlaneRefundTime.Seconds(__0,u.UnitData,out var used);
-            payouts.Add(new Payout{Player=p,Ptr=p.Pointer,Session=CurrentSession(),Amount=__result,Start=Time.time,NextLog=Time.time+60,Unit=u.UnitData.Id,Seconds=seconds});
+            payouts.Add(new Payout{Player=p,Ptr=p.Pointer,Session=CurrentSession(),Amount=__result,Start=Time.time,NextLog=Time.time+60,Unit=u.UnitData.Id,Seconds=seconds,Id=++sales,Name=u.UnitData.HUDName?.Trim()??"",
+                Icon=string.IsNullOrEmpty(u.UnitData.CurrentThumbnail)?u.UnitData.ThumbnailFileName:u.UnitData.CurrentThumbnail});
             EconomyAudit.PlaneSold(p,u.UnitData.Name,__result,seconds);
             if(logged<MaxLog){logged++;DiagnosticLog.Write("plane_sale",new{t=Time.time,unit=u.UnitData.Id,name=u.UnitData.Name,owner=p.PlayerName,ownerUid=p.UID,bot=p.IsBot,cost=u.UnitData.Cost,refund=__result,
                 pointsWithInstant=before,pointsAfterTakeBack=p.Points.Value,perMinute=__result/seconds*60f,seconds,used,active=payouts.Count});}
@@ -133,55 +133,13 @@ static class PlaneSale
         var g=Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance;
         return g?.GameSession==null?IntPtr.Zero:g.GameSession.Pointer;
     }
-    public static void SceneChanged(){payouts.Clear();label=null;labelOwner=null;icon=null;lastText=null;}
-    // HUD (Lateralus 15:42 PST: "use the plane icon, I think the F-15C icon will work best ... obviously you will have to shrink it. Also, the padding
-    // between the Air refund income and the players current points pool, should be the same as the padding for the regular income below it").
-    // A copy of the income text sits above the points; its gap to the points equals the points-to-income gap, measured from the rendered text
-    // bounds. The F-15C map label sprite (IconsLoader address HudIcon, default US_F15C-Label) is scaled to the text height left of "+N".
-    static UnityEngine.UI.Image icon;static string lastText;static bool hudLogged;
-    internal static void Hud(MainShopButtonUI __instance,PlayerInfo __0)   // called by ShopHud each frame
+    public static void SceneChanged(){payouts.Clear();RefundRings.SceneChanged();}
+    internal static void Hud(MainShopButtonUI button,PlayerInfo player)   // called by ShopHud each frame
     {
-        if(!on||broken||__0==null)return;
-        try
-        {
-            float perMin=0;foreach(var q in payouts)if(q.Ptr==__0.Pointer)perMin+=q.Amount/q.Seconds*60f;
-            var inc=__instance._incomeText;var score=__instance._scoreText;if(inc==null||score==null)return;
-            if(label==null||labelOwner==null||labelOwner.Pointer!=__instance.Pointer)
-            {
-                var go=UnityEngine.Object.Instantiate(inc.gameObject,inc.transform.parent);go.name="FA_PlaneSaleIncome";
-                label=go.GetComponent<TextMeshProUGUI>();labelOwner=__instance;lastText=null;icon=null;
-                var ig=new GameObject("FA_PlaneSaleIcon");ig.transform.SetParent(go.transform,false);
-                icon=ig.AddComponent<UnityEngine.UI.Image>();icon.preserveAspect=true;icon.raycastTarget=false;
-                var sp=IconsLoader.LoadSprite(s.Icon,false,icon);
-                if(sp==null){UnityEngine.Object.Destroy(ig);icon=null;}
-                go.SetActive(false);
-            }
-            bool show=perMin>=0.5f;
-            if(label.gameObject.activeSelf!=show)label.gameObject.SetActive(show);
-            if(!show)return;
-            string text=(icon==null?"AIR +":"+")+Mathf.RoundToInt(perMin);
-            if(text==lastText)return;
-            lastText=text;label.text=text;Layout(score,inc);
-        }
-        catch(Exception x){Fail(x);}
-    }
-    static float Edge(TMP_Text t,bool top)
-    {
-        var r=t.rectTransform;return r.localPosition.y+(top?t.textBounds.max.y:t.textBounds.min.y)*r.localScale.y;
-    }
-    static void Layout(TextMeshProUGUI score,TextMeshProUGUI inc)
-    {
-        score.ForceMeshUpdate();inc.ForceMeshUpdate();label.ForceMeshUpdate();
-        float gap=Edge(score,false)-Edge(inc,true);
-        var lr=label.rectTransform;var lp=lr.localPosition;lp.x=inc.rectTransform.localPosition.x;lp.y+=Edge(score,true)+gap-Edge(label,false);lr.localPosition=lp;
-        if(icon!=null)
-        {
-            var b=label.textBounds;float h=b.size.y*1.15f;var sp=icon.sprite;float w=sp==null?h:h*sp.rect.width/Math.Max(1f,sp.rect.height);
-            var ir=icon.rectTransform;var piv=lr.pivot;ir.anchorMin=piv;ir.anchorMax=piv;ir.pivot=new Vector2(0.5f,0.5f);ir.sizeDelta=new Vector2(w,h);
-            ir.anchoredPosition=new Vector2(b.min.x-0.35f*b.size.y-w/2f,b.center.y);icon.color=label.color;
-        }
-        if(!hudLogged){hudLogged=true;DiagnosticLog.Write("plane_sale_hud",new{icon=icon!=null?s.Icon:null,gap,scoreBottom=Edge(score,false),incomeTop=Edge(inc,true),
-            scoreTop=Edge(score,true),labelBottom=Edge(label,false)});}
+        if(!on||broken||player==null)return;
+        mine.Clear();float now=Time.time;
+        foreach(var q in payouts)if(q.Ptr==player.Pointer)mine.Add(new RefundRings.Refund{Id=q.Id,Icon=q.Icon,Name=q.Name,Amount=q.Amount,Paid=q.Paid,Seconds=q.Seconds,Left=Math.Max(0f,q.Seconds-(now-q.Start))});
+        RefundRings.Draw(button,mine);
     }
     static void Fail(Exception x)
     {
