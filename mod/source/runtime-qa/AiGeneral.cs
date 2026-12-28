@@ -112,10 +112,10 @@ internal sealed class AiGeneral
         if (o.TryGetProperty("units", out var us) && us.ValueKind == JsonValueKind.Object)
         {
             var w = new Dictionary<AiRole, int>(); foreach (var kv in us.EnumerateObject()) if (Enum.TryParse<AiRole>(kv.Name, true, out var k) && Array.IndexOf(BotForces.Kinds, k) >= 0 && kv.Value.ValueKind == JsonValueKind.Number) w[k] = Math.Clamp((int)kv.Value.GetDouble(), 0, 20);
-            if (w.Values.Sum() < BotForces.Least) { Bad++; return false; }
-            if (!b.Army.Want.TryGetValue(part, out var was) || BotForces.Kinds.Any(k => was.GetValueOrDefault(k) != w.GetValueOrDefault(k))) units = $" ({string.Join(", ", w.Where(x => x.Value > 0).Select(x => $"{x.Value} {x.Key}"))})"; b.Army.Want[part] = w;
+            if (w.Values.Sum() < BotForces.Least) { Bad++; if (First(b)) events.Add($"{b.Army.G[part].Id} not made: {w.Values.Sum()} units named, a group needs {BotForces.Least}"); return false; }
+            if (!b.Army.Want.TryGetValue(part, out var was) || BotForces.Kinds.Any(k => was.GetValueOrDefault(k) != w.GetValueOrDefault(k))) { if (First(b)) b.Army.Tell.Add(part); } if (!b.Army.Want.TryGetValue(part, out was) || BotForces.Kinds.Any(k => was.GetValueOrDefault(k) != w.GetValueOrDefault(k))) units = $" ({string.Join(", ", w.Where(x => x.Value > 0).Select(x => $"{x.Value} {x.Key}"))})"; b.Army.Want[part] = w;
         }
-        else if (!b.Army.Want.ContainsKey(part)) { Bad++; return false; }
+        else if (!b.Army.Want.ContainsKey(part)) { Bad++; if (First(b)) events.Add($"{b.Army.G[part].Id} not made: there is no such group, name its \"units\""); return false; }
         return true;
     }
     // a new order: a change of stance on the same zone, and back to one that was dropped less than 2 min ago (match g78: 3B to Golf, Bravo, hold, push, hold)
@@ -156,12 +156,15 @@ internal sealed class AiGeneral
     }
     // a group goes back to A when it has had under 300 points alive for a minute; also one that was allowed and got no units in that time. All its living units count, not what can move: squads that hold houses are not weak (match g115: from 240 s
     // on a group could move 58 % of its points in the median). A weak A calls nobody back: it is refilled by what is bought (Virgil)
-    void Rejoin(float age, List<GeneralBot> bots)
+    // general_first is on for this bot; its group is on a zone of ours, or on its way there, by his order
+    internal static bool First(GeneralBot b) => Tune.GeneralFirst.For(b.Bot) > 0f; internal static bool Holds(BattleGroup g, List<OpsZone> zones, float age) => g.Command != null && age < g.Command.Until && g.Command.Stance != "retreat" && zones.Any(z => z.Id == g.Command.Zone && z.Owner == 1);
+    void Rejoin(float age, List<GeneralBot> bots, List<OpsZone> zones)
     {
         SplitLooks++; foreach (var b in bots) for (int n = 1; n < BotForces.Max; n++)
         {
             var g = b.Army.G[n]; if (age < 0f || !b.Army.Want.ContainsKey(n) || b.Units.Where(u => u.Fights && u.Group == n).Sum(u => u.Value) >= WeakAt(age)) { weakSince.Remove(g.Id); continue; }
-            if (!weakSince.TryGetValue(g.Id, out float since)) weakSince[g.Id] = since = age; if (age - since < WeakFor) continue; weakSince.Remove(g.Id); b.Army.Want.Remove(n); g.Ask = null; events.Add($"{g.Id} joined {b.Army.G[0].Id}: under {WeakAt(age):0} points left");
+            if (First(b) && Holds(g, zones, age)) { weakSince.Remove(g.Id); continue; }   // his guard stays his guard, however small
+            if (!weakSince.TryGetValue(g.Id, out float since)) weakSince[g.Id] = since = age; if (age - since < WeakFor) continue; weakSince.Remove(g.Id); b.Army.Want.Remove(n); g.Ask = null; events.Add($"{g.Id} joined {b.Army.G[0].Id}: under {WeakAt(age):0} points left{(First(b) ? $" for {WeakFor:0} s ({b.Units.Count(u => u.Fights && u.Group == n)} units)" : "")}"); if (First(b)) g.Had = false;
         }
     }
     // ---- jobs (Virgil's audit, part 11; Osama 24 Dec 2026, watching match g78: "Is there a solution to our llm backtracking on itself so often making it not decesive?"). He was asked for an order for every group every 15 s, about 340
@@ -176,7 +179,7 @@ internal sealed class AiGeneral
         // general_first: at once, not at the next tick; it goes before a question that is still open
         foreach (var q in all) if (q.g.AskText != null) { q.g.Ask = q.g.AskText; q.g.AskText = null; q.g.AskAt = Math.Max(0f, age); asked++; next = Math.Min(next, age); }
         void Ask(BattleGroup g, string what) { if (g.Ask != null) return; g.Ask = what; g.AskAt = Math.Max(0f, age); asked++; if (age >= 0f) next = Math.Min(next, age + 2f); }
-        if (Split) Rejoin(age, bots);
+        if (Split) Rejoin(age, bots, zones); foreach (var b in bots) { if (b.Army.Said.Count > 0) { if (First(b)) foreach (var s in b.Army.Said) Event(age, s); b.Army.Said.Clear(); } }
         // a group B, C or D whose last unit is gone is not made again by itself; one that was sent back to A (join, Rejoin) has been told already
         foreach (var b in bots) for (int n = 1; n < BotForces.Max; n++) if (b.Army.G[n].Had && !b.Army.Live(n)) { b.Army.G[n].Had = false; b.Army.G[n].Ask = null; if (b.Army.Want.Remove(n) || !Split) events.Add($"group {b.Army.G[n].Id} is gone: its units are lost or joined A"); }
         foreach (var (b, g, v, x, z) in all)
@@ -240,9 +243,9 @@ internal sealed class AiGeneral
         void One(JsonElement o, bool over)
         {
             string id = Text(o, "group").ToUpperInvariant(), task = Text(o, "task"), side = Text(o, "side"); int part = id.Length > 1 ? "ABCD".IndexOf(id[^1]) : -1; var b = part < 0 || !int.TryParse(id[..^1], out int uid) ? null : bots.FirstOrDefault(x => x.Bot == uid); int zone = -1;
-            if (b == null || task is not ("take" or "hold" or "fall_back" or "join") || task != "join" && !ids.TryGetValue(Text(o, "zone"), out zone)) { Bad++; return; }
+            if (b == null || task is not ("take" or "hold" or "fall_back" or "join") || task != "join" && !ids.TryGetValue(Text(o, "zone"), out zone)) { Bad++; if (bots.Any(First)) events.Add($"dropped, not understood: {(over ? "override" : "job")} group \"{id}\", zone \"{Text(o, "zone")}\", task \"{task}\""); return; }
             var g = b.Army.G[part]; bool live = b.Army.Live(part), insists = g.Insists(zone, task); string stance = task switch { "take" => "push", "hold" => "hold", _ => "retreat" }, units = ""; var c = g.Command != null && age < g.Command.Until ? g.Command : null;
-            if (!over && !insists && !(live ? open.Contains(g) : split.Contains(b) || g.Ask != null)) { if (c == null || c.Zone != zone || JobOf(c.Stance) != task) { habits++; refused.Add($"{g.Id} {task} {(zone < 0 ? "" : name(zone))}: not asked, it keeps its job"); } return; }
+            if (!over && !insists && !(live ? open.Contains(g) : split.Contains(b) || g.Ask != null)) { if (c == null || c.Zone != zone || JobOf(c.Stance) != task) { habits++; refused.Add($"{g.Id} {task} {(zone < 0 ? "" : name(zone))}: not asked, it keeps its job"); if (First(b)) events.Add($"dropped: {g.Id} {task} {(zone < 0 ? "" : name(zone))}. {g.Id} is not in \"decide\", so it needs the \"override\", one an answer"); } return; }
             if (part == 0 && zone != g.Zone && task != "fall_back" && lacks.TryGetValue(b.Bot, out string lack) && g.GuardRefused < (int)Tune.GuardRefused.For(b.Bot))
             {
                 g.GuardRefused++; string on = name(g.Zone); refused.Add($"{g.Id} {task} {name(zone)}: it stays on {on}, its guard is refused"); events.Add($"{g.Id} stays on {on}: the guard for it was refused ({lack})"); g.Ask = $"it stays on {on}, the guard for it was refused: {lack}. Hold {on} with {g.Id}, or name a guard that is big enough"; g.AskAt = Math.Max(0f, age);
@@ -336,10 +339,12 @@ internal sealed class AiGeneral
                 to.Buy.Orders.Add(new AiBuy.Order { Id = id, Name = unit, Ride = Text(q, "ride"), Loadout = Text(q, "loadout"), Count = Math.Clamp(Num(q, "count", 1), 1, 10), For = Math.Max(0, "ABCD".IndexOf(("A" + Text(q, "group")).ToUpperInvariant()[^1])) }); said.Add($"{to.Bot} is ordered to buy {unit}");
             }
             var buys = List(r, "buy").Where(q => !Forced(q)).Select(q => (bot: Num(q, "bot", 0), q: new AiBuy.Request { Name = Text(q, "unit"), Ride = Text(q, "ride"), Flight = q.TryGetProperty("flight", out var fl) && fl.ValueKind == JsonValueKind.True, With = Text(q, "with"), WithCount = Math.Clamp(Num(q, "with_count", 1), 1, 4), Opening = done.At < 0f, Count = Math.Clamp(Num(q, "count", 1), 1, 4), For = Math.Max(0, "ABCD".IndexOf(("A" + Text(q, "group")).ToUpperInvariant()[^1])), At = age })).Where(q => q.q.Name != "").ToList();
-            if (Free && Split) foreach (var q in buys) if (bots.FirstOrDefault(b => b.Bot == q.bot) is { } o && !o.Army.Want.ContainsKey(q.q.For)) q.q.For = 0;   // for a group that does not exist: they are A's
+            if (Free && Split) foreach (var q in buys) if (bots.FirstOrDefault(b => b.Bot == q.bot) is { } o && !o.Army.Want.ContainsKey(q.q.For)) { if (q.q.For > 0 && First(o)) events.Add($"{q.q.Name} was ordered for {o.Army.G[q.q.For].Id}, there is no such group: it goes to {o.Army.G[0].Id}"); q.q.For = 0; }   // for a group that does not exist: they are A's
+            if (done.At >= 0f) foreach (var b in bots.Where(b => b.Buy != null && First(b))) { var cut = buys.Where(q => q.bot == b.Bot).Skip((int)Tune.BuysPerAnswer.For(b.Bot)).Select(q => q.q.Name).ToList(); if (cut.Count > 0) events.Add($"purchases dropped for {b.Bot}: {string.Join(", ", cut)}. Only {(int)Tune.BuysPerAnswer.For(b.Bot)} an answer for one bot"); }
             foreach (var b in bots.Where(b => b.Buy != null)) { b.Buy.Ask(buys.Where(q => q.bot == b.Bot).Take(done.At < 0f ? 16 : (int)Tune.BuysPerAnswer.For(b.Bot)).Select(q => q.q)); if (b.Buy.Requests.Count > 0) said.Add($"{b.Bot} buys {string.Join(", ", b.Buy.Requests.Select(q => q.Text))}"); }
             // One wait for a zone and attack: an order that is repeated, or dropped and given again, keeps its clock until 3 min after its wait was over. Fight 10337446, 27 Dec 2026 ("he has a lot of healthy units just sitting around doing nothing"):
             // he left the order out of one answer at t=189 and gave it again at t=203, and the 60 s began anew
+            if (bots.Any(First) && List(r, "fires").Skip(3).Select(q => Text(q, "zone")).ToList() is { Count: > 0 } silent) events.Add($"shells dropped: {string.Join(", ", silent)}. Only 3 zones an answer");
             var fires = new List<FireOrder>(); foreach (var q in List(r, "fires").Take(3)) if (ids.TryGetValue(Text(q, "zone"), out int fz) && !fires.Any(f => f.Zone == fz)) { var f = gave.GetValueOrDefault(fz); if (f == null || age >= WaitEnd(f) + OneWait) { f = gave[fz] = new FireOrder { Zone = fz, At = age }; said.Add($"shells on {name(fz)}"); } f.Until = age + OrderLasts; f.Wait = q.TryGetProperty("wait", out var w) && w.ValueKind == JsonValueKind.True; if (f.Wait && f.WaitAt < 0f) f.WaitAt = age; fires.Add(f); }
             Fires.Clear(); Fires.AddRange(fires); if (age >= EvenFrom) Even(age, bots, zones, name, es, said);
             log($"t={age:0} ({s:0.0} s): {plan} | {(said.Count == 0 ? "no change" : string.Join(", ", said))}{(refused.Count > 0 ? $" (not taken: {string.Join("; ", refused)})" : "")}");

@@ -25,6 +25,10 @@ internal static partial class Commander
     static BattleGroup Lead(Bot b) => b.Army.Groups().OrderByDescending(g => g.Value).First();
     static void Leave(Bot b, int u) { foreach (var g in b.Army.G) g.Wave.Remove(u); }
 
+    // by his order on a zone of ours (general_first)
+    static bool HoldsOurs(Bot b, BattleGroup g, float now) => g.Command != null && now - b.BattleAt < g.Command.Until && g.Command.Stance != "retreat" && zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Command.Zone) is { } z && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid;
+    // the staff takes nobody of a group that holds a zone of ours for a task of its own
+    static bool Kept(Bot b, int u, float now) => b.Group.Plus && Tune.GeneralFirst.For(b.Uid) > 0f && HoldsOurs(b, b.Army.G[b.Army.Of(u)], now);
     static void Regroup(Bot b, List<TaskForce> line, float now)
     {
         var l = line.SelectMany(f => f.Units).Distinct().Where(b.Units.ContainsKey).ToList(); var riders = l.Where(u => aboard.TryGetValue(u, out int c) && c != 0 && b.Units.ContainsKey(c)).GroupBy(u => aboard[u]).ToDictionary(k => k.Key, k => k.ToList()); var es = Known(b, now); var pieces = new List<ForcePiece>();
@@ -36,12 +40,13 @@ internal static partial class Commander
             if (foot && !(b.HomeT.TryGetValue(u, out int car) && b.Units.ContainsKey(car) && Flat(PosOf(car), p) < 800f)) piece.Reach = 1200f;
             piece.Free = !saving.ContainsKey(u) && !aimedAt.ContainsKey(u) && !b.Retreating.ContainsKey(u) && !b.Pickup.ContainsKey(u) && !b.Watch.ContainsKey(u) && !Posted(b, u) && !b.Cappers.Values.Any(c => c.u == u) && !b.Army.G.Any(g => g.Post.ContainsKey(u))
                 && !(b.Raid != null && (b.Raid.Car == u || b.Raid.Escort == u || b.Raid.Men.Contains(u) || piece.With.Any(b.Raid.Men.Contains))) && AiOps.EnemyAt(es, p.x, p.z, 700f) < 60f;
+            if (!piece.Free) piece.Why = b.Retreating.ContainsKey(u) ? "in repair" : b.Watch.ContainsKey(u) ? "on watch" : Posted(b, u) || b.Army.G.Any(g => g.Post.ContainsKey(u)) ? "on a post" : b.Pickup.ContainsKey(u) || b.Raid != null && (b.Raid.Car == u || b.Raid.Escort == u || b.Raid.Men.Contains(u)) || b.Cappers.Values.Any(c => c.u == u) ? "on another task" : "in a fight";
             piece.Value = b.Value.GetValueOrDefault(u) + piece.With.Sum(x => b.Value.GetValueOrDefault(x)); piece.House = foot && b.Garrison.ContainsKey(u) && !b.Watch.ContainsKey(u) && !b.Army.G.Any(g => g.Post.ContainsKey(u));
             if (foot && Tune.SplitWatch.For(b.Uid) > 0f && b.Watch.TryGetValue(u, out var watch) && !watch.Recon && !b.Retreating.ContainsKey(u)) piece.Watches = watch.Zone;
             pieces.Add(piece);
         }
         (float, float) Where(int n) { int id = b.Army.G[n].Command?.Zone ?? b.Army.G[n].Zone; var z = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == id); var p = z != null ? z.transform.position : b.Spawn; return (p.x, p.z); }
-        var moved = b.Army.Assign(pieces, Where, n => b.Plan.Requests.Any(q => q.For == n) || (b.Sink != null && b.Bought?.For == n)); foreach (var u in moved.Keys) b.Garrison.Remove(u); int teams = moved.Keys.Count(b.Watch.ContainsKey); if (teams > 0) S(b, "watch_joins_guard", teams);
+        var moved = b.Army.Assign(pieces, Where, n => b.Plan.Requests.Any(q => q.For == n) || (b.Sink != null && b.Bought?.For == n), Tune.GeneralFirst.For(b.Uid) > 0f ? n => HoldsOurs(b, b.Army.G[n], now) : null); foreach (var u in moved.Keys) b.Garrison.Remove(u); int teams = moved.Keys.Count(b.Watch.ContainsKey); if (teams > 0) S(b, "watch_joins_guard", teams);
         if (AiOps.Guards(b.Army.G[0]) > 1 && Tune.GuardReturns.For(b.Uid) > 0f) foreach (var g in b.Army.G) foreach (var u in g.Post.Keys) if (b.Units.ContainsKey(u) && b.Army.Of(u) != g.Part) b.Army.Set(u, g.Part);   // one that heals is in no force and had lost its group
         foreach (var u in l.Where(u => !Aboard(u) && b.Units[u] == Role.Transport && !riders.ContainsKey(u))) { var own = b.HomeT.Where(k => k.Value == u && b.Units.ContainsKey(k.Key)).Select(k => k.Key).ToList(); b.Army.Set(u, own.Count > 0 ? b.Army.Of(own[0]) : 0); }
         if (moved.Count > 0) { S(b, "group_moves", moved.Count); if (Few(forceLogs++, 150)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: groups {string.Join(", ", b.Army.Groups().Select(g => $"{g.Id} {pieces.Where(p => b.Army.Of(p.Id) == g.Part).Sum(p => p.Size)}"))} ({moved.Count} piece(s) changed: {string.Join(", ", moved.GroupBy(m => m.Value).Select(m => $"{m.Count()} to {"ABCD"[m.Key]}"))})"); }

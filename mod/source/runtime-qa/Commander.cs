@@ -1635,7 +1635,7 @@ internal static partial class Commander
                         // tank 3,900 away); a ride with its squad may cap
                         if (AiRules.RearZoneCaps.On(b.Group.Plus) && inf && b.HomeT.TryGetValue(u, out int own) && b.Units.ContainsKey(own) && Flat(PosOf(own), PosOf(u)) < 60f) continue;
                         if (inf != pass || Aboard(u) || (aboard.ContainsValue(u) && (!AiRules.RearZoneCaps.On(b.Group.Plus) || race)) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.DropAt.ContainsKey(u) || !b.Units.TryGetValue(u, out var r) || r is Role.Supply or Role.Other) continue;
-                        if (b.Cappers.Values.Any(c => c.u == u) || b.Watch.ContainsKey(u) || b.Garrison.ContainsKey(u) || Posted(b, u) || b.Raid?.Car == u) continue;
+                        if (b.Cappers.Values.Any(c => c.u == u) || b.Watch.ContainsKey(u) || b.Garrison.ContainsKey(u) || Posted(b, u) || b.Raid?.Car == u || Kept(b, u, now)) continue;
                         Vector3 p = b.LastPos.TryGetValue(u, out var lp) ? lp : Vector3.zero;
                         if (p == Vector3.zero) { try { p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { continue; } }
                         if (p == Vector3.zero) continue;
@@ -1651,6 +1651,7 @@ internal static partial class Commander
             b.Cappers[zu] = (pick, now);
             Capture(bus, b, new CaptureZoneData { ObjectiveZoneUID = zu, PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Aggressive,
                 UnitList = Ints(new List<int> { pick }), AggressiveRadius = new AggressiveRadiusData(300, 300, 0) });
+            if (b.Group.Plus && Tune.GeneralFirst.For(b.Uid) > 0f) llm?.Tell($"your staff sends one {b.Units[pick]} of {b.Army.G[b.Army.Of(pick)].Id} to take {z.Data.HUDText} on its way");
             S(b, "rear_zone_capper"); if (Few(capLogs++, 16)) Log($"bot {b.Uid}: unit {pick} ({b.Units[pick]}) caps rear zone {z.Data.HUDText} on the way ({best:0} away); the rest go to the zones further forward");
         }
     }
