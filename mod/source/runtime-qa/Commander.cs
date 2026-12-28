@@ -61,6 +61,7 @@ internal static partial class Commander
         public bool SawEnemyArty; public float LastCounterBattery = -999f, NoStrikeAt = -999f; public AiBuy Plan; public AiBuy.Buy Bought;
         public readonly Dictionary<int, float> Value = new();
         public readonly HashSet<int> Infantry = new(), StaticRadar = new(); 
+        public readonly Dictionary<int, (int zone, Vector3 at)> HealTruck = new(); public readonly Dictionary<int, float> HealAsk = new(), HealTold = new();   // CommanderHeal.cs
         public readonly HashSet<int> SeadPlanes = new(), StrikePlanes = new(), RadarDry = new(), GunPlanes = new(); public float FighterAt = -999f, NextPark; public readonly HashSet<int> CoverPlanes = new(), CoverHelis = new(), AaHelis = new(); 
         public readonly Dictionary<int, int> SupplyTo = new(); public readonly Dictionary<int, float> AmmoFull = new(); public float RearNeed, OnHand; public string DefendWhy = ""; public float IdleLog, ObservedAt; public readonly Dictionary<int, int> Bombs = new(); public float BattleAt = -1f; public readonly Dictionary<int, float> CarrierHp = new(); public readonly HashSet<int> TruckLoaded = new(); public float NextUnloadCheck;
         public HashSet<int> Live = new(); public readonly HashSet<int> NoPilot = new(), PilotIds = new(); public float NextPilots;   // CommanderPilots.cs
@@ -1379,10 +1380,11 @@ internal static partial class Commander
         // only dumps near the current depot, which follows the front: the first ones near the spawn counted as stock for the whole match, so nothing was dropped
         // forward and damaged units had 2,000-2,700 to go (tracked match 4: 71 of 96 did not come back)
         float dumps = cachesKnown ? Dumps(b).Where(c => !b.DepotSet || Flat(c.at, b.Depot) < 1000f).Sum(c => c.kg) / Math.Max(1, bots.Count(o => o.TeamUid == b.TeamUid)) : b.DepotKg;
+        var depot0 = behind; HealTrucks(b, trucks, known, now);
         b.RearNeed = need; b.OnHand = known ? onTrucks + dumps : Math.Max(total, onTrucks);
         foreach (var t in trucks)
         {
-            float kg = known ? cargoKg.GetValueOrDefault(t) : -1f;
+            float kg = known ? cargoKg.GetValueOrDefault(t) : -1f; behind = b.HealTruck.TryGetValue(t, out var heal) ? heal.at : depot0;
             if (known && kg >= MinCargo) b.TruckLoaded.Add(t);
             // one line per truck: what it carries once the game has loaded it, or that it is empty 10 s after it joined
             var ctf = b.Forces.FirstOrDefault(f => f.Kind == Role.Supply && f.Units.Contains(t));
@@ -1431,7 +1433,7 @@ internal static partial class Commander
             {   // near the depot: the game's supply-only unload (DropSupply) drives the last stretch and drops the cargo there
                 bool ok = DropSupply(t, behind, 40);
                 if (!ok) CmdUnload(bus, new UnloadCommandData { UnitsList = Ints(new List<int> { t }), Groups = "", TargetPosTag = 0, Blocking = false, Queue = false, UnloadedUnitsBuffer = new Il2CppSystem.Collections.Generic.List<int>(), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
-                b.DroppedAt[t] = now; if (kg > 0f) b.DepotKg += kg; if (rearTf != null) rearTf.Stocked = true; S(b, ok ? "supply_drop_ordered" : "supply_drop_fallback");
+                b.DroppedAt[t] = now; if (b.HealTruck.Remove(t)) { S(b, "hold_heal_truck_arrived"); if (Few(supDropLogs++, 40)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: supply truck {t} is at the zone of the hurt squads"); } else { if (kg > 0f) b.DepotKg += kg; if (rearTf != null) rearTf.Stocked = true; } S(b, ok ? "supply_drop_ordered" : "supply_drop_fallback");
                 if (Few(supDropLogs++, 40)) Log($"bot {b.Uid}: cargo truck {t} {(ok ? "ordered to drop" : "unload ordered (fallback) for")} {(kg < 0 ? "its" : kg.ToString("0") + " kg of")} supply at {(rearTf != null ? "the " + rearTf.Kind + " park" : "the depot")}");
                 continue;
             }
@@ -1891,6 +1893,7 @@ internal static partial class Commander
                 if (CachesKnown && Dumps(b).Sum(c => c.kg) >= 300f) { float ap = AmmoPct(bus, u); lowAmmo = ap >= 0f && ap <= 30f; }
             }
             if (inf && hurt && Supplied(b, u)) { S(b, "squad_heals_at_ride"); continue; }   // CommanderSupply.cs
+            if (inf && (hurt || lowAmmo) && HealsInZone(b, u, now)) continue;   // CommanderHeal.cs
             if (!hurt && !lowAmmo) continue;   // vehicles at 50 % (35 until 22 Dec: a third of the losses were damaged vehicles that left too late)
             if (AiRules.SmokeAndRepair.On(b.Group.Plus) && !inf && aboard.ContainsValue(u)) { float asked = now - b.UnloadAt.GetValueOrDefault(u, -99f); if (asked > 20f) { b.UnloadAt[u] = now; if (hurt) RetreatSmoke(bus, b, u, role, now); DropRiders(bus, b, u); continue; } if (asked < 6f) continue; }   // squads out first, then it leaves
             b.Retreating[u] = now; foreach (var f in b.Forces) f.Units.Remove(u);
