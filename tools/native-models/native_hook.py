@@ -99,7 +99,11 @@ def model_step(override, z, release=False):
 MODEL_OF = {'UK Tornado GR4': 'TEST DE Tornado IDS', 'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TEST UK Lynx AH',
             'UK Typhoon F2': 'DE Eurofighter Typhoon', 'UK Hawk T2': 'ROC F-5F', 'UK Jaguar GR3A': 'ROC F-CK-1',
             # Spec 92 (Osama 27 Dec 2026; tools/pla-specs/nlde_marines_1227.py): the Dutch Leopard 2A6MA2 is the German Leopard 2A6, the Dutch Fennek the German one
-            'NL Leopard 2A6MA2': 'DE Leopard 2A6', 'NL Fennek LVB': 'TEST DE Fennek MG3'}
+            'NL Leopard 2A6MA2': 'DE Leopard 2A6', 'NL Fennek LVB': 'TEST DE Fennek MG3',
+            # Osama 28 Dec 2026, 13:57 ("the v2,v3 takes over as the primary"; "Boxer MIV (replace the model with the GTK Boxer A2)"; tools/pla-specs/osama_units_out_1228.py): the old card keeps
+            # its number and shows the newer model. These units have a model of their own in the sets up to 0.2.191; this list goes first
+            'TEST FR EBRC Jaguar': 'FR EBRC Jaguar v2', 'TEST FR Crotale NG': 'FR Crotale NG v2', 'TEST FR CAESAR': 'FR CAESAR v2', 'TEST FR Tiger HAP': 'FR Tiger HAP v2', 'TEST FR VBCI': 'FR VBCI 2',
+            'TEST UK Boxer MIV': 'DE GTK Boxer', 'NL Boxer CRV': 'DE Boxer CRV'}
 
 
 def soldier_addresses(units, squads):

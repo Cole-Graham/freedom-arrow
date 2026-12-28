@@ -1267,6 +1267,9 @@ with g.scope('uk'):print('NLDE AIR 1227',json.dumps(nlde_air_1227.apply(t,g,ok,r
 import osama_models_1228
 for _o,_n in (('uk',['FR Serval']),('euro',[n for n in osama_models_1228.CARDS if n!='FR Serval'])):
     with g.scope(_o):print('OSAMA MODELS 1228',json.dumps(osama_models_1228.apply(t,g,ok,rec,_n),ensure_ascii=False))
+# ---------- Boxer CRV for spec 92 (Osama 28 Dec 13:57 "copy boxer CRV to dutch spec"): new rows of the 'euro' block. See osama_units_out_1228.py.
+import osama_units_out_1228
+with g.scope('euro'):print('BOXER CRV NL 1228',json.dumps(osama_units_out_1228.add(t,g,ok,rec),ensure_ascii=False))
 # ---------- M1E3 Abrams: a tank choice on the Abrams X card, its own armour, guns and speed; the M1147 AMP round for both (Osama 28 Dec 2026 00:10-00:12). Rows from the uk block.
 # See osama_m1e3_1228.py.
 import osama_m1e3_1228
@@ -1699,6 +1702,8 @@ for _crew_id, _crew_name, _old_cost in (
 
 # ---------- The ten one-layer copies of 28 Nov leave (Lateralus 28 Dec 2026). After the last new row, so that no ID moves. See onelayer_test_units_1128.py.
 onelayer_test_units_1128.remove(t,g,ok,rec)
+# ---------- Units and models Osama takes out, v2 models on the old cards (28 Dec 13:57, 14:00). After the last new row. See osama_units_out_1228.py.
+print('UNITS OUT 1228',json.dumps(osama_units_out_1228.remove(t,g,ok,rec),ensure_ascii=False))
 # ---------- No DEV or TEST in a unit name: the tag says it (Lateralus 28 Dec 2026). See unit_status.py.
 import unit_status;print('UNIT NAMES without DEV / TEST:',unit_status.check_names(t,ok),'units')
 rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)
