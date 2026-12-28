@@ -12,7 +12,8 @@ Until now one row stood for both launchers: the M202 Flash with a magazine of 7,
   burst, on three times the width; at half range the line is up to 160 m and the middle stands in all 7. The up / down
   spread stays the Flash's 2: a flat rocket that starts low would burn the ground in front of its own team.
 - Thermobaric Team (1177) -> FHJ-02 Team: it never had a thermobaric round. 12 men -> 6, armor 6 -> 8, as the QJZ-89 and QLZ-87 Teams of the same specialization; the
-  machine gun goes; 28 rockets (Osama 19:22: "total ammo 28 (4 packs)"; 6 before); ZBD-86G as a second ride, as those teams. 60 points unchanged.
+  machine gun goes; 28 rockets (Osama 19:22: "total ammo 28 (4 packs)"; 6 before); ZBD-86G as a second ride, as those teams. 60 -> 50 points (Osama 19:25: "I'm making it 6 man so if
+  anything it should be cheaper"): between the PF-98 Team (45) and the QLZ-87 Team (55).
 New rows from the 'plb' block, after every other row of it, so no number moves. Numbers from the data, not fired in a game."""
 FLASH, FLASH_ROUND, FHJ02, FHJ02_ROUND = 698, 550, 2013057, 2013058
 GODS, TEAM, LIKE = 1143, 1177, 1171          # Thunder Gods, the Rocket Force team, QLZ-87 Team
@@ -67,7 +68,7 @@ def apply(t, g, ok, rec):
     ok(len(rows('UnitArmorsJson', ArmorId=armor['Id'])) == 1 and (armor['ArmorValue'], armor['MaxHealthPoints']) == (6, 60), 'the team has its own armor row')
     ok((like_armor['ArmorValue'], like_armor['MaxHealthPoints'], len(rows('SquadMembersJson', UnitId=LIKE))) == (8, 5 * MEN, MEN), 'QLZ-87 Team: 6 men, armor 8, 5 health a man')
     g.put('ArmorsJson', armor['Id'], {'ArmorValue': 8, 'MaxHealthPoints': 5 * MEN})
-    g.put('Units', TEAM, {'HUDName': 'FHJ-02 Team'})
+    g.put('Units', TEAM, {'HUDName': 'FHJ-02 Team', 'Cost': 50})
     # after
     ok(same(W[w84], W[FLASH], NAMES) and same(A[round84], A[FLASH_ROUND], NAMES), 'FHJ-84 = M202 Flash')
     for uid, weapon, n, size in ((GODS, w84, 12, 9), (TEAM, FHJ02, 28, MEN)):
@@ -78,5 +79,5 @@ def apply(t, g, ok, rec):
     ok((A[FHJ02_ROUND]['DispersionHorizontalRadius'], A[FHJ02_ROUND]['DispersionVerticalRadius'], A[FHJ02_ROUND]['HealthAOERadius']) == (40.0, 2.0, 20.0), 'wall of fire: wide, not deep')
     ok(28 // W[FHJ02]['MagazineSize'] == 4 and 28 % W[FHJ02]['MagazineSize'] == 0 and 12 % W[w84]['MagazineSize'] == 0, 'whole loads only')
     rec['osama_fhj84_fhj02_1227'] = {'FHJ-84': {'weapon': w84, 'round': round84, 'unit': GODS, 'rockets': [6, 12]},
-                                     'FHJ-02 Team': {'unit': TEAM, 'men': [12, MEN], 'armor': [6, 8], 'rockets': [6, 28], 'burst': [4, 7], 'range_card': [400, 700], 'spread_card': [4, 80], 'cost': 60}}
+                                     'FHJ-02 Team': {'unit': TEAM, 'men': [12, MEN], 'armor': [6, 8], 'rockets': [6, 28], 'burst': [4, 7], 'range_card': [400, 700], 'spread_card': [4, 80], 'cost': [60, 50]}}
     return rec['osama_fhj84_fhj02_1227']
