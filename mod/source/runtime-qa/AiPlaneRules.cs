@@ -14,6 +14,10 @@ internal static class PlaneRules
         if (fired) return Strike.Keep; if (left >= 0f && left < Close(reach)) return Strike.Home;
         if (offered < 0f || sinceOrder <= Every) return Strike.Keep; return left >= 0f && left < Keeps && offered < Fresh ? Strike.Keep : Strike.Order;
     }
+    // The ordinary bots (Lateralus 28 Dec 2026, 15:29: "Do it for regular bots"): has a strike plane anything to attack? By what is aboard, as Commander.Bombing, GuidedRun and the patrol order use it: guided bombs up to 8,000 from the defended spot,
+    // other bombs 2,500, missiles, rockets and an anti-tank gun 6,000 from where it patrols or is now. Distances to the nearest known enemy group, below 0: none known. A group is known for 30 s after it was last seen
+    internal const float NoTarget = 10f, RunTakes = 60f, NoRebuy = 100f;   // home after so long without one; an attack order counts so long; so long the bot buys no other strike plane, else it would buy the next one at once
+    internal static bool HasTarget(bool guided, bool dumb, bool direct, float spot, float patrol) => guided && spot >= 0f && spot < 8000f || dumb && spot >= 0f && spot < 2500f || direct && patrol >= 0f && patrol < 6000f;
     // The ground guard, once a second. above: height over the ground; before: at the last look (below 0: not known); dt: the seconds between. Low flight is 100 over the ground. Under Lowest it acts. Soon: at this rate it is under Floor in
     // Ahead seconds. That is only written down: a plane that is ordered from 400 to 100 comes down fast too (by the way a climb takes, about 75 a second), and no log has the heights yet. A dive of 20 degrees at 280 a second falls 95 a
     // second, so Lowest alone can be too late for one; the lines will show it

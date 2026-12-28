@@ -58,7 +58,7 @@ internal static partial class Commander
         public readonly List<(int uid, Vector3 pos)> Spawns = new(), HeliSpawns = new(), PlaneSpawns = new(); public readonly List<Vector3> EnemySpawns = new(); public int Index; public Vector3 Goal; public int EnemyTeamUid;
         public readonly Dictionary<int, Role> Units = new(); public readonly List<TaskForce> Forces = new();
         public float NextRetreat, RaidAt; public Raid Raid; public readonly Dictionary<int, Watcher> Watch = new(); public readonly Dictionary<int, float> Garrison = new(); public readonly Dictionary<int, int> RadarNo = new(); public float NextBuy, NextOrder, NextReport; public int Buys, Orders, Spent; public NodeSpawnMultiUnits Sink; public Role PendingRole; public float SinkAt;
-        public bool SawEnemyArty; public float LastCounterBattery = -999f; public AiBuy Plan; public AiBuy.Buy Bought;
+        public bool SawEnemyArty; public float LastCounterBattery = -999f, NoStrikeAt = -999f; public AiBuy Plan; public AiBuy.Buy Bought;
         public readonly Dictionary<int, float> Value = new();
         public readonly HashSet<int> Infantry = new(), StaticRadar = new(); 
         public readonly HashSet<int> SeadPlanes = new(), StrikePlanes = new(), RadarDry = new(), GunPlanes = new(); public float FighterAt = -999f, NextPark; public readonly HashSet<int> CoverPlanes = new(), CoverHelis = new(), AaHelis = new(); 
@@ -115,7 +115,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); airReach.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeSeen.Clear(); SamPlaneReset(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); squadAmmo.Clear(); squadStill.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); airReach.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeSeen.Clear(); strikeIdle.Clear(); SamPlaneReset(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); squadAmmo.Clear(); squadStill.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -942,7 +942,7 @@ internal static partial class Commander
             if (r == Role.Armor) i.Tanks++; else if (r is Role.Inf or Role.AT && b.Infantry.Contains(u)) i.Squads++; if (r is not (Role.Supply or Role.Transport or Role.Other)) i.Fighting++; if (r is Role.AA or Role.Arty && !b.Infantry.Contains(u)) i.Rear++;
         }
         // planes lost in the last 5 min: no new one for 100 s after the last loss per plane lost (100, 200, 300 s)
-        b.PlanesLost.RemoveAll(t => now - t > 300f); i.NoPlanes = b.PlanesLost.Count > 0 && now - b.PlanesLost[^1] < Math.Min(300f, 100f * b.PlanesLost.Count);
+        b.PlanesLost.RemoveAll(t => now - t > 300f); i.NoPlanes = b.PlanesLost.Count > 0 && now - b.PlanesLost[^1] < Math.Min(300f, 100f * b.PlanesLost.Count); i.NoStrike = now - b.NoStrikeAt < PlaneRules.NoRebuy;
         var g = Groups(b); i.Enemies = g.Count; i.ArmourGroups = g.Count(x => x.armour); foreach (var x in g) i.BigTarget = Math.Max(i.BigTarget, x.cost);
         if (AiRules.BuyingPicture.On(b.Group.Plus)) foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid))
         {
@@ -2092,7 +2092,7 @@ internal static partial class Commander
             S(b, "plane_sold_spent"); if (Few(saleLogs++, 20)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] back to base and sold ({why})");
         }
         if (AiRules.PlaneRuns.On(b.Group.Plus)) return;   // the LLM's team: CommanderPlanes.cs
-        Bombing(bus, b, front, now);
+        Bombing(bus, b, front, now); NoTargetHome(bus, b, front, now);
         // planes: the vanilla Skirmish patrol (Kadaga_Skirmish A5AirBigBomb) over the defended zone (DefendSpot), 3,000 m aggressive radius
         // (was the front, 8,000 m) and afterburner; the engine's AirCombatSystem picks and attacks targets. Re-issued every 90 s.
         // dev.20 test (Lateralus: "I still see planes with no ground attack weapons (other than their gun) being given attack orders against
@@ -2184,6 +2184,30 @@ internal static partial class Commander
             }
             catch (Exception e) { Err("bombing run", e); }
         }
+    }
+    // A strike plane without a target goes home and is sold (Lateralus 28 Dec 2026; AiRules.StrikeNoTargetHome): until then it flew its patrol until the fuel was low, and paid back later because of the fuel it had used. Only planes bought to
+    // attack ground units; fighters, also those with bombs, and SEAD planes stay. Not during an attack order, and not with an enemy plane behind it
+    static readonly Dictionary<int, float> strikeIdle = new();   // since when it has no target
+    static void NoTargetHome(EcsEventBus bus, Bot b, Vector3 defend, float now)
+    {
+        if (!AiRules.StrikeNoTargetHome.On(b.Group.Plus)) return;
+        try
+        {
+            var groups = Groups(b); var post = Vector3.Lerp(b.Spawn, defend, 0.4f); float Near(Vector3 v, bool aimed) { float d = -1f; foreach (var g in groups) if (g.cost > 0 && (!aimed || g.best > 0) && (d < 0f || Flat(g.at, v) < d)) d = Flat(g.at, v); return d; }
+            foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home).ToList())
+                foreach (var u in tf.Units.ToList())
+                {
+                    if (!b.StrikePlanes.Contains(u) || b.SeadPlanes.Contains(u) || b.CoverPlanes.Contains(u) || !entByUid.TryGetValue(u, out var e) || !e.IsAlive) continue;
+                    var p = PosOf(u); var load = BotPlaneGuns.Read(e); if (p == Vector3.zero || !load.known) continue;
+                    float patrol = Near(post, false), here = Near(p, false); if (patrol < 0f || here >= 0f && here < patrol) patrol = here;
+                    bool target = PlaneRules.HasTarget(load.guidedBombs, load.bombs && !load.guidedBombs, load.missile || load.rockets || AiFacts.StrongGun(unitIdOf.GetValueOrDefault(u)), Near(defend, load.guidedBombs), patrol);
+                    if (target || now - tf.BombAt < PlaneRules.RunTakes || now - b.LastCounterBattery < PlaneRules.RunTakes || Hunted(tf, now)) { strikeIdle.Remove(u); continue; }
+                    if (!strikeIdle.TryGetValue(u, out float since)) { strikeIdle[u] = now; continue; } if (now - since < PlaneRules.NoTarget) continue;
+                    strikeIdle.Remove(u); b.NoStrikeAt = now; S(b, "strike_no_target_home"); try { CmdAbility(bus, Ints(new List<int> { u }), NodeAbilityEnum.Afterburner, false, true); } catch (Exception x) { Err("afterburner", x); }
+                    GoHome(bus, b, tf, u, $"no target for {now - since:0} s, {groups.Count} enemy group(s) known", now);
+                }
+        }
+        catch (Exception e) { Err("no target home", e); }
     }
     static int guidedLogs;
     static bool GuidedRun(EcsEventBus bus, Bot b, TaskForce tf, List<int> planes, Vector3 defend, float now)
