@@ -7,10 +7,12 @@ of the 'uk' block; the block was full after it, so the others are in the 'euro' 
   FR Crotale NG v2  the same truck pulls the launcher, one vehicle (01:24: "the Crotale should have the MRAP pulling it and that should be one vehicle").
   ... v2            a second model next to the card the mod has already, to compare them (as Osama 21 Dec: "make dev unit coppies").
   FR VAB 4x4        the old FR VAB (1428) stays hidden (euro_held_1125.py); its card row is made new here.
-  IT                the first two vehicles of the Italian preview spec. The Centauro copies the ZTL-11: the one wheeled 105 mm gun vehicle in the game.
+  FR AMX-10RCR, IT Centauro II   copies of the ZTL-11 as well. IT Freccia: copy of the BALT Vilkas (30 mm and Spike on a wheeled 8x8).
+  IT                the first vehicles of the Italian preview spec. The Centauro copies the ZTL-11: the one wheeled 105 mm gun vehicle in the game.
 The Skyranger 30 and GTK Boxer models need no card: they go on DE Skyranger 30 and DE GTK Boxer of spec 92 (nlde_marines_1227.py)."""
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
 FR, DE, UK, SAS, IT, EURO = 24, 25, 80, 91, 90, 5
+IT_RIDE = '*IT'   # no Italian vehicle carries squads yet: every Italian squad that fits may ride
 # Name (= models.json key): (card name, source unit Name, changed fields, rides like this unit or None, spec or None = the source's own specs)
 CARDS = {
     'FR Serval': ('Serval', 'FR Panhard GD', {'InfantrySlots': 8}, 'TEST FR VBMR Griffon', None),
@@ -27,6 +29,13 @@ CARDS = {
     'UK MRZR': ('MRZR', 'TEST UK LSV', {}, None, None),
     'IT Ariete': ('C1 Ariete', 'DE Leopard 2A6', {}, None, IT),
     'IT Centauro': ('B1 Centauro', 'PLA ZTL-11', {}, None, IT),
+    # 28 Dec 01:4x: the rest of the downloads (01:38 "build it all I want all the models in the next dev build"; 01:4x "downloaded 2 more italian units")
+    'FR VAB HOT': ('VAB HOT', 'TEST FR AMX-10P HOT', {}, None, None),
+    'FR Leclerc XLR v3': ('Leclerc XLR v3', 'FR Leclerc XLR', {}, None, None),
+    'FR Leclerc AMX-56': ('Leclerc AMX-56', 'FR Leclerc XLR', {}, None, None),
+    'FR AMX-10RCR': ('AMX-10RCR', 'PLA ZTL-11', {}, None, FR),
+    'IT Centauro II': ('Centauro II', 'PLA ZTL-11', {}, None, IT),
+    'IT Freccia': ('VBM Freccia', 'BALT Vilkas', {'InfantrySlots': 8}, IT_RIDE, IT),
 }
 
 
@@ -57,12 +66,17 @@ def apply(t, g, ok, rec, names):
                 ok(not o.get('ReplaceUnitId'), (name, 'source option swaps the unit', o['Id'])); g.add('OptionsJson', o, {'ModificationId': nm})
         for sa in sas: g.add('SpecializationAvailabilitiesJson', sa, {'UnitId': uid, **({'SpecializationId': spec} if spec else {})})
         riders = []
-        if like:
+        if like == IT_RIDE:   # a transport row like the French ones, for every squad with a card in the Italian spec
+            pat = rows('TransportAvailabilitiesJson', UnitId=one('TEST FR VBMR Griffon'))[0]
+            for a in rows('SpecializationAvailabilitiesJson', SpecializationId=IT):
+                n = len(rows('SquadMembersJson', UnitId=a['UnitId']))
+                if n and n <= U[uid]['InfantrySlots']: g.add('TransportAvailabilitiesJson', pat, {'UnitId': uid, 'SpecializationAvailabilityId': a['Id']}); riders.append(U[a['UnitId']]['HUDName'])
+        elif like:
             for r in rows('TransportAvailabilitiesJson', UnitId=one(like)):
                 squad = SA[r['SpecializationAvailabilityId']]['UnitId']
                 if len(rows('SquadMembersJson', UnitId=squad)) <= U[uid]['InfantrySlots']:
                     g.add('TransportAvailabilitiesJson', r, {'UnitId': uid}); riders.append(U[squad]['HUDName'])
-            ok(riders, (name, 'carries a squad'))
+        ok(riders or not like, (name, 'carries a squad'))
         for tab in LINKS + ('ModificationsJson',): ok(len(rows(tab, UnitId=uid)) == len(rows(tab, UnitId=src)), (name, tab, 'copied'))
         res[name] = {'unit': uid, 'hud': hud, 'copy_of': f'{source} ({src})', 'cost': U[uid]['Cost'], 'spec': spec or [x['SpecializationId'] for x in sas], 'changed': change, 'riders': riders}
     rec.setdefault('osama_models_1228', {}).update(res)

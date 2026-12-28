@@ -563,7 +563,11 @@
     "UK MRZR | Weapons HMMWV RCW": 3300014,
     "UK MRZR | Armory HMMWV RCW": 3300015,
     "UK MRZR | Ability HMMWV RCW ": 3300016,
-    "IT Ariete | Armory M1A2C": 3300017
+    "IT Ariete | Armory M1A2C": 3300017,
+    "FR VAB HOT | Armor Stryker ATGM": 3300018,
+    "FR VAB HOT | Weapons Stryker ATGM": 3300019,
+    "FR Leclerc XLR v3 | Armory M1A2C": 3300020,
+    "FR Leclerc AMX-56 | Armory M1A2C": 3300021
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -618,7 +622,23 @@
     "IT Ariete | Armory M1A2C | Armor M1A2C Trophy": 32149,
     "IT Ariete | Armory M1A2C | Armor M1A2C TUSK1 Trophy": 32150,
     "IT Ariete | Armory M1A2C | Armor M1A2C TUSK2 Trophy": 32151,
-    "IT Ariete | Armory M1A2C | Armor M1A2C TUSK2": 32152
+    "IT Ariete | Armory M1A2C | Armor M1A2C TUSK2": 32152,
+    "FR VAB HOT | Armor Stryker ATGM | Armor StrykerATGM Base": 32153,
+    "FR VAB HOT | Armor Stryker ATGM | Armor StrykerATGM SRAT": 32154,
+    "FR VAB HOT | Weapons Stryker ATGM | MainTurret Stryker ATGM TOW2A": 32155,
+    "FR VAB HOT | Weapons Stryker ATGM | MainTurret Stryker ATGM TOW2B": 32156,
+    "FR Leclerc XLR v3 | Armory M1A2C | Armor M1A2C Base": 32157,
+    "FR Leclerc XLR v3 | Armory M1A2C | Armor M1A2C TUSK": 32158,
+    "FR Leclerc XLR v3 | Armory M1A2C | Armor M1A2C Trophy": 32159,
+    "FR Leclerc XLR v3 | Armory M1A2C | Armor M1A2C TUSK1 Trophy": 32160,
+    "FR Leclerc XLR v3 | Armory M1A2C | Armor M1A2C TUSK2 Trophy": 32161,
+    "FR Leclerc XLR v3 | Armory M1A2C | Armor M1A2C TUSK2": 32162,
+    "FR Leclerc AMX-56 | Armory M1A2C | Armor M1A2C Base": 32163,
+    "FR Leclerc AMX-56 | Armory M1A2C | Armor M1A2C TUSK": 32164,
+    "FR Leclerc AMX-56 | Armory M1A2C | Armor M1A2C Trophy": 32165,
+    "FR Leclerc AMX-56 | Armory M1A2C | Armor M1A2C TUSK1 Trophy": 32166,
+    "FR Leclerc AMX-56 | Armory M1A2C | Armor M1A2C TUSK2 Trophy": 32167,
+    "FR Leclerc AMX-56 | Armory M1A2C | Armor M1A2C TUSK2": 32168
    }
   }
  }
