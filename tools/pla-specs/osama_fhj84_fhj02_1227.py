@@ -5,14 +5,14 @@ Until now one row stood for both launchers: the M202 Flash with a magazine of 7,
 - FHJ-84 (new weapon and round): the shoulder launcher, an exact copy of the M202 Flash (698 / 550): 4 loaded, bursts of 4, reload 6 s. Thunder Gods (1143) carry it
   in place of the FHJ-02, 12 rockets as the Flash squads (6 before). 80 points unchanged.
 - FHJ-02 (2013057 / 2013058): the seven-tube cluster launcher. Real one: 62 mm, 7 tubes, 21 kg empty, crew of 3, "7 rockets in 3.5 seconds", 800 m (ARMSNET). Here
-  all 7 in one burst, 0.5 s apart, reload 20 s, aim 2-3 s, not on the move (as the QLZ-87 on its tripod), 600 m on the card (as the PF-98 HEAT, also an 800 m weapon). The
+  all 7 in one burst, 0.5 s apart, reload 20 s, aim 2-3 s, not on the move (as the QLZ-87 on its tripod), 700 m on the card (Osama 19:22: "Decently long range. Maybe 700?"): past the rifles (500) and light machine guns (600), short of the tripod QJZ-89 and QLZ-87 (800). The
   fire of each rocket is unchanged (damage 5 over 10 s, 40 m radius on the card).
   The idea: a WALL OF FIRE. The salvo spreads sideways, 80 m to each side at full range (40 m at half range), instead of landing on one spot: up to 240 m of
   front burns for 10 s (each fire reaches 40 m to every side). Calculated: a squad in the middle of the line stands in 3.5 fires on average, about the 4 of a Flash
   burst, on three times the width; at half range the line is up to 160 m and the middle stands in all 7. The up / down
   spread stays the Flash's 2: a flat rocket that starts low would burn the ground in front of its own team.
 - Thermobaric Team (1177) -> FHJ-02 Team: it never had a thermobaric round. 12 men -> 6, armor 6 -> 8, as the QJZ-89 and QLZ-87 Teams of the same specialization; the
-  machine gun goes; 14 rockets (two full loads, 6 before); ZBD-86G as a second ride, as those teams. 60 points unchanged.
+  machine gun goes; 28 rockets (Osama 19:22: "total ammo 28 (4 packs)"; 6 before); ZBD-86G as a second ride, as those teams. 60 points unchanged.
 New rows from the 'plb' block, after every other row of it, so no number moves. Numbers from the data, not fired in a game."""
 FLASH, FLASH_ROUND, FHJ02, FHJ02_ROUND = 698, 550, 2013057, 2013058
 GODS, TEAM, LIKE = 1143, 1177, 1171          # Thunder Gods, the Rocket Force team, QLZ-87 Team
@@ -51,7 +51,7 @@ def apply(t, g, ok, rec):
     # FHJ-02 = the seven-tube launcher
     g.put('WeaponsJson', FHJ02, {'HUDIcon': ICON02, 'ShotsPerBurstMin': 7, 'ShotsPerBurstMax': 7, 'TimeBetweenShotsInBurst': 0.5, 'MagazineReloadTimeMin': 20.0,
                                  'MagazineReloadTimeMax': 20.0, 'AimTimeMin': 2.0, 'AimTimeMax': 3.0, 'CanShootOnTheMove': False})
-    g.put('AmmunitionsJson', FHJ02_ROUND, {'GroundRange': 300.0, 'DispersionHorizontalRadius': 40.0})
+    g.put('AmmunitionsJson', FHJ02_ROUND, {'GroundRange': 350.0, 'DispersionHorizontalRadius': 40.0})
     # the team
     men = rows('SquadMembersJson', UnitId=TEAM); gunner = [m for m in men if m['SpecialWeaponId'] == FHJ02]
     plain = [m for m in men if m['PrimaryWeaponId'] == QBZ and not m['SpecialWeaponId']]
@@ -62,7 +62,7 @@ def apply(t, g, ok, rec):
         elif not m['SpecialWeaponId']: g.put('SquadMembersJson', m['Id'], {'DeathPriority': 2})
     for tab in ('SquadWeaponsJson', 'WeaponAmmunitionsJson'): g.remove(tab, one(tab, UnitId=TEAM, WeaponId=QBB)['Id'])
     g.put('SquadWeaponsJson', one('SquadWeaponsJson', UnitId=TEAM, WeaponId=FHJ02)['Id'], {'Order': 2})
-    g.put('WeaponAmmunitionsJson', one('WeaponAmmunitionsJson', UnitId=TEAM, WeaponId=FHJ02)['Id'], {'Quantity': 14})
+    g.put('WeaponAmmunitionsJson', one('WeaponAmmunitionsJson', UnitId=TEAM, WeaponId=FHJ02)['Id'], {'Quantity': 28})
     armor, like_armor = (AR[one('UnitArmorsJson', UnitId=i)['ArmorId']] for i in (TEAM, LIKE))
     ok(len(rows('UnitArmorsJson', ArmorId=armor['Id'])) == 1 and (armor['ArmorValue'], armor['MaxHealthPoints']) == (6, 60), 'the team has its own armor row')
     ok((like_armor['ArmorValue'], like_armor['MaxHealthPoints'], len(rows('SquadMembersJson', UnitId=LIKE))) == (8, 5 * MEN, MEN), 'QLZ-87 Team: 6 men, armor 8, 5 health a man')
@@ -70,13 +70,13 @@ def apply(t, g, ok, rec):
     g.put('Units', TEAM, {'HUDName': 'FHJ-02 Team'})
     # after
     ok(same(W[w84], W[FLASH], NAMES) and same(A[round84], A[FLASH_ROUND], NAMES), 'FHJ-84 = M202 Flash')
-    for uid, weapon, n, size in ((GODS, w84, 12, 9), (TEAM, FHJ02, 14, MEN)):
+    for uid, weapon, n, size in ((GODS, w84, 12, 9), (TEAM, FHJ02, 28, MEN)):
         now = rows('SquadMembersJson', UnitId=uid); carried = {w for m in now for w in (m['PrimaryWeaponId'], m['SpecialWeaponId']) if w}
         ok(len(now) == size and carried == {r['WeaponId'] for r in rows('SquadWeaponsJson', UnitId=uid)} == {r['WeaponId'] for r in rows('WeaponAmmunitionsJson', UnitId=uid)},
            (uid, 'card + ammunition = carried weapons'))
         ok([m['DeathPriority'] for m in now if m['SpecialWeaponId'] == weapon] == [1] and one('WeaponAmmunitionsJson', UnitId=uid, WeaponId=weapon)['Quantity'] == n, (uid, 'one launcher', n))
     ok((A[FHJ02_ROUND]['DispersionHorizontalRadius'], A[FHJ02_ROUND]['DispersionVerticalRadius'], A[FHJ02_ROUND]['HealthAOERadius']) == (40.0, 2.0, 20.0), 'wall of fire: wide, not deep')
-    ok(14 % W[FHJ02]['MagazineSize'] == 0 and 12 % W[w84]['MagazineSize'] == 0, 'whole loads only')
+    ok(28 // W[FHJ02]['MagazineSize'] == 4 and 28 % W[FHJ02]['MagazineSize'] == 0 and 12 % W[w84]['MagazineSize'] == 0, 'whole loads only')
     rec['osama_fhj84_fhj02_1227'] = {'FHJ-84': {'weapon': w84, 'round': round84, 'unit': GODS, 'rockets': [6, 12]},
-                                     'FHJ-02 Team': {'unit': TEAM, 'men': [12, MEN], 'armor': [6, 8], 'rockets': [6, 14], 'burst': [4, 7], 'range_card': [400, 600], 'spread_card': [4, 80], 'cost': 60}}
+                                     'FHJ-02 Team': {'unit': TEAM, 'men': [12, MEN], 'armor': [6, 8], 'rockets': [6, 28], 'burst': [4, 7], 'range_card': [400, 700], 'spread_card': [4, 80], 'cost': 60}}
     return rec['osama_fhj84_fhj02_1227']
