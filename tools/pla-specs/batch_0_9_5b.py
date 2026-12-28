@@ -1661,8 +1661,10 @@ import osama_cn_launchers_1227;print('CN LAUNCHERS 1227',json.dumps(osama_cn_lau
 import osama_hj8_icons_1227;print('HJ-8 ICONS 1227',json.dumps(osama_hj8_icons_1227.apply(t,g,ok,rec)))
 # QN-202: the thin launcher; CH-901 and QN-502 no longer borrow its picture (Osama 27 Dec 23:08). See osama_qn202_icon_1227.py.
 import osama_qn202_icon_1227;print('QN-202 ICON 1227',json.dumps(osama_qn202_icon_1227.apply(t,g,ok,rec)))
-# ROC spec: 250 points each from vehicles and aircraft to support (Osama 27 Dec 23:49). See osama_roc_points_1227.py.
+# ROC spec: 250 points from aircraft to support (Osama 28 Dec 00:0x). See osama_roc_points_1227.py.
 import osama_roc_points_1227;print('ROC POINTS 1227',json.dumps(osama_roc_points_1227.apply(t,g,ok,rec,roc_hook.dev_version(V))))
+# ROC cards: CM-32 / CM-33 one card, CM-34 full load, M41D, ASSC Stand-off, SF Section, Cheetah 105 (Osama 27 Dec 23:51 to 28 Dec 00:0x). See osama_roc_cards_1228.py.
+import osama_roc_cards_1228;print('ROC CARDS 1228',json.dumps(osama_roc_cards_1228.apply(t,g,ok,rec,roc_hook.dev_version(V))))
 # Infantry prices, ammunition and kits (Lateralus 27 Dec 21:07). See lateralus/infantry_batch_1227.py.
 import infantry_batch_1227;print('INFANTRY BATCH 1227',json.dumps(infantry_batch_1227.apply(t,g,ok,rec),ensure_ascii=False))
 # Two more PF-97 carriers: the disposable squad rate of the Sea Dragons follows (squad-reload.json); no other squad's.
