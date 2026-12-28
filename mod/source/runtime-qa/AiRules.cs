@@ -29,6 +29,7 @@ internal static class AiRules
         HoldMiddle = Llm("HoldMiddle", "a middle zone of ours in danger comes before a new one, and the last group on it stays"),
         LeaveGuard = Llm("LeaveGuard", "one unit stays on a middle zone when the group goes on"),
         GuardIsInfantry = Llm("GuardIsInfantry", "that guard is infantry, anti-tank teams first, as many as the server says (leave_infantry), and it does not follow its group across the map (guard_stays); the ordinary bots have no guard at all yet", "LeaveGuard"),
+        HoldersStay = Llm("HoldersStay", "squads on foot hold a zone of ours to the end, the vehicles still fall back behind it; off until the server says hold_stays 1. For the ordinary bots Lateralus decides"),
         OneGroupPerIntruder = Llm("OneGroupPerIntruder", "a small intruder at home gets one group, not two"),
         OwnSides = Llm("OwnSides", "two groups on one zone attack it from different sides"),
         EnemyOfThisZone = Llm("EnemyOfThisZone", "an enemy nearer to another zone does not count against this one"),

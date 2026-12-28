@@ -83,7 +83,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Sams(); Ends(); Escorts(); AllIn(); Alone(); Guard(); Refused(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); HoldStays(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Sams(); Ends(); Escorts(); AllIn(); Alone(); Guard(); Refused(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -224,6 +224,37 @@ internal static class FreeSim
             string h = Heals(""); N($"0: a hurt team loses its post and goes with the group ({h})", h.StartsWith("22:") && !h.EndsWith("Post")); h = Heals(",\"guard_returns\":1"); N($"1: it keeps its post while it heals and is sent back to it ({h})", h == "21,22:Post"); h = Heals(",\"guard_returns\":1", true); N($"1: the zone was lost meanwhile: with its group ({h})", !h.Contains("21") && !h.EndsWith("Post"));
         }
         Set("\"leave_infantry\":0"); a = Go(Mixed()); N("0: nobody stays", a.Post.Count == 0); Tune.Reset();
+    }
+    // hold_stays (Virgil, NOTE188; Osama 28 Dec 2026: "all his infantry ran out of I", "him running is causing him to lose his units"). Group 8A on zone 2, ours: two tanks and five squads, "hold"; then losses and an enemy
+    static void HoldStays()
+    {
+        void N(string what, bool ok) => Check("Q8 holders stay", ok, what); void Set(string numbers) { Tune.Reset(); if (numbers == "") return; using var j = JsonDocument.Parse($"{{\"tune\":{{{numbers}}}}}"); Tune.Read(j.RootElement, _ => { }); } const string On = "\"hold_stays\":1";
+        OpsUnit Tank(int id, float x = 2000f) => new() { Id = id, X = x, Value = 200 }; OpsUnit Squad(int id, float x = 2000f) => new() { Id = id, X = x, Z = 60, Value = 80, Foot = true, Squads = 1 }; OpsUnit Ride(int id, float x) => new() { Id = id, X = x, Value = 150, Foot = true, Squads = 1, Rides = true };
+        (BattleGroup g, List<OpsOrder> o, List<OpsOrder> all) Play(string numbers, string stance = "hold", int owner = 1, bool enemyIn = false, float foe = 900f, bool plus = true, Action<List<OpsUnit>> units = null, int lose = 3, bool camp = false, int passes = 1)
+        {
+            Set(numbers); var zs = new List<OpsZone> { new() { Id = 1, X = 900, Owner = 1, Share = 0.2f, Points = 2 }, new() { Id = 2, X = 2000, Owner = owner, Share = 0.5f, Points = 4 }, new() { Id = 3, X = 3600, Owner = -1, Share = 0.6f, Points = 4 } }; if (camp) zs.Add(new() { Id = 4, X = 1700, Z = 900, Owner = 1, Share = 0.45f, Points = 4 });
+            var us = new List<OpsUnit> { Tank(1), Tank(2), Squad(11), Squad(12), Squad(13), Squad(14), Squad(15) }; units?.Invoke(us); var es = new List<OpsEnemy>(); var g = new BattleGroup { Bot = 8, Plus = plus, Zone = 2, Command = new OpsCommand { Zone = 2, Stance = "hold", Until = 9999f, Insisted = true } }; var all = new List<OpsOrder>(); List<OpsOrder> P(float t) { var o = AiOps.Plan(g, us, es, zs, new(), 0, 0, t, t, (x, z) => (x, z)); all.AddRange(o); return o; }
+            float t = 500f; for (; t < 530f; t += 6f) P(t); all.Clear(); g.Command.Stance = stance; if (stance == "retreat") g.Command.Done = false; us.RemoveAll(u => u.Id == 2 || u.Id > 15 - lose + 1 && u.Id <= 15); es.Add(new() { X = 2300, Value = foe }); zs[1].EnemyIn = enemyIn; List<OpsOrder> last = new(); for (int k = 0; k < passes; k++, t += 6f) last = P(t); return (g, last, all);
+        }
+        string S(List<OpsOrder> o, OpsKind k) => string.Join(",", o.Where(q => q.Kind == k).Select(q => q.Unit).OrderBy(q => q));
+        var a = Play(""); N($"0, as today: everybody falls back ({S(a.all, OpsKind.FallBack)}; {a.g.State})", S(a.all, OpsKind.FallBack) == "1,11,12,13" && a.g.Wave.Count == 0);
+        a = Play(On); N($"1: the tank falls back, the three squads stay ({S(a.all, OpsKind.FallBack)}; {a.g.State})", S(a.all, OpsKind.FallBack) == "1" && a.g.Wave.SetEquals(new[] { 11, 12, 13 }) && a.g.FallBacks == 1);
+        a = Play(On, passes: 20, enemyIn: true); N($"1: 2 minutes later, the enemy in the zone: no squad was sent away or into the open ({a.g.State})", a.g.Wave.IsSupersetOf(new[] { 11, 12, 13 }) && !a.all.Any(o => o.Unit > 10 && o.Kind is not OpsKind.Hold));
+        a = Play("", passes: 20, enemyIn: true); N($"0: they gather outside ({a.g.State})", a.g.Wave.Count == 0 && a.all.Any(o => o.Unit > 10 && o.Kind == OpsKind.Muster));
+        a = Play(On, stance: "retreat"); N($"1: the general says fall back: everybody goes ({S(a.all, OpsKind.FallBack)})", S(a.all, OpsKind.FallBack) == "1,11,12,13");
+        a = Play(On, owner: -1, foe: 900f, stance: "push"); N($"1: a zone of the enemy: no squad is held there ({a.g.State})", a.g.Stayed == 0);
+        a = Play(On + ",\"fallback_at\":0.8,\"fallback_against\":1", foe: 700f, lose: 1); N($"1 with the server's 0.8 and 1.0: the squads stay ({S(a.all, OpsKind.FallBack)}; {a.g.State})", !a.all.Any(o => o.Unit > 10 && o.Kind == OpsKind.FallBack));
+        a = Play("\"fallback_at\":0.8,\"fallback_against\":1", foe: 700f, lose: 1); N($"0 with 0.8 and 1.0 against 700: all fall back ({S(a.all, OpsKind.FallBack)})", a.all.Any(o => o.Unit > 10 && o.Kind == OpsKind.FallBack)); a = Play("", foe: 700f, lose: 1); N($"0 with today's 0.6 and 1.5 against 700: nobody does ({S(a.all, OpsKind.FallBack)}): the server's numbers pull holders out earlier", !a.all.Any(o => o.Kind == OpsKind.FallBack));
+        a = Play(On, plus: false); var b = Play("", plus: false); N("the ordinary bots: as today", S(a.all, OpsKind.FallBack) == S(b.all, OpsKind.FallBack) && a.g.Stayed == 0);
+        a = Play(On, units: u => { u.RemoveAll(q => q.Id <= 2); }, lose: 3); N($"1: squads alone: nobody falls back, he is not told of a beaten wave ({a.g.State}, {a.g.FallBacks})", a.g.FallBacks == 0 && a.g.Wave.Count == 3 && a.g.Stayed == 3);
+        a = Play(On, units: u => u.Add(Squad(10, 1200f)), passes: 3); N("1: a squad 800 off goes into the zone, not to the gathering point", a.g.Wave.Contains(10)); a = Play(On, units: u => u.Add(Squad(10, 400f)), passes: 3); N("1: one 1,600 off does not walk there", !a.g.Wave.Contains(10));
+        a = Play(On, units: u => u.Add(Ride(9, 900f)), passes: 3); N("1: a loaded ride is no squad on foot: with the vehicles", !a.g.Wave.Contains(9));
+        a = Play(On, camp: true); N($"1: the vehicles gather behind their zone, not on another one ({a.g.MusterX:0}, {a.g.MusterZ:0})", a.g.Camp < 0 && MathF.Abs(a.g.MusterZ) < 50f);
+        {   // infantry that was left behind: today's end at three times its strength
+            int Post(string numbers, float foe, int owner = 1) { Set("\"leave_infantry\":4" + numbers); var zs = new List<OpsZone> { new() { Id = 1, X = 900, Owner = 1, Share = 0.2f }, new() { Id = 2, X = 2000, Owner = 1, Share = 0.5f, Points = 4 }, new() { Id = 3, X = 3600, Owner = -1, Share = 0.6f, Points = 4 } }; var us = new List<OpsUnit> { Tank(1), Tank(2), Squad(11), Squad(12), Squad(13), Squad(14) }; var es = new List<OpsEnemy>(); var g = new BattleGroup { Bot = 8, Plus = true, Zone = 2, Command = new OpsCommand { Zone = 3, Stance = "push", Until = 9999f, Insisted = true } }; void P(float t) => AiOps.Plan(g, us, es, zs, new(), 0, 0, t, t, (x, z) => (x, z)); P(500f); int first = g.Post.Count; es.Add(new() { X = 2000, Value = foe }); zs[1].Owner = owner; P(506f); return first == 2 ? g.Post.Count : -1; }
+            N("0: the guard ends at three times its strength", Post("", 900f) == 0); N("1: it stays", Post("," + On, 900f) == 2); N("1: its zone is lost: over", Post("," + On, 900f, -1) == 0);
+        }
+        Tune.Reset();
     }
     // a guard that is refused (guard_refused) and what a new group is counted by (split_moves). 8A of ten units of 200 stands on Bravo, which is ours and quiet: two tanks, four squads, two anti-tank teams, two IFVs
     static void Refused()
