@@ -4,12 +4,14 @@
 
 **Short answer: cut the outline out of a real reference photo, straight from the side, and leave the inside almost empty, like the game's own `INF_M4_MOD2` (M4A1 Mod. II).** Lateralus: "Lets go with A and this should be the standard for designing weapon icons from now on."
 
-- **Examples:** `FA_PLA_WP_QBZ191`, `_SPEAR_SHORTY`, `_QBU10`, `_QJB201`.
+- **Examples:** `FA_PLA_WP_QBZ191`, `_SPEAR_SHORTY`, `_QBU10`, `_QJB201`. All drawings are in `photo_icons.py`.
 - **Source:** always a photo of the real weapon. Use the photos that Osama gave first. Never use our 3D models: icons drawn from them "lose the realistic appearance".
 - **Outline:** the photo's own, soft, with every small bump. Do not draw it from straight blocks and do not snap it to pixels. Line width 0.95 px.
 - **View:** straight from the side. Level a photo taken at an angle, and redraw from the side each part that it shows in perspective (bipod legs, pouches, scope ends).
 - **Proportions:** each part has the size it has on the photo. Do not draw the gun smaller to fit a long suppressor; shorten the suppressor.
 - **Inside:** small cut-outs only: magazine windows, handguard slots, ejection port, sight dots. No lines between parts, no texture on grips, no line close beside an edge.
+- **Scope on a side mount** (Lateralus, QLZ-87): draw the scope and its bracket as parts in front of the gun, with their own complete outline over the body (`front` in `photo_cut.py`).
+- **Launch tubes** (Lateralus, PF-98): a tube without details looks empty. Draw its bands, end caps and sight bracket.
 - **Vent holes:** the real size is more important than the number. Draw thick ovals. Holes on a face that turns away can be thinner.
 - **Rail teeth:** even spacing.
 - **Two sizes, one drawing:** 234 x 90 and the same drawing at 117 x 45 (`_SMALL`). Details may blur when the game shrinks them.
@@ -137,3 +139,4 @@ The facing check therefore compares only the solid part (alpha above 200). Not s
 - 2026-12-28 10:43:57 PST (America/Los_Angeles) — Tripod standard 234 x 108; PF-98 (tripod), FHJ-02, HJ-8E and HJ-8H weapon icons redrawn (Lateralus).
 - 2026-12-28 11:05:12 PST (America/Los_Angeles) — Unit icon standard; HJ-8E, HJ-8H and FHJ-02 Team unit icons (Lateralus).
 - 2026-12-28 12:32:39 PST (America/Los_Angeles) — New standard: photo cut-outs with an almost empty inside, as INF_M4_MOD2 (replaces the MTL-30 benchmark); QBZ-191, SPEAR Shorty, QBU-10 and QJB-201 redrawn (Lateralus).
+- 2026-12-28 13:13:56 PST (America/Los_Angeles) — 18 more infantry icons redrawn to the standard; rules for scopes on side mounts and launch tubes (Lateralus).
