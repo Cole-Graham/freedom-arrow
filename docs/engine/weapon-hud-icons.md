@@ -140,3 +140,4 @@ The facing check therefore compares only the solid part (alpha above 200). Not s
 - 2026-12-28 11:05:12 PST (America/Los_Angeles) — Unit icon standard; HJ-8E, HJ-8H and FHJ-02 Team unit icons (Lateralus).
 - 2026-12-28 12:32:39 PST (America/Los_Angeles) — New standard: photo cut-outs with an almost empty inside, as INF_M4_MOD2 (replaces the MTL-30 benchmark); QBZ-191, SPEAR Shorty, QBU-10 and QJB-201 redrawn (Lateralus).
 - 2026-12-28 13:13:56 PST (America/Los_Angeles) — 18 more infantry icons redrawn to the standard; rules for scopes on side mounts and launch tubes (Lateralus).
+- 2026-12-28 13:19:30 PST (America/Los_Angeles) — QLZ-87, QLU-11, QTS-11 and PF-98 redrawn and approved (Lateralus).
