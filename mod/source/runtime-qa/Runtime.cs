@@ -236,6 +236,8 @@ public class Runtime : MelonMod
         LoggerInstance.Msg($"Freedom Arrow {PackageVersion} package initialized. Main database constants hook installed.");
         try {PlayableBorders.Install(HarmonyInstance);}
         catch(Exception e){LoggerInstance.Error("FREEDOM_ARROW_PLAYABLE_BORDERS_INSTALL_FAILED: "+e.Message);}
+        try{Conquest.ZoneIconScale.Install(HarmonyInstance);}   // Lateralus 27 Dec 2026: zone icons stay bigger when zoomed out (conquest/ZoneLabels.cs)
+        catch(Exception e){LoggerInstance.Error("FREEDOM_ARROW_ZONE_ICON_SCALE_FAILED: not installed, zone icons as in the game. "+e.Message);}
         try { DetectionConfig.Install(HarmonyInstance,Root); }
         catch(Exception e) { LoggerInstance.Error("FREEDOM_ARROW_DETECTION_FAILED: config hook not installed. "+e.Message); }
         try { CoverDamage.Install(HarmonyInstance,Root); }

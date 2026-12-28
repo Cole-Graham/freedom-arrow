@@ -512,27 +512,12 @@ public sealed partial class Prototype
             if(Zones!=null)foreach(var zone in Zones)if(zone?.Data!=null)result.Add(zone.Data.UID);
             return result;
         }
-        const float IconHeight=75,IconClearance=0.9f;
-        // Places each zone's value beside its icon (ZoneLabels.cs, game UI under every game canvas). Returns the number placed, or -1 with no camera.
-        public int DrawWeights(string map,Settings config,GUIStyle style)
+        // Each zone's value on its icon (ZoneLabels.cs). Returns the number of zones that have one.
+        public int DrawWeights(string map,Settings config)
         {
-            var camera=Camera.main;if(camera==null)return -1;
             if(Zones==null)return 0;
-            int drawn=0;
-            float size=style.fontSize;
-            foreach(var zone in Zones)
-            {
-                if(zone?.Data==null)continue;
-                // Old spot, kept for a zone whose icon object is not found: right of a point 75 units above the zone centre.
-                var screen=camera.WorldToScreenPoint(zone.transform.position+Vector3.up*IconHeight);
-                if(screen.z<=0||screen.x<0||screen.x>Screen.width||screen.y<0||screen.y>Screen.height){ZoneLabels.Skip(zone);continue;}
-                int uid=zone.Data.UID;
-                var owner=Owners!=null&&Owners.TryGetValue(TeamSide.Alpha,out var oa)&&oa!=null&&oa.Contains(uid)?TeamSide.Alpha
-                    :Owners!=null&&Owners.TryGetValue(TeamSide.Bravo,out var ob)&&ob!=null&&ob.Contains(uid)?TeamSide.Bravo:TeamSide.Spectators;   // neutral
-                ZoneLabels.Place(zone,camera,config.ZoneLabel(map,uid),size,new Vector2(screen.x+size*1.6f*IconClearance,screen.y),owner);
-                drawn++;
-            }
-            return drawn;
+            IEnumerable<(ObjectiveZoneScript,int)> All(){foreach(var zone in Zones)if(zone?.Data!=null)yield return(zone,config.Weight(map,zone.Data.UID));}
+            return ZoneLabels.Place(All());
         }
         public List<Zone> ReadZones()
         {

@@ -1,152 +1,121 @@
+using HarmonyLib;
+using Il2CppBrokenArrow.Client.Ecs.Configs;
+using Il2CppBrokenArrow.Client.Ecs.Controllers;
+using Il2CppBrokenArrow.Client.Ecs.UI.Labels.Systems;
+using Il2CppBrokenArrow.MissionEditor.Data.ObjectiveZone;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using MelonLoader;
 using UnityEngine;
-using Il2CppTMPro;
-using Il2CppBrokenArrow.MissionEditor.Data.ObjectiveZone;
-using Il2CppNetworkCommon.Enums;
 
 namespace FreedomArrow.Conquest;
-// Zone values as game UI (Lateralus 11 Dec 2026, thread Lateralus UI: "the zone values appear on the top of unit cards when a player is
-// hovering over units in the buy menu", "use default/generic Unity font and style", "positioned level with the zone icon (right now they sit
-// down and to the right)").
-// - Before: IMGUI labels (GUI.Label). IMGUI draws after every uGUI canvas, so they covered the unit card, the shop and every other panel, in
-//   Unity's built-in font, at a guessed spot 75 world units above the zone centre.
-// - Now: TextMeshProUGUI labels on our own Screen Space Overlay canvas with sortingOrder -30000, so every game canvas (HUD, shop, unit card,
-//   menus) draws over them; the font is the game's own Inter TMP font (Inter-SemiBold, else Inter-Bold, else TMP's default).
-// - Place: the zone's own icon (ObjectiveZoneScript.LabelInstance, a world-space SpriteRenderer group: _labelBorder / _labelBackground). Its
-//   renderer bounds are projected to the screen; the value sits level with the icon's centre, a small gap right of its right edge. Zones
-//   whose icon is not found keep the old spot (logged once).
-// - Style C, colour fill (Lateralus 11 Dec 17:4x: "Style C, but using color fill instead of color glow. Keep the thin black border on the
-//   text", then "grey", "queue it"): Inter ExtraBold, text filled with the owner's colour (own team blue, enemy red; observers and replays:
-//   Alpha blue, Bravo red; the game's BAColors, below), neutral grey, thin black TMP outline. Preview: work/zone-values-1211/style_C_fill.png (BA Codex work). Shown only while NativeUi.OnGUI drew them this frame or the last, so every existing gate (menus, match end, guards) still hides
-//   them. Logs: first placement per path, the first error (then the IMGUI path's labelsOff handling turns labels off).
+// Zone values as part of the game's own zone icon. Lateralus 27 Dec 2026 (thread Lateralus3): "I don't like how the zone values are displayed, they kind of
+// float around and feel detached from the zones themselves", then "I like C [a tab from the ring], but it needs a bit more padding on the right side of the
+// zone value number" and "Yes keep them bigger when zoomed out".
+// - The icon (prefab ObjectiveZoneLabel) is a group of SpriteRenderers in the world. ObjectiveZoneLabelSystem turns it to the camera and scales it every frame.
+//   The tab is three more sprites under the same parent (LabelBody), so it moves, turns, scales and hides behind hills with the icon, without work per frame.
+// - Materials are copies of the icon's own letter material (ObjZone_Icon, HDRP/Unlit). As in ObjectiveZoneLabel.SetZoneIcon the picture goes into the
+//   material's main texture too; the shader takes the colour from the material, not from the renderer.
+// - The outline has the colour of the icon's ring, read from its material four times a second: owner, neutral, observers and the game's colour settings.
+// - Pictures: icons/zone-values.png, made by tools/zone-values/make_sheet.py (+1 to +20).
+// Until then: text on a screen overlay that followed the icon. It sat 50 px too low (anchored to the bottom of a 100 px box) and was measured from the
+// icon's glow, and the game font was never found ("Inter-ExtraBold SDF" is its name).
 static class ZoneLabels
 {
-    sealed class Label { public RectTransform Root; public TextMeshProUGUI Text; public string Value = ""; public int Frame; public TeamSide? Owner; }
-    static Canvas canvas;
-    static readonly Dictionary<int, Label> labels = new();
-    static int shownFrame = -10;
-    static bool saidIcon, saidGuess, saidFont;
-    static TMP_FontAsset font;
-    static readonly Vector3[] corners = new Vector3[8];
+    const int CW = 460, CH = 260, TW = 368, TH = 128, Width = 1840, Height = 772;   // the sheet: make_sheet.py
+    const float TabX = 3.2f; static readonly float[] NumberX = { 2.502f, 2.95f };    // from the centre of the ring; one digit, two digits
+    static readonly Color Dark = new(10 / 255f, 14 / 255f, 18 / 255f, 0.94f);
+    sealed class Tag { public GameObject Root; public SpriteRenderer Fill, Line, Number; public Material LineColor; public int Value; public Color Color; }
+    static readonly Dictionary<int, Tag> tags = new();
+    static readonly Dictionary<(int, int), Sprite> sprites = new();
+    static Texture2D sheet; static Material dark, white; static float next; static int placed; static bool saidPlaced, saidNoIcon, saidValue;
 
-    static TMP_FontAsset Font()
+    static bool Alive(UnityEngine.Object o) => o != null && !o.WasCollected;
+    static T Keep<T>(T o) where T : UnityEngine.Object { o.hideFlags = HideFlags.DontUnloadUnusedAsset; return o; }
+    static Texture2D Sheet()
     {
-        if (font != null && !font.WasCollected) return font;
-        TMP_FontAsset extra = null, bold = null, semi = null;
-        foreach (var f in Resources.FindObjectsOfTypeAll<TMP_FontAsset>())
+        if (Alive(sheet)) return sheet;
+        using var s = typeof(ZoneLabels).Assembly.GetManifestResourceStream("FreedomArrow.icons.zone-values.png") ?? throw new InvalidOperationException("zone-values.png is not in the DLL");
+        using var m = new MemoryStream(); s.CopyTo(m); sprites.Clear();
+        var t = Keep(new Texture2D(2, 2, TextureFormat.RGBA32, true) { name = "FA_ZoneValues", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Trilinear, anisoLevel = 4 });
+        if (!ImageConversion.LoadImage(t, (Il2CppStructArray<byte>)m.ToArray(), true) || t.width != Width || t.height != Height) throw new InvalidOperationException($"zone-values.png is {t.width}x{t.height}, not {Width}x{Height}");
+        return sheet = t;
+    }
+    // row 0: tab filled, outline, the same for two digits; row 1: the numbers from +1
+    static Sprite Picture(int row, int i)
+    {
+        var t = Sheet(); if (sprites.TryGetValue((row, i), out var s) && Alive(s)) return s;
+        var r = row == 0 ? new Rect(CW * i, Height - CH, CW, CH) : new Rect(TW * (i % 5), Height - CH - TH * (i / 5 + 1), TW, TH);   // from the bottom left
+        return sprites[(row, i)] = Keep(Sprite.Create(t, r, new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect));
+    }
+    static Material Copy(SpriteRenderer icon, Color c) { var m = Keep(new Material(icon.sharedMaterial)); m.mainTexture = Sheet(); m.color = c; return m; }
+    static SpriteRenderer Part(GameObject root, SpriteRenderer icon, string name, int order, Material m)
+    {
+        var go = new GameObject(name) { layer = icon.gameObject.layer }; go.transform.SetParent(root.transform, false);
+        var r = go.AddComponent<SpriteRenderer>(); r.sharedMaterial = m; r.sortingLayerID = icon.sortingLayerID; r.sortingOrder = order; r.renderingLayerMask = icon.renderingLayerMask; return r;
+    }
+    static Tag Make(int uid, ObjectiveZoneLabel label)
+    {
+        var icon = label._labelCenterIcon; if (tags.Remove(uid, out var old) && Alive(old.LineColor)) UnityEngine.Object.Destroy(old.LineColor);
+        if (!Alive(dark)) dark = Copy(icon, Dark); if (!Alive(white)) white = Copy(icon, Color.white);
+        var root = new GameObject("FA_ZoneValue") { layer = icon.gameObject.layer }; root.transform.SetParent(icon.transform.parent, false);
+        root.transform.localPosition = icon.transform.localPosition; root.transform.localRotation = icon.transform.localRotation;   // the letter is turned round to face the camera, so +x is right on the screen
+        var t = new Tag { Root = root, LineColor = Copy(icon, Color.white), Color = Color.white };
+        t.Fill = Part(root, icon, "Tab", 5, dark); t.Line = Part(root, icon, "Outline", 6, t.LineColor); t.Number = Part(root, icon, "Value", 7, white);
+        t.Fill.transform.localPosition = t.Line.transform.localPosition = new Vector3(TabX, 0f, 0f);
+        return tags[uid] = t;
+    }
+    // From NativeUi.OnGUI (repaint) while the values may show; four times a second is enough for a new owner. Returns the number of zones with a value.
+    public static int Place(IEnumerable<(ObjectiveZoneScript zone, int value)> zones)
+    {
+        if (Time.unscaledTime < next) return placed; next = Time.unscaledTime + 0.25f; placed = 0;
+        foreach (var (zone, value) in zones)
         {
-            if (f == null) continue;
-            if (f.name == "Inter-ExtraBold") extra = f;
-            else if (f.name == "Inter-Bold") bold = f;
-            else if (f.name == "Inter-SemiBold") semi = f;
+            var label = zone.LabelInstance; int uid = zone.Data.UID;
+            if (!Alive(label) || !Alive(label._labelCenterIcon) || !Alive(label._labelBorder)) { if (!saidNoIcon) { saidNoIcon = true; MelonLogger.Msg($"FREEDOM_ARROW_ZONE_LABELS zone {uid}: no icon object yet"); } continue; }
+            if (value < 1 || value > 20) { if (!saidValue) { saidValue = true; MelonLogger.Error($"FREEDOM_ARROW_ZONE_LABELS zone {uid}: value {value} has no picture (1 to 20, tools/zone-values/make_sheet.py)"); } continue; }
+            if (!tags.TryGetValue(uid, out var t) || !Alive(t.Root)) t = Make(uid, label);
+            if (t.Value != value)
+            {
+                t.Value = value; int wide = value > 9 ? 1 : 0; t.Fill.sprite = Picture(0, 2 * wide); t.Line.sprite = Picture(0, 2 * wide + 1); t.Number.sprite = Picture(1, value - 1);
+                t.Number.transform.localPosition = new Vector3(NumberX[wide], 0f, 0f);
+            }
+            var c = label._labelBorder.sharedMaterial.color; if (c != t.Color) t.LineColor.color = t.Color = c;
+            if (!t.Root.activeSelf) t.Root.SetActive(true);
+            placed++;
+            if (!saidPlaced) { saidPlaced = true; MelonLogger.Msg($"FREEDOM_ARROW_ZONE_LABELS zone {uid}: +{value} is part of its icon (material {label._labelCenterIcon.sharedMaterial.name}, layer {t.Root.layer}, ring colour {c.r:0.##} {c.g:0.##} {c.b:0.##})"); }
         }
-        font = extra ?? bold ?? semi;
-        if (!saidFont) { saidFont = true; MelonLogger.Msg($"FREEDOM_ARROW_ZONE_LABELS font {(font != null ? font.name : "TMP default")}"); }
-        return font;
+        return placed;
     }
-    static void Ensure()
+    // match end, leaving, the developer's overlay switch, a fault: the icons stay as the game has them
+    public static void Hide() { next = 0f; foreach (var t in tags.Values) if (Alive(t.Root)) t.Root.SetActive(false); }
+}
+
+// Lateralus 27 Dec 2026: "Yes keep them bigger when zoomed out". The game grows an icon with its distance from the camera (UiConfig: scale 2 at 50 to 20 at 2,000), so it
+// keeps its size on the screen; past 2,000 the scale stays and the icon shrinks (14 px at 1440p for the far zones of his 20 Dec screenshot). Zone icons now grow
+// along the same line to 3,550. The distances are shared with the spawn and mission markers, so only the zone icons' system gets a copy of the settings.
+// Hook: ObjectiveZoneLabelSystem's constructor (postfix, once per match, called by EcsLoader.InitUiSequentialSystem). Nothing runs per frame.
+static class ZoneIconScale
+{
+    const float Far = 3550f; static UiConfig copy; static bool off; static int said;
+    public static void Install(HarmonyLib.Harmony h)
     {
-        if (canvas != null && !canvas.WasCollected) return;
-        labels.Clear();
-        var go = new GameObject("FA_ZoneLabels");
-        UnityEngine.Object.DontDestroyOnLoad(go);
-        canvas = go.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = -30000;   // under every game canvas
-        MelonLogger.Msg("FREEDOM_ARROW_ZONE_LABELS canvas made: Screen Space Overlay, sortingOrder -30000 (game UI draws over the values)");
+        h.Patch(AccessTools.Constructor(typeof(ObjectiveZoneLabelSystem), new[] { typeof(IGameController) }) ?? throw new MissingMethodException("ObjectiveZoneLabelSystem..ctor(IGameController)"), postfix: new HarmonyMethod(typeof(ZoneIconScale), nameof(Made)));
+        MelonLogger.Msg("FREEDOM_ARROW_ZONE_ICON_SCALE installed: ObjectiveZoneLabelSystem constructor (once per match)");
     }
-    static TextMeshProUGUI Text(Transform parent, string name, Color color)
+    static void Made(ObjectiveZoneLabelSystem __instance)
     {
-        var go = new GameObject(name); go.transform.SetParent(parent, false);
-        var t = go.AddComponent<TextMeshProUGUI>();
-        var f = Font(); if (f != null) t.font = f;
-        t.color = color; t.raycastTarget = false; t.richText = false; t.enableWordWrapping = false;
-        t.alignment = TextAlignmentOptions.MidlineLeft; t.overflowMode = TextOverflowModes.Overflow;
-        var r = t.rectTransform; r.anchorMin = r.anchorMax = Vector2.zero; r.pivot = new Vector2(0f, 0.5f);
-        return t;
-    }
-    static Label Get(int uid)
-    {
-        if (labels.TryGetValue(uid, out var l) && l.Root != null && !l.Root.WasCollected) return l;
-        var go = new GameObject("FA_ZoneValue_" + uid); go.transform.SetParent(canvas.transform, false);
-        var root = go.AddComponent<RectTransform>(); root.anchorMin = root.anchorMax = Vector2.zero; root.pivot = new Vector2(0f, 0.5f);
-        l = new Label { Root = root, Text = Text(go.transform, "Value", Neutral) };
-        l.Text.outlineWidth = 0.2f; l.Text.outlineColor = new Color32(0, 0, 0, 235);   // thin black border (per-label material instance)
-        labels[uid] = l;
-        return l;
-    }
-    // The icon's screen box from its renderers; false if the zone has no visible icon object.
-    static bool IconRect(ObjectiveZoneScript zone, Camera cam, out Rect r)
-    {
-        r = default;
-        var li = zone.LabelInstance;
-        if (li == null || !li.gameObject.activeInHierarchy) return false;
-        SpriteRenderer sr = li._labelBorder;
-        if (sr == null || !sr.enabled) sr = li._labelBackground;
-        if (sr == null || !sr.enabled) return false;
-        var b = sr.bounds; var c = b.center; var e = b.extents;
-        int n = 0;
-        for (int i = 0; i < 8; i++) corners[n++] = c + new Vector3((i & 1) == 0 ? -e.x : e.x, (i & 2) == 0 ? -e.y : e.y, (i & 4) == 0 ? -e.z : e.z);
-        float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
-        for (int i = 0; i < 8; i++)
+        if (off) return;
+        try
         {
-            var s = cam.WorldToScreenPoint(corners[i]); if (s.z <= 0) return false;
-            x0 = Math.Min(x0, s.x); x1 = Math.Max(x1, s.x); y0 = Math.Min(y0, s.y); y1 = Math.Max(y1, s.y);
+            var c = __instance._config; if (c == null) throw new InvalidOperationException("no UiConfig");
+            float near = c.LabelsMinScaleDistance, end = c.LabelsMaxScaleDistance, small = c.ObjectiveLabelMinScale, big = c.ObjectiveLabelMaxScale;
+            if (!(near > 0f && end > near && big > small && small > 0f)) throw new InvalidOperationException($"unexpected scale settings {near} {end} {small} {big}");
+            if (end >= Far) return;   // the game does it by itself
+            if (copy == null || copy.WasCollected) { copy = UnityEngine.Object.Instantiate(c); copy.hideFlags = HideFlags.DontUnloadUnusedAsset; }
+            copy.LabelsMinScaleDistance = near; copy.ObjectiveLabelMinScale = small; copy.LabelsMaxScaleDistance = Far; copy.ObjectiveLabelMaxScale = small + (big - small) * (Far - near) / (end - near);
+            __instance._config = copy;
+            if (said++ < 3) MelonLogger.Msg($"FREEDOM_ARROW_ZONE_ICON_SCALE applied: zone icons grow to {copy.ObjectiveLabelMaxScale:0.#} at {Far:0} (game: {big:0.#} at {end:0})");
         }
-        r = Rect.MinMaxRect(x0, y0, x1, y1);   // screen pixels, y up
-        return true;
-    }
-    // From View.DrawWeights during NativeUi.OnGUI (repaint). guessY: the old spot (screen pixels, y up) used when the icon is not found.
-    // The game's own zone colours (Lateralus 11 Dec 17:4x: "can't you find out the exact colors the game actually uses for the zones?").
-    // ObjectiveZoneScript.SetColor(TeamSide) (0x2AF530) -> GetObjectiveColor (0x2AEC00): own team BAColors.Player (+0x110, default #1990E7),
-    // enemy BAColors.Enemy (= EnemyColors[0], default #E52C23), no owner BAColors.White; a spectator sees Alpha as Player and Bravo as Enemy.
-    // Read at run time, so any change the game makes to them is followed. Neutral: BAColors.Gray (#B9AEAE), grey as Lateralus picked.
-    static Color Neutral => Il2CppBrokenArrow.Client.Ecs.UI.BAColors.Gray;
-    static Color OwnerColor(TeamSide owner)
-    {
-        if (owner != TeamSide.Alpha && owner != TeamSide.Bravo) return Neutral;
-        var Blue = Il2CppBrokenArrow.Client.Ecs.UI.BAColors.Player; var Red = Il2CppBrokenArrow.Client.Ecs.UI.BAColors.Enemy;
-        TeamSide me = TeamSide.Spectators;
-        try { me = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession?.CurrentPlayer?.TeamSide ?? TeamSide.Spectators; } catch { }
-        bool mine = me == TeamSide.Alpha || me == TeamSide.Bravo ? owner == me : owner == TeamSide.Alpha;
-        return mine ? Blue : Red;
-    }
-    public static void Place(ObjectiveZoneScript zone, Camera cam, string value, float size, Vector2 guess, TeamSide owner)
-    {
-        Ensure();
-        shownFrame = Time.frameCount;
-        if (!canvas.enabled) canvas.enabled = true;
-        var l = Get(zone.Data.UID);
-        l.Frame = Time.frameCount;
-        Vector2 at;
-        if (IconRect(zone, cam, out var icon))
-        {
-            at = new Vector2(icon.xMax + size * 0.3f, icon.center.y);
-            if (!saidIcon) { saidIcon = true; MelonLogger.Msg($"FREEDOM_ARROW_ZONE_LABELS zone {zone.Data.UID}: level with its icon ({icon.width:0}x{icon.height:0} px at {icon.center.x:0},{icon.center.y:0})"); }
-        }
-        else
-        {
-            at = guess;
-            if (!saidGuess) { saidGuess = true; MelonLogger.Msg($"FREEDOM_ARROW_ZONE_LABELS zone {zone.Data.UID}: icon not found, old spot used"); }
-        }
-        if (l.Value != value) { l.Value = value; l.Text.SetText(value); }
-        if (l.Owner != owner) { l.Owner = owner; l.Text.color = OwnerColor(owner); }
-        if (Math.Abs(l.Text.fontSize - size) > 0.1f) l.Text.fontSize = size;
-        l.Root.anchoredPosition = at;
-        if (!l.Root.gameObject.activeSelf) l.Root.gameObject.SetActive(true);
-    }
-    // Hides a zone that was not placed this frame (off screen, behind the camera).
-    public static void Skip(ObjectiveZoneScript zone)
-    {
-        if (zone?.Data != null && labels.TryGetValue(zone.Data.UID, out var l) && l.Root != null && !l.Root.WasCollected && l.Root.gameObject.activeSelf)
-            l.Root.gameObject.SetActive(false);
-    }
-    // Prototype.OnUpdate, every frame: hide all when OnGUI did not place them this frame or the last (a gate closed, or the battle ended).
-    public static void Frame()
-    {
-        if (canvas == null || canvas.WasCollected || !canvas.enabled) return;
-        if (Time.frameCount - shownFrame > 1) { canvas.enabled = false; return; }
-        foreach (var l in labels.Values)   // zones not placed in the last drawn frame (another map, off screen)
-            if (l.Frame < shownFrame && l.Root != null && !l.Root.WasCollected && l.Root.gameObject.activeSelf) l.Root.gameObject.SetActive(false);
+        catch (Exception e) { off = true; MelonLogger.Error("FREEDOM_ARROW_ZONE_ICON_SCALE_FAILED: off for this session, zone icons as in the game. " + e.Message); }
     }
 }

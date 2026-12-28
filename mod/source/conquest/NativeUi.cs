@@ -13,7 +13,7 @@ public sealed partial class Prototype
     static bool uiEnabled;
     static View labelView;
     static string labelMap;
-    static GUIStyle labelStyle,bannerStyle;
+    static GUIStyle bannerStyle;
     static bool labelsOff,labelsLogged,barsOff,barsLogged,matchEnded;
     static bool uiFault;
     static UiSnapshot uiSnapshot;
@@ -106,7 +106,7 @@ public sealed partial class Prototype
     public static void SetScoringOverlay(bool enabled)
     {
         if(view==null||!Guarded(view.Service))throw new InvalidOperationException("No guarded local battle");
-        config.ShowOverlay=enabled;Log("scoring_overlay_mode",new{enabled});
+        config.ShowOverlay=enabled;if(!enabled)ZoneLabels.Hide();Log("scoring_overlay_mode",new{enabled});
     }
     // Timer ticks also run during deployment, so the labels can show before combat starts.
     static void NoteLabelMode(View candidate)
@@ -115,7 +115,7 @@ public sealed partial class Prototype
         labelView=candidate;labelMap=null;labelsOff=false;labelsLogged=false;barsLogged=false;matchEnded=false;leaving=false;
     }
     // Osama, 7 November: the zone point labels and round banner go away when the match ends, not when the player leaves.
-    static void HideLabels(string reason){if(matchEnded||labelView==null)return;matchEnded=true;Log("zone_labels_hidden",new{reason});}
+    static void HideLabels(string reason){if(matchEnded||labelView==null)return;matchEnded=true;ZoneLabels.Hide();Log("zone_labels_hidden",new{reason});}
     // Set when the player confirms leaving (Escape menu); cleared when the next match's mode or preview screen comes up.
     static bool leaving,readyFrameFailed;
     public static void LeavingMatch(){leaving=true;try{Log("leaving_match",new{t=Time.unscaledTime});}catch{}}
@@ -346,19 +346,17 @@ public sealed partial class Prototype
                 if(labelView.ZoneIds().Count==0)return;
                 labelMap=MapName(labelView);
             }
-            int size=Math.Max(12,Screen.height/56);
-            if(labelStyle==null||labelStyle.fontSize!=size)labelStyle=new GUIStyle(GUI.skin.label){fontSize=size,fontStyle=FontStyle.Bold,alignment=TextAnchor.MiddleLeft};
             var color=GUI.contentColor;
             DrawRoundBanner();
             DrawScoreNote();
-            int drawn=labelView.DrawWeights(labelMap,config,labelStyle);
+            int drawn=labelView.DrawWeights(labelMap,config);
             GUI.contentColor=color;
-            if(!labelsLogged){labelsLogged=true;Log("zone_labels",new{map=labelMap,drawn,camera=drawn>=0});}
+            if(!labelsLogged){labelsLogged=true;Log("zone_labels",new{map=labelMap,drawn});}
         }
         catch(Exception e)
         {
             // A label fault must not stop scoring.
-            labelsOff=true;MelonLogger.Error("FREEDOM_ARROW_ZONE_LABELS_FAILED: off for this match. "+e.Message);
+            labelsOff=true;try{ZoneLabels.Hide();}catch{}MelonLogger.Error("FREEDOM_ARROW_ZONE_LABELS_FAILED: off for this match. "+e.Message);
         }
     }
     // F8 only. Vanilla pauses the session for its deployment phase; online, the room server controls that phase.
@@ -501,7 +499,6 @@ public sealed partial class Prototype
         DeployPanelFrame();
         StateFrame();
         CombatFrame();
-        try{ZoneLabels.Frame();}catch{}
         EconomyFrame();
         DispatchPendingEnding();
         if(uiSnapshot!=null&&uiSnapshot.Panel==null){uiEnabled=false;RestoreNativeUi();}

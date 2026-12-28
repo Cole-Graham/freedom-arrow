@@ -54,7 +54,7 @@ prints any page missing from this list (Lateralus, 10 Dec 2026). Run it yourself
 - [Weapon and loadout icons](weapon-hud-icons.md): 936x360, fill = solid white muzzle right, outline muzzle left (the game mirrors it), FA_PLA_ names only; checked every build.
 - [Battle unit card art](unit-card-art.md): `_BASIC` cut-out and `_HOVER` oval on the battle card; FA builds both from the card picture + a mask (CardArt.cs).
 - [Freedom Arrow settings tab](thirdparty-settings-tab.md): what FlatIncomeMod and TeamVoice put in the tab, and what FA trims.
-- [Zone value labels](zone-labels.md): FA's "+N" zone values, drawn as game UI under the game's canvases, level with the zone icon (`ObjectiveZoneScript.LabelInstance`).
+- [Zone values on the zone icon](zone-labels.md): FA's "+N" tab inside the game's own zone icon (`ObjectiveZoneLabel`), how that icon is built and scaled, and why zone icons stay bigger at a distance.
 - [Destruction score](destruction-score.md) explains the late-game destruction score in FA conquest: the rule, tick order, who ends the match online, replays and the score box.
 
 ## Document change log
