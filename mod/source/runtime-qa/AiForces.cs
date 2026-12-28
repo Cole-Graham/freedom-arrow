@@ -9,7 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 namespace FreedomArrow;
 
-internal sealed class ForcePiece { public int Id; public float X, Z, Reach = 99999f; public bool Free = true; public float Value; public bool House; public readonly List<int> With = new(); public readonly Dictionary<AiRole, int> Count = new(); internal int Size => Count.Values.Sum(); internal void Add(AiRole r) => Count[r] = Count.GetValueOrDefault(r) + 1; }
+internal sealed class ForcePiece { public int Id; public float X, Z, Reach = 99999f; public bool Free = true; public float Value; public bool House; public int Watches = -1; public readonly List<int> With = new(); public readonly Dictionary<AiRole, int> Count = new(); internal int Size => Count.Values.Sum(); internal void Add(AiRole r) => Count[r] = Count.GetValueOrDefault(r) + 1; }
 // WaitAt: when an attack was first told to wait for it (one wait an attack); Told: what the log last said about it
 internal sealed class FireOrder { public int Zone; public float At, Until, FiredAt = -1f, WaitAt = -1f; public bool Wait; public string Note = "ordered", Told = ""; }
 internal sealed class BotForces
@@ -33,12 +33,13 @@ internal sealed class BotForces
         int was = Of(unit); if (was == group) return; if (was > 0 && Want.TryGetValue(was, out var old) && old.GetValueOrDefault(kind) > 0) old[kind]--; if (group > 0) { if (!Want.TryGetValue(group, out var w)) Want[group] = w = new(); w[kind] = w.GetValueOrDefault(kind) + 1; }
         Set(unit, group); foreach (var g in G) { g.Wave.Remove(unit); g.Last.Remove(unit); g.Post.Remove(unit); }
     }
+    // zone: the one the group is for; a team that watches it comes too, without leaving its house (split_watch)
     // the pieces of A that group n would get for this wish, nearest to the place first. except: those that changed group in this pass
-    internal List<ForcePiece> Picks(int n, Dictionary<AiRole, int> want, (float x, float z) place, List<ForcePiece> pieces, ICollection<int> except)
+    internal List<ForcePiece> Picks(int n, Dictionary<AiRole, int> want, (float x, float z) place, List<ForcePiece> pieces, ICollection<int> except, int zone = -2)
     {
         var picks = new List<ForcePiece>(); int spare = pieces.Where(p => Of(p.Id) == 0).Sum(p => p.Size) - Least; int Need(AiRole k) => want.GetValueOrDefault(k); int Now(AiRole k) => pieces.Where(p => Of(p.Id) == n).Sum(p => p.Count.GetValueOrDefault(k)) + picks.Sum(p => p.Count.GetValueOrDefault(k));
         foreach (var k in Kinds)
-            foreach (var p in pieces.Where(p => Of(p.Id) == 0 && p.Free && !except.Contains(p.Id) && !(Live(n) && G[0].Wave.Contains(p.Id)) && p.Count.ContainsKey(k) && D(p, place) <= p.Reach).OrderBy(p => D(p, place)))
+            foreach (var p in pieces.Where(p => Of(p.Id) == 0 && (p.Free || p.Watches == zone) && !except.Contains(p.Id) && !(Live(n) && G[0].Wave.Contains(p.Id)) && p.Count.ContainsKey(k) && D(p, place) <= p.Reach).OrderBy(p => D(p, place)))
             {
                 if (Now(k) >= Need(k)) break; if (picks.Contains(p) || picks.Sum(q => q.Size) + p.Size > spare || p.Count.Any(c => Now(c.Key) + c.Value > Need(c.Key) + 1)) continue; picks.Add(p);
             }
@@ -60,7 +61,7 @@ internal sealed class BotForces
             var place = where(n); int Has(AiRole k) => pieces.Where(p => Of(p.Id) == n).Sum(p => p.Count.GetValueOrDefault(k)); int Need(AiRole k) => want.GetValueOrDefault(k);
             if (joined.Remove(n)) foreach (var k in Kinds) if (Has(k) > Need(k)) want[k] = Has(k);
             foreach (var p in pieces.Where(p => Of(p.Id) == n && p.Free).OrderByDescending(p => D(p, place)).ToList()) if (p.Count.All(c => Has(c.Key) - c.Value >= Need(c.Key))) Move(p, 0);
-            if (coming?.Invoke(n) == true) continue; var picks = Picks(n, want, place, pieces, moved.Keys);
+            if (coming?.Invoke(n) == true) continue; var picks = Picks(n, want, place, pieces, moved.Keys, G[n].Command?.Zone ?? G[n].Zone);
             if (Live(n) || picks.Sum(p => p.Size) >= Least) foreach (var p in picks) Move(p, n);
             if (Live(n) && Size(n) < Least) foreach (var p in pieces.Where(p => Of(p.Id) == n && p.Free)) Move(p, 0);
         }

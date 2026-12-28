@@ -131,7 +131,7 @@ internal static partial class Commander
         // a squad that just got out of its vehicle stays in the wave the vehicle was in
         foreach (var u in units) if (b.HomeT.TryGetValue(u.Id, out int ht) && g.Wave.Contains(ht) && b.OutAt.TryGetValue(u.Id, out float o) && now - o < 15f) g.Wave.Add(u.Id);
         var oz = OpsZones(b, zones, rear);
-        var mates = TeamGroups(b).Where(o => o != g).ToList(); int before = g.Zone; string was = g.State; bool guards = AiOps.Guards(g) > 1; if (guards) Guards(b, g, all, riders, zone0); else g.Sitting.Clear();
+        var mates = TeamGroups(b).Where(o => o != g).ToList(); int before = g.Zone; string was = g.State; bool guards = AiOps.Guards(g) > 1; if (guards) Guards(b, g, all, riders, units, zone0, now); else g.Sitting.Clear();
         var orders = AiOps.Plan(g, units, Known(b, now), oz, mates, b.Spawn.x, b.Spawn.z, now, now - b.BattleAt, (x, z) => { var q = new Vector3(x, b.Spawn.y, z); return FindCover(q, 150f, new HashSet<long>(), out var s, out _, true, forestFirst: true) ? (s.x, s.z) : (x, z); });
         if (guards) { if (before != g.Zone) GuardsLeft(b, g, zones, before, now); units.RemoveAll(u => g.Post.ContainsKey(u.Id)); }   // the guard is no part of what follows: creeping forward, the wave, the drive
         if (g.AreaTaken > 0) { S(b, "all_in_units", g.AreaTaken); g.AreaTaken = 0; } if (g.AreaJoined > 0) { S(b, "all_in_second_group", g.AreaJoined); g.AreaJoined = 0; }
@@ -146,7 +146,7 @@ internal static partial class Commander
         List<int> Of(OpsKind k) => kinds.TryGetValue(k, out var l) ? l : none;
         foreach (var o in orders) Note(b, o.Unit, o.Kind.ToString());
         var ms = Of(OpsKind.Muster); var camp = g.Camp < 0 ? null : zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Camp);
-        foreach (var p in orders.Where(o => o.Kind == OpsKind.Post).GroupBy(o => o.Zone)) { var pz = zones.First(z => z != null && z.Data != null && z.Data.UID == p.Key); var l = p.Select(o => o.Unit).ToList(); HoldLine(bus, b, guards ? l.Where(u => !GuardPost(bus, b, u, pz, now)).ToList() : l, pz, riders, now); S(b, "left_on_zone", l.Count); if (Few(postLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {l.Count} unit(s) ({string.Join(", ", l.Select(u => b.Units[u]))}) stay on {pz.Data.HUDText}, the group goes for {zone.Data.HUDText}"); }
+        foreach (var p in orders.Where(o => o.Kind == OpsKind.Post).GroupBy(o => o.Zone)) { var pz = zones.First(z => z != null && z.Data != null && z.Data.UID == p.Key); var l = p.Select(o => o.Unit).ToList(); HoldLine(bus, b, guards ? l.Where(u => !GuardFar(bus, b, u, at, pz, now) && !GuardPost(bus, b, u, pz, now)).ToList() : l, pz, riders, now); S(b, "left_on_zone", l.Count); if (Few(postLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {l.Count} unit(s) ({string.Join(", ", l.Select(u => b.Units[u]))}) stay on {pz.Data.HUDText}, the group goes for {zone.Data.HUDText}"); }
         var places = orders.Where(o => o.Kind == OpsKind.Muster).ToDictionary(o => o.Unit, o => new Vector3(o.X, goal.y, o.Z));   // Plus: a place for each unit (AiOps.Place); else all the same
         // Osama 23 Dec 2026: "Infantry should be creeping up cover to cover to help scout and tanks and ifvs should be supporting from a range". While the group gathers for a zone that is not ours, its two squads
         // nearest to it go from cover to cover to 450 short of it and look. Since 24 Dec 2026 all its squads do ("it still has infantry sitting in the back": match g63, 13 squads sat for one to two
@@ -271,7 +271,13 @@ internal static partial class Commander
     static bool AtTeam(Bot b, int u) => b.Units.GetValueOrDefault(u) == Role.AT || MissileTeam(u);
     // a squad of such a guard: nobody fetches it, sends it on or takes it off its post while the guard stands
     static bool OnGuard(Bot b, int u) => AiOps.Guards(b.Army.G[0]) > 1 && b.Army.G.Any(g => g.Post.ContainsKey(u));
-    static void Guards(Bot b, BattleGroup g, HashSet<int> all, Dictionary<int, List<int>> riders, ObjectiveZoneScript zone)
+    static bool Returns(Bot b) => AiOps.Guards(b.Army.G[0]) > 1 && Tune.GuardReturns.For(b.Uid) > 0f;
+    // the zone of a squad of the guard that is over 700 away from it, healed and on its way back (guard_returns); null for all others
+    static ObjectiveZoneScript GuardZone(Bot b, int u)
+    {
+        if (!Returns(b)) return null; foreach (var g in b.Army.G) if (g.Post.TryGetValue(u, out int id)) { var z = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == id); return z != null && Flat(z.transform.position, PosOf(u)) > 700f ? z : null; } return null;
+    }
+    static void Guards(Bot b, BattleGroup g, HashSet<int> all, Dictionary<int, List<int>> riders, List<OpsUnit> units, ObjectiveZoneScript zone, float now)
     {
         // squads that were still aboard when the guard was chosen: once they are out they are the guard, their ride goes on
         foreach (var (car, z) in g.Post.ToList())
@@ -280,12 +286,23 @@ internal static partial class Commander
             var men = all.Where(u => b.Infantry.Contains(u) && b.HomeT.GetValueOrDefault(u) == car && !Aboard(u) && Flat(PosOf(u), p) < 400f).ToList(); if (men.Count == 0) continue;
             foreach (var u in men) g.Post[u] = z; g.Post.Remove(car); g.Last.Remove(car); S(b, "guard_got_out", men.Count);
         }
+        g.Away.Clear(); if (Returns(b))
+        {   // a ride that brings a squad of the guard back drives to the guard's zone, not to its group; there it lets them out (HoldLine)
+            foreach (var x in units) if (x.Rides && !g.Post.ContainsKey(x.Id) && riders.TryGetValue(x.Id, out var rs) && rs.FirstOrDefault(g.Post.ContainsKey) is var man && man != 0) { g.Post[x.Id] = g.Post[man]; foreach (var r in rs) g.Post.Remove(r); g.Last.Remove(x.Id); S(b, "guard_rides_back"); }
+            foreach (var u in g.Post.Keys) if (b.Units.ContainsKey(u) && (b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || Aboard(u) || onWay.TryGetValue(u, out var way) && way.ride && now < way.until)) { g.Away.Add(u); if (b.Retreating.ContainsKey(u)) S(b, "guard_heals_seconds"); }
+        }
         g.Sitting.Clear(); foreach (var u in all)
         {
             if (!b.Infantry.Contains(u) || b.Units.GetValueOrDefault(u) is not (Role.Inf or Role.AT) || Aboard(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || !b.Garrison.ContainsKey(u) && !b.Watch.ContainsKey(u)) continue;
             var p = PosOf(u); if (p == Vector3.zero || !g.Post.ContainsKey(u) && (zone == null || Flat(p, zone.transform.position) >= 600f)) continue;
             g.Sitting.Add(new OpsUnit { Id = u, X = p.x, Z = p.z, Value = b.Value.GetValueOrDefault(u), Foot = true, Squads = 1, Sits = true, Team = AtTeam(b, u) });
         }
+    }
+    // healed at the dump and over 1,000 from its zone: it waits in cover there until a ride fetches it (Fetch, CommanderForces.cs: its own from any distance, an empty transport, an IFV near it; without one it walks 1,800 at most)
+    static bool GuardFar(EcsEventBus bus, Bot b, int u, Dictionary<int, Vector3> at, ObjectiveZoneScript z, float now)
+    {
+        if (!Returns(b) || !b.Infantry.Contains(u) || !at.TryGetValue(u, out var p) || Flat(p, z.transform.position) <= 1000f || onWay.TryGetValue(u, out var w) && !w.ride && now < w.until) return false;
+        b.Garrison[u] = now; CoverRoute(bus, b, u, -300, p, now); S(b, "guard_waits_for_ride"); if (Few(postLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: squad {u} of the guard on {z.Data.HUDText} is {Flat(p, z.transform.position):0} away from it (it healed): waits for a ride back"); return true;
     }
     // an anti-tank team of the guard takes the best house with a view of the enemy's side of ITS zone (as Watch does for the zone of the group); none there: cover near it (HoldLine)
     static bool GuardPost(EcsEventBus bus, Bot b, int u, ObjectiveZoneScript z, float now)

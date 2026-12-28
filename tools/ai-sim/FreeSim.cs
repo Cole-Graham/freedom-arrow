@@ -218,6 +218,11 @@ internal static class FreeSim
             e = End("", _ => { }, 5000, 3000, 2); N($"0: the group is told to come back, 4,200 off: over at once ({e.posts})", e.posts == 0); e = End(On, _ => { }, 5000, 3000, 2); N($"1: it stays until the group is there ({e.posts})", e.posts == 2); e = End(On, _ => { }, 2300, 0, 2); N($"1: the group is back: over ({e.posts})", e.posts == 0);
             e = End(On, Lost, 6000, 0, 4); N($"1: its zone is lost: over as before ({e.posts})", e.posts == 0);
         }
+        {   // guard_returns: 21 of the guard 21, 22 goes to heal, 1,900 from its zone, and comes back
+            string Heals(string numbers, bool lost = false) { Set("\"leave_infantry\":4" + numbers); var zs = Z(); var l = new List<OpsUnit> { Tank(1), Tank(2), Squad(11), Squad(12) }; var g = Go(l, In(Team(21), Team(22)), zs); g.Sitting.RemoveAll(u => u.Id == 21); if (numbers != "") g.Away.Add(21); if (lost) zs[1].Owner = -1; for (float t = 506f; t < 620f; t += 6f) AiOps.Plan(g, l, foe, zs, new(), 0, 0, t, t, (x, z) => (x, z));
+                g.Away.Clear(); var healed = Team(21); healed.X = 100; l.Add(healed); var o = AiOps.Plan(g, l, foe, zs, new(), 0, 0, 626f, 626f, (x, z) => (x, z)); return P(g) + ":" + string.Join("", o.Where(q => q.Unit == 21).Select(q => q.Kind)); }
+            string h = Heals(""); N($"0: a hurt team loses its post and goes with the group ({h})", h.StartsWith("22:") && !h.EndsWith("Post")); h = Heals(",\"guard_returns\":1"); N($"1: it keeps its post while it heals and is sent back to it ({h})", h == "21,22:Post"); h = Heals(",\"guard_returns\":1", true); N($"1: the zone was lost meanwhile: with its group ({h})", !h.Contains("21") && !h.EndsWith("Post"));
+        }
         Set("\"leave_infantry\":0"); a = Go(Mixed()); N("0: nobody stays", a.Post.Count == 0); Tune.Reset();
     }
     // a guard that is refused (guard_refused) and what a new group is counted by (split_moves). 8A of ten units of 200 stands on Bravo, which is ours and quiet: two tanks, four squads, two anti-tank teams, two IFVs
@@ -235,6 +240,8 @@ internal static class FreeSim
         // two of the four units he names stand on watch
         w = Bravo("", true); w.Run(6, Leaves(Big)); N("split_moves 0: both teams are on watch, the guard is allowed all the same", w.Army.Want.ContainsKey(1)); w = Bravo("\"split_moves\":1", true); w.Run(6, Leaves(Big)); N("1: refused, two squads are no group", !w.Army.Want.ContainsKey(1)); w.Answer = Nothing; w.Run(16); N("he is told what can move", w.Event("of these units 2 worth 400 can change group now"));
         w = Bravo("\"split_moves\":1"); w.Run(6, Leaves(Big)); N("1: nobody on watch: allowed", w.Army.Want.ContainsKey(1));
+        w = Bravo("\"split_moves\":1,\"split_watch\":1", true); foreach (var p in w.Army.Seen) if (!p.Free) p.Watches = 2; w.Run(6, Leaves(Big)); N("split_watch 1: the teams on watch at Bravo count for a guard of Bravo", w.Army.Want.ContainsKey(1)); w.Army.Assign(w.Army.Seen, n => (2000f, -1500f)); N("and they are in it", w.Units.Where(q => w.Army.Of(q.u.Id) == 1).Select(q => q.k).OrderBy(k => k).SequenceEqual(new[] { AiRole.Inf, AiRole.Inf, AiRole.AT, AiRole.AT }.OrderBy(k => k)));
+        w = Bravo("\"split_moves\":1,\"split_watch\":1", true); foreach (var p in w.Army.Seen) if (!p.Free) p.Watches = 3; w.Run(6, Leaves(Big)); N("teams that watch another zone do not", !w.Army.Want.ContainsKey(1));
         // what A keeps: 1,000 of 2,000 sit in houses. Three squads and a team leave, 200 can move and 1,000 are in houses
         bool Houses(string numbers) { var w = Bravo(numbers); foreach (var (u, _) in w.Units.Skip(5)) w.Out.Add(u.Id); w.Run(7); Pieces(w); foreach (var p in w.Army.Seen) if (w.Out.Contains(p.Id)) { p.House = true; p.Free = true; } w.A.FallBacks++; w.Run(1); w.Run(6, Leaves(",\"units\":{\"AT\":1,\"Inf\":2}")); return w.Army.Want.ContainsKey(1); }
         N("A of 2,000 with half of it in houses gives a guard of 600: today no, with split_moves 1 yes", !Houses("") && Houses("\"split_moves\":1")); Tune.Reset();

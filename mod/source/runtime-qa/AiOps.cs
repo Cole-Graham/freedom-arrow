@@ -42,6 +42,7 @@ internal sealed class BattleGroup
     internal bool Paired; internal int Owner; internal bool PushesDeeper => Paired && Deeper >= 0 && Zone == Deeper;
     // units left on a zone of ours when the group went on to another one (unit -> zone)
     internal readonly List<OpsUnit> Sitting = new();   // its squads that sit in houses or on watch at its zone, or as a guard on another (leave_infantry above 1)
+    internal readonly HashSet<int> Away = new();   // squads of a guard that heal, or are on their way back to it (guard_returns): not here now, their post stays theirs
     internal readonly Dictionary<int, int> Post = new(); public int Camp = -1;   // Camp: the zone of ours the group gathers on, -1 = a point in the country
     // one of up to four groups of a bot (AiForces.cs), 0 = the only one or the first. Side: -1 the wave comes round the left of its zone, 1 the right, 0 straight. WaitFire: it does not go in
     // before the shells the general ordered there
@@ -180,16 +181,16 @@ internal static class AiOps
         OpsUnit Here(int u) => live.TryGetValue(u, out var x) ? x : g.Sitting.FirstOrDefault(q => q.Id == u);
         var every = units; foreach (var p in g.Post.GroupBy(p => p.Value).ToList())
         {
-            var z = zones.FirstOrDefault(z => z.Id == p.Key); float here = p.Sum(u => Here(u.Key)?.Value ?? 0f);
+            var z = zones.FirstOrDefault(z => z.Id == p.Key); bool returns = Guards(g) > 1 && Tune.GuardReturns.For(g.Bot) > 0f; float here = p.Sum(u => Here(u.Key) is { } x && (!returns || z == null || D(x.X, x.Z, z.X, z.Z) < 900f) ? x.Value : 0f);
             // guard_stays (Osama 28 Dec 2026, 13:33: "infantry can creep up to the next Zone but they will never rotate off that zone because infantry is slow in this game"): squads on foot stay when the front moves on and when the group only
             // sets out for their zone; they join it when it stands there or on the zone nearest to theirs, our own side not counted (that would be the way back). A lost zone and three times their strength end it as before
             bool stays = z != null && Guards(g) > 1 && Tune.GuardStays.For(g.Bot) > 0f, quiet = z != null && z.Owner == 1 && !Front(z, zones), back = z != null && z.Id == g.Zone; if (stays && (quiet || back))
             {
                 bool At(OpsZone q) => q != null && q.Id == g.Zone && (D(g.WaveX, g.WaveZ, q.X, q.Z) < 900f || !every.Any(u => !g.Post.ContainsKey(u.Id))); bool here0 = At(z) || At(zones.Where(q => q != z && !q.Home).OrderBy(q => D(q.X, q.Z, z.X, z.Z)).FirstOrDefault());
-                if (!here0) { foreach (var u in p.Select(u => u.Key).ToList()) if (Here(u) is not { Squads: > 0, Rides: false }) g.Post.Remove(u); quiet = back = false; }
+                if (!here0) { foreach (var u in p.Select(u => u.Key).ToList()) if (Here(u) is not { Squads: > 0, Rides: false } && !(returns && (g.Away.Contains(u) || Here(u) is { Rides: true }))) g.Post.Remove(u); quiet = back = false; }
             }
             bool end = z == null || z.Owner == -1 || quiet || back || EnemyAt(es, z.X, z.Z, 700f) > Math.Max(300f, 3f * (here + mates.Where(m => m.Zone == z.Id).Sum(m => m.WaveValue + m.Ready)));
-            foreach (var u in p.Select(u => u.Key).ToList()) if (end || Here(u) == null) g.Post.Remove(u);
+            foreach (var u in p.Select(u => u.Key).ToList()) if (end || Here(u) == null && !(returns && g.Away.Contains(u))) g.Post.Remove(u);
         }
         void Posted()
         {

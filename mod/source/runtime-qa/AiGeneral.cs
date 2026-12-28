@@ -149,7 +149,7 @@ internal sealed class AiGeneral
         foreach (var (k, n) in units) { var l = b.Units.Where(u => u.Fights && u.Group == 0 && u.Kind == k).ToList(); if (l.Count > 0) worth += Math.Min(n, l.Count) * l.Average(u => u.Value); }
         if (!opens && to != null && Tune.SplitMoves.For(b.Bot) > 0f && b.Army.Seen.Count > 0)
         {   // the same choice as in Assign: with three teams on watch {"AT": 3, "Inf": 4} was worth 500 here and became four squads of 240, dissolved after a minute (28 Dec 2026)
-            var picks = b.Army.Picks(part, units, (to.X, to.Z), b.Army.Seen, Array.Empty<int>()); float can = picks.Sum(p => p.Value), keeps = a.Value + b.Army.Seen.Where(p => p.House && b.Army.Of(p.Id) == 0).Sum(p => p.Value) - can;
+            var picks = b.Army.Picks(part, units, (to.X, to.Z), b.Army.Seen, Array.Empty<int>(), to.Id); float can = picks.Sum(p => p.Value), keeps = a.Value + b.Army.Seen.Where(p => p.House && b.Army.Of(p.Id) == 0).Sum(p => p.Value) - picks.Where(p => p.Watches != to.Id).Sum(p => p.Value);   // teams on watch are not in what A can move
             no = $"no second group: of these units {picks.Sum(p => p.Size)} worth {can:0} can change group now (not those on watch, in a fight or in repair), a group needs {least:0}; {a.Id} would keep {keeps:0} and must keep {least:0}"; return picks.Sum(p => p.Size) >= BotForces.Least && can >= least && keeps >= least;
         }
         no = $"no second group: {a.Id} can move {a.Value:0} points, a group needs {least:0} (these units are {worth:0}) and {a.Id} must keep {least:0}"; return worth >= least && a.Value - worth >= least;   // so A has 1,000 or more

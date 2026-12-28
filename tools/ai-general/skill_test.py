@@ -38,8 +38,8 @@ def ok(k,x,s,a):
         if o is None or o.get('zone')==z and o.get('task')!='fall_back': return True
         other=any(g!=g0 and (last[g].get('zone') if g in last else was[g])==z and (last.get(g) or {}).get('task')!='fall_back' for g in now)   # another group of ours has a job there after this answer
         u0=now[g0].get('units') or {}
-        if not u0.get('Armor') and not u0.get('Ifv'):   # a guard itself: on foot, never rotated; one move, to the zone nearest to its own, while another group stays (Osama: "infantry can creep up to the next Zone but they will never rotate off that zone")
-            at={q['zone']:q['pos'] for q in s['zones'] if q.get('pos')}; near=min((q for q in at if q!=z),key=lambda q:(at[q][0]-at[z][0])**2+(at[q][1]-at[z][1])**2,default=None)
+        if not u0.get('Armor') and not u0.get('Ifv'):   # a guard itself: on foot, never rotated; one move, "hold" on the zone nearest to its own that is not on our side, while another group stays (Osama: "infantry can creep up to the next Zone but they will never rotate off that zone")
+            at={q['zone']:q['pos'] for q in s['zones'] if q.get('pos')}; near=min((q['zone'] for q in s['zones'] if q.get('pos') and q['zone']!=z and q.get('place')!='our side'),key=lambda q:(at[q][0]-at[z][0])**2+(at[q][1]-at[z][1])**2,default=None)
             return other and o.get('zone')==near and o.get('task')=='hold'
         if other: return True
         for g in G:
