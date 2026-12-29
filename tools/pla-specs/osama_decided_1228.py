@@ -4,6 +4,7 @@ rounds()  "ok why are we just making up goofy stats for random weapons?": a miss
           ASRAAM = AIM-9. MICA IR and MICA EM = the Taiwanese rows (made later, so their numbers stand here and check() compares them; the Taiwanese MICA IR is the AIM-9's row). Starstreak = RBS 70 Bolid (Stormer HVM: the vehicle row; on foot with the Stinger J's range, Osama 21:4x). Mistral 3 on foot = the Unimog's Mistral-3.
           Brimstone 3 = JAGM-MR. FC/ASW (no unit carries it) = JSM. Storm Shadow, SCALP-EG and Taurus = JASSM, priced as it (euro_packages_1225.PRICE, 'jassm'). SPEAR 3 flies as the JSM with the warhead of the GBU-53 (V282). Folgore HE = the SPG-9's OG-9V.
           Prices: ASRAAM and MICA IR were already charged as the AIM-9. The two foot teams 60 and 65 -> 50, the base game's RBS 70 team with the same missile numbers.
+          Since 29 Dec 14:00 the Starstreak also hits vehicles (GROUND, Osama's numbers) and its team costs 70.
 prices()  FV432 Bulldog 25 -> 50 (the base game charges 25 for reactive armour); Antitankgroep Spike LR2 100 -> 85 (the German MELLS-Trupp with the same missile: 75).
 names()   Sky Sabre and Grifo fire CAMM and CAMM-ER: own rows with every number of the AMRAAM and AMRAAM-ER of the NASAMS.
 sead()    The British F-35A gets the Dutch F-35A's Light SEAD (AGM-88G AARGM-ER), the same pylons and price.
@@ -13,6 +14,11 @@ import osama_mars_1228
 EURO, NL, IT = 5, 92, 90
 KEEP = ('Id', 'Name', 'HUDName', 'HUDIcon', 'ModelFileName')
 FOOT = {'LowAltRange': 1000.0, 'HighAltRange': 500.0}
+# Osama 29 Dec 2026 14:00 (#virgil-fable): "starstreak can engage ground at 1300m range and it has KE 150 penetration and the team is now 70 pts for iron division".
+# Both Starstreak rounds (on foot and on the Stormer HVM: one missile): vehicles and ships join the target mask (24 aircraft and helicopters + 36, the mask of the game's
+# anti-tank rounds = 60), 650 stored = 1,300 m on the card, a kinetic hit of 150 at any range (a missile does not slow down as a shell does). Everything else stays the RBS 70's.
+# The team's price in rounds(): 65 -> 50 on 28 Dec, 70 since this order.
+GROUND = {'TargetType': 60, 'GroundRange': 650.0, 'ArmorTargeted': 1, 'PenetrationAtMinRange': 150.0, 'PenetrationAtGroundRange': 150.0}
 SDB, WARHEAD = 297, ('Damage', 'StressDamage', 'PenetrationAtMinRange', 'PenetrationAtGroundRange', 'HealthAOERadius', 'StressAOERadius', 'OverpressureRadius', 'IgnoreCover', 'SupplyCost', 'ResupplyTime')
 # our round: (row to copy, fields that differ or stay)
 ROUNDS = {'UK ASRAAM (Missile A2A AIM9 Plane)': 59, 'EU MICA IR (UK ASRAAM (Missile A2A AIM9 Plane))': 59, 'EU Starstreak HVM': 573, 'EU Starstreak HVM (on foot)': 599, 'EU Mistral 3': 601,
@@ -33,12 +39,13 @@ def rounds(t, g, ok, rec):
     A, U = t['AmmunitionsJson'], t['Units']; rows, one = _tools(t, ok); out = {}
     for name, src in ROUNDS.items():
         p = src; keep = KEEP; own = FOOT if 'on foot' in name else {k: A[SDB][k] for k in WARHEAD} if 'SPEAR' in name else {}
+        if 'Starstreak' in name: ok(A[p]['TargetType'] == 24 and A[p]['ArmorTargeted'] == 2 and not A[p]['GroundRange'], (name, 'the donor: against aircraft only')); own = {**own, **GROUND}
         ids = [i for i, a in A.items() if a and (a['Name'] or '').strip() == name]; ok(len(ids) in ((1, 2) if 'Brimstone' in name else (1,)), (name, ids))
         for i in ids:
             new = {k: own.get(k, v) for k, v in A[p].items() if k not in keep and A[i][k] != own.get(k, v)}; was = {k: A[i][k] for k in new}
             if new: g.put('AmmunitionsJson', i, new)
             ok(all(A[i][k] == own.get(k, v) for k, v in A[p].items() if k not in keep), (name, 'as', A[p]['Name'])); out[f"{A[i]['HUDName']} {i}"] = {'as': f"{A[p]['HUDName'].strip()} {p}", 'changed': {k: [was[k], new[k]] for k in new}}
-    for name, (was, now) in {'EU FR Mistral 3': (60, 50), 'EU UK Starstreak': (65, 50)}.items(): u = one('Units', name); ok(U[u]['Cost'] == was, (name, U[u]['Cost'])); g.put('Units', u, {'Cost': now})
+    for name, (was, now) in {'EU FR Mistral 3': (60, 50), 'EU UK Starstreak': (65, 70)}.items(): u = one('Units', name); ok(U[u]['Cost'] == was, (name, U[u]['Cost'])); g.put('Units', u, {'Cost': now})
     m = one('AmmunitionsJson', MICA); out[f'MICA EM {m}'] = {'as': 'ROC MICA EM', 'changed': {k: [A[m][k], v] for k, v in MICA_EM.items()}}; g.put('AmmunitionsJson', m, MICA_EM); rec['euro_heli_ammo'] = {str(m): 1250.0}   # it may fire at helicopters now, at the Taiwanese missile's 2,500 m
     rec['osama_rounds_1228'] = out; return out
 
