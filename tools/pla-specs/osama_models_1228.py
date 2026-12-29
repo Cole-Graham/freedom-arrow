@@ -39,7 +39,10 @@ CARDS = {
     # 28 Dec 02:49: "i told you to add the vbci and leclerc". File-name prefixes m_azur_ and m_vbci2_ are on release-banned-models.txt.
     'FR Leclerc AZUR': ('Leclerc AZUR', 'FR Leclerc XLR', {}, None, None),
     'FR VBCI 2': ('VBCI 2', 'TEST FR VBCI', {}, 'TEST FR VBCI', None),
+    # 28 Dec 17:44: "also downloaded more Italy models, please add them to the next build": the 120 mm mortar carrier of the Freccia family. Last in the block (LATER), so that no number moves
+    'IT Freccia AMC': ('VBM Freccia AMC', 'Stryker MC', {}, None, IT),
 }
+LATER = ('IT Freccia AMC',)
 
 
 def apply(t, g, ok, rec, names):

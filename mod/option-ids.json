@@ -569,7 +569,9 @@
     "FR Leclerc XLR v3 | Armory M1A2C": 3300020,
     "FR Leclerc AMX-56 | Armory M1A2C": 3300021,
     "FR Leclerc AZUR | Armory M1A2C": 3300022,
-    "FR VBCI 2 | Armor LAV-25": 3300023
+    "FR VBCI 2 | Armor LAV-25": 3300023,
+    "IT Freccia AMC | Weapons StrykerMC": 3300024,
+    "IT Freccia AMC | Armor StrykerMC": 3300025
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -651,7 +653,13 @@
     "FR VBCI 2 | Armor LAV-25 | Option Armor LAV25A2": 32176,
     "TEST FR Tiger HAP | EU loadout TEST FR Tiger HAP | EU TEST FR Tiger HAP Heavy anti-armor (Hellfire, Mistral)": 32177,
     "TEST FR Tiger HAP | EU loadout TEST FR Tiger HAP | EU TEST FR Tiger HAP Heavy anti-armor (Hellfire)": 32178,
-    "TEST FR Tiger HAP | EU loadout TEST FR Tiger HAP | EU TEST FR Tiger HAP Multirole (Hellfire, SNEB 68 mm)": 32179
+    "TEST FR Tiger HAP | EU loadout TEST FR Tiger HAP | EU TEST FR Tiger HAP Multirole (Hellfire, SNEB 68 mm)": 32179,
+    "IT Freccia AMC | Weapons StrykerMC | Loadout StrykerMC 40HE 20SMK": 32180,
+    "IT Freccia AMC | Weapons StrykerMC | Loadout StrykerMC 20HE 40SMK": 32181,
+    "IT Freccia AMC | Weapons StrykerMC | Loadout StrykerMC 36HE 15SMK 9Guid": 32182,
+    "IT Freccia AMC | Armor StrykerMC | Armor StrykerMC Base": 32183,
+    "IT Freccia AMC | Armor StrykerMC | Armor StrykerMC SRAT": 32184,
+    "IT Freccia AMC | Armor StrykerMC | Armor StrykerMC APS": 32185
    }
   }
  }

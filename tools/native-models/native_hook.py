@@ -93,6 +93,7 @@ def model_step(override, z, release=False):
 
 
 PAINT = 'UserData/FAModels/paint'
+PAINT_FIRST = {'UK Typhoon FGR4': 'British', 'UK Typhoon F2': 'British'}   # the paint a unit wears until the player picks one (Osama 28 Dec 2026: "Eurofighter goes to UK")
 
 
 def paint_dev(override, z, native, release=False):
@@ -102,7 +103,7 @@ def paint_dev(override, z, native, release=False):
     from unit_status import is_dev_only
     dev = PAINT + '-schemes-dev.json'; names = set(z.namelist()) | set(override)
     if release:
-        if dev in names: override[dev] = b'{}'
+        if dev in names: override[dev] = b'{}'   # PAINT_FIRST stays in paint-defaults.json: no unit of these names in a release
         return 0
     have = {}
     for k in sorted(n for n in names if n.startswith(PAINT + '-schemes') and n.endswith('.json') and n != dev): have.update(json.loads(_bytes(override, z, k)))
@@ -113,6 +114,9 @@ def paint_dev(override, z, native, release=False):
             a, b = (f'{PAINT}/{file(x)}@{s}.png' for x in (MODEL_OF[n], n))
             if a in names: override[b] = _bytes(override, z, a)
     override[dev] = json.dumps(out, ensure_ascii=False, indent=1).encode()
+    d = PAINT + '-defaults.json'; first = json.loads(_bytes(override, z, d)) if d in names else {}
+    for n, s in PAINT_FIRST.items(): assert s in out[n], (n, s, 'paint of the model it shows'); first[n] = s
+    override[d] = json.dumps(first, ensure_ascii=False, indent=1).encode()
     return len(out)
 
 
