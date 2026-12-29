@@ -312,7 +312,7 @@ def apply(t, g, ok, rec):
             if r['TurretId'] in empty: g.remove('TurretUnitsJson', r['Id'])
             elif r['TurretId'] in tmap: g.put('TurretUnitsJson', r['Id'], {'TurretId': tmap[r['TurretId']]})
         for o in opts_now:
-            f = {k: (None if o[k] in empty else tmap[o[k]]) for k in SLOTS if o.get(k) and (o[k] in empty or o[k] in tmap)}
+            f = {k: (0 if o[k] in empty else tmap[o[k]]) for k in SLOTS if o.get(k) and (o[k] in empty or o[k] in tmap)}
             if f: g.put('OptionsJson', o['Id'], f)
         # 4. the rounds: of each weapon now on the card, and of no other
         mounted = []
