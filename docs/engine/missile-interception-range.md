@@ -121,6 +121,18 @@ divide 5 (4.0 damage: 2 hits per missile, 7 rounds = 28 damage but 3 missiles). 
 2A38M 28 (3), M61 20 mm 12 (1), AZP-23 13.8 (1), C-RAM 29.7 (5), PG99 35 mm 28 (3), PGL-625 25 mm 25.9 / 22.2 (3), PGZ-04/04A and PGZ-88
 13.8 (1), PGZ-95 18.2 (3), FK-2000 30 mm 53.9 (5), JRVG-1 76 mm 2.9 / proximity 6.4 (0 / 1 per shot), LY-1 21.6 (4).
 
+## AIR DEFENCE TARGETS buttons: SEAD, AIR, BALLISTIC, CRUISE (28 Dec 2026)
+
+**Short answer:** ballistic and cruise missiles have their own buttons, and the MLRS button is gone (Lateralus: "Our mod does not have interceptable MLRS rockets, and I
+want seperate buttons for Ballistic and Cruise missiles"). Code: `mod/source/runtime-qa/AaTargetKinds.cs`. Not seen in a match.
+
+- Kinds are the game's own, from `TrajectoryType`: 300 = ballistic (17 rounds), 200 = cruise (45), 110 with a SEAD seeker = SEAD (13). Counted on 28 Dec 2026 over all
+  rounds with `CanBeTargeted`; none of them is an MLRS round.
+- By that rule the Kinzhal, AGM-183A ARRW, YJ-21 and the SY-400 rockets are cruise; the Fire Dragon rockets, DF missiles and the Dark Eagle are ballistic.
+- `FlatIncomeMod.TargetFilter` keeps the block mask per unit. Bit 4 (was ballistic + cruise) is ballistic now, bit 8 (was guided MLRS rockets) is cruise. A postfix on its
+  `RefreshKinds` sorts the sets; its lock removal and our range rule (`TargetRestrict.cs`) read them.
+- Pictures: `icons/FA_ADTarget_CRUISE*.png`, six states, in the style of the other buttons. Log: `FREEDOM_ARROW_AA_TARGETS`.
+
 ## Document change log
 
 - 2026-11-24 14:4x PST (America/Los_Angeles) — New: missile altitude levels, the anti-missile range formula and the search radius (Lateralus asked whether High or Low range is used).
@@ -136,3 +148,4 @@ divide 5 (4.0 damage: 2 hits per missile, 7 rounds = 28 damage but 3 missiles). 
 - 2026-12-21 00:25 PST (America/Los_Angeles) — Section 7a: the four older native detours also attach without the process snapshot (Lateralus: "go").
 - 2026-12-21 15:33 PST (America/Los_Angeles) — Section 7a: stored-path prediction for all regular ballistic rounds, third spare time `800 =` (Lateralus).
 - 2026-12-21 16:23 PST (America/Los_Angeles) — Section 7a: release spare times 1200 = 0.1, 1000 = 0.13, 800 = 0.1 (Lateralus).
+- 2026-12-28 22:18 PST (America/Los_Angeles) — Separate buttons for ballistic and cruise missiles (Lateralus).

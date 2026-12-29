@@ -7,14 +7,14 @@ using MelonLoader;
 namespace FreedomArrow;
 // Air defence target restriction that the game respects (Lateralus 7-8 Dec 2026, thread Lateralus3: a PAC-2 set to AIR only "wouldn't fire at the
 // growlers. The aim reticle would keep turning on repeatedly but it would never fire"; "queue it for dev.1").
-// ActualArrow's FlatIncomeMod TargetFilter (the "AIR DEFENCE TARGETS" panel: SEAD / AIR / BM-CM / MLRS) removes a blocked lock after the game has
+// ActualArrow's FlatIncomeMod TargetFilter (the "AIR DEFENCE TARGETS" panel: SEAD / AIR / BALLISTIC / CRUISE since 28 Dec 2026, AaTargetKinds.cs) removes a blocked lock after the game has
 // chosen it. The game scores an incoming SEAD missile +500000 (+500000 again when it is aimed at this unit; docs/engine/target-and-ammo-selection.md),
 // so it chose the same blocked missile again every frame and never the allowed aircraft.
 // Here a blocked target is out of range for that unit: in the existing BattleSystemHelpers.GetAmmoShootingDistance postfix (HeliRange.RangeAfter,
 // no new hook) the range is 0 when the shooter unit has the target's kind switched off, so EvaluateTargets drops it ("Can't select good shell")
 // and the weapon picks the next target. FlatIncomeMod's own lock removal stays as a fallback.
 // Data: read once a frame (LateUpdate, main thread) from FlatIncomeMod.TargetFilter by reflection: _blocked (unit key -> kind mask: Sead 1, Air 2,
-// Missile 4, Rocket 8) and its target sets (_seadGame + _seadTree, _air, _ballCruise, _rockets), copied into one immutable snapshot that the range
+// Missile 4 = ballistic, Rocket 8 = cruise) and its target sets (_seadGame + _seadTree, _air, _ballCruise, _rockets, as AaTargetKinds.cs sorts them), copied into one immutable snapshot that the range
 // postfix only reads. No FlatIncomeMod, no blocked unit, or a reflection failure = no change (vanilla FlatIncomeMod behaviour).
 // Logs: install line, the first 5 blocked ranges (unit, target kind), first error then off for the session.
 static class TargetRestrict
@@ -39,6 +39,7 @@ static class TargetRestrict
         {MelonLogger.Warning("FREEDOM_ARROW_TARGET_RESTRICT off: FlatIncomeMod TargetFilter fields changed");return;}
         on=true;
         MelonLogger.Msg("FREEDOM_ARROW_TARGET_RESTRICT installed: no new hook; BattleSystemHelpers.GetAmmoShootingDistance postfix (HeliRange, runs for every range query) returns 0 for a target kind the unit has switched off in the AIR DEFENCE TARGETS panel");
+        AaTargetKinds.Install(t);
     }
     static void Copy(FieldInfo f,int bit,Dictionary<ulong,int> into)
     {
@@ -73,5 +74,5 @@ static class TargetRestrict
         if(Interlocked.Increment(ref logged)<=5)MelonLogger.Msg($"FREEDOM_ARROW_TARGET_RESTRICT unit {Key(shooter):X} skips target {Key(target):X} (kind {Kind(kind&mask)}, blocked {Kind(mask)})");
         return true;
     }
-    static string Kind(int m)=>string.Join("+",new[]{(m&1)!=0?"SEAD":null,(m&2)!=0?"AIR":null,(m&4)!=0?"BM/CM":null,(m&8)!=0?"MLRS":null}.Where(x=>x!=null));
+    static string Kind(int m)=>string.Join("+",new[]{(m&1)!=0?"SEAD":null,(m&2)!=0?"AIR":null,(m&4)!=0?"BALLISTIC":null,(m&8)!=0?"CRUISE":null}.Where(x=>x!=null));
 }
