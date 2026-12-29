@@ -39,6 +39,11 @@ var foe = await b.Invoke("DeployReady3", "m3", -1, 9, "B"); await Snd(-1, "m3");
 await Task.Delay(11_000); Check(await Snd(0) == (3, 2, 1), "11 s later: still muted");
 await Task.Delay(4_500); Check(await Snd(1) == (4, 2, 2), "after 15 s: sounds again");
 await Snd(-1, "m4"); await Snd(1, "m4"); await Snd(0, "m4"); await Snd(1, "m4"); await Snd(0, "m4"); await Task.Delay(10_200); Check(await Snd(1, "m4") == (3, 2, 1), "4 sounds, then 10 s: the count starts again");
+// the last player of both teams starts the countdown: its beeps, no ready sound
+async Task<(int up, int down, bool go)> Last(dynamic p, int state, string team) { JsonElement r = await p.Invoke("DeployReady3", "m5", state, 2, team); return (r.GetProperty("soundUp").GetInt32(), r.GetProperty("soundDown").GetInt32(), r.GetProperty("goAt").GetInt64() > 0); }
+await Last(a, -1, "A"); await Last(b, -1, "B"); Check(await Last(a, 1, "A") == (1, 0, false), "first of two players ready: a sound");
+Check(await Last(b, 1, "B") == (0, 0, true) && await Last(a, -1, "A") == (1, 0, true), "last player ready: countdown, no sound for either team");
+Check(await Last(b, 0, "B") == (0, 1, false) && await Last(b, 1, "B") == (0, 1, true), "he takes it back: a not ready sound; ready again: countdown, no sound");
 var upd = await a.Wait("DirectoryUpdated"); Check(upd.GetProperty("updates").GetArrayLength() >= 1, "directory updates arrive");
 var inv = await a.Invoke("PartyAction", "invite", b.Id, null); Check(inv.GetProperty("party").GetProperty("members").GetArrayLength() == 1, "party created");
 var bst = await b.Invoke("PartyAction", "state", null, null); var pid = bst.GetProperty("incoming")[0].GetProperty("partyId").GetString();

@@ -338,7 +338,8 @@ sealed class GameHub : Hub
             // (Lateralus 28 Dec 2026: "PLAYERS READY 3/3 but only one circle is filled").
             if (ra + rb < r.Ready.Count) ra = rb = -1;
             var j = System.Text.Json.JsonSerializer.SerializeToElement(a);
-            bool mine = j.GetProperty("mine").GetBoolean(); if (t.Length > 0 && mine != was) r.Sound(Me().SteamId, t, mine, j.GetProperty("now").GetInt64());
+            // The ready of the last player starts the countdown and its beeps: no ready sound for it (Lateralus 28 Dec 2026), and it does not count for his limit.
+            bool mine = j.GetProperty("mine").GetBoolean(); if (t.Length > 0 && mine != was && !(mine && r.GoAt > 0)) r.Sound(Me().SteamId, t, mine, j.GetProperty("now").GetInt64());
             var (up, down) = r.Sounds.GetValueOrDefault(t);   // only the caller's own team: nobody hears the enemy
             return new { ready = j.GetProperty("ready").GetInt32(), need = j.GetProperty("need").GetInt32(), mine = j.GetProperty("mine").GetBoolean(),
                 goAt = j.GetProperty("goAt").GetInt64(), now = j.GetProperty("now").GetInt64(), readyA = ra, readyB = rb, soundUp = up, soundDown = down };

@@ -97,3 +97,5 @@ Sound "B" (radio click, two rising tones; falling for not ready): `audio/ready-o
   answer of a match, and lower numbers after a hub restart, only set the start. An older answer that arrives late is dropped.
 - Several changes in one answer (half a second) are one sound; a ready and a not ready are both played, 0.4 s apart.
 - Clients back to 0.9.16c that went to `DeployReady2` send no team and make no sound.
+- The last player of both teams to get ready makes no ready sound, because the countdown beeps start at that moment (Lateralus, 2026-12-28 18:20 PST). It does not
+  count for the limit. If a player takes ready back in the countdown, the not ready sound plays.
