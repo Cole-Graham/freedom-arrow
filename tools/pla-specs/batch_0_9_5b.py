@@ -1737,6 +1737,9 @@ import dev10_log_fixes_1228;print('DEV10 LOG FIXES 1228',json.dumps(dev10_log_fi
 # KF51 Panther: its own 130 mm gun, autoloader, 12 / 6 / 6 rounds (Osama 29 Dec 02:15-02:17). New rows last in the uk block. See osama_kf51_1229.py.
 import osama_kf51_1229
 with g.scope('uk'):print('KF51 1229',json.dumps(osama_kf51_1229.apply(t,g,ok,rec)))
+# German Leopard 2A8: Trophy in the armour package's name, +70; M1E3 6-7 s (Osama 29 Dec 02:18-02:20). See osama_armour_1229.py.
+import osama_armour_1229
+with g.scope('uk'):print('ARMOUR 1229',json.dumps(osama_armour_1229.apply(t,g,ok,rec)))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
