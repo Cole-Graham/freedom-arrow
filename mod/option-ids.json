@@ -583,7 +583,11 @@
     "IT Puma 6x6 | Ability HMMWV LRAS3": 3300034,
     "IT VTLM Lince | Armor HMMWV RV": 3300035,
     "IT VTLM Lince | Weapons HMMWV RV ": 3300036,
-    "IT VTLM Lince | Ability HMMWV LRAS3": 3300037
+    "IT VTLM Lince | Ability HMMWV LRAS3": 3300037,
+    "IT HIMARS | Armor HIMARS": 3300038,
+    "IT HIMARS | Weapons HIMARS": 3300039,
+    "DE UTF WLS | Weapons HEMMT": 3300040,
+    "DE UTF WLS | Armory HEMMT ": 3300041
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -696,7 +700,19 @@
     "IT VTLM Lince | Armor HMMWV RV | Option Armor HMMWV RV Base": 32207,
     "IT VTLM Lince | Weapons HMMWV RV  | MainTurret HMMWV RV M2": 32208,
     "IT VTLM Lince | Ability HMMWV LRAS3 | Ability HMMWV LRAS3 NoSmoke": 32209,
-    "IT VTLM Lince | Ability HMMWV LRAS3 | Ability HMMWV LRAS3 Smoke": 32210
+    "IT VTLM Lince | Ability HMMWV LRAS3 | Ability HMMWV LRAS3 Smoke": 32210,
+    "IT HIMARS | Armor HIMARS | Option Armor HIMARS Base": 32211,
+    "IT HIMARS | Armor HIMARS | Option Armor HIMARS BKIT": 32212,
+    "IT HIMARS | Weapons HIMARS | Loadout HIMARS HE": 32213,
+    "IT HIMARS | Weapons HIMARS | Loadout HIMARS CLUS": 32214,
+    "IT HIMARS | Weapons HIMARS | Loadout HIMARS ATACMS CLU": 32215,
+    "IT HIMARS | Weapons HIMARS | Loadout HIMARS PrSM": 32216,
+    "DE UTF WLS | Weapons HEMMT | MainTurret HEMMT Empty": 32217,
+    "DE UTF WLS | Weapons HEMMT | MainTurret HEMMT M240": 32218,
+    "DE UTF WLS | Weapons HEMMT | MainTurret HEMMT M2": 32219,
+    "DE UTF WLS | Weapons HEMMT | MainTurret HEMMT Mk19": 32220,
+    "DE UTF WLS | Armory HEMMT  | Armor HEMMT Base": 32221,
+    "DE UTF WLS | Armory HEMMT  | Armor HEMMT Armored": 32222
    }
   }
  }

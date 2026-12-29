@@ -32,3 +32,16 @@ def apply(t, g, ok, rec):
     ok(U[c]['Role'] == 14 and U[c]['CountryId'] == t['SpecializationsJson'][FRANCE]['CountryId'] and FRANCE not in {r['SpecializationId'] for r in cards}, 'a supply truck of the same country, no card in France yet')
     g.add('SpecializationAvailabilitiesJson', cards[0], {'SpecializationId': FRANCE, 'MaxAvailabilityXp0': CARDS})
     rec['osama_tiger_truck_1228'] = {'tiger': {'unit': a, 'loadouts': out}, 'truck': {'unit': c, 'specs': sorted(r['SpecializationId'] for r in rows('SpecializationAvailabilitiesJson', UnitId=c)), 'cards': CARDS}}; return rec['osama_tiger_truck_1228']
+
+
+def had(t, g, ok, rec):
+    """Osama 28 Dec 2026, 21:06: "make another tiger for france that's the Tiger HAD". The old card 7021 with its five loadouts, numbers and prices, on the model of the HAP v2: four pylons, so the Mistrals
+    of the wingtips hang on the outer pair. After apply() (it reads the wingtip loadouts)."""
+    rows = lambda tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
+    b, = [i for i, u in t['Units'].items() if u and u.get('Name') == HAD]; (m,) = rows('ModificationsJson', UnitId=b); moved = {}
+    for o in rows('OptionsJson', ModificationId=m['Id']):
+        tip = [o['Turret5Id'], o['Turret6Id']]
+        if set(tip) <= {0, EMPTY}: continue
+        ok({o['Turret3Id'], o['Turret4Id']} <= {0, EMPTY}, (o['UIName'], 'outer pylons free')); g.put('OptionsJson', o['Id'], {'Turret3Id': tip[0], 'Turret4Id': tip[1], 'Turret5Id': EMPTY, 'Turret6Id': EMPTY}); moved[o['UIName']] = tip
+    ok(len(moved) == 2 and rows('SpecializationAvailabilitiesJson', UnitId=b)[0]['SpecializationId'] == FRANCE, ('two loadouts with wingtip Mistrals', moved))
+    rec['osama_tiger_had_1228'] = {'unit': b, 'loadouts': {o['UIName']: o['Cost'] for o in rows('OptionsJson', ModificationId=m['Id'])}, 'to the outer pylons': sorted(moved)}; return rec['osama_tiger_had_1228']

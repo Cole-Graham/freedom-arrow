@@ -133,7 +133,7 @@ MODEL_OF = {'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TES
             'FR Rafale C F3-R': 'FR Rafale C', 'FR Rafale F5': 'FR Rafale C',
             # Osama 28 Dec 2026, 13:57 ("the v2,v3 takes over as the primary"; "Boxer MIV (replace the model with the GTK Boxer A2)"; tools/pla-specs/osama_units_out_1228.py): the old card keeps
             # its number and shows the newer model. These units have a model of their own in the sets up to 0.2.191; this list goes first
-            'TEST FR EBRC Jaguar': 'FR EBRC Jaguar v2', 'TEST FR Crotale NG': 'FR Crotale NG v2', 'TEST FR CAESAR': 'FR CAESAR v2', 'TEST FR Tiger HAP': 'FR Tiger HAP v2', 'TEST FR VBCI': 'FR VBCI 2',
+            'TEST FR EBRC Jaguar': 'FR EBRC Jaguar v2', 'TEST FR Crotale NG': 'FR Crotale NG v2', 'TEST FR CAESAR': 'FR CAESAR v2', 'TEST FR Tiger HAP': 'FR Tiger HAP v2', 'TEST FR Tiger HAD': 'FR Tiger HAP v2', 'TEST FR VBCI': 'FR VBCI 2',
             'TEST UK Boxer MIV': 'DE GTK Boxer', 'NL Boxer CRV': 'DE Boxer CRV'}
 
 

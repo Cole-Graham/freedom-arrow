@@ -8,13 +8,14 @@ both ...), Wiesel AWCA1, Boxer MIV (replace the model with the GTK Boxer A2), co
 - Where a v2 takes over, the OLD unit keeps its number, name, cards, loadouts and rides, so saved decks stay as they are, and shows the model of the v2 (tools/native-models/native_hook.py,
   MODEL_OF). The v2 cards were exact copies (every table compared here), so nothing is lost with them.
 - All other units on the list leave: card, transports, loadouts, own armour and speed rows. After the last new row, so that no number moves.
+- 21:06: "make another tiger for france that's the Tiger HAD": the HAD stays, with the model of the HAP v2 (osama_tiger_truck_1228.had).
 - NL Boxer CRV: a unit of its own for spec 92 (one unit, one spec), copy of DE Boxer CRV, same model.
 The old models stay in the native sets until the next build of USRU / USRU2 (docs/models/adding-a-unit.md); no unit names them.
 His arsenal screen of 14:00 shows the cards VBCI and VBCI 2 as "VBCIA1" and "VBCI 2A1" (Virgil, NOTE180); in the tables they are VBCI and VBCI 2, and "Wiesel AWCA1" is Wiesel AWC."""
 PRIMARY = {'TEST FR EBRC Jaguar': 'FR EBRC Jaguar v2', 'TEST FR Crotale NG': 'FR Crotale NG v2', 'TEST FR CAESAR': 'FR CAESAR v2', 'TEST FR Tiger HAP': 'FR Tiger HAP v2',
            'TEST FR VBCI': 'FR VBCI 2'}
 GROWN = {'TEST FR Tiger HAP': ('loadouts', 'TurretUnitsJson', 'WeaponAmmunitionsJson')}   # more than its v2 since osama_tiger_truck_1228.py: the Hellfires
-OUT = ['FR Leclerc AZUR', 'FR Leclerc AMX-56', 'TEST FR GBC 180', 'FR Crotale 4x4', 'TEST FR Tiger HAD', 'DE Wiesel AWC', 'TEST FR VBMR Griffon', 'TEST FR VBMR Griffon VOA',
+OUT = ['FR Leclerc AZUR', 'FR Leclerc AMX-56', 'TEST FR GBC 180', 'FR Crotale 4x4', 'DE Wiesel AWC', 'TEST FR VBMR Griffon', 'TEST FR VBMR Griffon VOA',
        'UK Tornado GR4', 'UK Hawk T2', 'UK Jaguar GR3A',
        'DE Eurofighter Typhoon', 'TEST DE Tornado IDS', 'TEST DE Tiger UHT']
 CRV, NL_CRV, SPEC_NL = 'DE Boxer CRV', 'NL Boxer CRV', 92

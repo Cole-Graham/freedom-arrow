@@ -47,8 +47,11 @@ CARDS = {
     # 28 Dec 20:55: "where's my puma 6x6? and iveco LMV?" (Stb3D models, bought 28 Dec 17:42). Both models have an M2 in a remote station and smoke launchers. His board has a Puma 4x4 in this slot; the model is the 6x6, so the card says so
     'IT Puma 6x6': ('Puma 6x6', 'NL Fennek LVB', {'InfantrySlots': 8}, IT_RIDE, IT),
     'IT VTLM Lince': ('VTLM Lince', 'NL Fennek LVB', {}, IT_RIDE, IT),
+    # 28 Dec 21:03: "I got another HIMARs model we can use for italy" (artillery on his Mech board). The German army truck with swap body is from the same evening's downloads
+    'IT HIMARS': ('HIMARS', 'M142 HIMARS', {}, None, IT),
+    'DE UTF WLS': ('MAN UTF WLS', 'DE MAN HX77', {}, None, DE),
 }
-LATEST = ('IT Puma 6x6', 'IT VTLM Lince')   # after the planes, so that no number moves
+LATEST = ('IT Puma 6x6', 'IT VTLM Lince', 'IT HIMARS', 'DE UTF WLS')   # after the planes, so that no number moves
 LATER = ('IT Freccia AMC', 'UK Warrior TOW', 'IT OTOMATIC')   # the OTOMATIC shares the JRVG-1's gun and round, so it gets the numbers the later sections give them
 
 

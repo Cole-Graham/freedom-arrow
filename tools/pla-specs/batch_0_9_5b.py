@@ -1273,6 +1273,7 @@ with g.scope('euro'):print('BOXER CRV NL 1228',json.dumps(osama_units_out_1228.a
 # ---------- Tiger HAP with Hellfires, MAN HX77 for France (Osama 28 Dec 14:5x): new rows of the 'euro' block. See osama_tiger_truck_1228.py.
 import osama_tiger_truck_1228
 with g.scope('euro'):print('TIGER TRUCK FR 1228',json.dumps(osama_tiger_truck_1228.apply(t,g,ok,rec),ensure_ascii=False))
+with g.scope('euro'):print('TIGER HAD 1228',json.dumps(osama_tiger_truck_1228.had(t,g,ok,rec),ensure_ascii=False))
 with g.scope('euro'):print('OSAMA MODELS 1228 LATER',json.dumps(osama_models_1228.apply(t,g,ok,rec,osama_models_1228.LATER),ensure_ascii=False))
 # Rafale variants and Dutch planes (Osama 28 Dec 18:17). See osama_planes_1228.py.
 import osama_planes_1228
