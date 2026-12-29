@@ -11,7 +11,7 @@ namespace FreedomArrow;
 // somewhere outside of this additional settings menu, it should be something obvious in the mod lobby", "I like A", "We never want match time to be changed by users, and starting points should automatically be decided by the income %
 // slider"). Mock-up: work/lobby-options-1228/A.png.
 // - Player vs. AI lobbies: the BOT INCOME slider (conquest/BotIncome.cs): the flat income and the starting points of every bot on both teams.
-// - Baltiisk, Dead Center 2v2 and Airport: their time of day and map size, one row each. A lobby without any of these has no box.
+// - Every map: the time of day (maps/scenarios/daytime.py), one row. A setting with a list of choices gets a row by itself; a lobby without any has no box.
 // - Match time, starting points and the game's dead Income slider are in no lobby of ours any more: the maps' own numbers count (45 minutes, 1,500).
 // - The host changes them, everybody else sees them. Ranked and DeepSeek lobbies have no box and no button. Workshop maps, and a map of ours with a kind of setting this box does not know, keep the game's button.
 // The settings are read from the game's own window (PublicOptionsSelector: it is filled for the lobby's map also while it is closed, and follows every change) and sent with the call it makes itself
@@ -146,7 +146,7 @@ static class LobbyOptionsBox
         each.text=FaUi.T(FormattableString.Invariant($"Each bot: {income1:0} a minute, {start:#,0} to start"),FormattableString.Invariant($"每个AI：每分钟{income1:0}，初始{start:#,0}"));
     }
     static string keptFor="";
-    // time of day, map size: < value >
+    // time of day: < value >
     static void Row(PublicOptionsSelectorItem item,float x,float y,float w,bool host)
     {
         var o=item.Option;var keys=new List<int>();foreach(var kv in o.DropdownValues)keys.Add(kv.Key);keys.Sort();

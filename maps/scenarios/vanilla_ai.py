@@ -76,7 +76,6 @@ def graft(game,name,head,objects,nodes,meta):
             ids=[add(o,f'AI {n[:-1]}{i+1}',(q['X'],q['Y'],q['Z'])) for i,q in enumerate(ps)];link[u]=ids[0];extra[u]=ids[1:]
         elif t==14 or (t==6 and 'camera' not in n):link[u]=add(o,'AI '+n,p['points'][point(n)])
         elif n=='ui_lobby_Income_title':link[u]=next(q['_uid'] for q in objects if q.get('desc')=='ui_lobby_Income_desc')
-        elif n=='ui_lobby_Size_Title' and (t,n) in by:link[u]=by[(t,n)]   # our map has the option already (Baltiisk, Dead Center)
         elif n=='ui_lobby_Size_Title':
             small=name.startswith(('[FA] [1v1]','[FA] [2v2]'));o=copy.deepcopy(o);d=2 if small else 0   # small: two active players per side
             o.update(_uid=uid,OptionUID=uid,defV=d,tstV=d,OptionDefaultValue=d,GetValue=d,ord=9,OptionOrder=9);objects.append(o);link[u]=uid

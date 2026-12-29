@@ -1,0 +1,19 @@
+{
+ "Airbase": [{"key": "Day_Rainy (default)", "word": "day_overcast", "default": true}, {"key": "Evening", "word": "evening"}, {"key": "Night", "word": "night"}],
+ "Airport": [{"key": "Morning (default)", "word": "morning", "default": true}, {"key": "Day", "word": "day"}, {"key": "Evening", "word": "evening"}, {"key": "Night", "word": "night"}],
+ "Baltiisk": [{"key": "Day", "word": "day"}, {"key": "Day_Overcast (Default)", "word": "day_overcast", "default": true}, {"key": "Evening", "word": "evening"}, {"key": "Night", "word": "night"}],
+ "Central Village": [{"key": "Morning (Default)", "word": "morning", "default": true}, {"key": "Evening (Generic)", "word": "evening"}, {"key": "Night (Generic)", "word": "night"}],
+ "Chernyakhovsk": [{"key": "Morning", "word": "morning"}, {"key": "Day", "word": "day"}, {"key": "Evening", "word": "evening"}, {"key": "Night (Default)", "word": "night", "default": true}],
+ "Coal Mountain": [{"key": "Morning", "word": "morning"}, {"key": "Day clear", "word": "day"}, {"key": "Day overcast (default)", "word": "day_overcast", "default": true}, {"key": "Evening", "word": "evening"}, {"key": "Night", "word": "night"}],
+ "Dam": [{"key": "Morning", "word": "morning"}, {"key": "Day", "word": "day"}, {"key": "Evening (Default)", "word": "evening", "default": true}, {"key": "Night", "word": "night"}],
+ "Daugavpils": [{"key": "Morning", "word": "morning"}, {"key": "Day clear", "word": "day"}, {"key": "Day overcast (default)", "word": "day_overcast", "default": true}, {"key": "Evening", "word": "evening"}, {"key": "Night", "word": "night"}],
+ "Frontiers": [{"key": "Morning", "word": "morning"}, {"key": "Day", "word": "day"}, {"key": "Evening (Default)", "word": "evening", "default": true}, {"key": "Night", "word": "night"}],
+ "Jelgava": [{"key": "Morning", "word": "morning"}, {"key": "Day (Default)", "word": "day", "default": true}, {"key": "Evening", "word": "evening"}, {"key": "Night", "word": "night"}],
+ "Kadaga Military Base": [{"key": "Day clear", "word": "day"}, {"key": "Day overcast (default)", "word": "day_overcast", "default": true}, {"key": "Evening", "word": "evening"}, {"key": "Night", "word": "night"}],
+ "Klaipeda": [{"key": "Morning", "word": "morning"}, {"key": "Day overcast (Default)", "word": "day_overcast", "default": true}, {"key": "Evening", "word": "evening"}, {"key": "Night", "word": "night"}],
+ "Kronstadt": [{"key": "Morning", "word": "morning"}, {"key": "Day clear", "word": "day"}, {"key": "Day overcast (default)", "word": "day_overcast", "default": true}, {"key": "Evening", "word": "evening"}, {"key": "Night", "word": "night"}],
+ "Oil refinery": [{"key": "Morning", "word": "morning"}, {"key": "Day (Default)", "word": "day", "default": true}, {"key": "Evening", "word": "evening"}, {"key": "Night", "word": "night"}],
+ "Parnu": [{"key": "Morning", "word": "morning"}, {"key": "Day", "word": "day"}, {"key": "Evening  (Default) (Default)", "word": "evening", "default": true}, {"key": "Night", "word": "night"}],
+ "Ruda": [{"key": "Day (default)", "word": "day", "default": true}, {"key": "Day_Overcast_3", "word": "day_overcast"}, {"key": "Evening", "word": "evening"}, {"key": "Night", "word": "night"}],
+ "Tallinn Harbour": [{"key": "Morning", "word": "morning"}, {"key": "Day overcast", "word": "day_overcast"}, {"key": "Evening_Generic_3", "word": "evening"}, {"key": "Night", "word": "night", "default": true}]
+}

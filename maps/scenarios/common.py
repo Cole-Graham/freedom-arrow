@@ -377,6 +377,8 @@ def write_flavor(out,spec,flavor,head,objects,nodes,meta):
     if 'plane_layout' in spec:
         import plane_spawns
         plane_spawns.apply(spec['plane_layout'],head,objects)
+    import daytime
+    daytime.apply(flavor['name'],head,objects,nodes,meta)   # before the checks; PvE and vs AI maps are copies of these
     check_slots(flavor['name'],objects,meta)
     check_layout(flavor['name'],head,objects)
     check_spawns(flavor['name'],head,objects)

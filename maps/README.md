@@ -19,6 +19,7 @@
 4. Name the zones by letter and give them the requested values (`C.letter_zones`, plus `MapZoneWeights` in `source/UserData/FAConquestPrototype/settings.json` for both the online and the Skirmish name).
 5. Turn only the spawns that face more than 45° away from the zones (`C.face_spawn_outliers`); keep the author's other facings, and say which spawns were turned.
 6. Add one start camera per team (`C.add_team_cameras`).
+   - A terrain we do not use yet needs its lighting versions in `scenarios/daytimes.json` (the time of day setting, `daytime.py`; the build adds it to every map and starts at the time saved in the map).
 7. Add the module to `make_scenario.py` and the map to `maps.json` (size, base name, ranked).
 8. Build with `make_scenario.py`, read the built online and Skirmish files back, and report what was changed, what was kept, and anything odd (for example uneven spawn counts or a DLC requirement).
 9. For a new version of an existing map: bump the version in the name, move its `MapZoneWeights` to the new names, and retire the old names by GUID in `mod/source/runtime-qa/Runtime.cs` (`RetiredScenarios`). The PvE copies in `pve.py` take their base map's zone values.
