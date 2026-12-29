@@ -1,4 +1,4 @@
-"""TEST Object 195 (T-95), Russia, dev builds only (Osama 19 Dec 2026 00:0x PST, thread 1567745029781454889: "use the stats from the Dec 4
+"""Object 195 (T-95), Russia. SHIPS from 1.0.0 (Lateralus 29 Dec 2026 10:24 PST, thread 1572962048705429598: "Yes add it to 1.0.0 with current stats and price"). Dev builds only until then (Osama 19 Dec 2026 00:0x PST, thread 1567745029781454889: "use the stats from the Dec 4
 proposal and keep this unit in the dev build and only push to live with explicit clear instructions from me or Lat"). Model: the TurboSquid
 T-95 bought 18 Dec, work/object195-model-1218 (Armory 86k, battle 45k/20k/7.5k, turret on turret_0), staged by model-rework-096/stage.py.
 
@@ -7,11 +7,9 @@ The 4 Dec proposal (balancing cheat sheet 1YzO1xrU..., Shots to kill U9:W32, thr
 Everything the proposal does not name is the T-14 Armata's (unit 13): mobility, sensors, ability, sides/rear/top armour, aim time, the HE round
 (relabelled 152 mm), round counts.
 Osama 20 Dec 2026 02:1x PST (same thread, after seeing it in his game): "it should not have a GLATGM" and "its HE shell should do 14 damage":
-no Sokol-V row (the T-14's 3 missiles are dropped, AP and HE counts unchanged), 152 mm HE Damage 14 (the T-14's 125 mm HE has 10.5 in FA; 13 in vanilla). Price: the proposal said only "above the T-14 (360)"; 380 is a placeholder for
-Osama to set. One fixed loadout (no T-14 weapon or armour options). Turrets: copies of the T-14 main turret (2A83 + PKT coax) and cupola
-(2A42 30 mm instead of the Kord). Dev only by the list tools/pla-specs/dev-only-units.json (Lateralus 20 Dec 2026: "Forget putting 'TEST' in the
-names of units, we will just maintain a list of units that are dev only"): lateralus/release_content_1128.py removes the card from releases and RCs
-and package.py leaves its model out of release/RC model builds. The card reads "Object 195"; the internal Name keeps its old form because the
+no Sokol-V row (the T-14's 3 missiles are dropped, AP and HE counts unchanged), 152 mm HE Damage 14 (the T-14's 125 mm HE has 10.5 in FA; 13 in vanilla). Price: the proposal said only "above the T-14 (360)"; 380 was a placeholder,
+kept for 1.0.0 (Lateralus 29 Dec). One fixed loadout (no T-14 weapon or armour options). Turrets: copies of the T-14 main turret (2A83 + PKT coax) and cupola
+(2A42 30 mm instead of the Kord). The card reads "Object 195"; the internal Name keeps its old form because the
 native set's address is made from it. Spec: Guard Tank Brigade (8), 2 cards like the T-14. Runs in g.scope('uk')."""
 NAME = 'TEST RU Object 195'
 HUD = 'Object 195'

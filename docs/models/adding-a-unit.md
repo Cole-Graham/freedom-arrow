@@ -121,3 +121,4 @@ Osama saw both in his game ("the fuel tanks and shovels move with the turret"). 
 - 2026-12-20 11:4x PST (America/Los_Angeles) - Dev-only units come from the list `tools/pla-specs/dev-only-units.json`, not from TEST in a name (Lateralus).
 - 2026-12-27 16:4x PST (America/Los_Angeles) - Battle triangle and texture limit of 1.25x vanilla named; `perf_gate.gate` needs the unit rows for it (Lateralus).
 - 2026-12-28 12:32 PST (America/Los_Angeles) - The dev-only list also gives the DEV tag; ROC is on it; no DEV or TEST in names (Lateralus).
+- 2026-12-29 10:2x PST (America/Los_Angeles) - Object 195 is off the dev-only list and ships from 1.0.0 (Lateralus). The next release native sets must be built with the new list: rc.1's do not hold the model.
