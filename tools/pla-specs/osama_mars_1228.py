@@ -10,7 +10,7 @@ def clone(t, g, ok, source, name, hud, spec, into=None):
     """into: the unit that becomes the copy and keeps its number and its card (its own rows leave); else a new unit."""
     U = t['Units']; rows = lambda tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
     def one(n): ids = [i for i, r in U.items() if r and (r.get('Name') or '').strip() == n]; ok(len(ids) == 1, (n, 'one unit', ids)); return ids[0]
-    p = one(source); body = {k: v for k, v in U[p].items() if k not in OWN}; cards = rows('SpecializationAvailabilitiesJson', UnitId=p)[0]
+    p = one(source); body = {k: v for k, v in U[p].items() if k not in OWN}
     if into:
         u = one(into); ok([r['SpecializationId'] for r in rows('SpecializationAvailabilitiesJson', UnitId=u)] == [spec], (into, 'its card'))
         for m in rows('ModificationsJson', UnitId=u):
@@ -22,7 +22,7 @@ def clone(t, g, ok, source, name, hud, spec, into=None):
     else:
         ok(not any(r and r.get('Name') == name for r in U.values()), (name, 'new'))
         u = g.add('Units', {**U[p], 'Name': name, 'HUDName': hud, 'CountryId': EURO, 'DisplayInArmory': True, 'Description': None, 'OriginalName': None, 'OriginalCost': 0, 'ContentMembership': -1})
-        g.add('SpecializationAvailabilitiesJson', cards, {'UnitId': u, 'SpecializationId': spec})
+        g.add('SpecializationAvailabilitiesJson', rows('SpecializationAvailabilitiesJson', UnitId=p)[0], {'UnitId': u, 'SpecializationId': spec})
     for tab in LINKS:
         for r in rows(tab, UnitId=p): g.add(tab, r, {'UnitId': u})
     load = {}

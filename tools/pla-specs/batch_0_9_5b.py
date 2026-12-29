@@ -1313,6 +1313,10 @@ with g.scope('euro'):print('DECIDED 1228',json.dumps(osama_decided_1228.apply(t,
 # See euro_vehicle_weapons_1229.py.
 import euro_vehicle_weapons_1229
 with g.scope('euro'):print('EURO VEHICLE WEAPONS 1229: options',json.dumps(euro_vehicle_weapons_1229.options(t,g,ok,rec),ensure_ascii=False))   # the weapons themselves: at the end of the batch
+# Dutch F-16s on the weapon package slot, CV9035NL as the base game's shipped CV-9035 (Osama 29 Dec 2026 02:49). See osama_nl_orders_1229.py.
+import osama_nl_orders_1229
+with g.scope('euro'):print('NL ORDERS 1229: packages, CV-9035',json.dumps(osama_nl_orders_1229.early(t,g,ok,rec),ensure_ascii=False))
+with g.scope('euro'):print('NL ORDERS 1229: squads',json.dumps(osama_nl_orders_1229.squads(t,g,ok,rec),ensure_ascii=False))   # squad sizes, L403A1 at 500 m, NLAW and L129A2 (02:52-02:58); before the squad rate table of the disposable launchers is taken
 # ---------- M1E3 Abrams: a tank choice on the Abrams X card, its own armour, guns and speed; the M1147 AMP round for both (Osama 28 Dec 2026 00:10-00:12). Rows from the uk block.
 # See osama_m1e3_1228.py.
 import osama_m1e3_1228

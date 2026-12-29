@@ -190,6 +190,7 @@ UNITS = {
     'IT Freccia': {'swap': {23: 'KBA', 708: MG4259}, 'ammo': {'KBA': [(25, 100), (26, 200)], MG4259: [(27, 400)]}},
     'IT Freccia AMC': {'swap': {**{i: f'2R2M_{i}' for i in (5, 564, 565, 566)}, 27: MG4259}},
     'IT OTOMATIC': {'swap': {2009947: 'OTO76'}, 'ammo': {'OTO76': [('76PF', 90)]}},
+    'NL CV9035NL': {'swap': {713: FNMAG}},   # since 29 Dec 02:49 the exact copy of the shipped CV-9035 (osama_nl_orders_1229): the Ksp 58B is the Swedish name of the FN MAG
 }
 
 
