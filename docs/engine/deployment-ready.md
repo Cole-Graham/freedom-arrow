@@ -72,6 +72,14 @@ Code: `mod/source/conquest/DeployReady.cs`, hub `GameHub.DeployReady` (`mod/matc
   green with a check while this player is ready; hidden for observers and in replays.
 - Parent: the root canvas of the game's UnitInfoCard (found once per battle), as its first child, so the HUD and the buy-menu card
   draw over it. If that canvas is hidden, the panel moves to its own canvas (`FREEDOM_ARROW_DEPLOY_PANEL ... own canvas`).
-- Hub `DeployReady3(match, state, need, team)` = DeployReady2 + this player's team, answers `readyA` / `readyB`. A hub without it
-  never answers; after 4 unanswered polls the client uses DeployReady2 and fills the circles in order from the total.
+- Hub `DeployReady3(match, state, need, team)` = DeployReady2 + this player's team, answers `readyA` / `readyB`. They are -1 while
+  the hub does not know the team of a ready player; the panel then fills the circles in order from the total.
 - The 71f1b38a step-aside check (FindObjectsOfType 4 times a second) is removed.
+
+## PLAYERS READY 3 / 3 with one circle filled (28 Dec 2026, Lateralus)
+
+- Seen on 0.9.16c in a 3-player DeepSeek match (2026-12-28 18:05 PST: cause fixed on development, not seen in a match). It is not a DeepSeek fault: ranked and PvE use the same panel.
+- Cause: 4 unanswered `DeployReady3` polls (about 2 s) counted as "a hub without DeployReady3", and the client used `DeployReady2` until the game was
+  restarted. A short loss of the hub connection did that. `DeployReady2` carries no team, so the hub counted the player in the total and in no team.
+- Logs of 28 December (UTC): 50 of 101 sessions of 0.9.16c with a deployment ready line made that switch, 48 of them within 10 s of a new hub connection.
+- Client: only `DeployReady3`, no switch. Hub: `readyA` = `readyB` = -1 while a ready player has no team; clients back to 0.9.16c then fill from the total.

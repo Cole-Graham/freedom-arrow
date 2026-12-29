@@ -12,8 +12,8 @@ namespace FreedomArrow.Conquest;
 //   and the READY button with the FA patch on the right (green with a check while this player is ready; observers and replays get no button).
 // - It is a uGUI element inside the game's own HUD canvas (the canvas of the unit card) as its first child, so the buy-menu unit card and the
 //   rest of the HUD draw over it (the IMGUI banner covered the card). If that canvas is not found, its own canvas below the game's.
-// - Per-team ready counts come from the hub's DeployReady3 (readyA / readyB). A hub without it (older live hub) answers DeployReady2 only;
-//   then the circles fill in order from the total. Replays fill from the recorded total too.
+// - Per-team ready counts come from the hub's DeployReady3 (readyA / readyB). They are -1 while the hub does not know the team of a ready player
+//   (a client up to 1.0.0-dev.10); then the circles fill in order from the total. Replays fill from the recorded total too.
 public sealed partial class Prototype
 {
     const float PW=700,PH=84;   // design units at 1080p

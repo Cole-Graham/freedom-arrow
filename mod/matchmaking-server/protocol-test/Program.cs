@@ -27,6 +27,8 @@ var sess = await b.Invoke("GetSessionState"); Check(sess.GetProperty("status").G
 // deployment: the client asks for DeployReady3 and falls back to DeployReady2 on a hub without it
 var d3 = await a.Invoke("DeployReady3", "m1", 1, 2, "A"); Check(d3.GetProperty("ready").GetInt32() == 1 && d3.GetProperty("readyA").GetInt32() == 1 && d3.GetProperty("readyB").GetInt32() == 0, "DeployReady3: one ready, in team A");
 var d2 = await b.Invoke("DeployReady2", "m1", 1, 2); Check(d2.GetProperty("ready").GetInt32() == 2, "DeployReady2 in the same match: two ready");
+var d4 = await a.Invoke("DeployReady3", "m1", -1, 2, "A"); Check(d4.GetProperty("ready").GetInt32() == 2 && d4.GetProperty("readyA").GetInt32() == -1 && d4.GetProperty("readyB").GetInt32() == -1, "a ready player without a team: no team counts, the panel fills from the total");
+var d5 = await b.Invoke("DeployReady3", "m1", -1, 2, "A"); Check(d5.GetProperty("readyA").GetInt32() == 2 && d5.GetProperty("readyB").GetInt32() == 0, "team known again: two ready in team A");
 var upd = await a.Wait("DirectoryUpdated"); Check(upd.GetProperty("updates").GetArrayLength() >= 1, "directory updates arrive");
 var inv = await a.Invoke("PartyAction", "invite", b.Id, null); Check(inv.GetProperty("party").GetProperty("members").GetArrayLength() == 1, "party created");
 var bst = await b.Invoke("PartyAction", "state", null, null); var pid = bst.GetProperty("incoming")[0].GetProperty("partyId").GetString();

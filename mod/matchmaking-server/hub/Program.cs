@@ -318,6 +318,9 @@ sealed class GameHub : Hub
             var r = Store.Deploy[key];
             if (t.Length > 0) r.Team[Me().SteamId] = t;
             int ra = r.Ready.Count(id => r.Team.TryGetValue(id, out var x) && x == "A"), rb = r.Ready.Count(id => r.Team.TryGetValue(id, out var x) && x == "B");
+            // Clients up to 1.0.0-dev.10 go to DeployReady2 after a reconnect and send no team: then -1, and the panel fills its circles from the total
+            // (Lateralus 28 Dec 2026: "PLAYERS READY 3/3 but only one circle is filled").
+            if (ra + rb < r.Ready.Count) ra = rb = -1;
             var j = System.Text.Json.JsonSerializer.SerializeToElement(a);
             return new { ready = j.GetProperty("ready").GetInt32(), need = j.GetProperty("need").GetInt32(), mine = j.GetProperty("mine").GetBoolean(),
                 goAt = j.GetProperty("goAt").GetInt64(), now = j.GetProperty("now").GetInt64(), readyA = ra, readyB = rb };
