@@ -43,8 +43,11 @@ def newest_set(release=False):
     assert (r / 'native-map.json').is_file(), f'no release native set in {sets[-1]} (build one without the dev-only units)'
     # build-sets.sh works on a copy of the dev-only list on the PC; an old copy stops here (Lateralus 28 Dec 2026: one list)
     from unit_status import is_dev_only
-    bad = [n for n in json.loads((r / 'native-map.json').read_text())['units'] if is_dev_only(n)]
+    have = json.loads((r / 'native-map.json').read_text())['units']; bad = [n for n in have if is_dev_only(n)]
     assert not bad, (f'{r} has dev-only units: copy dev-only-units.json to ~/ba-native on the PC and build the release sets again', bad[:10])
+    # a unit taken off the dev-only list after the release set was built would ship with its stand-in's look (Object 195, 29 Dec 2026: the T-14's)
+    miss = [n for n in json.loads((sets[-1] / 'native-map.json').read_text())['units'] if n not in have and not is_dev_only(n)]
+    assert not miss, (f'{r} lacks units that ship: copy dev-only-units.json to ~/ba-native on the PC and build the release sets again', miss[:10])
     return r
 
 
