@@ -70,7 +70,7 @@ public class Runtime : MelonMod
         TickParts.Add(tc,t0,t1,t2,t3,t4);
         if (InBattle) return;
         NullableHookGuard.Tick(HarmonyInstance.Id);
-        MenuArt.Tick(); HangarIndoors.Tick(); DeckReorder.Tick(); DeckCodes.Tick(); HomeLinks.Tick(); DeckChangesPopup.Tick(); MenuNav.Tick(); PartySizeWarning.Draw(); ModLobbyNoGroup.Draw(); RankedMenu.Tick(); WebsiteButton.Tick(); PartySizeWarning.Tick(); NationLayout.Tick(); LobbyFlags.Tick();   // map menu as in 0.9.7 (Osama 29 Nov 2026: "revert it to 9.7")
+        MenuArt.Tick(); HangarIndoors.Tick(); DeckReorder.Tick(); DeckCodes.Tick(); HomeLinks.Tick(); DeckChangesPopup.Tick(); PreviewDots.Tick(); MenuNav.Tick(); PartySizeWarning.Draw(); ModLobbyNoGroup.Draw(); RankedMenu.Tick(); WebsiteButton.Tick(); PartySizeWarning.Tick(); NationLayout.Tick(); LobbyFlags.Tick();   // map menu as in 0.9.7 (Osama 29 Nov 2026: "revert it to 9.7")
     }
     // 18 Dec 2026 (Lateralus "go", thread 1583499670162907299): on an older game build AaCooldown.LateUpdate threw MissingMethodException
     // while being compiled, before its own try/catch could run: 20,368 errors in 4 sessions, and every module after it skipped each frame.
@@ -444,8 +444,7 @@ public class Runtime : MelonMod
         BotPlaneGuns.Install(HarmonyInstance);   // Lateralus 19 Dec: bot fighters do not strafe ground targets with weak guns   // Lateralus 17 Dec (dev.9 test): K/D in vs AI matches
         try { MenuNav.Install(HarmonyInstance); }   // Lateralus 2 Dec 2026: menu overhaul (router, native Mod Lobbies page, health, walk test); replaces MultiplayerToModLobbies
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_MENU_FAILED: "+e.Message); }
-        try { ArsenalOnlySpecs.Install(HarmonyInstance); }   // 0.9.4 (Osama 21 Nov 2026): Blue Dragon in the Arsenal only, not in deck creation
-        catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_ARSENAL_ONLY_SPECS_FAILED: not installed; Blue Dragon can be picked in deck creation. "+e.Message); }
+        PreviewDots.Install(HarmonyInstance);   // Lateralus 28 Dec 2026: green dots and a legend on preview nations and specializations, CREATE locked for them
         try { PreviewCards.Install(HarmonyInstance,Root,DllVersion); }   // 0.9.7 (Osama 24 Nov 2026): Blue Dragon / Eurocorp specs visible, stat cards hidden (dev builds show them, 25 Dec)
         catch (Exception e) { MelonLogger.Error("FREEDOM_ARROW_PREVIEW_CARDS_FAILED: native card kept. "+e.Message); }
         try { WebsiteButton.Install(HarmonyInstance); }   // Osama 22 Nov 2026: Home tab banner that opens freedomarrow.app

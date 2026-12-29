@@ -102,8 +102,18 @@ Delete the file or set `false` to switch them off. Section: `test_specs_1123.py`
 Osama 24 Nov 21:2x: "for the BD and Eurocorp preview factions. I want people to go in and see the spec and look around. But I don't want people to
 click on it and see the stats." Specs 23 Blue Dragon (Testing Preview), 24 France (Preview) and 25 Germany (Preview) and the Eurocorp flag stay in
 the Armory, but clicking one of their units shows no stat card (`runtime-qa/PreviewCards.cs` makes the Armory info card invisible for units of
-those specs). With `test-spec.json` `{"show": true}`, and in every dev build since 25 Dec 2026, the stat cards show. Specs 80 United Kingdom (1 Dec) and 90 Italy (24 Dec) were added to this list later. Deck creation still hides spec 23, and France and Germany keep
+those specs). With `test-spec.json` `{"show": true}`, and in every dev build since 25 Dec 2026, the stat cards show. Specs 80 United Kingdom (1 Dec) and 90 Italy (24 Dec) were added to this list later. France, Germany and the later European specs keep
 battlegroup size 0. (The first version, 21:0x, hid the specs completely; it was undone at 21:2x.)
+
+**Green dots (Lateralus, 28 Dec 2026: "some players confused they can't build decks on preview nations/specs").** `runtime-qa/PreviewDots.cs`, 2026-12-28 21:26 PST, not seen in the game.
+
+- Where: the filter bar of the Arsenal and the New battlegroup window (`DeckCreationPopup`), with a legend: "Preview: upcoming content, not playable yet".
+- Which: a spec with "(Preview)" in its `UIName`; a nation when all its specs with `ShowInHangar` are such specs (today Eurocorp). No list. In dev builds too.
+- CREATE stays grey while a preview spec is chosen; its tooltip says why. The game uses that tooltip for missing DLCs and switches it on and off in the same four
+  handlers (`OnCountrySelected`, `OnSpecSelected`, `OnSpecDeselected`, `OnSpecHover`), so our postfixes run after it and give its text back.
+- Blue Dragon (spec 23) stands in the window with a dot. `ArsenalOnlySpecs.cs`, which hid it there, is gone; the CREATE lock takes its place.
+- Place of the legend: measured on the open screen 5 times a second, because the game lays both screens out some frames after it fills them.
+- Log: `FREEDOM_ARROW_PREVIEW_DOTS`.
 
 ## Moved (not hidden)
 
@@ -132,3 +142,4 @@ battlegroup size 0. (The first version, 21:0x, hid the specs completely; it was 
 - 2026-11-25 11:5x PST (America/Los_Angeles): KF51, KF41, Gepard, MAN HX77 and VAB preview cards hidden; their models held out of every package.
 - 2026-11-25 11:5x PST (America/Los_Angeles): EBRC Jaguar hidden and its model held back with the five Euro previews.
 - 2026-12-25 18:21 PST (America/Los_Angeles): Dev builds show the preview stat cards and the 25 test-spec units (Osama); list checked against the data of 0.9.16-dev.8: PCL-181, MH-6 Recon and ZTZ-98 are back, four German cards are hidden in releases only, HQ-17, ZTL-191 Recon, ZTZ-96 and ZBD-04 added, cards without a test spec listed.
+- 2026-12-28 21:26 PST (America/Los_Angeles) — Green dots and the CREATE lock for preview specs (Lateralus).
