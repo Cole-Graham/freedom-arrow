@@ -158,9 +158,9 @@ WEAPONS_1227 = {
     # G95K: the HK416 A7 of the German special forces (Kommando Spezialkräfte and the Navy's Kampfschwimmer, since 2019), not the army's G95KA1 (HK416 A8). The base
     # game's short suppressed HK416 row and its T3 close-quarter round; the game's own HK416 picture.
     'G95KSM': (754, 'G95K', {}, [(469, None)]),
-    # Spike LR2 on the new launcher the Dutch army and marines switch to (letter to parliament 2024; 5,000 m against the Spike LR's 4,000): the Spike LR row with a
-    # quarter more reach (1000, which the card shows as 2,000 m) and the stronger tandem warhead. The game's own Spike picture.
-    'SPIKELR2': (697, 'Spike LR2', {}, [(2000177, {'HUDName': 'Spike LR2', 'GroundRange': 1000.0, 'PenetrationAtMinRange': 170.0, 'PenetrationAtGroundRange': 170.0, 'SupplyCost': 175.0})]),
+    # Spike LR2 on the new launcher the Dutch army and marines switch to (letter to parliament 2024): an exact copy of the Spike LR row. The 2,000 m and 170 mm of 27 Dec
+    # were invented numbers (Osama 28 Dec 2026 22:13: "like what is this goofy ass range"). The game's own Spike picture.
+    'SPIKELR2': (697, 'Spike LR2', {}, [(2000177, {'HUDName': 'Spike LR2'})]),
     # Enforcer (MBDA, Leichtes Wirkmittel 1800+): a 7 kg guided missile for the special forces, for what lies beyond the reach of the RGW 90: light vehicles, weapon
     # teams and men in cover out to 1,800 m and more in the real world. Like the Martlet it is the Delta Force's Fletcher row (laser-guided, infantry and vehicles) with one tube;
     # A small warhead, and it cannot fire at helicopters. Reach on the game's own scale (Osama 27 Dec 2026 12:55: "In game it should be more like 1000 arsenal
