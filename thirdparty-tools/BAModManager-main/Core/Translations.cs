@@ -542,7 +542,7 @@ public static partial class Loc
         ["Check"] = new[] { "Prüfen", "Vérification", "Проверка", "校验" },
         ["Start"] = new[] { "Start", "Lancement", "Запуск", "启动" },
         ["Launcher"] = new[] { "Launcher", "Lanceur", "Лаунчер", "启动器" },
-        ["OPEN ALPHA"] = new[] { "OPEN ALPHA", "OPEN ALPHA", "OPEN ALPHA", "公开 ALPHA" },
+        ["OPEN BETA"] = new[] { "OPEN BETA", "OPEN BETA", "OPEN BETA", "公开 BETA" },
         ["LAUNCHER {0}"] = new[] { "LAUNCHER {0}", "LANCEUR {0}", "ЛАУНЧЕР {0}", "启动器 {0}" },
         ["Press PLAY: the launcher checks and updates Freedom Arrow, shows every step here, then starts the game."] = new[] { "Drücke SPIELEN: Der Launcher prüft und aktualisiert Freedom Arrow, zeigt hier jeden Schritt und startet dann das Spiel.", "Appuie sur JOUER : le lanceur vérifie et met à jour Freedom Arrow, affiche chaque étape ici, puis lance le jeu.", "Нажмите ИГРАТЬ: лаунчер проверит и обновит Freedom Arrow, покажет здесь каждый шаг и запустит игру.", "点击开始游戏：启动器会检查并更新自由之箭，在这里显示每一步，然后启动游戏。" },
         ["Deck backups"] = new[] { "Deck-Sicherungen", "Sauvegardes de decks", "Резервные копии колод", "卡组备份" },
