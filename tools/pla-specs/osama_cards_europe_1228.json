@@ -1,6 +1,5 @@
 {
  "1404": {
-  "7225": "FR Rafale C F3-R",
   "7226": "FR Rafale F5"
  },
  "1421": {
@@ -133,9 +132,6 @@
  "7048": {
   "7048": "TEST UK Sky Sabre"
  },
- "7050": {
-  "7050": "FR Leclerc XLR v2"
- },
  "7054": {
   "7054": "UK Typhoon FGR4",
   "7076": "UK Typhoon F2"
@@ -213,5 +209,8 @@
  },
  "7233": {
   "7233": "DE UTF WLS"
+ },
+ "7234": {
+  "7234": "CN Airborne 4x4"
  }
 }

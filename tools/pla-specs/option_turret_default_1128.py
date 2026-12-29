@@ -7,7 +7,7 @@ Vanilla pattern (Leopard 2A8 weapon package): base turret 1003 IsDefault True, o
 Rule, for shown FA units (option ids >= 20000): a turret chosen only by a non-default loadout option, linked to the unit and marked IsDefault,
 is set IsDefault False, when no unit without loadouts relies on it. Found 28 Nov: ZSD-251 (HJ-8H), Lynx Troop Carrier (QJZ-89, QLZ-87),
 ZSL-92 (ZSL-92B 30 mm, 30 mm + HJ-73D). Vanilla Stryker M-SHORAD (option 1938) has the same marking and is left as vanilla. Runs at the end."""
-EXPECT = {6011: [3000003], 1431: [2021282, 2021286], 1232: [3000006, 3000007]}
+EXPECT = {6011: [3000003], 1431: [2021282, 2021286], 1232: [3000006, 3000007], 7234: [3000005]}   # 7234: Airborne 4x4, a copy of the hidden ZSL-92B (28 Dec 2026)
 
 
 def apply(t, g, ok, rec):

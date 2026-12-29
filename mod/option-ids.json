@@ -587,7 +587,8 @@
     "IT HIMARS | Armor HIMARS": 3300038,
     "IT HIMARS | Weapons HIMARS": 3300039,
     "DE UTF WLS | Weapons HEMMT": 3300040,
-    "DE UTF WLS | Armory HEMMT ": 3300041
+    "DE UTF WLS | Armory HEMMT ": 3300041,
+    "CN Airborne 4x4 | Weapons ZSL-92B": 3300042
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -712,7 +713,15 @@
     "DE UTF WLS | Weapons HEMMT | MainTurret HEMMT M2": 32219,
     "DE UTF WLS | Weapons HEMMT | MainTurret HEMMT Mk19": 32220,
     "DE UTF WLS | Armory HEMMT  | Armor HEMMT Base": 32221,
-    "DE UTF WLS | Armory HEMMT  | Armor HEMMT Armored": 32222
+    "DE UTF WLS | Armory HEMMT  | Armor HEMMT Armored": 32222,
+    "CN Airborne 4x4 | Weapons ZSL-92B | MainTurret ZSL-92B 30 mm": 32223,
+    "CN Airborne 4x4 | Weapons ZSL-92B | MainTurret ZSL-92B HJ-73D": 32224,
+    "FR Rafale C | EU loadout FR Rafale C | EU FR Rafale C Light CAP (Meteor)": 32225,
+    "FR Rafale C | EU loadout FR Rafale C | EU FR Rafale C Heavy CAP (MICA EM)": 32226,
+    "FR Rafale F5 | EU loadout FR Rafale F5 | EU FR Rafale F5 Heavy CAP (Meteor)": 32227,
+    "FR Rafale F5 | EU loadout FR Rafale F5 | EU FR Rafale F5 Light CAP (MICA EM)": 32228,
+    "FR Rafale F5 | EU loadout FR Rafale F5 | EU FR Rafale F5 Light CAP (Meteor)": 32229,
+    "FR Rafale F5 | EU loadout FR Rafale F5 | EU FR Rafale F5 Heavy CAP (MICA EM)": 32230
    }
   }
  }

@@ -50,8 +50,11 @@ CARDS = {
     # 28 Dec 21:03: "I got another HIMARs model we can use for italy" (artillery on his Mech board). The German army truck with swap body is from the same evening's downloads
     'IT HIMARS': ('HIMARS', 'M142 HIMARS', {}, None, IT),
     'DE UTF WLS': ('MAN UTF WLS', 'DE MAN HX77', {}, None, DE),
+    # his model of 23 Nov ("KongJiang4x4", the airborne troops' wheeled armoured car) that never had a card (Osama 28 Dec 20:57: "why ... do we have models not in the dev build?"). The name does not start with
+    # "PLA ", so the model goes into set USRU2 and the PLA sets stay as they are
+    'CN Airborne 4x4': ('Airborne 4x4', 'PLA Catalogue ZSL-92 family', {'CountryId': 4, 'DisplayInArmory': True}, 'PLA Airborne Tracked Carrier', 17),
 }
-LATEST = ('IT Puma 6x6', 'IT VTLM Lince', 'IT HIMARS', 'DE UTF WLS')   # after the planes, so that no number moves
+LATEST = ('IT Puma 6x6', 'IT VTLM Lince', 'IT HIMARS', 'DE UTF WLS', 'CN Airborne 4x4')   # after the planes, so that no number moves
 LATER = ('IT Freccia AMC', 'UK Warrior TOW', 'IT OTOMATIC')   # the OTOMATIC shares the JRVG-1's gun and round, so it gets the numbers the later sections give them
 
 

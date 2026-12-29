@@ -1279,6 +1279,9 @@ with g.scope('euro'):print('OSAMA MODELS 1228 LATER',json.dumps(osama_models_122
 import osama_planes_1228
 with g.scope('euro'):print('OSAMA PLANES 1228',json.dumps(osama_planes_1228.apply(t,g,ok,rec),ensure_ascii=False))
 with g.scope('euro'):print('OSAMA MODELS 1228 LATEST',json.dumps(osama_models_1228.apply(t,g,ok,rec,osama_models_1228.LATEST),ensure_ascii=False))   # Puma 6x6, VTLM Lince
+# France: one Rafale C F3-R card, CAP loadouts for the F5, Leclerc names (Osama 28 Dec 21:16-21:19). See osama_france_1228.py.
+import osama_france_1228
+with g.scope('euro'):print('FRANCE 1228',json.dumps(osama_france_1228.apply(t,g,ok,rec),ensure_ascii=False))
 # ---------- M1E3 Abrams: a tank choice on the Abrams X card, its own armour, guns and speed; the M1147 AMP round for both (Osama 28 Dec 2026 00:10-00:12). Rows from the uk block.
 # See osama_m1e3_1228.py.
 import osama_m1e3_1228

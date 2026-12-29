@@ -17,7 +17,8 @@ PRIMARY = {'TEST FR EBRC Jaguar': 'FR EBRC Jaguar v2', 'TEST FR Crotale NG': 'FR
 GROWN = {'TEST FR Tiger HAP': ('loadouts', 'TurretUnitsJson', 'WeaponAmmunitionsJson')}   # more than its v2 since osama_tiger_truck_1228.py: the Hellfires
 OUT = ['FR Leclerc AZUR', 'FR Leclerc AMX-56', 'TEST FR GBC 180', 'FR Crotale 4x4', 'DE Wiesel AWC', 'TEST FR VBMR Griffon', 'TEST FR VBMR Griffon VOA',
        'UK Tornado GR4', 'UK Hawk T2', 'UK Jaguar GR3A',
-       'DE Eurofighter Typhoon', 'TEST DE Tornado IDS', 'TEST DE Tiger UHT']
+       'DE Eurofighter Typhoon', 'TEST DE Tornado IDS', 'TEST DE Tiger UHT',
+       'FR Rafale C F3-R', 'FR Leclerc XLR v2']   # 21:16-21:19, osama_france_1228.py
 CRV, NL_CRV, SPEC_NL = 'DE Boxer CRV', 'NL Boxer CRV', 92
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
 _rows = lambda t, tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
