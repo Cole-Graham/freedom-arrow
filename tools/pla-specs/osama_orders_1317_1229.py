@@ -27,6 +27,9 @@ Jaguar's gun and reverse speed in euro_vehicle_weapons_1229.py, the two squad pi
 - Ajax v2 (14:09: "I downloaded new Ajax and Areas models, Ares is new, the Ajax we can make it V2 so that we can compare"): a card beside the Ajax for his new Ajax model, as
   the v2 cards of 28 Dec: every number of the Ajax card, dev only, Iron Division. It shows the old Ajax until a native set has a model under its own name
   (native_hook.OWN_FIRST). The Ares card comes with its model (BA Codex).
+- Skyranger 30 for Germany (14:15, of the Skyranger in his Boxer model pack: "I think this model sky ranger we can give to Germany"; just before: "I don't really want to replace
+  the current RCT30 and Skyrangers we have now because they're good"): the Skyranger 30 we have stays in the marine spec (92) with its model. A twin card 'DE Skyranger 30 v2'
+  in Germany's own spec (25) takes the pack's model: every number of the old card, dev only. It shows the old model until a native set has one under its name (OWN_FIRST).
 early() runs last in the 'euro' block, so that no number moves: the cards and the package. late() runs at the end of the batch after the European vehicle weapons, whose rows keep
 their numbers that way: the ASMP-A's round, launcher row and pylon, and the package's centre station. verify() follows it. Nothing here has been seen in the game."""
 EMPTY, FR, TOTAL = 160, 24, 1500
@@ -36,6 +39,7 @@ NO_MISSILE = ('FR LRU', 'DE MARS II')   # copies of the M270A1 MLRS without its 
 M270B1, MECH, SAS = 'UK M270B1', 80, 91
 AJAX, RECCE, RECCE_HUD, BRADLEY, BFIST = 'TEST UK Ajax', 'UK Ajax Recce', 'Ajax Recce', 'M2A3 Bradley', 'M7 BFIST'
 AJAX2, AJAX2_HUD = 'UK Ajax v2', 'Ajax v2'
+SKY, SKY2, SKY_HUD, GERMANY = 'DE Skyranger 30', 'DE Skyranger 30 v2', 'Skyranger 30', 25
 SQUAD_OUT, SQUAD_IN = 'EU DE MG-Gruppe', 'EU DE sMG-Trupp'
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson')
 FIELDS = [f'Turret{i}Id' for i in range(21)]
@@ -117,6 +121,8 @@ def early(t, g, ok, rec):
     ok(swapped == 2 and not rows('TransportAvailabilitiesJson', UnitId=rc), (RECCE, 'laser for supply in both protection packages; nobody rides it', swapped))
     out[RECCE] = {'unit': rc, 'hud': RECCE_HUD, 'copy_of': c['copy_of'], 'cost': U[rc]['Cost'], 'cards': c['cards'], 'tab': 'Recon', 'optics': t['SensorsJson'][eye]['Name'], 'seats': 0}
     c = osama_mars_1228.clone(t, g, ok, AJAX, AJAX2, AJAX2_HUD, MECH); out[AJAX2] = {k: c[k] for k in ('unit', 'copy_of', 'cost', 'cards')}   # after the Recce: 7251
+    ok([r['SpecializationId'] for r in rows('SpecializationAvailabilitiesJson', UnitId=one('Units', SKY))] == [92], (SKY, 'in the marine spec'))
+    c = osama_mars_1228.clone(t, g, ok, SKY, SKY2, SKY_HUD, GERMANY); out[SKY2] = {k: c[k] for k in ('unit', 'copy_of', 'cost', 'cards')}   # 7252
     rec['osama_orders_1317_1229'] = out; return out
 
 
@@ -154,5 +160,6 @@ def verify(t, ok, rec):
     ok(gun(rc) == gun(aj) and any(n == 'CT40 40mm' for n, _, _ in gun(rc)) and (U[rc]['CategoryType'], U[rc]['Role'], U[rc]['InfantrySlots'], U[rc]['Cost']) == (0, 13, 0, U[aj]['Cost'] + 5)
        and [t['SensorsJson'][x['SensorId']]['Name'] for x in rows('SensorUnitsJson', UnitId=rc)] == ['Very Good Optics'], (RECCE, 'the Ajax\'s weapons; recon tab, no seats, Very Good Optics, 5 points over the Ajax', gun(rc)))
     v2 = one('Units', AJAX2); ok(gun(v2) == gun(aj) and all(U[v2][k] == U[aj][k] for k in ('Cost', 'CategoryType', 'Role', 'InfantrySlots', 'Stealth')), (AJAX2, 'the Ajax in every number'))
+    ok(gun(one('Units', SKY2)) == gun(one('Units', SKY)) and U[one('Units', SKY2)]['Cost'] == U[one('Units', SKY)]['Cost'], (SKY2, 'the Skyranger 30 in every number'))
     b = one('Units', M270B1); ok([x['SpecializationId'] for x in rows('SpecializationAvailabilitiesJson', UnitId=b)] in ([MECH], []) and {A[x['AmmunitionId']]['GroundRange'] for x in rows('WeaponAmmunitionsJson', UnitId=b) if 'MLRS' in A[x['AmmunitionId']]['Name']} == {3100.0}, (M270B1, 'mech spec, rockets of 6,200 m'))
     return {'ASMP-A': [A[r['round']]['Damage'], A[r['round']]['GroundRange'], A[r['round']]['HealthAOERadius']], NAME: U[uid]['Cost'] + opts[0]['Cost'], 'M270A1 without missile': list(NO_MISSILE), M270B1: MECH}

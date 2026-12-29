@@ -628,7 +628,9 @@
     "UK Ajax Recce | Engine M2A3": 3300079,
     "UK Ajax v2 | Armor M2A3 Bradley": 3300080,
     "UK Ajax v2 | Ability M2A3": 3300081,
-    "UK Ajax v2 | Engine M2A3": 3300082
+    "UK Ajax v2 | Engine M2A3": 3300082,
+    "DE Skyranger 30 v2 | Armor Stryker SHORAD": 3300083,
+    "DE Skyranger 30 v2 | Weapons StrykerSHORAD ": 3300084
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -893,7 +895,9 @@
     "UK Ajax v2 | Ability M2A3 | Ability M2A3 IronFist": 32364,
     "UK Ajax v2 | Ability M2A3 | Ability M2A3 Base": 32365,
     "UK Ajax v2 | Engine M2A3 | Engine M2A3 Base": 32366,
-    "UK Ajax v2 | Engine M2A3 | Engine M2A3 Upgraded": 32367
+    "UK Ajax v2 | Engine M2A3 | Engine M2A3 Upgraded": 32367,
+    "DE Skyranger 30 v2 | Armor Stryker SHORAD | Armor StrykerSHORAD Base": 32368,
+    "DE Skyranger 30 v2 | Weapons StrykerSHORAD  | MainTurret StrykerSHORAD 8xStinger": 32369
    }
   }
  }
