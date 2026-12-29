@@ -8,7 +8,7 @@
 New rows of the 'euro' block: last, so that no number moves; before osama_units_out_1228.remove (the F3-R must still be there)."""
 OLD, F3R, F5 = 'FR Rafale C', 'FR Rafale C F3-R', 'FR Rafale F5'
 NAMES = {OLD: ('Rafale C', 'Rafale C F3-R'), 'FR Leclerc XLR': ('Leclerc XLR', 'Leclerc Séries XXI'), 'FR Leclerc XLR v3': ('Leclerc XLR v3', 'Leclerc XLR'),
-         'UK Challenger 2': ('Challenger 2', 'Challenger 2 TES Megatron')}   # 21:3x: "current Challenger 2 renamed Challenger 2 TES Megatron"; its model wears the kit (side blocks, bar armour, gun station)
+         'UK Challenger 2': ('Challenger 2', 'Challenger 2 TES Megatron'), 'UK Challenger 2 v2': ('Challenger 2 v2', 'Challenger 2 LEP')}   # 21:3x: "current Challenger 2 renamed Challenger 2 TES Megatron"; its model wears the kit (side blocks, bar armour, gun station); "Challenger 2 V2 is called Challenger 2 LEP"
 EMPTY = 160
 
 
