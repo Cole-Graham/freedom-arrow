@@ -1785,6 +1785,9 @@ import osama_cards_europe_1228;print('CARDS EUROPE 1228',osama_cards_europe_1228
 import osama_cards_squads_1229;print('CARDS SQUADS 1229',osama_cards_squads_1229.apply(t,g,ok,rec))
 print('F-16 OCU 1229: prices against the finished F-16CJ',json.dumps(osama_f16_ocu_1229.verify(t,ok)))
 # ---------- No DEV or TEST in a unit name: the tag says it (Lateralus 28 Dec 2026). See unit_status.py.
+# F-35: bay weapons fire again (Lateralus 29 Dec 2026: "the MAKO no longer fires"). A plane mount without a model needs a weapon the game does not merge. After every section that makes loadouts. See lateralus/bay_mount_merge_1229.py.
+import bay_mount_merge_1229
+with g.scope('plb'):print('BAY MOUNT MERGE 1229',json.dumps(bay_mount_merge_1229.apply(t,g,ok,rec)))
 import unit_status;print('UNIT NAMES without DEV / TEST:',unit_status.check_names(t,ok),'units')
 rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)
 ok(unit_standards.check(t,ok,rec)==squad_reload, 'PLA balance preserves disposable squad reloads')

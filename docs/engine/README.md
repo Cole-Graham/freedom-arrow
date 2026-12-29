@@ -34,6 +34,7 @@ prints any page missing from this list (Lateralus, 10 Dec 2026). Run it yourself
 - [Lua map scripts](lua-scripts.md): why an order to a dead unit ends the AI script, FA's LuaUnit guard and the Lua call timing.
 - [map-pings.md](map-pings.md): how map pings work (types, network message, limits, minimap) and how bots mark their targets in the deployment phase
 - [Zones on the minimap](minimap-zones.md): real size, shape and angle of each zone, and how the game colours the markers.
+- [Plane mounts without a model](bay-mounts.md): why the F-35 could not fire a weapon it carried in both bays, and the rule for such mounts.
 - [The bar with an order's name](order-name-bar.md): where the game puts it, and why the AIR DEFENCE TARGETS panel jumped.
 - [Weapon trait tooltips](trait-tooltips.md): why they were all bold, and how to write one (`Title\nText`, grey side note last).
 - [FAModels canopy glass](model-glass.md) explains borrowed cockpit glass (`cockpitDonor`), the stand-in used until the game loads it, and the 0.3.50 `preserveSpecular` option that keeps the stand-in reflective.
