@@ -40,7 +40,16 @@ player's shift again. Move a child.
 **Code:** `FlatIncomeMod.Layout`, `.HudEditor`; `HudQuick.Editor`, `.Rules`, `.Hider`. Saved in `UserData/FlatIncomeMod/layout.json` (shifts) and `panels.json` (sizes).
 Use in the logs of 303 players: 31 opened the battle HUD menu, 2 opened its editor.
 
+## The HUD button also set the language (29 Dec 2026)
+
+**Short answer:** with the HUD button off, HudQuick never read the game language and stayed on Russian. 1.0.0 showed DAMAGE DEALT, DAMAGE TAKEN and MISSILES INTERCEPTED after a match in Russian (Lateralus).
+
+- `HudQuick.Text.Ru` starts as true. `Text.Detect` corrects it, and in a match only `Corner.Build` called it, which `ThirdPartyOptions` skips since `cdc72a1a`.
+- `ZhOptions.Follow` now sets it from the game language, together with `TeamVoice.Lang.Ru`: Russian only when the game is in Russian.
+- Before you skip a method of a third-party DLL, read everything it does (ilspycmd), not only the part you want off.
+
 ## Document change log
 - 2026-12-29 10:18 PST (America/Los_Angeles) — First version (Lateralus).
 - 2026-12-29 10:23 PST (America/Los_Angeles) — Both editors off for 1.0.0 (Lateralus).
 - 2026-12-29 10:25 PST (America/Los_Angeles) — Automatic shift of the score panel skipped (Lateralus).
+- 2026-12-29 15:56 PST (America/Los_Angeles) — Russian headers after a match: cause and fix (Lateralus).
