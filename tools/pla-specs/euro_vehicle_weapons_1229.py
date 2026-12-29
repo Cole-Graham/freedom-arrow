@@ -46,7 +46,10 @@ WEAP = {
     'RH202': (367, 'Rh 202 20mm', {}),              # no 20 mm ground autocannon in the game: the 25 mm Bushmaster's numbers
     'M811': (367, 'M811 25mm', {}),                 # the VBCI's gun fires the Bushmaster's 25x137 mm round
     'KBA': (367, 'KBA 25mm', {}),                   # Oerlikon KBA of the Freccia, 25x137 mm as well
-    'CT40': (702, 'CT40 40mm', {}),                   # 40 mm cased telescoped gun of Jaguar and Ajax: the 35 mm Bushmaster III's numbers, the nearest gun of the game
+    # 40 mm cased telescoped gun of Jaguar and Ajax. Osama 29 Dec 2026 13:17: "EBRC Jaguar should be the same gun as the Chinese Type 100 CSV": the CSV's 40 mm CT row and its two
+    # rounds in every number (magazine 80, 100 and 234 rounds as on the CSV and the KF41). Until then the 35 mm Bushmaster III's numbers. The Ajax fires the same gun under the same
+    # name, so it follows (Virgil's decision: one gun name, one set of numbers). The picture of the gun stays.
+    'CT40': (2019882, 'CT40 40mm', {'HUDIcon': 'VEH_BUSHMASTER3'}),
     'AKERON': (714, 'Akeron MP', {}),               # the Vilkas's twin launcher with the round of the French Akeron team
     'HOT': (25, 'HOT 3', {}),
     'MILAN': (770, 'Milan', {}),                    # the base game's Milan ER launcher and round under the older missile's name
@@ -78,7 +81,7 @@ AMMO = {
     'CL3143': (256, 'CL3143 APFSDS', {}),
     'CL3105': (253, 'CL3105 HEAT', {}),
     '20AP': (25, '20x139mm APDS-T', {}), '20HE': (26, '20x139mm HEIT', {}),
-    '40AP': (569, '40x255mm APFSDS-T', {}), '40HE': (570, '40x255mm GPR-AB-T', {}),
+    '40AP': (2019883, '40x255mm APFSDS-T', {}), '40HE': (2019884, '40x255mm GPR-AB-T', {}),   # the Type 100 CSV's two rounds (see CT40)
     'HOT3': (5, 'HOT 3', {}), 'HOT2MP': (2000185, 'HOT 2MP', {}),
     'MILAN2': (2000181, 'Milan 2', {}),
     'SWING_R': (5, 'Swingfire', {}),
@@ -97,7 +100,7 @@ AKERON_R = 3200009   # the Akeron MP round of the French team
 LEO_TRACKS = (70.0, 55.0, 30.0)   # the base game's 'Tracks Leo2A7'
 TANK = {'keep': {'Armory M1A2C': (DEF,)}, 'drop': ('CupolaTurret M1A2C M240',)}   # one armour package; the loader's gun leaves (as on the M1E3), the commander's station carries the roof gun
 # Name: what changes. swap {weapon on the card: weapon in its place (number, WEAP key, None = taken off)}; ammo {weapon: [(round, quantity)]} (none = the rounds of the swapped weapon);
-# keep {part of a slot's name: options that stay, first = default}; drop = turrets that leave; armor / speed (road, cross-country, reverse) / sensor / cost = own values.
+# keep {part of a slot's name: options that stay, first = default}; drop = turrets that leave; armor / speed (road, cross-country, reverse; None = as the card has it) / sensor / cost = own values.
 UNITS = {
     'DE Leopard 2A6': {**TANK, 'cost': 160, 'armor': {'KinArmorFront': 650, 'HeatArmorFront': 750}, 'sensor': 23, 'speed': LEO_TRACKS,
                        'swap': {266: 'L55', 27: MG3, 18: MG3}, 'ammo': {'L55': [('DM53', 18), (577, 24)], MG3: [(27, 475)]}},
@@ -141,7 +144,8 @@ UNITS = {
     'FR BvS10 VHM': {'keep': {'Weapons M113A3': (M2O,)}},
     'TEST FR VBCI': {'swap': {367: 'M811', 27: 'AANF1'}},
     'TEST FR EBRC Jaguar': {'keep': {'Weapons StrykerMGS': (M2O,)}, 'swap': {24: 'CT40', 27: FNMAG, 18: 'AKERON'},
-                            'ammo': {'CT40': [('40AP', 35), ('40HE', 70)], FNMAG: [(27, 400)], 'AKERON': [(AKERON_R, 4)]}, 'optfields': {M2O: {'UIName': 'Akeron MP'}}},
+                            'ammo': {'CT40': [('40AP', 100), ('40HE', 234)], FNMAG: [(27, 400)], 'AKERON': [(AKERON_R, 4)]}, 'optfields': {M2O: {'UIName': 'Akeron MP'}},
+                            'speed': (None, None, 40.0)},   # Osama 29 Dec 2026 13:17: "40 reverse speed" (it had the Stryker's 25); road and cross-country stay
     'TEST FR CAESAR': {'keep': {'Weapons StrykerSPH': ('Custom_Option_HE_rounds',)}, 'swap': {656: 'CAESAR'}, 'ammo': {'CAESAR': [(4, 14), (152, 4)]}},
     'TEST FR AMX-10P HOT': {'keep': {'Weapons Stryker ATGM': ('Custom_Option_TOW2A_ATGM',)}, 'swap': {25: 'HOT', 27: 'AANF1'},
                             'ammo': {'HOT': [('HOT3', 8), ('HOT2MP', 4)], 'AANF1': [(27, 160)]}, 'optfields': {'Custom_Option_TOW2A_ATGM': {'UIName': 'HOT 3'}}},
@@ -153,7 +157,7 @@ UNITS = {
     'UK Warrior': {'swap': {367: RARDEN, 27: 'L94', 25: None}, 'ammo': {RARDEN: [(571, 55), (567, 110)], 'L94': [(27, 400)]}},
     'UK Warrior TOW': {'swap': {27: 'L94'}},
     'UK Bulldog': {'swap': {21: GMG}, 'ammo': {GMG: [(50, 480)]}, 'optfields': {MK19O: {'UIName': 'GMG'}}},
-    'TEST UK Ajax': {'swap': {13: 'CT40', 27: 'L94', 25: None}, 'ammo': {'CT40': [('40AP', 35), ('40HE', 70)], 'L94': [(27, 400)]}},
+    'TEST UK Ajax': {'swap': {13: 'CT40', 27: 'L94', 25: None}, 'ammo': {'CT40': [('40AP', 100), ('40HE', 234)], 'L94': [(27, 400)]}},
     'TEST UK Boxer MIV': {'keep': {'Weapons Stryker ICV': (M2O, MK19O, 'Custom_Option_M2_HMG_Javelin', 'Custom_Option_Mk19_Javelin')}, 'swap': {21: GMG}, 'ammo': {GMG: [(50, 320)]},
                           'optfields': {MK19O: {'UIName': 'GMG'}, 'Custom_Option_Mk19_Javelin': {'UIName': 'GMG, Javelin'}}},
     'TEST UK Mastiff PPV': {'keep': {'Weapons Stryker ICV': (M2O, MK19O)}, 'swap': {21: GMG}, 'ammo': {GMG: [(50, 320)]}, 'optfields': {MK19O: {'UIName': 'GMG'}}},
@@ -356,16 +360,18 @@ def apply(t, g, ok, rec):
                     if first: g.put('UnitArmorsJson', ua[0]['Id'], {'ArmorId': new}); first = False
                     else: g.add('UnitArmorsJson', ua[0], {'UnitId': uid, 'ArmorId': new})
         if 'speed' in d:
-            road, cross, back = d['speed']; mmap = {}
+            mmap = {}
+            def own(src, first):   # a mobility row of the card's own; a speed given as None stays what the row has
+                sp = {k: v for k, v in zip(('MaxSpeedRoad', 'MaxCrossCountrySpeed', 'MaxSpeedReverse'), d['speed']) if v is not None}
+                return g.add('MobilityJson', MB[src], {'Name': f"EUV {name} {sp.get('MaxSpeedRoad', MB[src]['MaxSpeedRoad']):.0f}kph", **sp, 'IsDefault': first})
             for o in opts_now:
                 if not o.get('MobilityId'): continue
-                if o['MobilityId'] not in mmap:
-                    mmap[o['MobilityId']] = g.add('MobilityJson', MB[o['MobilityId']], {'Name': f"EUV {name} {road:.0f}kph", 'MaxSpeedRoad': road, 'MaxCrossCountrySpeed': cross, 'MaxSpeedReverse': back, 'IsDefault': not mmap})
+                if o['MobilityId'] not in mmap: mmap[o['MobilityId']] = own(o['MobilityId'], not mmap)
                 g.put('OptionsJson', o['Id'], {'MobilityId': mmap[o['MobilityId']]})
             up = rows('UnitPropulsionsJson', UnitId=uid); ok(up, (name, 'mobility rows'))
             if not mmap:   # no option names a mobility row: the card's default row
                 dflt = next((r for r in up if MB[r['MobilityId']].get('IsDefault')), up[0])
-                mmap[0] = g.add('MobilityJson', MB[dflt['MobilityId']], {'Name': f"EUV {name} {road:.0f}kph", 'MaxSpeedRoad': road, 'MaxCrossCountrySpeed': cross, 'MaxSpeedReverse': back, 'IsDefault': True})
+                mmap[0] = own(dflt['MobilityId'], True)
             for r in up[1:]: g.remove('UnitPropulsionsJson', r['Id'])
             for n, new in enumerate(dict.fromkeys(mmap.values())):
                 if n == 0: g.put('UnitPropulsionsJson', up[0]['Id'], {'MobilityId': new})

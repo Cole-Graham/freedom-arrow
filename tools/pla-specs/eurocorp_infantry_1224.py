@@ -222,9 +222,11 @@ DE_T, FR_T, UK_T, IT_T = ('DE Puma', 'DE Marder 1A3', 'DE TPz Fuchs'), ('TEST FR
 S24, S25, S80, S90, S91, S92 = 24, 25, 80, ITALY, 91, 92
 CARDS = {
     # ---- Germany: Panzerbrigade 45 "Litauen"
-    'EU DE Panzergrenadiere': (S25, 'Panzergrenadiere', 57, 70, 8, SHOCK, None, VILKAS, [(1, 'G95K', 'AG36'), (1, 'G95K', 'PZF3'), (2, 'G95K', None), (2, 'MG3KWS', None)]),   # Osama 29 Dec 2026 02:0x: shock rifle round (see OPEN), 6 PzF 3 rounds, 50 -> 60 -> 70 points ("should be 65 pts", "maybe even 70 actually")
-    'EU DE MG-Gruppe': (S25, 'Panzergrenadiere MG3', 370, 60, 4, SHOCK, None, VILKAS, [(1, 'G95K', 'PZF3'), (2, 'G95K', None), (3, 'MG3KWS', None)]),
-    'EU DE sMG-Trupp': (S25, 'sMG-Trupp', 149, 50, 4, LINE, None, VILKAS, [(2, 'G95', None), (2, 'MG3L', None)]),
+    'EU DE Panzergrenadiere': (S25, 'Panzergrenadiere', 57, 70, 8, SHOCK, None, VILKAS, [(1, 'G95K', 'AG36'), (1, 'G95K', 'PZF3'), (3, 'G95K', None), (2, 'MG3KWS', None)]),   # Osama 29 Dec 2026 02:0x: shock rifle round (see OPEN), 6 PzF 3 rounds, 50 -> 60 -> 70 points ("should be 65 pts", "maybe even 70 actually"); 13:2x: "panzergren and panzergren mg 3 should be 7 man": a third plain rifleman in each (the MG3 squad left minutes later, see below)
+    # Osama 29 Dec 2026 13:2x: "we're going to replace the sMG-Trup over the panzergren MG3 team. sMG-Trupp is 7 man and has 3 MG3 Feldlafette and the rest of have rifles, they'res 60 pts".
+    # The Panzergrenadiere MG3 squad leaves the game in osama_orders_1317_1229.early(); its line stays here so that the squads after it keep their numbers.
+    'EU DE MG-Gruppe': (S25, 'Panzergrenadiere MG3', 370, 60, 4, SHOCK, None, VILKAS, [(1, 'G95K', 'PZF3'), (3, 'G95K', None), (3, 'MG3KWS', None)]),
+    'EU DE sMG-Trupp': (S25, 'sMG-Trupp', 149, 60, 4, LINE, None, VILKAS, [(4, 'G95', None), (3, 'MG3L', None)]),   # four men, two tripods and 50 points until then
     'EU DE Panzerpioniere': (S25, 'Panzerpioniere', 146, 60, 4, SHOCK, 'smoke4', VILKAS, [(5, 'G95K', 'RGW90'), (1, 'BENELLI', 'RGW90'), (1, 'BENELLI', None)]),   # Osama 29 Dec 2026 02:0x: "replace the mg and 1 rifle with 2 shotguns"
     'EU DE MELLS-Trupp': (S25, 'MELLS-Trupp', 438, 75, 4, LINE, None, VILKAS, [(3, 'G95', None), (1, 'G95', 'SPIKE')]),
     'EU DE Fliegerfaust-Trupp': (S25, 'Fliegerfaust 2 Trupp', 69, 50, 6, LINE, None, VILKAS, [(2, 'G95', None), (2, 'G95', 'STINGER')]),
@@ -244,7 +246,8 @@ CARDS = {
     'EU FR Akeron MP': (S24, 'Équipe Akeron MP', 438, 85, 4, SHOCK, None, LATVIA, [(3, 'HK416F', None), (1, 'HK416F', 'AKERON')]),
     'EU FR Mistral 3': (S24, 'Équipe Mistral 3', 69, 60, 6, SHOCK, None, LATVIA, [(2, 'HK416F', None), (2, 'HK416F', 'MISTRAL')]),
     'EU FR Patrouille': (S24, 'Patrouille de reconnaissance', 726, 35, 8, SHOCK, None, LATVIA, [(1, 'HK416F', None), (1, 'HK416F', 'AT4'), (1, 'HK416F', 'LGI')]),
-    'EU FR SAED': (S24, 'Éclaireurs SAED', 61, 75, 4, SHOCK, None, LATVIA, [(1, 'HK416F', 'HK269F'), (2, 'HK416F', 'AT4HP'), (1, 'SCARPR', None), (2, 'EVOLYS', None)]),
+    # SAED, Osama 29 Dec 2026 13:17: "remove 1 Evolys and give them 3 APILAS to replace the AT4CS HP". Six men as before: the second Evolys gunner is a rifleman with the third APILAS.
+    'EU FR SAED': (S24, 'Éclaireurs SAED', 61, 75, 4, SHOCK, None, LATVIA, [(1, 'HK416F', 'HK269F'), (3, 'HK416F', 'APILAS'), (1, 'SCARPR', None), (1, 'EVOLYS', None)]),
     'EU FR Tireurs': (S24, "Tireurs d'élite Hécate II", 278, 75, 4, SHOCK, None, BSNIPER, [(1, 'HK416F', None), (1, 'SCARPR', None), (1, 'HECATE', None)]),   # shock as the other French squads: the spotter's HK416F is a T2 rifle
     # ---- United Kingdom: The Iron Division
     'EU UK Armoured Infantry': (S80, 'Armoured Infantry', 57, 65, 8, SHOCK, None, ARMY, [(1, 'L85', 'L123'), (4, 'L85', 'NLAW'), (1, 'L7', None), (1, 'L129', 'NLAW')]),   # Osama 29 Dec 2026 02:08: seven men (one rifle and one grenade launcher less), five NLAW

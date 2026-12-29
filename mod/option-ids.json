@@ -621,7 +621,8 @@
     "NL BvS10 Viking | Armory M113A3": 3300072,
     "DE BvS10 | Weapons M113A3": 3300073,
     "DE BvS10 | Armory M113A3": 3300074,
-    "FR LRU | Weapons M270A2": 3300075
+    "FR LRU | Weapons M270A2": 3300075,
+    "FR Rafale B | EU loadout FR Rafale B": 3300076
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -766,7 +767,7 @@
     "FR Mirage 2000D RMV | EU loadout FR Mirage 2000D RMV | EU FR Mirage 2000D RMV Heavy SEAD (ARMAT)": 32244,
     "DE MARS II | Weapons M270A2 | Loadout M270 HE": 32245,
     "DE MARS II | Weapons M270A2 | Loadout M270 CLUS": 32246,
-    "DE MARS II | Weapons M270A2 | Loadout M270 PrSM HE": 32247,
+    "gone: DE MARS II | Weapons M270A2 | Loadout M270 PrSM HE": 32247,
     "gone: NL F-16AM | Weapons F16 BLK70 OuterPylons | OuterPylons F16 BLK70 2xAIM9": 32248,
     "gone: NL F-16AM | Weapons F16 BLK70 OuterPylons | OuterPylons F16 BLK70 4xAIM9": 32249,
     "gone: NL F-16AM | Weapons F16 BLK70 OuterPylons | OuterPylons F16 BLK70 2xAIM120": 32250,
@@ -871,7 +872,8 @@
     "DE BvS10 | Armory M113A3 | Armor M113A3 SLAT": 32349,
     "FR LRU | Weapons M270A2 | Loadout M270 HE": 32350,
     "FR LRU | Weapons M270A2 | Loadout M270 CLUS": 32351,
-    "FR LRU | Weapons M270A2 | Loadout M270 PrSM HE": 32352
+    "gone: FR LRU | Weapons M270A2 | Loadout M270 PrSM HE": 32352,
+    "FR Rafale B | EU loadout FR Rafale B | EU FR Rafale B Nuclear strike (ASMP-A)": 32353
    }
   }
  }

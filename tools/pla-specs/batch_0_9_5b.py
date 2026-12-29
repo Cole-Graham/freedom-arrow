@@ -1323,6 +1323,9 @@ with g.scope('euro'):print('F-16 OCU 1229',json.dumps(osama_f16_ocu_1229.apply(t
 # BvS10 for every European country that has it, the French LRU, the Scorpion as a recon vehicle (Osama 29 Dec 2026 03:40). See osama_orders_0340_1229.py.
 import osama_orders_0340_1229
 with g.scope('euro'):print('ORDERS 0340 1229',json.dumps(osama_orders_0340_1229.apply(t,g,ok,rec),ensure_ascii=False))
+# Rafale B F3-R with the ASMP-A for France, no PrSM on the LRU and the MARS II (Osama 29 Dec 2026 13:17-13:19). Last in the 'euro' block. See osama_orders_1317_1229.py.
+import osama_orders_1317_1229
+with g.scope('euro'):print('ORDERS 1317 1229',json.dumps(osama_orders_1317_1229.early(t,g,ok,rec),ensure_ascii=False))
 # ---------- M1E3 Abrams: a tank choice on the Abrams X card, its own armour, guns and speed; the M1147 AMP round for both (Osama 28 Dec 2026 00:10-00:12). Rows from the uk block.
 # See osama_m1e3_1228.py.
 import osama_m1e3_1228
@@ -1789,6 +1792,8 @@ onelayer_test_units_1128.remove(t,g,ok,rec)
 import osama_boxer_recon_1228;print('BOXER RECON 1228',json.dumps(osama_boxer_recon_1228.apply(t,g,ok,rec),ensure_ascii=False))
 print('UNITS OUT 1228',json.dumps(osama_units_out_1228.remove(t,g,ok,rec),ensure_ascii=False))
 with g.scope('euro'):print('EURO VEHICLE WEAPONS 1229',json.dumps(euro_vehicle_weapons_1229.apply(t,g,ok,rec),ensure_ascii=False))   # after every section that tunes a donor row by its number
+with g.scope('euro'):print('ORDERS 1317 1229: ASMP-A',json.dumps(osama_orders_1317_1229.late(t,g,ok,rec),ensure_ascii=False))   # after the vehicle weapons: their rows keep their numbers
+print('ORDERS 1317 1229: at the end',json.dumps(osama_orders_1317_1229.verify(t,ok,rec),ensure_ascii=False))
 # ---------- Unit cards of the European vehicles and aircraft in focolate's style (Osama 28 Dec 17:52). After the removals. See osama_cards_europe_1228.py.
 import osama_cards_europe_1228;print('CARDS EUROPE 1228',osama_cards_europe_1228.apply(t,g,ok,rec))
 # Photos for the European squads: the SAS at night with the red glow, the Parachute Regiment (Osama 29 Dec 03:02). See osama_cards_squads_1229.py.

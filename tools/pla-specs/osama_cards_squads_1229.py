@@ -20,8 +20,9 @@ PICTURES = {
     'SCHERPSCHUTTERS': ('EU NL Scherpschutters',),
     'KUESTENEINSATZ': ('EU DE Kuesteneinsatz', 'EU DE Bordeinsatz'),
     # 03:30: "Hiematschutzen", "Panzergrenadiers but you'll need to give this image color"
-    'HEIMATSCHUTZ': ('EU DE Heimatschutz',),
-    'PANZERGRENADIERE': ('EU DE Panzergrenadiere', 'EU DE MG-Gruppe'),   # and the squad with the MG3
+    # 29 Dec 13:2x (#virgil-fable): "feuerunterstutzungstrupp use the same image as the heimatschutz"; "sMG-trupp use the panzergren image" (it takes the place of the Panzergrenadiere MG3 squad)
+    'HEIMATSCHUTZ': ('EU DE Heimatschutz', 'EU DE JFST'),
+    'PANZERGRENADIERE': ('EU DE Panzergrenadiere', 'EU DE sMG-Trupp'),
     # 03:32 "German sniper team", 03:33 "UK armored infantry"
     'SCHARFSCHUETZEN': ('EU DE Scharfschuetzen', 'EU DE Marinescharfschuetzen'),   # army and navy
     'ARMOURED': ('EU UK Armoured Infantry',),

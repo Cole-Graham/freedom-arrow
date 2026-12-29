@@ -187,7 +187,7 @@ NAMES = {   # unit Name: {option Id: (old UIName, new UIName)}
         31265: ('Light strike (4x GBU-55 LJDAM 1000lb)', 'Heavy strike (GBU-55)'),
         31267: ('Light strike (2x GBU-56 LJDAM 2000lb)', 'Light strike (GBU-56)')},
 }
-ROLE = re.compile(r'^(Light |Heavy |Mixed |Long range |Standoff |Air |Super )?(CAP|SEAD|strike|anti-armor|Anti-armor|Anti-ship|CAS|Fire support|Multirole|[Ee]scort)\b', re.I)
+ROLE = re.compile(r'^(Light |Heavy |Mixed |Long range |Standoff |Air |Super |Nuclear )?(CAP|SEAD|strike|anti-armor|Anti-armor|Anti-ship|CAS|Fire support|Multirole|[Ee]scort)\b', re.I)
 GOOD = re.compile(r'^[A-Z][A-Za-z -]*(CAP|SEAD|CAS)?[a-z -]* \((?!.*\d+x )[^()]+\)$')
 
 
