@@ -1309,6 +1309,10 @@ import osama_hx2_1228
 with g.scope('euro'):print('HX-2 1228',json.dumps(osama_hx2_1228.apply(t,g,ok,rec),ensure_ascii=False))
 import osama_decided_1228
 with g.scope('euro'):print('DECIDED 1228',json.dumps(osama_decided_1228.apply(t,g,ok,rec),ensure_ascii=False))
+# European ground vehicles get their own weapons and rounds under the base game's naming, and the tanks stand in tiers (Osama 29 Dec 2026 02:09-02:2x). Last section of the 'euro' block.
+# See euro_vehicle_weapons_1229.py.
+import euro_vehicle_weapons_1229
+with g.scope('euro'):print('EURO VEHICLE WEAPONS 1229: options',json.dumps(euro_vehicle_weapons_1229.options(t,g,ok,rec),ensure_ascii=False))   # the weapons themselves: at the end of the batch
 # ---------- M1E3 Abrams: a tank choice on the Abrams X card, its own armour, guns and speed; the M1147 AMP round for both (Osama 28 Dec 2026 00:10-00:12). Rows from the uk block.
 # See osama_m1e3_1228.py.
 import osama_m1e3_1228
@@ -1764,6 +1768,7 @@ onelayer_test_units_1128.remove(t,g,ok,rec)
 # ---------- Units and models Osama takes out, v2 models on the old cards (28 Dec 13:57, 14:00). After the last new row. See osama_units_out_1228.py.
 import osama_boxer_recon_1228;print('BOXER RECON 1228',json.dumps(osama_boxer_recon_1228.apply(t,g,ok,rec),ensure_ascii=False))
 print('UNITS OUT 1228',json.dumps(osama_units_out_1228.remove(t,g,ok,rec),ensure_ascii=False))
+with g.scope('euro'):print('EURO VEHICLE WEAPONS 1229',json.dumps(euro_vehicle_weapons_1229.apply(t,g,ok,rec),ensure_ascii=False))   # after every section that tunes a donor row by its number
 # ---------- Unit cards of the European vehicles and aircraft in focolate's style (Osama 28 Dec 17:52). After the removals. See osama_cards_europe_1228.py.
 import osama_cards_europe_1228;print('CARDS EUROPE 1228',osama_cards_europe_1228.apply(t,g,ok,rec))
 # ---------- No DEV or TEST in a unit name: the tag says it (Lateralus 28 Dec 2026). See unit_status.py.

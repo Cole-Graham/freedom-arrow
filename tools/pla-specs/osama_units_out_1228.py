@@ -15,6 +15,8 @@ His arsenal screen of 14:00 shows the cards VBCI and VBCI 2 as "VBCIA1" and "VBC
 PRIMARY = {'TEST FR EBRC Jaguar': 'FR EBRC Jaguar v2', 'TEST FR Crotale NG': 'FR Crotale NG v2', 'TEST FR CAESAR': 'FR CAESAR v2', 'TEST FR Tiger HAP': 'FR Tiger HAP v2',
            'TEST FR VBCI': 'FR VBCI 2'}
 GROWN = {'TEST FR Tiger HAP': ('loadouts', 'TurretUnitsJson', 'WeaponAmmunitionsJson')}   # more than its v2 since osama_tiger_truck_1228.py: the Hellfires
+# 29 Dec 2026: euro_vehicle_weapons_1229.options took the loadouts of another army's vehicle off the old cards (the v2 cards leave below, so they were not touched)
+GROWN.update({n: ('loadouts', 'TurretUnitsJson', 'UnitAbilitiesJson') for n in ('TEST FR EBRC Jaguar', 'TEST FR Crotale NG', 'TEST FR CAESAR')})
 OUT = ['FR Leclerc AZUR', 'FR Leclerc AMX-56', 'TEST FR GBC 180', 'FR Crotale 4x4', 'DE Wiesel AWC', 'TEST FR VBMR Griffon', 'TEST FR VBMR Griffon VOA',
        'UK Tornado GR4', 'UK Hawk T2', 'UK Jaguar GR3A',
        'DE Eurofighter Typhoon', 'TEST DE Tornado IDS', 'TEST DE Tiger UHT',

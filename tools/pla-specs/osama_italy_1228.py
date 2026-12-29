@@ -3,10 +3,11 @@
 - Freccia APC (his Mech board: "1x MG42/59 7.62mm (600m)"): the card is a copy of the GTK Boxer A2 (osama_models_1228.py: wheeled 8x8, eight seats). Here its station gets the MG 42/59 alone: the M2 and
   the GMW leave. The gun is the game's vehicle MG3 (the MG 42/59 is the same gun) with the 300 m every vehicle 7.62 of the mod has, not the board's 600. Price 35: the Boxer with an M2 costs 40.
 - Lagunari: "I thought we gave the lugunari the folgore with AT munitions only?" The Panzerfaust 3-IT leaves, a Folgore comes in its place with the HEAT round only. The weapon is a copy, so that the
-  Folgore team keeps HEAT and HE. Four rounds, as the Panzerfaust had. Price unchanged.
+  Folgore team keeps HEAT and HE. Ten rounds (Osama 29 Dec 02:3x: "Lagunari needs 10 shots on the Folgore"; it had the Panzerfaust's four). Price unchanged.
 New rows at the end of the 'euro' block, so that no number moves."""
 APC, M2, MG3V, COST = 'IT Freccia APC', 18, 708, 35
 LAG, TEAM, PZF, FOLGORE, HEAT, ROUNDS = 'EU IT Lagunari', 'EU IT Folgore', 'EU Panzerfaust 3-IT', 'EU Folgore', 'EU 80mm HEAT', 4
+SHOTS = 10   # Osama 29 Dec 2026 02:3x, #virgil-fable: "Lagunari needs 10 shots on the Folgore" (was four, as the Panzerfaust had)
 
 
 def apply(t, g, ok, rec):
@@ -28,9 +29,9 @@ def apply(t, g, ok, rec):
     l, team, pz, fo, heat = one('Units', LAG), one('Units', TEAM), one('WeaponsJson', PZF), one('WeaponsJson', FOLGORE), one('AmmunitionsJson', HEAT)
     (man,), (wa,) = rows('SquadMembersJson', UnitId=l, SpecialWeaponId=pz), rows('WeaponAmmunitionsJson', UnitId=l, WeaponId=pz); before = [(r['AmmunitionId'], r['Quantity']) for r in rows('WeaponAmmunitionsJson', UnitId=team, WeaponId=fo)]
     ok(len(before) == 2 and before[0][0] == heat and wa['Quantity'] == ROUNDS and U[l]['Cost'] == 60, 'the team has HEAT and HE, the squad four Panzerfaust rounds')
-    nf = g.add('WeaponsJson', W[fo], {'Name': 'EU Folgore HEAT only'}); g.put('SquadMembersJson', man['Id'], {'SpecialWeaponId': nf}); sw, = rows('SquadWeaponsJson', UnitId=l, WeaponId=pz); g.put('SquadWeaponsJson', sw['Id'], {'WeaponId': nf}); g.put('WeaponAmmunitionsJson', wa['Id'], {'WeaponId': nf, 'AmmunitionId': heat, 'Order': 0, 'Quantity': ROUNDS})
+    nf = g.add('WeaponsJson', W[fo], {'Name': 'EU Folgore HEAT only'}); g.put('SquadMembersJson', man['Id'], {'SpecialWeaponId': nf}); sw, = rows('SquadWeaponsJson', UnitId=l, WeaponId=pz); g.put('SquadWeaponsJson', sw['Id'], {'WeaponId': nf}); g.put('WeaponAmmunitionsJson', wa['Id'], {'WeaponId': nf, 'AmmunitionId': heat, 'Order': 0, 'Quantity': SHOTS})
     ok([(r['AmmunitionId'], r['Quantity']) for r in rows('WeaponAmmunitionsJson', UnitId=team, WeaponId=fo)] == before and all(W[nf][k] == W[fo][k] for k in ('HUDName', 'HUDIcon', 'ModelFileName')), 'the team is untouched; same name, picture and tube')
-    rec['osama_italy_1228'] = {'apc': {'unit': u, 'weapon': w, 'turret': nt, 'cost': COST, 'range': A[pat['AmmunitionId']]['GroundRange'], 'rounds': pat['Quantity']}, 'lagunari': {'unit': l, 'weapon': nf, 'round': heat, 'rounds': ROUNDS, 'cost': U[l]['Cost']}}
+    rec['osama_italy_1228'] = {'apc': {'unit': u, 'weapon': w, 'turret': nt, 'cost': COST, 'range': A[pat['AmmunitionId']]['GroundRange'], 'rounds': pat['Quantity']}, 'lagunari': {'unit': l, 'weapon': nf, 'round': heat, 'rounds': SHOTS, 'cost': U[l]['Cost']}}
     return rec['osama_italy_1228']
 
 
