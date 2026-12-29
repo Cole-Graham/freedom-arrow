@@ -118,6 +118,7 @@ public sealed partial class Prototype
             catch (Exception e) { pilotOff = true; LoggerInstance.Error("FREEDOM_ARROW_PILOT_RESCUE_FAILED: " + e.Message); }
             try { InstallSupplyStart(); }
             catch (Exception e) { supplyStartOff = true; LoggerInstance.Error("FREEDOM_ARROW_SUPPLY_START_FAILED: UnitEcsBuilder.InitializeAbilities / NetworkUnitSpawner.AddResupplyAbility disabled. " + e.Message); }
+            InstallPilotTargets();
             try { InstallPilotKd(); }
             catch (Exception e) { pilotKdOff = true; LoggerInstance.Error("FREEDOM_ARROW_PILOT_KD_FAILED: " + e.Message); }
             try { InstallOverpressureBlend(); }

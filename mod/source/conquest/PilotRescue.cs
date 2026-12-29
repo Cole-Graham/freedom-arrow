@@ -152,7 +152,7 @@ public sealed partial class Prototype
             var unit=component?.UnitData;
             if(unit==null||unit.Cost>=100||!PilotUnits.Contains(unit.Id))return;
             var copy=unit.MemberwiseClone().Cast<Units>();
-            copy.Cost=unit.Id is 324 or 327 ? 120 : 100;
+            copy.Cost=PilotValue(unit.Id);
             __state=new PilotRefund{Crew=e,Original=unit,Copy=copy};
             if(!NativeEcs.SwapCrewData(e,unit,copy))__state=null;
         }

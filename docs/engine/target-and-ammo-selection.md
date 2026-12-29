@@ -131,6 +131,8 @@ ownScore += 500000     again when that SEAD missile is aimed at this unit; its o
 ownScore += 400000     other projectile types (128, 512, 1024)
 ```
 
+**A unit with `Cost` 0 is never a target.** Its score is always 0, so it falls out at "Non-positive overkill score" (build 27569374, `0x8BA54C`). Freedom Arrow set the ejected pilots (322 to 327) to cost 0 (vanilla 150 and 200) so that they are not a second loss, and units stopped firing at them (Lateralus, 28 December 2026). `PilotTargets.cs` gives a pilot a target score from its rescue value, 100 or 120, in a postfix on `CalculateOverkillScore`. The cost stays 0. Not verified in a game.
+
 ## 4. Pick: which target wins
 
 `SelectTarget` and its local function `EvaluateTarget` keep two best targets: one inside the weapon's angles and one outside them. Both start at a score of 0, and a target must beat that with a strict `>`. A target that the weapon cannot aim at is kept as the out-of-angles choice, so that the hull or turret can turn to it.
@@ -195,3 +197,7 @@ The weapon's aim time is 1.0 s. With a full turret turn at 360° per second and 
 **When anything else is in range,** the tank loses on score. One infantry squad, or any light vehicle that the HE round damages fully, is worth `cost × min(hp, damage)`, many times 8. The tank is picked only when it is the best candidate left, or when the player orders the attack.
 
 Before dev.45, the same scoring applied. Selection did not know that the HE round would hit the roof, so it chose tanks as described above. Overpressure then turned each direct hit into `8 × 60² / (60² + 100²) = 2.12` health.
+
+## Document change log
+
+- 2026-12-28 19:42 PST (America/Los_Angeles) — Units with cost 0 are never a target; pilots fixed (Lateralus).
