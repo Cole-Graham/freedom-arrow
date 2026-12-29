@@ -25,6 +25,8 @@ PICTURES = {
     # 03:32 "German sniper team", 03:33 "UK armored infantry"
     'SCHARFSCHUETZEN': ('EU DE Scharfschuetzen', 'EU DE Marinescharfschuetzen'),   # army and navy
     'ARMOURED': ('EU UK Armoured Infantry',),
+    # 03:35 "french units": the rifle squads and the patrol. The Akeron, Mistral, SAED and sniper teams keep pictures that show their job until he sends photos
+    'FRENCH': ('EU FR Fantassins', 'EU FR Voltigeurs', 'EU FR Marsouins RMT', 'EU FR Groupe LGI', 'EU FR Sapeurs', 'EU FR Patrouille'),
 }
 
 
