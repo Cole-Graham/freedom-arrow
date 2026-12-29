@@ -7,7 +7,8 @@
   (range 4,000, the AGM-88's numbers), and the AGM-88's model hangs on the pylon. Prices: the table of euro_packages_1225. The real 2000D is the strike version and flies with MICA IR only.
 New rows of the 'euro' block: last, so that no number moves; before osama_units_out_1228.remove (the F3-R must still be there)."""
 OLD, F3R, F5 = 'FR Rafale C', 'FR Rafale C F3-R', 'FR Rafale F5'
-NAMES = {OLD: ('Rafale C', 'Rafale C F3-R'), 'FR Leclerc XLR': ('Leclerc XLR', 'Leclerc Séries XXI'), 'FR Leclerc XLR v3': ('Leclerc XLR v3', 'Leclerc XLR')}
+NAMES = {OLD: ('Rafale C', 'Rafale C F3-R'), 'FR Leclerc XLR': ('Leclerc XLR', 'Leclerc Séries XXI'), 'FR Leclerc XLR v3': ('Leclerc XLR v3', 'Leclerc XLR'),
+         'UK Challenger 2': ('Challenger 2', 'Challenger 2 TES Megatron')}   # 21:3x: "current Challenger 2 renamed Challenger 2 TES Megatron"; its model wears the kit (side blocks, bar armour, gun station)
 EMPTY = 160
 
 
