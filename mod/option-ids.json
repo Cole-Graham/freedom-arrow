@@ -541,7 +541,8 @@
     "FR Serval | Weapons MATV | MainTurret MATV M2": 30584,
     "gone: FR Serval | Weapons MATV | MainTurret MATV MK19": 30585,
     "FR Serval | Armor MATV | Armor MATV Base": 30586,
-    "FR Serval | Armor MATV | Armor MATV Armor": 30587
+    "FR Serval | Armor MATV | Armor MATV Armor": 30587,
+    "UK Tornado GR4 | EU loadout UK Tornado GR4 | EU UK Tornado GR4 Light SEAD (ALARM)": 30588
    }
   },
   "euro": {
@@ -612,7 +613,8 @@
     "NL F-16C Block 52 | Weapon package NL F-16C Block 52": 3300064,
     "NL CV9035NL | UnitVariant DLC2CV9035": 3300065,
     "NL CV9035NL | Armor DLC2CV9035": 3300066,
-    "NL F-16AM | Weapon package NL F-16AM": 3300067
+    "NL F-16AM | Weapon package NL F-16AM": 3300067,
+    "NL F-16C Block 50 OCU | Weapon package NL F-16C Block 50 OCU": 3300068
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -845,7 +847,12 @@
     "UK F-35A Lightning | EU loadout UK F-35A Lightning | EU UK F-35A Lightning Heavy strike (Paveway III)": 32332,
     "UK Typhoon F2 | EU loadout UK Typhoon F2 | EU UK Typhoon F2 Light SEAD (ALARM)": 32333,
     "UK Typhoon F2 | EU loadout UK Typhoon F2 | EU UK Typhoon F2 Heavy SEAD (ALARM)": 32334,
-    "UK Harrier GR9A | EU loadout UK Harrier GR9A | EU UK Harrier GR9A Light SEAD (ALARM)": 32335
+    "UK Harrier GR9A | EU loadout UK Harrier GR9A | EU UK Harrier GR9A Light SEAD (ALARM)": 32335,
+    "UK Harrier GR9A | EU loadout UK Harrier GR9A | EU UK Harrier GR9A Heavy SEAD (ALARM)": 32336,
+    "NL F-16C Block 50 OCU | Weapon package NL F-16C Block 50 OCU | NL F-16C Block 50 OCU Light SEAD (AGM-88)": 32337,
+    "NL F-16C Block 50 OCU | Weapon package NL F-16C Block 50 OCU | NL F-16C Block 50 OCU SEAD (AGM-88)": 32338,
+    "NL F-16C Block 50 OCU | Weapon package NL F-16C Block 50 OCU | NL F-16C Block 50 OCU SEAD (AGM-88, ECM pods)": 32339,
+    "NL F-16C Block 50 OCU | Weapon package NL F-16C Block 50 OCU | NL F-16C Block 50 OCU Heavy SEAD (AGM-88)": 32340
    }
   }
  }

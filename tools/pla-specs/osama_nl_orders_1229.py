@@ -26,6 +26,8 @@ like the US F-35A right?", "also F-35's in other countries should be named like 
   pylon are exact copies of the mod's GBU-24 rows (themselves the base game's GBU-56). 120 = two 2000 lb guided bombs 60 + two Meteor 60 (euro_packages_1225.PRICE).
 - Typhoon F2 and Harrier GR9A: SEAD loads with the ALARM, the Royal Air Force's anti-radar missile (in the mod an exact copy of the base game's HARM). A what-if: in
   service only the Tornado carried it, and that card left the spec on 28 Dec. Typhoon F2 two (100) or four (120), Harrier two (65), by the same price table.
+  03:26 "just make the Harrier the SEAD plane": the Harrier GR9A gets a heavy load too, four ALARM and two Sidewinders (85). The Tornado GR4 came back a minute later
+  (osama_units_out_1228.py) and has its own two ALARM loads (euro_packages_1225.py).
 - Names by air force: RAF F-35A, RAF F-35B, RNLAF F-35A. The two F-35B of the Blue Dragon spec keep their names.
 Nothing here has been seen in the game."""
 import osama_mars_1228
@@ -55,7 +57,9 @@ GBU24, PW3_TURRET, PW3, PW3_ROUND, ALARM = 'EU PylonTurret GBU56 x1 GBU-24', 'UK
 MORE = [('UK F-35A Lightning', 'Heavy strike (Paveway III)', 'Light strike (Paveway IV)', (1, 2), 'pw3', 'GBU56', (('lgb2000', 2), ('meteor', 2)), True),
         ('UK Typhoon F2', 'Light SEAD (ALARM)', 'Light CAP (AIM-120)', (3, 4), 'alarm', 'AGM88_HARM', (('arm', 2), ('amraam', 2), ('ir', 2)), False),
         ('UK Typhoon F2', 'Heavy SEAD (ALARM)', 'Heavy CAP (AIM-120)', (1, 2, 3, 4), 'alarm', 'AGM88_HARM', (('arm', 4), ('amraam', 2), ('ir', 2)), False),
-        ('UK Harrier GR9A', 'Light SEAD (ALARM)', 'Anti-armor (AGM-65 Maverick)', (1, 2), 'alarm', 'AGM88_HARM', (('arm', 2), ('ir', 2)), False)]
+        ('UK Harrier GR9A', 'Light SEAD (ALARM)', 'Anti-armor (AGM-65 Maverick)', (1, 2), 'alarm', 'AGM88_HARM', (('arm', 2), ('ir', 2)), False),
+        # Osama 03:26: "just make the Harrier the SEAD plane": a second load with four ALARM on the inner and middle pylons, Sidewinders outside
+        ('UK Harrier GR9A', 'Heavy SEAD (ALARM)', 'Anti-armor (AGM-65 Maverick)', (1, 2, 3, 4), 'alarm', 'AGM88_HARM', (('arm', 4), ('ir', 2)), False)]
 # squad: (men before, men now, the rifle of the man who comes or goes, armour value)
 MEN = {'EU NL Mariniers': (7, 8, 'HK 416A5', 8), 'EU NL MARSOF': (7, 8, 'HK 416A5', 10), 'EU DE Kuesteneinsatz': (8, 7, 'G95A1', 6)}
 HUD = {'EU NL Mariniers': ('Mariniers', 'Korps Mariniers')}

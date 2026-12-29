@@ -189,7 +189,9 @@ AIRCRAFT = {
         ('Multirole (Brimstone 3, Paveway IV)', 'AGM_65_MISSILE', 19250, {'rail': 'asraam_tip', 'belly': 'paveway', 'centre': 'brim3'}),
         ('Light strike (Paveway IV)', 'GBU54', 19237, {'rail': 'asraam_tip', 'belly': 'paveway'}),
         ('Heavy strike (Paveway IV)', 'GBU54', 32054, {'rail': 'asraam_tip', 'belly': 'paveway', 'belly2': 'paveway'}),
-        ('Heavy SEAD (ALARM)', 'AGM88_HARM', 9940, {'rail': 'asraam_tip', 'belly': 'alarm', 'belly2': 'alarm', 'centre': 'alarm'})]),
+        ('Heavy SEAD (ALARM)', 'AGM88_HARM', 9940, {'rail': 'asraam_tip', 'belly': 'alarm', 'belly2': 'alarm', 'centre': 'alarm'}),
+        # Osama 29 Dec 2026 03:22, bringing the card back: "give them SEAD". Two ALARM under the body; last in the list, so that no number of an older package moves
+        ('Light SEAD (ALARM)', 'AGM88_HARM', 0, {'rail': 'asraam_tip', 'belly': 'alarm'})]),
     # CMO 1097 Harrier GR.9A, 2008. No gun, as the real one: the belly stays empty
     'UK Harrier GR9A': (AV8, range(1, 8), {0: 215}, {'MobilityId': 58}, (), [
         ('Light strike (Paveway IV)', 'GBU54', 1361, {'out': 'aim9', 'in': 'paveway'}),

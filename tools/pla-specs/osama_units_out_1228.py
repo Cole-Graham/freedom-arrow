@@ -2,6 +2,8 @@
 and there's a V2,v3, the v2,v3 takes over as the primary) VBCIA1, Leclerc AZUR, Leclerc AMX-56, GBC 180 Truck, EBRC Jaguar, crotale NG, Crotale 4x4, CAESAR, Tiger HAD/HAP (HAPv2 replaces
 both ...), Wiesel AWCA1, Boxer MIV (replace the model with the GTK Boxer A2), copy boxer CRV to dutch spec"; 14:00: "remove VBMR Griffon and VOA";
 17:49 (V216): "lets get rid of hawk T2, Jaguar and Tornado" = the planes of the SAS spec. The French EBRC Jaguar stays.
+29 Dec 03:22 to 03:27: "I'll add the tornado model, you just add it back to the game and give them SEAD", "I guess we have the german one we cna remove the german sign from it",
+"and replace it with the RAF roundels": the Tornado GR4 stays in the SAS spec (euro_packages_1225.py) on the Tornado model we have; the German Tornado IDS card still leaves.
 17:53 (V220): "Germany doesn't get Tiger or Eurofighter or planes, Eurofighter goes to UK"; 18:17 in his thread: "1. A" = the German cards leave, the UK flies the model as Typhoon FGR4 and F2
 (SAS spec, RAF paint). The Eurofighter card was in the public Germany preview, so it leaves the next release too.
 
@@ -18,7 +20,7 @@ GROWN = {'TEST FR Tiger HAP': ('loadouts', 'TurretUnitsJson', 'WeaponAmmunitions
 # 29 Dec 2026: euro_vehicle_weapons_1229.options took the loadouts of another army's vehicle off the old cards (the v2 cards leave below, so they were not touched)
 GROWN.update({n: ('loadouts', 'TurretUnitsJson', 'UnitAbilitiesJson') for n in ('TEST FR EBRC Jaguar', 'TEST FR Crotale NG', 'TEST FR CAESAR')})
 OUT = ['FR Leclerc AZUR', 'FR Leclerc AMX-56', 'TEST FR GBC 180', 'FR Crotale 4x4', 'DE Wiesel AWC', 'TEST FR VBMR Griffon', 'TEST FR VBMR Griffon VOA',
-       'UK Tornado GR4', 'UK Hawk T2', 'UK Jaguar GR3A',
+       'UK Hawk T2', 'UK Jaguar GR3A',   # the Tornado GR4 is back since 29 Dec 2026 03:22 (see above)
        'DE Eurofighter Typhoon', 'TEST DE Tornado IDS', 'TEST DE Tiger UHT',
        'FR Rafale C F3-R', 'FR Leclerc XLR v2',   # 21:16-21:19, osama_france_1228.py
        'NL Boxer CRV',   # 21:43: the Boxer CRV is recon of the German spec only (osama_boxer_recon_1228.py); without this line the Dutch card stays

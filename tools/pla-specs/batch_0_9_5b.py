@@ -1317,6 +1317,9 @@ with g.scope('euro'):print('EURO VEHICLE WEAPONS 1229: options',json.dumps(euro_
 import osama_nl_orders_1229
 with g.scope('euro'):print('NL ORDERS 1229: packages, CV-9035',json.dumps(osama_nl_orders_1229.early(t,g,ok,rec),ensure_ascii=False))
 with g.scope('euro'):print('NL ORDERS 1229: squads',json.dumps(osama_nl_orders_1229.squads(t,g,ok,rec),ensure_ascii=False))   # squad sizes, L403A1 at 500 m, NLAW and L129A2 (02:52-02:58); before the squad rate table of the disposable launchers is taken
+# F-16C Block 50 OCU, the Dutch SEAD F-16 (Osama 29 Dec 2026 03:20). After the squads, so that no row of an older section moves. See osama_f16_ocu_1229.py.
+import osama_f16_ocu_1229
+with g.scope('euro'):print('F-16 OCU 1229',json.dumps(osama_f16_ocu_1229.apply(t,g,ok,rec),ensure_ascii=False))
 # ---------- M1E3 Abrams: a tank choice on the Abrams X card, its own armour, guns and speed; the M1147 AMP round for both (Osama 28 Dec 2026 00:10-00:12). Rows from the uk block.
 # See osama_m1e3_1228.py.
 import osama_m1e3_1228
@@ -1777,6 +1780,7 @@ with g.scope('euro'):print('EURO VEHICLE WEAPONS 1229',json.dumps(euro_vehicle_w
 import osama_cards_europe_1228;print('CARDS EUROPE 1228',osama_cards_europe_1228.apply(t,g,ok,rec))
 # Photos for the European squads: the SAS at night with the red glow, the Parachute Regiment (Osama 29 Dec 03:02). See osama_cards_squads_1229.py.
 import osama_cards_squads_1229;print('CARDS SQUADS 1229',osama_cards_squads_1229.apply(t,g,ok,rec))
+print('F-16 OCU 1229: prices against the finished F-16CJ',json.dumps(osama_f16_ocu_1229.verify(t,ok)))
 # ---------- No DEV or TEST in a unit name: the tag says it (Lateralus 28 Dec 2026). See unit_status.py.
 import unit_status;print('UNIT NAMES without DEV / TEST:',unit_status.check_names(t,ok),'units')
 rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)

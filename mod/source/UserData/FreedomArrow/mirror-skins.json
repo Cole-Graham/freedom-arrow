@@ -179,6 +179,17 @@
       "shader": ""
     },
     {
+      "unit": "NL F-16C Block 50 OCU",
+      "all": true,
+      "prefix": "US_F16",
+      "exclude": [
+        "_Glass"
+      ],
+      "albedo": "FA_EU_NL_F16_ALBEDO.png",
+      "floats": {},
+      "shader": ""
+    },
+    {
       "unit": "NL C-130H",
       "all": true,
       "prefix": "C-130 Base Camo",
