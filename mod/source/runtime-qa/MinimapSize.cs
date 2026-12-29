@@ -36,7 +36,7 @@ internal static class MinimapSize
         try{System.IO.File.WriteAllText(File,Steps[step].ToString(System.Globalization.CultureInfo.InvariantCulture));}
         catch(System.Exception e){MelonLogger.Warning("FREEDOM_ARROW_MINIMAP_SIZE could not save: "+e.Message);}
     }
-    public static void SceneChanged(){orig.Clear();mapGo=hudGo=null;applied=-1f;next=0;}
+    public static void SceneChanged(){orig.Clear();mapGo=hudGo=null;applied=-1f;next=0;MinimapZones.SceneChanged();}
     public static void LateUpdate()
     {
         // Dev-only gate removed 6 Dec 22:5x: Osama "Please pack the minimap changes into the rc" (sign-off asked for on 5 Dec 23:2x).
@@ -55,7 +55,8 @@ internal static class MinimapSize
             n+=Put(hud.transform.Find("MemorizedGroupsPanel"),1f,new Vector2(grow,0f),false);
             n+=Put(hud.transform.Find("Map Markers Panel"),1f,new Vector2(0f,grow),false);
             n+=Put(hud.transform.Find("AlertsPanel"),1f,new Vector2(0f,grow),false);
-            n+=Zones(map.transform.Find("MapBody/MapContent/ObjectsContainer"));
+            int zones=MinimapZones.Apply(map);   // real size, shape and angle since 28 Dec 2026; -1 = off, then the 1.6 x markers
+            n+=zones>=0?zones:Zones(map.transform.Find("MapBody/MapContent/ObjectsContainer"));
             if(applied!=k){applied=k;DiagnosticLog.Write("minimap_size",new{scale=k,pieces=n});}
         }
         catch(System.Exception e){off=true;MelonLogger.Warning("FREEDOM_ARROW_MINIMAP_SIZE off for this session: "+e.Message);}
