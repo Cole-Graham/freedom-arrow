@@ -186,7 +186,7 @@ ICON = ('G95', 'G95K', 'HK416FC', 'PZF3', 'RGW90', 'GMW', 'MG3L', 'G22', 'HK416F
         'FOLGORE', 'T148', 'HERO30', 'ARX', 'GLX', 'TRG42', 'RM338', 'EVOLYS', 'EVOLYS762', 'MG5', 'ENFORCER', 'APILAS')
 # Existing weapons, used as they are: key -> (weapon, HUDName, round).
 REUSE = {'AG36': (639, 'AG36', 29), 'MG3': (642, 'MG3', 153), 'MINIPARA': (755, 'Minimi Para', 471), 'M590': (199, 'M590A1', 43), 'SPIKE': (697, 'Spike LR', 2000177),
-         'STINGER': (65, 'FIM-92F Stinger', 462), 'MINIMI': (739, 'Minimi', 51), 'AT4': (59, 'AT4CS-RS', 2000131), 'AT4HP': (631, 'AT4CS HP', 2000139), 'JAVELIN': (62, 'Javelin', 2000149),
+         'STINGER': (65, 'FIM-92F Stinger', 462), 'MINIMI': (739, 'Minimi', 51), 'AT4': (59, 'AT4CS-RS', 2000131), 'AT4HP': (631, 'AT4CS HP', 2000139), 'JAVELIN': (62, 'Javelin', 2000149), 'JAVELINLW': (659, 'Javelin LWCLU', 2000174),
          'BENELLI': (756, 'Benelli M4', 359), 'M107': (56, 'M107', 275), 'CG4': (766, 'Carl Gustaf M4', 2000138),
          # Netherlands / Germany marine spec: weapons of the base game that these units really carry
          'HK416A5': (754, 'HK 416A5', 469), 'AXMC': (764, 'AXMC', 389), 'MG4KSK': (753, 'MG4', 368), 'SPIKESR': (644, 'Spike SR', 2000173)}
@@ -194,14 +194,14 @@ REUSE = {'AG36': (639, 'AG36', 29), 'MG3': (642, 'MG3', 153), 'MINIPARA': (755, 
 QTY = {'G36': 160, 'G95': 160, 'G95K': 160, 'HK416F': 160, 'HK416FC': 160, 'MINIPARA': 400, 'L85': 160, 'ARX': 160, 'KS1': 240, 'AG36': 48, 'HK269F': 48, 'L123': 48, 'GLX': 48, 'MG3KWS': 2400, 'MG3': 400, 'MG4259': 400, 'MAG58': 400, 'L7': 400,
        'MINIMI': 400, 'PZF3': 4, 'RGW90': 1, 'ASM': 1, 'NLAW': 1, 'AT4': 1, 'AT4HP': 1, 'M590': 96, 'BENELLI': 96, 'L128': 96, 'GMW': 192, 'G22': 40, 'L115': 40, 'TRG42': 40, 'G82': 30, 'HECATE': 30,
        'M107': 30, 'SCARPR': 100, 'L129': 100, 'SPIKE': 4, 'AKERON': 4, 'JAVELIN': 4, 'STINGER': 4, 'MISTRAL': 4, 'HVM': 4, 'LGI': (20, 20, 6), 'MG3L': 600, 'APAV40': 6, 'M3T': 96, 'FOLGORE': (6, 6), 'T148': 16, 'HERO30': 6, 'L119': 240, 'AW50': 30, 'CG4': 6, 'MARTLET': 6, 'L129A2': 100, 'RM338': 400, 'EVOLYS': 400, 'EVOLYS762': 400, 'MG5': 400, 'MG4A3': 400, 'G28': 100, 'ARX200': 100,
-       'FNMAG': 400, 'G95KSM': 240, 'SPIKELR2': 4, 'ENFORCER': 4, 'HK416A5': 240, 'AXMC': 40, 'MG4KSK': 400, 'SPIKESR': 1, 'APILAS': 1}
+       'FNMAG': 400, 'G95KSM': 240, 'SPIKELR2': 4, 'ENFORCER': 4, 'HK416A5': 240, 'AXMC': 40, 'MG4KSK': 400, 'SPIKESR': 1, 'APILAS': 1, 'JAVELINLW': 3}
 # Another number of rounds for one squad (Osama 29 Dec 2026: "Panzergren need 6 PZF 3 ammo", "spahtrupp should get a pzf 3 with 3 ammo": in place of its one RGW 90; "the panzergren mg3 should only have 3 pzf 3 shots").
 QTY_SQUAD = {('EU IT Bersaglieri', 'PZF3'): 6, ('EU DE Panzergrenadiere', 'PZF3'): 6, ('EU DE MG-Gruppe', 'PZF3'): 3, ('EU DE Spaehtrupp', 'PZF3'): 3}
 # Casualty order: highest dies first (infantry_order_1122).
 FIRST, LATE, LAST = 4, 2, 1
 KEY = {'MG3KWS': LATE, 'MG3': LATE, 'MG4259': LATE, 'MAG58': LATE, 'L7': LATE, 'SCARPR': LATE, 'L129': LATE, 'LGI': LAST, 'SPIKE': LAST, 'AKERON': LAST, 'JAVELIN': LAST, 'STINGER': LAST,
        'MISTRAL': LAST, 'HVM': LAST, 'GMW': LAST, 'G22': LAST, 'G82': LAST, 'HECATE': LAST, 'L115': LAST, 'TRG42': LAST, 'M107': LAST, 'NLAW': 3, 'PZF3': LAST, 'AT4': 3, 'AT4HP': 3, 'RGW90': 3, 'ASM': 3, 'MG3L': LAST, 'FOLGORE': LAST, 'HERO30': LAST, 'T148': LATE, 'AW50': LAST, 'CG4': LAST, 'MARTLET': LAST, 'MINIPARA': LATE, 'L129A2': LATE, 'RM338': LATE, 'EVOLYS': LATE, 'EVOLYS762': LATE, 'MG5': LATE, 'MG4A3': LATE, 'G28': LATE, 'ARX200': LATE,
-       'FNMAG': LATE, 'SPIKELR2': LAST, 'ENFORCER': LAST, 'AXMC': LAST, 'MG4KSK': LATE, 'SPIKESR': 3, 'APILAS': 3}
+       'FNMAG': LATE, 'SPIKELR2': LAST, 'ENFORCER': LAST, 'AXMC': LAST, 'MG4KSK': LATE, 'SPIKESR': 3, 'APILAS': 3, 'JAVELINLW': LAST}
 VILKAS, LATVIA, RESERVE, ESTONIA, BSNIPER = 'BALT_GelezinisVilkas', 'BALT_MehanizetieKajinieki', 'BALT_LithuanianReserve', 'BALT_EestiScouts', 'BALT_Sniper'
 ARMY, RANGER, SNIPER, ENGINEER, CREW = 'US_Army_rifle', 'US_Ranger_Rifle1', 'US_ArmySniper_Rifle1', 'US_Army_Engineer_rifle2', 'US_Army_M2'
 LAUNCH = 'US_Army_Weapon'
@@ -254,7 +254,7 @@ CARDS = {
     'EU UK SAS Fire Team': (S91, 'SAS Martlet Team', 416, 110, 2, ELITE, None, DELTA, [(2, 'L119', 'MARTLET'), (1, 'L119', None), (1, 'L129A2', None)]),   # Osama 26 Dec 2026 17:59: "martlet team doesn't get javelins, just martlets"
     'EU UK SAS Snipers': (S91, 'SAS Sniper Team', 76, 90, 2, ELITE, None, RSNIPER, [(1, 'L119', None), (1, 'L115', None), (1, 'AW50', None)]),
     'EU UK SBS': (S91, 'Special Boat Service', 336, 95, 2, ELITE, None, FRECON, [(2, 'L119', 'NLAW'), (3, 'L119', None), (1, 'MINIPARA', None)]),
-    'EU UK SRR': (S91, 'Special Reconnaissance Regiment', 177, 75, 3, ELITE, None, GBERET, [(3, 'L119', None), (1, 'L129A2', None)]),
+    'EU UK SRR': (S91, 'Special Reconnaissance Regiment', 177, 95, 3, ELITE, None, GBERET, [(1, 'L119', 'JAVELINLW'), (2, 'L119', None), (1, 'L129A2', None)]),   # Osama 29 Dec 2026 03:07: three Javelin, "the longe range ones" (1,500 m, as the Rangers), 95 points
     'EU UK SFSG': (S91, 'Special Forces Support Group', 72, 110, 3, ELITE, 'smoke4', RANGER, [(1, 'L119', 'CG4'), (2, 'L119', 'NLAW'), (3, 'L119', None), (2, 'L7', None), (1, 'L129', None)]),
     'EU UK Pathfinders': (S91, 'Pathfinders', 350, 65, 4, ELITE, None, AIRBORNE, [(2, 'L119', None), (1, 'L119', 'NLAW'), (1, 'L129', None)]),
     'EU UK Paras': (S91, 'Parachute Regiment', 64, 70, 8, SHOCK, 'smoke4', AIRBORNE, [(2, 'L85', 'L123'), (2, 'L85', 'NLAW'), (1, 'L85', None), (1, 'EVOLYS', None), (2, 'L129', None)]),
@@ -416,7 +416,7 @@ def apply(t, g, ok, rec, dev):
             for _ in range(n):
                 carried[prim] += 1
                 if spec_w: carried[spec_w] += 1
-                model = CREW if tripod else LAUNCH if spec_w in ('JAVELIN', 'HERO30') else 'US_Delta_Heavy' if spec_w == 'MARTLET' else body
+                model = CREW if tripod else LAUNCH if spec_w in ('JAVELIN', 'JAVELINLW', 'HERO30') else 'US_Delta_Heavy' if spec_w == 'MARTLET' else body
                 g.add('SquadMembersJson', member, {'UnitId': uid, 'ModelFileName': model, 'PrimaryWeaponId': wid[prim], 'SpecialWeaponId': wid[spec_w] if spec_w else 0,
                       'DeathPriority': min(KEY.get(prim, FIRST), KEY.get(spec_w, FIRST))})
         sw, wa = rows('SquadWeaponsJson', UnitId=57)[0], rows('WeaponAmmunitionsJson', UnitId=57)[0]
