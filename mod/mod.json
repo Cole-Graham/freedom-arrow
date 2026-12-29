@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "1.0.0-dev.10",
+  "version": "1.0.0-dev.11",
   "type": "modpack",
-  "description": "Freedom Arrow 1.0.0-dev.10: dev build. Bots play better together, redrawn weapon icons, unit tags, closed ranked lobbies, LOW ALT range switch, refund and score display; everything of 1.0.0-dev.9.",
+  "description": "Freedom Arrow 1.0.0-dev.11: dev build. Fixed VBCI 2, Tiger HAP and European soldiers, unit cards for the European vehicles, paint button for dev units, base-game decks keep their weapons; everything of 1.0.0-dev.10.",
   "repo": "Cole-Graham/freedom-arrow"
 }
