@@ -83,3 +83,17 @@ Code: `mod/source/conquest/DeployReady.cs`, hub `GameHub.DeployReady` (`mod/matc
   restarted. A short loss of the hub connection did that. `DeployReady2` carries no team, so the hub counted the player in the total and in no team.
 - Logs of 28 December (UTC): 50 of 101 sessions of 0.9.16c with a deployment ready line made that switch, 48 of them within 10 s of a new hub connection.
 - Client: only `DeployReady3`, no switch. Hub: `readyA` = `readyB` = -1 while a ready player has no team; clients back to 0.9.16c then fill from the total.
+
+## Ready sounds (28 Dec 2026, Lateralus)
+
+Sound "B" (radio click, two rising tones; falling for not ready): `audio/ready-on.ogg`, `ready-off.ogg`, on the alarm bus at the alarm volume, like the beep.
+2026-12-28 18:16 PST: on development, not heard in a match.
+- Who hears it: the player's own team, the player who clicked included. Not the enemy, not observers, not replays.
+- Limit per player: 4 sounds. The count starts at the first sound and resets 10 s later. A 5th change inside those 10 s makes no sound and mutes that
+  player's sounds for 15 s; changes in the mute do not make it longer. After it the count starts at 0. The ready state itself is never limited.
+- Hub (`DeployRoom.Sound`): it decides on each real change of a player's state and counts "ready" and "not ready" sounds per team. `DeployReady3` answers
+  the two numbers of the caller's team (`soundUp`, `soundDown`). A repeated message is no change; a client cannot go around the limit.
+- Client (`ReadySounds.cs`): answers arrive on a network thread, which only stores the numbers. The main thread plays a sound when a number rises. The first
+  answer of a match, and lower numbers after a hub restart, only set the start. An older answer that arrives late is dropped.
+- Several changes in one answer (half a second) are one sound; a ready and a not ready are both played, 0.4 s apart.
+- Clients back to 0.9.16c that went to `DeployReady2` send no team and make no sound.

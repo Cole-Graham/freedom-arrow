@@ -109,6 +109,7 @@ public sealed partial class Prototype
             watchNext=now+5f;watchScaled=Time.time;watchReal=now;
         }
     }
+    static readonly ReadySounds readySounds=new();static string soundKey="";   // ReadySounds.cs; key = match + own team, "" for an observer
     // this player's team for DeployReady3: "A" (Alpha) or "B" (Bravo), "" for an observer
     static string MyTeam()
     {
@@ -121,7 +122,7 @@ public sealed partial class Prototype
     }
     static void ResetReady(IntPtr session)
     {
-        readyA=readyB=-1;
+        readyA=readyB=-1;readySounds.Reset();soundKey="";
         watchUntil=-1;
         recN=-1;recNeed=-1;replayCountdown=-1;replayN=0;replayNeed=0;readyGoAt=-1;
         readySession=session;myReady=false;readyEnded=false;readyHub=false;readyCount=0;readyNeed=0;goAtLocal=0;lastBeepSecond=-1;nextDoubleBeep=-1;readyLogged=false;readyEarly=0;desired=-1;
@@ -155,7 +156,7 @@ public sealed partial class Prototype
             // dev.5 test (Lateralus 2 Dec 2026): the countdown flickered (started, cancelled, started) because every poll re-sent this PC's ready
             // state. Now a poll only reads (-1); a click sends the wanted state until the hub's answer shows it; between clicks the hub's own
             // record of this player ("mine") is what the button shows.
-            int send=me?desired:-1;
+            int send=me?desired:-1;string team=MyTeam();soundKey=team.Length>0?key+team:"";
             // DeployReady3 (3 Dec 2026) also takes this player's team and answers ready counts per team for the panel's circles. Lateralus 28 Dec 2026
             // ("it says PLAYERS READY 3/3 but only one circle is filled"): 4 unanswered polls used to mean "a hub without DeployReady3" and switched
             // to DeployReady2 until the game was restarted. A reconnect to the hub in the deployment did that too (50 of 101 sessions of 28 Dec), the
@@ -169,6 +170,7 @@ public sealed partial class Prototype
                         var r=System.Text.Json.JsonDocument.Parse(j).RootElement;long hubNow=r.GetProperty("now").GetInt64(),goAt=r.GetProperty("goAt").GetInt64();
                         readyHub=true;
                         if(r.TryGetProperty("readyA",out var ra)&&r.TryGetProperty("readyB",out var rb)){readyA=ra.GetInt32();readyB=rb.GetInt32();}
+                        if(team.Length>0&&r.TryGetProperty("soundUp",out var su)&&r.TryGetProperty("soundDown",out var sd))readySounds.Answer(key+team,hubNow,su.GetInt32(),sd.GetInt32());
                         readyCount=r.GetProperty("ready").GetInt32();readyNeed=r.GetProperty("need").GetInt32();bool mine=r.GetProperty("mine").GetBoolean();
                         RecordReady(liveLeft,0);
                         if(desired>=0){if(mine==(desired==1))desired=-1;}else myReady=mine;
@@ -183,9 +185,10 @@ public sealed partial class Prototype
                 // simple ready button design as well"): readyHub was the result of each send, and the send fails while ArrowQueue reconnects to
                 // the hub (his log: a reconnect about once a minute), so the panel/button vanished until the next poll. Now readyHub is set by
                 // the first hub answer and stays for the session; a failed send just waits for the next poll.
-                RankedMenu.HubCall("DeployReady3",answer,key,send,need,MyTeam());
+                RankedMenu.HubCall("DeployReady3",answer,key,send,need,team);
             }
         }
+        if(!replay&&soundKey.Length>0){int sound=readySounds.Next(soundKey,now);if(sound!=0)FreedomArrow.AlertSounds.Ready(sound>0);}
         // countdown and its beeps
         if(goAtLocal>0)
         {

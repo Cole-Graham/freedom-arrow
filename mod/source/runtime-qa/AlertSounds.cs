@@ -107,20 +107,31 @@ static class AlertSounds
     }
 
     // Deployment beep (Lateralus 2 Dec 2026, DeployReady.cs): audio/deploy-beep.ogg (1 kHz, 0.13 s), on the alarm bus at the alarm volume.
-    static Sound beep;static bool beepReady;static Channel beepChannel;
-    internal static void Beep()
+    // Ready sounds (Lateralus 28 Dec 2026, "B"): a radio click with two rising tones, falling for not ready (audio/ready-on.ogg, ready-off.ogg).
+    static readonly Dictionary<string,Sound> shortSounds=new();static int readyLogs;
+    internal static void Beep()=>Short("deploy-beep.ogg");
+    internal static void Ready(bool on)
+    {
+        if(Short(on?"ready-on.ogg":"ready-off.ogg")&&readyLogs++<6)MelonLogger.Msg("FREEDOM_ARROW_ALERT_SOUNDS a player of the own team is "+(on?"ready":"not ready"));
+    }
+    static bool Short(string file)
     {
         try
         {
-            if(dir.Length==0)return;
-            if(!beepReady){if(RuntimeManager.CoreSystem.createSound(Path.Combine(dir,"deploy-beep.ogg"),MODE.LOOP_OFF|MODE._2D|MODE.CREATESAMPLE,out beep)!=RESULT.OK)return;beepReady=true;}
+            if(dir.Length==0)return false;
+            if(!shortSounds.TryGetValue(file,out var sound))
+            {
+                var made=RuntimeManager.CoreSystem.createSound(Path.Combine(dir,file),MODE.LOOP_OFF|MODE._2D|MODE.CREATESAMPLE,out sound);
+                if(made!=RESULT.OK){if(logs++<50)MelonLogger.Warning($"FREEDOM_ARROW_ALERT_SOUNDS {file}: {made}");return false;}
+                shortSounds[file]=sound;
+            }
             bool grouped=alarmType!=null&&(bool)(AccessTools.Field(alarmType,"_hasGroup")?.GetValue(null)??false);
             var group=grouped?(ChannelGroup)AccessTools.Field(alarmType,"_group").GetValue(null):default;
-            if(RuntimeManager.CoreSystem.playSound(beep,group,true,out beepChannel)!=RESULT.OK)return;
-            beepChannel.setVolume(Mathf.Clamp01(MelonPreferences.GetEntry<float>("FlatIncomeMod","MissileSoundVolume")?.Value??0.4f)*(grouped?1f:ChinaVoice.Main()));
-            beepChannel.setPaused(false);
+            if(RuntimeManager.CoreSystem.playSound(sound,group,true,out var channel)!=RESULT.OK)return false;
+            channel.setVolume(Mathf.Clamp01(MelonPreferences.GetEntry<float>("FlatIncomeMod","MissileSoundVolume")?.Value??0.4f)*(grouped?1f:ChinaVoice.Main()));
+            channel.setPaused(false);return true;
         }
-        catch(Exception x){if(logs++<50)MelonLogger.Warning("FREEDOM_ARROW_ALERT_SOUNDS beep failed: "+x.Message);}
+        catch(Exception x){if(logs++<50)MelonLogger.Warning($"FREEDOM_ARROW_ALERT_SOUNDS {file} failed: "+x.Message);return false;}
     }
 
     // Nuclear announcement for the local player's faction. Called by NuclearLaunchWarning (DF-31A) and by the cruise-missile poll below.

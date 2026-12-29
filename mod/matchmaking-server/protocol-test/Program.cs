@@ -29,6 +29,16 @@ var d3 = await a.Invoke("DeployReady3", "m1", 1, 2, "A"); Check(d3.GetProperty("
 var d2 = await b.Invoke("DeployReady2", "m1", 1, 2); Check(d2.GetProperty("ready").GetInt32() == 2, "DeployReady2 in the same match: two ready");
 var d4 = await a.Invoke("DeployReady3", "m1", -1, 2, "A"); Check(d4.GetProperty("ready").GetInt32() == 2 && d4.GetProperty("readyA").GetInt32() == -1 && d4.GetProperty("readyB").GetInt32() == -1, "a ready player without a team: no team counts, the panel fills from the total");
 var d5 = await b.Invoke("DeployReady3", "m1", -1, 2, "A"); Check(d5.GetProperty("readyA").GetInt32() == 2 && d5.GetProperty("readyB").GetInt32() == 0, "team known again: two ready in team A");
+// ready sounds: own team only, 4 per player in 10 s, the 5th change mutes his sounds for 15 s
+async Task<(int up, int down, int ready)> Snd(int state, string match = "m2") { var r = await a.Invoke("DeployReady3", match, state, 9, "A"); return (r.GetProperty("soundUp").GetInt32(), r.GetProperty("soundDown").GetInt32(), r.GetProperty("ready").GetInt32()); }
+await Snd(-1); Check(await Snd(1) == (1, 0, 1) && await Snd(1) == (1, 0, 1), "ready: one sound, the same state again none");
+await Snd(0); await Snd(1); Check(await Snd(0) == (2, 2, 0), "4 sounds in a row");
+Check(await Snd(1) == (2, 2, 1), "5th change: counted as ready, no sound");
+var mate = await b.Invoke("DeployReady3", "m2", 1, 9, "A"); Check(mate.GetProperty("soundUp").GetInt32() == 3 && mate.GetProperty("soundDown").GetInt32() == 2, "a team mate still has his own sounds");
+var foe = await b.Invoke("DeployReady3", "m3", -1, 9, "B"); await Snd(-1, "m3"); await Snd(1, "m3"); foe = await b.Invoke("DeployReady3", "m3", -1, 9, "B"); Check(foe.GetProperty("ready").GetInt32() == 1 && foe.GetProperty("soundUp").GetInt32() == 0, "the enemy gets no sound");
+await Task.Delay(11_000); Check(await Snd(0) == (3, 2, 1), "11 s later: still muted");
+await Task.Delay(4_500); Check(await Snd(1) == (4, 2, 2), "after 15 s: sounds again");
+await Snd(-1, "m4"); await Snd(1, "m4"); await Snd(0, "m4"); await Snd(1, "m4"); await Snd(0, "m4"); await Task.Delay(10_200); Check(await Snd(1, "m4") == (3, 2, 1), "4 sounds, then 10 s: the count starts again");
 var upd = await a.Wait("DirectoryUpdated"); Check(upd.GetProperty("updates").GetArrayLength() >= 1, "directory updates arrive");
 var inv = await a.Invoke("PartyAction", "invite", b.Id, null); Check(inv.GetProperty("party").GetProperty("members").GetArrayLength() == 1, "party created");
 var bst = await b.Invoke("PartyAction", "state", null, null); var pid = bst.GetProperty("incoming")[0].GetProperty("partyId").GetString();
