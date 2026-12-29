@@ -1,6 +1,7 @@
 using MelonLoader;
 using Il2CppBrokenArrow.Client.Ecs.GNetwork.Services.Room;
 using Il2CppNetworkCommon.Enums;
+using Il2CppBrokenArrow.MissionEditor.MissionResolver;
 
 namespace FreedomArrow.Conquest;
 // Destruction score inputs (Lateralus 11 Dec 2026, thread Lateralus2; spec work/trade-score-1211/SPEC.md). The rule itself is in
@@ -10,8 +11,8 @@ namespace FreedomArrow.Conquest;
 //   (AI bots) takes the other side's DestructionScore as its losses.
 // - The tick uses the losses read at the PREVIOUS tick: ShortStatistic reaches each PC at a slightly different moment, and a 30 s old snapshot
 //   is the same everywhere, so every PC (each one sends the result online) computes the same award.
-// - Team income = players per side x (start points + flat income per minute x combat minutes at the tick). Uneven teams get the larger side's
-//   income (UnevenStart.cs, FlatEconomy.cs), so the larger side's size is used for both. Comeback and leaver bonuses are left out on purpose:
+// - Team income = the average of what the two teams were paid (TeamIncomeRule.cs): start points + flat income per minute x combat minutes at the tick for each player and bot, with the team-size
+//   bonus, the lobby's "Bot income" (BotIncome.cs) and the 1.5 x of the DeepSeek general's side (Lateralus 28 Dec 2026). Comeback and leaver bonuses are left out on purpose:
 //   they differ between PCs. Start points: the recorded start of the first player (UnevenStart), else 1500 (maps/scenarios/common.py).
 // - Replays: the live PC writes each window tick's award (tenths) into the match record (MatchRecord.Destruction); a replay with that record
 //   replays it exactly. Without a record it computes from the replay's own statistics.
@@ -19,12 +20,11 @@ namespace FreedomArrow.Conquest;
 public sealed partial class Prototype
 {
     static DestructionInput destructionSnapshot;
-    static int destructionTeamSize;
     static float destructionStart;
     static bool destructionFailed, destructionSaid, destructionTallySaid;
     static IntPtr destructionSession;
     const float DefaultStartPoints = 1500f;
-    static void ResetDestruction() { destructionSnapshot = null; destructionTeamSize = 0; destructionStart = 0; destructionSaid = false; destructionTallySaid = false; }
+    static void ResetDestruction() { destructionSnapshot = null; destructionTeams = null; destructionStart = 0; destructionSaid = false; destructionTallySaid = false; }
     // Losses per team now, or null when there is nothing to read yet.
     static (double alpha, double bravo, string source)? ReadLosses()
     {
@@ -103,22 +103,36 @@ public sealed partial class Prototype
         MelonLogger.Msg($"FREEDOM_ARROW_DESTRUCTION_TEST off ({why}): destruction window back to {packaged} s");
         Log("destruction_test", new { on = false, why, window = packaged });
     }
-    static int DestructionTeamSize()
+    // players and bots of each side; kept once the sizes of the match are fixed, so that every PC divides by the same number to the end
+    static (int humansA, int botsA, int humansB, int botsB)? destructionTeams;
+    static (int humansA, int botsA, int humansB, int botsB)? DestructionTeams()
     {
-        if (destructionTeamSize > 0) return destructionTeamSize;
-        int size = LargerSide(); if (size > 0) return saved.Fixed ? destructionTeamSize = size : size;   // players + the lobby's bots (TeamSize.cs)
+        if (destructionTeams != null) return destructionTeams;
+        int ha = 0, ba = 0, hb = 0, bb = 0; var room = CurrentRoom();
+        if (TeamSizes(room, out int a, out int b))   // TeamSize.cs: players + the lobby's bots
+        {
+            if (saved.Bots.Length > 0) { ba = saved.Bots.Count(x => x.StartsWith("Alpha|")); bb = saved.Bots.Count(x => x.StartsWith("Bravo|")); }
+            else { foreach (var kv in room.State.AllClientsWithBots) { var c = kv.Value; if (c == null || c.IsBot) continue; if (c.TeamSide == TeamSide.Alpha) ha++; else if (c.TeamSide == TeamSide.Bravo) hb++; } ba = a - ha; bb = b - hb; }
+            ba = Math.Clamp(ba, 0, a); bb = Math.Clamp(bb, 0, b); var t = (a - ba, ba, b - bb, bb); if (saved.Fixed) destructionTeams = t; return t;
+        }
         var session = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession;
-        if (session == null) return 0;
-        int na = 0, nb = 0;
-        foreach (var pair in session._players) { var p = pair.Value; if (p == null) continue; if (p.TeamSide == TeamSide.Alpha) na++; else if (p.TeamSide == TeamSide.Bravo) nb++; }
-        return Math.Max(na, nb);   // offline and replays: not cached, the session fills while it loads
+        if (session == null) return null;
+        foreach (var pair in session._players) { var p = pair.Value; if (p == null) continue; if (p.TeamSide == TeamSide.Alpha) { if (p.IsBot) ba++; else ha++; } else if (p.TeamSide == TeamSide.Bravo) { if (p.IsBot) bb++; else hb++; } }
+        return (ha, ba, hb, bb);   // offline and replays: not cached, the session fills while it loads
     }
+    // The average of what the two teams were paid (TeamIncomeRule.cs; Lateralus 28 Dec 2026, thread 1568104480459722894), with "Bot income" and the 1.5 x of the general's side. On the "vs AI ChatGPT" maps the numbers of the build,
+    // also when the server set others (StartNumbers.cs): only the host has those, and every PC must get the same score.
     static double TeamIncome(double combatSeconds)
     {
         if (destructionStart <= 0) foreach (var v in unevenStart.Values) if (v > 0) { destructionStart = v; break; }
         float start = destructionStart > 0 ? destructionStart : DefaultStartPoints;
-        int size = DestructionTeamSize();
-        return size <= 0 ? 0 : size * (start + Math.Max(0f, config.FixedIncomePerMinute) * combatSeconds / 60.0);
+        if (DestructionTeams() is not var (ha, ba, hb, bb)) return 0;
+        var session = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession; float bots = BotIncomeFactor(session);
+        var gpt = FreedomArrow.VsAiLobby.GptSide(session, ScenariosService.ActiveScenario?.Name ?? "");
+        double Side(int humans, int bot, int enemy, TeamSide side) => TeamIncomeRule.Side(humans, bot, start, Math.Max(0f, config.FixedIncomePerMinute), combatSeconds / 60.0, TeamSizeRule.Bonus(humans + bot, enemy),
+            gpt == side ? FreedomArrow.VsAiLobby.GptStart : 1, gpt == side ? FreedomArrow.VsAiLobby.GptIncome : bots);
+        double a = Side(ha, ba, hb + bb, TeamSide.Alpha), b = Side(hb, bb, ha + ba, TeamSide.Bravo);
+        return a <= 0 ? b : b <= 0 ? a : TeamIncomeRule.Average(a, b);
     }
     // The input for the tick scheduled at ledger.NextTick: the previous tick's losses (or the replay record).
     static DestructionInput DestructionForTick(View candidate)
@@ -151,7 +165,7 @@ public sealed partial class Prototype
             if (!destructionSaid)
             {
                 destructionSaid = true;
-                Log("destruction_inputs", new { source, lostAlpha = a, lostBravo = b, teamSize = DestructionTeamSize(), start = destructionStart > 0 ? destructionStart : DefaultStartPoints,
+                Log("destruction_inputs", new { source, lostAlpha = a, lostBravo = b, teams = DestructionTeams()?.ToString(), botIncome, start = destructionStart > 0 ? destructionStart : DefaultStartPoints,
                     config.DestructionRate, config.DestructionWindowSeconds });
             }
         }

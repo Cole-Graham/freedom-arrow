@@ -195,9 +195,10 @@ public sealed partial class Prototype
                 MelonLoader.MelonLogger.Msg(FormattableString.Invariant($"FREEDOM_ARROW_ECONOMY income of the general's side ({gpt}): x {was}{gptIncome}, {config.FixedIncomePerMinute * gptIncome:0} a minute for each bot, K/D income not counted"));
                 Log("economy_chatgpt", new { side = gpt.ToString(), factor = gptIncome, flatPerMinute = config.FixedIncomePerMinute });
             }
+            float botIncomeNow = BotIncomeFactor(__instance._session);   // the lobby's "Bot income" (BotIncome.cs): bots on both teams, never a player
             foreach (var entry in economyRates)
             {
-                var f = sideIncome.TryGetValue(entry.player.TeamSide, out var u) ? u : (bonus: 1f, leavers: 1f); float side = gpt == entry.player.TeamSide ? gptIncome : 1f;
+                var f = sideIncome.TryGetValue(entry.player.TeamSide, out var u) ? u : (bonus: 1f, leavers: 1f); float side = gpt == entry.player.TeamSide ? gptIncome : entry.player.IsBot ? TeamIncomeRule.WithLeavers(botIncomeNow, f.leavers) : 1f;
                 // an offline test match of the LLM general against a richer enemy (CommanderGeneral.cs TestIncome); never online
                 float test = __instance._netRoomService == null ? FreedomArrow.Commander.TestIncome(entry.player.TeamSide, entry.player.IsBot) : 1f; side *= test;
                 if (test != 1f && __instance._session.Pointer != testSaid) { testSaid = __instance._session.Pointer; Log("economy_test_income", new { side = entry.player.TeamSide.ToString(), factor = test, flatPerMinute = config.FixedIncomePerMinute * test }); }

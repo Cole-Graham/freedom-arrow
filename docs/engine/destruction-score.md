@@ -5,7 +5,7 @@ Code: `mod/source/conquest/Scoring.cs` (Ledger, host-tested in `mod/economy-test
 
 ## Summary
 - In the last 10 minutes, each 30 s scoring tick gives the team with the trade lead some extra points: average conquest score x (trade lead / average team income) x 0.10 (`DestructionRate`; 0.07 up to 1.0.0-dev.10, Lateralus 28 Dec 2026).
-- Trade lead = enemy value lost - own value lost, over the whole match. Team income = players per side x (start points + 200/min x combat minutes).
+- Trade lead = enemy value lost - own value lost, over the whole match. Team income = the average of what the two teams were paid: start points + 200/min x combat minutes for each player and bot, with the team-size bonus, "Bot income" and DeepSeek's 1.5x.
 - Full weight from the first tick at 10:00 left to the end. (The 20/40/60/80 % ramp was removed on 11 Dec 2026, Lateralus: "I don't think the ramp is necessary".)
 - Kept in tenths. Shown and counted rounded half up. Total = conquest + rounded destruction; it counts toward 300 and the time-out margin.
 
@@ -72,6 +72,14 @@ Lateralus, thread Lateralus UI: "We need more tooltips on the UI elements for ou
 - **Logs:** `score_tips_made` (places and titles), `score_tips_live`, `FREEDOM_ARROW_SCORE_TIPS` at the first error; then the tooltips are off for the session and the score box stays.
 - **Basis:** texts checked by the host tests; the tooltips were seen in a match on 28 Dec 2026 (Lateralus's screenshots), the shorter texts not yet.
 
+## Bot income and the average team income (Lateralus, 28 December 2026)
+**Player vs. AI lobbies have a "Bot income" slider in Additional settings: 100 to 200 %, step 25. It counts for every bot on both teams and for no player. The score divides a trade lead by the real average income of the two teams.**
+- The slider is an option of the "vs AI" maps (`make_scenario.py bot_income`), in place of the game's Income slider, which our flat income overrides. The game sends it to every PC and keeps it in the match. `BotIncome.cs` reads it by its name.
+- Income only. Starting points and K/D income stay. When a teammate leaves, his share is a share of the normal income, so a bot's extra part does not grow.
+- Example, 3 players against 3 bots at 200 %, 25 minutes of combat: average income 27,000, not 19,500. A lead of 7,500 at an average conquest score of 100 pays 2.8 a tick, not 3.8.
+- "vs AI ChatGPT" maps: the score counts 1.5 x starting points and income for the general's side. It uses the numbers of the build, also when the server set others, because only the host knows those.
+- Rule: `TeamIncomeRule.cs`, tested in `mod/economy-tests`. Log: `FREEDOM_ARROW_BOT_INCOME`, `destruction_inputs` (teams, botIncome). Not seen in a match yet.
+
 ## Document change log
 - 2026-12-11 18:1x PST (America/Los_Angeles) — New page: destruction score rule, tick order, online ending, replays, score box.
 - 2026-12-11 19:5x PST (America/Los_Angeles) — Added Round 3 and the offline test results.
@@ -82,3 +90,4 @@ Lateralus, thread Lateralus UI: "We need more tooltips on the UI elements for ou
 - 2026-12-28 19:43 PST (America/Los_Angeles) — Shorter score box tooltips, math only in the trade lead (Lateralus).
 - 2026-12-28 19:48 PST (America/Los_Angeles) — Destruction rate 0.07 -> 0.15 (Lateralus).
 - 2026-12-28 20:16 PST (America/Los_Angeles) — Destruction rate 0.10 instead of 0.15 (Lateralus).
+- 2026-12-28 21:19 PST (America/Los_Angeles) — Bot income and the real average team income.

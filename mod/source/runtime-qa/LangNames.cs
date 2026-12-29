@@ -21,6 +21,7 @@ static class LangNames
     {
         foreach(var f in Directory.GetFiles(Path.Combine(root,"constants"),"*.json"))
             using(var doc=JsonDocument.Parse(File.ReadAllBytes(f)))Collect(doc.RootElement);
+        Bilingual.Add(Conquest.BotIncome.Title);Bilingual.Add(Conquest.BotIncome.Text);   // the lobby setting of the vs AI maps
         foreach(var s in Bilingual){var p=Halves(s);if(p!=null)Split[s]=p.Value;}
         // ROC (Shawn 28 Nov 12:2x): the ROC deck name shows "ROCA JAB & ROCN LCC" in other languages (Shawn 28 Nov 14:4x) and the whole string in Chinese.
         foreach(var s in WholeInChinese)if(Split.TryGetValue(s,out var p))Split[s]=(p.en,s);

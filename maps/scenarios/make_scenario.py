@@ -22,6 +22,18 @@ def twin_name(name):
 def gpt_name(name):
     base,ver=name.rsplit(' ',1);return f'{base} vs AI ChatGPT {ver}'
 def gpt_maps():return [m for m in MAPS if m.__name__.endswith('_3v3')]
+# "Bot income" (Lateralus 28 Dec 2026, thread 1568104480459722894: a setting for the income of all bots in "regular Freedom Arrow AI lobbies", "100% to 200%"): a slider in the lobby's Additional settings, on the vs AI twins in place of
+# the native Income slider, which does nothing on our maps (FlatEconomy.cs pays a flat 200) and which players still set to 600. BotIncome.cs finds it by its name: the two texts must be the ones there. English first, then Chinese (LangNames.cs).
+BOT_INCOME=('Bot income (%) AI收入（%）','Flat income of every bot on both teams. 100 is the normal 200 per minute. Players are not affected. 双方所有AI的固定收入，100为正常的每分钟200。玩家收入不变。')
+def bot_income(name,objects,nodes,meta):
+    title,text=BOT_INCOME;code=(Path(__file__).resolve().parents[2]/'mod/source/conquest/BotIncome.cs').read_text()
+    assert f'Title = "{title}"' in code and f'Text = "{text}"' in code,'make_scenario.py and BotIncome.cs name the setting differently'
+    opt=[o for o in meta['pblOpt'] if o['desc']=='ui_lobby_Income_desc'];obj=[o for o in objects if o.get('desc')=='ui_lobby_Income_desc']
+    assert len(opt)==len(obj)==1 and opt[0]['id']==obj[0]['_uid'],(name,len(opt),len(obj))
+    uid=obj[0]['_uid'];used=[b['id'] for b in nodes['b'] if any(str(p.get('v')) in (str(uid),f'c{uid}') for p in b.get('props_v2',[]))]
+    assert not used,(name,'the script reads the Income option',used)
+    lo,hi,step=100,200,25;opt[0].pop('nt',None);opt[0].update(name=title,desc=text,defV=lo,mnv=lo,mxv=hi,sv=step)
+    obj[0].update(_dname=title,desc=text,nt=0,defV=lo,tstV=lo,minV=lo,maxV=hi,stepV=step,OptionDescription=text,OptionDefaultValue=lo,OptionNetworkType=0,GetValue=lo)
 def twins(out):
     import common as C,shutil,uuid
     for m,twin in [(m,twin_name(m.NAME)) for m in MAPS]+[(m,gpt_name(m.NAME)) for m in gpt_maps()]:
@@ -35,6 +47,7 @@ def twins(out):
             if o.get('_type')==13 and o.get('ownTeam',{}).get('id') in fight:o['isBot']=True;n+=1
         assert n>=2,(m.NAME,n)
         assert all(not s.get('bot') for t in meta['teams'] for s in t['slots']),(m.NAME,'twin lobby slots must stay open for humans')
+        if twin==twin_name(m.NAME):bot_income(twin,objects,nodes,meta)
         name=twin;desc=('ChatGPT leads the enemy team, which has 1.5 x starting points and income. ' if name!=twin_name(m.NAME) else '')+head.get('desc','')
         C.stamp(head,meta,name,str(uuid.uuid5(uuid.NAMESPACE_URL,name)),desc,meta.get('author','Freedom Arrow'),2,meta.get('public',True))
         C.write(out,name,head,objects,nodes,meta)
