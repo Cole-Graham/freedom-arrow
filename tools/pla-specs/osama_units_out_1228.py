@@ -1,6 +1,7 @@
 """Units and models Osama takes out (28 Dec 2026, #virgil-fable, relayed by Virgil as NOTE178 and NOTE179). 13:57 PST: "you can remove the following units/models (if I remove a unit
 and there's a V2,v3, the v2,v3 takes over as the primary) VBCIA1, Leclerc AZUR, Leclerc AMX-56, GBC 180 Truck, EBRC Jaguar, crotale NG, Crotale 4x4, CAESAR, Tiger HAD/HAP (HAPv2 replaces
-both ...), Wiesel AWCA1, Boxer MIV (replace the model with the GTK Boxer A2), copy boxer CRV to dutch spec"; 14:00: "remove VBMR Griffon and VOA".
+both ...), Wiesel AWCA1, Boxer MIV (replace the model with the GTK Boxer A2), copy boxer CRV to dutch spec"; 14:00: "remove VBMR Griffon and VOA";
+17:49 (V216): "lets get rid of hawk T2, Jaguar and Tornado" = the planes of the SAS spec. The German Tornado IDS and the French EBRC Jaguar stay.
 
 - Where a v2 takes over, the OLD unit keeps its number, name, cards, loadouts and rides, so saved decks stay as they are, and shows the model of the v2 (tools/native-models/native_hook.py,
   MODEL_OF). The v2 cards were exact copies (every table compared here), so nothing is lost with them.
@@ -11,7 +12,8 @@ His arsenal screen of 14:00 shows the cards VBCI and VBCI 2 as "VBCIA1" and "VBC
 PRIMARY = {'TEST FR EBRC Jaguar': 'FR EBRC Jaguar v2', 'TEST FR Crotale NG': 'FR Crotale NG v2', 'TEST FR CAESAR': 'FR CAESAR v2', 'TEST FR Tiger HAP': 'FR Tiger HAP v2',
            'TEST FR VBCI': 'FR VBCI 2'}
 GROWN = {'TEST FR Tiger HAP': ('loadouts', 'TurretUnitsJson', 'WeaponAmmunitionsJson')}   # more than its v2 since osama_tiger_truck_1228.py: the Hellfires
-OUT = ['FR Leclerc AZUR', 'FR Leclerc AMX-56', 'TEST FR GBC 180', 'FR Crotale 4x4', 'TEST FR Tiger HAD', 'DE Wiesel AWC', 'TEST FR VBMR Griffon', 'TEST FR VBMR Griffon VOA']
+OUT = ['FR Leclerc AZUR', 'FR Leclerc AMX-56', 'TEST FR GBC 180', 'FR Crotale 4x4', 'TEST FR Tiger HAD', 'DE Wiesel AWC', 'TEST FR VBMR Griffon', 'TEST FR VBMR Griffon VOA',
+       'UK Tornado GR4', 'UK Hawk T2', 'UK Jaguar GR3A']
 CRV, NL_CRV, SPEC_NL = 'DE Boxer CRV', 'NL Boxer CRV', 92
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
 _rows = lambda t, tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])

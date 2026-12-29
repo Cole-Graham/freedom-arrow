@@ -8,14 +8,14 @@ American ones: the weapon, its round and the pylon are copied, renamed and retun
   database?") as far as the stand-in airframes have the stations.
 - Planes: Typhoon FGR4 (Meteor, ASRAAM, Brimstone 3, Paveway IV, SPEAR 3, Storm Shadow), F-35A Lightning, F-35B Lightning (Meteor, ASRAAM, Paveway IV, and SPEAR 3 as a small cruise missile, four to a bay), Tempest (hypothetical,
   2035: the F-22 with Meteor, ASRAAM, SPEAR 3 and the FC/ASW cruise missile), A400M Atlas and C-17 (transports), Shadow R1 (manned surveillance).
-- Transport and scout helicopters without a model of their own: Merlin HC4, AW149, Dauphin II, Wildcat AH1.
+- Transport and scout helicopters without a model of their own: Merlin HC4, AW149, Wildcat AH1; the Dauphin II shows the base game's Dauphin.
 - Helicopters: Apache AH-64E with Brimstone 3 (hypothetical: the United Kingdom chose JAGM), Wildcat HMA2 with Martlet (vehicles, helicopters and planes; no infantry), Chinook H-47ER (the special forces' order).
 - Vehicles: DragonFire (the 50 kW laser on a truck; hypothetical on land, the Navy fields it from 2027; the China laser unit as it is, so the laser code
   applies), Wolfram (Brimstone 3 on a 6x6, fire and forget), M270B1. Not made yet: Boxer RCH 155 (the Stryker SPH
   has a 105 mm gun; it needs a 155 mm gun row of its own first).
 - Helicopters go to this spec (Osama 19:4x "Helos go to SAS spec"): the Lynx AH and Scout AH.1 cards move here from the Iron Division.
 - Stormer HVM (this spec only since 25 Dec): its Stingers become the squads' Starstreak, 20 missiles; the Hellfire package is removed.
-- From the Iron Division: Jackal 2, LSV, Stormer HVM, Mastiff PPV and Land Rover 101 move here (25 Dec); only the MAN SV truck stands in both.
+- From the Iron Division: Jackal 2, LSV, Stormer HVM, Mastiff PPV and Land Rover 101 move here (25 Dec), Saladin, Fox and Ferret (28 Dec); only the MAN SV truck stands in both.
 No drones. Dev builds only: every new unit is in dev-only-units.json. Rows from the 'uk' reserved block."""
 import json
 
@@ -66,6 +66,10 @@ UI = (('3x GBU-53 StormBreaker', '4x SPEAR 3'), ('AIM-120 AMRAAM', 'Meteor'), ('
 # aren't released. Obviously they're not balanced"): only planes of the released specs of the United States, Russia and China count, never a preview spec (Blue Dragon, the
 # European ones) or the ROC. Typhoon FGR4 160 as the F-15E (it was 190; J-16 and J-10C 155, Su-35S and MiG-35 165); F-35A and F-35B 265 as theirs; Tempest 340 between the
 # F-22 (305) and the J-36 (445); A400M 100 as the C-130J; C-17 150 as theirs.
+# Dauphin II: body, sound, size and pictures of the base game's AS-365 Dauphin (unit 532). Osama 28 Dec 17:49 "we already have a dauphin model from vanilla ... we should just use that". The body
+# is content of the game's DLC 2, so the card keeps the game's own DLC 2 gate, as Sky Sabre and the base game's Dauphin have it. The other numbers stay those of the card.
+AS365 = {'ModelFileName': 'DLC2_AS365_Dauphin', 'PortraitFileName': 'DLC2/AS365_DAUPHIN/AS365_DAUPHIN', 'ThumbnailFileName': 'DLC2_AS360-label',
+         'AudioPreset': 'UNIT_SOUND_PRESET_BALT_LIT_HEL_AS365 Dauphin', 'Length': 9.0, 'Width': 2.0, 'Height': 3.0, 'ContentMembership': 2}
 UNITS = {
     'UK Typhoon FGR4': ('Typhoon FGR4', 1405, 'DE Eurofighter Typhoon', 160, 2, {**AAM, 387: 'BRIM'}, (230, 393, 394, 385, 389, 373), (), {'Middle': 'Brimstone', 'Inner': 'Storm Shadow'},
                         [('Inner', '2x Storm Shadow', 140, 297, 911, {655: 'STORM'}, ('Turret1Id', 'Turret2Id'), {'MobilityId': 136, 'OptionPicture': 'JSM'}),
@@ -95,7 +99,7 @@ UNITS = {
     # missing, as plain copies of the nearest aircraft of the game (seats after CMO's troop loads). Manned only; no drones.
     'UK Merlin HC4': ('Merlin HC4', 153, 'CH-53E Super Stallion', 100, 2, {}, (), (), {}, [], {'InfantrySlots': 24}),             # commando transport, CMO 4273: 24 troops
     'UK AW149': ('AW149', 81, 'UH-60M Blackhawk', 80, 3, {}, (), (), {}, [], {'InfantrySlots': 16}),                         # New Medium Helicopter, CMO 8263 (2028): 16 troops
-    'UK Dauphin II': ('Dauphin II', 260, 'MH-60X Silent Hawk', 90, 2, {}, (), (), {}, [], {'InfantrySlots': 10}),              # the special forces' unmarked helicopter: quiet, unarmed
+    'UK Dauphin II': ('Dauphin II', 260, 'MH-60X Silent Hawk', 90, 2, {}, (), (), {}, [], {'InfantrySlots': 10, **AS365}),    # the special forces' unmarked helicopter: quiet, unarmed
     'UK Wildcat AH1': ('Wildcat AH1', 732, 'FA UH-1Y Venom Recon', 65, 3, {}, (), (), {}, [], {'InfantrySlots': 6}),             # Army reconnaissance, CMO 3373: 6 troops
     'UK C-17 Globemaster': ('C-17 Globemaster III', 305, 'C-17 Globemaster', 150, 1, {}, (), (), {}, [], {}),               # CMO 4275
     'UK Shadow R1': ('Shadow R1', 447, 'RQ-7 Shadow', 60, 2, {}, (), (), {}, [], {'Stealth': 1.0, 'CurrentStealth': 1.0}),   # manned King Air surveillance plane, CMO 5453; no drone's stealth
@@ -107,9 +111,10 @@ UNITS = {
 # every spec is in unit_standards.py (one_spec). The Iron Division keeps Challenger 3, Ajax, Boxer MIV, Archer and Sky Sabre
 SHARED = {'TEST UK MAN SV': 6}
 # Cards that move from the Iron Division to this spec, and how many (None: as many as it had). Helicopters: Osama 24 Dec 19:4x "Helos go to SAS spec"; Stormer HVM: 25 Dec 18:58
-# "star streak sup vehicle goes to SAS"; Jackal 2 and LSV: the special forces' vehicles; Mastiff PPV and Land Rover 101: only squads of this spec ride them (Virgil, 25 Dec)
+# "star streak sup vehicle goes to SAS"; Jackal 2 and LSV: the special forces' vehicles; Mastiff PPV and Land Rover 101: only squads of this spec ride them (Virgil, 25 Dec).
+# Saladin, Fox and Ferret: Osama 28 Dec 17:47 "move saladin fox and ferret to the SAS spec"
 MOVED = {'TEST UK Lynx AH': None, 'TEST UK Scout AH.1': None, 'TEST UK Stormer HVM': 2, 'TEST UK Jackal 2 MWMIK': 4, 'TEST UK LSV': 4,
-         'TEST UK Mastiff PPV': None, 'TEST UK Land Rover 101': None}
+         'TEST UK Mastiff PPV': None, 'TEST UK Land Rover 101': None, 'TEST UK FV601 Saladin': None, 'TEST UK FV721 Fox': None, 'TEST UK Ferret': None}
 # Osama 20:02 "Do they have starstreak and marlets? They're unique weapons": the Stormer HVM was a Linebacker copy that fired Stingers. Its missile launchers become the
 # squads' Starstreak (the same round, one home for the numbers), 20 missiles as the real vehicle (8 ready, 12 inside); the Hellfire package goes. No Martlet on it
 # (Osama 20:20: "Let's not mix the star streak and martlet"). unit: (weapons to turn, weapons dropped, Starstreak missiles)
