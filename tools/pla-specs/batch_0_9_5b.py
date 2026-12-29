@@ -1295,6 +1295,10 @@ with g.scope('euro'):print('SFSG 1228',json.dumps(osama_sfsg_1228.apply(t,g,ok,r
 with g.scope('euro'):print('UK INFANTRY 1228',json.dumps(osama_sfsg_1228.uk(t,g,ok,rec),ensure_ascii=False))
 import osama_uk_air_1228
 with g.scope('euro'):print('UK F-35 1228',json.dumps(osama_uk_air_1228.apply(t,g,ok,rec),ensure_ascii=False))
+import osama_bulldog_1228
+with g.scope('euro'):print('BULLDOG 1228',json.dumps(osama_bulldog_1228.apply(t,g,ok,rec),ensure_ascii=False))
+import osama_bordeinsatz_1228
+with g.scope('euro'):print('BORDEINSATZ 1228',json.dumps(osama_bordeinsatz_1228.apply(t,g,ok,rec),ensure_ascii=False))
 # ---------- M1E3 Abrams: a tank choice on the Abrams X card, its own armour, guns and speed; the M1147 AMP round for both (Osama 28 Dec 2026 00:10-00:12). Rows from the uk block.
 # See osama_m1e3_1228.py.
 import osama_m1e3_1228
