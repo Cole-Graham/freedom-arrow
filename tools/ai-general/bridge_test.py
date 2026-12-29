@@ -102,4 +102,6 @@ def told(**k):
     s = state(0, False); s['zones'][0] |= dict(owner='nobody', taker='Ifv of bot 8, 1.2 km away')
     return s | dict(score=dict(ours=12, theirs=6, wins_at=300, round=2, next_payout_in=20, payout_every=30, our_zone_points=14, their_zone_points=6, only_the_lead_pays=True, seconds_left=1500)) | k
 check('the gate takes the score and who takes a zone', gate(told())); check('and refuses the real enemy army', not gate(told(real=dict(total=1090)))); check('none of them must be there', gate(state(0, False)))
+# "lane" (lanes_told, Virgil's V203)
+_l = state(0, False); _l['zones'][0] |= dict(lane='Bravo', lane_order=2); _l['groups'][0] |= dict(lane='Bravo'); check('the gate takes the lanes', gate(_l)); _l['zones'][0]['lane_order'] = 'two'; check('and no text for their order', not gate(_l))
 print(f"bridge-test: {'FAILED ' + str(bad) if bad else 'passed'}"); sys.exit(bool(bad))

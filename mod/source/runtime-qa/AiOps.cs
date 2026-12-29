@@ -79,6 +79,19 @@ internal static class AiOps
     internal static float Guard = 1f; internal const float FootArea = 1150f, Near = 350f, Fight = 1000f, StandOff = 950f, StandOffQuiet = 350f;
     static float D(float ax, float az, float bx, float bz) { float x = ax - bx, z = az - bz; return MathF.Sqrt(x * x + z * z); }
     // known enemy value around a point: full for 30 s after it was last seen, then half
+    // The lanes of the map, for the general's state (lanes_told). Osama 28 Dec 2026: "the tanks get side shot when rotating" (Virgil, V203). Every middle zone is a lane, named after it; two that lie behind each other, under 300 apart seen across the way from our
+    // spawn to the enemy's, are one. Every other zone belongs to the lane nearest to it across that way. order: 1 is the zone of the lane nearest to our spawn
+    internal static Dictionary<int, (int lane, int order)> Lanes(List<OpsZone> zones, (float x, float z) from, (float x, float z) to)
+    {
+        var l = new Dictionary<int, (int, int)>(); var names = LaneNames(zones, from, to); if (names.Count == 0) return l;
+        foreach (var g in zones.GroupBy(z => LaneAt(names, zones, z.X, z.Z, from, to))) { int n = 0; foreach (var z in g.OrderBy(z => Along(z.X, z.Z, from, to).on)) l[z.Id] = (g.Key, ++n); } return l;
+    }
+    static (float on, float across) Along(float x, float z, (float x, float z) from, (float x, float z) to) { float dx = to.x - from.x, dz = to.z - from.z, len = Math.Max(1f, MathF.Sqrt(dx * dx + dz * dz)); dx /= len; dz /= len; x -= from.x; z -= from.z; return (x * dx + z * dz, -x * dz + z * dx); }
+    internal static List<int> LaneNames(List<OpsZone> zones, (float x, float z) from, (float x, float z) to)
+    {
+        var l = new List<int>(); float last = float.MinValue; foreach (var (z, a) in zones.Where(z => z.Middle).Select(z => (z, Along(z.X, z.Z, from, to).across)).OrderBy(q => q.across)) if (last == float.MinValue || a - last >= 300f) { l.Add(z.Id); last = a; } return l;
+    }
+    internal static int LaneAt(List<int> names, List<OpsZone> zones, float x, float z, (float x, float z) from, (float x, float z) to) { float a = Along(x, z, from, to).across; return names.OrderBy(n => zones.First(q => q.Id == n) is var q ? Math.Abs(Along(q.X, q.Z, from, to).across - a) : 0f).First(); }
     // does a tank or IFV that a deadly weapon aims at back off (tank_threat_back)? 90 matches, 1,301 tanks of the general shot dead: 862 were on their way to the repair already, ordered at 29 % health and dead 9 s later; from the first hit to that order 1 s
     internal static bool BacksOff(float hp, float limit, float sinceHit) => hp < limit || sinceHit < 10f;
     internal static float EnemyAt(List<OpsEnemy> es, float x, float z, float r) => es.Where(e => D(e.X, e.Z, x, z) < r).Sum(e => e.Age <= 30f ? e.Value : e.Value * 0.5f);
