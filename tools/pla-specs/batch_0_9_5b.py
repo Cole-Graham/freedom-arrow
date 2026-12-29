@@ -1775,6 +1775,8 @@ print('UNITS OUT 1228',json.dumps(osama_units_out_1228.remove(t,g,ok,rec),ensure
 with g.scope('euro'):print('EURO VEHICLE WEAPONS 1229',json.dumps(euro_vehicle_weapons_1229.apply(t,g,ok,rec),ensure_ascii=False))   # after every section that tunes a donor row by its number
 # ---------- Unit cards of the European vehicles and aircraft in focolate's style (Osama 28 Dec 17:52). After the removals. See osama_cards_europe_1228.py.
 import osama_cards_europe_1228;print('CARDS EUROPE 1228',osama_cards_europe_1228.apply(t,g,ok,rec))
+# Photos for the European squads: the SAS at night with the red glow, the Parachute Regiment (Osama 29 Dec 03:02). See osama_cards_squads_1229.py.
+import osama_cards_squads_1229;print('CARDS SQUADS 1229',osama_cards_squads_1229.apply(t,g,ok,rec))
 # ---------- No DEV or TEST in a unit name: the tag says it (Lateralus 28 Dec 2026). See unit_status.py.
 import unit_status;print('UNIT NAMES without DEV / TEST:',unit_status.check_names(t,ok),'units')
 rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)

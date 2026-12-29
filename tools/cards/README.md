@@ -16,3 +16,13 @@ vehicle is as bright as on focolate's cards), contact sheet, and with `--put` th
 `batch.py high` renders the floor shadow with 8 samples (it is blurred anyway) and skips pictures that exist.
 
 The Shaanxi SX2121, SX2306 and SX2306 Cargo have no Chinese model yet (the game shows the LMTV and the HEMTT), so they keep those pictures.
+
+## Squad cards from photos (29 December 2026)
+
+Osama picks the photo; table in `tools/pla-specs/osama_cards_squads_1229.py`, pictures `icons/FA_EU_INF_<name>-Portrait.png` (816x548 with the soft fade) and `.mask.png`.
+- `squad_photo.py NAME PHOTO X Y WIDTH [red|day] ['*BRIGHTNESS']` crops, grades and fades. `red` = special forces: night with a red glow, as `FA_CN_INF_SF_CQC`. `day` = all others.
+  It takes the fade from `ref/SF_CQC.png` (a copy of that card) and writes to `gen/`.
+- The people stay as photographed. Changed: yellow blank-firing caps and tape (dark), flags of another country (plain patch), readable name tapes (blurred).
+- The SAS photo was relit by an image generator (same men and poses). The recon photo is upright: its sky and meadow are extended to both sides, the man is the original.
+- The width and height must be multiples of 4: for other sizes `CardIcons.cs` copies the picture without its transparency.
+- The sources are press photos without a stated licence: check that before a public release.

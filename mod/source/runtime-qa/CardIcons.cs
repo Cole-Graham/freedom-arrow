@@ -312,7 +312,7 @@ static class CardIcons
     };
     static readonly Dictionary<string,byte[]> png=new();
     static readonly Dictionary<string,Sprite> made=new();
-    static readonly Dictionary<string,string> onDemand=new();   // address -> embedded JPEG (focolate cards)
+    static readonly Dictionary<string,string> onDemand=new();   // address -> embedded picture (focolate cards, European squads)
     static int onDemandMade;
     static bool broken,logged;
     public static void Install(HarmonyLib.Harmony harmony)
@@ -326,9 +326,10 @@ static class CardIcons
         }
         // focolate's unit cards (Osama 28 Nov 2026 18:0x "implement them into the game"): 172 JPEGs, FA_FOC_<unit id>-Portrait. Each is decoded only when
         // a card asks for it and is kept DXT-compressed (about 0.2 MB, not 1.8 MB), so 172 cards do not add ~300 MB to every session.
-        const string FocPrefix="FreedomArrow.icons.FA_FOC_";
+        // FA_EU_INF_<name>-Portrait.png: the European squads (Osama 29 Dec 2026 03:02 "need to make some unit cards"), with the soft fade at the bottom; loaded the same way.
+        const string FocPrefix="FreedomArrow.icons.FA_FOC_",SquadPrefix="FreedomArrow.icons.FA_EU_INF_";
         foreach(var name in asm.GetManifestResourceNames())
-            if(name.StartsWith(FocPrefix)&&name.EndsWith("-Portrait.jpg"))
+            if(name.StartsWith(FocPrefix)&&name.EndsWith("-Portrait.jpg")||name.StartsWith(SquadPrefix)&&name.EndsWith("-Portrait.png"))
             {
                 var addr=name.Substring("FreedomArrow.icons.".Length,name.Length-"FreedomArrow.icons.".Length-4);
                 foreach(var suffix in new[]{"","_BASIC","_HOVER"})onDemand[addr+suffix]=name;
@@ -341,7 +342,7 @@ static class CardIcons
         var seed=new HarmonyMethod(typeof(CardIcons),nameof(Seed));
         harmony.Patch(AccessTools.Method(typeof(IconsLoader),nameof(IconsLoader.LoadSprite)),prefix:seed);
         harmony.Patch(AccessTools.Method(typeof(IconsLoader),nameof(IconsLoader.LoadSpriteAsync)),prefix:seed);
-        MelonLogger.Msg($"FREEDOM_ARROW_CARD_ICONS installed: {Icons.Length} sprite addresses; 19 portraits, 10 right-facing cutouts, existing ground icons; {onDemand.Count/3} focolate cards on demand; battle card cut-out/hover art for {CardArt.Variants/2} card pictures (CardArt.cs)");
+        MelonLogger.Msg($"FREEDOM_ARROW_CARD_ICONS installed: {Icons.Length} sprite addresses; 19 portraits, 10 right-facing cutouts, existing ground icons; {onDemand.Count/3} focolate and European cards on demand; battle card cut-out/hover art for {CardArt.Variants/2} card pictures (CardArt.cs)");
     }
     public static void Seed(string __0)
     {

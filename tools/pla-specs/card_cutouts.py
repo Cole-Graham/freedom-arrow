@@ -17,7 +17,7 @@ def check(t, ok):
                 used.setdefault(r[field], []).append(r.get(name))
     bad = {}
     for card, who in used.items():
-        f = card + '.jpg' if card.startswith('FA_FOC_') else files.get(card)
+        f = card + '.jpg' if card.startswith('FA_FOC_') else card + '.png' if card.startswith('FA_EU_INF_') else files.get(card)
         if not f or not (QA / 'icons' / f).is_file():
             bad[card] = ('no picture', who[:3])
         elif f not in NO_CUTOUT and not (QA / 'icons' / (f.rsplit('.', 1)[0] + '.mask.png')).is_file():
