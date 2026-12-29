@@ -227,6 +227,7 @@ Lateralus, thread 1568104480459722894: bot income "should be something obvious i
 - Settings are read from the game's own closed window (`PublicOptionsSelector._options`, `CurrentValue` follows every lobby message) and sent with `NetworkLobbyService.ChangeScenarioPublicOption`, the call that window makes.
 - Time of day (`maps/scenarios/daytime.py`, Lateralus: "Add it to all maps that have multiple lighting settings"): morning, day, overcast day, evening, night, as far as the terrain has them. The versions come from the game's `EnvironmentService`
   (`daytimes.json`). It starts at the map's own time, and that choice runs no script. It changes light, post-processing, shadows and sound only: no code of the game that decides sight reads it. No Random (Lateralus): the game's block rolls it on each PC, so two players could get a different light.
+- Names of the settings are text keys of the game (`ui_lobby_Daytime_Title`, `ui_set_hangar_day`). `LocalizationService.TryResolveSimpleKey` looks a key up (any upper or lower case). `GetLocalizedStringPart` does not: it cuts one language out of a text that holds several. 1.0.0-rc.2 used it and showed the keys.
 - Map size is gone from Baltiisk and Dead Center 2v2 (Lateralus): every size had the same zones and play area. The offline Skirmish setup keeps its Size row; there it sets how many bots of the vanilla AI are active.
 - A map change puts the game's settings back to their defaults; the host's bot income is sent again after 1 s.
 - Offline Skirmish setup (`LocalSkirmish.cs`): no rows for match time, starting points and income on our maps. An autorun test can still set them.
@@ -239,3 +240,4 @@ Lateralus, thread 1568104480459722894: bot income "should be something obvious i
 - 2026-12-28 22:3x PST (America/Los_Angeles) — Added the lobby settings box.
 - 2026-12-28 22:4x PST (America/Los_Angeles) — Time of day on every map, map size removed.
 - 2026-12-28 22:5x PST (America/Los_Angeles) — Random time of day removed.
+- 2026-12-29 13:22 PST (America/Los_Angeles) — Text keys in the lobby box (Lateralus).

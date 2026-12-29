@@ -150,7 +150,7 @@ static class LobbyOptionsBox
     static void Row(PublicOptionsSelectorItem item,float x,float y,float w,bool host)
     {
         var o=item.Option;var keys=new List<int>();foreach(var kv in o.DropdownValues)keys.Add(kv.Key);keys.Sort();
-        FaUi.Txt(x,y,120,RowH,Words(o.Name),14,FaUi.Main);
+        var name=FaUi.Txt(x,y,120,RowH,Words(o.Name),14,FaUi.Main);name.enableAutoSizing=true;name.fontSizeMax=14;name.fontSizeMin=9;
         string value=o.DropdownValues.TryGetValue(item.CurrentValue,out var v)?Words(v):item.CurrentValue.ToString();
         float left=x+124,right=x+w-26;var t=FaUi.Txt(left+(host?26:0),y,right-left-(host?26:-26),RowH,value,14,FaUi.Main,true,host?TextAlignmentOptions.Center:TextAlignmentOptions.MidlineRight);
         t.enableAutoSizing=true;t.fontSizeMax=14;t.fontSizeMin=9;if(!host)return;
@@ -162,9 +162,17 @@ static class LobbyOptionsBox
         FaUi.TextButton(left,y+5,24,24,"<",15,FaUi.Main,true,()=>Turn(-1),"lobby option back");
         FaUi.TextButton(right,y+5,24,24,">",15,FaUi.Main,true,()=>Turn(1),"lobby option on");
     }
+    // The game's text of a key, in the player's language; else ours. TryResolveSimpleKey looks a key up. GetLocalizedStringPart, used here up to 1.0.0-rc.2, only cuts one language out of a text that holds
+    // several, so the box showed the keys (Lateralus 29 Dec 2026: "why does this say ui_lobby_dayti...").
     static string Words(string key)
     {
-        try{GameServices.TryGetService<Il2CppBrokenArrow.Shared.Ecs.Localization.LocalizationService>(out var loc,false);var s=loc?.GetLocalizedStringPart(key);if(!string.IsNullOrEmpty(s))return s;}catch{}
-        return key;
+        try{if(GameServices.TryGetService<Il2CppBrokenArrow.Shared.Ecs.Localization.LocalizationService>(out var loc,false)&&loc!=null&&loc.TryResolveSimpleKey(key,out var s)&&!string.IsNullOrEmpty(s)&&!s.StartsWith("ui_",StringComparison.OrdinalIgnoreCase))return s;}
+        catch(Exception e){if(!wordsSaid){wordsSaid=true;Say("the game's text lookup failed, our words are used: "+e.Message);}}
+        return key.ToLowerInvariant() switch
+        {
+            "ui_lobby_daytime_title"=>FaUi.T("Time of day","时间段"),"ui_set_hangar_morning"=>FaUi.T("Morning","早晨"),"ui_set_hangar_day"=>FaUi.T("Day","白天"),
+            "ui_set_hangar_day_overcast"=>FaUi.T("Overcast","阴天"),"ui_set_hangar_evening"=>FaUi.T("Evening","傍晚"),"ui_set_hangar_night"=>FaUi.T("Night","夜晚"),_=>key
+        };
     }
+    static bool wordsSaid;
 }
