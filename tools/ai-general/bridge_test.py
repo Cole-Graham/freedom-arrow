@@ -104,4 +104,11 @@ def told(**k):
 check('the gate takes the score and who takes a zone', gate(told())); check('and refuses the real enemy army', not gate(told(real=dict(total=1090)))); check('none of them must be there', gate(state(0, False)))
 # "lane" (lanes_told, Virgil's V203)
 _l = state(0, False); _l['zones'][0] |= dict(lane='Bravo', lane_order=2); _l['groups'][0] |= dict(lane='Bravo'); check('the gate takes the lanes', gate(_l)); _l['zones'][0]['lane_order'] = 'two'; check('and no text for their order', not gate(_l))
+# the lanes worked out on the server for a game that sends none (Virgil, V205): the same answer as AiOps.Lanes gives for Parnu in ai-sim (Q12), and a state with lanes is left alone
+def parnu():
+    s=state(0, False); p=dict(Lima=(4.577,1.615,'enemy side'),Kilo=(7.347,2.293,'our side'),Juliett=(5.274,1.725,'enemy side'),India=(6.877,1.646,'our side'),Hotel=(4.424,2.606,'enemy side'),Golf=(7.493,3.348,'our side'),Foxtrot=(4.994,3.403,'enemy side'),Echo=(6.619,3.517,'our side'),Delta=(6.125,1.378,'middle'),Charlie=(6.067,2.291,'middle'),Bravo=(5.737,2.97,'middle'),Alpha=(5.706,4.307,'middle'))
+    z0,g0=s['zones'][0],s['groups'][0]; s.update(v=2,our_spawn=[9.4,2.7],enemy_spawn=[3,2.7],zones=[z0|dict(zone=k,pos=[x,z],place=w) for k,(x,z,w) in p.items()],groups=[g0|dict(group='8A',points=500,pos=[4.424,2.7],going_for='Hotel'),g0|dict(group='9A',points=500,pos=[4.424,2.7],going_for='Echo')]); return s
+_p=parnu(); b.lanes(_p); _w={z['zone']:f"{z['lane']} {z['lane_order']}" for z in _p['zones']}
+check(f'the lanes of Parnu as in the mod {_w}', _w==dict(Lima='Delta 4',Kilo='Charlie 1',Juliett='Delta 3',India='Delta 1',Hotel='Charlie 3',Golf='Bravo 1',Foxtrot='Bravo 4',Echo='Bravo 2',Delta='Delta 2',Charlie='Charlie 2',Bravo='Bravo 3',Alpha='Alpha 1'))
+check('a group on its zone stands in the lane of that zone, another one by its place', [g['lane'] for g in _p['groups']]==['Charlie','Bravo']); _q=parnu(); _q['zones'][0]['lane']='X'; b.lanes(_q); check('a state that has lanes is left alone', 'lane' not in _q['zones'][1])
 print(f"bridge-test: {'FAILED ' + str(bad) if bad else 'passed'}"); sys.exit(bool(bad))

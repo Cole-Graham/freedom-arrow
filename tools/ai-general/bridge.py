@@ -305,7 +305,8 @@ def facts(s):
     """what a trigger can use. match: t, ours and his (points of the two armies; his is the estimate), zp_ours and zp_his (zone points held), bare (the bot with too little AA for its groups with tanks: bot, names, groups, aa, short), even, contested (how many), lo and hi (the contested zones with the fewest and most points of ours), mass (the zone with most known enemies), mass_shelled, guns, recon, blind (a group goes to a
     zone nobody has seen for 90 s), gap (a zone of 4 or more points without known enemy or a group of ours), foot (the zone with most known enemy squads) and
     foot_n (how many). zone, for each zone a group goes to: z, pts, vehicles, squads, need (1.5 times the known enemy), beaten, gathering (the
-    biggest group that gathers for it), going_in (the biggest that attacks). group: g, gathers, asked (it is in "decide" now) and what its zone has"""
+    biggest group that gathers for it), going_in (the biggest that attacks). group: g, gathers, asked (it is in "decide" now), ahead (the next zone of the lane it stands in that is not ours, or None), behind (the name of the zone of ours in that lane
+    nearest to the front, or "our spawn") and what its zone has"""
     Z = {z['zone']: Row(z, known_enemy=Unknown(0)) if z['known_enemy'] == 'unknown' else Row(z) for z in s['zones']}; G = [Row(g) for g in s['groups']]; going = {}
     for g in G: going.setdefault(g.going_for, []).append(g)
     c = [z for z in Z.values() if z.contested]; one = lambda f, l, k: f(l, key=k) if l else Row(); state = lambda g: str(g.state or ''); has = lambda k: any((b.get('support') or {}).get(k) for b in s['bots']); mass = one(max, list(Z.values()), lambda z: z.known_enemy)
@@ -326,8 +327,29 @@ def facts(s):
         n = lambda ks: sum(g.units.get(k, 0) for g in gs for k in ks)
         f = dict(m, z=z, pts=sum(g.points for g in gs), vehicles=n(('Armor', 'Ifv')), squads=n(('Inf', 'AT')), need=int(1.5 * z.known_enemy), beaten=any('beaten at ' + name in e for e in s['events']),
                  gathering=one(max, [g for g in gs if state(g).startswith('gathers') and g.points >= 150], lambda g: g.points), going_in=one(max, [g for g in gs if g.in_wave and state(g).startswith(('wave', 'fights'))], lambda g: g.points)); zones.append(f)
-        groups += [dict(f, g=g, gathers=state(g).startswith('gathers'), asked='decide' not in s or any(isinstance(d, dict) and d.get('group') == g.group for d in s.get('decide') or [])) for g in gs]   # asked: the group is in "decide" now (BA Codex 28 Dec 2026: 202 of 248 times KEEP WHAT YOU TOOK fired, nobody was asked about the group, and a job for it is not read)
+        lane = lambda g: sorted((x for x in Z.values() if g.lane and x.lane == g.lane), key=lambda x: x.lane_order or 0)   # "ahead": the next zone of the lane the group stands in that is not ours; "behind": the zone of ours in that lane nearest to the front (STAY IN YOUR LANE)
+        groups += [dict(f, ahead=next((x for x in lane(g) if x.owner != 'ours'), None), behind=next((x.zone for x in reversed(lane(g)) if x.owner == 'ours'), 'our spawn'), g=g, gathers=state(g).startswith('gathers'), asked='decide' not in s or any(isinstance(d, dict) and d.get('group') == g.group for d in s.get('decide') or [])) for g in gs]   # asked: the group is in "decide" now (BA Codex 28 Dec 2026: 202 of 248 times KEEP WHAT YOU TOOK fired, nobody was asked about the group, and a job for it is not read)
     return {'match': [m], 'zone': zones, 'group': groups}
+# The lanes of the map for games that do not send them (Virgil, 28 Dec 2026). The game sends "lane" from the build after 1.0.0-dev.10 (lanes_told); the public game and dev.10 send none, and Osama's order is for all of them (15:42: "he should
+# focus more vertically (push or hold or fall back) not sending units across", 15:45: "There can be horizontal rotations but that's really a last resort"). Same rule as AiOps.Lanes in the mod: every middle zone is a lane, named after it; two
+# that are under 0.3 (600 m) apart seen across the way from our spawn to the enemy's are one; every other zone belongs to the lane nearest to it across that way; lane_order 1 is the zone of the lane nearest to our spawn. A group has the lane
+# it stands in. A state that has a "lane" already is left alone; whatever goes wrong here, the state goes on without lanes
+def lanes(s):
+    try:
+        if s.get('v') != 2 or any('lane' in z for z in s['zones']): return
+        a, b = s['our_spawn'], s['enemy_spawn']; dx, dz = b[0] - a[0], b[1] - a[1]; n = (dx * dx + dz * dz) ** .5
+        if n < 0.5: return
+        on = lambda p: ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / n; across = lambda p: (-(p[0] - a[0]) * dz + (p[1] - a[1]) * dx) / n; names = []
+        for x, name in sorted((across(z['pos']), z['zone']) for z in s['zones'] if z['place'] == 'middle'):
+            if not names or x - names[-1][0] >= 0.3: names.append((x, name))
+        if not names: return
+        at = lambda p: min(names, key=lambda q: abs(q[0] - across(p)))[1]; by = {}
+        for z in s['zones']: by.setdefault(at(z['pos']), []).append(z)
+        new = {z['zone']: (l, i) for l, zs in by.items() for i, z in enumerate(sorted(zs, key=lambda z: on(z['pos'])), 1)}; here = {z['zone']: z['pos'] for z in s['zones']}; near = lambda g: (h := here.get(g.get('going_for'))) and ((h[0] - g['pos'][0]) ** 2 + (h[1] - g['pos'][1]) ** 2) ** .5 < 0.6; where = {g['group']: new[g['going_for']][0] if near(g) else at(g['pos']) for g in s['groups'] if g.get('points')}   # a group that has reached its zone (within 600 m) stands in that zone's lane
+        for z in s['zones']: z['lane'], z['lane_order'] = new[z['zone']]
+        for g in s['groups']:
+            if g['group'] in where: g['lane'] = where[g['group']]
+    except Exception as e: print(f'LANES NOT WORKED OUT: {e!r}', flush=True)
 def reminders(s, known=None):
     """the lessons that fit this moment, by name, with the place (Osama 23 Dec 2026: "is the AI actually actively using its lessons or skills?"). Match g32: of 6 warnings that the points were uneven one changed his
     orders; a rule in the long text at the top is easily passed over"""
@@ -342,7 +364,7 @@ class Remind:
     remind = True; told = None; now = (); known = None
     def lessons(self, st):
         """puts the reminders into the state: two at most, each one once a minute: what is there every time is not read"""
-        self.known = skills(whole=whole(st)) if self.known is None else self.known; st.pop('free', None); st.pop('unknown', None); st.pop('own_zones', None); st.pop('memory', None); st.pop('one_group', None); st.pop('open_group', None); st.pop('even_share', None); st.update({'events': [e for e in st['events'] if not str(e).startswith('uneven:')]} if isinstance(st.get('events'), list) else {}); self.told = self.told or {}; self.now = [x for x in reminders(st, self.known) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
+        lanes(st); self.known = skills(whole=whole(st)) if self.known is None else self.known; st.pop('free', None); st.pop('unknown', None); st.pop('own_zones', None); st.pop('memory', None); st.pop('one_group', None); st.pop('open_group', None); st.pop('even_share', None); st.update({'events': [e for e in st['events'] if not str(e).startswith('uneven:')]} if isinstance(st.get('events'), list) else {}); self.told = self.told or {}; self.now = [x for x in reminders(st, self.known) if st['t'] - self.told.get(x.split(':')[0], -999) >= 60][:2] if self.remind and st.get('v') == 2 else []
         for x in self.now: self.told[x.split(':')[0]] = st['t']
         if self.now: st['lessons_that_apply_now'] = self.now
         self.command(st)

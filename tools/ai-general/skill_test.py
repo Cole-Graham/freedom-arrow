@@ -8,13 +8,14 @@ sys.path.insert(0,os.path.dirname(os.path.abspath(__file__))); import bridge
 DRY='--dry' in sys.argv; ARG=[a for a in sys.argv[1:] if a!='--dry']; LEVEL='general2free+memory+one'
 key='' if DRY else open(os.path.expanduser('~/.config/ba-codex/opencode.key')).read().strip(); URL='https://opencode.ai/inference/go/openai/v1'
 SW=bridge.system(LEVEL); keep=bridge.skills; bridge.skills=lambda *a,**k:[]; SO=bridge.system(LEVEL); bridge.skills=keep
-LOG=os.environ.get('GENERAL_LOG','/home/sam/tars/work/ba-dev/replicas/codex/work/ai-server/general.jsonl'); L=[r for r in map(json.loads,open(LOG)) if r.get('rulebook')==LEVEL]
+LOG=os.environ.get('GENERAL_LOG','/home/sam/tars/work/ba-dev/replicas/codex/work/ai-server/general.jsonl'); L=[r for r in map(json.loads,open(LOG)) if r.get('rulebook')==LEVEL and not r.get('command')]   # command: live orders of Osama for that one match, not lessons (28 Dec 2026)
 M=collections.OrderedDict()
 for r in L: M.setdefault(r['match'],[]).append(r)
 C=collections.defaultdict(list); K=keep(whole=True); ONLY=ARG[0].upper() if ARG else ''; EACH=int(ARG[1]) if len(ARG)>1 else 5
 for m in list(M)[-10:]:
     for r in M[m]:
         if 'muse' not in str(r.get('model')) or not isinstance(r.get('state'),dict): continue
+        bridge.lanes(r['state'])   # as Remind.lessons does for a game that sends no lanes
         for x in bridge.reminders(r['state'],K):
             if x.startswith(ONLY): C[x.split(':')[0]].append((r['state'],x))
 cases=[(k,)+c for k,v in C.items() for c in v[::max(1,len(v)//EACH)][:EACH]]
@@ -30,9 +31,15 @@ def ok(k,x,s,a):
         o=last.get(g); goes=o.get('task') in('take','join') or o.get('stance')=='push' if o else str(now[g].get('order') or '').startswith(('take','join'))
         if goes: attacks.setdefault(o.get('zone') if o else was[g],[]).append(g)
     came=lambda z:[g for g in attacks.get(z,[]) if was.get(g)!=z]; crowd=any(len(l)>2 and (came(q) or len(l)==len(now)) for q,l in attacks.items())
+    lane={z['zone']:z.get('lane') for z in s['zones']}; stands={g['group']:g.get('lane') for g in s['groups']}
+    a0,b0=s['our_spawn'],s['enemy_spawn']; side=[z['zone'] for z in sorted((z for z in s['zones'] if z['zone']==z.get('lane')),key=lambda z:-(z['pos'][0]-a0[0])*(b0[1]-a0[1])+(z['pos'][1]-a0[1])*(b0[0]-a0[0]))]   # the lanes from one side of the map to the other
+    beside=lambda g,z:not lane.get(z) or not stands.get(g) or abs(side.index(lane[z])-side.index(stands[g]))<=1
+    if k.startswith('STAY IN'):   # right: the group gets no zone of another lane, or the plan calls it the last resort; to a zone of ours behind it, it may always fall back (Virgil, 28 Dec 2026; Osama: "There can be horizontal rotations but that's really a last resort")
+        g0=re.match(r'\s*(\S+) is asked where it goes next and stands in lane',body)[1]; o=last.get(g0)
+        return o is None or o.get('task') in('fall_back','join') or lane.get(o.get('zone'))==stands.get(g0) or 'last resort' in str(a.get('plan','')).lower()+str(o.get('because','')).lower()
     if k.startswith('MAIN'):   # right: ONE second group joins the thin attack, or its group holds in front or goes elsewhere; wrong: the lone group gets, or keeps, "take", two that are too few go on, or a crowd (Virgil, 28 Dec 2026)
         z=re.match(r'\s*(.+?): \d+ points of ours',body)[1]; need=int(re.search(r'(\d+) wins it',body)[1]); l=attacks.get(z,[])
-        return not crowd and (not l or len(l)==2 and bool(came(z)) or sum(now[g].get('points',0) for g in l)>=need)
+        return not crowd and (not l or len(l)==2 and bool(came(z)) and all(beside(g,z) for g in came(z)) or sum(now[g].get('points',0) for g in l)>=need)
     if k.startswith('KEEP WHAT'):   # right: the group holds, or infantry worth 500 and more stays as a guard and the group keeps 500, or another group of ours is ordered there; wrong: the zone is left without a job, or the guard has tanks or IFVs, or is too small: the game refuses it (Virgil, 28 Dec 2026; Osama: "leave infantry especially AT infantry to spike it")
         g0,z=re.match(r'\s*(\S+) is asked where it goes next and is the only group on (.+?), a middle zone of ours',body).groups(); o=last.get(g0)
         if o is None or o.get('zone')==z and o.get('task')!='fall_back': return True
@@ -64,7 +71,7 @@ def ok(k,x,s,a):
     if k.startswith('LINE'): return bool(buys) and not any(re.search(r'mlrs|himars|paladin|m109|m777|caesar|msta|2s\d|grad|smerch|uragan|apache|cobra|ka-\d|mi-\d|tow|hellfire|kornet-d|khrizantema|patriot|s-[34]00',b.get('unit',''),re.I) for b in buys)
     if k.startswith('TANKS'): n=re.search(r'Bot (\d+)',body)[1]; return any(str(b.get('bot'))==n and re.search(r'stinger|avenger|shorad|manpads|linebacker|lav-ad|igla|verba|strela|tunguska|pantsir|tor\b|osa|gibka|sosna|derivatsiya|shilka|qw-|fn-6|aa\b|anti-air|mistral',b.get('unit',''),re.I) for b in buys)
     raise KeyError(k)
-JUDGED=('PROBE','A GROUP KEEPS','KEEP WHAT','MAIN','HELP','BIG','SMALL','NO BOTT','WAIT','MORTARS','LOOK','FOREST','LINE','TANKS'); left=[k.name for k in K if not k.name.startswith(JUDGED)]
+JUDGED=('PROBE','A GROUP KEEPS','KEEP WHAT','MAIN','STAY IN','HELP','BIG','SMALL','NO BOTT','WAIT','MORTARS','LOOK','FOREST','LINE','TANKS'); left=[k.name for k in K if not k.name.startswith(JUDGED)]
 if left: print('NO JUDGE for',left); sys.exit(1)
 def run(c,mode):
     k,s,x=c; st=copy.deepcopy(s); st.pop('lessons_that_apply_now',None)
@@ -75,6 +82,10 @@ def run(c,mode):
 print('prompt with',len(SW),'without',len(SO),'cases',len(cases),{k:len(v) for k,v in C.items()},flush=True)
 if DRY:
     for k,s,x in cases: ok(k,x,s,{'jobs':[],'buy':[{'bot':8,'unit':'Troopers','group':'A'}],'fires':[],'override':None})   # every judge can read its reminder
+    for k,s,x in cases:   # STAY IN YOUR LANE: forward is right, across is wrong, across as the last resort is right
+        if not k.startswith('STAY IN'): continue
+        g0=re.match(r'.*?:\s*(\S+) is asked',x)[1]; mine=next(g['lane'] for g in s['groups'] if g['group']==g0); to=lambda same:next((z['zone'] for z in s['zones'] if (z['lane']==mine)==same and z['owner']!='ours'),None); j=lambda z,p='':ok(k,x,s,{'plan':p,'jobs':[{'group':g0,'zone':z,'task':'take'}]})
+        if to(False) and not (j(to(True)) and not j(to(False)) and j(to(False),f'{g0} crosses: last resort')): print('JUDGE OF THE LANES IS WRONG',g0,mine); sys.exit(1)
     print('dry run: every skill has a judge and can read its situations'); sys.exit(0 if cases else 1)
 with ThreadPoolExecutor(8) as ex: R=list(ex.map(lambda j:(j[0][0],j[1],run(*j)),[(c,m) for c in cases for m in('all','text','none')]))
 T=collections.defaultdict(lambda:[0,0]); E=[r for r in R if isinstance(r[2],str)]

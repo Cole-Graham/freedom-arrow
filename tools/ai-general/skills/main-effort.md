@@ -2,7 +2,7 @@
 each: zone
 rank: 1
 when: t >= 300 and z.owner != 'ours' and z.known_enemy >= 150 and pts < need and not beaten
-say: {z.zone}: {pts} points of ours against {z.known_enemy} known, {need} wins it. No attack there alone: ONE second group joins it, never a third. Two groups there and still too few: they hold in front of it or go for a weaker zone. A group whose two partners are already together elsewhere does not join them: it holds in front of {z.zone} or takes a zone that is empty or weaker than itself
+say: {z.zone}: {pts} points of ours against {z.known_enemy} known, {need} wins it. No attack there alone: ONE second group joins it, one that stands in that lane or in the lane right beside it, never a third and never one from further across. Two groups there and still too few: they hold in front of it or go for a weaker zone. A group whose two partners are already together elsewhere does not join them: it holds in front of {z.zone} or takes a zone that is empty or weaker than itself
 ---
 MAIN EFFORT, from 5 minutes on. Small attacks are how the army is lost, and so is everything on one zone. In 29 earlier battles the typical attack was 560 points and 6 units, 6 % of the army, because four zones were attacked at a time with one group each: attacks
 of under 300 points were beaten in 41 of 100 cases, attacks of 900 to 1,500 points in 17. But in 30 battles the minutes with ALL groups on one zone destroyed 16 points for every 100 lost, against 49 with two groups on one zone and the others
