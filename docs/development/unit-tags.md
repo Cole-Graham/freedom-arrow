@@ -10,7 +10,9 @@ the rest. Lateralus, 28 December 2026. Compiled and checked on the data; not yet
 - **DEV** (green): on `dev-only-units.json`. Dev builds only. ROC is there as a whole (`name_starts`).
 - **PREVIEW** (green): used only by a "(Preview)" specialization and not on the list. Ships in releases.
 - **TEST** (yellow): one of our units that no visible specialization uses, as a card, a transport or a loadout. Goes before DEV. The game's own unused units have no tag.
-- **NEW** (yellow): the list in `unit_labels.py`; a click clears it. The other three go before it.
+- **NEW** (yellow): by itself on each unit that a finished specialization offers now and that the last release before this major version did not offer (`released-units.json`:
+  0.9.16c for 1.0). The tag goes with the next major version (1.1), or when the player clicks the unit. Not on preview specializations or new nations. The 19 units from before
+  1.0 are a list in `unit_labels.py`. The other three go before it.
 
 **Where they show**
 
@@ -34,3 +36,4 @@ the rest. Lateralus, 28 December 2026. Compiled and checked on the data; not yet
 ## Document change log
 
 - 2026-12-28 12:32 PST (America/Los_Angeles) - Page created (Lateralus).
+- 2026-12-29 10:47 PST (America/Los_Angeles) - The NEW tag works by itself from 1.0.0 (Lateralus).
