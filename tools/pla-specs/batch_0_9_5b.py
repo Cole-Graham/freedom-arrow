@@ -1730,6 +1730,8 @@ import osama_zsd89a_1227;print('ZSD-89A 1227',json.dumps(osama_zsd89a_1227.apply
 import osama_cn_launchers_1227;print('CN LAUNCHERS 1227',json.dumps(osama_cn_launchers_1227.apply(t,g,ok,rec)))
 # HJ-8E and HJ-8H: squad and weapon pictures of their own (Osama 27 Dec 23:02). See osama_hj8_icons_1227.py.
 import osama_hj8_icons_1227;print('HJ-8 ICONS 1227',json.dumps(osama_hj8_icons_1227.apply(t,g,ok,rec)))
+# Every PF-98 squad shows the PF-98 (Osama 29 Dec 15:04). See osama_pf98_labels_1229.py.
+import osama_pf98_labels_1229;print('PF-98 LABELS 1229',json.dumps(osama_pf98_labels_1229.apply(t,g,ok,rec),ensure_ascii=False))
 # QN-202: the thin launcher; CH-901 and QN-502 no longer borrow its picture (Osama 27 Dec 23:08). See osama_qn202_icon_1227.py.
 import osama_qn202_icon_1227;print('QN-202 ICON 1227',json.dumps(osama_qn202_icon_1227.apply(t,g,ok,rec)))
 # ROC spec: 250 points from aircraft to support (Osama 28 Dec 00:0x). See osama_roc_points_1227.py.
@@ -1793,6 +1795,7 @@ import osama_boxer_recon_1228;print('BOXER RECON 1228',json.dumps(osama_boxer_re
 print('UNITS OUT 1228',json.dumps(osama_units_out_1228.remove(t,g,ok,rec),ensure_ascii=False))
 with g.scope('euro'):print('EURO VEHICLE WEAPONS 1229',json.dumps(euro_vehicle_weapons_1229.apply(t,g,ok,rec),ensure_ascii=False))   # after every section that tunes a donor row by its number
 with g.scope('euro'):print('ORDERS 1317 1229: ASMP-A',json.dumps(osama_orders_1317_1229.late(t,g,ok,rec),ensure_ascii=False))   # after the vehicle weapons: their rows keep their numbers
+print('PF-98 LABELS 1229: at the end',json.dumps(osama_pf98_labels_1229.verify(t,ok,rec),ensure_ascii=False))
 print('ORDERS 1317 1229: at the end',json.dumps(osama_orders_1317_1229.verify(t,ok,rec),ensure_ascii=False))
 # ---------- Unit cards of the European vehicles and aircraft in focolate's style (Osama 28 Dec 17:52). After the removals. See osama_cards_europe_1228.py.
 import osama_cards_europe_1228;print('CARDS EUROPE 1228',osama_cards_europe_1228.apply(t,g,ok,rec))

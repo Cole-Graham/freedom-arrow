@@ -2,7 +2,8 @@
 marines just call Marines PF-98. The icon is the Marine sign with the SMAW icon in the bottom right corner"). The Marine icon (FA_PLA_INF_LINE_MARINE)
 with the vanilla SMAW team label silhouette (US_SMAW_TEAM-Label, unitlabels bundle) scaled into the lower right, over the ring, cut out of the ring
 with a clear gap as the Marine Recon binoculars are. 256x160 RGBA, _OUTLINE identical, as the others.
-usage: python make_marines_pf98.py ICONDIR SMAW_LABEL_PNG"""
+Since 29 Dec 2026 the launcher is the PF-98 itself, not the SMAW (Osama: "can we make sure it uses the PF-98 icon not a spg, that goes for all pf-98 units").
+usage: python make_marines_pf98.py ICONDIR LAUNCHER_PNG (ICONDIR/FA_PLA_INF_WPN_PF98.png)"""
 import sys
 from PIL import Image, ImageFilter
 
