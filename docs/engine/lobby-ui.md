@@ -225,8 +225,8 @@ Lateralus, thread 1568104480459722894: bot income "should be something obvious i
 - Box: 320 wide, left with the map card, 162 under the top of the READY panel. BOT INCOME: 100 to 200 %, five steps, and a line with each bot's income and starting points. Every map has a row for the time of day (all lobbies, PvP too).
 - The host changes, all others see. Ranked and DeepSeek lobbies: no box, no button. Workshop maps, and a map of ours with an unknown kind of setting, keep the game's button.
 - Settings are read from the game's own closed window (`PublicOptionsSelector._options`, `CurrentValue` follows every lobby message) and sent with `NetworkLobbyService.ChangeScenarioPublicOption`, the call that window makes.
-- Time of day (`maps/scenarios/daytime.py`, Lateralus: "Add it to all maps that have multiple lighting settings"): morning, day, overcast day, evening, night, as far as the terrain has them, and Random. The versions come from the game's `EnvironmentService`
-  (`daytimes.json`). It starts at the map's own time, and that choice runs no script. It changes light, post-processing, shadows and sound only: no code of the game that decides sight reads it. Random is rolled on each PC by the game's own block, so two players can get a different light.
+- Time of day (`maps/scenarios/daytime.py`, Lateralus: "Add it to all maps that have multiple lighting settings"): morning, day, overcast day, evening, night, as far as the terrain has them. The versions come from the game's `EnvironmentService`
+  (`daytimes.json`). It starts at the map's own time, and that choice runs no script. It changes light, post-processing, shadows and sound only: no code of the game that decides sight reads it. No Random (Lateralus): the game's block rolls it on each PC, so two players could get a different light.
 - Map size is gone from Baltiisk and Dead Center 2v2 (Lateralus): every size had the same zones and play area. The offline Skirmish setup keeps its Size row; there it sets how many bots of the vanilla AI are active.
 - A map change puts the game's settings back to their defaults; the host's bot income is sent again after 1 s.
 - Offline Skirmish setup (`LocalSkirmish.cs`): no rows for match time, starting points and income on our maps. An autorun test can still set them.
@@ -238,3 +238,4 @@ Lateralus, thread 1568104480459722894: bot income "should be something obvious i
 - 2026-12-20 15:56 PST (America/Los_Angeles) — Mod server card label "Searching ranked".
 - 2026-12-28 22:3x PST (America/Los_Angeles) — Added the lobby settings box.
 - 2026-12-28 22:4x PST (America/Los_Angeles) — Time of day on every map, map size removed.
+- 2026-12-28 22:5x PST (America/Los_Angeles) — Random time of day removed.

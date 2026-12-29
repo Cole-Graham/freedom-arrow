@@ -1,15 +1,15 @@
 """Time of day as a lobby setting on every map, and no map size (Lateralus 28 Dec 2026, thread 1568104480459722894: "Yes remove map size", "Add it to all maps that have multiple lighting settings").
 
 - daytimes.json: the lighting versions of each terrain, read from the game's EnvironmentService (BA 1.5.0, data.unity3d of build 27569374; the Halloween versions are left out). Every terrain of ours has three to five.
-- The setting starts at the time the map file has (head 'dtp', else the terrain's own default), so a match nobody touches looks as before: that choice runs no script at all. The others, and Random, use the blocks of the
-  vanilla missions (getPblEnum, compare3, randomn2, dtpch).
+- The setting starts at the time the map file has (head 'dtp', else the terrain's own default), so a match nobody touches looks as before: that choice runs no script at all. The others use the blocks of the
+  vanilla missions (getPblEnum, compare3, dtpch). No Random, which the vanilla missions have: each PC rolls it by itself, so two players could get a different light (Lateralus: "Remove random").
 - Baltiisk, Dead Center 2v2 and Airport had the vanilla blocks: they go, and get the same ones as every other map.
 - Map size (Baltiisk, Dead Center 2v2) goes with its blocks: all zones were on and the play area was the same in every size. The match starts through the block of the large size, as on all other maps.
 - PvE maps are made from these maps and get the setting with them; so do the vs AI maps. The lobby shows it in our box (LobbyOptionsBox.cs)."""
 import json
 from pathlib import Path
 TIMES=json.loads(Path(__file__).with_name('daytimes.json').read_text())
-SIZE,DAY,RANDOM='ui_lobby_Size_Title','ui_lobby_Daytime_Title','ui_lobby_random_nation'
+SIZE,DAY='ui_lobby_Size_Title','ui_lobby_Daytime_Title'
 WORDS={k:'ui_set_hangar_'+k for k in ('morning','day','day_overcast','evening','night')}
 def prop(b,k):return next((p.get('v') for p in b.get('props_v2',[]) if p['k']==k),None)
 def cut(nodes,gone):
@@ -46,7 +46,7 @@ def drop_day(objects,nodes,meta):
 def add_day(head,objects,nodes,meta):
     times=TIMES[head['map']];now=head.get('dtp') or next(t['key'] for t in times if t.get('default'));default=[t['key'] for t in times].index(now)
     head['dtp']=meta['dtp']=now;count=len(times);assert 2<=count<=5
-    uid=max(o['_uid'] for o in objects)+1;words={str(i):WORDS[t['word']] for i,t in enumerate(times)};words[str(count)]=RANDOM;assert len(set(words.values()))==count+1
+    uid=max(o['_uid'] for o in objects)+1;words={str(i):WORDS[t['word']] for i,t in enumerate(times)};assert len(set(words.values()))==count
     text='ui_lobby_Daytime_Description'
     objects.append({'desc':text,'nt':0,'defV':default,'tstV':default,'sld':False,'vals':dict(words),'ord':4,'v':1,'_uid':uid,'_type':102,'_dname':DAY,'OptionDescription':text,'OptionDefaultValue':default,'OptionNetworkType':0,
                     'GetValue':default,'OptionOrder':4,'OptionUID':uid})
@@ -57,14 +57,10 @@ def add_day(head,objects,nodes,meta):
     def wire(a,pin,b,out):nodes['c'].append(dict(a=a,b=b,c=pin,d=out,e=b))
     def test(value,x,y):return node('compare3',x,y,('a','0',1),('Signal_B',str(value),1),('CompareAB','Equal',3))
     go=node('delay',-2600,-4000,('Time','0',1),('igGmSp','True',1));read=node('getPblEnum',-2600,-4300,('val',f'c{uid}',3));wire(go,'in2',start[0],'flow')
-    light=[node('dtpch',-900,-4600+i*200,('dtp',t['key'],3)) for i,t in enumerate(times)]
     for i in range(count):
         if i==default:continue
-        t=test(i,-2100,-4600+i*200);wire(t,'a',read,'outV');wire(t,'in2',go,'out2');wire(light[i],'in2',t,'true2')
-    dice=test(count,-2100,-3500);wire(dice,'a',read,'outV');wire(dice,'in2',go,'out2')
-    roll=node('randomn2',-1800,-3500,('MinValue','0.5001',1),('MaxValue',f'{count}.4999',1),('Round','True',3));wire(roll,'in2',dice,'true2')
-    for i in range(count):t=test(i+1,-1400,-3500+i*200);wire(t,'a',roll,'Random');wire(t,'in2',roll,'out2');wire(light[i],'in2',t,'true2')
+        t=test(i,-2100,-4600+i*200);wire(t,'a',read,'outV');wire(t,'in2',go,'out2');light=node('dtpch',-900,-4600+i*200,('dtp',times[i]['key'],3));wire(light,'in2',t,'true2')
 def apply(name,head,objects,nodes,meta):
-    drop_size(objects,nodes,meta);drop_day(objects,nodes,meta);assert not [b for b in nodes['b'] if b['nnKey'] in ('getPblEnum','dtpch')],(name,'day or size blocks left')
+    drop_size(objects,nodes,meta);drop_day(objects,nodes,meta);assert not [b for b in nodes['b'] if b['nnKey'] in ('getPblEnum','dtpch','randomn2')],(name,'day or size blocks left')
     add_day(head,objects,nodes,meta)
     ids=[b['id'] for b in nodes['b']];assert len(ids)==len(set(ids)) and all(c['a'] in ids and c['b'] in ids for c in nodes['c']),(name,'wire to a missing block')
