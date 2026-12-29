@@ -26,6 +26,16 @@ Before the Play tab first opens, set both: the HorizontalLayoutGroup padding tha
 
 Basis: read from game code; the dev.39 behaviour is not yet seen in game.
 
+## Cards that stay too low after a quick re-opening (28 Dec 2026)
+
+**Short answer:** if the Play tab is closed and opened again while cards still move, `FlyFadeIn.OnPreStart` saves a place on the way as the resting place, and the card stays there, also in later openings. Freedom Arrow now writes the right place into the fly-in (`RankedPlayTab.cs`, `PinRest`).
+
+- **Seen:** 1.0.0-dev.10, Lateralus's screenshot: four cards 79 to 86 units low, Skirmish right. A flight starts 100 units low after a random delay, so each card is stopped at another height, or not at all.
+- **Log of that session:** openings every 2 to 3 s; a second flight of Skirmish (y -300 -> -397.6) 14 ms after all cards were done.
+- **Why it was not caught:** the check compared x only, and the guard took the place at the end of the opening as the right one.
+- `GalaxyUiBase.Play` (0x525690) does not stop a running animation: flights of two openings run at the same time. The hover only scales and fades.
+- The order of events is read from game code and fits the log; the fix is not yet seen in game.
+
 ## The Ranked card is not a game card (24 Nov 2026, Lateralus: slow to appear, snaps to full size)
 
 **Short answer:** Multiplayer and Skirmish are uGUI objects in the Play tab's `HorizontalLayoutGroup`; the game animates them itself. Our Ranked card is an IMGUI overlay (`RankedMenu.OnGUI`) drawn on top of the game UI. It guesses its place, size, fade and hover from the vanilla cards every frame, so it can lag them and copy their states wrongly.
@@ -44,3 +54,4 @@ Basis: read from game code; the dev.39 behaviour is not yet seen in game.
 - 2026-11-24 09:4x PST (America/Los_Angeles) — Added: why the IMGUI Ranked card lags and snaps, and the native-card fix direction (Lateralus).
 - 2026-11-24 09:5x PST (America/Los_Angeles) — Added: TextTarget and PlayTabSkirmishButton behaviour for a native Ranked card (Lateralus).
 - 2026-11-24 10:1x PST (America/Los_Angeles) — Native Ranked card implemented (queued).
+- 2026-12-28 18:34 PST (America/Los_Angeles) — Cards too low after a quick re-opening: cause and fix (Lateralus).

@@ -19,7 +19,7 @@ namespace FreedomArrow;
 // (menu/deepseek.png, DeepSeekLobby.cs) is in every build since 0.9.16-rc.2 (Osama 26 Dec 2026: "That's the main point of the patch").
 static partial class RankedMenu
 {
-    sealed class PlayCard{public string Label,File;public Transform T;public Sprite Art;public List<Il2CppPlugins.GalaxyUI.Runtime.Animations.FlyFadeIn> Flies;public Vector2 Rest;public RectTransform Rt=>T.GetComponent<RectTransform>();}
+    sealed class PlayCard{public string Label,File;public Transform T;public Sprite Art;public List<Il2CppPlugins.GalaxyUI.Runtime.Animations.FlyFadeIn> Flies;public Vector2 Rest;public CanvasGroup Group;public RectTransform Rt=>T.GetComponent<RectTransform>();}
     static readonly List<PlayCard> row=new();static readonly Dictionary<string,Sprite> art=new();
     // Native Ranked card (Lateralus 24 Nov 2026, thread 1568104480459722894: proposal A, "queue it"). It replaces the IMGUI card, which was drawn
     // over the menu and copied the vanilla cards' fade, position and hover: it showed up late (Play tab and Play button searches every 1-2 s, a
@@ -171,8 +171,9 @@ static partial class RankedMenu
         cHlg.padding.left=(int)padL;
         for(int i=0;i<n;i++)SetRest(row[i].Rt,padL+i*(w+sp),w);
         LayoutRebuilder.MarkLayoutForRebuild(cContent);
-        foreach(var c in row)c.Flies=Flies(c.T,c.Rt);
-        MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB row placed ({n} cards): padding {origPad} -> {padL:0}, {string.Join(", ",row.Select(c=>$"{c.Label} x {c.Rt.anchoredPosition.x:0} (fly-ins {c.Flies.Count})"))} (card {w:0}, spacing {sp:0}, parent {W:0}, Content left {left:0}, align {cHlg.childAlignment})");
+        if(cContent.gameObject.activeInHierarchy)LayoutRebuilder.ForceRebuildLayoutImmediate(cContent);   // open already: the layout's place, not one on the way
+        foreach(var c in row){c.Flies=Flies(c.T,c.Rt);c.Rest=c.Rt.anchoredPosition;c.Group=c.T.GetComponent<CanvasGroup>();}
+        MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB row placed ({n} cards): padding {origPad} -> {padL:0}, {string.Join(", ",row.Select(c=>$"{c.Label} x {c.Rt.anchoredPosition.x:0} y {c.Rest.y:0} (fly-ins {c.Flies.Count})"))} (card {w:0}, spacing {sp:0}, parent {W:0}, Content left {left:0}, align {cHlg.childAlignment})");
     }
     // the position HorizontalLayoutGroup gives a child at inset x from the Content's left edge (SetInsetAndSizeFromParentEdge, Left)
     static void SetRest(RectTransform rt,float x,float w)
@@ -206,46 +207,59 @@ static partial class RankedMenu
         if(row.Any(c=>c.Flies==null))return;
         bool open=cContent.gameObject.activeInHierarchy;
         float now=Time.unscaledTime;
-        if(open&&!wasOpen){openings++;checkedOpen=false;openedAt=now;foreach(var c in row)ResetHover(c.T,c.Label);}
+        if(open&&!wasOpen){openings++;checkedOpen=guardSaid=false;openedAt=now;foreach(var c in row)ResetHover(c.T,c.Label);}
         if(open&&(now-openedAt<1f||now>=nextText)){nextText=now+0.5f;CardTexts();}
         wasOpen=open;
-        if(open&&checkedOpen)Guard();
-        if(!open||checkedOpen)return;
+        if(!open)return;
+        PinRest();
         if(row.Any(c=>!Done(c.Flies)))return;
+        Guard();
+        if(checkedOpen)return;
         var on=row.Select(c=>ScreenRect(c.Rt)).ToList();var mr=row[0].Rt;
         if(on[0].width<20f||on.Any(x=>Mathf.Abs(x.width-on[0].width)>1f)||mr.rect.width<1f)return;   // a card is hovered or not laid out
         checkedOpen=true;
         float unitsPerPx=mr.rect.width/on[0].width,rowWpx=row.Count*on[0].width+(row.Count-1)*cHlg.spacing/unitsPerPx,want=(Screen.width-rowWpx)/2f;
-        string msg=$"opening {openings}: {string.Join(", ",row.Select(c=>$"{c.Label} flew to x {Target(c.Flies,c.Rt):0} and rests at x {c.Rt.anchoredPosition.x:0}"))}; row starts at {on[0].x:0} px, centre {want:0} px, screen {Screen.width}";
-        guardSaid=false;foreach(var c in row)c.Rest=c.Rt.anchoredPosition;
+        string msg=$"opening {openings}: {string.Join(", ",row.Select(c=>$"{c.Label} flew to x {Target(c.Flies,c.Rt):0} and rests at x {c.Rt.anchoredPosition.x:0} y {c.Rt.anchoredPosition.y:0}"))}; row starts at {on[0].x:0} px, centre {want:0} px, screen {Screen.width}";
         if(!hoverLogged){hoverLogged=true;foreach(var c in row)LogHover(c.T,c.Label);}
         // dev.39 logs (Lateralus 22 Nov, 2560 px): the layout values put the row at 637 px, the exact centre, but the screen check measured the
         // centre as 626 and 607 px (a card still slightly scaled), moved the padding 6 and 15 units and so made a small jump. The screen check
         // now only logs; only a flight target / resting spot mismatch is corrected (once).
         if(fixes<1&&row.Any(c=>Mathf.Abs(Target(c.Flies,c.Rt)-c.Rt.anchoredPosition.x)>1f))
         {
-            fixes++;foreach(var c in row)SetRestX(c.Rt,Target(c.Flies,c.Rt));
+            fixes++;foreach(var c in row){SetRestX(c.Rt,Target(c.Flies,c.Rt));c.Rest=new Vector2(c.Rt.anchoredPosition.x,c.Rest.y);}
             MelonLogger.Warning($"FREEDOM_ARROW_PLAY_TAB {msg}: corrected (rest put on the flight target)");
         }
         else MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB {msg}");
     }
-    // Lateralus 1 Dec 11:2x (dev.7, BA build 27034064): "2 of play menu buttons are getting misplaced when mousing over them": hovering
-    // Multiplayer or Skirmish dropped the card most of a screen down; our Ranked copy stayed. The row itself is placed as before (his
-    // dev.7 log: 556 / 888 / 1220, the same as in dev.4), so the game's own hover now moves the two original cards to a position kept from
-    // before our layout. Guard: once an opening is at rest, a card that leaves its resting spot by more than 40 units (a hover lift is a few
-    // units) is put back each frame, and the first time per opening it is logged with the positions. The hover animations of the three
-    // cards are written to the log once, so the next build can replace the guard with a fix at the source.
-    static bool guardSaid,hoverLogged;
+    // Cards that end too low. Lateralus 1 Dec 2026 (dev.7: "2 of play menu buttons are getting misplaced when mousing over them") and 28 Dec (1.0.0-dev.10:
+    // "sometimes the vertical position of some buttons becomes bugged"; screenshot: four cards 79-86 units low, Skirmish right). Cause: a fly-in starts
+    // 100 units below the card's place, after a random delay. FlyFadeIn.OnPreStart saves the position the card has when the tab opens, and OnComplete puts
+    // it there. If the tab is closed and opened again while cards still move, that is a place on the way, and every later opening keeps it. His log:
+    // openings every 2-3 s, and a second flight of Skirmish (y -300 -> -397.6) 14 ms after all cards were done. The old guard took the place at the end
+    // of the opening as the right one, and the check compared x only, so it kept the wrong height and logged nothing.
+    // Now the right place is known from Place(), when the tab is still closed: PinRest writes it into the fly-in (checked each frame the tab is open),
+    // so the game itself ends the flight there, and Guard puts a fully visible card back that is not there after the flights.
+    // The hover only scales and fades a card (LogHover), it does not move it.
+    static bool guardSaid,hoverLogged;static int pinSaid;
+    static void PinRest()
+    {
+        foreach(var c in row)foreach(var f in c.Flies)
+        {
+            var p=f._startPosition;if(Mathf.Abs(p.x-c.Rest.x)<=0.5f&&Mathf.Abs(p.y-c.Rest.y)<=0.5f)continue;
+            f._startPosition=new Vector3(c.Rest.x,c.Rest.y,0f);
+            if((p.x!=0f||p.y!=0f)&&pinSaid++<10)MelonLogger.Msg(FormattableString.Invariant($"FREEDOM_ARROW_PLAY_TAB opening {openings}: {c.Label} would have ended at {p.x:0},{p.y:0} (opened while it still moved): set to {c.Rest.x:0},{c.Rest.y:0}"));
+        }
+    }
     static void Guard()
     {
-        void One(Transform c,Vector2 rest,string n)
+        foreach(var c in row)
         {
-            var rt=c.GetComponent<RectTransform>();var d=rt.anchoredPosition-rest;
-            if(Mathf.Abs(d.x)<=40f&&Mathf.Abs(d.y)<=40f)return;
-            if(!guardSaid){guardSaid=true;MelonLogger.Warning($"FREEDOM_ARROW_PLAY_TAB {n} card moved from {rest} to {rt.anchoredPosition} (hover?): put back");}
-            rt.anchoredPosition=rest;
+            if(c.Group!=null&&c.Group.alpha<0.99f)continue;   // still fading in or out: its own animation moves it
+            var rt=c.Rt;var at=rt.anchoredPosition;bool x=checkedOpen&&Mathf.Abs(at.x-c.Rest.x)>3f;   // x: the first check of an opening may still correct the row
+            if(!x&&Mathf.Abs(at.y-c.Rest.y)<=3f)continue;
+            if(!guardSaid){guardSaid=true;MelonLogger.Msg($"FREEDOM_ARROW_PLAY_TAB opening {openings}: {c.Label} card was at {at} after its fly-in: put back to {c.Rest}");}
+            rt.anchoredPosition=new Vector2(x?c.Rest.x:at.x,c.Rest.y);
         }
-        try{foreach(var c in row)One(c.T,c.Rest,c.Label);}catch{}
     }
     static void LogHover(Transform card,string n)
     {
