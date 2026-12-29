@@ -614,7 +614,14 @@
     "NL CV9035NL | UnitVariant DLC2CV9035": 3300065,
     "NL CV9035NL | Armor DLC2CV9035": 3300066,
     "NL F-16AM | Weapon package NL F-16AM": 3300067,
-    "NL F-16C Block 50 OCU | Weapon package NL F-16C Block 50 OCU": 3300068
+    "NL F-16C Block 50 OCU | Weapon package NL F-16C Block 50 OCU": 3300068,
+    "UK BvS10 Viking | Weapons M113A3": 3300069,
+    "UK BvS10 Viking | Armory M113A3": 3300070,
+    "NL BvS10 Viking | Weapons M113A3": 3300071,
+    "NL BvS10 Viking | Armory M113A3": 3300072,
+    "DE BvS10 | Weapons M113A3": 3300073,
+    "DE BvS10 | Armory M113A3": 3300074,
+    "FR LRU | Weapons M270A2": 3300075
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -852,7 +859,19 @@
     "NL F-16C Block 50 OCU | Weapon package NL F-16C Block 50 OCU | NL F-16C Block 50 OCU Light SEAD (AGM-88)": 32337,
     "NL F-16C Block 50 OCU | Weapon package NL F-16C Block 50 OCU | NL F-16C Block 50 OCU SEAD (AGM-88)": 32338,
     "NL F-16C Block 50 OCU | Weapon package NL F-16C Block 50 OCU | NL F-16C Block 50 OCU SEAD (AGM-88, ECM pods)": 32339,
-    "NL F-16C Block 50 OCU | Weapon package NL F-16C Block 50 OCU | NL F-16C Block 50 OCU Heavy SEAD (AGM-88)": 32340
+    "NL F-16C Block 50 OCU | Weapon package NL F-16C Block 50 OCU | NL F-16C Block 50 OCU Heavy SEAD (AGM-88)": 32340,
+    "UK BvS10 Viking | Weapons M113A3 | MainTurret M113A3 M2": 32341,
+    "UK BvS10 Viking | Armory M113A3 | Armor M113A3 Base": 32342,
+    "UK BvS10 Viking | Armory M113A3 | Armor M113A3 SLAT": 32343,
+    "NL BvS10 Viking | Weapons M113A3 | MainTurret M113A3 M2": 32344,
+    "NL BvS10 Viking | Armory M113A3 | Armor M113A3 Base": 32345,
+    "NL BvS10 Viking | Armory M113A3 | Armor M113A3 SLAT": 32346,
+    "DE BvS10 | Weapons M113A3 | MainTurret M113A3 M2": 32347,
+    "DE BvS10 | Armory M113A3 | Armor M113A3 Base": 32348,
+    "DE BvS10 | Armory M113A3 | Armor M113A3 SLAT": 32349,
+    "FR LRU | Weapons M270A2 | Loadout M270 HE": 32350,
+    "FR LRU | Weapons M270A2 | Loadout M270 CLUS": 32351,
+    "FR LRU | Weapons M270A2 | Loadout M270 PrSM HE": 32352
    }
   }
  }

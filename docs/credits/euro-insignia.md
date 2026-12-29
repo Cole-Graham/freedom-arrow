@@ -35,6 +35,7 @@ Netherlands / Germany marine spec (27 Dec): ten patch icons for the Korps Marini
 (`emb_hi.py`, `_marine`); weapon outlines are the game's own label art and icons:
 - **nl_km** Korps Mariniers (Mariniers, Verkenners, Scherpschutters, Spike and Stinger squads): [Embleem Korps Mariniers.svg](<https://commons.wikimedia.org/wiki/File:Embleem_Korps_Mariniers.svg>), Ministerie van Defensie, CC BY-SA 4.0. The motto scroll is left out.
 - **nl_marsof** Netherlands Maritime Special Operations Forces: [Embleem NLMARSOF.svg](<https://commons.wikimedia.org/wiki/File:Embleem_NLMARSOF.svg>), Ministerie van Defensie, CC BY-SA 4.0. The oars and the motto scroll are left out.
+- **uk_sg** Scots Guards (card of the Scots Guards squad, 29 Dec 2026): "Scots Guards Badge.jpg", jwhalifax, CC BY-SA 3.0, <https://commons.wikimedia.org/wiki/File:Scots_Guards_Badge.jpg>. The star and the cross as one shape, the motto band left open, the thistle on the middle disc. The NLMARSOF M-Squadron shows the nl_marsof badge with the base game's shotgun picture.
 - **de_seebtl** Seebataillon (Scharfschützen): [Wappen SeeBtl.svg](<https://commons.wikimedia.org/wiki/File:Wappen_SeeBtl.svg>), Seebataillon, Public domain
 - **de_kek** Küsteneinsatzkompanie of the Seebataillon: [Wappen der Küsteneinsatzkompanie des Seebataillons.png](<https://commons.wikimedia.org/wiki/File:Wappen_der_K%C3%BCsteneinsatzkompanie_des_Seebataillons.png>), Küsteneinsatzkompanie des Seebataillons, CC0. The world map behind the anchor is left out.
 - **de_bek** Bordeinsatzkompanie of the Seebataillon: [COA BEK.svg](<https://commons.wikimedia.org/wiki/File:COA_BEK.svg>), Bundeswehr, Public domain
@@ -46,3 +47,4 @@ Netherlands / Germany marine spec (27 Dec): ten patch icons for the Korps Marini
 - 2026-12-24 19:5x PST (America/Los_Angeles) — Six insignia for the Special Air Service spec added (Virgil, for Osama).
 - 2026-12-24 20:0x PST (America/Los_Angeles) — The six special forces badges redrawn from the vector renders; the SRR source is fair use only (Virgil, for Osama).
 - 2026-12-27 12:5x PST (America/Los_Angeles) — Six insignia for the Netherlands / Germany marine spec added (Virgil, for Osama).
+- 2026-12-29 04:2x PST (America/Los_Angeles) — Scots Guards badge added; the M-Squadron uses the NLMARSOF badge (Virgil, for Osama).

@@ -158,7 +158,10 @@
   "7200": "FR VAB 4x4"
  },
  "7201": {
-  "7201": "FR BvS10 VHM"
+  "7201": "FR BvS10 VHM",
+  "7245": "UK BvS10 Viking",
+  "7246": "NL BvS10 Viking",
+  "7247": "DE BvS10"
  },
  "7207": {
   "7207": "DE Dingo 2"

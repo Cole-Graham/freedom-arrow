@@ -177,31 +177,39 @@ WEAPONS_1227 = {
     # (750 mm; the real 112 mm warhead is given as over 720 mm). The Taiwanese row is made later in the batch and only in dev builds, so this is a row of its own.
     'APILAS': (631, 'APILAS', {}, [(2000139, None)]),
 }
+# ---- NLMARSOF M-Squadron (Osama 29 Dec 2026 03:21: "NLMARSOF M-Squadron are good add those"). Made after every weapon and round above, so that no id of an older row moves.
+WEAPONS_1229 = {
+    # SIG MCX with the integral suppressor, bought for NLMARSOF in 2016: an exact copy of the base game's suppressed HK 416A5 row with its T3 close-quarter round.
+    'MCX': (754, 'SIG MCX', {}, [(469, None)]),
+    # FN P90 with suppressor, the M-Squadron's gun for counter-terror work inside the country: an exact copy of the base game's MP5SD6 row and its round.
+    'P90': (508, 'FN P90', {}, [(341, {'HUDName': '5.7x28mm'})]),   # the round under its own calibre name; every number of the 9x19 row
+}
 # Weapon pictures (Osama 24 Dec 13:11: "make weapon icons of the new weapons. Look up imagery of a side profile"): key K -> FA_PLA_WP_EU_K, drawn from side photos of
 # the real weapon (tools/icons-src/euro_weapons, docs/credits/euro-weapon-icons.md). The rest keep the game's own picture, because it shows the same gun:
 # G36A3, MG3 KWS and MG 42/59 (INF_MG3), G82 (M107), MAG 58 and L7A2 (INF_FN_MAG), SCAR-H PR, Hécate II, L128A1 (Benelli M4 = M1014), MG4A3 (the game's MG4).
 # Osama 26 Dec 2026 17:53: "you didn't make the icons for the new mg's": the machine guns of 25 Dec had the picture of their parent row (RM338 the American
 # MG 338, both Evolys the Minimi, the MG5 the MG4). RM338, EVOLYS, EVOLYS762 and MG5 are drawn from the real guns now.
 ICON = ('G95', 'G95K', 'HK416FC', 'PZF3', 'RGW90', 'GMW', 'MG3L', 'G22', 'HK416F', 'HK269F', 'LGI', 'APAV40', 'M3T', 'AKERON', 'MISTRAL', 'L85', 'L123', 'KS1', 'L129', 'L115', 'NLAW', 'ASM', 'HVM',
-        'FOLGORE', 'T148', 'HERO30', 'ARX', 'GLX', 'TRG42', 'RM338', 'EVOLYS', 'EVOLYS762', 'MG5', 'ENFORCER', 'APILAS')
+        'FOLGORE', 'T148', 'HERO30', 'ARX', 'GLX', 'TRG42', 'RM338', 'EVOLYS', 'EVOLYS762', 'MG5', 'ENFORCER', 'APILAS', 'MCX', 'P90')
 # Existing weapons, used as they are: key -> (weapon, HUDName, round).
 REUSE = {'AG36': (639, 'AG36', 29), 'MG3': (642, 'MG3', 153), 'MINIPARA': (755, 'Minimi Para', 471), 'M590': (199, 'M590A1', 43), 'SPIKE': (697, 'Spike LR', 2000177),
          'STINGER': (65, 'FIM-92F Stinger', 462), 'MINIMI': (739, 'Minimi', 51), 'AT4': (59, 'AT4CS-RS', 2000131), 'AT4HP': (631, 'AT4CS HP', 2000139), 'JAVELIN': (62, 'Javelin', 2000149), 'JAVELINLW': (659, 'Javelin LWCLU', 2000174),
          'BENELLI': (756, 'Benelli M4', 359), 'M107': (56, 'M107', 275), 'CG4': (766, 'Carl Gustaf M4', 2000138),
          # Netherlands / Germany marine spec: weapons of the base game that these units really carry
-         'HK416A5': (754, 'HK 416A5', 469), 'AXMC': (764, 'AXMC', 389), 'MG4KSK': (753, 'MG4', 368), 'SPIKESR': (644, 'Spike SR', 2000173)}
+         'HK416A5': (754, 'HK 416A5', 469), 'AXMC': (764, 'AXMC', 389), 'MG4KSK': (753, 'MG4', 368), 'SPIKESR': (644, 'Spike SR', 2000173),
+         'FLASH': (590, 'Flashbang', 442)}   # M-Squadron: the base game's flashbang, one, as the Delta Force carries it
 # Rounds per carrier.
 QTY = {'G36': 160, 'G95': 160, 'G95K': 160, 'HK416F': 160, 'HK416FC': 160, 'MINIPARA': 400, 'L85': 160, 'ARX': 160, 'KS1': 240, 'AG36': 48, 'HK269F': 48, 'L123': 48, 'GLX': 48, 'MG3KWS': 2400, 'MG3': 400, 'MG4259': 400, 'MAG58': 400, 'L7': 400,
        'MINIMI': 400, 'PZF3': 4, 'RGW90': 1, 'ASM': 1, 'NLAW': 1, 'AT4': 1, 'AT4HP': 1, 'M590': 96, 'BENELLI': 96, 'L128': 96, 'GMW': 192, 'G22': 40, 'L115': 40, 'TRG42': 40, 'G82': 30, 'HECATE': 30,
        'M107': 30, 'SCARPR': 100, 'L129': 100, 'SPIKE': 4, 'AKERON': 4, 'JAVELIN': 4, 'STINGER': 4, 'MISTRAL': 4, 'HVM': 4, 'LGI': (20, 20, 6), 'MG3L': 600, 'APAV40': 6, 'M3T': 96, 'FOLGORE': (6, 6), 'T148': 16, 'HERO30': 6, 'L119': 240, 'AW50': 30, 'CG4': 6, 'MARTLET': 6, 'L129A2': 100, 'RM338': 400, 'EVOLYS': 400, 'EVOLYS762': 400, 'MG5': 400, 'MG4A3': 400, 'G28': 100, 'ARX200': 100,
-       'FNMAG': 400, 'G95KSM': 240, 'SPIKELR2': 4, 'ENFORCER': 4, 'HK416A5': 240, 'AXMC': 40, 'MG4KSK': 400, 'SPIKESR': 1, 'APILAS': 1, 'JAVELINLW': 3}
+       'FNMAG': 400, 'G95KSM': 240, 'SPIKELR2': 4, 'ENFORCER': 4, 'HK416A5': 240, 'AXMC': 40, 'MG4KSK': 400, 'SPIKESR': 1, 'APILAS': 1, 'JAVELINLW': 3, 'MCX': 240, 'P90': 240, 'FLASH': 1}
 # Another number of rounds for one squad (Osama 29 Dec 2026: "Panzergren need 6 PZF 3 ammo", "spahtrupp should get a pzf 3 with 3 ammo": in place of its one RGW 90; "the panzergren mg3 should only have 3 pzf 3 shots").
 QTY_SQUAD = {('EU IT Bersaglieri', 'PZF3'): 6, ('EU DE Panzergrenadiere', 'PZF3'): 6, ('EU DE MG-Gruppe', 'PZF3'): 3, ('EU DE Spaehtrupp', 'PZF3'): 3}
 # Casualty order: highest dies first (infantry_order_1122).
 FIRST, LATE, LAST = 4, 2, 1
 KEY = {'MG3KWS': LATE, 'MG3': LATE, 'MG4259': LATE, 'MAG58': LATE, 'L7': LATE, 'SCARPR': LATE, 'L129': LATE, 'LGI': LAST, 'SPIKE': LAST, 'AKERON': LAST, 'JAVELIN': LAST, 'STINGER': LAST,
        'MISTRAL': LAST, 'HVM': LAST, 'GMW': LAST, 'G22': LAST, 'G82': LAST, 'HECATE': LAST, 'L115': LAST, 'TRG42': LAST, 'M107': LAST, 'NLAW': 3, 'PZF3': LAST, 'AT4': 3, 'AT4HP': 3, 'RGW90': 3, 'ASM': 3, 'MG3L': LAST, 'FOLGORE': LAST, 'HERO30': LAST, 'T148': LATE, 'AW50': LAST, 'CG4': LAST, 'MARTLET': LAST, 'MINIPARA': LATE, 'L129A2': LATE, 'RM338': LATE, 'EVOLYS': LATE, 'EVOLYS762': LATE, 'MG5': LATE, 'MG4A3': LATE, 'G28': LATE, 'ARX200': LATE,
-       'FNMAG': LATE, 'SPIKELR2': LAST, 'ENFORCER': LAST, 'AXMC': LAST, 'MG4KSK': LATE, 'SPIKESR': 3, 'APILAS': 3, 'JAVELINLW': LAST}
+       'FNMAG': LATE, 'SPIKELR2': LAST, 'ENFORCER': LAST, 'AXMC': LAST, 'MG4KSK': LATE, 'SPIKESR': 3, 'APILAS': 3, 'JAVELINLW': LAST, 'FLASH': LAST}
 VILKAS, LATVIA, RESERVE, ESTONIA, BSNIPER = 'BALT_GelezinisVilkas', 'BALT_MehanizetieKajinieki', 'BALT_LithuanianReserve', 'BALT_EestiScouts', 'BALT_Sniper'
 ARMY, RANGER, SNIPER, ENGINEER, CREW = 'US_Army_rifle', 'US_Ranger_Rifle1', 'US_ArmySniper_Rifle1', 'US_Army_Engineer_rifle2', 'US_Army_M2'
 LAUNCH = 'US_Army_Weapon'
@@ -282,6 +290,12 @@ CARDS = {
     'EU DE Bordeinsatz': (S92, 'Bordeinsatzkräfte', 146, 50, 4, LINE, 'smoke4', VILKAS, [(4, 'G95', 'RGW90'), (1, 'G95', 'AG36'), (1, 'MG4A3', None)]),
     'EU DE Kampfschwimmer': (S92, 'Kampfschwimmer', 336, 100, 2, ELITE, None, GBERET, [(1, 'G95KSM', 'ENFORCER'), (1, 'G95KSM', 'RGW90'), (1, 'G95KSM', None), (1, 'MG4KSK', None)]),
     'EU DE Marinescharfschuetzen': (S92, 'Scharfschützen Seebataillon', 278, 75, 3, LINE, None, BSNIPER, [(1, 'G28', None), (1, 'G22', None), (1, 'G82', None)]),
+    # ---- Osama 29 Dec 2026 02:2x-02:4x: the Iron Division "needs better infantry ... 1 or 2 more infantry units that are elite units even", "netherlands needs a CQC SOF team",
+    # "YOU create those squads"; 03:21 on Virgil's plan: "Scots Guards sounds good lets add that one", "NLMARSOF M-Squadron are good add those". Last in the list, so that no unit number moves.
+    # Scots Guards: a real armoured infantry battalion on Warrior (1st Battalion), seven men so that they fit it. Elite armour and machine guns; the L85A3 keeps its shock numbers (OPEN).
+    'EU UK Scots Guards': (S80, 'Scots Guards', 57, 80, 4, ELITE, None, ARMY, [(1, 'L85', 'L123'), (3, 'L85', 'NLAW'), (2, 'L7', None), (1, 'L129', None)]),
+    # M-Squadron: NLMARSOF's counter-terror squadron, the close-quarter team of the marine spec. Shotguns, P90 and MCX at 100 to 400 m on the card, one flashbang, no anti-tank weapon.
+    'EU NL M-Squadron': (S92, 'NLMARSOF M-Squadron', 150, 80, 2, ELITE, 'smoke4', DELTA, [(2, 'M590', None), (2, 'P90', None), (2, 'MCX', None), (1, 'MCX', 'FLASH'), (1, 'MINIPARA', None)]),
 }
 NLDE = tuple(n for n, c in CARDS.items() if c[0] == S92)
 # Stat tier of a round, by its parent row: rifles, light machine guns, machine guns, shotguns. The 12-gauge has no T3 round, so T2 is also the elite one.
@@ -295,6 +309,8 @@ OPEN = {
     'EU UK Armoured Infantry': {'L7': 3}, 'EU UK FST': {'L7': 3}, 'EU UK Gurkhas': {'L85': 2}, 'EU UK Assault Pioneers': {'L85': 2},
     'EU IT Bersaglieri': {'MG4259': 2}, 'EU IT Bersaglieri Assalto': {'ARX': 1, 'MINIPARA': 3}, 'EU IT Lagunari': {'ARX': 1}, 'EU IT Guastatori': {'ARX': 1, 'MG4259': 2},
     'EU IT Acquisitori': {'ARX': 1}, 'EU IT Recupero': {'MG4259': 2},
+    'EU UK Scots Guards': {'L85': 2},   # as the Gurkhas and the Assault Pioneers: one L85A3, one set of numbers
+    'EU NL M-Squadron': {'M590': 1},    # the base game's M590A1 fires the T1 slug; the squad's real shotgun is the Mossberg 590
 }
 # No unit has a card in two specs, except a supply truck (Osama 25 Dec 2026 18:56: "we have so many shared units between SAS And the UK Mech spec, we never share
 # unless its a logistic truck"). Until then the Rangers, Gurkhas, Javelin and Starstreak detachments and the Fire Support Team had a second card in spec 91. Now: Rangers
@@ -365,6 +381,8 @@ def apply(t, g, ok, rec, dev):
     ok(m320['TrajectoryType'] == 10 and m320['TargetType'] == 39 and A[he]['TrajectoryType'] == 30, 'M320 round, LGI mortar round')
     rounds['LGI'].insert(1, g.add('AmmunitionsJson', m320, {'Name': f'EU 51mm HE direct [shares {he}]', 'HUDName': '51mm HE direct', 'TargetType': 35, 'SupplyCost': 0.0, 'ResupplyTime': 0.0,
         **{k: A[he][k] for k in ('Damage', 'StressDamage', 'HealthAOERadius', 'StressAOERadius', 'PenetrationAtMinRange', 'PenetrationAtGroundRange', 'IgnoreCover', 'GroundRange', 'HUDIcon', 'ModelFileName', 'AudioPreset', 'FXPreset')}}))
+    for key, spec in WEAPONS_1229.items(): make(key, *spec)
+    ok(all({k: v for k, v in W[wid[k]].items() if k not in ('Id', 'Name', 'HUDName', 'HUDIcon')} == {k: v for k, v in W[p].items() if k not in ('Id', 'Name', 'HUDName', 'HUDIcon')} for k, p in (('MCX', 754), ('P90', 508))), 'SIG MCX and FN P90: every number of the HK 416A5 and the MP5SD6')
     for key, (w, hud, aid) in REUSE.items():
         ok(W[w]['HUDName'] == hud and aid in A, ('reused weapon', key, W[w]['HUDName']))
         wid[key], rounds[key] = w, [aid]
@@ -455,7 +473,7 @@ def apply(t, g, ok, rec, dev):
     ok(A[rounds['NLAW'][0]]['TopArmorAttack'] and W[wid['NLAW']]['Type'] == 63, 'NLAW: top attack, disposable')
     ok(W[wid['PZF3']]['Type'] == 62 and all(sum(n for n, _, sp in c[8] if sp == 'PZF3') <= 1 for c in CARDS.values()), 'Panzerfaust 3: reusable, one launcher per squad')
     # Line, shock, elite: every tiered gun of a squad is of the squad's tier, except the pairs listed in OPEN (and nothing is listed there without need).
-    source = {**{k: [a for a, _ in v[3]] for k, v in {**WEAPONS, **WEAPONS_1227}.items()}, **{k: [v[2]] for k, v in REUSE.items()}}
+    source = {**{k: [a for a, _ in v[3]] for k, v in {**WEAPONS, **WEAPONS_1227, **WEAPONS_1229}.items()}, **{k: [v[2]] for k, v in REUSE.items()}}
     gun_tier = {k: ROUND_TIER[a[0]] for k, a in source.items() if a[0] in ROUND_TIER}
     off = {}
     for name, c in CARDS.items():
@@ -472,5 +490,5 @@ def apply(t, g, ok, rec, dev):
     if n['laser_hold'] != want:
         n['laser_hold'] = want
         nlos_cruise_1124.NLOS.write_text(json.dumps(n, indent=2, ensure_ascii=False) + '\n')
-    rec['eurocorp_infantry'] = {'weapons': {k: wid[k] for k in (*WEAPONS, *WEAPONS_1227)}, 'rounds': {k: rounds[k] for k in (*WEAPONS, *WEAPONS_1227)}, 'cards': out, 'tier_open': OPEN}
-    return {'cards': len(out), 'weapons': len(WEAPONS) + len(WEAPONS_1227), 'per_spec': dict(collections.Counter(v['spec'] for v in out.values()))}
+    rec['eurocorp_infantry'] = {'weapons': {k: wid[k] for k in (*WEAPONS, *WEAPONS_1227, *WEAPONS_1229)}, 'rounds': {k: rounds[k] for k in (*WEAPONS, *WEAPONS_1227, *WEAPONS_1229)}, 'cards': out, 'tier_open': OPEN}
+    return {'cards': len(out), 'weapons': len(WEAPONS) + len(WEAPONS_1227) + len(WEAPONS_1229), 'per_spec': dict(collections.Counter(v['spec'] for v in out.values()))}

@@ -31,6 +31,13 @@ def _emblem(k):
     if k=='uk_gurkha': r,g,b,a=load(k,(100,90,860,640)); return (g<45)
     if k=='uk_ranger':
         r,g,b,a=load(k,h=420); L=(r+g+b)/3.; s=nd.binary_closing(sil(a,(r,g,b),True),iterations=2); loc=nd.gaussian_filter(np.where(s,L,L[s].mean()),16); return clean(s&(nd.gaussian_filter(L,1.2)>loc-13),60)
+    if k=='uk_sg':   # Scots Guards: the star of the Order of the Thistle. The star and the cross solid, the motto band open, the thistle open on the middle disc
+        r,g,b,a=load(k); L=(r+g+b)/3.; h,w=L.shape; y,x=np.mgrid[:h,:w]; d=np.hypot(x-w*.5,y-h*.5)/h
+        bg=(np.minimum(np.minimum(r,g),b)>236); lab,n=nd.label(bg); e=set(lab[0])|set(lab[-1])|set(lab[:,0])|set(lab[:,-1]); s=nd.binary_fill_holes(~np.isin(lab,[i for i in e if i]))
+        gold=(r>170)&(g>120)&(b<110); disc=d<.147; band=(d>=.165)&(d<.215); edge=nd.binary_erosion(s,iterations=5)
+        lines=nd.binary_dilation(clean((L<80)&edge&(d>=.228),420),iterations=2)            # the lines between the rays stay open; the small pattern of the cross is filled
+        rays=nd.gaussian_filter((s&(d>=.228)&~lines).astype(float),1.0)>.5
+        return (rays&(d>=.228))|((d>=.147)&(d<.165))|((d>=.215)&(d<.228))|(disc&nd.binary_opening(gold,iterations=2))
     if k in HI: return hi(k)
     r,g,b,a=load(k,{'fr_40ra':None}.get(k)); mx=np.maximum(np.maximum(r,g),b); mn=np.minimum(np.minimum(r,g),b); L=(r+g+b)/3.; sat=mx-mn
     if k=='de_122': s=sil(a); o,i=ring(s,9,8); green=(g>r+30)&(g>b+20); return o|(i&green)

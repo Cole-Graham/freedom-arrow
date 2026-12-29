@@ -1320,6 +1320,9 @@ with g.scope('euro'):print('NL ORDERS 1229: squads',json.dumps(osama_nl_orders_1
 # F-16C Block 50 OCU, the Dutch SEAD F-16 (Osama 29 Dec 2026 03:20). After the squads, so that no row of an older section moves. See osama_f16_ocu_1229.py.
 import osama_f16_ocu_1229
 with g.scope('euro'):print('F-16 OCU 1229',json.dumps(osama_f16_ocu_1229.apply(t,g,ok,rec),ensure_ascii=False))
+# BvS10 for every European country that has it, the French LRU, the Scorpion as a recon vehicle (Osama 29 Dec 2026 03:40). See osama_orders_0340_1229.py.
+import osama_orders_0340_1229
+with g.scope('euro'):print('ORDERS 0340 1229',json.dumps(osama_orders_0340_1229.apply(t,g,ok,rec),ensure_ascii=False))
 # ---------- M1E3 Abrams: a tank choice on the Abrams X card, its own armour, guns and speed; the M1147 AMP round for both (Osama 28 Dec 2026 00:10-00:12). Rows from the uk block.
 # See osama_m1e3_1228.py.
 import osama_m1e3_1228

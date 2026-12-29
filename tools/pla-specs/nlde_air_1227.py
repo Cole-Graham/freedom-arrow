@@ -163,6 +163,6 @@ def apply(t, g, ok, rec):
         men = len(rows('SquadMembersJson', UnitId=c['UnitId']))
         for n in ('NLDE NH90', 'NL CH-47F Chinook'):
             ok(U[byname[n]]['InfantrySlots'] >= men, (n, 'seats', men)); g.add('TransportAvailabilitiesJson', ride, {'SpecializationAvailabilityId': c['Id'], 'UnitId': byname[n]}); flown += 1
-    ok(flown == 20, ('ten squads, two helicopters', flown))
+    ok(flown == 22, ('eleven squads (the M-Squadron since 29 Dec 2026), two helicopters', flown))
     rec['nlde_air'] = {'units': out, 'new_weapons': sorted([GUNS[w][1] for w in gun] + ['AGM-88G AARGM-ER'])}
     return {n: {'unit': x['unit'], 'cost': x['cost'], 'packages': {k: v['cost'] for k, v in x['packages'].items()}} for n, x in out.items()}

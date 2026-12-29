@@ -40,6 +40,8 @@ Not seen in the game yet.
 - **MG5** MG5 A2: <https://www.imfdb.org/images/8/86/MG5_A2.jpg>
 - **ENFORCER** Enforcer (Leichtes Wirkmittel 1800+), drawn by hand, no cut-out: <https://commons.wikimedia.org/wiki/File:MBDA_Enforcer.jpg> (Admiralis-generalis-Aladeen, CC0) for the tube, end caps and grips; <https://esut.de/en/2023/11/meldungen/45584/grossserienproduktion-des-flugkoerpersystems-enforcer-beginnt-noch-in-diesem-jahr/> (MBDA press picture) for the sight unit. Both pictures are taken at an angle, so lengths are estimated; the sight is drawn on top of the tube, where the real one sits beside it
 - **APILAS** APILAS (112 mm), drawn by hand, no cut-out: <https://commons.wikimedia.org/wiki/File:Apilas.JPG> and <https://commons.wikimedia.org/wiki/File:APILAS_missile_and_launcher.jpg> (both public domain). Both pictures are taken at an angle, so lengths are estimated; transport state with a foam ring on both ends.
+- **MCX** SIG MCX: <https://commons.wikimedia.org/wiki/File:SIG-MCX-Rifle-removebg-preview.png> (Green Nor, CC0). The red dot is the drawing of the HK416F's; the real squadron uses SIG optics.
+- **P90** FN P90 with suppressor and red dot: <https://commons.wikimedia.org/wiki/File:FN_P90_TR_(Red_Dot_%2B_Flashlight_%2B_Suppresor)_Side_View.png> (Ultramegavolt, CC0). The lamp of the photo is left out; sight, rail housing and suppressor are redrawn as plain shapes.
 
 Sights and new photos (28 December 2026, Lateralus):
 - **TRG-42** is now cut from a level side photo: <https://www.imfdb.org/wiki/Sako_TRG> (`Sako_trg42.jpg`)
@@ -59,3 +61,4 @@ Sights and new photos (28 December 2026, Lateralus):
 - 2026-12-28 13:31:00 PST (America/Los_Angeles) — All icons redrawn to the 28 Dec standard; same pictures, new traces of Akeron MP, Mistral 3, Starstreak, T-148/B and LGI (Osama).
 - 2026-12-28 13:58:10 PST (America/Los_Angeles) — Sights added, TRG-42 and GLX160 from better photos (Lateralus).
 - 2026-12-28 14:55:29 PST (America/Los_Angeles) — Sights on RM338, Evolys and Evolys 7.62 (Lateralus).
+- 2026-12-29 04:2x PST (America/Los_Angeles) — SIG MCX and FN P90 added for the NLMARSOF M-Squadron (Virgil, for Osama).

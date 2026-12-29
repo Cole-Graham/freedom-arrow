@@ -176,7 +176,7 @@ def apply(t, g, ok, rec, dev):
         ok(mine, (U[c['UnitId']]['Name'], men, 'a vehicle of the spec seats the squad'))
         for n in mine: g.add('TransportAvailabilitiesJson', ride, {'SpecializationAvailabilityId': c['Id'], 'UnitId': byname[n]})
         squads[U[c['UnitId']]['Name']] = {'men': men, 'rides': mine}
-    ok(len(squads) == 10, ('the ten squads of eurocorp_infantry_1224', sorted(squads)))
+    ok(len(squads) == 11, ('the eleven squads of eurocorp_infantry_1224 (the M-Squadron since 29 Dec 2026)', sorted(squads)))
     kinds = {}
     for c in rows('SpecializationAvailabilitiesJson', SpecializationId=SPEC): kinds[U[c['UnitId']]['Type']] = kinds.get(U[c['UnitId']]['Type'], 0) + 1
     rec['nlde_marines'] = {'units': out, 'shared': SHARED, 'squads': squads, 'new_weapons': sorted({NEWW[k][1] for _, k in wnew}), 'cards_by_type': kinds, 'model_of': MODEL_OF}

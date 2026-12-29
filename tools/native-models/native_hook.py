@@ -126,6 +126,8 @@ def paint_dev(override, z, native, release=False):
 # Eurofighter (it showed the F-16), the Wildcat the Lynx (it showed the AH-1Z); the Typhoon F2 is the same aircraft. It has the F-16's pylon points, as its data has
 OWN_FIRST = {'FR Rafale F5'}   # shows its own model once a native set has one, MODEL_OF until then
 MODEL_OF = {'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TEST UK Lynx AH',
+            # Osama 29 Dec 2026 03:40: "BvS10VHM gets shared to all nations that use it": the British, Dutch and German cards show the French vehicle (tools/pla-specs/osama_orders_0340_1229.py)
+            'UK BvS10 Viking': 'FR BvS10 VHM', 'NL BvS10 Viking': 'FR BvS10 VHM', 'DE BvS10': 'FR BvS10 VHM',
             # Osama 29 Dec 2026 03:22 to 03:27: the Tornado GR4 is back in the SAS spec on the German Tornado IDS model ("we have the german one"), in its Royal Air Force sheet (PAINT_FIRST)
             'UK Tornado GR4': 'TEST DE Tornado IDS',
             'UK Typhoon F2': 'DE Eurofighter Typhoon',
