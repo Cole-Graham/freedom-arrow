@@ -220,7 +220,7 @@ CARDS = {
     'EU DE MELLS-Trupp': (S25, 'MELLS-Trupp', 438, 75, 4, LINE, None, VILKAS, [(3, 'G95', None), (1, 'G95', 'SPIKE')]),
     'EU DE Fliegerfaust-Trupp': (S25, 'Fliegerfaust 2 Trupp', 69, 50, 6, LINE, None, VILKAS, [(2, 'G95', None), (2, 'G95', 'STINGER')]),
     'EU DE GMW-Trupp': (S25, 'GMW-Trupp', 149, 40, 4, LINE, None, VILKAS, [(2, 'G95', None), (2, 'GMW', None)]),
-    'EU DE Heimatschutz': (S25, 'Heimatschutz', 57, 35, 8, LINE, None, RESERVE, [(6, 'G36', None), (1, 'G36', 'PZF3'), (1, 'MG3', None)]),
+    'EU DE Heimatschutz': (S25, 'Heimatschutz', 57, 45, 8, LINE, None, RESERVE, [(5, 'G36', None), (1, 'G36', 'PZF3'), (1, 'MG3', None)]),   # seven men since 29 Dec 2026 (Osama: "to fit in transports, lose 1 rifle"), 35 -> 45 points ("they go to 40 pts", "maybe even 45 pts")
     'EU DE Spaehtrupp': (S25, 'Spähtrupp', 726, 35, 8, LINE, None, VILKAS, [(1, 'G95', 'PZF3'), (1, 'G95', 'AG36'), (1, 'MG4A3', None)]),
     'EU DE ALADIN-Trupp': (S25, 'ALADIN-Trupp', 726, 60, 3, LINE, None, VILKAS, [(2, 'G95', None), (1, 'MG4A3', None)]),
     'EU DE JFST': (S25, 'Feuerunterstützungstrupp', 350, 50, 4, SHOCK, None, VILKAS, [(2, 'G95K', None), (2, 'G28', None), (2, 'MG5', None)]),   # Joint Fire Support Team of four men until 29 Dec 2026 (Osama: a German name, six men, one more MG and G28)
