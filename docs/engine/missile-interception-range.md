@@ -128,7 +128,8 @@ want seperate buttons for Ballistic and Cruise missiles"). Code: `mod/source/run
 
 - Kinds are the game's own, from `TrajectoryType`: 300 = ballistic (17 rounds), 200 = cruise (45), 110 with a SEAD seeker = SEAD (13). Counted on 28 Dec 2026 over all
   rounds with `CanBeTargeted`; none of them is an MLRS round.
-- By that rule the Kinzhal, AGM-183A ARRW, YJ-21 and the SY-400 rockets are cruise; the Fire Dragon rockets, DF missiles and the Dark Eagle are ballistic.
+- Two groups the game has as cruise stand under BALLISTIC (Lateralus: "Yes move all of them and the sy-400 to ballistic"): cruise rounds at the high level
+  (`LoftHeight % 10 >= 5`: Kinzhal, AGM-183A ARRW, MAKO, YJ-21) and the SY-400 rockets. Only the button; flight and interception ranges are as before.
 - `FlatIncomeMod.TargetFilter` keeps the block mask per unit. Bit 4 (was ballistic + cruise) is ballistic now, bit 8 (was guided MLRS rockets) is cruise. A postfix on its
   `RefreshKinds` sorts the sets; its lock removal and our range rule (`TargetRestrict.cs`) read them.
 - Pictures: `icons/FA_ADTarget_CRUISE*.png`, six states, in the style of the other buttons. Log: `FREEDOM_ARROW_AA_TARGETS`.
@@ -149,3 +150,4 @@ want seperate buttons for Ballistic and Cruise missiles"). Code: `mod/source/run
 - 2026-12-21 15:33 PST (America/Los_Angeles) — Section 7a: stored-path prediction for all regular ballistic rounds, third spare time `800 =` (Lateralus).
 - 2026-12-21 16:23 PST (America/Los_Angeles) — Section 7a: release spare times 1200 = 0.1, 1000 = 0.13, 800 = 0.1 (Lateralus).
 - 2026-12-28 22:18 PST (America/Los_Angeles) — Separate buttons for ballistic and cruise missiles (Lateralus).
+- 2026-12-28 22:23 PST (America/Los_Angeles) — Kinzhal, ARRW, MAKO, YJ-21 and SY-400 stand under BALLISTIC (Lateralus).
