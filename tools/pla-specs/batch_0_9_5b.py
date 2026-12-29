@@ -1285,6 +1285,14 @@ with g.scope('euro'):print('FRANCE 1228',json.dumps(osama_france_1228.apply(t,g,
 with g.scope('euro'):print('MIRAGE 1228',json.dumps(osama_france_1228.mirage(t,g,ok,rec),ensure_ascii=False))
 import osama_starstreak_1228
 with g.scope('euro'):print('STARSTREAK 1228',json.dumps(osama_starstreak_1228.apply(t,g,ok,rec)))
+# Freccia APC with one MG 42/59, Lagunari with the Folgore and its HEAT round (Osama 28 Dec 21:3x-21:40). See osama_italy_1228.py.
+import osama_italy_1228
+with g.scope('euro'):print('ITALY 1228',json.dumps(osama_italy_1228.apply(t,g,ok,rec),ensure_ascii=False))
+with g.scope('euro'):print('DUTCH 1228',json.dumps(osama_italy_1228.dutch(t,g,ok,rec),ensure_ascii=False))
+with g.scope('euro'):print('MARTLET 1228',json.dumps(osama_italy_1228.martlet(t,g,ok,rec)))
+import osama_sfsg_1228
+with g.scope('euro'):print('SFSG 1228',json.dumps(osama_sfsg_1228.apply(t,g,ok,rec),ensure_ascii=False))
+with g.scope('euro'):print('UK INFANTRY 1228',json.dumps(osama_sfsg_1228.uk(t,g,ok,rec),ensure_ascii=False))
 # ---------- M1E3 Abrams: a tank choice on the Abrams X card, its own armour, guns and speed; the M1147 AMP round for both (Osama 28 Dec 2026 00:10-00:12). Rows from the uk block.
 # See osama_m1e3_1228.py.
 import osama_m1e3_1228
@@ -1722,6 +1730,7 @@ for _crew_id, _crew_name, _old_cost in (
 # ---------- The ten one-layer copies of 28 Nov leave (Lateralus 28 Dec 2026). After the last new row, so that no ID moves. See onelayer_test_units_1128.py.
 onelayer_test_units_1128.remove(t,g,ok,rec)
 # ---------- Units and models Osama takes out, v2 models on the old cards (28 Dec 13:57, 14:00). After the last new row. See osama_units_out_1228.py.
+import osama_boxer_recon_1228;print('BOXER RECON 1228',json.dumps(osama_boxer_recon_1228.apply(t,g,ok,rec),ensure_ascii=False))
 print('UNITS OUT 1228',json.dumps(osama_units_out_1228.remove(t,g,ok,rec),ensure_ascii=False))
 # ---------- Unit cards of the European vehicles and aircraft in focolate's style (Osama 28 Dec 17:52). After the removals. See osama_cards_europe_1228.py.
 import osama_cards_europe_1228;print('CARDS EUROPE 1228',osama_cards_europe_1228.apply(t,g,ok,rec))
@@ -1735,6 +1744,8 @@ import weapon_icons_1210;print('WEAPON ICONS',len(weapon_icons_1210.check(t,ok))
 # Aircraft loadout names "Role (main weapon)", no quantities (Osama 24 Dec 21:02 'Clean up all the loadout names'): last, on the final tables.
 import osama_loadout_names_1224;print('LOADOUT NAMES 1224',osama_loadout_names_1224.apply(t,g,ok))
 # No stealth above 3 (Lateralus 28 Dec 2026): on the final tables.
+# Every anti-radar missile of a plane is the AGM-88 HARM (Osama 28 Dec 21:46). See unit_standards.py.
+print('SEAD MISSILES 1228',json.dumps(unit_standards.sead_apply(t,g,ok,rec),ensure_ascii=False));print('SEAD MISSILES: checked',unit_standards.sead(t,ok))
 print('STEALTH: highest',round(unit_standards.max_stealth(t,ok),2))
 # Every loadout category has an option a fresh card can get (Virgil, V209 of 28 Dec 2026): on the final tables.
 print('STANDARD OPTIONS: categories checked',unit_standards.default_options(t,ok))

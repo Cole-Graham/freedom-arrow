@@ -156,3 +156,26 @@ def default_options(t, ok):
     bad = {(units[m['UnitId']]['Name'].strip(), m['Name']): [(o['Id'], o.get('Order')) for o in left[i]] for i, m in mods if not any(o.get('IsDefault') or not o.get('Order') for o in left[i])}
     ok(not bad, ('a loadout category without a standard option: a fresh card gets nothing there. Mark one IsDefault or give it Order 0', bad))
     return len(mods)
+
+
+"""Osama 28 Dec 2026, 21:46 PST: "SEAD MISSILES ARE ALL HARM STAT COPIES", "THEY ALL FOLLOW HARM stats". Seeker 200 = homes on a radar. The European missiles had the base game's 4,000 m: the range rework of
+3 Dec (lateralus/range_rework_1203.py, HARM 4,000 -> 4,400) names its rows one by one, and they were made after it."""
+HARM, ARM, OWN = 298, 200, ('Id', 'Name', 'HUDName', 'HUDIcon', 'ModelFileName', 'FXPreset', 'AudioPreset')
+SEAD_EXCEPT = {271: 'Kh-31P, base game', 301: 'AGM-122 Sidearm, base game', 2016701: 'PLA Kh-31P, a copy of 271; Osama decides', 2016729: 'PLA YJ-91, a copy of 271; Osama decides'}
+SEAD_COPIES = ('AGM-88E AARGM', 'ALARM', 'AGM-88G AARGM-ER', 'RJ10', 'ARMAT')
+
+
+def sead_apply(t, g, ok, rec):
+    A = t['AmmunitionsJson']; out = {}
+    for hud in SEAD_COPIES:
+        ids = [i for i, r in A.items() if r and r['HUDName'] == hud and r.get('Seeker') == ARM]; ok(len(ids) == 1, (hud, 'one missile', ids)); d = {k: v for k, v in A[HARM].items() if k not in OWN and A[ids[0]].get(k) != v}
+        out[hud] = {k: [A[ids[0]].get(k), v] for k, v in d.items()}
+        if d: g.put('AmmunitionsJson', ids[0], d)
+    rec['sead_harm_1228'] = out; return out
+
+
+def sead(t, ok):
+    """Every anti-radar missile a plane carries has the HARM's numbers; name, picture, model, sound and effect are its own."""
+    A, planes = t['AmmunitionsJson'], {i for i, u in t['Units'].items() if u and u.get('Type') == 16}; ids = {r['AmmunitionId'] for r in t['WeaponAmmunitionsJson'].values() if r and r['UnitId'] in planes and A[r['AmmunitionId']].get('Seeker') == ARM}
+    bad = {A[i]['HUDName']: {k: (A[i].get(k), v) for k, v in A[HARM].items() if k not in OWN and A[i].get(k) != v} for i in ids if i not in SEAD_EXCEPT}; bad = {k: v for k, v in bad.items() if v}
+    ok(not bad, ('an anti-radar missile of a plane that is not a copy of the AGM-88 HARM (docs/development/UNIT-STANDARDS.md, Aircraft)', bad)); return len(ids)

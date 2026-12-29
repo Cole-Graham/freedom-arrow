@@ -70,7 +70,7 @@ U={'DE Panzergrenadiere':('X','de_122','g36'),'DE MG-Gruppe':('W','de_122','mg3'
 'UK Armoured Infantry':('E','uk_3div'),'UK Gurkhas':('E','uk_gurkha'),'UK Rangers':('E','uk_ranger'),'UK NLAW Section':('W','uk_3div','nlaw'),'UK Assault Pioneers':('W','uk_3div','asm'),'UK Javelin':('W','uk_3div','javelin'),'UK Starstreak':('W','uk_3div','rbs'),
 'UK Recce Patrol':('G','uk_3div','binos'),'UK FST':('E','uk_ra'),'UK Sniper Pair':('X','uk_3div','axmc'),
 'IT Bersaglieri':('E','it_garibaldi'),'IT Bersaglieri Assalto':('X','it_garibaldi','shotgun'),'IT Guastatori':('E','it_genio21'),'IT Lagunari':('E','it_lagunari'),'IT Folgore':('W','it_garibaldi','carl'),'IT Recupero':('G','it_garibaldi','gear'),
-'UK SAS Sabre':('C','uk_sas','m4'),'UK SAS Fire Team':('B','uk_sas','rbs'),'UK SAS Snipers':('C','uk_sas','axmc'),'UK SBS':('E','uk_sbs'),'UK SRR':('G','uk_srr','binos'),'UK SFSG':('B','uk_sfsg','carl'),
+'UK SAS Sabre':('C','uk_sas','m4'),'UK SAS Fire Team':('B','uk_sas','rbs'),'UK SAS Snipers':('C','uk_sas','axmc'),'UK SBS':('E','uk_sbs'),'UK SRR':('G','uk_srr','binos'),'UK SFSG':('B','uk_sas','nlaw'),
 'UK Pathfinders':('G','uk_pf','binos'),'UK Paras':('E','uk_para'),
 'IT Stinger':('W','it_garibaldi','stinger'),'IT Esploratori':('G','it_garibaldi','binos'),'IT Acquisitori':('G','it_185','binos'),'IT Tiratori scelti':('X','it_garibaldi','axmc'),
 # Netherlands / Germany marine spec (Osama 27 Dec 2026): Korps Mariniers and NLMARSOF; Seebataillon, its coastal and boarding companies, Kommando Spezialkräfte der Marine

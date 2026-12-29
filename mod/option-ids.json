@@ -590,7 +590,9 @@
     "DE UTF WLS | Armory HEMMT ": 3300041,
     "CN Airborne 4x4 | Weapons ZSL-92B": 3300042,
     "DE Leopard 2A8 | Armor Leopard2A8": 3300043,
-    "DE Leopard 2A8 | Weapons Leopard2A8": 3300044
+    "DE Leopard 2A8 | Weapons Leopard2A8": 3300044,
+    "IT Freccia APC | Armor StrykerICV": 3300045,
+    "IT Freccia APC | Weapons Stryker ICV": 3300046
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -731,7 +733,9 @@
     "DE Leopard 2A8 | Armor Leopard2A8 | Armor Leopard2A8 Base": 32235,
     "DE Leopard 2A8 | Armor Leopard2A8 | Armor Leopard2A8 PSO": 32236,
     "DE Leopard 2A8 | Weapons Leopard2A8 | MainTurret Leopard2A8  NoMG": 32237,
-    "DE Leopard 2A8 | Weapons Leopard2A8 | MainTurret Leopard2A8  HMG": 32238
+    "DE Leopard 2A8 | Weapons Leopard2A8 | MainTurret Leopard2A8  HMG": 32238,
+    "IT Freccia APC | Armor StrykerICV | Armor Stryker Base": 32239,
+    "IT Freccia APC | Weapons Stryker ICV | Option MainTurret Stryker M2": 32240
    }
   }
  }

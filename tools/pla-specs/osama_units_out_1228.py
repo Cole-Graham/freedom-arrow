@@ -18,7 +18,9 @@ GROWN = {'TEST FR Tiger HAP': ('loadouts', 'TurretUnitsJson', 'WeaponAmmunitions
 OUT = ['FR Leclerc AZUR', 'FR Leclerc AMX-56', 'TEST FR GBC 180', 'FR Crotale 4x4', 'DE Wiesel AWC', 'TEST FR VBMR Griffon', 'TEST FR VBMR Griffon VOA',
        'UK Tornado GR4', 'UK Hawk T2', 'UK Jaguar GR3A',
        'DE Eurofighter Typhoon', 'TEST DE Tornado IDS', 'TEST DE Tiger UHT',
-       'FR Rafale C F3-R', 'FR Leclerc XLR v2']   # 21:16-21:19, osama_france_1228.py
+       'FR Rafale C F3-R', 'FR Leclerc XLR v2',   # 21:16-21:19, osama_france_1228.py
+       'NL Boxer CRV',   # 21:43: the Boxer CRV is recon of the German spec only (osama_boxer_recon_1228.py); without this line the Dutch card stays
+       'UK Wolfram', 'UK Tempest']   # 21:54 to 21:57: "Wolfram, I can't find a model ... if not remove it", "remove the tempest" (V255)
 CRV, NL_CRV, SPEC_NL = 'DE Boxer CRV', 'NL Boxer CRV', 92
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
 _rows = lambda t, tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])

@@ -141,8 +141,7 @@
  },
  "7078": {
   "7078": "DE Schakal",
-  "7206": "DE Boxer CRV",
-  "7221": "NL Boxer CRV"
+  "7206": "DE Boxer CRV"
  },
  "7082": {
   "7082": "DE Skyranger 30"
@@ -212,5 +211,8 @@
  },
  "7234": {
   "7234": "CN Airborne 4x4"
+ },
+ "7236": {
+  "7236": "IT Freccia APC"
  }
 }

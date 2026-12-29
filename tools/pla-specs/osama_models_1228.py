@@ -55,8 +55,10 @@ CARDS = {
     'CN Airborne 4x4': ('Airborne 4x4', 'PLA Catalogue ZSL-92 family', {'CountryId': 4, 'DisplayInArmory': True}, 'PLA Airborne Tracked Carrier', 17),
     # 28 Dec 21:2x: "germany should get the Leopard 2A8", "a copy of it": the base game's own 2A8 (DLC 2: the copy keeps the DLC flag, model and numbers)
     'DE Leopard 2A8': ('Leopard 2A8', 'DLC2 Leopard 2A8', {}, None, DE),
+    # 28 Dec 21:3x: "VBM freccia AMC is the APC model": the troop carrier of his Mech board, on the model of the AMC without its mortar. Gun and price: osama_italy_1228.py
+    'IT Freccia APC': ('Freccia APC', 'DE GTK Boxer', {}, IT_RIDE, IT),
 }
-LATEST = ('IT Puma 6x6', 'IT VTLM Lince', 'IT HIMARS', 'DE UTF WLS', 'CN Airborne 4x4', 'DE Leopard 2A8')   # after the planes, so that no number moves
+LATEST = ('IT Puma 6x6', 'IT VTLM Lince', 'IT HIMARS', 'DE UTF WLS', 'CN Airborne 4x4', 'DE Leopard 2A8', 'IT Freccia APC')   # after the planes, so that no number moves
 LATER = ('IT Freccia AMC', 'UK Warrior TOW', 'IT OTOMATIC')   # the OTOMATIC shares the JRVG-1's gun and round, so it gets the numbers the later sections give them
 
 

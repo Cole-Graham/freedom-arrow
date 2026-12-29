@@ -28,6 +28,8 @@ Every rule below is checked on each run of `tools/pla-specs/batch_0_9_5b.py`, in
 
 - **European combat aircraft and helicopters have one "Weapon package" slot with role loadouts, as the China aircraft have** (Osama 25 Dec 2026). A name is "Role (main weapon)" without quantities, the load comes from the CMO database, the weapons are the ones the aircraft carries in Europe. Checks: `euro_packages_1225`, `osama_loadout_names_1224.check`.
 
+- **Every anti-radar missile of a plane has the numbers of the AGM-88 HARM** (Osama 28 Dec 2026: "SEAD missiles are all HARM stat copies"). Name, picture, model, sound and effect are its own, and the loadout price follows the HARM's price per missile. Exceptions, by number, in `unit_standards.SEAD_EXCEPT`: the base game's Kh-31P and AGM-122, and the two Chinese copies of the Kh-31P until Osama decides them. Check: `unit_standards.sead`.
+
 ## Stealth
 
 - **No unit has more than 3 stealth on its card**, planes and dev-only units included (Lateralus, 28 December 2026: "we would never use anything higher than 3 stealth").
@@ -47,3 +49,4 @@ Every rule below is checked on each run of `tools/pla-specs/batch_0_9_5b.py`, in
 - 2026-12-26 21:2x PST (America/Los_Angeles) — One main gun per soldier, with the small-team exception (Lateralus).
 - 2026-12-28 15:42 PST (America/Los_Angeles) — Stealth: 3 is the highest (Lateralus).
 - 2026-12-28 17:25 PST (America/Los_Angeles) — Every loadout category needs a standard option (Virgil, V209).
+- 2026-12-28 21:49 PST (America/Los_Angeles) — Aircraft: every anti-radar missile of a plane is a copy of the HARM (Osama).

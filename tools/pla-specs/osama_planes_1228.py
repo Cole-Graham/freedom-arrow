@@ -10,8 +10,8 @@ FR, NL, EURO = 24, 92, 5
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson', 'TurretUnitsJson', 'WeaponAmmunitionsJson')
 # key: (turret's name, family, rounds on it); RJ10 is made here
 PYLON = {'micair_tip': 'EU PylonTurret AIM9 Wingtip MICA IR', 'micaem': 'EU PylonTurret AMRAAM x1 MICA EM', 'gbu49': 'EU PylonTurret GBU54 x1 GBU-49', 'gbu24': 'EU PylonTurret GBU56 x1 GBU-24',
-         'aim9_tip': 'PylonTurret AIM9 Wingtip', 'amraam': 'PylonTurret AMRAAM x1', 'maverick': 'PylonTurret AGM65 x1'}
-FAM = {**FAMILY, 'rj10': 'arm'}
+         'aim9_tip': 'PylonTurret AIM9 Wingtip', 'amraam': 'PylonTurret AMRAAM x1', 'maverick2': 'PylonTurret AGM65 x2'}
+FAM = {**FAMILY, 'rj10': 'arm', 'maverick2': 'maverick'}
 AIR = {'tip': 'micair_tip', 'out': 'micaem'}
 # Name: (card, source unit's Name, cost, cards, spec, changed fields, packages (name, picture, {place: pylon}))
 PLANES = {
@@ -27,7 +27,7 @@ PLANES = {
         ('Heavy CAP (AIM-120)', 'AMRAAM_MISSILE', {'tip': 'aim9_tip', 'out': 'amraam', 'mid': 'amraam'}),
         ('Light strike (GBU-49)', 'GBU54', {'tip': 'aim9_tip', 'mid': 'gbu49'}),
         ('Heavy strike (GBU-24)', 'GBU56', {'tip': 'aim9_tip', 'in': 'gbu24'}),
-        ('Anti-armor (AGM-65)', 'AGM_65_MISSILE', {'tip': 'aim9_tip', 'mid': 'maverick'})]),
+        ('Anti-armor (AGM-65)', 'AGM_65_MISSILE', {'tip': 'aim9_tip', 'mid': 'maverick2'})]),   # 21:44: "F-16AM maverick loadout should have 4 Mavericks": two on the rack of each middle wing pylon (stations 3 and 7)
     'NL MQ-9 Reaper': ('MQ-9 Reaper', 'MQ-9 Reaper', 100, 2, NL, {}, None),
     'NL C-130H': ('C-130H Hercules', 'C-130J-30 Hercules', 100, 2, NL, {}, None),
 }
