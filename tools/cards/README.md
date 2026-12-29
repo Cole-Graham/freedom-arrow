@@ -57,7 +57,7 @@ Save the picture as gen/GURKHAS_art1.png in the current folder and check that th
 3. `squad_finish.py NAME PICTURE X Y WIDTH [RED]`: crop to 816x548 and the fade of the game's cards (reads `van/AIRBORNE.png`, writes `gen/`; solid above, transparent only at the bottom). Width and height must be multiples of 4, or `CardIcons.cs`
    copies the picture without its transparency.
 4. `squad_preview.py OUT.jpg COLUMNS "Name=PICTURE" ...`: the picture under a card layout, next to the game's own cards. Judge it there.
-5. Cut-out: `tools/icons-src/card_art_masks.py`. Then the table.
+5. Cut-out: `tools/icons-src/card_art_masks.py`. Then the table. Men only, as on the game's MECH_RIFLEMEN_BASIC: a vehicle behind them goes (`squad_men.py`, one box per man).
 
 The photos are press pictures without a stated licence: check that before a public release.
 
