@@ -198,8 +198,8 @@ static class HeliRangeCard
             var sprite=__instance._infocardConfig?.Radar;if(sprite==null){TraitLog("no radar sprite");return;}
             RadarGroup(a,out var m);float heli=m.range>0?m.range:a.RadarLowAltWeaponRangeModifier;
             string tip=Chinese()
-                ?$"使用雷达：雷达开启时，射程 低空 {X(a.RadarLowAltWeaponRangeModifier)}，高空 {X(a.RadarHighAltWeaponRangeModifier)}，直升机 {X(heli)}"
-                :$"Uses the radar: while the radar is on, range against low-altitude targets {X(a.RadarLowAltWeaponRangeModifier)}, high-altitude {X(a.RadarHighAltWeaponRangeModifier)}, helicopters {X(heli)}";
+                ?$"使用雷达\n雷达开启时的射程倍率：\n直升机 {X(heli)}\n低空 {X(a.RadarLowAltWeaponRangeModifier)}\n高空 {X(a.RadarHighAltWeaponRangeModifier)}"
+                :$"Uses the radar\nRange while the radar is on:\nHelicopters {X(heli)}\nLow altitude {X(a.RadarLowAltWeaponRangeModifier)}\nHigh altitude {X(a.RadarHighAltWeaponRangeModifier)}";   // first line = title (LauncherClassCard.TitleAfter)
             __instance.SetTraitItem(sprite,tip);
             var row=__instance._selectedWeaponTraits;if(row!=null&&!row.gameObject.activeSelf)row.gameObject.SetActive(true);
         }

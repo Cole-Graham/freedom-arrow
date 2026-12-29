@@ -35,6 +35,7 @@ prints any page missing from this list (Lateralus, 10 Dec 2026). Run it yourself
 - [map-pings.md](map-pings.md): how map pings work (types, network message, limits, minimap) and how bots mark their targets in the deployment phase
 - [Zones on the minimap](minimap-zones.md): real size, shape and angle of each zone, and how the game colours the markers.
 - [The bar with an order's name](order-name-bar.md): where the game puts it, and why the AIR DEFENCE TARGETS panel jumped.
+- [Weapon trait tooltips](trait-tooltips.md): why they were all bold, and how to write one (`Title\nText`, grey side note last).
 - [FAModels canopy glass](model-glass.md) explains borrowed cockpit glass (`cockpitDonor`), the stand-in used until the game loads it, and the 0.3.50 `preserveSpecular` option that keeps the stand-in reflective.
 - [Transports and unit-swap loadouts](transport-unit-swaps.md) explains why a transport must not use `ReplaceUnitId` loadouts: the deck builds the transport without following the swap, so the shop counts a different unit from the one on the map (Type 100 CSV availability bug).
 - [Fire mission hotkey](fire-mission-hotkey.md) explains why pressing the fire mission key again changes the ammo, and the Freedom Arrow option that turns that off (vanilla stays the default).

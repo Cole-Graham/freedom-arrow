@@ -11,16 +11,21 @@ namespace FreedomArrow;
 // Same route as the radar trait (HeliRangeCard.WeaponTraitAfter): UnitInfoCard.SetTraitItem after OnWeaponButtonSelected, then the row is switched on,
 // because the game shows it only for weapons with a native trait. CardLauncherRof.cs (FreedomArrow.Conquest) shows single-shot launchers as Type 60
 // while the game builds the card, so the real type is read in a prefix that runs first. Icons: tools/card-icons/launcher_class_icons.py.
-// Tooltip = title line + text, as the game's own "Close quarter" tooltip (ui_infocard_weapon_cqc). Not yet seen in game.
+// Tooltip = title line + text, as the game's own "Close quarter" tooltip (ui_infocard_weapon_cqc). SetTraitItem writes the whole string into the
+// tooltip's title, so all of it was in the bold title font (Lateralus 28 Dec 2026, thread Lateralus UI: "only Reloadable Launcher title should be
+// bold"). TitleAfter runs after every SetTraitItem: the first line stays the title, the rest becomes the text. The items are pooled and the game
+// never writes the text, so a string of one line clears it. This covers the radar trait and the game's own traits in the same row as well.
 static class LauncherClassCard
 {
     const int Reloadable=62,Disposable=63;
     static Sprite reloadable,disposable;
     static bool broken;static int logs;
+    static bool titleBroken;static int titleLogs;
     [ThreadStatic] static int clickedType;
-    const string ReloadableEn="Reloadable launcher\nInfantry can have up to 2 reloadable launchers. The overall rate of fire is lower than disposables, but come with the advantage of freeing up the other soldiers to carry other weapons and/or come with increased ammo count. Some reloadable launchers have disposable firing tubes that attach to a sighting unit, but these weapons are still classified a reloadable.";
+    const string Grey="\n<size=45%> </size>\n<color=#A0A8A2>";   // side note after a small gap, as in ScoreTips.cs
+    const string ReloadableEn="Reloadable launcher\nInfantry can have up to 2 reloadable launchers. The overall rate of fire is lower than with disposables, but the other soldiers are free to carry other weapons and/or more ammo."+Grey+"Some reloadable launchers have disposable firing tubes that attach to a sighting unit, but these weapons are still classified as reloadable.</color>";
     const string DisposableEn="Disposable launcher\nDisposable launchers are spread amongst the squad and have the advantage of overall increased rate of fire.";
-    const string ReloadableZh="可重复装填发射器\n步兵最多可携带2具可重复装填发射器。整体射速低于一次性发射器，但其他士兵可以腾出手携带其他武器，和/或携带更多弹药。部分可重复装填发射器使用安装在瞄准具上的一次性发射筒，但这类武器仍归为可重复装填发射器。";
+    const string ReloadableZh="可重复装填发射器\n步兵最多可携带2具可重复装填发射器。整体射速低于一次性发射器，但其他士兵可以腾出手携带其他武器，和/或携带更多弹药。"+Grey+"部分可重复装填发射器使用安装在瞄准具上的一次性发射筒，但这类武器仍归为可重复装填发射器。</color>";
     const string DisposableZh="一次性发射器\n一次性发射器分散配发给全班士兵，优点是整体射速更高。";
     public static void Install(HarmonyLib.Harmony h)
     {
@@ -33,6 +38,32 @@ static class LauncherClassCard
             MelonLogger.Msg("FREEDOM_ARROW_LAUNCHER_CLASS installed: reloadable / disposable icons on infantry launcher cards");
         }
         catch(Exception e){MelonLogger.Error("FREEDOM_ARROW_LAUNCHER_CLASS_FAILED: no launcher class icons. "+e.Message);}
+        try
+        {
+            h.Patch(AccessTools.Method(typeof(UnitInfoCard),"SetTraitItem",new[]{typeof(Sprite),typeof(string)})??throw new MissingMethodException("UnitInfoCard.SetTraitItem"),
+                    postfix:new HarmonyMethod(typeof(LauncherClassCard),nameof(TitleAfter)));
+            MelonLogger.Msg("FREEDOM_ARROW_TRAIT_TITLE installed: UnitInfoCard.SetTraitItem; only the first line of a weapon trait tooltip is the title");
+        }
+        catch(Exception e){MelonLogger.Error("FREEDOM_ARROW_TRAIT_TITLE_FAILED: weapon trait tooltips stay all bold. "+e.Message);}
+    }
+    public static void TitleAfter(UnitInfoCard __instance,string __1)
+    {
+        if(titleBroken||__instance==null||string.IsNullOrEmpty(__1))return;
+        try
+        {
+            var items=__instance._activeTraitItems;if(items==null)return;
+            for(int i=items.Count-1;i>=0;i--)   // the item just written: the pool puts it last
+            {
+                var tip=items[i]?.Tooltip;if(tip==null)continue;
+                var d=tip.Data;if(d.TitleLocKey!=__1)continue;
+                int cut=__1.IndexOf('\n');
+                d.TitleLocKey=cut<0?__1:__1.Substring(0,cut).TrimEnd();d.TextLocKey=cut<0?"":__1.Substring(cut+1);tip.Data=d;
+                if(titleLogs<6){titleLogs++;MelonLogger.Msg($"FREEDOM_ARROW_TRAIT_TITLE '{d.TitleLocKey}', text of {d.TextLocKey.Length} characters");}
+                return;
+            }
+            if(titleLogs<6){titleLogs++;MelonLogger.Warning("FREEDOM_ARROW_TRAIT_TITLE no item holds '"+__1.Split('\n')[0]+"'");}
+        }
+        catch(Exception e){titleBroken=true;MelonLogger.Error("FREEDOM_ARROW_TRAIT_TITLE_FAILED: off, weapon trait tooltips are all bold. "+e.Message);}
     }
     internal static Sprite Load(string file)
     {
