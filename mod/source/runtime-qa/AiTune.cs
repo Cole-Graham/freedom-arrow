@@ -35,6 +35,9 @@ internal static class Tune
         FallBackAt = N("fallback_at", 0.6f, 0f, 1f), FallBackAgainst = N("fallback_against", 1.5f, 0f, 20f),   // beaten: the wave is down to this share of its best and faces so many times its strength
         CommitNow = N("commit_now", 0.35f, 0f, 10f), CommitAfter30 = N("commit_30s", 1.6f, 0f, 20f), CommitAfter90 = N("commit_90s", 1.2f, 0f, 20f),   // from firing range into the zone: the known enemy is at most this share of ours; ours is so many times his
         PushAfter20 = N("push_20s", 1.2f, 0f, 20f), PushAfter50 = N("push_50s", 1f, 0f, 20f);   // the same when the general ordered the attack
+    // "vs AI ChatGPT" maps only: the flat income of each bot on the general's side, so many times the normal one (Osama 28 Dec 2026, 20:30: "Can we tune how much income the llm gets without doing a patch"). Counts from the next answer on; what he is told
+    // (our_income_factor) follows it. Commander.GptIncome, read by FlatEconomy.cs. For the whole team: "@bot" does nothing. The starting points stay VsAiLobby.GptStart, they are paid before the first answer
+    internal static readonly Number IncomeFactor = N("income_factor", 1.5f, 0.5f, 3f);
     // money (AiBuy)
     internal static readonly Number
         PlaneShare = N("plane_share", 0.25f, 0f, 1f), PlaneCap = N("plane_cap", 900f, 0f, 5000f), PlaneCapNoStrike = N("plane_cap_no_strike", 400f, 0f, 5000f),   // the plane fund: share of the income, most it holds; the second one for a deck without a strike plane or without its SEAD plane

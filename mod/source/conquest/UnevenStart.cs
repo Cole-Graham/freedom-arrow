@@ -14,7 +14,7 @@ namespace FreedomArrow.Conquest;
 //   battle. If the lobby roster is not readable yet, the economy update (FlatEconomy.EconomyBefore) retries until it is; the amount is the
 //   recorded start, so anything spent meanwhile does not matter.
 // - Every PC does it for every player of the smaller side, as with the income. The server accepts the client's points (no server_money_set in the
-//   16 Nov online test, ServerMoney.cs). Offline Skirmish has no network room, so it is not covered, as with income and cards.
+//   16 Nov online test, ServerMoney.cs). A PC sends only its own player's points (SendClientPointsValidation), never a bot's: the host buys with the points on its own PC, and what a guest works out for a bot has no effect. Offline Skirmish has no network room, so it is not covered, as with income and cards.
 // - "vs AI ChatGPT" maps: every bot of ChatGPT's side gets start x (VsAiLobby.GptStart - 1) on top, once, on every PC (Osama 23 Dec 2026). At battle load, else at the first economy update or when the
 //   commander takes its bots, whichever first knows the map and the players: before the opening is planned.
 // Hook: one postfix, once per battle. Logs: install, each raised player, the first error (then off).

@@ -83,7 +83,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); HoldStays(); First(); Unknown(); Own(); Planes(); Shells(); Numbers(); Orders(); Hunt(); Height(); Fighters(); Sams(); Ends(); Escorts(); AllIn(); Alone(); Guard(); Refused(); Home(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); HoldStays(); First(); Unknown(); Own(); Planes(); Shells(); Numbers(); Paid(); Orders(); Hunt(); Height(); Fighters(); Sams(); Ends(); Escorts(); AllIn(); Alone(); Guard(); Refused(); Home(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -409,6 +409,30 @@ internal static class FreeSim
         var a = Now(-1f); N($"without the order nobody goes: {a.A.State}", a.A.Wave.Count == 0 && a.A.WaveSaid == null); a = Now(0.4f); N($"40 % go at once: {a.A.WaveSaid?.what}", a.A.Wave.Count == 2 && a.A.WaveSaid is { ok: true, id: "w" } && a.A.WaveNow < 0f); a = Now(1f); N($"all of them: {a.A.WaveSaid?.what}", a.A.Wave.Count == 5);
         // units into another group: they stay there when the groups are sorted again
         var f = new BotForces(); f.Init(8, true); var ps = Enumerable.Range(1, 9).Select(i => { var p = new ForcePiece { Id = i, X = i * 10 }; p.Count[AiRole.Armor] = 1; return p; }).ToList(); foreach (int i in new[] { 1, 2, 3 }) f.Put(i, AiRole.Armor, 1); for (int i = 0; i < 3; i++) f.Assign(ps, _ => (0f, 0f)); N("three units put into B stay there", new[] { 1, 2, 3 }.All(i => f.Of(i) == 1) && Enumerable.Range(4, 6).All(i => f.Of(i) == 0)); f.Put(4, AiRole.Armor, 1); f.Assign(ps, _ => (0f, 0f)); N("a fourth joins", f.Of(4) == 1); f.Put(1, AiRole.Armor, 0); f.Assign(ps, _ => (0f, 0f)); N("and one goes back to A", f.Of(1) == 0 && f.Of(2) == 1);
+    }
+    // the income of the general's side (Osama 28 Dec 2026, 20:30: "Can we tune how much income the llm gets without doing a patch"): the state tells the factor in use, and the estimate counts what was paid until the change at the old one
+    static void Paid()
+    {
+        void N(string what, bool ok) => Check("T3 income", ok, what); string With(string tune) => $"{{\"plan\":\"test\",\"jobs\":[]{(tune == "" ? "" : $",\"tune\":{{{tune}}}")}}}";
+        // 1,500 points on the field, 1,000 lost, none destroyed; the answers carry the number from the given second on. Without a source of the factor (IncomeNow) the state is as before
+        (List<(float t, float? told, int estimate)> l, World w) Run(bool map, params (float from, string tune)[] says)
+        {
+            Tune.Reset(); var w = new World(true, 60f, 800, -600, 10, 150f); w.Gen.Income = map ? 1.5f : 1f; w.Gen.Start = map ? 1.5f : 1f; if (map) w.Gen.IncomeNow = () => Tune.IncomeFactor.Value; var l = new List<(float, float?, int)>();
+            for (; w.T < 1200f; w.T++)
+            {
+                w.Answer = With(says.LastOrDefault(s => s.from <= w.T).tune ?? ""); int had = w.Heard.Count;
+                w.Gen.Tick(w.T, new() { new GeneralBot { Bot = 8, Army = w.Army, Units = w.Units.Select(q => new GeneralUnit { Group = w.Army.Of(q.u.Id), Kind = q.k, X = q.u.X, Z = q.u.Z, Value = q.u.Value, Fights = true }).ToList() } }, w.Zones, i => World.Names[i], w.Es, 1000f, 0f, clock: w.T);
+                if (w.Heard.Count > had) { var r = JsonDocument.Parse(w.State).RootElement; l.Add((w.T, r.TryGetProperty("our_income_factor", out var f) && f.ValueKind == JsonValueKind.Number ? f.GetSingle() : null, r.GetProperty("enemy_total_estimate").GetInt32())); }
+            }
+            return (l, w);
+        }
+        int Plain(float t, float factor, float start) => Math.Max(0, (int)(2500f * (1500f + 200f * 1f * t / 60f) / (1500f * start + 200f * factor * t / 60f)));
+        var (a, _) = Run(true); N($"no number: 1.5 and the estimate as before, {a.Count} questions", a.Count > 5 && a.All(x => x.told == 1.5f && x.estimate == Plain(x.t, 1.5f, 1.5f)));
+        var (o, _) = Run(false, (0f, "\"income_factor\":2")); N("any other match: the number does nothing", o.Count > 5 && o.All(x => x.told == null && x.estimate == Plain(x.t, 1f, 1f)));
+        var (b, _) = Run(true, (600f, "\"income_factor\":1.2"), (900f, "")); float since = b.First(x => x.told == 1.2f).t, back = b.First(x => x.t > since && x.told == 1.5f).t;
+        N($"1.2 from {since:0} s, 1.5 again from {back:0} s, when the number is gone", since is >= 600f and < 700f && back is >= 900f and < 1000f && b.All(x => x.told == (x.t >= since && x.t < back ? 1.2f : 1.5f)));
+        N("the estimate: what was paid before a change stays paid", b.All(x => { float m = x.t < since ? 1.5f * x.t : x.t < back ? 1.5f * since + 1.2f * (x.t - since) : 1.5f * since + 1.2f * (back - since) + 1.5f * (x.t - back); return Math.Abs(x.estimate - 2500f * (1500f + 200f * x.t / 60f) / (2250f + 200f * m / 60f)) <= 1.5f; }));
+        var (c, _) = Run(true, (0f, "\"income_factor\":9")); N("beyond the limit: 3", c.Skip(1).All(x => x.told == 3f) && c.Count > 5); var (d, _) = Run(true, (0f, "\"income_factor\":1")); N("1: no factor told", d.Skip(1).All(x => x.told == null) && d.Count > 5); Tune.Reset();
     }
     // the numbers the server may set (AiTune.cs; Osama 27 Dec 2026: "keep the general's AI as much on the server side as possible"): today's value without one, limits, the general's groups only
     static void Numbers()

@@ -175,7 +175,7 @@ internal static partial class Commander
         if (offlineTest) try { string flag = System.IO.File.ReadAllText(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")); marksTest = flag.Contains("marks"); var m = System.Text.RegularExpressions.Regex.Match(flag, @"country=(\d)"); if (m.Success) hostCountry = int.Parse(m.Groups[1].Value); testFlag = flag; } catch { }
         FreedomArrow.Conquest.Prototype.ApplyGptStart(session, "commander start");
         SmokeSettings();
-        KeepReset(testFlag); GeneralReset(testFlag, VsAiLobby.GptSide(session, Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? "")?.ToString() ?? "");
+        KeepReset(testFlag); GeneralReset(testFlag, VsAiLobby.GptSide(session, Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? "")?.ToString() ?? "", session.Pointer);
         foreach (var kv in session._players)
         {
             var p = kv.Value; if (p == null || !p.IsBot) continue;

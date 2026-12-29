@@ -31,7 +31,7 @@ internal sealed class AiGeneral
     Call call; float next = float.MinValue;   // the first call is in the deployment phase
     internal bool Ready => plan != "";   // the opening plan is in
     string plan = ""; readonly List<string> events = new(); readonly HashSet<string> weak = new(); internal readonly List<FireOrder> Fires = new();
-    readonly Dictionary<int, int> owners = new(); readonly Dictionary<string, int> falls = new(); float lost, destroyed, now, unevenAt = -999f; public float Income = 1f, Start = 1f, EnemyIncome = 1f; public bool Free; public EnemyPicture Picture; public int Estimate; public (float x, float z) Spawn, EnemySpawn; public int Calls, Failed, Bad; public double Seconds;
+    readonly Dictionary<int, int> owners = new(); readonly Dictionary<string, int> falls = new(); float lost, destroyed, now, unevenAt = -999f; public float Income = 1f, Start = 1f, EnemyIncome = 1f; public Func<float> IncomeNow; float paidUntil, paid; public bool Free; public EnemyPicture Picture; public int Estimate; public (float x, float z) Spawn, EnemySpawn; public int Calls, Failed, Bad; public double Seconds;
     // wait: the simulator stops for the answer and applies it as many simulated seconds later as it took
     internal AiGeneral(Func<string, string, Task<string>> ask, Action<string> log, bool wait = false) { this.ask = ask; this.log = log; this.wait = wait; }
 
@@ -395,8 +395,9 @@ internal sealed class AiGeneral
         // enemies that stand at no zone, gathered in heaps of 700 radius, the biggest six
         var far = es.Where(e => zones.All(z => Free ? !AiOps.StandsAt(e, z, zones) : D(e.X, e.Z, z.X, z.Z) > 900f)).ToList(); var heaps = new List<object>(); while (far.Count > 0 && heaps.Count < 6) { var c = far.OrderByDescending(e => far.Where(o => D(o.X, o.Z, e.X, e.Z) < 700f).Sum(o => o.Value)).First(); var h = far.Where(o => D(o.X, o.Z, c.X, c.Z) < 700f).ToList(); heaps.Add(new { pos = Km(h.Average(e => e.X), h.Average(e => e.Z)), points = (int)h.Sum(e => e.Value), units = Kinds(h) }); far.RemoveAll(h.Contains); }
         float ours = bots.Sum(b => b.Units.Sum(u => u.Value));
+        if (IncomeNow?.Invoke() is float factor && factor != Income) { float t = Math.Max(0f, age); paid += 200f * Income * (t - paidUntil) / 60f; paidUntil = t; Income = factor; }   // the server set another income (Tune.IncomeFactor): what was paid until now stays
         // Without the picture: both teams start with 1,500 a player and get 200 a minute, we Start and Income times that ("vs AI ChatGPT" maps: VsAiLobby.GptStart, GptIncome): what the enemy has is his share of what we have spent, less his losses. EnemyIncome: a test match in which he earns more
-        int? estimate = lost < 0f ? null : Picture != null ? Picture.Total(age, EnemyIncome, destroyed) : Math.Max(0, (int)((ours + lost) * (1500f + 200f * EnemyIncome * Math.Max(0f, age) / 60f) / (1500f * Start + 200f * Income * Math.Max(0f, age) / 60f) - destroyed)); Estimate = estimate ?? 0;
+        int? estimate = lost < 0f ? null : Picture != null ? Picture.Total(age, EnemyIncome, destroyed) : Math.Max(0, (int)((ours + lost) * (1500f + 200f * EnemyIncome * Math.Max(0f, age) / 60f) / (1500f * Start + paid + 200f * Income * Math.Max(0f, age - paidUntil) / 60f) - destroyed)); Estimate = estimate ?? 0;
         var lanes = Tune.LanesTold >= 0.5f ? AiOps.Lanes(zones, Spawn, EnemySpawn) : new(); var laneNames = lanes.Count > 0 ? AiOps.LaneNames(zones, Spawn, EnemySpawn) : null;
         // with the switch on an enemy counts at one zone, the nearest, as for the group that goes there; within 900 of each it was told at about two (audit, F9)
         return JsonSerializer.Serialize(new

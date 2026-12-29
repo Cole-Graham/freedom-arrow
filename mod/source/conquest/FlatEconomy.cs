@@ -140,7 +140,7 @@ public sealed partial class Prototype
         float was = h.IncomeMultiplayer; h.IncomeMultiplayer = 1f;
         if (!watchingHostSaid) { watchingHostSaid = true; MelonLoader.MelonLogger.Msg($"FREEDOM_ARROW_ECONOMY this PC hosts the match and watches as {team}: income factor {was} -> 1, so that the bots are paid"); }
     }
-    static IntPtr gptSaid, testSaid;
+    static IntPtr gptSaid, testSaid; static float gptIncomeSaid;
     static int inactiveSaid;
     public static bool EconomyBefore(PlayerEconomyService __instance, out bool __state)
     {
@@ -197,10 +197,17 @@ public sealed partial class Prototype
             if (anyUneven && unevenSaid++ < 3) Log("economy_uneven_teams", new { alpha = uneven[Il2CppNetworkCommon.Enums.TeamSide.Alpha], bravo = uneven[Il2CppNetworkCommon.Enums.TeamSide.Bravo], flatPerMinute = config.FixedIncomePerMinute });
             // "vs AI ChatGPT" maps (Osama 23 Dec 2026: "we should give it 1.5x income"): the side without players; same rule on every PC
             var gpt = FreedomArrow.VsAiLobby.GptSide(__instance._session, Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? "");
-            if (gpt != null && __instance._session.Pointer != gptSaid) { gptSaid = __instance._session.Pointer; Log("economy_chatgpt", new { side = gpt.ToString(), factor = FreedomArrow.VsAiLobby.GptIncome, flatPerMinute = config.FixedIncomePerMinute }); }
+            // the server can set the factor on the PC that asks the general (Osama 28 Dec 2026; AiTune.cs income_factor). A line at the first update of a match and each time it changes
+            float gptIncome = gpt == null ? 1f : FreedomArrow.Commander.GptIncome(__instance._session.Pointer);
+            if (gpt != null && (__instance._session.Pointer != gptSaid || gptIncome != gptIncomeSaid))
+            {
+                string was = __instance._session.Pointer == gptSaid ? FormattableString.Invariant($"{gptIncomeSaid} -> ") : ""; gptSaid = __instance._session.Pointer; gptIncomeSaid = gptIncome;
+                MelonLoader.MelonLogger.Msg(FormattableString.Invariant($"FREEDOM_ARROW_ECONOMY income of the general's side ({gpt}): x {was}{gptIncome}, {config.FixedIncomePerMinute * gptIncome:0} a minute for each bot, K/D income not counted"));
+                Log("economy_chatgpt", new { side = gpt.ToString(), factor = gptIncome, flatPerMinute = config.FixedIncomePerMinute });
+            }
             foreach (var entry in economyRates)
             {
-                float side = uneven.TryGetValue(entry.player.TeamSide, out var u) ? u : 1f; if (gpt == entry.player.TeamSide) side *= FreedomArrow.VsAiLobby.GptIncome;
+                float side = uneven.TryGetValue(entry.player.TeamSide, out var u) ? u : 1f; if (gpt == entry.player.TeamSide) side *= gptIncome;
                 // an offline test match of the LLM general against a richer enemy (CommanderGeneral.cs TestIncome); never online
                 float test = __instance._netRoomService == null ? FreedomArrow.Commander.TestIncome(entry.player.TeamSide, entry.player.IsBot) : 1f; side *= test;
                 if (test != 1f && __instance._session.Pointer != testSaid) { testSaid = __instance._session.Pointer; Log("economy_test_income", new { side = entry.player.TeamSide.ToString(), factor = test, flatPerMinute = config.FixedIncomePerMinute * test }); }
