@@ -43,6 +43,8 @@ Jaguar's gun and reverse speed in euro_vehicle_weapons_1229.py, the two squad pi
   two armour choices; its machine gun under the British name L37A2 (the same row, euro_vehicle_weapons_1229.py).
   'DE GTK Boxer v2' ("we have UK and Germany Boxer variants in here"): every number of the GTK Boxer A2, same spec (92), the same squads ride it.
   'DE Schakal v2' ("I don't really want to replace the current RCT30 ... because they're good"): the pack's RCT30 on a card beside the Schakal, every number of it, same spec.
+  'UK Stormer HVM v2' (14:14 "stormer is just skins it looks like"; BA Codex's side by side of 14:28 shows the pack's body is the better one: round wheels, real grilles):
+  a card beside the Stormer HVM for the pack's model, every number of it, same spec (91). Made last, 7258.
   Who rides the three carriers is copied in late(), when every squad card is made. They show the old models until a native set has one under their name (OWN_FIRST).
 early() runs last in the 'euro' block, so that no number moves: the cards and the package. late() runs at the end of the batch after the European vehicle weapons, whose rows keep
 their numbers that way: the ASMP-A's round, launcher row and pylon, and the package's centre station. verify() follows it. Nothing here has been seen in the game."""
@@ -57,7 +59,8 @@ SKY, SKY2, SKY_HUD, GERMANY = 'DE Skyranger 30', 'DE Skyranger 30 v2', 'Skyrange
 BULL, BULL2, BULL2_HUD, MORTAR, MORTAR_HUD, LAVM = 'UK Bulldog', 'UK Bulldog v2', 'FV432 Bulldog v2', 'UK FV432 Mortar', 'FV432 Mortar', 'LAV-M'
 SCIM, SCIM_UK, SCIM_HUD = 'DLC2 Scimitar', 'UK FV107 Scimitar', 'FV107 Scimitar'
 GTK, GTK2, GTK2_HUD, SCHAKAL, SCHAKAL2, SCHAKAL2_HUD, MARINES = 'DE GTK Boxer', 'DE GTK Boxer v2', 'GTK Boxer A2 v2', 'DE Schakal', 'DE Schakal v2', 'Schakal RCT30 v2', 92
-TWINS = ((BULL2, BULL), (GTK2, GTK), (SCHAKAL2, SCHAKAL))   # carriers: the same squads ride the twin
+STORMER, STORMER2, STORMER2_HUD, SAS_SPEC = 'TEST UK Stormer HVM', 'UK Stormer HVM v2', 'Stormer HVM v2', 91
+TWINS = ((BULL2, BULL), (GTK2, GTK), (SCHAKAL2, SCHAKAL), (STORMER2, STORMER))   # every number of the old card; the same squads ride a carrier's twin
 CARRIER_STEP = {'CategoryType': 3, 'Role': 131, 'InfantrySlots': 0, 'TimeModifierResurrect': -120.0}   # what the base game's mortar carriers have (M1064A3, LAV-M)
 MORTAR_GUNS = ('M252 81mm', 'M240')   # of the LAV-M's weapons; its 120 mm Dragonfire option stays out
 SQUAD_OUT, SQUAD_IN = 'EU DE MG-Gruppe', 'EU DE sMG-Trupp'
@@ -179,6 +182,8 @@ def early(t, g, ok, rec):
     for new, src, hud in ((GTK2, GTK, GTK2_HUD), (SCHAKAL2, SCHAKAL, SCHAKAL2_HUD)):   # 7256, 7257
         ok([r['SpecializationId'] for r in rows('SpecializationAvailabilitiesJson', UnitId=one('Units', src))] == [MARINES], (src, 'in the marine spec'))
         out[new] = brief(osama_mars_1228.clone(t, g, ok, src, new, hud, MARINES))
+    ok([r['SpecializationId'] for r in rows('SpecializationAvailabilitiesJson', UnitId=one('Units', STORMER))] == [SAS_SPEC], (STORMER, 'in the SAS spec'))
+    out[STORMER2] = brief(osama_mars_1228.clone(t, g, ok, STORMER, STORMER2, STORMER2_HUD, SAS_SPEC))   # 7258
     rec['osama_orders_1317_1229'] = out; return out
 
 

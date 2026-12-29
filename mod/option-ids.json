@@ -636,7 +636,10 @@
     "UK FV107 Scimitar | Armor Scimitar": 3300087,
     "UK FV432 Mortar | Armory M113A3": 3300088,
     "DE GTK Boxer v2 | Armor StrykerICV": 3300089,
-    "DE GTK Boxer v2 | Weapons Stryker ICV": 3300090
+    "DE GTK Boxer v2 | Weapons Stryker ICV": 3300090,
+    "UK Stormer HVM v2 | Weapons M6Linebacker": 3300091,
+    "UK Stormer HVM v2 | Armor M6Linebacker": 3300092,
+    "UK Stormer HVM v2 | Engine M6Linebacker": 3300093
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -913,7 +916,14 @@
     "UK FV432 Mortar | Armory M113A3 | Armor M113A3 Base": 32376,
     "DE GTK Boxer v2 | Armor StrykerICV | Armor Stryker Base": 32377,
     "DE GTK Boxer v2 | Weapons Stryker ICV | Option MainTurret Stryker M2": 32378,
-    "DE GTK Boxer v2 | Weapons Stryker ICV | Option MainTurret Stryker Mk19": 32379
+    "DE GTK Boxer v2 | Weapons Stryker ICV | Option MainTurret Stryker Mk19": 32379,
+    "UK Stormer HVM v2 | Weapons M6Linebacker | Variant M6Linebacker Old": 32380,
+    "UK Stormer HVM v2 | Weapons M6Linebacker | Variant M6Linebacker New": 32381,
+    "UK Stormer HVM v2 | Armor M6Linebacker | Armor M6Linebacker Base": 32382,
+    "UK Stormer HVM v2 | Armor M6Linebacker | Armor M6Linebacker BUSK": 32383,
+    "UK Stormer HVM v2 | Armor M6Linebacker | Armor M6Linebacker BUSK3": 32384,
+    "UK Stormer HVM v2 | Engine M6Linebacker | Engine M6Linebacker Base": 32385,
+    "UK Stormer HVM v2 | Engine M6Linebacker | Engine M6Linebacker Upgraded": 32386
    }
   }
  }
