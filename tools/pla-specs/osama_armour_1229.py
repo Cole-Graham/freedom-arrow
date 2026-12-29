@@ -3,7 +3,8 @@
    protection system (two charges) that its name did not say. It costs 70 instead of 5, the price of the SEP v3's Trophy option, and has the picture of the Abrams' armour-with-APS option. The name says
    Trophy: that is the system of the real 2A8 (KNDS Deutschland ordered 123 for the German army, December 2024) and the ability the option uses (93, APS US Heavy Model Trophy).
    The base game's own Leopard 2A8 (503, the Baltic spec, in the public version) is not changed.
-2. "Abrams M1E3 should be 6-7 second reload not 5-6": the M1E3 shared gun and main turret with the Abrams X, so it gets copies of both. The Abrams X keeps 5-6 s; the autoloader stays on both."""
+2. "Abrams M1E3 should be 6-7 second reload not 5-6": the M1E3 shared gun and main turret with the Abrams X, so it gets copies of both. The Abrams X keeps 5-6 s; the autoloader stays on both.
+3. "M1E3 javelins to 3 ammo" (02:2x): 4 -> 3."""
 LEO, E3 = 'DE Leopard 2A8', 'M1E3 Abrams'
 
 
@@ -31,9 +32,11 @@ def apply(t, g, ok, rec):
             ok({x['UnitId'] for x in rows('TurretUnitsJson', TurretId=r['TurretId'])} == {e3}, ('M1E3 station of its own', T[r['TurretId']]['Name']))
             g.put('TurretsJson', r['TurretId'], {'ParentTurretId': turret})
     for r in rows('WeaponAmmunitionsJson', UnitId=e3, WeaponId=gun): g.put('WeaponAmmunitionsJson', r['Id'], {'WeaponId': new})
+    (jav,) = [r for r in rows('WeaponAmmunitionsJson', UnitId=e3) if W[r['WeaponId']]['HUDName'].strip() == 'Javelin']
+    ok(jav['Quantity'] == 4, ('M1E3 Javelins before', jav['Quantity'])); g.put('WeaponAmmunitionsJson', jav['Id'], {'Quantity': 3})
     mine = [r['TurretId'] for r in rows('TurretUnitsJson', UnitId=e3)]
     ok(all(T[i]['ParentTurretId'] in (None, 0, *mine) for i in mine) and not any(r['WeaponId'] == gun for i in mine for r in rows('TurretWeaponsJson', TurretId=i)) and len(rows('WeaponAmmunitionsJson', UnitId=e3, WeaponId=new)) == 2
        and (W[gun]['MagazineReloadTimeMin'], W[gun]['MagazineReloadTimeMax']) == (5.0, 6.0), 'M1E3: own gun and turret; the Abrams X keeps its own')
-    out = {'leopard_2a8_option': {'id': pso['Id'], 'name': O[pso['Id']]['UIName'], 'cost': O[pso['Id']]['Cost']}, 'm1e3_gun': new, 'm1e3_turret': turret, 'reload_s': [6.0, 7.0]}
+    out = {'leopard_2a8_option': {'id': pso['Id'], 'name': O[pso['Id']]['UIName'], 'cost': O[pso['Id']]['Cost']}, 'm1e3_gun': new, 'm1e3_turret': turret, 'reload_s': [6.0, 7.0], 'javelins': 3}
     rec['osama_armour_1229'] = out
     return out
