@@ -256,7 +256,7 @@ CARDS = {
     'EU UK Starstreak': (S80, 'Starstreak Detachment', 69, 65, 6, SHOCK, None, ARMY, [(2, 'L85', None), (2, 'L85', 'HVM')]),
     'EU UK Recce Patrol': (S80, 'Recce Patrol', 726, 40, 8, SHOCK, None, ARMY, [(1, 'L85', None), (1, 'L85', 'NLAW'), (1, 'L85', 'L123')]),
     'EU UK FST': (S80, 'Fire Support Team', 350, 60, 4, SHOCK, None, ARMY, [(4, 'L85', None), (3, 'L7', None)]),   # Osama 29 Dec 2026 02:06: seven men, three L7A2, no NLAW, no L129
-    'EU UK Sniper Pair': (S80, 'Sniper Pair L115A3', 68, 60, 4, LINE, None, SNIPER, [(1, 'L129', None), (1, 'L115', None)]),
+    'EU UK Sniper Pair': (S80, 'Sniper Pair L115A3', 68, 60, 4, SHOCK, None, SNIPER, [(1, 'L129', None), (1, 'L115', None)]),   # shock armour since 29 Dec 2026 (Osama 02:2x: the Iron Division's squads "should all be shock level"); it was the last line squad of the spec
     # ---- United Kingdom: Special Air Service (spec 91). Elite squads on the T3 rounds; the Paras are the shock squad with the L85A3.
     'EU UK SAS Sabre': (S91, 'SAS Sabre Troop', 150, 120, 2, ELITE, 'smoke4', DELTA, [(2, 'L119', 'NLAW'), (4, 'L119', None), (1, 'RM338', None), (1, 'L129A2', None)]),
     'EU UK SAS Fire Team': (S91, 'SAS Martlet Team', 416, 110, 2, ELITE, None, DELTA, [(2, 'L119', 'MARTLET'), (1, 'L119', None), (1, 'L129A2', None)]),   # Osama 26 Dec 2026 17:59: "martlet team doesn't get javelins, just martlets"
