@@ -83,8 +83,8 @@ public sealed class Settings
     // Destruction score (Lateralus 11 Dec 2026, thread Lateralus2; spec work/trade-score-1211/SPEC.md). In the last DestructionWindowSeconds, each
     // scoring tick gives the team with the trade lead (enemy value lost - own value lost, whole match) average conquest score x (lead / average
     // team income) x DestructionRate, kept in tenths. Full weight from the window start (Lateralus 11 Dec 2026: "I don't think the ramp is
-    // necessary"; the 20/40/60/80 % ramp is gone). 0 = off.
-    public double DestructionRate { get; set; } = 0.07;
+    // necessary"; the 20/40/60/80 % ramp is gone). 0 = off. 0.07 until 28 Dec 2026 (Lateralus: "too conservative", 0.15).
+    public double DestructionRate { get; set; } = 0.15;
     public int DestructionWindowSeconds { get; set; } = 600;
     public Dictionary<string, Dictionary<string, int>> MapZoneWeights { get; set; } = new();
     public static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNameCaseInsensitive = true };

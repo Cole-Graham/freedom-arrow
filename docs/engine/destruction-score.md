@@ -4,7 +4,7 @@ Code: `mod/source/conquest/Scoring.cs` (Ledger, host-tested in `mod/economy-test
 `MatchRecord.cs` (replays). Decided by Lateralus, 11 Dec 2026. Tested offline (Local Skirmish, Airbase, 5v5 AI) on 11 Dec; not yet tested online.
 
 ## Summary
-- In the last 10 minutes, each 30 s scoring tick gives the team with the trade lead some extra points: average conquest score x (trade lead / average team income) x 0.07.
+- In the last 10 minutes, each 30 s scoring tick gives the team with the trade lead some extra points: average conquest score x (trade lead / average team income) x 0.15 (`DestructionRate`; 0.07 up to 1.0.0-dev.10, Lateralus 28 Dec 2026).
 - Trade lead = enemy value lost - own value lost, over the whole match. Team income = players per side x (start points + 200/min x combat minutes).
 - Full weight from the first tick at 10:00 left to the end. (The 20/40/60/80 % ramp was removed on 11 Dec 2026, Lateralus: "I don't think the ramp is necessary".)
 - Kept in tenths. Shown and counted rounded half up. Total = conquest + rounded destruction; it counts toward 300 and the time-out margin.
@@ -52,7 +52,7 @@ Code: `mod/source/conquest/Scoring.cs` (Ledger, host-tested in `mod/economy-test
 
 ## Offline test, 11 Dec 2026 (Airbase_Skirmish, 30 min match, 9 AI)
 - 21 destruction ticks from 20:00. First tick (with the old 20 % ramp): lead 7,340, income 5 x (1,500 + 200 x 20) = 27,500, average score 83 -> 0.31 -> 3 tenths (matches the formula by hand). Second: 6 tenths.
-- Time-up: Bravo 248 conquest + 37.7 destruction (rounded 38) = 286; result Bravo.
+- (Rate 0.07.) Time-up: Bravo 248 conquest + 37.7 destruction (rounded 38) = 286; result Bravo.
 - Layout found the native "Victory points" box and "Zones" and moved them 42 px; the first DLL's pale rows and all-gold bar were fixed in the second and third.
 
 ## Score box tooltips (27 Dec 2026)
@@ -80,3 +80,4 @@ Lateralus, thread Lateralus UI: "We need more tooltips on the UI elements for ou
 - 2026-12-27 16:46 PST (America/Los_Angeles) — Added the score box tooltips.
 - 2026-12-28 15:53 PST (America/Los_Angeles) — Added the next tick under the totals (Lateralus).
 - 2026-12-28 19:43 PST (America/Los_Angeles) — Shorter score box tooltips, math only in the trade lead (Lateralus).
+- 2026-12-28 19:48 PST (America/Los_Angeles) — Destruction rate 0.07 -> 0.15 (Lateralus).
