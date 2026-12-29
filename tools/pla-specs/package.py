@@ -200,13 +200,15 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
     if 'Mods/ArrowReplay.dll' in z.namelist():retired_scenarios.append('Mods/ArrowReplay.dll')
     # Osama 9 Dec 2026 (bugs thread 1573561286803980289, "Add to Dev but warn lateralus that this doesn't go into rc or live without his ok"):
     # Aurka's Tow 0.4.6-test (mod/source/third-party/tow, built to tools/tow/FATow.dll; rules UserData/FreedomArrow/Tow/fa/_tow.json) ships in
-    # dev builds only. A release or RC drops both until Lateralus passes it.
+    # dev builds only (until 29 Dec 2026, see below).
     _tw,_twr='Mods/FATow.dll','UserData/FreedomArrow/Tow/fa/_tow.json'
     # Lateralus 10 Dec 2026 21:0x (thread Lateralus4): Tow left dev builds in 0.9.13-dev.4 while a stutter against the AI was suspected.
     # 22:2x, after perf-detail showed the stutter is the PvE AI's 1 s planning pass (mod code 0.7-2 ms of each slow frame): "restore the
-    # other thing I removed". Back in dev builds from 0.9.13-dev.5; RC and live still drop it until Lateralus passes it.
-    TOW_IN_DEV = True
-    if TOW_IN_DEV and roc_hook.dev_version(V):
+    # other thing I removed". Back in dev builds from 0.9.13-dev.5.
+    # Osama 29 Dec 2026 01:02 (thread 1567745029781454889), asked about the RC and the public 1.0.0: "just add the towing". He takes back his own
+    # condition of 9 Dec: towing ships in every build, RC and release too, from 1.0.0-rc.1. TOW = False takes it out of every build again.
+    TOW = True
+    if TOW:
         _twb=(ROOT/'tools/tow/FATow.dll').read_bytes();_twj=(SRC/'third-party/tow/_tow.example.json').read_bytes()
         if _tw not in z.namelist() or z.read(_tw)!=_twb:override[_tw]=_twb
         if _twr not in z.namelist() or z.read(_twr)!=_twj:override[_twr]=_twj
@@ -593,18 +595,15 @@ if not roc_hook.dev_version(V):
     if not roc_hook.loads(V):
         _bad=roc_hook.release_has_roc(gameplay,assets);assert not _bad,('public release contains ROC',_bad[:10])
         print('ROC release check: no ROC rows or models')
-    with zipfile.ZipFile(gameplay) as _gz:assert 'Mods/FATow.dll' not in _gz.namelist(),'release/RC contains the dev-only Tow mod (needs Lateralus)'
-    print('Tow release check: no FATow.dll')
     # Test units (release_content_1128): no card and no Arsenal model entry in a release or RC.
     from release_content_1128 import is_dev_only as _dev_only
     with zipfile.ZipFile(assets) as _az:
         _bad=[k for k in json.loads(_az.read('UserData/FAModels/models.json')) if _dev_only(k)] if 'UserData/FAModels/models.json' in _az.namelist() else []
     assert not _bad,('release/RC contains test unit models',_bad[:10])
     print('Test unit release check: no test models')
-# Every build (dev included) while Tow is out; placed after the release-only block so it does not end it early (dev.4 first run).
-if not TOW_IN_DEV:
-    with zipfile.ZipFile(gameplay) as _gz:_tn=[n for n in _gz.namelist() if n in ('Mods/FATow.dll','UserData/FreedomArrow/Tow/fa/_tow.json')]
-    assert not _tn,('Tow is out of every build (Lateralus 10 Dec)',_tn);print('Tow check: no FATow.dll or _tow.json')
+# Towing is the pair DLL + rules file: both in the package, or neither (Osama 29 Dec 2026: in every build).
+with zipfile.ZipFile(gameplay) as _gz:_tn=[n for n in _gz.namelist() if n in ('Mods/FATow.dll','UserData/FreedomArrow/Tow/fa/_tow.json')]
+assert len(_tn)==(2 if TOW else 0),('Tow',TOW,_tn);print('Tow check:',', '.join(_tn) or 'out')
 # check_model_carry.py (work/pla-audit-20261112, outside git) retired 3 Dec 2026 (Lateralus "go"): it compared every file with the 0.8.0-dev.105
 # package and was skipped silently when missing; dev builds now build on the previous package, so the dev.35-38 fixes ride along.
 # dev.93 (Osama 13 Nov 22:58): no armory-vs-multiplayer equipment fault that vanilla does not have (lost default abilities,

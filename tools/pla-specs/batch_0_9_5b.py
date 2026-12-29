@@ -1767,6 +1767,7 @@ import osama_loadout_names_1224;print('LOADOUT NAMES 1224',osama_loadout_names_1
 # Every anti-radar missile of a plane is the AGM-88 HARM (Osama 28 Dec 21:46). See unit_standards.py.
 print('SEAD MISSILES 1228',json.dumps(unit_standards.sead_apply(t,g,ok,rec),ensure_ascii=False));print('SEAD MISSILES: checked',unit_standards.sead(t,ok))
 print('STEALTH: highest',round(unit_standards.max_stealth(t,ok),2))
+import check_squad_hp;_hp=check_squad_hp.off({k:{i:r for i,r in t[k].items() if r} for k in check_squad_hp.TABS});ok(not _hp,('squad HP is not 5 per soldier (package.py stops on it too, ten minutes later)',_hp));print('SQUAD HP: 5 per soldier')
 # Every loadout category has an option a fresh card can get (Virgil, V209 of 28 Dec 2026): on the final tables.
 print('STANDARD OPTIONS: categories checked',unit_standards.default_options(t,ok))
 # Cards of base-game decks (Lateralus 28 Dec 2026): the options that moved to another unit, and no such card without a weapon: on the final tables.

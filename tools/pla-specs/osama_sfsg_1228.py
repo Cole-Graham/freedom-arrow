@@ -15,6 +15,7 @@ def apply(t, g, ok, rec):
     plan = [(wid.get(s, 0), p) for s, n, p in LOAD for _ in range(n)]; ok(len(plan) == 8, 'eight men')
     for r, (s, p) in zip(men, plan): g.put('SquadMembersJson', r['Id'], {'PrimaryWeaponId': gun, 'SpecialWeaponId': s, 'DeathPriority': p})
     for r in men[8:]: g.remove('SquadMembersJson', r['Id'])
+    arm = rows('UnitArmorsJson', UnitId=u); eight = 272; ok(len(arm) == 1 and t['ArmorsJson'][eight]['Name'] == 'Armor Infantry Elite 8Men' and t['ArmorsJson'][arm[0]['ArmorId']]['Name'] == 'Armor Infantry Elite 9Men' and t['ArmorsJson'][eight]['MaxHealthPoints'] == 40, 'elite armour for nine men, 45 HP'); g.put('UnitArmorsJson', arm[0]['Id'], {'ArmorId': eight})   # the row of the base game, 5 HP a man: 40
     src = {gun: rows('WeaponAmmunitionsJson', UnitId=one('Units', 'EU UK Rangers'), WeaponId=gun), wid[NLAW]: rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=wid[NLAW]), wid[MARTLET]: rows('WeaponAmmunitionsJson', UnitId=one('Units', 'EU UK SAS Fire Team'), WeaponId=wid[MARTLET])}
     ok(all(len(x) == 1 for x in src.values()), 'one round for each weapon'); new = [{k: v for k, v in {**src[w][0], 'UnitId': u, **({'Quantity': 4} if w == wid[MARTLET] else {})}.items() if k != 'Id'} for w in (gun, wid[MARTLET], wid[NLAW])]
     for tab, want in (('WeaponAmmunitionsJson', new), ('SquadWeaponsJson', [{'WeaponId': w, 'Order': n} for n, w in enumerate((gun, wid[MARTLET], wid[NLAW]))])):
@@ -28,7 +29,7 @@ def apply(t, g, ok, rec):
             n = len(rows('SquadMembersJson', UnitId=c['UnitId'])) if U[c['UnitId']]['Type'] == 2 else 0
             if 0 < n <= SEATS[1] and c['Id'] not in have: g.add('TransportAvailabilitiesJson', pat, {'UnitId': j, 'SpecializationAvailabilityId': c['Id']}); ride.setdefault(U[j]['HUDName'], []).append(U[c['UnitId']]['HUDName'])
     rec['osama_sfsg_1228'] = {'unit': u, 'men': [[W[r['PrimaryWeaponId']]['HUDName'], W[r['SpecialWeaponId']]['HUDName'] if r['SpecialWeaponId'] else None, r['DeathPriority']] for r in rows('SquadMembersJson', UnitId=u)],
-        'rounds': {W[r['WeaponId']]['HUDName']: r['Quantity'] for r in rows('WeaponAmmunitionsJson', UnitId=u)}, 'cost': U[u]['Cost'], 'new rides of the Jackals': ride}; return rec['osama_sfsg_1228']
+        'rounds': {W[r['WeaponId']]['HUDName']: r['Quantity'] for r in rows('WeaponAmmunitionsJson', UnitId=u)}, 'cost': U[u]['Cost'], 'hp': t['ArmorsJson'][eight]['MaxHealthPoints'], 'new rides of the Jackals': ride}; return rec['osama_sfsg_1228']
 
 
 """Osama 28 Dec 2026, 21:51 to 21:52 (V252). "Rename it to like some other SAS team (real life, something meant to go back of the lines and disrupt enemies)": the group is shown as SAS Mobility Troop, the vehicle-borne troop of a

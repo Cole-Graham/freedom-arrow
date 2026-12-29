@@ -1,7 +1,7 @@
-# FATow.dll — Aurka's Tow 0.4.6-test (dev builds only)
+# FATow.dll — Aurka's Tow 0.4.6-test
 
-Osama, 9 Dec 2026 (bugs thread 1573561286803980289): "Add to Dev but warn lateralus that this doesn't go into rc or live without his ok".
-package.py ships it only when the version has a '-' suffix (dev builds) and refuses a release or RC that contains it.
+In every build since 1.0.0-rc.1, release candidates and releases too: Osama, 29 Dec 2026, 01:02 (thread 1567745029781454889), asked about both: "just add the towing".
+Before that it was in dev builds only, his own condition of 9 Dec (bugs thread 1573561286803980289). package.py: `TOW = False` takes it out of every build.
 
 - Source: mod/source/third-party/tow (Aurka's Tow_source_09.12.zip). FA edits: rules in UserData/FreedomArrow/Tow/<folder>/_tow.json
   (shipped as fa/_tow.json from _tow.example.json), player settings in UserData/FreedomArrow/ThirdParty/Tow.cfg.
