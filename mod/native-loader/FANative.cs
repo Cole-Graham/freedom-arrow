@@ -78,7 +78,7 @@ public class Mod : MelonMod
         try
         {
             HarmonyInstance.Patch(m, postfix: new HarmonyMethod(typeof(Mod).GetMethod(nameof(AfterInject), System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)));
-            log.Msg("FANATIVE installed 0.4.0 (native soldiers): catalogs + effects by name at the menu; hook installed: postfix on " +
+            log.Msg("FANATIVE installed 0.4.1 (native soldiers): catalogs + effects by name at the menu; hook installed: postfix on " +
                     "BrokenArrow.Client.Ecs.Spawn.UnitModelBuilder.InjectWeaponSettings(GameObject, SettingsService) (runs for every new unit model; acts only on FA native models)");
         }
         catch (Exception ex) { log.Error($"FANATIVE hook FAILED on UnitModelBuilder.InjectWeaponSettings: {ex.Message}"); }
