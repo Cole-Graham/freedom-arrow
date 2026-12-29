@@ -7,13 +7,14 @@
   the marine spec. Every number, option and seat of the French card; each shows its model (native_hook.MODEL_OF) and its card picture. Every squad of the spec that fits rides it.
 - M270: both armies have it. Germany as MARS II, which has its card since 28 Dec. France as LRU (lance-roquettes unitaire), nine in service with the 1er regiment d'artillerie in
   2025, to leave by the end of 2027. France gets the card LRU, an exact copy of the base game's M270A2 GMLRS as the MARS II is (Virgil's decision on his question; his to strike).
+  Since 13:46 the same day both are copies of the M270A1 MLRS, the launcher without the extended range (osama_mars_1228.py, osama_orders_1317_1229.py).
 - FV101 Scorpion: a recon vehicle like its sister in the base game, the Scimitar (DLC2 Scimitar, 543): Recon tab, the Scimitar's role, optics (Good Optics), stealth and smoke
   launcher. Gun, armour, speed and price stay.
 Runs in the 'euro' block after every squad is made. Nothing here has been seen in the game."""
 import osama_mars_1228
 VHM = 'FR BvS10 VHM'
 TWINS = {'UK BvS10 Viking': ('BvS10 Viking', 91), 'NL BvS10 Viking': ('BvS10 Viking', 92), 'DE BvS10': ('BvS10', 25)}   # Name: (card name, spec)
-LRU = ('M270A2 GMLRS', 'FR LRU', 'LRU', 24)
+LRU = ('M270 MLRS', 'FR LRU', 'LRU', 24)   # the M270A1 MLRS since 29 Dec 13:46 ("Germany's M270 and the French one are not the extended range versions"), the M270A2 GMLRS until then
 SCORPION, SCIMITAR = 'TEST UK FV101 Scorpion', 'DLC2 Scimitar'
 
 

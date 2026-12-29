@@ -105,7 +105,7 @@ UNITS = {
     'UK Shadow R1': ('Shadow R1', 447, 'RQ-7 Shadow', 60, 2, {}, (), (), {}, [], {'Stealth': 1.0, 'CurrentStealth': 1.0}),   # manned King Air surveillance plane, CMO 5453; no drone's stealth
     'UK DragonFire': ('DragonFire', 1446, 'PLA Lynx 6x6 Laser Weapon', 90, 2, {}, (), (), {}, [], {}),
     'UK Wolfram': ('Wolfram', 936, 'PLA HJ-10', 160, 2, {2019707: 'BRIMG'}, (2009619,), (), {'loadout': 'Brimstone'}, [], {}),
-    'UK M270B1': ('M270B1 MLRS', 190, 'M270A2 GMLRS', 275, 1, {}, (), (), {}, [], {}),
+    'UK M270B1': ('M270B1 MLRS', 190, 'M270A2 GMLRS', 275, 1, {}, (), (), {}, [], {}),   # its card moves to the mech spec (80) in osama_orders_1317_1229.early(): Osama 29 Dec 2026 13:46 "UK gets the extended range version in its mech spec"
 }
 # Osama 25 Dec 18:56: "we have so many shared units between SAS And the UK Mech spec, we never share unless its a logistic truck". Only the truck stands in both specs; the check for
 # every spec is in unit_standards.py (one_spec). The Iron Division keeps Challenger 3, Ajax, Boxer MIV, Archer and Sky Sabre

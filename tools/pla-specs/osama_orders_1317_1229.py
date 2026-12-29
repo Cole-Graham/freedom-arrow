@@ -1,4 +1,5 @@
-"""Orders of Osama, 29 Dec 2026, 13:17 to 13:3x PST (#virgil-fable): "France add a Nuclear Rafale that's 1500 pts"; "France and Germany don't have PRSM";
+"""Orders of Osama, 29 Dec 2026, 13:17 to 13:46 PST (#virgil-fable): "France add a Nuclear Rafale that's 1500 pts"; "France and Germany don't have PRSM";
+"Germany's M270 and the French one are not the extended range versions, UK gets the extended range version in its mech spec";
 "we're going to replace the sMG-Trup over the panzergren MG3 team. sMG-Trupp is 7 man and has 3 MG3 Feldlafette and the rest of have rifles, they'res 60 pts".
 (The other lines of the same half hour are where their cards are made: the SAED squad, the seven-man Panzergrenadiere and the new sMG-Trupp in eurocorp_infantry_1224.py, the
 Jaguar's gun and reverse speed in euro_vehicle_weapons_1229.py, the two squad pictures in osama_cards_squads_1229.py.)
@@ -9,8 +10,13 @@ Jaguar's gun and reverse speed in euro_vehicle_weapons_1229.py, the two squad pi
   and the missile in flight shows the same body. Price as the base game writes its nuclear bombers: the plane's price (145, the Rafale C F3-R's) plus the package, together 1500.
   The package carries the Kh-102 package's two time fields (TimeModifierRefund, TimeModifierResurrect).
   It shows our Rafale C, a single-seater (tools/native-models/native_hook.py MODEL_OF); Osama has no two-seat model (28 Dec 18:17).
-- PrSM: the LRU and the MARS II were exact copies of the M270A2 GMLRS, PrSM package included. Neither army has the missile: the package, its launcher row on the card and its rounds
-  leave both cards. HE and cluster rockets stay, at the base game's prices. The two lines in mod/option-ids.json are marked 'gone: '.
+- M270: the LRU and the MARS II were exact copies of the M270A2 GMLRS, PrSM package included. First order: neither army has the PrSM. Second order, half an hour later: theirs is
+  not the extended range launcher. Both cards are now copies of the base game's M270A1 MLRS (osama_mars_1228.py, osama_orders_0340_1229.py): 200 points, rockets of 5,500 m instead
+  of 6,200 m, HE and cluster at +40. The M270A1's one ballistic package is the ATACMS, which neither army has either (Virgil's decision, by his reason for the PrSM): the package,
+  its launcher row on the card and its rounds leave both cards. In mod/option-ids.json the slot and the HE and cluster lines keep their numbers under the new names; the PrSM lines
+  are marked 'gone: '.
+- M270B1 (United Kingdom): the extended range launcher, the copy of the M270A2 GMLRS with its PrSM as it was. Its one card moves from the Special Air Service spec (91) to the
+  mech spec (80, Iron Division: the launchers belong to the 3rd Division's deep fires). One spec a unit, so the SAS spec no longer has it.
 - Panzergrenadiere MG3 (EU DE MG-Gruppe): the squad leaves, the sMG-Trupp stands in its place in the German spec. Its line stays in eurocorp_infantry_1224.SQUADS and the
   unit is taken out here with every row, so that no later squad gets another number; its number stays empty.
 early() runs last in the 'euro' block, so that no number moves: the card and its package. late() runs at the end of the batch after the European vehicle weapons, whose rows keep
@@ -18,7 +24,8 @@ their numbers that way: the ASMP-A's round, launcher row and pylon, and the pack
 EMPTY, FR, TOTAL = 160, 24, 1500
 SRC, NAME, HUD = 'FR Rafale C', 'FR Rafale B', 'Rafale B F3-R'
 PACKAGE = 'Nuclear strike (ASMP-A)'
-NO_PRSM = ('FR LRU', 'DE MARS II')
+NO_MISSILE = ('FR LRU', 'DE MARS II')   # copies of the M270A1 MLRS without its ATACMS package
+M270B1, MECH, SAS = 'UK M270B1', 80, 91
 SQUAD_OUT, SQUAD_IN = 'EU DE MG-Gruppe', 'EU DE sMG-Trupp'
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson')
 FIELDS = [f'Turret{i}Id' for i in range(21)]
@@ -33,7 +40,7 @@ def _tools(t, ok):
 
 
 def early(t, g, ok, rec):
-    U, W, A, T = (t[k] for k in ('Units', 'WeaponsJson', 'AmmunitionsJson', 'TurretsJson')); rows, one = _tools(t, ok); out = {'no PrSM': {}}
+    U, W, A, T = (t[k] for k in ('Units', 'WeaponsJson', 'AmmunitionsJson', 'TurretsJson')); rows, one = _tools(t, ok); out = {'no missile': {}}
     weapons = lambda tid: [r['WeaponId'] for r in rows('TurretWeaponsJson', TurretId=tid)]
     options = lambda uid: [o for m in rows('ModificationsJson', UnitId=uid) for o in rows('OptionsJson', ModificationId=m['Id'])]
 
@@ -46,15 +53,21 @@ def early(t, g, ok, rec):
         for i in [i for i, r in t[tab].items() if r and r.get('UnitId') == s]: g.remove(tab, i); gone += 1
     g.remove('Units', s); out['squad out'] = {'unit': s, 'hud': 'Panzergrenadiere MG3', 'rows': gone, 'in its place': U[n]['HUDName']}
 
-    # PrSM off the French and the German launcher
-    for name in NO_PRSM:
-        u = one('Units', name); prsm = [o for o in options(u) if o['UIName'] == 'Custom_Option_PRSM_ballistic']; ok(len(prsm) == 1, (name, 'one PrSM package', len(prsm))); tid = prsm[0]['Turret0Id']
-        ok(T[tid]['Name'].strip() == 'MainTurret M270 PrSM' and all('PrSM' in A[r['AmmunitionId']]['Name'] for w in weapons(tid) for r in rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=w)), (name, 'the PrSM launcher row'))
-        g.remove('OptionsJson', prsm[0]['Id'])
+    # the French and the German launcher: the M270A1 MLRS without its ballistic missile
+    for name in NO_MISSILE:
+        u = one('Units', name); atacms = [o for o in options(u) if o['UIName'] == 'Custom_Option_ATACMS_ballistic']; ok(len(atacms) == 1 and U[u]['Cost'] == 200, (name, 'a copy of the M270A1 MLRS: 200 points, one ATACMS package')); tid = atacms[0]['Turret0Id']
+        ok(all(A[r['AmmunitionId']]['HUDName'] == 'ATACMS' for w in weapons(tid) for r in rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=w)), (name, 'the ATACMS launcher row'))
+        g.remove('OptionsJson', atacms[0]['Id'])
         for r in rows('TurretUnitsJson', UnitId=u, TurretId=tid): g.remove('TurretUnitsJson', r['Id'])
         for w in weapons(tid):
             for r in rows('WeaponAmmunitionsJson', UnitId=u, WeaponId=w): g.remove('WeaponAmmunitionsJson', r['Id'])
-        out['no PrSM'][name] = {'unit': u, 'cost': U[u]['Cost'], 'packages': {o['UIName']: o['Cost'] for o in options(u)}}
+        out['no missile'][name] = {'unit': u, 'cost': U[u]['Cost'], 'packages': {o['UIName']: o['Cost'] for o in options(u)},
+                                   'rockets_m': sorted({2 * A[r['AmmunitionId']]['GroundRange'] for r in rows('WeaponAmmunitionsJson', UnitId=u)})}
+
+    # the British launcher: to the mech spec
+    b = one('Units', M270B1); card, = rows('SpecializationAvailabilitiesJson', UnitId=b)
+    ok(card['SpecializationId'] == SAS and U[b]['Cost'] == 275 and any('PrSM' in A[r['AmmunitionId']]['Name'] for r in rows('WeaponAmmunitionsJson', UnitId=b)), (M270B1, 'in the SAS spec, the M270A2 GMLRS with its PrSM'))
+    g.put('SpecializationAvailabilitiesJson', card['Id'], {'SpecializationId': MECH}); out[M270B1] = {'unit': b, 'spec': MECH, 'cards': card['MaxAvailabilityXp0'], 'cost': U[b]['Cost']}
 
     # the card
     p = one('Units', SRC); ok(not any(u and u.get('Name') == NAME for u in U.values()) and U[p]['Type'] == 16 and U[p]['HUDName'] == 'Rafale C F3-R', (NAME, 'name free; the source is the Rafale C F3-R'))
@@ -104,7 +117,9 @@ def verify(t, ok, rec):
     ok(len(opts) == 1 and opts[0]['IsDefault'] and U[uid]['Cost'] + opts[0]['Cost'] == TOTAL and [x['MaxAvailabilityXp0'] for x in rows('SpecializationAvailabilitiesJson', UnitId=uid)] in ([1], []), (NAME, 'one package, 1500 together, one card (none in a release build: dev only)'))
     ok([(W[x['WeaponId']]['HUDName'], x['Quantity']) for x in rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=r['launcher'])] == [('ASMP-A Nuke', 1)], (NAME, 'one ASMP-A'))
     ok(not any(u and u.get('Name') == SQUAD_OUT for u in U.values()) and not any(x and x.get('UnitId') == rec['osama_orders_1317_1229']['squad out']['unit'] for tab in t if tab != 'Units' for x in t[tab].values()), (SQUAD_OUT, 'no row left'))
-    for name in NO_PRSM:
-        u = one('Units', name)
-        ok(not any('PrSM' in A[x['AmmunitionId']]['Name'] for x in rows('WeaponAmmunitionsJson', UnitId=u)) and sorted(o['UIName'] for m in rows('ModificationsJson', UnitId=u) for o in rows('OptionsJson', ModificationId=m['Id'])) == ['Custom_Option_Cluster_warheads', 'Custom_Option_HE_warheads'], (name, 'HE and cluster, no PrSM'))
-    return {'ASMP-A': [A[r['round']]['Damage'], A[r['round']]['GroundRange'], A[r['round']]['HealthAOERadius']], NAME: U[uid]['Cost'] + opts[0]['Cost'], 'no PrSM': list(NO_PRSM)}
+    for name in NO_MISSILE:
+        u = one('Units', name); load = rows('WeaponAmmunitionsJson', UnitId=u)
+        ok(sorted(A[x['AmmunitionId']]['HUDName'] for x in load) == ['227mm Cluster', '227mm HE'] and {A[x['AmmunitionId']]['GroundRange'] for x in load} == {2750.0} and U[u]['Cost'] == 200
+           and sorted((o['UIName'], o['Cost']) for m in rows('ModificationsJson', UnitId=u) for o in rows('OptionsJson', ModificationId=m['Id'])) == [('Custom_Option_Cluster_warheads', 40), ('Custom_Option_HE_warheads', 40)], (name, 'the M270A1: HE and cluster rockets of 5,500 m, no missile'))
+    b = one('Units', M270B1); ok([x['SpecializationId'] for x in rows('SpecializationAvailabilitiesJson', UnitId=b)] in ([MECH], []) and {A[x['AmmunitionId']]['GroundRange'] for x in rows('WeaponAmmunitionsJson', UnitId=b) if 'MLRS' in A[x['AmmunitionId']]['Name']} == {3100.0}, (M270B1, 'mech spec, rockets of 6,200 m'))
+    return {'ASMP-A': [A[r['round']]['Damage'], A[r['round']]['GroundRange'], A[r['round']]['HealthAOERadius']], NAME: U[uid]['Cost'] + opts[0]['Cost'], 'M270A1 without missile': list(NO_MISSILE), M270B1: MECH}
