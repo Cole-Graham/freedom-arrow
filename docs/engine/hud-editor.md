@@ -2,11 +2,17 @@
 
 **Short answer:** there are two editors on one saved layout. Both load and open with Freedom Arrow. Our minimap size code fights a moved minimap, and the layout code can move
 the score panel without the player. Nothing here is fixed yet (investigation for Lateralus, 29 December 2026).
+**Both editors are switched off for 1.0.0** (Lateralus, 29 December); the fixes come in a later patch.
 
 - **Battle HUD menu** (HudQuick): the button left of the menu button, top right in a match. Moves the live panels, and hides chat, minimap, marker buttons, groups, tasks
   and voice.
 - **Settings > Freedom Arrow > HUD layout > Open editor** (FlatIncomeMod): boxes on a fixed picture, with the sizes of the last match.
 - **F10 does nothing.** The key is a setting (`LayoutEditKey`), but no code reads it.
+
+**Off for 1.0.0** (`ThirdPartyOptions.cs`, `HudEditors=false`; true brings all of it back):
+- No HUD button in battle, so no menu; no "HUD button in battle" and "Move HUD panels" rows in the settings.
+- Panels that a player had hidden in the menu show again. Moved panels stay moved; "Reset all moved HUD panels" in the settings puts them back.
+- Problems 1 and 3 below can still reach a player: 1 with an old saved move, 3 because the layout code still runs.
 
 ---
 **Problems found (code read; 1 and 2 also simulated; none seen in a game)**
@@ -35,3 +41,4 @@ Use in the logs of 303 players: 31 opened the battle HUD menu, 2 opened its edit
 
 ## Document change log
 - 2026-12-29 10:18 PST (America/Los_Angeles) — First version (Lateralus).
+- 2026-12-29 10:23 PST (America/Los_Angeles) — Both editors off for 1.0.0 (Lateralus).

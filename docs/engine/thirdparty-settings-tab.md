@@ -17,9 +17,10 @@ ArrowQueue, HudQuick, Steam avatars and AirSalvo (`TeamVoice.SettingsPage`). Lab
 - Voice goes peer to peer over Steam networking (`TeamVoice.Steam`), not through an ActualArrow server.
 - Compact score panel: finds the top-right buttons by screen heuristics (small Selectables in the top 10% of the screen); replays change that
   set, so FA leaves it off in replays.
-- FA changes (`ThirdPartyOptions.cs`): rows ArrowQueue Mode and CreateOpen and HudQuick EconomyBar not built; `HudQuick.Economy.Draw` skipped
+- FA changes (`ThirdPartyOptions.cs`): both [HUD editors](hud-editor.md) off for 1.0.0; rows ArrowQueue Mode and CreateOpen and HudQuick EconomyBar not built; `HudQuick.Economy.Draw` skipped
   and EconomyBar kept off; `CompactScorePanel.Update` skipped in replays (Restore once); `SpeerTab.Rename` -> "Freedom Arrow".
 - Settings files: `ThirdPartyCfg.cs` moves these categories to `UserData/FreedomArrow/ThirdParty/`.
 
 ## Document change log
 - 2026-12-10 15:5x PST (America/Los_Angeles) — First version.
+- 2026-12-29 10:23 PST (America/Los_Angeles) — HUD editors off for 1.0.0.

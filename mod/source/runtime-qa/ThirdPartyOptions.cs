@@ -14,11 +14,19 @@ namespace FreedomArrow;
 //   stays (FlatIncomeMod's own Restore() is called once when a replay is recognised, in case it applied in the first second). It places itself from the "top right buttons" it finds on screen (small Selectables in the top 10% of the screen), and a replay's
 //   controls change that set. In a live match it runs as before.
 // - Tab name: TeamVoice.SpeerTab.Rename(name) names the merged tab ("Mods" / "Моды"); it gets "Freedom Arrow".
+// - HUD editors off for 1.0.0 (Lateralus 29 Dec 2026, thread Lateralus UI: "Can we just disable the button for 1.0.0 and fix it in a later patch";
+//   what is wrong with them: docs/engine/hud-editor.md). While HudEditors is false:
+//   HudQuick.Corner.Update and .Build are skipped = no HUD button top right in battle, so no menu and no editor behind it;
+//   HudQuick.Hider.Apply is skipped = a panel hidden earlier in that menu (chat, minimap, ...) shows again, there would be no way back to it;
+//   the settings rows "HUD button in battle" (HudQuick Enabled) and "Move HUD panels" are left out. "Reset all moved HUD panels" stays.
+//   No player's setting or saved layout is changed: set HudEditors to true and all of it is back.
 // Logs: one install line per part with the patched method, the first time each part acts, the first error (that part then stays out).
 static class ThirdPartyOptions
 {
     static readonly HashSet<string> Hidden=new(){"ArrowQueue.Mode","ArrowQueue.CreateOpen","HudQuick.EconomyBar"};
     const string TabName="Freedom Arrow";
+    static readonly bool HudEditors=false;
+    static bool hudBroken,hudSaid,rowSaid;
     static bool rowsBroken,econBroken,scoreBroken,tabBroken,econSaid,scoreSaid,tabSaid;
     static int rowsSaid;
     static float nextReplayCheck=-1f;static bool replay,wasReplay;static System.Reflection.MethodInfo restore;
@@ -31,13 +39,41 @@ static class ThirdPartyOptions
         restore=AccessTools.Method(AccessTools.TypeByName("FlatIncomeMod.CompactScorePanel"),"Restore");
         Patch(h,"TeamVoice.SpeerTab","Rename",nameof(Rename),$"settings tab named '{TabName}'");
         EconomyOff();
+        if(HudEditors)return;
+        Hidden.Add("HudQuick.Enabled");
+        Patch(h,"HudQuick.Corner","Update",nameof(NoHudMenu),"HUD button in battle off (search)");
+        Patch(h,"HudQuick.Corner","Build",nameof(NoHudMenu),"HUD button in battle off");
+        Patch(h,"HudQuick.Hider","Apply",nameof(NoHudMenu),"panels hidden in the HUD menu show again");
+        Patch(h,"FlatIncomeMod.SettingsTab","Build",nameof(NoEditorRow),"settings row 'Move HUD panels' left out",true);
     }
-    static void Patch(HarmonyLib.Harmony h,string type,string method,string prefix,string what)
+    static void Patch(HarmonyLib.Harmony h,string type,string method,string prefix,string what,bool post=false)
     {
         var t=AccessTools.TypeByName(type);var m=t==null?null:AccessTools.Method(t,method);
         if(m==null){MelonLogger.Warning($"FREEDOM_ARROW_THIRD_PARTY_OPTIONS {type}.{method} not found: {what} skipped");return;}
-        h.Patch(m,prefix:new HarmonyMethod(typeof(ThirdPartyOptions),prefix));
-        MelonLogger.Msg($"FREEDOM_ARROW_THIRD_PARTY_OPTIONS installed: {type}.{method} (prefix): {what}");
+        var ours=new HarmonyMethod(typeof(ThirdPartyOptions),prefix){priority=Priority.First};   // First: before TeamVoice translates the rows
+        if(post)h.Patch(m,postfix:ours);else h.Patch(m,prefix:ours);
+        MelonLogger.Msg($"FREEDOM_ARROW_THIRD_PARTY_OPTIONS installed: {type}.{method} ({(post?"postfix":"prefix")}): {what}");
+    }
+
+    static bool NoHudMenu()
+    {
+        if(!hudSaid){hudSaid=true;MelonLogger.Msg("FREEDOM_ARROW_THIRD_PARTY_OPTIONS HUD menu and its button skipped");}
+        return false;
+    }
+    static void NoEditorRow()
+    {
+        if(hudBroken)return;
+        try
+        {
+            if(AccessTools.Field(AccessTools.TypeByName("FlatIncomeMod.SettingsTab"),"_opts")?.GetValue(null) is not System.Collections.IList rows)throw new MissingFieldException("SettingsTab._opts");
+            for(int i=rows.Count-1;i>=0;i--)
+            {
+                if(rows[i] is not object row||AccessTools.Field(row.GetType(),"Label")?.GetValue(row) as string!="Move HUD panels")continue;
+                rows.RemoveAt(i);
+                if(!rowSaid){rowSaid=true;MelonLogger.Msg("FREEDOM_ARROW_THIRD_PARTY_OPTIONS settings row 'Move HUD panels' left out");}
+            }
+        }
+        catch(Exception e){hudBroken=true;MelonLogger.Error("FREEDOM_ARROW_THIRD_PARTY_OPTIONS HUD editor row stays: "+e.Message);}
     }
 
     static bool NoRow(string cat,string id,ref string __result)
