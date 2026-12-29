@@ -143,7 +143,9 @@ def _kit(override, read, have, models, align, out):
     keep = [u for u in models if u in REJECT or u in PREVIEW or u in TURN_ONLY or _is_plane(u)]
     # 3 Dec (0.9.11-dev.1 skipped the whole kit on one changed Preview mesh, m_pzh2000_lo_static.fam): held units are left out of
     # the kit's input, and a unit whose model no longer matches his checksums is left out too (build log "excluded"); the rest applies.
-    excluded, tries = set(keep), []
+    # 28 Dec 2026 (1.0.0-dev.11): a unit that left the mod (DE Wiesel AWC) is still in his tables; it is left out as a held one.
+    left = {r['unit'] for r in json.loads((HERE / 'QA/publisher-slot-audit.json').read_bytes())['rows']} - set(models)
+    excluded, tries = set(keep) | left, []
     while True:
         stage = Path(tempfile.mkdtemp(prefix='kit-out-', dir=out)) / 'overlay'
         try:
@@ -156,7 +158,7 @@ def _kit(override, read, have, models, align, out):
                 return {'applied': False, 'why': str(x), 'excluded_for_changes': tries}
             tries.append(f'{sorted(hit - excluded)}: {x}'); excluded |= hit
     new = json.loads((stage / build_publisher.MODELS / 'models.json').read_bytes())
-    keep = sorted(excluded)
+    keep = sorted(excluded & set(models))
     held = set().union(set(), *(_files(models[u]) for u in keep))
     out_dir = stage / build_publisher.MODELS; changed, units = 0, 0
     whl = {}   # the kit writes wheel splits over some original names; they get their own name so the originals stay as they were
