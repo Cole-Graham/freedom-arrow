@@ -20,8 +20,8 @@ later sections (they tune rows by number: the JRVG-1's 76 mm gun and round, auto
   mod/option-ids.json are marked 'gone: ' so that nothing takes their number.
 Tank tiers (armour front KE / HEAT, price): Leopard 2A6 and 2A6MA2 = M1A2 (650 / 750, 160); Leopard 2A7 = the base game's own Leopard 2A7 (750 / 1100, 210,
 L/55A1 with DM63A1); Leclerc Séries XXI = M1A2 SEP (750 / 950, 205); Leclerc XLR = M1A2 SEP v2 (750 / 950, 220); C1 Ariete = M1A2 (650 / 750, 160);
-Challenger 2 TES Megatron 800 / 1150, 230, 60 / 30 km/h (sides as the Abrams with TUSK II, which the TES kit is the British answer to: Virgil's pick);
-Challenger 2 LEP 750 / 1075, 195; Challenger 3 850 / 1150 (price stays 280). Not here: KF51 Panther, KF41 Lynx and the German Leopard 2A8, which Osama set himself
+Challenger 2 TES Megatron 800 / 1150, 215 (230 until 29 Dec 13:48), 60 / 30 km/h (sides as the Abrams with TUSK II, which the TES kit is the British answer to: Virgil's pick);
+Challenger 2 LEP 750 / 1075, 195, 60 / 30 km/h as well; Challenger 1 APFSDS 375-425; Challenger 3 850 / 1150 (price stays 280). Not here: KF51 Panther, KF41 Lynx and the German Leopard 2A8, which Osama set himself
 the same night in Virgil's channel (osama_kf51_1229.py, osama_kf41_1229.py, osama_armour_1229.py).
 Nothing here has been fired in a match."""
 SLOTS = [f'Turret{i}Id' for i in range(21)]
@@ -76,7 +76,7 @@ AMMO = {
     'OE120': (540, 'OE 120 F1 HE', {}),
     'L27A1': (255, 'L27A1 APFSDS', {}),             # CHARM 3. Osama: "475-525" = the M829A2's row
     'L26A1': (255, 'L26A1 APFSDS', {'PenetrationAtMinRange': 475.0, 'PenetrationAtGroundRange': 425.0}),   # CHARM 1 on the LEP card. Osama: "425-475"
-    'L23A1': (257, 'L23A1 APFSDS', {}),
+    'L23A1': (257, 'L23A1 APFSDS', {'PenetrationAtMinRange': 425.0, 'PenetrationAtGroundRange': 375.0}),   # Challenger 1. Osama 29 Dec 2026 13:47: "challenger 1 mk3 APFSDS is 375-425" (it had the M1A1HC round's 450-500)
     'L31': (171, 'L31A7 HESH', {'HUDIcon': 'AMMO_US_TANK_120_HE'}),   # the game's one modern HESH row (105 mm M393A1)
     'CL3143': (256, 'CL3143 APFSDS', {}),
     'CL3105': (253, 'CL3105 HEAT', {}),
@@ -112,9 +112,10 @@ UNITS = {
                        'swap': {266: 'CN120', 27: M2, 18: 'AANF1'}, 'ammo': {'CN120': [('OFL_F1', 22), ('OECC', 12), ('OE120', 6)], M2: [(19, 200)], 'AANF1': [(27, 1140)]}},
     'FR Leclerc XLR v3': {**TANK, 'cost': 220, 'armor': {'KinArmorFront': 750, 'HeatArmorFront': 950}, 'sensor': 23,
                           'swap': {266: 'CN120', 27: M2, 18: FNMAG}, 'ammo': {'CN120': [('SHARD', 22), ('OECC', 12), ('OE120', 6)], M2: [(19, 200)], FNMAG: [(27, 1140)]}},
-    'UK Challenger 2': {**TANK, 'cost': 230, 'armor': {'KinArmorFront': 800, 'HeatArmorFront': 1150, 'KinArmorSides': 180, 'HeatArmorSides': 500}, 'speed': (60.0, 45.0, 30.0),
+    # Osama 29 Dec 2026 13:48: "all challenger 2 tanks are 60 forward 30 reverse speed, challenger 2 TES is 210 pts", "sorry the TES is 215 pts" (it was 230; the LEP had the M1A2's 70 / 35)
+    'UK Challenger 2': {**TANK, 'cost': 215, 'armor': {'KinArmorFront': 800, 'HeatArmorFront': 1150, 'KinArmorSides': 180, 'HeatArmorSides': 500}, 'speed': (60.0, 45.0, 30.0),
                         'swap': {266: 'L30', 27: 'L94', 18: 'L37'}, 'ammo': {'L30': [('L27A1', 25), ('L31', 24)], 'L94': [(27, 1140)], 'L37': [(27, 1140)]}},
-    'UK Challenger 2 v2': {**TANK, 'cost': 195, 'armor': {'KinArmorFront': 750, 'HeatArmorFront': 1075},
+    'UK Challenger 2 v2': {**TANK, 'cost': 195, 'armor': {'KinArmorFront': 750, 'HeatArmorFront': 1075}, 'speed': (60.0, 45.0, 30.0),
                            'swap': {266: 'L30', 27: 'L94', 18: 'L37'}, 'ammo': {'L30': [('L26A1', 25), ('L31', 24)], 'L94': [(27, 1140)], 'L37': [(27, 1140)]}},
     'TEST UK Challenger 3': {'keep': {'Armory M1A2C': (DEF, TROPHY)}, 'drop': TANK['drop'], 'armor': {'KinArmorFront': 850, 'HeatArmorFront': 1150},
                              'swap': {266: 719, 27: 'L94', 18: 'L37'}, 'ammo': {719: [(575, 16), (576, 15)], 'L94': [(27, 1140)], 'L37': [(27, 1140)]}},
