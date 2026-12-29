@@ -494,7 +494,7 @@ internal static partial class Commander
     // cost 0 and are left out. The engine's groups are used only when the spotting state cannot be read.
     static readonly Dictionary<string, float> planeSeenAt = new();   // by side: an enemy plane last seen
     static float Money(EcsEventBus bus, Bot o) { try { return bus.Gameplay.GetMoney.Invoke(o.Uid); } catch { return 0f; } }
-    internal sealed class Seen { public Vector3 At, Vel; public float T; public int Cost, Role, Uid, Type, Unit; }   // Unit: the id of its card, for planes
+    internal sealed class Seen { public Vector3 At, Vel; public float T; public int Cost, Role, Uid, Type, Unit; public string Name = ""; }   // Unit and Name: the id and the name of its card, for planes
     static readonly Dictionary<string, Dictionary<long, Seen>> helos = new(); static readonly Dictionary<string, Dictionary<long, Seen>> seen = new(); static readonly Dictionary<long, (string side, int cost, int role, int type)> unitInfo = new();
     static readonly Dictionary<string, List<(Vector3 at, int cost, bool armour, int best)>> pictures = new(); static float pictureAt; static bool pictureBroken; static int pictureLogs;
     static void Picture(float now)
@@ -511,7 +511,7 @@ internal static partial class Commander
                 var to = NativeEcs.Read<Il2CppBrokenArrow.Client.Ecs.FogOfWar.Components.FogOfWarComponent>(e).VisibleTo; if (to == null || to.Count == 0) continue;
                 string by = ""; foreach (var o in to) { var oe = o; if (!oe.IsAlive) continue; var oi = Info(oe, System.Runtime.CompilerServices.Unsafe.As<Il2CppDefaultEcs.Entity, long>(ref oe)); if (oi.side != "" && oi.side != u.side) { by = oi.side; break; } }
                 if (by == "") continue; if (by == llmSide) Spotted(e, k, u, now);
-                if (u.type >= 8) { if (u.type == 16) planeSeenAt[by] = now; var sky = u.type == 8 ? helos : jets; if (!sky.TryGetValue(by, out var hd)) sky[by] = hd = new(); hd[k] = new Seen { At = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"), T = now, Cost = u.cost, Role = u.role, Type = u.type, Unit = u.type == 16 ? NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(e)?.UnitData?.Id ?? 0 : 0 }; continue; }   // helicopters and planes apart: only the LLM's team reads them
+                if (u.type >= 8) { if (u.type == 16) planeSeenAt[by] = now; var sky = u.type == 8 ? helos : jets; if (!sky.TryGetValue(by, out var hd)) sky[by] = hd = new(); var card = u.type == 16 ? NativeEcs.Read<Il2CppBrokenArrow.Shared.Ecs.Components.UnitComponent>(e)?.UnitData : null; hd[k] = new Seen { At = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"), T = now, Cost = u.cost, Role = u.role, Type = u.type, Unit = card?.Id ?? 0, Name = card?.HUDName ?? "" }; continue; }   // helicopters and planes apart: only the LLM's team reads them
                 spotted++;
                 if (!seen.TryGetValue(by, out var d)) seen[by] = d = new();
                 var pos = NativeEcs.Property<Il2CppBrokenArrow.Shared.Ecs.Components.TransformComponent, Vector3>(e, "Position"); var vel = d.TryGetValue(k, out var was) && now - was.T is > 0.5f and < 7f ? (pos - was.At) / (now - was.T) * 0.6f + was.Vel * 0.4f : Vector3.zero;

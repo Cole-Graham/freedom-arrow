@@ -70,6 +70,11 @@ internal static class PlaneRules
     // line it must not cross, the known SAMs); aimed: the enemy plane aims at it. Close in: at 1,150 a missile needs 5 s for 5,500, and both fly at each other, so what is missing to its own reach is gone sooner than the second one arrives
     internal enum Duel { None, Attack, Close, Away }
     internal static Duel Fight(bool missiles, bool aimed, float far, float reach, float closest) => !missiles || reach <= 0f ? Duel.None : far <= reach ? Duel.Attack : closest <= 0.95f * reach ? Duel.Close : aimed ? Duel.Away : Duel.None;
+    // fighter_dive (Osama 28 Dec 2026: "can you just have them dive our fighters", "instead of hovering"; Virgil, V285): 1 = in the opening, 2 = the whole match
+    internal static bool Dives(float number, bool open) => number >= 1.5f || number >= 0.5f && open;
+    // the dive: at the enemy plane from any distance. toGo: to the nearest point to it that it may fly to; turned: it was sent back less than TurnsFor seconds ago. Away only when the line or a SAM keeps it out of its own reach
+    internal static Duel Dive(bool missiles, bool aimed, float far, float reach, float closest, float toGo, bool turned) => !missiles || reach <= 0f ? Duel.None : far <= reach ? Duel.Attack : closest <= 0.95f * reach ? Duel.Close : aimed || turned || toGo < 600f ? Duel.Away : Duel.Close;
+    internal const float TurnsFor = 8f;
     internal const float MissileFlies = 8f, OpenFor = 240f, HeliBreak = 450f;   // HeliBreak: the game flies an attack on a helicopter as a dive that ends 100 from it (PLANE_VS_HELI_DIVE_END_DISTANCE), so it is ended here
     // the hunt for a helicopter: go on, or why not. heli and plane: distances to the enemy's spawn
     internal enum Hunt { Go, Spawn, Near } internal static Hunt Hunts(float heli, float plane, float far, float keep) => heli < keep || plane < keep + 300f ? Hunt.Spawn : far < HeliBreak ? Hunt.Near : Hunt.Go;

@@ -62,7 +62,7 @@ internal static class AiRules
         Gunships = Llm("Gunships", "an attack helicopter against a mass of armour", "BuyingPicture"),
         Artillery = Llm("Artillery", "a mortar for each bot, guns against masses, fire missions", "BuyingPicture"),
         PlaneBudget = Llm("PlaneBudget", "planes from a budget of their own, better ones, one fighter for the team", "BuyingPicture", "PlaneRuns"),
-        FighterFights = Llm("FighterFights", "a fighter turns on the enemy plane that shoots at it; off until the server says fighter_fights_back 1. The fighters of the ordinary bots attack within the radius of their patrol order", "PlaneRuns"),
+        FighterFights = Llm("FighterFights", "a fighter turns on the enemy plane that shoots at it; off until the server says fighter_fights_back 1; with fighter_dive it flies at every enemy plane the team sees. The fighters of the ordinary bots attack within the radius of their patrol order", "PlaneRuns"),
         BoldOpening = Llm("BoldOpening", "the fighter of the opening holds further forward, follows further and attacks on sight, by the numbers of the server; the ordinary bots buy no fighter in the opening", "PlaneRuns"),
         OpeningHeliHunt = Llm("OpeningHeliHunt", "in the opening a fighter with a missile for helicopters hunts one, away from the enemy's spawn; off until the server says open_heli_hunt 1", "PlaneRuns"),
         BestOpeningFighter = Llm("BestOpeningFighter", "the fighter of the opening is a stealth plane or one with the longest missiles, and fires from as far as they reach; off until the server says open_fighter 1. The ordinary bots buy no fighter in the opening", "PlaneBudget");
