@@ -1,8 +1,8 @@
 {
   "id": "freedomarrow.gameplay",
   "name": "Freedom Arrow — 0.9 (China)",
-  "version": "1.0.0-dev.12",
+  "version": "1.0.0-rc.1",
   "type": "modpack",
-  "description": "Freedom Arrow 1.0.0-dev.12: dev build. European Coalition: new Italian, German, Dutch and French vehicles, new Challenger 3 model, national markings on the F-35 and F-16, missile numbers back to the base game; units find targets by themselves again; everything of 1.0.0-dev.11.",
+  "description": "Freedom Arrow 1.0.0-rc.1: release candidate of 1.0.0. Play vs DeepSeek and the ordinary bots play better, towing, lobby settings for bots, zone values and score box, refund time by plane, previews of the European Coalition and Taiwan, and every 1.0.0 change since 0.9.16c.",
   "repo": "Cole-Graham/freedom-arrow"
 }
