@@ -15,7 +15,6 @@ using Il2CppBrokenArrow.MissionEditor.MissionResolver;                    // Sce
 using Il2CppBrokenArrow.MissionEditor.Storage;                           // ScenarioMetaFile, ScenarioPublicOption
 using Il2CppBrokenArrow.Shared.Ecs.Services;                             // Session
 using Il2CppBrokenArrow.Client.Ecs.Decks;                                // DeckService
-using Options = Il2CppBrokenArrow.DataBase.Models.Options;                // slot options
 using Il2CppBrokenArrow.Client.Ecs.Decks.Models;                         // IDeckDataModel
 using Il2CppBrokenArrow.Client.Ecs.Decks_v2;                             // PreloadSharedPlayerDeck
 using Il2CppBrokenArrow.Client.Ecs.Campaign;                             // CampaignService
@@ -1208,8 +1207,8 @@ namespace BALocalSkirmish
         }
     }
 
-    // Saved decks can hold options this mod deleted or moved to a new card. Replace those options with the
-    // default option of the same slot before the game builds the slot. The game fills in defaults only when a unit
+    // Saved decks can hold options this mod deleted or moved to a new card. Take those options off and
+    // give the slot its default option (DeckLoadout.cs) before the game builds the slot. The game fills in defaults only when a unit
     // has no options left, so a deleted gun next to a valid armor option left the unit without weapons (M8 AGS, 28 Dec 2026).
     [HarmonyPatch(typeof(DeckService), "PostLoad")]
     static class DeckGuardPatch
@@ -1232,23 +1231,6 @@ namespace BALocalSkirmish
             _renumbered = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, int>>(File.ReadAllText(path));
             return _renumbered;
         }
-        // The option the game takes for this slot: the marked default, else the lowest Order. Null when the slot is gone or filled.
-        static DeckModData Default(DataBaseService db, Il2CppSystem.Collections.Generic.List<DeckModData> mods, int index, int unit)
-        {
-            int slot = mods[index].ModID;
-            for (int i = 0; i < mods.Count; i++) if (i != index && mods[i]?.ModID == slot) return null;
-            var mod = db.GetModificationById(slot);
-            if (mod == null || mod.UnitId != unit) return null;
-            var options = db.GetOptionsByModificationId(slot);
-            if (options == null) return null;
-            Options best = null;
-            foreach (var option in new Il2CppSystem.Collections.Generic.List<Options>(options))
-            {
-                if (option == null || Moved().TryGetValue(option.Id, out int parent) && parent == unit) continue;
-                if (best == null || (option.IsDefault, -option.Order, -option.Id).CompareTo((best.IsDefault, -best.Order, -best.Id)) > 0) best = option;
-            }
-            return best == null ? null : new DeckModData(mod, best);
-        }
         static void Clean(DataBaseService db, Il2CppSystem.Collections.Generic.List<DeckModData> mods, int unit, string deck)
         {
             var f21Slots = new HashSet<int>();
@@ -1267,16 +1249,10 @@ namespace BALocalSkirmish
                 bool moved = Moved().TryGetValue(option, out int parent) && parent == unit;
                 var resolved = db.GetOptionById(option);
                 if (!moved && resolved != null && (unit != 981 || f21Slots.Add(resolved.ModificationId))) continue;
-                var fallback = Default(db, mods, i, unit);
-                if (fallback != null)
-                {
-                    mods[i] = fallback;
-                    MelonLogger.Msg($"[DeckGuard] deck '{deck}': option {option} replaced by the default {fallback.OptionID} on unit {unit}.");
-                    continue;
-                }
                 MelonLogger.Msg($"[DeckGuard] deck '{deck}': option {option} removed from unit {unit}.");
                 mods.RemoveAt(i);
             }
+            FreedomArrow.DeckLoadout.Fill(db, mods, unit, deck, "load");   // also for a card that was saved again after the option had been taken off it
         }
         static void Prefix(DeckService __instance, DeckDataModel deckModel)
         {

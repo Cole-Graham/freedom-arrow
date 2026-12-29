@@ -14,10 +14,24 @@ static class DeckCodeLog
     public static void Install(HarmonyLib.Harmony h)
     {
         var m=AccessTools.Method(typeof(SharedPlayerDeck),nameof(SharedPlayerDeck.SetDeck))??throw new MissingMethodException("SharedPlayerDeck.SetDeck");
-        h.Patch(m,postfix:new HarmonyMethod(typeof(DeckCodeLog),nameof(After)));
+        h.Patch(m,prefix:new HarmonyMethod(typeof(DeckCodeLog),nameof(Before)),postfix:new HarmonyMethod(typeof(DeckCodeLog),nameof(After)));
         MelonLogger.Msg("FREEDOM_ARROW_DECK_CODE_LOG installed: each player's deck code is logged when the battle sets their deck");
     }
     public static void Clear()=>seen.Clear();
+    // before the battle takes the deck: every card has its whole loadout, also in a deck that did not come through the deck guard (DeckLoadout.cs)
+    static void Before(IDeckDataModel inputDeck)
+    {
+        try
+        {
+            var m=inputDeck?.TryCast<DeckDataModel>();var slots=m?._slots;if(slots==null||!GameServices.TryGetService<Il2CppBrokenArrow.Shared.Ecs.DataBaseService>(out var db)||db==null||!db.IsLoaded)return;
+            foreach(Il2CppNetworkCommon.Enums.Common.UnitCategoryType c in Enum.GetValues(typeof(Il2CppNetworkCommon.Enums.Common.UnitCategoryType)))
+            {
+                if(!slots.TryGetValue(c,out var row)||row==null)continue;
+                for(int i=0;i<row.Length;i++){var s=row[i];if(s==null||s.UnitID==0)continue;DeckLoadout.Fill(db,s.ModList,s.UnitID,m.Name,"battle");if(s.TransportID!=0)DeckLoadout.Fill(db,s.TransportModList,s.TransportID,m.Name,"battle");}
+            }
+        }
+        catch(Exception x){MelonLogger.Warning("FREEDOM_ARROW_DECK_LOADOUT battle check failed: "+x.Message);}
+    }
     static void After(int playerUID,IDeckDataModel inputDeck)
     {
         if(broken||inputDeck==null)return;

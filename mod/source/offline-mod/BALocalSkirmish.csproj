@@ -18,6 +18,7 @@
   <ItemGroup>
     <Compile Include="LocalSkirmish.cs" />
     <Compile Include="..\runtime-qa\GameServices.cs" Link="GameServices.cs" />
+    <Compile Include="..\runtime-qa\DeckLoadout.cs" Link="DeckLoadout.cs" />
   </ItemGroup>
 
   <!-- These assemblies are generated the first time you launch the game with
