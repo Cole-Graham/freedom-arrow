@@ -73,6 +73,7 @@ BRITISH = {
 #   lgb500    damage 26, radius 48         LS-6 250kg (28, 50)                 8 for 60 (J-20S)                        10
 #   lgb1000   36, 60                       LS-6 500kg (36, 60)                 4 for 60 (J-35, J-16, J-20S)            15
 #   lgb2000   56, 75                       LS-6 1000kg (56, 75)                2 for 60 (J-35, J-20S, MD-22)           30
+#   jassm     Storm Shadow, SCALP-EG, Taurus: the JASSM's numbers and the base game's price, two for 130 on the F-15EX and the F-117 (Virgil 28 Dec 2026, V282, on Osama's "decide yourself")
 #   cruise    70, penetration 250          YJ-15 (70, 250, faster), CJ-10K     4 for 165 (J-16), 6 for 225 (H-6K)      40
 #   fcasw     the same at twice the speed  YJ-12 (70, 250, speed 1000)         4 for 195 (H-6K)                        55
 #   bomb500   26, 48                       250 kg bomb (28, 50)                8 for 40 (J-10C)                        5
@@ -92,14 +93,14 @@ BRITISH = {
 #   no round of China to compare with: sparrow (AIM-7M, range 3000: as the MICA EM), cbu78 (half the GB-6's penetration and damage, not guided: 10),
 #   napalm (BLU-1, 40 damage, 500 range: as the 500 kg bomb, 7.5), fae (Qingyun FAE: its 70 for two stays)
 PRICE = {
-    'ir': {2: 25, 4: 40, 6: 55}, 'amraam': {2: 35, 4: 70, 6: 105, 8: 140}, 'bomb1000': {4: 40}, 'cluster': {2: 50}, 'micaem': {2: 25, 4: 45, 6: 65}, 'meteor': {2: 60, 3: 90, 4: 120, 6: 180}, 'cruise': {1: 40, 2: 80}, 'fcasw': {2: 110}, 'lgb500': {2: 20, 4: 40, 6: 60, 8: 75}, 'lgb1000': {2: 30},
+    'ir': {2: 25, 4: 40, 6: 55}, 'amraam': {2: 35, 4: 70, 6: 105, 8: 140}, 'bomb1000': {4: 40}, 'cluster': {2: 50}, 'micaem': {2: 25, 4: 45, 6: 65}, 'meteor': {2: 60, 3: 90, 4: 120, 6: 180}, 'cruise': {1: 40, 2: 80}, 'jassm': {1: 65, 2: 130}, 'fcasw': {2: 110}, 'lgb500': {2: 20, 4: 40, 6: 60, 8: 75}, 'lgb1000': {2: 30},
     'lgb2000': {1: 30, 2: 60, 4: 120}, 'bomb500': {2: 10, 4: 20, 12: 60}, 'brim': {3: 60, 6: 100, 9: 140}, 'spear': {6: 90, 8: 120, 12: 180}, 'arm': {2: 40, 4: 60, 5: 75, 6: 85}, 'maverick': {2: 50, 4: 105, 6: 155}, 'crv7p': {38: 30, 72: 55, 76: 55},
     'glide': {4: 100}, 'antiship': {4: 140}, 'akf': {2: 70}, 'pl15': {4: 90}, 'bomb2000': {4: 50}, 'sparrow': {2: 25}, 'cbu78': {10: 100}, 'napalm': {4: 30}, 'fae': {2: 70},
     'brimh': {8: 120, 16: 240}, 'hellfire': {8: 90, 16: 180}, 'pars': {8: 100}, 'wire': {4: 30, 8: 45}, 'as11': {4: 20}, 'aamh': {4: 50}, 'rockets': {14: 15, 24: 15, 38: 30, 44: 35, 68: 50, 76: 60},
     'martlet': {10: 15, 20: 30}, 'gun': {400: 10},
 }
-FAMILY = {'aim9_tip': 'ir', 'amraam': 'amraam', 'pwii': 'lgb1000', 'mk13': 'bomb1000', 'bl755': 'cluster', 'snebp': 'crv7p', 'iris_tip': 'ir', 'micair_tip': 'ir', 'asraam': 'ir', 'asraam_tip': 'ir', 'aim9': 'ir', 'micaem': 'micaem', 'meteor': 'meteor', 'meteor_tip': 'meteor', 'meteor2': 'meteor', 'scalp': 'cruise',
-          'taurus': 'cruise', 'storm': 'cruise', 'fcasw': 'fcasw', 'aasm3': 'lgb500', 'gbu49': 'lgb500', 'gbu54': 'lgb500', 'paveway': 'lgb500', 'gbu48': 'lgb1000', 'aasm1000': 'lgb2000', 'gbu50': 'lgb2000',
+FAMILY = {'aim9_tip': 'ir', 'amraam': 'amraam', 'pwii': 'lgb1000', 'mk13': 'bomb1000', 'bl755': 'cluster', 'snebp': 'crv7p', 'iris_tip': 'ir', 'micair_tip': 'ir', 'asraam': 'ir', 'asraam_tip': 'ir', 'aim9': 'ir', 'micaem': 'micaem', 'meteor': 'meteor', 'meteor_tip': 'meteor', 'meteor2': 'meteor', 'scalp': 'jassm',
+          'taurus': 'jassm', 'storm': 'jassm', 'fcasw': 'fcasw', 'aasm3': 'lgb500', 'gbu49': 'lgb500', 'gbu54': 'lgb500', 'paveway': 'lgb500', 'gbu48': 'lgb1000', 'aasm1000': 'lgb2000', 'gbu50': 'lgb2000',
           'gbu24': 'lgb2000', 't25x3': 'bomb500', 'mk82': 'bomb500', 'mk82x2': 'bomb500', 'brim3': 'brim', 'spear3': 'spear', 'spear4': 'spear', 'spear6': 'spear', 'harm': 'arm', 'aargm': 'arm', 'alarm': 'arm',
           'maverick': 'maverick', 'crv7p': 'crv7p', 'brim4': 'brimh', 'hellfire4': 'hellfire', 'hellfire4v': 'hellfire', 'pars4': 'pars', 'hot4': 'wire', 'tow4': 'wire', 'tow2': 'wire', 'as11': 'as11', 'mistral2': 'aamh',
           'stinger2': 'aamh', 'crv7L': 'rockets', 'crv7R': 'rockets', 'sneb22L': 'rockets', 'sneb22R': 'rockets', 'sneb12L': 'rockets', 'sneb12R': 'rockets', 'apkwsL': 'rockets', 'apkwsR': 'rockets',

@@ -2,7 +2,7 @@
 
 rounds()  "ok why are we just making up goofy stats for random weapons?": a missile of ours has the numbers of the base game's row it was copied from; name, picture and model stay its own.
           ASRAAM = AIM-9. MICA IR and MICA EM = the Taiwanese rows (made later, so their numbers stand here and check() compares them; the Taiwanese MICA IR is the AIM-9's row). Starstreak = RBS 70 Bolid (Stormer HVM: the vehicle row; on foot with the Stinger J's range, Osama 21:4x). Mistral 3 on foot = the Unimog's Mistral-3.
-          Brimstone 3 = JAGM-MR. FC/ASW (no unit carries it) = JSM. SPEAR 3 flies as the JSM; its warhead stays the small one, a quarter of the JSM's. Folgore HE = the SPG-9's OG-9V.
+          Brimstone 3 = JAGM-MR. FC/ASW (no unit carries it) = JSM. Storm Shadow, SCALP-EG and Taurus = JASSM, priced as it (euro_packages_1225.PRICE, 'jassm'). SPEAR 3 flies as the JSM with the warhead of the GBU-53 (V282). Folgore HE = the SPG-9's OG-9V.
           Prices: ASRAAM and MICA IR were already charged as the AIM-9. The two foot teams 60 and 65 -> 50, the base game's RBS 70 team with the same missile numbers.
 prices()  FV432 Bulldog 25 -> 50 (the base game charges 25 for reactive armour); Antitankgroep Spike LR2 100 -> 85 (the German MELLS-Trupp with the same missile: 75).
 names()   Sky Sabre and Grifo fire CAMM and CAMM-ER: own rows with every number of the AMRAAM and AMRAAM-ER of the NASAMS.
@@ -13,10 +13,10 @@ import osama_mars_1228
 EURO, NL, IT = 5, 92, 90
 KEEP = ('Id', 'Name', 'HUDName', 'HUDIcon', 'ModelFileName')
 FOOT = {'LowAltRange': 1000.0, 'HighAltRange': 500.0}
-WARHEAD = ('Damage', 'StressDamage', 'PenetrationAtMinRange', 'PenetrationAtGroundRange', 'HealthAOERadius', 'StressAOERadius', 'OverpressureRadius', 'SupplyCost', 'LaserGuided', 'IsTopArmorArmorAttack')
+SDB, WARHEAD = 297, ('Damage', 'StressDamage', 'PenetrationAtMinRange', 'PenetrationAtGroundRange', 'HealthAOERadius', 'StressAOERadius', 'OverpressureRadius', 'IgnoreCover', 'SupplyCost', 'ResupplyTime')
 # our round: (row to copy, fields that differ or stay)
 ROUNDS = {'UK ASRAAM (Missile A2A AIM9 Plane)': 59, 'EU MICA IR (UK ASRAAM (Missile A2A AIM9 Plane))': 59, 'EU Starstreak HVM': 573, 'EU Starstreak HVM (on foot)': 599, 'EU Mistral 3': 601,
-          'UK Brimstone 3 (Missile AT Hellfire JAGM-MR)': 936, 'UK Brimstone 3 (Missile AT Hellfire JAGM-MR) helicopter': 936, 'UK SPEAR 3 (Missile Cruise JSM)': 502, 'UK FC/ASW (Missile Cruise JSM)': 502, 'EU 80mm HE': 525}
+          'UK Brimstone 3 (Missile AT Hellfire JAGM-MR)': 936, 'UK Brimstone 3 (Missile AT Hellfire JAGM-MR) helicopter': 936, 'UK SPEAR 3 (Missile Cruise JSM)': 502, 'UK FC/ASW (Missile Cruise JSM)': 502, 'UK Storm Shadow (Missile Cruise JSM)': 302, 'EU SCALP-EG (UK Storm Shadow (Missile Cruise JSM))': 302, 'EU Taurus KEPD 350 (UK Storm Shadow (Missile Cruise JSM))': 302, 'EU 80mm HE': 525}
 
 # our EC225 is the base game's Mi-38T with these fields (tools/roc/roc.py, made later in the batch; check() compares)
 COUGAR = {'Cost': 80, 'InfantrySlots': 24, 'PortraitFileName': 'FA_ROC_VEH_EC225-Portrait', 'ThumbnailFileName': 'FA_PLA_VEH_ROC_EC225'}
@@ -32,7 +32,7 @@ def _tools(t, ok):
 def rounds(t, g, ok, rec):
     A, U = t['AmmunitionsJson'], t['Units']; rows, one = _tools(t, ok); out = {}
     for name, src in ROUNDS.items():
-        p = src; keep = KEEP + (WARHEAD if 'SPEAR' in name else ()); own = FOOT if 'on foot' in name else {}
+        p = src; keep = KEEP; own = FOOT if 'on foot' in name else {k: A[SDB][k] for k in WARHEAD} if 'SPEAR' in name else {}
         ids = [i for i, a in A.items() if a and (a['Name'] or '').strip() == name]; ok(len(ids) in ((1, 2) if 'Brimstone' in name else (1,)), (name, ids))
         for i in ids:
             new = {k: own.get(k, v) for k, v in A[p].items() if k not in keep and A[i][k] != own.get(k, v)}; was = {k: A[i][k] for k in new}
