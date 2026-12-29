@@ -36,7 +36,7 @@ def apply(t, g, ok, rec):
 
 MIRAGE = 'FR Mirage 2000D RMV'
 CAP = [('Light CAP (MICA EM)', 50, (5, 6)), ('CAP (MICA EM)', 70, (3, 4, 5, 6)), ('Heavy CAP (MICA EM)', 90, (1, 2, 3, 4, 5, 6))]   # as the ROC Mirage 2000-5; tips: MICA IR
-SEAD = ('Light SEAD (ARMAT)', 65, (1, 2))
+SEAD = [('Light SEAD (ARMAT)', 65, (1, 2)), ('Heavy SEAD (ARMAT)', 85, (1, 2, 3, 4))]   # the second: 22:06 "can the mirage get 4 SEAD missiles?"; price: four anti-radar missiles 60, as on every European plane
 
 
 def mirage(t, g, ok, rec):
@@ -44,14 +44,14 @@ def mirage(t, g, ok, rec):
     one = lambda tab, n: (lambda ids: (ok(len(ids) == 1, (n, tab, ids)), ids[0])[1])([i for i, r in t[tab].items() if r and (r.get('Name') or '').strip() == n])
     weapon = lambda x: rows('TurretWeaponsJson', TurretId=x)[0]['WeaponId']; u = one('Units', MIRAGE); (m,) = rows('ModificationsJson', UnitId=u); old = rows('OptionsJson', ModificationId=m['Id']); ok(len(old) == 5, 'five strike loadouts')
     from euro_packages_1225 import PRICE
-    ok(all(PRICE['micaem'][len(p)] + PRICE['ir'][2] == c for _, c, p in CAP) and PRICE['arm'][2] + PRICE['ir'][2] == SEAD[1], 'prices as the table says')
+    ok(all(PRICE['micaem'][len(p)] + PRICE['ir'][2] == c for _, c, p in CAP) and all(PRICE['arm'][len(p)] + PRICE['ir'][2] == c for _, c, p in SEAD), 'prices as the table says')
     src = one('TurretsJson', 'EU PylonTurret HARM ALARM'); w = weapon(src); (a,) = {r['AmmunitionId'] for r in rows('WeaponAmmunitionsJson', WeaponId=w)}
     na = g.add('AmmunitionsJson', A[a], {'Name': 'EU ARMAT (ALARM)', 'HUDName': 'ARMAT'}); nw = g.add('WeaponsJson', W[w], {'Name': 'EU ARMAT x1 (ALARM)', 'HUDName': 'ARMAT'}); nt = g.add('TurretsJson', T[src], {'Name': 'EU PylonTurret ARMAT'})
     for r in rows('TurretWeaponsJson', TurretId=src): g.add('TurretWeaponsJson', r, {'TurretId': nt, 'WeaponId': nw})
     em = one('TurretsJson', 'EU PylonTurret AMRAAM x1 MICA EM'); tip = old[0]['Turret7Id']; have = {r['TurretId'] for r in rows('TurretUnitsJson', UnitId=u)}; pat = rows('TurretUnitsJson', UnitId=u)[-1]; rafale = one('Units', OLD)
     aa = next(o for o in rows('OptionsJson', ModificationId=rows('ModificationsJson', UnitId=rafale)[0]['Id']) if ' CAP ' in o['UIName']); f5 = next(o for o in rows('OptionsJson', ModificationId=rows('ModificationsJson', UnitId=one('Units', F5))[0]['Id']) if 'SEAD' in o['UIName'])
-    for n, (ui, cost, at) in enumerate([*CAP, SEAD]):
-        x = nt if ui == SEAD[0] else em; o = f5 if x == nt else aa
+    for n, (ui, cost, at) in enumerate([*CAP, *SEAD]):
+        x = nt if 'SEAD' in ui else em; o = f5 if x == nt else aa
         g.add('OptionsJson', o, {'ModificationId': m['Id'], 'Name': f'EU {MIRAGE} {ui}', 'UIName': ui, 'Cost': cost, 'IsDefault': False, 'Order': len(old) + n, **{f'Turret{i}Id': tip if i in (7, 8) else x if i in at else EMPTY for i in range(1, 10)}})
     for x, wid, am in ((em, weapon(em), None), (nt, nw, na)):
         ok(x not in have, (x, 'new on the Mirage')); g.add('TurretUnitsJson', pat, {'UnitId': u, 'TurretId': x})

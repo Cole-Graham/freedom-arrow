@@ -5,7 +5,7 @@ elite infantry, NLAW ... Italy, also a mech spec but more emphasis on its vehcil
 
 Second pass (Osama 24 Dec 03:16: "don't worry about cost ... just focus on buidling fun unique infantry , each country has its own flavor"): every country
 has mechanics the other three do not have, and a gap its vehicles or allies must cover. Tiers = the game's own (ArmorValue 6 line, 8 shock, 10 elite).
-- Germany pins and spots, the tanks kill: MG3 KWS, MG3 on a tripod (450), airburst GMW, ALADIN drone team with 2500 optics. Average men, no elite rifle squad.
+- Germany pins and spots, the tanks kill: MG3 KWS, MG3 on a tripod (500, Osama 28 Dec 2026 22:07: "should be 1000m range"), airburst GMW, ALADIN drone team with 2500 optics. Average men, no elite rifle squad.
 - France lobs: LGI Mle F1 51 mm mortar (680 m on the card) and APAV40 rifle grenades. Smoke at range. Short reach against tanks outside the Akeron team.
 - United Kingdom ambushes: NLAW top attack, better concealment for the Rangers and recon. No knife weapon (Osama 13:3x: "Why is there a fucking knife weapon"). Few heavy support weapons.
 - Italy keeps vehicles fighting: faster Bersaglieri (24 instead of 18), a repair team, Folgore recoilless gun, flamethrower, swimmers, Hero-30. No infantry ATGM.
@@ -68,7 +68,7 @@ WEAPONS = {
     # MG3 on the field mount: the M2 tripod body and crew, MG3 sound and fire rate; cannot fire on the move.
     'MG3L': (206, 'MG3 Feldlafette', {'AudioPreset': 'WEAPON_SOUND_PRESET_INF_MACHINEGUN_Medium_Caliber_MG3', 'FlashPerShot': 0.9, 'MagazineSize': 60, 'MagazineReloadTimeMin': 4.0,
               'MagazineReloadTimeMax': 4.0, 'ShotsPerBurstMin': 1, 'ShotsPerBurstMax': 1, 'TimeBetweenBurstsMin': 1.0, 'TimeBetweenBurstsMax': 1.0, 'TimeBetweenShotsInBurst': 0.0},
-             [(153, {'HUDName': '7.62x51mm tripod', 'GroundRange': 450.0, 'DispersionHorizontalRadius': 3.0, 'DispersionVerticalRadius': 1.5})]),
+             [(153, {'HUDName': '7.62x51mm tripod', 'GroundRange': 500.0, 'DispersionHorizontalRadius': 3.0, 'DispersionVerticalRadius': 1.5})]),
     'G22': (764, 'G22A2', {}, [(389, {'HUDName': '.300 WM', 'GroundRange': 525.0})]),
     'G82': (56, 'G82', {}, [(275, None)]),
     # France
