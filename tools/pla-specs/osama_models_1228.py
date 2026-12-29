@@ -73,6 +73,9 @@ def apply(t, g, ok, rec, names):
             nm = g.add('ModificationsJson', m, {'UnitId': uid})
             for o in rows('OptionsJson', ModificationId=m['Id']):
                 ok(not o.get('ReplaceUnitId'), (name, 'source option swaps the unit', o['Id'])); g.add('OptionsJson', o, {'ModificationId': nm})
+        if name == 'IT Freccia AMC':   # the Stryker MC's standard mortar (weapon 5) has no rounds in the game either: it gets those of 'Mostly HE' (weapon 564)
+            ok(not rows('WeaponAmmunitionsJson', UnitId=uid, WeaponId=5), (name, 'standard mortar without rounds'))
+            for r in rows('WeaponAmmunitionsJson', UnitId=src, WeaponId=564): g.add('WeaponAmmunitionsJson', r, {'UnitId': uid, 'WeaponId': 5})
         for sa in sas: g.add('SpecializationAvailabilitiesJson', sa, {'UnitId': uid, **({'SpecializationId': spec} if spec else {})})
         riders = []
         if like == IT_RIDE:   # a transport row like the French ones, for every squad with a card in the Italian spec
@@ -86,7 +89,7 @@ def apply(t, g, ok, rec, names):
                 if len(rows('SquadMembersJson', UnitId=squad)) <= U[uid]['InfantrySlots']:
                     g.add('TransportAvailabilitiesJson', r, {'UnitId': uid}); riders.append(U[squad]['HUDName'])
         ok(riders or not like, (name, 'carries a squad'))
-        for tab in LINKS + ('ModificationsJson',): ok(len(rows(tab, UnitId=uid)) == len(rows(tab, UnitId=src)), (name, tab, 'copied'))
+        for tab in LINKS + ('ModificationsJson',): ok(len(rows(tab, UnitId=uid)) == len(rows(tab, UnitId=src)) + (2 if (name, tab) == ('IT Freccia AMC', 'WeaponAmmunitionsJson') else 0), (name, tab, 'copied'))
         res[name] = {'unit': uid, 'hud': hud, 'copy_of': f'{source} ({src})', 'cost': U[uid]['Cost'], 'spec': spec or [x['SpecializationId'] for x in sas], 'changed': change, 'riders': riders}
     rec.setdefault('osama_models_1228', {}).update(res)
     return res
