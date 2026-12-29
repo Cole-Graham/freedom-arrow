@@ -39,7 +39,10 @@ P
   log "$set building ($(python3 -c "import json;print(len(json.load(open('$cfg'))['units']))" ) units)"
   FA_SET=$set FA_UNITS=$cfg FA_IN=$N/in/$low timeout 5400 $U -batchmode -nographics -quit -buildTarget StandaloneWindows64 \
     -projectPath $N/fa-native -executeMethod FANative.BuildRocNative.Run -logFile $L
-  r=$?; [ $r = 0 ] || rc=$r
+  r=$?
+  # 28 Dec 2026 (1.0.0-dev.11): Unity threw (a stand-in prefab was not in the project) and still ended with 0, so the set looked built. No address list = not built.
+  [ $r != 0 ] || [ -s $N/fa-native/ServerData/FA_$set/addresses.txt ] || { r=1; log "$set: NOT BUILT, no addresses.txt: $(grep -m1 -A1 'threw exception' $L | tr '\n' ' ')"; }
+  [ $r = 0 ] || rc=$r
   # Previous bundle back for unchanged units (Lateralus 12 Dec, thread Lateralus4: "plan and implement it"). Unity can write an unchanged unit's
   # bundle with the same data in another order (the vanilla template's animator name table), which made players download it again. kept.txt
   # (BuildRocNative.cs) lists the units whose inputs did not change; their bundle from the last output of this config ($N/last-$CONF) goes
