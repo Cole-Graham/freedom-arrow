@@ -47,6 +47,8 @@ static partial class RankedMenu
         var go=new GameObject(name);var rt=go.AddComponent<RectTransform>();rt.SetParent(ls.transform,false);go.AddComponent<LayoutElement>().ignoreLayout=true;
         rt.anchorMin=rt.anchorMax=rt.pivot=new Vector2(0f,1f);rt.sizeDelta=Vector2.zero;rt.position=root.TransformPoint(new Vector3(root.rect.xMin,root.rect.yMax,0f));rt.SetAsLastSibling();return rt;
     }
+    // the left column of the lobby screen while it shows (LobbyOptionsBox.cs)
+    internal static LobbySettings LobbyPanel=>LobbyReady?lobbyScreen._lobbySettings:null;
     internal static bool LobbyReady=>lobbyScreen!=null&&!lobbyScreen.WasCollected&&lobbyScreen.gameObject.activeInHierarchy;
     static void Shift(string what,RectTransform rt,RectTransform root,float dx,float dy,bool leaveLayout=false)
     {

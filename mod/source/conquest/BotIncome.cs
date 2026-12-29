@@ -4,16 +4,18 @@ using Il2CppBrokenArrow.MissionEditor.MissionResolver;
 
 namespace FreedomArrow.Conquest;
 // "Bot income" of a Player vs. AI lobby (Lateralus 28 Dec 2026, thread 1568104480459722894: "regular Freedom Arrow AI lobbies to have a configuration setting for bot income that effects all bots in the game ... I wouldn't want the
-// players on a bot's team to also get extra income", then "100% to 200%"). An option of the "vs AI" maps themselves (make_scenario.py bot_income), so the game shows it in Additional settings, sends it to every PC of the lobby and
+// players on a bot's team to also get extra income", then "100% to 200%"). An option of the "vs AI" maps themselves (make_scenario.py bot_income), shown by our own box in the lobby (LobbyOptionsBox.cs), so the game sends it to every PC of the lobby and
 // keeps it in the match and its replay (28 Dec logs: 107 vs AI matches had their options, the same on every PC that uploaded). It took the place of the game's Income slider, which our flat income overrides.
-// Used by FlatEconomy.cs (bots only, on both teams) and DestructionScore.cs. Income only: starting points and K/D income stay. Not on the "vs AI ChatGPT" maps. No hook.
+// Used by FlatEconomy.cs (bots only, on both teams), DestructionScore.cs and, since 22:14 ("starting points should automatically be decided by the income % slider"), UnevenStart.cs: a bot's starting points grow by the same percent. K/D income stays. Not on the "vs AI ChatGPT" maps. No hook.
 static class BotIncome
 {
     // English, then Chinese: LangNames.cs shows the half of the game's language. The same texts are in maps/scenarios/make_scenario.py
-    internal const string Title = "Bot income (%) AI收入（%）", Text = "Flat income of every bot on both teams. 100 is the normal 200 per minute. Players are not affected. 双方所有AI的固定收入，100为正常的每分钟200。玩家收入不变。";
+    internal const float StartPoints = 1500f;   // the maps' own number (common.py START_POINTS), for the lobby's text only
+    internal const string Title = "Bot income (%) AI收入（%）", Text = "Income and starting points of every bot on both teams. 100 is the normal 200 per minute and 1500 to start. Players are not affected. 双方所有AI的收入和初始点数，100为正常的每分钟200和初始1500。玩家不受影响。";
 }
 public sealed partial class Prototype
 {
+    internal static float FlatPerMinute => Math.Max(0f, config.FixedIncomePerMinute);
     static IntPtr botIncomeFor; static float botIncome = 1f; static int botIncomeErrors;
     // the factor on the flat income of every bot in this match, 1 while it is not known and on every other map
     static float BotIncomeFactor(GameSessionContext session)
@@ -33,7 +35,7 @@ public sealed partial class Prototype
                 break;
             }
             botIncome = TeamIncomeRule.BotFactor(percent); botIncomeFor = session.Pointer;
-            MelonLogger.Msg(FormattableString.Invariant($"FREEDOM_ARROW_BOT_INCOME {map}: every bot gets x{botIncome} of the flat income ({from}); players x1"));
+            MelonLogger.Msg(FormattableString.Invariant($"FREEDOM_ARROW_BOT_INCOME {map}: every bot gets x{botIncome} of the flat income and of the starting points ({from}); players x1"));
         }
         catch (Exception e) { if (botIncomeErrors++ < 3) MelonLogger.Warning("FREEDOM_ARROW_BOT_INCOME not read, bots get the normal income: " + e.Message); botIncomeFor = session.Pointer; botIncome = 1f; }
         return botIncome;

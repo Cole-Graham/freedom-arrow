@@ -107,7 +107,7 @@ static class RefundRings
     }
     static void Free(ref Sprite s){if(s!=null&&!s.WasCollected){var t=s.texture;UnityEngine.Object.Destroy(s);if(t!=null)UnityEngine.Object.Destroy(t);}s=null;}
     // white ring (or disc) between two radii in screen pixels, soft over one pixel
-    static Sprite Circle(int n,float from,float to)
+    internal static Sprite Circle(int n,float from,float to)
     {
         var t=new Texture2D(n,n,TextureFormat.RGBA32,false){name="FA_ring",hideFlags=HideFlags.DontUnloadUnusedAsset,filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp};
         float c=n/2f;

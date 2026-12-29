@@ -130,7 +130,7 @@ public sealed partial class Prototype
         var session = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession; float bots = BotIncomeFactor(session);
         var gpt = FreedomArrow.VsAiLobby.GptSide(session, ScenariosService.ActiveScenario?.Name ?? "");
         double Side(int humans, int bot, int enemy, TeamSide side) => TeamIncomeRule.Side(humans, bot, start, Math.Max(0f, config.FixedIncomePerMinute), combatSeconds / 60.0, TeamSizeRule.Bonus(humans + bot, enemy),
-            gpt == side ? FreedomArrow.VsAiLobby.GptStart : 1, gpt == side ? FreedomArrow.VsAiLobby.GptIncome : bots);
+            gpt == side ? FreedomArrow.VsAiLobby.GptStart : bots, gpt == side ? FreedomArrow.VsAiLobby.GptIncome : bots);
         double a = Side(ha, ba, hb + bb, TeamSide.Alpha), b = Side(hb, bb, ha + ba, TeamSide.Bravo);
         return a <= 0 ? b : b <= 0 ? a : TeamIncomeRule.Average(a, b);
     }

@@ -221,8 +221,8 @@ Check(TeamSizeRule.Leavers(3,3)==1f&&TeamSizeRule.Leavers(0,0)==1f&&TeamSizeRule
 // The real average income of both teams (TeamIncomeRule.cs, Lateralus 28 Dec 2026): 1,500 to start, 200 a minute, 25 minutes
 double Inc(int h,int b,double bonus=1,double start=1,double income=1)=>TeamIncomeRule.Side(h,b,1500,200,25,bonus,start,income);bool Same(double a,double b)=>Math.Abs(a-b)<1e-6;
 Check(Same(TeamIncomeRule.Average(Inc(3,0),Inc(0,3)),3*6500),"normal bots: as before");
-Check(Same(TeamIncomeRule.Average(Inc(3,0),Inc(0,3,income:2)),27000)&&Same(100*(7500/27000d)*0.10,2.7777777777777777),"3 players, 3 bots at 200 %: 27,000 and 2.8 points for a lead of 7,500");
-Check(Same(Inc(2,1,income:2),2*6500+11500),"a bot in the players' team: only the bot has more");
+Check(Same(TeamIncomeRule.Average(Inc(3,0),Inc(0,3,start:2,income:2)),29250)&&Same(Math.Round(100*(7500/29250d)*0.10,1),2.6),"3 players, 3 bots at 200 % (start and income): 29,250 and 2.6 points for a lead of 7,500");
+Check(Same(Inc(2,1,start:2,income:2),2*6500+13000),"a bot in the players' team: only the bot has more");
 Check(Same(TeamIncomeRule.Average(Inc(1,0,3),Inc(0,3)),3*6500),"1 against 3: the larger side for both, as before");
 Check(Same(Inc(0,3,start:1.5,income:1.5),3*(2250+7500)),"DeepSeek: 1.5 x start and income");Check(Same(Inc(0,2,1.5,1.5,1.5),2*(1500*2+200*1.5*1.5*25)),"DeepSeek with 2 bots against 3: start adds up, income multiplies, as it is paid");
 Check(TeamIncomeRule.BotFactor(100)==1f&&TeamIncomeRule.BotFactor(175)==1.75f&&TeamIncomeRule.BotFactor(600)==2f&&TeamIncomeRule.BotFactor(0)==1f,"100 to 200 %, nothing else");

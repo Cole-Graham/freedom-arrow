@@ -73,12 +73,12 @@ Lateralus, thread Lateralus UI: "We need more tooltips on the UI elements for ou
 - **Basis:** texts checked by the host tests; the tooltips were seen in a match on 28 Dec 2026 (Lateralus's screenshots), the shorter texts not yet.
 
 ## Bot income and the average team income (Lateralus, 28 December 2026)
-**Player vs. AI lobbies have a "Bot income" slider in Additional settings: 100 to 200 %, step 25. It counts for every bot on both teams and for no player. The score divides a trade lead by the real average income of the two teams.**
+**Player vs. AI lobbies have a "Bot income" slider in the left column of the lobby: 100 to 200 %, step 25. It sets the flat income and the starting points, and counts for every bot on both teams and for no player. The score divides a trade lead by the real average income of the two teams.**
 - The slider is an option of the "vs AI" maps (`make_scenario.py bot_income`), in place of the game's Income slider, which our flat income overrides. The game sends it to every PC and keeps it in the match. `BotIncome.cs` reads it by its name.
-- Income only. Starting points and K/D income stay. When a teammate leaves, his share is a share of the normal income, so a bot's extra part does not grow.
-- Example, 3 players against 3 bots at 200 %, 25 minutes of combat: average income 27,000, not 19,500. A lead of 7,500 at an average conquest score of 100 pays 2.8 a tick, not 3.8.
+- Starting points grow by the same percent (`UnevenStart.cs ApplyBotStart`; 1,500 to 3,000 at 200 %). K/D income stays. When a teammate leaves, his share is a share of the normal income, so a bot's extra part does not grow.
+- Example, 3 players against 3 bots at 200 %, 25 minutes of combat: average income 29,250, not 19,500. A lead of 7,500 at an average conquest score of 100 pays 2.6 a tick, not 3.8.
 - "vs AI ChatGPT" maps: the score counts 1.5 x starting points and income for the general's side. It uses the numbers of the build, also when the server set others, because only the host knows those.
-- Rule: `TeamIncomeRule.cs`, tested in `mod/economy-tests`. Log: `FREEDOM_ARROW_BOT_INCOME`, `destruction_inputs` (teams, botIncome). Not seen in a match yet.
+- Rule: `TeamIncomeRule.cs`, tested in `mod/economy-tests`. Log: `FREEDOM_ARROW_BOT_INCOME`, `FREEDOM_ARROW_BOT_START`, `destruction_inputs` (teams, botIncome). Not seen in a match yet.
 
 ## Document change log
 - 2026-12-11 18:1x PST (America/Los_Angeles) — New page: destruction score rule, tick order, online ending, replays, score box.
@@ -91,3 +91,4 @@ Lateralus, thread Lateralus UI: "We need more tooltips on the UI elements for ou
 - 2026-12-28 19:48 PST (America/Los_Angeles) — Destruction rate 0.07 -> 0.15 (Lateralus).
 - 2026-12-28 20:16 PST (America/Los_Angeles) — Destruction rate 0.10 instead of 0.15 (Lateralus).
 - 2026-12-28 21:19 PST (America/Los_Angeles) — Bot income and the real average team income.
+- 2026-12-28 22:3x PST (America/Los_Angeles) — Bot income sets the starting points too; the slider is in the lobby itself (Lateralus).

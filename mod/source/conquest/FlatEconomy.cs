@@ -183,7 +183,7 @@ public sealed partial class Prototype
             var kdBonus = KdBonuses(__instance);   // KdIncome.cs (Lateralus 10 Dec): team K/D below 1.0 adds up to +30/min
             var netRoom = __instance._netRoomService; bool ours = netRoom != null && BonusMap(netRoom);
             foreach (var side in playingSides) sideIncome[side] = ours ? IncomeFactors(netRoom, side) : (1f, 1f);
-            ApplyGptStart(__instance._session, "economy update"); ApplyUnevenStart(__instance._session, "economy update");   // UnevenStart.cs: starting points, once per player
+            ApplyGptStart(__instance._session, "economy update"); ApplyBotStart(__instance._session, "economy update"); ApplyUnevenStart(__instance._session, "economy update");   // UnevenStart.cs: starting points, once per player
             SaveMatch(__instance._session, netRoom);
             // "vs AI ChatGPT" maps (Osama 23 Dec 2026: "we should give it 1.5x income"): the side without players; same rule on every PC
             var gpt = FreedomArrow.VsAiLobby.GptSide(__instance._session, Il2CppBrokenArrow.MissionEditor.MissionResolver.ScenariosService.ActiveScenario?.Name ?? "");

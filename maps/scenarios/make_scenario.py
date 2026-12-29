@@ -22,9 +22,9 @@ def twin_name(name):
 def gpt_name(name):
     base,ver=name.rsplit(' ',1);return f'{base} vs AI ChatGPT {ver}'
 def gpt_maps():return [m for m in MAPS if m.__name__.endswith('_3v3')]
-# "Bot income" (Lateralus 28 Dec 2026, thread 1568104480459722894: a setting for the income of all bots in "regular Freedom Arrow AI lobbies", "100% to 200%"): a slider in the lobby's Additional settings, on the vs AI twins in place of
+# "Bot income" (Lateralus 28 Dec 2026, thread 1568104480459722894: a setting for the income of all bots in "regular Freedom Arrow AI lobbies", "100% to 200%"): a slider in our own box in the lobby (LobbyOptionsBox.cs), on the vs AI twins in place of
 # the native Income slider, which does nothing on our maps (FlatEconomy.cs pays a flat 200) and which players still set to 600. BotIncome.cs finds it by its name: the two texts must be the ones there. English first, then Chinese (LangNames.cs).
-BOT_INCOME=('Bot income (%) AI收入（%）','Flat income of every bot on both teams. 100 is the normal 200 per minute. Players are not affected. 双方所有AI的固定收入，100为正常的每分钟200。玩家收入不变。')
+BOT_INCOME=('Bot income (%) AI收入（%）','Income and starting points of every bot on both teams. 100 is the normal 200 per minute and 1500 to start. Players are not affected. 双方所有AI的收入和初始点数，100为正常的每分钟200和初始1500。玩家不受影响。')
 def bot_income(name,objects,nodes,meta):
     title,text=BOT_INCOME;code=(Path(__file__).resolve().parents[2]/'mod/source/conquest/BotIncome.cs').read_text()
     assert f'Title = "{title}"' in code and f'Text = "{text}"' in code,'make_scenario.py and BotIncome.cs name the setting differently'

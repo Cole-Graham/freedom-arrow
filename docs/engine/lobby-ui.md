@@ -214,7 +214,23 @@ Lateralus, thread Lateralus UI: "we don't use the lobby search anymore and remov
 - Log: `FREEDOM_ARROW_MOD_SERVER_CARD installed` (or a warning when the method is not found), the first three rewrites, and `FREEDOM_ARROW_MOD_SERVER_CARD_FAILED` once, after which the hook is off for the session.
 - Not seen in a game run yet: check that the longer label does not touch "In lobby".
 
+## Lobby settings box (28 Dec 2026)
+
+Lateralus, thread 1568104480459722894: bot income "should be something obvious in the mod lobby", "I like A", "We never want match time to be changed by users, and starting points should automatically be decided by the income % slider".
+
+**Short answer:** our lobbies have no ADDITIONAL SETTINGS button any more. Player vs. AI lobbies show a BOT INCOME slider under LAUNCH. Match time and starting points cannot be changed.
+
+**Details** (`LobbyOptionsBox.cs`; basis: game code and compile, not seen in a lobby yet)
+
+- Box: 320 wide, left with the map card, 162 under the top of the READY panel. BOT INCOME: 100 to 200 %, five steps, and a line with each bot's income and starting points. Baltiisk, Dead Center 2v2 and Airport add a row for time of day and map size. No box when there is nothing to set.
+- The host changes, all others see. Ranked and DeepSeek lobbies: no box, no button. Workshop maps, and a map of ours with an unknown kind of setting, keep the game's button.
+- Settings are read from the game's own closed window (`PublicOptionsSelector._options`, `CurrentValue` follows every lobby message) and sent with `NetworkLobbyService.ChangeScenarioPublicOption`, the call that window makes.
+- A map change puts the game's settings back to their defaults; the host's bot income is sent again after 1 s.
+- Offline Skirmish setup (`LocalSkirmish.cs`): no rows for match time, starting points and income on our maps. An autorun test can still set them.
+- Log: `FREEDOM_ARROW_LOBBY_OPTIONS`; at the first error the box is off and the game's button is back.
+
 ## Document change log
 
 - 2026-12-20 12:3x PST (America/Los_Angeles) — Added the map card author line.
 - 2026-12-20 15:56 PST (America/Los_Angeles) — Mod server card label "Searching ranked".
+- 2026-12-28 22:3x PST (America/Los_Angeles) — Added the lobby settings box.

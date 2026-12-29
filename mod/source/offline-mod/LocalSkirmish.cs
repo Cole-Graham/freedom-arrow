@@ -60,6 +60,8 @@ namespace BALocalSkirmish
         public List<int> EnumVals = new List<int>();
         public List<string> EnumLabels = new List<string>();
         public int Min, Max, Step, Default;
+        // Freedom Arrow maps: match time, starting points and income are not the player's choice (Lateralus 28 Dec 2026: "We never want match time to be changed by users"). No row; an autorun test can still set them.
+        public bool Hidden;
     }
 
     // v2.2: Skirmish setup panel with map + deck + the scenario's own game options (income, time
@@ -652,7 +654,8 @@ namespace BALocalSkirmish
             {
                 var meta = _maps[_mapIdx].MetaFile;
                 var pos = meta != null ? meta.PublicOptions : null;
-                int n = pos != null ? pos.Count : 0;
+                int n = pos != null ? pos.Count : 0; int seen = 0;
+                bool ours = (_maps[_mapIdx].Name ?? "").StartsWith("[FA]", StringComparison.Ordinal);
                 for (int i = 0; i < n; i++)
                 {
                     ScenarioPublicOption po = null; try { po = pos[i]; } catch { continue; }
@@ -672,7 +675,8 @@ namespace BALocalSkirmish
                         }
                     }
                     catch { }
-                    _opts.Add(od);
+                    try { od.Hidden = ours && po.Name is ("ui_lobby_StartMoney_title" or "ui_lobby_Income_title" or "ui_lobby_Timer_title"); } catch { }
+                    if (od.Hidden) _opts.Add(od); else _opts.Insert(seen++, od);   // the rows first
                     _optVals[od.Uid] = od.Default;
                 }
             }
@@ -794,7 +798,7 @@ namespace BALocalSkirmish
             const float W = 860f;
             const float rowH = 34f;
             const float headH = 52f;
-            int optRows = Math.Min(_opts.Count, 6);
+            int optRows = Math.Min(_opts.FindAll(o => !o.Hidden).Count, 6);
             int rows = 2 + (_aiSlots.Count > 0 ? 2 : 0) + (_hasDiff ? 1 : 0) + optRows;
             float bodyH = rows * rowH;
             float h = headH + 24f + bodyH + 64f + 30f;   // header + pad + rows + buttons + status
@@ -885,7 +889,7 @@ namespace BALocalSkirmish
                 if (_optLabels[i] != null) _optLabels[i].text = OptValueText(_opts[i]);
             if (_statusLabel != null)
             {
-                string extra = _opts.Count > 0 ? $"{_opts.Count} map option(s)." : "This map has no extra options.";
+                int own = _opts.FindAll(o => !o.Hidden).Count; string extra = own > 0 ? $"{own} map option(s)." : "This map has no extra options.";
                 int customCount = _aiSlots.FindAll(s => s.DeckIndex >= 0).Count;
                 string hint = IsSkirmishMap() ? $"AI decks saved per player ({customCount}/{_aiSlots.Count} custom)." : "Set difficulty & deck, then Start.";
                 _statusLabel.text = $"Map {_mapIdx + 1}/{_maps.Count}.  {extra}  {hint}";
