@@ -61,6 +61,8 @@ slug=lambda n:re.sub(r'[^a-z0-9]+','',n.lower().replace('pla ','').replace('cata
 # Loadout weapons hang on the stand-in's bones turret_<n>. MOUNTS puts those bones onto our model's own pylons (metres from the model's origin: x right, y up, z forward), in battle and in the Armory.
 # Tiger HAP v2 (Osama 28 Dec 2026: "hellfires added to tiger"): the AH-1W's pylons are 1.00 and 1.59 m out, the Tiger's 1.42 and 2.01 m; the seller's fixed pods are off the model.
 MOUNTS={'FR Tiger HAP v2':'turret_1=-1.415,1.72,0.13;turret_2=1.415,1.72,0.13;turret_3=-2.005,1.57,0.13;turret_4=2.005,1.57,0.13'}
+# parts.json (Osama 29 Dec 2026, his British packs): models whose armour and weapon choices show: joints, kits under the nodes the armour rows name, stations and turret prefabs of our own (BuildRocNative.AddParts).
+PF=os.path.join(os.path.dirname(os.path.abspath(__file__)),'parts.json');PARTS=json.load(open(PF))['units'] if os.path.exists(PF) else {}
 cfg=[];miss=[]
 for u in U:
     e=u['entry'];b=find(u['body'])
@@ -72,7 +74,8 @@ for u in U:
     # loaded in every battle: China native 10.5 GB -> 3.6 GB without it.)
     fams=[e['battle']]+e.get('lods',[]) if e.get('battle') else [e['file']]
     arm=bool(e.get('battle')) and e.get('file') and e['file']!=e['battle'] and os.path.exists(S+e['file'])
-    for f in fams+([e['file']] if arm else []):
+    pt=PARTS.get(u['name']);more=[f for p in ([pt['parts']]+[t['parts'] for t in pt['turrets']] if pt else []) for x in p.split(';') if x for f in x.split('=')[1].split(',') if f]
+    for f in fams+([e['file']] if arm else [])+more:
         link(f);stem=f[:-4]
         if os.path.exists(S+stem+'.mat.json') or stem in surface.OVER:flat(S+stem+'.mat.json',D+'/'+stem+'.matflat.json')
 
@@ -83,8 +86,13 @@ for u in U:
     c=dict(name=u['name'],unit=u['unit'],slug=slug(u['name']),address='FA/'+SET+'/'+slug(u['name']),body='Assets/Rip/'+b,fams=fams,
         yaw=e.get('yaw',0),scale=e.get('scale',1),offset=e.get('offset',[0,0,0]),dustPoint=e.get('dustPoint',[]),turrets=[],holder=True,flat=False,armory=False,keep=e.get('keep',''))
     if u['name'] in MOUNTS:c['mounts']=MOUNTS[u['name']]
+    if pt:
+        if pt['mounts']:c['mounts']=pt['mounts']
+        if pt['parts']:c['parts']=pt['parts']
+        if any(t['parts'] for t in pt['turrets']) or pt['parts']:c['keep']='FAO_'
+        c['turrets']=[dict(id=-(10*u['unit']+i),address='FA/'+SET+'/t_'+t['tag'],template=t['template'],parts=t['parts'],mounts=t['mounts']) for i,t in enumerate(pt['turrets'])]
     cfg.append(c)
-    if arm:cfg.append({**c,'slug':c['slug']+'_armory','address':c['address']+'_armory','fams':[e['file']],'armoryOnly':True})
+    if arm:cfg.append({**{k:v for k,v in c.items() if k!='parts'},'turrets':[],'slug':c['slug']+'_armory','address':c['address']+'_armory','fams':[e['file']],'armoryOnly':True})
 json.dump(dict(units=cfg),open(H+'/'+low+'-config.json','w'),indent=1)
 open(H+'/'+low+'-templates.txt','w').write('\n'.join(sorted(set(c['body'][11:] for c in cfg))))
 print(sum(1 for c in cfg if not c.get('armoryOnly')),'units,',sum(1 for c in cfg if c.get('armoryOnly')),'with an Armory-only address; missing templates',miss);print(len(os.listdir(D)),'input files')

@@ -26,7 +26,7 @@ CAGE_UI, HMG_UI = 'Custom_Option_Cage_armor', 'L111A1 HMG'
 SLOTS = [f'Turret{i}Id' for i in range(21)]
 ABIL = [f'Ability{i}Id' for i in range(1, 4)]
 # vehicle -> (base game's turret prefab -> our prefab). A row of its own per vehicle; native_hook.TURRETS puts the address in once a set has it.
-OWN_TURRETS = {'UK Ajax v2': 'ajaxv2', 'UK Ajax Recce': 'ajaxrecce', ARES: 'ares', ARES_R: 'aresrecce', BULL2: 'bulldog', SCIM: 'scimitar', 'UK Stormer HVM v2': 'stormerv2', 'TEST UK Boxer MIV': 'boxermiv',
+OWN_TURRETS = {'UK Ajax v2': 'ajaxv2', 'UK Ajax Recce': 'ajaxrecce', ARES: 'ares', ARES_R: 'aresrecce', BULL2: 'bulldog', 'UK FV432 Mortar': 'fv432mortar', SCIM: 'scimitar', 'UK Stormer HVM v2': 'stormerv2', 'TEST UK Boxer MIV': 'boxermiv',
                'DE GTK Boxer v2': 'gtkboxerv2', 'DE Skyranger 30 v2': 'skyrangerv2'}
 
 

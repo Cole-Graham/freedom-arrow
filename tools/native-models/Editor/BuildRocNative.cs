@@ -10,8 +10,8 @@ namespace FANative {
 public static class BuildRocNative {
     // Build list: units-config.json (mkconfig.py: roc-units.json + the ripped templates). One body prefab per unit, one stripped turret prefab
     // per ROC-only turret row. yaw/scale/offset/dustPoint are the FAModels entry's holder transform, baked into the meshes here.
-    [Serializable] internal class TurretCfg { public int id; public string template, address; }
-    [Serializable] internal class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; public bool holder, flat, armory, armoryOnly; public string keep = "", mounts = ""; }
+    [Serializable] internal class TurretCfg { public int id; public string template, address; public string parts = "", mounts = ""; }
+    [Serializable] internal class UnitCfg { public string name, slug, address, body; public int unit; public string[] fams; public float yaw, scale = 1; public float[] offset, dustPoint; public TurretCfg[] turrets; public bool holder, flat, armory, armoryOnly; public string keep = "", mounts = "", parts = ""; }
     [Serializable] class Config { public UnitCfg[] units; }
     static Config Cfg => JsonUtility.FromJson<Config>(File.ReadAllText(Environment.GetEnvironmentVariable("FA_UNITS") ?? "/home/sam/ba-native/units-config.json"));
     internal static string SET => Environment.GetEnvironmentVariable("FA_SET") ?? "ROC";   // bundle set: ROC, PLA ...
@@ -74,12 +74,13 @@ public static class BuildRocNative {
             var made = new List<(string path, string addr)>();
             made.Add((Unchanged(u.address, UnitHash(u), ref kept, ref built) ?? BuildBody(u), u.address));
             foreach (var t in (u.turrets ?? new TurretCfg[0]).OrderBy(x => x.id)) if (turretsDone.Add(t.id))
-                made.Add((Unchanged(t.address, Md5(BUILDER, File.ReadAllBytes(t.template)), ref kept, ref built) ?? BuildTurret(t.address, t.template), t.address));
+                made.Add((Unchanged(t.address, TurretHash(t), ref kept, ref built) ?? BuildTurret(t), t.address));
             foreach (var (path, addr) in made) {
                 var e = settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(path), group, false, false); e.address = addr; addrs.Add(addr);
                 Debug.Log($"FANATIVE entry {addr} -> {path}");
             }
         }
+        foreach (var (path, addr) in SharedMaterials(cfg.units)) settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(path), group, false, false).address = addr;
         foreach (var (path, addr) in BuildSoldiers.Shared(cfg.units)) settings.CreateOrMoveEntry(AssetDatabase.AssetPathToGUID(path), group, false, false).address = addr;
         AssetDatabase.SaveAssets();
         File.WriteAllLines(INPUTS, inputs.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => kv.Key + "\t" + kv.Value));
@@ -107,10 +108,20 @@ public static class BuildRocNative {
     // Unit inputs: config entry, every .fam with its .matflat.json, every texture file its sub-meshes or materials name (.fat, _n, _mask),
     // the template prefab and BUILDER.
     static string UnitHash(UnitCfg u) {
-        var parts = new List<string> { BUILDER, JsonUtility.ToJson(u).Replace(",\"mounts\":\"\"", ""), FileMd5(u.body) };   // no mounts = the hash from before they existed
+        var parts = new List<string> { BUILDER, JsonUtility.ToJson(u).Replace(",\"mounts\":\"\"", "").Replace(",\"parts\":\"\"", ""), FileMd5(u.body) };   // no mounts, no parts = the hash from before they existed
+        foreach (var f in PartFams(u.parts)) FamInputs(f, parts);
         if (u.address == "FA/PLA2/cathq11") parts.Add("mast-panel-1");
         if (BuildSoldiers.Is(u)) { foreach (var f in BuildSoldiers.Inputs(u)) parts.Add(Path.GetFileName(f) + "=" + FileMd5(f)); return Md5(string.Join("\n", parts)); }
-        foreach (var fam in u.fams) {
+        foreach (var fam in u.fams) FamInputs(fam, parts);
+        return Md5(string.Join("\n", parts));
+    }
+    static string TurretHash(TurretCfg t) {
+        if (t.parts == "" && t.mounts == "") return Md5(BUILDER, File.ReadAllBytes(t.template));   // as before they existed
+        var l = new List<string> { BUILDER, t.parts, t.mounts, FileMd5(t.template) }; foreach (var f in PartFams(t.parts)) FamInputs(f, l); return Md5(string.Join("\n", l));
+    }
+    static IEnumerable<string> PartFams(string parts) => string.IsNullOrEmpty(parts) ? new string[0] : parts.Split(';').SelectMany(x => x.Split('=')[1].Split(',')).Where(f => f != "");
+    static void FamInputs(string fam, List<string> parts) {
+        {
             var f = Path.Combine(IN, fam); var dir = Path.GetDirectoryName(f); var mj = f[..^4] + ".matflat.json";
             parts.Add(fam + "=" + FileMd5(f)); parts.Add(FileMd5(mj));
             var tex = new SortedSet<string>(FamTextures(f), StringComparer.Ordinal);
@@ -124,7 +135,6 @@ public static class BuildRocNative {
             }
             foreach (var t in tex) { string stem = t.EndsWith(".png") ? t[..^4] : t; foreach (var suf in new[] { "", "_n", "_mask" }) parts.Add(stem + suf + "=" + FileMd5(Path.Combine(dir, stem + suf + ".fat"))); }
         }
-        return Md5(string.Join("\n", parts));
     }
     static IEnumerable<string> FamTextures(string famPath) {
         using var br = new BinaryReader(File.OpenRead(famPath)); var s = br.BaseStream;
@@ -262,7 +272,7 @@ public static class BuildRocNative {
     // animation-pivot mod sees it), hides the stand-in's own meshes (keep regex in the holder name) and paints it.
     static string BuildBodyHolder(UnitCfg u) {
         var go = Instantiate(u.body); var hs = LevelHeights(go, u); StripRenderers(go, u.keep ?? "");
-        MoveMounts(go, u);
+        MoveMounts(go, u.mounts, u.address); AddParts(go, u.parts, u.address, hs);
         var root = go.transform.Find("root") ?? go.transform;
         var h = new GameObject("FAM_holder" + (string.IsNullOrEmpty(u.keep) ? "" : "|keep=" + u.keep)).transform; h.SetParent(root, false);
         h.localPosition = u.offset != null && u.offset.Length == 3 ? new Vector3(u.offset[0], u.offset[1], u.offset[2]) : Vector3.zero;
@@ -277,18 +287,82 @@ public static class BuildRocNative {
                 t.position = h.TransformPoint(new Vector3(Mathf.Abs(u.dustPoint[0]) * (was.x < 0 ? -1f : 1f), u.dustPoint[1], u.dustPoint[2]));
             }
         if (!u.flat && !u.armoryOnly) AttachToBones(go, h, u.address);
-        SetRootRenderers(go, levels.SelectMany(x => x).ToArray());
+        SetRootRenderers(go, levels.SelectMany(x => x).Concat(go.GetComponentsInChildren<Renderer>(true).Where(r => r.name.StartsWith("FAO_"))).ToArray());
         return Save(go, u.address);
     }
 
     // "turret_1=x,y,z;..." (mkset.py MOUNTS): the stand-in's weapon mounts go to our model's pylons, with everything on them (weapon and shell points). A name that is not there stops the build.
-    static void MoveMounts(GameObject go, UnitCfg u) {
-        if (string.IsNullOrEmpty(u.mounts)) return;
-        foreach (var m in u.mounts.Split(';')) {
+    static void MoveMounts(GameObject go, string mounts, string address) {
+        if (string.IsNullOrEmpty(mounts)) return;
+        foreach (var m in mounts.Split(';')) {
             var kv = m.Split('='); var f = kv[1].Split(',').Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-            var b = go.GetComponentsInChildren<Transform>(true).Single(t => t.name == kv[0]); var was = b.position;
-            b.position = go.transform.TransformPoint(new Vector3(f[0], f[1], f[2])); Debug.Log($"FANATIVE {u.address}: mount {kv[0]} {was} -> {b.position}");
+            var b = Joint(go, kv[0], address); var was = b.position;
+            b.position = go.transform.TransformPoint(new Vector3(f[0], f[1], f[2])); Debug.Log($"FANATIVE {address}: mount {kv[0]} {was} -> {b.position}");
         }
+    }
+
+    // Armour choices and weapon stations that show on the model (Osama 29 Dec 2026: "Ajax can add bar armor as a protection option and the RWS as a weapon option"), the game's own way:
+    // - An armour row names a node of the prefab (ArmorsJson.ModelFileName: "Brat", "Armored" ...). The game (UnitModelBuilder.InitArmors, and IntegrateBaseTurret for a turret prefab) switches that
+    //   node on and the "BaseArmor" nodes off. parts "NODE=level0.fam,level1.fam,level2.fam;..." puts our kit under the node of that name; "+NODE" makes a new one beside the stand-in's own, switched off.
+    // - A turret prefab of our own can carry a station the same way: NODE = one of its bones.
+    // Each part has a LODGroup of its own: the game's BaLodGroup joins the groups under a unit level by level, and in the Armory, where FANative switches the body's group off, the part still shows one
+    // level. Its objects are called FAO_*, not FAM_*: FANative's Armory swap removes loose FAM_* parts, and FAModels hides what is not FAM_* unless the holder's keep pattern names it (mkset.py: keep FAO_).
+    static void AddParts(GameObject go, string parts, string address, float[] heights) {
+        if (string.IsNullOrEmpty(parts)) return; var made = new HashSet<Transform>();
+        foreach (var x in parts.Split(';')) {
+            var kv = x.Split('='); var at = kv[0].Split('@'); var name = at[0]; var all = go.GetComponentsInChildren<Transform>(true); Transform node;
+            if (name[0] == '+') {
+                name = name[1..]; node = all.FirstOrDefault(t => t.name == name && made.Contains(t));
+                if (node == null && all.Any(t => t.name == name)) throw new Exception($"{address}: the stand-in has a node {name} already");
+                var beside = all.FirstOrDefault(t => t.name == "BaseArmor") ?? throw new Exception($"{address}: no BaseArmor node to stand beside");
+                if (node == null) { node = new GameObject(name).transform; node.SetParent(beside.parent, false); node.gameObject.SetActive(false); made.Add(node); }
+            } else node = all.Where(t => t.name == name).OrderBy(t => Depth(t)).FirstOrDefault() ?? throw new Exception($"{address}: no node {name}");
+            if (kv[1] == "") continue;   // a node alone: the choice takes parts off and adds none here
+            var h = new GameObject("FAO_" + name + (at.Length > 1 ? "_" + at[1] : "")).transform; h.position = Vector3.zero; h.rotation = Quaternion.identity;
+            var fams = kv[1].Split(','); var levels = new List<LOD>();
+            for (int L = 0; L < fams.Length; L++) levels.Add(new LOD(heights[Math.Min(L, heights.Length - 1)], ImportFamParts(Path.Combine(IN, fams[L]), h, $"{address.Replace('/', '_')}_{name}_L{L}", L)));
+            foreach (var t in h.GetComponentsInChildren<Transform>(true)) if (t.name.StartsWith("FAM_")) t.name = "FAO_" + t.name[4..];
+            // NODE@joint: shown with the node, moves with the joint (bar armour of a turret). As the game's own kits: a skinned mesh under the node with that one bone.
+            if (at.Length > 1) {
+                var bone = Joint(go, at[1], address);
+                for (int L = 0; L < levels.Count; L++) {
+                    var rs = new List<Renderer>();
+                    foreach (var r in levels[L].renderers) {
+                        var g = r.gameObject; var mesh = g.GetComponent<MeshFilter>().sharedMesh; var mt = r.sharedMaterial;
+                        mesh.boneWeights = Enumerable.Repeat(new BoneWeight { boneIndex0 = 0, weight0 = 1f }, mesh.vertexCount).ToArray(); mesh.bindposes = new[] { bone.worldToLocalMatrix * g.transform.localToWorldMatrix }; EditorUtility.SetDirty(mesh);
+                        UnityEngine.Object.DestroyImmediate(r); UnityEngine.Object.DestroyImmediate(g.GetComponent<MeshFilter>());
+                        var sk = g.AddComponent<SkinnedMeshRenderer>(); sk.sharedMesh = mesh; sk.bones = new[] { bone }; sk.rootBone = bone; sk.sharedMaterial = mt; sk.quality = SkinQuality.Bone1;
+                        var b = mesh.bounds; var m = mesh.bindposes[0]; var box = new Bounds(m.MultiplyPoint3x4(b.center), Vector3.zero);
+                        for (int c = 0; c < 8; c++) box.Encapsulate(m.MultiplyPoint3x4(b.center + Vector3.Scale(b.extents, new Vector3((c & 1) * 2 - 1, (c & 2) - 1, (c & 4) / 2 - 1))));
+                        sk.localBounds = box; rs.Add(sk);
+                    }
+                    levels[L] = new LOD(levels[L].screenRelativeTransitionHeight, rs.ToArray());
+                }
+            }
+            var lg = h.gameObject.AddComponent<LODGroup>(); lg.SetLODs(levels.ToArray()); lg.RecalculateBounds();
+            h.SetParent(node, true);
+            Debug.Log($"FANATIVE {address}: part {name} on {node.parent?.name}/{node.name} ({(node.gameObject.activeSelf ? "shown" : "off until chosen")}), {string.Join("+", levels.Select(l => l.renderers.Length))} renderer(s)");
+        }
+    }
+    // A joint by name, or by the end of its path where two have one name ("turret_0/weapon_0" on the M109A6: its roof gun has a weapon_0 too).
+    static Transform Joint(GameObject go, string name, string address) {
+        string Path(Transform t) { var p = ""; for (; t != null; t = t.parent) p = "/" + t.name + p; return p; }
+        var l = go.GetComponentsInChildren<Transform>(true).Where(t => Path(t).EndsWith("/" + name, StringComparison.Ordinal)).ToList();
+        return l.Count == 1 ? l[0] : throw new Exception($"{address}: {l.Count} joints named {name}");
+    }
+    static int Depth(Transform t) { int n = 0; while (t.parent != null) { t = t.parent; n++; } return n; }
+    // FANative gives the materials of a unit the game's shader when the body is made, before the game adds its turret prefab. A turret prefab with a mesh of ours therefore shares its material with the
+    // body (same sheet), and the material needs a bundle of its own: two bundles with a copy each would give two materials, and the turret's would keep the build's shader.
+    static IEnumerable<(string path, string addr)> SharedMaterials(IEnumerable<UnitCfg> units) {
+        var paths = new SortedSet<string>(StringComparer.Ordinal);
+        foreach (var u in units) foreach (var t in u.turrets ?? new TurretCfg[0]) {
+            if (t.parts == "") continue;
+            var body = AssetDatabase.LoadAssetAtPath<GameObject>($"{OUT}/{u.address.Replace('/', '_')}.prefab").GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials).Select(AssetDatabase.GetAssetPath).ToHashSet();
+            foreach (var m in AssetDatabase.LoadAssetAtPath<GameObject>($"{OUT}/{t.address.Replace('/', '_')}.prefab").GetComponentsInChildren<Renderer>(true).Where(r => r.name.StartsWith("FAO_")).SelectMany(r => r.sharedMaterials).Select(AssetDatabase.GetAssetPath)) {
+                if (!body.Contains(m)) throw new Exception($"{t.address}: material {m} is not on the body {u.address}"); paths.Add(m);
+            }
+        }
+        foreach (var p in paths) yield return (p, "FA/" + SET + "/shared/" + Path.GetFileNameWithoutExtension(p).Replace("FAM_", "") + "_mat");
     }
 
     // 13 Dec 2026 (Lateralus, 0.9.13b: "the plan has to restore the most important animations while still using the native models ... turrets
@@ -377,7 +451,7 @@ public static class BuildRocNative {
                 continue;
             }
             if (name.Contains('|')) { kept++; continue; }   // other animation-pack parts: custom animations off
-            var b = FindBone(go.transform, name);
+            var b = name.Contains('~') ? Joint(go, name.Replace('~', '/'), addr) : FindBone(go.transform, name);   // "turret_0~weapon_0": by the end of its path
             if (b == null) { kept++; miss.Add(name); continue; }
             part.SetParent(b, true); moved++;
         }
@@ -436,11 +510,12 @@ public static class BuildRocNative {
         return rs.ToArray();
     }
 
-    static string BuildTurret(string addr, string template) {
-        var go = Instantiate(template); StripRenderers(go, "");
+    static string BuildTurret(TurretCfg t) {
+        var go = Instantiate(t.template); var hs = Heights(go, 3, false); StripRenderers(go, "");
         var lg = go.GetComponent<LODGroup>(); if (lg) UnityEngine.Object.DestroyImmediate(lg);
-        SetRootRenderers(go, new Renderer[0]);
-        return Save(go, addr);
+        MoveMounts(go, t.mounts, t.address); AddParts(go, t.parts, t.address, hs);
+        SetRootRenderers(go, go.GetComponentsInChildren<Renderer>(true).Where(r => r.name.StartsWith("FAO_")).ToArray());
+        return Save(go, t.address);
     }
 
     // UnitPrefabRoot.Renderers lists every renderer; Skins (vanilla paint sets) point at the removed vanilla renderers, so they are cleared.

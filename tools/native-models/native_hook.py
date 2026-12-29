@@ -128,7 +128,7 @@ def paint_dev(override, z, native, release=False):
 # Units without a model of their own that show another unit's native model: unit Name -> that unit's Name. No new model and no FAModels entry, the row only points at an address the
 # native set already has. Spec 91 (Osama 25 Dec 2026; tools/pla-specs/euro_packages_1225.py): the Typhoon FGR4 is the
 # Eurofighter (it showed the F-16), the Wildcat the Lynx (it showed the AH-1Z); the Typhoon F2 is the same aircraft. It has the F-16's pylon points, as its data has
-OWN_FIRST = {'FR Rafale F5', 'UK Ajax v2', 'DE Skyranger 30 v2', 'UK Bulldog v2', 'UK FV432 Mortar', 'DE GTK Boxer v2', 'DE Schakal v2', 'UK Stormer HVM v2'}   # shows its own model once a native set has one, MODEL_OF until then
+OWN_FIRST = {'FR Rafale F5', 'UK Ajax v2', 'DE Skyranger 30 v2', 'UK Bulldog v2', 'UK FV432 Mortar', 'DE GTK Boxer v2', 'DE Schakal v2', 'UK Stormer HVM v2', 'UK Ajax Recce', 'TEST UK Boxer MIV'}   # shows its own model once a native set has one, MODEL_OF until then
 MODEL_OF = {'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TEST UK Lynx AH',
             # Osama 29 Dec 2026 03:40: "BvS10VHM gets shared to all nations that use it": the British, Dutch and German cards show the French vehicle (tools/pla-specs/osama_orders_0340_1229.py)
             'UK BvS10 Viking': 'FR BvS10 VHM', 'NL BvS10 Viking': 'FR BvS10 VHM', 'DE BvS10': 'FR BvS10 VHM',
