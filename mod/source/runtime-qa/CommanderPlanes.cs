@@ -100,7 +100,13 @@ internal static partial class Commander
         go.Home = true; go.Hurt = false; go.Stage = 0; go.OrderedAt = now; bombRuns.Remove(u); sorties.Remove(u); burnAt.Remove(u); climb.Remove(u); heightAt.Remove(u);
         if (!AiRules.PlaneRuns.On(b.Group.Plus)) HomeOrder(bus, b, new List<int> { u }, now);   // the ground guard sends the normal AI's planes home this way too
         else { homeSeen[u] = (now, HomeFar(b, PosOf(u), out _)); CmdRefund(bus, new NodeRefundData { UnitList = Ints(new List<int> { u }), GroupName = "", BackToBase = true, Blocking = false, Queue = false }); }
-        Note(b, u, "PlaneHome"); S(b, "plane_home"); if (Few(planeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} goes home: {why}");
+        HomeBurner(bus, b, u, now); Note(b, u, "PlaneHome"); S(b, "plane_home"); if (Few(planeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: plane {u} goes home: {why}");
+    }
+    // Osama 29 Dec 2026, 00:05: "I never see planes afterburner when they are rtb". Every order home of the general's planes switches it on in the same second; Burners looks at it every second from then on
+    static void HomeBurner(EcsEventBus bus, Bot b, int u, float now)
+    {
+        if (AiRules.PlaneRuns.On(b.Group.Plus) && !Locked(u) && BurnerState(u) == 0 && fuelRatio.TryGetValue(u, out float tank) && PlaneRules.Burns(tank, FuelHome(u, Math.Max(0f, HomeFar(b, PosOf(u), out _))), false))
+        { burnAt[u] = (now, true); S(b, "plane_burner_on_at_home_order"); try { CmdAbility(bus, Ints(new List<int> { u }), NodeAbilityEnum.Afterburner, true, true); } catch (Exception e) { Err("afterburner", e); } }
     }
     // The order home of the normal AI's planes. The game's return order (BackToBase) cancels what the plane does, but not the radius of its last move order (AggressiveRadiusSystem, read in GameAssembly 27085931): it goes on giving attacks, and an
     // attack that ends sends the plane to its own position. So first a move home with radius 0, then the return. The general's planes do without: 114 orders, all obeyed (g101 to g119). homeSeen: when and how far from its plane spawn
@@ -148,8 +154,9 @@ internal static partial class Commander
         {
             if (r != Role.Air || Locked(u) || !fuelRatio.TryGetValue(u, out float fuel)) continue; var at = PosOf(u); float way = at == Vector3.zero || b.PlaneSpawns.Count == 0 ? 0f : b.PlaneSpawns.Min(s => Flat(s.pos, at)); bool fires = climb.Contains(u), on = PlaneRules.Burns(fuel, FuelHome(u, way), fires);   // the rest is for the way home
             int state = BurnerState(u); string leg = b.Forces.Any(f => f.Kind == Role.Air && f.Home && f.Units.Contains(u)) ? "home" : sorties.TryGetValue(u, out var so) && (so.AtPost || so.Strike && !so.Go || !so.Strike && !b.SeadPlanes.Contains(u)) ? "post" : "in"; S(b, state < 0 ? "plane_burner_none_seconds" : (state > 0 ? "plane_burner_on_seconds_" : "plane_burner_off_seconds_") + leg);
-            // while it fires it is looked at every second and ordered again when it is off; else every 10 s as before
-            if (burnAt.TryGetValue(u, out var l) && l.on == on && (fires && on && !burnerUnread ? state != 0 : now - l.at < 10f)) continue; if (fires && on && state == 0 && l.on) S(b, "plane_burner_lost_in_run"); burnAt[u] = (now, on);
+            // while it fires and on its way home it is looked at every second and ordered again when it is off; else every 10 s as before
+            bool looks = fires || leg == "home";
+            if (burnAt.TryGetValue(u, out var l) && l.on == on && (looks && on && !burnerUnread ? state != 0 : now - l.at < 10f)) continue; if (looks && on && state == 0 && l.on) S(b, leg == "home" ? "plane_burner_lost_home" : "plane_burner_lost_in_run"); burnAt[u] = (now, on);
             try { CmdAbility(bus, Ints(new List<int> { u }), NodeAbilityEnum.Afterburner, on, true); } catch (Exception e) { Err("afterburner", e); }
             if (!on) S(b, "afterburner_off_low_fuel");
         }
