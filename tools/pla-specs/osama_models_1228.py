@@ -53,8 +53,10 @@ CARDS = {
     # his model of 23 Nov ("KongJiang4x4", the airborne troops' wheeled armoured car) that never had a card (Osama 28 Dec 20:57: "why ... do we have models not in the dev build?"). The name does not start with
     # "PLA ", so the model goes into set USRU2 and the PLA sets stay as they are
     'CN Airborne 4x4': ('Airborne 4x4', 'PLA Catalogue ZSL-92 family', {'CountryId': 4, 'DisplayInArmory': True}, 'PLA Airborne Tracked Carrier', 17),
+    # 28 Dec 21:2x: "germany should get the Leopard 2A8", "a copy of it": the base game's own 2A8 (DLC 2: the copy keeps the DLC flag, model and numbers)
+    'DE Leopard 2A8': ('Leopard 2A8', 'DLC2 Leopard 2A8', {}, None, DE),
 }
-LATEST = ('IT Puma 6x6', 'IT VTLM Lince', 'IT HIMARS', 'DE UTF WLS', 'CN Airborne 4x4')   # after the planes, so that no number moves
+LATEST = ('IT Puma 6x6', 'IT VTLM Lince', 'IT HIMARS', 'DE UTF WLS', 'CN Airborne 4x4', 'DE Leopard 2A8')   # after the planes, so that no number moves
 LATER = ('IT Freccia AMC', 'UK Warrior TOW', 'IT OTOMATIC')   # the OTOMATIC shares the JRVG-1's gun and round, so it gets the numbers the later sections give them
 
 

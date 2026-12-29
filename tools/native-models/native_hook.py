@@ -108,7 +108,7 @@ def paint_dev(override, z, native, release=False):
     have = {}
     for k in sorted(n for n in names if n.startswith(PAINT + '-schemes') and n.endswith('.json') and n != dev): have.update(json.loads(_bytes(override, z, k)))
     out = {n: [] for n in sorted(set(native) | set(MODEL_OF)) if is_dev_only(n) and n not in have}; file = lambda n: ''.join(c if c.isalnum() else '_' for c in n)
-    for n in set(out) & set(MODEL_OF):
+    for n in set(out) & set(MODEL_OF) - {n for n in OWN_FIRST if n in native}:
         out[n] = have.get(MODEL_OF[n], [])
         for s in out[n] and ['Default', *out[n]]:
             a, b = (f'{PAINT}/{file(x)}@{s}.png' for x in (MODEL_OF[n], n))
@@ -123,6 +123,7 @@ def paint_dev(override, z, native, release=False):
 # Units without a model of their own that show another unit's native model: unit Name -> that unit's Name. No new model and no FAModels entry, the row only points at an address the
 # native set already has. Spec 91 (Osama 25 Dec 2026; tools/pla-specs/euro_packages_1225.py): the Typhoon FGR4 is the
 # Eurofighter (it showed the F-16), the Wildcat the Lynx (it showed the AH-1Z); the Typhoon F2 is the same aircraft. It has the F-16's pylon points, as its data has
+OWN_FIRST = {'FR Rafale F5'}   # shows its own model once a native set has one, MODEL_OF until then
 MODEL_OF = {'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TEST UK Lynx AH',
             'UK Typhoon F2': 'DE Eurofighter Typhoon',
             # Spec 92 (Osama 27 Dec 2026; tools/pla-specs/nlde_marines_1227.py): the Dutch Leopard 2A6MA2 is the German Leopard 2A6, the Dutch Fennek the German one
@@ -130,6 +131,7 @@ MODEL_OF = {'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TES
             # Osama 28 Dec 2026 17:50 and 17:51: the Schakal RCT30 shows our Boxer CRV (both stand on the Vilkas, same turret point)
             'DE Schakal': 'DE Boxer CRV',
             # 28 Dec 2026 18:17: Rafale variants on our Rafale C (tools/pla-specs/osama_planes_1228.py)
+            # the F5 has a model entry of its own from native set 0.2.193 on: the same plane in a lighter grey (Osama 28 Dec 2026 21:22); without that set it shows the Rafale C
             'FR Rafale C F3-R': 'FR Rafale C', 'FR Rafale F5': 'FR Rafale C',
             # Osama 28 Dec 2026, 13:57 ("the v2,v3 takes over as the primary"; "Boxer MIV (replace the model with the GTK Boxer A2)"; tools/pla-specs/osama_units_out_1228.py): the old card keeps
             # its number and shows the newer model. These units have a model of their own in the sets up to 0.2.191; this list goes first
@@ -162,7 +164,7 @@ def data_step(override, z, assets, release=False):
             have |= {l.strip() for l in asset(n).decode().splitlines() if l.strip()}
     mj = json.loads(asset(MODELS))
     native = {name: a for name, a in m.items() if a in have and name not in mj and name not in VANILLA_UNITS}
-    native.update({name: native[of] for name, of in MODEL_OF.items() if of in native})
+    native.update({name: native[of] for name, of in MODEL_OF.items() if of in native and not (name in OWN_FIRST and name in native)})
     units = json.loads(_bytes(override, z, UNITS)); donors = json.loads(_bytes(override, z, DONORS)); rows = 0
     for k, r in units.items():
         if isinstance(r, dict) and r.get('Name') in native:
