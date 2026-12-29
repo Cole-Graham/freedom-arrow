@@ -80,7 +80,8 @@ internal static partial class Commander
     static EnemyPicture PictureFor(List<OpsZone> oz, float now, float age)
     {
         foreach (var (side, k) in FreedomArrow.Conquest.Prototype.KdState) if (side.ToString() != llmSide && age > 0f && comebackAt > 0f && now > comebackAt) comeback += k.bonus * (now - comebackAt) / 60f; comebackAt = now;
-        int players = FaTally.Players.Count(p => p.Side.ToString() != llmSide && (p.Played || !p.Bot)); return memory.Picture(oz, now, players > 0 ? players : bots.Count(b => b.Side != llmSide), comeback);
+        // the enemy side has the money of the larger side (TeamSize.cs), spectators have none
+        int players = Math.Max(FreedomArrow.Conquest.Prototype.LargerSide(), FaTally.Players.Count(p => p.Side is Il2CppNetworkCommon.Enums.TeamSide.Alpha or Il2CppNetworkCommon.Enums.TeamSide.Bravo && p.Side.ToString() != llmSide && (p.Played || !p.Bot))); return memory.Picture(oz, now, players > 0 ? players : bots.Count(b => b.Side != llmSide), comeback);
     }
     // told: what the general got with this question, by class
     static void PictureLog(float age, IEnumerable<(string kind, float points)> told, float estimate)

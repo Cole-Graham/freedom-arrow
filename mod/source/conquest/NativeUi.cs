@@ -323,7 +323,7 @@ public sealed partial class Prototype
     }
     public void OnGUI()
     {
-        DrawVersionLabel();
+        DrawVersionLabel();DrawHostLeft();
         // 28 Nov 2026 (run P2: Freedom Arrow.OnGUI 0.15 ms per frame, called for the layout and the repaint event): everything below draws on
         // the repaint event only, so the menu checks are skipped for the other events.
         try{if(!leaving)DrawReadyButton();}catch(Exception e){if(!readyFrameFailed){readyFrameFailed=true;MelonLogger.Error("FREEDOM_ARROW_DEPLOY_READY_FAILED: "+e.Message);}}
@@ -500,6 +500,7 @@ public sealed partial class Prototype
         StateFrame();
         CombatFrame();
         EconomyFrame();
+        HostLeftFrame();
         DispatchPendingEnding();
         if(uiSnapshot!=null&&uiSnapshot.Panel==null){uiEnabled=false;RestoreNativeUi();}
         bool retainContinuousUi=view!=null&&continuousModePointer==view.Pointer;

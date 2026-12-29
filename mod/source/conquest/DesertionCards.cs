@@ -58,24 +58,8 @@ public sealed partial class Prototype
     }
     // Uneven teams (Lateralus 10 Dec 2026, thread Lateralus4: "make it so the new income splitting and card count increase works in games where
     // players intentionally start with uneven teams, such a starting a 1v2 game from a lobby", "make sure it works in the PvE games, such as when
-    // a player tries to fight against 2 AI by themselves"): a side plays as if it had the larger side's size. Roster = every client and bot on
-    // Alpha / Bravo (NetworkRoomState.AllClientsWithBots), spectators left out. Cards: x larger side / (own side - abandoned). Income: FlatEconomy.cs.
-    internal static bool Roster(NetworkRoomService room, TeamSide side, out int own, out int enemy, out int online, out int stay)
-    {
-        own = enemy = online = stay = 0;
-        var clients = room?.State?.AllClientsWithBots;
-        if (clients == null || room.IsReplay || (side != TeamSide.Alpha && side != TeamSide.Bravo)) return false;
-        foreach (var kv in clients)
-        {
-            var c = kv.Value;
-            if (c == null || (c.TeamSide != TeamSide.Alpha && c.TeamSide != TeamSide.Bravo)) continue;
-            if (c.TeamSide != side) { enemy++; continue; }
-            own++;
-            if (c.Online || c.IsBot) online++;
-            if (!c.Deserter) stay++;
-        }
-        return own > 0 && enemy > 0;
-    }
+    // a player tries to fight against 2 AI by themselves"): a side plays as if it had the larger side's size. Roster = every player and bot on
+    // Alpha / Bravo (TeamSize.cs), spectators left out, Freedom Arrow maps only. Cards: x larger side / (own side - abandoned). Income: FlatEconomy.cs.
     static NetworkRoomService CurrentRoom()
     {
         GameServices.TryGetService<Il2CppBrokenArrow.Client.Ecs.GameMode.GameModeService>(out var gm, false);
@@ -101,7 +85,7 @@ public sealed partial class Prototype
         try
         {
             var me = room?._authService?.CurrentUser;
-            if (me == null || me.Deserter || !Roster(room, me.TeamSide, out int team, out int enemy, out _, out int stay)) return;
+            if (me == null || me.Deserter || !BonusMap(room) || !Roster(room, me.TeamSide, out int team, out int enemy, out _, out int stay)) return;
             int size = Math.Max(team, enemy);
             if (stay <= 0 || size <= stay) { if (why == "abandon") MelonLogger.Msg($"FREEDOM_ARROW_DESERTION_CARDS {why}: own side {team} ({stay} staying), other side {enemy}: no change"); return; }
             float factor = (float)size / stay;

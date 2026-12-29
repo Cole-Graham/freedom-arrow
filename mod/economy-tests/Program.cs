@@ -209,4 +209,13 @@ var tipStates=new[]{("ROUND 2",t2),("ROUND 1",Tip(new Ledger(tipCfg,"m",2700),60
 foreach(var (nm,st) in tipStates)foreach(var k in Enum.GetValues<ScoreTip>()){var (a,b)=ScoreTips.Build(k,st);foreach(var line in Plain(a+"\n"+b).Split('\n')){int w=line.Sum(ch=>ch>0x2E80?2:1);Check(w<=30,$"tip line fits: {nm} {k}: '{line}' ({w})");}
  if(k is not (ScoreTip.LeadL or ScoreTip.LeadR))Check(!Plain(b).Contains(" = ")&&b.Split('\n').Length<=3,$"tip: no math, at most 3 lines: {nm} {k}");
  if(args.Contains("tips"))Console.WriteLine($"[{nm} {k}]\n{Plain(a)}\n{Plain(b)}\n");}
+// Team sizes (TeamSizeRule.cs, Lateralus 28 Dec 2026): what a player gets a minute, whatever the game's own multiplier on that PC is
+bool Near(float a,float b)=>Math.Abs(a-b)<0.01f;float Paid(int own,int enemy,int away,float native)=>TeamSizeRule.Rate(200f,TeamSizeRule.Bonus(own,enemy),TeamSizeRule.Leavers(own,away),native)*native;
+foreach(float native in new[]{1f,1.5f,2f,5f})
+{
+ Check(Near(Paid(5,5,0,native),200),$"even teams: 200, game's own x{native}");Check(Near(Paid(4,5,0,native),250),"4 against 5: x1.25");Check(Near(Paid(5,4,0,native),200),"the larger side: nothing");
+ Check(Near(Paid(3,3,1,native),300),"one of three gone: x1.5");Check(Near(Paid(1,2,0,native),400),"1 against 2: x2");Check(Near(Paid(1,5,0,native),1000),"1 against 5: x5, no upper limit");
+ Check(Near(Paid(2,3,1,native),600),"2 against 3, one gone: the side keeps its 600");
+}
+Check(TeamSizeRule.Leavers(3,3)==1f&&TeamSizeRule.Leavers(0,0)==1f&&TeamSizeRule.Bonus(0,5)==1f,"nobody left or side not known: x1");
 Console.WriteLine($"PASS: {checks} host policy/configuration checks. No native hook, HUD, credit or upkeep measurement.");

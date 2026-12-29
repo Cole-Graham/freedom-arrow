@@ -13,6 +13,7 @@ namespace FreedomArrow.Conquest;
 // - FA: a postfix there records each player's start value and adds start x (factor - 1) to Points and TotalMatchPoints, once per player per
 //   battle. If the lobby roster is not readable yet, the economy update (FlatEconomy.EconomyBefore) retries until it is; the amount is the
 //   recorded start, so anything spent meanwhile does not matter.
+// - Freedom Arrow maps only; the sizes and the points of a player who comes back: TeamSize.cs (28 Dec 2026).
 // - Every PC does it for every player of the smaller side, as with the income. The server accepts the client's points (no server_money_set in the
 //   16 Nov online test, ServerMoney.cs). A PC sends only its own player's points (SendClientPointsValidation), never a bot's: the host buys with the points on its own PC, and what a guest works out for a bot has no effect. Offline Skirmish has no network room, so it is not covered, as with income and cards.
 // - "vs AI ChatGPT" maps: every bot of ChatGPT's side gets start x (StartNumbers.Start - 1) on top, on the host the server's number, else VsAiLobby.GptStart (1.5), once, on every PC (Osama 23 Dec 2026). At battle load, else at the first economy update or when the
@@ -42,7 +43,9 @@ public sealed partial class Prototype
             unevenStartSession = __0.Pointer;
             foreach (var pair in __0._players) if (pair.Value != null) unevenStart[pair.Value.Pointer] = pair.Value.Points.Value;
             unevenStartPending = unevenStart.Count > 0;
-            gptStartDone.Clear(); ApplyUnevenStart(__0, "battle load"); ApplyGptStart(__0, "battle load");
+            gptStartDone.Clear();
+            if (GiveBackPoints(__0)) { unevenStartPending = false; gptStartDone.UnionWith(unevenStart.Keys); return; }   // TeamSize.cs: back in a match this PC was in
+            ApplyUnevenStart(__0, "battle load"); ApplyGptStart(__0, "battle load");
         }
         catch (Exception e) { unevenStartFailed = true; MelonLogger.Error("FREEDOM_ARROW_UNEVEN_START: " + e.Message + " (off for this session)"); }
     }
@@ -70,11 +73,11 @@ public sealed partial class Prototype
         if (unevenStartFailed || !unevenStartPending || session == null || session.Pointer != unevenStartSession) return;
         try
         {
-            var room = CurrentRoom();
+            var room = CurrentRoom(); if (room != null && RoomMap(room) != "" && !BonusMap(room)) { unevenStartPending = false; return; }   // Workshop missions keep their own balance (TeamSize.cs)
             foreach (var side in playingSides)
             {
                 if (!Roster(room, side, out int own, out int enemy, out _, out _)) continue;   // roster not readable yet: try again later
-                float factor = enemy > own ? (float)enemy / own : 1f;
+                float factor = TeamSizeRule.Bonus(own, enemy);
                 foreach (var pair in session._players)
                 {
                     var p = pair.Value;

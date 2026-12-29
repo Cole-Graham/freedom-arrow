@@ -2,6 +2,7 @@
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
   <ItemGroup>
     <Compile Include="../source/conquest/EconomyWindow.cs" Link="EconomyWindow.cs" />
+    <Compile Include="../source/conquest/TeamSizeRule.cs" Link="TeamSizeRule.cs" />
     <Compile Include="../source/conquest/Scoring.cs" Link="Scoring.cs" />
     <Compile Include="../source/conquest/ScoreTips.cs" Link="ScoreTips.cs" />
     <Compile Include="../source/conquest/CaptureEllipse.cs" Link="CaptureEllipse.cs" />

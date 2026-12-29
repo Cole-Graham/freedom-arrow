@@ -7,6 +7,17 @@ Read from game code, BA build 27085931. Not measured in a game.
 - Freedom Arrow's flat income divides by that same multiplier, so in FA the bonus is cancelled and nobody gets the leaver's income.
 - Card counts are the deck slot's `Count`, read by the shop on the player's own PC. Raising them is a data write on the local deck; no per-card hook is needed.
 
+## Now: one rule for team size, leavers, rejoin and host (Lateralus 28 Dec 2026, thread Lateralus2)
+Replaces the income, roster and starting point rules of 10 and 11 December below. Basis: code, and a check of 680 uploaded logs of 26 to 29 December. The new code compiles and its numbers are tested (`mod/economy-tests`); it has not been played.
+- **Why:** on "vs AI" maps the room's client list has only the humans, so 48 of 339 hosted matches were uneven and none got the bonus. The game's own multiplier paid the host's enemy bots too (fight 10337735: humans 200 to 300, bots 300 to 450). A player who reconnected got new starting points (3 of 3). Workshop missions got our bonus on top of their own balance.
+- **Team size** (`TeamSize.cs`): players of the client list plus, on "vs AI" maps, the bots the host kept in the lobby. Fixed when the battle runs. Used for starting points, income, cards, the destruction score and the general's estimate of the enemy.
+- **Income** (`TeamSizeRule.cs`): flat income x larger side / own side x joined / still here. Bots count as here. No upper limit (Lateralus). The whole rate is divided by the game's multiplier, so that one has no effect any more. K/D bonus as before.
+- **Where:** maps whose name starts with "[FA]". Every other map keeps the game's own rule, also for cards.
+- **Rejoin:** `UserData/FAConquestPrototype/resume-match.json` keeps sizes, bots and points every 3 s. The same fight gives them back, with what sold planes still had to pay. On another PC there is no file: starting points as before.
+- **Host leaves** (`HostLeft.cs`, "vs AI" maps with bots): offline for 10 s, then a panel for everybody with a 20 s count, then the PC that has the host role now ends the match. Result as at time up: a 10 % lead wins, else a draw. That another PC may end it is read from code, not seen in a match. If no end comes within 30 s the panel says so.
+- **Hooks:** no new one. `OnServerEndGameMessage` (hooked since 0.6) now also notes the fight that has ended.
+- **Logs:** `FREEDOM_ARROW_TEAM_SIZE`, `FREEDOM_ARROW_REJOIN`, `FREEDOM_ARROW_HOST_LEFT`.
+
 ## Income
 - `NetworkUserRoomStateHandler.SetIncomeMultiplayer(ClientInfo)` (RVA 0x6CEA80): when the client is on the local player's team, `IncomeMultiplayer` = (team clients) ÷ (team clients with `Online` or `IsBot`; lambda 0x6D8A60). It runs from `NetworkRoomService.OnIncomingClient` (0x6C80AA) and `OnOutgoingClient` (0x6C8EEA), so a disconnect raises it and a reconnect lowers it again.
 - `PlayerEconomyService.Update` (0x77CD90) multiplies each player's `PlayerIncome` by that value (0x77D0A0).
@@ -40,3 +51,4 @@ Read from game code, BA build 27085931. Not measured in a game.
 - 2026-12-10 14:4x PST (America/Los_Angeles) — Added the FA income and card changes (Lateralus "go", abandon for cards).
 - 2026-12-10 16:xx PST (America/Los_Angeles) — Uneven teams and vs-AI: income and cards scale to the larger side (Lateralus, thread Lateralus4).
 - 2026-12-11 12:1x PST (America/Los_Angeles) — Uneven teams: starting points scale too (Lateralus, thread Lateralus UI).
+- 2026-12-28 21:15 PST (America/Los_Angeles) — One rule for team size, leavers, rejoin and a host who leaves (Lateralus).

@@ -444,7 +444,7 @@ public sealed partial class Prototype
     }
     public static bool WarWinner(WarGoalsMode __instance, bool timeEnd, ref TeamSide __result) => Winner(new View(__instance), timeEnd, ref __result);
     public static bool ConquestWinner(ConquestMode __instance, bool timeEnd, ref TeamSide __result) => Winner(new View(__instance), timeEnd, ref __result);
-    public static void ServerEndGame() { try{RecordFinal();HideLabels("server end game");Log("server_end_game",new{alpha=ledger?.Alpha,bravo=ledger?.Bravo,elapsed=ledger?.Elapsed});}catch(Exception e){Fail(e);} }
+    public static void ServerEndGame() { try{serverEndedFight=CurrentRoom()?.State?.FightId??0;}catch{} try{RecordFinal();HideLabels("server end game");Log("server_end_game",new{alpha=ledger?.Alpha,bravo=ledger?.Bravo,elapsed=ledger?.Elapsed});}catch(Exception e){Fail(e);} }
     public static void Stopped(GameModeService __instance)
     {
         ClearLabelMode();

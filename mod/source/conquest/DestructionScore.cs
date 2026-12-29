@@ -106,8 +106,7 @@ public sealed partial class Prototype
     static int DestructionTeamSize()
     {
         if (destructionTeamSize > 0) return destructionTeamSize;
-        var room = CurrentRoom();
-        if (Roster(room, TeamSide.Alpha, out int a, out int b, out _, out _)) return destructionTeamSize = Math.Max(a, b);
+        int size = LargerSide(); if (size > 0) return saved.Fixed ? destructionTeamSize = size : size;   // players + the lobby's bots (TeamSize.cs)
         var session = Il2CppBrokenArrow.Client.Ecs.Controllers.GameController.Instance?.GameSession;
         if (session == null) return 0;
         int na = 0, nb = 0;
