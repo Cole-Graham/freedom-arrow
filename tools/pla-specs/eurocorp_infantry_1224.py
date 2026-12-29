@@ -194,8 +194,8 @@ QTY = {'G36': 160, 'G95': 160, 'G95K': 160, 'HK416F': 160, 'HK416FC': 160, 'MINI
        'MINIMI': 400, 'PZF3': 4, 'RGW90': 1, 'ASM': 1, 'NLAW': 1, 'AT4': 1, 'AT4HP': 1, 'M590': 96, 'BENELLI': 96, 'L128': 96, 'GMW': 192, 'G22': 40, 'L115': 40, 'TRG42': 40, 'G82': 30, 'HECATE': 30,
        'M107': 30, 'SCARPR': 100, 'L129': 100, 'SPIKE': 4, 'AKERON': 4, 'JAVELIN': 4, 'STINGER': 4, 'MISTRAL': 4, 'HVM': 4, 'LGI': (20, 20, 6), 'MG3L': 600, 'APAV40': 6, 'M3T': 96, 'FOLGORE': (6, 6), 'T148': 16, 'HERO30': 6, 'L119': 240, 'AW50': 30, 'CG4': 6, 'MARTLET': 6, 'L129A2': 100, 'RM338': 400, 'EVOLYS': 400, 'EVOLYS762': 400, 'MG5': 400, 'MG4A3': 400, 'G28': 100, 'ARX200': 100,
        'FNMAG': 400, 'G95KSM': 240, 'SPIKELR2': 4, 'ENFORCER': 4, 'HK416A5': 240, 'AXMC': 40, 'MG4KSK': 400, 'SPIKESR': 1, 'APILAS': 1}
-# Another number of rounds for one squad (Osama 29 Dec 2026: "Panzergren need 6 PZF 3 ammo", "spahtrupp should get a pzf 3 with 3 ammo": in place of its one RGW 90).
-QTY_SQUAD = {('EU DE Panzergrenadiere', 'PZF3'): 6, ('EU DE Spaehtrupp', 'PZF3'): 3}
+# Another number of rounds for one squad (Osama 29 Dec 2026: "Panzergren need 6 PZF 3 ammo", "spahtrupp should get a pzf 3 with 3 ammo": in place of its one RGW 90; "the panzergren mg3 should only have 3 pzf 3 shots").
+QTY_SQUAD = {('EU DE Panzergrenadiere', 'PZF3'): 6, ('EU DE MG-Gruppe', 'PZF3'): 3, ('EU DE Spaehtrupp', 'PZF3'): 3}
 # Casualty order: highest dies first (infantry_order_1122).
 FIRST, LATE, LAST = 4, 2, 1
 KEY = {'MG3KWS': LATE, 'MG3': LATE, 'MG4259': LATE, 'MAG58': LATE, 'L7': LATE, 'SCARPR': LATE, 'L129': LATE, 'LGI': LAST, 'SPIKE': LAST, 'AKERON': LAST, 'JAVELIN': LAST, 'STINGER': LAST,
