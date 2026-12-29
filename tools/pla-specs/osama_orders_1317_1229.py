@@ -34,10 +34,11 @@ Jaguar's gun and reverse speed in euro_vehicle_weapons_1229.py, the two squad pi
   models"), all dev only, made after 7252 in this order:
   'UK Bulldog v2' (his v2 rule: "we can make it V2 so that we can compare"; "Bulldog we have a mortar, then we have the basic green and black unarmored, then the bar armor, then
   the Iraq 2007, then the RWS"): every number of the Bulldog card, the same squads ride it.
-  'UK FV432 Mortar' (the pack's mortar carrier, the 81 mm L16 in the hull): the Bulldog's hull, armour and tracks, changed as the base game changes a carrier into its mortar
+  'UK FV432 Mortar' (the pack's mortar carrier, the 81 mm L16 in the hull): the Bulldog card's hull and tracks, changed as the base game changes a carrier into its mortar
   carrier (M113A3 -> M1064A3, LAV-25 -> LAV-M: Artillery tab, role 131, no seats, redeploy time, Bad Optics). The weapons and the price are the LAV-M's, the base game's 81 mm
-  carrier: its M252, which is the L16A2 built under licence (50 HE, 50 smoke, 1,100 m), its machine gun, 60 points, three cards. One armour choice, the plain hull: the pack has
-  no mortar carrier with bars. No supply. No number of our own (Virgil's decisions; his to change).
+  carrier: its M252, which is the L16A2 built under licence (50 HE, 50 smoke, 1,100 m), its machine gun, 60 points, three cards. One armour choice: the plain armour of the
+  M113A3, the carrier the Bulldog card was copied from (the same numbers as the LAV-M's hull). It is the hull armour of the base game's own M113 mortar carrier, the M1064A3. The Bulldog's own armour row is his order of 28 Dec for the up-armoured Bulldog
+  (HEAT 700, osama_bulldog_1228.py); the pack's mortar carrier is a plain FV432 without that kit and without bars. No supply. No number of our own (Virgil's decisions; his to change).
   'UK FV107 Scimitar' ("scimitar we have a lot of paints and ugrade packages"): the base game's Scimitar (DLC2, 543) for the Iron Division's Recon tab in every number, with its
   two armour choices; its machine gun under the British name L37A2 (the same row, euro_vehicle_weapons_1229.py).
   'DE GTK Boxer v2' ("we have UK and Germany Boxer variants in here"): every number of the GTK Boxer A2, same spec (92), the same squads ride it.
@@ -155,8 +156,12 @@ def early(t, g, ok, rec):
     g.remove('ModificationsJson', wslot['Id'])
     base, cage = sorted(rows('OptionsJson', ModificationId=aslot['Id']), key=lambda o: o['Order'])
     ok(base['UIName'] == 'Custom_Option_Default' and cage['UIName'] == 'Custom_Option_Cage_armor_smoke' and AB[base['Ability2Id']]['Name'].strip() == 'Supply Med' and not base['Ability3Id'], (BULL, 'plain hull and cage; the plain hull carries supplies'))
-    g.remove('OptionsJson', cage['Id']); g.put('OptionsJson', base['Id'], {'Ability2Id': 0})
+    plain, = [x['ArmorId'] for x in rows('UnitArmorsJson', UnitId=one('Units', 'M1064A3')) if t['ArmorsJson'][x['ArmorId']]['Name'].strip() == 'Armor M113A3 Base']   # the hull of the base game's own mortar carrier
+    P, L = t['ArmorsJson'][plain], t['ArmorsJson'][rows('UnitArmorsJson', UnitId=lav)[0]['ArmorId']]
+    ok(all(P[k] == L[k] for k in P if 'Armor' in k and k != 'ArmorId' and isinstance(P[k], (int, float))), ('the M113A3\'s plain armour, the numbers of the LAV-M\'s hull', P))
+    g.remove('OptionsJson', cage['Id']); g.put('OptionsJson', base['Id'], {'Ability2Id': 0, 'ArmorId': plain})
     for r in rows('UnitArmorsJson', UnitId=mu, ArmorId=cage['ArmorId']): g.remove('UnitArmorsJson', r['Id'])
+    hull, = rows('UnitArmorsJson', UnitId=mu); g.put('UnitArmorsJson', hull['Id'], {'ArmorId': plain})
     for r in rows('UnitAbilitiesJson', UnitId=mu):
         if r['AbilityId'] != base['Ability1Id']: g.remove('UnitAbilitiesJson', r['Id'])
     sen, = rows('SensorUnitsJson', UnitId=mu); g.put('SensorUnitsJson', sen['Id'], {'SensorId': rows('SensorUnitsJson', UnitId=lav)[0]['SensorId']})
@@ -225,10 +230,10 @@ def verify(t, ok, rec):
         a, b = one('Units', new), one('Units', src); ok(gun(a) == gun(b) and gun(a) and card(a) == card(b) and all(U[a][k] == U[b][k] for k in same) and ride(a) == ride(b), (new, 'every number, choice and rider of', src, gun(a), gun(b)))   # a release build: no squad card, nobody rides either
     a, b = one('Units', SCIM_UK), one('Units', SCIM); swap = lambda l: sorted(('L37A2' if n == 'Ksp 58B' else n, x, q) for n, x, q in l)
     ok(gun(a) == swap(gun(b)) and any(n == 'L37A2' for n, _, _ in gun(a)) and card(a) == card(b) and len(card(a)) == 2 and all(U[a][k] == U[b][k] for k in same), (SCIM_UK, 'the base game\'s Scimitar in every number, its machine gun as L37A2', gun(a), gun(b)))
-    m, bu = one('Units', MORTAR), one('Units', BULL); plain = min(x['ArmorId'] for x in rows('UnitArmorsJson', UnitId=bu))
+    m, bu = one('Units', MORTAR), one('Units', BULL); plain, = [x['ArmorId'] for x in rows('UnitArmorsJson', UnitId=one('Units', 'M1064A3')) if t['ArmorsJson'][x['ArmorId']]['Name'].strip() == 'Armor M113A3 Base']
     ok(gun(m) == [('L16A2 81mm', '81mm HE', 50), ('L16A2 81mm', '81mm smoke', 50), ('L7A2 GPMG', '7.62x51mm', 160)] and all(U[m][k] == v for k, v in {**CARRIER_STEP, 'Cost': 60}.items())
        and [x['ArmorId'] for x in rows('UnitArmorsJson', UnitId=m)] == [plain] and [(c[1], c[2], c[3]) for c in card(m)] == [('Custom_Option_Default', 0, plain)] and not ride(m)
        and [x['MobilityId'] for x in rows('UnitPropulsionsJson', UnitId=m)] == [x['MobilityId'] for x in rows('UnitPropulsionsJson', UnitId=bu)]
-       and [t['SensorsJson'][x['SensorId']]['Name'] for x in rows('SensorUnitsJson', UnitId=m)] == ['Bad Optics'], (MORTAR, 'the Bulldog\'s plain hull, the LAV-M\'s mortar and price', gun(m), card(m)))
+       and [t['SensorsJson'][x['SensorId']]['Name'] for x in rows('SensorUnitsJson', UnitId=m)] == ['Bad Optics'], (MORTAR, 'the Bulldog\'s tracks, the M113A3\'s plain armour, the LAV-M\'s mortar and price', gun(m), card(m)))
     b = one('Units', M270B1); ok([x['SpecializationId'] for x in rows('SpecializationAvailabilitiesJson', UnitId=b)] in ([MECH], []) and {A[x['AmmunitionId']]['GroundRange'] for x in rows('WeaponAmmunitionsJson', UnitId=b) if 'MLRS' in A[x['AmmunitionId']]['Name']} == {3100.0}, (M270B1, 'mech spec, rockets of 6,200 m'))
     return {'ASMP-A': [A[r['round']]['Damage'], A[r['round']]['GroundRange'], A[r['round']]['HealthAOERadius']], NAME: U[uid]['Cost'] + opts[0]['Cost'], 'M270A1 without missile': list(NO_MISSILE), M270B1: MECH}
