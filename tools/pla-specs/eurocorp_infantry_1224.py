@@ -260,7 +260,7 @@ CARDS = {
     # ---- Italy: Brigata Bersaglieri "Garibaldi"
     'EU IT Bersaglieri': (S90, 'Bersaglieri', 57, 45, 8, LINE, 'bersaglieri', ESTONIA, [(1, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (2, 'ARX', None), (3, 'MG4259', None), (1, 'MINIMI', None)]),   # Osama 29 Dec 2026 02:29: eight men, two more MG 42/59, 6 PzF 3 rounds
     'EU IT Bersaglieri Assalto': (S90, "Bersaglieri d'assalto", 57, 70, 4, SHOCK, 'bersaglieri', ESTONIA, [(2, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (2, 'MINIPARA', None), (3, 'BENELLI', None)]),   # Osama 29 Dec 2026 02:30: "8 man lose the ARX 200 but gain 2 minimi para (suppressed version)"
-    'EU IT Guastatori': (S90, 'Guastatori', 146, 60, 4, ELITE, 'smoke4', ESTONIA, [(1, 'ARX', 'PZF3'), (3, 'ARX', None), (2, 'ARX', 'T148'), (1, 'MG4259', None)]),
+    'EU IT Guastatori': (S90, 'Guastatori', 146, 60, 4, ELITE, 'smoke4', ESTONIA, [(1, 'ARX', 'PZF3'), (4, 'ARX', None), (2, 'ARX', 'T148'), (1, 'MG4259', None)]),   # eight men, one more rifle (Osama 29 Dec 2026 02:34)
     'EU IT Lagunari': (S90, 'Lagunari', 57, 60, 3, SHOCK, None, ESTONIA, [(2, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (2, 'ARX', None), (1, 'ARX200', None), (2, 'MG4259', None)]),
     'EU IT Folgore': (S90, 'Squadra Folgore', 57, 55, 4, LINE, None, ESTONIA, [(2, 'ARX', None), (2, 'ARX', 'FOLGORE')]),
     'EU IT Recupero': (S90, 'Squadra recupero', 57, 60, 3, LINE, 'recupero', ESTONIA, [(4, 'ARX', None), (4, 'MG4259', None)]),   # Osama 29 Dec 2026 02:33: eight men, four MG 42/59, four ARX160
