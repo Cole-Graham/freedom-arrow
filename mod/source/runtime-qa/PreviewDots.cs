@@ -15,7 +15,9 @@ namespace FreedomArrow;
 // - Legend: one line in both places, "Preview: upcoming content, not playable yet" (his words).
 // - CREATE stays grey while a preview specialization is chosen, with the reason as its tooltip ("Yes"). The game uses that tooltip for missing DLCs; its
 //   own text comes back when no preview is chosen. Blue Dragon stands in the window with a dot (ArsenalOnlySpecs.cs hid it there, 21 Nov to 28 Dec 2026).
-// Hooks (menu only, nothing in a battle): CountryFilterButtonsGroup.Initialize, SpecializationFilterButton.Initialize, HangarUnitFilter.Initialize,
+// - NEW on the flag of a whole new nation (China), bottom left in the same two places, until the player clicks the flag (Lateralus 29 Dec 2026 10:58: "If its an entirely
+//   new faction, just tag the faction with the NEW tag instead of all the units"). Which nations and who has clicked: UnitLabels.cs.
+// Hooks (menu only, nothing in a battle): CountryFilterButtonsGroup.OnSelected, CountryFilterButtonsGroup.Initialize, SpecializationFilterButton.Initialize, HangarUnitFilter.Initialize,
 // DeckCreationPopup.RenderCountries, .RenderSpecs, .OnCountrySelected, .OnSpecSelected, .OnSpecDeselected, .OnSpecHover. All postfixes. An error turns off
 // only its part (dots and legend, or the CREATE lock).
 static class PreviewDots
@@ -40,7 +42,8 @@ static class PreviewDots
             Hook(typeof(CountryFilterButtonsGroup),"Initialize",nameof(BarNation));Hook(typeof(SpecializationFilterButton),"Initialize",nameof(BarSpec));
             Hook(typeof(HangarUnitFilter),"Initialize",nameof(BarReady));
             Hook(typeof(DeckCreationPopup),"RenderCountries",nameof(PopupNations));Hook(typeof(DeckCreationPopup),"RenderSpecs",nameof(PopupSpecs));
-            MelonLogger.Msg("FREEDOM_ARROW_PREVIEW_DOTS installed: CountryFilterButtonsGroup, SpecializationFilterButton and HangarUnitFilter.Initialize, DeckCreationPopup.RenderCountries, RenderSpecs");
+            Hook(typeof(CountryFilterButtonsGroup),"OnSelected",nameof(BarNationClicked));Hook(typeof(DeckCreationPopup),"OnCountrySelected",nameof(PopupNationClicked));
+            MelonLogger.Msg("FREEDOM_ARROW_PREVIEW_DOTS installed: CountryFilterButtonsGroup.OnSelected, DeckCreationPopup.OnCountrySelected (NEW on a nation); CountryFilterButtonsGroup, SpecializationFilterButton and HangarUnitFilter.Initialize, DeckCreationPopup.RenderCountries, RenderSpecs");
         }
         catch(Exception e){MelonLogger.Error("FREEDOM_ARROW_PREVIEW_DOTS_FAILED: no dots. "+e.Message);}
     }
@@ -59,7 +62,20 @@ static class PreviewDots
     static void BarNation(CountryFilterButtonsGroup __instance,Countries country)
     {
         if(dotsOff)return;
-        try{Mark(__instance._icon,Preview(country));}catch(Exception e){DotsFail(e);}
+        try{Mark(__instance._icon,Preview(country));if(country!=null){barNations[__instance.Pointer]=country.Id;New(__instance._icon,country.Id,15f);}}catch(Exception e){DotsFail(e);}
+    }
+    // ---------- NEW on a nation
+    static readonly Dictionary<IntPtr,int> barNations=new();   // the button does not keep its nation
+    static void New(Image icon,int country,float height){var t=UnitLabels.Nation(icon,country,height);if(t==null)return;KeepSize(t);if(!dots.Any(d=>FaUi.Alive(d)&&d.Pointer==t.Pointer))dots.Add(t);}
+    static void BarNationClicked(CountryFilterButtonsGroup __instance)
+    {
+        if(dotsOff||__instance==null)return;
+        try{if(barNations.TryGetValue(__instance.Pointer,out int id))UnitLabels.NationClicked(id);}catch(Exception e){DotsFail(e);}
+    }
+    static void PopupNationClicked(DeckCreationPopup __instance)
+    {
+        if(dotsOff||__instance==null)return;
+        try{var c=__instance._countries;int i=__instance._selectedCountryIdx;if(c!=null&&i>=0&&i<c.Length&&c[i]!=null)UnitLabels.NationClicked(c[i].Id);}catch(Exception e){DotsFail(e);}
     }
     static void BarSpec(SpecializationFilterButton __instance,Specializations specialization)
     {
@@ -72,7 +88,7 @@ static class PreviewDots
         try
         {
             var c=__instance._countries;var b=__instance._countryButtons;
-            for(int i=0;c!=null&&b!=null&&i<c.Length&&i<b.Length;i++)if(b[i]!=null)Mark(b[i]._icon,Preview(c[i]));
+            for(int i=0;c!=null&&b!=null&&i<c.Length&&i<b.Length;i++)if(b[i]!=null&&c[i]!=null){Mark(b[i]._icon,Preview(c[i]));New(b[i]._icon,c[i].Id,11f);}
             popup=__instance;next=0;
         }
         catch(Exception e){DotsFail(e);}

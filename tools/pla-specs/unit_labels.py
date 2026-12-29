@@ -6,6 +6,8 @@ The tag is there for players who are new to the mod: it stays on a unit until th
 thread 1572962048705429598: "the NEW tag should be based on the individual player and stay there until the player clicks on the unit").
 Units added after 0.9.16c get it by themselves (Lateralus, same day 10:43: "New units should ALWAYS have the NEW tag on it"): a unit that a finished specialization offers (card,
 transport or loadout) and that is not in units-0.9.16c.json. Not: dev-only units, "(Preview)" specializations, nations 0.9.16c did not have (Osama 3 Dec: "New factions don't need this").
+A nation that the base game does not offer (China) has the tag on its flag instead, "nations" (Lateralus, same day 10:58: "just tag the faction with the NEW tag instead of all the
+units"): one with a finished specialization and a unit that is not dev-only. A unit that comes later to a nation 0.9.16c had is tagged itself, in China too.
 NEW_UNITS is the list kept by hand, for the units added up to 0.9.16c. Osama picked it on 3 Dec 20:0x-20:1x PST from the US and Russian units whose ID is not in vanilla: splits and
 copies of vanilla units (recon helicopters, BARS / Tigr Kornet, T-80BVM ...) and units vanilla already had (M10, M8, Sprut, PRP-5G,
 Object 787) are not on it. M728 CEV removed 3 Dec 21:4x (Osama: "Cev is not a new unit by the way"); M1299 Iron Thunder removed 4 Dec 02:3x (Osama: "it's not its a split unit"); XM30 added 4 Dec 02:3x (Osama: "Xm30 isn't market new"); ZIL Karatel added 4 Dec 02:3x (Osama: "Zil karate is new"); MaxxPro MRAP added 4 Dec 03:2x (Osama: "Maxxpro too"). When a new unit is added to the US or Russia, add its ID here.
@@ -46,6 +48,11 @@ def new_units(t, dev_units):
     return offered(t, b['countries']) - set(b['units']) - dev_units
 
 
+def new_nations(t, game, dev_units):
+    old = {r['CountryId'] for r in game['SpecializationsJson'].values() if r.get('ShowInHangar')}
+    return sorted(c for c in {r['CountryId'] for r in t['SpecializationsJson'].values() if r and r.get('ShowInHangar')} - old if offered(t, [c]) - dev_units)
+
+
 def tables(read, vanilla):
     return {f: table(read, vanilla, f, n) for f, n in (('Units', 'units.json'), ('SpecializationsJson', 'specializations.json'), ('SpecializationAvailabilitiesJson', 'specialization_availabilities.json'),
             ('TransportAvailabilitiesJson', 'transport_availabilities.json'), ('OptionsJson', 'options.json'), ('ModificationsJson', 'modifications.json'))}
@@ -62,6 +69,8 @@ def labels(read, vanilla, dev=False):
     game = {int(r['Id']) for r in json.loads(open(f'{vanilla}/Units.json', encoding='utf-8').read())}
     kinds = unit_status.status(t, game); new = set(NEW_UNITS) | new_units(t, kinds['dev'])
     out = {'units': {str(i): U[i]['HUDName'] for i in sorted(new)}}
+    C = table(read, vanilla, 'CountriesJson', 'countries.json')
+    out['nations'] = {str(i): C[i]['Name'] for i in new_nations(t, tables(lambda k: None, vanilla), kinds['dev'])}
     for tag, ids in kinds.items(): out[tag] = {str(i): U[i].get('HUDName') for i in sorted(ids)}
     out['hide_in_editor'] = not dev
     return (json.dumps(out, indent=1, ensure_ascii=False) + '\n').encode()

@@ -21,6 +21,8 @@ namespace FreedomArrow;
 // that file is not in the package, so the launcher leaves it alone on updates. Tag pictures: tools/card-icons/new_unit_tag.py.
 // DEV (green), PREVIEW (green) and TEST (yellow) (Lateralus 28 Dec 2026, thread 1577770382537134193): tools/pla-specs/unit_status.py says which units; the
 // build writes them into the same file. They win over NEW and a click does not clear them. DEV was first asked for by Osama on 3 Dec 2026.
+// A whole new nation (China) has the tag on its flag instead of on its units (Lateralus 29 Dec 2026 10:58, thread 1572962048705429598): PreviewDots.cs, in the
+// Arsenal bar and in the New battlegroup window. A click on the flag clears it. "nations" in the same file; in the lists here and in seen-new-units.json a nation is minus its id.
 // The scenario editor's unit lists and its nation rows: EditorUnits.cs. The unit card: SetUnitStatistic (postfix; Init calls it on every fill, see
 // PreviewCards.cs) puts the tag between the Front and Sides armour, above the line; that spot is empty on the cards of all unit types.
 // Arsenal unit browser (Osama 3 Dec 21:2x: "They are supposed to show on the unit icon in the Armory and arsenal"; dev.8 showed them only on the
@@ -44,6 +46,7 @@ static class UnitLabels
             if(!File.Exists(path)){MelonLogger.Msg("FREEDOM_ARROW_UNIT_LABELS: no unit-labels.json, so no NEW tags");return;}
             var json=JsonNode.Parse(File.ReadAllText(path))!;
             foreach(var (id,_) in json["units"]!.AsObject())units.Add(int.Parse(id));
+            foreach(var (id,_) in json["nations"]?.AsObject()??new JsonObject())units.Add(-int.Parse(id));
             bool hide=json["hide_in_editor"]?.GetValue<bool>()==true;
             foreach(var kind in new[]{"dev","preview","test"})
                 foreach(var (id,_) in json[kind]?.AsObject()??new JsonObject())
@@ -61,7 +64,7 @@ static class UnitLabels
             h.Patch(AccessTools.Method(typeof(HangarUnitCardScript),"Initialize"),postfix:new HarmonyMethod(typeof(UnitLabels),nameof(AfterCard)));
             h.Patch(AccessTools.Method(typeof(HangarUnitCardScript),"UpdateInfo"),postfix:new HarmonyMethod(typeof(UnitLabels),nameof(AfterCard)));
             h.Patch(AccessTools.Method(typeof(HangarUnitCardScript),"OnSelect"),postfix:new HarmonyMethod(typeof(UnitLabels),nameof(AfterCardSelect)));
-            MelonLogger.Msg($"FREEDOM_ARROW_UNIT_LABELS installed: NEW on {units.Count} units, {units.Count(u=>seen.Contains(u))} already clicked; {string.Join(", ",fixedTag.Values.GroupBy(v=>v).Select(v=>v.Key+" on "+v.Count()))}");
+            MelonLogger.Msg($"FREEDOM_ARROW_UNIT_LABELS installed: NEW on {units.Count(u=>u>0)} units, {units.Count(u=>u>0&&seen.Contains(u))} already clicked, and on {units.Count(u=>u<0)} nations, {units.Count(u=>u<0&&seen.Contains(u))} already clicked; {string.Join(", ",fixedTag.Values.GroupBy(v=>v).Select(v=>v.Key+" on "+v.Count()))}");
         }
         catch(Exception e){MelonLogger.Error("FREEDOM_ARROW_UNIT_LABELS_FAILED: no unit tags. "+e.Message);return;}
         try
@@ -100,7 +103,10 @@ static class UnitLabels
     static void AfterFill(DeckUnitButton __instance,int __0){if(!broken&&__instance!=null)Badge(__instance._unitIcon,__0);}
     static void AfterCard(HangarUnitCardScript __instance){if(broken||__instance==null)return;try{var u=__instance.Unit;if(u!=null)Badge(__instance._unitIcon,u.Id);}catch(Exception e){broken=true;MelonLogger.Error("FREEDOM_ARROW_UNIT_LABELS_FAILED: unit tags off. "+e.Message);}}
     static void AfterCardSelect(HangarUnitCardScript __instance){if(broken||__instance==null)return;try{var u=__instance.Unit;if(u!=null)Clear(u.Id);}catch(Exception e){broken=true;MelonLogger.Error("FREEDOM_ARROW_UNIT_LABELS_FAILED: unit tags off. "+e.Message);}}
-    internal static void Badge(Image icon,int __0)
+    // the flag of a nation; the tag while it is shown, else null
+    internal static Transform Nation(Image icon,int country,float height){Badge(icon,-country,height);var t=icon==null?null:icon.transform.Find(Name);return t!=null&&t.gameObject.activeSelf?t:null;}
+    internal static void NationClicked(int country){if(!broken)Clear(-country);}
+    internal static void Badge(Image icon,int __0,float height=15f)
     {
         try
         {
@@ -114,9 +120,9 @@ static class UnitLabels
                 rt.anchorMin=rt.anchorMax=rt.pivot=new Vector2(0f,0f);rt.anchoredPosition=new Vector2(3f,3f);   // bottom left (Osama 3 Dec 21:3x)
                 var img=go.AddComponent<Image>();img.raycastTarget=false;img.preserveAspect=true;t=go.transform;
             }
-            if(show)Show(t,kind,15f);else t.gameObject.SetActive(false);
+            if(show)Show(t,kind,height);else t.gameObject.SetActive(false);
             badges[t.gameObject.Pointer]=(t.gameObject,__0);
-            if(show&&logs++<5)MelonLogger.Msg($"FREEDOM_ARROW_UNIT_LABELS: {kind} on unit {__0}");
+            if(show&&logs++<5)MelonLogger.Msg($"FREEDOM_ARROW_UNIT_LABELS: {kind} on {(__0<0?"nation":"unit")} {Math.Abs(__0)}");
         }
         catch(Exception e){broken=true;MelonLogger.Error("FREEDOM_ARROW_UNIT_LABELS_FAILED: unit tags off. "+e.Message);}
     }
@@ -142,7 +148,7 @@ static class UnitLabels
                 if(go==null){badges.Remove(key);continue;}
                 if(unit==id)go.SetActive(false);
             }
-            MelonLogger.Msg($"FREEDOM_ARROW_UNIT_LABELS: unit {id} clicked, NEW cleared");
+            MelonLogger.Msg($"FREEDOM_ARROW_UNIT_LABELS: {(id<0?"nation":"unit")} {Math.Abs(id)} clicked, NEW cleared");
         }
         catch(Exception e){broken=true;MelonLogger.Error("FREEDOM_ARROW_UNIT_LABELS_FAILED: unit tags off. "+e.Message);}
     }
