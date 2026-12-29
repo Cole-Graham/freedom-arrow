@@ -148,7 +148,7 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
     # release does not have (dev builds only). unit_labels.py, UnitLabels.cs.
     if _vkey(V)>=_vkey('0.9.11-dev.1'):
         import unit_labels;k='UserData/FreedomArrow/unit-labels.json'
-        _ul=unit_labels.labels(lambda n:override[n] if n in override else z.read(n) if n in z.namelist() else None,VANILLA_DIR,V,roc_hook.dev_version(V))
+        _ul=unit_labels.labels(lambda n:override[n] if n in override else z.read(n) if n in z.namelist() else None,VANILLA_DIR,roc_hook.dev_version(V))
         if k not in z.namelist() or z.read(k)!=_ul:override[k]=_ul
         print('UNIT TAGS',{k:len(v) if isinstance(v,dict) else v for k,v in json.loads(_ul).items()})
     retired_scenarios=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/scenarios/') and not n.endswith('/') and n not in built]
