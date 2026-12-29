@@ -88,6 +88,7 @@ public class Runtime : MelonMod
         ("AaCooldown.LateUpdate",AaCooldown.LateUpdate),
         ("SpaagWeapons.LateUpdate",SpaagWeapons.LateUpdate),
         ("SniperRof.LateUpdate",SniperRof.LateUpdate),
+        ("SharedAmmo.LateUpdate",SharedAmmo.LateUpdate),
         ("TargetRestrict.LateUpdate",TargetRestrict.LateUpdate),
         ("LowAltSwitch.LateUpdate",LowAltSwitch.LateUpdate),
         ("OrderHintBar.LateUpdate",OrderHintBar.LateUpdate),

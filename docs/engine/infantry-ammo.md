@@ -31,6 +31,15 @@
 
 Example, Shturmoviki (2 RPG-7V carriers × 10 = 20 OG-7V): one carrier dies with 15 left → the maximum is 10, so 10 are kept and 5 are lost. With 8 left → all 8 are kept. A healed carrier raises the maximum again but adds no rounds; the squad needs resupply for those.
 
+## One pool for two rounds (LGI Mle F1)
+
+**Short answer.** The game counts every round of a unit by itself (`AmmunitionBoxComponent`, one `AmmunitionContainer` for each `Ammunitions.Id`). `mod/source/runtime-qa/SharedAmmo.cs` makes one pool of two rounds. Not tested in a game.
+
+- **Data:** the second round's internal `Name` ends with `[shares N]`, N = the `Id` of the first round. Both have the same `Quantity`. The card shows both numbers; it is one pool, not two.
+- **Battle:** ten times a second a change of either count goes to both.
+- **Supply (code):** `SupplySystem.InternalUpdate` (27085931 `0x37A360`) skips a round with `SupplyCost` 0 or `ResupplyTime` 0. The second round has both at 0, so a truck fills and is charged for the first round only.
+- **Fire missions (code):** `FireMissionCommand.IsValid` (`0x818F70`) reads the trajectory of the weapon's first round (20, 30 or 40) and has no test of the unit type. The mortar round must therefore stay first; the direct round may follow, as on the 2S31 Vena.
+
 ## Rate of fire on the card
 
 - **Formula (code).** `WeaponHelper.RateOfFireSecond` (`0x2BCE50`) gives rounds per second. The card shows it × 60. Calculate a cycle time for the minimum values and one for the maximum values, then use the average of the two: `MagazineSize ÷ ShotsPerBurstMax − 1` gaps × `TimeBetweenBursts` + `(MagazineSize − MagazineSize ÷ ShotsPerBurstMax)` × `TimeBetweenShotsInBurst` + `MagazineReloadTime`. The rate is `MagazineSize ÷` that average cycle.
@@ -42,3 +51,4 @@ Example, Shturmoviki (2 RPG-7V carriers × 10 = 20 OG-7V): one carrier dies with
 - 2026-11-22 17:4x PST (America/Los_Angeles) — New doc (Lateralus asked whether ammo is per soldier or per weapon). Battle pool, card formula and HUDMultiplier, with RVAs.
 - 2026-11-22 17:5x PST (America/Los_Angeles) — Added the card rate-of-fire formula (Lateralus: DXL-4 / OSV-96 rate of fire).
 - 2026-11-26 15:4x PST (America/Los_Angeles) — Added what happens to the pool when a carrier dies or is healed (Lateralus: are 2-launcher squads' rounds split, and does a death lose them?).
+- 2026-12-29 02:0x PST (America/Los_Angeles) — One pool for two rounds: SharedAmmo.cs, the supply test on cost 0, and the first-round test of fire missions (Osama: LGI Mle F1).

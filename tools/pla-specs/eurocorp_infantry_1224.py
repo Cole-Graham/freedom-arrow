@@ -5,8 +5,9 @@ elite infantry, NLAW ... Italy, also a mech spec but more emphasis on its vehcil
 
 Second pass (Osama 24 Dec 03:16: "don't worry about cost ... just focus on buidling fun unique infantry , each country has its own flavor"): every country
 has mechanics the other three do not have, and a gap its vehicles or allies must cover. Tiers = the game's own (ArmorValue 6 line, 8 shock, 10 elite).
-- Germany pins and spots, the tanks kill: MG3 KWS, MG3 on a tripod (500, Osama 28 Dec 2026 22:07: "should be 1000m range"), airburst GMW, ALADIN drone team with 2500 optics. Average men, no elite rifle squad.
-- France lobs: LGI Mle F1 51 mm mortar (680 m on the card) and APAV40 rifle grenades. Smoke at range. Short reach against tanks outside the Akeron team.
+- Germany pins and spots, the tanks kill: MG3 KWS, MG3 on a tripod (500, Osama 28 Dec 2026 22:07: "should be 1000m range"), airburst GMW, ALADIN drone team with 2500 optics. Average men with a shock squad's rifle, no elite squad.
+- France lobs: LGI Mle F1 51 mm mortar (750 m on the card, fire missions and direct fire from one pool, see LGI below) and APAV40 rifle grenades. Smoke at range. Short reach
+  against tanks outside the Akeron team; the Fantassins carry six APILAS.
 - United Kingdom ambushes: NLAW top attack, better concealment for the Rangers and recon. No knife weapon (Osama 13:3x: "Why is there a fucking knife weapon"). Few heavy support weapons.
 - Italy keeps vehicles fighting: faster Bersaglieri (24 instead of 18), a repair team, Folgore recoilless gun, flamethrower, swimmers, Hero-30. No infantry ATGM.
 
@@ -18,7 +19,7 @@ Dev builds only: every unit is in dev-only-units.json; the cards leave a release
 Soldier bodies and weapon models are base-game stand-ins (no DLC content), so a weapon can look like its nearest relative (see MODEL below).
 
 Rifles of today and tiers (Osama 24 Dec 18:51: "Ok let's apply it then. Can you make sure stats line up properly? Line, shock, elite matches their weapon stats"):
-Panzergrenadier squads carry the short G95KA1, the other regular German squads the G95A1 (HK416 A8, first delivered December 2025), the Heimatschutz the G36.
+The Panzergrenadiere and the German shock squads carry the short G95KA1 (T2 round), the other line squads the G95A1 (HK416 A8, first delivered December 2025; T1), the Heimatschutz the G36.
 A squad's tier decides the stat tier of its rifle, light machine gun, machine gun and shotgun (the game's T1 / T2 / T3 rounds; marksman and sniper rounds have the
 same numbers in every tier). One name has one set of stats (UNIT-STANDARDS.md), so a squad of another tier needs a gun with another name: Sapeurs d'assaut carry the
 real short HK416F-C and the FN Evolys 7.62 (the Minimi Para until 25 Dec), the Rangers' L403A1 fires the T3 round, the MAG 58 the T2 round. OPEN lists the squads that still carry a gun of another
@@ -55,7 +56,7 @@ WEAPONS = {
     # Germany
     'G36': (638, 'G36A3', {}, [(16, None)]),   # Heimatschutz only
     'G95': (51, 'G95A1', {}, [(16, None)]),    # HK416 A8, 16.5 in barrel: the M27 row (an HK416) with the T1 round
-    'G95K': (51, 'G95KA1', {}, [(16, None)]),  # 14 in barrel, Panzergrenadier squads
+    'G95K': (51, 'G95KA1', {}, [(357, None)]),  # 14 in barrel: the German shock squads (Panzergrenadiere, Panzerpioniere, Feuerunterstützungstrupp), T2 round
     # 30 bursts of 6 in 62.6 s (the other machine guns: 30 shots in 62 s): 172.5 shots a minute x 0.3 = 51.8 damage (MG3 52.3), x 10.5 = 1811 suppression (1306).
     # One shot stands for one round on the card (the others: three), 2400 rounds = the damage and the supply price of the 400 shots of another machine gun.
     'MG3KWS': (642, 'MG3 KWS', {'MagazineSize': 180, 'ShotsPerBurstMin': 5, 'ShotsPerBurstMax': 7, 'TimeBetweenShotsInBurst': 0.1, 'TimeBetweenBurstsMin': 1.4, 'TimeBetweenBurstsMax': 1.4},
@@ -75,10 +76,12 @@ WEAPONS = {
     'HK416F': (51, 'HK416F', {}, [(357, None)]),
     'HK416FC': (51, 'HK416F-C', {}, [(358, None)]),   # 11 in barrel, the Sapeurs d'assaut (elite): T3 round
     'HK269F': (533, 'HK269F', {}, [(29, None)]),
+    # Osama 29 Dec 2026 01:39: twice the ammunition for every carrier (HE 10 -> 20, smoke 3 -> 6), 750 m on the card (was 680), and direct fire that "shares the same ammo pool
+    # as the indirect fire mission ammo". The direct round is added at the end of the weapons; SharedAmmo.cs keeps the two HE counts equal.
     'LGI': (533, 'LGI Mle F1', {'MagazineReloadTimeMin': 8.0, 'MagazineReloadTimeMax': 8.0, 'AimTimeMin': 3.0, 'AimTimeMax': 4.0, 'CanShootOnTheMove': False}, [
         (133, {'HUDName': '51mm HE', 'Damage': 2.5, 'StressDamage': 90.0, 'HealthAOERadius': 10.0, 'StressAOERadius': 15.0, 'PenetrationAtMinRange': 20.0, 'PenetrationAtGroundRange': 20.0,
-               'MinimalRange': 50.0, 'GroundRange': 340.0, 'MuzzleVelocity': 150.0, 'DispersionHorizontalRadius': 14.0, 'DispersionVerticalRadius': 14.0, 'SupplyCost': 5.0, 'ResupplyTime': 1.0}),
-        (132, {'HUDName': '51mm smoke', 'MinimalRange': 50.0, 'GroundRange': 340.0, 'MuzzleVelocity': 150.0, 'DispersionHorizontalRadius': 14.0, 'DispersionVerticalRadius': 14.0,
+               'MinimalRange': 50.0, 'GroundRange': 375.0, 'MuzzleVelocity': 150.0, 'DispersionHorizontalRadius': 14.0, 'DispersionVerticalRadius': 14.0, 'SupplyCost': 5.0, 'ResupplyTime': 1.0}),
+        (132, {'HUDName': '51mm smoke', 'MinimalRange': 50.0, 'GroundRange': 375.0, 'MuzzleVelocity': 150.0, 'DispersionHorizontalRadius': 14.0, 'DispersionVerticalRadius': 14.0,
                'SmokeRadius': 25.0, 'SmokeDuration': 30.0, 'SupplyCost': 5.0, 'ResupplyTime': 1.0})]),
     # Rifle grenade: direct lob, light armour and cover; every carrier has six.
     'APAV40': (533, 'APAV40', {'MagazineReloadTimeMin': 8.0, 'MagazineReloadTimeMax': 8.0}, [
@@ -139,13 +142,13 @@ WEAPONS = {
     # FN Evolys 7.62 (the same French order, the 7.62 gun): the Sapeurs d'assaut, in place of the Minimi Para. The FN MAG row with the T3 round (the squad is
     # elite) and the aim time of a light machine gun (1 to 2 s; a MAG takes 2 to 3): 6.2 kg against the MAG's 11.8. Another name than the 5.56 gun: one name, one set of stats.
     'EVOLYS762': (643, 'FN Evolys 7.62', {'AimTimeMin': 1.0, 'AimTimeMax': 2.0}, [(390, None)]),
-    # MG5 (HK121, the Bundeswehr's standard machine gun since 2015): Panzerpioniere and the Joint Fire Support Team, both shock squads, in place of the MG3 KWS.
+    # MG5 (HK121, the Bundeswehr's standard machine gun since 2015): the Feuerunterstützungstrupp, a shock squad, in place of the MG3 KWS (the Panzerpioniere too until 29 Dec 2026).
     # The FN MAG row with the T2 round, so they leave OPEN for this gun. The Panzergrenadiere keep the MG3 KWS and its bursts: that gun is their spec's signature.
     'MG5': (643, 'MG5', {}, [(76, None)]),
     # MG4A3 (5.56, the Bundeswehr's light machine gun): Spähtrupp and ALADIN-Trupp, which had rifles only. The game's MG4 row with the T1 round (line squads);
     # the game's own "MG4" is a T3 gun of the KSK, hence the name of the army's current version.
     'MG4A3': (753, 'MG4A3', {}, [(51, None)]),
-    # G28 (HK417, the Bundeswehr's marksman rifle since 2011): the spotter of the Scharfschützen and one man of the Joint Fire Support Team. The M110 row as it is,
+    # G28 (HK417, the Bundeswehr's marksman rifle since 2011): the spotter of the Scharfschützen and two men of the Feuerunterstützungstrupp. The M110 row as it is,
     # like the L129A1 and the SCAR-H PR.
     'G28': (54, 'G28', {}, [(40, None)]),
     # ARX200 (Beretta, 7.62, the Italian Army's marksman rifle since 2015): Bersaglieri d'assalto, Lagunari, Acquisitori and the spotter of the Tiratori scelti.
@@ -169,6 +172,9 @@ WEAPONS_1227 = {
     'ENFORCER': (536, 'Enforcer', {'MagazineSize': 1, 'ShotsPerBurstMin': 1, 'ShotsPerBurstMax': 1, 'TimeBetweenShotsInBurst': 0.0, 'MagazineReloadTimeMin': 6.0, 'MagazineReloadTimeMax': 6.0}, [
         (327, {'HUDName': 'Enforcer', 'Damage': 5.5, 'StressDamage': 160.0, 'PenetrationAtMinRange': 70.0, 'PenetrationAtGroundRange': 70.0, 'HealthAOERadius': 8.0, 'StressAOERadius': 8.0, 'MinimalRange': 50.0,
                'GroundRange': 500.0, 'LowAltRange': 0.0, 'MaxSeekerDistance': 500.0, 'MuzzleVelocity': 400.0, 'DispersionHorizontalRadius': 2.0, 'DispersionVerticalRadius': 1.0, 'TargetType': 39, 'SupplyCost': 50.0})]),
+    # APILAS (Osama 29 Dec 2026 01:5x: the Fantassins "should have 6 x APILAS"): the same weapon as the Taiwanese marines' APILAS (roc.py), a copy of the AT4CS HP row and its round
+    # (750 mm; the real 112 mm warhead is given as over 720 mm). The Taiwanese row is made later in the batch and only in dev builds, so this is a row of its own.
+    'APILAS': (631, 'APILAS', {}, [(2000139, None)]),
 }
 # Weapon pictures (Osama 24 Dec 13:11: "make weapon icons of the new weapons. Look up imagery of a side profile"): key K -> FA_PLA_WP_EU_K, drawn from side photos of
 # the real weapon (tools/icons-src/euro_weapons, docs/credits/euro-weapon-icons.md). The rest keep the game's own picture, because it shows the same gun:
@@ -176,7 +182,7 @@ WEAPONS_1227 = {
 # Osama 26 Dec 2026 17:53: "you didn't make the icons for the new mg's": the machine guns of 25 Dec had the picture of their parent row (RM338 the American
 # MG 338, both Evolys the Minimi, the MG5 the MG4). RM338, EVOLYS, EVOLYS762 and MG5 are drawn from the real guns now.
 ICON = ('G95', 'G95K', 'HK416FC', 'PZF3', 'RGW90', 'GMW', 'MG3L', 'G22', 'HK416F', 'HK269F', 'LGI', 'APAV40', 'M3T', 'AKERON', 'MISTRAL', 'L85', 'L123', 'KS1', 'L129', 'L115', 'NLAW', 'ASM', 'HVM',
-        'FOLGORE', 'T148', 'HERO30', 'ARX', 'GLX', 'TRG42', 'RM338', 'EVOLYS', 'EVOLYS762', 'MG5', 'ENFORCER')
+        'FOLGORE', 'T148', 'HERO30', 'ARX', 'GLX', 'TRG42', 'RM338', 'EVOLYS', 'EVOLYS762', 'MG5', 'ENFORCER', 'APILAS')
 # Existing weapons, used as they are: key -> (weapon, HUDName, round).
 REUSE = {'AG36': (639, 'AG36', 29), 'MG3': (642, 'MG3', 153), 'MINIPARA': (755, 'Minimi Para', 471), 'M590': (199, 'M590A1', 43), 'SPIKE': (697, 'Spike LR', 2000177),
          'STINGER': (65, 'FIM-92F Stinger', 462), 'MINIMI': (739, 'Minimi', 51), 'AT4': (59, 'AT4CS-RS', 2000131), 'AT4HP': (631, 'AT4CS HP', 2000139), 'JAVELIN': (62, 'Javelin', 2000149),
@@ -186,13 +192,15 @@ REUSE = {'AG36': (639, 'AG36', 29), 'MG3': (642, 'MG3', 153), 'MINIPARA': (755, 
 # Rounds per carrier.
 QTY = {'G36': 160, 'G95': 160, 'G95K': 160, 'HK416F': 160, 'HK416FC': 160, 'MINIPARA': 400, 'L85': 160, 'ARX': 160, 'KS1': 240, 'AG36': 48, 'HK269F': 48, 'L123': 48, 'GLX': 48, 'MG3KWS': 2400, 'MG3': 400, 'MG4259': 400, 'MAG58': 400, 'L7': 400,
        'MINIMI': 400, 'PZF3': 4, 'RGW90': 1, 'ASM': 1, 'NLAW': 1, 'AT4': 1, 'AT4HP': 1, 'M590': 96, 'BENELLI': 96, 'L128': 96, 'GMW': 192, 'G22': 40, 'L115': 40, 'TRG42': 40, 'G82': 30, 'HECATE': 30,
-       'M107': 30, 'SCARPR': 100, 'L129': 100, 'SPIKE': 4, 'AKERON': 4, 'JAVELIN': 4, 'STINGER': 4, 'MISTRAL': 4, 'HVM': 4, 'LGI': (10, 3), 'MG3L': 600, 'APAV40': 6, 'M3T': 96, 'FOLGORE': (6, 6), 'T148': 16, 'HERO30': 6, 'L119': 240, 'AW50': 30, 'CG4': 6, 'MARTLET': 6, 'L129A2': 100, 'RM338': 400, 'EVOLYS': 400, 'EVOLYS762': 400, 'MG5': 400, 'MG4A3': 400, 'G28': 100, 'ARX200': 100,
-       'FNMAG': 400, 'G95KSM': 240, 'SPIKELR2': 4, 'ENFORCER': 4, 'HK416A5': 240, 'AXMC': 40, 'MG4KSK': 400, 'SPIKESR': 1}
+       'M107': 30, 'SCARPR': 100, 'L129': 100, 'SPIKE': 4, 'AKERON': 4, 'JAVELIN': 4, 'STINGER': 4, 'MISTRAL': 4, 'HVM': 4, 'LGI': (20, 20, 6), 'MG3L': 600, 'APAV40': 6, 'M3T': 96, 'FOLGORE': (6, 6), 'T148': 16, 'HERO30': 6, 'L119': 240, 'AW50': 30, 'CG4': 6, 'MARTLET': 6, 'L129A2': 100, 'RM338': 400, 'EVOLYS': 400, 'EVOLYS762': 400, 'MG5': 400, 'MG4A3': 400, 'G28': 100, 'ARX200': 100,
+       'FNMAG': 400, 'G95KSM': 240, 'SPIKELR2': 4, 'ENFORCER': 4, 'HK416A5': 240, 'AXMC': 40, 'MG4KSK': 400, 'SPIKESR': 1, 'APILAS': 1}
+# Another number of rounds for one squad (Osama 29 Dec 2026: "Panzergren need 6 PZF 3 ammo", "spahtrupp should get a pzf 3 with 3 ammo": in place of its one RGW 90).
+QTY_SQUAD = {('EU DE Panzergrenadiere', 'PZF3'): 6, ('EU DE Spaehtrupp', 'PZF3'): 3}
 # Casualty order: highest dies first (infantry_order_1122).
 FIRST, LATE, LAST = 4, 2, 1
 KEY = {'MG3KWS': LATE, 'MG3': LATE, 'MG4259': LATE, 'MAG58': LATE, 'L7': LATE, 'SCARPR': LATE, 'L129': LATE, 'LGI': LAST, 'SPIKE': LAST, 'AKERON': LAST, 'JAVELIN': LAST, 'STINGER': LAST,
        'MISTRAL': LAST, 'HVM': LAST, 'GMW': LAST, 'G22': LAST, 'G82': LAST, 'HECATE': LAST, 'L115': LAST, 'TRG42': LAST, 'M107': LAST, 'NLAW': 3, 'PZF3': LAST, 'AT4': 3, 'AT4HP': 3, 'RGW90': 3, 'ASM': 3, 'MG3L': LAST, 'FOLGORE': LAST, 'HERO30': LAST, 'T148': LATE, 'AW50': LAST, 'CG4': LAST, 'MARTLET': LAST, 'MINIPARA': LATE, 'L129A2': LATE, 'RM338': LATE, 'EVOLYS': LATE, 'EVOLYS762': LATE, 'MG5': LATE, 'MG4A3': LATE, 'G28': LATE, 'ARX200': LATE,
-       'FNMAG': LATE, 'SPIKELR2': LAST, 'ENFORCER': LAST, 'AXMC': LAST, 'MG4KSK': LATE, 'SPIKESR': 3}
+       'FNMAG': LATE, 'SPIKELR2': LAST, 'ENFORCER': LAST, 'AXMC': LAST, 'MG4KSK': LATE, 'SPIKESR': 3, 'APILAS': 3}
 VILKAS, LATVIA, RESERVE, ESTONIA, BSNIPER = 'BALT_GelezinisVilkas', 'BALT_MehanizetieKajinieki', 'BALT_LithuanianReserve', 'BALT_EestiScouts', 'BALT_Sniper'
 ARMY, RANGER, SNIPER, ENGINEER, CREW = 'US_Army_rifle', 'US_Ranger_Rifle1', 'US_ArmySniper_Rifle1', 'US_Army_Engineer_rifle2', 'US_Army_M2'
 LAUNCH = 'US_Army_Weapon'
@@ -205,28 +213,29 @@ DE_T, FR_T, UK_T, IT_T = ('DE Puma', 'DE Marder 1A3', 'DE TPz Fuchs'), ('TEST FR
 S24, S25, S80, S90, S91, S92 = 24, 25, 80, ITALY, 91, 92
 CARDS = {
     # ---- Germany: Panzerbrigade 45 "Litauen"
-    'EU DE Panzergrenadiere': (S25, 'Panzergrenadiere', 57, 50, 8, LINE, None, VILKAS, [(1, 'G95K', 'AG36'), (1, 'G95K', 'PZF3'), (2, 'G95K', None), (2, 'MG3KWS', None)]),
+    'EU DE Panzergrenadiere': (S25, 'Panzergrenadiere', 57, 60, 8, LINE, None, VILKAS, [(1, 'G95K', 'AG36'), (1, 'G95K', 'PZF3'), (2, 'G95K', None), (2, 'MG3KWS', None)]),   # Osama 29 Dec 2026 02:0x: shock rifle round (see OPEN), 6 PzF 3 rounds, 50 -> 60 points
     'EU DE MG-Gruppe': (S25, 'Panzergrenadiere MG3', 370, 60, 4, LINE, None, VILKAS, [(1, 'G95K', 'PZF3'), (2, 'G95K', None), (3, 'MG3KWS', None)]),
     'EU DE sMG-Trupp': (S25, 'sMG-Trupp', 149, 50, 4, LINE, None, VILKAS, [(2, 'G95', None), (2, 'MG3L', None)]),
-    'EU DE Panzerpioniere': (S25, 'Panzerpioniere', 146, 60, 4, SHOCK, 'smoke4', VILKAS, [(6, 'G95', 'RGW90'), (1, 'MG5', None)]),
+    'EU DE Panzerpioniere': (S25, 'Panzerpioniere', 146, 60, 4, SHOCK, 'smoke4', VILKAS, [(5, 'G95K', 'RGW90'), (1, 'BENELLI', 'RGW90'), (1, 'BENELLI', None)]),   # Osama 29 Dec 2026 02:0x: "replace the mg and 1 rifle with 2 shotguns"
     'EU DE MELLS-Trupp': (S25, 'MELLS-Trupp', 438, 75, 4, LINE, None, VILKAS, [(3, 'G95', None), (1, 'G95', 'SPIKE')]),
     'EU DE Fliegerfaust-Trupp': (S25, 'Fliegerfaust 2 Trupp', 69, 50, 6, LINE, None, VILKAS, [(2, 'G95', None), (2, 'G95', 'STINGER')]),
     'EU DE GMW-Trupp': (S25, 'GMW-Trupp', 149, 40, 4, LINE, None, VILKAS, [(2, 'G95', None), (2, 'GMW', None)]),
     'EU DE Heimatschutz': (S25, 'Heimatschutz', 57, 35, 8, LINE, None, RESERVE, [(6, 'G36', None), (1, 'G36', 'PZF3'), (1, 'MG3', None)]),
-    'EU DE Spaehtrupp': (S25, 'Spähtrupp', 726, 35, 8, LINE, None, VILKAS, [(1, 'G95', 'RGW90'), (1, 'G95', 'AG36'), (1, 'MG4A3', None)]),
+    'EU DE Spaehtrupp': (S25, 'Spähtrupp', 726, 35, 8, LINE, None, VILKAS, [(1, 'G95', 'PZF3'), (1, 'G95', 'AG36'), (1, 'MG4A3', None)]),
     'EU DE ALADIN-Trupp': (S25, 'ALADIN-Trupp', 726, 60, 3, LINE, None, VILKAS, [(2, 'G95', None), (1, 'MG4A3', None)]),
-    'EU DE JFST': (S25, 'Joint Fire Support Team', 350, 50, 4, SHOCK, None, VILKAS, [(2, 'G95', None), (1, 'G28', None), (1, 'MG5', None)]),
+    'EU DE JFST': (S25, 'Feuerunterstützungstrupp', 350, 50, 4, SHOCK, None, VILKAS, [(2, 'G95K', None), (2, 'G28', None), (2, 'MG5', None)]),   # Joint Fire Support Team of four men until 29 Dec 2026 (Osama: a German name, six men, one more MG and G28)
     'EU DE Scharfschuetzen': (S25, 'Scharfschützen', 278, 75, 4, LINE, None, BSNIPER, [(1, 'G28', None), (1, 'G22', None), (1, 'G82', None)]),
-    # ---- France: 2e Brigade Blindée
-    'EU FR Fantassins': (S24, 'Fantassins SCORPION', 57, 55, 8, SHOCK, None, LATVIA, [(1, 'HK416F', 'LGI'), (1, 'HK416F', 'HK269F'), (3, 'HK416F', 'AT4'), (1, 'EVOLYS', None), (1, 'SCARPR', None)]),
+    # ---- France: 2e Brigade Blindée. Squads of Osama 29 Dec 2026 01:41-01:56: no anti-tank weapon in the Groupe LGI and the Sapeurs, the LGI only with the Voltigeurs,
+    # Groupe LGI, Sapeurs and Patrouille; Fantassins six APILAS and two Evolys, Marsouins a second SCAR-H PR, Sapeurs a third shotgun, SAED a second Evolys.
+    'EU FR Fantassins': (S24, 'Fantassins SCORPION', 57, 55, 8, SHOCK, None, LATVIA, [(4, 'HK416F', 'APILAS'), (1, 'EVOLYS', 'APILAS'), (1, 'EVOLYS', None), (1, 'SCARPR', 'APILAS')]),
     'EU FR Voltigeurs': (S24, 'Grenadiers-voltigeurs', 57, 60, 6, SHOCK, None, LATVIA, [(6, 'HK416F', 'APAV40'), (1, 'HK416F', 'LGI'), (1, 'EVOLYS', None)]),
-    'EU FR Marsouins RMT': (S24, 'Marsouins du Tchad', 64, 80, 3, SHOCK, None, LATVIA, [(2, 'HK416F', 'LGI'), (1, 'HK416F', 'HK269F'), (3, 'HK416F', 'AT4HP'), (2, 'MAG58', None), (1, 'SCARPR', None)]),
-    'EU FR Groupe LGI': (S24, "Groupe d'appui LGI", 57, 55, 4, SHOCK, None, LATVIA, [(3, 'HK416F', 'LGI'), (2, 'HK416F', 'AT4'), (1, 'MAG58', None)]),
-    'EU FR Sapeurs': (S24, "Sapeurs d'assaut", 146, 65, 4, ELITE, 'smoke4', LATVIA, [(3, 'HK416FC', 'AT4HP'), (2, 'M3T', 'AT4HP'), (1, 'HK416FC', 'LGI'), (1, 'EVOLYS762', None)]),
+    'EU FR Marsouins RMT': (S24, 'Marsouins du Tchad', 64, 80, 3, SHOCK, None, LATVIA, [(1, 'HK416F', 'HK269F'), (3, 'HK416F', 'AT4HP'), (1, 'HK416F', None), (2, 'MAG58', None), (2, 'SCARPR', None)]),
+    'EU FR Groupe LGI': (S24, "Groupe d'appui LGI", 57, 55, 4, SHOCK, None, LATVIA, [(3, 'HK416F', 'LGI'), (2, 'HK416F', None), (1, 'MAG58', None)]),
+    'EU FR Sapeurs': (S24, "Sapeurs d'assaut", 146, 65, 4, ELITE, 'smoke4', LATVIA, [(2, 'HK416FC', None), (3, 'M3T', None), (1, 'HK416FC', 'LGI'), (1, 'EVOLYS762', None)]),
     'EU FR Akeron MP': (S24, 'Équipe Akeron MP', 438, 85, 4, SHOCK, None, LATVIA, [(3, 'HK416F', None), (1, 'HK416F', 'AKERON')]),
     'EU FR Mistral 3': (S24, 'Équipe Mistral 3', 69, 60, 6, SHOCK, None, LATVIA, [(2, 'HK416F', None), (2, 'HK416F', 'MISTRAL')]),
     'EU FR Patrouille': (S24, 'Patrouille de reconnaissance', 726, 35, 8, SHOCK, None, LATVIA, [(1, 'HK416F', None), (1, 'HK416F', 'AT4'), (1, 'HK416F', 'LGI')]),
-    'EU FR SAED': (S24, 'Éclaireurs SAED', 61, 75, 4, SHOCK, None, LATVIA, [(1, 'HK416F', 'LGI'), (1, 'HK416F', 'HK269F'), (2, 'HK416F', 'AT4HP'), (1, 'SCARPR', None), (1, 'EVOLYS', None)]),
+    'EU FR SAED': (S24, 'Éclaireurs SAED', 61, 75, 4, SHOCK, None, LATVIA, [(1, 'HK416F', 'HK269F'), (2, 'HK416F', 'AT4HP'), (1, 'SCARPR', None), (2, 'EVOLYS', None)]),
     'EU FR Tireurs': (S24, "Tireurs d'élite Hécate II", 278, 75, 4, SHOCK, None, BSNIPER, [(1, 'HK416F', None), (1, 'SCARPR', None), (1, 'HECATE', None)]),   # shock as the other French squads: the spotter's HK416F is a T2 rifle
     # ---- United Kingdom: The Iron Division
     'EU UK Armoured Infantry': (S80, 'Armoured Infantry', 57, 65, 8, SHOCK, None, ARMY, [(2, 'L85', 'L123'), (2, 'L85', 'NLAW'), (2, 'L85', None), (1, 'L7', None), (1, 'L129', None)]),
@@ -267,9 +276,9 @@ CARDS = {
     'EU NL Scherpschutters': (S92, 'Scherpschutters', 76, 90, 2, ELITE, None, RSNIPER, [(1, 'HK416A5', None), (1, 'AXMC', None), (1, 'M107', None)]),
     'EU NL Spike': (S92, 'Antitankgroep Spike LR2', 438, 100, 4, ELITE, None, FRECON, [(3, 'HK416A5', None), (1, 'HK416A5', 'SPIKELR2')]),
     'EU NL Stinger': (S92, 'Stingergroep', 69, 70, 6, ELITE, None, FRECON, [(2, 'HK416A5', None), (2, 'HK416A5', 'STINGER')]),
-    # German Navy: the Seebataillon's squads are line infantry with the army's guns (G95KA1, MG4A3); the Kampfschwimmer are the elite team.
-    'EU DE Kuesteneinsatz': (S92, 'Küsteneinsatzkräfte', 57, 55, 8, LINE, None, VILKAS, [(1, 'G95K', 'AG36'), (1, 'G95K', 'PZF3'), (2, 'G95K', 'RGW90'), (2, 'G95K', None), (2, 'MG4A3', None)]),
-    'EU DE Bordeinsatz': (S92, 'Bordeinsatzkräfte', 146, 50, 4, LINE, 'smoke4', VILKAS, [(4, 'G95K', 'RGW90'), (1, 'G95K', 'AG36'), (1, 'MG4A3', None)]),
+    # German Navy: the Seebataillon's squads are line infantry with the army's guns (G95A1, the line rifle; MG4A3); the Kampfschwimmer are the elite team.
+    'EU DE Kuesteneinsatz': (S92, 'Küsteneinsatzkräfte', 57, 55, 8, LINE, None, VILKAS, [(1, 'G95', 'AG36'), (1, 'G95', 'PZF3'), (2, 'G95', 'RGW90'), (2, 'G95', None), (2, 'MG4A3', None)]),
+    'EU DE Bordeinsatz': (S92, 'Bordeinsatzkräfte', 146, 50, 4, LINE, 'smoke4', VILKAS, [(4, 'G95', 'RGW90'), (1, 'G95', 'AG36'), (1, 'MG4A3', None)]),
     'EU DE Kampfschwimmer': (S92, 'Kampfschwimmer', 336, 100, 2, ELITE, None, GBERET, [(1, 'G95KSM', 'ENFORCER'), (1, 'G95KSM', 'RGW90'), (1, 'G95KSM', None), (1, 'MG4KSK', None)]),
     'EU DE Marinescharfschuetzen': (S92, 'Scharfschützen Seebataillon', 278, 75, 3, LINE, None, BSNIPER, [(1, 'G28', None), (1, 'G22', None), (1, 'G82', None)]),
 }
@@ -280,7 +289,8 @@ SQUAD_TIER = {LINE: 1, SHOCK: 2, ELITE: 3}
 # Not lined up yet (waiting for Osama, 24 Dec 19:1x): the squad is of another tier than its country's regular squads and carries the same gun as they do.
 # name: {gun: stat tier of the gun}. Two names for one gun, or the squad's tier, is his choice.
 OPEN = {
-    'EU DE Panzerpioniere': {'G95': 1}, 'EU DE JFST': {'G95': 1},
+    # Not open, but decided: Osama 29 Dec 2026 02:0x, "undo the changes to the mg3 for the panzergrens, just change their rifle so they're more shock level is all", "same with the panzergrens mg3".
+    'EU DE Panzergrenadiere': {'G95K': 2}, 'EU DE MG-Gruppe': {'G95K': 2},
     'EU UK Armoured Infantry': {'L7': 3}, 'EU UK NLAW Section': {'L7': 3}, 'EU UK Gurkhas': {'L85': 2}, 'EU UK Assault Pioneers': {'L85': 2},
     'EU IT Bersaglieri': {'MG4259': 2}, 'EU IT Bersaglieri Assalto': {'ARX': 1}, 'EU IT Lagunari': {'ARX': 1}, 'EU IT Guastatori': {'ARX': 1, 'MG4259': 2},
     'EU IT Acquisitori': {'ARX': 1},
@@ -343,6 +353,13 @@ def apply(t, g, ok, rec, dev):
     ok(A[525]['HUDName'] == 'OG-9V' and A[525]['HealthAOERadius'] == 7.0, 'OG-9V row')
     rounds['FOLGORE'].append(g.add('AmmunitionsJson', A[525], {'Name': 'EU 80mm HE', 'HUDName': '80mm HE', 'GroundRange': 450.0, 'MuzzleVelocity': 450.0}))
     for key, spec in WEAPONS_1227.items(): make(key, *spec)
+    # The LGI's direct fire: the 40 mm grenade of the M320 (the LGI's parent weapon) with the 51 mm shell's own damage, blast and range. Not against vehicles (as the HE of the PF-98
+    # team), so that the shells are not spent on tanks. "[shares N]" in the internal name: SharedAmmo.cs makes one pool of the two rounds. Supply cost 0: the game's supply
+    # skips the round, the truck fills the mortar round and the pool follows; otherwise one shell would be paid twice.
+    he, m320 = rounds['LGI'][0], A[29]
+    ok(m320['TrajectoryType'] == 10 and m320['TargetType'] == 39 and A[he]['TrajectoryType'] == 30, 'M320 round, LGI mortar round')
+    rounds['LGI'].insert(1, g.add('AmmunitionsJson', m320, {'Name': f'EU 51mm HE direct [shares {he}]', 'HUDName': '51mm HE direct', 'TargetType': 35, 'SupplyCost': 0.0, 'ResupplyTime': 0.0,
+        **{k: A[he][k] for k in ('Damage', 'StressDamage', 'HealthAOERadius', 'StressAOERadius', 'PenetrationAtMinRange', 'PenetrationAtGroundRange', 'IgnoreCover', 'GroundRange', 'HUDIcon', 'ModelFileName', 'AudioPreset', 'FXPreset')}}))
     for key, (w, hud, aid) in REUSE.items():
         ok(W[w]['HUDName'] == hud and aid in A, ('reused weapon', key, W[w]['HUDName']))
         wid[key], rounds[key] = w, [aid]
@@ -400,7 +417,8 @@ def apply(t, g, ok, rec, dev):
         sw, wa = rows('SquadWeaponsJson', UnitId=57)[0], rows('WeaponAmmunitionsJson', UnitId=57)[0]
         for order, key in enumerate(carried):
             g.add('SquadWeaponsJson', sw, {'UnitId': uid, 'WeaponId': wid[key], 'Order': order})
-            q = QTY[key] if isinstance(QTY[key], tuple) else (QTY[key],) * len(rounds[key])
+            q = QTY_SQUAD.get((name, key), QTY[key])
+            q = q if isinstance(q, tuple) else (q,) * len(rounds[key])
             for i, aid in enumerate(rounds[key]):
                 g.add('WeaponAmmunitionsJson', wa, {'UnitId': uid, 'WeaponId': wid[key], 'AmmunitionId': aid, 'Order': i, 'Quantity': q[i]})
         card = g.add('SpecializationAvailabilitiesJson', tpl, {'UnitId': uid, 'SpecializationId': spec, 'MaxAvailabilityXp0': cards})
@@ -421,8 +439,9 @@ def apply(t, g, ok, rec, dev):
     for sid in (S24, S25, S80, S90):
         n = [v for v in out.values() if v['spec'] == sid]
         ok(sum(v['recon'] for v in n) >= 3 and len(n) >= (8 if sid == S80 else 9), ('three recon squads per country', sid, len(n)))   # the Iron Division has eight since the Rangers and Gurkhas are spec 91's alone (25 Dec 2026)
-    # The LGI is the only infantry weapon that fires in an arc (81 mm mortar trajectory); its smoke round smokes.
-    ok(all(A[a]['TrajectoryType'] == 30 for a in rounds['LGI']) and A[rounds['LGI'][1]]['GenerateSmoke'], 'LGI rounds')
+    # The LGI is the only infantry weapon that fires in an arc (81 mm mortar trajectory); its smoke round smokes. The mortar round stays first: a fire mission reads the weapon's first round.
+    ok([A[a]['TrajectoryType'] for a in rounds['LGI']] == [30, 10, 30] and A[rounds['LGI'][2]]['GenerateSmoke'], 'LGI rounds')
+    ok(A[rounds['LGI'][1]]['Name'].endswith(f"[shares {rounds['LGI'][0]}]") and QTY['LGI'][0] == QTY['LGI'][1] and len({A[a]['GroundRange'] for a in rounds['LGI']}) == 1, 'LGI: one pool, one range')
     ok(A[rounds['NLAW'][0]]['TopArmorAttack'] and W[wid['NLAW']]['Type'] == 63, 'NLAW: top attack, disposable')
     ok(W[wid['PZF3']]['Type'] == 62 and all(sum(n for n, _, sp in c[8] if sp == 'PZF3') <= 1 for c in CARDS.values()), 'Panzerfaust 3: reusable, one launcher per squad')
     # Line, shock, elite: every tiered gun of a squad is of the squad's tier, except the pairs listed in OPEN (and nothing is listed there without need).

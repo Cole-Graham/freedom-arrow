@@ -39,6 +39,7 @@ Not seen in the game yet.
 - **EVOLYS762** FN Evolys 7.62, with sight, foregrip and belt pouch: <https://www.defensa.com/fidae-2024/las-novedades-fn-herstal-fidae> (bipod leg shortened)
 - **MG5** MG5 A2: <https://www.imfdb.org/images/8/86/MG5_A2.jpg>
 - **ENFORCER** Enforcer (Leichtes Wirkmittel 1800+), drawn by hand, no cut-out: <https://commons.wikimedia.org/wiki/File:MBDA_Enforcer.jpg> (Admiralis-generalis-Aladeen, CC0) for the tube, end caps and grips; <https://esut.de/en/2023/11/meldungen/45584/grossserienproduktion-des-flugkoerpersystems-enforcer-beginnt-noch-in-diesem-jahr/> (MBDA press picture) for the sight unit. Both pictures are taken at an angle, so lengths are estimated; the sight is drawn on top of the tube, where the real one sits beside it
+- **APILAS** APILAS (112 mm), drawn by hand, no cut-out: <https://commons.wikimedia.org/wiki/File:Apilas.JPG> and <https://commons.wikimedia.org/wiki/File:APILAS_missile_and_launcher.jpg> (both public domain). Both pictures are taken at an angle, so lengths are estimated; transport state with a foam ring on both ends.
 
 Sights and new photos (28 December 2026, Lateralus):
 - **TRG-42** is now cut from a level side photo: <https://www.imfdb.org/wiki/Sako_TRG> (`Sako_trg42.jpg`)
