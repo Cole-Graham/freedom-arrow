@@ -238,7 +238,7 @@ CARDS = {
     'EU FR SAED': (S24, 'Éclaireurs SAED', 61, 75, 4, SHOCK, None, LATVIA, [(1, 'HK416F', 'HK269F'), (2, 'HK416F', 'AT4HP'), (1, 'SCARPR', None), (2, 'EVOLYS', None)]),
     'EU FR Tireurs': (S24, "Tireurs d'élite Hécate II", 278, 75, 4, SHOCK, None, BSNIPER, [(1, 'HK416F', None), (1, 'SCARPR', None), (1, 'HECATE', None)]),   # shock as the other French squads: the spotter's HK416F is a T2 rifle
     # ---- United Kingdom: The Iron Division
-    'EU UK Armoured Infantry': (S80, 'Armoured Infantry', 57, 65, 8, SHOCK, None, ARMY, [(2, 'L85', 'L123'), (2, 'L85', 'NLAW'), (2, 'L85', None), (1, 'L7', None), (1, 'L129', None)]),
+    'EU UK Armoured Infantry': (S80, 'Armoured Infantry', 57, 65, 8, SHOCK, None, ARMY, [(1, 'L85', 'L123'), (4, 'L85', 'NLAW'), (1, 'L7', None), (1, 'L129', 'NLAW')]),   # Osama 29 Dec 2026 02:08: seven men (one rifle and one grenade launcher less), five NLAW
     'EU UK Gurkhas': (S91, 'Royal Gurkha Rifles', 64, 75, 3, ELITE, 'smoke4', ARMY, [(1, 'L85', 'L123'), (2, 'L85', 'NLAW'), (4, 'L85', None), (1, 'L7', None)]),
     'EU UK Rangers': (S91, 'Ranger Regiment', 72, 90, 2, ELITE, None, RANGER, [(2, 'KS1', 'L123'), (3, 'KS1', 'NLAW'), (1, 'KS1', None), (1, 'L7', None), (1, 'L129', None)]),
     'EU UK NLAW Section': (S80, 'NLAW Tank Hunters', 707, 70, 4, SHOCK, None, ARMY, [(6, 'L85', 'NLAW')]),   # Osama 29 Dec 2026 02:04: "lose mg gain 1 more nlaw"
