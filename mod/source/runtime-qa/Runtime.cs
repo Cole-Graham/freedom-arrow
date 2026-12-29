@@ -70,7 +70,7 @@ public class Runtime : MelonMod
         TickParts.Add(tc,t0,t1,t2,t3,t4);
         if (InBattle) return;
         NullableHookGuard.Tick(HarmonyInstance.Id);
-        MenuArt.Tick(); HangarIndoors.Tick(); DeckReorder.Tick(); DeckCodes.Tick(); HomeLinks.Tick(); MenuNav.Tick(); PartySizeWarning.Draw(); ModLobbyNoGroup.Draw(); RankedMenu.Tick(); WebsiteButton.Tick(); PartySizeWarning.Tick(); NationLayout.Tick(); LobbyFlags.Tick();   // map menu as in 0.9.7 (Osama 29 Nov 2026: "revert it to 9.7")
+        MenuArt.Tick(); HangarIndoors.Tick(); DeckReorder.Tick(); DeckCodes.Tick(); HomeLinks.Tick(); DeckChangesPopup.Tick(); MenuNav.Tick(); PartySizeWarning.Draw(); ModLobbyNoGroup.Draw(); RankedMenu.Tick(); WebsiteButton.Tick(); PartySizeWarning.Tick(); NationLayout.Tick(); LobbyFlags.Tick();   // map menu as in 0.9.7 (Osama 29 Nov 2026: "revert it to 9.7")
     }
     // 18 Dec 2026 (Lateralus "go", thread 1583499670162907299): on an older game build AaCooldown.LateUpdate threw MissingMethodException
     // while being compiled, before its own try/catch could run: 20,368 errors in 4 sessions, and every module after it skipped each frame.

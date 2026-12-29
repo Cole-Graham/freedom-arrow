@@ -1722,6 +1722,8 @@ import osama_loadout_names_1224;print('LOADOUT NAMES 1224',osama_loadout_names_1
 print('STEALTH: highest',round(unit_standards.max_stealth(t,ok),2))
 # Every loadout category has an option a fresh card can get (Virgil, V209 of 28 Dec 2026): on the final tables.
 print('STANDARD OPTIONS: categories checked',unit_standards.default_options(t,ok))
+# Cards of base-game decks (Lateralus 28 Dec 2026): the options that moved to another unit, and no such card without a weapon: on the final tables.
+import old_deck_cards;_moved=old_deck_cards.moved(t,a.vanilla,ok);print('OLD DECK CARDS: options on another unit',len(_moved),'| cards with a weapon checked',old_deck_cards.check(t,a.vanilla,ok))
 # No unit with cards in two specs, except a supply truck (Osama 25 Dec 2026 18:56): on the final tables.
 print('ONE SPEC: units shared by two specs, all known before the rule:',unit_standards.one_spec(t,ok,rec))
 # One main gun per soldier, except small elite teams (Lateralus 26 Dec 2026): on the final tables.
@@ -1739,6 +1741,8 @@ for tab,fn in FIELD_TO_FILE.items():save('UserData/FreedomArrow/constants/'+fn,p
 (SRC/'UserData/FreedomArrow/infantry-damage.json').write_text(json.dumps(infantry_damage,indent=1)+'\n')   # InfantryDamage.cs (Lateralus 26 Dec)
 (SRC/'UserData/FreedomArrow/sniper-rof.json').write_text(sniper_rof)   # SniperRof.cs (Lateralus 7 Dec)
 (SRC/'UserData/FreedomArrow/squad-reload.json').write_text(json.dumps(squad_reload,indent=1,sort_keys=True)+'\n')
+# deck-migration.json (offline-mod/LocalSkirmish.cs, DeckConvert.cs): options of the base game that are on another unit now (old_deck_cards.py); before, it came from the base package.
+(SRC/'UserData/FreedomArrow/deck-migration.json').write_text(json.dumps(_moved,indent=2,sort_keys=True)+'\n')
 # skin-donors.json (SkinDonors.cs): dev-only cards that show a vanilla model get their parent's vanilla paint schemes; empty in releases (roc_hook).
 (SRC/'UserData/FreedomArrow/skin-donors.json').write_text(json.dumps({'units':rec.get('skin_donors',{})},indent=1,sort_keys=True)+'\n')
 # spotting-caps.json (SpottingCap.cs, OpticsGround -> cap): written from optics_w_1128 from 0.9.8 (Proposal W); before, it came from the 0.9.3 base.

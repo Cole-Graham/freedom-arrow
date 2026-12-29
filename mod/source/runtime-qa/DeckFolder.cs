@@ -18,6 +18,7 @@ static class DeckFolder
 {
     public const string Sub="FreedomArrow";
     const string Marker="freedom-arrow-import.txt";
+    public static string Folder {get;private set;}   // Decks/FreedomArrow, once the game has read the decks
     public static void Install(HarmonyLib.Harmony h)
     {
         h.Patch(AccessTools.Method(typeof(DeckService),nameof(DeckService.Initialize)),prefix:new HarmonyMethod(typeof(DeckFolder),nameof(Before)){priority=Priority.First});
@@ -69,7 +70,7 @@ static class DeckFolder
         if(string.IsNullOrEmpty(vanilla)||Path.GetFileName(vanilla.TrimEnd('/','\\'))==Sub)return;
         string mod=Path.Combine(vanilla,Sub);
         // Paths first: if anything below fails, the game still never reads or writes the vanilla folder.
-        __instance.DecksFolderPath=mod;
+        __instance.DecksFolderPath=mod;Folder=mod;
         __instance._deckTrashPath=trash!=null&&trash.StartsWith(vanilla,StringComparison.Ordinal)?mod+trash.Substring(vanilla.Length):Path.Combine(mod,"deleted");
         try
         {

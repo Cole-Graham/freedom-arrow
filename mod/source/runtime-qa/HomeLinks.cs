@@ -36,6 +36,7 @@ static class HomeLinks
             DescZh="指南、军械库、DPM、价格查询、地图"}};
     static readonly List<Il2CppSystem.Action<GameObject,UnityEngine.EventSystems.PointerEventData.InputButton>> keep=new();
     static Transform bar; static float next;
+    public static bool Visible=>FaUi.Alive(bar)&&bar.gameObject.activeInHierarchy;   // the Home page is on screen (DeckChangesPopup)
     public static void Install()
     {
         var dir=Path.Combine(MelonEnvironment.GameRootDirectory,"UserData","FreedomArrow","menu-art");

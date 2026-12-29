@@ -1233,7 +1233,7 @@ namespace BALocalSkirmish
         }
         static void Clean(DataBaseService db, Il2CppSystem.Collections.Generic.List<DeckModData> mods, int unit, string deck)
         {
-            var f21Slots = new HashSet<int>();
+            var f21Slots = new HashSet<int>(); int removed = 0;
             for (int i = (mods?.Count ?? 0) - 1; i >= 0; i--)
             {
                 int option = mods[i]?.OptionID ?? 0;
@@ -1250,9 +1250,10 @@ namespace BALocalSkirmish
                 var resolved = db.GetOptionById(option);
                 if (!moved && resolved != null && (unit != 981 || f21Slots.Add(resolved.ModificationId))) continue;
                 MelonLogger.Msg($"[DeckGuard] deck '{deck}': option {option} removed from unit {unit}.");
-                mods.RemoveAt(i);
+                mods.RemoveAt(i); removed = option;
             }
-            FreedomArrow.DeckLoadout.Fill(db, mods, unit, deck, "load");   // also for a card that was saved again after the option had been taken off it
+            int filled = FreedomArrow.DeckLoadout.Fill(db, mods, unit, deck, "load");   // also for a card that was saved again after the option had been taken off it
+            if (removed != 0 && (filled > 0 || mods.Count == 0 && DeckConvert.HasOptions(db, unit))) DeckChanges.Add(deck, unit + "-" + removed, DeckConvert.Name(db, unit), "", 0, 0);
         }
         static void Prefix(DeckService __instance, DeckDataModel deckModel)
         {
@@ -1261,6 +1262,7 @@ namespace BALocalSkirmish
                 var db = __instance?._dbService;
                 var slots = deckModel?._slots;
                 if (db == null || slots == null || !db.IsLoaded) return;
+                DeckConvert.Run(db, deckModel, Moved());   // before the options are taken off: the moved option names the new unit
                 foreach (UnitCategoryType category in Enum.GetValues(typeof(UnitCategoryType)))
                 {
                     if (!slots.TryGetValue(category, out var row) || row == null) continue;
