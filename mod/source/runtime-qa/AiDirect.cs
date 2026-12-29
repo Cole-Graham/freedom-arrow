@@ -2,6 +2,7 @@
 // general's server gives, over the connection he already uses, and only for the side he leads. This file reads them; CommanderDirect.cs carries them out. Without one nothing here does anything. No game types: "ai-sim ... jobs-test" checks it.
 //   "units": true/false           every state from then on lists each unit ("units") and each enemy that is seen ("enemy_units")
 //   "direct": [{"id", "units": [uid] | "group": "9A" | "bot": 9 | "all": true, "do", "x", "z" | "zone" | "target": uid, "to": "high"/"low", "for": seconds}]
+//      Since 29 Dec 2026 also by what it is, for units outside the general's groups (Virgil, V290): "kind": "supply", with "bot" or "group" or alone for the whole team; the names are WordRules.Kinds. "fire" and "strike" on a zone take the dearest enemy known there
 //   "wave": {"id", "group", "share"}, "assign": {"id", "units": [uid], "group"}: one, or a list
 //   "direct_beat": 1 to 5         as long as each answer says so, a short question every so many seconds
 // x and z are the game's units (1 = 2 m). An id counts once: the same order sent again is not a new one
@@ -11,7 +12,7 @@ using System.Linq;
 using System.Text.Json;
 namespace FreedomArrow;
 
-internal sealed class DirectOrder { public string Id = "", Do = "", Group = "", Zone = "", To = ""; public readonly List<int> Units = new(); public int Bot = -1, Target = -1; public bool All, Point; public float X, Z, For = 60f; }
+internal sealed class DirectOrder { public string Id = "", Do = "", Group = "", Zone = "", To = "", Kind = ""; public readonly List<int> Units = new(); public int Bot = -1, Target = -1; public bool All, Point; public float X, Z, For = 60f; }
 internal sealed class DirectWave { public string Id = "", Group = ""; public float Share = 1f; }
 internal sealed class DirectAssign { public string Id = "", Group = ""; public readonly List<int> Units = new(); }
 internal sealed class DirectBox
@@ -35,9 +36,9 @@ internal sealed class DirectBox
         Beat = Num(r, "direct_beat", out float beat) && beat > 0f ? Math.Clamp(beat, 1f, 5f) : 0f;
         foreach (var q in Rows(r, "direct"))
         {
-            if (!New(q, out string id)) continue; var o = new DirectOrder { Id = id, Do = Text(q, "do").ToLowerInvariant(), Group = Text(q, "group").ToUpperInvariant(), Zone = Text(q, "zone"), To = Text(q, "to").ToLowerInvariant(), Bot = Uid(q, "bot"), Target = Uid(q, "target"), All = q.TryGetProperty("all", out var all) && all.ValueKind == JsonValueKind.True };
+            if (!New(q, out string id)) continue; var o = new DirectOrder { Id = id, Do = Text(q, "do").ToLowerInvariant(), Group = Text(q, "group").ToUpperInvariant(), Zone = Text(q, "zone"), To = Text(q, "to").ToLowerInvariant(), Kind = Text(q, "kind").ToLowerInvariant(), Bot = Uid(q, "bot"), Target = Uid(q, "target"), All = q.TryGetProperty("all", out var all) && all.ValueKind == JsonValueKind.True };
             o.Units.AddRange(Uids(q)); o.Point = Num(q, "x", out o.X) & Num(q, "z", out o.Z); if (Num(q, "for", out float t)) o.For = Math.Clamp(t, 1f, 600f);
-            string no = !Verbs.Contains(o.Do) ? $"unknown order '{o.Do}'" : o.Units.Count == 0 && o.Group == "" && o.Bot < 0 && !o.All ? "no units named" : Places.Contains(o.Do) && !o.Point && o.Zone == "" && o.Target < 0 ? "no place named" : o.Do is "board" or "attack" && o.Target < 0 ? "no target named" : o.Do == "capture" && o.Zone == "" ? "no zone named" : o.Do == "altitude" && o.To is not ("high" or "low") ? "to: high or low" : "";
+            string no = !Verbs.Contains(o.Do) ? $"unknown order '{o.Do}'" : o.Units.Count == 0 && o.Group == "" && o.Bot < 0 && !o.All && o.Kind == "" ? "no units named" : o.Kind != "" && !WordRules.Kinds.Contains(o.Kind) ? "no such kind" : Places.Contains(o.Do) && !o.Point && o.Zone == "" && o.Target < 0 ? "no place named" : o.Do is "board" or "attack" && o.Target < 0 ? "no target named" : o.Do == "capture" && o.Zone == "" ? "no zone named" : o.Do == "altitude" && o.To is not ("high" or "low") ? "to: high or low" : "";
             if (no != "") outcome(id, "refused", no); else Orders.Add(o);
         }
         foreach (var q in Rows(r, "wave")) if (New(q, out string id)) { string g = Text(q, "group").ToUpperInvariant(); if (g == "") outcome(id, "refused", "no group named"); else Waves.Add(new DirectWave { Id = id, Group = g, Share = Num(q, "share", out float s) ? Math.Clamp(s, 0f, 1f) : 1f }); }

@@ -954,10 +954,10 @@ internal static partial class Commander
             i.BigTarget = Math.Max(i.BigTarget, BigMass(b, now)); i.DropTarget = BestDrop(b, now); i.MissileTarget = BestDrop(b, now, true); i.GuidedTarget = GuidedWorth(b, now); if (i.Age >= 180f) { S(b, "strike_looks"); if (i.DropTarget >= 180) S(b, "strike_bomb_target"); if (i.MissileTarget >= 120) S(b, "strike_missile_target"); } i.EnemyPlanes = Jets(b, now).Count;
             var others = bots.Where(o => o != b && o.TeamUid == b.TeamUid && o.Plan != null).ToList(); bool Fresh(Bot o) => o.SeadPlanes.Any(q => fuelRatio.GetValueOrDefault(q, 1f) > 0.8f && !o.Forces.Any(f => f.Home && f.Units.Contains(q))); if (!Fresh(b)) i.Seads = 0; i.MateSead = others.Any(o => Fresh(o) || o.Plan.CanSead); i.SeadWanted = others.Any(o => o.Plan.SeadAsk) && !Fresh(b);   // match g71: an A-10 was bought behind a SEAD plane with half a tank, which went home before it
             // after the opening one fighter for the team: a plane seen in the last minute, none of ours up, none bought in the last 4 min, and this bot has the most money
-            var team = bots.Where(o => o.TeamUid == b.TeamUid).ToList(); i.FighterNow = now - planeSeenAt.GetValueOrDefault(b.Side, -999f) < 60f && team.All(o => now - o.FighterAt > 240f && o.CoverPlanes.Count == 0) && team.All(o => o == b || Money(bus, o) <= Money(bus, b)); }
+            var team = bots.Where(o => o.TeamUid == b.TeamUid).ToList(); i.FighterNow = now - planeSeenAt.GetValueOrDefault(b.Side, -999f) < 60f && team.All(o => now - o.FighterAt > Tune.FighterEvery.For(b.Uid) && o.CoverPlanes.Count == 0) && team.All(o => o == b || Money(bus, o) <= Money(bus, b)); }
         // the zone the group is at: ours = defends, the enemy's or a push deeper = attacks; a zone nobody holds counts as an attack after the opening
         if (AiRules.BuyingLean.On(b.Group.Plus)) { var bg = b.Group; b.Plan.Leans(bg.Zone < 0 || i.Age < 0f ? 0 : bg.Owner == 1 ? -1 : bg.Owner == -1 || bg.PushesDeeper || i.Age > 180f ? 1 : 0, i.Age); }
-        var buy = b.Plan.Decide(i); if (b.Plan.HisBuys > 0) { S(b, "his_buys_always", b.Plan.HisBuys); b.Plan.HisBuys = 0; } if (buy != null) { if (AiRules.BuyingLean.On(b.Group.Plus)) S(b, b.Plan.Stance >= 0.5f ? "bought_attacking" : b.Plan.Stance <= -0.5f ? "bought_defending" : "bought_between"); Spawn(bus, b, buy, i.Age); if (buy.Card.Sead) foreach (var o in bots) if (o.TeamUid == b.TeamUid && o.Plan != null) o.Plan.SeadAsk = false; if (buy.Card.R == Role.Air && AiRules.PlaneBudget.On(b.Group.Plus)) Log($"bot {b.Uid} t={i.Age:0}: plane budget {b.Plan.PlaneFund:0} left after {buy.Card.U.Name} ({buy.Cost})"); }
+        b.Plan.Aside = (rule, would) => AsideBot(rule, b, would); var buy = b.Plan.Decide(i); if (b.Plan.HisBuys > 0) { S(b, "his_buys_always", b.Plan.HisBuys); b.Plan.HisBuys = 0; } if (buy != null) { if (AiRules.BuyingLean.On(b.Group.Plus)) S(b, b.Plan.Stance >= 0.5f ? "bought_attacking" : b.Plan.Stance <= -0.5f ? "bought_defending" : "bought_between"); Spawn(bus, b, buy, i.Age); if (buy.Card.Sead) foreach (var o in bots) if (o.TeamUid == b.TeamUid && o.Plan != null) o.Plan.SeadAsk = false; if (buy.Card.R == Role.Air && AiRules.PlaneBudget.On(b.Group.Plus)) Log($"bot {b.Uid} t={i.Age:0}: plane budget {b.Plan.PlaneFund:0} left after {buy.Card.U.Name} ({buy.Cost})"); }
         else if (i.Money > 700f && now - b.IdleLog > 60f) { b.IdleLog = now; Log($"bot {b.Uid}: {i.Money:0} points, saving for {(b.Plan.Saving is { } line && line.StartsWith("your list") ? line : b.Plan.Next == null ? "nothing (no card it may buy)" : $"{b.Plan.Next.Card.U.Name} ({b.Plan.Next.Cost})")}"); }
     }
     static void Spawn(EcsEventBus bus, Bot b, AiBuy.Buy buy, float age)
@@ -1048,7 +1048,7 @@ internal static partial class Commander
             b.DepotAim = depotWant; b.Depot = DepotSpot(depotWant, b.Spawn, out string where); b.DepotSet = true; b.DepotKg = 0f;
             S(b, threatened ? "depot_moved_threat" : "depot_set"); if (Few(supplyLogs++, 16)) Log($"bot {b.Uid}: supply depot at {b.Depot:F0} ({where}), {Vector3.Distance(b.Depot, fp):0} behind the front line ({frontShare:P0} of the way to the enemy spawn){(threatened ? "; moved: enemy near the old one" : "")}");
         }
-        if (b.DepotSet) SupplyRun(bus, b, b.Depot, now);
+        if (b.DepotSet && !AsideBot("supply_run", b, "sent its trucks to the dump")) SupplyRun(bus, b, b.Depot, now);
         Pickups(bus, b, zones, now);
         // Artillery and AA parks (Lateralus 19 Dec: "They should not park on supply dumps that are close to the front. The distance from the
         // front they should favor should be their base range against high altitude, with some wiggle room. They should also try to sit at
@@ -1061,7 +1061,8 @@ internal static partial class Commander
         foreach (var tf in b.Forces.Where(f => f.Support && f.Kind is not (Role.Supply or Role.Arty)).ToList())   // a copy: FrontAa adds the freed ride as a new force (match 23 Dec 02:35: "Collection was modified", the rest of the pass was lost)
         {
             if (tf.AirSince > 0f) continue;   // set up against a plane (CommanderAirAlert.cs)
-            if (tf.Front) { FrontAa(bus, b, tf, frontZone, now); continue; }
+            if (tf.Front) { if (!tf.Units.All(u => Aside("aa_escort", b, u, "moved it with its group"))) FrontAa(bus, b, tf, frontZone, now); continue; }
+            if (tf.Units.Count > 0 && tf.Kind == Role.AA && tf.Units.All(u => Aside("aa_place", b, u, "moved it to its place behind the army"))) continue;
             float range = 0f; foreach (var u in tf.Units) range = Math.Max(range, b.Range.GetValueOrDefault(u));
             if (range <= 0f) range = 1500f;   // unknown: 3 km on the card
             // Osama 22 Dec 2026, third LLM test match: "the heavy AA is way too far back, it's not defending the front line against air attacks": 35-45 % of its range behind
@@ -1638,7 +1639,7 @@ internal static partial class Commander
                         // tank 3,900 away); a ride with its squad may cap
                         if (AiRules.RearZoneCaps.On(b.Group.Plus) && inf && b.HomeT.TryGetValue(u, out int own) && b.Units.ContainsKey(own) && Flat(PosOf(own), PosOf(u)) < 60f) continue;
                         if (inf != pass || Aboard(u) || (aboard.ContainsValue(u) && (!AiRules.RearZoneCaps.On(b.Group.Plus) || race)) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.DropAt.ContainsKey(u) || !b.Units.TryGetValue(u, out var r) || r is Role.Supply or Role.Other) continue;
-                        if (b.Cappers.Values.Any(c => c.u == u) || b.Watch.ContainsKey(u) || b.Garrison.ContainsKey(u) || Posted(b, u) || b.Raid?.Car == u || Kept(b, u, now)) continue;
+                        if (b.Cappers.Values.Any(c => c.u == u) || b.Watch.ContainsKey(u) || b.Garrison.ContainsKey(u) || Posted(b, u) || b.Raid?.Car == u || Kept(b, u, now) || Aside("cappers", b, u, $"looked at it for {z.Data.HUDText}, which is empty")) continue;
                         Vector3 p = b.LastPos.TryGetValue(u, out var lp) ? lp : Vector3.zero;
                         if (p == Vector3.zero) { try { p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { continue; } }
                         if (p == Vector3.zero) continue;
@@ -1793,7 +1794,7 @@ internal static partial class Commander
             if (hp > b.MaxHp.GetValueOrDefault(u)) b.MaxHp[u] = hp; float max = b.MaxHp[u]; if (hp / max < b.Hp.GetValueOrDefault(u, 1f) - 0.01f) hitAt[u] = now; b.Hp[u] = hp / max; if (b.LrSam.Contains(u)) SamLook(b, u, hp / max, now);
             // The general's team (Osama 27 Dec 2026, his first match on 0.9.16c: "all vehicles and infantyry should smoke when theyre 60% hp", "they need to smoke and run to reapir"): every ground vehicle and every squad goes back at 60 % health or less, with smoke.
             // The ordinary bots too since 28 Dec 2026 (Osama: "Yes just change it"). Helicopters as before, under 50 %
-            bool sixty = AiRules.SmokeAndRepair.On(b.Group.Plus) && role != Role.Heli, hurt = sixty ? hp <= b.Group.Num(Tune.RetreatHealth) * max : hp < (inf ? 0.4f : 0.5f) * max;
+            bool sixty = AiRules.SmokeAndRepair.On(b.Group.Plus) && role != Role.Heli, hurt = sixty ? hp <= b.Group.Num(Tune.RetreatHealth) * max : hp < (inf ? 0.4f : role == Role.Heli ? b.Group.Num(Tune.HeliRetreat) : 0.5f) * max; bool stays = hurt && Aside("repair", b, u, $"sent it to the repair at {hp / max:P0} health"); if (stays) hurt = false;
             // A unit that was hit for all it had stays 5 to 10 s at a health just above 0 before it is gone (fight 10337446: 12 -> 0.0, UnitPotentialDeathResetSystem waits 5 s for the other PC). It is lost: no order, no smoke count
             if (sixty && hp < 0.005f * max) { if (b.Dying.Add(u)) S(b, "retreat_too_late"); continue; }
             if (b.Retreating.TryGetValue(u, out float since))
@@ -1806,7 +1807,8 @@ internal static partial class Commander
                 // arrived, or when it has not arrived 5 min after the order. A squad that only fell back into cover (no depot) keeps the old 120 s.
                 bool rearm = b.Rearming.Contains(u); float ap = rearm ? AmmoPct(bus, u) : 100f;
                 string why = null;
-                if (b.RepairAt.TryGetValue(u, out var rat))
+                if (stays && !rearm) why = "the general wants it to fight on";
+                else if (b.RepairAt.TryGetValue(u, out var rat))
                 {
                     Vector3 pos = Vector3.zero; try { pos = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { }
                     if (!b.RepairArrive.ContainsKey(u) && pos != Vector3.zero && Vector3.Distance(new Vector3(pos.x, 0, pos.z), new Vector3(rat.x, 0, rat.z)) < 150f) { b.RepairArrive[u] = now; b.RepairProgressAt[u] = now; b.RepairBestHp[u] = -1f; }
@@ -1814,7 +1816,7 @@ internal static partial class Commander
                     if (b.RepairArrive.TryGetValue(u, out float arrived))
                     {
                         if (progress > b.RepairBestHp.GetValueOrDefault(u) + 0.5f) { b.RepairBestHp[u] = progress; b.RepairProgressAt[u] = now; }
-                        if (hp >= 0.95f * max && (!rearm || ap >= 90f || (ap < 0f && now - arrived > 60f))) why = "repaired";
+                        if (hp >= b.Group.Num(Tune.RepairedAt) * max && (!rearm || ap >= 90f || (ap < 0f && now - arrived > 60f))) why = "repaired";
                         else if (AiRules.DepotTrips.On(b.Group.Plus) && rearm && now - b.RepairProgressAt.GetValueOrDefault(u) > 25f && Dumps(b).Where(c => Flat(c.at, rat) < 120f).Sum(c => c.kg) < 200f && Dumps(b).Any(c => c.kg >= 500f && Flat(c.at, rat) >= 120f))
                         { SendToDepot(bus, b, u, since, true); S(b, "rearm_next_dump"); continue; }   // this dump is used up and there is a full one
                         else if (now - b.RepairProgressAt.GetValueOrDefault(u) > 60f)
@@ -1867,7 +1869,7 @@ internal static partial class Commander
                     if (pb > 0f || now + pb < 60f) { if (pb > 0f) continue; }
                     else b.PullBack.Remove(u);
                 }
-                if (hp >= 0.5f * max && hp <= (sixty ? b.Group.Num(Tune.RetreatHealth) + (float)rng.NextDouble() * 0.10f : 0.50f + (float)rng.NextDouble() * 0.20f) * max && !b.PullBack.ContainsKey(u) && aboard.ContainsValue(u))   // with riders only: an empty IFV fights on in its group
+                if (hp >= 0.5f * max && hp <= (sixty ? b.Group.Num(Tune.RetreatHealth) + (float)rng.NextDouble() * 0.10f : 0.50f + (float)rng.NextDouble() * 0.20f) * max && !b.PullBack.ContainsKey(u) && aboard.ContainsValue(u) && !Aside("repair", b, u, null))   // with riders only: an empty IFV fights on in its group
                 {
                     b.PullBack[u] = now; foreach (var f in b.Forces) f.Units.Remove(u);
                     Vector3 p = Vector3.zero; try { p = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { u }), true); } catch { }
@@ -1886,12 +1888,12 @@ internal static partial class Commander
             // the LLM's team: MANPADS squads and AA without a radar of its own too (KeepRadars sees to the others); the missiles are nearly all of their ammunition's worth
             if (AiRules.AaRearm.On(b.Group.Plus) && role == Role.AA && !radars.ContainsKey(u) && now >= b.AmmoCheck.GetValueOrDefault(u))
             {
-                b.AmmoCheck[u] = now + 18f; if (CachesKnown && Dumps(b).Sum(c => c.kg) >= 300f) { float ap = AmmoPct(bus, u); if (ap >= 0f && ap <= 25f && !aimedAt.ContainsKey(u)) { string to = SendToDepot(bus, b, u, now, true); S(b, "manpads_rearm"); if (Few(keepLogs++, 90)) Log($"bot {b.Uid}: AA {u} at {ap:0} % ammunition: re-arms at {to}"); continue; } }
+                b.AmmoCheck[u] = now + 18f; if (CachesKnown && Dumps(b).Sum(c => c.kg) >= 300f) { float ap = AmmoPct(bus, u); if (ap >= 0f && ap <= b.Group.Num(Tune.AaRearmAt) && !aimedAt.ContainsKey(u) && !Aside("rearm", b, u, "sent it back for ammunition")) { string to = SendToDepot(bus, b, u, now, true); S(b, "manpads_rearm"); if (Few(keepLogs++, 90)) Log($"bot {b.Uid}: AA {u} at {ap:0} % ammunition: re-arms at {to}"); continue; } }
             }
             if (!inf && hp >= 0.35f * max && role is not (Role.AA or Role.Arty or Role.Heli) && now >= b.AmmoCheck.GetValueOrDefault(u))
             {
                 b.AmmoCheck[u] = now + 18f;
-                if (CachesKnown && Dumps(b).Sum(c => c.kg) >= 300f) { float ap = AmmoPct(bus, u); lowAmmo = ap >= 0f && ap <= 30f; }
+                if (CachesKnown && Dumps(b).Sum(c => c.kg) >= 300f) { float ap = AmmoPct(bus, u); lowAmmo = ap >= 0f && ap <= b.Group.Num(Tune.RearmAt) && !Aside("rearm", b, u, "sent it back for ammunition"); }
             }
             if (inf && hurt && Supplied(b, u)) { S(b, "squad_heals_at_ride"); continue; }   // CommanderSupply.cs
             if (inf && (hurt || lowAmmo) && HealsInZone(b, u, now)) continue;   // CommanderHeal.cs
@@ -2035,7 +2037,7 @@ internal static partial class Commander
     {
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.Heli))
         {
-            if (now - tf.OrderedAt < 60f) continue; tf.OrderedAt = now;
+            if (now - tf.OrderedAt < 60f || tf.Units.Count > 0 && tf.Units.All(u => Aside("heli_post", b, u, "kept it behind the zone"))) continue; tf.OrderedAt = now;
             // behind the zone, not over it (tracked match 3: 26 of 26 helicopters were lost, most over the zone to autocannons and machine guns at 300-500): 450 towards
             // our spawn, 700 when an enemy anti-air vehicle is known within 1,200 of the zone; chases at most 400 from there
             bool aa = Known2(b).Any(s => s.Role is AiUnit.SRSAM or AiUnit.LRSAM && Flat(s.At, front) < 1200f); var hb = b.Spawn - front; hb.y = 0f;
@@ -2094,6 +2096,7 @@ internal static partial class Commander
                 if (now - tf.BombAt <= PlaneRules.OrderStarts) hurt = false; else if (tf.Units.Any(u => BombRunOn(u) || Finishes(u, PosOf(u)))) { hurt = false; if (now - tf.BombAt > 40f) { S(b, "plane_hurt_drops_first"); if (Few(saleLogs++, 40)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] at {php / b.MaxHp.GetValueOrDefault(pu0):P0} health on its run: finishes it first"); } }
             }
             else if (now - tf.BombAt <= 40f) hurt = false;
+            if (hurt && tf.Units.All(x => Aside("plane_hit_home", b, x, "sent it home, hit"))) hurt = false; if (spent && !hurt && !lowFuel && tf.Units.All(x => Aside("plane_empty_home", b, x, "sent it home, its weapons are used up"))) spent = false;
             if (hurt) S(b, "plane_sold_hurt");
             if (!lowFuel && !spent && !hurt) continue; tf.Hurt = hurt && !lowFuel && !spent;
             why = tf.Hurt ? $"{php / b.MaxHp.GetValueOrDefault(pu0):P0} health and no attack order" : lowFuel ? fuelWhy : tf.Units.Any(b.GunPlanes.Contains) ? "all ammo used" : "bombs and missiles used";

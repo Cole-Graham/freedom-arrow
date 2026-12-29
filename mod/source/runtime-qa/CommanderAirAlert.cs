@@ -20,7 +20,7 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    const float PlaneNear = 2500f; static readonly Dictionary<int, Vector3> airPos = new(); static readonly Dictionary<int, float> airHalt = new(); static int alertLogs; static bool airOff;
+    static readonly Dictionary<int, Vector3> airPos = new(); static readonly Dictionary<int, float> airHalt = new(); static int alertLogs; static bool airOff;
     static bool Cut(int u)
     {
         if (HeldOne(u)) return false;
@@ -45,17 +45,18 @@ internal static partial class Commander
             var sky = jets.TryGetValue(b.Side, out var d) ? d.Values.Where(e => now - e.T < 4f).ToList() : new List<Seen>();
             foreach (var tf in b.Forces.Where(f => f.Kind == Role.AA && f.Units.Count > 0))
             {
+                if (tf.AirSince <= 0f && tf.Units.All(u => Aside("air_alert", b, u, null))) continue;
                 // without FrontAa nobody takes MANPADS squads on again: there only the AA vehicles set up
                 if (tf.AirSince <= 0f && !AiRules.FrontAa.On(b.Group.Plus) && !tf.Units.Any(u => b.Units.GetValueOrDefault(u) == Role.AA && !b.Infantry.Contains(u))) continue;
                 Vector3 At(int u) => PosOf(aboard.TryGetValue(u, out int c) ? c : u); var p = At(tf.Units[0]); if (p == Vector3.zero) continue;
-                float near = sky.Count == 0 ? 9999f : sky.Min(e => Flat(e.At, p)); if (near < PlaneNear) tf.AirSeen = now;
+                float near = sky.Count == 0 ? 9999f : sky.Min(e => Flat(e.At, p)); if (near < Tune.AlertAt.For(b.Uid)) tf.AirSeen = now;
                 if (tf.AirSince > 0f)
                 {
                     float reach = tf.Units.Max(u => b.Range.GetValueOrDefault(u)); if (near < 1.15f * reach) tf.AirIn = now;
                     if (now - tf.AirSeen < 8f && (now - tf.AirSince < 60f || now - tf.AirIn < 8f)) { SetUp(bus, b, tf, now); continue; }
                     tf.AirPause = now - tf.AirSeen < 8f ? 20f : 0f; tf.AirSince = -99f; tf.AirEnd = now; if (tf.Front) tf.OrderedAt = -99f; else if (!tf.Home) { if (AiRules.SamBehindArmy.On(b.Group.Plus) && tf.Units.Any(b.LrSam.Contains)) { tf.Home = true; tf.OrderedAt = now - 60f; } else tf.OrderedAt = -99f; } foreach (var u in tf.Units) { airPos.Remove(u); } S(b, "air_alert_over"); continue;
                 }
-                if (near >= PlaneNear || now - tf.AirEnd < tf.AirPause || Flat(p, b.Spawn) < 100f) continue;
+                if (near >= Tune.AlertAt.For(b.Uid) || now - tf.AirEnd < tf.AirPause || Flat(p, b.Spawn) < 100f) continue;
                 tf.AirSince = now; S(b, "air_alert"); if (Few(alertLogs++, 80)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: enemy plane {near:0} away: AA {string.Join(",", tf.Units)} sets up{(tf.Units.Any(Aboard) ? ", squads get out" : "")}"); SetUp(bus, b, tf, now);
             }
         }

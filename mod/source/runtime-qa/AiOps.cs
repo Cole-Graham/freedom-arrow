@@ -47,6 +47,7 @@ internal sealed class BattleGroup
     // general_first (Osama 28 Dec 2026, 15:15 and 15:17: "the Deepseek should always have authoritiy", "the commander listens to the general"; Virgil, NOTE192). Where the code would take the group off his order it asks him first (Points,
     // AiGeneral.cs) and the group goes on until he has answered or the seconds are over. AskKind: which rule waits; AskText: the question, null once it is sent; Heard: he has given this group a job since. AloneOk: the wave whose last unit may go on, by his word
     internal string AskKind = "", AskText; internal float AskSince = -1f; internal bool Heard; internal bool GoNow; internal int GatherAsked = -1; internal int AloneOk = -1, AskedFirst, FirstOut; internal int Kept = -1;   // Kept: the zone of ours its squads hold; it stays theirs to hold while nobody owns it
+    internal Func<string, string, bool> Aside; internal bool Off(string rule, string would) => Aside != null && Aside(rule, would);   // his_word_rules: has he set this rule aside for the group? would: what the rule was about to do, null: not told
     internal float FrontAt = -1f; internal string Report; internal int WentNow;   // go_now: since when its wave stands at firing range; what he is told at the next look (AiGeneral.Points); for the counter
     internal int Stayed; internal string StayedSaid = "";   // squads that stayed on a zone of ours when the wave was beaten (hold_stays), for the counter
     internal readonly Dictionary<int, int> Post = new(); public int Camp = -1;   // Camp: the zone of ours the group gathers on, -1 = a point in the country
@@ -177,11 +178,11 @@ internal static class AiOps
         if (g.Heard) { g.AskSince = -1f; g.AskText = null; word(); return true; }
         if (firm || now - g.AskSince < wait) return true; Over(g); g.FirstOut++; return false;
     }
-    internal static bool Stays(BattleGroup g) => AiRules.HoldersStay.On(g.Plus) && Tune.HoldStays.For(g.Bot) >= 0.5f;
+    internal static bool Stays(BattleGroup g) => AiRules.HoldersStay.On(g.Plus) && Tune.HoldStays.For(g.Bot) >= 0.5f && !g.Off("hold_stays", null);
     static void LeavePost(BattleGroup g, OpsZone z, List<OpsUnit> units, List<OpsZone> zones, List<BattleGroup> mates)
     {
         if (!AiRules.LeaveGuard.On(g.Plus) || z == null || !z.Middle || !Front(z, zones) || mates.Any(m => m.Zone == z.Id || m.Post.ContainsValue(z.Id))) return;
-        int most = Guards(g); if (most < 1) return; var near = units.Where(u => !u.Busy && D(u.X, u.Z, z.X, z.Z) < 600f).ToList(); int left = 0;
+        int most = Guards(g); if (most < 1 || g.Off("leave_guard", "left squads on the zone it goes away from")) return; var near = units.Where(u => !u.Busy && D(u.X, u.Z, z.X, z.Z) < 600f).ToList(); int left = 0;
         if (most > 1)
         {   // Osama 28 Dec 2026, 13:2x: "if he takes a contested zone ... he should leave infantry especially AT infantry to spike it", "infantry is the ultimate defensive unit". 13 of 34 zones with one unit left there fell within 5 min. Anti-tank teams,
             // then squads, those already in a house first; squads still aboard only when nobody is on foot there (they get out and stay, the ride goes on). Never more than half of the group's squads
@@ -323,7 +324,7 @@ internal static class AiOps
         {
             // a zone of ours 600-1,900 from the objective, not further from the group than the objective itself, is where it gathers: it holds the front while it waits
             bool first = g.MusterX == 0f && g.MusterZ == 0f; var camp = !first || keep || !AiRules.CampOnZone.On(g.Plus) || g.Side != 0 ? null : zones.Where(h => h.Owner == 1 && h.Id != cur.Id && D(h.X, h.Z, cur.X, cur.Z) is >= 600f and <= 1900f && D(cx, cz, h.X, h.Z) < D(cx, cz, cur.X, cur.Z) + 200f && EnemyAt(es, h.X, h.Z, 500f) < 0.5f * g.Value).OrderBy(h => D(h.X, h.Z, cur.X, cur.Z)).FirstOrDefault();
-            float back = (g.MusterX == 0f && g.MusterZ == 0f) ? (ours && e < g.Value ? 250f : expect > 0f ? StandOff : StandOffQuiet) : D(g.MusterX, g.MusterZ, cur.X, cur.Z) + 350f; back = Math.Min(back, 0.7f * dm);
+            float back = (g.MusterX == 0f && g.MusterZ == 0f) ? (ours && e < g.Value ? 250f : expect > 0f ? V(Tune.StandOffAt) : StandOffQuiet) : D(g.MusterX, g.MusterZ, cur.X, cur.Z) + 350f; back = Math.Min(back, 0.7f * dm);
             float k = dm > 1f ? back / dm : 0f; g.Camp = camp?.Id ?? -1; float vx = (sx - cur.X) * k, vz = (sz - cur.Z) * k;
             // round the side: 60 degrees off the direct way, 35 when the enemy is known there, else straight. Left and right as the attacker sees them
             if (g.Side != 0 && !ours) foreach (float deg in new[] { 60f, 35f }) { float a = g.Side * deg * MathF.PI / 180f, rx = vx * MathF.Cos(a) - vz * MathF.Sin(a), rz = vx * MathF.Sin(a) + vz * MathF.Cos(a); if (EnemyAt(es, cur.X + rx, cur.Z + rz, 500f) >= 100f || zones.Any(q => q.Owner == -1 && q.Id != cur.Id && D(q.X, q.Z, cur.X + rx, cur.Z + rz) < 500f)) continue; vx = rx; vz = rz; break; }
@@ -333,6 +334,7 @@ internal static class AiOps
         var waiting = units.Where(u => !g.Wave.Contains(u.Id)).ToList();
         // Osama 27 Dec 2026, 23:37: "if he's pushing he should just push with all the units in the area right?", "just force mass" (Virgil, NOTE154). In 22 matches 47 % of our fighting points within 1,500 of an attacked zone were in a wave. all_in: what
         // stands within that distance of the zone is ready wherever it stands. On foot 1,150: from 1,200 on a squad does not walk to the zone (StayBehind)
+        bool Comes(OpsUnit u) => !u.Busy && (!u.Foot || u.Rides || D(u.X, u.Z, cur.X, cur.Z) < V(Tune.WalkMost));   // who sets out at a word: a squad on foot too far away waits for a ride, it does not walk across the map
         float area = ours ? 0f : V(Tune.AllIn); bool InArea(OpsUnit u) => area > 0f && D(u.X, u.Z, cur.X, cur.Z) < (u.Foot ? Math.Min(area, FootArea) : area);
         var ready = waiting.Where(u => D(u.X, u.Z, g.MusterX, g.MusterZ) < Near || D(u.X, u.Z, cur.X, cur.Z) < dMuster || InArea(u)).ToList(); g.Ready = ready.Sum(u => u.Value);
         float friends = g.Support + mates.Where(m => m.Zone == cur.Id).Sum(m => (V(Tune.FriendsOut) >= 0.5f ? 0f : m.Ready) + (D(m.WaveX, m.WaveZ, cur.X, cur.Z) < 1200f ? m.WaveValue : 0f)); float worth = V(Tune.AloneWorth);
@@ -346,6 +348,7 @@ internal static class AiOps
             // wave goes back to the gathering point, unless others of ours are at that zone
             bool alone = AiRules.NobodyAlone.On(g.Plus) && !ours && wave.Count == 1 && expect > 0f && friends + g.Company < 150f && now - g.LaunchedAt > 12f && g.AloneOk != g.Launches && !(worth > 0f && g.WaveValue >= worth && g.Peak <= g.WaveValue + 1f);   // the last: it set out alone (alone_worth)
             bool lost = g.WaveValue < V(Tune.FallBackAt) * g.Peak && local > V(Tune.FallBackAgainst) * own; var stay = keep && lost && !back ? wave.Where(Holder).ToList() : null;
+            if (lost && !back && g.Off("fall_back", $"taken it back, {own:0} points against {local:0} known")) lost = false; if (alone && !back && !lost && g.Off("alone", "sent its last unit back")) alone = false; if (!lost) stay = null;
             string has = $"{own:0} points against {local:0} known near it, {friends:0} of friends at the zone"; bool asks = !back && (lost || alone), firm = cmd is { Firm: true } && !ours;
             if (asks && Waits(g, cmd, lost ? "beaten" : "alone", now, s => $"{(lost ? $"it is being beaten, {has}" : $"its last unit is alone, {has}")}. {(firm ? "It goes on, as you said go now" : $"It goes on until you answer; after {s:0} s without one {(stay is { Count: > 0 } ? "its vehicles fall back" : "it falls back")}")}. The same job again: it stays and fights. Or fall_back, or another zone", () => { if (lost) g.Peak = g.WaveValue; else g.AloneOk = g.Launches; }, firm) || asks && firm) { lost = alone = false; stay = null; }
             else if (!asks && g.AskKind is "beaten" or "alone") Over(g);
@@ -377,7 +380,7 @@ internal static class AiOps
         if (g.Plus && !race && !ours && g.WaveValue <= 0f && cmd != null && cmd.Stance is "push" or "attack")
         {
             var pair = mates.Where(m => m.Plus && m.Zone == cur.Id && m.Value >= 150f && m.Command?.Stance is "push" or "attack").ToList();
-            if (go && waited < 60f && pair.Any(m => m.WaveValue <= 0f && m.Ready < 0.5f * m.Value && D(m.WaveX, m.WaveZ, m.MusterX, m.MusterZ) < 1000f)) { go = false; why0 = $"waits for {pair.First(m => m.WaveValue <= 0f && m.Ready < 0.5f * m.Value).Id}, {60f - waited:0} s at most"; }
+            if (go && waited < V(Tune.GroupWait) && pair.Any(m => m.WaveValue <= 0f && m.Ready < 0.5f * m.Value && D(m.WaveX, m.WaveZ, m.MusterX, m.MusterZ) < 1000f) && !g.Off("wait_group", "waited for the other group")) { go = false; why0 = $"waits for {pair.First(m => m.WaveValue <= 0f && m.Ready < 0.5f * m.Value).Id}, {V(Tune.GroupWait) - waited:0} s at most"; }
             else if (!go && some && ready.Count > 0 && power >= 0.6f * expect && pair.Any(m => m.WaveValue > 0f && now - m.LaunchedAt < 40f)) go = true;
         }
         // the ordinary bots' push from a zone they took together: the same, and the one that is ready also waits for one that is still at the told zone
@@ -389,10 +392,11 @@ internal static class AiOps
         // all_in: another group of ours attacks this zone now: with it, not after it
         bool joins = area > 0f && g.WaveValue <= 0f && ready.Count > 0 && cmd?.Stance is not ("gather" or "retreat") && power >= V(Tune.WaveJoin) * expect && mates.Any(m => m.Plus && m.Zone == cur.Id && m.WaveValue > 0f); if (joins && !go) { go = true; g.AreaJoined++; }
         // tanks wait up to a minute for the squads of their group before they go at an enemy (Osama 24 Dec 2026, match g60: "there's no infantry screaning for the tanks"). Foot: squads and loaded rides
-        if (AiRules.TanksWaitForSquads.On(g.Plus) && go && !race && !joins && !ours && expect > 0f && waited < 60f && g.WaveValue <= 0f && !ready.Any(u => u.Foot) && waiting.Any(u => u.Foot && !ready.Contains(u))) { go = false; g.WaitFoot = true; if (told) why0 = $"waits for its squads, {60f - waited:0} s at most"; } else g.WaitFoot = false;
-        if (AiRules.NobodyAlone.On(g.Plus) && go && !race && !ours && expect > 0f && ready.Count + wave.Count < 2 && friends + g.Company < 150f && !(worth > 0f && g.Ready >= worth && waited >= 60f)) { go = false; why0 = "one unit does not go alone"; }   // and none sets out alone (g74: "wave of 1 worth 165 goes in against 450")
-        if (go && !race && !joins && !ours && expect > 0f && g.WaveValue <= 0f && waited < 120f && g.Ready < V(Tune.WaveLeast) * g.Value) { go = false; why0 = $"waits for more of the group, {120f - waited:0} s at most"; }   // the told wave takes a share of the group with it (0: no such rule)
-        if (g.WaitFire && !ours && g.WaveValue <= 0f) go = false;
+        if (AiRules.TanksWaitForSquads.On(g.Plus) && go && !race && !joins && !ours && expect > 0f && waited < V(Tune.SquadsWait) && g.WaveValue <= 0f && !ready.Any(u => u.Foot) && waiting.Any(u => u.Foot && !ready.Contains(u)) && !g.Off("wait_squads", "kept the tanks waiting for their squads")) { go = false; g.WaitFoot = true; if (told) why0 = $"waits for its squads, {V(Tune.SquadsWait) - waited:0} s at most"; } else g.WaitFoot = false;
+        if (AiRules.NobodyAlone.On(g.Plus) && go && !race && !ours && expect > 0f && ready.Count + wave.Count < 2 && friends + g.Company < 150f && !(worth > 0f && g.Ready >= worth && waited >= 60f) && !g.Off("alone", "kept a single unit from going")) { go = false; why0 = "one unit does not go alone"; }   // and none sets out alone (g74: "wave of 1 worth 165 goes in against 450")
+        if (go && !race && !joins && !ours && expect > 0f && g.WaveValue <= 0f && waited < 120f && g.Ready < V(Tune.WaveLeast) * g.Value && !g.Off("gather", null)) { go = false; why0 = $"waits for more of the group, {120f - waited:0} s at most"; }   // the told wave takes a share of the group with it (0: no such rule)
+        if (!go && !ours && cmd?.Stance is not ("gather" or "retreat") && waiting.Any(Comes) && g.Off("gather", $"gathered, {g.Ready:0} of {g.Value:0} points are ready against {expect:0}")) { ready = waiting.Where(Comes).ToList(); g.Ready = ready.Sum(u => u.Value); go = true; g.WaitFoot = false; why0 = ""; }
+        if (g.WaitFire && !ours && g.WaveValue <= 0f && !g.Off("wait_shells", "waited for the shells")) go = false;
         // general_first, "gathers N against M": found too weak for his order, it waits, 11 times a match. He is asked once for each time it gathers, when half of it is there or after 15 s; the same job again = go now with what is there
         // go_now (Osama 29 Dec 2026, 00:01 and 00:03: "if he says go they go", "his words are treated like a command and must be listened to"; Virgil, V287 and V288). The word of this job: now = all it can move sets out, wherever it stands, without a look at
         // strength, squads, shells or the second group; in the first minute, while its first units still come, again at every look; later ones join by the usual rules. gather = nobody sets out until he says now or his seconds are over
@@ -402,7 +406,7 @@ internal static class AiOps
         if (word == "gather") { go = false; g.WaitFoot = false; why0 = cmd.GatherFor >= 0f ? $"by your word, {cmd.GatherFor - (age - cmd.WordAt):0} s left" : "by your word, until you say go now"; }
         else if (word == "now" && (!cmd.Went || age < 60f))
         {
-            var all0 = waiting.Where(u => !u.Busy).ToList(); if (all0.Count > 0) { ready = all0; g.Ready = ready.Sum(u => u.Value); go = true; g.WentNow++; if (g.WaveValue <= 0f) g.FrontAt = -1f; } if (go || g.WaveValue > 0f) cmd.Went = true; g.WaitFoot = false; why0 = "";
+            var all0 = waiting.Where(Comes).ToList(); if (all0.Count > 0) { ready = all0; g.Ready = ready.Sum(u => u.Value); go = true; g.WentNow++; if (g.WaveValue <= 0f) g.FrontAt = -1f; } if (go || g.WaveValue > 0f) cmd.Went = true; g.WaitFoot = false; why0 = "";
         }
         int time = g.Launches * 1000 + g.Zone; bool open = g.AskKind == "gathers" && g.AskSince >= 0f && g.GatherAsked == time;
         if (told && !go && !strong && word == "" && g.WaveValue <= 0f && ready.Count > 0 && expect > 0f && cmd is { Insisted: true, Stance: "push" or "attack" or "hold" })
@@ -432,7 +436,8 @@ internal static class AiOps
         if (!g.Committed && (e <= V(Tune.CommitNow) * all || (since0 > 30f && all >= V(Tune.CommitAfter30) * e) || (since0 > 90f && all >= V(Tune.CommitAfter90) * e))) g.Committed = g.Wave.Count > 0;
         if (!g.Committed && cmd?.Stance == "push" && ((since0 > 20f && all >= V(Tune.PushAfter20) * e) || (since0 > 50f && all >= V(Tune.PushAfter50) * e))) g.Committed = g.Wave.Count > 0;
         // by his word it does not stand at firing range for as long as the enemy is stronger: 20 s of fire, then in
-        if (cmd is { Firm: true } && !ours && g.Wave.Count > 0 && !g.Committed) { if (D(cx, cz, cur.X, cur.Z) > StandOff + 150f) g.FrontAt = -1f; else if (g.FrontAt < 0f) g.FrontAt = now; else if (now - g.FrontAt >= 20f) g.Committed = true; }
+        if (cmd is { Firm: true } && !ours && g.Wave.Count > 0 && !g.Committed) { if (D(cx, cz, cur.X, cur.Z) > V(Tune.StandOffAt) + 150f) g.FrontAt = -1f; else if (g.FrontAt < 0f) g.FrontAt = now; else if (now - g.FrontAt >= 20f) g.Committed = true; }
+        if (!ours && !g.Committed && g.Wave.Count > 0 && g.Off("stand_off", "kept it at firing range")) g.Committed = true;
         bool standoff = !ours && !g.Committed;
         foreach (var u in units)
         {

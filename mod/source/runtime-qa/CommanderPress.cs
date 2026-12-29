@@ -33,7 +33,7 @@ internal static partial class Commander
 
     static void Press(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, float now)
     {
-        var g = b.Group; if (!press.TryGetValue(g, out var s)) press[g] = s = new(); var zone = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone);
+        var g = b.Group; if (g.Off("press", null)) return; if (!press.TryGetValue(g, out var s)) press[g] = s = new(); var zone = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone);
         if (zone == null) return; if (s.Zone != g.Zone) { s.Zone = g.Zone; s.Ahead = s.Began = 0f; s.Units.Clear(); }
         var goal = zone.transform.position; var c = new Vector3(g.WaveX, goal.y, g.WaveZ); if (g.WaveValue <= 0f || Flat(c, goal) > 700f + s.Ahead) return;
         bool push = g.Command != null && now - b.BattleAt < g.Command.Until && g.Command.Stance is "push" or "attack", ours = zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid, inside = EnemyIn(b, zone);

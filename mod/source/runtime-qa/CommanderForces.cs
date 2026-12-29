@@ -31,7 +31,7 @@ internal static partial class Commander
     static bool Kept(Bot b, int u, float now) => AiRules.GeneralFirst.On(b.Group.Plus) && Tune.GeneralFirst.For(b.Uid) > 0f && HoldsOurs(b, b.Army.G[b.Army.Of(u)], now);
     static void Regroup(Bot b, List<TaskForce> line, float now)
     {
-        var l = line.SelectMany(f => f.Units).Distinct().Where(b.Units.ContainsKey).ToList(); var riders = l.Where(u => aboard.TryGetValue(u, out int c) && c != 0 && b.Units.ContainsKey(c)).GroupBy(u => aboard[u]).ToDictionary(k => k.Key, k => k.ToList()); var es = Known(b, now); var pieces = new List<ForcePiece>();
+        var l = line.SelectMany(f => f.Units).Distinct().Where(b.Units.ContainsKey).ToList(); var riders = l.Where(u => aboard.TryGetValue(u, out int c) && c != 0 && b.Units.ContainsKey(c)).GroupBy(u => aboard[u]).ToDictionary(k => k.Key, k => k.ToList()); var es = Known(b, now); var pieces = new List<ForcePiece>(); bool all0 = AsideBot("not_free", b, null); b.Army.Leaves = all0 ? 0 : BotForces.Least;   // not_free: units on watch, in a fight and in repair may change group too, and A keeps none for itself
         foreach (var u in l)
         {
             if (Aboard(u)) continue; var r = b.Units[u]; bool foot = b.Infantry.Contains(u); if (r == Role.Transport && !riders.ContainsKey(u)) continue; var p = PosOf(u); if (p == Vector3.zero) p = b.LastPos.GetValueOrDefault(u, b.Spawn);
@@ -40,13 +40,14 @@ internal static partial class Commander
             if (foot && !(b.HomeT.TryGetValue(u, out int car) && b.Units.ContainsKey(car) && Flat(PosOf(car), p) < 800f)) piece.Reach = 1200f;
             piece.Free = !saving.ContainsKey(u) && !aimedAt.ContainsKey(u) && !b.Retreating.ContainsKey(u) && !b.Pickup.ContainsKey(u) && !b.Watch.ContainsKey(u) && !Posted(b, u) && !b.Cappers.Values.Any(c => c.u == u) && !b.Army.G.Any(g => g.Post.ContainsKey(u))
                 && !(b.Raid != null && (b.Raid.Car == u || b.Raid.Escort == u || b.Raid.Men.Contains(u) || piece.With.Any(b.Raid.Men.Contains))) && AiOps.EnemyAt(es, p.x, p.z, 700f) < 60f;
+            if (!piece.Free && all0 && !b.Pickup.ContainsKey(u)) { piece.Free = true; S(b, "rule_off_not_free"); }
             if (!piece.Free) piece.Why = b.Retreating.ContainsKey(u) ? "in repair" : b.Watch.ContainsKey(u) ? "on watch" : Posted(b, u) || b.Army.G.Any(g => g.Post.ContainsKey(u)) ? "on a post" : b.Pickup.ContainsKey(u) || b.Raid != null && (b.Raid.Car == u || b.Raid.Escort == u || b.Raid.Men.Contains(u)) || b.Cappers.Values.Any(c => c.u == u) ? "on another task" : "in a fight";
             piece.Value = b.Value.GetValueOrDefault(u) + piece.With.Sum(x => b.Value.GetValueOrDefault(x)); piece.House = foot && b.Garrison.ContainsKey(u) && !b.Watch.ContainsKey(u) && !b.Army.G.Any(g => g.Post.ContainsKey(u));
             if (foot && Tune.SplitWatch.For(b.Uid) > 0f && b.Watch.TryGetValue(u, out var watch) && !watch.Recon && !b.Retreating.ContainsKey(u)) piece.Watches = watch.Zone;
             pieces.Add(piece);
         }
         (float, float) Where(int n) { int id = b.Army.G[n].Command?.Zone ?? b.Army.G[n].Zone; var z = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == id); var p = z != null ? z.transform.position : b.Spawn; return (p.x, p.z); }
-        var moved = b.Army.Assign(pieces, Where, n => b.Plan.Requests.Any(q => q.For == n) || (b.Sink != null && b.Bought?.For == n), Tune.GeneralFirst.For(b.Uid) > 0f ? n => HoldsOurs(b, b.Army.G[n], now) : null); foreach (var u in moved.Keys) b.Garrison.Remove(u); int teams = moved.Keys.Count(b.Watch.ContainsKey); if (teams > 0) S(b, "watch_joins_guard", teams);
+        var moved = b.Army.Assign(pieces, Where, n => b.Plan.Requests.Any(q => q.For == n) || (b.Sink != null && b.Bought?.For == n), Tune.GeneralFirst.For(b.Uid) > 0f ? n => HoldsOurs(b, b.Army.G[n], now) : null); foreach (var u in moved.Keys) { b.Garrison.Remove(u); if (all0) b.Watch.Remove(u); } int teams = moved.Keys.Count(b.Watch.ContainsKey); if (teams > 0) S(b, "watch_joins_guard", teams);
         if (AiOps.Guards(b.Army.G[0]) > 1 && Tune.GuardReturns.For(b.Uid) > 0f) foreach (var g in b.Army.G) foreach (var u in g.Post.Keys) if (b.Units.ContainsKey(u) && b.Army.Of(u) != g.Part) b.Army.Set(u, g.Part);   // one that heals is in no force and had lost its group
         foreach (var u in l.Where(u => !Aboard(u) && b.Units[u] == Role.Transport && !riders.ContainsKey(u))) { var own = b.HomeT.Where(k => k.Value == u && b.Units.ContainsKey(k.Key)).Select(k => k.Key).ToList(); b.Army.Set(u, own.Count > 0 ? b.Army.Of(own[0]) : 0); }
         if (moved.Count > 0) { S(b, "group_moves", moved.Count); if (Few(forceLogs++, 150)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: groups {string.Join(", ", b.Army.Groups().Select(g => $"{g.Id} {pieces.Where(p => b.Army.Of(p.Id) == g.Part).Sum(p => p.Size)}"))} ({moved.Count} piece(s) changed: {string.Join(", ", moved.GroupBy(m => m.Value).Select(m => $"{m.Count()} to {"ABCD"[m.Key]}"))})"); }
@@ -64,7 +65,7 @@ internal static partial class Commander
         var used = new HashSet<int>();
         foreach (var u in b.Garrison.Keys.ToList())
         {
-            if (!b.Units.ContainsKey(u) || Aboard(u) || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u)) continue; var p = PosOf(u); var g = b.Army.G[b.Army.Of(u)]; var post = GuardZone(b, u); if (p == Vector3.zero || post == null && (OnGuard(b, u) || g.MusterX == 0f && g.MusterZ == 0f)) continue;
+            if (!b.Units.ContainsKey(u) || Aboard(u) || b.Retreating.ContainsKey(u) || aimedAt.ContainsKey(u) || Aside("fetch", b, u, null)) continue; var p = PosOf(u); var g = b.Army.G[b.Army.Of(u)]; var post = GuardZone(b, u); if (p == Vector3.zero || post == null && (OnGuard(b, u) || g.MusterX == 0f && g.MusterZ == 0f)) continue;
             var to = post != null ? new Vector3(post.transform.position.x, p.y, post.transform.position.z) : new Vector3(g.MusterX, p.y, g.MusterZ); if (Flat(p, to) < 700f || HopEnemy(b, p, now) < 600f || Flat(p, b.EnemySpawn) < Flat(to, b.EnemySpawn) + Tune.FetchBehind.For(b.Uid)) { leftSince.Remove(u); continue; } if (!leftSince.TryGetValue(u, out float since)) { leftSince[u] = now; continue; } if (now - since < 25f) continue;
             var home = zones.FirstOrDefault(z => z != null && z.Data != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && Flat(z.transform.position, p) < 300f); if (post == null && home != null && !bots.Any(o => o.TeamUid == b.TeamUid && o.Infantry.Any(q => q != u && !Aboard(q) && Flat(PosOf(q), home.transform.position) < 300f))) continue;
             int men = Math.Max(1, AiFacts.SquadSize(unitIdOf.GetValueOrDefault(u))), own = b.HomeT.GetValueOrDefault(u);
@@ -122,7 +123,7 @@ internal static partial class Commander
         {
             if (paired.Contains(car) || !line.Contains(car) || aboard.ContainsValue(car) || b.CargoTrucks.Contains(car) || b.Retreating.ContainsKey(car) || saving.ContainsKey(car) || b.DropAt.ContainsKey(car) || Posted(b, car) || b.Pickup.Values.Any(v => v.t == car)
                 || b.Cappers.Values.Any(c => c.u == car) || b.Raid?.Car == car || (onWay.TryGetValue(car, out var w) && now < w.until)) { spareAt.Remove(car); continue; }
-            if (!spareAt.TryGetValue(car, out float since)) { spareAt[car] = now; continue; } if (now - since < 20f) continue; spareAt.Remove(car); var p = PosOf(car);
+            if (!spareAt.TryGetValue(car, out float since)) { spareAt[car] = now; continue; } if (now - since < 20f || AsideBot("sell_rides", b, "sold a ride without a squad")) continue; spareAt.Remove(car); var p = PosOf(car);
             int squad = b.Infantry.Where(u => b.Units.ContainsKey(u) && !Aboard(u) && !(b.HomeT.TryGetValue(u, out int own) && b.Units.ContainsKey(own)) && AiFacts.SquadSize(unitIdOf.GetValueOrDefault(u)) <= seatsOf.GetValueOrDefault(car)).OrderBy(u => Flat(PosOf(u), p)).FirstOrDefault();
             if (squad != 0) { b.HomeT[squad] = car; S(b, "ride_new_squad"); if (Few(sellLogs++, 80)) Log($"bot {b.Uid} t={age:0}: ride {car} lost its squads, it now belongs to squad {squad}"); continue; }
             b.Units[car] = Role.Other; foreach (var f in b.Forces) f.Units.Remove(car); Leave(b, car); Note(b, car, "Sold");
@@ -145,7 +146,7 @@ internal static partial class Commander
             if (waits) foreach (var g in TeamGroups(a)) if (g.Zone == f.Zone) { g.WaitFire = true; S(a, "fire_wait_3s"); }
             string told = waits ? "waits for the shells" : f.Wait ? "does not wait: " + new string(f.Note.Where(c => !char.IsDigit(c)).ToArray()) : ""; if (told != f.Told) { f.Told = told; if (told != "" && Few(fireLogs++, 60)) Log($"t={age:0}: the attack on {zone.Data.HUDText} {(waits ? told : "does not wait: " + f.Note)}"); }
         }
-        MortarInfantry(bus, team, now);
+        if (AsideBot("staff_shells", a, "fired guns without an order")) return; MortarInfantry(bus, team, now);
         // Osama 24 Dec 2026: "I never see the AI LLM use arty or bombing with planes": without an order the guns and mortars that are loaded shell the dearest enemy position in their range by themselves
         foreach (var m in Masses(a, now)) if (Barrage(bus, a, m.at, m.worth, now)) { S(a, "shells_unordered"); break; }
     }

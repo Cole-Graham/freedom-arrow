@@ -24,7 +24,7 @@ namespace FreedomArrow;
 
 internal static partial class Commander
 {
-    static float ShellWait => AiGeneral.ShellWait; const float GunEvery = 45f;
+    static float ShellWait => AiGeneral.ShellWait;
     static readonly Dictionary<int, float> gunFired = new(), gunMoved = new(); static readonly List<(Vector3 at, float t, string side)> barrages = new(); static readonly List<(int bot, int gun, float t, float pct)> gunChecks = new(); static int gunLogs; static bool gunsBroken;
     static (float min, float max) GunRange(Bot b, int u)
     {
@@ -42,7 +42,7 @@ internal static partial class Commander
         var zone = zones?.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == GunZone(b)); if (zone == null) return false; var goal = zone.transform.position; var back = b.Spawn - goal; back.y = 0f; float len = back.magnitude; back = back.normalized; var side = new Vector3(-back.z, 0f, back.x); bool all = true;
         foreach (var u in tf.Units)
         {
-            var (_, max) = GunRange(b, u); if (max < 900f) { all = false; continue; } var p = PosOf(u); if (p == Vector3.zero) continue;
+            if (Aside("gun_place", b, u, "moved it")) continue; var (_, max) = GunRange(b, u); if (max < 900f) { all = false; continue; } var p = PosOf(u); if (p == Vector3.zero) continue;
             bool busy = Masses(b, now).Any(m => Flat(m.at, p) < 0.95f * max && Flat(m.at, p) > 300f) || b.Mortars.Contains(u) && Known2(b).Any(e => now - e.T < 40f && e.Type == 2 && Flat(e.At, p) < 0.95f * max && Flat(e.At, p) > 200f); bool hunted = Threats(b).Any(g => Flat(g, p) < 700f); float d = Flat(p, goal); if (!hunted && (d < 0.95f * max && d > 600f || busy)) continue;   // busy: it has something to shoot at from here. Match g66: a Paladin with 2,025 range drove after every new target of the general and had not fired after 90 s
             if (now - gunFired.GetValueOrDefault(u, -99f) < 25f && !hunted || now - gunMoved.GetValueOrDefault(u, -99f) < 40f) continue; gunMoved[u] = now;
             var q = goal + back * Math.Min(len, Math.Max(0.65f * max, Math.Min(900f, 0.8f * max))) + side * ((u % 2 == 0 ? 1 : -1) * (120f + u % 4 * 80f)); if (hunted) q += back * 300f;
@@ -54,14 +54,14 @@ internal static partial class Commander
     }
     // Mortars on infantry (Osama 24 Dec 2026, 02:56: "mortars are good, the AI should be using them whenever they see infantry or spot an infantry position and mortar it, this should be always happening"). Every mortar that is loaded
     // shells, every 25 s, the infantry position seen in the last 40 s that is worth most and in its range, a single squad too; not within 120 of ours, and two mortars on one place only when 150 points or more stand there
-    const float MortarEvery = 25f; static readonly List<(Vector3 at, float t, string side)> mortared = new();
+    static readonly List<(Vector3 at, float t, string side)> mortared = new();
     static void MortarInfantry(EcsEventBus bus, List<Bot> team, float now)
     {
         if (gunsBroken || team.Count == 0) return; mortared.RemoveAll(m => now - m.t > 20f); var foot = Known2(team[0]).Where(e => now - e.T < 40f && e.Type == 2).ToList(); if (foot.Count == 0) return;
         var spots = foot.Select(e => (at: e.At, worth: foot.Where(o => Flat(o.At, e.At) < 80f).Sum(o => o.Cost))).OrderByDescending(x => x.worth).ToList(); List<Vector3> ours = null;
         foreach (var b in team) foreach (var u in b.Mortars.Where(b.Units.ContainsKey).ToList())
         {
-            S(b, "mortar_looks"); if (b.Retreating.ContainsKey(u) || Locked(u) || now - gunFired.GetValueOrDefault(u, -99f) < MortarEvery) continue; var p = PosOf(u); if (p == Vector3.zero) continue; var (min, max) = GunRange(b, u);
+            S(b, "mortar_looks"); if (b.Retreating.ContainsKey(u) || Locked(u) || now - gunFired.GetValueOrDefault(u, -99f) < Tune.MortarEvery.For(b.Uid)) continue; var p = PosOf(u); if (p == Vector3.zero) continue; var (min, max) = GunRange(b, u);
             ours ??= team.SelectMany(o => o.Units.Keys).Where(k => !Aboard(k)).Select(PosOf).Where(v => v != Vector3.zero).ToList();
             var t = spots.FirstOrDefault(x => Flat(x.at, p) > min + 20f && Flat(x.at, p) < 0.97f * max && !ours.Any(v => Flat(v, x.at) < 120f) && (x.worth >= 150 || !mortared.Any(m => m.side == b.Side && Flat(m.at, x.at) < 80f))); if (t.worth <= 0) continue;
             try
@@ -82,7 +82,7 @@ internal static partial class Commander
         foreach (var o in bots.Where(o => o.TeamUid == b.TeamUid && AiRules.Artillery.On(o.Group.Plus)))
             foreach (var u in o.Units.Where(k => k.Value == Role.Arty).Select(k => k.Key).ToList())
             {
-                if (n >= (worth >= 400f ? 6 : 3) || o.Retreating.ContainsKey(u) || Locked(u) || now - gunFired.GetValueOrDefault(u, -99f) < GunEvery) continue; var p = PosOf(u); if (p == Vector3.zero) continue; var (min, max) = GunRange(o, u); float d = Flat(p, at); if (d < min || d > 0.97f * max || max < 500f) continue; float pct = GunAmmo(bus, u); if (pct is >= 0f and < 1f) { S(o, "gun_empty"); continue; }   // no shells: it would count as fired and hold the attack back for nothing
+                if (n >= (worth >= 400f ? 6 : 3) || o.Retreating.ContainsKey(u) || Locked(u) || now - gunFired.GetValueOrDefault(u, -99f) < Tune.GunEvery.For(o.Uid)) continue; var p = PosOf(u); if (p == Vector3.zero) continue; var (min, max) = GunRange(o, u); float d = Flat(p, at); if (d < min || d > 0.97f * max || max < 500f) continue; float pct = GunAmmo(bus, u); if (pct is >= 0f and < 1f) { S(o, "gun_empty"); continue; }   // no shells: it would count as fired and hold the attack back for nothing
                 try
                 {
                     CmdFire(bus, new FireMissionPointData { UnitsList = Ints(new List<int> { u }).Cast<Il2CppSystem.Collections.Generic.IReadOnlyList<int>>(), GroupName = "", TargetGroupName = "", TargetVector = at, AmmoType = AmmoTypeEnum.Basic, Duration = DurationEnum.Short, Dispersion = 60f, ErrorRadius = 0f, Blocking = false, Queue = false });
@@ -101,7 +101,7 @@ internal static partial class Commander
         {
             var (min, max) = GunRange(o, u); if (max < 500f) continue; any = true; if (o.Retreating.ContainsKey(u)) { repair = true; continue; } var p = PosOf(u); if (p == Vector3.zero) continue; float d = Flat(p, at);
             if (d < min) { close = true; continue; } if (d > 0.97f * max) { if (d - 0.97f * max < gap) { gap = d - 0.97f * max; moves = now - gunMoved.GetValueOrDefault(u, -999f) < 90f; } continue; }
-            float l = GunEvery - (now - gunFired.GetValueOrDefault(u, -999f)); if (l > 0f) { left = Math.Min(left, l); continue; } if (GunAmmo(bus, u) is >= 0f and < 1f) empty = true; else ready = true;
+            float l = Tune.GunEvery.For(b.Uid) - (now - gunFired.GetValueOrDefault(u, -999f)); if (l > 0f) { left = Math.Min(left, l); continue; } if (GunAmmo(bus, u) is >= 0f and < 1f) empty = true; else ready = true;
         }
         if (!any) return "no guns"; if (ready) return bots.Any(o => o.TeamUid == b.TeamUid && o.Units.Keys.Any(u => !Aboard(u) && Flat(PosOf(u), at) < 150f)) ? "not fired: our own units are too close to the target" : "not fired: the same place was shelled a moment ago";
         if (left < 999f) return FormattableString.Invariant($"reloading, ready in {left:0} s"); if (empty) return "the gun in range has no shells left";

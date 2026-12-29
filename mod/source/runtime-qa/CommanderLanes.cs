@@ -19,7 +19,7 @@ internal static partial class Commander
     }
     static void JoinLane(Bot b, int u, string which)
     {
-        if (!OwnLane(b) || Tune.LaneJoin.For(b.Uid) < 0.5f || lanesOff || !b.Units.TryGetValue(u, out var role) || role is not (Role.Armor or Role.Ifv)) return;
+        if (!OwnLane(b) || Tune.LaneJoin.For(b.Uid) < 0.5f || lanesOff || !b.Units.TryGetValue(u, out var role) || role is not (Role.Armor or Role.Ifv) || Aside("lane", b, u, null)) return;
         try
         {
             var p = PosOf(u); if (p == Vector3.zero) return; int lane = LaneOf(b, p), own = b.Army.Of(u); if (lane < 0) return; if (own > 0) { S(b, "lane_join_his_group"); return; }   // B, C and D have the units he named: his order

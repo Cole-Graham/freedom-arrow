@@ -38,7 +38,7 @@ internal static partial class Commander
         foreach (var u in b.Scouts.Keys.ToList())
         {
             var zone = goals[n % goals.Count]; var goal = zone.transform.position; bool ours = zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid; var ahead = b.EnemySpawn - goal; ahead.y = 0f; ahead = ahead.normalized; var side = new Vector3(-ahead.z, 0f, ahead.x);
-            var (last, at) = b.Scouts[u]; bool heli = b.Units[u] == Role.Heli; float keep = heli ? 950f : 750f; n++; if (b.Retreating.ContainsKey(u) || Locked(u)) continue;
+            var (last, at) = b.Scouts[u]; bool heli = b.Units[u] == Role.Heli; float keep = (heli ? Tune.ScoutHeliKeep : Tune.ScoutKeep).For(b.Uid); n++; if (b.Retreating.ContainsKey(u) || Locked(u) || Aside("scout_lead", b, u, "sent it ahead of the groups")) continue;
             // past an open zone, further past one of ours; back along the way to our spawn until no known enemy is near
             var want = goal + ahead * (ours ? 800f : 300f) + side * ((n % 2 == 0 ? -1 : 1) * 200f); var back = (b.Spawn - want); back.y = 0f; float len = back.magnitude; back = back.normalized;
             for (float d = 0f; d < len - 200f && es.Any(e => Flat(e.At, want) < keep); d += 100f) want += back * 100f;
@@ -56,6 +56,7 @@ internal static partial class Commander
     // Since 27 Dec 2026 with bounds (PlaneRules.HuntPlace): it stays when it reaches the helicopter from where it is, its place is away from known ground enemies and behind the wave (c), and a vehicle that gets near one goes back to its place
     static bool HuntHelo(EcsEventBus bus, Bot b, TaskForce tf, Vector3 c, float now)
     {
+        if (tf.Units.All(u => Aside("aa_hunt", b, u, null))) return false;
         var p = Vector3.zero; foreach (var u in tf.Units) if (!Aboard(u)) { p = PosOf(u); if (p != Vector3.zero) break; } if (p == Vector3.zero) return false;
         float quiet = Tune.HuntQuiet.For(b.Uid), fresh = PlaneRules.HuntFresh(quiet); bool hunts = tf.Units.Any(u => notes.GetValueOrDefault(u) == "HuntHelo");
         bool Back(string stat) { if (hunts) { tf.OrderedAt = -99f; foreach (var u in tf.Units) Note(b, u, ""); S(b, stat); } return false; }   // FrontAa gives it its place at once
@@ -119,14 +120,14 @@ internal static partial class Commander
     {
         foreach (var u in b.AaHelis.ToList())
         {
-            if (!b.Units.ContainsKey(u)) { b.AaHelis.Remove(u); aaFlight.Remove(u); continue; } foreach (var f in b.Forces) f.Units.Remove(u); if (Locked(u)) continue; if (b.Retreating.ContainsKey(u)) { aaFlight.Remove(u); continue; }
+            if (!b.Units.ContainsKey(u)) { b.AaHelis.Remove(u); aaFlight.Remove(u); continue; } foreach (var f in b.Forces) f.Units.Remove(u); if (Locked(u) || Aside("aa_heli", b, u, "kept it with the strongest group")) continue; if (b.Retreating.ContainsKey(u)) { aaFlight.Remove(u); continue; }
             var p = PosOf(u); if (p == Vector3.zero) continue; var g = Lead(b); var c = g.WaveValue > 0f ? new Vector3(g.WaveX, front.y, g.WaveZ) : g.MusterX != 0f ? new Vector3(g.MusterX, front.y, g.MusterZ) : front; var back = b.Spawn - c; back.y = 0f; back = back.normalized;
             var es = Known2(b).Where(e => now - e.T < 40f).ToList(); var prey = Helos(b).Where(e => Flat(e.At, c) < 1800f).OrderBy(e => Flat(e.At, p)).FirstOrDefault();
             var want = prey != null ? prey.At + (p - prey.At).normalized * Math.Min(800f, Flat(p, prey.At)) : c + back * 200f + new Vector3(-back.z, 0f, back.x) * (u % 2 == 0 ? 120f : -120f); want.y = front.y;
             float keep = Tune.HeliKeep.For(b.Uid); for (int k = 0; k < 14 && es.Any(e => Flat(e.At, want) < (e.Role == AiUnit.SRSAM ? Math.Max(900f, keep) : keep)); k++) want += back * 150f;
             // match g16: 12 lost, 7 of them to rifles, machine guns and autocannons over the front: 700 from every known ground enemy (their missiles reach 1,000), away at once when
             // one is within 550, and to the repair at 85 % health
-            if (b.Hp.GetValueOrDefault(u, 1f) < 0.85f) { aaFlight.Remove(u); SendToDepot(bus, b, u, now, false); S(b, "aa_heli_hurt"); if (Few(scoutLogs++, 120)) Log($"bot {b.Uid}: AA helicopter {u} at {b.Hp[u]:P0} health: to the repair"); continue; }
+            if (b.Hp.GetValueOrDefault(u, 1f) < Tune.AaHeliRetreat.For(b.Uid)) { aaFlight.Remove(u); SendToDepot(bus, b, u, now, false); S(b, "aa_heli_hurt"); if (Few(scoutLogs++, 120)) Log($"bot {b.Uid}: AA helicopter {u} at {b.Hp[u]:P0} health: to the repair"); continue; }
             bool close = es.Any(e => Flat(e.At, p) < keep - 150f);
             bool low = Flat(p, want) < 500f && es.Any(e => e.Role == AiUnit.LRSAM && Flat(e.At, p) < 1800f); bool known = aaFlight.TryGetValue(u, out var last);
             if (known && low == last.low && (now - last.at < (close ? 5f : 8f) || (!close && (now - last.at < 45f && Flat(last.to, want) < 200f)))) continue; aaFlight[u] = (now, want, low); var ids = Ints(new List<int> { u });
@@ -145,7 +146,7 @@ internal static partial class Commander
     {
         foreach (var u in b.Infantry.ToList())
         {
-            if (Aboard(u) || MissileTeam(u) || OnGuard(b, u) || !b.Units.TryGetValue(u, out var role) || role is not (Role.Inf or Role.AT or Role.Recon) || b.Watch.ContainsKey(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Raid?.Men.Contains(u) == true || !minds.TryGetValue(u, out var m)) continue;
+            if (Aboard(u) || MissileTeam(u) || OnGuard(b, u) || !b.Units.TryGetValue(u, out var role) || role is not (Role.Inf or Role.AT or Role.Recon) || b.Watch.ContainsKey(u) || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.Raid?.Men.Contains(u) == true || !minds.TryGetValue(u, out var m) || Aside("creep", b, u, null)) continue;
             var p = PosOf(u); if (p == Vector3.zero || onWay.TryGetValue(u, out var way) && way.ride && now < way.until) continue;
             var g = b.Army.G[b.Army.Of(u)]; if (intents.TryGetValue(u, out var i) && i.Purpose != SquadPurpose.None && Flat(p, new Vector3(i.X, p.y, i.Z)) > 90f) continue;   // it has somewhere to go
             var zone = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone); if (zone == null) continue; bool ours = zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid;

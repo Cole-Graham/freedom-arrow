@@ -29,7 +29,7 @@ internal static partial class Commander
         foreach (var tf in b.Forces) if (!tf.Support && tf.Kind is not (Role.Heli or Role.Air or Role.AirAssault)) foreach (var u in tf.Units)
         {
             if (Aboard(u) || !b.Units.TryGetValue(u, out var r) || r is Role.Supply or Role.Other or Role.Arty or Role.AA || b.Retreating.ContainsKey(u) || b.Pickup.ContainsKey(u) || b.DropAt.ContainsKey(u) || b.Cappers.Values.Any(c => c.u == u) || b.Watch.ContainsKey(u) || b.Garrison.ContainsKey(u) || Posted(b, u)
-                || b.Raid?.Car == u || Locked(u) || Kept(b, u, now) || now - capTired.GetValueOrDefault(u, -999f) < 120f) continue;
+                || b.Raid?.Car == u || Locked(u) || Kept(b, u, now) || Aside("cappers", b, u, $"looked at it for {z.Data.HUDText}, which is empty") || now - capTired.GetValueOrDefault(u, -999f) < 120f) continue;
             bool foot = b.Infantry.Contains(u); if (foot && b.HomeT.TryGetValue(u, out int own) && b.Units.ContainsKey(own) && Flat(PosOf(own), PosOf(u)) < 60f) continue;   // it is about to be in its ride
             var p = PosOf(u); if (p == Vector3.zero) p = b.LastPos.GetValueOrDefault(u); if (p == Vector3.zero) continue;
             float t = 1.25f * Flat(p, at) / (foot ? 4f : AiFacts.Fast(unitIdOf.GetValueOrDefault(u)) ? 25f : 17f) + (aboard.ContainsValue(u) ? 30f : 0f) + (r == Role.Armor ? 30f : 0f) + 40f * b.Cappers.Count; if (t < best) { best = t; pick = u; }

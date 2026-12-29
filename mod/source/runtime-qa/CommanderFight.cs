@@ -42,7 +42,7 @@ internal static partial class Commander
     // fight until that is over (8 s without an enemy plane near it, then it flies home). A known SAM still moves it away (fighter_sam_keep). true: it dives only because of this
     static bool KeepsLine(Bot b, int u, Sortie s, float now, ref float line, ref bool dive)
     {
-        if (!AiRules.FighterFights.On(b.Group.Plus) || Tune.FighterDive.For(b.Uid) < 0.5f) return false; var d = DuelOf(u); if (s.MetAt < 0f || now - s.MetAt > 8f) { d.Line = line; d.Dove = dive; d.Kept = false; return false; }
+        if (!AiRules.FighterFights.On(b.Group.Plus) || Tune.FighterDive.For(b.Uid) < 0.5f) return false; var d = DuelOf(u); if (s.MetAt < 0f || now - s.MetAt > Tune.FightOver.For(b.Uid)) { d.Line = line; d.Dove = dive; d.Kept = false; return false; }
         bool held = d.Dove && !dive; if (held && !d.Kept) { d.Kept = true; S(b, "fighter_kept_line"); if (Few(fightLogs++, 80)) Log($"FA_FIGHTER bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} is in a fight and keeps its line {d.Line:0} from our spawn, the new one is {line:0}"); }
         line = Math.Max(line, d.Line); dive |= held; return held;
     }
@@ -96,7 +96,7 @@ internal static partial class Commander
             d.Hunts = false; s.Fights = false; S(b, "heli_hunt_broken_off_" + end); if (Few(fightLogs++, 80)) Log($"FA_FIGHTER bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} ends its hunt for a helicopter ({end}), {Flat(p, b.EnemySpawn):0} from the enemy's spawn"); if (plane) return false;
             s.OrderedAt = s.BackAt = now; Fly(bus, tf, u, post, 0, 0); return true;
         }
-        if (Flat(p, b.EnemySpawn) < keep + 300f || !BotPlaneGuns.HitsHelis(e)) return false; var pick = sky.Where(x => now - x.Value.T < 6f && Flat(x.Value.At, p) < 4000f && PlaneRules.Hunts(Flat(x.Value.At, b.EnemySpawn), 99999f, Flat(x.Value.At, p), keep) == PlaneRules.Hunt.Go).OrderBy(x => Flat(x.Value.At, p)).FirstOrDefault(); if (pick.Value == null) return false;
+        if (Flat(p, b.EnemySpawn) < keep + 300f || !BotPlaneGuns.HitsHelis(e)) return false; var pick = sky.Where(x => now - x.Value.T < 6f && Flat(x.Value.At, p) < 4000f && PlaneRules.Hunts(Flat(x.Value.At, b.EnemySpawn), 99999f, Flat(x.Value.At, p), keep) == PlaneRules.Hunt.Go).OrderBy(x => Flat(x.Value.At, p)).FirstOrDefault(); if (pick.Value == null || Aside("heli_hunt", b, u, "sent it after a helicopter")) return false;
         float far = Flat(pick.Value.At, p); d.Hunts = true; d.Heli = pick.Key; d.HeliT = pick.Value.T; s.Fights = true; s.OrderedAt = s.SeenAt = now; climb.Add(u); Fly(bus, tf, u, post, 0, 4000, (int)Math.Min(4000f, far + 200f)); S(b, "heli_hunt_order");
         if (Few(fightLogs++, 80)) Log($"FA_FIGHTER bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} hunts a helicopter {far:0} away, {Flat(pick.Value.At, b.EnemySpawn):0} from the enemy's spawn"); return true;
     }

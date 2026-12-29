@@ -142,9 +142,10 @@ internal static partial class Commander
     // every order pass: keep, release and post watchers. free = the bot's squads on foot that the group may order
     static void Watch(EcsEventBus bus, Bot b, List<int> free, Dictionary<int, Vector3> at, Vector3 goal, float now)
     {
+        free.RemoveAll(u => Aside("watch_posts", b, u, null));
         foreach (var kv in b.Watch.ToList())
         {
-            int u = kv.Key; var w = kv.Value; if (!b.Units.ContainsKey(u) || b.Retreating.ContainsKey(u) || Aboard(u)) { b.Watch.Remove(u); continue; } if (b.Army.Of(u) != b.Group.Part || garrisoned.Contains(u) && OnGuard(b, u)) continue;
+            int u = kv.Key; var w = kv.Value; if (!b.Units.ContainsKey(u) || b.Retreating.ContainsKey(u) || Aboard(u) || Aside("watch_posts", b, u, "kept it on watch")) { b.Watch.Remove(u); continue; } if (b.Army.Of(u) != b.Group.Part || garrisoned.Contains(u) && OnGuard(b, u)) continue;
             if (w.Car != 0 && (!b.Units.ContainsKey(w.Car) || b.Retreating.ContainsKey(w.Car))) w.Car = 0;
             // recon stays and spots; an anti-tank team goes on with its group once that fights more than 1,100 away for 45 s
             // "ATGM teams should be prioritizing securing good buildings, that means one with elevation and can see a lot into the enemy's territory. they should NOT be the infantry that is advancing, it is important that they are the

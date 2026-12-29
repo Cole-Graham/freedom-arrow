@@ -33,6 +33,7 @@ internal static class AiRules
         HisBuysFirst = Llm("HisBuysFirst", "the general's purchases come before the staff's, as far as the server says (his_buys_first); without a general there is no list"),
         HisBuysAlways = Llm("HisBuysAlways", "what the general names is bought, from all the money and before anything the staff wants, no rule of the staff refuses it; off until the server says his_buys_always 1; without a general there is no list", "HisBuysFirst"),
         HisWordGo = Llm("HisWordGo", "a job with the word go: now, or gather, is carried out as he says, not weighed; off until the server says go_now 1; the ordinary bots have nobody who could say it", "GeneralFirst"),
+        HisWordRules = Llm("HisWordRules", "a rule of the staff that the general sets aside does not act on the units he names, for the time he says (AiWord.cs); off until the server says his_word_rules 1; the ordinary bots have nobody who could say it"),
         HoldersHealThere = Llm("HoldersHealThere", "squads that hold a zone of ours heal in it, a supply truck comes to them; off until the server says hold_heal 1. For the ordinary bots Lateralus decides"),
         HoldersStay = Llm("HoldersStay", "squads on foot hold a zone of ours to the end, the vehicles still fall back behind it; off until the server says hold_stays 1. For the ordinary bots Lateralus decides"),
         OneGroupPerIntruder = Llm("OneGroupPerIntruder", "a small intruder at home gets one group, not two"),

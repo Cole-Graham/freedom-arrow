@@ -161,7 +161,7 @@ internal static partial class Commander
         // minutes at the gathering points, 370-740 from the enemy, two crept): to 400 short, side by side 110 apart, so they stand in front of the tanks, a known enemy at 80 % of their own range
         // a squad that is further forward than that, or has a known enemy in range, is not called back to the gathering point (it pushed there by itself, PushUp)
         var creep = new HashSet<int>(); var known0 = Known(b, now).Where(e => e.Age < 60f).ToList(); bool Forward(int u) => AiRules.CreepForward.On(g.Plus) && g.Command?.Stance is not ("retreat" or "gather") && !Aboard(u) && (Flat(at[u], goal) < Math.Min(420f, Flat(muster, goal) - 50f) || AiOps.EnemyAt(known0, at[u].x, at[u].z, Reach(u)) > 0f);
-        if (AiRules.CreepForward.On(g.Plus) && camp == null && !(zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid) && g.Command?.Stance is not ("retreat" or "gather"))
+        if (AiRules.CreepForward.On(g.Plus) && !g.Off("creep", "sent squads ahead of it") && camp == null && !(zone.CapturedBy != null && zone.CapturedBy.UID == b.TeamUid) && g.Command?.Stance is not ("retreat" or "gather"))
             foreach (var u in units.Where(u => !g.Wave.Contains(u.Id) && b.Infantry.Contains(u.Id) && b.Units[u.Id] is Role.Inf or Role.AT && Flat(at[u.Id], muster) < 1000f && !Forward(u.Id) && !(onWay.TryGetValue(u.Id, out var w) && now < w.until)).Select(u => u.Id).OrderBy(u => Flat(at[u], goal)).Take(9))
             {
                 creep.Add(u); var back = muster - goal; back.y = 0f; float len = back.magnitude; back = back.normalized; var to = goal + back * Math.Min(400f, 0.6f * len) + new Vector3(-back.z, 0f, back.x) * (110f * Beside(creep.Count - 1)); var es = Known2(b).Where(e => now - e.T < 60f).ToList();
@@ -181,7 +181,7 @@ internal static partial class Commander
         // known within 1,000 of the vehicle or of the muster point.
         if (!AiRules.EarlyDismount.On(g.Plus)) Drive(bus, ms.Where(u => !b.Infantry.Contains(u)).ToList(), riders, muster, 90f, -9120);
         var full = AiRules.EarlyDismount.On(g.Plus) ? ms.Where(riders.ContainsKey).ToList() : none;
-        foreach (var u in full) { bool near = AiOps.EnemyAt(Known(b, now), at[u].x, at[u].z, 1000f) > 0f, hot = AiOps.EnemyAt(Known(b, now), muster.x, muster.z, 1000f) > 0f; if (near || hot) { Ride(bus, b, new List<int> { u }, near ? at[u] : places[u], near ? 9999f : 200f, riders[u]); S(b, "early_dismount"); } else Ride(bus, b, new List<int> { u }, places[u], 150f, riders[u]); }
+        foreach (var u in full) { float alarm = Tune.DismountAt.For(b.Uid); bool near = AiOps.EnemyAt(Known(b, now), at[u].x, at[u].z, alarm) > 0f, hot = AiOps.EnemyAt(Known(b, now), muster.x, muster.z, alarm) > 0f; if ((near || hot) && !g.Off("dismount", "let its squads out on the way")) { Ride(bus, b, new List<int> { u }, near ? at[u] : places[u], near ? 9999f : 200f, riders[u]); S(b, "early_dismount"); } else Ride(bus, b, new List<int> { u }, places[u], 150f, riders[u]); }
         var msCars = !AiRules.EarlyDismount.On(g.Plus) ? none : ms.Where(u => !b.Infantry.Contains(u) && !riders.ContainsKey(u)).ToList(); if (camp != null) HoldLine(bus, b, msCars, camp, riders, now); else foreach (var u in msCars) Drive(bus, new List<int> { u }, riders, FindCover(places[u], 40f, new HashSet<long>(), out var ps, out _, true, forestFirst: true) && Terrain(ps) != 3 ? ps : places[u], 15f, -9120);
         foreach (var u in Of(OpsKind.FallBack))
         {
@@ -218,7 +218,7 @@ internal static partial class Commander
             bool squadsThere = Known2(b).Any(e => e.Type == 2 && now - e.T < 60f && Flat(e.At, goal) < 500f), ourSquads = g.Wave.Any(u => b.Infantry.Contains(u)), first = g.Wave.Any(u => b.Infantry.Contains(u) && !Aboard(u) && Flat(PosOf(u), goal) < 250f);
             // Since 23 Dec evening at every zone the enemy holds or is known at ("tanks and ifvs should be supporting from a range"): 150 s at most while squads are on their way
             bool held = zone.CapturedBy != null && zone.CapturedBy.UID != b.TeamUid || AiOps.EnemyAt(Known(b, now), goal.x, goal.z, 700f) > 0f;
-            if (AiRules.TanksWaitForSquads.On(g.Plus) && fight.Count > 0 && !first && (squadsThere && !ourSquads ? now - g.LaunchedAt < 90f : ourSquads && (squadsThere || held && now - g.LaunchedAt < 150f)))
+            if (AiRules.TanksWaitForSquads.On(g.Plus) && fight.Count > 0 && !first && !g.Off("wait_squads", null) && (squadsThere && !ourSquads ? now - g.LaunchedAt < 90f : ourSquads && (squadsThere || held && now - g.LaunchedAt < Tune.TanksRange.For(b.Uid))))
             {
                 var face = Facing(b, goal, now); if (Flat(face, goal) > 700f) face = goal; var dir = muster - face; dir.y = 0f; dir = dir.normalized; var side = new Vector3(-dir.z, 0f, dir.x); int n = 0;
                 foreach (var u in fight)
@@ -247,7 +247,7 @@ internal static partial class Commander
             else if (AiRules.SpreadOut.On(g.Plus) && car.Count > 1) { int n = 0; foreach (var u in car) { float off = Beside(n) * 70f; n++; Drop(u, off); } }
             else if (AiRules.SpreadOut.On(g.Plus) && car.Count > 0) Drop(car[0], 0f);
             else if (car.Count > 0) Ride(bus, b, car, goal + (muster - goal).normalized * 60f + new Vector3(rng.Next(-60, 60), 0, rng.Next(-60, 60)), zone.CapturedBy != null && zone.CapturedBy.UID != b.TeamUid ? AtDropRange : DropRange, RidersOf(car, riders));
-            foreach (var u in asl.Where(b.Infantry.Contains)) { if (Reboard(bus, b, u, at, muster, now)) { g.Wave.Add(b.HomeT[u]); continue; } if (Flat(at[u], goal) > 1200f) { StayBehind(bus, b, u, at[u], zones, now); continue; } if (b.Units[u] == Role.AT && (tanksAt.Count > 0 || AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) >= 450f)) AtCover(bus, b, u, tanksAt.Count > 0 ? tanksAt[0] : Facing(b, goal, now)); else CoverRoute(bus, b, u, g.Zone, goal, now, SquadPurpose.Advance); }
+            foreach (var u in asl.Where(b.Infantry.Contains)) { if (Reboard(bus, b, u, at, muster, now)) { g.Wave.Add(b.HomeT[u]); continue; } if (Flat(at[u], goal) > Tune.WalkMost.For(b.Uid)) { StayBehind(bus, b, u, at[u], zones, now); continue; } if (b.Units[u] == Role.AT && (tanksAt.Count > 0 || AiFacts.AtRange(unitIdOf.GetValueOrDefault(u)) >= 450f)) AtCover(bus, b, u, tanksAt.Count > 0 ? tanksAt[0] : Facing(b, goal, now)); else CoverRoute(bus, b, u, g.Zone, goal, now, SquadPurpose.Advance); }
         }
         if (hold.Count > 0)
         {   // hold: vehicles in cover on our side of the zone, squads in the zone's cover (get out if aboard)
@@ -330,6 +330,7 @@ internal static partial class Commander
         // Osama 23 Dec 2026, 22:18: "I see 3 marines near alpha just walking around". Match g44: three squads whose group had driven off to Golf walked 950-1,300 in 4 min and got 120-350 away: this order sent them back to
         // Alpha, PushUp away from it, and both began again every time. A squad left behind keeps its building, or the way it is on, for 3 min
         if (AiRules.GarrisonStays.On(b.Group.Plus) && b.Garrison.TryGetValue(u, out float stays) && now - stays < Tune.GuardTime.For(b.Uid) && (garrisoned.Contains(u) || b.Cover.ContainsKey(u))) { b.Group.Wave.Remove(u); return; }
+        if (Aside("stay_behind", b, u, "put it into a house, too far from the zone on foot") && zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == b.Group.Zone) is { } on) { b.Garrison.Remove(u); CoverRoute(bus, b, u, b.Group.Zone, on.transform.position, now, SquadPurpose.Advance); return; }
         b.Garrison[u] = now; b.Group.Wave.Remove(u); Note(b, u, "Garrison"); S(b, "garrison"); ObjectiveZoneScript best = null; float d = 900f;
         foreach (var z in zones) if (z != null && z.Data != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && Flat(z.transform.position, p) < d) { d = Flat(z.transform.position, p); best = z; }
         // the LLM's team: the cover beside it, unless it is at the zone already (match g48: 25 of 60 times in the open with an enemy within 450 it was on this walk)

@@ -74,6 +74,7 @@ internal static partial class Commander
             bool deadly = l.Sum(x => x.Damage) >= 0.9f * left, reply = mine >= near.Dist && role is Role.Armor or Role.Ifv or Role.AT, assault = notes.GetValueOrDefault(u) == "Assault";
             // a healthy tank or IFV that can shoot back at a single opponent fights on, and a wave that goes in is not stopped by one gun
             if (!threat && !team && (reply && !(deadly && (l.Count >= 2 || hp < 0.7f || !tank)) || (assault && l.Count < 2 && hp >= 0.7f))) continue;
+            if (Aside("back_off", b, u, $"backed it into cover from {near.Name}")) continue;
             saveSearches++; bool holds = threat && LastOnZone(b, u, p); bool hid = Hide(p, l, out var spot); if (holds && (!hid || !OnOurZone(b, spot))) { S(b, "tank_threat_stays"); continue; }   // the last vehicle with squads that hold: cover on the zone or none
             if (!hid) { if (threat) { var rear = b.Spawn - p; rear.y = 0f; spot = p + rear.normalized * Math.Min(300f, rear.magnitude); S(b, "tank_threat_no_cover"); } else if (l.All(x => x.Dist + 200f > x.Range)) spot = p + (p - near.From).normalized * 220f; else { S(b, "save_no_cover"); continue; } }
             if (!Reverse(u, spot)) continue; saving[u] = new Saving { At = now, Until = now + 25f, LastAimed = now, Spot = spot, Was = p, Zone = b.Army.G[b.Army.Of(u)].Zone }; Note(b, u, "Save"); S(b, "save_itself"); if (threat) { threatAt[u] = now; S(b, "tank_threat_back"); RetreatSmoke(bus, b, u, role, now); }

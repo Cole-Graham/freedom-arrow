@@ -33,11 +33,12 @@ internal sealed class BotForces
         int was = Of(unit); if (was == group) return; if (was > 0 && Want.TryGetValue(was, out var old) && old.GetValueOrDefault(kind) > 0) old[kind]--; if (group > 0) { if (!Want.TryGetValue(group, out var w)) Want[group] = w = new(); w[kind] = w.GetValueOrDefault(kind) + 1; }
         Set(unit, group); foreach (var g in G) { g.Wave.Remove(unit); g.Last.Remove(unit); g.Post.Remove(unit); }
     }
+    internal int Leaves = Least;   // so many units A keeps when a new group is made (0 with the rule not_free off)
     // zone: the one the group is for; a team that watches it comes too, without leaving its house (split_watch)
     // the pieces of A that group n would get for this wish, nearest to the place first. except: those that changed group in this pass
     internal List<ForcePiece> Picks(int n, Dictionary<AiRole, int> want, (float x, float z) place, List<ForcePiece> pieces, ICollection<int> except, int zone = -2)
     {
-        var picks = new List<ForcePiece>(); int spare = pieces.Where(p => Of(p.Id) == 0).Sum(p => p.Size) - Least; int Need(AiRole k) => want.GetValueOrDefault(k); int Now(AiRole k) => pieces.Where(p => Of(p.Id) == n).Sum(p => p.Count.GetValueOrDefault(k)) + picks.Sum(p => p.Count.GetValueOrDefault(k));
+        var picks = new List<ForcePiece>(); int spare = pieces.Where(p => Of(p.Id) == 0).Sum(p => p.Size) - Leaves; int Need(AiRole k) => want.GetValueOrDefault(k); int Now(AiRole k) => pieces.Where(p => Of(p.Id) == n).Sum(p => p.Count.GetValueOrDefault(k)) + picks.Sum(p => p.Count.GetValueOrDefault(k));
         foreach (var k in Kinds)
             foreach (var p in pieces.Where(p => Of(p.Id) == 0 && (p.Free || p.Watches == zone) && !except.Contains(p.Id) && !(Live(n) && G[0].Wave.Contains(p.Id)) && p.Count.ContainsKey(k) && D(p, place) <= p.Reach).OrderBy(p => D(p, place)))
             {
