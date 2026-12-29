@@ -413,6 +413,7 @@ internal sealed class AiBuy
         // the first thing on the general's list the bot can pay
         Buy Asked(Func<AiCard, bool> only = null)
         {
+            if (Always) return null;   // his list is Listed's alone; the rules here would throw lines away
             foreach (var q in Requests.ToList())
             {
                 var o = cards.Where(c => string.Equals(c.U.Name.Trim(), q.Name, StringComparison.OrdinalIgnoreCase)).ToList(); if (o.Count == 0) o = cards.Where(c => c.U.Name.Contains(q.Name, StringComparison.OrdinalIgnoreCase) || c.Loadout.Contains(q.Name, StringComparison.OrdinalIgnoreCase)).ToList();

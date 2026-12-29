@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); LIVE = '/home/sam/tars/work/b
 def gate(path):
     s = importlib.util.spec_from_file_location('bridge_' + str(abs(hash(path))), path); m = importlib.util.module_from_spec(s); sys.path.insert(0, os.path.dirname(path)); s.loader.exec_module(m); sys.path.pop(0); return m.Gate
 def missing(live=LIVE):
-    a, b = gate(os.path.join(HERE, 'bridge.py')), gate(live); return {k: sorted(getattr(a, k) - getattr(b, k)) for k in ('TOP2', 'ZONE2', 'GROUP2', 'BOT2') if getattr(a, k) - getattr(b, k)}
+    a, b = gate(os.path.join(HERE, 'bridge.py')), gate(live); return {k: sorted(getattr(a, k) - getattr(b, k)) for k in ('TOP2', 'ZONE2', 'GROUP2', 'BOT2', 'TEXT') if getattr(a, k) - getattr(b, k)}
 if __name__ == '__main__':
     live = sys.argv[1] if len(sys.argv) > 1 else LIVE
     if not os.path.exists(live): print('live bridge not found:', live); sys.exit(0)

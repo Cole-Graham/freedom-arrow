@@ -43,7 +43,7 @@ internal sealed class WordRules
         foreach (var q in l.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Object).Take(40))
         {
             string group = Text(q, "group").ToUpperInvariant(), kind = Text(q, "kind").ToLowerInvariant(); int bot = q.TryGetProperty("bot", out var bv) && bv.ValueKind == JsonValueKind.Number && bv.TryGetInt32(out int n) ? n : -1, part = -1;
-            if (group != "" && !DirectBox.Group(group, out bot, out part) || bot >= 0 && !bots.Contains(bot)) { Said.Add($"rules: there is no {(group != "" ? "group " + group : "bot " + bot)}"); continue; }
+            if (group != "" && !DirectBox.Group(group, out bot, out part) || bot >= 0 && !bots.Contains(bot)) { Said.Add($"rules: there is no {(group != "" ? "group " + Short(group) : "bot " + bot)}"); continue; }
             if (kind != "" && !Kinds.Contains(kind)) { Said.Add($"rules: there is no kind \"{Short(kind)}\""); continue; }
             string whom = group != "" ? group + (kind != "" ? " " + kind : "") : bot >= 0 ? $"bot {bot}{(kind != "" ? " " + kind : "")}" : kind != "" ? kind : "the team";
             foreach (string name in Names(q, "on")) { int had = off.RemoveAll(e => e.Whom == whom && (name == "all" || e.Rule == name)); if (had > 0) Said.Add($"{(name == "all" ? "every rule" : name)} holds again for {whom}"); }
@@ -63,5 +63,7 @@ internal sealed class WordRules
     internal bool OffBot(string rule, int bot, float age) => Any && (Server && ByServer(rule, bot) || On && off.Any(e => e.Rule == rule && age < e.Until && (e.Bot < 0 || e.Bot == bot)));
     // what it would have done, for his next state. Always true, so that a caller can write: Off(...) && Would(...)
     internal bool Would(string rule, string whom, string what, float age) { if (what != null && On && off.Any(e => e.Rule == rule && age < e.Until)) { string k = rule + "|" + whom; if (!told.TryGetValue(k, out float t) || age - t >= TellEvery) { told[k] = age; string s = $"{rule} is off for {whom}: the staff would have {what}"; Said.Add(s.Length > 175 ? s[..175] : s); } } return true; }
+    // for one state: the oldest lines first; when more pile up than he can read, the oldest go
+    internal List<string> Tell(int most) { if (Said.Count > 60) Said.RemoveRange(0, Said.Count - 60); var l = Said.Take(most).ToList(); Said.RemoveRange(0, l.Count); return l; }
     internal List<(string rule, string whom, int seconds)> Now(float age) => off.Where(e => age < e.Until).Select(e => (e.Rule, e.Whom, (int)(e.Until - age))).Take(40).ToList();
 }
