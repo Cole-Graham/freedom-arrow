@@ -19,6 +19,9 @@ PICTURES = {
     'NLSPIKE': ('EU NL Spike',),
     'SCHERPSCHUTTERS': ('EU NL Scherpschutters',),
     'KUESTENEINSATZ': ('EU DE Kuesteneinsatz', 'EU DE Bordeinsatz'),
+    # 03:30: "Hiematschutzen", "Panzergrenadiers but you'll need to give this image color"
+    'HEIMATSCHUTZ': ('EU DE Heimatschutz',),
+    'PANZERGRENADIERE': ('EU DE Panzergrenadiere', 'EU DE MG-Gruppe'),   # and the squad with the MG3
 }
 
 
