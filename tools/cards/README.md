@@ -7,7 +7,8 @@ together), without an image generator, so the picture shows exactly the model in
 2. `batch.py high [slug...]`: Blender 5.2 renders with and without the floor shadow (`render.py`; `units.json` = slug: unit id, model, yaw; `env.json` = camera and light).
    The camera is 22 m away with a 64 mm lens for an 8.5 m vehicle and moves back with the length, so every card has the same perspective.
 3. `comp.py` puts the render on `plates/foc_ground.png` or `foc_air.png` (made by `plates.py` from two of focolate's cards); `comp.json` = size, place and brightness per unit.
-4. Save as `mod/source/runtime-qa/icons/FA_FOC_<unit id>-Portrait.jpg` (816x548) and the cut-out as `.mask.png`. CardIcons.cs loads every picture with that prefix.
+4. Save as `mod/source/runtime-qa/icons/FA_FOC_<unit id>-Portrait.jpg` (816x548) and the cut-out as `.mask.png`. CardIcons.cs loads every picture with that prefix. The cut-out makes the unit panel at the
+   bottom of the battle screen (grey cut-out, colour on mouse-over); vehicles, aircraft and squads all need it, and the build stops without it (`card_cutouts.py`).
 5. Add the unit id in `tools/pla-specs/osama_cards_1227.py`.
 
 Europe, 28 December 2026 (64 pictures): `europe_1228.py` does steps 3 to 5 for all renders at once: size after the vehicle's length, brightness after `comp_eu.json` (set so that the

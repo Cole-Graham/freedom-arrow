@@ -1737,6 +1737,7 @@ print('MAIN GUNS: squads with two-gun men',json.dumps(unit_standards.main_guns(t
 # No test wording in a weapon or round name on any card (Osama 27 Dec 2026 "we should not have test ammo anywhere"): on the final tables.
 print('NO TEST AMMO: units checked',osama_china_audit_1227.check(t,ok))
 print('CHINA CARD PHOTOS: units checked',osama_cards_1227.check(t,ok))
+import card_cutouts;print('BATTLE PANEL PICTURES: cards checked',card_cutouts.check(t,ok))   # every card picture of ours has its cut-out (Lateralus 28 Dec 2026)
 import native_models_list;print('EUROPE CARD PHOTOS: units checked',osama_cards_europe_1228.check(t,ok,native_models_list.names()))
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)
 rec.update(version=V,base=PREV,base_sha256=BASE,checks=checks,verified='data checks only')
