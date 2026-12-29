@@ -12,7 +12,8 @@ the score panel without the player. Nothing here is fixed yet (investigation for
 **Off for 1.0.0** (`ThirdPartyOptions.cs`, `HudEditors=false`; true brings all of it back):
 - No HUD button in battle, so no menu; no "HUD button in battle" and "Move HUD panels" rows in the settings.
 - Panels that a player had hidden in the menu show again. Moved panels stay moved; "Reset all moved HUD panels" in the settings puts them back.
-- Problems 1 and 3 below can still reach a player: 1 with an old saved move, 3 because the layout code still runs.
+- Problem 1 below can still reach a player with an old saved move.
+- Problem 3: `Layout.Heal` is skipped for the score panel (independent of the switch). A shift that is already saved stays until the reset.
 
 ---
 **Problems found (code read; 1 and 2 also simulated; none seen in a game)**
@@ -42,3 +43,4 @@ Use in the logs of 303 players: 31 opened the battle HUD menu, 2 opened its edit
 ## Document change log
 - 2026-12-29 10:18 PST (America/Los_Angeles) — First version (Lateralus).
 - 2026-12-29 10:23 PST (America/Los_Angeles) — Both editors off for 1.0.0 (Lateralus).
+- 2026-12-29 10:25 PST (America/Los_Angeles) — Automatic shift of the score panel skipped (Lateralus).

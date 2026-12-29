@@ -20,13 +20,15 @@ namespace FreedomArrow;
 //   HudQuick.Hider.Apply is skipped = a panel hidden earlier in that menu (chat, minimap, ...) shows again, there would be no way back to it;
 //   the settings rows "HUD button in battle" (HudQuick Enabled) and "Move HUD panels" are left out. "Reset all moved HUD panels" stays.
 //   No player's setting or saved layout is changed: set HudEditors to true and all of it is back.
+// - Score panel stays put (Lateralus 29 Dec 2026, same thread, "Yes"): FlatIncomeMod.Layout.Heal pulls a panel back when part of it is off the screen and saves
+//   that shift for good. It checked the score panel every 2 s, also when nobody had moved it. Skipped for the score panel only, whatever HudEditors is.
 // Logs: one install line per part with the patched method, the first time each part acts, the first error (that part then stays out).
 static class ThirdPartyOptions
 {
     static readonly HashSet<string> Hidden=new(){"ArrowQueue.Mode","ArrowQueue.CreateOpen","HudQuick.EconomyBar"};
     const string TabName="Freedom Arrow";
     static readonly bool HudEditors=false;
-    static bool hudBroken,hudSaid,rowSaid;
+    static bool hudBroken,hudSaid,rowSaid,shiftSaid;
     static bool rowsBroken,econBroken,scoreBroken,tabBroken,econSaid,scoreSaid,tabSaid;
     static int rowsSaid;
     static float nextReplayCheck=-1f;static bool replay,wasReplay;static System.Reflection.MethodInfo restore;
@@ -39,6 +41,7 @@ static class ThirdPartyOptions
         restore=AccessTools.Method(AccessTools.TypeByName("FlatIncomeMod.CompactScorePanel"),"Restore");
         Patch(h,"TeamVoice.SpeerTab","Rename",nameof(Rename),$"settings tab named '{TabName}'");
         EconomyOff();
+        Patch(h,"FlatIncomeMod.Layout","Heal",nameof(NoScoreShift),"score panel no longer shifted by itself");
         if(HudEditors)return;
         Hidden.Add("HudQuick.Enabled");
         Patch(h,"HudQuick.Corner","Update",nameof(NoHudMenu),"HUD button in battle off (search)");
@@ -55,6 +58,12 @@ static class ThirdPartyOptions
         MelonLogger.Msg($"FREEDOM_ARROW_THIRD_PARTY_OPTIONS installed: {type}.{method} ({(post?"postfix":"prefix")}): {what}");
     }
 
+    static bool NoScoreShift(string __0)   // __0 = the panel's path; false = skip
+    {
+        if(__0==null||!__0.EndsWith("/War Goals",StringComparison.Ordinal))return true;
+        if(!shiftSaid){shiftSaid=true;MelonLogger.Msg("FREEDOM_ARROW_THIRD_PARTY_OPTIONS score panel left where it is (automatic shift skipped)");}
+        return false;
+    }
     static bool NoHudMenu()
     {
         if(!hudSaid){hudSaid=true;MelonLogger.Msg("FREEDOM_ARROW_THIRD_PARTY_OPTIONS HUD menu and its button skipped");}
