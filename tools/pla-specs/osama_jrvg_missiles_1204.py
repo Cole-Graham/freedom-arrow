@@ -28,7 +28,7 @@ def apply(t, g, ok, rec):
     ok(A[ROUND]['TargetType'] & 1024 == 0 and A[ROUND]['TargetType'] & 896 == 896, 'JRVG-1 proximity: missiles yes, ballistic no')
     ok(A[HE]['TargetType'] == 36, ('JRVG-1 AP round unchanged', A[HE].get('TargetType')))
     ok(W[GUN]['HUDName'] == '76 mm naval AA gun' and W[GUN]['VerticalRotationSpeed'] == 25 and W[GUN]['AimTimeMin'] == W[GUN]['AimTimeMax'] == 1.0, ('JRVG-1 gun before', W[GUN].get('VerticalRotationSpeed')))
-    ok({x['UnitId'] for x in WA.values() if x and x['WeaponId'] == GUN} == {952}, 'JRVG-1 gun used only by the JRVG-1')
+    ok({t['Units'][x['UnitId']]['Name'] for x in WA.values() if x and x['WeaponId'] == GUN} == {'PLA JRVG-1', 'IT OTOMATIC'}, 'JRVG-1 gun used only by the JRVG-1 and its Italian copy')
     g.put('WeaponsJson', GUN, {'VerticalRotationSpeed': 70})
     rec['osama_jrvg_missiles_1204'] = {GUN: 'VerticalRotationSpeed 25 -> 70 (aim 1.0 s kept)', ROUND: 'TargetType 63 -> 959 (+ rockets/SEAD/cruise, no ballistic); MuzzleVelocity 640 -> 1000; dispersion 2.25/1.9 -> 0.1/0.1'}
     print('JRVG MISSILES', rec['osama_jrvg_missiles_1204'])

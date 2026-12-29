@@ -1274,6 +1274,9 @@ with g.scope('euro'):print('BOXER CRV NL 1228',json.dumps(osama_units_out_1228.a
 import osama_tiger_truck_1228
 with g.scope('euro'):print('TIGER TRUCK FR 1228',json.dumps(osama_tiger_truck_1228.apply(t,g,ok,rec),ensure_ascii=False))
 with g.scope('euro'):print('OSAMA MODELS 1228 LATER',json.dumps(osama_models_1228.apply(t,g,ok,rec,osama_models_1228.LATER),ensure_ascii=False))
+# Rafale variants and Dutch planes (Osama 28 Dec 18:17). See osama_planes_1228.py.
+import osama_planes_1228
+with g.scope('euro'):print('OSAMA PLANES 1228',json.dumps(osama_planes_1228.apply(t,g,ok,rec),ensure_ascii=False))
 # ---------- M1E3 Abrams: a tank choice on the Abrams X card, its own armour, guns and speed; the M1147 AMP round for both (Osama 28 Dec 2026 00:10-00:12). Rows from the uk block.
 # See osama_m1e3_1228.py.
 import osama_m1e3_1228

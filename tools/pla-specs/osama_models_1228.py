@@ -41,8 +41,11 @@ CARDS = {
     'FR VBCI 2': ('VBCI 2', 'TEST FR VBCI', {}, 'TEST FR VBCI', None),
     # 28 Dec 17:44: "also downloaded more Italy models, please add them to the next build": the 120 mm mortar carrier of the Freccia family. Last in the block (LATER), so that no number moves
     'IT Freccia AMC': ('VBM Freccia AMC', 'Stryker MC', {}, None, IT),
+    # 28 Dec 18:17: "This is a separate warrior card" (his 3dexport model, two TOW launchers); "6. Add" (OTOMATIC: tracked 76 mm anti-aircraft gun, a copy of the JRVG-1)
+    'UK Warrior TOW': ('FV510 Warrior TOW', 'UK Warrior', {}, 'UK Warrior', None),
+    'IT OTOMATIC': ('OTOMATIC', 'PLA JRVG-1', {}, None, IT),
 }
-LATER = ('IT Freccia AMC',)
+LATER = ('IT Freccia AMC', 'UK Warrior TOW', 'IT OTOMATIC')   # the OTOMATIC shares the JRVG-1's gun and round, so it gets the numbers the later sections give them
 
 
 def apply(t, g, ok, rec, names):

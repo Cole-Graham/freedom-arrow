@@ -571,7 +571,13 @@
     "FR Leclerc AZUR | Armory M1A2C": 3300022,
     "FR VBCI 2 | Armor LAV-25": 3300023,
     "IT Freccia AMC | Weapons StrykerMC": 3300024,
-    "IT Freccia AMC | Armor StrykerMC": 3300025
+    "IT Freccia AMC | Armor StrykerMC": 3300025,
+    "UK Warrior TOW | Armor M2A2 Bradley": 3300026,
+    "UK Warrior TOW | Ability BradleyA2": 3300027,
+    "FR Rafale C F3-R | EU loadout FR Rafale C F3-R": 3300028,
+    "FR Rafale F5 | EU loadout FR Rafale F5": 3300029,
+    "NL F-16AM | EU loadout NL F-16AM": 3300030,
+    "NL MQ-9 Reaper | EU loadout NL MQ-9 Reaper": 3300031
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -659,7 +665,24 @@
     "IT Freccia AMC | Weapons StrykerMC | Loadout StrykerMC 36HE 15SMK 9Guid": 32182,
     "IT Freccia AMC | Armor StrykerMC | Armor StrykerMC Base": 32183,
     "IT Freccia AMC | Armor StrykerMC | Armor StrykerMC SRAT": 32184,
-    "IT Freccia AMC | Armor StrykerMC | Armor StrykerMC APS": 32185
+    "IT Freccia AMC | Armor StrykerMC | Armor StrykerMC APS": 32185,
+    "UK Warrior TOW | Armor M2A2 Bradley | Armor M2A2 Base": 32186,
+    "UK Warrior TOW | Armor M2A2 Bradley | Armor M2A2 BUSK": 32187,
+    "UK Warrior TOW | Ability BradleyA2 | ECM M2A2 Hardhat": 32188,
+    "UK Warrior TOW | Ability BradleyA2 | ECM M2A2 Base": 32189,
+    "FR Rafale C F3-R | EU loadout FR Rafale C F3-R | EU FR Rafale C F3-R Light CAP (Meteor)": 32190,
+    "FR Rafale C F3-R | EU loadout FR Rafale C F3-R | EU FR Rafale C F3-R Heavy CAP (MICA EM)": 32191,
+    "FR Rafale C F3-R | EU loadout FR Rafale C F3-R | EU FR Rafale C F3-R Heavy CAP (Meteor)": 32192,
+    "FR Rafale F5 | EU loadout FR Rafale F5 | EU FR Rafale F5 Light SEAD (RJ10)": 32193,
+    "FR Rafale F5 | EU loadout FR Rafale F5 | EU FR Rafale F5 Heavy SEAD (RJ10)": 32194,
+    "NL F-16AM | EU loadout NL F-16AM | EU NL F-16AM Light CAP (AIM-120)": 32195,
+    "NL F-16AM | EU loadout NL F-16AM | EU NL F-16AM Heavy CAP (AIM-120)": 32196,
+    "NL F-16AM | EU loadout NL F-16AM | EU NL F-16AM Light strike (GBU-49)": 32197,
+    "NL F-16AM | EU loadout NL F-16AM | EU NL F-16AM Heavy strike (GBU-24)": 32198,
+    "NL F-16AM | EU loadout NL F-16AM | EU NL F-16AM Anti-armor (AGM-65)": 32199,
+    "NL MQ-9 Reaper | EU loadout NL MQ-9 Reaper | EU NL MQ-9 Reaper Anti-armor (AGM-114)": 32200,
+    "NL MQ-9 Reaper | EU loadout NL MQ-9 Reaper | EU NL MQ-9 Reaper Light strike (GBU-54)": 32201,
+    "NL MQ-9 Reaper | EU loadout NL MQ-9 Reaper | EU NL MQ-9 Reaper CAS (AGM-114, GBU-54)": 32202
    }
   }
  }
