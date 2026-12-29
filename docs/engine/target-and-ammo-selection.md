@@ -131,7 +131,17 @@ ownScore += 500000     again when that SEAD missile is aimed at this unit; its o
 ownScore += 400000     other projectile types (128, 512, 1024)
 ```
 
-**A unit with `Cost` 0 is never a target.** Its score is always 0, so it falls out at "Non-positive overkill score" (build 27569374, `0x8BA54C`). Freedom Arrow set the ejected pilots (322 to 327) to cost 0 (vanilla 150 and 200) so that they are not a second loss, and units stopped firing at them (Lateralus, 28 December 2026). `PilotTargets.cs` gives a pilot a target score from its rescue value, 100 or 120, in a postfix on `CalculateOverkillScore`. The cost stays 0. Not verified in a game.
+**A unit with `Cost` 0 is never a target.** Its score is always 0, so it falls out at "Non-positive overkill score" (build 27569374, `0x8BA54C`). Freedom Arrow set the ejected pilots (322 to 327) to cost 0 (vanilla 150 and 200) so that they are not a second loss, and units stopped firing at them (Lateralus, 28 December 2026). `PilotTargets.cs` gives a pilot a target score from its rescue value, 100 or 120, in a native detour on `CalculateOverkillScore`. The cost stays 0. Not verified in a game.
+
+**Never put a Harmony patch on `CalculateOverkillScore`, or on another method with an `out float`.** 1.0.0-dev.11 had a Harmony postfix there. The mod loader's wrapper threw a `NullReferenceException` before any of our code ran and returned 0, so the target fell out at "Non-positive overkill score" and weapons found no target by themselves. Measured in Lateralus's dev.11 log of 28 December 2026: 65 errors, one for each search of an idle FHJ-02 Team, none after he gave an attack order. Why the wrapper fails is not known; it was the only one of 819 hooked methods with an `out float`.
+
+## Who may be shot at: the unit's own sight
+
+The search takes its candidates from the unit's own `FogOfWarComponent.Shootable` list (`FogOfWarUnit.UpdateShootable`, build 27569374, read from code, not measured):
+
+- An enemy is on the list when the unit's own sight line reaches it.
+- An enemy that only a team mate sees is on the list too, when the unit's own line has no smoke and at most 45 steps of forest. Its own ray must still have got there.
+- The ray for each enemy is one ray to one point (`FogOfWarUnit.OnRayCastResult`). When it hits something, that must be the building section the enemy squad is in. Another building or another section in front blocks it, also when team mates see the squad. This can make automatic fire at squads in buildings unreliable, with every weapon and in vanilla too.
 
 ## 4. Pick: which target wins
 
@@ -201,3 +211,4 @@ Before dev.45, the same scoring applied. Selection did not know that the HE roun
 ## Document change log
 
 - 2026-12-28 19:42 PST (America/Los_Angeles) — Units with cost 0 are never a target; pilots fixed (Lateralus).
+- 2026-12-28 22:13 PST (America/Los_Angeles) — Harmony patch on the score broke automatic fire in dev.11; how a unit gets the targets it may shoot at, buildings included (Lateralus).
