@@ -42,6 +42,7 @@
 ## Stand-in effects (10 Dec)
 - Osama: "map effects from the stand ins to the new empty models". FANative 0.1.4 (`Effects.cs`, no Harmony patches): after our prefabs load, it loads each unit's vanilla stand-in once (`Native/<set>/standins.txt`, "<our address>\t<vanilla ModelFileName>", written by `native-test-install6.sh` from the backed-up rows) and keeps it loaded. The two AnimationHubs are walked side by side; every empty asset link on our behaviours (SpawnVFX effect prefabs, TurretFly death effects, materials) takes the stand-in's value. Links into the stand-in's own hierarchy are never copied. Null entries leave `TurretFly.DestroyedRenderers`.
 - PC, 10 Dec 23:54 (0.9.11-dev.29 test install): 370 stand-ins, 1,421 links copied, 96 missing turret renderers dropped, no error. Game memory in the menu 12.0 GB (stand-ins kept loaded). Not yet checked in a battle.
+- FANative 0.4.1 (29 Dec 2026, Lateralus): `Effects.Fill` also drops the missing renderers of `ProceduralDirt` (Object 195 and ZTZ-20, the only two of 272 battle bundles that have it). Its `OnStart` threw on them; the game caught that, but did not give the unit its `AnimationHub`, and `UnitDeathSystem` then starts no death state: no explosion and no wreck (read from game code, not seen in a game yet).
 
 ## Full native test install, 11 Dec
 - Osama: "test the build that has all natively loaded models", "It needs to be built for release", "Animations can sit for now". `native-full-1211.sh` installs dev.6 + Models & music 0.2.162 on the PC, surveys all 358 FA models and builds the 177 static ones native (PLA 50, USRU 127 incl. ROC, holder layout); `native-anim-1211.sh` builds the 173 with moving parts static (flat) and installs all four sets. Result: 350 native, 15 left on FAModels (8 loadout-variant models, 7 hide-only or no-row entries).
@@ -123,3 +124,4 @@
 - 2026-12-21 03:4x PST (America/Los_Angeles) — Four new-model dev copies built into native set 0.2.187 (Leclerc XLR v2, M1E3 Abrams, K-SAM Chunma, Crotale 4x4).
 - 2026-12-21 22:1x PST (America/Los_Angeles) — Canopy and window glass: shader copy, program check, glass map, film scale (FANative 0.3.9).
 - 2026-12-21 22:4x PST (America/Los_Angeles) — Native set 0.2.188: canopy glass on every plane and helicopter, J-20 and J-20S canopies, German Arsenal textures; 157 battle bundles packed and pinned again.
+- 2026-12-29 13:43 PST (America/Los_Angeles) — FANative 0.4.1: missing dirt renderers dropped, so Object 195 gets its death state (Lateralus).

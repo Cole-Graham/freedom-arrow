@@ -42,6 +42,14 @@ static class Effects
                 var live = tf.DestroyedRenderers.Where(r => r != null).ToArray();
                 if (live.Length != tf.DestroyedRenderers.Length) { dead += tf.DestroyedRenderers.Length - live.Length; tf.DestroyedRenderers = new Il2CppReferenceArray<Renderer>(live); }
             }
+            // The dirt on the stand-in's vanilla renderers, which our prefab does not have (Object 195, ZTZ-20): ProceduralDirt.OnStart threw on them, so the game never gave the unit
+            // its AnimationHub (UnitEcsBuilder.InitAnimation) and UnitDeathSystem had no death state to start: no explosion, no wreck.
+            var dirt = (a as Il2CppObjectBase)?.TryCast<Il2Cpp.ProceduralDirt>();
+            if (dirt != null && dirt._renderers != null)
+            {
+                var live = dirt._renderers.Where(r => r != null).ToArray();
+                if (live.Length != dirt._renderers.Length) { dead += dirt._renderers.Length - live.Length; dirt._renderers = new Il2CppReferenceArray<Renderer>(live); }
+            }
             links += Walk(a, null, fx, path, null, null, 0);
         });
         return (links, dead);
