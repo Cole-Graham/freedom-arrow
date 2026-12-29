@@ -247,7 +247,8 @@ static partial class RankedMenu
         {
             // disabled (grey, with the reason) unless I lead (or am solo)
             string why=null;
-            if(InGameLobby())why="Leave your current lobby before searching ranked";
+            if(season is SeasonClock over&&over.Ended(DateTime.UtcNow))why=FaUi.T("The season has ended. Ranked opens again with the next season","本赛季已结束，下赛季重新开放排位");
+            else if(InGameLobby())why="Leave your current lobby before searching ranked";
             else if(party>1&&leader!=MySteam())why="Only the group leader can start the search";
             else if(queue=="rteam"&&party>MaxGroup)why=$"Ranked groups are up to {MaxGroup} players (largest game 4v4)";
             else if(CooldownSec(me,have) is int cd&&cd>0)why=$"Ranked cooldown: {cd/3600}:{cd/60%60:00}:{cd%60:00} left (you left a ranked match)";
@@ -345,6 +346,17 @@ static partial class RankedMenu
         season=c;
         string say=c==null?"no end date from the hub":$"ends {c.Ends:u}, starts {c.Starts:u}, prize {c.Prize}";
         if(say!=seasonSaid){seasonSaid=say;MelonLogger.Msg("FREEDOM_ARROW_RANKED season: "+say);}
+    }
+    // The season ends while this PC searches: the hub has dropped the search without a message the client knows, so the search is stopped here too. Only while still
+    // "finding": a match found before the end is played.
+    static float nextSeasonStop;
+    static void SeasonStop(float now)
+    {
+        var c=season;if(c==null||now<nextSeasonStop)return;nextSeasonStop=now+1f;
+        if(!c.Ended(DateTime.UtcNow)||pActive.GetValue(null) is not true||pInLobby.GetValue(null) is true)return;
+        if(Traverse.Create(pCurrent.GetValue(null)).Property("state").GetValue() as string!="finding")return;
+        mStop.Invoke(null,new object[]{true,false});note=FaUi.T("The season has ended.","本赛季已结束。");noteUntil=now+10f;
+        MelonLogger.Msg("FREEDOM_ARROW_RANKED search stopped: the season has ended");
     }
     static string SeasonSig(){var c=season;var u=DateTime.UtcNow;return c==null?"":c.LeftText(u,false)+(int)(c.Done(u)*1000);}
     // Top right, on the Ranked and Leaderboard tabs.
