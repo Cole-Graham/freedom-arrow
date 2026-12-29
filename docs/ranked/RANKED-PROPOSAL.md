@@ -170,7 +170,12 @@ US Army and US Marines use the same vanilla names (`ui_rankname_lvlN_eng_base`);
 - PLA officers start at rank 10: accepted.
 - The FA epaulet set defaults to the player's vanilla choice.
 
-- Season length: 2 months.
+- Season length: 2 months. Season Alpha is longer: it ends on 19 February 2027 (Lateralus, 29 December 2026).
+- Season end in the menu (Lateralus, 29 December 2026): top right "SEASON ALPHA · 52 DAYS LEFT" with the end in the player's own time and the prize pool, on the Ranked and
+  Leaderboard tabs; a season bar under the rank ladder. Hours (orange) in the last two days, then ENDED. The test server text is at the bottom left.
+  - The dates live in the hub's `ranked/config.json`: `starts`, `ends` (ISO with time zone), `prizeUsd`. The hub reads them again within a minute. No `ends` = nothing is shown.
+  - Display only: no code ends a season. Someone sets the next `season` number and restarts the hub. The badge is not built.
+  - Code: `Ranked.LoadSeasonTime` (hub), `SeasonClock.cs`, `RankedPage.SeasonTop` / `SeasonBar` (mod). Test: `ranked-test/rt16.py`.
 - One shared team ladder for 3v3 and 5v5.
 - Players can queue as a party; a party of 5 always plays 5v5.
 - 1v1 is its own solo queue; the team queue only makes 3v3 or 5v5.
@@ -209,3 +214,4 @@ US Army and US Marines use the same vanilla names (`ui_rankname_lvlN_eng_base`);
 - 2026-11-22 15:5x PST (America/Los_Angeles) — Lateralus: draw rule (half a win, per player, zero-sum shift); default deck selected on joining the lobby.
 - 2026-11-22 16:2x PST (America/Los_Angeles) — Lateralus: ranked system and Play menu queued for the next patch (merged into codex/development); release checklist added.
 - 2026-11-23 12:5x PST (America/Los_Angeles) — 0.9.6 team queue 2v2/3v3/4v4, [5v5] → [4v4], map sizes from maps/maps.json (Lateralus); rt14 tests.
+- 2026-12-29 10:44 PST (America/Los_Angeles) — Season end in the ranked menu; Season Alpha ends 19 February 2027 (Lateralus).

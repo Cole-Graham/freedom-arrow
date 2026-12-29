@@ -372,7 +372,7 @@ sealed class GameHub : Hub
 
     // Ranked view for the FA ranked menu: own ratings/levels on both ladders, players searching per mode, the season.
     public object? SetRankedDeck(bool ok, string name) { lock (Store.Lock) { var p = Me(); p.RankedDeckOk = ok; p.RankedDeck = Clip(name ?? "", 64); Ranked.Decks[p.SteamId] = (ok, p.RankedDeck); } return null; }
-    public object GetRanked() { lock (Store.Lock) { var p = Me(); return new { season = Ranked.Season, seasonName = Ranked.SeasonName, me = Ranked.Me(p.SteamId), searching = Ranked.QueueInfo(), inQueue = Ranked.Queue.Any(e => e.Members.Contains(p.SteamId)), match = Ranked.MatchOf(p.SteamId),
+    public object GetRanked() { lock (Store.Lock) { var p = Me(); return new { season = Ranked.Season, seasonName = Ranked.SeasonName, seasonTime = Ranked.SeasonTime(), me = Ranked.Me(p.SteamId), searching = Ranked.QueueInfo(), inQueue = Ranked.Queue.Any(e => e.Members.Contains(p.SteamId)), match = Ranked.MatchOf(p.SteamId),
         pools = Ranked.Formats.ToDictionary(f => f.Key, f => f.Value.pool), recentPlayers = Ranked.RecentPlayers(p.SteamId),
         groupDecks = Ranked.GroupDecks(p), extra = Ranked.Extra(p.SteamId), search = Ranked.SearchInfo(p.SteamId) }; } }
     public object GetRankedLeaderboard(string ladder) { lock (Store.Lock) return ladder is "1v1" or "team" ? Ranked.Board(ladder) : throw new HubException("bad_ladder"); }

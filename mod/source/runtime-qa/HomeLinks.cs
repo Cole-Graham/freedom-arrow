@@ -24,9 +24,10 @@ static class HomeLinks
         // say our ranked leaderboard has a $300 prize pool that is awarded at season end. Season end is planned for January 2027. the button
         // joins the ranked queue"). Its click opens the Ranked page (FIND MATCH), the same as the Play tab's Ranked card; picture home-ranked.png
         // (the Ranked menu art, Season Alpha). The Tools pictures stay in menu-art for the website link if it comes back.
+        // No date here since 29 Dec 2026 (Lateralus: the season ends on 19 February): the Ranked menu shows it, from the hub (SeasonClock.cs).
         new Card{Name="FA Ranked Card",Replaces="ScenariosButton",Pic="home-ranked.png",Kick="Ranked",KickZh="排位赛",Title="$300 ranked prize pool",TitleZh="排位赛奖池 300 美元",
-            Desc="Awarded at season end, planned for January 2027",
-            DescZh="赛季结束时发放，赛季预计 2027 年 1 月结束",Go=RankedMenu.OpenFromHome},
+            Desc="Awarded at season end, date in the Ranked menu",
+            DescZh="赛季结束时发放，结束日期见排位赛菜单",Go=RankedMenu.OpenFromHome},
         // Website card in place of Quick match (Osama 4 Dec 2026 06:4x PST, thread 1567745029781454889: "I want the freedom arrow website
         // button to replace the quick match button on the left hand side"; "it should be a native button"). Same Feedback copy as the cards
         // above, in the "QuickSearch Button" place (that button is hidden); picture home-tools.png (the site's tool pages, EN + ZH); the click

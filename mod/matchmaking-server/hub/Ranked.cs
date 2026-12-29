@@ -150,11 +150,31 @@ static class Ranked
             var f = RatingsFile(lad);
             if (File.Exists(f)) foreach (var r in JsonSerializer.Deserialize<List<RankedRating>>(File.ReadAllText(f)) ?? new()) Ladders[lad][r.SteamId] = r;
         }
+        LoadSeasonTime();
         _log.LogInformation("ranked season {s} ({n}): {a} 1v1 and {b} team ratings loaded from {d}", Season, SeasonName, Ladders["1v1"].Count, Ladders["team"].Count, dir);
         _mapsPath = Environment.GetEnvironmentVariable("FAQUEUE_MAPS") is { Length: > 0 } mp ? mp : Path.Combine(dir, "maps.json");
         LoadMaps(_mapsPath);
         _timer = new Timer(_ => Tick(), null, 1000, 1000);
     }
+    // When the season starts and ends, and the prize pool (Lateralus 29 Dec 2026: the ranked menu shows the season end): config.json "starts", "ends" (ISO dates with a time
+    // zone) and "prizeUsd". Read again within a minute after the file changes, no restart. Without a readable "ends" the menu shows nothing. Display only: nothing here ends
+    // a season; "season" and "name" are still read at the start only.
+    static DateTime _cfgStamp; static DateTimeOffset? _starts, _ends; static int _prize;
+    static string ConfigFile => Path.Combine(_dir, "config.json");
+    static void LoadSeasonTime()
+    {
+        try
+        {
+            _cfgStamp = File.GetLastWriteTimeUtc(ConfigFile);
+            var c = JsonNode.Parse(File.ReadAllText(ConfigFile));
+            DateTimeOffset? At(string k) => c?[k]?.GetValue<string>() is { Length: > 0 } s ? DateTimeOffset.Parse(s, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeUniversal) : null;
+            var (a, b, p) = (At("starts"), At("ends"), c?["prizeUsd"]?.GetValue<int>() ?? 0);
+            (_starts, _ends, _prize) = (a, b, p);
+            _log?.LogInformation("ranked season time: starts {a}, ends {b}, prize {p} USD", a, b, p);
+        }
+        catch (Exception e) { _log?.LogError("ranked season time: {p} unreadable ({e}); the last good dates kept", ConfigFile, e.Message); }
+    }
+    public static object? SeasonTime() => _ends is { } e ? new { starts = _starts?.UtcDateTime, ends = e.UtcDateTime, prizeUsd = _prize, now = DateTime.UtcNow } : null;
     static string RatingsFile(string ladder) => Path.Combine(_dir, $"season-{Season}-{ladder}.json");
 
     // ---------- ratings ----------
@@ -247,6 +267,7 @@ static class Ranked
             lock (Store.Lock)
             {
                 if (++_mapsTick % 60 == 0 && File.Exists(_mapsPath) && File.GetLastWriteTimeUtc(_mapsPath) != _mapsStamp) LoadMaps(_mapsPath);
+                if (_mapsTick % 60 == 30 && File.Exists(ConfigFile) && File.GetLastWriteTimeUtc(ConfigFile) != _cfgStamp) LoadSeasonTime();
                 foreach (var f in Formats.Keys) while (TryMatch(f)) { }   // 4v4 first, so a full 8 is not split into 3v3 + 2 waiting
                 ResolveTimeouts();
                 Phases();

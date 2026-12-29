@@ -194,7 +194,7 @@ static partial class RankedMenu
     {
         Call("GetRanked",j=>
         {
-            meJson=j;askedAt=DateTime.UtcNow;
+            meJson=j;askedAt=DateTime.UtcNow;ReadSeason(j);
             try{var m=JsonDocument.Parse(j).RootElement.GetProperty("match");if(m.ValueKind==JsonValueKind.Object){rankedLobby=m.GetProperty("lobbyId").GetString();rankedMap=m.GetProperty("map").GetString();rankedFmt=m.TryGetProperty("format",out var f)?f.GetString()??"":"";rankedScenario=m.TryGetProperty("scenarioName",out var sn)?sn.GetString()??"":"";}}catch{}
         });
     }

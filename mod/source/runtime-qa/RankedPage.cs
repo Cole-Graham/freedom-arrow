@@ -120,7 +120,7 @@ static partial class RankedMenu
         string inc=string.Join(",",Arr(fIncoming).Select(i=>P(i,"partyId")));
         // the Who is online tab redraws when anyone's state changes; the other tabs only need the count
         string online="";try{var ps=OnlinePlayers();online=tab==2?OnlineSig():ps.Length.ToString();}catch{}
-        return $"{tab}|{queue}|{boardLadder}|{selRow}|{boardTop}|{set}|{vanillaSet}|{meJson.GetHashCode()}|{board1.GetHashCode()}|{boardT.GetHashCode()}|{party}|{inc}|{active}|{(active?(int)(now-searchFrom):0)}|{picking}|{pickTop}|{pickTab}|{online}|{(now<noteUntil?note:"")}|{error}";
+        return $"{tab}|{queue}|{boardLadder}|{selRow}|{boardTop}|{set}|{vanillaSet}|{meHash}|{SeasonSig()}|{board1.GetHashCode()}|{boardT.GetHashCode()}|{party}|{inc}|{active}|{(active?(int)(now-searchFrom):0)}|{picking}|{pickTop}|{pickTab}|{online}|{(now<noteUntil?note:"")}|{error}";
     }
 
     // ---------- uGUI kit (design units, origin top-left of the body) ----------
@@ -181,10 +181,11 @@ static partial class RankedMenu
             Click(tx,0,w,60,()=>{tab=k;selRow=-1;nextBoard=-100f;nextOnline=-100f;onlineTop=0;});
             tx+=w+20;
         }
-        if(TestHub)Txt(980,14,520,24,"TEST SERVER · ratings here are test ratings",14,new Color(1f,0.75f,0.3f),true,TextAlignmentOptions.MidlineRight);
+        if(tab!=2)SeasonTop(me,have);
+        if(TestHub)Txt(0,806,520,24,"TEST SERVER · ratings here are test ratings",14,new Color(1f,0.75f,0.3f),true);   // bottom left since 29 Dec 2026: the season has the top right corner
         if(tab==0)RankedBody(me,have,now);else if(tab==1)BoardBody(me,have);else DrawOnline(root,RankedKeep(),0,76,DW,720,true);
         if(tab!=2)HideSearch(rankedKeep);
-        if(error.Length>0)Txt(0,778,900,24,error,15,new Color(1f,0.55f,0.5f));
+        if(error.Length>0)Txt(0,782,900,24,error,15,new Color(1f,0.55f,0.5f));
         Frm(700,812,30,20,new Color(0.75f,0.75f,0.75f));Txt(700,812,30,20,"esc",12,new Color(0.75f,0.75f,0.75f),false,TextAlignmentOptions.Center);
         Txt(738,806,90,32,"BACK",20,Color.white,true);
         Click(690,804,150,36,()=>HidePage("Back",true));
@@ -332,7 +333,40 @@ static partial class RankedMenu
             EpImg(x+16,656,32,62,s,i+1);
             Txt(x-4,722,72,20,i<18?BandStart[i].ToString():i==18?"#2-3":"#1",13,c?Green:dim,c,TextAlignmentOptions.Center);
         }
+        SeasonBar(me,have);
     }
+    // ---------- season end (SeasonClock.cs) ----------
+    static volatile SeasonClock season;static int meHash;static string seasonSaid="";
+    // The hub's clock is in every answer; it is left out of the hash, or the page would be rebuilt every 5 s.
+    static void ReadSeason(string j)
+    {
+        meHash=System.Text.RegularExpressions.Regex.Replace(j,"\"now\":\"[^\"]*\"","").GetHashCode();
+        SeasonClock c=null;try{using var d=JsonDocument.Parse(j);c=SeasonClock.Read(d.RootElement,DateTime.UtcNow);}catch{}
+        season=c;
+        string say=c==null?"no end date from the hub":$"ends {c.Ends:u}, starts {c.Starts:u}, prize {c.Prize}";
+        if(say!=seasonSaid){seasonSaid=say;MelonLogger.Msg("FREEDOM_ARROW_RANKED season: "+say);}
+    }
+    static string SeasonSig(){var c=season;var u=DateTime.UtcNow;return c==null?"":c.LeftText(u,false)+(int)(c.Done(u)*1000);}
+    // Top right, on the Ranked and Leaderboard tabs.
+    static void SeasonTop(JsonElement me,bool have)
+    {
+        var c=season;if(c==null)return;var u=DateTime.UtcNow;bool zh=FaUi.Chinese();var dim=new Color(0.75f,0.75f,0.75f);
+        const float Right=1487;
+        var left=Txt(Right-300,4,300,28,c.LeftText(u,zh),21,c.Ended(u)?dim:c.Soon(u)?new Color(1f,0.75f,0.3f):Green,true,TextAlignmentOptions.MidlineRight);
+        Txt(Right-left.preferredWidth-400,4,400,28,SeasonName(me,have,zh)+"  ·  ",21,Color.white,true,TextAlignmentOptions.MidlineRight);
+        Txt(Right-600,33,600,22,c.EndText(u,zh),15,dim,false,TextAlignmentOptions.MidlineRight);
+    }
+    // Under the rank ladder: how much of the season is over.
+    static void SeasonBar(JsonElement me,bool have)
+    {
+        var c=season;if(c==null)return;var u=DateTime.UtcNow;float done=c.Done(u);if(done<0f)return;bool zh=FaUi.Chinese();
+        const float Y=768,Right=1487;
+        var name=Txt(0,Y-11,400,22,SeasonName(me,have,zh),15,Color.white,true);
+        var left=Txt(Right-300,Y-11,300,22,c.LeftText(u,zh),15,new Color(0.75f,0.75f,0.75f),true,TextAlignmentOptions.MidlineRight);
+        float x=name.preferredWidth+18,w=Right-left.preferredWidth-18-x;
+        Img(x,Y-4,w,8,new Color(1,1,1,0.18f));if(done>0f)Img(x,Y-4,w*done,8,c.Soon(u)&&!c.Ended(u)?new Color(1f,0.75f,0.3f):Green);
+    }
+    static string SeasonName(JsonElement me,bool have,bool zh){var s=SeasonLabel(me,have);return zh?s.Replace("SEASON","赛季"):s;}
 
     // Lateralus 24 Nov 2026: "the ranked queue still allows 5 people to queue together even though we changed the largest game size to only 4v4".
     // The team queue makes 2v2/3v3/4v4 and the hub refuses a group of 5 (party_too_big), so the page offers 4 slots, no Invite once 4 are in, and
