@@ -20,11 +20,17 @@ PICTURES = {
 }
 
 
+def solid(path):
+    from PIL import Image
+    im = Image.open(path).convert('RGBA'); return im.size == (816, 548) and im.crop((0, 0, 816, 300)).getextrema()[3][0] == 255
+
+
 def apply(t, g, ok, rec):
     U = t['Units']; ids = {u['Name']: i for i, u in U.items() if u}; before = {}
     for pic, names in PICTURES.items():
         addr = f'FA_EU_INF_{pic}-Portrait'
         ok(all(os.path.isfile(os.path.join(ICONS, addr + e)) for e in ('.png', '.mask.png')), (addr, 'picture and cut-out in runtime-qa/icons'))
+        ok(solid(os.path.join(ICONS, addr + '.png')), (addr, 'solid at the top: transparent only in the fade at the bottom'))
         for name in names:
             ok(name in ids and U[ids[name]]['Type'] == 2, (name, 'squad')); u = U[ids[name]]; before[u['HUDName']] = u['PortraitFileName']; g.put('Units', ids[name], {'PortraitFileName': addr})
     rec['osama_cards_squads_1229'] = before; return before

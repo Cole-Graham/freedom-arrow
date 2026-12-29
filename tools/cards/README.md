@@ -52,7 +52,7 @@ Paint a new Broken Arrow unit card of the scene in the photograph. It must look 
 Frame: landscape 1536x1024, the main figures fill the frame from head to about the knees like in the game cards, some air above the heads. The lowest fifth is dark and quiet (it fades out in the game).
 Save the picture as gen/GURKHAS_art1.png in the current folder and check that the file exists. Then stop.
 ```
-3. `squad_finish.py NAME PICTURE X Y WIDTH [RED]`: crop to 816x548 and the fade of the game's cards (reads `van/SCOUTS.png`, writes `gen/`). Width and height must be multiples of 4, or `CardIcons.cs`
+3. `squad_finish.py NAME PICTURE X Y WIDTH [RED]`: crop to 816x548 and the fade of the game's cards (reads `van/AIRBORNE.png`, writes `gen/`; solid above, transparent only at the bottom). Width and height must be multiples of 4, or `CardIcons.cs`
    copies the picture without its transparency.
 4. `squad_preview.py OUT.jpg COLUMNS "Name=PICTURE" ...`: the picture under a card layout, next to the game's own cards. Judge it there.
 5. Cut-out: `tools/icons-src/card_art_masks.py`. Then the table.
