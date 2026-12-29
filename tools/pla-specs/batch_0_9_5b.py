@@ -1538,6 +1538,8 @@ import aa_price_1205;aa_price_1205.apply(t,g,ok,rec)
 import osama_j50_ecm_1209;osama_j50_ecm_1209.apply(t,g,ok,rec)
 # ---------- Ground anti-air prices, second pass (Lateralus 7 Dec, "queue it for rc.5"). See lateralus/aa_price_1207.py.
 import aa_price_1207;aa_price_1207.apply(t,g,ok,rec)
+# C-RAM 110 points, SeaRAM loadout stays 160 (Lateralus 28 Dec 2026). See lateralus/cram_price_1228.py.
+import cram_price_1228;cram_price_1228.apply(t,g,ok,rec)
 # ---------- 0.9.12-dev.1 (Lateralus 8 Dec 07:3x): MANPADS squads 4 -> 6 cards; ground ballistic/cruise missile resupply 60 -> 90 s; support-tab HP cap 14.
 import manpads_cards_1208;manpads_cards_1208.apply(t,g,ok,rec)
 import ground_missile_resupply_1208;ground_missile_resupply_1208.apply(t,g,ok,rec)
