@@ -7,7 +7,7 @@ S = pathlib.Path(__file__).resolve().parents[2] / 'mod/source/runtime-qa'
 PLUS = {'AiBuy.cs': 4, 'AiForces.cs': 1, 'AiOps.cs': 9, 'BotMarks.cs': 1, 'BotPlaneGuns.cs': 1, 'Commander.cs': 7, 'CommanderDirect.cs': 1, 'CommanderForces.cs': 2, 'CommanderGround.cs': 2, 'CommanderHouses.cs': 1, 'CommanderPlanes.cs': 1}
 def code(text): return '\n'.join(re.sub(r'(^|[;{}\s])//.*', r'\1', l) for l in text.split('\n'))
 def main():
-    rules = {m[2]: (m[1], m[3], re.findall(r'"(\w+)"', m[4])) for m in re.finditer(r'= (Llm|Regular|Both|Off)\("(\w+)", "([^"]*)"((?:, "\w+")*)\)', (S / 'AiRules.cs').read_text())}
+    rules = {m[2]: (m[1], m[3], re.findall(r'"(\w+)"', m[4])) for m in re.finditer(r'= (Llm|Regular|Both|Off)\("(\w+)", "((?:[^"\\]|\\.)*)"((?:, "\w+")*)\)', (S / 'AiRules.cs').read_text())}
     files = {p.name: code(p.read_text()) for p in sorted(S.glob('*.cs')) if p.name != 'AiRules.cs'}; used = set(re.findall(r'AiRules\.(\w+)\.On\(', '\n'.join(files.values()))); bad = []
     for n in rules.keys() - used: bad.append(f'{n} is used nowhere')
     for n, (team, _, needs) in rules.items():
