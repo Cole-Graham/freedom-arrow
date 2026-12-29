@@ -43,6 +43,7 @@ WEAP = {
     'L43': (27, 'L43A1', {}),
     'L3A4': (27, 'L3A4', {}),                       # the British .30 Browning of Saladin, Ferret and Centurion
     'L7': (27, 'L7A2 GPMG', {}),
+    'L16': (217, 'L16A2 81mm', {}),                 # the 81 mm mortar; the base game's M252 is the L16A2 built under licence
     'RH202': (367, 'Rh 202 20mm', {}),              # no 20 mm ground autocannon in the game: the 25 mm Bushmaster's numbers
     'M811': (367, 'M811 25mm', {}),                 # the VBCI's gun fires the Bushmaster's 25x137 mm round
     'KBA': (367, 'KBA 25mm', {}),                   # Oerlikon KBA of the Freccia, 25x137 mm as well
@@ -210,6 +211,12 @@ def _rows(t):
 UNITS['UK Ajax Recce'] = {**UNITS['TEST UK Ajax'], 'late': True}
 # Ajax v2 (Osama 29 Dec 2026 14:09: "the Ajax we can make it V2 so that we can compare"): the card for his new Ajax model, made in the same place; the Ajax's weapons.
 UNITS['UK Ajax v2'] = {**UNITS['TEST UK Ajax'], 'late': True}
+# Cards for the models of his British packs (Osama 29 Dec 2026 14:12 to 14:27), made in the same place. Bulldog v2: the Bulldog's weapons (its option names come with the copy).
+# FV432 Mortar: the LAV-M's mortar and machine gun under their British names, rounds as they are. FV107 Scimitar: the base game's Scimitar, its machine gun (713, the M240's
+# numbers under a Swedish name) as the L37A2.
+UNITS['UK Bulldog v2'] = {**{k: v for k, v in UNITS['UK Bulldog'].items() if k != 'optfields'}, 'late': True}
+UNITS['UK FV432 Mortar'] = {'swap': {217: 'L16', 27: 'L7'}, 'late': True}
+UNITS['UK FV107 Scimitar'] = {'swap': {713: 'L37'}, 'late': True}
 
 
 def options(t, g, ok, rec):

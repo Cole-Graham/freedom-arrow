@@ -30,6 +30,19 @@ Jaguar's gun and reverse speed in euro_vehicle_weapons_1229.py, the two squad pi
 - Skyranger 30 for Germany (14:15, of the Skyranger in his Boxer model pack: "I think this model sky ranger we can give to Germany"; just before: "I don't really want to replace
   the current RCT30 and Skyrangers we have now because they're good"): the Skyranger 30 we have stays in the marine spec (92) with its model. A twin card 'DE Skyranger 30 v2'
   in Germany's own spec (25) takes the pack's model: every number of the old card, dev only. It shows the old model until a native set has one under its name (OWN_FIRST).
+- Cards for the models of his British and Boxer packs (14:12 to 14:27: "just bought these models, add them to the game and they have tons of variants too!"; "build all of these
+  models"), all dev only, made after 7252 in this order:
+  'UK Bulldog v2' (his v2 rule: "we can make it V2 so that we can compare"; "Bulldog we have a mortar, then we have the basic green and black unarmored, then the bar armor, then
+  the Iraq 2007, then the RWS"): every number of the Bulldog card, the same squads ride it.
+  'UK FV432 Mortar' (the pack's mortar carrier, the 81 mm L16 in the hull): the Bulldog's hull, armour and tracks, changed as the base game changes a carrier into its mortar
+  carrier (M113A3 -> M1064A3, LAV-25 -> LAV-M: Artillery tab, role 131, no seats, redeploy time, Bad Optics). The weapons and the price are the LAV-M's, the base game's 81 mm
+  carrier: its M252, which is the L16A2 built under licence (50 HE, 50 smoke, 1,100 m), its machine gun, 60 points, three cards. One armour choice, the plain hull: the pack has
+  no mortar carrier with bars. No supply. No number of our own (Virgil's decisions; his to change).
+  'UK FV107 Scimitar' ("scimitar we have a lot of paints and ugrade packages"): the base game's Scimitar (DLC2, 543) for the Iron Division's Recon tab in every number, with its
+  two armour choices; its machine gun under the British name L37A2 (the same row, euro_vehicle_weapons_1229.py).
+  'DE GTK Boxer v2' ("we have UK and Germany Boxer variants in here"): every number of the GTK Boxer A2, same spec (92), the same squads ride it.
+  'DE Schakal v2' ("I don't really want to replace the current RCT30 ... because they're good"): the pack's RCT30 on a card beside the Schakal, every number of it, same spec.
+  Who rides the three carriers is copied in late(), when every squad card is made. They show the old models until a native set has one under their name (OWN_FIRST).
 early() runs last in the 'euro' block, so that no number moves: the cards and the package. late() runs at the end of the batch after the European vehicle weapons, whose rows keep
 their numbers that way: the ASMP-A's round, launcher row and pylon, and the package's centre station. verify() follows it. Nothing here has been seen in the game."""
 EMPTY, FR, TOTAL = 160, 24, 1500
@@ -40,6 +53,12 @@ M270B1, MECH, SAS = 'UK M270B1', 80, 91
 AJAX, RECCE, RECCE_HUD, BRADLEY, BFIST = 'TEST UK Ajax', 'UK Ajax Recce', 'Ajax Recce', 'M2A3 Bradley', 'M7 BFIST'
 AJAX2, AJAX2_HUD = 'UK Ajax v2', 'Ajax v2'
 SKY, SKY2, SKY_HUD, GERMANY = 'DE Skyranger 30', 'DE Skyranger 30 v2', 'Skyranger 30', 25
+BULL, BULL2, BULL2_HUD, MORTAR, MORTAR_HUD, LAVM = 'UK Bulldog', 'UK Bulldog v2', 'FV432 Bulldog v2', 'UK FV432 Mortar', 'FV432 Mortar', 'LAV-M'
+SCIM, SCIM_UK, SCIM_HUD = 'DLC2 Scimitar', 'UK FV107 Scimitar', 'FV107 Scimitar'
+GTK, GTK2, GTK2_HUD, SCHAKAL, SCHAKAL2, SCHAKAL2_HUD, MARINES = 'DE GTK Boxer', 'DE GTK Boxer v2', 'GTK Boxer A2 v2', 'DE Schakal', 'DE Schakal v2', 'Schakal RCT30 v2', 92
+TWINS = ((BULL2, BULL), (GTK2, GTK), (SCHAKAL2, SCHAKAL))   # carriers: the same squads ride the twin
+CARRIER_STEP = {'CategoryType': 3, 'Role': 131, 'InfantrySlots': 0, 'TimeModifierResurrect': -120.0}   # what the base game's mortar carriers have (M1064A3, LAV-M)
+MORTAR_GUNS = ('M252 81mm', 'M240')   # of the LAV-M's weapons; its 120 mm Dragonfire option stays out
 SQUAD_OUT, SQUAD_IN = 'EU DE MG-Gruppe', 'EU DE sMG-Trupp'
 LINKS = ('UnitArmorsJson', 'UnitPropulsionsJson', 'UnitAbilitiesJson', 'SensorUnitsJson')
 FIELDS = [f'Turret{i}Id' for i in range(21)]
@@ -123,6 +142,38 @@ def early(t, g, ok, rec):
     c = osama_mars_1228.clone(t, g, ok, AJAX, AJAX2, AJAX2_HUD, MECH); out[AJAX2] = {k: c[k] for k in ('unit', 'copy_of', 'cost', 'cards')}   # after the Recce: 7251
     ok([r['SpecializationId'] for r in rows('SpecializationAvailabilitiesJson', UnitId=one('Units', SKY))] == [92], (SKY, 'in the marine spec'))
     c = osama_mars_1228.clone(t, g, ok, SKY, SKY2, SKY_HUD, GERMANY); out[SKY2] = {k: c[k] for k in ('unit', 'copy_of', 'cost', 'cards')}   # 7252
+    # the cards for the models of his British and Boxer packs, after 7252
+    brief = lambda c: {k: c[k] for k in ('unit', 'copy_of', 'cost', 'cards')}
+    out[BULL2] = brief(osama_mars_1228.clone(t, g, ok, BULL, BULL2, BULL2_HUD, MECH))   # 7253
+    bu, lav = one('Units', BULL), one('Units', LAVM); S = t['SensorsJson']
+    ok(all(U[one('Units', n)][k] == v for n in (LAVM, 'M1064A3') for k, v in CARRIER_STEP.items()) and U[lav]['Cost'] == 60 and U[bu]['Role'] == U[one('Units', 'M113A3')]['Role'] == 12
+       and [S[r['SensorId']]['Name'] for n in (LAVM, 'M1064A3') for r in rows('SensorUnitsJson', UnitId=one('Units', n))] == ['Bad Optics'] * 2, 'the base game\'s mortar carriers: Artillery tab, role 131, no seats, Bad Optics; the LAV-M costs 60')
+    c = osama_mars_1228.clone(t, g, ok, BULL, MORTAR, MORTAR_HUD, MECH); mu = c['unit']
+    g.put('Units', mu, {**CARRIER_STEP, 'Cost': U[lav]['Cost']})
+    wslot, = [m for m in rows('ModificationsJson', UnitId=mu) if m['UIName'] == 'Custom_Slot_Weapon_package']; aslot, = [m for m in rows('ModificationsJson', UnitId=mu) if m['UIName'] == 'Custom_Slot_Armor']
+    for o in rows('OptionsJson', ModificationId=wslot['Id']): g.remove('OptionsJson', o['Id'])
+    g.remove('ModificationsJson', wslot['Id'])
+    base, cage = sorted(rows('OptionsJson', ModificationId=aslot['Id']), key=lambda o: o['Order'])
+    ok(base['UIName'] == 'Custom_Option_Default' and cage['UIName'] == 'Custom_Option_Cage_armor_smoke' and AB[base['Ability2Id']]['Name'].strip() == 'Supply Med' and not base['Ability3Id'], (BULL, 'plain hull and cage; the plain hull carries supplies'))
+    g.remove('OptionsJson', cage['Id']); g.put('OptionsJson', base['Id'], {'Ability2Id': 0})
+    for r in rows('UnitArmorsJson', UnitId=mu, ArmorId=cage['ArmorId']): g.remove('UnitArmorsJson', r['Id'])
+    for r in rows('UnitAbilitiesJson', UnitId=mu):
+        if r['AbilityId'] != base['Ability1Id']: g.remove('UnitAbilitiesJson', r['Id'])
+    sen, = rows('SensorUnitsJson', UnitId=mu); g.put('SensorUnitsJson', sen['Id'], {'SensorId': rows('SensorUnitsJson', UnitId=lav)[0]['SensorId']})
+    for tab in ('TurretUnitsJson', 'WeaponAmmunitionsJson'):
+        for r in rows(tab, UnitId=mu): g.remove(tab, r['Id'])
+    tur = [r for r in rows('TurretUnitsJson', UnitId=lav) if {W[w]['HUDName'].strip() for w in weapons(r['TurretId'])} <= set(MORTAR_GUNS)]
+    load = [r for r in rows('WeaponAmmunitionsJson', UnitId=lav) if W[r['WeaponId']]['HUDName'].strip() in MORTAR_GUNS]
+    ok([W[w]['HUDName'].strip() for r in tur for w in weapons(r['TurretId'])] == list(MORTAR_GUNS) and [(A[r['AmmunitionId']]['HUDName'], r['Quantity']) for r in load] == [('81mm HE', 50), ('81mm smoke', 50), ('7.62x51mm', 160)], (LAVM, 'the 81 mm mortar with 50 HE and 50 smoke, the machine gun'))
+    for r in tur: g.add('TurretUnitsJson', r, {'UnitId': mu})
+    for r in load: g.add('WeaponAmmunitionsJson', r, {'UnitId': mu})
+    card, = rows('SpecializationAvailabilitiesJson', UnitId=mu); g.put('SpecializationAvailabilitiesJson', card['Id'], {'MaxAvailabilityXp0': rows('SpecializationAvailabilitiesJson', UnitId=lav)[0]['MaxAvailabilityXp0']})
+    out[MORTAR] = {'unit': mu, 'hull': c['copy_of'], 'weapons and price': f'{LAVM} ({lav})', 'cost': U[mu]['Cost'], 'cards': rows('SpecializationAvailabilitiesJson', UnitId=mu)[0]['MaxAvailabilityXp0']}   # 7254
+    ok(U[one('Units', SCIM)]['CategoryType'] == 0 and U[one('Units', SCIM)]['Role'] == 13, (SCIM, 'a recon vehicle'))
+    out[SCIM_UK] = brief(osama_mars_1228.clone(t, g, ok, SCIM, SCIM_UK, SCIM_HUD, MECH))   # 7255
+    for new, src, hud in ((GTK2, GTK, GTK2_HUD), (SCHAKAL2, SCHAKAL, SCHAKAL2_HUD)):   # 7256, 7257
+        ok([r['SpecializationId'] for r in rows('SpecializationAvailabilitiesJson', UnitId=one('Units', src))] == [MARINES], (src, 'in the marine spec'))
+        out[new] = brief(osama_mars_1228.clone(t, g, ok, src, new, hud, MARINES))
     rec['osama_orders_1317_1229'] = out; return out
 
 
@@ -140,7 +191,13 @@ def late(t, g, ok, rec):
     g.add('TurretUnitsJson', rows('TurretUnitsJson', UnitId=uid)[0], {'UnitId': uid, 'TurretId': nt})
     g.add('WeaponAmmunitionsJson', rows('WeaponAmmunitionsJson', WeaponId=kw)[0], {'UnitId': uid, 'WeaponId': nw, 'AmmunitionId': na, 'Quantity': 1})
     ok(t['OptionsJson'][r['option']]['Turret9Id'] == EMPTY, (NAME, 'centre station free')); g.put('OptionsJson', r['option'], {'Turret9Id': nt})
-    r.update({'round': na, 'launcher': nw, 'pylon': nt, 'like': [ka, kw]}); return {k: r[k] for k in ('round', 'launcher', 'pylon', 'like')}
+    # the twin carriers: the squads that ride the old card ride the twin
+    riders = {}
+    for new, src in TWINS:
+        u = one('Units', new); ok(not rows('TransportAvailabilitiesJson', UnitId=u), (new, 'nobody rides it yet'))
+        for x in rows('TransportAvailabilitiesJson', UnitId=one('Units', src)): g.add('TransportAvailabilitiesJson', x, {'UnitId': u})
+        riders[new] = len(rows('TransportAvailabilitiesJson', UnitId=u))
+    r.update({'round': na, 'launcher': nw, 'pylon': nt, 'like': [ka, kw]}); return {**{k: r[k] for k in ('round', 'launcher', 'pylon', 'like')}, 'riders': riders}
 
 
 def verify(t, ok, rec):
@@ -161,5 +218,17 @@ def verify(t, ok, rec):
        and [t['SensorsJson'][x['SensorId']]['Name'] for x in rows('SensorUnitsJson', UnitId=rc)] == ['Very Good Optics'], (RECCE, 'the Ajax\'s weapons; recon tab, no seats, Very Good Optics, 5 points over the Ajax', gun(rc)))
     v2 = one('Units', AJAX2); ok(gun(v2) == gun(aj) and all(U[v2][k] == U[aj][k] for k in ('Cost', 'CategoryType', 'Role', 'InfantrySlots', 'Stealth')), (AJAX2, 'the Ajax in every number'))
     ok(gun(one('Units', SKY2)) == gun(one('Units', SKY)) and U[one('Units', SKY2)]['Cost'] == U[one('Units', SKY)]['Cost'], (SKY2, 'the Skyranger 30 in every number'))
+    card = lambda u: sorted((m['UIName'], o['UIName'], o['Cost'], o['ArmorId'], tuple(W[x['WeaponId']]['HUDName'].strip() for x in rows('TurretWeaponsJson', TurretId=o['Turret0Id'])) if o.get('Turret0Id') else ())
+                            for m in rows('ModificationsJson', UnitId=u) for o in rows('OptionsJson', ModificationId=m['Id']))
+    same = ('Cost', 'CategoryType', 'Role', 'InfantrySlots', 'Stealth'); ride = lambda u: sorted(x['SpecializationAvailabilityId'] for x in rows('TransportAvailabilitiesJson', UnitId=u))
+    for new, src in TWINS:
+        a, b = one('Units', new), one('Units', src); ok(gun(a) == gun(b) and gun(a) and card(a) == card(b) and all(U[a][k] == U[b][k] for k in same) and ride(a) == ride(b), (new, 'every number, choice and rider of', src, gun(a), gun(b)))   # a release build: no squad card, nobody rides either
+    a, b = one('Units', SCIM_UK), one('Units', SCIM); swap = lambda l: sorted(('L37A2' if n == 'Ksp 58B' else n, x, q) for n, x, q in l)
+    ok(gun(a) == swap(gun(b)) and any(n == 'L37A2' for n, _, _ in gun(a)) and card(a) == card(b) and len(card(a)) == 2 and all(U[a][k] == U[b][k] for k in same), (SCIM_UK, 'the base game\'s Scimitar in every number, its machine gun as L37A2', gun(a), gun(b)))
+    m, bu = one('Units', MORTAR), one('Units', BULL); plain = min(x['ArmorId'] for x in rows('UnitArmorsJson', UnitId=bu))
+    ok(gun(m) == [('L16A2 81mm', '81mm HE', 50), ('L16A2 81mm', '81mm smoke', 50), ('L7A2 GPMG', '7.62x51mm', 160)] and all(U[m][k] == v for k, v in {**CARRIER_STEP, 'Cost': 60}.items())
+       and [x['ArmorId'] for x in rows('UnitArmorsJson', UnitId=m)] == [plain] and [(c[1], c[2], c[3]) for c in card(m)] == [('Custom_Option_Default', 0, plain)] and not ride(m)
+       and [x['MobilityId'] for x in rows('UnitPropulsionsJson', UnitId=m)] == [x['MobilityId'] for x in rows('UnitPropulsionsJson', UnitId=bu)]
+       and [t['SensorsJson'][x['SensorId']]['Name'] for x in rows('SensorUnitsJson', UnitId=m)] == ['Bad Optics'], (MORTAR, 'the Bulldog\'s plain hull, the LAV-M\'s mortar and price', gun(m), card(m)))
     b = one('Units', M270B1); ok([x['SpecializationId'] for x in rows('SpecializationAvailabilitiesJson', UnitId=b)] in ([MECH], []) and {A[x['AmmunitionId']]['GroundRange'] for x in rows('WeaponAmmunitionsJson', UnitId=b) if 'MLRS' in A[x['AmmunitionId']]['Name']} == {3100.0}, (M270B1, 'mech spec, rockets of 6,200 m'))
     return {'ASMP-A': [A[r['round']]['Damage'], A[r['round']]['GroundRange'], A[r['round']]['HealthAOERadius']], NAME: U[uid]['Cost'] + opts[0]['Cost'], 'M270A1 without missile': list(NO_MISSILE), M270B1: MECH}

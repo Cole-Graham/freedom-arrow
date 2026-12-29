@@ -630,7 +630,13 @@
     "UK Ajax v2 | Ability M2A3": 3300081,
     "UK Ajax v2 | Engine M2A3": 3300082,
     "DE Skyranger 30 v2 | Armor Stryker SHORAD": 3300083,
-    "DE Skyranger 30 v2 | Weapons StrykerSHORAD ": 3300084
+    "DE Skyranger 30 v2 | Weapons StrykerSHORAD ": 3300084,
+    "UK Bulldog v2 | Weapons M113A3": 3300085,
+    "UK Bulldog v2 | Armory M113A3": 3300086,
+    "UK FV107 Scimitar | Armor Scimitar": 3300087,
+    "UK FV432 Mortar | Armory M113A3": 3300088,
+    "DE GTK Boxer v2 | Armor StrykerICV": 3300089,
+    "DE GTK Boxer v2 | Weapons Stryker ICV": 3300090
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -897,7 +903,17 @@
     "UK Ajax v2 | Engine M2A3 | Engine M2A3 Base": 32366,
     "UK Ajax v2 | Engine M2A3 | Engine M2A3 Upgraded": 32367,
     "DE Skyranger 30 v2 | Armor Stryker SHORAD | Armor StrykerSHORAD Base": 32368,
-    "DE Skyranger 30 v2 | Weapons StrykerSHORAD  | MainTurret StrykerSHORAD 8xStinger": 32369
+    "DE Skyranger 30 v2 | Weapons StrykerSHORAD  | MainTurret StrykerSHORAD 8xStinger": 32369,
+    "UK Bulldog v2 | Weapons M113A3 | MainTurret M113A3 M2": 32370,
+    "UK Bulldog v2 | Weapons M113A3 | MainTurret M113A3 MK19": 32371,
+    "UK Bulldog v2 | Armory M113A3 | Armor M113A3 Base": 32372,
+    "UK Bulldog v2 | Armory M113A3 | Armor M113A3 SLAT": 32373,
+    "UK FV107 Scimitar | Armor Scimitar | Armor DLC2Scimitar Base": 32374,
+    "UK FV107 Scimitar | Armor Scimitar | Armor DLC2Scimitar Armored": 32375,
+    "UK FV432 Mortar | Armory M113A3 | Armor M113A3 Base": 32376,
+    "DE GTK Boxer v2 | Armor StrykerICV | Armor Stryker Base": 32377,
+    "DE GTK Boxer v2 | Weapons Stryker ICV | Option MainTurret Stryker M2": 32378,
+    "DE GTK Boxer v2 | Weapons Stryker ICV | Option MainTurret Stryker Mk19": 32379
    }
   }
  }

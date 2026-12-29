@@ -22,7 +22,9 @@
   "7001": "UK Warrior"
  },
  "7002": {
-  "7002": "UK Bulldog"
+  "7002": "UK Bulldog",
+  "7253": "UK Bulldog v2",
+  "7254": "UK FV432 Mortar"
  },
  "7003": {
   "7003": "TEST UK Challenger 3"
@@ -34,7 +36,8 @@
  },
  "7005": {
   "7005": "TEST UK Boxer MIV",
-  "7079": "DE GTK Boxer"
+  "7079": "DE GTK Boxer",
+  "7256": "DE GTK Boxer v2"
  },
  "7006": {
   "7006": "TEST UK Mastiff PPV"
@@ -149,7 +152,8 @@
  },
  "7078": {
   "7078": "DE Schakal",
-  "7206": "DE Boxer CRV"
+  "7206": "DE Boxer CRV",
+  "7257": "DE Schakal v2"
  },
  "7082": {
   "7082": "DE Skyranger 30",
