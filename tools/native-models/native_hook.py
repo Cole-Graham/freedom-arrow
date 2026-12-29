@@ -93,7 +93,8 @@ def model_step(override, z, release=False):
 
 
 PAINT = 'UserData/FAModels/paint'
-PAINT_FIRST = {'UK Typhoon FGR4': 'British', 'UK Typhoon F2': 'British'}   # the paint a unit wears until the player picks one (Osama 28 Dec 2026: "Eurofighter goes to UK")
+# the paint a unit wears until the player picks one (Osama 28 Dec 2026: "Eurofighter goes to UK"; 29 Dec 03:27, Tornado: "replace it with the RAF roundels", sheet by tools/euro/tornado_raf.py)
+PAINT_FIRST = {'UK Typhoon FGR4': 'British', 'UK Typhoon F2': 'British', 'UK Tornado GR4': 'British'}
 
 
 def paint_dev(override, z, native, release=False):
@@ -125,8 +126,7 @@ def paint_dev(override, z, native, release=False):
 # Eurofighter (it showed the F-16), the Wildcat the Lynx (it showed the AH-1Z); the Typhoon F2 is the same aircraft. It has the F-16's pylon points, as its data has
 OWN_FIRST = {'FR Rafale F5'}   # shows its own model once a native set has one, MODEL_OF until then
 MODEL_OF = {'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TEST UK Lynx AH',
-            # Osama 29 Dec 2026 03:22 to 03:27: the Tornado GR4 is back in the SAS spec on the German Tornado IDS model ("we have the german one"). Its Royal Air Force sheet
-            # (roundels in place of the Iron Cross) comes with a models build; then it goes into PAINT_FIRST
+            # Osama 29 Dec 2026 03:22 to 03:27: the Tornado GR4 is back in the SAS spec on the German Tornado IDS model ("we have the german one"), in its Royal Air Force sheet (PAINT_FIRST)
             'UK Tornado GR4': 'TEST DE Tornado IDS',
             'UK Typhoon F2': 'DE Eurofighter Typhoon',
             # Spec 92 (Osama 27 Dec 2026; tools/pla-specs/nlde_marines_1227.py): the Dutch Leopard 2A6MA2 is the German Leopard 2A6, the Dutch Fennek the German one

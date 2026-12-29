@@ -8,10 +8,8 @@ import json, os
 ICONS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'mod', 'source', 'runtime-qa', 'icons')
 PICTURES = {int(k): v for k, v in json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'osama_cards_europe_1228.json'), encoding='utf-8')).items()}
 EUROPE = 5
-# Cards that wait for their picture: unit name -> why. The Tornado GR4 came back on 29 Dec 2026 03:22 (Osama: "add it back to the game", "remove the german sign from it and
-# replace it with the RAF roundels"); its card is rendered once the model has its Royal Air Force sheet (V299). Until then it shows the photo of the unit it was copied from.
-# The check fails on a name listed here that has its picture, so the line leaves with the wait.
-WAITING = {'UK Tornado GR4': 'Royal Air Force sheet first (V299)'}
+# Cards that wait for their picture: unit name -> why. The check fails on a name listed here that has its picture, so the line leaves with the wait.
+WAITING = {}
 
 
 def apply(t, g, ok, rec):
