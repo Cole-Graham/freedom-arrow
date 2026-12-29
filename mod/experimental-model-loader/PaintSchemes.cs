@@ -117,6 +117,22 @@ public partial class Mod
         }
         return painted;
     }
+    // 0.3.69 (Osama 29 Dec 2026, Bulldog: "make sure the 40mm GL and the 50 cal are swappable weapons", "keep in mind the paint schemes though"): the game loads a unit's turrets after its body, so a weapon station of
+    // ours joined the unit after its paint was put on and kept the base colours. A unit with a paint is painted again every 0.25 s in its first 5 s (from LateHide); renderers that have it already stay as they are.
+    static readonly Dictionary<int, float> paintLateAt = new(); static bool paintLateOff; static int paintLateLogs;
+    static void PaintLate(GameObject root, string unit)
+    {
+        if (paintLateOff || !HasPaint(unit) || CurrentPaint(unit) == "") return;
+        try
+        {
+            int id = root.GetInstanceID(); float now = Time.realtimeSinceStartup;
+            if (paintLateAt.TryGetValue(id, out var t) && now >= t && now - t < 0.25f) return;
+            if (paintLateAt.Count > 256) paintLateAt.Clear(); paintLateAt[id] = now;
+            int before = paintOrig.Count, n = ApplyPaint(root, unit);
+            if (paintOrig.Count > before && paintLateLogs++ < 8) MelonLogger.Msg($"FAMODELS_PAINT {unit}: {paintOrig.Count - before} part(s) loaded after the body got paint '{PaintLabel(CurrentPaint(unit))}' ({n} renderer(s) with a scheme sheet)");
+        }
+        catch (Exception ex) { paintLateOff = true; MelonLogger.Error("FAMODELS_PAINT late parts first error, turned off: " + ex); }
+    }
     static Material PaintMaterial(Material orig, string scheme)
     {
         var t = orig.GetTexture("_BaseColorMap");

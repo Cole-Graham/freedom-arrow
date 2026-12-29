@@ -8,7 +8,7 @@ using Il2CppBrokenArrow.DataBase.Models;
 using System.Text.Json;
 using Il2CppBrokenArrow.Shared.Ecs.MemoryController;
 
-[assembly: MelonInfo(typeof(FAModels.Mod), "FAModels", "0.3.68", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FAModels.Mod), "FAModels", "0.3.69", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 namespace FAModels;
 
@@ -425,7 +425,7 @@ public partial class Mod : MelonMod
             {
                 var nv = nativeViews[i];
                 if (nv.root == null || Time.realtimeSinceStartup - nv.t > 5f) { nativeViews.RemoveAt(i); continue; }
-                Hide(nv.root);
+                Hide(nv.root); PaintLate(nv.root, nv.unit);
             }
             foreach (var q in queue)
             {
