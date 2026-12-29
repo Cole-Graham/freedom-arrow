@@ -3,6 +3,8 @@
   and loadout numbers and takes the new name and the F3-R's two own loadouts, as in his rule of 13:57 (osama_units_out_1228.py); the F3-R copy of the afternoon (7225) leaves. So decks with a Rafale C stay whole and the
   public France preview keeps its Rafale. The F5 gets every air-to-air loadout of the two next to its SEAD ones.
 - "Leclerc XLR rename to Leclerc Séries XXI", "Leclerc XLR V2 we don't use", "Leclerc XLR v3 is the Leclerc XLR": names of 1299 and 7214; 7050 leaves.
+- 21:21: "surely the Mirage 2000 has a CAP loadout and a SEAD one?" (V235): the three CAP loadouts of the ROC Mirage 2000-5 with the EU MICA missiles, and one SEAD loadout with two ARMAT. The ARMAT is a copy of our ALARM
+  (range 4,000, the AGM-88's numbers), and the AGM-88's model hangs on the pylon. Prices: the table of euro_packages_1225. The real 2000D is the strike version and flies with MICA IR only.
 New rows of the 'euro' block: last, so that no number moves; before osama_units_out_1228.remove (the F3-R must still be there)."""
 OLD, F3R, F5 = 'FR Rafale C', 'FR Rafale C F3-R', 'FR Rafale F5'
 NAMES = {OLD: ('Rafale C', 'Rafale C F3-R'), 'FR Leclerc XLR': ('Leclerc XLR', 'Leclerc Séries XXI'), 'FR Leclerc XLR v3': ('Leclerc XLR v3', 'Leclerc XLR')}
@@ -29,3 +31,29 @@ def apply(t, g, ok, rec):
         ok([o['IsDefault'] for o in load(u).values()].count(True) == 1 and len({o['Order'] for o in load(u).values()}) == len(load(u)), (U[u]['Name'], 'one default, each place once'))
     for n, (was, now) in NAMES.items(): i = unit(n); ok(U[i]['HUDName'].replace('TEST ', '') == was, (n, U[i]['HUDName'])); g.put('Units', i, {'HUDName': now}); res[now] = i
     rec['osama_france_1228'] = {'names': res, 'loadouts': {U[u]['HUDName']: {n: o['Cost'] for n, o in load(u).items()} for u in (a, c)}}; return rec['osama_france_1228']
+
+
+MIRAGE = 'FR Mirage 2000D RMV'
+CAP = [('Light CAP (MICA EM)', 50, (5, 6)), ('CAP (MICA EM)', 70, (3, 4, 5, 6)), ('Heavy CAP (MICA EM)', 90, (1, 2, 3, 4, 5, 6))]   # as the ROC Mirage 2000-5; tips: MICA IR
+SEAD = ('Light SEAD (ARMAT)', 65, (1, 2))
+
+
+def mirage(t, g, ok, rec):
+    U, W, A, T = (t[k] for k in ('Units', 'WeaponsJson', 'AmmunitionsJson', 'TurretsJson')); rows = lambda tab, **kw: sorted([r for r in t[tab].values() if r and all(r.get(k) == v for k, v in kw.items())], key=lambda r: r['Id'])
+    one = lambda tab, n: (lambda ids: (ok(len(ids) == 1, (n, tab, ids)), ids[0])[1])([i for i, r in t[tab].items() if r and (r.get('Name') or '').strip() == n])
+    weapon = lambda x: rows('TurretWeaponsJson', TurretId=x)[0]['WeaponId']; u = one('Units', MIRAGE); (m,) = rows('ModificationsJson', UnitId=u); old = rows('OptionsJson', ModificationId=m['Id']); ok(len(old) == 5, 'five strike loadouts')
+    from euro_packages_1225 import PRICE
+    ok(all(PRICE['micaem'][len(p)] + PRICE['ir'][2] == c for _, c, p in CAP) and PRICE['arm'][2] + PRICE['ir'][2] == SEAD[1], 'prices as the table says')
+    src = one('TurretsJson', 'EU PylonTurret HARM ALARM'); w = weapon(src); (a,) = {r['AmmunitionId'] for r in rows('WeaponAmmunitionsJson', WeaponId=w)}
+    na = g.add('AmmunitionsJson', A[a], {'Name': 'EU ARMAT (ALARM)', 'HUDName': 'ARMAT'}); nw = g.add('WeaponsJson', W[w], {'Name': 'EU ARMAT x1 (ALARM)', 'HUDName': 'ARMAT'}); nt = g.add('TurretsJson', T[src], {'Name': 'EU PylonTurret ARMAT'})
+    for r in rows('TurretWeaponsJson', TurretId=src): g.add('TurretWeaponsJson', r, {'TurretId': nt, 'WeaponId': nw})
+    em = one('TurretsJson', 'EU PylonTurret AMRAAM x1 MICA EM'); tip = old[0]['Turret7Id']; have = {r['TurretId'] for r in rows('TurretUnitsJson', UnitId=u)}; pat = rows('TurretUnitsJson', UnitId=u)[-1]; rafale = one('Units', OLD)
+    aa = next(o for o in rows('OptionsJson', ModificationId=rows('ModificationsJson', UnitId=rafale)[0]['Id']) if ' CAP ' in o['UIName']); f5 = next(o for o in rows('OptionsJson', ModificationId=rows('ModificationsJson', UnitId=one('Units', F5))[0]['Id']) if 'SEAD' in o['UIName'])
+    for n, (ui, cost, at) in enumerate([*CAP, SEAD]):
+        x = nt if ui == SEAD[0] else em; o = f5 if x == nt else aa
+        g.add('OptionsJson', o, {'ModificationId': m['Id'], 'Name': f'EU {MIRAGE} {ui}', 'UIName': ui, 'Cost': cost, 'IsDefault': False, 'Order': len(old) + n, **{f'Turret{i}Id': tip if i in (7, 8) else x if i in at else EMPTY for i in range(1, 10)}})
+    for x, wid, am in ((em, weapon(em), None), (nt, nw, na)):
+        ok(x not in have, (x, 'new on the Mirage')); g.add('TurretUnitsJson', pat, {'UnitId': u, 'TurretId': x})
+        r = rows('WeaponAmmunitionsJson', UnitId=rafale, WeaponId=wid)[0] if am is None else next(r for r in t['WeaponAmmunitionsJson'].values() if r and r['WeaponId'] == w and r['AmmunitionId'] == a)
+        g.add('WeaponAmmunitionsJson', r, {'UnitId': u, **({} if am is None else {'WeaponId': wid, 'AmmunitionId': am})}); ok(r['Quantity'] == 1, 'one missile a pylon')
+    rec['osama_mirage_1228'] = {'unit': u, 'loadouts': {o['UIName']: o['Cost'] for o in rows('OptionsJson', ModificationId=m['Id'])}, 'ARMAT': {'range': A[na]['GroundRange'], 'copy of': A[a]['HUDName'], 'model': T[nt]['ModelFileName']}}; return rec['osama_mirage_1228']

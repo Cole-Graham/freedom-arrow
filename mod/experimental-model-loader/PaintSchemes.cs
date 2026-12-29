@@ -88,6 +88,16 @@ public partial class Mod
     // Called after a model is built for a unit (Apply) and when the player picks a scheme. Returns the number of renderers that show a scheme
     // sheet (0 for the default scheme).
     static bool HasPaint(string unit) => paintSchemes.TryGetValue(unit, out var l) && l is { Length: > 0 };
+    // 0.3.68 (Osama 28 Dec 2026: "mirage 2000 paint schemes dramatically lag the game when swapping"): his log had 0.3 to 3.9 s for the first click on each paint and nothing for the second. The sheet's file was read
+    // and unpacked in that frame. Now all sheets of a unit's paints are read on a background thread when its paint panel opens; the click only unpacks (about 0.3 s for a 4K sheet). PickPaint logs what a click cost.
+    static readonly Dictionary<string, HashSet<string>> paintSheets = new(); static readonly HashSet<string> paintRead = new();   // unit -> the sheets its models use; units whose paints were read
+    static void ReadPaints(string unit)
+    {
+        if (!paintSchemes.TryGetValue(unit, out var list) || list == null || list.Length == 0 || !paintSheets.TryGetValue(unit, out var sheets) || !paintRead.Add(unit)) return;
+        var names = new List<string>(); foreach (var t in sheets) foreach (var x in list) names.Add(Path.ChangeExtension(t, null) + "@" + x + ".png");
+        var job = new System.Threading.Thread(new System.Threading.ThreadStart(new PaintReader { names = names }.Run)) { IsBackground = true, Name = "FAModels paints" }; job.Start();
+    }
+    sealed class PaintReader { public List<string> names = new(); public void Run() { foreach (var n in names) PrefetchTextures(n); } }
     static int ApplyPaint(GameObject root, string unit)
     {
         if (root == null || !HasPaint(unit)) return 0;
@@ -100,6 +110,7 @@ public partial class Mod
                 var m0 = r.sharedMaterial;
                 if (m0 == null || !m0.name.StartsWith("FAM_")) continue;
                 paintOrig[id] = orig = m0;
+                if (m0.GetTexture("_BaseColorMap") is Texture t0 && t0 != null) { if (!paintSheets.TryGetValue(unit, out var set)) paintSheets[unit] = set = new(); set.Add(t0.name.StartsWith("FAM_") ? t0.name.Substring(4) : t0.name); }
             }
             var m = scheme == "" ? orig : PaintMaterial(orig, scheme);
             r.sharedMaterial = m; if (m != orig) painted++;
@@ -197,6 +208,7 @@ public partial class Mod
                 bool want = btn.IsSelected();
                 if (card._skinMenu.activeSelf == want) return;
                 card.OnToggleSkinMenu(btn.gameObject);
+                if (want) ReadPaints(unit.Name);
                 if (menuLogs++ < 6) MelonLogger.Msg($"FAMODELS_PAINT menu {unit.Name}: scheme panel {(want ? "opened" : "closed")} (now {(card._skinMenu.activeSelf ? "open" : "closed")})");
             }
             catch (Exception ex) { MelonLogger.Warning("FAMODELS_PAINT menu: " + ex.Message); }
@@ -206,14 +218,14 @@ public partial class Mod
     }
     static void PickPaint(UnitInfoCard card, string unit, string scheme)
     {
-        paintChoices[unit] = scheme;
+        paintChoices[unit] = scheme; var clock = System.Diagnostics.Stopwatch.StartNew(); int made = texMade.Count;
         if (paintGroups.TryGetValue(unit, out var members))
             foreach (var mbr in members)
                 if (paintSchemes.TryGetValue(mbr, out var ml) && (scheme == "" || ml.Contains(scheme))) { paintChoices[mbr] = scheme; foreach (var (r2, u2) in live) if (u2 == mbr && r2 != null) ApplyPaint(r2, u2); }
         try { File.WriteAllText(ChoicesFile, JsonSerializer.Serialize(paintChoices)); } catch (Exception ex) { MelonLogger.Warning("FAMODELS_PAINT save: " + ex.Message); }
         foreach (var (root, u) in live) if (u == unit && root != null) ApplyPaint(root, u);
         if (card != null && card._selectedSkinName != null) card._selectedSkinName.text = PaintLabel(scheme);
-        MelonLogger.Msg($"FAMODELS_PAINT {unit} -> {PaintLabel(scheme)}");
+        MelonLogger.Msg($"FAMODELS_PAINT {unit} -> {PaintLabel(scheme)}: {clock.ElapsedMilliseconds} ms, {texMade.Count - made} new sheet(s)");
     }
     static readonly Dictionary<string, Sprite> paintThumbs = new();
     static Sprite PaintThumb(string unit, string scheme)

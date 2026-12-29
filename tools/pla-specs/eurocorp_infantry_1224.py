@@ -88,7 +88,7 @@ WEAPONS = {
     'MAG58': (643, 'MAG 58', {}, [(76, None)]),   # T2: its two squads are shock
     'SCARPR': (54, 'SCAR-H PR', {'ModelFileName': 'SCAR-H', 'HUDIcon': 'INF_SCARH_LR'}, [(40, None)]),
     'HECATE': (56, 'Hécate II', {'HUDIcon': 'INF_HECATE'}, [(275, None)]),
-    'AKERON': (62, 'Akeron MP', {}, [(2000177, {'HUDName': 'Akeron MP'})]),
+    'AKERON': (62, 'Akeron MP', {}, [(2000177, {'HUDName': 'Akeron MP', 'GroundRange': 750.0})]),
     'MISTRAL': (630, 'Mistral 3', {}, [(474, {'HUDName': 'Mistral 3', 'LowAltRange': 1150.0, 'MaxSeekerDistance': 1400.0})]),
     # United Kingdom
     'L85': (50, 'L85A3', {}, [(357, None)]),
