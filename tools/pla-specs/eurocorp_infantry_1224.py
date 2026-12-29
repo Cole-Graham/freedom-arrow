@@ -214,8 +214,8 @@ DE_T, FR_T, UK_T, IT_T = ('DE Puma', 'DE Marder 1A3', 'DE TPz Fuchs'), ('TEST FR
 S24, S25, S80, S90, S91, S92 = 24, 25, 80, ITALY, 91, 92
 CARDS = {
     # ---- Germany: Panzerbrigade 45 "Litauen"
-    'EU DE Panzergrenadiere': (S25, 'Panzergrenadiere', 57, 70, 8, LINE, None, VILKAS, [(1, 'G95K', 'AG36'), (1, 'G95K', 'PZF3'), (2, 'G95K', None), (2, 'MG3KWS', None)]),   # Osama 29 Dec 2026 02:0x: shock rifle round (see OPEN), 6 PzF 3 rounds, 50 -> 60 -> 70 points ("should be 65 pts", "maybe even 70 actually")
-    'EU DE MG-Gruppe': (S25, 'Panzergrenadiere MG3', 370, 60, 4, LINE, None, VILKAS, [(1, 'G95K', 'PZF3'), (2, 'G95K', None), (3, 'MG3KWS', None)]),
+    'EU DE Panzergrenadiere': (S25, 'Panzergrenadiere', 57, 70, 8, SHOCK, None, VILKAS, [(1, 'G95K', 'AG36'), (1, 'G95K', 'PZF3'), (2, 'G95K', None), (2, 'MG3KWS', None)]),   # Osama 29 Dec 2026 02:0x: shock rifle round (see OPEN), 6 PzF 3 rounds, 50 -> 60 -> 70 points ("should be 65 pts", "maybe even 70 actually")
+    'EU DE MG-Gruppe': (S25, 'Panzergrenadiere MG3', 370, 60, 4, SHOCK, None, VILKAS, [(1, 'G95K', 'PZF3'), (2, 'G95K', None), (3, 'MG3KWS', None)]),
     'EU DE sMG-Trupp': (S25, 'sMG-Trupp', 149, 50, 4, LINE, None, VILKAS, [(2, 'G95', None), (2, 'MG3L', None)]),
     'EU DE Panzerpioniere': (S25, 'Panzerpioniere', 146, 60, 4, SHOCK, 'smoke4', VILKAS, [(5, 'G95K', 'RGW90'), (1, 'BENELLI', 'RGW90'), (1, 'BENELLI', None)]),   # Osama 29 Dec 2026 02:0x: "replace the mg and 1 rifle with 2 shotguns"
     'EU DE MELLS-Trupp': (S25, 'MELLS-Trupp', 438, 75, 4, LINE, None, VILKAS, [(3, 'G95', None), (1, 'G95', 'SPIKE')]),
@@ -291,7 +291,7 @@ SQUAD_TIER = {LINE: 1, SHOCK: 2, ELITE: 3}
 # name: {gun: stat tier of the gun}. Two names for one gun, or the squad's tier, is his choice.
 OPEN = {
     # Not open, but decided: Osama 29 Dec 2026 02:0x, "undo the changes to the mg3 for the panzergrens, just change their rifle so they're more shock level is all", "same with the panzergrens mg3".
-    'EU DE Panzergrenadiere': {'G95K': 2}, 'EU DE MG-Gruppe': {'G95K': 2},
+    'EU DE Panzergrenadiere': {'MG3KWS': 1}, 'EU DE MG-Gruppe': {'MG3KWS': 1},   # shock squads since "infantry armor is all over the place" (02:43), their MG3 as he left it
     'EU UK Armoured Infantry': {'L7': 3}, 'EU UK FST': {'L7': 3}, 'EU UK Gurkhas': {'L85': 2}, 'EU UK Assault Pioneers': {'L85': 2},
     'EU IT Bersaglieri': {'MG4259': 2}, 'EU IT Bersaglieri Assalto': {'ARX': 1, 'MINIPARA': 3}, 'EU IT Lagunari': {'ARX': 1}, 'EU IT Guastatori': {'ARX': 1, 'MG4259': 2},
     'EU IT Acquisitori': {'ARX': 1}, 'EU IT Recupero': {'MG4259': 2},
@@ -302,9 +302,13 @@ OPEN = {
 ALSO = {}
 AMPHIBIOUS = {'EU IT Lagunari': 191, 'EU UK SBS': 191, **{n: 191 for n in NLDE}}   # 'Infantry 18kmh Airdrop Amphibious'; every squad of the marine spec swims
 FAST = ('EU IT Bersaglieri', 'EU IT Bersaglieri Assalto', 'EU IT Esploratori')   # 24 instead of 18
-OPTICS = {'EU DE ALADIN-Trupp': 5, 'EU UK SRR': 5, 'EU NL Verkenners': 5}   # 'Exceptional Optics': 2500 ground, 1600 low altitude
-STEALTH = {'EU UK Rangers': 0.4, 'EU UK Recce Patrol': 0.333, 'EU UK FST': 0.333, 'EU UK Sniper Pair': 0.333, 'EU UK SAS Sabre': 0.4, 'EU UK SAS Fire Team': 0.4,
-           'EU UK SAS Snipers': 0.333, 'EU UK SBS': 0.333, 'EU UK SRR': 0.333, 'EU UK SFSG': 0.4, 'EU UK Pathfinders': 0.333,
+# Osama 29 Dec 2026 02:42: "please make sure all the recon infantry optics and stealth match the US/Russia format", 02:43 "armor too...infantry armor is all over the place". What the 27 recon and
+# 60 other squads of the two base-game countries have (scratch count, Virgil): every recon squad Very Good Optics (1950), none more; stealth 3 for sniper teams and for special forces of four men,
+# 2.5 for all other recon squads; armour 6 line, 8 shock (marines, airborne, Rangers) and at most 8 for missile teams, 10 special forces and assault engineers. The check 'recon format' below holds it.
+OPTICS = {}   # until then 'Exceptional Optics' (2500) for ALADIN-Trupp, SRR and Verkenners
+ARMOUR = {'EU DE Panzerpioniere': 10, 'EU UK Gurkhas': 8, 'EU NL Mariniers': 8, 'EU NL Scherpschutters': 8, 'EU NL Spike': 8, 'EU NL Stinger': 8, 'EU UK SAS Fire Team': 8}   # where it is not the tier of the squad's guns
+STEALTH = {'EU UK Rangers': 0.4, 'EU UK Sniper Pair': 0.333, 'EU UK SAS Sabre': 0.4, 'EU UK SAS Fire Team': 0.4,
+           'EU UK SAS Snipers': 0.333, 'EU IT Acquisitori': 0.333, 'EU UK SRR': 0.333, 'EU UK SFSG': 0.4, 'EU UK Pathfinders': 0.333,
            'EU NL MARSOF': 0.4, 'EU NL Verkenners': 0.333, 'EU NL Scherpschutters': 0.333, 'EU DE Kampfschwimmer': 0.333}   # 1 / card value; 0.333 = 3, the highest there is (unit_standards.max_stealth)
 ABILITY = {'smoke4': 81}
 TRANSPORTS = {S24: FR_T, S25: DE_T, S80: UK_T, S90: IT_T, S91: SAS_T, S92: ()}
@@ -402,7 +406,7 @@ def apply(t, g, ok, rec, dev):
                   **({'Stealth': STEALTH[name], 'CurrentStealth': STEALTH[name]} if name in STEALTH else {})})
         uid = g.add('Units', d)
         men = sum(n for n, _, _ in squad)
-        g.add('UnitArmorsJson', rows('UnitArmorsJson', UnitId=parent)[0], {'UnitId': uid, 'ArmorId': armour(men, tier)})
+        g.add('UnitArmorsJson', rows('UnitArmorsJson', UnitId=parent)[0], {'UnitId': uid, 'ArmorId': armour(men, ARMOUR.get(name, tier))})
         g.add('UnitPropulsionsJson', rows('UnitPropulsionsJson', UnitId=parent)[0], {'UnitId': uid, **({'MobilityId': AMPHIBIOUS[name]} if name in AMPHIBIOUS else {'MobilityId': fast} if name in FAST else {})})
         for r in rows('SensorUnitsJson', UnitId=parent): g.add('SensorUnitsJson', r, {'UnitId': uid, **({'SensorId': OPTICS[name]} if name in OPTICS else {})})
         for r in rows('UnitAbilitiesJson', UnitId=parent)[:1]: g.add('UnitAbilitiesJson', r, {'UnitId': uid, **({'AbilityId': ability[abil]} if abil else {})})
@@ -433,13 +437,18 @@ def apply(t, g, ok, rec, dev):
                 r2 = [n for n in TRANSPORTS[sid] if U[byname[n]]['InfantrySlots'] >= men]
                 ok(r2, (name, 'a ride in the second spec'))
                 for n in r2: g.add('TransportAvailabilitiesJson', ta, {'SpecializationAvailabilityId': c2, 'UnitId': byname[n]})
-        out[name] = {'unit': uid, 'spec': spec, 'hud': hud, 'cost': cost, 'cards': cards, 'men': men, 'armour': tier, 'recon': U[uid]['CategoryType'] == 0,
+        out[name] = {'unit': uid, 'spec': spec, 'hud': hud, 'cost': cost, 'cards': cards, 'men': men, 'armour': ARMOUR.get(name, tier), 'recon': U[uid]['CategoryType'] == 0,
                      'weapons': {W[wid[k]]['HUDName']: n for k, n in carried.items()}, 'transports': rides}
     huds = [v['hud'] for v in out.values()]
     ok(len(set(huds)) == len(huds), 'card names differ')
     for sid in (S24, S25, S80, S90):
         n = [v for v in out.values() if v['spec'] == sid]
         ok(sum(v['recon'] for v in n) >= 3 and len(n) >= (8 if sid == S80 else 9), ('three recon squads per country', sid, len(n)))   # the Iron Division has eight since the Rangers and Gurkhas are spec 91's alone (25 Dec 2026)
+    for name, v in out.items():
+        if not v['recon']: continue
+        u = v['unit']; gun = lambda m: W[m['PrimaryWeaponId']]['Type'] in (3, 4)
+        sniper = v['men'] <= 3 and any(gun(m) for m in rows('SquadMembersJson', UnitId=u)); special = v['men'] == 4 and v['armour'] == ELITE
+        ok([t['SensorsJson'][r['SensorId']]['Name'] for r in rows('SensorUnitsJson', UnitId=u)] == ['Very Good Optics'] and U[u]['Stealth'] == (0.333 if sniper or special else 0.4) and v['armour'] in (LINE, SHOCK, ELITE), ('recon format', name, U[u]['Stealth'], v['armour']))
     # The LGI is the only infantry weapon that fires in an arc (81 mm mortar trajectory); its smoke round smokes. The mortar round stays first: a fire mission reads the weapon's first round.
     ok([A[a]['TrajectoryType'] for a in rounds['LGI']] == [30, 10, 30] and A[rounds['LGI'][2]]['GenerateSmoke'], 'LGI rounds')
     ok(A[rounds['LGI'][1]]['Name'].endswith(f"[shares {rounds['LGI'][0]}]") and QTY['LGI'][0] == QTY['LGI'][1] and len({A[a]['GroundRange'] for a in rounds['LGI']}) == 1, 'LGI: one pool, one range')
