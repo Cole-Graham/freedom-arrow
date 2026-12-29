@@ -213,7 +213,7 @@ DE_T, FR_T, UK_T, IT_T = ('DE Puma', 'DE Marder 1A3', 'DE TPz Fuchs'), ('TEST FR
 S24, S25, S80, S90, S91, S92 = 24, 25, 80, ITALY, 91, 92
 CARDS = {
     # ---- Germany: Panzerbrigade 45 "Litauen"
-    'EU DE Panzergrenadiere': (S25, 'Panzergrenadiere', 57, 60, 8, LINE, None, VILKAS, [(1, 'G95K', 'AG36'), (1, 'G95K', 'PZF3'), (2, 'G95K', None), (2, 'MG3KWS', None)]),   # Osama 29 Dec 2026 02:0x: shock rifle round (see OPEN), 6 PzF 3 rounds, 50 -> 60 points
+    'EU DE Panzergrenadiere': (S25, 'Panzergrenadiere', 57, 70, 8, LINE, None, VILKAS, [(1, 'G95K', 'AG36'), (1, 'G95K', 'PZF3'), (2, 'G95K', None), (2, 'MG3KWS', None)]),   # Osama 29 Dec 2026 02:0x: shock rifle round (see OPEN), 6 PzF 3 rounds, 50 -> 60 -> 70 points ("should be 65 pts", "maybe even 70 actually")
     'EU DE MG-Gruppe': (S25, 'Panzergrenadiere MG3', 370, 60, 4, LINE, None, VILKAS, [(1, 'G95K', 'PZF3'), (2, 'G95K', None), (3, 'MG3KWS', None)]),
     'EU DE sMG-Trupp': (S25, 'sMG-Trupp', 149, 50, 4, LINE, None, VILKAS, [(2, 'G95', None), (2, 'MG3L', None)]),
     'EU DE Panzerpioniere': (S25, 'Panzerpioniere', 146, 60, 4, SHOCK, 'smoke4', VILKAS, [(5, 'G95K', 'RGW90'), (1, 'BENELLI', 'RGW90'), (1, 'BENELLI', None)]),   # Osama 29 Dec 2026 02:0x: "replace the mg and 1 rifle with 2 shotguns"
