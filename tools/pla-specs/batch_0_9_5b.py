@@ -1696,6 +1696,8 @@ print('SEA DRAGONS PF-97 RATE',_old['1191:2012515'],'->',_new['1191:2012515'])
 import fhj02_rate_1228;print('FHJ-02 RATE 1228',json.dumps(fhj02_rate_1228.apply(t,g,ok,rec)))
 # Brimstone 3 gets its own picture (Lateralus 28 Dec 15:0x). See lateralus/brimstone_icon_1228.py.
 import brimstone_icon_1228;print('BRIMSTONE ICON 1228',json.dumps(brimstone_icon_1228.apply(t,g,ok,rec)))
+# FB-10 engine delay and the JRVG-1 proximity burst (Lateralus 28 Dec 20:14). See lateralus/dev10_log_fixes_1228.py.
+import dev10_log_fixes_1228;print('DEV10 LOG FIXES 1228',json.dumps(dev10_log_fixes_1228.apply(t,g,ok,rec)))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.

@@ -2245,10 +2245,12 @@ internal static partial class Commander
         try
         {
             try { var tp = bus.Gameplay.GetUnitListPosition.Invoke(Ints(new List<int> { target }), true); if (tp != Vector3.zero) at = tp; } catch { }
-            CmdAir(bus, new NodeAirstrikeData { UnitList = Ints(planes), UnitUID = 0, GroupName = "", Blocking = false, TargetVector = at, StartTargetTagUID = 0, EndTargetTagUID = 0,
+            void Order(params int[] on) => CmdAir(bus, new NodeAirstrikeData { UnitList = Ints(planes), UnitUID = 0, GroupName = "", Blocking = false, TargetVector = at, StartTargetTagUID = 0, EndTargetTagUID = 0,
                 AttackType = Il2CppBrokenArrow.Shared.Ecs.Enums.AirAttackType.Bombing, GroupPositionType = Il2CppBrokenArrow.Shared.Ecs.Enums.GroupPositionType.Nearest, IgnoreFOW = false,
-                Afterburner = !tf.AbOff, Queue = false, IsSaveRestore = false, TargetUnitList = Ints(new List<int> { target }), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
-            S(b, "guided_bomb_run"); if (Few(guidedLogs++, 16)) Log($"bot {b.Uid}: guided-bomb attack: plane(s) [{string.Join(",", planes)}] -> enemy unit {target} in a group worth {groupCost} at {at:F0}");
+                Afterburner = !tf.AbOff, Queue = false, IsSaveRestore = false, TargetUnitList = Ints(on.ToList()), AggressiveRadius = new AggressiveRadiusData(0, 0, 0) });
+            // the game refuses a unit that is gone or out of sight ("Sequence contains no elements", match 10348626) and the plane waited 60 s: then its last known place (Lateralus 28 Dec 2026), as CommanderBomb.cs does
+            string on = $"enemy unit {target}"; try { Order(target); } catch (Exception e) { on = $"the last known place of enemy unit {target} ({(e.InnerException ?? e).Message.Split('\n')[0]})"; Order(); S(b, "guided_bomb_place"); }
+            S(b, "guided_bomb_run"); if (Few(guidedLogs++, 16)) Log($"bot {b.Uid}: guided-bomb attack: plane(s) [{string.Join(",", planes)}] -> {on} in a group worth {groupCost} at {at:F0}");
             return true;
         }
         catch (Exception e) { Err("guided bomb run", e); return false; }
