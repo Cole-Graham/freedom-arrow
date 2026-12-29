@@ -14,7 +14,7 @@ namespace FreedomArrow;
 // - Every map: the time of day (maps/scenarios/daytime.py), one row. A setting with a list of choices gets a row by itself; a lobby without any has no box.
 // - Match time, starting points and the game's dead Income slider are in no lobby of ours any more: the maps' own numbers count (45 minutes, 1,500).
 // - The host changes them, everybody else sees them. Ranked and DeepSeek lobbies have no box and no button. Workshop maps, and a map of ours with a kind of setting this box does not know, keep the game's button.
-// The settings are read from the game's own window (PublicOptionsSelector: it is filled for the lobby's map also while it is closed, and follows every change) and sent with the call it makes itself
+// Which settings the map has comes from the game's own window (PublicOptionsSelector: it is filled for the lobby's map also while it is closed), their values from the lobby (Value), and a change is sent with the call it makes itself
 // (NetworkLobbyService.ChangeScenarioPublicOption), so other PCs, the match and the replay get them as before. When the host changes the map, the game puts every setting back; the bot income the host chose is then set again.
 // No hook. Logs FREEDOM_ARROW_LOBBY_OPTIONS: what is shown, each value sent, the first error (then off: the game's button is back).
 static class LobbyOptionsBox
@@ -47,6 +47,13 @@ static class LobbyOptionsBox
         }
     }
     static NetworkLobbyService Lobby(){GameServices.TryGetService<NetworkLobbyService>(out var l,false);return l;}
+    // What the lobby holds: the list the game's window fills itself from and the match reads. PublicOptionsSelectorItem.CurrentValue, used here up to 1.0.0-rc.2, never changes on the host's PC (LobbySettings.OnChangeScenarioPublicOption
+    // returns at once for the host), so the host's box stood at the first value (Lateralus's log of 29 Dec 2026: every click "ui_lobby_Daytime_Title 1 -> ...").
+    static int Value(PublicOptionsSelectorItem it)
+    {
+        var set=Lobby()?.State?.Options?.ScenarioPublicOptions;
+        return set!=null&&set.TryGetValue(it.Option.Uid,out var v)&&v!=null?v.Value:it.CurrentValue;
+    }
     static void HideButton(LobbySettings ls)
     {
         var b=ls._publicOptionsButton;if(b!=null&&b.gameObject.activeSelf)b.gameObject.SetActive(false);
@@ -69,10 +76,10 @@ static class LobbyOptionsBox
         hide=true;
         if(RankedMenu.InRankedLobby||DeepSeekLobby.Here||income==null&&rows.Count==0){Drop();return;}
         bool host=l.IsHost;float top=(ModLobbyNoGroup.ShownBox!=null?666f:602f)+UnderReady;
-        string key=$"{l.LobbyId}|{map}|{host}|{top}|{FaUi.Chinese()}|{income?.Option.Uid}|{string.Join(",",rows.Select(r=>r.Option.Uid+"="+r.CurrentValue))}";
+        string key=$"{l.LobbyId}|{map}|{host}|{top}|{FaUi.Chinese()}|{income?.Option.Uid}|{string.Join(",",rows.Select(r=>r.Option.Uid+"="+Value(r)))}";
         if(key==built&&FaUi.Alive(root))return;
         Build(top,host);built=key;
-        Say($"{map}: {(income!=null?$"bot income {income.CurrentValue} %":"no bot income")}, {rows.Count} other setting(s), {(host?"host":"guest")}");
+        Say($"{map}: {(income!=null?$"bot income {Value(income)} %":"no bot income")}, {rows.Count} other setting(s), {(host?"host":"guest")}");
     }
     static void Back(LobbySettings ls,bool was)
     {
@@ -118,7 +125,7 @@ static class LobbyOptionsBox
         if(!FaUi.Alive(knob))knob=RefundRings.Circle(36,0,17.5f);hi.sprite=knob;hi.color=host?FaUi.Main:new Color(0.55f,0.57f,0.6f);
         slider=area.gameObject.AddComponent<Slider>();slider.transition=Selectable.Transition.None;slider.direction=Slider.Direction.LeftToRight;
         slider.minValue=0;slider.maxValue=steps;slider.wholeNumbers=true;slider.fillRect=fill;slider.handleRect=handle;slider.interactable=host;
-        slider.value=Step(wish>=0?wish:income.CurrentValue);FaUi.Cur=box;
+        slider.value=Step(wish>=0?wish:Value(income));FaUi.Cur=box;
     }
     static int Percent(int step)=>Conquest.TeamIncomeRule.Lowest+step*Conquest.TeamIncomeRule.Step;
     static int Step(int value)=>Mathf.RoundToInt((Conquest.TeamIncomeRule.BotFactor(value)*100f-Conquest.TeamIncomeRule.Lowest)/Conquest.TeamIncomeRule.Step);
@@ -126,7 +133,7 @@ static class LobbyOptionsBox
     static void Follow(float now)
     {
         if(slider==null||income?.Option==null)return;
-        var l=Lobby();if(l==null)return;int have=income.CurrentValue,at=Mathf.RoundToInt(slider.value);
+        var l=Lobby();if(l==null)return;int have=Value(income),at=Mathf.RoundToInt(slider.value);
         if(l.IsHost)
         {
             if(shown>=0&&at!=shown){wish=Percent(at);sendAt=now+0.3f;giveUpAt=0;keepLobby=l.LobbyId;keep=wish;keepUid=income.Option.Uid;}   // sent when the knob rests
@@ -151,13 +158,13 @@ static class LobbyOptionsBox
     {
         var o=item.Option;var keys=new List<int>();foreach(var kv in o.DropdownValues)keys.Add(kv.Key);keys.Sort();
         var name=FaUi.Txt(x,y,120,RowH,Words(o.Name),14,FaUi.Main);name.enableAutoSizing=true;name.fontSizeMax=14;name.fontSizeMin=9;
-        string value=o.DropdownValues.TryGetValue(item.CurrentValue,out var v)?Words(v):item.CurrentValue.ToString();
+        int has=Value(item);string value=o.DropdownValues.TryGetValue(has,out var v)?Words(v):has.ToString();
         float left=x+124,right=x+w-26;var t=FaUi.Txt(left+(host?26:0),y,right-left-(host?26:-26),RowH,value,14,FaUi.Main,true,host?TextAlignmentOptions.Center:TextAlignmentOptions.MidlineRight);
         t.enableAutoSizing=true;t.fontSizeMax=14;t.fontSizeMin=9;if(!host)return;
         void Turn(int by)
         {
-            var l=Lobby();if(l==null||!l.IsHost)return;int i=keys.IndexOf(item.CurrentValue),to=keys[((i<0?0:i)+by+keys.Count)%keys.Count];
-            l.ChangeScenarioPublicOption(o,to);Say($"{o.Name} {item.CurrentValue} -> {to}");nextLook=0;
+            var l=Lobby();if(l==null||!l.IsHost)return;int from=Value(item),i=keys.IndexOf(from),to=keys[((i<0?0:i)+by+keys.Count)%keys.Count];
+            l.ChangeScenarioPublicOption(o,to);Say($"{o.Name} {from} -> {to}");nextLook=0;
         }
         FaUi.TextButton(left,y+5,24,24,"<",15,FaUi.Main,true,()=>Turn(-1),"lobby option back");
         FaUi.TextButton(right,y+5,24,24,">",15,FaUi.Main,true,()=>Turn(1),"lobby option on");
