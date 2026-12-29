@@ -241,7 +241,7 @@ CARDS = {
     'EU UK Armoured Infantry': (S80, 'Armoured Infantry', 57, 65, 8, SHOCK, None, ARMY, [(2, 'L85', 'L123'), (2, 'L85', 'NLAW'), (2, 'L85', None), (1, 'L7', None), (1, 'L129', None)]),
     'EU UK Gurkhas': (S91, 'Royal Gurkha Rifles', 64, 75, 3, ELITE, 'smoke4', ARMY, [(1, 'L85', 'L123'), (2, 'L85', 'NLAW'), (4, 'L85', None), (1, 'L7', None)]),
     'EU UK Rangers': (S91, 'Ranger Regiment', 72, 90, 2, ELITE, None, RANGER, [(2, 'KS1', 'L123'), (3, 'KS1', 'NLAW'), (1, 'KS1', None), (1, 'L7', None), (1, 'L129', None)]),
-    'EU UK NLAW Section': (S80, 'NLAW Tank Hunters', 707, 70, 4, SHOCK, None, ARMY, [(5, 'L85', 'NLAW'), (1, 'L7', None)]),
+    'EU UK NLAW Section': (S80, 'NLAW Tank Hunters', 707, 70, 4, SHOCK, None, ARMY, [(6, 'L85', 'NLAW')]),   # Osama 29 Dec 2026 02:04: "lose mg gain 1 more nlaw"
     'EU UK Assault Pioneers': (S80, 'Assault Pioneers', 146, 65, 4, ELITE, 'smoke4', ENGINEER, [(4, 'L85', 'ASM'), (2, 'L128', 'ASM'), (1, 'L7', None)]),
     'EU UK Javelin': (S80, 'Javelin Detachment', 438, 90, 4, SHOCK, None, ARMY, [(3, 'L85', None), (1, 'L85', 'JAVELIN')]),
     'EU UK Starstreak': (S80, 'Starstreak Detachment', 69, 65, 6, SHOCK, None, ARMY, [(2, 'L85', None), (2, 'L85', 'HVM')]),
@@ -291,7 +291,7 @@ SQUAD_TIER = {LINE: 1, SHOCK: 2, ELITE: 3}
 OPEN = {
     # Not open, but decided: Osama 29 Dec 2026 02:0x, "undo the changes to the mg3 for the panzergrens, just change their rifle so they're more shock level is all", "same with the panzergrens mg3".
     'EU DE Panzergrenadiere': {'G95K': 2}, 'EU DE MG-Gruppe': {'G95K': 2},
-    'EU UK Armoured Infantry': {'L7': 3}, 'EU UK NLAW Section': {'L7': 3}, 'EU UK Gurkhas': {'L85': 2}, 'EU UK Assault Pioneers': {'L85': 2},
+    'EU UK Armoured Infantry': {'L7': 3}, 'EU UK Gurkhas': {'L85': 2}, 'EU UK Assault Pioneers': {'L85': 2},
     'EU IT Bersaglieri': {'MG4259': 2}, 'EU IT Bersaglieri Assalto': {'ARX': 1}, 'EU IT Lagunari': {'ARX': 1}, 'EU IT Guastatori': {'ARX': 1, 'MG4259': 2},
     'EU IT Acquisitori': {'ARX': 1},
 }
