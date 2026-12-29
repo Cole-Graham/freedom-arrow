@@ -153,7 +153,7 @@ var oneVsOne=packaged.MapZoneWeights.Keys.Where(m=>m.Contains("[1v1]")).ToList()
 Check(oneVsOne.Count>=4&&oneVsOne.All(m=>packaged.ScoreLimitFor(m)==300)&&packaged.ScoreLimitFor("[FA] [2v2] Dead Center 0.1")==300,"packaged: every map ends at 300, 1v1 included");
 // ---- Destruction score (Lateralus 11 Dec 2026, work/trade-score-1211/SPEC.md)
 var ds=new Settings{DestructionRate=0.07,Ending="score_or_time",ScoreLimit=300,OpeningDelaySeconds=0,TickSeconds=30,MapZoneWeights=new(){["m"]=new(){["1"]=2,["2"]=2}}};ds.Validate();
-Check(new Settings().DestructionRate==0.15&&packaged.DestructionRate==0.15&&packaged.DestructionWindowSeconds==600,"destruction rate 0.15 (Lateralus 28 Dec 2026), also with the packaged settings");   // the checks below keep the 0.07 of the 11 Dec examples
+Check(new Settings().DestructionRate==0.10&&packaged.DestructionRate==0.10&&packaged.DestructionWindowSeconds==600,"destruction rate 0.10 (Lateralus 28 Dec 2026), also with the packaged settings");   // the checks below keep the 0.07 of the 11 Dec examples
 var dl=new Ledger(ds,"m",2700);
 Check(!dl.InDestructionWindow(2099)&&dl.InDestructionWindow(2100)&&dl.InDestructionWindow(2130)&&dl.InDestructionWindow(2700)&&!dl.InDestructionWindow(2730),"window: from 10:00 left to the end");
 // Lateralus's example: average score 100, lead 1270 on 7000 income -> 1.27 at full weight = 13 tenths (1.27 rounds to 1.3)
@@ -199,7 +199,7 @@ var t2=Tip(tl,534,false,false,false,tn,tLead,tTen,tin);
 string Plain(string x)=>System.Text.RegularExpressions.Regex.Replace(x,"<[^>]*>","");
 Check(Plain(ScoreTips.Build(ScoreTip.FlagL,t2).Text).StartsWith("+6 in 0:06\n"),"tip: next conquest points and time");
 Check(ScoreTips.Build(ScoreTip.Round,t2).Text.Contains("26:06"),"tip: Round 3 starts at 10:00 left");
-Check(tTen==7&&Plain(ScoreTips.Build(ScoreTip.LeadL,t2).Text).Contains("3,300 trade lead\n/ 16,500 team income\nx 23 average conquest score\nx 0.15 fixed rate\n= +0.7 every 30 seconds"),"tip: trade lead math = the tick's formula, one step a line");
+Check(tTen==5&&Plain(ScoreTips.Build(ScoreTip.LeadL,t2).Text).Contains("3,300 trade lead\n/ 16,500 team income\nx 23 average conquest score\nx 0.1 fixed rate\n= +0.5 every 30 seconds"),"tip: trade lead math = the tick's formula, one step a line");
 Check(ScoreTips.Build(ScoreTip.Clock,t2).Text.Contains("your team would win"),"tip: who wins at time-up");
 var tl3=new Ledger(tipCfg,"m",2700);tl3.Resume(120,90,2130,2110,15,0);var (l3,e3)=tl3.TradeForecast(new TickForecast(9,9,0,0),tin);var t3=Tip(tl3,2110,true,false,false,new TickForecast(9,9,0,0),l3,e3,tin);
 Check(ScoreTips.Build(ScoreTip.Clock,t3).Text.Contains("the enemy would win")&&ScoreTips.Build(ScoreTip.Total,t3).Title=="Total: 90 to 122","tip: Bravo's view has Bravo on the left");

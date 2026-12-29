@@ -4,7 +4,7 @@ Code: `mod/source/conquest/Scoring.cs` (Ledger, host-tested in `mod/economy-test
 `MatchRecord.cs` (replays). Decided by Lateralus, 11 Dec 2026. Tested offline (Local Skirmish, Airbase, 5v5 AI) on 11 Dec; not yet tested online.
 
 ## Summary
-- In the last 10 minutes, each 30 s scoring tick gives the team with the trade lead some extra points: average conquest score x (trade lead / average team income) x 0.15 (`DestructionRate`; 0.07 up to 1.0.0-dev.10, Lateralus 28 Dec 2026).
+- In the last 10 minutes, each 30 s scoring tick gives the team with the trade lead some extra points: average conquest score x (trade lead / average team income) x 0.10 (`DestructionRate`; 0.07 up to 1.0.0-dev.10, Lateralus 28 Dec 2026).
 - Trade lead = enemy value lost - own value lost, over the whole match. Team income = players per side x (start points + 200/min x combat minutes).
 - Full weight from the first tick at 10:00 left to the end. (The 20/40/60/80 % ramp was removed on 11 Dec 2026, Lateralus: "I don't think the ramp is necessary".)
 - Kept in tenths. Shown and counted rounded half up. Total = conquest + rounded destruction; it counts toward 300 and the time-out margin.
@@ -81,3 +81,4 @@ Lateralus, thread Lateralus UI: "We need more tooltips on the UI elements for ou
 - 2026-12-28 15:53 PST (America/Los_Angeles) — Added the next tick under the totals (Lateralus).
 - 2026-12-28 19:43 PST (America/Los_Angeles) — Shorter score box tooltips, math only in the trade lead (Lateralus).
 - 2026-12-28 19:48 PST (America/Los_Angeles) — Destruction rate 0.07 -> 0.15 (Lateralus).
+- 2026-12-28 20:16 PST (America/Los_Angeles) — Destruction rate 0.10 instead of 0.15 (Lateralus).
