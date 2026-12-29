@@ -57,8 +57,10 @@ CARDS = {
     'DE Leopard 2A8': ('Leopard 2A8', 'DLC2 Leopard 2A8', {}, None, DE),
     # 28 Dec 21:3x: "VBM freccia AMC is the APC model": the troop carrier of his Mech board, on the model of the AMC without its mortar. Gun and price: osama_italy_1228.py
     'IT Freccia APC': ('Freccia APC', 'DE GTK Boxer', {}, IT_RIDE, IT),
+    # 28 Dec 22:02: "Grifo just copy Sky Sabre": every number, weapon, price and the model (native_hook.MODEL_OF); only the name is its own
+    'IT Grifo': ('Grifo', 'TEST UK Sky Sabre', {}, None, IT),
 }
-LATEST = ('IT Puma 6x6', 'IT VTLM Lince', 'IT HIMARS', 'DE UTF WLS', 'CN Airborne 4x4', 'DE Leopard 2A8', 'IT Freccia APC')   # after the planes, so that no number moves
+LATEST = ('IT Puma 6x6', 'IT VTLM Lince', 'IT HIMARS', 'DE UTF WLS', 'CN Airborne 4x4', 'DE Leopard 2A8', 'IT Freccia APC', 'IT Grifo')   # after the planes, so that no number moves
 LATER = ('IT Freccia AMC', 'UK Warrior TOW', 'IT OTOMATIC')   # the OTOMATIC shares the JRVG-1's gun and round, so it gets the numbers the later sections give them
 
 

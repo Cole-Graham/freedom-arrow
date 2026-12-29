@@ -26,7 +26,7 @@ BRIM = {'HUDName': 'Brimstone 3', 'GroundRange': 1250.0, 'SupplyCost': 175.0}   
 HELICOPTER = {'UK Apache AH-64E': ('Brimstone 3', {'GroundRange': 1100.0})}
 # key: (HUDName of the weapon, round to copy instead of the weapon's own or None, round fields)
 NEW = {
-    'METEOR': ('Meteor', None, {'HUDName': 'Meteor', 'LowAltRange': 5000.0, 'HighAltRange': 5000.0, 'BurnTime': 9.0, 'SupplyCost': 450.0}),   # ramjet: AMRAAM 4000, AIM-260 5500
+    'METEOR': ('Meteor', None, {'HUDName': 'Meteor', 'LowAltRange': 4500.0, 'HighAltRange': 4500.0, 'MaxSpeed': 1035.0, 'Acceleration': 180.0, 'BurnTime': 5.5, 'SupplyCost': 450.0}),   # Osama 28 Dec 21:59: "9000m range and its max speed is 10% slower and its acceleration is 10% slower, BUT it gets 5.5s burn time" (AMRAAM: 1150, 200). The 5,000 m and 9.0 s of 24 Dec were BA Codex's own guess
     'ASRAAM': ('ASRAAM', None, {'HUDName': 'ASRAAM', 'LowAltRange': 1500.0, 'HighAltRange': 1500.0, 'MaxSeekerDistance': 1500.0, 'MaxSpeed': 900.0, 'Acceleration': 300.0, 'SupplyCost': 300.0}),
     'PAVEWAY': ('Paveway IV', None, {'HUDName': 'Paveway IV 500lb'}),
     # A small cruise missile, not a glide bomb (Osama 24 Dec 20:29: "It should be a cruise missile. How many does an F-35 carry?"): the game's JSM cruise weapon and round
