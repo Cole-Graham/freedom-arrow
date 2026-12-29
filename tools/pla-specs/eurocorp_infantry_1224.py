@@ -259,7 +259,7 @@ CARDS = {
     'EU UK Paras': (S91, 'Parachute Regiment', 64, 70, 8, SHOCK, 'smoke4', AIRBORNE, [(2, 'L85', 'L123'), (2, 'L85', 'NLAW'), (1, 'L85', None), (1, 'EVOLYS', None), (2, 'L129', None)]),
     # ---- Italy: Brigata Bersaglieri "Garibaldi"
     'EU IT Bersaglieri': (S90, 'Bersaglieri', 57, 45, 8, LINE, 'bersaglieri', ESTONIA, [(1, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (2, 'ARX', None), (3, 'MG4259', None), (1, 'MINIMI', None)]),   # Osama 29 Dec 2026 02:29: eight men, two more MG 42/59, 6 PzF 3 rounds
-    'EU IT Bersaglieri Assalto': (S90, "Bersaglieri d'assalto", 57, 70, 4, SHOCK, 'bersaglieri', ESTONIA, [(2, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (1, 'ARX200', None), (3, 'BENELLI', None)]),
+    'EU IT Bersaglieri Assalto': (S90, "Bersaglieri d'assalto", 57, 70, 4, SHOCK, 'bersaglieri', ESTONIA, [(2, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (2, 'MINIPARA', None), (3, 'BENELLI', None)]),   # Osama 29 Dec 2026 02:30: "8 man lose the ARX 200 but gain 2 minimi para (suppressed version)"
     'EU IT Guastatori': (S90, 'Guastatori', 146, 60, 4, ELITE, 'smoke4', ESTONIA, [(1, 'ARX', 'PZF3'), (3, 'ARX', None), (2, 'ARX', 'T148'), (1, 'MG4259', None)]),
     'EU IT Lagunari': (S90, 'Lagunari', 57, 60, 3, SHOCK, None, ESTONIA, [(2, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (2, 'ARX', None), (1, 'ARX200', None), (2, 'MG4259', None)]),
     'EU IT Folgore': (S90, 'Squadra Folgore', 57, 55, 4, LINE, None, ESTONIA, [(2, 'ARX', None), (2, 'ARX', 'FOLGORE')]),
@@ -292,7 +292,7 @@ OPEN = {
     # Not open, but decided: Osama 29 Dec 2026 02:0x, "undo the changes to the mg3 for the panzergrens, just change their rifle so they're more shock level is all", "same with the panzergrens mg3".
     'EU DE Panzergrenadiere': {'G95K': 2}, 'EU DE MG-Gruppe': {'G95K': 2},
     'EU UK Armoured Infantry': {'L7': 3}, 'EU UK FST': {'L7': 3}, 'EU UK Gurkhas': {'L85': 2}, 'EU UK Assault Pioneers': {'L85': 2},
-    'EU IT Bersaglieri': {'MG4259': 2}, 'EU IT Bersaglieri Assalto': {'ARX': 1}, 'EU IT Lagunari': {'ARX': 1}, 'EU IT Guastatori': {'ARX': 1, 'MG4259': 2},
+    'EU IT Bersaglieri': {'MG4259': 2}, 'EU IT Bersaglieri Assalto': {'ARX': 1, 'MINIPARA': 3}, 'EU IT Lagunari': {'ARX': 1}, 'EU IT Guastatori': {'ARX': 1, 'MG4259': 2},
     'EU IT Acquisitori': {'ARX': 1},
 }
 # No unit has a card in two specs, except a supply truck (Osama 25 Dec 2026 18:56: "we have so many shared units between SAS And the UK Mech spec, we never share
