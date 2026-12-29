@@ -250,7 +250,7 @@ CARDS = {
     'EU FR SAED': (S24, 'Éclaireurs SAED', 61, 75, 4, SHOCK, None, LATVIA, [(1, 'HK416F', 'HK269F'), (3, 'HK416F', 'APILAS'), (1, 'SCARPR', None), (1, 'EVOLYS', None)]),
     'EU FR Tireurs': (S24, "Tireurs d'élite Hécate II", 278, 75, 4, SHOCK, None, BSNIPER, [(1, 'HK416F', None), (1, 'SCARPR', None), (1, 'HECATE', None)]),   # shock as the other French squads: the spotter's HK416F is a T2 rifle
     # ---- United Kingdom: The Iron Division
-    'EU UK Armoured Infantry': (S80, 'Armoured Infantry', 57, 65, 8, SHOCK, None, ARMY, [(1, 'L85', 'L123'), (4, 'L85', 'NLAW'), (1, 'L7', None), (1, 'L7', 'NLAW')]),   # Osama 29 Dec 2026 02:08: seven men (one rifle and one grenade launcher less), five NLAW; 13:3x: "armored infantry lose the L129A1 and get 1 more GPMG": the marksman is the second gunner and keeps his NLAW
+    'EU UK Armoured Infantry': (S80, 'Armoured Infantry', 57, 65, 8, SHOCK, None, ARMY, [(1, 'L85', 'L123'), (4, 'L85', 'NLAW'), (2, 'L7', None)]),   # Osama 29 Dec 2026 02:08: seven men (one rifle and one grenade launcher less), five NLAW; 13:3x: "armored infantry lose the L129A1 and get 1 more GPMG"; 13:51: "armored infantry carry 4 NLAW" (the second gunner had kept the marksman's)
     'EU UK Gurkhas': (S91, 'Royal Gurkha Rifles', 64, 75, 3, ELITE, 'smoke4', ARMY, [(1, 'L85', 'L123'), (2, 'L85', 'NLAW'), (4, 'L85', None), (1, 'L7', None)]),
     'EU UK Rangers': (S91, 'Ranger Regiment', 72, 90, 2, ELITE, None, RANGER, [(2, 'KS1', 'L123'), (3, 'KS1', 'NLAW'), (1, 'KS1', None), (1, 'L7', None), (1, 'L129', None)]),
     'EU UK NLAW Section': (S80, 'NLAW Tank Hunters', 707, 70, 4, SHOCK, None, ARMY, [(6, 'L85', 'NLAW')]),   # Osama 29 Dec 2026 02:04: "lose mg gain 1 more nlaw"
@@ -296,8 +296,9 @@ CARDS = {
     # ---- Osama 29 Dec 2026 02:2x-02:4x: the Iron Division "needs better infantry ... 1 or 2 more infantry units that are elite units even", "netherlands needs a CQC SOF team",
     # "YOU create those squads"; 03:21 on Virgil's plan: "Scots Guards sounds good lets add that one", "NLMARSOF M-Squadron are good add those". Last in the list, so that no unit number moves.
     # Scots Guards: a real armoured infantry battalion on Warrior (1st Battalion), seven men so that they fit it. Elite armour and machine guns. Osama 29 Dec 2026 13:3x: "scotsguard get L403A1 rifles":
-    # the four L85A3 are L403A1 (the elite round, 500 m on the card as on every L403A1); the grenade launcher stays on the first.
-    'EU UK Scots Guards': (S80, 'Scots Guards', 57, 80, 4, ELITE, None, ARMY, [(1, 'KS1', 'L123'), (3, 'KS1', 'NLAW'), (2, 'L7', None), (1, 'L129', None)]),
+    # the four L85A3 are L403A1 (the elite round, 500 m on the card as on every L403A1); the grenade launcher stays on the first. 13:51: "scots guard give them Carl Gustavs with 6 ammo tandem":
+    # one rifleman carries the Carl Gustaf M4 with six tandem rounds in place of his NLAW, as in the Paras and the Mariniers; two NLAW stay.
+    'EU UK Scots Guards': (S80, 'Scots Guards', 57, 80, 4, ELITE, None, ARMY, [(1, 'KS1', 'L123'), (1, 'KS1', 'CG4'), (2, 'KS1', 'NLAW'), (2, 'L7', None), (1, 'L129', None)]),
     # M-Squadron: NLMARSOF's counter-terror squadron, the close-quarter team of the marine spec. Shotguns, P90 and MCX at 100 to 400 m on the card, one flashbang, no anti-tank weapon.
     'EU NL M-Squadron': (S92, 'NLMARSOF M-Squadron', 150, 80, 2, ELITE, 'smoke4', DELTA, [(2, 'M590', None), (2, 'P90', None), (2, 'MCX', None), (1, 'MCX', 'FLASH'), (1, 'MINIPARA', None)]),
 }
