@@ -26,3 +26,6 @@ Osama picks the photo; table in `tools/pla-specs/osama_cards_squads_1229.py`, pi
 - The SAS photo was relit by an image generator (same men and poses). The recon photo is upright: its sky and meadow are extended to both sides, the man is the original.
 - The width and height must be multiples of 4: for other sizes `CardIcons.cs` copies the picture without its transparency.
 - The sources are press photos without a stated licence: check that before a public release.
+- `squad_style_osama.py` (the Dutch squads and the German boarding / coastal squads) paints the look from the photo itself, without an image generator: the cut-out separates the people from the
+  background, the background is darkened and coloured, light comes from one side, smoke and sparks go on top. Kind `sf` = near-black purple grey, red smoke, red light; kind `line` = one colour tone per card.
+  Input: `b2/src` (816x548 crop) and `b2/masks` (cut-out) beside the script. Then add the fade of `FA_EU_INF_SAS-Portrait.png` as transparency. Sources of the photos: `docs/credits/euro-squad-photos.md`.

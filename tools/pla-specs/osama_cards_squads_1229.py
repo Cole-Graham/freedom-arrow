@@ -10,6 +10,12 @@ PICTURES = {
     'GURKHAS': ('EU UK Gurkhas',),
     'RANGERS': ('EU UK Rangers',),
     'RECON': ('EU UK Recce Patrol', 'EU UK FST', 'EU UK Pathfinders'),   # the British recon squads that are not special forces or snipers
+    # Virgil's channel, 03:10 to 03:14: he sent the photo and named the squad, "stylize these for unit cards", "using the games art". Made with tools/cards/squad_style_osama.py
+    'NLMARSOF': ('EU NL MARSOF',),   # special forces look
+    'MARINIERS': ('EU NL Mariniers',),   # special forces look
+    'NLSPIKE': ('EU NL Spike',),
+    'SCHERPSCHUTTERS': ('EU NL Scherpschutters',),
+    'KUESTENEINSATZ': ('EU DE Kuesteneinsatz', 'EU DE Bordeinsatz'),
 }
 
 
