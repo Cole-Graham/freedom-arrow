@@ -116,7 +116,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); airReach.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeSeen.Clear(); strikeIdle.Clear(); SamPlaneReset(); FightReset(); CapsReset(); hitAt.Clear(); threatAt.Clear(); raidTold.Clear(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); squadAmmo.Clear(); squadStill.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); airReach.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeSeen.Clear(); strikeIdle.Clear(); SamPlaneReset(); FightReset(); CapsReset(); LanesReset(); hitAt.Clear(); threatAt.Clear(); raidTold.Clear(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); squadAmmo.Clear(); squadStill.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -321,7 +321,7 @@ internal static partial class Commander
                 }
                 if (card.Swap > 0 && swapLogs < 10)
                     foreach (var u in got) { try { if (bus.Gameplay.GetUnitInfo.Invoke(u, out string name, out _)) { swapLogs++; Log($"bot {b.Uid}: unit-swap {card.U.Name} -> unit {card.Swap} requested; the game made '{name}'"); } } catch (Exception x) { Err("swap check", x); } }
-                if (buy.Scout) { foreach (var u in got) { b.Units[u] = card.U.Type == 8 ? Role.Heli : Role.Recon; b.Scouts[u] = (-99f, Vector3.zero); } } else { tf.Front = buy.FrontAa; if (buy.For > 0 && !buy.FrontAa) foreach (var u in tf.Units) b.Army.Join(u, buy.For); if (buy.FrontAa) foreach (var x in buy.Extra) if (x.R != Role.AA && x.UnitId != card.UnitId) tf.Mates[x.UnitId] = x.R; if (!(AiRules.AaHelis.On(b.Group.Plus) && card.AaHeli)) b.Forces.Add(tf); }
+                if (buy.Scout) { foreach (var u in got) { b.Units[u] = card.U.Type == 8 ? Role.Heli : Role.Recon; b.Scouts[u] = (-99f, Vector3.zero); } } else { tf.Front = buy.FrontAa; if (buy.For > 0 && !buy.FrontAa) foreach (var u in tf.Units) b.Army.Join(u, buy.For); if (buy.Req == null && !buy.Sent && !buy.FrontAa) foreach (var u in tf.Units) JoinLane(b, u, "new"); if (buy.FrontAa) foreach (var x in buy.Extra) if (x.R != Role.AA && x.UnitId != card.UnitId) tf.Mates[x.UnitId] = x.R; if (!(AiRules.AaHelis.On(b.Group.Plus) && card.AaHeli)) b.Forces.Add(tf); }
                 b.Sink = null;
             }
         }
@@ -579,7 +579,7 @@ internal static partial class Commander
         dump = default; var l = Dumps(b); var big = l.Where(c => c.kg >= 300f).ToList(); if (big.Count > 0) l = big;
         if (need > 0f && l.Count > 0) { var full = l.Where(c => c.kg >= Math.Min(need, 2000f)).ToList(); l = full.Count > 0 ? full : new() { l.OrderByDescending(c => c.kg).First() }; }
         if (l.Count == 0) { what = "the depot (no supply dump yet: waits for the next truck)"; return b.Depot; }
-        var best = l.OrderBy(c => Flat(c.at, from == Vector3.zero ? b.Depot : from)).First(); dump = best.e; what = $"a supply dump {Flat(best.at, from):0} away ({best.kg:0} kg)"; return best.at;
+        var best = l.OrderBy(c => Flat(c.at, from == Vector3.zero ? b.Depot : from)).First(); if (OwnLane(b) && Tune.LaneRepair.For(b.Uid) >= 0.5f && from != Vector3.zero) best = LaneDump(b, l, best, from); dump = best.e; what = $"a supply dump {Flat(best.at, from):0} away ({best.kg:0} kg)"; return best.at;
     }
     static Il2CppDefaultEcs.EntitySet weaponSet; static bool aimBroken; static readonly Dictionary<int, string> aimedAt = new();   // loaded transport UID -> the enemy unit aiming at it
     static void ReadState(bool force = false)
@@ -1845,7 +1845,7 @@ internal static partial class Commander
                     float at0 = b.RepairArrive.TryGetValue(u, out float ar0) ? ar0 : -1f;
                     b.Retreating.Remove(u); b.Rearming.Remove(u); depotStill.Remove(u); b.Cover.Remove(u); b.RepairAt.Remove(u); b.RepairArrive.Remove(u); b.RepairBestHp.Remove(u); b.RepairProgressAt.Remove(u);
                     var tf = new TaskForce { Kind = role, Support = role is Role.Arty or Role.AA, StageAt = now, Front = AiRules.FrontAa.On(b.Group.Plus) && role == Role.AA && !b.LrSam.Contains(u) && !b.StaticRadar.Contains(u) && !b.Spaag.Contains(u) }; tf.Units.Add(u); b.Forces.Add(tf);   // Front: MANPADS and SHORAD go back to their group, not to the rear park
-                    S(b, why == "repaired" ? "back_in_action_repaired" : "back_in_action_timeout");
+                    S(b, why == "repaired" ? "back_in_action_repaired" : "back_in_action_timeout"); JoinLane(b, u, "repaired");
                     if (Few(backLogs++, 40)) Log($"bot {b.Uid}: unit {u} ({role}) back in action ({why}) {now - since:0} s after the order{(at0 >= 0f ? $", {now - at0:0} s at the depot" : "")} ({hp / max:P0} health{(rearm ? $", {ap:0} % ammo" : "")})");
                 }
                 continue;

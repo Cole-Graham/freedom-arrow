@@ -392,7 +392,7 @@ internal static partial class Commander
     }
     static void Track(float now)
     {
-        if (now - trackAt < 5f || stateBroken || trackErrors > 3) return; trackAt = now;
+        if (now - trackAt < 5f || stateBroken || trackErrors > 3) return; trackAt = now; Drives(now);
         try
         {
             if (track == null) { var dir = Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FreedomArrow", "diagnostics"); Directory.CreateDirectory(dir); TrackFile = Path.Combine(dir, $"ai-track-{(LogUpload.Session.Length > 0 ? LogUpload.Session : DateTime.Now.ToString("yyyyMMdd-HHmmss"))}.jsonl"); track = new StreamWriter(new FileStream(TrackFile, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete)) { AutoFlush = true }; }

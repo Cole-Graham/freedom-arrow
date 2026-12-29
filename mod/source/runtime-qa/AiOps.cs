@@ -92,6 +92,8 @@ internal static class AiOps
         var l = new List<int>(); float last = float.MinValue; foreach (var (z, a) in zones.Where(z => z.Middle).Select(z => (z, Along(z.X, z.Z, from, to).across)).OrderBy(q => q.across)) if (last == float.MinValue || a - last >= 300f) { l.Add(z.Id); last = a; } return l;
     }
     internal static int LaneAt(List<int> names, List<OpsZone> zones, float x, float z, (float x, float z) from, (float x, float z) to) { float a = Along(x, z, from, to).across; return names.OrderBy(n => zones.First(q => q.Id == n) is var q ? Math.Abs(Along(q.X, q.Z, from, to).across - a) : 0f).First(); }
+    // which group a tank that stands in this lane joins (lane_join): the one it has when that goes for a zone of the lane, else the nearest that does, -1: none. groups: number, lane of the zone it goes for, distance, whether it may take one more
+    internal static int LaneGroup(int own, int lane, List<(int part, int lane, float far, bool open)> groups) => groups.Any(g => g.part == own && g.lane == lane) ? own : groups.Where(g => g.lane == lane && g.open).OrderBy(g => g.far).Select(g => g.part).DefaultIfEmpty(-1).First();
     // does a tank or IFV that a deadly weapon aims at back off (tank_threat_back)? 90 matches, 1,301 tanks of the general shot dead: 862 were on their way to the repair already, ordered at 29 % health and dead 9 s later; from the first hit to that order 1 s
     internal static bool BacksOff(float hp, float limit, float sinceHit) => hp < limit || sinceHit < 10f;
     internal static float EnemyAt(List<OpsEnemy> es, float x, float z, float r) => es.Where(e => D(e.X, e.Z, x, z) < r).Sum(e => e.Age <= 30f ? e.Value : e.Value * 0.5f);
