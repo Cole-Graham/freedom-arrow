@@ -85,9 +85,10 @@ public partial class Mod
 
     // Called after a model is built for a unit (Apply) and when the player picks a scheme. Returns the number of renderers that show a scheme
     // sheet (0 for the default scheme).
+    static bool HasPaint(string unit) => paintSchemes.TryGetValue(unit, out var l) && l is { Length: > 0 };
     static int ApplyPaint(GameObject root, string unit)
     {
-        if (root == null || !paintSchemes.ContainsKey(unit)) return 0;
+        if (root == null || !HasPaint(unit)) return 0;
         var scheme = CurrentPaint(unit); int painted = 0;
         foreach (var r in root.GetComponentsInChildren<MeshRenderer>(true))
         {
@@ -132,11 +133,14 @@ public partial class Mod
             var unit = __instance._unit; if (unit == null) return;
             paintSchemes.TryGetValue(unit.Name, out var list);
             bool ours = map.ContainsKey(unit.Name);
-            if (!ours && (list == null || list.Length == 0)) return;          // vanilla model: vanilla skins
+            // 0.3.67 (Osama 28 Dec 2026: unlock the paint schemes button for dev units): paint-schemes-dev.json, written by dev model builds only, names
+            // the dev units on our models. One with no extra paint has an empty list: its button opens and shows "Default" alone.
+            bool onlyDefault = list is { Length: 0 };
+            if (!ours && list == null) return;          // vanilla model: vanilla skins
             var buttons = __instance._activeSkinButtons;
             foreach (var b in buttons) if (b != null) b.gameObject.SetActive(false);
             buttons.Clear();
-            if (list == null || list.Length == 0)
+            if (list == null)
             {
                 // 0.3.37 (Osama 21 Nov: the Z-10 card showed the donor's vanilla skins). Our model with one colour set: the donor's skins never
                 // showed on it, so the paint menu is hidden.
@@ -169,7 +173,7 @@ public partial class Mod
                 if (!__instance._skinMenuButton._interactable) { __instance._skinMenuButton._interactable = true; __instance._skinMenuButton.State = Il2CppBrokenArrow.Client.Ecs.UI.BaseElements.Utils.UiElementState.Base; }
             }
             if (__instance._selectedSkinName != null) __instance._selectedSkinName.text = PaintLabel(cur);
-            if (__instance._selectedSkinDescription != null) __instance._selectedSkinDescription.text = "Paint scheme from the model pack. Shown in the Arsenal and in your battles.";
+            if (__instance._selectedSkinDescription != null) __instance._selectedSkinDescription.text = onlyDefault ? "This model came with one paint scheme." : "Paint scheme from the model pack. Shown in the Arsenal and in your battles.";
             MelonLogger.Msg($"FAMODELS_PAINT card {name}: {schemes.Length} scheme button(s), current '{PaintLabel(cur)}'");
         }
         catch (Exception ex) { MelonLogger.Error("FAMODELS_PAINT card: " + ex); }

@@ -18,8 +18,9 @@ Release and RC builds (Lateralus 12 Dec 2026 15:2x: "I will be releasing 0.9.13 
 (272 of 349 in 0.2.165); a release has neither, and the full set would add 8.9 GB nobody could use.
 Native files are not pinned in payload-manifest.json, pla-package-manifest.json or the FAAssets manifest (as in 0.9.13-dev.6-native.1):
 the game would hash 6 GB at every start, and FANative reads them through the game's own Addressables."""
-import json, zlib
+import json, sys, zlib
 from pathlib import Path
+sys.path.append(str(Path(__file__).resolve().parents[1] / 'pla-specs'))   # unit_status
 
 SETS = Path('/home/sam/tars/work/ba-dev/replicas/codex/work/native-sets')
 PRE = 'UserData/FreedomArrow/Native/'
@@ -41,7 +42,6 @@ def newest_set(release=False):
     r = sets[-1] / 'release'
     assert (r / 'native-map.json').is_file(), f'no release native set in {sets[-1]} (build one without the dev-only units)'
     # build-sets.sh works on a copy of the dev-only list on the PC; an old copy stops here (Lateralus 28 Dec 2026: one list)
-    import sys; sys.path.append(str(Path(__file__).resolve().parents[1] / 'pla-specs'))
     from unit_status import is_dev_only
     bad = [n for n in json.loads((r / 'native-map.json').read_text())['units'] if is_dev_only(n)]
     assert not bad, (f'{r} has dev-only units: copy dev-only-units.json to ~/ba-native on the PC and build the release sets again', bad[:10])
@@ -89,7 +89,31 @@ def model_step(override, z, release=False):
         raise SystemExit(f'STOP: {len(new)} new unit(s) would load through FAModels, which is not allowed (Lateralus 19 Dec): {new}. '
                          'Build them into the native sets (tools/native-models/mkset.py + build-sets.sh) so this set lists them.')
     override[MODELS] = json.dumps(mj, ensure_ascii=False, separators=(',', ':')).encode()
-    return {'set': s.name, 'native': len(native)}
+    return {'set': s.name, 'native': len(native), 'dev units with a paint button': paint_dev(override, z, m, release)}
+
+
+PAINT = 'UserData/FAModels/paint'
+
+
+def paint_dev(override, z, native, release=False):
+    """paint-schemes-dev.json (PaintSchemes.cs 0.3.67; Osama 28 Dec 2026: "unlock the paint schemes button for me for dev units"). The game greys the button out for a unit whose prefab has
+    no skins, which is every native model. Dev model builds only: a dev unit that shows another unit's model (MODEL_OF) gets that unit's paints and swatches, one without extra paint an empty
+    list, so its button opens with "Default" alone. A release keeps no such file."""
+    from unit_status import is_dev_only
+    dev = PAINT + '-schemes-dev.json'; names = set(z.namelist()) | set(override)
+    if release:
+        if dev in names: override[dev] = b'{}'
+        return 0
+    have = {}
+    for k in sorted(n for n in names if n.startswith(PAINT + '-schemes') and n.endswith('.json') and n != dev): have.update(json.loads(_bytes(override, z, k)))
+    out = {n: [] for n in sorted(set(native) | set(MODEL_OF)) if is_dev_only(n) and n not in have}; file = lambda n: ''.join(c if c.isalnum() else '_' for c in n)
+    for n in set(out) & set(MODEL_OF):
+        out[n] = have.get(MODEL_OF[n], [])
+        for s in out[n] and ['Default', *out[n]]:
+            a, b = (f'{PAINT}/{file(x)}@{s}.png' for x in (MODEL_OF[n], n))
+            if a in names: override[b] = _bytes(override, z, a)
+    override[dev] = json.dumps(out, ensure_ascii=False, indent=1).encode()
+    return len(out)
 
 
 # Units without a model of their own that show another unit's native model: unit Name -> that unit's Name. No new model and no FAModels entry, the row only points at an address the
@@ -99,6 +123,8 @@ MODEL_OF = {'UK Typhoon FGR4': 'DE Eurofighter Typhoon', 'UK Wildcat HMA2': 'TES
             'UK Typhoon F2': 'DE Eurofighter Typhoon',
             # Spec 92 (Osama 27 Dec 2026; tools/pla-specs/nlde_marines_1227.py): the Dutch Leopard 2A6MA2 is the German Leopard 2A6, the Dutch Fennek the German one
             'NL Leopard 2A6MA2': 'DE Leopard 2A6', 'NL Fennek LVB': 'TEST DE Fennek MG3',
+            # Osama 28 Dec 2026 17:50 and 17:51: the Schakal RCT30 shows our Boxer CRV (both stand on the Vilkas, same turret point)
+            'DE Schakal': 'DE Boxer CRV',
             # Osama 28 Dec 2026, 13:57 ("the v2,v3 takes over as the primary"; "Boxer MIV (replace the model with the GTK Boxer A2)"; tools/pla-specs/osama_units_out_1228.py): the old card keeps
             # its number and shows the newer model. These units have a model of their own in the sets up to 0.2.191; this list goes first
             'TEST FR EBRC Jaguar': 'FR EBRC Jaguar v2', 'TEST FR Crotale NG': 'FR Crotale NG v2', 'TEST FR CAESAR': 'FR CAESAR v2', 'TEST FR Tiger HAP': 'FR Tiger HAP v2', 'TEST FR VBCI': 'FR VBCI 2',

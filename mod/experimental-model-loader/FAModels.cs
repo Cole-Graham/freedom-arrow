@@ -8,7 +8,7 @@ using Il2CppBrokenArrow.DataBase.Models;
 using System.Text.Json;
 using Il2CppBrokenArrow.Shared.Ecs.MemoryController;
 
-[assembly: MelonInfo(typeof(FAModels.Mod), "FAModels", "0.3.66", "Freedom Arrow")]
+[assembly: MelonInfo(typeof(FAModels.Mod), "FAModels", "0.3.67", "Freedom Arrow")]
 [assembly: MelonGame(null, "BrokenArrow")]
 namespace FAModels;
 
@@ -160,7 +160,7 @@ public partial class Mod : MelonMod
         {
             // ROC set (built before the holder layout): baked native model, paint only. A vanilla model has no FAM_ materials, so ApplyPaint
             // leaves it untouched.
-            if (paintSchemes.ContainsKey(unit)) { live.Add((root, unit)); ApplyPaint(root, unit); }
+            if (HasPaint(unit)) { live.Add((root, unit)); ApplyPaint(root, unit); }
             return;
         }
         int k = holder.name.IndexOf("|keep=", StringComparison.Ordinal);
@@ -178,7 +178,7 @@ public partial class Mod : MelonMod
         }
         int hidden = Hide(root);
         nativeViews.Add((root, unit, Time.realtimeSinceStartup));
-        if (paintSchemes.ContainsKey(unit)) { live.Add((root, unit)); ApplyPaint(root, unit); }
+        if (HasPaint(unit)) { live.Add((root, unit)); ApplyPaint(root, unit); }
         if (nativePaintLogged.Add(unit)) MelonLogger.Msg($"FAMODELS native {unit}: {moved} part(s) on their bones, {missing} bone(s) not found, {hidden} stand-in renderer(s) hidden, paint '{PaintLabel(CurrentPaint(unit))}'");
     }
     static readonly Dictionary<int, List<Renderer>> origs = new();

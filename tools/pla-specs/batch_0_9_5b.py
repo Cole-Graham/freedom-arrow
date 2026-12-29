@@ -1744,6 +1744,15 @@ for tab,fn in FIELD_TO_FILE.items():save('UserData/FreedomArrow/constants/'+fn,p
 # deck-migration.json (offline-mod/LocalSkirmish.cs, DeckConvert.cs): options of the base game that are on another unit now (old_deck_cards.py); before, it came from the base package.
 (SRC/'UserData/FreedomArrow/deck-migration.json').write_text(json.dumps(_moved,indent=2,sort_keys=True)+'\n')
 # skin-donors.json (SkinDonors.cs): dev-only cards that show a vanilla model get their parent's vanilla paint schemes; empty in releases (roc_hook).
+# The other dev-only units on a vanilla body (Osama 28 Dec 2026 "unlock the paint schemes button for me for dev units") take the paints of the game's unit with that body. A unit with a
+# native model of ours leaves the list in native_hook.data_step.
+if '-dev.' in V:
+    from unit_status import is_dev_only
+    _body={}
+    for _u in sorted(json.loads((a.vanilla/'Units.json').read_text()),key=lambda r:r['Id']):_body.setdefault(_u.get('ModelFileName'),_u['Id'])
+    for _i,_u in t['Units'].items():
+        if _u and _u.get('Type')!=2 and is_dev_only(_u['Name']) and _u.get('ModelFileName') in _body:rec.setdefault('skin_donors',{}).setdefault(str(_i),_body[_u['ModelFileName']])
+    print('PAINT DONORS',len(rec['skin_donors']))
 (SRC/'UserData/FreedomArrow/skin-donors.json').write_text(json.dumps({'units':rec.get('skin_donors',{})},indent=1,sort_keys=True)+'\n')
 # spotting-caps.json (SpottingCap.cs, OpticsGround -> cap): written from optics_w_1128 from 0.9.8 (Proposal W); before, it came from the 0.9.3 base.
 (SRC/'UserData/FreedomArrow/spotting-caps.json').write_text(json.dumps(spotting_caps,indent=2)+'\n')
