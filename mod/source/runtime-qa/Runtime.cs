@@ -90,6 +90,7 @@ public class Runtime : MelonMod
         ("SniperRof.LateUpdate",SniperRof.LateUpdate),
         ("TargetRestrict.LateUpdate",TargetRestrict.LateUpdate),
         ("LowAltSwitch.LateUpdate",LowAltSwitch.LateUpdate),
+        ("OrderHintBar.LateUpdate",OrderHintBar.LateUpdate),
         ("BuildingHealth.LateUpdate",BuildingHealth.LateUpdate),
         ("SameUnitClaim.LateUpdate",SameUnitClaim.LateUpdate),
         ("MissileDeconflict.LateUpdate",MissileDeconflict.LateUpdate),
