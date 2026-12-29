@@ -263,7 +263,7 @@ CARDS = {
     'EU IT Guastatori': (S90, 'Guastatori', 146, 60, 4, ELITE, 'smoke4', ESTONIA, [(1, 'ARX', 'PZF3'), (3, 'ARX', None), (2, 'ARX', 'T148'), (1, 'MG4259', None)]),
     'EU IT Lagunari': (S90, 'Lagunari', 57, 60, 3, SHOCK, None, ESTONIA, [(2, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (2, 'ARX', None), (1, 'ARX200', None), (2, 'MG4259', None)]),
     'EU IT Folgore': (S90, 'Squadra Folgore', 57, 55, 4, LINE, None, ESTONIA, [(2, 'ARX', None), (2, 'ARX', 'FOLGORE')]),
-    'EU IT Recupero': (S90, 'Squadra recupero', 57, 60, 3, LINE, 'recupero', ESTONIA, [(3, 'ARX', None), (1, 'MINIMI', None)]),
+    'EU IT Recupero': (S90, 'Squadra recupero', 57, 60, 3, LINE, 'recupero', ESTONIA, [(4, 'ARX', None), (4, 'MG4259', None)]),   # Osama 29 Dec 2026 02:33: eight men, four MG 42/59, four ARX160
     'EU IT Stinger': (S90, 'Squadra Stinger', 69, 50, 6, LINE, None, ESTONIA, [(2, 'ARX', None), (2, 'ARX', 'STINGER')]),
     'EU IT Esploratori': (S90, 'Esploratori', 726, 35, 8, LINE, 'bersaglieri', ESTONIA, [(1, 'ARX', 'PZF3'), (1, 'ARX', None), (1, 'ARX', 'GLX')]),
     'EU IT Acquisitori': (S90, 'Acquisitori 185° RRAO', 350, 90, 2, ELITE, 'rrao', ESTONIA, [(1, 'ARX', 'HERO30'), (1, 'ARX', None), (1, 'ARX200', None), (1, 'MINIPARA', None)]),
@@ -293,7 +293,7 @@ OPEN = {
     'EU DE Panzergrenadiere': {'G95K': 2}, 'EU DE MG-Gruppe': {'G95K': 2},
     'EU UK Armoured Infantry': {'L7': 3}, 'EU UK FST': {'L7': 3}, 'EU UK Gurkhas': {'L85': 2}, 'EU UK Assault Pioneers': {'L85': 2},
     'EU IT Bersaglieri': {'MG4259': 2}, 'EU IT Bersaglieri Assalto': {'ARX': 1, 'MINIPARA': 3}, 'EU IT Lagunari': {'ARX': 1}, 'EU IT Guastatori': {'ARX': 1, 'MG4259': 2},
-    'EU IT Acquisitori': {'ARX': 1},
+    'EU IT Acquisitori': {'ARX': 1}, 'EU IT Recupero': {'MG4259': 2},
 }
 # No unit has a card in two specs, except a supply truck (Osama 25 Dec 2026 18:56: "we have so many shared units between SAS And the UK Mech spec, we never share
 # unless its a logistic truck"). Until then the Rangers, Gurkhas, Javelin and Starstreak detachments and the Fire Support Team had a second card in spec 91. Now: Rangers
