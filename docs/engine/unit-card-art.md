@@ -20,6 +20,10 @@ oval) when the mouse is over the card. Vanilla draws both on one 816x548 frame, 
     bottom or taller than 60% of it fades out over its lowest 22%.
   - `_HOVER`: colour picture, oval around the unit (radii 62%/72% of its box, capped 47%/42% of the frame, at least 34%/30%; 40 px inset,
     ~28 px soft edge), same bottom fade.
+  - Since 28 Dec 2026, for a unit that stands free in the frame (not cut by the bottom or a side), the oval and the bottom fade follow its *body*: the
+    columns with at least 14% and the rows with at least 15% of the fullest one, so barrels and antennas do not count. Oval centre = middle of the body, at
+    most 55 px from the middle of the whole unit (wings); radii 68% / 90% of the body, 38% to 47% of the width and 36% to 42% of the height, inside the
+    frame. The unit itself is always whole, also outside the oval, as in FORECON_HOVER. Units cut by the frame (nearly every squad) keep the rule above.
   - Built once per card, DXT-compressed, kept for the session. Black Eagle keeps its card picture (its card is a crop of a larger
     screenshot). New FA card pictures need a mask: run the mask script, then copy `<card>.mask.png` into `icons/`.
 - Logs: `FREEDOM_ARROW_CARD_ART <address> made (n so far)` for the first 3 and every 25th; `FREEDOM_ARROW_CARD_ART_FAILED` turns it off
@@ -27,3 +31,4 @@ oval) when the mouse is over the card. Vanilla draws both on one 816x548 frame, 
 
 ## Document change log
 - 2026-12-10 17:4x PST (America/Los_Angeles) — First version (Lateralus: transparent battle card art and hover for every FA unit).
+- 2026-12-28 19:17 PST (America/Los_Angeles) — Oval centred on the body of the vehicle, no wheel fade because of an antenna (Lateralus: "some of these seem off-center from the actual vehicle").
