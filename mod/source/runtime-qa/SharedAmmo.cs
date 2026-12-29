@@ -33,7 +33,9 @@ static class SharedAmmo
         return i>=0&&name.EndsWith(']')&&int.TryParse(name.AsSpan(i+Tag.Length,name.Length-i-Tag.Length-1),out int n)?n:0;
     }
     // Both counts after shots and supply since the last check: every change of either count changes the one pool. Equal counts are taken as they are.
-    internal static int Merge(int last,int a,int b,int max)=>a==b?a:Math.Clamp(a+b-last,0,Math.Max(0,max));
+    // A dead carrier lowers the maximum and the game cuts both counts to it: the last count is cut too, or a shot in the same tenth of a second
+    // would take the cut off again (40 left, a carrier dies, the other fires: 20 and 19 are 19, not 0).
+    internal static int Merge(int last,int a,int b,int max)=>a==b?a:Math.Clamp(a+b-Math.Min(last,max),0,Math.Max(0,max));
 
     public static void LateUpdate()
     {
