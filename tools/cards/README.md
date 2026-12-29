@@ -23,6 +23,8 @@ Osama picks a photo; the card is a new painting after it, not the photo with a f
 Table: `tools/pla-specs/osama_cards_squads_1229.py`; pictures `icons/FA_EU_INF_<name>-Portrait.png` (816x548, soft fade) and `.mask.png`.
 
 What makes a card look like the game's own:
+- Keep the photo's own composition: the same people, places, poses and equipment; only light, colour, background haze and rendering change (Osama 29 Dec 03:24: "you deviated kinda far from the original images"). Say in the
+  image text "laid over each other, the outlines must match" and list every person; no added people, explosions or gear.
 - One strong colour for the whole picture (steel blue, amber, storm green, dusk violet, forest green, red). One hero in front, sharp and dark; the others sink into dust, rain, mist or smoke.
 - Faces in shadow, camouflage paint or a scarf: generic men, no likeness of the people in the photo. No yellow training caps, no flags of another country, no readable names.
 - Special forces = red, and THE RED IS THE LIGHT: it hits the soldiers from one side only (goggles, scarf, forearm, rifle), the rest is nearly black, the cloth has no tan or green of its own.
