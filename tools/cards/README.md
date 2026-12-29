@@ -17,15 +17,49 @@ vehicle is as bright as on focolate's cards), contact sheet, and with `--put` th
 
 The Shaanxi SX2121, SX2306 and SX2306 Cargo have no Chinese model yet (the game shows the LMTV and the HEMTT), so they keep those pictures.
 
-## Squad cards from photos (29 December 2026)
+## Squad cards in the game's art style (29 December 2026)
 
-Osama picks the photo; table in `tools/pla-specs/osama_cards_squads_1229.py`, pictures `icons/FA_EU_INF_<name>-Portrait.png` (816x548 with the soft fade) and `.mask.png`.
-- `squad_photo.py NAME PHOTO X Y WIDTH [red|day] ['*BRIGHTNESS']` crops, grades and fades. `red` = special forces: night with a red glow, as `FA_CN_INF_SF_CQC`. `day` = all others.
-  It takes the fade from `ref/SF_CQC.png` (a copy of that card) and writes to `gen/`.
-- The people stay as photographed. Changed: yellow blank-firing caps and tape (dark), flags of another country (plain patch), readable name tapes (blurred).
-- The SAS photo was relit by an image generator (same men and poses). The recon photo is upright: its sky and meadow are extended to both sides, the man is the original.
-- The width and height must be multiples of 4: for other sizes `CardIcons.cs` copies the picture without its transparency.
-- The sources are press photos without a stated licence: check that before a public release.
+Osama picks a photo; the card is a new painting after it, not the photo with a filter (29 Dec 03:14: "you need to be stylizing these to the game's art style", "look at how the red is done").
+Table: `tools/pla-specs/osama_cards_squads_1229.py`; pictures `icons/FA_EU_INF_<name>-Portrait.png` (816x548, soft fade) and `.mask.png`.
+
+What makes a card look like the game's own:
+- One strong colour for the whole picture (steel blue, amber, storm green, dusk violet, forest green, red). One hero in front, sharp and dark; the others sink into dust, rain, mist or smoke.
+- Faces in shadow, camouflage paint or a scarf: generic men, no likeness of the people in the photo. No yellow training caps, no flags of another country, no readable names.
+- Special forces = red, and THE RED IS THE LIGHT: it hits the soldiers from one side only (goggles, scarf, forearm, rifle), the rest is nearly black, the cloth has no tan or green of its own.
+  Wrong: evenly lit men in a row with red smoke behind them. Compare with DELTA_FORCE and SPETSNAZ_ALPHA.
+- Head below the top sixth (the name is there), nothing important in the right eighth and the lowest quarter (icons and stats).
+
+Steps:
+1. Take two of the game's cards with the wanted colour from the `unitportraits` bundle as the style guide.
+2. Image generator (Codex image edit) with photo + the two cards. Text of the Gurkha card as a pattern:
+
+```
+Use your built-in image generation (image edit) tool to make exactly ONE picture. Do not write any code to draw it.
+
+FIRST attached image = a reference photograph: take from it the soldiers' poses, their arrangement, uniforms, camouflage pattern, headgear, equipment and weapons.
+SECOND and THIRD attached images = unit cards of the strategy game Broken Arrow. They are the ART STYLE to match exactly.
+
+Paint a new Broken Arrow unit card of the scene in the photograph. It must look like it was made by the same artist as the second and third image, NOT like a photograph with a filter:
+- Digital matte painting / photobash key art: painterly brushed detail, hard gritty micro-contrast on cloth and gear, dramatic light, crushed darks.
+- The whole picture lives in ONE strong colour mood: burnt amber and dark olive, warm dust, as in the second image.
+- Depth in layers: the big shouting soldier on the right with the raised kukri knife sharp, contrasty and dark against a much lighter hazy background; everyone behind sinks into atmosphere with less contrast.
+- Atmosphere everywhere: thick amber smoke, flying dirt and dust, sparks, splashes of earth.
+- Background: a battlefield in amber smoke with a faint ridge line; two distant explosions of earth.
+- Faces are mostly in deep shadow under the headgear, with camouflage paint or scarf: generic soldiers, no likeness of the people in the photograph.
+- British Gurkhas: dark green berets with the small silver crossed kukris badge, green-brown DPM woodland uniforms, curved kukri knives raised in a war cry. Keep about five men; the men further back are half lost in the smoke. A small faded Union Jack on the front man's sleeve is fine.
+- Correct anatomy: two arms and two hands each, five fingers, rifles straight and complete, held as in the photograph. No yellow or orange training caps or tape on the weapons.
+- No text, numbers, name tapes, logos, watermark, border or frame.
+Frame: landscape 1536x1024, the main figures fill the frame from head to about the knees like in the game cards, some air above the heads. The lowest fifth is dark and quiet (it fades out in the game).
+Save the picture as gen/GURKHAS_art1.png in the current folder and check that the file exists. Then stop.
+```
+3. `squad_finish.py NAME PICTURE X Y WIDTH [RED]`: crop to 816x548 and the fade of the game's cards (reads `van/SCOUTS.png`, writes `gen/`). Width and height must be multiples of 4, or `CardIcons.cs`
+   copies the picture without its transparency.
+4. `squad_preview.py OUT.jpg COLUMNS "Name=PICTURE" ...`: the picture under a card layout, next to the game's own cards. Judge it there.
+5. Cut-out: `tools/icons-src/card_art_masks.py`. Then the table.
+
+The photos are press pictures without a stated licence: check that before a public release.
+
+The other way, without an image generator:
 - `squad_style_osama.py` (the Dutch squads and the German boarding / coastal squads) paints the look from the photo itself, without an image generator: the cut-out separates the people from the
   background, the background is darkened and coloured, light comes from one side, smoke and sparks go on top. Kind `sf` = near-black purple grey, red smoke, red light; kind `line` = one colour tone per card.
   Input: `b2/src` (816x548 crop) and `b2/masks` (cut-out) beside the script. Then add the fade of `FA_EU_INF_SAS-Portrait.png` as transparency. Sources of the photos: `docs/credits/euro-squad-photos.md`.
