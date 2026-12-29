@@ -1740,6 +1740,9 @@ with g.scope('uk'):print('KF51 1229',json.dumps(osama_kf51_1229.apply(t,g,ok,rec
 # German Leopard 2A8: Trophy in the armour package's name, +70; M1E3 6-7 s (Osama 29 Dec 02:18-02:20). See osama_armour_1229.py.
 import osama_armour_1229
 with g.scope('uk'):print('ARMOUR 1229',json.dumps(osama_armour_1229.apply(t,g,ok,rec)))
+# KF41 Lynx: the Type 100 CSV's numbers under German names, seven seats (Osama 29 Dec 02:23). See osama_kf41_1229.py.
+import osama_kf41_1229
+with g.scope('uk'):print('KF41 1229',json.dumps(osama_kf41_1229.apply(t,g,ok,rec)))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.
