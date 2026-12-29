@@ -296,6 +296,7 @@ def tune(path=None):
 def tuned(t):
     ok = lambda k, v: isinstance(k, str) and re.fullmatch(r'[a-z0-9_]{1,40}(@\d{1,9})?', k) and isinstance(v, (int, float)) and not isinstance(v, bool) and abs(v) < 1e6   # NaN is not below it
     return dict([(k, v) for k, v in t.items() if ok(k, v)][:200]) if isinstance(t, dict) else {}
+BEFORE = ('start_factor', 'income_factor')   # what the host's lobby asks for before the map loads (GET /numbers; StartNumbers.cs in the mod, Lateralus 28 Dec 2026): starting points and income of the general's side
 class Unknown(int):
     """known_enemy of a zone nobody has looked at: 0 for the triggers, as before, but a reminder says "unknown" and not 0"""
     def __format__(self, f): return 'unknown'
@@ -648,6 +649,9 @@ def main():
             return live[k]
     class H(BaseHTTPRequestHandler):
         def log_message(self, *x): pass
+        def do_GET(self):
+            code, out = (200, json.dumps({'tune': {k: v for k, v in tune().items() if k in BEFORE}})) if self.path.strip('/') == 'numbers' else (404, '{}')
+            b = out.encode(); self.send_response(code); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(b))); self.end_headers(); self.wfile.write(b)
         def do_POST(self):
             path, _, match = self.path.strip('/').partition('/'); text = self.rfile.read(int(self.headers.get('Content-Length', 0))).decode(); t = time.time(); rec = dict(time=round(t, 1), match=match, level=path); code, out = 200, '{}'
             try:

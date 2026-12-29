@@ -45,6 +45,12 @@ if (Environment.GetEnvironmentVariable("FAQUEUE_AI") is { Length: > 0 } ai)
         try { var a = await http.PostAsync($"{ai}/general/{match}", new StringContent(body)); return Results.Content(await a.Content.ReadAsStringAsync(), "application/json", null, (int)a.StatusCode); }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { return Results.StatusCode(503); }
     });
+    // starting points and income of the general's side, asked by the host's lobby before the map loads (Lateralus 28 Dec 2026; StartNumbers.cs)
+    app.MapGet(pre + "/ai/numbers", async () =>
+    {
+        try { using var stop = new CancellationTokenSource(3000); var a = await http.GetAsync($"{ai}/numbers", stop.Token); return Results.Content(await a.Content.ReadAsStringAsync(stop.Token), "application/json", null, (int)a.StatusCode); }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException) { return Results.StatusCode(503); }
+    });
 }
 var url = Environment.GetEnvironmentVariable("FAQUEUE_URL") ?? "http://127.0.0.1:8651";
 app.Run(url);

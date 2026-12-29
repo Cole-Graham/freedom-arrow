@@ -39,6 +39,7 @@ internal static partial class Commander
     static IntPtr gptSession; internal static float GptIncome(IntPtr session) => llm != null && gptSession != IntPtr.Zero && gptSession == session ? Tune.IncomeFactor.Value : VsAiLobby.GptIncome;
     static List<EnemyUnit> samsKnown = new();   // the long-range SAMs the general's side knows of, with their last place (CommanderPlanes.SamHolds)
     static AiGeneral llm; static string llmSide = "", llmMatch = ""; static float llmAt; static int llmErrors; static HttpClient llmHttp;
+    internal static string AiRoot => (RankedMenu.TestHub ? RankedMenu.TestHubRoot : "https://freedomarrow.app/hubs") + "/ai";   // Osama 23 Dec 2026: any host; the key stays on the server
     // flag: the offline test's flag file; gptSide: the side ChatGPT plays on a "vs AI ChatGPT" map, "" on every other map
     static void GeneralReset(string flag, string gptSide, IntPtr session)
     {
@@ -51,7 +52,8 @@ internal static partial class Commander
         }
         if (llmSide == "") return; llmMatch = "game-" + (offlineTest ? DateTime.Now.ToString("yyyyMMdd-HHmmss") : Guid.NewGuid().ToString()); llmHttp ??= new HttpClient { Timeout = TimeSpan.FromSeconds(130) };
         var http = llmHttp; string match = llmMatch;
-        string root = offlineTest ? "http://127.0.0.1:8977" : (RankedMenu.TestHub ? RankedMenu.TestHubRoot : "https://freedomarrow.app/hubs") + "/ai";   // Osama 23 Dec 2026: any host; the key stays on the server
+        string root = offlineTest ? "http://127.0.0.1:8977" : AiRoot;
+        if (gptSide != "") Tune.Begin(Tune.IncomeFactor, StartNumbers.Income);
         askAi = async (level, state) =>
         {
             var a = await http.PostAsync($"{root}/{level}/{match}", new StringContent(state)).ConfigureAwait(false); string t = await a.Content.ReadAsStringAsync().ConfigureAwait(false);
@@ -62,7 +64,7 @@ internal static partial class Commander
         {
             using var stop = new System.Threading.CancellationTokenSource(2000); var a = await http.PostAsync($"{root}/direct/{match}", new StringContent(body), stop.Token).ConfigureAwait(false); string t = await a.Content.ReadAsStringAsync(stop.Token).ConfigureAwait(false); return a.IsSuccessStatusCode ? t : throw new Exception(t);
         };
-        llm = new AiGeneral(askAi, s => MelonLoader.MelonLogger.Msg("FA_GENERAL " + s)) { Income = gptSide != "" ? VsAiLobby.GptIncome : 1f, IncomeNow = gptSide != "" ? () => GptIncome(session) : null, Start = gptSide != "" ? VsAiLobby.GptStart : 1f, Unlooked = offlineTest && (flag ?? "").Contains(", unknown zones"), OwnZones = offlineTest && (flag ?? "").Contains(", own zones"), EnemyIncome = enemyIncome, Split = !offlineTest || (flag ?? "").Contains(", split rule"), Free = !(offlineTest && (flag ?? "").Contains(", locks")) };   // the general decides, in every match; the locks only when an offline test asks for them (Osama's dev build of 24 Dec 2026; played in 25 test matches since g78, the locks once)
+        llm = new AiGeneral(askAi, s => MelonLoader.MelonLogger.Msg("FA_GENERAL " + s)) { Income = gptSide != "" ? Tune.IncomeFactor.Value : 1f, IncomeNow = gptSide != "" ? () => GptIncome(session) : null, Start = gptSide != "" ? FreedomArrow.Conquest.Prototype.GptStartPaid : 1f, Unlooked = offlineTest && (flag ?? "").Contains(", unknown zones"), OwnZones = offlineTest && (flag ?? "").Contains(", own zones"), EnemyIncome = enemyIncome, Split = !offlineTest || (flag ?? "").Contains(", split rule"), Free = !(offlineTest && (flag ?? "").Contains(", locks")) };   // the general decides, in every match; the locks only when an offline test asks for them (Osama's dev build of 24 Dec 2026; played in 25 test matches since g78, the locks once)
         MelonLoader.MelonLogger.Msg($"FA_GENERAL on for {llmSide} ({(gptSide != "" ? "vs AI ChatGPT map" : "offline test")}), up to four groups per bot, {(llm.Free ? "the general decides" : "with the locks")}, match {llmMatch}, {(llm.Unlooked ? "a zone nobody has looked at is unknown, " : "")}{(llm.OwnZones ? "what stands in a zone of ours is told, " : "")}{(newPicture ? "with the memory of what was spotted" : "old picture: the last 75 s")}{(llm.Split ? ", one group a bot until it is strong enough for two" : "")}");
     }
     // Ready check (Osama 22 Dec 2026: "just add a ready check to skip deployment phase"): in a watched test match (flag file with "ready") the deployment

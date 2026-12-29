@@ -36,8 +36,10 @@ internal static class Tune
         CommitNow = N("commit_now", 0.35f, 0f, 10f), CommitAfter30 = N("commit_30s", 1.6f, 0f, 20f), CommitAfter90 = N("commit_90s", 1.2f, 0f, 20f),   // from firing range into the zone: the known enemy is at most this share of ours; ours is so many times his
         PushAfter20 = N("push_20s", 1.2f, 0f, 20f), PushAfter50 = N("push_50s", 1f, 0f, 20f);   // the same when the general ordered the attack
     // "vs AI ChatGPT" maps only: the flat income of each bot on the general's side, so many times the normal one (Osama 28 Dec 2026, 20:30: "Can we tune how much income the llm gets without doing a patch"). Counts from the next answer on; what he is told
-    // (our_income_factor) follows it. Commander.GptIncome, read by FlatEconomy.cs. For the whole team: "@bot" does nothing. The starting points stay VsAiLobby.GptStart, they are paid before the first answer
+    // (our_income_factor) follows it. Commander.GptIncome, read by FlatEconomy.cs. For the whole team: "@bot" does nothing. From the first second on when the host's lobby got it (StartNumbers.cs)
     internal static readonly Number IncomeFactor = N("income_factor", 1.5f, 0.5f, 3f);
+    // the same maps: the starting points of each bot on his side. Paid once at battle load, so it counts for the next match only; the host's lobby asks for it (StartNumbers.cs)
+    internal static readonly Number StartFactor = N("start_factor", 1.5f, 0.5f, 3f);
     // money (AiBuy)
     internal static readonly Number
         PlaneShare = N("plane_share", 0.25f, 0f, 1f), PlaneCap = N("plane_cap", 900f, 0f, 5000f), PlaneCapNoStrike = N("plane_cap_no_strike", 400f, 0f, 5000f),   // the plane fund: share of the income, most it holds; the second one for a deck without a strike plane or without its SEAD plane
@@ -123,6 +125,15 @@ internal static class Tune
 
     static readonly HashSet<string> told = new();
     internal static void Reset() { foreach (var n in All) { n.Value = n.Today; n.Bots.Clear(); } told.Clear(); }
+    // one number of an answer {"tune": {...}}, within its limits; null: no answer, not JSON, or the number is not in it
+    internal static float? One(string answer, Number n)
+    {
+        if (string.IsNullOrEmpty(answer)) return null;
+        try { using var d = JsonDocument.Parse(answer); return d.RootElement.ValueKind == JsonValueKind.Object && d.RootElement.TryGetProperty("tune", out var t) && t.ValueKind == JsonValueKind.Object && t.TryGetProperty(n.Name, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out double x) && double.IsFinite(x) ? (float)Math.Clamp(x, n.Lo, n.Hi) : null; }
+        catch (JsonException) { return null; }
+    }
+    // a number known before the first answer; an answer without it puts today's value back, as in Read
+    internal static void Begin(Number n, float value) { n.Value = value; if (value != n.Today) told.Add(n.Name); }
     // the "tune" of an answer. What came is the whole list: a name that is not in it has today's value, so an answer without "tune" puts all of them back. Logs a name when it comes for the first time and when its value changes
     internal static void Read(JsonElement answer, Action<string> log)
     {

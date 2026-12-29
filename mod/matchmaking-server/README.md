@@ -27,6 +27,10 @@ Expect `ALL PASS` (21 checks).
 
 Test: start a private hub (`FAQUEUE_URL=http://127.0.0.1:8653 FAQUEUE_PREFIX=/hubs/test/hubs`), then `python ranked-test/ds1.py`. Expect `ALL OK` (18 checks).
 
+## Numbers of the DeepSeek general before the map loads (28 Dec 2026, Lateralus)
+
+`GET <prefix>/ai/numbers` passes on `GET /numbers` of the AI server (`FAQUEUE_AI`, `tools/ai-general/bridge.py`): `{"tune": {"start_factor": 1.5, "income_factor": 1.5}}`, only the names that are set in its `tune.json`. The host's DeepSeek lobby asks every 30 s (`StartNumbers.cs`). No route, no answer or no number: the game uses 1.5 for both.
+
 ## Undo on the deck
 
 ```

@@ -433,6 +433,11 @@ internal static class FreeSim
         N($"1.2 from {since:0} s, 1.5 again from {back:0} s, when the number is gone", since is >= 600f and < 700f && back is >= 900f and < 1000f && b.All(x => x.told == (x.t >= since && x.t < back ? 1.2f : 1.5f)));
         N("the estimate: what was paid before a change stays paid", b.All(x => { float m = x.t < since ? 1.5f * x.t : x.t < back ? 1.5f * since + 1.2f * (x.t - since) : 1.5f * since + 1.2f * (back - since) + 1.5f * (x.t - back); return Math.Abs(x.estimate - 2500f * (1500f + 200f * x.t / 60f) / (2250f + 200f * m / 60f)) <= 1.5f; }));
         var (c, _) = Run(true, (0f, "\"income_factor\":9")); N("beyond the limit: 3", c.Skip(1).All(x => x.told == 3f) && c.Count > 5); var (d, _) = Run(true, (0f, "\"income_factor\":1")); N("1: no factor told", d.Skip(1).All(x => x.told == null) && d.Count > 5); Tune.Reset();
+        // known before the first answer (StartNumbers.cs)
+        string s = "{\"tune\":{\"start_factor\":1.2,\"income_factor\":9}}"; N("the lobby's answer: 1.2 and the limit 3", Tune.One(s, Tune.StartFactor) == 1.2f && Tune.One(s, Tune.IncomeFactor) == 3f);
+        N("nothing in it, or no answer: null", new[] { "", "{}", "{\"tune\":{}}", "{\"tune\":7}", "[1]", "<html>404</html>", "{\"tune\":{\"start_factor\":\"2\"}}", "{\"tune\":{\"start_factor\":true}}" }.All(x => Tune.One(x, Tune.StartFactor) == null));
+        void Answer(string tune) { using var j = JsonDocument.Parse(With(tune)); Tune.Read(j.RootElement, _ => { }); }
+        Tune.Begin(Tune.IncomeFactor, 2f); N("it counts at once", Tune.IncomeFactor.Value == 2f); Answer("\"income_factor\":2"); N("and stays with the first answer", Tune.IncomeFactor.Value == 2f); Answer(""); N("an answer without it: 1.5", Tune.IncomeFactor.Value == 1.5f); Tune.Reset();
     }
     // the numbers the server may set (AiTune.cs; Osama 27 Dec 2026: "keep the general's AI as much on the server side as possible"): today's value without one, limits, the general's groups only
     static void Numbers()

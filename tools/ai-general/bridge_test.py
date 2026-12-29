@@ -79,6 +79,12 @@ def _ask(st, match=None):
     except urllib.error.HTTPError as e: return e.code, json.loads(e.read())
     except Exception as e: return 0, {'error': repr(e)}
 b.tune = lambda path=None: {}; _r = _ask(state(0, False)); check(f'a question gets its answer {_r}', _r[0] == 200 and _r[1]['plan'] == 'hold' and 'tune' not in _r[1])
+# the numbers the host's lobby asks for before the map loads
+def _get(p):
+    try: r = _u.urlopen(f'http://127.0.0.1:{_port}/{p}', timeout=10); return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e: return e.code, json.loads(e.read())
+b.tune = lambda path=None: {'known_factor': 2.3, 'start_factor': 1.2, 'income_factor': 2}; check(f"numbers: only the two {_get('numbers')}", _get('numbers') == (200, {'tune': {'start_factor': 1.2, 'income_factor': 2}})); b.tune = lambda path=None: {'known_factor': 2.3}; check('none set', _get('numbers') == (200, {'tune': {}})); check('no other page', _get('general/x')[0] == 404 and _get('')[0] == 404)
+check('both names are in AiTune.cs', set(b.BEFORE) <= _n)
 b.tune = lambda path=None: {'known_factor': 2.3}; _r = _ask(state(0, False)); check(f'and the numbers of the server, not those of the model {_r}', _r[0] == 200 and _r[1].get('tune') == {'known_factor': 2.3}); b.tune = _own
 # "+open": only with the field in the state AND the number on the server, and a match keeps what it began with
 _level = lambda: json.loads(open(_log).readlines()[-1])['rulebook']; _st = lambda **k: state(0, False) | dict(one_group=True) | k; _id = lambda: 'game-' + str(uuid.uuid4()); _five, _none = (lambda path=None: {'open_group': 500}), (lambda path=None: {'open_group': 0})
