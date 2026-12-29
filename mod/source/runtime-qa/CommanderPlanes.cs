@@ -289,6 +289,7 @@ internal static partial class Commander
                     // the fighter of the opening is bolder, by the numbers of the server, until an enemy long-range SAM is known. Today's: 1,500 behind the front, a chase ends 700 short of it
                     if (s.Start < 0f) s.Opens = now - b.BattleAt < 60f; bool open = s.Opens && AiRules.BoldOpening.On(b.Group.Plus) && now - b.BattleAt < PlaneRules.OpenFor && LrSams(b, now).Count == 0; bool dive = AiRules.FighterFights.On(b.Group.Plus) && PlaneRules.Dives(Tune.FighterDive.For(b.Uid), open); float chase = open || dive ? Tune.OpenFighterChase.For(b.Uid) : -700f;
                     float hold = Mathf.Clamp(front - (open ? Tune.OpenFighterHold.For(b.Uid) : 1500f), 300f, 0.35f * len), line = Math.Max(hold + 400f, chase > -700f ? Math.Min(front + chase, len - Tune.OpenHeliSpawnKeep.For(b.Uid)) : front + chase);
+                    bool held = KeepsLine(b, u, s, now, ref line, ref dive);   // a fight that has begun ends on the line it began with
                     if (s.Start < 0f) { s.Start = s.SeenAt = now; if (Few(planeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} holds {hold:0} from our spawn, {front - hold:0} behind the front line"); }
                     var prey = jets.TryGetValue(b.Side, out var sky) ? sky.Values.Where(x => now - x.T < 4f).OrderBy(x => Flat(x.At, p)).FirstOrDefault() : null; if (prey != null) s.SeenAt = now;
                     // "the ASF after engaging another aircraft did NOT return home, he decided to circle over the middle" (Osama 24 Dec 2026, match g72: it went for a helicopter next and stayed 25 s more, until its fuel was low). 8 s without an
@@ -298,7 +299,7 @@ internal static partial class Commander
                     // fighter_sam_keep (Virgil, NOTE162): 59 % of the later fighters were lost, 81 of 86 on record to long-range SAMs; 1,500 behind the front line is inside the reach of nearly every one
                     float samKeep = Tune.FighterSamKeep.For(b.Uid); var near = samKeep > 0f ? LrSams(b, now) : null; bool inReach = near != null && near.Any(q => Flat(new Vector3(q.x, 0f, q.z), p) < samKeep - 400f); Vector3 Off(Vector3 v) { if (near == null) return v; var (vx, vz) = PlaneRules.BackFrom(v.x, v.z, b.Spawn.x, b.Spawn.z, near, samKeep); return new Vector3(vx, v.y, vz); } post = Off(post); if (inReach) S(b, "fighter_sam_seconds");
                     if (far < Tune.ClimbFighter.For(b.Uid)) climb.Add(u); else climb.Remove(u);
-                    HeliShots(b, u, e, now); if (Fights(bus, b, tf, u, e, s, p, dir, line, open, dive, at > line || inReach, Off, now)) { }
+                    HeliShots(b, u, e, now); if (Fights(bus, b, tf, u, e, s, p, dir, line, open, dive, held, at > line || inReach, Off, now)) { }
                     else if (!inReach && at <= line && HuntsHeli(bus, b, tf, u, e, s, p, post, prey != null, now)) { }
                     else if (at > line || inReach) { if (s.Fights || now - s.OrderedAt > 4f) { s.Fights = false; s.OrderedAt = now; s.BackAt = now; Fly(bus, tf, u, post, 0, 0); S(b, "fighter_turned_back"); if (Few(planeLogs++, 120)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} {front - at:0} from the front line: back behind it"); } }
                     else if (far < fires && now - s.BackAt > 5f)

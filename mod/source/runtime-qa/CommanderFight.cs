@@ -14,7 +14,7 @@ namespace FreedomArrow;
 internal static partial class Commander
 {
     sealed class Shooter { public long Key; public Vector3 At; public float T; public int Side; public string Name = ""; }
-    sealed class Duelist { public int Left = -1; public float Reach, AimedAt = -99f, ShotAt = -99f, FoeAt = -99f, OrderAt = -99f, TurnAt = -99f, HeliT = -99f, HeliFired = -99f; public long Foe, Heli; public bool Told, None, Hunts, Dives; }
+    sealed class Duelist { public int Left = -1; public float Line, Reach, AimedAt = -99f, ShotAt = -99f, FoeAt = -99f, OrderAt = -99f, TurnAt = -99f, HeliT = -99f, HeliFired = -99f; public long Foe, Heli; public bool Told, None, Hunts, Dives, Dove, Kept; }
     static readonly Dictionary<int, Shooter> shotBy = new(); static readonly Dictionary<int, Duelist> duels = new(); static int fightLogs;   // shotBy: by our plane, the enemy plane that aims at it
     static void FightReset() { shotBy.Clear(); duels.Clear(); hurtHome.Clear(); heliRounds.Clear(); Tune.Led = uid => bots.Any(b => b.Uid == uid && AiRules.PlaneRuns.On(b.Group.Plus)); }   // and with every match: whose numbers the server sets (AiTune.cs)
     static Duelist DuelOf(int u) { if (!duels.TryGetValue(u, out var d)) duels[u] = d = new(); return d; }
@@ -38,8 +38,16 @@ internal static partial class Commander
             if (Few(fightLogs++, 80)) Log($"FA_FIGHTER bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} was flying home damaged, {m.Name} {Flat(m.At, p):0} away aims at it: it turns and fights");
         }
     }
+    // Virgil, V286: the opening ends at 240 s or with the first long-range SAM we know, and its line falls back at once: a fighter in a fight far forward would turn its back. With fighter_dive on it keeps the line, and the dive, of the second before the
+    // fight until that is over (8 s without an enemy plane near it, then it flies home). A known SAM still moves it away (fighter_sam_keep). true: it dives only because of this
+    static bool KeepsLine(Bot b, int u, Sortie s, float now, ref float line, ref bool dive)
+    {
+        if (!AiRules.FighterFights.On(b.Group.Plus) || Tune.FighterDive.For(b.Uid) < 0.5f) return false; var d = DuelOf(u); if (s.MetAt < 0f || now - s.MetAt > 8f) { d.Line = line; d.Dove = dive; d.Kept = false; return false; }
+        bool held = d.Dove && !dive; if (held && !d.Kept) { d.Kept = true; S(b, "fighter_kept_line"); if (Few(fightLogs++, 80)) Log($"FA_FIGHTER bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} is in a fight and keeps its line {d.Line:0} from our spawn, the new one is {line:0}"); }
+        line = Math.Max(line, d.Line); dive |= held; return held;
+    }
     // true: it has its order for this second
-    static bool Fights(EcsEventBus bus, Bot b, TaskForce tf, int u, Il2CppDefaultEcs.Entity e, Sortie s, Vector3 p, Vector3 dir, float line, bool open, bool dive, bool stop, Func<Vector3, Vector3> off, float now)
+    static bool Fights(EcsEventBus bus, Bot b, TaskForce tf, int u, Il2CppDefaultEcs.Entity e, Sortie s, Vector3 p, Vector3 dir, float line, bool open, bool dive, bool held, bool stop, Func<Vector3, Vector3> off, float now)
     {
         var d = DuelOf(u); (int left, float reach) = BotPlaneGuns.AgainstPlanes(e); if (d.Left >= 0 && left < d.Left) d.ShotAt = now; d.Left = left; d.Reach = reach; d.Dives = dive;
         var mine = shotBy.TryGetValue(u, out var m) && now - m.T < 3f ? m : null; if (mine != null) { if (now - d.AimedAt > 8f) { S(b, "fighter_shot_at"); d.Told = d.None = false; } d.AimedAt = now; }
@@ -62,7 +70,7 @@ internal static partial class Commander
             if (aimed) None($"{name} {far:0} away, its own missiles reach {reach:0} and it may not go nearer than {Flat(to, at):0}: low and back"); climb.Remove(u); s.Fights = false; if (turns || now - d.OrderAt > 6f) { d.OrderAt = now; s.OrderedAt = now; var home = b.Spawn - p; home.y = 0f; Fly(bus, tf, u, p + home.normalized * Math.Min(2500f, home.magnitude * 0.8f), 0, 0); } return true;
         }
         // far away in a dive the fight has not begun: it does not go home 8 s after it lost sight of that plane, and it goes home when a SAM hits it on the way. It climbs when it is nearly in its reach
-        bool near = !dive || aimed || far <= reach + 1000f; if (near || far <= reach + 2000f) climb.Add(u); s.SeenAt = now; if (near) d.FoeAt = now; if (near || s.MetAt >= 0f) s.MetAt = now; bool other = key != d.Foe; if (other) d.Told = false; d.Foe = key;
+        bool near = !dive || aimed || far <= reach + 1000f; if (near || far <= reach + 2000f) climb.Add(u); s.SeenAt = now; if (near) d.FoeAt = now; if (near || s.MetAt >= 0f && !held) s.MetAt = now; bool other = key != d.Foe; if (other) d.Told = false; d.Foe = key;
         if (!s.Fights || now - s.OrderedAt > (dive && far > reach ? 2.5f : 6f) || other && now - s.OrderedAt > 2f) { s.Fights = true; s.OrderedAt = d.OrderAt = now; Fly(bus, tf, u, to, 0, (int)Math.Max(reach, 1000f)); S(b, "fighter_order"); if (dive) S(b, "fighter_dive_order"); if (reach > 4000f && far >= 4000f) S(b, "fighter_order_far"); }
         if (!d.Told)
         {
