@@ -1750,6 +1750,8 @@ print('MARTLET ICON 1228',json.dumps(osama_decided_1228.icons(t,g,ok,rec)))
 import dev10_log_fixes_1228;print('DEV10 LOG FIXES 1228',json.dumps(dev10_log_fixes_1228.apply(t,g,ok,rec)))
 # HQ-13 SHORAD 170 -> 145 points (Lateralus 29 Dec 09:53). See lateralus/hq13_price_1229.py.
 import hq13_price_1229;print('HQ-13 PRICE 1229',json.dumps(hq13_price_1229.apply(t,g,ok,rec)))
+# Weapons Squad (USA) 95 -> 85 points (Lateralus 29 Dec 10:20). See lateralus/weapons_squad_price_1229.py.
+import weapons_squad_price_1229;print('WEAPONS SQUAD PRICE 1229',json.dumps(weapons_squad_price_1229.apply(t,g,ok,rec)))
 # KF51 Panther: its own 130 mm gun, autoloader, 12 / 6 / 6 rounds (Osama 29 Dec 02:15-02:17). New rows last in the uk block. See osama_kf51_1229.py.
 import osama_kf51_1229
 with g.scope('uk'):print('KF51 1229',json.dumps(osama_kf51_1229.apply(t,g,ok,rec)))
