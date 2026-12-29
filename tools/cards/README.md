@@ -61,7 +61,6 @@ Save the picture as gen/GURKHAS_art1.png in the current folder and check that th
 
 The photos are press pictures without a stated licence: check that before a public release.
 
-The other way, without an image generator:
-- `squad_style_osama.py` (the Dutch squads and the German boarding / coastal squads) paints the look from the photo itself, without an image generator: the cut-out separates the people from the
-  background, the background is darkened and coloured, light comes from one side, smoke and sparks go on top. Kind `sf` = near-black purple grey, red smoke, red light; kind `line` = one colour tone per card.
-  Input: `b2/src` (816x548 crop) and `b2/masks` (cut-out) beside the script. Then add the fade of `FA_EU_INF_SAS-Portrait.png` as transparency. Sources of the photos: `docs/credits/euro-squad-photos.md`.
+The Dutch squads and the German boarding / coastal squads (03:22, "those cards look awful, they need to be like the loading screen style"): made the same way, in two passes. Pass 1 paints the card from the photo;
+pass 2 gives the generator its own picture plus the game card and asks only for "camera steps back, highest head one sixth to one fifth below the upper edge, right sixth empty" and, for special forces, "THE RED IS STRONGER".
+A filter over the photo was tried first and thrown out. Sources of the photos: `docs/credits/euro-squad-photos.md`.
