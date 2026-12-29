@@ -34,16 +34,63 @@ internal sealed class AiBuy
     // not replace it. Ride: the vehicle he wants the squad in; a vehicle that only comes with a squad (the US and Russian IFVs) can be asked for by its own name
     // Flight: the planes of the request start together (Osama 27 Dec 2026, 22:40: "it should try to save for more volume of SEAD as the game goes on, such as calling in 2-3 at a time"). Only the server asks for one. The bot saves for the whole flight, since
     // Since, and buys nothing else until then. With: a strike plane behind the flight ("plane train"), in the same price
-    internal sealed class Request { public bool Flight; public string With = ""; public int WithCount; public float Since = -1f; public string Name = "", Ride = ""; public int Count, For; public float At; public bool Opening, Sure; public string Text => $"{Count} {Name}{(Ride != "" ? " in " + Ride : "")} for {"ABCD"[For]}"; }
+    internal sealed class Request { public bool Flight; public string With = "", Loadout = ""; public int WithCount; internal Buy Chosen; internal int ChosenFor; public float Since = -1f; public string Name = "", Ride = ""; public int Count, For; public float At; public bool Opening, Sure; public string Text => $"{Count} {Name}{(Ride != "" ? " in " + Ride : "")} for {"ABCD"[For]}"; }
     // An order of the server to buy (Osama 27 Dec 2026: "I want you to be able to override and control everything"): from all the money the bot holds, past Allowed, the funds and the waiting times. Refused only when it is not in the deck or the money
     // is not there. Outcomes: id, state and why, for the next state (AiGeneral)
     internal sealed class Order { public string Id = "", Name = "", Ride = "", Loadout = ""; public int Count = 1, For, Got; }
     internal readonly List<Order> Orders = new(); internal readonly List<(string id, string state, string why)> Outcomes = new();
     internal readonly List<Request> Requests = new(); internal readonly List<(float at, string what)> Answers = new();
-    string flight;   // the flight the bot saves for, as the state says it
-    internal string Saving => flight != null ? flight : next == null ? null : $"{next.Card.U.Name} ({next.Cost})";
+    string flight, waits;   // the flight, or the line of his list, the bot saves for, as the state says it
+    internal string Saving => flight != null ? flight : waits != null ? waits : next == null ? null : $"{next.Card.U.Name} ({next.Cost})";
     // the general's list replaces the last one; a request that is still on it keeps its place
-    internal void Ask(IEnumerable<Request> l) { var old = Requests.Where(q => !q.Opening).ToList(); Requests.RemoveAll(q => !q.Opening); foreach (var q in l) { if (Requests.Any(o => o.Opening && o.Name == q.Name && o.For == q.For)) continue; var o = old.FirstOrDefault(o => o.Name == q.Name && o.For == q.For && o.Ride == q.Ride); if (o == null) Requests.Add(q); else { old.Remove(o); o.Count = q.Count; o.At = q.At; o.Flight = q.Flight; o.With = q.With; o.WithCount = q.WithCount; Requests.Add(o); } } }
+    internal void Ask(IEnumerable<Request> list, float asOf = float.MaxValue)
+    {
+        var l = list.ToList(); if (Always) { Keep(l, asOf); return; } foreach (var q in l) q.Count = Math.Clamp(q.Count, 1, 4);
+        var old = Requests.Where(q => !q.Opening).ToList(); Requests.RemoveAll(q => !q.Opening); foreach (var q in l) { if (Requests.Any(o => o.Opening && o.Name == q.Name && o.For == q.For)) continue; var o = old.FirstOrDefault(o => o.Name == q.Name && o.For == q.For && o.Ride == q.Ride); if (o == null) Requests.Add(q); else { old.Remove(o); o.Count = q.Count; o.At = q.At; o.Flight = q.Flight; o.With = q.With; o.WithCount = q.WithCount; Requests.Add(o); } }
+    }
+    // his_buys_always (Osama 29 Dec 2026, 00:01: "deepseek should always decide what to buy ALWAYS, his rules override any commander order"; Virgil, V287). A line stays until it is bought or he takes it off: lines for a bot replace its list, an answer
+    // without one leaves it as it is, and "count": 0 takes a line off. What is left of the opening list stays until it is bought or taken off with 0. He repeats his list in every answer (match of 28 Dec: the same lines for 400 s), so a line that was
+    // bought goes behind those that were not, else the first one would be bought for ever; and what was bought since the state he answers (asOf) is taken off its count
+    internal bool Always => Free && AiRules.HisBuysAlways.On(Plus) && Tune.HisBuysAlways.For(Bot) >= 0.5f;
+    readonly List<(float at, string key, int n)> paid = new(); readonly Dictionary<string, int> turns = new(); internal int HisBuys;
+    static string Key(Request q) => q.Name.Trim().ToLowerInvariant() + "|" + q.For;
+    void Keep(List<Request> l, float asOf)
+    {
+        foreach (var q in l.Where(q => q.Count <= 0)) if (Requests.RemoveAll(o => Key(o) == Key(q)) == 0) Requests.RemoveAll(o => string.Equals(o.Name.Trim(), q.Name.Trim(), StringComparison.OrdinalIgnoreCase));
+        l.RemoveAll(q => q.Count <= 0); if (l.Count == 0) return; var old = Requests.Where(q => !q.Opening).ToList(); Requests.RemoveAll(q => !q.Opening); var names = l.Concat(Requests).Select(Key).ToHashSet(); foreach (var k in turns.Keys.Where(k => !names.Contains(k)).ToList()) turns.Remove(k);
+        var had = paid.Where(p => p.at > asOf).GroupBy(p => p.key).ToDictionary(p => p.Key, p => p.Sum(x => x.n)); var now = new List<Request>();
+        foreach (var q in l)
+        {
+            string k = Key(q); int off = Math.Min(q.Count, had.GetValueOrDefault(k)); if (off > 0) { had[k] -= off; q.Count -= off; if (q.Count == 0) continue; }
+            if (Requests.Any(o => o.Opening && Key(o) == k)) continue; var was = old.FirstOrDefault(o => Key(o) == k && o.Ride == q.Ride && o.Loadout == q.Loadout); if (was == null) { now.Add(q); continue; }
+            old.Remove(was); was.Count = q.Count; was.At = q.At; was.Flight = q.Flight; was.With = q.With; was.WithCount = q.WithCount; now.Add(was);
+        }
+        var all = now.Concat(Requests).OrderBy(q => turns.GetValueOrDefault(Key(q))).ToList(); Requests.Clear(); Requests.AddRange(all);
+    }
+    // the first line of his list: bought, or saved for. true: the list decides, the staff buys nothing in this turn. Only a name that is not in the deck is refused
+    bool Listed(In i, out Buy b)
+    {
+        b = null;
+        foreach (var q in Requests.Where(q => !q.Flight).ToList())
+        {
+            if (q.Count <= 0) { Requests.Remove(q); continue; } var l = Match(q.Name);
+            if (l.Count == 0) { l = StandOff(cards.Where(c => c.R == AiRole.Inf && c.Rides != null && c.Rides.Any(r => Named(r.Name, q.Name))).ToList()); if (l.Count > 0) q.Ride = q.Name; }   // a vehicle that only comes with a squad
+            if (l.Count == 0) { Requests.Remove(q); Answers.Add((i.Age, $"{q.Name}: not in the deck")); continue; }
+            if (q.Loadout != "" && l.Where(c => c.Loadout.Contains(q.Loadout, StringComparison.OrdinalIgnoreCase)).ToList() is { Count: > 0 } named) l = named; bool plane = l.All(c => c.R == AiRole.Air);
+            if (plane || q.Chosen == null || q.ChosenFor != q.Count) { q.ChosenFor = q.Count; q.Chosen = Make(plane ? Plane(l, i.Money) : Pick(l.Where(c => c.Cost <= l.Min(x => x.Cost) + 25)), $"asked for by the general, group {"ABCD"[q.For]}", q: q, only: true); }
+            b = q.Chosen; if (b.Cost > i.Money) { string name = b.Card.U.Name.Trim(), money = $" ({b.Cost}), {i.Money:0} in hand"; waits = "your list: " + (name.Length > 69 - money.Length ? name[..(69 - money.Length)] : name) + money; b = null; return true; }
+            q.Chosen = null; b.For = q.For; b.Req = q; b.FrontAa = b.Card.FrontAa && !b.Card.GunAa; b.Scout = b.Card.Scout && i.Scouts < 3; if (b.Card.R == AiRole.Supply) b.SupplyKg = AiFacts.Lift(b.Card.U.Id); return true;
+        }
+        return false;
+    }
+    // the loadout of a plane he named: with anti-radar missiles when it has one, else for ground targets, for a fighter against planes; the best the money covers, else he waits for the cheapest. No cheap bombs where the plane has better ones (strikeFloor)
+    AiCard Plane(List<AiCard> l, float money)
+    {
+        if (l.Any(Escorts)) return BestSead(l.Where(Escorts).ToList()); var st = l.Where(c => c.Strike && !c.Sead).ToList(); var air = l.Where(c => !c.Strike).ToList(); bool fighter = st.Count == 0 || air.Count > 0 && AiClass.Of(l[0].U) == "fighter"; if (fighter && air.Count > 0) l = air;
+        else if (st.Count > 0) { l = st; if (st.Where(c => AiDeck.Heavy(c) || AiDeck.Missiles(c) || c.Cost >= StrikeFloor()).ToList() is { Count: > 0 } good) l = good; }
+        var can = l.Where(c => c.Cost <= money).ToList(); if (can.Count == 0) return l.OrderBy(c => c.Cost).First(); int dear = can.Max(c => c.Cost); return Pick(can.Where(c => c.Cost >= dear - 60));
+    }
+    int StrikeFloor() => strikeFloor ??= Math.Min(300, cards.Where(x => x.R == AiRole.Air && x.Strike && !x.Sead && x.Cost <= 600 && !x.U.Name.Contains("A-10")).Select(x => x.Cost).DefaultIfEmpty(0).Max());
     internal bool Plus;   // the LLM's team (BattleGroup.Plus)
     internal int Bot;   // whose purchases these are: a number of the server may be for one bot
     // The general's own money (Virgil's audit, part 9; Osama 24 Dec 2026: "The llm should have more freedom to make choices and decision"). In matches g68 to g74 his list got 0 to 2 % of the money after the first minute, everything the bot
@@ -54,7 +101,7 @@ internal sealed class AiBuy
     // he read why a unit was refused (the state shows it) and asks for it again
     internal void Told(float age) { foreach (var k in warned.Keys.ToList()) if (age - warned[k].at < 45f) warned[k] = (warned[k].at, true); }
     // Virgil, NOTE192 (Osama 28 Dec 2026: "the Deepseek should always have authoritiy"): with general_first his purchase is taken the first time, the share of direct combat units is told as a fact (Fact). His: what his_buys_first keeps for his list
-    bool Trusted => Free && AiRules.GeneralFirst.On(Plus) && Tune.GeneralFirst.For(Bot) > 0f; float His => Free && AiRules.HisBuysFirst.On(Plus) ? Tune.HisBuysFirst.For(Bot) : 0f; internal bool Grounded; float factAt = -999f;   // Grounded: his "no_planes", the staff buys none
+    bool Trusted => Free && AiRules.GeneralFirst.On(Plus) && Tune.GeneralFirst.For(Bot) > 0f; float His => Always ? 1f : Free && AiRules.HisBuysFirst.On(Plus) ? Tune.HisBuysFirst.For(Bot) : 0f; internal bool Grounded; float factAt = -999f;   // Grounded: his "no_planes", the staff buys none
     void Fact(In i) { if (!Trusted || i.Age < 60f || i.Age - factAt < 45f || Direct(i) >= DirectShare) return; factAt = i.Age; Answers.Add((i.Age, $"for your information: tanks, IFVs, squads and anti-tank teams are {Direct(i):P0} of this army, your staff aims at {DirectShare:P0}")); }
     bool Meant(Request q) { if (!Free || q == null) return false; if (Trusted) return true; if (!q.Sure && warned.TryGetValue(q.Name, out var w)) q.Sure = w.told && q.At > w.at && q.At - w.at < 75f; return q.Sure; }   // Sure: stays so until it is bought
 
@@ -105,7 +152,7 @@ internal sealed class AiBuy
         // "for the love of god please do not have the AI use the A-10 for anything", "please use higher end planes, the AI has access to them", "stop using cheap planes" (Osama 24 Dec 2026, match g72: it bought what was at most 40 to 60 above
         // the cheapest: A-10C, F-16C with Mk 82). Attack planes from 300 points with their load on, any with 2,000 lb guided bombs (F-117, X-47B), or the deck's best when it has none; bought is the best the budget covers
         if (AiRules.PlaneBudget.On(Plus) && c.R == AiRole.Air && c.U.Name.Contains("A-10")) return false;
-        if (AiRules.PlaneBudget.On(Plus) && c.R == AiRole.Air && c.Strike && !c.Sead && !AiDeck.Heavy(c) && !AiDeck.Missiles(c) && c.Cost < (strikeFloor ??= Math.Min(300, cards.Where(x => x.R == AiRole.Air && x.Strike && !x.Sead && x.Cost <= 600 && !x.U.Name.Contains("A-10")).Select(x => x.Cost).DefaultIfEmpty(0).Max()))) return false;
+        if (AiRules.PlaneBudget.On(Plus) && c.R == AiRole.Air && c.Strike && !c.Sead && !AiDeck.Heavy(c) && !AiDeck.Missiles(c) && c.Cost < StrikeFloor()) return false;
         if (i.NoPlanes && c.R == AiRole.Air && !(c.Sead && coverFor != null)) return false;   // tracked match 6: 5,440 points of planes lost one after another to the same SAMs for 2,600 killed
         if (c.Far && !Best) return false;
         if (AiRules.PlaneBudget.On(Plus) && c.Fighter && !c.Sead && !c.Strike && i.Age >= 60f && !i.FighterNow) return false;
@@ -172,7 +219,7 @@ internal sealed class AiBuy
     AiCard Pick(IEnumerable<AiCard> l) { var g = l.GroupBy(c => c.U.Id).ToList(); return g.Count == 0 ? null : Any(Any(g).ToList()); }
 
     static bool Named(string name, string asked) => asked != "" && name.Contains(asked, StringComparison.OrdinalIgnoreCase);
-    Buy Make(AiCard c, string why, bool ifv = false, Request q = null)
+    Buy Make(AiCard c, string why, bool ifv = false, Request q = null, bool only = false)   // only: nothing he did not name: his ride although it has no cannon, no other squads on the spare seats
     {
         var b = new Buy { Card = c, Cost = c.Cost, Why = why };
         if (c.R != AiRole.AirAssault && c.U.Infantry)
@@ -184,7 +231,7 @@ internal sealed class AiBuy
             b.RidePrice = AiDeck.Price(b.Ride);
             // The LLM's team: line squads and anti-tank teams ride something with an autocannon (Osama 23 Dec 2026: "the AI needs to buy less transports that only have HMGs and buy proper armed IFV's like ones with
             // autocannons at the very least"), also when the general asked for one with a machine gun, as long as it costs at most 50 more than the cheapest ride. The gun may be a loadout option (AiFacts.Cannon)
-            if (AiRules.CannonRides.On(Plus) && c.R is AiRole.Inf or AiRole.AT)
+            if (AiRules.CannonRides.On(Plus) && c.R is AiRole.Inf or AiRole.AT && !(only && q.Ride != "" && Named(b.Ride.Name, q.Ride)))
             {
                 (AiUnit ride, int price, (bool has, int mod, int opt, int extra) gun) With(AiUnit r) { var g = AiFacts.Cannon(r.Id); return (r, AiDeck.Price(r) + g.extra, g); }
                 var mine = With(b.Ride); if (!mine.gun.has) { var armed = c.Rides.Select(With).Where(x => x.gun.has && x.price <= AiDeck.Price(c.Rides[0]) + 50).OrderBy(x => x.price).ToList(); if (armed.Count > 0) mine = Any(armed.Where(x => x.price <= armed[0].price + 15).ToList()); }
@@ -199,6 +246,7 @@ internal sealed class AiBuy
             while (seats > 0)
             {
                 if (q != null && b.Got < q.Count && AiDeck.Men(c) <= seats) { b.Got++; b.Extra.Add(c); b.Cost += c.Cost; seats -= AiDeck.Men(c); continue; }   // the next squads he asked for
+                if (only) break;
                 var fit = pool.Where(x => AiDeck.Men(x) <= seats).ToList(); if (fit.Count == 0) break; var good = fit.Where(x => x.AtRange >= 250f || x.R == AiRole.Recon).ToList(); if (good.Count > 0) fit = good;
                 int most = fit.Max(x => AiDeck.Men(x)); var e = Any(fit.Where(x => AiDeck.Men(x) == most).ToList()); b.Extra.Add(e); b.Cost += e.Cost; seats -= AiDeck.Men(e);
             }
@@ -225,7 +273,7 @@ internal sealed class AiBuy
     void Wishes(In i, float came)
     {
         if (!Free) return; if (Requests.Count > 0 || Lean.Count > 0) listAt = i.Age;
-        if (His > 0f && i.Age >= 60f)
+        if (His > 0f && (i.Age >= 60f || Always))
         {   // nothing on his list: all of it is the staff's. Match game-d8a65a60, 28 Dec 2026: a bot with 280 points bought nothing for 15 minutes, 275 of them were the refund of its fighter and lay in the plane fund
             WishFund = Requests.Count == 0 ? 0f : Math.Clamp(Math.Max(WishFund + WishShare * came, His * i.Money), 0f, Math.Max(0f, i.Money)); PlaneFund = Math.Min(PlaneFund, Math.Max(0f, i.Money - WishFund)); return;
         }
@@ -254,7 +302,7 @@ internal sealed class AiBuy
         foreach (var q in Requests.Where(q => q.Flight).ToList())
         {
             var c = BestSead(Match(q.Name).Where(Escorts).ToList()); if (c == null) { Requests.Remove(q); Answers.Add((i.Age, $"flight of {q.Name}: no SEAD plane of that name in the deck")); continue; }
-            if (q.Count <= 0 || i.Age - q.At > 90f) { Requests.Remove(q); continue; } if (q.Since < 0f) q.Since = i.Age;
+            if (q.Count <= 0 || !Always && i.Age - q.At > 90f) { Requests.Remove(q); continue; } if (q.Since < 0f) q.Since = i.Age;
             var st = q.With == "" ? null : Match(q.With).Where(x => x.R == AiRole.Air && x.Strike && !x.Sead).OrderBy(x => x.Cost).FirstOrDefault(); int behind = st == null ? 0 : Math.Max(1, q.WithCount), n = q.Count, price = n * c.Cost + behind * (st?.Cost ?? 0);
             if (i.Money < price)
             {
@@ -548,9 +596,18 @@ internal sealed class AiBuy
     // the next purchase the bot can pay now, or null (saving up)
     internal Buy Decide(In i)
     {
-        Budget(i); Fact(i);
+        Budget(i); Fact(i); waits = null;
         if (Orders.Count > 0 && Ordered(i) is { } ordered) return ordered;
         if (FlightAsked(i, out bool saves) is { } together) return Pay(i, together); if (saves) return null;
+        if (Always)
+        {
+            if (Listed(i, out var mine))
+            {   // the staff buys nothing before his list is empty; what it would buy next is still told (staff_wants)
+                if (mine == null) { if ((Choose(i, float.MaxValue, sam: true) ?? Choose(i, float.MaxValue, true)) is { Req: null } due) { due.Must = true; if (next == null || next.Why != due.Why) nextSince = i.Age; next = due; } else if (next?.Must == true) next = null; return null; }
+                HisBuys++; Pay(i, mine); if (coverFor != null && mine.Card == coverFor) Answers.Add((i.Age, $"{mine.Card.U.Name.Trim()} needs a SEAD plane in the air: without one it waits {Tune.SeadWait.For(Bot):0} s and flies home")); return mine;
+            }
+            if (coverFor != null && Sead(i) is { } cover && cover.Cost <= i.Money) return Pay(i, Make(cover, $"SEAD cover for {coverFor.U.Name}"));   // his bomber: from all the money, not only the plane fund
+        }
         return Now(i) ?? Idle(i);
     }
     Buy Now(In i)
@@ -587,7 +644,7 @@ internal sealed class AiBuy
     // a purchase from the general's list
     void Got(In i, Buy b)
     {
-        var c = b.Card; if (b.Req != null) { if (i.Age < 10f && b.Ride != null && AiFacts.Fast(b.Ride.Id)) fastFirst++; b.Req.Count -= b.Got; Answers.Add((i.Age, $"{b.Got} {c.U.Name}{(b.Ride != null ? " in " + b.Ride.Name : "")} bought for {"ABCD"[b.For]}")); if (b.Req.Count <= 0) Requests.Remove(b.Req); }
+        var c = b.Card; if (b.Req != null) { if (i.Age < 10f && b.Ride != null && AiFacts.Fast(b.Ride.Id)) fastFirst++; b.Req.Count -= b.Got; if (Always) { paid.Add((i.Age, Key(b.Req), b.Got)); turns[Key(b.Req)] = turns.GetValueOrDefault(Key(b.Req)) + 1; } Answers.Add((i.Age, $"{b.Got} {c.U.Name}{(b.Ride != null ? " in " + b.Ride.Name : "")} bought for {"ABCD"[b.For]}")); if (b.Req.Count <= 0) Requests.Remove(b.Req); }
     }
     // the first truck, the first short-range AA for a group and the first escort of a long-range SAM: at which second of the battle, and from the general's list or by the staff (Virgil, V199: his_buys_first goes from 0.5 to 1 when they are on his list). An AA
     // vehicle he asks for counts as the escort while a long-range SAM has none, as the Commander uses it

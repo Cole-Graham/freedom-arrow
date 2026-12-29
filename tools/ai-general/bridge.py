@@ -544,11 +544,12 @@ class Gate:
             o = {'group': m[0].upper(), 'zone': g['zone'], 'task': g['task']}
             if g.get('side') in ('front', 'left', 'right'): o['side'] = g['side']
             if isinstance(g.get('units'), dict): o['units'] = {k: int(v) for k, v in g['units'].items() if k in cls.KINDS and num(v)}
+            if g.get('go') in ('now', 'gather') or num(g.get('go')) and 0 <= g['go'] <= 600: o['go'] = g['go']   # his word for a "take" job (go_now): now, gather until he says now, or seconds to gather
             return o
         if s.get('free'):
             out['jobs'] = [o for o in (job(g, cls.TASKS) for g in rows('jobs')[:20]) if o]; ov = a.get('override'); ov = ov if isinstance(ov, dict) else {}; o = job(ov, cls.TASKS); out['override'] = {**o, 'because': str(ov.get('because') or '')[:200]} if o else None
         for b in rows('buy')[:60 if s['phase'] == 'deployment' else 15]:
-            if b.get('bot') in bs and isinstance(b.get('unit'), str): out['buy'].append({'bot': b['bot'], 'unit': b['unit'][:60], 'ride': str(b.get('ride') or '')[:60], 'count': int(b['count']) if num(b.get('count')) else 1, 'group': str(b.get('group', 'A'))[-1:].upper() or 'A'})
+            if b.get('bot') in bs and isinstance(b.get('unit'), str): out['buy'].append({'bot': b['bot'], 'unit': b['unit'][:60], 'ride': str(b.get('ride') or '')[:60], **({'loadout': b['loadout'][:60]} if isinstance(b.get('loadout'), str) and b['loadout'] else {}), 'count': int(b['count']) if num(b.get('count')) else 1, 'group': str(b.get('group', 'A'))[-1:].upper() or 'A'})
         return out
     @staticmethod
     def clean(s, a):

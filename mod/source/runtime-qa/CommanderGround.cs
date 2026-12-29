@@ -141,6 +141,7 @@ internal static partial class Commander
         var orders = AiOps.Plan(g, units, Known(b, now), oz, mates, b.Spawn.x, b.Spawn.z, now, now - b.BattleAt, (x, z) => { var q = new Vector3(x, b.Spawn.y, z); return FindCover(q, 150f, new HashSet<long>(), out var s, out _, true, forestFirst: true) ? (s.x, s.z) : (x, z); });
         if (guards) { if (before != g.Zone) GuardsLeft(b, g, zones, before, now); units.RemoveAll(u => g.Post.ContainsKey(u.Id)); }   // the guard is no part of what follows: creeping forward, the wave, the drive
         if (g.Stayed > 0) { S(b, "squad_stays_and_holds", g.Stayed); if (Few(groupLogs++, 400)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: {g.Id} at {zone0?.Data.HUDText}: {g.StayedSaid}"); g.Stayed = 0; }
+        if (g.WentNow > 0) { S(b, "go_now", g.WentNow); g.WentNow = 0; }
         if (g.AreaTaken > 0) { S(b, "all_in_units", g.AreaTaken); g.AreaTaken = 0; } if (g.AreaJoined > 0) { S(b, "all_in_second_group", g.AreaJoined); g.AreaJoined = 0; }
         if (g.Refused != null && g.RefusedAt >= now - b.BattleAt - 0.01f && refusedLog.GetValueOrDefault(g.Id) != (g.RefusedZone, g.Refused)) { refusedLog[g.Id] = (g.RefusedZone, g.Refused); S(b, "order_refused"); Log($"bot {b.Uid} t={now - b.BattleAt:0}: {g.Id} does not do the order for {zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.RefusedZone)?.Data.HUDText}: {g.Refused}"); }
         var zone = zones.FirstOrDefault(z => z != null && z.Data != null && z.Data.UID == g.Zone); if (zone == null) return;

@@ -931,7 +931,7 @@ internal static partial class Commander
     {
         float now = Time.unscaledTime;
         // a purchase whose units never came back from the game (spawn point blocked or gone) must not stop all later buying
-        if (b.Sink != null) { if (now - b.SinkAt < 20f) return; S(b, "spawn_lost"); if (sinkLogs++ < 10) Log($"bot {b.Uid}: the game returned no unit for {b.Bought?.Card.U.Name} in 20 s; buying goes on"); b.Sink = null;
+        if (b.Sink != null) { if (now - b.SinkAt < 20f) return; S(b, "spawn_lost"); if (b.Bought?.Req != null && b.Plan != null) b.Plan.Answers.Add((now - b.BattleAt, $"{b.Bought.Card.U.Name.Trim()}: the game did not place it")); if (sinkLogs++ < 10) Log($"bot {b.Uid}: the game returned no unit for {b.Bought?.Card.U.Name} in 20 s; buying goes on"); b.Sink = null;
             if (b.Units.Count == 0 && b.Buys >= 3 && now - b.BattleAt < 180f) { active = false; MelonLoader.MelonLogger.Error($"FA_COMMANDER bot {b.Uid}: {b.Buys} purchases and the game gave this PC no unit: another PC plays these bots, commander off here"); return; } }
         if (b.Cards.Count == 0 || b.BattleAt < 0f) return;
         var i = new AiBuy.In { Money = bus.Gameplay.GetMoney.Invoke(b.Uid), Age = now - b.BattleAt, RearNeed = b.RearNeed > 0f ? b.RearNeed : MinStock, OnHand = b.OnHand, Value = new Dictionary<Role, float>(), LrSams = b.LrSam.Count, Spaags = b.Spaag.Count,
@@ -957,8 +957,8 @@ internal static partial class Commander
             var team = bots.Where(o => o.TeamUid == b.TeamUid).ToList(); i.FighterNow = now - planeSeenAt.GetValueOrDefault(b.Side, -999f) < 60f && team.All(o => now - o.FighterAt > 240f && o.CoverPlanes.Count == 0) && team.All(o => o == b || Money(bus, o) <= Money(bus, b)); }
         // the zone the group is at: ours = defends, the enemy's or a push deeper = attacks; a zone nobody holds counts as an attack after the opening
         if (AiRules.BuyingLean.On(b.Group.Plus)) { var bg = b.Group; b.Plan.Leans(bg.Zone < 0 || i.Age < 0f ? 0 : bg.Owner == 1 ? -1 : bg.Owner == -1 || bg.PushesDeeper || i.Age > 180f ? 1 : 0, i.Age); }
-        var buy = b.Plan.Decide(i); if (buy != null) { if (AiRules.BuyingLean.On(b.Group.Plus)) S(b, b.Plan.Stance >= 0.5f ? "bought_attacking" : b.Plan.Stance <= -0.5f ? "bought_defending" : "bought_between"); Spawn(bus, b, buy, i.Age); if (buy.Card.Sead) foreach (var o in bots) if (o.TeamUid == b.TeamUid && o.Plan != null) o.Plan.SeadAsk = false; if (buy.Card.R == Role.Air && AiRules.PlaneBudget.On(b.Group.Plus)) Log($"bot {b.Uid} t={i.Age:0}: plane budget {b.Plan.PlaneFund:0} left after {buy.Card.U.Name} ({buy.Cost})"); }
-        else if (i.Money > 700f && now - b.IdleLog > 60f) { b.IdleLog = now; Log($"bot {b.Uid}: {i.Money:0} points, saving for {(b.Plan.Next == null ? "nothing (no card it may buy)" : $"{b.Plan.Next.Card.U.Name} ({b.Plan.Next.Cost})")}"); }
+        var buy = b.Plan.Decide(i); if (b.Plan.HisBuys > 0) { S(b, "his_buys_always", b.Plan.HisBuys); b.Plan.HisBuys = 0; } if (buy != null) { if (AiRules.BuyingLean.On(b.Group.Plus)) S(b, b.Plan.Stance >= 0.5f ? "bought_attacking" : b.Plan.Stance <= -0.5f ? "bought_defending" : "bought_between"); Spawn(bus, b, buy, i.Age); if (buy.Card.Sead) foreach (var o in bots) if (o.TeamUid == b.TeamUid && o.Plan != null) o.Plan.SeadAsk = false; if (buy.Card.R == Role.Air && AiRules.PlaneBudget.On(b.Group.Plus)) Log($"bot {b.Uid} t={i.Age:0}: plane budget {b.Plan.PlaneFund:0} left after {buy.Card.U.Name} ({buy.Cost})"); }
+        else if (i.Money > 700f && now - b.IdleLog > 60f) { b.IdleLog = now; Log($"bot {b.Uid}: {i.Money:0} points, saving for {(b.Plan.Saving is { } line && line.StartsWith("your list") ? line : b.Plan.Next == null ? "nothing (no card it may buy)" : $"{b.Plan.Next.Card.U.Name} ({b.Plan.Next.Cost})")}"); }
     }
     static void Spawn(EcsEventBus bus, Bot b, AiBuy.Buy buy, float age)
     {
@@ -2099,7 +2099,7 @@ internal static partial class Commander
             why = tf.Hurt ? $"{php / b.MaxHp.GetValueOrDefault(pu0):P0} health and no attack order" : lowFuel ? fuelWhy : tf.Units.Any(b.GunPlanes.Contains) ? "all ammo used" : "bombs and missiles used";
             tf.Home = true; tf.Stage = 0; tf.OrderedAt = now;
             if (!AiRules.PlaneRuns.On(b.Group.Plus)) Afterburner(bus, tf, false);   // home on normal thrust (Lateralus 19 Dec: "they doesn't turn afterburner off when its low on fuel")
-            if (AiRules.PlaneRuns.On(b.Group.Plus)) CmdRefund(bus, new NodeRefundData { UnitList = ids, GroupName = "", BackToBase = true, Blocking = false, Queue = false }); else HomeOrder(bus, b, tf.Units, now);
+            if (AiRules.PlaneRuns.On(b.Group.Plus)) CmdRefund(bus, new NodeRefundData { UnitList = ids, GroupName = "", BackToBase = true, Blocking = false, Queue = false }); else HomeOrder(bus, b, tf.Units, now); foreach (var u in tf.Units) HomeBurner(bus, b, u, now);
             S(b, "plane_sold_spent"); if (Few(saleLogs++, 20)) Log($"bot {b.Uid}: plane(s) [{string.Join(",", tf.Units)}] back to base and sold ({why})");
         }
         if (AiRules.PlaneRuns.On(b.Group.Plus)) return;   // the LLM's team: CommanderPlanes.cs
