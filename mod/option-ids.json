@@ -577,7 +577,13 @@
     "FR Rafale C F3-R | EU loadout FR Rafale C F3-R": 3300028,
     "FR Rafale F5 | EU loadout FR Rafale F5": 3300029,
     "NL F-16AM | EU loadout NL F-16AM": 3300030,
-    "NL MQ-9 Reaper | EU loadout NL MQ-9 Reaper": 3300031
+    "NL MQ-9 Reaper | EU loadout NL MQ-9 Reaper": 3300031,
+    "IT Puma 6x6 | Armor HMMWV RV": 3300032,
+    "IT Puma 6x6 | Weapons HMMWV RV ": 3300033,
+    "IT Puma 6x6 | Ability HMMWV LRAS3": 3300034,
+    "IT VTLM Lince | Armor HMMWV RV": 3300035,
+    "IT VTLM Lince | Weapons HMMWV RV ": 3300036,
+    "IT VTLM Lince | Ability HMMWV LRAS3": 3300037
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -682,7 +688,15 @@
     "NL F-16AM | EU loadout NL F-16AM | EU NL F-16AM Anti-armor (AGM-65)": 32199,
     "NL MQ-9 Reaper | EU loadout NL MQ-9 Reaper | EU NL MQ-9 Reaper Anti-armor (AGM-114)": 32200,
     "NL MQ-9 Reaper | EU loadout NL MQ-9 Reaper | EU NL MQ-9 Reaper Light strike (GBU-54)": 32201,
-    "NL MQ-9 Reaper | EU loadout NL MQ-9 Reaper | EU NL MQ-9 Reaper CAS (AGM-114, GBU-54)": 32202
+    "NL MQ-9 Reaper | EU loadout NL MQ-9 Reaper | EU NL MQ-9 Reaper CAS (AGM-114, GBU-54)": 32202,
+    "IT Puma 6x6 | Armor HMMWV RV | Option Armor HMMWV RV Base": 32203,
+    "IT Puma 6x6 | Weapons HMMWV RV  | MainTurret HMMWV RV M2": 32204,
+    "IT Puma 6x6 | Ability HMMWV LRAS3 | Ability HMMWV LRAS3 NoSmoke": 32205,
+    "IT Puma 6x6 | Ability HMMWV LRAS3 | Ability HMMWV LRAS3 Smoke": 32206,
+    "IT VTLM Lince | Armor HMMWV RV | Option Armor HMMWV RV Base": 32207,
+    "IT VTLM Lince | Weapons HMMWV RV  | MainTurret HMMWV RV M2": 32208,
+    "IT VTLM Lince | Ability HMMWV LRAS3 | Ability HMMWV LRAS3 NoSmoke": 32209,
+    "IT VTLM Lince | Ability HMMWV LRAS3 | Ability HMMWV LRAS3 Smoke": 32210
    }
   }
  }

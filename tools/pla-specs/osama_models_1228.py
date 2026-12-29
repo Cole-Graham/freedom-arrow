@@ -44,7 +44,11 @@ CARDS = {
     # 28 Dec 18:17: "This is a separate warrior card" (his 3dexport model, two TOW launchers); "6. Add" (OTOMATIC: tracked 76 mm anti-aircraft gun, a copy of the JRVG-1)
     'UK Warrior TOW': ('FV510 Warrior TOW', 'UK Warrior', {}, 'UK Warrior', None),
     'IT OTOMATIC': ('OTOMATIC', 'PLA JRVG-1', {}, None, IT),
+    # 28 Dec 20:55: "where's my puma 6x6? and iveco LMV?" (Stb3D models, bought 28 Dec 17:42). Both models have an M2 in a remote station and smoke launchers. His board has a Puma 4x4 in this slot; the model is the 6x6, so the card says so
+    'IT Puma 6x6': ('Puma 6x6', 'NL Fennek LVB', {'InfantrySlots': 8}, IT_RIDE, IT),
+    'IT VTLM Lince': ('VTLM Lince', 'NL Fennek LVB', {}, IT_RIDE, IT),
 }
+LATEST = ('IT Puma 6x6', 'IT VTLM Lince')   # after the planes, so that no number moves
 LATER = ('IT Freccia AMC', 'UK Warrior TOW', 'IT OTOMATIC')   # the OTOMATIC shares the JRVG-1's gun and round, so it gets the numbers the later sections give them
 
 

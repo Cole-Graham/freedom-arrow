@@ -1265,7 +1265,7 @@ with g.scope('uk'):print('NLDE AIR 1227',json.dumps(nlde_air_1227.apply(t,g,ok,r
 # ---------- New unit cards for Osama's model downloads of 28 Dec 2026 (00:56 "add them all as units to the mod"), dev only: the Serval first.
 # Last section of the uk block. See osama_models_1228.py.
 import osama_models_1228
-for _o,_n in (('uk',['FR Serval']),('euro',[n for n in osama_models_1228.CARDS if n!='FR Serval' and n not in osama_models_1228.LATER])):
+for _o,_n in (('uk',['FR Serval']),('euro',[n for n in osama_models_1228.CARDS if n!='FR Serval' and n not in osama_models_1228.LATER+osama_models_1228.LATEST])):
     with g.scope(_o):print('OSAMA MODELS 1228',json.dumps(osama_models_1228.apply(t,g,ok,rec,_n),ensure_ascii=False))
 # ---------- Boxer CRV for spec 92 (Osama 28 Dec 13:57 "copy boxer CRV to dutch spec"): new rows of the 'euro' block. See osama_units_out_1228.py.
 import osama_units_out_1228
@@ -1277,6 +1277,7 @@ with g.scope('euro'):print('OSAMA MODELS 1228 LATER',json.dumps(osama_models_122
 # Rafale variants and Dutch planes (Osama 28 Dec 18:17). See osama_planes_1228.py.
 import osama_planes_1228
 with g.scope('euro'):print('OSAMA PLANES 1228',json.dumps(osama_planes_1228.apply(t,g,ok,rec),ensure_ascii=False))
+with g.scope('euro'):print('OSAMA MODELS 1228 LATEST',json.dumps(osama_models_1228.apply(t,g,ok,rec,osama_models_1228.LATEST),ensure_ascii=False))   # Puma 6x6, VTLM Lince
 # ---------- M1E3 Abrams: a tank choice on the Abrams X card, its own armour, guns and speed; the M1147 AMP round for both (Osama 28 Dec 2026 00:10-00:12). Rows from the uk block.
 # See osama_m1e3_1228.py.
 import osama_m1e3_1228
