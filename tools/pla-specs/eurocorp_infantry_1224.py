@@ -242,11 +242,11 @@ CARDS = {
     'EU UK Gurkhas': (S91, 'Royal Gurkha Rifles', 64, 75, 3, ELITE, 'smoke4', ARMY, [(1, 'L85', 'L123'), (2, 'L85', 'NLAW'), (4, 'L85', None), (1, 'L7', None)]),
     'EU UK Rangers': (S91, 'Ranger Regiment', 72, 90, 2, ELITE, None, RANGER, [(2, 'KS1', 'L123'), (3, 'KS1', 'NLAW'), (1, 'KS1', None), (1, 'L7', None), (1, 'L129', None)]),
     'EU UK NLAW Section': (S80, 'NLAW Tank Hunters', 707, 70, 4, SHOCK, None, ARMY, [(6, 'L85', 'NLAW')]),   # Osama 29 Dec 2026 02:04: "lose mg gain 1 more nlaw"
-    'EU UK Assault Pioneers': (S80, 'Assault Pioneers', 146, 65, 4, ELITE, 'smoke4', ENGINEER, [(4, 'L85', 'ASM'), (2, 'L128', 'ASM'), (1, 'L7', None)]),
+    'EU UK Assault Pioneers': (S80, 'Assault Pioneers', 146, 65, 4, ELITE, 'smoke4', ENGINEER, [(4, 'L85', 'ASM'), (2, 'L128', 'ASM'), (1, 'L128', None)]),   # Osama 29 Dec 2026 02:07: "lose 1 l7 gain 1 shotgun"
     'EU UK Javelin': (S80, 'Javelin Detachment', 438, 90, 4, SHOCK, None, ARMY, [(3, 'L85', None), (1, 'L85', 'JAVELIN')]),
     'EU UK Starstreak': (S80, 'Starstreak Detachment', 69, 65, 6, SHOCK, None, ARMY, [(2, 'L85', None), (2, 'L85', 'HVM')]),
     'EU UK Recce Patrol': (S80, 'Recce Patrol', 726, 40, 8, SHOCK, None, ARMY, [(1, 'L85', None), (1, 'L85', 'NLAW'), (1, 'L85', 'L123')]),
-    'EU UK FST': (S80, 'Fire Support Team', 350, 60, 4, SHOCK, None, ARMY, [(2, 'L85', None), (1, 'L85', 'NLAW'), (1, 'L129', None)]),
+    'EU UK FST': (S80, 'Fire Support Team', 350, 60, 4, SHOCK, None, ARMY, [(4, 'L85', None), (3, 'L7', None)]),   # Osama 29 Dec 2026 02:06: seven men, three L7A2, no NLAW, no L129
     'EU UK Sniper Pair': (S80, 'Sniper Pair L115A3', 68, 60, 4, LINE, None, SNIPER, [(1, 'L129', None), (1, 'L115', None)]),
     # ---- United Kingdom: Special Air Service (spec 91). Elite squads on the T3 rounds; the Paras are the shock squad with the L85A3.
     'EU UK SAS Sabre': (S91, 'SAS Sabre Troop', 150, 120, 2, ELITE, 'smoke4', DELTA, [(2, 'L119', 'NLAW'), (4, 'L119', None), (1, 'RM338', None), (1, 'L129A2', None)]),
@@ -291,7 +291,7 @@ SQUAD_TIER = {LINE: 1, SHOCK: 2, ELITE: 3}
 OPEN = {
     # Not open, but decided: Osama 29 Dec 2026 02:0x, "undo the changes to the mg3 for the panzergrens, just change their rifle so they're more shock level is all", "same with the panzergrens mg3".
     'EU DE Panzergrenadiere': {'G95K': 2}, 'EU DE MG-Gruppe': {'G95K': 2},
-    'EU UK Armoured Infantry': {'L7': 3}, 'EU UK Gurkhas': {'L85': 2}, 'EU UK Assault Pioneers': {'L85': 2},
+    'EU UK Armoured Infantry': {'L7': 3}, 'EU UK FST': {'L7': 3}, 'EU UK Gurkhas': {'L85': 2}, 'EU UK Assault Pioneers': {'L85': 2},
     'EU IT Bersaglieri': {'MG4259': 2}, 'EU IT Bersaglieri Assalto': {'ARX': 1}, 'EU IT Lagunari': {'ARX': 1}, 'EU IT Guastatori': {'ARX': 1, 'MG4259': 2},
     'EU IT Acquisitori': {'ARX': 1},
 }
