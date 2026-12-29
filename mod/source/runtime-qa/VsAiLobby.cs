@@ -24,13 +24,15 @@ namespace FreedomArrow;
 static class VsAiLobby
 {
     public static bool IsTwin(string name)=>!string.IsNullOrEmpty(name)&&name.Contains(" vs AI ",StringComparison.Ordinal);
-    // "vs AI ChatGPT" maps (Osama 23 Dec 2026: "make a new dev version that has some ... vs Chatgpt", "lets make them 3v3"): their own twins, opened
-    // by the DeepSeek card only (DeepSeekLobby.cs; until 26 Dec also a section of the PvE map list). ChatGPT is the general of the side without players and that side has 1.5 x income (FlatEconomy.cs; Osama 23 Dec 04:24: "we should give it 1.5x income not 2x"). In every build since 0.9.16-rc.2.
+    // "vs AI DeepSeek" maps (Osama 23 Dec 2026: "make a new dev version that has some ... vs Chatgpt", "lets make them 3v3"): their own twins, opened
+    // by the DeepSeek card only (DeepSeekLobby.cs; until 26 Dec also a section of the PvE map list). DeepSeek is the general of the side without players and that side has 1.5 x income (FlatEconomy.cs; Osama 23 Dec 04:24: "we should give it 1.5x income not 2x"). In every build since 0.9.16-rc.2.
     // GptStart: 1.5 x starting points as well ("1.5x starting points for llm in the dev and later live builds", Osama 23 Dec 18:39; UnevenStart.cs)
     // both without a word from the server; the server can set others (StartNumbers.cs, AiTune.cs income_factor and start_factor)
     public const float GptIncome=1.5f,GptStart=1.5f;
-    public static bool IsGpt(string name)=>!string.IsNullOrEmpty(name)&&name.Contains(" vs AI ChatGPT ",StringComparison.Ordinal);
-    // the side ChatGPT plays: the one without players while the other side has some
+    // the name since 1.0.0-dev.12 (Osama 29 Dec 2026: "the deepseek maps still say chatgpt"); the old one is still known, for lobbies of older builds in the list and maps left on a PC
+    public const string DsMap=" vs AI DeepSeek ";
+    public static bool IsGpt(string name)=>!string.IsNullOrEmpty(name)&&(name.Contains(DsMap,StringComparison.Ordinal)||name.Contains(" vs AI ChatGPT ",StringComparison.Ordinal));
+    // the side DeepSeek plays: the one without players while the other side has some
     public static TeamSide? GptSide(Il2CppBrokenArrow.Client.Ecs.Configs.GameSessionContext s,string map)
     {
         if(!IsGpt(map)||s?._players==null)return null;bool a=false,b=false;
@@ -280,7 +282,7 @@ static class VsAiLobby
             if(s.Status==LobbySlotStatus.OccupiedByBot){added.Add($"{side}|{i}");have++;}
             else if(s.Status==LobbySlotStatus.Free&&!asked){AddBot(side,i);asked=true;}   // one a second: each gets its own name
         }
-        if(have==n||++gptTries>=12){gptDone.Add(key);gptTries=0;Say($"ChatGPT map '{map}': {have} of {n} bots on {side}");}
+        if(have==n||++gptTries>=12){gptDone.Add(key);gptTries=0;Say($"DeepSeek map '{map}': {have} of {n} bots on {side}");}
     }
     // A slot view is reused when its state changes, so the click reads the slot's side and index when it fires.
     static readonly Dictionary<long,Action> act=new();

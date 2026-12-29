@@ -16,11 +16,11 @@ REGISTRY_OUT='_maps.json'
 # are hidden from the map lists; zone values equal the base map's (settings.json).
 def twin_name(name):
     base,ver=name.rsplit(' ',1);return f'{base} vs AI {ver}'
-# "vs AI ChatGPT" twins (Osama 23 Dec 2026, thread 1567745029781454889: "make a new dev version that has some 2v2 vs Chatgpt? and give chatgpt 2x
-# income", then "lets make them 3v3"): a second twin of every 3v3 map. The runtime knows them by name (VsAiLobby.IsGpt): ChatGPT leads the side
+# "vs AI DeepSeek" twins (Osama 23 Dec 2026, thread 1567745029781454889: "make a new dev version that has some 2v2 vs Chatgpt? and give chatgpt 2x
+# income", then "lets make them 3v3"): a second twin of every 3v3 map. The runtime knows them by name (VsAiLobby.IsGpt): DeepSeek leads the side
 # without players, that side has 1.5 x starting points and income (2 x income until dev.4). In every build since 0.9.16-rc.2 (dev builds only before).
 def gpt_name(name):
-    base,ver=name.rsplit(' ',1);return f'{base} vs AI ChatGPT {ver}'
+    base,ver=name.rsplit(' ',1);return f'{base} vs AI DeepSeek {ver}'   # "vs AI ChatGPT" until 1.0.0-dev.11; DeepSeek leads them since 0.9.16 (Osama 29 Dec 2026: "the deepseek maps still say chatgpt")
 def gpt_maps():return [m for m in MAPS if m.__name__.endswith('_3v3')]
 # "Bot income" (Lateralus 28 Dec 2026, thread 1568104480459722894: a setting for the income of all bots in "regular Freedom Arrow AI lobbies", "100% to 200%"): a slider in our own box in the lobby (LobbyOptionsBox.cs), on the vs AI twins in place of
 # the native Income slider, which does nothing on our maps (FlatEconomy.cs pays a flat 200) and which players still set to 600. BotIncome.cs finds it by its name: the two texts must be the ones there. English first, then Chinese (LangNames.cs).
@@ -48,7 +48,7 @@ def twins(out):
         assert n>=2,(m.NAME,n)
         assert all(not s.get('bot') for t in meta['teams'] for s in t['slots']),(m.NAME,'twin lobby slots must stay open for humans')
         if twin==twin_name(m.NAME):bot_income(twin,objects,nodes,meta)
-        name=twin;desc=('ChatGPT leads the enemy team, which has 1.5 x starting points and income. ' if name!=twin_name(m.NAME) else '')+head.get('desc','')
+        name=twin;desc=('DeepSeek leads the enemy team, which has 1.5 x starting points and income. ' if name!=twin_name(m.NAME) else '')+head.get('desc','')
         C.stamp(head,meta,name,str(uuid.uuid5(uuid.NAMESPACE_URL,name)),desc,meta.get('author','Freedom Arrow'),2,meta.get('public',True))
         C.write(out,name,head,objects,nodes,meta)
         print(f'{name}: {n} bot-capable player slots')

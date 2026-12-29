@@ -77,7 +77,7 @@ Lateralus, thread Lateralus UI: "We need more tooltips on the UI elements for ou
 - The slider is an option of the "vs AI" maps (`make_scenario.py bot_income`), in place of the game's Income slider, which our flat income overrides. The game sends it to every PC and keeps it in the match. `BotIncome.cs` reads it by its name.
 - Starting points grow by the same percent (`UnevenStart.cs ApplyBotStart`; 1,500 to 3,000 at 200 %). K/D income stays. When a teammate leaves, his share is a share of the normal income, so a bot's extra part does not grow.
 - Example, 3 players against 3 bots at 200 %, 25 minutes of combat: average income 29,250, not 19,500. A lead of 7,500 at an average conquest score of 100 pays 2.6 a tick, not 3.8.
-- "vs AI ChatGPT" maps: the score counts 1.5 x starting points and income for the general's side. It uses the numbers of the build, also when the server set others, because only the host knows those.
+- "vs AI DeepSeek" maps ("vs AI ChatGPT" until 1.0.0-dev.11): the score counts 1.5 x starting points and income for the general's side. It uses the numbers of the build, also when the server set others, because only the host knows those.
 - Rule: `TeamIncomeRule.cs`, tested in `mod/economy-tests`. Log: `FREEDOM_ARROW_BOT_INCOME`, `FREEDOM_ARROW_BOT_START`, `destruction_inputs` (teams, botIncome). Not seen in a match yet.
 
 ## Document change log
