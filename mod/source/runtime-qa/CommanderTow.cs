@@ -1,5 +1,5 @@
 // FA Commander: a tank of the general's team tows a vehicle with a red engine to the nearest supply dump (AiTow.cs has why and which). The towing itself is Aurka's Tow mod (FATow.dll, Tow.Bots, called by reflection); it is in dev builds only, without it
-// this does nothing. Behind tow_broken, 0 = off; the ordinary bots: Lateralus decides. No hook. While it lasts both are under a lock (CommanderDirect.cs), so no other rule orders them; a direct order for one of them ends it.
+// this does nothing. Always on (tow_broken 0 stops it); the ordinary bots: Lateralus decides. No hook. While it lasts both are under a lock (CommanderDirect.cs), so no other rule orders them; a direct order for one of them ends it.
 // Way: the tank drives there and hitches (Tow, 5 s), drives past the dump, lets go and goes back to its group; the vehicle waits there until its engine runs again, then it is the Commander's as well.
 // Given up when a known enemy is near one of them, the tank is hit, Tow has let go, or the time is over; that vehicle is left alone for 2 min. Logs: FA_TOW, each step; its first error switches it off for the match.
 // Counters: tow_started, tow_done (repaired), tow_there, tow_given_up and tow_given_up_<why>; tow_red: vehicles seen with a red engine

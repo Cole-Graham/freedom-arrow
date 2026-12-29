@@ -437,7 +437,7 @@ internal static class FreeSim
         N("the dearest first, by the nearest tank, to the nearest dump", P(red, tanks, none) is { tower: 8, broken: 2, x: 0, z: 0 } || P(red, tanks, none) is { tower: 9, broken: 2, x: 0, z: 0 }); N("a tank too light for it: the next one", P(red, tanks, none, (t, v) => t == 9) is { tower: 9, broken: 2 }); N("nobody may: nothing", P(red, tanks, none, (_, _) => false) == null);
         N("an enemy 800 from it: not that one", P(red, tanks, new() { (1000, 1000) }) is { broken: 1 }); N("an enemy at both", P(red, tanks, new() { (1300, 100) }) == null); N("an enemy at the near dump and the other one too far", P(red, tanks, new() { (-500, 0) }) == null);
         N("too cheap", P(new() { S(1, 1000, 0, 60) }, tanks, none) == null); N("at the dump already", P(new() { S(1, 20, 0, 200) }, tanks, none) == null); N("no tank near", P(red, new() { S(8, 1000, 1900, 200) }, none) == null); N("a tank does not tow itself", P(new() { S(8, 1000, 0, 200) }, new() { S(8, 1000, 0, 200) }, none) == null);
-        N("the tank stops past the dump", AiTow.Stop(1000, 0, 0, 0, 18) == (-18f, 0f)); Tune.Reset(); N("off unless the server says so", Tune.TowBroken.For(8) == 0f);
+        N("the tank stops past the dump", AiTow.Stop(1000, 0, 0, 0, 18) == (-18f, 0f)); Tune.Reset(); N("on without a word from the server", Tune.TowBroken.For(8) == 1f);
     }
     static void Orders()
     {

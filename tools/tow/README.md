@@ -7,7 +7,7 @@ package.py ships it only when the version has a '-' suffix (dev builds) and refu
   (shipped as fa/_tow.json from _tow.example.json), player settings in UserData/FreedomArrow/ThirdParty/Tow.cfg.
 - Build: dotnet build mod/source/third-party/tow/Tow.csproj -c Release -p:GameDir=<BA 27085931> -p:SkipDeploy=true, copy Tow.dll here as FATow.dll.
   Built 9 Dec 2026 against BA 27085931, 0 errors, 0 warnings. sha256 f49d6c2299464a02d19c7ec1c4da953a966391c9f3a6e0b50e4340ef8ca8a6c6
-- 29 Dec 2026: rebuilt against BA 27569374 with Bots.cs, the way in for the bots of the general (Osama 28 Dec 15:09: "let deepseek tow units that are imobilized back to fobs"; CommanderTow.cs calls it by reflection, behind tow_broken).
+- 29 Dec 2026: rebuilt against BA 27569374 with Bots.cs, the way in for the bots of the general (Osama 28 Dec 15:09: "let deepseek tow units that are imobilized back to fobs"; CommanderTow.cs calls it by reflection, always on).
   A pair of two bots' units of one side, both moved by this PC, is kept like a player's; no text or sound for it here, and its rope is drawn only while both labels are shown (an enemy bot's rope would give it away in the fog). Towing by players is unchanged.
   sha256 592a37953f741c25061e0663c23d7455b45c67c5beb4710b550a3a40e5efd6dc. No Harmony patch added. Not run in a match.
 - Not run in game in this version (Aurka's README: players used 0.4.2).

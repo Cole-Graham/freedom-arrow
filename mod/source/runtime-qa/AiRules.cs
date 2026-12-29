@@ -113,7 +113,7 @@ internal static class AiRules
         SquadsKnown = Llm("SquadsKnown", "a purchase is taken over when the vehicle and all its squads are there, a squad that was missed is taken in"),
         TankThreatBack = Llm("TankThreatBack", "a hurt tank or IFV backs into cover, with smoke, when a weapon that can kill it aims at it; off until the server says tank_threat_back 1. For the ordinary bots Lateralus decides", "SaveVehicles"),
         OwnLane = Llm("OwnLane", "new and repaired tanks and IFVs join the group in their own lane, and units repair in it, as far as the server says (lane_join, lane_repair); an order of the general always wins"),
-        TowBroken = Llm("TowBroken", "a tank tows a vehicle with a red engine to the supply; off until the server says tow_broken 1, dev builds only. For the ordinary bots Lateralus decides"),
+        TowBroken = Llm("TowBroken", "a tank tows a vehicle with a red engine to the supply, always on, dev builds only. For the ordinary bots Lateralus decides"),
         CapHome = Llm("CapHome", "every empty zone on our side gets a unit at once, the dearest first, no squad on foot across the map; off until the server says cap_home 1. For the ordinary bots Lateralus decides", "RearZoneCaps"),
         RearZoneCaps = Llm("RearZoneCaps", "the nearest vehicle of the team takes a zone at home, and is told again when it stands still");
 
