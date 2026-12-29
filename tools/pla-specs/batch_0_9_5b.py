@@ -1756,6 +1756,8 @@ import weapons_squad_price_1229;print('WEAPONS SQUAD PRICE 1229',json.dumps(weap
 import hj73d_team_price_1229;print('HJ-73D TEAM PRICE 1229',json.dumps(hj73d_team_price_1229.apply(t,g,ok,rec)))
 # Mountaineers, Weapons Squad (China), QLU-11 and PF-98 (tripod) (Lateralus 29 Dec 11:46). See lateralus/china_infantry_1229.py.
 import china_infantry_1229;print('CHINA INFANTRY 1229',json.dumps(china_infantry_1229.apply(t,g,ok,rec)))
+# Blood Wolves: 8 CH-901 instead of 12 (Lateralus 29 Dec 11:49). See lateralus/blood_wolves_ch901_1229.py.
+import blood_wolves_ch901_1229;print('BLOOD WOLVES CH-901 1229',json.dumps(blood_wolves_ch901_1229.apply(t,g,ok,rec)))
 # KF51 Panther: its own 130 mm gun, autoloader, 12 / 6 / 6 rounds (Osama 29 Dec 02:15-02:17). New rows last in the uk block. See osama_kf51_1229.py.
 import osama_kf51_1229
 with g.scope('uk'):print('KF51 1229',json.dumps(osama_kf51_1229.apply(t,g,ok,rec)))
