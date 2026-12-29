@@ -32,7 +32,7 @@ var d5 = await b.Invoke("DeployReady3", "m1", -1, 2, "A"); Check(d5.GetProperty(
 // ready sounds: own team only, 4 per player in 10 s, the 5th change mutes his sounds for 15 s
 async Task<(int up, int down, int ready)> Snd(int state, string match = "m2") { var r = await a.Invoke("DeployReady3", match, state, 9, "A"); return (r.GetProperty("soundUp").GetInt32(), r.GetProperty("soundDown").GetInt32(), r.GetProperty("ready").GetInt32()); }
 await Snd(-1); Check(await Snd(1) == (1, 0, 1) && await Snd(1) == (1, 0, 1), "ready: one sound, the same state again none");
-await Snd(0); await Snd(1); Check(await Snd(0) == (2, 2, 0), "4 sounds in a row");
+await Snd(0); await Snd(1); var lu = await a.Invoke("DeployReady3", "m2", -1, 9, "A"); Check(lu.GetProperty("soundLastUp").GetBoolean(), "the last sound was ready"); Check(await Snd(0) == (2, 2, 0), "4 sounds in a row");
 Check(await Snd(1) == (2, 2, 1), "5th change: counted as ready, no sound");
 var mate = await b.Invoke("DeployReady3", "m2", 1, 9, "A"); Check(mate.GetProperty("soundUp").GetInt32() == 3 && mate.GetProperty("soundDown").GetInt32() == 2, "a team mate still has his own sounds");
 var foe = await b.Invoke("DeployReady3", "m3", -1, 9, "B"); await Snd(-1, "m3"); await Snd(1, "m3"); foe = await b.Invoke("DeployReady3", "m3", -1, 9, "B"); Check(foe.GetProperty("ready").GetInt32() == 1 && foe.GetProperty("soundUp").GetInt32() == 0, "the enemy gets no sound");

@@ -92,10 +92,28 @@ Sound "B" (radio click, two rising tones; falling for not ready): `audio/ready-o
 - Limit per player: 4 sounds. The count starts at the first sound and resets 10 s later. A 5th change inside those 10 s makes no sound and mutes that
   player's sounds for 15 s; changes in the mute do not make it longer. After it the count starts at 0. The ready state itself is never limited.
 - Hub (`DeployRoom.Sound`): it decides on each real change of a player's state and counts "ready" and "not ready" sounds per team. `DeployReady3` answers
-  the two numbers of the caller's team (`soundUp`, `soundDown`). A repeated message is no change; a client cannot go around the limit.
-- Client (`ReadySounds.cs`): answers arrive on a network thread, which only stores the numbers. The main thread plays a sound when a number rises. The first
-  answer of a match, and lower numbers after a hub restart, only set the start. An older answer that arrives late is dropped.
-- Several changes in one answer (half a second) are one sound; a ready and a not ready are both played, 0.4 s apart.
+  the two numbers of the caller's team (`soundUp`, `soundDown`) and which came last (`soundLastUp`). A repeated message is no change; a client cannot go
+  around the limit. The last player of both teams to get ready makes no ready sound, because the countdown beeps start at that moment.
 - Clients back to 0.9.16c that went to `DeployReady2` send no team and make no sound.
-- The last player of both teams to get ready makes no ready sound, because the countdown beeps start at that moment (Lateralus, 2026-12-28 18:20 PST). It does not
-  count for the limit. If a player takes ready back in the countdown, the not ready sound plays.
+- Entire enemy team ready: a ping (`enemy-ready.ogg`, sound "G"), at most once every 15 s, for the whole own team. Not when the own team is all ready too
+  (countdown), not without human enemies (AI). The client finds it from the team counts; nothing on the hub.
+
+### Lights on the panel (2026-12-28 18:35 PST, Lateralus)
+Each sound lights up the part of the panel it comes from, a bit longer than the sound (`DeployPanel.Pulses`): ready = the circle that filled flashes and a ring
+grows out of it (1.2 s); not ready = a ring closes on the circle that emptied (1.2 s); enemy team ready = a frame around the enemy circles and two rings (2 s);
+beeps = the clock flashes (0.4 s). Each circle has its own light, and a light ends at once when its circle no longer shows that state. No sound, no light.
+
+### Bad connections and quick clicks (`ReadySounds.cs`, no game types)
+- Every answer carries the whole state, so a lost one costs nothing: the next poll is 0.5 s later. Answers of another match and older answers are dropped.
+- `ReadyClick`: the player's last click wins. It is sent with every poll until an answer to a poll after that click shows it, and again when the hub lost it.
+- On and off between two answers: both sounds in their order, 0.4 s apart, on the same circle; the last one is the real state.
+- After more than 1.5 s without answers only the difference makes a sound. First answer of a match: silent. Hub restart: silent for 3 s.
+- Answers arrive on a network thread, which only stores them; sounds and lights start on the main thread.
+- Checked with 3,000 simulated 2v2 matches: 20 % of messages lost each way, late and out of order, connections gone for up to 6 s, hub restarts, fast clicking.
+
+### Game types
+- Ranked, other online matches, vs AI and Play vs DeepSeek use this panel with the hub. Bots have no circle; a player alone against AI starts the countdown with
+  his own click.
+- Skirmish on this PC (vanilla AI) has the same panel, button, countdown, beeps and lights since 2026-12-28 18:35 PST (`OfflineReadyFrame`), without the hub. Before, it had the
+  old text banner and no ready button.
+- Replays show the recorded ready count, countdown and beeps, without ready sounds.

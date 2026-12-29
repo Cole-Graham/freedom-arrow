@@ -259,7 +259,7 @@ public sealed partial class Prototype
     static void DrawRoundBanner()
     {
         if(ledger==null||view==null||view.Pointer!=labelView.Pointer)return;
-        if(DeployPanelShown&&setupEnds<0)return;   // online deployment: the HUD panel shows the timer
+        if(DeployPanelShown)return;   // the HUD panel shows the timer
         string setup=setupEnds>=0?Settings.SetupBanner(setupEnds-Time.unscaledTime)
             :view.Service._isOnline&&!DeployPanelShown&&OnlineSetupLeft() is double left?ReadyBanner()??SetupText(left):null;
         if(setup==null&&RoundBannerUi)return;   // round texts: the HUD strip (ScoreStack.UpdateRoundBanner)

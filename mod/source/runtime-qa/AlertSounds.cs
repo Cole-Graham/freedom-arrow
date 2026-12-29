@@ -108,11 +108,16 @@ static class AlertSounds
 
     // Deployment beep (Lateralus 2 Dec 2026, DeployReady.cs): audio/deploy-beep.ogg (1 kHz, 0.13 s), on the alarm bus at the alarm volume.
     // Ready sounds (Lateralus 28 Dec 2026, "B"): a radio click with two rising tones, falling for not ready (audio/ready-on.ogg, ready-off.ogg).
+    // Entire enemy team ready ("G"): a ping (audio/enemy-ready.ogg).
     static readonly Dictionary<string,Sound> shortSounds=new();static int readyLogs;
     internal static void Beep()=>Short("deploy-beep.ogg");
     internal static void Ready(bool on)
     {
         if(Short(on?"ready-on.ogg":"ready-off.ogg")&&readyLogs++<6)MelonLogger.Msg("FREEDOM_ARROW_ALERT_SOUNDS a player of the own team is "+(on?"ready":"not ready"));
+    }
+    internal static void EnemyReady()
+    {
+        if(Short("enemy-ready.ogg")&&readyLogs++<6)MelonLogger.Msg("FREEDOM_ARROW_ALERT_SOUNDS the entire enemy team is ready");
     }
     static bool Short(string file)
     {

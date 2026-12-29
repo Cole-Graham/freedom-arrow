@@ -17,7 +17,8 @@ namespace FreedomArrow.Conquest;
 //   second from 10. Observers poll too (never ready, not counted), so they see the countdown and hear the beeps. No hub = no button, full 3:00.
 public sealed partial class Prototype
 {
-    static bool myReady,readyEnded,readyHub;static int readyCount,readyNeed;static long goAtLocal;static IntPtr readySession;static int desired=-1;
+    static bool readyEnded,readyHub;static int readyCount,readyNeed;static long goAtLocal;static IntPtr readySession;
+    static readonly ReadyClick readyClick=new();static bool myReady=>readyClick.Ready;static readonly object readyGate=new();
     static float nextReadyPoll,nextDoubleBeep=-1;static int lastBeepSecond=-1;static string readyKey="";static bool readyLogged;
     static long NowMs()=>DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
     internal static bool ReadyEnded=>readyEnded;
@@ -109,7 +110,8 @@ public sealed partial class Prototype
             watchNext=now+5f;watchScaled=Time.time;watchReal=now;
         }
     }
-    static readonly ReadySounds readySounds=new();static string soundKey="";   // ReadySounds.cs; key = match + own team, "" for an observer
+    static readonly ReadySounds readySounds=new();static string soundKey="",ownTeam="";static int ownPlayers,enemyPlayers;   // ReadySounds.cs; key = match + own team, "" for an observer
+    static void DeployBeep(){PulseClock();FreedomArrow.AlertSounds.Beep();}
     // this player's team for DeployReady3: "A" (Alpha) or "B" (Bravo), "" for an observer
     static string MyTeam()
     {
@@ -120,12 +122,59 @@ public sealed partial class Prototype
                 foreach(var sl in t.Slots)if(sl!=null&&sl.Status==LobbySlotStatus.Occupied&&!sl.IsBot&&sl.ClientId==local)return side==TeamSide.Alpha?"A":"B";
         return "";
     }
+    // one answer of the hub, on a network thread, one at a time; an answer of another match or an older one is not used
+    static void ReadyAnswer(System.Text.Json.JsonElement r,string key,string team,int click)
+    {
+        int N(string name)=>r.TryGetProperty(name,out var v)?v.GetInt32():-1;
+        long hubNow=r.GetProperty("now").GetInt64(),goAt=r.GetProperty("goAt").GetInt64();int inA=N("readyA"),inB=N("readyB");
+        if(key!=readyKey||!readySounds.Answer(new(key+team,hubNow,N("soundUp"),N("soundDown"),r.TryGetProperty("soundLastUp",out var lu)&&lu.GetBoolean(),team=="B"?inB:inA,team=="B"?inA:inB)))return;
+        readyHub=true;readyA=inA;readyB=inB;
+        readyCount=r.GetProperty("ready").GetInt32();readyNeed=r.GetProperty("need").GetInt32();readyClick.Answer(click,r.GetProperty("mine").GetBoolean());
+        RecordReady(liveLeft,0);
+        long g=goAt>0?goAt-(hubNow-NowMs()):0;
+        if(g>0&&goAtLocal==0){goAtLocal=g;RecordReady(liveLeft,1);MelonLogger.Msg($"FREEDOM_ARROW_DEPLOY_READY all {readyCount}/{readyNeed} ready: countdown 10 s");}
+        else if(g>0&&Math.Abs(g-goAtLocal)>500)goAtLocal=g;   // a later, better clock estimate; small jitter is ignored
+        else if(g==0&&goAtLocal>0){goAtLocal=0;lastBeepSecond=-1;RecordReady(liveLeft,-1);MelonLogger.Msg($"FREEDOM_ARROW_DEPLOY_READY countdown cancelled ({readyCount}/{readyNeed} ready)");}
+    }
     static void ResetReady(IntPtr session)
     {
+        lock(readyGate)   // an answer of the last match must not come in between
+        {
         readyA=readyB=-1;readySounds.Reset();soundKey="";
         watchUntil=-1;
         recN=-1;recNeed=-1;replayCountdown=-1;replayN=0;replayNeed=0;readyGoAt=-1;
-        readySession=session;myReady=false;readyEnded=false;readyHub=false;readyCount=0;readyNeed=0;goAtLocal=0;lastBeepSecond=-1;nextDoubleBeep=-1;readyLogged=false;readyEarly=0;desired=-1;
+        readySession=session;readyClick.Reset();readyKey="";readyEnded=false;readyHub=false;readyCount=0;readyNeed=0;goAtLocal=0;lastBeepSecond=-1;nextDoubleBeep=-1;readyLogged=false;readyEarly=0;
+        }
+    }
+    // Skirmish on this PC (vanilla AI; Lateralus 28 Dec 2026: "correctly integrated for all game types"): the same panel, ready button, countdown and beeps as
+    // online, without the hub. One player, so his ready starts the 10 s and only the countdown beeps; taking it back stops it with the not ready sound.
+    static bool offlineReady;
+    static double OfflineSetupLeft()=>Math.Max(0,setupEnds-Time.unscaledTime);
+    static void OfflineReadyFrame()
+    {
+        if(!offlineReady){offlineReady=true;readyClick.Reset();goAtLocal=0;lastBeepSecond=-1;ownTeam=MyTeam();}
+        readyCount=myReady?1:0;readyNeed=1;
+        if(myReady&&goAtLocal==0){goAtLocal=NowMs()+(long)(1000*Math.Min(10,OfflineSetupLeft()));lastBeepSecond=-1;}
+        else if(!myReady&&goAtLocal>0){goAtLocal=0;lastBeepSecond=-1;PulseReady(new(-1,0,1));FreedomArrow.AlertSounds.Ready(false);}
+        if(goAtLocal==0){TimerBeeps(OfflineSetupLeft(),Time.unscaledTime);return;}
+        double s=(goAtLocal-NowMs())/1000.0;CountdownBeep(s);
+        if(s<=0)EndSetup("ready");
+    }
+    static void CountdownBeep(double s)
+    {
+        int sec=(int)Math.Ceiling(s);
+        if(sec!=lastBeepSecond&&sec>=1&&sec<=10){lastBeepSecond=sec;DeployBeep();}
+    }
+    static void TimerBeeps(double left,float now)
+    {
+        int whole=(int)Math.Ceiling(left);
+        if(whole!=lastBeepSecond)
+        {
+            if(whole==30){DeployBeep();nextDoubleBeep=now+0.18f;}
+            else if(whole>=1&&whole<=10)DeployBeep();
+            lastBeepSecond=whole;
+        }
+        if(nextDoubleBeep>0&&now>=nextDoubleBeep){nextDoubleBeep=-1;DeployBeep();}
     }
     // every frame (OnUpdate): poll, count down, beep, release the pause at go
     static void DeployReadyFrame()
@@ -134,6 +183,8 @@ public sealed partial class Prototype
         if(session==null){if(readySession!=IntPtr.Zero)ResetReady(IntPtr.Zero);return;}
         if(session.Pointer!=readySession)ResetReady(session.Pointer);
         if(readyEnded){AfterGoWatch();return;}
+        if(setupEnds>=0){OfflineReadyFrame();return;}
+        if(offlineReady){offlineReady=false;readyClick.Reset();goAtLocal=0;}   // the time ran out during the countdown
         double? left=OnlineSetupLeft();
         if(left==null){lastBeepSecond=-1;return;}
         bool replay=InReplay();
@@ -144,7 +195,7 @@ public sealed partial class Prototype
             if(replayCountdown>=0)
             {
                 int rs=(int)Math.Ceiling(replayCountdown);
-                if(rs!=lastBeepSecond&&rs>=1&&rs<=10){lastBeepSecond=rs;FreedomArrow.AlertSounds.Beep();}
+                if(rs!=lastBeepSecond&&rs>=1&&rs<=10){lastBeepSecond=rs;DeployBeep();}
                 return;   // the recorded countdown replaces the normal timer beeps, as in the match
             }
         }
@@ -154,9 +205,9 @@ public sealed partial class Prototype
             nextReadyPoll=now+0.5f;
             int need=Humans(out bool me,out string key);readyKey=key;
             // dev.5 test (Lateralus 2 Dec 2026): the countdown flickered (started, cancelled, started) because every poll re-sent this PC's ready
-            // state. Now a poll only reads (-1); a click sends the wanted state until the hub's answer shows it; between clicks the hub's own
-            // record of this player ("mine") is what the button shows.
-            int send=me?desired:-1;string team=MyTeam();soundKey=team.Length>0?key+team:"";
+            // state. Now a poll only reads (-1); a click sends the wanted state until the hub's answer shows it (ReadyClick).
+            var (send,click)=readyClick.Send();if(!me)send=-1;string team=MyTeam();soundKey=team.Length>0?key+team:"";ownTeam=team;
+            TeamHumans(out int inA,out int inB);ownPlayers=team=="B"?inB:inA;enemyPlayers=team=="B"?inA:inB;
             // DeployReady3 (3 Dec 2026) also takes this player's team and answers ready counts per team for the panel's circles. Lateralus 28 Dec 2026
             // ("it says PLAYERS READY 3/3 but only one circle is filled"): 4 unanswered polls used to mean "a hub without DeployReady3" and switched
             // to DeployReady2 until the game was restarted. A reconnect to the hub in the deployment did that too (50 of 101 sessions of 28 Dec), the
@@ -165,20 +216,7 @@ public sealed partial class Prototype
             {
                 Action<string> answer=j=>
                 {
-                    try
-                    {
-                        var r=System.Text.Json.JsonDocument.Parse(j).RootElement;long hubNow=r.GetProperty("now").GetInt64(),goAt=r.GetProperty("goAt").GetInt64();
-                        readyHub=true;
-                        if(r.TryGetProperty("readyA",out var ra)&&r.TryGetProperty("readyB",out var rb)){readyA=ra.GetInt32();readyB=rb.GetInt32();}
-                        if(team.Length>0&&r.TryGetProperty("soundUp",out var su)&&r.TryGetProperty("soundDown",out var sd))readySounds.Answer(key+team,hubNow,su.GetInt32(),sd.GetInt32());
-                        readyCount=r.GetProperty("ready").GetInt32();readyNeed=r.GetProperty("need").GetInt32();bool mine=r.GetProperty("mine").GetBoolean();
-                        RecordReady(liveLeft,0);
-                        if(desired>=0){if(mine==(desired==1))desired=-1;}else myReady=mine;
-                        long g=goAt>0?goAt-(hubNow-NowMs()):0;
-                        if(g>0&&goAtLocal==0){goAtLocal=g;RecordReady(liveLeft,1);MelonLogger.Msg($"FREEDOM_ARROW_DEPLOY_READY all {readyCount}/{readyNeed} ready: countdown 10 s");}
-                        else if(g>0&&Math.Abs(g-goAtLocal)>500)goAtLocal=g;   // a later, better clock estimate; small jitter is ignored
-                        else if(g==0&&goAtLocal>0){goAtLocal=0;lastBeepSecond=-1;RecordReady(liveLeft,-1);MelonLogger.Msg($"FREEDOM_ARROW_DEPLOY_READY countdown cancelled ({readyCount}/{readyNeed} ready)");}
-                    }
+                    try{lock(readyGate)ReadyAnswer(System.Text.Json.JsonDocument.Parse(j).RootElement,key,team,click);}
                     catch(Exception e){if(!readyLogged){readyLogged=true;MelonLogger.Warning("FREEDOM_ARROW_DEPLOY_READY answer: "+e.Message);}}
                 };
                 // dev.7 test (Lateralus 3 Dec 20:2x, "the ready button/panel flickering or turning on and off ... happening before with the old
@@ -188,13 +226,17 @@ public sealed partial class Prototype
                 RankedMenu.HubCall("DeployReady3",answer,key,send,need,team);
             }
         }
-        if(!replay&&soundKey.Length>0){int sound=readySounds.Next(soundKey,now);if(sound!=0)FreedomArrow.AlertSounds.Ready(sound>0);}
+        if(!replay&&soundKey.Length>0)
+        {
+            ReadySounds.Sound sound;lock(readyGate)sound=readySounds.Next(soundKey,now);   // the lock: the circles of the panel are from the same answer
+            if(sound.Play!=0){PulseReady(sound);FreedomArrow.AlertSounds.Ready(sound.Play>0);}
+            if(readySounds.EnemyReady(soundKey,now,ownPlayers,enemyPlayers)){PulseEnemy();FreedomArrow.AlertSounds.EnemyReady();}
+        }
         // countdown and its beeps
         if(goAtLocal>0)
         {
             double s=(goAtLocal-NowMs())/1000.0;
-            int sec=(int)Math.Ceiling(s);
-            if(sec!=lastBeepSecond&&sec>=1&&sec<=10){lastBeepSecond=sec;FreedomArrow.AlertSounds.Beep();}
+            CountdownBeep(s);
             if(s<=0)
             {
                 readyEnded=true;readyEarly=Math.Max(0,left.Value);readyGoAt=Time.unscaledTime;
@@ -207,14 +249,7 @@ public sealed partial class Prototype
             return;
         }
         // normal timer beeps
-        int whole=(int)Math.Ceiling(left.Value);
-        if(whole!=lastBeepSecond)
-        {
-            if(whole==30){FreedomArrow.AlertSounds.Beep();nextDoubleBeep=now+0.18f;}
-            else if(whole>=1&&whole<=10)FreedomArrow.AlertSounds.Beep();
-            lastBeepSecond=whole;
-        }
-        if(nextDoubleBeep>0&&now>=nextDoubleBeep){nextDoubleBeep=-1;FreedomArrow.AlertSounds.Beep();}
+        TimerBeeps(left.Value,now);
     }
     // the countdown line replaces the timer in the banner
     static double liveLeft;
@@ -237,7 +272,7 @@ public sealed partial class Prototype
         string label=(myReady?"READY ✓":"READY")+$"   {readyCount} / {Math.Max(readyNeed,1)}";
         if(GUI.Button(new Rect((Screen.width-w)/2,y,w,h),label,readyStyle))
         {
-            myReady=!myReady;desired=myReady?1:0;nextReadyPoll=0;
+            readyClick.Click();nextReadyPoll=0;
             MelonLogger.Msg("FREEDOM_ARROW_DEPLOY_READY "+(myReady?"ready":"not ready"));
         }
         GUI.backgroundColor=old;

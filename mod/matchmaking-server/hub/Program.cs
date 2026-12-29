@@ -104,7 +104,7 @@ sealed class DeployRoom
     public readonly HashSet<string> Ready = new(); public readonly Dictionary<string, string> Team = new(); public int Need; public long GoAt, Seen;
     // Ready sounds (Lateralus 28 Dec 2026): how many "ready" and "not ready" sounds each team has had. A client plays one when its team's number rises.
     // A player has 4 sounds; the count starts again every 10 s. A 5th change inside those 10 s mutes his sounds for 15 s (the ready state itself is not limited).
-    public readonly Dictionary<string, (int up, int down)> Sounds = new();
+    public readonly Dictionary<string, (int up, int down, bool lastUp)> Sounds = new();
     readonly Dictionary<string, (long start, int n, long muted)> _limit = new();
     public void Sound(string id, string team, bool ready, long now)
     {
@@ -113,7 +113,7 @@ sealed class DeployRoom
         if (muted > 0 || now - start >= 10_000) (start, n, muted) = (now, 0, 0);
         if (n == 4) { _limit[id] = (start, n, now + 15_000); return; }
         _limit[id] = (start, n + 1, 0);
-        var (up, down) = Sounds.GetValueOrDefault(team); Sounds[team] = ready ? (up + 1, down) : (up, down + 1);
+        var (up, down, _) = Sounds.GetValueOrDefault(team); Sounds[team] = ready ? (up + 1, down, true) : (up, down + 1, false);
     }
 }
 static class Store
@@ -340,9 +340,9 @@ sealed class GameHub : Hub
             var j = System.Text.Json.JsonSerializer.SerializeToElement(a);
             // The ready of the last player starts the countdown and its beeps: no ready sound for it (Lateralus 28 Dec 2026), and it does not count for his limit.
             bool mine = j.GetProperty("mine").GetBoolean(); if (t.Length > 0 && mine != was && !(mine && r.GoAt > 0)) r.Sound(Me().SteamId, t, mine, j.GetProperty("now").GetInt64());
-            var (up, down) = r.Sounds.GetValueOrDefault(t);   // only the caller's own team: nobody hears the enemy
+            var (up, down, lastUp) = r.Sounds.GetValueOrDefault(t);   // only the caller's own team: nobody hears the enemy
             return new { ready = j.GetProperty("ready").GetInt32(), need = j.GetProperty("need").GetInt32(), mine = j.GetProperty("mine").GetBoolean(),
-                goAt = j.GetProperty("goAt").GetInt64(), now = j.GetProperty("now").GetInt64(), readyA = ra, readyB = rb, soundUp = up, soundDown = down };
+                goAt = j.GetProperty("goAt").GetInt64(), now = j.GetProperty("now").GetInt64(), readyA = ra, readyB = rb, soundUp = up, soundDown = down, soundLastUp = lastUp };
         }
     }
     public object DeployReady2(string match, int state, int need)
