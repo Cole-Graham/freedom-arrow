@@ -1743,6 +1743,9 @@ with g.scope('uk'):print('ARMOUR 1229',json.dumps(osama_armour_1229.apply(t,g,ok
 # KF41 Lynx: the Type 100 CSV's numbers under German names, seven seats (Osama 29 Dec 02:23). See osama_kf41_1229.py.
 import osama_kf41_1229
 with g.scope('uk'):print('KF41 1229',json.dumps(osama_kf41_1229.apply(t,g,ok,rec)))
+# VBM Freccia: four Spike LR in pairs (Osama 29 Dec 02:36). See osama_freccia_1229.py.
+import osama_freccia_1229
+with g.scope('uk'):print('FRECCIA 1229',json.dumps(osama_freccia_1229.apply(t,g,ok,rec)))
 
 balance_150.align_proximity(t,g,ok,rec,dev=roc_hook.dev_version(V))
 # Lateralus, 16 Dec. Ejected crews add no second loss. PilotRescue uses the former costs only for refunds.

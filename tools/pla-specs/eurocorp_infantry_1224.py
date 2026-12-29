@@ -169,8 +169,9 @@ WEAPONS_1227 = {
     # A small warhead, and it cannot fire at helicopters. Reach on the game's own scale (Osama 27 Dec 2026 12:55: "In game it should be more like 1000 arsenal
     # range no? Aren't Javelins like 4km irl but 1500 in game"): 500, which the card shows as 1,000 m, as the base game's Spike SR, the other missile of the
     # 2 km class (Javelin 4 km = 1,500 on the card, Spike LR 4 km = 1,600). It was 900, the real metres put on the card.
+    # Osama 29 Dec 2026 02:40: "Enforcer across the board should be 10 damage", "enforcer has 50 penetration HEAT" (5.5 and 70 before).
     'ENFORCER': (536, 'Enforcer', {'MagazineSize': 1, 'ShotsPerBurstMin': 1, 'ShotsPerBurstMax': 1, 'TimeBetweenShotsInBurst': 0.0, 'MagazineReloadTimeMin': 6.0, 'MagazineReloadTimeMax': 6.0}, [
-        (327, {'HUDName': 'Enforcer', 'Damage': 5.5, 'StressDamage': 160.0, 'PenetrationAtMinRange': 70.0, 'PenetrationAtGroundRange': 70.0, 'HealthAOERadius': 8.0, 'StressAOERadius': 8.0, 'MinimalRange': 50.0,
+        (327, {'HUDName': 'Enforcer', 'Damage': 10.0, 'StressDamage': 160.0, 'PenetrationAtMinRange': 50.0, 'PenetrationAtGroundRange': 50.0, 'HealthAOERadius': 8.0, 'StressAOERadius': 8.0, 'MinimalRange': 50.0,
                'GroundRange': 500.0, 'LowAltRange': 0.0, 'MaxSeekerDistance': 500.0, 'MuzzleVelocity': 400.0, 'DispersionHorizontalRadius': 2.0, 'DispersionVerticalRadius': 1.0, 'TargetType': 39, 'SupplyCost': 50.0})]),
     # APILAS (Osama 29 Dec 2026 01:5x: the Fantassins "should have 6 x APILAS"): the same weapon as the Taiwanese marines' APILAS (roc.py), a copy of the AT4CS HP row and its round
     # (750 mm; the real 112 mm warhead is given as over 720 mm). The Taiwanese row is made later in the batch and only in dev builds, so this is a row of its own.
@@ -258,7 +259,7 @@ CARDS = {
     'EU UK Pathfinders': (S91, 'Pathfinders', 350, 65, 4, ELITE, None, AIRBORNE, [(2, 'L119', None), (1, 'L119', 'NLAW'), (1, 'L129', None)]),
     'EU UK Paras': (S91, 'Parachute Regiment', 64, 70, 8, SHOCK, 'smoke4', AIRBORNE, [(2, 'L85', 'L123'), (2, 'L85', 'NLAW'), (1, 'L85', None), (1, 'EVOLYS', None), (2, 'L129', None)]),
     # ---- Italy: Brigata Bersaglieri "Garibaldi"
-    'EU IT Bersaglieri': (S90, 'Bersaglieri', 57, 45, 8, LINE, 'bersaglieri', ESTONIA, [(1, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (2, 'ARX', None), (3, 'MG4259', None), (1, 'MINIMI', None)]),   # Osama 29 Dec 2026 02:29: eight men, two more MG 42/59, 6 PzF 3 rounds
+    'EU IT Bersaglieri': (S90, 'Bersaglieri', 57, 45, 8, LINE, 'bersaglieri', ESTONIA, [(1, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (2, 'ARX', None), (2, 'MG4259', None), (2, 'ARX200', None)]),   # Osama 29 Dec 2026 02:29-02:35: eight men, one more MG 42/59, two ARX200 for the Minimi, 6 PzF 3 rounds
     'EU IT Bersaglieri Assalto': (S90, "Bersaglieri d'assalto", 57, 70, 4, SHOCK, 'bersaglieri', ESTONIA, [(2, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (2, 'MINIPARA', None), (3, 'BENELLI', None)]),   # Osama 29 Dec 2026 02:30: "8 man lose the ARX 200 but gain 2 minimi para (suppressed version)"
     'EU IT Guastatori': (S90, 'Guastatori', 146, 60, 4, ELITE, 'smoke4', ESTONIA, [(1, 'ARX', 'PZF3'), (4, 'ARX', None), (2, 'ARX', 'T148'), (1, 'MG4259', None)]),   # eight men, one more rifle (Osama 29 Dec 2026 02:34)
     'EU IT Lagunari': (S90, 'Lagunari', 57, 60, 3, SHOCK, None, ESTONIA, [(2, 'ARX', 'GLX'), (1, 'ARX', 'PZF3'), (2, 'ARX', None), (1, 'ARX200', None), (2, 'MG4259', None)]),

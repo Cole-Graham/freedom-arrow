@@ -15,8 +15,11 @@ def solid(path,mirror):
     lab,n=nd.label(out); z=nd.sum(out,lab,range(1,n+1)); out=np.isin(lab,[i+1 for i,v in enumerate(z) if v>12]); ys,xs=np.where(out); im=Image.fromarray((out[ys.min():ys.max()+1,xs.min():xs.max()+1]*255).astype('uint8')); return im.transpose(Image.Transpose.FLIP_LEFT_RIGHT) if mirror else im
 wi=lambda n:solid(f'{WD}/{n}.png',True); lb=lambda n:solid(f'{VD}/{n}-Label.png',False)
 WEAP={'g36':lambda:wi('INF_G36'),'g3':lambda:wi('INF_G3'),'mg3':lambda:lb('BLT_RESERVISTS'),'hk416':lambda:plain(wi('INF_HK416_D10RS')),'m27':lambda:wi('INF_M27'),'shotgun':lambda:wi('INF_M1014'),'m107':lambda:wi('INF_M107'),'axmc':lambda:lb('BLT_SNIPER'),
-'at4':lambda:wi('INF_AT4'),'asm':lambda:wi('INF_M141'),'nlaw':lambda:wi('INF_SRAW'),'carl':lambda:wi('INF_Carl_M3'),'spike':lambda:lb('BLT_SPIKE'),'stinger':lambda:lb('US_STINGER_F'),'javelin':lambda:lb('US_JAVELIN'),'akeron':lambda:wi('JAVELIN'),
+'at4':lambda:wi('INF_AT4'),'asm':lambda:wi('INF_M141'),'nlaw':lambda:wi('INF_SRAW'),'carl':lambda:wi('INF_Carl_M3'),'folgore':lambda:ours('FOLGORE'),'spike':lambda:lb('BLT_SPIKE'),'stinger':lambda:lb('US_STINGER_F'),'javelin':lambda:lb('US_JAVELIN'),'akeron':lambda:wi('JAVELIN'),
 'mk19':lambda:lb('US_MK19'),'mortar':lambda:wi('MORTAR_80'),'rbs':lambda:wi('RBS70'),'mag':lambda:wi('INF_FN_MAG'),'cqbr':lambda:wi('INF_CQBR'),'m4':lambda:part('US_RANGERS',.5,1)}
+def ours(name):   # a weapon picture of our own (weapon_grid/euro_icons.py) at four times its size, solid, muzzle right
+    import importlib,contextlib; p=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../weapon_grid'); sys.path.insert(0,p); f,_=importlib.import_module('euro_icons').ICONS[f'FA_PLA_WP_EU_{name}']().render(4.)
+    a=f[...,3]>127; ys,xs=np.where(a); return Image.fromarray((a[ys.min():ys.max()+1,xs.min():xs.max()+1]*255).astype('uint8'))
 def part(label,y0,y1):   # the weapon drawn in one of the game's own unit labels: every shape whose middle lies between y0 and y1 of the label's height
     a=np.asarray(Image.open(f'{VD}/{label}-Label.png').getchannel('A'))>150; lab,k=nd.label(a); h=a.shape[0]; cs=nd.center_of_mass(a,lab,range(1,k+1)); m=np.isin(lab,[i+1 for i,c in enumerate(cs) if y0*h<=c[0]<=y1*h])
     ys,xs=np.where(m); return Image.fromarray((m[ys.min():ys.max()+1,xs.min():xs.max()+1]*255).astype('uint8'))
@@ -69,7 +72,7 @@ U={'DE Panzergrenadiere':('X','de_122','g36'),'DE MG-Gruppe':('W','de_122','mg3'
 'FR Patrouille':('G','fr_12rc','binos'),'FR SAED':('G','fr_rmt','binos'),'FR Tireurs':('X','fr_2bb','m107'),
 'UK Armoured Infantry':('E','uk_3div'),'UK Gurkhas':('E','uk_gurkha'),'UK Rangers':('E','uk_ranger'),'UK NLAW Section':('W','uk_3div','nlaw'),'UK Assault Pioneers':('W','uk_3div','asm'),'UK Javelin':('W','uk_3div','javelin'),'UK Starstreak':('W','uk_3div','rbs'),
 'UK Recce Patrol':('G','uk_3div','binos'),'UK FST':('E','uk_ra'),'UK Sniper Pair':('X','uk_3div','axmc'),
-'IT Bersaglieri':('E','it_garibaldi'),'IT Bersaglieri Assalto':('X','it_garibaldi','shotgun'),'IT Guastatori':('E','it_genio21'),'IT Lagunari':('E','it_lagunari'),'IT Folgore':('W','it_garibaldi','carl'),'IT Recupero':('G','it_garibaldi','gear'),
+'IT Bersaglieri':('E','it_garibaldi'),'IT Bersaglieri Assalto':('X','it_garibaldi','shotgun'),'IT Guastatori':('E','it_genio21'),'IT Lagunari':('E','it_lagunari'),'IT Folgore':('W','it_garibaldi','folgore'),'IT Recupero':('G','it_garibaldi','gear'),
 'UK SAS Sabre':('C','uk_sas','m4'),'UK SAS Fire Team':('B','uk_sas','rbs'),'UK SAS Snipers':('C','uk_sas','axmc'),'UK SBS':('E','uk_sbs'),'UK SRR':('G','uk_srr','binos'),'UK SFSG':('B','uk_sas','nlaw'),
 'UK Pathfinders':('G','uk_pf','binos'),'UK Paras':('E','uk_para'),
 'IT Stinger':('W','it_garibaldi','stinger'),'IT Esploratori':('G','it_garibaldi','binos'),'IT Acquisitori':('G','it_185','binos'),'IT Tiratori scelti':('X','it_garibaldi','axmc'),

@@ -35,10 +35,11 @@ def apply(t, g, ok, rec):
 
 
 """Dutch squads, Osama 28 Dec 2026, 21:46 and 21:47 (V248, V249): "can y ou replace the Spike SR with the Enforcer missiles on the Verkenners and NLMARSOF", "remove spikes from Marineiers".
+NLMARSOF 80 points: Osama 29 Dec 2026 02:41 ("NLMARSOF should be 80 pts").
 Prices: a Spike SR and an Enforcer with four missiles are worth the same 5 points here, so the first two keep theirs; the Mariniers lose two Spike SR,
 one of the two men takes a Minimi Para, and the FN MAG gunner too (22:17: "actually it gets 2 more but remove the FN MAG", V270): 95 -> 90 (two Spike SR -10, a machine gun for a rifle +5)."""
 SPIKE, ENFORCER, Q = 'ATGM SpikeSR Disposable', 'EU Enforcer', 4
-DUTCH = {'EU NL Verkenners': (65, 65, 1, True), 'EU NL MARSOF': (120, 120, 1, True), 'EU NL Mariniers': (95, 90, 2, False)}   # Name: (price before, now, men with a Spike SR, Enforcer in its place)
+DUTCH = {'EU NL Verkenners': (65, 65, 1, True), 'EU NL MARSOF': (120, 80, 1, True), 'EU NL Mariniers': (95, 90, 2, False)}   # Name: (price before, now, men with a Spike SR, Enforcer in its place)
 
 
 def dutch(t, g, ok, rec):
