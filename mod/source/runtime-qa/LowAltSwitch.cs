@@ -214,8 +214,9 @@ static class LowAltSwitch
             UiTooltip t=KdIncomeHud.MakeTip(tip);if(t==null)return;
             var d=t.Data;bool zh=FaUi.Chinese();
             d.TitleLocKey=zh?"低空射程":"Low-altitude range";
-            d.TextLocKey=zh?"雷达开启时对低空飞机的射程倍率。FULL = 雷达自身的倍率 (x2.0)。\n不影响视野、直升机、导弹和高空飞机。":
-                "Range multiplier against low-flying planes with the radar on. FULL is the radar's own x2.0.\nSight, helicopters, missiles and high planes are not affected.";
+            // what it does not change: in the grey of the score box tooltips (ScoreTips.cs), short lines of our own (Lateralus 28 Dec 2026: "softer grey font")
+            d.TextLocKey=(zh?"雷达开启时对低空飞机的射程倍率。FULL = 雷达自身的倍率 (x2.0)。":"Range multiplier against low-flying planes with the radar on. FULL is the radar's own x2.0.")+
+                "\n<size=45%> </size>\n<color=#A0A8A2>"+(zh?"不影响视野。\n对直升机和导弹的射程也不受影响。":"Optics is not affected.\nRange against helicopters and\nmissiles is also not affected.")+"</color>";
             t.Data=d;
         }
         catch(Exception e){MelonLogger.Warning("FREEDOM_ARROW_LOW_ALT_SWITCH no tooltip: "+e.Message);}

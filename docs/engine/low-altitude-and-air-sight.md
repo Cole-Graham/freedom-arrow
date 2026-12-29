@@ -422,3 +422,4 @@ Ways to make AA placement easier (not implemented, not tested):
 - 2026-12-28 15:19 PST (America/Los_Angeles) — Section 1b: the altitude arrow on the plane cards (Lateralus).
 - 2026-12-28 15:35 PST (America/Los_Angeles) — LoS tool target picker: a release leaves out DEV and TEST units (Lateralus).
 - 2026-12-28 15:43 PST (America/Los_Angeles) — 5f: marker on the unit label (Lateralus).
+- 2026-12-28 22:05 PST (America/Los_Angeles) — LOW ALT tooltip: what is not affected stands in grey, shorter (Lateralus).
