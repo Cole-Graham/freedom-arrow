@@ -35,9 +35,10 @@ def apply(t, g, ok, rec):
 
 
 """Dutch squads, Osama 28 Dec 2026, 21:46 and 21:47 (V248, V249): "can y ou replace the Spike SR with the Enforcer missiles on the Verkenners and NLMARSOF", "remove spikes from Marineiers".
-Prices: a Spike SR and an Enforcer with four missiles are worth the same 5 points here, so the first two keep theirs; the Mariniers lose two Spike SR: 95 -> 85."""
+Prices: a Spike SR and an Enforcer with four missiles are worth the same 5 points here, so the first two keep theirs; the Mariniers lose two Spike SR,
+one of the two men takes a Minimi Para, and the FN MAG gunner too (22:17: "actually it gets 2 more but remove the FN MAG", V270): 95 -> 90 (two Spike SR -10, a machine gun for a rifle +5)."""
 SPIKE, ENFORCER, Q = 'ATGM SpikeSR Disposable', 'EU Enforcer', 4
-DUTCH = {'EU NL Verkenners': (65, 65, 1, True), 'EU NL MARSOF': (120, 120, 1, True), 'EU NL Mariniers': (95, 85, 2, False)}   # Name: (price before, now, men with a Spike SR, Enforcer in its place)
+DUTCH = {'EU NL Verkenners': (65, 65, 1, True), 'EU NL MARSOF': (120, 120, 1, True), 'EU NL Mariniers': (95, 90, 2, False)}   # Name: (price before, now, men with a Spike SR, Enforcer in its place)
 
 
 def dutch(t, g, ok, rec):
@@ -51,10 +52,16 @@ def dutch(t, g, ok, rec):
         if swap: g.put('WeaponAmmunitionsJson', wa['Id'], {'WeaponId': e, 'AmmunitionId': pat['AmmunitionId'], 'Quantity': Q}); g.put('SquadWeaponsJson', sw['Id'], {'WeaponId': e})
         else:
             g.remove('WeaponAmmunitionsJson', wa['Id']); g.remove('SquadWeaponsJson', sw['Id'])
-            for n, r in enumerate(sorted(rows('SquadWeaponsJson', UnitId=u), key=lambda r: r['Order'])):
-                if r['Order'] != n: g.put('SquadWeaponsJson', r['Id'], {'Order': n})
+        if name == 'EU NL Mariniers':
+            all_ = rows('SquadMembersJson', UnitId=u); (mini,), (mag,) = ({r['PrimaryWeaponId'] for r in all_ if W[r['PrimaryWeaponId']]['HUDName'] == x} for x in ('Minimi Para', 'FN MAG')); gun, = [r for r in all_ if r['PrimaryWeaponId'] == mag]
+            for r in (m[0], gun): g.put('SquadMembersJson', r['Id'], {'PrimaryWeaponId': mini, 'DeathPriority': 2})
+            for tab in ('WeaponAmmunitionsJson', 'SquadWeaponsJson'):
+                for r in rows(tab, UnitId=u, WeaponId=mag): g.remove(tab, r['Id'])
+            ok(sum(r['PrimaryWeaponId'] == mini for r in rows('SquadMembersJson', UnitId=u)) == 3 and len(rows('SquadMembersJson', UnitId=u)) == 7, 'the Mariniers: seven men, three Minimi Para')
+        for n, r in enumerate(sorted(rows('SquadWeaponsJson', UnitId=u), key=lambda r: r['Order'])):
+            if r['Order'] != n: g.put('SquadWeaponsJson', r['Id'], {'Order': n})
         if was != now: g.put('Units', u, {'Cost': now})
-        out[name] = {'unit': u, 'cost': now, 'weapons': [W[r['WeaponId']]['HUDName'] for r in sorted(rows('SquadWeaponsJson', UnitId=u), key=lambda r: r['Order'])]}
+        out[name] = {'unit': u, 'cost': now, 'men': [[W[r['PrimaryWeaponId']]['HUDName'], W[r['SpecialWeaponId']]['HUDName'] if r['SpecialWeaponId'] else None, r['DeathPriority']] for r in rows('SquadMembersJson', UnitId=u)]}
     rec['osama_dutch_1228'] = out; return out
 
 

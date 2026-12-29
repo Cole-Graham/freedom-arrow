@@ -593,7 +593,8 @@
     "DE Leopard 2A8 | Weapons Leopard2A8": 3300044,
     "IT Freccia APC | Armor StrykerICV": 3300045,
     "IT Freccia APC | Weapons Stryker ICV": 3300046,
-    "IT Grifo | Weapons NASAMS": 3300047
+    "IT Grifo | Weapons NASAMS": 3300047,
+    "DE MARS II | Weapons M270A2": 3300048
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -740,7 +741,10 @@
     "IT Grifo | Weapons NASAMS | MainTurret NASAMS AMRAAM": 32241,
     "IT Grifo | Weapons NASAMS | MainTurret NASAMS AMRAAM ER": 32242,
     "IT Grifo | Weapons NASAMS | MainTurret NASAMS AIM9": 32243,
-    "FR Mirage 2000D RMV | EU loadout FR Mirage 2000D RMV | EU FR Mirage 2000D RMV Heavy SEAD (ARMAT)": 32244
+    "FR Mirage 2000D RMV | EU loadout FR Mirage 2000D RMV | EU FR Mirage 2000D RMV Heavy SEAD (ARMAT)": 32244,
+    "DE MARS II | Weapons M270A2 | Loadout M270 HE": 32245,
+    "DE MARS II | Weapons M270A2 | Loadout M270 CLUS": 32246,
+    "DE MARS II | Weapons M270A2 | Loadout M270 PrSM HE": 32247
    }
   }
  }
