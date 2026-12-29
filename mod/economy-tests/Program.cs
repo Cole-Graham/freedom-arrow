@@ -196,15 +196,17 @@ var tl=new Ledger(tipCfg,"m",2700);tl.Resume(40,0,540,534);var tz=new List<Zone>
 var tin=new DestructionInput{LostAlpha=1850,LostBravo=5150,TeamIncome=16500};var tn=new TickForecast(18,12,6,0);var (tLead,tTen)=tl.TradeForecast(tn,tin);
 ScoreTipState Tip(Ledger g,double t,bool bravo,bool obs,bool zh,TickForecast n,double ld,int te,DestructionInput inp)=>new(){Ledger=g,Shown=t,BravoLeft=bravo,Observer=obs,Zh=zh,Zones=tz,Next=n,Lead=ld,LeadTenths=te,LeadKnown=inp!=null,Input=inp};
 var t2=Tip(tl,534,false,false,false,tn,tLead,tTen,tin);
-Check(ScoreTips.Build(ScoreTip.FlagL,t2).Title=="Conquest: <color=#7DF299>+6</color> in 0:06","tip: next conquest points and time");
+string Plain(string x)=>System.Text.RegularExpressions.Regex.Replace(x,"<[^>]*>","");
+Check(Plain(ScoreTips.Build(ScoreTip.FlagL,t2).Text).StartsWith("+6 in 0:06\n"),"tip: next conquest points and time");
 Check(ScoreTips.Build(ScoreTip.Round,t2).Text.Contains("26:06"),"tip: Round 3 starts at 10:00 left");
-Check(tTen==3&&ScoreTips.Build(ScoreTip.LeadL,t2).Text.Contains("23 x 3,300 / 16,500 x 0.07 = <color=#7DF299>+0.3</color>"),"tip: trade lead math = the tick's formula");
+Check(tTen==3&&Plain(ScoreTips.Build(ScoreTip.LeadL,t2).Text).Contains("3,300 trade lead\n/ 16,500 team income\nx 23 average conquest score\nx 0.07 fixed rate\n= +0.3 every 30 seconds"),"tip: trade lead math = the tick's formula, one step a line");
 Check(ScoreTips.Build(ScoreTip.Clock,t2).Text.Contains("your team would win"),"tip: who wins at time-up");
 var tl3=new Ledger(tipCfg,"m",2700);tl3.Resume(120,90,2130,2110,15,0);var (l3,e3)=tl3.TradeForecast(new TickForecast(9,9,0,0),tin);var t3=Tip(tl3,2110,true,false,false,new TickForecast(9,9,0,0),l3,e3,tin);
 Check(ScoreTips.Build(ScoreTip.Clock,t3).Text.Contains("the enemy would win")&&ScoreTips.Build(ScoreTip.Total,t3).Title=="Total: 90 to 122","tip: Bravo's view has Bravo on the left");
-Check(ScoreTips.Build(ScoreTip.Total,t2).Text.Contains("conquest 40 <color=#7DF299>(+6)</color> + destruction 0</color>")&&ScoreTips.Build(ScoreTip.Total,t2).Text.Contains("in 0:06."),"tip: total shows the next conquest points, no destruction before Round 3");
-Check(System.Text.RegularExpressions.Regex.Replace(ScoreTips.Build(ScoreTip.Total,t3).Text,"</?color[^>]*>","").Contains($"The enemy: conquest 120 + destruction 2 (+{e3/10.0:0.0})"),"tip: total shows the next destruction points of the team ahead");
-Check(ScoreTips.Build(ScoreTip.SkullR,t3).Title.StartsWith("Enemy destruction: <color=#7DF299>+")&&ScoreTips.Build(ScoreTip.SkullL,t3).Title.Contains("+0.0"),"tip: only the team ahead on trades scores");
-if(args.Contains("tips"))foreach(var (nm,st) in new[]{("ROUND 2",t2),("ROUND 1",Tip(new Ledger(tipCfg,"m",2700),60,false,false,false,tn,0,0,tin)),("ROUND 3 BRAVO",t3),("OBSERVER",Tip(tl,534,false,true,false,tn,tLead,tTen,tin)),("ZH",Tip(tl,534,false,false,true,tn,tLead,tTen,tin)),("REPLAY RECORD",Tip(tl3,2110,false,true,false,tn,7,7,null))})
-{Console.WriteLine("== "+nm);foreach(var k in Enum.GetValues<ScoreTip>()){var (a,b)=ScoreTips.Build(k,st);Console.WriteLine($"[{k}] "+System.Text.RegularExpressions.Regex.Replace(a+" || "+b.Replace("\n"," | "),"</?color[^>]*>",""));}}
+Check(Plain(ScoreTips.Build(ScoreTip.SkullR,t3).Text).StartsWith($"+{e3/10.0:0.0} in ")&&Plain(ScoreTips.Build(ScoreTip.SkullL,t3).Text).StartsWith("+0.0 in "),"tip: only the team ahead on trades scores");
+var tipStates=new[]{("ROUND 2",t2),("ROUND 1",Tip(new Ledger(tipCfg,"m",2700),60,false,false,false,tn,0,0,tin)),("ROUND 3 BRAVO",t3),("OBSERVER",Tip(tl,534,false,true,false,tn,tLead,tTen,tin)),("ZH",Tip(tl,534,false,false,true,tn,tLead,tTen,tin)),("REPLAY RECORD",Tip(tl3,2110,false,true,false,tn,7,7,null))};
+// Lateralus 28 Dec 2026, "the linebreaks are bad": the game breaks a line after about 31 letters, so no line may be longer than 30 (a Chinese sign counts 2)
+foreach(var (nm,st) in tipStates)foreach(var k in Enum.GetValues<ScoreTip>()){var (a,b)=ScoreTips.Build(k,st);foreach(var line in Plain(a+"\n"+b).Split('\n')){int w=line.Sum(ch=>ch>0x2E80?2:1);Check(w<=30,$"tip line fits: {nm} {k}: '{line}' ({w})");}
+ if(k is not (ScoreTip.LeadL or ScoreTip.LeadR))Check(!Plain(b).Contains(" = ")&&b.Split('\n').Length<=3,$"tip: no math, at most 3 lines: {nm} {k}");
+ if(args.Contains("tips"))Console.WriteLine($"[{nm} {k}]\n{Plain(a)}\n{Plain(b)}\n");}
 Console.WriteLine($"PASS: {checks} host policy/configuration checks. No native hook, HUD, credit or upkeep measurement.");
