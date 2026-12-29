@@ -1720,6 +1720,8 @@ import weapon_icons_1210;print('WEAPON ICONS',len(weapon_icons_1210.check(t,ok))
 import osama_loadout_names_1224;print('LOADOUT NAMES 1224',osama_loadout_names_1224.apply(t,g,ok))
 # No stealth above 3 (Lateralus 28 Dec 2026): on the final tables.
 print('STEALTH: highest',round(unit_standards.max_stealth(t,ok),2))
+# Every loadout category has an option a fresh card can get (Virgil, V209 of 28 Dec 2026): on the final tables.
+print('STANDARD OPTIONS: categories checked',unit_standards.default_options(t,ok))
 # No unit with cards in two specs, except a supply truck (Osama 25 Dec 2026 18:56): on the final tables.
 print('ONE SPEC: units shared by two specs, all known before the rule:',unit_standards.one_spec(t,ok,rec))
 # One main gun per soldier, except small elite teams (Lateralus 26 Dec 2026): on the final tables.

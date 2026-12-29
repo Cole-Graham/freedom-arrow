@@ -145,9 +145,10 @@ def apply(t, g, ok, rec, dev):
             nm = g.add('ModificationsJson', m, {'UnitId': uid})
             had = any(o.get('IsDefault') for o in rows('OptionsJson', ModificationId=m['Id']))
             made = []
-            for o in stay[m['Id']]:
+            again = len(stay[m['Id']]) < len(rows('OptionsJson', ModificationId=m['Id']))   # only some options stay: their Order is counted again from 0, the game takes IsDefault or Order 0 for a fresh card
+            for n, o in enumerate(sorted(stay[m['Id']], key=lambda o: o.get('Order') or 0) if again else stay[m['Id']]):
                 ui = o.get('UIName')
-                made.append(g.add('OptionsJson', o, {'ModificationId': nm, 'UIName': rename.get(ui, ui), 'IsDefault': bool(o.get('IsDefault')), **({'Cost': price[ui]} if ui in price else {}),
+                made.append(g.add('OptionsJson', o, {'ModificationId': nm, 'UIName': rename.get(ui, ui), 'IsDefault': bool(o.get('IsDefault')), **({'Cost': price[ui]} if ui in price else {}), **({'Order': n} if again else {}),
                                                      **{k: tmap[o[k]] for k in SLOTS if o.get(k)}})); nopt += 1
             if had and not any(t['OptionsJson'][i].get('IsDefault') for i in made): g.put('OptionsJson', made[0], {'IsDefault': True})   # its default option went
         g.add('SpecializationAvailabilitiesJson', card, {'UnitId': uid, 'SpecializationId': SPEC, 'MaxAvailabilityXp0': cards})

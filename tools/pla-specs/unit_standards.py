@@ -143,3 +143,16 @@ def max_stealth(t, ok):
             for i, r in t[tab].items() if r for k in keys if (r.get(k) or 0) > 0 and round(1 / r[k], 2) > MAX_STEALTH}
     ok(not high, (f'stealth above {MAX_STEALTH}: no unit or loadout may have it (docs/development/UNIT-STANDARDS.md, Stealth)', high))
     return max(1 / u['Stealth'] for u in t['Units'].values() if u and (u.get('Stealth') or 0) > 0)
+
+
+def default_options(t, ok):
+    """Every category of a unit has an option the game can give a fresh card: one marked IsDefault, or one with Order 0 (UnitsCache.GetDefaultOptions, build 27569374). Without it the card has nothing there, no gun for a weapon category.
+    Virgil, V209 of 28 Dec 2026: NL Fennek LVB kept only the second option of the copied Fennek card, Order 1."""
+    left = {}
+    for o in t['OptionsJson'].values():
+        if o: left.setdefault(o['ModificationId'], []).append(o)
+    units = {u: r for u, r in t['Units'].items() if r}
+    mods = [(i, m) for i, m in t['ModificationsJson'].items() if m and m['UnitId'] in units and left.get(i)]
+    bad = {(units[m['UnitId']]['Name'].strip(), m['Name']): [(o['Id'], o.get('Order')) for o in left[i]] for i, m in mods if not any(o.get('IsDefault') or not o.get('Order') for o in left[i])}
+    ok(not bad, ('a loadout category without a standard option: a fresh card gets nothing there. Mark one IsDefault or give it Order 0', bad))
+    return len(mods)

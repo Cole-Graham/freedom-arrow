@@ -36,6 +36,7 @@ Every rule below is checked on each run of `tools/pla-specs/batch_0_9_5b.py`, in
 ## Data the game needs
 
 - **Every weapon row on a unit needs an ammo row**, or the game drops all Freedom Arrow data. Check: `weapon_coverage_check`.
+- **Every loadout category has a standard option**: one with `IsDefault`, or one with `Order` 0. The game gives a fresh card nothing for a category without one, so no gun for a weapon category (28 December 2026). A spec script that keeps only some options of a copied category counts their `Order` again from 0. The check is `unit_standards.default_options`.
 
 ## Document change log
 
@@ -45,3 +46,4 @@ Every rule below is checked on each run of `tools/pla-specs/batch_0_9_5b.py`, in
 - 2026-12-25 19:24 PST (America/Los_Angeles) — Rides belong to the squad's spec (Virgil, on Osama's one-spec rule).
 - 2026-12-26 21:2x PST (America/Los_Angeles) — One main gun per soldier, with the small-team exception (Lateralus).
 - 2026-12-28 15:42 PST (America/Los_Angeles) — Stealth: 3 is the highest (Lateralus).
+- 2026-12-28 17:25 PST (America/Los_Angeles) — Every loadout category needs a standard option (Virgil, V209).
