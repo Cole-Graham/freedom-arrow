@@ -1713,6 +1713,8 @@ for _crew_id, _crew_name, _old_cost in (
 onelayer_test_units_1128.remove(t,g,ok,rec)
 # ---------- Units and models Osama takes out, v2 models on the old cards (28 Dec 13:57, 14:00). After the last new row. See osama_units_out_1228.py.
 print('UNITS OUT 1228',json.dumps(osama_units_out_1228.remove(t,g,ok,rec),ensure_ascii=False))
+# ---------- Unit cards of the European vehicles and aircraft in focolate's style (Osama 28 Dec 17:52). After the removals. See osama_cards_europe_1228.py.
+import osama_cards_europe_1228;print('CARDS EUROPE 1228',osama_cards_europe_1228.apply(t,g,ok,rec))
 # ---------- No DEV or TEST in a unit name: the tag says it (Lateralus 28 Dec 2026). See unit_status.py.
 import unit_status;print('UNIT NAMES without DEV / TEST:',unit_status.check_names(t,ok),'units')
 rec['weapon_coverage_rows_final']=weapon_coverage_check.check(t,patches,ok)
@@ -1735,6 +1737,7 @@ print('MAIN GUNS: squads with two-gun men',json.dumps(unit_standards.main_guns(t
 # No test wording in a weapon or round name on any card (Osama 27 Dec 2026 "we should not have test ammo anywhere"): on the final tables.
 print('NO TEST AMMO: units checked',osama_china_audit_1227.check(t,ok))
 print('CHINA CARD PHOTOS: units checked',osama_cards_1227.check(t,ok))
+import native_models_list;print('EUROPE CARD PHOTOS: units checked',osama_cards_europe_1228.check(t,ok,native_models_list.names()))
 if a.check:print('checks',checks,'(check only, nothing written)');sys.exit(0)
 rec.update(version=V,base=PREV,base_sha256=BASE,checks=checks,verified='data checks only')
 def save(n,d):f=SRC/n;f.parent.mkdir(parents=True,exist_ok=True);f.write_bytes((json.dumps(d,indent=2,ensure_ascii=z.read(n).isascii() if n in z.namelist() else False)+'\n').encode())

@@ -10,4 +10,8 @@ together), without an image generator, so the picture shows exactly the model in
 4. Save as `mod/source/runtime-qa/icons/FA_FOC_<unit id>-Portrait.jpg` (816x548) and the cut-out as `.mask.png`. CardIcons.cs loads every picture with that prefix.
 5. Add the unit id in `tools/pla-specs/osama_cards_1227.py`.
 
+Europe, 28 December 2026 (64 pictures): `europe_1228.py` does steps 3 to 5 for all renders at once: size after the vehicle's length, brightness after `comp_eu.json` (set so that the
+vehicle is as bright as on focolate's cards), contact sheet, and with `--put` the pictures and `osama_cards_europe_1228.json`. It reads `ids_europe.json` (slug: units that share the picture).
+`batch.py high` renders the floor shadow with 8 samples (it is blurred anyway) and skips pictures that exist.
+
 The Shaanxi SX2121, SX2306 and SX2306 Cargo have no Chinese model yet (the game shows the LMTV and the HEMTT), so they keep those pictures.

@@ -1,0 +1,89 @@
+{
+"ariete": {
+"gain": 0.7
+},
+"boxercrv": {
+"gain": 0.74
+},
+"bvs10": {
+"gain": 0.93
+},
+"caesarn": {
+"gain": 1.2
+},
+"centauro": {
+"gain": 0.7
+},
+"chal2": {
+"gain": 0.7
+},
+"dingo2": {
+"gain": 0.85
+},
+"fennek": {
+"gain": 1.08
+},
+"gepard": {
+"gain": 0.78
+},
+"hx77": {
+"gain": 0.74
+},
+"irist": {
+"gain": 1.23
+},
+"jackal": {
+"gain": 1.21
+},
+"jackalhmg": {
+"gain": 1.17
+},
+"kf41": {
+"gain": 0.7
+},
+"kf51": {
+"gain": 0.7
+},
+"leclercxlr": {
+"gain": 0.7
+},
+"ozelot": {
+"gain": 1.06
+},
+"serval": {
+"gain": 0.94
+},
+"skyranger": {
+"gain": 0.9
+},
+"stormer": {
+"gain": 0.91
+},
+"tiger": {
+"gain": 0.93
+},
+"typhoon": {
+"gain": 0.7
+},
+"ukchal1": {
+"gain": 0.95
+},
+"ukferret": {
+"gain": 1.05
+},
+"ukfv601": {
+"gain": 1.05
+},
+"ukfv622": {
+"gain": 0.94
+},
+"uklr101": {
+"gain": 0.85
+},
+"uklynx": {
+"gain": 0.83
+},
+"vab": {
+"gain": 0.7
+}
+}

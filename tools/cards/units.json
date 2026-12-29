@@ -103,5 +103,325 @@
 944,
 "m_j50_cg",
 0
+],
+"kf51": [
+1421,
+"m_kf51_static",
+0
+],
+"kf41": [
+1422,
+"m_kf41_static",
+0
+],
+"gepard": [
+1426,
+"m_gepard_static",
+0
+],
+"hx77": [
+1427,
+"m_hx77_static",
+0
+],
+"chal2a": [
+7000,
+"m_chal2a_static",
+0
+],
+"bulldog": [
+7002,
+"m_bulldog_static",
+0
+],
+"chal3": [
+7003,
+"m_chal3_static",
+0
+],
+"gtk": [
+7005,
+"m_gtk_static",
+0
+],
+"mastiff": [
+7006,
+"m_mastiff_static",
+0
+],
+"jackal": [
+7007,
+"m_jackal_static",
+0
+],
+"stormer": [
+7008,
+"m_stormer_static",
+0
+],
+"archer": [
+7009,
+"m_archer_static",
+0
+],
+"mansv": [
+7010,
+"m_mansv_static",
+0
+],
+"ozelot": [
+7011,
+"m_ozelot_static",
+0
+],
+"fennek": [
+7012,
+"m_fennek_static",
+0
+],
+"irist": [
+7013,
+"m_irist_static",
+0
+],
+"crotaletow": [
+7014,
+"m_crotaletow_static",
+0
+],
+"vbci2": [
+7017,
+"m_vbci2_static",
+0
+],
+"jaguarcw": [
+7018,
+"m_jaguarcw_static",
+0
+],
+"caesarn": [
+7019,
+"m_caesarn_static",
+0
+],
+"tiger": [
+7020,
+"m_tiger_static",
+0
+],
+"amx10phot": [
+7023,
+"m_amx10phot_static",
+0
+],
+"fv101": [
+7024,
+"m_fv101_static",
+0
+],
+"fv120": [
+7025,
+"m_fv120_static",
+0
+],
+"wiesel": [
+7026,
+"m_wiesel_static",
+0
+],
+"ukchal1": [
+7034,
+"m_ukchal1_static",
+0
+],
+"ukfv438": [
+7035,
+"m_ukfv438_static",
+0
+],
+"ukrapier": [
+7036,
+"m_ukrapier_static",
+0
+],
+"uksaxon": [
+7037,
+"m_uksaxon_static",
+0
+],
+"ukfv601": [
+7038,
+"m_ukfv601_static",
+0
+],
+"ukfv721": [
+7039,
+"m_ukfv721_static",
+0
+],
+"ukferret": [
+7040,
+"m_ukferret_static",
+0
+],
+"ukfv622": [
+7041,
+"m_ukfv622_static",
+0
+],
+"uklr101": [
+7042,
+"m_uklr101_static",
+0
+],
+"uklsv": [
+7043,
+"m_uklsv_static",
+0
+],
+"uklynx": [
+7044,
+"m_uklynx_static",
+0
+],
+"ukscout": [
+7045,
+"m_ukscout_static",
+0
+],
+"ukcentavre": [
+7046,
+"m_ukcentavre_static",
+0
+],
+"ukstriker": [
+7047,
+"m_ukstriker_static",
+0
+],
+"ukskysabre": [
+7048,
+"m_ukskysabre_static",
+0
+],
+"leclercxlr": [
+7050,
+"m_leclercxlr_static",
+0
+],
+"typhoon": [
+7054,
+"m_typhoon_static",
+0
+],
+"leo2a6": [
+7077,
+"m_leo2a6_static",
+0
+],
+"boxercrv": [
+7078,
+"m_boxercrv_static",
+0
+],
+"skyranger": [
+7082,
+"m_skyranger_static",
+0
+],
+"serval": [
+7090,
+"m_serval_static",
+0
+],
+"vab": [
+7200,
+"m_vab_static",
+0
+],
+"bvs10": [
+7201,
+"m_bvs10_static",
+0
+],
+"dingo2": [
+7207,
+"m_dingo2_static",
+0
+],
+"chal2": [
+7208,
+"m_chal2_static",
+0
+],
+"jackalhmg": [
+7209,
+"m_jackalhmg_static",
+0
+],
+"mrzr": [
+7210,
+"m_mrzr_static",
+0
+],
+"ariete": [
+7211,
+"m_ariete_static",
+0
+],
+"centauro": [
+7212,
+"m_centauro_static",
+0
+],
+"vabhot": [
+7213,
+"m_vabhot_static",
+0
+],
+"xlr": [
+7214,
+"m_xlr_static",
+0
+],
+"amx10rcr": [
+7216,
+"m_amx10rcr_static",
+0
+],
+"centauro2": [
+7217,
+"m_centauro2_static",
+0
+],
+"freccia": [
+7218,
+"m_freccia_static",
+0
+],
+"amc": [
+7222,
+"m_amc_static",
+0
+],
+"ajax3d": [
+7004,
+"m_ajax3d_static",
+0
+],
+"warrior3d": [
+7223,
+"m_warrior3d_static",
+0
+],
+"warrior": [
+7001,
+"m_warrior_static",
+0
+],
+"oto": [
+7224,
+"m_oto_static",
+0
 ]
 }
