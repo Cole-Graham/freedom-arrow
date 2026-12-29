@@ -16,6 +16,7 @@ of its own that names our part (NODES); no other number of the row differs from 
   sides, KE 75), +25, so that this vehicle costs what the old card costs. New weapon choice: the L111A1 HMG on the remote station, free, the price of the M2 on the M1283 AMPV.
 - UK Warrior (7001): "Applique armour" is the card's +10 choice under a new name; "TES(H)" is new: the Bradley's BUSK III numbers as the mod has them, +25.
 - UK FV107 Scimitar (7255): "Bar armour", the cage step, beside the base game's own Custom_Option_Uparmored.
+- Mirage 2000D RMV (Virgil V324): its two loadouts with ONE heavy store (SCALP-EG, GBU-50) carry it on the centre station; station 1 is a wing pylon.
 early() runs last in the 'euro' block; late() after the European vehicle weapons: a turret row of its own for every vehicle whose station or turret is a prefab of ours (tools/native-models/native_hook.py TURRETS).
 Nothing here has been seen in the game."""
 EMPTY, MECH = 160, 80
@@ -133,6 +134,13 @@ def early(t, g, ok, rec):
     for x in rows('TransportAvailabilitiesJson', UnitId=r): g.add('TransportAvailabilitiesJson', x, {'UnitId': q})
     out[ARES_R] = {'unit': q, 'cost': U[q]['Cost'], 'cards': c['cards'], 'seats': U[q]['InfantrySlots'], 'tab': 'Recon', 'optics': S[eye]['Name']}
 
+    # --- Mirage 2000D: one heavy store hangs in the middle
+    mi = one('Units', MIRAGE); moved = []
+    for mm in rows('ModificationsJson', UnitId=mi):
+        for o in opts(mm):
+            wing = [k for k in SLOTS[1:7] if o.get(k) and o[k] != EMPTY and guns(o[k])]
+            if wing == ['Turret1Id'] and o['Turret9Id'] in (0, EMPTY, None): g.put('OptionsJson', o['Id'], {'Turret9Id': o['Turret1Id'], 'Turret1Id': EMPTY}); moved.append(o['UIName'])
+    ok(sorted(moved) == ['Heavy strike (GBU-50)', 'Standoff strike (SCALP-EG)'], (MIRAGE, 'the two loadouts with one heavy store', moved)); out[MIRAGE] = {'to the centre station': moved}
     rec['uk_packs_1229'] = out; return out
 
 
