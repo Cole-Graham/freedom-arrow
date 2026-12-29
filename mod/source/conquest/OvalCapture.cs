@@ -13,14 +13,14 @@ public sealed partial class Prototype
 {
     const string OvalLog = "FREEDOM_ARROW_OVAL_CAPTURE ObjectiveZoneSystem.UpdateZoneUnits";
     static bool ovalOff;
-    static int ovalChecks, ovalCorrections;
+    static int ovalChecks, ovalCorrections, pilotExclusions;
 
     static void InstallOvalCapture()
     {
         try
         {
             Patch(typeof(ObjectiveZoneSystem), "UpdateZoneUnits", null, nameof(AfterZoneUnits));
-            MelonLogger.Msg(OvalLog + " installed (postfix)");
+            MelonLogger.Msg(OvalLog + " installed (postfix): oval zones count units inside the oval only; ejected pilots do not count in any zone");
         }
         catch (Exception e)
         {
@@ -32,6 +32,8 @@ public sealed partial class Prototype
     // BA 27085931: Update calls UpdateZoneUnits on a timer, then UpdateZones.
     // Keep native eligibility, height and distance checks. Narrow only the resulting
     // occupants of stretched circles before the game evaluates capture and contests.
+    // Ejected pilots are taken out of every zone (Lateralus 28 Dec 2026, thread 1577770382537134193: "can we make it so pilots can't capture or
+    // neutralize zones"): the zone acts as if they were not there, so they also do not hold it or block a capture.
     public static void AfterZoneUnits()
     {
         if (ovalOff || view == null || ledger == null || FixtureActive) return;
@@ -46,13 +48,14 @@ public sealed partial class Prototype
                 if (data == null || !data.IsVisible) continue;
                 var size = data.Scale;
                 var q = data.Rotate;
-                if (q.X != 0 || q.Z != 0 || !CaptureEllipse.TryCreate(data.ObjectiveZoneType == ObjectiveZoneType.Circle,
-                    size.X, size.Z, q.Y, q.W, out var ellipse)) continue;
+                CaptureEllipse ellipse = default;
+                bool oval = q.X == 0 && q.Z == 0 && CaptureEllipse.TryCreate(data.ObjectiveZoneType == ObjectiveZoneType.Circle,
+                    size.X, size.Z, q.Y, q.W, out ellipse);
                 var units = zone.UnitsInside;
                 if (units == null || units.Count == 0) continue;
                 var center = data.Pos;
                 var teams = zone.TeamsInside;
-                if (ovalChecks < 3)
+                if (oval && ovalChecks < 3)
                 {
                     ovalChecks++;
                     MelonLogger.Msg($"{OvalLog} checking zone={data.UID} size={size.X}x{size.Z} occupants={units.Count}");
@@ -61,12 +64,19 @@ public sealed partial class Prototype
                 // Stage all reads before editing either collection. Use the same simulation
                 // position and current owner as the native check, even after a player leaves.
                 List<Entity> outside = null;
+                int pilotsHere = 0;
                 Dictionary<IntPtr, (TeamData team, int original, int remaining)> changes = null;
                 foreach (var unit in units)
                 {
-                    var p = NativeEcs.Field<TransformComponent, Vector3>(unit, "_globalPositionCache");
-                    if (!ellipse.Outside((double)p.x - center.X, (double)p.z - center.Z)) continue;
-                    var team = NativeEcs.Read<UnitComponent>(unit).Owner?.TryCast<PlayerInfo>()?.TeamData;
+                    var info = NativeEcs.Read<UnitComponent>(unit);
+                    if (info.UnitData != null && PilotUnits.Contains(info.UnitData.Id)) pilotsHere++;
+                    else
+                    {
+                        if (!oval) continue;
+                        var p = NativeEcs.Field<TransformComponent, Vector3>(unit, "_globalPositionCache");
+                        if (!ellipse.Outside((double)p.x - center.X, (double)p.z - center.Z)) continue;
+                    }
+                    var team = info.Owner?.TryCast<PlayerInfo>()?.TeamData;
                     if (team == null) throw new InvalidOperationException("Missing capture team");
                     changes ??= new();
                     if (!changes.TryGetValue(team.Pointer, out var count))
@@ -95,10 +105,15 @@ public sealed partial class Prototype
                     foreach (var change in changes.Values) teams[change.team] = change.original;
                     throw;
                 }
-                if (ovalCorrections < 5)
+                if (pilotsHere > 0 && pilotExclusions < 5)
+                {
+                    pilotExclusions++;
+                    MelonLogger.Msg($"{OvalLog} zone={data.UID} pilots not counted={pilotsHere} remaining={units.Count}");
+                }
+                if (outside.Count > pilotsHere && ovalCorrections < 5)
                 {
                     ovalCorrections++;
-                    MelonLogger.Msg($"{OvalLog} zone={data.UID} excluded={outside.Count} remaining={units.Count}");
+                    MelonLogger.Msg($"{OvalLog} zone={data.UID} excluded={outside.Count - pilotsHere} remaining={units.Count}");
                 }
             }
         }
