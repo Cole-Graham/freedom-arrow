@@ -83,7 +83,7 @@ if subprocess.run([sys.executable,str(ROOT/'tools/ai-sim/rules.py'),'-q']).retur
 if not os.environ.get('BA_OLD_BRIDGE_OK'):
     if subprocess.run([sys.executable,str(ROOT/'tools/ai-general/live_gate.py')]).returncode:raise SystemExit('The live ChatGPT bridge is older than the general in this build (above). Update it with the build; BA_OLD_BRIDGE_OK=<why> builds all the same')
 gameplay=out/f'FreedomArrow-{V}.bamod'
-import pkgview
+import pkgview, unit_status
 # A model build reads the previous gameplay and Models & music together (every file); a gameplay build reads the gameplay package only.
 with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base)) as z:
     whole=json.loads(z.read('UserData/FreedomArrow/pla-package-manifest.json'));assert whole['label']=='Freedom Arrow '+a.prev
@@ -112,9 +112,13 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
             k=f.relative_to(SRC).as_posix()
             if k not in z.namelist() or f.read_bytes()!=z.read(k):override[k]=f.read_bytes()
     else:
-        _ms['skins']=[e for e in _ms['skins'] if not e['unit'].startswith('ROC ')];_b=(json.dumps(_ms,indent=2,ensure_ascii=False)+'\n').encode()
+        _ms['skins']=[e for e in _ms['skins'] if not unit_status.is_dev_only(e['unit'])];_b=(json.dumps(_ms,indent=2,ensure_ascii=False)+'\n').encode()
         if _msk not in z.namelist() or _b!=z.read(_msk):override[_msk]=_b
         else:override.pop(_msk,None)
+    # F-35 with British and Dutch markings (Osama 28 Dec 2026, tools/euro/f35_markings.py): the picture goes with its mirror-skins.json entry.
+    _eus={'UserData/FreedomArrow/'+e['albedo'] for e in _ms['skins'] if e['albedo'].startswith('FA_EU_')}
+    for k in sorted(_eus):
+        if k not in z.namelist() or (SRC/k).read_bytes()!=z.read(k):override[k]=(SRC/k).read_bytes()
     # China voice lines (Osama 16 Nov 2026 19:56 PST, dev.34): tools/china-voice/stage.py writes ChinaVoice/ and china-voices.json; ChinaVoice.cs plays them.
     # dev.35 warning sounds (AlertSounds.cs): nuclear announcements by faction, C-RAM ballistic alarm, Burke aircraft alarm.
     # Loading screens (Osama 18 Nov 2026, LoadingScreens.cs): UserData/FreedomArrow/loading/*.png replace every vanilla loading picture.
@@ -152,6 +156,7 @@ with (pkgview.Union([base,PREV_ASSETS]) if MODEL_BUILD else zipfile.ZipFile(base
     retired_scenarios+=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/loading/') and not n.endswith('/') and not (SRC/n).is_file()]
     # ROC skin pictures from a dev base leave a release or RC (see the ROC M1A2T camo note above).
     if not roc_hook.dev_version(V):retired_scenarios+=[n for n in z.namelist() if n.startswith('UserData/FreedomArrow/FA_ROC_')]
+    retired_scenarios+=[n for n in z.namelist() if re.fullmatch(r'UserData/FreedomArrow/FA_EU_\w+_ALBEDO\.png',n) and n not in _eus]
     conquest=ROOT/'maps/source/UserData/FAConquestPrototype'
     settings=(conquest/'settings.json').read_bytes();compat=json.loads((conquest/'compatibility.json').read_text())
     compat['UserData/FAConquestPrototype/settings.json']=sha(settings)

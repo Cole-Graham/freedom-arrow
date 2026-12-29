@@ -4,6 +4,7 @@
 Usage: mkset.py SET   (PLA = the PLA units; USRU = every other non-ROC FA model; PLA2/USRU2 = their animated models, built static). Input: pla-units.json from survey.py."""
 import json,os,re,glob,sys
 import glass_map   # which vanilla glass each aircraft canopy gets
+import surface     # shine and window values that differ from the model's own file
 SET=sys.argv[1].upper();low=SET.lower()
 H=os.environ.get('FA_NATIVE_HOME') or os.path.expanduser('~/ba-native');   # FA_NATIVE_HOME: a test copy (13 Dec Armory split test)
 S=os.path.expanduser('~/.steam/steam/steamapps/common/broken_arrow/UserData/FAModels/')
@@ -28,7 +29,7 @@ def find(addr):
     if len(c)>1:c=[x for x in c if '/'.join(addr.replace('\\','/').lower().split('/')[:-1]) in x.lower()] or c
     return c[0] if c else None
 def flat(mjpath,out):
-    d=json.load(open(mjpath));items=[]
+    d=json.load(open(mjpath)) if os.path.exists(mjpath) else {};items=[]
     for k,v in d.items():
         if v.get('cockpitDonor'):
             fb=v.get('fallback') or {};v={**v,**fb};v.setdefault('clearGlass',True);v.setdefault('opacity',0.025)
@@ -39,7 +40,7 @@ def flat(mjpath,out):
         g=glass_map.donor(os.path.basename(out)[:-13],k,bool(v.get('clearGlass') or v.get('sourceCanopy')))
         if g and glass_map.own_film(os.path.basename(out)[:-13]):items[-1]['ownFilm']=True
         if g:items[-1]['donor']=g   # vanilla glass copied at build (glass_map.py, glass-donors/)
-    json.dump(dict(items=items),open(out,'w'))
+    surface.apply(os.path.basename(out)[:-13],items);json.dump(dict(items=items),open(out,'w'))
 # 12 Dec (Lateralus: J-31 Armory model all white in dev.10): the textures a .fam's own sub-meshes name are linked too. Only the
 # .mat.json keys were linked, so a texture used by the mesh but not listed there (J-31 body, its borrowed J-35N wing sheet, Z-9 body,
 # K21 105) never reached the builder, and BuildRocNative.Fat() made those materials without a colour map (white).
@@ -73,7 +74,7 @@ for u in U:
     arm=bool(e.get('battle')) and e.get('file') and e['file']!=e['battle'] and os.path.exists(S+e['file'])
     for f in fams+([e['file']] if arm else []):
         link(f);stem=f[:-4]
-        if os.path.exists(S+stem+'.mat.json'):flat(S+stem+'.mat.json',D+'/'+stem+'.matflat.json')
+        if os.path.exists(S+stem+'.mat.json') or stem in surface.OVER:flat(S+stem+'.mat.json',D+'/'+stem+'.matflat.json')
 
         d=json.load(open(S+stem+'.mat.json')) if os.path.exists(S+stem+'.mat.json') else {}
         for t in {k.split('|')[0] for k in d}|(famtex(S+f) if os.path.exists(S+f) else set()):

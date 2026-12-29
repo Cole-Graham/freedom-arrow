@@ -128,6 +128,73 @@
       "albedo": "FA_ROC_AH64E_ALBEDO.png",
       "floats": {},
       "shader": ""
+    },
+    {
+      "unit": "UK F-35A Lightning",
+      "all": true,
+      "prefix": "US_F35A BaseCamo",
+      "exclude": [],
+      "albedo": "FA_EU_UK_F35A_ALBEDO.png",
+      "floats": {},
+      "shader": ""
+    },
+    {
+      "unit": "NLDE F-35A Lightning II",
+      "all": true,
+      "prefix": "US_F35A BaseCamo",
+      "exclude": [],
+      "albedo": "FA_EU_NL_F35A_ALBEDO.png",
+      "floats": {},
+      "shader": ""
+    },
+    {
+      "unit": "UK F-35B Lightning",
+      "all": true,
+      "prefix": "US_F35B_Body",
+      "exclude": [],
+      "albedo": "FA_EU_UK_F35B_ALBEDO.png",
+      "floats": {},
+      "shader": ""
+    },
+    {
+      "unit": "NL F-16AM",
+      "all": true,
+      "prefix": "US_F16",
+      "exclude": [
+        "_Glass"
+      ],
+      "albedo": "FA_EU_NL_F16_ALBEDO.png",
+      "floats": {},
+      "shader": ""
+    },
+    {
+      "unit": "NL F-16C Block 52",
+      "all": true,
+      "prefix": "US_F16",
+      "exclude": [
+        "_Glass"
+      ],
+      "albedo": "FA_EU_NL_F16_ALBEDO.png",
+      "floats": {},
+      "shader": ""
+    },
+    {
+      "unit": "NL C-130H",
+      "all": true,
+      "prefix": "C-130 Base Camo",
+      "exclude": [],
+      "albedo": "FA_EU_NL_C130_ALBEDO.png",
+      "floats": {},
+      "shader": ""
+    },
+    {
+      "unit": "NL MQ-9 Reaper",
+      "all": true,
+      "prefix": "US_MQ9_Body",
+      "exclude": [],
+      "albedo": "FA_EU_NL_MQ9_ALBEDO.png",
+      "floats": {},
+      "shader": ""
     }
   ]
 }

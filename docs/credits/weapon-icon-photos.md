@@ -47,6 +47,8 @@ Missiles, launchers and vehicles (measured on the photo, not cut out):
 
 Drawn without a photo: the PL-21 (none is public) and the red dot of the QBZ URGI. The CH-901 is redrawn from the side with the proportions of its photo.
 
+- **Martlet launcher** (`FA_PLA_MARTLET`, Wildcat HMA2): measured on "AW159 Wildcat equipped with Martlet missiles", ZZ518 of HMS Defender, Wikimedia Commons, <https://commons.wikimedia.org/wiki/File:AW159_Wildcat_equipped_with_Martlet_missiles.jpg>; two tubes above three, drawn straight from the side.
+
 ## Document change log
 - 2026-12-28 12:32:39 PST (America/Los_Angeles) — First version with the four approved icons (Lateralus).
 - 2026-12-28 13:13:56 PST (America/Los_Angeles) — Sources of 18 more icons (Lateralus).
@@ -54,3 +56,4 @@ Drawn without a photo: the PL-21 (none is public) and the red dot of the QBZ URG
 - 2026-12-28 13:39:29 PST (America/Los_Angeles) — Sources of MTL-30 and the tripod weapons (Lateralus).
 - 2026-12-28 14:55:29 PST (America/Los_Angeles) — Sources of the missiles, vehicle launchers and Abrams buttons (Lateralus).
 - 2026-12-28 15:00:38 PST (America/Los_Angeles) — Source of the Brimstone 3 (Lateralus).
+- 2026-12-28 22:55:00 PST (America/Los_Angeles) — Source of the Martlet launcher (Osama).

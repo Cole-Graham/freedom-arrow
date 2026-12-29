@@ -27,7 +27,8 @@ internal static class LrSamPreset
     internal static bool Candidate(int id) => id is
         138 or 154 or 211 or 216 or 217 or 220 or 225 or 226 or 263 or SharedRow or
         497 or 547 or 548 or 603 or 618 or 2010573 or 2010587 or 2010601 or
-        2010615 or 2014535 or 2014550 or 2014556 or 2019953 or 2900010 or 3000001;
+        2010615 or 2014535 or 2014550 or 2014556 or 2019953 or 2900010 or 3000001 or
+        3300004 or 3300005;   // CAMM and CAMM-ER of the Sky Sabre and the Grifo: the NASAMS rounds 464 (its LR loadout) and 603 under their own names (osama_decided_1228.py)
 
     static bool SharedLoadout(Entity shot)
     {

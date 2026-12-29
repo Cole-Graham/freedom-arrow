@@ -602,7 +602,13 @@
     "NL F-16C Block 52 | Weapons F16 BLK52 OuterPylons": 3300054,
     "NL F-16C Block 52 | Weapons F16 BLK52 MiddlePylons": 3300055,
     "NL F-16C Block 52 | Weapons F16 BLK52 InnerPylons": 3300056,
-    "NL F-16C Block 52 | ECM F16 BLK52": 3300057
+    "NL F-16C Block 52 | ECM F16 BLK52": 3300057,
+    "NL AH-64D Apache | Weapons Apache InnerPylons": 3300058,
+    "NL AH-64D Apache | Weapons Apache OuterPylons": 3300059,
+    "IT Pegaso | Armor StrykerSPH": 3300060,
+    "IT Pegaso | Weapons StrykerSPH": 3300061,
+    "IT Hitfire 155 | Armor StrykerSPH": 3300062,
+    "IT Hitfire 155 | Weapons StrykerSPH": 3300063
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -789,7 +795,23 @@
     "NL F-16C Block 52 | Weapons F16 BLK52 InnerPylons | InnerPylons F16 BLK52 6xMk82 SE": 32286,
     "NL F-16C Block 52 | Weapons F16 BLK52 InnerPylons | InnerPylons F16 BLK52 2xMk84": 32287,
     "NL F-16C Block 52 | ECM F16 BLK52 | ECM F16 BLK52 Empty": 32288,
-    "NL F-16C Block 52 | ECM F16 BLK52 | ECM F16 BLK52 ECMPod": 32289
+    "NL F-16C Block 52 | ECM F16 BLK52 | ECM F16 BLK52 ECMPod": 32289,
+    "UK F-35A Lightning | EU loadout UK F-35A Lightning | EU UK F-35A Lightning Light SEAD (AGM-88G AARGM-ER)": 32290,
+    "NL AH-64D Apache | Weapons Apache InnerPylons | InnerPylons  AH64D 38xHydra": 32291,
+    "NL AH-64D Apache | Weapons Apache InnerPylons | InnerPylons  AH64D 14xAPKWS": 32292,
+    "NL AH-64D Apache | Weapons Apache InnerPylons | InnerPylons  AH64D Hellfire": 32293,
+    "NL AH-64D Apache | Weapons Apache InnerPylons | InnerPylons  AH64D Hellfire Fuel": 32294,
+    "NL AH-64D Apache | Weapons Apache OuterPylons | OuterPylons AH64D 38xHydra ": 32295,
+    "NL AH-64D Apache | Weapons Apache OuterPylons | OuterPylons AH64D 14xAPKWS": 32296,
+    "NL AH-64D Apache | Weapons Apache OuterPylons | OuterPylons AH64D Hellfire": 32297,
+    "NL AH-64D Apache | Weapons Apache OuterPylons | OuterPylons AH64D Empty": 32298,
+    "IT Pegaso | Armor StrykerSPH | Armor StrykerSPH Base": 32299,
+    "IT Pegaso | Armor StrykerSPH | Armor StrykerSPH SRAT": 32300,
+    "IT Pegaso | Armor StrykerSPH | Armor StrykerSPH APS": 32301,
+    "IT Pegaso | Weapons StrykerSPH | MainTurret StrykerSPH HE": 32302,
+    "IT Pegaso | Weapons StrykerSPH | MainTurret StrykerSPH Cluster": 32303,
+    "IT Hitfire 155 | Armor StrykerSPH | Armor StrykerSPH Base": 32304,
+    "IT Hitfire 155 | Weapons StrykerSPH | MainTurret StrykerSPH HE": 32305
    }
   }
  }

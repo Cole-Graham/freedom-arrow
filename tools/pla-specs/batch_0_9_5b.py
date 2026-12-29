@@ -1307,6 +1307,8 @@ import osama_nl_f16_1228
 with g.scope('euro'):print('NL F-16 1228',json.dumps(osama_nl_f16_1228.apply(t,g,ok,rec),ensure_ascii=False))
 import osama_hx2_1228
 with g.scope('euro'):print('HX-2 1228',json.dumps(osama_hx2_1228.apply(t,g,ok,rec),ensure_ascii=False))
+import osama_decided_1228
+with g.scope('euro'):print('DECIDED 1228',json.dumps(osama_decided_1228.apply(t,g,ok,rec),ensure_ascii=False))
 # ---------- M1E3 Abrams: a tank choice on the Abrams X card, its own armour, guns and speed; the M1147 AMP round for both (Osama 28 Dec 2026 00:10-00:12). Rows from the uk block.
 # See osama_m1e3_1228.py.
 import osama_m1e3_1228
@@ -1315,6 +1317,7 @@ import option_ids;print('OPTION IDS',option_ids.check(g,ok))   # after the last 
 import roc_hook;roc_hook.apply(t,g,ok,rec,recheck=lambda:(disposable_launchers_1123.check(t,ok,a.vanilla),weapon_coverage_check.check(t,patches,ok),unit_standards.check(t,ok,rec)),version=V)
 # Shawn1989 9 Dec 2026 (#roc): MICA EM helicopter range 1250 raw (2,500 m) below its 3000 raw low altitude (tools/roc/shawn_1209.py HELI_AMMO; dev builds only).
 _heli['ammo'].update(rec.get('roc_shawn_1209',{}).get('heli_ammo',{}))
+_heli['ammo'].update(rec['euro_heli_ammo']);print('MICA',osama_decided_1228.check(t,ok,rec))   # Osama 28 Dec 2026: the French MICA has the Taiwanese numbers
 # ROC audit 28 Nov 2026: helicopter-range.json lists (heliUnits, radarWeapons, radarAmmo) were built before ROC exists, so Land Sword II /
 # Tien Kung III showed no radar icon and ROC helicopters no range circle on the card (battle ranges were already right). Add the ROC rows only
 # (reserved 'roc' IDs, dev builds); nothing else in the lists changes.
@@ -1728,6 +1731,7 @@ print('SEA DRAGONS PF-97 RATE',_old['1191:2012515'],'->',_new['1191:2012515'])
 import fhj02_rate_1228;print('FHJ-02 RATE 1228',json.dumps(fhj02_rate_1228.apply(t,g,ok,rec)))
 # Brimstone 3 gets its own picture (Lateralus 28 Dec 15:0x). See lateralus/brimstone_icon_1228.py.
 import brimstone_icon_1228;print('BRIMSTONE ICON 1228',json.dumps(brimstone_icon_1228.apply(t,g,ok,rec)))
+print('MARTLET ICON 1228',json.dumps(osama_decided_1228.icons(t,g,ok,rec)))
 # FB-10 engine delay and the JRVG-1 proximity burst (Lateralus 28 Dec 20:14). See lateralus/dev10_log_fixes_1228.py.
 import dev10_log_fixes_1228;print('DEV10 LOG FIXES 1228',json.dumps(dev10_log_fixes_1228.apply(t,g,ok,rec)))
 

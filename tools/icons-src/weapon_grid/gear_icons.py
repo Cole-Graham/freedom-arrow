@@ -171,7 +171,18 @@ def BRIMSTONE():
     return p.joint(X(.075),R).joint(X(.36),R).joint(X(.955),R).bar(X(.60),-1.2,X(.48),.8).dot(X(.42),0,.9)
 
 
-DRAW={'AARGMER':AARGMER,'PL17':PL17,'AIM424':AIM424,'HJ10':HJ10,'PL21':PL21,'CH901':CH901,'HJ16':HJ16,'HJ8H':HJ8V,'QN502':QN502,'LOADOUT_HJ10':LAUNCH10,'ABRAMSX':ABRAMSX,'M1E3':M1E3,'BRIMSTONE':BRIMSTONE}
-LIST={f'FA_PLA_{n}' for n in 'AARGMER PL17 AIM424 HJ10 PL21 CH901 HJ16 HJ8H QN502 BRIMSTONE'.split()}
-LOADOUT={f'FA_PLA_LOADOUT_{n}' for n in 'AARGMER PL17 AIM424 CH901 HJ16 HJ8H HJ10 ABRAMSX M1E3 BRIMSTONE'.split()}
+def MARTLET():
+    # the five-round launcher under the Wildcat's weapon wing (photo of ZZ518, HMS Defender's flight): two tubes above three, so two rows from the side; tubes with thick front caps, open frame with ribs, collar in front, two lugs on top
+    p=Gear(1.)
+    for y in (-8.5,13.5): p.add((8,y-7.6),(12,y-8.6),(27,y-8.6),(27,y+8.6),(12,y+8.6),(8,y+7.6)).add((140,y-8.),(210,y-8.),(210,y+8.),(140,y+8.)).add((203,y-9.),(206,y-10.4),(222,y-10.4),(226,y-7.6),(226,y+7.6),(222,y+10.4),(206,y+10.4),(203,y+9.))
+    p.add((30,-15),(40,-20.5),(127,-20.5),(132,-19.5),(144,-19.5),(144,25),(34,25),(25,19),(25,-9)).add((56,-20),(63,-30),(111,-30),(118,-20)).add((69,-36),(77,-36),(77,-29),(69,-29)).add((97,-36),(105,-36),(105,-29),(97,-29))
+    p.win((36,-14.5),(56,-14.5),(50,-1),(36,-1)).win((66,-14.5),(91,-14.5),(98,-1),(60,-1)).win((101,-14.5),(122,-14.5),(122,-1),(108,-1))
+    for x in (42,72,102): p.win((x,3.2),(x+11,3.2),(x+11,6.2),(x,6.2)).win((x-4,11),(x+18,11),(x+15,20.4),(x-6,20.4))
+    for y in (-8.5,13.5): p.win((132.6,y-4.2),(139,y-4.2),(139,y+4.2),(132.6,y+4.2)).ln((206,y-10),(206,y+10)).ln((16,y-8.2),(16,y+8.2))
+    return p.ln((127,-20),(127,24.6)).ln((61,-20.4),(113,-20.4)).dot(73,-25,1.1).dot(101,-25,1.1)
+
+
+DRAW={'AARGMER':AARGMER,'PL17':PL17,'AIM424':AIM424,'HJ10':HJ10,'PL21':PL21,'CH901':CH901,'HJ16':HJ16,'HJ8H':HJ8V,'QN502':QN502,'LOADOUT_HJ10':LAUNCH10,'ABRAMSX':ABRAMSX,'M1E3':M1E3,'BRIMSTONE':BRIMSTONE,'MARTLET':MARTLET}
+LIST={f'FA_PLA_{n}' for n in 'AARGMER PL17 AIM424 HJ10 PL21 CH901 HJ16 HJ8H QN502 BRIMSTONE MARTLET'.split()}
+LOADOUT={f'FA_PLA_LOADOUT_{n}' for n in 'AARGMER PL17 AIM424 CH901 HJ16 HJ8H HJ10 ABRAMSX M1E3 BRIMSTONE MARTLET'.split()}
 ICONS={n:DRAW.get(n.removeprefix('FA_PLA_')) or DRAW[n.removeprefix('FA_PLA_LOADOUT_')] for n in LIST|LOADOUT}
