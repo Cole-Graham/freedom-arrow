@@ -622,7 +622,13 @@
     "DE BvS10 | Weapons M113A3": 3300073,
     "DE BvS10 | Armory M113A3": 3300074,
     "FR LRU | Weapons M270A1": 3300075,
-    "FR Rafale B | EU loadout FR Rafale B": 3300076
+    "FR Rafale B | EU loadout FR Rafale B": 3300076,
+    "UK Ajax Recce | Armor M2A3 Bradley": 3300077,
+    "UK Ajax Recce | Ability M2A3": 3300078,
+    "UK Ajax Recce | Engine M2A3": 3300079,
+    "UK Ajax v2 | Armor M2A3 Bradley": 3300080,
+    "UK Ajax v2 | Ability M2A3": 3300081,
+    "UK Ajax v2 | Engine M2A3": 3300082
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -873,7 +879,21 @@
     "FR LRU | Weapons M270A1 | Loadout M270A1 HE": 32350,
     "FR LRU | Weapons M270A1 | Loadout M270A1 CLUS": 32351,
     "gone: FR LRU | Weapons M270A2 | Loadout M270 PrSM HE": 32352,
-    "FR Rafale B | EU loadout FR Rafale B | EU FR Rafale B Nuclear strike (ASMP-A)": 32353
+    "FR Rafale B | EU loadout FR Rafale B | EU FR Rafale B Nuclear strike (ASMP-A)": 32353,
+    "UK Ajax Recce | Armor M2A3 Bradley | Armor M2A3 Base": 32354,
+    "UK Ajax Recce | Armor M2A3 Bradley | Armor M2A3 BUSK": 32355,
+    "UK Ajax Recce | Armor M2A3 Bradley | Armor M2A3 BUSK3": 32356,
+    "UK Ajax Recce | Ability M2A3 | Ability M2A3 IronFist": 32357,
+    "UK Ajax Recce | Ability M2A3 | Ability M2A3 Base": 32358,
+    "UK Ajax Recce | Engine M2A3 | Engine M2A3 Base": 32359,
+    "UK Ajax Recce | Engine M2A3 | Engine M2A3 Upgraded": 32360,
+    "UK Ajax v2 | Armor M2A3 Bradley | Armor M2A3 Base": 32361,
+    "UK Ajax v2 | Armor M2A3 Bradley | Armor M2A3 BUSK": 32362,
+    "UK Ajax v2 | Armor M2A3 Bradley | Armor M2A3 BUSK3": 32363,
+    "UK Ajax v2 | Ability M2A3 | Ability M2A3 IronFist": 32364,
+    "UK Ajax v2 | Ability M2A3 | Ability M2A3 Base": 32365,
+    "UK Ajax v2 | Engine M2A3 | Engine M2A3 Base": 32366,
+    "UK Ajax v2 | Engine M2A3 | Engine M2A3 Upgraded": 32367
    }
   }
  }

@@ -205,12 +205,20 @@ def _rows(t):
     return rows
 
 
+# Ajax Recce (Osama 29 Dec 2026 14:03: "ajax needs a recon version ... where its just the vehicle"): the card is made after step 1, by osama_orders_1317_1229.early(), as a copy
+# of the Ajax card; it gets the Ajax's weapons here. Last in the list, so that no row of an older card moves. 'late': not there yet in step 1.
+UNITS['UK Ajax Recce'] = {**UNITS['TEST UK Ajax'], 'late': True}
+# Ajax v2 (Osama 29 Dec 2026 14:09: "the Ajax we can make it V2 so that we can compare"): the card for his new Ajax model, made in the same place; the Ajax's weapons.
+UNITS['UK Ajax v2'] = {**UNITS['TEST UK Ajax'], 'late': True}
+
+
 def options(t, g, ok, rec):
     """Step 1, in the 'euro' block: the options that stay, the turrets and abilities of the ones that leave, the new option names."""
     U, T = t['Units'], t['TurretsJson']; rows = _rows(t)
     byname = {u['Name']: i for i, u in U.items() if u}
     gone_pins, before, folds = [], {}, {}
     for name, d in UNITS.items():
+        if d.get('late'): ok(name not in byname and not d.get('keep') and not d.get('optfields'), (name, 'made later, no option work in step 1')); continue
         ok(name in byname, (name, 'the card is there')); uid = byname[name]
         before[name] = sorted({t['WeaponsJson'][r['WeaponId']]['HUDName'].strip() for r in rows('WeaponAmmunitionsJson', UnitId=uid)})
         mods = rows('ModificationsJson', UnitId=uid)
