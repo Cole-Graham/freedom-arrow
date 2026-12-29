@@ -203,7 +203,7 @@ internal static partial class Commander
     }
     static void Planes(EcsEventBus bus, Bot b, float now)
     {
-        if (!AiRules.PlaneRuns.On(b.Group.Plus)) return; Burners(bus, b, now); Heights(bus, b, now);
+        if (!AiRules.PlaneRuns.On(b.Group.Plus)) return; HomeFights(b, now); Burners(bus, b, now); Heights(bus, b, now);
         foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && !f.Home).ToList())
             foreach (var u in tf.Units.ToList())
             {

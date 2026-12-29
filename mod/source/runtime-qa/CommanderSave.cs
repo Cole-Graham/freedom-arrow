@@ -44,6 +44,16 @@ internal static partial class Commander
         catch (Exception e) { saveOff = true; Log("vehicles do not save themselves: round or armour not readable: " + (e.InnerException ?? e).Message); return false; }
     }
 
+    // tank_threat_back (Osama 28 Dec 2026, live match: "there's no tank preservation, after getting low health and smoking, he should return to the backline to repair"; Virgil, V199). hitAt: when a unit last lost health (looked at every 2 s)
+    static readonly Dictionary<int, float> hitAt = new(), threatAt = new();
+    static bool ThreatBack(Bot b, int u) => AiRules.TankThreatBack.On(b.Group.Plus) && Tune.TankThreatBack.For(b.Uid) >= 0.5f && b.Units.TryGetValue(u, out var r) && r is Role.Armor or Role.Ifv;
+    static ObjectiveZoneScript OurZoneAt(Bot b, Vector3 p) => zones?.FirstOrDefault(z => z != null && z.Data != null && z.CapturedBy != null && z.CapturedBy.UID == b.TeamUid && Flat(z.transform.position, p) < 400f); static bool OnOurZone(Bot b, Vector3 p) => OurZoneAt(b, p) != null;
+    static bool LastOnZone(Bot b, int u, Vector3 p)
+    {
+        if (Tune.HoldStays.For(b.Uid) < 0.5f || OurZoneAt(b, p) is not { } z) return false; bool Here(int x) => PosOf(x) is var q && q != Vector3.zero && Flat(q, z.transform.position) < 400f;
+        var team = bots.Where(o => o.TeamUid == b.TeamUid).ToList(); return !team.Any(o => o.Units.Any(k => k.Key != u && k.Value is (Role.Armor or Role.Ifv) && !o.Retreating.ContainsKey(k.Key) && Here(k.Key))) && team.Any(o => o.Infantry.Any(x => o.Units.ContainsKey(x) && Here(x)));
+    }
+
     static void Save(EcsEventBus bus, Bot b, float now)
     {
         if (!AiRules.SaveVehicles.On(b.Group.Plus)) return; GetOut(bus, b, now);
@@ -57,14 +67,16 @@ internal static partial class Commander
         foreach (var (u, l) in dangers)
         {
             bool keep = Keeps(b), team = keep && l.Any(x => x.Foot);   // keep_tanks: no pause between two saves, and no duel with an infantry weapon
-            if (!b.Units.TryGetValue(u, out var role) || saving.ContainsKey(u) || b.Retreating.ContainsKey(u) || b.DropAt.ContainsKey(u) || !(keep && (team || !keepFoot)) && now - savedAt.GetValueOrDefault(u, -99f) < 30f || saveSearches >= 4) continue;
+            bool threat = ThreatBack(b, u) && AiOps.BacksOff(b.Hp.GetValueOrDefault(u, 1f), Tune.TankThreatHealth.For(b.Uid), now - hitAt.GetValueOrDefault(u, -99f));
+            if (!b.Units.TryGetValue(u, out var role) || saving.ContainsKey(u) || b.Retreating.ContainsKey(u) || b.DropAt.ContainsKey(u) || !(keep && (team || !keepFoot)) && now - savedAt.GetValueOrDefault(u, -99f) < (threat ? 5f : 30f) || saveSearches >= 4) continue;
             var p = PosOf(u); if (p == Vector3.zero) continue; float hp = b.Hp.GetValueOrDefault(u, 1f), left = hp * armourOf[u].hp, mine = AiFacts.GroundRange(unitIdOf.GetValueOrDefault(u)); var near = l.OrderBy(x => x.Dist).First();
             bool tank = role == Role.Armor && !AiClass.Support(gameDb?.Get(unitIdOf.GetValueOrDefault(u)), AiRules.LightTanksSupport.On(b.Group.Plus), Tune.LightBacksOff.For(b.Uid)); if (role == Role.Armor && !tank) S(b, "light_tank_under_fire");   // light_backs_off
             bool deadly = l.Sum(x => x.Damage) >= 0.9f * left, reply = mine >= near.Dist && role is Role.Armor or Role.Ifv or Role.AT, assault = notes.GetValueOrDefault(u) == "Assault";
             // a healthy tank or IFV that can shoot back at a single opponent fights on, and a wave that goes in is not stopped by one gun
-            if (!team && (reply && !(deadly && (l.Count >= 2 || hp < 0.7f || !tank)) || (assault && l.Count < 2 && hp >= 0.7f))) continue;
-            saveSearches++; if (!Hide(p, l, out var spot)) { if (l.All(x => x.Dist + 200f > x.Range)) spot = p + (p - near.From).normalized * 220f; else { S(b, "save_no_cover"); continue; } }
-            if (!Reverse(u, spot)) continue; saving[u] = new Saving { At = now, Until = now + 25f, LastAimed = now, Spot = spot, Was = p, Zone = b.Army.G[b.Army.Of(u)].Zone }; Note(b, u, "Save"); S(b, "save_itself");
+            if (!threat && !team && (reply && !(deadly && (l.Count >= 2 || hp < 0.7f || !tank)) || (assault && l.Count < 2 && hp >= 0.7f))) continue;
+            saveSearches++; bool holds = threat && LastOnZone(b, u, p); bool hid = Hide(p, l, out var spot); if (holds && (!hid || !OnOurZone(b, spot))) { S(b, "tank_threat_stays"); continue; }   // the last vehicle with squads that hold: cover on the zone or none
+            if (!hid) { if (threat) { var rear = b.Spawn - p; rear.y = 0f; spot = p + rear.normalized * Math.Min(300f, rear.magnitude); S(b, "tank_threat_no_cover"); } else if (l.All(x => x.Dist + 200f > x.Range)) spot = p + (p - near.From).normalized * 220f; else { S(b, "save_no_cover"); continue; } }
+            if (!Reverse(u, spot)) continue; saving[u] = new Saving { At = now, Until = now + 25f, LastAimed = now, Spot = spot, Was = p, Zone = b.Army.G[b.Army.Of(u)].Zone }; Note(b, u, "Save"); S(b, "save_itself"); if (threat) { threatAt[u] = now; S(b, "tank_threat_back"); RetreatSmoke(bus, b, u, role, now); }
             if (Few(saveLogs++, 60)) Log($"bot {b.Uid}: {role} {u} ({hp:P0} health) aimed at by {l.Count}, first {near.Name} at {near.Dist:0} of {near.Range:0}{(reply ? "" : ", cannot shoot back")}: reverses {Flat(p, spot):0} out of sight");
         }
     }

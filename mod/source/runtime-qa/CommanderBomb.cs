@@ -66,7 +66,7 @@ internal static partial class Commander
                 bool fighter = !cas && !b.SeadPlanes.Contains(u), fights = fighter && InFight(b, u, now); float least = fighter ? Math.Min(Tune.PlaneHomeHealth, Tune.FighterHomeHealth.For(b.Uid)) : Tune.PlaneHomeHealth; if (fights && share < least) S(b, "fighter_hurt_fights_seconds");
                 string why = share < least && !fights ? $"{share:P0} health" : !cas && !aam && hadAam.Contains(u) ? "no air-to-air missile left" : ""; if (why == "") continue;
                 if (share < Tune.PlaneHomeHealth && Finishes(u, PosOf(u))) { var run = sorties[u]; if (!run.Hurt) { run.Hurt = true; if (run.FiredAt >= 0f) run.Told = true; S(b, "strike_hurt_goes_on"); if (Few(runLogs++, 60)) Log($"bot {b.Uid} t={now - b.BattleAt:0}: strike plane {u} hit ({share:P0} health), {Flat(PosOf(u), run.Aim):0} to go: it finishes its run first"); } continue; }
-                GoHome(bus, b, tf, u, (cas ? "CAS plane, " : "") + why, now);
+                GoHome(bus, b, tf, u, (cas ? "CAS plane, " : "") + why, now); if (fighter && why.EndsWith("health")) hurtHome.Add(u);
             }
     }
     static bool Drop(EcsEventBus bus, Bot b, TaskForce tf, List<int> planes, int target, Vector3 at)

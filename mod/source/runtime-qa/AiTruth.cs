@@ -27,15 +27,16 @@ internal sealed class EnemyTruth
         return zones.Where(z => D(u.X, u.Z, z.X, z.Z) is var d && d > z.Radius && ((z.X - u.X) * u.Vx + (z.Z - u.Z) * u.Vz) / (d * v) > 0.866f).OrderBy(z => D(u.X, u.Z, z.X, z.Z)).FirstOrDefault();
     }
     static Dictionary<string, int> Kinds(IEnumerable<One> l) => l.GroupBy(u => u.Kind).ToDictionary(g => g.Key, g => g.Count());
+    // detail: zones he goes to or holds, only those with the units by kind (the size: V199)
     // ours: points of ours on the ground within AtZone of a zone
-    internal object Tell(List<OpsZone> zones, Func<int, string> name, Func<OpsZone, float> ours)
+    internal object Tell(List<OpsZone> zones, Func<int, string> name, Func<OpsZone, float> ours, Func<OpsZone, bool> detail = null)
     {
         var ground = all.Values.Where(u => !u.Air).ToList(); if (zones.Count == 0) return null; var home = ground.ToDictionary(u => u, u => zones.OrderBy(z => D(u.X, u.Z, z.X, z.Z)).First() is var z && D(u.X, u.Z, z.X, z.Z) < AtZone ? z : null); var goal = ground.ToDictionary(u => u, u => Goal(u, zones));
         var at = zones.Select(z => { var here = ground.Where(u => home[u] == z).ToList(); int leaving = here.Where(u => goal[u] != null && goal[u] != z).Sum(u => u.Value); return new { z, here, points = here.Sum(u => u.Value), leaving }; }).Where(q => q.points > 0).ToList();
         var moves = ground.Where(u => goal[u] != null && goal[u] != home[u]).GroupBy(u => (from: home[u], to: goal[u])).Select(g => new { g.Key.from, g.Key.to, points = g.Sum(u => u.Value), arrives = g.Select(u => D(u.X, u.Z, g.Key.to.X, g.Key.to.Z) / MathF.Sqrt(u.Vx * u.Vx + u.Vz * u.Vz)).OrderBy(t => t).ElementAt(g.Count() / 2) }).Where(m => m.points >= Least).OrderByDescending(m => m.points).ToList();
         return new
         {
-            zones = at.Select(q => new { zone = name(q.z.Id), q.points, units = Kinds(q.here), leaving = q.leaving >= Least ? (int?)q.leaving : null }).ToArray(),
+            zones = at.Select(q => new { zone = name(q.z.Id), q.points, units = detail == null || detail(q.z) ? Kinds(q.here) : null, leaving = q.leaving >= Least ? (int?)q.leaving : null }).ToArray(),
             moves = moves.Take(8).Select(m => new { from = m.from == null ? "the road" : name(m.from.Id), to = name(m.to.Id), m.points, arrives_in = (int)Math.Min(m.arrives, 999f) }).ToArray(),
             open = moves.Where(m => m.to.Owner != -1 && ours(m.to) < 1f).GroupBy(m => m.to).Select(g => name(g.Key.Id)).ToArray(),
             total = all.Values.Sum(u => u.Value), air = all.Values.Any(u => u.Air) ? Kinds(all.Values.Where(u => u.Air)) : null

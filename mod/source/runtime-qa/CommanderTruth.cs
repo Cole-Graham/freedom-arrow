@@ -29,7 +29,7 @@ internal static partial class Commander
                 }
                 truth.Gone(now); if (!truthSaid) { truthSaid = true; Log("god_view on: the general is told the real enemy at each zone; units, guns and planes go by what was seen, as before"); }
             }
-            return truth.Tell(oz, name, z => team.Sum(b => b.Units.Where(u => (u.X - z.X) * (u.X - z.X) + (u.Z - z.Z) * (u.Z - z.Z) < EnemyTruth.AtZone * EnemyTruth.AtZone).Sum(u => u.Value)));
+            return truth.Tell(oz, name, z => team.Sum(b => b.Units.Where(u => (u.X - z.X) * (u.X - z.X) + (u.Z - z.Z) * (u.Z - z.Z) < EnemyTruth.AtZone * EnemyTruth.AtZone).Sum(u => u.Value)), z => z.Owner == 1 || team.Any(b => b.Army.Groups().Any(g => g.Zone == z.Id)));
         }
         catch (Exception x) { truthOff = true; Err("god_view, off from here on", x); return null; }
     }

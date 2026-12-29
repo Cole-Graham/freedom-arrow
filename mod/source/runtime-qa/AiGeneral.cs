@@ -61,6 +61,7 @@ internal sealed class AiGeneral
         Take(age, bots, zones, name, es); Points(age, bots, zones, name, es);
         foreach (var b in bots) if (b.Buy != null && b.Buy.Outcomes.Count > 0) { foreach (var o in b.Buy.Outcomes) { Outcomes.Add(o); log($"server order {o.id} for {b.Bot}: {o.state}, {o.why}"); } b.Buy.Outcomes.Clear(); }
         if (call == null && age >= next) { call = Ask(State(age, bots, zones, name, es), age); events.Clear(); next = Math.Max(age, 0f) + 15f; }
+        foreach (var b in bots) { b.Army.Min = First(b) ? 1 : BotForces.Least; b.Army.Small.RemoveWhere(n => !b.Army.Want.ContainsKey(n)); }
         Fires.RemoveAll(f => age >= f.Until); Count(age, bots); Untakens(age, bots, zones, name);
     }
     internal void Tell(string what) => events.Add(what);
@@ -113,7 +114,8 @@ internal sealed class AiGeneral
         if (o.TryGetProperty("units", out var us) && us.ValueKind == JsonValueKind.Object)
         {
             var w = new Dictionary<AiRole, int>(); foreach (var kv in us.EnumerateObject()) if (Enum.TryParse<AiRole>(kv.Name, true, out var k) && Array.IndexOf(BotForces.Kinds, k) >= 0 && kv.Value.ValueKind == JsonValueKind.Number) w[k] = Math.Clamp((int)kv.Value.GetDouble(), 0, 20);
-            if (w.Values.Sum() < BotForces.Least) { Bad++; if (First(b)) events.Add($"{b.Army.G[part].Id} not made: {w.Values.Sum()} units named, a group needs {BotForces.Least}"); return false; }
+            if (w.Values.Sum() < b.Army.Min) { Bad++; if (First(b)) events.Add($"{b.Army.G[part].Id} {(b.Army.Live(part) ? "keeps its job" : "is not made")}: no unit named, a group needs one"); return false; }
+            if (First(b) && w.Values.Sum() < BotForces.Least) b.Army.Small.Add(part);
             if (!b.Army.Want.TryGetValue(part, out var was) || BotForces.Kinds.Any(k => was.GetValueOrDefault(k) != w.GetValueOrDefault(k))) { if (First(b)) b.Army.Tell.Add(part); } if (!b.Army.Want.TryGetValue(part, out was) || BotForces.Kinds.Any(k => was.GetValueOrDefault(k) != w.GetValueOrDefault(k))) units = $" ({string.Join(", ", w.Where(x => x.Value > 0).Select(x => $"{x.Value} {x.Key}"))})"; b.Army.Want[part] = w;
         }
         else if (!b.Army.Want.ContainsKey(part)) { Bad++; if (First(b)) events.Add($"{b.Army.G[part].Id} not made: there is no such group, name its \"units\""); return false; }
@@ -137,11 +139,11 @@ internal sealed class AiGeneral
     static bool Opens(float age) => Tune.OpenGroup > 0f && age < Tune.OpenUntil; static float WeakAt(float age) => Opens(age) ? Math.Min(TooWeak, 0.6f * Tune.OpenGroup) : TooWeak;
     internal static float GroupWorth => Tune.GroupWorth; internal static float TooWeak => Tune.GroupWeak; internal static float WeakFor => Tune.GroupWeakFor; readonly Dictionary<int, float> splitTold = new(); readonly Dictionary<string, float> weakSince = new();
     // the units he names for a group; null: none, or too few for one (Units says so)
-    static Dictionary<AiRole, int> Named(JsonElement o)
+    static Dictionary<AiRole, int> Named(JsonElement o, int least)
     {
         if (!o.TryGetProperty("units", out var us) || us.ValueKind != JsonValueKind.Object) return null; var w = new Dictionary<AiRole, int>();
         foreach (var kv in us.EnumerateObject()) if (Enum.TryParse<AiRole>(kv.Name, true, out var k) && Array.IndexOf(BotForces.Kinds, k) >= 0 && kv.Value.ValueKind == JsonValueKind.Number) w[k] = Math.Clamp((int)kv.Value.GetDouble(), 0, 20);
-        return w.Values.Sum() < BotForces.Least ? null : w;
+        return w.Values.Sum() < least ? null : w;
     }
     string small = "";   // told with a group that is made although it is under the usual worth
     // an empty zone on our side that nobody of ours takes: no unit on its way, no group with that job (cap_home)
@@ -155,7 +157,7 @@ internal sealed class AiGeneral
         small = ""; if (First(b) && to != null && b.Army.Seen.Count > 0)
         {   // he named the units: his group is made, whatever it is worth, and he is told (Virgil, NOTE196: 8B for Golf refused three times "at 434 points, a group needs 500", 28 Dec 2026)
             var l = b.Army.Picks(part, units, (to.X, to.Z), b.Army.Seen, Array.Empty<int>(), to.Id); int size = l.Sum(p => p.Size); float sum = l.Sum(p => p.Value); if (sum < least) small = $"{b.Army.G[part].Id} is made as you ordered, with {sum:0} points; {a.Id} keeps {Math.Max(0f, a.Value - sum):0}";
-            no = $"no second group: only {size} of the units you named can change group now, it needs {BotForces.Least} (the others are on watch, in a fight or in repair)"; return size >= BotForces.Least;
+            no = $"no second group: only {size} of the units you named can change group now (the others are on watch, in a fight or in repair)"; return size >= b.Army.Min;
         }
         if (!opens && to != null && Tune.SplitMoves.For(b.Bot) > 0f && b.Army.Seen.Count > 0)
         {   // the same choice as in Assign: with three teams on watch {"AT": 3, "Inf": 4} was worth 500 here and became four squads of 240, dissolved after a minute (28 Dec 2026)
@@ -173,7 +175,7 @@ internal sealed class AiGeneral
         SplitLooks++; foreach (var b in bots) for (int n = 1; n < BotForces.Max; n++)
         {
             var g = b.Army.G[n]; if (age < 0f || !b.Army.Want.ContainsKey(n) || b.Units.Where(u => u.Fights && u.Group == n).Sum(u => u.Value) >= WeakAt(age)) { weakSince.Remove(g.Id); continue; }
-            if (First(b) && Holds(g, zones, age)) { weakSince.Remove(g.Id); continue; }   // his guard stays his guard, however small
+            if (First(b) && (Holds(g, zones, age) || b.Army.Small.Contains(n))) { weakSince.Remove(g.Id); continue; }   // his guard stays his guard, however small
             if (!weakSince.TryGetValue(g.Id, out float since)) weakSince[g.Id] = since = age; if (age - since < WeakFor) continue; weakSince.Remove(g.Id); b.Army.Want.Remove(n); g.Ask = null; events.Add($"{g.Id} joined {b.Army.G[0].Id}: under {WeakAt(age):0} points left{(First(b) ? $" for {WeakFor:0} s ({b.Units.Count(u => u.Fights && u.Group == n)} units)" : "")}"); if (First(b)) g.Had = false;
         }
     }
@@ -240,7 +242,7 @@ internal sealed class AiGeneral
         {
             var (b, part, zone, task) = Read(o); if (b == null || part < 1 || task is not ("hold" or "take") || b.Army.Want.ContainsKey(part) || b.Army.Live(part) || !over && !split.Contains(b) || Tune.GuardRefused.For(b.Bot) < 1f) continue;
             var a = b.Army.G[0]; var z = zones.FirstOrDefault(z => z.Id == zone); if (z == null || a.Zone != zone || z.Owner != 1 || !z.Middle || !o.TryGetProperty("units", out _)) continue;
-            string no; if (Named(o) is not { } wish) no = $"a group needs {BotForces.Least} units"; else if (Splits(b, wish, age, out no, z, part)) continue;
+            string no; if (Named(o, b.Army.Min) is not { } wish) no = $"a group needs {b.Army.Min} units"; else if (Splits(b, wish, age, out no, z, part)) continue;
             if (Other(a, zone, all.Select(q => Read(q.o)).ToList(), bots)) continue;
             l[b.Bot] = no;
         }
@@ -263,12 +265,12 @@ internal sealed class AiGeneral
             }
             if (Rotates(g, b, part, zone, task, age, r, bots, zones, ids, name) is { } stay) { refused.Add($"{g.Id} {task} {(zone < 0 ? "" : name(zone))}: {stay}"); events.Add($"refused: {stay}"); g.Ask = $"refused: {stay}"; g.AskAt = Math.Max(0f, age); return; }
             if (task == "join") { if (part > 0 && b.Army.Want.Remove(part)) said.Add($"{g.Id} joins {b.Army.G[0].Id}"); g.Ask = null; g.Command = null; return; }
-            if (Split && part > 0 && !b.Army.Want.ContainsKey(part) && Named(o) is { } wish && !Splits(b, wish, age, out string no, zones.First(z => z.Id == zone), part))
+            if (Split && part > 0 && !b.Army.Want.ContainsKey(part) && Named(o, b.Army.Min) is { } wish && !Splits(b, wish, age, out string no, zones.First(z => z.Id == zone), part))
             {
                 refused.Add($"{g.Id} {task} {name(zone)}: {no}"); var a = b.Army.G[0]; if (a.Refused == null || a.RefusedStance == "split" || age - a.RefusedAt >= 45f) a.Refuse(zone, no, age, "split");   // "split": no stance, so the same order again is no insisting
                 if (!splitTold.TryGetValue(b.Bot, out float told) || age - told >= 45f) { splitTold[b.Bot] = age; events.Add($"refused: {no}"); } return;
             }
-            if (small != "") { if (Split && part > 0 && !b.Army.Want.ContainsKey(part)) events.Add(small); small = ""; }
+            if (small != "") { if (Split && part > 0 && !b.Army.Want.ContainsKey(part)) { events.Add(small); b.Army.Small.Add(part); } small = ""; }
             if (part > 0 && !Units(o, b, part, ref units)) return;
             if (!First(b) && !insists && age < 300f && task != "fall_back" && zones.First(z => z.Id == zone) is { Home: true, EnemyIn: false } back && back.Owner != -1 && AiOps.EnemyAt(es, back.X, back.Z, 900f) < 100f)
             { g.Refuse(zone, $"{name(zone)} is empty and on our side, one vehicle takes it on its way", age); refused.Add($"{g.Id} {task} {name(zone)}: {g.Refused}"); g.Ask = $"refused, give another job or the same again: {g.Refused}"; g.AskAt = Math.Max(0f, age); return; }

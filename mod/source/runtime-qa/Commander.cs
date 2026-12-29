@@ -116,7 +116,7 @@ internal static partial class Commander
                     sc = null; scPtr = IntPtr.Zero; active = false; bots.Clear(); return;
                 }
                 if (s.Pointer == scPtr) return;
-                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); airReach.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeSeen.Clear(); strikeIdle.Clear(); SamPlaneReset(); FightReset(); CapsReset(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); squadAmmo.Clear(); squadStill.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
+                sc = s; scPtr = s.Pointer; loadedAt = Time.unscaledTime; active = false; bots.Clear(); airPos.Clear(); airHalt.Clear(); airReach.Clear(); planeSeenAt.Clear(); depotStill.Clear(); press.Clear(); hadAam.Clear(); planeHp.Clear(); homeSeen.Clear(); strikeIdle.Clear(); SamPlaneReset(); FightReset(); CapsReset(); hitAt.Clear(); threatAt.Clear(); raidTold.Clear(); guardSeen.Clear(); guardAt.Clear(); guardHigh.Clear(); helos.Clear(); jets.Clear(); sorties.Clear(); climb.Clear(); heightAt.Clear(); burnAt.Clear(); planeAimed.Clear(); spareAt.Clear(); capCheck.Clear(); pilots.Clear(); bombRuns.Clear(); noPrecision.Clear(); heldZone.Clear(); refusedLog.Clear(); gunFired.Clear(); gunMoved.Clear(); barrages.Clear(); gunChecks.Clear(); aaFlight.Clear(); line.Clear(); saving.Clear(); savedAt.Clear(); zones = null; PlaneGround.Clear(); PlaneAir.Clear(); talls.Clear(); views.Clear(); eyes.Clear(); noDoor.Clear(); parked.Clear(); squadAmmo.Clear(); squadStill.Clear(); fuelTime.Clear(); hpWas.Clear(); minds.Clear(); intents.Clear(); r1At.Clear(); armed.Clear(); onWay.Clear(); leftSince.Clear(); parkSent.Clear(); hunted.Clear(); raidFails.Clear(); shares.Clear(); MarksReset();
                 string map = sc.ScenarioData?.FileName ?? "";
                 offlineTest = false;
                 try { offlineTest = System.IO.File.Exists(System.IO.Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "FACommander-offline-test.flag")) && Il2CppBrokenArrow.Client.Ecs.Transports.Systems.SupplySystem._netSupplyService == null; } catch { }
@@ -335,7 +335,7 @@ internal static partial class Commander
                         b.LostBy[lr.ToString()] = b.LostBy.GetValueOrDefault(lr.ToString()) + 1;
                         float tnow = Time.unscaledTime; if (lr is Role.Armor or Role.Ifv) LostExposed(b, u);
                         if (lastRide.TryGetValue(u, out var rt) && tnow - rt < 3f) S(b, "squad_lost_aboard");
-                        if (lr == Role.Air) { b.PlanesLost.Add(tnow); FighterLost(b, u); }
+                        if (lr == Role.Air) { b.PlanesLost.Add(tnow); FighterLost(b, u); } if (threatAt.TryGetValue(u, out float backed) && tnow - backed < 30f) S(b, "tank_threat_lost_30s");
                         if (lr == Role.Air) S(b, lastFuel.TryGetValue(u, out var lf) && lf < 0.03f ? "plane_lost_out_of_fuel" : "plane_lost");
                         if (lr == Role.Supply) S(b, b.DroppedAt.ContainsKey(u) ? "truck_lost_after_drop" : "truck_lost_before_drop");
                         if (b.Retreating.ContainsKey(u)) S(b, "lost_while_retreating");
@@ -1790,7 +1790,7 @@ internal static partial class Commander
             float hp;
             try { hp = bus.Gameplay.GetAverageUnitsHP.Invoke(Ints(new List<int> { u })); } catch (Exception e) { Err("retreat hp", e); return; }
             if (hp <= 0f) continue;
-            if (hp > b.MaxHp.GetValueOrDefault(u)) b.MaxHp[u] = hp; float max = b.MaxHp[u]; b.Hp[u] = hp / max; if (b.LrSam.Contains(u)) SamLook(b, u, hp / max, now);
+            if (hp > b.MaxHp.GetValueOrDefault(u)) b.MaxHp[u] = hp; float max = b.MaxHp[u]; if (hp / max < b.Hp.GetValueOrDefault(u, 1f) - 0.01f) hitAt[u] = now; b.Hp[u] = hp / max; if (b.LrSam.Contains(u)) SamLook(b, u, hp / max, now);
             // The general's team (Osama 27 Dec 2026, his first match on 0.9.16c: "all vehicles and infantyry should smoke when theyre 60% hp", "they need to smoke and run to reapir"): every ground vehicle and every squad goes back at 60 % health or less, with smoke.
             // The ordinary bots too since 28 Dec 2026 (Osama: "Yes just change it"). Helicopters as before, under 50 %
             bool sixty = AiRules.SmokeAndRepair.On(b.Group.Plus) && role != Role.Heli, hurt = sixty ? hp <= b.Group.Num(Tune.RetreatHealth) * max : hp < (inf ? 0.4f : 0.5f) * max;
@@ -1988,7 +1988,8 @@ internal static partial class Commander
         var repairAt = RepairSpot(b, at, out string where, out var dump, rearm && AiRules.DepotTrips.On(b.Group.Plus) ? AmmoGap(bus, b, u) : 0f); b.RepairAt[u] = repairAt;
         bool inf = b.Infantry.Contains(u), heli = b.Units.TryGetValue(u, out var r) && r == Role.Heli; var near = Threats(b).Where(g => Flat(g, at) < 1200f).OrderBy(g => Flat(g, at)).ToList(); Vector3 back = Vector3.zero;
         if (!inf && !heli && at != Vector3.zero && near.Count > 0 && !depotGo.Contains(u)) { var away = at - near[0]; away.y = 0f; if (away.sqrMagnitude > 1f) back = at + away.normalized * 350f; }
-        if (!inf && !depotPlain.Contains(u) && dump.IsAlive && Resupply(u, dump, back)) { S(b, "resupply_order"); if (back != Vector3.zero) S(b, "reversed_away"); return where + (back != Vector3.zero ? ", reversing 350 away from the enemy first" : "") + ", resupply order"; }
+        Vector3 cover = Vector3.zero; bool hides = ThreatBack(b, u) && !depotGo.Contains(u) && dangers.TryGetValue(u, out var aims) && Hide(at, aims, out cover); if (hides) { back = cover; S(b, "tank_repair_through_cover"); }   // out of sight of the one that shoots, then to the dump
+        if (!inf && !depotPlain.Contains(u) && dump.IsAlive && Resupply(u, dump, back)) { S(b, "resupply_order"); if (back != Vector3.zero) S(b, "reversed_away"); return where + (hides ? $", reversing {Flat(at, back):0} into cover first" : back != Vector3.zero ? ", reversing 350 away from the enemy first" : "") + ", resupply order"; }
         if (inf && AiRules.SquadMinds.On(b.Group.Plus)) { SetIntent(b, u, repairAt, SquadPurpose.Heal, false, "Heal"); return where; }
         MoveC(bus, new MoveComplexData { TargetVector = repairAt + new Vector3(rng.Next(-12, 12), 0, rng.Next(-12, 12)), PathfindingMethod = PathfindingMethod.Fast, RulesOfEngagement = RulesOfEngagementEnum.Retaliate,
             TransportBehavior = inf ? TransportBehaviorEnum.LoadInTransport : TransportBehaviorEnum.Nothing, DuringRide = inf ? DuringRideEnum.UnloadWhenEngaged : DuringRideEnum.StayLoaded, ErrorRadius = 15f, LimitSpeed = false,
@@ -2559,6 +2560,7 @@ internal static partial class Commander
                 ["zonesOwn"] = own, ["zonesEnemy"] = enemy, ["zonesTotal"] = zones?.Length ?? 0, ["enemyGroups"] = Groups(b).Count, ["threats"] = Threats(b).Count,
                 ["spentBy"] = b.SpentBy, ["lostBy"] = b.LostBy, ["aliveBy"] = alive, ["stats"] = b.Stat,
             };
+            if (b.Plan?.Firsts.Count > 0) o["firsts"] = b.Plan.Firsts.ToDictionary(f => f.Key, f => (object)new { at = f.Value.at, by = f.Value.his ? "general" : "staff" });
             if (keepSide != "") { o["keepTanks"] = Keeps(b) ? keepFoot ? "foot" : "all" : "off"; o["armourLostExposed"] = b.Stat.GetValueOrDefault("armour_lost_exposed"); o["keepMs"] = (int)(keepTicks * 1000 / System.Diagnostics.Stopwatch.Frequency); }   // keepMs: all bots together
             MelonLogger.Msg("FA_AI_MATCH_REPORT " + System.Text.Json.JsonSerializer.Serialize(o));
         }

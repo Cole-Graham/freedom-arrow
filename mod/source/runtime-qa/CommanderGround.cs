@@ -25,6 +25,7 @@ internal static partial class Commander
     // same defenders), and an enemy-held zone gets a tank or IFV with it.
     static readonly Dictionary<(int team, int zone), (int n, float at)> raidFails = new();
     internal sealed class Raid { public int Zone, Car, Escort; public List<int> Men = new(); public float At, OrderedAt = -99f; }
+    static readonly Dictionary<(int team, int zone), float> raidTold = new();
     static void Raids(EcsEventBus bus, Bot b, ObjectiveZoneScript[] zones, Dictionary<int, List<int>> riders, float now)
     {
         var r = b.Raid;
@@ -63,7 +64,12 @@ internal static partial class Commander
             float ed = 1500f; var cp = PosOf(bestCar); foreach (var kv in b.Units) if (kv.Value is Role.Armor or Role.Ifv && kv.Key != bestCar && !riders.ContainsKey(kv.Key) && !b.Group.Wave.Contains(kv.Key) && !b.Retreating.ContainsKey(kv.Key) && !b.Cappers.Values.Any(c => c.u == kv.Key) && !Posted(b, kv.Key)) { float d = Flat(PosOf(kv.Key), cp); if (d < ed) { ed = d; escort = kv.Key; } }
             if (escort == 0) return;
         }
-        b.Raid = new Raid { Zone = bestZone.Data.UID, Car = bestCar, Escort = escort, Men = new List<int>(riders[bestCar]), At = now }; S(b, "raid_started"); if (AiRules.GeneralFirst.On(b.Group.Plus) && Tune.GeneralFirst.For(b.Uid) > 0f) llm?.Tell($"your staff sends one ride with {riders[bestCar].Count} squad(s){(escort != 0 ? " and one vehicle" : "")} of {b.Army.G[b.Army.Of(bestCar)].Id} to take {bestZone.Data.HUDText}, no enemy known there");
+        if (AiRules.GeneralFirst.On(b.Group.Plus) && Tune.GeneralFirst.For(b.Uid) > 0f)
+        {   // his units, his choice (Virgil, V199): the staff sends no detachment of its own, it tells him of the zone. In 90 matches 134 went off, 113 with a tank or IFV of his group, 17 took their zone
+            b.RaidAt = now; if (now - raidTold.GetValueOrDefault((b.TeamUid, bestZone.Data.UID), -999f) < 120f) return; raidTold[(b.TeamUid, bestZone.Data.UID)] = now; S(b, "raid_left_to_him");
+            llm?.Tell($"no enemy known at {bestZone.Data.HUDText} ({ZoneValue(bestZone)} points) and no group goes there; a ride of {b.Army.G[b.Army.Of(bestCar)].Id} with {riders[bestCar].Count} squad(s) is {2f * Flat(PosOf(bestCar), bestZone.transform.position) / 1000f:0.0} km away, it goes only if you name a group for it"); return;
+        }
+        b.Raid = new Raid { Zone = bestZone.Data.UID, Car = bestCar, Escort = escort, Men = new List<int>(riders[bestCar]), At = now }; S(b, "raid_started");
         if (Few(raidLogs++, 60)) Log($"bot {b.Uid} detachment t={now - b.BattleAt:0}: transport {bestCar} with {riders[bestCar].Count} squad(s){(escort != 0 ? $" and {b.Units[escort]} {escort}" : "")} goes for {bestZone.Data.HUDText}, no enemy known there");
         Raids(bus, b, zones, riders, now);
     }

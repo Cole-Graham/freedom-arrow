@@ -16,7 +16,7 @@ internal static partial class Commander
     sealed class Shooter { public long Key; public Vector3 At; public float T; public int Side; public string Name = ""; }
     sealed class Duelist { public int Left = -1; public float Reach, AimedAt = -99f, ShotAt = -99f, FoeAt = -99f, OrderAt = -99f, HeliT = -99f, HeliFired = -99f; public long Foe, Heli; public bool Told, None, Hunts; }
     static readonly Dictionary<int, Shooter> shotBy = new(); static readonly Dictionary<int, Duelist> duels = new(); static int fightLogs;   // shotBy: by our plane, the enemy plane that aims at it
-    static void FightReset() { shotBy.Clear(); duels.Clear(); heliRounds.Clear(); Tune.Led = uid => bots.Any(b => b.Uid == uid && AiRules.PlaneRuns.On(b.Group.Plus)); }   // and with every match: whose numbers the server sets (AiTune.cs)
+    static void FightReset() { shotBy.Clear(); duels.Clear(); hurtHome.Clear(); heliRounds.Clear(); Tune.Led = uid => bots.Any(b => b.Uid == uid && AiRules.PlaneRuns.On(b.Group.Plus)); }   // and with every match: whose numbers the server sets (AiTune.cs)
     static Duelist DuelOf(int u) { if (!duels.TryGetValue(u, out var d)) duels[u] = d = new(); return d; }
     // from the look at who aims at whom (ReadState): an enemy plane, within the range of its round
     static void AimedByPlane(int u, long key, Vector3 at, string name, float now) { int side = bots.FirstOrDefault(b => b.Units.ContainsKey(u))?.TeamUid ?? -1; shotBy[u] = new Shooter { Key = key, At = at, T = now, Side = side, Name = name }; }
@@ -24,6 +24,20 @@ internal static partial class Commander
     static bool InFight(Bot b, int u, float now) => AiRules.FighterFights.On(b.Group.Plus) && duels.TryGetValue(u, out var d) && (Tune.FighterFightsBack.For(b.Uid) >= 0.5f && d.Left > 0 && now - d.FoeAt < 4f || Tune.FighterHomeHealth.For(b.Uid) < Tune.FighterHomeHealth.Today && now - d.ShotAt < PlaneRules.MissileFlies);
     internal static bool HuntsHelis(int uid) => Opener && bots.Any(b => b.Uid == uid && AiRules.OpeningHeliHunt.On(b.Group.Plus)) && Tune.OpenHeliHunt.For(uid) >= 0.5f;
 
+    // on its way home for its health, with missiles, and an enemy plane aims at it: it turns and fights (Virgil, V199: 15 of 18 died on the way home with a plane behind them). Not when it flies home for fuel or without missiles: then it stays low
+    static readonly HashSet<int> hurtHome = new();
+    static void HomeFights(Bot b, float now)
+    {
+        if (hurtHome.Count == 0 || !AiRules.FighterFights.On(b.Group.Plus) || Tune.FighterFightsBack.For(b.Uid) < 0.5f) return;
+        foreach (var tf in b.Forces.Where(f => f.Kind == Role.Air && f.Home).ToList()) foreach (var u in tf.Units.ToList())
+        {
+            if (!hurtHome.Contains(u) || !shotBy.TryGetValue(u, out var m) || now - m.T > 3f || !entByUid.TryGetValue(u, out var e) || !e.IsAlive || BotPlaneGuns.AgainstPlanes(e).left <= 0) continue;
+            var p = PosOf(u); if (p == Vector3.zero || fuelRatio.GetValueOrDefault(u, 1f) < FuelHome(u, HomeFar(b, p, out _)) + 0.1f) { S(b, "fighter_home_no_fuel_to_turn"); continue; }
+            var go = tf; if (tf.Units.Count > 1) { tf.Units.Remove(u); go = new TaskForce { Kind = Role.Air, StageAt = now, AbOff = tf.AbOff }; go.Units.Add(u); b.Forces.Add(go); }
+            go.Home = false; go.Hurt = false; go.OrderedAt = -99f; hurtHome.Remove(u); homeSeen.Remove(u); sorties[u] = new Sortie { Start = now, SeenAt = now }; S(b, "fighter_turned_from_home");
+            if (Few(fightLogs++, 80)) Log($"FA_FIGHTER bot {b.Uid} t={now - b.BattleAt:0}: fighter {u} was flying home damaged, {m.Name} {Flat(m.At, p):0} away aims at it: it turns and fights");
+        }
+    }
     // true: it has its order for this second
     static bool Fights(EcsEventBus bus, Bot b, TaskForce tf, int u, Il2CppDefaultEcs.Entity e, Sortie s, Vector3 p, Vector3 dir, float line, bool open, bool stop, Func<Vector3, Vector3> off, float now)
     {
@@ -76,5 +90,5 @@ internal static partial class Commander
     // called with the number of its missiles that lock helicopters, before the hunt looks at it
     static readonly Dictionary<int, int> heliRounds = new();
     static void HeliShots(Bot b, int u, Il2CppDefaultEcs.Entity e, float now) { var d = DuelOf(u); if (!d.Hunts) { heliRounds.Remove(u); return; } int n = BotPlaneGuns.AgainstHelis(e); if (heliRounds.TryGetValue(u, out int had) && n < had) { if (d.HeliFired < 0f) S(b, "heli_hunt_fired"); d.HeliFired = now; } heliRounds[u] = n; }
-    static void FighterLost(Bot b, int u) { if (duels.Remove(u, out var d) && d.Hunts) S(b, "heli_hunt_lost"); shotBy.Remove(u); }
+    static void FighterLost(Bot b, int u) { if (duels.Remove(u, out var d) && d.Hunts) S(b, "heli_hunt_lost"); shotBy.Remove(u); hurtHome.Remove(u); }
 }

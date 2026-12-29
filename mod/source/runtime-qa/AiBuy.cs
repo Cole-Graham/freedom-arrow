@@ -589,9 +589,12 @@ internal sealed class AiBuy
     {
         var c = b.Card; if (b.Req != null) { if (i.Age < 10f && b.Ride != null && AiFacts.Fast(b.Ride.Id)) fastFirst++; b.Req.Count -= b.Got; Answers.Add((i.Age, $"{b.Got} {c.U.Name}{(b.Ride != null ? " in " + b.Ride.Name : "")} bought for {"ABCD"[b.For]}")); if (b.Req.Count <= 0) Requests.Remove(b.Req); }
     }
+    // the first truck, the first short-range AA for a group and the first escort of a long-range SAM: at which second of the battle, and from the general's list or by the staff (Virgil, V199: his_buys_first goes from 0.5 to 1 when they are on his list). An AA
+    // vehicle he asks for counts as the escort while a long-range SAM has none, as the Commander uses it
+    internal readonly Dictionary<string, (int at, bool his)> Firsts = new();
     void Bought(In i, Buy b)
     {
-        var c = b.Card; if (i.Age >= 60f) { PaidAll += b.Cost; if (b.Req != null) PaidGeneral += b.Cost; }
+        var c = b.Card; string first = c.R == AiRole.Supply ? "truck" : c.R != AiRole.AA || c.LrSam ? "" : b.Why?.StartsWith("escort of") == true || b.Req != null && c.Spaag && i.Spaags < i.LrSams ? "sam_escort" : b.FrontAa || b.Req != null ? "group_aa" : ""; if (first != "") Firsts.TryAdd(first, ((int)i.Age, b.Req != null)); if (i.Age >= 60f) { PaidAll += b.Cost; if (b.Req != null) PaidGeneral += b.Cost; }
         if (i.Age < NoArtillery && c.R == AiRole.Arty) EarlyMortars++; if (c.Mortar) lastMortar = i.Age;
         if (i.Age < SeadCapTime && c.Sead) EarlySeads++; if (c.Fighter) fighterBought = true;
         if (AiRules.AtTeamPerZone.On(Plus) && b.Sent) lastTeam[b.For] = i.Age; if (c.U.Infantry) foreach (var q in b.Extra.Append(c)) { squadsBought[q.U.Id] = squadsBought.GetValueOrDefault(q.U.Id) + 1; footBought[q.R] = footBought.GetValueOrDefault(q.R) + 1; }

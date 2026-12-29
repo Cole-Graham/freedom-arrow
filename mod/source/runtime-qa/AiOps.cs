@@ -79,6 +79,8 @@ internal static class AiOps
     internal static float Guard = 1f; internal const float FootArea = 1150f, Near = 350f, Fight = 1000f, StandOff = 950f, StandOffQuiet = 350f;
     static float D(float ax, float az, float bx, float bz) { float x = ax - bx, z = az - bz; return MathF.Sqrt(x * x + z * z); }
     // known enemy value around a point: full for 30 s after it was last seen, then half
+    // does a tank or IFV that a deadly weapon aims at back off (tank_threat_back)? 90 matches, 1,301 tanks of the general shot dead: 862 were on their way to the repair already, ordered at 29 % health and dead 9 s later; from the first hit to that order 1 s
+    internal static bool BacksOff(float hp, float limit, float sinceHit) => hp < limit || sinceHit < 10f;
     internal static float EnemyAt(List<OpsEnemy> es, float x, float z, float r) => es.Where(e => D(e.X, e.Z, x, z) < r).Sum(e => e.Age <= 30f ? e.Value : e.Value * 0.5f);
 
     // What stands against a group that goes for this zone: within 1,000 of it, but beyond 450 only who is not nearer to another zone. Osama 24 Dec 2026, match g73: "D should have easily been retaken with that armored force but they had
