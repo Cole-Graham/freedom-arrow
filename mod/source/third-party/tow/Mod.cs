@@ -164,7 +164,7 @@ namespace Tow
             // another scene: the battle's entities are normally gone; whatever is still alive is let go first
             try { foreach (var p in _pairs.ToArray()) Unhitch(p, null); } catch { }
             _approaches.Clear(); _pairs.Clear(); _looseAt.Clear();
-            _allowedByMe.Clear(); _deniedByMe.Clear(); _permitAt.Clear(); _towedBy.Clear(); _orphanAt.Clear(); Team.Reset();
+            _allowedByMe.Clear(); _deniedByMe.Clear(); _permitAt.Clear(); _towedBy.Clear(); _orphanAt.Clear(); Bots.Towers.Clear(); Team.Reset();
             try { View.Reset(); Hud.Reset(); Trailer.Reset(); } catch { }
         }
 
@@ -261,6 +261,7 @@ namespace Tow
         // then it is shown as the line at the top (which is otherwise off unless Tow.cfg TopMessages asks for it)
         internal static void Tell(Entity unit, string key, string log = null)
         {
+            if (Bots.Tower(unit)) { if (log != null) Trace(log); return; }
             bool seen = false;
             try { seen = View.Pop(unit, key, BadNews.Contains(key)); } catch (Exception e) { Error("the text over a unit", e); }
             string ru = Texts.TryGetValue(key, out var t) && t.ru.Length > 0 ? $"{Name(unit)}: {t.ru.ToLowerInvariant()}" : null;
@@ -270,7 +271,7 @@ namespace Tow
         // a refusal (WhyNot / CanTow): over the unit that was to tow
         static void Refuse(Entity tower, string why, string key = null)
         {
-            if (string.IsNullOrEmpty(why)) return;
+            if (string.IsNullOrEmpty(why) || Bots.Tower(tower)) return;
             key ??= _whyKey;
             bool seen = false;
             if (key.Length > 0) try { seen = View.Pop(tower, key, true); } catch (Exception e) { Error("the text over a unit", e); }
@@ -399,6 +400,21 @@ namespace Tow
 
         internal static bool Local(Entity e) => !e.Has<NetworkUnitRemoteComponent>();
 
+        internal static int LevelOf(Entity e) => Level(e);
+        // FA: this client keeps the pairs of this tower: my own unit, or a bot's that the FA Commander has set to tow (Bots.cs)
+        static bool Keeps(Entity tower) => Local(tower) && (Team.Owned(tower) || Bots.Tower(tower));
+        internal static int StateOf(Entity tower)
+        {
+            foreach (var p in _pairs) if (p.Tower.Equals(tower)) return p.Hitching ? 2 : 3;
+            foreach (var a in _approaches) if (a.Tower.Equals(tower)) return 1;
+            return 0;
+        }
+        internal static void StopTow(Entity tower)
+        {
+            _approaches.RemoveAll(a => a.Tower.Equals(tower));
+            foreach (var p in _pairs.ToArray()) if (p.Tower.Equals(tower)) Unhitch(p, null);
+        }
+
         static int Level(Entity e)
         {
             var d = Raw.Crits(e);
@@ -414,7 +430,8 @@ namespace Tow
         internal static string WhyNot(Entity tower, Entity target)
         {
             _whyKey = "";
-            if (!Local(tower) || !Team.Owned(tower)) return "";
+            if (!Keeps(tower)) return "";
+            bool bots = Bots.Tower(tower);
             var a = Raw.Data(tower); var b = Raw.Data(target);
             if (a == null || b == null) return "";
             int level = Level(tower);
@@ -427,8 +444,9 @@ namespace Tow
             // whose the unit to tow is: an own one, or (0.4.0) an ally's with its owner's leave. A bot gives no leave
             // and needs none — but its unit must be one that this client moves (the host's; offline everybody's):
             // somebody has to set it in place for all
-            var side = Team.SideOf(target);
-            if (side != Side.Mine && side != Side.Ally) return "";
+            var side = bots ? Side.Unknown : Team.SideOf(target);
+            if (bots) { if (!Bots.Pair(tower, target)) return ""; }
+            else if (side != Side.Mine && side != Side.Ally) return "";
             if (side == Side.Ally)
             {
                 if (Team.Bot(target)) { if (!Local(target)) return ""; }
@@ -705,7 +723,7 @@ namespace Tow
         }
 
         // the tower goes to the unit and hitches (at once when it is next to it)
-        static void StartTow(Entity tower, Entity target, float now)
+        internal static void StartTow(Entity tower, Entity target, float now)
         {
             if (!Raw.Position(tower, out var pa) || !Raw.Position(target, out var pb)) return;
             if (!Trailer.Nearest(tower, target, out _, out float gap, out var eye)) return;
@@ -989,7 +1007,7 @@ namespace Tow
             Raw.Position(tower, out p.TowerFrom);
             _pairs.Add(p);
             View.Soon();
-            Hud.Sound(true);
+            if (!Bots.Tower(tower)) Hud.Sound(true);
             // (what is shown over the units comes from the mark, on every client: View.Scan)
             if (takesTime) Trace($"{Name(tower)} is hitching {Name(towed)} (mark {mark}, {N(_set.HitchSeconds)} s).");
             else { TowSpeed(tower, towed); Trace($"{Name(tower)} tows {Name(towed)} (mark {mark})."); }
@@ -1021,6 +1039,7 @@ namespace Tow
             }
             _pairs.Remove(p);
             View.Soon();
+            if (Bots.Tower(p.Tower)) { if (why != null) Trace($"{names}: unhitched ({why})."); return; }   // nobody here is to know of it
             if (why != null) { Hud.Sound(false); Tell(p.Towed, why, $"{names}: unhitched ({why})."); }
         }
 
@@ -1032,11 +1051,13 @@ namespace Tow
             if (!Alive(p.Tower) || !Alive(p.Towed)) { Unhitch(p, "lost"); return; }
             // the pair is kept by the tower's owner. A player left and the game gave the tower to somebody else: that
             // client cannot keep our pair
-            if (!Local(p.Tower) || !Team.Owned(p.Tower)) { Unhitch(p, null); return; }
+            if (!Keeps(p.Tower)) { Unhitch(p, null); return; }
+            bool bots = Bots.Tower(p.Tower);
             // the towed unit: mine, or an ally's whose owner allows it (asked at every step — he can take the leave back,
             // and a unit can change hands); a bot's needs no leave
-            var side = Team.SideOf(p.Towed);
-            if (side != Side.Mine && side != Side.Ally) { Unhitch(p, null); return; }
+            var side = bots ? Side.Unknown : Team.SideOf(p.Towed);
+            if (bots) { if (!Bots.Pair(p.Tower, p.Towed)) { Unhitch(p, null); return; } }
+            else if (side != Side.Mine && side != Side.Ally) { Unhitch(p, null); return; }
             if (side == Side.Ally && !Team.Bot(p.Towed))
             {
                 if (Marker(p.Towed) == Loose) { Unhitch(p, "allyCut"); return; }           // its owner cut the rope
@@ -1072,7 +1093,7 @@ namespace Tow
                 SetMarker(p.Towed, Mark(id, e2));
                 TowSpeed(p.Tower, p.Towed);
                 View.Soon();
-                Hud.Sound(true);
+                if (!bots) Hud.Sound(true);
                 Trace($"{Name(p.Tower)} tows {Name(p.Towed)} (mark {Mark(id, e2)}).");
                 return;
             }
@@ -1080,6 +1101,12 @@ namespace Tow
             if (gap > _set.Break) { Unhitch(p, "broken"); return; }
         }
 
+        // the bots' pairs of this client: they are pulled also while no label of them is there (View.Links)
+        internal static void BotLinks(List<(Entity towed, Entity tower, int towerId)> into)
+        {
+            if (Bots.Towers.Count == 0) return;
+            foreach (var p in _pairs) if (Bots.Tower(p.Tower) && !into.Any(l => l.towed.Equals(p.Towed))) into.Add((p.Towed, p.Tower, Id(p.Tower)));
+        }
         internal static bool Towing(Entity towed) => _pairs.Any(p => p.Towed.Equals(towed));
 
         // each kind in full the first time, then only how often (at 100, 1000, 10000…)

@@ -69,7 +69,7 @@ internal static partial class Commander
         var tf = new TaskForce { Kind = r, Support = r is Role.Arty or Role.AA or Role.Supply, StageAt = Time.unscaledTime, Front = AiRules.FrontAa.On(b.Group.Plus) && r == Role.AA && !b.LrSam.Contains(u) && !b.StaticRadar.Contains(u) && !b.Spaag.Contains(u) }; tf.Units.Add(u); b.Forces.Add(tf);
     }
     static IEnumerable<TaskForce> LockedPlanes(Bot b) { foreach (var (u, h) in locks) if (h.B == b && h.Air) { var tf = new TaskForce { Kind = Role.Air }; tf.Units.Add(u); yield return tf; } }
-    static void DirectReset() { locks.Clear(); jobs.Clear(); mending.Clear(); untested.Clear(); directNow = directOff = false; directLogs = blockLogs = 0; beat = null; beatAt = 0f; }
+    static void DirectReset() { locks.Clear(); jobs.Clear(); mending.Clear(); untested.Clear(); directNow = directOff = false; directLogs = blockLogs = 0; beat = null; beatAt = 0f; TowReset(); }
     static void DirectSay(string s) { if (Few(directLogs++, 400)) Log("direct " + s); }
 
     // ---- once a second ----

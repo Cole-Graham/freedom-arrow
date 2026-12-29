@@ -334,6 +334,7 @@ namespace Tow
         {
             into.Clear();
             foreach (var (g, t) in _links) into.Add((g.E, t.E, t.Id));
+            Mod.BotLinks(into);
         }
 
         // ---- the chain icon ----
@@ -568,7 +569,7 @@ namespace Tow
                 {
                     // another player's pair only while both labels are shown (the fog of war); an own one always — also
                     // with the game's interface hidden
-                    if (!g.E.IsAlive || !t.E.IsAlive || (!g.Mine && (!Shown(g) || !Shown(t)))) continue;
+                    if (!g.E.IsAlive || !t.E.IsAlive || ((!g.Mine || Team.SideOf(g.E) == Side.Enemy) && (!Shown(g) || !Shown(t)))) continue;   // FA: the enemy's bots are this PC's too
                     if (Mod.MarkHitching(Mod.Marker(g.E))) continue;          // still being hitched: no rope yet
                     Vector3 p0, p1; float g0, g1;
                     if (Trailer.Ends(g.E, out var hook, out var eye, out _)) { p0 = eye; p1 = hook; }

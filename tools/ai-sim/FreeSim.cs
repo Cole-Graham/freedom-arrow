@@ -83,7 +83,7 @@ internal static class FreeSim
             // a unit comes back to it: it gathers for Delta, not for the old zone
             w.Out.Clear(); w.Run(14); Check("J1 job without units", w.Zone(w.A) == "Delta" && w.A.Value == 750f, $"with its units back it goes on for Delta ({w.Zone(w.A)}, can move {w.A.Value:0})");
         }
-        Points(); HoldStays(); First(); Unknown(); Own(); Planes(); Shells(); Numbers(); Paid(); Orders(); Hunt(); Height(); Fighters(); Sams(); Ends(); Escorts(); AllIn(); Alone(); Guard(); Refused(); Home(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
+        Points(); HoldStays(); First(); Unknown(); Own(); Planes(); Shells(); Numbers(); Paid(); Orders(); Hunt(); Height(); Fighters(); Sams(); Ends(); Escorts(); AllIn(); Alone(); Guard(); Refused(); Home(); Tow(); Console.WriteLine($"jobs-test: {passed} of {passed + failed} passed"); return failed == 0 ? 0 : 1;
     }
     const string Nothing = "{\"plan\":\"test\",\"jobs\":[]}"; static string Two(string a, string b) => "{\"plan\":\"test\",\"jobs\":[" + a + "," + b + "]}"; static string One(string group, string zone, string task, string units = "") => $"{{\"group\":\"{group}\",\"zone\":\"{zone}\",\"task\":\"{task}\"{units}}}"; const string Three = ",\"units\":{\"Armor\":1,\"Inf\":2}";
     // 8A has its first job and no question is open; units: where they stand
@@ -428,6 +428,17 @@ internal static class FreeSim
         var line = new List<(float x, float z)> { (3250f, 0f), (3400f, 300f), (3350f, -250f) }; bool go = At(3300f, true, 1000f, line); N($"a helicopter over the enemy's line 300 from ours: {(go ? $"{x:0}, {line.Min(f => D(f.x, f.z, x, z)):0} from the nearest" : "no hunt")}", !go || line.All(f => D(f.x, f.z, x, z) >= 700f) && x <= 2850f);
     }
     // the direct orders of the server (AiDirect.cs; Osama 27 Dec 2026: "override and control everything down to individual unit micro"): what is read, what is refused, a wave now, a unit into another group
+    // which tank tows which vehicle (AiTow.cs; Osama 28 Dec 2026)
+    static void Tow()
+    {
+        void N(string what, bool ok) => Check("T1 tow", ok, what); AiTow.Spot S(int id, float x, float z, float v) => new() { Id = id, X = x, Z = z, Value = v }; var dumps = new List<(float, float)> { (0, 0), (0, 3000) }; var none = new List<(float, float)>();
+        (int tower, int broken, float x, float z)? P(List<AiTow.Spot> b, List<AiTow.Spot> t, List<(float, float)> foes, Func<int, int, bool> may = null) => AiTow.Pick(b, t, dumps, foes, may ?? ((_, _) => true), 80f, 1500f, 2500f, 900f, 35f);
+        var red = new List<AiTow.Spot> { S(1, 1000, 0, 150), S(2, 1000, 200, 300) }; var tanks = new List<AiTow.Spot> { S(8, 900, 0, 200), S(9, 1000, 500, 200) };
+        N("the dearest first, by the nearest tank, to the nearest dump", P(red, tanks, none) is { tower: 8, broken: 2, x: 0, z: 0 } || P(red, tanks, none) is { tower: 9, broken: 2, x: 0, z: 0 }); N("a tank too light for it: the next one", P(red, tanks, none, (t, v) => t == 9) is { tower: 9, broken: 2 }); N("nobody may: nothing", P(red, tanks, none, (_, _) => false) == null);
+        N("an enemy 800 from it: not that one", P(red, tanks, new() { (1000, 1000) }) is { broken: 1 }); N("an enemy at both", P(red, tanks, new() { (1300, 100) }) == null); N("an enemy at the near dump and the other one too far", P(red, tanks, new() { (-500, 0) }) == null);
+        N("too cheap", P(new() { S(1, 1000, 0, 60) }, tanks, none) == null); N("at the dump already", P(new() { S(1, 20, 0, 200) }, tanks, none) == null); N("no tank near", P(red, new() { S(8, 1000, 1900, 200) }, none) == null); N("a tank does not tow itself", P(new() { S(8, 1000, 0, 200) }, new() { S(8, 1000, 0, 200) }, none) == null);
+        N("the tank stops past the dump", AiTow.Stop(1000, 0, 0, 0, 18) == (-18f, 0f)); Tune.Reset(); N("off unless the server says so", Tune.TowBroken.For(8) == 0f);
+    }
     static void Orders()
     {
         void N(string what, bool ok) => Check("D1 direct", ok, what); var box = new DirectBox(); var said = new List<(string id, string state, string why)>(); void Read(string json) { using var j = System.Text.Json.JsonDocument.Parse(json); box.Read(j.RootElement, (a, b, c) => said.Add((a, b, c))); }
