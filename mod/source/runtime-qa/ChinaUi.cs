@@ -59,7 +59,7 @@ static class ChinaUi
         foreach(var end in new[]{"","_OUTLINE"})if(small.TryGetValue(Mtl+end,out var half))small[Loadout+end]=half;
         MelonLogger.Msg($"FA_SMALL_ICONS {small.Count} weapon pictures have a drawing for small boxes (mip level 1, IconsLoader sprites)");
         MelonLogger.Msg($"FA_INFANTRY_ICONS {Infantry.Count} pairs registered in ChinaUi.Seed (IconsLoader.LoadSprite/LoadSpriteAsync/LoadSpecIcon)");
-        var seed=new HarmonyMethod(typeof(ChinaUi),nameof(Seed));
+        var seed=new HarmonyMethod(typeof(ChinaUi),nameof(SeedFor));
         harmony.Patch(AccessTools.Method(typeof(IconsLoader),nameof(IconsLoader.LoadSprite)),prefix:seed);
         harmony.Patch(AccessTools.Method(typeof(IconsLoader),nameof(IconsLoader.LoadSpriteAsync)),prefix:seed);
         harmony.Patch(AccessTools.Method(typeof(IconsLoader),nameof(IconsLoader.LoadSpecIcon)),prefix:seed);
@@ -132,6 +132,23 @@ static class ChinaUi
         =>address!=null&&made.TryGetValue(address,out var sprite)&&sprite!=null&&address.StartsWith("FA_PLA_")&&sprite.rect.height>sprite.rect.width*.45f&&sprite.rect.width==234
             ?sprite.rect.height/90f:1f;
 
+    // On every picture the game loads (1,050 a second in an editor battle with 258 units): look only whether our pictures are still in the game's cache. The game never takes out single pictures, it empties the whole
+    // cache (IconsLoader.ClearCache, Dispose), so the last picture written stands for all; the picture asked for is checked too. Writing all of them on every load took 33 s of a minute (rc.2 log, Lateralus 29 Dec 2026).
+    static string last;static int refills;
+    public static void SeedFor(string __0)
+    {
+        if(!Ready)return;
+        try
+        {
+            var cache=IconsLoader._sprites;if(cache==null)return;
+            if(last!=null&&Holds(cache,last)&&(__0==null||!png.ContainsKey(__0)||Holds(cache,__0)))return;
+        }
+        catch(Exception e){failed=true;MelonLogger.Error("PLA_CHINA_UI_FAILED: "+e);return;}
+        Seed();
+        if(++refills<=20)MelonLogger.Msg($"PLA_CHINA_UI {png.Count} pictures written to the game's picture cache ({refills}), asked for {__0}");
+    }
+    static bool Holds(Il2CppSystem.Collections.Generic.Dictionary<string,Sprite> cache,string address)
+        =>made.TryGetValue(address,out var ours)&&ours!=null&&cache.TryGetValue(address,out var have)&&have!=null&&have.Pointer==ours.Pointer;
     public static void Seed()
     {
         if(!Ready)return;
@@ -148,6 +165,7 @@ static class ChinaUi
                 }
                 // Native flag and specialization callers use both plain and prefixed cache addresses.
                 foreach(var prefix in new[]{"","outline\\","small\\"})cache[prefix+address]=sprite;
+                last=address;
             }
             // Weapon outlines are separate sprites, after all plain aliases have been seeded.
             foreach(var address in png.Keys.Where(a=>a.StartsWith("FA_PLA_")&&a.EndsWith("_OUTLINE")))

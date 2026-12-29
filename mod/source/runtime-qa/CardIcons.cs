@@ -351,6 +351,8 @@ static class CardIcons
         {
             var cache=IconsLoader._sprites;
             if(cache==null)return;
+            // The game empties this cache only as a whole, so the first icon stands for all of them; the one asked for is checked too (see ChinaUi.SeedFor).
+            if(!Holds(cache,Icons[0].address)||__0!=null&&resources.ContainsKey(__0)&&!CardArt.Has(__0)&&!Holds(cache,__0))
             foreach(var (address,resource) in Icons)
             {
                 if(CardArt.Has(address))continue;   // built on demand below
@@ -382,6 +384,9 @@ static class CardIcons
             MelonLogger.Error("FREEDOM_ARROW_CARD_ICONS_FAILED: off for this session; custom images unavailable; inspect installation. "+x.Message);
         }
     }
+    static readonly Dictionary<string,string> resources=Icons.GroupBy(i=>i.address).ToDictionary(g=>g.Key,g=>g.Last().resource);
+    static bool Holds(Il2CppSystem.Collections.Generic.Dictionary<string,Sprite> cache,string address)
+        =>made.TryGetValue(resources[address],out var ours)&&ours!=null&&cache.TryGetValue(address,out var have)&&have!=null&&have.Pointer==ours.Pointer;
     static Sprite MakeOnDemand(string resource)
     {
         byte[] bytes;

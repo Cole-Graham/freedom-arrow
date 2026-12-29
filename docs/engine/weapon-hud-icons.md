@@ -139,6 +139,14 @@ Keep FA infantry source fills solid pale and facing right. Keep their outlines f
 - The weapons that borrowed it: CH-901 of the Blood Wolves `FA_PLA_WP_CH901` (infantry pair), CH-901 of the Type 100 CSV `FA_PLA_CH901` and QN-502 of the QN-506 `FA_PLA_QN502` (vehicle weapon list, both files left).
 - Generator and photo source: `tools/icons-src/make_qn202.py`. Not seen in a game. In battle the soldier still holds the game's Javelin model (`ModelFileName`).
 
+## How our pictures get into the game's picture cache (29 Dec 2026)
+
+**Short answer:** all our icons are written once into the game's cache (`IconsLoader._sprites`), and again only after the game empties it.
+
+- The game takes no single picture out of the cache. `IconsLoader.ClearCache` (called at the end of a battle by `SceneGameplayAssets.ReleaseGameplay`) and `Dispose` empty the whole cache (read from game code).
+- So each picture load only checks one of our pictures and the picture asked for (`ChinaUi.SeedFor`, `CardIcons.Seed`). If one is gone, all are written again. The log then says `PLA_CHINA_UI ... pictures written to the game's picture cache (N)`.
+- Up to 1.0.0-rc.2 all 729 pictures were written at four addresses each on every load. In an editor test with about 258 units the game asked for 1,050 pictures a second, and this took 33 s of one minute (measured, Lateralus's log of 29 Dec 2026). The new way compiles; it has not been measured in the game yet.
+
 ## Document change log
 - 2026-12-10 15:5x PST (America/Los_Angeles) — First version (format, facing, FA_PLA_ registration).
 - 2026-12-10 16:2x PST (America/Los_Angeles) — Corrected facing (fill as drawn, outline mirrored), solid white fill requirement, build check, Spear Shorty rename (Lateralus).
@@ -161,3 +169,4 @@ Keep FA infantry source fills solid pale and facing right. Keep their outlines f
 - 2026-12-28 13:58:10 PST (America/Los_Angeles) — Sights on 7 Eurocorp rifles, launchers and rifle grenades; more scope detail on L129A1, L85A3 and L123A3; TRG-42 from a level photo; GLX160 at its real place (Lateralus).
 - 2026-12-28 14:55:29 PST (America/Los_Angeles) — Missiles, vehicle launchers and the two Abrams buttons redrawn to the standard (`gear_icons.py`); sights on RM338 and both Evolys (Lateralus).
 - 2026-12-28 15:00:38 PST (America/Los_Angeles) — Brimstone 3 gets its own picture; plane missiles are drawn without a rack (Lateralus).
+- 2026-12-29 13:58 PST (America/Los_Angeles) — Our pictures are written to the game's cache once, not on every load (Lateralus).
