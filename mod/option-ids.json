@@ -639,7 +639,14 @@
     "DE GTK Boxer v2 | Weapons Stryker ICV": 3300090,
     "UK Stormer HVM v2 | Weapons M6Linebacker": 3300091,
     "UK Stormer HVM v2 | Armor M6Linebacker": 3300092,
-    "UK Stormer HVM v2 | Engine M6Linebacker": 3300093
+    "UK Stormer HVM v2 | Engine M6Linebacker": 3300093,
+    "UK Ajax v2 | Weapons UK Ajax v2": 3300094,
+    "UK Ares | Armor M2A3 Bradley": 3300095,
+    "UK Ares | Ability M2A3": 3300096,
+    "UK Ares | Engine M2A3": 3300097,
+    "UK Ares Recce | Armor M2A3 Bradley": 3300098,
+    "UK Ares Recce | Ability M2A3": 3300099,
+    "UK Ares Recce | Engine M2A3": 3300100
    },
    "OptionsJson": {
     "FR VAB 4x4 | Armor StrykerICV | Armor Stryker Base": 32100,
@@ -899,8 +906,8 @@
     "UK Ajax Recce | Engine M2A3 | Engine M2A3 Base": 32359,
     "UK Ajax Recce | Engine M2A3 | Engine M2A3 Upgraded": 32360,
     "UK Ajax v2 | Armor M2A3 Bradley | Armor M2A3 Base": 32361,
-    "UK Ajax v2 | Armor M2A3 Bradley | Armor M2A3 BUSK": 32362,
-    "UK Ajax v2 | Armor M2A3 Bradley | Armor M2A3 BUSK3": 32363,
+    "gone: UK Ajax v2 | Armor M2A3 Bradley | Armor M2A3 BUSK": 32362,
+    "gone: UK Ajax v2 | Armor M2A3 Bradley | Armor M2A3 BUSK3": 32363,
     "UK Ajax v2 | Ability M2A3 | Ability M2A3 IronFist": 32364,
     "UK Ajax v2 | Ability M2A3 | Ability M2A3 Base": 32365,
     "UK Ajax v2 | Engine M2A3 | Engine M2A3 Base": 32366,
@@ -923,7 +930,25 @@
     "UK Stormer HVM v2 | Armor M6Linebacker | Armor M6Linebacker BUSK": 32383,
     "UK Stormer HVM v2 | Armor M6Linebacker | Armor M6Linebacker BUSK3": 32384,
     "UK Stormer HVM v2 | Engine M6Linebacker | Engine M6Linebacker Base": 32385,
-    "UK Stormer HVM v2 | Engine M6Linebacker | Engine M6Linebacker Upgraded": 32386
+    "UK Stormer HVM v2 | Engine M6Linebacker | Engine M6Linebacker Upgraded": 32386,
+    "UK Bulldog v2 | Armory M113A3 | Armor UK Bulldog v2 Iraq 2007": 32387,
+    "UK Bulldog v2 | Weapons M113A3 | MainTurret UK Bulldog v2 station": 32388,
+    "UK Ajax v2 | Weapons UK Ajax v2 | MainTurret UK Ajax v2 sight": 32389,
+    "UK Ajax v2 | Weapons UK Ajax v2 | MainTurret UK Ajax v2 rws": 32390,
+    "UK Ajax v2 | Armor M2A3 Bradley | Armor UK Ajax v2 Cage_armor": 32391,
+    "UK Warrior | Armor M2A2 Bradley | Armor UK Warrior TES(H)": 32392,
+    "UK FV107 Scimitar | Armor Scimitar | Armor UK FV107 Scimitar Cage_armor": 32393,
+    "UK Ares | Armor M2A3 Bradley | Armor M2A3 Base": 32394,
+    "UK Ares Recce | Armor M2A3 Bradley | Armor M2A3 Base": 32395,
+    "UK Ares | Ability M2A3 | Ability M2A3 IronFist": 32396,
+    "UK Ares | Ability M2A3 | Ability M2A3 Base": 32397,
+    "UK Ares | Engine M2A3 | Engine M2A3 Base": 32398,
+    "UK Ares | Engine M2A3 | Engine M2A3 Upgraded": 32399,
+    "UK Ares | Armor M2A3 Bradley | Armor UK Ares Cage_armor": 32400,
+    "UK Ares Recce | Ability M2A3 | Ability M2A3 IronFist": 32401,
+    "UK Ares Recce | Ability M2A3 | Ability M2A3 Base": 32402,
+    "UK Ares Recce | Engine M2A3 | Engine M2A3 Base": 32403,
+    "UK Ares Recce | Engine M2A3 | Engine M2A3 Upgraded": 32404
    }
   }
  }

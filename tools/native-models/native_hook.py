@@ -31,6 +31,7 @@ DLL = Path(__file__).resolve().parents[2] / 'mod/native-loader/bin/Release/net6.
 # stamp's own entry when the name is absent). Remove a name here once the native sets are rebuilt without it.
 VANILLA_UNITS = set(json.loads((Path(__file__).with_name('vanilla-units.json')).read_text())['units']) if Path(__file__).with_name('vanilla-units.json').is_file() else set()
 SQUADS = 'UserData/FreedomArrow/constants/squad_members.json'
+TURRETS = 'UserData/FreedomArrow/constants/turrets.json'
 UNITS, MODELS, DONORS = 'UserData/FreedomArrow/constants/units.json', 'UserData/FAModels/models.json', 'UserData/FreedomArrow/skin-donors.json'
 
 
@@ -187,6 +188,12 @@ def data_step(override, z, assets, release=False):
         if isinstance(r, dict) and r.get('Name') in native:
             r['ModelFileName'] = native[r['Name']]; rows += 1
             if isinstance(donors.get('units'), dict): donors['units'].pop(k, None)
+    # Turret prefabs of our own (parts.json; rows 'UKP <tag>' of tools/pla-specs/uk_packs_1229.py): the row names our prefab once the paired Models & music has it, the base game's until then.
+    guns = json.loads(_bytes(override, z, TURRETS)); own = 0
+    for r in guns.values():
+        n = (r.get('Name') or '') if isinstance(r, dict) else ''
+        if n.startswith('UKP ') and f'FA/USRU2/t_{n[4:].strip()}' in have: r['ModelFileName'] = f'FA/USRU2/t_{n[4:].strip()}'; own += 1
+    override[TURRETS] = json.dumps(guns, ensure_ascii=False, separators=(',', ':')).encode()
     override[UNITS] = json.dumps(units, ensure_ascii=False, separators=(',', ':')).encode()
     override[DONORS] = json.dumps(donors, ensure_ascii=False, separators=(',', ':')).encode()
     # Native soldiers: only when the paired Models & music has the INF set (dev sets only), and then every body the squads name must be in it.
@@ -198,4 +205,4 @@ def data_step(override, z, assets, release=False):
         override[SQUADS] = json.dumps(squads, ensure_ascii=False, separators=(',', ':')).encode(); men = len(to)
     assert DLL.is_file(), f'{DLL} missing: build mod/native-loader (dotnet build -c Release -p:GameDir=...) before packaging'
     override[DLL_NAME] = DLL.read_bytes()
-    return {'native_units': len(native), 'unit_rows': rows, 'native_soldiers': men, 'addresses_in_assets': len(have)}
+    return {'native_units': len(native), 'unit_rows': rows, 'own_turrets': own, 'native_soldiers': men, 'addresses_in_assets': len(have)}

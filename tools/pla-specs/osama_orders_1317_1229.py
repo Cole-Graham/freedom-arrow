@@ -226,15 +226,19 @@ def verify(t, ok, rec):
     rc, aj = one('Units', RECCE), one('Units', AJAX); gun = lambda u: sorted((W[x['WeaponId']]['HUDName'].strip(), A[x['AmmunitionId']]['HUDName'], x['Quantity']) for x in rows('WeaponAmmunitionsJson', UnitId=u))
     ok(gun(rc) == gun(aj) and any(n == 'CT40 40mm' for n, _, _ in gun(rc)) and (U[rc]['CategoryType'], U[rc]['Role'], U[rc]['InfantrySlots'], U[rc]['Cost']) == (0, 13, 0, U[aj]['Cost'] + 5)
        and [t['SensorsJson'][x['SensorId']]['Name'] for x in rows('SensorUnitsJson', UnitId=rc)] == ['Very Good Optics'], (RECCE, 'the Ajax\'s weapons; recon tab, no seats, Very Good Optics, 5 points over the Ajax', gun(rc)))
-    v2 = one('Units', AJAX2); ok(gun(v2) == gun(aj) and all(U[v2][k] == U[aj][k] for k in ('Cost', 'CategoryType', 'Role', 'InfantrySlots', 'Stealth')), (AJAX2, 'the Ajax in every number'))
+    hmg = lambda l: [x for x in l if x[0] != 'L111A1 HMG']   # what the models show on top of the copy (station, armour): uk_packs_1229.py
+    v2 = one('Units', AJAX2); ok(hmg(gun(v2)) == gun(aj) and all(U[v2][k] == U[aj][k] for k in ('Cost', 'CategoryType', 'Role', 'InfantrySlots', 'Stealth')), (AJAX2, 'the Ajax in every number'))
     ok(gun(one('Units', SKY2)) == gun(one('Units', SKY)) and U[one('Units', SKY2)]['Cost'] == U[one('Units', SKY)]['Cost'], (SKY2, 'the Skyranger 30 in every number'))
     card = lambda u: sorted((m['UIName'], o['UIName'], o['Cost'], o['ArmorId'], tuple(W[x['WeaponId']]['HUDName'].strip() for x in rows('TurretWeaponsJson', TurretId=o['Turret0Id'])) if o.get('Turret0Id') else ())
                             for m in rows('ModificationsJson', UnitId=u) for o in rows('OptionsJson', ModificationId=m['Id']))
     same = ('Cost', 'CategoryType', 'Role', 'InfantrySlots', 'Stealth'); ride = lambda u: sorted(x['SpecializationAvailabilityId'] for x in rows('TransportAvailabilitiesJson', UnitId=u))
     for new, src in TWINS:
+        if new == BULL2:   # price, armour and station of its own (Virgil V322): uk_packs_1229.verify; the rest as the old card
+            a, b = one('Units', new), one('Units', src); ok(sorted(('M2 Browning' if n == 'L111A1 HMG' else n, x, q) for n, x, q in gun(a)) == gun(b), (new, 'the old card\'s guns', gun(a), gun(b)))
+            ok(all(U[a][k] == U[b][k] for k in same[1:]) and ride(a) == ride(b), (new, 'the old card\'s place, seats and riders')); continue
         a, b = one('Units', new), one('Units', src); ok(gun(a) == gun(b) and gun(a) and card(a) == card(b) and all(U[a][k] == U[b][k] for k in same) and ride(a) == ride(b), (new, 'every number, choice and rider of', src, gun(a), gun(b)))   # a release build: no squad card, nobody rides either
     a, b = one('Units', SCIM_UK), one('Units', SCIM); swap = lambda l: sorted(('L37A2' if n == 'Ksp 58B' else n, x, q) for n, x, q in l)
-    ok(gun(a) == swap(gun(b)) and any(n == 'L37A2' for n, _, _ in gun(a)) and card(a) == card(b) and len(card(a)) == 2 and all(U[a][k] == U[b][k] for k in same), (SCIM_UK, 'the base game\'s Scimitar in every number, its machine gun as L37A2', gun(a), gun(b)))
+    ok(gun(a) == swap(gun(b)) and any(n == 'L37A2' for n, _, _ in gun(a)) and sorted(c[1:3] for c in card(a) if c[1] != 'Custom_Option_Cage_armor') == sorted(c[1:3] for c in card(b)) and len(card(a)) == 3 and all(U[a][k] == U[b][k] for k in same), (SCIM_UK, 'the base game\'s Scimitar in every number, its machine gun as L37A2', gun(a), gun(b)))
     m, bu = one('Units', MORTAR), one('Units', BULL); plain, = [x['ArmorId'] for x in rows('UnitArmorsJson', UnitId=one('Units', 'M1064A3')) if t['ArmorsJson'][x['ArmorId']]['Name'].strip() == 'Armor M113A3 Base']
     ok(gun(m) == [('L16A2 81mm', '81mm HE', 50), ('L16A2 81mm', '81mm smoke', 50), ('L7A2 GPMG', '7.62x51mm', 160)] and all(U[m][k] == v for k, v in {**CARRIER_STEP, 'Cost': 60}.items())
        and [x['ArmorId'] for x in rows('UnitArmorsJson', UnitId=m)] == [plain] and [(c[1], c[2], c[3]) for c in card(m)] == [('Custom_Option_Default', 0, plain)] and not ride(m)

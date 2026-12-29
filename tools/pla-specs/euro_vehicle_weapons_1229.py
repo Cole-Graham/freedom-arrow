@@ -44,6 +44,7 @@ WEAP = {
     'L3A4': (27, 'L3A4', {}),                       # the British .30 Browning of Saladin, Ferret and Centurion
     'L7': (27, 'L7A2 GPMG', {}),
     'L16': (217, 'L16A2 81mm', {}),                 # the 81 mm mortar; the base game's M252 is the L16A2 built under licence
+    'L111': (18, 'L111A1 HMG', {}),                 # the British M2, on the remote stations of the Ajax v2, the Ares and the Bulldog v2 (uk_packs_1229.py)
     'RH202': (367, 'Rh 202 20mm', {}),              # no 20 mm ground autocannon in the game: the 25 mm Bushmaster's numbers
     'M811': (367, 'M811 25mm', {}),                 # the VBCI's gun fires the Bushmaster's 25x137 mm round
     'KBA': (367, 'KBA 25mm', {}),                   # Oerlikon KBA of the Freccia, 25x137 mm as well
@@ -217,6 +218,11 @@ UNITS['UK Ajax v2'] = {**UNITS['TEST UK Ajax'], 'late': True}
 UNITS['UK Bulldog v2'] = {**{k: v for k, v in UNITS['UK Bulldog'].items() if k != 'optfields'}, 'late': True}
 UNITS['UK FV432 Mortar'] = {'swap': {217: 'L16', 27: 'L7'}, 'late': True}
 UNITS['UK FV107 Scimitar'] = {'swap': {713: 'L37'}, 'late': True}
+# The L111A1 on the remote stations (Osama 29 Dec 2026 14:03 to 14:27; the turrets and options are made by uk_packs_1229.early()).
+UNITS['UK Ajax v2'] = {**UNITS['UK Ajax v2'], 'swap': {**{k: v for k, v in UNITS['UK Ajax v2']['swap'].items() if k != 25}, 18: 'L111'}}   # the TOW place of its two turrets is empty or holds the station
+UNITS['UK Bulldog v2'] = {**UNITS['UK Bulldog v2'], 'swap': {**UNITS['UK Bulldog v2']['swap'], 18: 'L111'}}
+UNITS['UK Ares'] = {'swap': {18: 'L111'}, 'late': True}
+UNITS['UK Ares Recce'] = {'swap': {18: 'L111'}, 'late': True}
 
 
 def options(t, g, ok, rec):
