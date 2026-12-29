@@ -353,6 +353,11 @@ def ENFORCER():
     return p.ln((123,54),(140,54)).ln((163,54),(175,54)).add((136,62.6),(149,62.6),(149,53),(150.6,53),(150.6,64.2),(136,64.2)).add((141.6,53),(143.6,53),(143.4,57),(145,60.4),(143.4,60.4),(141.8,57.4))
 
 
+def HX2():   # Helsing HX-2 in flight; the photo's outline traced by hand (white wings before a white sky)
+    p = Eu('HX2').ln((432,480),(438,570)).ln((541,460),(547,564)).ln((605,502),(676,498)).dots((614,531,1.1),(209,434,1.1),(231,642,1.1),(542,400,.9),(563,606,.9))
+    return p.ln((775,120),(812,132)).ln((845,815),(893,812)).ln((160,884),(196,894))
+
+
 def HERO30():
     p = Eu('HERO30').ln((143,35.4),(143,47.4)).ln((160,36.4),(160.6,47.6)).dots((165.6,42.6,2),(107,41,1.4)).ln((121.4,34.9),(131,35)).ln((117.8,45.2),(122.4,35)).ln((124.8,46),(128.8,37)).ln((135,34.6),(128,46.4)).ln((75.4,34.8),(81,35)).ln((71,48),(75.6,35)).ln((78,44),(81.6,35))
     return p.box(84,37.2,101,39.2).box(146,40.6,157,42.4)
@@ -387,4 +392,4 @@ def MISTRAL():
 
 
 ICONS = {f'FA_PLA_WP_EU_{n}': globals()[n] for n in """ARX G95K G95 HK416F HK416FC KS1 L129 L85 G22 L115 TRG42 M3T EVOLYS EVOLYS762 MG5 RM338 GLX L123 APAV40 HK269F PZF3 RGW90 ASM NLAW HVM FOLGORE
-T148 LGI ENFORCER HERO30 GMW MG3L AKERON MISTRAL""".split()}
+T148 LGI ENFORCER HERO30 HX2 GMW MG3L AKERON MISTRAL""".split()}
